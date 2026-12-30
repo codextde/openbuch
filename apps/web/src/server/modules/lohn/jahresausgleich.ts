@@ -15,7 +15,7 @@ import { withActor } from "../../db/actor.ts";
 import { db, schema } from "../../db/index.ts";
 import { jahresausgleiche } from "../../db/openbuch/lohn-steuer.ts";
 import { loadCompany } from "../stammdaten/index.ts";
-import { monateVorDezember, unterbrechungen } from "./ausgleich-monate.ts";
+import { monateVorDezember, schreibeWahl, unterbrechungen } from "./ausgleich-monate.ts";
 import { berechneMonat } from "./berechnung.ts";
 import { type Employee, LohnError } from "./employees.ts";
 import { beschaeftigteImMonat, entwuerfeNeuRechnen } from "./payroll.ts";
@@ -106,11 +106,7 @@ export async function saveAusgleich(actor: string, input: z.input<typeof ausglei
       .leftJoin(schema.payslipCancellations, eq(schema.payslipCancellations.payslipId, p.id))
       .where(and(eq(p.employeeId, employeeId), eq(p.year, jahr), eq(p.month, 12), isNotNull(p.lockedAt), isNull(schema.payslipCancellations.id)));
     if (fest) throw new LohnError(`Dezember ${jahr} ist festgeschrieben. Korrigiere die Abrechnung, wenn sich am Jahresausgleich etwas ändern soll.`);
-    const werte = { durchfuehren, grund, updatedAt: new Date() };
-    await tx
-      .insert(jahresausgleiche)
-      .values({ employeeId, jahr, ...werte })
-      .onConflictDoUpdate({ target: [jahresausgleiche.employeeId, jahresausgleiche.jahr], set: werte });
+    await schreibeWahl(tx, employeeId, jahr, { durchfuehren, grund });
     await entwuerfeNeuRechnen(tx, employeeId, `${jahr}-12-01`);
   });
 }

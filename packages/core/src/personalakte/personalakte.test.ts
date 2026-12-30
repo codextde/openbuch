@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AKTE_ARTEN, AKTE_KATEGORIEN, akteDateiname } from "./arten.ts";
-import { aufbewahrung } from "./aufbewahrung.ts";
+import { aufbewahrung, laengsteAufbewahrung } from "./aufbewahrung.ts";
 import { type AktePerson, unterlagenBedarf } from "./checkliste.ts";
 
 describe("Dateinamen", () => {
@@ -35,6 +35,18 @@ describe("Aufbewahrung", () => {
     expect(aufbewahrung({ art: "abmahnung", zeit: "2026-02-10", austritt: null }, null).bis).toBe("2029-12-31");
     expect(aufbewahrung({ art: "zeugnis", zeit: "2026-02-10", austritt: "2026-02-28" }, null).bis).toBe("2029-12-31");
     expect(aufbewahrung({ art: "bewerbung", zeit: "2026-02-10", austritt: null }, null).bis).toBeNull();
+  });
+  it("behält die längere Frist aus der Art und Zeit von vorher", () => {
+    const vertrag = { art: "arbeitsvertrag", zeit: "2021-12-10" } as const;
+    const abmahnung = { art: "abmahnung", zeit: "2021-12-10", austritt: "2027-06-30" } as const;
+    expect(laengsteAufbewahrung({ ...abmahnung, fruehere: [] }, pruefung).bis).toBe("2024-12-31");
+    expect(laengsteAufbewahrung({ ...abmahnung, fruehere: [vertrag] }, pruefung)).toEqual({
+      bis: "2033-12-31",
+      grund: "Lag vorher als „Arbeitsvertrag“ in der Akte. Sechs Jahre wie das Lohnkonto (§ 41 Abs. 1 Satz 9 EStG).",
+    });
+    // Offen ist länger als jedes Datum, und eine kürzere von vorher ändert nichts
+    expect(laengsteAufbewahrung({ ...abmahnung, austritt: null, fruehere: [abmahnung, vertrag] }, pruefung).bis).toBeNull();
+    expect(laengsteAufbewahrung({ ...vertrag, austritt: "2027-06-30", fruehere: [abmahnung] }, pruefung).grund).not.toContain("vorher");
   });
 });
 

@@ -7,9 +7,10 @@ import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { lohnangaben } from "../../db/openbuch/lohnbezuege.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { abrechnungPdf } from "./abrechnung-pdf.ts";
-import { berechneMonat, eigeneAngaben, type EigeneAngaben, type Rechnung, ueberholte, vermerkImMonat } from "./berechnung.ts";
+import { berechneMonat, eigeneAngaben, type EigeneAngaben, festeAngaben, type Rechnung, ueberholte, vermerkImMonat } from "./berechnung.ts";
 import { angabenVon, gilt, grundlohnsatzVon, monatText, stundensatzVon } from "./bezuege.ts";
 import { bucheAbrechnung, bucheStorno, gebuchteAbrechnungen } from "./buchung.ts";
+import { type Grundlage, ladeGrundlagen, speichereGrundlage } from "./grundlage.ts";
 import { imMonat, ladeLohndaten } from "./lohndaten.ts";
 import { type Employee, fehlendeAngaben, LohnError, payslipMitarbeiter } from "./employees.ts";
 import { storeGeneratedPdf } from "../../erzeugtes-pdf.ts";
@@ -140,6 +141,10 @@ export async function monatsuebersicht(year: number, month: number) {
     alle.map((e) => e.id),
   );
   const ueberholteIds = await ueberholte(payslips, alle, company.bundesland, (id) => daten.geaendertAm(id, year, month));
+  const grundlagen = await ladeGrundlagen(
+    db,
+    payslips.map((p) => p.id),
+  );
   const angaben = await angabenVon(db, [...ids]);
   const zeilen = await Promise.all(
     [...alle]
@@ -157,7 +162,7 @@ export async function monatsuebersicht(year: number, month: number) {
             fehlend: fehlendeAngaben(p.mitarbeiter, p),
             veraltet: !p.lockedAt && veraltet(p, e),
             ueberholt: ueberholteIds.has(p.id),
-            eigenesEntgelt: eigeneAngaben(p, e).entgelt ?? null,
+            eigenesEntgelt: festeAngaben(p, e, grundlagen.get(p.id)).entgelt ?? null,
             gebucht: gebucht.has(p.id),
           })),
           bezuege: angaben.filter((a) => a.employeeId === e.id && gilt(a, monatText(year, month))),
@@ -311,7 +316,8 @@ export async function festschreiben(actor: string | Tx, input: z.input<typeof fe
     const { p, e } = await entwurfZumAendern(tx, id);
     if (vermerkImMonat(e, p.year, p.month)) throw new LohnError(ENTWURF_MIT_VERMERK);
     if (veraltet(p, e)) throw new LohnError("Die Stammdaten haben sich seit dem Entwurf geändert. Den Entwurf neu berechnen und prüfen.");
-    const r = await berechneMonat(tx, e, p.year, p.month, await bundesland(tx), eigeneAngaben(p, e));
+    const eigene = eigeneAngaben(p, e);
+    const r = await berechneMonat(tx, e, p.year, p.month, await bundesland(tx), eigene);
     if (!r.ok) throw new LohnError(r.meldung);
     if (!wieGerechnet(p, r)) {
       throw new LohnError(
@@ -328,6 +334,7 @@ export async function festschreiben(actor: string | Tx, input: z.input<typeof fe
       .update(schema.payslips)
       .set({ sha256: await storeGeneratedPdf(tx, pdf), gegengeprueft, lockedAt: new Date(), updatedAt: new Date() })
       .where(eq(schema.payslips.id, id));
+    await speichereGrundlage(tx, p, { fehlzeiten: e.fehlzeiten ?? [], entgelt: eigene.entgelt ?? null });
     await bucheAbrechnung(tx, p);
   });
 }
@@ -341,7 +348,7 @@ export async function stornieren(
   actor: string | Tx,
   input: z.input<typeof stornoSchema>,
   heute: string,
-  korrektur?: { vorNeu: () => Promise<void>; eigene: (p: Payslip, e: Employee) => EigeneAngaben },
+  korrektur?: { vorNeu: () => Promise<void>; eigene: (p: Payslip, e: Employee, g: Grundlage | undefined) => EigeneAngaben },
 ): Promise<{ entwurf: string | null; meldung: string | null }> {
   const { id, grund } = stornoSchema.parse(input);
   return inTransaktion(actor, async (tx) => {
@@ -355,7 +362,7 @@ export async function stornieren(
     await tx.insert(schema.payslipCancellations).values({ payslipId: id, date: heute, reason: grund });
     await bucheStorno(tx, p, heute);
     await korrektur?.vorNeu();
-    const r = await berechneMonat(tx, e, p.year, p.month, land, korrektur?.eigene(p, e));
+    const r = await berechneMonat(tx, e, p.year, p.month, land, korrektur?.eigene(p, e, (await ladeGrundlagen(tx, [id])).get(id)));
     if (!r.ok) return { entwurf: null, meldung: r.meldung };
     const [neu] = await tx
       .insert(schema.payslips)

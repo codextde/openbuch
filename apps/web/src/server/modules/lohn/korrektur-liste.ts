@@ -5,9 +5,10 @@ import { withActor } from "../../db/actor.ts";
 import { db, schema } from "../../db/index.ts";
 import { type KorrekturDifferenz, lohnKorrekturen } from "../../db/openbuch/lohn-steuer.ts";
 import { loadCompany } from "../stammdaten/index.ts";
-import { berechneMonat, eigeneAngaben, type Ursache, ueberholte } from "./berechnung.ts";
+import { berechneMonat, festeAngaben, type Ursache, ueberholte } from "./berechnung.ts";
 import { monatText } from "./bezuege.ts";
 import { LohnError } from "./employees.ts";
+import { ladeGrundlagen } from "./grundlage.ts";
 import { differenz } from "./korrektur.ts";
 import { steuerSperre } from "./korrektur-folgen.ts";
 import { verrechnet } from "./korrektur-offen.ts";
@@ -62,6 +63,10 @@ export async function neuZuRechnen(heute: string): Promise<NeuZuRechnen[]> {
     db,
     zeilen.map((e) => e.id),
   );
+  const grundlagen = await ladeGrundlagen(
+    db,
+    payslips.map((p) => p.id),
+  );
   const monate = [...new Set(payslips.map((p) => monatText(p.year, p.month)))];
   const liste: NeuZuRechnen[] = [];
   for (const m of monate) {
@@ -83,7 +88,7 @@ export async function neuZuRechnen(heute: string): Promise<NeuZuRechnen[]> {
       const ursache = ids.get(p.id);
       if (!ursache) continue;
       const e = employees.find((x) => x.id === p.employeeId)!;
-      const r = await berechneMonat(db, e, year, month, bundesland, eigeneAngaben(p, e));
+      const r = await berechneMonat(db, e, year, month, bundesland, festeAngaben(p, e, grundlagen.get(p.id)));
       const d = r.ok ? differenz(p, { ...r, svArbeitnehmer: r.sv.arbeitnehmer, svArbeitgeber: r.sv.arbeitgeber }) : null;
       const gelassen = korrekturen.findLast((k) => k.altPayslipId === p.id && !k.neuPayslipId);
       if (d && gelassen && Object.entries(d).every(([k, n]) => gelassen.differenz[k as keyof KorrekturDifferenz] === n)) continue;
@@ -96,7 +101,7 @@ export async function neuZuRechnen(heute: string): Promise<NeuZuRechnen[]> {
         month,
         ursache: ursache === "daten" && datenAlt ? "vormonat" : ursache,
         differenz: d,
-        meldung: r.ok ? await steuerSperre(db, p, d!, heute) : r.meldung,
+        meldung: r.ok ? await steuerSperre(db, p, r, heute) : r.meldung,
         gegenpruefen: r.ok && r.gegenpruefen,
       });
     }

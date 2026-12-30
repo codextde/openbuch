@@ -6,12 +6,20 @@ import type { Employee } from "./lohndaten.ts";
 
 /* Was die Abrechnung für Dezember zum Lohnsteuer-Jahresausgleich braucht (jahresausgleich.ts): Wahl, übrige Monate, Unterbrechungen */
 
-async function wahl(q: Db | Tx, employeeId: string, jahr: number): Promise<boolean> {
+export async function ausgleichWahl(q: Db | Tx, employeeId: string, jahr: number): Promise<boolean> {
   const [zeile] = await q
     .select({ durchfuehren: jahresausgleiche.durchfuehren })
     .from(jahresausgleiche)
     .where(and(eq(jahresausgleiche.employeeId, employeeId), eq(jahresausgleiche.jahr, jahr)));
   return zeile?.durchfuehren ?? false;
+}
+
+export async function schreibeWahl(tx: Tx, employeeId: string, jahr: number, wahl: { durchfuehren: boolean; grund: string }): Promise<void> {
+  const werte = { ...wahl, updatedAt: new Date() };
+  await tx
+    .insert(jahresausgleiche)
+    .values({ employeeId, jahr, ...werte })
+    .onConflictDoUpdate({ target: [jahresausgleiche.employeeId, jahresausgleiche.jahr], set: werte });
 }
 
 /** Festgeschriebene, nicht stornierte Monate vor Dezember */
@@ -40,6 +48,6 @@ export async function ausgleichImDezember(
   monat: number,
   land: Bundesland,
 ): Promise<Pick<LohnabrechnungEingabe, "jahresausgleich">> {
-  if (monat !== 12 || !(await wahl(q, e.id, jahr))) return {};
+  if (monat !== 12 || !(await ausgleichWahl(q, e.id, jahr))) return {};
   return { jahresausgleich: { monate: await monateVorDezember(q, e.id, jahr), unterbrechungen: unterbrechungen(e, jahr, land) } };
 }

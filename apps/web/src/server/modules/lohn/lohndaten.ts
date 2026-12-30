@@ -254,9 +254,16 @@ async function ersteFassungen(tx: Tx, e: EmployeeRow): Promise<(typeof mitarbeit
  * Schreibt geänderte Lohndaten ab einem Monat; ohne `ab` berichtigt es die Fassung, die heute gilt. Geändert ist, was vom
  * Stand des laufenden Monats abweicht, denn den zeigt das Formular. Es gilt auch in späteren Fassungen, solange sie den
  * bisherigen Wert hatten: Wer rückwirkend das Gehalt ändert, will nicht, dass eine schon eingetragene neue Krankenkasse
- * das alte Gehalt zurückbringt. Gibt die Lohndaten des laufenden Monats zurück.
+ * das alte Gehalt zurückbringt. Mit `absolut` sind es die Werte ab dem Monat selbst, wie sie ein Abruf der ELStAM nennt; geändert
+ * ist dann, was vom Stand dieses Monats abweicht. Gibt die Lohndaten des laufenden Monats zurück.
  */
-export async function speichereLohndaten(tx: Tx, vorher: EmployeeRow, neu: Partial<LohnWerte>, ab: string | null): Promise<LohnWerte> {
+export async function speichereLohndaten(
+  tx: Tx,
+  vorher: EmployeeRow,
+  neu: Partial<LohnWerte>,
+  ab: string | null,
+  { absolut = false }: { absolut?: boolean } = {},
+): Promise<LohnWerte> {
   const zeilen = await tx
     .select()
     .from(mitarbeiterVersionen)
@@ -276,12 +283,13 @@ export async function speichereLohndaten(tx: Tx, vorher: EmployeeRow, neu: Parti
     gespeichert.sort((a, b) => a.gueltigAb.localeCompare(b.gueltigAb));
   }
   const angezeigt = fassungAm(gespeichert, heute)!;
-  const geaendert = (Object.keys(neu) as (keyof LohnWerte)[]).filter((k) => !isDeepStrictEqual(neu[k], angezeigt.werte[k]));
-  if (geaendert.length === 0) return angezeigt.werte;
-
   // Vor der ersten Fassung gilt die erste; eine Änderung davor berichtigt sie
   const beginn = ab === null ? angezeigt.gueltigAb : ab < gespeichert[0]!.gueltigAb ? gespeichert[0]!.gueltigAb : ab;
   const bisher = fassungAm(gespeichert, beginn)!;
+  const verglichen = (absolut ? bisher : angezeigt).werte;
+  const geaendert = (Object.keys(neu) as (keyof LohnWerte)[]).filter((k) => !isDeepStrictEqual(neu[k], verglichen[k]));
+  if (geaendert.length === 0) return angezeigt.werte;
+
   const mit = (werte: LohnWerte, felder: Iterable<keyof LohnWerte>): LohnWerte => ({ ...werte, ...Object.fromEntries([...felder].map((k) => [k, neu[k]])) });
   const offen = new Set(geaendert);
   const fassungen = gespeichert.map((v) => {

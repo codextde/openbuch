@@ -1,4 +1,4 @@
-import { addDays, AKTE_ART_KEYS, AKTE_ARTEN, type AkteArt, aufbewahrung, datumText, germanDay } from "@haben/core";
+import { addDays, AKTE_ART_KEYS, AKTE_ARTEN, type AkteAngaben, type AkteArt, datumText, germanDay, laengsteAufbewahrung } from "@haben/core";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { removeFiles } from "../../datei-entfernen.ts";
@@ -28,7 +28,13 @@ const angabenSchema = z.object({ art, bezeichnung: z.string().trim().max(200).de
 });
 
 export const ablegenSchema = z.object({ employeeId: z.uuid(), abwesenheitId: z.uuid().nullable().default(null) }).and(angabenSchema);
-export const aendernSchema = z.object({ id: z.uuid() }).and(angabenSchema);
+export const aendernSchema = z
+  .object({
+    id: z.uuid(),
+    /** Warum Art oder Zeit falsch war; ohne Grund gilt die Aufbewahrung von vorher weiter, wenn sie länger ist */
+    grund: z.string().trim().max(200).default(""),
+  })
+  .and(angabenSchema);
 
 async function person(tx: Tx, id: string) {
   const [p] = await tx.select().from(schema.employees).where(eq(schema.employees.id, id)).for("update");
@@ -62,10 +68,21 @@ async function gesperrt(tx: Tx, id: string) {
 }
 
 export async function dokumentAendern(actor: string, input: z.input<typeof aendernSchema>): Promise<void> {
-  const { id, ...werte } = aendernSchema.parse(input);
+  const { id, grund, ...werte } = aendernSchema.parse(input);
   await withActor(actor, async (tx) => {
-    await gesperrt(tx, id);
-    await tx.update(personalakte).set(werte).where(eq(personalakte.id, id));
+    const d = await gesperrt(tx, id);
+    if (d.papierkorbAt) throw fehler("Im Papierkorb lässt sich nichts ändern. Stell das Dokument zuerst wieder her.");
+    if (d.art === werte.art && d.zeit === werte.zeit) {
+      await tx.update(personalakte).set({ bezeichnung: werte.bezeichnung }).where(eq(personalakte.id, id));
+      return;
+    }
+    if (grund !== "" && grund.length < 3) throw fehler("Nenn den Grund, etwa „war eine Abmahnung“.");
+    const vorher: AkteAngaben = { art: d.art, zeit: d.zeit };
+    const fruehereAngaben = grund ? [] : [...d.fruehereAngaben.filter((f) => f.art !== vorher.art || f.zeit !== vorher.zeit), vorher];
+    await tx
+      .update(personalakte)
+      .set({ ...werte, fruehereAngaben, aenderungGrund: grund })
+      .where(eq(personalakte.id, id));
   });
 }
 
@@ -94,7 +111,10 @@ export async function endgueltigLoeschen(actor: string, input: z.input<typeof lo
     const d = await gesperrt(tx, id);
     if (!d.papierkorbAt) throw fehler("Leg das Dokument zuerst in den Papierkorb.");
     const { austritt } = await person(tx, d.employeeId);
-    const { bis, grund: warum } = aufbewahrung({ art: d.art, zeit: d.zeit, austritt }, pruefungVon(await loadLohnbetrieb(tx)));
+    const { bis, grund: warum } = laengsteAufbewahrung(
+      { art: d.art, zeit: d.zeit, fruehere: d.fruehereAngaben, austritt },
+      pruefungVon(await loadLohnbetrieb(tx)),
+    );
     if (bis === null || bis >= heute) {
       if (addDays(germanDay(d.createdAt), FALSCHE_DATEI_TAGE) < heute) {
         throw fehler(bis ? `Das Dokument bleibt bis ${datumText(bis)}. ${warum}` : `Das Dokument muss noch bleiben. ${warum}`);

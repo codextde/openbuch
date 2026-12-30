@@ -129,6 +129,29 @@ describe.skipIf(!testDatabaseUrl)("Personalakte (Postgres)", () => {
     expect(weg!.grund).toBe("falsche Person");
   });
 
+  it("behält die längere Aufbewahrung, wenn sich Art oder Datum ändert, und ändert im Papierkorb nichts", async () => {
+    const id = await vertrag();
+    const alsAbmahnung = { id, art: "abmahnung", zeit: "2021-12-10", bezeichnung: "" } as const;
+    const frist = async () => (await akte.akteUebersicht({}, heute)).dokumente[0]!.frist;
+    const spaeter = new Date(Date.now() + 40 * 86_400_000).toISOString().slice(0, 10);
+    // Als Abmahnung von 2021 wäre es längst zu löschen
+    await akte.dokumentAendern(lena, alsAbmahnung);
+    expect(await frist()).toMatchObject({ bis: null, grund: expect.stringContaining("Lag vorher als „Arbeitsvertrag") });
+    await akte.inPapierkorb(lena, [id]);
+    await expect(akte.endgueltigLoeschen(lena, { id, grund: "weg damit" }, spaeter)).rejects.toThrow("Die Beschäftigung läuft noch.");
+    await expect(akte.dokumentAendern(lena, { ...alsAbmahnung, grund: "war falsch" })).rejects.toThrow("Im Papierkorb");
+    await expect(sql`update openbuch_personalakte set zeit = '2020-01-01' where id = ${id}`).rejects.toThrow("Im Papierkorb");
+    await akte.wiederherstellen(lena, id);
+    // Auch an der Oberfläche vorbei fällt die Frist von vorher nicht weg
+    await expect(sql`update openbuch_personalakte set fruehere_angaben = '[]' where id = ${id}`).rejects.toThrow("braucht einen Grund");
+    await expect(sql`update openbuch_personalakte set art = 'zeugnis' where id = ${id}`).rejects.toThrow("braucht einen Grund");
+    await akte.dokumentAendern(lena, { ...alsAbmahnung, zeit: "2021-12-11", grund: "war immer eine Abmahnung" });
+    expect(await frist()).toMatchObject({ bis: "2024-12-31" });
+    const [log] = await sql`select new_value ->> 'aenderung_grund' as grund from audit_log
+      where table_name = 'openbuch_personalakte' and action = 'UPDATE' order by id desc limit 1`;
+    expect(log!.grund).toBe("war immer eine Abmahnung");
+  });
+
   it("schlägt nach Austritt, Betriebsprüfung und sechs Jahren das Löschen vor", async () => {
     const id = await vertrag();
     await sql`update employees set austritt = '2025-12-31' where id = ${joerg}`;

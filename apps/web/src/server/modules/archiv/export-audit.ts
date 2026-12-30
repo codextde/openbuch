@@ -26,7 +26,7 @@ const OWNER_ONLY: Record<string, readonly string[]> = {
   openbuch_mitarbeiter: ["angaben"],
   openbuch_abwesenheiten: ["notiz"],
   openbuch_krankmeldungen: ["notiz"],
-  openbuch_personalakte: ["bezeichnung", "papierkorb_grund", ...UNTERLAGE],
+  openbuch_personalakte: ["bezeichnung", "papierkorb_grund", "aenderung_grund", ...UNTERLAGE],
   openbuch_personalakte_vermerke: ["notiz"],
   openbuch_personalakte_zugriffe: ["gegenstand"],
 };

@@ -1,9 +1,9 @@
-import type { AkteArt } from "@haben/core";
-import { integer, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import type { AkteAngaben, AkteArt } from "@haben/core";
+import { integer, jsonb, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 import { employees } from "../schema.ts";
 import { abwesenheiten } from "./abwesenheiten.ts";
 
-/* Personalakte (drizzle-openbuch/lohn-steuer_0004_personalakte.sql) */
+/* Personalakte (drizzle-openbuch/lohn-steuer_0004_personalakte.sql, lohn-steuer_0006_nach_pruefung.sql) */
 
 export const personalakte = pgTable(
   "openbuch_personalakte",
@@ -23,6 +23,10 @@ export const personalakte = pgTable(
     abwesenheitId: uuid("abwesenheit_id").references(() => abwesenheiten.id, { onDelete: "set null" }),
     papierkorbAt: timestamp("papierkorb_at", { withTimezone: true }),
     papierkorbGrund: text("papierkorb_grund").notNull().default(""),
+    /** Art und Zeit, unter denen es vorher lag; sie zählen für die Aufbewahrung weiter */
+    fruehereAngaben: jsonb("fruehere_angaben").$type<AkteAngaben[]>().notNull().default([]),
+    /** Warum Art oder Zeit falsch war und die Frist von vorher nicht mehr gilt */
+    aenderungGrund: text("aenderung_grund").notNull().default(""),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [unique().on(t.employeeId, t.sha256)],

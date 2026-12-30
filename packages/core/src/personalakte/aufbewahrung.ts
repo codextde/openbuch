@@ -46,3 +46,25 @@ export function aufbewahrung(d: { art: AkteArt; zeit: string; austritt: string |
     ? { bis: null, grund: "Die Beschäftigung läuft noch." }
     : { bis: jahresende(kalenderjahr(d.austritt) + 3), grund: "Drei Jahre nach dem Austritt, bis Ansprüche verjährt sind (§§ 195, 199 BGB)." };
 }
+
+export interface AkteAngaben {
+  art: AkteArt;
+  zeit: string;
+}
+
+/**
+ * Längste Frist aus Art und Zeit von heute und denen, unter denen das Dokument früher lag. Sonst wäre ein Arbeitsvertrag nach
+ * dem Umbenennen in eine Abmahnung nach drei Jahren zu löschen.
+ */
+export function laengsteAufbewahrung(
+  d: AkteAngaben & { fruehere: readonly AkteAngaben[]; austritt: string | null },
+  pruefung: Betriebspruefung | null,
+): Aufbewahrungsfrist {
+  const heutige = aufbewahrung(d, pruefung);
+  const rang = (f: Aufbewahrungsfrist) => f.bis ?? "9999-12-31";
+  const laengste = d.fruehere
+    .map((f) => ({ f, frist: aufbewahrung({ ...f, austritt: d.austritt }, pruefung) }))
+    .toSorted((a, b) => rang(b.frist).localeCompare(rang(a.frist)))[0];
+  if (!laengste || rang(laengste.frist) <= rang(heutige)) return heutige;
+  return { bis: laengste.frist.bis, grund: `Lag vorher als „${AKTE_ARTEN[laengste.f.art].label}“ in der Akte. ${laengste.frist.grund}` };
+}

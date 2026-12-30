@@ -7,6 +7,7 @@ import { ConfirmDialog } from "../../../components/ConfirmDialog.tsx";
 import { Field } from "../../../components/Field.tsx";
 import { bezugText, type Lohnart } from "../../../components/lohn/bezug.ts";
 import { betragZeilen } from "../../../components/lohn/AbrechnungKarte.tsx";
+import { AUSGLEICH_UNBESTAETIGT, AusgleichBestaetigung } from "../../../components/lohn-steuer/AusgleichBestaetigung.tsx";
 import { KorrekturBezug, type NeuerBezug } from "../../../components/lohn-steuer/KorrekturBezug.tsx";
 import { vergleich } from "../../../components/lohn-steuer/vergleich.ts";
 import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
@@ -68,6 +69,7 @@ interface Aenderungen {
   entgelt?: number | null;
   entfernen: string[];
   neu: NeuerBezug[];
+  jahresausgleich?: boolean;
 }
 
 function Monatsangaben(props: { data: Data; aenderungen: Aenderungen; busy: boolean; onAendern: (a: Aenderungen) => void }) {
@@ -156,6 +158,21 @@ function Monatsangaben(props: { data: Data; aenderungen: Aenderungen; busy: bool
           </button>
         </form>
       )}
+      {data.vorschau.ausgleich !== null && (
+        <Field label="Lohnsteuer-Jahresausgleich" hint="Prüf die Entscheidung, wenn sich an Steuermerkmalen oder Abwesenheiten des Jahres etwas geändert hat">
+          {(control) => (
+            <select
+              {...control}
+              value={(aenderungen.jahresausgleich ?? data.vorschau.ausgleich) ? "ja" : "nein"}
+              disabled={busy}
+              onChange={(e) => onAendern({ ...aenderungen, jahresausgleich: e.target.value === "ja" })}
+            >
+              <option value="ja">Mit diesem Dezember erstatten</option>
+              <option value="nein">Nicht durchführen</option>
+            </select>
+          )}
+        </Field>
+      )}
       {dialog && (
         <KorrekturBezug
           arten={data.arten}
@@ -179,10 +196,13 @@ function Uebernehmen({ vorschau, aenderungen }: { vorschau: Vorschau; aenderunge
   const [grund, setGrund] = useState("");
   const [weg, setWeg] = useState<Weg>(verrechnenAb ? "naechster_lohn" : "getrennt");
   const [geprueft, setGeprueft] = useState(false);
+  const [bestaetigt, setBestaetigt] = useState(false);
+  const mitAusgleich = aenderungen.jahresausgleich === true;
   const [fragen, setFragen] = useState(false);
   const pruefung = useSubmitCheck({
     grund: grund.trim() ? null : "Nenn den Grund, etwa „Prämie vergessen“.",
     geprueft: vorschau.gegenpruefen && !geprueft ? "Vergleiche die neuen Beträge erst mit einem Lohnprogramm oder der Steuerberatung." : null,
+    bestaetigt: mitAusgleich && !bestaetigt ? AUSGLEICH_UNBESTAETIGT : null,
   });
   const naechster = verrechnenAb ? formatMonthLabel(verrechnenAb.slice(0, 7)) : "";
   const wege: { value: Weg; label: string; gesperrt?: string }[] = [
@@ -230,6 +250,7 @@ function Uebernehmen({ vorschau, aenderungen }: { vorschau: Vorschau; aenderunge
             </p>
           </>
         )}
+        {mitAusgleich && <AusgleichBestaetigung bestaetigt={bestaetigt} onChange={setBestaetigt} fehler={pruefung.error("bestaetigt")} />}
         {vorschau.gegenpruefen && (
           <div className="stack" style={{ gap: 4 }}>
             <label className="checkbox">
@@ -267,7 +288,16 @@ function Uebernehmen({ vorschau, aenderungen }: { vorschau: Vorschau; aenderunge
         confirmLabel="Korrektur festschreiben"
         onConfirm={() =>
           void run(async () => {
-            await korrigieren({ data: { id: alt.id, ...aenderungen, grund, verrechnung: auszahlung === 0 ? "offen" : weg, gegengeprueft: geprueft } });
+            await korrigieren({
+              data: {
+                id: alt.id,
+                ...aenderungen,
+                grund,
+                verrechnung: auszahlung === 0 ? "offen" : weg,
+                gegengeprueft: geprueft,
+                ausgleichBestaetigt: bestaetigt,
+              },
+            });
             await router.invalidate({ sync: true });
             await navigate({ to: "/lohn/korrekturen" });
           })
@@ -286,9 +316,8 @@ function KorrekturPage() {
   const { busy, notice, run } = useAction();
   const [vorschau, setVorschau] = useState<Vorschau>(data.vorschau);
   const [aenderungen, setAenderungen] = useState<Aenderungen>({ entfernen: [], neu: [] });
-  const { alt, neu, fehler, folgen, differenz } = vorschau;
+  const { alt, neu, fehler, folgen, geaendert } = vorschau;
   const name = `${alt.mitarbeiter.vorname} ${alt.mitarbeiter.nachname}`;
-  const geaendert = differenz !== null && Object.values(differenz).some((n) => n !== 0);
   const aendern = (a: Aenderungen) =>
     void run(async () => {
       setVorschau(await rechnen({ data: { id: alt.id, ...a } }));

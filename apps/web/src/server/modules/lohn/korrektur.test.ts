@@ -180,6 +180,61 @@ describe.skipIf(!testDatabaseUrl)("Lohnkorrektur (Postgres)", () => {
     );
   });
 
+  it("rechnet nach einer geänderten Abwesenheit mit dem gekürzten Gehalt von vorher, nicht mit einem eingetragenen", async () => {
+    const employeeId = await lohn.saveEmployee(actor, null, PERSON);
+    const unbezahlt = { employeeId, art: "unbezahlt", von: "2026-05-04" } as const;
+    const { id } = await lohn.saveAbwesenheit(actor, { ...unbezahlt, bis: "2026-05-08" });
+    const mai = await monat(5);
+    expect(mai.brutto).toBe(2935_48);
+    await fest(mai.id);
+    expect(await lohn.neuZuRechnen(heute)).toEqual([]);
+    await lohn.saveAbwesenheit(actor, { ...unbezahlt, id, bis: "2026-05-15" });
+    expect(await lohn.neuZuRechnen(heute)).toMatchObject([{ month: 5, ursache: "fehlzeit", differenz: { brutto: 2145_16 - 2935_48 } }]);
+    expect((await lohn.korrekturVorschau(actor, { id: mai.id }, heute)).neu).toMatchObject({ brutto: 2145_16 });
+    await lohn.korrigieren(actor, { id: mai.id, grund: "länger frei", verrechnung: "naechster_lohn", gegengeprueft: true }, heute);
+    expect(await lohn.neuZuRechnen(heute)).toEqual([]);
+    await expect(sql`update openbuch_lohn_grundlagen set entgelt = 1`).rejects.toThrow();
+  });
+
+  it("korrigiert den Monat, in dem das Krankengeld begann, wenn das Ende der Krankheit feststeht", async () => {
+    const employeeId = await lohn.saveEmployee(actor, null, PERSON);
+    const krank = { employeeId, art: "krank", von: "2026-04-01" } as const;
+    const { id } = await lohn.saveAbwesenheit(actor, krank);
+    const mai = await monat(5);
+    expect(mai).toMatchObject({ brutto: 1354_84, sv_tage: 12 });
+    await fest(mai.id);
+    await lohn.saveAbwesenheit(actor, { ...krank, id, bis: "2026-05-20" });
+    expect((await lohn.korrekturVorschau(actor, { id: mai.id }, heute)).neu).toMatchObject({ brutto: 2596_77 });
+    await lohn.korrigieren(actor, { id: mai.id, grund: "wieder gesund", verrechnung: "naechster_lohn", gegengeprueft: true }, heute);
+    expect(await zeile(5)).toMatchObject({ brutto: 2596_77, sv_tage: 23 });
+  });
+
+  it("listet eine nachgetragene Abwesenheit, auch wenn die Sozialversicherungstage bleiben, und lässt ein eingetragenes Entgelt stehen", async () => {
+    const employeeId = await lohn.saveEmployee(actor, null, PERSON);
+    for (const m of [4, 5]) await fest((await monat(m)).id);
+    await lohn.saveAbwesenheit(actor, { employeeId, art: "unbezahlt", von: "2026-05-18", bis: "2026-05-22" });
+    expect(await lohn.neuZuRechnen(heute)).toMatchObject([{ month: 5, ursache: "fehlzeit", differenz: { brutto: 2935_48 - 3500_00 } }]);
+    const april = await zeile(4);
+    await lohn.korrigieren(actor, { id: april.id, entgelt: 2000_00, grund: "Vergleich", verrechnung: "naechster_lohn", gegengeprueft: true }, heute);
+    // Das nur für April eingetragene Entgelt gilt auch in der nächsten Korrektur
+    expect((await lohn.korrekturVorschau(actor, { id: (await zeile(4)).id }, heute)).neu).toMatchObject({ brutto: 2000_00 });
+  });
+
+  it("sperrt nach der Lohnsteuerbescheinigung auch einen anderen Bruttolohn ohne Lohnsteuer, nicht die Beiträge", async () => {
+    const wenig = { ...PERSON, art: "beschaeftigt" as const, monatsgehalt: 1000_00 };
+    const employeeId = await lohn.saveEmployee(actor, null, wenig);
+    const maerz = await monat(3);
+    expect(maerz.lohnsteuer).toBe(0);
+    await fest(maerz.id);
+    const mit = { id: maerz.id, neu: [{ lohnart: "zulage", betrag: 50_00 }] };
+    expect((await lohn.korrekturVorschau(actor, mit, heute)).fehler).toBeNull();
+    await sql`insert into lstb_submissions (employee_id, year, art, kind, angaben, datum, ok, code, message, request_xml, response_xml, server_response_xml)
+      values (${employeeId}, 2026, 'neu', 'portal', '{}', ${heute}, true, 0, '', '', '', '')`;
+    expect((await lohn.korrekturVorschau(actor, mit, heute)).fehler).toContain("nennt den Bruttolohn");
+    await lohn.saveEmployee(actor, employeeId, { ...wenig, kinderlosenzuschlag: false, kinderUnter25: 1 }, { gueltigAb: "2026-03" });
+    expect(await lohn.korrekturVorschau(actor, { id: maerz.id }, heute)).toMatchObject({ fehler: null, geaendert: true });
+  });
+
   it("lässt die Lohnsteuer eines vergangenen Jahres, wie sie ist, reine Beitragskorrekturen gehen", async () => {
     await lohn.saveEmployee(actor, null, PERSON);
     const maerz = await monat(3);

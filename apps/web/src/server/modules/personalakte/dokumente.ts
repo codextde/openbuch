@@ -1,11 +1,12 @@
 import {
   AKTE_ARTEN,
   type AkteArt,
+  type AkteAngaben,
   akteDateiname,
-  aufbewahrung,
   type Aufbewahrungsfrist,
   type Betriebspruefung,
   kalenderjahrZeitraum,
+  laengsteAufbewahrung,
   monatsgrenzen,
 } from "@haben/core";
 import { and, asc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
@@ -38,6 +39,8 @@ export interface AkteDokument {
   frist: Aufbewahrungsfrist;
   papierkorbAt: Date | null;
   papierkorbGrund: string;
+  /** Art und Zeit, unter denen es vorher lag */
+  fruehereAngaben: AkteAngaben[];
   hochgeladenAt: Date | null;
   abwesenheitId: string | null;
 }
@@ -67,9 +70,10 @@ function dokument(p: Person, d: Kopf, pruefung: Betriebspruefung | null): AkteDo
     mimeType,
     size: null,
     stand: "",
-    frist: aufbewahrung({ art: d.art, zeit: d.zeit, austritt: p.austritt }, pruefung),
+    frist: laengsteAufbewahrung({ art: d.art, zeit: d.zeit, fruehere: d.fruehereAngaben ?? [], austritt: p.austritt }, pruefung),
     papierkorbAt: null,
     papierkorbGrund: "",
+    fruehereAngaben: [],
     hochgeladenAt: null,
     abwesenheitId: null,
     ...d,

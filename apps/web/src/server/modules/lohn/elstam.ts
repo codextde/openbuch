@@ -160,7 +160,7 @@ export async function elstamEintragen(actor: string, input: z.input<typeof elsta
     const ab = `${v.gueltigAb}-01`;
     await tx.insert(elstamVorgaenge).values({ employeeId: e.id, art: v.art, datum: v.datum, gueltigAb: ab, angaben: { werte: v.werte } });
     // Mit abgerufenen Merkmalen braucht es kein Ersatzverfahren mehr (§ 39c Abs. 1 EStG)
-    const heutige = await speichereLohndaten(tx, e, { ...v.werte, ohneSteuerId: "" } as Partial<LohnWerte>, ab);
+    const heutige = await speichereLohndaten(tx, e, { ...v.werte, ohneSteuerId: "" } as Partial<LohnWerte>, ab, { absolut: true });
     const { steuerklasse, faktor, kinderfreibetraege, konfession, pkvBasisbeitrag } = heutige;
     await tx
       .update(schema.employees)

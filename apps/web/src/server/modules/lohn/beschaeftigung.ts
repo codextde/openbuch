@@ -4,6 +4,7 @@ import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
 import { personalakte } from "../../db/openbuch/personalakte.ts";
+import { anlaesseNachStammdaten } from "./abwesenheit-anlaesse.ts";
 import { getEmployee, letzteFestgeschriebene, LohnError, pruefeAustritt, saveEmployee } from "./employees.ts";
 import { imLaufendenMonat, ladeLohndaten, loescheFassung, personAngabenSchema, speichereAngaben, werteVon } from "./lohndaten.ts";
 import { ladeVortraege } from "./vortraege.ts";
@@ -62,6 +63,7 @@ export async function beendeBeschaeftigung(actor: string, input: z.input<typeof 
     await tx.update(schema.employees).set({ austritt, updatedAt: new Date() }).where(eq(schema.employees.id, id));
     const angaben = (await ladeLohndaten(tx, [id])).angaben(id) ?? personAngabenSchema.parse({});
     await speichereAngaben(tx, id, { ...angaben, austrittsgrund: grund });
+    await anlaesseNachStammdaten(tx, e);
   });
 }
 

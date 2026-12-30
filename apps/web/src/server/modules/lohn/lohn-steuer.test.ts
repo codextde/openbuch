@@ -86,6 +86,21 @@ describe.skipIf(!testDatabaseUrl)("Lohnsteuer: ELStAM und Jahresausgleich (Postg
     expect(protokoll[0]!.n).toBe(2);
   });
 
+  it("übernimmt rückwirkende Merkmale auch, wenn sie den heutigen gleichen", async () => {
+    // Ab April schon Klasse III; der Abruf danach sagt: seit Februar
+    const id = await lohn.saveEmployee(actor, null, { ...PERSON, eintritt: "2025-01-01" });
+    const werte = { ...KEINE_BETRAEGE, steuerklasse: 3, faktor: 1000, kinderfreibetraege: 0, konfession: "ev" as const };
+    const abruf = { employeeId: id, art: "abruf" as const, datum: "2025-06-02", werte };
+    await lohn.elstamEintragen(actor, { ...abruf, gueltigAb: "2025-04" }, heute);
+    await lohn.elstamEintragen(actor, { ...abruf, gueltigAb: "2025-02" }, heute);
+    const daten = await lohn.ladeLohndaten((await import("../../db/index.ts")).db, [id]);
+    expect(daten.fassungen(id).map((f) => [f.gueltigAb, f.werte.steuerklasse])).toEqual([
+      ["2025-01-01", 1],
+      ["2025-02-01", 3],
+      ["2025-04-01", 3],
+    ]);
+  });
+
   it("nennt vor dem Festschreiben die offene Anmeldung und die offene Monatsabfrage", async () => {
     const id = await lohn.saveEmployee(actor, null, PERSON);
     const punkte = async () => (await lohn.monatspruefung(2026, 12)).filter((p) => p.link === "/lohn/elstam").map((p) => p.text);
@@ -161,4 +176,45 @@ describe.skipIf(!testDatabaseUrl)("Lohnsteuer: ELStAM und Jahresausgleich (Postg
     const [konto] = await sql`select sum(l.credit - l.debit)::int as saldo from journal_lines l where l.account = '1741'`;
     expect(konto!.saldo).toBe(jahr!.lst + jahr!.kist - lohnsteuer - kirchensteuer);
   }, 240_000);
+
+  it("nimmt den Jahresausgleich in der Korrektur zurück, wenn er nicht mehr erlaubt ist, aber nicht nach der Bescheinigung", async () => {
+    const id = await lohn.saveEmployee(actor, null, PERSON);
+    await lohn.saveLohnangabe(actor, { employeeId: id, lohnart: "zulage", von: "2026-09", intervall: "monatlich", betrag: 900_00 });
+    await lohn.saveAusgleich(actor, { employeeId: id, jahr: 2026, durchfuehren: true, bestaetigt: true });
+    for (const m of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]) await fest((await monat(m)).id);
+    const dezember = await zeile(12);
+    const zurueck = dezember.bestandteile.find((b: { lohnart?: string }) => b.lohnart === "jahresausgleich").betrag;
+    expect(zurueck).toBeGreaterThan(0);
+
+    // Eine Woche unbezahlt im März heißt Großbuchstabe U: Den Ausgleich darf es dann nicht geben
+    await lohn.saveAbwesenheit(actor, { employeeId: id, art: "unbezahlt", von: "2026-03-09", bis: "2026-03-13" });
+    const offen = await lohn.neuZuRechnen(heute);
+    expect(offen.map((o) => [o.month, o.ursache])).toEqual([
+      [3, "fehlzeit"],
+      [12, "fehlzeit"],
+    ]);
+    expect(offen[1]!.meldung).toContain("Großbuchstabe U");
+    expect(await lohn.korrekturVorschau(actor, { id: dezember.id }, heute)).toMatchObject({ neu: null, ausgleich: true });
+
+    const ohne = { id: dezember.id, jahresausgleich: false };
+    const fehler = async (tag: string) => (await lohn.korrekturVorschau(actor, ohne, tag)).fehler;
+    expect(await fehler(heute)).toBeNull();
+    // Mit der Abrechnung für Februar ist Schluss (§ 42b Abs. 3 Satz 1 EStG)
+    expect(await fehler("2027-02-28")).toBeNull();
+    expect(await fehler("2027-03-01")).toContain("nur bis zum 28.02.2027");
+    const bescheinigung = (art: string) =>
+      sql`insert into lstb_submissions (employee_id, year, art, kind, angaben, datum, ok, code, message, request_xml, response_xml, server_response_xml)
+        values (${id}, 2026, ${art}, 'portal', '{}', ${heute}, true, 0, '', '', '', '')`;
+    await bescheinigung("neu");
+    expect(await fehler(heute)).toContain("schon übermittelt");
+    await expect(lohn.korrigieren(actor, { ...ohne, grund: "U", verrechnung: "getrennt", gegengeprueft: true }, heute)).rejects.toThrow("schon übermittelt");
+    await bescheinigung("storno");
+
+    await lohn.korrigieren(actor, { ...ohne, grund: "Großbuchstabe U", verrechnung: "getrennt", gegengeprueft: true }, heute);
+    expect((await zeile(12)).auszahlung).toBe(dezember.auszahlung - zurueck);
+    expect((await lohn.ausgleichUebersicht(2026)).personen[0]).toMatchObject({ durchfuehren: false, grund: "Großbuchstabe U" });
+    expect((await lohn.neuZuRechnen(heute)).map((o) => o.month)).toEqual([3]);
+    const wieder = { id: (await zeile(12)).id, jahresausgleich: true, grund: "doch", verrechnung: "getrennt" as const, gegengeprueft: true };
+    await expect(lohn.korrigieren(actor, wieder, heute)).rejects.toThrow("Bestätige");
+  }, 300_000);
 });

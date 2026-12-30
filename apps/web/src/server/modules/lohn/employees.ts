@@ -23,6 +23,7 @@ import type { PayslipMitarbeiter } from "../../db/schema.ts";
 import type { LohnWerte, PersonAngaben } from "../../db/openbuch/lohn.ts";
 import { UserError } from "../../errors.ts";
 import { loadCompany } from "../stammdaten/index.ts";
+import { anlaesseNachStammdaten } from "./abwesenheit-anlaesse.ts";
 import { type Kassendaten, kasseAusLohndaten, ladeKassen } from "./krankenkassen.ts";
 import { steuerIdEntbehrlich } from "./ersatzverfahren.ts";
 import {
@@ -199,6 +200,7 @@ export async function saveEmployee(actor: string, id: string | null, input: Empl
         .set({ ...spalten({ ...data, ...heute }), ...pflegeImMonat(data, angaben, year, month), updatedAt: new Date() })
         .where(eq(schema.employees.id, id));
       if (angaben) await speichereAngaben(tx, id, angaben);
+      await anlaesseNachStammdaten(tx, vorher);
       return id;
     }
     return legeAn(tx, data, angaben);

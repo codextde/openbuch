@@ -113,7 +113,9 @@ export async function ladeUrlaubsdaten(q: Db | Tx, personen: readonly EmployeeRo
           ]
         : [];
       const bestand = [...eigene, ...ausVortrag].filter((b) => b.art === "anfangsbestand").map((b) => b.jahr);
-      const erste = [jahr, ...eigene.map((b) => b.jahr), ...zeilen.filter((z) => z.art === "urlaub").map((z) => kalenderjahr(z.von))];
+      // Nach dem Austritt entsteht kein Urlaub mehr: Das Konto endet mit dem letzten Jahr der Beschäftigung
+      const letztes = e.austritt ? Math.min(jahr, kalenderjahr(e.austritt)) : jahr;
+      const erste = [letztes, ...eigene.map((b) => b.jahr), ...zeilen.filter((z) => z.art === "urlaub").map((z) => kalenderjahr(z.von))];
       const arbeitetFeiertags = lohndaten.imMonat(e, jahr, 1).arbeitetFeiertags;
       const fassungen = lohndaten.fassungen(e.id).map(({ gueltigAb, werte }) => ({
         gueltigAb,

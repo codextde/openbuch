@@ -1,14 +1,13 @@
-import { ABWESENHEITSART_KEYS, ABWESENHEITSARTEN, datumText, mitHalbenTagen, monatsname, zeitenOhneLohn } from "@haben/core";
+import { ABWESENHEITSART_KEYS, ABWESENHEITSARTEN, datumText, type Fehlzeit, mitHalbenTagen, monatsname } from "@haben/core";
 import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { schema, type Tx } from "../../db/index.ts";
 import { abwesenheiten } from "../../db/openbuch/abwesenheiten.ts";
-import { svAnlaesse } from "../../db/openbuch/sv-meldungen.ts";
-import { type AbwesenheitZeile, fortzahlungVon, ladeAbwesenheiten } from "./abwesenheit-daten.ts";
+import { anlaesseAngleichen, ueberschneidet } from "./abwesenheit-anlaesse.ts";
+import { type AbwesenheitZeile, ladeAbwesenheiten } from "./abwesenheit-daten.ts";
 import { LohnError } from "./employees.ts";
 import { type EmployeeRow, fehlzeitenVon } from "./lohndaten.ts";
-import { entwuerfeNeuRechnen } from "./payroll.ts";
 
 /*
  * Abwesenheiten eintragen, ändern und löschen. Zeiten ohne Lohn, etwa ab dem 43. Tag einer Krankheit, stehen danach als Anlass
@@ -56,8 +55,6 @@ async function gesperrtePerson(tx: Tx, id: string): Promise<EmployeeRow> {
   return person;
 }
 
-const ueberschneidet = (a: { von: string; bis: string | null }, b: { von: string; bis: string | null }) =>
-  a.von <= (b.bis ?? "9999-12-31") && b.von <= (a.bis ?? "9999-12-31");
 const krankheit = (art: Eingabe["art"]) => art === "krank" || art === "krank_ohne_lohn";
 /** Krank im Urlaub geht, dann zählt das Attest; in der Elternzeit mit Teilzeit gibt es alles andere auch */
 const vertraeglich = (a: Pick<Eingabe, "art" | "arbeitet">, b: Pick<Eingabe, "art" | "arbeitet">) =>
@@ -79,35 +76,6 @@ function pruefe(a: Omit<Eingabe, "id">, id: string | null, person: EmployeeRow, 
   }
 }
 
-type Anlass = { abwesenheitId: string; art: (typeof svAnlaesse.$inferSelect)["art"]; von: string; bis: string | null };
-const schluessel = (a: Anlass) => [a.abwesenheitId, a.art, a.von, a.bis].join("|");
-
-/** Trägt die Zeiten ohne Lohn als Anlässe ein, `ohne` lässt eine Abwesenheit weg, und gibt den ersten Tag zurück, der sich ändert; null, wenn alles bleibt */
-async function gleicheAnlaesseAb(tx: Tx, person: EmployeeRow, ohne: string | null): Promise<string | null> {
-  const zeilen = ((await ladeAbwesenheiten(tx, [person.id])).get(person.id) ?? []).filter((z) => z.id !== ohne);
-  const fortzahlung = fortzahlungVon(zeilen, person);
-  const soll = zeilen.flatMap((z) =>
-    zeitenOhneLohn(
-      z,
-      fortzahlung.find((f) => f.id === z.id),
-      person.art !== "ggf",
-    ).map((zeit): Anlass => ({ abwesenheitId: z.id, ...zeit })),
-  );
-  const alle = await tx.select().from(svAnlaesse).where(eq(svAnlaesse.employeeId, person.id)).orderBy(asc(svAnlaesse.von));
-  const ist = alle.flatMap((a) => (a.abwesenheitId ? [{ ...a, abwesenheitId: a.abwesenheitId }] : []));
-  const weg = ist.filter((a) => !soll.some((s) => schluessel(s) === schluessel(a)));
-  const neu = soll.filter((s) => !ist.some((a) => schluessel(s) === schluessel(a)));
-  const fremd = alle.find((a) => a.abwesenheitId === null && ["leistung", "elternzeit", "unbezahlt"].includes(a.art) && neu.some((n) => ueberschneidet(n, a)));
-  if (fremd) {
-    throw new LohnError(
-      `Im SV-Meldeportal steht für diese Zeit schon ein Anlass ab ${datumText(fremd.von)}. Lösch ihn dort; aus der Abwesenheit trägt OpenBuch ihn selbst ein.`,
-    );
-  }
-  for (const a of weg) await tx.delete(svAnlaesse).where(eq(svAnlaesse.id, a.id));
-  if (neu.length > 0) await tx.insert(svAnlaesse).values(neu.map((n) => ({ ...n, employeeId: person.id, angaben: {} })));
-  return [...weg, ...neu].map((a) => a.von).sort()[0] ?? null;
-}
-
 /** Festgeschriebene Monate ab dem Tag; ihre Abrechnung ändert sich nur mit einer Korrektur */
 async function festAb(tx: Tx, employeeId: string, ab: string): Promise<string[]> {
   const p = schema.payslips;
@@ -126,15 +94,9 @@ export interface AbwesenheitGespeichert {
   zuKorrigieren: string[];
 }
 
-async function folgen(tx: Tx, person: EmployeeRow, frueher: Awaited<ReturnType<typeof fehlzeitenVon>>, ohne: string | null = null): Promise<string[]> {
-  const ab = await gleicheAnlaesseAb(tx, person, ohne);
-  if (ab === null) return [];
-  await entwuerfeNeuRechnen(tx, person.id, `${ab.slice(0, 7)}-01`, frueher).catch((error: unknown) => {
-    if (error instanceof LohnError)
-      throw new LohnError(`Ein Entwurf der Abrechnung lässt sich damit nicht rechnen. ${error.message} Lösch den Entwurf zuerst.`);
-    throw error;
-  });
-  return festAb(tx, person.id, ab);
+async function folgen(tx: Tx, person: EmployeeRow, frueher: readonly Fehlzeit[], ohne: string | null = null): Promise<string[]> {
+  const ab = await anlaesseAngleichen(tx, person, frueher, ohne);
+  return ab === null ? [] : festAb(tx, person.id, ab);
 }
 
 export async function saveAbwesenheit(actor: string, input: z.input<typeof abwesenheitSchema>): Promise<AbwesenheitGespeichert> {

@@ -1,5 +1,5 @@
-import type { Cents, Konfession } from "@haben/core";
-import { boolean, date, jsonb, pgTable, smallint, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import type { Cents, Fehlzeit, Konfession } from "@haben/core";
+import { boolean, date, integer, jsonb, pgTable, smallint, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 import { employees, payslips } from "../schema.ts";
 
 /* ELStAM und Lohnsteuer-Jahresausgleich (drizzle-openbuch/lohn-steuer_0001_lohnsteuer.sql) */
@@ -54,6 +54,18 @@ export const jahresausgleiche = pgTable(
   },
   (t) => [unique().on(t.employeeId, t.jahr)],
 );
+
+/** Womit eine Abrechnung festgeschrieben ist (drizzle-openbuch/lohn-steuer_0006_nach_pruefung.sql); `id` ist die der Abrechnung */
+export const lohnGrundlagen = pgTable("openbuch_lohn_grundlagen", {
+  id: uuid("id")
+    .primaryKey()
+    .references(() => payslips.id),
+  /** Zeiten ohne Lohn vom 1. Januar bis zum Ende des Monats */
+  fehlzeiten: jsonb("fehlzeiten").$type<Fehlzeit[]>().notNull(),
+  /** Nur für diesen Monat eingetragenes Entgelt */
+  entgelt: integer("entgelt").$type<Cents>(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
 
 /** Neuer Wert abzüglich des alten */
 export interface KorrekturDifferenz {

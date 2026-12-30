@@ -138,6 +138,19 @@ describe.skipIf(!testDatabaseUrl)("Krankmeldungen und Bescheinigungen (Postgres)
     expect(await lohn.arbeitsbescheinigungSeite(crypto.randomUUID(), "2026-02-10")).toBeNull();
   });
 
+  it("nennt in der Arbeitsbescheinigung auch Anlässe, die im SV-Meldeportal eingetragen sind", async () => {
+    const sv = await import("../sv-meldungen/index.ts");
+    await krank("2026-01-12", "2026-02-27");
+    await sv.saveAnlass(actor, { employeeId: lena, art: "elternzeit", von: "2026-04-01", bis: null });
+    await sv.saveAnlass(actor, { employeeId: lena, art: "elternzeit", von: "2026-03-10", bis: "2026-03-12", arbeitet: true });
+    await sql`update employees set austritt = '2026-04-30' where id = ${lena}`;
+    const s = (await lohn.arbeitsbescheinigungSeite(lena, "2026-04-20"))!;
+    expect(s.abschnitte!.find((a) => a.titel === "Zeiten ohne Lohn")!.felder.map((f) => [f.name, f.wert])).toEqual([
+      ["Krank", "23.02.2026 bis 27.02.2026"],
+      ["Elternzeit", "01.04.2026 bis 30.04.2026"],
+    ]);
+  });
+
   it("zeigt nach dem Austritt keine Lohnfortzahlung und kein Krankengeld mehr", async () => {
     const id = await krank("2026-01-12", null);
     await sql`update employees set austritt = '2026-01-31' where id = ${lena}`;

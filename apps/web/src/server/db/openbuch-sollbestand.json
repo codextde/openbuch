@@ -1002,6 +1002,27 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_lohn_grundlagen",
+        "name": "openbuch_lohn_grundlagen_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohn_grundlagen_append_only BEFORE DELETE OR UPDATE ON public.openbuch_lohn_grundlagen FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_lohn_grundlagen",
+        "name": "openbuch_lohn_grundlagen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohn_grundlagen_audit AFTER INSERT ON public.openbuch_lohn_grundlagen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_lohn_grundlagen",
+        "name": "openbuch_lohn_grundlagen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohn_grundlagen_no_truncate BEFORE TRUNCATE ON public.openbuch_lohn_grundlagen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_lohn_korrekturen",
         "name": "openbuch_lohn_korrekturen_audit",
         "enabled": "O",
@@ -2250,8 +2271,8 @@
         "config": [],
         "language": "sql",
         "securityDefiner": false,
-        "sourceHash": "843db3298267cf1c292512f06ebebec004da179913100dff29d728d8f35ef904",
-        "definitionHash": "d11fca15e5129f8528548c76750164845c4b038c672b9e6280a456d80f9daaf3"
+        "sourceHash": "43c5af28eceac5d194d7ebb73236cc9a45494421dcdb2322ff1b261236c15582",
+        "definitionHash": "4b75aee8bfcf0d466d473f38f90af7945c527f67f278e24e7398b8900618c355"
       },
       {
         "name": "public.haben_check_payslip()",
@@ -2378,8 +2399,8 @@
         "config": ["search_path=public, pg_temp"],
         "language": "plpgsql",
         "securityDefiner": false,
-        "sourceHash": "7cdb5f72df5b5c19ebe23bdc3f44ec3e3deacddb1f65c2d42c54821b17c97ce0",
-        "definitionHash": "426cee206c8e976c277e3d93b5bc99642d9b51f702355c504e7bea4825da327a"
+        "sourceHash": "bedd17fb472551b3fddc45f98dc851afe8707198d8b2053f1c6c7df6dc994959",
+        "definitionHash": "d90630d3a64df5e938936db6f482b7a647a76aa8624ff26a1c1f1381e811dd6c"
       },
       {
         "name": "public.haben_openbuch_quote_extra_guard()",

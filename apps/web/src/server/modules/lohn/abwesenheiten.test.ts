@@ -138,6 +138,33 @@ describe.skipIf(!testDatabaseUrl)("Abwesenheiten (Postgres)", () => {
     expect((await lohn.abwesenheitenDerPerson(id, heute))!.abgeltung).toMatchObject({ tage: 215 });
   });
 
+  it("schlägt die Auszahlung des Resturlaubs auch nach Neujahr vor", async () => {
+    const id = await lohn.saveEmployee(actor, null, { ...PERSON, austritt: "2026-12-31" });
+    const vorher = (await lohn.abwesenheitenDerPerson(id, "2026-12-30"))!.abgeltung;
+    expect(vorher).toMatchObject({ tage: 300, monat: "2026-12" });
+    expect((await lohn.abwesenheitenDerPerson(id, "2027-01-04"))!.abgeltung).toEqual(vorher);
+    await lohn.urlaubAbgelten(actor, { employeeId: id, tage: 300, betrag: 100_00, monat: "2026-12" }, "2027-01-04");
+    expect((await lohn.abwesenheitenDerPerson(id, "2027-01-04"))!.abgeltung).toBeNull();
+  });
+
+  it("beendet Zeiten ohne Lohn mit der Beschäftigung und rechnet sie nach einem anderen Austritt neu", async () => {
+    const id = await lohn.saveEmployee(actor, null, PERSON);
+    await lohn.saveAbwesenheit(actor, { employeeId: id, art: "krank", von: "2026-01-12" });
+    expect(await anlaesse()).toEqual([{ art: "leistung", von: "2026-02-23", bis: null }]);
+    const februar = await monat(2);
+    expect(februar.brutto).toBe(2750_00);
+    await lohn.beendeBeschaeftigung(actor, { id, austritt: "2026-03-31" });
+    expect(await anlaesse()).toEqual([{ art: "leistung", von: "2026-02-23", bis: "2026-03-31" }]);
+    // Der Entwurf bleibt gekürzt und hält das nicht für ein eingetragenes Entgelt
+    const zeilen = async () => (await lohn.monatsuebersicht(2026, 2)).zeilen[0]!.payslips[0];
+    expect(await zeilen()).toMatchObject({ brutto: 2750_00, eigenesEntgelt: null });
+    await lohn.saveAbwesenheit(actor, { employeeId: id, art: "unbezahlt", von: "2026-01-05", bis: "2026-01-07" });
+    await lohn.saveEmployee(actor, id, { ...PERSON, austritt: "2026-02-20" });
+    expect(await anlaesse()).toEqual([{ art: "unbezahlt", von: "2026-01-05", bis: "2026-01-07" }]);
+    await lohn.saveEmployee(actor, id, PERSON);
+    expect((await anlaesse()).at(-1)).toEqual({ art: "leistung", von: "2026-02-23", bis: null });
+  });
+
   it("trägt beim Stundenlohn Feiertage, Urlaub und Krankheit als Stunden ein", async () => {
     const id = await lohn.saveEmployee(actor, null, { ...PERSON, stundenlohn: 20_00, monatsgehalt: 1, arbeitszeit: [800, 800, 800, 800, 600, 0, 0] });
     await lohn.saveAbwesenheit(actor, { employeeId: id, art: "urlaub", von: "2026-04-07", bis: "2026-04-10" });

@@ -49,6 +49,8 @@ export function DokumentDialog({ stand, vorgabe, onClose, onFertig }: { stand: S
   const [art, setArt] = useState<AkteArt>(alt?.art ?? vorgabe.art);
   const [zeit, setZeit] = useState(alt?.zeit ?? zeitFuer(vorgabe.art, "", stand.heute));
   const [bezeichnung, setBezeichnung] = useState(alt?.bezeichnung ?? "");
+  const [grund, setGrund] = useState("");
+  const anders = alt !== null && (alt.art !== art || alt.zeit !== zeit);
   const [dateien, setDateien] = useState<File[]>([]);
   const form = AKTE_ARTEN[art].zeit;
   const pruefung = useSubmitCheck({
@@ -63,7 +65,7 @@ export function DokumentDialog({ stand, vorgabe, onClose, onFertig }: { stand: S
     if (!pruefung.check()) return;
     void run(async () => {
       if (alt) {
-        await aendern({ data: { id: alt.id!, art, zeit, bezeichnung } });
+        await aendern({ data: { id: alt.id!, art, zeit, bezeichnung, grund: anders ? grund : "" } });
         await router.invalidate({ sync: true });
         onFertig({ tone: "ok", text: "Dokument geändert." });
         return onClose();
@@ -143,6 +145,14 @@ export function DokumentDialog({ stand, vorgabe, onClose, onFertig }: { stand: S
         <Field label={art === "sonstiges" ? "Bezeichnung" : "Bezeichnung (optional)"} error={pruefung.error("bezeichnung")}>
           {(control) => <input {...control} value={bezeichnung} onChange={(e) => setBezeichnung(e.target.value)} maxLength={200} autoComplete="off" />}
         </Field>
+        {anders && (
+          <Field
+            label="Warum war es falsch abgelegt? (optional)"
+            hint="Ohne Grund bleibt das Dokument so lange, wie es bisher musste, wenn das länger ist. Der Grund steht im Änderungsprotokoll"
+          >
+            {(control) => <input {...control} value={grund} onChange={(e) => setGrund(e.target.value)} maxLength={200} autoComplete="off" />}
+          </Field>
+        )}
         {alt && (
           <p className="small muted" style={{ margin: 0 }}>
             Aufbewahrung {alt.frist.bis ? "" : "noch offen: "}

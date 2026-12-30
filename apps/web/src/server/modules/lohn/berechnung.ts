@@ -16,6 +16,7 @@ import type { LohnVermerk, PayslipMitarbeiter } from "../../db/schema.ts";
 import { ausgleichImDezember } from "./ausgleich-monate.ts";
 import { offenerVorschuss, postenImMonat } from "./bezuege.ts";
 import { offeneKorrekturen } from "./korrektur-offen.ts";
+import { andereFehlzeiten, type Grundlage, ladeGrundlagen, mitAusgleich } from "./grundlage.ts";
 import { type Employee, hinweiseZuStammdaten, LohnError, payslipMitarbeiter } from "./employees.ts";
 import { grundlohnVon, jahresstandVor } from "./jahresstand.ts";
 import { loadLohnbetrieb } from "./lohnbetrieb.ts";
@@ -108,8 +109,9 @@ const andereBetraege = (p: Payslip, r: Rechnung) =>
 export type Ursache = "fehlzeit" | "daten" | "werte";
 
 /**
- * Festgeschriebene Abrechnungen, die heute andere Beträge ergäben: Die Lohndaten des Monats sind nach dem Festschreiben
- * geändert, oder ein vorläufiger Jahreswert ist endgültig. Entgelt, Bezüge und Abzüge des Monats bleiben.
+ * Festgeschriebene Abrechnungen, die heute andere Beträge ergäben: Lohndaten oder Zeiten ohne Lohn des Monats sind nach dem
+ * Festschreiben geändert, oder ein vorläufiger Jahreswert ist endgültig. Entgelt, Bezüge und Abzüge des Monats bleiben. Auch
+ * ein Dezember gehört dazu, dessen Jahresausgleich inzwischen nicht mehr erlaubt ist.
  */
 export async function ueberholte(
   payslips: PayslipMitStorno[],
@@ -119,10 +121,15 @@ export async function ueberholte(
 ): Promise<Map<string, Ursache>> {
   const ids = new Map<string, Ursache>();
   if (!land) return ids;
+  const grundlagen = await ladeGrundlagen(
+    db,
+    payslips.map((p) => p.id),
+  );
   for (const p of payslips) {
     const e = employees.find((x) => x.id === p.employeeId);
     if (!e || !p.lockedAt || p.storno) continue;
-    const angaben = await angabenDesMonats(db, e, p.year, p.month, land, eigeneAngaben(p, e)).catch((error: unknown) => {
+    const grundlage = grundlagen.get(p.id);
+    const angaben = await angabenDesMonats(db, e, p.year, p.month, land, festeAngaben(p, e, grundlage)).catch((error: unknown) => {
       if (error instanceof LohnError) return null;
       throw error;
     });
@@ -130,11 +137,14 @@ export async function ueberholte(
     const datenNeu = (geaendertAm(p.employeeId) ?? p.lockedAt) > p.lockedAt;
     const mitWertenVonHeute = berechneStand(p.mitarbeiter, p.year, p.month, land, angaben);
     const werteNeu = mitWertenVonHeute.ok && !isDeepStrictEqual(mitWertenVonHeute.sv.werte, p.sv.werte);
-    // Ein Anlass, der nach dem Festschreiben dazukam oder wegfiel, ändert die Sozialversicherungstage
+    const zeitenNeu = grundlage !== undefined && andereFehlzeiten(p, grundlage, e.fehlzeiten ?? []);
+    // Ein Anlass, der nach dem Festschreiben dazukam oder wegfiel, ändert die Sozialversicherungstage oder nur das Entgelt
     const tageNeu = mitWertenVonHeute.ok && mitWertenVonHeute.svTage !== p.svTage;
-    if (tageNeu) ids.set(p.id, "fehlzeit");
-    else if (datenNeu && andereBetraege(p, berechne(e, p.year, p.month, land, angaben))) ids.set(p.id, "daten");
+    const heutige = berechne(e, p.year, p.month, land, angaben);
+    if (tageNeu || (zeitenNeu && andereBetraege(p, mitWertenVonHeute))) ids.set(p.id, "fehlzeit");
+    else if (datenNeu && andereBetraege(p, heutige)) ids.set(p.id, "daten");
     else if (werteNeu && andereBetraege(p, mitWertenVonHeute)) ids.set(p.id, "werte");
+    else if (!heutige.ok && mitAusgleich(p)) ids.set(p.id, zeitenNeu ? "fehlzeit" : "daten");
   }
   return ids;
 }
@@ -157,6 +167,10 @@ export function eigeneAngaben(p: Payslip, e: Pick<Employee, "arbeitszeit" | "feh
   });
   return { entgelt: grundlohn === 0 || regulaer ? undefined : grundlohn, grund: p.sv.ueberschreitung?.grund };
 }
+
+/** Angaben einer festgeschriebenen Abrechnung, wie sie gerechnet ist; ohne Grundlage erkennt sie nur der Betrag */
+export const festeAngaben = (p: Payslip, e: Pick<Employee, "arbeitszeit" | "fehlzeiten">, grundlage: Grundlage | undefined): EigeneAngaben =>
+  grundlage ? { entgelt: grundlage.entgelt ?? undefined, grund: p.sv.ueberschreitung?.grund } : eigeneAngaben(p, e);
 
 /** Bezüge, Abzüge und Stände des Monats, mit dem Stand des Jahres von heute; ein LohnError, wenn etwas fehlt */
 async function angabenDesMonats(

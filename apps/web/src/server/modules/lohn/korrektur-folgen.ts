@@ -1,4 +1,4 @@
-import { type Cents, formatEuro, kalenderjahr, lstaKey, lstaLabel, lstaZeitraumAm, monatsname } from "@haben/core";
+import { type Cents, datumText, erstatteteSteuern, formatEuro, kalenderjahr, lstaKey, lstaLabel, lstaZeitraumAm, monatsgrenzen, monatsname } from "@haben/core";
 import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { type Db, schema, type Tx } from "../../db/index.ts";
 import type { KorrekturDifferenz } from "../../db/openbuch/lohn-steuer.ts";
@@ -13,8 +13,21 @@ export interface KorrekturFolge {
   link?: string;
 }
 
-export const steuerDifferenz = (d: KorrekturDifferenz): Cents => d.lohnsteuer + d.soli + d.kirchensteuer;
-const steuerGeaendert = (d: KorrekturDifferenz) => d.lohnsteuer !== 0 || d.soli !== 0 || d.kirchensteuer !== 0;
+type Abgerechnet = Pick<Payslip, "lohnsteuer" | "soli" | "kirchensteuer" | "steuerBrutto" | "bestandteile">;
+
+/** Unterschied dessen, was an das Finanzamt geht: einbehaltene Steuern abzüglich der Erstattung im Jahresausgleich */
+function steuerUnterschied(alt: Abgerechnet, neu: Abgerechnet) {
+  const [a, n] = [erstatteteSteuern(alt.bestandteile), erstatteteSteuern(neu.bestandteile)];
+  const einbehalten = [neu.lohnsteuer - alt.lohnsteuer, neu.soli - alt.soli, neu.kirchensteuer - alt.kirchensteuer];
+  const erstattung = [n.lohnsteuer - a.lohnsteuer, n.soli - a.soli, n.kirchensteuer - a.kirchensteuer];
+  const anders = (werte: number[]) => werte.some((w) => w !== 0);
+  const gesamt: Cents = einbehalten.reduce((s, w, i) => s + w - erstattung[i]!, 0);
+  return { gesamt, einbehalten: anders(einbehalten), erstattung: anders(erstattung) };
+}
+export const andereSteuern = (alt: Abgerechnet, neu: Abgerechnet): boolean => {
+  const u = steuerUnterschied(alt, neu);
+  return u.einbehalten || u.erstattung;
+};
 const mitVorzeichen = (n: Cents) => `${n > 0 ? "+" : ""}${formatEuro(n)}`;
 
 /** Die Lohnsteuerbescheinigung des Jahres ist beim Finanzamt und nicht storniert */
@@ -29,24 +42,38 @@ async function bescheinigt(q: Db | Tx, employeeId: string, jahr: number): Promis
   return letzte !== undefined && letzte.art !== "storno";
 }
 
-/** Warum sich der Lohnsteuerabzug des Monats nicht mehr ändern lässt (§ 41c Abs. 3 EStG); null, wenn er es darf oder gleich bleibt */
-export async function steuerSperre(q: Db | Tx, alt: Payslip, d: KorrekturDifferenz, heute: string): Promise<string | null> {
-  if (!steuerGeaendert(d)) return null;
+/**
+ * Warum sich der Lohnsteuerabzug des Monats nicht mehr ändern lässt (§ 41c Abs. 3 EStG); null, wenn er es darf oder gleich bleibt.
+ * Dazu gehört die Erstattung im Jahresausgleich. Beiträge bleiben zu berichtigen; an der Bescheinigung ist das nur die Korrektur
+ * eines unrichtigen Datensatzes, und die ist zulässig (R 41c.1 Abs. 7 LStR).
+ */
+export async function steuerSperre(q: Db | Tx, alt: Payslip, neu: Abgerechnet, heute: string): Promise<string | null> {
+  const u = steuerUnterschied(alt, neu);
+  const steuer = u.einbehalten || u.erstattung;
+  const lohn = neu.steuerBrutto !== alt.steuerBrutto;
+  if (!steuer && !lohn) return null;
   const stattdessen =
-    steuerDifferenz(d) > 0
+    u.gesamt > 0
       ? "Zu wenig einbehaltene Lohnsteuer zeigst du dem Finanzamt an (§ 41c Abs. 4 EStG). Eine Nachzahlung trägst du im laufenden Monat als Bezug ein."
       : "Die Person holt sich zu viel einbehaltene Lohnsteuer mit der Einkommensteuererklärung.";
   if (await bescheinigt(q, alt.employeeId, alt.year)) {
+    if (!steuer) {
+      return `Die Lohnsteuerbescheinigung ${alt.year} ist schon übermittelt und nennt den Bruttolohn. Was du jetzt nachzahlst oder zurückbekommst, gehört als Bezug oder Abzug in den laufenden Monat (§ 38a Abs. 1 EStG).`;
+    }
     return `Die Lohnsteuerbescheinigung ${alt.year} ist schon übermittelt. Danach darf die Firma die Lohnsteuer nicht mehr ändern (§ 41c Abs. 3 Satz 1 EStG). ${stattdessen}`;
   }
-  if (alt.year < kalenderjahr(heute)) {
+  if (steuer && alt.year < kalenderjahr(heute)) {
+    // Der Ausgleich selbst geht noch mit der Abrechnung für Februar (§ 42b Abs. 3 Satz 1 EStG)
+    const frist = monatsgrenzen(alt.year + 1, 2).letzter;
+    if (!u.einbehalten && heute <= frist) return null;
+    if (!u.einbehalten) return `Der Jahresausgleich für ${alt.year} ging nur bis zum ${datumText(frist)} (§ 42b Abs. 3 Satz 1 EStG). ${stattdessen}`;
     return `Das Jahr ${alt.year} ist vorbei. Die Lohnsteuer eines alten Jahres ändert OpenBuch nicht: Eine Erstattung geht nur noch mit dem Jahresausgleich, eine Nachforderung nach dem Jahresarbeitslohn (§ 41c Abs. 3 EStG). ${stattdessen}`;
   }
   return null;
 }
 
-async function anmeldung(q: Db | Tx, alt: Payslip, d: KorrekturDifferenz): Promise<KorrekturFolge[]> {
-  if (!steuerGeaendert(d)) return [];
+async function anmeldung(q: Db | Tx, alt: Payslip, neu: Payslip): Promise<KorrekturFolge[]> {
+  if (!andereSteuern(alt, neu)) return [];
   const { turnus } = await turnusDesJahres(kalenderjahr(alt.zahltag), q);
   const zeitraum = lstaZeitraumAm(alt.zahltag, turnus);
   const s = schema.lstaSubmissions;
@@ -57,7 +84,7 @@ async function anmeldung(q: Db | Tx, alt: Payslip, d: KorrekturDifferenz): Promi
     .limit(1);
   return [
     {
-      titel: `Lohnsteuer-Anmeldung ${lstaLabel(zeitraum)}: ${mitVorzeichen(steuerDifferenz(d))}`,
+      titel: `Lohnsteuer-Anmeldung ${lstaLabel(zeitraum)}: ${mitVorzeichen(steuerUnterschied(alt, neu).gesamt)}`,
       text: abgegeben ? "Schon abgegeben. Gib eine berichtigte Anmeldung ab." : "Noch nicht abgegeben. Sie enthält dann die neuen Werte.",
       link: `/lohn/anmeldung/${lstaKey(zeitraum)}`,
     },
@@ -95,7 +122,7 @@ export async function folgenDer(q: Db | Tx, alt: Payslip, neu: Payslip, d: Korre
   const kasse = alt.mitarbeiter.lohn.art === "minijob" ? "Minijob-Zentrale" : alt.mitarbeiter.krankenkasse;
   const entgelt = neu.svBrutto - alt.svBrutto;
   return [
-    ...(await anmeldung(q, alt, d)),
+    ...(await anmeldung(q, alt, neu)),
     ...(beitraege === 0
       ? []
       : [

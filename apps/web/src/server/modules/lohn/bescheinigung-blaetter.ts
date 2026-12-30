@@ -1,6 +1,7 @@
 import {
   type Abschnitt,
   ABWESENHEITSARTEN,
+  type AnlassArt,
   arbeitsbescheinigung,
   type BescheinigungBetrieb,
   eauAbschnitte,
@@ -22,9 +23,10 @@ import {
   zeitenOhneLohn,
 } from "@haben/core";
 import { blattPdf, companyFilename, namePart } from "@haben/dokumente";
-import { and, desc, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, isNull } from "drizzle-orm";
 import { type Db, db, schema, type Tx } from "../../db/index.ts";
 import { abwesenheiten } from "../../db/openbuch/abwesenheiten.ts";
+import { svAnlaesse } from "../../db/openbuch/sv-meldungen.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { type AbwesenheitZeile, fortzahlungVon, ladeAbwesenheiten } from "./abwesenheit-daten.ts";
 import { stundenImMonat } from "./arbeitsstunden.ts";
@@ -183,31 +185,49 @@ export async function krankheitPdf(id: string, art: KrankheitBlatt, heute: strin
   return { ...(await blatt(art === "verdienst" ? s.titel : TITEL[art], s.person.name, [...s.gemeinsam, ...s.blaetter[art]], heute)), employeeId: s.person.id };
 }
 
+const ANLASS_OHNE_LOHN: Partial<Record<AnlassArt, string>> = {
+  leistung: "Krankengeld oder andere Leistung",
+  elternzeit: "Elternzeit",
+  dienst: "Wehrdienst oder Dienstpflicht",
+  unbezahlt: "Unbezahlt frei",
+};
+
+/** Zeiten ohne Lohn bis zum Austritt: aus den Abwesenheiten und aus Anlässen, die jemand direkt im SV-Meldeportal eingetragen hat */
+async function zeitenOhneLohnBis(e: EmployeeRow) {
+  const eigene = (await ladeAbwesenheiten(db, [e.id])).get(e.id)!;
+  const fortzahlung = fortzahlungVon(eigene, e);
+  const ausAbwesenheiten = eigene.flatMap((a) =>
+    zeitenOhneLohn(
+      a,
+      fortzahlung.find((f) => f.id === a.id),
+      e.art !== "ggf",
+    ).map(({ von, bis }) => ({ grund: ABWESENHEITSARTEN[a.art].label as string, von, bis })),
+  );
+  const anlaesse = await db
+    .select()
+    .from(svAnlaesse)
+    .where(and(eq(svAnlaesse.employeeId, e.id), isNull(svAnlaesse.abwesenheitId)))
+    .orderBy(asc(svAnlaesse.von));
+  const vonHand = anlaesse.flatMap(({ art, von, bis, angaben }) => {
+    const grund = ANLASS_OHNE_LOHN[art];
+    return grund && !angaben.arbeitet ? [{ grund, von, bis }] : [];
+  });
+  return zeitenBis([...ausAbwesenheiten, ...vonHand], e.austritt).toSorted((a, b) => a.von.localeCompare(b.von));
+}
+
 /** Arbeitsbescheinigung (§ 312 SGB III); `abschnitte` null, solange der Austritt fehlt */
 export async function arbeitsbescheinigungSeite(id: string, heute: string) {
   const [e] = await db.select().from(schema.employees).where(eq(schema.employees.id, id));
   if (!e) return null;
   const person = { id, name: `${e.vorname} ${e.nachname}`, austritt: e.austritt };
   if (!e.austritt) return { heute, person, abschnitte: null, monate: [] };
-  const [g, alle, zeilen] = [await grundlage(e, e.austritt), await ladeAbwesenheiten(db, [id]), await verdienstMonate(db, e)];
-  const eigene = alle.get(id)!;
-  const fortzahlung = fortzahlungVon(eigene, e);
-  const ohneLohn = eigene.flatMap((a) =>
-    zeitenBis(
-      zeitenOhneLohn(
-        a,
-        fortzahlung.find((f) => f.id === a.id),
-        e.art !== "ggf",
-      ),
-      e.austritt,
-    ).map((z) => ({ grund: ABWESENHEITSARTEN[a.art].label as string, von: z.von, bis: z.bis })),
-  );
+  const [g, zeilen] = [await grundlage(e, e.austritt), await verdienstMonate(db, e)];
   const abschnitte = arbeitsbescheinigung({
     person: g.person,
     betrieb: g.betrieb,
     ende: e.austritt,
     wochenstunden: g.wochenstunden,
-    ohneLohn,
+    ohneLohn: await zeitenOhneLohnBis(e),
     urlaubsabgeltung: await urlaubsabgeltung(id),
   });
   return { heute, person, abschnitte, monate: monateFuerArbeitsbescheinigung(zeilen).map((m) => ({ ...m, name: monatsname(m.jahr, m.monat) })) };

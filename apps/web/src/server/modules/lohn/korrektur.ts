@@ -4,12 +4,13 @@ import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { type Db, db, schema, type Tx } from "../../db/index.ts";
 import { type KorrekturDifferenz, lohnKorrekturen, type Verrechnungsweg, VERRECHNUNGSWEGE } from "../../db/openbuch/lohn-steuer.ts";
-import { type EigeneAngaben, eigeneAngaben } from "./berechnung.ts";
+import { ausgleichWahl, schreibeWahl } from "./ausgleich-monate.ts";
+import { type EigeneAngaben, festeAngaben } from "./berechnung.ts";
 import { angabenVon, gilt, monatText } from "./bezuege.ts";
 import { lohnangabeSchema, nimmAusMonat, saveLohnangabe } from "./bezuege-speichern.ts";
 import { fehlendeAngaben, LohnError } from "./employees.ts";
 import { UserError } from "../../errors.ts";
-import { folgenDer, type KorrekturFolge, steuerSperre } from "./korrektur-folgen.ts";
+import { andereSteuern, folgenDer, type KorrekturFolge, steuerSperre } from "./korrektur-folgen.ts";
 import { verrechnet } from "./korrektur-offen.ts";
 import { entwuerfeNeuRechnen, festschreiben, type Payslip, stornieren } from "./payroll.ts";
 
@@ -31,12 +32,16 @@ export const aenderungenSchema = z.object({
     .array(z.object({ lohnart: bezug.lohnart, bezeichnung: bezug.bezeichnung, menge: bezug.menge, satz: bezug.satz, betrag: bezug.betrag }))
     .max(20)
     .default([]),
+  /** Lohnsteuer-Jahresausgleich mit dem Dezember; ohne Angabe bleibt die bisherige Entscheidung */
+  jahresausgleich: z.boolean().optional(),
 });
 
 export const korrekturSchema = aenderungenSchema.extend({
   grund: z.string().trim().min(1, "Nenn den Grund der Korrektur.").max(500),
   verrechnung: z.enum(VERRECHNUNGSWEGE),
   gegengeprueft: z.boolean().default(false),
+  /** Keiner der Gründe gegen den Jahresausgleich, die nicht in den Abrechnungen stehen (ausgleichSchema) */
+  ausgleichBestaetigt: z.boolean().default(false),
 });
 
 type Aenderungen = z.output<typeof aenderungenSchema>;
@@ -44,6 +49,10 @@ type Aenderungen = z.output<typeof aenderungenSchema>;
 const FELDER = ["brutto", "lohnsteuer", "soli", "kirchensteuer", "svArbeitnehmer", "svArbeitgeber", "netto", "auszahlung"] as const;
 export const differenz = (alt: Record<(typeof FELDER)[number], Cents>, neu: Record<(typeof FELDER)[number], Cents>): KorrekturDifferenz =>
   Object.fromEntries(FELDER.map((f) => [f, neu[f] - alt[f]])) as unknown as KorrekturDifferenz;
+
+/** Dieselben Beträge, Tage und Steuern je Art: Es gäbe nichts zu korrigieren */
+const gleich = (alt: Payslip, neu: Payslip): boolean =>
+  FELDER.every((f) => alt[f] === neu[f]) && alt.svTage === neu.svTage && alt.steuertage === neu.steuertage && !andereSteuern(alt, neu);
 
 /** Erster Monat (JJJJ-MM), der nach dem letzten festgeschriebenen der Person noch offen ist */
 async function naechsterLohn(q: Db | Tx, employeeId: string): Promise<{ year: number; month: number }> {
@@ -77,9 +86,12 @@ async function rechneNeu(tx: Tx, a: Aenderungen, grund: string, heute: string): 
   const vorNeu = async () => {
     for (const id of a.entfernen) await nimmAusMonat(tx, employeeId, id, von);
     for (const b of a.neu) await saveLohnangabe(tx, { ...b, employeeId, von, intervall: "einmal" });
+    if (a.jahresausgleich !== undefined && alt.month === 12) {
+      await schreibeWahl(tx, employeeId, alt.year, { durchfuehren: a.jahresausgleich, grund: a.jahresausgleich ? "" : grund.slice(0, 300) });
+    }
   };
-  const eigene: typeof eigeneAngaben = (q, e): EigeneAngaben => ({
-    ...eigeneAngaben(q, e),
+  const eigene: typeof festeAngaben = (...angaben): EigeneAngaben => ({
+    ...festeAngaben(...angaben),
     ...(a.entgelt === undefined ? {} : { entgelt: a.entgelt ?? undefined }),
   });
   const { entwurf, meldung } = await stornieren(tx, { id: a.id, grund }, heute, { vorNeu, eigene });
@@ -98,11 +110,15 @@ export interface KorrekturVorschau {
   /** Erster Monat, dessen Lohn den Unterschied verrechnen kann */
   verrechnenAb: string | null;
   gegenpruefen: boolean;
+  /** Es kommt etwas anderes heraus als bisher */
+  geaendert: boolean;
+  /** Ob der Dezember den Jahresausgleich enthalten soll; null in den übrigen Monaten */
+  ausgleich: boolean | null;
 }
 
 /** Nimmt die Transaktion zurück und trägt das Ergebnis hinaus */
 class Zurueck extends Error {
-  constructor(readonly ergebnis: Pick<KorrekturVorschau, "neu" | "differenz" | "folgen" | "fehler" | "gegenpruefen">) {
+  constructor(readonly ergebnis: Pick<KorrekturVorschau, "neu" | "differenz" | "folgen" | "fehler" | "gegenpruefen" | "geaendert">) {
     super();
   }
 }
@@ -111,19 +127,24 @@ class Zurueck extends Error {
 export async function korrekturVorschau(actor: string, input: z.input<typeof aenderungenSchema>, heute: string): Promise<KorrekturVorschau> {
   const a = aenderungenSchema.parse(input);
   const alt = await festgeschriebene(db, a.id);
-  const basis = { alt, verrechnenAb: await verrechnenAb(db, alt.employeeId) };
+  const basis = {
+    alt,
+    verrechnenAb: await verrechnenAb(db, alt.employeeId),
+    ausgleich: alt.month === 12 ? (a.jahresausgleich ?? (await ausgleichWahl(db, alt.employeeId, alt.year))) : null,
+  };
   try {
     return await withActor(actor, async (tx) => {
       const { neu } = await rechneNeu(tx, a, "Vorschau", heute);
       const d = differenz(alt, neu);
       const fehlend = fehlendeAngaben(neu.mitarbeiter, neu);
-      const fehler = fehlend.length > 0 ? `Für die Entgeltbescheinigung fehlt: ${fehlend.join(", ")}.` : await steuerSperre(tx, alt, d, heute);
-      throw new Zurueck({ neu, differenz: d, folgen: await folgenDer(tx, alt, neu, d, heute), fehler, gegenpruefen: neu.gegenpruefen });
+      const fehler = fehlend.length > 0 ? `Für die Entgeltbescheinigung fehlt: ${fehlend.join(", ")}.` : await steuerSperre(tx, alt, neu, heute);
+      const folgen = await folgenDer(tx, alt, neu, d, heute);
+      throw new Zurueck({ neu, differenz: d, folgen, fehler, gegenpruefen: neu.gegenpruefen, geaendert: !gleich(alt, neu) });
     });
   } catch (error) {
     if (error instanceof Zurueck) return { ...basis, ...error.ergebnis };
     // Auch ein abgeschlossenes Jahr der Buchhaltung ist ein Grund, der auf die Seite gehört
-    if (error instanceof UserError) return { ...basis, neu: null, differenz: null, folgen: [], fehler: error.message, gegenpruefen: false };
+    if (error instanceof UserError) return { ...basis, neu: null, differenz: null, folgen: [], fehler: error.message, gegenpruefen: false, geaendert: false };
     throw error;
   }
 }
@@ -143,14 +164,15 @@ async function festgeschriebene(q: Db | Tx, id: string): Promise<Payslip> {
 
 /** Korrigiert den Monat: alte Abrechnung storniert, neue festgeschrieben und gebucht, Unterschied festgehalten */
 export async function korrigieren(actor: string, input: z.input<typeof korrekturSchema>, heute: string): Promise<{ id: string }> {
-  const { grund, verrechnung, gegengeprueft, ...a } = korrekturSchema.parse(input);
+  const { grund, verrechnung, gegengeprueft, ausgleichBestaetigt, ...a } = korrekturSchema.parse(input);
+  if (a.jahresausgleich && !ausgleichBestaetigt) throw new LohnError("Bestätige, dass keiner der genannten Gründe gegen den Jahresausgleich spricht.");
   return withActor(actor, async (tx) => {
     const vorher = await festgeschriebene(tx, a.id);
     const ab = await verrechnenAb(tx, vorher.employeeId);
     const { alt, neu } = await rechneNeu(tx, a, grund, heute);
     const d = differenz(alt, neu);
-    if (Object.values(d).every((n) => n === 0)) throw new LohnError("Es kommt dasselbe heraus wie bisher. Ändere zuerst die Stammdaten oder die Bezüge.");
-    const sperre = await steuerSperre(tx, alt, d, heute);
+    if (gleich(alt, neu)) throw new LohnError("Es kommt dasselbe heraus wie bisher. Ändere zuerst die Stammdaten oder die Bezüge.");
+    const sperre = await steuerSperre(tx, alt, neu, heute);
     if (sperre) throw new LohnError(sperre);
     if (verrechnung === "naechster_lohn" && ab === null)
       throw new LohnError("Nach dem Austritt gibt es keinen nächsten Lohn. Gleich den Unterschied getrennt aus.");

@@ -5,6 +5,7 @@ import { type FormEvent, useState } from "react";
 import { Field } from "../../../components/Field.tsx";
 import { FormDialog } from "../../../components/FormDialog.tsx";
 import { Icon } from "../../../components/Icon.tsx";
+import { AUSGLEICH_UNBESTAETIGT, AusgleichBestaetigung } from "../../../components/lohn-steuer/AusgleichBestaetigung.tsx";
 import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
 import { Status, type StatusLook } from "../../../components/Status.tsx";
 import { JahrAuswahl, Zeitraumwahl } from "../../../components/Zeitraumwahl.tsx";
@@ -64,12 +65,6 @@ function Auskunft({ p }: { p: Person }) {
   );
 }
 
-const PRUEFEN = [
-  "Die Person hat nicht beantragt, den Ausgleich zu lassen.",
-  "Sie bekam im Jahr kein Kurzarbeitergeld, Mutterschaftsgeld, Elterngeld, keinen Zuschuss zum Mutterschaftsgeld und keine Entschädigung nach dem Infektionsschutzgesetz.",
-  "Sie hatte keinen Lohn aus dem Ausland, der nach einem Abkommen oder dem Auslandstätigkeitserlass steuerfrei war.",
-];
-
 function Dialog({ person, jahr, onClose }: { person: Person; jahr: number; onClose: () => void }) {
   const router = useRouter();
   const speichern = useServerFn(saveAusgleichFn);
@@ -78,7 +73,7 @@ function Dialog({ person, jahr, onClose }: { person: Person; jahr: number; onClo
   const [bestaetigt, setBestaetigt] = useState(person.durchfuehren === true);
   const [grund, setGrund] = useState(person.grund);
   const pruefung = useSubmitCheck({
-    bestaetigt: durchfuehren && !bestaetigt ? "Bestätige die drei Punkte. Trifft einer nicht zu, darf die Firma den Ausgleich nicht machen." : null,
+    bestaetigt: durchfuehren && !bestaetigt ? AUSGLEICH_UNBESTAETIGT : null,
     grund: !durchfuehren && !grund.trim() ? "Schreib dazu, warum es keinen Ausgleich gibt." : null,
   });
   function absenden(event: FormEvent) {
@@ -90,7 +85,6 @@ function Dialog({ person, jahr, onClose }: { person: Person; jahr: number; onClo
       onClose();
     });
   }
-  const fehler = pruefung.error("bestaetigt");
   return (
     <FormDialog open title={`Jahresausgleich ${jahr}: ${person.name}`} onClose={onClose} gesperrt={busy}>
       <form ref={pruefung.form} noValidate onSubmit={absenden} className="stack">
@@ -103,28 +97,7 @@ function Dialog({ person, jahr, onClose }: { person: Person; jahr: number; onClo
           )}
         </Field>
         {durchfuehren ? (
-          <>
-            <ul className="small" style={{ margin: 0, paddingLeft: 20 }}>
-              {PRUEFEN.map((p) => (
-                <li key={p}>{p}</li>
-              ))}
-            </ul>
-            <label className="checkbox">
-              <input
-                type="checkbox"
-                checked={bestaetigt}
-                aria-invalid={fehler ? true : undefined}
-                aria-describedby={fehler ? "ausgleich-fehler" : undefined}
-                onChange={(e) => setBestaetigt(e.target.checked)}
-              />
-              Alle drei Punkte treffen zu
-            </label>
-            {fehler && (
-              <p id="ausgleich-fehler" className="field-error" style={{ margin: 0 }}>
-                {fehler}
-              </p>
-            )}
-          </>
+          <AusgleichBestaetigung bestaetigt={bestaetigt} onChange={setBestaetigt} fehler={pruefung.error("bestaetigt")} />
         ) : (
           <Field label="Grund" hint="Für deine Unterlagen, etwa „auf Antrag“ oder „bekam Elterngeld“" error={pruefung.error("grund")}>
             {(control) => <input {...control} value={grund} onChange={(e) => setGrund(e.target.value)} maxLength={300} autoComplete="off" />}
