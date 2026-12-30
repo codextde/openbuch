@@ -60,7 +60,8 @@ export async function mehrAlsOffen(q: Db | Tx, betrag: Cents, kontenrahmen: Kont
   return `Laut Buchhaltung sind auf Konto ${konto} nur noch ${formatEuro(offen)} Lohn offen, nicht ${formatEuro(betrag)}. Prüf, ob schon bezahlt ist.`;
 }
 
-export const lohnBarSchema = z.object({ payslipId: z.uuid(), date: z.iso.date() });
+/** `trotzdem`: Dass es schon eine Überweisung gibt, stand dabei */
+export const lohnBarSchema = z.object({ payslipId: z.uuid(), date: z.iso.date(), trotzdem: z.boolean().optional() });
 
 /** Bucht die Auszahlung aus der Kasse; `today` begrenzt den Tag, `vorher` prüft in derselben Transaktion */
 export function zahleLohnBar(actor: string, input: z.input<typeof lohnBarSchema>, today: string, vorher?: (tx: Tx) => Promise<void>): Promise<LohnBarzahlung> {

@@ -175,6 +175,20 @@ describe.skipIf(!testDatabaseUrl)("Umsätze zum Lohn (Postgres)", () => {
       expect(await art({ name: "", zweck: "Sammelüberweisung 2 Posten", betrag: -4_600_00, tag: "2027-02-01" })).toBeNull();
     });
 
+    it("erkennt eine freie Überweisung, die zum Lohn gehört; eine andere freie ist keine", async () => {
+      const id = await datei(900_00);
+      const frei = (referenz: string, betrag: number, tag: string, iban: string, lohn: boolean) =>
+        sql`insert into openbuch_ueberweisung_posten (transfer_id, end_to_end_id, art, ausfuehrung, betrag, empfaenger, iban, zweck, lohn)
+          values (${id}, ${referenz}, 'frei', ${tag}, ${betrag}, 'E. M.', ${iban}, 'Darlehen', ${lohn})`;
+      await frei("HABEN-00000000000000D1", 600_00, "2026-12-29", ERIKA, true);
+      await frei("HABEN-00000000000000D2", 300_00, "2026-12-30", KASSE, false);
+      expect(await art({ name: "E. M.", referenz: "HABEN-00000000000000D1" })).toBe("lohn");
+      expect(await art({ name: "E. M.", iban: ERIKA })).toBe("lohn");
+      expect(await art({ name: "", zweck: "Sammler", betrag: -600_00 })).toBe("lohn");
+      expect(await art({ name: "E. M.", referenz: "HABEN-00000000000000D2", iban: KASSE })).toBeNull();
+      expect(await art({ name: "", zweck: "Sammler", betrag: -300_00 })).toBeNull();
+    });
+
     it("erkennt Beiträge und Lohnsteuer; die Umsatzsteuer an dasselbe Finanzamt gehört nicht dazu", async () => {
       const id = await datei(1_500_00);
       const abgabe = (referenz: string, name: string, iban: string) =>

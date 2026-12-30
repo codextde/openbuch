@@ -33,7 +33,7 @@ export async function auftragsumgebung() {
   await sql`insert into company (id, name, strasse, plz, ort, steuernummer, bundesland, versteuerung, kontenrahmen)
     values (1, 'Testfirma', 'Musterstraße 1', '93047', 'Regensburg', '198/113/10010', 'BY', 'ist', 'SKR03')`;
   const heute = (await import("../../today.ts")).today();
-  const klaerbar = targetTagAb(addDays(targetTagAb(heute), 1));
+  const klaerbar = addDays(targetTagAb(addDays(targetTagAb(heute), 1)), 1);
   /** Was die Bank annimmt und zum Namen sagt; ein Test darf es ändern */
   const zahlungen: NonNullable<FintsTestbankOptionen["zahlungen"]> = {
     auftraege: ["HKCCS", "HKCSE", "HKIPZ", "HKCCM", "HKCDE", "HKCDL", "HKCDB"],
@@ -49,17 +49,21 @@ export async function auftragsumgebung() {
   });
   const z = await import("./index.ts");
   const bankmodul = await import("../bank/index.ts");
-  const wahl = await bankmodul.fintsVerbinden(ACTOR, { blz: "12030000", url: bank.url, benutzer: "max", pin: "12345", pinSpeichern: true }, heute);
-  if (wahl.art !== "verfahren") throw new Error(wahl.art);
-  const konten = await bankmodul.fintsFortsetzen(ACTOR, wahl.vorgang, { verfahren: PUSH });
-  if (konten.art === "konten") await bankmodul.fintsFortsetzen(ACTOR, konten.vorgang, { konten: [GIRO] });
+  const verbinden = async () => {
+    const wahl = await bankmodul.fintsVerbinden(ACTOR, { blz: "12030000", url: bank.url, benutzer: "max", pin: "12345", pinSpeichern: true }, heute);
+    if (wahl.art !== "verfahren") throw new Error(wahl.art);
+    const konten = await bankmodul.fintsFortsetzen(ACTOR, wahl.vorgang, { verfahren: PUSH });
+    if (konten.art === "konten") await bankmodul.fintsFortsetzen(ACTOR, konten.vorgang, { konten: [GIRO] });
+  };
+  await verbinden();
   const konto: string = (await sql`select id from bank_accounts`)[0]!.id;
 
   /** Wie nach einem Abruf, der bis zu diesem Tag reicht */
   const umsaetzeBis = (tag: string) =>
     sql`update fints_connections set accounts = (select jsonb_agg(k || jsonb_build_object('syncedTo', ${tag}::text)) from jsonb_array_elements(accounts) k)`;
+  let rechnungen = 16; // let: Jede Überweisung ist für etwas anderes, sonst fragt OpenBuch nach
   const vorbereiten = async (empfaenger: string, iban: string, betrag = 11_900, teil: object = {}) => {
-    const felder = { id: null, empfaenger, iban, betrag, zweck: "Rechnung 17", faellig: null, ...teil };
+    const felder = { id: null, empfaenger, iban, betrag, zweck: `Rechnung ${++rechnungen}`, faellig: null, ...teil };
     await z.freieUeberweisungSpeichern(ACTOR, z.freieUeberweisungSchema.parse(felder));
     return (await z.vorbereiteteZahlungen()).find((x) => x.empfaenger === empfaenger && x.betrag === betrag)!.key;
   };
@@ -81,9 +85,10 @@ export async function auftragsumgebung() {
     bankmodul,
     konto,
     heute,
-    /** Der Bankarbeitstag nach heute; reichen die Umsätze bis dahin, lässt sich ein Auftrag von heute klären */
+    /** Der Tag nach dem nächsten Bankarbeitstag; sind die Umsätze dann abgerufen, lässt sich ein Auftrag von heute klären */
     klaerbar,
     spaeter: new Date(`${klaerbar}T10:00:00Z`),
+    verbinden,
     umsaetzeBis,
     vorbereiten,
     eingabe,

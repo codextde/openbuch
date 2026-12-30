@@ -22,6 +22,12 @@ export interface Zahlungszeile {
   betrag: Cents;
   problem: string | null;
   hinweise: { text: string; ernst: boolean }[];
+  /** Diese Hinweise muss die Person bestätigen, sonst geht nichts hinaus: Die Zahlung kann schon unterwegs oder bezahlt sein */
+  rueckfragen: string[];
+  /** Gehört zum Lohn und ist nur mit dem Recht „Lohn“ zu sehen */
+  lohn: boolean;
+  /** Ab diesem Tag kann sie schon jemand bezahlt haben */
+  seit: string;
   /** Nur diese Quelle: Umbuchung vom gewählten Konto */
   vonKonto: { id: string; name: string } | null;
   nachKontoId: string | null;
@@ -46,4 +52,23 @@ export interface Belegangaben {
   /** Eine andere als die bevorzugte Bankverbindung des Kontakts */
   weitere: boolean;
   letzte: { erzeugtAm: Date; betrag: Cents } | null;
+}
+
+/** Ein angelegter Auftrag, für den die Liste gelten soll, als gäbe es ihn noch nicht (auftrag-pruefen.ts) */
+export interface Auftragsinhalt {
+  transferId: string;
+  posten: readonly Auftragsposition[];
+}
+
+export interface Auftragsposition {
+  key: string;
+  art: UeberweisungArt;
+  /** Samt abgezogenem Skonto */
+  betrag: Cents;
+  zweck: string;
+  documentId: string | null;
+  payslipId: string | null;
+  steuer: string | null;
+  /** Was beim Anlegen dabeistand; Rückfragen darunter hat die Person bestätigt */
+  hinweise: readonly string[];
 }

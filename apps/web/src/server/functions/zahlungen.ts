@@ -20,7 +20,6 @@ import {
   freieUeberweisungSpeichern,
   kontaktZahlungsziele,
   listSperren,
-  listVorlagen,
   sammelbuchungSetzen,
   sperren,
   sperrenCsvSchema,
@@ -36,6 +35,7 @@ import {
   vorbereiteteLoeschen,
   vorbereiteteZahlungen,
   vorlageLoeschen,
+  vorlagenFuer,
   vorlageSchema,
   vorlageSpeichern,
   zahlungGirocode,
@@ -97,8 +97,8 @@ export const nimmUeberwiesenZurueckFn = createServerFn({ method: "POST" })
 /** Was das Formular der freien Überweisung zur Auswahl braucht */
 export const getZahlungsformular = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
-  .handler(async () => {
-    const [lieferanten, kunden, vorlagen] = await Promise.all([listContactChoices("lieferant"), listContactChoices("kunde"), listVorlagen()]);
+  .handler(async ({ context }) => {
+    const [lieferanten, kunden, vorlagen] = await Promise.all([listContactChoices("lieferant"), listContactChoices("kunde"), vorlagenFuer(context.user.id)]);
     const bekannt = new Set(lieferanten.map((k) => k.id));
     return { kontakte: [...lieferanten, ...kunden.filter((k) => !bekannt.has(k.id))], vorlagen };
   });
@@ -141,7 +141,7 @@ export const loescheVorbereiteteFn = createServerFn({ method: "POST" })
 
 export const getVorlagen = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
-  .handler(async () => ({ vorlagen: await listVorlagen(), today: today() }));
+  .handler(async ({ context }) => ({ vorlagen: await vorlagenFuer(context.user.id), today: today() }));
 
 export const speichereVorlageFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])

@@ -44,6 +44,7 @@ export function ZahlungZeile(props: {
         {z.beleg && z.empfaenger !== z.titel && <span className="small">Empfänger: {z.empfaenger}</span>}
         {z.vonKonto && <span className="small muted">vom Konto {z.vonKonto.name}</span>}
         {z.notiz && <span className="small muted">Notiz: {z.notiz}</span>}
+        {z.lohn && z.art === "frei" && <span className="small muted">Gehört zum Lohn, nur mit diesem Recht zu sehen</span>}
         {z.beleg?.letzte && (
           <span className="small muted">
             Überweisung erzeugt am {formatDateTime(z.beleg.letzte.erzeugtAm)} ({formatEuro(z.beleg.letzte.betrag)})
@@ -143,7 +144,8 @@ function Zeilenmenue({
     frei: [
       { key: "aendern", label: "Ändern …", onSelect: onBearbeiten },
       code,
-      alsVorlage,
+      // Eine Vorlage sieht jeder, der überweisen darf
+      ...(z.lohn ? [] : [alsVorlage]),
       erledigt,
       { key: "loeschen", label: "Löschen …", danger: true, trenner: true, onSelect: onLoeschen },
     ],

@@ -42,6 +42,7 @@ const nochmal = (p: UeberweisungPosten): UeberweisungEingabe => ({
   faellig: "",
   zweck: p.zweck,
   notiz: p.notiz,
+  lohn: p.lohn,
 });
 
 const nochmalUmbuchen = (p: UeberweisungPosten): UmbuchungEingabe => ({
@@ -103,7 +104,8 @@ export function Erzeugt({ data, filter }: { data: Data; filter: ErzeugtSuche }) 
 
   const aktionen = (p: UeberweisungPosten): ActionMenuItem[] => [
     ...nochmalAktion(p),
-    { key: "vorlage", label: "Als Vorlage speichern …", onSelect: () => setVorlage(vorlageAus(p)) },
+    // Eine Vorlage sieht jeder, der überweisen darf
+    ...(p.lohn ? [] : [{ key: "vorlage", label: "Als Vorlage speichern …", onSelect: () => setVorlage(vorlageAus(p)) }]),
     ...(p.auftrag ? [] : [{ key: "datei", label: "Datei herunterladen", href: `/api/ueberweisung/${p.transferId}` }]),
     ...vermerke(p).map((vermerk, stelle) => ({
       key: vermerk,

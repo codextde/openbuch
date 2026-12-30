@@ -30,7 +30,7 @@ Im Einzelunternehmen schätzt die Karte **Steuer-Rücklage** unter dem Verlauf, 
 | Gezahlte Gewerbesteuer-Vorauszahlungen | [§ 20 Abs. 1 GewStG](https://www.gesetze-im-internet.de/gewstg/__20.html) | −3.000 € |
 | Noch für die Gewerbesteuer | Gewerbesteuer abzüglich Vorauszahlungen, mindestens 0 € | 2.092,20 € |
 | Offene Umsatzsteuer | wie beim [Steuerkonto](bank-konto-einstellungen.md#name-und-zweck) in der Übersicht: was von abgegebenen Voranmeldungen offen ist, dazu abgelaufene Zeiträume ohne Voranmeldung nach deinen Buchungen und was eine Berichtigung im Entwurf für den letzten Zeitraum dazubringt | 1.900 € |
-| USt-Sondervorauszahlung | nur, wenn sie für die [Dauerfristverlängerung](umsatzsteuer-dauerfrist.md#dauerfristverlängerung) angemeldet und noch nicht gezahlt ist | – |
+| USt-Sondervorauszahlung | nur, wenn sie für die [Dauerfristverlängerung](umsatzsteuer-dauerfrist.md#dauerfristverlängerung) angemeldet und noch nicht ganz gezahlt ist | – |
 | **Zurückzulegen** | | **15.992,20 €** |
 | Vorhanden | Konten mit dem [Zweck](bank-konto-einstellungen.md#name-und-zweck) „Steuerkonto“ oder „Rücklagen“, je mit Datum des Kontostands | 7.000 € |
 | **Es fehlen** | steht über der Rechnung, sonst „Gedeckt“ | **8.992,20 €** |

@@ -14,7 +14,6 @@ export interface GeplanteBelegzahlung {
 /** Auswahl eines Belegs; ohne Angabe gilt der offene Betrag, der Verwendungszweck des Belegs und das Datum der Datei */
 export interface Belegauswahl {
   documentId: string;
-  iban?: string | undefined;
   skonto: boolean;
   betrag?: Cents | undefined;
   zweck?: string | undefined;
