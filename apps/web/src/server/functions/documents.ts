@@ -62,6 +62,7 @@ import {
   lieferantBank,
   openAmount,
   zahlungswegAmBeleg,
+  barzahlungAmBeleg,
   zahlungVonHandMoeglich,
 } from "../modules/bank/index.ts";
 import { belegGirocodeZuZahlen, belegZahlstand } from "../modules/zahlungen/index.ts";
@@ -156,6 +157,8 @@ export const getDocumentDetail = createServerFn({ method: "GET" })
       ausgeglichen: result.document.payment === "bank" && (await openAmount(data)) === 0,
       // Abbuchung, IBAN und Skonto am Beleg, dazu bar oder privat erfasste Zahlungen
       zahlungsweg: result.document.payment === "bank" && !cancellation ? await zahlungswegAmBeleg(data, today()) : null,
+      // Bar über 10.000 € gezahlt: Hinweis und Umbuchung
+      barzahlung: await barzahlungAmBeleg(data),
       // GiroCode zum Überweisen, solange der Beleg über die Bank offen ist; bezahlen kann nur der Inhaber (#1967)
       girocode: await belegGirocodeZuZahlen(ansichtIn(context.user, "zahlungen"), data, today()),
       // „Zahlung von Hand eintragen“ (#1867), solange der Beleg über das Konto offen ist und ein Konto dafür da ist

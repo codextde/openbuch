@@ -13,7 +13,7 @@ Das Suchfeld über der Liste filtert nach Nummer, Kunde und Bruttobetrag, ab dre
 
 Die Suche bleibt beim Neuladen und Teilen der Adresse erhalten.
 
-Rechts in jeder Zeile eines eigenen Angebots stehen dieselben Schnellaktionen wie in der [Rechnungsliste](rechnungen-liste.md#rechnungsliste-und-status), **Entwurf löschen** nur bei Entwürfen. [Importierte Angebote](angebote-abrechnen.md#importierte-angebote) haben keine.
+Rechts in jeder Zeile eines eigenen Angebots stehen dieselben Schnellaktionen wie in der [Rechnungsliste](rechnungen-liste.md#rechnungsliste-und-status), **Entwurf löschen** nur bei Entwürfen. Erledigte oder irrtümlich festgeschriebene [archivierst](belege-archivieren.md) du. [Importierte Angebote](angebote-abrechnen.md#importierte-angebote) haben keine.
 
 ## So gehst du vor
 

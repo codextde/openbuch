@@ -8,6 +8,7 @@ import { gleicherKunde } from "./beleg-zuordnen.ts";
 import { correctionBasis, invoiceTotalsById } from "./invoice-taxes.ts";
 import { listInvoices, type Invoice, type InvoiceLine } from "./invoices.ts";
 import { korrekturAusGesamtstand } from "./korrektur-gesamtstand.ts";
+import { istFreieKorrektur } from "./openbuch/freie-korrektur.ts";
 import { positionProblem, satzProblem } from "./openbuch/korrektur-grenzen.ts";
 import { invoiceEntgeltWrittenOff } from "./zahlungsstand.ts";
 
@@ -37,8 +38,8 @@ export async function originalProblem(original: Invoice, q: Db | Tx = db, of?: I
     .where(and(eq(schema.invoices.correctsId, original.id), eq(schema.invoices.kind, "storno"), eq(schema.invoices.status, "final")))
     .limit(1);
   const deductedIn = (await deductedElsewhere([original.id], null, q)).get(original.id) ?? null;
-  // Das Storno einer Korrektur entsteht nur zusammen mit dem Storno ihrer Rechnung (cancelInvoice)
-  const kinds = of?.kind === "storno" ? (["rechnung", "korrektur"] as const) : (["rechnung"] as const);
+  // Das Storno einer Korrektur entsteht nur zusammen mit dem Storno ihrer Rechnung (cancelInvoice); eine freie hat keine
+  const kinds = of?.kind === "storno" || istFreieKorrektur(original) ? (["rechnung", "korrektur"] as const) : (["rechnung"] as const);
   return cancellationProblem(original, { cancelled: Boolean(storno), deductedIn }, kinds);
 }
 

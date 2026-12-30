@@ -41,7 +41,7 @@ describe.each(["SKR03", "SKR04"] as const)("Kostenart für den Plan (%s)", (kont
   it("nicht abziehbare Teile bleiben bei ihrer Ausgabe, die Gewerbesteuer bei den Ertragsteuern", () => {
     const anteile = form43Anteile({
       ...{ datum: "2026-03-01", kontenrahmen, zeilen: {}, quelle: {} as BwaQuelle },
-      ...{ bewirtungNichtAbziehbar: 3_000, geschenkeNichtAbziehbar: 5_000, gewerbesteuerNichtAbziehbar: 70_000 },
+      ...{ bewirtungNichtAbziehbar: 3_000, geschenkeNichtAbziehbar: 5_000, barzahlungNichtAbziehbar: 0, gewerbesteuerNichtAbziehbar: 70_000 },
     });
     expect(anteile.map((a) => [planKostenartForm43(a), form43KostenartZeile(planKostenartForm43(a)!) === a.zeile, a.betrag])).toEqual([
       ["werbeReise", true, 3_000],

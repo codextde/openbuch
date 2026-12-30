@@ -320,6 +320,7 @@ export { ausZurueckgenommenem, importZuruecknehmenSchema, listDateiImporte, nimm
 export { ausblendenSchema, blendeAus, blendeEin, buchhaltungAb, buchhaltungAbSchema, einblendenSchema, setzeBuchhaltungAb } from "./ausblenden.ts";
 export { ausgeblendeteUmsaetze, type AusgeblendeteGruppe, ausgeblendetSumme } from "./ausgeblendet-lesen.ts";
 export { regelAngebot, regelVorgabe } from "./regel-vorgabe.ts";
+export { barzahlungAmBeleg, barzahlungUmbuchungAufheben, belegeZuUmbuchungen, bucheBarzahlungUm, hebeBarzahlungUmbuchungAuf } from "./barzahlung.ts";
 export {
   barBezahlbareBelege,
   type BelegzahlungInput,
@@ -338,7 +339,18 @@ export { bucheTageseinnahme, storniereTageseinnahme, tageseinnahmeSchema, tagesS
 export { letzteTagesdifferenz, tagesUebersicht, tageseinnahmeZuZeilen } from "./tageseinnahme-lesen.ts";
 export { kartenUnterwegs, offeneKartenzahlungen } from "./kartenzahlungen-lesen.ts";
 export { type Kartenauszahlung, kartenauszahlungSchema, kartenauszahlungZu, ordneKartenauszahlungZu } from "./kartenzahlungen.ts";
-export { privatOffen, privatZahlen, privatZahlungSchema, PRIVATES_KONTO } from "./openbuch/privat-zahlung.ts";
+export { privatZahlen, privatZahlungSchema } from "./openbuch/privat-zahlung.ts";
+export {
+  bauabzugBuchen,
+  bauabzugVorschlag,
+  offenerBeleg,
+  verrechenbareBelege,
+  verrechnen,
+  verrechnungSchema,
+  zahlungSchema,
+  zahlungZuruecknehmen,
+  zuordnungAufheben,
+} from "./openbuch/ohne-geld.ts";
 export { bucheGebuehrenbelegIn, offeneGebuehren } from "./openbuch/gebuehrenbeleg.ts";
 export {
   holeQontoUmsaetze,

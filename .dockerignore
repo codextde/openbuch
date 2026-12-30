@@ -12,3 +12,12 @@ docs
 website
 **/*.test.ts
 **/*.test.tsx
+# Die eingebaute Hilfe entsteht aus docs/ und website/ (website/openbuch/bauen.ts)
+!docs
+!website
+website/.astro
+website/openbuch/.astro
+website/dist
+website/dist-hilfe
+website/hilfe
+website/quelle

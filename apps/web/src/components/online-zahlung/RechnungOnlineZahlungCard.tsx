@@ -32,7 +32,7 @@ export function RechnungOnlineZahlungCard({ id, entwurf }: { id: string; entwurf
   if (!daten) return null;
   const { eingerichtet, erlaubt, hindernis, zahlungen } = daten;
   // Bezahlt oder storniert gibt es nichts mehr zu schalten; dann bleibt nur, was gezahlt wurde
-  const schaltbar = eingerichtet && (hindernis === null || hindernis.grund === "zu_klein");
+  const schaltbar = eingerichtet && (hindernis === null || hindernis.grund === "zu_klein" || hindernis.grund === "einbehalt");
   if (!schaltbar && zahlungen.length === 0) return null;
 
   const umschalten = (enabled: boolean) =>

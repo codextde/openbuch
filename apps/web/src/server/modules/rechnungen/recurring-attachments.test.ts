@@ -6,7 +6,7 @@ import { MAX_INVOICE_ATTACHMENTS } from "./attachment-limit.ts";
 
 /** Kleinste Datei, die Haben am Inhalt als PDF erkennt; der Text macht jede Datei eindeutig */
 const pdf = (text: string) => new TextEncoder().encode(`%PDF-1.4\n% ${text}\n%%EOF\n`);
-const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+const TEXT = new TextEncoder().encode("Nur eine Notiz");
 
 describe.skipIf(!testDatabaseUrl)("Anhänge an wiederkehrenden Rechnungen (Postgres, #2165)", () => {
   let recurring: typeof import("./recurring.ts");
@@ -151,7 +151,7 @@ describe.skipIf(!testDatabaseUrl)("Anhänge an wiederkehrenden Rechnungen (Postg
   it("lehnt andere Formate, fremde Vorlagen und den elften Anhang ab, beide Arten zusammen gezählt", async () => {
     const { id } = await template();
     const other = await template({ name: "Hosting" });
-    await expect(templates.addRecurringAttachment(actor, id, { bytes: PNG, filename: "bild.png" })).rejects.toThrow(/PDF/);
+    await expect(templates.addRecurringAttachment(actor, id, { bytes: TEXT, filename: "notiz.txt" })).rejects.toThrow("Als Anhang gehen nur PDF, Bilder");
     await expect(always("00000000-0000-4000-8000-000000000000", "AGB")).rejects.toThrow("Vorlage nicht gefunden.");
     const { id: first } = await always(id, "Datei 0");
     await expect(templates.removeRecurringAttachment(actor, other.id, first)).rejects.toThrow("Anhang nicht gefunden.");

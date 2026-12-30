@@ -20,6 +20,7 @@
     "include": ["**/*.{ts,tsx,js,mjs}"],
     "exclude": [
       "**/{.git,.claude,.cache,.nitro,.output,.tanstack,.vinxi,.e2e-abzug,coverage,data,dist,drizzle,node_modules,playwright-report,site,test-results}/**",
+      "website/{dist-hilfe,quelle}/**",
       "**/*.gen.ts",
       "**/{e2e,test-fixtures}/**",
       "apps/web/src/openbuch/scanner/{bild,kanten,test-foto}.ts",

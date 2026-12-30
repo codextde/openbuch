@@ -235,8 +235,8 @@ export const envFile = (cfg) => {
   // Den Verweis auf DB_PASSWORD in MIGRATION_DATABASE_URL soll Compose auflösen
   const roh = new Set(["MIGRATION_DATABASE_URL"]);
   const kopf = [
-    "# Erzeugt mit dem Compose-Generator (https://haben.app/compose-generator.html).",
-    "# Was jede Variable bedeutet: https://haben.app/installation-docker.html#docker-compose",
+    "# Erzeugt mit dem Compose-Generator (https://github.com/codextde/openbuch/blob/main/docs/compose-generator.md).",
+    "# Was jede Variable bedeutet: https://github.com/codextde/openbuch/blob/main/docs/installation-docker.md#docker-compose",
   ];
   const bloecke = envBlocks(cfg).map(({ titel, variablen }) =>
     [`# ${titel}`, ...variablen.map(([name, value]) => `${name}=${roh.has(name) ? value : envValue(value)}`)].join("\n"),
@@ -271,7 +271,7 @@ export const overrideFile = (cfg) => {
   const services = overrideServices(cfg);
   if (services.length === 0) return "";
   const lines = [
-    "# Erzeugt mit dem Compose-Generator (https://haben.app/compose-generator.html).",
+    "# Erzeugt mit dem Compose-Generator (https://github.com/codextde/openbuch/blob/main/docs/compose-generator.md).",
     "# compose.yml bleibt unverändert und wird bei Updates neu geladen; Abweichungen stehen nur hier.",
     "services:",
     ...services.flatMap(([service, own]) => [`  ${service}:`, ...own.map((line) => `    ${line}`)]),

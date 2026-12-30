@@ -10,7 +10,7 @@ Mit einem Lieferschein hältst du fest, was du geliefert hast. Er zeigt keine Pr
 
 ## Lieferschein anlegen
 
-Lieferscheine legst du an einer festgeschriebenen Auftragsbestätigung an, beliebig viele, etwa für Teillieferungen, an einer festgeschriebenen Rechnung oder ohne beides (unten).
+Lieferscheine legst du an einer festgeschriebenen Auftragsbestätigung an, beliebig viele, etwa für Teillieferungen, an einem angenommenen Angebot, an einer festgeschriebenen Rechnung oder ohne beides (unten).
 
 Entwürfe legt auch eine Integration über die [REST-API](api-lieferscheine.md#lieferscheine) an; die zu einer Rechnung schreibt sie mit eigenem Recht auch [fest](api-lieferscheine.md#lieferschein-zur-rechnung):
 
@@ -23,6 +23,7 @@ Entwürfe legt auch eine Integration über die [REST-API](api-lieferscheine.md#l
 
     **Vorschau** zeigt den Lieferschein, wie du ihn gerade eingibst, angeheftet oder als Überblendung wie bei der [Rechnung](rechnungen-entwurf.md#vorschau), ohne Gestaltung. **Entwurf speichern** geht erst mit Änderungen. Bei [ungespeicherten Änderungen](rechnungen-entwurf.md#ungespeicherte-änderungen) fragt Haben vor dem Verlassen nach.
 - **Festschreiben** gibt die nächste Nummer, ab Werk `LS-2026-001` ([Nummernformat](einrichtung-nummern.md#nummernformat)), und speichert das PDF.
+- **Kopieren** im Menü `⋯` der Liste oder am Lieferschein legt einen neuen Entwurf mit Empfänger, Lieferanschrift und Positionen an, ohne ergänzte Beschreibungen wie Seriennummern. Er gehört zu keiner Auftragsbestätigung oder Rechnung und zählt dort nicht als geliefert; für eine weitere Teillieferung legst du ihn an der Bestätigung an.
 
 ## Stornieren und korrigieren
 
@@ -37,7 +38,7 @@ Ein festgeschriebener Lieferschein lässt sich weder ändern noch löschen: Du s
 
 - Als **geliefert** zählt nur, was auf festgeschriebenen Lieferscheinen steht, die weder storniert noch ersetzt sind.
 
-    Ist zu einem Angebot ein solcher Lieferschein festgeschrieben, lässt sich „angenommen“ nicht mehr zurücknehmen.
+    Ist zu einem Angebot ein solcher Lieferschein festgeschrieben, lässt sich „angenommen“ nicht mehr zurücknehmen. Entsteht danach noch eine Auftragsbestätigung aus dem Angebot, zählt er dort mit, soweit Bezeichnung, Einheit und Artikelnummer gleich geblieben sind.
 - **Lieferstand:** Die Bestätigung zeigt je Position die bestätigte, gelieferte und offene Menge. Im Seitenkopf und in der Liste steht **Nicht geliefert**, **Teilgeliefert** oder, sobald an keiner Position mehr etwas offen ist, **Geliefert**.
 
 ## Ohne Auftragsbestätigung

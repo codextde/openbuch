@@ -1,9 +1,6 @@
 /*
- * Rechnungen und Angebote: Entwürfe, Festschreiben mit Nummernkreis, Storno und Korrektur, Steuerzeilen, Mahnungen,
- * Auftragsbestätigung und Lieferschein, zusätzliche Anhänge, Versand per E-Mail und Serienrechnungen.
- *
- * Öffentliche Schnittstelle des Moduls: Andere Module, Server Functions und Routen importieren nur von hier
- * (Modulgrenzen, scripts/modulgrenzen/regel.ts).
+ * Rechnungen und Angebote: Entwürfe, Festschreiben mit Nummernkreis, Storno und Korrektur, Steuerzeilen, Mahnungen, Auftragsbestätigung und
+ * Lieferschein, zusätzliche Anhänge, Versand per E-Mail und Serienrechnungen. Öffentliche Schnittstelle (scripts/modulgrenzen/regel.ts).
  */
 export { cancelledIds, onValidInvoice } from "./cancelled-invoices.ts";
 export { type BelegVersand, belegVersand } from "./mail-vorlagen.ts";
@@ -70,7 +67,7 @@ export {
 } from "./dunning.ts";
 export { dunningHoldsFor } from "./dunning-hold.ts";
 export { importedDunnings } from "./mahnung-altbestand.ts";
-export { type GemahnteRate, ratenplaeneFor, type RatenStand } from "./ratenzahlung.ts";
+export { type GemahnteRate, planAus, ratenplaeneFor, type RatenStand, statusRaten } from "./ratenzahlung.ts";
 export {
   ratenHindernis,
   ratenzahlungAufheben,
@@ -259,6 +256,7 @@ export { deliveryNoteRefs, hasDeliveryNoteLines, invoicesOfNotes } from "./deliv
 export { deliveryNotesToInvoice } from "./delivery-notes-invoice.ts";
 export { deliveryNoteNumberNeedsCustomer } from "./delivery-note-number.ts";
 export { finalizeExternalDeliveryNote } from "./delivery-note-finalize-external.ts";
+export { createQuoteDeliveryNoteDraft } from "./openbuch/lieferschein-angebot.ts";
 export { createInvoiceDeliveryNoteDraft, freeDeliveryNoteDraftSchema, type FreeDeliveryNoteDraftInput } from "./delivery-notes-free.ts";
 export { deliveryNotePreview, deliveryNotePreviewSchema } from "./delivery-note-preview.ts";
 export { DocumentPreviewError, documentPreview, documentPreviewSchema, type DocumentPreview, type DocumentPreviewInput } from "./document-preview.ts";
@@ -279,6 +277,21 @@ export { findQuoteIdByReference, getQuote, invoiceEditorQuotes, listQuotes, quot
 export { copyQuote, finalizeQuote, loadQuotePdf, quoteIssues, quoteToInvoice } from "./quotes.ts";
 export { LineDetailError } from "./quote-line-details.ts";
 export { ConfirmationInvoiceError, confirmationFrame, confirmationToInvoice, quoteBilledProblem } from "./confirmation-invoice.ts";
+export {
+  archivangabe,
+  archivartSchema,
+  archivieren,
+  archivierenSchema,
+  archivierteBelege,
+  zurueckholen,
+  zurueckholenSchema,
+} from "./openbuch/belegarchiv.ts";
+export { erledigteArchivieren, erledigteBelege } from "./openbuch/belegarchiv-erledigte.ts";
+export { type Bestaetigungsvorlage, bestaetigungsvorlage } from "./openbuch/bestaetigung-kopieren.ts";
+export { lieferscheinKopieren } from "./openbuch/lieferschein-kopieren.ts";
+export { abschlagWahlSchema, bestaetigungAbrechnung, confirmationToAdvance, confirmationToFinal } from "./openbuch/bestaetigung-abschlag.ts";
+export { eigeneRechnungen, freieKorrekturAnlegen, freieKorrekturSchema, rechnungsmerkmale } from "./openbuch/freie-korrektur.ts";
+export { einbehalteBis, einbehaltFaelligStellen, einbehaltWiederSpaeter } from "./openbuch/sicherheitseinbehalt.ts";
 export { invoicedByPosition } from "./confirmation-invoiced.ts";
 export { auftragsbestand, type Auftragsbestand } from "./auftragsbestand.ts";
 export { confirmationInvoiceOfQuote, quoteOfInvoice } from "./quote-billing.ts";
@@ -336,7 +349,7 @@ export {
 } from "./verrechnung-steuermix.ts";
 export { NumberFormatError, saveNumberFormats, type NumberFormats } from "./number-formats.ts";
 
-export { documentPaymentList, invoicePaymentList, type InvoicePayment } from "./invoice-payment-history.ts";
+export { BAUABZUGSTEUER, documentPaymentList, invoicePaymentList, type InvoicePayment } from "./invoice-payment-history.ts";
 export {
   adoptForeignInvoice,
   adoptForeignInvoiceFile,
@@ -369,12 +382,7 @@ export { foreignDeliveryCheck, type ForeignDeliveryKind } from "./fremdrechnung-
 export { nummernformateUebernehmen, standardanhaengeUebernehmen } from "./uebernahme.ts";
 
 export { legacyAdvanceOpening } from "./advance-transition-opening.ts";
-export {
-  dunningWithdrawalSchema,
-  ruecknahmeMailDraft,
-  sendRuecknahmeMail,
-  withdrawDunning,
-} from "./openbuch/mahnung-zuruecknehmen.ts";
+export { dunningWithdrawalSchema, ruecknahmeMailDraft, sendRuecknahmeMail, withdrawDunning } from "./openbuch/mahnung-zuruecknehmen.ts";
 export { mahnlaufVorschau, runDueMahnlauf } from "./openbuch/mahnlauf.ts";
 export { belegMailDraft, sendBelegMail } from "./openbuch/beleg-mail.ts";
 export { mailsForBeleg } from "./openbuch/mail-verlauf.ts";

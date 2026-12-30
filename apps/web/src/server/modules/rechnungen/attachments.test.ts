@@ -9,7 +9,6 @@ type Sent = { attachments?: { filename: string; contentType: string; content: Bu
 
 /** Kleinste Datei, die Haben am Inhalt als PDF erkennt; der Text macht jede Datei eindeutig */
 const pdf = (text: string) => new TextEncoder().encode(`%PDF-1.4\n% ${text}\n%%EOF\n`);
-const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
 
 describe.skipIf(!testDatabaseUrl)("Zusätzliche Anhänge an Rechnungen (Postgres)", () => {
   let attachments: typeof import("./attachments.ts");
@@ -122,10 +121,10 @@ describe.skipIf(!testDatabaseUrl)("Zusätzliche Anhänge an Rechnungen (Postgres
     expect(await attachments.loadInvoiceAttachment(attachmentId)).not.toBeNull();
   });
 
-  it("prüft Typ am Inhalt und Größe: nur PDF, nicht leer, höchstens 20 MB", async () => {
+  it("prüft Typ am Inhalt und Größe: PDF, Bild oder Tabelle, nicht leer, höchstens 20 MB", async () => {
     const { id } = await draft();
-    await expect(attachments.addInvoiceAttachment(actor, id, { bytes: PNG, filename: "foto.pdf" })).rejects.toThrow(
-      "foto.pdf: Als Anhang sind nur PDF-Dateien erlaubt.",
+    await expect(attachments.addInvoiceAttachment(actor, id, { bytes: new TextEncoder().encode("Text"), filename: "notiz.pdf" })).rejects.toThrow(
+      "notiz.pdf: Als Anhang gehen nur PDF, Bilder (PNG, JPEG), CSV und Tabellen (.xlsx, .ods).",
     );
     await expect(attachments.addInvoiceAttachment(actor, id, { bytes: new Uint8Array(0), filename: "leer.pdf" })).rejects.toThrow(
       "leer.pdf: Die Datei ist leer.",

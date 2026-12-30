@@ -36,7 +36,7 @@ const uploadSchema = z
 export const invoiceAttachmentSchema = z
   .object({
     id: z.uuid(),
-    filename: z.string().describe("Dateiname in der E-Mail und im Jahresarchiv, ohne Pfad, immer mit .pdf"),
+    filename: z.string().describe("Dateiname in der E-Mail und im Jahresarchiv, ohne Pfad, mit der Endung zum Inhalt"),
     size: z.number().int().describe("Größe in Bytes"),
     sha256: z.string().describe("SHA-256 der Datei, hexadezimal; dieselbe Datei hängt nur einmal an einer Rechnung"),
     createdAt: timestamp,
@@ -123,7 +123,7 @@ export const INVOICE_ATTACHMENT_ROUTES: ApiRoute[] = [
     scope: "rechnungen:lesen",
     tag: "Rechnungen",
     summary: "Anhänge einer Rechnung auflisten",
-    description: "Die zusätzlichen PDF-Anhänge, auch nach dem Festschreiben. Dazu zählen auch die in Haben angehängten.",
+    description: "Die zusätzlichen Anhänge, auch nach dem Festschreiben. Dazu zählen auch die in Haben angehängten, etwa Bilder und Tabellen.",
     responses: { 200: { schema: "InvoiceAttachmentList", description: "Alle Anhänge der Rechnung" } },
     handler: listHandler,
   },

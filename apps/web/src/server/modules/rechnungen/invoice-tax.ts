@@ -15,6 +15,7 @@ import { inBloecken } from "../../db/in-bloecken.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { versteuerungForYear } from "../stammdaten/index.ts";
 import { istAlttag, tagDerMinderung } from "./altbuchung.ts";
+import { bauleistungNeuAusgestellt } from "./openbuch/bauleistung-neu.ts";
 
 type Invoice = typeof schema.invoices.$inferSelect;
 type TaxMetadata = Pick<
@@ -290,8 +291,7 @@ export function invoiceTaxReader(q: Db | Tx = db) {
     // Leistung; Kz 60 folgt dem auch bei Ist (#1934)
     if (performed && invoice.taxTreatment === "bauleistung_13b") {
       const latest = lastDayOfNextMonth(performed);
-      if (latest < invoice.issueDate) return latest;
-      return invoice.issueDate;
+      return latest < invoice.issueDate && !(await bauleistungNeuAusgestellt(invoice, performed, q)) ? latest : invoice.issueDate;
     }
     return performed && advanceUsesPayments(invoice.taxTreatment) && (await companyMode(invoice)) === "soll" ? performed : invoice.issueDate;
   }

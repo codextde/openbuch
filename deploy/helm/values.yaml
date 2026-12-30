@@ -1,5 +1,5 @@
 # Haben in Kubernetes: App mit täglichem Backup im selben Pod, auf Wunsch mit eigener PostgreSQL.
-# Anleitung: https://haben.app/kubernetes.html
+# Anleitung: https://github.com/codextde/openbuch/blob/main/docs/kubernetes.md
 
 # Domain ohne https://, unter der Haben läuft (BETTER_AUTH_URL). Passkeys hängen daran; später nicht mehr ändern.
 domain: ""
@@ -24,7 +24,7 @@ app:
   # gilt secretEnv nicht. Mit postgresql.enabled gehören DATABASE_URL und MIGRATION_DATABASE_URL hinein.
   existingSecret: ""
   # Übrige Umgebungsvariablen, jeder Wert in Anführungszeichen; siehe
-  # https://haben.app/installation-konfiguration.html#umgebungsvariablen
+  # https://github.com/codextde/openbuch/blob/main/docs/installation-konfiguration.md#umgebungsvariablen
   env: {}
     # HABEN_BETREIBER_DIR: "/etc/haben/betreiber"
     # ERIC_AUTO_INSTALL: "ja"
@@ -83,7 +83,7 @@ backup:
     RESTIC_PASSWORD: ""
   # Oder ein vorhandenes Secret mit diesen Variablen als Schlüsseln
   existingSecret: ""
-  # Jeder Wert in Anführungszeichen; siehe https://haben.app/installation-backup.html#backup-und-wiederherstellen
+  # Jeder Wert in Anführungszeichen; siehe https://github.com/codextde/openbuch/blob/main/docs/installation-backup.md#backup-und-wiederherstellen
   env: {}
     # RESTIC_REPOSITORY: "s3:s3.eu-central-1.amazonaws.com/bucket/haben"
     # rclone-Ziele (WebDAV, OneDrive, SMB ...): RESTIC_REPOSITORY: "rclone:<abschnitt>:<pfad>", dazu die rclone.conf
@@ -137,7 +137,7 @@ httpRoute:
     #   namespace: gateway-system
     #   sectionName: https
 
-# Metriken unter /api/metrics (https://haben.app/installation-ueberwachung.html). Braucht HABEN_METRICS_TOKEN
+# Metriken unter /api/metrics (https://github.com/codextde/openbuch/blob/main/docs/installation-ueberwachung.md). Braucht HABEN_METRICS_TOKEN
 # (mindestens 32 Zeichen, `openssl rand -hex 32`) in app.secretEnv oder app.existingSecret.
 metrics:
   serviceMonitor:

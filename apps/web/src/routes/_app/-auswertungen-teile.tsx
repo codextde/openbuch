@@ -46,6 +46,10 @@ export function EuerCard({ euer, versteuerung }: { euer: Data["euer"]; versteuer
             betrag={euer.geschenkeNichtAbziehbar}
           />
           <NachrichtlichZeile
+            label="Nachrichtlich: Barzahlungen über 10.000 €, nicht abziehbar (§ 4 Abs. 5 Satz 1 Nr. 14 EStG)"
+            betrag={euer.barzahlungNichtAbziehbar}
+          />
+          <NachrichtlichZeile
             label="Nachrichtlich: Gewerbesteuer und Nebenleistungen darauf, Hinterziehungszinsen; keine Betriebsausgaben (§ 4 Abs. 5b, Abs. 5 Satz 1 Nr. 8a EStG)"
             betrag={euer.gewerbesteuerNichtAbziehbar}
           />

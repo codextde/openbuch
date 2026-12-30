@@ -27,6 +27,7 @@ import { ConfirmDialog, INPUT_SELECTOR, isDialogOpen } from "../../../components
 import { VerlassenNachfragen } from "../../../components/VerlassenNachfragen.tsx";
 import { BELEG_WECHSEL_GRUPPE } from "../../../lib/tastenkuerzel.ts";
 import { useTastenkuerzel } from "../../../lib/use-tastenkuerzel.ts";
+import { BarzahlungKarte } from "../../../openbuch/belege/BarzahlungKarte.tsx";
 import { useBelegErweiterung } from "../../../openbuch/belege/erweiterung.tsx";
 import type { BelegFormApi } from "./-beleg-aktionen.tsx";
 import { DocumentForm } from "./-beleg-formular.tsx";
@@ -176,6 +177,7 @@ function DocumentPage() {
               zahlungVonHand={data.zahlungVonHand}
               data={data}
             />
+            {data.barzahlung && <BarzahlungKarte documentId={data.document.id} barzahlung={data.barzahlung} />}
             <DocumentArchive ablage={data.ablage} />
             <BelegVerrechnung documentId={doc.id} supplier={doc.supplierName} readOnly={!inhaber || !bucht} />
             <RueckfragenKarte bezug={{ art: "beleg", id: doc.id }} />

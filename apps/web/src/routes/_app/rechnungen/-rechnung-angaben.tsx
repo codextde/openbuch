@@ -6,6 +6,7 @@ import { formatDate } from "../../../lib/format.ts";
 import { FORMAT_LABEL } from "../../../lib/invoice.ts";
 import { legacySource } from "../../../lib/altbestand.ts";
 import { useBereichAktiv } from "../../../lib/use-bereich.ts";
+import { ArchivAngabe } from "../../../openbuch/belegarchiv/Archivieren.tsx";
 import type { Detail } from "./-rechnung-daten.ts";
 
 /** Angaben einer festgeschriebenen Rechnung: Kunde, Daten, Beträge, Bezüge und Archiv */
@@ -26,7 +27,7 @@ export function RechnungAngaben({ data, cancelled }: { data: Detail; cancelled: 
         <dd>{formatDate(invoice.issueDate)}</dd>
         {stornoGrund && (
           <>
-            <dt>Grund des Stornos</dt>
+            <dt>{cancelled || invoice.kind === "storno" ? "Grund des Stornos" : "Grund"}</dt>
             <dd style={{ overflowWrap: "anywhere" }}>{stornoGrund}</dd>
           </>
         )}
@@ -41,7 +42,7 @@ export function RechnungAngaben({ data, cancelled }: { data: Detail; cancelled: 
           ) : (
             <>
               {/* Mit Raten (#4065) gelten deren Termine, sie stehen in der Karte „Ratenzahlung“ */}
-              <dt>{data.statusFacts?.raten ? "Fällig laut Rechnung" : "Fällig"}</dt>
+              <dt>{data.statusFacts?.raten && !data.statusFacts.raten.einbehalt ? "Fällig laut Rechnung" : "Fällig"}</dt>
               <dd>{formatDate(invoice.dueDate)}</dd>
             </>
           ))}
@@ -157,6 +158,12 @@ export function RechnungAngaben({ data, cancelled }: { data: Detail; cancelled: 
             </dd>
           </>
         )}
+        {data.extras.concerns && data.extras.concerns.length > 0 && (
+          <>
+            <dt>Betrifft</dt>
+            <dd style={{ overflowWrap: "anywhere" }}>{data.extras.concerns.map((r) => `${r.number} vom ${formatDate(r.issueDate)}`).join(", ")}</dd>
+          </>
+        )}
         {data.archivedReference && (
           <>
             <dt>Bezieht sich auf</dt>
@@ -182,6 +189,7 @@ export function RechnungAngaben({ data, cancelled }: { data: Detail; cancelled: 
       <p className="small muted" style={{ margin: 0, overflowWrap: "anywhere" }}>
         SHA-256 PDF {invoice.pdfSha256?.slice(0, 16)}…
       </p>
+      <ArchivAngabe art="rechnung" beleg={{ id: invoice.id, nummer: invoice.number ?? "" }} archiv={data.archiv} />
     </section>
   );
 }

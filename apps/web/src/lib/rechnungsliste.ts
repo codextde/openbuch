@@ -26,11 +26,18 @@ export const rechnungenAuswahl = z.object({
   bis: z.optional(isoDatum),
   /** Id eines Markenprofils (#245); eine unbekannte filtert nicht */
   marke: z.optional(z.uuid()),
+  /** Archivierte statt der übrigen; in der Adresse der ZIP steht es als Text */
+  archiv: z.optional(
+    z.pipe(
+      z.literal([true, "true"]),
+      z.transform(() => true as const),
+    ),
+  ),
 });
 export type RechnungenAuswahl = z.infer<typeof rechnungenAuswahl>;
 
-export const rechnungenZipAdresse = ({ suche, status, von, bis, marke }: RechnungenAuswahl) =>
-  listenZipAdresse("/api/rechnungen-zip", { suche, status, von, bis, marke });
+export const rechnungenZipAdresse = ({ suche, status, von, bis, marke, archiv }: RechnungenAuswahl) =>
+  listenZipAdresse("/api/rechnungen-zip", { suche, status, von, bis, marke, archiv: archiv && "true" });
 
 const GRUPPEN: Record<Filter, readonly InvoiceListStatus[]> = {
   entwurf: ["entwurf"],
@@ -50,15 +57,25 @@ export const profileMitRechnungen = <P extends Profil>(profile: readonly P[], ma
   profile.filter((p) => p.id === gewaehlt || marken.some((markenprofil) => vomProfil({ markenprofil }, p)));
 
 /**
- * Die Suche ist schon angewendet. Der Chip zählt im Zeitraum und Markenprofil unabhängig von der gewählten Gruppe.
+ * Die Suche ist schon angewendet; `suche` sagt nur, ob es eine gab. Der Chip zählt im Zeitraum und Markenprofil unabhängig von der
+ * gewählten Gruppe. Archivierte zeigen die Suche, ihr eigener Blick und, solange Geld aussteht, „Offen“ und „Überfällig“.
  */
-export function filterRechnungen<T extends { issueDate: string; listStatus: InvoiceListStatus; markenprofil: string | null }>(
+export function filterRechnungen<T extends { issueDate: string; listStatus: InvoiceListStatus; markenprofil: string | null; archiviert?: boolean }>(
   liste: T[],
-  { status, von, bis, profil }: ListenZeitraum & { status?: Filter | undefined; profil?: Profil | undefined },
+  {
+    status,
+    von,
+    bis,
+    profil,
+    archiv = false,
+    suche = "",
+  }: ListenZeitraum & { status?: Filter | undefined; profil?: Profil | undefined; archiv?: boolean | undefined; suche?: string | undefined },
 ) {
   const zeitraum = liste.filter((r) => imZeitraum(r.issueDate, { von, bis }) && (!profil || vomProfil(r, profil)));
+  const alle = suche.trim() !== "" || status === "offen" || status === "ueberfaellig";
+  const sichtbar = zeitraum.filter((r) => (archiv ? r.archiviert : alle || !r.archiviert));
   return {
-    treffer: status ? zeitraum.filter((r) => GRUPPEN[status].includes(r.listStatus)) : zeitraum,
+    treffer: status ? sichtbar.filter((r) => GRUPPEN[status].includes(r.listStatus)) : sichtbar,
     ueberfaellig: zeitraum.filter((r) => r.listStatus === "ueberfaellig").length,
   };
 }

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { formatDate, formatDateTime } from "../../lib/format.ts";
 import { freiUnbekannt } from "../../lib/freies-geld.ts";
 import { useAction } from "../../lib/use-action.ts";
+import { KONTEN_NUR_AN_DER_RECHNUNG } from "../../server/db/openbuch/konten-ohne-geld.ts";
 import { aktualisiereKonten } from "../../server/functions/uebersicht.ts";
 import { NoticeBanner } from "../NoticeBanner.tsx";
 import type { getFreiesGeld } from "../../server/functions/toepfe.ts";
@@ -39,7 +40,7 @@ export function KontenKarte({
   const aktualisieren = useServerFn(aktualisiereKonten);
   const { busy, notice, setNotice, run } = useAction();
   const [offen, setOffen] = useState<Ergebnis["verbindungen"]>([]);
-  const konten = bank.toSorted((a, b) => rang(a) - rang(b));
+  const konten = bank.filter((k) => !KONTEN_NUR_AN_DER_RECHNUNG.includes(k.id)).toSorted((a, b) => rang(a) - rang(b));
   // Ohne ein gewähltes Konto keine Summe, auch nicht für die Kasse allein
   const gezaehlt = konten.filter((k) => k.inSumme);
   const staende = gezaehlt.length > 0 ? [...gezaehlt.map((k) => k.balance), kasse].filter((stand) => stand !== null) : [];

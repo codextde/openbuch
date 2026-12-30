@@ -118,6 +118,7 @@ export const SEITEN: Readonly<Record<string, string>> = {
   "/rechnungen/$id": "verkauf",
   "/rechnungen/$id/raten": "festschreiben",
   "/rechnungen/einnahme": "festschreiben",
+  "/rechnungen/korrektur": "festschreiben",
   "/rechnungen/freigeben": "festschreiben",
   "/rechnungen/gutschrift": "festschreiben",
   "/rechnungen/mahnwesen": "festschreiben",

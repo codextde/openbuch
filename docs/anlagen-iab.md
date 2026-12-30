@@ -16,7 +16,7 @@ Mit einem Investitionsabzugsbetrag (IAB) ziehst du künftige Anschaffungskosten 
 | Abzug | höchstens 50 % der voraussichtlichen Kosten |
 | Gewinn vor IAB | höchstens 200.000 € |
 | Offener Bestand einschließlich des neuen Abzugs | höchstens 200.000 € |
-| Investition | abnutzbares bewegliches Wirtschaftsgut, bis zum Ende des Folgejahres vermietet oder in einer inländischen Betriebsstätte zu mindestens 90 % betrieblich genutzt |
+| Investition | abnutzbares bewegliches Wirtschaftsgut, bis zum Ende des Folgejahres vermietet oder in einer Betriebsstätte in der EU oder im EWR zu mindestens 90 % betrieblich genutzt; die Betriebsstätte außerhalb Deutschlands zählt seit dem [Jahressteuergesetz 2026](https://www.recht.bund.de/bgbl/1/2026/408/VO.html) in allen offenen Fällen (§ 52 Abs. 16 EStG) |
 | Frist | drei Wirtschaftsjahre nach dem Abzugsjahr |
 
 ## So gehst du vor

@@ -97,6 +97,13 @@ describe("Übersicht offener Rechnungen (#4060)", () => {
     expect(offeneRechnungenPdfData(doc([rechnung(), wieder])).rows[1]!.hints).toEqual(["zu 2026-036"]);
   });
 
+  it("sagt beim Sicherheitseinbehalt, welcher Teil erst später fällig ist", () => {
+    const mitEinbehalt = rechnung({ einbehalt: { betrag: 5_950, faellig: "2031-08-31" } });
+    const hinweise = (language: "de" | "en") => offeneRechnungenPdfData(doc([mitEinbehalt], { language })).rows[0]!.hints.map(glatt);
+    expect(hinweise("de")).toEqual(["davon 59,50 € Sicherheitseinbehalt, erst am 31.08.2031 fällig"]);
+    expect(hinweise("en")).toEqual([expect.stringMatching(/^of which .*59\.50.* is security retention, not due until/)]);
+  });
+
   it("bittet nur um Überweisung, wo überwiesen werden soll: nicht bei Lastschrift, Bezahltem, Abtretung und Guthaben", () => {
     expect(zahlsatz([rechnung()])).toBe(
       "Bitte überweisen Sie offene Beträge, soweit bei der Rechnung nichts anderes steht, auf das Konto IBAN DE89 3704 0044 0532 0130 00 (BIC COBADEFFXXX) und geben Sie die Rechnungsnummer an.",

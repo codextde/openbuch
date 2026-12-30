@@ -1,4 +1,4 @@
-import { type Cents, type DunningLevel, erinnerungHindernis, MAHNUNGEN_JE_MAIL, ohneKostenhinweis } from "@haben/core";
+import { type Cents, type DunningLevel, erinnerungHindernis, MAHNUNGEN_JE_MAIL, ohneKostenhinweis, zahlDerRaten } from "@haben/core";
 import { eq } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import { loadMailSettings } from "../mail/index.ts";
@@ -92,7 +92,7 @@ export interface Stand extends Erinnerung {
   versuchtAm: Date | null;
   eingabe: ReturnType<typeof mahneingabe>;
   /** Bei einer Ratenzahlung (#4065) die Zahl der fehlenden Raten, sonst undefined */
-  raten?: number;
+  raten?: number | undefined;
 }
 
 export const UNTERBROCHEN = "Der Versand wurde unterbrochen. Sieh im Postfach unter „Gesendet“ nach, bevor du erneut sendest.";
@@ -188,7 +188,7 @@ export async function staende(today: string, bank: MahnBankstand, { ids, plaene 
       fehler: a.ungewiss ? (a.versuch ? UNGEWISS : UNTERBROCHEN) : (a.versuch?.fehler ?? null),
       versuchtAm: a.versuch?.am ?? null,
       eingabe,
-      ...(r.faellig.raten ? { raten: r.faellig.raten.length } : {}),
+      raten: zahlDerRaten(r.faellig.raten),
     };
   });
 }

@@ -56,7 +56,9 @@ export function euerFigures(euer: EuerResult): EuerFigures {
   }
   if (euer.bewirtungNichtAbziehbar !== 0) figures.bewirtungNichtAbziehbar = euer.bewirtungNichtAbziehbar;
   if (euer.geschenkeNichtAbziehbar !== 0) figures.geschenkeNichtAbziehbar = euer.geschenkeNichtAbziehbar;
-  if (euer.gewerbesteuerNichtAbziehbar !== 0) figures.gewerbesteuerNichtAbziehbar = euer.gewerbesteuerNichtAbziehbar;
+  // Beide in der Zeile der sonstigen beschränkt abziehbaren Betriebsausgaben, Spalte „nicht abziehbar“ (E6004301)
+  const sonstige = euer.gewerbesteuerNichtAbziehbar + euer.barzahlungNichtAbziehbar;
+  if (sonstige !== 0) figures.gewerbesteuerNichtAbziehbar = sonstige;
   return figures;
 }
 

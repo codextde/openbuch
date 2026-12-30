@@ -65,4 +65,9 @@ Seiten der Doku:
 
   Die Anker bleiben gleich. Jeder gezogene Abschnitt kommt in `website/src/moved-anchors.ts`: Die alte Seite leitet dann weiter, damit Links aus ausgelieferten Versionen und von außen weiter treffen. Ein neuer Eintrag zeigt direkt auf das Ziel, nicht auf einen anderen Eintrag.
 - **Navigation und Suche:** Eine neue Seite steht in der Navigation in `website/src/nav.ts`; `ueberblick.md` nennt je Bereich nur die Einstiege. Seiten für Entwickler (Bereich „Entwicklung“) tragen `search: exclude: true`, damit die Suche Nutzer nicht dorthin führt.
+- <a id="eingebaute-hilfe"></a>**Eingebaute Hilfe:** `bun run build` baut `docs/` am Ende auch als Hilfe in die App (`website/openbuch/bauen.ts`, allein: `bun website/openbuch/bauen.ts`), `apps/web/src/server/hilfe.ts` liefert sie unter `/hilfe/` aus. Dabei wird aus „Haben“ OpenBuch, aus Links auf `https://haben.app/` ein Link in die Hilfe; `docs/` bleibt unverändert.
+
+    Lautet ein Satz für OpenBuch anders, steht er in `website/openbuch/ersetzungen.ts`, eine Aufnahme mit dem Namen aus `docs/` in `website/openbuch/bilder/`. Neu aufnehmen: `DOKU_SCREENSHOTS=1 DOKU_BILDER=<Ordner> bun run e2e --project=mit-daten zz-doku-screenshots.spec.ts`.
+
+    Welche Hilfeseite zu welcher Seite der App gehört, steht in `apps/web/src/openbuch/hilfe/ziele.ts`. `apps/web/openbuch/hilfe.test.ts` meldet fehlende Einträge in der Navigation, Links ins Leere und Seiten der App ohne Hilfe.
 - Gemeinsames Aussehen und die Prüfungen nach dem Build kommen aus dem Paket [`@speicherstadt/docs`](https://github.com/Speicherstadt/bausteine/tree/main/packages/docs); in `website/` steht nur, was Haben eigen hat.

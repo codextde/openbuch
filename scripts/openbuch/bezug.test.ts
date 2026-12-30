@@ -12,12 +12,15 @@ test.each([
   ["ghcr.io/speicherstadt/haben-backup:next", "ghcr.io/codextde/openbuch-backup:next"],
   ["https://raw.githubusercontent.com/Speicherstadt/haben/$TAG/deploy", "https://raw.githubusercontent.com/codextde/openbuch/$TAG/deploy"],
   ["git clone https://github.com/Speicherstadt/haben.git", "git clone https://github.com/codextde/openbuch.git"],
+  ["siehe https://haben.app/unraid.html#reverse-proxy", "siehe https://github.com/codextde/openbuch/blob/main/docs/unraid.md#reverse-proxy"],
+  ["home: https://haben.app/", "home: https://github.com/codextde/openbuch"],
   ["(https://github.com/Speicherstadt/haben/issues)", "(https://github.com/codextde/openbuch/issues)"],
 ])("%s", (alt, neu) => {
   expect(umstellen(alt)).toBe(neu);
 });
 
 test.each([
+  "https://haben.app/ns/sync/1",
   "https://github.com/Speicherstadt/haben",
   "https://github.com/Speicherstadt/haben/issues/1239",
   "https://github.com/Speicherstadt/haben/pull/7#issuecomment-1",

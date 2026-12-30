@@ -9,6 +9,7 @@ export const PRODUKT = "OpenBuch";
 const ALLEIN = [
   "components/MailCard.tsx",
   "components/MarkenAbsenderCard.tsx",
+  "components/NavMenu.tsx",
   "components/SettingsNav.tsx",
   "lib/produktname.ts",
   "server/auth.ts",
@@ -36,7 +37,9 @@ const UNBERUEHRT = [
 ];
 
 const KONTOSEITE = /(?:\b(?:Soll|S)\b[\s,/:–-]*(?:und|oder|an|minus|bzw\.)?\s*|\b(?:im|ins|vom|zum) |\bH, |^Unter „|X-)$/;
-const KONTOSEITE_DANACH = /^(?:-(?:Saldo|Seite|Kz|Kennzeichen|Buchung|Betrag|Konto\b(?=\s+\d))| und Soll|\/Soll| \((?:EUR|Eingänge)\)| kumuliert \()/;
+/** Dazu der Name der Erweiterung, wie man sie in den Stores der Browser findet */
+const KONTOSEITE_DANACH =
+  /^(?: für Mein ELSTER|-(?:Saldo|Seite|Kz|Kennzeichen|Buchung|Betrag|Konto\b(?=\s+\d))| und Soll|\/Soll| \((?:EUR|Eingänge)\)| kumuliert \()/;
 
 export function unberuehrt(datei: string): boolean {
   return UNBERUEHRT.some((muster) => muster.test(datei));
@@ -51,17 +54,17 @@ export function textUmbenennen(text: string, datei: string): string {
   });
 }
 
-interface Knoten {
+export interface Knoten {
   type: string;
   start: number;
   end: number;
   [feld: string]: unknown;
 }
 
-const istKnoten = (wert: unknown): wert is Knoten => typeof wert === "object" && wert !== null && typeof (wert as Knoten).type === "string";
+export const istKnoten = (wert: unknown): wert is Knoten => typeof wert === "object" && wert !== null && typeof (wert as Knoten).type === "string";
 
 /** Stellen im Quelltext, die Text sind: Zeichenketten, Teile von Vorlagen und Text zwischen JSX-Elementen */
-function textstellen(wurzel: Knoten): { start: number; end: number }[] {
+export function textstellen(wurzel: Knoten): { start: number; end: number }[] {
   const stellen: { start: number; end: number }[] = [];
   const offen: unknown[] = [wurzel];
   while (offen.length > 0) {

@@ -82,7 +82,7 @@ function ohneAusgabe(jahr: number, beleg: BelegNebenbuch, bezahlt: Cents, id?: s
   // Eine Einnahme (§ 13b: privater Teil der Steuer in Zeile 17) mindert die Wirkung
   const ausgabe = (Object.entries(wirkung.zeilen) as [EuerLineKey, Cents | undefined][]).reduce(
     (x, [key, v]) => x + (istEuerEinnahme(key) ? -(v ?? 0) : (v ?? 0)),
-    wirkung.bewirtungNichtAbziehbar + wirkung.geschenkeNichtAbziehbar,
+    wirkung.bewirtungNichtAbziehbar + wirkung.geschenkeNichtAbziehbar + wirkung.barzahlungNichtAbziehbar,
   );
   return bezahlt - ausgabe;
 }

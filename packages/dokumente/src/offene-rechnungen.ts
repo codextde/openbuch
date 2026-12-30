@@ -35,6 +35,8 @@ export interface OffeneRechnung extends Pick<InvoiceDocument, "factoring"> {
   paymentMethod: "ueberweisung" | "lastschrift" | "bereits_bezahlt";
   /** Konto auf der Rechnung; fehlt = sie nennt keines, dann gilt das des Absenders */
   konto?: Zahlkonto | null;
+  /** Sicherheitseinbehalt in `open`, der noch nicht fällig ist */
+  einbehalt?: { betrag: Cents; faellig: string } | null;
 }
 
 export interface OffeneRechnungenDocument extends Letterhead {
@@ -63,6 +65,7 @@ const LABELS = {
     cancels: (number: string) => `zu ${number}`,
     credit: "Guthaben aus einer Überzahlung",
     converted: "Rest zum Kurs der Rechnung umgerechnet",
+    retention: (amount: string, date: string) => `davon ${amount} Sicherheitseinbehalt, erst am ${date} fällig`,
     directDebit: "laut Rechnung per Lastschrift",
     paid: "laut Rechnung bereits bezahlt",
     total: "Offen gesamt",
@@ -88,6 +91,7 @@ const LABELS = {
     cancels: (number: string) => `relating to ${number}`,
     credit: "Credit from an overpayment",
     converted: "Remainder converted at the invoice exchange rate",
+    retention: (amount: string, date: string) => `of which ${amount} is security retention, not due until ${date}`,
     directDebit: "by direct debit according to the invoice",
     paid: "already paid according to the invoice",
     total: "Total due",
@@ -127,6 +131,7 @@ function zahlhinweis(r: OffeneRechnung, language: Language): string[] {
 export const zeilenHinweise = (r: OffeneRechnung, language: Language): string[] => [
   ...zahlhinweis(r, language),
   ...(r.umgerechnet ? [LABELS[language].converted] : []),
+  ...(r.einbehalt ? [LABELS[language].retention(texts(language, r.currency).money(r.einbehalt.betrag), texts(language).date(r.einbehalt.faellig))] : []),
 ];
 
 /** Überweist der Kunde diese Rechnung an uns? Nicht bei Lastschrift, „Bereits bezahlt“, Abtretung und Guthaben */
