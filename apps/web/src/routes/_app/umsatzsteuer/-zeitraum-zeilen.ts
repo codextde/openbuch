@@ -1,4 +1,4 @@
-import type { computeUstva, ReverseChargeIn } from "@haben/core";
+import { type computeUstva, OSS_BEHANDLUNG_KEYS, type ReverseChargeIn } from "@haben/core";
 import { KZ_TEXT } from "./-kennzahl-texte.ts";
 import type { PageData, SourceRows } from "./-zeitraum-quellen.tsx";
 
@@ -48,7 +48,7 @@ export function kennzahlZeilen(data: PageData, shown: Ustva, computed: Ustva, ed
       label: KZ_TEXT["45"],
       base: shown.kz45,
       tax: null,
-      sources: treated("drittland"),
+      sources: [...treated("drittland"), ...OSS_BEHANDLUNG_KEYS.flatMap(treated)],
     },
     {
       kz: "50",

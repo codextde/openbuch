@@ -1,4 +1,5 @@
 import { computeInvoiceTotals, formatEuro, groupedQuoteLineNumbers, discountedLineAmount, lineSubtotals, type PriceMode } from "@haben/core";
+import type { OssSatz } from "../lib/oss-editor.ts";
 import { useState } from "react";
 import type { PlaceholderGroup } from "../lib/placeholders.ts";
 import { insertCatalogLine, lineWithArticle } from "../lib/artikel-position.ts";
@@ -40,6 +41,8 @@ type LinesCardProps = {
   preise: {
     /** Die Behandlung lässt nur 0 % zu, die USt steht gesperrt */
     special: boolean;
+    /** Sätze des Ziellands statt der deutschen (One-Stop-Shop) */
+    ossSatz?: OssSatz | undefined;
     /** Netto oder Brutto; null, wenn die Behandlung keine Umsatzsteuer ausweist und die Preise netto gelten */
     priceMode: PriceMode | null;
     setPriceMode: (mode: PriceMode) => void;
@@ -121,7 +124,7 @@ function entfernenUndDuplizieren({ positionen: { lines, setLines }, ...props }: 
 export function LinesCard(props: LinesCardProps) {
   const {
     positionen: { lines, setLines, parsed },
-    preise: { priceMode, setPriceMode, special },
+    preise: { priceMode, setPriceMode, special, ossSatz },
     texte,
   } = props;
   const grossPrices = priceMode === "brutto";
@@ -196,6 +199,7 @@ export function LinesCard(props: LinesCardProps) {
                 zeile={{ line, parsed: parsed[index]!, nummer: nummern[index]!, griff, meldung: (feld) => props.error(positionsSchluessel(line.key, feld)) }}
                 catalog={catalogSelection(props, line)}
                 special={special}
+                ossSatz={ossSatz}
                 grossPrices={grossPrices}
                 amountLabel={grossPrices ? "Gesamt brutto" : "Gesamt netto"}
                 units={props.units}

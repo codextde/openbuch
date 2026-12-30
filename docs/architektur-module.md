@@ -37,6 +37,7 @@ Die Dienste liegen in `apps/web/src/server/modules/`, ein Ordner je Fachbereich.
 | `weiterberechnung` | Teile gebuchter Belege, die Kunden weiterberechnet werden, ihre Grenze aus dem Journal und ihre Abrechnung als Rechnung; bucht nichts |
 | `vollstaendigkeit` | Was in einem Zeitraum offen ist (Bankumsätze, neue Belege, Entwürfe, fällige Vorlagen, Stand der Konten), nur lesend, für Vorprüfung und BWA |
 | `umsatzsteuer` | Voranmeldung, Dauerfrist, Zusammenfassende Meldung: Kennzahlen aus dem Journal, Hinweise zum Zeitraum, Senden und Vermerken |
+| `oss` | [One-Stop-Shop](one-stop-shop.md): ab wann die Steuer des Ziellands gilt, Meldung je Quartal mit Berichtigungen, Datei für das BZStOnline-Portal, Vermerk der Abgabe, Aufzeichnungen |
 | `lohn` | Mitarbeiter, Lohnabrechnung, Lohnkonto, Lohnsteuer-Anmeldung und -Bescheinigung |
 | `jahresabschluss` | Bilanz, GuV, Abschlusskontrollen und Jahressperre; setzt `buchhaltung` und `lohn` zusammen |
 | `bank` | Bankkonten, Kontoauszüge und Abruf, Zuordnung von Umsätzen, Kassenbuch, Steuerzahlungen, Darlehen, SEPA-Dateien |

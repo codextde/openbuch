@@ -3,6 +3,7 @@ import {
   type Arbeitsanteil,
   arbeitsanteilProblem,
   type Artikelstand,
+  type BasisPoints,
   DISCOUNT_AMOUNT_MAX,
   type Cents,
   discountInput,
@@ -39,7 +40,9 @@ export interface LineState extends PositionsZuordnung {
   quantity: string;
   unit: string;
   unitPrice: string;
-  taxRate: 1900 | 700 | 0;
+  taxRate: BasisPoints;
+  /** Land, für das der Satz gewählt ist (One-Stop-Shop, oss-editor.ts); fehlt es, ist er ein deutscher */
+  satzLand?: string | undefined;
   /** Positionsrabatt wie eingegeben, „10 %“ oder „50,00“ */
   discount: string;
   /** Beim Einfügen übernommener Betrag je Einheit, bis der Rabatt von Hand geändert wird. */
@@ -191,7 +194,7 @@ export function toLineState(line: EditorLine): LineState {
 const artikelFelder = ({ articleId, articleState = null }: Pick<EditorLine, "articleId" | "articleState">) => (articleId ? { articleId, articleState } : {});
 
 /** Leere Zeile mit Einheit und Satz der letzten */
-export const emptyLine = (unit: string, taxRate: 1900 | 700 | 0): LineState => ({
+export const emptyLine = (unit: string, taxRate: BasisPoints): LineState => ({
   key: newLineKey(),
   description: "",
   detail: "",

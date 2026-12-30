@@ -45,6 +45,21 @@ describe("Zusatzangaben im Buchungsstapel", () => {
     expect(parseDatevBuchungsstapel(bytes).bookings).toHaveLength(2);
   });
 
+  it("nennt bei Steuer des Ziellands Land und Satz, Griechenland als EL", () => {
+    const lines = [
+      { account: "10001", debit: 12400, credit: 0 },
+      { account: "8320", debit: 0, credit: 10000 },
+      { account: "1767", debit: 0, credit: 2400 },
+    ];
+    const { bytes } = buildDatevBuchungsstapel(header, [{ ...rechnung, lines, zusatz: { euLand: "GR", euSatz: 2400 } }]);
+    const [, , erloes, steuer] = zeilen(bytes);
+    for (const zeile of [erloes!, steuer!]) {
+      expect(feld(zeile, "EU-Mitgliedstaat u. UStID (Bestimmung)")).toBe('"EL"');
+      expect(feld(zeile, "EU-Steuersatz (Bestimmung)")).toBe("24,00");
+      expect(feld(zeile, "BU-Schlüssel")).toBe("");
+    }
+  });
+
   it("lässt das Leistungsdatum im zweiten Halbjahr 2020 weg, weil DATEV die Schlüssel dort mit 16 % rechnet", () => {
     const { bytes } = buildDatevBuchungsstapel(header, [{ ...rechnung, zusatz: { leistungsdatum: "2020-09-30" } }]);
     const [, , erste] = zeilen(bytes);

@@ -2,6 +2,7 @@ import {
   BAREINNAHME_BEHANDLUNGEN,
   bareinnahmeAnteil,
   istDirekteinnahmeMitSteuersatz,
+  istOss,
   istNichtSteuerbareDirekteinnahme,
   istSphaerenEinnahme,
   kategorieAnteil,
@@ -150,6 +151,16 @@ function allocationItem(row: Allocation, date: string, data: PaymentData, cancel
       uncertainty: undefined,
     };
   }
+  if (row.kind === "kategorie" && row.category && istOss(row.category) && row.taxRate !== null) {
+    return {
+      ...item,
+      net: kategorieAnteil({ kategorie: row.category, steuersatz: row.taxRate }, row.amount).base,
+      basisSource: "derived",
+      classification: { kind: "foreign", confirmed: true },
+      label: "Direkte Einnahme mit Steuer des Ziellands",
+      uncertainty: undefined,
+    };
+  }
   if (row.kind === "kategorie" && (istDirekteinnahmeMitSteuersatz(row.category) || row.category === "nullsatz") && row.taxRate !== null) {
     return {
       ...item,
@@ -203,7 +214,7 @@ function cashItem(row: Cash, data: PaymentData): GesamtumsatzItem | null {
       ...item,
       net: bareinnahmeAnteil({ behandlung: row.taxTreatment, steuersatz: row.taxRate }, row.amount).base,
       basisSource: "derived",
-      classification: outgoingTaxClassification(row.taxTreatment, null),
+      classification: istOss(row.taxTreatment) ? { kind: "foreign", confirmed: true } : outgoingTaxClassification(row.taxTreatment, null),
       uncertainty: undefined,
     };
   return { ...item, classification: { kind: "not_turnover" } };

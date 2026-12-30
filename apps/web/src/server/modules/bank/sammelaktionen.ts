@@ -109,7 +109,10 @@ export async function kategorisiereUmsaetze(actor: string, input: z.infer<typeof
   return jeUmsatz(transactionIds, async (umsatz) => {
     mussOffenSein(umsatz);
     const basis = { transactionId: umsatz.id, amount: umsatz.open, offen: umsatz.open, kost1Id, kost2Id, note };
-    const buchung: AllocationInput = typeof kategorie === "string" ? { kind: kategorie, ...basis } : { kind: "kategorie", kategorie, ...basis };
+    if (typeof kategorie === "string") return allocate(actor, { kind: kategorie, ...basis });
+    // Steuer des Ziellands: Das Land gilt für alle, als Tag der Leistung zählt je Umsatz der Tag der Zahlung
+    const oss = kategorie.oss && { ...kategorie.oss, leistungstag: umsatz.bookingDate };
+    const buchung: AllocationInput = { kind: "kategorie", kategorie: { ...kategorie, oss }, ...basis };
     await allocate(actor, buchung);
   });
 }

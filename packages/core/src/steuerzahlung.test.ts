@@ -174,8 +174,8 @@ describe("steuerKontierung: Steuern vom Einkommen", () => {
   });
 
   it("Steuerarten je Rechtsform", () => {
-    expect(steuerartenFor("einzelunternehmen")).toEqual(["ust", "gewst", "est", "kist", "soli", "kapest", "kapestSoli"]);
-    expect(steuerartenFor("gmbh")).toEqual(["ust", "gewst", "soli", "kst", "kapest", "kapestSoli"]);
+    expect(steuerartenFor("einzelunternehmen")).toEqual(["ust", "oss", "gewst", "est", "kist", "soli", "kapest", "kapestSoli"]);
+    expect(steuerartenFor("gmbh")).toEqual(["ust", "oss", "gewst", "soli", "kst", "kapest", "kapestSoli"]);
     expect(steuerKontierung({ art: "est", jahr: 2024, posten: "steuer" }, -1, "2026-10-15", "SKR03", "ug", false, WIRTSCHAFTSJAHR_KALENDERJAHR)).toMatchObject({
       ok: false,
       fehler: "Einkommensteuer gibt es nur im Einzelunternehmen.",

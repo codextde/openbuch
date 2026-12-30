@@ -119,6 +119,8 @@ export const SEITEN: Readonly<Record<string, string>> = {
   "/umsatzsteuer": "steuern",
   "/umsatzsteuer/$zeitraum": "steuern",
   "/umsatzsteuer/aenderungen": "steuern",
+  "/umsatzsteuer/oss": "steuern",
+  "/umsatzsteuer/oss/$quartal": "steuern",
   "/umsatzsteuer/zm/$quartal": "steuern",
   "/zugang": "konto",
 };

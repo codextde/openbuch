@@ -19,6 +19,8 @@ const stand: KleinunternehmerStand = {
 function state(over: Partial<Record<string, unknown>>): InvoiceEditorState {
   return {
     correctionBasis: null,
+    currency: "EUR",
+    delivery: { art: "kunde" },
     discountText: "",
     editable: true,
     exemptionReason: "",
