@@ -5,10 +5,12 @@ import { ALLE_QUELLEN } from "../../../lib/token-quelle.ts";
 import { WIRKT_SOFORT } from "../../../lib/token-gueltigkeit.ts";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
+import { alteRefreshTokens } from "../../db/openbuch/api.ts";
 import { UserError } from "../../errors.ts";
 import { requireTokenOwner, tokenEvent } from "../../token-responsibility.ts";
 import { externalDocumentSources } from "../rechnungen/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
+import { webhooksEinengen } from "../webhooks/index.ts";
 import { hashSecret, OAuthError } from "./oauth-clients.ts";
 import { appRedirectUri } from "./oauth-redirect.ts";
 import { brauchtQuelle, TOKEN_SCOPE_LABELS, TOKEN_SCOPES, type TokenScope } from "./rechte.ts";
@@ -88,10 +90,18 @@ export async function appAnfrage(client: { id: string; vonHand: boolean }, verla
 type TokenSpalten = Pick<typeof t.$inferInsert, "tokenHash" | "accessExpiresAt" | "refreshHash" | "expiresAt">;
 
 /**
- * Speichert die Verbindung einer App. Ist sie schon verbunden, bekommt dieselbe Zeile neue Tokens und Rechte: Webhooks und
- * Änderungsprotokoll hängen an ihr, und die alten Tokens gelten sofort nicht mehr.
+ * Speichert die Verbindung einer App und gibt ihre ID zurück. Ist sie schon verbunden, bekommt dieselbe Zeile neue Tokens und Rechte: Webhooks und
+ * Änderungsprotokoll hängen an ihr, und die alten Tokens gelten sofort nicht mehr. Webhooks behalten nur, was die neuen
+ * Rechte noch lesen.
  */
-export async function verbindeApp(tx: Tx, client: { id: string; name: string }, userId: string, erteilt: Erteilt, spalten: TokenSpalten, now: Date) {
+export async function verbindeApp(
+  tx: Tx,
+  client: { id: string; name: string },
+  userId: string,
+  erteilt: Erteilt,
+  spalten: TokenSpalten,
+  now: Date,
+): Promise<string> {
   // Dasselbe Ereignis wie beim Anlegen eines Tokens (createMcpToken)
   const unbezahlt = async (id: string) => {
     if (erteilt.finalizeUnpaid) await tokenEvent(tx, userId, "api", id, "unbezahlt-freigegeben", userId);
@@ -102,8 +112,11 @@ export async function verbindeApp(tx: Tx, client: { id: string; name: string }, 
       .update(t)
       .set({ ...erteilt, ...spalten, previousRefreshHash: null, responsibleId: userId })
       .where(eq(t.id, bisher.id));
+    await tx.delete(alteRefreshTokens).where(eq(alteRefreshTokens.tokenId, bisher.id));
     await tokenEvent(tx, userId, "api", bisher.id, "neu verbunden", userId, bisher.responsibleId);
-    return unbezahlt(bisher.id);
+    await webhooksEinengen(tx, bisher.id, erteilt.scopes);
+    await unbezahlt(bisher.id);
+    return bisher.id;
   }
   const [created] = await tx
     .insert(t)
@@ -111,6 +124,7 @@ export async function verbindeApp(tx: Tx, client: { id: string; name: string }, 
     .returning({ id: t.id });
   await tokenEvent(tx, userId, "api", created!.id, "verbunden", userId);
   await unbezahlt(created!.id);
+  return created!.id;
 }
 
 /* ---------- Apps in den Einstellungen ---------- */

@@ -71,7 +71,7 @@ export const REST_BEREICHE: readonly RestBereich[] = [
     label: "Kontakte",
     stufen: [
       { value: "aus", label: "Aus", name: "Kein Zugriff auf Kontakte" },
-      { value: "kontakte:lesen", label: "Lesen", name: "Kontakte und Ansprechpartner lesen (kontakte:lesen)" },
+      { value: "kontakte:lesen", label: "Lesen", name: "Kontakte und Ansprechpartner lesen, ohne Bankverbindung und Steuernummer (kontakte:lesen)" },
       { value: "kontakte:schreiben", label: "Schreiben", name: "Kontakte und Ansprechpartner lesen, anlegen, ändern und archivieren (kontakte:schreiben)" },
     ],
   },

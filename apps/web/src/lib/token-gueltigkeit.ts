@@ -13,7 +13,7 @@ const TOKEN_STUFEN = [30, 7] as const;
 /** Eine Stufe zählt nur, wenn das Token mindestens eine Woche vor ihr angelegt ist: Eins für 30 Tage liefe sonst sofort „bald“ ab */
 export const tokenStufen = (angelegt: string, ende: string): number[] => TOKEN_STUFEN.filter((stufe) => tageBis(ende, angelegt) >= stufe + 7);
 
-/** Rechte, mit denen ein Zugang bucht, festschreibt oder hinausschickt, ohne dass jemand in OpenBuch klickt */
+/** Rechte, mit denen ein Zugang bucht, festschreibt, hinausschickt oder umlenkt, wohin Geld geht, ohne dass jemand in OpenBuch klickt */
 export const WIRKT_SOFORT: readonly string[] = [
   "rechnungen:festschreiben",
   "rechnungen:mahnen",
@@ -24,6 +24,7 @@ export const WIRKT_SOFORT: readonly string[] = [
   "belege:buchen",
   "belege:stornieren",
   "einnahmen:buchen",
+  "kontakte:bankdaten",
   "mandate:schreiben",
   "webhooks:intern",
 ];

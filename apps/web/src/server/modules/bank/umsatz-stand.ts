@@ -2,13 +2,14 @@ import { and, asc, desc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm"
 import { bankAccountIncludedSql, bankOpenAmountSql, bankPrivateMarkedSql } from "../../db/bank-open.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
 import { externeHerkunft } from "./externe-herkunft.ts";
+import { nurSichtbareUmsaetze } from "./openbuch/lohn-umsaetze.ts";
 import { type TransactionFilter, umsatzFilter, zaehleUmsaetze } from "./transaction-list.ts";
 import { STANDARD_SORTIERUNG, umsatzReihenfolge } from "./umsatzliste.ts";
 
 /*
  * Umsätze mit ihrem Zuordnungsstand, wie `GET /bankumsaetze` sie liest (#2857): offener Teil, geltende Zuordnungen und
  * Herkunft aus einer externen Quelle. Offen und zugeordnet heißt dasselbe wie im Bankabgleich (transaction-list.ts).
- * Ausgeschlossene Konten (#462) fehlen auch hier, stillgelegte bleiben.
+ * Ausgeschlossene Konten (#462) fehlen auch hier, stillgelegte bleiben. Ohne lohn:lesen fehlen Überweisungen an Mitarbeiter.
  */
 
 const t = schema.bankTransactions;
@@ -74,7 +75,11 @@ export type UmsatzMitStand = Awaited<ReturnType<typeof mitStand>>[number];
 
 /** Eine Seite Umsätze, der neueste zuerst, und die Anzahl aller Treffer */
 export async function umsaetzeMitStand({ accountId, status, from, to }: UmsatzStandFilter, { limit, offset }: { limit: number; offset: number }) {
-  const bedingungen = [nichtAusgeschlossen, ...umsatzFilter(status, { text: "", von: from, bis: to }), ...(accountId ? [eq(t.bankAccountId, accountId)] : [])];
+  const bedingungen = [
+    nichtAusgeschlossen,
+    ...umsatzFilter(status, { text: "", von: from, bis: to, fuerToken: true }),
+    ...(accountId ? [eq(t.bankAccountId, accountId)] : []),
+  ];
   return lesend(async (tx) => {
     // Zuletzt die ID: Beim seitenweisen Lesen braucht auch ein Gleichstand eine eindeutige Reihenfolge
     const seite = await umsaetze(tx, bedingungen)
@@ -87,5 +92,5 @@ export async function umsaetzeMitStand({ accountId, status, from, to }: UmsatzSt
 
 /** Ein Umsatz mit seinem Stand; null, wenn es ihn nicht gibt oder sein Konto ausgeschlossen ist */
 export async function umsatzMitStand(id: string): Promise<UmsatzMitStand | null> {
-  return lesend(async (tx) => (await mitStand(tx, await umsaetze(tx, [nichtAusgeschlossen, eq(t.id, id)])))[0] ?? null);
+  return lesend(async (tx) => (await mitStand(tx, await umsaetze(tx, [nichtAusgeschlossen, eq(t.id, id), ...nurSichtbareUmsaetze()])))[0] ?? null);
 }

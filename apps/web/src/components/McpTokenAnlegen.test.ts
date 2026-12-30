@@ -143,6 +143,7 @@ describe("McpTokenAnlegen: Rechte nach Bereichen (#3585)", () => {
       "haben:belege",
       "haben:kontakte",
       "haben:lohn",
+      "kontakte:bankdaten",
       "lieferscheine:festschreiben",
       "lohn:lesen",
       "rechnungen:festschreiben",

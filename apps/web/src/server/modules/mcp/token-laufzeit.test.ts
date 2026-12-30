@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { tokenStufen } from "../../../lib/token-gueltigkeit.ts";
 import { testDatabaseUrl } from "../../test-db.ts";
@@ -67,6 +68,40 @@ describe.skipIf(!testDatabaseUrl)("Tokens verlängern, kopieren und vor dem Ende
     expect(angaben).toMatchObject({ name: "Shop neu", scopes: ["kontakte:lesen", "rechnungen:festschreiben"], source: "*", unpaid: true });
     expect((await t.call(alt, "GET", "/token")).status).toBe(200);
     expect(await liste()).toHaveLength(2);
+  }, 60_000);
+
+  it("nimmt beim Kopieren Webhooks und Entwürfe mit, damit das Programm ohne Lücke umsteigt", async () => {
+    const alt = await t.token(["webhooks:verwalten", "webhooks:intern", "kontakte:lesen", "haben:entwuerfe"]);
+    const { id } = (await t.call(alt, "GET", "/token")).json;
+    const webhook = (await t.call(alt, "POST", "/webhooks", { url: "http://192.0.2.1/x", events: ["kontakt.angelegt"] })).json.id;
+    const [entwurf] = await t.sql`insert into quotes (status, issue_date, valid_until, external_source, external_id)
+      values ('draft', '2027-01-01', '2027-01-31', '_haben-ki-assistent', ${`${id}:angebot-1`}) returning id`;
+    const neu = await mcp.copyMcpToken(AKTEUR, { id, name: "Shop neu", days: 730 });
+    await mcp.revokeMcpToken(AKTEUR, id);
+    expect((await t.call(neu.token, "GET", `/webhooks/${webhook}`)).json).toMatchObject({ id: webhook });
+    expect(await t.sql`select token_id from webhooks`).toEqual([{ token_id: neu.id }]);
+    expect(await t.sql`select external_id from quotes where id = ${entwurf!.id}`).toEqual([{ external_id: `${neu.id}:angebot-1` }]);
+  }, 60_000);
+
+  it("gibt Tokens aus der Zeit davor beim Update die neuen Rechte, Apps nicht", async () => {
+    const vonHand = await t.token(["webhooks:verwalten", "kontakte:schreiben", "kontakte:lesen"]);
+    const [app] =
+      await t.sql`insert into mcp_oauth_clients (client_id, name, redirect_uris) values ('app-1', 'App', '{https://app.example.test/cb}') returning id`;
+    await t.sql`insert into mcp_tokens (name, prefix, token_hash, scopes, expires_at, oauth_client_id, created_by, responsible_id)
+      values ('App', 'OAuth', 'x', '{webhooks:verwalten,kontakte:lesen}', now() + interval '1 day', ${app!.id}, ${AKTEUR}, ${AKTEUR})`;
+    const migration = readFileSync(new URL("../../../../drizzle-openbuch/api_0005_nach_pruefung.sql", import.meta.url), "utf8");
+    const schritte = migration.match(/UPDATE mcp_tokens [^;]+;/g)!;
+    expect(schritte).toHaveLength(2);
+    // Zweimal: Ein Recht steht danach trotzdem nur einmal da
+    for (const schritt of [...schritte, ...schritte]) await t.sql.unsafe(schritt);
+    expect((await t.call(vonHand, "GET", "/token")).json.scopes.toSorted()).toEqual([
+      "kontakte:bankdaten",
+      "kontakte:lesen",
+      "kontakte:schreiben",
+      "webhooks:intern",
+      "webhooks:verwalten",
+    ]);
+    expect((await t.sql`select scopes from mcp_tokens where oauth_client_id is not null`)[0]!.scopes).toEqual(["webhooks:verwalten", "kontakte:lesen"]);
   }, 60_000);
 
   it("steht 30 Tage vorher unter Fristen und meldet je Stufe und Ende einmal ein Ereignis", async () => {

@@ -5,6 +5,8 @@ import { withActor } from "../../db/actor.ts";
 import { db, schema } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
 import { requireTokenOwner, tokenEvent } from "../../token-responsibility.ts";
+import { webhooksUebergeben } from "../webhooks/index.ts";
+import { entwuerfeUebergeben } from "./entwurf-herkunft.ts";
 import { endeAus, laufzeitFelder } from "./laufzeit.ts";
 import { TOKEN_SCOPES } from "./rechte.ts";
 import { createMcpToken } from "./tokens.ts";
@@ -35,7 +37,11 @@ export async function renewMcpToken(actor: string, { id, ...laufzeit }: z.infer<
   return ende;
 }
 
-/** Neues Token mit denselben Rechten und derselben Quelle; das alte gilt weiter bis zu seinem Ende oder Widerruf */
+/**
+ * Neues Token mit denselben Rechten und derselben Quelle; das alte gilt weiter bis zu seinem Ende oder Widerruf. Webhooks und
+ * Entwürfe des Assistenten gehören gleich dem neuen: Mit dem alten endeten sonst die Meldungen, und seine Entwürfe könnte
+ * niemand mehr ändern.
+ */
 export async function copyMcpToken(actor: string, { id, ...eingabe }: z.infer<typeof kopierenSchema>, now = new Date()) {
   const [token] = await db.select().from(t).where(eq(t.id, id));
   if (!token) throw new UserError(FEHLT);
@@ -43,5 +49,9 @@ export async function copyMcpToken(actor: string, { id, ...eingabe }: z.infer<ty
   // Ein Recht, das es nicht mehr gibt, gilt auch am alten Token nicht mehr
   const scopes = TOKEN_SCOPES.filter((scope) => token.scopes.includes(scope));
   const { finalizeSource, finalizeUnpaid } = token;
-  return { ...(await createMcpToken({ ...eingabe, scopes, finalizeSource, finalizeUnpaid }, now, actor)), scopes };
+  const neu = await createMcpToken({ ...eingabe, scopes, finalizeSource, finalizeUnpaid }, now, actor, async (tx, kopie) => {
+    await webhooksUebergeben(tx, id, kopie);
+    await entwuerfeUebergeben(tx, id, kopie);
+  });
+  return { ...neu, scopes };
 }

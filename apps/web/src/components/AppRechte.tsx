@@ -29,7 +29,7 @@ export function AppRechte({ app, wahl, busy, onChange }: { app: AppAnfrage; wahl
     { titel: "Die App möchte", hinweis: null, rechte: app.rechte.filter((recht) => !recht.sofort) },
     {
       titel: "Wirkt ohne Klick in OpenBuch",
-      hinweis: "Damit bucht, schreibt oder verschickt die App selbst. Hake nur an, was du ihr überlassen willst.",
+      hinweis: "Damit bucht, schreibt oder verschickt die App selbst oder ändert, wohin dein Geld geht. Hake nur an, was du ihr überlassen willst.",
       rechte: app.rechte.filter((recht) => recht.sofort),
     },
   ].filter((gruppe) => gruppe.rechte.length > 0);

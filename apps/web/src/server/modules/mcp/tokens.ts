@@ -4,7 +4,7 @@ import { and, desc, eq, gt, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { zugangName } from "../../zugang-name.ts";
 import { withActor } from "../../db/actor.ts";
-import { db, schema } from "../../db/index.ts";
+import { db, schema, type Tx } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
 import { ALLE_QUELLEN } from "../../../lib/token-quelle.ts";
 import { externalDocumentSources } from "../rechnungen/index.ts";
@@ -84,8 +84,13 @@ export async function setMcpEnabled(actor: string, enabled: boolean): Promise<vo
   await withActor(actor, (tx) => tx.update(schema.company).set({ mcpEnabled: enabled, updatedAt: new Date() }).where(eq(schema.company.id, 1)));
 }
 
-/** Legt ein Token an; den Klartext gibt es nur in dieser Antwort. */
-export async function createMcpToken(input: z.input<typeof mcpTokenInputSchema>, now = new Date(), actor?: string): Promise<{ id: string; token: string }> {
+/** Legt ein Token an; den Klartext gibt es nur in dieser Antwort. `danach` läuft in derselben Transaktion */
+export async function createMcpToken(
+  input: z.input<typeof mcpTokenInputSchema>,
+  now = new Date(),
+  actor?: string,
+  danach?: (tx: Tx, id: string) => Promise<void>,
+): Promise<{ id: string; token: string }> {
   const { name, days, until, scopes, finalizeSource, finalizeUnpaid } = mcpTokenInputSchema.parse(input);
   if (!(await mcpEnabled())) throw new McpError("Erst den Zugang für KI-Assistenten und API einschalten.");
   if (finalizeSource && finalizeSource !== ALLE_QUELLEN && !(await externalDocumentSources()).includes(finalizeSource)) {
@@ -115,6 +120,7 @@ export async function createMcpToken(input: z.input<typeof mcpTokenInputSchema>,
     // mcp_tokens hat kein Audit-Log: Dass dieses Token auch unbezahlte Entwürfe festschreibt, also ohne Klick offene
     // Rechnungen bucht, steht als eigenes Ereignis im Änderungsprotokoll. Zurückgenommen wird es nur mit dem Widerruf.
     if (finalizeUnpaid) await tokenEvent(tx, actor, "api", created!.id, "unbezahlt-freigegeben", actor);
+    await danach?.(tx, created!.id);
     return created!;
   });
   return { id: row.id, token };

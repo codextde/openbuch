@@ -1,10 +1,9 @@
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, lt, or } from "drizzle-orm";
 import { readBodyLimited } from "../../body-limit.ts";
-import { rateLimitKey } from "@speicherstadt/auth-security/ip";
-import { clientIp } from "../../client-ip.ts";
 import { withActor } from "../../db/actor.ts";
 import { db, schema } from "../../db/index.ts";
+import { alteRefreshTokens as alt } from "../../db/openbuch/api.ts";
 import { freshLogin } from "../../frische-anmeldung.ts";
 import { currentTokenOwners, tokenEvent } from "../../token-responsibility.ts";
 import { authenticateClient, findClient, hashSecret, OAuthError, registerClient, type OAuthClient } from "./oauth-clients.ts";
@@ -18,6 +17,7 @@ import {
   protectedResourceMetadata,
   SCOPES_SUPPORTED,
 } from "./oauth-metadaten.ts";
+import { formular, limited, parseJson, resetLimitForTests } from "./oauth-grenze.ts";
 import { redirectUriMatches } from "./oauth-redirect.ts";
 import { mcpEnabled, OAUTH_ACCESS_PREFIX, type TokenScope } from "./tokens.ts";
 
@@ -117,14 +117,18 @@ interface PendingCode {
   erteilt: Erteilt;
   app: boolean;
   expiresAt: number;
+  /** Gesetzt, sobald jemand den Code einlöst: die Verbindung, die daraus entsteht; null ohne */
+  eingeloest?: Promise<string | null>;
 }
 
+/** Eingelöste Codes merkt sich OpenBuch so lange, damit ein zweites Einlösen auffällt */
+const CODE_MERKEN_MS = 3_600_000;
 /** Codes nach ihrem Hash; jeder gilt einmal und 60 Sekunden */
 const codes = new Map<string, PendingCode>();
 
 export function resetOAuthStateForTests() {
   codes.clear();
-  hits.clear();
+  resetLimitForTests();
 }
 
 /** Der Inhaber auf der Zustimmungsseite und wann er sich angemeldet hat */
@@ -160,7 +164,7 @@ export async function decideAuthorization(
         finalizeSource: null,
         finalizeUnpaid: false,
       };
-  for (const [key, pending] of codes) if (pending.expiresAt <= now) codes.delete(key);
+  for (const [key, pending] of codes) if (pending.expiresAt + (pending.eingeloest ? CODE_MERKEN_MS : 0) <= now) codes.delete(key);
   const code = randomBytes(32).toString("base64url");
   codes.set(hashSecret(code), {
     clientId: check.client.id,
@@ -194,16 +198,41 @@ function issueTokens(now: Date, scopes: readonly string[]) {
   };
 }
 
+/** Beendet eine Verbindung, deren Code oder Refresh-Token ein zweites Mal kommt: Dann hat es jemand kopiert (OAuth 2.1, 4.1.3 und 4.3.1) */
+async function beende(id: string, was: "Code" | "Refresh-Token", now: Date): Promise<void> {
+  const t = schema.mcpTokens;
+  await withActor(SYSTEM_ACTOR, async (tx) => {
+    const [weg] = await tx
+      .update(t)
+      .set({ revokedAt: now })
+      .where(and(eq(t.id, id), isNull(t.revokedAt)))
+      .returning({ responsibleId: t.responsibleId });
+    if (weg) await tokenEvent(tx, SYSTEM_ACTOR, "api", id, `widerrufen (${was} doppelt benutzt)`, weg.responsibleId);
+  });
+}
+
 async function exchangeCode(client: OAuthClient, form: URLSearchParams, now: Date) {
-  const code = form.get("code") ?? "";
-  const key = hashSecret(code);
-  const pending = codes.get(key);
-  codes.delete(key);
+  const pending = codes.get(hashSecret(form.get("code") ?? ""));
+  const ungueltig = new OAuthError("invalid_grant", "Code ungültig, abgelaufen oder schon benutzt.");
+  if (!pending || pending.clientId !== client.id) throw ungueltig;
+  if (pending.eingeloest) {
+    const verbindung = await pending.eingeloest;
+    if (verbindung) await beende(verbindung, "Code", now);
+    throw ungueltig;
+  }
+  // Vor dem ersten await: Ein gleichzeitiger zweiter Aufruf sieht den Code schon als eingelöst und wartet, was daraus wird
+  const einloesen = verbinden(client, pending, form, now);
+  pending.eingeloest = einloesen.then(
+    ({ id }) => id,
+    () => null,
+  );
+  return (await einloesen).response;
+}
+
+async function verbinden(client: OAuthClient, pending: PendingCode, form: URLSearchParams, now: Date) {
   const verifier = form.get("code_verifier") ?? "";
   if (
-    !pending ||
     pending.expiresAt <= now.getTime() ||
-    pending.clientId !== client.id ||
     (form.get("redirect_uri") ?? pending.redirectUri) !== pending.redirectUri ||
     !/^[\w.~-]{43,128}$/.test(verifier) ||
     s256(verifier) !== pending.codeChallenge
@@ -212,7 +241,7 @@ async function exchangeCode(client: OAuthClient, form: URLSearchParams, now: Dat
   if (!(await currentTokenOwners(db, now)).has(pending.userId)) throw new OAuthError("invalid_grant", "Die Zustimmung gilt nicht mehr.");
 
   const tokens = issueTokens(now, pending.erteilt.scopes);
-  await withActor(pending.userId, async (tx) => {
+  const id = await withActor(pending.userId, async (tx) => {
     if (pending.app) return verbindeApp(tx, client, pending.userId, pending.erteilt, tokens.columns, now);
     const [created] = await tx
       .insert(schema.mcpTokens)
@@ -228,13 +257,14 @@ async function exchangeCode(client: OAuthClient, form: URLSearchParams, now: Dat
       })
       .returning({ id: schema.mcpTokens.id });
     await tokenEvent(tx, pending.userId, "api", created!.id, "verbunden", pending.userId);
+    return created!.id;
   });
-  return tokens.response;
+  return { id, response: tokens.response };
 }
 
 /**
- * Refresh mit Rotation (OAuth 2.1, 4.3.1): jedes Refresh-Token gilt einmal. Taucht ein schon getauschtes wieder auf, hat
- * jemand es kopiert; dann endet die ganze Verbindung.
+ * Refresh mit Rotation (OAuth 2.1, 4.3.1): jedes Refresh-Token gilt einmal. Taucht ein schon getauschtes wieder auf, egal wie
+ * alt, hat jemand es kopiert; dann endet die ganze Verbindung.
  */
 async function refresh(client: OAuthClient, form: URLSearchParams, now: Date) {
   const presented = hashSecret(form.get("refresh_token") ?? "");
@@ -244,43 +274,33 @@ async function refresh(client: OAuthClient, form: URLSearchParams, now: Date) {
     .from(t)
     .where(and(eq(t.refreshHash, presented), eq(t.oauthClientId, client.id)));
   if (!row) {
+    const frueher = db.select({ id: alt.tokenId }).from(alt).where(eq(alt.hash, presented));
     const [reused] = await db
-      .select({ id: t.id, responsibleId: t.responsibleId })
+      .select({ id: t.id })
       .from(t)
-      .where(and(eq(t.previousRefreshHash, presented), eq(t.oauthClientId, client.id), isNull(t.revokedAt)));
-    if (reused)
-      await withActor(SYSTEM_ACTOR, async (tx) => {
-        await tx.update(t).set({ revokedAt: now }).where(eq(t.id, reused.id));
-        await tokenEvent(tx, SYSTEM_ACTOR, "api", reused.id, "widerrufen (Refresh-Token doppelt benutzt)", reused.responsibleId);
-      });
+      .where(and(or(eq(t.previousRefreshHash, presented), inArray(t.id, frueher)), eq(t.oauthClientId, client.id), isNull(t.revokedAt)));
+    if (reused) await beende(reused.id, "Refresh-Token", now);
     throw new OAuthError("invalid_grant", "Refresh-Token ungültig.");
   }
   const owners = await currentTokenOwners(db, now);
   if (row.revokedAt || row.disabledAt || row.expiresAt <= now || !row.responsibleId || !owners.has(row.responsibleId))
     throw new OAuthError("invalid_grant", "Die Verbindung gilt nicht mehr.");
   const tokens = issueTokens(now, row.scopes);
-  // Nur tauschen, wenn noch niemand anderes mit demselben Refresh-Token schneller war
-  const [rotated] = await db
-    .update(t)
-    .set({ ...tokens.columns, previousRefreshHash: presented })
-    .where(and(eq(t.id, row.id), eq(t.refreshHash, presented)))
-    .returning({ id: t.id });
+  const rotated = await db.transaction(async (tx) => {
+    // Nur tauschen, wenn noch niemand anderes mit demselben Refresh-Token schneller war
+    const [neu] = await tx
+      .update(t)
+      .set({ ...tokens.columns, previousRefreshHash: presented })
+      .where(and(eq(t.id, row.id), eq(t.refreshHash, presented)))
+      .returning({ id: t.id });
+    if (!neu) return false;
+    // Was länger her ist, als ein Refresh-Token gilt, muss niemand mehr erkennen
+    await tx.delete(alt).where(and(eq(alt.tokenId, row.id), lt(alt.getauschtAt, new Date(now.getTime() - REFRESH_TTL_MS))));
+    await tx.insert(alt).values({ hash: presented, tokenId: row.id, getauschtAt: now });
+    return true;
+  });
   if (!rotated) throw new OAuthError("invalid_grant", "Refresh-Token ungültig.");
   return tokens.response;
-}
-
-/* ---------- Rate-Limit je Adresse ---------- */
-
-const hits = new Map<string, number[]>();
-
-/** Gleitendes Fenster im Speicher je Client-Adresse (client-ip.ts), IPv6 je /64 wie bei Better Auth */
-function limited(request: Request, endpoint: string, max: number, windowMs: number, now = Date.now()): boolean {
-  const ip = rateLimitKey(clientIp(request) ?? "") ?? "unbekannt";
-  const key = `${endpoint}:${ip}`;
-  const recent = (hits.get(key) ?? []).filter((at) => at > now - windowMs);
-  recent.push(now);
-  hits.set(key, recent);
-  return recent.length > max;
 }
 
 /* ---------- HTTP ---------- */
@@ -328,14 +348,6 @@ async function smallBody(request: Request): Promise<string> {
   return new TextDecoder().decode(bytes);
 }
 
-const parseJson = (text: string): unknown => {
-  try {
-    return JSON.parse(text) as unknown;
-  } catch {
-    return null;
-  }
-};
-
 /** CORS-Vorabanfrage an die öffentlichen Endpunkte */
 export async function handlePreflight(): Promise<Response> {
   return (await mcpEnabled()) ? new Response(null, { status: 204, headers: CORS_HEADERS }) : notFound();
@@ -352,11 +364,6 @@ export async function handleRegister(request: Request): Promise<Response> {
     return oauthError(error);
   }
 }
-
-const formular = (request: Request, text: string) =>
-  (request.headers.get("content-type") ?? "").includes("application/json")
-    ? new URLSearchParams((parseJson(text) ?? {}) as Record<string, string>)
-    : new URLSearchParams(text);
 
 /** Token und Trennen: 30 je Minute und Adresse; Body als Formular (RFC 6749), JSON wird ebenfalls angenommen */
 async function clientAnfrage(request: Request, endpoint: string, run: (client: OAuthClient, form: URLSearchParams) => Promise<unknown>): Promise<Response> {

@@ -126,6 +126,14 @@ export const ERWEITERTE_RECHTE: readonly ErweitertesRecht[] = [
     hint: "Liest, schreibt und löscht die internen Notizen an Kontakten. „Kontakte lesen“ zeigt sie nicht.",
   },
   {
+    scope: "kontakte:bankdaten",
+    label: "Bankdaten der Kontakte",
+    kurz: "Bankdaten",
+    zeilenLabel: "Kontakte: Bankdaten",
+    liest: "kontakte:lesen",
+    hint: "Liest Bankverbindungen und Steuernummer der Kontakte und ändert sie zusammen mit „Kontakte schreiben“. An diese IBAN gehen deine Überweisungen an Lieferanten.",
+  },
+  {
     scope: "rechnungen:vorlagen-anlegen",
     label: "Serienvorlagen anlegen",
     kurz: "Vorlagen anlegen",
@@ -210,6 +218,6 @@ export const ERWEITERTE_RECHTE: readonly ErweitertesRecht[] = [
     zeilenLabel: "Belege: Stornieren",
     liest: "belege:lesen",
     gruppe: "Belege",
-    hint: "Löscht ungebuchte Belege samt Datei und storniert gebuchte mit einer Gegenbuchung.",
+    hint: "Löscht ungebuchte Belege samt Datei und storniert gebuchte mit einer Gegenbuchung. Auf Wunsch hebt es dabei auch ihre Zuordnungen im Bankabgleich auf.",
   },
 ];

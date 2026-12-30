@@ -131,6 +131,59 @@ describe.skipIf(!testDatabaseUrl)("OAuth für Apps an der REST-API (Postgres)", 
     ]);
   }, 60_000);
 
+  it("beendet die Verbindung, wenn ein Code oder ein älteres Refresh-Token noch einmal kommt", async () => {
+    const app = await mcp.createOAuthApp(AKTEUR, { name: "Shop-Anbindung", redirectUri: RUECK });
+    const anmeldung = { client_id: app.clientId, client_secret: app.secret };
+    const tauschen = (body: Record<string, unknown>) => post("token", { ...body, ...anmeldung });
+    const { verifier, challenge } = pkce();
+    const inhaber = { id: AKTEUR, signedInAt: new Date() };
+    const adresse = await mcp.decideAuthorization(
+      anfrage(app.clientId, "kontakte:lesen", challenge),
+      inhaber,
+      true,
+      [],
+      Date.now(),
+      freigabe(["kontakte:lesen"]),
+    );
+    const einloesen = {
+      grant_type: "authorization_code",
+      code: new URL(adresse).searchParams.get("code"),
+      code_verifier: verifier,
+      redirect_uri: RUECK,
+    };
+    const erst = await tauschen(einloesen);
+    expect((await t.call(erst.body.access_token!, "GET", "/kontakte")).status).toBe(200);
+    expect((await tauschen(einloesen)).body.error).toBe("invalid_grant");
+    expect((await t.call(erst.body.access_token!, "GET", "/kontakte")).status).toBe(401);
+
+    const eins = await verbinde(app, "kontakte:lesen", freigabe(["kontakte:lesen"]));
+    const erneuern = async (token: string) => (await tauschen({ grant_type: "refresh_token", refresh_token: token })).body;
+    const zwei = await erneuern(eins.refresh_token!);
+    const drei = await erneuern(zwei.refresh_token!);
+    expect((await t.call(drei.access_token!, "GET", "/kontakte")).status).toBe(200);
+    // Nicht das letzte, sondern das vorletzte: Auch daran erkennt OpenBuch eine Kopie
+    expect((await erneuern(eins.refresh_token!)).error).toBe("invalid_grant");
+    expect((await t.call(drei.access_token!, "GET", "/kontakte")).status).toBe(401);
+    expect((await erneuern(drei.refresh_token!)).error).toBe("invalid_grant");
+    expect((await t.sql`select action from token_events where action like 'widerrufen%' order by id`).map((z) => z.action)).toEqual([
+      "widerrufen (Code doppelt benutzt)",
+      "widerrufen (Refresh-Token doppelt benutzt)",
+    ]);
+  }, 60_000);
+
+  it("verkleinert die Webhooks einer App mit ihren Rechten und löscht sie ohne das Recht dazu", async () => {
+    const app = await mcp.createOAuthApp(AKTEUR, { name: "Shop-Anbindung", redirectUri: RUECK });
+    const alle = "webhooks:verwalten webhooks:intern kontakte:lesen angebote:lesen";
+    const rechte = alle.split(" ") as TokenScope[];
+    const erst = await verbinde(app, alle, freigabe(rechte));
+    const webhook = { url: "http://192.0.2.1/x", events: ["kontakt.angelegt", "angebot.angelegt"] };
+    expect((await t.call(erst.access_token!, "POST", "/webhooks", webhook)).status).toBe(201);
+    await verbinde(app, alle, freigabe(["webhooks:verwalten", "kontakte:lesen"]));
+    expect(await t.sql`select events, openbuch_eigenes_netz as netz from webhooks`).toEqual([{ events: ["kontakt.angelegt"], netz: false }]);
+    await verbinde(app, alle, freigabe(["kontakte:lesen"]));
+    expect(await t.sql`select id from webhooks`).toEqual([]);
+  }, 60_000);
+
   it("lehnt unbekannte Rechte und fremde Rücksprungadressen ab, ein KI-Assistent bekommt nie Rechte der REST-API", async () => {
     const app = await mcp.createOAuthApp(AKTEUR, { name: "App", redirectUri: RUECK });
     const { challenge } = pkce();
