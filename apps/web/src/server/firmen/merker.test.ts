@@ -43,6 +43,7 @@ const OHNE_FIRMA: Readonly<Record<string, string>> = {
   "modules/archiv/vollexport.ts:vorlaeufige": "Dateien eines Befehls",
   "modules/bank/abruf-sperre.ts:store": "Der Inhalt ist jeFirma",
   "modules/bank/eb-zugang.ts:clientFactory": "Austauschbar im Test",
+  "modules/bank/faellige-zahlungen.ts:einzugJeDatei": "Schlüssel ist der SHA-256 des Inhalts",
   "modules/bank/fints-vorgang.ts:store": "Der Inhalt ist jeFirma",
   "modules/bank/vivid-abruf.ts:clientFactory": "Austauschbar im Test",
   "modules/belege/extraction-anthropic.ts:clients": "Schlüssel ist der API-Schlüssel der Firma",
