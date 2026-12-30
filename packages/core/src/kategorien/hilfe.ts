@@ -223,12 +223,6 @@ export const KATEGORIE_HILFE: Record<ExpenseCategory, KategorieHilfe> = {
     nicht: "Teurere Geschenke sind nicht abziehbar und haben eine eigene Kategorie. Schreib den Empfänger auf den Beleg.",
     ust: "19 % oder 7 %, je nach Ware",
   },
-  barzahlungNichtAbziehbar: {
-    was: "Nur für Ausgaben, die du nach dem 9. Juli 2027 mit mehr als 10.000 € bar bezahlt hast, auch in Teilen; sie mindern den Gewinn nicht.",
-    beispiele: ["Ware für 12.000 € bar bezahlt", "Gebrauchte Maschine, bar in zwei Raten bezahlt"],
-    nicht: "Was du überwiesen oder mit Karte bezahlt hast, gehört in seine übliche Kategorie.",
-    ust: "wie auf der Rechnung, die Vorsteuer bleibt abziehbar",
-  },
   geschenkeNichtAbziehbar: {
     was: "Geschenke an Geschäftspartner über 50 € je Person und Jahr; sie mindern den Gewinn nicht.",
     beispiele: ["Hochwertiger Präsentkorb", "Eintrittskarten für einen Kunden"],

@@ -4,7 +4,9 @@ import { z } from "zod";
 import { authMiddleware } from "../middleware.ts";
 import {
   belegzahlungSchema,
+  bucheBarzahlungUm,
   erfasseBelegzahlung,
+  hebeBarzahlungUmbuchungAuf,
   setzeAbbuchung,
   setzeZahlungsangaben,
   storniereBelegzahlung,
@@ -48,6 +50,15 @@ export const storniereBelegzahlungFn = createServerFn({ method: "POST" })
   .validator(detailId)
   .handler(async ({ data, context }) => {
     await storniereBelegzahlung(context.user.id, data, today());
+    return { ok: true };
+  });
+
+/** Barzahlung über 10.000 €: Aufwand am Beleg als nicht abziehbar umbuchen oder das aufheben */
+export const bucheBarzahlungUmFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.object({ documentId: z.uuid(), aufheben: z.boolean() }))
+  .handler(async ({ data: { documentId, aufheben }, context }) => {
+    await (aufheben ? hebeBarzahlungUmbuchungAuf : bucheBarzahlungUm)(context.user.id, documentId);
     return { ok: true };
   });
 

@@ -8,7 +8,6 @@ export function euerZeilenDerKategorien(): Record<string, string> {
     // Der abziehbare und der übrige Teil stehen in zwei Spalten derselben Zeile
     bewirtung: "Bewirtungsaufwendungen (70 % abziehbar, 30 % nicht)",
     geschenkeNichtAbziehbar: EUER_FIELDS.geschenkeNichtAbziehbar.label,
-    barzahlungNichtAbziehbar: EUER_FIELDS.gewerbesteuerNichtAbziehbar.label,
     anlage: EUER_FIELDS.afaBeweglich.label,
     einfuhrumsatzsteuer: EUER_FIELDS.vorsteuer.label,
   };

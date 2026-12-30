@@ -32,13 +32,4 @@ export const WEITERE_KATEGORIEN = {
   fahrradLeasing: { label: "Leasing Fahrrad und E-Bike", SKR03: "4576", SKR04: "6566", nicht: ["eigenesKonto"] },
   // DATEV „Freiwillige Sozialleistungen“: Leistungen neben dem Lohn, etwa der Gutschein nach § 8 Abs. 2 Satz 11 EStG
   personalFreiwillig: { label: "Freiwillige Leistungen an Mitarbeiter", SKR03: "4946", SKR04: "6822", nicht: [] },
-  // Bar über 10.000 € gezahlt, nach dem 9. Juli 2027 (§ 4 Abs. 5 Satz 1 Nr. 14, § 52 Abs. 6 EStG, BGBl. 2026 I Nr. 408): mindert den
-  // Gewinn nicht. Die Vorsteuer bleibt abziehbar, § 15 Abs. 1a UStG nennt nur Nr. 1 bis 4 und 7. DATEV hat dafür 2027 kein eigenes Konto;
-  // das hier heißt „Sonstige eingeschränkt abziehbare Betriebsausgaben (nicht abziehbarer Anteil)“
-  barzahlungNichtAbziehbar: {
-    label: "Barzahlung über 10.000 € (nicht abziehbar)",
-    SKR03: "4652",
-    SKR04: "6642",
-    nicht: ["direkt", "eigenesKonto", "dauerbeleg"],
-  },
 } as const satisfies Record<string, Kategoriesteckbrief>;

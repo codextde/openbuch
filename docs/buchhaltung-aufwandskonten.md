@@ -46,7 +46,6 @@ Für viele Kategorien kannst du [eigene Konten](buchhaltung-eigene-konten.md) an
 | Kfz: Leasing | 4570 | 6560 |
 | Versicherungen | 4360 | 6400 |
 | Beiträge | 4380 | 6420 |
-| Barzahlung über 10.000 € (nicht abziehbar) | 4652 | 6642 |
 | Sonstiger Aufwand | 4900 | 6300 |
 | Miete für Geschäftsräume | 4210 Miete (unbewegliche Wirtschaftsgüter) | 6310 |
 | Nebenkosten der Geschäftsräume | 4228 Miet- und Pachtnebenkosten, gewerbesteuerlich nicht hinzuzurechnen | 6318 |

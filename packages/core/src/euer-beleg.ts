@@ -22,7 +22,6 @@ export interface DocumentEuerEffect {
   bewirtungNichtAbziehbar: Cents;
   /** Nicht abziehbare Geschenke, brutto (#2474) */
   geschenkeNichtAbziehbar: Cents;
-  barzahlungNichtAbziehbar: Cents;
   privateUst: Cents;
 }
 
@@ -42,7 +41,6 @@ export function addDocumentEffects(a: DocumentEuerEffect, b: DocumentEuerEffect,
     vorsteuer: a.vorsteuer + sign * b.vorsteuer,
     bewirtungNichtAbziehbar: a.bewirtungNichtAbziehbar + sign * b.bewirtungNichtAbziehbar,
     geschenkeNichtAbziehbar: a.geschenkeNichtAbziehbar + sign * b.geschenkeNichtAbziehbar,
-    barzahlungNichtAbziehbar: a.barzahlungNichtAbziehbar + sign * b.barzahlungNichtAbziehbar,
     privateUst: a.privateUst + sign * b.privateUst,
   };
 }
@@ -188,7 +186,6 @@ interface AnteilWirkung {
   vorsteuer: Cents;
   bewirtungNichtAbziehbar: Cents;
   geschenkeNichtAbziehbar: Cents;
-  barzahlungNichtAbziehbar: Cents;
   expense?: { category: ExpenseCategory; amount: Cents };
   bewirtungJournal?: { key: string; amount: Cents }[];
 }
@@ -197,7 +194,7 @@ interface AnteilWirkung {
 const nichtAbziehbareBewirtung = (ausgabe: Cents): Cents => ausgabe - roundHalfAwayFromZero((ausgabe * 7) / 10);
 
 function anteilWirkung(p: DocumentPayment, { category, share, deductible, journal }: Share): AnteilWirkung {
-  const keine = { vorsteuer: 0, bewirtungNichtAbziehbar: 0, geschenkeNichtAbziehbar: 0, barzahlungNichtAbziehbar: 0 };
+  const keine = { vorsteuer: 0, bewirtungNichtAbziehbar: 0, geschenkeNichtAbziehbar: 0 };
   // Die Privatentnahme ist keine Betriebsausgabe (#1975): brutto auf dem Entnahmekonto, ohne Vorsteuer und ohne
   // EÜR-Zeile. Sie steckt im Zahlbetrag, aber nicht im Aufwand.
   if (category === PRIVATENTNAHME) return keine;
@@ -210,8 +207,6 @@ function anteilWirkung(p: DocumentPayment, { category, share, deductible, journa
   // Geschenke über der Freigrenze mindern den Gewinn nicht (§ 4 Abs. 5 Satz 1 Nr. 1 EStG); ihr Satz trägt keine
   // Vorsteuer (wirksameVorsteuer beim Buchen), die Ausgabe ist also brutto
   if (category === "geschenkeNichtAbziehbar") return { ...keine, vorsteuer: deductible, geschenkeNichtAbziehbar: ausgabe };
-  // Bar über 10.000 € gezahlt (§ 4 Abs. 5 Satz 1 Nr. 14 EStG): kein Aufwand, die Vorsteuer bleibt
-  if (category === "barzahlungNichtAbziehbar") return { ...keine, vorsteuer: deductible, barzahlungNichtAbziehbar: ausgabe };
   if (category === "bewirtung" && journal) return { ...keine, vorsteuer: deductible, bewirtungJournal: journal };
   const nichtAbziehbar = category === "bewirtung" ? nichtAbziehbareBewirtung(ausgabe) : 0;
   return { ...keine, vorsteuer: deductible, bewirtungNichtAbziehbar: nichtAbziehbar, expense: { category, amount: ausgabe - nichtAbziehbar } };
@@ -233,7 +228,6 @@ function documentTarget(p: DocumentPayment, paid: Cents): DocumentEuerEffect {
   const bewirtungNichtAbziehbar =
     wirkungen.reduce((sum, w) => sum + w.bewirtungNichtAbziehbar, 0) + bewirtungJeJournalzeile.reduce((sum, b) => sum + b.nichtAbziehbar, 0);
   const geschenkeNichtAbziehbar = wirkungen.reduce((sum, w) => sum + w.geschenkeNichtAbziehbar, 0);
-  const barzahlungNichtAbziehbar = wirkungen.reduce((sum, w) => sum + w.barzahlungNichtAbziehbar, 0);
   // Selbst geschuldete Steuer steckt nicht im Zahlbetrag an den Lieferanten; sie wirkt mit der Finanzamtszahlung.
   // Nur der private Teil zählt wie bisher als Umsatzsteuer auf die Entnahme (Anlage EÜR, Zeile 17).
   // Mit Aufteilung ist es die Steuer der Entnahmezeilen (#1975)
@@ -244,7 +238,7 @@ function documentTarget(p: DocumentPayment, paid: Cents): DocumentEuerEffect {
     : 0;
   const privat = (p.selbstGeschuldet ?? []).reduce((sum, steuer) => sum + privaterAnteil(steuer, p.privateShare ?? 0), 0) + entnahmeSteuer;
   const privateUst = p.totals.gross === 0 ? 0 : roundHalfAwayFromZero((privat * paid) / p.totals.gross);
-  return { expenses, vorsteuer, bewirtungNichtAbziehbar, geschenkeNichtAbziehbar, barzahlungNichtAbziehbar, privateUst };
+  return { expenses, vorsteuer, bewirtungNichtAbziehbar, geschenkeNichtAbziehbar, privateUst };
 }
 
 /** Mit Zahlstand (`paidBefore`) kumuliert gerundet, ohne ihn der Anteil von `paid` für sich */
@@ -289,14 +283,7 @@ export function kumulierteWirkungen<W>(
   return result;
 }
 
-const LEERE_WIRKUNG: DocumentEuerEffect = {
-  expenses: [],
-  vorsteuer: 0,
-  bewirtungNichtAbziehbar: 0,
-  geschenkeNichtAbziehbar: 0,
-  barzahlungNichtAbziehbar: 0,
-  privateUst: 0,
-};
+const LEERE_WIRKUNG: DocumentEuerEffect = { expenses: [], vorsteuer: 0, bewirtungNichtAbziehbar: 0, geschenkeNichtAbziehbar: 0, privateUst: 0 };
 
 function effectAusJournal(euer: EuerAusJournal): DocumentEuerEffect {
   return {
@@ -306,7 +293,6 @@ function effectAusJournal(euer: EuerAusJournal): DocumentEuerEffect {
     vorsteuer: euer.zeilen.vorsteuer ?? 0,
     bewirtungNichtAbziehbar: euer.bewirtungNichtAbziehbar,
     geschenkeNichtAbziehbar: euer.geschenkeNichtAbziehbar,
-    barzahlungNichtAbziehbar: euer.barzahlungNichtAbziehbar,
     privateUst: euer.zeilen.vereinnahmteUst ?? 0,
   };
 }

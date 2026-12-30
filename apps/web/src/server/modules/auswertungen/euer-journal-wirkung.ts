@@ -83,6 +83,8 @@ export interface EuerLauf {
   rechnungskorrekturen: Set<string>;
   nebenbuchVon: Map<string, BelegNebenbuch>;
   anlagen: Set<string>;
+  /** Umbuchungen von Barzahlungen über 10.000 € und ihre Gegenbuchungen */
+  barzahlungen: ReadonlySet<string>;
   /** Rechnungen mit „Verkauf aus dem Anlagevermögen“ (#2022) */
   anlagenverkaeufe: Set<string>;
   /** Rechnungen über eine Leistung aus einem Jahr vor dem Wechsel zum Kleinunternehmer (#2938): keine Einnahmen als Kleinunternehmer */
@@ -350,7 +352,7 @@ async function wirkungDerBuchung(l: EuerLauf, b: Buchung): Promise<EuerAusJourna
   // (§ 11 EStG). Hier und nicht in euerAusZeilen: Der Anteil einer Zahlung an einer Verbindlichkeit auf 1780 sähe genauso aus.
   if (istUstVerrechnung(kr, b.zeilen) && !istUstAufrechnung(kr, b.zeilen)) return summe;
   // Der bestätigte Zahlungsbezug gilt auch über Geldtransit oder ein Privatkonto für beide Seiten der Steuerumbuchung.
-  const herkunft = importAnteil ? "importZahlung" : herkunftVon(b, ziel, l.anlageDarlehen, l.anlagen);
+  const herkunft = importAnteil ? "importZahlung" : l.barzahlungen.has(b.id) ? "barzahlung" : herkunftVon(b, ziel, l.anlageDarlehen, l.anlagen);
   // Beleg storniert: Seine Zahlungen wirken nicht mehr (unten), also auch die eigenen Zeilen einer Ausbuchung nicht (#1895).
   // Sonst bliebe sie im Jahr der Ausbuchung stehen und ihre Gegenbuchung im Jahr des Stornos
   if (b.sourceType === "ausbuchung" && ziel?.documentId) {

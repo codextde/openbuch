@@ -53,7 +53,6 @@ Die Kategorie bestimmt das Aufwandskonto.
 | Kontoführung und Gebühren | 4970 | 6855 |
 | Versicherungen | 4360 | 6400 |
 | Beiträge | 4380 | 6420 |
-| Barzahlung über 10.000 € (nicht abziehbar) | 4652 | 6642 |
 | Sonstiger Aufwand | 4900 | 6300 |
 | Miete für Geschäftsräume | 4210 | 6310 |
 | Nebenkosten der Geschäftsräume | 4228 | 6318 |
@@ -131,12 +130,6 @@ Der Zoll zählt in Anlage EÜR und BWA wie die Bezugsnebenkosten. Bei Waren zum 
 **Freiwillige Leistungen an Mitarbeiter** sind Leistungen neben dem Lohn, etwa ein Gutschein oder eine Weihnachtsfeier. Bis 50 € im Monat je Person bleiben Sachbezüge lohnsteuerfrei (§ 8 Abs. 2 Satz 11 EStG). Trag am Beleg ein, wer was bekommen hat: Über der Grenze warnt OpenBuch, dann gehört der ganze Betrag in die Lohnabrechnung. Für eine Betriebsfeier gilt stattdessen ein Freibetrag von 110 € je Person ([§ 19 Abs. 1 Satz 1 Nr. 1a EStG](https://www.gesetze-im-internet.de/estg/__19.html)); ihre Teilnehmer trägst du hier nicht ein.
 
 **Bewirtung** von Geschäftspartnern zählt zu 70 % als Betriebsausgabe, die Vorsteuer voll; die Aufteilung macht die EÜR. Anlass, Teilnehmer und Trinkgeld trägst du am Beleg ein ([Bewirtung von Geschäftspartnern](belege-bewirtung.md)).
-
-**Barzahlung über 10.000 € (nicht abziehbar)** ist für Ausgaben, die du nach dem 9. Juli 2027 mit mehr als 10.000 € bar bezahlt hast, auch in zusammengehörenden Teilen. Das ist verboten, und die Ausgabe mindert den Gewinn nicht ([§ 4 Abs. 5 Satz 1 Nr. 14, § 52 Abs. 6 EStG](https://www.recht.bund.de/bgbl/1/2026/408/VO.html), BGBl. 2026 I Nr. 408).
-
-- Die Vorsteuer bleibt abziehbar: § 15 Abs. 1a UStG nennt diesen Fall nicht. Gebucht wird netto.
-- OpenBuch weist im [Kassenbuch](kasse-laden.md#obergrenze-für-bargeld) auf solche Zahlungen hin, wählt die Kategorie aber nicht selbst. Einen schon gebuchten Beleg stornierst du und erfasst ihn mit ihr neu.
-- Für bar bezahlte Anlagegüter ist nicht geregelt, ob auch die Abschreibung wegfällt. Kläre das mit der Steuerberatung.
 
 **Geschenke** an Geschäftspartner:
 

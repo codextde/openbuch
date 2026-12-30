@@ -176,7 +176,7 @@ export async function leistungUndZahlung(
       zeile("ustEin", "Umsatzsteuer eingenommen und erstattet", ({ w }) => w.umsatzsteuer + w.ustErstattung),
       zeile("ustAus", "Vorsteuer und Umsatzsteuer gezahlt", ({ w }) => 0 - w.vorsteuer - w.ustZahlung),
       zeile("ergebnis", "Vorläufiges betriebswirtschaftliches Ergebnis", ({ w }) => w.ergebnis, "ergebnis"),
-      zeile("nichtAbziehbar", "+ nicht abziehbare Ausgaben (Bewirtung 30 %, Gewerbesteuer)", ({ w }) => w.nichtAbziehbar),
+      zeile("nichtAbziehbar", "+ nicht abziehbare Ausgaben (Bewirtung 30 %, Geschenke, Barzahlungen, Gewerbesteuer)", ({ w }) => w.nichtAbziehbar),
       zeile("gewinnEuer", "Gewinn laut EÜR", ({ w }) => w.gewinnEuer, "ergebnis"),
     ],
     ust: [

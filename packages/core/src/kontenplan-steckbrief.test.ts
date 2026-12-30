@@ -33,7 +33,6 @@ describe("Steckbrief der Ausgabenkategorien", () => {
       "bewirtung",
       "geschenke",
       "geschenkeNichtAbziehbar",
-      "barzahlungNichtAbziehbar",
       "geldverkehr",
       "privatentnahme",
       "arbeitszimmer",
@@ -55,7 +54,6 @@ describe("Steckbrief der Ausgabenkategorien", () => {
       "kfzSteuer",
       "privatentnahme",
       "geschenkeNichtAbziehbar",
-      "barzahlungNichtAbziehbar",
       "arbeitszimmer",
       "loehneDirekt", // Konto der Lohnabrechnung
       "reiseMitarbeiter", // Konto der Lohnbuchung
@@ -70,7 +68,7 @@ describe("Steckbrief der Ausgabenkategorien", () => {
   });
 
   it("bietet für Dauerbelege alle Kategorien außer dem Anlagegut an wie bisher, nicht abziehbare Geschenke auch nicht (#2474)", () => {
-    expect(kategorienMit("dauerbeleg")).toEqual(ohne("anlage", "privatentnahme", "geschenkeNichtAbziehbar", "barzahlungNichtAbziehbar", "loehneDirekt"));
+    expect(kategorienMit("dauerbeleg")).toEqual(ohne("anlage", "privatentnahme", "geschenkeNichtAbziehbar", "loehneDirekt"));
   });
 
   it("kennt für eine unbekannte Kategorie keine Eigenschaft", () => {

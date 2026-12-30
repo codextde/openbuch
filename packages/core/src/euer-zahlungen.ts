@@ -98,7 +98,6 @@ function belegZahlung(s: Sammlung, p: Netted & { kind: "document" }, month: numb
   s.add("vereinnahmteUst", beleg.privateUst);
   s.nichtAbziehbar.bewirtungNichtAbziehbar += beleg.bewirtungNichtAbziehbar;
   s.nichtAbziehbar.geschenkeNichtAbziehbar += beleg.geschenkeNichtAbziehbar;
-  s.nichtAbziehbar.barzahlungNichtAbziehbar += beleg.barzahlungNichtAbziehbar;
 }
 
 /** Steuerzahlung oder -erstattung nach ihrer Wirkung in der EÜR */

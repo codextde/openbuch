@@ -33,7 +33,7 @@ Summen und Gewinn können von den Auswertungen abweichen, etwa um die ausgeschlo
 | Werbung | Werbekosten |
 | Geschenke an Geschäftspartner (bis 50 €) | Geschenke (beschränkt abziehbar, Spalte „abziehbar“) |
 | Geschenke an Geschäftspartner (über 50 €, nicht abziehbar) | Geschenke, Spalte „nicht abziehbar“ (Kz 164), brutto mit der Umsatzsteuer; mindert den Gewinn nicht |
-| Barzahlung über 10.000 € (nicht abziehbar) | Sonstige beschränkt abziehbare Betriebsausgaben, Spalte „nicht abziehbar“, zusammen mit der Gewerbesteuer; mindert den Gewinn nicht |
+| [Bar über 10.000 € gezahlte Ausgaben](kasse-laden.md#obergrenze-für-bargeld), am Beleg umgebucht | Sonstige beschränkt abziehbare Betriebsausgaben, Spalte „nicht abziehbar“, zusammen mit der Gewerbesteuer; mindert den Gewinn nicht |
 | Bewirtung von Geschäftspartnern | Bewirtungsaufwendungen: 70 % „abziehbar“, 30 % „nicht abziehbar“. Die Vorsteuer bleibt voll abziehbar. |
 | Wareneinkauf (Handelsware), Rohstoffe und Material, Bezugsnebenkosten, Zölle und Einfuhrabgaben | Waren, Rohstoffe und Hilfsstoffe einschließlich der Nebenkosten |
 | Fremdleistungen | Bezogene Fremdleistungen |

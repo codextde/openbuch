@@ -179,8 +179,6 @@ describe("Form 43 bleibt für Kategorien und Pauschalen, wie sie vor der Form 01
     "ausgabe:geschenke": "werbeReise",
     // Neu mit #2474: wie die abziehbaren Geschenke bei Werbe- und Reisekosten
     "ausgabe:geschenkeNichtAbziehbar": "werbeReise",
-    // Nach dem Konto 4652/6642, wie DATEV es in der BWA führt
-    "ausgabe:barzahlungNichtAbziehbar": "werbeReise",
     "ausgabe:beratung": "verschiedeneKosten",
     "ausgabe:buchfuehrung": "verschiedeneKosten",
     "ausgabe:wareneinkauf": "material",
@@ -278,7 +276,7 @@ describe("Jedes Konto aus kontenplan.ts in genau einer Zeile", () => {
   it.each(["SKR03", "SKR04"] as const)("%s: ein Konto, das in der EÜR wirkt, steht in genau einer Zeile der BWA", (kr) => {
     for (const konto of konten(kr)) {
       const zuordnung = euerZuordnung(kr, konto);
-      if (zuordnung === null) continue;
+      if (zuordnung === null || zuordnung === "barzahlung") continue;
       // Zahlungen an das bzw. Erstattungen vom Finanzamt teilt euerAusZeilen nach dem Vorzeichen; jede Richtung hat ihre Zeile
       const zeilen =
         zuordnung === "ustZahlung"

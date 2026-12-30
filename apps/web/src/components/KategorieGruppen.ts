@@ -37,7 +37,7 @@ export const KATEGORIE_GRUPPEN: { label: string; kategorien: readonly ExpenseCat
     label: "Waren und Fremdleistungen",
     kategorien: ["wareneinkauf", "rohstoffe", "bezugsnebenkosten", "zoelle", "fremdleistung", "verpackung", "ausgangsfrachten"],
   },
-  { label: "Sonstiges", kategorien: ["geldverkehr", "entsorgung", "sonstiges", "barzahlungNichtAbziehbar"] },
+  { label: "Sonstiges", kategorien: ["geldverkehr", "entsorgung", "sonstiges"] },
   { label: "Anlagegut und Zoll", kategorien: ["anlage", "einfuhrumsatzsteuer"] },
   // Nur in einer Aufteilung wählbar: die Entnahme entsteht beim Abspalten eines Privatanteils (#1975)
   { label: "Privat", kategorien: ["privatentnahme"] },

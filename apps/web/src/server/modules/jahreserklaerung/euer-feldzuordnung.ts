@@ -5,9 +5,9 @@ import type { EuerFigureKey } from "@haben/elster";
 
 /**
  * Kategorie der Belege → Zeile der Anlage EÜR; Anlagen über die AfA, die Einfuhrumsatzsteuer als gezahlte Vorsteuer. Nicht
- * abziehbare Geschenke und Barzahlungen kommen nie als Zeile „ausgabe:…“ an: Die EÜR führt sie nur nachrichtlich (#2474).
+ * abziehbare Geschenke kommen nie als Zeile „ausgabe:…“ an: Die EÜR führt sie nur nachrichtlich (Zeile 62, Kz 164, #2474).
  */
-export const EUER_CATEGORY_FIELDS: Record<Exclude<Aufwandskategorie, "geschenkeNichtAbziehbar" | "barzahlungNichtAbziehbar">, EuerFigureKey> = {
+export const EUER_CATEGORY_FIELDS: Record<Exclude<Aufwandskategorie, "geschenkeNichtAbziehbar">, EuerFigureKey> = {
   software: "edv",
   edv: "edv",
   // Anlage EÜR 2025: Erhaltungsaufwendungen (Zeile 48, Kz 225) und Miete/Pacht für Geschäftsräume (Zeile 39, Kz 150)

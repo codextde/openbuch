@@ -70,6 +70,15 @@ Gebuchtes ändert auch OpenBuch nicht. **⋯ › Ändern …** storniert die fal
 
 ## Obergrenze für Bargeld
 
-Ab dem 10. Juli 2027 darfst du im Geschäft höchstens 10.000 € bar annehmen oder zahlen, auch nicht in Teilen mehr ([Art. 80 der Verordnung (EU) 2024/1624](https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:32024R1624)). OpenBuch weist bei höheren Beträgen darauf hin und sperrt nichts.
+Ab dem 10. Juli 2027 darfst du im Geschäft höchstens 10.000 € bar annehmen oder zahlen, auch nicht in Teilen mehr ([Art. 80 der Verordnung (EU) 2024/1624](https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:32024R1624)). OpenBuch weist bei höheren Beträgen darauf hin und sperrt nichts. Teilzahlungen auf denselben Beleg oder dieselbe Rechnung zählt es zusammen.
 
-Zahlst du trotzdem mehr bar, mindert die Ausgabe den Gewinn nicht (§ 4 Abs. 5 Satz 1 Nr. 14 EStG). Der Beleg gehört in die Kategorie [Barzahlung über 10.000 € (nicht abziehbar)](belege-kategorien.md).
+Zahlst du trotzdem mehr bar, mindert die Ausgabe den Gewinn nicht ([§ 4 Abs. 5 Satz 1 Nr. 14, § 52 Abs. 6 EStG](https://www.recht.bund.de/bgbl/1/2026/408/VO.html), BGBl. 2026 I Nr. 408). Dann steht am Beleg die Karte **Mehr als 10.000 € bar bezahlt**:
+
+- **Als nicht abziehbar umbuchen …** bucht den bar gezahlten Teil der Ausgabe auf das Konto 4652 (SKR03) oder 6642 (SKR04), am Tag der Zahlung. Beleg, Kategorie und Zahlung bleiben, ebenso die Vorsteuer: § 15 Abs. 1a UStG nennt diesen Fall nicht.
+- Was du überwiesen oder bis zum 9. Juli 2027 bar gezahlt hast, bleibt abziehbar.
+- Stornierst du die Zahlung oder den Beleg, geht die Umbuchung mit zurück. Allein nimmst du sie mit **Umbuchung aufheben** zurück.
+- Kommt danach noch eine Barzahlung dazu, steht der Knopf wieder da und bucht den Rest mit um.
+- Eine Maschine oder ein anderes Anlagegut bleibt eine Anlage. Ob die Abschreibung den Gewinn mindert, regelt das Gesetz nicht: Klär das mit deiner Steuerberatung.
+
+> [!NOTE]
+> Mehrere Belege, die zu einem Geschäft gehören, zählt OpenBuch nicht zusammen. Ob Teile vor und nach dem Stichtag zusammenzählen, ist offen; OpenBuch zählt nur die ab dem 10. Juli 2027. Hast du privat ausgelegt, gilt die Karte nur, wenn du bar gezahlt hast.

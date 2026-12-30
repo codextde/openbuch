@@ -1,5 +1,5 @@
 import type { BareinnahmeAngabe } from "./bareinnahme.ts";
-import { ACCOUNTS, EXPENSE_CATEGORIES, type Kontenrahmen } from "./kontenplan.ts";
+import { ACCOUNTS, type Kontenrahmen } from "./kontenplan.ts";
 import { LOHN_KONTEN } from "./lohn-buchung.ts";
 import type { Cents } from "./money.ts";
 import { side, type PostingLine } from "./posting.ts";
@@ -149,20 +149,16 @@ export function kartenZurAuszahlung(
 }
 
 /** Ab diesem Tag gilt die Obergrenze (Art. 90 der Verordnung (EU) 2024/1624) */
-const BARGELD_GRENZE_AB = "2027-07-10";
-const BARGELD_GRENZE: Cents = 10_000_00;
+export const BARGELD_GRENZE_AB = "2027-07-10";
+export const BARGELD_GRENZE: Cents = 10_000_00;
 
 /**
  * Hinweis zur Obergrenze von 10.000 € für Barzahlungen im Geschäft (Art. 80 Abs. 1 der Verordnung (EU) 2024/1624). Auch
- * Teilzahlungen, die zusammengehören, zählen zusammen; das weiß OpenBuch nicht und sperrt deshalb nichts. Eine Ausgabe
- * (`ausgabe`) entgegen dem Verbot ist nicht abziehbar (§ 4 Abs. 5 Satz 1 Nr. 14, § 52 Abs. 6 EStG, BGBl. 2026 I Nr. 408).
+ * Teilzahlungen, die zusammengehören, zählen zusammen; das weiß OpenBuch nicht und sperrt deshalb nichts.
  */
-export function bargeldGrenzeHinweis(amount: Cents, datum: string, ausgabe = false): string | null {
+export function bargeldGrenzeHinweis(amount: Cents, datum: string): string | null {
   if (Math.abs(amount) <= BARGELD_GRENZE) return null;
-  const verbot = "Über 10.000 € darfst du im Geschäft nicht mehr bar annehmen oder zahlen, auch nicht in Teilen (Art. 80 der Verordnung (EU) 2024/1624).";
   return datum >= BARGELD_GRENZE_AB
-    ? ausgabe
-      ? `${verbot} Die Ausgabe mindert den Gewinn nicht (§ 4 Abs. 5 Satz 1 Nr. 14 EStG). Sie gehört auf einen Beleg mit der Kategorie „${EXPENSE_CATEGORIES.barzahlungNichtAbziehbar.label}“.`
-      : verbot
+    ? "Über 10.000 € darfst du im Geschäft nicht mehr bar annehmen oder zahlen, auch nicht in Teilen (Art. 80 der Verordnung (EU) 2024/1624)."
     : "Ab dem 10. Juli 2027 darfst du im Geschäft höchstens 10.000 € bar annehmen oder zahlen (Art. 80 der Verordnung (EU) 2024/1624).";
 }
