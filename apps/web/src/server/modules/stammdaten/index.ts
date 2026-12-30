@@ -3,8 +3,7 @@
  * Angaben und Umsatzsteuer-Umrechnungskurse. Gespeichert werden die Firmendaten über auswertungen/settings-guard.ts, das
  * Kontenrahmen, Versteuerung und Kleinunternehmer gegen Buchungen und offene Rechnungen sperrt.
  *
- * Öffentliche Schnittstelle des Moduls: Andere Module, Server Functions und Routen importieren nur von hier
- * (Modulgrenzen, scripts/modulgrenzen/regel.ts).
+ * Öffentliche Schnittstelle des Moduls: Andere Module, Server Functions und Routen importieren nur von hier (Modulgrenzen, scripts/modulgrenzen/regel.ts).
  */
 export {
   applyArticleUpdateImport,
@@ -393,7 +392,8 @@ export {
 } from "./gbr.ts";
 export { archiviereZahlungsbedingung, belegbedingung, kontakteJeBedingung, listZahlungsbedingungen } from "./zahlungsbedingungen.ts";
 export { bedingungFuerKunden, firmenPreisart, setzeFirmenPreisart, setzeStandardbedingung, speichereZahlungsbedingung } from "./zahlungsbedingungen.ts";
-export * from "./freistellung.ts";
+export { ablaufendeFreistellungen, freistellungAm, freistellungSchema, freistellungVorauswaehlen, listFreistellungen } from "./freistellung.ts";
+export { type Freistellung, freistellungenZur, loescheFreistellung, speichereFreistellung } from "./freistellung.ts";
 export { articlesByIds, contactsByIds } from "./openbuch/listenseite.ts";
 export { alleKontaktVorgaben, kontaktVorgaben, kontaktVorgabenSchema, setzeKontaktVorgaben, speichereKontaktVorgaben } from "./zahlungsbedingungen.ts";
 export { lieferantennameLernen, lieferantennameVergessen, lieferantSuchen } from "./lieferant-suchen.ts";
