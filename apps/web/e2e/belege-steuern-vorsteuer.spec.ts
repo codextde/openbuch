@@ -7,7 +7,7 @@ import { day, YEAR } from "./daten.ts";
 import type { Durchlauf } from "./durchlaeufe.ts";
 import { belegLoeschen, bestaetigen, durchlaufSeite, ohneAxeVerstoesse, weitereAngabenOeffnen } from "./einrichtung.ts";
 import { kategorieName, waehleEigenesKonto, waehleKategorie } from "./kategorie.ts";
-import { gehe, serverAufrufe, warteAufHydrierung } from "./warten.ts";
+import { belegGespeichert, gehe, serverAufrufe, warteAufHydrierung } from "./warten.ts";
 
 /**
  * Abschnitt von belege-steuern (#1742) mit eigenem Server und eigener Datenbank, parallel zu den anderen Abschnitten:
@@ -58,7 +58,7 @@ test("Vorgabe „Ohne Vorsteuerabzug“: der Beleg folgt ihr und weicht gespeich
 
   // Am Beleg abweichend voller Abzug: bleibt nach dem Speichern und Neuladen erhalten.
   await anteil.fill("100");
-  const gespeichert = page.waitForResponse((r) => r.url().includes("/_serverFn/") && r.request().method() === "POST");
+  const gespeichert = belegGespeichert(page);
   await page.getByRole("button", { name: "Speichern", exact: true }).click();
   expect((await gespeichert).ok()).toBe(true);
   await page.reload();
@@ -135,7 +135,7 @@ test("Eigene Konten: anlegen, je Position wählen, buchen, archivieren (#270)", 
   await expect(kategorieFeld(page, 2)).toHaveValue(konto);
   await waehleKategorie(kategorieFeld(page, 2), "buero");
   await nettoEintragen(page, "40,00", 2);
-  const gespeichert = page.waitForResponse((r) => r.url().includes("/_serverFn/") && r.request().method() === "POST");
+  const gespeichert = belegGespeichert(page);
   await page.getByRole("button", { name: "Speichern" }).click();
   expect((await gespeichert).ok()).toBe(true);
   await page.reload();

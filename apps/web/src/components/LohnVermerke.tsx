@@ -75,6 +75,13 @@ export function LohnVermerke({ id, vermerke }: { id: string; vermerke: readonly 
   const save = useServerFn(saveLohnVermerkeFn);
   const { busy, notice, run } = useAction();
   const [zeilen, setZeilen] = useState<VermerkZeile[]>(() => vermerke.map(zeileAusVermerk));
+  // Auch der Umstieg von einem anderen Programm ändert die Vermerke. Kein `key`: Der verwürfe nach dem Speichern die Meldung
+  const stand = JSON.stringify(vermerke);
+  const [gezeigt, setGezeigt] = useState(stand);
+  if (stand !== gezeigt) {
+    setGezeigt(stand);
+    setZeilen(vermerke.map(zeileAusVermerk));
+  }
   const pruefung = useSubmitCheck(lohnVermerkeFehler(zeilen));
   const setZeile = (i: number, patch: Partial<VermerkZeile>) => setZeilen(zeilen.map((z, j) => (j === i ? { ...z, ...patch } : z)));
 

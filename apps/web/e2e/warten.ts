@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page, type Request } from "@playwright/test";
+import { expect, type Locator, type Page, type Request, type Response, type Route } from "@playwright/test";
 
 /*
  * Warten auf Ereignisse statt auf feste Zeit (docs/entwicklung-e2e.md, Ende-zu-Ende-Tests mit Playwright). Für Prüfungen, dass etwas nicht passiert:
@@ -143,4 +143,24 @@ export async function mitServerAufrufen(page: Page, aktion: () => Promise<unknow
   await aktion();
   if (keinerNoetig) await abgearbeitet(page);
   await aufrufe.fertig({ keinerNoetig });
+}
+
+/**
+ * Die Antwort auf das Speichern eines Belegs, vor dem Klick anzufordern. Nicht irgendein POST: Kurz nach dem Tippen fragt das
+ * Formular auch nach Dubletten (`checkSameInvoiceNumber`), und wer nach dessen Antwort neu lädt, sieht den Stand davor
+ */
+export const belegGespeichert = (page: Page): Promise<Response> =>
+  page.waitForResponse((antwort) => {
+    const anfrage = antwort.request();
+    return antwort.url().includes("/_serverFn/") && anfrage.method() === "POST" && (anfrage.postData() ?? "").includes('"positions"');
+  });
+
+/** Seiten bekommen ihre Daten erst nach `ms`, wie von einem langsamen Server; der Rückgabewert hebt das wieder auf */
+export async function langsamLaden(page: Page, ms = 1_500): Promise<() => Promise<void>> {
+  const bremse = async (route: Route) => {
+    if (route.request().method() === "GET") await new Promise((weiter) => setTimeout(weiter, ms));
+    await route.fallback();
+  };
+  await page.route("**/_serverFn/**", bremse);
+  return () => page.unroute("**/_serverFn/**", bremse);
 }

@@ -38,6 +38,7 @@ export function KanzleiBuchungstext({ documentId, nurLesen }: { documentId: stri
       setText(neu);
     }, "Gespeichert.");
 
+  // Felder erst mit dem geladenen Text: Im zugeklappten Abschnitt liefe der Übergang von gesperrt zu frei nie zu Ende
   return (
     <EinklappAbschnitt
       id="kanzlei-buchungstext"
@@ -47,29 +48,33 @@ export function KanzleiBuchungstext({ documentId, nurLesen }: { documentId: stri
       onOffen={setOffen}
       ebene={2}
     >
-      <Field label="Buchungstext" hint="Steht im DATEV-Export statt Nummer und Lieferant, höchstens 60 Zeichen. Ändert die Buchung nicht.">
-        {(control) => (
-          <input
-            {...control}
-            value={text}
-            disabled={nurLesen || gespeichert === null}
-            maxLength={60}
-            onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => {
-              // Enter schickte sonst das Formular des Belegs ab
-              if (e.key !== "Enter") return;
-              e.preventDefault();
-              sichern();
-            }}
-          />
-        )}
-      </Field>
-      {!nurLesen && (
-        <div className="actions">
-          <button type="button" className="btn btn-sm" disabled={busy || text === gespeichert} onClick={sichern}>
-            Text speichern
-          </button>
-        </div>
+      {gespeichert !== null && (
+        <>
+          <Field label="Buchungstext" hint="Steht im DATEV-Export statt Nummer und Lieferant, höchstens 60 Zeichen. Ändert die Buchung nicht.">
+            {(control) => (
+              <input
+                {...control}
+                value={text}
+                disabled={nurLesen}
+                maxLength={60}
+                onChange={(e) => setText(e.target.value)}
+                onKeyDown={(e) => {
+                  // Enter schickte sonst das Formular des Belegs ab
+                  if (e.key !== "Enter") return;
+                  e.preventDefault();
+                  sichern();
+                }}
+              />
+            )}
+          </Field>
+          {!nurLesen && (
+            <div className="actions">
+              <button type="button" className="btn btn-sm" disabled={busy || text === gespeichert} onClick={sichern}>
+                Text speichern
+              </button>
+            </div>
+          )}
+        </>
       )}
       <NoticeBanner notice={notice} />
     </EinklappAbschnitt>

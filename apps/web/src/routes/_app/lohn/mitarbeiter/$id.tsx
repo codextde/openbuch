@@ -114,7 +114,7 @@ function MitarbeiterPage() {
         </section>
         <LohndatenVerlauf m={m} aktion={aktion} neuLaden={neuLaden} />
         <Vortraege person={{ ...m, name: `${m.vorname} ${m.nachname}`, privat: m.krankenversicherung === "privat" }} vortraege={m.vortraege} />
-        <LohnVermerke key={JSON.stringify(m.lohnVermerke)} id={m.id} vermerke={m.lohnVermerke} />
+        <LohnVermerke id={m.id} vermerke={m.lohnVermerke} />
       </div>
     </>
   );

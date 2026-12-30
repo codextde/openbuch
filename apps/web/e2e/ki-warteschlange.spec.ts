@@ -92,6 +92,8 @@ test.afterEach(() => {
 });
 
 const leiste = () => page.getByRole("region", { name: "KI-Auslesung" });
+/** Aktionen für die markierten Belege, darunter „Neu auslesen“ */
+const auswahl = () => page.getByRole("region", { name: "Ausgewählte Belege" });
 const zeile = (text: string) => page.locator("a.table-row.document-cols").filter({ hasText: text });
 
 async function angehalten(an: boolean): Promise<void> {
@@ -172,7 +174,7 @@ test("Markierte neu auslesen in der Reihenfolge der Liste; Anhalten wartet den l
   await gehe(page, "/belege?sort=datum&dir=ab");
   await page.getByLabel("Lieferant 1 markieren").check();
   await page.getByLabel("Lieferant 3 markieren").check();
-  await expect(leiste()).toContainText("2 ausgewählt");
+  await expect(auswahl()).toContainText("2 ausgewählt");
   // Das Kästchen steht an der Innenkante der Liste, der Spaltenkopf bündig mit dem Text der Zeilen (auch neben dem Vorschaubild)
   const kanten = await page.getByLabel("Lieferant 1 markieren").evaluate((input) => {
     const karte = input.closest(".card")!;
@@ -187,7 +189,7 @@ test("Markierte neu auslesen in der Reihenfolge der Liste; Anhalten wartet den l
   });
   expect(kanten).toEqual({ kaestchen: 0, kopf: 0 });
   festhalten = true;
-  await leiste().getByRole("button", { name: "Neu auslesen" }).click();
+  await auswahl().getByRole("button", { name: "Neu auslesen" }).click();
   await expect(leiste()).toContainText("1 wartet · 1 wird ausgelesen");
   await expect(zeile("Lieferant 3")).toContainText("Wird ausgelesen");
   // Der Punkt pulsiert nur bei dem Beleg, der gerade ausgelesen wird

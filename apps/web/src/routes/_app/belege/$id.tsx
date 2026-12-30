@@ -43,7 +43,8 @@ const ladeFundstellen = (id: string) => getBelegFundstellen({ data: id });
 export const Route = createFileRoute("/_app/belege/$id")({
   /** geprueft: nach dem Buchen war kein Beleg mehr „Zu prüfen“; dupliziert und vorhanden: nach „Beleg duplizieren“ */
   validateSearch: z.object({ geprueft: z.optional(z.boolean()), dupliziert: z.optional(z.string()), vorhanden: z.optional(z.boolean()) }),
-  loader: ({ params }) => getDocumentDetail({ data: params.id }),
+  // Nicht erst der Stand vom letzten Besuch: „Löschen“ und „Buchen und weiter“ gingen damit zu einem schon gelöschten Beleg
+  loader: { handler: ({ params }) => getDocumentDetail({ data: params.id }), staleReloadMode: "blocking" },
   head: ({ loaderData }) => ({
     meta: [{ title: tabTitel(loaderData?.document.supplierName || "Beleg") }],
     links: [{ rel: "stylesheet", href: zahlungStyles }],
