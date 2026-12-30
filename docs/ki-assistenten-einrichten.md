@@ -11,7 +11,7 @@ Was der Assistent liest, geht an den Anbieter des Modells ([Datenschutz](ki-assi
 
 Zugang einschalten und ein Token anlegen wie unter [REST-API › Einrichten](api.md#einrichten); unter **Rechte** steht **KI-Assistent (MCP)** schon auf *Lesen* (`haben:lesen`), mehr braucht ein Assistent zum Abfragen nicht.
 
-*Entwürfe* (`haben:entwuerfe`) schließt das Lesen ein und lässt ihn dazu [Entwürfe](ki-assistenten-aufgaben.md#entwürfe-für-rechnungen-und-angebote) anlegen. Den [Bankabruf](ki-assistenten-aufgaben.md#bankabgleich-im-gespräch) (`haben:bankabruf`) erlaubst du unter **Weitere Rechte**. Gib jedem Assistenten sein eigenes Token, etwa „Claude Code am Laptop“.
+*Entwürfe* (`haben:entwuerfe`) schließt das Lesen ein und lässt ihn dazu [Entwürfe](ki-assistenten-aufgaben.md#entwürfe-für-rechnungen-und-angebote) anlegen. Den [Bankabruf](ki-assistenten-aufgaben.md#bankabgleich-im-gespräch) (`haben:bankabruf`) erlaubst du unter **Weitere Rechte**, ebenso [Kontakte, Artikel, Aufträge und Belege](ki-assistenten-aufgaben.md#kontakte-artikel-aufträge-und-belege) und das Lesen des [Lohns](ki-assistenten.md#datenschutz). Gib jedem Assistenten sein eigenes Token, etwa „Claude Code am Laptop“.
 
 ### Claude Code
 

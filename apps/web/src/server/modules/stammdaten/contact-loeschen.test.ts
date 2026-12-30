@@ -217,6 +217,7 @@ describe.skipIf(!testDatabaseUrl)("Kontakte löschen (Postgres, #3830)", () => {
       "contact_tags.contact_id",
       "openbuch_kontaktangaben.id",
       "openbuch_kontakt_aliase.contact_id",
+      "openbuch_kontakt_vorschlaege.contact_id",
       "openbuch_lieferanten_erkennung.contact_id",
     ];
     // Die Überweisung nennt Empfänger und IBAN selbst; mit dem Kontakt fällt nur der Verweis weg (on delete set null)

@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as HochladenRouteImport } from './routes/hochladen'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ManifestDotwebmanifestRouteImport } from './routes/manifest[.]webmanifest'
 import { Route as PasswortVergessenRouteImport } from './routes/passwort-vergessen'
@@ -40,6 +41,7 @@ import { Route as AppSvMeldeportalRouteImport } from './routes/_app/sv-meldeport
 import { Route as AppUeberweisungenRouteImport } from './routes/_app/ueberweisungen'
 import { Route as AppZugangRouteImport } from './routes/_app/zugang'
 import { Route as ApiAenderungsprotokollRouteImport } from './routes/api/aenderungsprotokoll'
+import { Route as ApiBelegUploadRouteImport } from './routes/api/beleg-upload'
 import { Route as ApiBelegeZipRouteImport } from './routes/api/belege-zip'
 import { Route as ApiBelegvorlagenRouteImport } from './routes/api/belegvorlagen'
 import { Route as ApiBriefpapierRouteImport } from './routes/api/briefpapier'
@@ -175,6 +177,7 @@ import { Route as ApiMahnungIdRouteImport } from './routes/api/mahnung/$id'
 import { Route as ApiMailCallbackRouteImport } from './routes/api/mail/callback'
 import { Route as ApiMandatIdRouteImport } from './routes/api/mandat/$id'
 import { Route as ApiOauthRegisterRouteImport } from './routes/api/oauth/register'
+import { Route as ApiOauthRevokeRouteImport } from './routes/api/oauth/revoke'
 import { Route as ApiOauthTokenRouteImport } from './routes/api/oauth/token'
 import { Route as ApiOffeneRechnungenIdRouteImport } from './routes/api/offene-rechnungen/$id'
 import { Route as ApiPostfachIdRouteImport } from './routes/api/postfach/$id'
@@ -265,6 +268,11 @@ import { Route as ApiLohnZahlungslisteJahrMonatFormatRouteImport } from './route
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const HochladenRoute = HochladenRouteImport.update({
+  id: '/hochladen',
+  path: '/hochladen',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -417,6 +425,11 @@ const AppZugangRoute = AppZugangRouteImport.update({
 const ApiAenderungsprotokollRoute = ApiAenderungsprotokollRouteImport.update({
   id: '/api/aenderungsprotokoll',
   path: '/api/aenderungsprotokoll',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiBelegUploadRoute = ApiBelegUploadRouteImport.update({
+  id: '/api/beleg-upload',
+  path: '/api/beleg-upload',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiBelegeZipRoute = ApiBelegeZipRouteImport.update({
@@ -1116,6 +1129,11 @@ const ApiOauthRegisterRoute = ApiOauthRegisterRouteImport.update({
   path: '/api/oauth/register',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiOauthRevokeRoute = ApiOauthRevokeRouteImport.update({
+  id: '/api/oauth/revoke',
+  path: '/api/oauth/revoke',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiOauthTokenRoute = ApiOauthTokenRouteImport.update({
   id: '/api/oauth/token',
   path: '/api/oauth/token',
@@ -1589,6 +1607,7 @@ const ApiLohnZahlungslisteJahrMonatFormatRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
+  '/hochladen': typeof HochladenRoute
   '/login': typeof LoginRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/passwort-vergessen': typeof PasswortVergessenRoute
@@ -1618,6 +1637,7 @@ export interface FileRoutesByFullPath {
   '/ueberweisungen': typeof AppUeberweisungenRoute
   '/zugang': typeof AppZugangRoute
   '/api/aenderungsprotokoll': typeof ApiAenderungsprotokollRoute
+  '/api/beleg-upload': typeof ApiBelegUploadRoute
   '/api/belege-zip': typeof ApiBelegeZipRoute
   '/api/belegvorlagen': typeof ApiBelegvorlagenRoute
   '/api/briefpapier': typeof ApiBriefpapierRoute
@@ -1736,6 +1756,7 @@ export interface FileRoutesByFullPath {
   '/api/mail/callback': typeof ApiMailCallbackRoute
   '/api/mandat/$id': typeof ApiMandatIdRoute
   '/api/oauth/register': typeof ApiOauthRegisterRoute
+  '/api/oauth/revoke': typeof ApiOauthRevokeRoute
   '/api/oauth/token': typeof ApiOauthTokenRoute
   '/api/offene-rechnungen/$id': typeof ApiOffeneRechnungenIdRoute
   '/api/postfach/$id': typeof ApiPostfachIdRoute
@@ -1842,6 +1863,7 @@ export interface FileRoutesByFullPath {
   '/api/lohn/zahlungsliste/$jahr/$monat/$format': typeof ApiLohnZahlungslisteJahrMonatFormatRoute
 }
 export interface FileRoutesByTo {
+  '/hochladen': typeof HochladenRoute
   '/login': typeof LoginRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/passwort-vergessen': typeof PasswortVergessenRoute
@@ -1871,6 +1893,7 @@ export interface FileRoutesByTo {
   '/ueberweisungen': typeof AppUeberweisungenRoute
   '/zugang': typeof AppZugangRoute
   '/api/aenderungsprotokoll': typeof ApiAenderungsprotokollRoute
+  '/api/beleg-upload': typeof ApiBelegUploadRoute
   '/api/belege-zip': typeof ApiBelegeZipRoute
   '/api/belegvorlagen': typeof ApiBelegvorlagenRoute
   '/api/briefpapier': typeof ApiBriefpapierRoute
@@ -1990,6 +2013,7 @@ export interface FileRoutesByTo {
   '/api/mail/callback': typeof ApiMailCallbackRoute
   '/api/mandat/$id': typeof ApiMandatIdRoute
   '/api/oauth/register': typeof ApiOauthRegisterRoute
+  '/api/oauth/revoke': typeof ApiOauthRevokeRoute
   '/api/oauth/token': typeof ApiOauthTokenRoute
   '/api/offene-rechnungen/$id': typeof ApiOffeneRechnungenIdRoute
   '/api/postfach/$id': typeof ApiPostfachIdRoute
@@ -2098,6 +2122,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
+  '/hochladen': typeof HochladenRoute
   '/login': typeof LoginRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/passwort-vergessen': typeof PasswortVergessenRoute
@@ -2127,6 +2152,7 @@ export interface FileRoutesById {
   '/_app/ueberweisungen': typeof AppUeberweisungenRoute
   '/_app/zugang': typeof AppZugangRoute
   '/api/aenderungsprotokoll': typeof ApiAenderungsprotokollRoute
+  '/api/beleg-upload': typeof ApiBelegUploadRoute
   '/api/belege-zip': typeof ApiBelegeZipRoute
   '/api/belegvorlagen': typeof ApiBelegvorlagenRoute
   '/api/briefpapier': typeof ApiBriefpapierRoute
@@ -2246,6 +2272,7 @@ export interface FileRoutesById {
   '/api/mail/callback': typeof ApiMailCallbackRoute
   '/api/mandat/$id': typeof ApiMandatIdRoute
   '/api/oauth/register': typeof ApiOauthRegisterRoute
+  '/api/oauth/revoke': typeof ApiOauthRevokeRoute
   '/api/oauth/token': typeof ApiOauthTokenRoute
   '/api/offene-rechnungen/$id': typeof ApiOffeneRechnungenIdRoute
   '/api/postfach/$id': typeof ApiPostfachIdRoute
@@ -2355,6 +2382,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/hochladen'
     | '/login'
     | '/manifest.webmanifest'
     | '/passwort-vergessen'
@@ -2384,6 +2412,7 @@ export interface FileRouteTypes {
     | '/ueberweisungen'
     | '/zugang'
     | '/api/aenderungsprotokoll'
+    | '/api/beleg-upload'
     | '/api/belege-zip'
     | '/api/belegvorlagen'
     | '/api/briefpapier'
@@ -2502,6 +2531,7 @@ export interface FileRouteTypes {
     | '/api/mail/callback'
     | '/api/mandat/$id'
     | '/api/oauth/register'
+    | '/api/oauth/revoke'
     | '/api/oauth/token'
     | '/api/offene-rechnungen/$id'
     | '/api/postfach/$id'
@@ -2608,6 +2638,7 @@ export interface FileRouteTypes {
     | '/api/lohn/zahlungsliste/$jahr/$monat/$format'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/hochladen'
     | '/login'
     | '/manifest.webmanifest'
     | '/passwort-vergessen'
@@ -2637,6 +2668,7 @@ export interface FileRouteTypes {
     | '/ueberweisungen'
     | '/zugang'
     | '/api/aenderungsprotokoll'
+    | '/api/beleg-upload'
     | '/api/belege-zip'
     | '/api/belegvorlagen'
     | '/api/briefpapier'
@@ -2756,6 +2788,7 @@ export interface FileRouteTypes {
     | '/api/mail/callback'
     | '/api/mandat/$id'
     | '/api/oauth/register'
+    | '/api/oauth/revoke'
     | '/api/oauth/token'
     | '/api/offene-rechnungen/$id'
     | '/api/postfach/$id'
@@ -2863,6 +2896,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_app'
+    | '/hochladen'
     | '/login'
     | '/manifest.webmanifest'
     | '/passwort-vergessen'
@@ -2892,6 +2926,7 @@ export interface FileRouteTypes {
     | '/_app/ueberweisungen'
     | '/_app/zugang'
     | '/api/aenderungsprotokoll'
+    | '/api/beleg-upload'
     | '/api/belege-zip'
     | '/api/belegvorlagen'
     | '/api/briefpapier'
@@ -3011,6 +3046,7 @@ export interface FileRouteTypes {
     | '/api/mail/callback'
     | '/api/mandat/$id'
     | '/api/oauth/register'
+    | '/api/oauth/revoke'
     | '/api/oauth/token'
     | '/api/offene-rechnungen/$id'
     | '/api/postfach/$id'
@@ -3119,6 +3155,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
+  HochladenRoute: typeof HochladenRoute
   LoginRoute: typeof LoginRoute
   ManifestDotwebmanifestRoute: typeof ManifestDotwebmanifestRoute
   PasswortVergessenRoute: typeof PasswortVergessenRoute
@@ -3128,6 +3165,7 @@ export interface RootRouteChildren {
   DotwellKnownOauthAuthorizationServerRoute: typeof DotwellKnownOauthAuthorizationServerRoute
   DotwellKnownOauthProtectedResourceRoute: typeof DotwellKnownOauthProtectedResourceRouteWithChildren
   ApiAenderungsprotokollRoute: typeof ApiAenderungsprotokollRoute
+  ApiBelegUploadRoute: typeof ApiBelegUploadRoute
   ApiBelegeZipRoute: typeof ApiBelegeZipRoute
   ApiBelegvorlagenRoute: typeof ApiBelegvorlagenRoute
   ApiBriefpapierRoute: typeof ApiBriefpapierRoute
@@ -3193,6 +3231,7 @@ export interface RootRouteChildren {
   ApiMailCallbackRoute: typeof ApiMailCallbackRoute
   ApiMandatIdRoute: typeof ApiMandatIdRoute
   ApiOauthRegisterRoute: typeof ApiOauthRegisterRoute
+  ApiOauthRevokeRoute: typeof ApiOauthRevokeRoute
   ApiOauthTokenRoute: typeof ApiOauthTokenRoute
   ApiOffeneRechnungenIdRoute: typeof ApiOffeneRechnungenIdRoute
   ApiPostfachIdRoute: typeof ApiPostfachIdRoute
@@ -3259,6 +3298,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/hochladen': {
+      id: '/hochladen'
+      path: '/hochladen'
+      fullPath: '/hochladen'
+      preLoaderRoute: typeof HochladenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -3469,6 +3515,13 @@ declare module '@tanstack/react-router' {
       path: '/api/aenderungsprotokoll'
       fullPath: '/api/aenderungsprotokoll'
       preLoaderRoute: typeof ApiAenderungsprotokollRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/beleg-upload': {
+      id: '/api/beleg-upload'
+      path: '/api/beleg-upload'
+      fullPath: '/api/beleg-upload'
+      preLoaderRoute: typeof ApiBelegUploadRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/belege-zip': {
@@ -4416,6 +4469,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiOauthRegisterRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/oauth/revoke': {
+      id: '/api/oauth/revoke'
+      path: '/api/oauth/revoke'
+      fullPath: '/api/oauth/revoke'
+      preLoaderRoute: typeof ApiOauthRevokeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/oauth/token': {
       id: '/api/oauth/token'
       path: '/api/oauth/token'
@@ -5295,6 +5355,7 @@ const DotwellKnownOauthProtectedResourceRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
+  HochladenRoute: HochladenRoute,
   LoginRoute: LoginRoute,
   ManifestDotwebmanifestRoute: ManifestDotwebmanifestRoute,
   PasswortVergessenRoute: PasswortVergessenRoute,
@@ -5306,6 +5367,7 @@ const rootRouteChildren: RootRouteChildren = {
   DotwellKnownOauthProtectedResourceRoute:
     DotwellKnownOauthProtectedResourceRouteWithChildren,
   ApiAenderungsprotokollRoute: ApiAenderungsprotokollRoute,
+  ApiBelegUploadRoute: ApiBelegUploadRoute,
   ApiBelegeZipRoute: ApiBelegeZipRoute,
   ApiBelegvorlagenRoute: ApiBelegvorlagenRoute,
   ApiBriefpapierRoute: ApiBriefpapierRoute,
@@ -5371,6 +5433,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiMailCallbackRoute: ApiMailCallbackRoute,
   ApiMandatIdRoute: ApiMandatIdRoute,
   ApiOauthRegisterRoute: ApiOauthRegisterRoute,
+  ApiOauthRevokeRoute: ApiOauthRevokeRoute,
   ApiOauthTokenRoute: ApiOauthTokenRoute,
   ApiOffeneRechnungenIdRoute: ApiOffeneRechnungenIdRoute,
   ApiPostfachIdRoute: ApiPostfachIdRoute,

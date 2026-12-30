@@ -3,6 +3,7 @@ import { z } from "zod";
 import { deliveryNoteDraftSchema, draftSchema, externalReferenceSchema, freeDeliveryNoteDraftSchema } from "../rechnungen/index.ts";
 import { deliveryAddressSchema } from "../stammdaten/index.ts";
 import { fail, type ApiResult } from "./http.ts";
+import { belegFilter, naechsteSeite } from "./openbuch/listen.ts";
 import { deliveryAddressOut, isoDate, page, pageQuery, requestSchemas, responseSchemas } from "./schemas.ts";
 
 /*
@@ -128,7 +129,7 @@ export const deliveryNoteSchema = z
     url: z.url().describe("Seite des Lieferscheins in Haben"),
   })
   .register(responseSchemas, { id: "DeliveryNote" });
-page(deliveryNoteSchema).register(responseSchemas, { id: "DeliveryNoteList" });
+page(deliveryNoteSchema).extend(naechsteSeite).register(responseSchemas, { id: "DeliveryNoteList" });
 
 export const querySchema = z
   .strictObject({
@@ -136,6 +137,7 @@ export const querySchema = z
     status: z.enum(["draft", "final"]).optional(),
     externalSource: externalSource.optional().describe("Quellsystem; nur zusammen mit externalId"),
     externalId: externalId.optional().describe("Vorgang; nur zusammen mit externalSource"),
+    ...belegFilter,
     ...pageQuery,
   })
   .refine((q) => (q.externalSource === undefined) === (q.externalId === undefined), {

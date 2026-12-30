@@ -46,6 +46,7 @@ const data = {
   billedOn: null,
   billing: null,
   mails: [],
+  assistant: null,
   freeChoices: frei,
   version: null,
 };

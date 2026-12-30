@@ -97,7 +97,8 @@ export const BANK_TRANSACTION_ROUTES: ApiRoute[] = [
     summary: "Bankumsätze auflisten",
     description:
       "Umsätze aller Konten der Firma mit ihrem Zuordnungsstand, der neueste zuerst: was offen ist und welche Rechnung, welcher Beleg oder welche " +
-      "Direktbuchung zugeordnet ist. Ausgeschlossene Konten fehlen wie im Bankabgleich, Vorschläge für offene Umsätze stehen nicht darin.",
+      "Direktbuchung zugeordnet ist. Ausgeschlossene Konten fehlen wie im Bankabgleich, Vorschläge für offene Umsätze stehen nicht darin. " +
+      "Überweisungen an Mitarbeiter fehlen, solange dem Token lohn:lesen fehlt.",
     query: bankTransactionQuerySchema,
     responses: { 200: { schema: "BankTransactionList", description: "Eine Seite Bankumsätze" } },
     handler: listBankTransactionsHandler,

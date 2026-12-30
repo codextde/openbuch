@@ -33,7 +33,7 @@ export async function createWebhookHandler(request: ApiRequest): Promise<ApiResu
     const liste = fehlend.map((event) => `${event} (${WEBHOOK_EREIGNISSE[event].recht})`).join(", ");
     return fail("forbidden", `Diesem Token fehlt das Leserecht für: ${liste}. In Haben ein Token mit diesen Rechten anlegen.`);
   }
-  const { webhook, secret } = await createWebhook(request.actor, input.data, request.tokenId);
+  const { webhook, secret } = await createWebhook(request.actor, input.data, request.tokenId, hasScope(request.scopes, "webhooks:intern"));
   return ok({ ...webhookOut(webhook), secret }, 201, { Location: `/api/v1/webhooks/${webhook.id}` });
 }
 
@@ -74,7 +74,7 @@ export const WEBHOOK_ROUTES: ApiRoute[] = [
     responses: { 201: { schema: "WebhookCreated", description: "Angelegt; Location zeigt auf den Webhook" } },
     errors: {
       403: "Dem Token fehlt das Leserecht für ein gewähltes Ereignis",
-      422: "Schon 50 Webhooks angelegt oder die Adresse ist gesperrt (Link-Local, unbestimmt)",
+      422: "Schon 50 Webhooks angelegt oder die Adresse ist gesperrt (Link-Local, unbestimmt, ohne webhooks:intern auch das eigene Netz)",
     },
     handler: createWebhookHandler,
   },

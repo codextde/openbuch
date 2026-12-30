@@ -11,7 +11,7 @@ Ein Dienst, der seine Rechnungen über die API anlegt, etwa eine eigene Abo-Plat
 
 ## Einrichten
 
-`rechnungen:mahnen` liegt unter **Weitere Rechte** ([Einrichten](api.md#einrichten)). Mit ihm wählst du die **Quelle des Dienstes**, dieselbe `externalSource` wie beim [Festschreiben](api-festschreiben.md#festschreiben-und-versenden). Das Recht gilt nur für Rechnungen dieser Quelle und schließt `rechnungen:lesen` ein. Eine Rechnung aus einer anderen Quelle lehnt die API mit `403` ab, eine in Haben angelegte mit `422`.
+`rechnungen:mahnen` liegt unter **Weitere Rechte** ([Einrichten](api.md#einrichten)). Mit ihm wählst du die **Quelle des Dienstes**, dieselbe `externalSource` wie beim [Festschreiben](api-festschreiben.md#festschreiben-und-versenden). Das Recht gilt nur für Rechnungen dieser Quelle und schließt `rechnungen:lesen` ein. Eine Rechnung aus einer anderen Quelle lehnt die API mit `403` ab, eine in Haben angelegte mit `422`; mit der Quelle **Alle** gilt es für jede Rechnung.
 
 ## Mahnstand lesen
 

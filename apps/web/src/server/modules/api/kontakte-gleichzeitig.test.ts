@@ -53,7 +53,7 @@ describe.skipIf(!testDatabaseUrl)("REST-API: Kontakt ändert sich während des P
     stammdaten = await import("../stammdaten/index.ts");
     const mcp = await import("../mcp/index.ts");
     await mcp.setMcpEnabled(actor, true);
-    token = (await mcp.createMcpToken({ name: "Auftragsverwaltung", days: 30, scopes: ["kontakte:schreiben"] }, new Date(), actor)).token;
+    token = (await mcp.createMcpToken({ name: "Auftragsverwaltung", days: 30, scopes: ["kontakte:schreiben", "kontakte:bankdaten"] }, new Date(), actor)).token;
   }, 30_000);
 
   afterAll(async () => {

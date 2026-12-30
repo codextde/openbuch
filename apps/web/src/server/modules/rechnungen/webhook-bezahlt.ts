@@ -2,7 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { schema } from "../../db/index.ts";
 import { today } from "../../today.ts";
-import { melden, WEBHOOK_ACTOR } from "../webhooks/index.ts";
+import { meldenAlle, WEBHOOK_ACTOR } from "../webhooks/index.ts";
 import { cancelledIds } from "./cancelled-invoices.ts";
 import { invoiceListFields, invoiceListQuery, withListStatus } from "./invoices.ts";
 
@@ -30,9 +30,11 @@ export async function bezahltMelden(): Promise<number> {
       .values(bezahlt.map((r) => ({ invoiceId: r.id })))
       .onConflictDoNothing()
       .returning({ invoiceId: schema.webhookBezahlt.invoiceId });
-    // Nacheinander: alle Meldungen laufen in derselben Transaktion
-    const zustellungen: number[] = [];
-    for (const { invoiceId } of neu) zustellungen.push(await melden(tx, "rechnung.bezahlt", invoiceId));
-    return zustellungen.filter((n) => n > 0).length;
+    const { gemeldet } = await meldenAlle(
+      tx,
+      "rechnung.bezahlt",
+      neu.map(({ invoiceId }) => invoiceId),
+    );
+    return gemeldet;
   });
 }

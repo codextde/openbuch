@@ -1,7 +1,20 @@
 /**
  * Ereignisarten der Webhooks (#3186). Jede Art gehört zu einem Bereich der REST-API, in dem der Empfänger das Objekt
- * liest, und zu dessen Leserecht: Nur ein Token mit diesem Recht darf die Art abonnieren. Für Bankumsätze gibt es keine.
+ * liest, und zu dessen Leserecht: Nur ein Token mit diesem Recht darf die Art abonnieren. Die ersten melden die Aktionen
+ * selbst (ereignisse.ts), die aus arten-openbuch.ts merken Trigger der Datenbank vor (aenderungen.ts).
  */
+import { OPENBUCH_EREIGNISSE } from "./arten-openbuch.ts";
+
+export interface EreignisArt {
+  label: string;
+  gruppe: string;
+  pfad: string;
+  recht: string;
+  /** Teil des Pfads nach der Kennung, etwa /mahnungen */
+  anhang?: string;
+  /** Der Pfad nennt das Objekt ohne Kennung, etwa /token für das eigene Token */
+  ohneId?: boolean;
+}
 
 /** Art, Bezeichnung für die Oberfläche und Pfad der REST-API, unter dem der Empfänger das Objekt liest */
 export const WEBHOOK_EREIGNISSE = {
@@ -18,7 +31,8 @@ export const WEBHOOK_EREIGNISSE = {
   "beleg.bezahlt": { label: "Beleg vollständig bezahlt", gruppe: "Belege", pfad: "belege", recht: "belege:lesen" },
   "kontakt.angelegt": { label: "Kontakt angelegt", gruppe: "Kontakte", pfad: "kontakte", recht: "kontakte:lesen" },
   "kontakt.geaendert": { label: "Kontakt geändert", gruppe: "Kontakte", pfad: "kontakte", recht: "kontakte:lesen" },
-} as const;
+  ...OPENBUCH_EREIGNISSE,
+} as const satisfies Record<string, EreignisArt>;
 
 export type WebhookEreignis = keyof typeof WEBHOOK_EREIGNISSE;
 

@@ -16,6 +16,7 @@ import { customerEmail } from "./mail-empfaenger.ts";
 import { geltendeMahnungen, letzteStufe, nextLevel } from "./mahnstufe.ts";
 import { importedDunnings } from "./mahnung-altbestand.ts";
 import { mahnTexte } from "./mahnung-texte.ts";
+import { ALLE_QUELLEN, quellePasst } from "../../../lib/token-quelle.ts";
 import { faelligeForderung } from "./ratenzahlung.ts";
 
 /*
@@ -62,8 +63,9 @@ async function rechnungDerQuelle(id: string, source: string): Promise<{ ok: true
   if (!found) return abgelehnt("not_found", "Rechnung nicht gefunden.");
   const { invoice } = found;
   // Ohne externe Referenz 422 wie beim Festschreiben (external-finalize.ts), eine fremde Quelle 403
-  if (!invoice.externalSource) return abgelehnt("unprocessable", "Über die API lassen sich nur Rechnungen mit externer Referenz (externalSource) mahnen.");
-  if (invoice.externalSource !== source) {
+  if (!invoice.externalSource && source !== ALLE_QUELLEN)
+    return abgelehnt("unprocessable", "Über die API lassen sich nur Rechnungen mit externer Referenz (externalSource) mahnen.");
+  if (!quellePasst(source, invoice.externalSource)) {
     return abgelehnt("forbidden", `Dieses Token darf nur Rechnungen der Quelle „${source}“ mahnen, diese Rechnung kommt aus „${invoice.externalSource}“.`);
   }
   if (invoice.kind !== "rechnung") return abgelehnt("unprocessable", "Über die API lassen sich nur Rechnungen mahnen, keine Stornos oder Korrekturen.");

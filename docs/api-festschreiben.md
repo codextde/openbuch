@@ -15,7 +15,7 @@ Adresse, Fehler und Grenzen: [Grundlagen](api-grundlagen.md). Rechte: [Einrichte
 
 Festgeschrieben wird nur ein Entwurf, der
 
-- die `externalSource` des Tokens trägt, sonst `403`; ohne externe Referenz `422`,
+- die `externalSource` des Tokens trägt, sonst `403`; ohne externe Referenz `422`. Mit der Quelle **Alle** ([Einrichten](api.md#einrichten)) geht jeder Entwurf außer denen eines KI-Assistenten,
 - keine [Abschlags- oder Schlussrechnung](api-abschlaege.md#abschlags--und-schlussrechnung) ist, sonst `422`, auch wenn sie in Haben schon festgeschrieben ist,
 - die Zahlungsart `bereits_bezahlt` hat ([Bereits bezahlte Rechnungen](api-rechnungen.md#bereits-bezahlte-rechnungen)), sonst `422`; das gilt auch für eine schon in Haben festgeschriebene Rechnung, die versendet werden soll. Andere Zahlungsarten nur mit dem Haken am Token ([Unbezahlte Entwürfe](#unbezahlte-entwürfe)),
 - keinen Hinweis hat, der im Editor das Festschreiben verhindert. Sonst kommt `422` mit den Hinweisen in `issues`.
@@ -57,7 +57,7 @@ Rechnet ein eigener Dienst im Voraus ab, etwa eine Abo-Plattform, soll die Rechn
 
 ## PDF festgeschriebener Rechnungen und Angebote
 
-`GET /rechnungen/{id}/pdf` und `GET /angebote/{id}/pdf` liefern das gespeicherte PDF: bei eigenen Rechnungen und Angeboten das beim Festschreiben erzeugte, bei übernommenen Rechnungen das aus dem alten Programm. Bei ZUGFeRD steckt das XML im PDF; das XML einer XRechnung liefert die API nicht. Für Rechnungen gilt das auch für Storno und Korrektur.
+`GET /rechnungen/{id}/pdf` und `GET /angebote/{id}/pdf` liefern das gespeicherte PDF: bei eigenen Rechnungen und Angeboten das beim Festschreiben erzeugte, bei übernommenen Rechnungen das aus dem alten Programm. Bei ZUGFeRD steckt das XML im PDF; das Rechnungs-XML allein, auch das einer XRechnung, liefert `GET /rechnungen/{id}/xml`; ohne E-Rechnung kommt `404`. Für Rechnungen gilt das auch für Storno und Korrektur.
 
 ```sh
 curl -sf -o rechnung.pdf "$HABEN/rechnungen/5f3e…/pdf" -H "Authorization: Bearer $TOKEN"

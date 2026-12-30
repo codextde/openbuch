@@ -17,3 +17,7 @@ export async function vorgabenNachKundenwechsel(
 ) {
   return { ...(await texteNachKundenwechsel(art, beleg, contactId)), ...(await referenzenFuerNeuenKunden(beleg, contactId)) };
 }
+
+/** Ansprechpartner und Markenprofil, die der Aufruf zum neuen Kunden selbst nennt */
+export const gewaehlt = (body: Record<string, unknown>) =>
+  Object.fromEntries(["contactPersonId", "letterheadProfileId"].flatMap((feld) => (feld in body ? [[feld, body[feld]]] : [])));

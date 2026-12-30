@@ -400,7 +400,7 @@ describe.skipIf(!testDatabaseUrl)("MCP: Lohn (Postgres, #1517)", () => {
     });
   });
 
-  it("über den Endpunkt: nur mit haben:lesen, nur lesend, ungültige Eingaben mit Meldung und ohne Angaben zur Person", async () => {
+  it("über den Endpunkt: nur mit haben:lohn, nur lesend, ungültige Eingaben mit Meldung und ohne Angaben zur Person", async () => {
     for (const e of [GGF, ZWEITER_GGF, MINIJOB]) await modul.saveEmployee(actor, null, e);
     await entwuerfe();
     await mcp.setMcpEnabled(actor, true);
@@ -412,7 +412,7 @@ describe.skipIf(!testDatabaseUrl)("MCP: Lohn (Postgres, #1517)", () => {
           body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
         }),
       );
-    const { token } = await mcp.createMcpToken({ name: "Claude Code", days: 30 }, new Date(), actor);
+    const { token } = await mcp.createMcpToken({ name: "Claude Code", days: 30, scopes: ["haben:lohn"] }, new Date(), actor);
     const liste = (await (await rpc(token, "tools/list")).json()) as { result: { tools: { name: string; annotations: { readOnlyHint: boolean } }[] } };
     expect(liste.result.tools.find((t) => t.name === "lohn")).toMatchObject({ annotations: { readOnlyHint: true } });
 
