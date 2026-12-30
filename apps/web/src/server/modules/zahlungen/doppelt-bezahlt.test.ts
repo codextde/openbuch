@@ -339,9 +339,11 @@ describe.skipIf(!testDatabaseUrl)("Nichts geht zweimal hinaus: jeder Weg, jedes 
           await expect(u.z.belegzahlungErfassen(ACTOR, { documentId: s.id, weg: bar, date: u.heute, amount: 10_000 }, u.heute)).rejects.toThrow();
     }
     if (art === "lohn" && !geht && ausgang !== "frage") {
-      const eingabe = { payslipIds: [s.id], bankAccountId: u.konto, executionDate: LOHN_AM };
+      // Gegen eine Datei hilft die Bestätigung, gegen Auftrag und Vermerk nicht
+      const trotzdem = ["Auftrag", "Termin", "Vermerk"].includes(weg);
+      const eingabe = { payslipIds: [s.id], bankAccountId: u.konto, executionDate: LOHN_AM, trotzdem };
       await expect(u.z.lohndateiErzeugen(ACTOR, eingabe, zeitpunkt(art))).rejects.toThrow();
-      await expect(u.z.lohnBarAuszahlen(ACTOR, { payslipId: s.id, date: LOHN_AM }, LOHN_AM)).rejects.toThrow();
+      await expect(u.z.lohnBarAuszahlen(ACTOR, { payslipId: s.id, date: LOHN_AM, trotzdem }, LOHN_AM)).rejects.toThrow();
     }
     if (tagFuer(art) === u.heute && ausgang !== "weg") {
       const code = u.z.zahlungGirocode(s.key);
