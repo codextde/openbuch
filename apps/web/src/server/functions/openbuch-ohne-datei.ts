@@ -4,12 +4,24 @@ import { z } from "zod";
 import { UserError } from "../errors.ts";
 import { authMiddleware } from "../middleware.ts";
 import { kleinunternehmerStand } from "../modules/auswertungen/index.ts";
-import { privatOffen, privatZahlen, privatZahlungSchema } from "../modules/bank/index.ts";
+import {
+  bauabzugBuchen,
+  bauabzugVorschlag,
+  offenerBeleg,
+  privatZahlen,
+  privatZahlungSchema,
+  verrechenbareBelege,
+  verrechnen,
+  verrechnungSchema,
+  zahlungSchema,
+  zahlungZuruecknehmen,
+} from "../modules/bank/index.ts";
 import { belegdateiAlsPdf, DocumentError, eigenbelegErfassen, getDauereinnahme, MAX_DOCUMENT_SIZE, ohneRechnungSchema } from "../modules/belege/index.ts";
 import { ownAccountsOverview } from "../modules/eigene-konten/index.ts";
 import { einnahmeErfassen, einnahmeSchema, minderbareEinnahmen, UmsatzgrenzeError } from "../modules/rechnungen/index.ts";
 import { listCustomerChoicesWithCountry, listGbrPartners, loadCompany } from "../modules/stammdaten/index.ts";
 import { verlangeRecht } from "../rechte/konto.ts";
+import { today } from "../today.ts";
 import { categoryOptions } from "./category-options.ts";
 
 /* Ausgaben und Einnahmen ohne Datei und Zahlungen über das private Konto */
@@ -82,16 +94,38 @@ export const einnahmeErfassenFn = createServerFn({ method: "POST" })
     }
   });
 
-/** Was zu einer Rechnung offen ist, für den Dialog „Privat bezahlt“; null, wenn nichts offen ist */
-export const getPrivatOffen = createServerFn({ method: "GET" })
+/** Was zu einer Rechnung offen ist und wie es sich begleichen lässt, für „Zahlung erfassen“; null, wenn nichts offen ist */
+export const getZahlungswege = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator(z.uuid())
   .handler(async ({ data }) => {
-    const [offen, { rechtsform }] = await Promise.all([privatOffen(data), loadCompany()]);
-    return offen && { ...offen, rechtsform, partners: rechtsform === "gbr" ? await listGbrPartners() : null };
+    const [beleg, { rechtsform }] = await Promise.all([offenerBeleg(data), loadCompany()]);
+    if (!beleg) return null;
+    const [gegenbelege, bauabzug, partners] = await Promise.all([
+      verrechenbareBelege(beleg),
+      bauabzugVorschlag(beleg),
+      rechtsform === "gbr" ? listGbrPartners() : null,
+    ]);
+    return { offen: beleg.offen, heute: today(), rechtsform, partners, gegenbelege, bauabzug };
   });
 
 export const privatZahlenFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(privatZahlungSchema)
   .handler(({ data, context }) => privatZahlen(context.user.id, data));
+
+export const verrechnenFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(verrechnungSchema)
+  .handler(({ data, context }) => verrechnen(context.user.id, data));
+
+export const bauabzugBuchenFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(zahlungSchema)
+  .handler(({ data, context }) => bauabzugBuchen(context.user.id, data));
+
+/** Private Zahlung, Verrechnung oder Bauabzugsteuer zurücknehmen; `data` ist die Zuordnung */
+export const zahlungZuruecknehmenFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.uuid())
+  .handler(({ data, context }) => zahlungZuruecknehmen(context.user.id, data));

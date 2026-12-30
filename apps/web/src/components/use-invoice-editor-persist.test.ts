@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ParsedLine } from "../lib/editor-lines.ts";
 import { deliveryValues } from "./DeliveryAddressFields.tsx";
+import { OHNE_EINBEHALT } from "../openbuch/belegangaben/einbehalt.ts";
 
 // Nur die Entwürfe, wie der Editor sie speichert: Server-Funktionen und Datenbank bleiben draußen
 const { finalizeInvoiceDraft, saveInvoiceDraft } = vi.hoisted(() => ({ finalizeInvoiceDraft: vi.fn(), saveInvoiceDraft: vi.fn() }));
@@ -50,6 +51,7 @@ const editor = (parsed: ParsedLine[], kind: "rechnung" | "angebot") =>
     quote: kind === "angebot",
     skonto: { stufen: [] },
     angaben: { title: null, dateKind: null },
+    einbehaltStand: { extras: OHNE_EINBEHALT },
     initial: { paymentTermDays: 14 },
     exchangeRate: "",
     deducted: [],

@@ -22,6 +22,7 @@ import type { ExternalReference } from "./external-reference.ts";
 import { insertDraft } from "./invoice-drafts.ts";
 import { InvoiceError } from "./invoice-error.ts";
 import type { Invoice } from "./invoices.ts";
+import { abrechnungNebenAbschlaegen, abziehbareAbschlaege } from "./openbuch/bestaetigung-abschlaege.ts";
 import { referencesFromConfirmation } from "./order-references.ts";
 import { confirmationInvoiceOfQuote, lockQuotes } from "./quote-billing.ts";
 import { LineDetailError } from "./quote-line-details.ts";
@@ -56,8 +57,11 @@ export async function invoicesOfConfirmation(confirmationId: string, quoteId: st
 /** Rahmen eines Rechnungsentwurfs zur Bestätigung: je Position bestätigt und von den übrigen Rechnungen und Entwürfen berechnet */
 export async function confirmationFrame(invoiceId: string) {
   const inv = schema.invoices;
-  const [invoice] = await db.select({ confirmationId: inv.orderConfirmationId, kind: inv.kind, status: inv.status }).from(inv).where(eq(inv.id, invoiceId));
-  if (!invoice?.confirmationId || invoice.kind !== "rechnung" || invoice.status !== "draft") return [];
+  const [invoice] = await db
+    .select({ confirmationId: inv.orderConfirmationId, kind: inv.kind, variant: inv.variant, status: inv.status })
+    .from(inv)
+    .where(eq(inv.id, invoiceId));
+  if (!invoice?.confirmationId || invoice.kind !== "rechnung" || invoice.variant === "abschlag" || invoice.status !== "draft") return [];
   const [{ order }, { final, drafts }] = await Promise.all([orderState(db, invoice.confirmationId), invoicedByPosition(db, invoice.confirmationId, invoiceId)]);
   return order.map((line) => ({
     position: line.position,
@@ -81,6 +85,8 @@ export interface ConfirmationInvoiceOptions {
   /** Fußtext; fehlt = Verweis auf die Bestätigung */
   note?: string;
   reference?: ExternalReference;
+  /** Schlussrechnung mit allem, was noch nicht berechnet ist; zieht die Abschläge der Bestätigung ab */
+  schluss?: boolean;
 }
 
 type Order = Awaited<ReturnType<typeof orderState>>["order"];
@@ -197,14 +203,68 @@ async function empfaengerDerBestaetigung(tx: Tx, confirmation: { id: string; quo
   return confirmation.quoteId ? geltenderEmpfaenger({ quoteId: confirmation.quoteId }, tx) : empfaengerAusKaeufer(confirmation.document.buyer);
 }
 
+/** Gesperrte Bestätigung mit ihrem Angebot; die Bestätigung bleibt, wie sie ist */
+export async function gesperrteBestaetigung(tx: Tx, confirmationId: string) {
+  // ponytail: eine Sperre für alle Bestätigungen, Rechnungen dazu entstehen selten gleichzeitig
+  await lockConfirmationBilling(tx);
+  const { confirmation: gespeichert, order } = await orderState(tx, confirmationId);
+  const confirmation = { ...gespeichert, contactId: await kontaktIdZumBeleg(gespeichert, tx) };
+  return { gespeichert, confirmation, order, quote: await lockedQuote(tx, confirmation.quoteId, confirmationId) };
+}
+
+/** Alles am Rechnungsentwurf zur Bestätigung außer Leistungszeitraum, Gesamtrabatt und Positionen */
+export async function entwurfZurBestaetigung(
+  tx: Tx,
+  { gespeichert, confirmation, quote }: Pick<Awaited<ReturnType<typeof gesperrteBestaetigung>>, "gespeichert" | "confirmation" | "quote">,
+  today: string,
+  options: Pick<ConfirmationInvoiceOptions, "note" | "deliveryAddress" | "payment"> = {},
+) {
+  const doc = confirmation.document;
+  const company = await loadCompany(tx);
+  const [contact] = confirmation.contactId ? await tx.select().from(schema.contacts).where(eq(schema.contacts.id, confirmation.contactId)) : [];
+  const t = texts(doc.language ?? "de");
+  const contactPersonId =
+    quote?.contactPersonId && (await contactPersonProblem(tx, quote.contactId, quote.contactPersonId)) === null ? quote.contactPersonId : null;
+  // Das Markenprofil des Angebots, ohne Angebot das der Bestätigung (#245)
+  const uebernommen = await uebernommenesMarkenprofil(tx, quote ?? { letterheadProfileId: null, seller: doc.seller });
+  // Gibt es das nicht mehr, gilt das des Kunden, für Gestaltung und Kopftext dasselbe
+  const letterheadProfileId = uebernommen === undefined ? (contact?.letterheadProfileId ?? null) : uebernommen;
+  const { extras, ...zahlung } = zahlungAus(doc.paymentTerm, company, contact);
+  return {
+    contactId: confirmation.contactId,
+    empfaenger: await empfaengerDerBestaetigung(tx, gespeichert),
+    contactPersonId,
+    ...(quote ? { bankverbindungId: await uebernommeneBankverbindung(tx, quote) } : {}),
+    letterheadProfileId,
+    issueDate: today,
+    ...zahlung,
+    extras: { ...extras, dateKind: doc.dateKind ?? null },
+    format: contact?.defaultFormat ?? (contact?.leitwegId ? "xrechnung-cii" : company.defaultFormat),
+    intro: quote
+      ? (await fortgefuehrteTexte(mitVorlage(quote), "rechnung", letterheadProfileId, tx)).intro
+      : (await standardTexte("rechnung", letterheadProfileId, tx)).kopf,
+    note: options.note ?? (await hinweisMitBezug(t.fromConfirmation(confirmation.number, t.date(confirmation.issueDate)), letterheadProfileId, tx)),
+    ...referencesFromConfirmation(confirmation, contact),
+    taxTreatment: doc.taxTreatment ?? "regulaer",
+    exemptionReason: doc.exemptionReason ?? "",
+    taxDetails: quote?.taxDetails ?? doc.taxDetails ?? null,
+    priceMode: doc.priceMode ?? "netto",
+    groupedNumbering: doc.groupedNumbering ?? false,
+    deliveryAddress: options.deliveryAddress === undefined ? (doc.deliveryAddress ?? null) : options.deliveryAddress,
+    language: doc.language ?? "de",
+    currency: doc.currency ?? "EUR",
+    ...options.payment,
+  } satisfies Partial<DraftInput>;
+}
+
 /** Rechnungsentwurf zur Auftragsbestätigung; die Bestätigung bleibt, wie sie ist */
 export async function confirmationToInvoice(actor: string, confirmationId: string, today: string, options: ConfirmationInvoiceOptions = {}): Promise<Invoice> {
   return withActor(actor, async (tx) => {
-    // ponytail: eine Sperre für alle Bestätigungen, Rechnungen dazu entstehen selten gleichzeitig
-    await lockConfirmationBilling(tx);
-    const { confirmation: gespeichert, order } = await orderState(tx, confirmationId);
-    const confirmation = { ...gespeichert, contactId: await kontaktIdZumBeleg(gespeichert, tx) };
-    const quote = await lockedQuote(tx, confirmation.quoteId, confirmationId);
+    const gesperrt = await gesperrteBestaetigung(tx, confirmationId);
+    const { confirmation, order } = gesperrt;
+    const abschlaege = await abziehbareAbschlaege(tx, confirmation);
+    const abschlagProblem = abrechnungNebenAbschlaegen(abschlaege.length, options.schluss ?? false);
+    if (abschlagProblem) throw new ConfirmationInvoiceError(abschlagProblem);
     const invoiced = await invoicedByPosition(tx, confirmationId);
     // Menge und Zeitraum aus denselben Zeilen, sonst passten sie nach einem gleichzeitigen Storno nicht zusammen
     const deliveries = options.scope === "geliefert" && !options.quantities ? await deliveriesOfConfirmation(tx, confirmationId) : null;
@@ -220,47 +280,17 @@ export async function confirmationToInvoice(actor: string, confirmationId: strin
     const discountProblem = fixedDiscountProblem(order, chosen, doc, firstInvoice);
     if (discountProblem) throw new ConfirmationInvoiceError(discountProblem);
 
-    const company = await loadCompany(tx);
-    const [contact] = confirmation.contactId ? await tx.select().from(schema.contacts).where(eq(schema.contacts.id, confirmation.contactId)) : [];
-    const t = texts(doc.language ?? "de");
     const lines = linesWithDetails(
       // Überschrift und Zwischensumme einer nicht berechneten Position gehen auf die übrigen über (#2084)
       keepLayout(order, (line) => chosen.has(line.position)),
       options.lineDetails ?? [],
     );
-    const contactPersonId =
-      quote?.contactPersonId && (await contactPersonProblem(tx, quote.contactId, quote.contactPersonId)) === null ? quote.contactPersonId : null;
-    // Das Markenprofil des Angebots, ohne Angebot das der Bestätigung (#245)
-    const uebernommen = await uebernommenesMarkenprofil(tx, quote ?? { letterheadProfileId: null, seller: doc.seller });
-    // Gibt es das nicht mehr, gilt das des Kunden, für Gestaltung und Kopftext dasselbe
-    const letterheadProfileId = uebernommen === undefined ? (contact?.letterheadProfileId ?? null) : uebernommen;
-    const { extras, ...zahlung } = zahlungAus(doc.paymentTerm, company, contact);
     const input: DraftInput = {
-      contactId: confirmation.contactId,
-      empfaenger: await empfaengerDerBestaetigung(tx, gespeichert),
-      contactPersonId,
-      ...(quote ? { bankverbindungId: await uebernommeneBankverbindung(tx, quote) } : {}),
-      letterheadProfileId,
-      issueDate: today,
-      ...servicePeriod(doc, invoiced, chosen, deliveries),
-      ...zahlung,
-      extras: { ...extras, dateKind: doc.dateKind ?? null },
-      format: contact?.defaultFormat ?? (contact?.leitwegId ? "xrechnung-cii" : company.defaultFormat),
-      intro: quote
-        ? (await fortgefuehrteTexte(mitVorlage(quote), "rechnung", letterheadProfileId, tx)).intro
-        : (await standardTexte("rechnung", letterheadProfileId, tx)).kopf,
-      note: options.note ?? (await hinweisMitBezug(t.fromConfirmation(confirmation.number, t.date(confirmation.issueDate)), letterheadProfileId, tx)),
-      ...referencesFromConfirmation(confirmation, contact),
-      taxTreatment: doc.taxTreatment ?? "regulaer",
-      exemptionReason: doc.exemptionReason ?? "",
-      taxDetails: quote?.taxDetails ?? doc.taxDetails ?? null,
-      priceMode: doc.priceMode ?? "netto",
-      groupedNumbering: doc.groupedNumbering ?? false,
-      deliveryAddress: options.deliveryAddress === undefined ? (doc.deliveryAddress ?? null) : options.deliveryAddress,
-      language: doc.language ?? "de",
-      currency: doc.currency ?? "EUR",
+      ...(await entwurfZurBestaetigung(tx, gesperrt, today, options)),
+      // Wie die Schlussrechnung zum Angebot: Der Zeitraum ist geplant, den Tag der Schlussleistung trägt man vor dem Festschreiben ein
+      ...(options.schluss ? { serviceFrom: today, serviceTo: null } : servicePeriod(doc, invoiced, chosen, deliveries)),
+      ...(options.schluss ? { variant: "schluss", deducts: abschlaege.map((a) => a.id) } : {}),
       discount: doc.discount ?? null,
-      ...options.payment,
       lines: lines.map((line) => ({
         description: line.description,
         detail: line.detail,

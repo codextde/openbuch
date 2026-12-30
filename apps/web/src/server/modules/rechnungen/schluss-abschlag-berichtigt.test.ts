@@ -198,7 +198,7 @@ describe.skipIf(!testDatabaseUrl)("Schlussrechnung nach berichtigter Abschlagsre
       const neu = await schlussEntwurf([a.id]);
       expect(neu.gross).toBe(232_650);
       // Die GmbH hat die Leistung schon gebucht, ihr Ersatz darf keine Beträge ändern (advance-procedure.ts, #750)
-      if (rechtsform === "gmbh") await expect(fest(neu.id)).rejects.toThrow(/Korrektur ist vor einem Ersatz fachlich zu klären/);
+      if (rechtsform === "gmbh") await expect(fest(neu.id)).rejects.toThrow(/Beträge je Steuersatz stimmen nicht mit der bisherigen Schlussrechnung überein/);
       else expect((await fest(neu.id)).gross).toBe(232_650);
     },
     60_000,

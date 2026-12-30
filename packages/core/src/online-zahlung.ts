@@ -18,6 +18,7 @@ export const ONLINE_HINDERNISSE = {
   schon_bezahlt: "Die Rechnung ist als bereits bezahlt ausgestellt.",
   waehrung: "Online bezahlen lassen sich nur Rechnungen in Euro.",
   bezahlt: "Es ist nichts mehr offen.",
+  einbehalt: "Offen ist nur noch der Sicherheitseinbehalt, und der ist noch nicht fällig.",
   zu_klein: "Online bezahlen geht ab 0,50 €.",
 } as const;
 export type OnlineHindernis = keyof typeof ONLINE_HINDERNISSE;
@@ -31,6 +32,8 @@ export interface OnlineRechnung {
   gross: Cents;
   /** Was der Kunde schuldet: der offene Betrag nach offenen Korrekturen */
   offen: Cents;
+  /** Teil davon, der als Sicherheitseinbehalt erst später fällig ist */
+  einbehalt?: Cents;
 }
 
 export function onlineHindernis(r: OnlineRechnung): OnlineHindernis | null {
@@ -41,7 +44,9 @@ export function onlineHindernis(r: OnlineRechnung): OnlineHindernis | null {
   if (r.paymentMethod !== "ueberweisung") return "schon_bezahlt";
   if (r.currency !== "EUR") return "waehrung";
   if (r.offen <= 0) return "bezahlt";
-  return r.offen < ONLINE_MINDESTBETRAG ? "zu_klein" : null;
+  const jetzt = r.offen - (r.einbehalt ?? 0);
+  if (jetzt <= 0) return "einbehalt";
+  return jetzt < ONLINE_MINDESTBETRAG ? "zu_klein" : null;
 }
 
 export interface OnlineZahlbetrag {

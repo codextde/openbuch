@@ -43,6 +43,7 @@ export function useEditorAbschnitte({
   runAction: Aktion;
 }) {
   const [offen, setOffen] = useState<Record<EditorAbschnitt, boolean>>(() => ({
+    korrektur: true,
     zahlung: false,
     steuer: steuerOffen,
     bezug: false,

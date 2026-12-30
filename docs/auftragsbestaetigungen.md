@@ -24,13 +24,14 @@ Du legst sie an:
     - Übernommen werden die Auswahl des Kunden, Preise, Rabatte und Lieferanschrift, auf Wunsch der Zahlungsplan.
     - Das Belegdatum liegt frühestens am Tag der Annahme.
     - Zu einem Angebot kann es mehrere geben, auch über [einzelne Positionen und Teilmengen](#positionen-und-teilmengen-bestätigen).
+- als **Kopie** einer früheren mit **Kopieren** im Menü `⋯` oder am Beleg: Kunde, Positionen, Preise, Rabatte und Umsatzsteuer sind übernommen, Leistungszeit und Bestellnummer nicht. In fremder Währung oder mit der Umsatzsteuer eines anderen EU-Lands kopierst du stattdessen das Angebot.
 - über die [REST-API](api-angebote.md#auftragsbestätigungen).
 
 Außerdem gibt es bei einem angenommenen Angebot die **Auftragsbestätigung (PDF)** auf Abruf, mit den Positionen nach der Auswahl des Kunden, datiert auf den Tag der Annahme.
 
 Sie entsteht bei jedem Abruf neu, bucht nichts und nimmt Firma und Kunde aus dem aktuellen Stand ([Pflichtangaben](rechnungen-festschreiben.md#pflichtangaben-einer-gmbh-oder-ug)).
 
-In der Liste haben Auftragsbestätigungen **PDF herunterladen**, **Drucken** und, wo der Browser es kann, [**Teilen**](rechnungen-liste.md#teilen). [Per E-Mail](versand-dateien.md#auftragsbestätigung-und-lieferschein) sendest du sie auf ihrer Seite.
+In der Liste haben Auftragsbestätigungen **PDF herunterladen**, **Drucken** und, wo der Browser es kann, [**Teilen**](rechnungen-liste.md#teilen). [Per E-Mail](versand-dateien.md#auftragsbestätigung-und-lieferschein) sendest du sie auf ihrer Seite. Erledigte [archivierst](belege-archivieren.md) du.
 
 ## Positionen und Teilmengen bestätigen
 
@@ -50,6 +51,8 @@ Ersetzt eine neue eine frühere, etwa 8 statt 5 Lizenzen, rechne nur die neue ab
 ## Rechnungen zur Auftragsbestätigung
 
 Unter **Rechnungen** an der festgeschriebenen Auftragsbestätigung legt **Rechnung erstellen** einen Rechnungsentwurf über alles an, was noch auf keiner Rechnung steht; **Nur Geliefertes berechnen** im Menü daneben nimmt je Position nur, was festgeschriebene Lieferscheine geliefert haben.
+
+In Teilen rechnest du dort mit **Abschlagsrechnung** und **Schlussrechnung** ab, auch nach dem Zahlungsplan des Angebots ([Aus der Auftragsbestätigung abrechnen](rechnungen-bau.md#aus-der-auftragsbestätigung-abrechnen)).
 
 Eine Integration legt solche Entwürfe über die [REST-API](api-angebote.md#rechnung-zur-auftragsbestätigung) an.
 

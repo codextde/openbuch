@@ -1,6 +1,9 @@
 import { tabTitel } from "../../../lib/tab-titel.ts";
 import { formatCurrency, inCentRange } from "@haben/core";
 import { Link, createFileRoute } from "@tanstack/react-router";
+import { useArchivieren } from "../../../openbuch/belegarchiv/Archivieren.tsx";
+import { AllesArchiviert, ArchivMarke, ArchivZeile } from "../../../openbuch/belegarchiv/ArchivZeile.tsx";
+import { anzahlDerListe } from "../../../openbuch/belegarchiv/arten.ts";
 import { RechtLink } from "../../../openbuch/rechte/use-recht.tsx";
 import { useServerFn } from "@tanstack/react-start";
 
@@ -23,7 +26,7 @@ import { Icon } from "../../../components/Icon.tsx";
 import { menueGruppe } from "../../../lib/menue-gruppe.ts";
 
 export const Route = createFileRoute("/_app/angebote/")({
-  validateSearch: z.object({ suche: z.optional(textInAdresse(z.string())) }),
+  validateSearch: z.object({ suche: z.optional(textInAdresse(z.string())), archiv: z.optional(z.literal(true)) }),
   loader: () => getQuotes(),
   head: () => ({ meta: [{ title: tabTitel("Angebote") }], links: [{ rel: "stylesheet", href: aktionenStyles }] }),
   component: QuotesPage,
@@ -31,23 +34,32 @@ export const Route = createFileRoute("/_app/angebote/")({
 
 const ladeTextTreffer = (suche: string) => getQuoteTextHits({ data: { suche } });
 
-/** Menü ⋯ eines eigenen Angebots: Öffnen, Kopieren und beim Entwurf „Entwurf löschen“ */
-function angebotMenue(quote: { id: string; number: string | null }, duplizieren: () => void, loeschen: () => void): ActionMenuItem[] {
+/** Menü ⋯ eines eigenen Angebots: Öffnen, Kopieren, Archivieren und beim Entwurf „Entwurf löschen“ */
+function angebotMenue(
+  quote: { id: string; number: string | null },
+  { duplizieren, loeschen, archivieren }: { duplizieren: () => void; loeschen: () => void; archivieren: ActionMenuItem[] },
+): ActionMenuItem[] {
   return [
     { key: "open", label: quote.number ? "Öffnen" : "Entwurf öffnen", icon: "quote", href: `/angebote/${quote.id}` },
     { key: "duplicate", label: "Kopieren", icon: "plus", onSelect: duplizieren },
+    ...archivieren,
     ...(quote.number ? [] : [entwurfLoeschenPunkt(loeschen)]),
   ];
 }
 
 function QuotesPage() {
-  const quotes = Route.useLoaderData();
-  const { suche } = Route.useSearch();
+  const alle = Route.useLoaderData();
+  const { suche, archiv = false } = Route.useSearch();
   const navigate = Route.useNavigate();
-  const [query, setQuery] = useTextInAdresse(suche, (suche) => void navigate({ search: { suche }, replace: true, resetScroll: false }));
+  const [query, setQuery] = useTextInAdresse(
+    suche,
+    (suche) => void navigate({ search: { suche, archiv: archiv || undefined }, replace: true, resetScroll: false }),
+  );
   const copyQuote = useServerFn(copyQuoteFn);
   const deleteQuote = useServerFn(removeQuoteDraft);
-  const { busy, notice, run } = useAction();
+  const action = useAction();
+  const { busy, notice, run } = action;
+  const archivieren = useArchivieren("angebot", run);
   const onDuplicate = (id: string) =>
     void run(async () => {
       const draft = await copyQuote({ data: id });
@@ -56,8 +68,11 @@ function QuotesPage() {
   const loeschen = useEntwurfLoeschen((id) => deleteQuote({ data: id }), run);
   const needle = query.trim().toLowerCase();
   const range = parseSuchbetrag(query);
+  // Eine Suche findet auch Archivierte
+  const archivierte = alle.filter((quote) => !quote.imported && quote.archiviert);
+  const quotes = archiv ? archivierte : needle ? alle : alle.filter((quote) => quote.imported || !quote.archiviert);
   // Positionen, Einleitung und Hinweis durchsucht der Server (#2075)
-  const nachText = useTextTreffer(query, ladeTextTreffer, quotes);
+  const nachText = useTextTreffer(query, ladeTextTreffer, alle);
   const shown = needle
     ? quotes.filter(
         (quote) =>
@@ -66,7 +81,7 @@ function QuotesPage() {
           [quote.number, quote.customer, quote.imported ? null : quote.contactName].some((v) => v?.toLowerCase().includes(needle)),
       )
     : quotes;
-  const offen = quotes.flatMap((q) => (!q.imported && q.listStatus === "offen" ? [q] : []));
+  const offen = alle.flatMap((q) => (!q.imported && !q.archiviert && q.listStatus === "offen" ? [q] : []));
   // Je Währung eine Summe, ohne Umrechnung: Ein Angebot in CHF zählt nicht in die Euro-Summe (#2063)
   const offenSummen = [...new Set(offen.map((q) => q.currency))].sort().map((currency) =>
     formatCurrency(
@@ -95,14 +110,21 @@ function QuotesPage() {
           {offen.length} {offen.length === 1 ? "Angebot wartet" : "Angebote warten"} auf Antwort, zusammen {offenSummen.join(" und ")} netto.
         </p>
       )}
-      {quotes.length > 0 && (
-        <FilterLeiste label="Angebote filtern" zaehler={zaehlerText(shown.length, quotes.length, ["Angebot", "Angebote", "Angeboten"])}>
+      {alle.length > 0 && (
+        <FilterLeiste
+          label="Angebote filtern"
+          zaehler={zaehlerText(
+            shown.length,
+            anzahlDerListe({ alle: alle.length, archiviert: archivierte.length }, { archiv, mitArchivierten: needle !== "" }),
+            ["Angebot", "Angebote", "Angeboten"],
+          )}
+        >
           <FilterSuche label="Angebote durchsuchen" placeholder="Suchen: Nummer, Kunde oder Text" value={query} onChange={setQuery} />
         </FilterLeiste>
       )}
       <NoticeBanner notice={notice} />
       <section className="card" aria-label="Angebotsliste">
-        {quotes.length === 0 && !query ? (
+        {alle.length === 0 && !query ? (
           <>
             <p className="muted" style={{ margin: 0 }}>
               Hier stehen die Angebote, die du an Kunden schreibst.
@@ -111,6 +133,8 @@ function QuotesPage() {
               Neues Angebot
             </RechtLink>
           </>
+        ) : quotes.length === 0 ? (
+          <AllesArchiviert art="angebot" archiv={archiv} />
         ) : shown.length === 0 ? (
           <p className="muted" style={{ margin: 0 }}>
             Kein Angebot passt zu „{query}“.{" "}
@@ -150,7 +174,10 @@ function QuotesPage() {
                 <div key={quote.id} className="doc-wrap">
                   <Link to="/angebote/$id" params={{ id: quote.id }} className="table-row invoice-cols">
                     <div className="mono small">{quote.number ?? "–"}</div>
-                    <div>{quote.customer}</div>
+                    <div>
+                      {quote.customer}
+                      {quote.archiviert && !archiv && <ArchivMarke />}
+                    </div>
                     <div className="muted small">{formatDate(quote.validUntil)}</div>
                     <div className="num">{formatCurrency(quote.gross, quote.currency)}</div>
                     <div>
@@ -168,11 +195,11 @@ function QuotesPage() {
                     pdfUrl={quote.number ? `/api/angebot/${quote.id}` : `/api/entwurf/angebot/${quote.id}`}
                     teilen={quote.number ? [`/api/angebot/${quote.id}`] : undefined}
                     busy={busy}
-                    items={angebotMenue(
-                      quote,
-                      () => onDuplicate(quote.id),
-                      () => loeschen.fragen({ id: quote.id, kunde: quote.customer }),
-                    )}
+                    items={angebotMenue(quote, {
+                      duplizieren: () => onDuplicate(quote.id),
+                      loeschen: () => loeschen.fragen({ id: quote.id, kunde: quote.customer }),
+                      archivieren: archivieren.punkt({ ...quote, nummer: quote.number }),
+                    })}
                   />
                 </div>
               ),
@@ -180,6 +207,8 @@ function QuotesPage() {
           </div>
         )}
       </section>
+      {alle.length > 0 && <ArchivZeile art="angebot" anzahl={archivierte.length} archiv={archiv} action={action} />}
+      {archivieren.dialog}
       <EntwurfLoeschenDialog loeschen={loeschen}>
         Der Entwurf{loeschen.entwurf?.kunde ? ` für ${loeschen.entwurf.kunde}` : ""} wird endgültig entfernt. Das lässt sich nicht rückgängig machen.
       </EntwurfLoeschenDialog>

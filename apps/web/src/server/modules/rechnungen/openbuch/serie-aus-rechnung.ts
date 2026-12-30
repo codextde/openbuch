@@ -45,7 +45,7 @@ async function eigenesSkonto({ contactId, paymentTermDays, paymentMethod, skonto
 }
 
 /** Was die Vorlage anders macht als die Rechnung; steht über dem Formular */
-function hinweise(invoice: Invoice, alle: readonly InvoiceLine[], abweichung: number, anhaenge: readonly { filename: string }[]): string[] {
+function hinweise(invoice: Invoice, einbehalt: boolean, alle: readonly InvoiceLine[], abweichung: number, anhaenge: readonly { filename: string }[]): string[] {
   const rabatt =
     invoice.discountPercent !== null || invoice.discountAmount !== null || alle.some((l) => l.discountPercent !== null || l.discountAmount !== null);
   return [
@@ -53,6 +53,7 @@ function hinweise(invoice: Invoice, alle: readonly InvoiceLine[], abweichung: nu
       `Der Rabatt steckt in den Einzelpreisen, eine Vorlage kennt keinen eigenen.${abweichung === 0 ? "" : " Die Summe weicht dadurch um einzelne Cent ab."}`,
     alle.some((l) => l.kaution) && "Die Kaution fehlt, sie fällt nur einmal an.",
     alle.some((l) => l.ownAccountId) && "Eigene Erlöskonten der Positionen übernimmt die Vorlage nicht, sie buchen auf das Standardkonto.",
+    einbehalt && "Der Sicherheitseinbehalt gilt nur für diese Rechnung, die Vorlage kennt keinen.",
     invoice.deliveryAddress !== null && "Die Lieferanschrift übernimmt die Vorlage nicht.",
     anhaenge.length > 0 &&
       `Mit dem Anlegen hängt an der Vorlage und an jeder Rechnung daraus: ${anhaenge.map((a) => a.filename).join(", ")}. Was nur zu dieser Rechnung gehört, nimm danach dort heraus.`,
@@ -120,5 +121,10 @@ export async function rechnungsTemplate(invoiceId: string, today: string) {
       }),
     ),
   };
-  return { invoiceId, number: invoice.number, hinweise: [...hinweise(invoice, alle, abweichung, anhaenge), ...ersetzungen(ersetzt)], vorlage };
+  return {
+    invoiceId,
+    number: invoice.number,
+    hinweise: [...hinweise(invoice, angaben.retentionDue !== null, alle, abweichung, anhaenge), ...ersetzungen(ersetzt)],
+    vorlage,
+  };
 }

@@ -6,6 +6,6 @@ Firmenportal für [Haben](https://github.com/Speicherstadt/haben), die selbst ge
 - Kein Proxy: Die Instanz meldet beim selben Anmeldedienst selbst an.
 - Die Gruppe der Steuerberatung zählt nur, wenn sie in der Firmenliste steht. So sieht eine Kanzlei alle Mandanten, die OpenBuch nutzen.
 
-Einrichtung: [Installation › Firmenportal](https://haben.app/installation-firmenportal.html#firmenportal), Vorlagen in [`deploy/firmenportal`](https://github.com/Speicherstadt/haben/tree/main/deploy/firmenportal).
+Einrichtung: [Installation › Firmenportal](https://github.com/codextde/openbuch/blob/main/docs/installation-firmenportal.md#firmenportal), Vorlagen in [`deploy/firmenportal`](https://github.com/codextde/openbuch/tree/main/deploy/firmenportal).
 
 Die Tags folgen Haben (`:latest`, `:0.2`, `:0.2.0`, `:next`).

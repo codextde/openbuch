@@ -130,9 +130,9 @@ const gemeldet = new Map<string, string>();
  */
 async function kandidatenVon(eingaenge: Awaited<ReturnType<typeof offeneEingaenge>>) {
   const [items, own] = await Promise.all([openItems(), ownAccounts()]);
-  // Nur ein genau offener Betrag kommt in Frage; ein Shop hat sonst Tausende Eingänge ohne Rechnung in Haben, und jeder
+  // Nur ein genau offener oder gerade fälliger Betrag kommt in Frage; ein Shop hat sonst Tausende Eingänge ohne Rechnung in Haben, und jeder
   // liefe gegen alle offenen Posten
-  const betraege = new Set(items.map((item) => item.open));
+  const betraege = new Set(items.flatMap((item) => [item.open, ...(item.faelligeTeile ?? [])]));
   const umsaetze = eingaenge.filter((umsatz) => betraege.has(umsatz.open));
   if (umsaetze.length === 0) return null;
   // Vorauswahl mit einem Stand für alle; gebucht wird je Umsatz am neu berechneten Vorschlag

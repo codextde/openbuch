@@ -14,7 +14,7 @@ metadata:
     {{- include "haben.labels" . | nindent 4 }}
 data:
   # Läuft nur beim ersten Start in ein leeres Volume: legt die App-Rolle an, wie createuser in
-  # https://haben.app/installation-konfiguration.html#getrennte-datenbankrollen
+  # https://github.com/codextde/openbuch/blob/main/docs/installation-konfiguration.md#getrennte-datenbankrollen
   app-rolle.sh: |
     psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v pw="$APP_PASSWORD" <<'SQL'
     CREATE ROLE haben_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD :'pw';

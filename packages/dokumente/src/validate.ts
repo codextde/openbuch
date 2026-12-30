@@ -58,7 +58,9 @@ export function validateForFormat(doc: InvoiceDocument): string[] {
   if (!istOss(doc.taxTreatment ?? "regulaer") && doc.totals.taxes.some((t) => t.rate !== 1900 && t.rate !== 700 && t.rate !== 0)) {
     problems.push("Nur Steuersätze 19 %, 7 % und 0 % werden unterstützt");
   }
-  if (isCreditNote(doc) && !doc.corrects) problems.push("Bezug zur ursprünglichen Rechnung fehlt");
+  // Eine Korrektur für Bonus oder Jahresrabatt nennt mehrere Rechnungen oder nur den Zeitraum
+  const ohneRechnung = doc.kind === "korrektur" && (doc.concerns?.length || doc.serviceFrom || doc.serviceTo);
+  if (isCreditNote(doc) && !doc.corrects && !ohneRechnung) problems.push("Bezug zur ursprünglichen Rechnung fehlt");
   problems.push(
     ...treatmentIssues(
       doc.taxTreatment ?? "regulaer",

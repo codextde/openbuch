@@ -151,7 +151,7 @@ export function orderReferencesOf(row: ReferenceColumns): OrderReferences {
  */
 export async function deliveryNoteContent(
   q: Db | Tx,
-  kind: "auftragsbestaetigung" | "rechnung" | null,
+  kind: "auftragsbestaetigung" | "angebot" | "rechnung" | null,
   base: Omit<DeliverySource, "number" | "issueDate"> & Partial<Pick<DeliverySource, "number" | "issueDate">>,
   note: string,
 ) {

@@ -15,10 +15,11 @@ type Props = {
   /** Warum sich die Rechnung nicht korrigieren lässt; null = frei */
   gesperrt?: string | null;
   onCancel: () => void;
-  onCorrect: (selection?: CorrectionSelection) => void;
+  /** Fehlt an einer Korrektur ohne Rechnung: Sie lässt sich nur stornieren */
+  onCorrect?: (selection?: CorrectionSelection) => void;
 };
 
-function KorrekturKnopf({ busy, positionen, waehrung, preise, rest, gesperrt, onCorrect }: Props) {
+function KorrekturKnopf({ busy, positionen, waehrung, preise, rest, gesperrt, onCorrect }: Props & Required<Pick<Props, "onCorrect">>) {
   const [auswahl, setAuswahl] = useState(false);
   const anlegen = (
     <button type="button" className="btn" onClick={() => onCorrect()} disabled={busy || !!gesperrt} aria-describedby="amend-correct-hint">
@@ -71,7 +72,7 @@ function korrekturHinweis({ art, rest, gesperrt, positionen }: Props) {
  * tut, und gehört per aria-describedby dazu; die Namen der Knöpfe bleiben (E2E, Suchwörter).
  */
 export function KorrekturAktionen(props: Props) {
-  const { busy, onCancel } = props;
+  const { busy, onCancel, onCorrect } = props;
   return (
     <div className="actions">
       <div className="korrektur-aktion">
@@ -79,16 +80,18 @@ export function KorrekturAktionen(props: Props) {
           Stornieren
         </button>
         <p id="amend-cancel-hint" className="field-hint">
-          Hebt die {belegartWorte(props.art).wort} ganz auf: Es entsteht eine Stornorechnung mit neuer Nummer. Festgeschriebene Korrekturen werden mit
-          storniert.
+          Hebt die {onCorrect ? belegartWorte(props.art).wort : "Korrektur"} ganz auf: Es entsteht eine Stornorechnung mit neuer Nummer.
+          {onCorrect && " Festgeschriebene Korrekturen werden mit storniert."}
         </p>
       </div>
-      <div className="korrektur-aktion">
-        <KorrekturKnopf {...props} />
-        <p id="amend-correct-hint" className="field-hint">
-          {korrekturHinweis(props)}
-        </p>
-      </div>
+      {onCorrect && (
+        <div className="korrektur-aktion">
+          <KorrekturKnopf {...props} onCorrect={onCorrect} />
+          <p id="amend-correct-hint" className="field-hint">
+            {korrekturHinweis(props)}
+          </p>
+        </div>
+      )}
     </div>
   );
 }

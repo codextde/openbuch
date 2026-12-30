@@ -10,7 +10,7 @@ So rechnest du einen Auftrag in Teilen ab oder versteuerst eine Zahlung, die vor
 
 ## Abschlags- und Schlussrechnung
 
-Bei größeren Aufträgen rechnest du in Teilen ab: zuerst Abschlagsrechnungen, am Ende eine Schlussrechnung über alles.
+Bei größeren Aufträgen rechnest du in Teilen ab: zuerst Abschlagsrechnungen, am Ende eine Schlussrechnung über alles. Was am Bau dazukommt, steht unter [Rechnungen am Bau](rechnungen-bau.md).
 
 1. **Abschlagsrechnung:** Neue Rechnung, unter **Rechnungsart, E-Rechnung und Sprache** bei **Rechnungsart** „Abschlagsrechnung“ wählen und den Teilbetrag als Position eintragen, z. B. „1. Abschlag 30 % gemäß Angebot AN-2026-004“.
 
@@ -52,7 +52,7 @@ Das Storno einer Schlussrechnung nimmt bei GmbH und UG die erbrachte Leistung ni
 - derselben Steuerbehandlung,
 - demselben Leistungstag und denselben Beträgen je Satz.
 
-Bisherige Zahlungen zählen auf den offenen Rest, das Storno eröffnet keine Erstattung. Ist die Schlussrechnung oder ein abgezogener Abschlag korrigiert, lehnt Haben den Ersatz ab.
+Bisherige Zahlungen zählen auf den offenen Rest, das Storno eröffnet keine Erstattung. Ist die Schlussrechnung korrigiert, lehnt Haben den Ersatz ab. Hast du nach dem Storno einen abgezogenen Abschlag gemindert, stell die Schlussrechnung über die geminderte Gesamtsumme: Der Rest muss derselbe bleiben.
 
 Eine echte Entgeltminderung braucht eine eigene, datierte [Korrektur](rechnungen-korrigieren.md) ([§ 17 Abs. 1 Satz 8 UStG](https://www.gesetze-im-internet.de/ustg_1980/__17.html)).
 
@@ -77,7 +77,7 @@ Kommt die Korrektur erst, wenn die Schlussrechnung schon als Entwurf gespeichert
 
 ### Abschlag ändern nach dem Abzug
 
-Eine abgezogene Abschlagsrechnung lässt sich erst stornieren oder korrigieren, wenn die Schlussrechnung storniert ist. GmbH und UG korrigieren stattdessen die Schlussrechnung: Nach einer Korrektur am Abschlag lehnt Haben den Ersatz ab (siehe [Schlussrechnung ersetzen](#schlussrechnung-ersetzen)).
+Eine abgezogene Abschlagsrechnung lässt sich erst stornieren oder korrigieren, wenn die Schlussrechnung storniert ist. GmbH und UG korrigieren besser die Schlussrechnung: Nach einer Korrektur am Abschlag geht der Ersatz nur über dieselbe Restsumme (siehe [Schlussrechnung ersetzen](#schlussrechnung-ersetzen)).
 
 ## Abschläge in Fremdwährung
 

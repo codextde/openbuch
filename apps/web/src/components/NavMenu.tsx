@@ -1,4 +1,5 @@
 import { Herkunft, QUELLCODE } from "../openbuch/Herkunft.tsx";
+import { HilfeLink } from "../openbuch/hilfe/HilfeLink.tsx";
 import { currentYear } from "@haben/core";
 import { Link, useRouteContext, useRouterState } from "@tanstack/react-router";
 import type { KeyboardEvent, ReactNode } from "react";
@@ -16,7 +17,6 @@ import { Icon } from "./Icon.tsx";
 import { Kuerzel } from "./Kuerzel.tsx";
 import { type FlyoutWeg, NavFlyout, weiter } from "./NavFlyout.tsx";
 import { ThemePicker } from "./ThemePicker.tsx";
-import { NewTabLink } from "./NewTabLink.tsx";
 
 /** Name eines Symbols der eingeklappten Leiste, beim Überfahren und mit Fokus (styles.css, .nav-tip); der Name für
  * Hilfstechnik steht im aria-label des Elements */
@@ -132,10 +132,7 @@ function NavAccountActions({ onSignOut }: { onSignOut: () => void }) {
   const { betreiber } = useRouteContext({ from: "/_app" });
   return (
     <>
-      <NewTabLink href="https://haben.app/" className="nav-link nav-foot-link">
-        <Icon name="docs" />
-        Dokumentation
-      </NewTabLink>
+      <HilfeLink />
       {/* AGPL § 13: Nutzer im Netz bekommen den Quellcode */}
       <a href={QUELLCODE} className="nav-link nav-foot-link">
         <Icon name="code" />

@@ -158,10 +158,7 @@ test("Prüfung und Betrieb: Kette und Prüfwert, installierte und eingesetzte Ve
       /^https:\/\/github\.com\/codextde\/openbuch\/releases\/tag\/v\d+\.\d+\.\d+/,
     );
     await card.getByText("So aktualisierst du").click();
-    await expect(card.getByRole("link", { name: "Docker Compose und Podman Quadlets" })).toHaveAttribute(
-      "href",
-      "https://haben.app/installation-updates.html#updates",
-    );
+    await expect(card.getByRole("link", { name: "Docker Compose und Podman Quadlets" })).toHaveAttribute("href", "/hilfe/installation-updates.html#updates");
   });
   await test.step("Eingesetzte Versionen: Verlauf und Versionshinweise anzeigen (#841)", async () => {
     const card = page.getByRole("region", { name: "Eingesetzte Versionen" });
@@ -195,7 +192,7 @@ test("Datenbankzugriff: tatsächliche Verbindungsrollen anzeigen, weitergehende 
       await expect(hinweis.locator('[data-icon="alert"]')).toHaveCount(1);
       await expect(hinweis.getByRole("link", { name: "Anleitung" })).toHaveAttribute(
         "href",
-        "https://haben.app/installation-konfiguration.html#getrennte-datenbankrollen",
+        "/hilfe/installation-konfiguration.html#getrennte-datenbankrollen",
       );
     }
     await expect(card.locator("input, textarea, select, button")).toHaveCount(0);

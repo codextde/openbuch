@@ -57,7 +57,7 @@ export async function renderFinal(
   const zahllink = await zahllinkFuerBlatt(tx, { ...invoice, gross: doc.totals.gross }, { number, buyer });
   // Der Nachweis entsteht vor dem XML, damit er mit „Anhänge in die E-Rechnung“ hineinkommt (#1279)
   const timesheet = await renderTimesheet(tx, invoice.id, doc, letterhead);
-  const supportingDocuments = invoice.attachmentsInEInvoice ? await eRechnungUnterlagen(tx, invoice.id, timesheet) : [];
+  const supportingDocuments = invoice.attachmentsInEInvoice ? await eRechnungUnterlagen(tx, invoice, timesheet) : [];
   const rendered = await withCustomLayout(
     "rechnung",
     letterhead,

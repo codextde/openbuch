@@ -6,6 +6,7 @@ import { withActor } from "../../db/actor.ts";
 import { bankNeutralizedSql, bankOpenAmountSql, bankPrivateMarkedSql } from "../../db/bank-open.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
 import { importGilt } from "../../db/openbuch/bankabgleich.ts";
+import { KONTEN_NUR_AN_DER_RECHNUNG } from "../../db/openbuch/konten-ohne-geld.ts";
 import { sha256Of } from "../../storage.ts";
 import { today } from "../../today.ts";
 import { gebundeneKonten, storeKonten } from "./abruf-bindung.ts";
@@ -81,6 +82,7 @@ async function andereQuelle(q: Tx | typeof db): Promise<Map<string, (name: strin
 async function kontoFuerEintrag(tx: Tx, accountId: string) {
   const [konto] = await tx.select().from(schema.bankAccounts).where(eq(schema.bankAccounts.id, accountId)).for("update");
   if (!konto || konto.excludedAt) throw new BankError("Das Konto ist ausgeschlossen oder nicht mehr vorhanden.");
+  if (KONTEN_NUR_AN_DER_RECHNUNG.includes(konto.id)) throw new BankError(NUR_AN_DER_RECHNUNG);
   const grund = (await andereQuelle(tx)).get(konto.id);
   if (grund) throw new BankError(grund(konto.name));
   // Ein Import deckt seinen Zeitraum ab, auch nach seinem letzten Umsatz (der Auszug belegt: bis dahin nichts weiter)
@@ -118,6 +120,9 @@ export async function umsatzAnlegen(
     .returning({ id: schema.bankTransactions.id });
   return transaction!.id;
 }
+
+/** Verrechnung und Bauabzugsteuer entstehen an der Rechnung, immer mit ihrer Zuordnung */
+const NUR_AN_DER_RECHNUNG = "Dieses Konto füllt OpenBuch mit „Zahlung erfassen“ an der Rechnung.";
 
 /** Trägt einen Umsatz ein; derselbe Eintrag (`id`) ein zweites Mal liefert den schon angelegten */
 export async function umsatzEintragen(actor: string, input: UmsatzEintragenInput): Promise<{ transactionId: string }> {
@@ -176,10 +181,11 @@ async function eintragZumUmsatz(tx: Tx, transactionId: string) {
 
 /**
  * Storniert einen von Hand eingetragenen Umsatz: Gegenzeile mit umgekehrtem Betrag am selben Buchungstag, damit der Saldo
- * an keinem Tag springt, und mit dem Original verrechnet. Beide gelten danach als erledigt, ohne Buchung.
+ * an keinem Tag springt, und mit dem Original verrechnet. Beide gelten danach als erledigt, ohne Buchung. Mit `laufend` in der
+ * Transaktion des Aufrufers.
  */
-export async function umsatzStornieren(actor: string, transactionId: string): Promise<{ transactionId: string }> {
-  return withActor(actor, async (tx) => {
+export async function umsatzStornieren(actor: string, transactionId: string, laufend?: Tx): Promise<{ transactionId: string }> {
+  const stornieren = async (tx: Tx) => {
     // Das Konto vor dem Umsatz sperren, wie ein Abruf. Ohne Prüfung der Quelle: Ein Storno berichtigt einen alten Eintrag,
     // auch wenn das Konto inzwischen eine andere Quelle hat
     const [konto] = await tx
@@ -207,7 +213,8 @@ export async function umsatzStornieren(actor: string, transactionId: string): Pr
     await tx.insert(schema.bankManualEntries).values({ id, transactionId: gegenzeile, reversesId: entry.id, createdBy: actor });
     await tx.insert(schema.bankNeutralizations).values({ transactionId, counterTransactionId: gegenzeile, note: STORNO_NOTIZ, createdBy: actor });
     return { transactionId: gegenzeile };
-  });
+  };
+  return laufend ? stornieren(laufend) : withActor(actor, stornieren);
 }
 
 export const fundstelleSchema = z.object({ transactionId: z.uuid(), reference: referenceSchema });

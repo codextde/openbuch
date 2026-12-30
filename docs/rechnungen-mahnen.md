@@ -32,7 +32,7 @@ Bei einer aus sevDesk übernommenen Rechnung zählt die Mahnstufe aus sevDesk mi
 
 Rechnungen, die ein eigener Dienst über die REST-API anlegt, kann er mit eigenem Recht auch selbst mahnen, nie aber, solange eine passende Zahlung im Bankabgleich auf ihre Zuordnung wartet ([Rechnungen mahnen](api-mahnen.md)).
 
-Gemahnt wird der volle offene Betrag, bei einer [Ratenzahlung](rechnungen-raten.md#ratenzahlung) nur, was an Raten fehlt.
+Gemahnt wird der volle offene Betrag, bei einer [Ratenzahlung](rechnungen-raten.md#ratenzahlung) nur, was an Raten fehlt, und bei einem [Sicherheitseinbehalt](rechnungen-bau.md#sicherheitseinbehalt) nur, was schon fällig ist.
 
 Das Schreiben nennt dann jede fehlende Rate mit ihrem Termin.
 
@@ -59,6 +59,7 @@ Im Formular legst du fest:
 - **Verbraucher:** Basiszinssatz plus 5 Prozentpunkte (§ 288 BGB).
 - **Zeitraum:** taggenau ab dem Tag nach der Fälligkeit bis heute, auf 365 Tage, auf den offenen Betrag.
 - **Raten:** auf jede fehlende ab dem vereinbarten Termin, auch wenn du den Rest früher fällig gestellt hast (§ 286 BGB).
+- **Sicherheitseinbehalt:** nie vor dem Tag, an dem er fällig ist.
 - **Voraussetzung:** nur mit Basiszinssatz in den Einstellungen.
 
 ### Vorschau und erstellen
@@ -133,7 +134,7 @@ Mit 7, 7 und 7 Tagen und je 10 Tagen Frist kommt die Zahlungserinnerung eine Woc
 Was ansteht, steht unter **Rechnungen › Mahnwesen › Mahnlauf** mit Empfänger, Stufe, Kosten und Summe. **Zu erledigen** auf der Übersicht nennt die Zahl. Wähle ab, was nicht hinausgehen soll, und sende den Rest gesammelt.
 
 - Gesendet wird mit den Texten und der E-Mail-Vorlage der Stufe, samt ihren [Anhängen](versand-dateien.md#anhänge-je-vorlage). Der Empfänger ist derselbe wie beim Mahnen von Hand: die Adresse für Mahnungen am Kunden, sonst die für Rechnungen.
-- Hinweise stehen an der Zeile. Nicht angehakt sind Mahnungen, die du dir erst ansehen sollst: Ihre Stufe wurde schon einmal zurückgenommen, sie gingen an eine Adresse, die weder die Rechnung bekommen hat noch am Kunden für Mahnungen eingetragen ist, oder die Rechnung oder letzte Mahnung kam [nicht an](rechnungen-versenden.md#nicht-zugestellt). Prüf dann die Adresse; nach **Abhaken** oder erneutem Senden geht es normal weiter.
+- Hinweise stehen an der Zeile. Nicht angehakt sind Mahnungen, die du dir erst ansehen sollst: Ihre Stufe wurde schon einmal zurückgenommen, sie gingen an eine Adresse, die weder die Rechnung bekommen hat noch am Kunden für Mahnungen eingetragen ist, nach einer Zahlung fehlen genau 15 % und der Kunde hat vielleicht [Bauabzugsteuer](rechnungen-zahlung-erfassen.md#bauabzugsteuer) einbehalten, oder die Rechnung oder letzte Mahnung kam [nicht an](rechnungen-versenden.md#nicht-zugestellt). Prüf dann die Adresse; nach **Abhaken** oder erneutem Senden geht es normal weiter.
 - Ist die [Kundenart](kontakte-felder.md) nicht geklärt, gelten die Regeln für Verbraucher. Auch das steht an der Zeile, mit Link zum Kunden.
 - Sind bei einem Kunden mehrere Rechnungen dran, bekommt er eine E-Mail mit allen Schreiben im Anhang, höchstens zehn. Ihr Text ist die Vorlage „Mehrere Mahnungen in einer E-Mail“.
 - An der Rechnung steht die Mahnung wie jede andere, mit dem Zusatz „von OpenBuch vorbereitet“.
