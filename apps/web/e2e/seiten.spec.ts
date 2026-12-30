@@ -56,6 +56,8 @@ async function routes(page: Page): Promise<[string, string | null][]> {
     ["ueberweisungen-vorlagen", "/ueberweisungen/vorlagen"],
     ["ueberweisungen-einstellungen", "/ueberweisungen/einstellungen"],
     ["pauschalen", "/pauschalen"],
+    ["reisekosten", "/reisekosten"],
+    ["reise-neu", "/reisekosten/neu"],
     ["fahrtenbuch", "/fahrtenbuch"],
     ["kasse", "/kasse"],
     ["kasse-zaehlen", "/kasse/zaehlen"],

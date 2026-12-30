@@ -101,8 +101,8 @@ export function zuAufhebendeZuordnung(
   };
 }
 
-/** „Direkt buchen“: Buchungsarten ohne Beleg, Kategorie mit Steuersatz, Steuerzahlung mit Steuerart, Bezugsjahr und Teil, Darlehen */
-export type DirectChoice = DirectBooking | "kategorie" | "aufladung" | "steuer" | "darlehen" | "ueberzahlung";
+/** „Direkt buchen“: Buchungsarten ohne Beleg, Kategorie mit Steuersatz, Steuerzahlung mit Steuerart, Bezugsjahr und Teil, Darlehen, sonstiger Posten */
+export type DirectChoice = DirectBooking | "kategorie" | "aufladung" | "steuer" | "darlehen" | "posten" | "ueberzahlung";
 
 /**
  * Nutzlast einer Direktbuchung auf eine Kategorie: Die Aufladung trägt dieselben Felder, aber nie einen Steuersatz
@@ -349,6 +349,7 @@ export function zuordnungsOptionen(data: Data) {
     directKinds,
     steuerOptionen: { steuerarten, steuerPosten },
     darlehenOptionen: { loans, loanParts },
+    sonstigePosten: data.posten,
     ueberzahlungOptionen: { angeboten: data.ueberzahlungAngeboten, offen: data.ueberzahlungen },
     kategorieOptionen: { kategorien, kleinunternehmer, ownAccounts, gemeldeteMonate, gemeldeteUstJahre },
   };

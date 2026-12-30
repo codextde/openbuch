@@ -3,6 +3,7 @@ import { DarlehenFelder, type DarlehenOptionen } from "../../components/Darlehen
 import { Field } from "../../components/Field.tsx";
 import { KategorieFelder, type KategorieOptionen } from "../../components/KategorieFelder.tsx";
 import { SteuerFelder, type SteuerOptionen } from "../../components/SteuerFelder.tsx";
+import { PostenFelder, postenOption } from "../../openbuch/posten/PostenFelder.tsx";
 import { DARLEHEN_OPTION, type Data, KATEGORIE_OPTION, STEUER_OPTION, itemLabel } from "./-bank-daten.ts";
 import { direktkonto, type SplitRow, type SplitTarget } from "./-bank-aufteilen.tsx";
 import { type Direktkonto, DirektkontoWahl } from "./-bank-eigenes-konto.tsx";
@@ -15,6 +16,7 @@ export function SplitTargetField({
   target,
   candidates,
   directKinds,
+  posten,
   error,
   onChange,
 }: {
@@ -22,6 +24,7 @@ export function SplitTargetField({
   target: string;
   candidates: SplitTarget[];
   directKinds: Data["directKinds"];
+  posten: Data["posten"];
   error: string | undefined;
   onChange: (value: string, item?: SplitTarget) => void;
 }) {
@@ -49,7 +52,7 @@ export function SplitTargetField({
           </optgroup>
           {/* Die Aufladung bleibt eine Einzelbuchung und ist kein Teil einer Aufteilung (#1356). */}
           <optgroup label="Direkt buchen">
-            {[...directKinds, KATEGORIE_OPTION, STEUER_OPTION, DARLEHEN_OPTION].map((kind) => (
+            {[...directKinds, KATEGORIE_OPTION, STEUER_OPTION, DARLEHEN_OPTION, ...postenOption(posten)].map((kind) => (
               <option key={kind.value} value={kind.value}>
                 {kind.label}
               </option>
@@ -95,6 +98,7 @@ export function ZielFelder({
   optionen: {
     steuer: SteuerOptionen;
     darlehen: DarlehenOptionen;
+    posten: Data["posten"];
     kategorie: KategorieOptionen;
     kostenstellen: Data["kostenstellen"];
     kostenVorgabe: BankKostenwahl;
@@ -108,6 +112,12 @@ export function ZielFelder({
     return (
       <div style={{ gridColumn: "1 / -1" }}>
         <SteuerFelder options={optionen.steuer} value={row.steuer} onChange={(steuer) => update({ steuer })} jahrFehler={error("jahr")} />
+      </div>
+    );
+  if (row.target === "posten")
+    return (
+      <div style={{ gridColumn: "1 / -1" }}>
+        <PostenFelder posten={optionen.posten} value={row.posten} onChange={(posten) => update({ posten })} />
       </div>
     );
   if (row.target === "darlehen")

@@ -33,6 +33,8 @@ const PATHS = {
       <path d="M2 13h3v8H2zM5 14h4l3 1.5h3a1.5 1.5 0 0 1 0 3h-4M5 20h8.5l6.8-3.9a1.5 1.5 0 0 0-1.6-2.5L15 15.6" />
     </>
   ),
+  // Reisekosten: Koffer
+  suitcase: <path d="M4 8h16v12H4zM9 8V4h6v4M8 8v12M16 8v12" />,
   cash: <path d="M3 7h18v10H3zM7 7v10M17 7v10M12 10.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z" />,
   ledger: <path d="M4 4h16v16H4zM4 9h16M9 9v11M14 9v11" />,
   journal: <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />,

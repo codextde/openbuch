@@ -3,6 +3,7 @@ import { useState } from "react";
 import { BEZUGSJAHR_FEHLER, steuerangabe, steuerWahlFuer, type SteuerOptionen, type SteuerWahl } from "../../components/SteuerFelder.tsx";
 import { darlehenWahlFuer, type DarlehenOptionen, type DarlehenWahl } from "../../components/DarlehenFelder.tsx";
 import { kategorieWahlFuer, steuerfreieKategorieFehler, type KategorieOptionen, type KategorieWahl } from "../../components/KategorieFelder.tsx";
+import { type PostenWahl, postenWahlFuer } from "../../openbuch/posten/PostenFelder.tsx";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
 import { Field } from "../../components/Field.tsx";
 import { GbrPartnerSelect } from "../../components/GbrPartnerSelect.tsx";
@@ -28,6 +29,7 @@ type SplitTargetPart =
   | { kind: "ustva"; vatReturnId: string; amount: number }
   | { kind: "steuer"; amount: number; steuer: NonNullable<ReturnType<typeof steuerangabe>> }
   | { kind: "darlehen"; amount: number; darlehen: DarlehenWahl }
+  | { kind: "posten"; amount: number; posten: PostenWahl }
   | { kind: "kategorie"; amount: number; kategorie: KategorieWahl }
   | { kind: DirectBooking; amount: number; ownAccountId?: string };
 
@@ -44,6 +46,8 @@ export interface SplitRow {
   steuer: SteuerWahl;
   /** Nur bei "darlehen": Darlehen und Teil der Rate */
   darlehen: DarlehenWahl;
+  /** Nur bei "posten": der sonstige Posten */
+  posten: PostenWahl;
   /** Nur bei "kategorie": Kategorie und Steuersatz */
   kategorie: KategorieWahl;
   kostenwahl?: BankKostenwahl;
@@ -62,10 +66,11 @@ type Gegenposten = Pick<SplitTarget, "type" | "id" | "open">;
  * Startzeilen: der gewählte Posten und der Rest, sonst der ganze offene Betrag und eine leere zweite Zeile. Mit
  * Gegenposten (Korrekturen der Rechnung, #1398) steht statt des Rests je Gegenposten eine Zeile über seinen offenen Betrag.
  */
-function startWahl(tx: Detail["transaction"], steuer: SteuerOptionen, darlehen: DarlehenOptionen, kategorie: KategorieOptionen) {
+function startWahl(tx: Detail["transaction"], steuer: SteuerOptionen, darlehen: DarlehenOptionen, kategorie: KategorieOptionen, posten: Data["posten"]) {
   return {
     steuer: steuerWahlFuer(steuer, tx.bookingDate),
     darlehen: darlehenWahlFuer(darlehen, tx.amount),
+    posten: postenWahlFuer(posten, tx),
     kategorie: kategorieWahlFuer(kategorie, tx.amount),
   };
 }
@@ -74,7 +79,7 @@ function startZeilen(
   tx: Detail["transaction"],
   initial: SplitTarget | undefined,
   zweiteZeile: string,
-  start: Pick<SplitRow, "steuer" | "darlehen" | "kategorie">,
+  start: Pick<SplitRow, "steuer" | "darlehen" | "posten" | "kategorie">,
   gegenposten: readonly Gegenposten[],
   auswahl: ReturnType<Zuordnung["posten"]["alsZeilen"]> = [],
 ): SplitRow[] {
@@ -157,6 +162,7 @@ function toPart(row: SplitRow, amount: number, vorgabe: BankKostenwahl, konten: 
   const angabe = steuerangabe(row.steuer);
   if (row.target === "steuer" && angabe) return { kind: "steuer", amount, steuer: angabe };
   const kostenwahl = mitKostenstellenWahl(row.target) ? sichtbareKostenwahl(row.kostenwahl ?? {}, vorgabe) : undefined;
+  if (row.target === "posten") return { kind: "posten", amount, posten: row.posten };
   if (row.target === "darlehen") return { kind: "darlehen", amount, darlehen: row.darlehen, ...kostenwahl };
   if (row.target === "kategorie") return { kind: "kategorie", amount, kategorie: row.kategorie, ...kostenwahl };
   return { kind: row.target as DirectBooking, amount, ownAccountId: direktkontoZumBuchen(direktkonto(row, amount, konten)), ...kostenwahl };
@@ -234,6 +240,7 @@ function SplitForm({
   directKinds,
   steuerOptionen,
   darlehenOptionen,
+  sonstigePosten = [],
   kategorieOptionen,
   kostenstellen,
   kostenVorgabe,
@@ -255,6 +262,8 @@ function SplitForm({
   directKinds: Data["directKinds"];
   steuerOptionen: SteuerOptionen;
   darlehenOptionen: DarlehenOptionen;
+  /** Kautionen, Darlehen von Gesellschaftern, Reisekosten; ohne sie fehlt die Buchungsart */
+  sonstigePosten?: Data["posten"];
   kategorieOptionen: KategorieOptionen;
   kostenstellen: Data["kostenstellen"];
   kostenVorgabe: BankKostenwahl;
@@ -262,7 +271,7 @@ function SplitForm({
   onCancel: () => void;
   onSubmit: (parts: SplitPart[]) => void;
 }) {
-  const start = startWahl(tx, steuerOptionen, darlehenOptionen, kategorieOptionen);
+  const start = startWahl(tx, steuerOptionen, darlehenOptionen, kategorieOptionen, sonstigePosten);
   // Fehlen die Bankgebühren im Angebot (privates Konto), startet die zweite Zeile leer (#873)
   const zweiteZeile = directKinds.some((k) => k.value === "gebuehren") ? "gebuehren" : "";
   const [rows, setRows] = useState<SplitRow[]>(() => startZeilen(tx, initial, zweiteZeile, start, gegenposten ?? [], auswahl));
@@ -306,6 +315,7 @@ function SplitForm({
             target={row.target}
             candidates={splitCandidates}
             directKinds={directKinds}
+            posten={sonstigePosten}
             error={error(`ziel-${row.key}`)}
             onChange={(target, item) => update(row.key, item ? { target, amount: signed(item.open) } : { target })}
           />
@@ -358,7 +368,15 @@ function SplitForm({
           <ZielFelder
             row={row}
             amount={parsed[index] ?? null}
-            optionen={{ steuer: steuerOptionen, darlehen: darlehenOptionen, kategorie: kategorieOptionen, kostenstellen, kostenVorgabe, konten }}
+            optionen={{
+              steuer: steuerOptionen,
+              darlehen: darlehenOptionen,
+              posten: sonstigePosten,
+              kategorie: kategorieOptionen,
+              kostenstellen,
+              kostenVorgabe,
+              konten,
+            }}
             buchungstag={tx.bookingDate}
             error={(feld) => error(`${feld}-${row.key}`)}
             update={(patch) => update(row.key, patch)}

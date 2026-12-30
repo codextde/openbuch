@@ -113,6 +113,7 @@ export const BEREICHE = [
     wirkung: "Im Menü: Pauschalen",
     ausblenden: ["/pauschalen"],
   },
+  { id: "reisekosten", gruppe: "Ausgaben und Geld", frage: "Rechnest du Geschäftsreisen ab?", wirkung: "Im Menü: Reisekosten", ausblenden: ["/reisekosten"] },
   { id: "fahrtenbuch", gruppe: "Ausgaben und Geld", frage: "Führst du ein Fahrtenbuch?", wirkung: "Im Menü: Fahrtenbuch", ausblenden: ["/fahrtenbuch"] },
   {
     id: "anlagen",

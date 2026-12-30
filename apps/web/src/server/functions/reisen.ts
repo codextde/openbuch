@@ -38,19 +38,8 @@ export const getReise = createServerFn({ method: "GET" })
   .validator(z.object({ id: z.string() }))
   .handler(async ({ data, context }) => {
     const detail = z.uuid().safeParse(data.id).success ? await reiseDetail(data.id) : null;
-    const { user } = context;
-    const lohn = hatRecht(user, "lohn", "bearbeiten");
-    return (
-      detail && {
-        ...detail,
-        darf: {
-          bearbeiten: detail.reise.reisender === "mitarbeiter" ? lohn : hatRecht(user, "buchhaltung", "bearbeiten"),
-          ueberweisen: lohn && hatRecht(user, "zahlungen", "bearbeiten"),
-          bar: lohn && hatRecht(user, "kasse", "bearbeiten"),
-        },
-        today: today(),
-      }
-    );
+    const bereich = detail?.reise.reisender === "mitarbeiter" ? "lohn" : "buchhaltung";
+    return detail && { ...detail, bearbeitbar: hatRecht(context.user, bereich, "bearbeiten"), today: today() };
   });
 
 /** Was das Formular braucht; mit `id` der Entwurf, mit `kopie` die Reise, deren Angaben eine neue übernimmt */

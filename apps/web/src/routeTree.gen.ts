@@ -126,6 +126,9 @@ import { Route as AppRechnungenEinnahmeRouteImport } from './routes/_app/rechnun
 import { Route as AppRechnungenFreigebenRouteImport } from './routes/_app/rechnungen/freigeben'
 import { Route as AppRechnungenGutschriftRouteImport } from './routes/_app/rechnungen/gutschrift'
 import { Route as AppRechnungenNeuRouteImport } from './routes/_app/rechnungen/neu'
+import { Route as AppReisekostenIndexRouteImport } from './routes/_app/reisekosten/index'
+import { Route as AppReisekostenIdRouteImport } from './routes/_app/reisekosten/$id'
+import { Route as AppReisekostenNeuRouteImport } from './routes/_app/reisekosten/neu'
 import { Route as AppSeitenIdRouteImport } from './routes/_app/seiten/$id'
 import { Route as AppTextbausteineIndexRouteImport } from './routes/_app/textbausteine/index'
 import { Route as AppUeberweisungenBankRouteImport } from './routes/_app/ueberweisungen_.bank'
@@ -188,6 +191,7 @@ import { Route as ApiProtokollIdRouteImport } from './routes/api/protokoll/$id'
 import { Route as ApiRatenzahlungIdRouteImport } from './routes/api/ratenzahlung/$id'
 import { Route as ApiRechnungsanhangIdRouteImport } from './routes/api/rechnungsanhang/$id'
 import { Route as ApiRechtstextIdRouteImport } from './routes/api/rechtstext/$id'
+import { Route as ApiReisekostenIdRouteImport } from './routes/api/reisekosten/$id'
 import { Route as ApiStandardanhangIdRouteImport } from './routes/api/standardanhang/$id'
 import { Route as ApiSvProtokollIdRouteImport } from './routes/api/sv-protokoll/$id'
 import { Route as ApiUeberweisungIdRouteImport } from './routes/api/ueberweisung/$id'
@@ -871,6 +875,21 @@ const AppRechnungenNeuRoute = AppRechnungenNeuRouteImport.update({
   path: '/rechnungen/neu',
   getParentRoute: () => AppRoute,
 } as any)
+const AppReisekostenIndexRoute = AppReisekostenIndexRouteImport.update({
+  id: '/reisekosten/',
+  path: '/reisekosten/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppReisekostenIdRoute = AppReisekostenIdRouteImport.update({
+  id: '/reisekosten/$id',
+  path: '/reisekosten/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppReisekostenNeuRoute = AppReisekostenNeuRouteImport.update({
+  id: '/reisekosten/neu',
+  path: '/reisekosten/neu',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSeitenIdRoute = AppSeitenIdRouteImport.update({
   id: '/seiten/$id',
   path: '/seiten/$id',
@@ -1186,6 +1205,11 @@ const ApiRechnungsanhangIdRoute = ApiRechnungsanhangIdRouteImport.update({
 const ApiRechtstextIdRoute = ApiRechtstextIdRouteImport.update({
   id: '/api/rechtstext/$id',
   path: '/api/rechtstext/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiReisekostenIdRoute = ApiReisekostenIdRouteImport.update({
+  id: '/api/reisekosten/$id',
+  path: '/api/reisekosten/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiStandardanhangIdRoute = ApiStandardanhangIdRouteImport.update({
@@ -1732,6 +1756,8 @@ export interface FileRoutesByFullPath {
   '/rechnungen/freigeben': typeof AppRechnungenFreigebenRoute
   '/rechnungen/gutschrift': typeof AppRechnungenGutschriftRoute
   '/rechnungen/neu': typeof AppRechnungenNeuRoute
+  '/reisekosten/$id': typeof AppReisekostenIdRoute
+  '/reisekosten/neu': typeof AppReisekostenNeuRoute
   '/seiten/$id': typeof AppSeitenIdRoute
   '/ueberweisungen/bank': typeof AppUeberweisungenBankRoute
   '/ueberweisungen/einstellungen': typeof AppUeberweisungenEinstellungenRoute
@@ -1792,6 +1818,7 @@ export interface FileRoutesByFullPath {
   '/api/ratenzahlung/$id': typeof ApiRatenzahlungIdRoute
   '/api/rechnungsanhang/$id': typeof ApiRechnungsanhangIdRoute
   '/api/rechtstext/$id': typeof ApiRechtstextIdRoute
+  '/api/reisekosten/$id': typeof ApiReisekostenIdRoute
   '/api/standardanhang/$id': typeof ApiStandardanhangIdRoute
   '/api/sv-protokoll/$id': typeof ApiSvProtokollIdRoute
   '/api/ueberweisung/$id': typeof ApiUeberweisungIdRoute
@@ -1817,6 +1844,7 @@ export interface FileRoutesByFullPath {
   '/lieferscheine/': typeof AppLieferscheineIndexRoute
   '/lohn/': typeof AppLohnIndexRoute
   '/rechnungen/': typeof AppRechnungenIndexRoute
+  '/reisekosten/': typeof AppReisekostenIndexRoute
   '/textbausteine/': typeof AppTextbausteineIndexRoute
   '/umsatzsteuer/': typeof AppUmsatzsteuerIndexRoute
   '/anlagen/fahrzeuge/$id': typeof AppAnlagenFahrzeugeIdRoute
@@ -1993,6 +2021,8 @@ export interface FileRoutesByTo {
   '/rechnungen/freigeben': typeof AppRechnungenFreigebenRoute
   '/rechnungen/gutschrift': typeof AppRechnungenGutschriftRoute
   '/rechnungen/neu': typeof AppRechnungenNeuRoute
+  '/reisekosten/$id': typeof AppReisekostenIdRoute
+  '/reisekosten/neu': typeof AppReisekostenNeuRoute
   '/seiten/$id': typeof AppSeitenIdRoute
   '/ueberweisungen/bank': typeof AppUeberweisungenBankRoute
   '/ueberweisungen/einstellungen': typeof AppUeberweisungenEinstellungenRoute
@@ -2053,6 +2083,7 @@ export interface FileRoutesByTo {
   '/api/ratenzahlung/$id': typeof ApiRatenzahlungIdRoute
   '/api/rechnungsanhang/$id': typeof ApiRechnungsanhangIdRoute
   '/api/rechtstext/$id': typeof ApiRechtstextIdRoute
+  '/api/reisekosten/$id': typeof ApiReisekostenIdRoute
   '/api/standardanhang/$id': typeof ApiStandardanhangIdRoute
   '/api/sv-protokoll/$id': typeof ApiSvProtokollIdRoute
   '/api/ueberweisung/$id': typeof ApiUeberweisungIdRoute
@@ -2078,6 +2109,7 @@ export interface FileRoutesByTo {
   '/lieferscheine': typeof AppLieferscheineIndexRoute
   '/lohn': typeof AppLohnIndexRoute
   '/rechnungen': typeof AppRechnungenIndexRoute
+  '/reisekosten': typeof AppReisekostenIndexRoute
   '/textbausteine': typeof AppTextbausteineIndexRoute
   '/umsatzsteuer': typeof AppUmsatzsteuerIndexRoute
   '/anlagen/fahrzeuge/$id': typeof AppAnlagenFahrzeugeIdRoute
@@ -2256,6 +2288,8 @@ export interface FileRoutesById {
   '/_app/rechnungen/freigeben': typeof AppRechnungenFreigebenRoute
   '/_app/rechnungen/gutschrift': typeof AppRechnungenGutschriftRoute
   '/_app/rechnungen/neu': typeof AppRechnungenNeuRoute
+  '/_app/reisekosten/$id': typeof AppReisekostenIdRoute
+  '/_app/reisekosten/neu': typeof AppReisekostenNeuRoute
   '/_app/seiten/$id': typeof AppSeitenIdRoute
   '/_app/ueberweisungen_/bank': typeof AppUeberweisungenBankRoute
   '/_app/ueberweisungen_/einstellungen': typeof AppUeberweisungenEinstellungenRoute
@@ -2316,6 +2350,7 @@ export interface FileRoutesById {
   '/api/ratenzahlung/$id': typeof ApiRatenzahlungIdRoute
   '/api/rechnungsanhang/$id': typeof ApiRechnungsanhangIdRoute
   '/api/rechtstext/$id': typeof ApiRechtstextIdRoute
+  '/api/reisekosten/$id': typeof ApiReisekostenIdRoute
   '/api/standardanhang/$id': typeof ApiStandardanhangIdRoute
   '/api/sv-protokoll/$id': typeof ApiSvProtokollIdRoute
   '/api/ueberweisung/$id': typeof ApiUeberweisungIdRoute
@@ -2341,6 +2376,7 @@ export interface FileRoutesById {
   '/_app/lieferscheine/': typeof AppLieferscheineIndexRoute
   '/_app/lohn/': typeof AppLohnIndexRoute
   '/_app/rechnungen/': typeof AppRechnungenIndexRoute
+  '/_app/reisekosten/': typeof AppReisekostenIndexRoute
   '/_app/textbausteine/': typeof AppTextbausteineIndexRoute
   '/_app/umsatzsteuer/': typeof AppUmsatzsteuerIndexRoute
   '/_app/anlagen/fahrzeuge/$id': typeof AppAnlagenFahrzeugeIdRoute
@@ -2519,6 +2555,8 @@ export interface FileRouteTypes {
     | '/rechnungen/freigeben'
     | '/rechnungen/gutschrift'
     | '/rechnungen/neu'
+    | '/reisekosten/$id'
+    | '/reisekosten/neu'
     | '/seiten/$id'
     | '/ueberweisungen/bank'
     | '/ueberweisungen/einstellungen'
@@ -2579,6 +2617,7 @@ export interface FileRouteTypes {
     | '/api/ratenzahlung/$id'
     | '/api/rechnungsanhang/$id'
     | '/api/rechtstext/$id'
+    | '/api/reisekosten/$id'
     | '/api/standardanhang/$id'
     | '/api/sv-protokoll/$id'
     | '/api/ueberweisung/$id'
@@ -2604,6 +2643,7 @@ export interface FileRouteTypes {
     | '/lieferscheine/'
     | '/lohn/'
     | '/rechnungen/'
+    | '/reisekosten/'
     | '/textbausteine/'
     | '/umsatzsteuer/'
     | '/anlagen/fahrzeuge/$id'
@@ -2780,6 +2820,8 @@ export interface FileRouteTypes {
     | '/rechnungen/freigeben'
     | '/rechnungen/gutschrift'
     | '/rechnungen/neu'
+    | '/reisekosten/$id'
+    | '/reisekosten/neu'
     | '/seiten/$id'
     | '/ueberweisungen/bank'
     | '/ueberweisungen/einstellungen'
@@ -2840,6 +2882,7 @@ export interface FileRouteTypes {
     | '/api/ratenzahlung/$id'
     | '/api/rechnungsanhang/$id'
     | '/api/rechtstext/$id'
+    | '/api/reisekosten/$id'
     | '/api/standardanhang/$id'
     | '/api/sv-protokoll/$id'
     | '/api/ueberweisung/$id'
@@ -2865,6 +2908,7 @@ export interface FileRouteTypes {
     | '/lieferscheine'
     | '/lohn'
     | '/rechnungen'
+    | '/reisekosten'
     | '/textbausteine'
     | '/umsatzsteuer'
     | '/anlagen/fahrzeuge/$id'
@@ -3042,6 +3086,8 @@ export interface FileRouteTypes {
     | '/_app/rechnungen/freigeben'
     | '/_app/rechnungen/gutschrift'
     | '/_app/rechnungen/neu'
+    | '/_app/reisekosten/$id'
+    | '/_app/reisekosten/neu'
     | '/_app/seiten/$id'
     | '/_app/ueberweisungen_/bank'
     | '/_app/ueberweisungen_/einstellungen'
@@ -3102,6 +3148,7 @@ export interface FileRouteTypes {
     | '/api/ratenzahlung/$id'
     | '/api/rechnungsanhang/$id'
     | '/api/rechtstext/$id'
+    | '/api/reisekosten/$id'
     | '/api/standardanhang/$id'
     | '/api/sv-protokoll/$id'
     | '/api/ueberweisung/$id'
@@ -3127,6 +3174,7 @@ export interface FileRouteTypes {
     | '/_app/lieferscheine/'
     | '/_app/lohn/'
     | '/_app/rechnungen/'
+    | '/_app/reisekosten/'
     | '/_app/textbausteine/'
     | '/_app/umsatzsteuer/'
     | '/_app/anlagen/fahrzeuge/$id'
@@ -3288,6 +3336,7 @@ export interface RootRouteChildren {
   ApiRatenzahlungIdRoute: typeof ApiRatenzahlungIdRoute
   ApiRechnungsanhangIdRoute: typeof ApiRechnungsanhangIdRoute
   ApiRechtstextIdRoute: typeof ApiRechtstextIdRoute
+  ApiReisekostenIdRoute: typeof ApiReisekostenIdRoute
   ApiStandardanhangIdRoute: typeof ApiStandardanhangIdRoute
   ApiSvProtokollIdRoute: typeof ApiSvProtokollIdRoute
   ApiUeberweisungIdRoute: typeof ApiUeberweisungIdRoute
@@ -4162,6 +4211,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRechnungenNeuRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/reisekosten/': {
+      id: '/_app/reisekosten/'
+      path: '/reisekosten'
+      fullPath: '/reisekosten/'
+      preLoaderRoute: typeof AppReisekostenIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/reisekosten/$id': {
+      id: '/_app/reisekosten/$id'
+      path: '/reisekosten/$id'
+      fullPath: '/reisekosten/$id'
+      preLoaderRoute: typeof AppReisekostenIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/reisekosten/neu': {
+      id: '/_app/reisekosten/neu'
+      path: '/reisekosten/neu'
+      fullPath: '/reisekosten/neu'
+      preLoaderRoute: typeof AppReisekostenNeuRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/seiten/$id': {
       id: '/_app/seiten/$id'
       path: '/seiten/$id'
@@ -4594,6 +4664,13 @@ declare module '@tanstack/react-router' {
       path: '/api/rechtstext/$id'
       fullPath: '/api/rechtstext/$id'
       preLoaderRoute: typeof ApiRechtstextIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/reisekosten/$id': {
+      id: '/api/reisekosten/$id'
+      path: '/api/reisekosten/$id'
+      fullPath: '/api/reisekosten/$id'
+      preLoaderRoute: typeof ApiReisekostenIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/standardanhang/$id': {
@@ -5236,6 +5313,8 @@ interface AppRouteChildren {
   AppRechnungenFreigebenRoute: typeof AppRechnungenFreigebenRoute
   AppRechnungenGutschriftRoute: typeof AppRechnungenGutschriftRoute
   AppRechnungenNeuRoute: typeof AppRechnungenNeuRoute
+  AppReisekostenIdRoute: typeof AppReisekostenIdRoute
+  AppReisekostenNeuRoute: typeof AppReisekostenNeuRoute
   AppSeitenIdRoute: typeof AppSeitenIdRoute
   AppUeberweisungenBankRoute: typeof AppUeberweisungenBankRoute
   AppUeberweisungenEinstellungenRoute: typeof AppUeberweisungenEinstellungenRoute
@@ -5258,6 +5337,7 @@ interface AppRouteChildren {
   AppLieferscheineIndexRoute: typeof AppLieferscheineIndexRoute
   AppLohnIndexRoute: typeof AppLohnIndexRoute
   AppRechnungenIndexRoute: typeof AppRechnungenIndexRoute
+  AppReisekostenIndexRoute: typeof AppReisekostenIndexRoute
   AppTextbausteineIndexRoute: typeof AppTextbausteineIndexRoute
   AppUmsatzsteuerIndexRoute: typeof AppUmsatzsteuerIndexRoute
   AppAnlagenFahrzeugeIdRoute: typeof AppAnlagenFahrzeugeIdRoute
@@ -5363,6 +5443,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppRechnungenFreigebenRoute: AppRechnungenFreigebenRoute,
   AppRechnungenGutschriftRoute: AppRechnungenGutschriftRoute,
   AppRechnungenNeuRoute: AppRechnungenNeuRoute,
+  AppReisekostenIdRoute: AppReisekostenIdRoute,
+  AppReisekostenNeuRoute: AppReisekostenNeuRoute,
   AppSeitenIdRoute: AppSeitenIdRoute,
   AppUeberweisungenBankRoute: AppUeberweisungenBankRoute,
   AppUeberweisungenEinstellungenRoute: AppUeberweisungenEinstellungenRoute,
@@ -5385,6 +5467,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppLieferscheineIndexRoute: AppLieferscheineIndexRoute,
   AppLohnIndexRoute: AppLohnIndexRoute,
   AppRechnungenIndexRoute: AppRechnungenIndexRoute,
+  AppReisekostenIndexRoute: AppReisekostenIndexRoute,
   AppTextbausteineIndexRoute: AppTextbausteineIndexRoute,
   AppUmsatzsteuerIndexRoute: AppUmsatzsteuerIndexRoute,
   AppAnlagenFahrzeugeIdRoute: AppAnlagenFahrzeugeIdRoute,
@@ -5525,6 +5608,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiRatenzahlungIdRoute: ApiRatenzahlungIdRoute,
   ApiRechnungsanhangIdRoute: ApiRechnungsanhangIdRoute,
   ApiRechtstextIdRoute: ApiRechtstextIdRoute,
+  ApiReisekostenIdRoute: ApiReisekostenIdRoute,
   ApiStandardanhangIdRoute: ApiStandardanhangIdRoute,
   ApiSvProtokollIdRoute: ApiSvProtokollIdRoute,
   ApiUeberweisungIdRoute: ApiUeberweisungIdRoute,

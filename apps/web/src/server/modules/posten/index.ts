@@ -18,3 +18,4 @@ export {
   sperrePosten,
 } from "./buchung.ts";
 export { PostenError } from "./fehler.ts";
+export { type PostenZurWahl, postenZurWahl } from "./lesen.ts";

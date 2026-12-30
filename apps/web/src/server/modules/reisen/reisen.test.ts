@@ -98,7 +98,7 @@ describe.skipIf(!testDatabaseUrl)("Reisekosten (Postgres)", { timeout: 180_000 }
   it("nimmt je Tag nur die höhere Pauschale, auch neben einer einzeln gebuchten", async () => {
     await firma(u, { kontenrahmen: "SKR03", versteuerung: "ist" });
     const { createPauschale } = await import("../buchhaltung/index.ts");
-    await createPauschale(actor, { art: "verpflegung", date: "2026-10-06", tag: "eintaegig", description: "Kunde",  } as never, HEUTE);
+    await createPauschale(actor, { art: "verpflegung", date: "2026-10-06", tag: "eintaegig", description: "Kunde" } as never, HEUTE);
     await u.r.reiseBuchen(actor, berlin({ fahrten: [], ausgaben: [] }), HEUTE);
     // 14 + (28 − 14) + 14
     expect(await salden(u)).toEqual({ "4674": 56_00, "1890": -56_00 });
