@@ -148,7 +148,7 @@ describe("Leistungszeitraum bis zum Rechnungsmonat (#2516)", () => {
   });
 
   it("steht in der Auswahl nach dem vergangenen Zeitraum, mit eigener Bezeichnung für Wochen", () => {
-    expect(Object.keys(servicePeriodModes("P3M"))).toEqual(["laufend", "folgend", "vorher", "bis", "keiner"]);
+    expect(Object.keys(servicePeriodModes("P3M"))).toEqual(["laufend", "folgend", "vorher", "bis", "ab-termin", "bis-termin", "keiner"]);
     expect(servicePeriodModes("P3M").bis).toEqual({ label: "Bis zum Rechnungsmonat", description: "Die Monate bis einschließlich Rechnungsmonat." });
     expect(servicePeriodModes("P2W").bis).toEqual({ label: "Bis zum Rechnungsdatum", description: "Die Tage bis einschließlich Rechnungsdatum." });
     expect(Object.keys(servicePeriodModes("P2W"))).toEqual(["laufend", "folgend", "vorher", "bis", "keiner"]);

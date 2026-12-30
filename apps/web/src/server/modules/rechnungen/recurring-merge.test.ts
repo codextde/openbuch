@@ -308,7 +308,7 @@ describe("Schlüssel der gemeinsamen Rechnung (#2462)", () => {
   it.each(["contactPersonId", "letterheadProfileId", "exemptionReason", "taxDetails"])("anderer Wert, andere Rechnung: %s", async (feld) => {
     const { zusammenSchluessel } = await import("./recurring-merge.ts");
     const schluessel = (extra: object) =>
-      zusammenSchluessel({ rechnung: { issueDate: "2026-12-01", ...extra } } as unknown as Parameters<typeof zusammenSchluessel>[0]);
+      zusammenSchluessel({ vorlage: {}, rechnung: { issueDate: "2026-12-01", ...extra } } as unknown as Parameters<typeof zusammenSchluessel>[0]);
     expect(schluessel({ [feld]: "a" })).toBe(schluessel({ [feld]: "a" }));
     expect(schluessel({ [feld]: "a" })).not.toBe(schluessel({ [feld]: "b" }));
   });

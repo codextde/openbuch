@@ -94,7 +94,7 @@ export const getQuoteDetail = createServerFn({ method: "GET" })
       recurringTotals: quote.recurrence ? recurringCalculation(calcLines(result.lines), quote.priceMode).totals : null,
       issues: draft ? await quoteIssues(data) : [],
       assistant: await assistantName(quote),
-      mails: draft ? [] : await mailsForQuote(data),
+      mails: await mailsForQuote(data),
       scheduledMail: draft ? null : await scheduledMailOf({ kind: "angebot", id: data }),
       undelivered: draft ? [] : await undeliveredMailsOf({ kind: "angebot", id: data }),
       canRemind: (await quoteReminderProblemOf(data, today())) === null,

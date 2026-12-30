@@ -23,7 +23,7 @@ Ein Dienst, der seine Rechnungen über die API anlegt, etwa eine eigene Abo-Plat
 - `nextLevel`: nächste Stufe, `null`, solange nichts überfällig oder die Rechnung ausgenommen ist
 - `holdUntil`: bis einschließlich dieses Datums [vom Mahnen ausgenommen](rechnungen-mahnen.md#vom-mahnen-ausnehmen), sonst `null`; der Grund bleibt in Haben
 - `waiting`: die Frist der letzten Mahnung läuft noch
-- `data`: die Mahnungen aus Haben, neueste zuerst; `pdfUrl` an jeder liefert ihr PDF
+- `data`: die Mahnungen aus Haben, neueste zuerst; `pdfUrl` an jeder liefert ihr PDF. `withdrawnAt` nennt den Zeitpunkt, zu dem sie [zurückgenommen](rechnungen-mahnen.md#mahnung-zurücknehmen) wurde, sonst `null`. Eine zurückgenommene zählt für `nextLevel` nicht mehr und lässt sich neu erstellen
 
 ## Mahnen
 

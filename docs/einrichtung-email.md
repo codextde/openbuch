@@ -7,13 +7,17 @@ description: >-
 
 # E-Mail-Versand
 
-Für [Rechnungen, Angebote, Mahnungen und Übersichten offener Rechnungen per E-Mail](rechnungen-versenden.md#per-e-mail-versenden) braucht Haben einen E-Mail-Zugang über SMTP oder, für Postfächer in Microsoft 365, über [Microsoft Graph](einrichtung-email-microsoft.md#e-mail-über-microsoft-365).
+Für [Rechnungen, Angebote, Mahnungen und Übersichten offener Rechnungen per E-Mail](rechnungen-versenden.md#per-e-mail-versenden) braucht Haben einen E-Mail-Zugang. Es gibt drei Wege:
+
+- **SMTP** mit Benutzername und Passwort, geht mit fast jedem Anbieter und steht auf dieser Seite.
+- **[Google- oder Microsoft-Konto](einrichtung-email-konto.md)** verbinden, ohne Passwort und nur mit dem Recht zu senden.
+- **[App für Microsoft 365](einrichtung-email-microsoft.md#e-mail-über-microsoft-365)**, auch für eine Shared Mailbox.
 
 Wenn die Instanz den Zugang nicht [vorgibt](#zugang-der-instanz), trägst du ihn unter **Einstellungen › E-Mail › E-Mail-Versand** ein:
 
 | Feld | Inhalt |
 | --- | --- |
-| Anbieter | Gmail, GMX, web.de, Posteo oder mailbox.org belegen Server, Port und Verschlüsselung vor; sonst eigener Server |
+| Anbieter | Gmail, GMX, web.de, Posteo, mailbox.org, STRATO oder IONOS belegen Server, Port und Verschlüsselung vor; sonst eigener Server |
 | Benutzername, Passwort | Zugang zum Postfach |
 | Absender | Adresse, von der gesendet wird |
 | Absendername | Steht beim Empfänger vor der Adresse; leer der Firmenname, ohne Firmennamen „Haben“ |
@@ -24,8 +28,9 @@ Wenn die Instanz den Zugang nicht [vorgibt](#zugang-der-instanz), trägst du ihn
 
 Bewahre diese Mails auf. Mit ihnen lässt sich später zeigen, dass das Protokoll bis dahin unverändert ist (siehe [Buchhaltung in Haben](buchhaltung-siegel.md)).
 
-- **Gmail:** Zwei-Faktor-Anmeldung einschalten und unter myaccount.google.com › Sicherheit › App-Passwörter ein App-Passwort erzeugen; das ist das Passwort für Haben, Benutzername ist die Gmail-Adresse. Eine eigene Gmail-Anbindung über die Google-API braucht es nicht.
+- **Gmail:** Zwei-Faktor-Anmeldung einschalten und unter myaccount.google.com › Sicherheit › App-Passwörter ein App-Passwort erzeugen; das ist das Passwort für Haben, Benutzername ist die Gmail-Adresse. Ohne App-Passwort geht es über das [verbundene Google-Konto](einrichtung-email-konto.md#google).
 - **GMX und web.de:** im Postfach unter Einstellungen › POP3/IMAP den Zugriff per externem Programm erlauben.
+- **STRATO und IONOS:** Benutzername ist die vollständige E-Mail-Adresse, Passwort das des Postfachs, nicht das des Kundenkontos.
 
 **Gesendete Mails ablegen in Ordner** (nur SMTP): Trägst du einen Ordner ein, etwa „Gesendet“, legt Haben jede gesendete Mail mit Anhängen per IMAP dort ab (Port 993, Zugang wie bei SMTP); bei Gmail und Microsoft 365 passiert das von selbst.
 
@@ -33,7 +38,7 @@ Der **IMAP-Server** ist leer der SMTP-Server mit „imap.“ statt „smtp.“. 
 
 **Unzustellbare Rechnungen, Angebote und Mahnungen melden** (ab Werk aus): siehe [Unzustellbare E-Mails](#unzustellbare-e-mails).
 
-In der Karte **E-Mail-Vorlagen** legst du Betreff und Text der E-Mails je Art und Sprache fest, auf Wunsch mehrere mit eigenem Namen zur Wahl beim Versand (siehe [Vorlagen](rechnungen-versenden.md#vorlagen)).
+In der Karte **E-Mail-Vorlagen** legst du Betreff und Text der E-Mails je Art und Sprache fest, auf Wunsch mehrere mit eigenem Namen zur Wahl beim Versand (siehe [Vorlagen](rechnungen-versenden.md#vorlagen)), dazu [Anhänge je Vorlage](versand-dateien.md#anhänge-je-vorlage).
 
 Zum Ändern anderer Angaben das Passwortfeld leer lassen; mit neuem Server, Port, neuer Verschlüsselung oder neuem Benutzernamen gibst du das Passwort neu ein, damit das gespeicherte nie an einen anderen Server geht. Den Zugang einrichten oder Versandweg, Server, Anmeldedaten oder Postfach ändern geht nur in den ersten fünf Minuten nach der Anmeldung; danach meldest du dich ab und wieder an.
 
@@ -68,7 +73,7 @@ Kommt eine E-Mail nicht an, schickt der Mailserver meist einen Zustellbericht an
 - **Der Bericht muss in diesem Postfach ankommen.** Er geht an die Adresse unter **Absender**, bei einer [Marke mit eigener Adresse](#absender-je-marke) an diese.
 - **Die Suche braucht ein Postfach**, das sich mit den Zugangsdaten des Versands öffnen lässt; ein reiner Versanddienst hat meist keines. Manche ersetzen auch die Kennung der Mail (`Message-ID`), etwa [Amazon SES](https://docs.aws.amazon.com/ses/latest/dg/header-fields.html), dann findet Haben den Beleg nicht. E-Mails, die vor Einführung der Meldung hinausgingen, erkennt es nicht.
 
-Mit Microsoft 365 und beim [Zugang der Instanz](#zugang-der-instanz), dessen Postfach dem Betreiber gehört, gibt es die Suche nicht. Wann die Suche zuletzt gelang und woran sie scheitert, zeigt die Karte **E-Mail-Versand**.
+Mit Microsoft 365, mit einem [verbundenen Google- oder Microsoft-Konto](einrichtung-email-konto.md) und beim [Zugang der Instanz](#zugang-der-instanz), dessen Postfach dem Betreiber gehört, gibt es die Suche nicht. Wann die Suche zuletzt gelang und woran sie scheitert, zeigt die Karte **E-Mail-Versand**.
 
 ## Zugang der Instanz
 

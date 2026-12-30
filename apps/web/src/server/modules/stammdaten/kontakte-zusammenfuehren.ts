@@ -24,6 +24,7 @@ import { kontaktangaben, kontaktangabenSpeichern } from "./kontaktangaben.ts";
 import { customerNumberLocked } from "./kundennummer-sperre.ts";
 import { lockLedgerAccounts } from "./reserved-ledger-accounts.ts";
 import { lieferantennameLernen } from "./lieferant-suchen.ts";
+import { mahnplanUebernehmen } from "./mahnplan.ts";
 import { vorgabenUebernehmen } from "./zahlungsbedingungen.ts";
 
 /*
@@ -184,6 +185,7 @@ export async function kontakteZusammenfuehren(
       .where(eq(contacts.id, zielId));
     await kontaktangabenSpeichern(tx, zielId, { person, steuernummer, gln, name: werte.name ?? ziel.name });
     await vorgabenUebernehmen(tx, zielId, quelleId);
+    await mahnplanUebernehmen(tx, zielId, quelleId);
     await umhaengen(tx, quelleId, zielId);
     // Rechnungen unter dem Namen, der jetzt wegfällt, gehören weiter zu diesem Lieferanten (lieferant-suchen.ts)
     if (ziel.isSupplier || quelle.isSupplier) for (const name of [ziel.name, quelle.name]) await lieferantennameLernen(tx, zielId, name);

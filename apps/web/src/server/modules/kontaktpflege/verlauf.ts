@@ -132,6 +132,7 @@ async function ausgestalten(wer: Betrachter, zeilen: readonly Zeile[], heute: st
     const beschreibung = beschreibe(art, id, daten, {
       bezug: (bezug && angaben.get(bezug.id)) ?? null,
       posten: ueberweisungen.get(String(daten.referenz)) ?? null,
+      unterlagen: wer.sieht("kontakte"),
     });
     const tagArt = TAG_ART[art];
     return {

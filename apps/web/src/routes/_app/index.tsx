@@ -364,7 +364,7 @@ function OverviewPage() {
 
       <BelegUploadErgebnis />
 
-      <Sicherheitsmeldungen meldungen={data.sicherheit} />
+      <Sicherheitsmeldungen {...data.sicherheit} />
 
       {data.mode === "simuliert" && (vatRequired || (data.kleinunternehmer && sendetVoranmeldung(data))) && elsterHinweise && <EricHinweis />}
 

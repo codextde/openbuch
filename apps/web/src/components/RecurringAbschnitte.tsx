@@ -47,7 +47,7 @@ export const RECURRING_FELDER: Record<RecurringAbschnitt, RegExp> = {
   steuer: /^(tax|taxTreatment|taxDetails|exemption\w*|propertyRetention|arbeitskosten\w*)$/,
   bezug: new RegExp(`^(${REFERENZ_FELDER.join("|")})$`),
   format: /^(format|title)$/,
-  termin: /^(mode|sendByMail|active)$/,
+  termin: /^(mode|sendByMail|active|mail\w*)$/,
   laufzeit: LAUFZEIT_FELDER,
   // Die Anhänge haben kein Feld im Formular: Sie sind mit der Auswahl gespeichert, ihre Fehler stehen bei ihnen
   anhaenge: /^$/,
@@ -93,6 +93,28 @@ function ReferenzAbschnitt({ v, set, aufklappen }: Pick<TeilProps, "v" | "set"> 
   );
 }
 
+function TerminAbschnitt({
+  v,
+  set,
+  hinweis,
+  aufklappen,
+  mail,
+}: Pick<TeilProps, "v" | "set"> & { hinweis: string | undefined; aufklappen: Aufklappen & { id: string }; mail: ReactNode }) {
+  return (
+    <EinklappAbschnitt titel="Am Termin" kurz={terminKurz(v)} ebene={2} {...aufklappen}>
+      <Raster>
+        <Field label="Neue Rechnung" hint={hinweis} announceHint style={{ gridColumn: "1 / -1" }}>
+          {(control) => (
+            <Select {...control} name="mode" value={amTermin(v)} options={[...AM_TERMIN]} onChange={(wahl) => set(amTerminWerte(wahl as AmTermin))} />
+          )}
+        </Field>
+        {amTermin(v) === "mail" && mail}
+      </Raster>
+      <VorlageAktiv checked={v.active} onChange={(active) => set({ active })} />
+    </EinklappAbschnitt>
+  );
+}
+
 export function RecurringAbschnitte(
   props: TeilProps & {
     /** euKunde: Frage zu einem Kunden im EU-Ausland (#3656) */
@@ -101,6 +123,8 @@ export function RecurringAbschnitte(
     arbeitskosten: boolean;
     setArbeitskosten: (an: boolean) => void;
     kostenstellen?: ReactNode;
+    /** Text der E-Mail; steht da, wenn am Termin eine hinausgeht */
+    mail?: ReactNode;
     bedingungen: Belegvorgaben["bedingungen"];
     /** Nur an der gespeicherten Vorlage */
     anhaenge?: RecurringAnhaenge | undefined;
@@ -199,16 +223,7 @@ export function RecurringAbschnitte(
         </Raster>
       </EinklappAbschnitt>
       {props.kostenstellen}
-      <EinklappAbschnitt titel="Am Termin" kurz={terminKurz(v)} ebene={2} {...abschnitt("termin")}>
-        <Raster>
-          <Field label="Neue Rechnung" hint={terminHinweis(v, props.steuer.euKunde)} announceHint style={{ gridColumn: "1 / -1" }}>
-            {(control) => (
-              <Select {...control} name="mode" value={amTermin(v)} options={[...AM_TERMIN]} onChange={(wahl) => set(amTerminWerte(wahl as AmTermin))} />
-            )}
-          </Field>
-        </Raster>
-        <VorlageAktiv checked={v.active} onChange={(active) => set({ active })} />
-      </EinklappAbschnitt>
+      <TerminAbschnitt v={v} set={set} hinweis={terminHinweis(v, props.steuer.euKunde)} aufklappen={abschnitt("termin")} mail={props.mail} />
       <EinklappAbschnitt titel={LAUFZEIT_TITEL} kurz={laufzeitKurz(v.laufzeit)} ebene={2} {...abschnitt("laufzeit")}>
         <VertragslaufzeitFelder value={v.laufzeit} onChange={(laufzeit) => set({ laufzeit })} error={error} />
       </EinklappAbschnitt>
@@ -243,13 +258,9 @@ export function terminKurz(v: Pick<FormState, "mode" | "sendByMail" | "active">)
 }
 
 /** Unter „Neue Rechnung“: Was Haben selbst festschreibt, sieht vorher niemand mehr, auch keine offene Frage zum Privatkunden (#3656) */
-export function terminHinweis(v: Pick<FormState, "mode" | "sendByMail">, euKunde: EuFrage): string | undefined {
-  if (v.mode !== "festschreiben") return undefined;
-  const saetze = [
-    v.sendByMail && "Die E-Mail nimmt die Vorlage aus Einstellungen › E-Mail-Versand.",
-    euKunde?.offen && "Unter „Steuer“ fehlt noch, ob der Kunde Privatkunde ist und was er bekommt; bis dahin zählt jede Rechnung als ungeklärt.",
-  ].filter(Boolean);
-  return saetze.length > 0 ? saetze.join(" ") : undefined;
+export function terminHinweis(v: Pick<FormState, "mode">, euKunde: EuFrage): string | undefined {
+  if (v.mode !== "festschreiben" || !euKunde?.offen) return undefined;
+  return "Unter „Steuer“ fehlt noch, ob der Kunde Privatkunde ist und was er bekommt; bis dahin zählt jede Rechnung als ungeklärt.";
 }
 
 function VorlageAktiv({ checked, onChange }: { checked: boolean; onChange: (active: boolean) => void }) {
