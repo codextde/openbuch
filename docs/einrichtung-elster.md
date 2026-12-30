@@ -24,7 +24,8 @@ Gibt deine Steuerberatung Voranmeldung, Zusammenfassende Meldung und Erklärunge
 
 Die Übersicht zeigt dann nicht mehr den Hinweis, dass Senden nicht eingerichtet ist, die Aufgabe „ELSTER-Zertifikat hinterlegen“ und die Zeile zum Zertifikat unter „Letzte Voranmeldungen“.
 
-- Die Seiten zu den Steuern bleiben mit ihren Fristen. Was die Steuerberatung abgegeben hat, vermerkst du dort unter [Schon anders abgegeben?](elster-vermerken.md#abgabe-außerhalb-von-haben-vermerken).
+- Fristen für diese Meldungen stehen nur noch als Hinweis im Kalender: nie überfällig und ohne Erinnerung ([Wenn die Steuerberatung meldet](fristen.md#wenn-die-steuerberatung-meldet)).
+- Die Seiten zu den Steuern bleiben. Was die Steuerberatung abgegeben hat, vermerkst du dort unter [Schon anders abgegeben?](elster-vermerken.md#abgabe-außerhalb-von-haben-vermerken).
 - Ein hinterlegtes Zertifikat meldet die Übersicht weiter, bevor es abläuft.
 - Bescheide aus dem ELSTER-Postfach holt Haben weiter nur mit ERiC, Hersteller-ID und Zertifikat ([Finanzamt](finanzamt.md#bescheide-aus-dem-elster-postfach)).
 - Antwortest du in den Fragen zur Einrichtung bei der Steuerberatung „Nein“ oder „Weiß ich nicht“, zeigt die Übersicht die Hinweise wieder.

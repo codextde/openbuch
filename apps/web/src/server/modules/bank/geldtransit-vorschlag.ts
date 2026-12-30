@@ -12,6 +12,7 @@ import {
   providerMatcher,
   suggestDirectBooking,
 } from "@haben/core";
+import { eigeneUmbuchung } from "./eigene-ueberweisung.ts";
 import { anderswoVergeben, gegenbetraegePrivat, referenzGegenbuchungen, ueberReferenzVergeben } from "./geldtransit-referenz.ts";
 import { payoutCandidates, transferCounterpart, type TransferCounterpart } from "./transfers.ts";
 
@@ -103,7 +104,7 @@ async function privatBeimDienstleister(tx: Umsatz, account: OwnAccount, accounts
 
 /** Vorschlag für einen ganz offenen Umsatz; ohne die nötige Gegenbuchung (Einkauf mit PayPal) keiner */
 export async function geldtransitVorschlag(tx: Umsatz, account: OwnAccount, accounts: OwnAccount[]): Promise<Vorschlag> {
-  const treffer = await ueberReferenz(tx, account, accounts);
+  const treffer = (await ueberReferenz(tx, account, accounts)) ?? (await eigeneUmbuchung(tx, accounts));
   if (treffer) return treffer;
   const direct = suggestDirectBooking(tx, account, accounts);
   const counterpart = direct?.kind === "geldtransit" ? await gegenbuchung(tx, direct, account, accounts) : null;

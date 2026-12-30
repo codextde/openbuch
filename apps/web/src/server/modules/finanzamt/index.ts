@@ -25,6 +25,7 @@ export {
   ueberfaelligeFristen,
   type Frist,
 } from "./fristen.ts";
+export { meldetSteuerberatung } from "./fristen-beratung.ts";
 export { naheVertragsfristen } from "./fristen-vertraege.ts";
 export {
   calendarTokenActive,

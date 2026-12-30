@@ -3,6 +3,7 @@ import {
   type EbTransaction,
   EnableBankingApiError,
   type EnableBankingClient,
+  enableBankingKartenumsatz,
   enableBankingStatement,
   enableBankingVormerkungen,
   type ParsedStatement,
@@ -47,11 +48,12 @@ export interface GelesenesKonto {
 }
 
 async function holenUndLesen(api: EnableBankingClient, account: BankConnectionAccount, bank: string, today: string): Promise<GelesenesKonto> {
-  const { dateFrom, transactions } = await umsaetzeHolen(api, account, today);
+  const { dateFrom, transactions: roh } = await umsaetzeHolen(api, account, today);
+  const transactions = account.iban ? roh : roh.map(enableBankingKartenumsatz);
   const vorgemerkt = enableBankingVormerkungen(transactions);
   const balances = await api.balances(account.uid).catch(() => []);
   const statement = enableBankingStatement({
-    account: { uid: account.uid, account_id: { iban: account.iban }, name: account.name },
+    account: { uid: account.uid, account_id: { iban: account.iban || null }, name: account.name },
     transactions,
     balances,
     dateFrom,

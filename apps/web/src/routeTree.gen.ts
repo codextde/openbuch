@@ -122,8 +122,13 @@ import { Route as AppRechnungenGutschriftRouteImport } from './routes/_app/rechn
 import { Route as AppRechnungenNeuRouteImport } from './routes/_app/rechnungen/neu'
 import { Route as AppSeitenIdRouteImport } from './routes/_app/seiten/$id'
 import { Route as AppTextbausteineIndexRouteImport } from './routes/_app/textbausteine/index'
+import { Route as AppUeberweisungenBankRouteImport } from './routes/_app/ueberweisungen_.bank'
+import { Route as AppUeberweisungenEinstellungenRouteImport } from './routes/_app/ueberweisungen_.einstellungen'
+import { Route as AppUeberweisungenErzeugtRouteImport } from './routes/_app/ueberweisungen_.erzeugt'
+import { Route as AppUeberweisungenVorlagenRouteImport } from './routes/_app/ueberweisungen_.vorlagen'
 import { Route as AppUmsatzsteuerIndexRouteImport } from './routes/_app/umsatzsteuer/index'
 import { Route as AppUmsatzsteuerZeitraumRouteImport } from './routes/_app/umsatzsteuer/$zeitraum'
+import { Route as AppUmsatzsteuerAenderungenRouteImport } from './routes/_app/umsatzsteuer/aenderungen'
 import { Route as ApiAltbelegIdRouteImport } from './routes/api/altbeleg/$id'
 import { Route as ApiAngebotIdRouteImport } from './routes/api/angebot/$id'
 import { Route as ApiAngebotsanhangIdRouteImport } from './routes/api/angebotsanhang/$id'
@@ -839,6 +844,29 @@ const AppTextbausteineIndexRoute = AppTextbausteineIndexRouteImport.update({
   path: '/textbausteine/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppUeberweisungenBankRoute = AppUeberweisungenBankRouteImport.update({
+  id: '/ueberweisungen_/bank',
+  path: '/ueberweisungen/bank',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppUeberweisungenEinstellungenRoute =
+  AppUeberweisungenEinstellungenRouteImport.update({
+    id: '/ueberweisungen_/einstellungen',
+    path: '/ueberweisungen/einstellungen',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppUeberweisungenErzeugtRoute =
+  AppUeberweisungenErzeugtRouteImport.update({
+    id: '/ueberweisungen_/erzeugt',
+    path: '/ueberweisungen/erzeugt',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppUeberweisungenVorlagenRoute =
+  AppUeberweisungenVorlagenRouteImport.update({
+    id: '/ueberweisungen_/vorlagen',
+    path: '/ueberweisungen/vorlagen',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppUmsatzsteuerIndexRoute = AppUmsatzsteuerIndexRouteImport.update({
   id: '/umsatzsteuer/',
   path: '/umsatzsteuer/',
@@ -849,6 +877,12 @@ const AppUmsatzsteuerZeitraumRoute = AppUmsatzsteuerZeitraumRouteImport.update({
   path: '/umsatzsteuer/$zeitraum',
   getParentRoute: () => AppRoute,
 } as any)
+const AppUmsatzsteuerAenderungenRoute =
+  AppUmsatzsteuerAenderungenRouteImport.update({
+    id: '/umsatzsteuer/aenderungen',
+    path: '/umsatzsteuer/aenderungen',
+    getParentRoute: () => AppRoute,
+  } as any)
 const ApiAltbelegIdRoute = ApiAltbelegIdRouteImport.update({
   id: '/api/altbeleg/$id',
   path: '/api/altbeleg/$id',
@@ -1650,7 +1684,12 @@ export interface FileRoutesByFullPath {
   '/rechnungen/gutschrift': typeof AppRechnungenGutschriftRoute
   '/rechnungen/neu': typeof AppRechnungenNeuRoute
   '/seiten/$id': typeof AppSeitenIdRoute
+  '/ueberweisungen/bank': typeof AppUeberweisungenBankRoute
+  '/ueberweisungen/einstellungen': typeof AppUeberweisungenEinstellungenRoute
+  '/ueberweisungen/erzeugt': typeof AppUeberweisungenErzeugtRoute
+  '/ueberweisungen/vorlagen': typeof AppUeberweisungenVorlagenRoute
   '/umsatzsteuer/$zeitraum': typeof AppUmsatzsteuerZeitraumRoute
+  '/umsatzsteuer/aenderungen': typeof AppUmsatzsteuerAenderungenRoute
   '/api/altbeleg/$id': typeof ApiAltbelegIdRoute
   '/api/angebot/$id': typeof ApiAngebotIdRoute
   '/api/angebotsanhang/$id': typeof ApiAngebotsanhangIdRoute
@@ -1899,7 +1938,12 @@ export interface FileRoutesByTo {
   '/rechnungen/gutschrift': typeof AppRechnungenGutschriftRoute
   '/rechnungen/neu': typeof AppRechnungenNeuRoute
   '/seiten/$id': typeof AppSeitenIdRoute
+  '/ueberweisungen/bank': typeof AppUeberweisungenBankRoute
+  '/ueberweisungen/einstellungen': typeof AppUeberweisungenEinstellungenRoute
+  '/ueberweisungen/erzeugt': typeof AppUeberweisungenErzeugtRoute
+  '/ueberweisungen/vorlagen': typeof AppUeberweisungenVorlagenRoute
   '/umsatzsteuer/$zeitraum': typeof AppUmsatzsteuerZeitraumRoute
+  '/umsatzsteuer/aenderungen': typeof AppUmsatzsteuerAenderungenRoute
   '/api/altbeleg/$id': typeof ApiAltbelegIdRoute
   '/api/angebot/$id': typeof ApiAngebotIdRoute
   '/api/angebotsanhang/$id': typeof ApiAngebotsanhangIdRoute
@@ -2150,7 +2194,12 @@ export interface FileRoutesById {
   '/_app/rechnungen/gutschrift': typeof AppRechnungenGutschriftRoute
   '/_app/rechnungen/neu': typeof AppRechnungenNeuRoute
   '/_app/seiten/$id': typeof AppSeitenIdRoute
+  '/_app/ueberweisungen_/bank': typeof AppUeberweisungenBankRoute
+  '/_app/ueberweisungen_/einstellungen': typeof AppUeberweisungenEinstellungenRoute
+  '/_app/ueberweisungen_/erzeugt': typeof AppUeberweisungenErzeugtRoute
+  '/_app/ueberweisungen_/vorlagen': typeof AppUeberweisungenVorlagenRoute
   '/_app/umsatzsteuer/$zeitraum': typeof AppUmsatzsteuerZeitraumRoute
+  '/_app/umsatzsteuer/aenderungen': typeof AppUmsatzsteuerAenderungenRoute
   '/api/altbeleg/$id': typeof ApiAltbelegIdRoute
   '/api/angebot/$id': typeof ApiAngebotIdRoute
   '/api/angebotsanhang/$id': typeof ApiAngebotsanhangIdRoute
@@ -2401,7 +2450,12 @@ export interface FileRouteTypes {
     | '/rechnungen/gutschrift'
     | '/rechnungen/neu'
     | '/seiten/$id'
+    | '/ueberweisungen/bank'
+    | '/ueberweisungen/einstellungen'
+    | '/ueberweisungen/erzeugt'
+    | '/ueberweisungen/vorlagen'
     | '/umsatzsteuer/$zeitraum'
+    | '/umsatzsteuer/aenderungen'
     | '/api/altbeleg/$id'
     | '/api/angebot/$id'
     | '/api/angebotsanhang/$id'
@@ -2650,7 +2704,12 @@ export interface FileRouteTypes {
     | '/rechnungen/gutschrift'
     | '/rechnungen/neu'
     | '/seiten/$id'
+    | '/ueberweisungen/bank'
+    | '/ueberweisungen/einstellungen'
+    | '/ueberweisungen/erzeugt'
+    | '/ueberweisungen/vorlagen'
     | '/umsatzsteuer/$zeitraum'
+    | '/umsatzsteuer/aenderungen'
     | '/api/altbeleg/$id'
     | '/api/angebot/$id'
     | '/api/angebotsanhang/$id'
@@ -2900,7 +2959,12 @@ export interface FileRouteTypes {
     | '/_app/rechnungen/gutschrift'
     | '/_app/rechnungen/neu'
     | '/_app/seiten/$id'
+    | '/_app/ueberweisungen_/bank'
+    | '/_app/ueberweisungen_/einstellungen'
+    | '/_app/ueberweisungen_/erzeugt'
+    | '/_app/ueberweisungen_/vorlagen'
     | '/_app/umsatzsteuer/$zeitraum'
+    | '/_app/umsatzsteuer/aenderungen'
     | '/api/altbeleg/$id'
     | '/api/angebot/$id'
     | '/api/angebotsanhang/$id'
@@ -3981,6 +4045,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppTextbausteineIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/ueberweisungen_/bank': {
+      id: '/_app/ueberweisungen_/bank'
+      path: '/ueberweisungen/bank'
+      fullPath: '/ueberweisungen/bank'
+      preLoaderRoute: typeof AppUeberweisungenBankRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/ueberweisungen_/einstellungen': {
+      id: '/_app/ueberweisungen_/einstellungen'
+      path: '/ueberweisungen/einstellungen'
+      fullPath: '/ueberweisungen/einstellungen'
+      preLoaderRoute: typeof AppUeberweisungenEinstellungenRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/ueberweisungen_/erzeugt': {
+      id: '/_app/ueberweisungen_/erzeugt'
+      path: '/ueberweisungen/erzeugt'
+      fullPath: '/ueberweisungen/erzeugt'
+      preLoaderRoute: typeof AppUeberweisungenErzeugtRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/ueberweisungen_/vorlagen': {
+      id: '/_app/ueberweisungen_/vorlagen'
+      path: '/ueberweisungen/vorlagen'
+      fullPath: '/ueberweisungen/vorlagen'
+      preLoaderRoute: typeof AppUeberweisungenVorlagenRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/umsatzsteuer/': {
       id: '/_app/umsatzsteuer/'
       path: '/umsatzsteuer'
@@ -3993,6 +4085,13 @@ declare module '@tanstack/react-router' {
       path: '/umsatzsteuer/$zeitraum'
       fullPath: '/umsatzsteuer/$zeitraum'
       preLoaderRoute: typeof AppUmsatzsteuerZeitraumRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/umsatzsteuer/aenderungen': {
+      id: '/_app/umsatzsteuer/aenderungen'
+      path: '/umsatzsteuer/aenderungen'
+      fullPath: '/umsatzsteuer/aenderungen'
+      preLoaderRoute: typeof AppUmsatzsteuerAenderungenRouteImport
       parentRoute: typeof AppRoute
     }
     '/api/altbeleg/$id': {
@@ -4997,7 +5096,12 @@ interface AppRouteChildren {
   AppRechnungenGutschriftRoute: typeof AppRechnungenGutschriftRoute
   AppRechnungenNeuRoute: typeof AppRechnungenNeuRoute
   AppSeitenIdRoute: typeof AppSeitenIdRoute
+  AppUeberweisungenBankRoute: typeof AppUeberweisungenBankRoute
+  AppUeberweisungenEinstellungenRoute: typeof AppUeberweisungenEinstellungenRoute
+  AppUeberweisungenErzeugtRoute: typeof AppUeberweisungenErzeugtRoute
+  AppUeberweisungenVorlagenRoute: typeof AppUeberweisungenVorlagenRoute
   AppUmsatzsteuerZeitraumRoute: typeof AppUmsatzsteuerZeitraumRoute
+  AppUmsatzsteuerAenderungenRoute: typeof AppUmsatzsteuerAenderungenRoute
   AppAbschlussIndexRoute: typeof AppAbschlussIndexRoute
   AppAngeboteIndexRoute: typeof AppAngeboteIndexRoute
   AppAnlagenIndexRoute: typeof AppAnlagenIndexRoute
@@ -5116,7 +5220,12 @@ const AppRouteChildren: AppRouteChildren = {
   AppRechnungenGutschriftRoute: AppRechnungenGutschriftRoute,
   AppRechnungenNeuRoute: AppRechnungenNeuRoute,
   AppSeitenIdRoute: AppSeitenIdRoute,
+  AppUeberweisungenBankRoute: AppUeberweisungenBankRoute,
+  AppUeberweisungenEinstellungenRoute: AppUeberweisungenEinstellungenRoute,
+  AppUeberweisungenErzeugtRoute: AppUeberweisungenErzeugtRoute,
+  AppUeberweisungenVorlagenRoute: AppUeberweisungenVorlagenRoute,
   AppUmsatzsteuerZeitraumRoute: AppUmsatzsteuerZeitraumRoute,
+  AppUmsatzsteuerAenderungenRoute: AppUmsatzsteuerAenderungenRoute,
   AppAbschlussIndexRoute: AppAbschlussIndexRoute,
   AppAngeboteIndexRoute: AppAngeboteIndexRoute,
   AppAnlagenIndexRoute: AppAnlagenIndexRoute,

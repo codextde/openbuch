@@ -9,6 +9,9 @@ const routen = fileURLToPath(new URL("../routes/_app/", import.meta.url));
 /** Weiterleitungen: Ihr Ziel hat den Eyebrow von Hand (Jahresabschluss, Jahreserklärung, Umsatzsteuer › Voranmeldung) */
 const WEITERLEITUNG = new Set(["/abschluss", "/jahreserklaerung", "/umsatzsteuer"]);
 
+/** Seiten mit Reitern: Der Kopf mit dem Eyebrow steht in einer eigenen Datei, die alle Reiter nutzen */
+const KOPF: Record<string, string> = { "/ueberweisungen": "../../openbuch/zahlungen/Kopf.tsx" };
+
 describe("menueGruppe", () => {
   it("nennt die Menügruppe der Seite", () => {
     expect(menueGruppe("/angebote")).toBe("Verkauf");
@@ -38,7 +41,7 @@ describe("Eyebrow der Seiten im Menü", () => {
         existsSync(pfad),
       );
       expect(datei, `Seite zu ${to} gefunden`).toBeDefined();
-      const quelltext = readFileSync(datei!, "utf8");
+      const quelltext = readFileSync(KOPF[to] ? routen + KOPF[to] : datei!, "utf8");
       // Die Seiten der Steuerberatung reichen `inhaber` durch (Rechnungen: auch „vertrieb“ hat das eigene Menü), damit sie den Namen ihres Menüs zeigen
       const aufruf = steuerberatung.has(to) ? `menueGruppe("${to}", ${to === "/rechnungen" ? "eigenesMenue" : "inhaber"})` : `menueGruppe("${to}"`;
       expect(quelltext.includes(aufruf), `${aufruf} fehlt in ${datei}`).toBe(true);
