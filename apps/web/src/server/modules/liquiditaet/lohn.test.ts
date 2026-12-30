@@ -314,8 +314,8 @@ describe.skipIf(!testDatabaseUrl)("Liquiditätsvorschau: Lohn (Postgres)", () =>
         steuertage, sv_tage, stufe, gegenpruefen, hinweise
       from payslips where month = 10 and year = 2026`;
     const oktober = await auszahlung("Muster", 10);
-    // Steuerklasse VI rechnet Haben nicht: die letzte Abrechnung fortgeschrieben, auch mit Sachbezug
-    await lohn.saveEmployee(ACTOR, erika, { ...GGF, dienstwagen, steuerklasse: 6 });
+    // Ein Elektroauto rechnet Haben nicht: die letzte Abrechnung fortgeschrieben, auch mit Sachbezug
+    await lohn.saveEmployee(ACTOR, erika, { ...GGF, dienstwagen: { ...dienstwagen, antrieb: "elektro" } });
     const r = await laden();
     expect(kurz(r).filter((p) => p[2] === "geschaetzt")).toEqual([
       ["2026-11-30", oktober, "geschaetzt", "Löhne November 2026", "2026-11"],

@@ -20,7 +20,7 @@ Wer sich nicht rechnen lässt, bekommt keinen Entwurf; der Grund steht an seinem
 | Grund | Bedeutung |
 | --- | --- |
 | nicht hinterlegt | Für das Jahr fehlen die Werte der Sozialversicherung oder der Programmablaufplan, ohne dass das BMF eine Übergangsregel erlassen hat |
-| nicht unterstützt | Ein Fall, den Haben [nicht unterstützt](lohn.md#was-haben-abrechnet), etwa Steuerklasse VI |
+| nicht unterstützt | Ein Fall, den Haben [nicht unterstützt](lohn.md#was-haben-abrechnet), etwa ein Elektroauto als Dienstwagen |
 | ungültig | Eine Angabe passt nicht, etwa ein Minijob über der Verdienstgrenze des jeweiligen Jahres oder ein Monat außerhalb der Beschäftigung |
 
 Im Entwurf kannst du für diesen Monat ein anderes Entgelt eintragen und **Neu berechnen**. Mit [Dienstwagen](lohn-dienstwagen.md) ist das Entgelt der Barlohn; den Sachbezug rechnet Haben hinzu. Was sonst dazukommt, etwa Überstunden, Weihnachtsgeld oder ein Vorschuss, steht unter [Bezüge und Abzüge](lohn-bezuege.md).
