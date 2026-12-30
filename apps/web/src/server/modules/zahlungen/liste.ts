@@ -6,7 +6,10 @@ import {
   compactIban,
   formatEuro,
   kalenderjahr,
+  type KontaktBankverbindung,
+  kontaktBankverbindungen,
   monatsname,
+  type SepaAddress,
   sepaZielProblem,
   UEBERWEISUNGSZWECK_MAX,
   zweckAusfuellen,
@@ -20,10 +23,11 @@ import { IBAN_UNGEPRUEFT, lohnZahlungen, transferCandidates, type TransferCandid
 import { loadCompany } from "../stammdaten/index.ts";
 import { erledigteSchluessel } from "./erledigt.ts";
 import { auftragLaeuft, ueberweisungenJeBeleg, type UeberwiesenerLohn, ueberwieseneLoehne, unterwegs, type UeberweisungPosten } from "./posten.ts";
+import { schonBezahlt } from "./schon-bezahlt.ts";
 import { gesperrteIbans, sperrText } from "./sperrliste.ts";
 import { vorbereitete, type Vorbereitete } from "./vorbereiten.ts";
 import { steuerzeilen } from "./steuerzeilen.ts";
-import type { Zahlungszeile } from "./zeile.ts";
+import type { Auftragsinhalt, Zahlungszeile } from "./zeile.ts";
 import { zielhinweise } from "./zielhinweise.ts";
 
 export type { Zahlungszeile } from "./zeile.ts";
@@ -42,7 +46,7 @@ export function terminFuer(faellig: string | null, heute: string): string | null
 
 export const SCHON_BEAUFTRAGT = "Dazu gibt es schon einen Auftrag an die Bank. Hat sie ihn nicht ausgeführt, vermerke das unter „An die Bank“ oder „Erzeugt“.";
 
-function belegzeile(c: TransferCandidate, gesamt: number, posten: UeberweisungPosten[], eigene: Vorbereitete | undefined, heute: string): Zahlungszeile {
+function belegzeile(c: TransferCandidate, gesamt: number, posten: UeberweisungPosten[], eigene: Belegwunsch | undefined, heute: string): Zahlungszeile {
   const aufDemWeg = Math.min(unterwegs(posten), c.open);
   const rest = c.open - aufDemWeg;
   const faellig = eigene?.faellig ?? c.dueDate;
@@ -50,12 +54,8 @@ function belegzeile(c: TransferCandidate, gesamt: number, posten: UeberweisungPo
   // Bei einer Datei weiß nur die Person, ob sie hochgeladen ist, und bestätigt eine zweite. Einen Auftrag an die Bank kennt OpenBuch
   const beimAuftrag = aufDemWeg + betrag > c.open && auftragLaeuft(posten);
   const [letzte] = posten;
-  const hinweise = [
-    ...(c.warning ? [{ text: c.warning, ernst: false }] : []),
-    ...(aufDemWeg > 0
-      ? [{ text: rest > 0 ? `Davon ${formatEuro(aufDemWeg)} schon unterwegs` : "Der offene Betrag ist schon unterwegs", ernst: rest === 0 }]
-      : []),
-  ];
+  const schon = rest > 0 ? `Davon ${formatEuro(aufDemWeg)} schon unterwegs` : "Der offene Betrag ist schon unterwegs";
+  const hinweise = [...(c.warning ? [{ text: c.warning, ernst: false }] : []), ...(aufDemWeg > 0 ? [{ text: schon, ernst: rest === 0 }] : [])];
   return {
     key: `beleg:${c.documentId}`,
     art: "beleg",
@@ -72,6 +72,9 @@ function belegzeile(c: TransferCandidate, gesamt: number, posten: UeberweisungPo
     betrag,
     problem: c.problem ?? (beimAuftrag ? SCHON_BEAUFTRAGT : null),
     hinweise,
+    rueckfragen: aufDemWeg + betrag > c.open ? [schon] : [],
+    lohn: false,
+    seit: c.documentDate ?? addDays(heute, -90),
     vonKonto: null,
     nachKontoId: null,
     contactId: null,
@@ -93,14 +96,24 @@ function belegzeile(c: TransferCandidate, gesamt: number, posten: UeberweisungPo
   };
 }
 
-async function belegzeilen(eigene: Vorbereitete[], heute: string): Promise<Zahlungszeile[]> {
+type Belegwunsch = Pick<Vorbereitete, "documentId" | "betrag" | "zweck" | "notiz" | "faellig"> & { id: string | null };
+
+/** Ein Beleg im Auftrag steht mit dem Betrag da, auf den der Auftrag lautet */
+const ausAuftrag = ({ posten }: Auftragsinhalt): Belegwunsch[] =>
+  posten.filter((p) => p.art === "beleg").map(({ documentId, betrag, zweck }) => ({ id: null, documentId, betrag, zweck, notiz: "", faellig: null }));
+
+async function belegzeilen(eigene: readonly Belegwunsch[], heute: string, ohne: string | undefined): Promise<Zahlungszeile[]> {
   const candidates = await transferCandidates();
   const ids = candidates.map((c) => c.documentId);
   const brutto = ids.length
     ? await db.select({ id: schema.documents.id, gross: schema.documents.gross }).from(schema.documents).where(inArray(schema.documents.id, ids))
     : [];
   const gesamt = new Map(brutto.map((d) => [d.id, d.gross]));
-  const posten = await ueberweisungenJeBeleg(candidates.map((c) => ({ id: c.documentId, iban: c.iban })));
+  const posten = await ueberweisungenJeBeleg(
+    candidates.map((c) => ({ id: c.documentId, iban: c.iban })),
+    db,
+    ohne,
+  );
   return candidates.map((c) =>
     belegzeile(
       c,
@@ -114,14 +127,31 @@ async function belegzeilen(eigene: Vorbereitete[], heute: string): Promise<Zahlu
 
 const lohnProblem = (schon: UeberwiesenerLohn | undefined): string | null =>
   schon
-    ? `Zur stornierten Abrechnung des Monats sind schon ${formatEuro(schon.betrag)} überwiesen. Fehlt noch etwas, bereite den Unterschied als eigene Überweisung vor. Hat die Bank nicht ausgeführt, vermerke das unter „Erzeugt“.`
+    ? `Zur stornierten Abrechnung des Monats sind schon ${formatEuro(schon.betrag)} ${schon.vermerkt ? "als überwiesen vermerkt" : "überwiesen"}. Fehlt noch etwas, bereite den Unterschied als eigene Überweisung vor und wähle dort „Gehört zum Lohn“. ${schon.vermerkt ? "Stimmt der Vermerk nicht, nimm ihn unten zurück." : "Hat die Bank nicht ausgeführt, vermerke das unter „Erzeugt“."}`
     : null;
 
-/** Lohnabrechnungen dieses und des vorigen Monats, zu denen noch keine Überweisung erzeugt und die nicht bar ausgezahlt sind */
-async function lohnzeilen(heute: string): Promise<Zahlungszeile[]> {
+/** Dieser und der vorige Monat, dazu die Monate der Löhne in `payslipIds` */
+async function lohnmonate(heute: string, payslipIds: readonly string[]): Promise<{ year: number; month: number }[]> {
+  const p = schema.payslips;
+  const weitere = payslipIds.length
+    ? await db
+        .select({ year: p.year, month: p.month })
+        .from(p)
+        .where(inArray(p.id, [...payslipIds]))
+    : [];
   const monate = [addDays(`${heute.slice(0, 7)}-01`, -1), heute].map((d) => ({ year: kalenderjahr(d), month: Number(d.slice(5, 7)) }));
+  return [...new Map([...monate, ...weitere].map((m) => [`${m.year}-${m.month}`, m])).values()];
+}
+
+/** Lohnabrechnungen dieses und des vorigen Monats, zu denen noch keine Überweisung erzeugt und die nicht bar ausgezahlt sind */
+async function lohnzeilen(heute: string, auftrag: Auftragsinhalt | undefined): Promise<Zahlungszeile[]> {
+  const monate = await lohnmonate(heute, auftrag?.posten.flatMap((p) => p.payslipId ?? []) ?? []);
   const stand = await Promise.all(monate.map(({ year, month }) => lohnZahlungen(year, month)));
-  const schonDa = await ueberwieseneLoehne(stand.flatMap((s) => s.abrechnungen.map((a) => a.payslipId)));
+  const schonDa = await ueberwieseneLoehne(
+    stand.flatMap((s) => s.abrechnungen.map((a) => a.payslipId)),
+    db,
+    auftrag?.transferId,
+  );
   return stand
     .filter((s) => s.nurNochOffen !== 0)
     .flatMap(({ abrechnungen, nurNochOffen }) =>
@@ -146,6 +176,9 @@ async function lohnzeilen(heute: string): Promise<Zahlungszeile[]> {
             ...(a.warning ? [{ text: a.warning, ernst: true }] : []),
             ...(nurNochOffen === null ? [] : [{ text: `Laut Buchhaltung sind für den Monat nur noch ${formatEuro(nurNochOffen)} offen`, ernst: true }]),
           ],
+          rueckfragen: [],
+          lohn: true,
+          seit: `${a.year}-${String(a.month).padStart(2, "0")}-01`,
           vonKonto: null,
           nachKontoId: null,
           contactId: null,
@@ -154,11 +187,28 @@ async function lohnzeilen(heute: string): Promise<Zahlungszeile[]> {
     );
 }
 
+/** Warum eine freie Überweisung oder Umbuchung so nicht hinausgeht */
+function freiesProblem(
+  ziel: { iban: string | null; bic: string },
+  nach: Bankkonto | undefined,
+  inaktiv: boolean,
+  anschrift: SepaAddress | undefined,
+): string | null {
+  if (nach && (nach.closedOn || nach.excludedAt)) return "Das Zielkonto wird nicht mehr geführt";
+  if (ziel.iban === null) return "Das Zielkonto hat keine IBAN";
+  // Eine IBAN, die der Kontakt nie kannte, hat die Person so eingegeben; eine deaktivierte gilt nicht mehr
+  if (inaktiv) return "Die Bankverbindung ist im Kontakt deaktiviert";
+  return sepaZielProblem({ iban: ziel.iban, bic: ziel.bic }, anschrift);
+}
+
+type Bankkonto = Pick<typeof schema.bankAccounts.$inferSelect, "id" | "name" | "iban" | "closedOn" | "excludedAt">;
+
 async function freieZeilen(rows: Vorbereitete[], heute: string): Promise<Zahlungszeile[]> {
   const contactIds = rows.flatMap((r) => r.contactId ?? []);
   const c = schema.contacts;
+  const b = schema.bankAccounts;
   const [konten, kontakte, company] = await Promise.all([
-    db.select({ id: schema.bankAccounts.id, name: schema.bankAccounts.name, iban: schema.bankAccounts.iban }).from(schema.bankAccounts),
+    db.select({ id: b.id, name: b.name, iban: b.iban, closedOn: b.closedOn, excludedAt: b.excludedAt }).from(b),
     contactIds.length
       ? db.select({ id: c.id, name: c.name, iban: c.iban, bankverbindungen: c.bankverbindungen }).from(c).where(inArray(c.id, contactIds))
       : Promise.resolve([]),
@@ -172,8 +222,10 @@ async function freieZeilen(rows: Vorbereitete[], heute: string): Promise<Zahlung
     const iban = r.art === "eigen" ? (nach?.iban ?? null) : r.iban;
     // Platzhalter füllt sonst das Formular aus der Vorlage; von Hand getippte gingen ungefüllt an die Bank
     const zweck = zweckAusfuellen(r.zweck, r.faellig ?? heute, heute).slice(0, UEBERWEISUNGSZWECK_MAX);
-    const verbindung = kontakt && aktiveBankverbindungen(kontakt).find((b) => compactIban(b.iban) === iban);
+    const mitDieser = (liste: readonly KontaktBankverbindung[]) => liste.find((x) => compactIban(x.iban) === iban);
+    const verbindung = kontakt && mitDieser(aktiveBankverbindungen(kontakt));
     const bekannt = !kontakt || verbindung !== undefined;
+    const inaktiv = !bekannt && mitDieser(kontaktBankverbindungen(kontakt!)) !== undefined;
     return {
       key: `${r.art}:${r.id}`,
       art: r.art,
@@ -188,11 +240,11 @@ async function freieZeilen(rows: Vorbereitete[], heute: string): Promise<Zahlung
       faellig: r.faellig,
       ausfuehrung: terminFuer(r.faellig, heute),
       betrag: r.betrag,
-      problem:
-        iban === null
-          ? "Das Zielkonto hat keine IBAN"
-          : (sepaZielProblem({ iban, bic: r.bic }, anschrift) ?? (verbindung?.ausZahlung ? IBAN_UNGEPRUEFT : null)),
+      problem: freiesProblem({ iban, bic: r.bic }, nach, inaktiv, anschrift) ?? (verbindung?.ausZahlung ? IBAN_UNGEPRUEFT : null),
       hinweise: bekannt ? [] : [{ text: `Im Kontakt ${kontakt?.name} steht diese IBAN nicht`, ernst: true }],
+      rueckfragen: [],
+      lohn: r.lohn,
+      seit: today(r.createdAt),
       vonKonto: von ? { id: von.id, name: von.name } : null,
       nachKontoId: r.nachKontoId,
       contactId: r.contactId,
@@ -201,8 +253,8 @@ async function freieZeilen(rows: Vorbereitete[], heute: string): Promise<Zahlung
   });
 }
 
-/** Sperrliste und Warnungen zur IBAN gelten für jede Quelle */
-async function mitWarnungen(zeilen: Zahlungszeile[], now: Date): Promise<Zahlungszeile[]> {
+/** Sperrliste, Warnungen zur IBAN und Spuren einer früheren Zahlung gelten für jede Quelle */
+export async function mitWarnungen(zeilen: Zahlungszeile[], now: Date, ohne?: string): Promise<Zahlungszeile[]> {
   const belegIds = zeilen.flatMap((z) => (z.beleg?.ibanSource === "kontakt" ? [z.beleg.documentId] : []));
   const d = schema.documents;
   const lieferanten = belegIds.length
@@ -212,8 +264,13 @@ async function mitWarnungen(zeilen: Zahlungszeile[], now: Date): Promise<Zahlung
         .where(inArray(d.id, belegIds))
     : [];
   const kontaktZu = new Map(lieferanten.map((l) => [l.id, l.contactId]));
-  const [gesperrt, hinweise] = await Promise.all([
+  const [gesperrt, spuren, hinweise] = await Promise.all([
     gesperrteIbans(zeilen.flatMap((z) => z.iban ?? [])),
+    schonBezahlt(
+      zeilen.map((z) => ({ ...z, ...(z.beleg && { nummer: z.untertitel }) })),
+      now,
+      ohne,
+    ),
     zielhinweise(
       zeilen.map((z) => ({ ...z, contactId: z.contactId ?? (z.beleg ? (kontaktZu.get(z.beleg.documentId) ?? null) : null) })),
       now,
@@ -221,34 +278,39 @@ async function mitWarnungen(zeilen: Zahlungszeile[], now: Date): Promise<Zahlung
   ]);
   return zeilen.map((z) => {
     const grund = z.iban ? gesperrt.get(z.iban) : undefined;
+    const spur = spuren.get(z.key) ?? [];
     return {
       ...z,
       problem: grund === undefined ? z.problem : sperrText(grund),
-      hinweise: [...(hinweise.get(z.key) ?? []).map((text) => ({ text, ernst: true })), ...z.hinweise],
+      hinweise: [...[...(hinweise.get(z.key) ?? []), ...spur.map((x) => x.text)].map((text) => ({ text, ernst: true })), ...z.hinweise],
+      rueckfragen: [...z.rueckfragen, ...spur.filter((x) => x.fragen).map((x) => x.text)],
     };
   });
 }
 
-/** Alles, was zu überweisen ist, nach Fälligkeit; Löhne sieht und überweist nur, wer das Recht „Lohn“ hat */
-export async function vorbereiteteZahlungen(now = new Date()): Promise<Zahlungszeile[]> {
+/**
+ * Alles, was zu überweisen ist, nach Fälligkeit; Löhne sieht und überweist nur, wer das Recht „Lohn“ hat. Mit `auftrag` so, wie
+ * die Liste ohne ihn aussähe: Danach richtet sich, ob er noch hinausgehen darf.
+ */
+export async function vorbereiteteZahlungen(now = new Date(), auftrag?: Auftragsinhalt): Promise<Zahlungszeile[]> {
   const heute = today(now);
-  const eigene = await vorbereitete();
+  const lohn = sichtDerAnfrage()("lohn");
+  const ohne = auftrag?.transferId;
+  const eigene = (await vorbereitete(ohne)).filter((e) => lohn || !e.lohn);
   const [belege, loehne, freie, steuern] = await Promise.all([
-    belegzeilen(
-      eigene.filter((e) => e.art === "beleg"),
-      heute,
-    ),
-    sichtDerAnfrage()("lohn") ? lohnzeilen(heute) : [],
+    belegzeilen([...(auftrag ? ausAuftrag(auftrag) : []), ...eigene.filter((e) => e.art === "beleg")], heute, ohne),
+    lohn ? lohnzeilen(heute, auftrag) : [],
     freieZeilen(
       eigene.filter((e) => e.art !== "beleg"),
       heute,
     ),
-    steuerzeilen(heute),
+    steuerzeilen(heute, auftrag),
   ]);
   const erledigt = await erledigteSchluessel([...loehne, ...freie, ...steuern].map((z) => z.key));
   const zeilen = await mitWarnungen(
     [...belege, ...loehne, ...freie, ...steuern].filter((z) => !erledigt.has(z.key)),
     now,
+    ohne,
   );
   // Ohne Fälligkeit nach dem Rechnungsdatum, sonst ans Ende
   const reihe = (z: Zahlungszeile) => z.faellig ?? z.beleg?.documentDate ?? "9999";

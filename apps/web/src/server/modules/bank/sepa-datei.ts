@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { pain001, type SepaAddress, type SepaTransaction } from "@haben/core";
+import { type Cents, compactIban, formatEuro, pain001, type SepaAddress, type SepaTransaction } from "@haben/core";
 import { eq } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
@@ -57,13 +57,34 @@ export interface Auftragsform {
 
 type Auftraggeber = Awaited<ReturnType<typeof auftraggeber>>;
 
-/** Die pain.001-Datei, noch nicht festgehalten */
+/** Eine Überweisung und was die Person sah, als sie sie auswählte; `betrag` fehlt, wo er sich danach nicht erhöhen kann */
+export interface Zahlung {
+  name: string;
+  transaction: SepaTransaction;
+  gesehen: { iban: string; betrag?: Cents };
+}
+
+/** Was an den Überweisungen anders ist, als die Person sie sah; leer, wenn alles gleich ist */
+export const abweichungen = (zahlungen: readonly Zahlung[]): string[] =>
+  zahlungen.flatMap(({ name, transaction: { creditor, amount }, gesehen }) => {
+    if (compactIban(creditor.iban) !== compactIban(gesehen.iban)) return [`${name}: Die IBAN hat sich geändert, sie ist jetzt ${creditor.iban}.`];
+    if (gesehen.betrag !== undefined && amount !== gesehen.betrag)
+      return [`${name}: Der Betrag ist jetzt ${formatEuro(amount)} statt ${formatEuro(gesehen.betrag)}.`];
+    return [];
+  });
+
+/**
+ * Die pain.001-Datei, noch nicht festgehalten. Jede Datei und jeder Auftrag an die Bank entsteht hier: Nichts geht an eine
+ * andere IBAN, als die Person sah.
+ */
 export function ueberweisungsdatei(
   auftrag: Auftraggeber,
-  transactions: SepaTransaction[],
+  zahlungen: readonly Zahlung[],
   now: Date,
   form: Auftragsform = { batchBooking: auftrag.sammelbuchung, instant: false },
 ) {
+  const anders = abweichungen(zahlungen);
+  if (anders.length > 0) throw new BankError([...anders, "Lade die Seite neu und prüfe sie."].join(" "));
   const messageId = newId();
   const result = pain001({
     messageId,
@@ -71,7 +92,7 @@ export function ueberweisungsdatei(
     createdAt: berlinTime.format(now).replace(" ", "T"),
     executionDate: auftrag.executionDate,
     debtor: auftrag.debtor,
-    transactions,
+    transactions: zahlungen.map((z) => z.transaction),
     ...form,
   });
   if (!result.ok) throw new BankError(result.problems.join("; "));
@@ -92,12 +113,12 @@ export async function ueberweisungsdateiFesthalten(tx: Tx, datei: ReturnType<typ
 export async function schreibeUeberweisungsdatei(
   actor: string,
   auftrag: Auftraggeber,
-  transactions: SepaTransaction[],
+  zahlungen: readonly Zahlung[],
   now: Date,
   positionen: (tx: Tx, transferId: string) => Promise<unknown>,
   vorher?: (tx: Tx) => Promise<void>,
 ): Promise<{ id: string; filename: string }> {
-  const datei = ueberweisungsdatei(auftrag, transactions, now);
+  const datei = ueberweisungsdatei(auftrag, zahlungen, now);
   const id = await withActor(actor, async (tx) => {
     await vorher?.(tx);
     const transferId = await ueberweisungsdateiFesthalten(tx, datei);

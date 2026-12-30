@@ -8,6 +8,7 @@ import { formatDate } from "../../lib/format.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { legeAuftraegeAnFn } from "../../server/functions/zahlungsauftraege.ts";
 import type { AuftragPosten, AuftragZeile } from "../../server/modules/zahlungen/index.ts";
+import { FrischAnmelden } from "./FrischAnmelden.tsx";
 import { Postenliste } from "./Postenliste.tsx";
 import { Sendeablauf, useSendeablauf } from "./Sendeablauf.tsx";
 
@@ -52,16 +53,20 @@ export function SendenDialog({
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (beschaeftigt) return;
-    void run(async () => {
-      const auftraege = await anlegen({ data: { ...auswahl, schluessel, echtzeit, ohneAbgleich } });
-      await ablauf.beginnen(auftraege);
-    });
+    const starten = () =>
+      run(async () => {
+        const auftraege = await anlegen({ data: { ...auswahl, schluessel, echtzeit, ohneAbgleich } });
+        await ablauf.beginnen(auftraege);
+      });
+    void run(() => ablauf.anmeldung.mitAnmeldung(starten));
   }
 
   return (
     <FormDialog open title="An die Bank senden" onClose={() => onClose(angelegt)} gesperrt={beschaeftigt || ablauf.bank.schritt !== null}>
       {angelegt ? (
         <Sendeablauf ablauf={ablauf} onFertig={() => onClose(true)} />
+      ) : ablauf.anmeldung.stand ? (
+        <FrischAnmelden anmeldung={ablauf.anmeldung} stand={ablauf.anmeldung.stand} />
       ) : (
         <form noValidate onSubmit={nachPruefung(onSubmit)} aria-label="An die Bank senden">
           <div className="zahlung-auftrag">

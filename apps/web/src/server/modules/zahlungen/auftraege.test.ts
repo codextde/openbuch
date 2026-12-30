@@ -76,7 +76,7 @@ describe.skipIf(!testDatabaseUrl)("Überweisungen an die Bank senden (Postgres, 
     expect(await u.offen("Anna Meier")).toBe(0);
 
     const klaeren = (ausgefuehrt: boolean, now: Date) => u.z.auftragKlaeren(ACTOR, { id, ausgefuehrt }, now);
-    await expect(klaeren(false, u.spaeter)).rejects.toThrow("Rufe zuerst die Umsätze");
+    await expect(klaeren(false, u.spaeter)).rejects.toThrow("Rufe zuerst am");
     await u.umsaetzeBis(u.klaerbar);
     // Steht die Abbuchung im Auszug, ist „nicht ausgeführt“ falsch
     const { endToEndId } = u.ausgefuehrt()[0]!.zahlungen[0]!;
@@ -131,7 +131,7 @@ describe.skipIf(!testDatabaseUrl)("Überweisungen an die Bank senden (Postgres, 
     // Erst wenn feststeht, dass die Bank nicht ausgeführt hat, geht derselbe Betrag wieder hinaus
     const { endToEndId } = (await u.z.erzeugteUeberweisungen(u.z.erzeugtFilterSchema.parse({}))).find((p) => p.documentId === id)!;
     const nichtAusgefuehrt = () => u.z.ausfuehrungVermerken(ACTOR, { endToEndId, vermerk: "nicht_ausgefuehrt" }, u.spaeter);
-    await expect(nichtAusgefuehrt()).rejects.toThrow("Rufe zuerst die Umsätze");
+    await expect(nichtAusgefuehrt()).rejects.toThrow("Rufe zuerst am");
     await u.umsaetzeBis(u.klaerbar);
     await nichtAusgefuehrt();
     expect((await zeile()).problem).toBeNull();
@@ -288,7 +288,7 @@ describe.skipIf(!testDatabaseUrl)("Überweisungen an die Bank senden (Postgres, 
       u.z.dauerauftragLoeschenSchema.parse({ referenz, schluessel: crypto.randomUUID(), bankAccountId: u.konto }),
     );
     expect(await u.weiter(await u.z.auftragSenden(ACTOR, weg))).toMatchObject({ stand: "angenommen" });
-    expect(await u.z.dauerauftraegeAbrufen(ACTOR, u.konto)).toEqual({ art: "liste", dauerauftraege: [] });
+    expect(await u.z.dauerauftraegeAbrufen(ACTOR, u.konto)).toEqual({ art: "liste", dauerauftraege: [], ohneLohn: 0 });
     expect(u.ausgefuehrt().map((a) => a.segment)).toEqual(["HKCDE", "HKCDL"]);
   });
 });
