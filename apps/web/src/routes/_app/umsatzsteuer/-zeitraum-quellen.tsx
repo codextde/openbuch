@@ -3,13 +3,15 @@ import { Link } from "@tanstack/react-router";
 import { ELSTER_KIND_LABEL } from "../../../lib/elster.ts";
 import { formatDate, formatDateTime } from "../../../lib/format.ts";
 import type { getVatPeriod } from "../../../server/functions/vat.ts";
+import type { FreieQuelle } from "../../../server/modules/umsatzsteuer/index.ts";
 import { type HistoryEntry, HistoryList, outcomeError, outcomeStatus, outcomeTicket } from "../../../components/HistoryList.tsx";
 import { Trait } from "../../../components/Status.tsx";
 
 export type PageData = Awaited<ReturnType<typeof getVatPeriod>>;
 
 /** Aufklappbare Liste der Zahlungen, Rechnungen bzw. Belege hinter einer Kennzahl */
-export type SourceRows = PageData["figures"]["revenue"] | PageData["figures"]["inputTax"];
+type Quellen = readonly (PageData["figures"]["revenue"][number] | PageData["figures"]["inputTax"][number])[];
+export type SourceRows = readonly (Quellen[number] | FreieQuelle)[];
 
 export function SourcesToggle({
   kind,
@@ -27,9 +29,10 @@ export function SourcesToggle({
   if (rows.length === 0) return <span className="small muted">keine Buchungen</span>;
   const count = (type: string) => rows.filter((row) => "type" in row && row.type === type).length;
   const plural = (n: number, one: string, many: string) => (n > 0 ? [`${n} ${n === 1 ? one : many}`] : []);
+  const frei = plural(count("frei"), "freie Buchung", "freie Buchungen");
   const summary =
     kind === "inputTax"
-      ? `${rows.length} ${rows.length === 1 ? "Beleg" : "Belege"}`
+      ? [...plural(rows.length - count("frei"), "Beleg", "Belege"), ...frei].join(", ")
       : [
           ...plural(count("payment"), "Zahlungseingang", "Zahlungseingänge"),
           ...plural(count("invoice"), "Rechnung", "Rechnungen"),
@@ -37,6 +40,7 @@ export function SourcesToggle({
           ...plural(count("ausbuchung"), "Ausbuchung", "Ausbuchungen"),
           ...plural(count("direkt"), "Direktbuchung", "Direktbuchungen"),
           ...plural(count("kasse"), "Bareinnahme", "Bareinnahmen"),
+          ...frei,
         ].join(", ");
   return (
     <button type="button" className="kz-sources-toggle" aria-expanded={open} aria-controls={controls} onClick={onToggle}>
@@ -62,7 +66,11 @@ export function SourcesTable({ id, kind, rows }: { id: string; kind: "revenue" |
             <tr key={i}>
               <td className="date">{formatDate(row.date)}</td>
               <td>
-                {"assetId" in row && row.assetId ? (
+                {"entryId" in row ? (
+                  <Link to="/buchungen" search={{ jahr: kalenderjahr(row.date), monat: Number(row.date.slice(5, 7)) }} hash={`buchung-${row.entryId}`}>
+                    Freie Buchung · {row.text}
+                  </Link>
+                ) : "assetId" in row && row.assetId ? (
                   <Link to="/anlagen/$id" params={{ id: row.assetId }}>
                     {row.number} · {row.customer}
                   </Link>
@@ -123,12 +131,18 @@ export function History({ data }: { data: PageData }) {
                 <Link to="/umsatzsteuer/$zeitraum" params={{ zeitraum: periodKey(entry) }}>
                   {periodLabel(entry)}
                   {entry.berichtigt ? " (berichtigt)" : ""}
+                  {entry.ersetzt ? " (ersetzt)" : ""}
                 </Link>
                 <span className="small muted">gesendet {formatDate(entry.sentAt!)}</span>
               </div>
               <span className="amount">{formatEuro(entry.kz83)}</span>
             </div>
           ))}
+          <p className="small" style={{ margin: 0 }}>
+            <Link to="/umsatzsteuer/aenderungen" search={{ jahr: data.period.year }}>
+              Was sich seit den Meldungen geändert hat
+            </Link>
+          </p>
         </>
       )}
     </section>

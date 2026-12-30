@@ -229,7 +229,7 @@ describe.skipIf(!testDatabaseUrl)("GiroCode am Beleg (Postgres, #1967)", () => {
     const ch = await bookedDocument({ supplierName: "Zürich AG", invoiceNumber: "ZH-1", contactId: zürich.id, net: 4_000 });
     expect(await bank.belegGirocode(ch, "2026-09-16")).toMatchObject({
       iban: "CH9300762011623852957",
-      problem: "IBAN CH9300762011623852957 liegt außerhalb des EWR: bitte direkt im Online-Banking überweisen",
+      problem: "Schweiz liegt außerhalb des EWR, dafür braucht die Überweisung die BIC des Empfängers",
       problemImKontakt: false,
       varianten: [],
     });
