@@ -64,7 +64,8 @@ describe.skipIf(!testDatabaseUrl)("Lohnlauf eines Monats (Postgres)", () => {
   });
 
   const abrechnen = () => lohn.abrechnen(actor, { ...januar, zahltag: "2027-01-29" });
-  const punkte = async () => (await lohn.monatspruefung(2027, 1)).map((p) => [p.schwere, p.wer, p.text]);
+  // Die Punkte zu den ELStAM prüft lohn-steuer.test.ts
+  const punkte = async () => (await lohn.monatspruefung(2027, 1)).filter((p) => p.link !== "/lohn/elstam").map((p) => [p.schwere, p.wer, p.text]);
 
   it("prüft Mindestlohn, Pflichtangaben, Vormonat und Betriebsnummer, jeweils mit dem Weg zur Stelle", async () => {
     const id = await lohn.saveEmployee(actor, null, { ...LENA, svNummer: "", steuerId: "", monatsgehalt: 2500_00 });
@@ -106,7 +107,7 @@ describe.skipIf(!testDatabaseUrl)("Lohnlauf eines Monats (Postgres)", () => {
       { art: "netto" as const, betrag: 3500_00 },
     ];
     expect(await buero.lohnbuchungBuchen(actor, { id, monat: "2027-01", zahltag: "2027-01-29", zeilen })).toEqual({ ok: true, id });
-    expect(await lohn.monatspruefung(2027, 1)).toEqual([
+    expect((await lohn.monatspruefung(2027, 1)).filter((p) => p.link !== "/lohn/elstam")).toEqual([
       { schwere: "auffaellig", wer: "", text: expect.stringContaining("Lohn aus einem Lohnbüro gebucht"), link: `/lohn/buchungen/${id}` },
     ]);
     expect(await buero.lohnbuchungStornieren(actor, { id, grund: "falscher Monat" })).toEqual({ ok: true });

@@ -1,4 +1,4 @@
-import { kalenderjahr, type MinijobJahr, type RegelmaessigeBezuege, regelmaessigeBezuege } from "@haben/core";
+import { istStundenlohn, kalenderjahr, type MinijobJahr, type RegelmaessigeBezuege, regelmaessigeBezuege } from "@haben/core";
 import { and, eq, isNotNull, isNull, lt } from "drizzle-orm";
 import { type Db, schema, type Tx } from "../../db/index.ts";
 import type { LohnVermerk } from "../../db/schema.ts";
@@ -10,7 +10,7 @@ import type { Employee } from "./lohndaten.ts";
 
 /** Wiederkehrende Bezüge, die zum regelmäßigen Entgelt gehören; undefined ohne welche */
 export async function regelmaessigeVon(q: Db | Tx, e: Employee, year: number, month: number): Promise<RegelmaessigeBezuege | undefined> {
-  const angaben = (await angabenVon(q, [e.id])).filter((a) => a.intervall !== "einmal" && a.lohnart !== "stunden");
+  const angaben = (await angabenVon(q, [e.id])).filter((a) => a.intervall !== "einmal" && !istStundenlohn(a.lohnart));
   if (angaben.length === 0) return undefined;
   const eingaben = [];
   for (const a of angaben) {

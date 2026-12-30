@@ -71,12 +71,23 @@
 .lohn-verlauf > li { display: flex; justify-content: space-between; align-items: start; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line-soft); }
 .lohn-verlauf > li:first-child { border-top: 0; padding-top: 0; }
 .lohn-verlauf > li > :not(:first-child) { flex: none; }
+.lohn-verlauf:empty { display: none; }
 .lohn-verlauf p { margin: 0; }
 .lohn-verlauf li li { color: var(--ink-2); overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+  .lohn-verlauf > li, .akte-zeile { flex-wrap: wrap; }
+  :is(.lohn-verlauf > li, .akte-zeile) > :first-child { flex: 1 1 200px; }
+  .lohn-verlauf > li > .actions { flex-wrap: wrap; max-width: 100%; }
+}
 @media (max-width: 640px) { .lohn-woche { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .lohn-uv { border-width: 1px 0 0; margin: 0; min-width: 0; }
 .lohn-uv > legend { padding: 0; font-weight: 600; float: left; width: 100%; }
 .lohn-uv > p { margin: 0; clear: both; }
+/* Seiten rund um den Lohn (components/lohn/LohnBereiche) */
+.lohn-bereiche { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px 24px; }
+.lohn-bereiche h2 { margin: 0 0 4px; font-weight: 400; }
+.lohn-bereiche ul { list-style: none; margin: 0; padding: 0; }
+.lohn-bereiche li { padding: 4px 0; }
 .vortrag-gruppe { display: grid; gap: 12px; min-width: 0; margin: 0; padding: 16px 0 0; border: 0; border-top: 1px solid var(--line); }
 .vortrag-gruppe > legend { float: left; padding: 0; font-weight: 600; }
 .vortrag-gruppe > p { margin: -8px 0 0; }
@@ -271,6 +282,41 @@
   .artikel-zeile > .artikel-wert.leer { display: none; }
   .artikel-zeile > .artikel-aktionen { grid-column: 3; grid-row: 1; }
 }
+/* Abwesenheiten (components/abwesenheiten): ein Tag je Spalte; das Kürzel trägt die Bedeutung, die Fläche hilft beim Überfliegen */
+.abwesend-kalender { border-collapse: separate; border-spacing: 2px; font-size: 13px; width: 100%; }
+.abwesend-kalender th { font-weight: 400; text-align: left; }
+.abwesend-kalender th[scope="row"], .abwesend-kalender thead th:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); padding-right: 12px; white-space: nowrap; }
+.abwesend-kalender thead th { color: var(--muted); }
+.abwesend-kalender .tag { min-width: 26px; height: 28px; padding: 0; text-align: center; font-variant-numeric: tabular-nums; }
+.abwesend-kalender td.tag { border-radius: var(--small-radius); box-shadow: inset 0 0 0 1px var(--line); }
+.abwesend-kalender td.num { padding-left: 12px; text-align: right; white-space: nowrap; }
+.abwesend-kalender td[data-ton="ausserhalb"] { box-shadow: none; }
+:is(.abwesend-kalender td, .abwesend-muster)[data-ton="frei"] { background: var(--line); }
+:is(.abwesend-kalender td, .abwesend-muster)[data-ton="feiertag"] { background: var(--line); box-shadow: inset 0 0 0 1px var(--muted); }
+.abwesend-kalender td[data-ton="urlaub"] { background: var(--accent-soft); color: var(--accent-ink); }
+.abwesend-kalender td[data-ton="krank"] { background: var(--warn-soft); color: var(--warn-ink); }
+.abwesend-kalender td[data-ton="weg"] { background: var(--info-soft); color: var(--info-ink); }
+/* Meldung nach dem Speichern: bis dahin ohne Platz, damit der Screenreader sie trotzdem ankündigt */
+.abwesend-folge:empty { position: absolute; }
+.abwesend-muster { display: inline-block; width: 14px; height: 14px; border-radius: var(--small-radius); vertical-align: -2px; }
+/* Personalakte (components/personalakte) */
+.akte-auswahl { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; min-height: 36px; }
+.akte-tabelle th[scope="row"] { overflow-wrap: anywhere; }
+.akte-tabelle :is(.akte-wahl, .akte-menue) { width: 1px; }
+.akte-zusatz { display: block; }
+.akte-zeile { display: flex; justify-content: space-between; align-items: start; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line-soft); }
+.akte-zeile:first-child { border-top: 0; padding-top: 0; }
+.akte-zeile p { margin: 0; }
+.akte-zeile > :last-child:not(:first-child) { flex: none; }
+@media (max-width: 720px) {
+  .akte-tabelle tr { position: relative; }
+  .akte-tabelle td.akte-wahl { position: absolute; top: 8px; left: 0; width: auto; }
+  .akte-tabelle td.akte-menue { position: absolute; top: 4px; right: 0; width: auto; }
+  .akte-tabelle th[scope="row"] { padding: 4px 44px 4px 32px !important; }
+}
+/* Bescheinigungen (components/bescheinigungen): Überschrift links, PDF rechts */
+.karten-kopf { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; }
+
 
 /* „Am Handy“; am Rechner führt der Weg dorthin über „Mein Zugang“ */
 @media not all and (max-width: 860px) { .nav-nur-handy { display: none; } }

@@ -209,7 +209,7 @@ export function MitarbeiterAktionen({ m, aktion, neuLaden }: { m: Mitarbeiter; a
             danger: true,
             trenner: true,
             disabled: !m.loeschbar,
-            ...(m.loeschbar ? {} : { hinweis: "Geht nicht mehr, es gibt Abrechnungen" }),
+            ...(m.loeschbar ? {} : { hinweis: "Geht nicht mehr, es gibt Abrechnungen oder Unterlagen" }),
             onSelect: () => setDialog("loeschen"),
           },
         ]}

@@ -204,6 +204,8 @@ export interface LstaAbrechnung {
   /** Pauschale Lohnsteuer ohne und nach § 37b EStG; ihr Soli und die Kirchensteuer stecken in `soli` und `kirchensteuer` */
   kz41?: Cents;
   kz44?: Cents;
+  /** Im Lohnsteuer-Jahresausgleich erstattet, schon von den Steuern abgezogen */
+  ausgleich?: Cents;
 }
 
 /** Ein Betrag getrennt nach dem Kalenderjahr des Bezugs, wie die Felder _Vorjahr, _lfdJahr, _Folgejahr */
@@ -243,6 +245,8 @@ export interface LstaKennzahlen {
   kz83: Cents;
   /** Zahl der Arbeitnehmer */
   kz86: number;
+  /** Negativer Gesamtbetrag wegen des Lohnsteuer-Jahresausgleichs */
+  kz92?: true;
 }
 
 const leer = (): Jahresteile => ({ vorjahr: 0, lfdJahr: 0, folgejahr: 0 });
@@ -300,6 +304,7 @@ export function lstaKennzahlen(input: { zeitraum: LstaZeitraum; bundesland: Bund
   const [kz41, kz44] = [pauschal("kz41"), pauschal("kz44")];
   const kz48 = summeJahresteile(kz42) + kz41 + kz44;
   const kirchensteuer = Object.values(kirche).reduce((s, t) => s + summeJahresteile(t), 0);
+  const kz83 = kz48 + summeJahresteile(kz49) + kirchensteuer;
   return {
     ok: true,
     kennzahlen: {
@@ -309,8 +314,9 @@ export function lstaKennzahlen(input: { zeitraum: LstaZeitraum; bundesland: Bund
       ...(kz41 > 0 ? { kz41 } : {}),
       ...(kz44 > 0 ? { kz44 } : {}),
       kz48,
-      kz83: kz48 + summeJahresteile(kz49) + kirchensteuer,
+      kz83,
       kz86: new Set(input.abrechnungen.map((a) => a.mitarbeiter)).size,
+      ...(kz83 < 0 && input.abrechnungen.some((a) => a.ausgleich) ? { kz92: true as const } : {}),
     },
   };
 }
@@ -327,6 +333,7 @@ export function lstaKennzahlenGleich(a: LstaKennzahlen, b: LstaKennzahlen): bool
     (a.kz44 ?? 0) === (b.kz44 ?? 0) &&
     a.kz48 === b.kz48 &&
     a.kz83 === b.kz83 &&
-    a.kz86 === b.kz86
+    a.kz86 === b.kz86 &&
+    Boolean(a.kz92) === Boolean(b.kz92)
   );
 }

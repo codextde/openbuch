@@ -23,6 +23,8 @@ export function LohnBarDialog(props: {
   zahlung: BarZahlung;
   /** Steht schon in einer SEPA-Datei: sonst wird doppelt gezahlt */
   inDatei: boolean;
+  /** Was vorher zu prüfen ist, etwa eine Lohnzahlung, die niemandem zuzuordnen ist */
+  frage: string | null;
   today: string;
   onClose: () => void;
   onNotice: (n: Notice) => void;
@@ -36,7 +38,7 @@ export function LohnBarDialog(props: {
   function onSubmit(event: FormEvent) {
     event.preventDefault();
     void run(async () => {
-      const { nummer } = await zahle({ data: { payslipId: z.payslipId, date, trotzdem: props.inDatei } });
+      const { nummer } = await zahle({ data: { payslipId: z.payslipId, date, trotzdem: props.inDatei || props.frage !== null } });
       await router.invalidate();
       props.onClose();
       props.onNotice({ tone: "ok", text: `${formatEuro(z.amount)} an ${z.name} bar ausgezahlt, Kassenbuch Nr. ${nummer}. Lass die Quittung unterschreiben.` });
@@ -52,6 +54,11 @@ export function LohnBarDialog(props: {
         {props.inDatei && (
           <div className="banner" role="note">
             Für {z.name} gibt es schon eine SEPA-Datei. Zahle nur bar aus, wenn die Überweisung nicht rausging.
+          </div>
+        )}
+        {props.frage && (
+          <div className="banner" role="note">
+            {props.frage}.
           </div>
         )}
         <Field label="Ausgezahlt am">{(control) => <DatumFeld {...control} value={date} max={props.today} required onChange={setDate} />}</Field>
