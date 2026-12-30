@@ -44,15 +44,16 @@ describe.skipIf(!testDatabaseUrl)("Beginn des Wirtschaftsjahres in den Firmendat
 
   const eingabe = async () => company.companySchema.parse(await company.loadCompany());
 
-  it("gibt es nur für GmbH und UG", async () => {
+  it("gibt es nur für Gesellschaften mit Bilanz und Registereintrag", async () => {
     const gmbh = await eingabe();
     expect(company.companySchema.safeParse({ ...gmbh, wirtschaftsjahrBeginn: 10 }).success).toBe(true);
     expect(company.companySchema.safeParse({ ...gmbh, rechtsform: "ug", wirtschaftsjahrBeginn: 10 }).success).toBe(true);
     const einzel = company.companySchema.safeParse({ ...gmbh, rechtsform: "einzelunternehmen", wirtschaftsjahrBeginn: 10 });
     expect(einzel.error?.issues[0]).toMatchObject({
       path: ["wirtschaftsjahrBeginn"],
-      message: "Ein abweichendes Wirtschaftsjahr gibt es in Haben nur für GmbH und UG",
+      message: "Ein abweichendes Wirtschaftsjahr gibt es nur für im Register eingetragene Gesellschaften mit Bilanz",
     });
+    expect(company.companySchema.safeParse({ ...gmbh, rechtsform: "kg", wirtschaftsjahrBeginn: 10 }).success).toBe(true);
     expect(company.companySchema.safeParse({ ...gmbh, rechtsform: "einzelunternehmen", wirtschaftsjahrBeginn: 1 }).success).toBe(true);
     expect(company.companySchema.safeParse({ ...gmbh, wirtschaftsjahrBeginn: 13 }).success).toBe(false);
   });
@@ -94,7 +95,7 @@ describe.skipIf(!testDatabaseUrl)("Beginn des Wirtschaftsjahres in den Firmendat
     expect((await guard.settingsLocks("2026-01-02")).kontenrahmen).toMatch(/ab der ersten Buchung fest/);
     await expect(guard.saveCompany(actor, { ...(await eingabe()), kontenrahmen: "SKR04" }, "2026-01-02")).rejects.toThrow(/^Kontenrahmen: /);
     expect(await failure(sql`update company set kontenrahmen = 'SKR04'`)).toMatch(
-      /Der Kontenrahmen einer GmbH oder UG lässt sich nur vor der ersten Buchung festlegen/,
+      /Der Kontenrahmen einer Gesellschaft mit Bilanz lässt sich nur vor der ersten Buchung festlegen/,
     );
   });
 

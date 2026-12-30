@@ -1,4 +1,4 @@
-import { inCents } from "@haben/core";
+import { isPersonengesellschaft, inCents } from "@haben/core";
 import { buildGewStXml, type ElsterClient } from "@haben/elster";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
@@ -34,7 +34,8 @@ type Optionen = {
 
 async function datenFuerVersand(year: number, today: string, angaben: Versand) {
   const firma = await loadCompany();
-  if (firma.rechtsform !== "gbr" || firma.einkunftsart !== "gewerbe") throw new UserError("Die Erklärung gibt es hier nur für eine gewerbliche GbR.");
+  if (!isPersonengesellschaft(firma.rechtsform) || firma.einkunftsart !== "gewerbe")
+    throw new UserError("Die Erklärung gibt es hier nur für eine gewerbliche GbR.");
   const [euer, bisher] = await Promise.all([euerYear(year), submissions(year)]);
   const abgaben = bisher.filter((h) => h.ok && (h.kind === "send" || h.kind === "vermerk"));
   if (abgaben.some((h) => h.form === "gewst")) throw new UserError("Die Gewerbesteuererklärung ist schon abgegeben. Eine Berichtigung geht über Mein ELSTER.");

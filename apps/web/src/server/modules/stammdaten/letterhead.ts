@@ -2,7 +2,6 @@ import {
   activeFooterColumns,
   bekannteLayoutOptionen,
   designWithDefaults,
-  isKapitalgesellschaft,
   type LayoutAngabe,
   legalAsColumn,
   legalFooterIssues,
@@ -33,8 +32,7 @@ async function footerIssues(tx: Db | Tx, design: LetterheadDesign): Promise<stri
   if (!columns) return [];
   const [company] = await tx.select({ rechtsform: schema.company.rechtsform }).from(schema.company);
   return legalFooterIssues(columns, {
-    kapitalgesellschaft: isKapitalgesellschaft(company?.rechtsform ?? "einzelunternehmen"),
-    soleTrader: company?.rechtsform === "ek",
+    rechtsform: company?.rechtsform ?? "einzelunternehmen",
     legalAsColumn: legalAsColumn(design),
   });
 }

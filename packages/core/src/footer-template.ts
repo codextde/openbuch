@@ -1,4 +1,4 @@
-import type { LegalInfo } from "./geschaeftsbrief.ts";
+import { generalPartnerText, type LegalInfo } from "./geschaeftsbrief.ts";
 import type { PlaceholderCatalog } from "./placeholders.ts";
 import { type FormattedTextRun, literalSpans, parseTextFormatting } from "./text-format.ts";
 
@@ -25,7 +25,15 @@ const CONTACT_PLACEHOLDERS = [
 ] as const;
 
 /** Pflichtangaben einer GmbH oder UG nach § 35a Abs. 1 GmbHG, je Angabe ein Platzhalter (#1651); Regeln in footer-legal.ts */
-export const LEGAL_PLACEHOLDERS = ["rechtsform", "sitz", "registergericht", "registernummer", "geschaeftsfuehrung", "aufsichtsratsvorsitz"] as const;
+export const LEGAL_PLACEHOLDERS = [
+  "rechtsform",
+  "sitz",
+  "registergericht",
+  "registernummer",
+  "geschaeftsfuehrung",
+  "aufsichtsratsvorsitz",
+  "komplementaerin",
+] as const;
 export type LegalPlaceholder = (typeof LEGAL_PLACEHOLDERS)[number];
 
 export const FOOTER_PLACEHOLDERS = [...CONTACT_PLACEHOLDERS, ...LEGAL_PLACEHOLDERS] as const;
@@ -57,6 +65,7 @@ export const FOOTER_PLACEHOLDER_SPECS = {
   registernummer: { label: "Registernummer", group: "Registerangaben" },
   geschaeftsfuehrung: { label: "Geschäftsführung", group: "Registerangaben" },
   aufsichtsratsvorsitz: { label: "Vorsitz des Aufsichtsrats", group: "Registerangaben" },
+  komplementaerin: { label: "Komplementärin", group: "Registerangaben", description: "nur bei GmbH & Co. KG" },
 } as const satisfies PlaceholderCatalog<FooterPlaceholder>;
 
 export const MIN_FOOTER_COLUMNS = 2;
@@ -107,6 +116,7 @@ export function legalFooterValues(info: LegalInfo | undefined): Record<LegalPlac
     registernummer: info?.registerNumber ?? "",
     geschaeftsfuehrung: info?.managingDirectors.join(", ") ?? "",
     aufsichtsratsvorsitz: info?.supervisoryBoardChair ?? "",
+    komplementaerin: generalPartnerText(info),
   };
 }
 

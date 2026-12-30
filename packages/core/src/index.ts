@@ -322,6 +322,8 @@ export * from "./openbuch/serie.ts";
 export * from "./auszugsmonate.ts";
 export * from "./bankfehler.ts";
 export * from "./openbuch/euer-vortrag.ts";
+export * from "./openbuch/gesellschafterkapital.ts";
+export * from "./openbuch/gesellschafterkonten.ts";
 export * from "./openbuch/inventarnummer.ts";
 export * from "./openbuch/kontenplan-angaben.ts";
 export * from "./openbuch/kontenrahmen-vorschlag.ts";

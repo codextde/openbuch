@@ -34,6 +34,7 @@ import { Route as AppExporteRouteImport } from './routes/_app/exporte'
 import { Route as AppFahrtenbuchRouteImport } from './routes/_app/fahrtenbuch'
 import { Route as AppFinanzamtRouteImport } from './routes/_app/finanzamt'
 import { Route as AppFristenRouteImport } from './routes/_app/fristen'
+import { Route as AppGesellschafterRouteImport } from './routes/_app/gesellschafter'
 import { Route as AppKasseRouteImport } from './routes/_app/kasse'
 import { Route as AppKontenplanRouteImport } from './routes/_app/kontenplan'
 import { Route as AppLastschriftenRouteImport } from './routes/_app/lastschriften'
@@ -410,6 +411,11 @@ const AppFinanzamtRoute = AppFinanzamtRouteImport.update({
 const AppFristenRoute = AppFristenRouteImport.update({
   id: '/fristen',
   path: '/fristen',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppGesellschafterRoute = AppGesellschafterRouteImport.update({
+  id: '/gesellschafter',
+  path: '/gesellschafter',
   getParentRoute: () => AppRoute,
 } as any)
 const AppKasseRoute = AppKasseRouteImport.update({
@@ -1751,6 +1757,7 @@ export interface FileRoutesByFullPath {
   '/fahrtenbuch': typeof AppFahrtenbuchRoute
   '/finanzamt': typeof AppFinanzamtRoute
   '/fristen': typeof AppFristenRoute
+  '/gesellschafter': typeof AppGesellschafterRoute
   '/kasse': typeof AppKasseRoute
   '/kontenplan': typeof AppKontenplanRoute
   '/lastschriften': typeof AppLastschriftenRoute
@@ -2027,6 +2034,7 @@ export interface FileRoutesByTo {
   '/fahrtenbuch': typeof AppFahrtenbuchRoute
   '/finanzamt': typeof AppFinanzamtRoute
   '/fristen': typeof AppFristenRoute
+  '/gesellschafter': typeof AppGesellschafterRoute
   '/kasse': typeof AppKasseRoute
   '/kontenplan': typeof AppKontenplanRoute
   '/lastschriften': typeof AppLastschriftenRoute
@@ -2306,6 +2314,7 @@ export interface FileRoutesById {
   '/_app/fahrtenbuch': typeof AppFahrtenbuchRoute
   '/_app/finanzamt': typeof AppFinanzamtRoute
   '/_app/fristen': typeof AppFristenRoute
+  '/_app/gesellschafter': typeof AppGesellschafterRoute
   '/_app/kasse': typeof AppKasseRoute
   '/_app/kontenplan': typeof AppKontenplanRoute
   '/_app/lastschriften': typeof AppLastschriftenRoute
@@ -2586,6 +2595,7 @@ export interface FileRouteTypes {
     | '/fahrtenbuch'
     | '/finanzamt'
     | '/fristen'
+    | '/gesellschafter'
     | '/kasse'
     | '/kontenplan'
     | '/lastschriften'
@@ -2862,6 +2872,7 @@ export interface FileRouteTypes {
     | '/fahrtenbuch'
     | '/finanzamt'
     | '/fristen'
+    | '/gesellschafter'
     | '/kasse'
     | '/kontenplan'
     | '/lastschriften'
@@ -3140,6 +3151,7 @@ export interface FileRouteTypes {
     | '/_app/fahrtenbuch'
     | '/_app/finanzamt'
     | '/_app/fristen'
+    | '/_app/gesellschafter'
     | '/_app/kasse'
     | '/_app/kontenplan'
     | '/_app/lastschriften'
@@ -3717,6 +3729,13 @@ declare module '@tanstack/react-router' {
       path: '/fristen'
       fullPath: '/fristen'
       preLoaderRoute: typeof AppFristenRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/gesellschafter': {
+      id: '/_app/gesellschafter'
+      path: '/gesellschafter'
+      fullPath: '/gesellschafter'
+      preLoaderRoute: typeof AppGesellschafterRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/kasse': {
@@ -5494,6 +5513,7 @@ interface AppRouteChildren {
   AppFahrtenbuchRoute: typeof AppFahrtenbuchRoute
   AppFinanzamtRoute: typeof AppFinanzamtRoute
   AppFristenRoute: typeof AppFristenRoute
+  AppGesellschafterRoute: typeof AppGesellschafterRoute
   AppKasseRoute: typeof AppKasseRoute
   AppKontenplanRoute: typeof AppKontenplanRoute
   AppLastschriftenRoute: typeof AppLastschriftenRoute
@@ -5627,6 +5647,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppFahrtenbuchRoute: AppFahrtenbuchRoute,
   AppFinanzamtRoute: AppFinanzamtRoute,
   AppFristenRoute: AppFristenRoute,
+  AppGesellschafterRoute: AppGesellschafterRoute,
   AppKasseRoute: AppKasseRoute,
   AppKontenplanRoute: AppKontenplanRoute,
   AppLastschriftenRoute: AppLastschriftenRoute,

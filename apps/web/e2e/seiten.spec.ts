@@ -78,6 +78,7 @@ async function routes(page: Page): Promise<[string, string | null][]> {
     ["buchung-erfassen", "/buchungen/neu"],
     ["jahresabschluss", `/abschluss/${YEAR - 1}`],
     ["ausschuettungen", "/ausschuettungen"],
+    ["gesellschafter", "/gesellschafter"],
     ["lohnsteuerbescheinigung", `/lohn/bescheinigung/${YEAR}`],
     ["lohn", "/lohn"],
     ["mitarbeiter-neu", "/lohn/mitarbeiter/neu"],

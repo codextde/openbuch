@@ -1,6 +1,7 @@
 import { einzelBilanzgewinn } from "./bilanzgewinn.ts";
 import { abgabeNichtErsetzt } from "./abgabe-stand.ts";
 import {
+  isPersonengesellschaft,
   anlagenspiegelZeile,
   depreciationAccount,
   ebilanzPosition,
@@ -63,7 +64,7 @@ export interface EbilanzHinweis {
 }
 
 export interface EbilanzDaten {
-  rechtsform?: "gmbh" | "ug" | "einzelunternehmen" | "ek";
+  rechtsform?: "gmbh" | "ug" | "eg" | "einzelunternehmen" | "ek";
   einkunftsart?: "gewerbe" | "selbstaendig";
   /** Beginnmonat des Wirtschaftsjahres (#2880) */
   beginnMonat: number;
@@ -184,7 +185,7 @@ export async function ebilanzDaten(year: number, company: Company): Promise<{ da
   }
   return {
     daten: {
-      rechtsform: company.rechtsform === "gbr" ? undefined : company.rechtsform,
+      rechtsform: isPersonengesellschaft(company.rechtsform) ? undefined : company.rechtsform,
       einkunftsart: company.einkunftsart ?? undefined,
       beginnMonat: company.wirtschaftsjahrBeginn,
       gruendung,

@@ -1,4 +1,4 @@
-import { privatSeite, type Cents, kalenderjahrZeitraum } from "@haben/core";
+import { isPersonengesellschaft, privatSeite, type Cents, kalenderjahrZeitraum } from "@haben/core";
 import { aliasedTable, and, asc, desc, eq, gte, inArray, isNull, lt, notExists, sql } from "drizzle-orm";
 import { z } from "zod";
 import { zugangName } from "../../zugang-name.ts";
@@ -37,7 +37,8 @@ export async function assignGbrPartner(actor: string, input: z.input<typeof gbrA
   const { entryId, partnerNumber } = parsed.data;
   const a = schema.gbrAssignments;
   await withActor(actor, async (tx) => {
-    if ((await loadCompany(tx)).rechtsform !== "gbr") throw new UserError("Die Gesellschafterauswahl gilt für Einlagen und Entnahmen einer GbR.");
+    if (!isPersonengesellschaft((await loadCompany(tx)).rechtsform))
+      throw new UserError("Die Gesellschafterauswahl gilt für Einlagen und Entnahmen einer GbR.");
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext('haben.gbr_assignments'), hashtext(${entryId}))`);
     await zuordenbareBuchung(tx, entryId);
     const [partner] = await tx.select({ id: schema.gbrPartners.id }).from(schema.gbrPartners).where(eq(schema.gbrPartners.id, partnerNumber));

@@ -733,6 +733,7 @@ export const nav: Nav = [
       ["gbr-kapitalkonten", "GbR: Feststellung und Kapitalkonten"],
       ["gbr-sonderbetrieb", "GbR: Sonderbetrieb"],
       ["gbr-gewerbesteuer", "GbR: Gewerbesteuer"],
+      ["personengesellschaft", "OHG, KG, GmbH & Co. KG, PartG"],
       {
         label: "GmbH und UG",
         collapsed: true,

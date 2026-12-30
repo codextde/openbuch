@@ -1,4 +1,13 @@
-import { formatEuro, gewinnanteile, kalenderjahrZeitraum, OHNE_SONDERBETRIEB, privatSeite, sonderergebnisse, type Cents } from "@haben/core";
+import {
+  isPersonengesellschaft,
+  formatEuro,
+  gewinnanteile,
+  kalenderjahrZeitraum,
+  OHNE_SONDERBETRIEB,
+  privatSeite,
+  sonderergebnisse,
+  type Cents,
+} from "@haben/core";
 import { and, eq, gte, lt, sql } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { gbrPartnerDerBuchung, gleicheTeileFestschreiben, loadCompany } from "../stammdaten/index.ts";
@@ -101,7 +110,7 @@ export type GbrReport = Awaited<ReturnType<typeof gbrReport>> & {
  * das Archiv zeigen dann wie bei Vermerken von vor #639 den heutigen Stand, die Seite mit einem Hinweis (#2614).
  */
 export async function feststellungFestschreiben(tx: Tx, year: number, gewinn: Cents): Promise<{ feststellung?: GbrReport }> {
-  if ((await loadCompany(tx)).rechtsform !== "gbr") return {};
+  if (!isPersonengesellschaft((await loadCompany(tx)).rechtsform)) return {};
   await gleicheTeileFestschreiben(tx, year);
   const feststellung = await gbrReport(year, gewinn, tx);
   return feststellung.gewichtSumme > 0 ? { feststellung } : {};

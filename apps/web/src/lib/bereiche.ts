@@ -1,4 +1,4 @@
-import { isKapitalgesellschaft, type Rechtsform } from "@haben/core";
+import { isPersonengesellschaft, isKapitalgesellschaft, type Rechtsform } from "@haben/core";
 import { NAV_GROUPS, navLinkSichtbar } from "./navigation.ts";
 
 /*
@@ -167,7 +167,7 @@ const NAV_LINKS = new Map(NAV_GROUPS.flatMap((group) => group.links.map((link) =
  * auch ohne Mitarbeiter im Menü; eine Funktion ohne Menüpunkt gibt es immer.
  */
 export function bereichGefragt(bereich: Pick<(typeof BEREICHE)[number], "ausblenden">, rechtsform: Rechtsform): boolean {
-  const kontext = { gesellschaft: isKapitalgesellschaft(rechtsform), gbr: rechtsform === "gbr", bilanz: true, hatMitarbeiter: true };
+  const kontext = { gesellschaft: isKapitalgesellschaft(rechtsform), gbr: isPersonengesellschaft(rechtsform), bilanz: true, hatMitarbeiter: true };
   return bereich.ausblenden.some((schluessel) => {
     const link = NAV_LINKS.get(schluessel);
     return !link || navLinkSichtbar(link, kontext);

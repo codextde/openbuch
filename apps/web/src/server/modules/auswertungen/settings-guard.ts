@@ -1,7 +1,9 @@
 import {
   compactIban,
   ibanProblem,
-  isKapitalgesellschaft,
+  bilanziert,
+  einkunftsartFest,
+  einkunftsartVorgabe,
   gewinnermittlungImJahr,
   lastBaseRateChange,
   mitGemerktemSatz,
@@ -14,7 +16,15 @@ import { and, count, eq, gte, lt, ne, sql } from "drizzle-orm";
 import { afaSperren, offeneAfa } from "../buchhaltung/index.ts";
 import { afaPlanFehlerText } from "../../../lib/offene-afa.ts";
 import { listInvoices } from "../rechnungen/index.ts";
-import { bankverbindungNachIban, loadBankverbindung, loadCompany, offeneFragenErledigt, type Company, type CompanyInput } from "../stammdaten/index.ts";
+import {
+  bankverbindungNachIban,
+  kommanditistenPruefen,
+  loadBankverbindung,
+  loadCompany,
+  offeneFragenErledigt,
+  type Company,
+  type CompanyInput,
+} from "../stammdaten/index.ts";
 import { wartendeVorsteuer } from "../umsatzsteuer/index.ts";
 import { offeneVorgaenge } from "../vollstaendigkeit/index.ts";
 import { withActor } from "../../db/actor.ts";
@@ -153,11 +163,11 @@ async function vorsteuerWartetLock(year: number, q: Db | Tx): Promise<string | n
 }
 
 /**
- * Beginn des Wirtschaftsjahres nach dem Speichern (#2881): abweichend nur bei GmbH und UG, sonst Januar; fehlt das Feld
+ * Beginn des Wirtschaftsjahres nach dem Speichern (#2881): abweichend nur mit Registereintrag und Bilanz, sonst Januar; fehlt das Feld
  * (Einrichtung, ältere Formulare), bleibt der gespeicherte Beginn
  */
 export function wirtschaftsjahrBeginnNach(current: Company, next: Pick<CompanyInput, "rechtsform" | "wirtschaftsjahrBeginn">): number {
-  return isKapitalgesellschaft(next.rechtsform) ? (next.wirtschaftsjahrBeginn ?? current.wirtschaftsjahrBeginn) : 1;
+  return bilanziert(next.rechtsform) ? (next.wirtschaftsjahrBeginn ?? current.wirtschaftsjahrBeginn) : 1;
 }
 
 /**
@@ -177,7 +187,8 @@ export function lockedChange(
   if (next.kontenrahmen !== current.kontenrahmen && locks.kontenrahmen) return `Kontenrahmen: ${locks.kontenrahmen}`;
   if (next.versteuerung !== current.versteuerung && locks.versteuerung) return `Versteuerung: ${locks.versteuerung}`;
   if (next.kleinunternehmer && !current.kleinunternehmer && locks.kleinunternehmer) return `Kleinunternehmer: ${locks.kleinunternehmer}`;
-  if (!rechtsformBuchungsgleich(current.rechtsform, next.rechtsform) && locks.rechtsform) return `Rechtsform: ${locks.rechtsform}`;
+  if (!rechtsformBuchungsgleich(current.rechtsform, next.rechtsform, current.bilanzAbJahr !== null) && locks.rechtsform)
+    return `Rechtsform: ${locks.rechtsform}`;
   if (wirtschaftsjahrBeginnNach(current, next) !== current.wirtschaftsjahrBeginn && locks.wirtschaftsjahr)
     return `Beginn des Wirtschaftsjahres: ${locks.wirtschaftsjahr}`;
   return null;
@@ -246,6 +257,7 @@ export async function saveCompanyIn(
   }
   const locked = lockedChange(current!, input, await settingsLocks(today, tx, { uebernahme }));
   if (locked) throw new UserError(locked);
+  await kommanditistenPruefen(tx, input.rechtsform);
   const regelbesteuerungAb = regelbesteuerungAbNach(current!, input);
   const problem = await regelbesteuerungAbProblem(tx, current!, regelbesteuerungAb, today);
   if (problem) throw new UserError(problem, { felder: ["regelbesteuerungAb"] });
@@ -253,6 +265,7 @@ export async function saveCompanyIn(
     .update(schema.company)
     .set({
       ...input,
+      ...(einkunftsartFest(input.rechtsform) ? { einkunftsart: einkunftsartVorgabe(input.rechtsform) } : {}),
       wirtschaftsjahrBeginn: wirtschaftsjahrBeginnNach(current!, input),
       regelbesteuerungAb,
       dunning: keptDunningState(current!, input, altbestand ? null : lastBaseRateChange(today)),

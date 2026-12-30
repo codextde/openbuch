@@ -1,7 +1,8 @@
 import { LEGAL_PLACEHOLDERS, type LegalPlaceholder, MAX_FOOTER_COLUMNS } from "./footer-template.ts";
 import { type EingebautesLayout, eingebautesLayout, layoutOptionen, layoutPflichtangaben, type PflichtangabenStelle } from "./layout-katalog.ts";
 import { LAYOUT_DOCUMENT_TYPES, type LegalPosition, type LetterheadDesign } from "./letterhead-design.ts";
-import type { LegalInfo } from "./geschaeftsbrief.ts";
+import { type LegalInfo, PFLICHTANGABEN } from "./geschaeftsbrief.ts";
+import type { Rechtsform } from "./rechtsform.ts";
 
 /*
  * Pflichtangaben einer GmbH oder UG (§ 35a Abs. 1 GmbHG) im Fuß der Belege (#1651). Stehen ihre Platzhalter in der
@@ -17,11 +18,16 @@ const legalIn = (columns: readonly string[]): Set<LegalPlaceholder> =>
  * der Zeit als Einzelunternehmen: Haben setzt sie trotzdem, lieber doppelt als eine fehlend.
  */
 const EK_PLACEHOLDERS: readonly LegalPlaceholder[] = ["rechtsform", "sitz", "registergericht", "registernummer"];
-const required = (soleTrader: boolean) => (soleTrader ? EK_PLACEHOLDERS : LEGAL_PLACEHOLDERS);
+const KAPG_PLACEHOLDERS = LEGAL_PLACEHOLDERS.filter((name) => name !== "komplementaerin");
+const required = (soleTrader: boolean) => (soleTrader ? EK_PLACEHOLDERS : KAPG_PLACEHOLDERS);
+const requiredFor = (rechtsform: Rechtsform) => {
+  const pflicht = PFLICHTANGABEN[rechtsform];
+  return pflicht?.komplementaerin ? LEGAL_PLACEHOLDERS : required(!pflicht?.leitung);
+};
 
 export function legalInFooter(columns: readonly string[], info?: LegalInfo): boolean {
   const present = legalIn(columns);
-  return required(Boolean(info?.soleTrader)).every((name) => present.has(name));
+  return (info?.generalPartner ? LEGAL_PLACEHOLDERS : required(Boolean(info?.soleTrader || info?.registerOnly))).every((name) => present.has(name));
 }
 
 /** Platzhalter der Pflichtangaben, die in den Spalten fehlen */
@@ -41,14 +47,19 @@ const list = (names: readonly string[]) => {
  */
 export function legalFooterIssues(
   columns: readonly string[],
-  { kapitalgesellschaft, legalAsColumn, soleTrader = false }: { kapitalgesellschaft: boolean; legalAsColumn: boolean; soleTrader?: boolean },
+  {
+    kapitalgesellschaft,
+    legalAsColumn,
+    soleTrader = false,
+    rechtsform = kapitalgesellschaft ? "gmbh" : soleTrader ? "ek" : "einzelunternehmen",
+  }: { kapitalgesellschaft?: boolean; legalAsColumn: boolean; soleTrader?: boolean; rechtsform?: Rechtsform },
 ): string[] {
-  if (!kapitalgesellschaft && !soleTrader) return [];
-  const missing = missingLegalPlaceholders(columns, soleTrader);
-  if (missing.length > 0 && missing.length < required(soleTrader).length)
-    return [
-      `Pflichtangaben nach ${soleTrader ? "§ 37a HGB" : "§ 35a GmbHG"} unvollständig, es fehlen ${list(missing)}. Setze alle ein oder keinen, dann setzt Haben sie selbst.`,
-    ];
+  const pflicht = PFLICHTANGABEN[rechtsform];
+  if (!pflicht) return [];
+  const present = legalIn(columns);
+  const missing = requiredFor(rechtsform).filter((name) => !present.has(name));
+  if (missing.length > 0 && missing.length < requiredFor(rechtsform).length)
+    return [`Pflichtangaben nach ${pflicht.grundlage} unvollständig, es fehlen ${list(missing)}. Setze alle ein oder keinen, dann setzt Haben sie selbst.`];
   if (missing.length > 0 && legalAsColumn && columns.length >= MAX_FOOTER_COLUMNS)
     return [
       `Die Pflichtangaben der Gesellschaft stehen als eigene Spalte daneben, mehr als ${MAX_FOOTER_COLUMNS} Spalten passen nicht: Kürze auf ${MAX_FOOTER_COLUMNS - 1} Spalten oder setze die Platzhalter der Pflichtangaben ein.`,

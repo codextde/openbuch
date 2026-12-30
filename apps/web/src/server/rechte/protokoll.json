@@ -231,6 +231,8 @@
   "openbuch_oss_meldungen": "exporte",
   "openbuch_oss_registrierungen": "exporte",
   "openbuch_oss_wechsel": "exporte",
+  "openbuch_partner_contributions": "inhaber",
+  "openbuch_partner_details": "inhaber",
   "openbuch_payment_providers": "inhaber",
   "openbuch_payment_requests": "exporte",
   "openbuch_payment_settings": "exporte",

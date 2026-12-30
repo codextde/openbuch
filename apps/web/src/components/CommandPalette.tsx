@@ -30,6 +30,7 @@ export interface CommandPaletteProps {
   gesellschaft: boolean;
   bilanz: boolean;
   gbr?: boolean;
+  eg?: boolean;
   hatMitarbeiter: boolean;
   /** Ausgeblendete Bereiche (#266): ihre Menüpunkte fehlen hier wie in der Navigation */
   ausgeblendet: readonly string[];
@@ -229,11 +230,12 @@ function usePaletteSections(
     gesellschaft,
     bilanz,
     gbr,
+    eg,
     hatMitarbeiter,
     ausgeblendet,
     eigeneSeiten,
     oidcOnly,
-  }: Pick<CommandPaletteProps, "inhaber" | "konto" | "gesellschaft" | "bilanz" | "gbr" | "hatMitarbeiter" | "ausgeblendet" | "eigeneSeiten" | "oidcOnly">,
+  }: Omit<CommandPaletteProps, "open" | "onOpen" | "onClose" | "onNavigate">,
 ) {
   const { remote, loading, resetRemote } = useRemotePaletteSearch(open, trimmed);
   const recent = useRecentPalette(open && trimmed === "", inhaber);
@@ -242,10 +244,10 @@ function usePaletteSections(
   const modus = useGewaehlterModus();
   const pages = useMemo(
     () =>
-      sichtbareNavSeiten({ inhaber, gesellschaft, bilanz, gbr, hatMitarbeiter, ausgeblendet, eigeneSeiten, oidcOnly, modus }).filter(
+      sichtbareNavSeiten({ inhaber, gesellschaft, bilanz, gbr, eg, hatMitarbeiter, ausgeblendet, eigeneSeiten, oidcOnly, modus }).filter(
         (seite) => !konto || siehtPfad(konto, seite.to),
       ),
-    [konto, inhaber, gesellschaft, bilanz, gbr, hatMitarbeiter, ausgeblendet, eigeneSeiten, oidcOnly, modus],
+    [konto, inhaber, gesellschaft, bilanz, gbr, eg, hatMitarbeiter, ausgeblendet, eigeneSeiten, oidcOnly, modus],
   );
   const aktionen = useMemo(
     () => sichtbareAktionen({ inhaber, gesellschaft, bilanz, hatMitarbeiter, ausgeblendet }).filter((aktion) => !konto || bearbeitetPfad(konto, aktion.to)),

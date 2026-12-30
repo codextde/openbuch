@@ -3,7 +3,7 @@ import {
   hinterlegungBilanz,
   hinterlegungFrist,
   hinterlegungMaengel,
-  isKapitalgesellschaft,
+  isGmbhOderUg,
   type HinterlegungBilanz,
   type HinterlegungFirma,
 } from "@haben/core";
@@ -53,7 +53,7 @@ export function firmaOf(company: Company): HinterlegungFirma {
 export async function hinterlegungStand(year: number, today: string): Promise<HinterlegungStand | null> {
   const company = await loadCompany();
   const stichtag = wirtschaftsjahrDerFirma(company, year).bis;
-  if (!isKapitalgesellschaft(company.rechtsform) || stichtag >= today) return null;
+  if (!isGmbhOderUg(company.rechtsform) || stichtag >= today) return null;
   const { report, vorjahr } = await jahresBilanzen(year, company.kontenrahmen);
   const vermerke = await bilanzVermerkeFuer(year, company.kontenrahmen);
   const frist = hinterlegungFrist(stichtag);
@@ -71,7 +71,7 @@ export async function hinterlegungStand(year: number, today: string): Promise<Hi
 /** Die Bilanz zur Hinterlegung mit den Angaben; wirft HinterlegungError, solange etwas fehlt */
 export async function hinterlegungBilanzFuer(year: number, angaben: HinterlegungEingaben, today: string): Promise<HinterlegungBilanz> {
   const company = await loadCompany();
-  if (!isKapitalgesellschaft(company.rechtsform)) throw new HinterlegungError("Hinterlegen beim Unternehmensregister gibt es nur für GmbH und UG.");
+  if (!isGmbhOderUg(company.rechtsform)) throw new HinterlegungError("Hinterlegen beim Unternehmensregister gibt es nur für GmbH und UG.");
   const stichtag = wirtschaftsjahrDerFirma(company, year).bis;
   if (stichtag >= today) throw new HinterlegungError(`Das Jahr ${year} ist noch nicht vorbei.`);
   const { report, vorjahr } = await jahresBilanzen(year, company.kontenrahmen);

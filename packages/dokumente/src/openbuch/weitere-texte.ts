@@ -25,6 +25,7 @@ interface Certificate {
 /** Texte für i18n.ts: laufende Positionen, Abschläge aus der Auftragsbestätigung, Sicherheitseinbehalt und Freistellungsbescheinigung */
 export const WEITERE_TEXTE = {
   de: {
+    leitung: { board: "Vorstand", generalPartner: "Persönlich haftende Gesellschafterin", supervisoryBoardChair: "Vorsitz des Aufsichtsrats" },
     recurring: LAUFEND.de,
     planAbschlagBestaetigung: (n: number, label: string, share: string | null, confirmation: string, date: string) =>
       `${n}. ${label}${share ? ` ${share}` : ""} gemäß Auftragsbestätigung ${confirmation} vom ${date}`,
@@ -48,6 +49,7 @@ export const WEITERE_TEXTE = {
     correctionReason: (reason: string) => `Grund: ${reason}`,
   },
   en: {
+    leitung: { board: "Executive board", generalPartner: "General partner", supervisoryBoardChair: "Chair of the supervisory board" },
     recurring: LAUFEND.en,
     planAbschlagBestaetigung: (n: number, label: string, share: string | null, confirmation: string, date: string) =>
       `${n}. ${label}${share ? ` ${share}` : ""} as per order confirmation ${confirmation} of ${date}`,

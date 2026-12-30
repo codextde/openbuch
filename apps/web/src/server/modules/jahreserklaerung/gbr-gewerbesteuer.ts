@@ -1,4 +1,5 @@
 import {
+  isPersonengesellschaft,
   type Cents,
   GEWST_FREIBETRAG_PERSONENGESELLSCHAFT,
   gewerbesteuer,
@@ -38,7 +39,7 @@ const SCHLUESSEL = "gbrGewerbesteuer";
 
 async function gewerblicheGbr(): Promise<boolean> {
   const company = await loadCompany();
-  return company.rechtsform === "gbr" && company.einkunftsart === "gewerbe";
+  return isPersonengesellschaft(company.rechtsform) && company.einkunftsart === "gewerbe";
 }
 
 const gespeichert = (year: number) => gewstGespeichert(SCHLUESSEL, gbrGewerbesteuerAngabenSchema, year);

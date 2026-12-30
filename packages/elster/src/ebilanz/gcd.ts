@@ -79,7 +79,9 @@ function companyFacts(input: EbilanzInput): string[] {
       fact(`company.id.incomeClassification.${input.einkunftsart === "selbstaendig" ? "selfEmployment" : "trade"}`),
     ]),
     // Die UG (haftungsbeschränkt) ist eine GmbH (§ 5a GmbHG); die Taxonomie kennt keinen eigenen Schlüssel
-    ...group("company.id.legalStatus", [fact(`company.id.legalStatus.legalStatus.${einzelunternehmen ? (input.rechtsform === "ek" ? "EU" : "EUN") : "GMBH"}`)]),
+    ...group("company.id.legalStatus", [
+      fact(`company.id.legalStatus.legalStatus.${einzelunternehmen ? (input.rechtsform === "ek" ? "EU" : "EUN") : input.rechtsform === "eg" ? "EG" : "GMBH"}`),
+    ]),
     fact("company.id.name", input.firma.name),
     fact("company.id.location", "Firmensitz"),
     fact("company.id.location.street", street),

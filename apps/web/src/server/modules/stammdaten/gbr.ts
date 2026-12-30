@@ -1,4 +1,4 @@
-import { privatSeite, type Kontenrahmen, type Rechtsform } from "@haben/core";
+import { isPersonengesellschaft, privatSeite, type Kontenrahmen, type Rechtsform } from "@haben/core";
 import { and, eq, notInArray, type SQL, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
@@ -29,8 +29,11 @@ export function listGbrPartners(q: Db | Tx = db) {
   return q.select({ number: p.id, name: p.name }).from(p).orderBy(p.id);
 }
 
+/** Zur Auswahl an einer Buchung; null außerhalb einer Personengesellschaft */
+export const gbrPartnerAuswahl = async (rechtsform: Rechtsform) => (isPersonengesellschaft(rechtsform) ? listGbrPartners() : null);
+
 async function assertGbr(tx: Tx): Promise<void> {
-  if ((await loadCompany(tx)).rechtsform !== "gbr") throw new UserError("Gesellschafter für die Feststellung gibt es nur in der GbR.");
+  if (!isPersonengesellschaft((await loadCompany(tx)).rechtsform)) throw new UserError("Gesellschafter für die Feststellung gibt es nur in der GbR.");
 }
 
 /**
@@ -124,7 +127,7 @@ export async function gbrPartnerForPosting(tx: Tx, isGbrMovement: boolean, numbe
 
 /** Ob eine Buchung der GbR ein Privatkonto berührt (privatSeite): Dann gehört sie zu Einlagen oder Entnahmen eines Gesellschafters */
 export function gbrPrivatZeilen(books: { rechtsform: Rechtsform; kontenrahmen: Kontenrahmen }, lines: readonly { account: string }[]): boolean {
-  return books.rechtsform === "gbr" && lines.some((line) => privatSeite(books.kontenrahmen, line.account) !== null);
+  return isPersonengesellschaft(books.rechtsform) && lines.some((line) => privatSeite(books.kontenrahmen, line.account) !== null);
 }
 
 /**

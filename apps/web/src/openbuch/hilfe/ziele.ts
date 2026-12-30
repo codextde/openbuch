@@ -58,6 +58,7 @@ export const HILFE_JE_SEITE: Readonly<Record<string, string>> = {
   "/fahrtenbuch": "fahrtenbuch",
   "/finanzamt": "finanzamt",
   "/fristen": "fristen",
+  "/gesellschafter": "personengesellschaft#gesellschafter-eintragen",
   "/jahreserklaerung": "jahreserklaerung",
   "/kasse": "kasse",
   "/kasse/tageseinnahme": "kasse-laden#tageseinnahme-eintragen",

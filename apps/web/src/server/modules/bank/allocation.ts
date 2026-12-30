@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { BankError } from "./bank-error.ts";
 import { istPrivatkonto, ohneBankkonto } from "./openbuch/gegenkonto.ts";
 import {
+  isPersonengesellschaft,
   ACCOUNTS,
   geldkonto,
   type Kontenrahmen,
@@ -237,14 +238,13 @@ export async function bookPart(
   optionen: Buchungsoptionen = {},
   teil?: number,
 ) {
-  // Zinserträge, Privat und Geldtransit ergeben auf einem privaten Konto keinen Geschäftsvorfall, Gebühren nur beim
-  // Zahlungsdienstleister (#873, #2864)
+  // Zinserträge, Privat und Geldtransit sind auf einem privaten Konto kein Geschäftsvorfall, Gebühren nur beim Zahlungsdienstleister (#873, #2864)
   if (!aufKontoBuchbar(part.kind, bank)) throw new BankError(PRIVAT_NICHT_BUCHBAR);
   // Eine Aufladung gibt es nur im Einzelunternehmen (#1356): Eine Gesellschaft mit Bilanz weist den Betrag bis zur
   // Rechnung als Forderung aus (§ 246 Abs. 1 HGB), nicht als Aufwand; die Auswahl bietet sie dort auch nicht an
   if (!aufRechtsformAngeboten(part.kind, company.rechtsform)) throw new BankError(AUFLADUNG_NICHT_BUCHBAR);
-  const privat = company.rechtsform === "gbr" && (istPrivatkonto(bank, company) || part.kind === "privat");
-  const gbrPartnerNumber = await gbrPartnerForPosting(tx, privat, part.partnerNumber);
+  const privat = istPrivatkonto(bank, company) || part.kind === "privat";
+  const gbrPartnerNumber = await gbrPartnerForPosting(tx, privat && isPersonengesellschaft(company.rechtsform), part.partnerNumber);
   const source = await reassignmentSource(tx, bank.id, part.amount, part.reassignsId);
   const date = source?.date ?? bank.bookingDate;
   const kostenstellen = await buchungsKostenstellen(tx, bank, part);

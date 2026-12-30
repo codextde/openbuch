@@ -1,4 +1,4 @@
-import { kalenderjahrZeitraum, inCents, kalenderjahr, unterartPasst } from "@haben/core";
+import { isPersonengesellschaft, kalenderjahrZeitraum, inCents, kalenderjahr, unterartPasst } from "@haben/core";
 import { and, asc, desc, eq, gte, lte } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
@@ -35,7 +35,7 @@ export const gbrSpecialItemSchema = z
   .refine((p) => unterartPasst(p.kind, p.subkind), "Diese Unterart passt nicht zur Art.");
 
 async function nurGbr(tx: Tx): Promise<void> {
-  if ((await loadCompany(tx)).rechtsform !== "gbr") throw new UserError("Den Sonderbetrieb gibt es nur in der GbR.");
+  if (!isPersonengesellschaft((await loadCompany(tx)).rechtsform)) throw new UserError("Den Sonderbetrieb gibt es nur in der GbR.");
 }
 
 export function listGbrSpecialItems(year: number, q: Db | Tx = db) {

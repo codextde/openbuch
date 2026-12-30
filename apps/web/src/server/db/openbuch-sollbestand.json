@@ -1590,6 +1590,34 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_partner_contributions",
+        "name": "openbuch_partner_contributions_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_partner_contributions_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_partner_contributions FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_partner_contributions",
+        "name": "openbuch_partner_contributions_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_partner_contributions_no_truncate BEFORE TRUNCATE ON public.openbuch_partner_contributions FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_partner_details",
+        "name": "openbuch_partner_details_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_partner_details_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_partner_details FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_partner_details",
+        "name": "openbuch_partner_details_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_partner_details_no_truncate BEFORE TRUNCATE ON public.openbuch_partner_details FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_payment_providers",
         "name": "openbuch_payment_providers_audit",
         "enabled": "O",
@@ -2567,10 +2595,14 @@
   "functions": {
     "ohne": [
       "public.haben_audited_append_only_tables()",
+      "public.haben_check_advance_rechtsform()",
+      "public.haben_check_company_kontenrahmen_kapg()",
+      "public.haben_check_company_rechtsform()",
       "public.haben_check_payslip()",
       "public.haben_lohn_stufe_c_bestand()",
       "public.haben_reject_booked_addition()",
       "public.haben_reject_booked_asset()",
+      "public.haben_require_transition_complete()",
       "public.haben_seal_problems(kind text, nr integer, builder text, paths jsonpath[], max_rows integer)"
     ],
     "dazu": [
@@ -2581,6 +2613,30 @@
         "securityDefiner": false,
         "sourceHash": "5d308011d851658aea96c8f28515bc87c3d06cdda727cee60f1192c2567e56f8",
         "definitionHash": "b9d1edaad0c6e9df69877cbb07ac2b51ce88e7d2ed74439d7ef12e565a86fb38"
+      },
+      {
+        "name": "public.haben_check_advance_rechtsform()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "68b0d049f36e047194668777632ae7f8e364c1ab3faf223b8b42a9b5342ed38f",
+        "definitionHash": "014a4c087f72baf81997b9b521078b19451cc452aa0993a149d54ae9b4fa2c5c"
+      },
+      {
+        "name": "public.haben_check_company_kontenrahmen_kapg()",
+        "config": [],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "398bc46e2d3e7ca049e2a40f4e9e40269db1960e16786d2f240da5602d8f2ab0",
+        "definitionHash": "41cad9bed5e390ecade325690be3c5e18adf0951129163365e7d6a073646baab"
+      },
+      {
+        "name": "public.haben_check_company_rechtsform()",
+        "config": [],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "8d92c2a44f979486156a8eb05dca61eb2ac2ee99e4ecfb595bdd9c03c460d0dd",
+        "definitionHash": "2bb0393bf288feb8f1f10b59caafed5a78b11e14bb4b5f09dc62479a5af2e934"
       },
       {
         "name": "public.haben_check_payslip()",
@@ -2853,6 +2909,14 @@
         "securityDefiner": false,
         "sourceHash": "3186b4657fdcf05be215694b9719362106328a9abbc0c0f256aa39d16feaf7f5",
         "definitionHash": "7364a5e9f06f2d7104b3cf5bd9086ba6252c5709852cf7b7ac6ee27fc049d1c0"
+      },
+      {
+        "name": "public.haben_require_transition_complete()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "605e6e88888f9a0cab7a39b40a79360cd3a788ef3fc1ccb759e3f2ebe639d23f",
+        "definitionHash": "42d64d1b499f72f8f593432ba96bd249aca09434097c1e4389a6bcb46ac2d264"
       },
       {
         "name": "public.haben_seal_problems(kind text, nr integer, builder text, paths jsonpath[], max_rows integer)",

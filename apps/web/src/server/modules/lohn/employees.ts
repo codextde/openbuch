@@ -3,7 +3,7 @@ import {
   currentMonth,
   gerechneteBeitragsgruppen,
   gerechnetePersonengruppe,
-  isKapitalgesellschaft,
+  isGmbhOderUg,
   KONFESSIONEN,
   monatsgrenzen,
   monatsname,
@@ -183,7 +183,7 @@ export async function saveEmployee(actor: string, id: string | null, input: Empl
   const data = { ...eingabe, ...(eingabe.art === "beschaeftigt" ? kassen.saetzeAm(eingabe.krankenkasseBetriebsnummer, beginn) : {}) };
   // Wie die Buchung (lohnBuchung in @haben/core): im Einzelunternehmen ist der Lohn des Inhabers eine Entnahme. Ein
   // Bestand aus der Zeit vor der Rechtsform bleibt änderbar, etwa für den Austritt; das Formular bietet seine Art weiter an.
-  if (data.art === "ggf" && !isKapitalgesellschaft((await loadCompany()).rechtsform) && (!id || (await getEmployee(id))?.art !== "ggf")) {
+  if (data.art === "ggf" && !isGmbhOderUg((await loadCompany()).rechtsform) && (!id || (await getEmployee(id))?.art !== "ggf")) {
     throw new LohnError("Einen Gesellschafter-Geschäftsführer gibt es nur in GmbH und UG; im Einzelunternehmen ist der Lohn des Inhabers eine Entnahme.");
   }
   return withActor(actor, async (tx) => {

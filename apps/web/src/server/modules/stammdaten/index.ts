@@ -384,7 +384,9 @@ export {
   listGbrPartners,
   saveGbrPartner,
   saveGbrShares,
+  gbrPartnerAuswahl,
 } from "./gbr.ts";
+export * from "./gesellschafter.ts";
 export { archiviereZahlungsbedingung, belegbedingung, kontakteJeBedingung, listZahlungsbedingungen } from "./zahlungsbedingungen.ts";
 export { bedingungFuerKunden, firmenPreisart, setzeFirmenPreisart, setzeStandardbedingung, speichereZahlungsbedingung } from "./zahlungsbedingungen.ts";
 export { ablaufendeFreistellungen, freistellungAm, freistellungSchema, freistellungVorauswaehlen, listFreistellungen } from "./freistellung.ts";

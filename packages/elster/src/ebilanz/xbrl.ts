@@ -26,7 +26,7 @@ import {
  */
 
 export interface EbilanzInput {
-  rechtsform?: "gmbh" | "ug" | "einzelunternehmen" | "ek";
+  rechtsform?: "gmbh" | "ug" | "eg" | "einzelunternehmen" | "ek";
   einkunftsart?: "gewerbe" | "selbstaendig";
   /** Wirtschaftsjahr, benannt nach dem Kalenderjahr seines Endes */
   year: number;

@@ -1,4 +1,4 @@
-import { inCents, type Cents } from "@haben/core";
+import { isPersonengesellschaft, inCents, type Cents } from "@haben/core";
 import { and, eq, lte, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
@@ -32,7 +32,7 @@ export async function saveGbrCapitalOpenings(actor: string, year: number, input:
   if (!Number.isInteger(year) || year < 2000 || year > 2100) throw new UserError("Jahr ungültig.");
   const o = schema.gbrCapitalOpenings;
   await withActor(actor, async (tx) => {
-    if ((await loadCompany(tx)).rechtsform !== "gbr") throw new UserError("Kapitalkonten je Gesellschafter gibt es nur in der GbR.");
+    if (!isPersonengesellschaft((await loadCompany(tx)).rechtsform)) throw new UserError("Kapitalkonten je Gesellschafter gibt es nur in der GbR.");
     const known = new Set((await listGbrPartners(tx)).map((p) => p.number));
     if (parsed.data.some((row) => !known.has(row.partnerNumber))) throw new UserError("Gesellschafter nicht gefunden.");
     for (const { partnerNumber, amount } of parsed.data) {

@@ -1,4 +1,4 @@
-import { belegZahlungPosting, type Cents, documentOpen, formatEuro, inCents, reverseManualPosting } from "@haben/core";
+import { isPersonengesellschaft, belegZahlungPosting, type Cents, documentOpen, formatEuro, inCents, reverseManualPosting } from "@haben/core";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
@@ -82,7 +82,7 @@ export async function erfasseBelegzahlung(actor: string, input: BelegzahlungInpu
       description: `${weg === "kasse" ? "Bar bezahlt" : "Privat bezahlt"}: Beleg ${doc.invoiceNumber || doc.filename} · ${doc.supplierName}`,
       sourceType: "belegzahlung",
       sourceId: doc.id,
-      gbrPartnerNumber: await gbrPartnerForPosting(tx, books.rechtsform === "gbr" && weg === "privat", partnerNumber),
+      gbrPartnerNumber: await gbrPartnerForPosting(tx, isPersonengesellschaft(books.rechtsform) && weg === "privat", partnerNumber),
       lines: belegZahlungPosting(amount, weg, books.kontenrahmen, books.rechtsform),
     });
     const cashEntryId = weg === "kasse" ? await kassenzeile(tx, { date, amount: -amount, text: name, journalEntryId }) : null;

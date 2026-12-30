@@ -1,4 +1,5 @@
 import {
+  isPersonengesellschaft,
   gewinnermittlungImJahr,
   isEinzelunternehmen,
   isKapitalgesellschaft,
@@ -38,7 +39,7 @@ export class FinanzamtError extends UserError {}
  * (§ 1 Abs. 1 Nr. 1 KStG) und hat keine Einkommensteuer-Vorauszahlungen (docs/einrichtung-rechtsform.md, Rechtsform).
  */
 export function nurEinzelunternehmen(rechtsform: Rechtsform, was: string): void {
-  if (rechtsform === "gbr") throw new FinanzamtError(`${was} gibt es hier nur im Einzelunternehmen. Für die GbR gibt es die Feststellung.`);
+  if (isPersonengesellschaft(rechtsform)) throw new FinanzamtError(`${was} gibt es hier nur im Einzelunternehmen. Für die GbR gibt es die Feststellung.`);
   if (isKapitalgesellschaft(rechtsform)) throw new FinanzamtError(`${was} gibt es nur im Einzelunternehmen; eine GmbH oder UG zahlt keine Einkommensteuer.`);
 }
 

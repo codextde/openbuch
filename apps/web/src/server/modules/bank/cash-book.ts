@@ -1,4 +1,5 @@
 import {
+  isPersonengesellschaft,
   bareinnahmeAnteil,
   bareinnahmeText,
   cashBookContraAccounts,
@@ -256,7 +257,7 @@ type LoadedReport = Awaited<ReturnType<typeof loadReport>>;
 export const cashBookCsv = async (periode: number | Zeitraum): Promise<string> => reportCsv(await loadReport(periode));
 
 function reportCsv({ book, entries }: LoadedReport): string {
-  const gbr = book.rechtsform === "gbr";
+  const gbr = isPersonengesellschaft(book.rechtsform);
   const empty = csvText("");
   const lines = [
     [...CSV_COLUMNS, ...(gbr ? ["Beteiligtennummer", "Gesellschafter"] : [])].map(csvText),

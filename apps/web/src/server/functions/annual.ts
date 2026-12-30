@@ -39,7 +39,7 @@ import { today } from "../today.ts";
 import { yearSchema } from "./schemas.ts";
 import { UserError } from "../errors.ts";
 import { MAX_DOCUMENT_SIZE } from "../modules/belege/index.ts";
-import { kalenderjahr } from "@haben/core";
+import { isPersonengesellschaft, kalenderjahr } from "@haben/core";
 
 export const getAnnualReturns = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
@@ -47,7 +47,7 @@ export const getAnnualReturns = createServerFn({ method: "GET" })
   .handler(async ({ data: year }) => {
     const now = today();
     const company = await loadCompany();
-    const gbr = company.rechtsform === "gbr";
+    const gbr = isPersonengesellschaft(company.rechtsform);
     const [overview, years, certificate, kapg] = await Promise.all([
       annualOverview(year, now),
       reportYears(),
