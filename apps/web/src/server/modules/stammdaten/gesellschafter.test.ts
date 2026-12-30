@@ -81,6 +81,12 @@ describe.skipIf(!testDatabaseUrl)("Gesellschafter einer Personengesellschaft (Po
     expect(stammdaten.einlageAm(karl, "2027-06-30").agreed).toBe(60_000_00);
     const input = stammdaten.companySchema.parse({ ...(await stammdaten.loadCompany()), rechtsform: "ohg" });
     await expect(auswertungen.saveCompany(actor, input, "2026-06-01")).rejects.toThrow("Karl Kommanditist ist Kommanditist");
+    // Ausgeschieden steht er dem Wechsel nicht mehr im Weg, seine Daten lassen sich weiter pflegen
+    const ausgeschieden = { ...PERSON, number: 2, name: "Karl Kommanditist", role: "teilhafter" as const, leftOn: "2026-05-31" };
+    await stammdaten.gesellschafterSpeichern(actor, ausgeschieden);
+    await auswertungen.saveCompany(actor, input, "2026-06-01");
+    expect((await stammdaten.loadCompany()).rechtsform).toBe("ohg");
+    await stammdaten.gesellschafterSpeichern(actor, { ...ausgeschieden, city: "Bremerhaven" });
   });
 
   it("die Rolle steht mit der ersten Buchung fest, der Wechsel OHG zu KG geht weiter", async () => {

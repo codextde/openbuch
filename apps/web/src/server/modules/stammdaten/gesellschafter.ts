@@ -1,10 +1,11 @@
 import { type Cents, type GesellschafterRolle, inCents, isKommanditgesellschaft, isPersonengesellschaft, type Rechtsform } from "@haben/core";
-import { and, asc, eq, ne, sql } from "drizzle-orm";
+import { and, asc, eq, gte, isNull, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { partnerContributions, partnerDetails } from "../../db/openbuch/gesellschafter.ts";
 import { UserError } from "../../errors.ts";
+import { today } from "../../today.ts";
 import { loadCompany } from "./company.ts";
 import { gbrPartnerNumberSchema, listGbrPartners } from "./gbr.ts";
 
@@ -98,8 +99,8 @@ async function assertPersonengesellschaft(tx: Tx): Promise<Rechtsform> {
   return rechtsform;
 }
 
-function rollePruefen(rechtsform: Rechtsform, { role, person }: Pick<GesellschafterEingabe, "role" | "person">): void {
-  if (role === "teilhafter" && !isKommanditgesellschaft(rechtsform))
+function rollePruefen(rechtsform: Rechtsform, { role, person, leftOn }: Pick<GesellschafterEingabe, "role" | "person" | "leftOn">): void {
+  if (role === "teilhafter" && leftOn === null && !isKommanditgesellschaft(rechtsform))
     throw new UserError("Kommanditisten gibt es nur in einer KG oder GmbH & Co. KG.", { felder: ["role"] });
   // § 1 Abs. 1 Satz 3 PartGG
   if (rechtsform === "partg" && person !== "natuerlich")
@@ -172,14 +173,17 @@ export async function vereinbarteEinlageLoeschen(actor: string, id: string): Pro
   });
 }
 
-/** Außerhalb der KG gibt es keine Kommanditisten; ein Wechsel der Rechtsform darf keinen zurücklassen */
+/** Außerhalb der KG gibt es keine Kommanditisten; ein Wechsel der Rechtsform darf keinen zurücklassen, der noch beteiligt ist */
 export async function kommanditistenPruefen(tx: Tx, rechtsform: Rechtsform): Promise<void> {
   if (!isPersonengesellschaft(rechtsform) || isKommanditgesellschaft(rechtsform)) return;
   const [kommanditist] = await tx
     .select({ name: schema.gbrPartners.name })
     .from(partnerDetails)
     .innerJoin(schema.gbrPartners, eq(schema.gbrPartners.id, partnerDetails.partnerNumber))
-    .where(eq(partnerDetails.role, "teilhafter"))
+    .where(and(eq(partnerDetails.role, "teilhafter"), or(isNull(partnerDetails.leftOn), gte(partnerDetails.leftOn, today()))))
     .limit(1);
-  if (kommanditist) throw new UserError(`Rechtsform: ${kommanditist.name} ist Kommanditist. Kommanditisten gibt es nur in einer KG oder GmbH & Co. KG.`);
+  if (kommanditist)
+    throw new UserError(
+      `Rechtsform: ${kommanditist.name} ist Kommanditist. Kommanditisten gibt es nur in einer KG oder GmbH & Co. KG. Ist er ausgeschieden, trag zuerst seinen Austritt ein.`,
+    );
 }
