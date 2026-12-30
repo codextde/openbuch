@@ -15,6 +15,7 @@ import { date, type FreeDeliveryNoteDraftInput, freeDeliveryNoteDraftSchema, fre
 import { deliveryVersions } from "./predecessors.ts";
 import type { ExternalReference } from "./external-reference.ts";
 import { pruefeAngebotsannahme } from "./openbuch/lieferschein-angebot.ts";
+import { angebotslieferungen, mitAngebotslieferungen } from "./openbuch/lieferung-angebot.ts";
 import { deliveryNoteContent } from "./order-documents.ts";
 import { assertDraftVersion, draftVersion } from "./draft-version.ts";
 import { peekDocumentNumber, takeDocumentNumber } from "./number-counter.ts";
@@ -72,7 +73,7 @@ export async function deliveredByConfirmation(q: Db | Tx, confirmationIds: strin
        ${excluding}
        and ${activeDeliveryNote("n")}
      group by 1, 2`);
-  return new Map(rows.map((r) => [`${r.confirmation}:${r.position}`, Number(r.delivered)]));
+  return mitAngebotslieferungen(q, confirmationIds, new Map(rows.map((r) => [`${r.confirmation}:${r.position}`, Number(r.delivered)])));
 }
 
 /** Lieferdatum, Menge und Zeitpunkt des Festschreibens je Position der Lieferscheine, die für die Bestätigung zählen (wie `deliveredByConfirmation`) */
@@ -82,7 +83,7 @@ export async function deliveriesOfConfirmation(q: Db | Tx, confirmationId: strin
            ${deliveryVersions(sql`n.id`, sql`(l -> 'position')`)} as versions
       from ${finals} n, jsonb_array_elements(n.document -> 'lines') l
      where n.order_confirmation_id = ${confirmationId} and ${activeDeliveryNote("n")}`);
-  return rows.map((r) => ({ ...r, quantity: Number(r.quantity) }));
+  return [...rows.map((r) => ({ ...r, quantity: Number(r.quantity) })), ...(await angebotslieferungen(q, confirmationId))];
 }
 
 /** Bestätigung mit ihren Positionen und der schon gelieferten Menge je Position */

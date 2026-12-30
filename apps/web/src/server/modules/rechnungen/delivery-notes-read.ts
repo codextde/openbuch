@@ -8,6 +8,7 @@ import { deliveredByConfirmation, draftContent, orderState, withDetail } from ".
 import { DeliveryNoteError } from "./delivery-note-error.ts";
 import { type InvoiceRef, invoiceRefs } from "./delivery-note-invoice.ts";
 import { cancellationsAndReplacements } from "./delivery-notes-list.ts";
+import { lieferscheineAusAngebot, zuBestaetigung } from "./openbuch/lieferung-angebot.ts";
 import { invoicesOfConfirmation } from "./confirmation-invoice.ts";
 import { invoicedByPosition } from "./confirmation-invoiced.ts";
 import type { ExternalReference } from "./external-reference.ts";
@@ -226,12 +227,7 @@ export async function listDeliveryNotes(filter: { confirmationId: string } | { q
           // Auch die, die sie abrechnet (#3546)
           sql`${table.id} in (select l.delivery_note_id from invoice_lines l where l.invoice_id = ${filter.invoiceId})`,
         )
-      : "confirmationId" in filter
-        ? eq(table.orderConfirmationId, filter.confirmationId)
-        : or(
-            sql`${table.orderConfirmationId} in (select ${confirmations.id} from ${confirmations} where ${confirmations.quoteId} = ${filter.quoteId})`,
-            sql`${table.id} in (select l.id from openbuch_delivery_note_quotes l where l.quote_id = ${filter.quoteId})`,
-          );
+      : or(zuBestaetigung(table.orderConfirmationId, filter), sql`${table.id} in (${lieferscheineAusAngebot(filter)})`);
   const [open, done] = await Promise.all([
     db
       .select({ id: drafts.id, issueDate: drafts.issueDate, confirmationId: drafts.orderConfirmationId, replacesId: drafts.replacesId })

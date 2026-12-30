@@ -38,7 +38,7 @@ Ein festgeschriebener Lieferschein lässt sich weder ändern noch löschen: Du s
 
 - Als **geliefert** zählt nur, was auf festgeschriebenen Lieferscheinen steht, die weder storniert noch ersetzt sind.
 
-    Ist zu einem Angebot ein solcher Lieferschein festgeschrieben, lässt sich „angenommen“ nicht mehr zurücknehmen.
+    Ist zu einem Angebot ein solcher Lieferschein festgeschrieben, lässt sich „angenommen“ nicht mehr zurücknehmen. Entsteht danach noch eine Auftragsbestätigung aus dem Angebot, zählt er dort mit, soweit Bezeichnung, Einheit und Artikelnummer gleich geblieben sind.
 - **Lieferstand:** Die Bestätigung zeigt je Position die bestätigte, gelieferte und offene Menge. Im Seitenkopf und in der Liste steht **Nicht geliefert**, **Teilgeliefert** oder, sobald an keiner Position mehr etwas offen ist, **Geliefert**.
 
 ## Ohne Auftragsbestätigung

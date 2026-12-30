@@ -174,6 +174,34 @@ describe.skipIf(!testDatabaseUrl)("Abschläge und Schlussrechnung zur Auftragsbe
     expect((await rechnungen.billingState(korrektur.id)).billable).toBe(false);
   });
 
+  it("zählt den Lieferschein aus dem Angebot an der Bestätigung, die erst danach entsteht", async () => {
+    const quote = await angebot([]);
+    const entwurf = await rechnungen.createQuoteDeliveryNoteDraft(actor, quote.id, heute);
+    // Nur die zweite Position ist geliefert; im Lieferschein ist sie die einzige und deshalb Nummer 1
+    const { lines: zeilen } = (await rechnungen.getDeliveryNote(entwurf.id))!;
+    const { description, quantity, unit } = zeilen[1]!;
+    await sql`update delivery_note_drafts set lines = ${JSON.stringify([{ position: 1, description, quantity, unit }])}::text::jsonb where id = ${entwurf.id}`;
+    const { number } = await rechnungen.finalizeDeliveryNote(actor, entwurf.id);
+    const { confirmation } = await confirmations.createOrderConfirmation(actor, { quoteId: quote.id } as never, heute, { id: crypto.randomUUID() });
+
+    const stand = (await rechnungen.confirmationDeliveryState(confirmation.id))!;
+    expect(stand.lines).toMatchObject([
+      { position: 1, delivered: 0, open: 1000 },
+      { position: 2, delivered: 1000, open: 0 },
+    ]);
+    expect(stand.deliveryNotes.map((n) => n.number)).toEqual([number]);
+    expect((await rechnungen.deliveryStatusByConfirmation([confirmation.id])).get(confirmation.id)).toBe("partial");
+    // Der nächste Lieferschein nennt nur noch den Rest, die Rechnung über Geliefertes nur das Buch
+    const rest = await rechnungen.createDeliveryNoteDraft(actor, confirmation.id, heute);
+    expect((await rechnungen.getDeliveryNote(rest.id))!.lines).toMatchObject([{ quantity: 1000 }, { quantity: 0 }]);
+    const rechnung = await rechnungen.confirmationToInvoice(actor, confirmation.id, heute, { scope: "geliefert" });
+    expect(await positionen(rechnung.id)).toMatchObject([{ description: "Fachbuch Holzbau" }]);
+
+    // Storniert zählt er nicht mehr
+    await rechnungen.cancelDeliveryNote(actor, entwurf.id, heute);
+    expect((await rechnungen.confirmationDeliveryState(confirmation.id))!.lines.map((l) => l.delivered)).toEqual([0, 0]);
+  });
+
   it("legt den Lieferschein nach einer Bestätigung dort an und löscht mit dem Entwurf den Bezug", async () => {
     const { quote, confirmation } = await bestaetigt();
     await expect(rechnungen.createQuoteDeliveryNoteDraft(actor, quote.id, heute)).rejects.toThrow(`Auftragsbestätigung ${confirmation.number}`);
