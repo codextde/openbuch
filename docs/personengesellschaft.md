@@ -52,6 +52,8 @@ Haftet keine natürliche Person unbeschränkt, gelten für den Abschluss die Reg
 
 Zwei der drei Merkmale entscheiden, und erst zwei Jahre in Folge ändern die Klasse. Eine Kleinstgesellschaft hinterlegt nur ihre [Bilanz](gmbh-abschluss-hinterlegung.md), das PDF dafür kommt aus OpenBuch. Eine größere braucht einen Anhang und legt den Abschluss offen; das macht die Steuerberatung.
 
+Bei den Restlaufzeiten auf derselben Seite steht für das Verrechnungskonto der Kommanditisten ein Betrag, Einlagen und Entnahmen sind darin schon enthalten. Hat jemand sein Konto überzogen, zeigt die Bilanz das als Forderung, getrennt vom Guthaben der anderen ([§ 246 Abs. 2 HGB](https://www.gesetze-im-internet.de/hgb/__246.html)).
+
 Eine OHG oder KG, in der eine natürliche Person unbeschränkt haftet, legt ihren Abschluss in der Regel nicht offen.
 
 ## E-Bilanz
