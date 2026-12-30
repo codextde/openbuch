@@ -77,6 +77,11 @@ function Uebernehmen({ stand }: { stand: Krankheit }) {
   return (
     <div className="stack" style={{ gap: 8 }}>
       <NoticeBanner notice={notice} />
+      {a.bis === null && (
+        <p className="small" style={{ margin: 0 }}>
+          Ist die Person wieder da, trägst du damit auch das Ende ein.
+        </p>
+      )}
       <div>
         <button
           type="button"

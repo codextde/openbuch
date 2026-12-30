@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Abwesenheit } from "../abwesenheit/index.ts";
 import type { SvPerson } from "../sv-meldeportal/typen.ts";
-import { eauAbschnitte, fruehereKrankheiten } from "./abfragen.ts";
+import { fruehereKrankheiten, gemeinsameAbschnitte } from "./abfragen.ts";
 import { type Eau, eauAbfrageAb, eauStand } from "./eau.ts";
 import { arbeitsbescheinigung, monateFuerArbeitsbescheinigung, verdienstbescheinigung, type VerdienstMonat } from "./verdienst.ts";
 
@@ -82,8 +82,8 @@ describe("Abfrage der Krankmeldung", () => {
 
   it("schickt Minijobs zur eigenen Krankenkasse, nicht zur Minijob-Zentrale", () => {
     const mini = { ...person, krankenkasse: "Minijob-Zentrale", lohn: { ...person.lohn, art: "minijob" } } as SvPerson;
-    expect(wert(eauAbschnitte(mini, betrieb, "2026-03-02"), "Krankenkasse")).toBe("");
-    expect(wert(eauAbschnitte(person, betrieb, "2026-03-02"), "Krankenkasse")).toBe("Techniker Krankenkasse");
+    expect(wert(gemeinsameAbschnitte(mini, betrieb), "Krankenkasse")).toBe("");
+    expect(wert(gemeinsameAbschnitte(person, betrieb), "Krankenkasse")).toBe("Techniker Krankenkasse");
   });
 });
 
@@ -107,7 +107,7 @@ describe("Frühere Krankheiten", () => {
 });
 
 describe("Bescheinigungen über den Verdienst", () => {
-  const eingabe = { person, betrieb, von: "2026-06-08", bis: null, wochenstunden: 40_00, stundenlohn: null } as const;
+  const eingabe = { person, von: "2026-06-08", bis: null, wochenstunden: 40_00, stundenlohn: null } as const;
   it("nimmt für Krankengeld die drei Monate davor und die Einmalzahlungen eines Jahres", () => {
     const monate = [monat(2026, 5), monat(2026, 4), monat(2026, 3), monat(2025, 11, { einmalig: 2000_00 }), monat(2025, 5, { einmalig: 999_00 })];
     const mehr = Array.from({ length: 8 }, (_, i) => monat(2026, 2 - i > 0 ? 2 - i : 1));

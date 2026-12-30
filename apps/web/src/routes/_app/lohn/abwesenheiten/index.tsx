@@ -11,6 +11,7 @@ import { useRecht } from "../../../../openbuch/rechte/use-recht.tsx";
 import { IM_KALENDERJAHR, naheJahre, zeitraumSchritt } from "../../../../lib/jahre.ts";
 import { tabTitel } from "../../../../lib/tab-titel.ts";
 import { getTeamKalender } from "../../../../server/functions/lohn-abwesenheiten.ts";
+import styles from "../../../../styles/auswertungen.css?url";
 
 /* Lohn › Abwesenheiten: der Monat aller Beschäftigten und was zu erledigen ist (docs/lohn-abwesenheiten.md) */
 
@@ -21,7 +22,7 @@ export const Route = createFileRoute("/_app/lohn/abwesenheiten/")({
   }),
   loaderDeps: ({ search }) => ({ jahr: search.jahr ?? currentYear(), monat: search.monat ?? currentMonth().month }),
   loader: ({ deps }) => getTeamKalender({ data: deps }),
-  head: () => ({ meta: [{ title: tabTitel("Abwesenheiten") }] }),
+  head: () => ({ meta: [{ title: tabTitel("Abwesenheiten") }], links: [{ rel: "stylesheet", href: styles }] }),
   component: TeamPage,
 });
 
@@ -99,17 +100,11 @@ function Aufgaben({ data }: { data: Data }) {
       </h2>
       <ul className="lohn-verlauf">
         {data.aufgaben.map((a) => (
-          <li key={`${a.employeeId}${a.abwesenheitId ?? ""}`}>
+          <li key={a.text}>
             <p className="small">{a.text}</p>
-            {a.abwesenheitId ? (
-              <Link to="/lohn/krankmeldung/$id" params={{ id: a.abwesenheitId }} className="btn btn-sm">
-                Öffnen<span className="visually-hidden">: Krankmeldung von {a.name}</span>
-              </Link>
-            ) : (
-              <Link to="/lohn/abwesenheiten/$id" params={{ id: a.employeeId }} className="btn btn-sm">
-                Öffnen<span className="visually-hidden">: {a.name}</span>
-              </Link>
-            )}
+            <Link to="/lohn/krankmeldung/$id" params={{ id: a.abwesenheitId }} className="btn btn-sm">
+              Öffnen<span className="visually-hidden">: {a.text}</span>
+            </Link>
           </li>
         ))}
         {data.ohneHinweis.length > 0 && (

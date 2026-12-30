@@ -15,20 +15,18 @@ const VORLAUF = 14;
 const KRANKMELDUNG_TAGE = 60;
 
 export interface AbwesenheitAufgabe {
-  employeeId: string;
-  name: string;
+  /** Die Krankheit, um die es geht */
+  abwesenheitId: string;
   text: string;
-  /** Die Krankheit, um deren Krankmeldung es geht */
-  abwesenheitId?: string;
 }
 
 /** Endet die Lohnfortzahlung bald oder ist sie gerade zu Ende, während die Krankheit andauert? */
-function fortzahlungEndet(name: string, zeilen: readonly AbwesenheitZeile[], fortzahlung: readonly Fortzahlung[], heute: string): string | null {
+function fortzahlungEndet(name: string, zeilen: readonly AbwesenheitZeile[], fortzahlung: readonly Fortzahlung[], heute: string): AbwesenheitAufgabe[] {
   const offen = zeilen.find((z) => z.art === "krank" && z.von <= heute && (z.bis === null || z.bis >= heute));
   const lohnBis = fortzahlung.find((f) => f.id === offen?.id)?.lohnBis;
-  if (!offen || !lohnBis || (offen.bis !== null && offen.bis <= lohnBis) || lohnBis > addDays(heute, VORLAUF) || lohnBis < addDays(heute, -VORLAUF))
-    return null;
-  return `${name} ist länger krank: Die Lohnfortzahlung ${lohnBis < heute ? "endete" : "endet"} am ${datumText(lohnBis)}. Danach zahlt die Krankenkasse Krankengeld; sie braucht dafür eine Verdienstbescheinigung.`;
+  if (!offen || !lohnBis || (offen.bis !== null && offen.bis <= lohnBis) || lohnBis > addDays(heute, VORLAUF) || lohnBis < addDays(heute, -VORLAUF)) return [];
+  const text = `${name} ist länger krank: Die Lohnfortzahlung ${lohnBis < heute ? "endete" : "endet"} am ${datumText(lohnBis)}. Danach zahlt die Krankenkasse Krankengeld; sie braucht dafür eine Verdienstbescheinigung.`;
+  return [{ abwesenheitId: offen.id, text }];
 }
 
 /** Kalender eines Monats für alle, die in ihm beschäftigt sind */
@@ -46,9 +44,10 @@ export async function teamKalender(jahr: number, monat: number, heute: string) {
     const daten = urlaub.get(e.id)!;
     const jahrHeute = urlaubskonto(daten.eingabe, heute).at(-1);
     const fortzahlung = fortzahlungVon(zeilen, e);
+    const name = `${e.vorname} ${e.nachname}`;
     return {
       id: e.id,
-      name: `${e.vorname} ${e.nachname}`,
+      name,
       eintritt: e.eintritt,
       austritt: e.austritt,
       arbeitszeit: e.arbeitszeit,
@@ -62,11 +61,18 @@ export async function teamKalender(jahr: number, monat: number, heute: string) {
       ohneLohn: fortzahlung.flatMap((f) => f.ohneLohn),
       frei: jahrHeute ? jahrHeute.rest - jahrHeute.geplant : null,
       hinweis: daten.buchungen.some((b) => b.art === "hinweis" && b.jahr === kalenderjahr(heute)),
-      krankmeldungen:
-        e.art === "ggf"
+      aufgaben: [
+        ...fortzahlungEndet(name, zeilen, fortzahlung, heute),
+        ...(e.art === "ggf"
           ? []
-          : offeneKrankmeldungen(zeilen, antworten, { attestAbTag, heute, ab: addDays(heute, -KRANKMELDUNG_TAGE), privat: e.krankenversicherung === "privat" }),
-      aufgabe: fortzahlungEndet(`${e.vorname} ${e.nachname}`, zeilen, fortzahlung, heute),
+          : offeneKrankmeldungen(zeilen, antworten, {
+              name,
+              attestAbTag,
+              heute,
+              ab: addDays(heute, -KRANKMELDUNG_TAGE),
+              privat: e.krankenversicherung === "privat",
+            })),
+      ],
     };
   };
   const zeilen = personen.map(zeile);
@@ -77,11 +83,8 @@ export async function teamKalender(jahr: number, monat: number, heute: string) {
     name: monatsname(jahr, monat),
     heute,
     feiertage: [...feiertage(jahr)].filter(([tag]) => tag >= erster && tag <= letzter).map(([tag, name]) => ({ tag, name })),
-    personen: zeilen.map(({ aufgabe: _, hinweis: __, krankmeldungen: ___, ...z }) => z),
-    aufgaben: zeilen.flatMap((z): AbwesenheitAufgabe[] => [
-      ...(z.aufgabe ? [{ employeeId: z.id, name: z.name, text: z.aufgabe }] : []),
-      ...z.krankmeldungen.map((k) => ({ employeeId: z.id, name: z.name, abwesenheitId: k.abwesenheitId, text: `${z.name}, ${k.text}` })),
-    ]),
+    personen: zeilen.map(({ aufgaben: _, hinweis: __, ...z }) => z),
+    aufgaben: zeilen.flatMap((z) => z.aufgaben),
     /** Wer dieses Jahr noch Urlaub hat und keinen Hinweis bekommen hat, dass er sonst verfällt */
     ohneHinweis: ohneHinweis.map((z) => ({ id: z.id, name: z.name, tage: tageText(z.frei ?? 0) })),
   };

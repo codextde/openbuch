@@ -9,10 +9,14 @@ import { type BescheinigungBetrieb, betriebAbschnitt, versicherterAbschnitt } fr
 
 type Krankheit = Pick<Abwesenheit, "id" | "von" | "bis">;
 
-/** `ab`: erster Tag, für den die Krankmeldung fehlt, sonst der Beginn der Krankheit */
-export const eauAbschnitte = (person: SvPerson, betrieb: BescheinigungBetrieb, ab: string): Abschnitt[] => [
+/** Steht über jeder Abfrage und Bescheinigung an die Krankenkasse */
+export const gemeinsameAbschnitte = (person: SvPerson, betrieb: BescheinigungBetrieb): Abschnitt[] => [
   betriebAbschnitt(betrieb),
   versicherterAbschnitt(person),
+];
+
+/** `ab`: erster Tag, für den die Krankmeldung fehlt, sonst der Beginn der Krankheit */
+export const eauAbschnitte = (ab: string): Abschnitt[] => [
   {
     titel: "Abfrage",
     felder: [feld("Arbeitsunfähig seit", datumText(ab), { hinweis: "Der erste Tag, an dem die Person krank gemeldet ist, nicht der Tag beim Arzt" })],
@@ -42,19 +46,11 @@ export function fruehereKrankheiten(k: Krankheit, alle: readonly Abwesenheit[], 
     });
 }
 
-export function vorerkrankungAbschnitte(
-  person: SvPerson,
-  betrieb: BescheinigungBetrieb,
-  k: Krankheit,
-  frueher: readonly FruehereKrankheit[],
-  f: Pick<Fortzahlung, "lohnBis"> | undefined,
-): Abschnitt[] {
+export function vorerkrankungAbschnitte(k: Krankheit, frueher: readonly FruehereKrankheit[], f: Pick<Fortzahlung, "lohnBis"> | undefined): Abschnitt[] {
   return [
-    betriebAbschnitt(betrieb),
-    versicherterAbschnitt(person),
     {
       titel: "Aktuelle Krankheit",
-      felder: [feld("Arbeitsunfähig seit", datumText(k.von)), feld("Lohnfortzahlung endet ohne Anrechnung am", f?.lohnBis ? datumText(f.lohnBis) : "")],
+      felder: [feld("Arbeitsunfähig seit", datumText(k.von)), feld("Lohnfortzahlung endet nach heutigem Stand am", f?.lohnBis ? datumText(f.lohnBis) : "")],
     },
     {
       titel: "Frühere Krankheiten der letzten zwölf Monate",

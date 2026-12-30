@@ -11,4 +11,4 @@ export {
   type VerdienstMonat,
   versicherterAbschnitt,
 } from "./verdienst.ts";
-export { eauAbschnitte, fruehereKrankheiten, type FruehereKrankheit, vorerkrankungAbschnitte } from "./abfragen.ts";
+export { eauAbschnitte, fruehereKrankheiten, type FruehereKrankheit, gemeinsameAbschnitte, vorerkrankungAbschnitte } from "./abfragen.ts";

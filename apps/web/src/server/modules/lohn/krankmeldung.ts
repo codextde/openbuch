@@ -76,13 +76,13 @@ export function krankmeldungAufgabe(s: EauStand, heute: string, privat: boolean)
 export function offeneKrankmeldungen(
   zeilen: readonly AbwesenheitZeile[],
   antworten: ReadonlyMap<string, Krankmeldung[]>,
-  o: { attestAbTag: number; ab: string; heute: string; privat: boolean },
+  o: { name: string; attestAbTag: number; ab: string; heute: string; privat: boolean },
 ): { abwesenheitId: string; text: string }[] {
   return zeilen
     .filter((z) => KRANK.includes(z.art) && z.von <= o.heute && (z.bis === null || z.bis >= o.ab))
     .flatMap((z) => {
       const text = krankmeldungAufgabe(eauStand(z, antworten.get(z.id) ?? [], o.attestAbTag, o.heute), o.heute, o.privat);
-      return text ? [{ abwesenheitId: z.id, text: `${ABWESENHEITSARTEN[z.art].label} seit ${datumText(z.von)}: ${text}` }] : [];
+      return text ? [{ abwesenheitId: z.id, text: `${o.name}: ${ABWESENHEITSARTEN[z.art].label} seit ${datumText(z.von)}. ${text}` }] : [];
     });
 }
 

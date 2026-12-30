@@ -3,6 +3,7 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { zeitText } from "../../../components/abwesenheiten/kalender.ts";
 import { KrankmeldungKarte, VerdienstHinweis, VorerkrankungHinweis } from "../../../components/bescheinigungen/KrankmeldungKarte.tsx";
 import { WerteKarte } from "../../../components/bescheinigungen/WerteKarte.tsx";
+import { Formular } from "../../../components/sv-meldeportal/Formular.tsx";
 import { tabTitel } from "../../../lib/tab-titel.ts";
 import { useRecht } from "../../../openbuch/rechte/use-recht.tsx";
 import { getKrankheit } from "../../../server/functions/krankmeldungen.ts";
@@ -45,6 +46,15 @@ function KrankmeldungPage() {
       </div>
       <div className="stack">
         {anlass === "krank" && <KrankmeldungKarte stand={stand} darf={darf} />}
+        <section className="card stack" aria-labelledby="gemeinsam-heading">
+          <h2 id="gemeinsam-heading" style={{ margin: 0 }}>
+            Firma und Person
+          </h2>
+          <p className="small muted" style={{ margin: 0 }}>
+            Diese Angaben gehören in jedes Formular unten.
+          </p>
+          <Formular abschnitte={stand.gemeinsam} titel="h3" />
+        </section>
         {anlass === "krank" && !person.privat && eau.stand !== "unnoetig" && (
           <WerteKarte
             id="abfrage-heading"

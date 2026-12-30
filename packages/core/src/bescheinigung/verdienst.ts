@@ -81,7 +81,6 @@ export const VERDIENST_ANLASS: Record<VerdienstAnlass, { titel: string; formular
 export interface VerdienstEingabe {
   anlass: VerdienstAnlass;
   person: SvPerson;
-  betrieb: BescheinigungBetrieb;
   von: string;
   bis: string | null;
   /** Letzter Tag mit Lohnfortzahlung; null, wenn es keine gibt */
@@ -132,8 +131,6 @@ export function verdienstbescheinigung(e: VerdienstEingabe): Abschnitt[] {
   }[e.anlass];
   const einmalHinweis = "Enthält die Einmalzahlung. Gefragt ist das Netto ohne sie: Rechne den Monat dafür ohne die Einmalzahlung";
   return [
-    betriebAbschnitt(e.betrieb),
-    versicherterAbschnitt(e.person),
     {
       titel: "Zeitraum und Beschäftigung",
       felder: [

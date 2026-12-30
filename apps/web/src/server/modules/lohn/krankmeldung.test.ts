@@ -69,12 +69,12 @@ describe.skipIf(!testDatabaseUrl)("Krankmeldungen und Bescheinigungen (Postgres)
   it("erinnert ab dem geplanten Tag an die Abfrage, bis eine Antwort da ist", async () => {
     const id = await krank("2026-03-02");
     expect(await aufgaben("2026-03-06")).toEqual([]);
-    expect(await aufgaben("2026-03-07")).toEqual(["Lena Beispiel, Krank seit 02.03.2026: Die Krankmeldung lässt sich jetzt abfragen."]);
+    expect(await aufgaben("2026-03-07")).toEqual(["Lena Beispiel: Krank seit 02.03.2026. Die Krankmeldung lässt sich jetzt abfragen."]);
     await lohn.saveKrankmeldung(actor, { abwesenheitId: id, antwort: "angefragt", am: "2026-03-07" }, "2026-03-07");
     expect(await aufgaben("2026-03-08")).toEqual([]);
     await lohn.saveKrankmeldung(actor, { abwesenheitId: id, antwort: "da", am: "2026-03-09", von: "2026-03-05", bis: "2026-03-13" }, "2026-03-09");
     expect((await lohn.krankheitSeite(id, "2026-03-10"))!.eau).toMatchObject({ stand: "da", unterschiede: [], offenAb: null });
-    expect(await aufgaben("2026-03-16")).toEqual(["Lena Beispiel, Krank seit 02.03.2026: Ab 14.03.2026 fehlt die Folgebescheinigung."]);
+    expect(await aufgaben("2026-03-16")).toEqual(["Lena Beispiel: Krank seit 02.03.2026. Ab 14.03.2026 fehlt die Folgebescheinigung."]);
     // Die nächste Abfrage fragt nach dem ersten offenen Tag
     expect(wert((await lohn.krankheitSeite(id, "2026-03-16"))!.blaetter.krankmeldung, "Arbeitsunfähig seit")).toBe("14.03.2026");
   });

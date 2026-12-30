@@ -11,6 +11,7 @@ import { JahrAuswahl } from "../../../../components/Zeitraumwahl.tsx";
 import { useRecht } from "../../../../openbuch/rechte/use-recht.tsx";
 import { tabTitel } from "../../../../lib/tab-titel.ts";
 import { getAbwesenheiten } from "../../../../server/functions/lohn-abwesenheiten.ts";
+import styles from "../../../../styles/auswertungen.css?url";
 
 /* Lohn › Abwesenheiten › Person: Urlaubskonto, Einträge mit Lohnfortzahlung und das Jahr als Kalender (docs/lohn-abwesenheiten.md) */
 
@@ -21,7 +22,10 @@ export const Route = createFileRoute("/_app/lohn/abwesenheiten/$id")({
     if (!stand) throw notFound();
     return stand;
   },
-  head: ({ loaderData }) => ({ meta: [{ title: tabTitel(loaderData ? `Abwesenheiten ${loaderData.person.name}` : "Abwesenheiten") }] }),
+  head: ({ loaderData }) => ({
+    meta: [{ title: tabTitel(loaderData ? `Abwesenheiten ${loaderData.person.name}` : "Abwesenheiten") }],
+    links: [{ rel: "stylesheet", href: styles }],
+  }),
   component: PersonPage,
 });
 

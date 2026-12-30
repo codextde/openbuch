@@ -205,6 +205,8 @@ export const DURCHLAEUFE = {
   "one-stop-shop": 141,
   // Lohn aus der Abrechnung eines Lohnbüros: buchen, zahlen, korrigieren; der Lohn verschöbe die Zahlen der übrigen Durchläufe
   lohnbuero: 148,
+  // Krankmeldung, Personalakte, Korrektur und Arbeitsbescheinigung: eigene Firma mit einer einzigen Angestellten
+  "openbuch-lohn": 176,
 } as const;
 export type Durchlauf = keyof typeof DURCHLAEUFE;
 

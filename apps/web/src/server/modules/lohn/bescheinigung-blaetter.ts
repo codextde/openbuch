@@ -7,6 +7,7 @@ import {
   eauStand,
   formatEuro,
   fruehereKrankheiten,
+  gemeinsameAbschnitte,
   kalenderjahr,
   monateFuerArbeitsbescheinigung,
   monatsname,
@@ -130,13 +131,13 @@ export async function krankheitSeite(id: string, heute: string) {
     titel: VERDIENST_ANLASS[anlass].titel,
     formular: VERDIENST_ANLASS[anlass].formular,
     monate: monate.length,
+    gemeinsam: gemeinsameAbschnitte(person, betrieb),
     blaetter: {
-      krankmeldung: eauAbschnitte(person, betrieb, eau.stand === "da" && eau.offenAb ? eau.offenAb : a.von),
-      vorerkrankungen: vorerkrankungAbschnitte(person, betrieb, a, frueher, fortzahlung),
+      krankmeldung: eauAbschnitte(eau.stand === "da" && eau.offenAb ? eau.offenAb : a.von),
+      vorerkrankungen: vorerkrankungAbschnitte(a, frueher, fortzahlung),
       verdienst: verdienstbescheinigung({
         anlass,
         person,
-        betrieb,
         von: a.von,
         bis: a.bis,
         lohnBis: fortzahlung?.lohnBis ?? null,
@@ -175,7 +176,7 @@ async function blatt(titel: string, name: string, abschnitte: Abschnitt[], heute
 export async function krankheitPdf(id: string, art: KrankheitBlatt, heute: string) {
   const s = await krankheitSeite(id, heute);
   if (!s || (art !== "verdienst" && s.anlass !== "krank")) return null;
-  return { ...(await blatt(art === "verdienst" ? s.titel : TITEL[art], s.person.name, s.blaetter[art], heute)), employeeId: s.person.id };
+  return { ...(await blatt(art === "verdienst" ? s.titel : TITEL[art], s.person.name, [...s.gemeinsam, ...s.blaetter[art]], heute)), employeeId: s.person.id };
 }
 
 /** Arbeitsbescheinigung (§ 312 SGB III); `abschnitte` null, solange der Austritt fehlt */
