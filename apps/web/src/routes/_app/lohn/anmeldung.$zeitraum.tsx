@@ -340,9 +340,11 @@ function Senden({ data }: { data: Data }) {
             In Mein ELSTER eintragen
           </h2>
           <p className="small muted" style={{ margin: 0 }}>
-            {data.nurImPortal ? "Pauschale Lohnsteuer (Kz 41 und 44) überträgt OpenBuch noch nicht. Gib sie" : "Ohne eigene Hersteller-ID gibst du"} in Mein
-            ELSTER ab: Formular „Lohnsteuer-Anmeldung {data.zeitraum.year}“, Zeitraum {data.ausfuellliste.zeitraum}, dann diese Werte. Danach vermerkst du die
-            Abgabe hier, damit die Frist erledigt ist.
+            {data.nurImPortal
+              ? "Pauschale Lohnsteuer (Kz 41 und 44) überträgt OpenBuch noch nicht. Du gibst die Anmeldung in Mein ELSTER ab"
+              : "Ohne eigene Hersteller-ID gibst du in Mein ELSTER ab"}
+            : Formular „Lohnsteuer-Anmeldung {data.zeitraum.year}“, Zeitraum {data.ausfuellliste.zeitraum}, dann diese Werte. Danach vermerkst du die Abgabe
+            hier, damit die Frist erledigt ist.
           </p>
           <table>
             <caption className="visually-hidden">Ausfüllliste für Mein ELSTER</caption>
