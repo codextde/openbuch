@@ -1,12 +1,13 @@
-import { type Cents, monatsname } from "@haben/core";
+import { type Cents, formatEuro, type Kontenrahmen, LOHN_KONTEN, monatsname } from "@haben/core";
 import { buildLohnquittungPdf, companyFilename } from "@haben/dokumente";
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { db, type Db, schema, type Tx } from "../../db/index.ts";
 import { lohnBarzahlungen as tabelle } from "../../db/openbuch/lohn-zahlungen.ts";
 import { openBooks } from "../buchhaltung/index.ts";
-import { gebuchteAbrechnungen, sperreLohnzahlung } from "../lohn/index.ts";
+import { gebuchteAbrechnungen, lohnverbindlichkeitSaldo, sperreLohnzahlung } from "../lohn/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { lockCash } from "./cash-lock.ts";
 import { assertNeverNegative, CashError } from "./cash.ts";
@@ -23,18 +24,40 @@ export interface LohnBarzahlung {
   nummer: number;
   datum: string;
   betrag: Cents;
+  /** Abrechnung, zu der sie gebucht ist; nach einem Storno die stornierte */
+  payslipId: string;
 }
 
-/** Je Abrechnung die Barzahlung, die im Kassenbuch noch gilt */
-export async function lohnBarzahlungen(payslipIds: string[], q: Db | Tx = db): Promise<Map<string, LohnBarzahlung>> {
-  if (payslipIds.length === 0) return new Map();
+/**
+ * Je Abrechnung die Barzahlungen an die Person für den Monat, die im Kassenbuch noch gelten, auch zu einer seither stornierten
+ * Abrechnung: Ein Storno des Lohns holt das Geld nicht zurück
+ */
+export async function lohnBarzahlungen(payslipIds: string[], q: Db | Tx = db): Promise<Map<string, LohnBarzahlung[]>> {
+  const bar = new Map<string, LohnBarzahlung[]>();
+  if (payslipIds.length === 0) return bar;
   const c = schema.cashEntries;
+  const p = schema.payslips;
+  const bezahlt = alias(p, "bezahlt");
   const zeilen = await q
-    .select({ payslipId: tabelle.payslipId, cashEntryId: c.id, nummer: c.number, datum: c.date, amount: c.amount })
-    .from(tabelle)
+    .select({ fuer: p.id, payslipId: tabelle.payslipId, cashEntryId: c.id, nummer: c.number, datum: c.date, amount: c.amount })
+    .from(p)
+    .innerJoin(bezahlt, and(eq(bezahlt.employeeId, p.employeeId), eq(bezahlt.year, p.year), eq(bezahlt.month, p.month)))
+    .innerJoin(tabelle, eq(tabelle.payslipId, bezahlt.id))
     .innerJoin(c, eq(c.id, tabelle.cashEntryId))
-    .where(and(inArray(tabelle.payslipId, payslipIds), sql`not exists (select 1 from cash_entries r where r.reverses_id = ${c.id})`));
-  return new Map(zeilen.map(({ payslipId, amount, ...z }) => [payslipId, { ...z, betrag: -amount }]));
+    .where(and(inArray(p.id, payslipIds), sql`not exists (select 1 from cash_entries r where r.reverses_id = ${c.id})`))
+    .orderBy(asc(c.number));
+  for (const { fuer, amount, ...z } of zeilen) bar.set(fuer, [...(bar.get(fuer) ?? []), { ...z, betrag: -amount }]);
+  return bar;
+}
+
+export const barSumme = (zahlungen: readonly LohnBarzahlung[] | undefined): Cents => (zahlungen ?? []).reduce((s, z) => s + z.betrag, 0);
+
+/** Warum der Betrag nicht mehr auszuzahlen ist: Auf dem Verbindlichkeitskonto steht weniger offen */
+export async function mehrAlsOffen(q: Db | Tx, betrag: Cents, kontenrahmen: Kontenrahmen): Promise<string | null> {
+  const konto = LOHN_KONTEN[kontenrahmen].verbLohn;
+  const offen = Math.max(await lohnverbindlichkeitSaldo(q, konto, kontenrahmen), 0);
+  if (betrag <= offen) return null;
+  return `Laut Buchhaltung sind auf Konto ${konto} nur noch ${formatEuro(offen)} Lohn offen, nicht ${formatEuro(betrag)}. Prüf, ob schon bezahlt ist.`;
 }
 
 export const lohnBarSchema = z.object({ payslipId: z.uuid(), date: z.iso.date() });
@@ -50,17 +73,20 @@ export function zahleLohnBar(actor: string, input: z.input<typeof lohnBarSchema>
     const books = await openBooks(tx);
     if (!(await gebuchteAbrechnungen([payslipId], tx, books.kontenrahmen)).has(payslipId))
       throw new CashError("Die Abrechnung ist noch nicht gebucht. Buche sie zuerst, sonst fehlt die Verbindlichkeit zur Auszahlung.");
-    const schon = (await lohnBarzahlungen([payslipId], tx)).get(payslipId);
-    if (schon) throw new CashError(`Dieser Lohn ist schon bar ausgezahlt (Kassenbuch Nr. ${schon.nummer}).`);
+    const schon = (await lohnBarzahlungen([payslipId], tx)).get(payslipId) ?? [];
+    const betrag = abrechnung.betrag - barSumme(schon);
+    if (betrag <= 0) throw new CashError(`Dieser Lohn ist schon bar ausgezahlt (Kassenbuch Nr. ${schon.at(-1)!.nummer}).`);
+    const zuViel = await mehrAlsOffen(tx, betrag, books.kontenrahmen);
+    if (zuViel) throw new CashError(zuViel);
     const zeile = await bucheKassenArt(tx, books, {
       kind: "lohn",
       date,
-      amount: -abrechnung.betrag,
+      amount: -betrag,
       text: `Lohn ${monatsname(abrechnung.jahr, abrechnung.monat)} ${abrechnung.name}`,
     });
     await assertNeverNegative(tx, date, 0);
     await tx.insert(tabelle).values({ payslipId, cashEntryId: zeile.id });
-    return { cashEntryId: zeile.id, nummer: zeile.number, datum: date, betrag: abrechnung.betrag };
+    return { payslipId, cashEntryId: zeile.id, nummer: zeile.number, datum: date, betrag };
   });
 }
 
@@ -79,7 +105,7 @@ async function auszuzahlen(tx: Tx, payslipId: string) {
 
 /** Quittung zur Barzahlung als PDF, bei jedem Abruf neu erstellt; null ohne gültige Barzahlung */
 export async function lohnquittungDatei(payslipId: string): Promise<{ pdf: Uint8Array; filename: string } | null> {
-  const bar = (await lohnBarzahlungen([payslipId])).get(payslipId);
+  const bar = (await lohnBarzahlungen([payslipId])).get(payslipId)?.find((b) => b.payslipId === payslipId);
   if (!bar) return null;
   const p = schema.payslips;
   const [zeile] = await db.select({ jahr: p.year, monat: p.month, mitarbeiter: p.mitarbeiter }).from(p).where(eq(p.id, payslipId));

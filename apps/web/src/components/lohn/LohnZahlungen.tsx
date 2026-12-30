@@ -49,7 +49,7 @@ function Zeile(props: { zahlung: Zahlung; waehlbar: boolean; selected: boolean; 
       <div className="small muted">{formatDate(z.zahltag)}</div>
       <div style={{ minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
         <span className="ellipsis">{z.name}</span>
-        {z.bar && <BarVermerk payslipId={z.payslipId} name={z.name} bar={z.bar} />}
+        {z.bar && <BarVermerk payslipId={z.bar.payslipId} name={z.name} bar={z.bar} />}
         {letzte && (
           <>
             <span id={vermerk} className="small" style={{ color: "var(--warn-ink)" }}>

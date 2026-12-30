@@ -192,4 +192,48 @@ describe.skipIf(!testDatabaseUrl)("Beiträge und Lohnsteuer zahlen (Postgres)", 
     expect(await bank.lohnquittungDatei(payslipId)).toBeNull();
     expect(await bank.kassenstand()).toBe(5000_00);
   });
+
+  it("zahlt nach Storno und neuer Abrechnung nur den Rest, bar wie per Datei, und nie mehr als offen ist", async () => {
+    await betrieb();
+    await bank.eroeffneKasse(actor, { date: "2026-10-01", amount: 9000_00 }, heute);
+    const erste = await festschreiben();
+    const bar = await bank.zahleLohnBar(actor, { payslipId: erste, date: heute }, heute);
+    await lohn.stornieren(actor, { id: erste, grund: "Zulage vergessen" }, heute);
+    const gleiche = await festschreiben();
+    expect((await bank.lohnZahlungen(2026, 10)).abrechnungen[0]).toMatchObject({ payslipId: gleiche, bar: { nummer: bar.nummer, payslipId: erste } });
+    await expect(bank.zahleLohnBar(actor, { payslipId: gleiche, date: heute }, heute)).rejects.toThrow("schon bar ausgezahlt");
+    const datei = (payslipId: string) =>
+      bank.createLohnTransfer(actor, { bankAccountId: state.konto, executionDate: "2026-10-28", payslipIds: [payslipId] }, now);
+    await expect(datei(gleiche)).rejects.toThrow("schon bar ausgezahlt");
+
+    await lohn.stornieren(actor, { id: gleiche, grund: "Zulage vergessen" }, heute);
+    const [e] = await sql<{ id: string }[]>`select id from employees`;
+    await lohn.saveLohnangabe(actor, { employeeId: e!.id, lohnart: "zulage", von: "2026-10", betrag: 300_00 });
+    const hoehere = await festschreiben();
+    const zeile = (await bank.lohnZahlungen(2026, 10)).abrechnungen[0]!;
+    expect(zeile.amount).toBeGreaterThan(0);
+    expect(zeile.amount).toBeLessThan(300_00);
+    expect(zeile).toMatchObject({ bar: null, warning: expect.stringContaining("schon bar ausgezahlt; hier steht der Rest") });
+    expect((await bank.sepaTransferFile((await datei(hoehere)).id))!.xml).toContain(`>${(zeile.amount / 100).toFixed(2)}<`);
+    expect(await bank.zahleLohnBar(actor, { payslipId: hoehere, date: heute }, heute)).toMatchObject({ betrag: zeile.amount });
+  });
+
+  it("lehnt eine Auszahlung ab, wenn die Buchhaltung den Lohn schon als bezahlt führt", async () => {
+    await betrieb();
+    await bank.eroeffneKasse(actor, { date: "2026-10-01", amount: 9000_00 }, heute);
+    const payslipId = await festschreiben();
+    const [p] = await sql<{ auszahlung: number }[]>`select auszahlung::int from payslips where id = ${payslipId}`;
+    const [imp] = await sql<{ id: string }[]>`insert into bank_imports (bank_account_id, filename, format, sha256, added, skipped)
+      values (${state.konto}, 'a.xml', 'camt053', 'a', 1, 0) returning id`;
+    const [umsatz] = await sql<
+      { id: string }[]
+    >`insert into bank_transactions (import_id, bank_account_id, booking_date, value_date, amount, purpose, dedup_hash)
+      values (${imp!.id}, ${state.konto}, ${heute}, ${heute}, ${-p!.auszahlung}, 'Gehalt von Hand', 'a') returning id`;
+    await bank.allocate(actor, { transactionId: umsatz!.id, kind: "lohn", amount: -p!.auszahlung });
+    const meldung = /nur noch 0,00\s€ Lohn offen/;
+    await expect(bank.zahleLohnBar(actor, { payslipId, date: heute }, heute)).rejects.toThrow(meldung);
+    await expect(bank.createLohnTransfer(actor, { bankAccountId: state.konto, executionDate: "2026-10-28", payslipIds: [payslipId] }, now)).rejects.toThrow(
+      meldung,
+    );
+  });
 });
