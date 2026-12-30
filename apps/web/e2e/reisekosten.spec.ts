@@ -196,13 +196,11 @@ test("nimmt das eigene Frühstück aus der Hotelrechnung", async ({ browser }) =
 });
 
 test("erstattet dir die ausgelegte Hotelrechnung mit dem Tag deiner Zahlung", async () => {
-  const sql = testClient(databaseUrlFuer("reisekosten"));
-  const [beleg] = await sql`select id from documents where filename = 'hotel.jpg'`;
-  await page.goto(`/belege/${beleg!.id}`);
-  await warteAufHydrierung(page);
+  // Der Beleg aus dem Schritt davor ist noch offen
   await page.getByLabel("Lieferant", { exact: true }).fill("Hotel am Hafen GmbH");
   await page.getByLabel("Rechnungsnummer").fill("H-1");
-  await page.getByRole("button", { name: "Buchen", exact: true }).click();
+  await page.locator(".page-head").getByRole("button", { name: "Buchen", exact: true }).click();
+  await page.getByRole("dialog", { name: "Beleg buchen?" }).getByRole("button", { name: "Buchen", exact: true }).click();
   await expect(page.getByRole("button", { name: "Buchen", exact: true })).toHaveCount(0);
 
   await gehe(page, "/reisekosten/neu");
@@ -219,7 +217,8 @@ test("erstattet dir die ausgelegte Hotelrechnung mit dem Tag deiner Zahlung", as
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByRole("button", { name: "Buchen", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: /^Kiel · RK-/ })).toBeVisible();
-  const zahlungen = await sql`select date::text as tag, amount::int as betrag from openbuch_belegzahlungen where document_id = ${beleg!.id}`;
+  const sql = testClient(databaseUrlFuer("reisekosten"));
+  const zahlungen = await sql`select date::text as tag, amount::int as betrag from openbuch_belegzahlungen`;
   await sql.end();
   expect(zahlungen.map((z) => [z.tag, z.betrag])).toEqual([[currentDay(), -214_00]]);
 });

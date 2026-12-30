@@ -46,16 +46,16 @@ const kette = (reiseId: string) => sql`(
   ) select id from k)`;
 
 /** Alle Überweisungen der Kette, älteste zuerst */
-async function ueberweisungenDer(reiseId: string, q: Db | Tx): Promise<ReiseUeberweisung[]> {
+async function ueberweisungenDer(reiseId: string, q: Db | Tx): Promise<(ReiseUeberweisung & { seit: Date })[]> {
   const u = ueberweisungen;
   const rows = await q
-    .select({ id: u.id, betrag: u.betrag, iban: u.iban, status: u.status, nummer: reisen.nummer, reiseId: reisen.id })
+    .select({ id: u.id, betrag: u.betrag, iban: u.iban, status: u.status, seit: u.createdAt, nummer: reisen.nummer, reiseId: reisen.id })
     .from(reiseUeberweisungen)
     .innerJoin(u, eq(u.id, reiseUeberweisungen.ueberweisungId))
     .innerJoin(reisen, eq(reisen.id, reiseUeberweisungen.reiseId))
     .where(sql`${reiseUeberweisungen.reiseId} in ${kette(reiseId)}`)
     .orderBy(u.createdAt);
-  const mitStand: ReiseUeberweisung[] = [];
+  const mitStand: (ReiseUeberweisung & { seit: Date })[] = [];
   for (const { status, nummer, reiseId: von, ...r } of rows) {
     // Eine vorbereitete, die jemand als überwiesen vermerkt hat, steht nicht mehr zum Überweisen da
     const [p] = status === "erzeugt" ? await ueberweisungPosten(sql`u.ueberweisung_id = ${r.id}`, { limit: 1, q }) : [];
@@ -66,13 +66,17 @@ async function ueberweisungenDer(reiseId: string, q: Db | Tx): Promise<ReiseUebe
   return mitStand;
 }
 
-/** Abbuchungen auf den Posten der Kette, die keine Referenz aus OpenBuch nennen: Ihre Überweisung findet der Kontoauszug nicht */
-async function ohneReferenzZugeordnet(reiseId: string, q: Db | Tx): Promise<Cents> {
+/**
+ * Abbuchungen auf den Posten der Kette, die keine Referenz aus OpenBuch nennen: Ihre Überweisung findet der Kontoauszug nicht. Was vor
+ * `seit` zugeordnet ist, hat eine andere bezahlt, etwa eine, deren Geld zurückkam.
+ */
+async function ohneReferenzZugeordnet(reiseId: string, seit: Date, q: Db | Tx): Promise<Cents> {
   const [row] = await q.execute<{ summe: string }>(sql`
     select coalesce(sum(-a.amount), 0) as summe
       from openbuch_posten p join openbuch_posten_bewegungen b on b.posten_id = p.id join allocations a on a.id = b.allocation_id
       join bank_transactions t on t.id = a.transaction_id
-     where p.reise_id in ${kette(reiseId)} and a.amount < 0 and not exists (select 1 from allocations r where r.reverses_id = a.id)
+     where p.reise_id in ${kette(reiseId)} and a.amount < 0 and a.created_at > ${seit.toISOString()}::timestamptz
+       and not exists (select 1 from allocations r where r.reverses_id = a.id)
        and coalesce(t.end_to_end_id, '') not like 'HABEN-%' and t.purpose not like '%HABEN-%'`);
   return Number(row!.summe);
 }
@@ -83,7 +87,9 @@ const laeuft = (u: ReiseUeberweisung) => !OHNE_ZAHLUNG.includes(u.stand) && !(u.
 /** Die Überweisung, deren Geld noch hinausgeht oder schon weg ist, ohne dass der Posten der Reise es weiß; null, wenn er stimmt */
 export async function laufendeUeberweisung(reiseId: string, q: Db | Tx = db): Promise<ReiseUeberweisung | null> {
   const laufende = (await ueberweisungenDer(reiseId, q)).filter(laeuft);
-  const unterwegs = laufende.reduce((s, u) => s + u.betrag, 0) - (laufende.length > 0 ? await ohneReferenzZugeordnet(reiseId, q) : 0);
+  const [erste] = laufende;
+  if (!erste) return null;
+  const unterwegs = laufende.reduce((s, u) => s + u.betrag, 0) - (await ohneReferenzZugeordnet(reiseId, erste.seit, q));
   return unterwegs > 0 ? laufende.at(-1)! : null;
 }
 

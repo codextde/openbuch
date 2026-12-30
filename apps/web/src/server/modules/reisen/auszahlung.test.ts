@@ -25,12 +25,12 @@ describe.skipIf(!testDatabaseUrl)("Reisekosten überweisen (Postgres)", { timeou
     return { offen: d.offen, ueberweisung: d.ueberweisung?.stand ?? null };
   };
   /** Setzt die vorbereitete Überweisung in eine Datei und liefert ihre Referenz */
-  async function datei(ueberweisungId: string): Promise<string> {
+  async function datei(ueberweisungId: string, trotzdem = false): Promise<string> {
     const z = await import("../zahlungen/index.ts");
     const zeile = (await z.vorbereiteteZahlungen()).find((x) => x.key === `frei:${ueberweisungId}`)!;
     const { today } = await import("../../today.ts");
     const { auswahlAus } = await import("../zahlungen/test-auswahl.ts");
-    const auswahl = { bankAccountId: u.kontoId, executionDate: today(), items: auswahlAus([zeile], [zeile.key]) };
+    const auswahl = { bankAccountId: u.kontoId, executionDate: today(), items: auswahlAus([zeile], [zeile.key]), trotzdem };
     await z.ueberweisungsdateiErzeugen(actor, z.auswahlSchema.parse(auswahl));
     const [posten] = await z.erzeugteUeberweisungen(z.erzeugtFilterSchema.parse({}));
     return posten!.endToEndId;
@@ -70,6 +70,23 @@ describe.skipIf(!testDatabaseUrl)("Reisekosten überweisen (Postgres)", { timeou
     expect(await stand(id)).toEqual({ offen: BETRAG, ueberweisung: null });
     const z = await import("../zahlungen/index.ts");
     expect((await z.erzeugteUeberweisungen(z.erzeugtFilterSchema.parse({})))[0]).toMatchObject({ stand: "zurueck", reiseId: id });
+    await u.r.reiseUeberweisen(actor, id);
+    expect(await stand(id)).toEqual({ offen: BETRAG, ueberweisung: "vorbereitet" });
+  });
+
+  it("rechnet nach einer Rückgabe ohne Referenz nur die neue Überweisung an", async () => {
+    const { id, postenId } = await reise();
+    await zuordnen(await buchung(-BETRAG, "Reisekosten"), -BETRAG, postenId);
+    await zuordnen(await buchung(BETRAG, "Rückgabe"), BETRAG, postenId);
+    const zweite = await u.r.reiseUeberweisen(actor, id);
+    expect(await stand(id)).toEqual({ offen: BETRAG, ueberweisung: "vorbereitet" });
+    await expect(u.r.reiseBarAuszahlen(actor, { id, date: HEUTE }, HEUTE)).rejects.toThrow(/schon eine Überweisung/);
+    // Auch die zweite nennt der Kontoauszug nicht; zugeordnet und zurückgekommen steht eine dritte an
+    await expect(datei(zweite.id)).rejects.toThrow(/schon 230,00.*an diese IBAN abgegangen/);
+    await datei(zweite.id, true);
+    await zuordnen(await buchung(-BETRAG, "Reisekosten"), -BETRAG, postenId);
+    expect(await stand(id)).toEqual({ offen: 0, ueberweisung: null });
+    await zuordnen(await buchung(BETRAG, "Rückgabe"), BETRAG, postenId);
     await u.r.reiseUeberweisen(actor, id);
     expect(await stand(id)).toEqual({ offen: BETRAG, ueberweisung: "vorbereitet" });
   });

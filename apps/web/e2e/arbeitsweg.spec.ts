@@ -110,7 +110,7 @@ test("rechnet den Dienstwagen eines Mitarbeiters", async () => {
   await page.getByLabel("Angeschafft am").fill("01.03.2025");
   await page.getByLabel("Angeschafft am").press("Tab");
   await expect(page.getByText(/Geldwerter Vorteil im Monat\s*297,00/)).toBeVisible();
-  await expect(page.getByText(/mindestens 80 km rein elektrischer Reichweite/)).toBeVisible();
+  await expect(page.getByText(/mindestens 80\s*km rein elektrischer Reichweite/)).toBeVisible();
   await pickOption(page.getByRole("combobox", { name: "Satz je Monat" }), "1 %");
   await expect(page.getByText(/Geldwerter Vorteil im Monat\s*594,00/)).toBeVisible();
 });
