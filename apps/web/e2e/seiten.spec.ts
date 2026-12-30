@@ -45,6 +45,8 @@ async function routes(page: Page): Promise<[string, string | null][]> {
     ["textbausteine", "/textbausteine"],
     ["belege", "/belege"],
     ["ausgabe-ohne-rechnung", "/belege/ohne-datei"],
+    ["scanner", "/belege/scannen"],
+    ["scans", "/belege/scannen?liste=true"],
     ["beleg", details.beleg],
     ["beleg-seiten", details.beleg && `/belege/${belegId}/seiten`],
     ["dauerbelege", "/dauerbelege"],

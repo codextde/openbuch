@@ -176,6 +176,15 @@ const PATHS = {
   minus: <path d="M5 12h14" />,
   /** Ansicht im Uhrzeigersinn drehen: Blatt mit Pfeil im Viertelkreis darüber (nicht der Kreis von `refresh`) */
   rotate: <path d="M4 10h10v10H4zM9 5a8 8 0 0 1 8 8M14 10.5l3 3 3-3" />,
+  /** Scanner: Kamera, Zuschnitt und Licht */
+  camera: (
+    <>
+      <path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" />
+      <circle cx="12" cy="13.5" r="3.5" />
+    </>
+  ),
+  crop: <path d="M7 2v15h15M2 7h15v15" />,
+  light: <path d="M13 3L5 13.5h6L10 21l9-11h-6.5z" />,
   /** Bearbeiten, etwa den gewählten Kontakt im Feld */
   pencil: <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />,
   /** Als Artikel speichern: Lesezeichen */

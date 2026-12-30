@@ -346,6 +346,7 @@ export const MIT_DATEN_DATEIEN = [
   "rechtsform.spec.ts",
   "referenzen.spec.ts",
   "rollposition.spec.ts",
+  "scanner.spec.ts",
   "seiten.spec.ts",
   "seitenansicht.spec.ts",
   "seitenwechsel.spec.ts",

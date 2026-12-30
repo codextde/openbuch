@@ -53,6 +53,7 @@ import { Route as ApiLogoRouteImport } from './routes/api/logo'
 import { Route as ApiMcpRouteImport } from './routes/api/mcp'
 import { Route as ApiMetricsRouteImport } from './routes/api/metrics'
 import { Route as ApiRechnungenZipRouteImport } from './routes/api/rechnungen-zip'
+import { Route as BelegeScannenRouteImport } from './routes/belege.scannen'
 import { Route as EinladungTokenRouteImport } from './routes/einladung.$token'
 import { Route as KTokenRouteImport } from './routes/k.$token'
 import { Route as KZurueckRouteImport } from './routes/k.zurueck'
@@ -147,6 +148,7 @@ import { Route as ApiBankauszugIdRouteImport } from './routes/api/bankauszug/$id
 import { Route as ApiBankbelegIdRouteImport } from './routes/api/bankbeleg/$id'
 import { Route as ApiBelegIdRouteImport } from './routes/api/beleg/$id'
 import { Route as ApiBelegdateiIdRouteImport } from './routes/api/belegdatei/$id'
+import { Route as ApiBelegeScanRouteImport } from './routes/api/belege/scan'
 import { Route as ApiBelegeTeilenRouteImport } from './routes/api/belege/teilen'
 import { Route as ApiBetreiberDateiRouteImport } from './routes/api/betreiber.$datei'
 import { Route as ApiBewirtungsbelegIdRouteImport } from './routes/api/bewirtungsbeleg/$id'
@@ -485,6 +487,11 @@ const ApiMetricsRoute = ApiMetricsRouteImport.update({
 const ApiRechnungenZipRoute = ApiRechnungenZipRouteImport.update({
   id: '/api/rechnungen-zip',
   path: '/api/rechnungen-zip',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BelegeScannenRoute = BelegeScannenRouteImport.update({
+  id: '/belege/scannen',
+  path: '/belege/scannen',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EinladungTokenRoute = EinladungTokenRouteImport.update({
@@ -975,6 +982,11 @@ const ApiBelegIdRoute = ApiBelegIdRouteImport.update({
 const ApiBelegdateiIdRoute = ApiBelegdateiIdRouteImport.update({
   id: '/api/belegdatei/$id',
   path: '/api/belegdatei/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiBelegeScanRoute = ApiBelegeScanRouteImport.update({
+  id: '/api/belege/scan',
+  path: '/api/belege/scan',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiBelegeTeilenRoute = ApiBelegeTeilenRouteImport.update({
@@ -1650,6 +1662,7 @@ export interface FileRoutesByFullPath {
   '/api/mcp': typeof ApiMcpRoute
   '/api/metrics': typeof ApiMetricsRoute
   '/api/rechnungen-zip': typeof ApiRechnungenZipRoute
+  '/belege/scannen': typeof BelegeScannenRoute
   '/einladung/$token': typeof EinladungTokenRoute
   '/k/$token': typeof KTokenRoute
   '/k/zurueck': typeof KZurueckRoute
@@ -1727,6 +1740,7 @@ export interface FileRoutesByFullPath {
   '/api/bankbeleg/$id': typeof ApiBankbelegIdRoute
   '/api/beleg/$id': typeof ApiBelegIdRoute
   '/api/belegdatei/$id': typeof ApiBelegdateiIdRoute
+  '/api/belege/scan': typeof ApiBelegeScanRoute
   '/api/belege/teilen': typeof ApiBelegeTeilenRoute
   '/api/betreiber/$datei': typeof ApiBetreiberDateiRoute
   '/api/bewirtungsbeleg/$id': typeof ApiBewirtungsbelegIdRoute
@@ -1906,6 +1920,7 @@ export interface FileRoutesByTo {
   '/api/mcp': typeof ApiMcpRoute
   '/api/metrics': typeof ApiMetricsRoute
   '/api/rechnungen-zip': typeof ApiRechnungenZipRoute
+  '/belege/scannen': typeof BelegeScannenRoute
   '/einladung/$token': typeof EinladungTokenRoute
   '/k/$token': typeof KTokenRoute
   '/k/zurueck': typeof KZurueckRoute
@@ -1984,6 +1999,7 @@ export interface FileRoutesByTo {
   '/api/bankbeleg/$id': typeof ApiBankbelegIdRoute
   '/api/beleg/$id': typeof ApiBelegIdRoute
   '/api/belegdatei/$id': typeof ApiBelegdateiIdRoute
+  '/api/belege/scan': typeof ApiBelegeScanRoute
   '/api/belege/teilen': typeof ApiBelegeTeilenRoute
   '/api/betreiber/$datei': typeof ApiBetreiberDateiRoute
   '/api/bewirtungsbeleg/$id': typeof ApiBewirtungsbelegIdRoute
@@ -2165,6 +2181,7 @@ export interface FileRoutesById {
   '/api/mcp': typeof ApiMcpRoute
   '/api/metrics': typeof ApiMetricsRoute
   '/api/rechnungen-zip': typeof ApiRechnungenZipRoute
+  '/belege/scannen': typeof BelegeScannenRoute
   '/einladung/$token': typeof EinladungTokenRoute
   '/k/$token': typeof KTokenRoute
   '/k/zurueck': typeof KZurueckRoute
@@ -2243,6 +2260,7 @@ export interface FileRoutesById {
   '/api/bankbeleg/$id': typeof ApiBankbelegIdRoute
   '/api/beleg/$id': typeof ApiBelegIdRoute
   '/api/belegdatei/$id': typeof ApiBelegdateiIdRoute
+  '/api/belege/scan': typeof ApiBelegeScanRoute
   '/api/belege/teilen': typeof ApiBelegeTeilenRoute
   '/api/betreiber/$datei': typeof ApiBetreiberDateiRoute
   '/api/bewirtungsbeleg/$id': typeof ApiBewirtungsbelegIdRoute
@@ -2425,6 +2443,7 @@ export interface FileRouteTypes {
     | '/api/mcp'
     | '/api/metrics'
     | '/api/rechnungen-zip'
+    | '/belege/scannen'
     | '/einladung/$token'
     | '/k/$token'
     | '/k/zurueck'
@@ -2502,6 +2521,7 @@ export interface FileRouteTypes {
     | '/api/bankbeleg/$id'
     | '/api/beleg/$id'
     | '/api/belegdatei/$id'
+    | '/api/belege/scan'
     | '/api/belege/teilen'
     | '/api/betreiber/$datei'
     | '/api/bewirtungsbeleg/$id'
@@ -2681,6 +2701,7 @@ export interface FileRouteTypes {
     | '/api/mcp'
     | '/api/metrics'
     | '/api/rechnungen-zip'
+    | '/belege/scannen'
     | '/einladung/$token'
     | '/k/$token'
     | '/k/zurueck'
@@ -2759,6 +2780,7 @@ export interface FileRouteTypes {
     | '/api/bankbeleg/$id'
     | '/api/beleg/$id'
     | '/api/belegdatei/$id'
+    | '/api/belege/scan'
     | '/api/belege/teilen'
     | '/api/betreiber/$datei'
     | '/api/bewirtungsbeleg/$id'
@@ -2939,6 +2961,7 @@ export interface FileRouteTypes {
     | '/api/mcp'
     | '/api/metrics'
     | '/api/rechnungen-zip'
+    | '/belege/scannen'
     | '/einladung/$token'
     | '/k/$token'
     | '/k/zurueck'
@@ -3017,6 +3040,7 @@ export interface FileRouteTypes {
     | '/api/bankbeleg/$id'
     | '/api/beleg/$id'
     | '/api/belegdatei/$id'
+    | '/api/belege/scan'
     | '/api/belege/teilen'
     | '/api/betreiber/$datei'
     | '/api/bewirtungsbeleg/$id'
@@ -3178,6 +3202,7 @@ export interface RootRouteChildren {
   ApiMcpRoute: typeof ApiMcpRoute
   ApiMetricsRoute: typeof ApiMetricsRoute
   ApiRechnungenZipRoute: typeof ApiRechnungenZipRoute
+  BelegeScannenRoute: typeof BelegeScannenRoute
   EinladungTokenRoute: typeof EinladungTokenRoute
   KTokenRoute: typeof KTokenRoute
   KZurueckRoute: typeof KZurueckRoute
@@ -3202,6 +3227,7 @@ export interface RootRouteChildren {
   ApiBankbelegIdRoute: typeof ApiBankbelegIdRoute
   ApiBelegIdRoute: typeof ApiBelegIdRoute
   ApiBelegdateiIdRoute: typeof ApiBelegdateiIdRoute
+  ApiBelegeScanRoute: typeof ApiBelegeScanRoute
   ApiBelegeTeilenRoute: typeof ApiBelegeTeilenRoute
   ApiBetreiberDateiRoute: typeof ApiBetreiberDateiRoute
   ApiBewirtungsbelegIdRoute: typeof ApiBewirtungsbelegIdRoute
@@ -3600,6 +3626,13 @@ declare module '@tanstack/react-router' {
       path: '/api/rechnungen-zip'
       fullPath: '/api/rechnungen-zip'
       preLoaderRoute: typeof ApiRechnungenZipRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/belege/scannen': {
+      id: '/belege/scannen'
+      path: '/belege/scannen'
+      fullPath: '/belege/scannen'
+      preLoaderRoute: typeof BelegeScannenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/einladung/$token': {
@@ -4258,6 +4291,13 @@ declare module '@tanstack/react-router' {
       path: '/api/belegdatei/$id'
       fullPath: '/api/belegdatei/$id'
       preLoaderRoute: typeof ApiBelegdateiIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/belege/scan': {
+      id: '/api/belege/scan'
+      path: '/api/belege/scan'
+      fullPath: '/api/belege/scan'
+      preLoaderRoute: typeof ApiBelegeScanRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/belege/teilen': {
@@ -5380,6 +5420,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiMcpRoute: ApiMcpRoute,
   ApiMetricsRoute: ApiMetricsRoute,
   ApiRechnungenZipRoute: ApiRechnungenZipRoute,
+  BelegeScannenRoute: BelegeScannenRoute,
   EinladungTokenRoute: EinladungTokenRoute,
   KTokenRoute: KTokenRoute,
   KZurueckRoute: KZurueckRoute,
@@ -5404,6 +5445,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiBankbelegIdRoute: ApiBankbelegIdRoute,
   ApiBelegIdRoute: ApiBelegIdRoute,
   ApiBelegdateiIdRoute: ApiBelegdateiIdRoute,
+  ApiBelegeScanRoute: ApiBelegeScanRoute,
   ApiBelegeTeilenRoute: ApiBelegeTeilenRoute,
   ApiBetreiberDateiRoute: ApiBetreiberDateiRoute,
   ApiBewirtungsbelegIdRoute: ApiBewirtungsbelegIdRoute,

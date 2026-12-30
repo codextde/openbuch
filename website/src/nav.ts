@@ -337,6 +337,7 @@ export const nav: Nav = [
         collapsed: true,
         items: [
           ["belege-hochladen", "Hochladen und REST-API"],
+          ["belege-scannen", "Scannen am Handy"],
           ["belege-email", "Per E-Mail"],
           ["belege-e-rechnung", "E-Rechnung und GiroCode"],
           ["belege-ohne-rechnung", "Ohne Rechnung"],

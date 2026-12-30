@@ -11,9 +11,9 @@ description: >-
 | --- | --- |
 | Ziehen und Ablegen | Dateien auf die Fläche „Belege hierher ziehen“ ziehen. |
 | Dateiauswahl | **Dateien auswählen**, auch mehrere auf einmal (bis 50 je Vorgang). |
-| Kamera | Auf dem Handy **Foto aufnehmen**; öffnet direkt die Rückkamera. |
+| Scanner | Am Handy **Beleg scannen**: zuschneiden, mehrere Seiten, auch ohne Netz ([Belege scannen](belege-scannen.md)). |
 | Teilen-Menü | Als App installiert (PWA), steht Haben im Teilen-Menü des Telefons (bis 20 Dateien). |
-| Übersicht | **Beleg hochladen**, am Handy auch **Beleg fotografieren**. |
+| Übersicht | **Beleg hochladen**, am Handy auch **Beleg scannen**. |
 | Bankumsatz | **Beleg hochladen** an einer offenen Abbuchung, siehe [Beleg zur Abbuchung](bank-abgleich.md#beleg-zur-abbuchung). |
 | E-Mail | Anhänge aus einem eigenen Postfach, siehe [Belege per E-Mail](belege-email.md). |
 | REST-API | Eigene Werkzeuge, Dokumentenarchive und Skripte, siehe [Belege aus der REST-API](#belege-aus-der-rest-api). |

@@ -45,6 +45,9 @@ const PAGES = [
   "/kontakte/zusammenfuehren",
   "/belege",
   "/belege/ohne-datei",
+  // Ohne Kamera und die Liste danach; Kamera, Zuschnitt und Durchsicht bedient scanner.spec.ts
+  "/belege/scannen",
+  "/belege/scannen?liste=true",
   "/dauerbelege",
   "/dauerbelege/neu",
   "/ueberweisungen",

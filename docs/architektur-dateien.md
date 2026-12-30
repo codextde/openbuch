@@ -31,6 +31,8 @@ Mehrere Dateien lädt der Browser einzeln hoch, Dateien über 32 MiB in Teilen (
 
 Beim Teilen-Menü übernimmt der Service Worker denselben Weg (`share-worker.ts`, gebaut als `/sw.js`), bevor die Anfrage das Gerät verlässt. Geweckt wird er nur für dieses Teilen, über statische Routen (`addRoutes`, Chromium); ohne sie hat er keinen `fetch`-Handler, und das Teilen geht in einer Anfrage.
 
+Der [Scanner](belege-scannen.md) (`openbuch/scanner`) rechnet ganz im Browser: Kanten suchen (`kanten.ts`), geradeziehen und filtern (`bild.ts`), PDF schreiben (`pdf.ts`), ohne Bibliothek. Mit **Ohne Netz scannen** registriert das Gerät `/sw.js?scanner=1`; nur dann hat der Service Worker einen Handler für Seitenaufrufe (`worker.ts`). Er hält `/scannen-offline.js` mit Stilen und Schrift vor, nie Daten der Firma. Die Reihe liegt mit AES-GCM verschlüsselt in IndexedDB (`ablage.ts`). `POST /api/belege/scan` nimmt je Anfrage ein PDF an; die Kennung vom Gerät wird die externe Referenz des Belegs, deshalb legt ein zweiter Versuch nichts doppelt an.
+
 Der Server prüft die Teile und vor der Verarbeitung Größe und SHA-256 der vollständigen Datei. Ohne Schlüssel liest er sie dafür gestreamt von der Platte, mit `STORAGE_ENCRYPTION_KEY` liegt sie dabei ganz entschlüsselt im Speicher (`server/teil-upload-ablage.ts`).
 
 Die Server Function bekommt alle Dateien eines Formulars in einem Aufruf, damit zusammengehörige Importdateien gemeinsam verarbeitet werden. Unfertige Uploads liegen unter `<DOCUMENTS_DIR>/teil-uploads/<id>`; der stündliche Scheduler entfernt sie nach 24 Stunden ohne neuen Teil (`upload_cleanup`).

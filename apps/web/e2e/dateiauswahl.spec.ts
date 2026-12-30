@@ -95,10 +95,10 @@ test("Upload-Knöpfe: Klick und Tastatur öffnen an jeder Stelle genau einen Dia
   await uploadButtonPruefen(page, mandate.getByRole("button", { name: /PDF hinterlegen$/ }).first(), "Mandat");
 });
 
-test("Foto aufnehmen am Handy: der Knopf öffnet genau einen Dialog", async ({ browser }) => {
+test("Dateien auswählen am Handy: der Knopf öffnet genau einen Dialog", async ({ browser }) => {
   const handy = await browser.newContext({ ...devices["Pixel 7"], storageState: SESSION });
   const page = await handy.newPage();
   await oeffnen(page, "/belege");
-  await uploadButtonPruefen(page, page.getByRole("button", { name: "Foto aufnehmen" }), "Kamera");
+  await uploadButtonPruefen(page, page.getByRole("button", { name: "Dateien auswählen" }), "Belege am Handy");
   await handy.close();
 });

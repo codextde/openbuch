@@ -23,6 +23,7 @@ import belegeStyles from "../../../styles/belege.css?url";
 import styles from "../../../styles/dokument-vorschau.css?url";
 import { auslesungAktiv } from "./-auslesung-aktiv.ts";
 import { Sammelleiste } from "../../../openbuch/belege/Sammelleiste.tsx";
+import { WartendeScans } from "../../../openbuch/scanner/ScanVersand.tsx";
 import { AuslesungLeiste, useAuslesung } from "./-belege-auslesung.tsx";
 import { BelegTabelle } from "./-belege-tabelle.tsx";
 
@@ -184,6 +185,7 @@ function DocumentsPage() {
       <p className="muted small" style={{ margin: 0, maxWidth: 760 }}>
         Hier stehen Eingangsrechnungen und Quittungen, von der Prüfung bis zur Buchung.
       </p>
+      {inhaber && <WartendeScans konto={user.id} />}
       {inhaber && <DocumentUpload aiAvailable={aiAvailable} kompakt={anzahl.alle > 0} knopfRef={hochladen} />}
       {inhaber && (
         <p className="small muted" style={{ margin: 0 }}>

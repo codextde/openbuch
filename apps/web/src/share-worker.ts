@@ -1,14 +1,17 @@
 /// <reference lib="webworker" />
 import { grosseDateienAuslagern } from "./lib/teil-upload-transfer.ts";
+import { scannerBedienen } from "./openbuch/scanner/worker.ts";
 
 /*
  * Service Worker der App, gebaut als /sw.js (Plugin in vite.config.ts). Er speichert bewusst nichts zwischen:
  * Buchhaltungsdaten bleiben auf dem Server. Gebraucht wird er fürs Installieren als App und für das Teilen-Ziel der
- * installierten App, das große Dateien vor dem Absenden in Teilen hochlädt (#1301).
+ * installierten App, das große Dateien vor dem Absenden in Teilen hochlädt (#1301). „Ohne Netz scannen“ ist je Gerät
+ * eingeschaltet und steht in openbuch/scanner/worker.ts.
  */
 
 const worker = self as unknown as ServiceWorkerGlobalScope;
 const TEILEN = "/api/belege/teilen";
+scannerBedienen(worker);
 
 /** Static Routing API (Service Workers, „addRoutes(rules)“); lib.webworker von TypeScript kennt sie noch nicht */
 interface RouterCondition {

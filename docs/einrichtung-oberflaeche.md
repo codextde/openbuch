@@ -55,8 +55,8 @@ Haben lässt sich auf Handy und Rechner wie eine App installieren (Progressive W
 - **Kurzbefehle:** Die installierte App bringt **Beleg hochladen** und **Neue Rechnung** mit: am Handy lange auf das Symbol drücken, am Rechner mit der rechten Maustaste.
 - **Teilen:** Unter Android steht Haben außerdem im **Teilen-Menü**: Ein PDF oder Foto aus einer anderen App teilst du direkt als Beleg ([Belege](belege.md)).
 
-    Safari auf iPhone und iPad bietet das Teilen an Web-Apps nicht an; dort lädst du Belege in Haben hoch oder nimmst sie mit der Kamera auf. Aus Haben hinaus teilst du [Rechnungen und Angebote](rechnungen-liste.md#teilen).
+    Safari auf iPhone und iPad bietet das Teilen an Web-Apps nicht an; dort lädst du Belege in Haben hoch oder [scannst](belege-scannen.md) sie. Aus Haben hinaus teilst du [Rechnungen und Angebote](rechnungen-liste.md#teilen).
 
-Die App ist dieselbe Seite wie im Browser und speichert nichts auf dem Gerät zwischen.
+Die App ist dieselbe Seite wie im Browser und speichert keine Daten deiner Buchhaltung auf dem Gerät. Nur Scans, die noch auf das Hochladen warten, liegen dort, wenn du [Ohne Netz scannen](belege-scannen.md#ohne-netz-scannen) einschaltest.
 
 Sie braucht also eine Verbindung zu deinem Server, und die Anmeldung mit Passkey gilt auch dort. Installieren lässt sich Haben nur über HTTPS, wie es die [Installation](installation.md) einrichtet.

@@ -23,6 +23,7 @@ import { NurLesenHinweis } from "../openbuch/rechte/NurLesenHinweis.tsx";
 import { hatEinzelrechte } from "../openbuch/rechte/navigation.ts";
 import { seitenAnsicht, startseiteFuer } from "../openbuch/rechte/seiten.ts";
 import { KontoKontext } from "../openbuch/rechte/use-recht.tsx";
+import { ScanVersand } from "../openbuch/scanner/ScanVersand.tsx";
 import type { Rolle } from "../lib/rollen.ts";
 import { modeForRedirect } from "../lib/theme.ts";
 import { anzeigeStand } from "../lib/anmeldestatus.ts";
@@ -295,6 +296,7 @@ function AppLayout() {
           <NurLeseHinweis />
           <NurLesenHinweis user={user} />
           <SsoErneuerungStatus />
+          <ScanVersand konto={user.id} />
           <ImAppLayout.Provider value>{wechseltSeite ? <SeitenLaden /> : <Outlet />}</ImAppLayout.Provider>
         </main>
         {suche && (
