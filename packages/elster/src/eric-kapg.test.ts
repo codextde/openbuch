@@ -102,14 +102,14 @@ describe.skipIf(!ericHome)("Erklärungen der GmbH mit ERiC", () => {
     ericTestTimeout(60_000),
   );
 
-  it(
-    "Körperschaftsteuer 2025: Gewinn, mit Verlustvortrag und Mindestbesteuerung, Verlustjahr, Gründung der UG",
-    async () => {
-      await pruefe(buildKstXml(kst(2025)));
-      await pruefe(buildKstXml(kst(2025, { iab: { iabAbzug: 2_000_000 } })));
+  it.each([2025, 2026])(
+    "Körperschaftsteuer %i: Gewinn, mit Verlustvortrag und Mindestbesteuerung, Verlustjahr, Gründung der UG",
+    async (year) => {
+      await pruefe(buildKstXml(kst(year)));
+      await pruefe(buildKstXml(kst(year, { iab: { iabAbzug: 2_000_000 } })));
       await pruefe(
         buildKstXml(
-          kst(2025, {
+          kst(year, {
             rechtsform: "ug",
             iab: {
               iabHinzurechnungVorjahr: 1_500_000,
@@ -119,16 +119,16 @@ describe.skipIf(!ericHome)("Erklärungen der GmbH mit ERiC", () => {
           }),
         ),
       );
-      await pruefe(buildKstXml(kst(2025, { verlustvortrag: 1_000_000 })));
-      await pruefe(buildKstXml(kst(2025, { jahresergebnis: 300_000_000, verlustvortrag: 500_000_000 })));
+      await pruefe(buildKstXml(kst(year, { verlustvortrag: 1_000_000 })));
+      await pruefe(buildKstXml(kst(year, { jahresergebnis: 300_000_000, verlustvortrag: 500_000_000 })));
       await pruefe(
-        buildKstXml(kst(2025, { jahresergebnis: -2_000_000, hinzurechnungen: { kst: 0, soli: 0, kapest: 0, gewst: 0, sonstige: 0 }, verlustvortrag: 500_000 })),
+        buildKstXml(kst(year, { jahresergebnis: -2_000_000, hinzurechnungen: { kst: 0, soli: 0, kapest: 0, gewst: 0, sonstige: 0 }, verlustvortrag: 500_000 })),
       );
       await pruefe(
         buildKstXml(
-          kst(2025, {
+          kst(year, {
             rechtsform: "ug",
-            gruendung: "2025-03-15",
+            gruendung: `${year}-03-15`,
             anteilseigner: [
               {
                 name: "Erika Gesellschafter",
@@ -148,9 +148,9 @@ describe.skipIf(!ericHome)("Erklärungen der GmbH mit ERiC", () => {
     ericTestTimeout(60_000),
   );
 
-  it(
-    "Körperschaftsteuer 2025 mit Ausschüttungen: aus dem ausschüttbaren Gewinn, über ihn hinaus, mehrere bescheinigte",
-    async () => {
+  it.each([2025, 2026])(
+    "Körperschaftsteuer %i mit Ausschüttungen: aus dem ausschüttbaren Gewinn, über ihn hinaus, mehrere bescheinigte",
+    async (year) => {
       const gewinn = { einlagekonto: 500_000, eigenkapital: 5_000_000, nennkapital: 2_500_000 };
       const leistung = (beschluss: string, brutto: number, ausEinlagekonto: number) => ({
         beschluss,
@@ -158,10 +158,10 @@ describe.skipIf(!ericHome)("Erklärungen der GmbH mit ERiC", () => {
         brutto,
         ausEinlagekonto,
       });
-      await pruefe(buildKstXml(kst(2025, { ...gewinn, leistungen: [leistung("2025-06-15", 1_000_000, 0)] })));
-      await pruefe(buildKstXml(kst(2025, { ...gewinn, leistungen: [leistung("2025-04-01", 2_200_000, 200_000)] })));
-      await pruefe(buildKstXml(kst(2025, { ...gewinn, leistungen: [leistung("2025-03-01", 1_500_000, 0), leistung("2025-09-01", 1_000_000, 500_000)] })));
-      await pruefe(buildKstXml(kst(2025, { leistungen: [leistung("2025-06-15", 1_000_000, 0)], eigenkapital: 5_000_000, nennkapital: 2_500_000 })));
+      await pruefe(buildKstXml(kst(year, { ...gewinn, leistungen: [leistung(`${year}-06-15`, 1_000_000, 0)] })));
+      await pruefe(buildKstXml(kst(year, { ...gewinn, leistungen: [leistung(`${year}-04-01`, 2_200_000, 200_000)] })));
+      await pruefe(buildKstXml(kst(year, { ...gewinn, leistungen: [leistung(`${year}-03-01`, 1_500_000, 0), leistung(`${year}-09-01`, 1_000_000, 500_000)] })));
+      await pruefe(buildKstXml(kst(year, { leistungen: [leistung(`${year}-06-15`, 1_000_000, 0)], eigenkapital: 5_000_000, nennkapital: 2_500_000 })));
     },
     ericTestTimeout(60_000),
   );

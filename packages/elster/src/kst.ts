@@ -13,11 +13,11 @@ import { zeichenErsetzen } from "./zeichensatz.ts";
  * das Einlagekonto (kst1f.ts), Einlagen in das Einlagekonto gibt es nicht.
  *
  * Feldkennungen, Kontexte und Reihenfolge aus der Jahresdokumentation 30_2025 und dem Schema E30-2025 im ERiC-Paket
- * 43.4.6.0. Die Anlagen rechnen in vollen Euro; die Summen bildet der Baustein selbst aus den Einzelbeträgen, damit sie
+ * 43.4.6.0; E30-2026 (ERiC 45.2.6.0) hat für dieselben Felder dieselben Kontexte, Typen und Regeln. Die Anlagen rechnen in vollen Euro; die Summen bildet der Baustein selbst aus den Einzelbeträgen, damit sie
  * zu den Plausibilitätsregeln passen.
  */
 
-export const KST_JAHRE = [2025] as const;
+export const KST_JAHRE = [2025, 2026] as const;
 
 /** Schlüssel RECHTSFORM_KOERPERSCHAFTEN_V3: 350 GmbH, 370 UG (haftungsbeschränkt) */
 const RECHTSFORM = { gmbh: "350", ug: "370" } as const;
@@ -351,7 +351,7 @@ export function buildKstXml(input: KstXmlInput): string {
   const envelopeInput: Envelope = { ...input, datenArt: "KSt" };
   checkEnvelope(envelopeInput);
   if (!(KST_JAHRE as readonly number[]).includes(input.year)) {
-    throw new ElsterEingabeError(`Die Körperschaftsteuererklärung sendet Haben für ${KST_JAHRE.join(", ")}, nicht für ${input.year}.`);
+    throw new ElsterEingabeError(`Die Körperschaftsteuererklärung sendet Haben für ${KST_JAHRE.join(" und ")}, nicht für ${input.year}.`);
   }
   if (input.anteilseigner.length === 0) throw new ElsterEingabeError("Die Anteilseigner fehlen.");
   if (!input.sitz.trim()) throw new ElsterEingabeError("Der Ort des Sitzes fehlt.");

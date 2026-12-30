@@ -35,10 +35,24 @@ describe("Auslandspauschalen", () => {
     expect(auslandsSaetze(2026, "China – Chengdu")).toBeNull();
   });
 
+  it("nimmt 2027 die Tabelle des BMF-Schreibens vom 22. Dezember 2026", () => {
+    // Übersicht ab 1. Januar 2027: Boston 104 €/69 €, Portugal 53 €/36 €, Belgien 36 €/24 €
+    expect(auslandsSaetze(2027, "Vereinigte Staaten von Amerika (USA) – Boston")).toMatchObject({ gross: 10400, klein: 6900 });
+    expect(auslandsSaetze(2027, "Portugal")).toMatchObject({ gross: 5300, klein: 3600, quelle: expect.stringContaining("22. Dezember 2026") });
+    expect(auslandsSaetze(2027, "Belgien")).toMatchObject({ gross: 3600, klein: 2400 });
+    // Frankreich hat 2027 einen Satz für das ganze Land, Paris keinen eigenen mehr
+    expect(auslandsSaetze(2027, "Frankreich")).toMatchObject({ gross: 6600, klein: 4400 });
+    expect(auslandsSaetze(2027, "Frankreich – im Übrigen")).toBeNull();
+    // Seite 2: Mikronesien wie die Philippinen, Grenada wie Trinidad und Tobago
+    expect(auslandsSaetze(2027, "Mikronesien")).toMatchObject({ gross: 4100, klein: 2800 });
+    expect(auslandsSaetze(2027, "Grenada")).toMatchObject({ gross: 6600, klein: 4400 });
+    expect(auslandsorte(2027)).toHaveLength(209 + 9);
+  });
+
   it("rechnet kein Jahr ohne Schreiben mit dem Vorjahr", () => {
-    expect(AUSLANDSPAUSCHALEN_JAHRE).toEqual([2020, 2021, 2022, 2023, 2024, 2025, 2026]);
+    expect(AUSLANDSPAUSCHALEN_JAHRE).toEqual([2020, 2021, 2022, 2023, 2024, 2025, 2026, 2027]);
     expect(auslandsorte(2019)).toEqual([]);
-    expect(auslandsorte(2027)).toEqual([]);
-    expect(auslandsSaetze(2027, "Dänemark")).toBeNull();
+    expect(auslandsorte(2028)).toEqual([]);
+    expect(auslandsSaetze(2028, "Dänemark")).toBeNull();
   });
 });

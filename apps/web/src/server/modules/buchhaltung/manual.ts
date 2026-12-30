@@ -28,6 +28,7 @@ import { today } from "../../today.ts";
 import { activeOpenings, firstEntryBefore, lockOpenings, openingDependents } from "./eroeffnung.ts";
 import { periodReported } from "./gemeldet.ts";
 import { openBooks, post } from "./ledger.ts";
+import { umbuchungAnIhremTag } from "./barzahlung-storno.ts";
 import { stornoGrundFesthalten } from "./stornogrund.ts";
 
 /*
@@ -211,7 +212,8 @@ export async function reverseManualEntry(actor: string, entryId: string, checkCa
     if (entry.sourceType === "eroeffnung") await assertNoDependents(tx, entry.id);
     const jahr = wirtschaftsjahrZu(entry.date, wirtschaftsjahrEinstellung(books)).jahr;
     const frei = entry.sourceType === "manuell" && (gewinnermittlungImJahr(books, jahr) === "euer" || lines.some((l) => l.taxCode));
-    const laufend = frei && (entry.kontenrahmen !== books.kontenrahmen || (await periodReported(tx, entry.date)));
+    const laufend =
+      frei && !(await umbuchungAnIhremTag(tx, books, entry)) && (entry.kontenrahmen !== books.kontenrahmen || (await periodReported(tx, entry.date)));
     const zeilen = laufend ? zeilenImKontenrahmen(entry.kontenrahmen, books.kontenrahmen, lines) : lines;
     if (!zeilen) {
       throw new ManualEntryError(

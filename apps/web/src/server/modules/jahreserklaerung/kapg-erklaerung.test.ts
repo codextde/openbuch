@@ -339,10 +339,11 @@ describe.skipIf(!testDatabaseUrl)("Erklärungen der GmbH (Postgres)", () => {
         const gewst = () => erklaerung.submitKapg(actor, "gewst", 2025, realClient, { kind: "send", pin: "1234", herstellerId: "12345", today });
         await expect(gewst()).rejects.toThrow("außerhalb von Haben abgegeben");
 
-        // 2026 übernimmt Anteilseigner und Verträge aus 2025, kennt das Formular aber noch nicht
+        // 2026 übernimmt Anteilseigner und Verträge aus 2025; die Körperschaftsteuer kennt das Formular, die Gewerbesteuer noch nicht
         const folge = await erklaerung.kapgErklaerungen(2026, "2027-02-10");
         expect(folge?.angaben.anteilseigner).toHaveLength(1);
-        expect(folge?.kst.issues.map((i) => i.text)).toContain("Die Körperschaftsteuererklärung kennt Haben für 2025, nicht für 2026.");
+        expect(folge?.kst.issues.map((i) => i.text).filter((text) => text.includes("kennt Haben"))).toEqual([]);
+        expect(folge?.gewst.issues.map((i) => i.text)).toContain("Die Gewerbesteuererklärung kennt Haben für 2024 und 2025, nicht für 2026.");
       },
       60_000,
     );

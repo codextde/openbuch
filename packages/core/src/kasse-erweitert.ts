@@ -149,8 +149,8 @@ export function kartenZurAuszahlung(
 }
 
 /** Ab diesem Tag gilt die Obergrenze (Art. 90 der Verordnung (EU) 2024/1624) */
-const BARGELD_GRENZE_AB = "2027-07-10";
-const BARGELD_GRENZE: Cents = 10_000_00;
+export const BARGELD_GRENZE_AB = "2027-07-10";
+export const BARGELD_GRENZE: Cents = 10_000_00;
 
 /**
  * Hinweis zur Obergrenze von 10.000 € für Barzahlungen im Geschäft (Art. 80 Abs. 1 der Verordnung (EU) 2024/1624). Auch

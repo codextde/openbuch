@@ -38,7 +38,7 @@ Mit dem Gründungsdatum beginnen Steuerpflicht und erstes Wirtschaftsjahr. Liegt
 
 **Nur prüfen** und die Testübermittlung gehen schon vor dem Abschluss, wenn die AfA gebucht ist und keine [offenen Punkte](gmbh-abschluss-abschliessen.md#offene-punkte) sperren. **Echt senden** und vermerken kannst du erst, wenn das Jahr [abgeschlossen](gmbh-abschluss-abschliessen.md) ist.
 
-Die Körperschaftsteuererklärung kennt Haben für 2025, die Gewerbesteuererklärung für 2024 und 2025; für spätere Jahre kommt das Formular mit dem nächsten ERiC.
+Die Körperschaftsteuererklärung kennt Haben für 2025 und 2026, die Gewerbesteuererklärung für 2024 und 2025. ERiC 45.2.6.0 enthält das Formular der Gewerbesteuer für 2026 noch nicht; es kommt mit dem nächsten ERiC.
 
 > [!WARNING]
 > Nicht abgedeckt sind Organschaft, Beteiligungen an anderen Gesellschaften (§ 8b KStG), verdeckte Gewinnausschüttungen, Spenden und Einlagen in das Einlagekonto.
