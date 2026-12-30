@@ -36,6 +36,8 @@ export interface LohnabrechnungDocument extends Letterhead {
   austritt: string | null;
   steuertage: number;
   svTage: number;
+  /** Urlaubskonto am Monatsende; fehlt, wenn es niemand führt */
+  urlaub?: string | null;
   beschaeftigung: string;
   steuer: { steuerklasse: number; faktor: number; kinderfreibetraege: number; konfession: string | null; freibetrag: number; hinzurechnung: number };
   /** Null ohne Sozialversicherung (Gesellschafter-Geschäftsführer) */
@@ -221,6 +223,7 @@ export function lohnabrechnungPdfData(d: LohnabrechnungDocument) {
       ...(d.austritt ? [row("Beschäftigungsende", formatDate(d.austritt))] : []),
       row("Steuertage, SV-Tage", `${d.steuertage}, ${d.svTage}`),
       row("Mehrfachbeschäftigung", "nein"),
+      ...(d.urlaub ? [row(`Urlaub ${d.jahr}`, d.urlaub)] : []),
     ],
     steuer: steuerZeilen(d),
     sv: svZeilen(d),

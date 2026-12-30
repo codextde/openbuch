@@ -1,4 +1,13 @@
-import { amountError, formatDecimal, isValidIban, parseEuro, TEILMONAT_METHODEN } from "@haben/core";
+import {
+  amountError,
+  formatDecimal,
+  isValidIban,
+  OERTLICHE_FEIERTAGE,
+  type OertlicherFeiertag,
+  parseEuro,
+  TEILMONAT_METHODEN,
+  URLAUBSVERFALL,
+} from "@haben/core";
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, useEffect, useState } from "react";
 import { type FieldErrors, useSubmitCheck } from "../../lib/use-submit-check.ts";
@@ -6,6 +15,7 @@ import { useAction } from "../../lib/use-action.ts";
 import type { Lohnbetrieb } from "../../server/db/openbuch/lohn.ts";
 import { getLohnbetrieb, saveLohnbetriebFn } from "../../server/functions/lohn.ts";
 import { Field } from "../Field.tsx";
+import { FieldGroup } from "../FieldGroup.tsx";
 import { NoticeBanner } from "../NoticeBanner.tsx";
 import { Select } from "../Select.tsx";
 
@@ -142,6 +152,34 @@ function Formular({ initial, branchen }: { initial: Lohnbetrieb; branchen: Recor
           </Field>
         </div>
       </div>
+      <fieldset className="form-section lohn-uv">
+        <legend>Urlaub und Feiertage</legend>
+        <p className="small muted">Für Urlaubskonto, Abwesenheiten und den Lohn für Feiertage beim Stundenlohn.</p>
+        <Field label="Resturlaub verfällt" hint="Nur wenn du die Person im selben Jahr darauf hingewiesen hast; bei langer Krankheit später">
+          {(control) => (
+            <Select
+              {...control}
+              value={w.urlaubsverfall}
+              onChange={(urlaubsverfall) => setW({ ...w, urlaubsverfall: urlaubsverfall as Lohnbetrieb["urlaubsverfall"] })}
+              options={Object.entries(URLAUBSVERFALL).map(([value, { label }]) => ({ value, label }))}
+            />
+          )}
+        </Field>
+        <FieldGroup label="Feiertage deiner Gemeinde, die nicht im ganzen Land gelten">
+          <div className="stack" style={{ gap: 8 }}>
+            {(Object.keys(OERTLICHE_FEIERTAGE) as OertlicherFeiertag[]).map((key) => (
+              <label key={key} className="checkbox">
+                <input
+                  type="checkbox"
+                  checked={w.oertlicheFeiertage.includes(key)}
+                  onChange={(e) => setW({ ...w, oertlicheFeiertage: [...w.oertlicheFeiertage.filter((k) => k !== key), ...(e.target.checked ? [key] : [])] })}
+                />
+                {OERTLICHE_FEIERTAGE[key].label}
+              </label>
+            ))}
+          </div>
+        </FieldGroup>
+      </fieldset>
       <fieldset className="form-section lohn-uv">
         <legend>Unfallversicherung</legend>
         <p className="small muted">Für die UV-Jahresmeldung je Person bis zum 16. Februar. Alles steht im Bescheid der Berufsgenossenschaft.</p>

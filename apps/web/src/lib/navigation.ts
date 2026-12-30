@@ -208,6 +208,12 @@ const UNTERSEITEN: readonly { unter: string; to: string; label: string; keywords
   { unter: "/auswertungen", to: "/auswertungen/offene-posten", label: "Offene Posten", keywords: "Forderungen Verbindlichkeiten OP-Liste fällig überfällig" },
   { unter: "/auswertungen", to: "/auswertungen/planung", label: "Planung", keywords: "Plan Jahresplan Budget Soll-Ist" },
   { unter: "/umsatzsteuer", to: "/umsatzsteuer/oss", label: "One-Stop-Shop", keywords: "OSS EU Ausland Privatkunden Fernverkauf Versandhandel Zielland BZSt" },
+  {
+    unter: "/lohn",
+    to: "/lohn/abwesenheiten",
+    label: "Abwesenheiten und Urlaub",
+    keywords: "Urlaub krank Krankmeldung Elternzeit Mutterschutz Resturlaub Urlaubskonto Kalender Fehlzeiten",
+  },
   { unter: "/lohn", to: "/lohn/elstam", label: "Steuermerkmale (ELStAM)", keywords: "Steuerklasse Steuer-ID anmelden abmelden Kinderfreibetrag Kirchensteuer" },
   { unter: "/lohn", to: "/lohn/korrekturen", label: "Lohnkorrekturen", keywords: "Lohn korrigieren rückwirkend Nachzahlung Überzahlung neu berechnen" },
   { unter: "/lohn", to: "/lohn/buchungen", label: "Lohnbuchungen", keywords: "Lohnbüro Steuerberater Lohnjournal Buchungsbeleg DATEV Lohn buchen Gehälter" },

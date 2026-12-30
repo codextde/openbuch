@@ -1,5 +1,5 @@
 import { lohnkirchensteuer, lohnsteuer, lohnsteuerSonstigerBezug } from "../lohnsteuer/index.ts";
-import { mitFreigrenzen } from "../lohnarten.ts";
+import { istStundenlohn, mitFreigrenzen } from "../lohnarten.ts";
 import { type Cents, formatEuro } from "../money.ts";
 import { type SvBeitraege, sozialversicherung, sozialversicherungJahr } from "../sozialversicherung/index.ts";
 import { regelaltersgrenze } from "./alter.ts";
@@ -108,7 +108,7 @@ function grundlohn(e: LohnabrechnungEingabe, z: Abrechnungszeitraum): Fehler | {
   const s = e.stammdaten;
   if (z.tage === 0) return { entgelt: 0 };
   if (s.stundenlohn !== undefined) {
-    if (e.posten?.some((p) => p.lohnart === "stunden")) return { entgelt: 0 };
+    if (e.posten?.some((p) => istStundenlohn(p.lohnart))) return { entgelt: 0 };
     return fehler("ungueltig", `Die Stunden für ${monatsname(e.jahr, e.monat)} fehlen.`);
   }
   if (e.entgelt !== undefined) return { entgelt: e.entgelt };

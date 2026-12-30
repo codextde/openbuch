@@ -36,6 +36,20 @@
         "function": "public.haben_openbuch_contact_payment_term()"
       },
       {
+        "table": "public.openbuch_abwesenheiten",
+        "name": "openbuch_abwesenheiten_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_abwesenheiten_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_abwesenheiten FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_abwesenheiten",
+        "name": "openbuch_abwesenheiten_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_abwesenheiten_no_truncate BEFORE TRUNCATE ON public.openbuch_abwesenheiten FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_austausch_dateien",
         "name": "openbuch_austausch_dateien_audit",
         "enabled": "O",
@@ -1370,6 +1384,20 @@
         "name": "openbuch_umsatz_ausgeblendet_no_truncate",
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_umsatz_ausgeblendet_no_truncate BEFORE TRUNCATE ON public.openbuch_umsatz_ausgeblendet FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_urlaub_buchungen",
+        "name": "openbuch_urlaub_buchungen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_urlaub_buchungen_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_urlaub_buchungen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_urlaub_buchungen",
+        "name": "openbuch_urlaub_buchungen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_urlaub_buchungen_no_truncate BEFORE TRUNCATE ON public.openbuch_urlaub_buchungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
         "function": "public.haben_reject_truncate()"
       },
       {

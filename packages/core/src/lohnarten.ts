@@ -79,6 +79,22 @@ const zuschlag = (name: string, prozent: number, hilfe: string): Lohnart =>
 
 export const LOHNARTEN = {
   stunden: lohnart("laufend", "Stundenlohn", "laufend", { stunden: { prozent: 100 }, hilfe: "Nur bei Beschäftigten mit Stundenlohn: die Stunden des Monats" }),
+  feiertagslohn: lohnart("laufend", "Lohn für Feiertage", "laufend", {
+    stunden: { prozent: 100 },
+    hilfe: "Nur beim Stundenlohn: Stunden, die wegen eines Feiertags ausfallen (§ 2 EFZG)",
+  }),
+  urlaubslohn: lohnart("laufend", "Urlaubsentgelt", "laufend", {
+    stunden: { prozent: 100 },
+    hilfe: "Nur beim Stundenlohn: Stunden im Urlaub mit dem Durchschnitt der letzten 13 Wochen (§ 11 BUrlG)",
+  }),
+  krankenlohn: lohnart("laufend", "Lohnfortzahlung bei Krankheit", "laufend", {
+    stunden: { prozent: 100 },
+    hilfe: "Nur beim Stundenlohn: Stunden, die wegen Krankheit ausfallen, höchstens sechs Wochen (§ 3 EFZG)",
+  }),
+  freistellung: lohnart("laufend", "Bezahlte Freistellung", "laufend", {
+    stunden: { prozent: 100 },
+    hilfe: "Nur beim Stundenlohn: bezahlt frei oder Mutterschutzlohn im Beschäftigungsverbot (§ 18 MuSchG)",
+  }),
   ueberstunden: lohnart("laufend", "Überstunden", "laufend", { stunden: { prozent: 100 } }),
   ueberstundenzuschlag: lohnart("laufend", "Überstundenzuschlag", "laufend", {
     stunden: { prozent: 25 },
@@ -139,6 +155,9 @@ export const LOHNARTEN = {
 export type LohnartKey = keyof typeof LOHNARTEN;
 export const LOHNART_KEYS = Object.keys(LOHNARTEN) as LohnartKey[];
 export const istLohnartKey = (key: string): key is LohnartKey => Object.hasOwn(LOHNARTEN, key);
+const STUNDENLOHN: ReadonlySet<string | undefined> = new Set<LohnartKey>(["stunden", "feiertagslohn", "urlaubslohn", "krankenlohn", "freistellung"]);
+/** Grundlohn aus Stunden: gearbeitet oder bezahlt ohne Arbeit */
+export const istStundenlohn = (key: string | undefined): boolean => STUNDENLOHN.has(key);
 /** Zuschlag nach § 3b EStG für Nacht, Sonntag oder Feiertag */
 export const istZuschlag = (key: string | undefined): boolean => key !== undefined && istLohnartKey(key) && (LOHNARTEN[key] as Lohnart).zuschlag === true;
 
@@ -308,7 +327,7 @@ export function regelmaessigeBezuege(
 ): { monatlich: Cents; imJahr: Cents; steuerMonatlich: Cents } {
   const imJahr = (trifftZu: (p: Lohnposten) => boolean, nurAb = false) =>
     eingaben
-      .filter((a) => a.intervall !== "einmal" && a.posten.lohnart !== "stunden" && (a.bis === null || a.bis >= monat))
+      .filter((a) => a.intervall !== "einmal" && !istStundenlohn(a.posten.lohnart) && (a.bis === null || a.bis >= monat))
       .filter((a) => monatsnummer(a.von) - monatsnummer(monat) < (nurAb ? 1 : 12))
       .flatMap((a) => mitFreigrenzen([a.posten]).posten.map((posten) => ({ posten, mal: 12 / LOHN_INTERVALLE[a.intervall].monate })))
       .filter(({ posten }) => posten.betrag > 0 && trifftZu(posten))

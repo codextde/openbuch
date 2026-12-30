@@ -109,6 +109,8 @@ export const PROTOKOLL_BEREICHE = {
       lstb_submissions: "Lohnsteuerbescheinigung",
       sv_portal_filings: "SV-Meldung",
       openbuch_lohn_korrekturen: "Lohnkorrektur",
+      openbuch_abwesenheiten: "Abwesenheit",
+      openbuch_urlaub_buchungen: "Urlaubskonto",
       openbuch_elstam: "Steuermerkmale (ELStAM)",
       openbuch_jahresausgleich: "Lohnsteuer-Jahresausgleich",
     },

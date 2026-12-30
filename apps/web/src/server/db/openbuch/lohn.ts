@@ -1,4 +1,4 @@
-import type { Cents, TeilmonatMethode } from "@haben/core";
+import type { Cents, OertlicherFeiertag, TeilmonatMethode, Urlaubsverfall } from "@haben/core";
 import { date, jsonb, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 import { employees } from "../schema.ts";
 
@@ -136,6 +136,9 @@ export interface Lohnbetrieb {
   /** Konto des Finanzamts für die Lohnsteuer; mit Lastschrift bucht es selbst ab */
   finanzamtIban: string;
   finanzamtLastschrift: boolean;
+  /** Feiertage der Gemeinde, die nicht im ganzen Land gelten */
+  oertlicheFeiertage: OertlicherFeiertag[];
+  urlaubsverfall: Urlaubsverfall;
 }
 
 /** Tabelle aus 0001_openbuch.sql, je Bereich eine Zeile; `id` nur für das Audit-Log */

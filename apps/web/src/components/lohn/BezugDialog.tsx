@@ -1,4 +1,4 @@
-import { type Cents, formatEuro, kalenderjahr, LOHN_INTERVALLE, LOHNART_GRUPPEN, type LohnartGruppe, type LohnIntervall } from "@haben/core";
+import { type Cents, formatEuro, istStundenlohn, kalenderjahr, LOHN_INTERVALLE, LOHNART_GRUPPEN, type LohnartGruppe, type LohnIntervall } from "@haben/core";
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, useState } from "react";
@@ -25,7 +25,7 @@ export const lohnartGruppen = (arten: readonly Lohnart[], person: Pick<BezugPers
   (Object.keys(LOHNART_GRUPPEN) as LohnartGruppe[]).map((gruppe) => ({
     title: LOHNART_GRUPPEN[gruppe],
     options: arten
-      .filter((a) => a.gruppe === gruppe && (a.key === gewaehlt || (!a.archiviert && (a.key !== "stunden" || person.stundenlohn !== null))))
+      .filter((a) => a.gruppe === gruppe && (a.key === gewaehlt || (!a.archiviert && (!istStundenlohn(a.key) || person.stundenlohn !== null))))
       .map((a) => ({ value: a.key, label: a.name })),
   }));
 

@@ -52,7 +52,7 @@ Für die Monate, die das bisherige Programm im selben Jahr abgerechnet hat, trä
 | Bruttoarbeitslohn, Lohnsteuer, Soli, Kirchensteuer, Beiträge | [Lohnsteuerbescheinigung](lohn-bescheinigung.md) für das ganze Jahr, Lohnsteuer auf Einmalzahlungen |
 | Sozialversicherungstage und beitragspflichtiges Entgelt | Beiträge auf [Einmalzahlungen](lohn-abrechnung.md#einmalzahlungen) (§ 23a SGB IV) |
 | Entgelt und Stunden zur Unfallversicherung | UV-Jahresmeldung, die immer das ganze Jahr umfasst |
-| Genommener Urlaub und Resturlaub | Zum Nachschlagen; OpenBuch rechnet damit noch nicht |
+| Genommener Urlaub und Resturlaub | Beginn des [Urlaubskontos](lohn-abwesenheiten.md#urlaubskonto) |
 
 - Für Einmalzahlungen braucht OpenBuch die Tage und das Entgelt der Sozialversicherung. Fehlen sie, bricht die Abrechnung mit einem Hinweis ab, statt falsch zu rechnen.
 - Zahlst du nach einem Wechsel zum Januar bis März etwas Einmaliges, trag die Werte zur Sozialversicherung des Vorjahres ein (Märzklausel, § 23a Abs. 4 SGB IV). Tage, Entgelt und Zusatzbeitrag vom Dezember sind dann Pflicht.

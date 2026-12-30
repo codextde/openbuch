@@ -85,6 +85,8 @@ export const SEITEN: Readonly<Record<string, string>> = {
   "/lieferscheine": "verkauf",
   "/lieferscheine/$id": "verkauf",
   "/lohn": "lohn",
+  "/lohn/abwesenheiten": "lohn",
+  "/lohn/abwesenheiten/$id": "lohn",
   "/lohn/anmeldung": "lohn",
   "/lohn/anmeldung/$zeitraum": "lohn",
   "/lohn/bescheinigung/$jahr": "lohn",

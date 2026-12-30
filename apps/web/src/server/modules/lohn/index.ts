@@ -142,3 +142,7 @@ export {
 } from "./korrektur.ts";
 export type { KorrekturFolge } from "./korrektur-folgen.ts";
 export { belassen, belassenSchema, korrekturen, type KorrekturZeile, neuZuRechnen, type NeuZuRechnen } from "./korrektur-liste.ts";
+export { abwesenheitSchema, type AbwesenheitGespeichert, loescheAbwesenheit, saveAbwesenheit } from "./abwesenheiten.ts";
+export { abwesenheitenDerPerson, teamKalender } from "./abwesenheit-uebersicht.ts";
+export { type Ausfall, ausfallDesMonats, ausfallSchema, ausfallUebernehmen } from "./ausfall.ts";
+export { abgeltungSchema, loescheUrlaubBuchung, saveUrlaubBuchung, urlaubAbgelten, urlaubBuchungSchema } from "./urlaub.ts";

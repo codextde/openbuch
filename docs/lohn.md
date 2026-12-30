@@ -45,6 +45,10 @@ Was Haben nicht sicher kann, meldet es als „nicht unterstützt“ und rechnet 
 
     Unterschied sehen, verrechnen, rückwirkend neu rechnen.
 
+- :material-calendar-account-outline: **[Abwesenheiten und Urlaub](lohn-abwesenheiten.md)**
+
+    Krankheit, sechs Wochen Lohn, Urlaubskonto.
+
 - :material-server-outline: **[Angaben zum Betrieb](lohn-betrieb.md)**
 
     Betriebsnummer, Steuernummer, Erinnerung.

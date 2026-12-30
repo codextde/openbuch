@@ -198,6 +198,8 @@ import { Route as AppBankVerbindenAnbieterRouteImport } from './routes/_app/bank
 import { Route as AppBelegeIdSeitenRouteImport } from './routes/_app/belege/$id_.seiten'
 import { Route as AppKontakteIdKontoRouteImport } from './routes/_app/kontakte/$id_.konto'
 import { Route as AppKontakteIdOffeneRechnungenRouteImport } from './routes/_app/kontakte/$id_.offene-rechnungen'
+import { Route as AppLohnAbwesenheitenIndexRouteImport } from './routes/_app/lohn/abwesenheiten/index'
+import { Route as AppLohnAbwesenheitenIdRouteImport } from './routes/_app/lohn/abwesenheiten/$id'
 import { Route as AppLohnAnmeldungIndexRouteImport } from './routes/_app/lohn/anmeldung.index'
 import { Route as AppLohnAnmeldungZeitraumRouteImport } from './routes/_app/lohn/anmeldung.$zeitraum'
 import { Route as AppLohnBescheinigungJahrRouteImport } from './routes/_app/lohn/bescheinigung.$jahr'
@@ -1228,6 +1230,17 @@ const AppKontakteIdOffeneRechnungenRoute =
     path: '/kontakte/$id/offene-rechnungen',
     getParentRoute: () => AppRoute,
   } as any)
+const AppLohnAbwesenheitenIndexRoute =
+  AppLohnAbwesenheitenIndexRouteImport.update({
+    id: '/lohn/abwesenheiten/',
+    path: '/lohn/abwesenheiten/',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppLohnAbwesenheitenIdRoute = AppLohnAbwesenheitenIdRouteImport.update({
+  id: '/lohn/abwesenheiten/$id',
+  path: '/lohn/abwesenheiten/$id',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppLohnAnmeldungIndexRoute = AppLohnAnmeldungIndexRouteImport.update({
   id: '/lohn/anmeldung/',
   path: '/lohn/anmeldung/',
@@ -1749,6 +1762,7 @@ export interface FileRoutesByFullPath {
   '/belege/$id/seiten': typeof AppBelegeIdSeitenRoute
   '/kontakte/$id/konto': typeof AppKontakteIdKontoRoute
   '/kontakte/$id/offene-rechnungen': typeof AppKontakteIdOffeneRechnungenRoute
+  '/lohn/abwesenheiten/$id': typeof AppLohnAbwesenheitenIdRoute
   '/lohn/anmeldung/$zeitraum': typeof AppLohnAnmeldungZeitraumRoute
   '/lohn/bescheinigung/$jahr': typeof AppLohnBescheinigungJahrRoute
   '/lohn/buchungen/$id': typeof AppLohnBuchungenIdRoute
@@ -1799,6 +1813,7 @@ export interface FileRoutesByFullPath {
   '/api/steuerbescheinigung/$id/$nr': typeof ApiSteuerbescheinigungIdNrRoute
   '/api/uebernahmeseite/$datei/$nr': typeof ApiUebernahmeseiteDateiNrRoute
   '/api/vorschaubild/$art/$id': typeof ApiVorschaubildArtIdRoute
+  '/lohn/abwesenheiten/': typeof AppLohnAbwesenheitenIndexRoute
   '/lohn/anmeldung/': typeof AppLohnAnmeldungIndexRoute
   '/lohn/buchungen/': typeof AppLohnBuchungenIndexRoute
   '/lohn/krankenkassen/': typeof AppLohnKrankenkassenIndexRoute
@@ -1999,6 +2014,7 @@ export interface FileRoutesByTo {
   '/belege/$id/seiten': typeof AppBelegeIdSeitenRoute
   '/kontakte/$id/konto': typeof AppKontakteIdKontoRoute
   '/kontakte/$id/offene-rechnungen': typeof AppKontakteIdOffeneRechnungenRoute
+  '/lohn/abwesenheiten/$id': typeof AppLohnAbwesenheitenIdRoute
   '/lohn/anmeldung/$zeitraum': typeof AppLohnAnmeldungZeitraumRoute
   '/lohn/bescheinigung/$jahr': typeof AppLohnBescheinigungJahrRoute
   '/lohn/buchungen/$id': typeof AppLohnBuchungenIdRoute
@@ -2049,6 +2065,7 @@ export interface FileRoutesByTo {
   '/api/steuerbescheinigung/$id/$nr': typeof ApiSteuerbescheinigungIdNrRoute
   '/api/uebernahmeseite/$datei/$nr': typeof ApiUebernahmeseiteDateiNrRoute
   '/api/vorschaubild/$art/$id': typeof ApiVorschaubildArtIdRoute
+  '/lohn/abwesenheiten': typeof AppLohnAbwesenheitenIndexRoute
   '/lohn/anmeldung': typeof AppLohnAnmeldungIndexRoute
   '/lohn/buchungen': typeof AppLohnBuchungenIndexRoute
   '/lohn/krankenkassen': typeof AppLohnKrankenkassenIndexRoute
@@ -2251,6 +2268,7 @@ export interface FileRoutesById {
   '/_app/belege/$id_/seiten': typeof AppBelegeIdSeitenRoute
   '/_app/kontakte/$id_/konto': typeof AppKontakteIdKontoRoute
   '/_app/kontakte/$id_/offene-rechnungen': typeof AppKontakteIdOffeneRechnungenRoute
+  '/_app/lohn/abwesenheiten/$id': typeof AppLohnAbwesenheitenIdRoute
   '/_app/lohn/anmeldung/$zeitraum': typeof AppLohnAnmeldungZeitraumRoute
   '/_app/lohn/bescheinigung/$jahr': typeof AppLohnBescheinigungJahrRoute
   '/_app/lohn/buchungen/$id': typeof AppLohnBuchungenIdRoute
@@ -2301,6 +2319,7 @@ export interface FileRoutesById {
   '/api/steuerbescheinigung/$id/$nr': typeof ApiSteuerbescheinigungIdNrRoute
   '/api/uebernahmeseite/$datei/$nr': typeof ApiUebernahmeseiteDateiNrRoute
   '/api/vorschaubild/$art/$id': typeof ApiVorschaubildArtIdRoute
+  '/_app/lohn/abwesenheiten/': typeof AppLohnAbwesenheitenIndexRoute
   '/_app/lohn/anmeldung/': typeof AppLohnAnmeldungIndexRoute
   '/_app/lohn/buchungen/': typeof AppLohnBuchungenIndexRoute
   '/_app/lohn/krankenkassen/': typeof AppLohnKrankenkassenIndexRoute
@@ -2503,6 +2522,7 @@ export interface FileRouteTypes {
     | '/belege/$id/seiten'
     | '/kontakte/$id/konto'
     | '/kontakte/$id/offene-rechnungen'
+    | '/lohn/abwesenheiten/$id'
     | '/lohn/anmeldung/$zeitraum'
     | '/lohn/bescheinigung/$jahr'
     | '/lohn/buchungen/$id'
@@ -2553,6 +2573,7 @@ export interface FileRouteTypes {
     | '/api/steuerbescheinigung/$id/$nr'
     | '/api/uebernahmeseite/$datei/$nr'
     | '/api/vorschaubild/$art/$id'
+    | '/lohn/abwesenheiten/'
     | '/lohn/anmeldung/'
     | '/lohn/buchungen/'
     | '/lohn/krankenkassen/'
@@ -2753,6 +2774,7 @@ export interface FileRouteTypes {
     | '/belege/$id/seiten'
     | '/kontakte/$id/konto'
     | '/kontakte/$id/offene-rechnungen'
+    | '/lohn/abwesenheiten/$id'
     | '/lohn/anmeldung/$zeitraum'
     | '/lohn/bescheinigung/$jahr'
     | '/lohn/buchungen/$id'
@@ -2803,6 +2825,7 @@ export interface FileRouteTypes {
     | '/api/steuerbescheinigung/$id/$nr'
     | '/api/uebernahmeseite/$datei/$nr'
     | '/api/vorschaubild/$art/$id'
+    | '/lohn/abwesenheiten'
     | '/lohn/anmeldung'
     | '/lohn/buchungen'
     | '/lohn/krankenkassen'
@@ -3004,6 +3027,7 @@ export interface FileRouteTypes {
     | '/_app/belege/$id_/seiten'
     | '/_app/kontakte/$id_/konto'
     | '/_app/kontakte/$id_/offene-rechnungen'
+    | '/_app/lohn/abwesenheiten/$id'
     | '/_app/lohn/anmeldung/$zeitraum'
     | '/_app/lohn/bescheinigung/$jahr'
     | '/_app/lohn/buchungen/$id'
@@ -3054,6 +3078,7 @@ export interface FileRouteTypes {
     | '/api/steuerbescheinigung/$id/$nr'
     | '/api/uebernahmeseite/$datei/$nr'
     | '/api/vorschaubild/$art/$id'
+    | '/_app/lohn/abwesenheiten/'
     | '/_app/lohn/anmeldung/'
     | '/_app/lohn/buchungen/'
     | '/_app/lohn/krankenkassen/'
@@ -4523,6 +4548,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppKontakteIdOffeneRechnungenRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/lohn/abwesenheiten/': {
+      id: '/_app/lohn/abwesenheiten/'
+      path: '/lohn/abwesenheiten'
+      fullPath: '/lohn/abwesenheiten/'
+      preLoaderRoute: typeof AppLohnAbwesenheitenIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/lohn/abwesenheiten/$id': {
+      id: '/_app/lohn/abwesenheiten/$id'
+      path: '/lohn/abwesenheiten/$id'
+      fullPath: '/lohn/abwesenheiten/$id'
+      preLoaderRoute: typeof AppLohnAbwesenheitenIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/lohn/anmeldung/': {
       id: '/_app/lohn/anmeldung/'
       path: '/lohn/anmeldung'
@@ -5044,6 +5083,7 @@ interface AppRouteChildren {
   AppBelegeIdSeitenRoute: typeof AppBelegeIdSeitenRoute
   AppKontakteIdKontoRoute: typeof AppKontakteIdKontoRoute
   AppKontakteIdOffeneRechnungenRoute: typeof AppKontakteIdOffeneRechnungenRoute
+  AppLohnAbwesenheitenIdRoute: typeof AppLohnAbwesenheitenIdRoute
   AppLohnAnmeldungZeitraumRoute: typeof AppLohnAnmeldungZeitraumRoute
   AppLohnBescheinigungJahrRoute: typeof AppLohnBescheinigungJahrRoute
   AppLohnBuchungenIdRoute: typeof AppLohnBuchungenIdRoute
@@ -5060,6 +5100,7 @@ interface AppRouteChildren {
   AppRechnungenWiederkehrendNeuRoute: typeof AppRechnungenWiederkehrendNeuRoute
   AppUmsatzsteuerOssQuartalRoute: typeof AppUmsatzsteuerOssQuartalRoute
   AppUmsatzsteuerZmQuartalRoute: typeof AppUmsatzsteuerZmQuartalRoute
+  AppLohnAbwesenheitenIndexRoute: typeof AppLohnAbwesenheitenIndexRoute
   AppLohnAnmeldungIndexRoute: typeof AppLohnAnmeldungIndexRoute
   AppLohnBuchungenIndexRoute: typeof AppLohnBuchungenIndexRoute
   AppLohnKrankenkassenIndexRoute: typeof AppLohnKrankenkassenIndexRoute
@@ -5168,6 +5209,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppBelegeIdSeitenRoute: AppBelegeIdSeitenRoute,
   AppKontakteIdKontoRoute: AppKontakteIdKontoRoute,
   AppKontakteIdOffeneRechnungenRoute: AppKontakteIdOffeneRechnungenRoute,
+  AppLohnAbwesenheitenIdRoute: AppLohnAbwesenheitenIdRoute,
   AppLohnAnmeldungZeitraumRoute: AppLohnAnmeldungZeitraumRoute,
   AppLohnBescheinigungJahrRoute: AppLohnBescheinigungJahrRoute,
   AppLohnBuchungenIdRoute: AppLohnBuchungenIdRoute,
@@ -5184,6 +5226,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppRechnungenWiederkehrendNeuRoute: AppRechnungenWiederkehrendNeuRoute,
   AppUmsatzsteuerOssQuartalRoute: AppUmsatzsteuerOssQuartalRoute,
   AppUmsatzsteuerZmQuartalRoute: AppUmsatzsteuerZmQuartalRoute,
+  AppLohnAbwesenheitenIndexRoute: AppLohnAbwesenheitenIndexRoute,
   AppLohnAnmeldungIndexRoute: AppLohnAnmeldungIndexRoute,
   AppLohnBuchungenIndexRoute: AppLohnBuchungenIndexRoute,
   AppLohnKrankenkassenIndexRoute: AppLohnKrankenkassenIndexRoute,

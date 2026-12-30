@@ -52,6 +52,9 @@ function MitarbeiterPage() {
           </h1>
         </div>
         <div className="actions">
+          <Link to="/lohn/abwesenheiten/$id" params={{ id: m.id }} className="btn">
+            Abwesenheiten
+          </Link>
           <a className="btn" href={`/api/lohn/lohnkonto/${m.id}/${jahr}/pdf`}>
             Lohnkonto {jahr} (PDF)
           </a>

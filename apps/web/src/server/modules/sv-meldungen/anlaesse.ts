@@ -30,7 +30,8 @@ export const anlassSchema = z
   .refine((a) => a.bis === null || a.bis >= a.von, "Der letzte Tag liegt vor dem ersten.")
   .refine((a) => a.art !== "a1" || (a.bis !== null && a.staat !== ""), "Für die A1-Bescheinigung fehlen Staat oder letzter Tag.");
 
-export type SvAnlassZeile = SvAnlass & { employeeId: string };
+/** Mit `abwesenheitId` folgt der Anlass aus einer Abwesenheit und ist nur dort zu ändern */
+export type SvAnlassZeile = SvAnlass & { employeeId: string; abwesenheitId: string | null };
 
 export async function listAnlaesse(q: Db | Tx = db): Promise<SvAnlassZeile[]> {
   return q
@@ -41,10 +42,13 @@ export async function listAnlaesse(q: Db | Tx = db): Promise<SvAnlassZeile[]> {
       von: svAnlaesse.von,
       bis: svAnlaesse.bis,
       angaben: svAnlaesse.angaben,
+      abwesenheitId: svAnlaesse.abwesenheitId,
     })
     .from(svAnlaesse)
     .orderBy(asc(svAnlaesse.von), asc(svAnlaesse.createdAt));
 }
+
+const AUS_ABWESENHEIT = "Dieser Anlass kommt aus den Abwesenheiten. Ändere ihn dort.";
 
 /** Angaben, die zur Art gehören */
 function angabenVon(a: z.output<typeof anlassSchema>): SvAnlass["angaben"] {
@@ -89,7 +93,8 @@ export async function saveAnlass(actor: string, input: z.input<typeof anlassSche
       await entwuerfeNachAnlass(tx, a.employeeId, [a.von], frueher);
       return neu!.id;
     }
-    const [vorher] = await tx.select({ von: svAnlaesse.von }).from(svAnlaesse).where(eq(svAnlaesse.id, a.id));
+    const [vorher] = await tx.select({ von: svAnlaesse.von, abwesenheitId: svAnlaesse.abwesenheitId }).from(svAnlaesse).where(eq(svAnlaesse.id, a.id));
+    if (vorher?.abwesenheitId) throw new SvMeldungError(AUS_ABWESENHEIT);
     const [zeile] = await tx
       .update(svAnlaesse)
       .set({ ...werte, updatedAt: new Date() })
@@ -105,6 +110,7 @@ export async function loescheAnlass(actor: string, id: string): Promise<void> {
   await withActor(actor, async (tx) => {
     const [vorher] = await tx.select().from(svAnlaesse).where(eq(svAnlaesse.id, id));
     if (!vorher) throw new SvMeldungError("Diesen Anlass gibt es nicht mehr.");
+    if (vorher.abwesenheitId) throw new SvMeldungError(AUS_ABWESENHEIT);
     const frueher = await fehlzeitenVon(tx, vorher.employeeId);
     await tx.delete(svAnlaesse).where(eq(svAnlaesse.id, id));
     await entwuerfeNachAnlass(tx, vorher.employeeId, [vorher.von], frueher);

@@ -12,6 +12,7 @@ import {
 import { db } from "../../db/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { laufendesEntgelt } from "./jahresstand.ts";
+import { ausfallOffen, ausfallText } from "./ausfall.ts";
 import { elstamPunkte } from "./elstam.ts";
 import { externerLauf } from "./externer-lauf.ts";
 import { fehlendeAngaben, payslipMitarbeiter } from "./employees.ts";
@@ -169,6 +170,7 @@ export async function monatspruefung(year: number, month: number): Promise<Pruef
   const wechsel = await umstieg();
   const ohneVortrag = wechsel.jahr === year && wechsel.bisMonat < month ? wechsel.personen.filter((p) => p.status === "fehlt") : [];
   const elstam = await elstamPunkte(offen, year, month);
+  const ausfall = await ausfallOffen(db, offen, year, month);
   const firma: Pruefpunkt[] = [
     ...(await externerLauf(year, month)),
     ...(company.bundesland
@@ -199,6 +201,9 @@ export async function monatspruefung(year: number, month: number): Promise<Pruef
         text: `Die Werte bis ${monatsname(year, wechsel.bisMonat)} aus dem bisherigen Programm fehlen; davon hängen Einmalzahlungen und die Lohnsteuerbescheinigung ab.`,
         link: "/lohn/umstieg",
       })),
+    ...offen
+      .filter((e) => (ausfall.get(e.id) ?? []).length > 0)
+      .map((e) => ({ schwere: "auffaellig" as const, ...wer(e), text: ausfallText(ausfall.get(e.id)!), link: `/lohn/abwesenheiten/${e.id}` })),
     ...elstam.map(({ employeeId, text }) => {
       const e = offen.find((o) => o.id === employeeId);
       return { schwere: "offen" as const, wer: e ? `${e.vorname} ${e.nachname}` : "", text, link: "/lohn/elstam" };

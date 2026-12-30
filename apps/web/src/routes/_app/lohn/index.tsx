@@ -7,6 +7,7 @@ import { useId, useState, type FormEvent } from "react";
 import { z } from "zod/mini";
 import { Accordion } from "../../../components/Accordion.tsx";
 import { formatMonthValue } from "../../../lib/month-picker.ts";
+import { AusfallHinweis } from "../../../components/abwesenheiten/AusfallHinweis.tsx";
 import { AbrechnungKarte } from "../../../components/lohn/AbrechnungKarte.tsx";
 import { Bezuege } from "../../../components/lohn/Bezuege.tsx";
 import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
@@ -134,9 +135,11 @@ function Abrechnen({ data }: { data: Data }) {
   );
 }
 
-function MitarbeiterMonat({ zeile, arten, monat }: { zeile: Zeile; arten: Data["arten"]; monat: string }) {
+function MitarbeiterMonat({ zeile, data }: { zeile: Zeile; data: Data }) {
   const headingId = useId();
   const { employee, payslips, vorschau, vermerk } = zeile;
+  const { year, month } = data.monat;
+  const ausfall = data.ausfall.find((a) => a.employeeId === employee.id)?.offen ?? [];
   return (
     <section className="card stack" aria-labelledby={headingId}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "baseline" }}>
@@ -170,12 +173,13 @@ function MitarbeiterMonat({ zeile, arten, monat }: { zeile: Zeile; arten: Data["
       {!vermerk && (
         <Bezuege
           person={{ ...employee, eintritt: zeile.eintritt, stundenlohn: zeile.stundenlohn, stundensatz: zeile.stundensatz, grundlohnsatz: zeile.grundlohnsatz }}
-          arten={arten}
+          arten={data.arten}
           bezuege={zeile.bezuege}
-          monat={monat}
+          monat={formatMonthValue(year, month)}
           gesperrt={payslips.some((p) => p.lockedAt && !p.storno)}
         />
       )}
+      <AusfallHinweis employeeId={employee.id} name={employee.name} jahr={year} monat={month} offen={ausfall} />
       {payslips.map((p, i) => <AbrechnungKarte key={p.id} p={p} nummer={i + 1} name={employee.name} />).reverse()}
     </section>
   );
@@ -296,7 +300,7 @@ function LohnPage() {
         <MonatPruefen key={`pruefen-${data.monat.year}-${data.monat.month}`} data={data} />
         <WasAnsteht data={data} />
         {data.monat.zeilen.map((z) => (
-          <MitarbeiterMonat key={z.employee.id} zeile={z} arten={data.arten} monat={formatMonthValue(data.monat.year, data.monat.month)} />
+          <MitarbeiterMonat key={z.employee.id} zeile={z} data={data} />
         ))}
         <LohnZahlungen key={`${data.monat.year}-${data.monat.month}`} name={data.monat.name} data={data.zahlungen} />
         <AbgabenZahlungen

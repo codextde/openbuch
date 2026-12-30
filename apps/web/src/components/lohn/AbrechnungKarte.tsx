@@ -142,8 +142,8 @@ function EntwurfAktionen({ p, name, aktion }: { p: Abrechnung; name: string; akt
         {stundenlohn === undefined && "Leer lassen für das Monatsgehalt, im Teilmonat für den anteiligen Betrag. "}
         {p.mitarbeiter.lohn.art !== "ggf" && (
           <>
-            Gerechnet mit {p.svTage} Sozialversicherungstagen; Krankengeld, Elternzeit und unbezahlte Tage trägst du im{" "}
-            <Link to="/sv-meldeportal">SV-Meldeportal</Link> als Anlass ein.{" "}
+            Gerechnet mit {p.svTage} Sozialversicherungstagen; Krankheit, Elternzeit und unbezahlte Tage trägst du unter{" "}
+            <Link to="/lohn/abwesenheiten">Abwesenheiten</Link> ein.{" "}
           </>
         )}
         {p.mitarbeiter.lohn.art === "minijob" &&
