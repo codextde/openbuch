@@ -26,7 +26,15 @@ describe("Feste Rabatte der Korrekturauswahl im Editor (#3229)", () => {
     ["rechnung", 12000, 1200, 10800, 12852],
   ] as const)("%s übernimmt das richtige Vorzeichen für den festen Gesamtrabatt", (kind, unitPrice, value, previewNet, previewGross) => {
     const discount = { kind: "betrag" as const, value };
-    const state = { kind, discountText: discountInput(discount), skontoRows: [], planRows: [], issueDate: "2026-11-12" };
+    const state = {
+      kind,
+      discountText: discountInput(discount),
+      skontoRows: [],
+      planRows: [],
+      issueDate: "2026-11-12",
+      currency: "EUR",
+      delivery: { art: "kunde" },
+    };
     const lines = { parsed: [parseLine(toLineState({ ...position, unitPrice }))], deductionPreview: [], grossPrices: false, foreign: false };
     expect(editorPayment(state as never, lines as never, 0, true)).toMatchObject({ discountIssue: null, discount, previewNet, previewGross });
   });

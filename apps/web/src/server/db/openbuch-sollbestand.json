@@ -820,6 +820,118 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_oss_bareinnahmen",
+        "name": "openbuch_oss_bareinnahmen_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_oss_bareinnahmen_append_only BEFORE DELETE OR UPDATE ON public.openbuch_oss_bareinnahmen FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_oss_bareinnahmen",
+        "name": "openbuch_oss_bareinnahmen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_oss_bareinnahmen_audit AFTER INSERT ON public.openbuch_oss_bareinnahmen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_oss_bareinnahmen",
+        "name": "openbuch_oss_bareinnahmen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_oss_bareinnahmen_no_truncate BEFORE TRUNCATE ON public.openbuch_oss_bareinnahmen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_oss_einnahmen",
+        "name": "openbuch_oss_einnahmen_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_oss_einnahmen_append_only BEFORE DELETE OR UPDATE ON public.openbuch_oss_einnahmen FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_oss_einnahmen",
+        "name": "openbuch_oss_einnahmen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_oss_einnahmen_audit AFTER INSERT ON public.openbuch_oss_einnahmen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_oss_einnahmen",
+        "name": "openbuch_oss_einnahmen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_oss_einnahmen_no_truncate BEFORE TRUNCATE ON public.openbuch_oss_einnahmen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_oss_meldung_ruecknahmen",
+        "name": "openbuch_oss_meldung_ruecknahmen_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_oss_meldung_ruecknahmen_append_only BEFORE DELETE OR UPDATE ON public.openbuch_oss_meldung_ruecknahmen FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_oss_meldung_ruecknahmen",
+        "name": "openbuch_oss_meldung_ruecknahmen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_oss_meldung_ruecknahmen_audit AFTER INSERT ON public.openbuch_oss_meldung_ruecknahmen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_oss_meldung_ruecknahmen",
+        "name": "openbuch_oss_meldung_ruecknahmen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_oss_meldung_ruecknahmen_no_truncate BEFORE TRUNCATE ON public.openbuch_oss_meldung_ruecknahmen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_oss_meldungen",
+        "name": "openbuch_oss_meldungen_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_oss_meldungen_append_only BEFORE DELETE OR UPDATE ON public.openbuch_oss_meldungen FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_oss_meldungen",
+        "name": "openbuch_oss_meldungen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_oss_meldungen_audit AFTER INSERT ON public.openbuch_oss_meldungen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_oss_meldungen",
+        "name": "openbuch_oss_meldungen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_oss_meldungen_no_truncate BEFORE TRUNCATE ON public.openbuch_oss_meldungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_oss_registrierungen",
+        "name": "openbuch_oss_registrierungen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_oss_registrierungen_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_oss_registrierungen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_oss_registrierungen",
+        "name": "openbuch_oss_registrierungen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_oss_registrierungen_no_truncate BEFORE TRUNCATE ON public.openbuch_oss_registrierungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_oss_wechsel",
+        "name": "openbuch_oss_wechsel_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_oss_wechsel_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_oss_wechsel FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_oss_wechsel",
+        "name": "openbuch_oss_wechsel_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_oss_wechsel_no_truncate BEFORE TRUNCATE ON public.openbuch_oss_wechsel FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_payment_providers",
         "name": "openbuch_payment_providers_audit",
         "enabled": "O",
@@ -1256,8 +1368,8 @@
         "config": [],
         "language": "sql",
         "securityDefiner": false,
-        "sourceHash": "2919bc76b54d5896867ffcaffa4635f1cac2013587bbf9909e80cb89339cd0d9",
-        "definitionHash": "a273e3b02f18f165d0b9b27cc500c3b0af5de60495035d5a22ed9b1a49949e62"
+        "sourceHash": "de94fecbbd32c14e87f5c50e0f3e6be42f73e42bdae035aadc01df82c8d91ea3",
+        "definitionHash": "e07f3ba4746534b93c99c9d3fb235c195166f8cb9ac1a4fef9f9dfdafe5f50ba"
       },
       {
         "name": "public.haben_check_payslip()",

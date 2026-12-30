@@ -54,7 +54,7 @@ Eine wiederkehrende Rechnung mit **Sofort festschreiben** wartet als Entwurf und
 
 ### Privatkunden in der EU
 
-Führt die Rechnung deine Umsätze an [Privatkunden in anderen EU-Ländern](rechnungen-eu-privatkunden.md) über 10.000 € im Jahr, fragt Haben nach, denn dann gilt die Umsatzsteuer im Land des Kunden.
+Führt die Rechnung deine Umsätze an [Privatkunden in anderen EU-Ländern](rechnungen-eu-privatkunden.md) über 10.000 € im Jahr, fragt Haben nach, denn dann gilt die Umsatzsteuer im Land des Kunden; die Rechnung dafür schreibst du mit dem [One-Stop-Shop](one-stop-shop.md).
 
 Danach fragt es bei jeder weiteren, außer bei „EU: Dienstleistung ohne Reverse Charge“. Eine wiederkehrende Rechnung mit **Sofort festschreiben** wartet als Entwurf auf deine Bestätigung.
 

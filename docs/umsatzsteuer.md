@@ -95,6 +95,8 @@ Aufgeklappt stehen dort die Summen je Land für das Vorjahr und das Jahr und die
 
 Verkäufe ohne Rechnung in Haben, etwa aus Kasse, Marktplatz oder der Zeit vor dem Umzug, fehlen; rechne sie selbst dazu.
 
+Rechnungen mit dem Satz im Land des Kunden und die Meldung je Quartal: [One-Stop-Shop](one-stop-shop.md).
+
 Die **Übersicht** meldet sich ab 8.000 €, beim Überschreiten mit der Frist für die Anmeldung zum One-Stop-Shop und bei Live-Angeboten an Privatkunden schon ab der ersten Rechnung.
 
 ## Grenzen

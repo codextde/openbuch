@@ -1,4 +1,4 @@
-import { amountError, type DirektKategorie, formatEuro, parseEuro } from "@haben/core";
+import { amountError, type DirektKategorie, formatEuro, istOss, parseEuro } from "@haben/core";
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, useEffect, useState } from "react";
@@ -26,7 +26,7 @@ export function RegelDialog({ data, entwurf, onClose }: { data: RegelDaten; entw
   const setze = (teil: Partial<RegelEntwurf>) => setR((alt) => ({ ...alt, ...teil }));
   const vorzeichen = r.richtung === "eingang" ? 1 : -1;
   const options = {
-    kategorien: data.kategorien.filter((k) => k.art === (r.richtung === "eingang" ? "einnahme" : "ausgabe") && k.value !== "steuerfrei"),
+    kategorien: data.kategorien.filter((k) => k.art === (r.richtung === "eingang" ? "einnahme" : "ausgabe") && k.value !== "steuerfrei" && !istOss(k.value)),
     kleinunternehmer: data.kleinunternehmer,
     ownAccounts: data.ownAccounts,
   };

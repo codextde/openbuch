@@ -83,6 +83,15 @@ Kurzform: **EU: Dienstleistung ohne Reverse Charge**
 - **Prüfen und aufbewahren:** Land des tatsächlichen Leistungsorts, dass keine ausländische Umsatzsteuer auszuweisen ist und ob der Kunde [Privatkunde](rechnungen-eu-privatkunden.md) ist; die Kundenanschrift allein bestimmt den Leistungsort nicht ([§ 3a UStG](https://www.gesetze-im-internet.de/ustg_1980/__3a.html))
 - **Meldung:** Kz 45
 
+### Privatkunden mit Steuer des Ziellands {#steuer-des-ziellands}
+
+Kurzformen: **EU: Ware an Privatkunden mit Steuer des Ziellands**, **EU: Digitale Leistung mit Steuer des Ziellands**, **EU: Andere Leistung an Privatkunden mit Steuer des Ziellands**
+
+- **Wann:** Über der [Schwelle von 10.000 €](rechnungen-eu-privatkunden.md) oder nach dem Verzicht auf sie; andere Leistungen ohne Schwelle ([One-Stop-Shop](one-stop-shop.md))
+- **Hinweis auf der Rechnung:** Land der Umsatzsteuer und Meldung im One-Stop-Shop (§ 18j UStG)
+- **Prüfen und aufbewahren:** Dass der Kunde Privatkunde ist, wohin die Ware geht bzw. wo er wohnt, und welcher Satz dort gilt
+- **Meldung:** Netto in Kz 45, die Steuer je Quartal im One-Stop-Shop
+
 ### Ware: innergemeinschaftliche Lieferung {#innergemeinschaftliche-lieferung}
 
 Kurzform: **EU: Ware, steuerfrei (innergemeinschaftliche Lieferung)**
