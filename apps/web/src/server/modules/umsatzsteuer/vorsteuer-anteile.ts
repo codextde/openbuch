@@ -117,6 +117,7 @@ export async function steuerlichAusgeglichen(tx: Tx, documentId: string, ausfueh
       select a.amount, coalesce(a.date, t.booking_date) as date
         from allocations a join bank_transactions t on t.id = a.transaction_id where a.document_id = ${documentId}
       union all select amount, date from document_settlements where document_id = ${documentId}
+      union all select amount, date from openbuch_belegzahlungen where document_id = ${documentId}
       union all select amount, date from write_offs where document_id = ${documentId} and kind <> 'skontoErhalten'
         and not (${inArray(schema.writeOffs.kind, OHNE_ENTGELTMINDERUNG)} and ${ausfuehrung}::date is not null and date < ${ausfuehrung}::date)
     ) ausgeglichen
@@ -277,6 +278,7 @@ async function tageMitAufhebung(tx: Tx, documentId: string, datum: string, ausfu
       select coalesce(a.date, t.booking_date) as date, a.reverses_id is not null as aufhebung
         from allocations a join bank_transactions t on t.id = a.transaction_id where a.document_id = ${documentId}
       union all select date, reverses_id is not null from document_settlements where document_id = ${documentId}
+      union all select date, reverses_id is not null from openbuch_belegzahlungen where document_id = ${documentId}
       union all select date, reverses_id is not null from write_offs where document_id = ${documentId}
     ) ausgleiche
     where date > ${datum}::date and (${ausfuehrung}::date is null or date < ${ausfuehrung}::date)

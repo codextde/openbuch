@@ -7,7 +7,7 @@ import { belegzahlungen } from "../../db/openbuch/belegzahlung.ts";
 import { reiseAuslagen } from "../../db/openbuch/reisen.ts";
 import { openBooks, post, reverseLinesIn } from "../buchhaltung/index.ts";
 import { gbrPartnerForPosting, gbrPartnerNumberSchema } from "../stammdaten/index.ts";
-import { parkart } from "../umsatzsteuer/index.ts";
+import { ausfuehrungMitFreigabe, freigabeNachziehen, parkart } from "../umsatzsteuer/index.ts";
 import { angezeigterRest, assertAngezeigterRest } from "./allocation.ts";
 import { openItems } from "./offene-posten.ts";
 import { BankError } from "./bank-error.ts";
@@ -50,10 +50,9 @@ async function hindernis(q: Db | Tx, doc: typeof schema.documents.$inferSelect):
   if (doc.payment !== "bank") return "Der Beleg ist schon als bar oder privat bezahlt gebucht.";
   if (doc.gross <= 0) return "Eine Gutschrift bekommst du über die Bank erstattet oder verrechnest sie.";
   if (doc.currency !== "EUR") return "Belege in Fremdwährung ordnest du im Bankabgleich zu: Erst die Abbuchung nennt den Betrag in Euro.";
-  // Steuer nach § 13b und Vorsteuer vor der Leistung wandern mit der Zahlung; das rechnet nur der Bankabgleich
-  if (doc.reverseCharge) return "Belege mit § 13b oder innergemeinschaftlichem Erwerb ordnest du im Bankabgleich zu.";
-  if (await parkart(q as Tx, doc.id))
-    return "Die Leistung war beim Buchen noch nicht ausgeführt; die Vorsteuer hängt an der Zahlung. Ordne sie im Bankabgleich zu.";
+  // Ohne Freigabe zur Ausführung zieht nur der Bankabgleich die geparkte Steuer mit der Zahlung um (umsatzsteuer/vorsteuer-freigabe.ts)
+  if ((await parkart(q as Tx, doc.id)) && (await ausfuehrungMitFreigabe(q as Tx, doc.id)) === null)
+    return "Das Jahr der Leistung ist abgeschlossen; die Vorsteuer hängt an der Zahlung. Ordne sie im Bankabgleich zu.";
   return null;
 }
 
@@ -102,6 +101,8 @@ export async function erfasseBelegzahlungIn(tx: Tx, actor: string, input: Belegz
     .values({ documentId: doc.id, weg, date, amount: -amount, journalEntryId, cashEntryId, createdBy: actor })
     .returning({ id: b.id });
   if (geldgeber) await vermerkeGeldgeber(tx, geldgeber, row!.id);
+  // Steuer, die auf die Leistung wartet, ist mit der Zahlung zu ziehen, wenn die Rechnung da ist (§ 15 Abs. 1 Satz 1 Nr. 1 Satz 3, § 13b Abs. 4 Satz 2 UStG)
+  await freigabeNachziehen(tx, doc.id, books, date);
   if (skonto) await bookWriteOff(tx, books, { kind: "skontoErhalten", documentId: doc.id, date, amount: amount - open, ...(cashEntryId && { cashEntryId }) });
   return row!;
 }
@@ -164,6 +165,7 @@ export async function storniereBelegzahlungIn(tx: Tx, actor: string, id: string,
     reversesId: zahlung.id,
     createdBy: actor,
   });
+  await freigabeNachziehen(tx, zahlung.documentId, books, date);
 }
 
 /** Zahlung über Posten oder Darlehen: Das Konto steht dort, also die gebuchten Zeilen umdrehen */
