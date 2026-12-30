@@ -91,12 +91,11 @@ export function Arbeitszeit({ w, set, text, error, gelesen }: AbschnittProps) {
   );
 }
 
-/** Freibetrag und Hinzurechnungsbetrag je Monat, wie sie in den ELStAM stehen */
 /** Ersatzverfahren, solange die Steuer-ID fehlt (§ 39c Abs. 1 EStG) */
 export function OhneSteuerId({ w, set }: AbschnittProps) {
   return (
     <Field
-      label="Solange die Steuer-ID fehlt"
+      label="Solange die Identifikationsnummer fehlt"
       hint="Klasse VI, wenn die Person sie schuldhaft nicht nennt; sonst die voraussichtlichen Merkmale für höchstens drei Monate (§ 39c Abs. 1 EStG)"
     >
       {(control) => (
@@ -118,6 +117,7 @@ export function OhneSteuerId({ w, set }: AbschnittProps) {
   );
 }
 
+/** Freibetrag und Hinzurechnungsbetrag je Monat, wie sie in den ELStAM stehen */
 export function Freibetraege({ text, error }: AbschnittProps) {
   return (
     <>

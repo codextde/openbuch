@@ -114,7 +114,7 @@ test("Krank melden, an die Abfrage erinnert werden, die Antwort mit Protokoll ei
   // Die Werte für das Krankengeld kommen aus dem festgeschriebenen Monat
   const verdienst = page.getByRole("region", { name: "Verdienstbescheinigung für Krankengeld" });
   await expect(verdienst.getByRole("heading", { name: vormonatName })).toBeVisible();
-  await expect(verdienst.getByRole("button", { name: "Brutto, laufend: 3500,00 kopieren" })).toBeVisible();
+  await expect(verdienst.getByRole("button", { name: "Brutto, laufend: 3500,00 kopieren", exact: true })).toBeVisible();
   const krankheit = new URL(page.url()).pathname;
   const blatt = await page.request.get(`/api${krankheit}/verdienst`);
   expect(blatt.headers()["content-type"]).toBe("application/pdf");
@@ -125,10 +125,10 @@ test("Personalakte: ablegen, finden, Zugriffe sehen, Papierkorb und ZIP", async 
   const seite = `/lohn/personalakte?person=${person}`;
   await go("/lohn/personalakte");
   await expect(page.getByRole("region", { name: "Fehlende Unterlagen" })).toContainText("Arbeitsvertrag, Personalfragebogen");
-  await page.getByRole("link", { name: /^Öffnen: Akte von Lena Sommer/ }).click();
+  await page.getByRole("link", { name: /^Öffnen ?: Akte von Lena Sommer/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Lena Sommer" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Ablegen: Arbeitsvertrag" }).click();
+  await page.getByRole("button", { name: /^Ablegen ?: Arbeitsvertrag$/ }).click();
   const dialog = page.getByRole("dialog", { name: "Dokumente ablegen" });
   await dialog.getByRole("button", { name: "Ablegen", exact: true }).click();
   await expect(dialog.getByText("Wähl mindestens eine Datei.")).toBeVisible();
@@ -141,7 +141,7 @@ test("Personalakte: ablegen, finden, Zugriffe sehen, Papierkorb und ZIP", async 
   await expect(dokumente.getByRole("row", { name: /Krankmeldung/ })).toHaveCount(1);
   await expect(dokumente.getByRole("row", { name: /Entgeltabrechnung/ })).toHaveCount(1);
 
-  await page.getByRole("button", { name: "Fehlt bewusst: Personalfragebogen" }).click();
+  await page.getByRole("button", { name: /^Fehlt bewusst ?: Personalfragebogen$/ }).click();
   const warum = page.getByRole("dialog", { name: "Personalfragebogen fehlt bewusst" });
   await warum.getByLabel("Warum?").fill("liegt beim Lohnbüro");
   await warum.getByRole("button", { name: "Speichern" }).click();
@@ -168,14 +168,15 @@ test("Personalakte: ablegen, finden, Zugriffe sehen, Papierkorb und ZIP", async 
   await page.getByRole("menuitem", { name: "In den Papierkorb" }).click();
   await expect(page.getByText("Dokument in den Papierkorb gelegt.")).toBeVisible();
   await page.getByRole("link", { name: "Papierkorb (1)" }).click();
-  await page.getByRole("button", { name: /^Aktionen: Arbeitsvertrag/ }).click();
+  const papierkorb = page.getByRole("region", { name: "Papierkorb", exact: true });
+  await papierkorb.getByRole("button", { name: /^Aktionen: Arbeitsvertrag/ }).click();
   await page.getByRole("menuitem", { name: "Endgültig löschen …" }).click();
   const loeschen = page.getByRole("dialog", { name: /endgültig löschen\?$/ });
   await expect(loeschen).toContainText("Die Aufbewahrung läuft noch.");
   await loeschen.getByLabel("Grund").fill("falsche Datei");
   await loeschen.getByRole("button", { name: "Endgültig löschen" }).click();
   await expect(page.getByText("Arbeitsvertrag von Lena Sommer gelöscht.")).toBeVisible();
-  await ohneAxeVerstoesse(page, [seite, "/lohn/personalakte"], { unten: true });
+  await ohneAxeVerstoesse(page, [seite, "/lohn/personalakte"]);
 });
 
 test("Festgeschriebenen Monat korrigieren: alt, neu und Unterschied, dann die Folgen", async () => {

@@ -1,7 +1,7 @@
 import { ABWESENHEITSARTEN } from "@haben/core";
 import type { ReactNode } from "react";
 import { formatDate } from "../../lib/format.ts";
-import { ScrollTable } from "../ScrollTable.tsx";
+import { ScrollBox } from "../ScrollTable.tsx";
 import type { Zelle } from "./kalender.ts";
 
 export interface KalenderZeile {
@@ -16,41 +16,43 @@ export interface KalenderZeile {
 export function KalenderTabelle({ label, kopf, zeilen, ende }: { label: string; kopf: string; zeilen: KalenderZeile[]; ende?: string }) {
   const tage = Math.max(...zeilen.map((z) => z.zellen.length), 28);
   return (
-    <ScrollTable className="abwesend-kalender" aria-label={label}>
-      <thead>
-        <tr>
-          <th scope="col">{kopf}</th>
-          {Array.from({ length: tage }, (_, i) => (
-            <th key={i} scope="col" className="tag">
-              {i + 1}
-            </th>
-          ))}
-          {ende && (
-            <th scope="col" className="num">
-              {ende}
-            </th>
-          )}
-        </tr>
-      </thead>
-      <tbody>
-        {zeilen.map((z) => (
-          <tr key={z.key}>
-            <th scope="row">{z.kopf}</th>
-            {Array.from({ length: tage }, (_, i) => {
-              const tag = z.zellen[i];
-              if (!tag) return <td key={i} className="tag" />;
-              return (
-                <td key={i} className="tag" data-ton={tag.ton} title={tag.text ? `${formatDate(tag.tag)}: ${tag.text}` : undefined}>
-                  <span aria-hidden="true">{tag.kurz}</span>
-                  {tag.text && <span className="visually-hidden">{tag.text}</span>}
-                </td>
-              );
-            })}
-            {ende && <td className="num">{z.ende}</td>}
+    <ScrollBox label={label}>
+      <table className="abwesend-kalender" aria-label={label}>
+        <thead>
+          <tr>
+            <th scope="col">{kopf}</th>
+            {Array.from({ length: tage }, (_, i) => (
+              <th key={i} scope="col" className="tag">
+                {i + 1}
+              </th>
+            ))}
+            {ende && (
+              <th scope="col" className="num">
+                {ende}
+              </th>
+            )}
           </tr>
-        ))}
-      </tbody>
-    </ScrollTable>
+        </thead>
+        <tbody>
+          {zeilen.map((z) => (
+            <tr key={z.key}>
+              <th scope="row">{z.kopf}</th>
+              {Array.from({ length: tage }, (_, i) => {
+                const tag = z.zellen[i];
+                if (!tag) return <td key={i} className="tag" />;
+                return (
+                  <td key={i} className="tag" data-ton={tag.ton} title={tag.text ? `${formatDate(tag.tag)}: ${tag.text}` : undefined}>
+                    <span aria-hidden="true">{tag.kurz}</span>
+                    {tag.text && <span className="visually-hidden">{tag.text}</span>}
+                  </td>
+                );
+              })}
+              {ende && <td className="num">{z.ende}</td>}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </ScrollBox>
   );
 }
 

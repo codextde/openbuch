@@ -110,7 +110,7 @@ function Jahreskalender({ stand, jahr }: { stand: Stand; jahr: number }) {
           onWahl={(neu) => void navigate({ search: { jahr: neu }, replace: true, resetScroll: false })}
         />
       </div>
-      <KalenderTabelle label={`Kalender ${jahr}`} kopf="Monat" zeilen={zeilen} />
+      <KalenderTabelle label={`Tage im Jahr ${jahr}`} kopf="Monat" zeilen={zeilen} />
       <Legende arten={stand.abwesenheiten.map((a) => a.art)} />
     </section>
   );
