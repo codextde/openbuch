@@ -288,7 +288,7 @@
 .erweiterung-kopf > .btn { flex: none; }
 .erweiterung h3 { margin: 0; font-size: 14px; font-weight: 600; }
 .erweiterung p { margin: 0; }
-.erweiterung-verbindungen { display: grid; gap: 4px; padding-top: 8px; }
+.erweiterungen .erweiterung-verbindungen { display: grid; gap: 4px; padding-top: 8px; }
 .erweiterung-verbindung { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; min-height: 44px; }
 .erweiterung-verbindung > span:first-child { flex: 1 1 200px; min-width: 0; font-size: 14px; overflow-wrap: anywhere; }
 .erweiterung-verbindung > .btn { flex: none; }

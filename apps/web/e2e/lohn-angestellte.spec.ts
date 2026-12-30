@@ -242,6 +242,11 @@ test("Meine Unterlagen: per Link eingeladen sieht Lena nur ihre fertige Abrechnu
   await page.getByRole("link", { name: "Lena Sommer", exact: true }).first().click();
   const karte = page.getByRole("region", { name: "Meine Unterlagen" });
   await sitzungAuffrischen();
+  const bis = karte.getByLabel("Zugriff bis (optional)");
+  await bis.fill("31.2.2031");
+  await karte.getByRole("button", { name: "Einladungslink erzeugen" }).click();
+  await expect(bis).toHaveAttribute("aria-invalid", "true");
+  await bis.fill("31.3.2031");
   await karte.getByRole("button", { name: "Einladungslink erzeugen" }).click();
   const link = karte.getByRole("textbox", { name: /^Einladungslink für „Lena Sommer“ · sieht nur die eigenen Unterlagen/ });
   await expect(link).toHaveValue(/\/einladung\//);
@@ -274,6 +279,7 @@ test("Meine Unterlagen: per Link eingeladen sieht Lena nur ihre fertige Abrechnu
   // Getrennt ist sofort Schluss, der Zugang selbst bleibt
   await gehe(page, new URL(page.url()).pathname);
   await expect(karte.getByText("lena.sommer@example.com")).toBeVisible();
+  await expect(bis).toHaveValue("31.03.2031");
   await karte.getByRole("button", { name: "Trennen" }).click();
   await bestaetigen(page, "Trennen");
   await expect(karte.getByRole("button", { name: "Einladungslink erzeugen" })).toBeVisible();

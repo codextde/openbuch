@@ -1,14 +1,17 @@
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, useEffect, useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
+import { DatumFeld } from "../../components/DatumFeld.tsx";
 import { Field } from "../../components/Field.tsx";
 import { EinklappAbschnitt } from "../../components/firma/EinklappAbschnitt.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { Select } from "../../components/Select.tsx";
 import { Status } from "../../components/Status.tsx";
 import { ErzeugterLink } from "../../components/ZugaengeCard.tsx";
+import { nachPruefung } from "../../lib/felder-pruefen.ts";
 import { formatDate, formatDateTime } from "../../lib/format.ts";
 import { useAction } from "../../lib/use-action.ts";
+import { useSubmitCheck } from "../../lib/use-submit-check.ts";
 import {
   getMitarbeiterZugang,
   inviteMitarbeiterFn,
@@ -44,7 +47,7 @@ function Karte({ person }: { person: Person }) {
         Mit einem eigenen Zugang lädt {person.vorname} die eigenen Abrechnungen und Lohnsteuerbescheinigungen selbst herunter und sieht sonst nichts.
       </p>
       <NoticeBanner notice={notice} />
-      {stand?.konto && <Verbunden key={stand.konto.bis} person={person} stand={stand} konto={stand.konto} neuLaden={neuLaden} />}
+      {stand?.konto && <Verbunden key={stand.konto.userId} person={person} stand={stand} konto={stand.konto} neuLaden={neuLaden} />}
       {stand && !stand.konto && <Freigeben person={person} stand={stand} neuLaden={neuLaden} />}
       {!stand && !notice && (
         <p className="muted" role="status" style={{ margin: 0 }}>
@@ -58,7 +61,7 @@ function Karte({ person }: { person: Person }) {
 function BisFeld({ bis, onChange }: { bis: string; onChange: (bis: string) => void }) {
   return (
     <Field label="Zugriff bis (optional)" hint="Leer heißt ohne Ende. Nach dem letzten Arbeitstag folgt noch die Lohnsteuerbescheinigung.">
-      {(control) => <input {...control} name="bis" type="date" value={bis} onChange={(e) => onChange(e.target.value)} />}
+      {(control) => <DatumFeld {...control} name="bis" value={bis} onChange={onChange} />}
     </Field>
   );
 }
@@ -81,7 +84,7 @@ function Verbunden({ person, stand, konto, neuLaden }: Teil & { konto: NonNullab
     void run(async () => {
       await setzeEnde({ data: { employeeId: person.id, bis: bis || null } });
       await neuLaden();
-    });
+    }, "Gespeichert.");
   }
 
   return (
@@ -94,10 +97,10 @@ function Verbunden({ person, stand, konto, neuLaden }: Teil & { konto: NonNullab
           Trennen
         </button>
       </div>
-      <form className="form-grid" onSubmit={onSubmit} noValidate aria-label="Zugriff auf die Unterlagen">
+      <form className="form-grid" onSubmit={nachPruefung(onSubmit)} noValidate aria-label="Zugriff auf die Unterlagen">
         <BisFeld bis={bis} onChange={setBis} />
         <div className="actions" style={{ alignSelf: "end" }}>
-          <button type="submit" className="btn" disabled={busy || bis === (konto.bis ?? "")}>
+          <button type="submit" className="btn" disabled={busy}>
             Speichern
           </button>
         </div>
@@ -182,7 +185,7 @@ function Freigeben({ person, stand, neuLaden }: Teil) {
       )}
       <NoticeBanner notice={notice} />
       {!stand.sso && (
-        <form className="form-grid" onSubmit={onSubmit} noValidate aria-label="Zu den eigenen Unterlagen einladen">
+        <form className="form-grid" onSubmit={nachPruefung(onSubmit)} noValidate aria-label="Zu den eigenen Unterlagen einladen">
           {stand.post && <EinladungPerMail email={email} onEmail={setEmail} />}
           <BisFeld bis={bis} onChange={setBis} />
           {email.trim() !== "" && (
@@ -208,22 +211,25 @@ function Verbinden({ person, stand: { frei }, neuLaden }: Teil) {
   const { busy, notice, run } = useAction();
   const [userId, setUserId] = useState("");
   const [offen, setOffen] = useState(false);
+  const { form, error, check } = useSubmitCheck({ userId: userId ? null : "Zugang fehlt." });
   if (frei.length === 0) return null;
   return (
     <EinklappAbschnitt id="zugang-verbinden" titel="Vorhandenen Zugang verbinden" offen={offen} onOffen={setOffen} ebene={3}>
       <form
+        ref={form}
         className="form-grid"
         noValidate
         aria-label="Vorhandenen Zugang verbinden"
         onSubmit={(event) => {
           event.preventDefault();
+          if (!check()) return;
           void run(async () => {
             await verbinden({ data: { employeeId: person.id, userId, bis: null } });
             await neuLaden();
           });
         }}
       >
-        <Field label="Zugang">
+        <Field label="Zugang" error={error("userId")}>
           {(control) => (
             <Select
               {...control}
@@ -234,7 +240,7 @@ function Verbinden({ person, stand: { frei }, neuLaden }: Teil) {
           )}
         </Field>
         <div className="actions" style={{ alignSelf: "end" }}>
-          <button type="submit" className="btn" disabled={busy || !userId}>
+          <button type="submit" className="btn" disabled={busy}>
             Verbinden
           </button>
         </div>
