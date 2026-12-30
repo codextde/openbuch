@@ -28,8 +28,12 @@ describe.skipIf(!testDatabaseUrl)("Umsätze an Mitarbeiter (Postgres)", () => {
       { counterparty_name: "Nordwerk GmbH", purpose: "Miete Oktober", amount: -120_000 },
       // Unter dem früheren Namen überwiesen: zu erkennen nur an der Kennung aus OpenBuch
       { counterparty_name: "J. Früher", purpose: "August", amount: -21_000, end_to_end_id: "LOHN-8" },
+      // Als freie Überweisung mit „Gehört zum Lohn“ gesendet: an der Kennung und an der IBAN zu erkennen
+      { counterparty_name: "K. Nachzahlung", purpose: "Ausgleich", amount: -23_000, end_to_end_id: "FREI-9" },
+      { counterparty_name: "K. Nachzahlung", purpose: "Ausgleich", amount: -23_000, counterparty_iban: "DE75512108001245126199" },
     ].map((zeile, i) => ({
       end_to_end_id: null,
+      counterparty_iban: null,
       ...zeile,
       bank_account_id: konto!.id,
       import_id: abruf!.id,
@@ -41,12 +45,14 @@ describe.skipIf(!testDatabaseUrl)("Umsätze an Mitarbeiter (Postgres)", () => {
       values (${konto!.id}, 'LOHN', '2026-08-31', 1, 21000, '<x/>') returning id`;
     await t.sql`insert into openbuch_ueberweisung_posten (transfer_id, end_to_end_id, art, ausfuehrung, betrag, empfaenger, iban)
       values (${datei!.id}, 'LOHN-8', 'lohn', '2026-08-31', 21000, 'J. Früher', 'DE02120300000000202051')`;
+    await t.sql`insert into openbuch_ueberweisung_posten (transfer_id, end_to_end_id, art, lohn, ausfuehrung, betrag, empfaenger, iban)
+      values (${datei!.id}, 'FREI-9', 'frei', true, '2026-08-31', 23000, 'K. Nachzahlung', 'DE75512108001245126199')`;
   }, 180_000);
   afterAll(async () => {
     await t?.sql.end();
   });
 
-  const LOHN = new RegExp(`${NAME}|Aushilfe|Früher|543,21|54321|30000|21000`);
+  const LOHN = new RegExp(`${NAME}|Aushilfe|Früher|Nachzahlung|543,21|54321|30000|21000|23000`);
 
   it("fehlen in GET /bankumsaetze ohne lohn:lesen, auch einzeln und in total", async () => {
     const ohne = await t.token(["bank:lesen"]);
@@ -55,7 +61,7 @@ describe.skipIf(!testDatabaseUrl)("Umsätze an Mitarbeiter (Postgres)", () => {
     expect(liste.total).toBe(2);
     expect(JSON.stringify(liste)).not.toMatch(LOHN);
     expect(JSON.stringify(liste)).toMatch(/Finanzamt/);
-    expect((await t.call(mit, "GET", "/bankumsaetze")).json.total).toBe(5);
+    expect((await t.call(mit, "GET", "/bankumsaetze")).json.total).toBe(7);
     const [zeile] = await t.sql`select id from bank_transactions where counterparty_name = ${NAME}`;
     expect((await t.call(ohne, "GET", `/bankumsaetze/${zeile!.id}`)).status).toBe(404);
     expect((await t.call(mit, "GET", `/bankumsaetze/${zeile!.id}`)).status).toBe(200);
