@@ -3,6 +3,7 @@ import { and, between, count, desc, eq, inArray, or, sql, type SQL } from "drizz
 import { alias } from "drizzle-orm/pg-core";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { deliveredByConfirmation } from "./delivery-notes.ts";
+import { archivBedingung } from "./openbuch/belegarchiv.ts";
 
 /*
  * Alle Lieferscheine für die Liste unter Verkauf (#2927), dazu Storno und Ersatz festgeschriebener Lieferscheine (#2711),
@@ -44,7 +45,7 @@ export const containsAny = (fields: SQL[], term: string) => or(...fields.map((fi
  * Korrekturentwurf auch der Nummer, die er ersetzt („Korrektur zu …“). Ein freier Lieferschein (#390) hat keine Bestätigung,
  * der aus der Rechnung nennt stattdessen sie.
  */
-export async function listAllDeliveryNotes(query: { search?: string; limit: number; offset: number }) {
+export async function listAllDeliveryNotes(query: { search?: string; limit: number; offset: number; archiv?: boolean | undefined }) {
   const term = query.search?.trim();
   // Ohne Bestätigung (#390): der eingetippte Empfänger oder der Kontakt; leer, solange keiner gewählt ist
   const draftCustomer = sql<string>`coalesce(${confirmations.document} #>> '{buyer,name}', ${drafts.recipient} ->> 'name', ${schema.contacts.name}, '')`;
@@ -53,8 +54,15 @@ export async function listAllDeliveryNotes(query: { search?: string; limit: numb
   // Der Bezug im Dokument ist die Bestätigung oder, beim Lieferschein aus der Rechnung, die Rechnung
   const finalConfirmation = sql<string | null>`case when ${finals.orderConfirmationId} is not null then ${finalReference} end`;
   const finalInvoice = sql<string | null>`case when ${finals.invoiceId} is not null then ${finalReference} end`;
-  const draftWhere = term ? containsAny([draftCustomer, sql`${confirmations.number}`, sql`${invoices.number}`, sql`${predecessors.number}`], term) : undefined;
-  const finalWhere = term ? containsAny([sql`${finals.number}`, finalCustomer, finalReference], term) : undefined;
+  // Entwürfe sind nie archiviert
+  const draftWhere = and(
+    query.archiv ? sql`false` : undefined,
+    term ? containsAny([draftCustomer, sql`${confirmations.number}`, sql`${invoices.number}`, sql`${predecessors.number}`], term) : undefined,
+  );
+  const finalWhere = and(
+    archivBedingung("lieferschein", sql`delivery_notes.id`, { archiv: query.archiv, search: term }),
+    term ? containsAny([sql`${finals.number}`, finalCustomer, finalReference], term) : undefined,
+  );
   const [[draftCount], [finalCount]] = await Promise.all([
     db
       .select({ n: count() })

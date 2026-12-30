@@ -247,6 +247,7 @@ export const nav: Nav = [
           ["rechnungen-mahnen", "Mahnen"],
           ["rechnungen-ausbuchen", "Ausbuchen"],
           ["rechnungen-verrechnen", "Verrechnen"],
+          ["belege-archivieren", "Archivieren"],
         ],
       },
       {

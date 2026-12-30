@@ -4,6 +4,7 @@ import { assistantName, kontenAbrufbar } from "../modules/mcp/index.ts";
 import { hoechstensRaten, istErtragEltern, previousMonthKey } from "@haben/core";
 import { notFound } from "@tanstack/react-router";
 import {
+  archivangabe,
   confirmationFrame,
   deliveryNoteRefs,
   correctionDetails,
@@ -224,6 +225,7 @@ export const getInvoiceDetail = createServerFn({ method: "GET" })
       ...(await replacementReferences(result)),
       extras: await rechnungsangaben(db, data),
       freieKorrektur: istFreieKorrektur(result.invoice),
+      archiv: await archivangabe("rechnung", data),
       assistant: await assistantName(result.invoice),
       issues,
       abzugVeraltet: await abzugVeraltet(result.invoice, result.lines),

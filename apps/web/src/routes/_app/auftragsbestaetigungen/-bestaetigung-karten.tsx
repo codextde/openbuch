@@ -100,6 +100,19 @@ export function ConfirmationLines({ form, direct }: { form: ConfirmationFormStat
         platzhalterNamen: BELEG_NAMEN,
       }}
       arbeitskosten={mitKosten}
+      rabatt={{
+        discount: form.discount,
+        zeile:
+          form.discountText === null
+            ? null
+            : {
+                text: form.discountText,
+                fehler: form.check.error("discount") ?? null,
+                basis: form.special ? "netto" : form.priceMode,
+                onChange: form.setDiscountText,
+                onEntfernen: () => form.setDiscountText(null),
+              },
+      }}
       summe="Gesamtbetrag"
     />
   );

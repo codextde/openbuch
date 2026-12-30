@@ -8,8 +8,8 @@ import { zahlungErfassen } from "./zahlung-erfassen.ts";
 
 /*
  * Ein Auftrag am Bau, eigener Durchlauf mit leerer Datenbank: Freistellungsbescheinigung hinterlegen, Auftragsbestätigung, Abschlag,
- * Schlussrechnung mit Sicherheitseinbehalt, Einbehalt fällig stellen, dazu freie Korrektur, Verrechnung und Bauabzugsteuer. Beträge, Steuer und Buchungen prüfen die Tests unter
- * server/modules/rechnungen/openbuch.
+ * Schlussrechnung mit Sicherheitseinbehalt, Einbehalt fällig stellen, dazu freie Korrektur, Verrechnung, Bauabzugsteuer, Kopie und
+ * Archiv. Beträge, Steuer und Buchungen prüfen die Tests unter server/modules/rechnungen/openbuch.
  */
 
 test.describe.configure({ mode: "serial" });
@@ -157,6 +157,59 @@ test("Bauabzugsteuer an der Schlussrechnung eintragen", async () => {
   await dialog.getByRole("radio", { name: "Bauabzugsteuer" }).check();
   await dialog.getByRole("button", { name: "Buchen" }).click();
   await expect(zahlungen.getByText(/Bauabzugsteuer am/)).toBeVisible();
+});
+
+test("Auftragsbestätigung kopieren, die alte archivieren, suchen und zurückholen", async () => {
+  await gehe(page, "/auftragsbestaetigungen");
+  const liste = page.getByRole("region", { name: "Liste der Auftragsbestätigungen" });
+  const alt = ((await liste.locator("a.table-row .mono").first().textContent()) ?? "").trim();
+  await liste.locator("a.table-row").first().click();
+  await page.waitForURL(/auftragsbestaetigungen\/[0-9a-f-]{36}$/);
+  await page.getByRole("link", { name: "Kopieren" }).click();
+  await expect(page.getByText(`Kopie von ${alt}`)).toBeVisible();
+  await warteAufSeite(page);
+  await expect(bezeichnungFeld(page, 1)).toHaveValue("Trockenbauarbeiten");
+  await page.getByRole("button", { name: "Festschreiben" }).click();
+  await bestaetigen(page, "Festschreiben");
+  await page.waitForURL(/auftragsbestaetigungen\?suche=/, { timeout: 30_000 });
+
+  await gehe(page, "/auftragsbestaetigungen");
+  await expect(liste.locator("a.table-row")).toHaveCount(2);
+  await liste.getByRole("button", { name: `Weitere Aktionen: ${alt}, Hochbau Nord GmbH` }).click();
+  await page.getByRole("menuitem", { name: "Archivieren" }).click();
+  const frage = page.getByRole("dialog", { name: `Auftragsbestätigung ${alt} archivieren?` });
+  await frage.getByLabel("Grund (optional)").fill("Neue Fassung");
+  await frage.getByRole("button", { name: "Archivieren" }).click();
+  await expect(liste.locator("a.table-row")).toHaveCount(1);
+  await expect(liste.getByText(alt)).toBeHidden();
+  await page.getByRole("searchbox", { name: "Auftragsbestätigungen durchsuchen" }).fill(alt);
+  await expect(liste.getByText("Archiviert")).toBeVisible();
+
+  await gehe(page, "/auftragsbestaetigungen");
+  await page.getByRole("link", { name: "Archiv (1)" }).click();
+  await expect(liste.locator("a.table-row")).toHaveCount(1);
+  expect(await axeVerstoesse(page)).toEqual([]);
+  await liste.locator("a.table-row").click();
+  await expect(page.getByText(/Archiviert am .*: Neue Fassung/)).toBeVisible();
+  await page.getByRole("button", { name: "Aus dem Archiv holen" }).click();
+  await expect(page.getByRole("button", { name: "Archivieren" })).toBeVisible();
+});
+
+test("Erledigte Rechnungen auf einmal archivieren", async () => {
+  await gehe(page, "/rechnungen");
+  const liste = page.getByRole("region", { name: "Rechnungsliste" });
+  const vorher = await liste.locator("a.table-row").count();
+  await page.getByRole("button", { name: "Erledigte archivieren" }).click();
+  const frage = page.getByRole("dialog", { name: "Erledigte Rechnungen archivieren?" });
+  await expect(frage.getByText("Bis dahin ist nichts zu archivieren.")).toBeVisible();
+  await expect(frage.getByRole("button", { name: "Archivieren" })).toBeDisabled();
+  await frage.getByLabel("Belegdatum bis").fill(`31.12.${new Date().getFullYear()}`);
+  const anzahl = Number.parseInt((await frage.getByText(/^\d+ Rechnung(en)?$/).textContent()) ?? "", 10);
+  expect(await axeVerstoesse(page)).toEqual([]);
+  await frage.getByRole("button", { name: "Archivieren" }).click();
+  await expect(page.getByText(/^\d+ Rechnung(en)? archiviert\.$/)).toBeVisible();
+  await expect(liste.locator("a.table-row")).toHaveCount(vorher - anzahl);
+  await expect(page.getByRole("link", { name: `Archiv (${anzahl})` })).toBeVisible();
 });
 
 test("ohne Fehler im Browser", () => {

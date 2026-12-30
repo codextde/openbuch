@@ -14,6 +14,7 @@ export const PROTOKOLL_BEREICHE = {
       order_confirmations: "Auftragsbestätigung",
       delivery_notes: "Lieferschein",
       openbuch_exemption_certificates: "Freistellungsbescheinigung",
+      openbuch_document_archive: "Archivierter Beleg",
       openbuch_retention_releases: "Sicherheitseinbehalt fällig gestellt",
       delivery_note_drafts: "Lieferschein-Entwurf",
       delivery_note_cancellations: "Storno eines Lieferscheins",

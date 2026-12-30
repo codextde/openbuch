@@ -18,6 +18,8 @@ import { PdfVorschau } from "../../../components/PdfVorschau.tsx";
 import { TeilenKnopf } from "../../../components/Teilen.tsx";
 import { formatDate } from "../../../lib/format.ts";
 import { useSubmitCheck } from "../../../lib/use-submit-check.ts";
+import { LieferscheinKopieren } from "../../../openbuch/belegarchiv/LieferscheinKopieren.tsx";
+import { ArchivAngabe } from "../../../openbuch/belegarchiv/Archivieren.tsx";
 import { getDeliveryNoteDetail, saveDeliveryNote } from "../../../server/functions/delivery-notes.ts";
 import { DeliveryNoteHead, DraftFrame, PREVIEW_INCOMPLETE, useDraftHeader } from "./-entwurf-rahmen.tsx";
 import { FreeDraft } from "./-freier-entwurf.tsx";
@@ -64,6 +66,7 @@ function DeliveryNotePage() {
               PDF herunterladen
             </a>
             <TeilenKnopf pfade={[`/api/dokument/lieferschein/${data.id}`]} />
+            <LieferscheinKopieren id={data.id} />
             {data.billing?.billable && data.contactId && <LieferscheineAbrechnenKnopf vorauswahl={{ id: data.id, contactId: data.contactId }} />}
           </>
         }
@@ -147,6 +150,7 @@ function Angaben({ data }: { data: FinalDeliveryNote }) {
             ? "Das PDF bleibt unverändert. Seine Mengen zählen bei der Auftragsbestätigung nicht mehr als geliefert."
             : "Festgeschrieben: Das PDF bleibt unverändert. Die Mengen zählen bei der Auftragsbestätigung als geliefert."}
       </p>
+      <ArchivAngabe art="lieferschein" beleg={{ id: data.id, nummer: data.number ?? "" }} archiv={data.archiv} />
     </section>
   );
 }

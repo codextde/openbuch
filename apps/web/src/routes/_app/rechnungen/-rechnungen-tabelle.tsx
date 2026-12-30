@@ -9,6 +9,8 @@ import { rechnungBild } from "../../../lib/dokument-vorschau.ts";
 import { formatDate } from "../../../lib/format.ts";
 import { VARIANT_TITLE } from "../../../lib/invoice.ts";
 import { rechnungsdateien } from "../../../lib/teilen.ts";
+import type { useArchivieren } from "../../../openbuch/belegarchiv/Archivieren.tsx";
+import { ArchivMarke } from "../../../openbuch/belegarchiv/ArchivZeile.tsx";
 import { RechnungFenster } from "./-rechnung-fenster.tsx";
 import type { Rechnungszeile } from "./-rechnungsliste-daten.ts";
 
@@ -18,18 +20,23 @@ const route = getRouteApi("/_app/rechnungen/");
 interface Zeilenaktionen {
   busy: boolean;
   onKopieren: ((id: string) => void) | null;
+  archivPunkt: ReturnType<typeof useArchivieren>["punkt"];
   onLoeschen: ((invoice: Rechnungszeile) => void) | null;
 }
 
 /**
- * Menü ⋯ einer Zeile: Öffnen, Kopieren nur wo die Rechnung selbst „Kopieren“ anbietet (useInvoiceCopy), Entwurf löschen
+ * Menü ⋯ einer Zeile: Öffnen, Kopieren nur wo die Rechnung selbst „Kopieren“ anbietet (useInvoiceCopy), Archivieren, Entwurf löschen
  */
-function rechnungMenue(invoice: Rechnungszeile, duplizieren: Zeilenaktionen["onKopieren"], loeschen: Zeilenaktionen["onLoeschen"]): ActionMenuItem[] {
+function rechnungMenue(
+  invoice: Rechnungszeile,
+  { onKopieren: duplizieren, onLoeschen: loeschen, archivPunkt }: Pick<Zeilenaktionen, "onKopieren" | "onLoeschen" | "archivPunkt">,
+): ActionMenuItem[] {
   return [
     { key: "open", label: invoice.number ? "Öffnen" : "Entwurf öffnen", icon: "invoice", href: `/rechnungen/${invoice.id}` },
-    ...(duplizieren && invoice.kind === "rechnung" && invoice.variant === null
+    ...(duplizieren && invoice.kind === "rechnung"
       ? [{ key: "duplicate", label: "Kopieren", icon: "plus" as const, onSelect: () => duplizieren(invoice.id) }]
       : []),
+    ...archivPunkt({ ...invoice, nummer: invoice.number }),
     ...(loeschen && !invoice.number ? [entwurfLoeschenPunkt(() => loeschen(invoice))] : []),
   ];
 }
@@ -39,9 +46,9 @@ function Zeile({
   invoice,
   onVorschau,
   busy,
-  onKopieren,
-  onLoeschen,
-}: Zeilenaktionen & { invoice: Rechnungszeile; onVorschau: ReturnType<typeof useVorschauFenster>["oeffnen"] }) {
+  imArchiv,
+  ...menue
+}: Zeilenaktionen & { invoice: Rechnungszeile; imArchiv: boolean; onVorschau: ReturnType<typeof useVorschauFenster>["oeffnen"] }) {
   return (
     <div className="doc-wrap">
       <VorschauKnopf
@@ -58,6 +65,7 @@ function Zeile({
               {invoice.variant ? VARIANT_TITLE[invoice.variant] : belegartWorte(invoice.documentType).wort}
             </span>
           )}
+          {invoice.archiviert && !imArchiv && <ArchivMarke />}
         </div>
         <div className="muted small">{formatDate(invoice.issueDate)}</div>
         <div className="num">{formatEuro(invoice.gross)}</div>
@@ -76,7 +84,7 @@ function Zeile({
         pdfUrl={invoice.number ? `/api/rechnung/${invoice.id}/pdf` : `/api/entwurf/rechnung/${invoice.id}`}
         teilen={invoice.number ? rechnungsdateien(invoice) : undefined}
         busy={busy}
-        items={rechnungMenue(invoice, onKopieren, onLoeschen)}
+        items={rechnungMenue(invoice, menue)}
       />
     </div>
   );
@@ -85,6 +93,7 @@ function Zeile({
 /** Die Zeilen der Rechnungsliste mit dem Fenster dazu; `veraltet`, solange die Seite eine neue Auswahl lädt */
 export function RechnungenTabelle({ rechnungen, veraltet, ...aktionen }: Zeilenaktionen & { rechnungen: Rechnungszeile[]; veraltet: boolean }) {
   const { user } = route.useRouteContext();
+  const { archiv = false } = route.useSearch();
   const fenster = useVorschauFenster(rechnungen.map((invoice) => invoice.id));
   return (
     <IconVorrat namen={["download", "printer", "more"]}>
@@ -97,7 +106,7 @@ export function RechnungenTabelle({ rechnungen, veraltet, ...aktionen }: Zeilena
           <div>Status</div>
         </div>
         {rechnungen.map((invoice) => (
-          <Zeile key={invoice.id} invoice={invoice} onVorschau={fenster.oeffnen} {...aktionen} />
+          <Zeile key={invoice.id} invoice={invoice} imArchiv={archiv} onVorschau={fenster.oeffnen} {...aktionen} />
         ))}
         <RechnungFenster rechnungen={rechnungen} fenster={fenster} rolle={user.role} />
       </div>

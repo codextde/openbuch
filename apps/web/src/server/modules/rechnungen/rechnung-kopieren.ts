@@ -17,9 +17,9 @@ import { ohneWertePflichtfelder } from "./pflichtfeld-pruefung.ts";
 import { mitVorlage } from "./beleg-platzhalter.ts";
 
 /** Warum sich eine Rechnung nicht kopieren lässt; null = sie lässt sich kopieren */
-function copyProblem(invoice: Pick<Invoice, "kind" | "variant">): string | null {
+function copyProblem(invoice: Pick<Invoice, "kind" | "variant">, replacement: boolean): string | null {
   if (invoice.kind !== "rechnung") return "Stornorechnungen und Korrekturen lassen sich nicht kopieren.";
-  if (invoice.variant !== null) return "Abschlags- und Schlussrechnungen lassen sich nicht kopieren; sie entstehen aus dem Angebot.";
+  if (replacement && invoice.variant !== null) return "Abschlags- und Schlussrechnungen lassen sich nicht kopieren; sie entstehen aus dem Angebot.";
   return null;
 }
 
@@ -31,7 +31,7 @@ export async function copyInvoice(actor: string, id: string, today: string, { re
   const data = await getInvoice(id);
   if (!data) throw new InvoiceError("Rechnung nicht gefunden.");
   const { invoice, lines } = data;
-  const problem = copyProblem(invoice);
+  const problem = copyProblem(invoice, replacement);
   if (problem) throw new InvoiceError(problem);
   if (replacement && invoice.status !== "final") throw new InvoiceError("Ein Entwurf kann keine ausgestellte Rechnung ersetzen.");
   const paid = invoice.paymentMethod === "bereits_bezahlt";
@@ -68,6 +68,8 @@ export async function copyInvoice(actor: string, id: string, today: string, { re
       paidVia: replacement ? invoice.paidVia : null,
       paidOn: replacement ? invoice.paidOn : null,
       quoteId: replacement ? invoice.quoteId : null,
+      // Die Kopie eines Abschlags oder einer Schlussrechnung ist eine gewöhnliche Rechnung ohne Abzüge
+      variant: null,
       advanceType: null,
       replacesInvoiceId: replacement ? invoice.id : null,
       attachmentsInEInvoice: false,

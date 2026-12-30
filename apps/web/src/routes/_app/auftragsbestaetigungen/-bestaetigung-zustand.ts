@@ -1,9 +1,9 @@
-import type { Belegbedingung, PriceMode } from "@haben/core";
+import { type Belegbedingung, type Discount, discountInput, documentDiscountProblem, fixedRate, parseDiscount, type PriceMode } from "@haben/core";
 import { useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, useRef, useState } from "react";
 import type { ContactChoice } from "../../../components/ContactCombobox.tsx";
-import { newLine } from "../../../components/RecurringLines.tsx";
+import { lineState, newLine } from "../../../components/RecurringLines.tsx";
 import { useAbschnitte } from "../../../components/use-abschnitte.ts";
 import { ohnePreise, parseLine, positionenFehler } from "../../../lib/editor-lines.ts";
 import { ERSTES_DATUM, LETZTES_DATUM } from "../../../lib/jahre.ts";
@@ -11,30 +11,45 @@ import { newRequestId } from "../../../lib/request-id.ts";
 import { useAction } from "../../../lib/use-action.ts";
 import { datumFehler, useSubmitCheck } from "../../../lib/use-submit-check.ts";
 import { finalizeOrderConfirmation, type getNewOrderConfirmation } from "../../../server/functions/order-confirmations.ts";
+import type { Bestaetigungsvorlage } from "../../../server/modules/rechnungen/index.ts";
 import { angabenFuerKunden, OHNE_VORGABEN, preisartFuer } from "../../../openbuch/belegangaben/vorgaben.ts";
 import { useUnsaved } from "../lieferscheine/-ungespeichert.ts";
 import { useQuoteSelection } from "./-bestaetigung-angebot.tsx";
 import { CONFIRMATION_ABSCHNITT_ID, CONFIRMATION_FELDER, CONFIRMATION_FORM_ID } from "./-bestaetigung-karten.tsx";
 
-export type NewConfirmation = Awaited<ReturnType<typeof getNewOrderConfirmation>>;
+export type NewConfirmation = Awaited<ReturnType<typeof getNewOrderConfirmation>> & { kopie?: Bestaetigungsvorlage | null };
+
+function gesamtrabatt(text: string | null, parsed: readonly ReturnType<typeof parseLine>[]): { discount: Discount | null; discountIssue: string | null } {
+  const discount = text === null ? null : parseDiscount(text);
+  if (discount === "ungültig") return { discount: null, discountIssue: "Rabatt muss ein Prozentsatz bis 100 % oder ein Betrag sein." };
+  const problem = documentDiscountProblem(
+    parsed.filter((line) => line.valid),
+    discount,
+  );
+  return { discount, discountIssue: problem && `${problem}.` };
+}
 
 /** Felder der direkten Bestätigung; beim Formular zum Angebot bleiben sie ungenutzt */
-function useDirectFields(direct: NewConfirmation["direct"]) {
+function useDirectFields(direct: NewConfirmation["direct"], kopie: Bestaetigungsvorlage | null) {
   const vorgaben = direct?.vorgaben ?? OHNE_VORGABEN;
-  const [contactId, setContact] = useState("");
+  const [contactId, setContact] = useState(() => direct?.contacts.find((contact) => contact.id === kopie?.contactId)?.id ?? "");
   /** undefined = nicht angefasst, dann gilt die Vorgabe des Kunden, wie auf dem Server */
-  const [gewaehlteBedingung, setPaymentTerm] = useState<Belegbedingung | null>();
+  const [gewaehlteBedingung, setPaymentTerm] = useState<Belegbedingung | null | undefined>(kopie?.paymentTerm);
   const [newName, setNewName] = useState<string | null>(null);
   const [newContact, setNewContact] = useState<ContactChoice | null>(null);
   const [serviceFrom, setServiceFrom] = useState("");
   const [serviceTo, setServiceTo] = useState("");
   const [orderNumber, setOrderNumber] = useState("");
-  const [priceMode, setPriceMode] = useState<PriceMode>(() => preisartFuer(vorgaben, null));
+  const [priceMode, setPriceMode] = useState<PriceMode>(() => kopie?.priceMode ?? preisartFuer(vorgaben, null));
   const [intro, setIntro] = useState(direct?.texts.kopf ?? "");
   const [note, setNote] = useState(direct?.texts.fuss ?? "");
-  const [lines, setLines] = useState(() => [newLine(undefined)]);
-  const special = direct?.kleinunternehmer ?? false;
+  const [lines, setLines] = useState(() => kopie?.lines.map(lineState) ?? [newLine(undefined)]);
+  /** Gesamtrabatt der Kopie; null = keiner */
+  const [discountText, setDiscountText] = useState(() => (kopie?.discount ? discountInput(kopie.discount) : null));
+  const steuer = kopie?.steuer ?? null;
+  const special = steuer ? fixedRate(steuer.taxTreatment) === 0 : (direct?.kleinunternehmer ?? false);
   const parsed = lines.map((line) => parseLine(special ? { ...line, taxRate: 0 } : line));
+  const rabatt = gesamtrabatt(discountText, parsed);
   const contacts = direct?.contacts ?? [];
   const allContacts = newContact && !contacts.some((contact) => contact.id === newContact.id) ? [...contacts, newContact] : contacts;
   const vorgabe = angabenFuerKunden(
@@ -71,7 +86,11 @@ function useDirectFields(direct: NewConfirmation["direct"]) {
     lines,
     setLines,
     special,
+    steuer,
     parsed,
+    ...rabatt,
+    discountText,
+    setDiscountText,
   };
 }
 
@@ -85,6 +104,8 @@ export function directInput(fields: DirectFields, issueDate: string) {
     serviceTo: fields.serviceTo || null,
     buyerOrderReference: fields.orderNumber,
     priceMode: fields.priceMode,
+    ...(fields.steuer ?? {}),
+    discount: fields.discount,
     intro: fields.intro,
     note: fields.note,
     // confirmationPosition gibt es nur an Rechnungszeilen (#2828), Bilder nur an Angebotszeilen (#3342); das Schema der Bestätigung ist streng
@@ -103,13 +124,13 @@ export function useConfirmation(data: NewConfirmation) {
   const abschnitte = useAbschnitte({ ids: CONFIRMATION_ABSCHNITT_ID, felder: CONFIRMATION_FELDER, formId: CONFIRMATION_FORM_ID, busy, runAction });
   // Nach dem Neuladen der Kundenauswahl bleibt der Schlüssel für einen erneuten Schreibversuch gleich.
   const requestId = useRef<string | null>(null);
-  const fields = useDirectFields(direct);
+  const fields = useDirectFields(direct, data.kopie ?? null);
   const selection = useQuoteSelection(quote);
   const [issueDate, setIssueDate] = useState(data.issueDate);
   const [confirming, setConfirming] = useState(false);
   // Nur die Eingaben: Was der Server liefert, etwa die Kundenauswahl, ändert sich auch ohne Zutun
-  const { contactId, serviceFrom, serviceTo, orderNumber, priceMode, intro, note, lines } = fields;
-  const direkt = [contactId, serviceFrom, serviceTo, orderNumber, priceMode, intro, note, lines];
+  const { contactId, serviceFrom, serviceTo, orderNumber, priceMode, intro, note, lines, discountText } = fields;
+  const direkt = [contactId, serviceFrom, serviceTo, orderNumber, priceMode, intro, note, lines, discountText];
   const { changed } = useUnsaved([issueDate, direkt, selection.quantities, selection.orderNumber], busy);
   // Aus dem Angebot frühestens am Tag der Annahme, wie der Server prüft
   const minDate = quote?.decidedOn ?? ERSTES_DATUM;
@@ -117,7 +138,7 @@ export function useConfirmation(data: NewConfirmation) {
     contact: direct && !contactId ? "Kunde fehlt." : null,
     date: datumFehler(issueDate, minDate, LETZTES_DATUM),
     serviceTo: serviceFrom && serviceTo && serviceFrom > serviceTo ? "Leistung bis darf nicht vor Leistung von liegen." : null,
-    ...(direct ? positionenFehler(lines) : selection.errors),
+    ...(direct ? { ...positionenFehler(lines), discount: fields.discountIssue } : selection.errors),
   };
   const check = useSubmitCheck<string>(fehler);
 
@@ -148,6 +169,7 @@ export function useConfirmation(data: NewConfirmation) {
     geaendert: changed,
     direct,
     quote,
+    kopie: data.kopie ?? null,
     issueDate,
     setIssueDate,
     minDate,

@@ -23,6 +23,7 @@ Entwürfe legt auch eine Integration über die [REST-API](api-lieferscheine.md#l
 
     **Vorschau** zeigt den Lieferschein, wie du ihn gerade eingibst, angeheftet oder als Überblendung wie bei der [Rechnung](rechnungen-entwurf.md#vorschau), ohne Gestaltung. **Entwurf speichern** geht erst mit Änderungen. Bei [ungespeicherten Änderungen](rechnungen-entwurf.md#ungespeicherte-änderungen) fragt Haben vor dem Verlassen nach.
 - **Festschreiben** gibt die nächste Nummer, ab Werk `LS-2026-001` ([Nummernformat](einrichtung-nummern.md#nummernformat)), und speichert das PDF.
+- **Kopieren** im Menü `⋯` der Liste oder am Lieferschein legt einen neuen Entwurf mit Empfänger, Lieferanschrift und Positionen an, ohne ergänzte Beschreibungen wie Seriennummern. Er gehört zu keiner Auftragsbestätigung oder Rechnung und zählt dort nicht als geliefert; für eine weitere Teillieferung legst du ihn an der Bestätigung an.
 
 ## Stornieren und korrigieren
 

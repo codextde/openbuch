@@ -10,6 +10,8 @@ import { TeilenKnopf } from "../../../components/Teilen.tsx";
 import { ARCHIVANGEBOT_REFERENZ } from "../../../lib/auftraege.ts";
 import { formatDate } from "../../../lib/format.ts";
 import { useBereichAktiv } from "../../../lib/use-bereich.ts";
+import { RechtLink } from "../../../openbuch/rechte/use-recht.tsx";
+import { ArchivAngabe } from "../../../openbuch/belegarchiv/Archivieren.tsx";
 import { getOrderConfirmationDetail } from "../../../server/functions/order-confirmations.ts";
 import auswertungenStyles from "../../../styles/auswertungen.css?url";
 
@@ -24,7 +26,7 @@ export const Route = createFileRoute("/_app/auftragsbestaetigungen/$id")({
 });
 
 function OrderConfirmationPage() {
-  const { confirmation, deliveryNotes, lines, invoices, abrechnung, blocked } = Route.useLoaderData();
+  const { confirmation, deliveryNotes, lines, invoices, abrechnung, blocked, archiv } = Route.useLoaderData();
   const schreiben = useBereichAktiv("rechnungserstellung");
   // Ausgeblendete Lieferscheine (Einstellungen › Bereiche) nehmen den Knopf mit; vorhandene bleiben sichtbar
   const lieferscheine = useBereichAktiv("/lieferscheine");
@@ -46,6 +48,9 @@ function OrderConfirmationPage() {
             PDF herunterladen
           </a>
           <TeilenKnopf pfade={[`/api/auftragsbestaetigung/${confirmation.id}`]} />
+          <RechtLink to="/auftragsbestaetigungen/neu" search={{ kopie: confirmation.id }} className="btn">
+            Kopieren
+          </RechtLink>
         </div>
       </div>
       <div className="grid-main">
@@ -79,6 +84,7 @@ function OrderConfirmationPage() {
             <dt>Brutto</dt>
             <dd className="amount">{formatCurrency(confirmation.gross, confirmation.currency)}</dd>
           </dl>
+          <ArchivAngabe art="auftragsbestaetigung" beleg={{ id: confirmation.id, nummer: confirmation.number }} archiv={archiv} />
         </section>
         {lieferstand && (
           <>

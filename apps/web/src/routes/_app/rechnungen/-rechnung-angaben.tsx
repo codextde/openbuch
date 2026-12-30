@@ -6,6 +6,7 @@ import { formatDate } from "../../../lib/format.ts";
 import { FORMAT_LABEL } from "../../../lib/invoice.ts";
 import { legacySource } from "../../../lib/altbestand.ts";
 import { useBereichAktiv } from "../../../lib/use-bereich.ts";
+import { ArchivAngabe } from "../../../openbuch/belegarchiv/Archivieren.tsx";
 import type { Detail } from "./-rechnung-daten.ts";
 
 /** Angaben einer festgeschriebenen Rechnung: Kunde, Daten, Beträge, Bezüge und Archiv */
@@ -188,6 +189,7 @@ export function RechnungAngaben({ data, cancelled }: { data: Detail; cancelled: 
       <p className="small muted" style={{ margin: 0, overflowWrap: "anywhere" }}>
         SHA-256 PDF {invoice.pdfSha256?.slice(0, 16)}…
       </p>
+      <ArchivAngabe art="rechnung" beleg={{ id: invoice.id, nummer: invoice.number ?? "" }} archiv={data.archiv} />
     </section>
   );
 }

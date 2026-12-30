@@ -6,6 +6,8 @@ import { authMiddleware } from "../middleware.ts";
 import { notFound } from "@tanstack/react-router";
 import {
   abschlagWahlSchema,
+  archivangabe,
+  archivierteBelege,
   bestaetigungAbrechnung,
   confirmationDeliveryState,
   confirmationQuotePreview,
@@ -37,14 +39,20 @@ const PAGE_SIZE = 50;
 
 export const getOrderConfirmations = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
-  .validator(z.object({ search: z.string().trim().max(100).optional(), page: z.int().min(1).max(10_000_000).optional() }))
+  .validator(z.object({ search: z.string().trim().max(100).optional(), page: z.int().min(1).max(10_000_000).optional(), archiv: z.boolean().default(false) }))
   .handler(async ({ data }) => {
-    const [list, alle] = await Promise.all([
-      listOrderConfirmations({ search: data.search, limit: PAGE_SIZE, offset: ((data.page ?? 1) - 1) * PAGE_SIZE }),
-      data.search ? orderConfirmationCount() : null,
+    const [list, alle, archiviert] = await Promise.all([
+      listOrderConfirmations({ search: data.search, limit: PAGE_SIZE, offset: ((data.page ?? 1) - 1) * PAGE_SIZE, archiv: data.archiv }),
+      orderConfirmationCount(),
+      archivierteBelege("auftragsbestaetigung"),
     ]);
     const states = await deliveryStatusByConfirmation(list.data.map((row) => row.id));
-    return { ...list, data: list.data.map((row) => ({ ...row, delivery: states.get(row.id)! })), alle: alle ?? list.total };
+    return {
+      ...list,
+      data: list.data.map((row) => ({ ...row, delivery: states.get(row.id)!, archiviert: archiviert.has(row.id) })),
+      alle,
+      archiviert: archiviert.size,
+    };
   });
 
 export const getNewOrderConfirmation = createServerFn({ method: "GET" })
@@ -91,16 +99,17 @@ export const getOrderConfirmationDetail = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator(detailId)
   .handler(async ({ data }) => {
-    const [confirmation, deliveryNotes, state, abrechnung] = await Promise.all([
+    const [confirmation, deliveryNotes, state, abrechnung, archiv] = await Promise.all([
       getOrderConfirmation(data),
       listDeliveryNotes({ confirmationId: data }),
       confirmationDeliveryState(data),
       bestaetigungAbrechnung(data, today()),
+      archivangabe("auftragsbestaetigung", data),
     ]);
     if (!confirmation || !state || !abrechnung) throw notFound();
     // Wird das Angebot schon am Angebot oder über eine andere Bestätigung abgerechnet, steht der Grund statt des Knopfs (#2828)
     const blocked = await quoteBilledProblem(confirmation.quoteId, undefined, confirmation.id);
-    return { confirmation, deliveryNotes, lines: state.lines, invoices: state.invoices, abrechnung, blocked };
+    return { confirmation, deliveryNotes, lines: state.lines, invoices: state.invoices, abrechnung, blocked, archiv };
   });
 
 /** Abschlagsrechnung zur Bestätigung: eine Zeile des Zahlungsplans oder ein eigener Anteil am Auftrag */
