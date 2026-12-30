@@ -2,12 +2,15 @@ import {
   type Cents,
   POSTEN_ARTEN,
   postenAbgleich,
+  postenArtenFuer,
   postenAuffaellig,
   postenKonto,
   postenRechtshinweise,
   postenZinsen,
   postenZumStichtag,
   type Kontenrahmen,
+  gewinnermittlungAmTag,
+  vorgaengeFuer,
 } from "@haben/core";
 import { asc, eq } from "drizzle-orm";
 import { db } from "../../db/index.ts";
@@ -59,15 +62,22 @@ export async function postenListe(heute: string) {
   return [...zeilen.filter(offen), ...zeilen.filter((z) => !offen(z))];
 }
 
+/** Welche Arten sich heute anlegen lassen */
+export async function postenArten(heute: string) {
+  const firma = await loadCompany();
+  return postenArtenFuer(firma.rechtsform, gewinnermittlungAmTag(firma, heute) === "bilanz");
+}
+
 export async function postenDetail(id: string, heute: string) {
   const [p] = await db.select().from(posten).where(eq(posten.id, id));
   if (!p || p.art === "reisekosten") return null;
-  const [bewegungen, dateien, { kontenrahmen }] = await Promise.all([postenBewegungenVon(id), postenDateienVon(id), loadCompany()]);
+  const [bewegungen, dateien, firma] = await Promise.all([postenBewegungenVon(id), postenDateienVon(id), loadCompany()]);
   const bestand = bewegungen.reduce((s, b) => s + (b.teil === "kapital" ? b.betrag : 0), 0);
   const aufgehoben = new Set(bewegungen.filter((b) => b.gegen).map((b) => b.id));
   return {
     posten: p,
-    konto: postenKonto(p, kontenrahmen),
+    konto: postenKonto(p, firma.kontenrahmen),
+    vorgaenge: vorgaengeFuer(p.art, gewinnermittlungAmTag(firma, heute) === "bilanz"),
     bestand,
     zinsen: bewegungen.reduce((s, b) => s + (b.teil === "zins" ? b.betrag : 0), 0),
     bewegungen: bewegungen.toReversed().map((b) => ({ ...b, stornierbar: b.quelle === "buchung" && !b.gegen && !aufgehoben.has(b.id) })),
@@ -85,8 +95,13 @@ export async function zinsvorschlag(id: string, von: string, bis: string): Promi
   return postenZinsen(kapital, p.zinssatz, von, bis);
 }
 
-/** Was am Bilanzstichtag an den Posten auffällt und wo sie nicht zu den Salden passen */
-export async function postenHinweiseAm(stichtag: string, salden: ReadonlyMap<string, Cents>, kontenrahmen: Kontenrahmen): Promise<string[]> {
+/** Zum Bilanzstichtag: Gesellschafterdarlehen für die Restlaufzeiten, und was an den Posten auffällt oder nicht zu den Salden passt */
+export async function postenZumAbschluss(stichtag: string, kontenrahmen: Kontenrahmen) {
   const offen = (await mitStand(stichtag)).filter(({ p }) => p.art !== "reisekosten").map(({ p, stand }) => ({ ...p, bestand: stand.bestand }));
-  return [...postenZumStichtag(offen, stichtag), ...postenAbgleich(offen, salden, kontenrahmen, stichtag)];
+  return {
+    gesellschafterdarlehen: offen
+      .filter((p) => p.art === "gesellschafterdarlehen")
+      .map((p) => ({ account: postenKonto(p, kontenrahmen), name: p.bezeichnung, bestand: p.bestand })),
+    hinweise: (salden: ReadonlyMap<string, Cents>) => [...postenZumStichtag(offen, stichtag), ...postenAbgleich(offen, salden, kontenrahmen, stichtag)],
+  };
 }

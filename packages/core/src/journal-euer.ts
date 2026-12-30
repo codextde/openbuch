@@ -1,3 +1,4 @@
+import { SKONTO_KLEINUNTERNEHMER } from "./openbuch/minderung-kleinunternehmer.ts";
 import { ASSET_ACCOUNTS } from "./afa.ts";
 import { istAnlagenabgangKonto, istRechnungsErloesKonto } from "./anlagenverkauf.ts";
 import { kostenartOf } from "./bwa-kostenart.ts";
@@ -213,7 +214,8 @@ function kontoZuordnung(
 /** Ausbuchung (Skonto, Forderungsausfall): Sie wirkt als Ganzes nicht, in der EÜR zählt nur, was gezahlt wird */
 export function istAusbuchung(kontenrahmen: Kontenrahmen, zeilen: readonly { account: string }[]): boolean {
   const a = ACCOUNTS[kontenrahmen];
-  return zeilen.some((z) => z.account === a.skontiGewaehrt || z.account === a.skontiErhalten || z.account === a.forderungsverluste);
+  const konten: readonly string[] = [a.skontiGewaehrt, SKONTO_KLEINUNTERNEHMER[kontenrahmen].ab2026, a.skontiErhalten, a.forderungsverluste];
+  return zeilen.some((z) => konten.includes(z.account));
 }
 
 /**

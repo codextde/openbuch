@@ -120,7 +120,7 @@ function Stand({ anbieter: { name, provider, meldungsadresse }, verbindung: v }:
           {note}
         </p>
       ))}
-      {!v.abruf && provider !== "mollie" && (
+      {!v.abruf && (
         <p className="small" style={{ margin: 0 }}>
           OpenBuch ruft die Umsätze dieses Kontos noch nicht ab. Damit Zahlungen auf ihre Rechnung gebucht werden,{" "}
           <Link to="/bank/verbinden/$anbieter" params={{ anbieter: provider }}>

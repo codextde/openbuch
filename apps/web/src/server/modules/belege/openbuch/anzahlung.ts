@@ -2,18 +2,27 @@ import {
   type Anzahlungszeile,
   anzahlungFehlt,
   type BasisPoints,
+  BELEGKATEGORIEN,
+  type ExpenseCategory,
   GELEISTETE_ANZAHLUNG,
-  isKapitalgesellschaft,
+  gewinnermittlungAmTag,
   leistungNichtAusgefuehrt,
   offeneAnzahlungen,
-  type Rechtsform,
 } from "@haben/core";
 import { sql } from "drizzle-orm";
 import { db, type Db, type Tx, type schema } from "../../../db/index.ts";
+import { today } from "../../../today.ts";
 
 /* Geleistete Anzahlungen am Beleg (packages/core/src/openbuch/anzahlung.ts): was bei einem Lieferanten offen ist und sich abziehen lässt */
 
 type Lieferant = Pick<typeof schema.documents.$inferSelect, "id" | "supplierContactId" | "supplierName">;
+type Firma = Parameters<typeof gewinnermittlungAmTag>[0];
+
+const mitBilanz = (firma: Firma, belegdatum: string | null) => gewinnermittlungAmTag(firma, belegdatum ?? today()) === "bilanz";
+
+/** Kategorien zur Wahl am Beleg; die geleistete Anzahlung nur, wo sie auf die Rechnung wartet: in der EÜR ist sie gleich Ausgabe */
+export const belegkategorien = ({ documentDate }: { documentDate: string | null }, firma: Firma): ExpenseCategory[] =>
+  mitBilanz(firma, documentDate) ? [...BELEGKATEGORIEN, GELEISTETE_ANZAHLUNG] : BELEGKATEGORIEN;
 
 export interface OffeneAnzahlung extends Anzahlungszeile {
   lieferant: string;
@@ -38,9 +47,9 @@ async function anzahlungszeilen(q: Db | Tx, { nur, bis }: { nur?: Lieferant; bis
   }));
 }
 
-/** Offene Anzahlungen beim Lieferanten des Belegs, älteste zuerst; leer ohne Lieferant und außerhalb von GmbH und UG */
-export async function anzahlungenAmBeleg(beleg: Lieferant, rechtsform: Rechtsform, q: Db | Tx = db): Promise<Anzahlungszeile[]> {
-  if (!isKapitalgesellschaft(rechtsform) || (!beleg.supplierContactId && beleg.supplierName.trim() === "")) return [];
+/** Offene Anzahlungen beim Lieferanten eines Entwurfs, älteste zuerst; leer ohne Lieferant */
+export async function anzahlungenAmBeleg(beleg: Lieferant & { lockedAt: Date | null }, q: Db | Tx = db): Promise<Anzahlungszeile[]> {
+  if (beleg.lockedAt || (!beleg.supplierContactId && beleg.supplierName.trim() === "")) return [];
   return offeneAnzahlungen(await anzahlungszeilen(q, { nur: beleg }));
 }
 
@@ -53,23 +62,23 @@ export async function anzahlungenOffen(bis?: string): Promise<OffeneAnzahlung[]>
   });
 }
 
-type Beleg = Lieferant & Pick<typeof schema.documents.$inferSelect, "documentDate" | "serviceFrom" | "serviceTo" | "reverseCharge">;
+type Beleg = Lieferant & Pick<typeof schema.documents.$inferSelect, "documentDate" | "lockedAt" | "serviceFrom" | "serviceTo" | "reverseCharge">;
 
 /** Hinweise vor dem Buchen, wenn eine Position auf dem Konto der Anzahlungen steht */
 export async function anzahlungHinweise(
   tx: Tx,
   beleg: Beleg,
   positionen: readonly { category: string | null; taxRate: BasisPoints | null; net: number }[],
-  { rechtsform }: { rechtsform: Rechtsform },
-  vorsteuer: boolean,
+  company: Firma,
+  betraege: readonly { taxRate: BasisPoints; vorsteuerAnteil: number | null }[],
 ): Promise<string[]> {
   if (!positionen.some((p) => p.category === GELEISTETE_ANZAHLUNG)) return [];
   const { documentDate: belegdatum, serviceFrom: leistungVon, serviceTo: leistungBis } = beleg;
   return anzahlungFehlt({
     positionen: positionen.map((p) => ({ ...p, taxRate: p.taxRate ?? 0 })),
-    kapital: isKapitalgesellschaft(rechtsform),
-    mitVorsteuer: vorsteuer && !beleg.reverseCharge,
+    bilanz: mitBilanz(company, belegdatum),
+    mitVorsteuer: !beleg.reverseCharge && betraege.some((b) => b.taxRate > 0 && b.vorsteuerAnteil !== 0),
     leistungSteht: belegdatum !== null && leistungNichtAusgefuehrt({ belegdatum, leistungVon, leistungBis }),
-    offen: await anzahlungenAmBeleg(beleg, rechtsform, tx),
+    offen: await anzahlungenAmBeleg(beleg, tx),
   });
 }

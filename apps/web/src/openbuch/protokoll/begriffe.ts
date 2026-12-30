@@ -72,6 +72,8 @@ export const PROTOKOLL_BEREICHE = {
       openbuch_stornogruende: "Grund eines Stornos",
       openbuch_posten: "Sonstiger Posten",
       openbuch_posten_bewegungen: "Bewegung eines sonstigen Postens",
+      openbuch_posten_dateien: "Unterlage am sonstigen Posten",
+      openbuch_darlehen_auszahlungen: "Darlehen direkt an Lieferanten ausgezahlt",
       pauschalen: "Pauschale",
       trips: "Fahrt",
       loans: "Darlehen",

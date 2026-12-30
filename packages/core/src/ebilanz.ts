@@ -1,3 +1,4 @@
+import { SKONTO_KLEINUNTERNEHMER } from "./openbuch/minderung-kleinunternehmer.ts";
 import { einzelkapitalPosition } from "./ebilanz-privatkapital.ts";
 import { anlagenKonten } from "./ebilanz-anlagen.ts";
 import { erloesZiele } from "./ebilanz-erloese.ts";
@@ -261,6 +262,7 @@ function kontenOf(kontenrahmen: Kontenrahmen): Record<string, EbilanzZiel> {
     ...erloesZiele(a, GS),
     [EXPENSE_CATEGORIES.geleisteteAnzahlung[kontenrahmen], ["bs.ass.currAss.inventory.advPaymPaid"]],
     [a.skontiGewaehrt, [`${SALES}.reductionsFromGrossSales.unknownVAT`]],
+    [SKONTO_KLEINUNTERNEHMER[kontenrahmen].ab2026, [`${SALES}.reductionsFromGrossSales.taxExemptUSt19_1`]],
     [a.skontiErhalten, [`${MAT}.misc`]],
     [a.mahnerloes, ["is.netIncome.regular.fin.netInterest.income.other"]],
     [a.forderungsverluste, [`${OC}.regAllowance`]],

@@ -1,3 +1,4 @@
+import { SKONTO_KLEINUNTERNEHMER } from "./openbuch/minderung-kleinunternehmer.ts";
 import { ASSET_ACCOUNT_NAMES, ASSET_ACCOUNTS } from "./afa.ts";
 import { kostenartOf } from "./bwa-kostenart.ts";
 import { DARLEHEN_KONTEN } from "./darlehen.ts";
@@ -79,6 +80,7 @@ const BEBUCHT = [
   GEWST_HINZURECHNUNG_STANDARDKONTEN,
   SACHENTNAHME_KONTEN,
   VORTRAG_ACCOUNTS,
+  SKONTO_KLEINUNTERNEHMER,
 ];
 
 function nummernAus(quellen: readonly unknown[]): Record<Kontenrahmen, Set<string>> {

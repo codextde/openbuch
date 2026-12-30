@@ -1,4 +1,4 @@
-import { DARLEHEN_LAUFZEIT_KEYS, FREIE_ARTEN, inCents, mitZinsen, POSTEN_ARTEN, postenArtenFuer } from "@haben/core";
+import { DARLEHEN_LAUFZEIT_KEYS, FREIE_ARTEN, gewinnermittlungAmTag, inCents, mitZinsen, POSTEN_ARTEN, postenArtenFuer } from "@haben/core";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
@@ -46,9 +46,10 @@ export type PostenEingabe = z.input<typeof postenSchema>;
 
 const werteVon = ({ id: _, ...p }: z.output<typeof postenSchema>) => ({ ...p, ...(!mitZinsen(p.art) && { laufzeit: "ohne" as const, zinssatz: null }) });
 
-async function artErlaubt(tx: Tx, art: z.output<typeof postenSchema>["art"]): Promise<void> {
-  const { rechtsform } = await loadCompany(tx);
-  if (!postenArtenFuer(rechtsform).includes(art)) throw new PostenError(`„${POSTEN_ARTEN[art].label}“ gibt es nur bei GmbH und UG.`);
+async function artErlaubt(tx: Tx, { art, beginn }: z.output<typeof postenSchema>): Promise<void> {
+  const firma = await loadCompany(tx);
+  if (postenArtenFuer(firma.rechtsform, gewinnermittlungAmTag(firma, beginn) === "bilanz").includes(art)) return;
+  throw new PostenError(`„${POSTEN_ARTEN[art].label}“ gibt es nur ${POSTEN_ARTEN[art].nur === "bilanz" ? "mit Bilanz" : "bei GmbH und UG"}.`);
 }
 
 /** Legt einen Posten an; dieselbe id legt nur einmal an */
@@ -60,7 +61,7 @@ export async function postenAnlegen(
   const p = postenSchema.parse(eingabe);
   const offen = uebernahme && uebernahmeSchema.parse(uebernahme);
   return withActor(actor, async (tx) => {
-    await artErlaubt(tx, p.art);
+    await artErlaubt(tx, p);
     const [neu] = await tx
       .insert(posten)
       .values({ id: p.id, ...werteVon(p), createdBy: actor })
@@ -85,7 +86,7 @@ export async function postenAendern(actor: string, eingabe: PostenEingabe): Prom
     const [bebucht] = await tx.select({ id: postenBewegungen.id }).from(postenBewegungen).where(eq(postenBewegungen.postenId, p.id)).limit(1);
     if (bebucht && (alt.art !== werte.art || alt.laufzeit !== werte.laufzeit))
       throw new PostenError("Auf den Posten ist schon gebucht. Art und Restlaufzeit bestimmen das Konto und bleiben.");
-    if (alt.art !== werte.art) await artErlaubt(tx, werte.art);
+    if (alt.art !== werte.art) await artErlaubt(tx, p);
     await tx
       .update(posten)
       .set({ ...werte, updatedAt: new Date() })

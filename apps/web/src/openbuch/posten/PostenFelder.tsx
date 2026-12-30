@@ -1,4 +1,4 @@
-import { formatEuro, type PostenTeil } from "@haben/core";
+import { formatEuro, mitZinsen, postenBewegungFehler, type PostenTeil } from "@haben/core";
 import { Field } from "../../components/Field.tsx";
 import type { PostenZurWahl } from "../../server/modules/posten/index.ts";
 
@@ -8,10 +8,13 @@ export interface PostenWahl {
   teil: PostenTeil;
 }
 
-export const POSTEN_OPTION = { value: "posten", label: "Reisekosten eines Mitarbeiters" } as const;
+const nurReisen = (posten: readonly PostenZurWahl[]) => posten.every((p) => p.art === "reisekosten");
 
 /** Steht nur zur Wahl, wenn es einen offenen Posten gibt */
-export const postenOption = (posten: readonly PostenZurWahl[]) => (posten.length > 0 ? [POSTEN_OPTION] : []);
+export const postenOption = (posten: readonly PostenZurWahl[]) =>
+  posten.length > 0
+    ? [{ value: "posten", label: nurReisen(posten) ? "Reisekosten eines Mitarbeiters" : "Kaution, Darlehen oder anderer Posten" } as const]
+    : [];
 
 type Umsatz = { amount: number; purpose: string };
 
@@ -19,24 +22,46 @@ type Umsatz = { amount: number; purpose: string };
 export const genannterPosten = (posten: readonly PostenZurWahl[], { amount, purpose }: Umsatz): PostenZurWahl | undefined =>
   posten.find((p) => Math.sign(p.bestand) === -Math.sign(amount) && purpose.toLowerCase().includes(p.bezeichnung.toLowerCase()));
 
-/** Vorbelegung: der genannte Posten, sonst einer über genau diesen Betrag, sonst der erste */
+const passt = (p: PostenZurWahl, amount: number) => postenBewegungFehler(p.art, "kapital", amount, p.bestand) === null;
+
+/** Vorbelegung: der genannte Posten, sonst einer über genau diesen Betrag, sonst der erste, der ihn aufnimmt */
 export function postenWahlFuer(posten: readonly PostenZurWahl[], tx: Umsatz): PostenWahl {
-  const passend = genannterPosten(posten, tx) ?? posten.find((p) => p.bestand === -tx.amount) ?? posten[0];
+  const passend =
+    genannterPosten(posten, tx) ??
+    posten.find((p) => p.bestand === -tx.amount) ??
+    posten.find((p) => p.bestand === 0 && p.betrag === Math.abs(tx.amount) && passt(p, tx.amount)) ??
+    posten.find((p) => passt(p, tx.amount)) ??
+    posten[0];
   return { postenId: passend?.id ?? "", teil: "kapital" };
 }
 
+const stand = ({ bestand }: PostenZurWahl) => (bestand === 0 ? "noch nichts gebucht" : `offen ${formatEuro(Math.abs(bestand))}`);
+
 export function PostenFelder({ posten, value, onChange }: { posten: readonly PostenZurWahl[]; value: PostenWahl; onChange: (wahl: PostenWahl) => void }) {
+  const gewaehlt = posten.find((p) => p.id === value.postenId);
   return (
-    <Field label="Posten">
-      {(control) => (
-        <select {...control} value={value.postenId} onChange={(e) => onChange({ postenId: e.target.value, teil: "kapital" })}>
-          {posten.map((p) => (
-            <option key={p.id} value={p.id}>
-              {[p.bezeichnung, p.partner, `offen ${formatEuro(Math.abs(p.bestand))}`].filter(Boolean).join(" · ")}
-            </option>
-          ))}
-        </select>
+    <>
+      <Field label="Posten">
+        {(control) => (
+          <select {...control} value={value.postenId} onChange={(e) => onChange({ postenId: e.target.value, teil: "kapital" })}>
+            {posten.map((p) => (
+              <option key={p.id} value={p.id}>
+                {[p.bezeichnung, p.partner, stand(p)].filter(Boolean).join(" · ")}
+              </option>
+            ))}
+          </select>
+        )}
+      </Field>
+      {gewaehlt && mitZinsen(gewaehlt.art) && (
+        <Field label="Wofür">
+          {(control) => (
+            <select {...control} value={value.teil} onChange={(e) => onChange({ ...value, teil: e.target.value as PostenTeil })}>
+              <option value="kapital">Auszahlung oder Rückzahlung</option>
+              <option value="zins">Zinsen</option>
+            </select>
+          )}
+        </Field>
       )}
-    </Field>
+    </>
   );
 }

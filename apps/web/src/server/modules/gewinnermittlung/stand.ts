@@ -12,6 +12,7 @@ export async function buchungsstand(q: Db | Tx): Promise<string> {
     "assets",
     "asset_additions",
     "asset_depreciations",
+    "openbuch_anlagen_storno",
     // Privatnutzung gemieteter und geleaster Fahrzeuge zählt wie die von Anlagen (#3085)
     "leased_vehicles",
     "leased_vehicle_years",

@@ -1,9 +1,20 @@
-import { EINBEHALT_KATEGORIEN, formatEuro, inCents, POSTEN_ARTEN, POSTEN_VORGANG_KEYS, vorgaengeFuer, vorgangBetrag, vorgangPosting } from "@haben/core";
+import {
+  EINBEHALT_KATEGORIEN,
+  formatEuro,
+  gewinnermittlungAmTag,
+  inCents,
+  POSTEN_ARTEN,
+  POSTEN_VORGANG_KEYS,
+  vorgaengeFuer,
+  vorgangBetrag,
+  vorgangPosting,
+} from "@haben/core";
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { postenBewegungen } from "../../db/openbuch/posten.ts";
 import { openBooks, post, postReversalOf } from "../buchhaltung/index.ts";
+import { loadCompany } from "../stammdaten/index.ts";
 import { postenBestand } from "./bestand.ts";
 import { ladePosten, postenBewegung } from "./buchung.ts";
 import { PostenError } from "./fehler.ts";
@@ -26,7 +37,8 @@ export async function vorgangBuchen(actor: string, eingabe: z.input<typeof vorga
   if (a.datum > heute) throw new PostenError("Das Datum liegt in der Zukunft.");
   return withActor(actor, async (tx) => {
     const posten = await ladePosten(tx, a.postenId);
-    if (!vorgaengeFuer(posten.art).includes(a.vorgang)) throw new PostenError("Das gibt es bei dieser Art von Posten nicht.");
+    const bilanz = gewinnermittlungAmTag(await loadCompany(tx), a.datum) === "bilanz";
+    if (!vorgaengeFuer(posten.art, bilanz).includes(a.vorgang)) throw new PostenError("Das gibt es bei dieser Art von Posten nicht.");
     if (a.vorgang === "einbehalt" && a.text.length < 3) throw new PostenError("Schreib dazu, wofür der Betrag einbehalten wird.");
     const { bestand } = await postenBestand(posten.id, tx);
     if (a.vorgang === "einbehalt" && a.betrag > Math.abs(bestand)) throw new PostenError(`Offen sind ${formatEuro(Math.abs(bestand))}.`);

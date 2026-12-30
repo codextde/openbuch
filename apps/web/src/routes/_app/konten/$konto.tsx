@@ -11,6 +11,8 @@ import { getKontenblatt } from "../../../server/functions/ledger.ts";
 import styles from "../../../styles/auswertungen.css?url";
 import { JahrAuswahl, ZeitraumAuswahl, Zeitraumwahl } from "../../../components/Zeitraumwahl.tsx";
 import { artZuCode, codeZuArt, jahrText, laufendesJahr, naheJahre, zeitraumSchritt } from "../../../lib/jahre.ts";
+import { DateiKnoepfe } from "../../../components/konten/KontenKopf.tsx";
+import { kontenblattAdresse } from "../../../lib/konten-auswahl.ts";
 import { SourceLink } from "./-kontenblatt-herkunft.tsx";
 
 const datum = z.string().check(z.regex(/^\d{4}-\d{2}-\d{2}$/));
@@ -128,12 +130,7 @@ function KontenblattPage() {
         </div>
         <div className="actions">
           <ZeitraumImKopf konto={konto} jahr={year} zeitraum={zeitraum} vonBis={vonBis} wj={wirtschaftsjahr} />
-          <a
-            className="btn"
-            href={vonBis ? `/api/konten/${year}?von=${vonBis.von}&bis=${vonBis.bis}&konto=${konto}` : `/api/konten/${year}?zeitraum=${zeitraum}&konto=${konto}`}
-          >
-            CSV
-          </a>
+          <DateiKnoepfe adresse={(format) => kontenblattAdresse(format, year, konto, zeitraum, vonBis)} />
         </div>
       </div>
 

@@ -122,6 +122,13 @@ export const BEREICHE = [
     wirkung: "Im Menü: Anlagen, Darlehen",
     ausblenden: ["/anlagen", "/darlehen"],
   },
+  {
+    id: "sonstige-posten",
+    gruppe: "Ausgaben und Geld",
+    frage: "Hast du Kautionen, durchlaufende Gelder oder private Darlehen?",
+    wirkung: "Im Menü: Sonstige Posten",
+    ausblenden: ["/sonstige-posten"],
+  },
   { id: "kasse", gruppe: "Ausgaben und Geld", frage: "Nimmst du Bargeld ein?", wirkung: "Im Menü: Kasse", ausblenden: ["/kasse"] },
   {
     id: "personal",

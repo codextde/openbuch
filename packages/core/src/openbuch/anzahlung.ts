@@ -2,7 +2,7 @@ import { GELEISTETE_ANZAHLUNG } from "../kontenplan.ts";
 import { type Cents, formatEuro } from "../money.ts";
 
 /*
- * Geleistete Anzahlungen mit Rechnung (docs/anzahlungen-geleistet.md), nur bei GmbH und UG: Der Beleg über die Anzahlung steht auf 1510/1180,
+ * Geleistete Anzahlungen mit Rechnung (docs/anzahlungen-geleistet.md), nur wenn der Betrieb bilanziert: Der Beleg über die Anzahlung steht auf 1510/1180,
  * bis die Schlussrechnung kommt. Diese weist die ganze Leistung aus und zieht die Anzahlungen mit ihrer Steuer ab (§ 14 Abs. 5 Satz 2 UStG);
  * im Beleg steht der Abzug als Position mit Minus auf demselben Konto. Die Vorsteuer aus der Anzahlung zählt mit Rechnung und Zahlung (§ 15
  * Abs. 1 Satz 1 Nr. 1 Satz 3 UStG), die der Schlussrechnung nur noch vom Rest.
@@ -41,7 +41,7 @@ export function offeneAnzahlungen(zeilen: readonly Anzahlungszeile[]): Anzahlung
 
 export interface AnzahlungPruefung {
   positionen: readonly { category: string | null; taxRate: number; net: Cents }[];
-  kapital: boolean;
+  bilanz: boolean;
   /** Weist der Beleg Umsatzsteuer aus, die abgezogen wird? */
   mitVorsteuer: boolean;
   /** Liegt die Leistung nach dem Belegdatum? */
@@ -50,10 +50,10 @@ export interface AnzahlungPruefung {
 }
 
 /** Was vor dem Buchen an einer geleisteten Anzahlung oder ihrem Abzug fehlt; ohne Punkt am Ende wie die übrigen Hinweise */
-export function anzahlungFehlt({ positionen, kapital, mitVorsteuer, leistungSteht, offen }: AnzahlungPruefung): string[] {
+export function anzahlungFehlt({ positionen, bilanz, mitVorsteuer, leistungSteht, offen }: AnzahlungPruefung): string[] {
   const anzahlungen = positionen.filter((p) => p.category === GELEISTETE_ANZAHLUNG);
   if (anzahlungen.length === 0) return [];
-  if (!kapital) return ["Eine geleistete Anzahlung gibt es nur bei GmbH und UG. In der EÜR zählt die Zahlung sofort: Wähle die Kategorie der Leistung"];
+  if (!bilanz) return ["Eine geleistete Anzahlung gibt es nur, wenn du bilanzierst. In der EÜR zählt die Zahlung sofort: Wähle die Kategorie der Leistung"];
   const fehlt: string[] = [];
   if (mitVorsteuer && !leistungSteht && anzahlungen.some((p) => p.net > 0))
     fehlt.push("Trag bei der Anzahlung unter „Leistung“ ein, wann geleistet wird. Bis dahin zählt die Vorsteuer erst mit der Zahlung");

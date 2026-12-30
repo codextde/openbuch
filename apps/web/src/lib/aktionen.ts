@@ -60,6 +60,14 @@ export const AKTIONEN: readonly Aktion[] = [
     to: "/reisekosten/neu",
     woerter: `reise reisekosten spesen verpflegung kilometergeld dienstreise ${NEU}`,
   },
+  {
+    key: "posten",
+    label: "Posten anlegen",
+    seite: "/sonstige-posten",
+    to: "/sonstige-posten",
+    search: { neu: 1 },
+    woerter: `kaution durchlaufender posten gesellschafterdarlehen anzahlung verleihen ${NEU}`,
+  },
   { key: "anlage", label: "Anlage übernehmen", seite: "/anlagen", to: "/anlagen/neu", woerter: `anlagegut ${NEU}` },
   {
     key: "umsaetze-importieren",

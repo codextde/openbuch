@@ -20,5 +20,5 @@ export {
 } from "./buchung.ts";
 export { postenDateiAblegen, postenDateiAendern, postenDateiLaden, postenDateiLoeschen } from "./dateien.ts";
 export { PostenError } from "./fehler.ts";
-export { postenDetail, postenHinweiseAm, postenListe, type PostenZurWahl, postenZurWahl, zinsvorschlag } from "./lesen.ts";
+export { postenArten, postenDetail, postenListe, type PostenZurWahl, postenZumAbschluss, postenZurWahl, zinsvorschlag } from "./lesen.ts";
 export { vorgangBuchen, vorgangSchema, vorgangStornieren } from "./vorgaenge.ts";

@@ -221,4 +221,22 @@ describe.skipIf(!testDatabaseUrl)("Stockende Kontoabrufe (#4221, Postgres)", () 
     await zeile("2026-12-02", "fehler");
     expect(await seit("2026-12-09")).toEqual(["Testbank fehler 2026-12-02"]);
   });
+
+  it("nennt auch einen stockenden Abruf bei Qonto, aber nicht ohne Umsätze eines Kontos", async () => {
+    const { encrypt } = await import("../../crypto.ts");
+    const { runDueQonto } = await import("../belege/index.ts");
+    const konto = { uid: "q", iban: IBAN_A, name: "Geschäftskonto", bankAccountId: kontoA, umsaetze: true, syncedTo: null };
+    bank.qontoClients.neu = () => ({ umsaetze: async () => Promise.reject(new Error("HTTP 503")) }) as unknown as ReturnType<typeof bank.qontoClients.neu>;
+    await sql`insert into openbuch_qonto (organisation, ciphertext, ab, belege, rhythmus, konten)
+      values ('firma', ${encrypt(Buffer.from(JSON.stringify({ login: "firma-1", schluessel: "geheim" })))}, '2026-11-01', false, 'taeglich', ${JSON.stringify([konto])}::jsonb)`;
+    for (const tag of ["2026-12-01", "2026-12-02", "2026-12-03"]) {
+      uhr(`${tag}T07:00:00Z`);
+      await runDueQonto(new Date());
+    }
+    expect(await seit("2026-12-02")).toEqual([]);
+    expect(await seit("2026-12-03")).toEqual(["Qonto fehler 2026-12-01"]);
+    await sql`update openbuch_qonto set konten = ${JSON.stringify([{ ...konto, umsaetze: false }])}::jsonb`;
+    expect(await seit("2026-12-03")).toEqual([]);
+    await sql`delete from openbuch_qonto`;
+  });
 });

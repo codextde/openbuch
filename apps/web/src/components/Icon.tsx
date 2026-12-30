@@ -33,6 +33,13 @@ const PATHS = {
       <path d="M2 13h3v8H2zM5 14h4l3 1.5h3a1.5 1.5 0 0 1 0 3h-4M5 20h8.5l6.8-3.9a1.5 1.5 0 0 0-1.6-2.5L15 15.6" />
     </>
   ),
+  // Sonstige Posten, allen voran Kautionen: Schlüssel
+  schluessel: (
+    <>
+      <circle cx="8" cy="16" r="4" />
+      <path d="M11 13l9-9M16 8l3 3" />
+    </>
+  ),
   // Reisekosten: Koffer
   suitcase: <path d="M4 8h16v12H4zM9 8V4h6v4M8 8v12M16 8v12" />,
   cash: <path d="M3 7h18v10H3zM7 7v10M17 7v10M12 10.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z" />,

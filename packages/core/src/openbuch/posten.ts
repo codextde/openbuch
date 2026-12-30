@@ -20,60 +20,60 @@ export interface PostenArtAngaben {
   hilfe: string;
   /** Wofür die Firma den Posten hat: Sie schuldet, sie bekommt, oder je nachdem, wer zuerst zahlt */
   seite: "verbindlichkeit" | "forderung" | "beide";
-  /** Nur GmbH und UG */
-  nurKapital: boolean;
+  /** Nur GmbH und UG, oder nur wer bilanziert */
+  nur: "kapital" | "bilanz" | null;
   zinsen: boolean;
 }
 
 export const POSTEN_ARTEN = {
-  reisekosten: { label: "Reisekosten an Mitarbeiter", hilfe: "", seite: "verbindlichkeit", nurKapital: false, zinsen: false },
+  reisekosten: { label: "Reisekosten an Mitarbeiter", hilfe: "", seite: "verbindlichkeit", nur: null, zinsen: false },
   kautionErhalten: {
     label: "Kaution erhalten",
     hilfe: "Du hältst Geld als Sicherheit, etwa von einem Mieter, und zahlst es zurück.",
     seite: "verbindlichkeit",
-    nurKapital: false,
+    nur: null,
     zinsen: false,
   },
   kautionGezahlt: {
     label: "Kaution gezahlt",
     hilfe: "Du hast eine Sicherheit hinterlegt, etwa für Büro oder Leihgerät, und bekommst sie zurück.",
     seite: "forderung",
-    nurKapital: false,
+    nur: null,
     zinsen: false,
   },
   durchlaufend: {
     label: "Durchlaufender Posten",
     hilfe: "Geld, das du im Namen und für Rechnung eines anderen einnimmst oder zahlst, etwa Gerichtskosten für einen Mandanten.",
     seite: "beide",
-    nurKapital: false,
+    nur: null,
     zinsen: false,
   },
   darlehenGegeben: {
     label: "Darlehen gegeben",
     hilfe: "Der Betrieb hat Geld verliehen und bekommt es zurück.",
     seite: "forderung",
-    nurKapital: false,
+    nur: null,
     zinsen: true,
   },
   gesellschafterdarlehen: {
     label: "Darlehen vom Gesellschafter",
     hilfe: "Ein Gesellschafter leiht der Gesellschaft Geld mit eigenem Vertrag.",
     seite: "verbindlichkeit",
-    nurKapital: true,
+    nur: "kapital",
     zinsen: true,
   },
   gesellschafterforderung: {
     label: "Darlehen an Gesellschafter",
     hilfe: "Die Gesellschaft leiht einem Gesellschafter Geld.",
     seite: "forderung",
-    nurKapital: true,
+    nur: "kapital",
     zinsen: true,
   },
   anzahlung: {
     label: "Anzahlung ohne Rechnung",
     hilfe: "Du hast vor der Leistung gezahlt und noch keine Rechnung bekommen.",
     seite: "forderung",
-    nurKapital: true,
+    nur: "bilanz",
     zinsen: false,
   },
 } as const satisfies Record<string, PostenArtAngaben>;
@@ -87,9 +87,9 @@ export type FreieArt = Exclude<PostenArt, "reisekosten">;
 
 export const FREIE_ARTEN = POSTEN_ART_KEYS.filter((art) => art !== "reisekosten") as [FreieArt, ...FreieArt[]];
 
-/** Was sich in dieser Rechtsform anlegen lässt. Der Einzelunternehmer leiht sich selbst nichts, eine Anzahlung ist in der EÜR gleich Ausgabe (§ 11 Abs. 2 EStG) */
-export const postenArtenFuer = (rechtsform: Rechtsform): FreieArt[] =>
-  FREIE_ARTEN.filter((art) => !POSTEN_ARTEN[art].nurKapital || isKapitalgesellschaft(rechtsform));
+/** Was sich anlegen lässt: Der Einzelunternehmer leiht sich selbst nichts, eine Anzahlung ist in der EÜR gleich Ausgabe (§ 11 Abs. 2 EStG) */
+export const postenArtenFuer = (rechtsform: Rechtsform, bilanz: boolean): FreieArt[] =>
+  FREIE_ARTEN.filter((art) => ({ kapital: isKapitalgesellschaft(rechtsform), bilanz, alle: true })[POSTEN_ARTEN[art].nur ?? "alle"]);
 
 export const mitZinsen = (art: PostenArt): boolean => POSTEN_ARTEN[art].zinsen;
 
@@ -170,9 +170,10 @@ export const POSTEN_VORGANG_KEYS = Object.keys(POSTEN_VORGAENGE) as [PostenVorga
 /** Aufwand, als der ein einbehaltener Teil einer gezahlten Kaution zählen kann */
 export const EINBEHALT_KATEGORIEN: ExpenseCategory[] = kategorienMit("direkt").filter((k) => hatEigenschaft(k, "aufwand"));
 
-export const vorgaengeFuer = (art: PostenArt): PostenVorgang[] => [
+/** Zinsen schreibt nur zu, wer bilanziert; in der EÜR zählen sie mit der Zahlung (§ 11 EStG) */
+export const vorgaengeFuer = (art: PostenArt, bilanz: boolean): PostenVorgang[] => [
   ...(art === "kautionErhalten" || art === "kautionGezahlt" ? (["einbehalt"] as const) : []),
-  ...(mitZinsen(art) ? (["zinsen"] as const) : []),
+  ...(bilanz && mitZinsen(art) ? (["zinsen"] as const) : []),
 ];
 
 export interface PostenVorgangAngabe {

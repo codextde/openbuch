@@ -54,7 +54,7 @@ export const berlin = (angaben: Partial<ReiseEingabe> = {}): ReiseEingabe => ({
 });
 
 /** Hotelrechnung über 214,00 €, gebucht auf Rechnung */
-export async function hotelbeleg(u: Reiseumgebung, angaben: Partial<DocumentInput> = {}): Promise<string> {
+export async function hotelbeleg(u: Pick<Basis, "zaehler">, angaben: Partial<DocumentInput> = {}): Promise<string> {
   const documents = await import("../belege/index.ts");
   u.zaehler += 1;
   const { id } = await documents.uploadDocument(actor, {

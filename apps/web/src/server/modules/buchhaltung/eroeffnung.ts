@@ -3,6 +3,7 @@ import { and, asc, between, eq, gt, gte, inArray, isNotNull, isNull, lt, min, ne
 import { alias } from "drizzle-orm/pg-core";
 import { ERSTES_DATUM, jahrFehler, LETZTES_DATUM } from "../../../lib/jahre.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
+import { imBestand } from "./openbuch/anlagen-bestand.ts";
 
 /*
  * Eröffnungen im Journal (Herkunft „eroeffnung“): von Hand erfasst oder aus der Schlussbilanz des DATEV-Stapels
@@ -105,7 +106,7 @@ export async function openingDependents(q: Q, entryId: string): Promise<{ uebern
          and not exists (select 1 from journal_entries j where j.source_type = 'invoice' and j.source_id = i.id))
       + (select count(*)::int from documents d where d.lexoffice_voucher_id is not null
          and not exists (select 1 from journal_entries j where j.source_type = 'document' and j.source_id = d.id)) as uebernahmen,
-      (select count(*)::int from assets a where a.opening_entry_id = ${entryId}) as anlagen`);
+      (select count(*)::int from assets where opening_entry_id = ${entryId} and ${imBestand}) as anlagen`);
   return { uebernahmen: row?.uebernahmen ?? 0, anlagen: row?.anlagen ?? 0 };
 }
 
@@ -140,7 +141,10 @@ export async function firstEntryBefore(q: Q, date: string): Promise<string | nul
 export async function takeoverBalances(q: Q, from: string, to: string): Promise<{ salden: KontoSaldo[]; spaeter: string | null }> {
   const invoices = q.select({ id: schema.invoices.id }).from(schema.invoices).where(isNotNull(schema.invoices.lexofficeVoucherId));
   const documents = q.select({ id: schema.documents.id }).from(schema.documents).where(isNotNull(schema.documents.lexofficeVoucherId));
-  const assets = q.select({ id: schema.assets.openingEntryId }).from(schema.assets).where(isNotNull(schema.assets.openingEntryId));
+  const assets = q
+    .select({ id: schema.assets.openingEntryId })
+    .from(schema.assets)
+    .where(and(isNotNull(schema.assets.openingEntryId), imBestand));
   const takeover = and(
     gte(e.date, from),
     or(

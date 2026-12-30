@@ -386,16 +386,7 @@ export async function pruefeBuchungsreife(
   const gespeichert = positionen.map((p) => p.ownAccountId);
   const konten = await documentOwnAccountProblems(tx, positionen, gespeichert);
   amFeld("positions", ...konten.map((p) => p.replace(/.$/, "")));
-  amFeld(
-    "positions",
-    ...(await anzahlungHinweise(
-      tx,
-      doc,
-      positionen,
-      company,
-      wirksameBetraege.some((a) => a.taxRate > 0 && a.vorsteuerAnteil !== 0),
-    )),
-  );
+  amFeld("positions", ...(await anzahlungHinweise(tx, doc, positionen, company, wirksameBetraege)));
   const sphaeren = await belegOhneSphaere(tx, company, positionen);
   if (sphaeren) amFeld("positions", sphaeren);
   if (positionen.some((p) => p.category === "loehneDirekt")) {

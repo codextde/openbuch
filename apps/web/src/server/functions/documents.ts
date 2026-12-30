@@ -1,17 +1,8 @@
 import { notFound } from "@tanstack/react-router";
-import {
-  BELEGKATEGORIEN,
-  betriebeAktiv,
-  firmaBeimBezug,
-  GELEISTETE_ANZAHLUNG,
-  isKapitalgesellschaft,
-  kategorieMitKonto,
-  kursUeberfaellig,
-  PRIVATENTNAHME,
-  privatZulaessig,
-} from "@haben/core";
+import { betriebeAktiv, firmaBeimBezug, kategorieMitKonto, kursUeberfaellig, PRIVATENTNAHME, privatZulaessig } from "@haben/core";
 import {
   anzahlungenAmBeleg,
+  belegkategorien,
   belegKursMonat,
   belegZusatz,
   buchungsvorschau,
@@ -20,6 +11,7 @@ import {
   loadInboxSettings,
 } from "../modules/belege/index.ts";
 import { createServerFn } from "@tanstack/react-start";
+import { reisenZumBeleg } from "../modules/reisen/index.ts";
 import { deliveryForDocument } from "../modules/ablage/index.ts";
 import { z } from "zod";
 import {
@@ -86,7 +78,6 @@ import {
 import { belegZahlstand } from "../modules/zahlungen/index.ts";
 import { authMiddleware, readMiddleware } from "../middleware.ts";
 import { ansichtIn } from "../rechte/konto.ts";
-import { reisenZumBeleg } from "../modules/reisen/index.ts";
 import { ownAccountsOverview } from "../modules/eigene-konten/index.ts";
 import { listBetriebe, kostenstellenZurWahl } from "../modules/kostenstellen/index.ts";
 import {
@@ -144,7 +135,6 @@ export const getDocumentDetail = createServerFn({ method: "GET" })
     return {
       document,
       openbuch: await belegZusatz(result.document),
-      reisen: await reisenZumBeleg(data),
       ...vorlage,
       // Laut KI gar kein Beleg (#2353), aus der Rohantwort, die auf dem Server bleibt
       ...(await belegErkennung(data)),
@@ -239,11 +229,9 @@ export const getDocumentDetail = createServerFn({ method: "GET" })
           ),
       paymentHint: result.document.lockedAt ? null : await supplierPayment(result.document),
       aiAvailable: await extractionAvailable(),
-      categories: categoryOptions(
-        company.kontenrahmen,
-        isKapitalgesellschaft(company.rechtsform) ? [...BELEGKATEGORIEN, GELEISTETE_ANZAHLUNG] : BELEGKATEGORIEN,
-      ),
-      anzahlungen: result.document.lockedAt ? [] : await anzahlungenAmBeleg(result.document, company.rechtsform),
+      categories: categoryOptions(company.kontenrahmen, belegkategorien(result.document, company)),
+      anzahlungen: await anzahlungenAmBeleg(result.document),
+      reisen: await reisenZumBeleg(data),
       // Eine ganz private Position (#1975): nur im Einzelunternehmen, nur an einer Position, nicht als Kategorie des Belegs
       entnahme: privatZulaessig(company.rechtsform) ? { value: PRIVATENTNAHME, label: kategorieMitKonto(company.kontenrahmen, PRIVATENTNAHME) } : null,
       // Eigene Sachkonten (#270) zur Wahl bei der Kategorie und je Zeile der Aufteilung
