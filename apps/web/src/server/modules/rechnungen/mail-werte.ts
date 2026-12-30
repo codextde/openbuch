@@ -61,7 +61,9 @@ export function invoiceValues(
       datum: t.date(invoice.issueDate),
       betrag,
       faellig: t.date(invoice.dueDate),
-      zahlbar: zahlbar ? `, ${einbehalt > 0 ? `of which ${money(gross - einbehalt)} is ` : ""}payable by ${t.date(invoice.dueDate)}${discounts ? ` without deduction${discounts}` : ""}` : "",
+      zahlbar: zahlbar
+        ? `, ${einbehalt > 0 ? `of which ${money(gross - einbehalt)} is ` : ""}payable by ${t.date(invoice.dueDate)}${discounts ? ` without deduction${discounts}` : ""}`
+        : "",
       zahlungslink,
       ...kundenNamen(invoice.buyer),
     };
@@ -72,7 +74,9 @@ export function invoiceValues(
     datum: datumDeutsch(invoice.issueDate),
     betrag,
     faellig: datumDeutsch(invoice.dueDate),
-    zahlbar: zahlbar ? `, ${einbehalt > 0 ? `davon ${money(gross - einbehalt)} ` : ""}zahlbar bis zum ${datumDeutsch(invoice.dueDate)}${skonto.length > 0 ? ` ohne Abzug${germanDiscounts(skonto)}` : ""}` : "",
+    zahlbar: zahlbar
+      ? `, ${einbehalt > 0 ? `davon ${money(gross - einbehalt)} ` : ""}zahlbar bis zum ${datumDeutsch(invoice.dueDate)}${skonto.length > 0 ? ` ohne Abzug${germanDiscounts(skonto)}` : ""}`
+      : "",
     zahlungslink,
     ...kundenNamen(invoice.buyer),
   };

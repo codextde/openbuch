@@ -15,8 +15,8 @@ import {
   datumDeutsch,
 } from "@haben/core";
 import { exactMoney } from "./genauer-betrag.ts";
-import { LAUFEND } from "./i18n-laufend.ts";
 import { REFERENZ_TEXTE } from "./i18n-referenzen.ts";
+import { WEITERE_TEXTE } from "./openbuch/weitere-texte.ts";
 import type { InvoiceKind, InvoiceVariant } from "./types.ts";
 
 /** Sprache der Belege für den Kunden; XML und Buchhaltung bleiben unverändert */
@@ -119,7 +119,7 @@ export const TEXTS = {
     alternativeLabel: (position: string) => `Alternative zu Pos. ${position}`,
     /** Unter dem Betrag optionaler und alternativer Positionen (#358) */
     notInTotal: "nicht in der Angebotssumme",
-    recurring: LAUFEND.de,
+    ...WEITERE_TEXTE.de,
     /** Artikelbild einer Position im Text neben der Vorschau (#3342) */
     image: "Bild",
     plan: {
@@ -130,8 +130,6 @@ export const TEXTS = {
     },
     planAbschlag: (n: number, label: string, share: string | null, quote: string, date: string) =>
       `${n}. ${label}${share ? ` ${share}` : ""} gemäß Angebot ${quote} vom ${date}`,
-    planAbschlagBestaetigung: (n: number, label: string, share: string | null, confirmation: string, date: string) =>
-      `${n}. ${label}${share ? ` ${share}` : ""} gemäß Auftragsbestätigung ${confirmation} vom ${date}`,
     planAbschlagTeil: (description: string, arbeit: boolean) =>
       `${description}, Anteil ${arbeit ? "Arbeits-, Maschinen- und Fahrtkosten" : "Material und Sonstiges"}`,
     inclVat: (label: string) => `${label} (inkl. USt)`,
@@ -164,16 +162,6 @@ export const TEXTS = {
       `Den Betrag von ${amount} ziehen wir am ${date} per SEPA-Lastschrift von Ihrem Konto ${iban} ein (Mandatsreferenz ${reference}, Gläubiger-ID ${creditorId}). Bitte sorgen Sie für Deckung; überweisen Sie den Betrag nicht.`,
     skonto: (percent: string, date: string, amount: string, payable: string) =>
       `Bei Zahlung bis zum ${date} gewähren wir ${percent} Skonto (${amount}); Sie überweisen dann ${payable}.`,
-    retention: {
-      title: (percent: string | null, date: string) => `Sicherheitseinbehalt${percent ? ` ${percent}` : ""}, fällig am ${date}`,
-      amount: "Einbehalt",
-      payNow: "Jetzt zu zahlen",
-      sentence: (date: string, payNow: string, amount: string, due: string) =>
-        `Davon sind bis zum ${date} ${payNow} zu zahlen; der Sicherheitseinbehalt von ${amount} ist am ${due} fällig.`,
-    },
-    /** Hinweis auf § 48b EStG; die Bescheinigung liegt der Rechnung als Anhang bei */
-    exemptionCertificate: (number: string, office: string, from: string, to: string) =>
-      `Freistellungsbescheinigung nach § 48b EStG liegt bei: Nummer ${number}, ausgestellt vom ${office}, gültig vom ${from} bis zum ${to}. Ein Steuerabzug bei Bauleistungen entfällt.`,
     percent: (percent: number) => formatPercent(percent),
     quoteValid: (date: string) => SATZ_VORGABE.angebot.replace("{gueltig}", date),
     girocodeText: (number: string) => `Rechnung ${number}`,
@@ -283,7 +271,7 @@ export const TEXTS = {
     optionalLabel: "Optional",
     alternativeLabel: (position: string) => `Alternative to item ${position}`,
     notInTotal: "not included in the quote total",
-    recurring: LAUFEND.en,
+    ...WEITERE_TEXTE.en,
     image: "Image",
     plan: {
       title: "Payment schedule",
@@ -293,8 +281,6 @@ export const TEXTS = {
     },
     planAbschlag: (n: number, label: string, share: string | null, quote: string, date: string) =>
       `${n}. ${label}${share ? ` ${share}` : ""} as per quote ${quote} of ${date}`,
-    planAbschlagBestaetigung: (n: number, label: string, share: string | null, confirmation: string, date: string) =>
-      `${n}. ${label}${share ? ` ${share}` : ""} as per order confirmation ${confirmation} of ${date}`,
     planAbschlagTeil: (description: string, arbeit: boolean) =>
       `${description}, share of ${arbeit ? "labour, machinery and travel costs" : "materials and other costs"}`,
     inclVat: (label: string) => `${label} (incl. VAT)`,
@@ -323,15 +309,6 @@ export const TEXTS = {
       `The amount of ${amount} will be collected by SEPA direct debit on ${date} from your account ${iban} (mandate reference ${reference}, creditor identifier ${creditorId}). Please ensure sufficient funds; do not transfer the amount.`,
     skonto: (percent: string, date: string, amount: string, payable: string) =>
       `If paid by ${date}, you may deduct a ${percent} cash discount (${amount}) and transfer ${payable}.`,
-    retention: {
-      title: (percent: string | null, date: string) => `Security retention${percent ? ` ${percent}` : ""}, due on ${date}`,
-      amount: "Retention",
-      payNow: "Payable now",
-      sentence: (date: string, payNow: string, amount: string, due: string) =>
-        `Of this, ${payNow} is payable by ${date}; the security retention of ${amount} falls due on ${due}.`,
-    },
-    exemptionCertificate: (number: string, office: string, from: string, to: string) =>
-      `Exemption certificate under section 48b of the German Income Tax Act enclosed: number ${number}, issued by ${office}, valid from ${from} to ${to}. No tax is to be withheld for construction services.`,
     percent: (percent: number) => `${new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 }).format(percent / 100)}%`,
     quoteValid: (date: string) => `This quote is valid until ${date}. We look forward to your order.`,
     girocodeText: (number: string) => `Invoice ${number}`,

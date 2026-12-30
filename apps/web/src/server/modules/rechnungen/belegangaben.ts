@@ -1,4 +1,13 @@
-import { type Belegbedingung, type Cents, einbehaltBetrag, geltendeBedingung, type SkontoStufe, sortSkonto, zahlungsVorgabe } from "@haben/core";
+import {
+  type Belegbedingung,
+  type Cents,
+  computeInvoice,
+  einbehaltBetrag,
+  geltendeBedingung,
+  type SkontoStufe,
+  sortSkonto,
+  zahlungsVorgabe,
+} from "@haben/core";
 import { bedingungAufAngebot } from "@haben/dokumente";
 import { eq } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
@@ -6,7 +15,7 @@ import { type Db, db, type Tx } from "../../db/index.ts";
 import { invoiceExtras, quoteExtras, recurringExtras } from "../../db/openbuch/belegangaben.ts";
 import { today } from "../../today.ts";
 import { bedingungFuerKunden, type Company, type Contact, freistellungAm, kontaktangaben, kontaktVorgaben, setzeKontaktVorgaben } from "../stammdaten/index.ts";
-import type { DraftInput } from "./draft-schema.ts";
+import { type DraftInput, effectivePriceMode, type LineInput } from "./draft-schema.ts";
 import { InvoiceError } from "./invoice-error.ts";
 import type { Invoice } from "./invoices.ts";
 import type { Quote } from "./quote-draft-schema.ts";
@@ -81,6 +90,14 @@ export async function speichereRechnungsangaben(
       .values({ id: invoice.id, ...werte })
       .onConflictDoUpdate({ target: invoiceExtras.id, set: werte });
 }
+
+/** Rechnungssumme, bevor eine Schlussrechnung ihre Abschläge abzieht; Grundlage des Sicherheitseinbehalts */
+export const summeVorAbzug = (input: DraftInput, lines: LineInput[]): Cents =>
+  computeInvoice(
+    lines.filter((line) => !line.deductionOf),
+    effectivePriceMode(input),
+    input.discount ?? null,
+  ).totals.gross;
 
 /** Zeile des Zahlungsplans an einem Abschlag zur Auftragsbestätigung; am Angebot steht sie in invoices.payment_plan_row */
 export async function setzePlanzeile(tx: Tx, invoiceId: string, planRow: number): Promise<void> {

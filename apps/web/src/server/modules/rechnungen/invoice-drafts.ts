@@ -31,7 +31,7 @@ import {
 import { allLines, assertDeductionsCovered, type DeductionOptions, type GezeigterAbzug } from "./advance-deductions.ts";
 import { lockInvoice, lockInvoices } from "./advance-vat.ts";
 import { attachmentFiles, removeFiles, unusedFiles } from "./attachments.ts";
-import { speichereRechnungsangaben } from "./belegangaben.ts";
+import { speichereRechnungsangaben, summeVorAbzug } from "./belegangaben.ts";
 import { bankverbindungFuerEntwurf } from "./beleg-bankverbindung.ts";
 import { rechnungsentwurfMarkenprofil } from "./beleg-markenprofil.ts";
 import { draftRate, MAX_EURO_CENTS } from "./draft-rate.ts";
@@ -171,14 +171,6 @@ function draftValues(
   };
   return { values, calculation, taxes };
 }
-
-/** Rechnungssumme, bevor eine Schlussrechnung ihre Abschläge abzieht; Grundlage des Sicherheitseinbehalts */
-const summeVorAbzug = (input: DraftInput, lines: LineInput[]) =>
-  computeInvoice(
-    lines.filter((line) => !line.deductionOf),
-    effectivePriceMode(input),
-    input.discount ?? null,
-  ).totals.gross;
 
 /** Zahlungskonto des Entwurfs (#1887). Eine Lastschrift zieht auf das Gläubigerkonto aus den Firmendaten ein: dann gilt der Standard. */
 function entwurfsBankverbindung(

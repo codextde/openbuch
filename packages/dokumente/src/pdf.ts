@@ -15,6 +15,7 @@ import {
   referenceMeta,
 } from "./format.ts";
 import { rechnungsleistung, rechnungstitel } from "./belegkopf.ts";
+import { einbehaltBlock } from "./openbuch/einbehalt-block.ts";
 import { correctedTexts, texts, TEXTS, type Texts } from "./i18n.ts";
 import { columnAmount, discountText, sheetLines } from "./positionen.ts";
 import { asDraft, draftFilename, type DraftPdf } from "./entwurf.ts";
@@ -185,16 +186,6 @@ export function pdfData(doc: InvoiceDocument) {
         ],
       }
     : null;
-  // Derselbe Block unter dem Gesamtbetrag: So drucken ihn alle Layouts, auch eigene. Einbehalt gibt es nur in Euro, nie neben euroTax
-  const retention = doc.retention
-    ? {
-        label: t.retention.title(doc.retention.percent === null ? null : t.percent(doc.retention.percent), t.date(doc.retention.dueDate)),
-        rows: [
-          { label: t.retention.amount, value: `\u2212${t.money(doc.retention.amount)}` },
-          { label: t.retention.payNow, value: t.money(payableNow(doc)) },
-        ],
-      }
-    : null;
   // GiroCode nur für Rechnungen mit Zahlbetrag in Euro und Überweisungskonto (SEPA kennt nur Euro); nicht bei
   // Lastschrift, sonst zahlt der Kunde doppelt
   const girocode =
@@ -222,7 +213,12 @@ export function pdfData(doc: InvoiceDocument) {
     title,
     reference: doc.corrects ? correctedTexts(t, doc.corrects).reference(doc.corrects.number, t.date(doc.corrects.issueDate)) : art,
     meta,
-    totals: { rows: totalRows, gross: { label: grossLabel(t.totalGross), value: t.money(doc.totals.gross) }, included, euroTax: euroTax ?? retention },
+    totals: {
+      rows: totalRows,
+      gross: { label: grossLabel(t.totalGross), value: t.money(doc.totals.gross) },
+      included,
+      euroTax: euroTax ?? einbehaltBlock(doc, t),
+    },
     payment: pdfPaymentText(doc, t),
     qr: girocode,
     ...invoicePaymentLink(doc, t, girocode),

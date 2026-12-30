@@ -108,6 +108,8 @@ describe.skipIf(!testDatabaseUrl)("Freistellungsbescheinigung für Bauleistungen
   it("nimmt nur PDF und ein Ende nach dem Beginn", async () => {
     await expect(hinterlegen("A1", "2026-01-01", "2025-01-01")).rejects.toThrow();
     const angaben = { number: "A1", taxOffice: "Finanzamt", validFrom: "2026-01-01", validTo: "2026-12-31", preselect: true };
-    await expect(stammdaten.speichereFreistellung(actor, angaben, { bytes: new TextEncoder().encode("Text"), filename: "a.pdf" })).rejects.toThrow("nur PDF-Dateien");
+    await expect(stammdaten.speichereFreistellung(actor, angaben, { bytes: new TextEncoder().encode("Text"), filename: "a.pdf" })).rejects.toThrow(
+      "nur PDF-Dateien",
+    );
   });
 });
