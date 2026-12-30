@@ -17,7 +17,11 @@ export async function layoutFuer(p: Page, art: string) {
  * Meldung nach dem Speichern; die Muster, die noch gesetzt werden, sind auch Statusbereiche. Als Muster mit großem G, sonst
  * passt schon „Geprüft und gespeichert“ vom Hochladen
  */
-export const gespeichert = (p: Page) => karte(p).getByRole("status").filter({ hasText: /Gespeichert/ }).first();
+export const gespeichert = (p: Page) =>
+  karte(p)
+    .getByRole("status")
+    .filter({ hasText: /Gespeichert/ })
+    .first();
 /** Die Kachel eines Layouts im Muster, am Namen erkannt */
 export const kachel = (p: Page, name: string) => karte(p).locator(".layout-kachel").filter({ hasText: name });
 
