@@ -124,7 +124,7 @@ describe.skipIf(!testDatabaseUrl)("Mehrere Firmen (Postgres)", () => {
   it("übernimmt aus der Vorlage Gestaltung, Texte und Artikel, aber keine Kontakte, Konten und Angaben der anderen Firma", async () => {
     const { db, schema } = datenbank;
     const { withActor } = await import("../../db/actor.ts");
-    await haupt`update company set steuernummer = '198/113/10010', iban = 'DE89370400440532013000', belegtexte = '{"angebot.schlusssatz":{"de":"Bis {gueltig_bis} gültig."}}' where id = 1`;
+    await haupt`update company set steuernummer = '198/113/10010', iban = 'DE89370400440532013000', belegtexte = '{"angebot.schlusssatz":{"de":"Bis {gueltig} gültig."}}' where id = 1`;
     await haupt`insert into text_blocks (name, kind, text) values ('Gruß', 'fuss', 'Danke!'), ('Alt', 'fuss', 'weg')`;
     await haupt`update text_blocks set archived_at = now() where name = 'Alt'`;
     await in1(() =>
@@ -140,7 +140,7 @@ describe.skipIf(!testDatabaseUrl)("Mehrere Firmen (Postgres)", () => {
       expect((await db.select({ name: schema.textBlocks.name }).from(schema.textBlocks)).map(({ name }) => name)).toEqual(["Gruß"]);
       expect((await db.select({ d: schema.articles.description }).from(schema.articles)).map(({ d }) => d)).toEqual(["Beratung"]);
       const [firma] = await db.select().from(schema.company).where(eq(schema.company.id, 1));
-      expect(firma).toMatchObject({ steuernummer: "", iban: "", belegtexte: { "angebot.schlusssatz": { de: "Bis {gueltig_bis} gültig." } } });
+      expect(firma).toMatchObject({ steuernummer: "", iban: "", belegtexte: { "angebot.schlusssatz": { de: "Bis {gueltig} gültig." } } });
       expect((await db.select({ name: schema.contacts.name }).from(schema.contacts)).map(({ name }) => name)).toEqual(["Kunde der Zweiten"]);
     });
   });

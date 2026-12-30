@@ -19,7 +19,7 @@ const ENDE = "\n--\n-- PostgreSQL database dump complete\n--\n";
 
 describe.skipIf(!testDatabaseUrl)("Backup mit mehreren Firmen", () => {
   const arbeit = mkdtempSync(join(tmpdir(), "openbuch-firmen-backup-"));
-  const url = new URL(testDatabaseUrl!);
+  const url = new URL(testDatabaseUrl || "postgres://ohne-datenbank/test");
   const haupt = `${url.pathname.slice(1)}_sicherung`;
   const zweite = `${haupt}_firma_2`;
   const zentrale = `${haupt}_zentrale`;

@@ -85,26 +85,26 @@ const fehlerEintragen = (fehler: string) =>
 /** Wie der Start des Containers, aber nur für weitere Firmen. Auf „zentrale“ wechselt die App dorthin, bevor es die Zugänge in der ersten nicht mehr gibt */
 function datenbankenAnlegen(): Promise<boolean> {
   const { DATABASE_URL_FILE: _app, MIGRATION_DATABASE_URL_FILE: _eigentuemer, ...umgebung } = process.env;
-  const kind = spawn(process.execPath, [resolve(process.cwd(), "src/server/db/migrate.ts")], {
+  const child = spawn(process.execPath, [resolve(process.cwd(), "src/server/db/migrate.ts")], {
     env: { ...umgebung, DATABASE_URL: gesamteUmgebung().DATABASE_URL, MIGRATION_DATABASE_URL: "", HABEN_MIGRATION: "firmen" },
     stdio: ["ignore", "inherit", "inherit", "ipc"],
   });
-  kind.on("message", (nachricht) => {
+  child.on("message", (nachricht) => {
     if (nachricht !== "zentrale") return;
     firmenNeuLaden().then(
-      () => kind.send("weiter"),
+      () => child.send("weiter"),
       (error: unknown) => {
         console.error("Zentrale", error);
-        kind.kill();
+        child.kill();
       },
     );
   });
   return new Promise((fertig) => {
-    kind.once("error", (error) => {
+    child.once("error", (error) => {
       console.error("Neue Firma", error);
       fertig(false);
     });
-    kind.once("exit", (code) => fertig(code === 0));
+    child.once("exit", (code) => fertig(code === 0));
   });
 }
 

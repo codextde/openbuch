@@ -19,7 +19,8 @@ const { values } = parseArgs({
 try {
   if (!values.paket || !values.originale || !values.akteur?.trim())
     throw new Error("Aufruf: bun src/server/modules/datenimport/import-cli.ts --paket bestand.json --originale /pfad --akteur migration:quelle [--anwenden]");
-  await firmaDesBefehls(process.env.HABEN_FIRMA);
+  // Die Vorschau liest keine Firma und braucht keine Datenbank
+  if (values.anwenden) await firmaDesBefehls(process.env.HABEN_FIRMA);
   const input = externalImportSchema.parse(JSON.parse(await readFile(values.paket, "utf8")));
   const directory = resolve(values.originale);
   const file = (hash: string) => readFile(resolve(directory, `${hash}.pdf`));
