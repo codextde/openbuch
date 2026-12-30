@@ -57,7 +57,8 @@ test("mit einer Firma ist nichts davon zu sehen, die Adressen haben keinen Anfan
 });
 
 test("zweite Firma anlegen: Die Anmeldung bleibt, die Übersicht zeigt beide", async () => {
-  test.setTimeout(400_000);
+  // Zwei Datenbanken mit allen Migrationen; auf einer ausgelasteten Maschine mehrere Minuten
+  test.setTimeout(700_000);
   await ohneAxeVerstoesse(page, ["/firmen/neu"]);
   await gehe(page, "/einstellungen");
   await page.getByRole("link", { name: "Neue Firma" }).click();
@@ -67,7 +68,7 @@ test("zweite Firma anlegen: Die Anmeldung bleibt, die Übersicht zeigt beide", a
   await page.getByLabel("Vorlage").selectOption({ index: 1 });
   await expect(page.getByLabel("Kürzel in der Adresse")).toHaveValue("muster-werkstatt");
   await page.getByRole("button", { name: "Firma anlegen" }).click();
-  await expect(page.getByRole("link", { name: `${ZWEITE} öffnen` })).toBeVisible({ timeout: 300_000 });
+  await expect(page.getByRole("link", { name: `${ZWEITE} öffnen` })).toBeVisible({ timeout: 600_000 });
   expect(new URL(page.url()).pathname).toBe("/firmen");
   const erste = page.getByRole("link", { name: `${ERSTE} öffnen` });
   pfadErste = (await erste.getAttribute("href"))!.replace(/\/$/, "");

@@ -56,6 +56,8 @@ describe.skipIf(!testDatabaseUrl)("Mehrere Firmen (Postgres)", () => {
     expect([in1(env).BETTER_AUTH_URL, in2(env).BETTER_AUTH_URL].map((adresse) => new URL(adresse).pathname)).toEqual(["/", "/f/zweite"]);
     // Ein Protokoll je Firma, keines weiß von der anderen
     expect(await haupt`select 1 from audit_log where new_value::text like '%der Zweiten%'`).toHaveLength(0);
+    // Viele Firmen teilen sich die Verbindungen des Datenbankservers
+    expect(in2(() => db.$client.options.max)).toBe(5);
     // Ohne Firma gibt es keine Daten, statt still die der ersten
     expect(() => db.select()).toThrow("Zugriff ohne gewählte Firma");
   });
