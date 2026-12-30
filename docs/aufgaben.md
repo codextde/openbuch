@@ -14,9 +14,11 @@ Unter **Verkauf › Aufgaben** steht, was noch zu tun ist: überfällig, heute, 
 
 - **Fällig am:** ohne Datum steht die Aufgabe ganz unten.
 - **Erinnern:** am Tag der Fälligkeit, am Tag davor, eine Woche davor (je 8 Uhr) oder zu einem eigenen Zeitpunkt. Die zuständige Person bekommt dann eine [Benachrichtigung](benachrichtigungen.md).
-- **Zuständig:** jeder Inhaber. Wer eine Aufgabe von jemand anderem bekommt, erfährt es. Die [Steuerberatung](steuerberatung.md) hat keine Aufgaben; Fragen an sie stellst du [dort](steuerberatung.md).
+- **Zuständig:** du, andere Inhaber und Mitarbeiter, die [etwas bearbeiten dürfen](rechte.md). Wer eine Aufgabe von jemand anderem bekommt, erfährt es. Die Steuerberatung hat keine Aufgaben; Fragen an sie stellst du im [Austausch](austausch.md).
 - **Kontakt:** Damit steht die Aufgabe auch in dessen [Verlauf](kontakte-verlauf.md). An einem Dokument angelegt, gehört sie zu diesem.
 - **Tags:** dieselben wie an Kontakten und Belegen.
+
+Inhaber sehen alle Aufgaben, Mitarbeiter ihre eigenen und die zu Dokumenten und Kontakten, auf die sie ein [Recht](rechte.md#aufgaben-kommentare-und-benachrichtigungen) haben.
 
 ## Abhaken und wiederfinden
 

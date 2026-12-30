@@ -8,6 +8,7 @@ import { Status } from "../../components/Status.tsx";
 import { TagList } from "../../components/TagList.tsx";
 import { formatDate, formatTime } from "../../lib/format.ts";
 import { PfadLink } from "../PfadLink.tsx";
+import { useIstInhaber, useRecht } from "../rechte/use-recht.tsx";
 import type { EintragArt, VerlaufEintrag, VerlaufStatus } from "../../server/modules/kontaktpflege/index.ts";
 
 const SYMBOL: Record<EintragArt, IconName> = {
@@ -44,7 +45,7 @@ interface VerlaufZeileProps {
 export function VerlaufZeile({ eintrag, ich, onAktion }: VerlaufZeileProps) {
   const { art, titel, detail, text, person, betrag, status, tags, tag, zeit, kommentare, geaendert } = eintrag;
   const wann = MIT_UHRZEIT.has(art) ? `${formatDate(tag)}, ${formatTime(zeit)}` : formatDate(tag);
-  const punkte = menue(eintrag, ich, onAktion);
+  const punkte = menue(eintrag, { ich, notizen: useRecht("kontakte"), inhaber: useIstInhaber() }, onAktion);
   return (
     <li className="zeitleiste-zeile">
       <span className="zeitleiste-symbol">
@@ -80,7 +81,11 @@ export function VerlaufZeile({ eintrag, ich, onAktion }: VerlaufZeileProps) {
   );
 }
 
-function menue(eintrag: VerlaufEintrag, ich: string, onAktion: (aktion: EintragAktion) => void): ActionMenuItem[] {
+function menue(
+  eintrag: VerlaufEintrag,
+  { ich, notizen, inhaber }: { ich: string; notizen: boolean; inhaber: boolean },
+  onAktion: (aktion: EintragAktion) => void,
+): ActionMenuItem[] {
   const { art, kommentierbar, taggbar, von, pfad, kommentare } = eintrag;
   const punkt = (key: EintragAktion, label: string, mehr: Partial<ActionMenuItem> = {}): ActionMenuItem => ({
     key,
@@ -88,7 +93,7 @@ function menue(eintrag: VerlaufEintrag, ich: string, onAktion: (aktion: EintragA
     onSelect: () => onAktion(key),
     ...mehr,
   });
-  const eigenes = art === "notiz" || (art === "kommentar" && von === ich);
+  const eigenes = art === "notiz" ? notizen : art === "kommentar" && von === ich;
   return [
     ...(eigenes ? [punkt("aendern", "Ändern")] : []),
     ...(art === "aufgabe" ? [punkt("oeffnen", "Wieder öffnen")] : []),
@@ -96,7 +101,7 @@ function menue(eintrag: VerlaufEintrag, ich: string, onAktion: (aktion: EintragA
     ...(kommentierbar && art !== "aufgabe" && art !== "unterlage" ? [punkt("aufgabe", "Aufgabe dazu")] : []),
     ...(taggbar ? [punkt("tags", "Tags")] : []),
     ...(art === "unterlage" && pfad ? [{ key: "laden", label: "Herunterladen", href: `${pfad}?download` }] : []),
-    ...(art === "notiz" || art === "kommentar" ? [punkt("loeschen", "Löschen", { danger: true, trenner: true })] : []),
+    ...((art === "notiz" && notizen) || (art === "kommentar" && (eigenes || inhaber)) ? [punkt("loeschen", "Löschen", { danger: true, trenner: true })] : []),
   ];
 }
 

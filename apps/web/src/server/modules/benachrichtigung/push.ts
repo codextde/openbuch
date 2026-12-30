@@ -185,7 +185,7 @@ export async function versendePush(jetzt = new Date(), senden: Senden = fetch): 
     .where(and(b.pushOffen, lt(b.erstelltAt, sql`now() - ${HOECHSTENS}`)));
   const offen = await db.selectDistinct({ id: b.userId }).from(b).where(and(b.pushOffen));
   if (offen.length === 0) return 0;
-  const erlaubt = new Set((await personen()).map(({ id }) => id));
+  const erlaubt = new Map((await personen()).map((person) => [person.id, person]));
   const { hour } = berlinDateHour(jetzt);
   // let: Zahl der Geräte, die etwas bekommen haben
   let erreicht = 0;
@@ -198,8 +198,11 @@ export async function versendePush(jetzt = new Date(), senden: Senden = fetch): 
       .set({ pushOffen: false })
       .where(and(eq(b.userId, id), b.pushOffen))
       .returning({ titel: b.titel, text: b.text, pfad: b.pfad, erstelltAt: b.erstelltAt });
-    if (!erlaubt.has(id)) continue;
-    const mitteilungen = zeilen.toSorted((x, y) => x.erstelltAt.getTime() - y.erstelltAt.getTime()).map(({ erstelltAt: _, ...mitteilung }) => mitteilung);
+    const mitteilungen = zeilen
+      .filter(({ pfad }) => erlaubt.get(id)?.oeffnet(pfad))
+      .toSorted((x, y) => x.erstelltAt.getTime() - y.erstelltAt.getTime())
+      .map(({ erstelltAt: _, ...mitteilung }) => mitteilung);
+    if (mitteilungen.length === 0) continue;
     erreicht += (await anPerson(id, zusammen(mitteilungen), senden)).erreicht;
   }
   return erreicht;

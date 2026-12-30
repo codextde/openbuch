@@ -1,5 +1,7 @@
 import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import type { Rechte } from "../../../openbuch/rechte/bereiche.ts";
+import { betrachter } from "../../rechte/betrachter.ts";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 
 /* Neuigkeiten von den Konten: einmal je Umsatz, nach den Grenzen jeder Person, nie zu Löhnen (Postgres). Alle Daten sind erfunden */
@@ -31,7 +33,8 @@ describe.skipIf(!testDatabaseUrl)("Meldungen zu den Konten (Postgres)", () => {
       await sql`insert into bank_transactions (bank_account_id, import_id, booking_date, amount, counterparty_name, counterparty_iban, purpose, type, dedup_hash)
       values (${kontoId}, ${importId}, ${tag}, ${betrag}, ${name}, ${iban}, ${zweck}, ${typ}, ${crypto.randomUUID()}) returning id`
     )[0]!.id as string;
-  const titel = async (person = LENA) => (await b.ladeBenachrichtigungen(person)).map((n) => n.titel.replaceAll("\u00a0", " ")).sort();
+  const titel = async (person = LENA) =>
+    (await b.ladeBenachrichtigungen(betrachter({ id: person, role: "inhaber" }))).map((n) => n.titel.replaceAll("\u00a0", " ")).sort();
   const wahl = async (werte: Partial<Awaited<ReturnType<typeof b.wahlFuerFormular>>>, person = LENA) =>
     b.speichereWahl(person, { ...(await b.wahlFuerFormular(person)), ...werte });
   const inApp = { app: true, mail: false, push: false };
@@ -69,7 +72,9 @@ describe.skipIf(!testDatabaseUrl)("Meldungen zu den Konten (Postgres)", () => {
     await b.meldeGeld(HEUTE);
     expect(await titel()).toEqual(["119,00 € eingegangen von Beispiel GmbH", "238,00 € eingegangen von Muster KG"]);
     expect(await titel(OLE)).toEqual(["238,00 € eingegangen von Muster KG"]);
-    expect((await b.ladeBenachrichtigungen(LENA)).map((n) => n.pfad)).toContain(`/bank?konto=${konto}&filter=alle&umsatz=${id}#umsatz-panel`);
+    expect((await b.ladeBenachrichtigungen(betrachter({ id: LENA, role: "inhaber" }))).map((n) => n.pfad)).toContain(
+      `/bank?konto=${konto}&filter=alle&umsatz=${id}#umsatz-panel`,
+    );
   });
 
   it("schweigt über Löhne, eigene Umbuchungen, private Konten und alte Umsätze", async () => {
@@ -133,6 +138,22 @@ describe.skipIf(!testDatabaseUrl)("Meldungen zu den Konten (Postgres)", () => {
     await b.meldeGeld(HEUTE);
     await b.meldeGeld("2026-12-30");
     expect(await titel()).toEqual(["Testbank liefert keine Umsätze"]);
+  });
+
+  it("meldet Mitarbeitern Umsätze nur mit dem Recht „Bank“ und gestörte Zugänge nur Inhabern", async () => {
+    const jan = "nutzer-jan";
+    await sql`insert into "user" (id, name, email, role) values (${jan}, 'Jan Muster', 'jan@example.invalid', 'mitarbeiter')`;
+    await sql`insert into openbuch_rechte (user_id, bereich, stufe) values (${jan}, 'belege', 'bearbeiten')`;
+    await umsatz({ betrag: 119_00 });
+    await b.meldeGeld(HEUTE);
+    await sql`insert into openbuch_rechte (user_id, bereich, stufe) values (${jan}, 'bank', 'lesen')`;
+    await umsatz({ betrag: 238_00 });
+    await b.meldeGeld(HEUTE);
+    expect(await sql`select titel from openbuch_benachrichtigungen where user_id = ${jan}`).toMatchObject([{ titel: expect.stringContaining("238,00") }]);
+    const arten = (rechte: Rechte) => b.artenFuer(betrachter({ id: jan, role: "mitarbeiter", rechte }));
+    expect(arten({ bank: "bearbeiten" })).toEqual(["aufgabe", "erinnerung", "kommentar", "eingang", "ausgang", "karte", "ruecklastschrift", "stand"]);
+    // Wer nirgends bearbeitet, bekommt keine Aufgaben
+    expect(arten({ belege: "lesen" })).toEqual(["kommentar"]);
   });
 
   it("nimmt als Grenze nur ganze Cent", async () => {

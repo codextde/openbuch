@@ -27,7 +27,6 @@ import type { Rolle } from "../lib/rollen.ts";
 import { modeForRedirect } from "../lib/theme.ts";
 import { anzeigeStand } from "../lib/anmeldestatus.ts";
 import { merkeSsoKonto, vergissSsoKonto } from "../lib/sso-erneuerung.ts";
-import { InhaberKontext } from "../openbuch/inhaber.ts";
 import { meldeGeraetAb } from "../openbuch/benachrichtigung/geraet.ts";
 import { Glocke } from "../openbuch/benachrichtigung/Glocke.tsx";
 import { SsoErneuerungStatus } from "../components/SsoErneuerungStatus.tsx";
@@ -272,7 +271,7 @@ function AppLayout() {
           <div className="nav-werkzeuge">
             {suche && <NavSearch onOpen={() => setPaletteOpen(true)} />}
             <PrivatSchalter />
-            {inhaber && <Glocke />}
+            <Glocke />
           </div>
           <button
             ref={toggle}
@@ -300,9 +299,7 @@ function AppLayout() {
           <NurLeseHinweis />
           <NurLesenHinweis user={user} />
           <SsoErneuerungStatus />
-          <InhaberKontext.Provider value={inhaber}>
-            <ImAppLayout.Provider value>{wechseltSeite ? <SeitenLaden /> : <Outlet />}</ImAppLayout.Provider>
-          </InhaberKontext.Provider>
+          <ImAppLayout.Provider value>{wechseltSeite ? <SeitenLaden /> : <Outlet />}</ImAppLayout.Provider>
         </main>
         {suche && (
           <CommandPalette

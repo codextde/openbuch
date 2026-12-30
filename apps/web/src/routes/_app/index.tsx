@@ -53,20 +53,21 @@ import styles from "../../styles/uebersicht.css?url";
 
 export const Route = createFileRoute("/_app/")({
   loader: async () => {
-    const [vat, invoices, backup, mindestbestand, angebote, dauerbelegPreise, karten, erinnerungen, austausch, laufend, zahlungshinweise, aufgaben] = await Promise.all([
-      getOverview(),
-      getInvoiceSummary(),
-      getBackupStatus(),
-      getMindestbestandWarnung(),
-      getExpiringQuotes(),
-      getDauerbelegPreise(),
-      getOverviewCards(),
-      getErinnerungenAnzahl(),
-      getAustauschStand(),
-      getLaufendeVoranmeldung(),
-      getZahlungshinweise(),
-      holeAufgabenKarte({ data: { stand: "offen" } }),
-    ]);
+    const [vat, invoices, backup, mindestbestand, angebote, dauerbelegPreise, karten, erinnerungen, austausch, laufend, zahlungshinweise, aufgaben] =
+      await Promise.all([
+        getOverview(),
+        getInvoiceSummary(),
+        getBackupStatus(),
+        getMindestbestandWarnung(),
+        getExpiringQuotes(),
+        getDauerbelegPreise(),
+        getOverviewCards(),
+        getErinnerungenAnzahl(),
+        getAustauschStand(),
+        getLaufendeVoranmeldung(),
+        getZahlungshinweise(),
+        holeAufgabenKarte({ data: { stand: "offen" } }),
+      ]);
     return { ...vat, invoices, backup, mindestbestand, angebote, dauerbelegPreise, karten, erinnerungen, austausch, laufend, zahlungshinweise, aufgaben };
   },
   head: () => ({ meta: [{ title: tabTitel("Übersicht") }], links: [diagramm, styles].map((href) => ({ rel: "stylesheet", href })) }),

@@ -127,7 +127,8 @@ export async function meldeGeld(heute: string): Promise<void> {
     // Zwei Läufe zugleich sähen dieselben Umsätze als neu
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended('openbuch:benachrichtigung-geld', 0))`);
     const umsaetze = await neueUmsaetze(tx, heute);
-    const empfaenger = await personen(tx);
+    const alle = await personen(tx);
+    const empfaenger = alle.filter(({ sieht }) => sieht("bank"));
     for (const { id } of empfaenger) {
       const wahl = await ladeWahl(id, tx);
       await meldeUmsaetze(tx, id, wahl, umsaetze);
@@ -136,7 +137,7 @@ export async function meldeGeld(heute: string): Promise<void> {
     for (const { bank, grund, seit, schluessel } of abrufe) {
       await benachrichtige(
         tx,
-        empfaenger.map(({ id }) => id),
+        alle.map(({ id }) => id),
         { art: "abruf", schluessel: schluessel.at(-1)!, titel: `${bank} ${STOCKT[grund]}`, text: `Seit ${datumDeutsch(seit)}.`, pfad: "/bank/verbindungen" },
       );
     }

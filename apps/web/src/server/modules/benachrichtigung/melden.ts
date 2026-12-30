@@ -1,7 +1,9 @@
-import { and, count, desc, eq, isNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, or, sql } from "drizzle-orm";
 import { type BenachrichtigungArt, wegeVon } from "../../../openbuch/benachrichtigung/arten.ts";
 import { db, type Db, type Tx } from "../../db/index.ts";
 import { benachrichtigungen as b } from "../../db/openbuch/benachrichtigung.ts";
+import type { Betrachter } from "../../rechte/betrachter.ts";
+import { personen } from "./personen.ts";
 import { ladeWahl } from "./wahl.ts";
 
 export interface Meldung {
@@ -10,7 +12,7 @@ export interface Meldung {
   schluessel: string;
   titel: string;
   text?: string;
-  /** Seite in OpenBuch, die es zeigt */
+  /** Seite in OpenBuch, die es zeigt; nur wer sie öffnen darf, erfährt davon */
   pfad: string;
 }
 
@@ -21,7 +23,8 @@ const kurz = (text: string, laenge: number) => (text.length > laenge ? `${text.s
  * (versand.ts). In der Transaktion des Aufrufers: Scheitert sein Schritt, erfährt niemand davon.
  */
 export async function benachrichtige(q: Db | Tx, empfaenger: readonly string[], { art, schluessel, titel, text = "", pfad }: Meldung): Promise<void> {
-  for (const userId of new Set(empfaenger)) {
+  const erlaubt = (await personen(q)).filter((person) => empfaenger.includes(person.id) && person.oeffnet(pfad));
+  for (const { id: userId } of erlaubt) {
     const wege = wegeVon((await ladeWahl(userId, q)).wege, art);
     if (!wege.app && !wege.mail && !wege.push) continue;
     await q
@@ -44,21 +47,23 @@ export async function benachrichtige(q: Db | Tx, empfaenger: readonly string[], 
 /** So viele zeigt die Seite; ältere als 90 Tage löscht der Lauf */
 const LISTE_MAX = 100;
 
-export async function ladeBenachrichtigungen(userId: string, limit = LISTE_MAX) {
-  return db
+/** Was jemand nicht mehr öffnen darf, weil er ein Recht verloren hat, fehlt auch in der Liste */
+export async function ladeBenachrichtigungen({ id, oeffnet }: Betrachter) {
+  const zeilen = await db
     .select({ id: b.id, art: b.art, titel: b.titel, text: b.text, pfad: b.pfad, erstelltAt: b.erstelltAt, gelesenAt: b.gelesenAt })
     .from(b)
-    .where(and(eq(b.userId, userId), b.inApp))
+    .where(and(eq(b.userId, id), b.inApp))
     .orderBy(desc(b.erstelltAt), desc(b.id))
-    .limit(limit);
+    .limit(LISTE_MAX);
+  return zeilen.filter(({ pfad }) => oeffnet(pfad));
 }
 
-export async function ungelesen(userId: string): Promise<number> {
-  const [stand] = await db
-    .select({ n: count() })
+export async function ungelesen({ id, oeffnet }: Betrachter): Promise<number> {
+  const zeilen = await db
+    .select({ pfad: b.pfad })
     .from(b)
-    .where(and(eq(b.userId, userId), b.inApp, isNull(b.gelesenAt)));
-  return stand?.n ?? 0;
+    .where(and(eq(b.userId, id), b.inApp, isNull(b.gelesenAt)));
+  return zeilen.filter(({ pfad }) => oeffnet(pfad)).length;
 }
 
 /** Eine oder alle als gelesen; nur die eigenen */

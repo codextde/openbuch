@@ -11,6 +11,7 @@ import { useAction } from "../../lib/use-action.ts";
 import { entferneAufgabe, hakeAufgabeAb } from "../../server/functions/kontaktpflege.ts";
 import type { Aufgabe } from "../../server/modules/kontaktpflege/index.ts";
 import { PfadLink } from "../PfadLink.tsx";
+import { useRecht } from "../rechte/use-recht.tsx";
 import { KommentarDialog } from "../verlauf/Kommentare.tsx";
 import { AufgabeDialog } from "./AufgabeDialog.tsx";
 import { faelligText } from "./faellig.ts";
@@ -100,6 +101,7 @@ function Zeile({ aufgabe, heute, ohne, busy, onUmschalten, onOeffnen }: ZeilePro
     { key: "kommentare", label: kommentare > 0 ? `Kommentare (${kommentare})` : "Kommentieren", onSelect: () => onOeffnen("kommentare") },
     { key: "loeschen", label: "Löschen", danger: true, trenner: true, onSelect: () => onOeffnen("loeschen") },
   ];
+  const kontakte = useRecht("kontakte", "lesen");
   const ueberfaellig = erledigtAt === null && faelligAm !== null && faelligAm < heute;
   return (
     <li className={erledigtAt ? "aufgabe erledigt" : "aufgabe"}>
@@ -119,11 +121,15 @@ function Zeile({ aufgabe, heute, ohne, busy, onUmschalten, onOeffnen }: ZeilePro
             faelligAm && <span className={ueberfaellig ? "aufgabe-ueberfaellig" : undefined}>{faelligText(faelligAm, heute)}</span>
           )}
           {!erledigtAt && zustaendigName && <span>{zustaendigName}</span>}
-          {ohne === undefined && contactId && (
-            <Link to="/kontakte/$id" params={{ id: contactId }}>
-              {kontakt}
-            </Link>
-          )}
+          {ohne === undefined &&
+            contactId &&
+            (kontakte ? (
+              <Link to="/kontakte/$id" params={{ id: contactId }}>
+                {kontakt}
+              </Link>
+            ) : (
+              <span>{kontakt}</span>
+            ))}
           {ohne !== "beleg" && beleg && <PfadLink pfad={beleg.pfad}>{beleg.titel}</PfadLink>}
           {kommentare > 0 && (
             <button type="button" className="zeitleiste-kommentare" onClick={() => onOeffnen("kommentare")}>

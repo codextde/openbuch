@@ -1,6 +1,7 @@
 import { berlinInstant } from "@haben/core";
 import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { betrachter } from "../../rechte/betrachter.ts";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 import { type OutgoingMail, setMailTransportForTests } from "../mail/transport.ts";
 
@@ -8,6 +9,7 @@ import { type OutgoingMail, setMailTransportForTests } from "../mail/transport.t
 
 const LENA = "nutzer-lena";
 const OLE = "nutzer-ole";
+const lena = betrachter({ id: LENA, role: "inhaber" });
 
 describe.skipIf(!testDatabaseUrl)("Benachrichtigungen (Postgres)", () => {
   let sql: postgres.Sql;
@@ -67,15 +69,15 @@ describe.skipIf(!testDatabaseUrl)("Benachrichtigungen (Postgres)", () => {
     await melde("a");
     await melde("a");
     await melde("b", [LENA], "portal");
-    expect((await b.ladeBenachrichtigungen(LENA)).map((n) => n.titel).sort()).toEqual(["Neues a", "Neues b"]);
+    expect((await b.ladeBenachrichtigungen(lena)).map((n) => n.titel).sort()).toEqual(["Neues a", "Neues b"]);
     expect(await sql`select count(*)::int as n from openbuch_benachrichtigungen where mail_offen`).toEqual([{ n: 1 }]);
     await wahl({ wege: { portal: { app: false, mail: false, push: false } } });
     await melde("c", [LENA], "portal");
-    expect(await b.ungelesen(LENA)).toBe(2);
+    expect(await b.ungelesen(lena)).toBe(2);
     await b.setzeGelesen(OLE, null);
-    expect(await b.ungelesen(LENA)).toBe(2);
+    expect(await b.ungelesen(lena)).toBe(2);
     await b.setzeGelesen(LENA, null);
-    expect(await b.ungelesen(LENA)).toBe(0);
+    expect(await b.ungelesen(lena)).toBe(0);
   });
 
   it("sammelt E-Mails: höchstens eine in einer Viertelstunde, dann alles zusammen", async () => {
@@ -136,6 +138,6 @@ describe.skipIf(!testDatabaseUrl)("Benachrichtigungen (Postgres)", () => {
     await melde("neu");
     await sql`update openbuch_benachrichtigungen set erstellt_at = now() - interval '91 days' where schluessel = 'alt'`;
     await b.raeumeAuf();
-    expect((await b.ladeBenachrichtigungen(LENA)).map((n) => n.titel)).toEqual(["Neues neu"]);
+    expect((await b.ladeBenachrichtigungen(lena)).map((n) => n.titel)).toEqual(["Neues neu"]);
   });
 });

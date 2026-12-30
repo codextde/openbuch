@@ -12,6 +12,7 @@ import {
 import { db } from "../../db/index.ts";
 import { angebotsStaende, listInvoicesByIds } from "../rechnungen/index.ts";
 import { OBJEKT_SPALTE, tagsVonObjekten, type TagObjekt } from "../tags/index.ts";
+import type { Betrachter } from "../../rechte/betrachter.ts";
 import { bezugAngaben } from "./bezug.ts";
 import { type Beschreibung, beschreibe, type Daten, type EintragArt } from "./verlauf-texte.ts";
 import { eintraegeCte } from "./verlauf-quellen.ts";
@@ -85,31 +86,31 @@ function bedingungen({ tags, nach }: VerlaufFilter): SQL {
   return sql`${mitTag} and ${danach}`;
 }
 
-export async function ladeVerlauf(contactId: string, filter: VerlaufFilter, heute: string): Promise<Verlauf> {
+export async function ladeVerlauf(wer: Betrachter, contactId: string, filter: VerlaufFilter, heute: string): Promise<Verlauf> {
   const gruppen = filter.gruppe ? [filter.gruppe] : VERLAUF_GRUPPEN_LISTE;
   const [zeilen, anzahl] = await Promise.all([
-    db.execute<Zeile>(sql`${eintraegeCte(contactId, gruppen)}
+    db.execute<Zeile>(sql`${eintraegeCte(wer, contactId, gruppen)}
       select gruppe, art, id, tag::text as tag, zeit::text as zeit, daten from eintraege where ${bedingungen(filter)}
       order by eintraege.tag desc, eintraege.zeit desc, eintraege.id desc limit ${VERLAUF_SEITE + 1}`),
-    filter.nach ? null : zaehle(contactId),
+    filter.nach ? null : zaehle(wer, contactId),
   ]);
   const seite = [...zeilen].slice(0, VERLAUF_SEITE);
   return {
-    eintraege: await ausgestalten(seite, heute),
+    eintraege: await ausgestalten(wer, seite, heute),
     weiter: zeilen.length > VERLAUF_SEITE ? stelleVon(seite.at(-1)!) : null,
     anzahl,
   };
 }
 
-async function zaehle(contactId: string): Promise<Partial<Record<VerlaufGruppe, number>>> {
+async function zaehle(wer: Betrachter, contactId: string): Promise<Partial<Record<VerlaufGruppe, number>>> {
   const zeilen = await db.execute<{ gruppe: VerlaufGruppe; n: number }>(
-    sql`${eintraegeCte(contactId, VERLAUF_GRUPPEN_LISTE)} select gruppe, count(*)::int as n from eintraege group by gruppe`,
+    sql`${eintraegeCte(wer, contactId, VERLAUF_GRUPPEN_LISTE)} select gruppe, count(*)::int as n from eintraege group by gruppe`,
   );
   return Object.fromEntries(zeilen.map(({ gruppe, n }) => [gruppe, n]));
 }
 
 /** Titel, Status, Tags und Kommentare zu den Zeilen einer Seite */
-async function ausgestalten(zeilen: readonly Zeile[], heute: string): Promise<VerlaufEintrag[]> {
+async function ausgestalten({ intern }: Betrachter, zeilen: readonly Zeile[], heute: string): Promise<VerlaufEintrag[]> {
   const ids = zeilen.map(({ id }) => id);
   const idsVon = (art: EintragArt) => zeilen.filter((zeile) => zeile.art === art).map(({ id }) => id);
   const kommentierte = zeilen.flatMap(({ art, daten }) => (art === "kommentar" ? (bezugDesKommentars(daten) ?? []) : []));
@@ -117,7 +118,7 @@ async function ausgestalten(zeilen: readonly Zeile[], heute: string): Promise<Ve
     idsVon("rechnung").length > 0 ? listInvoicesByIds(heute, idsVon("rechnung")) : [],
     angebotsStaende(idsVon("angebot"), heute),
     tagsVonObjekten(ids),
-    zaehleKommentare(ids),
+    intern ? zaehleKommentare(ids) : new Map<string, number>(),
     bezugAngaben(kommentierte),
   ]);
   const rechnung = new Map(rechnungen.map((r) => [r.id, r]));
@@ -153,7 +154,7 @@ async function ausgestalten(zeilen: readonly Zeile[], heute: string): Promise<Ve
       zeit: new Date(zeit),
       tags: tags.get(id) ?? [],
       kommentare: kommentare.get(id) ?? 0,
-      kommentierbar: istKommentierbar(art) ? { art, id } : null,
+      kommentierbar: intern && istKommentierbar(art) ? { art, id } : null,
       taggbar: TAG_ART[art] ?? null,
     };
   });

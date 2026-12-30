@@ -1,9 +1,10 @@
 import { inCents } from "@haben/core";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { BENACHRICHTIGUNG_ARTEN, wegeVon } from "../../../openbuch/benachrichtigung/arten.ts";
+import { BENACHRICHTIGUNG_ARTEN, type BenachrichtigungArt, BENACHRICHTIGUNGEN, wegeVon } from "../../../openbuch/benachrichtigung/arten.ts";
 import { db, type Db, type Tx } from "../../db/index.ts";
 import { benachrichtigungWahl as w } from "../../db/openbuch/benachrichtigung.ts";
+import type { Betrachter } from "../../rechte/betrachter.ts";
 
 /** Was jede Person wie erfahren will. Eine eigene Wahl ist keine Geschäftsangabe und steht nicht im Änderungsprotokoll */
 
@@ -54,6 +55,9 @@ export async function speichereWahl(userId: string, eingabe: Wahl): Promise<void
     .values({ id: userId, ...wahl })
     .onConflictDoUpdate({ target: w.id, set: wahl });
 }
+
+/** Wovon eine Person erfahren kann: nur, was sie auch öffnen darf */
+export const artenFuer = ({ oeffnet }: Betrachter): BenachrichtigungArt[] => BENACHRICHTIGUNG_ARTEN.filter((art) => oeffnet(BENACHRICHTIGUNGEN[art].seite));
 
 /** Für die Einstellungen: jede Art mit den Wegen, die gerade gelten */
 export async function wahlFuerFormular(userId: string): Promise<Wahl> {

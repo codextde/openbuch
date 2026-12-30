@@ -12,6 +12,7 @@ import { nachPruefung } from "../../lib/felder-pruefen.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { holeAufgabenFormular, speichereAufgabe } from "../../server/functions/kontaktpflege.ts";
 import type { Aufgabe } from "../../server/modules/kontaktpflege/index.ts";
+import { useRecht } from "../rechte/use-recht.tsx";
 import { type Bezug, MAX_AUFGABE_TEXT, MAX_AUFGABE_TITEL } from "../verlauf/arten.ts";
 import { ERINNERUNG_STUNDE, ERINNERUNGEN, type ErinnerungKey, erinnerungAm, erinnerungKey, type Zeitpunkt } from "./faellig.ts";
 
@@ -55,6 +56,17 @@ function start(aufgabe: Aufgabe | null, vorgabe: AufgabenVorgabe) {
 }
 type Stand = ReturnType<typeof start>;
 
+/** Wie siehtKontakte im Modul: Namen von Kontakten kennt auch, wer verkauft, Belege erfasst oder die Bank führt */
+function useSiehtKontakte(): boolean {
+  const [kontakte, verkauf, belege, bank] = [
+    useRecht("kontakte", "lesen"),
+    useRecht("verkauf", "lesen"),
+    useRecht("belege", "lesen"),
+    useRecht("bank", "lesen"),
+  ];
+  return kontakte || verkauf || belege || bank;
+}
+
 /** Aufgabe anlegen oder ändern, von jeder Seite aus */
 export function AufgabeDialog(props: AufgabeDialogProps) {
   const { aufgabe, vorgabe = {}, onClose, onGespeichert } = props;
@@ -63,6 +75,7 @@ export function AufgabeDialog(props: AufgabeDialogProps) {
   const speichere = useServerFn(speichereAufgabe);
   const [auswahl, setAuswahl] = useState<Auswahl | null>(null);
   const [stand, setStand] = useState(() => start(aufgabe, vorgabe));
+  const kontakte = useSiehtKontakte();
   const setze = (neu: Partial<Stand>) => setStand((alt) => ({ ...alt, ...neu }));
 
   useEffect(() => {
@@ -106,7 +119,7 @@ export function AufgabeDialog(props: AufgabeDialogProps) {
             )}
           </Field>
           <FristFelder stand={stand} setze={setze} />
-          <WerUndWozu stand={stand} setze={setze} auswahl={auswahl} mitKontakt={!beleg} kontaktName={aufgabe?.kontakt ?? vorgabe.kontakt?.name} />
+          <WerUndWozu stand={stand} setze={setze} auswahl={auswahl} mitKontakt={!beleg && kontakte} kontaktName={aufgabe?.kontakt ?? vorgabe.kontakt?.name} />
           <Field label="Tags">
             {(control) => <TagCombobox {...control} tags={auswahl?.tags ?? []} value={stand.tags} onChange={(tags) => setze({ tags })} />}
           </Field>

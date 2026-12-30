@@ -11,6 +11,7 @@ import { useFokusNachSperre } from "../../lib/use-fokus-nach-sperre.ts";
 import { saveContactNote } from "../../server/functions/contact-notes.ts";
 import type { holeKontaktpflege } from "../../server/functions/kontaktpflege.ts";
 import { AufgabeDialog } from "../aufgaben/AufgabeDialog.tsx";
+import { useIntern, useRecht } from "../rechte/use-recht.tsx";
 import { DateienAblegen } from "../unterlagen/DateienAblegen.tsx";
 import { useAblage } from "../unterlagen/use-ablage.ts";
 import { AufgabenListe } from "../aufgaben/AufgabenListe.tsx";
@@ -36,6 +37,8 @@ interface KontaktVerlaufProps {
 /** Verlauf eines Kontakts: oben schreiben, darunter was zu tun ist, dann alles, was war */
 export function KontaktVerlauf({ kontakt, pflege, onGeaendert, imBlatt = false }: KontaktVerlaufProps) {
   const { verlauf, aufgaben, vorschlaege, tags, ich, heute } = pflege;
+  const intern = useIntern();
+  const schreibt = useRecht("kontakte");
   const stand = useVerlauf(kontakt.id, verlauf);
   const [neueAufgabe, setNeueAufgabe] = useState(false);
   const { auswahl, waehle } = stand;
@@ -47,16 +50,18 @@ export function KontaktVerlauf({ kontakt, pflege, onGeaendert, imBlatt = false }
   }, [angesprungen]);
   return (
     <div className="stack">
-      <NeueNotiz contactId={kontakt.id} heute={pflege.heute} onGeaendert={onGeaendert} imBlatt={imBlatt} />
-      <section className="stack-klein" aria-labelledby={`zu-tun-${kontakt.id}`}>
-        <div className="aufgaben-kopf">
-          <h3 id={`zu-tun-${kontakt.id}`}>Zu tun</h3>
-          <AddButton onClick={() => setNeueAufgabe(true)}>Aufgabe</AddButton>
-        </div>
-        {aufgaben.length === 0 && vorschlaege.length === 0 && <p className="small muted">Nichts offen.</p>}
-        <AufgabenListe aufgaben={aufgaben} heute={heute} ohne="kontakt" onGeaendert={onGeaendert} />
-        <Vorschlaege vorschlaege={vorschlaege} heute={heute} onGeaendert={onGeaendert} />
-      </section>
+      {schreibt && <NeueNotiz contactId={kontakt.id} heute={pflege.heute} onGeaendert={onGeaendert} imBlatt={imBlatt} />}
+      {intern && (
+        <section className="stack-klein" aria-labelledby={`zu-tun-${kontakt.id}`}>
+          <div className="aufgaben-kopf">
+            <h3 id={`zu-tun-${kontakt.id}`}>Zu tun</h3>
+            <AddButton onClick={() => setNeueAufgabe(true)}>Aufgabe</AddButton>
+          </div>
+          {aufgaben.length === 0 && vorschlaege.length === 0 && <p className="small muted">Nichts offen.</p>}
+          <AufgabenListe aufgaben={aufgaben} heute={heute} ohne="kontakt" onGeaendert={onGeaendert} />
+          <Vorschlaege vorschlaege={vorschlaege} heute={heute} onGeaendert={onGeaendert} />
+        </section>
+      )}
       <Zeitleiste kontakt={kontakt} ich={ich} tags={tags} stand={stand} onGeaendert={onGeaendert} />
       {neueAufgabe && <AufgabeDialog aufgabe={null} vorgabe={{ kontakt }} onClose={() => setNeueAufgabe(false)} onGespeichert={onGeaendert} />}
     </div>

@@ -49,6 +49,17 @@ Je Bereich wählst du **Kein Zugriff**, **Ansehen** oder **Bearbeiten**. Was sic
 
 Seiten ohne Recht stehen nicht im Menü und öffnen sich nicht; die Schnellsuche findet nur, was der Zugang sehen darf. Knöpfe, für die ein zweites Recht nötig ist, fehlen: **Rest ausbuchen** an der Rechnung braucht „Bank“, das Lastschriftmandat am Kontakt „Überweisungen und Lastschriften“. Eine Vorlage für Dauerbelege oder wiederkehrende Rechnungen öffnet sich ohne das Recht zum Buchen oder Abschließen nur zum Ansehen. Entscheidend ist der Server: Er prüft jede Anfrage.
 
+## Aufgaben, Kommentare und Benachrichtigungen
+
+Sie haben keinen eigenen Bereich; jeder sieht davon, was zu seinen Rechten passt:
+
+- **[Aufgaben](aufgaben.md)** bekommt, wer in mindestens einem Bereich bearbeitet. Neben den eigenen und selbst angelegten sieht er die an Dokumenten und Kontakten, die er öffnen darf. Hängt seine Aufgabe an einem Kontakt, den er nicht sehen darf, fehlt der Name des Kontakts.
+- **[Kommentare](kontakte-verlauf.md#kommentare)** sieht, wer das Dokument sieht. Fremde löscht nur ein Inhaber.
+- **[Benachrichtigungen](benachrichtigungen.md)** kommen nur zu Seiten, die der Zugang öffnen darf: Bewegungen auf den Konten mit „Bank“, Störungen beim Abruf nur an Inhaber.
+- Der **[Verlauf](kontakte-verlauf.md)** am Kontakt zeigt Angebote und Rechnungen mit „Angebote und Rechnungen“, Belege von Lieferanten mit „Belege erfassen“.
+
+Die Steuerberatung und **Angebote und Rechnungen** sehen Aufgaben und Kommentare nie, auch nicht mit zusätzlichen Rechten. Fragen an die Steuerberatung stellst du im [Austausch](austausch.md).
+
 ## Lohn in anderen Bereichen
 
 Was jemand verdient, sieht nur, wer das Recht **Lohn** hat. Ohne es fehlt in Buchungen, Kontenblättern, Suche und Exporten der Name, etwa „Lohn Mai 2026“ statt „Lohn Mai 2026 · Jan Muster“; der Betrag der Buchung bleibt sichtbar. Das Jahresarchiv enthält dann keine Lohntabellen, und im Änderungsprotokoll darin fehlen die Zeilen dazu. Angaben zu Zugängen, Einladungen und die Steuernummer des Inhabers stehen nur im Archiv, das ein Inhaber herunterlädt. Das gilt auch für die Steuerberatung.

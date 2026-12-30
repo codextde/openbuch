@@ -39,6 +39,7 @@ export function InvoiceEditorHead({ editor, preview, onCopy }: { editor: Invoice
   } = editor;
   // „vertrieb“ schreibt Angebote fest, Rechnungen nicht (#607)
   const vertrieb = useVertrieb();
+  const mitVerlauf = useRecht("kontakte", "lesen");
   const darfFestschreiben = (useRecht("festschreiben") && !vertrieb) || quote;
   const currentSellerIssues = alreadyPaid || (!quote && kind !== "rechnung") ? sellerIssues.filter((i) => i !== "IBAN fehlt") : sellerIssues;
   const weitere = [
@@ -75,7 +76,7 @@ export function InvoiceEditorHead({ editor, preview, onCopy }: { editor: Invoice
               Festschreiben
             </button>
           )}
-          <MoreActionsMenu items={entwurfMenue(editor, onCopy, vertrieb)} />
+          <MoreActionsMenu items={entwurfMenue(editor, onCopy, mitVerlauf)} />
         </div>
       </div>
 

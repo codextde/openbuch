@@ -20,7 +20,7 @@ Unter der Liste wählt jede Person für sich, was sie auf welchem Weg erfährt:
 | Kommentare | Jemand nennt dich mit `@Name` oder antwortet, wo du schon geschrieben hast |
 | Kundenportal | Ein Kunde nimmt ein Angebot an, lehnt es ab, widerruft oder bezahlt online |
 
-Was du selbst tust, meldet OpenBuch dir nicht.
+Was du selbst tust, meldet OpenBuch dir nicht. Mitarbeiter erfahren nur, was sie auch [öffnen dürfen](rechte.md#aufgaben-kommentare-und-benachrichtigungen); für die Konten brauchen sie das Recht „Bank“, Störungen beim Abruf gehen an Inhaber.
 
 ### Von den Konten
 

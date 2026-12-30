@@ -1,9 +1,11 @@
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { invoiceTitle } from "../../../lib/invoice.ts";
-import { BELEG_ARTEN, belegPfad, type Bezug, KOMMENTAR_ARTEN, type KommentarArt } from "../../../openbuch/verlauf/arten.ts";
+import { BELEG_ARTEN, type BelegArt, belegPfad, type Bezug, KOMMENTAR_ARTEN, type KommentarArt } from "../../../openbuch/verlauf/arten.ts";
 import { db, type Db, type Tx } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
+import type { Bereich } from "../../../openbuch/rechte/bereiche.ts";
+import type { Betrachter } from "../../rechte/betrachter.ts";
 
 /** Spalte des Bezugs in openbuch_aufgaben und openbuch_kommentare, als Name des Felds in Drizzle */
 export const FELD = {
@@ -15,6 +17,20 @@ export const FELD = {
   unterlage: "contactFileId",
   aufgabe: "aufgabeId",
 } as const satisfies Record<KommentarArt, string>;
+
+/** Bereich, der einen Beleg zeigt; was dazu geschrieben wird, sieht nur, wer ihn auch sieht */
+const BEREICH = {
+  angebot: "verkauf",
+  auftragsbestaetigung: "verkauf",
+  lieferschein: "verkauf",
+  rechnung: "verkauf",
+  beleg: "belege",
+} as const satisfies Record<BelegArt, Bereich>;
+
+export const siehtBeleg = ({ sieht }: Betrachter, art: BelegArt): boolean => sieht(BEREICH[art]);
+
+/** Namen von Kontakten sieht, wer mit ihnen arbeitet, wie in deren Auswahl (contacts:getContacts) */
+export const siehtKontakte = ({ sieht }: Betrachter): boolean => (["kontakte", "verkauf", "belege", "bank"] as const).some((bereich) => sieht(bereich));
 
 export const belegBezugSchema = z.object({ art: z.enum(BELEG_ARTEN), id: z.uuid() });
 export const kommentarBezugSchema = z.object({ art: z.enum(KOMMENTAR_ARTEN), id: z.uuid() });

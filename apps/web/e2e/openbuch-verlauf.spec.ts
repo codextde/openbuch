@@ -3,6 +3,7 @@ import { zipSync } from "fflate";
 import { SESSION } from "./daten.ts";
 import { type Kontakt, kontaktAnlegen } from "./einrichtung.ts";
 import { gehe } from "./warten.ts";
+import { waehle, zugangEntfernen, zugangMitRechten } from "./zugaenge.ts";
 
 /*
  * Zeitleiste, Aufgaben, Kommentare und Unterlagen (docs/kontakte-verlauf.md, docs/aufgaben.md): am Kontakt eine Aufgabe
@@ -167,4 +168,39 @@ test("Benachrichtigungen: Beträge, Wege und Ruhezeit bleiben gespeichert", asyn
   await wahl.getByLabel("Kontostand unter").fill("");
   await speichern.click();
   await expect(wahl.getByText("Gespeichert.")).toBeVisible();
+});
+
+test("Eine Aufgabe für eine Mitarbeiterin: Glocke, abhaken, der Kontakt bleibt verborgen", async ({ page: owner, browser }) => {
+  test.setTimeout(180_000);
+  const nora = { name: "Nora Lohnfach", email: "nora.lohnfach@example.com", password: "mitarbeiter-passwort-e2e" };
+  const { context, page } = await zugangMitRechten(owner, browser, nora, "Mitarbeiter", "Lohn");
+  const kunde: Kontakt = { ...KUNDE, name: "ZZZ Verborgen GmbH" };
+  await kontaktAnlegen(owner, kunde);
+  const verlauf = owner.getByRole("region", { name: "Verlauf", exact: true });
+  await verlauf.getByRole("button", { name: "Aufgabe", exact: true }).click();
+  const neu = owner.getByRole("dialog", { name: "Neue Aufgabe" });
+  await neu.getByLabel("Aufgabe", { exact: true }).fill("Zuschlag für Samstag klären");
+  await waehle(owner, "Zuständig", nora.name);
+  await neu.getByRole("button", { name: "Aufgabe anlegen" }).click();
+  await expect(neu).toBeHidden();
+
+  await page.reload();
+  await page.getByRole("link", { name: "Benachrichtigungen, 1 ungelesen" }).click();
+  // Ohne das Recht „Bank“ gibt es zu den Konten nichts zu wählen
+  await expect(page.getByRole("group", { name: "Zusammenarbeit" })).toBeVisible();
+  await expect(page.getByLabel("Zahlungseingang ab")).toHaveCount(0);
+  await page.getByRole("link", { name: /Zuschlag für Samstag klären/ }).click();
+  const dialog = page.getByRole("dialog", { name: "Aufgabe ändern" });
+  await expect(dialog.getByLabel("Aufgabe", { exact: true })).toHaveValue("Zuschlag für Samstag klären");
+  await dialog.getByRole("button", { name: "Abbrechen" }).click();
+  await expect(page.getByText(kunde.name)).toHaveCount(0);
+  await page.getByRole("checkbox", { name: "Zuschlag für Samstag klären erledigt" }).click();
+  await expect(page.getByText("Nichts offen.")).toBeVisible();
+  await context.close();
+
+  await owner.reload();
+  await expect(verlauf.getByRole("link", { name: "Aufgabe erledigt: Zuschlag für Samstag klären" })).toBeVisible();
+  await owner.getByRole("button", { name: "Archivieren" }).click();
+  await gehe(owner, "/einstellungen?bereich=sicherheit");
+  await zugangEntfernen(owner, nora.name);
 });

@@ -14,6 +14,7 @@ type Daten = Awaited<ReturnType<typeof holeBenachrichtigungen>>;
 type Wahl = Daten["wahl"];
 
 const GRUPPEN = { arbeit: "Zusammenarbeit", geld: "Konten" } as const;
+const inGruppe = (gruppe: keyof typeof GRUPPEN) => (art: BenachrichtigungArt) => BENACHRICHTIGUNGEN[art].gruppe === gruppe;
 const STUNDEN = Array.from({ length: 24 }, (_, stunde) => ({ value: String(stunde), label: `${stunde} Uhr` }));
 const MAIL_HINWEIS = {
   ja: null,
@@ -22,7 +23,7 @@ const MAIL_HINWEIS = {
 } as const;
 
 /** Was jemand wie erfahren will; gilt nur für ihn selbst */
-export function WahlKarte({ wahl: gespeichert, adresse, mail }: Pick<Daten, "wahl" | "adresse" | "mail">) {
+export function WahlKarte({ arten, wahl: gespeichert, adresse, mail }: Pick<Daten, "arten" | "wahl" | "adresse" | "mail">) {
   const router = useRouter();
   const { busy, notice, run } = useAction();
   const speichere = useServerFn(speichereBenachrichtigungWahl);
@@ -34,6 +35,7 @@ export function WahlKarte({ wahl: gespeichert, adresse, mail }: Pick<Daten, "wah
     standUnter: grenzeFehler("standUnter", grenzen.standUnter),
     ruheBis: wahl.ruheVon !== null && wahl.ruheVon === wahl.ruheBis ? "Anfang und Ende sind gleich." : null,
   });
+  const gruppen = (Object.keys(GRUPPEN) as (keyof typeof GRUPPEN)[]).filter((gruppe) => arten.some(inGruppe(gruppe)));
   const setze = (neu: Partial<Wahl>) => setWahl((alt) => ({ ...alt, ...neu }));
   function absenden(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -48,10 +50,10 @@ export function WahlKarte({ wahl: gespeichert, adresse, mail }: Pick<Daten, "wah
       <h2 id="wahl-heading">Was du erfahren willst</h2>
       <form ref={form} noValidate className="stack" onSubmit={absenden}>
         <fieldset className="fieldset-plain stack" disabled={busy}>
-          {(Object.keys(GRUPPEN) as (keyof typeof GRUPPEN)[]).map((gruppe) => (
-            <Gruppe key={gruppe} gruppe={gruppe} wahl={wahl} onWege={(art, wege) => setze({ wege: { ...wahl.wege, [art]: wege } })} />
+          {gruppen.map((gruppe) => (
+            <Gruppe key={gruppe} gruppe={gruppe} arten={arten} wahl={wahl} onWege={(art, wege) => setze({ wege: { ...wahl.wege, [art]: wege } })} />
           ))}
-          <GeldFelder text={grenzen} onText={setGrenzen} fehler={error} />
+          {gruppen.includes("geld") && <GeldFelder text={grenzen} onText={setGrenzen} fehler={error} />}
           <MailFelder wahl={wahl} setze={setze} adresse={adresse} hinweis={MAIL_HINWEIS[mail]} />
           <Ruhezeit wahl={wahl} setze={setze} fehler={error("ruheBis")} />
         </fieldset>
@@ -66,8 +68,14 @@ export function WahlKarte({ wahl: gespeichert, adresse, mail }: Pick<Daten, "wah
   );
 }
 
-function Gruppe({ gruppe, wahl, onWege }: { gruppe: keyof typeof GRUPPEN; wahl: Wahl; onWege: (art: BenachrichtigungArt, wege: Wege) => void }) {
-  const arten = (Object.keys(BENACHRICHTIGUNGEN) as BenachrichtigungArt[]).filter((art) => BENACHRICHTIGUNGEN[art].gruppe === gruppe);
+interface GruppeProps {
+  gruppe: keyof typeof GRUPPEN;
+  arten: readonly BenachrichtigungArt[];
+  wahl: Wahl;
+  onWege: (art: BenachrichtigungArt, wege: Wege) => void;
+}
+
+function Gruppe({ gruppe, arten, wahl, onWege }: GruppeProps) {
   return (
     <div className="wahl-gruppe" role="group" aria-label={GRUPPEN[gruppe]}>
       <div className="wahl-zeile wahl-kopf" aria-hidden="true">
@@ -76,7 +84,7 @@ function Gruppe({ gruppe, wahl, onWege }: { gruppe: keyof typeof GRUPPEN; wahl: 
           <span key={weg}>{WEG_LABEL[weg]}</span>
         ))}
       </div>
-      {arten.map((art) => {
+      {arten.filter(inGruppe(gruppe)).map((art) => {
         const { label, hinweis } = BENACHRICHTIGUNGEN[art];
         const wege = wahl.wege[art] ?? BENACHRICHTIGUNGEN[art].vorgabe;
         return (

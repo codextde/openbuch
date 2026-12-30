@@ -6,18 +6,18 @@ import { useAction } from "../../lib/use-action.ts";
 import { holeBelegpflege } from "../../server/functions/kontaktpflege.ts";
 import { AufgabeDialog } from "../aufgaben/AufgabeDialog.tsx";
 import { AufgabenListe } from "../aufgaben/AufgabenListe.tsx";
-import { useInhaber } from "../inhaber.ts";
+import { useIntern } from "../rechte/use-recht.tsx";
 import type { Bezug } from "./arten.ts";
 import { Kommentare } from "./Kommentare.tsx";
 
 type Stand = Awaited<ReturnType<typeof holeBelegpflege>>;
 
 /**
- * Karte „Kommentare und Aufgaben“ am Beleg, nur für Inhaber. Sie lädt sich selbst: So braucht die Seite des Belegs nur eine
+ * Karte „Kommentare und Aufgaben“ am Beleg, nur für Zugänge der Firma. Sie lädt sich selbst: So braucht die Seite des Belegs nur eine
  * Zeile, und ein Kommentar lädt weder das PDF noch ein halb ausgefülltes Formular neu.
  */
 export function Belegpflege({ bezug, titel }: { bezug: Bezug; titel: string }) {
-  return useInhaber() ? <Karte key={bezug.id} bezug={bezug} titel={titel} /> : null;
+  return useIntern() ? <Karte key={bezug.id} bezug={bezug} titel={titel} /> : null;
 }
 
 function Karte({ bezug, titel }: { bezug: Bezug; titel: string }) {

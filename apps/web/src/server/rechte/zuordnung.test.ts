@@ -71,7 +71,7 @@ describe("Zuordnung der Server Functions und Routen zu Bereichen", () => {
     const konto = funktionen.filter(({ id }) => FUNKTIONEN[id] === "konto");
     for (const { id, middleware } of konto) {
       expect(middleware, id).toBe("authMiddleware");
-      expect(id.split(":")[0], id).toBe("eigenes-konto");
+      expect(["eigenes-konto", "benachrichtigungen"], id).toContain(id.split(":")[0]);
     }
   });
 

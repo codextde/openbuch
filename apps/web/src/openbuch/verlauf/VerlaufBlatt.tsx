@@ -9,7 +9,7 @@ import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { fokusZurueck } from "../../lib/fokus-zurueck.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { holeKontaktpflege } from "../../server/functions/kontaktpflege.ts";
-import { useInhaber } from "../inhaber.ts";
+import { useRecht } from "../rechte/use-recht.tsx";
 import { type Kontaktpflege, KontaktVerlauf } from "./KontaktVerlauf.tsx";
 
 /*
@@ -33,15 +33,15 @@ const useOffen = () =>
     () => false,
   );
 
-/** Punkt für das Menü des Editors; ohne Kunden gibt es keinen Verlauf */
-export const verlaufPunkt = ({ contactId }: { contactId: string }): ActionMenuItem[] =>
-  contactId ? [{ key: "verlauf", label: "Verlauf des Kunden", icon: "clock", onSelect: () => setzeOffen(true) }] : [];
+/** Punkt für das Menü des Editors; ohne Kunden und ohne Recht auf Kontakte gibt es keinen Verlauf */
+export const verlaufPunkt = ({ contactId }: { contactId: string }, darf: boolean): ActionMenuItem[] =>
+  darf && contactId ? [{ key: "verlauf", label: "Verlauf des Kunden", icon: "clock", onSelect: () => setzeOffen(true) }] : [];
 
 export function VerlaufBlatt({ kontakt }: { kontakt: { id: string; name: string } | undefined }) {
   const offen = useOffen();
-  const inhaber = useInhaber();
+  const kontakte = useRecht("kontakte", "lesen");
   useEffect(() => () => setzeOffen(false), []);
-  if (!offen || !kontakt || !inhaber) return null;
+  if (!offen || !kontakt || !kontakte) return null;
   return createPortal(<Blatt key={kontakt.id} kontakt={kontakt} />, document.body);
 }
 

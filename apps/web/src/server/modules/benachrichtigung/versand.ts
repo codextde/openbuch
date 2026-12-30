@@ -5,6 +5,7 @@ import { db, schema } from "../../db/index.ts";
 import { benachrichtigungen as b, benachrichtigungWahl as w } from "../../db/openbuch/benachrichtigung.ts";
 import { ssoOnly } from "../../sso-policy.ts";
 import { baseUrl, errorCause, escapeHtml, loadMailSettings, logFailure, MAIL_ACTOR, send } from "../mail/index.ts";
+import { personZu } from "./personen.ts";
 import { ladeWahl } from "./wahl.ts";
 
 /*
@@ -52,18 +53,17 @@ async function uebernehmen(userId: string): Promise<boolean> {
 }
 
 async function anPerson(userId: string): Promise<string | null> {
-  const [person] = await db
-    .select({ email: schema.user.email })
-    .from(schema.user)
-    .where(and(eq(schema.user.id, userId), isNull(schema.user.lockedAt)));
+  const person = await personZu(userId);
+  const [konto] = await db.select({ email: schema.user.email }).from(schema.user).where(eq(schema.user.id, userId));
   const offen = await db
     .update(b)
     .set({ mailOffen: false })
     .where(and(eq(b.userId, userId), b.mailOffen))
     .returning({ id: b.id, titel: b.titel, text: b.text, pfad: b.pfad, erstelltAt: b.erstelltAt });
-  if (!person || offen.length === 0) return null;
-  const zeilen = offen.toSorted((x, y) => x.erstelltAt.getTime() - y.erstelltAt.getTime());
-  const { ok, unresolved, error } = await send(MAIL_ACTOR, { kind: "benachrichtigung", to: person.email, ...nachricht(zeilen) }).catch((cause: unknown) => {
+  const erlaubt = offen.filter(({ pfad }) => person?.oeffnet(pfad));
+  if (!konto || erlaubt.length === 0) return null;
+  const zeilen = erlaubt.toSorted((x, y) => x.erstelltAt.getTime() - y.erstelltAt.getTime());
+  const { ok, unresolved, error } = await send(MAIL_ACTOR, { kind: "benachrichtigung", to: konto.email, ...nachricht(zeilen) }).catch((cause: unknown) => {
     logFailure("Benachrichtigung per E-Mail", errorCause(cause));
     return { ok: false, unresolved: undefined, error: "Die Ursache steht im Server-Log." };
   });
@@ -74,7 +74,7 @@ async function anPerson(userId: string): Promise<string | null> {
     .where(
       inArray(
         b.id,
-        offen.map(({ id }) => id),
+        erlaubt.map(({ id }) => id),
       ),
     );
   return `Benachrichtigung per E-Mail: ${error}`;

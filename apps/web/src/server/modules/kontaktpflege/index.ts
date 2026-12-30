@@ -18,10 +18,9 @@ export {
   offeneAufgabenZuBeleg,
   offeneAufgabenZuKontakt,
   setzeErledigt,
-  type Sicht,
 } from "./aufgaben.ts";
 export { aufgabenFuerKalender, aufgabenZusatz } from "./kalender.ts";
-export { belegBezugSchema, kommentarBezugSchema } from "./bezug.ts";
+export { belegBezugSchema, kommentarBezugSchema, siehtKontakte } from "./bezug.ts";
 export {
   aendereKommentar,
   type Kommentar,
@@ -29,6 +28,7 @@ export {
   kommentarSchema,
   listeKommentare,
   loescheKommentar,
+  mitleser,
   schreibeKommentar,
 } from "./kommentare.ts";
 export { type EintragArt, istStelle, ladeVerlauf, type Verlauf, type VerlaufEintrag, type VerlaufFilter, type VerlaufStatus } from "./verlauf.ts";

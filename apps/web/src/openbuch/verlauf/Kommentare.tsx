@@ -9,6 +9,7 @@ import { formatDateTime } from "../../lib/format.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { entferneKommentar, holeKommentare, sendeKommentar, speichereKommentar } from "../../server/functions/kontaktpflege.ts";
 import type { Kommentar } from "../../server/modules/kontaktpflege/index.ts";
+import { useIstInhaber } from "../rechte/use-recht.tsx";
 import { type Bezug, type KommentarArt, MAX_KOMMENTAR } from "./arten.ts";
 
 interface KommentareProps {
@@ -126,9 +127,11 @@ interface KnoepfeProps {
   onLoeschen: () => void;
 }
 
-/** Ändern kann nur, wer ihn geschrieben hat; aufräumen dürfen alle, die hier hineinsehen */
+/** Ändern kann nur, wer ihn geschrieben hat; fremde löscht der Inhaber */
 function KommentarKnoepfe({ kommentar, eigener, busy, onAendern, onLoeschen }: KnoepfeProps) {
+  const inhaber = useIstInhaber();
   const welcher = `Kommentar vom ${formatDateTime(kommentar.erstelltAt)}`;
+  if (!eigener && !inhaber) return null;
   return (
     <div className="actions">
       {eigener && (

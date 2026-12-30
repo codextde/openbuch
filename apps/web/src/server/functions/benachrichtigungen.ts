@@ -3,6 +3,7 @@ import { z } from "zod";
 import { authMiddleware } from "../middleware.ts";
 import {
   aboSchema,
+  artenFuer,
   ladeBenachrichtigungen,
   ladeGeraete,
   schalteAus,
@@ -15,31 +16,40 @@ import {
   wahlSchema,
 } from "../modules/benachrichtigung/index.ts";
 import { loadMailSettings } from "../modules/mail/index.ts";
+import { betrachter } from "../rechte/betrachter.ts";
 import { ssoOnly } from "../sso-policy.ts";
 
 /** Benachrichtigungen: jede Person sieht und stellt nur ihre eigenen */
 export const holeBenachrichtigungen = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
+    const wer = betrachter(context.user);
     const [liste, wahl, push, mailZugang] = await Promise.all([
-      ladeBenachrichtigungen(context.user.id),
+      ladeBenachrichtigungen(wer),
       wahlFuerFormular(context.user.id),
       ladeGeraete(context.user.id),
       loadMailSettings(),
     ]);
-    return { liste, wahl, push, adresse: context.user.email, mail: ssoOnly() ? ("sso" as const) : mailZugang ? ("ja" as const) : ("fehlt" as const) };
+    return {
+      liste,
+      arten: artenFuer(wer),
+      wahl,
+      push,
+      adresse: context.user.email,
+      mail: ssoOnly() ? ("sso" as const) : mailZugang ? ("ja" as const) : ("fehlt" as const),
+    };
   });
 
 export const zaehleUngelesene = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
-  .handler(async ({ context }) => ({ ungelesen: await ungelesen(context.user.id) }));
+  .handler(async ({ context }) => ({ ungelesen: await ungelesen(betrachter(context.user)) }));
 
 export const markiereGelesen = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(z.object({ id: z.uuid().nullable() }))
   .handler(async ({ data, context }) => {
     await setzeGelesen(context.user.id, data.id);
-    return { ungelesen: await ungelesen(context.user.id) };
+    return { ungelesen: await ungelesen(betrachter(context.user)) };
   });
 
 export const speichereBenachrichtigungWahl = createServerFn({ method: "POST" })

@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, useState } from "react";
 import { z } from "zod/mini";
@@ -10,6 +10,7 @@ import { nachPruefung } from "../../lib/felder-pruefen.ts";
 import { formatSize } from "../../lib/format.ts";
 import { tabTitel } from "../../lib/tab-titel.ts";
 import { useAction } from "../../lib/use-action.ts";
+import { useRecht } from "../../openbuch/rechte/use-recht.tsx";
 import { holeGeteilte, legeGeteilteAb } from "../../server/functions/teilen.ts";
 
 /** Nach dem Teilen aus einer anderen App: Beleg oder Unterlage eines Kontakts (routes/api/teilen.ts) */
@@ -34,6 +35,8 @@ function TeilenPage() {
   const lege = useServerFn(legeGeteilteAb);
   const navigate = useNavigate();
   const router = useRouter();
+  const belege = useRecht("belege");
+  const kontakte = useRecht("kontakte");
   const ablegen = (ziel: Ziel, passende: readonly { id: string }[]) =>
     void run(async () => {
       const { pfad, abgelegt, fehler } = await lege({ data: { dateien: passende.map(({ id }) => id), ziel } });
@@ -56,9 +59,7 @@ function TeilenPage() {
       )}
       {dateien.length === 0 ? (
         <section className="card">
-          <p style={{ margin: 0 }}>
-            Hier liegt nichts mehr. Teile die Dateien noch einmal oder öffne die <Link to="/belege">Belege</Link>.
-          </p>
+          <p style={{ margin: 0 }}>Hier liegt nichts mehr. Teile die Dateien noch einmal.</p>
         </section>
       ) : (
         <>
@@ -74,8 +75,8 @@ function TeilenPage() {
             </ul>
           </section>
           <div className="grid-main">
-            <AlsBeleg busy={busy} ablegen={ablegen} />
-            <ZuKontakt busy={busy} ablegen={ablegen} />
+            {belege && <AlsBeleg busy={busy} ablegen={ablegen} />}
+            {kontakte && <ZuKontakt busy={busy} ablegen={ablegen} />}
           </div>
         </>
       )}

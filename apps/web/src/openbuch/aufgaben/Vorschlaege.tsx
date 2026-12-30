@@ -6,6 +6,7 @@ import { daysUntil } from "../../lib/format.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { lehneVorschlagAb } from "../../server/functions/kontaktpflege.ts";
 import type { Vorschlag } from "../../server/modules/kontaktpflege/index.ts";
+import { useRecht } from "../rechte/use-recht.tsx";
 import { AufgabeDialog } from "./AufgabeDialog.tsx";
 
 interface VorschlaegeProps {
@@ -21,6 +22,7 @@ interface VorschlaegeProps {
 export function Vorschlaege({ vorschlaege, heute, mitKunde = false, onGeaendert }: VorschlaegeProps) {
   const router = useRouter();
   const neuLaden = onGeaendert ?? (() => router.invalidate({ sync: true }));
+  const darf = useRecht("verkauf");
   const { busy, notice, run } = useAction();
   const lehneAb = useServerFn(lehneVorschlagAb);
   const [uebernehmen, setUebernehmen] = useState<Vorschlag | null>(null);
@@ -29,7 +31,7 @@ export function Vorschlaege({ vorschlaege, heute, mitKunde = false, onGeaendert 
       await lehneAb({ data: { quoteId } });
       await neuLaden();
     });
-  if (vorschlaege.length === 0 && !notice) return null;
+  if (!darf || (vorschlaege.length === 0 && !notice)) return null;
   return (
     <div>
       <NoticeBanner notice={notice} />

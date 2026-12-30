@@ -1,10 +1,13 @@
 import { type SQL, sql } from "drizzle-orm";
+import type { Betrachter } from "../../rechte/betrachter.ts";
+import { sichtbar } from "./aufgaben.ts";
 import type { VerlaufGruppe } from "../../../openbuch/verlauf/arten.ts";
 
 /*
  * Quellen der Zeitleiste: je Art ein SELECT mit denselben Spalten (art, id, tag, zeit, daten). `tag` ist der Tag, zu dem der
  * Eintrag gehört (Rechnungsdatum, Buchungstag, Datum einer Unterlage), `zeit` ordnet innerhalb des Tages. Belege folgen dem
- * Kontakt, zu dem sie heute gehören (haben_openbuch_kontakt); der Vergleich davor lässt die Indizes greifen.
+ * Kontakt, zu dem sie heute gehören (haben_openbuch_kontakt); der Vergleich davor lässt die Indizes greifen. Was jemand nicht
+ * sehen darf, fehlt schon in der Grundlage und damit in allem, was daran hängt: Zahlungen, Mahnungen, E-Mails, Kommentare.
  */
 
 const zumKontakt = (contactId: string, tabelle: string, spalte = "contact_id") => {
@@ -14,17 +17,20 @@ const zumKontakt = (contactId: string, tabelle: string, spalte = "contact_id") =
 };
 
 /** Der Kontakt samt denen, die in ihm aufgingen, und seine Belege; davon gehen alle Quellen aus */
-const grundlage = (id: string): SQL => sql`
+const grundlage = (id: string, wer: Betrachter): SQL => {
+  const verkauf = wer.sieht("verkauf");
+  return sql`
   kette as (select ${id}::uuid as id union select a.id from openbuch_kontaktangaben a where a.zusammengefuehrt_in = ${id}),
-  angebote as materialized (select * from quotes where ${zumKontakt(id, "quotes")}),
-  auftraege as materialized (select * from order_confirmations where ${zumKontakt(id, "order_confirmations")}),
-  lieferungen as materialized (select * from delivery_notes where ${zumKontakt(id, "delivery_notes")}),
+  angebote as materialized (select * from quotes where ${verkauf} and ${zumKontakt(id, "quotes")}),
+  auftraege as materialized (select * from order_confirmations where ${verkauf} and ${zumKontakt(id, "order_confirmations")}),
+  lieferungen as materialized (select * from delivery_notes where ${verkauf} and ${zumKontakt(id, "delivery_notes")}),
   rechnungen as materialized (select id, kind, status, number, variant, document_type, issue_date, gross, currency, locked_at, created_at
-    from invoices where ${zumKontakt(id, "invoices")}),
+    from invoices where ${verkauf} and ${zumKontakt(id, "invoices")}),
   belege as materialized (select id, status, invoice_number, filename, document_date, gross, currency, uploaded_at, payment
-    from documents where ${zumKontakt(id, "documents", "supplier_contact_id")}),
+    from documents where ${wer.sieht("belege")} and ${zumKontakt(id, "documents", "supplier_contact_id")}),
   unterlagen as (select * from contact_files where contact_id = ${id}),
-  aufgaben as (select * from openbuch_aufgaben where contact_id = ${id})`;
+  aufgaben as (select * from openbuch_aufgaben where contact_id = ${id} and ${sichtbar(wer) ?? sql`true`})`;
+};
 
 const tagIn = (spalte: string) => sql.raw(`(${spalte} at time zone 'Europe/Berlin')::date`);
 
@@ -138,8 +144,19 @@ const QUELLEN: Record<VerlaufGruppe, SQL> = {
   kommentare: kommentareQuelle,
 };
 
+/** Was an keinem Beleg der Grundlage hängt und trotzdem ein Recht braucht */
+function erlaubt({ intern, sieht }: Betrachter): SQL {
+  const ohne = [
+    sieht("buchhaltung") ? null : sql`art <> 'archiv'`,
+    intern ? null : sql`gruppe <> 'kommentare'`,
+    sieht("verkauf") ? null : sql`(gruppe <> 'mails' or daten ->> 'kind' = 'belegkorrektur')`,
+    sieht("belege") ? null : sql`(gruppe <> 'mails' or daten ->> 'kind' <> 'belegkorrektur')`,
+  ].filter((bedingung) => bedingung !== null);
+  return sql.join([sql`true`, ...ohne], sql` and `);
+}
+
 /** Die CTEs der Zeitleiste; `eintraege` hat dazu die Gruppe jedes Eintrags */
-export function eintraegeCte(contactId: string, gruppen: readonly VerlaufGruppe[]): SQL {
+export function eintraegeCte(wer: Betrachter, contactId: string, gruppen: readonly VerlaufGruppe[]): SQL {
   const teile = gruppen.map((gruppe) => sql`select ${gruppe}::text as gruppe, x.* from (${QUELLEN[gruppe]}) x`);
-  return sql`with ${grundlage(contactId)}, eintraege as (${sql.join(teile, sql` union all `)})`;
+  return sql`with ${grundlage(contactId, wer)}, alle as (${sql.join(teile, sql` union all `)}), eintraege as (select * from alle where ${erlaubt(wer)})`;
 }

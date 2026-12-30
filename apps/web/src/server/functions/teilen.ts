@@ -6,6 +6,7 @@ import { authMiddleware } from "../middleware.ts";
 import { uploadDocument } from "../modules/belege/index.ts";
 import { addContactFile, listContactChoices } from "../modules/stammdaten/index.ts";
 import { unterlagePruefen } from "../office-dateien.ts";
+import { hatRecht, verlangeRecht } from "../rechte/konto.ts";
 import { sniff } from "../storage.ts";
 import { fertigerUpload, uploadsEntfernen } from "../teil-upload.ts";
 import { today } from "../today.ts";
@@ -42,7 +43,7 @@ export const holeGeteilte = createServerFn({ method: "GET" })
   .validator(uploads)
   .handler(async ({ data, context }) => {
     const dateien = await leseGeteilte(context.user.id, data);
-    const kontakte = await listContactChoices("kunde");
+    const kontakte = hatRecht(context.user, "kontakte") ? await listContactChoices("kunde") : [];
     return {
       dateien: dateien.map((datei) => ({
         id: datei.id,
@@ -67,6 +68,7 @@ export const legeGeteilteAb = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(z.object({ dateien: uploads, ziel }))
   .handler(async ({ data, context: { user } }) => {
+    verlangeRecht(user, data.ziel.art === "beleg" ? "belege" : "kontakte");
     const belege: string[] = [];
     const fehler: string[] = [];
     const ablegen = async (datei: { bytes: Uint8Array; filename: string }) => {

@@ -2,6 +2,7 @@ import { addDays } from "@haben/core";
 import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
+import { betrachter } from "../../rechte/betrachter.ts";
 import { today } from "../../today.ts";
 import { ACTOR, angebot, grundlage, type PortalModule, portalModule } from "../kundenportal/test-portal.ts";
 import { setMailTransportForTests } from "../mail/transport.ts";
@@ -10,6 +11,8 @@ import { setMailTransportForTests } from "../mail/transport.ts";
 
 const LENA = "nutzer-lena";
 const OLE = "nutzer-ole";
+const lena = betrachter({ id: LENA, role: "inhaber" });
+const ole = betrachter({ id: OLE, role: "inhaber" });
 const ALLES = { gruppe: null, tags: [], nach: null } as const;
 
 describe.skipIf(!testDatabaseUrl)("Kontakte im Alltag (Postgres)", () => {
@@ -21,7 +24,6 @@ describe.skipIf(!testDatabaseUrl)("Kontakte im Alltag (Postgres)", () => {
   // let: beforeEach legt sie je Test neu an
   let kunde: string;
 
-  const sicht = (userId = LENA, alle = true) => ({ userId, alle });
   const aufgabe = (werte: Partial<import("./aufgaben.ts").AufgabeEingabe> = {}) => ({
     titel: "Rückruf wegen Küche",
     text: "",
@@ -33,7 +35,7 @@ describe.skipIf(!testDatabaseUrl)("Kontakte im Alltag (Postgres)", () => {
     tags: [],
     ...werte,
   });
-  const verlauf = async (filter: Partial<import("./verlauf.ts").VerlaufFilter> = {}, id = kunde) => p.ladeVerlauf(id, { ...ALLES, ...filter }, today());
+  const verlauf = async (filter: Partial<import("./verlauf.ts").VerlaufFilter> = {}, id = kunde) => p.ladeVerlauf(lena, id, { ...ALLES, ...filter }, today());
 
   beforeAll(async () => {
     sql = await setupTestDb();
@@ -68,9 +70,9 @@ describe.skipIf(!testDatabaseUrl)("Kontakte im Alltag (Postgres)", () => {
       values (${kunde}, ${addDays(today(), -3)}, 'Grundriss', ${"a".repeat(64)}, 2048, 'application/pdf', 'grundriss.pdf', ${OLE})`;
     await sql`insert into documents (sha256, filename, mime_type, size, invoice_number, supplier_contact_id, document_date, gross)
       values (${"b".repeat(64)}, 'beleg.pdf', 'application/pdf', 10, 'LI-7', ${kunde}, ${addDays(today(), -10)}, 11900)`;
-    const id = await p.legeAufgabeAn(LENA, aufgabe({ contactId: kunde }));
-    await p.setzeErledigt(sicht(OLE), id, true);
-    await p.schreibeKommentar(LENA, { bezug: { art: "angebot", id: q.id }, text: "Preis noch mal prüfen" });
+    const id = await p.legeAufgabeAn(lena, aufgabe({ contactId: kunde }));
+    await p.setzeErledigt(ole, id, true);
+    await p.schreibeKommentar(lena, { bezug: { art: "angebot", id: q.id }, text: "Preis noch mal prüfen" });
 
     const { eintraege, anzahl, weiter } = await verlauf();
     expect(weiter).toBeNull();
@@ -127,10 +129,10 @@ describe.skipIf(!testDatabaseUrl)("Kontakte im Alltag (Postgres)", () => {
       })
     ).id;
     const q = await angebot(m, doppelt);
-    await p.legeAufgabeAn(LENA, aufgabe({ contactId: doppelt, titel: "Anrufen" }));
+    await p.legeAufgabeAn(lena, aufgabe({ contactId: doppelt, titel: "Anrufen" }));
     await m.kontakte.kontakteZusammenfuehren(ACTOR, { ziel: kunde, quelle: doppelt });
     expect((await verlauf()).eintraege.map((e) => e.id)).toContain(q.id);
-    expect((await p.offeneAufgabenZuKontakt(kunde)).map((a) => a.titel)).toEqual(["Anrufen"]);
+    expect((await p.offeneAufgabenZuKontakt(lena, kunde)).map((a) => a.titel)).toEqual(["Anrufen"]);
   });
 
   it("filtert nach Tags aus derselben Liste wie Kontakte und Belege", async () => {
@@ -154,7 +156,7 @@ describe.skipIf(!testDatabaseUrl)("Kontakte im Alltag (Postgres)", () => {
     const q = await angebot(m, kunde);
     const heute = today();
     const id = await p.legeAufgabeAn(
-      LENA,
+      lena,
       aufgabe({
         titel: "Nachfassen",
         beleg: { art: "angebot", id: q.id },
@@ -164,7 +166,7 @@ describe.skipIf(!testDatabaseUrl)("Kontakte im Alltag (Postgres)", () => {
         tags: ["Umbau"],
       }),
     );
-    expect(await p.ladeAufgabe(sicht(OLE, false), id)).toMatchObject({
+    expect(await p.ladeAufgabe(ole, id)).toMatchObject({
       contactId: kunde,
       kontakt: "Erika Beispiel",
       zustaendigName: "Ole Muster",
@@ -173,61 +175,57 @@ describe.skipIf(!testDatabaseUrl)("Kontakte im Alltag (Postgres)", () => {
     });
     await p.erinnereAnAufgaben();
     await p.erinnereAnAufgaben();
-    const beiOle = await meldungen.ladeBenachrichtigungen(OLE);
+    const beiOle = await meldungen.ladeBenachrichtigungen(ole);
     expect(beiOle.map(({ art, titel }) => [art, titel]).sort()).toEqual([
       ["aufgabe", "Neue Aufgabe: Nachfassen"],
       ["erinnerung", "Aufgabe: Nachfassen"],
     ]);
-    expect(await meldungen.ladeBenachrichtigungen(LENA)).toEqual([]);
-    expect((await p.aufgabenKarte(sicht(OLE), "offen")).aufgaben.map((a) => a.id)).toEqual([id]);
+    expect(await meldungen.ladeBenachrichtigungen(lena)).toEqual([]);
+    expect((await p.aufgabenKarte(ole, "offen")).aufgaben.map((a) => a.id)).toEqual([id]);
     // Auf Lenas Übersicht steht nicht, was Ole gehört
-    expect(await p.aufgabenKarte(sicht(), "offen")).toEqual({ aufgaben: [], offen: 0 });
-    await p.setzeErledigt(sicht(OLE, false), id, true);
-    expect(await meldungen.ungelesen(OLE)).toBe(0);
-    expect((await p.listeAufgaben(sicht(), { stand: "erledigt", zustaendig: null, tags: [], suche: "nachf" })).map((a) => a.id)).toEqual([id]);
-    await p.setzeErledigt(sicht(), id, false);
-    await p.loescheAufgabe(sicht(), id);
-    await expect(p.setzeErledigt(sicht(), id, true)).rejects.toThrow("gibt es nicht mehr");
+    expect(await p.aufgabenKarte(lena, "offen")).toEqual({ aufgaben: [], offen: 0 });
+    await p.setzeErledigt(ole, id, true);
+    expect(await meldungen.ungelesen(ole)).toBe(0);
+    expect((await p.listeAufgaben(lena, { stand: "erledigt", zustaendig: null, tags: [], suche: "nachf" })).map((a) => a.id)).toEqual([id]);
+    await p.setzeErledigt(lena, id, false);
+    await p.loescheAufgabe(lena, id);
+    await expect(p.setzeErledigt(lena, id, true)).rejects.toThrow("gibt es nicht mehr");
   });
 
-  it("zeigt und ändert fremde Aufgaben nur mit dem Recht dazu", async () => {
-    const id = await p.legeAufgabeAn(LENA, aufgabe({ contactId: kunde }));
-    expect(await p.ladeAufgabe(sicht(OLE, false), id)).toBeNull();
-    await expect(p.aendereAufgabe(sicht(OLE, false), id, aufgabe({ titel: "Fremd" }))).rejects.toThrow("gibt es nicht mehr");
-    await expect(p.legeAufgabeAn(LENA, aufgabe({ zustaendig: "niemand" }))).rejects.toThrow("keine Aufgaben bekommen");
+  it("gibt Aufgaben nur an Zugänge, die sich anmelden können", async () => {
+    await expect(p.legeAufgabeAn(lena, aufgabe({ zustaendig: "niemand" }))).rejects.toThrow("keine Aufgaben bekommen");
     await sql`update "user" set locked_at = now() where id = ${OLE}`;
-    await expect(p.legeAufgabeAn(LENA, aufgabe({ zustaendig: OLE }))).rejects.toThrow("keine Aufgaben bekommen");
+    await expect(p.legeAufgabeAn(lena, aufgabe({ zustaendig: OLE }))).rejects.toThrow("keine Aufgaben bekommen");
   });
 
   it("schreibt Kommentare intern, meldet sie Genannten und Beteiligten und lässt nur den Autor ändern", async () => {
     const q = await angebot(m, kunde);
     const bezug = { art: "angebot", id: q.id } as const;
-    const id = await p.schreibeKommentar(LENA, { bezug, text: "@Ole schaust du auf den Preis?" });
-    const [meldung] = await meldungen.ladeBenachrichtigungen(OLE);
+    const id = await p.schreibeKommentar(lena, { bezug, text: "@Ole schaust du auf den Preis?" });
+    const [meldung] = await meldungen.ladeBenachrichtigungen(ole);
     expect(meldung).toMatchObject({ titel: `Lena Beispiel zu Angebot ${q.number}`, text: "@Ole schaust du auf den Preis?", pfad: `/angebote/${q.id}` });
-    await p.schreibeKommentar(OLE, { bezug, text: "Passt." });
-    expect((await meldungen.ladeBenachrichtigungen(LENA)).map((n) => n.text)).toEqual(["Passt."]);
+    await p.schreibeKommentar(ole, { bezug, text: "Passt." });
+    expect((await meldungen.ladeBenachrichtigungen(lena)).map((n) => n.text)).toEqual(["Passt."]);
     await expect(p.aendereKommentar(OLE, { id, text: "Anders" })).rejects.toThrow("gibt es nicht mehr");
     await p.aendereKommentar(LENA, { id, text: "Erledigt" });
-    const liste = await p.listeKommentare(bezug);
+    const liste = await p.listeKommentare(lena, bezug);
     expect(liste.map(({ text, name, geaendertAt }) => [text, name, geaendertAt !== null])).toEqual([
       ["Erledigt", "Lena Beispiel", true],
       ["Passt.", "Ole Muster", false],
     ]);
-    await expect(p.loescheKommentar(OLE, id, false)).rejects.toThrow("gibt es nicht mehr");
-    await p.loescheKommentar(OLE, id, true);
+    await p.loescheKommentar(ole, id);
     const [spur] = await sql`select old_value ->> 'text' as text from audit_log where table_name = 'openbuch_kommentare' and action = 'DELETE'`;
     expect(spur!.text).toBe("Erledigt");
-    await expect(p.schreibeKommentar(LENA, { bezug: { art: "rechnung", id: crypto.randomUUID() }, text: "?" })).rejects.toThrow("gibt es nicht mehr");
+    await expect(p.schreibeKommentar(lena, { bezug: { art: "rechnung", id: crypto.randomUUID() }, text: "?" })).rejects.toThrow("gibt es nicht mehr");
   });
 
   it("zeigt Aufgaben im Kalender nur mit dem Zusatz zum Link, die eigenen und die ohne Zuständige", async () => {
     await sql`update company set calendar_token_responsible_id = ${LENA}`;
     const faelligAm = addDays(today(), 3);
-    await p.legeAufgabeAn(LENA, aufgabe({ titel: "Meine", contactId: kunde, faelligAm, zustaendig: LENA }));
-    await p.legeAufgabeAn(LENA, aufgabe({ titel: "Offene", faelligAm }));
-    await p.legeAufgabeAn(LENA, aufgabe({ titel: "Oles", faelligAm, zustaendig: OLE }));
-    await p.legeAufgabeAn(LENA, aufgabe({ titel: "Ohne Datum", zustaendig: LENA }));
+    await p.legeAufgabeAn(lena, aufgabe({ titel: "Meine", contactId: kunde, faelligAm, zustaendig: LENA }));
+    await p.legeAufgabeAn(lena, aufgabe({ titel: "Offene", faelligAm }));
+    await p.legeAufgabeAn(lena, aufgabe({ titel: "Oles", faelligAm, zustaendig: OLE }));
+    await p.legeAufgabeAn(lena, aufgabe({ titel: "Ohne Datum", zustaendig: LENA }));
     const termine = await p.aufgabenFuerKalender("geheim", p.aufgabenZusatz("geheim"));
     expect(termine.map((t) => [t.titel, t.datum, t.detail]).sort()).toEqual([
       ["Aufgabe: Meine", faelligAm, "Erika Beispiel"],
@@ -243,9 +241,9 @@ describe.skipIf(!testDatabaseUrl)("Kontakte im Alltag (Postgres)", () => {
     await angebot(m, kunde);
     const vorschlaege = await p.nachfassVorschlaege(today(), kunde);
     expect(vorschlaege).toMatchObject([{ quoteId: alt.id, number: alt.number, contactId: kunde }]);
-    const id = await p.legeAufgabeAn(LENA, aufgabe({ beleg: { art: "angebot", id: alt.id } }));
+    const id = await p.legeAufgabeAn(lena, aufgabe({ beleg: { art: "angebot", id: alt.id } }));
     expect(await p.nachfassVorschlaege(today())).toEqual([]);
-    await p.loescheAufgabe(sicht(), id);
+    await p.loescheAufgabe(lena, id);
     expect(await p.nachfassVorschlaege(today())).toHaveLength(1);
     await p.verwerfeVorschlag(LENA, alt.id);
     await p.verwerfeVorschlag(LENA, alt.id);

@@ -22,7 +22,7 @@ Auf der Seite eines [Kontakts](kontakte.md) steht unter den Zahlen der **Verlauf
 | Dateien | [Unterlagen](kontakte-notizen.md#unterlagen) am Kontakt |
 | Kommentare | [interne Kommentare](#kommentare) zu Belegen, Aufgaben und Unterlagen |
 
-Ein Klick auf einen Eintrag öffnet, was dahinter steckt. **Mehr anzeigen** holt ältere.
+Ein Klick auf einen Eintrag öffnet, was dahinter steckt. **Mehr anzeigen** holt ältere. Mitarbeiter sehen nur, worauf sie ein [Recht](rechte.md#aufgaben-kommentare-und-benachrichtigungen) haben.
 
 ## Filtern
 
@@ -34,8 +34,8 @@ In den Editoren für Angebote und Rechnungen öffnet **Weitere Aktionen › Verl
 
 ## Kommentare
 
-Angebote, Auftragsbestätigungen, Lieferscheine, Rechnungen und Belege haben die Karte **Kommentare und Aufgaben**. Ein Kommentar nennt Autor und Zeit, steht auf keinem Dokument und geht mit keiner E-Mail hinaus. Ändern und löschen kann ihn, wer ihn geschrieben hat.
+Angebote, Auftragsbestätigungen, Lieferscheine, Rechnungen und Belege haben die Karte **Kommentare und Aufgaben**. Ein Kommentar nennt Autor und Zeit, steht auf keinem Dokument und geht mit keiner E-Mail hinaus. Ändern kann ihn, wer ihn geschrieben hat, löschen auch ein Inhaber.
 
 Mit `@Name` gibst du jemandem Bescheid, siehe [Benachrichtigungen](benachrichtigungen.md).
 
-Kommentare sieht nur, wer in OpenBuch arbeitet, nicht die [Steuerberatung](steuerberatung.md) und nicht der Kunde. Frühere Fassungen und gelöschte Kommentare bleiben im [Änderungsprotokoll](buchhaltung-unveraenderbar.md#änderungsprotokoll) in der Datenbank.
+Kommentare sehen Inhaber und Mitarbeiter, die das Dokument [sehen dürfen](rechte.md#aufgaben-kommentare-und-benachrichtigungen), nicht die [Steuerberatung](steuerberatung.md) und nicht der Kunde. Frühere Fassungen und gelöschte Kommentare bleiben im [Änderungsprotokoll](buchhaltung-unveraenderbar.md#änderungsprotokoll) in der Datenbank.

@@ -14,7 +14,7 @@ import { verlaufPunkt } from "../openbuch/verlauf/VerlaufBlatt.tsx";
  * Das Menü ⋯ von Kopf und Leiste: Entwurf als PDF, Kopieren und, nur für einen gespeicherten Entwurf, Entwurf löschen
  * (rot und abgesetzt)
  */
-export function entwurfMenue(editor: InvoiceEditorModel, onCopy: (() => void) | null, vertrieb = false): ActionMenuItem[] {
+export function entwurfMenue(editor: InvoiceEditorModel, onCopy: (() => void) | null, mitVerlauf = false): ActionMenuItem[] {
   const { busy, dirty, id, onDraftPdf, setConfirmingDelete } = editor;
   return [
     // Sagt, was passiert: herunterladen, bei Änderungen vorher speichern (#355)
@@ -25,7 +25,7 @@ export function entwurfMenue(editor: InvoiceEditorModel, onCopy: (() => void) | 
       disabled: busy,
       onSelect: onDraftPdf,
     },
-    ...(vertrieb ? [] : verlaufPunkt(editor)),
+    ...verlaufPunkt(editor, mitVerlauf),
     ...(onCopy ? [{ key: "kopieren", label: "Kopieren", icon: "plus" as const, disabled: busy, onSelect: onCopy }] : []),
     ...(id
       ? [
@@ -46,10 +46,11 @@ export function entwurfMenue(editor: InvoiceEditorModel, onCopy: (() => void) | 
 export function InvoiceEditorActions({ editor, preview, onCopy }: { editor: InvoiceEditorModel; preview: DocumentPreview; onCopy: (() => void) | null }) {
   const { busy, dirty, onFinalize, quote } = editor;
   const vertrieb = useVertrieb();
+  const mitVerlauf = useRecht("kontakte", "lesen");
   const darfFestschreiben = (useRecht("festschreiben") && !vertrieb) || quote;
   return (
     <ActionBar>
-      <MoreActionsMenu items={entwurfMenue(editor, onCopy, vertrieb)} />
+      <MoreActionsMenu items={entwurfMenue(editor, onCopy, mitVerlauf)} />
       <ActionBarPreviewButton preview={preview} />
       <button type="submit" form="invoice-form" className="btn" disabled={busy || !dirty}>
         Speichern

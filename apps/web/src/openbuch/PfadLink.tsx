@@ -1,8 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { useErlaubteLinks } from "./rechte/use-recht.tsx";
 
-/** Link auf eine Seite, deren Adresse der Server nennt, auch mit Suchteil („/aufgaben?aufgabe=…“): `to` nimmt nur den Pfad */
+/** Link auf eine Seite, deren Adresse der Server nennt, auch mit Suchteil („/aufgaben?aufgabe=…“); Text ohne Link, wenn das Konto sie nicht öffnen darf */
 export function PfadLink({ pfad, className, onClick, children }: { pfad: string; className?: string; onClick?: () => void; children: ReactNode }) {
+  const [erlaubt] = useErlaubteLinks([{ href: pfad }]);
+  if (!erlaubt) return children;
   const [ziel = pfad, hash] = pfad.split("#");
   const [to = ziel, suche = ""] = ziel.split("?");
   return (

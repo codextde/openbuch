@@ -4,13 +4,16 @@ import { useEffect } from "react";
 import { Icon } from "../../components/Icon.tsx";
 import { NavTip } from "../../components/NavMenu.tsx";
 import { zaehleUngelesene } from "../../server/functions/benachrichtigungen.ts";
+import { useIntern } from "../rechte/use-recht.tsx";
 import { setzeUngelesen, useUngelesen } from "./ungelesen.ts";
 
 /** So oft fragt eine offene Seite nach; wer sie in den Vordergrund holt, sieht den Stand sofort */
 const ABSTAND_MS = 120_000;
 
-/** Glocke neben der Suche mit der Zahl der ungelesenen Benachrichtigungen; sie führt zu deren Seite */
-export function Glocke() {
+/** Glocke neben der Suche mit der Zahl der ungelesenen Benachrichtigungen; sie führt zu deren Seite. Nur für Zugänge der Firma */
+export const Glocke = () => (useIntern() ? <GlockeMitZahl /> : null);
+
+function GlockeMitZahl() {
   const zaehle = useServerFn(zaehleUngelesene);
   const anzahl = useUngelesen();
   useEffect(() => {
