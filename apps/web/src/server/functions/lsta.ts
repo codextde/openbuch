@@ -36,7 +36,7 @@ export const getLsta = createServerFn({ method: "GET" })
     const herstellerIdConfigured = Boolean(env().ELSTER_HERSTELLER_ID) && elsterMode() === "eric";
     // Ohne eigene Hersteller-ID und mit pauschaler Lohnsteuer: die Werte für Mein ELSTER, sobald es etwas zu melden gibt
     const fehler = overview.issues.some((i) => i.tone === "error");
-    const nurImPortal = overview.naechste !== null && lstaNurImPortal(overview.naechste.kennzahlen);
+    const nurImPortal = overview.naechste !== null && lstaNurImPortal(overview.naechste.kennzahlen, zeitraum.year);
     const ausfuellliste = (!herstellerIdConfigured || nurImPortal) && overview.naechste && !fehler ? await lstaAusfuelllisteFuer(zeitraum, heute) : null;
     return {
       ...overview,

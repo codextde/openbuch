@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import type { getSvMeldeportal } from "../../server/functions/sv-meldungen.ts";
 import { AddButton } from "../AddButton.tsx";
@@ -15,7 +16,8 @@ export function Anlaesse({ data }: { data: Awaited<ReturnType<typeof getSvMeldep
       </h2>
       {data.anlaesse.length === 0 ? (
         <p className="small muted" style={{ margin: 0 }}>
-          Nichts eingetragen für {data.name}. Beginn, Ende und Wechsel der Kasse erkennt OpenBuch selbst; alles andere trägst du hier ein.
+          Nichts eingetragen für {data.name}. Beginn, Ende und Wechsel der Kasse erkennt OpenBuch selbst, Krankheit und Elternzeit aus den Abwesenheiten; alles
+          andere trägst du hier ein.
         </p>
       ) : (
         <ul className="lohn-verlauf">
@@ -27,9 +29,15 @@ export function Anlaesse({ data }: { data: Awaited<ReturnType<typeof getSvMeldep
                   {ANLASS_ARTEN[a.art].name}: {anlassText(a)}
                 </p>
               </div>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOffen({ anlass: a })}>
-                Ändern<span className="visually-hidden">: {name(a.employeeId)}</span>
-              </button>
+              {a.abwesenheitId ? (
+                <Link to="/lohn/abwesenheiten/$id" params={{ id: a.employeeId }} className="btn btn-ghost btn-sm">
+                  Abwesenheit<span className="visually-hidden">: {name(a.employeeId)}</span>
+                </Link>
+              ) : (
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOffen({ anlass: a })}>
+                  Ändern<span className="visually-hidden">: {name(a.employeeId)}</span>
+                </button>
+              )}
             </li>
           ))}
         </ul>

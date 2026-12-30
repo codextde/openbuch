@@ -1,9 +1,19 @@
-import { lohnsteuerbescheinigung, lstbFrist, lstbWerteGleich, type LstbAbrechnung, type LstbErgebnis } from "@haben/core";
+import {
+  abrechnungszeitraum,
+  erstatteteSteuern,
+  lohnsteuerbescheinigung,
+  lstbFrist,
+  lstbWerteGleich,
+  type LstbAbrechnung,
+  type LstbErgebnis,
+} from "@haben/core";
 import { lstbOhneSchnittstelle } from "@haben/elster";
 import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
-import { companyIssueSentences, type loadCompany } from "../stammdaten/index.ts";
+import { companyIssueSentences, loadCompany } from "../stammdaten/index.ts";
+import { unterbrechungen } from "./ausgleich-monate.ts";
 import { lohnsteuerFirma } from "./lohnbetrieb.ts";
+import { type Employee, imMonat } from "./lohndaten.ts";
 import { ladeVortraege } from "./vortraege.ts";
 
 /*
@@ -80,12 +90,17 @@ function stand(ergebnis: LstbErgebnis, verlaufListe: Submission[]): Pick<LstbMit
   return { aktuell, status: ergebnis.status, naechste };
 }
 
+/** Monate der Beschäftigung ganz ohne Lohn, deren Anlass eingetragen ist */
+const ohneLohn = (e: Employee, year: number): number[] =>
+  Array.from({ length: 12 }, (_, i) => i + 1).filter((m) => abrechnungszeitraum(year, m, e.eintritt, e.austritt, e.fehlzeiten)?.lohnzeiten.length === 0);
+
 /** Alle Mitarbeiter mit Abrechnungen oder Bescheinigungen im Jahr, mit Werten und Stand */
 export async function lstbMitarbeiter(year: number, heute: string, q: Db | Tx = db): Promise<LstbMitarbeiter[]> {
   const [abrechnungen, alle] = await Promise.all([abrechnungenDesJahres(year, q), verlauf(year, q)]);
   const ids = [...new Set([...abrechnungen.map((a) => a.employeeId), ...alle.map((s) => s.employeeId)])];
   if (ids.length === 0) return [];
-  const employees = await q.select().from(schema.employees).where(inArray(schema.employees.id, ids)).orderBy(asc(schema.employees.personalnummer));
+  const zeilen = await q.select().from(schema.employees).where(inArray(schema.employees.id, ids)).orderBy(asc(schema.employees.personalnummer));
+  const [employees, { bundesland }] = [await imMonat(q, zeilen, year, 12), await loadCompany(q)];
   const vortraege = await ladeVortraege(q, ids, year);
   return employees.map((e) => {
     const eigene = abrechnungen.filter((a) => a.employeeId === e.id);
@@ -96,8 +111,9 @@ export async function lstbMitarbeiter(year: number, heute: string, q: Db | Tx = 
       austritt: e.austritt,
       abrechnungen: eigene
         .filter((a) => a.locked)
-        .map(
-          (a): LstbAbrechnung => ({
+        .map((a): LstbAbrechnung => {
+          const erstattet = erstatteteSteuern(a.bestandteile);
+          return {
             monat: a.month,
             zahltag: a.zahltag,
             stammdaten: a.mitarbeiter.lohn,
@@ -105,14 +121,16 @@ export async function lstbMitarbeiter(year: number, heute: string, q: Db | Tx = 
             svBrutto: a.svBrutto,
             mehrjaehrig: a.bestandteile.filter((b) => b.lohnart === "abfindung" || b.lohnart === "jubilaeum").reduce((s, b) => s + b.betrag, 0),
             nachAustritt: a.steuertage === 0,
-            lohnsteuer: a.lohnsteuer,
-            soli: a.soli,
-            kirchensteuer: a.kirchensteuer,
+            lohnsteuer: a.lohnsteuer - erstattet.lohnsteuer,
+            soli: a.soli - erstattet.soli,
+            kirchensteuer: a.kirchensteuer - erstattet.kirchensteuer,
             sv: a.sv,
-          }),
-        ),
+          };
+        }),
       vortrag: vortrag && { bisMonat: vortrag.bisMonat!, bescheinigung: vortrag.bescheinigung, werte: vortrag.werte },
       entwuerfe: eigene.filter((a) => !a.locked).map((a) => a.month),
+      ohneLohn: ohneLohn(e, year),
+      unterbrechungen: unterbrechungen(e, year, bundesland),
       heute,
     });
     const eigenerVerlauf = alle.filter((s) => s.employeeId === e.id);

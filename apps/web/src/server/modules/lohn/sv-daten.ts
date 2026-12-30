@@ -2,11 +2,11 @@ import { type Bestandteil, currentMonth, istZuschlag, type SvAbrechnung, type Sv
 import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import type { LohnVermerk } from "../../db/schema.ts";
-import { loadCompany } from "../stammdaten/index.ts";
 import { stundenImMonat } from "./arbeitsstunden.ts";
 import { vermerkImMonat } from "./berechnung.ts";
 import { payslipMitarbeiter } from "./employees.ts";
 import { type EmployeeRow, ladeLohndaten } from "./lohndaten.ts";
+import { ladeFeiertage } from "./lohnbetrieb.ts";
 import { ladeVortraege } from "./vortraege.ts";
 
 /*
@@ -40,8 +40,7 @@ const freieZuschlaege = (bestandteile: readonly Bestandteil[]) =>
   bestandteile.filter((b) => !b.svPflichtig && istZuschlag(b.lohnart)).reduce((s, b) => s + b.betrag, 0);
 
 export async function svLohnDaten(q: Db | Tx = db): Promise<SvLohnDaten> {
-  const [{ bundesland }, employees, payslips, runs] = await Promise.all([
-    loadCompany(q),
+  const [employees, payslips, runs] = await Promise.all([
     q.select().from(schema.employees).orderBy(asc(schema.employees.personalnummer)),
     q
       // Ohne PDF: nur die Spalten, die die Liste braucht
@@ -68,6 +67,7 @@ export async function svLohnDaten(q: Db | Tx = db): Promise<SvLohnDaten> {
     q,
     employees.map((e) => e.id),
   );
+  const feiertage = await ladeFeiertage(q);
   const { year, month } = currentMonth();
   const person =
     (e: EmployeeRow) =>
@@ -78,7 +78,7 @@ export async function svLohnDaten(q: Db | Tx = db): Promise<SvLohnDaten> {
   const stunden = (e: EmployeeRow) => (jahr: number) => {
     const monate = payslips
       .filter((p) => p.employeeId === e.id && p.year === jahr)
-      .map((p) => stundenImMonat({ jahr, monat: p.month, bestandteile: p.bestandteile, e: daten.imMonat(e, jahr, p.month) }, bundesland));
+      .map((p) => stundenImMonat({ jahr, monat: p.month, bestandteile: p.bestandteile, e: daten.imMonat(e, jahr, p.month) }, feiertage));
     return monate.reduce<number | null>((s, m) => (s === null || m === null ? null : s + m), 0);
   };
   return {

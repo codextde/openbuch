@@ -58,12 +58,15 @@ export function lstbAusdruckPdfData({ werte: w, angaben: { arbeitnehmer: n, arbe
     merkmale: [
       { label: "Steuerklasse/Faktor", value: m.faktor !== 1000 ? `${m.steuerklasse}/${zahl(m.faktor)}` : String(m.steuerklasse) },
       { label: "Zahl der Kinderfreibeträge", value: zahl(m.kinderfreibetraege) },
-      { label: "Steuerfreier Jahresbetrag", value: leer },
-      { label: "Jahreshinzurechnungsbetrag", value: leer },
+      { label: "Steuerfreier Jahresbetrag", value: betrag(m.freibetragJahr ?? 0) },
+      { label: "Jahreshinzurechnungsbetrag", value: betrag(m.hinzurechnungJahr ?? 0) },
       { label: "Kirchensteuermerkmale", value: m.konfession ?? "--" },
       ...(ab2026
         ? [
-            { label: "Beiträge zur privaten Kranken- und Pflege-Pflichtversicherung (§ 39 Abs. 4 Nr. 4 Buchst. a EStG)", value: leer },
+            {
+              label: "Beiträge zur privaten Kranken- und Pflege-Pflichtversicherung (§ 39 Abs. 4 Nr. 4 Buchst. a EStG)",
+              value: betrag(w.pkvZuschussbeitrag ?? 0),
+            },
             {
               label: "Beiträge zur privaten Basiskranken- und Pflege-Pflichtversicherung (§ 39 Abs. 4 Nr. 4 Buchst. b EStG)",
               value: w.pkvBasis ? betrag(w.pkvBasis.letzterMonat) : leer,
@@ -76,14 +79,14 @@ export function lstbAusdruckPdfData({ werte: w, angaben: { arbeitnehmer: n, arbe
         ? `Im Jahr geändert: ${w.merkmale
             .map(
               (x) =>
-                `ab ${formatDate(x.gueltigAb)} Steuerklasse ${x.steuerklasse}, Kinderfreibeträge ${zahl(x.kinderfreibetraege)}, ${x.konfession ? KONFESSIONEN[x.konfession] : "keine Kirchensteuer"}`,
+                `ab ${formatDate(x.gueltigAb)} Steuerklasse ${x.steuerklasse}${x.faktor !== 1000 ? ` mit Faktor ${zahl(x.faktor)}` : ""}, Kinderfreibeträge ${zahl(x.kinderfreibetraege)}, ${x.konfession ? KONFESSIONEN[x.konfession] : "keine Kirchensteuer"}`,
             )
             .join("; ")}`
         : null,
     arbeitgeber: [a.name, a.strasse, `${a.plz} ${a.ort}`, `Steuernummer ${a.steuernummer13}`],
     zeilen: [
       zeile("1.", "Bescheinigungszeitraum", `${ttmm(w.von)} – ${ttmm(w.bis)}`),
-      zeile("2.", "Zeiträume ohne Anspruch auf Arbeitslohn (Anzahl „U“)"),
+      zeile("2.", "Zeiträume ohne Anspruch auf Arbeitslohn (Anzahl „U“)", w.unterbrechungen ? String(w.unterbrechungen) : leer),
       zeile("", "Großbuchstaben (S, M, F, FR)"),
       zeile("3.", "Bruttoarbeitslohn einschl. Sachbezüge", formatDecimal(w.bruttoarbeitslohn)),
       zeile("4.", "Einbehaltene Lohnsteuer von 3.", formatDecimal(w.lohnsteuer)),
@@ -92,7 +95,11 @@ export function lstbAusdruckPdfData({ werte: w, angaben: { arbeitnehmer: n, arbe
       zeile("7.", "Einbehaltene Kirchensteuer des Ehegatten/Lebenspartners von 3. (nur bei Konfessionsverschiedenheit)"),
       zeile("8.", "In 3. enthaltene Versorgungsbezüge"),
       zeile("9.", "Versorgungsbezüge für mehrere Kalenderjahre (in 3. enthalten)"),
-      zeile("10.", "Arbeitslohn für mehrere Kalenderjahre, Entschädigungen, z. B. Abfindungen (in 3. enthalten, ohne 9.)"),
+      zeile(
+        "10.",
+        "Arbeitslohn für mehrere Kalenderjahre, Entschädigungen, z. B. Abfindungen (in 3. enthalten, ohne 9.)",
+        ab2026 ? betrag(w.mehrjaehrig ?? 0) : leer,
+      ),
       zeile("11.", "unbesetzt"),
       zeile("12.", "unbesetzt"),
       zeile("13.–14.", "unbesetzt"),
@@ -102,16 +109,18 @@ export function lstbAusdruckPdfData({ werte: w, angaben: { arbeitnehmer: n, arbe
       zeile("16. b)", "Steuerfreier Arbeitslohn nach Auslandstätigkeitserlass"),
       zeile("17.", "Steuerfreie Arbeitgeberleistungen, die auf die Entfernungspauschale anzurechnen sind"),
       zeile("18.", "Pauschal mit 15 % besteuerte Arbeitgeberleistungen für Fahrten zwischen Wohnung und erster Tätigkeitsstätte"),
-      zeile("19.", "unbesetzt"),
+      ab2026 || !w.mehrjaehrig
+        ? zeile("19.", "unbesetzt")
+        : zeile("19.", "Entschädigungen/Arbeitslohn für mehrere Kalenderjahre (in 3. enthalten)", betrag(w.mehrjaehrig)),
       zeile("20.", "Steuerfreie Verpflegungszuschüsse bei Auswärtstätigkeit"),
       zeile("21.", "Steuerfreie Arbeitgeberleistungen bei doppelter Haushaltsführung"),
       zeile("22. a)", "Arbeitgeberanteil/-zuschuss zur gesetzlichen Rentenversicherung", betrag(w.rvArbeitgeber)),
       zeile("22. b)", "Arbeitgeberanteil/-zuschuss an berufsständische Versorgungseinrichtungen"),
       zeile("23. a)", "Arbeitnehmeranteil zur gesetzlichen Rentenversicherung", betrag(w.rvArbeitnehmer)),
       zeile("23. b)", "Arbeitnehmeranteil an berufsständische Versorgungseinrichtungen"),
-      zeile("24. a)", "Steuerfreie Arbeitgeberzuschüsse zur gesetzlichen Krankenversicherung"),
-      zeile("24. b)", "Steuerfreie Arbeitgeberzuschüsse zur privaten Krankenversicherung"),
-      zeile("24. c)", "Steuerfreie Arbeitgeberzuschüsse zur gesetzlichen Pflegeversicherung"),
+      zeile("24. a)", "Steuerfreie Arbeitgeberzuschüsse zur gesetzlichen Krankenversicherung", betrag(w.zuschussGkv ?? 0)),
+      zeile("24. b)", "Steuerfreie Arbeitgeberzuschüsse zur privaten Krankenversicherung", betrag(w.zuschussPkv ?? 0)),
+      zeile("24. c)", "Steuerfreie Arbeitgeberzuschüsse zur gesetzlichen Pflegeversicherung", betrag(w.zuschussPv ?? 0)),
       zeile("25.", "Arbeitnehmerbeiträge zur gesetzlichen Krankenversicherung", betrag(w.kvArbeitnehmer)),
       zeile("26.", "Arbeitnehmerbeiträge zur sozialen Pflegeversicherung", betrag(w.pvArbeitnehmer)),
       zeile("27.", "Arbeitnehmerbeiträge zur Arbeitslosenversicherung", betrag(w.avArbeitnehmer)),

@@ -37,6 +37,7 @@ import { ueberzahlungBuchung } from "./ueberzahlung.ts";
 import { aufladungBuchung, eigenesKontoSchema, kategorieAngabeSchema, kategoriebuchung, merkeOssEinnahme } from "./direkt-kategorie.ts";
 import { direktbuchung, sperreKontierung } from "./direktbuchung.ts";
 import { lohnforderungPasst } from "./lohnforderung.ts";
+import { eingangZuHoch, istBekannterLohn } from "./lohn-bekannt.ts";
 import {
   type Buchungsoptionen,
   documentBooking,
@@ -92,18 +93,13 @@ const AUFLADUNG_KIND = "aufladung" as const;
  * eines Belegs: ein Ausgang höchstens die offene Verbindlichkeit, ein Eingang höchstens eine Überzahlung. Im
  * Einzelunternehmen zählte ein Betrag darüber hinaus in der EÜR als Personalausgabe, etwa eine Entnahme des Inhabers.
  */
-async function assertLohnOffen(tx: Tx, kind: LohnZahlung, amount: Cents, kontenrahmen: Kontenrahmen): Promise<void> {
+async function assertLohnOffen(tx: Tx, kind: LohnZahlung, bank: LockedTransaction, amount: Cents, kontenrahmen: Kontenrahmen): Promise<void> {
   const konto = lohnZahlungKonto(kind, kontenrahmen);
   const offen = await offeneLohnverbindlichkeit(tx, konto, kontenrahmen);
   if (lohnforderungPasst(kind, amount, offen, konto)) return;
   if (Math.sign(-amount) === Math.sign(offen) && Math.abs(amount) <= Math.abs(offen)) return;
-  if (amount > 0) {
-    throw new BankError(
-      offen < 0
-        ? `Auf Konto ${konto} ist nur ${formatEuro(-offen)} überzahlt; mehr kann ein Eingang nicht erstatten.`
-        : `Ein Eingang erstattet nur eine Überzahlung; auf Konto ${konto} ist nichts überzahlt.`,
-    );
-  }
+  if (kind === "lohn" && (await istBekannterLohn(tx, bank.id, amount, offen))) return;
+  if (amount > 0) throw new BankError(eingangZuHoch(kind, offen, konto));
   if (offen > 0) throw new BankError(`Auf Konto ${konto} ist nur noch ${formatEuro(offen)} offen.`);
   throw new BankError(
     `Auf Konto ${konto} ist nichts offen. Lohnzahlungen lassen sich erst zuordnen, wenn eine Lohnabrechnung festgeschrieben ist (Personal › Lohn) oder der Lohn vom Lohnbüro gebucht ist (Personal › Lohnbuchungen).`,
@@ -279,7 +275,7 @@ export async function bookPart(
     lines = exchangeDifferenceBankPosting(part.amount, company.kontenrahmen);
     description = `Kursdifferenz · ${bank.counterpartyName || "Bankumsatz"}`;
   } else {
-    if (isLohnZahlung(part.kind)) await assertLohnOffen(tx, part.kind, part.amount, company.kontenrahmen);
+    if (isLohnZahlung(part.kind)) await assertLohnOffen(tx, part.kind, bank, part.amount, company.kontenrahmen);
     ({ lines, target } = await direktbuchung(tx, company, part.kind, part.amount, part.ownAccountId));
     if (kostenstellen) {
       const bankkonto = ACCOUNTS[company.kontenrahmen].bank;

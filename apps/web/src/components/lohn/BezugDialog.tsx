@@ -1,4 +1,4 @@
-import { type Cents, formatEuro, kalenderjahr, LOHN_INTERVALLE, LOHNART_GRUPPEN, type LohnartGruppe, type LohnIntervall } from "@haben/core";
+import { type Cents, formatEuro, istStundenlohn, kalenderjahr, LOHN_INTERVALLE, LOHNART_GRUPPEN, type LohnartGruppe, type LohnIntervall } from "@haben/core";
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, useState } from "react";
@@ -21,11 +21,11 @@ export interface BezugPerson extends Stundensaetze {
   stundenlohn: Cents | null;
 }
 
-const gruppen = (arten: readonly Lohnart[], person: BezugPerson, gewaehlt: string) =>
+export const lohnartGruppen = (arten: readonly Lohnart[], person: Pick<BezugPerson, "stundenlohn">, gewaehlt: string) =>
   (Object.keys(LOHNART_GRUPPEN) as LohnartGruppe[]).map((gruppe) => ({
     title: LOHNART_GRUPPEN[gruppe],
     options: arten
-      .filter((a) => a.gruppe === gruppe && (a.key === gewaehlt || (!a.archiviert && (a.key !== "stunden" || person.stundenlohn !== null))))
+      .filter((a) => a.gruppe === gruppe && (a.key === gewaehlt || (!a.archiviert && (!istStundenlohn(a.key) || person.stundenlohn !== null))))
       .map((a) => ({ value: a.key, label: a.name })),
   }));
 
@@ -84,7 +84,9 @@ export function BezugDialog({
           {monatWaehlbar ? person.name : `${person.name}, ${formatMonthLabel(t.von)}`}
         </p>
         <Field label="Lohnart" hint={art?.hilfe ?? art?.grundlage} error={error("lohnart")}>
-          {(control) => <Select {...control} value={t.lohnart || null} groups={gruppen(arten, person, t.lohnart)} onChange={(key) => set({ lohnart: key })} />}
+          {(control) => (
+            <Select {...control} value={t.lohnart || null} groups={lohnartGruppen(arten, person, t.lohnart)} onChange={(key) => set({ lohnart: key })} />
+          )}
         </Field>
         {art?.stunden ? (
           <div className="form-row cols-2">

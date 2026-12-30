@@ -294,7 +294,7 @@ describe.skipIf(!testDatabaseUrl)("Beiträge und Lohnsteuer zahlen (Postgres)", 
     >`insert into bank_transactions (import_id, bank_account_id, booking_date, value_date, amount, purpose, dedup_hash)
       values (${imp!.id}, ${state.konto}, ${heute}, ${heute}, ${-p!.auszahlung}, 'Gehalt von Hand', 'a') returning id`;
     await bank.allocate(actor, { transactionId: umsatz!.id, kind: "lohn", amount: -p!.auszahlung });
-    const meldung = /nur noch 0,00\s€ Lohn offen/;
+    const meldung = "Dieser Lohn ist laut Bankabgleich schon bezahlt.";
     await expect(bank.zahleLohnBar(actor, { payslipId, date: heute }, heute)).rejects.toThrow(meldung);
     await expect(
       bank.createLohnTransfer(actor, { bankAccountId: state.konto, executionDate: "2026-10-28", abrechnungen: [{ payslipId, iban: MAX.iban! }] }, now),

@@ -1,5 +1,5 @@
-import { type Beschaeftigungsart, type Bestandteil, nachDemNetto, pauschaleSteuern } from "./lohnabrechnung/index.ts";
-import { istZuschlag, VERRECHNUNG } from "./lohnarten.ts";
+import { type Beschaeftigungsart, type Bestandteil, JAHRESAUSGLEICH, nachDemNetto, pauschaleSteuern } from "./lohnabrechnung/index.ts";
+import { istStundenlohn, istZuschlag, VERRECHNUNG } from "./lohnarten.ts";
 import type { Cents } from "./money.ts";
 import type { Kontenrahmen, PostingLine } from "./posting.ts";
 import { isKapitalgesellschaft, type Rechtsform } from "./rechtsform.ts";
@@ -170,7 +170,10 @@ function aufwandskonto(b: Bestandteil, a: LohnBuchungsAbrechnung, stundenlohn: b
 
 /** Gegenkonto eines Postens nach dem Netto */
 function nettokonto({ lohnart, betrag }: Bestandteil): LohnKonto {
-  if (lohnart === "abschlag") return "verbLohn";
+  // Der Unterschied steht seit der Korrektur auf der Verbindlichkeit des alten Monats
+  if (lohnart === "abschlag" || lohnart === VERRECHNUNG.korrektur) return "verbLohn";
+  // Die Erstattung ist der einbehaltenen Lohnsteuer zu entnehmen (§ 42b Abs. 3 Satz 2 EStG)
+  if (lohnart === JAHRESAUSGLEICH) return "verbLohnsteuer";
   if (lohnart === "vorschuss" || lohnart === VERRECHNUNG.vorschuss || lohnart === VERRECHNUNG.ueberzahlung) return "vorschuss";
   return betrag > 0 ? "auslagen" : "einbehalt";
 }
@@ -186,7 +189,7 @@ export function lohnBuchung(a: LohnBuchungsAbrechnung, kontenrahmen: Kontenrahme
   const bestandteile = a.bestandteile ?? [];
   const { posten, zuschuss } = nachDemNetto({ ...a, bestandteile });
   const geld = bestandteile.filter((b) => b.gesamtbrutto && b.wirkung === undefined);
-  const stundenlohn = geld.some((b) => b.lohnart === "stunden");
+  const stundenlohn = geld.some((b) => istStundenlohn(b.lohnart));
   const { p25, p30 } = pauschaleSteuern(bestandteile);
   const pauschal = p25.lohnsteuer + p25.soli + p25.kirchensteuer + p30.lohnsteuer + p30.soli + p30.kirchensteuer;
   const minijob = a.art === "minijob";

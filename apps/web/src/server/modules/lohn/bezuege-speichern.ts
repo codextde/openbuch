@@ -1,7 +1,7 @@
 import { brauchtJahresstand, inCents, kalenderjahr, LOHN_INTERVALLE, type LohnartBasis, LOHNART_BASEN, type LohnIntervall, monatsname } from "@haben/core";
 import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
 import { z } from "zod";
-import { withActor } from "../../db/actor.ts";
+import { inTransaktion, withActor } from "../../db/actor.ts";
 import { schema, type Tx } from "../../db/index.ts";
 import { lohnangaben, lohnarten, lohnVortraege } from "../../db/openbuch/lohnbezuege.ts";
 import { gilt, type Lohnangabe, postenVon } from "./bezuege.ts";
@@ -47,6 +47,10 @@ const naechster = (m: string) => {
   const n = kalenderjahr(alsDatum(m)) * 12 + Number(m.slice(5, 7));
   return `${Math.floor(n / 12)}-${String((n % 12) + 1).padStart(2, "0")}`;
 };
+const davor = (m: string) => {
+  const n = kalenderjahr(alsDatum(m)) * 12 + Number(m.slice(5, 7)) - 2;
+  return `${Math.floor(n / 12)}-${String((n % 12) + 1).padStart(2, "0")}`;
+};
 const nameDes = (m: string) => monatsname(kalenderjahr(alsDatum(m)), Number(m.slice(5, 7)));
 
 /** Monate (JJJJ-MM) mit einer gültigen festgeschriebenen Abrechnung */
@@ -70,9 +74,9 @@ async function person(tx: Tx, id: string, m: string): Promise<Employee> {
 
 const festText = (m: string) => `Der ${nameDes(m)} ist festgeschrieben. Storniere die Abrechnung oder trag es in einem späteren Monat ein.`;
 
-export async function saveLohnangabe(actor: string, input: z.input<typeof lohnangabeSchema>): Promise<string> {
+export async function saveLohnangabe(actor: string | Tx, input: z.input<typeof lohnangabeSchema>): Promise<string> {
   const { id, employeeId, vorarbeitgeber, ...a } = lohnangabeSchema.parse(input);
-  return withActor(actor, async (tx) => {
+  return inTransaktion(actor, async (tx) => {
     const e = await person(tx, employeeId, a.von);
     if (a.von < e.eintritt.slice(0, 7)) throw new LohnError(`Die Beschäftigung beginnt erst im ${nameDes(e.eintritt.slice(0, 7))}.`);
     const werte = {
@@ -139,6 +143,21 @@ async function aendern(tx: Tx, employeeId: string, id: string, werte: Werte, fes
 function naechsterImTakt(a: Lohnangabe, nach: string): string {
   const naechste = naechster(nach);
   return gilt({ ...a, bis: null }, naechste) ? naechste : naechsterImTakt(a, naechste);
+}
+
+/** Nimmt eine Eingabe aus einem einzelnen, gerade nicht festgeschriebenen Monat heraus; davor und danach zählt sie weiter */
+export async function nimmAusMonat(tx: Tx, employeeId: string, id: string, m: string): Promise<void> {
+  const a = await gesperrteAngabe(tx, employeeId, id);
+  if (!gilt(a, m)) return;
+  const danach = a.intervall === "einmal" ? null : alsDatum(naechsterImTakt(a, m));
+  const { id: _, createdAt: __, updatedAt: ___, ...werte } = a;
+  if (danach && (a.bis === null || a.bis >= danach)) await tx.insert(lohnangaben).values({ ...werte, von: danach });
+  if (a.von < alsDatum(m))
+    await tx
+      .update(lohnangaben)
+      .set({ bis: alsDatum(davor(m)), updatedAt: new Date() })
+      .where(eq(lohnangaben.id, id));
+  else await tx.delete(lohnangaben).where(eq(lohnangaben.id, id));
 }
 
 /** Löscht eine Eingabe; hat sie schon in festgeschriebenen Monaten gezählt, endet sie mit dem letzten davon */
