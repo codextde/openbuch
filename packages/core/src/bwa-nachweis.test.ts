@@ -30,6 +30,7 @@ const posten = (
   zeilen,
   bewirtungNichtAbziehbar,
   geschenkeNichtAbziehbar: 0,
+  barzahlungNichtAbziehbar: 0,
   gewerbesteuerNichtAbziehbar,
   quelle: q,
   ...(konten

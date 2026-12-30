@@ -48,6 +48,7 @@ function ausEuer(result: EuerResult): EuerAusJournal {
     zeilen,
     bewirtungNichtAbziehbar: result.bewirtungNichtAbziehbar,
     geschenkeNichtAbziehbar: result.geschenkeNichtAbziehbar,
+    barzahlungNichtAbziehbar: result.barzahlungNichtAbziehbar,
     gewerbesteuerNichtAbziehbar: result.gewerbesteuerNichtAbziehbar,
   };
 }

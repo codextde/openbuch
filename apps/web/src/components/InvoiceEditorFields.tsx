@@ -1,5 +1,5 @@
 import { useVertrieb } from "../lib/use-rolle.tsx";
-import { formatEuro, KUNDENARTEN, skontoFristen } from "@haben/core";
+import { formatEuro, KUNDENARTEN, skontoFristen, zahlungsaufschubHinweis } from "@haben/core";
 import { formatDate } from "../lib/format.ts";
 import { BankverbindungField, standardIbanFuer } from "./BankverbindungField.tsx";
 import { ContactCombobox } from "./ContactCombobox.tsx";
@@ -167,8 +167,15 @@ export function InvoiceDateFields({ editor }: { editor: InvoiceEditorModel }) {
 
 /** Zahlungsziel, Zahlungsweg, Zahlungskonto und Skonto */
 export function InvoicePaymentFields({ editor }: { editor: InvoiceEditorModel }) {
-  const { alreadyPaid, choosePaymentTerm, dueDate, error, hasIssueDate, issueDate, kind, paymentTermDays, quote, termValid, touch } = editor;
+  const { alreadyPaid, choosePaymentTerm, contact, dueDate, error, hasIssueDate, issueDate, kind, leistungstag, paymentTermDays, quote, termValid, touch } =
+    editor;
   const vertrieb = useVertrieb();
+  const aufschub = zahlungsaufschubHinweis({
+    privatperson: contact?.kundenart === "privatperson",
+    rechnungsdatum: issueDate,
+    leistungstag,
+    faellig: dueDate,
+  });
   return (
     <>
       <InvoiceBedingung editor={editor} />
@@ -180,6 +187,11 @@ export function InvoicePaymentFields({ editor }: { editor: InvoiceEditorModel })
           error={error("term")}
           onChange={choosePaymentTerm}
         />
+      )}
+      {!quote && !alreadyPaid && aufschub && (
+        <p className="small muted" role="status" style={{ gridColumn: "1 / -1", margin: 0 }}>
+          {aufschub}
+        </p>
       )}
       {kind === "rechnung" && <InvoicePaymentMethod editor={editor} />}
       {kind === "rechnung" && !vertrieb && editor.paymentMethod === "ueberweisung" && <InvoiceFactoringFields editor={editor} />}

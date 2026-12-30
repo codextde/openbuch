@@ -9,8 +9,8 @@ import { fokusAuf, gehe } from "./warten.ts";
 
 /*
  * Fahrtenbuch (#1092): Fahrzeug anlegen, Kilometerstand und Fahrten eintragen, Lücke füllen, stornieren, als CSV laden, den
- * Privatanteil buchen. Nur diese Datei legt Fahrzeuge an; löschen lassen sie sich nicht, eine Wiederholung nimmt deshalb ein
- * weiteres. Alle Angaben sind erfunden.
+ * Privatanteil buchen, die Datei für die Lohnsteuer-Prüfung. Nur diese Datei legt Fahrzeuge an; löschen lassen sie sich nicht,
+ * eine Wiederholung nimmt deshalb ein weiteres. Alle Angaben sind erfunden.
  */
 
 test.use({ storageState: SESSION });
@@ -217,4 +217,56 @@ test("Fahrtenbuch: Privatanteil berechnen, buchen und stornieren", async ({ page
   await bestaetigen(page, "Stornieren");
   await expect(zeileGebucht.getByText("Storniert", { exact: true })).toBeVisible();
   await fokusAuf(page, page.getByRole("status").filter({ hasText: /^Privatanteil für .* storniert\.$/ }));
+});
+
+test("Firmenwagen: Fahrer und Fahrzeugschein eintragen und die Datei für die Lohnsteuer-Prüfung laden", async ({ page }, testInfo) => {
+  // Die Schnittstelle gilt ab 2027
+  const jahr = Math.max(2027, currentYear());
+  await gehe(page, `/fahrtenbuch?zeitraum=frei&von=${jahr}-01-01&bis=${jahr}-12-31`);
+  await fahrzeugAnlegen(page, `E2E Firmenwagen ${testInfo.retry + 1}`, "Betriebliches Fahrzeug");
+  const karte = page.getByRole("region", { name: "Lohnsteuer-Prüfung" });
+  const knopf = karte.getByRole("button", { name: "Fahrer und Fahrzeug" });
+  await knopf.click();
+  const dialog = page.getByRole("dialog", { name: "Fahrer und Fahrzeug" });
+  await dialog.getByRole("button", { name: "Speichern" }).click();
+  await expect(dialog.getByText("Trag die Nummer ein: bis zu 17 Buchstaben und Ziffern ohne Leerzeichen.")).toBeVisible();
+  expect(await axeVerstoesse(page, undefined, "dialog[open]")).toEqual([]);
+  const erster = dialog.getByRole("group", { name: "Fahrer 1", exact: true });
+  await expect(erster.getByText("Trag ein, ab wann.")).toBeVisible();
+  await pickOption(erster.getByRole("combobox", { name: "Fahrer", exact: true }), "Jonas Aushilfe");
+  await erster.getByLabel("Fährt ihn seit").fill(`01.01.${jahr}`);
+  // Der nächste Fahrer beendet den Zeitraum davor am Tag vorher
+  await dialog.getByRole("button", { name: "Weiterer Fahrer" }).click();
+  const zweiter = dialog.getByRole("group", { name: "Fahrer 2", exact: true });
+  await zweiter.getByLabel("Fährt ihn seit").fill(`01.07.${jahr}`);
+  await expect(erster.getByLabel("Bis (leer: noch immer)")).toHaveValue(`30.06.${jahr}`);
+  await zweiter.getByRole("button", { name: "Fahrer 2 entfernen" }).click();
+  await erster.getByLabel("Bis (leer: noch immer)").fill("");
+  await dialog.getByLabel("Fahrzeug-Identifizierungsnummer (E)").fill("wxx00000000000001");
+  await dialog.getByLabel("Bruttolistenpreis (€)").fill("42.500");
+  await dialog.getByRole("button", { name: "Speichern" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(karte.getByText("Angaben gespeichert.")).toBeVisible();
+  await fokusAuf(page, knopf);
+  await knopf.click();
+  await expect(dialog.getByLabel("Fahrzeug-Identifizierungsnummer (E)")).toHaveValue("WXX00000000000001");
+  await expect(dialog.getByLabel("Bruttolistenpreis (€)")).toHaveValue("42.500,00");
+  await expect(erster.getByLabel("Fährt ihn seit")).toHaveValue(`01.01.${jahr}`);
+  await dialog.getByRole("button", { name: "Abbrechen" }).click();
+  expect(await axeVerstoesse(page)).toEqual([]);
+
+  const laden = karte.getByRole("button", { name: `Datei ${jahr} laden` });
+  await laden.click();
+  await expect(karte.getByRole("alert")).toContainText(`Für ${jahr} gibt es keine Fahrten`);
+  if (jahr > currentYear()) return;
+  await page.getByRole("button", { name: "Fahrt eintragen" }).first().click();
+  const fahrt = fahrtDialog(page);
+  await pickOption(fahrt.getByRole("combobox", { name: "Art", exact: true }), "Privatfahrt");
+  await fahrt.getByLabel("Kilometerstand zu Beginn").fill("10");
+  await fahrt.getByLabel("Kilometerstand am Ende").fill("50");
+  await eintragen(fahrt);
+  await expect(fahrt).toHaveCount(0);
+  const download = page.waitForEvent("download");
+  await laden.click();
+  expect((await download).suggestedFilename()).toBe(`DLS-Fahrtenbuch-${jahr}.zip`);
 });

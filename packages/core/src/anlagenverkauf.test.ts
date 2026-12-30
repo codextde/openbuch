@@ -121,6 +121,7 @@ describe.each(["SKR03", "SKR04"] as const)("Rechnung mit „Verkauf aus dem Anla
       anlagenverkauf: 40_000,
       bewirtungNichtAbziehbar: 0,
       geschenkeNichtAbziehbar: 0,
+      barzahlungNichtAbziehbar: 0,
       gewerbesteuerNichtAbziehbar: 0,
     });
     const alt = invoicePosting(satz(1900), kr, "soll", "regulaer").slice(1);

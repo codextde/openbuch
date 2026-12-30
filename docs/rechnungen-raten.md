@@ -51,6 +51,8 @@ Fällt ein Termin auf ein Wochenende oder einen Feiertag, gilt wie bei der [Fäl
 - **Schreiben:** Haben legt die Vereinbarung als PDF im Briefbogen ab, in der Sprache der Rechnung. Du findest es unter **Ratenzahlung** und schickst es dort **per E-Mail**.
 
     Es nennt Rechnung, offenen Betrag, Termine und Bankverbindung, aber keine Zinsen und nicht, was bei Verzug gilt. Willst du das vereinbaren, brauchst du ein eigenes Schreiben.
+
+    Mit einer Privatperson bleiben Raten für eine bestehende Rechnung ohne Zinsen und Gebühren frei von den Regeln für Verbraucherdarlehen (§ 506 Abs. 1 Satz 2 Nr. 3 BGB). Verlangst du etwas dafür, gelten sie.
 - **Rest fällig stellen** macht alle späteren Raten heute fällig, ab morgen lassen sie sich mahnen. Von selbst passiert das nie. Ob du es verlangen darfst, hängt von eurer Vereinbarung ab.
 - **Aufheben:** Danach gilt wieder die Fälligkeit der Rechnung für alles, was offen ist, und frühere Mahnungen zählen wieder: Dran ist die Stufe nach der höchsten.
 
