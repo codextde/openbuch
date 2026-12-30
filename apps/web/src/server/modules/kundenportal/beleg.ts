@@ -1,4 +1,4 @@
-import { DUNNING_LEVELS, type DunningLevel, skontoZahlfristen } from "@haben/core";
+import { DUNNING_LEVELS, type DunningLevel, einbehaltTeile, ratenStand, skontoZahlfristen } from "@haben/core";
 import { invoiceFilename, invoiceKindTitle, type Buyer, type Language, type Seller, texts, xmlBytes } from "@haben/dokumente";
 import { eq, sql } from "drizzle-orm";
 import type { PortalBeleg, PortalDatei, PortalStatus } from "../../../lib/kundenportal.ts";
@@ -20,6 +20,7 @@ import {
   loadQuoteAttachment,
   loadQuotePdf,
   orderCalculation,
+  planAus,
   quoteStatus,
 } from "../rechnungen/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
@@ -119,7 +120,9 @@ async function rechnung(id: string): Promise<GeladenerBeleg | null> {
   ]);
   const t = texts(row.language);
   const zahlbar = row.kind === "rechnung" && row.paymentMethod === "ueberweisung" && !row.factoring;
-  const offen = stand && stand.offen > 0 && row.currency === "EUR" ? stand.offen : null;
+  const einbehalt = stand?.raten?.einbehalt ? einbehaltTeile(ratenStand(planAus(stand.raten), stand.offen), today()) : null;
+  const jetzt = einbehalt?.jetzt ?? stand?.offen ?? 0;
+  const offen = jetzt > 0 && row.currency === "EUR" ? jetzt : null;
   const titel = invoiceKindTitle(t, row);
   const heute = today();
   return {
@@ -133,6 +136,7 @@ async function rechnung(id: string): Promise<GeladenerBeleg | null> {
       status: stand?.offen === 0 && stand.kind === "rechnung" && !stand.cancelledBy ? "bezahlt" : (stand && RECHNUNG_STATUS[stand.listStatus]) || null,
       betrag,
       offen: zahlbar ? offen : null,
+      einbehalt: einbehalt?.spaeter ?? null,
       frist: row.kind === "rechnung" ? (stand?.dueDate ?? row.dueDate) : null,
       // Skonto nur, solange noch nichts bezahlt ist und eine Frist läuft
       skonto:

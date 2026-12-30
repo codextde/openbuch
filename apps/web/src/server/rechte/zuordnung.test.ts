@@ -37,6 +37,7 @@ const routen = [
       .replaceAll(/([^/])\.(?=[^/])/g, "$1/"),
   ),
   "manifest.webmanifest",
+  "hilfe/$",
 ];
 
 const angabenVon = (tabelle: Readonly<Record<string, string>>, praefixe: readonly string[]) =>

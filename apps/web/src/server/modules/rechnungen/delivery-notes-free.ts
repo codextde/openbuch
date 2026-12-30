@@ -21,6 +21,7 @@ import { DeliveryNoteError } from "./delivery-note-error.ts";
 import { vorhandenZurReferenz } from "./delivery-note-reference.ts";
 import type { ExternalReference } from "./external-reference.ts";
 import { buyerFrom, draftSeller } from "./invoice-document.ts";
+import { angebotsbezug } from "./openbuch/lieferschein-angebot.ts";
 import { deliveryNoteContent, orderReferencesOf } from "./order-documents.ts";
 
 /*
@@ -192,6 +193,9 @@ async function recipientOf(q: Db | Tx, draft: Draft): Promise<{ buyer: Buyer; la
   return draft.recipient ? { buyer: draft.recipient, language: "de" } : null;
 }
 
+const gehoertZu = async (q: Db | Tx, contactId: string, invoice: Parameters<typeof kontaktIdZumBeleg>[0] | null, quelle: string | null) =>
+  gleicherKontakt(invoice ? await kontaktIdZumBeleg(invoice, q) : quelle, contactId, q);
+
 /** Inhalt des freien Lieferscheins aus dem Entwurf, ohne Positionen mit Menge 0; null ohne Empfänger */
 export async function freeDraftContent(q: Db | Tx, draft: Draft) {
   const recipient = await recipientOf(q, draft);
@@ -199,23 +203,25 @@ export async function freeDraftContent(q: Db | Tx, draft: Draft) {
   const lines = draft.lines.filter((line) => line.quantity > 0);
   // Aus der Rechnung: ihre Nummer als Bezug, Sprache, Gliederung, Leistungsbeginn und Bestellnummer wie auf ihr
   const invoice = draft.invoiceId ? await finalInvoiceOf(q, draft.invoiceId) : null;
+  // Aus dem Angebot ohne Auftragsbestätigung ebenso
+  const quelle = invoice ? { ...invoice, references: orderReferencesOf(invoice) } : await angebotsbezug(q, draft.id);
   return deliveryNoteContent(
     q,
-    invoice ? "rechnung" : null,
+    invoice ? "rechnung" : quelle ? "angebot" : null,
     {
-      ...(invoice ? { number: invoice.number, issueDate: invoice.issueDate } : {}),
+      ...(quelle ? { number: quelle.number, issueDate: quelle.issueDate } : {}),
       date: draft.issueDate,
       deliveryDate: draft.deliveryDate,
-      serviceFrom: invoice?.serviceFrom ?? null,
+      serviceFrom: quelle?.serviceFrom ?? null,
       // Aus der Rechnung wie auf ihr, nur Name und Anschrift von heute (deliveryNoteContent)
       // Ohne Rechnung mit Gestaltung und Zahlungskonto des Standardprofils (#245)
-      seller: invoice?.seller ?? (await draftSeller(q, await loadCompany(q), { bankverbindungId: null })),
+      seller: quelle?.seller ?? (await draftSeller(q, await loadCompany(q), { bankverbindungId: null })),
       // Beim Kunden der Rechnung ihr Käufer mit Ansprechpartner (#424), Name und Anschrift von heute (deliveryNoteContent)
-      buyer: draft.contactId && invoice && (await gleicherKontakt(await kontaktIdZumBeleg(invoice, q), draft.contactId, q)) ? invoice.buyer : recipient.buyer,
+      buyer: draft.contactId && quelle?.buyer && (await gehoertZu(q, draft.contactId, invoice, quelle.contactId)) ? quelle.buyer : recipient.buyer,
       contactId: draft.contactId,
-      language: invoice?.language ?? recipient.language,
-      groupedNumbering: invoice?.groupedNumbering ?? false,
-      references: invoice ? orderReferencesOf(invoice) : {},
+      language: quelle?.language ?? recipient.language,
+      groupedNumbering: quelle?.groupedNumbering ?? false,
+      references: quelle?.references ?? {},
       deliveryAddress: draft.deliveryAddress,
       lines: lines.map((line) => ({
         description: line.description ?? "",

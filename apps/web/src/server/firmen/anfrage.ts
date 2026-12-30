@@ -18,9 +18,9 @@ type Weiter = (request: Request) => Response | Promise<Response>;
 export const FIRMEN_COOKIE = "openbuch_firma";
 const JAHR_SEKUNDEN = 31_536_000;
 
-/** Anmeldung, Verzeichnis der Firmen und was der Betreiber abruft: gehört zu keiner Firma */
+/** Anmeldung, Verzeichnis der Firmen, die eingebaute Hilfe und was der Betreiber abruft: gehört zu keiner Firma */
 const OHNE_FIRMA =
-  /^\/(api\/auth|api\/health|api\/metrics|api\/betreiber|_serverFn|firmen|login|setup|sso|passwort-vergessen|passwort-neu|konto-link|assets|fonts|manifest\.webmanifest|robots\.txt|sw\.js|favicon\.svg|apple-touch-icon\.png)(\/|$)/;
+  /^\/(api\/auth|api\/health|api\/metrics|api\/betreiber|_serverFn|firmen|login|setup|sso|passwort-vergessen|passwort-neu|konto-link|hilfe|assets|fonts|manifest\.webmanifest|robots\.txt|sw\.js|favicon\.svg|apple-touch-icon\.png)(\/|$)/;
 /** Nur unter der eigenen Adresse, nie unter der einer Firma */
 const NUR_OHNE_FIRMA = /^\/firmen(\/|$)/;
 /** Tokens in der Adresse oder im Kopf entscheiden selbst; ihre Adressen von vor der zweiten Firma gehören der ersten und bleiben ohne Anfang */

@@ -1,4 +1,13 @@
-import { addDays, gespeicherterAnteil, naechsterWerktag, postenAus, roundHalfAwayFromZero, skontoTermin, type LiquiditaetsPosten } from "@haben/core";
+import {
+  addDays,
+  gespeicherterAnteil,
+  naechsterWerktag,
+  postenAus,
+  ratenName,
+  roundHalfAwayFromZero,
+  skontoTermin,
+  type LiquiditaetsPosten,
+} from "@haben/core";
 import { inArray } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import { openPositions, type OpenPosition } from "../auswertungen/index.ts";
@@ -14,7 +23,7 @@ import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
  * wann sie kommt, entscheidet das Finanzamt).
  */
 
-const text = (p: OpenPosition) => [p.number, p.rate && `Rate ${p.rate.nr} von ${p.rate.von}`, p.party].filter(Boolean).join(" · ");
+const text = (p: OpenPosition) => [p.number, p.rate && ratenName(p.rate), p.party].filter(Boolean).join(" · ");
 
 /** Median der Tage über Fälligkeit, wenn er für den Posten gilt: nicht bei einer Erstattung und nicht bei Raten, deren Termine vereinbart sind (#4065) */
 export const zahltErfahrungsgemaess = (p: Pick<OpenPosition, "open" | "rate">, median: number | undefined): number | undefined =>

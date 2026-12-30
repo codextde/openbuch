@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { build, defineConfig, type Plugin } from "vite";
 import { redact } from "@tanstack/redact/vite";
 import { openbuchFirmenpfad } from "./openbuch/vite-firmenpfad.ts";
+import { openbuchHilfe } from "./openbuch/vite-hilfe.ts";
 import { openbuchMarke } from "./openbuch/vite-marke.ts";
 
 // Version der ausgelieferten App, angezeigt unten in der Navigation
@@ -121,6 +122,7 @@ export default defineConfig(({ command }) => ({
   plugins: [
     openbuchMarke(),
     openbuchFirmenpfad(),
+    openbuchHilfe(),
     keepNativeExternal(),
     festeSkripte(),
     // Eingang vor dem Router: wählt mit mehreren Firmen die der Adresse (src/server/firmen/anfrage.ts)

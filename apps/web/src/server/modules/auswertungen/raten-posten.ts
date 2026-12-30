@@ -28,7 +28,7 @@ export async function inRaten(posten: OpenPosition[], today: string, bis?: strin
         gross: r.amount,
         open: r.open,
         daysOverdue: daysBetween(r.dueDate, today),
-        rate: { nr: r.nr, von: plan.installments.length },
+        rate: { nr: r.nr, von: plan.installments.length, ...(plan.einbehalt ? { einbehalt: true } : {}) },
       }));
   });
 }

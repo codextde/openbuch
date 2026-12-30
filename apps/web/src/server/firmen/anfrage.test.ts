@@ -74,7 +74,8 @@ describe.skipIf(!testDatabaseUrl)("Firma einer Anfrage (Postgres)", () => {
   });
 
   it("Anmeldung und „Alle Firmen“ gehören zu keiner Firma, alte Adressen mit Token zur ersten", async () => {
-    for (const pfad of ["/login", "/firmen", "/api/auth/get-session", "/_serverFn/abc"]) expect(await gesehen(pfad)).toMatchObject({ nr: 0, pfad, anfang: "" });
+    for (const pfad of ["/login", "/firmen", "/hilfe/kasse.html", "/api/auth/get-session", "/_serverFn/abc"])
+      expect(await gesehen(pfad)).toMatchObject({ nr: 0, pfad, anfang: "" });
     for (const pfad of ["/k/abc", "/api/v1/rechnungen", "/api/mcp", "/einladung/abc", "/oauth/autorisieren", "/hochladen", "/api/beleg-upload"])
       expect(await gesehen(pfad)).toEqual({ nr: 1, pfad, anfang: "" });
     // Server Functions einer solchen Seite laufen in derselben Firma, die der Anmeldung in keiner

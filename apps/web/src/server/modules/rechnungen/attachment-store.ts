@@ -4,13 +4,14 @@ import { lockFilesFirst, removeFiles, unusedFiles } from "../../datei-entfernen.
 import { withActor } from "../../db/actor.ts";
 import { lockFileUse } from "../../db/file-in-use.ts";
 import { db, type schema, type Db, type Tx } from "../../db/index.ts";
-import { attachmentFileProblem, storeAttachmentFile, type AttachmentFile } from "../../pdf-anhang.ts";
+import type { AttachmentFile } from "../../pdf-anhang.ts";
 import { loadFile } from "../../storage.ts";
 import { MAX_INVOICE_ATTACHMENTS } from "./attachment-limit.ts";
 import { draftVersion } from "./draft-version.ts";
+import { anhangAblegen, anhangProblem } from "./openbuch/anhang-pruefen.ts";
 
 /**
- * Zusätzliche PDF-Anhänge an Rechnungen (#272), Angeboten (#415) und Vorlagen wiederkehrender Rechnungen (#2165), einmal gebaut: Prüfung der Datei, Dateiname,
+ * Zusätzliche Anhänge an Rechnungen (#272), Angeboten (#415) und Vorlagen wiederkehrender Rechnungen (#2165), einmal gebaut: Prüfung der Datei, Dateiname,
  * Ablage unter SHA-256 mit Sperre auf den Hash, Auswahl für die E-Mail. Was je Belegart anders ist (Tabelle, Spalte des
  * Belegs, Sperre des Entwurfs, Fehlerart, Wortlaut), kommt als Beschreibung herein. Die Sperre nach dem Festschreiben
  * liegt in der Datenbank (invoice_attachments_locked in 0125, quote_attachments_locked in 0164).
@@ -18,7 +19,9 @@ import { draftVersion } from "./draft-version.ts";
 
 export { lockFilesFirst, removeFiles, unusedFiles };
 export { attachmentFileIssue, attachmentFileProblem, attachmentFilename, storeAttachmentFile, type AttachmentFile } from "../../pdf-anhang.ts";
-export type Attachment = { id: string; filename: string; size: number; sha256: string; createdAt: Date };
+export type Attachment = { id: string; filename: string; size: number; sha256: string; mimeType: string; createdAt: Date };
+/** Datei, die schon im Speicher liegt; ohne Typ ein PDF, das OpenBuch selbst erzeugt oder geprüft hat */
+export type AbgelegteDatei = { filename: string; sha256: string; size: number; mimeType?: string; createdAt?: Date };
 export type MailAttachment = { filename: string; content: Buffer; contentType: string };
 
 type AttachmentTable = typeof schema.invoiceAttachments | typeof schema.quoteAttachments | typeof schema.recurringInvoiceAttachments;
@@ -51,17 +54,17 @@ export function attachmentStore(spec: AttachmentOwner) {
 
   async function list(ownerId: string, q: Db | Tx = db): Promise<Attachment[]> {
     return q
-      .select({ id: table.id, filename: table.filename, size: table.size, sha256: table.sha256, createdAt: table.createdAt })
+      .select({ id: table.id, filename: table.filename, size: table.size, sha256: table.sha256, mimeType: table.mimeType, createdAt: table.createdAt })
       .from(table)
       .where(eq(owner, ownerId))
       .orderBy(...order);
   }
 
-  async function insert(tx: Tx, ownerId: string, row: { filename: string; sha256: string; size: number; createdAt?: Date }): Promise<string> {
+  async function insert(tx: Tx, ownerId: string, row: AbgelegteDatei): Promise<string> {
     const values = {
       ...spec.ownerValues(ownerId),
       filename: row.filename,
-      mimeType: "application/pdf",
+      mimeType: row.mimeType ?? "application/pdf",
       sha256: row.sha256,
       size: row.size,
       ...(row.createdAt ? { createdAt: row.createdAt } : {}),
@@ -84,7 +87,7 @@ export function attachmentStore(spec: AttachmentOwner) {
   }
 
   /**
-   * Hängt eine PDF-Datei an einen Entwurf. Dieselbe Datei ein zweites Mal liefert den vorhandenen Anhang. Die Datei wird
+   * Hängt eine Datei an einen Entwurf. Dieselbe Datei ein zweites Mal liefert den vorhandenen Anhang. Die Datei wird
    * unter der Sperre auf ihren Hash (lockFileUse) abgelegt, damit ein gleichzeitiges Entfernen derselben Datei an anderer
    * Stelle sie nicht nach dem Ablegen löscht; scheitert die Transaktion, bleibt sie unter ihrem Hash liegen, ohne Schaden.
    */
@@ -94,12 +97,12 @@ export function attachmentStore(spec: AttachmentOwner) {
     file: AttachmentFile,
     basis?: string,
   ): Promise<{ id: string; duplicate: boolean; version?: string | null }> {
-    const problem = attachmentFileProblem(file);
+    const problem = anhangProblem(file);
     if (problem) throw fail(problem);
     return withActor(actor, async (tx) => {
       await spec.lockDraft(tx, ownerId);
       const before = await versionFor(spec, tx, ownerId, basis);
-      const stored = await storeAttachmentFile(tx, file);
+      const stored = await anhangAblegen(tx, file);
       const existing = await list(ownerId, tx);
       const same = existing.find((a) => a.sha256 === stored.sha256);
       if (same) return { id: same.id, duplicate: true, version: await nextVersion(tx, ownerId, basis, before) };
@@ -141,7 +144,7 @@ export function attachmentStore(spec: AttachmentOwner) {
    * Hängt Dateien, die schon im Speicher liegen (Kopie, Standardanhänge), an einen neuen Entwurf, in der Transaktion,
    * die ihn anlegt; die Sperre auf den Hash hält ein gleichzeitiges Entfernen ab, bis die neuen Zeilen sichtbar sind.
    */
-  async function attachStored(tx: Tx, ownerId: string, rows: { filename: string; sha256: string; size: number; createdAt?: Date }[]): Promise<void> {
+  async function attachStored(tx: Tx, ownerId: string, rows: AbgelegteDatei[]): Promise<void> {
     for (const row of rows) {
       await lockFileUse(tx, row.sha256);
       await insert(tx, ownerId, row);

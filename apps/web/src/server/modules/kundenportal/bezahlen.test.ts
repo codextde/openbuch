@@ -87,6 +87,27 @@ describe.skipIf(!testDatabaseUrl)("Kundenportal: Bezahlen (Postgres)", () => {
     });
   });
 
+  it("verlangt einen Sicherheitseinbehalt erst an seinem Tag und führt ihn bis dahin für sich auf", async () => {
+    const ENDE = addDays(today(), 1_826);
+    const { token, invoice } = await u.anfang({ mehr: { extras: { retentionPercent: 500, retentionDue: ENDE } } });
+    const einbehalt = { betrag: 5_950, faellig: ENDE };
+    const cookies = await oeffnen(token);
+    const seite = () => u.m.portal.portalSeite(cookie(cookies), token);
+    expect(await seite()).toMatchObject({
+      ansicht: { beleg: { betrag: 119_000, offen: 113_050, frist: invoice.dueDate, einbehalt }, zahlung: { art: "moeglich", betrag: 113_050, raten: null } },
+    });
+
+    expect((await bezahlen(token, cookies, { ...BETRAG, betrag: 113_050 })).status).toBe(200);
+    u.falsch.setze(u.falsch.letzte().id, "bezahlt");
+    await u.m.online.runDueOnlineZahlungen();
+    expect(await seite()).toMatchObject({
+      ansicht: { beleg: { status: "teilbezahlt", offen: null, einbehalt }, zahlung: { art: "bezahlt", betrag: 113_050 } },
+    });
+    // Früher fällig gestellt: Jetzt zahlt der Kunde auch den Rest
+    await u.sql`insert into openbuch_retention_releases (id, released_on) values (${invoice.id}, ${today()})`;
+    expect(await seite()).toMatchObject({ ansicht: { beleg: { offen: 5_950, einbehalt: null }, zahlung: { art: "moeglich", betrag: 5_950 } } });
+  });
+
   it("schreibt in die E-Mail, dass der Kunde online bezahlen kann, und setzt für {zahlungslink} den Kundenlink ein", async () => {
     const { invoice, contact } = await u.anfang();
     await u.m.links.savePortalSettings(ACTOR, {

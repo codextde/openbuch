@@ -1,4 +1,4 @@
-import { addDays, belegartWorte, DUNNING_LEVELS, type DunningLevel } from "@haben/core";
+import { addDays, belegartWorte, DUNNING_LEVELS, type DunningLevel, zahlDerRaten } from "@haben/core";
 import { and, eq } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { formatDate } from "../../../lib/format.ts";
@@ -200,7 +200,7 @@ export async function dunExternalInvoice(
     return abgelehnt("unprocessable", `${eingangOffen(worte)} ${keine}`);
   }
   if (before) return { ok: true, dunning: before, created: false, versand: await versenden(before) };
-  const fehlend = listed && faelligeForderung(listed, input.today).raten?.length;
+  const fehlend = listed && zahlDerRaten(faelligeForderung(listed, input.today).raten);
   const { dunning, created } = await createOnce(actor, await vorgaben(checked.invoice, input, fehlend), input.today);
   return { ok: true, dunning, created, versand: await versenden(dunning) };
 }

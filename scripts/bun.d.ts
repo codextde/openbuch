@@ -19,8 +19,13 @@ declare namespace Bun {
     readonly success: boolean;
     readonly logs: readonly { readonly level: string; readonly message: string }[];
   }
+  interface BunPlugin {
+    name: string;
+    setup(build: { onLoad(options: { filter: RegExp }, laden: (datei: { path: string }) => { contents: string; loader: "ts" | "tsx" }): void }): void;
+  }
   function build(config: {
     entrypoints: string[];
+    plugins?: BunPlugin[];
     target?: "browser" | "bun" | "node";
     external?: string[];
     define?: Record<string, string>;

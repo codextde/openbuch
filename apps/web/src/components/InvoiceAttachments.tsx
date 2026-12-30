@@ -1,4 +1,4 @@
-import { type Belegart, belegartWorte } from "@haben/core";
+import { ANHANG_ACCEPT, ANHANGTYPEN_TEXT, type Belegart, belegartWorte } from "@haben/core";
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useId, useState } from "react";
@@ -84,7 +84,7 @@ const KINDS = {
 } as const;
 
 /**
- * Zusätzliche PDF-Anhänge einer Rechnung (#272), eines Angebots (#415) oder der Vorlage einer wiederkehrenden Rechnung (#2165),
+ * Zusätzliche Anhänge einer Rechnung (#272), eines Angebots (#415) oder der Vorlage einer wiederkehrenden Rechnung (#2165),
  * dazu die Standardanhänge für Angebote in den Einstellungen. Im Entwurf hinzufügen und entfernen, nach dem Festschreiben nur noch ansehen und herunterladen. Die Dateiauswahl lädt sofort hoch, ein eigenes Formular gibt
  * es nicht: Im Editor steht der Abschnitt im Formular des Belegs, mit `aufklappen` eingeklappt und der Zahl der Dateien in der
  * Überschrift (#2457); den Zustand hält der Editor. Im Entwurf einer Rechnung mit Kunde hängt „Lieferschein anhängen“ das
@@ -108,7 +108,7 @@ export function InvoiceAttachments({
   ownerId?: string;
   attachments: AttachmentRow[];
   editable: boolean;
-  /** Ob neue PDFs angehängt werden dürfen (bei festgeschriebenen Rechnungen nur anhängen, nie entfernen) */
+  /** Ob neue Dateien angehängt werden dürfen (bei festgeschriebenen Rechnungen nur anhängen, nie entfernen) */
   canAdd?: boolean;
   aufklappen?: Aufklappen;
   /** Im Editor der Stand, den er zeigt: Eigene Änderungen an den Anhängen führen ihn weiter, nicht die eines anderen Tabs (draft-version.ts) */
@@ -212,6 +212,7 @@ export function InvoiceAttachments({
         lockHint={text.lockHint}
         locked={text.locked}
         showEmailHint={kind === "rechnung" || kind === "angebot"}
+        auswahl={kind === "standard" ? NUR_PDF : ALLE_TYPEN}
         onFiles={send}
         onLieferschein={editable && lieferschein ? () => setAuswahl(true) : undefined}
       />
@@ -298,6 +299,11 @@ function Meldungen({ messages }: { messages: Message[] }) {
   );
 }
 
+type Dateiauswahl = { accept: string; name: string; knopf: string; typen: string };
+const ALLE_TYPEN: Dateiauswahl = { accept: ANHANG_ACCEPT, name: "Anhänge auswählen", knopf: "Datei anhängen", typen: ANHANGTYPEN_TEXT };
+/** Standardanhänge sind Texte wie AGB */
+const NUR_PDF: Dateiauswahl = { accept: "application/pdf,.pdf", name: "PDF-Anhänge auswählen", knopf: "PDF anhängen", typen: "nur PDF" };
+
 /** Fußbereich der Anhang-Karte: Upload im Entwurf, Nachreichen bei festgeschriebener Rechnung oder reiner Sperr-Hinweis */
 function AttachmentFooter({
   editable,
@@ -308,6 +314,7 @@ function AttachmentFooter({
   lockHint,
   locked,
   showEmailHint,
+  auswahl,
   onFiles,
   onLieferschein,
 }: {
@@ -319,6 +326,7 @@ function AttachmentFooter({
   lockHint: string;
   locked: string;
   showEmailHint: boolean;
+  auswahl: Dateiauswahl;
   onFiles: (files: File[]) => void;
   /** Öffnet die Auswahl der Lieferscheine; ohne gibt es den Knopf nicht */
   onLieferschein?: () => void;
@@ -327,11 +335,11 @@ function AttachmentFooter({
     return (
       <>
         <p id={hintId} className="small muted" style={{ margin: 0 }}>
-          {examples}: nur PDF, bis 20 MB je Datei.{showEmailHint ? " Beim Versand per E-Mail wählst du, welche mitgehen." : ""} {lockHint}
+          {examples}: {auswahl.typen}, bis 20 MB je Datei.{showEmailHint ? " Beim Versand per E-Mail wählst du, welche mitgehen." : ""} {lockHint}
         </p>
         <div className="actions">
-          <UploadButton multiple accept="application/pdf,.pdf" disabled={busy} inputLabel="PDF-Anhänge auswählen" aria-describedby={hintId} onFiles={onFiles}>
-            {busy ? "Wird hochgeladen …" : "PDF anhängen"}
+          <UploadButton multiple accept={auswahl.accept} disabled={busy} inputLabel={auswahl.name} aria-describedby={hintId} onFiles={onFiles}>
+            {busy ? "Wird hochgeladen …" : auswahl.knopf}
           </UploadButton>
           {onLieferschein && (
             <button type="button" className="btn" disabled={busy} aria-describedby={hintId} onClick={onLieferschein}>
@@ -346,11 +354,11 @@ function AttachmentFooter({
     return (
       <>
         <p id={hintId} className="small muted" style={{ margin: 0 }}>
-          {locked} Nachgereichte PDF-Anhänge werden dauerhaft gespeichert und lassen sich nicht mehr löschen.
+          {locked} Nachgereichte Anhänge ({auswahl.typen}) werden dauerhaft gespeichert und lassen sich nicht mehr löschen.
         </p>
         <div className="actions">
-          <UploadButton multiple accept="application/pdf,.pdf" disabled={busy} inputLabel="PDF-Anhänge auswählen" aria-describedby={hintId} onFiles={onFiles}>
-            {busy ? "Wird hochgeladen …" : "PDF anhängen"}
+          <UploadButton multiple accept={auswahl.accept} disabled={busy} inputLabel={auswahl.name} aria-describedby={hintId} onFiles={onFiles}>
+            {busy ? "Wird hochgeladen …" : auswahl.knopf}
           </UploadButton>
         </div>
       </>

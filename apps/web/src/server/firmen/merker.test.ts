@@ -19,6 +19,7 @@ const OHNE_FIRMA: Readonly<Record<string, string>> = {
   "firmen/erreichbar.ts:gestoert": "Schlüssel ist die Nummer der Firma",
   "firmen/kontext.ts:prozessweit": "Die Firmen selbst",
   "firmen/verzeichnis.ts:prozessweit": "Die Firmen selbst",
+  "hilfe.ts:ausliefern": "Seiten der Hilfe, in jeder Installation dieselben",
   "log-kontext.ts:state": "Rahmen je Anfrage",
   "log.ts:state": "Konfiguration der Ausgabe",
   "oidc.ts:discoveryCheck": "SSO gibt es nur mit einer Firma",

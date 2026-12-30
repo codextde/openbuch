@@ -5,6 +5,13 @@ import { STEUERFREI_NACH_LEISTUNG, type TaxTreatment } from "./treatment.ts";
 /** § 18b UStG: EU-Leistungen und innergemeinschaftliche Lieferungen behalten ihre gesonderten Meldezeitpunkte. */
 export const advanceUsesPayments = (treatment: TaxTreatment) => treatment === "regulaer" || STEUERFREI_NACH_LEISTUNG.includes(treatment);
 
+/**
+ * Bauleistung nach § 13b: Die Steuer des Kunden entsteht bei einer Anzahlung mit der Zahlung (§ 13b Abs. 4 Satz 2 UStG), sonst mit
+ * der Schlussrechnung, spätestens mit Ablauf des Monats nach der Leistung (§ 13b Abs. 2 UStG). Kz 60 folgt dem bei Soll wie bei Ist.
+ * https://www.gesetze-im-internet.de/ustg_1980/__13b.html, Abschn. 13b.12 UStAE
+ */
+export const advanceReportsPayments = (treatment: TaxTreatment | undefined) => treatment === "bauleistung_13b";
+
 export interface AdvanceVatEvent {
   date: string;
   /** Tatsächlicher Zufluss, Erstattung bzw. Gegenzeile, mit den gespeicherten Steueranteilen. */

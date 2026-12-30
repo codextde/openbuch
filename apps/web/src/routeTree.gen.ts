@@ -61,6 +61,7 @@ import { Route as ApiRechnungenZipRouteImport } from './routes/api/rechnungen-zi
 import { Route as ApiTeilenRouteImport } from './routes/api/teilen'
 import { Route as EinladungTokenRouteImport } from './routes/einladung.$token'
 import { Route as FirmenNeuRouteImport } from './routes/firmen_.neu'
+import { Route as HilfeSplatRouteImport } from './routes/hilfe.$'
 import { Route as KTokenRouteImport } from './routes/k.$token'
 import { Route as KZurueckRouteImport } from './routes/k.zurueck'
 import { Route as KontoLinkTokenRouteImport } from './routes/konto-link.$token'
@@ -133,6 +134,7 @@ import { Route as AppRechnungenIdRouteImport } from './routes/_app/rechnungen/$i
 import { Route as AppRechnungenEinnahmeRouteImport } from './routes/_app/rechnungen/einnahme'
 import { Route as AppRechnungenFreigebenRouteImport } from './routes/_app/rechnungen/freigeben'
 import { Route as AppRechnungenGutschriftRouteImport } from './routes/_app/rechnungen/gutschrift'
+import { Route as AppRechnungenKorrekturRouteImport } from './routes/_app/rechnungen/korrektur'
 import { Route as AppRechnungenNeuRouteImport } from './routes/_app/rechnungen/neu'
 import { Route as AppSeitenIdRouteImport } from './routes/_app/seiten/$id'
 import { Route as AppTextbausteineIndexRouteImport } from './routes/_app/textbausteine/index'
@@ -547,6 +549,11 @@ const FirmenNeuRoute = FirmenNeuRouteImport.update({
   path: '/firmen/neu',
   getParentRoute: () => rootRouteImport,
 } as any)
+const HilfeSplatRoute = HilfeSplatRouteImport.update({
+  id: '/hilfe/$',
+  path: '/hilfe/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const KTokenRoute = KTokenRouteImport.update({
   id: '/k/$token',
   path: '/k/$token',
@@ -920,6 +927,11 @@ const AppRechnungenFreigebenRoute = AppRechnungenFreigebenRouteImport.update({
 const AppRechnungenGutschriftRoute = AppRechnungenGutschriftRouteImport.update({
   id: '/rechnungen/gutschrift',
   path: '/rechnungen/gutschrift',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRechnungenKorrekturRoute = AppRechnungenKorrekturRouteImport.update({
+  id: '/rechnungen/korrektur',
+  path: '/rechnungen/korrektur',
   getParentRoute: () => AppRoute,
 } as any)
 const AppRechnungenNeuRoute = AppRechnungenNeuRouteImport.update({
@@ -1778,6 +1790,7 @@ export interface FileRoutesByFullPath {
   '/api/teilen': typeof ApiTeilenRoute
   '/einladung/$token': typeof EinladungTokenRoute
   '/firmen/neu': typeof FirmenNeuRoute
+  '/hilfe/$': typeof HilfeSplatRoute
   '/k/$token': typeof KTokenRoute
   '/k/zurueck': typeof KZurueckRoute
   '/konto-link/$token': typeof KontoLinkTokenRoute
@@ -1835,6 +1848,7 @@ export interface FileRoutesByFullPath {
   '/rechnungen/einnahme': typeof AppRechnungenEinnahmeRoute
   '/rechnungen/freigeben': typeof AppRechnungenFreigebenRoute
   '/rechnungen/gutschrift': typeof AppRechnungenGutschriftRoute
+  '/rechnungen/korrektur': typeof AppRechnungenKorrekturRoute
   '/rechnungen/neu': typeof AppRechnungenNeuRoute
   '/seiten/$id': typeof AppSeitenIdRoute
   '/ueberweisungen/bank': typeof AppUeberweisungenBankRoute
@@ -2054,6 +2068,7 @@ export interface FileRoutesByTo {
   '/api/teilen': typeof ApiTeilenRoute
   '/einladung/$token': typeof EinladungTokenRoute
   '/firmen/neu': typeof FirmenNeuRoute
+  '/hilfe/$': typeof HilfeSplatRoute
   '/k/$token': typeof KTokenRoute
   '/k/zurueck': typeof KZurueckRoute
   '/konto-link/$token': typeof KontoLinkTokenRoute
@@ -2112,6 +2127,7 @@ export interface FileRoutesByTo {
   '/rechnungen/einnahme': typeof AppRechnungenEinnahmeRoute
   '/rechnungen/freigeben': typeof AppRechnungenFreigebenRoute
   '/rechnungen/gutschrift': typeof AppRechnungenGutschriftRoute
+  '/rechnungen/korrektur': typeof AppRechnungenKorrekturRoute
   '/rechnungen/neu': typeof AppRechnungenNeuRoute
   '/seiten/$id': typeof AppSeitenIdRoute
   '/ueberweisungen/bank': typeof AppUeberweisungenBankRoute
@@ -2333,6 +2349,7 @@ export interface FileRoutesById {
   '/api/teilen': typeof ApiTeilenRoute
   '/einladung/$token': typeof EinladungTokenRoute
   '/firmen_/neu': typeof FirmenNeuRoute
+  '/hilfe/$': typeof HilfeSplatRoute
   '/k/$token': typeof KTokenRoute
   '/k/zurueck': typeof KZurueckRoute
   '/konto-link/$token': typeof KontoLinkTokenRoute
@@ -2391,6 +2408,7 @@ export interface FileRoutesById {
   '/_app/rechnungen/einnahme': typeof AppRechnungenEinnahmeRoute
   '/_app/rechnungen/freigeben': typeof AppRechnungenFreigebenRoute
   '/_app/rechnungen/gutschrift': typeof AppRechnungenGutschriftRoute
+  '/_app/rechnungen/korrektur': typeof AppRechnungenKorrekturRoute
   '/_app/rechnungen/neu': typeof AppRechnungenNeuRoute
   '/_app/seiten/$id': typeof AppSeitenIdRoute
   '/_app/ueberweisungen_/bank': typeof AppUeberweisungenBankRoute
@@ -2613,6 +2631,7 @@ export interface FileRouteTypes {
     | '/api/teilen'
     | '/einladung/$token'
     | '/firmen/neu'
+    | '/hilfe/$'
     | '/k/$token'
     | '/k/zurueck'
     | '/konto-link/$token'
@@ -2670,6 +2689,7 @@ export interface FileRouteTypes {
     | '/rechnungen/einnahme'
     | '/rechnungen/freigeben'
     | '/rechnungen/gutschrift'
+    | '/rechnungen/korrektur'
     | '/rechnungen/neu'
     | '/seiten/$id'
     | '/ueberweisungen/bank'
@@ -2889,6 +2909,7 @@ export interface FileRouteTypes {
     | '/api/teilen'
     | '/einladung/$token'
     | '/firmen/neu'
+    | '/hilfe/$'
     | '/k/$token'
     | '/k/zurueck'
     | '/konto-link/$token'
@@ -2947,6 +2968,7 @@ export interface FileRouteTypes {
     | '/rechnungen/einnahme'
     | '/rechnungen/freigeben'
     | '/rechnungen/gutschrift'
+    | '/rechnungen/korrektur'
     | '/rechnungen/neu'
     | '/seiten/$id'
     | '/ueberweisungen/bank'
@@ -3167,6 +3189,7 @@ export interface FileRouteTypes {
     | '/api/teilen'
     | '/einladung/$token'
     | '/firmen_/neu'
+    | '/hilfe/$'
     | '/k/$token'
     | '/k/zurueck'
     | '/konto-link/$token'
@@ -3225,6 +3248,7 @@ export interface FileRouteTypes {
     | '/_app/rechnungen/einnahme'
     | '/_app/rechnungen/freigeben'
     | '/_app/rechnungen/gutschrift'
+    | '/_app/rechnungen/korrektur'
     | '/_app/rechnungen/neu'
     | '/_app/seiten/$id'
     | '/_app/ueberweisungen_/bank'
@@ -3422,6 +3446,7 @@ export interface RootRouteChildren {
   ApiTeilenRoute: typeof ApiTeilenRoute
   EinladungTokenRoute: typeof EinladungTokenRoute
   FirmenNeuRoute: typeof FirmenNeuRoute
+  HilfeSplatRoute: typeof HilfeSplatRoute
   KTokenRoute: typeof KTokenRoute
   KZurueckRoute: typeof KZurueckRoute
   KontoLinkTokenRoute: typeof KontoLinkTokenRoute
@@ -3907,6 +3932,13 @@ declare module '@tanstack/react-router' {
       path: '/firmen/neu'
       fullPath: '/firmen/neu'
       preLoaderRoute: typeof FirmenNeuRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/hilfe/$': {
+      id: '/hilfe/$'
+      path: '/hilfe/$'
+      fullPath: '/hilfe/$'
+      preLoaderRoute: typeof HilfeSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/k/$token': {
@@ -4411,6 +4443,13 @@ declare module '@tanstack/react-router' {
       path: '/rechnungen/gutschrift'
       fullPath: '/rechnungen/gutschrift'
       preLoaderRoute: typeof AppRechnungenGutschriftRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/rechnungen/korrektur': {
+      id: '/_app/rechnungen/korrektur'
+      path: '/rechnungen/korrektur'
+      fullPath: '/rechnungen/korrektur'
+      preLoaderRoute: typeof AppRechnungenKorrekturRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/rechnungen/neu': {
@@ -5555,6 +5594,7 @@ interface AppRouteChildren {
   AppRechnungenEinnahmeRoute: typeof AppRechnungenEinnahmeRoute
   AppRechnungenFreigebenRoute: typeof AppRechnungenFreigebenRoute
   AppRechnungenGutschriftRoute: typeof AppRechnungenGutschriftRoute
+  AppRechnungenKorrekturRoute: typeof AppRechnungenKorrekturRoute
   AppRechnungenNeuRoute: typeof AppRechnungenNeuRoute
   AppSeitenIdRoute: typeof AppSeitenIdRoute
   AppUeberweisungenBankRoute: typeof AppUeberweisungenBankRoute
@@ -5688,6 +5728,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppRechnungenEinnahmeRoute: AppRechnungenEinnahmeRoute,
   AppRechnungenFreigebenRoute: AppRechnungenFreigebenRoute,
   AppRechnungenGutschriftRoute: AppRechnungenGutschriftRoute,
+  AppRechnungenKorrekturRoute: AppRechnungenKorrekturRoute,
   AppRechnungenNeuRoute: AppRechnungenNeuRoute,
   AppSeitenIdRoute: AppSeitenIdRoute,
   AppUeberweisungenBankRoute: AppUeberweisungenBankRoute,
@@ -5793,6 +5834,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiTeilenRoute: ApiTeilenRoute,
   EinladungTokenRoute: EinladungTokenRoute,
   FirmenNeuRoute: FirmenNeuRoute,
+  HilfeSplatRoute: HilfeSplatRoute,
   KTokenRoute: KTokenRoute,
   KZurueckRoute: KZurueckRoute,
   KontoLinkTokenRoute: KontoLinkTokenRoute,

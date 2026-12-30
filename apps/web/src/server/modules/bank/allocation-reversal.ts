@@ -8,6 +8,7 @@ import { gesendeteMonate } from "./aufhebung-vorbelegung.ts";
 import { openBooks, post, reverseLinesIn } from "../buchhaltung/index.ts";
 import { loadOwnAccountParents } from "../eigene-konten/index.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
+import { KONTEN_NUR_AN_DER_RECHNUNG } from "../../db/openbuch/konten-ohne-geld.ts";
 import { freigabeNachziehen } from "../umsatzsteuer/index.ts";
 import { today } from "../../today.ts";
 import { darlehenAufhebenPruefen } from "./darlehen.ts";
@@ -44,10 +45,12 @@ export async function reverseAllocation(actor: string, allocationId: string, dat
     // Die Aufhebung kann frühestens mit der ursprünglichen Buchung bzw. Wiederzuordnung wirken.
     // Liegt ein vorgehaltener Auszug in der Zukunft, ist heute schon der früheste Tag.
     const [row] = await tx
-      .select({ bookingDate: schema.bankTransactions.bookingDate, date: schema.allocations.date })
+      .select({ konto: schema.bankTransactions.bankAccountId, bookingDate: schema.bankTransactions.bookingDate, date: schema.allocations.date })
       .from(schema.allocations)
       .innerJoin(schema.bankTransactions, eq(schema.bankTransactions.id, schema.allocations.transactionId))
       .where(eq(schema.allocations.id, allocationId));
+    // Einseitig aufgehoben bliebe die andere Seite der Verrechnung bezahlt; hier führt zuordnungAufheben hin
+    if (row && KONTEN_NUR_AN_DER_RECHNUNG.includes(row.konto)) throw new BankError("Diese Zahlung nimmst du an der Rechnung zurück.");
     // Nur der Weg über die Oberfläche datiert vor; der Belegstorno bringt sein Datum selbst mit (cancellationDate)
     if (row?.date && date < row.date) throw new BankError(`Das Datum liegt vor dem Wirktag der Zuordnung (${row.date}).`);
     if (row && row.bookingDate <= heute && date < row.bookingDate) {

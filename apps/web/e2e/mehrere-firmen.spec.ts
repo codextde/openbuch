@@ -88,6 +88,9 @@ test("jede Firma hat ihre Kontakte, ein Klick wechselt", async () => {
   expect(new URL(page.url()).pathname).toMatch(new RegExp(`^${PFAD}/kontakte/`));
   await gehe(page, `${PFAD}/kontakte`);
   await kontakteSind(NUR_ZWEITE.name, NUR_ERSTE.name);
+  // Die eingebaute Hilfe ist für alle dieselbe und kennt die Seite auch mit der Firma davor
+  await expect(page.getByRole("link", { name: "Hilfe zu dieser Seite" })).toHaveAttribute("href", "/hilfe/kontakte.html");
+  expect((await page.request.get("/hilfe/kontakte.html")).status()).toBe(200);
   await wechseln(ERSTE);
   expect(new URL(page.url()).pathname).toBe(`${pfadErste}/`);
   await gehe(page, `${pfadErste}/kontakte`);
