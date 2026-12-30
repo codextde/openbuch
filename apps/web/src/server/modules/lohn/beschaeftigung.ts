@@ -1,9 +1,11 @@
+import { angabenVon, grundlohnsatzVon, ladeLohnarten, offenerVorschuss, stundensatzVon } from "./bezuege.ts";
 import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
 import { getEmployee, letzteFestgeschriebene, LohnError, pruefeAustritt, saveEmployee } from "./employees.ts";
 import { imLaufendenMonat, ladeLohndaten, loescheFassung, personAngabenSchema, speichereAngaben, werteVon } from "./lohndaten.ts";
+import { ladeVortraege } from "./vortraege.ts";
 
 /*
  * Ablauf einer Beschäftigung neben dem Formular: beenden, dieselbe Person wieder einstellen, einen irrtümlich angelegten
@@ -32,6 +34,12 @@ export async function mitarbeiterSeite(id: string) {
     fassungen: daten.fassungen(id).map(({ id: fassung, gueltigAb, werte }) => ({ id: fassung, gueltigAb, werte })),
     letzteAbrechnung: letzte && `${letzte.year}-${String(letzte.month).padStart(2, "0")}`,
     loeschbar: await loeschbar(db, id),
+    bezuege: await angabenVon(db, [id]),
+    arten: await ladeLohnarten(db),
+    stundensatz: stundensatzVon(e),
+    grundlohnsatz: grundlohnsatzVon(e),
+    vorschuss: await offenerVorschuss(db, id, 9999, 12),
+    vortraege: await ladeVortraege(db, [id]),
   };
 }
 

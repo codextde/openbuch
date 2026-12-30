@@ -25,6 +25,8 @@ const entwurf = {
   svArbeitnehmer: 0,
   netto: 300000,
   auszahlung: 300000,
+  steuertage: 30,
+  eigenesEntgelt: null,
   svArbeitgeber: 0,
   hinweise: [],
   fehlend: [],
@@ -36,7 +38,7 @@ const entwurf = {
   ueberholt: false,
   sv: {},
   year: 2026,
-  bestandteile: [{ bezeichnung: "Gehalt", betrag: 300000, laufend: true }],
+  bestandteile: [{ bezeichnung: "Gehalt", betrag: 300000, laufend: true, gesamtbrutto: true }],
   mitarbeiter: { lohn: { art: "ggf", monatsgehalt: 300000, eintritt: "2026-03-01" } },
 } as unknown as Abrechnung;
 
@@ -50,20 +52,18 @@ describe("Entwurf einer Lohnabrechnung (#2108)", () => {
       .split(" ")
       .map((id) => new RegExp(`id="${id}"[^>]*>([^<]*)<`).exec(html)?.[1]?.trim())
       .filter(Boolean);
-    expect(texte).toContain("Leer lassen für das Monatsgehalt");
+    expect(texte).toContain("Leer lassen für das Monatsgehalt, im Teilmonat für den anteiligen Betrag.");
     expect(html).not.toContain("(leer: Monatsgehalt)");
   });
 
-  it("fragt eine Einmalzahlung getrennt vom Entgelt ab und warnt, wenn das Entgelt über dem Monatsgehalt liegt", () => {
+  it("zeigt Einmaliges als eigene Zeile und warnt, wenn das Entgelt über dem Monatsgehalt liegt", () => {
     const html = (p: Abrechnung) => renderToStaticMarkup(createElement(AbrechnungKarte, { p, nummer: 1, name: "Erika Muster" }));
-    expect(html(entwurf)).toContain("Betrag der Einmalzahlung");
-    // Eintritt im März: Die Steuer auf die Einmalzahlung hängt am Lohn davor
-    expect(html(entwurf)).toContain("Lohn früherer Arbeitgeber 2026");
     expect(html(entwurf)).not.toContain("als laufender Lohn versteuert");
-    const mehr = { ...entwurf, brutto: 400000, bestandteile: [{ ...entwurf.bestandteile[0]!, betrag: 400000 }] } as Abrechnung;
+    const mehr = { ...entwurf, brutto: 400000, eigenesEntgelt: 400000, bestandteile: [{ ...entwurf.bestandteile[0]!, betrag: 400000 }] } as Abrechnung;
     expect(html(mehr)).toContain("als laufender Lohn versteuert");
-    const einmalig = { ...mehr, bestandteile: [entwurf.bestandteile[0]!, { bezeichnung: "Bonus", betrag: 100000, laufend: false }] } as Abrechnung;
-    expect(html(einmalig)).toContain("Davon einmalig: Bonus");
+    const bonus = { bezeichnung: "Bonus", betrag: 100000, laufend: false, gesamtbrutto: true, lohnart: "praemie" };
+    const einmalig = { ...entwurf, brutto: 400000, bestandteile: [entwurf.bestandteile[0]!, bonus] } as Abrechnung;
+    expect(html(einmalig)).toContain("Bonus");
     expect(html(einmalig)).not.toContain("als laufender Lohn versteuert");
   });
 });

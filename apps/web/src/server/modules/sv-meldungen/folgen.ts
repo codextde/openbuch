@@ -2,7 +2,7 @@ import { kalenderjahr, lstaZeitraumAm } from "@haben/core";
 import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import { lstaOverview, turnusDesJahres } from "../lohn/index.ts";
-import { ausfuellliste } from "./seite.ts";
+import { ausfuellliste, erledigt } from "./seite.ts";
 
 /** Was nach dem Festschreiben eines Monats ansteht, mit Termin, Betrag und Stand */
 export interface Folge {
@@ -40,13 +40,13 @@ export async function monatsfolgen(jahr: number, monat: number, heute: string): 
     .flatMap((b) => {
       const kasse = b.einzugsstelle.name || b.einzugsstelle.betriebsnummer || "Krankenkasse";
       return [
-        { id: b.gegenstand, text: `Beitragsnachweis ${kasse} abgeben`, bis: b.termine.nachweisBis, betrag: b.summe, erledigt: b.stand.abgegeben, link: seite },
+        { id: b.gegenstand, text: `Beitragsnachweis ${kasse} abgeben`, bis: b.termine.nachweisBis, betrag: b.summe, erledigt: erledigt(b.stand), link: seite },
         { id: `${b.gegenstand}:zahlung`, text: `Beiträge an ${kasse} zahlen`, bis: b.termine.faelligkeit, betrag: b.summe, erledigt: null, link: "/bank" },
       ];
     });
   const meldungen = liste.meldungen
     .filter((m) => m.frist)
-    .map((m) => ({ id: m.gegenstand, text: m.titel, bis: m.frist!, betrag: null, erledigt: m.stand.abgegeben, link: seite }));
+    .map((m) => ({ id: m.gegenstand, text: m.titel, bis: m.frist!, betrag: null, erledigt: erledigt(m.stand), link: seite }));
   const anmeldungen = new Map<string, Folge>();
   for (const zahltag of zahltage) {
     const { turnus } = await turnusDesJahres(kalenderjahr(zahltag));

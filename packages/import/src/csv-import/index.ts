@@ -2,6 +2,7 @@ import { ARTICLE_FIELDS } from "./articles.ts";
 import { ASSET_FIELDS } from "./assets.ts";
 import { CONTACT_FIELDS } from "./contacts.ts";
 import type { ImportField } from "./mapping.ts";
+import { EMPLOYEE_FIELDS } from "./mitarbeiter.ts";
 
 export { ARTICLE_FIELDS, articleCandidates, articleKeys, articleStockKeys, type ArticleRow } from "./articles.ts";
 export { ASSET_FIELDS, assetCandidates, assetKeys, assetKindFromText, takeoverProblems, type AssetRow } from "./assets.ts";
@@ -10,6 +11,7 @@ export type { ImportAnschrift, ImportPerson, KontaktZusatz } from "./kontakt-wer
 export { KONTAKT_SPALTEN, type KontaktSpalte } from "./kontakt-felder.ts";
 export { datevContactCandidates, planDatevContacts, type DatevContactCandidate, type DatevContactPlan, type DatevStockContact } from "./datev-kontakte.ts";
 export { mappingProblem, normalizeColumnName, suggestMapping, type ColumnMapping, type ImportField } from "./mapping.ts";
+export { EMPLOYEE_FIELDS, employeeCandidates, employeeKeys, type EmployeeImportRow } from "./mitarbeiter.ts";
 export { neueEinheiten } from "./einheiten.ts";
 export { importVorlage } from "./vorlage.ts";
 export { duplicateKey, planCounts, planRows, type DuplicateKey, type PlannedRow, type RowCandidate } from "./plan.ts";
@@ -26,13 +28,14 @@ export {
 } from "./read.ts";
 
 /** Was sich per CSV übernehmen lässt; der Schlüssel steht so auch in der Adresse der Seite (?art=kontakte) */
-export type CsvImportKind = "kontakte" | "artikel" | "anlagen";
-export const CSV_IMPORT_KINDS = ["kontakte", "artikel", "anlagen"] as const satisfies readonly CsvImportKind[];
+export type CsvImportKind = "kontakte" | "artikel" | "anlagen" | "mitarbeiter";
+export const CSV_IMPORT_KINDS = ["kontakte", "artikel", "anlagen", "mitarbeiter"] as const satisfies readonly CsvImportKind[];
 
 export const CSV_IMPORT_FIELDS: Record<CsvImportKind, readonly ImportField[]> = {
   kontakte: CONTACT_FIELDS,
   artikel: ARTICLE_FIELDS,
   anlagen: ASSET_FIELDS,
+  mitarbeiter: EMPLOYEE_FIELDS,
 };
 
-export const CSV_IMPORT_LABEL: Record<CsvImportKind, string> = { kontakte: "Kontakte", artikel: "Artikel", anlagen: "Anlagen" };
+export const CSV_IMPORT_LABEL: Record<CsvImportKind, string> = { kontakte: "Kontakte", artikel: "Artikel", anlagen: "Anlagen", mitarbeiter: "Mitarbeiter" };
