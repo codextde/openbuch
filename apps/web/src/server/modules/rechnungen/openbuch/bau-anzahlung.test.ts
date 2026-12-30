@@ -176,6 +176,87 @@ describe.skipIf(!testDatabaseUrl)("Abschlags- und Schlussrechnung mit Bauleistun
     await stimmig(2026);
   });
 
+  it("meldet nach Storno und neuer Schlussrechnung im Monat der neuen, nicht noch einmal rückwirkend", async () => {
+    await sql`update company set rechtsform='einzelunternehmen'`;
+    const abschlag = await festschreiben({ issueDate: "2026-03-01", variant: "abschlag", betrag: 10_000_00 });
+    await zahlen(abschlag.id, "2026-03-12", 6_000_00);
+    const schluss = (issueDate: string) =>
+      festschreiben({ issueDate, serviceFrom: "2026-04-20", variant: "schluss", betrag: 30_000_00, deducts: [abschlag.id] });
+    const erste = await schluss("2026-05-10");
+    await invoices.cancelInvoice(actor, erste.id, "2026-06-05");
+    const zweite = await schluss("2026-07-08");
+    expect(await kz60(2026, 3, 4, 5, 6, 7)).toEqual([6_000_00, 0, 24_000_00, -24_000_00, 24_000_00]);
+    // Und noch einmal
+    await invoices.cancelInvoice(actor, zweite.id, "2026-08-03");
+    await schluss("2026-09-01");
+    expect(await kz60(2026, 5, 6, 7, 8, 9)).toEqual([24_000_00, -24_000_00, 24_000_00, -24_000_00, 24_000_00]);
+    await stimmig(2026);
+  });
+
+  it("macht es bei einer einfachen Rechnung genauso; eine andere Leistung zählt weiter spätestens im Folgemonat", async () => {
+    const rechnung = async (issueDate: string, serviceFrom: string) => {
+      const draft = await invoices.createDraft(actor, {
+        contactId,
+        issueDate,
+        serviceFrom,
+        serviceTo: null,
+        paymentTermDays: 14,
+        format: "zugferd",
+        note: "",
+        taxTreatment: "bauleistung_13b",
+        lines: [position("Trockenbauarbeiten", 24_000_00)],
+      });
+      return invoices.finalizeInvoice(actor, draft.id, kleinunternehmerStand);
+    };
+    const erste = await rechnung("2026-05-10", "2026-04-20");
+    await invoices.cancelInvoice(actor, erste.id, "2026-06-05");
+    await rechnung("2026-07-08", "2026-04-20");
+    expect(await kz60(2026, 4, 5, 6, 7)).toEqual([0, 24_000_00, -24_000_00, 24_000_00]);
+    await rechnung("2026-07-09", "2026-04-21");
+    expect(await kz60(2026, 4, 5, 6, 7)).toEqual([0, 48_000_00, -24_000_00, 24_000_00]);
+    await stimmig(2026);
+  });
+
+  const korrigieren = async (invoiceId: string, issueDate: string, betrag: number) => {
+    const { id } = await invoices.createCorrection(actor, invoiceId, issueDate);
+    await invoices.updateDraft(actor, id, {
+      ...(await invoices.getInvoice(id))!.invoice,
+      deliveryAddress: null,
+      lines: [position("Nachlass auf den Abschlag", -betrag)],
+    } as Parameters<typeof invoices.updateDraft>[2]);
+    return invoices.finalizeInvoice(actor, id, kleinunternehmerStand);
+  };
+
+  it.each(["gmbh", "einzelunternehmen"])("%s: ersetzt die stornierte Schlussrechnung auch nach einer Korrektur am Abschlag", async (rechtsform) => {
+    await sql`update company set rechtsform=${rechtsform}`;
+    const abschlag = await festschreiben({ issueDate: "2026-07-01", variant: "abschlag", betrag: 10_000_00 });
+    await korrigieren(abschlag.id, "2026-07-05", 1_000_00);
+    await zahlen(abschlag.id, "2026-07-12", 9_000_00);
+    const schluss = (issueDate = "2026-09-10", betrag = 30_000_00) =>
+      festschreiben({ issueDate, serviceFrom: "2026-08-20", variant: "schluss", betrag, deducts: [abschlag.id] });
+    const erste = await schluss();
+    expect(erste.gross).toBe(21_000_00);
+    await invoices.cancelInvoice(actor, erste.id, "2026-09-10");
+    const zweite = await schluss();
+    expect(zweite.gross).toBe(21_000_00);
+    expect(await kz60(2026, 7, 8, 9)).toEqual([9_000_00, 0, 21_000_00]);
+    expect(await erloes("2026-01-01", "2027-01-01", "8337")).toBe(30_000_00);
+    await stimmig(2026);
+
+    // Erst nach dem Storno korrigiert: Der Nachlass mindert Erlös und Kz 60 mit der Korrektur, der Rest der Schlussrechnung bleibt gleich
+    await invoices.cancelInvoice(actor, zweite.id, "2026-09-10");
+    const nachlass = await korrigieren(abschlag.id, "2026-10-02", 1_000_00);
+    if (rechtsform === "gmbh") await expect(schluss("2026-10-05", 30_000_00)).rejects.toThrow(/damit derselbe Rest offen bleibt/);
+    expect((await schluss("2026-10-05", 29_000_00)).gross).toBe(21_000_00);
+    expect(await erloes("2026-01-01", "2027-01-01", "8337")).toBe(29_000_00);
+    // Der bezahlte Abschlag war um den Nachlass zu hoch; Kz 60 sinkt mit der Rückzahlung (§ 17 Abs. 2 Nr. 2 UStG)
+    const gemeldet = async () => (await kz60(2026, 7, 8, 9, 10, 11)).reduce((summe, wert) => summe + wert, 0);
+    expect(await gemeldet()).toBe(30_000_00);
+    await erstatten(nachlass.id, "2026-11-02", 1_000_00);
+    expect(await gemeldet()).toBe(29_000_00);
+    await stimmig(2026);
+  });
+
   it("zieht nur Abschläge mit derselben Behandlung ab und verlangt die erbrachte Leistung", async () => {
     const abschlag = await festschreiben({ issueDate: "2026-11-20", variant: "abschlag", betrag: 10_000_00 });
     await expect(

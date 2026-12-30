@@ -103,7 +103,8 @@ function lastReplacement(previous: Invoice[]): Invoice {
   return leaves[0]!;
 }
 
-async function assertCancelledWithoutCorrection(previous: Invoice[], deductions: string[], tx: Tx): Promise<void> {
+/** Eine Korrektur am abgezogenen Abschlag stört nicht: Er bucht seinen Erlös selbst (performanceEvents), der Rest bleibt gleich (sameAmounts) */
+async function assertCancelledWithoutCorrection(previous: Invoice[], tx: Tx): Promise<void> {
   const ids = previous.map((p) => p.id);
   const cancellations = await tx
     .select({ correctsId: schema.invoices.correctsId })
@@ -114,7 +115,7 @@ async function assertCancelledWithoutCorrection(previous: Invoice[], deductions:
   const [correction] = await tx
     .select({ id: schema.invoices.id })
     .from(schema.invoices)
-    .where(and(inArray(schema.invoices.correctsId, [...ids, ...deductions]), eq(schema.invoices.kind, "korrektur"), eq(schema.invoices.status, "final")))
+    .where(and(inArray(schema.invoices.correctsId, ids), eq(schema.invoices.kind, "korrektur"), eq(schema.invoices.status, "final")))
     .limit(1);
   if (correction)
     throw new AdvanceProcedureError(
@@ -136,7 +137,7 @@ async function sameAmounts(invoice: Invoice, previous: Invoice[], tx: Tx): Promi
       recorded.some((r, i) => r.rate !== current[i]!.rate || r.base !== current[i]!.base || r.tax !== current[i]!.tax)
     ) {
       throw new AdvanceProcedureError(
-        "Die Beträge je Steuersatz stimmen nicht mit der bisherigen Schlussrechnung überein; eine Entgeltänderung braucht eine eigene fachliche Zuordnung.",
+        "Die Beträge je Steuersatz stimmen nicht mit der bisherigen Schlussrechnung überein; eine Entgeltänderung braucht eine eigene fachliche Zuordnung. Ist ein Abschlag inzwischen korrigiert, stell die Schlussrechnung über die geänderte Gesamtsumme, damit derselbe Rest offen bleibt.",
       );
     }
   }
@@ -190,7 +191,7 @@ export async function advanceProcedure(
   if (!previous.length) return deferredProcedure;
   await sameDeductions(previous, ids, tx);
   const last = lastReplacement(previous);
-  await assertCancelledWithoutCorrection(previous, ids, tx);
+  await assertCancelledWithoutCorrection(previous, tx);
   const kunden = await Promise.all(previous.map((p) => gleicherKunde(p, invoice, tx)));
   if (
     kunden.includes(false) ||
