@@ -5,8 +5,8 @@ import { anhangProblem } from "./anhang-pruefen.ts";
 const text = (inhalt: string) => new TextEncoder().encode(inhalt);
 const mappe = (mehr: Record<string, Uint8Array> = {}) =>
   zipSync({ "[Content_Types].xml": strToU8("<Types/>"), "xl/workbook.xml": strToU8("<workbook/>"), ...mehr });
-const opendocument = (typ: string) =>
-  zipSync({ mimetype: [strToU8(`application/vnd.oasis.opendocument.${typ}`), { level: 0 }], "content.xml": strToU8("<office/>") });
+const opendocument = (typ: string, mehr: Record<string, Uint8Array> = {}) =>
+  zipSync({ mimetype: [strToU8(`application/vnd.oasis.opendocument.${typ}`), { level: 0 }], "content.xml": strToU8("<office/>"), ...mehr });
 
 describe("Anhänge prüfen", () => {
   it.each([
@@ -27,13 +27,25 @@ describe("Anhänge prüfen", () => {
     ["seite.csv", text("<html><script>1</script></html>")],
     ["programm.csv", new Uint8Array([0x4d, 0x5a, 0x90, 0x00])],
     ["notiz.txt", text("Nur Text")],
-    ["makros.xlsx", mappe({ "xl/vbaProject.bin": new Uint8Array([1]) })],
     ["archiv.xlsx", zipSync({ "daten.txt": strToU8("x") })],
     ["archiv.csv", zipSync({ "daten.txt": strToU8("x") })],
     ["brief.ods", opendocument("text")],
     ["bild.webp", text("RIFF0000WEBPVP8 ")],
   ])("%s geht nicht", (filename, bytes) => {
     expect(anhangProblem({ filename, bytes })).toBe(`${filename}: Als Anhang gehen nur PDF, Bilder (PNG, JPEG), CSV und Tabellen (.xlsx, .ods).`);
+  });
+
+  it.each([
+    ["excel.xlsx", mappe({ "xl/vbaProject.bin": new Uint8Array([1]) })],
+    ["basic.ods", opendocument("spreadsheet", { "Basic/Standard/Module1.xml": strToU8("<script:module/>") })],
+    ["python.ods", opendocument("spreadsheet", { "Scripts/python/aufmass.py": strToU8("def start(): pass") })],
+    ["abgeschnitten.ods", opendocument("spreadsheet").slice(0, 120)],
+  ])("%s mit Makros geht nicht", (filename, bytes) => {
+    expect(anhangProblem({ filename, bytes })).toBe(`${filename}: Die Tabelle enthält Makros oder ist beschädigt. Speichere sie ohne Makros oder als PDF.`);
+  });
+
+  it("stört sich nicht an Text, der so heißt", () => {
+    expect(anhangProblem({ filename: "a.ods", bytes: opendocument("spreadsheet", { "styles.xml": strToU8("Basic/ und Scripts/") }) })).toBeNull();
   });
 
   it("nennt leere und zu große Dateien", () => {

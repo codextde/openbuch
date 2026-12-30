@@ -20,7 +20,7 @@ Manche Kunden wollen mit der Rechnung weitere Unterlagen: Lieferscheine, Stunden
 3. Oder **Lieferschein anhängen**, siehe unten.
 4. **Entfernen** nimmt einen Anhang nach einer Rückfrage wieder ab, solange die Rechnung ein Entwurf ist. Nutzt sonst nichts die Datei, ist sie danach aus Haben gelöscht; hast du sie nur hier, lade sie vorher herunter.
 
-Erlaubt sind PDF, Bilder (PNG, JPEG), CSV und Tabellen (`.xlsx`, `.ods`) bis 20 MB, höchstens zehn je Rechnung, den [Stundennachweis](leistungen-abrechnen.md#stundennachweis) eingerechnet. Dieselben Anhänge im Entwurf gibt es am [Angebot](angebote-positionen.md#anhänge). Bei [wiederkehrenden Rechnungen](rechnungen-wiederkehrend.md#anhänge-an-der-vorlage) hängst du die Dateien an die Vorlage.
+Erlaubt sind PDF, Bilder (PNG, JPEG), CSV und Tabellen ohne Makros (`.xlsx`, `.ods`) bis 20 MB, höchstens zehn je Rechnung, den [Stundennachweis](leistungen-abrechnen.md#stundennachweis) eingerechnet. Dieselben Anhänge im Entwurf gibt es am [Angebot](angebote-positionen.md#anhänge). Bei [wiederkehrenden Rechnungen](rechnungen-wiederkehrend.md#anhänge-an-der-vorlage) hängst du die Dateien an die Vorlage.
 
 OpenBuch erkennt den Typ am Inhalt und berichtigt die Endung, wenn sie nicht passt. Tabellen mit Makros lehnt es ab.
 

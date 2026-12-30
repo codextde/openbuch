@@ -1,12 +1,14 @@
 import type { InvoiceEditorModel } from "../../components/use-invoice-editor.ts";
-import { formatDate } from "../../lib/format.ts";
+import { freistellungHinweis } from "./freistellung-hinweis.ts";
+
+const hinweisZum = ({ hasIssueDate, issueDate, dueDate, vorgaben }: InvoiceEditorModel) =>
+  freistellungHinweis(vorgaben.freistellungen, issueDate, (hasIssueDate && dueDate) || null);
 
 /** Freistellungsbescheinigung (§ 48b EStG) auf der Rechnung nennen und beilegen; nur, wer eine hinterlegt hat, sieht das Feld */
 export function FreistellungFeld({ editor }: { editor: InvoiceEditorModel }) {
-  const { angaben, issueDate, kind, setAngaben, touch, vorgaben } = editor;
+  const { angaben, kind, setAngaben, touch, vorgaben } = editor;
   if (kind !== "rechnung" || (vorgaben.freistellungen.length === 0 && !angaben.exemptionNote)) return null;
-  const gueltig = vorgaben.freistellungen.find((f) => f.validFrom <= issueDate && issueDate <= f.validTo);
-  const fehlt = angaben.exemptionNote && issueDate !== "" && !gueltig;
+  const { art, text } = hinweisZum(editor);
   return (
     <div className="checkbox-hinted" style={{ gridColumn: "1 / -1" }}>
       <label className="checkbox">
@@ -18,11 +20,20 @@ export function FreistellungFeld({ editor }: { editor: InvoiceEditorModel }) {
         />
         Freistellungsbescheinigung beilegen (Bau)
       </label>
-      <span id="freistellung-hinweis" className={fehlt ? "field-error" : "field-hint"}>
-        {fehlt
-          ? `Am ${formatDate(issueDate)} gilt keine. Hinterleg eine neue unter Einstellungen › Rechnungen.`
-          : `Dein Kunde zahlt dann ohne 15 % Steuerabzug${gueltig ? `; sie gilt bis ${formatDate(gueltig.validTo)}` : ""}.`}
+      <span id="freistellung-hinweis" className={art === "fehlt" && angaben.exemptionNote ? "field-error" : "field-hint"}>
+        {text}
       </span>
     </div>
   );
+}
+
+/** Rückfrage vor dem Festschreiben: Die Bescheinigung läuft ab, bevor der Kunde zahlen muss */
+export function FreistellungVorFestschreiben({ editor }: { editor: InvoiceEditorModel }) {
+  if (editor.kind !== "rechnung" || !editor.angaben.exemptionNote) return null;
+  const { art, text } = hinweisZum(editor);
+  return art === "warnung" ? (
+    <div className="banner banner-warn" role="status">
+      Freistellungsbescheinigung: {text}
+    </div>
+  ) : null;
 }

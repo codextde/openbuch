@@ -393,7 +393,7 @@ export {
 export { archiviereZahlungsbedingung, belegbedingung, kontakteJeBedingung, listZahlungsbedingungen } from "./zahlungsbedingungen.ts";
 export { bedingungFuerKunden, firmenPreisart, setzeFirmenPreisart, setzeStandardbedingung, speichereZahlungsbedingung } from "./zahlungsbedingungen.ts";
 export { ablaufendeFreistellungen, freistellungAm, freistellungSchema, freistellungVorauswaehlen, listFreistellungen } from "./freistellung.ts";
-export { type Freistellung, loescheFreistellung, speichereFreistellung } from "./freistellung.ts";
+export { type Freistellung, freistellungenZur, loescheFreistellung, speichereFreistellung } from "./freistellung.ts";
 export { articlesByIds, contactsByIds } from "./openbuch/listenseite.ts";
 export { alleKontaktVorgaben, kontaktVorgaben, kontaktVorgabenSchema, setzeKontaktVorgaben, speichereKontaktVorgaben } from "./zahlungsbedingungen.ts";
 export { lieferantennameLernen, lieferantennameVergessen, lieferantSuchen } from "./lieferant-suchen.ts";

@@ -6,7 +6,7 @@ import { listInvoiceAttachments } from "./attachments.ts";
 import { eRechnungZuGross } from "./e-rechnung-groesse.ts";
 import { InvoiceError } from "./invoice-error.ts";
 import type { Invoice } from "./invoices.ts";
-import { bescheinigungZurRechnung } from "./openbuch/freistellung-beilegen.ts";
+import { bescheinigungenZurRechnung } from "./openbuch/freistellung-beilegen.ts";
 
 /*
  * Anhänge in die E-Rechnung (#1279): Ist der Schalter am Entwurf an, kommen beim Festschreiben die Anhänge der Rechnung
@@ -14,15 +14,17 @@ import { bescheinigungZurRechnung } from "./openbuch/freistellung-beilegen.ts";
  * es ohne Anhänge wäre (Tristan in #1279, 03.12.2026).
  */
 
+type Beleg = Pick<Invoice, "id" | "kind" | "issueDate" | "dueDate">;
 type Unterlage = { filename: string; mimeCode: AnhangMime; size: number; laden: () => Promise<Uint8Array> };
 
-/** Anhänge, wie sie nach dem Festschreiben an der Rechnung hängen: mit der Freistellungsbescheinigung vom Rechnungstag (§ 48b EStG) */
-async function anhaengeNachFestschreiben(tx: Tx, invoice: Pick<Invoice, "id" | "kind" | "issueDate">) {
-  const [anhaenge, bescheinigung] = [await listInvoiceAttachments(invoice.id, tx), await bescheinigungZurRechnung(tx, invoice)];
-  if (!bescheinigung) return anhaenge;
-  const { gueltig, andere } = bescheinigung;
+/** Anhänge, wie sie nach dem Festschreiben an der Rechnung hängen: mit den Freistellungsbescheinigungen vom Rechnungstag und zur Fälligkeit (§ 48b EStG) */
+async function anhaengeNachFestschreiben(tx: Tx, invoice: Beleg) {
+  const [anhaenge, bescheinigungen] = [await listInvoiceAttachments(invoice.id, tx), await bescheinigungenZurRechnung(tx, invoice)];
+  if (!bescheinigungen) return anhaenge;
+  const { gueltig, andere } = bescheinigungen;
   const bleiben = anhaenge.filter((a) => !andere.includes(a.sha256));
-  return bleiben.some((a) => a.sha256 === gueltig.sha256) ? bleiben : [...bleiben, { ...gueltig, mimeType: "application/pdf" }];
+  const neu = gueltig.filter((f) => !bleiben.some((a) => a.sha256 === f.sha256));
+  return [...bleiben, ...neu.map((f) => ({ ...f, mimeType: "application/pdf" }))];
 }
 
 /**
@@ -30,11 +32,7 @@ async function anhaengeNachFestschreiben(tx: Tx, invoice: Pick<Invoice, "id" | "
  * Beschreibung der Dateiname ohne Endung. Zwei Anhänge können gleich heißen; im XML muss der Dateiname eindeutig sein
  * (XRechnung BR-DE-22), dann bekommt der zweite „ (2)“ vor der Endung.
  */
-export async function eRechnungUnterlagen(
-  tx: Tx,
-  invoice: Pick<Invoice, "id" | "kind" | "issueDate">,
-  nachweis: { filename: string; pdf: Uint8Array } | null,
-): Promise<SupportingDocument[]> {
+export async function eRechnungUnterlagen(tx: Tx, invoice: Beleg, nachweis: { filename: string; pdf: Uint8Array } | null): Promise<SupportingDocument[]> {
   const unterlagen: Unterlage[] = (await anhaengeNachFestschreiben(tx, invoice)).map(({ filename, mimeType, size, sha256 }) => {
     if (!istAnhangMime(mimeType)) throw new InvoiceError(`${filename}: Dieser Dateityp geht nicht in eine E-Rechnung.`);
     return { filename, mimeCode: mimeType, size, laden: () => loadFile(sha256) };

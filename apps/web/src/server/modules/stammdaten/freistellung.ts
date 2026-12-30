@@ -41,6 +41,13 @@ export async function freistellungAm(tag: string, q: Db | Tx = db): Promise<Frei
   return row;
 }
 
+/** Bescheinigungen für eine Rechnung: die vom Rechnungstag und, falls sie bis zur Zahlung abläuft, auch die vom Tag der Fälligkeit */
+export async function freistellungenZur({ issueDate, dueDate }: { issueDate: string; dueDate?: string | null }, q: Db | Tx = db): Promise<Freistellung[]> {
+  const [vomRechnungstag, beiZahlung] = [await freistellungAm(issueDate, q), dueDate ? await freistellungAm(dueDate, q) : undefined];
+  if (!vomRechnungstag || !beiZahlung) return [vomRechnungstag ?? beiZahlung].filter((f) => f !== undefined);
+  return vomRechnungstag.id === beiZahlung.id || vomRechnungstag.validTo >= dueDate! ? [vomRechnungstag] : [vomRechnungstag, beiZahlung];
+}
+
 export async function speichereFreistellung(actor: string, eingabe: z.input<typeof freistellungSchema>, file: AttachmentFile): Promise<Freistellung> {
   const werte = freistellungSchema.parse(eingabe);
   const problem = attachmentFileProblem(file);

@@ -99,7 +99,7 @@ export function bestaetigungMitPlatzhaltern(doc: NumberedConfirmationDocument): 
 
 /** Eigene Sätze unter der Summe aus den Firmendaten (#1211); leer = Vorgabe */
 type Saetze = Pick<Company, "zahlungssatz" | "schlusssatzAngebot"> &
-  Partial<Pick<Company, "belegtexte" | "zahlungslink" | "zahlungslinkText">> & { freistellung?: Freistellung };
+  Partial<Pick<Company, "belegtexte" | "zahlungslink" | "zahlungslinkText">> & { freistellungen?: Freistellung[] };
 
 function eigenerBelegtext(saetze: Saetze, slug: BelegtextSlug, sprache: BelegtextSprache, werte: Record<string, string>): string | undefined {
   const vorlage = saetze.belegtexte?.[slug]?.[sprache];
@@ -183,9 +183,9 @@ export function rechnungMitPlatzhaltern(rechnung: InvoiceDocument, saetze: Saetz
     return { paymentText, skontoTexts };
   })();
   const mitWerten = mitPlatzhaltern(doc, werte);
-  const freistellung = angaben.exemptionNote && doc.kind !== "storno" ? saetze.freistellung : undefined;
+  const freistellungen = angaben.exemptionNote && doc.kind !== "storno" ? saetze.freistellungen : undefined;
   const grund = angaben.reasonPrinted && doc.kind !== "rechnung" ? angaben.reason : null;
-  const saetzeAmEnde = [...(grund ? [t.correctionReason(grund)] : []), ...(freistellung ? [freistellungssatz(freistellung, t)] : [])];
+  const saetzeAmEnde = [...(grund ? [t.correctionReason(grund)] : []), ...(freistellungen ? [freistellungssatz(freistellungen, t)] : [])];
   return {
     ...mitWerten,
     ...(saetzeAmEnde.length > 0 ? { note: [mitWerten.note, ...saetzeAmEnde].filter(Boolean).join("\n\n") } : {}),
@@ -210,8 +210,8 @@ const kopfAus = ({ title, dateKind }: Pick<Rechnungsangaben, "title" | "dateKind
 const einbehaltAus = ({ retentionPercent: percent, retentionAmount: amount, retentionDue: dueDate }: Rechnungsangaben): Pick<InvoiceDocument, "retention"> =>
   amount !== null && dueDate !== null ? { retention: { percent, amount, dueDate } } : {};
 
-const freistellungssatz = ({ number, taxOffice, validFrom, validTo }: Freistellung, t: ReturnType<typeof texts>) =>
-  t.exemptionCertificate(number, taxOffice, t.date(validFrom), t.date(validTo));
+const freistellungssatz = (liste: Freistellung[], t: ReturnType<typeof texts>) =>
+  t.exemptionCertificates(liste.map((f) => ({ number: f.number, office: f.taxOffice, from: t.date(f.validFrom), to: t.date(f.validTo) })));
 
 type Texte = { intro: string; note: string; introVorlage: string; noteVorlage: string };
 

@@ -4,7 +4,7 @@ import { texteNachProfilwechsel } from "../../../lib/standard-texte.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import {
   type Freistellung,
-  freistellungAm,
+  freistellungenZur,
   kontaktMarkenprofil,
   markenprofilProblem,
   mitMarkenBelegtexten,
@@ -92,12 +92,13 @@ export function profilDesBelegs(beleg: { letterheadProfileId?: string | null; se
   return beleg.seller?.profil?.id ?? beleg.letterheadProfileId ?? null;
 }
 
-/** Firmendaten mit den Belegtexten der Marke des Belegs (#245) und der am Belegtag gültigen Freistellungsbescheinigung, für beleg-platzhalter.ts */
+/** Firmendaten mit den Belegtexten der Marke des Belegs (#245) und den Freistellungsbescheinigungen von Belegtag und Fälligkeit, für beleg-platzhalter.ts */
 export async function belegSaetze(
   q: Db | Tx,
   company: Company,
-  beleg: Parameters<typeof profilDesBelegs>[0] & { issueDate?: string },
-): Promise<Company & { freistellung?: Freistellung }> {
-  const freistellung = beleg.issueDate ? await freistellungAm(beleg.issueDate, q) : undefined;
-  return { ...(await mitMarkenBelegtexten(q, company, profilDesBelegs(beleg))), ...(freistellung ? { freistellung } : {}) };
+  beleg: Parameters<typeof profilDesBelegs>[0] & { issueDate?: string; dueDate?: string | null },
+): Promise<Company & { freistellungen?: Freistellung[] }> {
+  const { issueDate, dueDate = null } = beleg;
+  const freistellungen = issueDate ? await freistellungenZur({ issueDate, dueDate }, q) : [];
+  return { ...(await mitMarkenBelegtexten(q, company, profilDesBelegs(beleg))), ...(freistellungen.length > 0 ? { freistellungen } : {}) };
 }

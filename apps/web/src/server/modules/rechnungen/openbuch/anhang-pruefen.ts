@@ -1,4 +1,5 @@
 import { ANHANGTYPEN, ANHANGTYPEN_TEXT, type AnhangMime, type Anhangtyp, ohneAnhangEndung } from "@haben/core";
+import { unzipSync } from "fflate";
 import { lockFileUse } from "../../../db/file-in-use.ts";
 import type { Tx } from "../../../db/index.ts";
 import { MAX_DOCUMENT_SIZE } from "../../../grenzen.ts";
@@ -11,12 +12,28 @@ const istPrefix = (bytes: Buffer, text: string, ab = 0) => bytes.subarray(ab, ab
 
 /**
  * Tabellen sind ZIP-Dateien; ihre Namen stehen darin unkomprimiert. ODS beginnt nach seiner Norm mit dem Eintrag „mimetype“
- * (OpenDocument 1.3, Teil 2, 3.3). Eine Arbeitsmappe mit Makros hat einen anderen Typ und bleibt draußen.
+ * (OpenDocument 1.3, Teil 2, 3.3).
  */
 function tabelle(bytes: Buffer): "xlsx" | "ods" | null {
   if (!istPrefix(bytes, "PK\x03\x04")) return null;
   if (istPrefix(bytes, `mimetype${ANHANGTYPEN.ods.mimeType}PK`, 30)) return "ods";
-  return bytes.includes("[Content_Types].xml") && bytes.includes("xl/workbook.xml") && !bytes.includes("vbaProject") ? "xlsx" : null;
+  return bytes.includes("[Content_Types].xml") && bytes.includes("xl/workbook.xml") ? "xlsx" : null;
+}
+
+/** Makros liegen in Excel in vbaProject.bin, in OpenDocument in den Ordnern Basic und Scripts. Eine ZIP-Datei, die sich nicht lesen lässt, zählt als eine mit */
+function mitMakros(bytes: Buffer): boolean {
+  const namen: string[] = [];
+  try {
+    unzipSync(bytes, {
+      filter: ({ name }) => {
+        namen.push(name);
+        return false;
+      },
+    });
+  } catch {
+    return true;
+  }
+  return namen.some((name) => /(^|\/)(basic|scripts)\/|vbaproject/i.test(name));
 }
 
 function typVon(file: AttachmentFile): Anhangtyp | null {
@@ -27,11 +44,15 @@ function typVon(file: AttachmentFile): Anhangtyp | null {
   return tabelle(bytes) ?? (ANHANGTYPEN.csv.muster.test(file.filename) && !bytes.includes(0) ? "csv" : null);
 }
 
+const MAKROS = "Die Tabelle enthält Makros oder ist beschädigt. Speichere sie ohne Makros oder als PDF.";
+
 /** Was gegen die Datei als Anhang spricht, oder null */
 export function anhangProblem(file: AttachmentFile): string | null {
   if (file.bytes.byteLength === 0) return `${file.filename}: Die Datei ist leer.`;
   if (file.bytes.byteLength > MAX_DOCUMENT_SIZE) return `${file.filename}: größer als 20 MB.`;
-  return typVon(file) ? null : `${file.filename}: Als Anhang gehen nur ${ANHANGTYPEN_TEXT}.`;
+  const typ = typVon(file);
+  if (!typ) return `${file.filename}: Als Anhang gehen nur ${ANHANGTYPEN_TEXT}.`;
+  return (typ === "xlsx" || typ === "ods") && mitMakros(Buffer.from(file.bytes)) ? `${file.filename}: ${MAKROS}` : null;
 }
 
 /** Dateiname mit der Endung, die zum Inhalt passt: Ein PNG namens „foto.pdf“ heißt danach „foto.png“ */

@@ -82,6 +82,31 @@ describe.skipIf(!testDatabaseUrl)("Freistellungsbescheinigung für Bauleistungen
     expect((await fest(id)).note).toContain("Nummer A2");
   });
 
+  it("wechselt sie bis zur Fälligkeit, liegen beide bei: Gelten muss sie bei der Zahlung", async () => {
+    await hinterlegen("A1", "2024-01-01", "2026-09-10");
+    const vorher = await fest((await entwurf()).id);
+    expect(await anhaenge(vorher.id)).toEqual(["A1.pdf"]);
+    await hinterlegen("A2", "2026-09-11", "2029-09-10");
+    const rechnung = await fest((await entwurf("2026-09-01", undefined, true)).id);
+    expect(rechnung.dueDate).toBe("2026-09-15");
+    expect(await anhaenge(rechnung.id)).toEqual(["A1.pdf", "A2.pdf"]);
+    expect(rechnung.note).toContain(
+      "Freistellungsbescheinigungen nach § 48b EStG liegen bei: Nummer A1, ausgestellt vom Finanzamt Regensburg, gültig vom 01.01.2024 bis zum 10.09.2026; Nummer A2,",
+    );
+    expect([...rechnung.xml!.matchAll(/filename="(A\d\.pdf)"/g)].map((m) => m[1])).toEqual(["A1.pdf", "A2.pdf"]);
+  });
+
+  it("eine Kopie ohne Haken trägt keine Bescheinigung, auch nicht die des Originals", async () => {
+    await hinterlegen("A1", "2024-01-01", "2026-12-31");
+    const original = await fest((await entwurf()).id);
+    expect(await anhaenge(original.id)).toEqual(["A1.pdf"]);
+    const kopie = await rechnungen.copyInvoice(actor, original.id, "2026-09-02");
+    expect(await anhaenge(kopie.id)).toEqual([]);
+    await sql`update openbuch_invoice_extras set exemption_note = false where id = ${kopie.id}`;
+    const neu = await fest(kopie.id);
+    expect([neu.note, await anhaenge(neu.id)]).toEqual(["Danke für den Auftrag.", []]);
+  });
+
   it("eine Kopie nach dem Wechsel trägt die neue Bescheinigung, nicht beide", async () => {
     await hinterlegen("A1", "2024-01-01", "2026-12-31");
     const alt = await fest((await entwurf()).id);
