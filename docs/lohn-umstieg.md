@@ -7,7 +7,7 @@ description: >-
 
 # Umstieg beim Lohn
 
-**Personal › Lohn › Schritte für den Umstieg** führt durch den Wechsel. Am einfachsten ist er zum Januar: Dann beginnen alle Jahreswerte bei null.
+**Personal › Lohn › Umstieg von einem anderen Programm** führt durch den Wechsel. Am einfachsten ist er zum Januar: Dann beginnen alle Jahreswerte bei null.
 
 ## Im bisherigen Programm
 

@@ -70,7 +70,10 @@
 .lohn-verlauf:empty { display: none; }
 .lohn-verlauf p { margin: 0; }
 .lohn-verlauf li li { color: var(--ink-2); overflow-wrap: anywhere; }
-@media (max-width: 480px) { .lohn-verlauf > li, .akte-zeile { flex-wrap: wrap; } }
+@media (max-width: 480px) {
+  .lohn-verlauf > li, .akte-zeile { flex-wrap: wrap; }
+  :is(.lohn-verlauf > li, .akte-zeile) > :first-child { flex: 1 1 200px; }
+}
 @media (max-width: 640px) { .lohn-woche { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .lohn-uv { border-width: 1px 0 0; margin: 0; min-width: 0; }
 .lohn-uv > legend { padding: 0; font-weight: 600; float: left; width: 100%; }

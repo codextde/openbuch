@@ -152,7 +152,7 @@ const SPALTEN: [string, (z: Urlaubsjahr) => number][] = [
   ["Aus dem Vorjahr", (z) => z.uebertrag],
   ["Genommen", (z) => z.genommen],
   ["Eingetragen", (z) => z.geplant],
-  ["Verfallen, ausgezahlt", (z) => z.verfallen + z.ausgezahlt],
+  ["Verfallen, bezahlt", (z) => z.verfallen + z.ausgezahlt],
   ["Noch frei", (z) => z.rest - z.geplant],
 ];
 

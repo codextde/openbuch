@@ -77,11 +77,10 @@ function Uebernehmen({ stand }: { stand: Krankheit }) {
   return (
     <div className="stack" style={{ gap: 8 }}>
       <NoticeBanner notice={notice} />
-      {a.bis === null && (
-        <p className="small" style={{ margin: 0 }}>
-          Ist die Person wieder da, trägst du damit auch das Ende ein.
-        </p>
-      )}
+      <p className="small" style={{ margin: 0 }}>
+        Neu wäre: {formatDate(neu.von)} bis {neu.bis ? formatDate(neu.bis) : "offen"}, Attest ab {formatDate(ab)}.
+        {a.bis === null && neu.bis && " Übernimm das erst, wenn die Person wieder da ist: Es trägt auch das Ende ein."}
+      </p>
       <div>
         <button
           type="button"
@@ -94,7 +93,7 @@ function Uebernehmen({ stand }: { stand: Krankheit }) {
             })
           }
         >
-          In die Abwesenheit übernehmen: {formatDate(neu.von)} bis {neu.bis ? formatDate(neu.bis) : "offen"}, Attest ab {formatDate(ab)}
+          In die Abwesenheit übernehmen
         </button>
       </div>
     </div>
