@@ -16,9 +16,8 @@ vi.mock("../server/functions/setup.ts", () => ({ getAuthState: mocks.loadUser })
 vi.mock("../server/functions/invoice-mail.ts", () => ({
   getMailDraft: vi.fn(),
   getScheduleDraft: vi.fn(),
-  sendDocumentMail: mocks.send,
-  planDocumentMail: mocks.plan,
 }));
+vi.mock("../server/functions/mail-zusatz.ts", () => ({ holeMailUnterlagen: vi.fn(), sendeMitDateien: mocks.send, planeMitDateien: mocks.plan }));
 vi.mock("../server/functions/invoice-attachments.ts", () => ({ uploadInvoiceAttachments: vi.fn() }));
 
 const { KopieWahl, useMailSubmit } = await import("./SendMail.tsx");
@@ -72,6 +71,7 @@ const formState = (): SubmitState =>
     copyToMe: false,
     ansprechpartnerCopy: false,
     prepareAttachmentIds: async () => ({ ids: [], error: null }),
+    zusatz: { dateien: [], vorbereiten: async () => ({ unterlagen: [], dateien: [] }) },
   }) as unknown as SubmitState;
 
 const submitEvent = () => ({ preventDefault: () => {} }) as unknown as FormEvent;

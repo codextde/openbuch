@@ -1,4 +1,4 @@
-import { MailError, MailUnresolvedError } from "../errors.ts";
+import { MailError, MailRejectedError, MailUnresolvedError } from "../errors.ts";
 
 /** Fehlerkörper von Graph: `{ "error": { "code": "...", "message": "..." } }` */
 function errorBody(text: string): { code?: string; message?: string } {
@@ -34,5 +34,6 @@ export function graphError(status: number, text: string, mailbox: string, reques
   else reason = `Microsoft 365 hat den Versand abgelehnt (HTTP ${status}).`;
   const info = [detail, requestId ? `Anfrage-ID ${requestId}` : ""].filter(Boolean).join(", ");
   const meldung = info ? `${reason} (${info})` : reason;
+  if (status === 400) return new MailRejectedError(meldung);
   return status >= 500 && status !== 503 ? new MailUnresolvedError(meldung) : new MailError(meldung);
 }

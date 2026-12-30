@@ -3,6 +3,7 @@ import { eq, inArray, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { isUniqueViolation, UserError } from "../../errors.ts";
+import { OBJEKT_TABELLE, OBJEKT_ZUORDNUNGEN } from "./objekt-spalten.ts";
 
 /*
  * Tags (#2377): anlegen, umbenennen, zusammenführen und löschen. Was ein Tag trägt, steht je Objektart in einer
@@ -12,23 +13,23 @@ import { isUniqueViolation, UserError } from "../../errors.ts";
 
 export class TagError extends UserError {}
 
-/** Ein Tag mit der Zahl seiner Zuordnungen über alle Objektarten */
+/** Ein Tag mit der Zahl seiner Zuordnungen */
 export interface Tag extends TagRef {
+  /** Kontakte mit dem Tag */
   uses: number;
+  /** Einträge der Zeitleiste mit dem Tag: Notizen, Unterlagen, Aufgaben und Belege */
+  eintraege: number;
 }
 
 /** Zuordnungstabellen: Name der Tabelle und Spalte des Objekts; die Spalte des Tags heißt überall `tag_id` */
-const ASSIGNMENTS = [{ table: "contact_tags", owner: "contact_id" }] as const;
+const ASSIGNMENTS: readonly { table: string; owner: string }[] = [{ table: "contact_tags", owner: "contact_id" }, ...OBJEKT_ZUORDNUNGEN];
 
 const t = schema.tags;
 
 /** Alle Tags von A bis Z mit der Zahl der Zuordnungen */
 export async function listTags(q: Db | Tx = db): Promise<Tag[]> {
-  const counts = sql.join(
-    ASSIGNMENTS.map(({ table }) => sql`select tag_id from ${sql.identifier(table)}`),
-    sql` union all `,
-  );
-  const rows = await q.select({ id: t.id, name: t.name, uses: sql<number>`(select count(*)::int from (${counts}) z where z.tag_id = ${t.id})` }).from(t);
+  const zahl = (table: string) => sql<number>`(select count(*)::int from ${sql.identifier(table)} z where z.tag_id = ${t}."id")`;
+  const rows = await q.select({ id: t.id, name: t.name, uses: zahl("contact_tags"), eintraege: zahl(OBJEKT_TABELLE) }).from(t);
   return sortTags(rows);
 }
 
@@ -117,7 +118,9 @@ export async function mergeTags(actor: string, from: string, into: string): Prom
     if (found.length < 2) throw new TagError("Tag nicht gefunden.");
     for (const { table, owner } of ASSIGNMENTS) {
       const [tbl, col] = [sql.identifier(table), sql.identifier(owner)];
-      await tx.execute(sql`insert into ${tbl} (${col}, tag_id) select ${col}, ${into} from ${tbl} where tag_id = ${from} on conflict do nothing`);
+      await tx.execute(
+        sql`insert into ${tbl} (${col}, tag_id) select ${col}, ${into} from ${tbl} where tag_id = ${from} and ${col} is not null on conflict do nothing`,
+      );
     }
     await removeTag(tx, from);
   });

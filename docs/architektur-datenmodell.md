@@ -201,6 +201,15 @@ Geschützte Tabellen und solche, deren Löschen das Audit-Log aufzeichnet, lehne
 | `openbuch_oss_registrierungen` | Anmeldung zum One-Stop-Shop beim BZSt, von und bis | Zeiträume überschneiden sich nicht, Audit, TRUNCATE gesperrt |
 | `openbuch_oss_einnahmen`, `openbuch_oss_bareinnahmen` | Land und Leistungstag einer direkt gebuchten Zahlung oder Bareinnahme mit der Steuer des Ziellands | nur anhängen, Audit |
 | `openbuch_payment_requests` | Online-Zahlungen: Rechnung, Link, Betrag, Skonto, Kennung beim Anbieter, Stand, gebuchter Umsatz oder Grund, warum nicht gebucht, Erstattung, wie erledigt; höchstens eine offene je Rechnung | Betrag, Rechnung, „bezahlt“ und „erledigt“ unveränderlich, nicht löschbar, Audit |
+| `openbuch_aufgaben`, `openbuch_aufgaben_verworfen` | [Aufgaben](aufgaben.md): Titel, Notiz, Fälligkeit, Erinnerung, zuständige Person, Kontakt oder Dokument; abgelehnte Vorschläge zum Nachfassen | löschbar, Audit, TRUNCATE gesperrt |
+| `openbuch_kommentare` | Interne Kommentare zu Dokument, Beleg, Aufgabe oder Unterlage mit Autor und Zeit | löschbar, Audit (im Jahresarchiv ohne Text), TRUNCATE gesperrt |
+| `openbuch_tag_links` | Tags an Dokumenten, Notizen, Aufgaben und Unterlagen | Audit, TRUNCATE gesperrt |
+| `openbuch_mail_dateien` | Jede Datei, die mit einer E-Mail hinausging: Name, Größe, SHA-256 und ob sie vom Dokument, aus den Unterlagen oder nur für diese E-Mail kam | nur anhängen, Audit |
+| `openbuch_geplante_unterlagen` | Unterlagen, die mit einem geplanten Versand mitgehen | löschbar, Audit, TRUNCATE gesperrt |
+| `openbuch_benachrichtigungen`, `openbuch_benachrichtigung_wahl` | Vorgemerkte und gelesene [Benachrichtigungen](benachrichtigungen.md) je Person; ihre Wahl der Wege, Takt und Ruhezeit | nach 90 Tagen gelöscht, kein Audit |
+| `openbuch_benachrichtigung_umsaetze`, `openbuch_benachrichtigung_kontostand` | Umsätze, die der Lauf schon angesehen hat; Konten, deren niedriger Stand je Person gemeldet ist | nach 30 Tagen bzw. mit der Erholung gelöscht, kein Audit |
+| `openbuch_push_schluessel`, `openbuch_push_abos` | Schlüsselpaar der Instanz für Mitteilungen und die Geräte je Person, Adresse und Schlüssel verschlüsselt | mit dem Gerät gelöscht, kein Audit |
+| `openbuch_bankabruf` | Wie oft am Tag verbundene Konten von selbst abgerufen werden | änderbar, mit Audit |
 | `ebay_deletion_notifications` | Verifizierte eBay-Kontolöschungs-Meldungen: Kennung, Zeitpunkte und Ergebnis für den Finanzabruf | append-only; Audit und TRUNCATE-Schutz |
 | `ebay_deletion_settings` | Empfangszugang für die eBay-Kontolöschungen (eine Zeile): die ausgewählte Verbindung aus `psp_connections`, leer nach dem Trennen; ohne Zeile ordnet Haben eine einzelne eBay-Verbindung automatisch zu | Audit und TRUNCATE-Schutz |
 | `mail_settings` | Zugang für E-Mails (eine Zeile): Versandweg `smtp` (Server, Port, Benutzer) oder `graph` (Tenant, Client, Anmeldeart, Fingerabdruck des Zertifikats, Postfach), dazu Vorlagen und Signatur. Bei [Instanzvorgabe](installation-konfiguration.md#e-mail-zugang-der-instanz) ohne früheren Zugang hält `instance` nur die Einstellungen der Firma | Audit ohne Geheimnis |
