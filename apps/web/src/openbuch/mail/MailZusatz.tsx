@@ -68,7 +68,7 @@ export function MailZusatz({ zusatz, busy, geplant }: MailZusatzProps) {
           Nur für diese E-Mail …
         </UploadButton>
       </div>
-      <p className="small muted" role="status">
+      <p className="small muted" aria-live="polite">
         {geplant && dateien.length > 0
           ? NUR_SOFORT
           : summe > 0
