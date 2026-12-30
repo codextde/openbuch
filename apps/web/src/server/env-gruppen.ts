@@ -1,7 +1,16 @@
-import type { z } from "zod";
+import { z } from "zod";
 import { gruppenrechteLesen } from "../openbuch/rechte/gruppen.ts";
 
-type Gruppen = { OIDC_GROUP_INHABER?: string; OIDC_GROUP_STEUERBERATUNG?: string; OIDC_GROUP_VERTRIEB?: string; OIDC_GROUP_RECHTE?: string };
+export const SSO = { OIDC_ONLY: "true" };
+
+export const gruppenEnv = {
+  OIDC_GROUP_INHABER: z.string().optional().meta({ ebene: "instanz", benoetigt: SSO, description: "Gruppe mit Inhaberrechten." }),
+  OIDC_GROUP_STEUERBERATUNG: z.string().optional().meta({ ebene: "instanz", benoetigt: SSO, description: "Eigene Gruppe für den Lesezugang." }),
+  OIDC_GROUP_VERTRIEB: z.string().optional().meta({ ebene: "instanz", benoetigt: SSO, description: "Optionale Gruppe für Angebote und Rechnungsentwürfe." }),
+  OIDC_GROUP_RECHTE: z.string().optional().meta({ ebene: "instanz", benoetigt: SSO, description: "Für Mitarbeiter: firma-buero=buero,firma-lohn=lohn." }),
+};
+
+type Gruppen = z.infer<z.ZodObject<typeof gruppenEnv>>;
 
 /** Die Gruppen der Rollen im SSO-Modus: exakt verglichen, deshalb ohne Leerzeichen am Rand, und jede eine eigene */
 export function pruefeGruppen(value: Gruppen, ctx: z.RefinementCtx) {

@@ -12,7 +12,7 @@ import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
 import { BuchungLinks } from "../../../components/Ledger.tsx";
 import { UstIdVorBuchen } from "../../../components/UstIdVorFestschreiben.tsx";
 import { BelegEmpfaenger } from "../../../components/zuwendungen/BelegEmpfaenger.tsx";
-import { ablegenRuecknehmbar, alsRechnungUebernommen, gleicheNummerText, kursMonatKurz, wartendHinweis } from "../../../lib/belegliste.ts";
+import { ablegenRuecknehmbar, alsRechnungUebernommen, gleicheNummerText, kursMonatKurz, uebernehmbar, wartendHinweis } from "../../../lib/belegliste.ts";
 import { formatDate, formatDateTime, mitPunkt } from "../../../lib/format.ts";
 import { checkSameInvoiceNumber } from "../../../server/functions/documents.ts";
 import { type BelegFormApi, uebernehmenText, useBelegAktionen, useBelegFormApi } from "./-beleg-aktionen.tsx";
@@ -57,6 +57,7 @@ export function DocumentForm({
   const satzSchluessel = steuerSaetze(f).join(",");
   useEffect(() => onSaetzeChange(satzSchluessel ? satzSchluessel.split(",").map(Number) : []), [satzSchluessel, onSaetzeChange]);
   const { readOnly, dirty, form, onSave } = f;
+  const { kleinunternehmer } = f.vorsteuerBeleg.company;
   const { issues } = data;
   const gleicheNummer = useGleicheNummer(data, f);
   const [ablegenGrund, setAblegenGrund] = useState("");
@@ -85,7 +86,7 @@ export function DocumentForm({
 
       {/* Passt die ausgewiesene Steuer nicht zu Netto × Satz (#2790): Hinweis, keine Sperre */}
       <SteuerSatzHinweis hinweise={steuerHinweiseAmBeleg(f, f.locked)} />
-      <ERechnungHinweis stufe={eRechnungStufeAmBeleg(f, data)} vorsteuer={!data.kleinunternehmer && !data.ohneVorsteuerabzug} nurLesen={f.readOnly} />
+      <ERechnungHinweis stufe={eRechnungStufeAmBeleg(f, data)} vorsteuer={!kleinunternehmer && !data.ohneVorsteuerabzug} nurLesen={f.readOnly} />
 
       <Belegdaten f={f} data={data} onZuordnen={aktionen.mitUmsatzBuchen} />
 
@@ -254,8 +255,7 @@ function BelegHinweise({
 }) {
   const doc = data.document;
   // Erhaltene Gutschrift (#2584) oder eigene Rechnung: Der Hinweis bietet die Übernahme direkt an; nur der Inhaber handelt
-  const gutschrift =
-    (data.gutschrift || data.eigeneRechnung) && doc.status === "neu" && !doc.abgelegtAm && !data.inVorlage && doc.mimeType === "application/pdf";
+  const gutschrift = uebernehmbar(data);
   return (
     <>
       {running && (

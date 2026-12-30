@@ -61,7 +61,11 @@ export function exportYear(year: number, now = new Date(), problems: string[] = 
 /** Hängt die Verfahrensdokumentation in der Fassung beim Erstellen des Archivs an (#860, GoBD Rz. 154), wie unter Einstellungen › Prüfung und Betrieb */
 async function* withProcedure(files: AsyncIterable<ArchiveFile>, now: Date, sicht: Sicht = VOLLE_SICHT): AsyncGenerator<ArchiveFile> {
   yield* files;
-  yield { path: "verfahrensdokumentation.md", content: encoder.encode(await procedureMarkdown(now, sicht("inhaber"))), compress: true };
+  yield {
+    path: "verfahrensdokumentation.md",
+    content: encoder.encode(await procedureMarkdown(now, { fuerSteuerberatung: !sicht("inhaber") })),
+    compress: true,
+  };
 }
 
 /** Hängt die index.xml (Beschreibungsstandard der Finanzverwaltung, #546) hinter die Dateien des Jahres */
@@ -155,7 +159,7 @@ async function* yearFiles(year: number, now: Date, problems: string[], sicht: Si
 
   // Änderungsprotokoll, seitenweise gelesen ----------------------------------
   yield { path: "protokoll/audit.csv", content: auditCsv(year, sicht), compress: true };
-  yield { path: "protokoll/pruefwert.txt", content: encoder.encode(await pruefwertText(year, now)), compress: true };
+  yield { path: "protokoll/pruefwert.txt", content: encoder.encode(await pruefwertText(year, now, sicht)), compress: true };
   yield { path: "protokoll/versionen.csv", content: csv(VERSIONEN_HEADER, await versionenFuerArchiv(year)), compress: true };
 
   if (problems.length > 0) {

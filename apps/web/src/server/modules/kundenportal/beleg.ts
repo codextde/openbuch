@@ -1,5 +1,5 @@
 import { DUNNING_LEVELS, type DunningLevel, skontoZahlfristen } from "@haben/core";
-import { invoiceFilename, invoiceKindTitle, type Buyer, type Language, type Seller, texts } from "@haben/dokumente";
+import { invoiceFilename, invoiceKindTitle, type Buyer, type Language, type Seller, texts, xmlBytes } from "@haben/dokumente";
 import { eq, sql } from "drizzle-orm";
 import type { PortalBeleg, PortalDatei, PortalStatus } from "../../../lib/kundenportal.ts";
 import { db, schema } from "../../db/index.ts";
@@ -160,7 +160,7 @@ async function rechnung(id: string): Promise<GeladenerBeleg | null> {
               art: "xml" as const,
               size: Buffer.byteLength(row.xml),
               laden: async () => ({
-                bytes: new TextEncoder().encode(row.xml!),
+                bytes: xmlBytes(row.xml!),
                 filename: invoiceFilename({ ...row, number }, "xml"),
                 mimeType: "application/xml",
               }),

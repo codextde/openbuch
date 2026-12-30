@@ -92,7 +92,7 @@ export async function fintsDauerauftraege(
   let antwort = await (weiter ? freigabeSenden(s, weiter.tan) : anfordern());
   // let: Zähler der Folgeseiten
   for (let seite = 0; ; seite++) {
-    if (antwort.getHighestReturnCode() >= 9000) return ablehnung(antwort);
+    if (antwort.getHighestReturnCode() >= 9000) return ablehnung(s.dialog, antwort);
     if ([30, 3955, 3956, 3957].some((c) => antwort.hasReturnCode(c)) && antwort.findSegment("HITAN"))
       return { art: "tan", anfrage: tanAnfrage(s, antwort, p.segment) };
     gefunden.push(...antwort.findAllUnknownSegments("HICDB").flatMap((r) => lesen(r.rawData)));

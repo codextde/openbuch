@@ -171,7 +171,10 @@ describe.skipIf(!testDatabaseUrl)("SV-Meldeportal (Postgres)", () => {
 
   it("vermerkt die Abgabe mit Protokoll, nur anhängbar und im Audit-Log; Werte und Titel bildet der Server", async () => {
     await oktoberFestgeschrieben();
-    const id = await sv.vermerken(actor, { gegenstand: tk, datum: "2026-10-24", notiz: "Ticket 123" }, heute, { bytes: PDF, filename: "../protokoll.pdf" });
+    const id = await sv.vermerken(actor, { gegenstand: tk, datum: "2026-10-24", notiz: "Ticket 123" }, heute, {
+      bytes: PDF,
+      filename: "../proto\u202ekoll.pdf",
+    });
     const [v] = await sql`select titel, art, datum::text, protokoll_dateiname, protokoll_sha256, werte from sv_portal_filings where id = ${id}`;
     expect(v).toMatchObject({
       titel: "Beitragsnachweis Oktober 2026 · Techniker Krankenkasse",
