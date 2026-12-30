@@ -20,7 +20,7 @@ import { type Durchlauf, databaseUrlFuer } from "./durchlaeufe.ts";
 import { axeVerstoesse, belegLoeschen, durchlaufSeite, weitereAngabenOeffnen } from "./einrichtung.ts";
 import { kategorieName, waehleKategorie } from "./kategorie.ts";
 import { HANDY } from "./kopfzeile.ts";
-import { belegGespeichert, gehe, warteAufHydrierung } from "./warten.ts";
+import { belegGespeichert, ganzNachUnten, gehe, warteAufHydrierung } from "./warten.ts";
 
 /*
  * Abschnitt von belege-steuern: die Positionen eines Belegs am Handy (#1975, DESIGN.md, Positionen eines Belegs). Jede
@@ -68,8 +68,10 @@ async function axeHellUndDunkel(zustand: string, vorher?: () => Promise<void>): 
     await handyLaden(modus);
     if (vorher) await vorher();
     // Erst nach den Übergängen der Farben (--fade) messen. Ganz unten wie in ohneAxeVerstoesse: Der Router stellt nach dem
-    // Neuladen die alte Lage wieder her, und was dann halb unter dem Seitenkopf liegt, meldet axe als zu kleines Ziel
-    await handy.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    // Neuladen die alte Lage wieder her, und was dann halb unter dem Seitenkopf liegt, meldet axe als zu kleines Ziel.
+    // Die Karte „Rückfragen“ am Ende lädt selbst und verlängert die Seite
+    await expect(handy.getByRole("region", { name: "Rückfragen" })).toBeVisible();
+    await ganzNachUnten(handy);
     await handy.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
     expect(await axeVerstoesse(handy), `${zustand}, ${modus}`).toEqual([]);
   }
