@@ -168,8 +168,8 @@ describe.skipIf(!testDatabaseUrl)("Mehrere Firmen (Postgres)", () => {
       const { token } = await in2(() => createInvitation("ina", { role: "mitarbeiter", label: "Neu", rechte: { belege: "lesen" } }));
       expect(await zugang.firmaDerEinladung(token)).toMatchObject({ nr: 2 });
       await expect(zugang.firmaDerEinladung("erfunden")).rejects.toThrow("antwortet gerade nicht");
-      const { postBereit } = await import("../konto/index.ts");
-      expect(await kontext.inZentrale(postBereit)).toBe(false);
+      const { postMoeglich } = await import("../konto/index.ts");
+      expect(await kontext.inZentrale(postMoeglich)).toBe(false);
       // Wer dort noch einen Zugang hat, weiß gerade niemand: Der Eintrag und die Sitzungen bleiben
       await in2(() => zugang.zugangAbgleichen("ina", "ina"));
       expect(await test.zentrale`select firma from openbuch_firmen_zugaenge where user_id = 'ina' order by firma`).toEqual([

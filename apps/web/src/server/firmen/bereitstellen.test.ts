@@ -58,7 +58,17 @@ describe.skipIf(!testDatabaseUrl)("Datenbanken weiterer Firmen (Postgres)", () =
   it("legt eine bestellte Firma an und zieht die Zugänge einmal in die Zentrale um", async () => {
     await firmenKlonen([0, 2]);
     await haupt`insert into openbuch_firmen (nr, kennung, name, angelegt_von) values (2, 'holding', 'Holding GmbH', 'ina')`;
-    expect(await firmenBereitstellen(adressen, migrieren)).toEqual(["Holding GmbH"]);
+    // Die laufende App hält erst an, was an Zugängen ändert: Bis dahin geht es noch durch, danach steht es in der Zentrale
+    const schritte: string[] = [];
+    const app = {
+      anhalten: async () => {
+        await haupt`update account set password = 'gerade noch' where id = 'k1'`;
+        schritte.push("anhalten");
+      },
+      umschalten: async () => void schritte.push("umschalten"),
+    };
+    expect(await firmenBereitstellen(adressen, migrieren, app)).toEqual(["Holding GmbH"]);
+    expect(schritte).toEqual(["anhalten", "umschalten"]);
     // Ein zweiter Lauf, etwa beim nächsten Start, ändert nichts
     expect(await firmenBereitstellen(adressen, migrieren)).toEqual(["Holding GmbH"]);
 
@@ -71,7 +81,7 @@ describe.skipIf(!testDatabaseUrl)("Datenbanken weiterer Firmen (Postgres)", () =
         { nr: 2, kennung: "holding", stand: "bereit" },
       ]);
       expect(await zentrale`select user_id, firma from openbuch_firmen_zugaenge`).toEqual([{ user_id: "ina", firma: 1 }]);
-      expect(await zentrale`select password from account`).toEqual([{ password: "geheim" }]);
+      expect(await zentrale`select password from account`).toEqual([{ password: "gerade noch" }]);
       expect(await zentrale`select token from session`).toEqual([{ token: "t1" }]);
       expect(await zentrale`select two_factor_enabled as an from "user"`).toEqual([{ an: true }]);
       // Auch die Prüfung neuer Passwörter im Netz gilt weiter, und wer einmal einen Link eingelöst hat, steht dort (eigener-zugang.ts)

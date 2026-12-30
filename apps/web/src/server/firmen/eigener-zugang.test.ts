@@ -50,6 +50,13 @@ describe.skipIf(!testDatabaseUrl)("Zugang einer Person in mehreren Firmen (Postg
   const passwort = async () => (await test.zentrale<{ password: string }[]>`select password from account where user_id = 'eve'`)[0]!.password;
   const offene = async () => (await test.zentrale`select id from password_reset_links where redeemed_at is null and revoked_at is null`).length;
 
+  /** Eingelöste Einladungen hält sonst ein Trigger fest */
+  async function einladungen(sql: postgres.Sql, work: (sql: postgres.Sql) => Promise<unknown>): Promise<void> {
+    await sql`alter table invitations disable trigger user`;
+    await work(sql);
+    await sql`alter table invitations enable trigger user`;
+  }
+
   beforeEach(async () => {
     // Die Links bleiben als Protokoll, deshalb bekommt jeder Test eine eigene Vorgeschichte über eine neue Person
     for (const sql of [haupt, test.zweite, test.zentrale]) await sql`delete from "user" where id = 'eve'`;
@@ -57,6 +64,7 @@ describe.skipIf(!testDatabaseUrl)("Zugang einer Person in mehreren Firmen (Postg
     await test.zentrale`delete from password_reset_links`;
     await test.zentrale`alter table password_reset_links enable trigger user`;
     await test.zentrale`delete from openbuch_konto_links`;
+    await einladungen(test.zweite, (sql) => sql`delete from invitations`);
     await test.zentrale`insert into "user" (id, name, email, role) values ('eve', 'Eve', 'eve@example.com', 'mitarbeiter')`;
     await test.zentrale`insert into account (id, account_id, provider_id, user_id, password) values ('k-eve', 'eve', 'credential', 'eve', 'alt')`;
     await in2(() => zugang.personEintragen("bert", eve, "mitarbeiter"));
@@ -150,5 +158,38 @@ describe.skipIf(!testDatabaseUrl)("Zugang einer Person in mehreren Firmen (Postg
     expect(await eigener.neuesPasswortVorher("eve")).toBeNull();
     await passkey("alt", "2 days");
     expect(await eigener.neuesPasswortVorher("eve")).toEqual(expect.any(String));
+  });
+
+  it("einen Link, den ein anderer Inhaber im Postausgang lesen konnte, hat vielleicht er eingelöst", async () => {
+    const eingeloest = (art: string, mitlesbar: boolean) => test.zentrale`insert into openbuch_konto_links
+      (token_hash, user_id, art, email, ablauf_at, eingeloest_at, mitlesbar) values (${art + mitlesbar}, 'eve', ${art}, 'eve@example.com', now(), now(), ${mitlesbar})`;
+    await eingeloest("passwort", false);
+    await eingeloest("email", true);
+    expect(await eigener.passwortVorherNoetig("eve")).toBe(false);
+    for (const art of ["passwort", "email-zurueck"]) {
+      await eingeloest(art, true);
+      expect(await eigener.passwortVorherNoetig("eve"), art).toBe(true);
+      await test.zentrale`delete from openbuch_konto_links where mitlesbar and art = ${art}`;
+    }
+  });
+
+  it("ein Zugang aus einer Einladung kann der sein, den Bert für Eve angelegt hat: Vor der zweiten Firma kommt ein eigenes Passwort", async () => {
+    await test.zweite`insert into invitations (token_hash, role, label, created_by, created_at, expires_at, accepted_at, user_id)
+      values (gen_random_uuid()::text, 'mitarbeiter', 'Eve', 'bert', now() - interval '1 hour', now(), now(), 'eve')`;
+    const token = await einladung();
+    await expect(zugang.einladungEinloesen(token, eve)).rejects.toThrow("neues Passwort");
+    const { firmaBestellen } = await import("../modules/firmen/index.ts");
+    const angaben = { name: "Dritte", kennung: "dritte", farbe: "#0F766E", rechtsform: "gbr", kontenrahmen: "SKR03", vorlage: null } as const;
+    await expect(firmaBestellen("eve", angaben)).rejects.toThrow("neues Passwort");
+    expect(await einloesen((await eigener.neuesPasswortVorher("eve"))!)).toBe(true);
+    expect(await eigener.passwortVorherNoetig("eve")).toBe(false);
+    expect(await zugang.einladungEinloesen(token, eve)).toMatchObject({ nr: 1 });
+    // Wer mit einer Einladung nur beigetreten ist, hatte seinen Zugang schon vorher
+    await einladungen(test.zweite, (sql) => sql`update invitations set user_id = 'bert', created_at = now() + interval '1 hour'`);
+    expect(await eigener.passwortVorherNoetig("bert")).toBe(false);
+  });
+
+  it("wer sich selbst einen Link für ein neues Passwort erzeugt, setzt damit nichts zurück", async () => {
+    await expect(in2(() => verwaltung.passwortLinkErzeugen("bert", "bert"))).rejects.toThrow("Mein Zugang");
   });
 });

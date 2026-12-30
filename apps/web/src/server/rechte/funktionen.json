@@ -536,6 +536,7 @@
   "firmen:joinFirma": "konto",
   "firmen:restartForFirma": "inhaber",
   "firmen:retryFirma": "inhaber",
+  "firmen:startOwnPassword": "inhaber",
   "fints:connectFints": "inhaber",
   "fints:continueFints": "bank",
   "fints:cancelFints": "bank",

@@ -1,8 +1,8 @@
-import { and, eq, inArray, lt, ne, notInArray, or, sql } from "drizzle-orm";
+import { and, eq, inArray, lt, ne, notInArray, sql } from "drizzle-orm";
 import { accountState, claimInvitation, linkInvitation, openInvitation, recordLogin } from "../anmeldung.ts";
 import { withActor } from "../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../db/index.ts";
-import { openbuchVertrauteBrowser, openbuchZweitadressen } from "../db/openbuch/konto.ts";
+import { openbuchVertrauteBrowser } from "../db/openbuch/konto.ts";
 import { openbuchFirmenSitzungen, openbuchFirmenZugaenge as zugaenge } from "../db/openbuch/firmen.ts";
 import { UserError } from "../errors.ts";
 import type { Rolle } from "../../lib/rollen.ts";
@@ -93,6 +93,11 @@ export async function personenAngleichen(): Promise<void> {
   });
 }
 
+/** Gleich nach einer Änderung in allen Firmen der Person; eine, die gerade nicht antwortet, holt es beim nächsten Besuch nach */
+export async function ueberallAngleichen(userId: string): Promise<void> {
+  for (const firma of await firmenVon(userId)) await wennErreichbar(firma, personenAngleichen);
+}
+
 /** Firmen, in denen die Person einen Zugang hat, auch einen gesperrten; ohne archivierte */
 export async function firmenVon(userId: string): Promise<Firma[]> {
   if (!mehrereFirmen()) return [];
@@ -149,16 +154,10 @@ export async function nurDieseFirma(userId: string): Promise<boolean> {
   return inZentrale(() => nurInFirma(userId, nr));
 }
 
-/** Firmen der Person zu einer ihrer Adressen, in der Zentrale nachgeschlagen */
-export async function firmenZurAdresse(email: string): Promise<Firma[]> {
-  const treffer = await inZentrale(() =>
-    db
-      .select({ id: schema.user.id })
-      .from(schema.user)
-      .leftJoin(openbuchZweitadressen, eq(openbuchZweitadressen.id, schema.user.id))
-      .where(or(eq(sql`lower(${schema.user.email})`, email.toLowerCase()), eq(sql`lower(${openbuchZweitadressen.email})`, email.toLowerCase()))),
-  );
-  return (await Promise.all(treffer.map(({ id }) => firmenVon(id)))).flat();
+/** Die Firma der Person, wenn sie zu keiner anderen gehört, auch zu keiner archivierten */
+export async function einzigeFirma(userId: string): Promise<Firma | null> {
+  const [erste, ...weitere] = await inZentrale(() => db.select({ firma: zugaenge.firma }).from(zugaenge).where(eq(zugaenge.userId, userId)));
+  return weitere.length === 0 ? (alleFirmen().find(({ nr }) => nr === erste?.firma) ?? null) : null;
 }
 
 /**

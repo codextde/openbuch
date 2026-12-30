@@ -111,7 +111,7 @@ export function McpCard({ data }: { data: Data }) {
               created={created}
               command={command}
               apiBase={apiBase}
-              server={origin.replace(/^https?:\/\//, "")}
+              server={origin.replace(/^https?:\/\//, "") + (firmenPfad() && `${firmenPfad()}/api/carddav/`)}
               copied={copied}
               onCopy={() => void navigator.clipboard?.writeText(command).then(() => setCopied(true))}
             />

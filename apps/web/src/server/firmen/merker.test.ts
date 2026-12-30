@@ -18,6 +18,7 @@ const OHNE_FIRMA: Readonly<Record<string, string>> = {
   "env.ts:cached": "Umgebung des Servers, je Firma abgewandelt in umgebung.ts",
   "firmen/erreichbar.ts:gestoert": "Schlüssel ist die Nummer der Firma",
   "firmen/kontext.ts:prozessweit": "Die Firmen selbst",
+  "firmen/umzug.ts:prozessweit": "Der Umzug der Zugänge hält alle an",
   "firmen/verzeichnis.ts:prozessweit": "Die Firmen selbst",
   "hilfe.ts:ausliefern": "Seiten der Hilfe, in jeder Installation dieselben",
   "log-kontext.ts:state": "Rahmen je Anfrage",
@@ -85,14 +86,29 @@ const server = fileURLToPath(new URL("..", import.meta.url));
 const dateien = (ordner: string): string[] =>
   readdirSync(ordner, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? dateien(join(ordner, e.name)) : [join(ordner, e.name)]));
 
-it("jeder Merker auf Modulebene ist je Firma oder hier begründet", () => {
-  const gefunden = dateien(server)
+const module = () =>
+  dateien(server)
     .filter((datei) => datei.endsWith(".ts") && !/(^|[./-])test[.-]/.test(relative(server, datei)))
-    .flatMap((datei) => {
-      const code = readFileSync(datei, "utf8");
-      return MERKER.flatMap((muster) => [...code.matchAll(muster)].map(([, name]) => `${relative(server, datei).replaceAll("\\", "/")}:${name}`));
-    });
+    .map((datei) => ({ name: relative(server, datei).replaceAll("\\", "/"), code: readFileSync(datei, "utf8") }));
+
+it("jeder Merker auf Modulebene ist je Firma oder hier begründet", () => {
+  const gefunden = module().flatMap(({ name, code }) => MERKER.flatMap((muster) => [...code.matchAll(muster)].map(([, merker]) => `${name}:${merker}`)));
   const neu = gefunden.filter((stelle) => !(stelle in OHNE_FIRMA));
   expect(neu, "Mit jeFirma(() => …) aus firmen/kontext.ts umhüllen oder hier mit Grund eintragen").toEqual([]);
   expect(Object.keys(OHNE_FIRMA).filter((stelle) => !gefunden.includes(stelle))).toEqual([]);
+});
+
+/*
+ * Ein Prozess, der für alle Firmen arbeitet, meldet sich im Rahmen dessen, der ihn gestartet hat. Was danach läuft, eine Funktion aus
+ * der Warteschlange etwa, sähe die Daten der falschen Firma: Sie muss mit `AsyncLocalStorage.bind` in ihrem Rahmen bleiben.
+ */
+const GETEILTE_PROZESSE: Readonly<Record<string, string>> = {
+  "datei-prozess.ts": "Je Auftrag ein Prozess, die Antwort löst nur dessen Versprechen ein",
+  "modules/firmen/anlegen.ts": "Betrifft alle Firmen und wählt sie selbst",
+  "pdf-leser.ts": "Bindet jede Datei an die Anfrage, die sie braucht",
+};
+
+it("Antworten eines geteilten Prozesses laufen nicht in der Firma eines anderen Auftrags", () => {
+  const gefunden = module().filter(({ code }) => /\bcreatePdfReader\(|\.on\("message"/.test(code));
+  expect(gefunden.map(({ name }) => name).sort()).toEqual(Object.keys(GETEILTE_PROZESSE));
 });

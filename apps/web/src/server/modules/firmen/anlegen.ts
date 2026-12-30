@@ -8,7 +8,9 @@ import { openbuchFirmen as firmen } from "../../db/openbuch/firmen.ts";
 import { gesamteUmgebung } from "../../env.ts";
 import { UserError } from "../../errors.ts";
 import { zentraleName } from "../../firmen/ablage.ts";
+import { passwortVorherNoetig } from "../../firmen/eigener-zugang.ts";
 import { HAUPTFIRMA, inFirma, inZentrale, mehrereFirmen } from "../../firmen/kontext.ts";
+import { aenderungenAnhalten, aenderungenFreigeben } from "../../firmen/umzug.ts";
 import { firmenNeuLaden } from "../../firmen/verzeichnis.ts";
 import { offeneFirmen } from "../../firmen/zugang.ts";
 import { ssoOnly } from "../../sso-policy.ts";
@@ -24,6 +26,7 @@ export class FirmenError extends UserError {}
 export async function firmaBestellen(userId: string, eingabe: FirmenAngaben): Promise<void> {
   const angaben = firmenAngabenSchema.parse(eingabe);
   if (ssoOnly()) throw new FirmenError("Mit Anmeldung nur über SSO läuft jede Firma als eigene Installation (docs/mehrere-firmen.md).");
+  if (await passwortVorherNoetig(userId)) throw new FirmenError("Setz zuerst ein neues Passwort für deinen Zugang. Lade dafür die Seite neu.");
   if (angaben.vorlage !== null && mehrereFirmen()) {
     const vorlage = (await offeneFirmen(userId)).find(({ nr }) => nr === angaben.vorlage);
     if (vorlage?.role !== "inhaber") throw new FirmenError("Aus dieser Firma kannst du nichts übernehmen. Das geht nur als ihr Inhaber.");
@@ -123,23 +126,28 @@ function datenbankenAnlegen(): Promise<boolean> {
     env: { ...umgebung, DATABASE_URL: gesamteUmgebung().DATABASE_URL, MIGRATION_DATABASE_URL: "", HABEN_MIGRATION: "firmen" },
     stdio: ["ignore", "inherit", "inherit", "ipc"],
   });
+  const auftraege = new Map([
+    ["anhalten", aenderungenAnhalten],
+    ["zentrale", () => firmenNeuLaden().then(aenderungenFreigeben)],
+  ]);
   child.on("message", (nachricht) => {
-    if (nachricht !== "zentrale") return;
-    firmenNeuLaden().then(
-      () => child.send("weiter"),
-      (error: unknown) => {
-        console.error("Zentrale", error);
-        child.kill();
-      },
-    );
+    auftraege
+      .get(String(nachricht))?.()
+      .then(
+        () => child.send("weiter"),
+        (error: unknown) => {
+          console.error("Zentrale", error);
+          child.kill();
+        },
+      );
   });
-  return new Promise((fertig) => {
+  return new Promise<boolean>((fertig) => {
     child.once("error", (error) => {
       console.error("Neue Firma", error);
       fertig(false);
     });
     child.once("exit", (code) => fertig(code === 0));
-  });
+  }).finally(aenderungenFreigeben);
 }
 
 /** Neustart des Containers nur dort, wo ihn danach etwas wieder startet (compose.yml setzt OPENBUCH_NEUSTART) */

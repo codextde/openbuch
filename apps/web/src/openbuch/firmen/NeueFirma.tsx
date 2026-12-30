@@ -6,9 +6,10 @@ import { Field } from "../../components/Field.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { useAction } from "../../lib/use-action.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
-import { createFirma, type getNeueFirma } from "../../server/functions/firmen.ts";
+import { createFirma, type getNeueFirma, startOwnPassword } from "../../server/functions/firmen.ts";
 import { FIRMENFARBEN, type FirmenAngaben, firmenAngabenSchema, kennungAus } from "./angaben.ts";
 import { FirmenKachel } from "./FirmenRahmen.tsx";
+import { PasswortVorher } from "./PasswortVorher.tsx";
 
 type Vorgaben = Awaited<ReturnType<typeof getNeueFirma>>;
 
@@ -56,6 +57,26 @@ function vorschlag(name: string, vergeben: readonly string[]): string {
   const wunsch = kennungAus(name);
   const frei = [wunsch, ...Array.from({ length: 98 }, (_, i) => `${wunsch.slice(0, 37)}-${i + 2}`)];
   return frei.find((kennung) => !vergeben.includes(kennung)) ?? wunsch;
+}
+
+/** Statt des Formulars, solange noch jemand anders in den Zugang kommen könnte */
+export function ErstPasswort() {
+  const starten = useServerFn(startOwnPassword);
+  const { busy, notice, run } = useAction();
+  const weiter = () => run(async () => window.location.assign((await starten()).url));
+  return (
+    <div className="card stack">
+      <PasswortVorher danach="Melde dich dann an und leg die Firma an.">
+        <Link to="/firmen" className="btn">
+          Abbrechen
+        </Link>
+        <button type="button" className="btn btn-primary" onClick={() => void weiter()} disabled={busy}>
+          Neues Passwort setzen
+        </button>
+      </PasswortVorher>
+      <NoticeBanner notice={notice} />
+    </div>
+  );
 }
 
 export function NeueFirmaFormular({ vorgaben }: { vorgaben: Vorgaben }) {

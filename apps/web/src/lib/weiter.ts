@@ -1,4 +1,6 @@
-/** Wohin die Anmeldung nie zurückkehrt: Schnittstellen und die Seiten der Anmeldung selbst */
+import { pfadAus } from "../openbuch/firmen/pfad.ts";
+
+/** Wohin die Anmeldung nie zurückkehrt: Schnittstellen und die Seiten der Anmeldung selbst, auch hinter dem Anfang einer Firma */
 const NIE = ["/api", "/login", "/setup", "/einladung", "/passwort-neu"];
 
 const BASIS = "http://haben.invalid";
@@ -12,7 +14,8 @@ export function eigenesZiel(ziel: unknown): string | null {
   if (typeof ziel !== "string" || !ziel.startsWith("/") || ziel.startsWith("//") || /[\\\p{Cc}]/u.test(ziel)) return null;
   const url = new URL(ziel, BASIS);
   if (url.origin !== BASIS || url.pathname.startsWith("//")) return null;
-  if (NIE.some((pfad) => url.pathname === pfad || url.pathname.startsWith(`${pfad}/`))) return null;
+  const seite = url.pathname.slice(pfadAus(url.pathname).length);
+  if (NIE.some((pfad) => seite === pfad || seite.startsWith(`${pfad}/`))) return null;
   return url.pathname + url.search;
 }
 

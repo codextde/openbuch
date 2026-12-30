@@ -44,6 +44,7 @@ const offen = (userId: string) => and(eq(links.userId, userId), isNull(links.red
 const zurueckziehen = (tx: Tx, userId: string) => tx.update(links).set({ revokedAt: sql`now()` }).where(offen(userId)).returning({ id: links.id });
 
 export async function passwortLinkErzeugen(actor: string, userId: string, now = new Date()) {
+  if (userId === actor) throw new ZugangError("Dein eigenes Passwort änderst du unter „Mein Zugang“.");
   if (!mehrereFirmen()) return createPasswordLink(actor, userId, now);
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date(now.getTime() + PASSWORT_LINK_GUELTIG_STUNDEN * 3_600_000);

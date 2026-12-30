@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { tabTitel } from "../lib/tab-titel.ts";
 import { FirmenRahmen } from "../openbuch/firmen/FirmenRahmen.tsx";
 import { ohneFirmaPruefen } from "../openbuch/firmen/laden.ts";
-import { NeueFirmaFormular } from "../openbuch/firmen/NeueFirma.tsx";
+import { ErstPasswort, NeueFirmaFormular } from "../openbuch/firmen/NeueFirma.tsx";
 import { getNeueFirma } from "../server/functions/firmen.ts";
 import stile from "../styles/firmen.css?url";
 
@@ -29,6 +29,8 @@ function NeueFirma() {
             </Link>
           </div>
         </div>
+      ) : vorgaben.passwortVorher ? (
+        <ErstPasswort />
       ) : (
         <NeueFirmaFormular vorgaben={vorgaben} />
       )}

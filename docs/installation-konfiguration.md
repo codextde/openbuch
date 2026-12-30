@@ -172,6 +172,8 @@ Betreibst du Haben für andere, kannst du den [Versand an den Inhaber](einrichtu
 
 Solange kein eigener E-Mail-Versand eingerichtet ist, gehen auch die [E-Mails rund um den Zugang](zugang.md) über den Systemversand: Einladungen, Links für ein neues Passwort und Sicherheitshinweise. Fehlt beides, bekommst du die Links weiter unter **Einstellungen → Sicherheit** zum Kopieren.
 
+Mit [mehreren Firmen](mehrere-firmen.md#zugänge-und-rechte) gehen E-Mails zu einem Zugang immer über den Systemversand, sobald es ihn gibt. Ohne ihn erreichen sie nur, wer in einer einzigen Firma arbeitet.
+
 Binde die Datei bei Compose als [Secret](#secrets-als-dateien) ein. Bei Podman aktiviere die Zeile für `haben-system-smtp` in `haben-app.container` und setze `HABEN_SYSTEM_SMTP_URL_FILE=/run/secrets/system-smtp`.
 
 ### Secrets als Dateien
