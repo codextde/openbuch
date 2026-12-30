@@ -12,7 +12,7 @@ Unter **Ausgaben › Reisekosten** rechnest du eine ganze Reise auf einmal ab: V
 ## Reise erfassen
 
 1. **Reise erfassen** und wählen, wer gereist ist. Mitarbeiter stehen zur Wahl, sobald sie unter Lohn angelegt sind und du das Recht „Lohn“ hast.
-2. Ziel, Anlass, Beginn und Ende eintragen. Die Uhrzeiten zählen von der Wohnung oder dem Betrieb bis zurück dorthin.
+2. Ziel, Anlass, Beginn und Ende eintragen. Die Uhrzeiten zählen von der Wohnung oder dem Betrieb bis zurück dorthin. Zwei Termine an einem Tag trägst du als eine Reise ein und hakst **Zwischendurch zu Hause oder im Betrieb** an: Für mehr als 8 Stunden zählen beide zusammen, ohne die Zeit dazwischen.
 3. Je Reisetag prüfen, was OpenBuch rechnet. Gestellte Mahlzeiten hakst du an, einen privaten Tag nimmst du über das Menü der Zeile heraus.
 4. Fahrten, Belege und Ausgaben hinzufügen. Fahrten aus dem [Fahrtenbuch](fahrtenbuch.md) in der Zeit der Reise übernimmst du mit einem Klick.
 5. **Buchen**, oder **Als Entwurf speichern** und später weitermachen. Eine geplante Reise speicherst du als Entwurf; gebucht wird erst nach der Rückkehr.
@@ -33,14 +33,17 @@ Jede gebuchte Reise bekommt eine Nummer wie RK-2026-0001 und eine **Abrechnung a
 
 - Gestellte Mahlzeiten kürzen nur bei Mitarbeitern, Gesellschaftern und Geschäftsführern, höchstens bis auf 0 €. Eine eigene Zuzahlung mindert die Kürzung.
 - Nach drei Monaten am selben Einsatzort gibt es keine Verpflegungspauschale mehr. Reisen an dasselbe Ziel zählt OpenBuch zusammen, solange weniger als vier Wochen dazwischenliegen. War die Person schon vor der ersten Reise dort, trägst du den ersten Tag ein.
-- Steht ein Tag schon in einer anderen Reise oder unter Pauschalen, zählt nur die höhere Pauschale.
+- Steht ein Tag schon in einer anderen Reise oder unter Pauschalen, zählt nur die höhere Pauschale. Umgekehrt nimmt [Pauschalen](pauschalen.md) keinen Tag an, den eine Reise schon abrechnet.
+- Für die Nacht nach einem privaten Tag gibt es keine Pauschale, und eine Fahrt aus dem Fahrtenbuch zählt nur in einer Reise.
 - Eine Reise über den Jahreswechsel bucht OpenBuch auf beide Jahre.
 
 Rechtsgrundlage sind § 9 Abs. 1 Satz 3 Nr. 4a und 5a, Abs. 4a EStG, für Selbständige über § 4 Abs. 5 Satz 1 Nr. 5 EStG, und das BMF-Schreiben zu den Reisekosten von Arbeitnehmern vom 22. Dezember 2026.
 
 ## Belege zur Reise
 
-Hotel, Bahn, Flug und Taxi lädst du unter [Belege](belege.md) hoch und wählst sie in der Reise aus; dort zählt auch die Vorsteuer. Hat die reisende Person selbst bezahlt, bleibt **ausgelegt** angehakt: Sie bekommt den Betrag mit der Reise zurück, und der Beleg gilt als bezahlt. Belege, die der Betrieb bezahlt hat, stehen nur zum Nachweis dabei. Ein Beleg, der noch nicht gebucht ist, lässt sich zuordnen, aber erst nach dem Buchen erstatten.
+Hotel, Bahn, Flug und Taxi lädst du unter [Belege](belege.md) hoch und wählst sie in der Reise aus; dort zählt auch die Vorsteuer. Hat die reisende Person selbst bezahlt, bleibt **ausgelegt** angehakt: Sie bekommt mit der Reise zurück, was am Beleg noch offen ist, und der Beleg gilt als bezahlt. Das geht auch mit einer Fahrkarte, die Wochen vor der Reise gekauft ist, und mit einer Rechnung ohne Umsatzsteuer nach § 13b. Belege, die der Betrieb bezahlt hat, stehen nur zum Nachweis dabei. Ein Beleg, der noch nicht gebucht ist, lässt sich zuordnen, aber erst nach dem Buchen erstatten; einer, zu dem ein Auftrag an die Bank läuft, gar nicht.
+
+Hast du als Inhaber ausgelegt, trägst du unter **Bezahlt am** den Tag deiner Zahlung ein. In der EÜR zählt die Ausgabe in dem Jahr, in dem du bezahlt hast (§ 11 Abs. 2 Satz 1 EStG).
 
 Unter **Ausgaben ohne Rechnung** stehen Parkuhr, Gepäckaufbewahrung oder Trinkgeld. Vorsteuer gibt es dafür nicht; Quittungen hebst du auf.
 
@@ -66,13 +69,17 @@ Bei Mitarbeitern, auch beim Geschäftsführer einer GmbH, bleibt die Hotelrechnu
 | Gesellschafter oder Geschäftsführer einer GmbH oder UG | Verrechnungskonto des Gesellschafters |
 | Mitarbeiter | Verbindlichkeit gegenüber der Person, bis sie ausgezahlt ist |
 
-Bei Mitarbeitern steht unter **Auszahlung**, was offen ist. **Überweisung vorbereiten** legt eine [Überweisung](ueberweisungen.md) an, **Bar auszahlen** bucht im Kassenbuch. Ist die Zahlung auf dem Konto, ordnest du sie im Bankabgleich mit **Direkt buchen › Reisekosten eines Mitarbeiters** der Reise zu. Die Erstattung ist in dieser Höhe steuerfrei und beitragsfrei (§ 3 Nr. 16 EStG, § 1 Abs. 1 Satz 1 Nr. 3 SvEV). In der EÜR zählt sie mit der Zahlung.
+Bei Mitarbeitern steht unter **Auszahlung**, was offen ist. **Überweisung vorbereiten** legt eine [Überweisung](ueberweisungen.md) an, **Bar auszahlen** bucht im Kassenbuch. Ist die Zahlung auf dem Konto, ordnest du sie im Bankabgleich mit **Direkt buchen › Reisekosten eines Mitarbeiters** der Reise zu. Kommt sie zurück, etwa wegen eines erloschenen Kontos, ordnest du die Rückgabe genauso zu; der Betrag ist dann wieder offen, und du überweist noch einmal. Die Erstattung ist in dieser Höhe steuerfrei und beitragsfrei (§ 3 Nr. 16 EStG, § 1 Abs. 1 Satz 1 Nr. 3 SvEV). In der EÜR zählt sie mit der Zahlung.
+
+Solange eine Überweisung läuft oder ihre Abbuchung noch nicht zugeordnet ist, zahlt OpenBuch die Reise nicht noch einmal, auch nicht nach einer Korrektur. Passt eine vorbereitete Überweisung nicht mehr zum offenen Betrag oder zur IBAN der Person, steht das an der Reise und unter **Überweisungen**; über mehr, als offen ist, geht sie nicht hinaus.
 
 Hat der Betrieb eine Mahlzeit gestellt, gehört der Großbuchstabe „M“ in Lohnkonto und Lohnsteuerbescheinigung. OpenBuch erinnert daran.
 
 ## Ändern und stornieren
 
-Eine gebuchte Reise änderst du mit **Korrigieren**: OpenBuch storniert sie und legt dieselben Angaben als Entwurf an. **Stornieren** nimmt nur die Buchung zurück. Ausgelegte Belege sind danach wieder offen, eine vorbereitete Überweisung wird gelöscht. Ist die Reise schon ausgezahlt oder die Überweisung erzeugt, hebst du zuerst die Zahlung auf.
+Eine gebuchte Reise änderst du mit **Korrigieren**: OpenBuch storniert sie und legt dieselben Angaben als Entwurf an. **Stornieren** nimmt nur die Buchung zurück. Ausgelegte Belege sind danach wieder offen, eine vorbereitete Überweisung wird gelöscht. Ist die Reise schon ausgezahlt, hebst du zuerst die Zahlung auf. Bei einer erzeugten Überweisung vermerkst du erst, ob die Bank sie ausgeführt hat.
+
+Die Gegenbuchung steht am Tag der Buchung. Ist das Jahr inzwischen abgeschlossen, sagt der Dialog das, und Storno und korrigierte Reise stehen am heutigen Tag.
 
 ## Rechte
 

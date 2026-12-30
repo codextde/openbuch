@@ -21,10 +21,12 @@ export interface Verpflegungstag {
   kuerzung: Cents;
   betrag: Cents;
   grund: string | null;
+  /** So viel haben andere Reisen für den Tag mehr erstattet, als mit den Mahlzeiten dieser Reise zusammen steuerfrei ist */
+  zuViel?: Cents;
 }
 
-/** Was eine andere Reise derselben Person für den Tag schon abgerechnet hat */
-export type SchonAbgerechnet = ReadonlyMap<string, Pick<Verpflegungstag, "satz" | "betrag">>;
+/** Was andere Reisen derselben Person für den Tag schon abgerechnet haben */
+export type SchonAbgerechnet = ReadonlyMap<string, Pick<Verpflegungstag, "satz" | "kuerzung" | "betrag">>;
 
 const minuten = (zeit: string): number => Number(zeit.slice(0, 2)) * 60 + Number(zeit.slice(3, 5));
 
@@ -52,19 +54,21 @@ export const reisedauer = (r: Zeitraum): number => Math.max(0, abwesenheit(r).re
 /**
  * Art je Kalendertag. Mit Übernachtung zählen An- und Abreisetag ohne Mindestdauer (Rn. 50). Ohne Übernachtung zählt ein Tag ab mehr als 8 Stunden;
  * über Nacht dürfen die Stunden beider Tage zusammengerechnet werden und zählen dann an dem Tag mit dem größeren Teil, ab
- * 24 Stunden mit der vollen Pauschale (Rn. 48 mit Beispiel 3). Von beiden Rechenwegen gilt der günstigere.
+ * 24 Stunden mit der vollen Pauschale (Rn. 48 mit Beispiel 3). Von beiden Rechenwegen gilt der günstigere, bei gleichem Betrag der je Tag.
  */
 export function tagesarten(r: Zeitraum): (Reisetag | null)[] {
   const jeTag = abwesenheit(r);
   if (r.uebernachtung && jeTag.length > 1) return jeTag.map((_, i) => (i === 0 ? "anreise" : i === jeTag.length - 1 ? "abreise" : "ganztag"));
-  const gesamt = reisedauer(r);
-  if (gesamt <= MINDESTABWESENHEIT_MINUTEN) return jeTag.map(() => null);
-  if (jeTag.length === 1) return ["eintaegig"];
-  const einzeln = r.unterbrechung === 0 && jeTag.every((m) => m > MINDESTABWESENHEIT_MINUTEN);
-  if (einzeln && gesamt < VOLLER_TAG_MINUTEN) return jeTag.map(() => "eintaegig");
   const haupttag = jeTag.indexOf(Math.max(...jeTag));
-  return jeTag.map((_, i) => (i !== haupttag ? null : gesamt >= VOLLER_TAG_MINUTEN ? "ganztag" : "eintaegig"));
+  const einzeln = jeTag.map((m) => artOhneNacht(m - r.unterbrechung));
+  const zusammen = jeTag.map((_, i) => (i === haupttag ? artOhneNacht(reisedauer(r)) : null));
+  return pauschalen(zusammen) > pauschalen(einzeln) ? zusammen : einzeln;
 }
+
+const artOhneNacht = (m: number): Reisetag | null => (m >= VOLLER_TAG_MINUTEN ? "ganztag" : m > MINDESTABWESENHEIT_MINUTEN ? "eintaegig" : null);
+
+/** Der volle Satz zählt doppelt: Der kleine ist im Inland die Hälfte, im Ausland nie weniger */
+const pauschalen = (arten: readonly (Reisetag | null)[]): number => arten.reduce((s, a) => s + (a === "ganztag" ? 2 : a ? 1 : 0), 0);
 
 /** Erster Tag ohne Pauschale, wenn die Tätigkeit am Einsatzort an `seit` begonnen hat (§ 188 Abs. 2 und 3 BGB): seit 1. April ab 1. Juli */
 export function dreimonatsfristAb(seit: string): string {
@@ -107,8 +111,10 @@ const ohne = (t: ReisetagAngabe, grund: string): Verpflegungstag => ({ datum: t.
 function mitAndererReise(tag: Verpflegungstag, schon: SchonAbgerechnet): Verpflegungstag {
   const andere = schon.get(tag.datum);
   if (!andere) return tag;
-  const zusammen = Math.max(0, Math.max(tag.satz, andere.satz) - tag.kuerzung - (andere.satz - andere.betrag));
-  return { ...tag, betrag: Math.max(0, zusammen - andere.betrag), grund: "Der Tag steht schon in einer anderen Reise; es zählt nur die höhere Pauschale." };
+  const zusammen = Math.max(0, Math.max(tag.satz, andere.satz) - tag.kuerzung - andere.kuerzung);
+  const zuViel = Math.max(0, andere.betrag - zusammen);
+  const grund = "Der Tag steht schon in einer anderen Reise; es zählt nur die höhere Pauschale.";
+  return { ...tag, betrag: Math.max(0, zusammen - andere.betrag), grund, ...(zuViel > 0 && { zuViel }) };
 }
 
 export function verpflegungstage(r: Reise, schon: SchonAbgerechnet = new Map()): Verpflegungstag[] {

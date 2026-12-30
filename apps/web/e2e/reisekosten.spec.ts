@@ -50,6 +50,31 @@ async function zeitraum(beginn: string, ende: string) {
 
 const zusammen = () => page.getByRole("region", { name: "Zusammen" });
 
+/** Importiert einen Umsatz mit der beschäftigten Person und bucht ihn auf den Posten der Reise, den OpenBuch vorschlägt */
+async function umsatzZuordnen(betrag: string, davor = "") {
+  const spalten = `"Buchungsdatum";"Wertstellung";"Status";"Zahlungspflichtige*r";"Zahlungsempfänger*in";"Verwendungszweck";"Umsatztyp";"IBAN";"Betrag (€)";"Gläubiger-ID";"Mandatsreferenz";"Kundenreferenz"`;
+  const tag = dkb(currentDay());
+  const eingang = !betrag.startsWith("-");
+  const [von, an] = eingang ? ["Alex Beispiel", "Mustermann IT"] : ["Mustermann IT", "Alex Beispiel"];
+  const zweck = `${davor}Reisekosten RK-${vor(1).slice(-4)}-0001`;
+  const zeile = [tag, tag, "Gebucht", von!, an!, zweck, eingang ? "Eingang" : "Ausgang", "DE02120300000000202051", betrag, "", "", ""]
+    .map((c) => `"${c}"`)
+    .join(";");
+  await gehe(page, "/bank");
+  await page.getByLabel("Kontoauszugsdateien").setInputFiles({
+    name: `auszug-${betrag}.csv`,
+    mimeType: "text/csv",
+    buffer: Buffer.from(`\uFEFF"Girokonto";"DE12 1203 0000 1234 5678 90"\n""\n${spalten}\n${zeile}\n`),
+  });
+  const umsatz = page.locator(".tx-row").filter({ hasText: "Alex Beispiel" });
+  await expect(umsatz).toBeVisible();
+  await umsatzWaehlen(umsatz);
+  const panel = page.getByRole("complementary", { name: "Zuordnung" });
+  await direktBuchen(panel);
+  await expect(panel.getByLabel("Buchen als")).toHaveValue("posten");
+  await mitServerAufrufen(page, () => panel.getByRole("button", { name: "Buchen", exact: true }).click());
+}
+
 test("rechnet die Reise einer beschäftigten Person beim Tippen und kürzt um gestelltes Frühstück", async () => {
   await gehe(page, "/reisekosten");
   await page.locator(".page-head").getByRole("link", { name: "Reise erfassen" }).click();
@@ -83,37 +108,19 @@ test("bucht den Entwurf und weist die Auszahlung im Bankabgleich zu", async () =
   expect((await abrechnung.body()).subarray(0, 5).toString()).toBe("%PDF-");
   const seite = page.url();
 
-  const spalten = `"Buchungsdatum";"Wertstellung";"Status";"Zahlungspflichtige*r";"Zahlungsempfänger*in";"Verwendungszweck";"Umsatztyp";"IBAN";"Betrag (€)";"Gläubiger-ID";"Mandatsreferenz";"Kundenreferenz"`;
-  const tag = dkb(currentDay());
-  const zeile = [
-    tag,
-    tag,
-    "Gebucht",
-    "Mustermann IT",
-    "Alex Beispiel",
-    `Reisekosten RK-${vor(1).slice(-4)}-0001`,
-    "Ausgang",
-    "DE02120300000000202051",
-    "-200,40",
-  ]
-    .concat(["", "", ""])
-    .map((c) => `"${c}"`)
-    .join(";");
-  await gehe(page, "/bank");
-  await page.getByLabel("Kontoauszugsdateien").setInputFiles({
-    name: "auszug.csv",
-    mimeType: "text/csv",
-    buffer: Buffer.from(`\uFEFF"Girokonto";"DE12 1203 0000 1234 5678 90"\n""\n${spalten}\n${zeile}\n`),
-  });
-  const umsatz = page.locator(".tx-row").filter({ hasText: "Alex Beispiel" });
-  await expect(umsatz).toBeVisible();
-  await umsatzWaehlen(umsatz);
-  const panel = page.getByRole("complementary", { name: "Zuordnung" });
-  await direktBuchen(panel);
-  await expect(panel.getByLabel("Buchen als")).toHaveValue("posten");
-  await mitServerAufrufen(page, () => panel.getByRole("button", { name: "Buchen", exact: true }).click());
+  await umsatzZuordnen("-200,40");
   await page.goto(seite);
   await expect(page.getByRole("region", { name: "Auszahlung" })).toContainText("Ausgezahlt");
+});
+
+test("nimmt die Rückgabe der Bank an und bietet die Auszahlung wieder an", async () => {
+  const seite = page.url();
+  await umsatzZuordnen("200,40", "Rückgabe ");
+  await page.goto(seite);
+  const auszahlung = page.getByRole("region", { name: "Auszahlung" });
+  await expect(auszahlung).toContainText(/Offen\s*200,40/);
+  await auszahlung.getByRole("button", { name: "Überweisung vorbereiten" }).click();
+  await expect(auszahlung).toContainText(/Vorbereitet unter „Überweisungen“: 200,40/);
 });
 
 test("Formular und Abrechnung am Handy ohne axe-Verstöße", async () => {
@@ -134,6 +141,13 @@ test("storniert die eigene Reise und legt sie zum Korrigieren neu an", async () 
   await page.getByLabel("Ziel").fill("Hamburg");
   await page.getByLabel("Anlass").fill("Kundentermin");
   await zeitraum(vor(5), vor(5));
+  // Zwei Termine mit zwei Stunden im Betrieb dazwischen
+  await page.getByLabel("Zwischendurch zu Hause oder im Betrieb").check();
+  await page.getByLabel("Wie lange?").fill("morgens");
+  await page.getByRole("button", { name: "Buchen", exact: true }).click();
+  await expect(page.getByText("Trag die Dauer ein, etwa 1:30.")).toBeVisible();
+  await page.getByLabel("Wie lange?").fill("0:30");
+  await expect(zusammen()).toContainText("14,00");
   await page.getByRole("button", { name: "Buchen", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: /^Hamburg · RK-/ })).toBeVisible();
   await expect(page.getByRole("region", { name: "Auszahlung" })).toHaveCount(0);
@@ -145,6 +159,7 @@ test("storniert die eigene Reise und legt sie zum Korrigieren neu an", async () 
   await dialog.getByRole("button", { name: "Korrigieren" }).click();
   await expect(page.getByText("Ersetzt die stornierte Reise")).toBeVisible();
   await expect(page.getByLabel("Ziel")).toHaveValue("Hamburg");
+  await expect(page.getByLabel("Wie lange?")).toHaveValue("0:30");
   await gehe(page, "/reisekosten");
   await expect(page.getByRole("row", { name: /Hamburg/ })).toHaveCount(2);
   await expect(page.getByText("Storniert")).toBeVisible();
@@ -178,4 +193,33 @@ test("nimmt das eigene Frühstück aus der Hotelrechnung", async ({ browser }) =
   await expect(bruttoFeld(page, 2)).toHaveValue("11,20");
   await expect(kategorieFeld(page, 2)).toHaveValue(/Eigene Verpflegung/);
   await expect(page.getByRole("button", { name: "Frühstück herausrechnen" })).toHaveCount(0);
+});
+
+test("erstattet dir die ausgelegte Hotelrechnung mit dem Tag deiner Zahlung", async () => {
+  const sql = testClient(databaseUrlFuer("reisekosten"));
+  const [beleg] = await sql`select id from documents where filename = 'hotel.jpg'`;
+  await page.goto(`/belege/${beleg!.id}`);
+  await warteAufHydrierung(page);
+  await page.getByLabel("Lieferant", { exact: true }).fill("Hotel am Hafen GmbH");
+  await page.getByLabel("Rechnungsnummer").fill("H-1");
+  await page.getByRole("button", { name: "Buchen", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Buchen", exact: true })).toHaveCount(0);
+
+  await gehe(page, "/reisekosten/neu");
+  await page.getByLabel("Ziel").fill("Kiel");
+  await page.getByLabel("Anlass").fill("Messe");
+  await zeitraum(vor(3), vor(1));
+  await page.getByRole("checkbox", { name: /Hotel am Hafen/ }).check();
+  await expect(page.getByLabel("Bezahlt am")).toHaveValue(vor(1));
+  await page.getByLabel("Bezahlt am").fill(vor(0));
+  await page.getByLabel("Bezahlt am").press("Tab");
+  await page.setViewportSize(HANDY);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+  expect(await axeVerstoesse(page)).toEqual([]);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByRole("button", { name: "Buchen", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: /^Kiel · RK-/ })).toBeVisible();
+  const zahlungen = await sql`select date::text as tag, amount::int as betrag from openbuch_belegzahlungen where document_id = ${beleg!.id}`;
+  await sql.end();
+  expect(zahlungen.map((z) => [z.tag, z.betrag])).toEqual([[currentDay(), -214_00]]);
 });

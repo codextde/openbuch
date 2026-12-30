@@ -9,9 +9,11 @@ import {
   type Millis,
   type Nacht,
   parseClockTime,
+  parseDuration,
   parseEuro,
   type Rechtsform,
   type Reise,
+  reisedauer,
   type ReisekostenArt,
   type Reisender,
   isKapitalgesellschaft,
@@ -62,12 +64,14 @@ export interface ReiseFormular {
   endeZeit: string;
   /** Über Nacht unterwegs, ohne zu übernachten; nur wenn die Reise am nächsten Tag endet */
   ohneUebernachtung: boolean;
+  /** Zwischendurch in Wohnung oder Betrieb, „1:30“; zählt nur ohne Übernachtung */
   unterbrechung: string;
   tage: FormTag[];
   einsatzortSeit: string | null;
   fahrten: FormFahrt[];
   ausgaben: FormAusgabe[];
-  belege: { documentId: string; ausgelegt: boolean }[];
+  /** `bezahltAm`: nur bei Auslagen des Inhabers */
+  belege: { documentId: string; ausgelegt: boolean; bezahltAm: string | null }[];
   kost1Id: string;
 }
 
@@ -100,6 +104,13 @@ export function tageAnpassen(f: ReiseFormular): ReiseFormular {
   return { ...f, tage };
 }
 
+/** Ein Land für alle Tage */
+export const einLand = (tage: readonly FormTag[], ort: string): FormTag[] => tage.map((t) => ({ ...t, ort }));
+
+/** Gestellte Mahlzeiten bleiben, die eigene Zuzahlung fällt weg */
+export const ohneZuzahlung = (tage: readonly FormTag[]): FormTag[] =>
+  tage.map((t) => ({ ...t, mahlzeiten: Object.fromEntries(Object.keys(t.mahlzeiten).map((m) => [m, ""])) }));
+
 const uhrzeit = (text: string): string => {
   const minuten = parseClockTime(text);
   return minuten === null ? "" : formatDuration(minuten).padStart(5, "0");
@@ -119,7 +130,7 @@ export function reiseVon(f: ReiseFormular): Reise {
   const mahlzeitenZaehlen = wieArbeitnehmer(f.reisender);
   return {
     ...{ reisender: f.reisender, beginn: f.beginn, beginnZeit: uhrzeit(f.beginnZeit), ende: f.ende, endeZeit: uhrzeit(f.endeZeit), uebernachtung },
-    unterbrechung: uebernachtung ? 0 : Math.max(0, Math.round(Number(f.unterbrechung) || 0)),
+    unterbrechung: uebernachtung ? 0 : (parseDuration(f.unterbrechung) ?? 0),
     tage: f.tage.map((t) => ({ ...t, mahlzeiten: mahlzeitenZaehlen ? zuzahlungen(t.mahlzeiten) : {} })),
     einsatzortSeit: f.einsatzortSeit,
     fahrten: f.fahrten.map(({ datum, strecke, km, fahrzeug, tripId }) => ({
@@ -152,7 +163,7 @@ export function formularVon(e: ReiseEingabe): ReiseFormular {
     ...{ id: e.id, reisender: e.reisender, employeeId: e.employeeId ?? null, gbrPartnerNumber: e.gbrPartnerNumber ?? null, name: e.name ?? "" },
     ...{ ziel: e.ziel ?? "", anlass: e.anlass ?? "", notiz: e.notiz ?? "", kost1Id: e.kost1Id ?? "" },
     ...{ beginn: e.beginn, beginnZeit: e.beginnZeit, ende: e.ende, endeZeit: e.endeZeit, ohneUebernachtung: !e.uebernachtung },
-    unterbrechung: e.unterbrechung ? String(e.unterbrechung) : "",
+    unterbrechung: e.unterbrechung ? formatDuration(e.unterbrechung) : "",
     tage: e.tage.map((t) => ({
       datum: t.datum,
       ort: t.ort ?? "",
@@ -163,7 +174,7 @@ export function formularVon(e: ReiseEingabe): ReiseFormular {
     einsatzortSeit: e.einsatzortSeit ?? null,
     fahrten: (e.fahrten ?? []).map((f) => ({ ...f, key: neuerSchluessel(), km: kilometerText(f.km) })),
     ausgaben: (e.ausgaben ?? []).map((x) => ({ key: neuerSchluessel(), datum: x.datum, art: x.art, text: x.text ?? "", betrag: formatDecimal(x.betrag) })),
-    belege: (e.belege ?? []).map((b) => ({ ...b })),
+    belege: (e.belege ?? []).map((b) => ({ ...b, bezahltAm: b.bezahltAm ?? null })),
   };
 }
 
@@ -219,15 +230,29 @@ export function kopfFehler(f: ReiseFormular, { gbr, today }: { gbr: boolean; tod
     beginn: f.beginn === "" ? "Trag den Tag ein." : null,
     beginnZeit: zeit(f.beginnZeit),
     ende: f.ende === "" ? "Trag den Tag ein." : zuFrueh ? "Das Ende liegt nicht nach dem Beginn." : null,
+    unterbrechung: pauseFehler(f),
     zukunft: f.ende > today ? "Buchen kannst du erst nach der Reise. Speichere sie solange als Entwurf." : null,
     endeZeit: zeit(f.endeZeit),
   };
+}
+
+/** Länger als die Reise selbst ist keine Pause; mit Übernachtung gibt es das Feld nicht */
+function pauseFehler(f: ReiseFormular): string | null {
+  if (f.unterbrechung.trim() === "" || mitUebernachtung(f)) return null;
+  const minuten = parseDuration(f.unterbrechung);
+  if (minuten === null) return "Trag die Dauer ein, etwa 1:30.";
+  return f.beginn && f.ende >= f.beginn && minuten >= reisedauer({ ...reiseVon(f), unterbrechung: 0 }) ? "Die Pause ist so lang wie die Reise." : null;
 }
 
 export const fahrtFehler = (x: FormFahrt, f: ReiseFormular) => ({
   datum: x.datum < f.beginn || x.datum > f.ende ? "Liegt außerhalb der Reise." : null,
   strecke: x.strecke.trim() === "" ? "Trag die Strecke ein." : null,
   km: parseKilometer(x.km) === 0 ? "Trag die Kilometer ein." : null,
+});
+
+/** Tag, an dem der Inhaber einen ausgelegten Beleg bezahlt hat; `datum` ist der Tag der Rechnung */
+export const auslageFehler = ({ bezahltAm }: ReiseFormular["belege"][number], datum: string, today: string) => ({
+  bezahltAm: bezahltAm === null ? null : bezahltAm < datum ? "Liegt vor der Rechnung." : bezahltAm > today ? "Liegt in der Zukunft." : null,
 });
 
 export const ausgabeFehler = (x: FormAusgabe, today: string) => ({

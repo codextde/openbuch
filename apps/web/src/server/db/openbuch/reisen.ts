@@ -43,6 +43,8 @@ export const reiseBelege = pgTable(
     documentId: uuid("document_id").notNull(),
     /** Die reisende Person hat ihn bezahlt */
     ausgelegt: boolean("ausgelegt").notNull().default(false),
+    /** Nur bei Auslagen des Inhabers; leer: am Tag der Rechnung (drizzle-openbuch/reisen_0006_bezahlt_am.sql) */
+    bezahltAm: date("bezahlt_am", { mode: "string" }),
   },
   (t) => [primaryKey({ columns: [t.reiseId, t.documentId] })],
 );

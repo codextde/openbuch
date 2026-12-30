@@ -34,9 +34,10 @@ export function reverseLinesIn(
 
 /**
  * Hebt eine Buchung am selben Tag auf, mit ihren Konten und ihrer Herkunft: Eine Homeoffice-Pauschale von vor #2015 steht auf
- * dem Konto des Arbeitszimmers, ihr Storno bucht dorthin zurück und nicht auf das heutige Konto
+ * dem Konto des Arbeitszimmers, ihr Storno bucht dorthin zurück und nicht auf das heutige Konto. `am`: an einem anderen Tag, wenn
+ * ihr eigener gesperrt ist
  */
-export async function postReversalOf(tx: Tx, books: Books, entryId: string, sourceId?: string): Promise<string> {
+export async function postReversalOf(tx: Tx, books: Books, entryId: string, sourceId?: string, am?: string): Promise<string> {
   const [entry] = await tx.select().from(schema.journalEntries).where(eq(schema.journalEntries.id, entryId));
   if (!entry) throw new LedgerError("Die Buchung zum Storno fehlt.");
   const l = schema.journalLines;
@@ -45,7 +46,7 @@ export async function postReversalOf(tx: Tx, books: Books, entryId: string, sour
     .from(l)
     .where(eq(l.entryId, entry.id));
   return post(tx, books, {
-    date: entry.date,
+    date: am ?? entry.date,
     description: `Storno: ${entry.description}`,
     sourceType: entry.sourceType,
     sourceId: sourceId ?? entry.sourceId,

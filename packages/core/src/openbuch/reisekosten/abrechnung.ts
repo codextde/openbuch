@@ -1,7 +1,7 @@
 import { addDays } from "../../holidays.ts";
 import { lineAmount } from "../../invoice.ts";
 import { type KilometergeldAnbieter, kilometergeldDE } from "../../kilometergeld.ts";
-import type { Cents } from "../../money.ts";
+import { type Cents, formatEuro } from "../../money.ts";
 import { kalenderjahr } from "../../wirtschaftsjahr.ts";
 import { NAECHTE_ARTEN, type Reise, type Reiseausgabe, type Reisefahrt, wieArbeitnehmer } from "./reise.ts";
 import { fahrzeugPauschale } from "./saetze.ts";
@@ -40,14 +40,16 @@ export interface Reiseabrechnung {
   gesamt: Cents;
 }
 
+/** Die Nacht nach einem privaten Tag ist selbst privat: Dafür gibt es keinen Pauschbetrag */
 function naechte(r: Reise): Reisebetrag[] {
   const pauschal = r.tage.flatMap((t): Reisebetrag[] => {
-    const betrag = t.nacht === "pauschale" ? uebernachtungPauschale(kalenderjahr(t.datum), t.ort) : null;
+    const betrag = t.nacht === "pauschale" && !t.privat ? uebernachtungPauschale(kalenderjahr(t.datum), t.ort) : null;
     return betrag === null ? [] : [{ datum: t.datum, posten: "unterkunft", text: `Übernachtung pauschal, ${t.ort || "Deutschland"}`, betrag }];
   });
   // Je Kalendertag, an dem eine Pauschale für An- oder Abreise oder 24 Stunden möglich wäre, vor und nach einer Nacht im Fahrzeug
   const imFahrzeug = r.tage.flatMap((t, i): Reisebetrag[] => {
-    const nacht = t.nacht === "fahrzeug" || r.tage[i - 1]?.nacht === "fahrzeug";
+    const davor = r.tage[i - 1];
+    const nacht = t.nacht === "fahrzeug" || (davor?.nacht === "fahrzeug" && !davor.privat);
     if (!nacht || t.privat || !r.uebernachtung) return [];
     return [{ datum: t.datum, posten: "unterkunft", text: "Übernachtung im Fahrzeug, Pauschale", betrag: fahrzeugPauschale(kalenderjahr(t.datum)) }];
   });
@@ -83,6 +85,9 @@ export function reisebetraege(a: Pick<Reiseabrechnung, "tage" | "fahrten" | "nae
 /** Längere Reisen in Teilen abrechnen, etwa je Monat */
 export const REISE_HOECHSTDAUER_TAGE = 100;
 
+/** Fahrkarten und Hotels bucht man lange vorher; was noch früher liegt, ist ein Tippfehler im Jahr */
+const AUSGABE_VORHER_TAGE = 365;
+
 const ZEIT = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 function zeitraumProbleme(r: Reise): string[] {
@@ -114,19 +119,29 @@ export function reiseProbleme(r: Reise, anbieter: KilometergeldAnbieter = kilome
     ...(r.fahrten.some((f) => f.km <= 0) ? ["Jede Fahrt braucht ihre Kilometer."] : []),
     ...(r.fahrten.some((f) => anbieter.satz(f.datum, f.fahrzeug) === null) ? ["Für dieses Fahrzeug gibt es keinen Kilometersatz."] : []),
     ...(r.ausgaben.some((x) => x.betrag <= 0) ? ["Jede Ausgabe braucht einen Betrag."] : []),
+    ...(r.ausgaben.some((x) => x.datum < addDays(r.beginn, -AUSGABE_VORHER_TAGE)) ? ["Eine Ausgabe liegt mehr als ein Jahr vor der Reise."] : []),
     ...(r.ausgaben.some((x) => x.datum > addDays(r.ende, 60)) ? ["Eine Ausgabe liegt mehr als 60 Tage nach der Reise."] : []),
   ];
 }
 
 const naechtlich = (datum: string, ort: string) => uebernachtungPauschale(kalenderjahr(datum), ort);
 
-/** Was die Person noch wissen sollte; nichts davon hält die Abrechnung auf */
-export function reiseHinweise(r: Reise, a: Reiseabrechnung): string[] {
+const zuVielText = ({ datum, zuViel }: Verpflegungstag): string[] =>
+  zuViel
+    ? [
+        `Für den ${datum.split("-").reverse().join(".")} hat die andere Reise ${formatEuro(zuViel)} mehr Verpflegung erstattet, als für beide zusammen steuerfrei ist. Korrigiere sie und trage die gestellte Mahlzeit dort ein.`,
+      ]
+    : [];
+
+/** Was die Person noch wissen sollte; nichts davon hält die Abrechnung auf. `hotelbeleg`: An der Reise hängt eine Rechnung über eine Übernachtung */
+export function reiseHinweise(r: Reise, a: Reiseabrechnung, hotelbeleg = false): string[] {
   if (zeitraumProbleme(r).length > 0) return [];
   const arbeitnehmer = wieArbeitnehmer(r.reisender);
   const mahlzeit = r.tage.some((t) => Object.keys(t.mahlzeiten).length > 0);
-  const doppelt = r.tage.some((t) => t.nacht === "pauschale") && r.ausgaben.some((x) => x.art === "unterkunft");
+  const doppelt = r.tage.some((t) => t.nacht === "pauschale") && (hotelbeleg || r.ausgaben.some((x) => x.art === "unterkunft"));
+  const privateNacht = r.tage.some((t) => t.privat && (t.nacht === "pauschale" || t.nacht === "fahrzeug"));
   return [
+    ...a.tage.flatMap(zuVielText),
     ...(a.tage.some((t) => t.grund?.startsWith("Mehr als drei Monate"))
       ? ["Nach drei Monaten am selben Einsatzort gibt es keine Verpflegungspauschale mehr."]
       : []),
@@ -134,7 +149,10 @@ export function reiseHinweise(r: Reise, a: Reiseabrechnung): string[] {
       ? ["Mahlzeiten auf Kosten des Betriebs: Im Lohnkonto und in der Lohnsteuerbescheinigung steht dafür der Großbuchstabe „M“."]
       : []),
     ...(doppelt ? [`Für eine Nacht gilt entweder die Rechnung oder „${NAECHTE_ARTEN.pauschale}“, nicht beides.`] : []),
+    ...(privateNacht ? ["Die Nacht nach einem privaten Tag ist privat; dafür gibt es keine Pauschale."] : []),
     ...(r.tage.some((t) => t.nacht === "fahrzeug") ? ["Die Pauschale für Nächte im Fahrzeug gilt einheitlich für das ganze Kalenderjahr."] : []),
-    ...(tagesarten(r).every((t) => t === null) ? ["Verpflegung gibt es erst ab mehr als 8 Stunden Abwesenheit."] : []),
+    ...(tagesarten(r).every((t) => t === null)
+      ? ["Verpflegung gibt es erst ab mehr als 8 Stunden Abwesenheit. Zwei Termine an einem Tag zählen zusammen: Trag sie als eine Reise mit Pause ein."]
+      : []),
   ];
 }

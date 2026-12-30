@@ -16,15 +16,20 @@ type Beleg = ReiseZustand["belege"][number];
 
 const ZAHLUNG = { bank: "", privat: "privat bezahlt", kasse: "bar aus der Kasse bezahlt" } as const;
 
-function Belegzeile({ b, z }: { b: Beleg; z: ReiseZustand }) {
+function Belegzeile({ b, z, fehler }: { b: Beleg; z: ReiseZustand; fehler: Zeilenfehler }) {
   const { f, aendern } = z;
   const gewaehlt = f.belege.find((x) => x.documentId === b.documentId);
+  const bezahlt = b.zahlung === "kasse" || b.offen === 0;
+  // Wann der Inhaber selbst bezahlt hat, entscheidet über das Jahr der Ausgabe in der EÜR; schon privat Bezahltes trägt den Tag am Beleg
+  const selbstBezahlt = f.reisender === "inhaber" && b.zahlung === "bank";
+  const angabe = (ausgelegt: boolean) => ({ ausgelegt, bezahltAm: ausgelegt && selbstBezahlt ? b.datum : null });
   const waehlen = (an: boolean) =>
-    aendern({
-      belege: an ? [...f.belege, { documentId: b.documentId, ausgelegt: b.zahlung !== "kasse" && b.gebucht }] : f.belege.filter((x) => x !== gewaehlt),
-    });
-  const auslegen = (ausgelegt: boolean) => aendern({ belege: f.belege.map((x) => (x === gewaehlt ? { ...x, ausgelegt } : x)) });
-  const meta = [formatDate(b.datum), ZAHLUNG[b.zahlung], !b.gebucht && "noch nicht gebucht"].filter(Boolean).join(" · ");
+    aendern({ belege: an ? [...f.belege, { documentId: b.documentId, ...angabe(!bezahlt && b.gebucht) }] : f.belege.filter((x) => x !== gewaehlt) });
+  const setze = (teil: Partial<NonNullable<typeof gewaehlt>>) => aendern({ belege: f.belege.map((x) => (x === gewaehlt ? { ...x, ...teil } : x)) });
+  const teil = b.offen !== null && b.offen > 0 && b.offen < b.betrag && `noch ${formatEuro(b.offen)} offen von ${formatEuro(b.betrag)}`;
+  const meta = [formatDate(b.datum), b.offen === 0 ? "schon bezahlt" : ZAHLUNG[b.zahlung], teil, !b.gebucht && "noch nicht gebucht"]
+    .filter(Boolean)
+    .join(" · ");
   return (
     <li className="reisebeleg">
       <label className="checkbox">
@@ -34,18 +39,23 @@ function Belegzeile({ b, z }: { b: Beleg; z: ReiseZustand }) {
           <span className="small muted">{meta}</span>
         </span>
       </label>
-      {gewaehlt && b.gebucht && b.zahlung !== "kasse" && (
+      {gewaehlt && b.gebucht && (gewaehlt.ausgelegt || !bezahlt) && (
         <label className="checkbox reisebeleg-ausgelegt">
-          <input type="checkbox" checked={gewaehlt.ausgelegt} onChange={(e) => auslegen(e.target.checked)} />
+          <input type="checkbox" checked={gewaehlt.ausgelegt} onChange={(e) => setze(angabe(e.target.checked))} />
           {f.reisender === "mitarbeiter" ? "Von der Person ausgelegt" : "Privat ausgelegt"}
         </label>
       )}
-      <strong className="amount">{formatEuro(b.betrag)}</strong>
+      <strong className="amount">{formatEuro(gewaehlt?.ausgelegt ? (b.offen ?? b.betrag) : b.betrag)}</strong>
+      {gewaehlt?.ausgelegt && selbstBezahlt && (
+        <Field label="Bezahlt am" className="reisebeleg-bezahlt" error={fehler("bezahltAm")} hint="An diesem Tag zählt die Ausgabe">
+          {(control) => <DatumFeld {...control} value={gewaehlt.bezahltAm ?? b.datum} min={b.datum} onChange={(bezahltAm) => setze({ bezahltAm })} required />}
+        </Field>
+      )}
     </li>
   );
 }
 
-export function Reisebelege({ z }: { z: ReiseZustand }) {
+export function Reisebelege({ z, fehler }: { z: ReiseZustand; fehler: (key: string) => Zeilenfehler }) {
   const titel = useId();
   const { f, belege } = z;
   const [alle, setAlle] = useState(false);
@@ -64,7 +74,7 @@ export function Reisebelege({ z }: { z: ReiseZustand }) {
       {sichtbar.length > 0 ? (
         <ul className="reisebelege">
           {sichtbar.map((b) => (
-            <Belegzeile key={b.documentId} b={b} z={z} />
+            <Belegzeile key={b.documentId} b={b} z={z} fehler={fehler(b.documentId)} />
           ))}
         </ul>
       ) : (

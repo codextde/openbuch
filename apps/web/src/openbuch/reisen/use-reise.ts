@@ -56,11 +56,12 @@ export function useReise(data: Formulardaten, kopie: boolean) {
     });
   const reise = useMemo(() => reiseVon(f), [f]);
   const abrechnung = useMemo(() => reiseAbrechnen(reise, new Map(umfeld?.schon ?? []), land.kilometergeld), [reise, umfeld]);
+  const belege = umfeld?.belege ?? data.vorhanden?.belege ?? [];
+  const hotelbeleg = belege.some((b) => b.unterkunft && f.belege.some((x) => x.documentId === b.documentId));
   return {
-    ...{ f, aendern, umfeld, reise, abrechnung },
+    ...{ f, aendern, umfeld, reise, abrechnung, belege },
     probleme: reiseProbleme(reise, land.kilometergeld),
-    hinweise: reiseHinweise(reise, abrechnung),
-    belege: umfeld?.belege ?? data.vorhanden?.belege ?? [],
+    hinweise: reiseHinweise(reise, abrechnung, hotelbeleg),
   };
 }
 

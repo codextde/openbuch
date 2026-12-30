@@ -1,5 +1,5 @@
 import { isKapitalgesellschaft, REISENDE, type Reisender } from "@haben/core";
-import { useId } from "react";
+import { useId, useState } from "react";
 import { DatumFeld } from "../../components/DatumFeld.tsx";
 import { Field } from "../../components/Field.tsx";
 import { GbrPartnerSelect } from "../../components/GbrPartnerSelect.tsx";
@@ -7,7 +7,7 @@ import { KostenstelleWahl } from "../../components/KostenstelleWahl.tsx";
 import { Optionsfelder } from "../../components/Optionsfelder.tsx";
 import { Select } from "../../components/Select.tsx";
 import type { Formulardaten, ReiseZustand } from "./use-reise.ts";
-import { type kopfFehler, nachtFraglich } from "./zustand.ts";
+import { type kopfFehler, mitUebernachtung, nachtFraglich } from "./zustand.ts";
 
 /* Wer, wohin, warum und wann */
 
@@ -76,6 +76,38 @@ function Zeitpunkt({ z, feld, label, error }: { z: ReiseZustand; feld: "beginn" 
   );
 }
 
+/** Zwei Termine an einem Tag sind eine Reise mit Pause: Erst zusammen kommen sie auf mehr als 8 Stunden (Rn. 48 des BMF-Schreibens) */
+function Pause({ z, error }: { z: ReiseZustand; error: Fehler }) {
+  const { f, aendern } = z;
+  const [offen, setOffen] = useState(f.unterbrechung !== "");
+  const umschalten = (an: boolean) => {
+    setOffen(an);
+    if (!an) aendern({ unterbrechung: "" });
+  };
+  return (
+    <div className="reise-pause">
+      <label className="checkbox">
+        <input type="checkbox" checked={offen} onChange={(e) => umschalten(e.target.checked)} />
+        Zwischendurch zu Hause oder im Betrieb
+      </label>
+      {offen && (
+        <Field label="Wie lange?" error={error("unterbrechung")} hint="In Stunden, etwa 1:30. Zwei Termine an einem Tag trägst du als eine Reise ein.">
+          {(control) => (
+            <input
+              {...control}
+              value={f.unterbrechung}
+              inputMode="numeric"
+              placeholder="1:30"
+              maxLength={6}
+              onChange={(e) => aendern({ unterbrechung: e.target.value })}
+            />
+          )}
+        </Field>
+      )}
+    </div>
+  );
+}
+
 export function ReiseKopf({ z, data, error }: { z: ReiseZustand; data: Formulardaten; error: Fehler }) {
   const titel = useId();
   const { f, aendern } = z;
@@ -120,6 +152,7 @@ export function ReiseKopf({ z, data, error }: { z: ReiseZustand; data: Formulard
           Über Nacht unterwegs, ohne zu übernachten
         </label>
       )}
+      {!mitUebernachtung(f) && <Pause z={z} error={error} />}
       <div className="form-grid">
         <KostenstelleWahl kostenstellen={data.kostenstellen} value={f.kost1Id} onChange={(kost1Id) => aendern({ kost1Id })} />
         <Field label="Notiz (optional)">

@@ -45,7 +45,7 @@ function StornoDialog({ d, korrektur, onClose }: { d: Reise; korrektur: boolean;
     event.preventDefault();
     if (!check()) return;
     void run(async () => {
-      const { id } = await stornieren({ data: { id: d.reise.id, grund: grund.trim(), korrektur } });
+      const { id } = await stornieren({ data: { id: d.reise.id, grund: grund.trim(), korrektur, amHeutigenTag: d.gesperrt !== null } });
       await router.invalidate();
       onClose();
       if (id) await navigate({ to: "/reisekosten/$id", params: { id } });
@@ -58,6 +58,11 @@ function StornoDialog({ d, korrektur, onClose }: { d: Reise; korrektur: boolean;
           OpenBuch bucht {formatEuro(gesamtbetrag(d))} zurück, die Abrechnung bleibt sichtbar. Ausgelegte Belege sind danach wieder offen.
           {korrektur && " Dieselben Angaben stehen dann als neuer Entwurf da, den du änderst und buchst."}
         </p>
+        {d.gesperrt && (
+          <p className="banner" role="note">
+            {d.gesperrt} Die Gegenbuchung{korrektur ? " und die korrigierte Reise stehen" : " steht"} deshalb am heutigen Tag, {formatDate(d.today)}.
+          </p>
+        )}
         <Field label="Grund" error={error("grund")}>
           {(control) => <input {...control} value={grund} maxLength={500} onChange={(e) => setGrund(e.target.value)} required />}
         </Field>

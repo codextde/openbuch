@@ -114,14 +114,13 @@ describe.skipIf(!testDatabaseUrl)("Reisekosten (Postgres)", { timeout: 180_000 }
     expect([...(await vorbereitet())]).toEqual([
       { empfaenger: "Alex Beispiel", iban: "DE02120300000000202051", betrag: 56_00, zweck: "Reisekosten RK-2026-0001", art: "frei" },
     ]);
-    await expect(u.r.reiseAuszahlung(reise.id!)).rejects.toThrow(/schon eine Überweisung/);
+    await u.bank.createCashEntry(actor, { kind: "einlage", date: "2026-10-01", amount: 100_00 }, HEUTE);
+    await expect(u.r.reiseBarAuszahlen(actor, { id: reise.id!, date: "2026-10-20" }, HEUTE)).rejects.toThrow(/schon eine Überweisung/);
     const { id: neu } = await u.r.reiseKorrigieren(actor, { id: reise.id!, grund: "Bar gewünscht" }, HEUTE);
     expect(await vorbereitet()).toHaveLength(0);
     const eingabe = (await u.r.reiseAlsEingabe(neu))!.eingabe;
     expect((await u.r.reiseBuchen(actor, eingabe, HEUTE)).nummer).toBe("RK-2026-0002");
-    const { postenId, offen } = await u.r.reiseAuszahlung(neu);
-    await u.bank.createCashEntry(actor, { kind: "einlage", date: "2026-10-01", amount: 100_00 }, HEUTE);
-    const zeile = await u.bank.buchePostenBar(actor, { postenId, date: "2026-10-20", amount: -offen }, HEUTE);
+    const zeile = await u.r.reiseBarAuszahlen(actor, { id: neu, date: "2026-10-20" }, HEUTE);
     expect(zeile).toMatchObject({ kind: "posten", amount: -56_00, text: "Reisekosten RK-2026-0002" });
     expect((await u.r.reiseDetail(neu))!.offen).toBe(0);
     await u.bank.reverseCashEntry(actor, zeile.id, HEUTE);

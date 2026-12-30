@@ -46,6 +46,19 @@ describe("Übernachtung", () => {
     expect(naechte(["fahrzeug", "beleg", "beleg"])).toBe(2 * 900);
     expect([2019, 2023, 2024].map(fahrzeugPauschale)).toEqual([0, 800, 900]);
   });
+
+  it("die Nacht nach einem privaten Tag bekommt keinen Pauschbetrag", () => {
+    const r = reise({ beginn: "2026-05-07", ende: "2026-05-11" });
+    // Donnerstag bis Montag, Samstag und Sonntag privat
+    const privat = (nacht: "pauschale" | "fahrzeug"): Reise => ({
+      ...r,
+      tage: r.tage.map((t) => ({ ...t, nacht: t.nacht && nacht, privat: ["2026-05-09", "2026-05-10"].includes(t.datum) })),
+    });
+    expect(reiseAbrechnen(privat("pauschale")).naechte.map((n) => n.datum)).toEqual(["2026-05-07", "2026-05-08"]);
+    // Im Fahrzeug je Kalendertag um eine dienstliche Nacht: Donnerstag und Freitag, nicht der Montag nach der privaten Nacht
+    expect(reiseAbrechnen(privat("fahrzeug")).naechte.map((n) => n.datum)).toEqual(["2026-05-07", "2026-05-08"]);
+    expect(reiseHinweise(privat("pauschale"), reiseAbrechnen(privat("pauschale"))).join(" ")).toContain("Nacht nach einem privaten Tag");
+  });
 });
 
 describe("Abrechnung und Buchung", () => {
@@ -119,6 +132,24 @@ describe("Prüfung", () => {
     expect(reiseProbleme(reise({ beginn: "2026-05-05", ende: "2026-05-07", uebernachtung: false }))[0]).toContain("nächsten Tag");
     expect(reiseProbleme(reise({ beginn: "2026-01-01", ende: "2026-08-01" }))[0]).toContain("100 Tage");
     expect(reiseProbleme(reise({ fahrten: [{ datum: "2026-01-01", strecke: "Früher", km: 1000, fahrzeug: "pkw" }] }))[0]).toContain("außerhalb");
+  });
+
+  it("nimmt Ausgaben höchstens ein Jahr vor und 60 Tage nach der Reise", () => {
+    const am = (datum: string) => reiseProbleme(reise({ ausgaben: [{ datum, art: "fahrkarte", text: "Flug", betrag: 100 }] }));
+    expect(am("2025-12-30")).toEqual([]);
+    expect(am("2025-12-29")).toEqual(["Eine Ausgabe liegt mehr als ein Jahr vor der Reise."]);
+    expect(am("2027-03-03")).toEqual([]);
+    expect(am("2027-03-04")[0]).toContain("60 Tage nach");
+  });
+
+  it("weist auf Pauschbetrag neben Hotelrechnung und auf zu viel erstattete Verpflegung hin", () => {
+    const r = reise();
+    const pauschal = { ...r, tage: r.tage.map((t) => ({ ...t, nacht: t.nacht && ("pauschale" as const) })) };
+    const a = reiseAbrechnen(pauschal);
+    expect(reiseHinweise(pauschal, a).join(" ")).not.toContain("Für eine Nacht");
+    expect(reiseHinweise(pauschal, a, true).join(" ")).toContain("Für eine Nacht gilt entweder die Rechnung oder");
+    const zuViel = { ...a, tage: a.tage.map((t, i) => (i === 0 ? { ...t, zuViel: 1120 } : t)) };
+    expect(reiseHinweise(pauschal, zuViel)[0]).toContain("Für den 30.12.2026 hat die andere Reise 11,20\u00a0€ mehr Verpflegung erstattet");
   });
 
   it("Übernachtung pauschal nur für Beschäftigte", () => {

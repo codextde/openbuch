@@ -1,5 +1,19 @@
+import { reiseAbrechnen } from "@haben/core";
 import { describe, expect, it } from "vitest";
-import { eingabeVon, formularVon, kopfFehler, kopieVon, leeresFormular, parseKilometer, type ReiseFormular, reiseVon, tageAnpassen } from "./zustand.ts";
+import {
+  auslageFehler,
+  einLand,
+  eingabeVon,
+  formularVon,
+  kopfFehler,
+  kopieVon,
+  leeresFormular,
+  ohneZuzahlung,
+  parseKilometer,
+  type ReiseFormular,
+  reiseVon,
+  tageAnpassen,
+} from "./zustand.ts";
 
 const leer = (rest: Partial<ReiseFormular> = {}): ReiseFormular =>
   tageAnpassen({
@@ -50,13 +64,47 @@ describe("Formular „Reise erfassen“", () => {
   it("verschiebt eine Kopie auf den neuen Beginn und lässt Belege und Fahrtenbuchfahrten zurück", () => {
     const f = leer({
       fahrten: [{ key: "a", datum: "2026-10-05", strecke: "Passau – Wien", km: "310", fahrzeug: "pkw", tripId: crypto.randomUUID() }],
-      belege: [{ documentId: crypto.randomUUID(), ausgelegt: true }],
+      belege: [{ documentId: crypto.randomUUID(), ausgelegt: true, bezahltAm: null }],
     });
     const kopie = kopieVon(eingabeVon(f), "2026-11-02");
     expect(kopie).toMatchObject({ beginn: "2026-11-02", ende: "2026-11-04", belege: [], ziel: "Wien" });
     expect(kopie.id).not.toBe(f.id);
     expect(kopie.fahrten).toMatchObject([{ datum: "2026-11-02", strecke: "Passau – Wien" }]);
     expect(kopie.fahrten[0]!.tripId).toBeUndefined();
+  });
+
+  it("zieht die Pause zwischen zwei Terminen an einem Tag ab", () => {
+    const f = (unterbrechung: string, rest: Partial<ReiseFormular> = {}) =>
+      leer({ beginn: "2026-10-05", ende: "2026-10-05", beginnZeit: "8:00", endeZeit: "20:00", unterbrechung, ...rest });
+    // Zweimal fünf Stunden mit zwei Stunden im Betrieb dazwischen: 10 Stunden, also 14 €
+    expect(reiseVon(f("2:00")).unterbrechung).toBe(120);
+    expect(reiseAbrechnen(reiseVon(f("2:00"))).gesamt).toBe(14_00);
+    expect(reiseAbrechnen(reiseVon(f("4:00"))).gesamt).toBe(0);
+    expect(reiseVon(f("2:00", { ende: "2026-10-07" })).unterbrechung).toBe(0);
+    const fehler = (text: string, rest = {}) => kopfFehler(f(text, rest), { gbr: false, today: "2026-10-08" }).unterbrechung;
+    expect([fehler(""), fehler("1:30"), fehler("viel"), fehler("12:00"), fehler("viel", { ende: "2026-10-07" })]).toEqual([
+      ...[null, null, "Trag die Dauer ein, etwa 1:30.", "Die Pause ist so lang wie die Reise.", null],
+    ]);
+    const eingabe = eingabeVon(f("1:30"));
+    expect(formularVon(eingabe).unterbrechung).toBe("1:30");
+    expect(eingabeVon(formularVon(eingabe))).toEqual(eingabe);
+  });
+
+  it("rechnet nicht mit Ländern und Zuzahlungen weiter, die niemand mehr sieht", () => {
+    const [erster, ...rest] = leer().tage;
+    const tage = [{ ...erster!, ort: "Österreich", mahlzeiten: { abend: "12,00" } }, ...rest.map((t) => ({ ...t, ort: "Schweiz – Genf" }))];
+    expect(einLand(tage, "Österreich").map((t) => t.ort)).toEqual(["Österreich", "Österreich", "Österreich"]);
+    expect(ohneZuzahlung(tage)[0]!.mahlzeiten).toEqual({ abend: "" });
+  });
+
+  it("fragt bei Auslagen des Inhabers nach dem Tag der Zahlung", () => {
+    const fehler = (bezahltAm: string | null) => auslageFehler({ documentId: "", ausgelegt: true, bezahltAm }, "2026-09-01", "2026-10-07").bezahltAm;
+    expect([fehler("2026-09-01"), fehler(null), fehler("2026-08-31"), fehler("2026-10-08")]).toEqual([
+      null,
+      null,
+      "Liegt vor der Rechnung.",
+      "Liegt in der Zukunft.",
+    ]);
   });
 
   it("nennt, was fehlt", () => {

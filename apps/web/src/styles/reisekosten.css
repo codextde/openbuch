@@ -2,6 +2,9 @@
 .reise-form .form-section > p { margin: 0; }
 .reise-zeiten { display: flex; flex-wrap: wrap; gap: 16px 32px; }
 .reise-zeitpunkt { display: grid; grid-template-columns: 180px 110px; gap: 12px; }
+.reise-pause { display: flex; flex-wrap: wrap; align-items: start; gap: 4px 24px; }
+.reise-pause > .field { flex: 0 1 360px; margin: 0; }
+.reise-pause > .field input { max-width: 110px; }
 .reise-land { display: flex; flex-wrap: wrap; align-items: end; gap: 4px 24px; }
 .reise-land > .field { flex: 0 1 320px; }
 .reisetage, .reisebelege, .reise-zahlungen { list-style: none; margin: 0; padding: 0; }
@@ -37,6 +40,7 @@
 .reisebeleg > .amount { grid-column: 3; text-align: right; }
 .reisebeleg { padding-right: calc(var(--control-h) + 16px); }
 .reisebeleg .checkbox > span { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.reisebeleg-bezahlt { grid-column: 1; margin: 0 0 8px 28px; max-width: 240px; }
 .reise-weitere { align-self: flex-start; }
 .reise-zusammen { display: flex; flex-direction: column; gap: 8px; margin: 0; max-width: 420px; }
 .reise-zusammen > div { display: flex; justify-content: space-between; gap: 16px; }
@@ -49,6 +53,7 @@
 .reise-ende:not(:empty) { padding-block: 16px; }
 .reise-zeile-info { display: block; font-weight: 400; }
 .reise-auszahlung-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.reise-hinweis { display: block; margin-top: 4px; color: var(--ink); }
 .reise-zahlungen > li { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-top: 1px solid var(--line); }
 .reise-zahlungen > li:first-child { border-top: 0; }
 @media (max-width: 860px) {
@@ -66,6 +71,7 @@
   .reisezeile:not(:first-child) > .field > .field-label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
   .reisebeleg { grid-template-columns: minmax(0, 1fr) auto; padding-right: 0; }
   .reisebeleg > .amount { grid-column: 2; grid-row: 1; }
-  .reisebeleg-ausgelegt { grid-column: 1 / -1; padding-left: 28px; }
+  .reisebeleg-ausgelegt, .reisebeleg-bezahlt { grid-column: 1 / -1; }
+  .reisebeleg-ausgelegt { padding-left: 28px; }
   .reise-ende { padding-inline: var(--card-pad); }
 }

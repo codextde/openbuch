@@ -44,6 +44,17 @@ describe("Art des Reisetags", () => {
     expect(betraege(reise("2026-05-05 17:00", "2026-05-06 18:00", ohne))).toEqual([0, 2800]);
   });
 
+  it("zählt jeden Tag für sich, wenn das günstiger ist: 24 Stunden am ersten, mehr als 8 am zweiten", () => {
+    const ohne = { uebernachtung: false };
+    expect(tagesarten(reise("2026-05-05 00:00", "2026-05-06 23:00", ohne))).toEqual(["ganztag", "eintaegig"]);
+    expect(tagesarten(reise("2026-05-05 00:00", "2026-05-06 08:00", ohne))).toEqual(["ganztag", null]);
+    // Im Ausland ist der kleine Satz mehr als die Hälfte: zwei Tage bringen mehr als einmal 24 Stunden
+    const tage = ["2026-05-05", "2026-05-06"].map((d) => tag(d, { ort: "Belgien" }));
+    expect(betraege(reise("2026-05-05 08:00", "2026-05-06 18:00", { ...ohne, tage }))).toEqual([4000, 4000]);
+    // Wann die Pause lag, ist nicht bekannt: Sie zählt an jedem der beiden Tage
+    expect(tagesarten(reise("2026-05-05 14:00", "2026-05-06 09:00", { ...ohne, unterbrechung: 90 }))).toEqual(["eintaegig", null]);
+  });
+
   it("mit Übernachtung zählen An- und Abreise ohne Mindestdauer (Rn. 50 Beispiel 2)", () => {
     expect(betraege(reise("2026-05-04 10:30", "2026-05-07 01:45"))).toEqual([1400, 2800, 2800, 1400]);
     expect(betraege(reise("2019-05-06 22:00", "2019-05-07 02:00"))).toEqual([1200, 1200]);
@@ -110,6 +121,22 @@ describe("Ausland", () => {
     const [anreise] = verpflegungstage(kopenhagen, new Map([[zweiter.datum, zweiter]]));
     expect(zweiter.betrag + anreise!.betrag).toBe(anreise!.satz - zweiter.kuerzung);
     expect(anreise!.grund).toContain("andere");
+  });
+
+  it("zieht die Mahlzeit einer zweiten Reise am selben Tag ab und nennt, was die erste zu viel erstattet hat", () => {
+    const abends = reise("2026-05-05 12:00", "2026-05-05 22:00", { tage: [tag("2026-05-05", { mahlzeiten: { abend: 0 } })] });
+    const erste = { satz: 1400, kuerzung: 0, betrag: 1400 };
+    // Zusammen 14,00 − 11,20 = 2,80 €; die erste Reise hat schon 14,00 € erstattet
+    const [zweiter] = verpflegungstage(abends, new Map([["2026-05-05", erste]]));
+    expect(zweiter).toMatchObject({ satz: 1400, kuerzung: 1120, betrag: 0, zuViel: 1120 });
+    // Eine dritte in Belgien: 59 − 11,20 − 14,00 € schon erstattet; die Kürzung der zweiten bleibt bekannt
+    const dritte = reise("2026-05-05 00:00", "2026-05-06 08:00", {
+      uebernachtung: false,
+      tage: ["2026-05-05", "2026-05-06"].map((d) => tag(d, { ort: "Belgien" })),
+    });
+    const [tagDrei] = verpflegungstage(dritte, new Map([["2026-05-05", { satz: 1400, kuerzung: 1120, betrag: 1400 }]]));
+    expect(tagDrei).toMatchObject({ satz: 5900, betrag: 5900 - 1120 - 1400 });
+    expect(tagDrei!.zuViel).toBeUndefined();
   });
 
   it("nennt den fehlenden Satz", () => {

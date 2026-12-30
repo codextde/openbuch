@@ -1,5 +1,5 @@
 import { reiseAbrechnen } from "@haben/core";
-import { and, eq, inArray, isNull, ne } from "drizzle-orm";
+import { and, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { schema, type Tx } from "../../db/index.ts";
 import { reiseBelege, reisen } from "../../db/openbuch/reisen.ts";
@@ -26,6 +26,18 @@ async function belegePruefen(tx: Tx, reiseId: string, belege: ReiseAngaben["bele
   if (andere) throw new ReisenError(`Einer der Belege gehört schon zur Reise ${andere.nummer}.`);
 }
 
+/** Dieselbe Fahrt aus dem Fahrtenbuch bringt nur einmal Kilometergeld */
+async function fahrtenPruefen(tx: Tx, reiseId: string, fahrten: ReiseAngaben["fahrten"]): Promise<void> {
+  const ids = fahrten.flatMap((f) => f.tripId ?? []);
+  if (ids.length === 0) return;
+  if (new Set(ids).size < ids.length) throw new ReisenError("Eine Fahrt aus dem Fahrtenbuch steht doppelt in der Reise.");
+  const [andere] = await tx.execute<{ nummer: string; strecke: string }>(sql`
+    select ${reisen.nummer} as nummer, f ->> 'strecke' as strecke
+      from ${reisen} cross join lateral jsonb_array_elements(${reisen.angaben} -> 'fahrten') f
+     where f ->> 'tripId' in ${ids} and ${reisen.id} <> ${reiseId} and ${gilt} limit 1`);
+  if (andere) throw new ReisenError(`Die Fahrt „${andere.strecke}“ aus dem Fahrtenbuch steht schon in der Reise ${andere.nummer}.`);
+}
+
 /** Speichert den Entwurf in der laufenden Transaktion und gibt ihn zurück, wie er in der Datenbank steht */
 export async function entwurfSpeichernIn(tx: Tx, actor: string, a: ReiseAngaben): Promise<typeof reisen.$inferSelect> {
   if (!reiseSichtbar(a.reisender)) throw new ReisenError("Dafür fehlt dir das Recht „Lohn“.");
@@ -34,6 +46,7 @@ export async function entwurfSpeichernIn(tx: Tx, actor: string, a: ReiseAngaben)
   if (vorhanden?.gebuchtAt) throw new ReisenError(`Die Reise ${vorhanden.nummer} ist schon gebucht. Storniere sie, um sie zu ändern.`);
   const person = await personLaden(tx, a, await loadCompany(tx));
   await belegePruefen(tx, a.id, a.belege);
+  await fahrtenPruefen(tx, a.id, a.fahrten);
   const reise = alsReise(a);
   const abrechnung = reiseAbrechnen(reise, await schonAbgerechnet(tx, { ...person, reisender: a.reisender }, a));
   const { reisender, beginn, ende, ...angaben } = reise;
@@ -52,7 +65,9 @@ export async function entwurfSpeichernIn(tx: Tx, actor: string, a: ReiseAngaben)
         .values({ id: a.id, createdBy: actor, ...werte })
         .returning();
   await tx.delete(reiseBelege).where(eq(reiseBelege.reiseId, a.id));
-  if (a.belege.length > 0) await tx.insert(reiseBelege).values(a.belege.map((b) => ({ reiseId: a.id, ...b })));
+  // Nur beim Inhaber zählt der Tag, an dem er bezahlt hat; allen anderen erstattet der Betrieb die Auslage nach der Reise
+  const bezahltAm = (b: (typeof a.belege)[number]) => (b.ausgelegt && a.reisender === "inhaber" ? b.bezahltAm : null);
+  if (a.belege.length > 0) await tx.insert(reiseBelege).values(a.belege.map((b) => ({ reiseId: a.id, ...b, bezahltAm: bezahltAm(b) })));
   return zeile!;
 }
 

@@ -11,7 +11,8 @@ import { listGbrPartners, loadCompany } from "../stammdaten/index.ts";
 import { belegeDer } from "./belege.ts";
 import type { ReiseEingabe } from "./eingabe.ts";
 import { reiseSichtbar } from "./person.ts";
-import { reiseUeberweisungenVon } from "./ueberweisen.ts";
+import { stornoGesperrt } from "./stornieren.ts";
+import { ueberweisungFuerDieSeite } from "./ueberweisen.ts";
 
 /* Reisekosten lesen: Liste, eine Reise mit Zahlungsstand, Vorgaben fürs Formular, Abrechnung als PDF */
 
@@ -69,10 +70,12 @@ export async function reiseDetail(id: string) {
   if (!geladen) return null;
   const { reise, grund, storniertAt, postenId, belege } = geladen;
   const e = schema.employees;
-  const [bewegungen, bestand, ueberweisungen, ersetzt, ersetztDurch, person] = await Promise.all([
+  const gebucht = reise.gebuchtAt !== null && storniertAt === null;
+  const [bewegungen, bestand, ueberweisung, gesperrt, ersetzt, ersetztDurch, person] = await Promise.all([
     postenId ? postenBewegungenVon(postenId) : ([] as Postenbewegung[]),
     postenId ? postenBestand(postenId) : null,
-    reiseUeberweisungenVon(id),
+    postenId && gebucht ? ueberweisungFuerDieSeite(id) : null,
+    gebucht ? stornoGesperrt(id) : null,
     reise.ersetztId ? verweis(eq(reisen.id, reise.ersetztId)) : null,
     verweis(eq(reisen.ersetztId, id)),
     reise.employeeId ? db.select({ iban: e.iban }).from(e).where(eq(e.id, reise.employeeId)) : [],
@@ -85,7 +88,9 @@ export async function reiseDetail(id: string) {
     postenId,
     offen: bestand && !storniertAt ? bestand.bestand : 0,
     zahlungen: bewegungen.filter((b) => b.quelle === "bank" || b.quelle === "kasse"),
-    ueberweisung: ueberweisungen[0] ?? null,
+    ueberweisung,
+    /** Warum die Gegenbuchung nicht mehr am Tag der Buchung stehen kann */
+    gesperrt,
     ibanFehlt: reise.employeeId !== null && !isValidIban(compactIban(person[0]?.iban ?? "")),
     ersetzt,
     ersetztDurch,
@@ -108,7 +113,7 @@ export async function reiseAlsEingabe(
       tage: tage.map((t) => ({ ...t, mahlzeiten: { ...t.mahlzeiten } })),
       fahrten: fahrten.map((f) => ({ ...f })),
       ausgaben: ausgaben.map((x) => ({ ...x })),
-      belege: belege.map(({ documentId, ausgelegt }) => ({ documentId, ausgelegt })),
+      belege: belege.map(({ documentId, ausgelegt, bezahltAm }) => ({ documentId, ausgelegt, bezahltAm })),
     },
     belege,
   };

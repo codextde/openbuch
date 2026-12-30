@@ -1,5 +1,5 @@
 import { type Cents, type Reisender, reisenderErlaubt, type SchonAbgerechnet } from "@haben/core";
-import { and, between, eq, isNotNull, isNull, ne, notExists, sql } from "drizzle-orm";
+import { and, between, eq, isNotNull, isNull, ne, notExists, sql, type SQLWrapper } from "drizzle-orm";
 import { db, type Db, schema, type Tx } from "../../db/index.ts";
 import { reisen, reiseStornos } from "../../db/openbuch/reisen.ts";
 import { sichtDerAnfrage } from "../../rechte/sicht.ts";
@@ -52,21 +52,29 @@ export const gilt = and(
   ),
 );
 
-const dieselbe = ({ employeeId, gbrPartnerNumber, name }: Person) =>
-  employeeId
-    ? eq(r.employeeId, employeeId)
-    : gbrPartnerNumber
-      ? eq(r.gbrPartnerNumber, gbrPartnerNumber)
-      : and(ne(r.reisender, "mitarbeiter"), eq(r.name, name));
+type Reisende = Person & { reisender: Reisender };
 
-type Tagessatz = { datum: string; satz: Cents; betrag: Cents };
+const ohneSchreibweise = (name: SQLWrapper | string) => sql`lower(regexp_replace(btrim(${name}), '\\s+', ' ', 'g'))`;
+
+/** Der Inhaber eines Einzelunternehmens ist immer dieselbe Person, wie auch immer sein Name geschrieben ist; Gesellschafter gibt es mehrere */
+const dieselbe = ({ reisender, employeeId, gbrPartnerNumber, name }: Reisende) => {
+  if (employeeId) return eq(r.employeeId, employeeId);
+  if (gbrPartnerNumber) return eq(r.gbrPartnerNumber, gbrPartnerNumber);
+  return and(
+    eq(r.reisender, reisender),
+    isNull(r.gbrPartnerNumber),
+    reisender === "inhaber" ? undefined : eq(ohneSchreibweise(r.name), ohneSchreibweise(name)),
+  );
+};
+
+type Tagessatz = { datum: string; satz: Cents; kuerzung: Cents; betrag: Cents };
 
 /** Einzeln gebuchte Verpflegungspauschalen des Inhabers, bei einer GbR die desselben Gesellschafters */
 function einzelnePauschalen(q: Db | Tx, person: Person, { beginn, ende }: { beginn: string; ende: string }): Promise<Tagessatz[]> {
   const p = schema.pauschalen;
   const e = schema.journalEntries;
   return q
-    .select({ datum: p.date, satz: p.amount, betrag: p.amount })
+    .select({ datum: p.date, satz: p.amount, kuerzung: sql`0`.mapWith(Number), betrag: p.amount })
     .from(p)
     .innerJoin(e, eq(e.id, p.journalEntryId))
     .where(
@@ -79,11 +87,7 @@ function einzelnePauschalen(q: Db | Tx, person: Person, { beginn, ende }: { begi
 }
 
 /** Verpflegung derselben Person an diesen Tagen aus anderen gebuchten Reisen und aus einzeln gebuchten Pauschalen */
-export async function schonAbgerechnet(
-  q: Db | Tx,
-  person: Person & { reisender: Reisender },
-  zeitraum: { id: string; beginn: string; ende: string },
-): Promise<SchonAbgerechnet> {
+export async function schonAbgerechnet(q: Db | Tx, person: Reisende, zeitraum: { id: string; beginn: string; ende: string }): Promise<SchonAbgerechnet> {
   const { id, beginn, ende } = zeitraum;
   const rows = await q
     .select({ abrechnung: r.abrechnung })
@@ -91,17 +95,17 @@ export async function schonAbgerechnet(
     .where(and(gilt, dieselbe(person), ne(r.id, id), sql`${r.beginn} <= ${ende}`, sql`${r.ende} >= ${beginn}`));
   const einzeln = person.reisender === "inhaber" ? await einzelnePauschalen(q, person, zeitraum) : [];
   const tage: Tagessatz[] = [...rows.flatMap((x) => x.abrechnung.tage).filter((t) => t.satz > 0), ...einzeln];
-  return tage.reduce((map, t) => {
-    const bisher = map.get(t.datum);
+  return tage.reduce((map, { datum, satz, kuerzung, betrag }) => {
+    const bisher = map.get(datum) ?? { satz: 0, kuerzung: 0, betrag: 0 };
     // Eine dritte Reise am selben Tag sieht die Kürzungen und Beträge der beiden davor zusammen
-    return map.set(t.datum, bisher ? { satz: Math.max(bisher.satz, t.satz), betrag: bisher.betrag + t.betrag } : { satz: t.satz, betrag: t.betrag });
-  }, new Map<string, { satz: Cents; betrag: Cents }>());
+    return map.set(datum, { satz: Math.max(bisher.satz, satz), kuerzung: bisher.kuerzung + kuerzung, betrag: bisher.betrag + betrag });
+  }, new Map<string, Omit<Tagessatz, "datum">>());
 }
 
 /** Beginn und Ende früherer gebuchter Reisen derselben Person an dasselbe Ziel, neueste zuerst */
 export async function fruehereAmZiel(
   q: Db | Tx,
-  person: Person,
+  person: Reisende,
   { ziel, beginn }: { ziel: string; beginn: string },
 ): Promise<{ beginn: string; ende: string }[]> {
   if (!ziel) return [];

@@ -54,7 +54,7 @@ export const reiseSchema = z.object({
   fahrten: z.array(fahrtSchema).max(200).default([]),
   ausgaben: z.array(ausgabeSchema).max(200).default([]),
   belege: z
-    .array(z.object({ documentId: z.uuid(), ausgelegt: z.boolean() }))
+    .array(z.object({ documentId: z.uuid(), ausgelegt: z.boolean(), bezahltAm: z.iso.date().nullable().default(null) }))
     .max(100)
     .refine((b) => new Set(b.map((x) => x.documentId)).size === b.length, "Ein Beleg steht doppelt an der Reise")
     .default([]),
@@ -64,7 +64,12 @@ export const reiseSchema = z.object({
 export type ReiseEingabe = z.input<typeof reiseSchema>;
 export type ReiseAngaben = z.output<typeof reiseSchema>;
 
-export const stornoSchema = z.object({ id: z.uuid(), grund: z.string().trim().min(1, "Der Grund fehlt").max(500) });
+export const stornoSchema = z.object({
+  id: z.uuid(),
+  grund: z.string().trim().min(1, "Der Grund fehlt").max(500),
+  /** Der Tag einer Buchung ist gesperrt: Die Gegenbuchung steht am heutigen Tag */
+  amHeutigenTag: z.boolean().default(false),
+});
 
 /** Was die Regeln brauchen, ohne Person, Belege und Texte */
 export function alsReise(a: Omit<ReiseAngaben, "belege">): Reise {

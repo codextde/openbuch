@@ -12,18 +12,20 @@ import { ReiseKopf } from "./ReiseKopf.tsx";
 import { Reiseausgaben, Reisebelege } from "./Reisekosten.tsx";
 import { Reisetage } from "./Reisetage.tsx";
 import { type Formulardaten, type ReiseZustand, useReise } from "./use-reise.ts";
-import { ausgabeFehler, eingabeVon, ERST_BEIM_BUCHEN, fahrtFehler, kopfFehler } from "./zustand.ts";
+import { ausgabeFehler, auslageFehler, eingabeVon, ERST_BEIM_BUCHEN, fahrtFehler, kopfFehler } from "./zustand.ts";
 
 /* „Reise erfassen“: rechnet beim Tippen mit, speichert als Entwurf oder bucht */
 
 const zeilenfehler = (key: string, fehler: Record<string, string | null>) => Object.entries(fehler).map(([feld, text]) => [`${key}.${feld}`, text] as const);
 
-function alleFehler({ f }: ReiseZustand, data: Formulardaten): Record<string, string | null> {
+function alleFehler({ f, belege }: ReiseZustand, data: Formulardaten): Record<string, string | null> {
+  const rechnung = (documentId: string) => belege.find((b) => b.documentId === documentId)?.datum ?? "";
   return {
     ...kopfFehler(f, { gbr: data.rechtsform === "gbr", today: data.today }),
     ...Object.fromEntries([
       ...f.fahrten.flatMap((x) => zeilenfehler(x.key, fahrtFehler(x, f))),
       ...f.ausgaben.flatMap((x) => zeilenfehler(x.key, ausgabeFehler(x, data.today))),
+      ...(f.reisender === "inhaber" ? f.belege : []).flatMap((x) => zeilenfehler(x.documentId, auslageFehler(x, rechnung(x.documentId), data.today))),
     ]),
   };
 }
@@ -33,7 +35,7 @@ function Zusammen({ z }: { z: ReiseZustand }) {
   const { abrechnung, f, belege, hinweise } = z;
   const ausgelegt = belege.flatMap((b) => {
     const wahl = f.belege.find((x) => x.documentId === b.documentId);
-    return wahl ? [{ betrag: b.betrag, ausgelegt: wahl.ausgelegt }] : [];
+    return wahl ? [{ betrag: b.offen ?? b.betrag, ausgelegt: wahl.ausgelegt }] : [];
   });
   const auslagen = auslagenSumme(ausgelegt);
   const zeilen = [
@@ -110,7 +112,7 @@ export function ReiseForm({ data, kopie = false }: { data: Formulardaten; kopie?
         <ReiseKopf z={z} data={data} error={error} />
         <Reisetage z={z} />
         <Reisefahrten z={z} fehler={zeile} />
-        <Reisebelege z={z} />
+        <Reisebelege z={z} fehler={zeile} />
         <Reiseausgaben z={z} fehler={zeile} />
         <Zusammen z={z} />
       </fieldset>

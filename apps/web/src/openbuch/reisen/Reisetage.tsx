@@ -6,7 +6,7 @@ import { DatumFeld } from "../../components/DatumFeld.tsx";
 import { formatDate } from "../../lib/format.ts";
 import { LandWahl } from "./LandWahl.tsx";
 import type { ReiseZustand } from "./use-reise.ts";
-import { type FormTag, mitUebernachtung } from "./zustand.ts";
+import { einLand, type FormTag, mitUebernachtung, ohneZuzahlung } from "./zustand.ts";
 
 /* Verpflegung und Nächte, eine Zeile je Reisetag */
 
@@ -88,7 +88,7 @@ function Tag({ t, z, spalten, aendern }: { t: FormTag; z: ReiseZustand; spalten:
         </div>
       )}
       {spalten.mahlzeiten && <Mahlzeiten t={t} aendern={aendern} zuzahlung={spalten.zuzahlung} />}
-      {spalten.nachtarten && t.nacht && (
+      {spalten.nachtarten && t.nacht && !t.privat && (
         <div className="reisetag-nacht">
           <NachtWahl t={t} nachtarten={spalten.nachtarten} aendern={aendern} />
         </div>
@@ -149,8 +149,17 @@ export function Reisetage({ z }: { z: ReiseZustand }) {
   const [jeTag, setJeTag] = useState(() => new Set(f.tage.map((t) => t.ort)).size > 1);
   const [zuzahlung, setZuzahlung] = useState(() => f.tage.some((t) => Object.values(t.mahlzeiten).some(Boolean)));
   const gestellt = arbeitnehmer && f.tage.some((t) => Object.keys(t.mahlzeiten).length > 0);
-  const tagAendern: TagAendern = (datum, teil) => aendern({ tage: f.tage.map((t) => (t.datum === datum ? { ...t, ...teil } : t)) });
   const ersterOrt = f.tage[0]?.ort ?? "";
+  // Was danach niemand mehr sieht, rechnet auch nicht weiter: ein Land für alle Tage, keine eigene Zuzahlung
+  const landJeTag = (an: boolean) => {
+    setJeTag(an);
+    if (!an) aendern({ tage: einLand(f.tage, ersterOrt) });
+  };
+  const mitZuzahlung = (an: boolean) => {
+    setZuzahlung(an);
+    if (!an) aendern({ tage: ohneZuzahlung(f.tage) });
+  };
+  const tagAendern: TagAendern = (datum, teil) => aendern({ tage: f.tage.map((t) => (t.datum === datum ? { ...t, ...teil } : t)) });
   const nachtarten: Nacht[] = arbeitnehmer ? ["beleg", "pauschale", "gestellt", "fahrzeug"] : ["beleg", "gestellt", "fahrzeug"];
   const spalten = { land: jeTag, mahlzeiten: arbeitnehmer, nachtarten: mitUebernachtung(f) ? nachtarten : null, zuzahlung };
   return (
@@ -159,14 +168,12 @@ export function Reisetage({ z }: { z: ReiseZustand }) {
       <div className="reise-land">
         {!jeTag && (
           <Field label="Land">
-            {(control) => (
-              <LandWahl control={control} datum={f.beginn} ort={ersterOrt} onChange={(ort) => aendern({ tage: f.tage.map((t) => ({ ...t, ort })) })} />
-            )}
+            {(control) => <LandWahl control={control} datum={f.beginn} ort={ersterOrt} onChange={(ort) => aendern({ tage: einLand(f.tage, ort) })} />}
           </Field>
         )}
         {f.tage.length > 1 && (
           <label className="checkbox">
-            <input type="checkbox" checked={jeTag} onChange={(e) => setJeTag(e.target.checked)} />
+            <input type="checkbox" checked={jeTag} onChange={(e) => landJeTag(e.target.checked)} />
             Nicht jeden Tag im selben Land
           </label>
         )}
@@ -188,7 +195,7 @@ export function Reisetage({ z }: { z: ReiseZustand }) {
       </ul>
       {gestellt && (
         <label className="checkbox">
-          <input type="checkbox" checked={zuzahlung} onChange={(e) => setZuzahlung(e.target.checked)} />
+          <input type="checkbox" checked={zuzahlung} onChange={(e) => mitZuzahlung(e.target.checked)} />
           Für gestellte Mahlzeiten wurde etwas dazugezahlt
         </label>
       )}
