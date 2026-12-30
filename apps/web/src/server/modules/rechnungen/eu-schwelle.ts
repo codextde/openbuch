@@ -65,6 +65,7 @@ export async function euSchwellenStand(jahr: number, q: Db | Tx = db): Promise<E
         netto,
         einordnung: "schwelle",
         ohneErsatz: null,
+        imZielland: true,
       }),
     );
   const rechnungen = [...(await euRechnungen(von, bis, q)), ...einnahmen]
@@ -120,6 +121,7 @@ export async function euRechnungen(von: string, bis: string, q: Db | Tx = db): P
         netto: z.netto,
         einordnung: euEinordnung(z.taxTreatment, z.taxDetails, z.leistungstag),
         ohneErsatz: ohneErsatz(z),
+        imZielland: istOss(z.taxTreatment) || z.taxTreatment === "eu_sonstige",
         taxTreatment: z.taxTreatment,
       },
     ];

@@ -151,8 +151,10 @@ describe.skipIf(!testDatabaseUrl)("One-Stop-Shop (Postgres)", { timeout: 60_000 
     const meldung = (await oss.ossMeldung(Q3, HEUTE))!;
     expect(meldung.zeilen).toMatchObject([{ land: "NL", satz: 2_100, netto: 10_000, steuer: 2_100 }]);
     expect(meldung.belege).toMatchObject([{ art: "zahlung", transactionId: umsatz!, nummer: "02.10.2026" }]);
-    const zahlen = await umsatzsteuer.computeVatFigures({ year: 2026, month: 44 });
+    // Kz 45 im Quartal der Leistung wie die Meldung, nicht in dem der Zahlung
+    const zahlen = await umsatzsteuer.computeVatFigures({ year: 2026, month: 43 });
     expect(zahlen).toMatchObject({ kz45: 10_000, kz81: 0 });
+    expect(await umsatzsteuer.computeVatFigures({ year: 2026, month: 44 })).toMatchObject({ kz45: 0, revenue: [] });
     expect(zahlen.revenue).toMatchObject([{ treatment: "oss_ware", base: 10_000, tax: 2_100 }]);
     expect((await oss.ossAufzeichnungen(2026)).inhalt).toContain("Zahlung vom");
 

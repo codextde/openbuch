@@ -104,6 +104,8 @@ export interface EuRechnung {
    * Schlussrechnungen und nach einer Rechnungskorrektur gibt es keine; null = sie hilft
    */
   ohneErsatz: "kleinunternehmer" | "abschlag" | "korrektur" | null;
+  /** Ort schon im Land des Kunden: mit der Steuer des Ziellands oder als „EU: Sonstige“ */
+  imZielland?: boolean;
 }
 
 /** Reihenfolge der Summen auf der Seite Umsatzsteuer */
@@ -176,6 +178,18 @@ function stufeVon(vorjahr: Cents, laufend: Cents, zaehltEtwas: boolean): EuSchwe
 }
 
 const ersteUeberDerSchwelle = (sortiert: readonly EuRechnung[]) => sortiert.find((_, i) => summe(sortiert.slice(0, i + 1)) > EU_SCHWELLE) ?? null;
+
+/**
+ * Umsätze des Jahres unter der Schwelle für die Umsatzsteuererklärung (Vordruck USt 2 A 2026, Zeilen 77 und 78): bis zum
+ * Umsatz, der sie überschreitet, getrennt nach dem Ort. `inland` steht zusätzlich in Abschnitt B oder C, `verzicht` (Ort beim
+ * Kunden trotz Schwelle, § 3a Abs. 5 Satz 4, § 3c Abs. 4 Satz 2 UStG, ab 2027 § 3f Satz 2 UStG) nicht mehr in Zeile 81.
+ */
+export function euUnterDerSchwelle(rechnungen: readonly EuRechnung[], jahr: number): { inland: Cents; verzicht: Cents } {
+  const { stufe, ueberschreitend } = euSchwelle(rechnungen, jahr);
+  const imJahr = rechnungen.filter((r) => r.einordnung === "schwelle" && kalenderjahr(r.leistungstag) === jahr).toSorted(nachLeistungstag);
+  const darunter = stufe === "vorjahr" ? [] : ueberschreitend ? imJahr.slice(0, imJahr.indexOf(ueberschreitend)) : imJahr;
+  return { inland: summe(darunter.filter((r) => !r.imZielland)), verzicht: summe(darunter.filter((r) => r.imZielland)) };
+}
 
 /** Liegt der Stand mit einer weiteren zählenden Rechnung über der Schwelle, oder lag es schon das Vorjahr? */
 export const euSchwelleUeberschritten = (stand: { vorjahr: Cents; laufend: Cents }, rechnung: Cents): boolean =>
