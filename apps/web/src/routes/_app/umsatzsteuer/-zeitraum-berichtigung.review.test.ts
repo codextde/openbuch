@@ -62,6 +62,7 @@ function seite(overrides: Record<string, unknown> = {}) {
     kleinunternehmer: false,
     uebernommen: false,
     kz39: 0,
+    freieQuellen: {},
     figures: {
       ...zero,
       versteuerung: "ist",

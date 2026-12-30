@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const pruefeZugriff = vi.hoisted(() => vi.fn());
 const loadInvoiceAttachment = vi.hoisted(() => vi.fn(async (_id: string, _nur?: string) => null));
-const exportYear = vi.hoisted(() => vi.fn(async function* (_jahr: number, _now: Date, _fehlend: string[], _leser?: string) {}));
+const exportYear = vi.hoisted(() => vi.fn(async function* (_jahr: number, _now: Date, _fehlend: string[], _sicht?: (was: string) => boolean) {}));
 vi.mock("./rollen.ts", () => ({ pruefeZugriff }));
 vi.mock("./modules/rechnungen/index.ts", () => ({ loadInvoiceAttachment }));
 vi.mock("./modules/archiv/index.ts", () => ({ exportYear, exportFilename: () => "Haben.zip", toReadableStream: () => null }));
@@ -30,9 +30,12 @@ describe("Dateien je Rolle", () => {
     expect(loadInvoiceAttachment.mock.calls[0]![1]).toBe(nur);
   });
 
-  it.each(["inhaber", "steuerberatung"])("Jahresarchiv für %s", async (role) => {
+  it.each([
+    ["inhaber", true],
+    ["steuerberatung", false],
+  ])("Jahresarchiv für %s", async (role, alles) => {
     pruefeZugriff.mockResolvedValue({ id: "u", role });
     expect((await get(archiv, { jahr: "2026" })).status).toBe(200);
-    expect(exportYear.mock.calls[0]![3]).toBe(role);
+    expect(exportYear.mock.calls[0]![3]!("inhaber")).toBe(alles);
   });
 });
