@@ -22,7 +22,7 @@ describe("GbR", () => {
   it("ermittelt den Gewinn per EÜR und führt keine persönlichen Steuern der Beteiligten", () => {
     expect(isKapitalgesellschaft("gbr")).toBe(false);
     expect(privatZulaessig("gbr")).toBe(true);
-    expect(steuerartenFor("gbr")).toEqual(["ust", "gewst"]);
+    expect(steuerartenFor("gbr")).toEqual(["ust", "oss", "gewst"]);
   });
 
   it("verteilt Gewinn und Verlust in ganzen Cent nach den größten Resten", () => {

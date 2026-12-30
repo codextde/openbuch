@@ -32,6 +32,7 @@ import { kleinunternehmerAmLeistungstag } from "./kleinunternehmer-leistung.ts";
 import { loadReplacement, normalReplacementId, replacementPerformanceDate, replacementProblem } from "./invoice-replacement.ts";
 import { kostenstellenFuerBuchung } from "./rechnungs-kostenstellen.ts";
 import { sphaerenIssues } from "./rechnung-sphaeren.ts";
+import { ossIssues } from "./oss-pruefung.ts";
 import { pflichtfeldIssues } from "./pflichtfeld-pruefung.ts";
 import { erloeseJeKost1 } from "./rechnung-kost1.ts";
 import { postInvoice } from "./invoice-replacement-posting.ts";
@@ -69,6 +70,10 @@ export async function finalizeIssues(id: string, q: Db | Tx = db): Promise<strin
     const leistungstag = replacementPerformanceDate(invoice, await loadReplacement(invoice, q));
     const amLeistungstag = await kleinunternehmerAmLeistungstag(company, invoice.taxTreatment, leistungstag, q);
     issues.push(...outgoingTaxIssues(invoice.taxTreatment, invoice.taxDetails, company.kleinunternehmer, land.inland, amLeistungstag));
+    const ossBeleg = { ...invoice, treatment: invoice.taxTreatment, leistungstag, kunde: contact, lieferung: invoice.deliveryAddress };
+    issues.push(
+      ...(await ossIssues({ ...ossBeleg, abschlag: invoice.variant !== null, kleinunternehmer: amLeistungstag ?? company.kleinunternehmer }, lines, q)),
+    );
     issues.push(...(await pflichtfeldIssues(q, lines, invoice.groupedNumbering)));
   }
   issues.push(...kautionIssues(invoice, lines));

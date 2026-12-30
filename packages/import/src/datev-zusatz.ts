@@ -1,4 +1,4 @@
-import { isCustomRate, istPersonenkonto } from "@haben/core";
+import { type BasisPoints, formatHundredths, isCustomRate, istPersonenkonto } from "@haben/core";
 
 /*
  * Angaben im DATEV-Buchungsstapel über die Buchung hinaus: Verweis auf das Belegbild, Leistungsdatum, USt-IdNr. und
@@ -24,6 +24,9 @@ export interface DatevZusatz {
   /** JJJJ-MM-TT */
   leistungsdatum?: string | null;
   ustId?: string | null;
+  /** Steuer eines anderen EU-Landes (One-Stop-Shop): Land und, wenn die Rechnung nur einen hat, ihr Satz */
+  euLand?: string | null;
+  euSatz?: BasisPoints | null;
   /** Eigener Buchungstext für die Kanzlei, statt des Texts im Journal */
   buchungstext?: string | null;
 }
@@ -48,7 +51,7 @@ const ttmmjjjj = (iso: string) => iso.split("-").reverse().join("");
 export const beleglink = (guid: string): string => `BEDI "${guid.toUpperCase()}"`;
 
 /**
- * Felder 20, 40, 115 und 116. Zum Leistungsdatum verlangt DATEV das „Datum Zuord. Steuerperiode“: Das ist der
+ * Felder 20, 40, 41, 115 und 116. Zum Leistungsdatum verlangt DATEV das „Datum Zuord. Steuerperiode“: Das ist der
  * Buchungstag, denn OpenBuch bucht an dem Tag, an dem die Steuer entsteht; so liegt sie in DATEV im selben Zeitraum. Im
  * zweiten Halbjahr 2020 bleibt das Leistungsdatum weg, DATEV rechnete sonst Schlüssel mit 16 und 5 % (Dok.-Nr. 1018040).
  */
@@ -59,9 +62,12 @@ export function zusatzFelder({ zusatz, date }: MitZusatz & { date: string }) {
     ?.replace(/[^0-9A-Za-z]/g, "")
     .toUpperCase()
     .slice(0, 15);
+  // Griechenland heißt in DATEV wie in der USt-IdNr. EL
+  const euLand = zusatz?.euLand === "GR" ? "EL" : zusatz?.euLand;
   return [
     ["Beleglink", zusatz?.belegGuid && inAnfuehrung(beleglink(zusatz.belegGuid))],
-    ["EU-Mitgliedstaat u. UStID (Bestimmung)", ustId && inAnfuehrung(ustId)],
+    ["EU-Mitgliedstaat u. UStID (Bestimmung)", (ustId || euLand) && inAnfuehrung((ustId || euLand)!)],
+    ["EU-Steuersatz (Bestimmung)", zusatz?.euSatz && formatHundredths(zusatz.euSatz)],
     ["Leistungsdatum", mitTag && ttmmjjjj(tag)],
     ["Datum Zuord. Steuerperiode", mitTag && ttmmjjjj(date)],
   ] as const;

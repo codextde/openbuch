@@ -235,7 +235,7 @@ function CashForm({
   const date = eigenesDatum ?? [data.zeitraum.bis, data.today].sort()[0]!;
   // Stand am Ende des Monats der Bareinnahme, wie ihn der Server prüft; nach dem Ende von § 19 gilt er für Monate davor weiter
   const kleinunternehmer = kleinunternehmerImMonat(data.kleinunternehmer, date || data.today);
-  const steuer = bareinnahmeWahl(gewaehlt, kleinunternehmer, data.mitSphaeren);
+  const steuer = bareinnahmeWahl(gewaehlt, kleinunternehmer, data.mitSphaeren, data.mitZielland);
   /** Neu aufbauen nach dem Buchen: Die bar kassierte Rechnung ist danach womöglich nicht mehr offen */
   const [round, setRound] = useState(0);
 
@@ -287,6 +287,8 @@ function CashForm({
       await router.invalidate();
       form.reset();
       setKostenwahl({});
+      // Land und Leistungsdatum gelten nur für den einen Verkauf
+      setSteuer((s) => s && { ...s, oss: null });
       setRound((r) => r + 1);
       const gezeigt = date >= data.zeitraum.von && date <= data.zeitraum.bis;
       onNotice({ tone: "ok", text: gezeigt ? text : `${text} Das Datum liegt außerhalb des gezeigten Zeitraums.` });
@@ -328,7 +330,16 @@ function CashForm({
           <Field label="Betrag (€)">{(control) => <input {...control} name="amount" inputMode="decimal" placeholder="0,00" required />}</Field>
         )}
         {data.gbrPartners && (kind === "einlage" || kind === "entnahme") && <GbrPartnerSelect partners={data.gbrPartners} />}
-        {kind === "einnahme" && <BareinnahmeFelder kleinunternehmer={kleinunternehmer} mitSphaeren={data.mitSphaeren} value={steuer} onChange={setSteuer} />}
+        {kind === "einnahme" && (
+          <BareinnahmeFelder
+            kleinunternehmer={kleinunternehmer}
+            mitSphaeren={data.mitSphaeren}
+            mitZielland={data.mitZielland}
+            tag={date}
+            value={steuer}
+            onChange={setSteuer}
+          />
+        )}
         {kind === "einnahme" && kostenstellen}
         <p id={hintId} className="small muted" style={{ margin: 0, gridColumn: "1 / -1" }}>
           {kindHint(kind, data.rechtsform, steuer.behandlung)}

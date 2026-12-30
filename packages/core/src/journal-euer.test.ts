@@ -251,7 +251,7 @@ describe.each(KONTENRAHMEN)("EÜR-Zeilen aus dem Journal wie computeEuer (%s)", 
           if (!kontierung.ok) continue;
           it(`${art} · ${posten} (${amount})`, () => {
             const lines = steuerzahlungPosting(kontierung, amount, 0, kr);
-            expect(ausJournal(kr, lines)).toEqual(erwartet([{ kind: "steuer", date: DATUM, amount, art, posten }]));
+            expect(ausJournal(kr, lines, art === "oss" ? "ossZahlung" : "sonst")).toEqual(erwartet([{ kind: "steuer", date: DATUM, amount, art, posten }]));
             // Gegenprobe: die Wirkung aus dem Konto stimmt mit steuerEuerWirkung überein
             const zuordnung = euerZuordnung(kr, kontierung.konto);
             const wirkung = steuerEuerWirkung(art, posten, amount);

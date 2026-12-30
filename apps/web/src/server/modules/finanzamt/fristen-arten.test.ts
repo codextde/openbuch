@@ -7,6 +7,7 @@ vi.mock("../lohn/index.ts", () => ({}));
 vi.mock("../lohnbuero/index.ts", () => ({}));
 vi.mock("../umsatzsteuer/index.ts", () => ({}));
 vi.mock("../sv-meldungen/index.ts", () => ({}));
+vi.mock("../oss/index.ts", () => ({}));
 
 import { erklaerungFristen, vorauszahlungFristen, type Kontext } from "./fristen-arten.ts";
 

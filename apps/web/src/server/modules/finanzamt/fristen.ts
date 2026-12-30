@@ -17,12 +17,14 @@ import {
   sondervorauszahlungFristen,
   ustvaFristen,
   vorauszahlungFristen,
+  ossFristen,
   zmFristen,
 } from "./fristen-arten.ts";
 
 export type FristArt =
   | "ustva"
   | "zm"
+  | "oss"
   | "kapest"
   | "lsta"
   | "lstb"
@@ -96,6 +98,7 @@ export async function listFristen(today: string): Promise<Frist[]> {
     ...ustvaFristen(c, sentReturns, frequencies, dauerfrist),
     ...sondervorauszahlungFristen(c, frequencies, dauerfrist),
     ...(await zmFristen(c)),
+    ...(await ossFristen(c)),
     ...(await jahresfristen(c, [...sentAnnual, ...ebilanzVermerkt.map(({ year }) => ({ form: "ebilanz", year }))])),
     ...vorauszahlungFristen(c),
     ...(await kapestFristen(c)),

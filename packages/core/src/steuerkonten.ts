@@ -11,6 +11,7 @@ const steuerkonten = (a: (typeof ACCOUNTS)[Kontenrahmen]) =>
     a.vorsteuerRc,
     ...Object.values(a.vorsteuerIge),
     ...Object.values(a.ustIge),
+    ...Object.values(a.ustOss),
   ]);
 const STEUERKONTEN: Record<Kontenrahmen, ReadonlySet<string>> = { SKR03: steuerkonten(ACCOUNTS.SKR03), SKR04: steuerkonten(ACCOUNTS.SKR04) };
 

@@ -5,6 +5,7 @@ import { Accordion, useAbschnitteHalten } from "./Accordion.tsx";
 import { ArbeitskostenField } from "./ArbeitskostenField.tsx";
 import { Field } from "./Field.tsx";
 import type { EuFrage } from "../lib/eu-kunde.ts";
+import type { OssAngaben } from "../lib/oss-editor.ts";
 import { laufzeitKurz } from "../lib/vertragslaufzeit.ts";
 import { type Aufklappen, EinklappAbschnitt } from "./firma/EinklappAbschnitt.tsx";
 import { bezugKurz, FORMAT_KURZ, steuerKurz, zahlungKurz } from "./invoice-editor-abschnitte.ts";
@@ -95,7 +96,7 @@ function ReferenzAbschnitt({ v, set, aufklappen }: Pick<TeilProps, "v" | "set"> 
 export function RecurringAbschnitte(
   props: TeilProps & {
     /** euKunde: Frage zu einem Kunden im EU-Ausland (#3656) */
-    steuer: { kleinunternehmer: boolean; euKunde: EuFrage };
+    steuer: { kleinunternehmer: boolean; euKunde: EuFrage; oss: OssAngaben };
     abschnitt: (id: RecurringAbschnitt) => Aufklappen;
     arbeitskosten: boolean;
     setArbeitskosten: (an: boolean) => void;
@@ -170,6 +171,7 @@ export function RecurringAbschnitte(
             error={error("tax")}
             reasonError={error("exemption")}
             euLand={props.steuer.euKunde?.land}
+            oss={props.steuer.oss}
             onTreatmentChange={(taxTreatment) => set({ taxTreatment })}
             onDetailsChange={(taxDetails) => set({ taxDetails })}
             onReasonChange={(exemptionReason) => set({ exemptionReason })}

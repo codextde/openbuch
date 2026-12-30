@@ -21,11 +21,13 @@ Ein Amazon-Konto gehört zu genau einem Marktplatz; beim Anlegen ist er Pflicht,
 
 Je Bestellung entstehen der Erlös brutto und die einbehaltene Gebühr. Steht die Bestellnummer als [Bestellnummer oder eigene Auftragsnummer](rechnungen-angaben.md#referenznummern) an der Rechnung, schlägt der Bankabgleich sie vor.
 
-Wie der Erlös zu kontieren ist (Marktplatz, Lieferland, OSS), klärst du mit deiner Steuerberatung.
+Verkäufe an Privatkunden in anderen EU-Ländern buchst du im [One-Stop-Shop](one-stop-shop.md#ohne-rechnung) mit Land und Satz, außer aus [Amazon.co.uk, .pl und .se](#amazoncouk-pl-und-se). Wie der Erlös sonst zu kontieren ist (Marktplatz, Lieferland), klärst du mit deiner Steuerberatung.
 
 ## Amazon.co.uk, .pl und .se
 
 Diese Abrechnungen in GBP, PLN und SEK bucht Haben in Euro zum Umsatzsteuer-Umrechnungskurs des BMF des Monats, in dem die Mitte des Zeitraums liegt; ein Kurs je Abrechnung, wie beim App Store. Der Zweck nennt Originalbetrag und Kurs.
+
+Für den One-Stop-Shop gilt ein anderer Kurs, der der Europäischen Zentralbank vom letzten Tag des Quartals ([§ 16 Abs. 6 Satz 4 UStG](https://www.gesetze-im-internet.de/ustg_1980/__16.html)). Verkäufe aus diesen Abrechnungen bucht OpenBuch deshalb nicht direkt als Umsatz mit der Steuer des Ziellands: Schreib eine Rechnung in Euro zu diesem Kurs und ordne ihr den Erlös zu.
 
 Fehlt der Kurs, übernimmt Haben nichts und nennt Währung und Monat. Nach dem Eintragen unter **Einstellungen › Fremdwährung** importierst du die Datei erneut, der Abruf über die SP-API holt sie von selbst nach. Andere Währungen lehnt Haben ab.
 

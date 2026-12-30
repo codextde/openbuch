@@ -1,3 +1,4 @@
+import type { BareinnahmeAngabe } from "@haben/core";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -30,5 +31,28 @@ describe("BareinnahmeFelder", () => {
     expect(bareinnahmeWahl(spende, false, true)).toEqual(spende);
     expect(bareinnahmeWahl(spende, true, true)).toEqual(spende);
     expect(bareinnahmeWahl(spende, false, false)).toEqual(regulaer);
+  });
+
+  it("bietet die Steuer des Ziellands nur mit dem One-Stop-Shop an, dann mit Land, Satz und Leistungsdatum", () => {
+    const nl = { behandlung: "oss_ware", steuersatz: 2100, oss: { land: "NL", leistungstag: "2026-09-30" } } as const;
+    expect(render(false, regulaer)).not.toContain("Steuer des Ziellands");
+    const felder = (value: BareinnahmeAngabe) =>
+      renderToStaticMarkup(
+        createElement(BareinnahmeFelder, {
+          kleinunternehmer: false,
+          mitSphaeren: false,
+          mitZielland: true,
+          tag: "2026-10-02",
+          value,
+          onChange: () => undefined,
+        }),
+      );
+    expect(felder(regulaer)).toContain("EU: Ware an Privatkunden mit Steuer des Ziellands");
+    expect(felder(regulaer)).not.toContain("Land der Umsatzsteuer");
+    expect(felder(nl)).toMatch(/Niederlande.*21\u00a0%.*30\.09\.2026/s);
+    expect(felder({ ...nl, oss: null })).toMatch(/Land wählen.*02\.10\.2026/s);
+    expect(bareinnahmeWahl(nl, false, false, true)).toBe(nl);
+    expect(bareinnahmeWahl(nl, false, false)).toEqual(regulaer);
+    expect(bareinnahmeWahl(nl, true, false, true)).toEqual({ behandlung: "kleinunternehmer", steuersatz: 0 });
   });
 });

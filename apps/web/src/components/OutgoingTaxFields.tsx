@@ -1,5 +1,6 @@
 import {
   behandlungPasstZurFirma,
+  istOss,
   kleinunternehmerRegelnGelten,
   outgoingTaxIssues,
   section4Note,
@@ -13,6 +14,8 @@ import { useId } from "react";
 import { Select, type SelectGroup } from "./Select.tsx";
 import { Field } from "./Field.tsx";
 import { EuKundeFields } from "./EuKundeFields.tsx";
+import { mitOssZielland, OHNE_OSS_ANGABEN, type OssAngaben } from "../lib/oss-editor.ts";
+import { OssLandField } from "./OssFelder.tsx";
 import { ForeignTaxFields } from "./ForeignTaxFields.tsx";
 import { treatmentHint } from "./treatment-hint.ts";
 import { ExemptionFields, VorsteuerBefreiungField } from "./BefreiungFelder.tsx";
@@ -46,6 +49,12 @@ const TREATMENT_GROUPS: { title: string; treatments: [TaxTreatment, string][] }[
       [
         "eu_sonstige",
         "Nur wenn kein Reverse Charge gilt: Dienstleistung oder Nutzungsrecht mit Leistungsort in einem anderen EU-Land, etwa an Privatkunden; ohne ausländische Umsatzsteuer auf der Rechnung.",
+      ],
+      ["oss_ware", "Ware, die du an Privatkunden in einem anderen EU-Land schickst; mit der Umsatzsteuer dieses Landes."],
+      ["oss_digital", "Downloads, Software, Abos und Telekommunikation für Privatkunden; mit der Umsatzsteuer im Land des Kunden."],
+      [
+        "oss_dienst",
+        "Dienstleistung an Privatkunden mit Ort in einem anderen EU-Land, etwa an einem Grundstück, bei einer Veranstaltung oder live online; mit der Umsatzsteuer dort.",
       ],
       ["ig_lieferung", "Ware an ein Unternehmen mit USt\u2011IdNr. in einem anderen EU-Land, steuerfrei mit Nachweis der Lieferung."],
     ],
@@ -107,6 +116,8 @@ export interface TaxFieldsProps {
   describedBy?: string | undefined;
   /** Land eines Kunden im EU-Ausland, für das eine Rechnung oder Serie nach Privatkunde und Leistung fragt (euFrage, #3656) */
   euLand?: string | undefined;
+  /** Kunde, Lieferanschrift und Prüfung für die Steuer des Ziellands (One-Stop-Shop) */
+  oss?: OssAngaben;
   onTreatmentChange: (value: TaxTreatment) => void;
   onDetailsChange: (value: OutgoingTaxDetails) => void;
   onReasonChange: (value: string) => void;
@@ -130,6 +141,7 @@ export function OutgoingTaxFields(props: TaxFieldsProps) {
     error,
     describedBy,
     euLand,
+    oss = OHNE_OSS_ANGABEN,
     onTreatmentChange,
     onDetailsChange,
     onReasonChange,
@@ -143,7 +155,9 @@ export function OutgoingTaxFields(props: TaxFieldsProps) {
   const problemsId = useId();
   const problems = disabled
     ? []
-    : outgoingTaxIssues(treatment, details, kleinunternehmer, land.inland, kleinunternehmerAmLeistungstag).filter((problem) => problem !== fieldError);
+    : [...outgoingTaxIssues(treatment, details, kleinunternehmer, land.inland, kleinunternehmerAmLeistungstag), ...oss.probleme].filter(
+        (problem) => problem !== fieldError,
+      );
   const update = (patch: Partial<OutgoingTaxDetails>) => onDetailsChange({ ...values, ...patch });
   const detailsProps = { values, disabled, update };
 
@@ -151,7 +165,8 @@ export function OutgoingTaxFields(props: TaxFieldsProps) {
     onTreatmentChange(value);
     onReasonChange("");
     // Eine neue Behandlung braucht eine eigene Zuordnung und bei Auslandsleistungen eine erneute Bestätigung.
-    update({ exemption: null, ancillary: null, foreignPlace: null, ...(value === "nicht_steuerbar" ? { assetDisposal: false } : {}) });
+    const leer = { ...values, exemption: null, ancillary: null, foreignPlace: null, ...(value === "nicht_steuerbar" ? { assetDisposal: false } : {}) };
+    onDetailsChange(mitOssZielland(value, leer, oss.kunde, oss.lieferung) ?? leer);
   }
 
   return (
@@ -178,7 +193,10 @@ export function OutgoingTaxFields(props: TaxFieldsProps) {
       {treatment === "steuerfrei" && <ExemptionFields {...detailsProps} kleinunternehmer={kuRegelnGelten} onReasonChange={onReasonChange} />}
       {treatment === "steuerfrei_vorsteuer" && <VorsteuerBefreiungField {...detailsProps} exemptionReason={exemptionReason} onReasonChange={onReasonChange} />}
       {foreign && <ForeignTaxFields {...detailsProps} treatment={treatment} kleinunternehmer={kuRegelnGelten} />}
-      {euLand && <EuKundeFields {...detailsProps} land={euLand} treatment={treatment} />}
+      {istOss(treatment) && <OssLandField {...detailsProps} treatment={treatment} oss={oss} />}
+      {euLand && (
+        <EuKundeFields {...detailsProps} land={euLand} treatment={treatment} zielland={oss.zielland} onZielland={disabled ? undefined : chooseTreatment} />
+      )}
       <TaxNoteField {...props} />
       <AssetDisposalField {...detailsProps} />
       {treatment === "steuerfrei" && <TurnoverFields {...detailsProps} />}

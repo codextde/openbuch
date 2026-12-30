@@ -261,6 +261,7 @@ function invoiceDocument(
     ...(treatment !== "regulaer" ? { taxTreatment: treatment } : {}),
     ...(input.priceMode === "brutto" ? { priceMode: input.priceMode } : {}),
     ...(exemptionReason ? { exemptionReason } : {}),
+    ...(input.taxDetails?.foreignPlace ? { foreignPlace: input.taxDetails.foreignPlace } : {}),
     language: input.language,
     ...(input.variant ? { variant: input.variant } : {}),
     ...(deducted.length > 0 ? { deducted } : {}),

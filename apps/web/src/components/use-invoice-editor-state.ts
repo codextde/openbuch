@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useAction } from "../lib/use-action.ts";
 import { useFokusNachSperre } from "../lib/use-fokus-nach-sperre.ts";
 import { euFrage } from "../lib/eu-kunde.ts";
+import { mitSatzLand } from "../lib/oss-editor.ts";
 import type { EuSchwelleBestaetigung, FestschreibBestaetigung } from "../lib/festschreib-bestaetigung.ts";
 import type { UmsatzgrenzeBestaetigung } from "../lib/kleinunternehmer.ts";
 import { referenzWerte } from "../lib/referenzen.ts";
@@ -358,7 +359,9 @@ function useSteuerFelder(initial: InvoiceEditorProps["initial"], gespeichert: bo
 
 /** Positionen, Skonto, Zahlungsweg, Rabatt und Zahlungsplan */
 function useZahlungFelder(initial: InvoiceEditorProps["initial"]) {
-  const [lines, setLines] = useState<LineState[]>(() => initial.lines.map(toLineState));
+  const [lines, setLines] = useState<LineState[]>(() =>
+    mitSatzLand(initial.lines.map(toLineState), initial.taxTreatment ?? "regulaer", initial.taxDetails ?? null),
+  );
   const [kostenvorgabe, setKostenvorgabe] = useState({
     defaultKost1Id: initial.defaultKost1Id ?? null,
     defaultKost2Id: initial.defaultKost2Id ?? null,

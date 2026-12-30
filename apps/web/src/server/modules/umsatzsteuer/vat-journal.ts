@@ -19,9 +19,10 @@ import {
   type VatPeriod,
   type Versteuerung,
 } from "@haben/core";
-import { and, eq, gte, isNotNull, isNull, lt, notInArray, or, sql, type SQL } from "drizzle-orm";
+import { and, eq, gte, inArray, isNotNull, isNull, lt, notInArray, or, sql, type SQL } from "drizzle-orm";
 import { invoiceTaxReader, korrekturUmgehaengt, rechnungKost1Gewichte } from "../rechnungen/index.ts";
 import { schema, type Db, type Tx } from "../../db/index.ts";
+import { ossBareinnahmen, ossEinnahmen } from "../../db/openbuch/oss.ts";
 import { steuerfreiNachLeistungJeKost1 } from "./steuerfrei-nach-leistung.ts";
 import { belegAusAlterVersion } from "./alte-version.ts";
 import { belegeWieHeute } from "./beleg-alte-version.ts";
@@ -233,7 +234,8 @@ function buchungszeilenVonBis(q: Db | Tx, start: string, end: string, nur?: SQL)
   const e = schema.journalEntries;
   const l = schema.journalLines;
   const a = schema.allocations;
-  const zeilen = (tag: typeof e.date | typeof a.serviceDate) =>
+  const ossTag = sql`coalesce(${ossEinnahmen.leistungstag}, ${ossBareinnahmen.leistungstag})`;
+  const zeilen = (tag: typeof e.date | typeof a.serviceDate | typeof ossTag) =>
     q
       .select({
         id: sql<string>`${e.id}`.as("journal_entry_id"),
@@ -265,6 +267,8 @@ function buchungszeilenVonBis(q: Db | Tx, start: string, end: string, nur?: SQL)
       .leftJoin(schema.writeOffs, and(eq(e.sourceType, "ausbuchung"), eq(e.sourceId, schema.writeOffs.id)))
       .leftJoin(schema.allocations, and(eq(e.sourceType, "allocation"), eq(e.sourceId, schema.allocations.id)))
       .leftJoin(schema.cashEntries, and(eq(e.sourceType, "kasse"), eq(e.sourceId, schema.cashEntries.id)))
+      .leftJoin(ossEinnahmen, and(eq(e.sourceType, "allocation"), eq(e.sourceId, ossEinnahmen.allocationId)))
+      .leftJoin(ossBareinnahmen, and(eq(e.sourceType, "kasse"), eq(e.sourceId, ossBareinnahmen.cashEntryId)))
       .leftJoin(schema.invoices, or(eq(schema.invoices.id, schema.writeOffs.invoiceId), and(eq(e.sourceType, "invoice"), eq(e.sourceId, schema.invoices.id))));
   const journal = zeilen(e.date).where(
     and(
@@ -273,11 +277,14 @@ function buchungszeilenVonBis(q: Db | Tx, start: string, end: string, nur?: SQL)
       notInArray(e.sourceType, ["eroeffnung", "asset", "fahrzeug", "fahrtenbuch"]),
       or(isNull(a.serviceDate), isNotNull(a.reversesId)),
       nur,
+      isNull(ossTag),
     ),
   );
   // Direkte §-4-Erlöse zählen am Leistungstag. Gegenbuchungen bleiben an ihrem Journal-Datum (#782).
   const direkt = zeilen(a.serviceDate).where(and(eq(e.sourceType, "allocation"), isNull(a.reversesId), gte(a.serviceDate, start), lt(a.serviceDate, end), nur));
-  return journal.unionAll(direkt).orderBy(sql`journal_entry_id`);
+  // Ebenso die Steuer des Ziellands ohne Rechnung (Kz 45): Voranmeldung und One-Stop-Shop nennen denselben Zeitraum
+  const oss = zeilen(ossTag).where(and(inArray(e.sourceType, ["allocation", "kasse"]), gte(ossTag, start), lt(ossTag, end), nur));
+  return journal.unionAll(direkt).unionAll(oss).orderBy(sql`journal_entry_id`);
 }
 
 const leererTeil = (): SteuerfreiTeil => ({ kz43: 0, kz48: 0 });
