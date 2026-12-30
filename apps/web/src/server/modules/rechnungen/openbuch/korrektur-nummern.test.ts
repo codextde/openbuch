@@ -74,8 +74,10 @@ describe.skipIf(!testDatabaseUrl)("Eigener Nummernkreis für Stornos und Korrekt
       serviceFrom: "2025-01-01",
       serviceTo: "2025-12-31",
       priceMode: "netto",
-      taxTreatment: "standard",
+      taxTreatment: "regulaer",
+      concerns: null,
       reason: "Jahresbonus 2025",
+      reasonPrinted: false,
       lines: [{ description: "Bonus", amount: 10_000, taxRate: 1900 }],
     });
     expect((await m.finalizeInvoice(ACTOR, id, kleinunternehmerStand)).number).toBe("RK-2026-001");

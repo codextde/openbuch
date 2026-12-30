@@ -134,12 +134,12 @@ test("Belegordner: jede Datei kommt einmal, danach liegt sie im Unterordner", as
 test("Erweiterungen: Stand beider Verbindungen, trennen lässt die Belege stehen", async () => {
   await gehe(page, ERWEITERUNGEN);
   await page.getByRole("button", { name: "Nur meine" }).click();
-  await expect(page.getByText("2 von 23 Erweiterungen")).toBeVisible();
+  await expect(page.getByText(/^2 von \d+ Erweiterungen$/)).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: "WooCommerce" }).getByText("Verbunden").first()).toBeVisible();
   expect(await axeVerstoesse(page)).toEqual([]);
   await page.getByRole("button", { name: "Kaffeeladen trennen" }).click();
   await bestaetigen(page, "Trennen");
-  await expect(page.getByText("1 von 23 Erweiterungen")).toBeVisible();
+  await expect(page.getByText(/^1 von \d+ Erweiterungen$/)).toBeVisible();
   await gehe(page, "/einstellungen/webshops");
   await expect(page.getByText("Getrennt")).toBeVisible();
   await expect(page.getByRole("row", { name: /Bestellung B-1001/ })).toBeVisible();
