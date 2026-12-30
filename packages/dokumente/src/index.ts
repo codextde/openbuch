@@ -81,6 +81,7 @@ export { berichtPdfData, buildBerichtPdf } from "./bericht.ts";
 export { buildBwaPdf, bwaPdfData } from "./bwa.ts";
 export { buildKategorienPdf, kategorienPdfData } from "./kategorien.ts";
 export { buildCashVoucherPdf, type CashVoucher } from "./cash-voucher.ts";
+export { buildLohnquittungPdf, type Lohnquittung } from "./lohnquittung.ts";
 export { buildEigenbelegPdf, type Eigenbeleg, eigenbelegPdfData } from "./eigenbeleg.ts";
 export { buildCashCountPdf, type CashCountReport } from "./cash-count.ts";
 export { type Bewirtungsbeleg, buildBewirtungsbelegPdf, type Rechnungsbilder } from "./bewirtungsbeleg.ts";

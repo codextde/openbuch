@@ -139,7 +139,9 @@ export {
   manuelleDublettenOriginale,
   markiereManuelleDublette,
 } from "./duplicate-review.ts";
-export { createLohnTransfer, lohnTransferSchema, lohnZahlungen, type LohnZahlung } from "./lohn-transfers.ts";
+export { createLohnTransfer, ibanProblem, lohnTransferSchema, lohnZahlungen, type LohnZahlung } from "./lohn-transfers.ts";
+export { lohnBarSchema, lohnquittungDatei, zahleLohnBar, type LohnBarzahlung } from "./lohn-barzahlung.ts";
+export { auftraggeber, newId, schreibeUeberweisungsdatei } from "./sepa-datei.ts";
 export {
   createSepaTransfer,
   documentSepaTransfers,

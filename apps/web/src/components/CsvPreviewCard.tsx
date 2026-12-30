@@ -164,7 +164,7 @@ export function PreviewCard({
   onCreateUnits?: () => void;
   /** Lädt die fehlerhaften Zeilen als CSV */
   onErrors?: () => void;
-  meta: { list: "/kontakte" | "/artikel" | "/anlagen"; back: string; singular: string; plural: string };
+  meta: { list: "/kontakte" | "/artikel" | "/anlagen" | "/lohn"; back: string; singular: string; plural: string };
   onImport: () => void;
   choices: Choices;
   onChoose: (choices: Choices) => void;

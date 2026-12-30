@@ -13,6 +13,9 @@ function rundeBruch(zaehler: bigint, nenner: bigint): number {
   return Number((2n * zaehler + nenner) / (2n * nenner));
 }
 
+/** Anteil eines Monatsbetrags für die Sozialversicherungstage eines Teilmonats, der Monat zu 30 Tagen */
+export const anteilig = (betrag: Cents, svTage: number): Cents => (svTage === 30 ? betrag : rundeBruch(BigInt(betrag) * BigInt(svTage), 30n));
+
 /** Beitrag auf `basis` zum Satz `satz` / `teiler`; `teiler` 2 ergibt den halben Satz */
 export function beitrag(basis: Cents, satz: BasisPoints, teiler = 1): Cents {
   return rundeBruch(BigInt(basis) * BigInt(satz), 10_000n * BigInt(teiler));
