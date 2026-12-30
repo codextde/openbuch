@@ -97,17 +97,53 @@ describe.skipIf(!testDatabaseUrl)("KI-Assistent: weitere Werkzeuge (Postgres)", 
     expect(await ruf(token, "kontakt_anlegen", { kennung: "nordwerk 1", name: "Nordwerk GmbH" })).toMatchObject({ neuAngelegt: false, id: erster.id });
     expect((await ruf(token, "kontakt_anlegen", { kennung: "2", name: " nordwerk gmbh " })).fehler).toContain(erster.id);
     expect(await ruf(token, "kontakt_anlegen", { kennung: "2", name: "Nordwerk GmbH", auchBeiGleichemNamen: true })).toMatchObject({ neuAngelegt: true });
-    expect(await ruf(token, "kontakt_aendern", { id: erster.id, rolle: "beides", plz: "20457" })).toMatchObject({
-      geaendert: ["rolle", "plz"],
+    expect(await ruf(token, "kontakt_aendern", { id: erster.id, rolle: "beides", telefon: "040 1234" })).toMatchObject({
+      geaendert: ["rolle", "telefon"],
+      vorgeschlagen: [],
       kunde: true,
       lieferant: true,
-      anschrift: { plz: "20457", ort: "Hamburg" },
+      anschrift: { ort: "Hamburg" },
     });
     expect(await t.sql`select email from contacts where id = ${erster.id}`).toEqual([{ email: "rechnung@example.test" }]);
     for (const feld of ["iban", "bankverbindungen", "taxTreatment", "steuernummer", "paymentTermDays", "archived"])
       expect((await ruf(token, "kontakt_aendern", { id: erster.id, [feld]: "x" })).fehler, feld).toContain(feld);
     expect((await ruf(token, "kontakt_aendern", { id: erster.id, email: "kein-mail" })).fehler).toContain("email");
     expect(await akteure("contacts")).toEqual([expect.stringMatching(/^api:.+:Testzugang$/)]);
+  }, 60_000);
+
+  it("schlägt eine andere E-Mail oder Anschrift nur vor; sie gilt erst, wenn jemand sie in der App übernimmt", async () => {
+    const token = await t.token(["haben:kontakte"]);
+    const { id } = await kunde(token, { email: "rechnung@example.test" });
+    const stand = () => t.sql`select name, email, strasse, ort from contacts where id = ${id}`;
+    const vorher = { name: "Nordwerk AG", email: "rechnung@example.test", strasse: "Hafenweg 3", ort: "Hamburg" };
+    const antwort = await ruf(token, "kontakt_aendern", { id, name: "Nordwerk AG", email: "neu@example.test", ort: "Kiel" });
+    expect(antwort).toMatchObject({ geaendert: ["name"], vorgeschlagen: ["email", "ort"], hinweis: expect.stringContaining("übernimmt") });
+    expect(await stand()).toEqual([vorher]);
+    expect((await ruf(token, "kontakt_aendern", { id, email: "kein-mail" })).fehler).toContain("email");
+    // Ein zweiter Vorschlag ergänzt den ersten; was schon so am Kontakt steht, ist keiner
+    expect(await ruf(token, "kontakt_aendern", { id, strasse: "Kai 1", ort: "Lübeck", plz: "20457" })).toMatchObject({ vorgeschlagen: ["strasse", "ort"] });
+    const [vorschlag, ...weitere] = await api.kontaktVorschlaege(id);
+    expect(weitere).toEqual([]);
+    expect(vorschlag).toMatchObject({ contactId: id, kontakt: "Nordwerk AG", assistent: "Testzugang" });
+    expect(vorschlag!.aenderungen.map(({ name, bisher, neu }) => [name, bisher, neu])).toEqual([
+      ["E-Mail", "rechnung@example.test", "neu@example.test"],
+      ["Straße", "Hafenweg 3", "Kai 1"],
+      ["Ort", "Hamburg", "Lübeck"],
+    ]);
+    // Übernommen wird, was der Nutzer sah: Ändert der Assistent den Vorschlag dazwischen, gilt der Klick nicht
+    const gesehen = { ...vorschlag!, geaendertAm: new Date(Date.parse(vorschlag!.geaendertAm) - 1).toISOString() };
+    await expect(api.kontaktVorschlagEntscheiden(AKTEUR, { ...gesehen, uebernehmen: true })).rejects.toThrow("nicht mehr");
+    expect(await stand()).toEqual([vorher]);
+    await api.kontaktVorschlagEntscheiden(AKTEUR, { ...vorschlag!, uebernehmen: true });
+    expect(await stand()).toEqual([{ name: "Nordwerk AG", email: "neu@example.test", strasse: "Kai 1", ort: "Lübeck" }]);
+    expect(await akteure("contacts")).toContain(AKTEUR);
+    expect(await api.kontaktVorschlaege()).toEqual([]);
+    await expect(api.kontaktVorschlagEntscheiden(AKTEUR, { ...vorschlag!, uebernehmen: false })).rejects.toThrow("nicht mehr");
+
+    await ruf(token, "kontakt_aendern", { id, email: "fremd@example.test" });
+    await api.kontaktVorschlagEntscheiden(AKTEUR, { ...(await api.kontaktVorschlaege())[0]!, uebernehmen: false });
+    expect((await stand())[0]).toMatchObject({ email: "neu@example.test" });
+    expect(await api.kontaktVorschlaege(id)).toEqual([]);
   }, 60_000);
 
   it("legt Artikel an und ändert sie über ihre Nummer", async () => {

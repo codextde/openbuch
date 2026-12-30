@@ -1,14 +1,16 @@
 import { exactOf, ITEM_NUMBER_MAX, LINE_DETAIL_MAX, LINE_UNIT_PRICE_MAX, unitPriceFields } from "@haben/core";
 import { z } from "zod";
-import { link, McpError, type McpWriteTool, writeTool, type WriteToolContext } from "../../mcp/index.ts";
+import { link, McpError, type McpWriteTool, tokenActor, writeTool, type WriteToolContext } from "../../mcp/index.ts";
 import { getContact, listArticles, listContacts, loadCompany, type Contact } from "../../stammdaten/index.ts";
 import { NUR_AUF_WUNSCH } from "../ki-entwuerfe.ts";
 import { dezimal, festkomma, genannte, kennung, STEUERSAETZE } from "../ki-entwuerfe-eingabe.ts";
 import { type Namen, rufe } from "./ki-aufruf.ts";
+import { kontaktVorschlagen, VORSCHLAG_FELDER } from "./kontakt-vorschlaege.ts";
 
 /*
  * Kontakte und Katalogartikel vom KI-Assistenten, je mit eigenem Recht (haben:kontakte, haben:artikel). Bankverbindung,
  * Steuernummer, Besteuerung und Zahlungsziel eines Kontakts gibt es hier nicht: An ihnen hängen Überweisungen und Steuer.
+ * Eine neue E-Mail oder Anschrift an einem vorhandenen Kontakt ist nur ein Vorschlag (kontakt-vorschlaege.ts).
  */
 
 const ROLLEN = { kunde: [true, false], lieferant: [false, true], beides: [true, true] } as const;
@@ -66,11 +68,27 @@ async function kontaktAnlegen(
 }
 
 async function kontaktAendern({ id, ...felder }: KontaktEingabe & { id: string }, context: WriteToolContext) {
-  const body = kontaktBody(felder);
-  if (Object.keys(body).length === 0) throw new McpError("Keine Änderung genannt.");
-  if (!(await getContact(id))) throw new McpError("Kontakt nicht gefunden. Such ihn mit „kontakte“.");
-  const { antwort } = await rufe<KontaktAntwort>(context, "PATCH /kontakte/{id}", { body, params: { id } }, { namen: KONTAKT_NAMEN });
-  return { geaendert: Object.keys(felder), ...kontaktAusgabe(antwort) };
+  const alle = Object.entries(kontaktBody(felder));
+  if (alle.length === 0) throw new McpError("Keine Änderung genannt.");
+  const kontakt = (await getContact(id))?.contact;
+  if (!kontakt) throw new McpError("Kontakt nicht gefunden. Such ihn mit „kontakte“.");
+  const body = Object.fromEntries(alle.filter(([feld]) => !(feld in VORSCHLAG_FELDER)));
+  const antwort =
+    Object.keys(body).length === 0
+      ? kontakt
+      : (await rufe<KontaktAntwort>(context, "PATCH /kontakte/{id}", { body, params: { id } }, { namen: KONTAKT_NAMEN })).antwort;
+  const vorgeschlagen = await kontaktVorschlagen(
+    tokenActor(context.access),
+    context.access.tokenId,
+    kontakt,
+    Object.fromEntries(alle.filter(([feld]) => feld in VORSCHLAG_FELDER)),
+  );
+  return {
+    geaendert: Object.keys(felder).filter((feld) => !(feld in VORSCHLAG_FELDER)),
+    vorgeschlagen,
+    ...(vorgeschlagen.length > 0 ? { hinweis: "E-Mail und Anschrift sind noch unverändert. Der Nutzer übernimmt den Vorschlag am Kontakt in OpenBuch." } : {}),
+    ...kontaktAusgabe(antwort),
+  };
 }
 
 const artikelFelder = {
@@ -168,7 +186,8 @@ export const STAMMDATEN_TOOLS: readonly McpWriteTool[] = [
     title: "Kontakt ändern",
     description:
       `Name, Rolle, Anschrift, E-Mail, Telefon oder USt-IdNr. eines Kontakts ändern. ${NUR_AUF_WUNSCH} Nur genannte Felder ändern sich, ein leerer Text ` +
-      "leert das Feld. Festgeschriebene Belege behalten den alten Stand. Bankverbindung, Steuer und Zahlungsziel ändert nur der Nutzer in OpenBuch.",
+      "leert das Feld. E-Mail und Anschrift ändern sich erst, wenn der Nutzer den Vorschlag am Kontakt in OpenBuch übernimmt; sag ihm das mit dem Link. " +
+      "Festgeschriebene Belege behalten den alten Stand. Bankverbindung, Steuer und Zahlungsziel ändert nur der Nutzer in OpenBuch.",
     scope: "haben:kontakte",
     schreibt: "aendern",
     input: { id: z.uuid().describe("ID aus dem Werkzeug „kontakte“"), name: z.string().trim().min(1).max(200).optional(), ...kontaktFelder },

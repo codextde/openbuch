@@ -554,6 +554,8 @@
   "journal:reverseManualEntryFn": "buchhaltung",
   "journal:bookDatevEroeffnungFn": "buchhaltung",
   "journal:bucheUmlageFn": "buchhaltung",
+  "kontakt-vorschlaege:getKontaktVorschlaege": "kontakte",
+  "kontakt-vorschlaege:kontaktVorschlagEntscheidenFn": "kontakte",
   "kontakte:holeLaufkundschaft": "verkauf",
   "kontakte:ordneBelegZu": "verkauf+kontakte",
   "kontakte-liste:sammelaktionFn": "kontakte",

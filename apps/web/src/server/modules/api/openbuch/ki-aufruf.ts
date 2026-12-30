@@ -6,7 +6,7 @@ import { apiRequest } from "../ki-entwuerfe.ts";
 import { feldName } from "../ki-entwuerfe-eingabe.ts";
 import { API_ROUTES } from "../routes.ts";
 import type { errorSchema } from "../schemas.ts";
-import { einmalig } from "./wiederholung.ts";
+import { einmalig, istUnbekannt } from "./wiederholung.ts";
 
 /*
  * Aufruf der REST-API aus einem Werkzeug für KI-Assistenten: derselbe Handler mit denselben Prüfungen, dieselbe Spur im
@@ -59,5 +59,7 @@ async function einmalJeKennung({ access }: WriteToolContext, route: string, kenn
   if (!(result instanceof Response) && result.status === 409 && result.headers?.["Retry-After"]) {
     throw new McpError("Derselbe Aufruf läuft gerade noch. Warte einen Moment und sieh nach, ob der Eintrag schon da ist.");
   }
+  if (istUnbekannt(result))
+    throw new McpError("Der erste Aufruf mit dieser Kennung ist abgebrochen. Sieh nach, ob der Eintrag schon da ist; fehlt er, nimm eine neue Kennung.");
   return result;
 }
