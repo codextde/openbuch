@@ -7,6 +7,7 @@ import { openbuchEinladungen, openbuchRechte } from "../../db/openbuch/rechte.ts
 import { requireFreshLogin } from "../../frische-anmeldung.ts";
 import { schreibeRechte } from "../../rechte/schreiben.ts";
 import { gespeicherteRechte } from "../../rechte/sitzung.ts";
+import { siehtUnterlagen } from "./befugnis.ts";
 import { lockLocalAccount, withManagement, ZugangError } from "./verwaltung.ts";
 
 /** Rechte aus einem Formular: Unbekanntes fällt weg, welche Bereiche gelten, entscheidet die Rolle (`rechteLesen`) */
@@ -18,10 +19,10 @@ export const rechteInputSchema = z.object({
   rechte: rechteSchema,
 });
 
-/** Rechte für eine Rolle prüfen: Mitarbeiter ohne ein einziges Recht könnten sich nur anmelden */
-export function rechteFuerRolle(role: Rolle, eingabe: Rechte): Rechte {
+/** Rechte für eine Rolle prüfen: Mitarbeiter ohne ein einziges Recht könnten sich nur anmelden, außer sie sehen die eigenen Unterlagen */
+export function rechteFuerRolle(role: Rolle, eingabe: Rechte, unterlagen = false): Rechte {
   const rechte = rechteLesen(role, eingabe);
-  if (role === "mitarbeiter" && Object.keys(rechte).length === 0) throw new ZugangError("Wähle mindestens ein Recht.");
+  if (role === "mitarbeiter" && !unterlagen && Object.keys(rechte).length === 0) throw new ZugangError("Wähle mindestens ein Recht.");
   return rechte;
 }
 
@@ -34,7 +35,7 @@ const kommtDazu = (alt: Rechte, neu: Rechte) => BEREICH_LISTE.some((bereich) => 
 export async function aendereRechte(actor: { id: string; signedInAt: Date }, eingabe: z.output<typeof rechteInputSchema>): Promise<{ geaendert: boolean }> {
   const { userId, role } = eingabe;
   if (userId === actor.id) throw new ZugangError("Die eigenen Rechte änderst du nicht selbst; das macht ein anderer.");
-  const neu = rechteFuerRolle(role, eingabe.rechte);
+  const neu = rechteFuerRolle(role, eingabe.rechte, await siehtUnterlagen(userId));
   return withManagement(
     actor.id,
     async (tx) => {
@@ -62,7 +63,7 @@ export async function aendereRechte(actor: { id: string; signedInAt: Date }, ein
  * Zieht offene Links zurück: den für das Passwort eines Zugangs oder, wenn jemand, der Zugänge verwaltet, Rechte verliert, alles,
  * was er erzeugt hat. Damit ließe er sonst jemanden mit Rechten herein, die er selbst nicht mehr hat.
  */
-async function zieheZurueck(tx: Tx, wessen: { zugang: string } | { von: string }) {
+export async function zieheZurueck(tx: Tx, wessen: { zugang: string } | { von: string }) {
   const { invitations: i, passwordResetLinks: l } = schema;
   if ("von" in wessen)
     await tx

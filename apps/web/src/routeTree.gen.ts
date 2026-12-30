@@ -39,6 +39,7 @@ import { Route as AppKasseRouteImport } from './routes/_app/kasse'
 import { Route as AppKontenplanRouteImport } from './routes/_app/kontenplan'
 import { Route as AppLastschriftenRouteImport } from './routes/_app/lastschriften'
 import { Route as AppLeistungenRouteImport } from './routes/_app/leistungen'
+import { Route as AppMeineUnterlagenRouteImport } from './routes/_app/meine-unterlagen'
 import { Route as AppPauschalenRouteImport } from './routes/_app/pauschalen'
 import { Route as AppSteuerberatungRouteImport } from './routes/_app/steuerberatung'
 import { Route as AppSvMeldeportalRouteImport } from './routes/_app/sv-meldeportal'
@@ -277,6 +278,8 @@ import { Route as ApiKontaktkontoIdFormatRouteImport } from './routes/api/kontak
 import { Route as ApiLohnAbrechnungIdRouteImport } from './routes/api/lohn/abrechnung.$id'
 import { Route as ApiLohnQuittungIdRouteImport } from './routes/api/lohn/quittung.$id'
 import { Route as ApiLohnbuchungIdDateiRouteImport } from './routes/api/lohnbuchung/$id.$datei'
+import { Route as ApiMeineUnterlagenAbrechnungIdRouteImport } from './routes/api/meine-unterlagen/abrechnung.$id'
+import { Route as ApiMeineUnterlagenBescheinigungJahrRouteImport } from './routes/api/meine-unterlagen/bescheinigung.$jahr'
 import { Route as ApiOssQuartalFormatRouteImport } from './routes/api/oss/$quartal.$format'
 import { Route as ApiOssAufzeichnungenJahrRouteImport } from './routes/api/oss/aufzeichnungen.$jahr'
 import { Route as ApiRechnungIdDateiRouteImport } from './routes/api/rechnung/$id.$datei'
@@ -438,6 +441,11 @@ const AppLastschriftenRoute = AppLastschriftenRouteImport.update({
 const AppLeistungenRoute = AppLeistungenRouteImport.update({
   id: '/leistungen',
   path: '/leistungen',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMeineUnterlagenRoute = AppMeineUnterlagenRouteImport.update({
+  id: '/meine-unterlagen',
+  path: '/meine-unterlagen',
   getParentRoute: () => AppRoute,
 } as any)
 const AppPauschalenRoute = AppPauschalenRouteImport.update({
@@ -1684,6 +1692,18 @@ const ApiLohnbuchungIdDateiRoute = ApiLohnbuchungIdDateiRouteImport.update({
   path: '/api/lohnbuchung/$id/$datei',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiMeineUnterlagenAbrechnungIdRoute =
+  ApiMeineUnterlagenAbrechnungIdRouteImport.update({
+    id: '/api/meine-unterlagen/abrechnung/$id',
+    path: '/api/meine-unterlagen/abrechnung/$id',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiMeineUnterlagenBescheinigungJahrRoute =
+  ApiMeineUnterlagenBescheinigungJahrRouteImport.update({
+    id: '/api/meine-unterlagen/bescheinigung/$jahr',
+    path: '/api/meine-unterlagen/bescheinigung/$jahr',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiOssQuartalFormatRoute = ApiOssQuartalFormatRouteImport.update({
   id: '/api/oss/$quartal/$format',
   path: '/api/oss/$quartal/$format',
@@ -1777,6 +1797,7 @@ export interface FileRoutesByFullPath {
   '/kontenplan': typeof AppKontenplanRoute
   '/lastschriften': typeof AppLastschriftenRoute
   '/leistungen': typeof AppLeistungenRoute
+  '/meine-unterlagen': typeof AppMeineUnterlagenRoute
   '/pauschalen': typeof AppPauschalenRoute
   '/steuerberatung': typeof AppSteuerberatungRoute
   '/sv-meldeportal': typeof AppSvMeldeportalRoute
@@ -2009,6 +2030,8 @@ export interface FileRoutesByFullPath {
   '/api/lohn/abrechnung/$id': typeof ApiLohnAbrechnungIdRoute
   '/api/lohn/quittung/$id': typeof ApiLohnQuittungIdRoute
   '/api/lohnbuchung/$id/$datei': typeof ApiLohnbuchungIdDateiRoute
+  '/api/meine-unterlagen/abrechnung/$id': typeof ApiMeineUnterlagenAbrechnungIdRoute
+  '/api/meine-unterlagen/bescheinigung/$jahr': typeof ApiMeineUnterlagenBescheinigungJahrRoute
   '/api/oss/$quartal/$format': typeof ApiOssQuartalFormatRoute
   '/api/oss/aufzeichnungen/$jahr': typeof ApiOssAufzeichnungenJahrRoute
   '/api/rechnung/$id/$datei': typeof ApiRechnungIdDateiRoute
@@ -2056,6 +2079,7 @@ export interface FileRoutesByTo {
   '/kontenplan': typeof AppKontenplanRoute
   '/lastschriften': typeof AppLastschriftenRoute
   '/leistungen': typeof AppLeistungenRoute
+  '/meine-unterlagen': typeof AppMeineUnterlagenRoute
   '/pauschalen': typeof AppPauschalenRoute
   '/steuerberatung': typeof AppSteuerberatungRoute
   '/sv-meldeportal': typeof AppSvMeldeportalRoute
@@ -2289,6 +2313,8 @@ export interface FileRoutesByTo {
   '/api/lohn/abrechnung/$id': typeof ApiLohnAbrechnungIdRoute
   '/api/lohn/quittung/$id': typeof ApiLohnQuittungIdRoute
   '/api/lohnbuchung/$id/$datei': typeof ApiLohnbuchungIdDateiRoute
+  '/api/meine-unterlagen/abrechnung/$id': typeof ApiMeineUnterlagenAbrechnungIdRoute
+  '/api/meine-unterlagen/bescheinigung/$jahr': typeof ApiMeineUnterlagenBescheinigungJahrRoute
   '/api/oss/$quartal/$format': typeof ApiOssQuartalFormatRoute
   '/api/oss/aufzeichnungen/$jahr': typeof ApiOssAufzeichnungenJahrRoute
   '/api/rechnung/$id/$datei': typeof ApiRechnungIdDateiRoute
@@ -2338,6 +2364,7 @@ export interface FileRoutesById {
   '/_app/kontenplan': typeof AppKontenplanRoute
   '/_app/lastschriften': typeof AppLastschriftenRoute
   '/_app/leistungen': typeof AppLeistungenRoute
+  '/_app/meine-unterlagen': typeof AppMeineUnterlagenRoute
   '/_app/pauschalen': typeof AppPauschalenRoute
   '/_app/steuerberatung': typeof AppSteuerberatungRoute
   '/_app/sv-meldeportal': typeof AppSvMeldeportalRoute
@@ -2571,6 +2598,8 @@ export interface FileRoutesById {
   '/api/lohn/abrechnung/$id': typeof ApiLohnAbrechnungIdRoute
   '/api/lohn/quittung/$id': typeof ApiLohnQuittungIdRoute
   '/api/lohnbuchung/$id/$datei': typeof ApiLohnbuchungIdDateiRoute
+  '/api/meine-unterlagen/abrechnung/$id': typeof ApiMeineUnterlagenAbrechnungIdRoute
+  '/api/meine-unterlagen/bescheinigung/$jahr': typeof ApiMeineUnterlagenBescheinigungJahrRoute
   '/api/oss/$quartal/$format': typeof ApiOssQuartalFormatRoute
   '/api/oss/aufzeichnungen/$jahr': typeof ApiOssAufzeichnungenJahrRoute
   '/api/rechnung/$id/$datei': typeof ApiRechnungIdDateiRoute
@@ -2621,6 +2650,7 @@ export interface FileRouteTypes {
     | '/kontenplan'
     | '/lastschriften'
     | '/leistungen'
+    | '/meine-unterlagen'
     | '/pauschalen'
     | '/steuerberatung'
     | '/sv-meldeportal'
@@ -2853,6 +2883,8 @@ export interface FileRouteTypes {
     | '/api/lohn/abrechnung/$id'
     | '/api/lohn/quittung/$id'
     | '/api/lohnbuchung/$id/$datei'
+    | '/api/meine-unterlagen/abrechnung/$id'
+    | '/api/meine-unterlagen/bescheinigung/$jahr'
     | '/api/oss/$quartal/$format'
     | '/api/oss/aufzeichnungen/$jahr'
     | '/api/rechnung/$id/$datei'
@@ -2900,6 +2932,7 @@ export interface FileRouteTypes {
     | '/kontenplan'
     | '/lastschriften'
     | '/leistungen'
+    | '/meine-unterlagen'
     | '/pauschalen'
     | '/steuerberatung'
     | '/sv-meldeportal'
@@ -3133,6 +3166,8 @@ export interface FileRouteTypes {
     | '/api/lohn/abrechnung/$id'
     | '/api/lohn/quittung/$id'
     | '/api/lohnbuchung/$id/$datei'
+    | '/api/meine-unterlagen/abrechnung/$id'
+    | '/api/meine-unterlagen/bescheinigung/$jahr'
     | '/api/oss/$quartal/$format'
     | '/api/oss/aufzeichnungen/$jahr'
     | '/api/rechnung/$id/$datei'
@@ -3181,6 +3216,7 @@ export interface FileRouteTypes {
     | '/_app/kontenplan'
     | '/_app/lastschriften'
     | '/_app/leistungen'
+    | '/_app/meine-unterlagen'
     | '/_app/pauschalen'
     | '/_app/steuerberatung'
     | '/_app/sv-meldeportal'
@@ -3414,6 +3450,8 @@ export interface FileRouteTypes {
     | '/api/lohn/abrechnung/$id'
     | '/api/lohn/quittung/$id'
     | '/api/lohnbuchung/$id/$datei'
+    | '/api/meine-unterlagen/abrechnung/$id'
+    | '/api/meine-unterlagen/bescheinigung/$jahr'
     | '/api/oss/$quartal/$format'
     | '/api/oss/aufzeichnungen/$jahr'
     | '/api/rechnung/$id/$datei'
@@ -3569,6 +3607,8 @@ export interface RootRouteChildren {
   ApiLohnAbrechnungIdRoute: typeof ApiLohnAbrechnungIdRoute
   ApiLohnQuittungIdRoute: typeof ApiLohnQuittungIdRoute
   ApiLohnbuchungIdDateiRoute: typeof ApiLohnbuchungIdDateiRoute
+  ApiMeineUnterlagenAbrechnungIdRoute: typeof ApiMeineUnterlagenAbrechnungIdRoute
+  ApiMeineUnterlagenBescheinigungJahrRoute: typeof ApiMeineUnterlagenBescheinigungJahrRoute
   ApiOssQuartalFormatRoute: typeof ApiOssQuartalFormatRoute
   ApiOssAufzeichnungenJahrRoute: typeof ApiOssAufzeichnungenJahrRoute
   ApiRechnungIdDateiRoute: typeof ApiRechnungIdDateiRoute
@@ -3792,6 +3832,13 @@ declare module '@tanstack/react-router' {
       path: '/leistungen'
       fullPath: '/leistungen'
       preLoaderRoute: typeof AppLeistungenRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/meine-unterlagen': {
+      id: '/_app/meine-unterlagen'
+      path: '/meine-unterlagen'
+      fullPath: '/meine-unterlagen'
+      preLoaderRoute: typeof AppMeineUnterlagenRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/pauschalen': {
@@ -5460,6 +5507,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiLohnbuchungIdDateiRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/meine-unterlagen/abrechnung/$id': {
+      id: '/api/meine-unterlagen/abrechnung/$id'
+      path: '/api/meine-unterlagen/abrechnung/$id'
+      fullPath: '/api/meine-unterlagen/abrechnung/$id'
+      preLoaderRoute: typeof ApiMeineUnterlagenAbrechnungIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/meine-unterlagen/bescheinigung/$jahr': {
+      id: '/api/meine-unterlagen/bescheinigung/$jahr'
+      path: '/api/meine-unterlagen/bescheinigung/$jahr'
+      fullPath: '/api/meine-unterlagen/bescheinigung/$jahr'
+      preLoaderRoute: typeof ApiMeineUnterlagenBescheinigungJahrRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/oss/$quartal/$format': {
       id: '/api/oss/$quartal/$format'
       path: '/api/oss/$quartal/$format'
@@ -5559,6 +5620,7 @@ interface AppRouteChildren {
   AppKontenplanRoute: typeof AppKontenplanRoute
   AppLastschriftenRoute: typeof AppLastschriftenRoute
   AppLeistungenRoute: typeof AppLeistungenRoute
+  AppMeineUnterlagenRoute: typeof AppMeineUnterlagenRoute
   AppPauschalenRoute: typeof AppPauschalenRoute
   AppSteuerberatungRoute: typeof AppSteuerberatungRoute
   AppSvMeldeportalRoute: typeof AppSvMeldeportalRoute
@@ -5694,6 +5756,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppKontenplanRoute: AppKontenplanRoute,
   AppLastschriftenRoute: AppLastschriftenRoute,
   AppLeistungenRoute: AppLeistungenRoute,
+  AppMeineUnterlagenRoute: AppMeineUnterlagenRoute,
   AppPauschalenRoute: AppPauschalenRoute,
   AppSteuerberatungRoute: AppSteuerberatungRoute,
   AppSvMeldeportalRoute: AppSvMeldeportalRoute,
@@ -5970,6 +6033,9 @@ const rootRouteChildren: RootRouteChildren = {
   ApiLohnAbrechnungIdRoute: ApiLohnAbrechnungIdRoute,
   ApiLohnQuittungIdRoute: ApiLohnQuittungIdRoute,
   ApiLohnbuchungIdDateiRoute: ApiLohnbuchungIdDateiRoute,
+  ApiMeineUnterlagenAbrechnungIdRoute: ApiMeineUnterlagenAbrechnungIdRoute,
+  ApiMeineUnterlagenBescheinigungJahrRoute:
+    ApiMeineUnterlagenBescheinigungJahrRoute,
   ApiOssQuartalFormatRoute: ApiOssQuartalFormatRoute,
   ApiOssAufzeichnungenJahrRoute: ApiOssAufzeichnungenJahrRoute,
   ApiRechnungIdDateiRoute: ApiRechnungIdDateiRoute,

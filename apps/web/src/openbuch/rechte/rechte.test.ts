@@ -145,6 +145,10 @@ describe("Seiten", () => {
     expect(startseiteFuer({ role: "mitarbeiter", rechte: { lohn: "bearbeiten" } })).toBe("/lohn");
     expect(startseiteFuer({ role: "mitarbeiter", rechte: { zugaenge: "bearbeiten" } })).toBe("/einstellungen");
     expect(startseiteFuer({ role: "mitarbeiter", rechte: {} })).toBe("/zugang");
+    // Wer nur die eigenen Abrechnungen sieht, landet dort; mit Rechten bleibt es bei der Arbeit
+    expect(startseiteFuer({ role: "mitarbeiter", rechte: {}, unterlagen: true })).toBe("/meine-unterlagen");
+    expect(startseiteFuer({ role: "mitarbeiter", rechte: { belege: "bearbeiten" }, unterlagen: true })).toBe("/belege");
+    expect(seitenAnsicht({ role: "vertrieb", unterlagen: true }, "/meine-unterlagen")).not.toBeNull();
     for (const { rechte, key } of VORLAGEN)
       expect(seitenAnsicht({ role: "mitarbeiter", rechte }, startseiteFuer({ role: "mitarbeiter", rechte })), key).not.toBeNull();
   });

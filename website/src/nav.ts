@@ -713,6 +713,7 @@ export const nav: Nav = [
           ["lohn-mitarbeiter", "Mitarbeiter anlegen"],
           ["lohn-angestellte", "Angestellte"],
           ["lohn-abrechnung", "Monat abrechnen"],
+          ["meine-unterlagen", "Meine Unterlagen"],
           ["lohn-buchung", "Buchung und Zahlung"],
           ["lohn-steueranmeldung", "Lohnsteuer-Anmeldung"],
           ["lohn-sv", "SV-Meldeportal"],

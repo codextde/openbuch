@@ -158,6 +158,7 @@ async function routes(page: Page): Promise<[string, string | null][]> {
     ["einstellungen-sicherheit", "/einstellungen?bereich=sicherheit"],
     ["steuerberatung", "/steuerberatung"],
     ["zugang", "/zugang"],
+    ["meine-unterlagen", "/meine-unterlagen"],
     ["austausch", "/austausch"],
     // Für jedes Token dieselbe Frage nach der Postleitzahl; mit einem echten Link prüft kundenportal.spec.ts
     ["kundenlink", `/k/p${"x".repeat(43)}`],

@@ -23,8 +23,9 @@ const gueltigBis = new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin",
 export async function ladeEin(
   actor: string,
   { email, nachricht, ersetzt, ...einladung }: z.output<typeof einladungSchema>,
+  unterlagen?: { employeeId: string; bis: string | null },
 ): Promise<{ url: string; expiresAt: Date; gesendetAn: string | null; fehler: string | null }> {
-  const { id, token, expiresAt } = await createInvitation(actor, einladung, new Date(), ersetzt);
+  const { id, token, expiresAt } = await createInvitation(actor, einladung, new Date(), ersetzt, unterlagen);
   const url = seite(`/einladung/${token}`);
   if (!email) return { url, expiresAt, gesendetAn: null, fehler: null };
   const { ok, error } = await schicke(

@@ -2,7 +2,8 @@ import { eq } from "drizzle-orm";
 import { type Rechte, rechteLesen, reicht } from "../../../openbuch/rechte/bereiche.ts";
 import { umfasst } from "../../../openbuch/rechte/umfang.ts";
 import type { Rolle } from "../../../lib/rollen.ts";
-import { schema, type Tx } from "../../db/index.ts";
+import { db, type Db, schema, type Tx } from "../../db/index.ts";
+import { mitarbeiterEinladungen, mitarbeiterZugang } from "../../db/openbuch/mitarbeiter-zugang.ts";
 import { openbuchEinladungen } from "../../db/openbuch/rechte.ts";
 import { UserError } from "../../errors.ts";
 import { gespeicherteRechte } from "../../rechte/sitzung.ts";
@@ -19,11 +20,21 @@ export interface Betrifft {
   vergibt?: { role: Rolle; rechte: Rechte };
 }
 
+/** Wer die eigenen Abrechnungen sieht, sieht Lohndaten: Einen Zugang dazu gibt und verwaltet nur, wer selbst den Lohn sieht */
+export const SIEHT_LOHN = { role: "mitarbeiter", rechte: { lohn: "lesen" } } as const;
+
+/** Ob das Konto mit einem Mitarbeiter verbunden ist, auch nach dem Ende */
+export async function siehtUnterlagen(userId: string, q: Db | Tx = db): Promise<boolean> {
+  const [zeile] = await q.select({ id: mitarbeiterZugang.id }).from(mitarbeiterZugang).where(eq(mitarbeiterZugang.id, userId));
+  return zeile !== undefined;
+}
+
 async function rechteDes(tx: Tx, { konto, einladung, vergibt }: Betrifft): Promise<{ role: Rolle; rechte: Rechte }[]> {
   const ziele = vergibt ? [vergibt] : [];
   if (konto) {
     const [row] = await tx.select({ role: schema.user.role }).from(schema.user).where(eq(schema.user.id, konto));
     if (row?.role) ziele.push({ role: row.role, rechte: await gespeicherteRechte(konto, row.role, tx) });
+    if (await siehtUnterlagen(konto, tx)) ziele.push(SIEHT_LOHN);
   }
   if (einladung) {
     const [row] = await tx
@@ -32,6 +43,8 @@ async function rechteDes(tx: Tx, { konto, einladung, vergibt }: Betrifft): Promi
       .leftJoin(openbuchEinladungen, eq(openbuchEinladungen.id, schema.invitations.id))
       .where(eq(schema.invitations.id, einladung));
     if (row) ziele.push({ role: row.role, rechte: rechteLesen(row.role, row.rechte ?? {}) });
+    const [unterlagen] = await tx.select({ id: mitarbeiterEinladungen.id }).from(mitarbeiterEinladungen).where(eq(mitarbeiterEinladungen.id, einladung));
+    if (unterlagen) ziele.push(SIEHT_LOHN);
   }
   return ziele;
 }
