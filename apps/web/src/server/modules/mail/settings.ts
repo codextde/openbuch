@@ -266,6 +266,11 @@ export async function mailTargetChanged(input: MailSettingsInput): Promise<boole
   );
 }
 
+/** Wohin Kunden antworten: Eine fremde Adresse hier leitet ihre Antworten um, ohne dass sich am Versand etwas zeigt */
+export async function antwortadresseGeaendert(replyTo: string): Promise<boolean> {
+  return ((await loadMailSettings())?.replyTo ?? "") !== replyTo.trim();
+}
+
 export async function saveMailSettings(actor: string, input: MailSettingsInput): Promise<void> {
   if (env().HABEN_MAIL_FROM) throw new MailError(MANAGED);
   const data = mailSettingsSchema.parse(input);

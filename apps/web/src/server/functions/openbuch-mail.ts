@@ -9,6 +9,7 @@ import {
   addMailFile,
   alsVorlageSchema,
   gesendeteMail,
+  loescheAbgelaufeneMails,
   MAX_VERSANDDATEIEN,
   removeVorlagenDatei,
   vorlagenDateien,
@@ -99,6 +100,12 @@ export const getMailVorschau = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(mailVorschauSchema)
   .handler(({ data, context }) => mailVorschau(data, context.user.name));
+
+/** Kopien gesendeter E-Mails nach ihrer Aufbewahrungsfrist; `bis` ist das Jahr, das die Karte gezeigt hat */
+export const deleteAbgelaufeneMails = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.object({ bis: z.int().min(2000).max(2200) }))
+  .handler(({ data, context }) => loescheAbgelaufeneMails(context.user.id, data.bis));
 
 /** Text und Anhänge einer gesendeten E-Mail; „vertrieb“ sieht nur die zu Angeboten, Unterlagen am Kontakt nur, wer Kontakte sehen darf */
 export const getGesendeteMail = createServerFn({ method: "GET" })

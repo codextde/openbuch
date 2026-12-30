@@ -66,5 +66,14 @@ Beide sendest du auf ihrer Seite unter **Per E-Mail**, mit eigener Vorlage und e
 
 - Links ins [Kundenportal](kundenportal.md#links) stehen dort gekürzt; sie öffnen den Beleg ohne Anmeldung.
 - Bei einer gescheiterten E-Mail bleibt der Text, die Dateien nicht.
+- Dateien aus den Unterlagen am Kontakt sieht nur, wer Kontakte sehen darf.
 - E-Mails, die vor dieser Funktion hinausgingen, haben kein **Ansehen**.
 - Die [Steuerberatung](steuerberatung.md) sieht den Verlauf, nicht den Wortlaut.
+
+### Nach sechs Jahren löschen
+
+Sind sechs Jahre nach dem Ende des Versandjahres vorbei, erscheint unter **Einstellungen › E-Mail** die Karte **Alte E-Mails**. Von selbst löscht OpenBuch nichts.
+
+- **Text und Anhänge löschen** entfernt den Wortlaut und die Dateien, die sonst nirgends gebraucht werden. Der Beleg selbst bleibt, ebenso der Verlauf mit Zeitpunkt, Empfänger und Betreff.
+- Warte damit, solange die E-Mails für eine Steuer noch wichtig sind, etwa während einer Betriebsprüfung. So lange läuft die Frist nicht ab (§ 147 Abs. 3 AO).
+- Vor Ablauf der sechs Jahre lehnt auch die Datenbank das Löschen ab.

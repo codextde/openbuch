@@ -11,7 +11,7 @@ import { loadMailSettings } from "./settings.ts";
 import { ablegen, CHECK_INSTANCE, zusammensetzen } from "./ablage.ts";
 import { ladeSignatur, mitSignatur } from "./signatur.ts";
 import { type MailBild, type Sender, type OutgoingMail, transportFor } from "./transport.ts";
-import { mayHaveArrived } from "./unresolved.ts";
+import { MAYBE_ACCEPTED, mayHaveArrived } from "./unresolved.ts";
 import type { Dateiherkunft } from "../../db/openbuch/mail.ts";
 import { inhaltAblegen, inhaltFesthalten, ohneKundenlinks } from "./openbuch/inhalt.ts";
 
@@ -23,6 +23,7 @@ export {
   mailSettingsSchema,
   mailSettingsSummary,
   putMailTemplates,
+  antwortadresseGeaendert,
   mailTargetChanged,
   saveMailSettings,
   saveMailSignature,
@@ -97,8 +98,6 @@ export function mitAbsender<S extends Pick<Sender, "fromAddress" | "fromName" | 
 }
 
 type Versand = { error: string | null; unresolved: boolean; sentFolder: string | null; sentFolderError: string | null };
-
-const MAYBE_ACCEPTED = "Der Mailserver kann die E-Mail trotzdem schon angenommen haben.";
 
 /** Eine Antwort des SMTP-Servers kann Teile eines Zugangs aus der Umgebung enthalten. Sie käme in Protokoll und Oberfläche. */
 function sendError(settings: Sender, error: unknown): string {

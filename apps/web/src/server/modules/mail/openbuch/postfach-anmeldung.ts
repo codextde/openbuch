@@ -72,8 +72,10 @@ const beanspruche = (actor: string, state: string, now: Date) =>
     return null;
   });
 
+type Konto = Pick<Awaited<ReturnType<typeof tauscheCode>>, "address" | "accountId">;
+
 /** Ab jetzt sendet OpenBuch über das Postfach; Absendername, Erinnerungen und Vorlagen aus einem früheren Zugang bleiben */
-async function verbinde(tx: Tx, row: Kontozeile, geheimnis: Postfachgeheimnis, address: string, now: Date) {
+async function verbinde(tx: Tx, row: Kontozeile, geheimnis: Postfachgeheimnis, { address, accountId }: Konto, now: Date) {
   const [vorher] = await tx.select().from(mailAccounts).where(eq(mailAccounts.id, row.id)).for("update");
   // Höchstens eines ist verbunden: War es nicht dieses, dann das andere
   const weg = vorher?.address ? null : await loesePostfach(tx);
@@ -81,7 +83,7 @@ async function verbinde(tx: Tx, row: Kontozeile, geheimnis: Postfachgeheimnis, a
   await tx
     .update(mailAccounts)
     .set({
-      address,
+      ...{ address, accountId },
       fromAddress: vorher?.address === address ? vorher.fromAddress : address,
       ...{ connectedAt: now, revokedAt: null, updatedAt: now, ciphertext: versiegeln(geheimnis) },
     })
@@ -117,11 +119,14 @@ export interface Rueckleitung {
   beschreibung: string;
 }
 
+/** Läuft über den bisherigen Versandweg, bevor ein anderes Konto ihn ersetzt (warneVorPostwechsel im Modul konto) */
+type VorWechsel = (address: string) => Promise<void>;
+
 /** Woran es scheitert, steht danach an der Karte; geworfen wird nur, wenn die Rückleitung zu keiner Anmeldung gehört */
-export async function beendePostfach(actor: string, rueckleitung: Rueckleitung, now = new Date()): Promise<void> {
+export async function beendePostfach(actor: string, rueckleitung: Rueckleitung, now = new Date(), vorWechsel?: VorWechsel): Promise<void> {
   const offen = rueckleitung.state ? await beanspruche(actor, rueckleitung.state, now) : null;
   if (!offen) throw new MailError(ABGELAUFEN);
-  await abschliessen(actor, rueckleitung, offen, now).catch(async (error: unknown) => {
+  await abschliessen(actor, rueckleitung, offen, now, vorWechsel).catch(async (error: unknown) => {
     if (!(error instanceof MailError)) throw error;
     await withActor(actor, (tx) => tx.update(mailAccounts).set({ lastError: error.message }).where(eq(mailAccounts.id, offen.row.id)));
   });
@@ -129,14 +134,23 @@ export async function beendePostfach(actor: string, rueckleitung: Rueckleitung, 
 
 type Offen = NonNullable<Awaited<ReturnType<typeof beanspruche>>>;
 
-async function abschliessen(actor: string, { code, error, beschreibung }: Rueckleitung, { row, geheimnis, verifier }: Offen, now: Date) {
+async function abschliessen(
+  actor: string,
+  { code, error, beschreibung }: Rueckleitung,
+  { row, geheimnis, verifier }: Offen,
+  now: Date,
+  vorWechsel: VorWechsel | undefined,
+) {
   if (error || !code) throw anmeldefehler(row.id, { error, error_description: beschreibung });
   const client = { clientId: row.clientId, clientSecret: geheimnis.clientSecret, tenant: row.tenant };
-  const { address, refreshToken } = await tauscheCode(row.id, client, { code, verifier, redirectUrl: postfachRueckadresse() });
-  const weg = await withActor(actor, (tx) => verbinde(tx, row, { ...geheimnis, refreshToken, tokenAm: now.toISOString() }, address, now));
+  const { refreshToken, ...konto } = await tauscheCode(row.id, client, { code, verifier, redirectUrl: postfachRueckadresse() });
+  // Dieselbe Adresse kann zu einem anderen Konto gehören, etwa nach einem Umzug in ein anderes Verzeichnis
+  const dasselbe = row.accountId === konto.accountId && row.address === konto.address;
+  if (!dasselbe) await vorWechsel?.(konto.address);
+  const weg = await withActor(actor, (tx) => verbinde(tx, row, { ...geheimnis, refreshToken, tokenAm: now.toISOString() }, konto, now));
   await nachDemLoesen(weg);
   // Beim selben Konto gilt die Freigabe weiter, beim anderen endet sie auch dort
-  if (row.address && row.address !== address && geheimnis.refreshToken) await widerrufe(row.id, geheimnis.refreshToken);
+  if (row.accountId && row.accountId !== konto.accountId && geheimnis.refreshToken) await widerrufe(row.id, geheimnis.refreshToken);
 }
 
 /** Für die Karte: der eingetragene Client je Anbieter und die Adresse, die dort als Weiterleitung einzutragen ist */

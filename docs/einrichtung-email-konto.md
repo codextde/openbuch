@@ -44,7 +44,7 @@ Anhänge dürfen zusammen [höchstens 2,5 MB](einrichtung-email-microsoft.md#e-m
 
 Verbinden löst einen früheren Zugang ab. Absendername, Antwortadresse, Erinnerungen, Vorlagen und Signatur bleiben. Der **Absender** ist zuerst die Adresse des Kontos. Eine andere geht nur, wenn das Konto unter ihr senden darf: bei Gmail unter **Senden als**, bei Microsoft mit dem Recht **Senden als**.
 
-Verbinden geht nur in den ersten fünf Minuten nach der Anmeldung in OpenBuch. Clientschlüssel und Zugriff liegen verschlüsselt in der Datenbank und stehen nicht im Änderungsprotokoll.
+Verbinden, trennen und eine andere Antwortadresse eintragen geht nur in den ersten fünf Minuten nach der Anmeldung in OpenBuch. Alle Inhaber bekommen vorher über den bisherigen Zugang eine Nachricht ([Sicherheitshinweise](zugang.md#zweite-adresse-und-sicherheitshinweise)). Clientschlüssel und Zugriff liegen verschlüsselt in der Datenbank und stehen nicht im Änderungsprotokoll.
 
 ## Wenn der Zugriff endet
 

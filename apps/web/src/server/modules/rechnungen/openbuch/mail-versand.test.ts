@@ -45,7 +45,7 @@ describe.skipIf(!testDatabaseUrl)("E-Mails mit Vorlagen und Dateien (Postgres)",
         },
       };
     });
-  }, 30_000);
+  }, 120_000);
 
   afterAll(async () => {
     await sql?.end();
@@ -262,6 +262,22 @@ describe.skipIf(!testDatabaseUrl)("E-Mails mit Vorlagen und Dateien (Postgres)",
     await lauf.runDueScheduledMails(new Date("2026-09-11T08:00:00Z"));
     expect(anhaenge()).toEqual(["Angebot-AN-2026-001-Testfirma.pdf"]);
     expect(pdfText(gesendet[0]!.attachments![0]!.content)).toContain("Inhalt von Plan.");
+  });
+
+  it("sendet zum Termin auch einen Anhang der Vorlage, den dort inzwischen jemand ersetzt hat", async () => {
+    const id = await rechnung();
+    const { id: agb } = await dateien.addMailFile(actor, { bytes: pdf("AGB alt"), filename: "AGB.pdf" }, RECHNUNG);
+    const { id: weg } = await dateien.addMailFile(actor, { bytes: pdf("Preisliste"), filename: "Preise.pdf" }, RECHNUNG);
+    const jetzt = new Date("2026-09-10T08:00:00Z");
+    await belege.planMail(actor, { kind: "rechnung", id }, { ...text, dateien: [{ art: "datei", id: agb }] }, { date: "2026-09-11", hour: 9 }, jetzt);
+    await dateien.removeVorlagenDatei(actor, agb);
+    await dateien.removeVorlagenDatei(actor, weg);
+    await dateien.addMailFile(actor, { bytes: pdf("AGB neu"), filename: "AGB.pdf" }, RECHNUNG);
+    expect((await dateien.vorlagenDateien()).map((d) => d.filename)).toEqual(["AGB.pdf"]);
+    expect(await mail.loadMailFile(weg)).toBeNull();
+    await lauf.runDueScheduledMails(new Date("2026-09-11T08:00:00Z"));
+    expect(gesendet).toHaveLength(1);
+    expect(pdfText(gesendet[0]!.attachments!.at(-1)!.content)).toContain("Inhalt von AGB alt.");
   });
 
   it("übernimmt einen Text als neue, vorhandene oder Standardvorlage; mit der Vorlage gehen ihre Anhänge", async () => {

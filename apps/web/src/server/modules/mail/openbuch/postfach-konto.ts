@@ -64,7 +64,7 @@ export async function loesePostfach(tx: Tx): Promise<{ provider: Postfachanbiete
     .where(eq(mailAccounts.id, row.id));
   return { provider: row.id, address: row.address!, refreshToken };
 }
-const GETRENNT = { address: null, fromAddress: null, connectedAt: null, revokedAt: null };
+const GETRENNT = { address: null, accountId: null, fromAddress: null, connectedAt: null, revokedAt: null };
 
 export async function nachDemLoesen(weg: Awaited<ReturnType<typeof loesePostfach>>): Promise<boolean> {
   zwischenspeicher.clear();

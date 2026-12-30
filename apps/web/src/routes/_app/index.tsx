@@ -323,7 +323,7 @@ function OverviewPage() {
 
       <BelegUploadErgebnis />
 
-      <Sicherheitsmeldungen meldungen={data.sicherheit} />
+      <Sicherheitsmeldungen {...data.sicherheit} />
 
       {data.mode === "simuliert" && vatRequired && elsterHinweise && <EricHinweis />}
 

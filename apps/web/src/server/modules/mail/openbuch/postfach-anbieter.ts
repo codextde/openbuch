@@ -103,12 +103,25 @@ export const erneuereToken = (anbieter: Postfachanbieter, client: Postfachclient
     ...(anbieter === "microsoft" ? { scope: `offline_access ${SENDERECHT.microsoft}` } : {}),
   });
 
-const idTokenSchema = z.object({ email: z.string().optional(), preferred_username: z.string().optional() });
+const idTokenSchema = z.object({
+  email: z.string().optional(),
+  preferred_username: z.string().optional(),
+  sub: z.string().optional(),
+  tid: z.string().optional(),
+  oid: z.string().optional(),
+});
 
-function adresseAus(idToken: string | undefined): string | null {
+/**
+ * Adresse und unveränderliche Kennung des Kontos. Bei Microsoft ist `email` frei änderbar und kann ein fremdes Postfach nennen, der
+ * Anmeldename nicht; dort bestimmen Verzeichnis und Objekt (`tid`, `oid`) das Konto, bei Google `sub`.
+ */
+function kontoAus(anbieter: Postfachanbieter, idToken: string | undefined): { address: string; accountId: string } | null {
   try {
-    const { email, preferred_username } = idTokenSchema.parse(JSON.parse(Buffer.from(idToken!.split(".")[1]!, "base64url").toString("utf8")));
-    return [email, preferred_username].find((wert) => z.email().safeParse(wert).success) ?? null;
+    const { email, preferred_username, sub, tid, oid } = idTokenSchema.parse(JSON.parse(Buffer.from(idToken!.split(".")[1]!, "base64url").toString("utf8")));
+    const adressen = anbieter === "microsoft" ? [preferred_username, email] : [email];
+    const address = adressen.find((wert) => z.email().safeParse(wert).success);
+    const accountId = anbieter === "microsoft" ? tid && oid && `${tid}/${oid}` : sub;
+    return address && accountId ? { address, accountId } : null;
   } catch {
     return null;
   }
@@ -127,9 +140,9 @@ export async function tauscheCode(anbieter: Postfachanbieter, client: Postfachcl
   if (!(scope ?? "").split(" ").some((recht) => recht === SENDERECHT[anbieter] || (anbieter === "microsoft" && recht === "Mail.Send")))
     throw new MailError(`Das Senden ist bei ${name} nicht erlaubt worden. Verbinde noch einmal und lass das Häkchen beim Senden gesetzt.`);
   if (!refresh_token) throw new MailError(`${name} hat keinen dauerhaften Zugriff gegeben. Bitte noch einmal verbinden.`);
-  const address = adresseAus(id_token);
-  if (!address) throw new MailError(`${name} hat keine E-Mail-Adresse zum Konto genannt. Hat das Konto ein Postfach?`);
-  return { refreshToken: refresh_token, address };
+  const konto = kontoAus(anbieter, id_token);
+  if (!konto) throw new MailError(`${name} hat keine E-Mail-Adresse zum Konto genannt. Hat das Konto ein Postfach?`);
+  return { refreshToken: refresh_token, ...konto };
 }
 
 /** Den Zugriff bei Google auch dort beenden; Microsoft bietet das Apps nicht an. Scheitert es, ist er hier trotzdem weg */

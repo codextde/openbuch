@@ -16,6 +16,8 @@ export interface Nachgebaut {
   /** Abweichungen vom Gelingen */
   stoerung: { rechte?: string; code?: string; error?: string; beschreibung?: string; entzogen?: boolean; send?: { status: number; body: string } };
   adresse: string;
+  /** Unveränderliche Kennung des Kontos */
+  kennung: string;
   erneuerungen: number;
   schliessen: () => Promise<void>;
 }
@@ -28,7 +30,7 @@ const idToken = (claims: object) => ["{}", JSON.stringify(claims), ""].map((teil
 export async function starteAnbieter({ port = 0, adresse = "max@firma.example" } = {}): Promise<Nachgebaut> {
   const codes = new Map<string, { challenge: string; redirect: string }>();
   const token = { refresh: "", access: "" };
-  const stand: Omit<Nachgebaut, "url" | "schliessen"> = { gmail: [], graph: [], widerrufen: [], stoerung: {}, adresse, erneuerungen: 0 };
+  const stand: Omit<Nachgebaut, "url" | "schliessen"> = { gmail: [], graph: [], widerrufen: [], stoerung: {}, adresse, kennung: "konto-1", erneuerungen: 0 };
 
   function anmelden(params: URLSearchParams): string {
     const { error, beschreibung = "" } = stand.stoerung;
@@ -65,7 +67,10 @@ export async function starteAnbieter({ port = 0, adresse = "max@firma.example" }
     const scope =
       stand.stoerung.rechte ??
       (google ? "openid email https://www.googleapis.com/auth/gmail.send" : "openid email profile https://graph.microsoft.com/Mail.Send");
-    const claims = google ? { email: stand.adresse } : { preferred_username: stand.adresse };
+    // Bei Microsoft ist `email` nur eine Angabe im Verzeichnis und kann jedem gehören
+    const claims = google
+      ? { email: stand.adresse, sub: stand.kennung }
+      : { preferred_username: stand.adresse, email: "chefin@fremd.example", tid: "verzeichnis-1", oid: stand.kennung };
     return [200, { access_token: token.access, refresh_token: token.refresh, expires_in: 3599, scope, id_token: idToken(claims) }];
   }
 

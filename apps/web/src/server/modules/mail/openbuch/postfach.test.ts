@@ -46,7 +46,7 @@ describe.skipIf(!testDatabaseUrl)("Verbundenes Postfach (Postgres)", () => {
   });
 
   beforeEach(async () => {
-    Object.assign(falsch, { gmail: [], graph: [], widerrufen: [], stoerung: {}, adresse: "max@firma.example", erneuerungen: 0 });
+    Object.assign(falsch, { gmail: [], graph: [], widerrufen: [], stoerung: {}, adresse: "max@firma.example", kennung: "konto-1", erneuerungen: 0 });
     for (const anbieter of ["google", "microsoft"] as const) konto.verwerfeToken(anbieter);
     await leeren(sql)`truncate openbuch_mail_accounts, openbuch_mail_content_files, openbuch_mail_contents, mail_log, mail_settings, company cascade`;
     await sql`insert into company (id, name) values (1, 'Testfirma')`;
@@ -106,6 +106,29 @@ describe.skipIf(!testDatabaseUrl)("Verbundenes Postfach (Postgres)", () => {
     expect(await senden()).toMatchObject({ ok: true });
     expect(falsch.graph).toMatchObject([{ message: { subject: "Rechnung für März", attachments: [{ name: "Rechnung.pdf" }] } }]);
     expect(await sql`select transport from mail_log`).toEqual([{ transport: "graph" }]);
+  });
+
+  it("nimmt bei Microsoft den Anmeldenamen statt der frei wählbaren E-Mail-Angabe und merkt sich das Konto", async () => {
+    await verbinden("microsoft");
+    expect(await zeile()).toMatchObject({ address: "max@firma.example", account_id: "verzeichnis-1/konto-1" });
+    await mail.trennePostfach(actor);
+    expect(await sql`select address, account_id from openbuch_mail_accounts`).toEqual([{ address: null, account_id: null }]);
+  });
+
+  it("behandelt dieselbe Adresse an einem anderen Konto als Wechsel", async () => {
+    const gewarnt: string[] = [];
+    const nochmal = async (provider: Weg) => mail.beendePostfach(actor, await anmelden(provider), HEUTE, async (address) => void gewarnt.push(address));
+    await nochmal("google");
+    expect(gewarnt).toEqual(["max@firma.example"]);
+    await nochmal("google");
+    expect(gewarnt).toHaveLength(1);
+    expect(falsch.widerrufen).toEqual([]);
+    falsch.kennung = "konto-2";
+    await nochmal("google");
+    expect(gewarnt).toHaveLength(2);
+    expect(await zeile()).toMatchObject({ account_id: "konto-2" });
+    // Der Zugriff des alten Kontos endet auch bei Google
+    expect(falsch.widerrufen).toHaveLength(1);
   });
 
   it("hält Clientschlüssel und Tokens nur verschlüsselt fest, auch im Änderungsprotokoll", async () => {

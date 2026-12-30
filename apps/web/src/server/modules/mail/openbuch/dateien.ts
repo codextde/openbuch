@@ -1,5 +1,5 @@
 import { MAIL_TEMPLATE_KINDS, type MailLanguage, type MailTemplateKind } from "@haben/core";
-import { and, asc, eq, inArray, isNotNull, isNull, lt, notInArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, lt, notInArray, type SQL, sql } from "drizzle-orm";
 import { removeFiles, unusedFiles } from "../../../datei-entfernen.ts";
 import { gepruefteDateiAblegen, type HochgeladeneDatei, pdfOderBildPruefen } from "../../../datei-pruefen.ts";
 import { withActor } from "../../../db/actor.ts";
@@ -73,34 +73,32 @@ export async function addMailFile(
   });
 }
 
-/** Nimmt einen Anhang von seiner Vorlage; gesendete E-Mails behalten ihn */
-export async function removeVorlagenDatei(actor: string, id: string): Promise<void> {
-  const unbenutzt = await withActor(actor, async (tx) => {
-    const [weg] = await tx
-      .delete(t)
-      .where(and(eq(t.id, id), isNotNull(t.kind)))
-      .returning({ sha256: t.sha256 });
-    return weg ? unusedFiles(tx, [weg.sha256]) : [];
-  });
-  await removeFiles(unbenutzt);
-}
+/** Ein geplanter Versand nennt die Datei; sie muss bis dahin da sein */
+const geplant = sql`exists (select 1 from ${scheduledMailZusatz} s where s.openbuch_files @> jsonb_build_array(jsonb_build_object('id', ${t.id}::text)))`;
 
-/** Anhänge gelöschter benannter Vorlagen, ohne `benannte` die aller Vorlagen; danach removeFiles mit dem Ergebnis */
-export async function dateienOhneVorlage(tx: Tx, benannte: readonly { id: string }[] | null): Promise<string[]> {
-  const ids = (benannte ?? []).map((v) => v.id);
-  const weg = await tx
-    .delete(t)
-    .where(benannte === null ? isNotNull(t.kind) : and(isNotNull(t.templateId), ids.length > 0 ? notInArray(t.templateId, ids) : undefined))
-    .returning({ sha256: t.sha256 });
+/** Nimmt Anhänge von ihren Vorlagen. Was ein geplanter Versand noch braucht, bleibt als Datei nur für ihn und wird später aufgeräumt */
+async function vonVorlagen(tx: Tx, welche: SQL | undefined): Promise<string[]> {
+  await tx.update(t).set({ kind: null, language: null, templateId: null }).where(and(welche, geplant));
+  const weg = await tx.delete(t).where(welche).returning({ sha256: t.sha256 });
   return unusedFiles(
     tx,
     weg.map((d) => d.sha256),
   );
 }
 
+/** Nimmt einen Anhang von seiner Vorlage; gesendete und geplante E-Mails behalten ihn */
+export async function removeVorlagenDatei(actor: string, id: string): Promise<void> {
+  await removeFiles(await withActor(actor, (tx) => vonVorlagen(tx, and(eq(t.id, id), isNotNull(t.kind)))));
+}
+
+/** Anhänge gelöschter benannter Vorlagen, ohne `benannte` die aller Vorlagen; danach removeFiles mit dem Ergebnis */
+export async function dateienOhneVorlage(tx: Tx, benannte: readonly { id: string }[] | null): Promise<string[]> {
+  const ids = (benannte ?? []).map((v) => v.id);
+  return vonVorlagen(tx, benannte === null ? isNotNull(t.kind) : and(isNotNull(t.templateId), ids.length > 0 ? notInArray(t.templateId, ids) : undefined));
+}
+
 /** Hochgeladenes, das nie hinausging: Nach einem Versand hält die gesendete E-Mail ihre Dateien selbst */
 async function einmaligeAufraeumen(actor: string): Promise<void> {
-  const geplant = sql`exists (select 1 from ${scheduledMailZusatz} s where s.openbuch_files @> jsonb_build_array(jsonb_build_object('id', ${t.id}::text)))`;
   const alt = and(isNull(t.kind), lt(t.createdAt, sql`now() - make_interval(days => ${EINMALIG_TAGE})`), sql`not ${geplant}`);
   if ((await db.$count(t, alt)) === 0) return;
   const unbenutzt = await withActor(actor, async (tx) => {
