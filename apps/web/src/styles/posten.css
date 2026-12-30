@@ -2,4 +2,4 @@
 .posten-info { display: block; font-weight: 400; }
 .report-table td.posten-aktion { text-align: right; }
 .posten-knoepfe { justify-content: flex-start; flex-wrap: wrap; }
-.posten-recht { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+.posten-recht { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }

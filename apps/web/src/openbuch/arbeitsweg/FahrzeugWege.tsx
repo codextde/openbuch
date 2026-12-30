@@ -1,4 +1,4 @@
-import { entfernungspauschale, formatEuro } from "@haben/core";
+import { entfernungspauschale, formatEuro, kalenderjahrZeitraum } from "@haben/core";
 import { Link, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, useState } from "react";
@@ -192,7 +192,7 @@ function Formular({ jahr, heute, f, onFertig }: Props & Fertig) {
     });
   };
   const eingetragen = leseMonate(form).some((m) => m.tage > 0 && m.km > 0);
-  const fertig = heute >= `${jahr}-12-31`;
+  const fertig = heute >= kalenderjahrZeitraum(jahr).bis;
   return (
     <form ref={ref} className="stack" onSubmit={onSubmit} noValidate aria-label={`Wege mit ${f.name}`}>
       <AlleMonate f={f} form={form} setForm={setForm} />

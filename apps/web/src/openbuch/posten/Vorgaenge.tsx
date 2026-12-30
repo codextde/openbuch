@@ -1,4 +1,4 @@
-import { formatDecimal, formatEuro, parseEuro, POSTEN_ARTEN, type PostenTeil } from "@haben/core";
+import { formatDecimal, formatEuro, kalenderjahr, kalenderjahrZeitraum, parseEuro, POSTEN_ARTEN, type PostenTeil } from "@haben/core";
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, type ReactNode, useState } from "react";
@@ -111,7 +111,7 @@ export function EinbehaltDialog({ d, onClose }: { d: PostenDaten; onClose: () =>
 }
 
 /** Seit Jahresbeginn, bei einem jüngeren Posten seit seinem Beginn */
-const zinsbeginn = (beginn: string, heute: string) => [beginn, `${heute.slice(0, 4)}-01-01`].toSorted().at(-1)!;
+const zinsbeginn = (beginn: string, heute: string) => [beginn, kalenderjahrZeitraum(kalenderjahr(heute)).von].toSorted().at(-1)!;
 
 export function ZinsenDialog({ d, onClose }: { d: PostenDaten; onClose: () => void }) {
   const router = useRouter();
