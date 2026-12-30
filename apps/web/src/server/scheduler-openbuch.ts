@@ -16,9 +16,21 @@ export interface ScheduledJob {
 /** Jobs von OpenBuch im Minutentakt; sie laufen neben den stündlichen */
 export const openbuchMinutenjobs = ({
   sicherheitshinweise,
+  runDueBelegordner,
 }: {
   sicherheitshinweise: () => Promise<{ gesendet: number; fehler: string[] }>;
+  runDueBelegordner: () => Promise<{ neu: number; fehler: string[] }>;
 }): ScheduledJob[] => [
+  {
+    task: "receipt_folders",
+    label: "Belegordner",
+    run: async () => {
+      const { neu, fehler } = await runDueBelegordner();
+      if (neu > 0) console.log(`Belegordner: ${neu} Belege übernommen`);
+      for (const meldung of fehler) console.warn(meldung);
+      return fehler.length === 0;
+    },
+  },
   {
     task: "security_mails",
     label: "Sicherheitshinweise",

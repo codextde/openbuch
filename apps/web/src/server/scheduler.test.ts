@@ -62,6 +62,7 @@ vi.mock("./modules/umsatzsteuer/index.ts", () => ({
   runDueUstIdPruefung: jobs.runDueUstIdPruefung,
 }));
 vi.mock("./modules/online-zahlung/index.ts", () => ({ runDueOnlineZahlungen: vi.fn(async () => ({ bezahlt: 0, gebucht: 0, fehler: [] })) }));
+vi.mock("./modules/belegordner/index.ts", () => ({ runDueBelegordner: vi.fn(async () => ({ neu: 0, fehler: [] })) }));
 vi.mock("./modules/shops/index.ts", () => ({ runDueShops: vi.fn(async () => ({ shops: 0, fehler: [] })) }));
 vi.mock("./modules/zahlungsdienstleister/index.ts", () => ({ runDuePspSyncs: vi.fn(async () => ({ added: 0, messages: [], errors: [] })) }));
 vi.mock("./modules/amazon/index.ts", () => ({ runDueAmazonAbruf: jobs.runDueAmazonAbruf }));
@@ -166,8 +167,9 @@ describe("Scheduler", () => {
     }
     const ende = debug.lines.filter((z) => z.level === "debug" && typeof z.durationMs === "number");
     const { JOBS } = await import("./metriken.ts");
-    // Der geplante Versand und die Sicherheitshinweise laufen im eigenen Minutentakt
-    expect(new Set(ende.map((z) => z.component))).toEqual(new Set(JOBS.filter((task) => task !== "scheduled_mails" && task !== "security_mails")));
+    // Der geplante Versand, die Sicherheitshinweise und die Belegordner laufen im eigenen Minutentakt
+    const jedeMinute = ["scheduled_mails", "security_mails", "receipt_folders"];
+    expect(new Set(ende.map((z) => z.component))).toEqual(new Set(JOBS.filter((task) => !jedeMinute.includes(task))));
     // Der Kontoabruf ohne fällige Verbindung hat nichts zu melden, läuft aber sichtbar
     expect(ende.find((z) => z.component === "bank_sync")).toMatchObject({ msg: "Kontoabruf: fertig", ok: true });
     expect(debug.lines.find((z) => z.component === "bank_sync" && z.msg === "Kontoabruf: gestartet")).toBeDefined();

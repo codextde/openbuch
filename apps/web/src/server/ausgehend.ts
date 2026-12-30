@@ -10,6 +10,8 @@ import { UserError } from "./errors.ts";
 
 const GESPERRT = ["0.0.0.0/8", "169.254.0.0/16", "::/128", "fe80::/10"].map(parseNetwork);
 
+const EIGENES_NETZ = ["127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10", "::1/128", "fc00::/7"].map(parseNetwork);
+
 export class ZielGesperrtError extends UserError {}
 
 const verboten = (adresse: string): boolean => {
@@ -21,6 +23,12 @@ async function adressenVon(host: string): Promise<string[]> {
   const adressen = parseIp(host) ? [host] : (await lookup(host, { all: true, verbatim: true })).map((a) => a.address);
   if (adressen.some(verboten)) throw new ZielGesperrtError(`Die Adresse ${host} führt in ein gesperrtes Netz.`);
   return adressen;
+}
+
+/** Ob ein Name nur ins eigene Netz führt; dort ist eine Verbindung ohne Verschlüsselung vertretbar */
+export async function imEigenenNetz(host: string): Promise<boolean> {
+  const adressen = await adressenVon(host).catch(() => []);
+  return adressen.length > 0 && adressen.every((adresse) => EIGENES_NETZ.some((netz) => inNetwork(parseIp(adresse)!, netz)));
 }
 
 /** Wie `fetch`, nur an geprüfte Adressen und ohne Weiterleitungen zu folgen */

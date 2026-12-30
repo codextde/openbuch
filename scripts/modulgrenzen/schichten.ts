@@ -35,6 +35,7 @@ export const SCHICHTEN = [
   "jahresabschluss",
   "bank",
   "belege",
+  "belegordner",
   "sv-meldungen",
   "auswertungen",
   "gewinnermittlung",

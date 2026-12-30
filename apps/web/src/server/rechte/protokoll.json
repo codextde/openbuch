@@ -162,6 +162,7 @@
   "openbuch_beleg_seiten": "exporte",
   "openbuch_beleg_umsatz": "exporte",
   "openbuch_beleg_zahlungsangaben": "exporte",
+  "openbuch_belegordner": "inhaber",
   "openbuch_belegzahlungen": "exporte",
   "openbuch_buchung_dateien": "exporte",
   "openbuch_datev_buchungstexte": "exporte",

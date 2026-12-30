@@ -13,6 +13,7 @@ import { recordJobRun } from "./metriken.ts";
 import { openbuchJobs, openbuchMinutenjobs, type ScheduledJob } from "./scheduler-openbuch.ts";
 import { abgelaufeneUploadsEntfernen } from "./teil-upload.ts";
 import { applyPublishedRates, belegBezahltMelden, runDueDauerbelege, runDueDauereinnahmen, runDueInboxFetch } from "./modules/belege/index.ts";
+import { runDueBelegordner } from "./modules/belegordner/index.ts";
 import { runDueTextebene } from "./modules/textebene/index.ts";
 import { runDueExchangeRates } from "./modules/stammdaten/index.ts";
 import { runDueFristenMails, runDuePostfachFetch } from "./modules/finanzamt/index.ts";
@@ -390,7 +391,7 @@ export function startScheduler(): void {
   setTimeout(() => void runScheduledJobs(), 30_000).unref();
   setInterval(() => void runScheduledJobs(), HOUR).unref();
   everyMinute(SCHEDULED_MAILS);
-  for (const job of openbuchMinutenjobs({ sicherheitshinweise })) everyMinute(job);
+  for (const job of openbuchMinutenjobs({ sicherheitshinweise, runDueBelegordner })) everyMinute(job);
   // Webhooks in eigenem Takt (15 Sekunden), damit ein langsamer Empfänger die Buchhaltungsjobs nicht aufhält
   zustellerStarten(() => Promise.all([bezahltMelden(), zahlungMelden(), belegBezahltMelden(), onlineZahlungenAufraeumen()]));
 }

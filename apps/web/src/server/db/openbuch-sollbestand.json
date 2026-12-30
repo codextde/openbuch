@@ -183,6 +183,20 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_belegordner",
+        "name": "openbuch_belegordner_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_belegordner_audit AFTER INSERT OR DELETE OR UPDATE OF name, adresse, benutzer, ciphertext, ziel, aktiv ON public.openbuch_belegordner FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_belegordner",
+        "name": "openbuch_belegordner_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_belegordner_no_truncate BEFORE TRUNCATE ON public.openbuch_belegordner FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_belegzahlungen",
         "name": "openbuch_belegzahlungen_append_only",
         "enabled": "O",
