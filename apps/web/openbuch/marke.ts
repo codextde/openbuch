@@ -9,6 +9,7 @@ export const PRODUKT = "OpenBuch";
 const ALLEIN = [
   "components/MailCard.tsx",
   "components/MarkenAbsenderCard.tsx",
+  "components/NavMenu.tsx",
   "components/SettingsNav.tsx",
   "lib/produktname.ts",
   "server/auth.ts",

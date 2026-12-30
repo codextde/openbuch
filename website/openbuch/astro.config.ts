@@ -7,6 +7,7 @@ import { symbols } from "../src/symbols.ts";
 import { fusszeile } from "./fusszeile.ts";
 import { MODUS_UEBERNEHMEN } from "./modus.ts";
 import { hilfeNav } from "./nav.ts";
+import { SUCHFELD_BENENNEN } from "./suchfeld.ts";
 import { symbole } from "./symbole.ts";
 
 export default {
@@ -27,11 +28,18 @@ export default {
     files: ["assets/**"],
     pictures: "*.png",
     docsLink: false,
+    llms: {
+      intro:
+        "OpenBuch ist eine Open-Source-Buchhaltung zum Selbst-Betreiben, aufgebaut auf Haben by Tristan Teufel. Die Hilfe ist auf Deutsch. Jede Seite gibt es auch als Markdown: dieselbe Adresse mit .md statt .html.",
+    },
     starlight: {
       logo: { src: "../quelle/assets/icon.svg" },
       favicon: "/assets/icon.svg",
       lastUpdated: false,
-      head: [{ tag: "script", content: MODUS_UEBERNEHMEN }],
+      head: [
+        { tag: "script", content: MODUS_UEBERNEHMEN },
+        { tag: "script", content: SUCHFELD_BENENNEN },
+      ],
       expressiveCode: { shiki: { langAlias: { caddy: "nginx" } } },
       components: {
         SocialIcons: "./src/components/ZurApp.astro",

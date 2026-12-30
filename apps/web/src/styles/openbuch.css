@@ -269,3 +269,6 @@
   .artikel-zeile > .artikel-wert.leer { display: none; }
   .artikel-zeile > .artikel-aktionen { grid-column: 3; grid-row: 1; }
 }
+
+/* Schnellsuche: ohne Betrag und Status steht der Text über deren Spalten, sonst bricht die Beschreibung einer Hilfeseite auf halber Breite um */
+.cmd-option:not(:has(> .cmd-option-facts)) > .cmd-option-text { grid-column: 2 / -2; }

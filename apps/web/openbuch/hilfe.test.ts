@@ -4,6 +4,9 @@ import { describe, expect, it } from "vitest";
 import { hilfeNav, seitenIm } from "../../../website/openbuch/nav.ts";
 import { hilfeSeiten, seiteFuerHilfe } from "../../../website/openbuch/quelle.ts";
 import { hilfeUmbenennen } from "../../../website/openbuch/umbenennen.ts";
+import { HILFE_JE_BEREICH, HILFE_JE_SEITE, hilfeSeiteZu } from "../src/openbuch/hilfe/ziele.ts";
+import { SEITEN } from "../src/openbuch/rechte/seiten.ts";
+import { settingsAreas } from "../src/lib/settings-areas.ts";
 import { dateienIn, DOCS, linkProblem, linksIn, originalNav, WURZEL } from "./hilfe-pruefung.ts";
 
 const seiten = hilfeSeiten(DOCS).map(({ quelle, seite }) => ({ quelle, seite: seite.replace(/\.md$/, ""), text: readFileSync(join(DOCS, quelle), "utf8") }));
@@ -40,6 +43,19 @@ describe("Hilfe aus docs/ (website/openbuch)", () => {
       ({ quelle, text }) => programm.test(seiteFuerHilfe(quelle, text)) && !seiteFuerHilfe(quelle, text).includes("Seite aus dem Projekt Haben"),
     );
     expect(falsch.map(({ quelle }) => quelle)).toEqual([]);
+  });
+});
+
+describe("Hilfe zu dieser Seite (src/openbuch/hilfe/ziele.ts)", () => {
+  it("kennt jede Seite der App und jeden Bereich der Einstellungen", () => {
+    expect(Object.keys(SEITEN).filter((seite) => !hilfeSeiteZu(seite))).toEqual([]);
+    const bereiche = [...settingsAreas(false), ...settingsAreas(true)].map(({ id }) => id);
+    expect(bereiche.filter((bereich) => !HILFE_JE_BEREICH[bereich])).toEqual([]);
+  });
+
+  it("führt nur auf vorhandene Seiten und Abschnitte", () => {
+    const ziele = [...Object.values(HILFE_JE_SEITE), ...Object.values(HILFE_JE_BEREICH)];
+    expect(ziele.flatMap((ziel) => linkProblem(ziel) ?? [])).toEqual([]);
   });
 });
 

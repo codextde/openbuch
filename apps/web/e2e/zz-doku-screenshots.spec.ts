@@ -23,7 +23,7 @@ import { gehe, mitServerAufrufen, warteAufHydrierung, warteAufSeite } from "./wa
 test.describe.configure({ mode: "serial" });
 test.skip(!process.env.DOKU_SCREENSHOTS, "nur für bun run docs:screenshots");
 
-const DOCS = "../../docs";
+const DOCS = process.env.DOKU_BILDER ?? "../../docs";
 const DESKTOP = { width: 1440, height: 900 };
 const MOBIL = { width: 390, height: 844 };
 

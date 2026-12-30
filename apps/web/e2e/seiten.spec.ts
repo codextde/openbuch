@@ -208,7 +208,7 @@ for (let teil = 0; teil < TEILE_COUNT; teil++) {
       await warteAufHydrierung(page);
       await page.getByRole("button", { name: "Menü" }).click();
       await expect(page.getByRole("link", { name: "Konten" })).toBeVisible();
-      await expect(page.getByRole("link", { name: "Dokumentation" })).toHaveAttribute("href", "https://haben.app/");
+      await expect(page.getByRole("link", { name: "Hilfe zu dieser Seite" })).toHaveAttribute("href", "/hilfe/uebersicht-karten.html");
       await page.getByRole("link", { name: "Konten" }).click();
       await page.waitForURL(/\/konten/);
       await expect(page.getByRole("link", { name: "Einstellungen" })).toBeHidden();
