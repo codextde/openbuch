@@ -20,7 +20,7 @@ Die Sätze nennt die Kasse auf ihrer Seite für Arbeitgeber. Zusatzbeiträge ste
 ## Umlagen U1 und U2
 
 - **U2** (Mutterschaft) zahlt jeder Arbeitgeber.
-- **U1** (Entgeltfortzahlung bei Krankheit) zahlen Arbeitgeber mit in der Regel höchstens 30 Beschäftigten (§ 1 Abs. 1 AAG). Maßgeblich ist das Vorjahr: Mindestens acht Monate lang darf die Zahl nicht über 30 gelegen haben (§ 3 Abs. 1 AAG).
+- **U1** (Entgeltfortzahlung bei Krankheit) zahlen Arbeitgeber mit in der Regel höchstens 30 Beschäftigten (§ 1 Abs. 1 AAG). Maßgeblich ist das Vorjahr: Mindestens acht Monate lang darf die Zahl nicht über 30 gelegen haben, bei einem Betrieb ohne volles Vorjahr in mehr als der Hälfte seiner Monate (§ 3 Abs. 1 AAG).
 
 Teilzeit zählt bis 10 Wochenstunden mit 0,25, bis 20 mit 0,5 und bis 30 mit 0,75. Auszubildende und schwerbehinderte Menschen zählen nicht mit; OpenBuch kennt diese Merkmale nicht und zählt sie mit.
 
@@ -38,4 +38,4 @@ Beiträge sind am drittletzten Bankarbeitstag in voraussichtlicher Höhe fällig
 
 Der Nachweis sagt, für wen geschätzt ist und woraus.
 
-Weicht die festgeschriebene Abrechnung vom abgegebenen Nachweis ab, steckt der **Unterschied** im nächsten Nachweis, je Beitragsgruppe. Überzahltes zieht OpenBuch dort ab. Voraussetzung ist, dass du die Abgabe [vermerkt](lohn-sv.md#abgabe-vermerken) hast und alle Personen des Monats festgeschrieben sind. Du kannst stattdessen den alten Nachweis stornieren und neu abgeben.
+Weicht die festgeschriebene Abrechnung vom abgegebenen Nachweis ab, steckt der **Unterschied** im nächsten Nachweis, je Beitragsgruppe. Überzahltes zieht OpenBuch dort ab. Voraussetzung ist, dass du die Abgabe [vermerkt](lohn-sv.md#abgabe-vermerken) hast und alle Personen der abgegebenen Monate festgeschrieben sind; so lange nennt der Nachweis die offenen Monate und enthält keinen Unterschied. Du kannst stattdessen den alten Nachweis stornieren und neu abgeben.

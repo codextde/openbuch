@@ -9,6 +9,7 @@ import {
   type Einzugsstelle,
   einzugsstelle,
   kalenderjahr,
+  maerzklauselTeile,
   meldungen,
   monatsgrenzen,
   monatsname,
@@ -128,27 +129,44 @@ function nochOffen(d: ListenDaten, jahr: number, monat: number) {
 
 const bei = (stelle: Einzugsstelle) => (p: SvPerson) => einzugsstelle(p)?.betriebsnummer === stelle.betriebsnummer;
 
-/** Abgegebene Monate einer Einzugsstelle vor dem Monat, soweit sie ganz abgerechnet sind; für die übrigen steht der Unterschied noch nicht fest */
-function abgegebeneMonate(d: ListenDaten, stelle: Einzugsstelle, jahr: number, monat: number): AbgegebenerMonat[] {
-  return [...d.abgegeben].flatMap(([gegenstand, abgegeben]) => {
-    const m = /^beitragsnachweis:(\d{4})-(\d{2}):(.*)$/.exec(gegenstand);
-    if (!m || m[3] !== stelle.betriebsnummer) return [];
-    const [j, mo] = [Number(m[1]), Number(m[2])];
-    if (nummer(j, mo) >= nummer(jahr, monat) || nochOffen(d, j, mo).some((x) => bei(stelle)(x.person))) return [];
-    const abrechnungen = d.abrechnungen.filter((a) => a.jahr === j && a.monat === mo && bei(stelle)(a.person));
-    return [{ jahr: j, monat: mo, abgegeben, abrechnungen }];
+/** Abrechnungen mit der Einzugsstelle, die ihre Beiträge bekommt: Nach der Märzklausel ist das für einen Teil die Kasse vom Dezember */
+const jeEinzugsstelle = <T extends ListenDaten["abrechnungen"][number]>(d: ListenDaten, abrechnungen: readonly T[]): T[] =>
+  abrechnungen.flatMap((a) => {
+    const m = d.mitarbeiter.find((x) => x.id === a.employeeId);
+    return m && a.sv.einmalig?.vorjahr ? maerzklauselTeile(a, m.imMonat(a.sv.einmalig.vorjahr, 12)) : [a];
   });
+
+/** Ob für den Monat noch Beiträge an die Einzugsstelle kommen können, bis März auch über die Kasse vom Dezember */
+const erwartet = (d: ListenDaten, stelle: Einzugsstelle, jahr: number, monat: number): boolean =>
+  nochOffen(d, jahr, monat).some(
+    ({ id, person }) => bei(stelle)(person) || (monat <= 3 && d.mitarbeiter.some((m) => m.id === id && bei(stelle)(m.imMonat(jahr - 1, 12)))),
+  );
+
+/**
+ * Abgegebene Monate einer Einzugsstelle vor dem Monat. Jeder Nachweis enthält schon den Unterschied der Monate davor, der
+ * Unterschied steht deshalb erst fest, wenn alle abgerechnet sind; bis dahin nennt `offen` die übrigen.
+ */
+function vormonate(d: ListenDaten, stelle: Einzugsstelle, jahr: number, monat: number) {
+  const alle = [...d.abgegeben].flatMap(([gegenstand, abgegeben]) => {
+    const m = /^beitragsnachweis:(\d{4})-(\d{2}):(.*)$/.exec(gegenstand);
+    const [j, mo] = [Number(m?.[1]), Number(m?.[2])];
+    return m?.[3] === stelle.betriebsnummer && nummer(j, mo) < nummer(jahr, monat) ? [{ jahr: j, monat: mo, abgegeben }] : [];
+  });
+  const offen = alle.filter((m) => erwartet(d, stelle, m.jahr, m.monat)).sort((a, b) => nummer(a.jahr, a.monat) - nummer(b.jahr, b.monat));
+  if (offen.length > 0) return { offen, unterschied: {} };
+  const abrechnungen = jeEinzugsstelle(d, d.abrechnungen).filter((a) => bei(stelle)(a.person));
+  const monate: AbgegebenerMonat[] = alle.map((m) => ({ ...m, abrechnungen: abrechnungen.filter((a) => a.jahr === m.jahr && a.monat === m.monat) }));
+  return { offen, unterschied: unterschiedVormonate(stelle, monate) };
 }
 
 /** Kasse, bei der im Vormonat zuletzt jemand versichert war: Ein Unterschied aus dieser Zeit braucht noch einen Nachweis */
 function mitRest(d: ListenDaten, jahr: number, monat: number): Einzugsstelle[] {
   const vor = nummer(jahr, monat) - 1;
-  return d.abrechnungen
-    .filter((a) => nummer(a.jahr, a.monat) === vor)
-    .flatMap((a) => {
-      const stelle = einzugsstelle(a.person);
-      return stelle && Object.keys(unterschiedVormonate(stelle, abgegebeneMonate(d, stelle, jahr, monat))).length > 0 ? [stelle] : [];
-    });
+  const abrechnungen = d.abrechnungen.filter((a) => nummer(a.jahr, a.monat) === vor);
+  return jeEinzugsstelle(d, abrechnungen).flatMap((a) => {
+    const stelle = einzugsstelle(a.person);
+    return stelle && Object.keys(vormonate(d, stelle, jahr, monat).unterschied).length > 0 ? [stelle] : [];
+  });
 }
 
 /**
@@ -160,24 +178,33 @@ function mitRest(d: ListenDaten, jahr: number, monat: number): Einzugsstelle[] {
  * Beschäftigung ruht oder jemand anderes abrechnet, haben hier keinen Beitragsnachweis.
  */
 export function beitragsnachweiseImMonat(d: ListenDaten, jahr: number, monat: number, schaetzung: readonly Beitragsschaetzung[] = []): Beitragsnachweis[] {
-  const abrechnungen = d.abrechnungen.filter((a) => a.jahr === jahr && a.monat === monat);
+  const abrechnungen = jeEinzugsstelle(
+    d,
+    d.abrechnungen.filter((a) => a.jahr === jahr && a.monat === monat),
+  );
   const beschaeftigt = nochOffen(d, jahr, monat);
+  const geschaetzteAbrechnungen = jeEinzugsstelle(
+    d,
+    schaetzung.flatMap((s) => (s.abrechnung && beschaeftigt.some((m) => m.id === s.employeeId) ? [{ ...s.abrechnung, employeeId: s.employeeId }] : [])),
+  );
   const stellen = new Map<string, Einzugsstelle>();
-  for (const stelle of [...[...abrechnungen, ...beschaeftigt].map((a) => einzugsstelle(a.person)), ...mitRest(d, jahr, monat)]) {
+  for (const stelle of [...[...abrechnungen, ...beschaeftigt, ...geschaetzteAbrechnungen].map((a) => einzugsstelle(a.person)), ...mitRest(d, jahr, monat)]) {
     if (stelle && !stellen.has(stelle.betriebsnummer)) stellen.set(stelle.betriebsnummer, stelle);
   }
   return [...stellen.values()].map((stelle) => {
     const offen = beschaeftigt.filter((m) => bei(stelle)(m.person));
-    const geschaetzt = offen.flatMap((m) => schaetzung.find((s) => s.employeeId === m.id)?.abrechnung ?? []).filter((a) => bei(stelle)(a.person));
-    const nummern = new Set(geschaetzt.map((a) => a.person.personalnummer));
+    const geschaetzt = geschaetzteAbrechnungen.filter((a) => bei(stelle)(a.person));
+    const mitSchaetzung = new Set(geschaetzt.map((a) => a.employeeId));
+    const davor = vormonate(d, stelle, jahr, monat);
     return beitragsnachweis({
       jahr,
       monat,
       einzugsstelle: stelle,
       abrechnungen: abrechnungen.filter((a) => bei(stelle)(a.person)),
       geschaetzt,
-      ohneAbrechnung: offen.filter((m) => !nummern.has(m.person.personalnummer)).map((m) => nameVon(m.person)),
-      vormonate: unterschiedVormonate(stelle, abgegebeneMonate(d, stelle, jahr, monat)),
+      ohneAbrechnung: offen.filter((m) => !mitSchaetzung.has(m.id)).map((m) => nameVon(m.person)),
+      vormonate: davor.unterschied,
+      offeneVormonate: davor.offen,
       steuernummer: d.steuernummer,
     });
   });

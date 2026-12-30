@@ -1,4 +1,4 @@
-import { monatsgrenzen } from "../lohnabrechnung/index.ts";
+import { monatsgrenzen, monatsname } from "../lohnabrechnung/index.ts";
 import type { Cents } from "../money.ts";
 import type { SvAnteile } from "../sozialversicherung/index.ts";
 import { type Beitragstermine, beitragstermine } from "./termine.ts";
@@ -286,6 +286,8 @@ export interface BeitragsnachweisEingabe {
   ohneAbrechnung: string[];
   /** Unterschied aus den Vormonaten je Zeile, aus `unterschiedVormonate` */
   vormonate?: Zeilenbetraege;
+  /** Abgegebene Vormonate, die noch nicht für alle festgeschrieben sind; solange bleibt der ganze Unterschied offen */
+  offeneVormonate?: readonly { jahr: number; monat: number }[];
   /** Steuernummer des Arbeitgebers, für die Pauschsteuer im Minijob */
   steuernummer: string;
 }
@@ -306,6 +308,17 @@ function nachweisHinweise(e: BeitragsnachweisEingabe, unterschied: Cents): strin
           `Voraussichtliche Beiträge (§ 23 Abs. 1 SGB IV), noch nicht festgeschrieben: ${geschaetzt.map((g) => `${nameVon(g)} ${SCHAETZUNG_GRUNDLAGEN[g.grundlage]}`).join(", ")}. Was die Abrechnung daran ändert, kommt in den nächsten Nachweis.`,
         ]
       : []),
+    ...(e.offeneVormonate?.length
+      ? [
+          `Der Unterschied aus den Vormonaten fehlt noch: ${e.offeneVormonate.map((m) => monatsname(m.jahr, m.monat)).join(", ")} ${e.offeneVormonate.length === 1 ? "ist" : "sind"} abgegeben, aber nicht für alle festgeschrieben. Danach steht er im nächsten Nachweis.`,
+        ]
+      : []),
+    ...alle
+      .filter((a) => a.sv.einmalig?.vorjahr)
+      .map(
+        (a) =>
+          `${nameVon(a)}: Beiträge aus einer Einmalzahlung, die nach der Märzklausel zum Dezember ${a.sv.einmalig!.vorjahr} gehört (§ 23a Abs. 4 SGB IV), stehen hier, bei der Kasse vom Dezember.`,
+      ),
     ...(unterschied < 0
       ? [
           "Das Guthaben aus den Vormonaten ist abgezogen. Die Kasse nimmt eine Verrechnung nur in den Fristen der Gemeinsamen Grundsätze an; bei einem alten oder hohen Guthaben frag vorher dort nach.",
