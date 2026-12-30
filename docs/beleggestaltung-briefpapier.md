@@ -36,7 +36,7 @@ Hat dein Briefbogen rechts oder links einen bedruckten Streifen, etwa mit den Fi
 Logo, Positionen, Summen, Texte und Fußzeile stehen dann schmaler daneben. Leer bleiben es 25 mm links und 20 mm rechts.
 
 - Gemessen wird von der Blattkante, in ganzen Millimetern. Ist dein Streifen rechts 50 mm breit, bleibt mit 55 mm Rand etwas Abstand.
-- Je Rand links und rechts sind es mindestens 10 mm, für den Inhalt müssen 125 mm bleiben. Unter dem Feld steht, was geht; anderes speichert Haben nicht, und die Vorschau zeigt so lange die üblichen Ränder.
+- Je Rand links und rechts sind es mindestens 10 mm, für den Inhalt müssen 125 mm bleiben. Unter dem Feld steht, was geht; anderes speichert OpenBuch nicht, und die Vorschau zeigt so lange die üblichen Ränder.
 - Das Anschriftfeld bleibt an seiner Stelle, damit es ins Fenster des Umschlags passt: 20 bis 105 mm von links, 45 bis 90 mm von oben.
 
     Hat die Anschrift mehr als sechs Zeilen, etwa weil ein langer Name umbricht, rückt sie im Feld nach oben. Ein Streifen links, der breiter als 20 mm ist, muss dort unterbrochen sein.

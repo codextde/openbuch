@@ -33,7 +33,7 @@ vi.mock("../../auth.ts", () => ({
   auth: () => ({
     api: {
       getSession: async () => ({
-        session: { createdAt: new Date() },
+        session: { id: "sitzung", createdAt: new Date() },
         user: { id: "konto", name: "Konto", email: "konto@example.com", role: session.role },
       }),
     },
