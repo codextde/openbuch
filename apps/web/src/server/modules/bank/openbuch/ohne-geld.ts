@@ -163,7 +163,7 @@ export async function verrechnen(actor: string, raw: z.input<typeof verrechnungS
     const hoechstens = Math.min(rechnung.offen, -guthaben.offen);
     if (betrag > hoechstens) throw new BankError(`Mehr als ${formatEuro(hoechstens)} lassen sich nicht verrechnen; der Rest bleibt offen.`);
     // Aufrechnen lässt sich erst, wenn es beide Forderungen gibt (§ 387 BGB)
-    const fruehestens = rechnung.issueDate > guthaben.issueDate ? rechnung.issueDate : guthaben.issueDate;
+    const fruehestens = [rechnung.issueDate, guthaben.issueDate].sort()[1]!;
     if (datum < fruehestens) throw new BankError(`Verrechnen geht frühestens am ${formatDate(fruehestens)}, dem Datum des jüngeren Belegs.`);
     const seite = (von: OffenerBeleg, mit: OffenerBeleg) => ({
       counterpartyName: `Verrechnet mit ${mit.number}`,
@@ -196,7 +196,7 @@ export async function bauabzugBuchen(actor: string, raw: z.input<typeof zahlungS
   await withActor(actor, async (tx) => {
     if (!(await beginne(tx, BAUABZUGSKONTO, input.id, [input.invoiceId]))) return;
     const beleg = await offenerBeleg(input.invoiceId, tx);
-    if (!beleg || beleg.kind !== "rechnung" || beleg.offen <= 0) throw new BankError("Die Rechnung ist nicht offen.");
+    if (beleg?.kind !== "rechnung" || beleg.offen <= 0) throw new BankError("Die Rechnung ist nicht offen.");
     if (input.betrag > beleg.offen) throw new BankError("Der Betrag ist höher als der offene Betrag der Rechnung.");
     await bucheOhneBank(tx, actor, BAUABZUGSKONTO, input, {
       amount: input.betrag,

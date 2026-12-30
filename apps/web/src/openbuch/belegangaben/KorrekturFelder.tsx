@@ -24,7 +24,6 @@ export function BetroffeneRechnungen({ value, error, onChange }: { value: Betrof
     >
       <div className="stack" style={{ gap: 8 }}>
         {value.map((rechnung, index) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: Die Zeilen haben keine eigene Kennung und werden nicht umsortiert
           <div key={index} className="form-row cols-3" style={{ alignItems: "end" }}>
             <Field label={`Nummer ${index + 1}`}>
               {(control) => <input {...control} value={rechnung.number} maxLength={50} onChange={(e) => setze(index, { number: e.target.value })} />}
