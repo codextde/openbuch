@@ -1,3 +1,4 @@
+import { alteAdressenLoeschen } from "./anmeldung-geraet.ts";
 import type { Job } from "./metriken.ts";
 
 /**
@@ -10,14 +11,33 @@ export interface ScheduledJob {
   run: () => Promise<boolean>;
 }
 
+/** Jobs von OpenBuch im Minutentakt; sie laufen neben den stündlichen */
+export const openbuchMinutenjobs = ({
+  sicherheitshinweise,
+}: {
+  sicherheitshinweise: () => Promise<{ gesendet: number; fehler: string[] }>;
+}): ScheduledJob[] => [
+  {
+    task: "security_mails",
+    label: "Sicherheitshinweise",
+    run: async () => {
+      const { gesendet, fehler } = await sicherheitshinweise();
+      if (gesendet > 0) console.log(`Sicherheitshinweise: ${gesendet} gesendet`);
+      for (const meldung of fehler) console.warn(meldung);
+      return fehler.length === 0;
+    },
+  },
+];
+
 interface Module {
   raeumeAuf: () => Promise<void>;
   meldeGeld: () => Promise<void>;
+  versendeAusstehende: () => Promise<{ gesendet: number; fehler: string[] }>;
   runDueOnlineZahlungen: () => Promise<{ bezahlt: number; gebucht: number; fehler: string[] }>;
 }
 
 /** Stündliche Jobs von OpenBuch, nach denen von Haben; scheduler.ts reicht die Module herein */
-export const openbuchJobs = ({ runDueOnlineZahlungen, raeumeAuf, meldeGeld }: Module): ScheduledJob[] => [
+export const openbuchJobs = ({ versendeAusstehende, runDueOnlineZahlungen, raeumeAuf, meldeGeld }: Module): ScheduledJob[] => [
   {
     // Die Umsätze der Zahlungsdienstleister sind da schon abgerufen (psp_sync), bezahlte Rechnungen werden gleich gebucht
     task: "online_payments",
@@ -43,6 +63,25 @@ export const openbuchJobs = ({ runDueOnlineZahlungen, raeumeAuf, meldeGeld }: Mo
     label: "Alte Benachrichtigungen",
     run: async () => {
       await raeumeAuf();
+      return true;
+    },
+  },
+  {
+    task: "exchange_mails",
+    label: "E-Mails zum Austausch",
+    run: async () => {
+      const { gesendet, fehler } = await versendeAusstehende();
+      if (gesendet > 0) console.log(`E-Mails zum Austausch: ${gesendet} gesendet`);
+      for (const meldung of fehler) console.warn(meldung);
+      return fehler.length === 0;
+    },
+  },
+  {
+    task: "login_addresses",
+    label: "IP-Adressen der Anmeldungen",
+    run: async () => {
+      const geloescht = await alteAdressenLoeschen();
+      if (geloescht > 0) console.log(`IP-Adressen der Anmeldungen: ${geloescht} nach Ablauf der Frist gelöscht`);
       return true;
     },
   },

@@ -1,6 +1,7 @@
 import { addDays, guvArt, resolveOwnAccount, type Cents, type Kontenrahmen } from "@haben/core";
 import { and, asc, desc, eq, gte, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { schema, type Db, type Tx } from "../../db/index.ts";
+import { buchungstext } from "../../rechte/sicht.ts";
 import { loadOwnAccountParents } from "../eigene-konten/index.ts";
 
 /*
@@ -104,7 +105,7 @@ export async function gruppenBuchungen(von: string, bis: string, passende: GuvZe
     .offset((seite - 1) * EINTRAEGE_JE_SEITE);
   const buchungen = zeilen.slice(0, EINTRAEGE_JE_SEITE).flatMap(({ kontenrahmen, soll, haben, ...zeile }) => {
     const art = arten.get(`${kontenrahmen}:${zeile.konto}`);
-    return art ? [{ ...zeile, art, betrag: betragNachArt(art, soll, haben) }] : [];
+    return art ? [{ ...zeile, text: buchungstext(zeile.text), art, betrag: betragNachArt(art, soll, haben) }] : [];
   });
   return { buchungen, weitere: zeilen.length > EINTRAEGE_JE_SEITE };
 }

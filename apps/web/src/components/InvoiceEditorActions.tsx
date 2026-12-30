@@ -4,6 +4,7 @@ import { ActionBarPreviewButton } from "./PreviewButton.tsx";
 import { FINALIZE_HINT, FINALIZE_HINT_ID } from "./InvoiceEditorHinweise.tsx";
 import { type ActionMenuItem, MoreActionsMenu } from "./MoreActionsMenu.tsx";
 import type { InvoiceEditorModel } from "./use-invoice-editor.ts";
+import { useRecht } from "../openbuch/rechte/use-recht.tsx";
 import { useVertrieb } from "../lib/use-rolle.tsx";
 import { verlaufPunkt } from "../openbuch/verlauf/VerlaufBlatt.tsx";
 
@@ -45,7 +46,7 @@ export function entwurfMenue(editor: InvoiceEditorModel, onCopy: (() => void) | 
 export function InvoiceEditorActions({ editor, preview, onCopy }: { editor: InvoiceEditorModel; preview: DocumentPreview; onCopy: (() => void) | null }) {
   const { busy, dirty, onFinalize, quote } = editor;
   const vertrieb = useVertrieb();
-  const darfFestschreiben = !vertrieb || quote;
+  const darfFestschreiben = (useRecht("festschreiben") && !vertrieb) || quote;
   return (
     <ActionBar>
       <MoreActionsMenu items={entwurfMenue(editor, onCopy, vertrieb)} />

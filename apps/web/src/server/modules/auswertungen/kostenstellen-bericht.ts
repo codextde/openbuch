@@ -13,6 +13,7 @@ import { ERSTES_JAHR, LETZTES_JAHR } from "../../../lib/jahre.ts";
 import { belegKategorieSql } from "../../db/beleg-kategorie.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { today } from "../../today.ts";
+import { buchungstext } from "../../rechte/sicht.ts";
 import { listCostCenters } from "../kostenstellen/index.ts";
 import { loadOwnAccountParents } from "../eigene-konten/index.ts";
 import { datumsbezug, zurBuchung, ZIELE, type Datumsbezug } from "./kostenstellen-datum.ts";
@@ -262,6 +263,7 @@ async function buchungszeilen(zeitraum: KostenstellenZeitraum, bezug: Datumsbezu
   return {
     buchungen: sichtbar.map(({ saldo, kontenrahmen, ...b }) => ({
       ...b,
+      text: buchungstext(b.text),
       ...betraege(arten.get(`${kontenrahmen} ${b.konto}`)!, saldo),
       belegId: null,
     })),

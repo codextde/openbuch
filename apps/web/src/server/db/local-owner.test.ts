@@ -123,6 +123,12 @@ describe.skipIf(!testDatabaseUrl)("Offline-Rückweg aus SSO (Postgres)", () => {
     const result = await auth().api.signInEmail({ body: { email: "sso@example.de", password }, headers: new Headers({ origin: "http://localhost:3000" }) });
     expect(result.user.id).toBe("sso");
   });
+  it("mit einem übergebenen Passwort verfallen offene Links an andere Adressen, nur der Weg zurück bleibt", async () => {
+    for (const art of ["passwort", "email", "zweitadresse", "email-zurueck"])
+      await database`insert into openbuch_konto_links (token_hash, user_id, art, email, ablauf_at) values (${art}, 'sso', ${art}, 'fremd@example.de', now() + interval '1 day')`;
+    await prepareLocalOwner(database, { userId: "sso", apply: true, password });
+    expect(await database`select art from openbuch_konto_links where ablauf_at > now()`).toEqual([{ art: "email-zurueck" }]);
+  });
   it("lässt mit einem übergebenen Passwort die Anmeldung mit Passwort wieder zu (#2280)", async () => {
     await prepareLocalOwner(database, { userId: "sso", apply: true, password: "das-alte-vergessene-passwort" });
     await database`update "user" set locked_at=null, password_login_disabled_at=now() where id='sso'`;

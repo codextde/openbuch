@@ -14,6 +14,7 @@ import { useAction } from "../../lib/use-action.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
 import { eigenbelegErfassenFn, type getEigenbelegVorgaben } from "../../server/functions/openbuch-ohne-datei.ts";
 import { ladestrom, type LadestromEingabe } from "./ladestrom.ts";
+import { useRecht } from "../rechte/use-recht.tsx";
 
 type Vorgaben = Awaited<ReturnType<typeof getEigenbelegVorgaben>>;
 type Art = "ausgabe" | "laden";
@@ -96,6 +97,7 @@ export function EigenbelegForm({ vorgaben }: { vorgaben: Vorgaben }) {
   const navigate = useNavigate();
   const erfassen = useServerFn(eigenbelegErfassenFn);
   const { busy, notice, run } = useAction();
+  const darfBuchen = useRecht("buchen");
   /** Gebucht hat es nicht geklappt: Der Entwurf steht, der Grund auch */
   const [entwurf, setEntwurf] = useState<{ id: string; grund: string } | null>(null);
 
@@ -131,7 +133,7 @@ export function EigenbelegForm({ vorgaben }: { vorgaben: Vorgaben }) {
         className="stack"
         onSubmit={(event: FormEvent) => {
           event.preventDefault();
-          speichern(true);
+          speichern(darfBuchen);
         }}
       >
         <Optionsfelder<Art>
@@ -159,16 +161,18 @@ export function EigenbelegForm({ vorgaben }: { vorgaben: Vorgaben }) {
           </Field>
         </div>
         <p className="small muted" style={{ margin: 0 }}>
-          OpenBuch schreibt daraus einen Eigenbeleg als PDF und bucht den ganzen Betrag als Ausgabe. Vorsteuer gibt es nur mit einer Rechnung (§ 15 Abs. 1
-          UStG).
+          OpenBuch schreibt daraus einen Eigenbeleg als PDF{darfBuchen && " und bucht den ganzen Betrag als Ausgabe"}. Vorsteuer gibt es nur mit einer Rechnung
+          (§ 15 Abs. 1 UStG).
         </p>
         <NoticeBanner notice={notice} />
         <div className="actions">
-          <button type="button" className="btn" disabled={busy} onClick={() => speichern(false)}>
-            Als Entwurf speichern
-          </button>
+          {darfBuchen && (
+            <button type="button" className="btn" disabled={busy} onClick={() => speichern(false)}>
+              Als Entwurf speichern
+            </button>
+          )}
           <button type="submit" className="btn btn-primary" disabled={busy}>
-            {busy ? "Bucht …" : "Erfassen und buchen"}
+            {darfBuchen ? (busy ? "Bucht …" : "Erfassen und buchen") : busy ? "Speichert …" : "Als Entwurf speichern"}
           </button>
         </div>
       </form>

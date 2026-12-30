@@ -13,6 +13,7 @@ import { NoticeBanner } from "../NoticeBanner.tsx";
 import { Status } from "../Status.tsx";
 import { ohneBelegText, ruecknahmeHinweis, ruecknahmeText, type OhneBelegGrund } from "./dateistand-texte.ts";
 import { nachPruefung } from "../../lib/felder-pruefen.ts";
+import { useIstInhaber } from "../../openbuch/rechte/use-recht.tsx";
 
 /*
  * Dateistand eines archivierten Belegs (#345): ohne Datei laut Quelle (offen bis zur Bestätigung), bestätigt ohne Datei,
@@ -81,8 +82,9 @@ export function MissingFileBanner({
 
 /** Karte mit Stand, Verlauf, der Bestätigung „ohne Datei“ und ihrer Rücknahme (#1317) */
 export function FileStateCard({ voucherId, fileState, product, facts }: { voucherId: string; fileState: FileState; product: string; facts: ConfirmFact[] }) {
+  const inhaber = useIstInhaber();
   // Ohne Verlauf gibt es nichts zu zeigen, außer es lässt sich etwas bestätigen (Buchung ohne Beleg aus dem Stapel)
-  if (fileState.history.length === 0 && !fileState.canConfirmWithoutFile) return null;
+  if (fileState.history.length === 0 && !(inhaber && fileState.canConfirmWithoutFile)) return null;
   const look = LOOK[fileState.status];
   return (
     <section className="card stack" aria-labelledby="file-state-heading">
@@ -98,11 +100,11 @@ export function FileStateCard({ voucherId, fileState, product, facts }: { vouche
           {h.by ? ` (${h.by})` : ""}
         </div>
       ))}
-      {fileState.canConfirmWithoutFile && (
+      {inhaber && fileState.canConfirmWithoutFile && (
         <ConfirmWithoutFile voucherId={voucherId} product={product} facts={facts} ohneBeleg={fileState.status === "ohne_beleg"} />
       )}
-      {fileState.status === "ohne_datei_bestaetigt" && <RevokeConfirmation voucherId={voucherId} facts={facts} ohneBeleg={fileState.ohneBeleg} />}
-      {fileState.canAttachOriginal && <PapierkramOriginalForm voucherId={voucherId} />}
+      {inhaber && fileState.status === "ohne_datei_bestaetigt" && <RevokeConfirmation voucherId={voucherId} facts={facts} ohneBeleg={fileState.ohneBeleg} />}
+      {inhaber && fileState.canAttachOriginal && <PapierkramOriginalForm voucherId={voucherId} />}
     </section>
   );
 }

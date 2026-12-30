@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { VorgangLink } from "../../../components/Ledger.tsx";
 import { formatDate } from "../../../lib/format.ts";
 import { abbuchungenZumFremdbelegFn } from "../../../server/functions/bank-beleg-dazu.ts";
+import { useSiehtUmsaetze } from "./-beleg-umsaetze.tsx";
 import { type UmsatzAmBeleg, umsatzText } from "./-beleg-umsatz.ts";
 import type { DocumentFormState } from "./-beleg-zustand.ts";
 
@@ -22,7 +23,7 @@ function eingabenVon(f: DocumentFormState): Eingaben | null {
 }
 
 export function FremdUmsaetze({ f, onZuordnen }: { f: DocumentFormState; onZuordnen?: ((umsatz: UmsatzAmBeleg) => void) | undefined }) {
-  const stand = useAbbuchungen(eingabenVon(f));
+  const stand = useAbbuchungen(useSiehtUmsaetze() ? eingabenVon(f) : null);
   const uebernehmen = (kurs: string, tag: string) => {
     f.touch(f.setExchangeRate)(formatExchangeRate(kurs));
     f.touch(f.setExchangeRateDate)(tag);

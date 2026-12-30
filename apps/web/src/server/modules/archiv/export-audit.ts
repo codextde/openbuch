@@ -1,5 +1,6 @@
 import { and, asc, desc, gt, sql } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
+import { buchungstext, protokollSichtbar, type Sicht, VOLLE_SICHT } from "../../rechte/sicht.ts";
 import { chainHead, formatPruefwert } from "../auswertungen/index.ts";
 import { BOM, csvLine, iso, json } from "./csv.ts";
 import { type Abschnitt, berlinEnde, tagesbeginn, yearStart } from "./jahr.ts";
@@ -9,7 +10,7 @@ import { type Abschnitt, berlinEnde, tagesbeginn, yearStart } from "./jahr.ts";
 const encoder = new TextEncoder();
 
 /** Felder, die nie ins Archiv dürfen (das Audit-Log früher Versionen enthielt sie noch) */
-const SECRET_KEYS = new Set(["ciphertext", "pin_ciphertext", "calendar_token_hash"]);
+const SECRET_KEYS = new Set(["ciphertext", "pin_ciphertext", "calendar_token_hash", "backup_codes_ciphertext", "used_totp_hashes"]);
 
 const UNTERLAGE = ["label", "filename", "sha256", "size"] as const;
 
@@ -27,11 +28,12 @@ const OWNER_ONLY: Record<string, readonly string[]> = {
   openbuch_aufgaben: ["titel", "text"],
 };
 
-function withoutSecrets(table: string, value: unknown): unknown {
+/** Wert einer Zeile ohne Geheimnisse; `vollstaendig` für den Inhaber, sonst auch ohne, was nur er sehen darf */
+export function withoutSecrets(table: string, value: unknown, vollstaendig = false): unknown {
   if (!value || typeof value !== "object") return value;
   const entries = Object.entries(value as Record<string, unknown>).filter(([key]) => !SECRET_KEYS.has(key));
   const hidden = OWNER_ONLY[table];
-  if (hidden) return Object.fromEntries(entries.filter(([key]) => !hidden.includes(key)));
+  if (hidden && !vollstaendig) return Object.fromEntries(entries.filter(([key]) => !hidden.includes(key)));
   // Vom Zertifikat nur die unkritischen Metadaten
   if (table === "elster_certificates") {
     return Object.fromEntries(entries.filter(([key]) => ["id", "filename", "valid_until", "active", "uploaded_at"].includes(key)));
@@ -39,10 +41,20 @@ function withoutSecrets(table: string, value: unknown): unknown {
   return Object.fromEntries(entries);
 }
 
+/** Einzelne Felder, die nicht jeder sieht, der die Tabelle sehen darf */
+function fuerSicht(table: string, value: unknown, sicht: Sicht): unknown {
+  const werte = withoutSecrets(table, value) as Record<string, unknown> | null;
+  if (!werte || typeof werte !== "object") return werte;
+  if (table === "journal_entries") return typeof werte.description === "string" ? { ...werte, description: buchungstext(werte.description, sicht) } : werte;
+  // Steuer-ID und Geburtsdatum des Inhabers; Namen, IBAN und Löhne in einer Datei mit Überweisungen
+  const versteckt = { company: sicht("inhaber") ? null : "taxpayer", sepa_transfers: sicht("lohn") ? null : "xml" }[table];
+  return versteckt ? Object.fromEntries(Object.entries(werte).filter(([key]) => key !== versteckt)) : werte;
+}
+
 const yearOfAudit = (year: Abschnitt) => sql`${schema.auditLog.at} >= ${tagesbeginn(yearStart(year))} and ${schema.auditLog.at} < ${berlinEnde(year)}`;
 
-/** In der Reihenfolge der Hash-Kette; Nr. ist die laufende ID, Ketten-Nr. die Position in der Kette */
-export async function* auditCsv(year: Abschnitt): AsyncGenerator<Uint8Array> {
+/** In der Reihenfolge der Hash-Kette; Nr. ist die laufende ID, Ketten-Nr. die Position in der Kette. Ohne Einträge, die `sicht` nicht zeigt */
+export async function* auditCsv(year: Abschnitt, sicht: Sicht = VOLLE_SICHT): AsyncGenerator<Uint8Array> {
   yield encoder.encode(
     BOM +
       csvLine([
@@ -70,6 +82,7 @@ export async function* auditCsv(year: Abschnitt): AsyncGenerator<Uint8Array> {
     if (rows.length === 0) return;
     yield encoder.encode(
       rows
+        .filter((r) => protokollSichtbar(r.tableName, sicht))
         .map((r) =>
           csvLine([
             iso(r.at),
@@ -77,8 +90,8 @@ export async function* auditCsv(year: Abschnitt): AsyncGenerator<Uint8Array> {
             r.tableName,
             r.rowId,
             r.action,
-            json(withoutSecrets(r.tableName, r.oldValue)),
-            json(withoutSecrets(r.tableName, r.newValue)),
+            json(fuerSicht(r.tableName, r.oldValue, sicht)),
+            json(fuerSicht(r.tableName, r.newValue, sicht)),
             r.id,
             r.seq,
             r.prevHash.toString("hex"),

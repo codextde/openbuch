@@ -18,7 +18,7 @@ export function ContactFilesCard({ contactId, files, today }: { contactId: strin
     <UnterlagenCard
       files={files}
       today={today}
-      einleitung="Was zu keinem Beleg gehört, etwa Vertrag, Vollmacht oder Vertrag zur Auftragsverarbeitung (AVV). In Haben sehen sie nur Inhaber. Mit einer E-Mail gehen sie nur hinaus, wenn du sie dort auswählst."
+      einleitung="Was zu keinem Beleg gehört, etwa Vertrag, Vollmacht oder Vertrag zur Auftragsverarbeitung (AVV). In Haben sehen sie nur Inhaber und wer das Recht dafür hat. Mit einer E-Mail gehen sie nur hinaus, wenn du sie dort auswählst."
       beispiele="Etwa „Wartungsvertrag“ oder „AVV“."
       adresse="/api/unterlage"
       upload={(form) => {

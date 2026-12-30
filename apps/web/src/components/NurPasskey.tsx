@@ -30,6 +30,8 @@ export const NOTAUSGANG: Record<Rolle, ReactNode> = {
     "Kommst du an keinen Passkey mehr heran, lässt ein Inhaber das Passwort unter Einstellungen › Sicherheit wieder zu oder schickt dir einen Link für ein neues.",
   vertrieb:
     "Kommst du an keinen Passkey mehr heran, lässt ein Inhaber das Passwort unter Einstellungen › Sicherheit wieder zu oder schickt dir einen Link für ein neues.",
+  mitarbeiter:
+    "Kommst du an keinen Passkey mehr heran, lässt ein Inhaber das Passwort unter Einstellungen › Sicherheit wieder zu oder schickt dir einen Link für ein neues.",
 };
 
 /** Abmelden und zurück auf diese Seite: Die Anmeldeseite bietet den Passkey an, danach geht das Abschalten */

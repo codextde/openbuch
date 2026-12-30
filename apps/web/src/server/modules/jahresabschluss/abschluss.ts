@@ -23,6 +23,7 @@ import {
 } from "../buchhaltung/index.ts";
 import { afaPlanFehlerText } from "../../../lib/offene-afa.ts";
 import { inVorlageSql } from "../../db/vorlagegrundlage.ts";
+import { zuKlaerenVorAbschluss } from "../austausch/index.ts";
 import { lohnAbschlussHinweise } from "./abschluss-lohn.ts";
 
 /*
@@ -86,6 +87,8 @@ async function openWork(year: number, wj: Wirtschaftsjahr, q: Db | Tx, land: Bun
       text: `${unbooked === 1 ? "Ein Beleg" : `${unbooked} Belege`} mit Datum in ${year} ${unbooked === 1 ? "ist" : "sind"} noch nicht gebucht.`,
     });
   }
+  // Nach dem Abschluss lässt sich die Zuordnung nicht mehr aufheben (allocation-reversal.ts), der Umsatz bliebe geparkt
+  issues.push(...(await zuKlaerenVorAbschluss(wj.bis, q)));
   issues.push(...(await lohnAbschlussHinweise(wj, land, q)));
   return issues;
 }

@@ -9,6 +9,7 @@ import { formatDate, formatDateTime } from "../../../lib/format.ts";
 import { useAction } from "../../../lib/use-action.ts";
 import { useSubmitCheck } from "../../../lib/use-submit-check.ts";
 import { assignGbrPartnerFn } from "../../../server/functions/gbr.ts";
+import { useIstInhaber } from "../../../openbuch/rechte/use-recht.tsx";
 
 type Buchung = NonNullable<Data["gbrZuordnung"]>[number];
 type Partner = { number: number; name: string };
@@ -83,6 +84,7 @@ export function GbrZuordnungSection({
 function ZuordnungZeile({ buchung, partners }: { buchung: Buchung; partners: readonly Partner[] }) {
   const router = useRouter();
   const assign = useServerFn(assignGbrPartnerFn);
+  const inhaber = useIstInhaber();
   const { run, notice, busy } = useAction();
   const [partner, setPartner] = useState<number | undefined>(buchung.partnerNumber ?? undefined);
   const titel = `${formatDate(buchung.date)} · ${buchung.description} · ${bewegungText(buchung)}`;
@@ -106,14 +108,16 @@ function ZuordnungZeile({ buchung, partners }: { buchung: Buchung; partners: rea
           ))}
         </ul>
       )}
-      <form ref={form} className="form-grid" aria-label={`Zuordnen: ${titel}`} onSubmit={submit} noValidate>
-        <GbrPartnerSelect partners={partners} value={partner} onChange={setPartner} error={error("partner")} />
-        <div className="actions" style={{ alignSelf: "end" }}>
-          <button type="submit" className="btn" disabled={busy}>
-            {buchung.partnerNumber === null ? "Zuordnen" : "Zuordnung ändern"}
-          </button>
-        </div>
-      </form>
+      {inhaber && (
+        <form ref={form} className="form-grid" aria-label={`Zuordnen: ${titel}`} onSubmit={submit} noValidate>
+          <GbrPartnerSelect partners={partners} value={partner} onChange={setPartner} error={error("partner")} />
+          <div className="actions" style={{ alignSelf: "end" }}>
+            <button type="submit" className="btn" disabled={busy}>
+              {buchung.partnerNumber === null ? "Zuordnen" : "Zuordnung ändern"}
+            </button>
+          </div>
+        </form>
+      )}
       <NoticeBanner notice={notice} />
     </li>
   );

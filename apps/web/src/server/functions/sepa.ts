@@ -19,6 +19,7 @@ import {
 } from "../modules/bank/index.ts";
 import { gesehenerKontaktSchema, neueBankverbindungSchema } from "../modules/stammdaten/index.ts";
 import { authMiddleware } from "../middleware.ts";
+import { hatRecht } from "../rechte/konto.ts";
 import { today } from "../today.ts";
 
 /** Auftraggeber kann nur ein Bankkonto mit IBAN sein, weder Zahlungsdienstleister noch Kreditkarte noch stillgelegt (#2899) */
@@ -31,10 +32,10 @@ async function auftraggeberKonten() {
 
 export const getTransferPage = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
-  .handler(async () => ({
+  .handler(async ({ context }) => ({
     candidates: await transferCandidates(),
     accounts: await auftraggeberKonten(),
-    transfers: await listSepaTransfers(),
+    transfers: (await listSepaTransfers()).filter((transfer) => !transfer.lohn || hatRecht(context.user, "lohn", "lesen")),
     today: today(),
   }));
 

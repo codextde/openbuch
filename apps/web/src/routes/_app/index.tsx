@@ -30,6 +30,8 @@ import { UebersichtKarten, type KartenInhalt } from "../../components/Uebersicht
 import { LetzteRechnungen } from "../../components/UebersichtRechnungen.tsx";
 import { LetzteVoranmeldungen } from "../../components/UebersichtVoranmeldungen.tsx";
 import { UebersichtKennzahlen, ohneKennzahlen, type UebersichtDaten } from "../../components/UebersichtKennzahlen.tsx";
+import { austauschAufgaben } from "../../openbuch/austausch/aufgaben.ts";
+import { getAustauschStand } from "../../server/functions/austausch.ts";
 import { getBackupStatus } from "../../server/functions/backup.ts";
 import { getDauerbelegPreise } from "../../server/functions/bank-dauerbelege.ts";
 import { getInvoiceSummary } from "../../server/functions/invoices.ts";
@@ -51,7 +53,7 @@ import styles from "../../styles/uebersicht.css?url";
 
 export const Route = createFileRoute("/_app/")({
   loader: async () => {
-    const [vat, invoices, backup, mindestbestand, angebote, dauerbelegPreise, karten, erinnerungen, laufend, zahlungshinweise, aufgaben] = await Promise.all([
+    const [vat, invoices, backup, mindestbestand, angebote, dauerbelegPreise, karten, erinnerungen, austausch, laufend, zahlungshinweise, aufgaben] = await Promise.all([
       getOverview(),
       getInvoiceSummary(),
       getBackupStatus(),
@@ -60,11 +62,12 @@ export const Route = createFileRoute("/_app/")({
       getDauerbelegPreise(),
       getOverviewCards(),
       getErinnerungenAnzahl(),
+      getAustauschStand(),
       getLaufendeVoranmeldung(),
       getZahlungshinweise(),
       holeAufgabenKarte({ data: { stand: "offen" } }),
     ]);
-    return { ...vat, invoices, backup, mindestbestand, angebote, dauerbelegPreise, karten, erinnerungen, laufend, zahlungshinweise, aufgaben };
+    return { ...vat, invoices, backup, mindestbestand, angebote, dauerbelegPreise, karten, erinnerungen, austausch, laufend, zahlungshinweise, aufgaben };
   },
   head: () => ({ meta: [{ title: tabTitel("Übersicht") }], links: [diagramm, styles].map((href) => ({ rel: "stylesheet", href })) }),
   component: OverviewPage,
@@ -232,6 +235,7 @@ function OverviewPage() {
     ...vertragAufgaben(data.vertragsfristen),
     ...dauerbelegAufgaben(data.dauerbelegPreise),
     ...bankAufgaben(data),
+    ...austauschAufgaben(data.austausch),
   );
   if (data.invoices.overdueCount > 0) {
     todos.push({

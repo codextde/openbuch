@@ -12,6 +12,7 @@ import { useSubmitCheck } from "../../lib/use-submit-check.ts";
 import { DATENART_LABEL, type Data } from "./-finanzamt-daten.ts";
 import { useElsterAuftrag } from "../../lib/use-elster-auftrag.ts";
 import { NewTabLink } from "../../components/NewTabLink.tsx";
+import { useIstInhaber, useRecht } from "../../openbuch/rechte/use-recht.tsx";
 
 /** Bescheide und Mitteilungen aus dem ELSTER-Postfach */
 export function Postfach({ data }: { data: Data }) {
@@ -24,6 +25,8 @@ export function Postfach({ data }: { data: Data }) {
   const [pin, setPin] = useState("");
   const [testOnly, setTestOnly] = useState(true);
   const { busy, notice, setNotice, run } = useAction();
+  const inhaber = useIstInhaber();
+  const darfAbrufen = useRecht("elster");
   const { form, error, check } = useSubmitCheck({ pin: pin.length === 0 ? "Trag die PIN des Zertifikats ein." : null });
   const live = !testOnly && data.herstellerIdConfigured;
   const pending = live ? data.pendingConfirmations.live : data.pendingConfirmations.test;
@@ -53,7 +56,7 @@ export function Postfach({ data }: { data: Data }) {
   // Mit ERiC, aber ohne eigene Hersteller-ID nimmt ERiC keinen Abruf an, auch keinen zum Test (#2156). Ein früher
   // eingeschalteter automatischer Abruf ruht dann, lässt sich aber ausschalten; das löscht die gespeicherte PIN.
   const ohneId = sendeStand(data) === "ohne-hersteller-id";
-  const autoAn = auto.enabled && <AutoAbrufAn auto={auto} ruht={ohneId} busy={busy} onAus={() => void turnOff()} />;
+  const autoAn = auto.enabled && <AutoAbrufAn auto={auto} ruht={ohneId} busy={busy} onAus={inhaber ? () => void turnOff() : null} />;
   if (ohneId) {
     return (
       <div className="grid-main">
@@ -68,6 +71,7 @@ export function Postfach({ data }: { data: Data }) {
     );
   }
 
+  if (!darfAbrufen) return <Bescheide data={data} abrufbar={false} />;
   return (
     <div className="grid-main">
       <Bescheide data={data} abrufbar />
@@ -88,7 +92,7 @@ export function Postfach({ data }: { data: Data }) {
           {(control) => <input {...control} type="password" value={pin} onChange={(e) => setPin(e.target.value)} autoComplete="off" />}
         </Field>
         <TestOnlyToggle setup={data} testOnly={testOnly} onChange={setTestOnly} />
-        {live && !auto.enabled && (
+        {inhaber && live && !auto.enabled && (
           <label className="checkbox">
             <input type="checkbox" checked={savePin} onChange={(e) => setSavePin(e.target.checked)} />
             PIN verschlüsselt speichern und täglich automatisch abrufen
@@ -101,7 +105,7 @@ export function Postfach({ data }: { data: Data }) {
           </button>
         </div>
         {autoAn ||
-          (live && (
+          (inhaber && live && (
             <p className="small muted" style={{ margin: 0 }}>
               Mit gespeicherter PIN ruft Haben das Postfach einmal am Tag selbst ab und bestätigt die Abholung. Die PIN liegt dann verschlüsselt wie das
               Zertifikat in der Datenbank.
@@ -170,7 +174,7 @@ function Bescheide({ data, abrufbar }: { data: Data; abrufbar: boolean }) {
 }
 
 /** `ruht`: ohne eigene Hersteller-ID läuft der Hintergrundjob nicht (`postfach.ts`), der Abruf bleibt aber eingeschaltet */
-function AutoAbrufAn({ auto, ruht, busy, onAus }: { auto: Data["autoFetch"]; ruht: boolean; busy: boolean; onAus: () => void }) {
+function AutoAbrufAn({ auto, ruht, busy, onAus }: { auto: Data["autoFetch"]; ruht: boolean; busy: boolean; onAus: (() => void) | null }) {
   const seit = auto.since ? ` seit ${formatDate(auto.since)}` : "";
   return (
     <div
@@ -182,9 +186,11 @@ function AutoAbrufAn({ auto, ruht, busy, onAus }: { auto: Data["autoFetch"]; ruh
         {ruht ? `Automatischer Abruf ist eingeschaltet${seit}, läuft ohne eigene Hersteller-ID aber nicht.` : `Automatischer Abruf ist an${seit}.`}
         {auto.lastLive ? ` Letzter Abruf ${formatDateTime(auto.lastLive.createdAt)}${auto.lastLive.ok ? "" : ` (Fehler: ${auto.lastLive.message})`}.` : ""}
       </span>
-      <button type="button" className="btn btn-danger" disabled={busy} onClick={onAus}>
-        Ausschalten
-      </button>
+      {onAus && (
+        <button type="button" className="btn btn-danger" disabled={busy} onClick={onAus}>
+          Ausschalten
+        </button>
+      )}
     </div>
   );
 }

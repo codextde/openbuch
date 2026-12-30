@@ -6,6 +6,7 @@ import type { LayoutAngabe, LetterheadDesign } from "@haben/core";
 import { meldungMitFokus } from "../lib/fokus-woanders.ts";
 import { formatDate } from "../lib/format.ts";
 import { useAction } from "../lib/use-action.ts";
+import { useIstInhaber } from "../openbuch/rechte/use-recht.tsx";
 import { useFokusBeimUmsortieren } from "../lib/use-fokus-beim-umsortieren.ts";
 import { useFokusNachSperre } from "../lib/use-fokus-nach-sperre.ts";
 import { fehlendeSchriftenText } from "../lib/schriften-meldungen.ts";
@@ -62,6 +63,7 @@ export function LayoutsCard({
   logo: string | null;
   background: string | null;
 }) {
+  const inhaber = useIstInhaber();
   return (
     <section className="card" aria-labelledby="layouts-heading">
       <h2 id="layouts-heading">Layouts</h2>
@@ -71,7 +73,11 @@ export function LayoutsCard({
       </p>
       <LayoutMusterWahl design={design} layouts={layouts} logo={logo} background={background} />
       <OwnLayouts layouts={layouts} />
-      <LayoutUpload />
+      {inhaber ? (
+        <LayoutUpload />
+      ) : (
+        <p className="small muted">Eigene Layouts lädt nur ein Inhaber hoch: Ein Layout bestimmt auch, welche Bankverbindung auf der Rechnung steht.</p>
+      )}
       <EigeneSchriften fonts={fonts} />
       <section aria-labelledby="layout-hilfe-heading">
         <h3 id="layout-hilfe-heading">Eigenes Layout erstellen</h3>
@@ -169,6 +175,7 @@ interface OwnLayoutProps {
 /** Ein eigenes Layout mit seinen Aktionen */
 function OwnLayout({ layout, action, name, setName }: OwnLayoutProps) {
   const { busy, run, setzen, setNotice } = action;
+  const inhaber = useIstInhaber();
   const router = useRouter();
   const remove = useServerFn(removeLayout);
   const reload = useServerFn(reloadLayoutPackages);
@@ -221,7 +228,7 @@ function OwnLayout({ layout, action, name, setName }: OwnLayoutProps) {
         <a className="btn btn-sm" href={`${DOWNLOAD}?datei=layout&id=${layout.id}`} download aria-label={`${layout.name} herunterladen`}>
           Herunterladen
         </a>
-        <LayoutReplace layout={layout} busy={busy} setzen={setzen} setNotice={setNotice} />
+        {inhaber && <LayoutReplace layout={layout} busy={busy} setzen={setzen} setNotice={setNotice} />}
         <button ref={umbenennen} type="button" className="btn btn-sm" aria-label={`${layout.name} umbenennen`} onClick={feldAuf}>
           Umbenennen
         </button>

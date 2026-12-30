@@ -1,5 +1,4 @@
 import { createMiddleware } from "@tanstack/react-start";
-import { darf } from "./rollen.ts";
 import { ssoFetch } from "./sso-erneuerung.ts";
 import { grosseDateienAuslagern, verweisId } from "./teil-upload-transfer.ts";
 
@@ -23,15 +22,16 @@ export const teilUploadMiddleware = createMiddleware({ type: "function" })
     const form = data as unknown;
     if (!(form instanceof FormData) || !hatVerweise(form)) return next();
     // Erst hier geladen: start.ts läuft auch im Browser, und der Server-Teil zöge Dateisystem und Anmeldung mit
-    const [{ verweiseAufloesen, uploadsEntfernen }, { sessionUser }, { getRequestHeaders }] = await Promise.all([
+    const [{ verweiseAufloesen, uploadsEntfernen }, { sessionUser }, { darfHochladen }, { getRequestHeaders }] = await Promise.all([
       import("../server/teil-upload.ts"),
       import("../server/rollen.ts"),
+      import("../server/rechte/konto.ts"),
       import("@tanstack/react-start/server"),
     ]);
     // Ohne Sitzung oder Inhaberrecht bleibt das Formular, wie es ist; die Prüfung der Funktion lehnt dann ab. Uploads legt
     // nur der Inhaber an (/api/hochladen); ein Konto, das seither nur noch lesen darf, setzt so auch keinen alten mehr ein
     const user = await sessionUser(getRequestHeaders());
-    if (!user || !darf(user.role, "inhaber")) return next();
+    if (!user || !darfHochladen(user)) return next();
     const ids = await verweiseAufloesen(user.id, form);
     try {
       return await next();

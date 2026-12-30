@@ -14,7 +14,14 @@ vi.mock("../../../server/functions/assets.ts", () => ({ bookDepreciationFn: vi.f
 vi.mock("../../../components/jahreserklaerung/ErklaerteZeilen.tsx", () => ({ ErklaerteZeilen: () => null }));
 vi.mock("../../../components/jahreserklaerung/EuerTabelle.tsx", () => ({ EuerTabelle: () => null }));
 vi.mock("../../../components/AfaBuchen.tsx", () => ({
-  useAfaBuchen: (stand: { jahr: number }) => ({ titel: `AfA ${stand.jahr} buchen`, busy: false, notice: null, oeffnen: () => {}, rueckfrage: null }),
+  useAfaBuchen: ({ jahr, buchbar }: { jahr: number; buchbar: boolean }) => ({
+    moeglich: buchbar,
+    titel: `AfA ${jahr} buchen`,
+    busy: false,
+    notice: null,
+    oeffnen: () => {},
+    rueckfrage: null,
+  }),
 }));
 
 /*

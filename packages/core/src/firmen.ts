@@ -28,9 +28,11 @@ export interface PortalZeile extends Firma {
   logo: string | null;
 }
 
-/** Eine Firma im Firmenportal: wer in `gruppe` ist (die Inhaber-Gruppe der Instanz beim Anmeldedienst), sieht sie */
+/** Eine Firma im Firmenportal: wer in `gruppe` ist (die Inhaber-Gruppe der Instanz beim Anmeldedienst), sieht sie, ebenso die Gruppe der Steuerberatung */
 export interface PortalFirma extends PortalZeile {
   gruppe: string;
+  /** Gruppe der Steuerberatung (OIDC_GROUP_STEUERBERATUNG der Instanz); mehrere Firmen dürfen sich eine teilen */
+  kanzlei?: string;
 }
 
 /** Nur für HABEN_FIRMEN, das Firmenportal hat keine Obergrenze (#1284) */
@@ -147,14 +149,14 @@ function zeichenAus(name: string, farbeRoh = "", logoRoh = ""): Pick<PortalZeile
  * (#1036), ohne Obergrenze (#1284). Name und Adresse wie in HABEN_FIRMEN; die Gruppe ist die Inhaber-Gruppe der
  * Instanz (OIDC_GROUP_INHABER dort), ohne Leerraum und je Firma eine eigene. Teilten sich zwei Firmen eine Gruppe, wäre
  * jedes Mitglied Inhaber in beiden (#504, „Mit SSO“). Farbe als #RRGGBB, Logo als Dateiname in PORTAL_LOGOS; beide
- * dürfen leer sein.
+ * dürfen leer sein. Als sechstes Feld wahlweise die Gruppe der Steuerberatung.
  */
 export function parsePortalFirmen(text: string): { firmen: PortalFirma[] } | { fehler: string } {
   const firmen: PortalFirma[] = [];
   for (const eintrag of eintraegeVon(text)) {
     const teile = eintrag.split("|");
-    if (teile.length < 3 || teile.length > 5) {
-      return { fehler: `„${eintrag}“: je Firma Name|Adresse|Gruppe, wahlweise mit |Farbe|Logo dahinter, getrennt durch ;` };
+    if (teile.length < 3 || teile.length > 6) {
+      return { fehler: `„${eintrag}“: je Firma Name|Adresse|Gruppe, wahlweise mit |Farbe|Logo|Gruppe der Steuerberatung dahinter, getrennt durch ;` };
     }
     const firma = firmaAus(eintrag, teile[0]!, teile[1]!, firmen);
     if ("fehler" in firma) return firma;
@@ -162,9 +164,21 @@ export function parsePortalFirmen(text: string): { firmen: PortalFirma[] } | { f
     if ("fehler" in gruppe) return gruppe;
     const zeichen = zeichenAus(firma.name, teile[3], teile[4]);
     if ("fehler" in zeichen) return zeichen;
-    firmen.push({ ...firma, ...gruppe, ...zeichen });
+    const kanzlei = kanzleiAus(firma.name, teile[5]);
+    if (kanzlei && "fehler" in kanzlei) return kanzlei;
+    firmen.push({ ...firma, ...gruppe, ...zeichen, ...kanzlei });
   }
+  const inhaber = new Set(firmen.map((firma) => firma.gruppe));
+  const verwechselt = firmen.find((firma) => firma.kanzlei !== undefined && inhaber.has(firma.kanzlei));
+  if (verwechselt) return { fehler: `„${verwechselt.name}“: Gruppe „${verwechselt.kanzlei}“ steht schon als Inhaber-Gruppe in der Liste` };
   return { firmen };
+}
+
+/** Die Gruppe der Steuerberatung hinter dem Logo; leer heißt: keine. Eine Kanzlei darf mit einer Gruppe in mehreren Firmen stehen */
+function kanzleiAus(name: string, roh = ""): { kanzlei: string } | { fehler: string } | undefined {
+  if (roh.trim() === "") return undefined;
+  const geprueft = gruppeAus(name, roh, []);
+  return "fehler" in geprueft ? geprueft : { kanzlei: geprueft.gruppe };
 }
 
 /** fehlt: kein Claim; ungueltig: kein Array aus Zeichenketten */
@@ -188,9 +202,15 @@ export function firmenInGruppen<F extends { gruppe?: string }>(gruppen: readonly
   return firmen.filter((firma) => firma.gruppe !== undefined && eigene.has(firma.gruppe));
 }
 
+/** Ob jemand mit diesen Gruppen die Firma im Firmenportal sieht: als Inhaber oder als ihre Steuerberatung */
+export const siehtPortalFirma = (gruppen: ReadonlySet<string>, { gruppe, kanzlei }: PortalFirma): boolean =>
+  gruppen.has(gruppe) || (kanzlei !== undefined && gruppen.has(kanzlei));
+
 /** Die Firmen, die das Firmenportal einer Person zeigt: die ihrer Gruppen, nach Namen sortiert */
 export function portalFirmenFuer(gruppen: readonly string[], firmen: readonly PortalFirma[]): PortalZeile[] {
-  return firmenInGruppen(gruppen, firmen)
+  const eigene = new Set(gruppen);
+  return firmen
+    .filter((firma) => siehtPortalFirma(eigene, firma))
     .map(({ name, url, farbe, logo }) => ({ name, url, farbe, logo }))
     .sort((a, b) => a.name.localeCompare(b.name, "de"));
 }

@@ -1290,6 +1290,8 @@ export const mailLog = pgTable("mail_log", {
       "pruefwert",
       "uebersicht",
       "ratenzahlung",
+      "zugang",
+      "austausch",
       "kundenportal",
       "belegkorrektur",
       "benachrichtigung",
@@ -5156,6 +5158,8 @@ export const allocationKindEnum = pgEnum("allocation_kind", [
   "verzugszinsGezahlt",
   // Überzahlung eines Kunden auf Durchlaufende Posten und ihre Rückzahlung (#2333)
   "ueberzahlung",
+  // Bis zur Klärung auf Durchlaufenden Posten (drizzle-openbuch/rechte_0003_zu_klaeren.sql)
+  "zuKlaeren",
 ]);
 
 /**

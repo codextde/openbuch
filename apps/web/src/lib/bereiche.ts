@@ -153,6 +153,7 @@ export const NUR_IN_EINSTELLUNGEN = [
   "/buchungen",
   "/konten",
   "/archiv",
+  "/austausch",
 ] as const;
 
 export type BereichId = (typeof BEREICHE)[number]["id"];

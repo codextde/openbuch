@@ -42,6 +42,7 @@ import { KontoHinweis, useKontoAbruf, verbindungsZiel } from "./-bank-abruf.tsx"
 import { KontenKacheln, KontoAktionen, kartenAktionen } from "./-bank-kartenleiste.tsx";
 import { useKontoDialoge } from "./-bank-konto-dialoge.tsx";
 import { AuswahlLeiste } from "./-bank-auswahl-leiste.tsx";
+import { useUmsatzDetail } from "../../openbuch/rechte/umsatz-detail.ts";
 
 const searchSchema = z.object({
   /** Ein Konto oder „alle“ (#617) */
@@ -329,7 +330,7 @@ function UmsatzListe({
   sichtbar: Zeilen["sichtbar"];
   bestaetigen: Bestaetigen<Data["transactions"][number]>;
 }) {
-  const { detail } = data;
+  const detail = useUmsatzDetail(data.detail);
   const selectedId = detail?.transaction.id;
   const { panel, setGewaehlt } = useZumPanel(selectedId);
   const naechster = useNaechsterOffener(sichtbar, selectedId, setGewaehlt);

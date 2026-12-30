@@ -19,8 +19,11 @@ import { readNavCollapsed, saveNavCollapsed, subscribeNavCollapsed } from "../li
 import { usePageHeadHeight, useScrolled } from "../lib/use-page-head.ts";
 import { ImAppLayout, SeitenLaden } from "../components/Fehlerseiten.tsx";
 import { navigationZustand } from "../lib/app-navigation.ts";
-import { VertriebContext } from "../lib/use-rolle.tsx";
-import { startseite, siehtSeite } from "../lib/rollen.ts";
+import { NurLesenHinweis } from "../openbuch/rechte/NurLesenHinweis.tsx";
+import { hatEinzelrechte } from "../openbuch/rechte/navigation.ts";
+import { seitenAnsicht, startseiteFuer } from "../openbuch/rechte/seiten.ts";
+import { KontoKontext } from "../openbuch/rechte/use-recht.tsx";
+import type { Rolle } from "../lib/rollen.ts";
 import { modeForRedirect } from "../lib/theme.ts";
 import { anzeigeStand } from "../lib/anmeldestatus.ts";
 import { merkeSsoKonto, vergissSsoKonto } from "../lib/sso-erneuerung.ts";
@@ -31,8 +34,11 @@ import { SsoErneuerungStatus } from "../components/SsoErneuerungStatus.tsx";
 
 type AuthState = Awaited<ReturnType<typeof getAuthState>>;
 
+/** `role` ist die Ansicht der Seite: „inhaber“, wo der Zugang bearbeiten darf; seine eigene Rolle steht in `konto` */
+type SeitenUser = NonNullable<AuthState["user"]> & { konto: Rolle; nurLesen: boolean };
+
 /** Was Layout und Seiten aus dem Anmeldestatus lesen (Route.useRouteContext) */
-function appKontext(state: AuthState, user: NonNullable<AuthState["user"]>) {
+function appKontext(state: AuthState, user: SeitenUser) {
   return {
     user,
     oidc: state.oidc,
@@ -47,6 +53,7 @@ function appKontext(state: AuthState, user: NonNullable<AuthState["user"]>) {
     kontenrahmen: state.kontenrahmen ?? "SKR03",
     eigeneSeiten: state.eigeneSeiten,
     hatMitarbeiter: state.hatMitarbeiter,
+    mitKanzlei: state.mitKanzlei,
     ausgeblendet: state.ausgeblendet,
     einrichtung: state.einrichtung,
     firma: state.firma,
@@ -68,8 +75,9 @@ async function anmeldestatusPruefen(location: ParsedLocation): Promise<AppKontex
   // Ein übergebener Modus geht mit, die Zielseite übernimmt ihn (#3394)
   if (!state.user) throw redirect({ href: `/login${modeForRedirect(location.searchStr)}` });
   // Steuerberatung und „vertrieb“ sehen nur ihre Seiten; die Server Functions prüfen das unabhängig davon selbst
-  if (!siehtSeite(state.user.role, location.pathname)) throw redirect({ href: `${startseite(state.user.role)}${modeForRedirect(location.searchStr)}` });
-  return appKontext(state, state.user);
+  const seite = seitenAnsicht(state.user, location.pathname);
+  if (!seite) throw redirect({ href: `${startseiteFuer(state.user)}${modeForRedirect(location.searchStr)}` });
+  return appKontext(state, { ...state.user, konto: state.user.role, role: seite.ansicht, nurLesen: seite.nurLesen });
 }
 
 /** Stand der angezeigten Seite: Ändert eine Navigation nur die Suchparameter, fragt beforeLoad nicht neu am Server (#2250) */
@@ -194,17 +202,18 @@ function useMobileMenuEscape(menuOpen: boolean, paletteOpen: boolean, onClose: (
 
 function useSsoKonto(user: AppKontext["user"]) {
   useEffect(() => {
-    merkeSsoKonto({ id: user.id, role: user.role, ssoExpiresAt: user.ssoExpiresAt });
-  }, [user.id, user.role, user.ssoExpiresAt]);
+    merkeSsoKonto({ id: user.id, role: user.konto, ssoExpiresAt: user.ssoExpiresAt });
+  }, [user.id, user.konto, user.ssoExpiresAt]);
   useEffect(() => vergissSsoKonto, []);
 }
 
 function AppLayout() {
   const { user, rechtsform, bilanzAbJahr, bilanzEinstieg, eigeneSeiten, hatMitarbeiter, ausgeblendet, oidc } = Route.useRouteContext();
   const { gesellschaft, bilanz, gbr } = navRechtsform({ rechtsform, bilanzAbJahr, bilanzEinstieg }, currentYear());
-  const inhaber = user.role === "inhaber";
+  const einzeln = hatEinzelrechte(user);
+  const inhaber = user.konto === "inhaber" || einzeln;
   // Die Suche liest über alles, was „lesen“ darf; „vertrieb“ hat sie nicht (#607)
-  const suche = user.role !== "vertrieb";
+  const suche = user.konto !== "vertrieb";
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -253,7 +262,7 @@ function AppLayout() {
   }
 
   return (
-    <VertriebContext value={user.role === "vertrieb"}>
+    <KontoKontext konto={user}>
       <div className="shell" data-scrolled={scrolled || undefined}>
         <a href="#inhalt" className="skip-link">
           Zum Inhalt springen
@@ -289,6 +298,7 @@ function AppLayout() {
         </nav>
         <main className="main" id="inhalt" ref={main} tabIndex={-1}>
           <NurLeseHinweis />
+          <NurLesenHinweis user={user} />
           <SsoErneuerungStatus />
           <InhaberKontext.Provider value={inhaber}>
             <ImAppLayout.Provider value>{wechseltSeite ? <SeitenLaden /> : <Outlet />}</ImAppLayout.Provider>
@@ -302,6 +312,7 @@ function AppLayout() {
             onClose={() => setPaletteOpen(false)}
             onNavigate={() => setMenuOpen(false)}
             inhaber={inhaber}
+            konto={einzeln ? user : undefined}
             gesellschaft={gesellschaft}
             bilanz={bilanz}
             gbr={gbr}
@@ -312,7 +323,7 @@ function AppLayout() {
         )}
         <TastenkuerzelDialog />
       </div>
-    </VertriebContext>
+    </KontoKontext>
   );
 }
 

@@ -18,7 +18,7 @@ Im Abschnitt **Korrigieren** der Rechnung wählst du zwischen beiden:
 | --- | --- | --- |
 | Zweck | Hebt die Rechnung vollständig auf. | Mindert den Betrag. |
 | Ergebnis | [Stornorechnung](#ergebnis-beim-storno), sofort festgeschrieben und gebucht. | Entwurf mit umgekehrten Vorzeichen, den du auf die Minderung kürzt. |
-| Bestätigung | Im Dialog **Stornieren**. | Festschreiben wie bei einer Rechnung. |
+| Bestätigung | Im Dialog **Stornieren**, auf Wunsch mit Grund. Er steht danach auf der Seite der Stornorechnung, nicht auf dem PDF. | Festschreiben wie bei einer Rechnung. |
 | Bedingung | – | [Betrag bleibt negativ](#bedingungen-der-korrektur). |
 
 > [!WARNING]

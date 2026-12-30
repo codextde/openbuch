@@ -90,9 +90,11 @@ export function ERechnungPruefung({ data, inhaber, dirty, korrektur }: { data: D
       </p>
       {inhaber && beanstandet && data.cancellation === null && (
         <div className="actions">
-          <button type="button" className="btn" onClick={korrektur.ersetzen} disabled={korrektur.busy}>
-            Korrigierte Datei hochladen
-          </button>
+          {korrektur.ersetzen && (
+            <button type="button" className="btn" onClick={korrektur.ersetzen} disabled={korrektur.busy}>
+              Korrigierte Datei hochladen
+            </button>
+          )}
           <button type="button" className="btn" onClick={korrektur.anfordern} disabled={korrektur.busy}>
             {data.openbuch.anforderungen.length > 0 ? "Korrektur erneut anfordern" : "Korrektur anfordern"}
           </button>
@@ -188,6 +190,7 @@ export function KorrekturStand({ data, inhaber, korrektur }: { data: Detail; inh
   if (!letzte || data.cancellation || data.document.abgelegtAm) return null;
   const tage = Math.floor((new Date(data.today).getTime() - letzte.gesendetAt.getTime()) / 86_400_000);
   const ueberfaellig = tage >= TAGE_BIS_ERINNERUNG;
+  const weiter = ueberfaellig ? korrektur.anfordern : korrektur.ersetzen;
   return (
     <div className={ueberfaellig ? "banner banner-aktion" : "banner banner-info banner-aktion"} role="status">
       <Icon name={ueberfaellig ? "alert" : "mail"} />
@@ -195,8 +198,8 @@ export function KorrekturStand({ data, inhaber, korrektur }: { data: Detail; inh
         Korrektur angefordert am {formatDate(letzte.gesendetAt)} bei {letzte.empfaenger}
         {weitere.length > 0 && `, zum ${weitere.length + 1}. Mal`}.{ueberfaellig && ` Seit ${tage} Tagen ist nichts gekommen.`}
       </span>
-      {inhaber && (
-        <button type="button" className="btn btn-sm" onClick={ueberfaellig ? korrektur.anfordern : korrektur.ersetzen} disabled={korrektur.busy}>
+      {inhaber && weiter && (
+        <button type="button" className="btn btn-sm" onClick={weiter} disabled={korrektur.busy}>
           {ueberfaellig ? "Erneut anfordern" : "Korrigierte Datei hochladen"}
         </button>
       )}
