@@ -42,6 +42,20 @@ describe("journalWahl", () => {
   });
 });
 
+describe("vertipptes Jahr", () => {
+  it("öffnet den Monat, auch vor dem Jahr 1000 und am Ende der Jahre", () => {
+    const tage = (jahr: number, monat: number, beginn = 1) => journalWahl(journalSuche.parse({ jahr, monat }), beginn).zeitraum;
+    expect(tage(1026, 11)).toEqual({ von: "1026-11-01", bis: "1026-11-30" });
+    expect(tage(26, 2)).toEqual({ von: "0026-02-01", bis: "0026-02-28" });
+    expect(tage(9999, 12, 10)).toEqual({ von: "9999-12-01", bis: "9999-12-31" });
+    expect(journalWahl(journalSuche.parse({ jahr: 26, zeitraum: "q1" }), 1).zeitraum).toEqual({ von: "0026-01-01", bis: "0026-03-31" });
+  });
+
+  it("nimmt kein Jahr, das kein ISO-Datum oder Postgres nicht kennt", () => {
+    for (const s of [{ jahr: 0 }, { jahr: 10_000 }, { von: "0000-01-01" }]) expect(journalSuche.safeParse(s).success).toBe(false);
+  });
+});
+
 describe("journalTreffer", () => {
   const zeile = (account: string, debit: number, credit: number, taxCode: string | null = null) => ({ account, name: "", debit, credit, taxCode });
   const rechnung = {

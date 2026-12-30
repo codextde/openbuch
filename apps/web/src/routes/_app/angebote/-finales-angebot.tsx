@@ -138,7 +138,7 @@ export function FinalQuote({ data }: { data: Detail }) {
 
           {!vertrieb && <KundenlinkCard key={String(quote.decidedAt)} kind="angebot" id={quote.id} />}
 
-          <MailCard quote={quote} mails={data.mails} scheduledMail={data.scheduledMail} canRemind={data.canRemind} />
+          <MailCard data={data} />
 
           <div className="banner banner-info">
             <Icon name="info" />

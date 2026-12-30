@@ -99,6 +99,34 @@ const sumupZeile = (id: number, type: string, amount: number, fee: number, mehr:
   ...mehr,
 });
 
+describe("Zeitgrenze und Text", () => {
+  it("wartet auf einen stummen Anbieter nur einmal, wiederholt nach einem Netzfehler", async () => {
+    // let: Zahl der Anfragen
+    let anfragen = 0;
+    const stumm = (async (_: string, init: RequestInit) => {
+      anfragen++;
+      return new Promise((__, ablehnen) => init.signal!.addEventListener("abort", () => ablehnen(init.signal!.reason)));
+    }) as unknown as typeof fetch;
+    const client = (holen: typeof fetch) => mollieClient({ zugang: "access_x", fetch: holen, sleep: async () => {}, timeoutMs: 20 }).bewegungen("2026-05-01");
+    await expect(client(stumm)).rejects.toThrow("Mollie antwortet nicht. Versuche es später noch einmal.");
+    expect(anfragen).toBe(1);
+    const weg = (async () => {
+      anfragen++;
+      throw Object.assign(new Error("connect"), { code: "ECONNREFUSED" });
+    }) as unknown as typeof fetch;
+    await expect(client(weg)).rejects.toThrow(/^Mollie nicht erreichbar/);
+    expect(anfragen).toBe(5);
+  });
+
+  it("lässt NUL-Zeichen aus den Texten weg, PostgreSQL speichert sie nicht", async () => {
+    const zeile = mollieZeile("baltr_1", "payment", "10.00", "0.00", "10.00", "2026-05-03T10:00:00Z", { paymentDescription: "RE\0-1" });
+    const { optionen } = api(() => ({ body: mollieSeite([zeile], null) }));
+    const liste = await mollieClient({ zugang: "access_x", ...optionen }).bewegungen("2026-05-01");
+    expect(JSON.stringify(liste)).toContain("RE-1");
+    expect(JSON.stringify(liste)).not.toContain("u0000");
+  });
+});
+
 describe("SumUp", () => {
   it("rechnet jede Kartenzahlung brutto hoch und schließt mit der Auszahlung ab", async () => {
     const { aufrufe, optionen } = api(() => ({

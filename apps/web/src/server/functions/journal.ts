@@ -18,14 +18,15 @@ import { checkCashReversal } from "../modules/bank/index.ts";
 import { listGbrPartners, loadCompany } from "../modules/stammdaten/index.ts";
 import { authMiddleware, readMiddleware } from "../middleware.ts";
 import { today } from "../today.ts";
-import { datumImBereich, freierZeitraumFehler, HOECHSTENS_JAHRE } from "../../lib/jahre.ts";
+import { freierZeitraumFehler, HOECHSTENS_JAHRE } from "../../lib/jahre.ts";
+import { journalTag } from "../../lib/journal-auswahl.ts";
 
-/** Buchungen eines Zeitraums mit ihren Zeilen, nur lesend */
+/** Buchungen eines Zeitraums mit ihren Zeilen, nur lesend; auch in vertippten Jahren, damit sich eine solche Buchung stornieren lässt */
 export const getJournal = createServerFn({ method: "GET" })
   .middleware([readMiddleware])
   .validator(
     z
-      .object({ von: datumImBereich(), bis: datumImBereich(), nach: z.literal("leistung").optional() })
+      .object({ von: journalTag, bis: journalTag, nach: z.literal("leistung").optional() })
       .refine((r) => freierZeitraumFehler(r, HOECHSTENS_JAHRE) === null, `Der Zeitraum umfasst höchstens ${HOECHSTENS_JAHRE} Kalenderjahre.`),
   )
   .handler(async ({ data: { nach, ...zeitraum } }) => {

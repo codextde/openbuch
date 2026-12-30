@@ -1,5 +1,4 @@
 import {
-  addDays,
   ACCOUNT_NAMES,
   ACCOUNTS,
   buchungsbetrag,
@@ -15,12 +14,12 @@ import {
   STEUER_KONTO_NAMEN,
   DARLEHEN_KONTO_NAMEN,
   PRIVATENTNAHME,
-  periodRange,
   type Kontenrahmen,
   type Zeitraum,
 } from "@haben/core";
 import { and, asc, desc, eq, getTableColumns, gte, inArray, lte, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import { kalendermonat } from "../../../lib/journal-auswahl.ts";
 import { db, schema } from "../../db/index.ts";
 import { buchungstext } from "../../rechte/sicht.ts";
 import { ownAccountName, ownAccountNames, refreshOwnAccountNames } from "../eigene-konten/index.ts";
@@ -239,8 +238,7 @@ const LEISTUNG = sql<string | null>`case
 /** Buchungen eines Monats mit ihren Zeilen, nur lesend */
 export function loadJournal(year: number, month: number) {
   // Ein Monat im Kalender, wie ihn die Seite Buchungen wählt; unabhängig vom Wirtschaftsjahr
-  const { start, end } = periodRange({ year, month });
-  return loadJournalZeitraum({ von: start, bis: addDays(end, -1) });
+  return loadJournalZeitraum(kalendermonat(year, month));
 }
 
 /** Buchungen eines Zeitraums, nach Buchungstag oder nach dem Leistungsdatum ihrer Rechnung bzw. ihres Belegs */

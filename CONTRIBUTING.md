@@ -13,7 +13,7 @@ uns. Alles, was nur OpenBuch betrifft, gehört [hierher](https://github.com/code
 hierher.
 
 **Keine echten Belegdaten, Steuernummern, IBANs oder Zugangsdaten** in Issues, Screenshots oder Logs. Sicherheitslücken
-bitte privat melden, siehe [SECURITY.md](SECURITY.md).
+bitte nie als Issue, der Weg steht in [SECURITY.md](SECURITY.md).
 
 ## Pull Requests
 

@@ -14,7 +14,7 @@ import { buildBerichtPdf } from "@haben/dokumente";
 import { sql } from "drizzle-orm";
 import { PERSONEN_TITEL, type PersonenArt } from "../../../lib/konten-auswahl.ts";
 import { db } from "../../db/index.ts";
-import { bilanzBeginn, kontenrahmenDesJahres, type LedgerRange, saldoZellen, zeitraumDateiname, zeitraumKopf } from "../buchhaltung/index.ts";
+import { bilanzBeginn, firstEntryBefore, kontenrahmenDesJahres, type LedgerRange, saldoZellen, zeitraumDateiname, zeitraumKopf } from "../buchhaltung/index.ts";
 import { loadCompany, wirtschaftsjahrEinstellung } from "../stammdaten/index.ts";
 import { offenePosten } from "./offene-posten-liste.ts";
 
@@ -125,8 +125,8 @@ export async function personensalden(art: PersonenArt, range: LedgerRange, heute
   const { von, bis } = wirtschaftsjahrZu(range.from, wirtschaftsjahrEinstellung(company));
   const kontenrahmen = await kontenrahmenDesJahres({ from: von, to: addDays(bis, 1) }, company.kontenrahmen);
   const beginn = bilanzBeginn(company);
-  const [vorher] = beginn ? await db.execute<{ da: boolean }>(sql`select exists (select 1 from journal_entries where date < ${beginn}) as da`) : [];
-  const [rows, offen] = await Promise.all([abfrage(rolle, range, von, vorher?.da ? beginn : null), offenePosten(art, undefined, heute)]);
+  const vorher = beginn ? await firstEntryBefore(db, beginn) : null;
+  const [rows, offen] = await Promise.all([abfrage(rolle, range, von, vorher ? beginn : null), offenePosten(art, undefined, heute)]);
   const posten = (r: Zeile) =>
     r.contact_id === null && r.konto
       ? 0

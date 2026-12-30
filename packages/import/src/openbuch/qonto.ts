@@ -1,5 +1,7 @@
-import { addDays, germanDay, networkErrorText } from "@haben/core";
+import { addDays, germanDay } from "@haben/core";
 import { z } from "zod";
+import { ladeBegrenzt } from "../begrenzt-laden.ts";
+import { noAnswerText } from "../fetch-timeout.ts";
 import { IMPORT_CONTRACT_VERSION, type ImportBatch, type ImportMovement } from "../importvertrag/index.ts";
 import { apiBetragInCent, normalizeIban, normalizeText } from "../text.ts";
 import type { ParsedStatement, ParsedTransaction } from "../types.ts";
@@ -90,13 +92,15 @@ export function qontoClient(optionen: PspOptionen & { login: string }) {
     async datei(adresse: string, maxBytes: number): Promise<Uint8Array> {
       if (!optionen.baseUrl && !adresse.startsWith("https://")) throw new PspApiError("Qonto nennt für die Datei keine sichere Adresse.", 0);
       const holen = optionen.fetch ?? globalThis.fetch;
+      const nichtDa = (cause: unknown) => new PspApiError(noAnswerText("Qonto", cause), 0);
       const antwort = await holen(adresse, { redirect: "error", signal: AbortSignal.timeout(60_000) }).catch((cause: unknown) => {
-        throw new PspApiError(`Die Datei ist bei Qonto nicht erreichbar: ${networkErrorText(cause)}`, 0);
+        throw nichtDa(cause);
       });
       if (!antwort.ok) throw new PspApiError(`Qonto gibt die Datei nicht heraus (HTTP ${antwort.status}).`, antwort.status);
-      if (Number(antwort.headers.get("content-length") ?? 0) > maxBytes) throw new QontoDateiZuGross();
-      const bytes = new Uint8Array(await antwort.arrayBuffer());
-      if (bytes.length > maxBytes) throw new QontoDateiZuGross();
+      const bytes = await ladeBegrenzt(antwort, maxBytes).catch((cause: unknown) => {
+        throw nichtDa(cause);
+      });
+      if (!bytes) throw new QontoDateiZuGross();
       return bytes;
     },
   };

@@ -21,7 +21,7 @@ Im Dialog wählst du das **Konto**; die Datei nennt keine eigene IBAN, Konten vo
 
 Jede Auswahl zeigt neben dem Spaltennamen einen Wert aus der Datei, die Vorschau darüber rechnet nach jeder Änderung neu.
 
-Zeilen mit Fehlern übernimmt Haben nicht; sie stehen in der Vorschau oben und nach dem Import als Hinweis. Das sind etwa ein Kontostand am Ende der Datei, eine Zeile mit Soll und Haben zugleich, ein Minus unter „Haben“, eine fehlende oder unbekannte Richtung, ein Betrag von 0,00 € und eine andere Währung als Euro: Bankkonten führt Haben nur in Euro.
+Zeilen mit Fehlern übernimmt Haben nicht; sie stehen in der Vorschau oben und nach dem Import als Hinweis, ab der 101. nur noch als Anzahl. Das sind etwa ein Kontostand am Ende der Datei, eine Zeile mit Soll und Haben zugleich, ein Minus unter „Haben“, eine fehlende oder unbekannte Richtung, ein Betrag von 0,00 € und eine andere Währung als Euro: Bankkonten führt Haben nur in Euro.
 
 **Fehlerhafte Zeilen als CSV** lädt nur diese Zeilen herunter, am Ende mit der Spalte „Fehler (OpenBuch)“. Berichtige sie und importiere die Datei wie die erste: Die Zuordnung passt weiter, die Spalte überliest OpenBuch.
 

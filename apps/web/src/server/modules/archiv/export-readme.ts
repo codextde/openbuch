@@ -40,9 +40,18 @@ export function ausgelassen(sicht: Sicht): string {
     ...(sicht("inhaber") ? [] : ["die Einträge zu Zugängen und Zugangsdaten und die Steuer-ID des Inhabers"]),
   ];
   return fehlt.length > 0
-    ? `Ein Zugang ohne alle Rechte hat diese Dateien erstellt. Deshalb fehlen ${fehlt.join(" und ")}. In audit.csv hat die Ketten-Nr. dort Lücken. Ein Inhaber bekommt alles.`
+    ? `Ein Zugang ohne alle Rechte hat diese Dateien erstellt. Deshalb fehlen ${fehlt.join(" und ")}. In audit.csv hat die Ketten-Nr. dort Lücken, die Hashes fehlen, und Werte stehen nur bei Buchhaltung und Stammdaten. Ein Inhaber bekommt alles.`
     : "";
 }
+
+const OHNE_WERTE = `Dieses Archiv ist mit einem Zugang ohne alle Rechte geladen: Alte und neue
+Werte stehen in audit.csv nur bei Buchhaltung und Stammdaten, also festgeschriebenen
+Rechnungen, Belegen, Buchungen, Bank, Kasse, Umsatzsteuer, Anlagen, Kontakten und
+Firmendaten. Bei allem anderen steht dort nur, dass sich etwas geändert hat.
+Die Spalten Vorgänger-Hash und Hash sind leer, und der Prüfwert fehlt in
+protokoll/pruefwert.txt und in der Verfahrensdokumentation.
+Für eine Prüfung (Z3) lädt der Inhaber das Archiv.
+`;
 
 export function readme(year: number, now: Date, company: typeof schema.company.$inferSelect | undefined, sicht: Sicht = VOLLE_SICHT): string {
   const created = new Intl.DateTimeFormat("de-DE", { dateStyle: "long", timeStyle: "medium", timeZone: "Europe/Berlin" }).format(now);
@@ -213,16 +222,26 @@ stammdaten/kostenstellen.csv
                            Gegenbeleg-ID): am Tag der Verrechnung wie eine Zahlung
                            auf beide Belege, dem Betrieb der KOST1 des jeweiligen
                            Belegs, bei mehreren anteilig. Die Beleg-ID ist im Journal
-                           die Quell-ID des Belegs. Verbraucht ein Beleg eine
-                           Aufladung, zählt er ebenso nach seiner KOST1; der Aufwand
-                           der Aufladung, den die Verrechnung zurückgibt, trägt keine
-                           KOST1 und zählt zum Betrieb für Buchungen ohne KOST1.
+                           die Quell-ID des Belegs. Die KOST1 steht im Journal des
+                           Jahres, in dem Haben den Beleg gebucht hat. Das kann vor
+                           dem Belegjahr liegen.
+                           Die Gegenzeile („Hebt auf“) wirkt mit umgekehrtem Vorzeichen
+                           am Tag der Aufhebung.
+                           Bucht die Verrechnung Vorsteuer vom Zwischenkonto um,
+                           tragen die Steuerzeilen die KOST1 des Belegs. Die Umbuchung
+                           zählt nicht noch einmal als Ausgabe.
+                           Verbraucht ein Beleg eine Aufladung, zählt er ebenso nach
+                           seiner KOST1. Der Aufwand der Aufladung, den die Verrechnung
+                           zurückgibt, trägt keine KOST1 und zählt zum Betrieb für
+                           Buchungen ohne KOST1.
                          - Verrechnungen einer Rechnung mit ihrer Korrektur
                            (rechnungen/verrechnungen.csv, ebenfalls Quelle
-                           „Verrechnung“, aber ohne Spalte für die Quell-ID): keine
-                           Zahlung; spätere Zahlungen auf die Rechnung verteilt Haben
-                           über den Rest, der nach der Korrektur bleibt, nicht über
-                           alle Zeilen der Rechnung.
+                           „Verrechnung“, aber ohne Spalte für die Quell-ID):
+                           Es fließt kein Geld. Bei Skonto oder Forderungsausfall
+                           kann die Verrechnung die Zuordnung von Entgelt und
+                           Umsatzsteuer je Betrieb berichtigen. Spätere Zahlungen
+                           auf die Rechnung verteilt Haben über den Rest, der nach
+                           der Korrektur bleibt.
                          - Gewerbesteuer mit Zinsen und Zuschlägen: dem Betrieb mit
                            Einkunftsart „gewerbe“ in stammdaten/firma.json (betriebe),
                            wenn es genau einen gibt.
@@ -278,6 +297,9 @@ ORIGINALE
 PDF-, XML- und Bilddateien sind byte-genau die gespeicherten Originale, unverändert.
 Ausgenommen sind kasse/kassenbuch.pdf, kasse/zaehlprotokolle.pdf und die PDFs
 in fahrtenbuch/, die beim Erstellen des Archivs entstehen.
+Das XML unter rechnungen/ ist der gespeicherte Text in UTF-8. Nennt sein Kopf bei
+einer aus einem Fremdsystem übernommenen Rechnung eine andere Kodierung, gilt das
+Original im PDF daneben.
 Die SHA-256-Werte in rechnungen.csv und belege.csv wurden beim Festschreiben bzw.
 Hochladen berechnet und müssen zu den Dateien passen.
 
@@ -293,7 +315,7 @@ Den Prüfwert aus protokoll/pruefwert.txt außerhalb des Servers aufbewahren: Er
 später, ob das Protokoll bis zu diesem Eintrag nachträglich verändert wurde. Die Kette
 verhindert keine Änderung, sie macht sie sichtbar. Geheimnisse (Zugangsdaten) sind
 in audit.csv entfernt; den Hash eines Eintrags nachrechnen kann daher nur Haben.
-
+${sicht("inhaber") ? "" : OHNE_WERTE}
 
 PRÜFSUMMEN PRÜFEN
 

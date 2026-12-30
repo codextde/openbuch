@@ -171,7 +171,6 @@ export {
   belegpositionenSpeichern,
   belegzahlungenPlanen,
   createSepaTransfer,
-  type GeplanteBelegzahlung,
   documentSepaTransfers,
   listSepaTransfers,
   sepaTransferFile,
@@ -179,6 +178,7 @@ export {
   type SepaTransferInput,
   type TransferCandidate,
 } from "./sepa-transfers.ts";
+export { type GeplanteBelegzahlung, IBAN_UNGEPRUEFT } from "./openbuch/belegzahlung.ts";
 export { belegGirocode, belegGirocodeFuer, type BelegGirocode, type GirocodeVariante } from "./beleg-girocode.ts";
 export {
   cashInvoiceCandidates,

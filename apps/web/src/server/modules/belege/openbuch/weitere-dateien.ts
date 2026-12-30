@@ -6,7 +6,7 @@ import { belegDateien as dateien, belegSeiten as seiten } from "../../../db/open
 import { loadFile, sha256Of, sniff, storeFile } from "../../../storage.ts";
 import { vorlagenZumSha } from "../vorlagegrundlage.ts";
 import { istERechnung } from "../auslesung-merker.ts";
-import { dateiname, documentFileProblem } from "../belegdatei.ts";
+import { belegDateiname, documentFileProblem } from "../belegdatei.ts";
 import { lockOpen } from "../beleg-speichern.ts";
 import { DocumentError } from "../document-error.ts";
 
@@ -77,7 +77,7 @@ export async function weitereDateienAnhaengen(actor: string, documentId: string,
       beleg,
       files.map(({ bytes, filename }) => ({
         sha256: sha256Of(bytes),
-        filename: dateiname(filename),
+        filename: belegDateiname(filename, sniff(bytes)!.kind),
         mimeType: sniff(bytes)!.mimeType,
         size: bytes.byteLength,
       })),

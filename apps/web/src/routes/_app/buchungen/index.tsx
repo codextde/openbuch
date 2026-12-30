@@ -13,7 +13,7 @@ import { menueGruppe } from "../../../lib/menue-gruppe.ts";
 import { useAction } from "../../../lib/use-action.ts";
 import { getJournal } from "../../../server/functions/journal.ts";
 import styles from "../../../styles/auswertungen.css?url";
-import { type WirtschaftsjahrEinstellung, wirtschaftsjahrZu, bwaZeitraum, kalenderjahr } from "@haben/core";
+import { type WirtschaftsjahrEinstellung, wirtschaftsjahrNummer, bwaZeitraum, kalenderjahr } from "@haben/core";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { JournalFilter, useJournalFilter } from "./-journal-filterleiste.tsx";
 import { JournalTabelle } from "./-journal-tabelle.tsx";
@@ -51,12 +51,12 @@ function JournalLeer({ inhaber, leistung }: { inhaber: boolean; leistung: boolea
 const titelText = ({ jahr, art, zeitraum: { von, bis } }: JournalWahl, wj: WirtschaftsjahrEinstellung) =>
   art === "frei" ? `${formatDate(von)} bis ${formatDate(bis)}` : zeitraumText({ jahr, code: artZuCode(art) }, wj);
 
-/** Ein Monat steht als Kalendermonat in der Adresse, wie ihn die Links von Rechnung, Beleg und Umsatz schreiben */
-function inAdresse(jahr: number, art: string, wj: WirtschaftsjahrEinstellung): Pick<JournalSuche, "jahr" | "monat" | "zeitraum" | "von" | "bis"> {
+/** Ein Monat steht als Kalendermonat in der Adresse, wie ihn die Links von Rechnung, Beleg und Umsatz schreiben; auch vor der Gründung */
+function inAdresse(jahr: number, art: string, { beginnMonat }: WirtschaftsjahrEinstellung): Pick<JournalSuche, "jahr" | "monat" | "zeitraum" | "von" | "bis"> {
   const frei = { von: undefined, bis: undefined };
   if (!art.startsWith("m")) return { ...frei, jahr, monat: undefined, zeitraum: art };
   const monat = artZuCode(art);
-  return { ...frei, jahr: kalenderjahr(bwaZeitraum("monat", jahr, monat, wj).von), monat, zeitraum: undefined };
+  return { ...frei, jahr: kalenderjahr(bwaZeitraum("monat", jahr, monat, { beginnMonat }).von), monat, zeitraum: undefined };
 }
 
 function ZeitraumImKopf({ wahl: { jahr, art, zeitraum }, wj }: { wahl: JournalWahl; wj: WirtschaftsjahrEinstellung }) {
@@ -92,7 +92,7 @@ function JournalPage() {
   const navigate = useNavigate({ from: Route.fullPath });
   const { zeitraum, art, jahr } = wahl;
   const grenze = art.startsWith("m") ? undefined : HOECHSTENS;
-  const imJahr = wirtschaftsjahrZu(zeitraum.von, wj).jahr === wirtschaftsjahrZu(zeitraum.bis, wj).jahr;
+  const imJahr = wirtschaftsjahrNummer(zeitraum.von, wj.beginnMonat) === wirtschaftsjahrNummer(zeitraum.bis, wj.beginnMonat);
   const auswahl = { ...suche, suche: filter.query || undefined, konto: filter.account || undefined, betrag: filter.amount || undefined };
   const { herkunft: _herkunft, steuer: _steuer, konto: _konto, betrag: _betrag, suche: _suche, ...ohneFilter } = suche;
   return (

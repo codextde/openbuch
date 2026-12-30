@@ -1,4 +1,4 @@
-import { type FintsClient, type FintsKonto, fintsClient, fintsStatement, fintsUmsaetze, fintsVormerkungen } from "@haben/import";
+import { type FintsClient, type FintsKonto, fintsClient, fintsStatement, fintsVormerkungen } from "@haben/import";
 import { and, eq } from "drizzle-orm";
 import { normalizeIban } from "./accounts.ts";
 import { abzurufendeKonten, kontenOhneAbruf } from "./konto-stilllegen.ts";
@@ -13,7 +13,8 @@ import { fintsGeheimnisLesen, fintsGeheimnisVerschluesseln } from "./fints-gehei
 import { istKarte, kartenAbruf, kartenbeginn, karteSpeichern, kontoKennung } from "./fints-karte.ts";
 import { type EigenerZugang, eigenerZugang, eigenerZugangNachAbruf, pinFragen } from "./fints-pin.ts";
 import { zugabenHolen } from "./fints-zugaben.ts";
-import { fintsHost } from "./openbuch/fints-adresse.ts";
+import { fintsAdressePruefen, fintsHost } from "./openbuch/fints-adresse.ts";
+import { assertVerbunden, umsaetzeHolen } from "./openbuch/fints-holen.ts";
 import { fintsConfigured, fintsProduktOderFehler } from "./fints-produkt.ts";
 import { type FintsSchritt, imDialog, mitTan, vorgaengeBeenden, vorgangWartet } from "./fints-vorgang.ts";
 import { speichernMitVormerkungen, verwaisteVormerkungenLoeschen } from "./vormerkungen.ts";
@@ -140,14 +141,15 @@ async function abschliessen(a: Abruf, fehler: string | null, status: "aktiv" | "
 async function speichern(a: Abruf, index: number, konto: FintsKonto, statements: Parameters<typeof fintsStatement>[0]["statements"], von: string) {
   const account = a.accounts[index]!;
   const statement = fintsStatement({ iban: account.iban, accountName: konto.product, statements, dateFrom: von, dateTo: a.today });
-  const stored = await speichernMitVormerkungen(a.actor, account.bankAccountId, fintsVormerkungen(statements), (tx) =>
-    storeStatement(
+  const stored = await speichernMitVormerkungen(a.actor, account.bankAccountId, fintsVormerkungen(statements), async (tx) => {
+    await assertVerbunden(a, tx);
+    return storeStatement(
       tx,
       statement,
       { filename: `FinTS-Abruf ${a.bankName} ${a.today}`, sha256: sha256Of(Buffer.from(JSON.stringify(statements), "utf8")) },
       account.bankAccountId,
-    ),
-  );
+    );
+  });
   a.neu = (a.neu ?? 0) + stored.added;
   a.bezug.push({
     art: "konto",
@@ -212,7 +214,7 @@ async function kontenAbrufenEinmal(a: Abruf, index = 0): Promise<FintsSchritt> {
   if (istKarte(account)) return karteAbrufen(a, i, konto, kartenbeginn(account, from));
   let antwort;
   try {
-    antwort = await fintsUmsaetze(a.client, konto, from, a.today);
+    antwort = await umsaetzeHolen(a, konto, from);
   } catch (error) {
     return abschliessen(a, `Abruf fehlgeschlagen: ${fehlertext(error)}`, null);
   }
@@ -223,7 +225,7 @@ async function kontenAbrufenEinmal(a: Abruf, index = 0): Promise<FintsSchritt> {
     verbindungId: a.id,
     weiter: (w) => {
       a.tanGebraucht = true;
-      return fintsUmsaetze(a.client, konto, from, a.today, w);
+      return umsaetzeHolen(a, konto, from, w);
     },
     fertig: async (statements) => {
       await speichern(a, i, konto, statements, from);
@@ -308,6 +310,7 @@ async function mitZugang({ actor, c, eigener, pin: eingetippt, today, interaktiv
     const { pin, bankdaten } = fintsGeheimnisLesen((eigener ?? c).ciphertext);
     // Produkt und Client entstehen vor dem Lauf; ein Fehler hier gehört noch als Zeile ins Protokoll (#2874)
     fintsProduktOderFehler();
+    await fintsAdressePruefen(c.url);
     start = { pin: eingetippt ?? pin, bankdaten };
   } catch (error) {
     await schreibeAbrufLauf(actor, {

@@ -1,7 +1,6 @@
-import { addDays, type CentRange, germanDay, inCentRange, parseEuroSearchRange, periodRange, type TaxCode, type Zeitraum } from "@haben/core";
+import { type CentRange, germanDay, inCentRange, parseEuroSearchRange, type TaxCode, wirtschaftsjahrNummer, type Zeitraum } from "@haben/core";
 import { z } from "zod/mini";
-import { auswahl, bwaJahr } from "./bwa-auswahl.ts";
-import { ERSTES_JAHR, LETZTES_JAHR } from "./jahre.ts";
+import { auswahl } from "./bwa-auswahl.ts";
 import { JOURNAL_SOURCE, type JournalSource } from "./journal-herkunft.ts";
 import { textInAdresse } from "./text-in-adresse.ts";
 import { suchform, suchformNadel } from "./volltext.ts";
@@ -29,14 +28,15 @@ export const JOURNAL_STEUER = {
 } as const satisfies Record<string, { label: string; codes: readonly TaxCode[] }>;
 export type JournalSteuer = keyof typeof JOURNAL_STEUER;
 
-const datum = z.iso.date();
+/** Das Journal zeigt auch vertippte Jahre, damit sich eine solche Buchung stornieren lässt; ein Jahr 0 kennt Postgres nicht */
+export const journalTag = z.iso.date().check(z.refine((tag) => tag >= "0001-01-01"));
 
 export const journalSuche = z.object({
-  jahr: z.optional(z.int().check(z.minimum(ERSTES_JAHR), z.maximum(LETZTES_JAHR))),
+  jahr: z.optional(z.int().check(z.minimum(1), z.maximum(9999))),
   monat: z.optional(z.int().check(z.minimum(1), z.maximum(12))),
   zeitraum: z.optional(z.string().check(z.regex(/^(jahr|q[1-4]|m([1-9]|1[0-2])|frei)$/))),
-  von: z.optional(datum),
-  bis: z.optional(datum),
+  von: z.optional(journalTag),
+  bis: z.optional(journalTag),
   /** Statt des Buchungstags das Leistungsdatum von Rechnung und Beleg */
   nach: z.optional(z.literal("leistung")),
   /** Filter über der Liste (DESIGN.md › Filter über Listen); sie laden nichts neu */
@@ -59,15 +59,24 @@ export interface JournalWahl {
   zeitraum: Zeitraum;
 }
 
+/** Ein Jahr vor 1000 braucht vier Stellen, sonst liest Postgres „26-11-01“ als 2026 */
+const vierstellig = (tag: string) => tag.padStart(10, "0");
+
+/** Erster und letzter Tag eines Kalendermonats */
+export function kalendermonat(jahr: number, monat: number): Zeitraum {
+  const anfang = `${String(jahr).padStart(4, "0")}-${String(monat).padStart(2, "0")}-`;
+  return { von: `${anfang}01`, bis: `${anfang}${new Date(Date.UTC(jahr, monat, 0)).getUTCDate()}` };
+}
+
 export function journalWahl(s: JournalSuche, beginnMonat: number, now = new Date()): JournalWahl {
   if (s.zeitraum) {
     const { jahr, art, zeitraum } = auswahl({ jahr: s.jahr, zeitraum: s.zeitraum, von: s.von, bis: s.bis }, beginnMonat, now);
-    return { jahr, art, zeitraum };
+    return { jahr, art, zeitraum: { von: vierstellig(zeitraum.von), bis: vierstellig(zeitraum.bis) } };
   }
   const [heuteJahr, heuteMonat] = germanDay(now).split("-").map(Number) as [number, number];
   const month = s.monat ?? heuteMonat;
-  const { start, end } = periodRange({ year: s.jahr ?? heuteJahr, month });
-  return { jahr: bwaJahr(start, beginnMonat), art: `m${month}`, zeitraum: { von: start, bis: addDays(end, -1) } };
+  const zeitraum = kalendermonat(s.jahr ?? heuteJahr, month);
+  return { jahr: wirtschaftsjahrNummer(zeitraum.von, beginnMonat), art: `m${month}`, zeitraum };
 }
 
 /**

@@ -1,5 +1,6 @@
 import { CustomerMessage, encode, type FinTSClient, HttpClient, type Message, type Segment } from "lib-fints";
 import "../austausch.ts";
+import { ursacheOhnePin } from "../sitzung.ts";
 import type { Rohsegment } from "./rohsegment.ts";
 
 /*
@@ -71,7 +72,7 @@ export async function senden(d: Zahlungsdialog, segmente: readonly Auftragssegme
   // Kein Debug-Log von lib-fints: Es schriebe Empfänger und Beträge auf die Konsole
   const antwort = await new HttpClient(config.bankingUrl, false).sendMessage(Object.assign(nachricht, { encode: () => text })).catch((error: unknown) => {
     d.beendet = true;
-    throw error;
+    throw ursacheOhnePin(d.client, error);
   });
   const id = (antwort.findSegment("HNHBK") as Bekannt | undefined)?.dialogId;
   if (typeof id === "string" && id) d.dialogId = id;
