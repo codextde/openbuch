@@ -8,7 +8,7 @@ import { type Durchlauf, databaseUrlFuer } from "./durchlaeufe.ts";
 import { axeVerstoesse, durchlaufSeite, enterFreeText } from "./einrichtung.ts";
 import { waehleKategorie } from "./kategorie.ts";
 import { HANDY } from "./kopfzeile.ts";
-import { aufgeklappt, ganzNachUnten, gehe, warteAufHydrierung } from "./warten.ts";
+import { aufgeklappt, belegGespeichert, ganzNachUnten, gehe, warteAufHydrierung } from "./warten.ts";
 
 /*
  * Abschnitt von belege-steuern: Angaben zur Bewirtung (#4055), der ganze Weg am Handy direkt nach dem Fotografieren: ausfüllen,
@@ -134,7 +134,9 @@ test("Handy: Ein geänderter Betrag hebt die Bestätigung auf, der Dialog warnt,
   await angaben().getByLabel("Trinkgeld").fill("7,00");
   await expect(stand()).toContainText("seit der Bestätigung geändert");
   // Auch nach dem Speichern und neuen Laden: Bestätigt sind die 6,00 €
+  const gespeichert = belegGespeichert(handy);
   await handy.locator(".action-bar").getByRole("button", { name: "Speichern", exact: true }).click();
+  expect((await gespeichert).ok()).toBe(true);
   await expect(handy.locator(".action-bar").getByRole("button", { name: "Speichern", exact: true })).toBeDisabled();
   await gehe(handy, belegUrl);
   await expect(stand()).toContainText("seit der Bestätigung geändert");
