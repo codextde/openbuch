@@ -100,7 +100,7 @@ export function AnlageAngaben({
         </div>
         <div className="actions">
           <button type="submit" className="btn">
-            Speichern
+            Inventar speichern
           </button>
         </div>
       </fieldset>

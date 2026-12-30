@@ -64,7 +64,7 @@ test("Anlage mit falscher Nutzungsdauer: AfA zurück, stornieren, neu erfassen u
   await expect(inventar.getByRole("button", { name: /übernehmen$/ })).toHaveCount(0);
 
   await gehe(page, "/anlagen");
-  await page.getByText(/^Stornierte Anlagen \(/).click();
+  await page.getByRole("heading", { name: "Stornierte Anlagen" }).click();
   await expect(page.getByText(/Nutzungsdauer vertippt/)).toBeVisible();
   const [csv] = await Promise.all([page.waitForEvent("download"), menue(page, "Verzeichnis als CSV")]);
   const text = await readFile((await csv.path())!, "utf8");
