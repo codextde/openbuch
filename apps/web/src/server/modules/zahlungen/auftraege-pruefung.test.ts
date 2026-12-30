@@ -349,5 +349,16 @@ describe.skipIf(!testDatabaseUrl)("Aufträge an die Bank: nichts doppelt, nichts
 
     const ergebnis = await Promise.allSettled([u.z.auftraegeAnlegen(ACTOR, eingabe, now), datei()]);
     expect(ergebnis.map((e) => e.status).sort()).toEqual(["fulfilled", "rejected"]);
+
+    // Legt gerade jemand einen Auftrag an, wartet die Datei auf dessen Ende, bevor sie prüft, was schon überwiesen ist
+    const spaeter = await u.sql.begin(async (tx) => {
+      await tx`select pg_advisory_xact_lock(hashtext('openbuch_ueberweisungen'))`;
+      const lauf = datei().catch(() => undefined);
+      const wartet = () => tx`select 1 from pg_locks l join pg_database d on d.oid = l.database
+        where d.datname = current_database() and l.locktype = 'advisory' and not l.granted`;
+      await vi.waitFor(async () => expect(await wartet()).toHaveLength(1), { timeout: 10_000 });
+      return { lauf };
+    });
+    await spaeter.lauf;
   });
 });
