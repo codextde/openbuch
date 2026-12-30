@@ -136,7 +136,7 @@ function Weiterleitung({ adresse }: { adresse: string }) {
   const [kopiert, setKopiert] = useState(false);
   return (
     <div className="actions" style={{ alignItems: "flex-end" }}>
-      <Field label="Weiterleitungsadresse" style={{ flex: 1, minWidth: 0 }}>
+      <Field label="Weiterleitungsadresse" style={{ flex: "1 1 260px" }}>
         {(control) => <input {...control} className="mono" value={adresse} readOnly onFocus={(e) => e.target.select()} />}
       </Field>
       <button type="button" className="btn" onClick={() => void navigator.clipboard?.writeText(adresse).then(() => setKopiert(true))}>
