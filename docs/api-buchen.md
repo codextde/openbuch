@@ -49,4 +49,4 @@ curl -s -X POST "$HABEN/belege/0c9a…/buchen" -H "Authorization: Bearer $TOKEN"
 - **Mögliche Dublette:** Gibt es vom selben Lieferanten einen Beleg mit derselben Rechnungsnummer, bucht Haben erst mit `duplicateConfirmed: true`; sonst kommt `409` mit den Belegen in `issues`.
 - **Wiederholen:** Ist der Beleg mit dem Stand der `version` schon gebucht oder freigegeben, kommt er mit `bookedNow: false` zurück, ohne zweite Buchung; auch zwei gleichzeitige Aufrufe buchen nur einmal. Ist ein anderer Stand gebucht, etwa nach einer Änderung in Haben, kommt `409`, auch wenn die alte Version schon einmal freigegeben war.
 - **Anders als der Buchungsdialog** fragt die API vor dem Buchen eines Belegs mit § 13b für eine EU-Leistung oder mit innergemeinschaftlichem Erwerb die USt-IdNr. des Lieferanten nicht beim BZSt ab, wie auch das [Festschreiben](api-festschreiben.md#festschreiben-und-versenden) über die API nicht.
-- **Danach** ist der Beleg festgeschrieben. Storno und Neuerfassung bleiben in Haben.
+- **Danach** ist der Beleg festgeschrieben. Storniert wird in Haben oder mit [eigenem Recht](api-stornieren.md#beleg-löschen-oder-stornieren), neu erfasst nur in Haben.

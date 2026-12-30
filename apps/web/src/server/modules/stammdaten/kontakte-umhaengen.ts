@@ -1,8 +1,10 @@
 import { and, eq, isNull, type SQL, sql } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
+import { kontaktVorschlaege } from "../../db/openbuch/api.ts";
 import { dauereinnahmen } from "../../db/openbuch/belege.ts";
 import { belegKontakte, kontaktAliase, kontaktangaben, lieferantenErkennung } from "../../db/openbuch/kontakte.ts";
+import { ueberweisungen, ueberweisungsvorlagen } from "../../db/openbuch/zahlungen.ts";
 
 /*
  * Was beim Zusammenführen zweier Kontakte zum bleibenden wandert (kontakte-zusammenfuehren.ts) und was stehen bleibt:
@@ -45,6 +47,8 @@ export const WANDERT: Verweis[] = [
   { label: "Erkannte Belege", spalte: lieferantenErkennung.contactId },
   { label: "Belege aus der Laufkundschaft", spalte: belegKontakte.contactId },
   { label: "Früher zusammengeführte Kontakte", spalte: kontaktangaben.zusammengefuehrtIn },
+  { label: "Vorbereitete Überweisungen", spalte: ueberweisungen.contactId, nur: eq(ueberweisungen.status, "vorbereitet") },
+  { label: "Vorlagen für Überweisungen", spalte: ueberweisungsvorlagen.contactId },
 ];
 
 export const BLEIBT: Verweis[] = [
@@ -54,12 +58,13 @@ export const BLEIBT: Verweis[] = [
   { label: "Auftragsbestätigungen", spalte: schema.orderConfirmations.contactId },
   { label: "Lieferscheine", spalte: schema.deliveryNotes.contactId },
   { label: "SEPA-Mandate", spalte: schema.sepaMandates.contactId },
+  { label: "Erzeugte Überweisungen", spalte: ueberweisungen.contactId, nur: eq(ueberweisungen.status, "erzeugt") },
   { label: "Belege aus dem Archiv", spalte: schema.lexofficeVouchers.contactId },
   { label: "Alte Auftragsbelege", spalte: schema.legacyOrderDocuments.contactId },
   { label: "Alte Mahnungen", spalte: schema.legacyDunnings.contactId },
 ];
 
-/** Bleiben ohne Hinweis am alten Kontakt: Nummernkreise je Kunde, exportierte Personenkonten und gesendete Mails */
+/** Bleiben ohne Hinweis am alten Kontakt: Nummernkreise je Kunde, exportierte Personenkonten, gesendete Mails und offene Vorschläge des KI-Assistenten */
 export const BLEIBT_STILL: PgColumn[] = [
   i.numberContactId,
   q.numberContactId,
@@ -70,6 +75,7 @@ export const BLEIBT_STILL: PgColumn[] = [
   schema.datevPersonenkonten.contactId,
   kontaktangaben.datevKontakt,
   schema.mailLog.contactId,
+  kontaktVorschlaege.contactId,
 ];
 
 const name = (spalte: PgColumn) => sql.identifier(spalte.name);

@@ -1,0 +1,119 @@
+import { compactIban, kontaktBankverbindungen } from "@haben/core";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { z } from "zod";
+import { withActor } from "../../db/actor.ts";
+import { db, schema, type Tx } from "../../db/index.ts";
+import { ueberweisungen } from "../../db/openbuch/zahlungen.ts";
+import { addKontaktBankverbindung } from "../stammdaten/index.ts";
+import { betragSchema, zahlungszielSchema, zweckSchema } from "./eingabe.ts";
+import { ZahlungError } from "./zahlung-error.ts";
+
+/* Vorbereitete Überweisungen, solange sie in keiner Datei stehen: frei, zwischen eigenen Konten, mit eigenem Betrag zu einem Beleg */
+
+const gemeinsam = {
+  id: z.uuid().nullable(),
+  betrag: betragSchema,
+  faellig: z.iso.date().nullable(),
+  notiz: z.string().trim().max(500, "Notiz: höchstens 500 Zeichen").default(""),
+};
+
+export const freieUeberweisungSchema = zahlungszielSchema.extend({ ...gemeinsam, imKontaktSpeichern: z.boolean().default(false) });
+
+export const umbuchungSchema = z
+  .object({ ...gemeinsam, vonKontoId: z.uuid(), nachKontoId: z.uuid(), zweck: zweckSchema })
+  .refine((u) => u.vonKontoId !== u.nachKontoId, { message: "Wähle zwei verschiedene Konten.", path: ["nachKontoId"] });
+
+export const belegzahlungSchema = z.object({ ...gemeinsam, id: z.never().optional(), documentId: z.uuid(), zweck: zweckSchema });
+
+/** Eine neue Bankverbindung am Kontakt; eine bekannte bleibt, wie sie ist */
+async function imKontaktSpeichern(tx: Tx, contactId: string, iban: string, bic: string): Promise<void> {
+  const c = schema.contacts;
+  const [kontakt] = await tx
+    .select({ version: c.version, iban: c.iban, bankverbindungen: c.bankverbindungen })
+    .from(c)
+    .where(eq(c.id, contactId))
+    .for("update");
+  if (!kontakt) throw new ZahlungError("Kontakt nicht gefunden.");
+  if (kontaktBankverbindungen(kontakt).some((b) => compactIban(b.iban) === iban)) return;
+  const neu = { iban, bic, kontoinhaber: "", bezeichnung: "", bevorzugt: kontakt.iban === "" };
+  await addKontaktBankverbindung(tx, { id: contactId, version: kontakt.version }, neu);
+}
+
+async function speichern(tx: Tx, actor: string, id: string | null, werte: Omit<typeof ueberweisungen.$inferInsert, "createdBy" | "id">): Promise<string> {
+  if (!id) {
+    const [neu] = await tx
+      .insert(ueberweisungen)
+      .values({ ...werte, createdBy: actor })
+      .returning({ id: ueberweisungen.id });
+    return neu!.id;
+  }
+  const geaendert = await tx
+    .update(ueberweisungen)
+    .set({ ...werte, updatedAt: new Date() })
+    .where(and(eq(ueberweisungen.id, id), eq(ueberweisungen.status, "vorbereitet"), eq(ueberweisungen.art, werte.art)))
+    .returning({ id: ueberweisungen.id });
+  if (geaendert.length === 0) throw new ZahlungError("Die Überweisung ist nicht mehr vorbereitet. Lade die Seite neu.");
+  return id;
+}
+
+export async function freieUeberweisungSpeichern(actor: string, eingabe: z.output<typeof freieUeberweisungSchema>): Promise<string> {
+  const { id, imKontaktSpeichern: merken, ...werte } = eingabe;
+  return withActor(actor, async (tx) => {
+    if (merken && werte.contactId) await imKontaktSpeichern(tx, werte.contactId, werte.iban, werte.bic);
+    return speichern(tx, actor, id, { art: "frei", ...werte });
+  });
+}
+
+export async function umbuchungSpeichern(actor: string, { id, ...werte }: z.output<typeof umbuchungSchema>): Promise<string> {
+  const a = schema.bankAccounts;
+  const konten = await db
+    .select()
+    .from(a)
+    .where(inArray(a.id, [werte.vonKontoId, werte.nachKontoId]));
+  for (const kontoId of [werte.vonKontoId, werte.nachKontoId]) {
+    const konto = konten.find((k) => k.id === kontoId);
+    if (!konto?.iban || konto.excludedAt || konto.closedOn)
+      throw new ZahlungError("Umbuchen geht nur zwischen eigenen Konten mit IBAN, die noch geführt werden.");
+  }
+  return withActor(actor, (tx) => speichern(tx, actor, id, { art: "eigen", ...werte }));
+}
+
+/** Eigener Betrag, Termin oder Text zu einem Beleg; es gibt je Beleg höchstens eine vorbereitete Angabe */
+export async function belegzahlungSpeichern(actor: string, eingabe: z.output<typeof belegzahlungSchema>): Promise<void> {
+  const { documentId, betrag, zweck, faellig, notiz } = eingabe;
+  await withActor(actor, (tx) =>
+    tx
+      .insert(ueberweisungen)
+      .values({ art: "beleg", documentId, betrag, zweck, faellig, notiz, createdBy: actor })
+      .onConflictDoUpdate({
+        target: ueberweisungen.documentId,
+        targetWhere: sql`art = 'beleg' and status = 'vorbereitet'`,
+        set: { betrag, zweck, faellig, notiz, updatedAt: new Date() },
+      }),
+  );
+}
+
+export async function vorbereiteteLoeschen(actor: string, ids: readonly string[]): Promise<void> {
+  await withActor(actor, async (tx) => {
+    const weg = await tx
+      .delete(ueberweisungen)
+      .where(and(inArray(ueberweisungen.id, [...ids]), eq(ueberweisungen.status, "vorbereitet")))
+      .returning({ id: ueberweisungen.id });
+    if (weg.length !== ids.length) throw new ZahlungError("Eine Überweisung ist nicht mehr vorbereitet. Lade die Seite neu.");
+  });
+}
+
+/** Nimmt vorbereitete aus der Liste, wenn sie in einer Datei stehen; zwei Klicks erzeugen so nie zwei Überweisungen */
+export async function alsErzeugtMerken(tx: Tx, ids: readonly string[]): Promise<void> {
+  if (ids.length === 0) return;
+  const erzeugt = await tx
+    .update(ueberweisungen)
+    .set({ status: "erzeugt", updatedAt: new Date() })
+    .where(and(inArray(ueberweisungen.id, [...ids]), eq(ueberweisungen.status, "vorbereitet")))
+    .returning({ id: ueberweisungen.id });
+  if (erzeugt.length !== ids.length) throw new ZahlungError("Eine Überweisung wurde gerade schon erzeugt. Lade die Seite neu.");
+}
+
+export const vorbereitete = () => db.select().from(ueberweisungen).where(eq(ueberweisungen.status, "vorbereitet")).orderBy(asc(ueberweisungen.createdAt));
+
+export type Vorbereitete = Awaited<ReturnType<typeof vorbereitete>>[number];

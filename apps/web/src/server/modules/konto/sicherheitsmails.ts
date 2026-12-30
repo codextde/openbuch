@@ -7,7 +7,7 @@ import { postBereit, schicke, seite } from "./post.ts";
 
 /*
  * Sicherheitshinweise per E-Mail: Anmeldung mit einem neuen Gerät, geänderte Zugangsdaten, neue Bankverbindung auf Rechnungen,
- * neues API-Token. Sie entstehen jede Minute aus dem Änderungsprotokoll; so fehlt keiner, egal welcher Weg etwas geändert
+ * neues API-Token, Bankzugang und Freigabe von Zahlungen. Sie entstehen jede Minute aus dem Änderungsprotokoll; so fehlt keiner, egal welcher Weg etwas geändert
  * hat. Was die Person betrifft, geht an ihre Anmelde- und ihre zweite Adresse, was die Firma betrifft, an alle Inhaber.
  */
 
@@ -38,6 +38,7 @@ const TABELLEN = [
   "bankverbindungen",
   "company",
   "token_events",
+  "openbuch_sicherheitsmeldungen",
 ];
 const JE_LAUF = 500;
 const VERSUCHE = 6;
@@ -142,6 +143,9 @@ async function hinweise(tx: Tx, eintrag: Eintrag): Promise<Hinweis[]> {
           satz: `${werte.kind === "api" ? "Ein API-Token" : "Ein Kalender-Abo"} wurde ${text(werte.action)}.`,
         },
       ];
+    // Bankzugang und Freigabe von Zahlungen (bank/openbuch/sicherheitsmeldung.ts)
+    case "openbuch_sicherheitsmeldungen":
+      return [{ an: "inhaber", betreff: text(werte.titel), satz: text(werte.text) }];
     default:
       return [];
   }

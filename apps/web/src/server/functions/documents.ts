@@ -65,6 +65,7 @@ import {
   zahlungswegAmBeleg,
   zahlungVonHandMoeglich,
 } from "../modules/bank/index.ts";
+import { belegZahlstand } from "../modules/zahlungen/index.ts";
 import { authMiddleware, readMiddleware } from "../middleware.ts";
 import { ansichtIn } from "../rechte/konto.ts";
 import { ownAccountsOverview } from "../modules/eigene-konten/index.ts";
@@ -145,6 +146,7 @@ export const getDocumentDetail = createServerFn({ method: "GET" })
       // Buchung des Belegs, Freigabe der Vorsteuer (#693) und Storno im Journal (#1855)
       buchungen: result.document.lockedAt ? ((await buchungenZu(["document", "freigabe", "belegzahlung"], [data])).get(data) ?? []) : [],
       sepaTransfers: await documentSepaTransfers(data),
+      zahlstand: result.document.payment === "bank" ? await belegZahlstand(data, result.document.gross, await openAmount(data)) : null,
       // Weitergabe der Datei an das Dokumentenarchiv (#1859)
       ablage: await deliveryForDocument(data),
       // Zahlungen über die Bank oder bar, je mit dem Weg zum Umsatz bzw. ins Kassenbuch (#2187)

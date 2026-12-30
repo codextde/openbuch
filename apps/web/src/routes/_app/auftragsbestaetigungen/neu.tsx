@@ -4,27 +4,35 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { z } from "zod/mini";
 import { ConfirmDialog } from "../../../components/ConfirmDialog.tsx";
 import { savedAsChoice } from "../../../components/ContactCombobox.tsx";
+import { AssistantDraftBanner } from "../../../components/InvoiceEditorHead.tsx";
 import { NewContactDialog } from "../../../components/NewContactDialog.tsx";
 import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
 import { VerlassenNachfragen } from "../../../components/VerlassenNachfragen.tsx";
 import { menueGruppe } from "../../../lib/menue-gruppe.ts";
 import { useFokusNachSperre } from "../../../lib/use-fokus-nach-sperre.ts";
+import { getAuftragEntwurf } from "../../../server/functions/auftrag-entwuerfe.ts";
 import { getNewOrderConfirmation } from "../../../server/functions/order-confirmations.ts";
 import { formKey, QuotePositions } from "./-bestaetigung-angebot.tsx";
 import { CONFIRMATION_FORM_ID, ConfirmationAbschnitte, ConfirmationDetails, ConfirmationLines } from "./-bestaetigung-karten.tsx";
 import { type NewConfirmation, useConfirmation } from "./-bestaetigung-zustand.ts";
 
 export const Route = createFileRoute("/_app/auftragsbestaetigungen/neu")({
-  validateSearch: z.object({ angebot: z.optional(z.uuid()) }),
-  loaderDeps: ({ search }) => ({ angebot: search.angebot }),
-  loader: ({ deps }) => getNewOrderConfirmation({ data: deps.angebot ?? null }),
+  validateSearch: z.object({ angebot: z.optional(z.uuid()), vorschlag: z.optional(z.uuid()) }),
+  loaderDeps: ({ search }) => ({ angebot: search.angebot, vorschlag: search.angebot ? undefined : search.vorschlag }),
+  loader: async ({ deps }) => {
+    const [neu, vorschlag] = await Promise.all([
+      getNewOrderConfirmation({ data: deps.angebot ?? null }),
+      deps.vorschlag ? getAuftragEntwurf({ data: deps.vorschlag }) : null,
+    ]);
+    return { ...neu, vorschlag, vorschlagErledigt: deps.vorschlag !== undefined && !vorschlag };
+  },
   head: () => ({ meta: [{ title: tabTitel("Neue Auftragsbestätigung") }] }),
   component: OrderConfirmationPage,
 });
 
 function OrderConfirmationPage() {
   const data = Route.useLoaderData();
-  return <ConfirmationForm key={data.quote ? formKey(data.quote) : "direkt"} data={data} />;
+  return <ConfirmationForm key={data.quote ? formKey(data.quote) : (data.vorschlag?.id ?? "direkt")} data={data} />;
 }
 
 function ConfirmationForm({ data }: { data: NewConfirmation }) {
@@ -57,6 +65,12 @@ function ConfirmationForm({ data }: { data: NewConfirmation }) {
         </div>
       </div>
       <NoticeBanner notice={notice} />
+      {data.vorschlag && <AssistantDraftBanner assistant={data.vorschlag.assistent} />}
+      {data.vorschlagErledigt && (
+        <div className="banner banner-info" role="status">
+          Der Vorschlag des KI-Assistenten ist schon festgeschrieben oder verworfen.
+        </div>
+      )}
       <VerlassenNachfragen geaendert={form.geaendert} />
       <form ref={check.form} id={CONFIRMATION_FORM_ID} className="stack" onSubmit={form.submit} noValidate>
         <fieldset className="stack fieldset-plain" disabled={busy}>

@@ -24,6 +24,7 @@ Unter **Fristen** sammelt Haben alle steuerlichen Termine an einem Ort und erinn
 | Einspruchsfrist | ein Monat nach Bekanntgabe eines Bescheids aus dem [ELSTER-Postfach](finanzamt.md#bescheide-aus-dem-elster-postfach) | der Bescheid [als geprüft abgehakt](finanzamt.md#als-geprüft-abhaken) ist; die Frist selbst läuft weiter |
 | ELSTER-Zertifikat | „Gültig bis“ des hochgeladenen Zertifikats | ein neues Zertifikat hochgeladen ist |
 | Freigabe zum [Kontoabruf](bank-verbinden.md#zustimmung) | Ablauf der Freigabe bei der Bank (Enable Banking) oder beim Zahlungsdienstleister, wenn er einen nennt | neu angemeldet |
+| [API-Token](api.md#einrichten) | letzter gültiger Tag; steht eine Woche nach dem Ende nicht mehr da | verlängert oder widerrufen |
 | [Lohn abrechnen](lohn-betrieb.md) je Monat | eingestellter Tag | alle Abrechnungen festgeschrieben |
 | [Beitragsnachweis](lohn-sv.md#beitragsnachweis) je Monat und Einzugsstelle | Tag vor dem fünftletzten Bankarbeitstag des Monats (§ 23 Abs. 1 und § 28f Abs. 3 SGB IV) | im Portal vermerkt |
 | [An-, Ab- und Jahresmeldung](lohn-sv.md#meldungen) zur Sozialversicherung | Zahltag der nächsten Abrechnung, spätestens sechs Wochen nach Beginn oder Ende bzw. am 15. Februar (§§ 6, 8 und 10 DEÜV) | im Portal vermerkt |
@@ -63,7 +64,13 @@ Ab drei Voranmeldungen, Lohnsteuer-Anmeldungen oder Zusammenfassenden Meldungen 
 
 Beim Einzelunternehmen erscheinen die Einkommensteuer-Vorauszahlungen, sobald [persönliche Angaben](einrichtung-firmendaten.md#persönliche-angaben) hinterlegt sind. Die Fristen der Einkommen- und der Gewerbesteuererklärung stehen nicht im Kalender, weil Haben nicht erfährt, wann du sie in Mein ELSTER abgibst.
 
-Die [Feststellung der GbR](gbr-kapitalkonten.md#feststellung-für-die-gbr) führst du außerhalb des Fristenkalenders. Mit Steuerberater gelten längere Fristen; die kennt Haben nicht.
+Die [Feststellung der GbR](gbr-kapitalkonten.md#feststellung-für-die-gbr) führst du außerhalb des Fristenkalenders.
+
+### Wenn die Steuerberatung meldet
+
+Mit **Meldungen gibt die Steuerberatung ab** ([ELSTER einrichten](einrichtung-elster.md#wenn-die-steuerberatung-die-meldungen-abgibt)) erfährt OpenBuch nicht, ob etwas abgegeben ist. Voranmeldung, Zusammenfassende Meldung und Jahreserklärungen stehen dann als **Hinweis** im Kalender: nie überfällig, ohne E-Mail, ohne Alarm im Kalender-Abo, vergangene nur 60 Tage lang. Auch die [Übersicht](einrichtung-oberflaeche.md#die-übersicht) mahnt keine fehlende Voranmeldung an.
+
+Für die Jahreserklärungen gilt die Frist mit Steuerberatung: letzter Tag im Februar des zweiten Folgejahres (§ 149 Abs. 3 AO), für 2020 bis 2024 später (Art. 97 § 36 EGAO). Lohnsteuer-Anmeldung, Vorauszahlungen, Einsprüche und Verträge bleiben, wie sie sind.
 
 ### Beginn nach einem Umzug
 
@@ -128,6 +135,7 @@ Jede offene Frist ist ein ganztägiger Termin mit Erinnerung drei Tage vorher un
 Haben schickt Erinnerungen über deinen [E-Mail-Zugang](einrichtung-email.md) oder den [Systemversand](einrichtung-email.md#versand-über-den-betreiber). Beim Systemversand sind die Erinnerungen fest eingeschaltet.
 
 - sieben Tage und einen Tag vor einer offenen Frist. Mit eigenem Zugang wählst du die Tage selbst (14, 7, 3 oder 1 Tag vorher oder am Fälligkeitstag),
+- 30 und sieben Tage vor dem Ende eines API-Tokens, unabhängig von den gewählten Tagen,
 - einmal, wenn eine Frist überfällig ist, außer bei Einspruchsfristen und reinen Hinweisen wie den Einkommensteuer-Vorauszahlungen,
 - morgens nach 7 Uhr (Berliner Zeit) mit dem stündlichen Hintergrundjob, mehrere Fristen in einer Mail, [Vertragsfristen](#vertragsfristen) in einem eigenen Abschnitt.
 

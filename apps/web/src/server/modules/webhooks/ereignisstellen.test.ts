@@ -21,12 +21,17 @@ describe.skipIf(!testDatabaseUrl)("Webhooks: Ereignisse aus den Aktionen (Postgr
   const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Berlin" }).format(new Date());
   const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 1, 2, 3]);
 
-  const gemeldet = async () => (await sql`select type, object_id from webhook_deliveries order by occurred_at, type`).map((r) => [r.type, r.object_id]);
+  // Wie der Zusteller vor jedem Senden: erst das, was Trigger vorgemerkt haben
+  const gemeldet = async () => {
+    await webhooks.aenderungenMelden();
+    return (await sql`select type, object_id from webhook_deliveries order by occurred_at, type`).map((r) => [r.type, r.object_id]);
+  };
 
   beforeAll(async () => {
     sql = await setupTestDb();
     process.env.HABEN_SCHEDULER = "off";
     webhooks = await import("./index.ts");
+    webhooks.setAnstossenForTests(false);
     rechnungen = await import("../rechnungen/index.ts");
     stammdaten = await import("../stammdaten/index.ts");
     belege = await import("../belege/index.ts");
@@ -44,6 +49,7 @@ describe.skipIf(!testDatabaseUrl)("Webhooks: Ereignisse aus den Aktionen (Postgr
       write_offs, allocations, bank_transactions, bank_imports, bank_accounts, cash_entries, journal_lines, journal_entries, document_amounts,
       documents, quote_lines, quotes, quote_number_counters, invoice_lines, invoices, invoice_number_counters, contact_versions, contacts,
       company cascade`;
+    await sql`delete from openbuch_webhook_ereignisse`;
     await sql`insert into company (id, name, strasse, plz, ort, email, steuernummer, ust_id, bundesland, iban, bic, bank, kontenrahmen)
       values (1, 'Testfirma', 'Musterstraße 1', '93047', 'Regensburg', 'rechnung@example.com', '198/113/10010', 'DE123456789', 'BY',
               'DE89370400440532013000', 'COBADEFFXXX', 'Commerzbank', 'SKR03')`;
@@ -112,9 +118,11 @@ describe.skipIf(!testDatabaseUrl)("Webhooks: Ereignisse aus den Aktionen (Postgr
     const storno = await rechnungen.cancelInvoice(actor, zweite.id, today);
 
     expect((await gemeldet()).filter(([type]) => type.startsWith("rechnung."))).toEqual([
+      ["rechnung.angelegt", invoice.id],
       ["rechnung.festgeschrieben", invoice.id],
       ["rechnung.versendet", invoice.id],
       ["rechnung.bezahlt", invoice.id],
+      ["rechnung.angelegt", zweite.id],
       ["rechnung.festgeschrieben", zweite.id],
       ["rechnung.festgeschrieben", storno.id],
       ["rechnung.storniert", zweite.id],
@@ -318,8 +326,10 @@ describe.skipIf(!testDatabaseUrl)("Webhooks: Ereignisse aus den Aktionen (Postgr
     const b = await angebot();
     await rechnungen.setQuoteDecision(actor, b.id, "abgelehnt");
     expect((await gemeldet()).filter(([type]) => type.startsWith("angebot."))).toEqual([
+      ["angebot.angelegt", a.id],
       ["angebot.festgeschrieben", a.id],
       ["angebot.angenommen", a.id],
+      ["angebot.angelegt", b.id],
       ["angebot.festgeschrieben", b.id],
       ["angebot.abgelehnt", b.id],
     ]);

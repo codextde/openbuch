@@ -1,4 +1,5 @@
 import { formatQuantity } from "@haben/core";
+import { and, sql } from "drizzle-orm";
 import type { z } from "zod";
 import { fileResponse } from "../../file-response.ts";
 import {
@@ -13,7 +14,6 @@ import {
   getDeliveryNote,
   getDeliveryNotes,
   getOrderConfirmation,
-  listDeliveryNoteIds,
   updateDeliveryNoteDraft,
   updateFreeDeliveryNoteDraft,
   withDraftVersion,
@@ -21,6 +21,7 @@ import {
 import { createSchema, type deliveryNoteSchema, freieZeilen, patchSchema, querySchema, zeilenZurBestaetigung } from "./delivery-notes-schemas.ts";
 import { repeatWhenDraftChanged } from "./draft-changed.ts";
 import { fail, noContent, notFound, ok, validate, type ApiRequest, type ApiResult } from "./http.ts";
+import { abgleichProblem, idsVon, seitenAntwort, verzeichnisSeite } from "./openbuch/verzeichnis.ts";
 import type { ApiRoute } from "./routes.ts";
 import { deliveryAddressOf } from "./schemas.ts";
 
@@ -87,7 +88,8 @@ async function respondWith(id: string, request: ApiRequest, status = 200, header
   return note ? ok(note, status, headers) : notFound(NOT_FOUND);
 }
 
-const created = (id: string, request: ApiRequest, status: 200 | 201) => respondWith(id, request, status, { Location: `/api/v1${path}/${id}` });
+/** Antwort auf einen neuen Entwurf, Location führt zu ihm */
+export const created = (id: string, request: ApiRequest, status: 200 | 201) => respondWith(id, request, status, { Location: `/api/v1${path}/${id}` });
 
 /** Fachliche Ablehnung mit dem Feld im Body, sonst weiter an den Router */
 function rejected(error: unknown): ApiResult | null {
@@ -98,7 +100,7 @@ function rejected(error: unknown): ApiResult | null {
 }
 
 /** Wirft das Modul fachlich ab, Antwort mit Feld; sonst weiter an den Router */
-async function abfangen<T>(run: () => Promise<T>): Promise<T | ApiResult> {
+export async function abfangen<T>(run: () => Promise<T>): Promise<T | ApiResult> {
   try {
     return await run();
   } catch (error) {
@@ -117,7 +119,7 @@ async function create(request: ApiRequest): Promise<ApiResult> {
   const parsed = validate(createSchema, request.body);
   if ("failure" in parsed) return parsed.failure;
   const { orderConfirmationId, invoiceId, contactId, recipient, externalSource, externalId, lines, ...input } = parsed.data;
-  const reference = externalSource !== undefined && externalId !== undefined ? { externalSource, externalId } : undefined;
+  const reference = request.reference ?? (externalSource !== undefined && externalId !== undefined ? { externalSource, externalId } : undefined);
   if (invoiceId !== undefined) return createFromInvoice(request, invoiceId, { orderConfirmationId, contactId, recipient, lines, ...input }, reference);
   if (orderConfirmationId === undefined) return createFree(request, { contactId, recipient, lines, ...input }, reference);
   const fremd = [...(contactId === undefined ? [] : ["contactId"]), ...(recipient === undefined ? [] : ["recipient"])];
@@ -287,17 +289,23 @@ async function remove(request: ApiRequest): Promise<ApiResult> {
 async function list(request: ApiRequest): Promise<ApiResult> {
   const parsed = validate(querySchema, request.query);
   if ("failure" in parsed) return parsed.failure;
-  const { orderConfirmationId, status, externalSource, externalId, limit, offset } = parsed.data;
-  const result = await listDeliveryNoteIds({
-    confirmationId: orderConfirmationId,
-    status,
-    ...(externalSource && externalId ? { reference: { externalSource, externalId } } : {}),
-    limit,
-    offset,
-  });
+  const { orderConfirmationId, status, externalSource, externalId, limit, offset, ...filter } = parsed.data;
+  const problem = abgleichProblem(filter, offset);
+  if (problem) return problem;
+  const wo = and(
+    orderConfirmationId ? sql`l.order_confirmation_id = ${orderConfirmationId}::uuid` : undefined,
+    externalSource && externalId ? sql`l.external_source = ${externalSource} and l.external_id = ${externalId}` : undefined,
+  );
+  const seite = await verzeichnisSeite({ arten: ["lieferschein"], filter, limit, offset, heute: request.today, wo: { lieferschein: wo }, state: status });
   // Eine Seite mit festen Abfragen, nicht je Lieferschein einzeln
-  const notes = await getDeliveryNotes(result.ids);
-  return ok({ data: notes.map((n) => body(n, request.baseUrl)), total: result.total, limit, offset });
+  const notes = await getDeliveryNotes(idsVon(seite));
+  return ok(
+    seitenAntwort(
+      seite,
+      notes.map((n) => body(n, request.baseUrl)),
+      parsed.data,
+    ),
+  );
 }
 
 async function get(request: ApiRequest): Promise<ApiResult> {
@@ -330,7 +338,7 @@ export const DELIVERY_NOTE_ROUTES: ApiRoute[] = [
     scope: scopes.write,
     summary: "Lieferscheinentwurf anlegen",
     description:
-      "Entwurf zu einer festgeschriebenen Auftragsbestätigung (orderConfirmationId), zu einer festgeschriebenen Rechnung (invoiceId) oder ohne beide an contactId oder recipient mit eigenen Positionen. Festgeschrieben wird in Haben, zur Rechnung auch über POST /lieferscheine/{id}/festschreiben. Als geliefert zählen nur festgeschriebene Lieferscheine, die weder storniert noch ersetzt sind. " +
+      "Entwurf zu einer festgeschriebenen Auftragsbestätigung (orderConfirmationId), zu einer festgeschriebenen Rechnung (invoiceId) oder ohne beide an contactId oder recipient mit eigenen Positionen. Festgeschrieben wird in Haben oder über POST /lieferscheine/{id}/festschreiben. Als geliefert zählen nur festgeschriebene Lieferscheine, die weder storniert noch ersetzt sind. " +
       "Mehr als offen ist erlaubt: Die Antwort nennt es unter warnings. Dieselbe externe Referenz liefert den vorhandenen Lieferschein, auch festgeschrieben.",
     requestBody: "DeliveryNoteCreate",
     responses: {

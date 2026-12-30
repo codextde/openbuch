@@ -4,6 +4,7 @@ import { documentReferenceSchema, RECHNUNGSREFERENZ_LAENGE, RECHNUNGSREFERENZ_ZE
 import { kennungAngabe } from "../kostenstellen/index.ts";
 import { MAX_DOCUMENT_MB } from "./http.ts";
 import { documentTaxShape } from "./document-tax-schema.ts";
+import { belegFilter, naechsteSeite } from "./openbuch/listen.ts";
 import { CENTS, isoDate, page, pageQuery, requestSchemas, responseSchemas, timestamp } from "./schemas.ts";
 
 /* Schemas der REST-API für Belege: Upload, Liste und Detail. Gemeinsame Bausteine kommen aus schemas.ts. */
@@ -132,7 +133,7 @@ const documentSummaryShape = {
 };
 
 export const documentSummarySchema = z.object(documentSummaryShape).register(responseSchemas, { id: "DocumentSummary" });
-export const documentListSchema = page(documentSummarySchema).register(responseSchemas, { id: "DocumentList" });
+export const documentListSchema = page(documentSummarySchema).extend(naechsteSeite).register(responseSchemas, { id: "DocumentList" });
 
 const NUR_E_RECHNUNG = `nur lesend, höchstens die ersten ${RECHNUNGSREFERENZ_LAENGE} Zeichen; leer = nicht bekannt`;
 
@@ -274,6 +275,7 @@ export const documentQuerySchema = z
     despatchAdviceReference: rechnungsreferenz.describe(
       "Nur E-Rechnungen mit genau dieser Lieferscheinnummer (BT-16); ohne Steuerzeichen und unsichtbare Formatzeichen",
     ),
+    ...belegFilter,
     ...pageQuery,
   })
   .strict();

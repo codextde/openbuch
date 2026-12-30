@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from "node:async_hooks";
 import { UNITS, unitLabelIssues } from "@haben/core";
 import { EINHEITENCODES } from "@haben/dokumente";
 import { asc, eq } from "drizzle-orm";
@@ -47,9 +48,18 @@ export async function setUnitArchived(actor: string, id: string, archived: boole
   );
 }
 
+const legtAn = new AsyncLocalStorage<true>();
+
+/**
+ * Führt `work` so aus, dass assertKnownUnit eine unbekannte Einheit mit dem Code C62 (Stück) anlegt statt abzulehnen, in der
+ * Transaktion des Aufrufers: Scheitert er, gibt es auch die Einheit nicht (createUnits der REST-API)
+ */
+export const unbekannteEinheitenAnlegen = <T>(work: () => Promise<T>): Promise<T> => legtAn.run(true, work);
+
 /** Für Artikel: feste oder angelegte eigene Einheit; archivierte zählen, damit ein älterer Artikel speicherbar bleibt */
 export async function assertKnownUnit(label: string, q: Db | Tx = db): Promise<void> {
   if (Object.hasOwn(UNITS, label)) return;
   if ((await listUnits(q)).some((unit) => unit.label === label)) return;
+  if (legtAn.getStore() && "rollback" in q) return void (await insertUnit(q, { label, code: "C62" }));
   throw new UnitError(`Einheit „${label}“ gibt es nicht; unter Einstellungen › Stammdaten › Einheiten anlegen.`);
 }

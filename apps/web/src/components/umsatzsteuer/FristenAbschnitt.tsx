@@ -42,7 +42,7 @@ export function FristenAbschnitt({
   return (
     <EinklappAbschnitt id="ust-fristen" titel="Fristen und Zeitraum ändern" kurz={fristenKurz(frequency, dauerfrist)} offen={offen} onOffen={onOffen}>
       <div className="grid-main">
-        <VatFrequencyCard key={frequency.year} frequency={frequency} />
+        <VatFrequencyCard key={frequency.year} frequency={frequency} onGespeichert={() => onOffen(true)} />
         <DauerfristCard key={`dauerfrist-${dauerfrist.year}`} overview={dauerfrist} setup={setup} />
       </div>
     </EinklappAbschnitt>

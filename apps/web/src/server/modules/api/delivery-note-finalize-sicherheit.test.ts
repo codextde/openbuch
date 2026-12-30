@@ -136,13 +136,13 @@ describe.skipIf(!testDatabaseUrl)("Lieferschein festschreiben über die REST-API
     expect(await anzahl()).toBe(0);
   });
 
-  it("ein Lieferschein zur Auftragsbestätigung bleibt in Haben, auch aus der Quelle des Tokens", async () => {
+  it("schreibt auch einen Lieferschein zur Auftragsbestätigung aus der Quelle des Tokens fest", async () => {
     const { id: bestaetigung } = await auftragsbestaetigung();
     const response = await call("/lieferscheine", { orderConfirmationId: bestaetigung, externalSource: "wawi", externalId: "paket-ab" });
     expect(response.status).toBe(201);
     const { id } = await response.json();
-    expect((await festschreiben(id, await token(["lieferscheine:festschreiben"], "wawi"))).status).toBe(422);
-    expect(await anzahl()).toBe(0);
+    expect((await festschreiben(id, await token(["lieferscheine:festschreiben"], "wawi"))).status).toBe(200);
+    expect(await anzahl()).toBe(1);
   });
 
   async function auftragsbestaetigung() {

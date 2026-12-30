@@ -6,6 +6,7 @@ import { Icon } from "../../components/Icon.tsx";
 import { Select } from "../../components/Select.tsx";
 import { menueGruppe } from "../../lib/menue-gruppe.ts";
 import { tabTitel } from "../../lib/tab-titel.ts";
+import { FehlendeAuszuege } from "../../openbuch/bank/FehlendeAuszuege.tsx";
 import { getKontoauszuege } from "../../server/functions/bank-auszuege.ts";
 import styles from "../../styles/auswertungen.css?url";
 import { AuszugDialog } from "./-bank-auszug-dialog.tsx";
@@ -69,6 +70,7 @@ function KontoauszuegePage() {
               )}
             </Field>
           )}
+          {data.fehlendeMonate.length > 0 && <FehlendeAuszuege monate={data.fehlendeMonate} />}
           <AuszugListe konto={konto.name} auszuege={data.auszuege} onNeu={() => setDialog("neu")} onBearbeiten={setDialog} />
           {dialog && <AuszugDialog konto={konto} auszug={dialog === "neu" ? null : dialog} auszuege={data.auszuege} onClose={() => setDialog(null)} />}
         </>

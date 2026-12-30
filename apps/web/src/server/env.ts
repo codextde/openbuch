@@ -215,6 +215,7 @@ export const envSchema = z
       .regex(FINTS_PRODUKT_FORM, "FINTS_PRODUKT_ID: die Registrierungsnummer der Deutschen Kreditwirtschaft, bis 25 Buchstaben und Ziffern")
       .optional()
       .meta({ ebene: "betreiber", description: "Eigene FinTS-Registrierungsnummer der Deutschen Kreditwirtschaft. Sie hat Vorrang vor der Nummer im Image." }),
+    FINTS_LOKALE_TESTBANK: schalter.meta({ intern: true }), // Nur Tests: erlaubt die nachgebaute Bank unter http://127.0.0.1
     GOOGLE_PLAY_TOKEN_URL: testAdresse,
     GOOGLE_PLAY_STORAGE_URL: testAdresse,
     APP_STORE_CONNECT_URL: testAdresse,
