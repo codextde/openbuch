@@ -28,7 +28,7 @@ export const BEISPIEL_PNG = new Uint8Array(
 );
 
 /** Dateien, die die Beispiele neben der Vorlage erwarten: Logo, Briefpapier und das Artikelbild im Angebot (#3342) */
-export const BEISPIEL_DATEIEN = ["logo.png", "briefpapier.png", "position-1.png"];
+export const BEISPIEL_DATEIEN = ["logo.png", "briefpapier.png", "briefpapier-folge.png", "position-1.png"];
 
 const optionen = (mehr: Partial<LetterheadOptions> = {}): LetterheadOptions => ({ ...DEFAULT_OPTIONS, ...mehr });
 
@@ -185,27 +185,30 @@ export function layoutBeispiele(): LayoutBeispiel[] {
     ...markenKopf,
   };
   // Alle Feinheiten des Blatts (openbuch/blatt.ts) auf einmal: eigene Spalten, Schriftgrößen und Ränder
-  const feinKopf = briefkopf({
-    blatt: blattMitVorgaben({
-      seitenzahl: "mitte",
-      randObenFolge: 35,
-      textAb: 105,
-      randUnten: 60,
-      randUntenFolge: 25,
-      spaltenFolge: ["description", "gtin", "itemNumber", "quantity", "unitPrice", "discount", "vat"],
-      spaltenNamen: { quantity: "Stunden" },
-      gtin: true,
-      rabattSpalte: true,
-      anschriftLinks: 22,
-      anschriftOben: 42,
-      schrift: {
-        text: { groesse: 110, schnitt: "layout" },
-        heading: { groesse: 90, schnitt: "normal" },
-        table: { groesse: 90, schnitt: "layout" },
-        totals: { groesse: 110, schnitt: "fett" },
-      },
+  const feinKopf: Letterhead = {
+    ...briefkopf({
+      blatt: blattMitVorgaben({
+        seitenzahl: "mitte",
+        randObenFolge: 35,
+        textAb: 105,
+        randUnten: 60,
+        randUntenFolge: 25,
+        spaltenFolge: ["description", "gtin", "itemNumber", "quantity", "unitPrice", "discount", "vat"],
+        spaltenNamen: { quantity: "Stunden" },
+        gtin: true,
+        rabattSpalte: true,
+        anschriftLinks: 22,
+        anschriftOben: 42,
+        schrift: {
+          text: { groesse: 110, schnitt: "layout" },
+          heading: { groesse: 90, schnitt: "normal" },
+          table: { groesse: 90, schnitt: "layout" },
+          totals: { groesse: 110, schnitt: "fett" },
+        },
+      }),
     }),
-  });
+    backgroundNext: { data: BEISPIEL_PNG, format: "png" },
+  };
   const feinDoc = sampleDocument({ lines: viele.map((line, i) => (i % 3 === 0 ? { ...line, discount: { kind: "prozent" as const, value: 1000 } } : line)) });
   const fein = {
     ...feinDoc,

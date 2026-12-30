@@ -105,7 +105,7 @@ export function Scans({ versand, pfad, aufbewahrt, schalter, ohneNetz, onKamera,
           </p>
         )}
         {zeilen.length > 0 && (
-          <ul className="scan-zeilen">
+          <ul className="card scan-zeilen">
             {zeilen.map((zeile) => (
               <li key={zeile.id}>
                 <span className="scan-zeile-text">

@@ -292,7 +292,7 @@
 .plus-knopf { display: none; }
 @media (max-width: 860px) {
   .plus-knopf { --plus-rand: 16px; --plus-unten: calc(16px + env(safe-area-inset-bottom)); display: block; }
-  .plus-oeffnen { position: fixed; z-index: 15; right: calc(var(--plus-rand) + env(safe-area-inset-right)); bottom: var(--plus-unten); width: 56px; height: 56px; padding: 0; justify-content: center; border-radius: 28px; box-shadow: 0 4px 12px rgb(0 0 0 / 0.24); }
+  .plus-oeffnen { position: fixed; z-index: 15; right: calc(var(--plus-rand) + env(safe-area-inset-right)); bottom: var(--plus-unten); width: 56px; height: 56px; padding: 0; justify-content: center; border-radius: 999px; box-shadow: 0 4px 12px rgb(0 0 0 / 0.24); }
   .plus-menue { position: fixed; inset: auto calc(var(--plus-rand) + env(safe-area-inset-right)) calc(var(--plus-unten) + 64px) auto; margin: 0; padding: 4px; min-width: 208px; border: 1px solid var(--line-strong); border-radius: var(--card-radius); background: var(--surface); color: var(--ink); box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); }
   .plus-menue a { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 12px; border-radius: var(--control-radius); color: inherit; font-size: 16px; text-decoration: none; }
   .plus-menue a:is(:hover, :focus-visible) { background: var(--accent-tint); }
