@@ -577,6 +577,8 @@ test("Auswahl Umsatzsteuer: axe bei offener Liste auch dunkel und am Handy", asy
 test("Auswahl Umsatzsteuer: Klick daneben schließt die Liste, auch wenn der Klick den Knopf nicht fokussiert (Safari)", async () => {
   await newDraft(editors[0]);
   const field = page.getByRole("combobox", { name: "Umsatzsteuer", exact: true });
+  // Weit oben klappt die Liste nach unten auf; nach oben läge sie über der Überschrift der Seite, neben die der Klick geht
+  await field.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - 120));
   // Safari am Mac und auf dem iPhone fokussieren Knöpfe beim Klick nicht (DocumentPreview.tsx); so ein Klick, ohne Fokus
   await field.dispatchEvent("click");
   await expect(field).toHaveAttribute("aria-expanded", "true");
