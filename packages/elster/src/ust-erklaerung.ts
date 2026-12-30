@@ -1,6 +1,7 @@
 import { berichtigung15aSummen, type Berichtigung15a, type Cents } from "@haben/core";
 import { checkEnvelope, envelope, render, vorsatz, type Envelope, type XmlNode } from "./erklaerung.ts";
 import { ust2aBerichtigung15a } from "./ust-erklaerung-15a.ts";
+import { ust2aErgAng } from "./ust-erklaerung-ergaenzend.ts";
 import { ust2aStfrei } from "./ust-erklaerung-stfrei.ts";
 import { elsterDecimal, ElsterEingabeError, wholeEuros } from "./xml.ts";
 import { zeichenErsetzen } from "./zeichensatz.ts";
@@ -58,6 +59,13 @@ export interface UstErklaerungFigures {
   kz21?: Cents;
   /** Nicht steuerbare Umsätze Drittland (Kz 45, E3105801) */
   kz45?: Cents;
+  /**
+   * Umsätze an Privatkunden im EU-Ausland bis zur Schwelle von 10.000 € mit Ort im Inland, „in Abschnitt B oder C
+   * enthalten“ (Zeile 77, Kz 213, E3105101), und mit Verzicht auf die Schwelle, also Ort beim Kunden (Zeile 78, Kz 214,
+   * E3105102, nicht in Kz 45 enthalten). Feldkennungen aus dem Schema E50 des Datensatzes 2026
+   */
+  kz213?: Cents;
+  kz214?: Cents;
   /**
    * Umsätze, für die der Leistungsempfänger die Steuer nach § 13b Abs. 5 UStG schuldet (Zeile 76, Kz 209, E3105301; in
    * der Voranmeldung Kz 60). Feldkennung aus EasyCash&Tax (UST/D-2026/USt-d-2026.ecf, uvafeld 60)
@@ -134,6 +142,8 @@ export function ustErklaerungLeer(f: UstErklaerungFigures): boolean {
     f.kz85,
     f.kz21,
     f.kz45,
+    f.kz213,
+    f.kz214,
     f.kz60,
     f.kz50,
     f.kz48Zeile46,
@@ -218,29 +228,6 @@ function ust2a13b(f: UstErklaerungFigures, s13bSteuer: Cents): XmlNode | false {
             ...paar13b("E3102205", f.kz46, "E3102206", f.kz47),
             ...paar13b("E3102503", f.kz84, "E3102504", f.kz85),
             ["Ums_13b_Sum", [["E3102601", elsterDecimal(s13bSteuer)]]],
-          ],
-        ],
-      ],
-    ]
-  );
-}
-
-/**
- * Ergänzende Angaben zu den Umsätzen: § 13b Abs. 5 UStG als Leistender (Kz 209), Leistungsort EU-Ausland (Kz 21), Drittland
- * (Kz 45), Minderung bei Uneinbringlichkeit (Kz 650)
- */
-function ust2aErgAng(f: UstErklaerungFigures): XmlNode | false {
-  return (
-    (kz(f.kz60) !== 0 || kz(f.kz21) !== 0 || kz(f.kz45) !== 0 || kz(f.kz50) !== 0) && [
-      "Erg_Ang_Ums",
-      [
-        [
-          "Tabelle",
-          [
-            ["E3105301", f.kz60 ? wholeEuros(f.kz60) : undefined],
-            ["E3105702", f.kz21 ? wholeEuros(f.kz21) : undefined],
-            ["E3105801", f.kz45 ? wholeEuros(f.kz45) : undefined],
-            ["E3106101", f.kz50 ? wholeEuros(f.kz50) : undefined],
           ],
         ],
       ],

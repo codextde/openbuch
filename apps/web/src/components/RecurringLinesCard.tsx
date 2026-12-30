@@ -1,5 +1,6 @@
 import { TAX_TREATMENTS } from "@haben/core";
 import type { Dispatch, SetStateAction } from "react";
+import type { OssSatz } from "../lib/oss-editor.ts";
 import type { ArticleOption } from "./ArticleCombobox.tsx";
 import { SERIE_NAMEN, SERIE_PLATZHALTER } from "./beleg-platzhalter-werte.ts";
 import { PREIS_AUSBLENDEN_HINWEIS } from "./LineLayout.tsx";
@@ -16,6 +17,7 @@ export function RecurringLinesCard(props: {
   setLines: Dispatch<SetStateAction<LineState[]>>;
   parsed: ParsedLine[];
   special: boolean;
+  ossSatz?: OssSatz;
   units: readonly string[];
   /** Artikel mit der Sprache des Kunden für ihre Texte */
   catalog: { articles: ArticleOption[]; language: "de" | "en" };
@@ -31,6 +33,7 @@ export function RecurringLinesCard(props: {
       positionen={{ lines: props.lines, setLines: props.setLines, parsed: props.parsed }}
       preise={{
         special: props.special,
+        ossSatz: props.ossSatz,
         priceMode: TAX_TREATMENTS[v.taxTreatment].showsVat ? v.priceMode : null,
         setPriceMode: (priceMode) => set({ priceMode }),
       }}

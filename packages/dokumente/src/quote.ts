@@ -4,6 +4,7 @@ import {
   recurrenceParts,
   type Discount,
   type InvoiceTotals,
+  type OutgoingTaxDetails,
   type PriceMode,
   type QuoteLineKind,
   type ScheduledRow,
@@ -55,6 +56,8 @@ export interface QuoteDocument extends Letterhead, Belegkopf {
   /** Zahlungsbedingungen als fertige Zeile (zahlungsbedingung.ts); fehlt = keine Angabe */
   paymentTerms?: string;
   taxTreatment?: TaxTreatment;
+  /** Land, dessen Umsatzsteuer das Angebot mit One-Stop-Shop ausweist */
+  foreignPlace?: OutgoingTaxDetails["foreignPlace"];
   exemptionReason?: string;
   /** Fehlt = Nettopreise */
   priceMode?: PriceMode;

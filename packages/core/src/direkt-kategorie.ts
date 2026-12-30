@@ -4,6 +4,7 @@ import { kontoImBuchungsjahr } from "./kontenaenderungen.ts";
 import { taxIncluded, type BasisPoints, type Cents } from "./money.ts";
 import { LAND_DE } from "./laenderpaket.ts";
 import { NULLSATZ_KATEGORIE, nullsatzFehler } from "./nullsatz.ts";
+import { istOss, type MitOss, OSS_EINNAHMEN, ossDirektFehler, ossDirektPosting, ossDirektText } from "./oss-direkt.ts";
 import { outgoingTaxIssues } from "./outgoing-tax-policy.ts";
 import {
   ACCOUNT_NAMES,
@@ -68,6 +69,7 @@ export const EINNAHME_KATEGORIEN = {
     label: "Sonstige betriebliche Erträge",
     hint: "Steuerpflichtige Erträge außerhalb der Umsatzerlöse, z. B. eine gelegentliche Dienstleistung neben dem Hauptgeschäft",
   },
+  ...OSS_EINNAHMEN,
 } as const;
 
 export type EinnahmeKategorie = keyof typeof EINNAHME_KATEGORIEN;
@@ -97,7 +99,7 @@ export interface EigenesKonto {
 }
 
 /** Kategorie und Steuerangaben einer Direktbuchung */
-export interface KategorieAngabe {
+export interface KategorieAngabe extends MitOss {
   kategorie: DirektKategorie;
   /** Basispunkte; Erlöse 1900 oder 700, als Kleinunternehmer 0; nicht steuerbare Einnahme und Ausgaben immer 0 */
   steuersatz: BasisPoints;
@@ -216,6 +218,7 @@ export function kategorieFehler(angabe: KategorieAngabe, kleinunternehmer: boole
     return angabe.steuersatz === 0 ? null : "Eine nicht steuerbare Einnahme hat keine Umsatzsteuer.";
   }
   if (angabe.kategorie === "nullsatz") return nullsatzFehler(angabe.steuersatz, kleinunternehmer);
+  if (istOss(angabe.kategorie)) return ossDirektFehler({ ...angabe, kategorie: angabe.kategorie }, kleinunternehmer);
   if (kleinunternehmer && angabe.kategorie === "sonstigeErtraege") {
     return "Als Kleinunternehmer lassen sich sonstige betriebliche Erträge hier nicht buchen.";
   }
@@ -254,6 +257,7 @@ export function kategoriePosting(
   const accounts = ACCOUNTS[kontenrahmen];
   const fehler = kategorieFehler(angabe, angabe.kategorie === "erloese" && angabe.steuersatz === 0);
   if (fehler) throw new RangeError(fehler);
+  if (istOss(angabe.kategorie)) return ossDirektPosting({ ...angabe, kategorie: angabe.kategorie }, amount, kontenrahmen, kostenstellen);
   const eigenes = angabe.ownAccount?.account;
   const lines: PostingLine[] = [side(accounts.bank, amount, true, null)];
   // KOST1 und KOST2 gehören auf die Erfolgszeile. Der DATEV-Buchungsstapel führt sie getrennt in Feld 37 und 38.
@@ -289,6 +293,7 @@ export function kategorieText(angabe: KategorieAngabe): string {
     const vorschrift = angabe.exemption;
     return vorschrift ? `Steuerfreie Erlöse (§ 4 Nr. ${vorschrift.number}${vorschrift.letter ? ` ${vorschrift.letter}` : ""})` : "Steuerfreie Erlöse";
   }
+  if (istOss(angabe.kategorie) && angabe.oss) return ossDirektText(angabe.oss, angabe.steuersatz);
   const label = EINNAHME_KATEGORIEN[angabe.kategorie].label;
   if (angabe.kategorie === "nullsatz" || istNichtSteuerbareDirekteinnahme(angabe.kategorie)) return label;
   return angabe.steuersatz === 0 ? `${label} (Kleinunternehmer)` : `${label} ${angabe.steuersatz / 100} %`;

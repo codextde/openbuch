@@ -1,4 +1,4 @@
-import { EU_SCHWELLE, type EuConsumerDetails, formatEuro, landName, type TaxTreatment } from "@haben/core";
+import { EU_SCHWELLE, type EuConsumerDetails, formatEuro, landName, type OssBehandlung, type TaxTreatment } from "@haben/core";
 import { Field } from "./Field.tsx";
 import type { DetailsProps } from "./OutgoingTaxFields.tsx";
 import { Select, type SelectOption } from "./Select.tsx";
@@ -31,6 +31,16 @@ const LEISTUNG: SelectOption[] = [
   { value: "other_supply", label: "Andere Leistung", description: "Etwa Beratung, Gestaltung oder Reparatur; Ware, die der Kunde bei dir abholt." },
 ];
 
+/** Passende Behandlungen mit der Steuer des Ziellands, je mit dem Namen des Knopfs */
+function zielbehandlungen(leistung: EuConsumerDetails["supplyKind"], zielland: boolean): [OssBehandlung, string][] {
+  if (leistung === "virtual_event") return [["oss_dienst", "Live-Angebot"]];
+  if (leistung !== "electronic_or_distance" || !zielland) return [];
+  return [
+    ["oss_ware", "Ware"],
+    ["oss_digital", "Digitale Leistung"],
+  ];
+}
+
 /** Womit die Antwort gesperrt wird; eine fremde Rechnung übernimmt man, statt sie festzuschreiben */
 type Abschluss = "Festschreiben" | "Übernehmen";
 
@@ -51,8 +61,7 @@ export function euKundeHinweis(antwort: EuConsumerDetails | undefined, abschluss
     case "virtual_event":
       return {
         kunde,
-        leistung:
-          "Hier gilt ohne Schwelle die Umsatzsteuer im Land des Kunden. Haben rechnet ausländische Steuersätze noch nicht aus: Kläre die Rechnung mit deiner Steuerberatung.",
+        leistung: "Hier gilt ohne Schwelle die Umsatzsteuer im Land des Kunden, gemeldet über den One-Stop-Shop.",
       };
     case "other_supply":
       return { kunde, leistung: "Zählt nicht zur Schwelle für Privatkunden in der EU." };
@@ -70,13 +79,24 @@ export function EuKundeFields({
   land,
   treatment,
   abschluss,
+  zielland = false,
+  onZielland,
   values,
   disabled,
   update,
-}: DetailsProps & { land: string; treatment: TaxTreatment; abschluss?: Abschluss }) {
+}: DetailsProps & {
+  land: string;
+  treatment: TaxTreatment;
+  abschluss?: Abschluss;
+  /** Am Tag der Leistung gilt die Steuer des Ziellands (One-Stop-Shop) */
+  zielland?: boolean;
+  /** Wählt die passende Behandlung mit der Steuer des Ziellands; fehlt es, gibt es sie hier nicht */
+  onZielland?: ((treatment: OssBehandlung) => void) | undefined;
+}) {
   const antwort = values.euConsumer;
   const hinweis = euKundeHinweis(antwort, abschluss);
   const amLeistungsort = treatment === "eu_sonstige" && values.foreignPlace?.country;
+  const vorschlag = onZielland && antwort?.isPrivateCustomer ? zielbehandlungen(antwort.supplyKind, zielland) : [];
   const waehleKunde = (wahl: string) => update({ euConsumer: wahl === "" ? undefined : { isPrivateCustomer: wahl === "privat", supplyKind: null } });
   return (
     <>
@@ -105,6 +125,16 @@ export function EuKundeFields({
             />
           )}
         </Field>
+      )}
+      {vorschlag.length > 0 && (
+        <div style={{ display: "flex", gridColumn: "1 / -1", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+          <span className="small">Umsatzsteuer aus {landName(land)} ausweisen:</span>
+          {vorschlag.map(([ziel, name]) => (
+            <button key={ziel} type="button" className="btn" onClick={() => onZielland?.(ziel)}>
+              {name}
+            </button>
+          ))}
+        </div>
       )}
     </>
   );

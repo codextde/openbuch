@@ -6,6 +6,7 @@ import {
   type DirektKategorie,
   inCents,
   kalenderjahr,
+  istOss,
   type KategorieAngabe,
   kategorieArt,
   kategorieFehler,
@@ -83,6 +84,7 @@ async function pruefeBuchung(tx: Tx, regel: RegelInput): Promise<void> {
   if (kategorie === null || steuersatz === null) throw new BankError("Wähle eine Kategorie.");
   if (kategorie === "steuerfrei")
     throw new BankError("Steuerfreie Erlöse brauchen je Umsatz Leistungsdatum und Befreiungsvorschrift. Das geht nicht als Regel.");
+  if (istOss(kategorie)) throw new BankError("Erlöse mit der Steuer des Ziellands brauchen je Umsatz Land und Leistungsdatum. Das geht nicht als Regel.");
   if (kategorieArt(kategorie) !== (regel.richtung === "eingang" ? "einnahme" : "ausgabe"))
     throw new BankError("Die Kategorie passt nicht zur Richtung der Umsätze.");
   // Ohne Steuersatz nur als Kleinunternehmer; der Stand gilt je Monat und wird beim Anwenden geprüft

@@ -1,3 +1,4 @@
+import { istOss } from "@haben/core";
 import {
   barBezahlbareBelege,
   cashBalance,
@@ -37,7 +38,18 @@ export async function kasseDaten(letzteNummer: number | null) {
     offeneDifferenz(letzteNummer),
     offenesTrinkgeld(undefined, today()),
   ]);
-  return { kategorien: kategorien.filter((k) => k.art === "ausgabe"), ownAccounts, belege, erstattungen, eroeffenbar, karten, differenz, trinkgeldOffen };
+  return {
+    kategorien: kategorien.filter((k) => k.art === "ausgabe"),
+    /** Die Steuer des Ziellands bietet das Formular erst mit dem One-Stop-Shop an */
+    mitZielland: kategorien.some((k) => istOss(k.value)),
+    ownAccounts,
+    belege,
+    erstattungen,
+    eroeffenbar,
+    karten,
+    differenz,
+    trinkgeldOffen,
+  };
 }
 
 export async function tagesformularDaten() {

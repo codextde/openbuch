@@ -1,4 +1,4 @@
-import type { TaxTreatment } from "@haben/core";
+import { OSS_BEHANDLUNG_KEYS, type TaxTreatment } from "@haben/core";
 import { korrekturVorStart } from "../rechnungen/index.ts";
 import type { vatFiguresContext } from "./vat-figures.ts";
 
@@ -9,6 +9,7 @@ export const AUCH_BEI_IST_NACH_RECHNUNG = [
   "ig_lieferung",
   "drittland",
   "eu_sonstige",
+  ...OSS_BEHANDLUNG_KEYS,
 ] as const satisfies readonly TaxTreatment[];
 
 /** Cache und Leser der Steuerdaten für einen Leseaufruf (`vatFiguresContext`) */

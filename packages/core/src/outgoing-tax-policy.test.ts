@@ -16,6 +16,8 @@ describe("Gemeinsame Regeln für Ausgangsbelege", () => {
   });
 
   it("deutet den ungeklärten KU-Bestand nicht in eine eigene Befreiung um", () => {
+    expect(outgoingTaxIssues("oss_ware", null, true, "DE")).toEqual([expect.stringContaining("Steuer des Ziellands nicht ab")]);
+    expect(outgoingTaxIssues("oss_ware", null, false, "DE")).toEqual([]);
     expect(outgoingTaxIssues("steuerfrei", null, true, "DE").join(" ")).toContain("Vorschrift");
     expect(outgoingTaxIssues("kleinunternehmer", null, true, "DE")).toEqual([]);
     expect(outgoingTaxIssues("steuerfrei", null, false, "DE")).toEqual([]);

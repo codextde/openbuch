@@ -89,6 +89,7 @@ function NewRecurringPage() {
         kostenstellen={kostenstellen}
         markenprofile={markenprofile}
         kleinunternehmer={defaults.kleinunternehmer}
+        ossWechsel={defaults.ossWechsel}
         vorgaben={vorgaben}
         busy={busy}
         run={run}

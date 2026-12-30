@@ -14,6 +14,7 @@ import { unitCodeOf } from "./einheit-code.ts";
 import { activeFactoring, isCreditNote, paidInvoicePayment } from "./format.ts";
 import { texts } from "./i18n.ts";
 import type { Allowance, DocumentAllowance, Invoice, InvoiceLine } from "@speicherstadt/einvoice/model";
+import { ossHinweis } from "./oss-hinweis.ts";
 import { type EInvoiceLine, eInvoiceLines, textLineNotes } from "./paketpositionen.ts";
 import type { InvoiceDocument } from "./types.ts";
 import { amount, categoryWithRate, KAUTION_GRUND, KAUTION_KATEGORIE, netUnitPrice, percent, quantity, withoutInvalidXmlChars } from "./daten-werte.ts";
@@ -200,6 +201,7 @@ export function toEInvoiceData(doc: InvoiceDocument): Invoice {
     ...textLineNotes(doc.lines, texts(doc.language), doc.groupedNumbering),
     doc.propertyRetention ? texts(doc.language).propertyRetention : null,
     arbeitskostenHinweis(doc, texts(doc.language, doc.currency)),
+    ossHinweis(doc),
     plain(doc.note),
   ].filter((note): note is string => Boolean(note));
   // BT-22 enthält auch den Abtretungsvermerk. Bei grenzüberschreitenden Rechnungen ist BT-22 nach PEPPOL-EN16931-R002 einmal zulässig.

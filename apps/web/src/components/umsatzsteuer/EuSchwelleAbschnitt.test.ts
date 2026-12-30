@@ -4,8 +4,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@tanstack/react-router", () => ({
-  Link: ({ to, params, children }: { to: string; params: { id: string }; children: unknown }) =>
-    createElement("a", { href: to.replace("$id", params.id) }, children as never),
+  Link: ({ to, params, children }: { to: string; params?: { id: string }; children: unknown }) =>
+    createElement("a", { href: to.replace("$id", params?.id ?? "") }, children as never),
 }));
 
 import { EuSchwelleAbschnitt } from "./EuSchwelleAbschnitt.tsx";

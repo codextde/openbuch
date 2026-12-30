@@ -2,6 +2,7 @@ import type { InvoiceTotals } from "./invoice.ts";
 import type { Cents } from "./money.ts";
 import { ACCOUNTS, type Kontenrahmen, type Versteuerung } from "./kontenplan.ts";
 import { paidTaxShares, type TaxShare } from "./steueranteile.ts";
+import { istOss } from "./oss-behandlungen.ts";
 import { STEUERFREI_NACH_LEISTUNG, type TaxTreatment } from "./treatment.ts";
 import { revenueTaxCode, side, vatRate, type PostingLine } from "./posting.ts";
 import { kost1Kennung, kost1Teile, type Kost1JeSatz } from "./steuer-kost1.ts";
@@ -18,6 +19,7 @@ const IST_MIT_ZAHLUNG: readonly TaxTreatment[] = ["regulaer", ...STEUERFREI_NACH
  * trägt die Forderungszeile mit Steuerschlüssel und Bemessungsgrundlage (#542).
  */
 export function istZahlungsanteil(lines: PostingLine[], shares: TaxShare[], kontenrahmen: Kontenrahmen, treatment: TaxTreatment, kost1?: Kost1JeSatz): void {
+  if (istOss(treatment)) return;
   const accounts = ACCOUNTS[kontenrahmen];
   const meldet = IST_MIT_ZAHLUNG.includes(treatment);
   for (const [index, share] of shares.entries()) {

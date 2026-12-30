@@ -8,7 +8,6 @@ import {
   type UnitLabel,
   quoteInvoiceProblem,
   finalAbschlaege,
-  outgoingTaxIssues,
   treatmentIssues,
 } from "@haben/core";
 import { buildQuotePdf, companyFilename, texts } from "@haben/dokumente";
@@ -42,6 +41,7 @@ import type { ExternalReference } from "./external-reference.ts";
 import { buyerFrom, buyerIssues, draftSeller, invoiceDiscountOf } from "./invoice-document.ts";
 import { insertDraft } from "./invoice-drafts.ts";
 import { calcLines, orderCalculation, orderLines, recurringCalculation } from "./quote-calculation.ts";
+import { angebotSteuerIssues } from "./oss-pruefung.ts";
 import { quoteDocumentFor } from "./quote-document.ts";
 import { angebotspositionAus, positionAus } from "./quote-draft-input.ts";
 import { lineImageFiles, withLineImages } from "./quote-images.ts";
@@ -87,7 +87,7 @@ export async function quoteIssues(id: string): Promise<string[]> {
   const { quote, lines, contact } = data;
   const company = await loadCompany();
   const issues = sellerIssues(company, true, false).map((issue) => `Firmendaten: ${issue}`);
-  issues.push(...outgoingTaxIssues(quote.taxTreatment, quote.taxDetails, company.kleinunternehmer, land.inland));
+  issues.push(...(await angebotSteuerIssues(quote, contact, lines, company.kleinunternehmer)));
   issues.push(
     ...treatmentIssues(
       quote.taxTreatment,
