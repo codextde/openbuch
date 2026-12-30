@@ -138,8 +138,9 @@ function VatPeriodPage() {
   // Passt der Zeitraum nicht zur Voranmeldung oder ist eine Dauerfristverlängerung unklar, lässt es sich dort beheben: Bis
   // man selbst auf- oder zuklappt, steht der Bereich dann offen. Wie die Meldung gilt die Wahl nur für diesen Zeitraum
   const [fristen, setFristen] = useState<boolean | null>(null);
+  const zuBeheben = Boolean(data.periodProblem || data.dauerfrist.unklar);
   // Von selbst offen, bleibt er es auch nach dem Speichern: Sonst klappte er zu, sobald der Zeitraum passt, und verbarg die Meldung
-  if (fristen === null && (data.periodProblem || data.dauerfrist.unklar)) setFristen(true);
+  if (fristen === null && zuBeheben) setFristen(true);
   // „Schon anders abgegeben?“: Ohne ERiC oder ohne eigene Hersteller-ID (`herstellerIdConfigured` false) ist Mein ELSTER der Hauptweg und der Vermerk der nächste Schritt, dann steht er offen.
   // Wie die Fristen hier, weil der Editor beim Speichern neu entsteht und die Wahl sonst verwürfe
   const [vermerk, setVermerk] = useState<boolean | null>(null);
@@ -185,7 +186,7 @@ function VatPeriodPage() {
       />
       <EuSchwelleAbschnitt key={`eu-${data.period.year}`} stand={data.euSchwelle} />
       {/* Außerhalb des Editors: der baut sich nach jedem Speichern der Anmeldung neu auf und verwürfe sonst die Auswahl hier */}
-      <FristenAbschnitt frequency={data.frequency} dauerfrist={data.dauerfrist} setup={data} offen={fristen ?? false} onOffen={setFristen} />
+      <FristenAbschnitt frequency={data.frequency} dauerfrist={data.dauerfrist} setup={data} offen={fristen ?? zuBeheben} onOffen={setFristen} />
     </>
   );
 }

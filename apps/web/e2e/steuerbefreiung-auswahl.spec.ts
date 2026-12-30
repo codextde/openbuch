@@ -222,7 +222,7 @@ test("Auswahl Umsatzsteuer: Pfeile über Gruppen mit Umlauf, Bild, Pos1, Leertas
   const active = async () => page.locator(`[id="${await field.getAttribute("aria-activedescendant")}"]`);
   const expectActive = async (treatment: keyof typeof TAX_TREATMENTS) => expect(await active()).toHaveAccessibleName(TAX_TREATMENTS[treatment].label);
   // Als Kleinunternehmer: Inland (kleinunternehmer, nicht_steuerbar, steuerfrei, gesperrt regulaer, bauleistung_13b und steuerfrei_vorsteuer),
-  // EU (reverse_charge, eu_sonstige, gesperrt ig_lieferung), außerhalb (drittland, gesperrt ausfuhr)
+  // EU (reverse_charge, eu_sonstige, gesperrt oss_ware, oss_digital, oss_dienst und ig_lieferung), außerhalb (drittland, gesperrt ausfuhr)
   await field.focus();
   await field.press("ArrowDown");
   await expectActive("kleinunternehmer");
@@ -236,8 +236,13 @@ test("Auswahl Umsatzsteuer: Pfeile über Gruppen mit Umlauf, Bild, Pos1, Leertas
   await expectActive("kleinunternehmer");
   await field.press("ArrowUp");
   await expectActive("ausfuhr");
+  // Bild auf und ab springen zehn Einträge weit und bleiben am Ende der Liste stehen
+  await field.press("PageUp");
+  await expectActive("regulaer");
   await field.press("PageUp");
   await expectActive("kleinunternehmer");
+  await field.press("PageDown");
+  await expectActive("oss_dienst");
   await field.press("PageDown");
   await expectActive("ausfuhr");
   await field.press("Home");
