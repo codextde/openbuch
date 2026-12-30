@@ -3,9 +3,9 @@ import { EbilanzError } from "./taxonomie.ts";
 
 /*
  * Gesellschafter und Kapitalkontenentwicklung (KKE) in der E-Bilanz einer Personengesellschaft: Pflicht für Wirtschaftsjahre ab
- * 2015 (BMF-Schreiben vom 28.09.2011, BStBl I S. 855, Rz. 20). Regeln: Technischer Leitfaden 6.9 und 6.10, Tz. B.14.3.1.19 bis
+ * 2015 (BMF-Schreiben vom 28.09.2011, BStBl I S. 855, Rz. 20 und 21). Regeln: Technischer Leitfaden 6.9 und 6.10, Tz. B.14.3.1.19 bis
  * B.14.3.1.22 (Stammdaten) und B.19 (KKE). Die Tabelle hat je Gesellschafter und Kapitalkonto eine Spalte, dazu dieselben Werte für
- * alle Konten seiner Gruppe und für alle Konten; Steuerbilanz heißt nur der Steuerbilanzwert (Tz. B.19.2).
+ * alle Konten seiner Gruppe und für alle Konten. Eine Steuerbilanz nennt nur den Steuerbilanzwert (Tz. B.19.2).
  */
 
 export interface EbilanzGesellschafter {
