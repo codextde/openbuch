@@ -30,13 +30,13 @@ describe.skipIf(!testDatabaseUrl)("Geleistete Anzahlungen (Postgres)", { timeout
   };
   const anzahlung = (net: number, angaben = {}) =>
     beleg([["geleisteteAnzahlung", net]], { documentDate: "2026-09-01", serviceFrom: "2026-11-20", serviceTo: null, ...angaben });
-  const schlussrechnung = (abzug: number) =>
+  const schlussrechnung = (abzug: number, angaben = {}) =>
     beleg(
       [
         ["software", 3000_00],
         ["geleisteteAnzahlung", -abzug],
       ],
-      { documentDate: "2026-11-25", serviceFrom: "2026-11-20", serviceTo: null },
+      { documentDate: "2026-11-25", serviceFrom: "2026-11-20", serviceTo: null, ...angaben },
     );
 
   it.each(["SKR03", "SKR04"] as const)("%s: Vorsteuer erst mit der Zahlung, die Schlussrechnung zieht ab", async (kontenrahmen) => {
@@ -59,6 +59,45 @@ describe.skipIf(!testDatabaseUrl)("Geleistete Anzahlungen (Postgres)", { timeout
     expect(await anzahlungenOffen()).toEqual([]);
     await cancelDocument(actor, schluss, { reason: "Falscher Lieferant", allocationIds: [] }, HEUTE);
     expect(await anzahlungenOffen()).toMatchObject([{ net: 1000_00 }]);
+  });
+
+  const storniere = (id: string) => cancelDocument(actor, id, { reason: "Falsch", allocationIds: [] }, HEUTE);
+
+  it("die Anzahlungsrechnung bleibt, solange eine Schlussrechnung sie abzieht", async () => {
+    await firma(u, { kontenrahmen: "SKR04", versteuerung: "soll", rechtsform: "gmbh" });
+    const erste = await anzahlung(1000_00);
+    const zweite = await anzahlung(500_00, { documentDate: "2026-09-15" });
+    const schluss = await schlussrechnung(800_00, { invoiceNumber: "S-1" });
+    // 500 € reichen nicht für den Abzug von 800 €, 1.000 € schon
+    await expect(storniere(erste)).rejects.toThrow(/Die Rechnung S-1 zieht diese Anzahlung schon ab/);
+    await storniere(zweite);
+    await expect(storniere(erste)).rejects.toThrow(/Die Rechnung S-1/);
+    await storniere(schluss);
+    await storniere(erste);
+    expect(await anzahlungenOffen()).toEqual([]);
+  });
+
+  it("zwei Schlussrechnungen im selben Moment ziehen dieselbe Anzahlung nur einmal ab", async () => {
+    await firma(u, { kontenrahmen: "SKR04", versteuerung: "soll", rechtsform: "gmbh" });
+    const id = await anzahlung(1000_00);
+    const ergebnis = await Promise.allSettled([schlussrechnung(1000_00), schlussrechnung(1000_00), schlussrechnung(1000_00)]);
+    expect(ergebnis.map((e) => e.status).sort()).toEqual(["fulfilled", "rejected", "rejected"]);
+    expect(await anzahlungenOffen()).toEqual([]);
+    await expect(storniere(id)).rejects.toThrow(/zieht diese Anzahlung schon ab/);
+  });
+
+  it("die Übersicht verrechnet mit derselben Regel wie der Abzug, auch wenn nur ein Beleg einen Kontakt hat", async () => {
+    await firma(u, { kontenrahmen: "SKR04", versteuerung: "soll", rechtsform: "gmbh" });
+    const { createContact } = await import("../../stammdaten/index.ts");
+    const angaben = { kundennummer: "", strasse: "", plz: "", ort: "", land: "DE", email: "", ustId: "", leitwegId: "", defaultFormat: null, iban: "" };
+    const kontakt = await createContact(actor, { ...angaben, name: "Maschinen Beispiel GmbH", isCustomer: false, isSupplier: true });
+    await anzahlung(1000_00, { supplierContactId: kontakt.id });
+    await anzahlung(200_00, { supplierName: "Andere Beispiel AG" });
+    await schlussrechnung(600_00, { supplierName: "maschinen beispiel gmbh " });
+    expect((await anzahlungenOffen()).map((z) => [z.lieferant, z.net]).sort()).toEqual([
+      ["Andere Beispiel AG", 200_00],
+      ["Maschinen Beispiel GmbH", 400_00],
+    ]);
   });
 
   it("verlangt das Leistungsdatum und eine Bilanz", async () => {
