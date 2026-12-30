@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, ne } from "drizzle-orm";
 import { lockFilesFirst } from "../../../datei-entfernen.ts";
 import { db, schema, type Tx } from "../../../db/index.ts";
 import { mailContentFiles, mailContents } from "../../../db/openbuch/mail.ts";
@@ -55,7 +55,7 @@ export async function inhaltFesthalten(tx: Tx, mailIds: readonly string[], messa
   }
 }
 
-/** Die E-Mail, wie sie hinausging; null bei Zeilen aus der Zeit davor. `angebot`: Vertrieb darf nur diese sehen */
+/** Eine E-Mail zum Verkauf, wie sie hinausging; null bei Zeilen aus der Zeit davor. `angebot`: Vertrieb darf nur diese sehen */
 export async function gesendeteMail(id: string) {
   const { mailLog, quotes } = schema;
   const [mail] = await db
@@ -70,7 +70,7 @@ export async function gesendeteMail(id: string) {
     .from(mailContents)
     .innerJoin(mailLog, eq(mailLog.id, mailContents.id))
     .leftJoin(quotes, eq(quotes.id, mailContents.draftId))
-    .where(eq(mailContents.id, id));
+    .where(and(eq(mailContents.id, id), ne(mailLog.kind, "belegkorrektur")));
   if (!mail) return null;
   const { quoteId, quoteDraftId, ...inhalt } = mail;
   const dateien = await db

@@ -1,3 +1,4 @@
+import { alteAdressenLoeschen } from "./anmeldung-geraet.ts";
 import type { Job } from "./metriken.ts";
 
 /**
@@ -10,13 +11,32 @@ export interface ScheduledJob {
   run: () => Promise<boolean>;
 }
 
+/** Jobs von OpenBuch im Minutentakt; sie laufen neben den stündlichen */
+export const openbuchMinutenjobs = ({
+  sicherheitshinweise,
+}: {
+  sicherheitshinweise: () => Promise<{ gesendet: number; fehler: string[] }>;
+}): ScheduledJob[] => [
+  {
+    task: "security_mails",
+    label: "Sicherheitshinweise",
+    run: async () => {
+      const { gesendet, fehler } = await sicherheitshinweise();
+      if (gesendet > 0) console.log(`Sicherheitshinweise: ${gesendet} gesendet`);
+      for (const meldung of fehler) console.warn(meldung);
+      return fehler.length === 0;
+    },
+  },
+];
+
 interface Module {
+  versendeAusstehende: () => Promise<{ gesendet: number; fehler: string[] }>;
   runDueOnlineZahlungen: () => Promise<{ bezahlt: number; gebucht: number; fehler: string[] }>;
   mahnlauf: () => Promise<{ gesendet: number; fehler: string[] }>;
 }
 
 /** Stündliche Jobs von OpenBuch, nach denen von Haben; scheduler.ts reicht die Module herein */
-export const openbuchJobs = ({ runDueOnlineZahlungen, mahnlauf }: Module): ScheduledJob[] => [
+export const openbuchJobs = ({ versendeAusstehende, runDueOnlineZahlungen, mahnlauf }: Module): ScheduledJob[] => [
   {
     // Die Umsätze der Zahlungsdienstleister sind da schon abgerufen (psp_sync), bezahlte Rechnungen werden gleich gebucht
     task: "online_payments",
@@ -37,6 +57,25 @@ export const openbuchJobs = ({ runDueOnlineZahlungen, mahnlauf }: Module): Sched
       if (gesendet > 0) console.log(`Mahnlauf: ${gesendet} ${gesendet === 1 ? "Mahnung" : "Mahnungen"} per E-Mail gesendet`);
       for (const meldung of fehler) console.warn(meldung);
       return fehler.length === 0;
+    },
+  },
+  {
+    task: "exchange_mails",
+    label: "E-Mails zum Austausch",
+    run: async () => {
+      const { gesendet, fehler } = await versendeAusstehende();
+      if (gesendet > 0) console.log(`E-Mails zum Austausch: ${gesendet} gesendet`);
+      for (const meldung of fehler) console.warn(meldung);
+      return fehler.length === 0;
+    },
+  },
+  {
+    task: "login_addresses",
+    label: "IP-Adressen der Anmeldungen",
+    run: async () => {
+      const geloescht = await alteAdressenLoeschen();
+      if (geloescht > 0) console.log(`IP-Adressen der Anmeldungen: ${geloescht} nach Ablauf der Frist gelöscht`);
+      return true;
     },
   },
 ];

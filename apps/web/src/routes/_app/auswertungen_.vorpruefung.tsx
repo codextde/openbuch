@@ -158,7 +158,7 @@ function Zeile({ warnung, text, aktion }: { warnung: boolean; text: string; akti
 
 function HinweisZeile({ hinweis, data, rolle }: { hinweis: Hinweis; data: MonatsVorpruefung; rolle: string }) {
   // Die Steuerberatung sieht die Bank nicht und unter Rechnungen keine Entwürfe
-  const erreichbar = siehtSeite(rolle, hinweis.link) && !(rolle === "steuerberatung" && hinweis.link === "/rechnungen");
+  const erreichbar = hinweis.link === "/austausch" || (siehtSeite(rolle, hinweis.link) && !(rolle === "steuerberatung" && hinweis.link === "/rechnungen"));
   const aktion = erreichbar ? { name: VORPRUEFUNG_ZIEL_NAME[hinweis.link], link: vorpruefungZiel(hinweis, data.monat) as LinkProps } : null;
   return <Zeile warnung={hinweis.tone === "warn"} text={hinweis.text} aktion={aktion} />;
 }

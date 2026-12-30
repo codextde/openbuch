@@ -32,7 +32,8 @@ export interface Todo {
     | "/belege"
     | "/rechnungen/$id"
     | "/angebote"
-    | "/angebote/$id";
+    | "/angebote/$id"
+    | "/austausch";
   /** Bereich der Einstellungen, wenn to „/einstellungen“ ist */
   bereich?: SettingsArea;
   /** Der Kontakt, wenn to „/kontakte/$id“ ist */

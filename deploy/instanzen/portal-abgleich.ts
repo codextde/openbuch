@@ -40,6 +40,8 @@ interface Eintrag {
   zeichen: Zeichen;
   /** Dateiname in logos/, wenn das Logo da ist */
   logo: string | null;
+  /** Gruppe der Steuerberatung, von Hand in PORTAL_FIRMEN eingetragen */
+  kanzlei: string;
 }
 
 /** Was in eine Datei soll; `inhalt` null heißt löschen */
@@ -58,12 +60,12 @@ function pruefeGruppe(i: Instanz, gruppe: string | undefined): string {
   return gruppe;
 }
 
-/** Farbe und Logo je Adresse aus dem bisherigen PORTAL_FIRMEN, für Instanzen, die gerade nicht laufen */
-function bisherige(liste: string): Map<string, { farbe: string | null; logo: string | null }> {
-  const bisher = new Map<string, { farbe: string | null; logo: string | null }>();
+/** Farbe, Logo und Gruppe der Steuerberatung je Adresse aus dem bisherigen PORTAL_FIRMEN, für Instanzen, die gerade nicht laufen */
+function bisherige(liste: string): Map<string, { farbe: string | null; logo: string | null; kanzlei: string }> {
+  const bisher = new Map<string, { farbe: string | null; logo: string | null; kanzlei: string }>();
   for (const eintrag of liste.split(";")) {
-    const [, url, , farbe, logo] = eintrag.split("|").map((t) => t.trim());
-    if (url) bisher.set(url, { farbe: farbe || null, logo: logo || null });
+    const [, url, , farbe, logo, kanzlei] = eintrag.split("|").map((t) => t.trim());
+    if (url) bisher.set(url, { farbe: farbe || null, logo: logo || null, kanzlei: kanzlei ?? "" });
   }
   return bisher;
 }
@@ -154,7 +156,8 @@ async function eintraege(k: Kontext, portalDir: string, mitSso: { i: Instanz; la
       gesehen.set(`${art}:${wert}`, i.name);
     }
     const vorher = behalten(logos, alt.get(url));
-    const eintrag = (zeichen: Zeichen, logo: string | null) => liste.push({ instanz: i, name, url, gruppe, zeichen, logo });
+    const eintrag = (zeichen: Zeichen, logo: string | null) =>
+      liste.push({ instanz: i, name, url, gruppe, zeichen, logo, kanzlei: alt.get(url)?.kanzlei ?? "" });
     const nichtDa = (grund: string) => {
       k.fehler(`Warnung: ${i.name} nicht erreicht (${grund}); Farbe und Logo bleiben, wie sie waren.`);
       nichtErreicht.push(i.name);
@@ -180,7 +183,7 @@ async function eintraege(k: Kontext, portalDir: string, mitSso: { i: Instanz; la
 }
 
 /** Ein Eintrag in PORTAL_FIRMEN; leere Felder am Ende fallen weg, eine Liste ohne Zeichen sieht aus wie vor #1036 */
-const zeile = (e: Eintrag) => [e.name, e.url, e.gruppe, e.zeichen.farbe ?? "", e.logo ?? ""].join("|").replace(/\|+$/, "");
+const zeile = (e: Eintrag) => [e.name, e.url, e.gruppe, e.zeichen.farbe ?? "", e.logo ?? "", e.kanzlei].join("|").replace(/\|+$/, "");
 
 /** Erst alle neuen Dateien neben das Ziel, dann umbenennen: Scheitert das Schreiben, bleibt alles, wie es war */
 async function schreiben(dateien: Datei[]): Promise<void> {

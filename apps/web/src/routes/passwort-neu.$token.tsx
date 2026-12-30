@@ -7,8 +7,9 @@ import { errorMessage, formatDateTime } from "../lib/format.ts";
 import { PASSWORT_LINK_PFAD, PASSWORT_LINK_UNGUELTIG, PASSWORT_MAX, PASSWORT_MIN } from "../lib/passwort.ts";
 import { useSubmitCheck } from "../lib/use-submit-check.ts";
 import { checkPasswordLink } from "../server/functions/zugang.ts";
+import { PasswortEingabe } from "../openbuch/zugang/PasswortEingabe.tsx";
 
-/** Link eines Inhabers einlösen (#2300): Die Steuerberatung oder „vertrieb“ setzt ein neues Passwort und meldet sich danach an */
+/** Link eines Inhabers (#2300) oder aus „Passwort vergessen?“ einlösen: neues Passwort setzen, danach anmelden */
 export const Route = createFileRoute("/passwort-neu/$token")({
   beforeLoad: async ({ params }) => ({ link: await checkPasswordLink({ data: params.token }) }),
   head: () => ({ meta: [{ title: tabTitel("Neues Passwort") }] }),
@@ -119,10 +120,9 @@ function NeuesPasswortSeite() {
       <input type="email" name="username" autoComplete="username" value={link.email} readOnly hidden />
       <Field label="Neues Passwort" hint={`Mindestens ${PASSWORT_MIN} Zeichen`} error={fieldError("password")}>
         {(control) => (
-          <input
+          <PasswortEingabe
             {...control}
             name="password"
-            type="password"
             value={werte.password}
             onChange={(e) => setWerte({ ...werte, password: e.target.value })}
             required
@@ -134,10 +134,9 @@ function NeuesPasswortSeite() {
       </Field>
       <Field label="Neues Passwort bestätigen" error={fieldError("confirm")}>
         {(control) => (
-          <input
+          <PasswortEingabe
             {...control}
             name="confirm"
-            type="password"
             value={werte.confirm}
             onChange={(e) => setWerte({ ...werte, confirm: e.target.value })}
             required

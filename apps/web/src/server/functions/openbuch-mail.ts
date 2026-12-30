@@ -3,6 +3,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { UserError } from "../errors.ts";
 import { authMiddleware, verkaufMiddleware } from "../middleware.ts";
+import { hatRecht } from "../rechte/konto.ts";
+import { nurAngebot } from "../rechte/versand.ts";
 import {
   addMailFile,
   alsVorlageSchema,
@@ -34,16 +36,14 @@ const versandziel = z.object({
   ]),
   id: z.uuid(),
 });
-const FUER_VERTRIEB = new Set(["angebot", "nachfassen", "angebotsentwurf"]);
 
 /** Was das Versandformular an Dateien anbietet */
 export const getVersandDateien = createServerFn({ method: "GET" })
   .middleware([verkaufMiddleware])
   .validator(versandziel)
   .handler(({ data, context }) => {
-    const vertrieb = context.user.role === "vertrieb";
-    if (vertrieb && !FUER_VERTRIEB.has(data.kind)) throw new UserError("Rechnungen und Mahnungen versendet der Inhaber.");
-    return versandDateienFuer(data.kind, data.id, !vertrieb);
+    nurAngebot(context.user, data.kind);
+    return versandDateienFuer(data.kind, data.id, hatRecht(context.user, "kontakte", "lesen"));
   });
 
 const bezugSchema = alsVorlageSchema.pick({ kind: true, language: true }).extend({ templateId: z.string().min(1).max(40).nullable() });
@@ -62,7 +62,7 @@ export const uploadMailDateien = createServerFn({ method: "POST" })
     return { files, bezug: bezug?.data ?? null };
   })
   .handler(async ({ data: { files, bezug }, context }) => {
-    if (bezug && context.user.role === "vertrieb") throw new UserError("Anhänge an Vorlagen ändert der Inhaber.");
+    if (bezug && (context.user.konto ?? context.user.role) !== "inhaber") throw new UserError("Anhänge an Vorlagen ändert der Inhaber.");
     const ergebnisse: { filename: string; id?: string; size?: number; error?: string }[] = [];
     for (const file of files) {
       try {

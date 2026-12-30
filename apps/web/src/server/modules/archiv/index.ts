@@ -153,3 +153,5 @@ export { csv, type CsvValue } from "./csv.ts";
 export { gewerbesteuerCsv } from "./gbr-gewst-csv.ts";
 export { feststellungCsv } from "./feststellung.ts";
 export { archivQuoteWork, confirmArchivQuote, copyArchivQuote, decideArchivQuote, listImportedQuotes } from "./quote-continuation.ts";
+export { withoutSecrets } from "./export-audit.ts";
+export { BOM, csvLine } from "./csv.ts";

@@ -93,6 +93,7 @@ services:
       OIDC_GROUP_INHABER: ${OIDC_GROUP_INHABER:-}
       OIDC_GROUP_STEUERBERATUNG: ${OIDC_GROUP_STEUERBERATUNG:-}
       OIDC_GROUP_VERTRIEB: ${OIDC_GROUP_VERTRIEB:-}
+      OIDC_GROUP_RECHTE: ${OIDC_GROUP_RECHTE:-}
       # Nur mit SSO und mehreren Firmen: Adresse des Firmenportals für „Zum Firmenportal“
       HABEN_FIRMENPORTAL_URL: ${HABEN_FIRMENPORTAL_URL:-}
       # Fester Einrichtungscode; leer: Haben erzeugt bei jedem Start einen neuen und schreibt ihn ins Log

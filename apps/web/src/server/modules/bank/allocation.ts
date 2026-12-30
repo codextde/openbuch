@@ -75,6 +75,7 @@ const DIRECT_KINDS = [
   "kapest",
   ...LOHN_ZAHLUNGEN,
   "zinsertrag",
+  "zuKlaeren",
 ] as const;
 
 /**

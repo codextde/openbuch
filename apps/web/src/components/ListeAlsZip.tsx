@@ -1,4 +1,5 @@
 import { LISTEN_ZIP_GRENZE } from "../lib/listen-zip.ts";
+import { InAustauschLegen } from "../openbuch/austausch/InAustauschLegen.tsx";
 
 /**
  * „Als ZIP herunterladen (14)“ neben dem Zähler einer Liste (#4059): packt genau die Einträge des Filters. Ohne Einträge
@@ -14,8 +15,11 @@ export function ListeAlsZip({ adresse, anzahl, art }: { adresse: string; anzahl:
     );
   }
   return (
-    <a className="btn btn-sm filter-zip" href={adresse} download>
-      Als ZIP herunterladen ({anzahl})
-    </a>
+    <>
+      <a className="btn btn-sm filter-zip" href={adresse} download>
+        Als ZIP herunterladen ({anzahl})
+      </a>
+      <InAustauschLegen url={adresse} filename={`${art}.zip`} className="btn btn-sm" />
+    </>
   );
 }

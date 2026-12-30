@@ -7,6 +7,7 @@ import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { useAction } from "../../lib/use-action.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
 import { getKundenMahnplan, saveKundenMahnplan } from "../../server/functions/openbuch-mahnlauf.ts";
+import { useRecht } from "../rechte/use-recht.tsx";
 import type { KundenMahnplan } from "./daten.ts";
 import { ohneFehlerInAusgeschalteten, planAusTexten, planFehler, planKurz, planTexte } from "./mahnplan-form.ts";
 import { MahnplanFelder } from "./MahnplanFelder.tsx";
@@ -28,13 +29,16 @@ export function KontaktMahnplan({ contactId, plan: gespeichert }: { contactId: s
   const [plan, setPlan] = useState(gespeichert);
   const [offen, setOffen] = useState<KundenMahnplan | null>(null);
   const wahl = wahlVon(plan);
+  const bedienbar = useRecht("festschreiben");
   return (
     <div style={{ gridColumn: "1 / -1" }}>
       <p className="small" style={{ margin: 0 }}>
         Mahnlauf: {plan && wahl === "eigen" ? planKurz(plan) : WAHL[wahl]}{" "}
-        <button type="button" className="link-button" disabled={busy} onClick={() => void run(async () => setOffen(await laden({ data: contactId })))}>
-          Mahnplan ändern
-        </button>
+        {bedienbar && (
+          <button type="button" className="link-button" disabled={busy} onClick={() => void run(async () => setOffen(await laden({ data: contactId })))}>
+            Mahnplan ändern
+          </button>
+        )}
       </p>
       {plan && (
         <p className="field-hint" style={{ margin: 0 }}>

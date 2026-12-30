@@ -22,6 +22,7 @@ import {
 } from "@haben/core";
 import { formatDate } from "../../../lib/format.ts";
 import { today } from "../../today.ts";
+import { zuKlaerenHinweis } from "../austausch/index.ts";
 import { transitOffenAm } from "../buchhaltung/index.ts";
 import { ausgeblendeteUmsaetze } from "../bank/index.ts";
 import { kleinunternehmerForMonth, loadCompany } from "../stammdaten/index.ts";
@@ -97,6 +98,11 @@ interface Angaben {
   meldung?: boolean;
 }
 
+async function geparktHinweis(bis: string): Promise<PreflightIssue[]> {
+  const text = await zuKlaerenHinweis(bis, "Umsatzsteuer und Vorsteuer daraus fehlen in der Meldung.");
+  return text ? [{ tone: "warn", text, link: "/austausch" }] : [];
+}
+
 /** Alle Hinweise der Vorprüfung */
 export async function vorpruefung(
   period: VatPeriod,
@@ -109,6 +115,7 @@ export async function vorpruefung(
     ...(await faelligeVorlagenHinweise(zeitraum, heute)),
     ...(await ausgeblendeteHinweise(zeitraum)),
     ...(await preflight(period, figures, meldung)),
+    ...(await geparktHinweis(zeitraum.bis)),
     ...abgleichIssues(abgleich ?? (await vatAbgleich(period)), meldung),
   ];
 }

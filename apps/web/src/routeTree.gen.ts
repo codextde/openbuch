@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ManifestDotwebmanifestRouteImport } from './routes/manifest[.]webmanifest'
+import { Route as PasswortVergessenRouteImport } from './routes/passwort-vergessen'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as UnterschriebenRouteImport } from './routes/unterschrieben'
 import { Route as DotwellKnownCarddavRouteImport } from './routes/[.]well-known/carddav'
@@ -19,6 +20,7 @@ import { Route as DotwellKnownOauthAuthorizationServerRouteImport } from './rout
 import { Route as DotwellKnownOauthProtectedResourceRouteImport } from './routes/[.]well-known/oauth-protected-resource'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAusschuettungenRouteImport } from './routes/_app/ausschuettungen'
+import { Route as AppAustauschRouteImport } from './routes/_app/austausch'
 import { Route as AppAuswertungenRouteImport } from './routes/_app/auswertungen'
 import { Route as AppBankRouteImport } from './routes/_app/bank'
 import { Route as AppCsvImportRouteImport } from './routes/_app/csv-import'
@@ -37,6 +39,7 @@ import { Route as AppSteuerberatungRouteImport } from './routes/_app/steuerberat
 import { Route as AppSvMeldeportalRouteImport } from './routes/_app/sv-meldeportal'
 import { Route as AppUeberweisungenRouteImport } from './routes/_app/ueberweisungen'
 import { Route as AppZugangRouteImport } from './routes/_app/zugang'
+import { Route as ApiAenderungsprotokollRouteImport } from './routes/api/aenderungsprotokoll'
 import { Route as ApiBelegeZipRouteImport } from './routes/api/belege-zip'
 import { Route as ApiBelegvorlagenRouteImport } from './routes/api/belegvorlagen'
 import { Route as ApiBriefpapierRouteImport } from './routes/api/briefpapier'
@@ -51,6 +54,7 @@ import { Route as ApiRechnungenZipRouteImport } from './routes/api/rechnungen-zi
 import { Route as EinladungTokenRouteImport } from './routes/einladung.$token'
 import { Route as KTokenRouteImport } from './routes/k.$token'
 import { Route as KZurueckRouteImport } from './routes/k.zurueck'
+import { Route as KontoLinkTokenRouteImport } from './routes/konto-link.$token'
 import { Route as OauthAutorisierenRouteImport } from './routes/oauth/autorisieren'
 import { Route as PasswortNeuTokenRouteImport } from './routes/passwort-neu.$token'
 import { Route as SsoErneuernRouteImport } from './routes/sso/erneuern'
@@ -92,6 +96,7 @@ import { Route as AppDauerbelegeNeuRouteImport } from './routes/_app/dauerbelege
 import { Route as AppEinstellungenGewinnermittlungRouteImport } from './routes/_app/einstellungen_.gewinnermittlung'
 import { Route as AppEinstellungenKundenportalRouteImport } from './routes/_app/einstellungen_.kundenportal'
 import { Route as AppEinstellungenOnlineZahlungRouteImport } from './routes/_app/einstellungen_.online-zahlung'
+import { Route as AppEinstellungenProtokollRouteImport } from './routes/_app/einstellungen_.protokoll'
 import { Route as AppEinstellungenUmzugRouteImport } from './routes/_app/einstellungen_.umzug'
 import { Route as AppEinstellungenVerfahrensdokumentationRouteImport } from './routes/_app/einstellungen_.verfahrensdokumentation'
 import { Route as AppJahreserklaerungIndexRouteImport } from './routes/_app/jahreserklaerung/index'
@@ -125,6 +130,7 @@ import { Route as ApiArchivIdRouteImport } from './routes/api/archiv/$id'
 import { Route as ApiArtikelCsvRouteImport } from './routes/api/artikel/csv'
 import { Route as ApiArtikelbildSha256RouteImport } from './routes/api/artikelbild/$sha256'
 import { Route as ApiAuftragsbestaetigungIdRouteImport } from './routes/api/auftragsbestaetigung/$id'
+import { Route as ApiAustauschIdRouteImport } from './routes/api/austausch/$id'
 import { Route as ApiAuswertungenJahrRouteImport } from './routes/api/auswertungen/$jahr'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiBankCallbackRouteImport } from './routes/api/bank/callback'
@@ -255,6 +261,11 @@ const ManifestDotwebmanifestRoute = ManifestDotwebmanifestRouteImport.update({
   path: '/manifest.webmanifest',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PasswortVergessenRoute = PasswortVergessenRouteImport.update({
+  id: '/passwort-vergessen',
+  path: '/passwort-vergessen',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SetupRoute = SetupRouteImport.update({
   id: '/setup',
   path: '/setup',
@@ -290,6 +301,11 @@ const AppIndexRoute = AppIndexRouteImport.update({
 const AppAusschuettungenRoute = AppAusschuettungenRouteImport.update({
   id: '/ausschuettungen',
   path: '/ausschuettungen',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAustauschRoute = AppAustauschRouteImport.update({
+  id: '/austausch',
+  path: '/austausch',
   getParentRoute: () => AppRoute,
 } as any)
 const AppAuswertungenRoute = AppAuswertungenRouteImport.update({
@@ -382,6 +398,11 @@ const AppZugangRoute = AppZugangRouteImport.update({
   path: '/zugang',
   getParentRoute: () => AppRoute,
 } as any)
+const ApiAenderungsprotokollRoute = ApiAenderungsprotokollRouteImport.update({
+  id: '/api/aenderungsprotokoll',
+  path: '/api/aenderungsprotokoll',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiBelegeZipRoute = ApiBelegeZipRouteImport.update({
   id: '/api/belege-zip',
   path: '/api/belege-zip',
@@ -450,6 +471,11 @@ const KTokenRoute = KTokenRouteImport.update({
 const KZurueckRoute = KZurueckRouteImport.update({
   id: '/k/zurueck',
   path: '/k/zurueck',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KontoLinkTokenRoute = KontoLinkTokenRouteImport.update({
+  id: '/konto-link/$token',
+  path: '/konto-link/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OauthAutorisierenRoute = OauthAutorisierenRouteImport.update({
@@ -668,6 +694,12 @@ const AppEinstellungenOnlineZahlungRoute =
     path: '/einstellungen/online-zahlung',
     getParentRoute: () => AppRoute,
   } as any)
+const AppEinstellungenProtokollRoute =
+  AppEinstellungenProtokollRouteImport.update({
+    id: '/einstellungen_/protokoll',
+    path: '/einstellungen/protokoll',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppEinstellungenUmzugRoute = AppEinstellungenUmzugRouteImport.update({
   id: '/einstellungen_/umzug',
   path: '/einstellungen/umzug',
@@ -837,6 +869,11 @@ const ApiAuftragsbestaetigungIdRoute =
     path: '/api/auftragsbestaetigung/$id',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiAustauschIdRoute = ApiAustauschIdRouteImport.update({
+  id: '/api/austausch/$id',
+  path: '/api/austausch/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAuswertungenJahrRoute = ApiAuswertungenJahrRouteImport.update({
   id: '/api/auswertungen/$jahr',
   path: '/api/auswertungen/$jahr',
@@ -1450,12 +1487,14 @@ export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/login': typeof LoginRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
+  '/passwort-vergessen': typeof PasswortVergessenRoute
   '/setup': typeof SetupRoute
   '/unterschrieben': typeof UnterschriebenRoute
   '/.well-known/carddav': typeof DotwellKnownCarddavRoute
   '/.well-known/oauth-authorization-server': typeof DotwellKnownOauthAuthorizationServerRoute
   '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRouteWithChildren
   '/ausschuettungen': typeof AppAusschuettungenRoute
+  '/austausch': typeof AppAustauschRoute
   '/auswertungen': typeof AppAuswertungenRoute
   '/bank': typeof AppBankRoute
   '/csv-import': typeof AppCsvImportRoute
@@ -1474,6 +1513,7 @@ export interface FileRoutesByFullPath {
   '/sv-meldeportal': typeof AppSvMeldeportalRoute
   '/ueberweisungen': typeof AppUeberweisungenRoute
   '/zugang': typeof AppZugangRoute
+  '/api/aenderungsprotokoll': typeof ApiAenderungsprotokollRoute
   '/api/belege-zip': typeof ApiBelegeZipRoute
   '/api/belegvorlagen': typeof ApiBelegvorlagenRoute
   '/api/briefpapier': typeof ApiBriefpapierRoute
@@ -1488,6 +1528,7 @@ export interface FileRoutesByFullPath {
   '/einladung/$token': typeof EinladungTokenRoute
   '/k/$token': typeof KTokenRoute
   '/k/zurueck': typeof KZurueckRoute
+  '/konto-link/$token': typeof KontoLinkTokenRoute
   '/oauth/autorisieren': typeof OauthAutorisierenRoute
   '/passwort-neu/$token': typeof PasswortNeuTokenRoute
   '/sso/erneuern': typeof SsoErneuernRoute
@@ -1520,6 +1561,7 @@ export interface FileRoutesByFullPath {
   '/einstellungen/gewinnermittlung': typeof AppEinstellungenGewinnermittlungRoute
   '/einstellungen/kundenportal': typeof AppEinstellungenKundenportalRoute
   '/einstellungen/online-zahlung': typeof AppEinstellungenOnlineZahlungRoute
+  '/einstellungen/protokoll': typeof AppEinstellungenProtokollRoute
   '/einstellungen/umzug': typeof AppEinstellungenUmzugRoute
   '/einstellungen/verfahrensdokumentation': typeof AppEinstellungenVerfahrensdokumentationRoute
   '/jahreserklaerung/$jahr': typeof AppJahreserklaerungJahrRoute
@@ -1545,6 +1587,7 @@ export interface FileRoutesByFullPath {
   '/api/artikel/csv': typeof ApiArtikelCsvRoute
   '/api/artikelbild/$sha256': typeof ApiArtikelbildSha256Route
   '/api/auftragsbestaetigung/$id': typeof ApiAuftragsbestaetigungIdRoute
+  '/api/austausch/$id': typeof ApiAustauschIdRoute
   '/api/auswertungen/$jahr': typeof ApiAuswertungenJahrRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/bank/callback': typeof ApiBankCallbackRoute
@@ -1681,12 +1724,14 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
+  '/passwort-vergessen': typeof PasswortVergessenRoute
   '/setup': typeof SetupRoute
   '/unterschrieben': typeof UnterschriebenRoute
   '/.well-known/carddav': typeof DotwellKnownCarddavRoute
   '/.well-known/oauth-authorization-server': typeof DotwellKnownOauthAuthorizationServerRoute
   '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRouteWithChildren
   '/ausschuettungen': typeof AppAusschuettungenRoute
+  '/austausch': typeof AppAustauschRoute
   '/auswertungen': typeof AppAuswertungenRoute
   '/bank': typeof AppBankRoute
   '/csv-import': typeof AppCsvImportRoute
@@ -1705,6 +1750,7 @@ export interface FileRoutesByTo {
   '/sv-meldeportal': typeof AppSvMeldeportalRoute
   '/ueberweisungen': typeof AppUeberweisungenRoute
   '/zugang': typeof AppZugangRoute
+  '/api/aenderungsprotokoll': typeof ApiAenderungsprotokollRoute
   '/api/belege-zip': typeof ApiBelegeZipRoute
   '/api/belegvorlagen': typeof ApiBelegvorlagenRoute
   '/api/briefpapier': typeof ApiBriefpapierRoute
@@ -1719,6 +1765,7 @@ export interface FileRoutesByTo {
   '/einladung/$token': typeof EinladungTokenRoute
   '/k/$token': typeof KTokenRoute
   '/k/zurueck': typeof KZurueckRoute
+  '/konto-link/$token': typeof KontoLinkTokenRoute
   '/oauth/autorisieren': typeof OauthAutorisierenRoute
   '/passwort-neu/$token': typeof PasswortNeuTokenRoute
   '/sso/erneuern': typeof SsoErneuernRoute
@@ -1752,6 +1799,7 @@ export interface FileRoutesByTo {
   '/einstellungen/gewinnermittlung': typeof AppEinstellungenGewinnermittlungRoute
   '/einstellungen/kundenportal': typeof AppEinstellungenKundenportalRoute
   '/einstellungen/online-zahlung': typeof AppEinstellungenOnlineZahlungRoute
+  '/einstellungen/protokoll': typeof AppEinstellungenProtokollRoute
   '/einstellungen/umzug': typeof AppEinstellungenUmzugRoute
   '/einstellungen/verfahrensdokumentation': typeof AppEinstellungenVerfahrensdokumentationRoute
   '/jahreserklaerung/$jahr': typeof AppJahreserklaerungJahrRoute
@@ -1777,6 +1825,7 @@ export interface FileRoutesByTo {
   '/api/artikel/csv': typeof ApiArtikelCsvRoute
   '/api/artikelbild/$sha256': typeof ApiArtikelbildSha256Route
   '/api/auftragsbestaetigung/$id': typeof ApiAuftragsbestaetigungIdRoute
+  '/api/austausch/$id': typeof ApiAustauschIdRoute
   '/api/auswertungen/$jahr': typeof ApiAuswertungenJahrRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/bank/callback': typeof ApiBankCallbackRoute
@@ -1915,12 +1964,14 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
+  '/passwort-vergessen': typeof PasswortVergessenRoute
   '/setup': typeof SetupRoute
   '/unterschrieben': typeof UnterschriebenRoute
   '/.well-known/carddav': typeof DotwellKnownCarddavRoute
   '/.well-known/oauth-authorization-server': typeof DotwellKnownOauthAuthorizationServerRoute
   '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRouteWithChildren
   '/_app/ausschuettungen': typeof AppAusschuettungenRoute
+  '/_app/austausch': typeof AppAustauschRoute
   '/_app/auswertungen': typeof AppAuswertungenRoute
   '/_app/bank': typeof AppBankRoute
   '/_app/csv-import': typeof AppCsvImportRoute
@@ -1939,6 +1990,7 @@ export interface FileRoutesById {
   '/_app/sv-meldeportal': typeof AppSvMeldeportalRoute
   '/_app/ueberweisungen': typeof AppUeberweisungenRoute
   '/_app/zugang': typeof AppZugangRoute
+  '/api/aenderungsprotokoll': typeof ApiAenderungsprotokollRoute
   '/api/belege-zip': typeof ApiBelegeZipRoute
   '/api/belegvorlagen': typeof ApiBelegvorlagenRoute
   '/api/briefpapier': typeof ApiBriefpapierRoute
@@ -1953,6 +2005,7 @@ export interface FileRoutesById {
   '/einladung/$token': typeof EinladungTokenRoute
   '/k/$token': typeof KTokenRoute
   '/k/zurueck': typeof KZurueckRoute
+  '/konto-link/$token': typeof KontoLinkTokenRoute
   '/oauth/autorisieren': typeof OauthAutorisierenRoute
   '/passwort-neu/$token': typeof PasswortNeuTokenRoute
   '/sso/erneuern': typeof SsoErneuernRoute
@@ -1986,6 +2039,7 @@ export interface FileRoutesById {
   '/_app/einstellungen_/gewinnermittlung': typeof AppEinstellungenGewinnermittlungRoute
   '/_app/einstellungen_/kundenportal': typeof AppEinstellungenKundenportalRoute
   '/_app/einstellungen_/online-zahlung': typeof AppEinstellungenOnlineZahlungRoute
+  '/_app/einstellungen_/protokoll': typeof AppEinstellungenProtokollRoute
   '/_app/einstellungen_/umzug': typeof AppEinstellungenUmzugRoute
   '/_app/einstellungen_/verfahrensdokumentation': typeof AppEinstellungenVerfahrensdokumentationRoute
   '/_app/jahreserklaerung/$jahr': typeof AppJahreserklaerungJahrRoute
@@ -2011,6 +2065,7 @@ export interface FileRoutesById {
   '/api/artikel/csv': typeof ApiArtikelCsvRoute
   '/api/artikelbild/$sha256': typeof ApiArtikelbildSha256Route
   '/api/auftragsbestaetigung/$id': typeof ApiAuftragsbestaetigungIdRoute
+  '/api/austausch/$id': typeof ApiAustauschIdRoute
   '/api/auswertungen/$jahr': typeof ApiAuswertungenJahrRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/bank/callback': typeof ApiBankCallbackRoute
@@ -2150,12 +2205,14 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/manifest.webmanifest'
+    | '/passwort-vergessen'
     | '/setup'
     | '/unterschrieben'
     | '/.well-known/carddav'
     | '/.well-known/oauth-authorization-server'
     | '/.well-known/oauth-protected-resource'
     | '/ausschuettungen'
+    | '/austausch'
     | '/auswertungen'
     | '/bank'
     | '/csv-import'
@@ -2174,6 +2231,7 @@ export interface FileRouteTypes {
     | '/sv-meldeportal'
     | '/ueberweisungen'
     | '/zugang'
+    | '/api/aenderungsprotokoll'
     | '/api/belege-zip'
     | '/api/belegvorlagen'
     | '/api/briefpapier'
@@ -2188,6 +2246,7 @@ export interface FileRouteTypes {
     | '/einladung/$token'
     | '/k/$token'
     | '/k/zurueck'
+    | '/konto-link/$token'
     | '/oauth/autorisieren'
     | '/passwort-neu/$token'
     | '/sso/erneuern'
@@ -2220,6 +2279,7 @@ export interface FileRouteTypes {
     | '/einstellungen/gewinnermittlung'
     | '/einstellungen/kundenportal'
     | '/einstellungen/online-zahlung'
+    | '/einstellungen/protokoll'
     | '/einstellungen/umzug'
     | '/einstellungen/verfahrensdokumentation'
     | '/jahreserklaerung/$jahr'
@@ -2245,6 +2305,7 @@ export interface FileRouteTypes {
     | '/api/artikel/csv'
     | '/api/artikelbild/$sha256'
     | '/api/auftragsbestaetigung/$id'
+    | '/api/austausch/$id'
     | '/api/auswertungen/$jahr'
     | '/api/auth/$'
     | '/api/bank/callback'
@@ -2381,12 +2442,14 @@ export interface FileRouteTypes {
   to:
     | '/login'
     | '/manifest.webmanifest'
+    | '/passwort-vergessen'
     | '/setup'
     | '/unterschrieben'
     | '/.well-known/carddav'
     | '/.well-known/oauth-authorization-server'
     | '/.well-known/oauth-protected-resource'
     | '/ausschuettungen'
+    | '/austausch'
     | '/auswertungen'
     | '/bank'
     | '/csv-import'
@@ -2405,6 +2468,7 @@ export interface FileRouteTypes {
     | '/sv-meldeportal'
     | '/ueberweisungen'
     | '/zugang'
+    | '/api/aenderungsprotokoll'
     | '/api/belege-zip'
     | '/api/belegvorlagen'
     | '/api/briefpapier'
@@ -2419,6 +2483,7 @@ export interface FileRouteTypes {
     | '/einladung/$token'
     | '/k/$token'
     | '/k/zurueck'
+    | '/konto-link/$token'
     | '/oauth/autorisieren'
     | '/passwort-neu/$token'
     | '/sso/erneuern'
@@ -2452,6 +2517,7 @@ export interface FileRouteTypes {
     | '/einstellungen/gewinnermittlung'
     | '/einstellungen/kundenportal'
     | '/einstellungen/online-zahlung'
+    | '/einstellungen/protokoll'
     | '/einstellungen/umzug'
     | '/einstellungen/verfahrensdokumentation'
     | '/jahreserklaerung/$jahr'
@@ -2477,6 +2543,7 @@ export interface FileRouteTypes {
     | '/api/artikel/csv'
     | '/api/artikelbild/$sha256'
     | '/api/auftragsbestaetigung/$id'
+    | '/api/austausch/$id'
     | '/api/auswertungen/$jahr'
     | '/api/auth/$'
     | '/api/bank/callback'
@@ -2614,12 +2681,14 @@ export interface FileRouteTypes {
     | '/_app'
     | '/login'
     | '/manifest.webmanifest'
+    | '/passwort-vergessen'
     | '/setup'
     | '/unterschrieben'
     | '/.well-known/carddav'
     | '/.well-known/oauth-authorization-server'
     | '/.well-known/oauth-protected-resource'
     | '/_app/ausschuettungen'
+    | '/_app/austausch'
     | '/_app/auswertungen'
     | '/_app/bank'
     | '/_app/csv-import'
@@ -2638,6 +2707,7 @@ export interface FileRouteTypes {
     | '/_app/sv-meldeportal'
     | '/_app/ueberweisungen'
     | '/_app/zugang'
+    | '/api/aenderungsprotokoll'
     | '/api/belege-zip'
     | '/api/belegvorlagen'
     | '/api/briefpapier'
@@ -2652,6 +2722,7 @@ export interface FileRouteTypes {
     | '/einladung/$token'
     | '/k/$token'
     | '/k/zurueck'
+    | '/konto-link/$token'
     | '/oauth/autorisieren'
     | '/passwort-neu/$token'
     | '/sso/erneuern'
@@ -2685,6 +2756,7 @@ export interface FileRouteTypes {
     | '/_app/einstellungen_/gewinnermittlung'
     | '/_app/einstellungen_/kundenportal'
     | '/_app/einstellungen_/online-zahlung'
+    | '/_app/einstellungen_/protokoll'
     | '/_app/einstellungen_/umzug'
     | '/_app/einstellungen_/verfahrensdokumentation'
     | '/_app/jahreserklaerung/$jahr'
@@ -2710,6 +2782,7 @@ export interface FileRouteTypes {
     | '/api/artikel/csv'
     | '/api/artikelbild/$sha256'
     | '/api/auftragsbestaetigung/$id'
+    | '/api/austausch/$id'
     | '/api/auswertungen/$jahr'
     | '/api/auth/$'
     | '/api/bank/callback'
@@ -2848,11 +2921,13 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   LoginRoute: typeof LoginRoute
   ManifestDotwebmanifestRoute: typeof ManifestDotwebmanifestRoute
+  PasswortVergessenRoute: typeof PasswortVergessenRoute
   SetupRoute: typeof SetupRoute
   UnterschriebenRoute: typeof UnterschriebenRoute
   DotwellKnownCarddavRoute: typeof DotwellKnownCarddavRoute
   DotwellKnownOauthAuthorizationServerRoute: typeof DotwellKnownOauthAuthorizationServerRoute
   DotwellKnownOauthProtectedResourceRoute: typeof DotwellKnownOauthProtectedResourceRouteWithChildren
+  ApiAenderungsprotokollRoute: typeof ApiAenderungsprotokollRoute
   ApiBelegeZipRoute: typeof ApiBelegeZipRoute
   ApiBelegvorlagenRoute: typeof ApiBelegvorlagenRoute
   ApiBriefpapierRoute: typeof ApiBriefpapierRoute
@@ -2867,6 +2942,7 @@ export interface RootRouteChildren {
   EinladungTokenRoute: typeof EinladungTokenRoute
   KTokenRoute: typeof KTokenRoute
   KZurueckRoute: typeof KZurueckRoute
+  KontoLinkTokenRoute: typeof KontoLinkTokenRoute
   OauthAutorisierenRoute: typeof OauthAutorisierenRoute
   PasswortNeuTokenRoute: typeof PasswortNeuTokenRoute
   SsoErneuernRoute: typeof SsoErneuernRoute
@@ -2879,6 +2955,7 @@ export interface RootRouteChildren {
   ApiArtikelCsvRoute: typeof ApiArtikelCsvRoute
   ApiArtikelbildSha256Route: typeof ApiArtikelbildSha256Route
   ApiAuftragsbestaetigungIdRoute: typeof ApiAuftragsbestaetigungIdRoute
+  ApiAustauschIdRoute: typeof ApiAustauschIdRoute
   ApiAuswertungenJahrRoute: typeof ApiAuswertungenJahrRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiBankCallbackRoute: typeof ApiBankCallbackRoute
@@ -2993,6 +3070,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ManifestDotwebmanifestRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/passwort-vergessen': {
+      id: '/passwort-vergessen'
+      path: '/passwort-vergessen'
+      fullPath: '/passwort-vergessen'
+      preLoaderRoute: typeof PasswortVergessenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/setup': {
       id: '/setup'
       path: '/setup'
@@ -3040,6 +3124,13 @@ declare module '@tanstack/react-router' {
       path: '/ausschuettungen'
       fullPath: '/ausschuettungen'
       preLoaderRoute: typeof AppAusschuettungenRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/austausch': {
+      id: '/_app/austausch'
+      path: '/austausch'
+      fullPath: '/austausch'
+      preLoaderRoute: typeof AppAustauschRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/auswertungen': {
@@ -3168,6 +3259,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppZugangRouteImport
       parentRoute: typeof AppRoute
     }
+    '/api/aenderungsprotokoll': {
+      id: '/api/aenderungsprotokoll'
+      path: '/api/aenderungsprotokoll'
+      fullPath: '/api/aenderungsprotokoll'
+      preLoaderRoute: typeof ApiAenderungsprotokollRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/belege-zip': {
       id: '/api/belege-zip'
       path: '/api/belege-zip'
@@ -3264,6 +3362,13 @@ declare module '@tanstack/react-router' {
       path: '/k/zurueck'
       fullPath: '/k/zurueck'
       preLoaderRoute: typeof KZurueckRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/konto-link/$token': {
+      id: '/konto-link/$token'
+      path: '/konto-link/$token'
+      fullPath: '/konto-link/$token'
+      preLoaderRoute: typeof KontoLinkTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/oauth/autorisieren': {
@@ -3553,6 +3658,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppEinstellungenOnlineZahlungRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/einstellungen_/protokoll': {
+      id: '/_app/einstellungen_/protokoll'
+      path: '/einstellungen/protokoll'
+      fullPath: '/einstellungen/protokoll'
+      preLoaderRoute: typeof AppEinstellungenProtokollRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/einstellungen_/umzug': {
       id: '/_app/einstellungen_/umzug'
       path: '/einstellungen/umzug'
@@ -3782,6 +3894,13 @@ declare module '@tanstack/react-router' {
       path: '/api/auftragsbestaetigung/$id'
       fullPath: '/api/auftragsbestaetigung/$id'
       preLoaderRoute: typeof ApiAuftragsbestaetigungIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/austausch/$id': {
+      id: '/api/austausch/$id'
+      path: '/api/austausch/$id'
+      fullPath: '/api/austausch/$id'
+      preLoaderRoute: typeof ApiAustauschIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/auswertungen/$jahr': {
@@ -4594,6 +4713,7 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteChildren {
   AppAusschuettungenRoute: typeof AppAusschuettungenRoute
+  AppAustauschRoute: typeof AppAustauschRoute
   AppAuswertungenRoute: typeof AppAuswertungenRoute
   AppBankRoute: typeof AppBankRoute
   AppCsvImportRoute: typeof AppCsvImportRoute
@@ -4640,6 +4760,7 @@ interface AppRouteChildren {
   AppEinstellungenGewinnermittlungRoute: typeof AppEinstellungenGewinnermittlungRoute
   AppEinstellungenKundenportalRoute: typeof AppEinstellungenKundenportalRoute
   AppEinstellungenOnlineZahlungRoute: typeof AppEinstellungenOnlineZahlungRoute
+  AppEinstellungenProtokollRoute: typeof AppEinstellungenProtokollRoute
   AppEinstellungenUmzugRoute: typeof AppEinstellungenUmzugRoute
   AppEinstellungenVerfahrensdokumentationRoute: typeof AppEinstellungenVerfahrensdokumentationRoute
   AppJahreserklaerungJahrRoute: typeof AppJahreserklaerungJahrRoute
@@ -4704,6 +4825,7 @@ interface AppRouteChildren {
 
 const AppRouteChildren: AppRouteChildren = {
   AppAusschuettungenRoute: AppAusschuettungenRoute,
+  AppAustauschRoute: AppAustauschRoute,
   AppAuswertungenRoute: AppAuswertungenRoute,
   AppBankRoute: AppBankRoute,
   AppCsvImportRoute: AppCsvImportRoute,
@@ -4750,6 +4872,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppEinstellungenGewinnermittlungRoute: AppEinstellungenGewinnermittlungRoute,
   AppEinstellungenKundenportalRoute: AppEinstellungenKundenportalRoute,
   AppEinstellungenOnlineZahlungRoute: AppEinstellungenOnlineZahlungRoute,
+  AppEinstellungenProtokollRoute: AppEinstellungenProtokollRoute,
   AppEinstellungenUmzugRoute: AppEinstellungenUmzugRoute,
   AppEinstellungenVerfahrensdokumentationRoute:
     AppEinstellungenVerfahrensdokumentationRoute,
@@ -4835,6 +4958,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   LoginRoute: LoginRoute,
   ManifestDotwebmanifestRoute: ManifestDotwebmanifestRoute,
+  PasswortVergessenRoute: PasswortVergessenRoute,
   SetupRoute: SetupRoute,
   UnterschriebenRoute: UnterschriebenRoute,
   DotwellKnownCarddavRoute: DotwellKnownCarddavRoute,
@@ -4842,6 +4966,7 @@ const rootRouteChildren: RootRouteChildren = {
     DotwellKnownOauthAuthorizationServerRoute,
   DotwellKnownOauthProtectedResourceRoute:
     DotwellKnownOauthProtectedResourceRouteWithChildren,
+  ApiAenderungsprotokollRoute: ApiAenderungsprotokollRoute,
   ApiBelegeZipRoute: ApiBelegeZipRoute,
   ApiBelegvorlagenRoute: ApiBelegvorlagenRoute,
   ApiBriefpapierRoute: ApiBriefpapierRoute,
@@ -4856,6 +4981,7 @@ const rootRouteChildren: RootRouteChildren = {
   EinladungTokenRoute: EinladungTokenRoute,
   KTokenRoute: KTokenRoute,
   KZurueckRoute: KZurueckRoute,
+  KontoLinkTokenRoute: KontoLinkTokenRoute,
   OauthAutorisierenRoute: OauthAutorisierenRoute,
   PasswortNeuTokenRoute: PasswortNeuTokenRoute,
   SsoErneuernRoute: SsoErneuernRoute,
@@ -4868,6 +4994,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiArtikelCsvRoute: ApiArtikelCsvRoute,
   ApiArtikelbildSha256Route: ApiArtikelbildSha256Route,
   ApiAuftragsbestaetigungIdRoute: ApiAuftragsbestaetigungIdRoute,
+  ApiAustauschIdRoute: ApiAustauschIdRoute,
   ApiAuswertungenJahrRoute: ApiAuswertungenJahrRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiBankCallbackRoute: ApiBankCallbackRoute,

@@ -9,6 +9,7 @@ import { belegdateiAlsPdf, DocumentError, eigenbelegErfassen, getDauereinnahme, 
 import { ownAccountsOverview } from "../modules/eigene-konten/index.ts";
 import { einnahmeErfassen, einnahmeSchema, minderbareEinnahmen, UmsatzgrenzeError } from "../modules/rechnungen/index.ts";
 import { listCustomerChoicesWithCountry, listGbrPartners, loadCompany } from "../modules/stammdaten/index.ts";
+import { verlangeRecht } from "../rechte/konto.ts";
 import { categoryOptions } from "./category-options.ts";
 
 /* Ausgaben und Einnahmen ohne Datei und Zahlungen über das private Konto */
@@ -32,7 +33,10 @@ export const getEigenbelegVorgaben = createServerFn({ method: "GET" })
 export const eigenbelegErfassenFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(ohneRechnungSchema)
-  .handler(({ data, context }) => eigenbelegErfassen(context.user.id, context.user.name, data));
+  .handler(({ data, context }) => {
+    if (data.buchen) verlangeRecht(context.user, "buchen");
+    return eigenbelegErfassen(context.user.id, context.user.name, data);
+  });
 
 export const getEinnahmeVorgaben = createServerFn({ method: "GET" })
   .middleware([authMiddleware])

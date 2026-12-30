@@ -69,10 +69,10 @@ export function ausgewaehlt(auswahl: string, firmen: readonly PortalFirma[]): Po
   return firmen.filter((_, i) => (bits[i >> 3] ?? 0) & (1 << (i & 7)));
 }
 
-/** Fingerabdruck der Liste: Name, Adresse und Gruppe jeder Firma in ihrer Reihenfolge */
+/** Fingerabdruck der Liste: Name, Adresse und Gruppen jeder Firma in ihrer Reihenfolge */
 export const listenAbdruck = (firmen: readonly PortalFirma[]) =>
   createHash("sha256")
-    .update(JSON.stringify(firmen.map((f) => [f.name, f.url, f.gruppe])))
+    .update(JSON.stringify(firmen.map((f) => [f.name, f.url, f.gruppe, f.kanzlei])))
     .digest("base64url")
     .slice(0, 16);
 

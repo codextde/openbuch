@@ -8,6 +8,7 @@ import type { FieldControlProps } from "./Field.tsx";
 import { EditContactDialog } from "./EditContactDialog.tsx";
 import { FieldIcon } from "./FieldEnd.tsx";
 import type { OptionAction } from "./OptionList.tsx";
+import { useRecht } from "../openbuch/rechte/use-recht.tsx";
 import { useVertrieb } from "../lib/use-rolle.tsx";
 
 export interface ContactChoice {
@@ -178,6 +179,7 @@ export function ContactCombobox({
   const [editing, setEditing] = useState<string | null>(null);
   // Kontakte legt „vertrieb“ weder an noch ändert es sie (#607)
   const vertrieb = useVertrieb();
+  const pflegt = useRecht("kontakte") && !vertrieb;
   /** Der Kontakt für den Dialog lädt noch */
   const [loading, setLoading] = useState(false);
   const choosable = useMemo(() => contacts.filter((c) => inRole(c, rolle) || c.id === contactId), [contacts, rolle, contactId]);
@@ -208,12 +210,9 @@ export function ContactCombobox({
     setQuery(null);
     onEinmalig?.(typed);
   };
-  const actions = [
-    ...(onCreate && !vertrieb ? [createAction(rolle, typed, () => create(typed))] : []),
-    ...(onEinmalig ? [einmaligAction(typed, einmalig)] : []),
-  ];
+  const actions = [...(onCreate && pflegt ? [createAction(rolle, typed, () => create(typed))] : []), ...(onEinmalig ? [einmaligAction(typed, einmalig)] : [])];
   // Der Stift braucht einen gewählten Kontakt; solange getippt wird, gilt der noch nicht (DESIGN.md, Symbole im Feld)
-  const pencil = chosen && !disabled && !vertrieb && (freitext || query === null) && (
+  const pencil = chosen && !disabled && pflegt && (freitext || query === null) && (
     <FieldIcon key="edit" label={`${chosen.name} bearbeiten`} icon="pencil" busy={loading} onClick={() => setEditing(chosen.id)} />
   );
 

@@ -42,7 +42,7 @@ export function anmeldeSeite(anbieter: string, fehler?: string, ziel = "/anmelde
   return rahmen(
     "Anmelden",
     `<section class="karte" aria-labelledby="titel">
-<div class="kopf"><h1 id="titel">Firma wählen</h1><p class="muted">Melde dich an, um die Firmen zu sehen, in denen du Inhaber bist.</p></div>
+<div class="kopf"><h1 id="titel">Firma wählen</h1><p class="muted">Melde dich an, um die Firmen zu sehen, zu denen du Zugang hast.</p></div>
 ${meldung}
 <div class="aktionen"><a class="btn btn-primary" href="${html(ziel)}">Mit ${html(anbieter)} anmelden</a></div>
 </section>`,
@@ -105,7 +105,7 @@ export function firmenSeite(firmen: readonly FirmaKachel[], suche: string, angem
   const anzahl = mitSuche && gesucht ? `<p class="muted klein" role="status">${treffer.length} von ${firmen.length} Firmen</p>` : "";
   const liste =
     firmen.length === 0
-      ? `<p>Du bist in keiner Firma als Inhaber eingetragen. Die Zuordnung kommt aus den Gruppen beim Anmeldedienst. Wende dich an die Person, die Haben für dich betreibt.</p>`
+      ? `<p>Du bist in keiner Firma als Inhaber oder Steuerberatung eingetragen. Die Zuordnung kommt aus den Gruppen beim Anmeldedienst. Wende dich an die Person, die Haben für dich betreibt.</p>`
       : treffer.length === 0
         ? `<p role="status">Keine Firma gefunden.</p>`
         : `${anzahl}<ul class="firmen">${treffer.map((f) => firmaZeile(f, einstieg(f.url))).join("")}</ul>`;

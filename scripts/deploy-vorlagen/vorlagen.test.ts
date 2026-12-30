@@ -71,6 +71,7 @@ const sso = [
   "OIDC_GROUP_INHABER",
   "OIDC_GROUP_STEUERBERATUNG",
   "OIDC_GROUP_VERTRIEB",
+  "OIDC_GROUP_RECHTE",
   // Das Firmenportal (#504) gibt es nur mit SSO
   "HABEN_FIRMENPORTAL_URL",
 ];

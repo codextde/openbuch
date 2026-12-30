@@ -2,7 +2,16 @@ import { expect, type Page, test } from "@playwright/test";
 import { testClient } from "../src/server/test-db-client.ts";
 import { day } from "./daten.ts";
 import { type Durchlauf, databaseUrlFuer } from "./durchlaeufe.ts";
-import { axeVerstoesse, bestaetigen, CUSTOMERS, durchlaufSeite, einrichten, kontaktAnlegen, rechnungFestschreiben, weitereAngabenOeffnen } from "./einrichtung.ts";
+import {
+  axeVerstoesse,
+  bestaetigen,
+  CUSTOMERS,
+  durchlaufSeite,
+  einrichten,
+  kontaktAnlegen,
+  rechnungFestschreiben,
+  weitereAngabenOeffnen,
+} from "./einrichtung.ts";
 import { sitzungAuffrischen } from "./frische-sitzung.ts";
 import { gehe } from "./warten.ts";
 

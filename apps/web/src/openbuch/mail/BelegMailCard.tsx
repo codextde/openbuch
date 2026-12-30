@@ -3,8 +3,10 @@ import { Fragment, useState } from "react";
 import { MailVerlauf } from "../../components/MailVerlauf.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { SendMailForm } from "../../components/SendMail.tsx";
+import { useVertrieb } from "../../lib/use-rolle.tsx";
 import type { Notice } from "../../lib/use-action.ts";
 import type { mailsForBeleg } from "../../server/modules/rechnungen/index.ts";
+import { useRecht } from "../rechte/use-recht.tsx";
 
 type Art = "bestaetigung" | "lieferschein" | "rechnungsentwurf" | "angebotsentwurf";
 
@@ -44,18 +46,21 @@ export function BelegMailCard({
   const [offen, setOffen] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
   const text = TEXT[art];
+  // Wie der Server (rechte/versand.ts): den Entwurf einer Rechnung sendet, wer Rechnungen verschickt
+  const [verkauf, abschliessen, vertrieb] = [useRecht("verkauf"), useRecht("festschreiben"), useVertrieb()];
+  const darfSenden = art === "rechnungsentwurf" ? abschliessen : verkauf || (vertrieb && art === "angebotsentwurf");
   const zu = () => setOffen(false);
   return (
     <section className="card" aria-labelledby="beleg-mail-heading">
       <h2 id="beleg-mail-heading">Per E-Mail</h2>
       <MailVerlauf mails={mails} titel={() => text.verlauf} />
       <NoticeBanner notice={notice} />
-      {text.hinweis && !gesperrt && (
+      {text.hinweis && !gesperrt && darfSenden && (
         <p className="small muted" style={{ margin: 0 }}>
           {text.hinweis}
         </p>
       )}
-      {gesperrt ? (
+      {!darfSenden ? null : gesperrt ? (
         <p className="small muted" style={{ margin: 0 }}>
           {gesperrt}
         </p>

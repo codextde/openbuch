@@ -7,7 +7,7 @@ import { asCombobox, PlaceholderField } from "../../components/PlaceholderField.
 import { Select } from "../../components/Select.tsx";
 import { errorMessage } from "../../lib/format.ts";
 import { placeholderGroups } from "../../lib/placeholders.ts";
-import { useVertrieb } from "../../lib/use-rolle.tsx";
+import { useIstInhaber } from "../rechte/use-recht.tsx";
 import type { getMailDraft } from "../../server/functions/invoice-mail.ts";
 import { saveAlsVorlage } from "../../server/functions/openbuch-mail.ts";
 
@@ -22,9 +22,9 @@ const STANDARD = "standard";
 export function AlsVorlage({ choices, gewaehlt, subject, body }: { choices: Auswahl[]; gewaehlt: string | null; subject: string; body: string }) {
   const [offen, setOffen] = useState(false);
   const [notiz, setNotiz] = useState<string | null>(null);
-  const vertrieb = useVertrieb();
+  const inhaber = useIstInhaber();
   const quelle = choices.find((c) => c.id === gewaehlt) ?? choices[0];
-  if (!quelle || vertrieb) return null;
+  if (!quelle || !inhaber) return null;
   return (
     <div className="stack" style={{ gap: 4 }}>
       <div>

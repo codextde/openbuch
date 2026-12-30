@@ -1,3 +1,4 @@
+import { ladeKanzlei } from "../modules/austausch/index.ts";
 import { createServerFn } from "@tanstack/react-start";
 import { UserError } from "../errors.ts";
 import { archiveTargetOverview } from "../modules/ablage/index.ts";
@@ -10,7 +11,7 @@ import { today } from "../today.ts";
 /** Bereich Export der Einstellungen: Jahre, DATEV-Nummern, Ablage im Dokumentenarchiv und ob die Instanz neu ist (#488) */
 export const getExportArea = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
-  .handler(async () => {
+  .handler(async ({ context }) => {
     // DATEV ohne die Jahre, in deren Archiv nur anderes steht, etwa ein Angebot: Der Buchungsstapel wäre leer
     const [jahre, datevJahre] = await Promise.all([archivJahre(), exportYears()]);
     return {
@@ -18,7 +19,9 @@ export const getExportArea = createServerFn({ method: "GET" })
       datevJahre,
       datev: await datevNumbers(),
       datevAnpassung: await datevAnpassung(),
-      ablage: await archiveTargetOverview(),
+      // Ziel und Zugang der Ablage richtet nur der Inhaber ein
+      ablage: (context.user.konto ?? context.user.role) === "inhaber" ? await archiveTargetOverview() : null,
+      kanzlei: await ladeKanzlei(),
       neueInstanz: (await schonAngelegt()).length === 0,
     };
   });

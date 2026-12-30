@@ -47,6 +47,7 @@ export const FILE_REFERENCES: readonly FileReference[] = [
   { table: "sepa_mandate_files", column: "sha256", nameColumn: "filename", label: "Lastschriftmandat" },
   { table: "contact_files", column: "sha256", nameColumn: "filename", label: "Unterlage am Kontakt" },
   { table: "loan_files", column: "sha256", nameColumn: "filename", label: "Unterlage am Darlehen" },
+  { table: "openbuch_austausch_dateien", column: "sha256", nameColumn: "filename", label: "Datei im Austausch" },
   { table: "fastbill_receipts", column: "sha256", nameColumn: "filename", label: "Ausgabenbeleg aus FastBill vor dem Archivieren" },
   { table: "inbox_outgoing", column: "sha256", nameColumn: "filename", label: "Ausgangsrechnung zum Übernehmen" },
   { table: "openbuch_legal_texts", column: "sha256", nameColumn: "filename", label: "AGB oder Widerrufsbelehrung im Kundenportal" },

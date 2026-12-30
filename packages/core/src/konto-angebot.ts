@@ -29,7 +29,7 @@ import { isKapitalgesellschaft, type Rechtsform } from "./rechtsform.ts";
  * Die Angebote, die auf einem privaten Konto entfallen. „gebuehren“ (Buchungsart) und „geldverkehr“ (Kategorie) sind
  * dieselbe Möglichkeit in zwei Listen.
  */
-const PRIVAT_NICHT_ANGEBOTEN = ["gebuehren", "zinsertrag", "privat", "geldtransit", "geldverkehr", "spende", "ueberzahlung"] as const;
+const PRIVAT_NICHT_ANGEBOTEN = ["gebuehren", "zinsertrag", "privat", "geldtransit", "geldverkehr", "spende", "ueberzahlung", "zuKlaeren"] as const;
 
 const gesperrt = (wert: string) => (PRIVAT_NICHT_ANGEBOTEN as readonly string[]).includes(wert);
 

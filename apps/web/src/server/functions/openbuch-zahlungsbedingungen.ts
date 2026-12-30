@@ -7,6 +7,7 @@ import {
   belegbedingung,
   belegvorgaben,
   firmenPreisart,
+  keineFremdeIban,
   kontakteJeBedingung,
   kundenMahnplan,
   listZahlungsbedingungen,
@@ -45,7 +46,11 @@ export const getKontaktBelegvorgaben = createServerFn({ method: "GET" })
 export const saveZahlungsbedingung = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(z.object({ id: z.uuid().nullable(), bedingung: zahlungsbedingungSchema }))
-  .handler(async ({ data, context }) => belegbedingung(await speichereZahlungsbedingung(context.user.id, data.id, data.bedingung)));
+  .handler(async ({ data, context }) => {
+    // Ihr Satz steht auf jeder Rechnung mit dieser Bedingung
+    await keineFremdeIban(context.user, data.bedingung);
+    return belegbedingung(await speichereZahlungsbedingung(context.user.id, data.id, data.bedingung));
+  });
 
 export const archiveZahlungsbedingung = createServerFn({ method: "POST" })
   .middleware([authMiddleware])

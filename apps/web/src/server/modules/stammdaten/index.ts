@@ -395,3 +395,4 @@ export { alleKontaktVorgaben, kontaktVorgaben, kontaktVorgabenSchema, setzeKonta
 export { firmenMahnplan, kundenMahnplaene, kundenMahnplan, setzeFirmenMahnplan, setzeKundenMahnplan } from "./mahnplan.ts";
 export { speichereFirmenMahnplan, speichereKundenMahnplan } from "./mahnplan.ts";
 export { lieferantennameLernen, lieferantennameVergessen, lieferantSuchen } from "./lieferant-suchen.ts";
+export { keineFremdeIban, zahlungsdatenNurVomInhaber } from "./zahlungsdaten.ts";

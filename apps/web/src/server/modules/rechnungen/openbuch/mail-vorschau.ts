@@ -3,6 +3,7 @@ import {
   DUNNING_LEVELS,
   type DunningLevel,
   formatEuro,
+  kalenderjahr,
   mailAnrede,
   MAIL_LANGUAGES,
   MAIL_TEMPLATE_KINDS,
@@ -40,7 +41,7 @@ function art(kind: MailTemplateKind, t: ReturnType<typeof texts>): string {
 /** Ein Beleg von heute über 1.190,00 € mit 14 Tagen Zahlungsziel; je Art gelten nur die Werte, die sie kennt */
 function beispiel(kind: MailTemplateKind, language: Language, heute: string): Record<string, string> {
   const t = texts(language);
-  const jahr = heute.slice(0, 4);
+  const jahr = kalenderjahr(heute);
   const spaeter = t.date(addDays(heute, 14));
   const stufe = DUNNING_LEVELS[(kind.startsWith("mahnung-") ? Number(kind.slice(-1)) : 1) as DunningLevel].label;
   return {
