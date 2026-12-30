@@ -3,6 +3,7 @@ import type { Cents } from "./money.ts";
 import { addDocumentEffects, documentEuer } from "./euer-beleg.ts";
 import { steuerEuerWirkung } from "./steuerzahlung.ts";
 import { darlehenEuerZeile } from "./darlehen.ts";
+import { istOss } from "./oss-behandlungen.ts";
 import { istNichtSteuerbareDirekteinnahme, kategorieAnteil, kategorieArt, type DirektKategorie } from "./direkt-kategorie.ts";
 import {
   euerErgebnis,
@@ -60,7 +61,7 @@ function netGroups(payments: EuerPayment[]): Netted[] {
  * Kleinunternehmer, sonst umsatzsteuerpflichtig
  */
 const direktEinnahmeZeile = (kategorie: DirektKategorie, steuersatz: number, steuerfrei: EuerLineKey): EuerLineKey =>
-  istNichtSteuerbareDirekteinnahme(kategorie) || kategorie === "steuerfrei" || kategorie === "nullsatz"
+  istNichtSteuerbareDirekteinnahme(kategorie) || kategorie === "steuerfrei" || kategorie === "nullsatz" || istOss(kategorie)
     ? steuerfrei
     : steuersatz === 0
       ? "einnahmenKleinunternehmer"
@@ -113,6 +114,10 @@ function steuerZahlung(s: Sammlung, p: Netted & { kind: "steuer" }, month: numbe
       s.add(steuerfrei, p.sum);
       s.monthlyIn[month]! += p.sum;
       break;
+    case "ausgabe":
+      s.add("sonstigeAusgaben", -p.sum);
+      s.monthlyOut[month]! -= p.sum;
+      break;
     case "nebenleistung":
       s.add("steuerNebenleistungen", -p.sum);
       s.monthlyOut[month]! -= p.sum;
@@ -129,7 +134,8 @@ function steuerZahlung(s: Sammlung, p: Netted & { kind: "steuer" }, month: numbe
 /** Direkt gebuchte Einnahme oder Ausgabe einer Kategorie */
 function kategorieZahlung(s: Sammlung, p: Netted & { kind: "kategorie" }, month: number, steuerfrei: EuerLineKey): void {
   // Zufluss bzw. Abfluss am Tag der Zahlung (§ 11 EStG); die Gegenrichtung (Erstattung) mindert die Zeile
-  const { base, tax } = kategorieAnteil({ kategorie: p.kategorie, steuersatz: p.steuersatz }, p.sum);
+  // Die Steuer eines anderen EU-Landes gehört zur nicht steuerbaren Einnahme, die Zahlung an das BZSt ist Ausgabe
+  const { base, tax } = istOss(p.kategorie) ? { base: p.sum, tax: 0 } : kategorieAnteil({ kategorie: p.kategorie, steuersatz: p.steuersatz }, p.sum);
   if (kategorieArt(p.kategorie) === "einnahme") {
     s.add(direktEinnahmeZeile(p.kategorie, p.steuersatz, steuerfrei), base);
     s.add("vereinnahmteUst", tax);

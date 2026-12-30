@@ -3,7 +3,7 @@ import { gbrPartnerForPosting, gbrPartnerNumberSchema } from "../stammdaten/inde
 import { insertAllocation } from "./settlement-store.ts";
 import { randomUUID } from "node:crypto";
 import { BankError } from "./bank-error.ts";
-import { gegenkontoOhneGeld } from "./openbuch/gegenkonto.ts";
+import { istPrivatkonto, ohneBankkonto } from "./openbuch/gegenkonto.ts";
 import {
   ACCOUNTS,
   geldkonto,
@@ -15,7 +15,6 @@ import {
   lohnZahlungKonto,
   directPosting,
   direktMitKostenstelle,
-  privatKontoPosting,
   exchangeDifferenceBankPosting,
   directBookingText,
   isLohnZahlung,
@@ -35,7 +34,7 @@ import { assertUstvaOffen, freigabeNachziehen } from "../umsatzsteuer/index.ts";
 import { kontierungSteuerzahlung, sperreSteuerrueckstellung, steuerangabeSchema, steuerbuchung } from "./steuerzahlung.ts";
 import { darlehenBuchung, loanPartSchema } from "./darlehen.ts";
 import { ueberzahlungBuchung } from "./ueberzahlung.ts";
-import { aufladungBuchung, eigenesKontoSchema, kategorieAngabeSchema, kategoriebuchung } from "./direkt-kategorie.ts";
+import { aufladungBuchung, eigenesKontoSchema, kategorieAngabeSchema, kategoriebuchung, merkeOssEinnahme } from "./direkt-kategorie.ts";
 import { direktbuchung, sperreKontierung } from "./direktbuchung.ts";
 import { lohnforderungPasst } from "./lohnforderung.ts";
 import {
@@ -244,9 +243,7 @@ export async function bookPart(
   // Eine Aufladung gibt es nur im Einzelunternehmen (#1356): Eine Gesellschaft mit Bilanz weist den Betrag bis zur
   // Rechnung als Forderung aus (§ 246 Abs. 1 HGB), nicht als Aufwand; die Auswahl bietet sie dort auch nicht an
   if (!aufRechtsformAngeboten(part.kind, company.rechtsform)) throw new BankError(AUFLADUNG_NICHT_BUCHBAR);
-  // Verrechnung und Bauabzugsteuer (openbuch/ohne-geld.ts) sind nicht privat, auch wenn ihr Konto so geführt wird
-  const ohneGeld = gegenkontoOhneGeld(bank.bankAccountId, company);
-  const privat = company.rechtsform === "gbr" && ((bank.purpose === "privat" && !ohneGeld) || part.kind === "privat");
+  const privat = company.rechtsform === "gbr" && (istPrivatkonto(bank, company) || part.kind === "privat");
   const gbrPartnerNumber = await gbrPartnerForPosting(tx, privat, part.partnerNumber);
   const source = await reassignmentSource(tx, bank.id, part.amount, part.reassignsId);
   const date = source?.date ?? bank.bookingDate;
@@ -295,8 +292,7 @@ export async function bookPart(
   // Entscheidung fällt hier einmal für alle Zweige (privatKontoPosting). Zinsen und die Gebühren
   // eines privaten Bankkontos kommen hier nicht an: Sie sind privat (§ 12 Nr. 1 EStG, § 20 EStG) und oben abgelehnt.
   // Gebühren beim Zahlungsdienstleister sind betrieblich, wenn es die Zahlung ist (§ 4 Abs. 4 EStG, konto-angebot.ts).
-  if (ohneGeld) lines = lines.map((line) => (line.account === ACCOUNTS[company.kontenrahmen].bank ? { ...line, account: ohneGeld } : line));
-  else if (bank.purpose === "privat") lines = privatKontoPosting(lines, part.amount, company.kontenrahmen, company.rechtsform);
+  if (bank.purpose === "privat") lines = ohneBankkonto(lines, part.amount, bank, company);
 
   const kind = part.kind === "ustva" ? "ustVorauszahlung" : part.kind === "ruecklastschrift" ? "invoice" : part.kind;
   const [allocation] = await insertAllocation(
@@ -320,6 +316,7 @@ export async function bookPart(
     gbrPartnerNumber,
     lines: onLedger(lines, company.kontenrahmen, bank),
   });
+  if (part.kind === "kategorie") await merkeOssEinnahme(tx, allocation!.id, part.kategorie);
   if (part.note?.trim()) await addNote(tx, { id: allocation!.id, kind, ...target }, part.note);
   // Zahlung vor der Ausführung (#693): Die vorausdatierte Freigabe zurücknehmen, den Rest wieder festschreiben —
   // nach der Buchung, damit der gezogene Anteil im Journal steht und der Saldo den Rest zeigt

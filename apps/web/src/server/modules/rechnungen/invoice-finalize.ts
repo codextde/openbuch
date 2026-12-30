@@ -1,13 +1,4 @@
-import {
-  advanceReportsPayments,
-  formatRateMonth,
-  KAUTION_IN_KORREKTUR,
-  kautionProblem,
-  outgoingTaxIssues,
-  rateMonth,
-  TAX_TREATMENTS,
-  type InvoiceTotals,
-} from "@haben/core";
+import { formatRateMonth, KAUTION_IN_KORREKTUR, kautionProblem, outgoingTaxIssues, rateMonth, TAX_TREATMENTS, type InvoiceTotals } from "@haben/core";
 import { land } from "../../../lib/land.ts";
 import { validateForFormat, type Buyer } from "@haben/dokumente";
 import { and, asc, eq, inArray } from "drizzle-orm";
@@ -41,10 +32,11 @@ import { kleinunternehmerAmLeistungstag } from "./kleinunternehmer-leistung.ts";
 import { loadReplacement, normalReplacementId, replacementPerformanceDate, replacementProblem } from "./invoice-replacement.ts";
 import { kostenstellenFuerBuchung } from "./rechnungs-kostenstellen.ts";
 import { sphaerenIssues } from "./rechnung-sphaeren.ts";
+import { ossIssues } from "./oss-pruefung.ts";
 import { pflichtfeldIssues } from "./pflichtfeld-pruefung.ts";
 import { erloeseJeKost1 } from "./rechnung-kost1.ts";
 import { postInvoice } from "./invoice-replacement-posting.ts";
-import { igAdvanceOnDelivery, igDeliveryReportDate, invoiceVatDate } from "./invoice-tax.ts";
+import { igAdvanceOnDelivery, igDeliveryReportDate } from "./invoice-tax.ts";
 import { documentReference, procedureColumns } from "./invoice-finalize-columns.ts";
 import { invoiceDocumentTotals, invoiceTotalsById } from "./invoice-taxes.ts";
 import { getInvoice, type Invoice, type InvoiceLine } from "./invoices.ts";
@@ -61,10 +53,9 @@ import { rechnungsangaben } from "./belegangaben.ts";
 import { rechnungMitPlatzhaltern, textMitVorlage } from "./beleg-platzhalter.ts";
 import { storeGeneratedPdf } from "../../erzeugtes-pdf.ts";
 import { quoteIssues } from "./invoice-quote-issues.ts";
-import { bestaetigungsAbschlagIssues } from "./openbuch/bestaetigung-abschlaege.ts";
-import { freistellungBeilegen, freistellungIssues } from "./openbuch/freistellung-beilegen.ts";
-import { freieKorrekturIssues, istFreieKorrektur, korrekturGrundFesthalten } from "./openbuch/freie-korrektur.ts";
-import { einbehaltIssues } from "./openbuch/sicherheitseinbehalt.ts";
+import { freistellungBeilegen } from "./openbuch/freistellung-beilegen.ts";
+import { korrekturGrundFesthalten } from "./openbuch/freie-korrektur.ts";
+import { weitereIssues } from "./openbuch/weitere-pruefungen.ts";
 
 export const sha256 = (data: string | Uint8Array) => createHash("sha256").update(data).digest("hex");
 
@@ -83,20 +74,18 @@ export async function finalizeIssues(id: string, q: Db | Tx = db): Promise<strin
     const leistungstag = replacementPerformanceDate(invoice, await loadReplacement(invoice, q));
     const amLeistungstag = await kleinunternehmerAmLeistungstag(company, invoice.taxTreatment, leistungstag, q);
     issues.push(...outgoingTaxIssues(invoice.taxTreatment, invoice.taxDetails, company.kleinunternehmer, land.inland, amLeistungstag));
+    const ossBeleg = { ...invoice, treatment: invoice.taxTreatment, leistungstag, kunde: contact, lieferung: invoice.deliveryAddress };
+    issues.push(
+      ...(await ossIssues({ ...ossBeleg, abschlag: invoice.variant !== null, kleinunternehmer: amLeistungstag ?? company.kleinunternehmer }, lines, q)),
+    );
     issues.push(...(await pflichtfeldIssues(q, lines, invoice.groupedNumbering)));
   }
-  issues.push(...(await freieKorrekturIssues(invoice, company, q)));
   issues.push(...kautionIssues(invoice, lines));
   issues.push(...(await versteuerungIssues(company, invoice.issueDate, q)));
   issues.push(...buyerIssues(company.invoiceNumberFormat, contact, data.corrects, company.invoiceCounterPerCustomer));
   if (invoice.advanceType === "teilleistung") {
     if (!invoice.serviceFrom) issues.push("Leistungsdatum der erbrachten Teilleistung fehlt");
     if ((invoice.serviceTo ?? invoice.serviceFrom ?? "") > invoice.issueDate) issues.push("Die Teilleistung ist am Rechnungsdatum noch nicht erbracht");
-  }
-  // Bei § 13b folgt die Steuer der Rechnung (invoiceVatDate), dort zählt der Leistungstag selbst
-  const leistung = advanceReportsPayments(invoice.taxTreatment) ? (invoice.serviceTo ?? invoice.serviceFrom ?? invoice.issueDate) : null;
-  if (invoice.variant === "schluss" && (leistung ?? (await invoiceVatDate(invoice, q))) > invoice.issueDate) {
-    issues.push("Die Schlussleistung ist am Rechnungsdatum noch nicht erbracht");
   }
   issues.push(...(lines.length === 0 ? ["Keine Positionen"] : await sphaerenIssues(q, company, invoice, lines)));
   if (invoice.correctsId) {
@@ -123,7 +112,7 @@ export async function finalizeIssues(id: string, q: Db | Tx = db): Promise<strin
   if (invoice.kind === "korrektur" && invoice.gross >= 0) issues.push("Eine Rechnungskorrektur muss den Betrag mindern");
   if (invoice.quoteId) issues.push(...(await quoteIssues(invoice, invoice.quoteId, lines, q)));
   issues.push(...(await otherBillingPathIssues(invoice, q)), ...(await deliveryNoteProblems(q, invoice, lines)));
-  issues.push(...(await bestaetigungsAbschlagIssues(invoice, lines, q)), ...(await einbehaltIssues(invoice, q)), ...(await freistellungIssues(invoice, q)));
+  issues.push(...(await weitereIssues(invoice, lines, company, q)));
   if (invoice.currency !== "EUR") issues.push(...currencyIssues(invoice, lines, company));
   issues.push(...(await directDebitIssues(invoice, company, q)), ...(await linkedCustomerIssues(q, id, invoice.contactId)));
   issues.push(...(await timesheetIssues(q, id, lines)));
@@ -393,12 +382,9 @@ async function prepareReferences(tx: Tx, invoice: Invoice, lines: InvoiceLine[],
     const problem = await replacementProblem(invoice, replacement, tx);
     if (problem) throw new InvoiceError(`${problem}.`);
   }
-  // Eine freie Korrektur hat keine Leistung in den Büchern, die sich abgrenzen ließe (wie bei der Übernahme, rechnung-uebernehmen.ts)
   const procedure = replacement
     ? { advanceAccounting: replacement.advanceAccounting, replacesInvoiceId: replacement.id }
-    : istFreieKorrektur(invoice)
-      ? {}
-      : await advanceProcedure(invoice, lines, company, tx);
+    : await advanceProcedure(invoice, lines, company, tx);
   const prepared = { ...invoice, ...procedure, serviceDate: replacementPerformanceDate(invoice, replacement) };
   prepared.igAdvanceOnDelivery = igAdvanceOnDelivery(prepared, company.rechtsform, corrects);
   prepared.igDeliveryReportDate = replacement ? replacement.igDeliveryReportDate : igDeliveryReportDate(prepared, corrects);

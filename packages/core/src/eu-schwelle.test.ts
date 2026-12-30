@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type EuRechnung, euEinordnung, euKundenland, euSchwelle, euSchwelleUeberschritten, ossFrist } from "./eu-schwelle.ts";
+import { type EuRechnung, euEinordnung, euKundenland, euSchwelle, euSchwelleUeberschritten, euUnterDerSchwelle, ossFrist } from "./eu-schwelle.ts";
 import type { EuConsumerDetails, OutgoingTaxDetails } from "./outgoing-tax.ts";
 
 const details = (changes: Partial<OutgoingTaxDetails> = {}): OutgoingTaxDetails => ({
@@ -166,5 +166,22 @@ describe("ossFrist", () => {
   it("ist der 10. des Folgemonats, auch über den Jahreswechsel", () => {
     expect(ossFrist("2026-11-24")).toBe("2026-12-10");
     expect(ossFrist("2026-12-31")).toBe("2027-01-10");
+  });
+});
+
+// Anleitung zur Umsatzsteuererklärung 2026, Zeilen 77, 78 und 81
+describe("euUnterDerSchwelle", () => {
+  it("trennt nach dem Ort und endet mit dem Umsatz, der die Schwelle überschreitet", () => {
+    const umsaetze = [
+      rechnung("2026-02-01", 300_000),
+      rechnung("2026-04-01", 500_000, { imZielland: true }),
+      rechnung("2026-05-01", 90_000, { einordnung: "zaehlt_nicht", imZielland: true }),
+      rechnung("2025-05-01", 90_000),
+    ];
+    expect(euUnterDerSchwelle(umsaetze, 2026)).toEqual({ inland: 300_000, verzicht: 500_000 });
+    // 8.000 € + 2.000,01 €: Dieser Umsatz und alle danach gehören in Zeile 81
+    const darueber = [rechnung("2026-07-01", 1_000, { imZielland: true }), rechnung("2026-06-01", 200_001, { imZielland: true }), ...umsaetze];
+    expect(euUnterDerSchwelle(darueber, 2026)).toEqual({ inland: 300_000, verzicht: 500_000 });
+    expect(euUnterDerSchwelle([...umsaetze, rechnung("2025-06-01", 910_001)], 2026)).toEqual({ inland: 0, verzicht: 0 });
   });
 });

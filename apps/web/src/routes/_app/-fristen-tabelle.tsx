@@ -17,6 +17,7 @@ type Frist = Awaited<ReturnType<typeof getFristen>>["fristen"][number];
 const ART: Record<Frist["art"], { name: string; klartext: string; aktionen?: readonly string[] }> = {
   ustva: { name: "Umsatzsteuer", klartext: "Umsatzsteuer melden und zahlen", aktionen: ["Abgabe", "Zahlung"] },
   zm: { name: "Zusammenfassende Meldung", klartext: "Leistungen und Lieferungen an Firmen im EU-Ausland melden", aktionen: ["Abgabe"] },
+  oss: { name: "One-Stop-Shop", klartext: "Umsatzsteuer anderer EU-Länder melden und zahlen", aktionen: ["Abgabe", "Zahlung"] },
   kapest: { name: "Kapitalertragsteuer", klartext: "Steuer auf Gewinnausschüttungen anmelden und zahlen", aktionen: ["Abgabe", "Zahlung"] },
   lsta: { name: "Lohnsteuer", klartext: "Lohnsteuer deiner Mitarbeiter anmelden und zahlen", aktionen: ["Abgabe", "Zahlung"] },
   lstb: { name: "Lohnsteuerbescheinigung", klartext: "Jahresbescheinigung über den Lohn je Mitarbeiter", aktionen: ["Abgabe"] },

@@ -364,6 +364,19 @@ describe("Umsatzsteuererklärung (E50)", () => {
     expect(tag(xml, "E3011401")).toBe("0,00");
   });
 
+  it("schreibt Privatkunden im EU-Ausland bis zur Schwelle in die Zeilen 77 und 78, vor Kz 21 und Kz 45", () => {
+    const xml = buildUstErklaerungXml({
+      ...base,
+      versteuerung: "soll",
+      figures: { ...figures, kz60: 90_000, kz213: 300_000, kz214: 700_000, kz21: 70_000, kz45: 80_000 },
+    });
+    expect(checkXml(xml)).toBeUndefined();
+    expect(["E3105301", "E3105101", "E3105102", "E3105702", "E3105801"].map((feld) => tag(xml, feld))).toEqual(["900", "3000", "7000", "700", "800"]);
+    const stellen = ["E3105301", "E3105101", "E3105102", "E3105702", "E3105801"].map((feld) => xml.indexOf(`<${feld}>`));
+    expect(stellen).toEqual(stellen.toSorted((x, y) => x - y));
+    expect(ustErklaerungLeer({ base19: 0, tax19: 0, base7: 0, tax7: 0, vorsteuer: 0, vorauszahlungen: 0, kz214: 700_000 })).toBe(false);
+  });
+
   it("schreibt Vorsteuerzeilen auch, wenn sich ihre Summe aufhebt", () => {
     // Berichtigte Rechnungsvorsteuer (Kz 66, § 17 UStG) negativ, Einfuhrumsatzsteuer (Kz 62) im selben Betrag
     const xml = buildUstErklaerungXml({

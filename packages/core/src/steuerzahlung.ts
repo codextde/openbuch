@@ -18,6 +18,7 @@ import { kalenderjahr, type WirtschaftsjahrEinstellung, wirtschaftsjahrZu } from
 
 export const STEUERARTEN = {
   ust: "Umsatzsteuer",
+  oss: "Umsatzsteuer anderer EU-Länder (One-Stop-Shop)",
   gewst: "Gewerbesteuer",
   est: "Einkommensteuer",
   kist: "Kirchensteuer",
@@ -64,14 +65,14 @@ export const STEUER_JAHR_MIN = 2000;
 export type SteuerGruppe = "betrieblich" | "gewerbesteuer" | "ertragsteuer" | "privat";
 
 export function steuerGruppe(art: Steuerart, rechtsform: Rechtsform): SteuerGruppe {
-  if (art === "ust") return "betrieblich";
+  if (art === "ust" || art === "oss") return "betrieblich";
   if (art === "gewst") return "gewerbesteuer";
   return isKapitalgesellschaft(rechtsform) ? "ertragsteuer" : "privat";
 }
 
 /** Steuerarten der Rechtsform: Einkommen- und Kirchensteuer hat nur der Inhaber, Körperschaftsteuer nur die GmbH oder UG */
 export function steuerartenFor(rechtsform: Rechtsform): Steuerart[] {
-  if (rechtsform === "gbr") return ["ust", "gewst"];
+  if (rechtsform === "gbr") return ["ust", "oss", "gewst"];
   const kapg = isKapitalgesellschaft(rechtsform);
   return STEUERART_KEYS.filter((art) => (art === "kst" ? kapg : art === "est" || art === "kist" ? !kapg : true));
 }
@@ -224,6 +225,8 @@ function steuerKonto(art: Steuerart, vorjahr: boolean, erstattung: boolean, jahr
   switch (art) {
     case "ust":
       return zahlungsjahr - jahr === 1 ? k.ustVorjahr : k.ustFruehereJahre;
+    case "oss":
+      return ACCOUNTS[kontenrahmen].ossZahlung;
     case "gewst":
       return vorjahr ? k.gewstVorjahre : k.gewst;
     case "kst":
@@ -254,7 +257,7 @@ export function steuerKontierung(
   const { art, jahr, posten } = angabe;
   // Umsatzsteuer gilt dem Kalenderjahr (§ 16 Abs. 1 UStG); Körperschaft- und Gewerbesteuer dem Veranlagungszeitraum, in dem
   // das Wirtschaftsjahr endet (§ 7 Abs. 4 KStG, § 10 Abs. 2 GewStG): Ihr Jahr ist das Jahr der Bücher
-  const zahlungsjahr = art === "ust" ? kalenderjahr(zahlungsdatum) : wirtschaftsjahrZu(zahlungsdatum, einstellung).jahr;
+  const zahlungsjahr = art === "ust" || art === "oss" ? kalenderjahr(zahlungsdatum) : wirtschaftsjahrZu(zahlungsdatum, einstellung).jahr;
   if (!steuerartenFor(rechtsform).includes(art)) {
     return fehler(art === "kst" ? "Körperschaftsteuer gibt es nur in GmbH und UG." : `${STEUERARTEN[art]} gibt es nur im Einzelunternehmen.`);
   }
@@ -262,6 +265,9 @@ export function steuerKontierung(
     return fehler(`Das Bezugsjahr muss zwischen ${STEUER_JAHR_MIN} und dem Jahr der Zahlung (${zahlungsjahr}) liegen.`);
   }
   if (amount === 0) return fehler("Die Steuerzahlung braucht einen Betrag.");
+  if (art === "oss" && posten !== "steuer") {
+    return fehler("Zinsen und Zuschläge setzt das andere EU-Land fest: Lege den Bescheid als Beleg an und ordne ihm die Zahlung zu.");
+  }
   const gruppe = steuerGruppe(art, rechtsform);
   const k = STEUER_KONTEN[kontenrahmen];
   const erstattung = amount > 0;
@@ -361,9 +367,11 @@ export function steuerzahlungText(angabe: Steuerangabe, amount: Cents): string {
  * Hinterziehungszinsen nur nachrichtlich (Anlage EÜR: Zeile „sonstige beschränkt abziehbare Betriebsausgaben“, Spalte „nicht abziehbar“), private
  * Steuern als Entnahme bzw. Einlage (aus dem Journal, nicht hier).
  */
-export type SteuerEuerWirkung = "umsatzsteuer" | "einnahme" | "nebenleistung" | "nichtAbziehbar" | "privat";
+export type SteuerEuerWirkung = "umsatzsteuer" | "ausgabe" | "einnahme" | "nebenleistung" | "nichtAbziehbar" | "privat";
 
 export function steuerEuerWirkung(art: Steuerart, posten: SteuerPosten, amount: Cents): SteuerEuerWirkung {
+  // Steuer anderer EU-Länder geht nicht an das Finanzamt: Die Einnahme steht brutto in Zeile 16, die Zahlung ist Ausgabe
+  if (art === "oss") return "ausgabe";
   const gruppe = steuerGruppe(art, "einzelunternehmen");
   if (gruppe === "privat") return "privat";
   // Erstattungszinsen sind auch zur Gewerbesteuer Betriebseinnahmen (BFH, Urteil vom 26.09.2025, IV R 16/23)

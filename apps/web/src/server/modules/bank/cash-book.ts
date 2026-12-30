@@ -23,6 +23,7 @@ import { asc, between, eq, inArray, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db, schema } from "../../db/index.ts";
 import { belegzahlungen } from "../../db/openbuch/belegzahlung.ts";
+import { ossBareinnahmen } from "../../db/openbuch/oss.ts";
 import { openingCash } from "../buchhaltung/index.ts";
 import { invoiceTotalsById, mixNachVerrechnungen } from "../rechnungen/index.ts";
 import { cashEntryFiles } from "./cash-files.ts";
@@ -105,6 +106,8 @@ async function cashRows() {
       partnerName: schema.gbrPartners.name,
       taxTreatment: schema.cashEntries.taxTreatment,
       taxRate: schema.cashEntries.taxRate,
+      /** Land und Tag der Leistung bei der Steuer des Ziellands, auch an der Gegenzeile */
+      oss: { land: ossBareinnahmen.land, leistungstag: ossBareinnahmen.leistungstag },
       reversesId: schema.cashEntries.reversesId,
       createdAt: schema.cashEntries.createdAt,
       journalEntryId: schema.cashEntries.journalEntryId,
@@ -112,6 +115,7 @@ async function cashRows() {
     .from(schema.cashEntries)
     .leftJoin(original, eq(original.id, schema.cashEntries.reversesId))
     .leftJoin(belegzahlungen, eq(belegzahlungen.cashEntryId, schema.cashEntries.id))
+    .leftJoin(ossBareinnahmen, eq(ossBareinnahmen.cashEntryId, sql`coalesce(${schema.cashEntries.reversesId}, ${schema.cashEntries.id})`))
     .leftJoin(schema.documents, eq(schema.documents.id, sql`coalesce(${schema.cashEntries.documentId}, ${original.documentId}, ${belegzahlungen.documentId})`))
     .leftJoin(schema.invoices, eq(schema.invoices.id, schema.cashEntries.invoiceId))
     .leftJoin(schema.journalEntries, eq(schema.journalEntries.id, schema.cashEntries.journalEntryId))
@@ -137,7 +141,7 @@ async function reportEntries(book: CashBook): Promise<CashBookReportEntry[]> {
     balance: e.balance,
     contraAccounts: contraAccountsOf(e),
     taxes: taxesOf(e),
-    taxNote: e.taxTreatment && e.taxTreatment !== "regulaer" ? bareinnahmeText({ behandlung: e.taxTreatment, steuersatz: 0 }) : "",
+    taxNote: e.taxTreatment && e.taxTreatment !== "regulaer" ? bareinnahmeText({ behandlung: e.taxTreatment, steuersatz: e.taxRate ?? 0, oss: e.oss }) : "",
     evidence: cashBookEvidence({ takesFiles: e.takesFiles, hasEvidence: e.files.length > 0 || e.sourceDocumentId !== null || e.invoiceId !== null }),
     reversed: e.reversed,
     partner: e.partnerName ? `${e.partnerNumber} ${e.partnerName}` : "",

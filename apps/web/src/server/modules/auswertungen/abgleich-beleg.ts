@@ -13,7 +13,21 @@ import { db, schema, type Db, type Tx } from "../../db/index.ts";
  */
 
 /** Steuerschlüssel einer Erlöszeile (revenueTaxCode) */
-const ERLOES_SCHLUESSEL = new Set(["USt19", "USt7", "USt0", "frei", "RC", "RC13bBau", "Drittland", "Steuerfrei", "IGL", "Ausfuhr", "SteuerfreiVSt", "KU"]);
+const ERLOES_SCHLUESSEL = new Set([
+  "USt19",
+  "USt7",
+  "USt0",
+  "frei",
+  "RC",
+  "RC13bBau",
+  "Drittland",
+  "Steuerfrei",
+  "IGL",
+  "Ausfuhr",
+  "SteuerfreiVSt",
+  "KU",
+  "OSS",
+]);
 
 export interface BelegZeile {
   zeitraum: string;
@@ -84,7 +98,7 @@ export async function belegZeilen(year: number, q: Db | Tx = db): Promise<BelegZ
   const result: BelegZeile[] = [];
   for (const entry of entries) {
     const a = ACCOUNTS[entry.kontenrahmen as Kontenrahmen];
-    const steuerkonten = new Set<string>([...Object.values(a.ust), ...Object.values(a.ustNichtFaellig)]);
+    const steuerkonten = new Set<string>([...Object.values(a.ust), ...Object.values(a.ustNichtFaellig), ...Object.values(a.ustOss)]);
     const eigene = lines.filter((l) => l.entryId === entry.id);
     if (reineSteuerumbuchung(eigene, steuerkonten, a.forderungen)) continue;
     const haben = (l: (typeof eigene)[number]) => l.credit - l.debit;

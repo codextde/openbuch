@@ -1,9 +1,10 @@
-import { leistungsdatum } from "@haben/core";
+import { istOss, leistungsdatum, ossLand } from "@haben/core";
 import type { DatevZusatz } from "@haben/import";
 import { and, asc, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema } from "../../db/index.ts";
 import { datevBuchungstexte } from "../../db/openbuch/datev.ts";
+import { ossBareinnahmen, ossEinnahmen } from "../../db/openbuch/oss.ts";
 import { ledgerRangeDerFirma } from "../buchhaltung/index.ts";
 import { DatevExportError } from "./datev-fehler.ts";
 import { datevNachbuchungen } from "./datev-stand.ts";
@@ -106,7 +107,10 @@ export async function datevZusaetze(buchungen: readonly Buchung[], wahl: ZusatzW
   const { invoices, documents } = schema;
   const rechnungen = ids(quellen, "rechnung");
   const belege = ids(quellen, "beleg");
-  const [rechnungszeilen, belegzeilen] = await Promise.all([
+  const direkt = ids(quellen, "direktbuchung");
+  const kasse = ids(quellen, "kasse");
+  const { allocations, cashEntries } = schema;
+  const [rechnungszeilen, belegzeilen, osszeilen, ossBar] = await Promise.all([
     rechnungen.length
       ? db
           .select({
@@ -117,6 +121,8 @@ export async function datevZusaetze(buchungen: readonly Buchung[], wahl: ZusatzW
             bis: invoices.serviceTo,
             buyer: invoices.buyer,
             behandlung: invoices.taxTreatment,
+            details: invoices.taxDetails,
+            einzigerSatz: sql<number | null>`(select case when count(*) = 1 then min(t.rate) end from invoice_taxes t where t.invoice_id = invoices.id)`,
           })
           .from(invoices)
           .where(inArray(invoices.id, rechnungen))
@@ -134,6 +140,20 @@ export async function datevZusaetze(buchungen: readonly Buchung[], wahl: ZusatzW
           .leftJoin(datevBuchungstexte, eq(datevBuchungstexte.id, documents.id))
           .where(inArray(documents.id, belege))
       : [],
+    direkt.length
+      ? db
+          .select({ id: allocations.id, land: ossEinnahmen.land, satz: allocations.taxRate, tag: ossEinnahmen.leistungstag })
+          .from(allocations)
+          .innerJoin(ossEinnahmen, eq(ossEinnahmen.allocationId, sql`coalesce(${allocations.reversesId}, ${allocations.id})`))
+          .where(inArray(allocations.id, direkt))
+      : [],
+    kasse.length
+      ? db
+          .select({ id: cashEntries.id, land: ossBareinnahmen.land, satz: cashEntries.taxRate, tag: ossBareinnahmen.leistungstag })
+          .from(cashEntries)
+          .innerJoin(ossBareinnahmen, eq(ossBareinnahmen.cashEntryId, sql`coalesce(${cashEntries.reversesId}, ${cashEntries.id})`))
+          .where(inArray(cashEntries.id, kasse))
+      : [],
   ]);
   const zusatz = new Map<string, DatevZusatz>(quellen.filter((q) => mitBild.has(q.id)).map((q) => [q.id, { belegGuid: q.id }]));
   const ergaenze = (id: string, werte: DatevZusatz) => zusatz.set(id, { ...zusatz.get(id), ...werte });
@@ -141,8 +161,10 @@ export async function datevZusaetze(buchungen: readonly Buchung[], wahl: ZusatzW
     ergaenze(r.id, {
       leistungsdatum: wahl.leistungsdatum ? leistungsdatum({ belegdatum: r.datum, leistungVon: r.von, leistungBis: r.bis ?? r.tag }) : null,
       ustId: wahl.ustId && MIT_USTID.has(r.behandlung) ? r.buyer?.ustId || null : null,
+      ...(istOss(r.behandlung) ? { euLand: ossLand(r.behandlung, r.details), euSatz: r.einzigerSatz } : {}),
     });
   }
+  for (const o of [...osszeilen, ...ossBar]) ergaenze(o.id, { leistungsdatum: wahl.leistungsdatum ? o.tag : null, euLand: o.land, euSatz: o.satz });
   for (const b of belegzeilen) {
     ergaenze(b.id, {
       leistungsdatum: wahl.leistungsdatum && b.datum ? leistungsdatum({ belegdatum: b.datum, leistungVon: b.von, leistungBis: b.bis }) : null,

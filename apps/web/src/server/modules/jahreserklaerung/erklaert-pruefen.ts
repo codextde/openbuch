@@ -47,10 +47,15 @@ const NICHT_AUS_DEM_JOURNAL = new Set(["vorauszahlungen", "abschluss"]);
  * Umsatzsteuererklärung (E3106101, #1809) wiederholt nur, was die Umsätze zu 19 und 7 % schon mindern, und ändert keine
  * Steuer; vorher übermittelte Erklärungen haben sie nicht (wie Kz 50 im Abgleich der Voranmeldungen, gesendet-pruefen.ts).
  */
-const NUR_WENN_FESTGEHALTEN = new Set(["kz50"]);
+const NUR_WENN_FESTGEHALTEN = new Set(["kz50", "kz213", "kz214"]);
+
+/** Erklärungen ohne eigene Kz 214 haben diese Umsätze in Kz 45 */
+const wieErklaert = (gespeichert: Record<string, number>, heute: Record<string, number>) =>
+  "kz214" in gespeichert || !heute.kz214 ? heute : { ...heute, kz45: (heute.kz45 ?? 0) + heute.kz214 };
 
 /** Felder, die festgehalten anders sind als heute gerechnet, ohne `ausser` */
-function vergleich(gespeichert: Record<string, number>, heute: Record<string, number>, ausser: ReadonlySet<string>) {
+function vergleich(gespeichert: Record<string, number>, gerechnet: Record<string, number>, ausser: ReadonlySet<string>) {
+  const heute = wieErklaert(gespeichert, gerechnet);
   return [...new Set([...Object.keys(gespeichert), ...Object.keys(heute)])]
     .filter((feld) => !ausser.has(feld) && (feld in gespeichert || !NUR_WENN_FESTGEHALTEN.has(feld)))
     .filter((feld) => (gespeichert[feld] ?? 0) !== (heute[feld] ?? 0))

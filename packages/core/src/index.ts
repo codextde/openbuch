@@ -247,6 +247,11 @@ export * from "./kleinunternehmer-stand.ts";
 export * from "./kleinbetragsrechnung.ts";
 export * from "./kleinunternehmer-umsatz.ts";
 export * from "./eu-schwelle.ts";
+export * from "./eu-steuersaetze.ts";
+export * from "./oss.ts";
+export * from "./oss-behandlungen.ts";
+export * from "./oss-direkt.ts";
+export * from "./oss-registrierung.ts";
 export * from "./leistung.ts";
 export {
   advanceVatPlan,
@@ -293,5 +298,6 @@ export * from "./posten-suche.ts";
 export * from "./bank-regeln.ts";
 export * from "./fremdbeleg.ts";
 export * from "./openbuch/kontakte.ts";
+export * from "./openbuch/bauabzug.ts";
 export * from "./openbuch/stornogruende.ts";
 export * from "./zuwendungen.ts";

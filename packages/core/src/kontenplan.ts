@@ -1,5 +1,6 @@
 import { INPUT_TAX_2020_ACCOUNTS } from "./input-tax-2020.ts";
 import { WEITERE_KATEGORIEN } from "./kategorien/weitere.ts";
+import { ERLOESE_AUSLAND, OSS_STEUERKONTEN } from "./konten-ausland.ts";
 
 /*
  * Kontenrahmen, die bebuchten Konten je Rahmen, die Ausgabenkategorien und die Kontenbezeichnungen. Teil von
@@ -21,10 +22,8 @@ export const ACCOUNTS = {
     /** Regulär zu 0 % nach § 12 Abs. 3 UStG (#3407): DATEV 2026 „Erlöse 0 % USt“, AM ohne Steuer, Kz 87; `erloese[0]` ohne Kennzahl */
     erloeseNullsatz: "8290",
     erloeseSonder: {
-      reverse_charge: "8336",
       bauleistung_13b: "8337",
-      drittland: "8338",
-      eu_sonstige: "8339",
+      ...ERLOESE_AUSLAND.SKR03,
       ig_lieferung: "8125",
       ausfuhr: "8120",
       steuerfrei_vorsteuer: "8150",
@@ -33,6 +32,7 @@ export const ACCOUNTS = {
     },
     ust: { 1900: "1776", 700: "1771" },
     ustNichtFaellig: { 1900: "1766", 700: "1761" },
+    ...OSS_STEUERKONTEN.SKR03,
     /**
      * Vorsteuer je Satz; `custom` für einen eigenen Satz am Eingangsbeleg (#696), etwa den Durchschnittssatz eines Land- oder
      * Forstwirts (§ 24 UStG): DATEV-Kontenrahmen SKR03 2026, 1570 „Abziehbare Vorsteuer“, kein Automatikkonto, Kz 66.
@@ -76,8 +76,6 @@ export const ACCOUNTS = {
      * Anteil hierher, Rechnung und Gutschrift zusammen auf null; kein Automatikkonto, die Buchung trägt keine Steuer.
      */
     verrechnung: "1590",
-    /** Vom Kunden für das Finanzamt einbehaltene Bauabzugsteuer (§ 48 EStG), DATEV: Forderungen an das Finanzamt aus abgeführtem Bauabzugsbetrag */
-    bauabzug: "1543",
     privateinlagen: "1890",
     privatentnahmen: "1800",
     /** Spenden aus dem Betrieb, im Einzelunternehmen privat (Sonderausgabe, § 10b EStG); DATEV SKR03 1840 „Zuwendungen, Spenden“ */
@@ -134,10 +132,8 @@ export const ACCOUNTS = {
     erloese: { 1900: "4400", 700: "4300", 0: "4200" },
     erloeseNullsatz: "4290",
     erloeseSonder: {
-      reverse_charge: "4336",
       bauleistung_13b: "4337",
-      drittland: "4338",
-      eu_sonstige: "4339",
+      ...ERLOESE_AUSLAND.SKR04,
       ig_lieferung: "4125",
       ausfuhr: "4120",
       steuerfrei_vorsteuer: "4150",
@@ -146,6 +142,7 @@ export const ACCOUNTS = {
     },
     ust: { 1900: "3806", 700: "3801" },
     ustNichtFaellig: { 1900: "3816", 700: "3811" },
+    ...OSS_STEUERKONTEN.SKR04,
     /**
      * Wie SKR03; `custom`: DATEV-Kontenrahmen SKR04 2026, 1400 „Abziehbare Vorsteuer“ (#696). 16 % und 5 %: bis
      * Buchungsjahr 2023 auf 1405 und 1403, ab 2024 auf 1400 (DATEV Dok.-Nr. 1029365, Kap. 4.1)
@@ -167,8 +164,6 @@ export const ACCOUNTS = {
     erhalteneKautionen: "3550",
     /** Verrechnungskonto wie SKR03 1590; DATEV-Kontenrahmen 2026, SKR04 1370 „Durchlaufende Posten“ */
     verrechnung: "1370",
-    /** Wie SKR03 1543 */
-    bauabzug: "1456",
     privateinlagen: "2180",
     privatentnahmen: "2100",
     /** DATEV SKR04 2250 „Zuwendungen, Spenden“ */

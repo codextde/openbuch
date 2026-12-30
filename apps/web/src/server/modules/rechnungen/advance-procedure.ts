@@ -156,6 +156,8 @@ export async function advanceProcedure(
 ): Promise<AdvanceProcedure> {
   if (invoice.status === "final") return { advanceAccounting: invoice.advanceAccounting, replacesInvoiceId: invoice.replacesInvoiceId };
   if (invoice.correctsId) return originalProcedure(invoice, tx);
+  // Eine Korrektur ohne Rechnung in den Büchern (openbuch/freie-korrektur.ts) hat keine Leistung, die sich abgrenzen ließe
+  if (invoice.kind === "korrektur") return previousProcedure;
   // § 13 Abs. 1 Nr. 1 a Satz 4 UStG gilt auch bei Rechnung und Leistung am selben Tag: Eine später zugeordnete
   // frühere Zahlung bleibt eine Vorauszahlung. Ein dokumentierter Leistungstag oder das Ende eines eindeutigen
   // Leistungszeitraums trägt den neuen Weg; fehlende Leistungsangaben werden nicht aus dem Rechnungsdatum erraten.

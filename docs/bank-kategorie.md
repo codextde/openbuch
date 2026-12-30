@@ -27,6 +27,7 @@ Gebucht wird nur auf eine Kategorie, nicht frei auf ein Konto mit Steuerschlüss
 | Sonstige betriebliche Erträge 19 % / 7 % | 8603, Steuer 1776 / 1771 | 4830, Steuer 3806 / 3801 | Kz 81 / 86 im Monat der Zahlung, bei Ist und Soll | Einnahme netto, Steuer als vereinnahmte Umsatzsteuer |
 | Erlöse zu 0 % (Photovoltaik, § 12 Abs. 3 UStG) | 8290 | 4290 | Kz 87 im Monat der Zahlung, bei Ist und Soll | Umsatzsteuerfreie Betriebseinnahme |
 | Steuerfreie Erlöse (§ 4 Nr. 8–29 UStG) | 8100 | 4100 | Kz 48 im Leistungszeitraum | Umsatzsteuerfreie Betriebseinnahme im Zahlungsjahr |
+| EU: Ware, digitale oder andere Leistung mit Steuer des Ziellands ([One-Stop-Shop](one-stop-shop.md#ohne-rechnung)) | 8320, 8331, 8339, Steuer 1767, 1728, 1768 | 4320, 4331, 4339, Steuer 3817, 3798, 3818 | Kz 45 im Monat der Zahlung, nur das Netto | Nicht steuerbare Betriebseinnahme samt Steuer |
 | Investitionszuschuss | 2743 | 4975 | – | Nicht steuerbare Betriebseinnahme, siehe [Förderung einer Anschaffung](#förderung-einer-anschaffung) |
 | Investitionszulage | 2744 | 4980 | – | nur bei Bilanzierung |
 | Nicht steuerbare Einnahme (z. B. Schadenersatz) | 2742 | 4970 | – | [Nicht steuerbare Betriebseinnahme](auswertungen-euer.md#einnahmen-ohne-gesonderte-umsatzsteuer) |
