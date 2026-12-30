@@ -1,4 +1,4 @@
-import type { Cents } from "@haben/core";
+import type { Cents, TeilmonatMethode } from "@haben/core";
 import { date, jsonb, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 import { employees } from "../schema.ts";
 
@@ -18,6 +18,8 @@ export interface LohnZusatz {
   sonderzahlungen: Cents;
   /** false: Übergangsbereich nicht anwenden, etwa wegen einer weiteren Beschäftigung */
   uebergangsbereich: boolean;
+  /** Lohn je Stunde statt eines festen Monatsgehalts; `monatsgehalt` ist dann der Lohn eines üblichen Monats */
+  stundenlohn: Cents | null;
   /** Vereinbarte Arbeitszeit je Wochentag, Montag bis Sonntag, in Hundertstelstunden; leer ohne Angabe */
   arbeitszeit: number[];
   arbeitetFeiertags: boolean;
@@ -118,6 +120,17 @@ export interface Lohnbetrieb {
   telefon: string;
   /** Tag im Monat, bis zu dem der Lohn gerechnet sein soll; null ohne Erinnerung */
   erinnerungstag: number | null;
+  /** Wie das Gehalt bei Eintritt oder Austritt im Monat anteilig wird */
+  teilmonat: TeilmonatMethode;
+  /** Unfallversicherung: Betriebsnummer der Berufsgenossenschaft, Unternehmensnummer mit 15 Ziffern und Gefahrtarifstelle */
+  uvBetriebsnummer: string;
+  uvUnternehmensnummer: string;
+  uvTarifstelle: string;
+  /** Höchstes Entgelt je Person und Jahr nach der Satzung der Berufsgenossenschaft */
+  uvHoechstbetrag: Cents | null;
+  /** Konto des Finanzamts für die Lohnsteuer; mit Lastschrift bucht es selbst ab */
+  finanzamtIban: string;
+  finanzamtLastschrift: boolean;
 }
 
 /** Tabelle aus 0001_openbuch.sql, je Bereich eine Zeile; `id` nur für das Audit-Log */

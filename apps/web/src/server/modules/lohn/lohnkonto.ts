@@ -1,9 +1,21 @@
-import { BESCHAEFTIGUNGSARTEN, formatEuro, KONFESSIONEN, lohnkonto, lohnkontoCsv, type Lohnkonto, type LohnkontoZeile, type LohnStammdaten } from "@haben/core";
+import {
+  BESCHAEFTIGUNGSARTEN,
+  formatEuro,
+  KONFESSIONEN,
+  lohnkonto,
+  lohnkontoCsv,
+  type Lohnkonto,
+  type LohnkontoZeile,
+  type LohnStammdaten,
+  nachDemNetto,
+  pauschaleSteuern,
+  steuerfreieBezuege,
+} from "@haben/core";
 import { buildLohnkontoPdf, companyFilename, namePart } from "@haben/dokumente";
 import type { PayslipMitarbeiter } from "../../db/schema.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { abrechnungPdf } from "./abrechnung-pdf.ts";
-import { einmalzahlungVon } from "./einmalzahlung.ts";
+import { einmaligesVon } from "./jahresstand.ts";
 import { type Employee, getEmployee, payslipMitarbeiter } from "./employees.ts";
 import { abrechnungenDesJahres, getPayslip } from "./payroll.ts";
 import { generatedPdf } from "../../erzeugtes-pdf.ts";
@@ -48,7 +60,11 @@ function sozialversicherung(m: PayslipMitarbeiter): string {
 type Abrechnung = Awaited<ReturnType<typeof abrechnungenDesJahres>>[number];
 
 function zeilen(a: Abrechnung): LohnkontoZeile[] {
-  const einmal = einmalzahlungVon(a);
+  const einmal = einmaligesVon(a);
+  const { zuschuss } = nachDemNetto(a);
+  const { p25, p30 } = pauschaleSteuern(a.bestandteile);
+  const pauschal = a.bestandteile.filter((b) => b.pauschal);
+  const summe = (betraege: number[]) => betraege.reduce((s, n) => s + n, 0);
   const zeile: LohnkontoZeile = {
     zahltag: a.zahltag,
     monat: a.month,
@@ -56,18 +72,18 @@ function zeilen(a: Abrechnung): LohnkontoZeile[] {
     merkmale: merkmale(a.mitarbeiter.lohn, true),
     brutto: a.brutto,
     steuerBrutto: a.steuerBrutto,
-    // Der Zuschuss zur privaten Kranken- und Pflegeversicherung, steuerfrei nach § 3 Nr. 62 EStG
-    steuerfrei: a.auszahlung - a.netto,
-    pauschalBrutto: a.pauschalBrutto,
+    // Mit dem Zuschuss zur privaten Kranken- und Pflegeversicherung, steuerfrei nach § 3 Nr. 62 EStG
+    steuerfrei: zuschuss + steuerfreieBezuege(a.bestandteile),
+    pauschalBrutto: a.pauschalBrutto + summe(pauschal.map((b) => b.betrag)),
     lohnsteuer: a.lohnsteuer,
     soli: a.soli,
     kirchensteuer: a.kirchensteuer,
-    pauschsteuer: a.pauschsteuer,
+    pauschsteuer: a.pauschsteuer + summe([p25, p30].flatMap((s) => [s.lohnsteuer, s.soli, s.kirchensteuer])),
     svArbeitnehmer: a.svArbeitnehmer,
     // `svArbeitgeber` der Abrechnung enthält die Pauschsteuer; sie hat im Lohnkonto ihre eigene Spalte
     svArbeitgeber: a.svArbeitgeber - a.pauschsteuer,
     netto: a.netto,
-    ...(einmal ? { einmalig: { bezeichnung: einmal.bezeichnung, betrag: einmal.betrag } } : {}),
+    ...(einmal ? { einmalig: einmal } : {}),
   };
   if (!a.storno) return [zeile];
   const negativ = (n: number) => -n;

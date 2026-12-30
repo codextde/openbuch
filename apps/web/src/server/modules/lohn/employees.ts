@@ -12,6 +12,7 @@ import {
   type LohnStammdaten,
   inBasisPoints,
   inCents,
+  monatslohn,
 } from "@haben/core";
 import { isValidIban, isValidIdnr } from "@haben/elster";
 import { and, asc, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
@@ -22,6 +23,7 @@ import type { PayslipMitarbeiter } from "../../db/schema.ts";
 import type { LohnWerte, PersonAngaben } from "../../db/openbuch/lohn.ts";
 import { UserError } from "../../errors.ts";
 import { loadCompany } from "../stammdaten/index.ts";
+import { type Kassendaten, kasseAusLohndaten, ladeKassen } from "./krankenkassen.ts";
 import {
   type Employee,
   imLaufendenMonat,
@@ -161,11 +163,24 @@ export const saveOptionenSchema = z.object({
   angaben: personAngabenSchema.nullable().default(null),
 });
 
+/** Beim Stundenlohn folgt der übliche Monatslohn aus der vereinbarten Arbeitszeit; nach ihm richten sich Minijob, Midijob und Schätzung */
+export function mitUeblichemMonat<T extends Pick<Employee, "stundenlohn" | "arbeitszeit" | "monatsgehalt" | "art">>(data: T): T {
+  if (data.stundenlohn === null) return data;
+  if (data.art === "ggf") throw new LohnError("Einen Stundenlohn gibt es für Gesellschafter-Geschäftsführer nicht.");
+  const wochenstunden = data.arbeitszeit.reduce((s, n) => s + n, 0);
+  if (wochenstunden === 0) throw new LohnError("Zum Stundenlohn fehlt die vereinbarte Arbeitszeit je Wochentag.");
+  return { ...data, monatsgehalt: monatslohn(data.stundenlohn, wochenstunden) };
+}
+
 /** Legt einen Mitarbeiter an (id null) oder ändert ihn; gibt die id zurück */
 export async function saveEmployee(actor: string, id: string | null, input: EmployeeInput, optionen: z.input<typeof saveOptionenSchema> = {}): Promise<string> {
-  const data = employeeSchema.parse(input);
+  const eingabe = mitUeblichemMonat(employeeSchema.parse(input));
   const { gueltigAb, angaben } = saveOptionenSchema.parse(optionen);
   const { year, month } = currentMonth();
+  const beginn = gueltigAb ? `${gueltigAb}-01` : `${eingabe.eintritt.slice(0, 7)}-01`;
+  // Kasse mit hinterlegten Sätzen: Die gelten, nicht was im Formular steht
+  const kassen = await ladeKassen();
+  const data = { ...eingabe, ...(eingabe.art === "beschaeftigt" ? kassen.saetzeAm(eingabe.krankenkasseBetriebsnummer, beginn) : {}) };
   // Wie die Buchung (lohnBuchung in @haben/core): im Einzelunternehmen ist der Lohn des Inhabers eine Entnahme. Ein
   // Bestand aus der Zeit vor der Rechtsform bleibt änderbar, etwa für den Austritt; das Formular bietet seine Art weiter an.
   if (data.art === "ggf" && !isKapitalgesellschaft((await loadCompany()).rechtsform) && (!id || (await getEmployee(id))?.art !== "ggf")) {
@@ -176,7 +191,8 @@ export async function saveEmployee(actor: string, id: string | null, input: Empl
       const [vorher] = await tx.select().from(schema.employees).where(eq(schema.employees.id, id)).for("update");
       if (!vorher) throw new LohnError("Den Mitarbeiter gibt es nicht.");
       if (data.austritt !== vorher.austritt) await pruefeAustritt(tx, id, data.austritt);
-      const heute = await speichereLohndaten(tx, vorher, geaenderteWerte(data, angaben), gueltigAb && `${gueltigAb}-01`);
+      const heute = await speichereLohndaten(tx, vorher, geaenderteWerte(data, angaben, vorher, kassen), gueltigAb && `${gueltigAb}-01`);
+      await kasseAusLohndaten(tx, data, gueltigAb ? `${gueltigAb}-01` : `${year}-${String(month).padStart(2, "0")}-01`);
       await tx
         .update(schema.employees)
         .set({ ...spalten({ ...data, ...heute }), ...pflegeImMonat(data, angaben, year, month), updatedAt: new Date() })
@@ -184,17 +200,24 @@ export async function saveEmployee(actor: string, id: string | null, input: Empl
       if (angaben) await speichereAngaben(tx, id, angaben);
       return id;
     }
-    // Personalnummern fortlaufend; nacheinander, damit zwei gleichzeitige Anlagen nicht dieselbe ziehen
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext('haben.personalnummer'))`);
-    const [last] = await tx.select({ n: sql<number>`coalesce(max(${schema.employees.personalnummer}), 0)::int` }).from(schema.employees);
-    const [row] = await tx
-      .insert(schema.employees)
-      .values({ ...spalten(data), ...pflegeImMonat(data, angaben, year, month), personalnummer: (last?.n ?? 0) + 1 })
-      .returning();
-    await speichereLohndaten(tx, row!, werteVon(data), null);
-    if (angaben) await speichereAngaben(tx, row!.id, angaben);
-    return row!.id;
+    return legeAn(tx, data, angaben);
   });
+}
+
+/** Neue Zeile mit der ersten Fassung ihrer Lohndaten; ohne `nummer` die nächste freie Personalnummer */
+export async function legeAn(tx: Tx, data: z.output<typeof employeeSchema>, angaben: PersonAngaben | null, nummer: number | null = null): Promise<string> {
+  const { year, month } = currentMonth();
+  // Nacheinander, damit zwei gleichzeitige Anlagen nicht dieselbe Nummer ziehen
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext('haben.personalnummer'))`);
+  const [last] = await tx.select({ n: sql<number>`coalesce(max(${schema.employees.personalnummer}), 0)::int` }).from(schema.employees);
+  const [row] = await tx
+    .insert(schema.employees)
+    .values({ ...spalten(data), ...pflegeImMonat(data, angaben, year, month), personalnummer: nummer ?? (last?.n ?? 0) + 1 })
+    .returning();
+  await speichereLohndaten(tx, row!, werteVon(data), null);
+  await kasseAusLohndaten(tx, data, `${data.eintritt.slice(0, 7)}-01`);
+  if (angaben) await speichereAngaben(tx, row!.id, angaben);
+  return row!.id;
 }
 
 /** Letzte festgeschriebene, nicht stornierte Abrechnung */
@@ -221,10 +244,25 @@ export async function pruefeAustritt(q: Db | Tx, employeeId: string, austritt: s
   }
 }
 
-/** Mit erfassten Kindern zeigt das Formular ihre Folgen im laufenden Monat; das ist keine Änderung der Fassung */
-function geaenderteWerte(data: z.output<typeof employeeSchema>, angaben: PersonAngaben | null): Partial<LohnWerte> {
-  const { kinderUnter25, kinderlosenzuschlag, ...werte } = werteVon(data);
-  return angaben?.kinder ? werte : { ...werte, kinderUnter25, kinderlosenzuschlag };
+/**
+ * Mit erfassten Kindern zeigt das Formular ihre Folgen im laufenden Monat, mit einer hinterlegten Kasse deren Sätze; beides
+ * ist keine Änderung der Fassung
+ */
+function geaenderteWerte(
+  data: z.output<typeof employeeSchema>,
+  angaben: PersonAngaben | null,
+  vorher: Pick<LohnWerte, "krankenkasseBetriebsnummer">,
+  kassen: Kassendaten,
+): Partial<LohnWerte> {
+  const { kinderUnter25, kinderlosenzuschlag, zusatzbeitrag, u1Satz, u2Satz, ...werte } = werteVon(data);
+  const nummer = data.krankenkasseBetriebsnummer;
+  const vonDerKasse = data.art === "beschaeftigt" && nummer === vorher.krankenkasseBetriebsnummer && kassen.saetzeAm(nummer, data.eintritt) !== null;
+  const vomBetrieb = data.art === "minijob" && kassen.u1Teilnahme(currentMonth().year) !== null;
+  return {
+    ...werte,
+    ...(angaben?.kinder ? {} : { kinderUnter25, kinderlosenzuschlag }),
+    ...(vonDerKasse ? {} : { zusatzbeitrag, u2Satz, ...(vomBetrieb ? {} : { u1Satz }) }),
+  };
 }
 
 /** Ohne die Felder, die nur in den Fassungen stehen (lohndaten.ts) */
@@ -276,6 +314,7 @@ export function lohnStammdaten(e: Employee): LohnStammdaten {
     pflege: { kinderlosenzuschlag: e.kinderlosenzuschlag, kinderUnter25: e.kinderUnter25 },
     umlagen: { u1: e.u1Satz, u2: e.u2Satz },
     minijob: { rvBefreit: e.rvBefreit, pauschsteuer: e.pauschsteuer },
+    ...(e.stundenlohn === null ? {} : { stundenlohn: e.stundenlohn }),
     ...(e.freibetrag ? { freibetrag: e.freibetrag } : {}),
     ...(e.hinzurechnung ? { hinzurechnung: e.hinzurechnung } : {}),
     ...(e.sonderzahlungen ? { sonderzahlungen: e.sonderzahlungen } : {}),

@@ -5,6 +5,7 @@ import { contactCandidates } from "./contacts.ts";
 import { neueEinheiten } from "./einheiten.ts";
 import { CSV_IMPORT_FIELDS, CSV_IMPORT_KINDS, type CsvImportKind } from "./index.ts";
 import { type ColumnMapping, suggestMapping } from "./mapping.ts";
+import { employeeCandidates } from "./mitarbeiter.ts";
 import { type CsvTable, readCsvTable } from "./read.ts";
 import { importVorlage } from "./vorlage.ts";
 
@@ -35,6 +36,11 @@ describe("Vorlage zum Ausfüllen", () => {
     expect(articleCandidates(artikel.table, artikel.mapping).flatMap((z) => z.errors)).toEqual([]);
     const anlagen = gelesen(importVorlage("anlagen", true), "anlagen");
     expect(assetCandidates(anlagen.table, anlagen.mapping, "2026-01-01").flatMap((z) => z.errors)).toEqual([]);
+    const mitarbeiter = gelesen(importVorlage("mitarbeiter", true), "mitarbeiter");
+    expect(employeeCandidates(mitarbeiter.table, mitarbeiter.mapping).map((z) => [z.title, z.errors, z.value?.art])).toEqual([
+      ["Nele Hansen", [], "beschaeftigt"],
+      ["Aron Lind", [], "minijob"],
+    ]);
   });
 });
 

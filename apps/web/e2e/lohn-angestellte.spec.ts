@@ -82,10 +82,10 @@ test("Januar 2027: abrechnen, prüfen, festschreiben und buchen, PDF und was dan
   await page.waitForURL(/\/einstellungen\?bereich=lohn/);
   await warteAufSeite(page);
   const betrieb = page.getByRole("form", { name: "Lohn", exact: true });
-  await betrieb.getByLabel("Betriebsnummer").fill("1234");
+  await betrieb.getByLabel("Betriebsnummer", { exact: true }).fill("1234");
   await betrieb.getByRole("button", { name: "Speichern" }).click();
-  await expect(betrieb.getByLabel("Betriebsnummer")).toHaveAttribute("aria-invalid", "true");
-  await betrieb.getByLabel("Betriebsnummer").fill("12345674");
+  await expect(betrieb.getByLabel("Betriebsnummer", { exact: true })).toHaveAttribute("aria-invalid", "true");
+  await betrieb.getByLabel("Betriebsnummer", { exact: true }).fill("12345674");
   await pickOption(betrieb.getByRole("combobox", { name: "Wirtschaftszweig" }), "Gaststätten und Beherbergung");
   await betrieb.getByLabel("Lohn abrechnen bis zum").fill("20");
   await betrieb.getByRole("button", { name: "Speichern" }).click();
@@ -114,6 +114,15 @@ test("Januar 2027: abrechnen, prüfen, festschreiben und buchen, PDF und was dan
   await expect(ansteht.getByRole("row", { name: /Beitragsnachweis Beispielkasse abgeben/ })).toContainText("24.01.2027");
   await expect(ansteht.getByRole("row", { name: /Sofortmeldung/ })).toContainText("01.01.2027");
   await expect(ansteht.getByRole("row", { name: /Lohnsteuer Januar 2027 anmelden/ })).toContainText("405,50");
+
+  // Beiträge und Lohnsteuer zum Überweisen: Die IBAN des Finanzamts fehlt noch
+  const abgaben = page.getByRole("form", { name: "Beiträge und Lohnsteuer zahlen" });
+  const steuer = abgaben.locator(".table-row").filter({ hasText: "Lohnsteuer Januar 2027" });
+  await expect(steuer).toContainText("405,50");
+  await expect(steuer).toContainText("IBAN fehlt");
+  await expect(abgaben.locator(".table-row").filter({ hasText: "Beispielkasse" })).toContainText("27.01.2027");
+  const zahlungsliste = await page.request.get((await abgaben.getByRole("link", { name: /^PDF/ }).getAttribute("href"))!);
+  expect(zahlungsliste.headers()["content-disposition"]).toContain("Zahlungsliste-2027-01");
   await ohneAxeVerstoesse(page, [LOHN, "/einstellungen?bereich=lohn"]);
 
   await go("/buchungen?jahr=2027&monat=1");
@@ -155,14 +164,72 @@ test("Bonus im Februar: als Einmalzahlung neben dem Gehalt gerechnet", async () 
   await monat.getByLabel("Zahltag").fill("2027-02-26");
   await monat.getByRole("button", { name: "Monat abrechnen" }).click();
   const abrechnung = page.getByRole("region", { name: "Lena Sommer", exact: true }).getByRole("region", { name: /^1\. Abrechnung Stufe C/ });
-  const form = abrechnung.getByRole("form", { name: "Entwurf neu berechnen" });
-  await form.getByLabel("Einmalzahlung", { exact: true }).fill("Bonus");
-  await form.getByLabel("Betrag der Einmalzahlung").fill("1.000,00");
-  await form.getByRole("button", { name: "Neu berechnen" }).click();
-  await expect(abrechnung.getByRole("row", { name: /Davon einmalig: Bonus/ })).toContainText("1.000,00");
+  await page.getByRole("button", { name: "Bezug oder Abzug hinzufügen" }).click();
+  const dialog = page.getByRole("dialog", { name: "Bezug oder Abzug" });
+  await dialog.getByLabel("Lohnart", { exact: true }).click();
+  await page.getByRole("option", { name: "Prämie, Bonus" }).click();
+  await dialog.getByLabel("Betrag in Euro").fill("1.000,00");
+  await dialog.getByRole("button", { name: "Speichern" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(abrechnung.getByRole("row", { name: /Prämie, Bonus/ })).toContainText("1.000,00");
   await expect(abrechnung.getByRole("row", { name: /^Brutto/ })).toContainText("4.500,00");
   // Rentenversicherung 9,3 %, Kranken 8,75 %, Pflege 2,7 %, Arbeitslosen 1,3 % aus 1.000 €
   await expect(abrechnung.getByRole("row", { name: /^Sozialversicherung/ })).toContainText("-992,25");
   await ohneAxeVerstoesse(page, ["/lohn?jahr=2027&monat=2"], { unten: true });
+  expect(pageErrors).toEqual([]);
+});
+
+test("Elternzeit: eintragen, Aufgaben des Monats, eine Meldung als nicht nötig vermerken", async () => {
+  await go("/sv-meldeportal?jahr=2027&monat=3");
+  await page.getByRole("button", { name: "Anlass eintragen" }).click();
+  const dialog = page.getByRole("dialog", { name: "Anlass eintragen" });
+  await dialog.getByLabel("Anlass", { exact: true }).click();
+  await page.getByRole("option", { name: "Elternzeit", exact: true }).click();
+  await dialog.getByLabel("Erster Tag").fill("01.03.2027");
+  await dialog.getByRole("button", { name: "Speichern" }).click();
+  await expect(dialog).toBeHidden();
+  const aufgaben = page.getByRole("region", { name: "Aufgaben im März 2027" });
+  await expect(aufgaben.getByRole("link", { name: "Beginn der Elternzeit Lena Sommer (01.03.2027)" })).toBeVisible();
+
+  const karte = page.getByRole("region", { name: "Unterbrechung Lena Sommer (ab 01.03.2027)" });
+  await expect(karte.getByRole("button", { name: "Beschäftigungszeit bis: 28.02.2027 kopieren" })).toBeVisible();
+  await karte.getByRole("button", { name: "Nicht nötig" }).click();
+  const grund = page.getByRole("dialog", { name: /^Nicht nötig/ });
+  await grund.getByLabel("Grund").fill("Meldet das Lohnbüro");
+  await grund.getByRole("button", { name: "Als nicht nötig vermerken" }).click();
+  await expect(karte.getByText(/als nicht nötig vermerkt: Meldet das Lohnbüro/)).toBeVisible();
+  await expect(aufgaben.getByRole("listitem").filter({ hasText: "Unterbrechung" })).toContainText("Nicht nötig");
+  await ohneAxeVerstoesse(page, ["/sv-meldeportal?jahr=2027&monat=3"], { unten: true });
+  expect(pageErrors).toEqual([]);
+});
+
+test("Umstieg: Schritt abhaken, früheren Arbeitgeber eintragen, abgerechnete Monate bleiben gesperrt", async () => {
+  await go("/lohn");
+  await page.getByRole("link", { name: "Schritte für den Umstieg" }).click();
+  await expect(page.getByRole("heading", { name: "Umstieg beim Lohn", level: 1 })).toBeVisible();
+  const schritt = page.getByRole("checkbox", { name: /^Unterlagen sichern/ });
+  await schritt.click();
+  await expect(schritt).toBeChecked();
+  await expect(page.getByRole("listitem").filter({ hasText: "Lena Sommer" })).toContainText("Nicht nötig");
+
+  await page.getByRole("listitem").getByRole("link", { name: "Lena Sommer" }).click();
+  const vortraege = page.getByRole("region", { name: "Vorträge" });
+  await vortraege.getByRole("button", { name: "Früherer Arbeitgeber 2027" }).click();
+  const frueher = page.getByRole("dialog", { name: /Früherer Arbeitgeber/ });
+  await frueher.getByRole("textbox").first().fill("1.200,00");
+  await frueher.getByRole("button", { name: "Speichern" }).click();
+  await expect(vortraege.getByRole("listitem")).toContainText("1.200,00");
+
+  // Ein Monat, den OpenBuch schon abgerechnet hat, lässt sich nicht noch einmal vortragen
+  await vortraege.getByRole("button", { name: "Werte aus dem bisherigen Programm" }).click();
+  const dialog = page.getByRole("dialog", { name: "Werte aus dem bisherigen Programm" });
+  await dialog.getByRole("button", { name: "Speichern" }).click();
+  await expect(dialog.getByLabel(/^Bruttoarbeitslohn/)).toHaveAttribute("aria-invalid", "true");
+  await dialog.getByLabel(/^Bruttoarbeitslohn/).fill("3.500,00");
+  await dialog.getByRole("button", { name: "Speichern" }).click();
+  await expect(dialog.getByText(/Für Januar 2027 gibt es hier schon eine Abrechnung/)).toBeVisible();
+  await dialog.getByRole("button", { name: "Abbrechen" }).click();
+  await expect(dialog).toBeHidden();
+  await ohneAxeVerstoesse(page, ["/lohn/umstieg"], { unten: true });
   expect(pageErrors).toEqual([]);
 });

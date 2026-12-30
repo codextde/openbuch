@@ -1,18 +1,24 @@
 import { isDeepStrictEqual } from "node:util";
 import {
+  abrechnungszeitraum,
+  anteiligesGehalt,
+  brauchtJahresstand,
   type Bundesland,
-  type EinmalzahlungEingabe,
   gerechneteBeitragsgruppen,
   gerechnetePersonengruppe,
   lohnabrechnung,
+  type LohnabrechnungEingabe,
   type LohnabrechnungErgebnis,
-  type Ueberschreitung,
+  type Fehlzeit,
 } from "@haben/core";
 import { type Db, db, type Tx } from "../../db/index.ts";
 import type { LohnVermerk, PayslipMitarbeiter } from "../../db/schema.ts";
-import { type Einmalzahlung, einmalzahlungVon, laufendesEntgelt, mitJahresstand } from "./einmalzahlung.ts";
+import { offenerVorschuss, postenImMonat } from "./bezuege.ts";
 import { type Employee, hinweiseZuStammdaten, LohnError, payslipMitarbeiter } from "./employees.ts";
+import { grundlohnVon, jahresstandVor } from "./jahresstand.ts";
+import { loadLohnbetrieb } from "./lohnbetrieb.ts";
 import type { Payslip, PayslipMitStorno } from "./payroll.ts";
+import { minijobJahr, regelmaessigeVon } from "./regelmaessig.ts";
 import { ueberschreitung } from "./ueberschreitung.ts";
 
 /*
@@ -39,25 +45,32 @@ function stammdatenFehler(m: PayslipMitarbeiter): string | null {
   return andereSchluessel(m);
 }
 
-/** Was nur für diesen Monat gilt */
-interface Monatsangaben {
-  /** Anderes laufendes Entgelt als das Monatsgehalt */
+/** Was neben den Stammdaten in die Rechnung eines Monats eingeht */
+type Monatsangaben = Omit<LohnabrechnungEingabe, "jahr" | "monat" | "stammdaten" | "bundesland" | "geburtsdatum">;
+
+/** Was nur an der Abrechnung selbst steht: anderes laufendes Entgelt, Grund einer Überschreitung im Minijob */
+export interface EigeneAngaben {
   entgelt?: number | undefined;
-  ueberschreitung?: Ueberschreitung | undefined;
-  einmalzahlung?: EinmalzahlungEingabe | undefined;
+  grund?: string | undefined;
 }
 
 const KINDER_UNGEKLAERT =
   "Es fehlt, ob die Person Kinder hat. Kinderlose ab 23 zahlen einen Zuschlag zur Pflegeversicherung (§ 55 Abs. 3 SGB XI). Beantworte die Frage in den Stammdaten.";
 
-/** Rechnet den Monat für einen Mitarbeiter, ohne zu speichern */
-export function berechne(
-  e: Employee,
-  year: number,
-  month: number,
-  land: Bundesland,
-  angaben: Monatsangaben = {},
-): LohnabrechnungErgebnis & { mitarbeiter: PayslipMitarbeiter } {
+export type Rechnung = LohnabrechnungErgebnis & { mitarbeiter: PayslipMitarbeiter };
+
+/** Rechnet den Monat mit den Bezügen und Abzügen, die für ihn eingetragen sind; was fehlt, steht in der Meldung */
+export async function berechneMonat(q: Db | Tx, e: Employee, year: number, month: number, land: Bundesland, eigene: EigeneAngaben = {}): Promise<Rechnung> {
+  try {
+    return berechne(e, year, month, land, await angabenDesMonats(q, e, year, month, eigene));
+  } catch (error) {
+    if (error instanceof LohnError) return { ok: false, grund: "ungueltig", meldung: error.message, mitarbeiter: payslipMitarbeiter(e) };
+    throw error;
+  }
+}
+
+/** Rechnet den Monat für einen Mitarbeiter mit den genannten Angaben, ohne zu speichern */
+export function berechne(e: Employee, year: number, month: number, land: Bundesland, angaben: Monatsangaben): Rechnung {
   const mitarbeiter = payslipMitarbeiter(e);
   if (e.kinderUngeklaert && e.art === "beschaeftigt" && e.krankenversicherung === "gesetzlich") {
     return { ok: false, grund: "ungueltig", meldung: KINDER_UNGEKLAERT, mitarbeiter };
@@ -66,13 +79,7 @@ export function berechne(
 }
 
 /** Rechnet mit einem Stand der Stammdaten, wie ihn auch eine Abrechnung festhält */
-function berechneStand(
-  mitarbeiter: PayslipMitarbeiter,
-  year: number,
-  month: number,
-  land: Bundesland,
-  { entgelt, ueberschreitung, einmalzahlung }: Monatsangaben,
-): LohnabrechnungErgebnis & { mitarbeiter: PayslipMitarbeiter } {
+function berechneStand(mitarbeiter: PayslipMitarbeiter, year: number, month: number, land: Bundesland, angaben: Monatsangaben): Rechnung {
   const fehler = stammdatenFehler(mitarbeiter);
   if (fehler) return { ok: false, grund: "ungueltig", meldung: fehler, mitarbeiter };
   const r = lohnabrechnung({
@@ -81,9 +88,7 @@ function berechneStand(
     stammdaten: mitarbeiter.lohn,
     bundesland: land,
     geburtsdatum: mitarbeiter.geburtsdatum,
-    ...(entgelt ? { entgelt } : {}),
-    ueberschreitung,
-    einmalzahlung,
+    ...angaben,
   });
   return r.ok ? { ...r, hinweise: [...hinweiseZuStammdaten(mitarbeiter), ...r.hinweise], mitarbeiter } : { ...r, mitarbeiter };
 }
@@ -94,12 +99,12 @@ export function vermerkImMonat(e: Pick<Employee, "lohnVermerke">, year: number, 
   return e.lohnVermerke.find((v) => v.von <= monat && (v.bis === null || monat <= v.bis)) ?? null;
 }
 
-const andereBetraege = (p: Payslip, r: ReturnType<typeof berechne>) =>
+const andereBetraege = (p: Payslip, r: Rechnung) =>
   r.ok && (r.auszahlung !== p.auszahlung || r.lohnsteuer !== p.lohnsteuer || r.sv.arbeitgeber !== p.svArbeitgeber);
 
 /**
  * Festgeschriebene Abrechnungen, die heute andere Beträge ergäben: Die Lohndaten des Monats sind nach dem Festschreiben
- * geändert, oder ein vorläufiger Jahreswert ist endgültig. Entgelt und Einmalzahlung des Monats bleiben.
+ * geändert, oder ein vorläufiger Jahreswert ist endgültig. Entgelt, Bezüge und Abzüge des Monats bleiben.
  */
 export async function ueberholte(
   payslips: PayslipMitStorno[],
@@ -112,7 +117,7 @@ export async function ueberholte(
   for (const p of payslips) {
     const e = employees.find((x) => x.id === p.employeeId);
     if (!e || !p.lockedAt || p.storno) continue;
-    const angaben = await monatsangaben(db, p, e).catch((error: unknown) => {
+    const angaben = await angabenDesMonats(db, e, p.year, p.month, eigeneAngaben(p, e)).catch((error: unknown) => {
       if (error instanceof LohnError) return null;
       throw error;
     });
@@ -120,29 +125,48 @@ export async function ueberholte(
     const datenNeu = (geaendertAm(p.employeeId) ?? p.lockedAt) > p.lockedAt;
     const mitWertenVonHeute = berechneStand(p.mitarbeiter, p.year, p.month, land, angaben);
     const werteNeu = mitWertenVonHeute.ok && !isDeepStrictEqual(mitWertenVonHeute.sv.werte, p.sv.werte);
-    if ((datenNeu && andereBetraege(p, berechne(e, p.year, p.month, land, angaben))) || (werteNeu && andereBetraege(p, mitWertenVonHeute))) ids.add(p.id);
+    // Ein Anlass, der nach dem Festschreiben dazukam oder wegfiel, ändert die Sozialversicherungstage
+    const tageNeu = mitWertenVonHeute.ok && mitWertenVonHeute.svTage !== p.svTage;
+    if (tageNeu || (datenNeu && andereBetraege(p, berechne(e, p.year, p.month, land, angaben))) || (werteNeu && andereBetraege(p, mitWertenVonHeute)))
+      ids.add(p.id);
   }
   return ids;
 }
 
-/** Was eine Abrechnung nur für ihren Monat festhält, mit dem Stand des Jahres von heute */
-export async function monatsangaben(q: Db | Tx, p: Payslip, e: Employee): Promise<Monatsangaben> {
-  return {
-    entgelt: laufendesEntgelt(p),
-    ueberschreitung: await ueberschreitung(q, p.employeeId, p.year, p.month, p.sv.ueberschreitung?.grund),
-    einmalzahlung: await einmalzahlungFuer(q, e, p.year, p.month, einmalzahlungVon(p)),
-  };
+/**
+ * Entgelt einer Abrechnung, wenn es vom Gehalt des Monats abweicht, und der Grund einer Überschreitung. `frueher`: Zeiten ohne
+ * Lohn, mit denen sie gerechnet ist, wenn sich die Anlässe seitdem geändert haben
+ */
+export function eigeneAngaben(p: Payslip, e: Pick<Employee, "arbeitszeit" | "fehlzeiten">, frueher: readonly Fehlzeit[] = []): EigeneAngaben {
+  const { lohn } = p.mitarbeiter;
+  const grundlohn = grundlohnVon(p);
+  const regulaer = [e.fehlzeiten ?? [], frueher, []].some((fehlzeiten) => {
+    const zeitraum = abrechnungszeitraum(p.year, p.month, lohn.eintritt, lohn.austritt, fehlzeiten);
+    return (
+      zeitraum !== null &&
+      (["kalendertage", "dreissigstel", "arbeitstage"] as const).some(
+        (m) => anteiligesGehalt(lohn.monatsgehalt, zeitraum, p.year, p.month, m, e.arbeitszeit) === grundlohn,
+      )
+    );
+  });
+  return { entgelt: grundlohn === 0 || regulaer ? undefined : grundlohn, grund: p.sv.ueberschreitung?.grund };
 }
 
-export const einmalzahlungFuer = async (q: Db | Tx, e: Employee, year: number, month: number, einmal: Einmalzahlung | null) =>
-  einmal ? mitJahresstand(q, e, year, month, einmal, (monat) => vermerkImMonat(e, year, monat)) : undefined;
-
-/** Die stornierte Abrechnung mit den Daten von heute; ihre Einmalzahlung steht nirgends sonst und ginge verloren */
-export async function neuGerechnet(tx: Tx, p: Payslip, e: Employee, land: Bundesland): Promise<ReturnType<typeof berechne> | { ok: false; meldung: string }> {
-  try {
-    return berechne(e, p.year, p.month, land, { einmalzahlung: await einmalzahlungFuer(tx, e, p.year, p.month, einmalzahlungVon(p)) });
-  } catch (error) {
-    if (error instanceof LohnError) return { ok: false, meldung: error.message };
-    throw error;
-  }
+/** Bezüge, Abzüge und Stände des Monats, mit dem Stand des Jahres von heute; ein LohnError, wenn etwas fehlt */
+async function angabenDesMonats(q: Db | Tx, e: Employee, year: number, month: number, { entgelt, grund }: EigeneAngaben): Promise<Monatsangaben> {
+  const posten = await postenImMonat(q, e, year, month);
+  const zahl = await ueberschreitung(q, e.id, year, month, grund);
+  const vermerk = (jahr: number, monat: number) => vermerkImMonat(e, jahr, monat);
+  const regelmaessig = await regelmaessigeVon(q, e, year, month);
+  return {
+    fehlzeiten: e.fehlzeiten ?? [],
+    ...(regelmaessig ? { regelmaessig } : {}),
+    ...(e.art === "minijob" ? { minijobJahr: await minijobJahr(q, e, year, month, vermerk, regelmaessig) } : {}),
+    ...(entgelt ? { entgelt } : {}),
+    ...(zahl ? { ueberschreitung: zahl } : {}),
+    posten,
+    ...(brauchtJahresstand(posten) ? await jahresstandVor(q, e, year, month, vermerk) : {}),
+    vorschussOffen: await offenerVorschuss(q, e.id, year, month),
+    teilmonat: { methode: (await loadLohnbetrieb(q)).teilmonat, arbeitszeit: e.arbeitszeit },
+  };
 }
