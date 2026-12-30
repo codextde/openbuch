@@ -85,14 +85,22 @@ export function RechnungsadresseKarte({ data }: { data: Data }) {
       </section>
       <section className="form-section" aria-labelledby="rechnungsadresse-rueckmeldung">
         <h3 id="rechnungsadresse-rueckmeldung">Unbrauchbare Dateien</h3>
-        <label className="checkbox">
-          <input type="checkbox" checked={rueckmeldung} disabled={grund !== null && !rueckmeldung} onChange={(e) => setRueckmeldung(e.target.checked)} />
-          Absender Bescheid geben
-        </label>
-        <p className="small muted">
-          {grund ??
-            "Wird aus einer Datei kein Beleg, etwa aus einem Word-Dokument, schreibt OpenBuch dem Absender, welche fehlt. Das gilt nur für freigegebene Absender, nie für unbekannte und nie für automatische Mails."}
-        </p>
+        <div className="checkbox-hinted">
+          <label className="checkbox">
+            <input
+              type="checkbox"
+              checked={rueckmeldung}
+              disabled={grund !== null && !rueckmeldung}
+              aria-describedby="rueckmeldung-hint"
+              onChange={(e) => setRueckmeldung(e.target.checked)}
+            />
+            Absender Bescheid geben
+          </label>
+          <span id="rueckmeldung-hint" className="field-hint">
+            {grund ??
+              "Wird aus einer Datei kein Beleg, etwa aus einem Word-Dokument, schreibt OpenBuch dem Absender, welche fehlt. Das gilt nur für freigegebene Absender, nie für unbekannte und nie für automatische Mails."}
+          </span>
+        </div>
         <NoticeBanner notice={notice} />
       </section>
       <div className="actions form-footer">
