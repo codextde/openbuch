@@ -50,7 +50,7 @@ function text(doc: typeof schema.documents.$inferSelect, befunde: readonly Befun
 }
 
 /** Adresse des Lieferanten: aus dem Kontakt, sonst die des Ansprechpartners in der E-Rechnung */
-async function empfaenger(doc: typeof schema.documents.$inferSelect, ausRechnung: string | undefined): Promise<string> {
+async function empfaenger(doc: typeof schema.documents.$inferSelect, ausRechnung: string | null | undefined): Promise<string> {
   const kontakt = doc.supplierContactId ? (await getContact(doc.supplierContactId))?.contact : null;
   return kontakt?.email || ausRechnung || "";
 }
@@ -58,13 +58,9 @@ async function empfaenger(doc: typeof schema.documents.$inferSelect, ausRechnung
 export async function anforderungEntwurf(id: string, ich: string) {
   const { doc, eRechnung } = await lade(id);
   const settings = await loadMailSettings();
-  const ansprechpartner = eRechnung?.ansicht?.verkaeufer
-    .find((a) => a.name === "Ansprechpartner")
-    ?.wert.split(", ")
-    .find((t) => t.includes("@"));
   return {
     configured: settings !== null,
-    to: await empfaenger(doc, ansprechpartner),
+    to: await empfaenger(doc, eRechnung?.ansprechpartner),
     subject: `Bitte um Korrektur: Rechnung ${doc.invoiceNumber || doc.filename}`,
     body: text(doc, eRechnung?.befunde ?? [], ich),
     attachments: [doc.filename, ...(eRechnung ? [BERICHT] : [])],

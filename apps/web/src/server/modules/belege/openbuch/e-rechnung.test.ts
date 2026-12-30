@@ -6,7 +6,7 @@ import { leeren, setupTestDb, testDatabaseUrl } from "../../../test-db.ts";
 import type { MailTransport, OutgoingMail } from "../../mail/transport.ts";
 import { pdfAbweichungen } from "./e-rechnung-pdf-abgleich.ts";
 
-/* E-Rechnung am Beleg: Prüfung, Ansicht, Bitte um Korrektur und das Ersetzen samt Zahlung */
+/* E-Rechnung am Beleg: Prüfung, Bitte um Korrektur und das Ersetzen samt Zahlung */
 
 describe("PDF und XML einer ZUGFeRD-Rechnung vergleichen", () => {
   const rechnung = { number: "RE-2026/17", gross: 123_456, currency: "EUR", iban: "DE89370400440532013000" };
@@ -114,13 +114,13 @@ describe.skipIf(!testDatabaseUrl)("E-Rechnung am Beleg (Postgres)", () => {
     return (await sql`select id from bank_transactions where purpose = ${zweck}`)[0]!.id as string;
   }
 
-  it("prüft beim ersten Öffnen, hält das Ergebnis fest und zeigt die Rechnung lesbar", async () => {
+  it("prüft beim ersten Öffnen, hält das Ergebnis fest und kennt den Ansprechpartner", async () => {
     const text = (await xml(rechnung(10_000))).replace(/Rechenzentrum Nord GmbH/, "");
     const id = await laden(text);
     const eRechnung = (await belege.eRechnungAmBeleg(await beleg(id)))!;
     expect(eRechnung.quelle).toBe("xrechnung");
     expect(eRechnung.befunde).toContainEqual(expect.objectContaining({ regel: "BR-06", stufe: "fehler", vorsteuer: true }));
-    expect(eRechnung.ansicht!.zeilen).toMatchObject([{ name: "Server im August" }]);
+    expect(eRechnung.ansprechpartner).toBe("buchhaltung@rz-nord.example");
     await belege.eRechnungAmBeleg(await beleg(id));
     const gespeichert = await sql`select befunde from openbuch_e_rechnung_pruefungen where document_id = ${id}`;
     expect(gespeichert).toHaveLength(1);
@@ -134,6 +134,14 @@ describe.skipIf(!testDatabaseUrl)("E-Rechnung am Beleg (Postgres)", () => {
     expect(eRechnung.quelle).toBe("zugferd");
     expect(eRechnung.befunde.filter((b) => b.regel === "PDF" || b.stufe === "fehler")).toEqual([]);
     expect(await belege.eRechnungXmlDatei(id)).toMatchObject({ filename: "rechnung.xml", xml: expect.stringContaining("CrossIndustryInvoice") });
+  });
+
+  it("nennt beim XML allein die Kodierung, in der es herauskommt", async () => {
+    const text = (await xml(rechnung(10_000))).replace(/^<\?xml[^>]*\?>/, '<?xml version="1.0" encoding="ISO-8859-1"?>');
+    const { id } = await belege.uploadDocument(actor, { bytes: new Uint8Array(Buffer.from(text, "latin1")), filename: "rechnung.xml" });
+    const datei = (await belege.eRechnungXmlDatei(id))!;
+    expect(datei.xml).toMatch(/^<\?xml version="1.0" encoding="UTF-8"\?>/);
+    expect(datei.xml).toContain("Regensburg");
   });
 
   it("lässt danach einmal die amtlichen Regeln laufen und legt ihre Befunde dazu", async () => {
@@ -161,7 +169,6 @@ describe.skipIf(!testDatabaseUrl)("E-Rechnung am Beleg (Postgres)", () => {
   it("ein PDF ohne Rechnungsdaten ist keine E-Rechnung", async () => {
     const id = await laden(await xml(rechnung(10_000)));
     expect(await belege.eRechnungAmBeleg({ ...(await beleg(id)), mimeType: "image/jpeg", extractedBy: null, extraction: null })).toBeNull();
-    expect(await belege.eRechnungAnhang(id, 0)).toBeNull();
   });
 
   it("schaltet die Vorsteuer aus und wieder ein, aber nicht am gebuchten Beleg", async () => {
@@ -322,7 +329,7 @@ describe.skipIf(!testDatabaseUrl)("E-Rechnung am Beleg (Postgres)", () => {
     expect((await sql`select vorsteuer_anteil as a from document_amounts where document_id = ${neuId}`)[0]!.a).toBe(6_000);
   });
 
-  it("liest eine Rechnung mit sehr vielen Zeilen im eigenen Prozess, nur einmal und gekürzt", async () => {
+  it("liest eine Rechnung mit sehr vielen Zeilen im eigenen Prozess und nur einmal", async () => {
     const text = await xml(rechnung(10_000));
     const zeile = /<ram:IncludedSupplyChainTradeLineItem>[\s\S]*?<\/ram:IncludedSupplyChainTradeLineItem>/.exec(text)![0];
     const id = await laden(text);
@@ -333,8 +340,7 @@ describe.skipIf(!testDatabaseUrl)("E-Rechnung am Beleg (Postgres)", () => {
     const erster = (await belege.eRechnungAmBeleg(doc))!;
     clearInterval(uhr);
     expect(takte).toBeGreaterThan(10);
-    expect(erster.ansicht!.zeilen).toHaveLength(500);
-    expect(erster.ansicht!.weitereZeilen).toBe(2_500);
+    expect(erster.ansprechpartner).toBe("buchhaltung@rz-nord.example");
     const start = performance.now();
     await belege.eRechnungAmBeleg(doc);
     expect(performance.now() - start).toBeLessThan(200);

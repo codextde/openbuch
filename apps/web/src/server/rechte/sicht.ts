@@ -57,6 +57,23 @@ export const buchungstextSql = (text: SQLWrapper): SQL<string> =>
  * die Exporte herunterladen, sonst einen Bereich oder „inhaber“. Was dort fehlt, sieht nur ein Inhaber; sicht.test.ts meldet es.
  */
 export const protokollSichtbar = (tabelle: string, sicht: Sicht): boolean => {
-  const wer = Object.hasOwn(protokoll, tabelle) ? (protokoll as Readonly<Record<string, string>>)[tabelle]! : "inhaber";
+  const wer = werSieht(tabelle);
   return wer === "exporte" || sicht(wer as "inhaber" | Bereich);
 };
+
+const werSieht = (tabelle: string): string => (Object.hasOwn(protokoll, tabelle) ? (protokoll as Readonly<Record<string, string>>)[tabelle]! : "inhaber");
+
+/** Ob die Tabelle zu einem Bereich wie Lohn gehört, statt allen mit Exporten oder nur dem Inhaber */
+export const protokollBereich = (tabelle: string): boolean => !["exporte", "inhaber"].includes(werSieht(tabelle));
+
+/**
+ * Tabellen von OpenBuch, deren Werte im Änderungsprotokoll auch ohne alle Rechte stehen: Buchhaltung und Stammdaten. Bei den
+ * übrigen mit „exporte“ steht dort nur, dass sich etwas geändert hat; für die von Haben nennt sie archiv/export-audit.ts.
+ */
+export const PROTOKOLL_MIT_WERTEN = [
+  ...["openbuch_beleg_angaben", "openbuch_beleg_dateien", "openbuch_beleg_empfaenger", "openbuch_beleg_kontakte", "openbuch_beleg_seiten"],
+  ...["openbuch_beleg_umsatz", "openbuch_beleg_zahlungsangaben", "openbuch_belegzahlungen", "openbuch_buchung_dateien", "openbuch_datev_buchungstexte"],
+  ...["openbuch_datev_konten", "openbuch_datev_optionen", "openbuch_e_rechnung_pruefungen", "openbuch_eigenbelege", "openbuch_import_zurueckgenommen"],
+  ...["openbuch_kartenauszahlungen", "openbuch_kontaktangaben", "openbuch_personenangaben", "openbuch_stornogruende", "openbuch_tageseinnahme_zeilen"],
+  ...["openbuch_tageseinnahmen", "openbuch_umsatz_ausgeblendet", "openbuch_zm_wechsel", "openbuch_zuwendungen"],
+];

@@ -1,6 +1,7 @@
 {
   "aenderungsprotokoll": "inhaber",
   "altbeleg/$id": "buchhaltung",
+  "altbeleganhang/$id/$nr": "buchhaltung",
   "angebot/$id": "verkauf",
   "angebotsanhang/$id": "verkauf",
   "angebotsannahme/$id": "verkauf",
@@ -27,6 +28,7 @@
   "beleg-upload": "oeffentlich",
   "beleg/$id": "belege",
   "belegdatei/$id": "belege",
+  "beleganhang/$id/$nr": "belege",
   "belege-zip": "belege",
   "belege/teilen": "belege",
   "belegseite/$id/$nr": "belege buchhaltung",
@@ -100,6 +102,7 @@
   "rechnung/$id/$datei": "verkauf",
   "rechnungen-zip": "verkauf",
   "rechnungsanhang/$id": "verkauf",
+  "rechnunganhang-erechnung/$id/$nr": "verkauf",
   "rechtstext/$id": "einstellungen",
   "standardanhang/$id": "einstellungen verkauf",
   "steuerbescheinigung/$id/$nr": "inhaber",

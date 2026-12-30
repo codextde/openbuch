@@ -24,7 +24,7 @@ Nach dem Teilen fragt Haben, ob die Dateien Belege sind oder als [Unterlage](kon
 
 ## Formate und doppelte Dateien
 
-Erlaubt sind PDF, JPEG, PNG, WebP, HEIC und E-Rechnungs-XML bis 20 MB je Datei. HEIC-Fotos vom iPhone zeigt der Beleg an, wenn dein Browser oder der Server das Format lesen kann; die KI liest sie nicht.
+Erlaubt sind PDF, JPEG, PNG, WebP, HEIC und E-Rechnungs-XML bis 20 MB je Datei. Endet ein Dateiname auf nichts davon, hängt Haben die Endung des erkannten Formats an (`Scan.dat` wird `Scan.dat.pdf`). HEIC-Fotos vom iPhone zeigt der Beleg an, wenn dein Browser oder der Server das Format lesen kann; die KI liest sie nicht.
 
 - **Meldung je Datei:** „abgelegt“, „liegt schon in Haben, nicht doppelt abgelegt“ oder der Grund der Ablehnung.
 - **Nie doppelt:** Dieselbe Datei legt Haben nie zweimal ab, auf welchem Weg sie auch kommt; du landest beim vorhandenen Beleg.

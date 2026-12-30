@@ -181,7 +181,7 @@ describe.skipIf(!testDatabaseUrl)("Migration: Beträge, Positionen und Steuerzei
     // Wie leeren() aus test-db.ts; Zeilen-Trigger feuern bei TRUNCATE ohnehin nicht
     await sql.begin(async (tx) => {
       await tx`set local session_replication_role = replica`;
-      await tx`truncate invoice_taxes, invoice_lines, document_amounts`;
+      await tx`truncate invoice_taxes, invoice_lines, document_amounts cascade`;
     });
     expect(await anzahl()).toBe(vorher);
   });

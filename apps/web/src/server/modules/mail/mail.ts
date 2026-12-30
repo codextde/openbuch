@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { desc, eq } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema } from "../../db/index.ts";
@@ -158,11 +159,14 @@ async function firmenname(): Promise<string> {
   return company?.name ?? "";
 }
 
+/** Eigene Message-ID, damit Haben sie kennt (RFC 5322, 3.6.4); Microsoft 365 vergibt seine selbst */
+const newMessageId = ({ transport, fromAddress }: Sender) => (transport === "smtp" ? `<${randomUUID()}@${fromAddress.split("@").at(-1)}>` : null);
+
 async function protokollieren(
   actor: string,
   message: Message,
   transport: Sender["transport"],
-  { error, sentFolder, sentFolderError }: Versand,
+  { error, sentFolder, sentFolderError, messageId }: Versand & { messageId: string | null },
   dateien: readonly VersandDatei[],
 ) {
   await withActor(actor, async (tx) => {
@@ -176,6 +180,7 @@ async function protokollieren(
       error,
       sentFolder,
       sentFolderError,
+      messageId,
       reminderKeys: error === null ? (message.reminderKeys ?? []) : [],
       cc: message.cc ?? null,
       bcc: message.bcc ?? null,
@@ -200,6 +205,7 @@ export async function send(
 ): Promise<{ ok: boolean; error: string | null; unresolved?: true; abgelehnt?: true; sentFolderError: string | null }> {
   const settings = await senderFor(message);
   if (!settings) throw new MailError("Es ist kein E-Mail-Zugang eingerichtet.");
+  const messageId = newMessageId(settings);
   const dateien = versandDateien(message.attachments);
   const anhaenge = [...dateien.map(({ herkunft: _, ...anhang }) => anhang), ...(message.bilder ?? [])];
   const versand = await versenden(settings, {
@@ -208,13 +214,14 @@ export async function send(
     ...(message.cc ? { cc: message.cc } : {}),
     ...(message.bcc ? { bcc: message.bcc } : {}),
     ...(settings.replyTo ? { replyTo: settings.replyTo } : {}),
+    ...(messageId ? { messageId } : {}),
     subject: message.subject,
     text: message.text,
     html: message.html,
     ...(anhaenge.length > 0 ? { attachments: anhaenge } : {}),
   });
   const { error, unresolved, abgelehnt, sentFolderError } = versand;
-  await protokollieren(actor, message, settings.transport, versand, dateien).catch((cause: unknown) => {
+  await protokollieren(actor, message, settings.transport, { ...versand, messageId }, dateien).catch((cause: unknown) => {
     if (error !== null && !unresolved) throw cause;
     logFailure("E-Mail-Protokoll", errorCause(cause));
     throw new MailUnresolvedError(

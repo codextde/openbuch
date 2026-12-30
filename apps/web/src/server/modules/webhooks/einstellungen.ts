@@ -7,7 +7,7 @@ import { db, schema } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
 import { EREIGNIS_ARTEN, WEBHOOK_EREIGNISSE, type WebhookEreignis } from "./arten.ts";
 import { neuesSecret } from "./signatur.ts";
-import { hostOf, zielAufloesen } from "./ziel.ts";
+import { hostOf, nurOeffentlicheZiele, zielAufloesen } from "../../ziel.ts";
 import { wiederErreichbar } from "./stoerung.ts";
 import { habenUrl, zustellbar } from "./zustellbar.ts";
 import { anstossen, senden, type Ergebnis } from "./zustellen.ts";
@@ -72,9 +72,11 @@ export async function createWebhook(
   const ziel = await zielAufloesen(hostOf(new URL(daten.url)), eigenesNetz).catch(() => null);
   if (ziel && "gesperrt" in ziel)
     throw new WebhookError(
-      ziel.grund.startsWith("liegt")
+      ziel.intern
         ? "Die Adresse liegt im eigenen Netz. Dafür braucht das Token das Recht webhooks:intern, oder du legst den Webhook in den Einstellungen an."
-        : "Die Adresse ist gesperrt: Sie zeigt auf eine Link-Local- oder unbestimmte Adresse wie 169.254.169.254 oder 0.0.0.0.",
+        : nurOeffentlicheZiele()
+          ? "Die Adresse ist gesperrt: Diese Instanz erlaubt nur öffentliche Ziele, keine Adressen im eigenen Netz."
+          : "Die Adresse ist gesperrt: Sie zeigt auf eine Link-Local- oder unbestimmte Adresse wie 169.254.169.254 oder 0.0.0.0.",
     );
   const secret = neuesSecret();
   const id = await withActor(actor, async (tx) => {

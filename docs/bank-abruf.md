@@ -7,13 +7,13 @@ description: >-
 
 # Welche Umsätze abgerufen werden
 
-Jeder Abruf wird wie eine Datei als Import gespeichert, mit Zeitraum und Kontostand. Die Bank zählt jeden Zugriff ohne dich; deshalb ruft Haben im Hintergrund höchstens einmal in 20 Stunden ab, auch nach einem Fehler, oder so oft, wie du es [einstellst](bank-verbinden.md#täglicher-abruf), aber nie mehr als viermal in 24 Stunden.
+Jeder Abruf wird wie eine Datei als Import gespeichert, mit Zeitraum und Kontostand. Die Bank zählt jeden Zugriff ohne dich; deshalb ruft Haben im Hintergrund höchstens einmal in 20 Stunden ab, auch nach einem Fehler, oder so oft, wie du es [einstellst](bank-verbinden.md#täglicher-abruf), aber nie mehr als viermal in 24 Stunden. Scheitert über Enable Banking der erste Abruf eines Kontos, folgt ein weiterer Versuch schon beim nächsten stündlichen Lauf.
 
 ## Ab welchem Tag
 
 - **Neues Konto:** ab dem 1. Januar des laufenden Jahres oder ab dem Tag unter **Umsätze abrufen ab**.
 
-    Manche Banken geben nur etwa 90 Tage zurück; dann holt Haben die letzten 89 Tage, nie aber Tage vor dem gewählten. Ältere Umsätze importierst du als Datei.
+    Manche Banken geben nur etwa 90 Tage zurück; dann holt Haben die letzten 89 Tage, nie aber Tage vor dem gewählten, und vermerkt das im [Abrufprotokoll](bank-konten.md#abrufprotokoll). Ältere Umsätze importierst du als Datei.
 - **Konto schon per Datei importiert:** Der erste Abruf beginnt am Tag nach dem letzten vorhandenen Umsatz, höchstens aber heute ([Datei und Abruf mischen](bank-dubletten.md#datei-und-abruf-mischen)); Umsätze mit einem Datum nach heute meldet der Dateiimport als Hinweis.
 
     Lehnt die Bank diesen Zeitraum ab, meldet Haben einen Fehler, statt eine Lücke zu lassen.
@@ -51,13 +51,22 @@ An Karte und Zeile steht **Konflikt**.
 
 Danach übernimmt der nächste Abruf das Konto wieder.
 
+Besteht die Kennung der Bank nur aus Tag und laufender Nummer, gibt es keinen Konflikt: Haben erkennt den Umsatz [am Inhalt](bank-dubletten.md#dubletten). Ändert die Bank Betrag, Buchungstag, Gegen-IBAN oder Verwendungszweck, legt Haben ihn neu an; der bisherige bleibt.
+
 ## Wenn etwas schiefgeht
 
-### Fehler an der Verbindung, nur ein Konto steht
+### „Fehlgeschlagen“ mit „HTTP 4…“, nur ein Konto steht
 
-Die Bank lehnt den Zeitraum für dieses Konto ab, etwa weil er zu lang ist.
+Haben hat für dieses Konto nichts übernommen; der nächste Abruf versucht es noch einmal. Die Meldung steht auch im [Abrufprotokoll](bank-konten.md#abrufprotokoll). Was bei „HTTP 429“ gilt, steht [weiter unten](#andere-meldungen-und-status).
 
-Importierte Umsätze lassen sich nicht löschen. Fehlende Tage als Datei importieren und in der Meldung **Trotzdem übernehmen** wählen ([Datei nach dem Stichtag](bank-dubletten.md#datei-und-abruf-mischen)). Der nächste Abruf beginnt nach dem letzten Umsatz der Datei.
+- **„HTTP 408“ oder „HTTP 400“ in der Meldung:** Meist ist die Bank gerade ausgefallen; bei einem Folgeabruf nichts tun.
+
+    War es der erste Abruf des Kontos, eilt es: Viele Banken geben Umsätze, die älter als 90 Tage sind, [nur etwa eine Stunde nach der Anmeldung](https://enablebanking.com/docs/faq/#why-is-only-90-days-of-transactions-history-available) heraus.
+    - **In dieser Stunde:** **Jetzt abrufen**. Haben versucht es auch selbst beim nächsten stündlichen Lauf noch einmal, danach erst am nächsten Tag.
+    - **Später, solange die Meldung kommt:** unter **Einstellungen › Bank** **⋯ › Neu anmelden**, damit beginnt die Stunde neu.
+    - **Nennt das Abrufprotokoll einen späteren Beginn:** die fehlenden Tage als Datei importieren, wie im nächsten Punkt.
+- **„Die Bank gibt Umsätze aus diesem Zeitraum nicht heraus“, „HTTP 422“, oder die Meldung bleibt:** Meist ist der Zeitraum zu lang. Nur die fehlenden Tage exportieren und als Datei importieren; meldet Haben ausgelassene Buchungen, **Trotzdem übernehmen** wählen ([Datei nach dem Stichtag](bank-dubletten.md#datei-und-abruf-mischen)). Löschen lassen sich importierte Umsätze nicht. Der nächste Abruf beginnt nach dem letzten Umsatz der Datei.
+- **„Dieses Konto gibt es bei der Bank nicht …“ oder „HTTP 404“:** unter **Einstellungen › Bank** **⋯ › Neu anmelden** und das Konto bei der Bank wieder freigeben. Gibt es das Konto nicht mehr, [stilllegen](bank-konto-entfernen.md#konto-stilllegen).
 
 ### „Negativer Betrag … bei einem Eingang“, nur ein Konto steht
 
@@ -70,8 +79,10 @@ Bei einem Umsatz der Bank widersprechen sich Richtung und Vorzeichen. Damit kein
 
 | Status | Was du tust |
 | --- | --- |
-| Meldung nach dem Abruf, Bank nicht erreichbar | Nichts: Der nächste planmäßige Abruf versucht es wieder. |
-| **Abgelaufen** | Zustimmung abgelaufen oder widerrufen: **Neu anmelden**. |
+| „nicht erreichbar“, „antwortet nicht“ oder „HTTP 5…“ in der Meldung | Nichts: Der nächste planmäßige Abruf versucht es wieder. War es der erste Abruf eines Kontos, wie oben bei „HTTP 408“. |
+| „HTTP 429“ in der Meldung | Nichts: Der nächste planmäßige Abruf versucht es wieder. **Jetzt abrufen** lohnt sich erst nach [etwa sechs Stunden](https://enablebanking.com/docs/faq/#why-am-i-getting-429-response-code-are-there-rate-limits-for-the-api); viele Banken erlauben nur vier Abrufe am Tag, und dieser zählt mit. War es der erste Abruf eines Kontos, nach diesen sechs Stunden wie oben bei „HTTP 408“. |
+| **Abgelaufen** | Zustimmung abgelaufen oder widerrufen: **Neu anmelden**. Scheitert auch das mit „Enable Banking lehnt den Zugang ab“, Application ID und Schlüssel unter **Einstellungen › Bank** [neu eintragen](installation-bankabruf.md#kontoabruf-enable-banking). |
+| **Fehlgeschlagen** an einem Konto | Der Grund steht dabei. Ist er oben genannt, gilt, was dort steht; sonst versucht **Jetzt abrufen** es sofort wieder. |
 | **Fehlgeschlagen** an einer Zeile „kein Konto in Haben“ | Das Verbinden hat nicht geklappt, der Grund steht dabei: **Neu anmelden**. |
 
 Die Zeile „kein Konto in Haben“ verschwindet, sobald ein neuer Versuch bei derselben Bank mit derselben Kontoart gelingt. Scheitert er wieder, ersetzt er sie.

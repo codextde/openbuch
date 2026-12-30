@@ -1,13 +1,4 @@
-import {
-  type Befund,
-  eRechnungAnhaenge,
-  type ERechnungAnsicht,
-  type ERechnungGelesen,
-  pruefeERechnung,
-  PRUEFUNG_FASSUNG,
-  readEInvoice,
-  readEInvoiceXml,
-} from "@haben/dokumente";
+import { type Befund, type ERechnungGelesen, pruefeERechnung, PRUEFUNG_FASSUNG, readEInvoice, readEInvoiceXml, xmlBytes } from "@haben/dokumente";
 import type { AmtlicherBefund } from "@haben/dokumente/amtliche-regeln";
 import { and, eq } from "drizzle-orm";
 import { isReadOnly, withActor } from "../../../db/actor.ts";
@@ -20,7 +11,7 @@ import { pdfAbweichungen } from "./e-rechnung-pdf-abgleich.ts";
 import { amtlicheBefunde, leseERechnung } from "./seiten-prozess.ts";
 
 /*
- * E-Rechnung am Beleg: lesbare Ansicht, Prüfung nach EN 16931 und XRechnung und die Dateien darin. Geprüft wird beim ersten
+ * E-Rechnung am Beleg: Prüfung nach EN 16931 und XRechnung und ihr XML; die Darstellung steht in ../e-rechnung.ts. Geprüft wird beim ersten
  * Öffnen; das Ergebnis steht je Datei und Fassung der Regeln fest, damit man später sieht, was man wusste, als man buchte.
  * Unsere Regeln laufen gleich mit, die amtlichen danach (amtlichPruefen), weil sie Sekunden brauchen. Beide laufen mit
  * Zeitgrenze im eigenen Prozess: Eine Datei von außen darf die App nicht aufhalten.
@@ -32,8 +23,7 @@ type Datei = Pick<typeof schema.documents.$inferSelect, "id" | "sha256" | "mimeT
 
 export interface ERechnungAmBeleg {
   quelle: "zugferd" | "xrechnung";
-  /** null, wenn sich die Datei nicht lesen lässt; warum, steht in den Befunden */
-  ansicht: ERechnungAnsicht | null;
+  ansprechpartner: string | null;
   befunde: Befund[];
   /** Ob die amtlichen Regeln dabei sind; null, wenn sich nichts festhalten lässt (nur Lesen) */
   amtlich: AmtlichStand | null;
@@ -48,7 +38,7 @@ export async function eRechnungXml(doc: Datei): Promise<{ xml: string; quelle: "
 }
 
 const NICHT_GELESEN: ERechnungGelesen = {
-  ansicht: null,
+  ansprechpartner: null,
   befunde: [
     {
       regel: "Umfang",
@@ -68,7 +58,7 @@ const NOCHMAL_NACH_MS = 5 * 60_000;
 /** Zuletzt gelesene Rechnungen nach Prüfsumme, die älteste zuerst */
 const gemerkt = new Map<string, { gelesen: Promise<ERechnungGelesen>; bis: number }>();
 
-/** Ansicht und Befunde aus dem eigenen Prozess; ein Abbruch ergibt NICHT_GELESEN */
+/** Befunde und Ansprechpartner aus dem eigenen Prozess; ein Abbruch ergibt NICHT_GELESEN */
 function gelesen(sha256: string, xml: string): Promise<ERechnungGelesen> {
   const bekannt = gemerkt.get(sha256);
   gemerkt.delete(sha256);
@@ -164,10 +154,10 @@ export async function eRechnungAmBeleg(doc: typeof schema.documents.$inferSelect
   if (!istERechnung(doc)) return null;
   const datei = await eRechnungXml(doc).catch(() => null);
   // Eine XML-Datei in unlesbarer Kodierung ist trotzdem eine kaputte E-Rechnung, ein PDF ohne XML dagegen keine
-  if (!datei) return doc.mimeType === "application/xml" ? { quelle: "xrechnung", ansicht: null, befunde: pruefeERechnung(""), amtlich: null } : null;
+  if (!datei) return doc.mimeType === "application/xml" ? { quelle: "xrechnung", ansprechpartner: null, befunde: pruefeERechnung(""), amtlich: null } : null;
   const { xml, quelle } = datei;
   const neu = await gelesen(doc.sha256, xml);
-  return { quelle, ansicht: neu.ansicht, ...(await befundeZu(doc, neu, quelle)) };
+  return { quelle, ansprechpartner: neu.ansprechpartner, ...(await befundeZu(doc, neu, quelle)) };
 }
 
 async function beleg(id: string): Promise<Datei | null> {
@@ -180,14 +170,5 @@ async function beleg(id: string): Promise<Datei | null> {
 export async function eRechnungXmlDatei(id: string): Promise<{ xml: string; filename: string } | null> {
   const doc = await beleg(id);
   const datei = doc && (await eRechnungXml(doc).catch(() => null));
-  return datei ? { xml: datei.xml, filename: `${doc.filename.replace(/\.(pdf|xml)$/i, "")}.xml` } : null;
-}
-
-/** Ein in der E-Rechnung mitgeschickter Anhang (BG-24) */
-export async function eRechnungAnhang(id: string, platz: number): Promise<{ bytes: Uint8Array; filename: string; mimeType: string } | null> {
-  const doc = await beleg(id);
-  const datei = doc && (await eRechnungXml(doc).catch(() => null));
-  const anhang = datei ? eRechnungAnhaenge(datei.xml)[platz] : undefined;
-  if (!anhang?.content) return null;
-  return { bytes: anhang.content, filename: anhang.filename ?? `Anhang-${platz + 1}`, mimeType: anhang.mimeType ?? "application/octet-stream" };
+  return datei ? { xml: new TextDecoder().decode(xmlBytes(datei.xml)), filename: `${doc.filename.replace(/\.(pdf|xml)$/i, "")}.xml` } : null;
 }

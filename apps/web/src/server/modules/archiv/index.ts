@@ -155,3 +155,4 @@ export { feststellungCsv } from "./feststellung.ts";
 export { archivQuoteWork, confirmArchivQuote, copyArchivQuote, decideArchivQuote, listImportedQuotes } from "./quote-continuation.ts";
 export { withoutSecrets } from "./export-audit.ts";
 export { BOM, csvLine } from "./csv.ts";
+export { archivERechnung, archivERechnungAnhang } from "./e-rechnung.ts";
