@@ -52,11 +52,11 @@ async function ladeToepfe(q: Tx | typeof db = db): Promise<Stand[]> {
     await q.select().from(topfRegeln).orderBy(asc(topfRegeln.ab), asc(topfRegeln.lfd)),
     await q.select().from(topfBewegungen).orderBy(asc(topfBewegungen.datum), asc(topfBewegungen.createdAt)),
   ];
-  return zeilen.flatMap(({ id, name, ziel, kontoId }) => {
+  return zeilen.flatMap(({ id, name, kontoId }) => {
     const eigene = regeln.filter((r) => r.topfId === id);
     const regel = eigene.at(-1);
     const bewegungsListe = bewegungen.filter((b) => b.topfId === id).map(({ id: b, datum, betrag, notiz }) => ({ id: b, datum, betrag, notiz }));
-    return regel ? [{ id, name, ziel, kontoId, regeln: eigene, regel, bewegungen: bewegungsListe, bewegungsListe }] : [];
+    return regel ? [{ id, name, kontoId, regeln: eigene, regel, bewegungen: bewegungsListe, bewegungsListe }] : [];
   });
 }
 
@@ -68,21 +68,30 @@ async function staende(liste: readonly Stand[], q: Tx | typeof db = db) {
   return fuelleToepfe(liste, ab ? await topfEingaenge(ab, q) : []);
 }
 
+interface FreiesGeld {
+  inToepfen: Cents;
+  bestand: Cents | null;
+  frei: Cents | null;
+  /** Namen der Konten, deren Stand OpenBuch nicht kennt; mit ihnen bleiben `bestand` und `frei` offen */
+  ohneStand: string[];
+}
+
 /** Kurz für die Übersicht: Summe der Töpfe und was auf den Geschäftskonten frei bleibt; null ohne Töpfe */
-export async function freiesGeld(heute: string): Promise<{ inToepfen: Cents; bestand: Cents | null; frei: Cents | null } | null> {
+export async function freiesGeld(heute: string): Promise<FreiesGeld | null> {
   const liste = await ladeToepfe();
   if (liste.length === 0) return null;
   const { stand } = await staende(liste);
   return rechneFrei(await kontostaende(heute), stand);
 }
 
-function rechneFrei({ konten }: Awaited<ReturnType<typeof kontostaende>>, stand: ReadonlyMap<string, Cents>) {
+function rechneFrei({ konten, bestandIds }: Awaited<ReturnType<typeof kontostaende>>, stand: ReadonlyMap<string, Cents>): FreiesGeld {
   // Steuer- und Rücklagekonten sind schon beiseitegelegt; eine Kreditkarte steht mit ihrer Schuld darin
-  const staende = konten.filter((k) => k.zweck !== "steuer" && k.zweck !== "ruecklage").flatMap((k) => k.stand ?? []);
+  const zaehlt = konten.filter((k) => k.zweck !== "steuer" && k.zweck !== "ruecklage");
   const inToepfen = [...stand.values()].reduce((s, b) => s + b, 0);
-  // Nennt kein Konto seinen Stand, wäre „frei“ nur der Inhalt der Töpfe mit Minus
-  const bestand = staende.length === 0 ? null : staende.reduce((s, b) => s + b, 0);
-  return { inToepfen, bestand, frei: bestand === null ? null : bestand - inToepfen };
+  // Fehlt ein Stand, wäre die Summe der übrigen falsch: zu klein ohne ein Girokonto, zu groß ohne die Schuld einer Kreditkarte
+  const ohneStand = zaehlt.filter((k) => !bestandIds.includes(k.id)).map((k) => k.name);
+  const bestand = zaehlt.length === 0 || ohneStand.length > 0 ? null : zaehlt.reduce((s, k) => s + k.stand!, 0);
+  return { inToepfen, bestand, frei: bestand === null ? null : bestand - inToepfen, ohneStand };
 }
 
 /** Alles für die Seite „Töpfe“, je Topf seine letzten Zugänge und Bewegungen */
@@ -95,8 +104,8 @@ export async function topfBericht(heute: string) {
   const namen = await umsatzNamen(liste.flatMap((t) => anteile.filter((a) => a.topfId === t.id).slice(-ZULETZT)));
   return {
     ...rechneFrei(konten, stand),
-    toepfe: liste.map(({ id, name, ziel, kontoId, regel, bewegungsListe }) => ({
-      ...{ id, name, ziel, kontoId, regel: { ...regel }, stand: stand.get(id)! },
+    toepfe: liste.map(({ id, name, kontoId, regel, bewegungsListe }) => ({
+      ...{ id, name, ziel: regel.ziel, kontoId, regel: { ...regel }, stand: stand.get(id)! },
       verlauf: [
         ...anteile
           .filter((a) => a.topfId === id)
@@ -136,14 +145,14 @@ async function umsatzNamen(anteile: readonly { umsatzId: string }[]): Promise<Ma
 }
 
 const gleicheRegel = (a: TopfRegel, b: Omit<TopfRegel, "ab">) =>
-  (["art", "satz", "betrag", "aktiv"] as const).every((k) => a[k] === b[k]) &&
+  (["art", "satz", "betrag", "ziel", "aktiv"] as const).every((k) => a[k] === b[k]) &&
   (["konten", "kontakte", "arten"] as const).every((k) => JSON.stringify([...a[k]].sort()) === JSON.stringify([...b[k]].sort()));
 
-/** Legt an oder ändert. Eine geänderte Regel gilt ab heute; was vorher verteilt wurde, bleibt. */
+/** Legt an oder ändert. Eine geänderte Regel, auch ein neues Ziel, gilt ab heute; was vorher verteilt wurde, bleibt. */
 export async function topfSpeichern(actor: string, eingabe: TopfEingabe, heute: string): Promise<string> {
   const { id, name, ziel, kontoId, ab, art, konten, kontakte, arten, aktiv } = topfSchema.parse(eingabe);
   const prozentual = art === "prozent" || art === "netto";
-  const regel = { art, satz: prozentual ? eingabe.satz : null, betrag: art === "betrag" ? eingabe.betrag : null, konten, kontakte, arten, aktiv };
+  const regel = { art, satz: prozentual ? eingabe.satz : null, betrag: art === "betrag" ? eingabe.betrag : null, ziel, konten, kontakte, arten, aktiv };
   if (ab && ab > heute) throw new TopfError("Der Tag, ab dem verteilt wird, liegt in der Zukunft.");
   return withActor(actor, async (tx) => {
     // Hält gleichzeitiges Anlegen auf, damit es bei höchstens 20 bleibt
@@ -152,13 +161,13 @@ export async function topfSpeichern(actor: string, eingabe: TopfEingabe, heute: 
     if (liste.some((t) => t.id !== id && t.name.toLowerCase() === name.toLowerCase())) throw new TopfError(`Einen Topf „${name}“ gibt es schon.`);
     if (!id) {
       if (liste.length >= MAX_TOEPFE) throw new TopfError(`Mehr als ${MAX_TOEPFE} Töpfe gehen nicht.`);
-      const [neu] = await tx.insert(toepfe).values({ name, ziel, kontoId, position: liste.length }).returning({ id: toepfe.id });
+      const [neu] = await tx.insert(toepfe).values({ name, kontoId, position: liste.length }).returning({ id: toepfe.id });
       await tx.insert(topfRegeln).values({ topfId: neu!.id, ab: ab ?? heute, ...regel });
       return neu!.id;
     }
     const alt = liste.find((t) => t.id === id);
     if (!alt) throw new TopfError("Den Topf gibt es nicht mehr.");
-    await tx.update(toepfe).set({ name, ziel, kontoId }).where(eq(toepfe.id, id));
+    await tx.update(toepfe).set({ name, kontoId }).where(eq(toepfe.id, id));
     // Nach einem Beginn in der Zukunft gibt es keine Fassung mit heute; sonst gälte die alte weiter
     if (!gleicheRegel(alt.regel, regel)) await tx.insert(topfRegeln).values({ topfId: id, ab: heute, ...regel });
     return id;

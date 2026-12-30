@@ -25,9 +25,23 @@ describe.skipIf(!testDatabaseUrl)("Eigene Migrationen nacheinander auf einer gef
     sql = postgres(testDatabaseUrl!, { max: 1, onnotice: () => {} });
     await migrate(drizzle(sql), { migrationsFolder: ordner("drizzle") });
     await bestandJeArt(sql, "SKR03");
-    for (const [i] of liste.entries()) await openbuchMigrieren(sql, ordner("drizzle-openbuch"), liste.slice(0, i + 1));
+    for (const [i, name] of liste.entries()) {
+      await openbuchMigrieren(sql, ordner("drizzle-openbuch"), liste.slice(0, i + 1));
+      if (name === "konten_0003_toepfe") {
+        await sql`with t as (insert into openbuch_toepfe (name, ziel) values ('Urlaub', 50000), ('Steuern', null) returning id)
+          insert into openbuch_topf_regeln (topf_id, ab, art) select id, '2026-01-01', 'umsatzsteuer' from t`;
+      }
+    }
   }, 300_000);
   afterAll(() => sql?.end());
+
+  it("ein schon angelegter Topf behält sein Ziel", async () => {
+    const regeln = await sql`select t.name, r.ziel::int from openbuch_topf_regeln r join openbuch_toepfe t on t.id = r.topf_id order by t.name`;
+    expect(regeln.map((r) => [r.name, r.ziel])).toEqual([
+      ["Steuern", null],
+      ["Urlaub", 50_000],
+    ]);
+  });
 
   it("„Kette prüfen“ meldet danach nichts", async () => {
     const { checkIntegrity } = await import("../modules/auswertungen/index.ts");

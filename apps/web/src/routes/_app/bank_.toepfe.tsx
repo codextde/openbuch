@@ -10,6 +10,7 @@ import { BewegungDialog, UeberweisungDialog } from "../../components/toepfe/Topf
 import { TopfDialog } from "../../components/toepfe/TopfDialog.tsx";
 import { TopfKarte } from "../../components/toepfe/TopfKarte.tsx";
 import { eingabeAus, formularAus, LEERER_TOPF, TOPF_VORLAGEN, type TopfFormular, type TopfZeile } from "../../components/toepfe/topf-eingabe.ts";
+import { freiUnbekannt } from "../../lib/freies-geld.ts";
 import { menueGruppe } from "../../lib/menue-gruppe.ts";
 import { tabTitel } from "../../lib/tab-titel.ts";
 import { useAction } from "../../lib/use-action.ts";
@@ -147,7 +148,7 @@ function ToepfePage() {
   );
 }
 
-function Summe({ bestand, inToepfen, frei }: { bestand: number | null; inToepfen: number; frei: number | null }) {
+function Summe({ bestand, inToepfen, frei, ohneStand }: Pick<Awaited<ReturnType<typeof getToepfe>>, "bestand" | "inToepfen" | "frei" | "ohneStand">) {
   return (
     <dl className="card topf-summe" aria-label="Frei verfügbar">
       {bestand !== null && (
@@ -163,7 +164,10 @@ function Summe({ bestand, inToepfen, frei }: { bestand: number | null; inToepfen
       <div>
         <dt className="small muted">Frei verfügbar</dt>
         {frei === null ? (
-          <dd className="topf-unbekannt">Kontostand unbekannt. Trag ihn unter Bank › ⋯ › Name und Zweck ein.</dd>
+          <dd className="topf-unbekannt">
+            {freiUnbekannt(ohneStand)}
+            {ohneStand.length > 0 && ". Trag ihn unter Bank › ⋯ › Name und Zweck ein."}
+          </dd>
         ) : (
           <dd className={frei < 0 ? "betrag-negativ" : undefined}>{formatEuro(frei)}</dd>
         )}

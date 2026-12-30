@@ -3,6 +3,7 @@ import { Link, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { formatDate, formatDateTime } from "../../lib/format.ts";
+import { freiUnbekannt } from "../../lib/freies-geld.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { aktualisiereKonten } from "../../server/functions/uebersicht.ts";
 import { NoticeBanner } from "../NoticeBanner.tsx";
@@ -117,7 +118,9 @@ export function KontenKarte({
           <div className="history-row">
             <div className="karten-zeile">
               <Link to="/bank/toepfe">Frei verfügbar</Link>
-              <span className="small muted">auf den Geschäftskonten, ohne {formatEuro(frei.inToepfen)} in Töpfen</span>
+              <span className="small muted">
+                {frei.frei === null ? freiUnbekannt(frei.ohneStand) : `auf den Geschäftskonten, ohne ${formatEuro(frei.inToepfen)} in Töpfen`}
+              </span>
             </div>
             <span className={frei.frei !== null && frei.frei < 0 ? "amount betrag-negativ" : "amount"}>{frei.frei === null ? "–" : formatEuro(frei.frei)}</span>
           </div>

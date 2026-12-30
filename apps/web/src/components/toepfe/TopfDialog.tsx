@@ -138,7 +138,7 @@ export function TopfDialog({
             </Field>
           </div>
         </EinklappAbschnitt>
-        {f.id && <p className="small muted">Eine neue Regel gilt für Eingänge ab heute; was schon im Topf ist, bleibt.</p>}
+        {f.id && <p className="small muted">Eine neue Regel oder ein neues Ziel gilt für Eingänge ab heute; was schon im Topf ist, bleibt.</p>}
         <NoticeBanner notice={notice} />
         <div className="actions">
           <button type="button" className="btn" disabled={busy} onClick={onClose}>

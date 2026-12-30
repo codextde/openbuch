@@ -18,6 +18,8 @@ export interface TopfRegel {
   art: TopfArt;
   satz: BasisPoints | null;
   betrag: Cents | null;
+  /** Obergrenze; darüber füllt sich der Topf nicht. null = keine */
+  ziel: Cents | null;
   /** Leer = alle */
   konten: readonly string[];
   kontakte: readonly string[];
@@ -30,13 +32,11 @@ export interface Topf {
   id: string;
   /** Älteste zuerst, je Tag die zuletzt gespeicherte hinten */
   regeln: readonly TopfRegel[];
-  /** Obergrenze; darüber füllt sich der Topf nicht. null = keine */
-  ziel: Cents | null;
   /** Von Hand hinein (+) oder heraus (−), auch eine Überweisung aufs Rücklagekonto */
   bewegungen: readonly { datum: string; betrag: Cents }[];
 }
 
-/** Ein Teil eines Bankumsatzes, der Einnahme ist; negativ bei Rücklastschrift und Erstattung an den Kunden */
+/** Ein Teil eines Bankumsatzes, der Einnahme ist, etwa eine von zwei damit bezahlten Rechnungen; negativ bei Rücklastschrift und Erstattung an den Kunden */
 export interface TopfEingang {
   umsatzId: string;
   datum: string;
@@ -60,10 +60,13 @@ const passt = (liste: readonly string[], wert: string | null) => liste.length ==
 
 const regelAm = (topf: Topf, tag: string) => topf.regeln.findLast((r) => r.ab <= tag) ?? null;
 
-function anteil(regel: TopfRegel, { betrag, steuer }: TopfEingang): Cents {
-  if (regel.art === "umsatzsteuer") return steuer;
-  if (regel.art === "betrag") return Math.sign(betrag) * (regel.betrag ?? 0);
-  return roundHalfAwayFromZero(((regel.art === "netto" ? betrag - steuer : betrag) * (regel.satz ?? 0)) / 10_000);
+const summe = (teile: readonly TopfEingang[]): Cents => teile.reduce((s, t) => s + t.betrag, 0);
+
+/** Was die Regel aus den passenden Teilen eines Umsatzes nimmt; der feste Betrag gilt einmal je Umsatz, nicht je Rechnung darin */
+function anteil(regel: TopfRegel, teile: readonly TopfEingang[]): Cents {
+  if (regel.art === "betrag") return Math.sign(summe(teile)) * Math.min(regel.betrag ?? 0, Math.abs(summe(teile)));
+  if (regel.art === "umsatzsteuer") return teile.reduce((s, t) => s + t.steuer, 0);
+  return teile.reduce((s, t) => s + roundHalfAwayFromZero(((regel.art === "netto" ? t.betrag - t.steuer : t.betrag) * (regel.satz ?? 0)) / 10_000), 0);
 }
 
 /**
@@ -73,8 +76,10 @@ function anteil(regel: TopfRegel, { betrag, steuer }: TopfEingang): Cents {
 export function fuelleToepfe(toepfe: readonly Topf[], eingaenge: readonly TopfEingang[]): { stand: Map<string, Cents>; anteile: TopfAnteil[] } {
   const stand = new Map(toepfe.map((t) => [t.id, 0]));
   const anteile: TopfAnteil[] = [];
+  const umsaetze = new Map<string, TopfEingang[]>();
+  for (const e of eingaenge) umsaetze.set(e.umsatzId, [...(umsaetze.get(e.umsatzId) ?? []), e]);
   const ereignisse = [
-    ...eingaenge.map((eingang) => ({ datum: eingang.datum, eingang })),
+    ...[...umsaetze.values()].map((teile) => ({ datum: teile[0]!.datum, teile })),
     ...toepfe.flatMap((topf) => topf.bewegungen.map(({ datum, betrag }) => ({ datum, topf, betrag }))),
     // Am selben Tag erst die Eingänge: Was heute hereinkam, lässt sich heute schon entnehmen
   ].sort((a, b) => a.datum.localeCompare(b.datum) || Number("topf" in a) - Number("topf" in b));
@@ -83,18 +88,19 @@ export function fuelleToepfe(toepfe: readonly Topf[], eingaenge: readonly TopfEi
       stand.set(e.topf.id, Math.max(0, stand.get(e.topf.id)! + e.betrag));
       continue;
     }
-    const uebrig = { betrag: Math.abs(e.eingang.betrag) };
+    const uebrig = { betrag: Math.abs(summe(e.teile)) };
     for (const topf of toepfe) {
       const regel = regelAm(topf, e.datum);
-      if (!regel?.aktiv || !passt(regel.konten, e.eingang.konto) || !passt(regel.kontakte, e.eingang.kontakt) || !passt(regel.arten, e.eingang.art)) continue;
+      if (!regel?.aktiv) continue;
+      const passende = e.teile.filter((t) => passt(regel.konten, t.konto) && passt(regel.kontakte, t.kontakt) && passt(regel.arten, t.art));
       const bisher = stand.get(topf.id)!;
-      const roh = anteil(regel, e.eingang);
+      const roh = anteil(regel, passende);
       const hoehe = Math.min(Math.abs(roh), uebrig.betrag);
-      const betrag = roh >= 0 ? Math.min(hoehe, topf.ziel === null ? hoehe : Math.max(0, topf.ziel - bisher)) : -Math.min(hoehe, bisher);
+      const betrag = roh >= 0 ? Math.min(hoehe, regel.ziel === null ? hoehe : Math.max(0, regel.ziel - bisher)) : -Math.min(hoehe, bisher);
       if (betrag === 0) continue;
       uebrig.betrag -= Math.abs(betrag);
       stand.set(topf.id, bisher + betrag);
-      anteile.push({ topfId: topf.id, umsatzId: e.eingang.umsatzId, datum: e.datum, betrag });
+      anteile.push({ topfId: topf.id, umsatzId: e.teile[0]!.umsatzId, datum: e.datum, betrag });
     }
   }
   return { stand, anteile };

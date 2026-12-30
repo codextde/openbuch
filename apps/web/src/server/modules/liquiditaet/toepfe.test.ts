@@ -20,7 +20,7 @@ describe.skipIf(!testDatabaseUrl)("Töpfe (Postgres)", () => {
     invoices = await import("../rechnungen/index.ts");
     stammdaten = await import("../stammdaten/index.ts");
     toepfe = await import("./toepfe.ts");
-  }, 30_000);
+  }, 120_000);
   afterAll(async () => {
     await sql?.end();
   });
@@ -79,6 +79,70 @@ describe.skipIf(!testDatabaseUrl)("Töpfe (Postgres)", () => {
     expect(await stand()).toEqual({ Alles: 1_190, "Nur Rechnungen": 0 });
   });
 
+  it("zählt einen Verkauf über einen Zahlungsdienstleister nur auf dessen Konto, die Auszahlung auf die Bank nicht noch einmal", async () => {
+    await anlegen({ name: "Alles", art: "prozent", satz: 1_000 as TopfEingabe["satz"] });
+    await umsatz("02.11.26", "Mollie B.V.", 50_000);
+    await umsatz("06.11.26", "Mollie B.V.", 97_500);
+    // Ohne eigenes Konto für Mollie sind die Auszahlungen alles, was OpenBuch von den Verkäufen sieht
+    expect(await stand()).toEqual({ Alles: 14_750 });
+    await sql`with k as (insert into bank_accounts (name, purpose, provider) values ('Mollie', 'zahlungsdienstleister', 'mollie') returning id),
+        i as (insert into bank_imports (bank_account_id, filename, sha256, format, added, skipped) select id, 'm.csv', ${"1".repeat(64)}, 'swan', 3, 0 from k returning id, bank_account_id)
+      insert into bank_transactions (bank_account_id, import_id, booking_date, amount, counterparty_name, purpose, dedup_hash)
+        select bank_account_id, id, tag::date, betrag, name, zweck, zweck from i,
+          (values ('2026-11-04', 100000, 'Kundin', 'Zahlung tr_1'), ('2026-11-04', -2500, 'Mollie', 'Gebühr'), ('2026-11-05', -97500, 'Mollie', 'Auszahlung')) as z(tag, betrag, name, zweck)`;
+    // Die Auszahlung vom 2. liegt vor dem ersten Umsatz auf dem Konto von Mollie und zählt weiter
+    expect(await stand()).toEqual({ Alles: 15_000 });
+  });
+
+  it("erkennt Umbuchungen von einem eigenen Konto auch unter seiner früheren IBAN", async () => {
+    await anlegen({ name: "Alles", art: "prozent", satz: 1_000 as TopfEingabe["satz"] });
+    // Alle Umsätze aus dkbCsv nennen dieselbe IBAN der Gegenseite
+    await umsatz("05.11.26", "Testfirma", 100_000);
+    expect(await stand()).toEqual({ Alles: 10_000 });
+    const [{ iban }] = (await sql`select counterparty_iban as iban from bank_transactions`) as unknown as [{ iban: string }];
+    await sql`with k as (insert into bank_accounts (name, purpose, iban) values ('Zweitkonto', 'geschaeft', 'DE75512108001245126199') returning id)
+      insert into openbuch_konto_ibans (bank_account_id, iban, bis) select id, ${iban}, '2026-10-31' from k`;
+    expect(await stand()).toEqual({ Alles: 0 });
+  });
+
+  it("nimmt den festen Betrag einmal je Eingang und lässt ein neues Ziel Vergangenes nicht ändern", async () => {
+    const contactId = await kunde(stammdaten);
+    const id = await anlegen({ name: "Fest", art: "betrag", betrag: 5_000 as TopfEingabe["betrag"], ziel: 12_000 as TopfEingabe["ziel"] });
+    const rechnung = async (unitPrice: number) => {
+      const entwurf = await invoices.createDraft(ACTOR, {
+        ...{ contactId, issueDate: "2026-11-02", serviceFrom: null, serviceTo: null, paymentTermDays: 14, format: "zugferd", note: "" },
+        lines: [{ description: "Beratung", quantity: 1000, unit: "Std." as const, unitPrice, taxRate: 1900 as const }],
+      });
+      return invoices.finalizeInvoice(ACTOR, entwurf.id, kleinunternehmerStand);
+    };
+    const [a, b] = [await rechnung(10_000), await rechnung(20_000)];
+    const transactionId = await umsatz("10.11.26", "Nordwerk", a.gross + b.gross);
+    for (const { id: invoiceId, gross } of [a, b]) await bank.allocate(ACTOR, { kind: "invoice", transactionId, invoiceId, amount: gross });
+    expect(await stand()).toEqual({ Fest: 5_000 });
+    await umsatz("11.11.26", "Kunde B", 50_000);
+    await umsatz("12.11.26", "Kunde C", 50_000);
+    expect(await stand()).toEqual({ Fest: 12_000 });
+    const speichern = (ziel: number | null) =>
+      toepfe.topfSpeichern(ACTOR, { ...vorgabe, id, name: "Fest", art: "betrag", betrag: 5_000, ziel } as TopfEingabe, HEUTE);
+    await speichern(3_000);
+    expect(await stand()).toEqual({ Fest: 12_000 });
+    await speichern(null);
+    expect(await stand()).toEqual({ Fest: 12_000 });
+    expect((await toepfe.topfBericht(HEUTE)).toepfe[0]).toMatchObject({ ziel: null });
+    await umsatz("20.11.26", "Kunde D", 50_000);
+    expect(await stand()).toEqual({ Fest: 17_000 });
+  });
+
+  it("nennt das Konto ohne Stand, statt mit den übrigen zu rechnen", async () => {
+    await anlegen();
+    await sql`insert into bank_accounts (name, purpose, iban) values ('Girokonto', 'geschaeft', 'DE75512108001245126199'), ('Zweitkonto', 'geschaeft', 'DE02120300000000202051'), ('Rücklage', 'ruecklage', 'DE12500105170648489890')`;
+    await sql`insert into bank_imports (bank_account_id, filename, sha256, format, period_from, period_to, closing_balance, added, skipped)
+      select id, 'stand.xml', ${"0".repeat(64)}, 'camt', '2026-11-19', '2026-11-19', 200000, 1, 0 from bank_accounts where name = 'Girokonto'`;
+    expect(await toepfe.freiesGeld(HEUTE)).toEqual({ inToepfen: 0, bestand: null, frei: null, ohneStand: ["Zweitkonto"] });
+    await sql`delete from bank_accounts where name = 'Zweitkonto'`;
+    expect(await toepfe.freiesGeld(HEUTE)).toEqual({ inToepfen: 0, bestand: 200_000, frei: 200_000, ohneStand: [] });
+  });
+
   it("ändert die Regel erst ab heute, bewegt von Hand und schlägt die Überweisung vor", async () => {
     await umsatz("02.11.26", "Kunde A", 100_000);
     const id = await anlegen({ name: "Urlaub", art: "prozent", satz: 1_000 as TopfEingabe["satz"] });
@@ -94,7 +158,7 @@ describe.skipIf(!testDatabaseUrl)("Töpfe (Postgres)", () => {
     await sql`insert into bank_imports (bank_account_id, filename, sha256, format, period_from, period_to, closing_balance, added, skipped)
       select id, 'stand.xml', ${"0".repeat(64)}, 'camt', '2026-11-21', '2026-11-21', 200000, 1, 0 from bank_accounts limit 1`;
     expect(await toepfe.topfBericht(HEUTE)).toMatchObject({ inToepfen: 40_000, bestand: 200_000, frei: 160_000 });
-    expect(await toepfe.freiesGeld(HEUTE)).toEqual({ inToepfen: 40_000, bestand: 200_000, frei: 160_000 });
+    expect(await toepfe.freiesGeld(HEUTE)).toEqual({ inToepfen: 40_000, bestand: 200_000, frei: 160_000, ohneStand: [] });
 
     await expect(toepfe.topfUeberweisung(id)).rejects.toThrow("eigenes Konto mit IBAN");
     const [konto] = await sql<
