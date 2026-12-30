@@ -261,6 +261,13 @@
       },
       {
         "table": "public.openbuch_aufgaben",
+        "name": "openbuch_aufgaben_audit_zufall",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_aufgaben_audit_zufall BEFORE INSERT OR UPDATE ON public.openbuch_aufgaben FOR EACH ROW EXECUTE FUNCTION public.haben_audit_zufall()",
+        "function": "public.haben_audit_zufall()"
+      },
+      {
+        "table": "public.openbuch_aufgaben",
         "name": "openbuch_aufgaben_no_truncate",
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_aufgaben_no_truncate BEFORE TRUNCATE ON public.openbuch_aufgaben FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
@@ -867,6 +874,13 @@
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_kommentare_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_kommentare FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
         "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_kommentare",
+        "name": "openbuch_kommentare_audit_zufall",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_kommentare_audit_zufall BEFORE INSERT OR UPDATE ON public.openbuch_kommentare FOR EACH ROW EXECUTE FUNCTION public.haben_audit_zufall()",
+        "function": "public.haben_audit_zufall()"
       },
       {
         "table": "public.openbuch_kommentare",
