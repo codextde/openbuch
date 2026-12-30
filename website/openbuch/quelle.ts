@@ -17,8 +17,11 @@ const OHNE = ["gehostet-agb.md", "gehostet-avv.md"];
 /** Seiten über Bau und Planung des Originals: Dort bleibt der Name, und ein Hinweis sagt, wo man ist */
 export const PROJEKT = /^(?:adr\/|agentic-engineering|architektur|entwicklung|mitwirken|regeln-skripte|releases|roadmap)/;
 
+/** Schreibt über das Original und sein Verhältnis zu OpenBuch: Name bleibt, ohne Hinweis */
+const HERKUNFT = "unterschiede-zu-haben.md";
+
 const HINWEIS = `> [!NOTE] Seite aus dem Projekt Haben
-> OpenBuch baut auf [Haben](https://github.com/Speicherstadt/haben) auf. Im Quelltext heißt das Programm weiter so, und auf dieser Seite auch. Was hier zu Abläufen, Terminen und Zuständigen steht, meint das Original; siehe [Unterschiede zu Haben](unterschiede-zu-haben.md).`;
+> OpenBuch baut auf [Haben](https://github.com/Speicherstadt/haben) auf. Im Quelltext heißt das Programm weiter so, und auf dieser Seite auch. Was hier zu Abläufen, Terminen und Zuständigen steht, meint das Original; siehe [Unterschiede zu Haben](${HERKUNFT}).`;
 
 const UEBERSCHRIFT = /^(#{1,6} +)(.+?)(\s*\{[^{}]*\})?\s*$/;
 
@@ -42,6 +45,24 @@ function ankerFesthalten(alt: string, neu: string): string {
     .join("\n");
 }
 
+/** Schließt Sprünge zwischen den Stufen (# und gleich darunter ###): Hilfstechnik liest daraus die Gliederung der Seite */
+function stufenSchliessen(text: string): string {
+  const offen: number[] = [];
+  // let: ob die Zeile in einem Codeblock steht, hängt von allen Zeilen davor ab
+  let imCode = false;
+  return text
+    .split("\n")
+    .map((zeile) => {
+      if (/^\s*(?:```|~~~)/.test(zeile)) imCode = !imCode;
+      const stufe = imCode ? undefined : /^(#{1,6}) /.exec(zeile)?.[1]?.length;
+      if (!stufe || (offen.length === 0 && stufe > 1)) return zeile;
+      while (offen.length > 0 && offen.at(-1)! >= stufe) offen.pop();
+      offen.push(stufe);
+      return zeile.replace(/^#+/, "#".repeat(offen.length));
+    })
+    .join("\n");
+}
+
 /** Hinter die erste Überschrift; im Front Matter ist # ein Kommentar */
 const nachDerUeberschrift = (text: string, kasten: string) =>
   text.replace(/^(---\r?\n[\s\S]*?\n---\r?\n[\s\S]*?)?^(# .+)$/m, (_, davor = "", titel: string) => `${davor}${titel}\n\n${kasten}`);
@@ -53,6 +74,7 @@ export function seiteFuerHilfe(datei: string, roh: string): string {
     return stand.replace(vorher, () => nachher);
   }, roh);
   const text = ersetzt.replaceAll(`](${STARTSEITE}`, "](index.md");
+  if (datei === HERKUNFT) return text;
   if (!PROJEKT.test(datei)) return ankerFesthalten(text, hilfeUmbenennen(text));
   return nachDerUeberschrift(text, datei.startsWith("adr/") ? HINWEIS.replace("(unterschiede", "(../unterschiede") : HINWEIS);
 }
@@ -80,7 +102,7 @@ export function quelleSchreiben(docs: string, ziel: string): void {
   mkdirSync(ziel, { recursive: true });
   const bilder = new Set<string>();
   for (const { quelle, seite } of hilfeSeiten(docs)) {
-    const text = bilderEinsetzen(seiteFuerHilfe(quelle, readFileSync(join(docs, quelle), "utf8")));
+    const text = stufenSchliessen(bilderEinsetzen(seiteFuerHilfe(quelle, readFileSync(join(docs, quelle), "utf8"))));
     mkdirSync(dirname(join(ziel, seite)), { recursive: true });
     writeFileSync(join(ziel, seite), text);
     for (const [, bild] of text.matchAll(/(?:src="|\]\()([\w-]+\.png)/g)) bilder.add(bild!);

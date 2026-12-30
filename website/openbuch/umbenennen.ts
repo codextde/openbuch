@@ -21,6 +21,8 @@ const BLEIBT: readonly RegExp[] = [
   /\bHaben(?= (?:Cloud|AT|by Tristan Teufel|für Mein ELSTER)\b)/g,
   /\[Haben\](?=\(https:\/\/github\.com\/Speicherstadt\/haben\))/g,
   /„Roadmap Haben“/g,
+  /\b(?:Nummer|Fassung) von Haben\b/g,
+  /\bUnterschiede (?:zu|zwischen OpenBuch und) Haben\b/g,
   // Dateinamen der Jahresarchive, sie bleiben mit Haben lesbar
   /\bHaben-(?=<Jahr>|\*\.zip|\d{4}\b)/g,
 ];

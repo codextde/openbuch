@@ -52,3 +52,36 @@
 .sidebar-content .top-level > li > details > summary .caret {
   opacity: 1;
 }
+
+/* Checklisten: das Kästchen ist schon das Zeichen */
+.sl-markdown-content .task-list-item {
+  list-style: none;
+}
+
+.hilfe-kaestchen {
+  display: inline-block;
+  width: 0.875em;
+  height: 0.875em;
+  margin-inline: -1.625em 0.75em;
+  border: 1px solid var(--sl-color-gray-3);
+  border-radius: 0.1875em;
+  vertical-align: -0.0625em;
+}
+
+/* Name des Suchknopfs (packen.ts), am Handy nur für Hilfstechnik */
+@media (max-width: 49.99rem) {
+  .hilfe-suchtext {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* Aufnahmen der App haben dieselbe helle Fläche wie die Seite: ein Rand trennt beides */
+.sl-markdown-content img[src*="screenshot-"] {
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 0.75rem;
+}
