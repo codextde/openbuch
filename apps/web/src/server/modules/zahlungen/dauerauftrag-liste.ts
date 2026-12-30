@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import type { FintsDauerauftrag } from "@haben/import";
+import { jeFirma } from "../../firmen/kontext.ts";
 
 /*
  * Die zuletzt geholten Daueraufträge, je Person und Konto nur im Speicher. Der Browser bekommt je Dauerauftrag eine Referenz:
@@ -20,11 +21,7 @@ interface Liste {
 }
 
 const LEBENSDAUER_MS = 60 * 60 * 1000;
-/** Auf globalThis wie die Vorgänge des Abrufs (bank/fints-vorgang.ts) */
-const KEY = Symbol.for("haben.dauerauftraege");
-const store = globalThis as { [KEY]?: Map<string, Liste> };
-store[KEY] ??= new Map();
-const listen = store[KEY];
+const listen = jeFirma(() => new Map<string, Liste>());
 
 const schluessel = (actor: string, bankAccountId: string) => `${actor} ${bankAccountId}`;
 

@@ -4,6 +4,7 @@ import type { Key } from "@speicherstadt/secrets";
 import { sql } from "drizzle-orm";
 import { APP_RUNNING_LOCK } from "../../db/app-lock.ts";
 import { db } from "../../db/index.ts";
+import { aktuelleFirma, HAUPTFIRMA, inFirma } from "../../firmen/kontext.ts";
 import { secretsAusDateien } from "../../secret-dateien.ts";
 import { currentStorage, type FileStorage, type Speichereintrag, storageWith } from "../../storage.ts";
 import { belegVerschluesselung, speicherSchluessel } from "../../storage-verschluesselung.ts";
@@ -116,18 +117,24 @@ export async function dateienUmstellen(): Promise<0 | 1> {
     console.error(alle.message);
     return 1;
   }
-  return db.transaction(async (tx) => {
-    const [sperre] = await tx.execute<{ frei: boolean }>(sql`select pg_try_advisory_xact_lock(${APP_RUNNING_LOCK}) as frei`);
-    if (!sperre?.frei) {
-      console.error("Haben läuft noch. Bitte die Anwendung zuerst stoppen. Nichts umgestellt.");
-      return 1;
-    }
-    // Zuerst, damit kein Teil im alten Schema liegen bleibt, auch nach einem Abbruch hinter der letzten Belegdatei
-    console.log(`Unfertige Uploads verworfen: ${await uploadsVerwerfen()}`);
-    if (alle.length === 0) {
-      console.log("Nichts umzustellen: Die Belegdateien passen schon zu STORAGE_ENCRYPTION_KEY.");
-      return 0;
-    }
-    return umstellen(alle, ziel);
-  });
+  const firma = aktuelleFirma();
+  // Die Sperre der laufenden App hält die Datenbank der ersten Firma, für alle
+  return inFirma(HAUPTFIRMA, () =>
+    db.transaction(async (tx) => {
+      const [sperre] = await tx.execute<{ frei: boolean }>(sql`select pg_try_advisory_xact_lock(${APP_RUNNING_LOCK}) as frei`);
+      if (!sperre?.frei) {
+        console.error("Haben läuft noch. Bitte die Anwendung zuerst stoppen. Nichts umgestellt.");
+        return 1;
+      }
+      return inFirma(firma, async () => {
+        // Zuerst, damit kein Teil im alten Schema liegen bleibt, auch nach einem Abbruch hinter der letzten Belegdatei
+        console.log(`Unfertige Uploads verworfen: ${await uploadsVerwerfen()}`);
+        if (alle.length === 0) {
+          console.log("Nichts umzustellen: Die Belegdateien passen schon zu STORAGE_ENCRYPTION_KEY.");
+          return 0;
+        }
+        return umstellen(alle, ziel);
+      });
+    }),
+  );
 }

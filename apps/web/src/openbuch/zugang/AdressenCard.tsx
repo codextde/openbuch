@@ -67,11 +67,21 @@ export function AdressenCard({ data }: { data: Data }) {
           </button>
         )}
       </Zeile>
-      <p className="small muted" style={{ margin: 0, maxWidth: 760 }}>
-        {data.post
-          ? "Meldet sich ein neues Gerät an oder ändert sich an deinem Zugang etwas, bekommst du eine E-Mail."
-          : "Zum Ändern und für Sicherheitshinweise braucht OpenBuch einen E-Mail-Versand. Ein Inhaber richtet ihn unter Einstellungen › E-Mail ein."}
-      </p>
+      {!data.post && data.mehrere ? (
+        <div className="banner banner-info">
+          <span>
+            „Passwort vergessen?“ erreicht dich gerade nicht, auch nicht über eine zweite Adresse. Dein Zugang gilt in mehreren Firmen, und keine davon soll
+            solche E-Mails in ihrem Postausgang lesen können; ein eigener Versand der Installation fehlt noch. Mit einem <a href="#passkey-heading">Passkey</a>{" "}
+            kommst du auch ohne Passwort hinein, am besten mit zweien auf verschiedenen Geräten.
+          </span>
+        </div>
+      ) : (
+        <p className="small muted" style={{ margin: 0, maxWidth: 760 }}>
+          {data.post
+            ? "Meldet sich ein neues Gerät an oder ändert sich an deinem Zugang etwas, bekommst du eine E-Mail."
+            : "Zum Ändern und für Sicherheitshinweise braucht OpenBuch einen E-Mail-Versand. Ein Inhaber richtet ihn unter Einstellungen › E-Mail ein."}
+        </p>
+      )}
       {aendert && (
         <AdresseDialog
           art={aendert}

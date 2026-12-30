@@ -3,6 +3,8 @@ import { tabTitel } from "../lib/tab-titel.ts";
 import { HeadContent, Outlet, Scripts, createRootRoute, useRouter } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import { istPortalPfad } from "../lib/portal-pfad.ts";
+import { FirmenPfad } from "../openbuch/firmen/pfad-kontext.ts";
+import { firmenPfad, mitFirmenpfad } from "../openbuch/firmen/pfad.ts";
 import { syncThemeColor, THEME_SCRIPT } from "../lib/theme.ts";
 import { NAV_SCRIPT } from "../lib/nav-rail.ts";
 import { PRIVAT_SCRIPT } from "../lib/privatmodus.ts";
@@ -12,6 +14,13 @@ import markenStile from "../styles/marke.css?url";
 import openbuchStile from "../styles/openbuch.css?url";
 import zeitleisteStile from "../styles/openbuch-zeitleiste.css?url";
 import styles from "../styles.css?url";
+
+/** Mit mehreren Firmen ist jede eine eigene App und nennt ihren Namen nur, wer hinein darf: Dafür braucht der Abruf die Sitzung */
+const manifestLink = () => ({
+  rel: "manifest",
+  href: mitFirmenpfad("/manifest.webmanifest"),
+  ...(firmenPfad() ? { crossOrigin: "use-credentials" as const } : {}),
+});
 
 export const Route = createRootRoute({
   head: () => {
@@ -28,7 +37,7 @@ export const Route = createRootRoute({
       ],
       links: [
         { rel: "icon", href: symbol ?? "/favicon.svg", type: "image/svg+xml" },
-        { rel: "manifest", href: "/manifest.webmanifest" },
+        manifestLink(),
         { rel: "apple-touch-icon", href: icon ?? maskierbar ?? "/apple-touch-icon.png" },
         // Der Viewer der Belegansicht (#2155) vor den eigenen Regeln: styles.css färbt ihn ein
         { rel: "stylesheet", href: pdfViewerStyles },
@@ -56,7 +65,8 @@ function Document({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.documentElement.dataset.bereit = "1";
     // Kunden im Portal installieren nichts und bekommen keinen Service Worker
-    if ("serviceWorker" in navigator && !istPortalPfad(location.pathname)) void navigator.serviceWorker.register("/sw.js").catch(() => {});
+    if ("serviceWorker" in navigator && !istPortalPfad(location.pathname.slice(firmenPfad().length)))
+      void navigator.serviceWorker.register("/sw.js").catch(() => {});
   }, []);
   useEffect(syncThemeColor, []);
   return (
@@ -69,7 +79,7 @@ function Document({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body>
-        {children}
+        <FirmenPfad value={firmenPfad()}>{children}</FirmenPfad>
         <Scripts />
       </body>
     </html>

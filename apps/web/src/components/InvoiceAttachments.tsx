@@ -33,7 +33,7 @@ const KINDS = {
   rechnung: {
     heading: "Anhänge",
     empty: "Keine zusätzlichen Anhänge.",
-    href: "/api/rechnungsanhang",
+    datei: "rechnungsanhang",
     removeHint: ENTWURF_ENTFERNEN,
     examples: "Etwa Lieferscheine, Stundenzettel oder Leistungsnachweise",
     lockHint:
@@ -42,7 +42,7 @@ const KINDS = {
   angebot: {
     heading: "Anhänge",
     empty: "Keine zusätzlichen Anhänge.",
-    href: "/api/angebotsanhang",
+    datei: "angebotsanhang",
     owner: "diesem Angebot",
     removeHint: ENTWURF_ENTFERNEN,
     examples: "Etwa AGB, Widerrufsbelehrung oder eine Leistungsbeschreibung",
@@ -52,7 +52,7 @@ const KINDS = {
   vorlage: {
     heading: "Anhänge an jeder Rechnung",
     empty: "Keine Anhänge für jede Rechnung.",
-    href: "/api/vorlagenanhang",
+    datei: "vorlagenanhang",
     owner: "dieser Vorlage",
     removeHint: VORLAGE_ENTFERNEN,
     examples: "Etwa AGB oder eine Leistungsbeschreibung",
@@ -62,7 +62,7 @@ const KINDS = {
   "vorlage-naechste": {
     heading: "Anhänge an der nächsten Rechnung",
     empty: "Keine Anhänge für die nächste Rechnung.",
-    href: "/api/vorlagenanhang",
+    datei: "vorlagenanhang",
     owner: "dieser Vorlage",
     removeHint: VORLAGE_ENTFERNEN,
     examples: "Etwa der Leistungsnachweis des Monats",
@@ -73,7 +73,7 @@ const KINDS = {
   standard: {
     heading: "Standardanhänge für Angebote",
     empty: "Keine Standardanhänge.",
-    href: "/api/standardanhang",
+    datei: "standardanhang",
     owner: "den Standardanhängen",
     removeHint: "Neue Angebote bekommen die Datei dann nicht mehr. Bestehende Angebote behalten sie.",
     examples: "Etwa AGB oder Widerrufsbelehrung",
@@ -194,7 +194,15 @@ export function InvoiceAttachments({
       >
         <p>{text.removeHint}</p>
       </ConfirmDialog>
-      <AnhangListe label={text.heading} attachments={attachments} href={text.href} empty={text.empty} editable={editable} busy={busy} onRemove={setRemoving} />
+      <AnhangListe
+        label={text.heading}
+        attachments={attachments}
+        href={`/api/${text.datei}`}
+        empty={text.empty}
+        editable={editable}
+        busy={busy}
+        onRemove={setRemoving}
+      />
       <AttachmentFooter
         editable={editable}
         canAdd={canAdd}

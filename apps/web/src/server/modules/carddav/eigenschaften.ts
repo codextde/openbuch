@@ -1,3 +1,4 @@
+import { firmenPfad } from "../../firmen/kontext.ts";
 import { BASIS, type Adressbuch, type Karte } from "./adressbuch.ts";
 import { CALENDARSERVER, CARDDAV, clark, DAV, escapeXml, ist, kind, type Antwort, type XmlElement } from "./dav-xml.ts";
 
@@ -11,7 +12,10 @@ export const SYNC_PREFIX = "https://haben.app/ns/sync/";
 
 export const syncToken = (buch: Adressbuch) => `${SYNC_PREFIX}${buch.stand}`;
 
-const href = (pfad: string) => `<D:href>${escapeXml(pfad)}</D:href>`;
+/** Wie die App das Adressbuch erreicht: mit mehreren Firmen steht deren Anfang davor. Innen, auch im Stand, bleiben die Pfade ohne ihn */
+export const vonAussen = (pfad: string) => firmenPfad() + pfad;
+
+const href = (pfad: string) => `<D:href>${escapeXml(vonAussen(pfad))}</D:href>`;
 
 /** Nur lesen: ein leerer privilege-set ließe manche Apps gar nicht zugreifen */
 const NUR_LESEN = "<D:privilege><D:read/></D:privilege>";

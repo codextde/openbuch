@@ -20,10 +20,10 @@ import { vertrauenBeenden } from "./vertrauter-browser.ts";
  * Neuer Link; ein offener derselben Art gilt danach nicht mehr. Nur „email-zurueck“ bleibt: Sonst nähme eine zweite Änderung
  * der ersten Adresse den Weg zurück. Das Token kommt nur in dieser Antwort vor
  */
-export async function neuerKontoLink(tx: Tx, userId: string, art: KontoLinkArt, email: string, minuten: number): Promise<string> {
+export async function neuerKontoLink(tx: Tx, userId: string, art: KontoLinkArt, email: string, minuten: number, mitlesbar = false): Promise<string> {
   const token = randomBytes(32).toString("base64url");
   if (art !== "email-zurueck") await verfallenLassen(tx, userId, art);
-  await tx.insert(links).values({ tokenHash: invitationHash(token), userId, art, email, ablaufAt: sql`now() + ${`${minuten} minutes`}::interval` });
+  await tx.insert(links).values({ tokenHash: invitationHash(token), userId, art, email, mitlesbar, ablaufAt: sql`now() + ${`${minuten} minutes`}::interval` });
   return token;
 }
 

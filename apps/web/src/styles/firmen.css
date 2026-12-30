@@ -1,0 +1,27 @@
+/* Seiten ohne Firma (/firmen): Überblick über alle Firmen und „Neue Firma“ */
+.firmen-seite { box-sizing: border-box; max-width: 1200px; margin: 0 auto; padding: 24px 16px 40px; display: flex; flex-direction: column; gap: 24px; }
+.firmen-seite p { margin: 0; overflow-wrap: anywhere; }
+.firmen-seite h3 { margin: 0 0 8px; font-size: 14px; }
+.firmen-seite > form { max-width: 720px; }
+.firmen-kopf, .firmen-titel { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.firmen-kopf .brand, .firmen-kopf .brand:hover { color: var(--ink); padding: 0; flex: none; }
+.firmen-titel h1 { margin: 0; }
+.firmen-titel .actions, .firmen-kopf .actions { align-items: center; margin: 0; }
+
+.firmen-karten { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; align-items: stretch; }
+.firmen-karten:empty { display: none; }
+.firmen-karte { display: flex; flex-direction: column; gap: 16px; }
+.firmen-karte > .actions { margin-top: auto; }
+.firmen-karte-kopf { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.firmen-karte-kopf h2 { margin: 0; font-size: 18px; overflow-wrap: anywhere; }
+.firmen-kachel { flex: none; width: 36px; height: 36px; font-size: 18px; background: var(--nav); color: var(--nav-ink-strong); }
+.firmen-konto { display: contents; }
+
+.firmen-liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.firmen-liste .small { white-space: nowrap; }
+.firmen-verwalten li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+
+.firmen-name { display: flex; align-items: center; gap: 8px; }
+.firmen-name input { flex: 1; min-width: 0; }
+.firmen-farben { max-width: 420px; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (min-width: 640px) { .firmen-farben { grid-template-columns: repeat(10, minmax(0, 1fr)); } }

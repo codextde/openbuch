@@ -17,7 +17,10 @@ const HILFE = `Aufruf: haben status [--json]
         haben dateien-aufraeumen [--loeschen]
         haben dateien-umstellen       Belegdateien nach STORAGE_ENCRYPTION_KEY umstellen, bei angehaltener App
         haben eric pruefen [--json]   ERiC, Plugin und Hersteller-ID prüfen, ohne Zertifikat und ohne Sendung
-        haben export <verzeichnis> [--jahr JJJJ]   Jahresarchive aller oder einzelner Jahre schreiben`;
+        haben export <verzeichnis> [--jahr JJJJ]   Jahresarchive aller oder einzelner Jahre schreiben
+
+Mehrere Firmen: HABEN_FIRMA=<Kürzel> wählt die Firma für status, kennzeichen und export; ohne Angabe gilt bei status und
+kennzeichen die erste. Die Befehle für Dateien laufen für jede.`;
 
 /** Befehle aus einem oder mehr Wörtern; ob sie --json kennen */
 const BEFEHLE: Record<string, { json: boolean }> = {
@@ -62,8 +65,11 @@ if (args?.hilfe) {
 } else if (args?.befehl === "status") {
   // Erst hier: Die Datenbank prüft beim Laden die Umgebung, Hilfe und Aufruffehler gehen auch ohne
   const { closeDatabase } = await import("../../db/index.ts");
+  const { firmaDesBefehls } = await import("../../firmen/verzeichnis.ts");
+  const { HAUPTFIRMA } = await import("../../firmen/kontext.ts");
   const { betriebsStatus, statusAlsText } = await import("./status.ts");
   try {
+    await firmaDesBefehls(process.env.HABEN_FIRMA, HAUPTFIRMA);
     const status = await betriebsStatus();
     console.log(args.json ? JSON.stringify(status) : statusAlsText(status));
   } catch (error) {
@@ -73,8 +79,11 @@ if (args?.hilfe) {
   }
 } else if (args?.befehl === "kennzeichen") {
   const { closeDatabase } = await import("../../db/index.ts");
+  const { firmaDesBefehls } = await import("../../firmen/verzeichnis.ts");
+  const { HAUPTFIRMA } = await import("../../firmen/kontext.ts");
   const { kennzeichenAusgeben } = await import("./kennzeichen.ts");
   try {
+    await firmaDesBefehls(process.env.HABEN_FIRMA, HAUPTFIRMA);
     process.exitCode = await kennzeichenAusgeben(process.stdout, (text) => console.error(text));
   } catch (error) {
     datenbankFehler("Das Logo konnte nicht gelesen werden", error);
@@ -83,9 +92,10 @@ if (args?.hilfe) {
   }
 } else if (args?.befehl === "dateien-aufraeumen") {
   const { closeDatabase } = await import("../../db/index.ts");
+  const { jedeFirmaDesBefehls } = await import("../../firmen/verzeichnis.ts");
   const { dateienAufraeumen } = await import("./dateien-aufraeumen.ts");
   try {
-    process.exitCode = await dateienAufraeumen(args.loeschen);
+    process.exitCode = await jedeFirmaDesBefehls(() => dateienAufraeumen(args.loeschen));
   } catch (error) {
     datenbankFehler("Aufräumen abgebrochen. Prüfe den Zugriff auf den Dokumentenspeicher", error);
   } finally {
@@ -93,9 +103,10 @@ if (args?.hilfe) {
   }
 } else if (args?.befehl === "dateien-umstellen") {
   const { closeDatabase } = await import("../../db/index.ts");
+  const { jedeFirmaDesBefehls } = await import("../../firmen/verzeichnis.ts");
   const { dateienUmstellen } = await import("./dateien-umstellen.ts");
   try {
-    process.exitCode = await dateienUmstellen();
+    process.exitCode = await jedeFirmaDesBefehls(dateienUmstellen);
   } catch (error) {
     datenbankFehler("Umstellen abgebrochen; ein neuer Lauf macht weiter. Prüfe den Zugriff auf den Dokumentenspeicher", error);
   } finally {

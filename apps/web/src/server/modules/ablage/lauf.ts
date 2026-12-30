@@ -2,6 +2,7 @@ import { companyFilename, type Seller } from "@haben/dokumente";
 import { and, asc, eq, gte, isNotNull, isNull, lt, or, sql, type SQL } from "drizzle-orm";
 import { invoiceTitle } from "../../../lib/invoice.ts";
 import { db, schema } from "../../db/index.ts";
+import { jeFirma } from "../../firmen/kontext.ts";
 import { eingaengeUebertragen, fehlgeschlageneEingaenge, offeneEingaenge } from "./eingang.ts";
 import { archiveTargetSummary, loadArchiveTarget, zielGilt, type ArchiveTarget } from "./einstellungen.ts";
 import { MAX_VERSUCHE, schonAlsEingang, speichern, weitergeben, type AblageErgebnis, type Auswahl } from "./protokoll.ts";
@@ -104,8 +105,11 @@ async function kandidaten(target: ArchiveTarget, auswahl: Auswahl): Promise<Kand
   return rows.flatMap(({ number, buyer, ...row }) => (number ? [{ ...row, number, buyer: buyer && { name: buyer.name } }] : []));
 }
 
-/** Ein Lauf auf einmal, ob stündlich, nach dem Festschreiben oder von Hand; ein zweiter wartet auf ihn */
-let laufend: Promise<AblageErgebnis> | null = null;
+/**
+ * `laufend`: ein Lauf auf einmal, ob stündlich, nach dem Festschreiben oder von Hand; ein zweiter wartet auf ihn.
+ * `vorgemerkt`: ein Anstoß, der noch nicht begonnen hat; weitere braucht es dann nicht.
+ */
+const stand = jeFirma((): { laufend: Promise<AblageErgebnis> | null; vorgemerkt: boolean } => ({ laufend: null, vorgemerkt: false }));
 
 async function lauf(actor: string, auswahl: Auswahl): Promise<AblageErgebnis> {
   const target = await loadArchiveTarget();
@@ -143,19 +147,15 @@ async function rechnungenUebertragen(actor: string, target: ArchiveTarget, auswa
   }
 }
 
-/** Ein Anstoß ist vorgemerkt und hat noch nicht begonnen; weitere braucht es dann nicht */
-// let: Merker zwischen Anstoß und Beginn des Laufs
-let vorgemerkt = false;
-
 /** Läuft schon ein Lauf, wartet der Aufruf auf ihn und startet danach einen eigenen, damit nichts doppelt geht. */
 async function nacheinander(actor: string, auswahl: Auswahl): Promise<AblageErgebnis> {
-  while (laufend) await laufend.catch(() => {});
-  if (auswahl === "neu") vorgemerkt = false;
-  laufend = lauf(actor, auswahl);
+  while (stand.laufend) await stand.laufend.catch(() => {});
+  if (auswahl === "neu") stand.vorgemerkt = false;
+  stand.laufend = lauf(actor, auswahl);
   try {
-    return await laufend;
+    return await stand.laufend;
   } finally {
-    laufend = null;
+    stand.laufend = null;
   }
 }
 
@@ -176,8 +176,8 @@ export async function runDueArchiveDeliveries(): Promise<AblageErgebnis | null> 
  * Dokument. Nur noch nie Versuchtes: Sonst verbrauchten viele Uploads nacheinander die Versuche eines Fehlschlags.
  */
 export function deliverSoon(): void {
-  if (vorgemerkt) return;
-  vorgemerkt = true;
+  if (stand.vorgemerkt) return;
+  stand.vorgemerkt = true;
   void nacheinander(ABLAGE_ACTOR, "neu").catch((error: unknown) => console.error("Ablage im Archiv", error));
 }
 

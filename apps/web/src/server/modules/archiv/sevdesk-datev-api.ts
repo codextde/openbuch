@@ -1,5 +1,6 @@
 import { SevdeskApiError } from "@haben/import";
 import type { SevdeskExportProgress } from "../../db/schema.ts";
+import { jeFirma } from "../../firmen/kontext.ts";
 import { analyseSevdeskExport, SevdeskExportError } from "./sevdesk-export.ts";
 import { sevdeskClient } from "./sevdesk-zugang.ts";
 
@@ -18,7 +19,7 @@ const PAUSE_MS = 2000;
  * Angenommene Aufträge je Geschäftsjahr: Scheitert danach Fortschritt oder Download, setzt ein neuer Versuch denselben
  * Auftrag fort, statt in sevDesk einen zweiten anzulegen. Nur im Prozess; nach einem Tag gilt ein Auftrag als verbraucht.
  */
-const auftraege = new Map<number, { jobId: string; seit: number }>();
+const auftraege = jeFirma(() => new Map<number, { jobId: string; seit: number }>());
 const AUFTRAG_GILT_MS = 24 * 60 * 60 * 1000;
 
 const HAND = "Lade den Export stattdessen von Hand hoch (Steuern › Mein Steuerberater in sevDesk).";

@@ -10,7 +10,7 @@ import { NICHT_ANGEMELDET } from "../lib/anmeldestatus.ts";
 import { RECHT_FEHLT } from "../openbuch/rechte/freigabe.ts";
 import { fuerFunktion } from "./rechte/konto.ts";
 import { mitSicht, sichtVon } from "./rechte/sicht.ts";
-import { sessionUser, type Zugriff } from "./rollen.ts";
+import { angemeldetePerson, sessionUser, type Zugriff } from "./rollen.ts";
 import { ssoSitzungAbgelaufen } from "./sso-policy.ts";
 
 class UnauthorizedError extends Error {}
@@ -85,3 +85,19 @@ export const verkaufMiddleware = withAccess("verkauf");
 
 /** Wie `readMiddleware`, dazu „vertrieb“: nur GET. Der Handler muss Zahlungsdaten für „vertrieb“ selbst weglassen. */
 export const verkaufLesenMiddleware = withAccess("verkauf-lesen");
+
+/** Für die Seiten ohne Firma (functions/firmen.ts): Angemeldet genügt, die Rechte je Firma prüft der Handler in deren Datenbank */
+export const firmenMiddleware = createMiddleware({ type: "function" }).server(({ next, method }) =>
+  withLogComponent("server", async () => {
+    try {
+      const person = await angemeldetePerson(getRequestHeaders());
+      if (!person) throw new UnauthorizedError();
+      const gesperrt = nurLeseHinweis() !== null;
+      if (gesperrt && method !== "GET") throw new ReadOnlyError();
+      const run = () => next({ context: { person } });
+      return await (gesperrt ? runReadOnly(run) : run());
+    } catch (error) {
+      throw toClientError(error);
+    }
+  }),
+);

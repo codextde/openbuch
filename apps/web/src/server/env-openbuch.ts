@@ -4,5 +4,6 @@ export const testEinstellungen = <A, S>(adresse: A, schalter: S) => ({
   SUMUP_API_URL: adresse,
   GOCARDLESS_API_URL: adresse,
   QONTO_API_URL: adresse,
+  MAILPOSTFACH_URL: adresse,
   FINTS_LOKALE_TESTBANK: schalter,
 });

@@ -17,6 +17,7 @@ const HILFE = `Aufruf: haben export <verzeichnis> [--jahr JJJJ]
 Schreibt für jedes Jahr mit Daten das Jahresarchiv Haben-<Jahr>-<Datum>.zip in das Verzeichnis, dazu PRUEFSUMMEN.txt.
 Mit --jahr nur dieses Jahr (0001 bis 9998); mehrfach möglich. Ohne --jahr schreibt der Befehl nur Jahre von 2000 bis 2100;
 andere Jahre mit Daten nennt er. Das Verzeichnis muss es schon geben.
+Bei mehreren Firmen wählt HABEN_FIRMA=<Kürzel> die Firma.
 Die Archive sind nicht verschlüsselt. Doku: https://haben.app/installation-fuer-andere.html#alle-jahre-exportieren`;
 
 /** So viele fehlende Dateien nennt die Konsole je Jahr; die ganze Liste steht in FEHLER.txt */
@@ -68,6 +69,7 @@ function melden(ergebnis: JahresErgebnis): void {
 async function exportieren({ verzeichnis, jahre }: { verzeichnis: string; jahre: number[] | undefined }): Promise<0 | 1> {
   // Erst hier: Die Datenbank prüft beim Laden die Umgebung, Hilfe und Aufruffehler gehen auch ohne
   const { closeDatabase } = await import("../../db/index.ts");
+  const { firmaDesBefehls } = await import("../../firmen/verzeichnis.ts");
   const { SUMMEN_DATEI, vollexport, vorlaeufigeEntfernen } = await import("./vollexport.ts");
   for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"] as const)
     process.once(signal, () => {
@@ -76,6 +78,7 @@ async function exportieren({ verzeichnis, jahre }: { verzeichnis: string; jahre:
       process.exit(1);
     });
   try {
+    await firmaDesBefehls(process.env.HABEN_FIRMA);
     const ergebnisse = await vollexport({ verzeichnis, jahre, melden });
     const gescheitert = ergebnisse.filter((e) => "fehler" in e).length;
     if (gescheitert > 0) {

@@ -6,7 +6,7 @@ import { formatDate } from "../../lib/format.ts";
 import { suggestPasskeyName } from "../../lib/passkey-name.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { type holeBenachrichtigungen, probiereGeraete, schalteGeraetAus, schalteGeraetEin } from "../../server/functions/benachrichtigungen.ts";
-import { aktuellesAbo, hashVon, istAppleMobil, kannMitteilungen, meldeGeraetAb, meldeGeraetAn, merkePerson } from "./geraet.ts";
+import { aktuellesAbo, hashVon, istAppleMobil, kannMitteilungen, meldeGeraetAn, merkePerson, schalteHierAus } from "./geraet.ts";
 
 type Push = Awaited<ReturnType<typeof holeBenachrichtigungen>>["push"];
 
@@ -39,7 +39,7 @@ export function GeraetKarte({ push: { schluessel, geraete } }: { push: Push }) {
     void run(async () => {
       const abo = await meldeGeraetAn(schluessel);
       if (abo) {
-        const { person } = await ein({ data: { abo: { ...abo, geraet: suggestPasskeyName() }, fuer: null } });
+        const { person } = await ein({ data: { abo: { ...abo, geraet: suggestPasskeyName() }, fuer: null, wo: "hier" } });
         if (person) merkePerson(person);
       }
       await neuLaden();
@@ -47,7 +47,7 @@ export function GeraetKarte({ push: { schluessel, geraete } }: { push: Push }) {
     });
   const ausschalten = (id: string) =>
     void run(async () => {
-      if (id === dieses?.id) await meldeGeraetAb();
+      if (id === dieses?.id) await schalteHierAus();
       await aus({ data: { id } });
       await neuLaden();
     });

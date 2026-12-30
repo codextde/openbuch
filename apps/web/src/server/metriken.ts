@@ -1,4 +1,5 @@
 import { type MetricsSnapshot, renderMetrics } from "@haben/core";
+import { alleFirmen, firmenGlobal, inFirma } from "./firmen/kontext.ts";
 
 /*
  * Zähler für /api/metrics (#1858): Läufe der Hintergrundjobs und ELSTER-Übermittlungen seit dem Start des Prozesses.
@@ -67,14 +68,14 @@ interface Stand {
 
 /** Auf globalThis wie der Scheduler: Plugin und Route teilen sich so denselben Stand, auch nach einem Neuladen im Entwicklungsserver */
 function stand(): Stand {
-  const g = globalThis as { __habenMetriken?: Stand };
+  const g = firmenGlobal() as { __habenMetriken?: Stand };
   g.__habenMetriken ??= { jobs: new Map(), elster: new Map() };
   return g.__habenMetriken;
 }
 
 /** Nur für Tests */
 export function resetMetrics(): void {
-  delete (globalThis as { __habenMetriken?: Stand }).__habenMetriken;
+  delete (firmenGlobal() as { __habenMetriken?: Stand }).__habenMetriken;
 }
 
 /** Ein Lauf eines Jobs; ein gescheiterter zählt als Fehler und lässt den letzten Erfolg stehen */
@@ -94,9 +95,33 @@ export function recordElsterSubmission(kind: ElsterKind, ok: boolean): void {
   elster.set(key, (elster.get(key) ?? 0) + 1);
 }
 
+/**
+ * Alle Firmen zusammen: Fehler gezählt, als letzter Erfolg der älteste, damit eine Firma mit einem hängenden Job auffällt.
+ * Welche das ist, steht im Log.
+ */
+function alle(): Stand {
+  const staende = alleFirmen().map((firma) => inFirma(firma, stand));
+  if (staende.length === 1) return staende[0]!;
+  const jobs = new Map<Job, JobStand>();
+  const elster = new Map<string, number>();
+  for (const { jobs: eine, elster: gesendet } of staende) {
+    for (const [task, s] of eine) {
+      const bisher = jobs.get(task);
+      const erfolge = bisher ? [bisher.lastSuccess, s.lastSuccess] : [s.lastSuccess];
+      jobs.set(task, {
+        lastRun: Math.max(bisher?.lastRun ?? 0, s.lastRun ?? 0) || undefined,
+        lastSuccess: erfolge.some((at) => at === undefined) ? undefined : Math.min(...(erfolge as number[])),
+        failures: (bisher?.failures ?? 0) + s.failures,
+      });
+    }
+    for (const [key, n] of gesendet) elster.set(key, (elster.get(key) ?? 0) + n);
+  }
+  return { jobs, elster };
+}
+
 /** Text für /api/metrics aus dem Stand seit dem Start; alle Jobs und Kombinationen erscheinen, auch ohne Lauf mit null Fehlern */
 export function metricsText(info: Pick<MetricsSnapshot, "version" | "commit" | "up">): string {
-  const { jobs, elster } = stand();
+  const { jobs, elster } = alle();
   return renderMetrics({
     ...info,
     jobs: JOBS.map((task) => ({ task, failures: 0, ...jobs.get(task) })),

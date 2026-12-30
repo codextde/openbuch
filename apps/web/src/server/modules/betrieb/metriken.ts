@@ -1,7 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { readAppVersion } from "../../db/app-version.ts";
 import { createHealthProbe, type HealthStatus } from "../../db/health.ts";
-import { db } from "../../db/index.ts";
+import { hauptClient } from "../../db/index.ts";
 import { env } from "../../env.ts";
 import { metricsText } from "../../metriken.ts";
 
@@ -32,7 +32,7 @@ export async function metricsResponse(request: Request, options: MetricsOptions 
   if (!token) return new Response("Not Found", { status: 404 });
   if (!tokenPasst(request, token)) return new Response("Unauthorized", { status: 401, headers: { "WWW-Authenticate": 'Bearer realm="metrics"' } });
 
-  probe ??= createHealthProbe(db.$client);
+  probe ??= createHealthProbe(hauptClient);
   const up = (await probe()) === "pass";
   const commit = options.commit !== undefined ? options.commit : env().HABEN_COMMIT?.trim() || null;
   const body = metricsText({ version: readAppVersion(), commit, up });

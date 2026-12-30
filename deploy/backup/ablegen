@@ -2,35 +2,61 @@
 # Stand ablegen (BACKUP_ABLEGEN des Backup-Images): pg_dump der Datenbank nach <verzeichnis>/haben.sql.gz. Die
 # Belegdateien gehen über BACKUP_PATHS=/belege so, wie sie sind, ins Backup.
 # Zum Wiederherstellen braucht es außerdem denselben HABEN_ENCRYPTION_KEY (Zertifikat, Zugangsdaten im Dump).
+#
+# Mehrere Firmen (docs/mehrere-firmen.md): Jede weitere hat ihre Datenbank <PGDATABASE>_firma_<Nr>, die Zugänge stehen in
+# <PGDATABASE>_zentrale. Ihr Stand liegt gleich aufgebaut unter <verzeichnis>/firmen/<Datenbank>/. Fehlt einer, gilt das ganze
+# Backup als gescheitert. Die Belege aller Firmen liegen unter /belege.
 set -euo pipefail
-dump="$1/haben.sql.gz"
-# Prüfwert (#858): Kopf der Hash-Kette, in der Form von Mail und Jahresarchiv. Der Test-Restore vergleicht ihn noch nach
-# Jahren mit der laufenden Datenbank (aeltere-staende). Vor dem Dump gelesen: So steht der Eintrag auch im Dump, und der
-# Vergleich passt noch, wenn dieser Stand einmal eingespielt wird. Eine App von vor der Kette hat keinen.
-# Ohne lesbaren Kopf ist ein Backup ohne Prüfwert besser als keins; der nächste Test-Restore meldet, dass er fehlt
-kette="$(psql -X -At -c "SELECT to_regclass('public.audit_chain') IS NOT NULL")" || kette=t
-if [ "$kette" = t ]; then
-  kopf="$(psql -X -At -F ' ' -v ON_ERROR_STOP=1 -c "SELECT seq, encode(hash, 'hex') FROM audit_chain")" || kopf=""
-  if [[ "$kopf" =~ ^([0-9]+)\ ([0-9a-f]{64})$ ]]; then
-    echo "Nr. ${BASH_REMATCH[1]} · ${BASH_REMATCH[2]}" > "$1/pruefwert.txt"
-  else
-    echo "Der Kopf der Hash-Kette ließ sich nicht lesen, das Backup enthält keinen Prüfwert." >&2
+
+# Dump und Prüfwert der Datenbank PGDATABASE in den Ordner $1
+datenbank_ablegen() {
+  local dump="$1/haben.sql.gz" kette kopf server pg_dump
+  # Prüfwert (#858): Kopf der Hash-Kette, in der Form von Mail und Jahresarchiv. Der Test-Restore vergleicht ihn noch nach
+  # Jahren mit der laufenden Datenbank (aeltere-staende). Vor dem Dump gelesen: So steht der Eintrag auch im Dump, und der
+  # Vergleich passt noch, wenn dieser Stand einmal eingespielt wird. Eine App von vor der Kette hat keinen.
+  # Ohne lesbaren Kopf ist ein Backup ohne Prüfwert besser als keins; der nächste Test-Restore meldet, dass er fehlt
+  kette="$(psql -X -At -c "SELECT to_regclass('public.audit_chain') IS NOT NULL")" || kette=t
+  if [ "$kette" = t ]; then
+    kopf="$(psql -X -At -F ' ' -v ON_ERROR_STOP=1 -c "SELECT seq, encode(hash, 'hex') FROM audit_chain")" || kopf=""
+    if [[ "$kopf" =~ ^([0-9]+)\ ([0-9a-f]{64})$ ]]; then
+      echo "Nr. ${BASH_REMATCH[1]} · ${BASH_REMATCH[2]}" > "$1/pruefwert.txt"
+    else
+      echo "Der Kopf der Hash-Kette ließ sich nicht lesen, das Backup enthält keinen Prüfwert." >&2
+    fi
   fi
-fi
-# pg_dump in der Major-Version des Servers, sonst das neueste: Ein neueres pg_dump schreibt Befehle, die
-# eine ältere Datenbank beim Einspielen nicht kennt (etwa SET transaction_timeout ab 17)
-server="$(psql -X -At -d postgres -c "SELECT current_setting('server_version_num')::int / 10000")"
-pg_dump=pg_dump
-[ ! -x "/usr/lib/postgresql/$server/bin/pg_dump" ] || pg_dump="/usr/lib/postgresql/$server/bin/pg_dump"
-"$pg_dump" --format=plain | gzip > "$dump"
-# Ein abgebrochener Dump darf nicht als Backup durchgehen: gunzip prüft das Archiv (Prüfsumme), die
-# Abschlusszeile von pg_dump zeigt, dass der Dump vollständig ist.
-gunzip -c "$dump" | tail -n 20 | grep "PostgreSQL database dump complete" > /dev/null \
-  || { echo "Dump unvollständig oder beschädigt, Backup abgebrochen." >&2; exit 1; }
+  # pg_dump in der Major-Version des Servers, sonst das neueste: Ein neueres pg_dump schreibt Befehle, die
+  # eine ältere Datenbank beim Einspielen nicht kennt (etwa SET transaction_timeout ab 17)
+  server="$(psql -X -At -d postgres -c "SELECT current_setting('server_version_num')::int / 10000")"
+  pg_dump=pg_dump
+  [ ! -x "/usr/lib/postgresql/$server/bin/pg_dump" ] || pg_dump="/usr/lib/postgresql/$server/bin/pg_dump"
+  "$pg_dump" --format=plain | gzip > "$dump"
+  # Ein abgebrochener Dump darf nicht als Backup durchgehen: gunzip prüft das Archiv (Prüfsumme), die
+  # Abschlusszeile von pg_dump zeigt, dass der Dump vollständig ist.
+  gunzip -c "$dump" | tail -n 20 | grep "PostgreSQL database dump complete" > /dev/null \
+    || { echo "Dump unvollständig oder beschädigt, Backup abgebrochen." >&2; exit 1; }
+}
+
+# Datenbanken der weiteren Firmen und die Zentrale, zuletzt die Zentrale
+weitere_datenbanken() {
+  psql -X -At -v ON_ERROR_STOP=1 -d postgres -v db="$PGDATABASE" <<< "SELECT datname FROM pg_database
+    WHERE starts_with(datname, :'db' || '_') AND substr(datname, length(:'db') + 2) ~ '^(zentrale|firma_[0-9]+)\$' ORDER BY datname"
+}
+
+datenbank_ablegen "$1"
+firmen="$(weitere_datenbanken)"
+for name in $firmen; do
+  mkdir -p -m 700 "$1/firmen/$name"
+  PGDATABASE="$name" datenbank_ablegen "$1/firmen/$name"
+done
 
 # Zusätzliche Jahresarchive (#1093). Der gemeinsame Zeitplan hält bereits die Sperre und räumt den privaten Stand
 # nach restic wieder ab. Ein abgebrochener Export darf weder als fertige Datei durchgehen noch den Dump gefährden.
 if [ "${BACKUP_EXPORT:-true}" != false ] && [ -z "${STORAGE_ENCRYPTION_KEY:-}${STORAGE_ENCRYPTION_KEY_FILE:-}" ]; then
   "${BASH_SOURCE[0]%/*}/jahresarchive" "$1" /run/haben-export/privat/export.sock \
     || echo "Jahresarchiv unvollständig. Sichere Datenbank und Belegdateien trotzdem." >&2
+  for name in $firmen; do
+    [[ "$name" =~ _firma_([0-9]+)$ ]] || continue
+    "${BASH_SOURCE[0]%/*}/jahresarchive" "$1/firmen/$name" /run/haben-export/privat/export.sock "firmen/${BASH_REMATCH[1]}/" \
+      || echo "Jahresarchiv der Datenbank $name unvollständig. Sichere Datenbank und Belegdateien trotzdem." >&2
+  done
 fi

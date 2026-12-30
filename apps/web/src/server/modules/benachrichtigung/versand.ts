@@ -3,6 +3,7 @@ import { and, eq, inArray, isNull, lt, not, or, type SQL, sql } from "drizzle-or
 import { inRuhezeit } from "../../../openbuch/benachrichtigung/arten.ts";
 import { db, schema } from "../../db/index.ts";
 import { benachrichtigungen as b, benachrichtigungWahl as w, pushAbos } from "../../db/openbuch/benachrichtigung.ts";
+import { aktuelleFirma, mehrereFirmen, mitFirmenname } from "../../firmen/kontext.ts";
 import { ssoOnly } from "../../sso-policy.ts";
 import { baseUrl, errorCause, escapeHtml, loadMailSettings, logFailure, MAIL_ACTOR, send } from "../mail/index.ts";
 import { personZu } from "./personen.ts";
@@ -131,7 +132,9 @@ function nachricht(zeilen: readonly Offen[]) {
     ),
     `<p><small>${escapeHtml(schluss)} ${link(wahl, "Benachrichtigungen")}</small></p>`,
   ].join("\n");
-  return { subject: zeilen.length === 1 ? zeilen[0]!.titel : `OpenBuch: ${zeilen.length} Neuigkeiten`, text, html };
+  const subject =
+    zeilen.length === 1 ? mitFirmenname(zeilen[0]!.titel) : `${mehrereFirmen() ? aktuelleFirma().name : "OpenBuch"}: ${zeilen.length} Neuigkeiten`;
+  return { subject, text, html };
 }
 
 export async function versendeMails(jetzt = new Date()): Promise<Lauf> {
@@ -150,6 +153,6 @@ export async function versendeMails(jetzt = new Date()): Promise<Lauf> {
 }
 
 export async function raeumeAuf(): Promise<void> {
-  await db.delete(pushAbos).where(not(mitSitzung()));
+  await db.delete(pushAbos).where(not(await mitSitzung()));
   await db.delete(b).where(lt(b.erstelltAt, sql`now() - ${AUFBEWAHRUNG}`));
 }

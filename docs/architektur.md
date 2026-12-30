@@ -44,6 +44,10 @@ Haben ist eine einzelne Anwendung auf Basis von TanStack Start, die unter Bun l√
 
     Schnellsuche, eingehende Webhooks.
 
+- :material-domain: **[Mehrere Firmen](architektur-firmen.md)**
+
+    Eine Datenbank je Firma.
+
 </div>
 
 ## √úberblick

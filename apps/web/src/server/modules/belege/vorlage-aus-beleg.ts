@@ -5,6 +5,7 @@ import { type DauerbelegValues, naechsterMonatserster } from "../../../lib/dauer
 import { LEERE_LAUFZEIT } from "../../../lib/vertragslaufzeit.ts";
 import { formatSize } from "../../../lib/format.ts";
 import { db, schema } from "../../db/index.ts";
+import { firmenPfad } from "../../firmen/kontext.ts";
 import { angekuendigterAbschlagSql, inVorlageSql, keinBelegSql } from "../../db/vorlagegrundlage.ts";
 import { loadFile } from "../../storage.ts";
 import { decimalToCentsGerundet } from "./betrag-lesen.ts";
@@ -260,7 +261,7 @@ export async function vorlageAusBeleg(id: string, heute: string): Promise<Vorlag
   if (!row || !darfVorlageWerden(row)) return null;
   return {
     belegId: row.id,
-    datei: { href: `/api/beleg/${row.id}?download`, name: row.filename, groesse: formatSize(row.size) },
+    datei: { href: `${firmenPfad()}/api/beleg/${row.id}?download`, name: row.filename, groesse: formatSize(row.size) },
     hinweis: vorlageHinweis(row, row.extraction),
     initial: vorlageWerteAusBeleg(row, row.extraction, heute),
   };
