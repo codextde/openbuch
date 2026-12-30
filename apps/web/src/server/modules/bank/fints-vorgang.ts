@@ -42,8 +42,11 @@ interface Vorgang {
   weiter: (eingabe: FintsEingabe) => Promise<unknown>;
   /** Die Verbindung, die der Vorgang abruft; fehlt beim Verbinden */
   verbindungId?: string;
-  /** Ein Zahlungsauftrag (modules/zahlungen): Ein Abruf bricht ihn nicht ab, auch nicht der eigene */
-  zahlung?: boolean;
+  /**
+   * Ein Zahlungsauftrag (modules/zahlungen): Ein Abruf bricht ihn nicht ab, auch nicht der eigene. Wer die Verbindung trennt,
+   * beendet auch ihn; die Funktion hält dann fest, was aus dem Auftrag wird.
+   */
+  zahlung?: (actor: string) => Promise<void>;
 }
 
 /** Auf globalThis wie in abruf-sperre.ts: Sonst sähe `vorgangOffen` einen Abruf nach Zeitplan nicht */
@@ -79,7 +82,7 @@ export function vorgangMerken(
   weiter: Vorgang["weiter"],
   jetzt = Date.now(),
   verbindungId?: string,
-  zahlung = false,
+  zahlung?: Vorgang["zahlung"],
 ): string {
   aufraeumen(jetzt);
   const id = randomBytes(18).toString("base64url");
@@ -132,6 +135,14 @@ export function vorgangVerwerfen(actor: string, id: string): void {
 /** Bricht die wartenden Abrufe einer Verbindung ab, mit `actor` nur die dieser Person; ein Zahlungsauftrag wartet weiter */
 export function vorgaengeBeenden(verbindungId: string, actor?: string): void {
   for (const [id, v] of vorgaenge) if (v.verbindungId === verbindungId && !v.zahlung) vorgangVerwerfen(actor ?? v.actor, id);
+}
+
+/** Die Verbindung ist getrennt: Auch kein Zahlungsauftrag geht darüber mehr weiter, gleich wer ihn begonnen hat */
+export async function zahlungenBeenden(verbindungId: string, actor: string): Promise<void> {
+  const wartend = [...vorgaenge].flatMap(([id, v]) => (v.verbindungId === verbindungId && v.zahlung ? [{ id, von: v.actor, beenden: v.zahlung }] : []));
+  // Erst alle aus dem Speicher, mit ihnen Sitzung und PIN
+  for (const { id, von } of wartend) vorgangVerwerfen(von, id);
+  for (const { beenden } of wartend) await beenden(actor);
 }
 
 /**

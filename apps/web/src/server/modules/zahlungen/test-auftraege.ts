@@ -49,10 +49,13 @@ export async function auftragsumgebung() {
   });
   const z = await import("./index.ts");
   const bankmodul = await import("../bank/index.ts");
-  const wahl = await bankmodul.fintsVerbinden(ACTOR, { blz: "12030000", url: bank.url, benutzer: "max", pin: "12345", pinSpeichern: true }, heute);
-  if (wahl.art !== "verfahren") throw new Error(wahl.art);
-  const konten = await bankmodul.fintsFortsetzen(ACTOR, wahl.vorgang, { verfahren: PUSH });
-  if (konten.art === "konten") await bankmodul.fintsFortsetzen(ACTOR, konten.vorgang, { konten: [GIRO] });
+  const verbinden = async () => {
+    const wahl = await bankmodul.fintsVerbinden(ACTOR, { blz: "12030000", url: bank.url, benutzer: "max", pin: "12345", pinSpeichern: true }, heute);
+    if (wahl.art !== "verfahren") throw new Error(wahl.art);
+    const konten = await bankmodul.fintsFortsetzen(ACTOR, wahl.vorgang, { verfahren: PUSH });
+    if (konten.art === "konten") await bankmodul.fintsFortsetzen(ACTOR, konten.vorgang, { konten: [GIRO] });
+  };
+  await verbinden();
   const konto: string = (await sql`select id from bank_accounts`)[0]!.id;
 
   /** Wie nach einem Abruf, der bis zu diesem Tag reicht */
@@ -85,6 +88,7 @@ export async function auftragsumgebung() {
     /** Der Tag nach dem nächsten Bankarbeitstag; sind die Umsätze dann abgerufen, lässt sich ein Auftrag von heute klären */
     klaerbar,
     spaeter: new Date(`${klaerbar}T10:00:00Z`),
+    verbinden,
     umsaetzeBis,
     vorbereiten,
     eingabe,

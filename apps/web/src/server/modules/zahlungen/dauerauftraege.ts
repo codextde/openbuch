@@ -10,7 +10,7 @@ import { today } from "../../today.ts";
 import { auftraggeber, newId, zahlungszugang } from "../bank/index.ts";
 import { artPruefen, schonAngelegt, sendenErlaubt, zweitePersonNoetig } from "./auftrag-anlegen.ts";
 import { schrittSchreiben } from "./auftrag-stand.ts";
-import { type Dialoglauf, dialogBeginnen, nichtGesendet, tanSchritt } from "./bankdialog.ts";
+import { type Dialoglauf, dialogBeginnen, nichtGesendet, solangeVerbunden, tanSchritt } from "./bankdialog.ts";
 import { dauerauftraegeMerken, type Dauerauftragszeile, geholteDauerauftraege } from "./dauerauftrag-liste.ts";
 import { betragSchema, zahlungszielSchema } from "./eingabe.ts";
 import { siehtNachLohnAus } from "./lohn-erkennen.ts";
@@ -126,7 +126,10 @@ async function laden(
   weiter?: { tan?: string },
 ): Promise<Dauerauftragsliste | Zahlungsschritt> {
   const antwort = await fintsDauerauftraege(sitzung, konto, weiter);
-  if (antwort.art === "tan") return tanSchritt(l, antwort.anfrage, null, null, (tan) => laden(l, sitzung, konto, tan ? { tan } : {}));
+  if (antwort.art === "tan") {
+    const schritt = tanSchritt(l, antwort.anfrage, null, null, (tan) => laden(l, sitzung, konto, tan ? { tan } : {}));
+    return solangeVerbunden(l, schritt, nichtGesendet);
+  }
   await zahlungBeenden(sitzung);
   if (antwort.art !== "ok") return { ...nichtGesendet(""), meldung: antwort.meldung };
   const lohn = await siehtNachLohnAus(antwort.wert);

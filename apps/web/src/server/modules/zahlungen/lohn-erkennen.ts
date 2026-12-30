@@ -1,4 +1,4 @@
-import { compactIban } from "@haben/core";
+import { compactIban, ohneUnsichtbares } from "@haben/core";
 import { sql } from "drizzle-orm";
 import { db } from "../../db/index.ts";
 
@@ -23,5 +23,5 @@ export async function siehtNachLohnAus(zahlungen: readonly Verdacht[]): Promise<
   const rows = await db.execute<{ iban: string }>(sql`
     select iban from employees where iban <> '' union select mitarbeiter ->> 'iban' from payslips where coalesce(mitarbeiter ->> 'iban', '') <> ''`);
   const konten = new Set([...rows].map((r) => compactIban(r.iban)));
-  return zahlungen.map(({ iban, zweck, pain }) => konten.has(compactIban(iban)) || IM_ZWECK.test(zweck) || KENNZEICHEN.test(pain ?? ""));
+  return zahlungen.map(({ iban, zweck, pain }) => konten.has(compactIban(iban)) || IM_ZWECK.test(ohneUnsichtbares(zweck)) || KENNZEICHEN.test(pain ?? ""));
 }

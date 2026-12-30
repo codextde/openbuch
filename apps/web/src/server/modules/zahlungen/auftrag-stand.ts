@@ -122,6 +122,25 @@ export function abgebrochenOderUnklar({ stand, entkoppelt }: Pick<Auftragsschrit
   return { stand: "abgebrochen", meldung: "Nicht freigegeben, die Bank führt nichts aus." };
 }
 
+/**
+ * Beendet einen Auftrag, den niemand mehr weiterführen kann, etwa weil die Verbindung zur Bank getrennt ist. Was noch nicht
+ * gesendet oder schon beantwortet ist, bleibt, wie es ist.
+ */
+export async function ohneBankBeenden(actor: string, { id }: Pick<Zahlungsauftrag, "id">, grund: string): Promise<NeuerSchritt> {
+  const { auftrag, schritt } = await auftragLaden(id);
+  if (schritt.stand !== "abgleich" && schritt.stand !== "tan") return schritt;
+  const neu = abgebrochenOderUnklar(schritt);
+  const mitGrund = { ...neu, meldung: `${grund} ${neu.meldung}` };
+  try {
+    await schrittFesthalten(actor, auftrag, mitGrund);
+    return mitGrund;
+  } catch (error) {
+    // Die andere Person war schneller: Es gilt, was sie festgehalten hat
+    if (!(error instanceof ZahlungError)) throw error;
+    return (await auftragLaden(id)).schritt;
+  }
+}
+
 const OFFEN: AuftragStand[] = ["vorbereitet", "gesendet", "abgleich", "tan", "unklar"];
 
 /** Aufträge, die noch zu senden, zu verwerfen oder zu klären sind */

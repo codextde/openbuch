@@ -257,7 +257,7 @@ describe.skipIf(!testDatabaseUrl)("Bankzugang und Senden mit echten Sitzungen (P
       await u.lohnabrechnung();
       vi.useRealTimers();
       await ruft(erika, "speichereFreieUeberweisungFn", { ...nachzahlung, empfaenger: "M. A.", iban: ANNA });
-      await ruft(erika, "speichereFreieUeberweisungFn", { ...nachzahlung, empfaenger: "N. N.", zweck: "Gehalt Oktober" });
+      await ruft(erika, "speichereFreieUeberweisungFn", { ...nachzahlung, empfaenger: "N. N.", zweck: "Ge\u00adhalt Oktober" });
       await ruft(erika, "speichereFreieUeberweisungFn", { ...nachzahlung, empfaenger: "Belohnungsladen", zweck: "Belohnung" });
       const lohn = new Map((await u.z.vorbereiteteZahlungen()).map((z) => [z.empfaenger, z.lohn]));
       expect([lohn.get("M. A."), lohn.get("N. N."), lohn.get("Belohnungsladen")]).toEqual([true, true, false]);

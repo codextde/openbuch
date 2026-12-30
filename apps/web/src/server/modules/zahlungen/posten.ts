@@ -4,6 +4,7 @@ import { db, type Db, type Tx } from "../../db/index.ts";
 import type { UeberweisungArt } from "../../db/openbuch/zahlungen.ts";
 import type { AuftragStand } from "../../db/openbuch/zahlungsauftraege.ts";
 import { today } from "../../today.ts";
+import { nameZumVergleich, ohneUnsichtbaresSql } from "../belege/index.ts";
 import { erledigteSchluessel } from "./erledigt.ts";
 import { ZahlungError } from "./zahlung-error.ts";
 
@@ -194,6 +195,9 @@ export interface Belegziel {
   iban: string | null;
 }
 
+/** Rechnungsnummer aus Buchstaben und Ziffern, für Abfragen mit `documents d` */
+export const belegnummer = sql`lower(regexp_replace(${ohneUnsichtbaresSql(sql`coalesce(d.invoice_number, '')`)}, '[^[:alnum:]]', '', 'g'))`;
+
 /**
  * Je Beleg er selbst und die stornierten Belege, die er ersetzt: über den Verweis beim Neuerfassen, oder weil jemand dieselbe
  * Rechnung noch einmal hochgeladen hat (gleiche Rechnungsnummer, ohne Nummer gleiches Datum und gleicher Betrag, und derselbe
@@ -204,8 +208,8 @@ async function belegketten(belege: readonly Belegziel[], q: Db | Tx): Promise<{ 
   return q.execute<{ id: string; davor: string }>(sql`
     with recursive ziel as (select * from jsonb_to_recordset(${ziele}::text::jsonb) as z(id uuid, iban text)),
     nummern as (
-      select d.id, lower(regexp_replace(coalesce(d.invoice_number, ''), '[^[:alnum:]]', '', 'g')) as nummer, d.gross, d.document_date,
-             lower(btrim(d.supplier_name)) as name, haben_openbuch_kontakt(d.id, d.supplier_contact_id) as kontakt
+      select d.id, ${belegnummer} as nummer, d.gross, d.document_date,
+             ${nameZumVergleich(sql`d.supplier_name`)} as name, haben_openbuch_kontakt(d.id, d.supplier_contact_id) as kontakt
         from documents d
        where d.id in (select id from ziel) or exists (select 1 from document_cancellations c where c.document_id = d.id)),
     kette(id, davor) as (

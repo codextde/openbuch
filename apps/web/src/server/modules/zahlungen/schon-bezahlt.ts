@@ -1,12 +1,13 @@
-import { addDays, datumText, formatEuro } from "@haben/core";
+import { addDays, datumText, formatEuro, ohneUnsichtbares } from "@haben/core";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../../db/index.ts";
 import { type AuftragStand, zahlungsauftraege as a, zahlungsauftragSchritte as s } from "../../db/openbuch/zahlungsauftraege.ts";
 import { sichtDerAnfrage } from "../../rechte/sicht.ts";
 import { today } from "../../today.ts";
 import { openAmount } from "../bank/index.ts";
+import { nameZumVergleich } from "../belege/index.ts";
 import { vermerkteFreie } from "./erledigt.ts";
-import { nichtAus, ueberweisungenJeBeleg, ueberweisungPosten, type UeberweisungPosten } from "./posten.ts";
+import { belegnummer, nichtAus, ueberweisungenJeBeleg, ueberweisungPosten, type UeberweisungPosten } from "./posten.ts";
 import type { Belegangaben, Zahlungszeile } from "./zeile.ts";
 
 /*
@@ -28,7 +29,10 @@ export type Gesucht = Pick<Zahlungszeile, "key" | "art" | "iban" | "betrag" | "z
 /** So lange danach fällt dieselbe Überweisung noch auf; später ist sie eher die nächste */
 export const GLEICHE_TAGE = 10;
 
-const norm = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+const norm = (text: string) =>
+  ohneUnsichtbares(text)
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]/gu, "");
 
 type Andere = Pick<UeberweisungPosten, "art" | "iban" | "betrag" | "zweck">;
 
@@ -157,8 +161,8 @@ async function gleicheBelege(zeilen: readonly Gesucht[], ohne: string | undefine
   const ziele = JSON.stringify(belege.map((z) => ({ key: z.key, id: z.beleg!.documentId, iban: z.iban })));
   const paare = await db.execute<{ key: string; id: string; nummer: string; storniert: boolean; brutto: string; bezahlt: boolean }>(sql`
     with d as (
-      select d.id, d.gross, d.document_date, d.payment, d.supplier_contact_id, d.invoice_number, lower(btrim(d.supplier_name)) as name,
-             lower(regexp_replace(coalesce(d.invoice_number, ''), '[^[:alnum:]]', '', 'g')) as nummer,
+      select d.id, d.gross, d.document_date, d.payment, d.supplier_contact_id, d.invoice_number, ${nameZumVergleich(sql`d.supplier_name`)} as name,
+             ${belegnummer} as nummer,
              exists (select 1 from document_cancellations c where c.document_id = d.id) as storniert
         from documents d where d.status = 'gebucht' and d.gross > 0),
     paar as (

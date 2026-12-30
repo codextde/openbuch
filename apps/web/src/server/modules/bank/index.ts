@@ -45,6 +45,7 @@ export {
   vorgangOffen as fintsVorgangOffen,
   vorgangVerwerfen as fintsVerwerfen,
 } from "./fints-vorgang.ts";
+export { assertVerbunden } from "./openbuch/fints-holen.ts";
 export { pinFragen as fintsPinFragen } from "./fints-pin.ts";
 export { einzelnerAbruf as einzelnerBankabruf } from "./abruf-sperre.ts";
 export { auftragsartenJeKonto, pinAbgelehnt, type Zahlungszugang, zahlungszugang, umsaetzeBis } from "./zahlungszugang.ts";
