@@ -139,6 +139,8 @@ export interface Lohnbetrieb {
   /** Feiertage der Gemeinde, die nicht im ganzen Land gelten */
   oertlicheFeiertage: OertlicherFeiertag[];
   urlaubsverfall: Urlaubsverfall;
+  /** Tag der Krankheit, an dem ein Attest vorliegen muss; nach § 5 Abs. 1 EFZG der vierte, der Vertrag darf es früher verlangen */
+  attestAbTag: number;
   /** Letzte Betriebsprüfung der Rentenversicherung: Tag ihres Endes und letzter geprüfter Monat (JJJJ-MM) */
   pruefungAm: string | null;
   pruefungBis: string;

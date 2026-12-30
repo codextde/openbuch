@@ -159,8 +159,18 @@ function Formular({ initial, branchen }: { initial: Lohnbetrieb; branchen: Recor
         </div>
       </div>
       <fieldset className="form-section lohn-uv">
-        <legend>Urlaub und Feiertage</legend>
-        <p className="small muted">Für Urlaubskonto, Abwesenheiten und den Lohn für Feiertage beim Stundenlohn.</p>
+        <legend>Krankheit, Urlaub und Feiertage</legend>
+        <p className="small muted">Für Krankmeldungen, Urlaubskonto und den Lohn für Feiertage beim Stundenlohn.</p>
+        <Field label="Attest nötig ab" hint="Nach dem Gesetz ab dem vierten Kalendertag; früher, wenn es im Arbeitsvertrag steht (§ 5 Abs. 1 EFZG)">
+          {(control) => (
+            <Select
+              {...control}
+              value={String(w.attestAbTag)}
+              onChange={(tag) => setW({ ...w, attestAbTag: Number(tag) })}
+              options={[1, 2, 3, 4].map((tag) => ({ value: String(tag), label: `dem ${tag}. Tag` }))}
+            />
+          )}
+        </Field>
         <Field label="Resturlaub verfällt" hint="Nur wenn du die Person im selben Jahr darauf hingewiesen hast; bei langer Krankheit später">
           {(control) => (
             <Select

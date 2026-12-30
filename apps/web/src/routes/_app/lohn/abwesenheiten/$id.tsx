@@ -25,6 +25,9 @@ export const Route = createFileRoute("/_app/lohn/abwesenheiten/$id")({
   component: PersonPage,
 });
 
+/** Für sie will die Krankenkasse etwas wissen */
+const MIT_BESCHEINIGUNG: readonly string[] = ["krank", "krank_ohne_lohn", "kind_krank", "mutterschutz"];
+
 function Eintraege({ stand, onAendern }: { stand: Stand; onAendern: (e: Eintrag) => void }) {
   const darf = useRecht("lohn");
   const feiertage = new Map(stand.feiertage.map((f) => [f.tag, f.name]));
@@ -57,14 +60,24 @@ function Eintraege({ stand, onAendern }: { stand: Stand; onAendern: (e: Eintrag)
               <p className="small">{angaben.join(", ")}</p>
               {lohn && <p className="small muted">{lohn}</p>}
             </div>
-            {darf && (
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => onAendern(a)}>
-                Ändern
-                <span className="visually-hidden">
-                  : {label}, {zeitText(a)}
-                </span>
-              </button>
-            )}
+            <div className="actions">
+              {MIT_BESCHEINIGUNG.includes(a.art) && (
+                <Link to="/lohn/krankmeldung/$id" params={{ id: a.id }} className="btn btn-ghost btn-sm">
+                  Bescheinigungen
+                  <span className="visually-hidden">
+                    : {label}, {zeitText(a)}
+                  </span>
+                </Link>
+              )}
+              {darf && (
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => onAendern(a)}>
+                  Ändern
+                  <span className="visually-hidden">
+                    : {label}, {zeitText(a)}
+                  </span>
+                </button>
+              )}
+            </div>
           </li>
         );
       })}

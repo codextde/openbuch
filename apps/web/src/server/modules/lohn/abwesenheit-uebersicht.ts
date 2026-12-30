@@ -2,6 +2,7 @@ import { addDays, datumText, type Fortzahlung, kalenderjahr, monatsgrenzen, mona
 import { eq } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import { type AbwesenheitZeile, fortzahlungVon, ladeAbwesenheiten, ladeUrlaubsdaten } from "./abwesenheit-daten.ts";
+import { ladeKrankmeldungen, offeneKrankmeldungen } from "./krankmeldung.ts";
 import { loadLohnbetrieb, ladeFeiertage } from "./lohnbetrieb.ts";
 import { type Employee, imLaufendenMonat } from "./lohndaten.ts";
 import { beschaeftigteImMonat } from "./payroll.ts";
@@ -10,11 +11,15 @@ import { abgeltung, kuerzungen } from "./urlaub.ts";
 /* Kalender des Teams und Seite einer Person unter Lohn › Abwesenheiten */
 
 const VORLAUF = 14;
+/** So lange nach dem Ende erinnert OpenBuch noch an eine fehlende Krankmeldung */
+const KRANKMELDUNG_TAGE = 60;
 
 export interface AbwesenheitAufgabe {
   employeeId: string;
   name: string;
   text: string;
+  /** Die Krankheit, um deren Krankmeldung es geht */
+  abwesenheitId?: string;
 }
 
 /** Endet die Lohnfortzahlung bald oder ist sie gerade zu Ende, während die Krankheit andauert? */
@@ -28,10 +33,14 @@ function fortzahlungEndet(name: string, zeilen: readonly AbwesenheitZeile[], for
 
 /** Kalender eines Monats für alle, die in ihm beschäftigt sind */
 export async function teamKalender(jahr: number, monat: number, heute: string) {
-  const [personen, feiertage] = await Promise.all([beschaeftigteImMonat(jahr, monat, db), ladeFeiertage()]);
+  const [personen, feiertage, { attestAbTag }] = await Promise.all([beschaeftigteImMonat(jahr, monat, db), ladeFeiertage(), loadLohnbetrieb()]);
   const ids = personen.map((e) => e.id);
   const { erster, letzter } = monatsgrenzen(jahr, monat);
   const [alle, urlaub] = await Promise.all([ladeAbwesenheiten(db, ids), ladeUrlaubsdaten(db, personen, kalenderjahr(heute))]);
+  const antworten = await ladeKrankmeldungen(
+    db,
+    ids.flatMap((id) => alle.get(id)!.map((a) => a.id)),
+  );
   const zeile = (e: Employee) => {
     const zeilen = alle.get(e.id) ?? [];
     const daten = urlaub.get(e.id)!;
@@ -53,6 +62,10 @@ export async function teamKalender(jahr: number, monat: number, heute: string) {
       ohneLohn: fortzahlung.flatMap((f) => f.ohneLohn),
       frei: jahrHeute ? jahrHeute.rest - jahrHeute.geplant : null,
       hinweis: daten.buchungen.some((b) => b.art === "hinweis" && b.jahr === kalenderjahr(heute)),
+      krankmeldungen:
+        e.art === "ggf"
+          ? []
+          : offeneKrankmeldungen(zeilen, antworten, { attestAbTag, heute, ab: addDays(heute, -KRANKMELDUNG_TAGE), privat: e.krankenversicherung === "privat" }),
       aufgabe: fortzahlungEndet(`${e.vorname} ${e.nachname}`, zeilen, fortzahlung, heute),
     };
   };
@@ -64,8 +77,11 @@ export async function teamKalender(jahr: number, monat: number, heute: string) {
     name: monatsname(jahr, monat),
     heute,
     feiertage: [...feiertage(jahr)].filter(([tag]) => tag >= erster && tag <= letzter).map(([tag, name]) => ({ tag, name })),
-    personen: zeilen.map(({ aufgabe: _, hinweis: __, ...z }) => z),
-    aufgaben: zeilen.flatMap((z): AbwesenheitAufgabe[] => (z.aufgabe ? [{ employeeId: z.id, name: z.name, text: z.aufgabe }] : [])),
+    personen: zeilen.map(({ aufgabe: _, hinweis: __, krankmeldungen: ___, ...z }) => z),
+    aufgaben: zeilen.flatMap((z): AbwesenheitAufgabe[] => [
+      ...(z.aufgabe ? [{ employeeId: z.id, name: z.name, text: z.aufgabe }] : []),
+      ...z.krankmeldungen.map((k) => ({ employeeId: z.id, name: z.name, abwesenheitId: k.abwesenheitId, text: `${z.name}, ${k.text}` })),
+    ]),
     /** Wer dieses Jahr noch Urlaub hat und keinen Hinweis bekommen hat, dass er sonst verfällt */
     ohneHinweis: ohneHinweis.map((z) => ({ id: z.id, name: z.name, tage: tageText(z.frei ?? 0) })),
   };

@@ -320,3 +320,5 @@
   .akte-tabelle td.akte-menue { position: absolute; top: 4px; right: 0; width: auto; }
   .akte-tabelle th[scope="row"] { padding: 4px 44px 4px 32px !important; }
 }
+/* Bescheinigungen (components/bescheinigungen): Überschrift links, PDF rechts */
+.karten-kopf { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; }

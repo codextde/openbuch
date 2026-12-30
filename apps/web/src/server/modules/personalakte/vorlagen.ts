@@ -1,8 +1,7 @@
-import type { AKTE_ARTEN } from "@haben/core";
 import { blattPdf, LOHN_VORLAGEN, type LohnVorlage, type VorlagePerson } from "@haben/dokumente";
 import { eq } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
-import { type Employee, imLaufendenMonat, ladeLohndaten } from "../lohn/index.ts";
+import { type Employee, imLaufendenMonat, ladeLohndaten, loadLohnbetrieb } from "../lohn/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { protokolliere } from "./zugriff.ts";
 
@@ -33,15 +32,6 @@ export async function vorlagePdf(actor: string, art: LohnVorlage, employeeId: st
   if (employeeId && !person) return null;
   const { name, blatt } = LOHN_VORLAGEN[art];
   if (employeeId) await protokolliere(actor, [{ employeeId, gegenstand: `Vorlage ${name}` }], true);
-  const pdf = blattPdf(blatt({ firma: await loadCompany(), person, heute }));
+  const pdf = blattPdf(blatt({ firma: await loadCompany(), betrieb: await loadLohnbetrieb(), person, heute }));
   return { pdf, filename: `${name.replaceAll(", ", "-").replaceAll(" ", "-")}${person ? `-${person.nachname}` : ""}.pdf` };
 }
-
-/** Wohin eine ausgefüllte Vorlage in der Akte gehört */
-export const VORLAGE_AKTE = {
-  personalbogen: "personalbogen",
-  "personalbogen-minijob": "personalbogen",
-  kinder: "elternschaft",
-  "rv-befreiung": "rv_befreiung",
-  arbeitsvertrag: "arbeitsvertrag",
-} as const satisfies Record<LohnVorlage, keyof typeof AKTE_ARTEN>;

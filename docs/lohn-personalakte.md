@@ -64,7 +64,7 @@ Jeder Blick in ein Dokument und jeder Download steht im [Änderungsprotokoll](ae
 
 ## Vorlagen
 
-Fünf Vorlagen gibt es als PDF: Personalfragebogen, Personalfragebogen Minijob, Erklärung zu Kindern, Antrag auf Befreiung von der Rentenversicherung und ein Muster für einen Arbeitsvertrag. Leer stehen sie unter **Lohn › Lohn einrichten**, in der Akte einer Person sind ihre Angaben schon eingetragen.
+Als PDF gibt es Personalfragebogen, Personalfragebogen Minijob, Erklärung zu Kindern, Antrag auf Befreiung von der Rentenversicherung, ein Muster für einen Arbeitsvertrag und ein [Merkblatt zur Krankmeldung](lohn-krankmeldung.md#merkblatt-für-alle). Leer stehen sie unter **Lohn › Lohn einrichten**, in der Akte einer Person sind ihre Angaben schon eingetragen.
 
 > [!WARNING]
 > Der Arbeitsvertrag ist ein Muster für eine unbefristete Stelle ohne Tarifvertrag und ersetzt keine Rechtsberatung. Lass ihn prüfen, bevor du ihn verwendest.

@@ -99,11 +99,17 @@ function Aufgaben({ data }: { data: Data }) {
       </h2>
       <ul className="lohn-verlauf">
         {data.aufgaben.map((a) => (
-          <li key={a.employeeId}>
+          <li key={`${a.employeeId}${a.abwesenheitId ?? ""}`}>
             <p className="small">{a.text}</p>
-            <Link to="/lohn/abwesenheiten/$id" params={{ id: a.employeeId }} className="btn btn-sm">
-              Öffnen<span className="visually-hidden">: {a.name}</span>
-            </Link>
+            {a.abwesenheitId ? (
+              <Link to="/lohn/krankmeldung/$id" params={{ id: a.abwesenheitId }} className="btn btn-sm">
+                Öffnen<span className="visually-hidden">: Krankmeldung von {a.name}</span>
+              </Link>
+            ) : (
+              <Link to="/lohn/abwesenheiten/$id" params={{ id: a.employeeId }} className="btn btn-sm">
+                Öffnen<span className="visually-hidden">: {a.name}</span>
+              </Link>
+            )}
           </li>
         ))}
         {data.ohneHinweis.length > 0 && (

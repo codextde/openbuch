@@ -8,7 +8,7 @@ import {
   kalenderjahrZeitraum,
   monatsgrenzen,
 } from "@haben/core";
-import { and, asc, eq, isNotNull, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { db, type Db, schema, type Tx } from "../../db/index.ts";
 import { personalakte } from "../../db/openbuch/personalakte.ts";
 import { type Lohnbetrieb, loadLohnbetrieb } from "../lohn/index.ts";
@@ -162,6 +162,14 @@ export async function ladeDokumente(q: Db | Tx = db, employeeId?: string): Promi
     ])
     .sort((a, b) => b.zeit.localeCompare(a.zeit) || a.name.localeCompare(b.name) || a.art.localeCompare(b.art));
 }
+
+/** Unterlagen zu einer Abwesenheit, etwa die Antwort der Krankenkasse */
+export const dokumenteZurAbwesenheit = (abwesenheitId: string) =>
+  db
+    .select({ id: personalakte.id, art: personalakte.art, zeit: personalakte.zeit, filename: personalakte.filename })
+    .from(personalakte)
+    .where(and(eq(personalakte.abwesenheitId, abwesenheitId), isNull(personalakte.papierkorbAt)))
+    .orderBy(asc(personalakte.createdAt));
 
 export interface AkteFilter {
   person?: string | undefined;

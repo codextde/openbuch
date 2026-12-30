@@ -25,7 +25,9 @@ const lena: VorlagePerson = {
   arbeitstage: 5,
   urlaubstage: 300,
 };
-const texte = (art: LohnVorlage, person: VorlagePerson | null) => JSON.stringify(blattDaten(LOHN_VORLAGEN[art].blatt({ firma, person, heute: "2026-07-01" })));
+const betrieb = { attestAbTag: 4, ansprechpartner: "Mia Muster", telefon: "0421 123456" };
+const texte = (art: LohnVorlage, person: VorlagePerson | null, attestAbTag = 4) =>
+  JSON.stringify(blattDaten(LOHN_VORLAGEN[art].blatt({ firma, betrieb: { ...betrieb, attestAbTag }, person, heute: "2026-07-01" })));
 
 describe("Vorlagen zur Einstellung", () => {
   it("lässt ohne Person alles leer, was sie ausfüllt", () => {
@@ -44,6 +46,12 @@ describe("Vorlagen zur Einstellung", () => {
     expect(vertrag).toContain("30 Arbeitstage");
     expect(texte("personalbogen", lena)).toContain("47291830467");
     expect(texte("arbeitsvertrag", { ...lena, stundenlohn: 18_00 })).toMatch(/18,00\s€ brutto je Stunde/);
+  });
+
+  it("sagt im Merkblatt, wen man anruft und ab wann das Attest nötig ist", () => {
+    expect(texte("krankmelden", null)).toContain("Mia Muster, 0421 123456");
+    expect(texte("krankmelden", null)).toContain("länger als drei Kalendertage");
+    expect(texte("krankmelden", null, 1)).toContain("ab dem ersten Tag ein Attest");
   });
 
   it("fragt im Minijob nach weiteren Beschäftigungen und der Rentenversicherung", () => {

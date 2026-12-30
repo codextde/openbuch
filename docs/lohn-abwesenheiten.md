@@ -29,7 +29,7 @@ Trag den ersten Tag ein, an dem die Person ganz fehlt. Ohne letzten Tag gilt sie
 - **Eine andere Krankheit** hat eigene sechs Wochen. Beginnt sie, solange die erste noch dauert oder am Tag danach, bleibt es bei den ersten sechs Wochen. Hat die Person dazwischen gearbeitet oder hätte sie es gekonnt, lass einen Tag Abstand.
 - **Neu im Betrieb:** In den ersten vier Wochen zahlt die Krankenkasse. Diese Tage verbrauchen die sechs Wochen nicht.
 
-Zwei Wochen vor dem Ende der Lohnfortzahlung steht die Person unter **Zu erledigen**, damit du die Verdienstbescheinigung für die Krankenkasse vorbereitest.
+Zwei Wochen vor dem Ende der Lohnfortzahlung steht die Person unter **Zu erledigen**, damit du die [Verdienstbescheinigung](lohn-krankmeldung.md#verdienstbescheinigung) für die Krankenkasse vorbereitest. Wann du die [Krankmeldung abfragst](lohn-krankmeldung.md#krankmeldung-abfragen), steht dort ebenso.
 
 Für Gesellschafter-Geschäftsführer gelten die sechs Wochen nicht; dort kürzt OpenBuch nichts.
 

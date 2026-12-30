@@ -35,7 +35,14 @@ export interface VorlagePerson {
 
 type Feld = NonNullable<NonNullable<Blatt["abschnitte"]>[number]["felder"]>[number];
 type Abschnitt = NonNullable<Blatt["abschnitte"]>[number];
-type Grundlage = { firma: Blatt["firma"]; person: VorlagePerson | null; heute: string };
+/** Angaben aus Einstellungen › Lohn für das Merkblatt */
+export interface VorlageBetrieb {
+  /** Tag der Krankheit, an dem das Attest vorliegen muss */
+  attestAbTag: number;
+  ansprechpartner: string;
+  telefon: string;
+}
+type Grundlage = { firma: Blatt["firma"]; betrieb: VorlageBetrieb; person: VorlagePerson | null; heute: string };
 
 const feld = (name: string, wert?: string): Feld => ({ name, ...(wert ? { wert } : {}) });
 const wahl = (name: string, ...auswahl: string[]): Feld => ({ name, auswahl });
@@ -272,6 +279,60 @@ function arbeitsvertrag({ firma, person: p, heute }: Grundlage): Blatt {
   };
 }
 
+const ZUM_ARZT: Record<number, string> = {
+  1: "Du brauchst ab dem ersten Tag ein Attest. Geh deshalb noch am selben Tag zum Arzt oder ruf in der Praxis an.",
+  2: "Bist du am zweiten Tag noch krank, brauchst du ab dann ein Attest.",
+  3: "Bist du am dritten Tag noch krank, brauchst du ab dann ein Attest.",
+  4: "Dauert die Krankheit länger als drei Kalendertage, lässt du sie spätestens am Arbeitstag danach ärztlich feststellen.",
+};
+
+function krankmelden({ firma, betrieb, heute }: Grundlage): Blatt {
+  const wen = [betrieb.ansprechpartner, betrieb.telefon].filter(Boolean).join(", ");
+  const punkt = (kopf: string, text: string) => ({ kopf, text });
+  return {
+    titel: "So meldest du dich krank",
+    firma,
+    stand: heute,
+    angaben: [{ name: "Du rufst an bei", wert: wen }],
+    abschnitte: [
+      {
+        titel: "Schritt für Schritt",
+        punkte: [
+          punkt(
+            "1. Sofort Bescheid sagen",
+            "Melde dich am ersten Tag vor Arbeitsbeginn und sag, wie lange es voraussichtlich dauert. Was dir fehlt, musst du nicht sagen.",
+          ),
+          punkt("2. Zum Arzt", `${ZUM_ARZT[betrieb.attestAbTag]!} Wochenenden und Feiertage zählen mit.`),
+          punkt(
+            "3. Zeiten durchgeben",
+            "Bist du gesetzlich versichert, schickt die Praxis die Krankmeldung an deine Krankenkasse, und wir fragen sie dort ab. Einen gelben Schein musst du nicht abgeben. Sag uns, von wann bis wann du krankgeschrieben bist.",
+          ),
+          punkt(
+            "4. Länger krank",
+            "Geh vor dem letzten Tag der Krankmeldung wieder in die Praxis und sag uns Bescheid. Zwischen zwei Krankmeldungen darf kein Tag fehlen, sonst verlierst du womöglich Krankengeld.",
+          ),
+        ],
+      },
+      {
+        titel: "Dann brauchen wir ein Papier von dir",
+        punkte: [
+          { text: "Du bist privat versichert, die Praxis hat keine Kassenzulassung, oder du warst im Ausland beim Arzt." },
+          { text: "Dein Kind ist krank: Gib uns die Bescheinigung der Kinderarztpraxis." },
+        ],
+      },
+      {
+        titel: "Gut zu wissen",
+        punkte: [
+          { text: "Minijob: Nenn uns deine Krankenkasse. Die Minijob-Zentrale kann uns die Krankmeldung nicht geben." },
+          { text: "Krank im Urlaub: Mit einem Attest ab dem ersten Tag bekommst du die Urlaubstage zurück (§ 9 BUrlG)." },
+          { text: "Lohn: Er läuft bis zu sechs Wochen weiter, wenn du seit mindestens vier Wochen bei uns bist. Danach zahlt die Krankenkasse Krankengeld." },
+          { text: "Unfall bei der Arbeit oder auf dem Weg: Sag es uns sofort und geh zum Durchgangsarzt." },
+        ],
+      },
+    ],
+  };
+}
+
 export const LOHN_VORLAGEN = {
   personalbogen: { name: "Personalfragebogen", hilfe: "Für Angestellte mit Sozialversicherung", blatt: (g: Grundlage) => personalbogen(g, false) },
   "personalbogen-minijob": {
@@ -282,5 +343,6 @@ export const LOHN_VORLAGEN = {
   kinder: { name: "Erklärung zu Kindern", hilfe: "Für den Beitrag zur Pflegeversicherung", blatt: kinder },
   "rv-befreiung": { name: "Antrag auf Befreiung von der Rentenversicherung", hilfe: "Im Minijob, mit den Folgen und dem Eingangsvermerk", blatt: rvBefreiung },
   arbeitsvertrag: { name: "Arbeitsvertrag, Muster", hilfe: "Unbefristet, mit allem, was das Nachweisgesetz verlangt", blatt: arbeitsvertrag },
+  krankmelden: { name: "Merkblatt zur Krankmeldung", hilfe: "Für alle Beschäftigten: wen anrufen, wann zum Arzt, was wir brauchen", blatt: krankmelden },
 } as const satisfies Record<string, { name: string; hilfe: string; blatt: (g: Grundlage) => Blatt }>;
 export type LohnVorlage = keyof typeof LOHN_VORLAGEN;

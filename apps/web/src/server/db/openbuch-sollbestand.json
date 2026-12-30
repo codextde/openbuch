@@ -645,6 +645,20 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_krankmeldungen",
+        "name": "openbuch_krankmeldungen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_krankmeldungen_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_krankmeldungen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_krankmeldungen",
+        "name": "openbuch_krankmeldungen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_krankmeldungen_no_truncate BEFORE TRUNCATE ON public.openbuch_krankmeldungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_legal_texts",
         "name": "openbuch_legal_texts_append_only",
         "enabled": "O",

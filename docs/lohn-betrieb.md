@@ -14,7 +14,7 @@ Unter **Einstellungen › Lohn** stehen Angaben, die Abrechnung und Meldungen br
 | Betriebsnummer, Ansprechpartner, Telefon | Stehen auf der Seite [SV-Meldeportal](lohn-sv.md#sv-meldeportal) bereit, wenn das Portal danach fragt |
 | Wirtschaftszweig | In den Branchen nach § 28a Abs. 4 SGB IV führt Haben die [Sofortmeldung](lohn-sv.md#meldungen) mit Frist zum ersten Arbeitstag, in allen anderen gar nicht |
 | Eigene Steuernummer für die Lohnsteuer | Gilt für die [Lohnsteuer-Anmeldung](lohn-steueranmeldung.md#lohnsteuer-anmeldung), wenn das Finanzamt der Betriebsstätte eine andere vergeben hat |
-| Urlaub und Feiertage | Wann Resturlaub verfällt und welche [Feiertage deiner Gemeinde](lohn-abwesenheiten.md#feiertage) zählen |
+| Krankheit, Urlaub und Feiertage | Ab welchem Tag ein [Attest](lohn-krankmeldung.md#krankmeldung-abfragen) nötig ist, wann Resturlaub verfällt und welche [Feiertage deiner Gemeinde](lohn-abwesenheiten.md#feiertage) zählen |
 | Unfallversicherung | Betriebsnummer der Berufsgenossenschaft, Unternehmensnummer, Gefahrtarifstelle und Höchstentgelt für die [UV-Jahresmeldung](lohn-sv.md#weitere-formulare-und-prüfungen) |
 | Betriebsprüfung der Rentenversicherung | Wie lange Unterlagen in der [Personalakte](lohn-personalakte.md#aufbewahrung-und-löschen) bleiben |
 | Lohnsteuer zahlen | IBAN des Finanzamts und ob es per Lastschrift abbucht, für [Beiträge und Lohnsteuer zahlen](lohn-buchung.md#beiträge-und-lohnsteuer-zahlen) |

@@ -1,4 +1,4 @@
-export type { AkteDokument, AkteFilter } from "./dokumente.ts";
+export { type AkteDokument, type AkteFilter, dokumenteZurAbwesenheit } from "./dokumente.ts";
 export { AkteError } from "./fehler.ts";
 export {
   ablegenSchema,
@@ -14,6 +14,6 @@ export {
   wiederherstellen,
 } from "./schreiben.ts";
 export { akteUebersicht } from "./uebersicht.ts";
-export { VORLAGE_AKTE, VORLAGE_ARTEN, VORLAGEN, vorlagePdf } from "./vorlagen.ts";
+export { VORLAGE_ARTEN, VORLAGEN, vorlagePdf } from "./vorlagen.ts";
 export { akteZip } from "./zip.ts";
-export { abrechnungProtokollieren, dokumentOeffnen, jahresdokumentProtokollieren, meldungProtokollieren } from "./zugriff.ts";
+export { abrechnungProtokollieren, dokumentOeffnen, jahresdokumentProtokollieren, meldungProtokollieren, protokolliere } from "./zugriff.ts";

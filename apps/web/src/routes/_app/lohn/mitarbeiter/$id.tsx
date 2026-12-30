@@ -58,6 +58,11 @@ function MitarbeiterPage() {
           <Link to="/lohn/personalakte" search={{ person: m.id }} className="btn">
             Personalakte
           </Link>
+          {m.austritt && (
+            <Link to="/lohn/arbeitsbescheinigung/$id" params={{ id: m.id }} className="btn">
+              Arbeitsbescheinigung
+            </Link>
+          )}
           <a className="btn" href={`/api/lohn/lohnkonto/${m.id}/${jahr}/pdf`}>
             Lohnkonto {jahr} (PDF)
           </a>
