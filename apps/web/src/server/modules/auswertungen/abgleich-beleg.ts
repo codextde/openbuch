@@ -1,4 +1,4 @@
-import { ACCOUNTS, type Cents, kalenderjahrZeitraum, type Kontenrahmen } from "@haben/core";
+import { ACCOUNTS, advanceReportsPayments, type Cents, kalenderjahrZeitraum, type Kontenrahmen } from "@haben/core";
 import { and, eq, gte, inArray, isNull, lte } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 
@@ -59,7 +59,7 @@ export async function belegZeilen(year: number, q: Db | Tx = db): Promise<BelegZ
   const e = schema.journalEntries;
   const i = schema.invoices;
   const entries = await q
-    .select({ id: e.id, date: e.date, kontenrahmen: e.kontenrahmen, invoiceId: i.id, number: i.number })
+    .select({ id: e.id, date: e.date, kontenrahmen: e.kontenrahmen, invoiceId: i.id, number: i.number, taxTreatment: i.taxTreatment })
     .from(e)
     .innerJoin(i, eq(i.id, e.sourceId))
     .where(
@@ -103,8 +103,14 @@ export async function belegZeilen(year: number, q: Db | Tx = db): Promise<BelegZ
     if (reineSteuerumbuchung(eigene, steuerkonten, a.forderungen)) continue;
     const haben = (l: (typeof eigene)[number]) => l.credit - l.debit;
     // Korrektur einer übernommenen Rechnung (legacyCorrectionPosting): das Netto auf dem Saldenvortrag, bei Ist ohne Schlüssel
+    // Storno und Korrektur einer Anzahlung auf eine Bauleistung: Den Schlüssel trägt nur die Meldung mit der Zahlung (advanceReportsPayments)
+    const ohneSchluessel = advanceReportsPayments(entry.taxTreatment) && eigene.every((l) => l.taxCode === null);
     const netto = eigene
-      .filter((l) => (l.account === a.saldenvortrag || (l.taxCode !== null && ERLOES_SCHLUESSEL.has(l.taxCode))) && !steuerkonten.has(l.account))
+      .filter(
+        (l) =>
+          (l.account === a.saldenvortrag || (l.taxCode !== null && ERLOES_SCHLUESSEL.has(l.taxCode)) || (ohneSchluessel && l.account !== a.forderungen)) &&
+          !steuerkonten.has(l.account),
+      )
       .reduce((s, l) => s + haben(l), 0);
     const steuer = eigene.filter((l) => steuerkonten.has(l.account)).reduce((s, l) => s + haben(l), 0);
     const eigeneSteuern = taxes.filter((t) => t.invoiceId === entry.invoiceId);

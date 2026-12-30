@@ -3,7 +3,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { formatDate } from "../lib/format.ts";
 import { useAction } from "../lib/use-action.ts";
-import { newDeliveryNote, newInvoiceDeliveryNote } from "../server/functions/delivery-notes.ts";
+import { newDeliveryNote, newInvoiceDeliveryNote, newQuoteDeliveryNote } from "../server/functions/delivery-notes.ts";
 import type { Aufklappen } from "./firma/EinklappAbschnitt.tsx";
 import { KarteOderAbschnitt } from "./KarteOderAbschnitt.tsx";
 import { NoticeBanner } from "./NoticeBanner.tsx";
@@ -22,18 +22,19 @@ interface Note {
   replacesNumber: string | null;
 }
 
-/** Woraus ein neuer Lieferschein entsteht: Auftragsbestätigung (#2479) oder festgeschriebene Rechnung (#2995) */
-type Quelle = { confirmationId: string } | { invoiceId: string; art?: Belegart };
+/** Woraus ein neuer Lieferschein entsteht: Auftragsbestätigung (#2479), festgeschriebene Rechnung (#2995) oder angenommenes Angebot */
+type Quelle = { confirmationId: string } | { invoiceId: string; art?: Belegart } | { quoteId: string };
 
 const LEER = {
   confirmation: "Noch kein Lieferschein. Ein neuer übernimmt die Positionen der Auftragsbestätigung mit der Menge, die noch offen ist.",
   quote: "Noch kein Lieferschein. Lieferscheine legst du an der Auftragsbestätigung an.",
+  ausAngebot: "Noch kein Lieferschein. Ein neuer übernimmt die Positionen des Angebots ohne Preise.",
 };
 
 /**
  * Lieferscheine zu einer Auftragsbestätigung (#2479) oder Rechnung (#2995): jeder mit eigener Nummer; aus der Bestätigung
- * schlägt ein neuer die offenen Mengen vor. Am Angebot ohne `quelle`: dort entstehen sie an der Bestätigung, die Karte
- * nennt nur, was es gibt. An der Rechnung ist sie mit `aufklappen` ein Abschnitt im `Accordion`.
+ * schlägt ein neuer die offenen Mengen vor. Am Angebot ohne `quelle`, sobald es bestätigt ist: Dann entstehen sie an der
+ * Bestätigung, die Karte nennt nur, was es gibt. An der Rechnung ist sie mit `aufklappen` ein Abschnitt im `Accordion`.
  */
 export function DeliveryNotesCard({
   notes,
@@ -49,10 +50,16 @@ export function DeliveryNotesCard({
   const navigate = useNavigate();
   const ausBestaetigung = useServerFn(newDeliveryNote);
   const ausRechnung = useServerFn(newInvoiceDeliveryNote);
+  const ausAngebot = useServerFn(newQuoteDeliveryNote);
   const { busy, notice, run } = useAction();
   const onCreate = (q: Quelle) =>
     run(async () => {
-      const draft = "invoiceId" in q ? await ausRechnung({ data: q.invoiceId }) : await ausBestaetigung({ data: q.confirmationId });
+      const draft =
+        "invoiceId" in q
+          ? await ausRechnung({ data: q.invoiceId })
+          : "quoteId" in q
+            ? await ausAngebot({ data: q.quoteId })
+            : await ausBestaetigung({ data: q.confirmationId });
       await navigate({ to: "/lieferscheine/$id", params: { id: draft.id } });
     });
   return (
@@ -64,7 +71,9 @@ export function DeliveryNotesCard({
             ? LEER.quote
             : "invoiceId" in quelle
               ? `Noch kein Lieferschein. Ein neuer übernimmt die Positionen der ${belegartWorte(quelle.art).wort} ohne Preise.`
-              : LEER.confirmation}
+              : "quoteId" in quelle
+                ? LEER.ausAngebot
+                : LEER.confirmation}
         </p>
       ) : (
         notes.map((note) => (

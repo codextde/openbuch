@@ -35,7 +35,7 @@ function geld(z: Zeitraum, zahlungen: readonly PostenZahlung[] = []): Geld {
 const zahltage = (z: Zeitraum, zahlungen: readonly PostenZahlung[] = []) => zahlungen.some((p) => istGeld(p) && imZeitraum(z, p.datum));
 
 async function rechnungen(z: Zeitraum, nach: ListenBasis, heute: string) {
-  const alle = await rechnungstreffer(nach === "beleg" ? z : {}, heute);
+  const alle = await rechnungstreffer(nach === "beleg" ? z : {}, heute, true);
   const zahlungen = await zahlungenDerLetztenRechnung(alle.map((r) => r.id));
   return { liste: nach === "beleg" ? alle : alle.filter((r) => zahltage(z, zahlungen.get(r.id))), zahlungen };
 }

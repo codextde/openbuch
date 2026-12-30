@@ -15,8 +15,8 @@ import {
   datumDeutsch,
 } from "@haben/core";
 import { exactMoney } from "./genauer-betrag.ts";
-import { LAUFEND } from "./i18n-laufend.ts";
 import { REFERENZ_TEXTE } from "./i18n-referenzen.ts";
+import { WEITERE_TEXTE } from "./openbuch/weitere-texte.ts";
 import type { InvoiceKind, InvoiceVariant } from "./types.ts";
 
 /** Sprache der Belege für den Kunden; XML und Buchhaltung bleiben unverändert */
@@ -118,7 +118,7 @@ export const TEXTS = {
     alternativeLabel: (position: string) => `Alternative zu Pos. ${position}`,
     /** Unter dem Betrag optionaler und alternativer Positionen (#358) */
     notInTotal: "nicht in der Angebotssumme",
-    recurring: LAUFEND.de,
+    ...WEITERE_TEXTE.de,
     /** Artikelbild einer Position im Text neben der Vorschau (#3342) */
     image: "Bild",
     plan: {
@@ -270,7 +270,7 @@ export const TEXTS = {
     optionalLabel: "Optional",
     alternativeLabel: (position: string) => `Alternative to item ${position}`,
     notInTotal: "not included in the quote total",
-    recurring: LAUFEND.en,
+    ...WEITERE_TEXTE.en,
     image: "Image",
     plan: {
       title: "Payment schedule",

@@ -4,10 +4,20 @@ import { DeliveryStatus } from "../../../components/DeliveryStatus.tsx";
 import { ZeilenAktionen } from "../../../components/ZeilenAktionen.tsx";
 import { formatDate } from "../../../lib/format.ts";
 import { useBereichAktiv } from "../../../lib/use-bereich.ts";
+import type { useArchivieren } from "../../../openbuch/belegarchiv/Archivieren.tsx";
+import { ArchivMarke } from "../../../openbuch/belegarchiv/ArchivZeile.tsx";
 import type { getOrderConfirmations } from "../../../server/functions/order-confirmations.ts";
 
 /** Zeilen der Liste mit Lieferstand (#2712) */
-export function ConfirmationTable({ rows }: { rows: Awaited<ReturnType<typeof getOrderConfirmations>>["data"] }) {
+export function ConfirmationTable({
+  rows,
+  imArchiv,
+  archivPunkt,
+}: {
+  rows: Awaited<ReturnType<typeof getOrderConfirmations>>["data"];
+  imArchiv: boolean;
+  archivPunkt: ReturnType<typeof useArchivieren>["punkt"];
+}) {
   // Bei ausgeblendeten Lieferscheinen (Einstellungen › Bereiche) nur, wo schon geliefert ist
   const lieferscheine = useBereichAktiv("/lieferscheine");
   const lieferstand = lieferscheine || rows.some((row) => row.delivery !== "none");
@@ -31,6 +41,7 @@ export function ConfirmationTable({ rows }: { rows: Awaited<ReturnType<typeof ge
                   {row.externalSource} · {row.externalId}
                 </span>
               )}
+              {row.archiviert && !imArchiv && <ArchivMarke />}
             </div>
             <div className="muted small">{formatDate(row.issueDate)}</div>
             <div className="num">{formatCurrency(row.gross, row.currency)}</div>
@@ -40,7 +51,11 @@ export function ConfirmationTable({ rows }: { rows: Awaited<ReturnType<typeof ge
             name={`${row.number}, ${row.customer}`}
             pdfUrl={`/api/auftragsbestaetigung/${row.id}`}
             teilen={[`/api/auftragsbestaetigung/${row.id}`]}
-            items={[{ key: "open", label: "Öffnen", icon: "order-confirmation", href: `/auftragsbestaetigungen/${row.id}` }]}
+            items={[
+              { key: "open", label: "Öffnen", icon: "order-confirmation", href: `/auftragsbestaetigungen/${row.id}` },
+              { key: "duplicate", label: "Kopieren", icon: "plus", href: `/auftragsbestaetigungen/neu?kopie=${row.id}` },
+              ...archivPunkt({ ...row, nummer: row.number }),
+            ]}
           />
         </div>
       ))}

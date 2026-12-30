@@ -694,6 +694,41 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_delivery_note_quotes",
+        "name": "openbuch_delivery_note_quotes_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_delivery_note_quotes_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_delivery_note_quotes FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_delivery_note_quotes",
+        "name": "openbuch_delivery_note_quotes_locked",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_delivery_note_quotes_locked BEFORE DELETE OR UPDATE ON public.openbuch_delivery_note_quotes FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_delivery_note_quote_guard()",
+        "function": "public.haben_openbuch_delivery_note_quote_guard()"
+      },
+      {
+        "table": "public.openbuch_delivery_note_quotes",
+        "name": "openbuch_delivery_note_quotes_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_delivery_note_quotes_no_truncate BEFORE TRUNCATE ON public.openbuch_delivery_note_quotes FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_document_archive",
+        "name": "openbuch_document_archive_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_document_archive_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_document_archive FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_document_archive",
+        "name": "openbuch_document_archive_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_document_archive_no_truncate BEFORE TRUNCATE ON public.openbuch_document_archive FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_document_link_events",
         "name": "openbuch_document_link_events_append_only",
         "enabled": "O",
@@ -817,6 +852,20 @@
         "name": "openbuch_einstellungen_no_truncate",
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_einstellungen_no_truncate BEFORE TRUNCATE ON public.openbuch_einstellungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_exemption_certificates",
+        "name": "openbuch_exemption_certificates_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_exemption_certificates_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_exemption_certificates FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_exemption_certificates",
+        "name": "openbuch_exemption_certificates_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_exemption_certificates_no_truncate BEFORE TRUNCATE ON public.openbuch_exemption_certificates FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
         "function": "public.haben_reject_truncate()"
       },
       {
@@ -1772,6 +1821,20 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_retention_releases",
+        "name": "openbuch_retention_releases_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_retention_releases_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_retention_releases FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_retention_releases",
+        "name": "openbuch_retention_releases_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_retention_releases_no_truncate BEFORE TRUNCATE ON public.openbuch_retention_releases FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_rueckfrage_nachrichten",
         "name": "openbuch_rueckfrage_nachrichten_append_only",
         "enabled": "O",
@@ -2622,6 +2685,14 @@
         "securityDefiner": false,
         "sourceHash": "ee15d138f3368a8e14a955f06defa8e7fc00666cd70a1e0abcc3035cdaf68a9f",
         "definitionHash": "ae8488bbc5995fdb3ec39aeafef444318981db36272c202d9f5fa159352cf9ff"
+      },
+      {
+        "name": "public.haben_openbuch_delivery_note_quote_guard()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "8ae21081cf16c02fb04f0b0ee8d8a07ca9bb3acb8889fcb7c63e29313cb4a594",
+        "definitionHash": "a7c559dc52e7d2cac8d18b30ac5b23b86bb1f01f78756cc571adf38190f4b5c3"
       },
       {
         "name": "public.haben_openbuch_document_link_fixed()",

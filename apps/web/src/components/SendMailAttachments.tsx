@@ -1,8 +1,8 @@
-import { type Belegart, belegartWorte } from "@haben/core";
+import { ANHANG_ACCEPT, type Belegart, belegartWorte } from "@haben/core";
 import { formatSize } from "../lib/format.ts";
 import { UploadButton } from "./UploadButton.tsx";
 
-/** Lädt vor dem Versand lokal gewählte PDFs hoch und liefert übernommene IDs/Zeilen sowie noch offene Fehlerdateien */
+/** Lädt vor dem Versand lokal gewählte Dateien hoch und liefert übernommene IDs/Zeilen sowie noch offene Fehlerdateien */
 export async function uploadPendingAttachments(
   upload: (args: { data: FormData }) => Promise<{ results: { filename: string; id?: string; error?: string }[] }>,
   invoiceId: string,
@@ -30,7 +30,7 @@ export async function uploadPendingAttachments(
   return { uploadedIds, addedRows, failedFiles, errors };
 }
 
-/** Zusätzliche Anhänge des Belegs zur Auswahl (#272, #415); bei Rechnungen lassen sich hier auch neue PDFs nachreichen */
+/** Zusätzliche Anhänge des Belegs zur Auswahl (#272, #415); bei Rechnungen lassen sich hier auch neue Dateien nachreichen */
 export function ZusatzAnhaenge({
   art,
   titel = "Zusätzliche Anhänge mitsenden",
@@ -96,20 +96,14 @@ export function ZusatzAnhaenge({
       {canAdd && (
         <>
           <div className="actions">
-            <UploadButton
-              multiple
-              accept="application/pdf,.pdf"
-              disabled={busy}
-              inputLabel="Weitere PDF-Anhänge für den Versand auswählen"
-              onFiles={onAddFiles}
-            >
-              PDF anhängen
+            <UploadButton multiple accept={ANHANG_ACCEPT} disabled={busy} inputLabel="Weitere Anhänge für den Versand auswählen" onFiles={onAddFiles}>
+              Datei anhängen
             </UploadButton>
           </div>
           <p className="small muted" style={{ margin: 0 }}>
             {planned
-              ? `Neu ausgewählte PDFs werden beim Planen dauerhaft an der ${belegartWorte(art).wort} gespeichert, auch wenn du den Versand zurücknimmst.`
-              : `Neu ausgewählte PDFs werden beim Senden dauerhaft an der ${belegartWorte(art).wort} gespeichert.`}
+              ? `Neu ausgewählte Dateien werden beim Planen dauerhaft an der ${belegartWorte(art).wort} gespeichert, auch wenn du den Versand zurücknimmst.`
+              : `Neu ausgewählte Dateien werden beim Senden dauerhaft an der ${belegartWorte(art).wort} gespeichert.`}
           </p>
         </>
       )}

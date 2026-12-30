@@ -15,7 +15,7 @@ import {
   texts,
 } from "@haben/dokumente";
 import { collectedByDirectDebit, invoiceSkonto, paidInvoicePayment } from "@haben/dokumente";
-import type { Company } from "../stammdaten/index.ts";
+import type { Company, Freistellung } from "../stammdaten/index.ts";
 import { OHNE_ANGABEN, type Angebotsangaben, type Rechnungsangaben } from "./belegangaben.ts";
 
 export { fillTemplate };
@@ -98,7 +98,8 @@ export function bestaetigungMitPlatzhaltern(doc: NumberedConfirmationDocument): 
 }
 
 /** Eigene Sätze unter der Summe aus den Firmendaten (#1211); leer = Vorgabe */
-type Saetze = Pick<Company, "zahlungssatz" | "schlusssatzAngebot"> & Partial<Pick<Company, "belegtexte" | "zahlungslink" | "zahlungslinkText">>;
+type Saetze = Pick<Company, "zahlungssatz" | "schlusssatzAngebot"> &
+  Partial<Pick<Company, "belegtexte" | "zahlungslink" | "zahlungslinkText">> & { freistellungen?: Freistellung[] };
 
 function eigenerBelegtext(saetze: Saetze, slug: BelegtextSlug, sprache: BelegtextSprache, werte: Record<string, string>): string | undefined {
   const vorlage = saetze.belegtexte?.[slug]?.[sprache];
@@ -120,7 +121,13 @@ export function zahlungslinkAus(firma: Partial<Pick<Company, "zahlungslink" | "z
  * Titel, Bezeichnung des Datums und Zahlungsbedingung des Belegs (belegangaben.ts); deren Satz geht dem aus den Firmendaten vor
  */
 export function rechnungMitPlatzhaltern(rechnung: InvoiceDocument, saetze: Saetze, angaben: Rechnungsangaben = OHNE_ANGABEN): InvoiceDocument {
-  const doc = { ...rechnung, ...kopfAus(angaben), ...(angaben.noGiroCode ? { noGiroCode: true } : {}) };
+  const doc = {
+    ...rechnung,
+    ...kopfAus(angaben),
+    ...einbehaltAus(angaben),
+    ...(angaben.noGiroCode ? { noGiroCode: true } : {}),
+    ...(angaben.concerns ? { concerns: angaben.concerns } : {}),
+  };
   const werte = rechnungsWerte(doc);
   const sprache = doc.language ?? "de";
   const t = texts(sprache, doc.currency);
@@ -175,8 +182,13 @@ export function rechnungMitPlatzhaltern(rechnung: InvoiceDocument, saetze: Saetz
       : undefined;
     return { paymentText, skontoTexts };
   })();
+  const mitWerten = mitPlatzhaltern(doc, werte);
+  const freistellungen = angaben.exemptionNote && doc.kind !== "storno" ? saetze.freistellungen : undefined;
+  const grund = angaben.reasonPrinted && doc.kind !== "rechnung" ? angaben.reason : null;
+  const saetzeAmEnde = [...(grund ? [t.correctionReason(grund)] : []), ...(freistellungen ? [freistellungssatz(freistellungen, t)] : [])];
   return {
-    ...mitPlatzhaltern(doc, werte),
+    ...mitWerten,
+    ...(saetzeAmEnde.length > 0 ? { note: [mitWerten.note, ...saetzeAmEnde].filter(Boolean).join("\n\n") } : {}),
     ...(paymentText ? { paymentText } : {}),
     ...(statusPaymentText ? { statusPaymentText } : {}),
     ...(skontoTexts ? { skontoTexts } : {}),
@@ -194,6 +206,12 @@ export function angebotMitPlatzhaltern(angebot: QuoteDocument, saetze: Saetze, a
 }
 
 const kopfAus = ({ title, dateKind }: Pick<Rechnungsangaben, "title" | "dateKind">) => ({ ...(title ? { title } : {}), ...(dateKind ? { dateKind } : {}) });
+
+const einbehaltAus = ({ retentionPercent: percent, retentionAmount: amount, retentionDue: dueDate }: Rechnungsangaben): Pick<InvoiceDocument, "retention"> =>
+  amount !== null && dueDate !== null ? { retention: { percent, amount, dueDate } } : {};
+
+const freistellungssatz = (liste: Freistellung[], t: ReturnType<typeof texts>) =>
+  t.exemptionCertificates(liste.map((f) => ({ number: f.number, office: f.taxOffice, from: t.date(f.validFrom), to: t.date(f.validTo) })));
 
 type Texte = { intro: string; note: string; introVorlage: string; noteVorlage: string };
 

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { previewInput } from "./invoice-editor-preview-input.ts";
 import { deliveryValues } from "./DeliveryAddressFields.tsx";
 import type { InvoiceEditorModel } from "./use-invoice-editor.ts";
+import { OHNE_EINBEHALT } from "../openbuch/belegangaben/einbehalt.ts";
 
 /** Der Teil des Editor-Stands, den previewInput liest; die Vorgaben sind eine Rechnung in Euro ohne Besonderheiten */
 const editor = (over: Record<string, unknown> = {}) =>
@@ -36,6 +37,8 @@ const editor = (over: Record<string, unknown> = {}) =>
     quote: false,
     references: { orderReference: "A" },
     delivery: deliveryValues(null),
+    angaben: {},
+    einbehaltStand: { extras: OHNE_EINBEHALT },
     serviceFrom: "",
     serviceTo: "",
     skonto: { stufen: [] },

@@ -20,6 +20,7 @@ import { editorAbschnittKopf, editorAbschnittOeffnen } from "./editor-abschnitte
 import { bezeichnungFeld } from "./positionen.ts";
 import { pickOption } from "./pick-option.ts";
 import { abgearbeitet, gehe, warteAufSeite } from "./warten.ts";
+import { zahlungErfassen, zurKasse } from "./zahlung-erfassen.ts";
 
 /**
  * Abschnitt von rechnungen (#1742) mit eigenem Server und eigener Datenbank, parallel zu den anderen Abschnitten:
@@ -291,14 +292,17 @@ test("Kasse: Rechnung bar bezahlt, erst ein Teil, dann der Rest von der Rechnung
   await expect(page.getByText("Kasse ist ausgeblendet.")).toBeVisible();
   await go(invoicePath);
   await expect(zahlungen).toContainText("bar am");
-  await expect(zahlungen.getByRole("link", { name: "Barzahlung in der Kasse erfassen" })).toHaveCount(0);
+  const ohneKasse = await zahlungErfassen(page);
+  await expect(ohneKasse.getByRole("radio", { name: "Privat erhalten" })).toBeVisible();
+  await expect(ohneKasse.getByRole("radio", { name: "Bar in die Kasse" })).toHaveCount(0);
+  await ohneKasse.getByRole("button", { name: "Abbrechen" }).click();
   await go("/einstellungen?bereich=bereiche");
   await kasseSchalter.check();
   await expect(page.getByText("Kasse steht wieder im Menü.")).toBeVisible();
   await go(invoicePath);
 
   // Der Rest von der Rechnung aus: Rechnung und offener Betrag sind vorbelegt; mehr als offen lehnt Haben ab
-  await zahlungen.getByRole("link", { name: "Barzahlung in der Kasse erfassen" }).click();
+  await zurKasse(page);
   await page.waitForURL(/\/kasse\?rechnung=/);
   await warteAufSeite(page);
   await expect(form.getByRole("combobox", { name: "Art" })).toHaveText("Rechnung bar bezahlt");
@@ -332,7 +336,7 @@ test("Kasse: Rechnung bar bezahlt, erst ein Teil, dann der Rest von der Rechnung
 
   await go(invoicePath);
   await expect(page.getByText("Bezahlt").first()).toBeVisible();
-  await expect(zahlungen.getByRole("link", { name: "Barzahlung in der Kasse erfassen" })).toBeHidden();
+  await expect(zahlungen.getByRole("button", { name: "Zahlung erfassen" })).toBeHidden();
   // Bezahlt: kein nächster Schritt, also keine Hauptaktion; der Versand bleibt als normaler Knopf
   await expect(page.getByRole("region", { name: "Per E-Mail" }).getByRole("button", { name: "Rechnung senden" })).toBeVisible();
   await expect(hauptaktionen).toHaveCount(0);
@@ -349,7 +353,7 @@ test("Kasse: Rechnung bar bezahlt, erst ein Teil, dann der Rest von der Rechnung
   await expect(zahlungen).toContainText("storniert");
 
   await test.step("In einem zweiten Tab die Teilzahlung storniert: Der alte Rest wird nicht als Skonto ausgebucht", async () => {
-    await zahlungen.getByRole("link", { name: "Barzahlung in der Kasse erfassen" }).click();
+    await zurKasse(page);
     await page.waitForURL(/\/kasse\?rechnung=/);
     await restNachStorno(page, teilNr);
   });

@@ -22,7 +22,7 @@ import { billsConfirmation } from "./delivery-note-billed.ts";
 import { listInvoices, type Invoice } from "./invoices.ts";
 import { calcLines, orderCalculation, orderLines } from "./quote-calculation.ts";
 import type { Quote, QuoteLine } from "./quote-draft-schema.ts";
-import { getQuote } from "./quotes-read.ts";
+import { getQuote, type quoteBilling } from "./quotes-read.ts";
 import { quoteToInvoice, type AbschlagPlanLines } from "./quotes.ts";
 import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 
@@ -71,21 +71,29 @@ function planLinesFor(row: number) {
     const existing = await rowInvoice(tx, quote.id, row);
     if (existing) throw new PlanError(`Zu Zeile ${row + 1} gibt es schon ${existing.number ? `die Abschlagsrechnung ${existing.number}` : "einen Entwurf"}.`);
     const description = abschlagText(quote, plan, row);
-    const anteile = arbeitskostenImAuftrag(quote, lines, choices);
-    const t = texts(quote.language);
-    return {
-      row,
-      lines: schedule.rows[row]!.rates.filter((r) => r.amount !== 0).flatMap((r) => {
-        const position = { quantity: 1000, unit: "Psch." as UnitLabel, taxRate: r.rate as 1900 | 700 | 0 };
-        if (!anteile) return [{ ...position, description, unitPrice: r.amount }];
-        const arbeit = arbeitskostenTeil(r.amount, anteile.get(r.rate) ?? { anteil: 0, summe: 0 });
-        return [
-          { ...position, description: t.planAbschlagTeil(description, true), unitPrice: arbeit, arbeitskosten: true },
-          { ...position, description: t.planAbschlagTeil(description, false), unitPrice: r.amount - arbeit },
-        ].filter((line) => line.unitPrice !== 0);
-      }),
-    };
+    return { row, lines: abschlagspositionen(schedule.rows[row]!, description, arbeitskostenImAuftrag(quote, lines, choices), quote.language) };
   };
+}
+
+/** Eine Position je Steuersatz, mit Arbeitskosten im Auftrag je zwei: ihr Anteil und der Rest (#1667) */
+export function abschlagspositionen(
+  { rates }: Pick<ScheduledRow, "rates">,
+  description: string,
+  anteile: ReturnType<typeof arbeitskostenJeSatz> | null,
+  language: "de" | "en",
+): AbschlagPlanLines["lines"] {
+  const t = texts(language);
+  return rates
+    .filter((r) => r.amount !== 0)
+    .flatMap((r) => {
+      const position = { quantity: 1000, unit: "Psch." as UnitLabel, taxRate: r.rate as 1900 | 700 | 0 };
+      if (!anteile) return [{ ...position, description, unitPrice: r.amount }];
+      const arbeit = arbeitskostenTeil(r.amount, anteile.get(r.rate) ?? { anteil: 0, summe: 0 });
+      return [
+        { ...position, description: t.planAbschlagTeil(description, true), unitPrice: arbeit, arbeitskosten: true },
+        { ...position, description: t.planAbschlagTeil(description, false), unitPrice: r.amount - arbeit },
+      ].filter((line) => line.unitPrice !== 0);
+    });
 }
 
 /**
@@ -117,6 +125,16 @@ export async function quotePlanOverview(quoteId: string, today: string, { ohneZa
   if (!data || data.quote.paymentPlan.length === 0) return null;
   const { quote, lines, choices, billing } = data;
   const schedule = scheduleFor(quote, lines, choices);
+  return { ...(await planStand(schedule, billing, today, ohneZahlungsstand)), problem: planProblem(quote.paymentPlan, schedule.total) };
+}
+
+/** Stand je Zeile aus den Rechnungen zum Angebot bzw. zur Auftragsbestätigung und der Fortschritt */
+export async function planStand(
+  schedule: { rows: ScheduledRow[]; gross: number },
+  billing: Awaited<ReturnType<typeof quoteBilling>>,
+  today: string,
+  ohneZahlungsstand = false,
+) {
   const live = billing.filter((b) => !b.cancelled);
   const open = new Map((await Promise.all(live.filter((b) => b.status === "final").map((b) => listInvoices(today, b.id)))).flat().map((i) => [i.id, i.open]));
   const forRow = (row: ScheduledRow, index: number) =>
@@ -135,7 +153,7 @@ export async function quotePlanOverview(quoteId: string, today: string, { ohneZa
   });
   // Vom Abschlag zählt, was nach den Korrekturen übrig ist: Nur das zieht die Schlussrechnung ab (#3861)
   const billed = live.filter((b) => b.status === "final").reduce((s, b) => s + (b.variant === "abschlag" ? b.rest : b.gross), 0);
-  return { rows, progress: planProgress(billed, schedule.gross), problem: planProblem(quote.paymentPlan, schedule.total) };
+  return { rows, progress: planProgress(billed, schedule.gross) };
 }
 
 /** Entwurf einer Abschlagsrechnung: was die Liquiditätsvorschau für Termin und Steuer braucht */

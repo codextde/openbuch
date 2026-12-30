@@ -1,6 +1,6 @@
 import { ASSET_ACCOUNTS } from "./afa.ts";
 import type { InvoiceRevenuePosition } from "./invoice-revenue.ts";
-import type { AdvanceVatEvent } from "./anzahlung-steuer.ts";
+import { advanceReportsPayments, type AdvanceVatEvent } from "./anzahlung-steuer.ts";
 import { totalsFromTaxes } from "./invoice.ts";
 import { ACCOUNTS, invoicePosting, invoiceWriteOffPosting, revenueTaxCode, side, type Kontenrahmen, type PostingLine, type TaxShare } from "./posting.ts";
 import { istSteuerkonto } from "./steuerkonten.ts";
@@ -78,9 +78,10 @@ export interface AdvanceBalanceChange {
  * EU-/Drittlandumsätze werden unabhängig vom Zufluss gemeldet. Die Nettoabgrenzung bleibt steuerneutral;
  * diese reine Meldebasis verwendet die vorhandenen Schlüssel und gespeicherten Anteile ohne zweite Geldbewegung.
  * EU-Leistungen: Leistungsmonat; IGL: Rechnungsmonat (§ 18b UStG), https://www.gesetze-im-internet.de/ustg_1980/__18b.html
+ * Bauleistungen nach § 13b melden ihre Anzahlungen mit der Zahlung (advanceReportsPayments), auf demselben Weg.
  */
 export function advanceReportingPosting(shares: readonly TaxShare[], frame: Kontenrahmen, treatment: TaxTreatment, kost1?: Kost1JeSatz): PostingLine[] {
-  if (treatment !== "reverse_charge" && treatment !== "ig_lieferung" && treatment !== "drittland") return [];
+  if (treatment !== "reverse_charge" && treatment !== "ig_lieferung" && treatment !== "drittland" && !advanceReportsPayments(treatment)) return [];
   return shares
     .filter((share) => share.base !== 0)
     .flatMap((share) =>

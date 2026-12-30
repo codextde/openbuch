@@ -92,14 +92,14 @@ describe.skipIf(!testDatabaseUrl)("Ohne Datei erfassen (Postgres)", () => {
     const danach = (await journal()).slice(vorher.length);
     expect(danach).toContain("1800 S 11900");
     expect(danach.filter((z) => z === "1776 H 1900")).toHaveLength(1);
-    expect(await bank.privatOffen(id)).toBeNull();
+    expect(await bank.offenerBeleg(id)).toBeNull();
     await expect(bank.privatZahlen(actor, { ...zahlung, id: crypto.randomUUID() })).rejects.toThrow("nicht offen");
   });
 
   it("nimmt Teilbeträge, aber nicht mehr als offen ist", async () => {
     const { id } = await einnahme({ betraege: [{ satz: 1900, brutto: 119_00 }] });
     await bank.privatZahlen(actor, { id: crypto.randomUUID(), invoiceId: id, datum: "2026-05-06", betrag: 19_00 });
-    expect(await bank.privatOffen(id)).toMatchObject({ offen: 100_00 });
+    expect(await bank.offenerBeleg(id)).toMatchObject({ offen: 100_00 });
     await expect(bank.privatZahlen(actor, { id: crypto.randomUUID(), invoiceId: id, datum: "2026-05-06", betrag: 100_01 })).rejects.toThrow("höher");
   });
 
@@ -120,9 +120,9 @@ describe.skipIf(!testDatabaseUrl)("Ohne Datei erfassen (Postgres)", () => {
     const minderung = await einnahme({ art: "minderung", bezugId: id, datum: "2026-05-20", wofuer: "Rücknahme", betraege: [{ satz: 1900, brutto: 11_90 }] });
     expect(minderung.nummer).toBe("MIN-2026-0001");
     expect((await journal()).slice(vorher)).toEqual(expect.arrayContaining(["8400 S 1000", "1776 S 190", "1400 H 1190"]));
-    expect(await bank.privatOffen(minderung.id)).toMatchObject({ offen: -11_90 });
+    expect(await bank.offenerBeleg(minderung.id)).toMatchObject({ offen: -11_90 });
     await bank.privatZahlen(actor, { id: crypto.randomUUID(), invoiceId: minderung.id, datum: "2026-05-21", betrag: 11_90 });
-    expect(await bank.privatOffen(minderung.id)).toBeNull();
+    expect(await bank.offenerBeleg(minderung.id)).toBeNull();
     const zuViel = einnahme({ art: "minderung", bezugId: id, datum: "2026-05-20", wofuer: "Rücknahme", betraege: [{ satz: 1900, brutto: 200_00 }] });
     await expect(zuViel).rejects.toThrow();
   });

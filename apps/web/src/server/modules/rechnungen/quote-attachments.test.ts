@@ -8,7 +8,6 @@ type Sent = { attachments?: { filename: string; contentType: string; content: Bu
 
 /** Kleinste Datei, die Haben am Inhalt als PDF erkennt; der Text macht jede Datei eindeutig */
 const pdf = (text: string) => new TextEncoder().encode(`%PDF-1.4\n% ${text}\n%%EOF\n`);
-const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
 
 describe.skipIf(!testDatabaseUrl)("Zusätzliche Anhänge an Angeboten (Postgres, #415)", () => {
   let attachments: typeof import("./quote-attachments.ts");
@@ -124,8 +123,8 @@ describe.skipIf(!testDatabaseUrl)("Zusätzliche Anhänge an Angeboten (Postgres,
 
   it("prüft Typ am Inhalt und Größe wie bei Rechnungen, höchstens zehn je Angebot", async () => {
     const { id } = await draft();
-    await expect(attachments.addQuoteAttachment(actor, id, { bytes: PNG, filename: "foto.pdf" })).rejects.toThrow(
-      "foto.pdf: Als Anhang sind nur PDF-Dateien erlaubt.",
+    await expect(attachments.addQuoteAttachment(actor, id, { bytes: new TextEncoder().encode("Text"), filename: "notiz.pdf" })).rejects.toThrow(
+      "notiz.pdf: Als Anhang gehen nur",
     );
     await expect(attachments.addQuoteAttachment(actor, id, { bytes: new Uint8Array(0), filename: "leer.pdf" })).rejects.toThrow(
       "leer.pdf: Die Datei ist leer.",

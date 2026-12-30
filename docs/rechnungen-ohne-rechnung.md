@@ -37,12 +37,8 @@ Gibst du Geld zurück oder gewährst nachträglich einen Bonus, wählst du oben 
 - **Mit Rechnung:** Unter **Mindert** wählst du die Einnahme oder die übernommene Rechnung. Umsatzsteuer und Kunde kommen von dort, und sie sinkt höchstens auf 0. So geht auch die Korrektur eines anderen Programms, die keine E-Rechnung ist.
 - **Ohne Rechnung:** Die Minderung steht für sich, etwa ein Jahresbonus. Die Umsatzsteuer sinkt erst mit der Rückzahlung (Abschn. 17.1 Abs. 2 UStAE).
 - **Eigene Rechnungen** korrigierst du [an der Rechnung selbst](rechnungen-korrigieren.md).
+- **Mit Beleg für den Kunden:** Soll er etwas in die Hand bekommen, schreib eine [freie Korrektur](rechnungen-freie-korrektur.md).
 
 ## Privat erhalten oder zurückgezahlt
 
-Kam das Geld zu einer Rechnung auf dein privates Konto oder bar zu dir, wählst du an der Rechnung unter **Zahlungen** **Privat erhalten**. Bei einer Gutschrift, die du aus eigener Tasche auszahlst, heißt der Knopf **Privat zurückgezahlt**.
-
-- **Betrag:** auch ein Teil des offenen Betrags, nicht mehr.
-- **Buchung:** Die Rechnung gilt als bezahlt, mit Umsatzsteuer und EÜR wie bei jeder Zahlung. Das Geld ist zugleich Privatentnahme oder Privateinlage, in GmbH und UG eine Bewegung auf dem Verrechnungskonto des Gesellschafters. In der GbR wählst du den Gesellschafter.
-- **Rückgängig:** OpenBuch führt dafür das Konto „Privat (ohne Bankabruf)“ unter **Bank**. Dort hebst du die Zuordnung auf und stornierst den Umsatz.
-- **Aus der Kasse ausgezahlt:** Buch die Auszahlung in der [Kasse](kasse.md) als **Entnahme** und hier als **Privat zurückgezahlt**. Beides zusammen gleicht sich privat aus.
+Kam das Geld auf dein privates Konto oder bar zu dir, buchst du es an der Einnahme mit [Zahlung erfassen](rechnungen-zahlung-erfassen.md). So zahlst du auch eine Minderung aus eigener Tasche zurück.

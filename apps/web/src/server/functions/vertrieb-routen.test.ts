@@ -27,6 +27,7 @@ vi.mock("../modules/rechnungen/index.ts", async (o) => ({
   invoiceDraftPdf: pdf,
   listQuotes: async () => [],
   quotesSentByMail: async () => new Set(),
+  archivierteBelege: async () => new Set(),
 }));
 vi.mock("../modules/mail/index.ts", async (o) => ({ ...(await o<object>()), quotesSentByMail: async () => new Set() }));
 vi.mock("../modules/archiv/index.ts", async (o) => ({ ...(await o<object>()), listImportedQuotes: async () => [{ id: "alt" }] }));

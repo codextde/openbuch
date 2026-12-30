@@ -33,7 +33,18 @@ export function servicePeriod(doc: InvoiceDocument): { from: string; to: string 
 
 type PaymentFields = Pick<
   InvoiceDocument,
-  "kind" | "totals" | "issueDate" | "dueDate" | "skonto" | "directDebit" | "paidPayment" | "paymentText" | "statusPaymentText" | "skontoTexts" | "corrects"
+  | "kind"
+  | "totals"
+  | "issueDate"
+  | "dueDate"
+  | "skonto"
+  | "directDebit"
+  | "paidPayment"
+  | "paymentText"
+  | "statusPaymentText"
+  | "skontoTexts"
+  | "corrects"
+  | "retention"
 >;
 
 export function paidInvoicePayment(doc: Pick<InvoiceDocument, "kind" | "totals" | "paidPayment">): InvoiceDocument["paidPayment"] {
@@ -58,6 +69,19 @@ export function invoicePaymentAccount(doc: InvoiceDocument): { iban?: string; na
     : { iban: doc.seller.iban, name: accountHolder(doc.seller), bic: doc.seller.bic };
 }
 
+/** Was der Kunde jetzt überweist: der Gesamtbetrag ohne den Sicherheitseinbehalt */
+export const payableNow = (doc: Pick<InvoiceDocument, "totals" | "retention">) => doc.totals.gross - (doc.retention?.amount ?? 0);
+
+/** Die Rechnung fordert nur noch den Einbehalt: Bis zu seinem Tag ist nichts zu zahlen */
+export const onlyRetention = (doc: Pick<InvoiceDocument, "totals" | "retention">): boolean => doc.retention !== undefined && payableNow(doc) === 0;
+
+/** Teilt den Gesamtbetrag in den fälligen Teil und den Einbehalt; leer ohne Einbehalt */
+export const retentionSentence = (doc: PaymentFields, t: Texts): string => {
+  if (!doc.retention) return "";
+  const [amount, due] = [t.money(doc.retention.amount), t.date(doc.retention.dueDate)];
+  return onlyRetention(doc) ? t.retention.only(amount, due) : t.retention.sentence(t.date(doc.dueDate), t.money(payableNow(doc)), amount, due);
+};
+
 /** Skontostufen mit Frist und Betrag; nur auf Rechnungen mit Zahlbetrag, nicht auf Storno und Korrektur */
 export function invoiceSkonto(doc: PaymentFields): SkontoFrist[] {
   return doc.kind === "rechnung" && doc.skonto && !paidInvoicePayment(doc) ? skontoFristen(doc.skonto, doc.issueDate, doc.totals.gross) : [];
@@ -78,10 +102,11 @@ export function paymentSentence(doc: PaymentFields, t: Texts = TEXTS.de): string
     const d = doc.directDebit;
     return t.directDebit(t.money(doc.totals.gross), t.date(d.collectionDate), formatIban(d.debtorIban), d.mandateReference, d.creditorId);
   }
+  if (onlyRetention(doc)) return retentionSentence(doc, t);
   const skonto = invoiceSkonto(doc).map(
     (s, index) => doc.skontoTexts?.[index] ?? t.skonto(t.percent(s.percent), t.date(s.until), t.money(s.amount), t.money(s.payable)),
   );
-  return [doc.paymentText ?? (doc.dueDate ? t.payBy(t.date(doc.dueDate)) : ""), ...skonto].filter(Boolean).join(" ");
+  return [doc.paymentText ?? (doc.dueDate ? t.payBy(t.date(doc.dueDate)) : ""), retentionSentence(doc, t), ...skonto].filter(Boolean).join(" ");
 }
 
 /** Die Zahlungsangaben der Abtretung stehen zusammen im PDF. */

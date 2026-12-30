@@ -131,6 +131,7 @@ import { Route as AppRechnungenIdRouteImport } from './routes/_app/rechnungen/$i
 import { Route as AppRechnungenEinnahmeRouteImport } from './routes/_app/rechnungen/einnahme'
 import { Route as AppRechnungenFreigebenRouteImport } from './routes/_app/rechnungen/freigeben'
 import { Route as AppRechnungenGutschriftRouteImport } from './routes/_app/rechnungen/gutschrift'
+import { Route as AppRechnungenKorrekturRouteImport } from './routes/_app/rechnungen/korrektur'
 import { Route as AppRechnungenNeuRouteImport } from './routes/_app/rechnungen/neu'
 import { Route as AppSeitenIdRouteImport } from './routes/_app/seiten/$id'
 import { Route as AppTextbausteineIndexRouteImport } from './routes/_app/textbausteine/index'
@@ -908,6 +909,11 @@ const AppRechnungenFreigebenRoute = AppRechnungenFreigebenRouteImport.update({
 const AppRechnungenGutschriftRoute = AppRechnungenGutschriftRouteImport.update({
   id: '/rechnungen/gutschrift',
   path: '/rechnungen/gutschrift',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRechnungenKorrekturRoute = AppRechnungenKorrekturRouteImport.update({
+  id: '/rechnungen/korrektur',
+  path: '/rechnungen/korrektur',
   getParentRoute: () => AppRoute,
 } as any)
 const AppRechnungenNeuRoute = AppRechnungenNeuRouteImport.update({
@@ -1821,6 +1827,7 @@ export interface FileRoutesByFullPath {
   '/rechnungen/einnahme': typeof AppRechnungenEinnahmeRoute
   '/rechnungen/freigeben': typeof AppRechnungenFreigebenRoute
   '/rechnungen/gutschrift': typeof AppRechnungenGutschriftRoute
+  '/rechnungen/korrektur': typeof AppRechnungenKorrekturRoute
   '/rechnungen/neu': typeof AppRechnungenNeuRoute
   '/seiten/$id': typeof AppSeitenIdRoute
   '/ueberweisungen/bank': typeof AppUeberweisungenBankRoute
@@ -2096,6 +2103,7 @@ export interface FileRoutesByTo {
   '/rechnungen/einnahme': typeof AppRechnungenEinnahmeRoute
   '/rechnungen/freigeben': typeof AppRechnungenFreigebenRoute
   '/rechnungen/gutschrift': typeof AppRechnungenGutschriftRoute
+  '/rechnungen/korrektur': typeof AppRechnungenKorrekturRoute
   '/rechnungen/neu': typeof AppRechnungenNeuRoute
   '/seiten/$id': typeof AppSeitenIdRoute
   '/ueberweisungen/bank': typeof AppUeberweisungenBankRoute
@@ -2373,6 +2381,7 @@ export interface FileRoutesById {
   '/_app/rechnungen/einnahme': typeof AppRechnungenEinnahmeRoute
   '/_app/rechnungen/freigeben': typeof AppRechnungenFreigebenRoute
   '/_app/rechnungen/gutschrift': typeof AppRechnungenGutschriftRoute
+  '/_app/rechnungen/korrektur': typeof AppRechnungenKorrekturRoute
   '/_app/rechnungen/neu': typeof AppRechnungenNeuRoute
   '/_app/seiten/$id': typeof AppSeitenIdRoute
   '/_app/ueberweisungen_/bank': typeof AppUeberweisungenBankRoute
@@ -2650,6 +2659,7 @@ export interface FileRouteTypes {
     | '/rechnungen/einnahme'
     | '/rechnungen/freigeben'
     | '/rechnungen/gutschrift'
+    | '/rechnungen/korrektur'
     | '/rechnungen/neu'
     | '/seiten/$id'
     | '/ueberweisungen/bank'
@@ -2925,6 +2935,7 @@ export interface FileRouteTypes {
     | '/rechnungen/einnahme'
     | '/rechnungen/freigeben'
     | '/rechnungen/gutschrift'
+    | '/rechnungen/korrektur'
     | '/rechnungen/neu'
     | '/seiten/$id'
     | '/ueberweisungen/bank'
@@ -3201,6 +3212,7 @@ export interface FileRouteTypes {
     | '/_app/rechnungen/einnahme'
     | '/_app/rechnungen/freigeben'
     | '/_app/rechnungen/gutschrift'
+    | '/_app/rechnungen/korrektur'
     | '/_app/rechnungen/neu'
     | '/_app/seiten/$id'
     | '/_app/ueberweisungen_/bank'
@@ -4373,6 +4385,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRechnungenGutschriftRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/rechnungen/korrektur': {
+      id: '/_app/rechnungen/korrektur'
+      path: '/rechnungen/korrektur'
+      fullPath: '/rechnungen/korrektur'
+      preLoaderRoute: typeof AppRechnungenKorrekturRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/rechnungen/neu': {
       id: '/_app/rechnungen/neu'
       path: '/rechnungen/neu'
@@ -5515,6 +5534,7 @@ interface AppRouteChildren {
   AppRechnungenEinnahmeRoute: typeof AppRechnungenEinnahmeRoute
   AppRechnungenFreigebenRoute: typeof AppRechnungenFreigebenRoute
   AppRechnungenGutschriftRoute: typeof AppRechnungenGutschriftRoute
+  AppRechnungenKorrekturRoute: typeof AppRechnungenKorrekturRoute
   AppRechnungenNeuRoute: typeof AppRechnungenNeuRoute
   AppSeitenIdRoute: typeof AppSeitenIdRoute
   AppUeberweisungenBankRoute: typeof AppUeberweisungenBankRoute
@@ -5648,6 +5668,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppRechnungenEinnahmeRoute: AppRechnungenEinnahmeRoute,
   AppRechnungenFreigebenRoute: AppRechnungenFreigebenRoute,
   AppRechnungenGutschriftRoute: AppRechnungenGutschriftRoute,
+  AppRechnungenKorrekturRoute: AppRechnungenKorrekturRoute,
   AppRechnungenNeuRoute: AppRechnungenNeuRoute,
   AppSeitenIdRoute: AppSeitenIdRoute,
   AppUeberweisungenBankRoute: AppUeberweisungenBankRoute,

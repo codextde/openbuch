@@ -19,6 +19,7 @@ Rechts in jeder Zeile lädt **PDF herunterladen** das PDF, **Drucken** öffnet e
 
 - öffnet die Rechnung,
 - legt mit **Kopieren** einen neuen Entwurf an (wie **Kopieren** an der [festgeschriebenen Rechnung](#festgeschriebene-rechnung)),
+- nimmt eine festgeschriebene Rechnung mit [**Archivieren**](belege-archivieren.md) aus der Liste,
 - löscht einen Entwurf nach einer Rückfrage.
 
 Am Handy stehen alle diese Aktionen im Menü `⋯`.
@@ -33,6 +34,7 @@ Wähle ein Jahr, Quartal, einen Monat oder einen eigenen **Zeitraum** nach Rechn
 - **Erledigt** zeigt bezahlte, ausgebuchte und stornierte Rechnungen.
 - **Alle:** Stornorechnungen und Korrekturen siehst du nur hier.
 - **Überfällig:** Die Zahl dabei berücksichtigt Zeitraum, Suche und Markenprofil.
+- **Archiv** unter der Liste zeigt die [archivierten Rechnungen](belege-archivieren.md).
 
 Mit mehreren [Markenprofilen](beleggestaltung-marken.md#markenprofile) zeigt die Auswahl **Alle Markenprofile** auf Wunsch nur die Rechnungen eines Profils. Rechnungen ohne Profil zählen zum Standardprofil, festgeschriebene eines gelöschten stehen nur unter allen.
 
@@ -90,14 +92,14 @@ Der Betrieb ist der Name, der auf der Rechnung steht, auch wenn die Firma inzwis
 
 Unter **Zahlungen** stehen die Zahlungen aus dem [Bankabgleich](bank.md) und dem [Kassenbuch](kasse-rechnung.md#rechnung-bar-bezahlt). Solange die Rechnung offen ist, führt:
 
-- **Barzahlung in der Kasse erfassen** ins Kassenbuch, wenn die Kasse [eingeblendet](einrichtung-fragen.md#bereiche-ausblenden) ist,
+- **Zahlung erfassen** zu Geld, das [privat, bar oder als Verrechnung](rechnungen-zahlung-erfassen.md) kam,
 - **Zahlung von Hand eintragen** zum [Umsatz von Hand](bank-von-hand.md#von-rechnung-oder-beleg-aus), mit einem Konto für Umsätze von Hand.
 
 ### Kopieren
 
 **Kopieren** legt einen neuen Entwurf an. Er übernimmt alles außer Datum (heute), Nummer, Leistungszeitraum, Kurs, Anhängen, den Angaben zu [Pflichtfeldern](rechnungen-artikel.md#pflichtfelder) und dem Bezug zu einem Angebot oder zu Lieferscheinen samt Wareneingang; aus „bereits bezahlt“ wird Überweisung.
 
-Auch eine stornierte Rechnung und ein Entwurf lassen sich kopieren, Storno, Korrektur, Abschlags- und Schlussrechnung nicht.
+Auch eine stornierte Rechnung und ein Entwurf lassen sich kopieren, Storno und Korrektur nicht. Aus einer Abschlags- oder Schlussrechnung wird eine gewöhnliche Rechnung ohne Abzüge; den nächsten Abschlag eines Auftrags legst du am Angebot oder an der Auftragsbestätigung an.
 
 ## Teilen
 

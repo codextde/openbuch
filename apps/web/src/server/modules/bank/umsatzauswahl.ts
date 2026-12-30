@@ -5,6 +5,7 @@ import {
   direktMitKostenstelle,
   eindeutigeGegenbuchung,
   ganzOffen,
+  GRUND_FAELLIGER_TEIL,
   kategorieAnzeige,
   mitEigenemKonto,
   mitGebuehrPartnern,
@@ -102,7 +103,7 @@ export function bestaetigungFuer(
       // Neben dem exakten Betrag muss noch ein Merkmal des Vorschlags passen, etwa die Bestellnummer.
       // Gebühren, Geldtransit und Rückbuchungen bleiben auch bei passender Referenz in der Detailansicht.
       if (
-        match.item.open !== amount ||
+        (match.item.open !== amount && !match.reasons.includes(GRUND_FAELLIGER_TEIL)) ||
         !ganzOffen(row) ||
         match.reasons.length < 2 ||
         !(paypalKundenzahlungsart(art) ?? DIENSTLEISTER_KUNDENZAHLUNG.test(art)) ||

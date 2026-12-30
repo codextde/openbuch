@@ -1,3 +1,5 @@
+import { pruefeAmtlich } from "@haben/dokumente/amtliche-regeln";
+import { strToU8, zipSync } from "fflate";
 import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
@@ -105,6 +107,45 @@ describe.skipIf(!testDatabaseUrl)("Anhänge in die E-Rechnung (Postgres, #1279)"
       `<cac:AdditionalDocumentReference><cbc:ID>Anlage 1</cbc:ID><cbc:DocumentDescription>nachweis</cbc:DocumentDescription><cac:Attachment><cbc:EmbeddedDocumentBinaryObject mimeCode="application/pdf" filename="nachweis.pdf">${base64(pdf("Leistungsnachweis"))}</cbc:EmbeddedDocumentBinaryObject></cac:Attachment></cac:AdditionalDocumentReference>`,
     );
   });
+
+  it.each(["zugferd", "xrechnung-cii", "xrechnung-ubl"] as const)(
+    "%s: Bilder und Tabellen stehen mit ihrem Typ im XML und bestehen die amtliche Prüfung",
+    async (format) => {
+      const { id } = await draft(format, true);
+      await sql`update contacts set leitweg_id = '04011000-1234512345-35' where id = ${contactId}`;
+      const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1]);
+      const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 2]);
+      const xlsx = zipSync({ "[Content_Types].xml": strToU8("<Types/>"), "xl/workbook.xml": strToU8("<workbook/>") });
+      const ods = zipSync({ mimetype: [strToU8("application/vnd.oasis.opendocument.spreadsheet"), { level: 0 }], "content.xml": strToU8("<x/>") });
+      const dateien = [
+        { filename: "Baustelle.png", bytes: png },
+        // Ein JPEG mit falscher Endung bekommt die richtige
+        { filename: "Schaden.pdf", bytes: jpeg },
+        { filename: "Stunden.csv", bytes: strToU8("Tag;Stunden\n1.9.;8\n") },
+        { filename: "Aufmaß.xlsx", bytes: xlsx },
+        { filename: "Aufmaß.ods", bytes: ods },
+      ];
+      for (const datei of dateien) await attachments.addInvoiceAttachment(actor, id, datei);
+      const liste = await attachments.listInvoiceAttachments(id);
+      expect(liste.map((a) => [a.filename, a.mimeType])).toEqual([
+        ["Baustelle.png", "image/png"],
+        ["Schaden.jpg", "image/jpeg"],
+        ["Stunden.csv", "text/csv"],
+        ["Aufmaß.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"],
+        ["Aufmaß.ods", "application/vnd.oasis.opendocument.spreadsheet"],
+      ]);
+      expect(await attachments.loadInvoiceAttachment(liste[2]!.id)).toMatchObject({ filename: "Stunden.csv", mimeType: "text/csv" });
+      await invoices.finalizeInvoice(actor, id, kleinunternehmerStand);
+      const [{ xml }] = (await sql`select xml from invoices where id = ${id}`) as unknown as [{ xml: string }];
+      for (const [i, { filename, mimeType }] of liste.entries()) {
+        expect(xml).toContain(`mimeCode="${mimeType}" filename="${filename}">${base64(dateien[i]!.bytes)}<`);
+      }
+      expect(xml).toContain("Schaden<");
+      expect((await pruefeAmtlich(xml))?.filter((befund) => befund.stufe === "fehler")).toEqual([]);
+      const korrektur = await invoices.createCorrection(actor, id, "2026-09-10");
+      expect((await attachments.listInvoiceAttachments(korrektur.id)).map((a) => a.mimeType)).toEqual(liste.map((a) => a.mimeType));
+    },
+  );
 
   it("ohne den Schalter bleibt das XML ohne Unterlagen, die Anhänge hängen nur an der Rechnung", async () => {
     const { id, attachmentsInEInvoice } = await draft("xrechnung-cii", false);

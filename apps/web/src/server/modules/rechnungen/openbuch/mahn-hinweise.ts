@@ -1,4 +1,4 @@
-import { datumDeutsch, DUNNING_LEVELS, type DunningLevel, joinEmails, splitEmails } from "@haben/core";
+import { bauabzugBetrag, datumDeutsch, DUNNING_LEVELS, type DunningLevel, joinEmails, splitEmails } from "@haben/core";
 import { formatDate } from "../../../../lib/format.ts";
 import type { Dunning } from "../dunning.ts";
 import type { empfaengerAus } from "../mail-empfaenger.ts";
@@ -34,6 +34,19 @@ const nichtZugestellt = ({ mail, recipients, reportedAt }: Unzustellbar, kontakt
   kontaktId,
 });
 
+/**
+ * Fehlen nach einer Zahlung genau 15 %, hat der Kunde vielleicht Bauabzugsteuer einbehalten: Dann schuldet er nichts mehr. Mit
+ * Sicherheitseinbehalt behält er sie je Teil ein; ohne Umsatzsteuer auf der Rechnung zählt bei § 13b seine eigene mit.
+ */
+function vielleichtBauabzug({ gross, tax, paid, raten, faellig }: Ueberfaellige): boolean {
+  const teile = [gross, ...(raten?.einbehalt ? raten.stand.map((teil) => teil.amount) : [])];
+  return paid > 0 && teile.some((teil) => [false, tax === 0].some((schuldetKunde) => bauabzugBetrag(teil, schuldetKunde) === faellig.betrag));
+}
+
+const BAUABZUG = {
+  text: "Es fehlen genau 15 %. So viel behält ein Kunde bei Bauleistungen als Bauabzugsteuer ein (§ 48 EStG). Trag sie dann unter „Zahlung erfassen“ an der Rechnung ein, statt zu mahnen.",
+};
+
 export function mahnhinweise(
   r: Ueberfaellige,
   { empfaenger, gesendetAn, kundenart, kontaktId }: RechnungImLauf,
@@ -51,6 +64,7 @@ export function mahnhinweise(
     ...(fremde.length > 0 && gesendetAn
       ? [{ text: `Die Rechnung ging an ${gesendetAn}, die Mahnung ginge an ${joinEmails(fremde)}, ${empfaenger.quelle}.`, kontaktId }]
       : []),
+    ...(kundenart !== "privatperson" && vielleichtBauabzug(r) ? [BAUABZUG] : []),
   ];
   const kostet = schritt.zinsen || schritt.pauschale || schritt.gebuehr > 0;
   const unklar = kundenart === "ungeklaert" && kostet;
