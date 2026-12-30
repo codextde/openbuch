@@ -21,6 +21,7 @@ import { buildDauerfristXml, type ElsterClient, type ElsterResult } from "@haben
 import { and, desc, eq, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
+import { nichtErsetzt } from "../../db/openbuch/umsatzsteuer.ts";
 import { beginnDerBuecher } from "../buchhaltung/index.ts";
 import { type Abgabeart, PRODUKT_VERSION, protokollSpalten, SPERRE, uebermitteln, underSendLock, type ElsterVorgang } from "../elster/index.ts";
 import { companyIssueSentences, kleinunternehmerHistory, lastDayOfMonth, loadCompany } from "../stammdaten/index.ts";
@@ -114,7 +115,7 @@ async function vorauszahlungen(year: number): Promise<{ kz83: Cents; kz39: Cents
   const sent = await db
     .select({ month: schema.vatReturns.month, kz83: schema.vatReturns.kz83, kz39: schema.vatReturns.kz39 })
     .from(schema.vatReturns)
-    .where(and(eq(schema.vatReturns.year, year), eq(schema.vatReturns.status, "sent")))
+    .where(and(eq(schema.vatReturns.year, year), eq(schema.vatReturns.status, "sent"), nichtErsetzt()))
     .orderBy(desc(schema.vatReturns.sentAt));
   const latest = new Map<number, { kz83: Cents; kz39: Cents }>();
   for (const row of sent) if (!latest.has(row.month)) latest.set(row.month, row);

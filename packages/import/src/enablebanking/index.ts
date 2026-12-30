@@ -11,3 +11,4 @@ export {
 } from "./client.ts";
 export { enableBankingStatement } from "./map.ts";
 export { enableBankingBatch, enableBankingDelivery, entryReferenceOf, OHNE_ENTRY_REFERENCE, type EnableBankingBatchInput } from "./batch.ts";
+export { enableBankingKarte, enableBankingKartenumsatz, enableBankingKontostand } from "./karte.ts";

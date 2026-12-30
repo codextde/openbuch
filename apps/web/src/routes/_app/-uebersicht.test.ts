@@ -16,6 +16,7 @@ vi.mock("../../server/functions/vat.ts", () => ({}));
 vi.mock("../../server/functions/zahlungserinnerung.ts", () => ({}));
 vi.mock("../../server/functions/liquiditaet.ts", () => ({}));
 vi.mock("../../server/functions/quotes.ts", () => ({}));
+vi.mock("../../server/functions/sicherheitsmeldungen.ts", () => ({ liesSicherheitsmeldungFn: () => undefined }));
 vi.mock("../../server/functions/beleg-zahlung.ts", () => ({}));
 vi.mock("../../server/functions/kontaktpflege.ts", () => ({}));
 vi.mock("../../openbuch/aufgaben/AufgabenKarte.tsx", () => ({ AufgabenKarte: () => null }));
@@ -55,6 +56,7 @@ function fixture() {
     previousMonth: { year: 2026, month: 10 },
     zahlungshinweise: { skonto: [], abbuchungen: [] },
     aufgaben: { aufgaben: [], offen: 0, heute: germanDay() },
+    sicherheit: [],
     computedKz83: 0,
     transit: 0,
     vatPaid: 0,
@@ -289,12 +291,13 @@ describe("Übersicht: ELSTER-Hinweise bei Abgabe durch die Steuerberatung", () =
     expect(render()).toContain("ELSTER-Zertifikat läuft bald ab");
   });
 
-  it("lässt mit der Auswahl Voranmeldung und Fristen stehen", () => {
+  // OpenBuch mahnt dann keine Voranmeldung an (finanzamt/fristen-beratung.ts); Termin und Zahlen bleiben als Auskunft
+  it("lässt mit der Auswahl Termin und Zahlen stehen, ohne zum Senden aufzufordern", () => {
     state.ausgeblendet = ["elsterhinweise"];
     (state.data.invoices as { revenuePreviousMonth: number }).revenuePreviousMonth = 100000;
     const html = render();
-    expect(html).toContain("Voranmeldung Oktober 2026 senden");
-    expect(html).toContain("Voranmeldung fällig 10.01.2099");
+    expect(html).not.toContain("Voranmeldung Oktober 2026 senden");
+    expect(html).toContain("Steuerberatung, fällig 10.01.2099");
     expect(html).toContain("Letzte Voranmeldungen");
   });
 });

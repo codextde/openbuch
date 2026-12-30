@@ -1,6 +1,7 @@
 import { formatEuro, kz83Rundung, periodLabel, type Cents, type VatPeriod } from "@haben/core";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
+import { nichtErsetzt } from "../../db/openbuch/umsatzsteuer.ts";
 import { berechnet } from "./vat.ts";
 
 /*
@@ -60,7 +61,7 @@ export async function gesendeteAbweichungen(years: readonly number[], q: Db | Tx
   const sent = await q
     .select()
     .from(r)
-    .where(and(inArray(r.year, [...years]), eq(r.status, "sent"), nur && eq(r.month, nur.month)))
+    .where(and(inArray(r.year, [...years]), eq(r.status, "sent"), nur && eq(r.month, nur.month), nichtErsetzt()))
     .orderBy(r.year, r.month, desc(r.sentAt));
   const latest = new Map<string, (typeof sent)[number]>();
   for (const row of sent) if (!latest.has(`${row.year}-${row.month}`)) latest.set(`${row.year}-${row.month}`, row);

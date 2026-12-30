@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { EnableBankingApiError } from "@haben/import";
+import { EnableBankingApiError, enableBankingKontostand } from "@haben/import";
 import { and, eq, gt } from "drizzle-orm";
 import { zuordnenNachImport } from "./auto-zuordnung.ts";
 import { abrufLaeuft, einzelnerAbruf, SCHON_IM_ABRUF } from "./abruf-sperre.ts";
@@ -12,6 +12,7 @@ import { fremdwaehrung, neuAngelegt, nichtMehrAbgerufen, verbindungenSperren } f
 import { abgebrocheneVersucheLoeschen, fehlversuchSpeichern, freigabeSpeichern, STATE_MAX_AGE_MS } from "./eb-freigabe.ts";
 import { freigegebeneKonten, type Gespeichert, kontenSpeichern, kontenZurWahl, wahlPruefen } from "./eb-kontenwahl.ts";
 import { kontoLesen } from "./eb-konto-lesen.ts";
+import { kontostandMerken } from "./kontostaende.ts";
 import { ABGELAUFEN, abgelaufen, abrufstandSchreiben } from "./eb-abrufstand.ts";
 import { DAY } from "./abruf-beginn.ts";
 import { abrufNachVertrag } from "./vertrag-abruf.ts";
@@ -138,7 +139,7 @@ export async function completeConnection(
 
   const { konten, fremd, ohneIban } = freigegebeneKonten(session.accounts);
   const foreignNote = fremdwaehrung(fremd);
-  const hinweise = [ohneIban > 0 ? `${ohneIban} Konten ohne IBAN (z. B. Kreditkarten) werden nicht abgerufen.` : null, foreignNote];
+  const hinweise = [ohneIban > 0 ? `${ohneIban} Konten ohne IBAN und Kartennummer werden nicht abgerufen.` : null, foreignNote];
   const sitzung = { id: session.session_id, validUntil: session.access?.valid_until ? new Date(session.access.valid_until) : connection.validUntil };
   if (konten.length === 0) {
     const message = foreignNote ? `Die Bank hat kein Euro-Konto freigegeben. ${foreignNote}` : "Die Bank hat kein Konto mit IBAN freigegeben.";
@@ -250,6 +251,8 @@ async function syncConnectionMitVerbindung(
         continue;
       }
       const { identificationHash, transactions, balances, statement, vorgemerkt, dateFrom, source } = gelesen;
+      const beiDerBank = enableBankingKontostand(balances, today);
+      if (beiDerBank) await kontostandMerken(account.bankAccountId, beiDerBank);
       if (identificationHash === null) {
         const stored = await speichernMitVormerkungen(actor, account.bankAccountId, vorgemerkt, (tx) =>
           storeStatement(tx, statement, source, account.bankAccountId),

@@ -4523,8 +4523,9 @@ export const abrufLaeufe = pgTable(
 );
 
 export type BankConnectionAccount = {
-  /** Kennung des Kontos bei Enable Banking, gilt für die Dauer der Zustimmung; bei FinTS die IBAN */
+  /** Kennung des Kontos bei Enable Banking, gilt für die Dauer der Zustimmung; bei FinTS die IBAN, bei einer Karte „KARTE“ und die letzten vier Ziffern */
   uid: string;
+  /** Leer bei einer Kreditkarte ohne IBAN */
   iban: string;
   /**
    * Kennung des Kontos bei Enable Banking über Zustimmungen hinweg (`identification_hash`), Quellenbindung des
@@ -4549,6 +4550,7 @@ export type BankConnectionAccount = {
  */
 export type BankConnectionReleasedAccount = {
   uid: string;
+  /** Bei einer Kreditkarte ohne IBAN „KARTE“ und die letzten vier Ziffern */
   iban: string;
   identificationHash?: string | null;
   /** Bezeichnung der Bank: Produkt, sonst Beschreibung, sonst Kontoname; leer, wenn sie keine nennt */
@@ -4600,6 +4602,8 @@ export const fintsConnections = pgTable("fints_connections", {
   customerId: text("customer_id"),
   /** PIN und Bankdaten (BPD, UPD, Kundensystem-ID) als JSON, AES-256-GCM-verschlüsselt; bleibt aus dem Audit-Log */
   ciphertext: bytea("ciphertext").notNull(),
+  /** OpenBuch: false = die PIN bleibt ungespeichert, kein Abruf im Hintergrund (fints-pin.ts) */
+  pinStored: boolean("openbuch_pin_stored").notNull().default(true),
   tanMethod: integer("tan_method"),
   tanMedium: text("tan_medium"),
   status: text("status", { enum: ["aktiv", "tan", "fehler"] })

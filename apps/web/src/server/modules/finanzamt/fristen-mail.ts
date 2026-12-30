@@ -140,7 +140,7 @@ export async function runDueFristenMails(today: string, now = new Date(), hinwei
   const [fristen, ungueltig, abrufe] = await Promise.all([listFristen(today), ungueltigeUstIdNrn(today), stockendeAbrufe(today, sent)]);
   const neu: { frist: Frist; tage: number; key: string }[] = [];
   for (const frist of fristen) {
-    if (frist.status === "erledigt") continue;
+    if (frist.status === "erledigt" || frist.steuerberatung) continue;
     const tage = tageBis(frist.datum, today);
     if (tage < 0) {
       // Überfällig: einmal erinnern, außer bei Zahlungshinweisen und abgelaufenen Einspruchsfristen

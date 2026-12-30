@@ -50,6 +50,10 @@ const PAGES = [
   "/dauerbelege",
   "/dauerbelege/neu",
   "/ueberweisungen",
+  "/ueberweisungen/erzeugt",
+  "/ueberweisungen/bank",
+  "/ueberweisungen/vorlagen",
+  "/ueberweisungen/einstellungen",
   "/lastschriften",
   "/pauschalen",
   "/fahrtenbuch",
@@ -68,6 +72,7 @@ const PAGES = [
   "/kasse/tageseinnahme",
   "/darlehen",
   "/umsatzsteuer",
+  "/umsatzsteuer/aenderungen",
   // Quartal, das nicht zum eingestellten Zeitraum passt: mit Hinweis und gesperrtem Senden
   `/umsatzsteuer/${YEAR}-Q1`,
   // Zusammenfassende Meldung, hier leer; mit der Leistung ins EU-Ausland und der Testübermittlung prüft sie belege-steuern-erklaerungen.spec.ts

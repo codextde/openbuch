@@ -32,7 +32,7 @@ import {
   computeVatFigures,
   dauerfristFor,
   ersterVoranmeldungszeitraum,
-  gesendeteAbweichungen,
+  ungeklaerteKennzahlen,
   kuenftigeFreigaben,
   loadFrequencies,
   preflight,
@@ -166,11 +166,9 @@ async function voranmeldungDesMonats(monat: VatPeriod, heute: string): Promise<M
     faellig,
     stand: abgegeben ? "abgegeben" : tage(zeitraum).bis < heute ? offen : "laeuft",
     // Beim Update auf das Journal übernommene Abweichungen sind entschieden (#1200)
-    geaendert: abgegeben && !(await uebernommeneJahre()).has(zeitraum.year) ? await geaenderteKennzahlen(zeitraum) : [],
+    geaendert: abgegeben && !(await uebernommeneJahre()).has(zeitraum.year) ? await ungeklaerteKennzahlen(zeitraum) : [],
   };
 }
-
-const geaenderteKennzahlen = async (zeitraum: VatPeriod) => (await gesendeteAbweichungen([zeitraum.year], undefined, zeitraum)).map((a) => a.feld);
 
 /** Konten, die `kontenNurBis` auslässt: ohne jeden Umsatz oder seit mehr als drei Monaten ohne neue */
 function kontenOhneStand(konten: readonly KontoAbdeckung[], zeitraum: Zeitraum, tag: string | null, tagMonatlich: string | null): PreflightIssue[] {

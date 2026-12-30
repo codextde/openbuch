@@ -16,7 +16,8 @@ export const FUNKTIONEN = [
   {
     id: "elsterhinweise",
     label: "ELSTER-Hinweise in der Übersicht",
-    wirkung: "Hinweis zu ERiC, Aufgabe und Zeile zum ELSTER-Zertifikat. Aus, wenn die Steuerberatung die Meldungen abgibt.",
+    wirkung:
+      "Hinweis zu ERiC, Aufgabe und Zeile zum ELSTER-Zertifikat, Erinnerungen an Voranmeldung, Zusammenfassende Meldung und Erklärungen. Aus, wenn die Steuerberatung die Meldungen abgibt.",
   },
 ] as const;
 
@@ -25,7 +26,7 @@ export type FunktionId = (typeof FUNKTIONEN)[number]["id"];
 /** „Wer gibt die Meldungen ab?“ (#3248), gleich lautend in der Einrichtung und unter Einstellungen › ELSTER */
 export const MELDUNGEN_FRAGE = "Wer gibt die Meldungen ab?";
 export const MELDUNGEN_HINWEIS =
-  "Gibt die Steuerberatung Voranmeldung, Zusammenfassende Meldung und Erklärungen ab, blendet die Übersicht die Hinweise zu ERiC und zum ELSTER-Zertifikat aus. Die Seiten zu den Steuern bleiben mit ihren Fristen.";
+  "Gibt die Steuerberatung Voranmeldung, Zusammenfassende Meldung und Erklärungen ab, erinnert Haben nicht daran und meldet nichts als überfällig. Die Termine stehen weiter unter Fristen, die Hinweise zu ERiC und zum ELSTER-Zertifikat entfallen.";
 /** `value` ist die Sichtbarkeit der ELSTER-Hinweise */
 export const MELDUNGEN_OPTIONEN = [
   { value: true, label: "Ich gebe die Meldungen selbst über Haben ab" },

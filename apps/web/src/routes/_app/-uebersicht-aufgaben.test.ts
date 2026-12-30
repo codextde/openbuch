@@ -87,6 +87,7 @@ function fixture() {
     previousMonth: { year: 2026, month: 10 },
     zahlungshinweise: { skonto: [], abbuchungen: [] },
     aufgaben: { aufgaben: [], offen: 0, heute: germanDay() },
+    sicherheit: [],
     computedKz83: 0,
     transit: 0,
     vatPaid: 0,

@@ -11,6 +11,8 @@ Jede abgegebene Voranmeldung, gesendet oder vermerkt, ist ein offener Posten üb
 
 Der Bereich **Zahlung an das Finanzamt** zeigt Betrag, Fälligkeit, die zugeordneten Zahlungen und was offen ist. Offene Posten stehen außerdem unter [Auswertungen](auswertungen-offene-posten.md) in **Umsatzsteuer gegenüber dem Finanzamt** und in der Übersicht; eine überfällige Zahllast erscheint dort als Aufgabe.
 
+Zieht das Finanzamt nicht ein, stellst du die Umsatzsteuer auf [Überweisung](ueberweisungen.md#steuern). Dann nennt der Bereich den Tag, bis zu dem du überweist, zeigt den GiroCode, und die Zahllast steht unter **Überweisungen**.
+
 | Fall | Posten | Fällig |
 | --- | --- | --- |
 | Zahllast (Kz 83 positiv) | Ausgang über Kz 83 | am 10. nach Ablauf des Zeitraums (§ 18 Abs. 1 Satz 4 UStG), mit [Dauerfristverlängerung](umsatzsteuer-dauerfrist.md#dauerfristverlängerung) einen Monat später (§ 46 UStDV), am nächsten Werktag; nicht vor dem Tag der Abgabe, denn vorher tritt keine Säumnis ein (§ 240 Abs. 1 Satz 3 AO) |

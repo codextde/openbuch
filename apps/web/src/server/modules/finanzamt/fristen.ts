@@ -6,9 +6,10 @@ import { euerAbgegebeneJahre } from "../auswertungen/index.ts";
 import { gbrGewstPflicht } from "../jahreserklaerung/index.ts";
 import { openAppealDeadlines } from "./postfach.ts";
 import { loadActiveCertificate } from "../elster/index.ts";
+import { alsAuskunft, meldetSteuerberatung } from "./fristen-beratung.ts";
 import { vertragsFristen } from "./fristen-vertraege.ts";
 import { zugangsFristen } from "./fristen-zugaenge.ts";
-import { ersterBuchungsmonat, loadDauerfrist, loadFrequencies } from "../umsatzsteuer/index.ts";
+import { abgegebeneZeitraeume, ersterBuchungsmonat, loadDauerfrist, loadFrequencies } from "../umsatzsteuer/index.ts";
 import {
   type Kontext,
   erklaerungFristen,
@@ -51,6 +52,8 @@ export interface Frist {
   link: string;
   /** Nur bei Art `vertrag`: Name der Vorlage und letzter Tag der Laufzeit, zu dem gekündigt wird */
   vertrag?: { name: string; ende: string };
+  /** Meldung, die die Steuerberatung abgibt: Auskunft ohne Erinnerung (fristen-beratung.ts) */
+  steuerberatung?: true;
 }
 
 const TAG = 86_400_000;
@@ -67,7 +70,7 @@ export async function listFristen(today: string): Promise<Frist[]> {
     loadActiveCertificate(),
     openAppealDeadlines(today),
     ersterBuchungsmonat(today),
-    db.select({ year: schema.vatReturns.year, month: schema.vatReturns.month }).from(schema.vatReturns).where(eq(schema.vatReturns.status, "sent")),
+    abgegebeneZeitraeume(),
     db
       .select({ form: schema.annualSubmissions.form, year: schema.annualSubmissions.year })
       .from(schema.annualSubmissions)
@@ -91,7 +94,7 @@ export async function listFristen(today: string): Promise<Frist[]> {
     kleinunternehmerAm: await kleinunternehmerHistory(),
   };
   const [frequencies, dauerfrist] = await Promise.all([loadFrequencies(), loadDauerfrist()]);
-  const fristen: Frist[] = [
+  const alle: Frist[] = [
     ...ustvaFristen(c, sentReturns, frequencies, dauerfrist),
     ...sondervorauszahlungFristen(c, frequencies, dauerfrist),
     ...(await zmFristen(c)),
@@ -101,6 +104,7 @@ export async function listFristen(today: string): Promise<Frist[]> {
     ...(await kapestFristen(c)),
     ...(await lohnFristen(c)),
   ];
+  const fristen = (await meldetSteuerberatung()) ? alsAuskunft(alle, company, { heute: today, bis }) : alle;
 
   for (const appeal of appeals) {
     fristen.push({
@@ -150,7 +154,7 @@ export async function ueberfaelligeFristen(today: string, zeitraum: VatPeriod): 
 }
 
 /** Eine Frist oder, mit freigeschaltetem Abo, eine Aufgabe (kontaktpflege/kalender.ts) */
-export type KalenderTermin = Pick<Frist, "id" | "datum" | "titel" | "detail" | "status" | "link"> & { art: FristArt | "aufgabe" };
+export type KalenderTermin = Pick<Frist, "id" | "datum" | "titel" | "detail" | "status" | "link" | "steuerberatung"> & { art: FristArt | "aufgabe" };
 
 /**
  * Offene Fristen als iCalendar: ganztägige Termine mit Erinnerung drei Tage vorher und am Morgen des Tages.
@@ -183,16 +187,13 @@ export function fristenToIcs(fristen: readonly KalenderTermin[], baseUrl: string
       `URL:${baseUrl}${frist.link}`,
       ...(frist.art === "vertrag" ? ["CATEGORIES:Vertragsfrist"] : []),
       "TRANSP:TRANSPARENT",
-      "BEGIN:VALARM",
-      "ACTION:DISPLAY",
-      `DESCRIPTION:${textWert(frist.titel)}`,
-      "TRIGGER:-P3D",
-      "END:VALARM",
-      "BEGIN:VALARM",
-      "ACTION:DISPLAY",
-      `DESCRIPTION:${textWert(frist.titel)}`,
-      "TRIGGER:PT8H",
-      "END:VALARM",
+      ...(frist.steuerberatung ? [] : ["-P3D", "PT8H"]).flatMap((vorher) => [
+        "BEGIN:VALARM",
+        "ACTION:DISPLAY",
+        `DESCRIPTION:${textWert(frist.titel)}`,
+        `TRIGGER:${vorher}`,
+        "END:VALARM",
+      ]),
       "END:VEVENT",
     );
   }

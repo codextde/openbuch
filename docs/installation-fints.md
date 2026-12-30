@@ -66,6 +66,8 @@ Unter **Einstellungen › Bank** stehen an jedem Konto:
 - unter **⋯** **Zugang ändern**: neue PIN, andere Konten; ein abgewähltes behält seine Umsätze. **Umsätze abrufen ab** zeigt den Tag, den du gewählt hast, sonst den Jahresbeginn. Ein neuer Tag gilt nur für Konten, die Haben noch nicht abruft;
 - unter **⋯** **Trennen**: löscht PIN und Bankdaten, die Umsätze bleiben.
 
+Eine neue Bank, eine andere Adresse oder ein anderer Anmeldename gehen nur in den ersten fünf Minuten nach deiner Anmeldung, denn dorthin schickt OpenBuch künftig die PIN. Richtest du eine Bank ein oder änderst du ihre Adresse, bekommen alle Inhaber eine Meldung auf der Übersicht und eine E-Mail. Eine neue PIN zum selben Zugang geht immer.
+
 Haben nimmt CAMT, wenn die Bank es für das Konto anbietet, sonst MT940. Manche Banken schicken CAMT immer oder bei einzelnen Abrufen ohne gebuchten Saldo, etwa Vivid Business. Die Umsätze übernimmt Haben trotzdem; einen Kontostand zeigt das Konto dann erst wieder, wenn die Bank einen nennt. Nennt sie nie einen, trag den [Anfangsbestand](bank-von-hand.md#anfangsbestand) ein.
 
 ??? info "Jahr bei MT940"
@@ -78,7 +80,18 @@ Haben nimmt CAMT, wenn die Bank es für das Konto anbietet, sonst MT940. Manche 
 
 Was an die Bank geht: Produktnummer und Version von Haben, Anmeldename und PIN und danach Abrufe von Umsätzen der Konten, über TLS direkt zur Bank.
 
-Die PIN speichert Haben verschlüsselt in der Datenbank wie das SMTP-Passwort, damit der tägliche Abruf ohne dich läuft; im Audit-Log steht sie nicht. Eine TAN speichert Haben nie. Zahlungen auslösen kann Haben über FinTS nicht.
+Die PIN speichert Haben verschlüsselt in der Datenbank wie das SMTP-Passwort, damit der tägliche Abruf ohne dich läuft; im Audit-Log steht sie nicht. Eine TAN speichert Haben nie. Zahlungen sendet OpenBuch über FinTS nur, wenn du es [einschaltest](ueberweisungen-senden.md) und jeden Auftrag freigibst.
+
+### PIN nicht speichern und eigener Zugang
+
+- **PIN nicht speichern:** Ohne den Haken bei **Für den täglichen Abruf speichern** vergisst OpenBuch die PIN nach dem Abruf. Der tägliche Abruf entfällt, **Jetzt abrufen** fragt nach ihr.
+- **Eigener Zugang:** Hat eine zweite Person einen eigenen Anmeldenamen bei der Bank, trägt sie ihn unter **Einstellungen › Bank › Stand und Zugang** mit **Eigenen Zugang nutzen …** ein. Ihre Abrufe und Freigaben laufen dann über ihn, die PIN tippt sie jedes Mal ein. Der tägliche Abruf nutzt weiter den Zugang der Verbindung.
+
+### Kreditkarten, Kontostand und Kontoauszüge
+
+- **Kreditkarten** stehen beim Verbinden mit in der Kontenliste, wenn die Bank ihre Umsätze über FinTS nennt. OpenBuch legt je Karte ein Konto mit den letzten vier Ziffern an. Der Umsatz trägt den Tag des Kaufs, bei fremder Währung nennt der Verwendungszweck Betrag und Kurs.
+- **Kontostand:** **Stand und Zugang** zeigt je Konto, was die Bank zuletzt nannte: gebucht, vorgemerkt, Kreditlinie und verfügbar.
+- **Kontoauszüge als PDF** holt OpenBuch auf Wunsch jeden Monat: [Kontoauszüge über FinTS](bank-kontoauszuege.md#über-fints-holen).
 
 ### Wenn etwas schiefgeht
 
@@ -86,13 +99,14 @@ Die PIN speichert Haben verschlüsselt in der Datenbank wie das SMTP-Passwort, d
 | --- | --- |
 | **TAN nötig** | Banken verlangen auch zum Lesen regelmäßig eine TAN, spätestens nach 180 Tagen ([Art. 10 der Delegierten Verordnung (EU) 2018/389](https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:02018R0389-20230725)). **Jetzt abrufen** klicken und freigeben. Push-Anfragen, die der tägliche Abruf oder ein [KI-Assistent](ki-assistenten-aufgaben.md#bankabgleich-im-gespräch) auslöst, musst du nicht freigeben. |
 | **Fehler** mit dem Text der Bank | Haben versucht es nicht wieder, denn nach wenigen falschen PINs sperrt die Bank den Zugang. Unter **Zugang ändern** die neue PIN eintragen. Lehnt die Bank den Zeitraum ab, dort einen späteren Tag unter **Umsätze abrufen ab** wählen. |
+| **Fehler** mit einem Code der Bank, etwa 9931 | **Stand und Zugang** erklärt die häufigsten Codes und nennt den nächsten Schritt, auch, wann derselbe Fehler bei dieser Bank schon einmal vorbeiging. |
 | Fehler beim Lesen der Umsätze | Bleibt er, die Umsätze dieses Kontos ab dem Tag nach dem letzten vorhandenen als Datei aus dem Online-Banking importieren; der Abruf macht danach weiter. |
 
 Ist die Bank nur nicht erreichbar, bleibt die Verbindung aktiv, und Haben versucht es am nächsten Tag wieder.
 
 ### Die FinTS-Adresse der Bank
 
-Die Adresse beginnt mit `https://`. Du findest sie bei deiner Bank unter HBCI oder FinTS mit PIN/TAN. Übernimm auch den Pfad hinter dem Domainnamen. Änderst du die Bankleitzahl eines Treffers, leert Haben die vorgeschlagene Adresse. Änderst du die Bankleitzahl oder Adresse, gib die Zugangsdaten erneut ein.
+Die Adresse beginnt mit `https://` und ist aus dem Internet erreichbar; an Adressen im eigenen Netz schickt OpenBuch nichts. Du findest sie bei deiner Bank unter HBCI oder FinTS mit PIN/TAN. Übernimm auch den Pfad hinter dem Domainnamen. Änderst du die Bankleitzahl eines Treffers, leert Haben die vorgeschlagene Adresse. Änderst du die Bankleitzahl oder Adresse, gib die Zugangsdaten erneut ein.
 
 Die Suche enthält eine Auswahl von Banken. Bei einer deutschen IBAN sucht sie nach den Stellen 5 bis 12. Bei der Bankleitzahl `50050201` kannst du zwischen der Frankfurter Sparkasse und [1822direkt](https://www.1822direkt.de/fileadmin/Home/Dokumente/PDF/Service/Einrichtung_PIN_TAN_in_HBCI.pdf) wählen. Für 1822direkt trägt Haben die FinTS-Bankleitzahl `50050222` ein.
 
