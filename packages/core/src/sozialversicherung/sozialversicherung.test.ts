@@ -154,7 +154,6 @@ describe("nicht unterstützte und ungültige Eingaben", () => {
     ["kurzfristig", { kurzfristig: true }, "kurzfristige Beschäftigung"],
     ["auszubildend", { auszubildend: true }, "Auszubildende"],
     ["privathaushalt", { privathaushalt: true }, "Minijob im Privathaushalt"],
-    ["svTage", { svTage: 15 }, "Teilmonat"],
   ] as const)("lehnt %s ab, statt zu rechnen", (_, zusatz, text) => {
     expect(sozialversicherung(2026, { ...MINIJOB, ...zusatz })).toEqual({
       ok: false,
@@ -173,7 +172,7 @@ describe("nicht unterstützte und ungültige Eingaben", () => {
   it.each([
     ["Cent-Bruchteile", { entgelt: 100.5 }, "Das Entgelt muss ein ganzer, nicht negativer Betrag in Cent sein."],
     ["negatives Entgelt", { entgelt: -1 }, "Das Entgelt muss ein ganzer, nicht negativer Betrag in Cent sein."],
-    ["31 SV-Tage", { svTage: 31 }, "Die SV-Tage müssen eine ganze Zahl von 1 bis 30 sein."],
+    ["31 SV-Tage", { svTage: 31 }, "Die SV-Tage müssen eine ganze Zahl von 0 bis 30 sein."],
   ])("lehnt %s ab", (_, zusatz, meldung) => {
     expect(sozialversicherung(2026, { ...MINIJOB, ...(zusatz as Partial<SvMinijob>) })).toEqual({ ok: false, grund: "ungueltig", meldung });
   });

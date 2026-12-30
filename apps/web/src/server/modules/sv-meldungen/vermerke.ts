@@ -5,11 +5,12 @@ import { withActor } from "../../db/actor.ts";
 import { lockFileUse } from "../../db/file-in-use.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import type { SvPortalWert } from "../../db/schema.ts";
-import { UserError } from "../../errors.ts";
 import { loadFile, sha256Of, sniff, storeFile } from "../../storage.ts";
 import { MAX_DOCUMENT_SIZE } from "../belege/index.ts";
-import { alleMeldungen, beitragsnachweiseImMonat, beitragsnachweisTitel, listenDaten, werteVon } from "./liste.ts";
-import { kalenderjahr } from "@haben/core";
+import { type Verzicht, verzichtSchema, verzichtSpeichern } from "./anlaesse.ts";
+import { SvMeldungError } from "./fehler.ts";
+import { alleMeldungen, beitragsnachweisTitel, betriebsdatenListe, listenDaten, nachweiseMitSchaetzung, werteVon } from "./liste.ts";
+import { BETRIEBSDATEN_GEGENSTAND, kalenderjahr } from "@haben/core";
 
 /*
  * Vermerk „im Portal abgegeben“: Der Nutzer hält fest, dass er einen Beitragsnachweis oder eine Meldung im
@@ -17,8 +18,6 @@ import { kalenderjahr } from "@haben/core";
  * (Trigger aus 0140); eine Rücknahme ist eine neue Zeile. Titel und Werte bildet der Server selbst aus der Liste, nicht
  * aus Angaben des Browsers.
  */
-
-export class SvMeldungError extends UserError {}
 
 export type Vermerk = typeof schema.svPortalFilings.$inferSelect;
 
@@ -56,10 +55,16 @@ async function eintrag(gegenstand: string, heute: string, q: Tx) {
   const d = await listenDaten(q);
   const bn = /^beitragsnachweis:(\d{4})-(\d{2}):/.exec(gegenstand);
   if (bn) {
-    const treffer = beitragsnachweiseImMonat(d, Number(bn[1]), Number(bn[2])).find((b) => b.gegenstand === gegenstand);
+    const treffer = (await nachweiseMitSchaetzung(d, Number(bn[1]), Number(bn[2]), q)).find((b) => b.gegenstand === gegenstand);
     return treffer ? { art: "beitragsnachweis" as const, titel: beitragsnachweisTitel(treffer), employeeId: null, werte: werteVon(treffer) } : null;
   }
-  const meldung = alleMeldungen(d, kalenderjahr(heute)).find((m) => m.gegenstand === gegenstand);
+  if (gegenstand === BETRIEBSDATEN_GEGENSTAND) {
+    const b = betriebsdatenListe(d);
+    return { art: "betriebsdaten" as const, titel: b.titel, employeeId: null, werte: werteVon(b) };
+  }
+  // Die Seite zeigt auch Monate nach dem laufenden Jahr; der Tag oder das Jahr der Meldung steht am Ende des Gegenstands
+  const jahr = Number(/:(\d{4})(?:-\d{2}-\d{2})?$/.exec(gegenstand)?.[1] ?? 0);
+  const meldung = alleMeldungen(d, Math.max(kalenderjahr(heute), jahr + 1)).find((m) => m.gegenstand === gegenstand);
   return meldung ? { art: meldung.art, titel: meldung.titel, employeeId: meldung.employeeId, werte: werteVon(meldung) } : null;
 }
 
@@ -101,6 +106,16 @@ export async function vermerken(actor: string, input: z.input<typeof vermerkSche
   });
 }
 
+/** Vermerkt, dass etwas nicht abgegeben werden muss, etwa weil das bisherige Programm es gemeldet hat */
+export async function verzichten(actor: string, input: z.input<typeof verzichtSchema>, heute: string): Promise<void> {
+  const { gegenstand, grund } = verzichtSchema.parse(input);
+  await withActor(actor, async (tx) => {
+    const e = await eintrag(gegenstand, heute, tx);
+    if (!e) throw new SvMeldungError("Diesen Beitragsnachweis oder diese Meldung gibt es in der Liste nicht.");
+    await verzichtSpeichern(tx, { gegenstand, titel: e.titel, grund }, heute);
+  });
+}
+
 /** Nimmt einen Vermerk zurück, etwa wenn er versehentlich gesetzt ist; der Vermerk selbst bleibt stehen */
 export async function zuruecknehmen(actor: string, input: z.input<typeof ruecknahmeSchema>, heute: string): Promise<void> {
   const { id, grund } = ruecknahmeSchema.parse(input);
@@ -128,16 +143,22 @@ export async function listVermerke(q: Db | Tx = db): Promise<Vermerk[]> {
 
 export interface VermerkStand {
   /** Gültige Vermerke, ältester zuerst */
-  vermerke: (Pick<Vermerk, "id" | "datum" | "notiz" | "protokollDateiname" | "protokollGroesse" | "createdAt"> & { geaendert: boolean })[];
+  vermerke: (Pick<Vermerk, "id" | "datum" | "notiz" | "protokollDateiname" | "protokollGroesse" | "createdAt"> & {
+    geaendert: boolean;
+    /** Gesamtsumme eines Beitragsnachweises, wie abgegeben */
+    summe: string | null;
+  })[];
   /** Zurückgenommene Vermerke mit Grund */
   zurueckgenommen: { id: string; datum: string; grund: string; abgegebenAm: string }[];
   abgegeben: boolean;
+  /** Bewusst nicht abgegeben */
+  verzicht: Pick<Verzicht, "id" | "datum" | "grund"> | null;
   /** Die Liste weicht vom letzten gültigen Vermerk ab: im Portal korrigieren */
   geaendert: boolean;
 }
 
 /** Stand der Vermerke je Gegenstand, verglichen mit den Werten, die die Liste jetzt zeigt */
-export function vermerkStand(alle: Vermerk[], gegenstand: string, werte: SvPortalWert[]): VermerkStand {
+export function vermerkStand(alle: Vermerk[], gegenstand: string, werte: SvPortalWert[], verzichte: ReadonlyMap<string, Verzicht>): VermerkStand {
   const eigene = alle.filter((v) => v.gegenstand === gegenstand);
   const ruecknahmen = new Map(eigene.filter((v) => v.revokesId).map((v) => [v.revokesId!, v]));
   const vermerke = eigene
@@ -150,12 +171,20 @@ export function vermerkStand(alle: Vermerk[], gegenstand: string, werte: SvPorta
       protokollGroesse: v.protokollGroesse,
       createdAt: v.createdAt,
       geaendert: !isDeepStrictEqual(v.werte, werte),
+      summe: v.werte.find((w) => w.abschnitt === "Summe")?.wert ?? null,
     }));
   const zurueckgenommen = eigene
     .filter((v) => ruecknahmen.has(v.id))
     .map((v) => ({ id: v.id, datum: ruecknahmen.get(v.id)!.datum, grund: ruecknahmen.get(v.id)!.notiz, abgegebenAm: v.datum }));
   const letzter = vermerke.at(-1);
-  return { vermerke, zurueckgenommen, abgegeben: Boolean(letzter), geaendert: letzter?.geaendert ?? false };
+  const v = letzter ? undefined : verzichte.get(gegenstand);
+  return {
+    vermerke,
+    zurueckgenommen,
+    abgegeben: Boolean(letzter),
+    verzicht: v ? { id: v.id, datum: v.datum, grund: v.grund } : null,
+    geaendert: letzter?.geaendert ?? false,
+  };
 }
 
 /** Protokoll eines Vermerks zum Ansehen */

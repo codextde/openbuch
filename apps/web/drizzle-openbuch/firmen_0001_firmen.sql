@@ -6,7 +6,7 @@ CREATE TABLE openbuch_firmen (
   kennung text NOT NULL UNIQUE CHECK (kennung ~ '^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$'),
   name text NOT NULL CHECK (btrim(name) <> ''),
   farbe text CHECK (farbe IS NULL OR farbe ~ '^#[0-9A-F]{6}$'),
-  -- bestellt: Datenbank fehlt noch; bereit: Datenbank steht, Stammdaten fehlen; archiviert: nur noch lesbar über das Backup
+  -- bestellt: Datenbank fehlt noch; bereit: Datenbank steht, Stammdaten fehlen; archiviert: geschlossen, die Daten bleiben
   stand text NOT NULL DEFAULT 'bestellt' CHECK (stand IN ('bestellt', 'bereit', 'aktiv', 'archiviert')),
   -- Angaben des Formulars, bis die Firma eingerichtet ist
   angaben jsonb,

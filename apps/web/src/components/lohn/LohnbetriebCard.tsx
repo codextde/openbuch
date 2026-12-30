@@ -1,3 +1,4 @@
+import { amountError, formatDecimal, isValidIban, parseEuro, TEILMONAT_METHODEN } from "@haben/core";
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, useEffect, useState } from "react";
 import { type FieldErrors, useSubmitCheck } from "../../lib/use-submit-check.ts";
@@ -10,10 +11,18 @@ import { Select } from "../Select.tsx";
 
 /* Einstellungen › Lohn: Betriebsdaten, die Abrechnung, Meldungen und Erinnerung brauchen */
 
-export function lohnbetriebFehler(w: Lohnbetrieb, tag: string): FieldErrors<"betriebsnummer" | "erinnerungstag"> {
+export function lohnbetriebFehler(
+  w: Lohnbetrieb,
+  tag: string,
+  hoechstbetrag = "",
+): FieldErrors<"betriebsnummer" | "erinnerungstag" | "uvBetriebsnummer" | "uvUnternehmensnummer" | "uvHoechstbetrag" | "finanzamtIban"> {
   const zahl = Number(tag);
   return {
     betriebsnummer: /^(\d{8})?$/.test(w.betriebsnummer.trim()) ? null : "Trag die Betriebsnummer mit 8 Ziffern ein, oder lass das Feld leer.",
+    uvBetriebsnummer: /^(\d{8})?$/.test(w.uvBetriebsnummer.trim()) ? null : "Trag die 8 Ziffern der Berufsgenossenschaft ein, oder lass das Feld leer.",
+    uvUnternehmensnummer: /^(\d{15})?$/.test(w.uvUnternehmensnummer.trim()) ? null : "Trag die 15 Ziffern ein, oder lass das Feld leer.",
+    uvHoechstbetrag: hoechstbetrag.trim() === "" || parseEuro(hoechstbetrag) ? null : amountError("das Höchstentgelt"),
+    finanzamtIban: w.finanzamtIban.trim() === "" || isValidIban(w.finanzamtIban) ? null : "Prüfe die IBAN, oder lass das Feld leer.",
     erinnerungstag:
       tag.trim() === "" || (/^\d{1,2}$/.test(tag.trim()) && zahl >= 1 && zahl <= 28) ? null : "Trag einen Tag von 1 bis 28 ein, oder lass das Feld leer.",
   };
@@ -35,8 +44,19 @@ function Formular({ initial, branchen }: { initial: Lohnbetrieb; branchen: Recor
   const { busy, notice, run } = useAction();
   const [w, setW] = useState(initial);
   const [tag, setTag] = useState(initial.erinnerungstag === null ? "" : String(initial.erinnerungstag));
-  const pruefung = useSubmitCheck(lohnbetriebFehler(w, tag));
-  const text = (key: "betriebsnummer" | "lohnsteuernummer" | "ansprechpartner" | "telefon") => ({
+  const [hoechst, setHoechst] = useState(initial.uvHoechstbetrag === null ? "" : formatDecimal(initial.uvHoechstbetrag));
+  const pruefung = useSubmitCheck(lohnbetriebFehler(w, tag, hoechst));
+  const text = (
+    key:
+      | "betriebsnummer"
+      | "lohnsteuernummer"
+      | "ansprechpartner"
+      | "telefon"
+      | "uvBetriebsnummer"
+      | "uvUnternehmensnummer"
+      | "uvTarifstelle"
+      | "finanzamtIban",
+  ) => ({
     value: w[key],
     onChange: (e: { target: { value: string } }) => setW({ ...w, [key]: e.target.value }),
   });
@@ -45,7 +65,14 @@ function Formular({ initial, branchen }: { initial: Lohnbetrieb; branchen: Recor
     event.preventDefault();
     if (!pruefung.check()) return;
     void run(async () => {
-      await speichern({ data: { ...w, branche: w.branche as never, erinnerungstag: tag.trim() === "" ? null : Number(tag) } });
+      await speichern({
+        data: {
+          ...w,
+          branche: w.branche as never,
+          erinnerungstag: tag.trim() === "" ? null : Number(tag),
+          uvHoechstbetrag: hoechst.trim() ? parseEuro(hoechst) : null,
+        },
+      });
     }, "Angaben zum Lohn gespeichert.");
   }
 
@@ -103,8 +130,49 @@ function Formular({ initial, branchen }: { initial: Lohnbetrieb; branchen: Recor
           >
             {(control) => <input {...control} value={tag} onChange={(e) => setTag(e.target.value)} inputMode="numeric" autoComplete="off" />}
           </Field>
+          <Field label="Teilmonat" hint="So kürzt OpenBuch das Gehalt bei Eintritt oder Austritt im Monat. Maßgeblich ist, was im Vertrag oder Tarif steht">
+            {(control) => (
+              <Select
+                {...control}
+                value={w.teilmonat}
+                onChange={(teilmonat) => setW({ ...w, teilmonat: teilmonat as Lohnbetrieb["teilmonat"] })}
+                options={Object.entries(TEILMONAT_METHODEN).map(([value, label]) => ({ value, label }))}
+              />
+            )}
+          </Field>
         </div>
       </div>
+      <fieldset className="form-section lohn-uv">
+        <legend>Unfallversicherung</legend>
+        <p className="small muted">Für die UV-Jahresmeldung je Person bis zum 16. Februar. Alles steht im Bescheid der Berufsgenossenschaft.</p>
+        <div className="form-row cols-2">
+          <Field label="Betriebsnummer der Berufsgenossenschaft" error={pruefung.error("uvBetriebsnummer")}>
+            {(control) => <input {...control} {...text("uvBetriebsnummer")} inputMode="numeric" className="mono" autoComplete="off" />}
+          </Field>
+          <Field label="Unternehmensnummer" hint="15 Ziffern, löst die Mitgliedsnummer ab" error={pruefung.error("uvUnternehmensnummer")}>
+            {(control) => <input {...control} {...text("uvUnternehmensnummer")} inputMode="numeric" className="mono" autoComplete="off" />}
+          </Field>
+        </div>
+        <div className="form-row cols-2">
+          <Field label="Gefahrtarifstelle" hint="Gilt für alle; arbeitet jemand in einer anderen, trägst du sie im Portal ein">
+            {(control) => <input {...control} {...text("uvTarifstelle")} className="mono" maxLength={20} autoComplete="off" />}
+          </Field>
+          <Field label="Höchstentgelt je Person und Jahr in Euro" hint="Laut Satzung der Berufsgenossenschaft" error={pruefung.error("uvHoechstbetrag")}>
+            {(control) => <input {...control} value={hoechst} onChange={(e) => setHoechst(e.target.value)} inputMode="decimal" autoComplete="off" />}
+          </Field>
+        </div>
+      </fieldset>
+      <fieldset className="form-section lohn-uv">
+        <legend>Lohnsteuer zahlen</legend>
+        <p className="small muted">Für den Betrag aus der Lohnsteuer-Anmeldung, fällig am 10. nach dem Anmeldungszeitraum.</p>
+        <Field label="IBAN des Finanzamts" hint="Steht auf Bescheiden und auf der Seite deines Finanzamts" error={pruefung.error("finanzamtIban")}>
+          {(control) => <input {...control} {...text("finanzamtIban")} className="mono" autoComplete="off" autoCapitalize="off" spellCheck={false} />}
+        </Field>
+        <label className="checkbox">
+          <input type="checkbox" checked={w.finanzamtLastschrift} onChange={(e) => setW({ ...w, finanzamtLastschrift: e.target.checked })} />
+          Das Finanzamt bucht die Lohnsteuer per Lastschrift ab
+        </label>
+      </fieldset>
       <NoticeBanner notice={notice} />
       <div className="actions form-footer">
         <button type="submit" className="btn btn-primary" disabled={busy}>

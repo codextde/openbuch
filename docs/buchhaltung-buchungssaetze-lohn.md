@@ -16,11 +16,19 @@ Die Konten stehen so im DATEV-Kontenrahmen 2026 (SKR03 Art.-Nr. 11174, SKR04 Art
 | Konto SKR03 | Konto SKR04 | Soll | Haben |
 | --- | --- | --- | --- |
 | 4120 Gehälter, 4124 Geschäftsführergehälter der GmbH-Gesellschafter bzw. 4195 Löhne für Minijobs | 6020, 6024 bzw. 6035 | Brutto | |
+| 4110 Löhne beim Stundenlohn, 4129 Tantiemen Arbeitnehmer | 6010, 6029 | Brutto | |
+| 4145 und 4140 Freiwillige soziale Aufwendungen, lohnsteuerpflichtig und lohnsteuerfrei | 6060 und 6130 | Erholungsbeihilfe und eigene steuerfreie Lohnarten | |
+| 4198 Pauschale Steuer für Arbeitnehmer | 6039 | Pauschale Lohnsteuer, Soli und Kirchensteuer | |
+| 4660 Reisekosten Arbeitnehmer | 6650 | Auslagenersatz | |
+| 1530 Forderungen gegen Personal aus Lohn- und Gehaltsabrechnung | 1340 | Vorschuss | Verrechnung |
+| 1748 Verbindlichkeiten für Einbehaltungen von Arbeitnehmern | 3725 | | Sonstiger Abzug vom Netto |
 | 4130 Gesetzliche soziale Aufwendungen bzw. im Minijob 4144 Soziale Abgaben für Minijobber | 6110 bzw. 6171 | Anteile des Arbeitgebers, Umlagen U1, U2, Insolvenzgeld, Zuschuss zur privaten Kranken- und Pflegeversicherung | |
 | 4194 Pauschale Steuer für Minijobber | 6036 | Pauschsteuer 2 % | |
 | 1740 Verbindlichkeiten aus Lohn und Gehalt | 3720 | | Auszahlung |
 | 1741 Verbindlichkeiten aus Lohn- und Kirchensteuer | 3730 | | Lohnsteuer, Soli, Kirchensteuer |
 | 1742 Verbindlichkeiten im Rahmen der sozialen Sicherheit | 3740 | | Anteile beider Seiten, Umlagen, im Minijob die Pauschsteuer |
+
+[Sachbezüge](lohn-bezuege.md) bucht die Abrechnung nicht: Ihren Aufwand bucht schon der Beleg des Händlers. Nur Steuern und Beiträge darauf stehen im Buchungssatz.
 
 ## Beispiel
 

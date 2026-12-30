@@ -14,15 +14,31 @@ import type { Bundesland } from "./steuernummer.ts";
  * und den Elementen der Schnittstelle Lohnsteuerbescheinigung 2025 (lstb202501.xsd im ERiC-Paket).
  *
  * Bescheinigt werden nur Fälle, die Haben abrechnet; was darüber hinausginge, ist „nicht unterstützt“ statt still falsch:
- * - Zeile 3 ist der steuerpflichtige Arbeitslohn der Abrechnungen (Sachbezüge, sonstige Bezüge und steuerfreie Bezüge
- *   rechnet Haben nicht; Zeilen 8 bis 21 bleiben leer).
+ * - Zeile 3 ist der steuerpflichtige Arbeitslohn der Abrechnungen mit Sachbezügen und sonstigen Bezügen, ohne pauschal
+ *   besteuerte. Zeile 19 nennt daraus Abfindung und Jubiläumszuwendung, seit 2025 ohne Ermäßigung; die übrigen Zeilen von
+ *   8 bis 21 bleiben leer.
  * - Zeilen 22a und 23a: Anteile zur gesetzlichen Rentenversicherung; 25 bis 27: die vom Lohn einbehaltenen Beiträge zur
  *   Kranken-, Pflege- und Arbeitslosenversicherung. Zeile 24 (steuerfreie Zuschüsse nach § 3 Nr. 62 EStG) kommt nicht vor:
  *   Privat und freiwillig Versicherte bescheinigt Haben nicht, für sie gälten in Zeilen 24 bis 26 andere Regeln.
  * - Minijobs mit Pauschsteuer bekommen keine Bescheinigung (§ 41b Abs. 6 EStG).
+ * - Rechnete ein anderes Programm die ersten Monate, kommen dessen Werte als Vortrag dazu, oder die Bescheinigung beginnt erst
+ *   mit dem ersten hier abgerechneten Monat.
  * - Der Großbuchstabe U (Zeile 2, § 41 Abs. 1 Satz 5 EStG) kommt nicht vor: Haben verlangt für jeden Monat der
  *   Beschäftigung im Jahr eine Abrechnung; fehlt ein Monat, ist die Bescheinigung nicht fertig.
  */
+
+/** Zeilen, die ein Vortrag zu den Abrechnungen dazulegt */
+const VORTRAG_ZEILEN = [
+  "lohnsteuer",
+  "soli",
+  "kirchensteuer",
+  "mehrjaehrig",
+  "rvArbeitgeber",
+  "rvArbeitnehmer",
+  "kvArbeitnehmer",
+  "pvArbeitnehmer",
+  "avArbeitnehmer",
+] as const;
 
 /** Was aus einer festgeschriebenen, nicht stornierten Abrechnung in die Bescheinigung eingeht */
 export interface LstbAbrechnung {
@@ -34,10 +50,27 @@ export interface LstbAbrechnung {
   stammdaten: LohnStammdaten;
   steuerBrutto: Cents;
   svBrutto: Cents;
+  /** Abfindung und Jubiläumszuwendung im steuerpflichtigen Arbeitslohn */
+  mehrjaehrig?: Cents;
+  /** Einmaliges nach dem Austritt; laufender Lohn kann es dort nicht geben */
+  nachAustritt?: boolean;
   lohnsteuer: Cents;
   soli: Cents;
   kirchensteuer: Cents;
   sv: Pick<SvBeitraege, "kv" | "kvZusatz" | "pv" | "rv" | "av" | "bemessung">;
+}
+
+/** Was das bisherige Programm für die ersten Monate des Jahres gerechnet hat (docs/lohn-umstieg.md) */
+export interface LstbVortrag {
+  /** Letzter Monat, den es abgerechnet hat */
+  bisMonat: number;
+  /**
+   * Eine Bescheinigung für das ganze Jahr oder je Programm eine eigene. Zwei gehen, wenn sich die Werte nicht übernehmen lassen
+   * (ELStAM-FAQ der Finanzverwaltung zum Programmwechsel im laufenden Jahr).
+   */
+  bescheinigung: "gemeinsam" | "getrennt";
+  /** Beträge seit Jahresbeginn, benannt wie in LstbWerte; was fehlt, ist 0 */
+  werte: Partial<Record<(typeof VORTRAG_ZEILEN)[number], Cents>> & { arbeitslohn: Cents; pkvBasis?: Cents };
 }
 
 export interface LstbEingabe {
@@ -46,6 +79,7 @@ export interface LstbEingabe {
   eintritt: string;
   austritt: string | null;
   abrechnungen: readonly LstbAbrechnung[];
+  vortrag?: LstbVortrag | null;
   /** Monate des Jahres mit einem Entwurf, der noch nicht festgeschrieben ist */
   entwuerfe: readonly number[];
   heute: string;
@@ -74,6 +108,8 @@ export interface LstbWerte {
   lohnsteuer: Cents;
   soli: Cents;
   kirchensteuer: Cents;
+  /** Zeile 19: Entschädigungen und Arbeitslohn für mehrere Jahre, in Zeile 3 enthalten; fehlt ohne solche */
+  mehrjaehrig?: Cents;
   /** Zeilen 22a und 23a: gesetzliche Rentenversicherung */
   rvArbeitgeber: Cents;
   rvArbeitnehmer: Cents;
@@ -173,19 +209,24 @@ export function lohnsteuerbescheinigung(e: LstbEingabe): LstbErgebnis {
     return { status: "nicht-unterstuetzt", meldung: "Für einen Monat gibt es mehr als eine gültige Abrechnung." };
   }
 
-  // Zeile 1: Dauer des Dienstverhältnisses im Jahr; Haben rechnet nur ganze Monate
-  // Datumstexte JJJJ-MM-TT: der spätere von Eintritt und Jahresbeginn
-  const von = [e.eintritt, `${jahr}-01-01`].sort().at(-1)!;
+  const doppelt = abrechnungen.find((a) => a.monat <= (e.vortrag?.bisMonat ?? 0));
+  if (doppelt) {
+    return { status: "offen", meldung: `Für ${MONATE[doppelt.monat - 1]} gibt es eine Abrechnung und einen Vortrag aus dem bisherigen Programm.` };
+  }
+  const vortrag = e.vortrag?.bescheinigung === "gemeinsam" ? e.vortrag : null;
+  const eigenerBeginn = e.vortrag?.bescheinigung === "getrennt" && e.vortrag.bisMonat < 12 ? `${jahr}-${pad(e.vortrag.bisMonat + 1)}-01` : `${jahr}-01-01`;
+
+  // Zeile 1: Dauer des Dienstverhältnisses im Jahr, bei zwei Bescheinigungen ab dem ersten hier abgerechneten Monat
+  // Datumstexte JJJJ-MM-TT: der spätere von Eintritt und Beginn
+  const von = [e.eintritt, eigenerBeginn].sort().at(-1)!;
   const bis = e.austritt && e.austritt < `${jahr}-12-31` ? e.austritt : `${jahr}-12-31`;
   if (von.slice(0, 4) !== String(jahr) || bis.slice(0, 4) !== String(jahr) || von > bis) {
     return { status: "nicht-unterstuetzt", meldung: `Eintritt und Austritt passen nicht zu den Abrechnungen ${jahr}.` };
   }
   const ersterMonat = Number(von.slice(5, 7));
   const letzterMonat = Number(bis.slice(5, 7));
-  if (!von.endsWith("-01") || bis !== letzterTag(jahr, letzterMonat)) {
-    return { status: "nicht-unterstuetzt", meldung: "Eintritt oder Austritt im Lauf eines Monats bescheinigt Haben nicht." };
-  }
-  const ausserhalb = abrechnungen.find((a) => a.monat < ersterMonat || a.monat > letzterMonat);
+  // Einmaliges nach dem Austritt gehört in dieselbe Bescheinigung
+  const ausserhalb = abrechnungen.find((a) => a.monat < ersterMonat || (a.monat > letzterMonat && !a.nachAustritt));
   if (ausserhalb) return { status: "nicht-unterstuetzt", meldung: `Die Abrechnung für ${MONATE[ausserhalb.monat - 1]} liegt außerhalb der Beschäftigung.` };
   if (e.entwuerfe.length > 0) return entwurfOffen(e.entwuerfe);
   if (e.heute <= bis) {
@@ -195,7 +236,9 @@ export function lohnsteuerbescheinigung(e: LstbEingabe): LstbErgebnis {
     };
   }
 
-  const fehlend = Array.from({ length: letzterMonat - ersterMonat + 1 }, (_, i) => ersterMonat + i).filter((m) => !abrechnungen.some((a) => a.monat === m));
+  const fehlend = Array.from({ length: letzterMonat - ersterMonat + 1 }, (_, i) => ersterMonat + i).filter(
+    (m) => m > (vortrag?.bisMonat ?? 0) && !abrechnungen.some((a) => a.monat === m),
+  );
   if (fehlend.length > 0) {
     return {
       status: "offen",
@@ -207,7 +250,7 @@ export function lohnsteuerbescheinigung(e: LstbEingabe): LstbErgebnis {
   for (const a of abrechnungen) {
     const m = merkmaleVon(a.stammdaten);
     const vorher = merkmale.at(-1);
-    if (!vorher || !gleicheMerkmale(vorher, m)) merkmale.push({ gueltigAb: a.monat === ersterMonat ? von : `${jahr}-${pad(a.monat)}-01`, ...m });
+    if (!vorher || !gleicheMerkmale(vorher, m)) merkmale.push({ gueltigAb: vorher ? `${jahr}-${pad(a.monat)}-01` : von, ...m });
   }
   // LStH 2025, Anhang 23 I Nr. 6. Zeile 28 berücksichtigt die Mindestvorsorgepauschale je Lohnzahlungszeitraum.
   // https://ao.bundesfinanzministerium.de/lsth/2025/B-Anhaenge/Anhang-23/I/inhalt.html
@@ -216,24 +259,29 @@ export function lohnsteuerbescheinigung(e: LstbEingabe): LstbErgebnis {
     return jahr === 2025 ? privateVorsorge2025(steuerBrutto, s.steuerklasse, s.kv.basisbeitrag) : s.kv.basisbeitrag;
   });
   const letzte = abrechnungen.at(-1)!;
+  const davor = (zeile: (typeof VORTRAG_ZEILEN)[number]) => vortrag?.werte[zeile] ?? 0;
+  const pkvDavor = vortrag?.werte.pkvBasis ?? 0;
+  const mehrjaehrig = summe((a) => a.mehrjaehrig ?? 0) + davor("mehrjaehrig");
   return {
     status: "bereit",
     werte: {
       jahr,
       von,
       bis,
-      bruttoarbeitslohn: summe((a) => a.steuerBrutto),
-      lohnsteuer: summe((a) => a.lohnsteuer),
-      soli: summe((a) => a.soli),
-      kirchensteuer: summe((a) => a.kirchensteuer),
-      rvArbeitgeber: summe((a) => a.sv.rv.ag),
-      rvArbeitnehmer: summe((a) => a.sv.rv.an),
-      kvArbeitnehmer: summe((a) => a.sv.kv.an + a.sv.kvZusatz.an),
-      pvArbeitnehmer: summe((a) => a.sv.pv.an),
-      avArbeitnehmer: summe((a) => a.sv.av.an),
-      pkvBasis: pkv.some((b) => b > 0)
-        ? { letzterMonat: letzte.stammdaten.kv.art === "privat" ? letzte.stammdaten.kv.basisbeitrag : 0, jahr: pkv.reduce((s, b) => s + b, 0) }
-        : null,
+      bruttoarbeitslohn: summe((a) => a.steuerBrutto) + (vortrag?.werte.arbeitslohn ?? 0),
+      lohnsteuer: summe((a) => a.lohnsteuer) + davor("lohnsteuer"),
+      soli: summe((a) => a.soli) + davor("soli"),
+      kirchensteuer: summe((a) => a.kirchensteuer) + davor("kirchensteuer"),
+      ...(mehrjaehrig > 0 ? { mehrjaehrig } : {}),
+      rvArbeitgeber: summe((a) => a.sv.rv.ag) + davor("rvArbeitgeber"),
+      rvArbeitnehmer: summe((a) => a.sv.rv.an) + davor("rvArbeitnehmer"),
+      kvArbeitnehmer: summe((a) => a.sv.kv.an + a.sv.kvZusatz.an) + davor("kvArbeitnehmer"),
+      pvArbeitnehmer: summe((a) => a.sv.pv.an) + davor("pvArbeitnehmer"),
+      avArbeitnehmer: summe((a) => a.sv.av.an) + davor("avArbeitnehmer"),
+      pkvBasis:
+        pkv.some((b) => b > 0) || pkvDavor > 0
+          ? { letzterMonat: letzte.stammdaten.kv.art === "privat" ? letzte.stammdaten.kv.basisbeitrag : 0, jahr: pkv.reduce((s, b) => s + b, pkvDavor) }
+          : null,
       merkmale,
     },
   };

@@ -1,4 +1,5 @@
 import { lstaKey, lstaZeitraumAm, kalenderjahr } from "@haben/core";
+import { lstaNurImPortal } from "@haben/elster";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { elsterClient, elsterMode, loadActiveCertificate, SPERRE, starteAuftrag, unklareUebermittlung } from "../modules/elster/index.ts";
@@ -7,11 +8,13 @@ import {
   lstaOverview,
   lstaSubmissions,
   lstaTurnusSchema,
+  lstaVermerkSchema,
   lstaZeitraeume,
   lstaZeitraumSchema,
   saveLstaTurnus,
   submitLsta,
   turnusDesJahres,
+  vermerkeLsta,
 } from "../modules/lohn/index.ts";
 import { env } from "../env.ts";
 import { authMiddleware } from "../middleware.ts";
@@ -31,14 +34,17 @@ export const getLsta = createServerFn({ method: "GET" })
       unklareUebermittlung(SPERRE.lsta(zeitraum)),
     ]);
     const herstellerIdConfigured = Boolean(env().ELSTER_HERSTELLER_ID) && elsterMode() === "eric";
-    // Ohne eigene Hersteller-ID: die Werte für Mein ELSTER, sobald es etwas zu melden gibt
+    // Ohne eigene Hersteller-ID und mit pauschaler Lohnsteuer: die Werte für Mein ELSTER, sobald es etwas zu melden gibt
     const fehler = overview.issues.some((i) => i.tone === "error");
-    const ausfuellliste = !herstellerIdConfigured && overview.naechste && !fehler ? await lstaAusfuelllisteFuer(zeitraum, heute) : null;
+    const nurImPortal = overview.naechste !== null && lstaNurImPortal(overview.naechste.kennzahlen);
+    const ausfuellliste = (!herstellerIdConfigured || nurImPortal) && overview.naechste && !fehler ? await lstaAusfuelllisteFuer(zeitraum, heute) : null;
     return {
       ...overview,
       submissions,
       unklar,
       ausfuellliste,
+      nurImPortal,
+      heute,
       zeitraeume,
       certificate: certificate ? { filename: certificate.filename, validUntil: certificate.validUntil } : null,
       mode: elsterMode(),
@@ -61,6 +67,12 @@ export const submitLstaFn = createServerFn({ method: "POST" })
       },
     }),
   );
+
+/** Vermerkt eine in Mein ELSTER abgegebene Anmeldung */
+export const vermerkeLstaFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(lstaVermerkSchema)
+  .handler(({ data, context }) => vermerkeLsta(context.user.id, data, today()));
 
 /** Anmeldungszeitraum eines Jahres festlegen oder dem Vorschlag überlassen (null) */
 export const saveLstaTurnusFn = createServerFn({ method: "POST" })

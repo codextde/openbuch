@@ -22,7 +22,7 @@ import { CsvVorlage, VorhandeneKontakteFeld, type VorhandeneKontakte } from "../
 import { saveBase64File } from "../../lib/download.ts";
 import zusatzStyles from "../../styles/openbuch-kontakte.css?url";
 
-type Kind = "kontakte" | "artikel" | "anlagen";
+type Kind = "kontakte" | "artikel" | "anlagen" | "mitarbeiter";
 type ImportResult = Awaited<ReturnType<typeof runCsvImportFn>>;
 type Settings = {
   encoding: "auto" | "utf-8" | "windows-1252";
@@ -35,7 +35,7 @@ type Settings = {
 export const Route = createFileRoute("/_app/csv-import")({
   // quelle=fastbill: Artikel aus dem Umzug aus FastBill statt aus einer Datei (docs/fastbill.md#artikel)
   validateSearch: z.object({
-    art: z.optional(z.enum(["kontakte", "artikel", "anlagen"])),
+    art: z.optional(z.enum(["kontakte", "artikel", "anlagen", "mitarbeiter"])),
     quelle: z.optional(z.enum(["fastbill"])),
     stichtag: z.optional(z.iso.date()),
   }),
@@ -49,10 +49,11 @@ export const Route = createFileRoute("/_app/csv-import")({
   component: CsvImportPage,
 });
 
-const KINDS: { kind: Kind; label: string; list: "/kontakte" | "/artikel" | "/anlagen"; back: string; singular: string; plural: string }[] = [
+const KINDS: { kind: Kind; label: string; list: "/kontakte" | "/artikel" | "/anlagen" | "/lohn"; back: string; singular: string; plural: string }[] = [
   { kind: "kontakte", label: "Kontakte", list: "/kontakte", back: "Zu den Kontakten", singular: "Kontakt", plural: "Kontakte" },
   { kind: "artikel", label: "Artikel", list: "/artikel", back: "Zum Artikelkatalog", singular: "Artikel", plural: "Artikel" },
   { kind: "anlagen", label: "Anlagen", list: "/anlagen", back: "Zum Anlagenverzeichnis", singular: "Anlage", plural: "Anlagen" },
+  { kind: "mitarbeiter", label: "Mitarbeiter", list: "/lohn", back: "Zum Lohn", singular: "Person", plural: "Personen" },
 ];
 
 const INTRO: Record<Kind, string> = {
@@ -61,6 +62,8 @@ const INTRO: Record<Kind, string> = {
   artikel: "Artikel und Leistungen mit Preis, Einheit und Steuersatz übernehmen, etwa aus „Produkte und Services“ von Lexware Office.",
   anlagen:
     "Anlagen aus der bisherigen Buchhaltung mit dem Restbuchwert zum Vortag übernehmen, wie unter „Anlage übernehmen“. Der Import bucht nichts; die Eröffnung bucht Haben mit der ersten AfA.",
+  mitarbeiter:
+    "Stammdaten aus dem bisherigen Lohnprogramm übernehmen: Person, Beschäftigung, Steuermerkmale und Versicherung. Leg vorher die Krankenkassen unter Personal › Krankenkassen an, von dort kommen die Beitragssätze.",
 };
 
 function CsvImportPage() {

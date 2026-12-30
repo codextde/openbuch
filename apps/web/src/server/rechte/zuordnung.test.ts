@@ -129,7 +129,18 @@ describe("Zuordnung der Server Functions und Routen zu Bereichen", () => {
 
   it("Lohn erreicht nur, wer das Recht „Lohn“ hat", () => {
     const lohn = [
-      ...angabenVon(FUNKTIONEN, ["lohn:", "lohnbuero:", "lsta:", "lstb:", "sv-meldungen:", "sepa:getLohn", "sepa:createLohn"]),
+      ...angabenVon(FUNKTIONEN, [
+        "lohn:",
+        "lohn-",
+        "lohnbezuege:",
+        "krankenkassen:",
+        "lohnbuero:",
+        "lsta:",
+        "lstb:",
+        "sv-meldungen:",
+        "sepa:getLohn",
+        "sepa:createLohn",
+      ]),
       ...angabenVon(ROUTEN, ["lohn/", "lohnbuchung/", "sv-"]),
     ];
     expect(lohn.length).toBeGreaterThan(20);

@@ -1,4 +1,4 @@
-import { type Bundesland, finanzamtsnummer, SteuernummerError, toElsterSteuernummer } from "@haben/core";
+import { type Bundesland, finanzamtsnummer, inCents, isValidIban, SteuernummerError, toElsterSteuernummer } from "@haben/core";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
@@ -39,6 +39,25 @@ export const lohnbetriebSchema = z.object({
   lohnsteuernummer: z.string().trim().max(20).default(""),
   ansprechpartner: z.string().trim().max(100).default(""),
   telefon: z.string().trim().max(40).default(""),
+  teilmonat: z.enum(["kalendertage", "dreissigstel", "arbeitstage"]).default("kalendertage"),
+  uvBetriebsnummer: z
+    .string()
+    .trim()
+    .regex(/^(\d{8})?$/, "Betriebsnummer der Berufsgenossenschaft mit 8 Ziffern")
+    .default(""),
+  uvUnternehmensnummer: z
+    .string()
+    .trim()
+    .regex(/^(\d{15})?$/, "Unternehmensnummer mit 15 Ziffern")
+    .default(""),
+  uvTarifstelle: z.string().trim().max(20).default(""),
+  uvHoechstbetrag: inCents(z.number().int().min(1).max(1_000_000_00)).nullable().default(null),
+  finanzamtIban: z
+    .string()
+    .transform((s) => s.replace(/\s+/g, "").toUpperCase())
+    .refine((s) => s === "" || isValidIban(s), "Die IBAN des Finanzamts ist ungültig")
+    .default(""),
+  finanzamtLastschrift: z.boolean().default(false),
   erinnerungstag: z.number().int().min(1, "Tag von 1 bis 28").max(28, "Tag von 1 bis 28").nullable().default(null),
 }) satisfies z.ZodType<Lohnbetrieb, unknown>;
 

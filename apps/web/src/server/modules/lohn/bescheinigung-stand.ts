@@ -4,6 +4,7 @@ import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { companyIssueSentences, type loadCompany } from "../stammdaten/index.ts";
 import { lohnsteuerFirma } from "./lohnbetrieb.ts";
+import { ladeVortraege } from "./vortraege.ts";
 
 /*
  * Stand der Lohnsteuerbescheinigungen (bescheinigung.ts): je Mitarbeiter und Jahr die Werte aus den festgeschriebenen
@@ -29,6 +30,9 @@ async function abrechnungenDesJahres(year: number, q: Db | Tx) {
       soli: p.soli,
       kirchensteuer: p.kirchensteuer,
       sv: p.sv,
+      svTage: p.svTage,
+      steuertage: p.steuertage,
+      bestandteile: p.bestandteile,
       locked: sql<boolean>`${p.lockedAt} is not null`,
     })
     .from(p)
@@ -53,6 +57,8 @@ export interface LstbMitarbeiter {
   name: string;
   personalnummer: number;
   ergebnis: LstbErgebnis;
+  /** Werte aus dem bisherigen Programm für die ersten Monate; null ohne */
+  vortrag: { bisMonat: number; bescheinigung: "gemeinsam" | "getrennt" } | null;
   /** Zuletzt übermittelte Bescheinigung (auch ein Storno); null ohne */
   aktuell: Submission | null;
   status: LstbStatus;
@@ -80,8 +86,10 @@ export async function lstbMitarbeiter(year: number, heute: string, q: Db | Tx = 
   const ids = [...new Set([...abrechnungen.map((a) => a.employeeId), ...alle.map((s) => s.employeeId)])];
   if (ids.length === 0) return [];
   const employees = await q.select().from(schema.employees).where(inArray(schema.employees.id, ids)).orderBy(asc(schema.employees.personalnummer));
+  const vortraege = await ladeVortraege(q, ids, year);
   return employees.map((e) => {
     const eigene = abrechnungen.filter((a) => a.employeeId === e.id);
+    const vortrag = vortraege.find((v) => v.employeeId === e.id && v.art === "system") ?? null;
     const ergebnis = lohnsteuerbescheinigung({
       jahr: year,
       eintritt: e.eintritt,
@@ -95,12 +103,15 @@ export async function lstbMitarbeiter(year: number, heute: string, q: Db | Tx = 
             stammdaten: a.mitarbeiter.lohn,
             steuerBrutto: a.steuerBrutto,
             svBrutto: a.svBrutto,
+            mehrjaehrig: a.bestandteile.filter((b) => b.lohnart === "abfindung" || b.lohnart === "jubilaeum").reduce((s, b) => s + b.betrag, 0),
+            nachAustritt: a.steuertage === 0,
             lohnsteuer: a.lohnsteuer,
             soli: a.soli,
             kirchensteuer: a.kirchensteuer,
             sv: a.sv,
           }),
         ),
+      vortrag: vortrag && { bisMonat: vortrag.bisMonat!, bescheinigung: vortrag.bescheinigung, werte: vortrag.werte },
       entwuerfe: eigene.filter((a) => !a.locked).map((a) => a.month),
       heute,
     });
@@ -112,6 +123,7 @@ export async function lstbMitarbeiter(year: number, heute: string, q: Db | Tx = 
       name: `${e.vorname} ${e.nachname}`,
       personalnummer: e.personalnummer,
       ...s,
+      vortrag: vortrag && { bisMonat: vortrag.bisMonat!, bescheinigung: vortrag.bescheinigung },
       ausdruck: !quelle ? null : quelle.uebermittlung ? "uebermittelt" : "entwurf",
     };
   });
