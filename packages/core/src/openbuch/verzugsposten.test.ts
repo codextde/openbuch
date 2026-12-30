@@ -38,7 +38,7 @@ describe("Verzugszinsen mit Sicherheitseinbehalt", () => {
 
   it("heißen im Schreiben nicht Raten", () => {
     expect([zahlDerRaten(RATEN), zinsenJePosten(RATEN)]).toEqual([undefined, "je Betrag ab Beginn des Verzugs"]);
-    const raten = [{ nr: 1 }, { nr: 2 }] as { einbehalt?: boolean }[];
+    const raten = [{}, {}];
     expect([zahlDerRaten(raten), zinsenJePosten(raten), zinsenJePosten([{}]), zahlDerRaten(null)]).toEqual([
       2,
       "je Rate ab dem vereinbarten Termin",
