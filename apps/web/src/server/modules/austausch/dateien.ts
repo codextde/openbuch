@@ -1,3 +1,4 @@
+import { gekuerzterDateiname } from "@haben/core";
 import { and, count, desc, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { DATEI_MAX, DATEIENDUNGEN, NOTIZ_MAX, ORDNER_MAX, type Seite, andereSeite } from "../../../openbuch/austausch/begriffe.ts";
@@ -25,11 +26,7 @@ export const dateiAngabenSchema = z.object({
 });
 export type DateiAngaben = z.output<typeof dateiAngabenSchema>;
 
-const name = (filename: string) =>
-  (filename.split(/[\\/]/).pop() ?? "")
-    .replace(/\p{Cc}/gu, "")
-    .trim()
-    .slice(-200);
+const name = (filename: string) => gekuerzterDateiname(filename.split(/[\\/]/).pop() ?? "", 200, "ende");
 
 /** Anfänge ausführbarer Dateien (Windows, Linux, macOS), auch unter einem harmlosen Namen */
 const PROGRAMME = ["4d5a", "7f454c46", "cffaedfe", "cefaedfe", "cafebabe"];

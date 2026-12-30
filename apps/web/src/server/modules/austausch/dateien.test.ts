@@ -56,6 +56,12 @@ describe.skipIf(!testDatabaseUrl)("Dateien im Austausch (Postgres)", () => {
   const lege = (wer: typeof max | typeof kanzlei, text: string, filename = "lohn.pdf", angaben = LEER) =>
     austausch.legeDateiAb(wer, { bytes: bytes(text), filename }, angaben);
 
+  it("nimmt Richtungszeichen aus dem Namen, die eine andere Endung vortäuschen", async () => {
+    await lege(max, "inhalt", "Rechnung\u202excod.pdf");
+    const [zeile] = await sql`select filename from openbuch_austausch_dateien`;
+    expect(zeile!.filename).toBe("Rechnungxcod.pdf");
+  });
+
   it("ist auf der anderen Seite neu, bis sie jemand dort öffnet, und kommt unverändert zurück", async () => {
     const { id } = await lege(max, "%PDF-1.7 lohn", "C:\\Ablage\\Löhne 11.pdf", { ordner: " Lohn 2026 ", notiz: "Bitte prüfen" });
     expect(await austausch.neueDateien("kanzlei")).toBe(1);
