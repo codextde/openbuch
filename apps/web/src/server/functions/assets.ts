@@ -3,6 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import {
   afaBuchenStand,
+  afaMonatlichAb,
   assetInputSchema,
   assetUpdateSchema,
   bookDepreciation,
@@ -22,6 +23,7 @@ import {
   iabZuordnungSchema,
   iabZuordnungen,
   iabZuordnungZuruecknehmen,
+  stornierteAnlagen,
   updateAsset,
 } from "../modules/buchhaltung/index.ts";
 import { sammelpostenMischungImJahr } from "../modules/jahreserklaerung/index.ts";
@@ -38,7 +40,17 @@ export const getAssets = createServerFn({ method: "GET" })
     // Zahl und Summe für die Rückfrage, dieselben wie am Fehler der Anlage EÜR (#2884); Fahrzeuge (#3085) im selben Lauf
     const afa = await afaBuchenStand(year, today(), undefined, { anlagen: assets, fahrzeuge: vehicles });
     const { wirtschaftsjahrBeginn } = await loadCompany();
-    return { year, assets, vehicles, sammelpostenMischung, canBook: canBookYear(year, today(), wirtschaftsjahrBeginn), afa };
+    const [stornierte, monatlichAb] = await Promise.all([stornierteAnlagen(), afaMonatlichAb()]);
+    return {
+      year,
+      assets,
+      vehicles,
+      sammelpostenMischung,
+      canBook: canBookYear(year, today(), wirtschaftsjahrBeginn),
+      afa,
+      stornierte,
+      afaMonatlich: monatlichAb !== null,
+    };
   });
 
 export const getAssetDetail = createServerFn({ method: "GET" })

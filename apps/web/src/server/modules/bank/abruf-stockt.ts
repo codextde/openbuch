@@ -2,6 +2,7 @@ import { germanDay, tageBis } from "@haben/core";
 import { and, inArray, isNotNull } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import { ersterFehlversuch } from "../abrufprotokoll/index.ts";
+import { qontoVerbindung } from "./openbuch/qonto.ts";
 import { kontenOhneAbruf } from "./konto-stilllegen.ts";
 
 /*
@@ -44,17 +45,23 @@ export interface StockenderAbruf {
 /** Verbindungen, die Haben abruft oder nach einer Ablehnung nicht mehr. Eine abgelaufene Zustimmung steht schon als Frist da */
 async function verbindungen(today: string) {
   const { bankConnections: eb, fintsConnections: fints, vividConnections: vivid } = schema;
-  const [zustimmungen, fintsRows, vividRows, ohneAbruf] = await Promise.all([
+  const [zustimmungen, fintsRows, vividRows, qonto, ohneAbruf] = await Promise.all([
     db
       .select({ id: eb.id, bank: eb.aspspName, status: eb.status, accounts: eb.accounts, validUntil: eb.validUntil })
       .from(eb)
       .where(inArray(eb.status, ["aktiv", "abgelaufen"])),
     db.select({ id: fints.id, bank: fints.bankName, status: fints.status, accounts: fints.accounts }).from(fints),
     db.select({ id: vivid.id, status: vivid.status, accounts: vivid.accounts }).from(vivid),
+    qontoVerbindung(),
     kontenOhneAbruf(),
   ]);
   const gueltig = zustimmungen.filter((z) => !z.validUntil || germanDay(z.validUntil) >= today);
-  return mitAbruf([...gueltig, ...fintsRows, ...vividRows.map((v) => ({ ...v, bank: "Vivid" }))], ohneAbruf);
+  // Lehnt Qonto den Schlüssel ab, versucht Haben es trotzdem weiter
+  const qontoRows = (qonto ? [qonto] : []).map(({ id, konten }) => ({
+    ...{ id, bank: "Qonto", status: "aktiv" as const },
+    accounts: konten.flatMap(({ umsaetze, bankAccountId }) => (umsaetze && bankAccountId ? [{ bankAccountId }] : [])),
+  }));
+  return mitAbruf([...gueltig, ...fintsRows, ...vividRows.map((v) => ({ ...v, bank: "Vivid" })), ...qontoRows], ohneAbruf);
 }
 
 interface Fehlversuch {
@@ -83,7 +90,7 @@ function stoerungen(versuche: Fehlversuch[]): Fehlversuch[][] {
 const ANGEHALTEN = { tan: "tan", abgelaufen: "abgelaufen", fehler: "angehalten" } as const;
 
 /**
- * Kontoabrufe über Enable Banking, FinTS und Vivid, die seit zwei Tagen scheitern oder auf eine TAN warten, ohne die schon
+ * Kontoabrufe über Enable Banking, FinTS, Vivid und Qonto, die seit zwei Tagen scheitern oder auf eine TAN warten, ohne die schon
  * gemeldeten. Es zählt der erste Fehlversuch seit dem letzten gelungenen Abruf eines Kontos, nicht die Zahl der Versuche:
  * Hält die Bank die Verbindung an, versucht Haben es nicht weiter.
  */

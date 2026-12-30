@@ -9,7 +9,7 @@ description: >-
 
 Unter **Einstellungen › Bank** öffnet **Konten hinzufügen** bei **Verbindungen** ein Menü: **Bank hinzufügen**, **Zahlungsdienstleister hinzufügen** ([geführte Einrichtung](bank-zahlungsdienstleister.md), für jeden Anbieter, mit API oder Exportdatei) und **Konto ohne Abruf anlegen** (ein Bankkonto mit IBAN oder eine [Kreditkarte](bank-kreditkarte.md)).
 
-**Datei importieren** findest du am ausgewählten Konto ohne automatischen Abruf, auch bei verbundenem Etsy oder Amazon, und unter **Alle Konten**, sobald es ein solches Konto gibt. Für Google Play, App Store und SumUp nimmt Haben [keine Datei](bank-zahlungsdienstleister.md) an.
+**Datei importieren** findest du am ausgewählten Konto ohne automatischen Abruf, auch bei verbundenem Etsy oder Amazon, und unter **Alle Konten**, sobald es ein solches Konto gibt. Für Google Play, App Store, Mollie, SumUp und GoCardless nimmt Haben [keine Datei](bank-zahlungsdienstleister.md) an.
 
 > [!WARNING]
 > Abgerufene Umsätze lassen sich nicht löschen. Hast du für das Konto schon Dateien importiert, lies zuerst [Datei und Abruf mischen](bank-dubletten.md#datei-und-abruf-mischen).
@@ -22,6 +22,7 @@ Unter **Einstellungen › Bank** öffnet **Konten hinzufügen** bei **Verbindung
 - **FinTS (PIN/TAN):** vor allem für Sparkassen, Volks- und Raiffeisenbanken; nur mit eigener Registrierungsnummer, siehe [FinTS und Vivid](#fints-und-vivid).
 - **Kontoauszüge als Datei (CSV/CAMT):** geht immer; **Weiter** öffnet das Formular für ein Konto ohne Abruf, die Umsätze importierst du danach ([So gehst du vor](bank-import.md#so-gehst-du-vor)).
 - **Vivid Business:** mit einem API-Schlüssel, ohne Zugang zu Enable Banking ([Vivid einrichten](installation-fints.md#kontoabruf-über-vivid)).
+- **Qonto:** mit einem API-Schlüssel, für die Belege aus der Qonto-App und auf Wunsch die Umsätze ([Qonto verbinden](bank-qonto.md)).
 
 Was auf deiner Installation nicht eingerichtet ist, steht ausgegraut mit dem, was fehlt.
 

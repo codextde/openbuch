@@ -188,6 +188,11 @@ Geschützte Tabellen und solche, deren Löschen das Audit-Log aufzeichnet, lehne
 | `openbuch_auszugabrufe` | Elektronische Kontoauszüge je Konto: angeboten, eingeschaltet, letzter Versuch | Audit |
 | `fints_connections` | Verbindungen für den Kontoabruf über FinTS: Bank, Bankleitzahl, FinTS-Adresse, Anmeldename, ob die PIN gespeichert ist, gewähltes TAN-Verfahren, Status (aktiv, TAN nötig, Fehler), Konten mit Abrufstand | Audit ohne Chiffrat |
 | `vivid_connections` | Verbindungen für den Kontoabruf über Vivid Business, eine Zeile je API-Schlüssel: Schlüssel verschlüsselt, Status (aktiv, Fehler), Konten mit Abrufstand und Fehler des letzten Abrufs | Audit ohne `ciphertext` |
+| `openbuch_qonto` | Verbindung zu Qonto (eine Zeile): Schlüssel verschlüsselt, ob Belege und Umsätze, erster Tag, Rhythmus, Konten mit Abrufstand | Audit ohne `ciphertext`, TRUNCATE gesperrt |
+| `openbuch_qonto_belege` | Bei Qonto geholte Dateien mit ihrem Beleg oder dem Grund, warum keiner entstand | Audit, TRUNCATE gesperrt |
+| `openbuch_konto_ibans`, `openbuch_iban_meldungen` | Frühere IBANs eines Kontos nach einem Bankwechsel und wem die neue mitgeteilt ist | Audit, TRUNCATE gesperrt |
+| `openbuch_konten_ohne_summe` | Konten, die im Gesamtstand nicht mitzählen | Audit, TRUNCATE gesperrt |
+| `openbuch_toepfe`, `openbuch_topf_regeln`, `openbuch_topf_bewegungen` | Töpfe für Steuern und Rücklagen, Fassungen ihrer Regel und Bewegungen von Hand; der Stand entsteht aus den Umsätzen | Audit, TRUNCATE gesperrt |
 | `enable_banking_settings` | Zugang zu Enable Banking (eine Zeile): Application ID, privater Schlüssel verschlüsselt | Audit ohne Schlüssel |
 | `store_connections` | Zugänge zu den Finanzberichten von Google Play und App Store Connect, eine Zeile je Store: Angaben ohne Geheimnis, Servicekonto-JSON bzw. .p8 verschlüsselt, Stand des Abrufs | Audit ohne Schlüssel |
 | `etsy_connections` | Zugang zu Etsy Payments, genau eine Zeile: App-Schlüssel, Shop, Rhythmus, Abruf ab, Stand des Abrufs | Audit ohne `ciphertext`, TRUNCATE gesperrt |
@@ -243,6 +248,10 @@ Geschützte Tabellen und solche, deren Löschen das Audit-Log aufzeichnet, lehne
 | `trip_log_postings` | Gebuchter Privatanteil je Fahrzeug und Zeitraum (Monat, Quartal, 45 = Jahr): Kilometer, Kosten in Cent, AfA, Anschaffungskosten, Ansatz, Entnahme, Bemessung und Umsatzsteuer, Notiz, Buchung; Storno als eigene Zeile (`reverses_id`) | nur anhängen, Audit, TRUNCATE gesperrt |
 | `assets` | Anlagenverzeichnis: Art, Abschreibung, Anlagekonto, Kostenstellen, Beleg und Nummer der Anlage am Beleg (`document_asset_number`, leer = die erste, #1469), Anschaffung, Nutzungsdauer, degressiver Satz, Wechsel zur linearen AfA, Erinnerungswert, Übernahme, Sonder-AfA, Abgang samt Entnahme | Grundlagen samt Kostenstellen fest und versiegelt nach der ersten Buchung (Wechsel zur linearen AfA, Sonder-AfA und Abgang nur für noch nicht gebuchte Jahre), Audit |
 | `asset_additions` | Nachträgliche Anschaffungskosten je Anlage mit Beleg, Buchungstag und Betrag; `assets.cost` bleibt der ursprüngliche. Nicht in ein Jahr mit gebuchter AfA | nur anhängen, Audit |
+| `openbuch_anlagen_storno`, `openbuch_anlagen_afa_storno` | Für sich stornierte Anlagen und zurückgenommene AfA eines Jahres mit Grund; die Gegenbuchungen stehen im Journal | nur anhängen, Audit, TRUNCATE gesperrt |
+| `openbuch_anlagen_angaben` | Angaben zur Anlage ohne Buchung: Inventar- und Seriennummer, Standort, Person, Antrieb, ersetzte Anlage | Audit, TRUNCATE gesperrt |
+| `openbuch_afa_einstellung` | Ab wann die AfA monatlich gebucht wird (eine Zeile) | Audit, TRUNCATE gesperrt |
+| `openbuch_kontenrahmen_konten` | Eigenes Konto im SKR03 und sein Gegenstück im SKR04 nach einem Wechsel des Kontenrahmens | Audit, TRUNCATE gesperrt |
 | `asset_depreciations` | Gebuchte AfA je Anlage und Jahr mit Verweis auf die Buchung | nur anhängen, Audit |
 | `iab_abzuege` | Investitionsabzugsbeträge: Abzugsjahr, Betrag, Art (neu oder übernommener Altbestand), Kosten, Gewinn, Prüfstand, Korrektur und `betrieb_id` (Betrieb eines Einzelunternehmens; leer gilt als Betrieb für Buchungszeilen ohne KOST1 und ohne Betriebe als der eine) | Audit, Sperre gegen `TRUNCATE` |
 | `iab_zuordnungen` | Zuordnung eines IAB zu einer Anlage mit Hinzurechnung und Herabsetzung | Audit, Sperre gegen `TRUNCATE` |

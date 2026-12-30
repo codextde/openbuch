@@ -24,15 +24,34 @@ export const openbuchMinutenjobs = ({
 ];
 
 interface Module {
+  runDueMonatsAfa: () => Promise<{ gebucht: number }>;
   raeumeAuf: () => Promise<void>;
   meldeGeld: () => Promise<void>;
   versendeAusstehende: () => Promise<{ gesendet: number; fehler: string[] }>;
   runDueOnlineZahlungen: () => Promise<{ bezahlt: number; gebucht: number; fehler: string[] }>;
+  runDueQonto: () => Promise<{ ok: boolean; meldung: string } | null>;
   schluesselAufraeumen: () => Promise<number>;
 }
 
 /** Stündliche Jobs von OpenBuch, nach denen von Haben; scheduler.ts reicht die Module herein */
-export const openbuchJobs = ({ versendeAusstehende, runDueOnlineZahlungen, raeumeAuf, meldeGeld, schluesselAufraeumen }: Module): ScheduledJob[] => [
+export const openbuchJobs = ({
+  versendeAusstehende,
+  runDueOnlineZahlungen,
+  runDueMonatsAfa,
+  runDueQonto,
+  raeumeAuf,
+  meldeGeld,
+  schluesselAufraeumen,
+}: Module): ScheduledJob[] => [
+  {
+    task: "qonto_sync",
+    label: "Qonto-Abruf",
+    run: async () => {
+      const ergebnis = await runDueQonto();
+      if (ergebnis) (ergebnis.ok ? console.log : console.warn)(ergebnis.meldung);
+      return ergebnis?.ok !== false;
+    },
+  },
   {
     // Die Umsätze der Zahlungsdienstleister sind da schon abgerufen (psp_sync), bezahlte Rechnungen werden gleich gebucht
     task: "online_payments",
@@ -42,6 +61,16 @@ export const openbuchJobs = ({ versendeAusstehende, runDueOnlineZahlungen, raeum
       if (bezahlt > 0 || gebucht > 0) console.log(`Online-Zahlungen: ${bezahlt} eingegangen, ${gebucht} gebucht`);
       for (const meldung of fehler) console.warn(meldung);
       return fehler.length === 0;
+    },
+  },
+  {
+    // Nur eingeschaltet, sonst sofort fertig; am Monatsletzten bucht der erste Lauf des Tages
+    task: "asset_depreciation",
+    label: "Monatliche AfA",
+    run: async () => {
+      const { gebucht } = await runDueMonatsAfa();
+      if (gebucht > 0) console.log(`Monatliche AfA: ${gebucht} Buchungen`);
+      return true;
     },
   },
   {

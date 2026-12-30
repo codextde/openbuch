@@ -6,7 +6,7 @@ import {
   createManualEntry,
   karteAufAbrechnung,
   kontenZurAuswahl,
-  loadJournal,
+  loadJournalZeitraum,
   manualEntrySchema,
   reverseManualEntry,
   stornoGrundSchema,
@@ -18,13 +18,19 @@ import { checkCashReversal } from "../modules/bank/index.ts";
 import { listGbrPartners, loadCompany } from "../modules/stammdaten/index.ts";
 import { authMiddleware, readMiddleware } from "../middleware.ts";
 import { today } from "../today.ts";
+import { freierZeitraumFehler, HOECHSTENS_JAHRE } from "../../lib/jahre.ts";
+import { journalTag } from "../../lib/journal-auswahl.ts";
 
-/** Buchungen eines Monats mit ihren Zeilen, nur lesend; auch in vertippten Jahren, damit sich eine solche Buchung stornieren lässt */
+/** Buchungen eines Zeitraums mit ihren Zeilen, nur lesend; auch in vertippten Jahren, damit sich eine solche Buchung stornieren lässt */
 export const getJournal = createServerFn({ method: "GET" })
   .middleware([readMiddleware])
-  .validator(z.object({ year: z.number().int().min(1).max(9999), month: z.number().int().min(1).max(12) }))
-  .handler(async ({ data }) => {
-    const entries = await loadJournal(data.year, data.month);
+  .validator(
+    z
+      .object({ von: journalTag, bis: journalTag, nach: z.literal("leistung").optional() })
+      .refine((r) => freierZeitraumFehler(r, HOECHSTENS_JAHRE) === null, `Der Zeitraum umfasst höchstens ${HOECHSTENS_JAHRE} Kalenderjahre.`),
+  )
+  .handler(async ({ data: { nach, ...zeitraum } }) => {
+    const entries = await loadJournalZeitraum(zeitraum, nach);
     const gruende = await stornoGruende(entries.map(({ id }) => id));
     return entries.map((entry) => ({ ...entry, stornoGrund: gruende[entry.id] ?? null }));
   });

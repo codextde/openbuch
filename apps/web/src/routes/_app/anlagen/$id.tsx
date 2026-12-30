@@ -27,6 +27,8 @@ import { getCostCenters } from "../../../server/functions/kostenstellen.ts";
 import { ConfirmDialog } from "../../../components/ConfirmDialog.tsx";
 import { ScrollBox } from "../../../components/ScrollTable.tsx";
 import { Status } from "../../../components/Status.tsx";
+import { AnlageAngaben } from "../../../components/anlagen/AnlageAngaben.tsx";
+import { AnlageMenu, StornierteAnlage } from "../../../components/anlagen/AnlageStorno.tsx";
 
 export const Route = createFileRoute("/_app/anlagen/$id")({
   loader: async ({ params }) => {
@@ -38,7 +40,8 @@ export const Route = createFileRoute("/_app/anlagen/$id")({
 });
 
 function AssetPage() {
-  const { asset, storniert, bookedYears, privateUseDate, documentInputVat, kleinunternehmer, costCenters } = Route.useLoaderData();
+  const { asset, storniert, bookedYears, abgegeben, booked, storno, angaben, antriebFest, privateUseDate, documentInputVat, kleinunternehmer, costCenters } =
+    Route.useLoaderData();
   const { rechtsform, wirtschaftsjahrBeginn } = Route.useRouteContext();
   const wjahr = (date: string) => wirtschaftsjahrNummer(date, wirtschaftsjahrBeginn);
   const router = useRouter();
@@ -50,7 +53,6 @@ function AssetPage() {
   // setzt der Zähler das Formular auch dann zurück, wenn etwa nur Leerzeichen wegfallen.
   const [formVersion, setFormVersion] = useState(0);
 
-  const booked = bookedYears.length > 0 || asset.openingEntryId !== null;
   const fromDocument = asset.documentId !== null;
   // Belege legen die Grundlagen fest, auch über nachträgliche Anschaffungskosten einer übernommenen Anlage (#3938)
   const withDocument = fromDocument || asset.additions.length > 0;
@@ -69,16 +71,41 @@ function AssetPage() {
           </div>
           <h1>{asset.name}</h1>
         </div>
-        {!booked && !withDocument && <DeleteAsset asset={asset} busy={busy} run={run} />}
+        <div className="actions">
+          {!booked && !withDocument && !storniert && <DeleteAsset asset={asset} busy={busy} run={run} />}
+          <AnlageMenu
+            asset={asset}
+            lastBooked={lastBooked}
+            abgegeben={abgegeben}
+            storniert={storniert}
+            stornierbar={booked || fromDocument}
+            busy={busy}
+            run={run}
+          />
+        </div>
       </div>
       <NoticeBanner notice={notice} />
-      {storniert && (
+      {storno && <StornierteAnlage id={asset.id} storno={storno} busy={busy} run={run} />}
+      {storniert && !storno && (
         <div className="banner banner-info">Der Beleg zu dieser Anlage ist storniert. Sie zählt in keiner Auswertung mehr und steht nur noch hier.</div>
       )}
 
       <div className={storniert ? "stack" : "grid-main"}>
-        <DepreciationPlan />
-        {storniert ? null : (
+        <div className="stack">
+          <DepreciationPlan />
+          {!storniert && (
+            <AnlageAngaben
+              key={JSON.stringify(angaben)}
+              id={asset.id}
+              angaben={angaben}
+              fahrzeug={asset.kind === "kfz"}
+              antriebFest={antriebFest}
+              busy={busy}
+              run={run}
+            />
+          )}
+        </div>
+        {!storniert && (
           <section className="card stack" aria-labelledby="edit-heading">
             <h2 id="edit-heading">Angaben</h2>
             {(booked || withDocument) && (

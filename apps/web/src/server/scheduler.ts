@@ -6,13 +6,14 @@ import { versendeAusstehende } from "./modules/austausch/index.ts";
 import { erklaerteAbweichungsZeilen } from "./modules/jahreserklaerung/index.ts";
 import { sicherheitshinweise } from "./modules/konto/index.ts";
 import { automatischZuordnen, runDueBankSyncs, runDueFintsSyncs, runDueVividSyncs, runExistingDuplicateCheck } from "./modules/bank/index.ts";
+import { runDueMonatsAfa } from "./modules/buchhaltung/index.ts";
 import { elsterClient, elsterMode } from "./modules/elster/index.ts";
 import { env } from "./env.ts";
 import { meldeGeld, raeumeAuf, versendeMails, versendePush } from "./modules/benachrichtigung/index.ts";
 import { erinnereAnAufgaben } from "./modules/kontaktpflege/index.ts";
 import { schluesselAufraeumen } from "./modules/api/index.ts";
 import { abgelaufeneUploadsEntfernen } from "./teil-upload.ts";
-import { applyPublishedRates, belegBezahltMelden, runDueDauerbelege, runDueDauereinnahmen, runDueInboxFetch } from "./modules/belege/index.ts";
+import { applyPublishedRates, belegBezahltMelden, runDueDauerbelege, runDueDauereinnahmen, runDueInboxFetch, runDueQonto } from "./modules/belege/index.ts";
 import { runDueTextebene } from "./modules/textebene/index.ts";
 import { runDueExchangeRates } from "./modules/stammdaten/index.ts";
 import { runDueFristenMails, runDuePostfachFetch } from "./modules/finanzamt/index.ts";
@@ -310,7 +311,15 @@ const JOBS: ScheduledJob[] = [
       return warnAll(result.fehler);
     },
   },
-  ...openbuchJobs({ versendeAusstehende, runDueOnlineZahlungen, raeumeAuf, meldeGeld: () => meldeGeld(today()), schluesselAufraeumen }),
+  ...openbuchJobs({
+    versendeAusstehende,
+    runDueOnlineZahlungen,
+    runDueQonto,
+    raeumeAuf,
+    schluesselAufraeumen,
+    meldeGeld: () => meldeGeld(today()),
+    runDueMonatsAfa: () => runDueMonatsAfa(today()),
+  }),
 ];
 
 /** Je Firma ein Lauf auf einmal, die Vollprüfung samt Mail unabhängig davon */

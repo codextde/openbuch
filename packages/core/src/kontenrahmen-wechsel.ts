@@ -1,3 +1,4 @@
+import { SKONTO_KLEINUNTERNEHMER } from "./openbuch/minderung-kleinunternehmer.ts";
 import { ASSET_ACCOUNTS } from "./afa.ts";
 import { BANK_SACHKONTO_MAX, bankSachkonto } from "./bank-sachkonto.ts";
 import { DARLEHEN_KONTEN } from "./darlehen.ts";
@@ -36,7 +37,17 @@ const abEins = (bis: number) => Array.from({ length: bis }, (_, i) => i + 1);
 
 function allePaare(): Paar[] {
   const out: Paar[] = [];
-  for (const konten of [ACCOUNTS, ASSET_ACCOUNTS, DARLEHEN_KONTEN, LOHN_KONTEN, LOHNBUERO_KONTEN, STEUER_KONTEN, PRIVATE_USE_ACCOUNTS, SACHENTNAHME_KONTEN])
+  for (const konten of [
+    ACCOUNTS,
+    ASSET_ACCOUNTS,
+    DARLEHEN_KONTEN,
+    LOHN_KONTEN,
+    LOHNBUERO_KONTEN,
+    STEUER_KONTEN,
+    PRIVATE_USE_ACCOUNTS,
+    SACHENTNAHME_KONTEN,
+    SKONTO_KLEINUNTERNEHMER,
+  ])
     paare(konten.SKR03, konten.SKR04, out);
   for (const kategorie of Object.values(EXPENSE_CATEGORIES)) out.push([kategorie.SKR03, kategorie.SKR04]);
   for (const art of Object.values(PAUSCHALE_KONTEN)) out.push([art.SKR03.konto, art.SKR04.konto]);

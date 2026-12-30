@@ -1,4 +1,5 @@
 import { type ReactNode, useState } from "react";
+import { CsvVorlagen } from "../../components/bankkonto/CsvVorlagen.tsx";
 import { FormDialog } from "../../components/FormDialog.tsx";
 import { Select } from "../../components/Select.tsx";
 import { Field } from "../../components/Field.tsx";
@@ -36,6 +37,7 @@ function KontoWahlDialog({ konten, onWahl, onClose }: { konten: readonly Kontoka
         <Field label="Konto">
           {(control) => <Select {...control} value={id} onChange={setId} options={konten.map((k) => ({ value: k.id, label: k.name }))} />}
         </Field>
+        <CsvVorlagen />
         <div className="actions">
           <button type="button" className="btn" onClick={onClose}>
             Abbrechen

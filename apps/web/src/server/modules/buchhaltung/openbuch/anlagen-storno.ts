@@ -1,15 +1,17 @@
 import { bilanziert, datumDeutsch, wirtschaftsjahrNummer } from "@haben/core";
-import { and, asc, eq, inArray, isNotNull, isNull, ne, notExists, or, sql } from "drizzle-orm";
-import { alias } from "drizzle-orm/pg-core";
+import { and, asc, eq, inArray, isNotNull, ne, or, sql } from "drizzle-orm";
 import { schema, type Db, type Tx } from "../../../db/index.ts";
 import { UserError } from "../../../errors.ts";
 import { loadCompany } from "../../stammdaten/index.ts";
+import { monatsAfaZuruecknehmen } from "../afa-monatlich.ts";
+import { afaGilt } from "../anlagen-gueltig.ts";
+import { geltendeAnlageBuchungen } from "../anlagen-storno.ts";
 import { iabHerabsetzungen } from "../iab.ts";
 import { postReversalOf } from "../gegenbuchung.ts";
 import { periodReported } from "../gemeldet.ts";
 import type { Books } from "../ledger.ts";
 import { tripLogYears } from "../trip-log-postings.ts";
-import { nachtragGilt } from "./anlagen-bestand.ts";
+import { imBestand, nachtragGilt } from "./anlagen-bestand.ts";
 
 /*
  * Ein Beleg mit Anlagegut wird storniert (BE-121): Die Anlage bleibt mit ihrer gebuchten AfA als Zeile stehen, zählt aber
@@ -34,23 +36,6 @@ async function festesJahr(q: Db | Tx, von: number, bis: number): Promise<number 
       .where(and(inArray(s.kind, ["send", "vermerk"]), eq(s.ok, true)))),
   ].map((z) => z.year);
   return jahre.filter((year) => year >= von && year <= bis).sort((x, y) => x - y)[0] ?? null;
-}
-
-/** Buchungen der Anlage, die noch gelten: AfA, Privatnutzung */
-function gueltigeBuchungen(q: Db | Tx, assetId: string) {
-  const gegen = alias(e, "gegen");
-  return q
-    .select({ id: e.id, date: e.date })
-    .from(e)
-    .where(
-      and(
-        eq(e.sourceType, "asset"),
-        eq(e.sourceId, assetId),
-        isNull(e.reversesId),
-        notExists(q.select({ eins: sql`1` }).from(gegen).where(eq(gegen.reversesId, e.id))),
-      ),
-    )
-    .orderBy(asc(e.date), asc(e.createdAt));
 }
 
 /** Was gegen den Storno einer aus dem Beleg entstandenen Anlage spricht; null, wenn nichts */
@@ -80,7 +65,10 @@ async function anlageProblem(q: Db | Tx, asset: typeof a.$inferSelect, documentI
 
 /** Was an den Anlagen gegen einen Storno des Belegs zum Tag `date` spricht; leer = geht, auch ohne Anlage */
 export async function anlagenStornoIssues(q: Db | Tx, documentId: string, date: string): Promise<string[]> {
-  const neue = await q.select().from(a).where(eq(a.documentId, documentId));
+  const neue = await q
+    .select()
+    .from(a)
+    .where(and(eq(a.documentId, documentId), imBestand));
   const nachtraege = await q
     .select({ name: a.name, assetId: a.id, date: n.date })
     .from(n)
@@ -105,7 +93,7 @@ export async function anlagenStornoIssues(q: Db | Tx, documentId: string, date: 
     const [afa] = await q
       .select({ year: d.year })
       .from(d)
-      .where(and(eq(d.assetId, nachtrag.assetId), sql`${d.year} >= ${jahrVon(nachtrag.date)}`))
+      .where(and(eq(d.assetId, nachtrag.assetId), sql`${d.year} >= ${jahrVon(nachtrag.date)}`, afaGilt))
       .limit(1);
     if (afa)
       probleme.push(`Die nachträglichen Kosten stecken schon in der gebuchten AfA ${afa.year} von „${nachtrag.name}“ und lassen sich nicht mehr zurücknehmen.`);
@@ -118,13 +106,16 @@ export async function anlagenStornieren(tx: Tx, books: Books, documentId: string
   const nachgetragen = tx.select({ id: n.assetId }).from(n).where(eq(n.documentId, documentId));
   // Dieselbe Reihenfolge wie beim Buchen der AfA
   const anlagen = await tx
-    .select({ id: a.id, documentId: a.documentId })
+    .select({ id: a.id, documentId: a.documentId, openingEntryId: a.openingEntryId })
     .from(a)
     .where(or(eq(a.documentId, documentId), inArray(a.id, nachgetragen)))
     .orderBy(asc(a.acquisitionDate), asc(a.id))
     .for("update");
   const [problem] = await anlagenStornoIssues(tx, documentId, date);
   if (problem) throw new UserError(problem);
-  for (const anlage of anlagen.filter((x) => x.documentId === documentId))
-    for (const { id } of await gueltigeBuchungen(tx, anlage.id)) await postReversalOf(tx, books, id);
+  for (const anlage of anlagen) {
+    // Nur nachträgliche Kosten fallen weg: Die Monate der laufenden AfA bucht der nächste Lauf mit den alten Kosten neu
+    if (anlage.documentId !== documentId) await monatsAfaZuruecknehmen(tx, anlage);
+    else for (const { id } of await geltendeAnlageBuchungen(tx, anlage.id)) await postReversalOf(tx, books, id);
+  }
 }

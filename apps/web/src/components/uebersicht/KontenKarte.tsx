@@ -3,9 +3,11 @@ import { Link, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { formatDate, formatDateTime } from "../../lib/format.ts";
+import { freiUnbekannt } from "../../lib/freies-geld.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { aktualisiereKonten } from "../../server/functions/uebersicht.ts";
 import { NoticeBanner } from "../NoticeBanner.tsx";
+import type { getFreiesGeld } from "../../server/functions/toepfe.ts";
 import type { UebersichtDaten } from "../UebersichtKennzahlen.tsx";
 
 type Rechnungen = UebersichtDaten["invoices"];
@@ -24,13 +26,23 @@ function standText({ balance, abgerufenAm, balanceDate, balanceFromOpening }: Ko
 export const ohneKonten = ({ bank, kasse }: Pick<Rechnungen, "bank" | "kasse">) => bank.length === 0 && kasse === null;
 
 /** Alle Geldkonten und das Kassenbuch mit Stand und offenen Umsätzen; „Aktualisieren“ ruft jede Verbindung ohne Rückfragen der Bank ab */
-export function KontenKarte({ bank, kasse, abrufbar }: Pick<Rechnungen, "bank" | "kasse" | "abrufbar">) {
+export function KontenKarte({
+  bank,
+  kasse,
+  abrufbar,
+  frei,
+}: Pick<Rechnungen, "bank" | "kasse" | "abrufbar"> & {
+  /** Stand der Töpfe; null ohne Töpfe */
+  frei: Awaited<ReturnType<typeof getFreiesGeld>>;
+}) {
   const router = useRouter();
   const aktualisieren = useServerFn(aktualisiereKonten);
   const { busy, notice, setNotice, run } = useAction();
   const [offen, setOffen] = useState<Ergebnis["verbindungen"]>([]);
   const konten = bank.toSorted((a, b) => rang(a) - rang(b));
-  const staende = [...konten.map((k) => k.balance), kasse].filter((stand) => stand !== null);
+  // Ohne ein gewähltes Konto keine Summe, auch nicht für die Kasse allein
+  const gezaehlt = konten.filter((k) => k.inSumme);
+  const staende = gezaehlt.length > 0 ? [...gezaehlt.map((k) => k.balance), kasse].filter((stand) => stand !== null) : [];
 
   const abrufen = () =>
     run(async () => {
@@ -90,8 +102,27 @@ export function KontenKarte({ bank, kasse, abrufbar }: Pick<Rechnungen, "bank" |
         )}
         {staende.length > 1 && (
           <div className="history-row karten-summe">
-            <span>Zusammen</span>
+            <span>
+              Zusammen
+              {gezaehlt.length < konten.length && (
+                <span className="small muted">
+                  {" "}
+                  · {gezaehlt.length} von {konten.length} Konten
+                </span>
+              )}
+            </span>
             <span className="amount">{formatEuro(staende.reduce((s, stand) => s + stand, 0))}</span>
+          </div>
+        )}
+        {frei && (
+          <div className="history-row">
+            <div className="karten-zeile">
+              <Link to="/bank/toepfe">Frei verfügbar</Link>
+              <span className="small muted">
+                {frei.frei === null ? freiUnbekannt(frei.ohneStand) : `auf den Geschäftskonten, ohne ${formatEuro(frei.inToepfen)} in Töpfen`}
+              </span>
+            </div>
+            <span className={frei.frei !== null && frei.frei < 0 ? "amount betrag-negativ" : "amount"}>{frei.frei === null ? "–" : formatEuro(frei.frei)}</span>
           </div>
         )}
       </div>

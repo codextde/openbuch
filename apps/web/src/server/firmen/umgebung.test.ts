@@ -86,6 +86,7 @@ describe("Umgebung je Firma", () => {
         "FINTS_LOKALE_TESTBANK",
         "FINTS_PRODUKT_ID",
         "GIROCODE_WORKER_PATH",
+        "GOCARDLESS_API_URL",
         "GOOGLE_PLAY_STORAGE_URL",
         "GOOGLE_PLAY_TOKEN_URL",
         "HABEN_BETREIBER_DATENSCHUTZ_URL",
@@ -127,11 +128,13 @@ describe("Umgebung je Firma", () => {
         "OIDC_SCOPES",
         "PAYPAL_API_URL",
         "PDF_WORKER_PATH",
+        "QONTO_API_URL",
         "SEITEN_WORKER_PATH",
         "SEVDESK_API_URL",
         "STORAGE_ENCRYPTION_KEY",
         "STRIPE_ALLOW_TEST_KEYS",
         "STRIPE_API_URL",
+        "SUMUP_API_URL",
         "VIVID_API_URL",
       ]
     `);

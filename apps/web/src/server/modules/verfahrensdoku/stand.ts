@@ -1,6 +1,7 @@
 import { and, count, desc, eq, isNull, ne, sql } from "drizzle-orm";
 import pkg from "../../../../../../package.json" with { type: "json" };
 import { databaseAccessInfo, db, schema, type DatabaseAccessInfo } from "../../db/index.ts";
+import { qonto } from "../../db/openbuch/qonto.ts";
 import { env } from "../../env.ts";
 import { ssoOnly } from "../../sso-policy.ts";
 import { chainHead } from "../auswertungen/index.ts";
@@ -88,6 +89,8 @@ export interface InstanzStand {
   fintsabruf: { bankName: string; status: string; lastSyncAt: Date | null }[];
   /** Kontoabruf über die Vivid Business API (#1393) */
   vividabruf: { status: string; lastSyncAt: Date | null }[];
+  /** Belege und Umsätze aus Qonto (openbuch_qonto) */
+  qontoabruf: { belege: boolean; konten: { umsaetze: boolean }[]; lastSyncAt: Date | null }[];
   /** Belegdateien mit STORAGE_ENCRYPTION_KEY verschlüsselt im Dateisystem (#3434) */
   belegeVerschluesselt: boolean;
 }
@@ -215,6 +218,10 @@ async function vividabruf() {
   return db.select({ status: c.status, lastSyncAt: c.lastSyncAt }).from(c).orderBy(c.createdAt);
 }
 
+async function qontoabruf() {
+  return db.select({ belege: qonto.belege, konten: qonto.konten, lastSyncAt: qonto.lastSyncAt }).from(qonto);
+}
+
 async function fintsabruf() {
   const c = schema.fintsConnections;
   return db.select({ bankName: c.bankName, status: c.status, lastSyncAt: c.lastSyncAt }).from(c).orderBy(c.createdAt);
@@ -251,6 +258,7 @@ export async function readInstanzStand(now = new Date()): Promise<InstanzStand> 
     abruf,
     fints,
     vivid,
+    qontoVerbindungen,
     kassenbuch,
   ] = await Promise.all([
     company(),
@@ -270,6 +278,7 @@ export async function readInstanzStand(now = new Date()): Promise<InstanzStand> 
     bankabruf(),
     fintsabruf(),
     vividabruf(),
+    qontoabruf(),
     kasse(),
   ]);
   return {
@@ -292,6 +301,7 @@ export async function readInstanzStand(now = new Date()): Promise<InstanzStand> 
     bankabruf: abruf,
     fintsabruf: fints,
     vividabruf: vivid,
+    qontoabruf: qontoVerbindungen,
     kasse: kassenbuch,
     belegeVerschluesselt: storageKeyId() !== undefined,
   };
