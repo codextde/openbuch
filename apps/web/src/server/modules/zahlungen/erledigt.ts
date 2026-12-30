@@ -1,4 +1,5 @@
-import { and, desc, inArray, notLike, sql } from "drizzle-orm";
+import type { Cents } from "@haben/core";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { db, type Db, type Tx } from "../../db/index.ts";
@@ -19,24 +20,28 @@ export const erledigtSchema = z.object({ key: z.string().max(200).regex(VERMERKB
 /** Letzter Eintrag je Schlüssel, soweit er noch gilt */
 const geltend = sql`${zahlungErledigt.id} in (select distinct on (schluessel) id from openbuch_zahlung_erledigt order by schluessel, created_at desc) and ${zahlungErledigt.erledigt}`;
 
-/** Von diesen Schlüsseln die als überwiesen vermerkten */
-export async function erledigteSchluessel(schluessel: readonly string[], q: Db | Tx = db): Promise<Set<string>> {
-  if (schluessel.length === 0) return new Set();
+/** Von diesen Schlüsseln die als überwiesen vermerkten, je mit dem vermerkten Betrag */
+export async function erledigteSchluessel(schluessel: readonly string[], q: Db | Tx = db): Promise<Map<string, Cents>> {
+  if (schluessel.length === 0) return new Map();
   const e = zahlungErledigt;
   const rows = await q
-    .select({ schluessel: e.schluessel })
+    .select({ schluessel: e.schluessel, betrag: e.betrag })
     .from(e)
     .where(sql`${inArray(e.schluessel, [...schluessel])} and ${geltend}`);
-  return new Set(rows.map((r) => r.schluessel));
+  return new Map(rows.map((r) => [r.schluessel, r.betrag]));
 }
 
-/** Die zuletzt vermerkten, zum Zurücknehmen */
-export const erledigteZahlungen = () => {
+/** Löhne und freie Überweisungen, die zum Lohn gehören, sieht nur, wer das Recht „Lohn“ hat */
+const OHNE_LOHN = sql`${zahlungErledigt.schluessel} not like 'lohn:%'
+  and not exists (select 1 from openbuch_ueberweisungen w where w.lohn and 'frei:' || w.id = ${zahlungErledigt.schluessel})`;
+
+/** Die zuletzt vermerkten, zum Zurücknehmen; `schluessel`: nur dieser, wie alt er auch ist */
+export const erledigteZahlungen = (schluessel?: string) => {
   const e = zahlungErledigt;
   return db
     .select({ schluessel: e.schluessel, titel: e.titel, untertitel: e.untertitel, betrag: e.betrag, createdAt: e.createdAt })
     .from(e)
-    .where(sichtDerAnfrage()("lohn") ? geltend : and(geltend, notLike(e.schluessel, "lohn:%")))
+    .where(and(geltend, sichtDerAnfrage()("lohn") ? undefined : OHNE_LOHN, schluessel === undefined ? undefined : eq(e.schluessel, schluessel)))
     .orderBy(desc(e.createdAt))
     .limit(20);
 };
@@ -53,7 +58,7 @@ export async function erledigtSchreiben(
 
 /** Danach steht die Zahlung wieder in der Liste */
 export async function erledigtZuruecknehmen(actor: string, schluessel: string): Promise<void> {
-  const eintrag = (await erledigteZahlungen()).find((e) => e.schluessel === schluessel);
+  const [eintrag] = await erledigteZahlungen(schluessel);
   if (!eintrag) throw new ZahlungError("Dazu gibt es keinen Vermerk mehr. Lade die Seite neu.");
   const { createdAt: _, ...werte } = eintrag;
   await withActor(actor, (tx) => tx.insert(zahlungErledigt).values({ ...werte, erledigt: false, createdBy: actor }));

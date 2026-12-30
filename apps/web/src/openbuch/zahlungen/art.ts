@@ -47,19 +47,25 @@ export const standText = (p: UeberweisungPosten): { text: string; tone: "ok" | "
 const auftragOffen = ({ auftrag }: UeberweisungPosten): boolean =>
   auftrag !== null && ["vorbereitet", "gesendet", "abgleich", "tan", "unklar"].includes(auftrag);
 
+/** Abgelehnt, abgebrochen oder nicht ausgeführt: Seine Überweisungen stehen von selbst wieder unter „Vorbereitet“ */
+const auftragOhneZahlung = ({ auftrag }: UeberweisungPosten): boolean =>
+  auftrag !== null && ["abgelehnt", "abgebrochen", "nicht_ausgefuehrt"].includes(auftrag);
+
 /**
- * Wohin „Noch einmal überweisen“ führt. Belege, Löhne und Steuern stehen unter „Vorbereitet“, solange etwas offen ist; nur
- * dort greifen die Sperren gegen doppelte Zahlungen. Eine freie Kopie davon umginge sie. Beiträge und Lohnsteuer entstehen
- * auf der Seite Lohn und gehen nur dort. null: gar nicht.
+ * Wohin „Noch einmal überweisen“ führt, immer nur auf einem Weg. Belege, Löhne, Steuern und alles aus einem Auftrag ohne Zahlung
+ * stehen unter „Vorbereitet“; nur dort greifen die Sperren gegen doppelte Zahlungen, eine freie Kopie käme noch dazu. Beiträge
+ * und Lohnsteuer entstehen auf der Seite Lohn und gehen nur dort. null: gar nicht.
  */
-export const nochmalUeber = (p: UeberweisungPosten): "vorbereitet" | "frei" | "eigen" | null =>
-  auftragOffen(p) || (p.art === "lohn" && p.payslipId === null) ? null : p.art === "frei" || p.art === "eigen" ? p.art : "vorbereitet";
+export function nochmalUeber(p: UeberweisungPosten): "vorbereitet" | "frei" | "eigen" | null {
+  if (auftragOffen(p) || (p.art === "lohn" && p.payslipId === null)) return null;
+  return (p.art === "frei" || p.art === "eigen") && !auftragOhneZahlung(p) ? p.art : "vorbereitet";
+}
 
 export type Vermerk = "offen" | "ausgefuehrt" | "nicht_ausgefuehrt";
 
 /** Welche Vermerke zu einer Überweisung gehen; „offen“ nimmt den letzten zurück */
 export function vermerke(p: UeberweisungPosten): Vermerk[] {
-  if (p.stand === "gefunden" || auftragOffen(p)) return [];
+  if (p.stand === "gefunden" || auftragOffen(p) || auftragOhneZahlung(p)) return [];
   if (p.stand === "erzeugt") return ["ausgefuehrt", "nicht_ausgefuehrt"];
   // Mit Buchungstag stammt „ausgeführt“ aus dem Bankabgleich, nicht aus einem Vermerk
   return p.stand === "ausgefuehrt" && p.gebuchtAm !== null ? [] : ["offen"];

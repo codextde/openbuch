@@ -18,7 +18,7 @@ import { today } from "../../today.ts";
 import { BankError, fintsVorgangMerken, type Zahlungszugang, zahlungszugang } from "../bank/index.ts";
 import { sendenErlaubt, zweitePersonNoetig } from "./auftrag-anlegen.ts";
 import { auftragPruefen } from "./auftrag-pruefen.ts";
-import { auftragLaden, liegengebliebeneAuftraege, schrittFesthalten, type Zahlungsauftrag } from "./auftrag-stand.ts";
+import { auftragLaden, ausfuehrungstag, liegengebliebeneAuftraege, schrittFesthalten, type Zahlungsauftrag } from "./auftrag-stand.ts";
 import { namenUebernehmbar } from "./bankname.ts";
 import { dialogBeginnen, nichtGesendet, tanSchritt } from "./bankdialog.ts";
 import { ZahlungError } from "./zahlung-error.ts";
@@ -46,6 +46,7 @@ interface Lauf {
   zugang: Zahlungszugang;
   zahlung: FintsZahlung;
   posten: Posten[];
+  now: Date;
   heute: string;
 }
 
@@ -94,12 +95,12 @@ export async function auftragSenden(actor: string, id: string, now = new Date())
   const zuzweit = auftrag.zweitePerson || (await zweitePersonNoetig({ actor, art: auftrag.art, summe: auftrag.summe, vor: auftrag }, db));
   if (zuzweit && auftrag.createdBy === actor) throw new ZahlungError("Diesen Auftrag gibt eine zweite Person frei, nicht wer ihn angelegt hat.");
   const heute = today(now);
-  if (auftrag.ausfuehrung < heute && auftrag.art !== "dauerauftrag_loeschen")
+  if (ausfuehrungstag(auftrag, heute) < heute && auftrag.art !== "dauerauftrag_loeschen")
     throw new ZahlungError("Der Ausführungstag ist vorbei. Verwirf den Auftrag und lege ihn mit einem neuen Tag an.");
   if ((auftrag.art === "termin" || auftrag.art === "sammler_termin") && auftrag.ausfuehrung === heute)
     throw new ZahlungError("Der Termin ist heute, die Bank nimmt nur Termine ab morgen an. Verwirf den Auftrag und sende ihn ohne Termin.");
   const zugang = await zahlungszugang(actor, auftrag.bankAccountId);
-  const lauf: Lauf = { actor, auftrag, zugang, heute, ...(await inhalt(auftrag, zugang.bic)) };
+  const lauf: Lauf = { actor, auftrag, zugang, now, heute, ...(await inhalt(auftrag, zugang.bic)) };
   return dialogBeginnen(lauf, (sitzung) => einreichen(lauf, sitzung));
 }
 
@@ -121,7 +122,9 @@ async function einreichen(l: Lauf, sitzung: FintsZahlungssitzung): Promise<Zahlu
     await zahlungBeenden(sitzung);
     return nichtGesendet(problem);
   }
-  const hindernis = await schrittFesthalten(l.actor, l.auftrag, { stand: "gesendet", nachricht: "auftrag" }, (tx) => auftragPruefen(tx, l.auftrag))
+  const ausfuehrung = ausfuehrungstag(l.auftrag, l.heute);
+  const gesendet = { stand: "gesendet", nachricht: "auftrag", ...(ausfuehrung !== l.auftrag.ausfuehrung && { ausfuehrung }) } as const;
+  const hindernis = await schrittFesthalten(l.actor, l.auftrag, gesendet, (tx) => auftragPruefen(tx, l.auftrag, ausfuehrung, l.now))
     .then(() => null)
     .catch(async (error: unknown) => {
       await zahlungBeenden(sitzung);

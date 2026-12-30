@@ -33,6 +33,11 @@ export function GirocodeDialog({ code, onClose }: { code: Zahlungsgirocode; onCl
   return (
     <FormDialog open title="Mit der Banking-App bezahlen" onClose={onClose}>
       <div className="form-dialog-message">
+        {code.warnung && (
+          <p className="banner banner-danger" role="alert" style={{ margin: 0 }}>
+            {code.warnung}. Prüfe das, bevor du bezahlst.
+          </p>
+        )}
         <GirocodeAngaben code={code} />
         <p className="small muted" style={{ margin: 0 }}>
           Code scannen und in der App freigeben. OpenBuch erfährt davon erst über den Kontoauszug; erzeuge zu dieser Überweisung deshalb nicht zusätzlich eine

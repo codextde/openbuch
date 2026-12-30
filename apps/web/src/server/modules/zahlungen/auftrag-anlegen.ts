@@ -107,7 +107,7 @@ async function neueAuftraege(actor: string, eingabe: z.output<typeof auftragSche
   );
   // In einer Transaktion: Scheitert ein Ausführungstag, gibt es auch die anderen nicht
   return withActor(actor, async (tx) => {
-    await planPruefen(tx, plan, now);
+    await planPruefen(tx, plan, auswahl, now);
     const ids: string[] = [];
     for (const auftrag of neue) ids.push(await anlegen(tx, auftrag));
     return ids;

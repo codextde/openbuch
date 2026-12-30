@@ -315,7 +315,14 @@ export { ausZurueckgenommenem, importZuruecknehmenSchema, listDateiImporte, nimm
 export { ausblendenSchema, blendeAus, blendeEin, buchhaltungAb, buchhaltungAbSchema, einblendenSchema, setzeBuchhaltungAb } from "./ausblenden.ts";
 export { ausgeblendeteUmsaetze, type AusgeblendeteGruppe, ausgeblendetSumme } from "./ausgeblendet-lesen.ts";
 export { regelAngebot, regelVorgabe } from "./regel-vorgabe.ts";
-export { barBezahlbareBelege, belegzahlungSchema, belegzahlungZurKassenzeile, erfasseBelegzahlung, storniereBelegzahlung } from "./beleg-bezahlen.ts";
+export {
+  barBezahlbareBelege,
+  type BelegzahlungInput,
+  belegzahlungSchema,
+  belegzahlungZurKassenzeile,
+  erfasseBelegzahlung,
+  storniereBelegzahlung,
+} from "./beleg-bezahlen.ts";
 export { setzeAbbuchung, setzeZahlungsangaben, uebernimmAbbuchung, zahlungsangabenSchema } from "./zahlungsangaben.ts";
 export { abbuchungstage, type SpaetereZahlung, zahlungshinweise, type Zahlungshinweise, type Zahlungsweg, zahlungswegAmBeleg } from "./zahlungsweg.ts";
 export { transferCandidates } from "./ueberweisbar.ts";

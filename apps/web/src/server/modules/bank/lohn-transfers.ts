@@ -97,6 +97,8 @@ export const lohnTransferSchema = z.object({
     .min(1, "Keine Abrechnung ausgewählt")
     .max(500)
     .refine((ids) => new Set(ids).size === ids.length, "Eine Abrechnung ist doppelt ausgewählt"),
+  /** Dass es für einen dieser Löhne schon eine Überweisung gibt, stand beim Auswählen dabei */
+  trotzdem: z.boolean().optional(),
 });
 
 export type LohnTransferInput = z.infer<typeof lohnTransferSchema>;

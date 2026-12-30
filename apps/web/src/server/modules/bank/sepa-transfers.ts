@@ -355,7 +355,7 @@ export async function listSepaTransfers(limit = 50) {
       createdAt: schema.sepaTransfers.createdAt,
       accountName: schema.bankAccounts.name,
       /** Datei mit Lohnzahlungen (#2889) oder Beiträgen und Lohnsteuer statt Belegen */
-      lohn: sql<boolean>`exists (select 1 from ${schema.sepaPayslipItems} where ${schema.sepaPayslipItems.transferId} = ${schema.sepaTransfers.id}) or exists (select 1 from ${sepaAbgaben} where ${sepaAbgaben.transferId} = ${schema.sepaTransfers.id})`,
+      lohn: sql<boolean>`exists (select 1 from ${schema.sepaPayslipItems} where ${schema.sepaPayslipItems.transferId} = ${schema.sepaTransfers.id}) or exists (select 1 from ${sepaAbgaben} where ${sepaAbgaben.transferId} = ${schema.sepaTransfers.id}) or exists (select 1 from ${ueberweisungPosten} where ${ueberweisungPosten.transferId} = ${schema.sepaTransfers.id} and ${ueberweisungPosten.lohn})`,
     })
     .from(schema.sepaTransfers)
     .innerJoin(schema.bankAccounts, eq(schema.bankAccounts.id, schema.sepaTransfers.bankAccountId))

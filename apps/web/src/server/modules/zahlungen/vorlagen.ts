@@ -3,8 +3,10 @@ import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { db } from "../../db/index.ts";
 import { ueberweisungsvorlagen } from "../../db/openbuch/zahlungen.ts";
+import { sichtDerAnfrage } from "../../rechte/sicht.ts";
 import { betragSchema, zahlungszielSchema } from "./eingabe.ts";
 import { ibanSeitBeiWechsel } from "./iban-wechsel.ts";
+import { siehtNachLohnAus } from "./lohn-erkennen.ts";
 import { ZahlungError } from "./zahlung-error.ts";
 
 export const vorlageSchema = zahlungszielSchema.extend({
@@ -14,6 +16,14 @@ export const vorlageSchema = zahlungszielSchema.extend({
 });
 
 export const listVorlagen = () => db.select().from(ueberweisungsvorlagen).orderBy(asc(ueberweisungsvorlagen.name));
+
+/** Ohne das Recht „Lohn“ fehlen Vorlagen anderer, die nach Lohn aussehen */
+export async function vorlagenFuer(actor: string): Promise<Vorlage[]> {
+  const alle = await listVorlagen();
+  if (sichtDerAnfrage()("lohn")) return alle;
+  const lohn = await siehtNachLohnAus(alle.map(({ iban, name, zweck }) => ({ iban, zweck: `${name} ${zweck}` })));
+  return alle.filter((v, i) => v.createdBy === actor || !lohn[i]);
+}
 
 export type Vorlage = Awaited<ReturnType<typeof listVorlagen>>[number];
 

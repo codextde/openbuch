@@ -177,6 +177,8 @@ export const abgabenTransferSchema = z.object({
     .min(1, "Nichts ausgewählt")
     .max(100)
     .refine((g) => new Set(g).size === g.length, "Ein Betrag ist doppelt ausgewählt"),
+  /** Dass einer dieser Beträge schon ganz in einer Datei steht, stand beim Auswählen dabei */
+  trotzdem: z.boolean().optional(),
 });
 
 /** Erzeugt die pain.001-Datei für die gewählten Beträge und hält sie fest; `vorher` prüft in der schreibenden Transaktion */

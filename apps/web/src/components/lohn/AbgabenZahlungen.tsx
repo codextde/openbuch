@@ -123,7 +123,10 @@ export function AbgabenZahlungen(props: { monat: { year: number; month: number; 
     const created: { file?: { id: string; filename: string; summe: number } } = {};
     const ok = await run(async () => {
       created.file = await create({
-        data: { bankAccountId, executionDate, year: monat.year, month: monat.month, gegenstaende: chosen.map((a) => a.gegenstand) },
+        data: {
+          ...{ bankAccountId, executionDate, year: monat.year, month: monat.month, gegenstaende: chosen.map((a) => a.gegenstand) },
+          trotzdem: chosen.some((a) => a.vorbereitet),
+        },
       });
     });
     if (!ok || !created.file) return;

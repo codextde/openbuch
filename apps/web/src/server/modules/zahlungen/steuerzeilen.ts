@@ -17,9 +17,10 @@ import { letzteVorauszahlungen } from "../bank/index.ts";
 import { angemeldeteSondervorauszahlungen } from "../liquiditaet/index.ts";
 import { type Company, loadCompany, loadFrequencies } from "../stammdaten/index.ts";
 import { ersetzteZeitraeume, ustvaPosten } from "../umsatzsteuer/index.ts";
-import { ueberweisungPosten, unterwegs } from "./posten.ts";
+import { erledigteSchluessel } from "./erledigt.ts";
+import { nichtAus, ueberweisungPosten, unterwegs } from "./posten.ts";
 import { type Steuerweg, ueberwieseneSteuern } from "./steuerwege.ts";
-import type { Zahlungszeile } from "./zeile.ts";
+import type { Auftragsinhalt, Zahlungszeile } from "./zeile.ts";
 
 /*
  * Steuern, die per Überweisung gezahlt werden: jede gesendete Voranmeldung mit offener Zahllast, die angemeldete
@@ -28,6 +29,8 @@ import type { Zahlungszeile } from "./zeile.ts";
 
 /** So früh steht ein Vorauszahlungstermin in der Liste, so lange nach dem Termin fehlt noch eine Zahlung */
 const VORLAUF_TAGE = 45;
+/** So früh vor dem Termin gehört eine Abbuchung noch zu ihm und nicht zum vorigen */
+const ZAHLBAR_AB_TAGE = 25;
 /** Eine zugeordnete Zahlung deckt Termine bis 30 Tage danach ab (wie die Liquiditätsvorschau) */
 const DECKT_TAGE = 30;
 
@@ -73,7 +76,8 @@ async function sondervorauszahlungen(weg: Steuerweg, company: Company, heute: st
   });
 }
 
-async function vorauszahlungen(wege: ReadonlyMap<string, Steuerweg>, company: Company, heute: string): Promise<Steuerposten[]> {
+/** `seit`: ab diesem Termin, auch wenn er schon lange vorbei ist */
+async function vorauszahlungen(wege: ReadonlyMap<string, Steuerweg>, company: Company, heute: string, seit: string): Promise<Steuerposten[]> {
   const zahlungen = await letzteVorauszahlungen(heute);
   return (["est", "kst", "gewst"] as const).flatMap((art) => {
     const weg = wege.get(art);
@@ -82,7 +86,7 @@ async function vorauszahlungen(wege: ReadonlyMap<string, Steuerweg>, company: Co
     const summe = betrag.steuer + betrag.soli + betrag.kist;
     if (summe === 0) return [];
     const letzte = zahlungen.find((z) => z.art === art)?.datum;
-    const von = [weg.ab, addDays(heute, -VORLAUF_TAGE)].sort()[1]!;
+    const von = [weg.ab, seit].sort()[1]!;
     const termine = offeneVorauszahlungstermine({
       art,
       von,
@@ -107,14 +111,20 @@ const UST = "ust:";
  * Was zu Voranmeldungen schon überwiesen und noch nicht zugeordnet ist. Eine Überweisung zu einer Anmeldung für den falschen
  * Zeitraum gilt wie eine Zahlung für die, die sie ersetzen (zahlungenUmhaengen): Das Finanzamt bucht sie dort.
  */
-async function voranmeldungenUnterwegs(q: Db | Tx): Promise<Map<string, Cents>> {
+async function voranmeldungenUnterwegs(q: Db | Tx, ohne: string | undefined): Promise<Map<string, Cents>> {
   const { posten } = await ustvaPosten(q);
   const ersetzt = await ersetzteZeitraeume(q);
-  const laufend = await ueberweisungPosten(sql`u.steuer like ${`${UST}%`}`, { q });
+  const laufend = await ueberweisungPosten(sql`u.steuer like ${`${UST}%`} and ${nichtAus(ohne)}`, { q });
   const zahlungen = laufend.flatMap((p) => {
     const amount = -unterwegs([p]);
     return amount === 0 ? [] : [{ id: p.endToEndId, vatReturnId: p.steuer!.slice(UST.length), amount, bookingDate: p.ausfuehrung }];
   });
+  // „Als überwiesen vermerkt“ gilt auch für die Anmeldungen weiter, die eine vermerkte ersetzen
+  const vermerkt = await erledigteSchluessel(
+    [...ersetzt.keys()].map((id) => `steuer:${UST}${id}`),
+    q,
+  );
+  for (const [key, betrag] of vermerkt) zahlungen.push({ id: key, vatReturnId: key.slice(`steuer:${UST}`.length), amount: -betrag, bookingDate: "" });
   const offen = posten.map((p) => ({ ...p, betrag: p.offen }));
   const summen = new Map<string, Cents>();
   for (const { vatReturnId, amount } of zahlungenUmhaengen(offen, zahlungen, ersetzt))
@@ -122,31 +132,44 @@ async function voranmeldungenUnterwegs(q: Db | Tx): Promise<Map<string, Cents>> 
   return summen;
 }
 
-/** Was zu diesen Steuern schon überwiesen und noch nicht zugeordnet ist, je Schlüssel */
-export async function steuernUnterwegs(schluessel: readonly string[], q: Db | Tx = db): Promise<Map<string, Cents>> {
+/** Was zu diesen Steuern schon überwiesen und noch nicht zugeordnet ist, je Schlüssel; `ohne` diesen Auftrag (transfer_id) */
+export async function steuernUnterwegs(schluessel: readonly string[], q: Db | Tx = db, ohne?: string): Promise<Map<string, Cents>> {
   if (schluessel.length === 0) return new Map();
   const andere = schluessel.filter((s) => !s.startsWith(UST));
-  const ust = andere.length < schluessel.length ? await voranmeldungenUnterwegs(q) : new Map<string, Cents>();
-  const posten = andere.length > 0 ? await ueberweisungPosten(inArray(sql`u.steuer`, andere), { q }) : [];
+  const ust = andere.length < schluessel.length ? await voranmeldungenUnterwegs(q, ohne) : new Map<string, Cents>();
+  const posten = andere.length > 0 ? await ueberweisungPosten(sql`${inArray(sql`u.steuer`, andere)} and ${nichtAus(ohne)}`, { q }) : [];
   return new Map(schluessel.map((s) => [s, ust.get(s) ?? unterwegs(posten.filter((p) => p.steuer === s))]));
 }
 
 /** Termine, zu denen es schon eine Überweisung gibt; ein Termin wird nur einmal gezahlt */
-async function erledigteTermine(schluessel: readonly string[]): Promise<Set<string>> {
+async function erledigteTermine(schluessel: readonly string[], ohne: string | undefined): Promise<Set<string>> {
   if (schluessel.length === 0) return new Set();
-  const posten = await ueberweisungPosten(inArray(sql`u.steuer`, [...schluessel]));
+  const posten = await ueberweisungPosten(sql`${inArray(sql`u.steuer`, [...schluessel])} and ${nichtAus(ohne)}`);
   return new Set(posten.flatMap((p) => (p.steuer && p.stand !== "nicht_ausgefuehrt" ? [p.steuer] : [])));
 }
 
-export async function steuerzeilen(heute: string): Promise<Zahlungszeile[]> {
+/** Der früheste Termin im Auftrag („est:2027-03-10“), damit er noch dasteht, wenn jemand erst Wochen später freigibt */
+const fruehesterTermin = (auftrag: Auftragsinhalt | undefined): string[] =>
+  auftrag?.posten.flatMap(({ steuer }) => steuer?.match(/^(?:est|kst|gewst):(\d{4}-\d{2}-\d{2})$/)?.[1] ?? []) ?? [];
+
+/** Mit `auftrag` so, als gäbe es ihn nicht (liste.ts) */
+export async function steuerzeilen(heute: string, auftrag?: Auftragsinhalt): Promise<Zahlungszeile[]> {
   const company = await loadCompany();
   const wege = await ueberwieseneSteuern(company.rechtsform);
   if (wege.size === 0) return [];
   const ust = wege.get("ust");
   const anmeldungen = ust ? await umsatzsteuer(ust) : [];
-  const termine = [...(ust ? await sondervorauszahlungen(ust, company, heute) : []), ...(await vorauszahlungen(wege, company, heute))];
-  const aufDemWeg = await steuernUnterwegs(anmeldungen.map((p) => p.schluessel));
-  const erledigt = await erledigteTermine(termine.map((p) => p.schluessel));
+  const seit = [addDays(heute, -VORLAUF_TAGE), ...fruehesterTermin(auftrag)].sort()[0]!;
+  const termine = [...(ust ? await sondervorauszahlungen(ust, company, heute) : []), ...(await vorauszahlungen(wege, company, heute, seit))];
+  const aufDemWeg = await steuernUnterwegs(
+    anmeldungen.map((p) => p.schluessel),
+    db,
+    auftrag?.transferId,
+  );
+  const erledigt = await erledigteTermine(
+    termine.map((p) => p.schluessel),
+    auftrag?.transferId,
+  );
   const offen = [
     ...anmeldungen.map((p) => ({ ...p, unterwegs: Math.min(aufDemWeg.get(p.schluessel) ?? 0, p.betrag) })),
     ...termine.filter((p) => !erledigt.has(p.schluessel)).map((p) => ({ ...p, unterwegs: 0 })),
@@ -167,6 +190,9 @@ export async function steuerzeilen(heute: string): Promise<Zahlungszeile[]> {
     betrag: betrag - schon,
     problem: null,
     hinweise: steuerAusfuehrung(faellig, heute) >= faellig ? [{ text: "Kommt erst nach der Fälligkeit an", ernst: true }] : [],
+    rueckfragen: [],
+    lohn: false,
+    seit: addDays(faellig, -ZAHLBAR_AB_TAGE),
     vonKonto: null,
     nachKontoId: null,
     contactId: null,

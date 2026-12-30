@@ -13,14 +13,11 @@ import {
   lohnzahlungenPlanen,
   newId,
 } from "../bank/index.ts";
-import { erledigteSchluessel } from "./erledigt.ts";
 import { terminFuer, vorbereiteteZahlungen } from "./liste.ts";
-import { nurEineErzeugung, ueberweisungenJeBeleg, ueberwieseneLoehne, unterwegs } from "./posten.ts";
-import { gesperrteIbans, sperrText } from "./sperrliste.ts";
-import { steuernUnterwegs } from "./steuerzeilen.ts";
+import { nurEineErzeugung } from "./posten.ts";
 import { alsErzeugtMerken } from "./vorbereiten.ts";
 import { ZahlungError } from "./zahlung-error.ts";
-import type { Zahlungszeile } from "./zeile.ts";
+import type { Auftragsinhalt, Zahlungszeile } from "./zeile.ts";
 
 /* Aus der Auswahl unter „Vorbereitet“ werden Überweisungen, für die Datei wie für das Senden an die Bank */
 
@@ -29,7 +26,7 @@ export const auswahlSchema = z.object({
   executionDate: z.iso.date(),
   /** Jede Überweisung an ihrem eigenen Termin: Fälligkeit bzw. letzter Tag der Skontofrist */
   terminJeZahlung: z.boolean().default(false),
-  /** Auch Belege, deren offener Betrag schon unterwegs ist */
+  /** Die Rückfragen zu den gewählten Zeilen sind bestätigt, etwa dass der offene Betrag schon unterwegs ist */
   trotzdem: z.boolean().default(false),
   items: z
     .array(
@@ -64,31 +61,33 @@ function skontoFrist(zeile: Zahlungszeile, executionDate: string): string | null
   return beleg?.documentDate ? (skontoOffer(beleg.skontoTerms, beleg.documentDate, executionDate, beleg.offen)?.until ?? null) : null;
 }
 
-/** Warum die Zeile von diesem Konto nicht überwiesen werden kann */
-function hindernis(zeile: Zahlungszeile, { bankAccountId, trotzdem }: Auswahl): string | null {
+/** Warum die Zeile von diesem Konto nicht überwiesen werden kann; `bestaetigt`: Rückfragen, die schon beantwortet sind */
+function hindernis(zeile: Zahlungszeile, { bankAccountId, trotzdem }: Auswahl, bestaetigt: readonly string[]): string | null {
   if (zeile.problem) return zeile.problem;
   if (zeile.vonKonto && zeile.vonKonto.id !== bankAccountId) return `vorbereitet vom Konto ${zeile.vonKonto.name}, wähle es als Auftraggeberkonto`;
-  if (zeile.beleg && zeile.beleg.unterwegs + zeile.betrag > zeile.beleg.offen && !trotzdem) return "der offene Betrag ist schon unterwegs";
-  return null;
+  return trotzdem ? null : (zeile.rueckfragen.find((frage) => !bestaetigt.includes(frage)) ?? null);
 }
 
 /** Was jetzt anders ist als in der Liste, die die Person sah; null, wenn alles gleich ist */
 function abweichung(gesehen: { iban: string; betrag: number }, { zeile, transaction }: PlanPosition): string | null {
   const { creditor, amount } = transaction;
-  if (compactIban(creditor.iban) !== compactIban(gesehen.iban))
-    return `${zeile.titel}: Die IBAN hat sich geändert, sie ist jetzt ${creditor.iban}. Lade die Seite neu und prüfe sie.`;
-  if (amount !== gesehen.betrag) return `${zeile.titel}: Der Betrag ist jetzt ${formatEuro(amount)} statt ${formatEuro(gesehen.betrag)}. Lade die Seite neu.`;
+  if (compactIban(creditor.iban) !== compactIban(gesehen.iban)) return `${zeile.titel}: Die IBAN hat sich geändert, sie ist jetzt ${creditor.iban}.`;
+  if (amount !== gesehen.betrag) return `${zeile.titel}: Der Betrag ist jetzt ${formatEuro(amount)} statt ${formatEuro(gesehen.betrag)}.`;
   return null;
 }
 
-export async function planen(auswahl: Auswahl, now: Date): Promise<PlanPosition[]> {
+/**
+ * Die Überweisungen zur Auswahl, nach der Liste von jetzt. Anlegen, Erzeugen einer Datei und das Senden eines wartenden Auftrags
+ * gehen alle hier durch: Mit `auftrag` gilt die Liste, als gäbe es ihn noch nicht.
+ */
+export async function planen(auswahl: Auswahl, now: Date, auftrag?: Auftragsinhalt): Promise<PlanPosition[]> {
   const heute = today(now);
-  const zeilen = new Map((await vorbereiteteZahlungen(now)).map((z) => [z.key, z]));
+  const zeilen = new Map((await vorbereiteteZahlungen(now, auftrag)).map((z) => [z.key, z]));
   const gewaehlt = auswahl.items.map((item) => ({ ...item, zeile: zeilen.get(item.key) }));
-  const problems = gewaehlt.flatMap(({ zeile }) => {
-    if (!zeile) return ["Eine gewählte Überweisung ist nicht mehr offen."];
-    const grund = hindernis(zeile, auswahl);
-    return grund ? [`${zeile.titel}: ${grund}`] : [];
+  const problems = gewaehlt.flatMap(({ key, zeile }) => {
+    if (!zeile) return ["Eine gewählte Überweisung ist nicht mehr offen: inzwischen bezahlt, storniert oder anders erledigt."];
+    const grund = hindernis(zeile, auswahl, auftrag?.posten.find((p) => p.key === key)?.hinweise ?? []);
+    return grund ? [`${zeile.titel}: ${grund}.`.replace(/\.\.$/, ".")] : [];
   });
   if (problems.length > 0) throw new ZahlungError([...new Set(problems)].join(" "));
   const positionen = gewaehlt.map(({ skonto, zeile }) => {
@@ -126,7 +125,7 @@ export async function planen(auswahl: Auswahl, now: Date): Promise<PlanPosition[
     return { zeile, ausfuehrung, beleg: beleg && { ...beleg, transaction }, lohn: lohn && { ...lohn, transaction }, transaction };
   });
   const anders = plan.flatMap((p, i) => abweichung(auswahl.items[i]!, p) ?? []);
-  if (anders.length > 0) throw new ZahlungError(anders.join(" "));
+  if (anders.length > 0) throw new ZahlungError([...anders, ...(auftrag ? [] : ["Lade die Seite neu und prüfe sie."])].join(" "));
   return plan;
 }
 
@@ -134,43 +133,16 @@ export async function planen(auswahl: Auswahl, now: Date): Promise<PlanPosition[
 export const fruehestes = (plan: readonly PlanPosition[]): string => plan.map((p) => p.ausfuehrung).sort()[0]!;
 
 /**
- * Prüft in der schreibenden Transaktion noch einmal, was seit dem Planen anders sein kann. Immer nur eine Erzeugung läuft
- * zugleich, sonst überwiesen zwei Fenster denselben Beleg.
+ * Plant in der schreibenden Transaktion noch einmal: Was seit dem Planen anders ist, geht nicht hinaus. Immer nur eine Erzeugung
+ * läuft zugleich, sonst überwiesen zwei Fenster denselben Beleg. Belege und Kontakte bleiben bis zum Ende gesperrt.
  */
-export async function planPruefen(tx: Tx, plan: readonly PlanPosition[], now: Date): Promise<void> {
+export async function planPruefen(tx: Tx, plan: readonly PlanPosition[], auswahl: Auswahl, now: Date): Promise<void> {
   await nurEineErzeugung(tx);
   if (plan.some((p) => p.ausfuehrung < today(now) || p.ausfuehrung > addDays(today(now), 365)))
     throw new ZahlungError("Das Ausführungsdatum liegt in der Vergangenheit oder mehr als ein Jahr voraus.");
   const belege = plan.flatMap((p) => p.beleg ?? []);
   if (belege.length > 0) await assertZieleGelten(tx, belege);
-  const frueher = await ueberweisungenJeBeleg(
-    belege.map((b) => ({ id: b.documentId, iban: b.transaction.creditor.iban })),
-    tx,
-  );
-  const loehne = await ueberwieseneLoehne(
-    plan.flatMap((p) => p.lohn?.payslipId ?? []),
-    tx,
-  );
-  const steuern = await steuernUnterwegs(
-    plan.flatMap((p) => steuerSchluessel(p.zeile) ?? []),
-    tx,
-  );
-  const erledigt = await erledigteSchluessel(
-    plan.map((p) => p.zeile.key),
-    tx,
-  );
-  const gesperrt = await gesperrteIbans(
-    plan.map((p) => p.transaction.creditor.iban),
-    tx,
-  );
-  for (const { zeile, transaction, lohn } of plan) {
-    const stand = zeile.beleg ? Math.min(unterwegs(frueher.get(zeile.beleg.documentId) ?? []), zeile.beleg.offen) : 0;
-    const steuer = steuern.get(steuerSchluessel(zeile) ?? "") ?? 0;
-    if (stand !== (zeile.beleg?.unterwegs ?? 0) || steuer !== (zeile.steuerUnterwegs ?? 0) || (lohn && loehne.has(lohn.payslipId)) || erledigt.has(zeile.key))
-      throw new ZahlungError(`${zeile.titel}: Dazu wurde gerade schon eine Überweisung erzeugt. Lade die Seite neu.`);
-    const grund = gesperrt.get(transaction.creditor.iban);
-    if (grund !== undefined) throw new ZahlungError(`${zeile.titel}: ${sperrText(grund)}`);
-  }
+  await planen(auswahl, now);
 }
 
 /** Hält fest, wofür jede Überweisung ist, und nimmt die vorbereiteten aus der Liste */
@@ -197,6 +169,7 @@ export async function planSpeichern(tx: Tx, transferId: string, plan: readonly P
       nachKontoId: zeile.nachKontoId,
       steuer: steuerSchluessel(zeile),
       hinweise: zeile.hinweise.map((h) => h.text),
+      lohn: zeile.lohn && zeile.art === "frei",
     })),
   );
   await alsErzeugtMerken(

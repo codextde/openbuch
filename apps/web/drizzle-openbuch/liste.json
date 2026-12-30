@@ -43,5 +43,6 @@
   "zahlungen_0002_steuern",
   "zahlungen_0003_bankzugang",
   "zahlungen_0004_senden",
-  "zahlungen_0005_pruefung"
+  "zahlungen_0005_pruefung",
+  "zahlungen_0006_nichts_doppelt"
 ]
