@@ -66,6 +66,7 @@ const OHNE_EIGENES_JAHR = {
     "journal_lines",
     "legacy_file_states",
     "legacy_payment_states",
+    "openbuch_barzahlung_umbuchungen",
     "openbuch_beleg_kontakte",
     "openbuch_buchung_dateien",
     "trip_log_postings",

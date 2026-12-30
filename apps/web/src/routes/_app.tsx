@@ -21,6 +21,7 @@ import { ImAppLayout, SeitenLaden } from "../components/Fehlerseiten.tsx";
 import { navigationZustand } from "../lib/app-navigation.ts";
 import { NurLesenHinweis } from "../openbuch/rechte/NurLesenHinweis.tsx";
 import { hatEinzelrechte } from "../openbuch/rechte/navigation.ts";
+import { useMenuepunktImBild } from "../openbuch/use-menuepunkt-im-bild.ts";
 import { seitenAnsicht, startseiteFuer } from "../openbuch/rechte/seiten.ts";
 import { ALLE_FIRMEN } from "../openbuch/firmen/pfad.ts";
 import { KontoKontext } from "../openbuch/rechte/use-recht.tsx";
@@ -235,6 +236,7 @@ function AppLayout() {
       }),
   });
   useAngezeigtenStandMerken(resolvedPathname);
+  useMenuepunktImBild(navPathname, menuOpen);
   const main = useRef<HTMLElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const firstPath = useRef(resolvedPathname);
