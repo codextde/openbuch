@@ -72,6 +72,9 @@ describe.skipIf(!testDatabaseUrl)("Unterlagen in E-Mails (Postgres)", () => {
     const bild = await ablegen("Lageplan.png", PNG);
     await planen([bild]);
     expect(await u.rechnungen.geplanteUnterlagenZu(u.rechnung)).toEqual([bild]);
+    // Ein Termin ohne Angabe zu den Unterlagen ändert daran nichts
+    await u.rechnungen.planMail(actor, u.rechnung, nachricht, termin, jetzt);
+    expect(await u.rechnungen.geplanteUnterlagenZu(u.rechnung)).toEqual([bild]);
     await planen([]);
     expect(await u.rechnungen.geplanteUnterlagenZu(u.rechnung)).toEqual([]);
 

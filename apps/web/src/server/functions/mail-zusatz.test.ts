@@ -21,7 +21,7 @@ vi.mock("../modules/mail/index.ts", () => ({ MailError: class extends Error {} }
 vi.mock("../modules/rechnungen/index.ts", () => ({
   geplanteUnterlagenZu: vi.fn(async () => ["geplant"]),
   unterlagenFuerMail: vi.fn(async () => ["vertrag"]),
-  mitUnterlagen: (_ziel: unknown, _ids: unknown, _dateien: unknown, lauf: () => unknown) => lauf(),
+  mitUnterlagen: vi.fn((_ziel: unknown, _ids: unknown, _dateien: unknown, lauf: () => unknown) => lauf()),
   planeMitUnterlagen: vi.fn((_ziel: unknown, _ids: unknown, lauf: () => unknown) => lauf()),
 }));
 const mail = await import("./mail-zusatz.ts");
@@ -30,7 +30,9 @@ const ID = "11111111-1111-4111-8111-111111111111";
 const versand = { kind: "angebot", id: ID };
 const als = (role: string, fn: unknown, data: unknown, rechte: Rechte = {}) =>
   Promise.resolve().then(() => (fn as (a: unknown) => unknown)({ data, context: { user: { id: "u", role, konto: role, rechte, name: "V" } } }));
-const planeMit = vi.mocked((await import("../modules/rechnungen/index.ts")).planeMitUnterlagen);
+const rechnungen = await import("../modules/rechnungen/index.ts");
+const planeMit = vi.mocked(rechnungen.planeMitUnterlagen);
+const sendeMit = vi.mocked(rechnungen.mitUnterlagen);
 
 describe("Unterlagen und Dateien nur für eine E-Mail", () => {
   beforeEach(() => vi.clearAllMocks());
@@ -67,6 +69,20 @@ describe("Unterlagen und Dateien nur für eine E-Mail", () => {
     expect(planeMit.mock.lastCall?.[1]).toEqual(["geplant"]);
     await als("inhaber", mail.planeMitDateien, { unterlagen: [], versand });
     expect(planeMit.mock.lastCall?.[1]).toEqual([]);
+  });
+
+  it("lässt geplante Unterlagen, wie sie sind, wenn das Formular sie nicht geladen hat", async () => {
+    await als("inhaber", mail.planeMitDateien, { unterlagen: null, versand });
+    expect(planeMit.mock.lastCall?.[1]).toEqual(["geplant"]);
+    await als("inhaber", mail.sendeMitDateien, { unterlagen: null, dateien: [], versand });
+    expect(sendeMit.mock.lastCall?.[1]).toEqual(["geplant"]);
+    await als("inhaber", mail.sendeMitDateien, { unterlagen: [], dateien: [], versand });
+    expect(sendeMit.mock.lastCall?.[1]).toEqual([]);
+  });
+
+  it("schickt geplante Unterlagen auch mit, wenn jemand sofort sendet, der sie nicht sieht", async () => {
+    await als("mitarbeiter", mail.sendeMitDateien, { unterlagen: [], dateien: [], versand }, { verkauf: "bearbeiten" });
+    expect(sendeMit.mock.lastCall?.[1]).toEqual(["geplant"]);
   });
 
   it("reicht Fehler des Versands mit Meldung und Feld an den Browser weiter", async () => {

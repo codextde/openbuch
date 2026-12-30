@@ -14,9 +14,10 @@ interface MailZusatzProps {
 
 /** Im Versandformular: Unterlagen des Kontakts dazuwählen und Dateien anhängen, die OpenBuch danach nicht aufhebt */
 export function MailZusatz({ zusatz, busy, geplant }: MailZusatzProps) {
-  const { darf, unterlagen, gewaehlt, setGewaehlt, dateien, hinzufuegen, entfernen } = zusatz;
+  const { darf, gestoert, unterlagen, gewaehlt, setGewaehlt, dateien, hinzufuegen, entfernen } = zusatz;
   const listenId = useId();
   const [offen, setOffen] = useState(false);
+  if (gestoert) return <p className="small muted">Die Unterlagen des Kontakts ließen sich nicht laden. Sind schon welche geplant, gehen sie mit.</p>;
   if (!darf) return null;
   const ausgesucht = unterlagen.filter(({ id }) => gewaehlt.includes(id));
   const summe = [...ausgesucht, ...dateien].reduce((bisher, { size }) => bisher + size, 0);

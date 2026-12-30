@@ -33,6 +33,13 @@ const pruefeRecht = (user: Parameters<typeof hatRecht>[0], unterlagen: readonly 
   if (dateien.length > 0) verlangeRecht(user, "verkauf");
 };
 
+/**
+ * Was mitgeht: die Wahl aus dem Formular. Hat es die Unterlagen nicht geladen (null) oder sieht `user` sie nicht, bleibt, was
+ * schon geplant ist, statt unbemerkt wegzufallen.
+ */
+const bleibende = async (user: Parameters<typeof hatRecht>[0], dokument: z.infer<typeof ziel>, unterlagen: readonly string[] | null) =>
+  unterlagen && hatRecht(user, "kontakte", "lesen") ? unterlagen : geplanteUnterlagenZu(dokument);
+
 async function einmaligeDateien(userId: string, uploads: readonly string[]): Promise<VersandDatei[]> {
   const dateien: VersandDatei[] = [];
   for (const id of uploads) {
@@ -61,11 +68,16 @@ async function weiter<T>(aufruf: Promise<T>): Promise<T> {
 export const sendeMitDateien = createServerFn({ method: "POST" })
   .middleware([verkaufMiddleware])
   .validator(
-    z.object({ unterlagen: ids, dateien: ids, versand: z.custom<Parameters<typeof sendDocumentMail>[0]["data"]>((wert) => ziel.safeParse(wert).success) }),
+    z.object({
+      unterlagen: ids.nullable(),
+      dateien: ids,
+      versand: z.custom<Parameters<typeof sendDocumentMail>[0]["data"]>((wert) => ziel.safeParse(wert).success),
+    }),
   )
   .handler(async ({ data: { unterlagen, dateien, versand }, context: { user } }) => {
-    pruefeRecht(user, unterlagen, dateien);
-    const ergebnis = await mitUnterlagen(ziel.parse(versand), unterlagen, await einmaligeDateien(user.id, dateien), () =>
+    pruefeRecht(user, unterlagen ?? [], dateien);
+    const dokument = ziel.parse(versand);
+    const ergebnis = await mitUnterlagen(dokument, await bleibende(user, dokument, unterlagen), await einmaligeDateien(user.id, dateien), () =>
       weiter(sendDocumentMail({ data: versand })),
     );
     if (ergebnis.ok) await uploadsEntfernen(dateien);
@@ -74,11 +86,11 @@ export const sendeMitDateien = createServerFn({ method: "POST" })
 
 export const planeMitDateien = createServerFn({ method: "POST" })
   .middleware([verkaufMiddleware])
-  .validator(z.object({ unterlagen: ids, versand: z.custom<Parameters<typeof planDocumentMail>[0]["data"]>((wert) => ziel.safeParse(wert).success) }))
+  .validator(
+    z.object({ unterlagen: ids.nullable(), versand: z.custom<Parameters<typeof planDocumentMail>[0]["data"]>((wert) => ziel.safeParse(wert).success) }),
+  )
   .handler(async ({ data: { unterlagen, versand }, context: { user } }) => {
-    pruefeRecht(user, unterlagen);
+    pruefeRecht(user, unterlagen ?? []);
     const dokument = ziel.parse(versand);
-    // Wer die Unterlagen nicht sieht, ändert den Termin, ohne sie dabei zu verlieren
-    const bleiben = hatRecht(user, "kontakte", "lesen") ? unterlagen : await geplanteUnterlagenZu(dokument);
-    await planeMitUnterlagen(dokument, bleiben, () => weiter(planDocumentMail({ data: versand })));
+    await planeMitUnterlagen(dokument, await bleibende(user, dokument, unterlagen), () => weiter(planDocumentMail({ data: versand })));
   });

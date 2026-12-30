@@ -79,9 +79,11 @@ export async function planeMitUnterlagen<T>(ziel: MailZiel, ids: readonly string
   return planung.run(ids, planen);
 }
 
-/** Ersetzt die Unterlagen eines geplanten Versands durch die gerade gewählten; ohne Wahl geht keine mit */
+/** Ersetzt die Unterlagen eines geplanten Versands durch die gerade gewählten; wer keine Wahl mitgibt, lässt sie, wie sie sind */
 export async function merkeUnterlagen(tx: Tx, scheduledMailId: string): Promise<void> {
-  const ids = [...new Set(planung.getStore())];
+  const gewaehlt = planung.getStore();
+  if (!gewaehlt) return;
+  const ids = [...new Set(gewaehlt)];
   await tx.delete(geplanteUnterlagen).where(eq(geplanteUnterlagen.scheduledMailId, scheduledMailId));
   if (ids.length > 0) await tx.insert(geplanteUnterlagen).values(ids.map((contactFileId) => ({ scheduledMailId, contactFileId })));
 }
