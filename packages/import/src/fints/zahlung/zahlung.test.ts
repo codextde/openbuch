@@ -1,12 +1,15 @@
+import { createServer } from "node:http";
 import { pain001, type SepaTransaction } from "@haben/core";
 import { afterEach, describe, expect, it } from "vitest";
+import { GRENZEN } from "../austausch.ts";
 import { fintsClient, fintsSynchronisieren } from "../sitzung.ts";
 import type { FintsTestbankZahlungen } from "../testbank-zahlungen.ts";
 import { type FintsTestbank, startFintsTestbank } from "../testbank.ts";
 import { fintsAuftragsarten, type FintsZahlungsart } from "./arten.ts";
 import type { FintsZahlung } from "./auftrag.ts";
 import { fintsDauerauftraege } from "./dauerauftrag.ts";
-import { feldwert, zerlegen } from "./rohsegment.ts";
+import { abgleichLesen, abgleichZeile } from "./namensabgleich.ts";
+import { binaer, feldwert, maskieren, zerlegen } from "./rohsegment.ts";
 import {
   type FintsZahlungsschritt,
   type FintsZahlungssitzung,
@@ -167,6 +170,142 @@ describe("FinTS: Zahlungsaufträge", () => {
     await bank!.schliessen();
     const einzeln = await angemeldet({ abgleich: { [ANNA]: { code: "RVNM" } } }, CHIPTAN);
     expect(await zahlungEinreichen(einzeln, auftrag("ueberweisung", [zahlung(ANNA)], { ohneAbgleich: true }))).toMatchObject({ art: "abgleich" });
+  });
+
+  /** pain.002 mit Status zum ganzen Auftrag und den genannten Überweisungen */
+  const bericht = (zeilen: [id: string, status: string][], gruppe = "", ende = "</CstmrPmtStsRpt></Document>") =>
+    `<Document><CstmrPmtStsRpt><OrgnlGrpInfAndSts>${gruppe}</OrgnlGrpInfAndSts><OrgnlPmtInfAndSts>${zeilen
+      .map(([id, status]) => `<TxInfAndSts><OrgnlEndToEndId>${id}</OrgnlEndToEndId><TxSts>${status}</TxSts></TxInfAndSts>`)
+      .join("")}</OrgnlPmtInfAndSts>${ende}`;
+
+  it.each([
+    ["eine Überweisung fehlt im Bericht", () => bericht([["E2E1", "RCVC"]]), { E2E1: "gleich", E2E2: "nicht_moeglich" }],
+    [
+      "ein Status ist unbekannt",
+      () =>
+        bericht([
+          ["E2E1", "RCVC"],
+          ["E2E2", "XXXX"],
+        ]),
+      { E2E1: "gleich", E2E2: "nicht_moeglich" },
+    ],
+    [
+      "der Bericht ist abgeschnitten",
+      () =>
+        bericht(
+          [
+            ["E2E1", "RCVC"],
+            ["E2E2", "RCVC"],
+          ],
+          "<GrpSts>RCVC</GrpSts>",
+          "",
+        ),
+      { E2E1: "nicht_moeglich" },
+    ],
+    [
+      "der ganze Auftrag passt nicht",
+      () =>
+        bericht(
+          [
+            ["E2E1", "RCVC"],
+            ["E2E2", "RCVC"],
+          ],
+          "<GrpSts>RVCM</GrpSts>",
+        ),
+      { E2E1: "gleich", E2E2: "gleich" },
+    ],
+    ["„passt“ steht ohne Kennung da", () => bericht([["NOTPROVIDED", "RCVC"]]), { E2E1: "nicht_moeglich", E2E2: "nicht_moeglich" }],
+  ] as const)("fragt nach, statt selbst zu bestätigen: %s", async (_, erzeugen, erwartet) => {
+    const s = await angemeldet({ bericht: erzeugen }, CHIPTAN);
+    const schritt = await zahlungEinreichen(s, auftrag("sammler", [zahlung(ANNA), zahlung(BERTA, 1_50, "E2E2")]));
+    if (schritt.art !== "abgleich") throw new Error(JSON.stringify(schritt));
+    for (const [id, ergebnis] of Object.entries(erwartet)) expect(abgleichZeile(schritt.abgleich, id).ergebnis).toBe(ergebnis);
+    expect(ausgefuehrt()).toEqual([]);
+  });
+
+  it.each([
+    ["RCVC zum ganzen Auftrag", bericht([], "<GrpSts>RCVC</GrpSts>")],
+    [
+      "RCVC je Überweisung",
+      bericht([
+        ["E2E1", "RCVC"],
+        ["E2E2", "RCVC"],
+      ]),
+    ],
+    ["Anzahl der passenden", bericht([], "<NbOfTxsPerSts><DtldNbOfTxs>2</DtldNbOfTxs><DtldSts>RCVC</DtldSts></NbOfTxsPerSts>")],
+  ])("bestätigt selbst, wenn die Bank ausdrücklich sagt, dass alles passt: %s", async (_, xml) => {
+    const s = await angemeldet({ bericht: () => xml }, CHIPTAN);
+    const { abgleich } = tan(await zahlungEinreichen(s, auftrag("sammler", [zahlung(ANNA), zahlung(BERTA, 1_50, "E2E2")])));
+    expect(["E2E1", "E2E2"].map((id) => abgleichZeile(abgleich!, id).ergebnis)).toEqual(["gleich", "gleich"]);
+  });
+
+  it("legt das Ergebnis eines Dauerauftrags ohne Kennung (NOTPROVIDED) unter „“ ab", async () => {
+    const s = await angemeldet({ bericht: () => bericht([["NOTPROVIDED", "RVNM"]]), dauerauftraege: { [IBAN]: [] } }, CHIPTAN);
+    const plan = { ab: "2027-01-15", einheit: "M" as const, turnus: 1, tag: 15, bis: null };
+    expect(await zahlungEinreichen(s, auftrag("dauerauftrag", [zahlung(ANNA, 100, "NOTPROVIDED")], { plan }))).toMatchObject({
+      art: "abgleich",
+      abgleich: { zeilen: { "": { ergebnis: "anders" } } },
+    });
+  });
+
+  it("wertet eine verlangte Freigabe ohne HITAN als unklar, nicht als angenommen", async () => {
+    for (const code of [30, 3955, 3956, 3957]) {
+      const s = await angemeldet({}, CHIPTAN);
+      bank!.zustand.zahlungen.naechsterAuftrag = { code, text: "Freigabe erforderlich" };
+      expect((await zahlungEinreichen(s, auftrag("ueberweisung", [zahlung(ANNA)]))).art).toBe("unklar");
+      await bank!.schliessen();
+    }
+  });
+
+  it("lässt kein Zeichen in eine Nachricht, aus dem ein Trennzeichen würde", () => {
+    // U+0127: das untere Byte ist 0x27, also '
+    expect(() => maskieren("A1\u0127HKCDL")).toThrow("nicht darstellen");
+    expect(() => binaer("\u0127")).toThrow("nicht darstellen");
+    expect(maskieren("Müller's")).toBe("Müller?'s");
+  });
+
+  it("bricht ab, wenn der Server der Bank nicht antwortet oder nicht aufhört zu senden", async () => {
+    const vorher = { ...GRENZEN };
+    const { dialog } = await angemeldet({}, CHIPTAN);
+    // let: was der Server gerade tut
+    let endlos = false;
+    const server = createServer((_, antwort) => {
+      if (!endlos) return;
+      antwort.writeHead(200);
+      const senden = () => {
+        while (antwort.write("QUJD".repeat(4096)));
+      };
+      antwort.on("drain", senden);
+      senden();
+    });
+    await new Promise<void>((fertig) => server.listen(0, "127.0.0.1", fertig));
+    try {
+      const { port } = server.address() as { port: number };
+      const client = fintsClient(PRODUKT, { url: `http://127.0.0.1:${port}/`, blz: "12030000", benutzer: "max", pin: "12345" });
+      client.config.bankingInformation = dialog.client.config.bankingInformation;
+      client.config.bankingInformation.bpd!.url = `http://127.0.0.1:${port}/`;
+      client.selectTanMethod(CHIPTAN);
+      GRENZEN.fristMs = 200;
+      await expect(zahlungAnmelden(client)).rejects.toThrow(/timed out|timeout/i);
+      endlos = true;
+      GRENZEN.fristMs = 20_000;
+      GRENZEN.antwortBytes = 1_000_000;
+      await expect(zahlungAnmelden(client)).rejects.toThrow("zu groß");
+      // Auch der Abruf von lib-fints selbst liest nicht endlos
+      await expect(fintsSynchronisieren(client)).rejects.toThrow("zu groß");
+    } finally {
+      Object.assign(GRENZEN, vorher);
+      server.closeAllConnections();
+      server.close();
+    }
+  });
+
+  it("kürzt einen überlangen Hinweis der Bank, bevor Ausdrücke darüber laufen", () => {
+    const rawData = `@3@ABC+++++IBAN::::RCVC:+${"\r".repeat(100_000)}`;
+    const antwort = { findAllUnknownSegments: (id: string) => (id === "HIVPP" ? [{ rawData }] : []), hasReturnCode: () => false };
+    const beginn = performance.now();
+    expect(abgleichLesen(antwort as never, 1)?.hinweis).toBe("");
+    expect(performance.now() - beginn).toBeLessThan(500);
   });
 
   it.each(["auftrag", "freigabe"] as const)("meldet „unklar“, wenn die Bank ausführt und nicht antwortet (%s)", async (stelle) => {

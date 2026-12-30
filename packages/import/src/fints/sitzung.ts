@@ -1,4 +1,5 @@
 import { type BankAccount, type BankAnswer, type BankingInformation, type ClientResponse, FinTSClient, FinTSConfig } from "lib-fints";
+import "./austausch.ts";
 import type { Auszug } from "./camt-berichte.ts";
 import { formatMerken, lesefehlerFormat, type UmsatzFormat, umsatzFormat } from "./lesefehler.ts";
 import { ohneAbgelehntenMedienabruf } from "./medienabruf.ts";

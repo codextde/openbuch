@@ -1,4 +1,5 @@
 import { CustomerMessage, encode, type FinTSClient, HttpClient, type Message, type Segment } from "lib-fints";
+import "../austausch.ts";
 import type { Rohsegment } from "./rohsegment.ts";
 
 /*

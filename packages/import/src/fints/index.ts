@@ -1,3 +1,4 @@
+export { fintsAdressenwache } from "./austausch.ts";
 export { fintsAuszuegeMoeglich, fintsKontoauszuege, type FintsKontoauszug } from "./e-auszug.ts";
 export { fintsKarten, fintsKartenumsaetze, type FintsKartenumsaetze, kartenauszug, kartenkennung, letzteVier } from "./karte.ts";
 export { fintsKontostand, type Kontostand } from "./kontostand.ts";

@@ -10,10 +10,19 @@ export interface Rohsegment {
   text: string;
 }
 
-export const maskieren = (text: string): string => text.replace(/[?+:'@]/g, (c) => `?${c}`);
+/**
+ * Eine Nachricht geht als ISO 8859-1 hinaus, ein Zeichen je Byte. Von einem anderen Zeichen bliebe nur das untere Byte, aus „ħ“
+ * würde so das Trennzeichen ' und der Rest des Textes ein eigenes Segment.
+ */
+function latin1(text: string): string {
+  if (/[\u0100-\uffff]/.test(text)) throw new Error("Ein Zeichen lässt sich in einer FinTS-Nachricht nicht darstellen");
+  return text;
+}
+
+export const maskieren = (text: string): string => latin1(text).replace(/[?+:'@]/g, (c) => `?${c}`);
 
 /** Binärdaten mit vorangestellter Länge, ein Zeichen je Byte, wie sie aus einer Antwort der Bank kommen */
-export const binaer = (bytes: string): string => `@${bytes.length}@${bytes}`;
+export const binaer = (bytes: string): string => `@${latin1(bytes).length}@${bytes}`;
 /** Text als Binärdaten in UTF-8 */
 export const binaerText = (text: string): string => binaer(Buffer.from(text, "utf8").toString("latin1"));
 

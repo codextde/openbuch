@@ -42,7 +42,8 @@ export function urteilen(antwort: Message, { abgleichSegment, status = false }: 
     return "abgelehnt";
   }
   if (codes.includes(3945)) return "abgleich";
-  if (FREIGABE.some((c) => codes.includes(c)) && antwort.findSegment("HITAN")) return "tan";
+  // Ohne HITAN fehlt, worauf sich die Freigabe bezieht: Der Auftrag liegt bei der Bank und wartet, angenommen ist er nicht
+  if (FREIGABE.some((c) => codes.includes(c))) return antwort.findSegment("HITAN") ? "tan" : "unklar";
   // 3001 „Auftrag fehlgeschlagen“ kommt bei Echtzeitüberweisungen als Warnung
   if (codes.includes(3001) || echtzeitGescheitert(antwort)) return "abgelehnt";
   return codes.some((c) => ANGENOMMEN.has(c)) ? "angenommen" : "unklar";

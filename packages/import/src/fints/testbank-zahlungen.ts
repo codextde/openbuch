@@ -23,6 +23,8 @@ export interface FintsTestbankZahlungen {
   abgleichInTeilen?: boolean;
   /** Wie die DKB: verlangt die Bestätigung auch, wenn alle Namen passen (3945 neben 0025) */
   immerBestaetigen?: boolean;
+  /** Eigener Bericht (pain.002) zum Abgleich statt des selbst erzeugten; bestätigt wird er immer */
+  bericht?: (zahlungen: readonly { endToEndId: string; iban: string }[]) => string;
   /** Daueraufträge je IBAN, als pain.001 mit Plan */
   dauerauftraege?: Record<string, { nummer: string; pain: string; plan: string }[]>;
 }
@@ -42,7 +44,7 @@ export interface FintsTestbankZahlungsstand {
   ausgefuehrt: FintsTestbankAuftrag[];
   /** Führt den nächsten Auftrag bzw. die nächste Freigabe aus, antwortet aber nicht (die Verbindung bricht ab) */
   naechsteAntwortVerlieren: "auftrag" | "freigabe" | null;
-  /** Lehnt den nächsten Auftrag mit diesem Code und Text ab */
+  /** Antwortet auf den nächsten Auftrag nur mit diesem Code und Text; ab 9000 ist er abgelehnt */
   naechsterAuftrag: { code: number; text: string } | null;
 }
 
@@ -171,7 +173,7 @@ export type Zahlungsantwort =
 const OK = "HIRMG:{n}:2+3060::Teilweise liegen Warnungen vor.+0010::Nachricht entgegengenommen.";
 const fehler = (nr: number, text: string): Zahlungsantwort => ({
   art: "antwort",
-  segmente: ["HIRMG:{n}:2+9050::Teilweise fehlerhaft.", `HIRMS:{n}:2:${nr}+${text}`],
+  segmente: [Number(text.slice(0, 4)) < 9000 ? OK : "HIRMG:{n}:2+9050::Teilweise fehlerhaft.", `HIRMS:{n}:2:${nr}+${text}`],
 });
 
 /** Eine Nachricht mit Zahlungsauftrag oder Folgefrage zum Namensabgleich */
@@ -225,15 +227,16 @@ function abgleichen({ z, speicher, segmente, hktan }: Eingang, auftrag: FintsTes
   const passt = zeilen.every((x) => !x.ergebnis);
   const sammler = SAMMLER.has(auftrag.segment);
   const teil = sammler && z.abgleichInTeilen === true;
-  const hivpp = `HIVPP:{n}:1:${vpp.nr}+${ergebnis(vopId, { hash: inhalt, zeilen }, sammler, teil)}`;
-  if (passt && !teil && !z.immerBestaetigen) {
+  const eigener = z.bericht && `${binaerText(vopId)}+++${esc(BERICHT)}+${binaerText(z.bericht(zeilen))}`;
+  const hivpp = `HIVPP:{n}:1:${vpp.nr}+${eigener ?? ergebnis(vopId, { hash: inhalt, zeilen }, sammler, teil)}`;
+  if (passt && !teil && !z.immerBestaetigen && !eigener) {
     const rueckmeldung = "0025::Keine Namensabweichung.+3091::VOP-Ausführungsauftrag nicht benötigt.";
     return { art: "freigabe", davor: [OK, `HIRMS:{n}:2:${vpp.nr}+${rueckmeldung}`, hivpp], auftrag };
   }
   speicher.geprueft.set(vopId, { hash: inhalt, zeilen });
   const rueckmeldung = teil
     ? "3040::Auftrag nur teilweise ausgeführt.:W1+3093::Namensabgleich ist noch in Bearbeitung."
-    : `3090::Ergebnis Namensabgleich prüfen.${passt ? "+0025::Keine Namensabweichung." : ""}`;
+    : `3090::Ergebnis Namensabgleich prüfen.${passt && !eigener ? "+0025::Keine Namensabweichung." : ""}`;
   const entwertet = `HIRMS:{n}:2:${hktan}+3945::Freigabe erst nach Empfängerabgleich möglich.`;
   return { art: "antwort", segmente: [OK, `HIRMS:{n}:2:${vpp.nr}+${rueckmeldung}`, entwertet, hivpp] };
 }
@@ -250,7 +253,7 @@ export function zahlungAnnehmen(eingang: Eingang, heute = new Date().toISOString
   if (stand.naechsterAuftrag) {
     const { code, text } = stand.naechsterAuftrag;
     stand.naechsterAuftrag = null;
-    return fehler(roh.nr, `${code}::${esc(text)}`);
+    return fehler(roh.nr, `${String(code).padStart(4, "0")}::${esc(text)}`);
   }
   const grund = hktan === undefined ? "9075::Starke Authentifizierung erforderlich." : mangel(z, auftrag, konten, heute);
   if (grund) return fehler(roh.nr, grund);

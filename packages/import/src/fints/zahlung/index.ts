@@ -1,7 +1,7 @@
 export { type FintsAuftragsart, fintsAuftragsarten, type FintsZahlungsart } from "./arten.ts";
 export type { Dauerauftragsplan, FintsZahlung } from "./auftrag.ts";
 export { type FintsDauerauftrag, fintsDauerauftraege } from "./dauerauftrag.ts";
-export type { Abgleich, AbgleichErgebnis, AbgleichZeile } from "./namensabgleich.ts";
+export { type Abgleich, type AbgleichErgebnis, type AbgleichZeile, abgleichZeile } from "./namensabgleich.ts";
 export {
   type FintsAnmeldung,
   type FintsZahlungsschritt,

@@ -3,7 +3,7 @@ import { fintsBankMeldung, fintsChallengeText, type FintsTanAnfrage } from "../s
 import { type Auftragsparameter, auftragsparameter, type Bankparameter, bankparameter, type FintsAuftragsart } from "./arten.ts";
 import { auftragssegment, type FintsZahlung } from "./auftrag.ts";
 import { type Auftragssegment, beenden, eroeffnen, hktan, senden, type Zahlungsdialog } from "./dialog.ts";
-import { type Abgleich, type Abgleichsantwort, abgleichLesen } from "./namensabgleich.ts";
+import { type Abgleich, type Abgleichsantwort, abgleichLesen, allesPasst } from "./namensabgleich.ts";
 import { binaer, maskieren, type Rohsegment } from "./rohsegment.ts";
 import { auftragsnummer, urteilen } from "./urteil.ts";
 
@@ -98,7 +98,8 @@ export function freigabeSenden({ dialog, offen }: FintsZahlungssitzung, tan: str
 export const zahlungsparameter = (s: FintsZahlungssitzung, art: FintsAuftragsart): Auftragsparameter | null =>
   auftragsparameter(s.dialog.client.config.bankingInformation, s.parameter, art);
 
-const abweichung = ({ zeilen }: Abgleich) => Object.values(zeilen).some((z) => z.ergebnis !== "gleich");
+/** Kennungen der Überweisungen im Auftrag; NOTPROVIDED ist keine */
+const kennungen = ({ pain }: FintsZahlung) => [...pain.matchAll(/<EndToEndId>([^<]*)</g)].map((m) => m[1]!).filter((k) => k !== "NOTPROVIDED");
 const bestaetigung = (id: string): Rohsegment => ({ id: "HKVPA", version: 1, text: binaer(id) });
 
 /** Prüfauftrag HKVPP; bei einer Folgefrage mit Kennung und Aufsetzpunkt der Bank */
@@ -113,9 +114,9 @@ const NACHFRAGEN = 60;
 const warten = (sekunden: number) => new Promise<void>((resolve) => setTimeout(resolve, Math.min(Math.max(sekunden, 1), 9) * 1000));
 
 /** Holt den Rest eines Abgleichs, den die Bank in Teilen liefert (3040 mit Aufsetzpunkt); der letzte Teil trägt die VOP-ID */
-async function abgleichVollstaendig(dialog: Zahlungsdialog, erste: Message, formate: readonly string[]): Promise<Abgleichsantwort | null> {
+async function abgleichVollstaendig(dialog: Zahlungsdialog, erste: Message, formate: readonly string[], anzahl: number): Promise<Abgleichsantwort | null> {
   // let: Der Abgleich wächst mit jeder Teillieferung
-  let abgleich = abgleichLesen(erste);
+  let abgleich = abgleichLesen(erste, anzahl);
   // let: die zuletzt gelesene Antwort nennt den nächsten Aufsetzpunkt
   let antwort = erste;
   // let: Zähler, damit eine Bank ohne Ende nicht endlos fragt
@@ -125,7 +126,7 @@ async function abgleichVollstaendig(dialog: Zahlungsdialog, erste: Message, form
     await warten(abgleich.warten);
     antwort = await senden(dialog, [pruefauftrag(formate, { pollingId: abgleich.pollingId, aufsetzpunkt })]);
     if (antwort.getHighestReturnCode() >= 9000) return null;
-    const teil = abgleichLesen(antwort);
+    const teil = abgleichLesen(antwort, anzahl);
     if (!teil) return abgleich;
     // Ein Teil nennt nur, was neu entschieden ist; ein späteres Ergebnis gilt vor dem früheren
     abgleich = {
@@ -184,7 +185,7 @@ export async function zahlungEinreichen(sitzung: FintsZahlungssitzung, zahlung: 
   try {
     const antwort = await senden(sitzung.dialog, [...davor, segment, hktan(sitzung.dialog, "4", segment.id)]);
     const urteil = urteilen(antwort, davor.length > 0 ? { abgleichSegment: 3 } : {});
-    const abgleich = davor.length > 0 ? await abgleichVollstaendig(sitzung.dialog, antwort, p.abgleich.formate) : null;
+    const abgleich = davor.length > 0 ? await abgleichVollstaendig(sitzung.dialog, antwort, p.abgleich.formate, zahlung.anzahl) : null;
     sitzung.auftrag.abgleich = abgleich;
     if (urteil !== "abgleich") {
       // Ohne 3091 erwartet die Bank die Bestätigung des Ergebnisses zusammen mit der TAN
@@ -193,8 +194,8 @@ export async function zahlungEinreichen(sitzung: FintsZahlungssitzung, zahlung: 
     }
     if (!abgleich?.vopId)
       return { ...ablehnung(antwort), meldung: "Die Bank konnte den Namen des Empfängers nicht abgleichen. Versuche es später noch einmal." };
-    // Den Verzicht hat die Person schon erklärt, einem passenden Namen muss sie nicht zustimmen
-    return verzicht || !abweichung(abgleich) ? await zahlungBestaetigen(sitzung) : { art: "abgleich", abgleich };
+    // Den Verzicht hat die Person schon erklärt; einem Namen, von dem die Bank ausdrücklich sagt, dass er passt, muss sie nicht zustimmen
+    return verzicht || allesPasst(abgleich, kennungen(zahlung)) ? await zahlungBestaetigen(sitzung) : { art: "abgleich", abgleich };
   } catch (error) {
     return ohneAntwort(error);
   }
