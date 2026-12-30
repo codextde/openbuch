@@ -113,8 +113,8 @@ export function KurzfristigFelder({ w, set, gelesen, kurzfristigVorher }: Abschn
       {p && (
         <Hinweis warnung={!p.ok}>
           {p.tage} Kalendertage{p.arbeitstage === null ? "" : `, ${p.arbeitstage} Arbeitstage`}
-          {vorher.length > 0 ? " mit den früheren des Jahres" : ""}: {p.ok ? "innerhalb" : "über"} der Grenze von {p.grenze.text} im Kalenderjahr, über alle
-          Arbeitgeber zusammen.{p.ok ? "" : " Lege die Beschäftigung als Minijob oder als sozialversicherungspflichtig an."}
+          {vorher.length > 0 ? " mit den früheren des Jahres" : ""}: {p.ok ? "innerhalb" : "über"} der Grenze ({p.grenze.text} im Kalenderjahr, über alle
+          Arbeitgeber zusammen).{p.ok ? "" : " Lege die Beschäftigung als Minijob oder als sozialversicherungspflichtig an."}
         </Hinweis>
       )}
       <label className="checkbox">

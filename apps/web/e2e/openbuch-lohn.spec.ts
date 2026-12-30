@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { currentDay, day } from "./daten.ts";
-import { bestaetigen, durchlaufSeite, einrichten, ohneAxeVerstoesse } from "./einrichtung.ts";
+import { axeVerstoesse, bestaetigen, durchlaufSeite, einrichten, ohneAxeVerstoesse } from "./einrichtung.ts";
 import { pickOption } from "./pick-option.ts";
 import { gehe, warteAufSeite } from "./warten.ts";
 
@@ -226,6 +226,38 @@ test("Festgeschriebenen Monat korrigieren: alt, neu und Unterschied, dann die Fo
   await bestaetigen(page, "Korrektur festschreiben");
   await page.waitForURL(/\/lohn\/korrekturen$/);
   await expect(page.getByRole("main")).toContainText("Erhöhung war vereinbart");
+});
+
+test("Kurzfristig Beschäftigter: Grenze im Jahr, weitere Beschäftigung, keine Beiträge", async () => {
+  const erster = ersterVor(0);
+  const zweiMonate = iso(new Date(Date.UTC(jahr, monat + 1, 0)));
+  await go("/lohn/mitarbeiter/neu");
+  const form = page.getByRole("form", { name: "Stammdaten des Mitarbeiters" });
+  await form.getByLabel("Art der Beschäftigung").selectOption("kurzfristig");
+  await form.getByLabel("Vorname").first().fill("Emil");
+  await form.getByLabel("Nachname").fill("Ernte");
+  await form.getByLabel("Straße und Hausnummer").fill("Feldweg 2");
+  await form.getByLabel("PLZ").fill("80331");
+  await form.getByLabel("Ort", { exact: true }).fill("München");
+  await form.getByLabel("Geburtsdatum").first().fill("2004-08-01");
+  await form.getByLabel("IBAN für die Auszahlung").fill("DE89 3704 0044 0532 0130 00");
+  await form.getByLabel("Monatsgehalt brutto in Euro").fill("1.800,00");
+  await form.getByLabel("Eintritt", { exact: true }).fill(iso(erster));
+  await form.getByLabel("Vereinbartes Ende").fill(zweiMonate);
+  await expect(form.getByText(/Kalendertage.*innerhalb der Grenze \(/)).toBeVisible();
+  await form.getByRole("radio", { name: /^Nein, etwa Schüler/ }).check();
+  await form.getByRole("button", { name: "Weitere Beschäftigung hinzufügen" }).click();
+  const job = form.getByRole("group", { name: "Weitere Beschäftigung 1" });
+  await job.getByLabel("Anderer Arbeitgeber").fill("Obsthof Beispiel");
+  expect(await axeVerstoesse(page)).toEqual([]);
+  await form.getByRole("button", { name: "Entfernen Obsthof Beispiel" }).click();
+  await form.getByLabel("Steuer-ID").fill("47291830467");
+  await form.getByRole("button", { name: "Mitarbeiter anlegen" }).click();
+  await page.waitForURL(/\/lohn$/);
+  await page.getByRole("button", { name: "Monat abrechnen" }).click();
+  const abrechnung = page.getByRole("region", { name: "Emil Ernte", exact: true }).getByRole("region", { name: /^1\. Abrechnung/ });
+  await expect(abrechnung.getByRole("row", { name: /^Brutto/ })).toContainText("1.800,00");
+  await expect(abrechnung.getByRole("row", { name: /^Sozialversicherung/ })).toContainText("0,00");
 });
 
 test("Arbeitsbescheinigung nach dem Austritt", async () => {

@@ -168,7 +168,6 @@ export {
   vermerkeAntrag,
   verrechnetSchema,
 } from "./erstattung-antrag.ts";
-export type { ErstattungStand } from "./erstattung.ts";
 export { type ZuschussOffen, zuschuesseDesMonats, zuschussSchema, zuschussUebernehmen } from "./mutterschaft.ts";
 export { type Ausfall, ausfallDesMonats, ausfallSchema, ausfallUebernehmen } from "./ausfall.ts";
 export { abgeltungSchema, loescheUrlaubBuchung, saveUrlaubBuchung, urlaubAbgelten, urlaubBuchungSchema } from "./urlaub.ts";
