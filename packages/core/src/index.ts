@@ -330,6 +330,7 @@ export * from "./openbuch/euer-vortrag.ts";
 export * from "./openbuch/gesellschafterkapital.ts";
 export * from "./openbuch/gesellschafterkonten.ts";
 export * from "./openbuch/gewinnverteilung.ts";
+export * from "./openbuch/groessenklasse.ts";
 export * from "./openbuch/kommanditist.ts";
 export * from "./openbuch/kapitalausweis.ts";
 export * from "./openbuch/inventarnummer.ts";

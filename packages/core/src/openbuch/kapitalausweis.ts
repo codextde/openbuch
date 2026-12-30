@@ -1,8 +1,8 @@
-import type { BilanzVermerk } from "../bilanzvermerke.ts";
+import { type BilanzVermerk, VERMERK } from "../bilanzvermerke.ts";
 import type { Abschluss } from "../hgb-abschluss.ts";
 import type { Cents } from "../money.ts";
 import type { Kontenrahmen } from "../posting.ts";
-import { istErgebnisverwendung } from "./gesellschafterkapital.ts";
+import { istErgebnisverwendung, kapitalZuordnung } from "./gesellschafterkapital.ts";
 import type { GesellschafterRolle } from "./gesellschafterkonten.ts";
 
 /*
@@ -16,6 +16,8 @@ export interface Kapitalanteil {
   rolle: GesellschafterRolle;
   /** Eigenkapital zum Stichtag, Guthaben positiv */
   betrag: Cents;
+  /** Darlehens- und Verrechnungskonto: Guthaben positiv, überzogen negativ */
+  verrechnung: Cents;
 }
 
 export interface Fehlbetrag {
@@ -46,7 +48,21 @@ export interface Kapitalausweis {
   report: Abschluss;
   fehlbetraege: Fehlbetrag[];
   vermerke: BilanzVermerk[];
+  getrennt: Cents;
   kapital: { anteile: Record<GesellschafterRolle, Cents>; ruecklagen: Cents; vortrag: Cents; ergebnis: Cents };
+}
+
+/**
+ * Darlehens- und Verrechnungskonten: DATEV führt alle Gesellschafter auf denselben Konten. In der Bilanz steht je Person eine
+ * Schuld oder eine Forderung; was der eine überzogen hat, mindert nicht das Guthaben des anderen (§ 246 Abs. 2 Satz 1 HGB).
+ */
+function verrechnungskonten(kontenrahmen: Kontenrahmen, report: Abschluss, anteile: readonly Kapitalanteil[]) {
+  const je = (vorzeichen: 1 | -1) => anteile.reduce((s, k) => s + Math.max(0, k.verrechnung * vorzeichen), 0);
+  const [schulden, forderungen] = [je(1), je(-1)];
+  const gezeigt = (report.konten["aktiva.B"] ?? [])
+    .filter((k) => kapitalZuordnung(kontenrahmen, k.account)?.stelle === "darlehen")
+    .reduce((s, k) => s + k.saldo, 0);
+  return { schulden, forderungen, mehr: forderungen - gezeigt };
 }
 
 export function kapitalausweis(kontenrahmen: Kontenrahmen, report: Abschluss, kapitalanteile: readonly Kapitalanteil[]): Kapitalausweis {
@@ -60,6 +76,11 @@ export function kapitalausweis(kontenrahmen: Kontenrahmen, report: Abschluss, ka
   const ruecklagen = (report.konten["passiva.A"] ?? []).filter((k) => k.account >= von && k.account <= bis).reduce((s, k) => s - k.saldo, 0);
   const ergebnis = report.jahresergebnis - verteiltesErgebnis(report);
   const vortrag = eigenkapital - anteile.vollhafter - anteile.teilhafter - ruecklagen - ergebnis;
+  const konten = verrechnungskonten(kontenrahmen, report, kapitalanteile);
+  const gesellschafterkonten: BilanzVermerk[] = [
+    { posten: "aktiva.B", label: VERMERK.forderungenGesellschafter, betrag: konten.forderungen },
+    { posten: "passiva.C", label: VERMERK.verbindlichkeitenGesellschafter, betrag: konten.schulden },
+  ];
   const zeilen: [string, Cents][] = [
     ...ROLLEN.map((rolle): [string, Cents] => [ANTEIL[rolle], anteile[rolle]]),
     ["Rücklagen", ruecklagen],
@@ -69,12 +90,21 @@ export function kapitalausweis(kontenrahmen: Kontenrahmen, report: Abschluss, ka
   return {
     report: {
       ...report,
-      bilanz: { ...report.bilanz, "passiva.A": eigenkapital },
-      aktiva: report.aktiva + fehlt,
-      passiva: report.passiva + fehlt,
+      bilanz: {
+        ...report.bilanz,
+        "passiva.A": eigenkapital,
+        "aktiva.B": report.bilanz["aktiva.B"] + konten.mehr,
+        "passiva.C": report.bilanz["passiva.C"] + konten.mehr,
+      },
+      aktiva: report.aktiva + fehlt + konten.mehr,
+      passiva: report.passiva + fehlt + konten.mehr,
     },
     fehlbetraege,
-    vermerke: zeilen.filter(([, betrag]) => betrag !== 0).map(([label, betrag]) => ({ posten: "passiva.A", label, betrag })),
+    vermerke: [...zeilen.map(([label, betrag]): BilanzVermerk => ({ posten: "passiva.A", label, betrag })), ...gesellschafterkonten].filter(
+      (v) => v.betrag !== 0,
+    ),
+    /** Um so viel sind Forderungen und Verbindlichkeiten höher als auf den Konten, weil je Person getrennt ausgewiesen wird */
+    getrennt: konten.mehr,
     kapital: { anteile, ruecklagen, vortrag, ergebnis },
   };
 }

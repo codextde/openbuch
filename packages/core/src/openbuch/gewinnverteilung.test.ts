@@ -79,8 +79,8 @@ describe("Eigenkapital in der Bilanz (§ 264c Abs. 2 HGB)", () => {
     const report = abschluss("SKR03", salden);
     expect(report.nichtZugeordnet).toEqual([]);
     const a = kapitalausweis("SKR03", report, [
-      { rolle: "vollhafter", betrag: 200_00 },
-      { rolle: "teilhafter", betrag: -700_00 },
+      { rolle: "vollhafter", betrag: 200_00, verrechnung: 0 },
+      { rolle: "teilhafter", betrag: -700_00, verrechnung: 0 },
     ]);
     expect(a.fehlbetraege).toEqual([
       { rolle: "teilhafter", label: "Nicht durch Vermögenseinlagen gedeckter Verlustanteil der Kommanditisten", betrag: 700_00 },
@@ -89,5 +89,26 @@ describe("Eigenkapital in der Bilanz (§ 264c Abs. 2 HGB)", () => {
     expect(a.report.aktiva).toBe(a.report.passiva);
     expect(a.kapital).toEqual({ anteile: { vollhafter: 200_00, teilhafter: 0 }, ruecklagen: 0, vortrag: 0, ergebnis: 0 });
     expect(a.vermerke.map((v) => v.label)).toEqual(["Kapitalanteile persönlich haftender Gesellschafter"]);
+  });
+
+  it("weist Verrechnungskonten je Person aus, auch auf demselben Konto (§ 246 Abs. 2 HGB)", () => {
+    // Guthaben 900 und 300 überzogen auf 0920; die Entnahme 200 auf 1900 gehört zum Guthaben
+    const report = abschluss("SKR03", [
+      { account: "1200", saldo: 400_00 },
+      { account: "0920", saldo: -800_00 },
+      { account: "1900", saldo: 200_00 },
+      { account: "0900", saldo: 200_00 },
+    ]);
+    expect(report.bilanz).toMatchObject({ "aktiva.B": 600_00, "passiva.C": 800_00 });
+    const a = kapitalausweis("SKR03", report, [
+      { rolle: "teilhafter", betrag: -200_00, verrechnung: 900_00 },
+      { rolle: "teilhafter", betrag: 0, verrechnung: -300_00 },
+    ]);
+    expect(a.report.bilanz).toMatchObject({ "aktiva.B": 700_00, "passiva.C": 900_00 });
+    expect(a.vermerke).toEqual([
+      { posten: "aktiva.B", label: "davon Forderungen gegen Gesellschafter", betrag: 300_00 },
+      { posten: "passiva.C", label: "davon gegenüber Gesellschaftern", betrag: 900_00 },
+    ]);
+    expect(a.report.aktiva).toBe(a.report.passiva);
   });
 });

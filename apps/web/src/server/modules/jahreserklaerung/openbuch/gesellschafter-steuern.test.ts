@@ -153,6 +153,33 @@ describe.skipIf(!testDatabaseUrl)("Steuern der Gesellschafter (Postgres)", () =>
     expect((await sql`select 1 from openbuch_partner_tax_inputs`).length).toBe(0);
   });
 
+  it("GmbH & Co. KG: Größenklasse und Bilanz zur Hinterlegung mit Fehlbetrag der Kommanditisten", async () => {
+    const k = await kg("SKR03");
+    await sql`update company set rechtsform = 'gmbh_co_kg', sitz = 'Bremen', registergericht = 'Amtsgericht Bremen', registernummer = 'HRA 1234 HB'`;
+    // Verlust 150.000 bei 100.000 Kapital: Karla −30.000, Kurt −20.000; Karla hat dazu 5.000 zu viel entnommen
+    await buche("2026-06-30", k.aufwand, k.bank, 150_000_00);
+    await buche("2026-08-31", "1800", k.bank, 5_000_00, 2);
+    const offen = await jahr.hinterlegungStand(2026, heute);
+    expect(offen?.maengel).toContain("Das Ergebnis ist noch nicht auf die Gesellschafter verteilt.");
+    await jahr.verteilungBuchen(actor, 2026, heute);
+    const offeneRestlaufzeiten = await jahr.restlaufzeitenAnsicht(2026);
+    await jahr.saveRestlaufzeiten(actor, 2026, { jahr: offeneRestlaufzeiten!.jahr.zeilen.map((z) => ({ account: z.account, ueber1Jahr: 0 })) });
+    expect((await jahr.hinterlegungStand(2026, heute))?.maengel).toEqual([]);
+    const stand = await jahr.groessenklasseStand(2026);
+    expect(stand).toMatchObject({ jahr: { bilanzsumme: 5_000_00, umsatz: 0 }, vorjahr: null, klasse: { mindestens: "kleinst", hoechstens: "kleinst" } });
+    const { hinterlegungBilanzFuer } = await import("../hinterlegung.ts");
+    const angaben = { haftungsverhaeltnisse: "", organkredite: "", festgestelltAm: "2027-05-02" };
+    const blatt = await hinterlegungBilanzFuer(2026, angaben, heute);
+    expect(blatt.aktiva.map((z) => [z.label, z.betrag])).toEqual([
+      ["B. Umlaufvermögen", 5_000_00],
+      ["davon Forderungen gegen Gesellschafter", 5_000_00],
+      ["Nicht durch Vermögenseinlagen gedeckter Verlustanteil der Kommanditisten", 50_000_00],
+    ]);
+    expect(blatt.passiva[0]).toMatchObject({ label: "A. Eigenkapital", betrag: 0 });
+    expect(blatt.summeAktiva.betrag).toBe(blatt.summePassiva.betrag);
+    expect(blatt.hinweis).toContain("264a");
+  });
+
   it("führt Sonderbetriebsvermögen für die Übergabe", async () => {
     await kg("SKR03");
     const eintrag = {

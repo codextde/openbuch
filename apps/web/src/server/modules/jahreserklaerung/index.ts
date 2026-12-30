@@ -70,6 +70,7 @@ export {
   bilanzierendeGesellschaft,
   jahrAbgeschlossen,
   mitKapitalausweis,
+  vermerkeZusammen,
   kapitalanteile,
   kapitalkonten,
   type Kapitalkonten,
@@ -92,5 +93,6 @@ export { aufwandskonten, journalverguetungen, verguetungBuchen, verguetungBuchen
 export { gesellschafterSteuern, type GesellschafterSteuern } from "./openbuch/steuern.ts";
 export { steuerangabenSchema, steuerangabenSpeichern } from "./openbuch/steuerangaben.ts";
 export { sondervermoegenLoeschen, sondervermoegenSchema, sondervermoegenSpeichern } from "./openbuch/sonderbetriebsvermoegen.ts";
+export { groessenklasseStand, type GroessenklasseStand } from "./openbuch/groessenklasse.ts";
 export { feststellungUebergabe } from "./openbuch/uebergabe.ts";
 export { submitGbrGewst, gbrGewstVersandSchema } from "./gbr-gewst-versand.ts";

@@ -39,3 +39,17 @@ Unter **Buchhaltung › Gesellschafter** trägst du alle Beteiligten ein:
 ### Einlage und Haftsumme
 
 Mit **Einlage** hältst du fest, was jemand laut Gesellschaftsvertrag einzulegen hat, bei Kommanditisten dazu die **Haftsumme** aus dem Handelsregister ([§ 172 Abs. 1 HGB](https://www.gesetze-im-internet.de/hgb/__172.html)). Beide gelten ab einem Tag; eine Erhöhung trägst du mit neuem Datum ein. Gebucht wird dabei nichts.
+
+## GmbH & Co. KG: Größe und Hinterlegung
+
+Haftet keine natürliche Person unbeschränkt, gelten für den Abschluss die Regeln der Kapitalgesellschaft ([§ 264a HGB](https://www.gesetze-im-internet.de/hgb/__264a.html)). Auf der Seite [Jahresabschluss](gmbh-abschluss.md) steht deshalb die **Größenklasse** mit Bilanzsumme und Umsatz beider Jahre:
+
+| Klasse | Bilanzsumme bis | Umsatz bis | Arbeitnehmer bis |
+| --- | --- | --- | --- |
+| Kleinstgesellschaft ([§ 267a HGB](https://www.gesetze-im-internet.de/hgb/__267a.html)) | 450.000 € | 900.000 € | 10 |
+| klein ([§ 267 HGB](https://www.gesetze-im-internet.de/hgb/__267.html)) | 7,5 Mio. € | 15 Mio. € | 50 |
+| mittelgroß | 25 Mio. € | 50 Mio. € | 250 |
+
+Zwei der drei Merkmale entscheiden, und erst zwei Jahre in Folge ändern die Klasse. Eine Kleinstgesellschaft hinterlegt nur ihre [Bilanz](gmbh-abschluss-hinterlegung.md), das PDF dafür kommt aus OpenBuch. Eine größere braucht einen Anhang und legt den Abschluss offen; das macht die Steuerberatung.
+
+Eine OHG oder KG, in der eine natürliche Person unbeschränkt haftet, legt ihren Abschluss in der Regel nicht offen.

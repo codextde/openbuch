@@ -1,5 +1,8 @@
 import {
   type Abschluss,
+  type BilanzVermerk,
+  type Kapitalanteil,
+  VERMERK,
   ACCOUNTS,
   type Cents,
   type GesellschafterRolle,
@@ -135,9 +138,13 @@ export async function kapitalkonten(year: number, q: Db | Tx = db): Promise<Kapi
   return { year, jahr, rows, ohneZuordnung };
 }
 
-/** Eigenkapital je Gesellschafter und ohne Zuordnung zum Stichtag, für den Ausweis nach § 264c Abs. 2 HGB */
-export function kapitalanteile({ rows }: Kapitalkonten) {
-  return rows.map((r) => ({ rolle: r.gesellschafter.role, betrag: r.eigenkapital.ende }));
+/** Eigenkapital und Verrechnung je Gesellschafter zu Beginn oder Ende des Jahres, für den Ausweis nach § 264c HGB */
+export function kapitalanteile({ rows, ohneZuordnung }: Kapitalkonten, stand: "anfang" | "ende" = "ende"): Kapitalanteil[] {
+  return [
+    ...rows.map((r) => ({ rolle: r.gesellschafter.role, betrag: r.eigenkapital[stand], verrechnung: r.konten.darlehen?.[stand] ?? 0 })),
+    // Ohne Gesellschafter bleibt das Kapital unter „ohne Gesellschafter“ stehen, die Verrechnung zählt wie eine eigene Person
+    ...ohneZuordnung.map((o) => ({ rolle: o.rolle, betrag: 0, verrechnung: o.konten.darlehen?.[stand] ?? 0 })),
+  ];
 }
 
 export async function jahrAbgeschlossen(year: number, q: Db | Tx = db): Promise<boolean> {
@@ -145,8 +152,16 @@ export async function jahrAbgeschlossen(year: number, q: Db | Tx = db): Promise<
   return (await q.select({ year: c.year }).from(c).where(eq(c.year, year))).length > 0;
 }
 
+/** Vermerke aus Restlaufzeiten und Kapitalausweis: gleiche Zeilen zusammen; getrennt Ausgewiesenes ist täglich fällig */
+export function vermerkeZusammen(bilanz: readonly BilanzVermerk[], kapital: { vermerke: readonly BilanzVermerk[]; getrennt: Cents }): BilanzVermerk[] {
+  const alle = [...bilanz.map((v) => (v.label === VERMERK.verbindlichkeitenBis1Jahr ? { ...v, betrag: v.betrag + kapital.getrennt } : v)), ...kapital.vermerke];
+  return alle
+    .filter((v, i) => alle.findIndex((x) => x.posten === v.posten && x.label === v.label) === i)
+    .map((v) => ({ ...v, betrag: alle.filter((x) => x.posten === v.posten && x.label === v.label).reduce((s, x) => s + x.betrag, 0) }));
+}
+
 /** Bilanz einer Personengesellschaft mit dem Eigenkapital nach § 264c Abs. 2 HGB; bei anderen Rechtsformen unverändert */
 export async function mitKapitalausweis(year: number, company: Pick<Company, "rechtsform" | "kontenrahmen">, report: Abschluss) {
-  if (!isPersonengesellschaft(company.rechtsform)) return { report, fehlbetraege: [], vermerke: [] };
+  if (!isPersonengesellschaft(company.rechtsform)) return { report, fehlbetraege: [], vermerke: [], getrennt: 0 };
   return kapitalausweis(company.kontenrahmen, report, kapitalanteile(await kapitalkonten(year)));
 }

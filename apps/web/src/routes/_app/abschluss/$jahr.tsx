@@ -11,6 +11,7 @@ import { BilanzGuv } from "../../../components/BilanzGuv.tsx";
 import { Ebilanz } from "../../../components/Ebilanz.tsx";
 import { EricHinweis } from "../../../components/EricHinweis.tsx";
 import { Hinterlegung } from "../../../components/Hinterlegung.tsx";
+import { Groessenklasse } from "../../../openbuch/gesellschafter/Groessenklasse.tsx";
 import { Icon } from "../../../components/Icon.tsx";
 import { KapgSteuern } from "../../../components/KapgSteuern.tsx";
 import { Restlaufzeiten } from "../../../components/Restlaufzeiten.tsx";
@@ -139,6 +140,7 @@ function Report({ data }: { data: Kapitalgesellschaft }) {
       {data.ebilanz && data.elster.mode === "simuliert" && <EricHinweis />}
       {data.ebilanz && <Ebilanz year={data.year} stichtag={data.stichtag} ebilanz={data.ebilanz} setup={data.elster} closed={Boolean(data.status)} />}
 
+      {data.groessenklasse && <Groessenklasse stand={data.groessenklasse} />}
       {data.hinterlegung && <Hinterlegung year={data.year} stichtag={data.stichtag} stand={data.hinterlegung} closed={Boolean(data.status)} />}
     </div>
   );
