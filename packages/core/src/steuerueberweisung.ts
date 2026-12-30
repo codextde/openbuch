@@ -1,7 +1,8 @@
+import { addDays } from "./holidays.ts";
 import { vorauszahlungsTermineZwischen } from "./liquiditaet-steuern.ts";
 import { type Cents, formatDecimal } from "./money.ts";
 import type { Rechtsform } from "./rechtsform.ts";
-import { steuerartenFor } from "./steuerzahlung.ts";
+import { type Steuerart, steuerartenFor } from "./steuerzahlung.ts";
 import type { Bundesland } from "./steuernummer.ts";
 import { ausfuehrungFuerEingang, targetTagAb } from "./target-tage.ts";
 import type { VatPeriod } from "./period.ts";
@@ -47,7 +48,36 @@ export function zweckVorauszahlung(art: Exclude<SteuerwegArt, "ust">, kennung: s
     { name: "KiSt", cents: betrag.kist },
   ].filter((t) => t.cents > 0);
   const vorn = `${kennung} ${KURZ[art]}-Vorauszahlung ${Math.ceil(monat / 3)}. Vj. ${jahr}`.trim();
-  return teile.length > 1 ? `${vorn} ${teile.map(({ name, cents }) => `${name} ${formatDecimal(cents)}`).join(" ")}` : vorn;
+  return teile.length > 1 || (teile[0] && teile[0].name !== KURZ[art])
+    ? `${vorn} ${teile.map(({ name, cents }) => `${name} ${formatDecimal(cents)}`).join(" ")}`
+    : vorn;
+}
+
+/** Solidaritätszuschlag und Kirchensteuer, die mit einer Vorauszahlung zusammen gezahlt werden */
+export const VORAUSZAHLUNG_TEILE = {
+  est: { steuer: "est", soli: "soli", kist: "kist" },
+  kst: { steuer: "kst", soli: "soli", kist: null },
+  gewst: { steuer: "gewst", soli: null, kist: null },
+} as const satisfies Record<Exclude<SteuerwegArt, "ust">, Record<keyof Vorauszahlungsbetrag, Steuerart | null>>;
+
+const summe = ({ steuer, soli, kist }: Vorauszahlungsbetrag): Cents => steuer + soli + kist;
+
+/** Was nach einer Teilzahlung zu einem Termin noch fehlt, nie mehr als der Unterschied */
+export function restVorauszahlung(betrag: Vorauszahlungsbetrag, gezahlt: Vorauszahlungsbetrag): Vorauszahlungsbetrag {
+  const rest = Math.max(0, summe(betrag) - summe(gezahlt));
+  const fehlt = (teil: keyof Vorauszahlungsbetrag) => Math.max(0, betrag[teil] - gezahlt[teil]);
+  const teile = { steuer: fehlt("steuer"), soli: fehlt("soli"), kist: fehlt("kist") };
+  // Ist alles einer Steuer zugeordnet, lässt sich der Rest nicht aufteilen
+  return summe(teile) === rest ? teile : { steuer: rest, soli: 0, kist: 0 };
+}
+
+/** Eine Zahlung bis 30 Tage vor einem Termin gehört zu ihm, jede spätere noch zum letzten davor */
+const VOR_DEM_TERMIN_TAGE = 30;
+
+/** Ab wann und bis vor welchem Tag eine Zahlung zu diesem Termin gehört */
+export function zahlfenster(art: Exclude<SteuerwegArt, "ust">, termin: string, bundesland: Bundesland | null): { ab: string; vor: string } {
+  const naechster = vorauszahlungsTermineZwischen(art, addDays(termin, 1), addDays(termin, 200), bundesland)[0]!;
+  return { ab: addDays(termin, -VOR_DEM_TERMIN_TAGE), vor: addDays(naechster, -VOR_DEM_TERMIN_TAGE) };
 }
 
 /** Termine zwischen zwei Tagen (beide einschließlich), die noch zu überweisen sind */

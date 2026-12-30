@@ -186,7 +186,7 @@ describe.skipIf(!testDatabaseUrl)("SEPA-Überweisungen (Postgres)", () => {
     // Zeigt die Seite eine andere IBAN, als inzwischen gilt, entsteht keine Datei
     const veraltet = { ...(await sepaPosten(withContact)), iban: "DE02120300000000202051" };
     await expect(bank.createSepaTransfer(actor, { bankAccountId: accountId, executionDate: "2026-09-17", items: [veraltet] }, now)).rejects.toThrow(
-      "Die Bankverbindung hat sich geändert, seit du die Liste geöffnet hast.",
+      /Büro Müller: Die IBAN hat sich geändert, sie ist jetzt .* Lade die Seite neu und prüfe sie\./,
     );
     expect(await sql`select 1 from sepa_transfers`).toHaveLength(0);
   }, 60_000);

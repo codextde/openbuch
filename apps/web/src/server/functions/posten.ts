@@ -4,7 +4,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { authMiddleware } from "../middleware.ts";
 import { openPositions } from "../modules/auswertungen/index.ts";
-import { belegUeber, belegUeberSchema, buchePostenBar, kautionenAusRechnungen, kautionUebernehmen, postenBarSchema } from "../modules/bank/index.ts";
+import { belegUeberSchema, buchePostenBar, kautionenAusRechnungen, kautionUebernehmen, postenBarSchema } from "../modules/bank/index.ts";
 import { anzahlungenOffen } from "../modules/belege/index.ts";
 import {
   postenAendern,
@@ -24,6 +24,7 @@ import {
   zinsvorschlag,
 } from "../modules/posten/index.ts";
 import { unterlageSchema } from "../modules/unterlagen/index.ts";
+import { belegUeberErfassen } from "../modules/zahlungen/index.ts";
 import { today } from "../today.ts";
 import { unterlageAusFormular } from "./unterlage-formular.ts";
 
@@ -115,7 +116,7 @@ export const postenBarFn = createServerFn({ method: "POST" })
 export const belegUeberFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(belegUeberSchema)
-  .handler(({ data, context }) => belegUeber(context.user.id, data, today()));
+  .handler(({ data, context }) => belegUeberErfassen(context.user.id, data, today()));
 
 /** Unterlagen am Posten; die Datei kommt von /api/posten-unterlage/$id */
 export const uploadPostenDatei = createServerFn({ method: "POST" })

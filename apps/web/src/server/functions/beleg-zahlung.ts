@@ -4,7 +4,6 @@ import { z } from "zod";
 import { authMiddleware } from "../middleware.ts";
 import {
   belegzahlungSchema,
-  erfasseBelegzahlung,
   setzeAbbuchung,
   setzeZahlungsangaben,
   storniereBelegzahlung,
@@ -12,6 +11,7 @@ import {
   zahlungshinweise,
 } from "../modules/bank/index.ts";
 import { belegText } from "../modules/belege/index.ts";
+import { belegzahlungErfassen } from "../modules/zahlungen/index.ts";
 import { today } from "../today.ts";
 import { detailId } from "./schemas.ts";
 
@@ -41,7 +41,7 @@ export const getSkontoVorschlag = createServerFn({ method: "GET" })
 export const erfasseBelegzahlungFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(belegzahlungSchema)
-  .handler(({ data, context }) => erfasseBelegzahlung(context.user.id, data, today()));
+  .handler(({ data, context }) => belegzahlungErfassen(context.user.id, data, today()));
 
 export const storniereBelegzahlungFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])

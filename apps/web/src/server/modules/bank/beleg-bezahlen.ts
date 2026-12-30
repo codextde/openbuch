@@ -56,9 +56,12 @@ async function hindernis(q: Db | Tx, doc: typeof schema.documents.$inferSelect):
   return null;
 }
 
-/** Bucht die Zahlung; Kasse und Beleg sind gesperrt, bevor der offene Betrag gelesen wird */
-export const erfasseBelegzahlung = (actor: string, input: BelegzahlungInput, heute: string): Promise<{ id: string }> =>
-  withActor(actor, (tx) => erfasseBelegzahlungIn(tx, actor, input, heute));
+/** Bucht die Zahlung; Kasse und Beleg sind gesperrt, bevor der offene Betrag gelesen wird. `vorher` prüft in derselben Transaktion */
+export const erfasseBelegzahlung = (actor: string, input: BelegzahlungInput, heute: string, vorher?: (tx: Tx) => Promise<void>): Promise<{ id: string }> =>
+  withActor(actor, async (tx) => {
+    await vorher?.(tx);
+    return erfasseBelegzahlungIn(tx, actor, input, heute);
+  });
 
 /** Wie erfasseBelegzahlung, in einer laufenden Transaktion; mit `geldgeber` hat ihn ein sonstiger Posten oder ein Darlehen bezahlt, nicht `weg` */
 export async function erfasseBelegzahlungIn(tx: Tx, actor: string, input: BelegzahlungInput, heute: string, geldgeber?: Geldgeber): Promise<{ id: string }> {

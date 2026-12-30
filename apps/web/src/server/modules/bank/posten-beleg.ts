@@ -2,7 +2,7 @@ import { type Cents, inCents, zahltBelege } from "@haben/core";
 import { desc, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
-import { db, schema } from "../../db/index.ts";
+import { db, schema, type Tx } from "../../db/index.ts";
 import { belegzahlungen } from "../../db/openbuch/belegzahlung.ts";
 import { darlehenAuszahlungen } from "../../db/openbuch/posten.ts";
 import { bewegungPruefen, ladePosten } from "../posten/index.ts";
@@ -25,9 +25,16 @@ export const belegUeberSchema = z
   })
   .refine((x) => (x.postenId === undefined) !== (x.loanId === undefined), "Genau ein Posten oder Darlehen.");
 
-export async function belegUeber(actor: string, eingabe: z.input<typeof belegUeberSchema>, heute: string): Promise<{ id: string }> {
+/** `vorher` prüft in derselben Transaktion */
+export async function belegUeber(
+  actor: string,
+  eingabe: z.input<typeof belegUeberSchema>,
+  heute: string,
+  vorher?: (tx: Tx) => Promise<void>,
+): Promise<{ id: string }> {
   const { postenId, loanId, documentId, date, amount } = belegUeberSchema.parse(eingabe);
   return withActor(actor, async (tx) => {
+    await vorher?.(tx);
     if (postenId) {
       const posten = await ladePosten(tx, postenId);
       if (!zahltBelege(posten.art)) throw new BankError("Über diesen Posten lässt sich kein Beleg bezahlen.");

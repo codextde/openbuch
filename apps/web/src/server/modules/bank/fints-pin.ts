@@ -27,7 +27,7 @@ export function pinFragen(
   verbindungId: string,
   ziel: { login: string; bank: string; host: string },
   dann: (pin: string) => Promise<unknown>,
-  zahlung = false,
+  zahlung?: (actor: string) => Promise<void>,
 ): Extract<FintsSchritt, { art: "pin" }> {
   const weiter = async ({ pin }: { pin?: string }) => {
     if (!pin) throw new BankError("Die PIN fehlt.");

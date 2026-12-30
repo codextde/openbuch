@@ -47,6 +47,7 @@ export {
   vorgangOffen as fintsVorgangOffen,
   vorgangVerwerfen as fintsVerwerfen,
 } from "./fints-vorgang.ts";
+export { assertVerbunden } from "./openbuch/fints-holen.ts";
 export { pinFragen as fintsPinFragen } from "./fints-pin.ts";
 export { einzelnerAbruf as einzelnerBankabruf } from "./abruf-sperre.ts";
 export { auftragsartenJeKonto, pinAbgelehnt, type Zahlungszugang, zahlungszugang, umsaetzeBis } from "./zahlungszugang.ts";
@@ -167,7 +168,7 @@ export {
   type LohnTransferInput,
   type LohnZahlung,
 } from "./lohn-transfers.ts";
-export { auftraggeber, newId, schreibeUeberweisungsdatei, ueberweisungsdatei, ueberweisungsdateiFesthalten } from "./sepa-datei.ts";
+export { abweichungen, auftraggeber, newId, schreibeUeberweisungsdatei, ueberweisungsdatei, ueberweisungsdateiFesthalten, type Zahlung } from "./sepa-datei.ts";
 export {
   assertZieleGelten,
   belegpositionenSpeichern,
@@ -303,7 +304,7 @@ export { abgerufeneZeitraeume } from "./abgerufene-zeitraeume.ts";
 export { freigabenBis, type StockenderAbruf, stockendeAbrufe } from "./abruf-stockt.ts";
 export { abrufbaresKonto, keineExterneQuelle, keineExterneQuelleFuerAbruf } from "./abruf-bindung.ts";
 export { runExistingDuplicateCheck } from "./duplicate-scan.ts";
-export { gezahlteSteuern, letzteVorauszahlungen } from "./gezahlte-steuern.ts";
+export { gezahlteSteuern, gezahltJeTermin, letzteVorauszahlungen } from "./gezahlte-steuern.ts";
 
 export { kontoStandAm } from "./kontostand.ts";
 export { ladeAbruftakt, speichereAbruftakt } from "./openbuch/abruftakt.ts";
@@ -321,6 +322,7 @@ export { ausgeblendeteUmsaetze, type AusgeblendeteGruppe, ausgeblendetSumme } fr
 export { regelAngebot, regelVorgabe } from "./regel-vorgabe.ts";
 export {
   barBezahlbareBelege,
+  type BelegzahlungInput,
   belegzahlungMoeglich,
   belegzahlungSchema,
   belegzahlungZurKassenzeile,

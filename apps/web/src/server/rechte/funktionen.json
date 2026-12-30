@@ -1044,6 +1044,7 @@
   "zahlungsauftraege:speichereSendeneinstellungFn": "inhaber",
   "zahlungsauftraege:entscheideGrenzeFn": "inhaber",
   "zahlungsauftraege:getSenden": "zahlungen",
+  "zahlungsauftraege:getSendeanmeldung": "zahlungen",
   "zahlungsauftraege:getAuftraege": "zahlungen",
   "zahlungsauftraege:legeAuftraegeAnFn": "zahlungen",
   "zahlungsauftraege:sendeAuftragFn": "zahlungen",

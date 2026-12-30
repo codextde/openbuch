@@ -56,7 +56,7 @@ export async function reiseUeberweisen(actor: string, reiseId: string): Promise<
     const [person] = await tx.select({ iban: e.iban }).from(e).where(eq(e.id, r.employeeId));
     const ziel = zahlungszielSchema.safeParse({ empfaenger: r.name.slice(0, 70), iban: person?.iban ?? "", zweck: `Reisekosten ${r.nummer}` });
     if (!ziel.success) throw new ReisenError("In den Stammdaten der Person fehlt eine gültige IBAN. Trage sie unter „Lohn“ ein.");
-    const id = await ueberweisungVorbereitenIn(tx, actor, { ...ziel.data, betrag: bestand, notiz: "" });
+    const id = await ueberweisungVorbereitenIn(tx, actor, { ...ziel.data, betrag: bestand, notiz: "", lohn: true });
     await tx.insert(reiseUeberweisungen).values({ ueberweisungId: id, reiseId });
     return { id };
   });
