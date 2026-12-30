@@ -100,12 +100,7 @@ function UstZeilen({ ust }: { ust: Data["ust"] }) {
           <Row label="Bauleistungen, für die der Kunde die Steuer schuldet (§ 13b Abs. 5 UStG)" kz="209" extra={formatEuro(f.kz60!)} value="–" />
         )}
         {(f.kz213 ?? 0) !== 0 && (
-          <Row
-            label="Privatkunden im EU-Ausland unter der Schwelle (in den Umsätzen oben enthalten)"
-            kz="213"
-            extra={formatEuro(f.kz213!)}
-            value="–"
-          />
+          <Row label="Privatkunden im EU-Ausland unter der Schwelle (in den Umsätzen oben enthalten)" kz="213" extra={formatEuro(f.kz213!)} value="–" />
         )}
         {(f.kz214 ?? 0) !== 0 && (
           <Row label="Privatkunden im EU-Ausland unter der Schwelle, Steuer im Zielland" kz="214" extra={formatEuro(f.kz214!)} value="–" />

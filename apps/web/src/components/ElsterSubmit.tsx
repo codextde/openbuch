@@ -3,6 +3,7 @@ import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { formatDate } from "../lib/format.ts";
 import { submitKind, type ElsterKind } from "../lib/elster.ts";
 import type { Notice } from "../lib/use-action.ts";
+import { useRecht } from "../openbuch/rechte/use-recht.tsx";
 import { EricHinweis } from "./EricHinweis.tsx";
 import { Icon } from "./Icon.tsx";
 import { NoticeBanner } from "./NoticeBanner.tsx";
@@ -150,6 +151,7 @@ interface ElsterSubmitProps {
  */
 export function ElsterSubmit(props: ElsterSubmitProps) {
   const stand = sendeStand(props.setup);
+  if (!useRecht("elster")) return <OhneSenderecht title={props.title} notice={props.notice ?? null} />;
   if (stand === "ohne-eric") return <OhneEric {...props} />;
   if (stand === "ohne-hersteller-id") return <OhneHerstellerId title={props.title} notice={props.notice ?? null} />;
   return <SendeFormular {...props} stand={stand} />;
@@ -197,6 +199,16 @@ function OhneHerstellerId({ title, notice }: { title: string; notice: Notice }) 
     <section className="stack elster-zu" aria-label={`Über ERiC senden: ${title}`}>
       <h3 className="elster-zu-titel">Über ERiC senden</h3>
       <HerstellerIdFehlt zum="Senden" />
+      <NoticeBanner notice={notice} />
+    </section>
+  );
+}
+
+/** Für Zugänge, die Steuern vorbereiten, aber nicht mit dem Zertifikat der Firma senden dürfen */
+function OhneSenderecht({ title, notice }: { title: string; notice: Notice }) {
+  return (
+    <section className="stack elster-zu" aria-label={`Über ERiC senden: ${title}`}>
+      <p className="small elster-zu-satz">An das Finanzamt sendet, wer das Recht dazu hat. Dein Zugang bereitet die Meldung nur vor.</p>
       <NoticeBanner notice={notice} />
     </section>
   );

@@ -9,6 +9,7 @@ import type { DocumentPreview } from "./DocumentPreview.tsx";
 import { PreviewButton } from "./PreviewButton.tsx";
 import { Status } from "./Status.tsx";
 import type { InvoiceEditorModel } from "./use-invoice-editor.ts";
+import { useRecht } from "../openbuch/rechte/use-recht.tsx";
 import { NurFuerAndere, useVertrieb } from "../lib/use-rolle.tsx";
 
 // Kopf des Editors mit Titel und Knöpfen, darunter die Hinweise vor dem Festschreiben
@@ -36,7 +37,8 @@ export function InvoiceEditorHead({ editor, preview, onCopy }: { editor: Invoice
     title,
   } = editor;
   // „vertrieb“ schreibt Angebote fest, Rechnungen nicht (#607)
-  const darfFestschreiben = !useVertrieb() || quote;
+  const vertrieb = useVertrieb();
+  const darfFestschreiben = (useRecht("festschreiben") && !vertrieb) || quote;
   const currentSellerIssues = alreadyPaid || (!quote && kind !== "rechnung") ? sellerIssues.filter((i) => i !== "IBAN fehlt") : sellerIssues;
   const weitere = [
     ...new Set([

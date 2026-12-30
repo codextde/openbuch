@@ -9,6 +9,7 @@ import vertraegeStyles from "../../styles/vertraege.css?url";
 import { ErledigteFristen, OffeneFristen } from "./-fristen-tabelle.tsx";
 import { Vertragsfristen } from "./-vertragsfristen.tsx";
 import { KalenderAboDialog, KalenderAboHinweis, KalenderAboKnopf, useKalenderAbo } from "./-kalender-abo.tsx";
+import { useIstInhaber } from "../../openbuch/rechte/use-recht.tsx";
 
 export const Route = createFileRoute("/_app/fristen")({
   loader: () => getFristen(),
@@ -21,6 +22,7 @@ function FristenPage() {
   // Vertragsfristen (#4050) stehen für sich, damit sie nicht als Steuerfristen gelten
   const steuerlich = fristen.filter((f) => f.art !== "vertrag");
   const kalender = useKalenderAbo({ abo, aboStatus });
+  const inhaber = useIstInhaber();
   return (
     <>
       <div className="page-head">
@@ -31,10 +33,10 @@ function FristenPage() {
             <FristenHilfe />
           </div>
         </div>
-        <KalenderAboKnopf kalender={kalender} />
+        {inhaber && <KalenderAboKnopf kalender={kalender} />}
       </div>
       <div className="stack" style={{ gap: 12 }}>
-        <KalenderAboHinweis kalender={kalender} />
+        {inhaber && <KalenderAboHinweis kalender={kalender} />}
         <FristenBeginn {...beginn} />
         <OffeneFristen fristen={steuerlich} today={today} />
         <ErledigteFristen fristen={steuerlich} today={today} />

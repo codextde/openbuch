@@ -1,7 +1,9 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { ListeAlsZip } from "./ListeAlsZip.tsx";
+
+vi.mock("../openbuch/austausch/InAustauschLegen.tsx", () => ({ InAustauschLegen: () => null }));
 
 /** Knopf über der gefilterten Liste (#4059) */
 const zeige = (anzahl: number) => renderToStaticMarkup(createElement(ListeAlsZip, { adresse: "/api/belege-zip?status=alle", anzahl, art: "Belege" }));

@@ -3,7 +3,9 @@ import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { EINLADBARE_ROLLEN } from "../../../lib/rollen.ts";
 import { invitationHash } from "../../anmeldung.ts";
-import { db, schema } from "../../db/index.ts";
+import { db, schema, type Tx } from "../../db/index.ts";
+import { openbuchEinladungen } from "../../db/openbuch/rechte.ts";
+import { rechteFuerRolle, rechteSchema } from "./rechte.ts";
 import { withManagement, ZugangError } from "./verwaltung.ts";
 
 /*
@@ -17,6 +19,7 @@ export const EINLADUNG_GUELTIG_STUNDEN = 72;
 export const invitationInputSchema = z.object({
   role: z.enum(EINLADBARE_ROLLEN).default("steuerberatung"),
   label: z.string().trim().min(1, "Bezeichnung fehlt").max(80, "Die Bezeichnung darf höchstens 80 Zeichen lang sein."),
+  rechte: rechteSchema.default({}),
 });
 
 export type InvitationStatus = "offen" | "eingeloest" | "zurueckgezogen" | "abgelaufen";
@@ -29,19 +32,28 @@ function statusOf(row: { acceptedAt: Date | null; revokedAt: Date | null; expire
 
 /**
  * Legt eine Einladung an. Das Token kommt nur in dieser Antwort vor; gespeichert ist sein SHA-256, der Link lässt sich
- * später nicht wieder anzeigen.
+ * später nicht wieder anzeigen. `ersetzt` zieht eine offene Einladung in derselben Transaktion zurück: Scheitert die neue,
+ * gilt der alte Link weiter.
  */
-export async function createInvitation(actor: string, input: z.input<typeof invitationInputSchema>, now = new Date()) {
-  const { label, role } = invitationInputSchema.parse(input);
+export async function createInvitation(actor: string, input: z.input<typeof invitationInputSchema>, now = new Date(), ersetzt?: string) {
+  const { label, role, rechte: gewaehlt } = invitationInputSchema.parse(input);
+  const rechte = rechteFuerRolle(role, gewaehlt);
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date(now.getTime() + EINLADUNG_GUELTIG_STUNDEN * 3_600_000);
-  const [row] = await withManagement(actor, (tx) =>
-    tx
-      .insert(schema.invitations)
-      .values({ tokenHash: invitationHash(token), role, label, createdBy: actor, expiresAt })
-      .returning({ id: schema.invitations.id }),
+  const row = await withManagement(
+    actor,
+    async (tx) => {
+      const [neu] = await tx
+        .insert(schema.invitations)
+        .values({ tokenHash: invitationHash(token), role, label, createdBy: actor, expiresAt })
+        .returning({ id: schema.invitations.id });
+      if (Object.keys(rechte).length > 0) await tx.insert(openbuchEinladungen).values({ id: neu!.id, rechte });
+      if (ersetzt) await zieheZurueck(tx, ersetzt);
+      return neu!;
+    },
+    { vergibt: { role, rechte }, ...(ersetzt ? { einladung: ersetzt } : {}) },
   );
-  return { id: row!.id, token, expiresAt };
+  return { id: row.id, token, expiresAt };
 }
 
 /** Alle Einladungen, neueste zuerst, mit ihrem Stand; ohne Hash */
@@ -64,12 +76,14 @@ export async function listInvitations(now = new Date()) {
 
 /** Zieht eine noch nicht eingelöste Einladung zurück; der Link gilt danach nicht mehr */
 export async function revokeInvitation(actor: string, id: string): Promise<void> {
-  const rows = await withManagement(actor, (tx) =>
-    tx
-      .update(schema.invitations)
-      .set({ revokedAt: new Date() })
-      .where(and(eq(schema.invitations.id, id), isNull(schema.invitations.acceptedAt), isNull(schema.invitations.revokedAt)))
-      .returning({ id: schema.invitations.id }),
-  );
+  await withManagement(actor, (tx) => zieheZurueck(tx, id), { einladung: id });
+}
+
+async function zieheZurueck(tx: Tx, id: string): Promise<void> {
+  const rows = await tx
+    .update(schema.invitations)
+    .set({ revokedAt: new Date() })
+    .where(and(eq(schema.invitations.id, id), isNull(schema.invitations.acceptedAt), isNull(schema.invitations.revokedAt)))
+    .returning({ id: schema.invitations.id });
   if (rows.length === 0) throw new ZugangError("Die Einladung ist schon eingelöst oder zurückgezogen.");
 }

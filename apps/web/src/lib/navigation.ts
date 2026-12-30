@@ -183,6 +183,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       // Abschluss folgt der Gewinnermittlung, Ausschüttungen dagegen der Rechtsform (#418).
       { to: "/abschluss", icon: "annual", label: "Jahresabschluss", fest: true, nurBilanz: true },
       { to: "/archiv", icon: "archive", label: "Archiv" },
+      { to: "/austausch", icon: "share", label: "Austausch" },
     ],
   },
 ];
@@ -222,6 +223,7 @@ export const STEUERBERATUNG_NAV: readonly NavGroup[] = [
       { to: "/konten", icon: "ledger", label: "Konten" },
       { to: "/belege", icon: "receipt", label: "Belege" },
       { to: "/rechnungen", icon: "invoice", label: "Rechnungen" },
+      { to: "/austausch", icon: "share", label: "Austausch" },
     ],
   },
 ];

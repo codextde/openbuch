@@ -28,12 +28,7 @@ const passend = (kleinunternehmer: boolean, mitSphaeren: boolean, mitZielland: b
  * Die gewählte Behandlung, wenn sie zum Kleinunternehmer-Stand im Monat der Bareinnahme passt, sonst die erste passende
  * (19 % bzw. Kleinunternehmer): Mit dem Datum kann sich der Stand ändern
  */
-export function bareinnahmeWahl(
-  gewaehlt: BareinnahmeAngabe | null,
-  kleinunternehmer: boolean,
-  mitSphaeren: boolean,
-  mitZielland = false,
-): BareinnahmeAngabe {
+export function bareinnahmeWahl(gewaehlt: BareinnahmeAngabe | null, kleinunternehmer: boolean, mitSphaeren: boolean, mitZielland = false): BareinnahmeAngabe {
   const optionen = passend(kleinunternehmer, mitSphaeren, mitZielland);
   return gewaehlt !== null && optionen.some((o) => wert(o.angabe) === wert(gewaehlt)) ? gewaehlt : optionen[0]!.angabe;
 }

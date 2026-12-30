@@ -1,6 +1,7 @@
 import { parsePersonenkonto, PERSONENKONTO_BEREICH, personenkontenBetroffen, sammelkreditorBetroffen } from "@haben/core";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import type { KanzleiEmpfehlung } from "../openbuch/austausch/empfehlung.ts";
 import { errorMessage, fehlerFelder } from "../lib/format.ts";
 import { useAction } from "../lib/use-action.ts";
 import { useSubmitCheck } from "../lib/use-submit-check.ts";
@@ -11,7 +12,15 @@ import { DatevDownload } from "./DatevDownload.tsx";
 import { sammelkreditorZumSpeichern } from "./DatevSammelkreditor.ts";
 
 /** DATEV-Buchungsstapel für die Steuerberatung (Einstellungen); Jahre und Nummern kommen aus dem Loader */
-export function DatevCard({ years, numbers }: { years: number[]; numbers: Awaited<ReturnType<typeof datevNumbers>> }) {
+export function DatevCard({
+  years,
+  numbers,
+  empfehlung,
+}: {
+  years: number[];
+  numbers: Awaited<ReturnType<typeof datevNumbers>>;
+  empfehlung?: KanzleiEmpfehlung;
+}) {
   const save = useServerFn(saveDatevNumbersFn);
   const [beraterNr, setBeraterNr] = useState(numbers.beraterNr);
   const [mandantNr, setMandantNr] = useState(numbers.mandantNr);
@@ -124,7 +133,15 @@ export function DatevCard({ years, numbers }: { years: number[]; numbers: Awaite
           Speichern
         </button>
       </div>
-      <DatevDownload years={years} aktuellesJahr={numbers.aktuellesJahr} saved={saved} run={run} notice={notice} setNotice={setNotice} />
+      <DatevDownload
+        years={years}
+        aktuellesJahr={numbers.aktuellesJahr}
+        saved={saved}
+        run={run}
+        notice={notice}
+        setNotice={setNotice}
+        empfehlung={empfehlung}
+      />
     </form>
   );
 }

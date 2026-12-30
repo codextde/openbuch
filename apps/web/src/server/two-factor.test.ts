@@ -267,4 +267,56 @@ describe.skipIf(!testDatabaseUrl)("Authenticator (Postgres)", () => {
     expect(await database`select two_factor_enabled from "user" where email = ${email}`).toEqual([{ two_factor_enabled: true }]);
     expect((await factor("generate-backup-codes", { password }, cookie)).status).toBe(200);
   });
+
+  it("vertrauter Browser: ohne Code bis zum Ablauf, nur für dieses Konto, bis zum neuen Passwort und bis zum Vergessen", async () => {
+    const { totpURI, backupCodes } = await active();
+    const mitWunsch = (code: string, cookie: string, tage: string) =>
+      handleAuth(
+        new Request("http://localhost:3000/api/auth/two-factor/verify-backup-code", {
+          method: "POST",
+          headers: {
+            origin: "http://localhost:3000",
+            "content-type": "application/json",
+            "x-forwarded-for": `127.3.0.${client++}`,
+            "x-openbuch-vertrauen": tage,
+            cookie,
+          },
+          body: JSON.stringify({ code }),
+        }),
+      );
+    // Eine andere Dauer als die angebotenen zählt nicht
+    const ohne = await mitWunsch(backupCodes[0]!, cookieOf((await signIn()).headers), "9999");
+    expect(ohne.status).toBe(200);
+    expect(await database`select 1 from openbuch_vertraute_browser`).toEqual([]);
+
+    const bestaetigt = await mitWunsch(backupCodes[1]!, cookieOf((await signIn()).headers), "30");
+    const cookies = bestaetigt.headers.getSetCookie();
+    const vertraut = cookies.find((cookie) => cookie.startsWith("openbuch_vertraut_"))!;
+    expect(vertraut).toMatch(/; Path=\/; Max-Age=2592000; HttpOnly; SameSite=Lax$/);
+    const kopf = vertraut.split(";")[0]!;
+    const anmelden = (cookie?: string) => request("/sign-in/email", { email, password }, cookie);
+
+    const direkt = await anmelden(kopf);
+    expect(await direkt.json()).not.toHaveProperty("twoFactorRedirect");
+    const sitzung = await session(cookieOf(direkt.headers));
+    expect(sitzung?.session.twoFactorVerified).toBe(true);
+    expect((await database`select method from user_logins order by id desc limit 1`)[0]!.method).toBe("vertrauter-browser");
+    expect(await (await anmelden()).json()).toMatchObject({ twoFactorRedirect: true });
+    expect(await (await anmelden(`${kopf}x`)).json()).toMatchObject({ twoFactorRedirect: true });
+
+    await database`update openbuch_vertraute_browser set ablauf_at = now() - interval '1 second'`;
+    expect(await (await anmelden(kopf)).json()).toMatchObject({ twoFactorRedirect: true });
+    await database`update openbuch_vertraute_browser set ablauf_at = now() + interval '1 day'`;
+    const cookie = cookieOf((await anmelden(kopf)).headers);
+    const gewechselt = await request(
+      "/change-password",
+      { currentPassword: password, newPassword: "ein-anderes-langes-wort", revokeOtherSessions: true },
+      cookie,
+    );
+    expect(gewechselt.status).toBe(200);
+    expect(await database`select 1 from openbuch_vertraute_browser`).toEqual([]);
+    const danach = await request("/sign-in/email", { email, password: "ein-anderes-langes-wort" }, kopf);
+    expect(await danach.json()).toMatchObject({ twoFactorRedirect: true });
+    expect(totpURI).toContain("secret=");
+  });
 });

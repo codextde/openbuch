@@ -14,6 +14,7 @@ import { UploadButton } from "../../components/UploadButton.tsx";
 import { formatDate } from "../../lib/format.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
+import { useRecht } from "../../openbuch/rechte/use-recht.tsx";
 import { belegZumUmsatzFn, eigenbelegZumUmsatzFn } from "../../server/functions/bank-beleg-dazu.ts";
 import { type BankKostenwahl, BankKostenstellenWahl } from "./-bank-kostenstellen.tsx";
 import type { Zuordnung } from "./-bank-zuordnung-zustand.ts";
@@ -29,7 +30,9 @@ export function BelegDazu({ z }: { z: Zuordnung }) {
   const hochladen = useServerFn(belegZumUmsatzFn);
   const [ohneBeleg, setOhneBeleg] = useState(false);
   const { busy: laedt, notice, run } = useAction();
-  if (tx.amount >= 0 || tx.open === 0) return null;
+  const erfasst = useRecht("belege");
+  const bucht = useRecht("buchen");
+  if (tx.amount >= 0 || tx.open === 0 || !erfasst) return null;
 
   const senden = ([file]: File[]) => {
     if (!file) return;
@@ -70,7 +73,7 @@ export function BelegDazu({ z }: { z: Zuordnung }) {
         <UploadButton className="btn btn-sm" accept={BELEG_DATEITYPEN} inputLabel="Belegdatei" disabled={gesperrt} onFiles={senden}>
           {laedt ? "Wird abgelegt …" : "Beleg hochladen"}
         </UploadButton>
-        {tx.open === tx.amount && !detail.privatKonto && (
+        {bucht && tx.open === tx.amount && !detail.privatKonto && (
           <button type="button" className="btn btn-sm" disabled={gesperrt} onClick={() => setOhneBeleg(true)}>
             Kein Beleg …
           </button>

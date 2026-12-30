@@ -1,4 +1,5 @@
 import type { ComponentProps } from "react";
+import { useRecht } from "../../openbuch/rechte/use-recht.tsx";
 import { DatevCard } from "../DatevCard.tsx";
 import { ExporteHinweis } from "../ExportKarten.tsx";
 import { DatevAnpassungCard } from "./DatevAnpassungCard.tsx";
@@ -10,11 +11,12 @@ export function DatevKarten({
   anpassung,
   ...stapel
 }: ComponentProps<typeof DatevCard> & ComponentProps<typeof DatevAnpassungCard> & { archivJahre: number[] }) {
+  const richtetEin = useRecht("einstellungen");
   return (
     <>
       <ExporteHinweis />
       <DatevCard {...stapel} />
-      <DatevAnpassungCard anpassung={anpassung} />
+      {richtetEin && <DatevAnpassungCard anpassung={anpassung} />}
       <DatevVorschlagCard years={archivJahre} aktuellesJahr={stapel.numbers.aktuellesJahr} />
     </>
   );

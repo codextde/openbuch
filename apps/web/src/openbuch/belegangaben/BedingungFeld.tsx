@@ -2,7 +2,7 @@ import type { Belegbedingung } from "@haben/core";
 import { useState } from "react";
 import { Field } from "../../components/Field.tsx";
 import { Select } from "../../components/Select.tsx";
-import { useVertrieb } from "../../lib/use-rolle.tsx";
+import { useRecht } from "../rechte/use-recht.tsx";
 import { zielKurz } from "./kurz.ts";
 import { type Belegvorgaben, ohneStandard } from "./vorgaben.ts";
 import { ZahlungsbedingungDialog } from "./ZahlungsbedingungDialog.tsx";
@@ -32,7 +32,7 @@ export function BedingungFeld({
   disabled?: boolean;
   onChange: (bedingung: Belegbedingung | null) => void;
 }) {
-  const darfAnlegen = !useVertrieb();
+  const darfAnlegen = useRecht("einstellungen");
   const [anlegen, setAnlegen] = useState(false);
   const ausListe =
     value && bedingungen.find((b) => b.id === value.id && zielKurz(b) === zielKurz(value) && b.textDe === value.textDe && b.textEn === value.textEn);

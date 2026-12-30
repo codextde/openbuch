@@ -2,6 +2,7 @@ import { landName, type OssBehandlung } from "@haben/core";
 import { Link, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useAction } from "../../lib/use-action.ts";
+import { useRecht } from "../../openbuch/rechte/use-recht.tsx";
 import { adoptOss, type getOss } from "../../server/functions/oss.ts";
 import { NoticeBanner } from "../NoticeBanner.tsx";
 
@@ -13,6 +14,8 @@ const KNOPF: Record<OssBehandlung, string> = { oss_ware: "Als Ware umstellen", o
 export function OssUnpassendListe({ eintraege }: { eintraege: readonly Eintrag[] }) {
   const router = useRouter();
   const umstellen = useServerFn(adoptOss);
+  // Eine Vorlage ändert, wer sie auch speichern darf
+  const darfUmstellen = useRecht("festschreiben");
   const { busy, notice, run } = useAction();
   if (eintraege.length === 0 && !notice) return null;
   const uebernehmen = (eintrag: Eintrag, treatment: OssBehandlung) =>
@@ -41,7 +44,7 @@ export function OssUnpassendListe({ eintraege }: { eintraege: readonly Eintrag[]
                 <span className="muted">{e.kunde}</span>
               </span>
               <span className="small">{e.problem}.</span>
-              {e.uebernahme.length > 0 && (
+              {darfUmstellen && e.uebernahme.length > 0 && (
                 <span style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                   {e.uebernahme.map((ziel) => (
                     <button key={ziel} type="button" className="btn" disabled={busy} onClick={() => void uebernehmen(e, ziel)}>

@@ -9,6 +9,7 @@ import { useGewstAngaben } from "./-gewst-angaben.tsx";
 import { Werteblatt } from "./-gewst-werteblatt.tsx";
 import { saveBase64File } from "../../../lib/download.ts";
 import { getGbrGewstCsv, saveGbrGewerbesteuerFn } from "../../../server/functions/gbr.ts";
+import { useIstInhaber } from "../../../openbuch/rechte/use-recht.tsx";
 
 type Daten = NonNullable<Data["gbrGewerbesteuer"]>;
 
@@ -30,6 +31,7 @@ export function GbrGewerbesteuer({ data, daten }: { data: Data; daten: Daten }) 
   });
   const downloaden = useServerFn(getGbrGewstCsv);
   const { busy, notice, run } = useAction();
+  const inhaber = useIstInhaber();
   return (
     <section className="card jump-target" id="gewerbesteuer" aria-labelledby="gbr-gewst-heading" style={{ gap: 12 }}>
       <h2 id="gbr-gewst-heading" style={{ margin: 0 }}>
@@ -40,9 +42,9 @@ export function GbrGewerbesteuer({ data, daten }: { data: Data; daten: Daten }) 
         Sonderbetrieb, Kürzungen und Gewerbeverlust wie eingetragen, Freibetrag 24.500 € für Personengesellschaften. Zinsen und Miete, die die GbR einem
         Gesellschafter zahlt, zählen nicht dazu, wenn du sie im Sonderbetrieb als Sondervergütung erfasst hast.
       </p>
-      {eingabe}
+      {inhaber && eingabe}
       {daten.steuer && <Werteblatt vorschlag={!daten.gespeichert} year={year} s={daten.steuer} hebesatz={daten.angaben?.hebesatz} />}
-      {daten.steuer && (
+      {inhaber && daten.steuer && (
         <div className="actions">
           <button
             type="button"

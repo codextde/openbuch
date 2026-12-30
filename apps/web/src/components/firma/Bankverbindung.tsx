@@ -1,4 +1,5 @@
 import type { loadCompany } from "../../server/modules/stammdaten/index.ts";
+import { useIstInhaber } from "../../openbuch/rechte/use-recht.tsx";
 import { Field } from "../Field.tsx";
 import { IbanInput } from "../IbanInput.tsx";
 
@@ -15,13 +16,16 @@ export function Bankverbindung({
   onIban: (iban: string) => void;
   error: (name: "iban") => string | undefined;
 }) {
+  const readOnly = !useIstInhaber();
   return (
     <section className="form-section" aria-labelledby="company-bank">
       <h3 id="company-bank">Bankverbindung</h3>
+      {readOnly && <p className="field-hint">Bankverbindung, Gläubiger-ID und Zahlungslink ändert nur ein Inhaber.</p>}
       <Field label="IBAN" error={error("iban")}>
         {(control) => (
           <IbanInput
             {...control}
+            readOnly={readOnly}
             name="iban"
             value={iban}
             onChange={onIban}
@@ -41,12 +45,16 @@ export function Bankverbindung({
           </>
         }
       >
-        {(control) => <input {...control} name="kontoinhaber" defaultValue={company.kontoinhaber} maxLength={70} placeholder={company.name} />}
+        {(control) => (
+          <input {...control} readOnly={readOnly} name="kontoinhaber" defaultValue={company.kontoinhaber} maxLength={70} placeholder={company.name} />
+        )}
       </Field>
       <div className="form-row cols-2">
-        <Field label="Bank">{(control) => <input {...control} name="bank" defaultValue={company.bank} />}</Field>
+        <Field label="Bank">{(control) => <input {...control} readOnly={readOnly} name="bank" defaultValue={company.bank} />}</Field>
         <Field label="BIC">
-          {(control) => <input {...control} name="bic" defaultValue={company.bic} className="mono" spellCheck={false} autoCapitalize="off" />}
+          {(control) => (
+            <input {...control} readOnly={readOnly} name="bic" defaultValue={company.bic} className="mono" spellCheck={false} autoCapitalize="off" />
+          )}
         </Field>
       </div>
       <Field
@@ -61,6 +69,7 @@ export function Bankverbindung({
         {(control) => (
           <input
             {...control}
+            readOnly={readOnly}
             name="glaeubigerId"
             defaultValue={company.glaeubigerId}
             placeholder="DE98ZZZ09999999999"

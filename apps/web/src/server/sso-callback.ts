@@ -5,6 +5,7 @@ import type { Rolle } from "../lib/rollen.ts";
 import { authTransaction, callbackProof, rejectCallback, type SsoProof } from "./auth-transaction.ts";
 import { withActor } from "./db/actor.ts";
 import { schema, type Tx } from "./db/index.ts";
+import { setzeSsoRechte } from "./rechte/schreiben.ts";
 
 /*
  * Datenbankseite eines SSO-Callbacks: Einrichtung festhalten, Rolle bestätigen, Sitzungen widerrufen. Läuft in der
@@ -62,6 +63,7 @@ export async function confirmSsoSession(userId: string) {
     .insert(schema.ssoRoles)
     .values({ userId, issuer: proof.issuer, role: proof.role, confirmedAt: proof.checkedAt })
     .onConflictDoUpdate({ target: [schema.ssoRoles.userId, schema.ssoRoles.issuer], set: { role: proof.role, confirmedAt: proof.checkedAt } });
+  await setzeSsoRechte(tx, userId, proof.role, proof.rechte ?? {});
   if (proof.role !== "inhaber") await disableResponsibleTokens(tx, userId, "system:oidc");
   if (previous && previous.role !== proof.role) await tx.delete(schema.session).where(eq(schema.session.userId, userId));
   // Die Firmen gelten für alle Sitzungen der Person, sonst stünde eine entzogene weiter an den älteren (#3918)

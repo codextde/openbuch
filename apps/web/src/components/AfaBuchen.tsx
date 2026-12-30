@@ -5,6 +5,7 @@ import { afaBuchenTexte, type AfaBuchenStand } from "../lib/offene-afa.ts";
 import { useAction } from "../lib/use-action.ts";
 import { bookDepreciationFn } from "../server/functions/assets.ts";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
+import { useRecht } from "../openbuch/rechte/use-recht.tsx";
 
 /**
  * „AfA … buchen“ mit seiner Rückfrage, auf Anlagen und am Fehler der Anlage EÜR (#2884): eine Rückfrage für beide Wege,
@@ -19,6 +20,7 @@ export function useAfaBuchen(stand: AfaBuchenStand, { person, zuDenAnlagen = fal
   const { busy, notice, setNotice, run } = useAction();
   const { was, titel, facts } = afaBuchenTexte(stand);
   const { jahr } = stand;
+  const moeglich = useRecht("anlagen") && stand.buchbar;
 
   const buchen = () => {
     void run(async () => {
@@ -34,7 +36,7 @@ export function useAfaBuchen(stand: AfaBuchenStand, { person, zuDenAnlagen = fal
     </ConfirmDialog>
   );
 
-  return { titel, busy, notice, oeffnen: () => setOffen(true), rueckfrage };
+  return { moeglich, titel, busy, notice, oeffnen: () => setOffen(true), rueckfrage };
 }
 
 /** Die Folgen des Buchens als Absätze einer Rückfrage, auch beim Jahresabschluss, der die AfA mitbucht (#3545) */
