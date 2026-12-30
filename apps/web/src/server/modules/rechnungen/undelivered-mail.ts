@@ -2,6 +2,7 @@ import { and, eq, inArray, isNotNull, isNull, notExists, or, sql } from "drizzle
 import { alias } from "drizzle-orm/pg-core";
 import { withActor } from "../../db/actor.ts";
 import { db, schema } from "../../db/index.ts";
+import { dunningWithdrawals } from "../../db/openbuch/mahnen.ts";
 import { documentOf, type MailDocument } from "./scheduled-mail.ts";
 
 /*
@@ -23,7 +24,8 @@ const subjectOf = (log: typeof mailLog | typeof later) =>
  * Er liegt im eigenen Postfach. `least`, falls die Uhr des Mailservers vorgeht; `greatest`, weil ein schneller Bericht vor dem
  * Protokolleintrag der eigenen Mail ankommen kann und sie sonst selbst als erneuter Versand gälte.
  *
- * Erledigt ist der Hinweis auch, wenn der Beleg nicht mehr hinausgeht: Das Angebot ist ersetzt oder beantwortet, die Rechnung storniert.
+ * Erledigt ist der Hinweis auch, wenn der Beleg nicht mehr hinausgeht: Das Angebot ist ersetzt oder beantwortet, die Rechnung storniert,
+ * die Mahnung zurückgenommen.
  * Anders als beim geplanten Versand (dropReason) bleibt er nach einer Korrektur stehen, denn zu ihr braucht der Kunde auch das Original.
  */
 const isOpen = () =>
@@ -41,6 +43,7 @@ const isOpen = () =>
         .from(storno)
         .where(and(eq(storno.correctsId, mailLog.invoiceId), eq(storno.kind, "storno"), eq(storno.status, "final"))),
     ),
+    notExists(db.select({ id: dunningWithdrawals.id }).from(dunningWithdrawals).where(eq(dunningWithdrawals.id, mailLog.dunningId))),
     notExists(
       db
         .select({ id: later.id })

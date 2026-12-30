@@ -63,17 +63,14 @@ function failedRecipients(mail: Pick<typeof mailLog.$inferSelect, "recipient" | 
 
 /** Hält fest, welche Empfänger der Bericht betrifft; einer zu einer fremden Mail ändert nichts. Liefert die Zahl neuer Hinweise */
 async function record(tx: Tx, { messageId, failed }: DeliveryReport, reportedAt: Date): Promise<number> {
-  const [mail] = await tx
+  // Mehrere Mahnungen in einer E-Mail (openbuch/sammelmahnung.ts) stehen je in einer Zeile mit derselben Message-ID
+  const mails = await tx
     .select({ id: mailLog.id, recipient: mailLog.recipient, cc: mailLog.cc, bcc: mailLog.bcc })
     .from(mailLog)
     .where(and(eq(mailLog.messageId, messageId), inArray(mailLog.kind, ["rechnung", "mahnung", "ratenzahlung", "angebot", "nachfassen"])));
-  const recipients = mail ? failedRecipients(mail, failed) : [];
-  if (!mail || recipients.length === 0) return 0;
-  const added = await tx
-    .insert(mailBounces)
-    .values(recipients.map((recipient) => ({ mailLogId: mail.id, recipient, reportedAt })))
-    .onConflictDoNothing()
-    .returning({ id: mailBounces.id });
+  const bounces = mails.flatMap((mail) => failedRecipients(mail, failed).map((recipient) => ({ mailLogId: mail.id, recipient, reportedAt })));
+  if (bounces.length === 0) return 0;
+  const added = await tx.insert(mailBounces).values(bounces).onConflictDoNothing().returning({ id: mailBounces.id });
   return added.length;
 }
 

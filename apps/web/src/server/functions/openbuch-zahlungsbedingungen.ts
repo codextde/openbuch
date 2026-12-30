@@ -9,6 +9,7 @@ import {
   firmenPreisart,
   keineFremdeIban,
   kontakteJeBedingung,
+  kundenMahnplan,
   listZahlungsbedingungen,
   setzeFirmenPreisart,
   setzeStandardbedingung,
@@ -38,8 +39,8 @@ export const getKontaktBelegvorgaben = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator((id: string | null) => (id === null ? null : detailId(id)))
   .handler(async ({ data }) => {
-    const { kunden, ...firma } = await belegvorgaben();
-    return { ...firma, kunde: (data && kunden[data]) || null };
+    const [{ kunden, ...firma }, plan] = await Promise.all([belegvorgaben(), data ? kundenMahnplan(data) : null]);
+    return { ...firma, kunde: (data && kunden[data]) || null, mahnplan: data ? { contactId: data, plan } : null };
   });
 
 export const saveZahlungsbedingung = createServerFn({ method: "POST" })

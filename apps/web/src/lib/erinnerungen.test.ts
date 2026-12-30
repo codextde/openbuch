@@ -1,9 +1,28 @@
+import { jeMahnmail } from "@haben/core";
 import { describe, expect, it, vi } from "vitest";
-import { bestaetigung, type Erinnerung, erinnerungenFreigeben, erinnerungenText, wartendText } from "./erinnerungen.ts";
+import { bestaetigung, type Erinnerung, erinnerungenFreigeben, erinnerungenText, gemeinsameFrist, wartendText, zeilenHinweise } from "./erinnerungen.ts";
 
-const erinnerung = (n: number) =>
-  ({ id: `r${n}`, number: `2026-00${n}`, customer: `Kunde ${n}`, dueDate: "2026-10-01", open: n * 10_000, empfaenger: `k${n}@example.com` }) as Erinnerung;
-const auswahl = [1, 2, 3, 4, 5, 6, 7].map(erinnerung);
+const erinnerung = (n: number, werte: Partial<Erinnerung> = {}): Erinnerung => ({
+  id: `r${n}`,
+  number: `2026-00${n}`,
+  customer: `Kunde ${n}`,
+  dueDate: "2026-10-01",
+  open: n * 10_000,
+  empfaenger: `k${n}@example.com`,
+  level: 1,
+  fee: 0,
+  flatFee: 0,
+  interest: 0,
+  total: n * 10_000,
+  frist: 10,
+  fristBis: null,
+  gruppe: `k${n}`,
+  automatisch: false,
+  hinweise: [],
+  pruefen: false,
+  ...werte,
+});
+const auswahl = [1, 2, 3, 4, 5, 6, 7].map((n) => erinnerung(n));
 const steuerung = { weiter: () => true, fortschritt: () => {} };
 const gesendet = (id: string) => ({ id, nummer: id, fehler: null, versand: { status: "gesendet" as const } });
 
@@ -42,7 +61,7 @@ describe("Zahlungserinnerungen freigeben (#4064)", () => {
       gelungen: true,
     });
     expect(aufruf.mock.calls.map(([teil]) => teil.length)).toEqual([5, 2]);
-    expect(aufruf.mock.calls[0]![0][0]).toEqual({ id: "r1", open: 10_000, empfaenger: "k1@example.com" });
+    expect(aufruf.mock.calls[0]![0][0]).toEqual({ id: "r1", open: 10_000, empfaenger: "k1@example.com", level: 1, total: 10_000 });
   });
 
   it("nennt, was nicht hinausging, mit seinem Grund", async () => {
@@ -69,5 +88,40 @@ describe("Zahlungserinnerungen freigeben (#4064)", () => {
     const ende = await erinnerungenFreigeben(auswahl, aufruf, steuerung);
     expect(ende.gelungen).toBe(false);
     expect(ende.meldung).toMatch(/^Abgebrochen: .*Bestätigt ist bis dahin: 5 Zahlungserinnerungen gesendet\./);
+  });
+
+  describe("mit Mahnungen höherer Stufen", () => {
+    const mahnung = erinnerung(2, { level: 2, flatFee: 4_000, interest: 234, total: 24_234, frist: 14 });
+    const text = (werte: string[]) => werte.map((t) => t.replaceAll("\u00a0", " "));
+
+    it("heißen sie zusammen Mahnungen, und die Rückfrage nennt Kosten und Summe", () => {
+      expect([erinnerungenText(1, true), erinnerungenText(2, true)]).toEqual(["Eine Mahnung", "2 Mahnungen"]);
+      expect(wartendText({ bereit: 1, nichtGesendet: 0, angehalten: 0, mahnungen: true })).toBe("Mahnungen: 1 wartet auf deine Freigabe.");
+      const beide = [erinnerung(1), mahnung];
+      expect(gemeinsameFrist(beide)).toBeNull();
+      expect(text(bestaetigung(beide, gemeinsameFrist(beide)).map((f) => `${f.label}: ${f.value}`))).toEqual([
+        "Zahlungsfrist: je Stufe",
+        "Kosten und Zinsen: 42,34 €",
+        "Verlangter Betrag: 342,34 €",
+      ]);
+    });
+
+    it("steht unter der Zeile, was die Stufe kostet, was mit in die E-Mail geht und was von selbst geht", () => {
+      expect(zeilenHinweise(erinnerung(1), auswahl)).toEqual([]);
+      const zusammen = [mahnung, erinnerung(3, { gruppe: "k2", automatisch: true })];
+      expect(text(zeilenHinweise(zusammen[0]!, zusammen))).toEqual(["Offen 200,00 €, Pauschale 40,00 €, Zinsen 2,34 €", "In einer E-Mail mit 2026-003"]);
+      expect(zeilenHinweise(zusammen[1]!, zusammen)).toEqual(["In einer E-Mail mit 2026-002", "Geht beim nächsten Lauf von selbst hinaus"]);
+    });
+
+    it("trennt nie, was in eine E-Mail gehört", async () => {
+      const gemischt = [erinnerung(1), erinnerung(2), ...[3, 4, 5, 6].map((n) => erinnerung(n, { gruppe: "gross" })), erinnerung(7)];
+      const aufruf = vi.fn(async (teil: { id: string }[]) => teil.map((e) => gesendet(e.id)));
+      expect((await erinnerungenFreigeben(gemischt, aufruf, steuerung)).gelungen).toBe(true);
+      expect(aufruf.mock.calls.map(([teil]) => teil.map((e) => e.id))).toEqual([
+        ["r1", "r2"],
+        ["r3", "r4", "r5", "r6", "r7"],
+      ]);
+      expect(jeMahnmail(Array.from({ length: 12 }, (_, i) => erinnerung(i, { gruppe: "g" }))).map((m) => m.length)).toEqual([10, 2]);
+    });
   });
 });

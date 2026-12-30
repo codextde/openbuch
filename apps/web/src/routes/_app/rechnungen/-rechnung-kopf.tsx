@@ -4,7 +4,10 @@ import { Icon } from "../../../components/Icon.tsx";
 import { InvoiceCopyButton } from "../../../components/InvoiceCopyButton.tsx";
 import { InvoiceReplacementNotice } from "../../../components/InvoiceReplacementNotice.tsx";
 import { InvoiceStatus } from "../../../components/InvoiceStatus.tsx";
+import { MoreActionsMenu } from "../../../components/MoreActionsMenu.tsx";
 import { TeilenKnopf } from "../../../components/Teilen.tsx";
+import { alsSerie } from "../../../openbuch/serien/menuepunkt.ts";
+import { useBereichAktiv } from "../../../lib/use-bereich.ts";
 import { rechnungsdateien } from "../../../lib/teilen.ts";
 import { type Detail, titleOf } from "./-rechnung-daten.ts";
 
@@ -21,6 +24,8 @@ export function RechnungKopf({
   cancelled: Detail["correctedBy"][number] | undefined;
 }) {
   const { invoice } = data;
+  const schreiben = useBereichAktiv("rechnungserstellung");
+  const serie = alsSerie(invoice);
   return (
     <>
       <div className="page-head">
@@ -47,6 +52,7 @@ export function RechnungKopf({
           )}
           <TeilenKnopf pfade={rechnungsdateien(invoice)} />
           {inhaber && <InvoiceCopyButton invoice={invoice} action={action} />}
+          {schreiben && serie.length > 0 && <MoreActionsMenu items={serie} />}
         </div>
       </div>
 

@@ -74,15 +74,22 @@ describe.skipIf(!testDatabaseUrl)("Zahlungen in der Zeitleiste (Postgres)", () =
         await sql`insert into openbuch_ueberweisungen (art, status, empfaenger, iban, betrag, zweck, contact_id, created_by, created_at)
           values ('frei', 'erzeugt', 'Nordwerk', 'DE02120300000000202051', 5000, 'Kaution', ${kontakt}, ${LENA}, ${KONTO.tag}) returning id`
       )[0]!.id;
-      const posten = (referenz: string, art: string, betrag: number, zweck: string, ziel: { beleg?: string; frei?: string } = {}) =>
-        sql`insert into openbuch_ueberweisung_posten (transfer_id, end_to_end_id, art, ausfuehrung, betrag, empfaenger, iban, zweck, document_id, ueberweisung_id)
-          values (${datei}, ${referenz}, ${art}, '2026-12-04', ${betrag}, 'Nordwerk', 'DE02120300000000202051', ${zweck}, ${ziel.beleg ?? null}, ${ziel.frei ?? null})`;
+      const posten = (referenz: string, art: string, betrag: number, zweck: string, ziel: { beleg?: string; frei?: string; lohn?: boolean } = {}) =>
+        sql`insert into openbuch_ueberweisung_posten (transfer_id, end_to_end_id, art, ausfuehrung, betrag, empfaenger, iban, zweck, document_id, ueberweisung_id, lohn)
+          values (${datei}, ${referenz}, ${art}, '2026-12-04', ${betrag}, 'Nordwerk', 'DE02120300000000202051', ${zweck}, ${ziel.beleg ?? null}, ${ziel.frei ?? null}, ${ziel.lohn ?? false})`;
       await posten("HABEN-00000000000000A1", "beleg", 11_900, "LI-7", { beleg });
       await posten("HABEN-00000000000000A2", "frei", 5_000, "Kaution", { frei });
       // Lohn gehört auch dann nicht hierher, wenn er am selben Beleg hinge
       await posten("HABEN-00000000000000A3", "lohn", 320_000, "Lohn Dezember", { beleg });
       await sql`insert into openbuch_ueberweisungen (art, empfaenger, iban, betrag, zweck, faellig, contact_id, created_by, created_at)
         values ('frei', 'Nordwerk', 'DE02120300000000202051', 7000, 'Miete Januar', '2027-01-05', ${kontakt}, ${LENA}, '2026-12-02T09:00:00Z')`;
+      // Auch freie Überweisungen, die zum Lohn gehören, nicht
+      const vorschuss = (
+        await sql`insert into openbuch_ueberweisungen (art, status, empfaenger, iban, betrag, zweck, lohn, contact_id, created_by)
+          values ('frei', 'erzeugt', 'Nordwerk', 'DE02120300000000202051', 30000, 'Vorschuss', true, ${kontakt}, ${LENA}),
+            ('frei', 'vorbereitet', 'Nordwerk', 'DE02120300000000202051', 30000, 'Vorschuss', true, ${kontakt}, ${LENA}) returning id`
+      )[0]!.id;
+      await posten("HABEN-00000000000000A4", "frei", 30_000, "Vorschuss", { frei: vorschuss, lohn: true });
       return beleg;
     }
 

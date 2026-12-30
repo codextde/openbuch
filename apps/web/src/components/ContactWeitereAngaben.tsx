@@ -11,6 +11,7 @@ import { Field } from "./Field.tsx";
 import { KontaktReferenzFelder } from "./KontaktReferenzFelder.tsx";
 import { Select } from "./Select.tsx";
 import { KontaktBelegvorgaben, type KontaktBelegvorgabenDaten } from "../openbuch/belegangaben/KontaktBelegvorgaben.tsx";
+import { KontaktMahnplan } from "../openbuch/mahnen/KontaktMahnplan.tsx";
 import { parseSkontoRows, SkontoFields, type SkontoRow, toSkontoRows } from "./SkontoFields.tsx";
 import { ContactPersonenkonten, type PersonenkontenStand, personenkontenKurz, personenkontoEingaben } from "./ContactPersonenkonten.tsx";
 import { ContactZahlungserinnerung } from "./ContactZahlungserinnerung.tsx";
@@ -293,6 +294,7 @@ export function ContactWeitereAngaben({
         />
         <MarkenprofilVorgabeFeld markenprofile={markenprofile} value={letterheadProfileId} onChange={gemeldet(setLetterheadProfileId, melden)} />
         {istKunde && <ContactZahlungserinnerung value={erinnerungen} onChange={setErinnerungen} />}
+        {istKunde && belegvorgaben?.mahnplan && <KontaktMahnplan {...belegvorgaben.mahnplan} />}
         {istLieferant && <ContactERechnung value={vermerk} onChange={setVermerk} />}
       </WeitereAngaben>
       {/* Außerhalb des Bereichs, damit der Hinweis nach dem Speichern auch zugeklappt da steht */}

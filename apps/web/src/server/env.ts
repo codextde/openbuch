@@ -41,8 +41,7 @@ const pflicht = (name: string, compose?: string) => ({
 });
 
 const apiAdresseOderLeer = z.union([z.literal(""), z.string().url()]).optional();
-// Andere Anbieteradressen für nachgebaute Dienste in Tests.
-const testAdresse = z.string().url().optional().meta({ intern: true });
+const testAdresse = z.string().url().optional().meta({ intern: true }); // Andere Anbieteradressen für nachgebaute Dienste in Tests
 const testAdresseOderLeer = apiAdresseOderLeer.meta({ intern: true });
 const leseHinweis = z.string().trim().max(500).optional();
 const schalter = z
@@ -249,6 +248,7 @@ export const envSchema = z
       description: "Schlüssel des Testmodus von Stripe annehmen, nur für Entwicklungsumgebungen. Nie in einer Instanz mit echten Büchern setzen.",
     }),
     AMAZON_SP_API_URL: testAdresse,
+    MAILPOSTFACH_URL: testAdresse,
     AMAZON_LWA_TOKEN_URL: testAdresse,
     HABEN_FIRMEN: z.string().optional().meta({
       ebene: "instanz",

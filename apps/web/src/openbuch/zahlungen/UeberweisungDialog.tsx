@@ -12,6 +12,7 @@ import { errorMessage } from "../../lib/format.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
 import { getKontaktZahlungsziele, getZahlungsformular, pruefeZahlungszielFn, speichereFreieUeberweisungFn } from "../../server/functions/zahlungen.ts";
+import { useRecht } from "../rechte/use-recht.tsx";
 import { bankZurIban, brauchtBic } from "./art.ts";
 
 /** Was im Formular steht; Betrag als Text */
@@ -25,6 +26,8 @@ export interface UeberweisungEingabe {
   faellig: string;
   zweck: string;
   notiz: string;
+  /** Gehört zum Lohn: sieht nur, wer das Recht dazu hat */
+  lohn: boolean;
 }
 
 export const LEERE_UEBERWEISUNG: UeberweisungEingabe = {
@@ -37,6 +40,7 @@ export const LEERE_UEBERWEISUNG: UeberweisungEingabe = {
   faellig: "",
   zweck: "",
   notiz: "",
+  lohn: false,
 };
 
 /** Fehler je Feld, dieselben Regeln wie `freieUeberweisungSchema` am Server */
@@ -77,6 +81,7 @@ export function UeberweisungDialog({
   const [merken, setMerken] = useState(false);
   const { form, error, check } = useSubmitCheck(ueberweisungFehler(eingabe));
   const warnung = useZielwarnung(eingabe);
+  const siehtLohn = useRecht("lohn", "lesen");
   const setze = (teil: Partial<UeberweisungEingabe>) => setEingabe((bisher) => ({ ...bisher, ...teil }));
   const unbekannt =
     eingabe.contactId !== "" && ibanProblem(eingabe.iban) === null && eingabe.iban !== "" && !ziele.some((z) => z.iban === compactIban(eingabe.iban));
@@ -170,6 +175,17 @@ export function UeberweisungDialog({
         <Field label="Notiz (optional)" hint="Nur für dich, steht nicht auf der Überweisung">
           {(control) => <input {...control} maxLength={500} autoComplete="off" value={eingabe.notiz} onChange={(e) => setze({ notiz: e.target.value })} />}
         </Field>
+        {siehtLohn && (
+          <label className="checkbox">
+            <input type="checkbox" checked={eingabe.lohn} onChange={(e) => setze({ lohn: e.target.checked })} />
+            <span>
+              Gehört zum Lohn
+              <span className="field-hint" style={{ display: "block" }}>
+                Nur wer das Recht „Lohn“ hat, sieht diese Überweisung. Geht sie auf das Konto einer angestellten Person, gilt das immer.
+              </span>
+            </span>
+          </label>
+        )}
         <NoticeBanner notice={notice} />
         <div className="actions">
           <button type="button" className="btn" onClick={onClose} disabled={busy}>

@@ -44,7 +44,7 @@ interface VerlaufZeileProps {
 
 /** Ein Eintrag: Symbol, was war, wann und von wem; rechts Betrag und Status, am Ende das Menü */
 export function VerlaufZeile({ eintrag, ich, onAktion }: VerlaufZeileProps) {
-  const { art, titel, detail, text, person, betrag, status, tags, tag, zeit, kommentare, geaendert } = eintrag;
+  const { art, titel, detail, text, person, betrag, status, tags, tag, zeit, dateien, kommentare, geaendert } = eintrag;
   const wann = MIT_UHRZEIT.has(art) ? `${formatDate(tag)}, ${formatTime(zeit)}` : formatDate(tag);
   const punkte = menue(eintrag, { ich, notizen: useRecht("kontakte"), inhaber: useIstInhaber() }, onAktion);
   return (
@@ -69,6 +69,14 @@ export function VerlaufZeile({ eintrag, ich, onAktion }: VerlaufZeileProps) {
             </button>
           )}
         </p>
+        {dateien.length > 0 && (
+          <ul className="zeitleiste-dateien small" aria-label="Anhänge">
+            {dateien.map(({ name, pfad }, i) => (
+              // Zwei Anhänge können gleich heißen
+              <li key={`${i}:${name}`}>{pfad ? <NewTabLink href={pfad}>{name}</NewTabLink> : <span className="muted">{name}</span>}</li>
+            ))}
+          </ul>
+        )}
         <TagList tags={tags} />
       </div>
       {(betrag || status) && (

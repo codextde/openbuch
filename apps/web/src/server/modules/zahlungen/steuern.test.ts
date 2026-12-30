@@ -137,6 +137,65 @@ describe.skipIf(!testDatabaseUrl)("Steuern per Überweisung (Postgres)", () => {
     expect(zeile).toMatchObject({ key: "steuer:svz:2027", betrag: 80_000, faellig: "2027-02-10", zweck: "198/113/10010 USt-Sondervorauszahlung 2027" });
   });
 
+  const gezahlt = async (betrag: number, tag: string, wozu: object) => {
+    await sql`insert into bank_imports (bank_account_id, filename, sha256, format, added, skipped)
+      select ${konto.id}, 'umsaetze.csv', 'steuern', 'csv', 0, 0 where not exists (select 1 from bank_imports)`;
+    const [t] =
+      await sql`insert into bank_transactions (bank_account_id, import_id, booking_date, amount, counterparty_name, counterparty_iban, purpose, dedup_hash)
+      values (${konto.id}, (select id from bank_imports), ${tag}, ${-betrag}, 'Finanzamt', ${FINANZAMT}, '', ${crypto.randomUUID()}) returning id`;
+    await bank.allocate(actor, { ...wozu, transactionId: t!.id, amount: -betrag } as never);
+    return t!.id as string;
+  };
+  const aufheben = async (umsatz: string, tag: string) => {
+    const [a] = await sql`select id from allocations where transaction_id = ${umsatz}`;
+    await bank.reverseAllocation(actor, a!.id, tag);
+  };
+  const est = (jahr = 2026) => ({ kind: "steuer", steuer: { art: "est", jahr, posten: "steuer" } });
+
+  it("bietet nach einer Teilzahlung einer Vorauszahlung den Rest an, nie mehr", async () => {
+    await weg({ steuer: "est", betrag: 120_000, soli: 6_600 });
+    const am = new Date("2026-12-01T08:00:00Z");
+    const rest = async () => (await zeilen(am)).map((z) => [z.key, z.betrag, z.hinweise.map((h) => h.text)]);
+    const key = "steuer:est:2026-12-10";
+    expect(await rest()).toEqual([[key, 126_600, []]]);
+    await gezahlt(40_000, "2026-11-20", est());
+    expect(await rest()).toEqual([[key, 86_600, [expect.stringMatching(/^400,00\s€ sind schon gezahlt, hier steht der Rest$/)]]]);
+    // Wer die Liste noch mit dem ganzen Betrag offen hat, überweist nichts
+    const auswahl = (betrag: number) =>
+      zahlungen.auswahlSchema.parse({ bankAccountId: konto.id, executionDate: "2026-12-01", items: [{ key, iban: FINANZAMT, betrag }] });
+    await expect(zahlungen.ueberweisungsdateiErzeugen(actor, auswahl(126_600), am)).rejects.toThrow(/Der Betrag ist jetzt 866,00\s€ statt 1\.266,00\s€/);
+    const zweite = await gezahlt(6_600, "2026-11-25", { kind: "steuer", steuer: { art: "soli", jahr: 2026, posten: "steuer" } });
+    expect((await rest())[0]![1]).toBe(80_000);
+    await aufheben(zweite, "2026-11-25");
+    expect((await rest())[0]![1]).toBe(86_600);
+    await zahlungen.ueberweisungsdateiErzeugen(actor, auswahl(86_600), am);
+    expect(await rest()).toEqual([]);
+  });
+
+  it("zählt zum Termin, was für ihn gezahlt ist: auch im neuen Jahr, nicht die Zahlung für den vorigen Termin", async () => {
+    await weg({ steuer: "est", betrag: 120_000 });
+    // September verspätet, Dezember im Januar
+    await gezahlt(120_000, "2026-10-20", est());
+    const januar = new Date("2027-01-08T08:00:00Z");
+    expect((await zeilen(januar)).map((z) => z.betrag)).toEqual([120_000]);
+    await gezahlt(50_000, "2027-01-05", est());
+    expect((await zeilen(januar)).map((z) => z.betrag)).toEqual([70_000]);
+    await gezahlt(70_000, "2027-01-07", est());
+    expect(await zeilen(januar)).toEqual([]);
+  });
+
+  it("bietet nach einer Teilzahlung der Sondervorauszahlung den Rest an", async () => {
+    await sql`insert into vat_extensions (year, active, sondervorauszahlung) values (2027, true, 80_000)`;
+    await weg({});
+    const januar = new Date("2027-01-20T08:00:00Z");
+    const umsatz = await gezahlt(30_000, "2027-01-15", { kind: "sondervorauszahlung" });
+    expect((await zeilen(januar)).map((z) => [z.betrag, z.hinweise[0]?.text])).toEqual([[50_000, expect.stringContaining("sind schon gezahlt")]]);
+    await gezahlt(50_000, "2027-01-18", { kind: "sondervorauszahlung" });
+    expect(await zeilen(januar)).toEqual([]);
+    await aufheben(umsatz, "2027-01-15");
+    expect((await zeilen(januar)).map((z) => z.betrag)).toEqual([30_000]);
+  });
+
   it("nimmt Überweisung nur mit Konto und Steuernummer an und zeigt Vorgaben aus den Firmendaten", async () => {
     expect(zahlungen.steuerwegSchema.safeParse({ steuer: "ust", ueberweisung: true, ab: "2026-10-01" }).success).toBe(false);
     expect(zahlungen.steuerwegSchema.safeParse({ steuer: "ust", ueberweisung: false, ab: "2026-10-01" }).success).toBe(true);

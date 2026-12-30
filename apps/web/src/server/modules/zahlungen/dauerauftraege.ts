@@ -1,17 +1,20 @@
-import { isValidIban, pain001 } from "@haben/core";
+import { addDays, isValidIban, pain001 } from "@haben/core";
 import { type Dauerauftragsplan, fintsDauerauftraege, type FintsZahlungssitzung, zahlungBeenden } from "@haben/import";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { db, schema } from "../../db/index.ts";
 import { type Dauerauftragsangaben, zahlungsauftraege } from "../../db/openbuch/zahlungsauftraege.ts";
+import { sichtDerAnfrage } from "../../rechte/sicht.ts";
 import { today } from "../../today.ts";
 import { auftraggeber, newId, zahlungszugang } from "../bank/index.ts";
 import { artPruefen, schonAngelegt, sendenErlaubt, zweitePersonNoetig } from "./auftrag-anlegen.ts";
 import { schrittSchreiben } from "./auftrag-stand.ts";
-import { type Dialoglauf, dialogBeginnen, nichtGesendet, tanSchritt } from "./bankdialog.ts";
+import { type Dialoglauf, dialogBeginnen, nichtGesendet, solangeVerbunden, tanSchritt } from "./bankdialog.ts";
 import { dauerauftraegeMerken, type Dauerauftragszeile, geholteDauerauftraege } from "./dauerauftrag-liste.ts";
 import { betragSchema, zahlungszielSchema } from "./eingabe.ts";
+import { siehtNachLohnAus } from "./lohn-erkennen.ts";
+import { GLEICHE_TAGE, schonBezahlt } from "./schon-bezahlt.ts";
 import { gesperrteIbans, sperrText } from "./sperrliste.ts";
 import { ZahlungError } from "./zahlung-error.ts";
 import type { Zahlungsschritt } from "./zahlungsschritt.ts";
@@ -90,8 +93,11 @@ export async function dauerauftragEinrichten(actor: string, eingabe: z.output<ty
     batchBooking: null,
   });
   if (!datei.ok) throw new ZahlungError(datei.problems.join(" "));
-  const hinweise = (await zielhinweise([{ key: "", art: "frei", empfaenger, iban, contactId: null }], now)).get("") ?? [];
-  const dauerauftrag = { empfaenger, iban, zweck, plan: dauerauftragsplan(ab, bis, rhythmus), pain: datei.xml, hinweise };
+  const ziel = { key: "", art: "frei" as const, empfaenger, iban, betrag, zweck, contactId: null, seit: addDays(today(now), -GLEICHE_TAGE) };
+  const [zuIban, spuren] = await Promise.all([zielhinweise([ziel], now), schonBezahlt([ziel], now)]);
+  const hinweise = [...(zuIban.get("") ?? []), ...(spuren.get("") ?? []).map((s) => s.text)];
+  const lohn = sichtDerAnfrage()("lohn") && (await siehtNachLohnAus([{ iban, zweck }]))[0]!;
+  const dauerauftrag = { empfaenger, iban, zweck, plan: dauerauftragsplan(ab, bis, rhythmus), pain: datei.xml, hinweise, lohn };
   return anlegen({ actor, art: "dauerauftrag", schluessel, bankAccountId, betrag, ausfuehrung: ab, dauerauftrag });
 }
 
@@ -101,16 +107,17 @@ export async function dauerauftragLoeschen(
   now = new Date(),
 ): Promise<string> {
   await sendenErlaubt();
-  const alt = geholteDauerauftraege(actor, bankAccountId)?.dauerauftraege.find((d) => d.referenz === referenz);
+  const alt = geholteDauerauftraege(actor, bankAccountId)?.dauerauftraege.find((d) => d.referenz === referenz && (!d.lohn || sichtDerAnfrage()("lohn")));
   if (!alt) throw new ZahlungError("Die Liste ist veraltet. Hole die Daueraufträge noch einmal von der Bank.");
-  const { empfaenger, iban, betrag, zweck, plan, pain, descriptor, auftragsnummer, loeschbar } = alt;
+  const { empfaenger, iban, betrag, zweck, plan, pain, descriptor, auftragsnummer, loeschbar, lohn } = alt;
   if (!loeschbar || !auftragsnummer) throw new ZahlungError("Diesen Dauerauftrag lässt die Bank über FinTS nicht löschen.");
-  const dauerauftrag = { empfaenger, iban, zweck, plan, pain, descriptor, auftragsnummer };
+  const dauerauftrag = { empfaenger, iban, zweck, plan, pain, descriptor, auftragsnummer, lohn };
   return anlegen({ actor, art: "dauerauftrag_loeschen", schluessel, bankAccountId, betrag, ausfuehrung: today(now), dauerauftrag });
 }
 
 export type { Dauerauftragszeile } from "./dauerauftrag-liste.ts";
-export type Dauerauftragsliste = { art: "liste"; dauerauftraege: Dauerauftragszeile[] };
+/** `ohneLohn`: so viele sehen nach Lohn aus und fehlen, weil die Person das Recht „Lohn“ nicht hat */
+export type Dauerauftragsliste = { art: "liste"; dauerauftraege: Dauerauftragszeile[]; ohneLohn: number };
 
 async function laden(
   l: Dialoglauf,
@@ -119,11 +126,20 @@ async function laden(
   weiter?: { tan?: string },
 ): Promise<Dauerauftragsliste | Zahlungsschritt> {
   const antwort = await fintsDauerauftraege(sitzung, konto, weiter);
-  if (antwort.art === "tan") return tanSchritt(l, antwort.anfrage, null, null, (tan) => laden(l, sitzung, konto, tan ? { tan } : {}));
+  if (antwort.art === "tan") {
+    const schritt = tanSchritt(l, antwort.anfrage, null, null, (tan) => laden(l, sitzung, konto, tan ? { tan } : {}));
+    return solangeVerbunden(l, schritt, nichtGesendet);
+  }
   await zahlungBeenden(sitzung);
-  return antwort.art === "ok"
-    ? { art: "liste", dauerauftraege: dauerauftraegeMerken(l.actor, konto.id, antwort.wert) }
-    : { ...nichtGesendet(""), meldung: antwort.meldung };
+  if (antwort.art !== "ok") return { ...nichtGesendet(""), meldung: antwort.meldung };
+  const lohn = await siehtNachLohnAus(antwort.wert);
+  const alle = dauerauftraegeMerken(
+    l.actor,
+    konto.id,
+    antwort.wert.map((d, i) => ({ ...d, lohn: lohn[i]! })),
+  );
+  const sichtbar = alle.filter((d) => !d.lohn || sichtDerAnfrage()("lohn"));
+  return { art: "liste", dauerauftraege: sichtbar, ohneLohn: alle.length - sichtbar.length };
 }
 
 /** Holt die Daueraufträge eines Kontos bei der Bank; OpenBuch speichert sie nicht */

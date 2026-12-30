@@ -27,6 +27,7 @@ vi.mock("../modules/rechnungen/index.ts", async () => ({
   planMail: send,
   cancelScheduledMail: send,
   dismissUndelivered: send,
+  dateienAusFormular: async (eingabe: unknown) => eingabe,
   invoiceMailSchema: (await import("zod")).z.any(),
   outgoingMailSchema: (await import("zod")).z.any(),
   uebersichtMailSchema: (await import("zod")).z.any(),

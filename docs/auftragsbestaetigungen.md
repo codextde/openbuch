@@ -30,7 +30,7 @@ Außerdem gibt es bei einem angenommenen Angebot die **Auftragsbestätigung (PDF
 
 Sie entsteht bei jedem Abruf neu, bucht nichts und nimmt Firma und Kunde aus dem aktuellen Stand ([Pflichtangaben](rechnungen-festschreiben.md#pflichtangaben-einer-gmbh-oder-ug)).
 
-In der Liste haben Auftragsbestätigungen **PDF herunterladen**, **Drucken** und, wo der Browser es kann, [**Teilen**](rechnungen-liste.md#teilen).
+In der Liste haben Auftragsbestätigungen **PDF herunterladen**, **Drucken** und, wo der Browser es kann, [**Teilen**](rechnungen-liste.md#teilen). [Per E-Mail](versand-dateien.md#auftragsbestätigung-und-lieferschein) sendest du sie auf ihrer Seite.
 
 ## Positionen und Teilmengen bestätigen
 

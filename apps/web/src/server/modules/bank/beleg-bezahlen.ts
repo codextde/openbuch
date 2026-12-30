@@ -55,11 +55,12 @@ async function hindernis(q: Db | Tx, doc: typeof schema.documents.$inferSelect):
   return null;
 }
 
-/** Bucht die Zahlung; Kasse und Beleg sind gesperrt, bevor der offene Betrag gelesen wird */
-export async function erfasseBelegzahlung(actor: string, input: BelegzahlungInput, heute: string): Promise<{ id: string }> {
+/** Bucht die Zahlung; Kasse und Beleg sind gesperrt, bevor der offene Betrag gelesen wird. `vorher` prüft in derselben Transaktion */
+export async function erfasseBelegzahlung(actor: string, input: BelegzahlungInput, heute: string, vorher?: (tx: Tx) => Promise<void>): Promise<{ id: string }> {
   const { documentId, weg, date, amount, skonto, offen, partnerNumber } = belegzahlungSchema.parse(input);
   if (date > heute) throw new BankError("Das Datum liegt in der Zukunft.");
   return withActor(actor, async (tx) => {
+    await vorher?.(tx);
     if (weg === "kasse") await lockCash(tx);
     const [doc] = await tx.select().from(schema.documents).where(eq(schema.documents.id, documentId)).for("update");
     if (!doc) throw new BankError("Beleg nicht gefunden.");

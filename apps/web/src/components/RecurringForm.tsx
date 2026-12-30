@@ -37,11 +37,14 @@ import type { ContactPersonOption } from "./ContactPersonField.tsx";
 import { type DocumentPreview, PreviewLayout } from "./DocumentPreview.tsx";
 import { NewContactDialog } from "./NewContactDialog.tsx";
 import { type RecurringAnhaenge, RecurringAbschnitte, RECURRING_ABSCHNITT_ID, RECURRING_FELDER } from "./RecurringAbschnitte.tsx";
-import { type FormState, RecurringDetails, RecurringPreview, RecurringSchedule } from "./RecurringFormParts.tsx";
+import { type FormState, RecurringDetails, RecurringSchedule } from "./RecurringFormParts.tsx";
 import { type LineState, lineState, type ParsedLine, parseLine, type RecurringLine } from "./RecurringLines.tsx";
 import { useArbeitskostenSchalter } from "./ArbeitskostenField.tsx";
 import { SerienKostenstellen } from "./RecurringKostenstellen.tsx";
 import { KontaktAenderungen } from "../openbuch/positionen/KontaktAenderungen.tsx";
+import { ankertag, type Mailauswahl, OHNE_AUSWAHL, type Serienangaben, serienfehler, serienstand, serienwerte } from "../openbuch/serien/angaben.ts";
+import { NaechsterTermin } from "../openbuch/serien/NaechsterTermin.tsx";
+import { SerienMail } from "../openbuch/serien/SerienMail.tsx";
 import { RecurringLinesCard } from "./RecurringLinesCard.tsx";
 import { RecurringSheet } from "./RecurringSheet.tsx";
 import type { KostenstellenWahlwert } from "./KostenstelleWahl.tsx";
@@ -84,7 +87,8 @@ export type RecurringValues = {
   laufzeit: Vertragslaufzeit;
   /** Eigene Zahlungsbedingung, Titel und QR-Codes; fehlt = wie beim Kunden */
   extras?: Vorlagenangaben;
-} & ReferenzWerte;
+} & ReferenzWerte &
+  Serienangaben;
 
 /** ID des Formulars: Speichern steht im Seitenkopf (`form`) */
 export const RECURRING_FORM_ID = "recurring-form";
@@ -114,6 +118,7 @@ type RecurringFormProps = {
   ossWechsel?: readonly OssWechsel[];
   /** Zahlungsbedingungen zur Auswahl und Vorgaben je Kunde */
   vorgaben?: Belegvorgaben;
+  mailVorlagen?: Mailauswahl;
   busy: boolean;
   run: Aktion;
   /** Vorschau der nächsten Rechnung (#3829); ihr Knopf steht im Seitenkopf */
@@ -146,6 +151,7 @@ export function RecurringForm({
   kleinunternehmer,
   ossWechsel,
   vorgaben = OHNE_VORGABEN,
+  mailVorlagen = OHNE_AUSWAHL,
   busy,
   run,
   preview,
@@ -248,8 +254,8 @@ export function RecurringForm({
               abschnitt={abschnitte.abschnitt}
               arbeitskosten={arbeitskosten}
               setArbeitskosten={setArbeitskosten}
-              bedingungen={vorgaben.bedingungen}
-              anhaenge={anhaenge}
+              {...{ anhaenge, bedingungen: vorgaben.bedingungen }}
+              mail={<SerienMail {...{ v, set, error, language, parsed }} auswahl={mailVorlagen} werte={termin && werte} />}
               kostenstellen={<SerienKostenstellen v={v} kostenstellen={kostenstellen} lines={lines} setLines={setLines} vorgabe={vorgabe} />}
             />
           </fieldset>
@@ -267,23 +273,6 @@ export function RecurringForm({
         />
       </div>
     </PreviewLayout>
-  );
-}
-
-type Stand = ReturnType<typeof vorlageStand>;
-
-/** Zeitraum und Beträge der nächsten Rechnung, neben dem Formular */
-function NaechsterTermin({ v, termin, grossPrices, parsed, taxNote }: { v: FormState } & Pick<Stand, "termin" | "grossPrices" | "parsed" | "taxNote">) {
-  if (!termin) return null;
-  return (
-    <RecurringPreview
-      nextDate={v.nextDate}
-      period={termin.period}
-      amountLabel={grossPrices ? "Brutto" : "Netto"}
-      parsed={parsed}
-      taxTreatment={v.taxTreatment}
-      taxNote={taxNote}
-    />
   );
 }
 
@@ -315,7 +304,8 @@ function vorlageWerte(
   v: FormState,
   { recurrence, parsed, taxNote, grossPrices }: { recurrence: string; parsed: ParsedLine[]; taxNote: string; grossPrices: boolean },
 ): RecurringValues {
-  const { interval: _interval, intervalCount: _count, ...values } = v;
+  const { interval: _interval, intervalCount: _count, anker: _anker, ...values } = v;
+  const sendByMail = v.mode === "festschreiben" && v.sendByMail;
   return {
     ...values,
     recurrence,
@@ -325,7 +315,8 @@ function vorlageWerte(
     priceMode: grossPrices ? "brutto" : "netto",
     lines: parsed.map(({ valid: _valid, ...line }) => line),
     endDate: v.endDate || null,
-    sendByMail: v.mode === "festschreiben" && v.sendByMail,
+    sendByMail,
+    ...serienwerte(v, sendByMail),
     letterheadProfileId: v.letterheadProfileId || null,
     contactPersonId: v.contactPersonId || null,
     laufzeit: laufzeitWerte(v.laufzeit),
@@ -333,10 +324,11 @@ function vorlageWerte(
 }
 
 /** Stand zum Bearbeiten aus den gespeicherten Werten; die Positionen führt das Formular getrennt */
-function formState({ lines: _lines, recurrence, ...values }: RecurringValues): FormState {
+function formState({ lines: _lines, recurrence, anchorDay, ...values }: RecurringValues): FormState {
   const preset = isRecurrence(recurrence);
   return {
     ...values,
+    ...serienstand({ ...values, recurrence, anchorDay }),
     extras: values.extras ?? VORLAGE_WIE_KUNDE,
     paymentTermDays: String(values.paymentTermDays),
     endDate: values.endDate ?? "",
@@ -379,6 +371,7 @@ function recurringErrors(v: FormState, lines: LineState[], taxIssues: string[], 
     exemption: befreiungFehlt(v.taxTreatment, taxNote),
     title: titelProblem("rechnung", v.extras.title),
     ...laufzeitErrors(v.laufzeit),
+    ...serienfehler(v),
   };
 }
 
@@ -386,7 +379,7 @@ function recurringErrors(v: FormState, lines: LineState[], taxIssues: string[], 
 function recurringScheduleState(v: FormState, lines: LineState[], taxIssues: string[], taxNote: string) {
   const recurrence = formRecurrence(v);
   const validDate = isRecurringCalendarDate(v.nextDate);
-  const schedule = recurrence && validDate ? invoiceRecurrenceSchedule(v.nextDate, recurrence, v.servicePeriod) : null;
+  const schedule = recurrence && validDate ? invoiceRecurrenceSchedule(v.nextDate, recurrence, v.servicePeriod, ankertag(v)) : null;
   const fehler: Record<string, string | null> = {
     ...recurringErrors(v, lines, taxIssues, taxNote),
     recurrence:

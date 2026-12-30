@@ -104,7 +104,7 @@ export async function steuerRuecklageBericht(heute: string): Promise<SteuerRueck
     keineVorauszahlungen: company.taxpayer.keineVorauszahlungen ?? false,
     gewerbe,
     umsatzsteuer,
-    sondervorauszahlungen,
+    sondervorauszahlungen: sondervorauszahlungen.map(({ jahr: fuer, betrag }) => ({ jahr: fuer, betrag })),
     konten: konten.map(({ id, name, stand, datum }) => ({ id, name, stand, datum })),
     vorhanden,
     ergebnis:

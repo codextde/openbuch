@@ -4,7 +4,7 @@ import { runDueArchiveDeliveries } from "./modules/ablage/index.ts";
 import { versendeAusstehende } from "./modules/austausch/index.ts";
 import { erklaerteAbweichungsZeilen } from "./modules/jahreserklaerung/index.ts";
 import { sicherheitshinweise } from "./modules/konto/index.ts";
-import { automatischZuordnen, runDueBankSyncs, runDueFintsSyncs, runDueVividSyncs, runExistingDuplicateCheck } from "./modules/bank/index.ts";
+import { automatischZuordnen, mahnBankstand, runDueBankSyncs, runDueFintsSyncs, runDueVividSyncs, runExistingDuplicateCheck } from "./modules/bank/index.ts";
 import { runDueMonatsAfa } from "./modules/buchhaltung/index.ts";
 import { elsterClient, elsterMode } from "./modules/elster/index.ts";
 import { env } from "./env.ts";
@@ -23,6 +23,7 @@ import {
   bezahltMelden,
   ueberfaelligMelden,
   runDueBaseRate,
+  runDueMahnlauf,
   runDueRecurring,
   runDueScheduledMails,
   zahlungMelden,
@@ -314,6 +315,7 @@ const JOBS: ScheduledJob[] = [
     versendeAusstehende,
     runDueOnlineZahlungen,
     runDueQonto,
+    mahnlauf: () => runDueMahnlauf(mahnBankstand),
     raeumeAuf,
     schluesselAufraeumen,
     meldeGeld: () => meldeGeld(today()),
