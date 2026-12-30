@@ -6,6 +6,7 @@ import {
   directBookingLabel,
   direktKategorienFuerKonto,
   istOss,
+  kalenderjahr,
   kategorienMitKonto,
   sphaerenAktiv,
 } from "@haben/core";
@@ -18,13 +19,14 @@ import {
   klaerungView,
   mitPostenauswahl,
   neutralizationView,
+  offeneGebuehren,
   regelAngebot,
   type transactionDetail,
   vonHand,
 } from "../modules/bank/index.ts";
 import { offeneBelegeZumUmsatz } from "../modules/belege/index.ts";
 import { ownAccountsOverview } from "../modules/eigene-konten/index.ts";
-import { ladeOssEinstellung, loadCompany } from "../modules/stammdaten/index.ts";
+import { kleinunternehmerForMonth, ladeOssEinstellung, loadCompany } from "../modules/stammdaten/index.ts";
 import { storePayoutView } from "../modules/stores/index.ts";
 import { today } from "../today.ts";
 
@@ -42,6 +44,14 @@ export async function zuordnungAuswahl(konto: KontoArt | null) {
     kategorien: kategorienMitKonto(kategorien, company.kontenrahmen),
     ownAccounts: (await ownAccountsOverview()).accounts,
   };
+}
+
+async function gebuehrenAnsicht({ id, bookingDate }: { id: string; bookingDate: string }) {
+  const gebuehren = await offeneGebuehren(id);
+  if (!gebuehren) return null;
+  const { monat, summe, steuer, zeilen } = gebuehren;
+  const kleinunternehmer = await kleinunternehmerForMonth(kalenderjahr(bookingDate), Number(bookingDate.slice(5, 7)));
+  return { monat, summe, steuer, anzahl: zeilen.length, kleinunternehmer };
 }
 
 /** Dieselben Details und kontobezogenen Buchungsarten beim ersten Laden und beim Wechsel des Umsatzes. */
@@ -62,6 +72,8 @@ export async function umsatzZuordnung(detail: Awaited<ReturnType<typeof transact
           abbuchungsreihe: await dauerbelegReiheZu(detail.transaction.id, today()),
           /** Zu diesem Umsatz hochgeladen und noch nicht gebucht */
           offeneBelege: detail.transaction.open === 0 ? [] : await offeneBelegeZumUmsatz(detail.transaction.id),
+          /** Rechnung des Dienstleisters über alle offenen Gebühren des Monats */
+          gebuehren: await gebuehrenAnsicht(detail.transaction),
           /** Aus einem zurückgenommenen Import oder dessen Gegenzeile: Die Verrechnung bleibt */
           zurueckgenommen: await ausZurueckgenommenem(db, detail.transaction.id),
           /** Kartenzahlungen aus der Kasse, die der Anbieter noch auszahlen muss */

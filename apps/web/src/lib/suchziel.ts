@@ -1,6 +1,6 @@
 /* Suchfeld einer Liste, dessen Suche nach einer Pause in die Adresse kommt (Bank, Belegliste, Filter über Listen in ListenFilter.tsx) */
 
-export type Textfilter = "suche" | "konto" | "projekt" | "taetigkeit";
+export type Textfilter = "suche" | "konto" | "projekt" | "taetigkeit" | "betrag";
 /** Filter der Adresse, deren Ziel zählt, solange die Liste noch lädt; `tags` ist eine Auswahl, kein Textfeld */
 type Filterfeld = Textfilter | "tags";
 type Ort = { pathname: string; search: Partial<Record<Filterfeld, unknown>> };

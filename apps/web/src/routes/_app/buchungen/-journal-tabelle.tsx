@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { ConfirmDialog } from "../../../components/ConfirmDialog.tsx";
 import { istPauschale, shortDate, VorgangLink, vorgangZurHerkunft } from "../../../components/Ledger.tsx";
+import type { JournalSuche } from "../../../lib/journal-auswahl.ts";
 import { JOURNAL_SOURCE } from "../../../lib/journal-herkunft.ts";
 import { formatDate } from "../../../lib/format.ts";
 import type { useAction } from "../../../lib/use-action.ts";
@@ -15,6 +16,10 @@ import { type getJournal, reverseManualEntryFn } from "../../../server/functions
 /** Tabelle des Journals (Seite Buchungen) mit aufklappbaren Buchungszeilen und dem Storno manueller Buchungen */
 
 export type Entry = Awaited<ReturnType<typeof getJournal>>[number];
+
+/** Zeitraum des Kontenblatts hinter einer Kontonummer: der Monat oder die Tage der Liste, soweit sie in einem Jahr liegen */
+export type Listenzeitraum = VatPeriod | { jahr: number; zeitraum?: string; von?: string; bis?: string };
+const kontoSuche = (p: Listenzeitraum) => ("month" in p ? { jahr: p.year, zeitraum: `m${p.month}` } : p);
 
 /** Herkunft als Link auf Rechnung, Beleg (auch Vorsteuerfreigabe), Anlage, Bankumsatz oder Archivbeleg; ein Verweis, kein Status (DESIGN.md › Status) */
 function SourceLink({ entry, rolle }: { entry: Entry; rolle: string }) {
@@ -55,18 +60,12 @@ function SourceLink({ entry, rolle }: { entry: Entry; rolle: string }) {
 }
 
 /** Konten einer Seite: das größte zuerst, weitere als „+n“ */
-function Accounts({ lines, period }: { lines: Entry["lines"]; period: VatPeriod }) {
+function Accounts({ lines, period }: { lines: Entry["lines"]; period: Listenzeitraum }) {
   if (lines.length === 0) return null;
   const [main, ...rest] = [...lines].sort((a, b) => b.debit + b.credit - (a.debit + a.credit));
   return (
     <>
-      <Link
-        to="/konten/$konto"
-        params={{ konto: main!.account }}
-        search={{ jahr: period.year, zeitraum: `m${period.month}` }}
-        className="mono"
-        title={main!.name}
-      >
+      <Link to="/konten/$konto" params={{ konto: main!.account }} search={kontoSuche(period)} className="mono" title={main!.name}>
         {main!.account}
       </Link>
       {rest.length > 0 && <span className="more">+{rest.length}</span>}
@@ -116,12 +115,21 @@ export function JournalTabelle({
   rolle,
   aktion,
   zuruecksetzen,
+  ohneFilter,
+  hoechstens = Number.POSITIVE_INFINITY,
+  mitLeistung = false,
 }: {
   entries: Entry[];
-  period: VatPeriod;
+  period: Listenzeitraum;
   rolle: string;
   aktion: Aktion;
   zuruecksetzen: () => void;
+  /** Adresse derselben Liste ohne Filter */
+  ohneFilter?: JournalSuche;
+  /** So viele Zeilen zeigt die Tabelle; die Summe zählt alle */
+  hoechstens?: number;
+  /** Liste nach Leistungsdatum: Es steht unter dem Buchungstext */
+  mitLeistung?: boolean;
 }) {
   const { open, toggle } = useAufgeklappt();
   const ziel = useZielzeile();
@@ -145,14 +153,24 @@ export function JournalTabelle({
         </tr>
       </thead>
       <tbody>
-        {entries.map((e) => (
-          <BuchungZeilen key={e.id} e={e} isOpen={open.has(e.id)} toggle={() => toggle(e.id)} ziel={ziel} period={period} rolle={rolle} aktion={aktion} />
+        {entries.slice(0, hoechstens).map((e) => (
+          <BuchungZeilen
+            key={e.id}
+            e={e}
+            isOpen={open.has(e.id)}
+            toggle={() => toggle(e.id)}
+            ziel={ziel}
+            period={period}
+            rolle={rolle}
+            aktion={aktion}
+            mitLeistung={mitLeistung}
+          />
         ))}
         {entries.length === 0 && (
           <tr>
             <td colSpan={8} className="muted">
               Keine Buchung passt zum Filter.{" "}
-              <Link to="/buchungen" search={{ jahr: period.year, monat: period.month }} onClick={zuruecksetzen}>
+              <Link to="/buchungen" search={ohneFilter ?? {}} onClick={zuruecksetzen}>
                 Filter zurücksetzen
               </Link>
             </td>
@@ -181,14 +199,16 @@ function BuchungZeilen({
   period,
   rolle,
   aktion,
+  mitLeistung,
 }: {
   e: Entry;
   isOpen: boolean;
   toggle: () => void;
   ziel: string;
-  period: VatPeriod;
+  period: Listenzeitraum;
   rolle: string;
   aktion: Aktion;
+  mitLeistung: boolean;
 }) {
   const debit = e.lines.filter((l) => l.debit > 0);
   const credit = e.lines.filter((l) => l.credit > 0);
@@ -216,6 +236,7 @@ function BuchungZeilen({
         </td>
         <td data-label="Text">
           {e.description}
+          {mitLeistung && e.leistung && <div className="small muted">Leistung {formatDate(e.leistung)}</div>}
           {e.stornoGrund && <div className="small muted">{e.stornoGrund}</div>}
         </td>
         <td data-label="Soll">
@@ -253,14 +274,14 @@ function BuchungZeilen({
 }
 
 /** Aufgeklappte Zeile einer Buchung mit Konto, Soll, Haben und Steuerschlüssel */
-function BuchungsZeile({ line: l, period }: { line: Entry["lines"][number]; period: VatPeriod }) {
+function BuchungsZeile({ line: l, period }: { line: Entry["lines"][number]; period: Listenzeitraum }) {
   return (
     <tr className="lines-row">
       <td />
       <td />
       <td />
       <td data-label="Konto">
-        <Link to="/konten/$konto" params={{ konto: l.account }} search={{ jahr: period.year, zeitraum: `m${period.month}` }} className="mono">
+        <Link to="/konten/$konto" params={{ konto: l.account }} search={kontoSuche(period)} className="mono">
           {l.account}
         </Link>{" "}
         {l.name}

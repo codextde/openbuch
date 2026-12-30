@@ -1,5 +1,6 @@
 import { inputTax2020AccountInYear } from "./input-tax-2020.ts";
 import type { Kontenrahmen } from "./kontenplan.ts";
+import { skontoKleinunternehmerImJahr } from "./openbuch/minderung-kleinunternehmer.ts";
 
 /*
  * Kontenänderungen (#2043, docs/adr/kontenrahmen-ausgaben.md): die eine Liste der Konten, die Haben für einen Zweck früher
@@ -141,7 +142,8 @@ export function zeilenImBuchungsjahr<Z extends { account: string }>(kontenrahmen
   return zeilen.map((zeile) => {
     const imJahr = kontoImBuchungsjahr(kontenrahmen, zeile.account, jahr, herkunft);
     // 16 % und 5 % (2020) nach Schlüssel: bis 2023 auf den damaligen Konten, danach auf „Abziehbare Vorsteuer“
-    const account = inputTax2020AccountInYear(kontenrahmen, { ...zeile, account: imJahr }, jahr);
+    const steuer = inputTax2020AccountInYear(kontenrahmen, { ...zeile, account: imJahr }, jahr);
+    const account = skontoKleinunternehmerImJahr(kontenrahmen, { ...zeile, account: steuer }, jahr);
     return account === zeile.account ? zeile : { ...zeile, account };
   });
 }

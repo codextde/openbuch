@@ -214,3 +214,4 @@ export { abbuchungenZumFremdbeleg, bucheFremdbelegMitUmsatz, fremdbelegBuchenSch
 export { belegText } from "./beleg-text.ts";
 export { merkeUmsatz, umsatzZurReferenz } from "./umsatz-referenz.ts";
 export { bucheKassenausgabe, kassenausgabeSchema } from "./kassenausgabe.ts";
+export { qontoAbrufen, qontoAnsicht, runDueQonto } from "./openbuch/qonto-belege.ts";

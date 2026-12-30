@@ -32,7 +32,17 @@ Gebucht wird statt auf die Bank auf das Verrechnungskonto des Dienstleisters ode
 
 Stellt der Dienstleister die Gebühren monatlich in Rechnung (mit Umsatzsteuer oder als § 13b):
 
-1. Die Rechnung unter [Belege](belege.md) hochladen und buchen. Stehen Gebühren verschiedener Art darauf, etwa Transaktionsgebühren und Werbung, [teilst du den Beleg auf](belege-kategorien.md#mehrere-kategorien-auf-einem-beleg).
+1. Im Konto des Dienstleisters eine Gebühr wählen und **Gebührenrechnung hochladen**.
+
+    OpenBuch zeigt die offenen Gebühren des Monats und füllt den Beleg mit ihrer Summe vor, bei Stripe, Shopify und Etsy mit [§ 13b](belege-ausland.md). Liest OpenBuch die Rechnung aus, gelten deren Angaben.
+
+2. Den Beleg prüfen und **Buchen und zuordnen**: Stimmt die Summe, sind alle Gebühren des Monats erledigt.
+
+Als [Kleinunternehmer](rechnungen-kleinunternehmer.md) schuldest du die Umsatzsteuer nach § 13b trotzdem: Du gibst sie in einer Voranmeldung an und bekommst sie nicht zurück.
+
+Liegt der Beleg schon da oder weicht seine Summe ab:
+
+1. Die Rechnung unter [Belege](belege.md) buchen. Stehen Gebühren verschiedener Art darauf, etwa Transaktionsgebühren und Werbung, [teilst du den Beleg auf](belege-kategorien.md#mehrere-kategorien-auf-einem-beleg).
 2. Im Konto des Dienstleisters eine Gebühr wählen. Passt der Beleg genau, steht er schon als Vorschlag da, sonst wählst du ihn in der Auswahl.
 
     Steht ein anderer Vorschlag da, öffnet sie **Rechnung oder Beleg wählen** am Pfeil neben dem Hauptknopf.

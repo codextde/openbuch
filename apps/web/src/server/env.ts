@@ -1,3 +1,4 @@
+import { testEinstellungen } from "./env-openbuch.ts";
 import { gruppenEnv, pruefeGruppen, SSO } from "./env-gruppen.ts";
 import { systemSmtpUrl, checkMailEnv, instanceMailEnv } from "./mail-env.ts";
 import { z } from "zod";
@@ -211,7 +212,6 @@ export const envSchema = z
       .regex(FINTS_PRODUKT_FORM, "FINTS_PRODUKT_ID: die Registrierungsnummer der Deutschen Kreditwirtschaft, bis 25 Buchstaben und Ziffern")
       .optional()
       .meta({ ebene: "betreiber", description: "Eigene FinTS-Registrierungsnummer der Deutschen Kreditwirtschaft. Sie hat Vorrang vor der Nummer im Image." }),
-    FINTS_LOKALE_TESTBANK: schalter.meta({ intern: true }), // Nur Tests: erlaubt die nachgebaute Bank unter http://127.0.0.1
     GOOGLE_PLAY_TOKEN_URL: testAdresse,
     GOOGLE_PLAY_STORAGE_URL: testAdresse,
     APP_STORE_CONNECT_URL: testAdresse,
@@ -220,7 +220,7 @@ export const envSchema = z
     ETSY_TOKEN_URL: testAdresse,
     ETSY_AUTH_URL: testAdresse,
     PAYPAL_API_URL: testAdresse,
-    MOLLIE_API_URL: testAdresse,
+    ...testEinstellungen(testAdresse, schalter.meta({ intern: true })),
     EBAY_API_URL: testAdresse,
     EBAY_TOKEN_URL: testAdresse,
     EBAY_AUTH_URL: testAdresse,

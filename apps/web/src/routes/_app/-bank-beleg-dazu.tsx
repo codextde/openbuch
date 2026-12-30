@@ -59,6 +59,7 @@ export function BelegDazu({ z }: { z: Zuordnung }) {
         </p>
       ))}
       <NoticeBanner notice={notice} />
+      {detail.gebuehren && <Gebuehrenrechnung {...detail.gebuehren} />}
       <div className="beleg-dazu-knoepfe">
         <UploadButton
           className="btn btn-sm camera-only"
@@ -71,7 +72,7 @@ export function BelegDazu({ z }: { z: Zuordnung }) {
           Foto aufnehmen
         </UploadButton>
         <UploadButton className="btn btn-sm" accept={BELEG_DATEITYPEN} inputLabel="Belegdatei" disabled={gesperrt} onFiles={senden}>
-          {laedt ? "Wird abgelegt …" : "Beleg hochladen"}
+          {laedt ? "Wird abgelegt …" : detail.gebuehren ? "Gebührenrechnung hochladen" : "Beleg hochladen"}
         </UploadButton>
         {bucht && tx.open === tx.amount && !detail.privatKonto && (
           <button type="button" className="btn btn-sm" disabled={gesperrt} onClick={() => setOhneBeleg(true)}>
@@ -81,6 +82,27 @@ export function BelegDazu({ z }: { z: Zuordnung }) {
       </div>
       {ohneBeleg && <EigenbelegDialog z={z} onClose={() => setOhneBeleg(false)} />}
     </section>
+  );
+}
+
+/** Die Rechnung des Dienstleisters gilt für alle Gebühren des Monats, nicht für die eine gewählte */
+function Gebuehrenrechnung({ monat, summe, anzahl, steuer, kleinunternehmer }: NonNullable<Zuordnung["detail"]["gebuehren"]>) {
+  const eu = steuer === "eu";
+  return (
+    <div className="small stack" style={{ gap: 4 }}>
+      <p style={{ margin: 0 }}>
+        <strong>
+          Offene Gebühren {monat}: {formatEuro(-summe)}
+        </strong>
+        {anzahl > 1 && ` in ${anzahl} Zeilen`}. Lade die Rechnung des Dienstleisters über den Monat hoch: OpenBuch ordnet ihr beim Buchen alle zu.
+      </p>
+      <p className="muted" style={{ margin: 0 }}>
+        {eu ? "Sie kommt aus Irland ohne Umsatzsteuer. " : "Kommt sie ohne Umsatzsteuer aus einem anderen EU-Land, wähle am Beleg „§ 13b, EU-Leistung“. "}
+        {kleinunternehmer
+          ? "Die Umsatzsteuer darauf schuldest du auch als Kleinunternehmer, gibst sie in einer Voranmeldung an und bekommst sie nicht zurück."
+          : eu && "Die Umsatzsteuer darauf schuldest du selbst (§ 13b UStG) und ziehst sie gleich wieder als Vorsteuer ab."}
+      </p>
+    </div>
   );
 }
 

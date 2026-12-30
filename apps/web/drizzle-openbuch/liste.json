@@ -55,5 +55,12 @@
   "crm_0003_mail_dateien",
   "crm_0004_nacharbeiten",
   "crm_0005_audit_zufall",
+  "konten_0001_kontenrahmen_wechsel",
+  "konten_0002_anlagen_storno",
+  "konten_0003_toepfe",
+  "konten_0004_bankwechsel",
+  "konten_0005_abrufe",
+  "konten_0006_qonto",
+  "konten_0007_topf_ziel",
   "zahlungen_0006_nichts_doppelt"
 ]

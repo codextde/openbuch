@@ -9,7 +9,7 @@ const eigene = fileURLToPath(new URL("../../../drizzle-openbuch", import.meta.ur
 const haben = fileURLToPath(new URL("../../../drizzle", import.meta.url));
 
 describe("Geänderte Funktionen aus Haben", () => {
-  const definiert = (sql: string) => [...sql.matchAll(/create or replace function "?(?:public"?\.)?"?(haben_\w+)/gi)].map((t) => t[1]!);
+  const definiert = (sql: string) => [...sql.matchAll(/create (?:or replace )?function "?(?:public"?\.)?"?(haben_\w+)/gi)].map((t) => t[1]!);
   const dateien = readdirSync(eigene, { recursive: true, encoding: "utf8" }).filter((name) => name.endsWith(".sql"));
   const lies = (name: string) => readFileSync(`${eigene}/${name}`, "utf8");
   const migrationen = readdirSync(haben)
@@ -44,6 +44,7 @@ describe("Ersetzte Sperren und Prüfungen aus Haben", () => {
     invitations_role: ["0611_mehrere_inhaber.sql", "rechte_0001_rechte.sql"],
     sso_roles_role: ["0602_rolle_vertrieb.sql", "rechte_0001_rechte.sql"],
     user_role_fixed: ["0149_zugaenge_trigger.sql", "rechte_0001_rechte.sql"],
+    abruf_laeufe_anbieter: ["0514_abruf_laeufe.sql", "konten_0005_abrufe.sql"],
     zm_filings_month: ["0646_zm_jaehrlich.sql", "berichte_0002_zm_monatlich.sql"],
     employees_stufe_c: ["0507_lohn_stufe_c_bestand.sql", "lohn-kern_0001_stammdaten.sql"],
     payslips_stufe_c: ["0507_lohn_stufe_c_bestand.sql", "lohn-kern_0001_stammdaten.sql"],
