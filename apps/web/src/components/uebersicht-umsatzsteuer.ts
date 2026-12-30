@@ -3,8 +3,12 @@ import { daysUntil, formatLongDate, relativeDays } from "../lib/format.ts";
 import type { Todo } from "./UebersichtAufgaben.tsx";
 import type { UebersichtDaten } from "./UebersichtKennzahlen.tsx";
 
-/** Stand der Voranmeldung des Zeitraums und des Steuerkontos für die Übersicht */
-export function voranmeldungStand(data: UebersichtDaten) {
+/**
+ * Stand der Voranmeldung des Zeitraums und des Steuerkontos für die Übersicht. Gibt die Steuerberatung die Meldungen ab
+ * (`beratung`), gelten Zeiträume nach ihrer Fälligkeit als abgegeben und bezahlt: OpenBuch erfährt davon nichts.
+ */
+export function voranmeldungStand(data: UebersichtDaten, beratung = false) {
+  const vorbei = beratung && daysUntil(data.dueDate) < 0;
   const vatRequired = !data.kleinunternehmer && !data.exempt;
   // Abgegebene Voranmeldungen: was je Posten noch offen ist; Zeiträume ohne Abgabe nach den Buchungen, abzüglich
   // schon eingezogener Lastschriften ohne Bezug (dann ist der Kontostand bereits um sie gesunken). Vor der ersten
@@ -20,10 +24,10 @@ export function voranmeldungStand(data: UebersichtDaten) {
     zeitraum: data.period,
     status: data.current?.status ?? null,
     voranmeldungenAb: data.voranmeldungenAb,
-    berechnet: data.computedKz83,
+    berechnet: vorbei ? 0 : data.computedKz83,
     angemeldet: data.vatAngemeldet,
     gezahlt: data.vatPaid,
-    fruehere: data.vatFruehere,
+    fruehere: beratung ? [] : data.vatFruehere,
   });
   // Der Mehrbetrag einer Berichtigung wird frühestens mit ihrer Abgabe fällig (`vatPostenFaelligkeit`)
   const faellig = data.current?.berichtigt ? vatPostenFaelligkeit(data.dueDate, germanDay()) : data.dueDate;
@@ -31,7 +35,7 @@ export function voranmeldungStand(data: UebersichtDaten) {
   /** Zeiträume ohne Abgabe, von denen etwas offen ist */
   const ohneAbgabeOffen = [...fruehereOffen, ...(zeitraumOffen > 0 ? [{ ...data.period, faellig }] : [])];
   // Steuerkonto: reicht der Stand für die Zahllast, die das Finanzamt per Lastschrift einzieht?
-  const zahllast = data.current?.status === "sent" ? data.current.kz83 : vorStart ? 0 : data.computedKz83;
+  const zahllast = data.current?.status === "sent" ? data.current.kz83 : vorStart || vorbei ? 0 : data.computedKz83;
   const taxAccount = data.invoices.bank.find((a) => a.purpose === "steuer");
   const periodOpen = data.vatOpen.filter((p) => p.year === data.period.year && p.month === data.period.month).reduce((sum, p) => sum + p.offen, 0);
   // Bestehende Anmeldungen und ihre offenen Beträge bleiben auch ohne reguläre Abgabepflicht erreichbar.
@@ -39,8 +43,9 @@ export function voranmeldungStand(data: UebersichtDaten) {
   const taxShortfall = taxAccount && taxAccount.balance !== null && zahllastOffen > 0 ? zahllastOffen - taxAccount.balance : 0;
   // Nach der Frist sagen Aufgabe und Kennzahl „überfällig“ wie die Seite der Voranmeldung, nicht nur über die Farbe. Eine
   // offene Berichtigung nicht: Der Zeitraum ist schon fristgerecht abgegeben (wie bei den Fristen, abgegebeneZeitraeume)
-  const ueberfaellig = !sent && vatRequired && !vorStart && !data.current?.berichtigt && daysUntil(data.dueDate) < 0;
+  const ueberfaellig = !beratung && !sent && vatRequired && !vorStart && !data.current?.berichtigt && daysUntil(data.dueDate) < 0;
   return {
+    beratung,
     sent,
     vatRequired,
     vorStart,
@@ -74,10 +79,10 @@ function fehlbetragSatz(betrag: Cents, offen: readonly (VatPeriod & { faellig: s
 /** Umsatzsteuer: die Voranmeldung des Zeitraums, unbezahlte Voranmeldungen und ein zu knappes Steuerkonto */
 export function umsatzsteuerAufgaben(
   data: UebersichtDaten,
-  { sent, vatRequired, vorStart, ueberfaellig, unbezahlt, ohneAbgabeOffen, steuerkontoNoetig, taxAccount, taxShortfall }: VoranmeldungStand,
+  { beratung, sent, vatRequired, vorStart, ueberfaellig, unbezahlt, ohneAbgabeOffen, steuerkontoNoetig, taxAccount, taxShortfall }: VoranmeldungStand,
 ): Todo[] {
   const todos: Todo[] = [];
-  if (!sent && vatRequired && !vorStart) {
+  if (!beratung && !sent && vatRequired && !vorStart) {
     todos.push({
       title: `Voranmeldung ${periodLabel(data.period)} senden`,
       detail: ueberfaellig ? `Überfällig ${relativeDays(daysUntil(data.dueDate))} (${formatLongDate(data.dueDate)})` : `Fällig ${formatLongDate(data.dueDate)}`,
@@ -92,7 +97,7 @@ export function umsatzsteuerAufgaben(
     todos.push({
       id: `ustva-${posten.vatReturnId}`,
       title: `Umsatzsteuer ${periodLabel(posten)}${posten.berichtigt ? " (Berichtigung)" : ""} nicht bezahlt`,
-      detail: `${formatEuro(posten.offen)} offen, fällig seit ${formatLongDate(posten.faellig)}; Lastschrift im Bankabgleich der Voranmeldung zuordnen`,
+      detail: `${formatEuro(posten.offen)} offen, fällig seit ${formatLongDate(posten.faellig)}; Zahlung im Bankabgleich der Voranmeldung zuordnen`,
       frist: posten.faellig,
       action: "Zur Bank",
       tone: "warn",

@@ -1,7 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { lohnBarSchema, zahleLohnBar } from "../modules/bank/index.ts";
-import { abgabenTransferSchema, createAbgabenTransfer, lohnAbgaben } from "../modules/sv-meldungen/index.ts";
+import { lohnBarSchema } from "../modules/bank/index.ts";
+import { abgabenTransferSchema, lohnAbgaben } from "../modules/sv-meldungen/index.ts";
+import { abgabendateiErzeugen, lohnBarAuszahlen } from "../modules/zahlungen/index.ts";
 import { authMiddleware } from "../middleware.ts";
 import { today } from "../today.ts";
 
@@ -14,10 +15,10 @@ export const getLohnAbgaben = createServerFn({ method: "GET" })
 export const createAbgabenTransferFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(abgabenTransferSchema)
-  .handler(async ({ data, context }) => createAbgabenTransfer(context.user.id, data, today()));
+  .handler(async ({ data, context }) => abgabendateiErzeugen(context.user.id, data, today()));
 
 /** Lohn bar aus der Kasse auszahlen */
 export const zahleLohnBarFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(lohnBarSchema)
-  .handler(async ({ data, context }) => zahleLohnBar(context.user.id, data, today()));
+  .handler(async ({ data, context }) => lohnBarAuszahlen(context.user.id, data, today()));

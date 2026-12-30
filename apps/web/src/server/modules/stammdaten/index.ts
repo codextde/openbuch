@@ -91,6 +91,7 @@ export {
   neueBankverbindungSchema,
   type NeueBankverbindungInput,
   setKontaktBankverbindungen,
+  setKontoinhaber,
 } from "./kontakt-bankverbindungen.ts";
 export { lockContacts } from "./contact-sperre.ts";
 export { kommunikationSchema } from "./kommunikation.ts";
