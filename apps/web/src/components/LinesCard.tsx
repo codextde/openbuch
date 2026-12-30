@@ -1,4 +1,4 @@
-import { computeInvoiceTotals, formatEuro, groupedQuoteLineNumbers, discountedLineAmount, lineSubtotals, type PriceMode } from "@haben/core";
+import { computeInvoiceTotals, type Discount, formatEuro, groupedQuoteLineNumbers, discountedLineAmount, lineSubtotals, type PriceMode } from "@haben/core";
 import type { OssSatz } from "../lib/oss-editor.ts";
 import { useState } from "react";
 import type { PlaceholderGroup } from "../lib/placeholders.ts";
@@ -10,7 +10,7 @@ import { duplizierePositionOhneWerte, ohneVorgaben } from "../lib/pflichtfelder-
 import { ohneRabatt, rabattNichtUebernommen } from "../lib/serien-artikel.ts";
 import { AddButton } from "./AddButton.tsx";
 import { BelegText } from "./BelegText.tsx";
-import { EINZEILIG_AB, EINZEILIG_AB_MIT_ARBEITSKOSTEN, PREISE, Summen, usePositionenBreite } from "./InvoiceEditorLines.tsx";
+import { EINZEILIG_AB, EINZEILIG_AB_MIT_ARBEITSKOSTEN, PREISE, type RabattZeile, Summen, usePositionenBreite } from "./InvoiceEditorLines.tsx";
 import { AddTextLine, Belegpositionsgrenze, duplizierenAktionen, GroupedNumberingField } from "./LineLayout.tsx";
 import { LineRows } from "./LineRows.tsx";
 import { type LineCatalog, type LineState, newLine, type ParsedLine, RecurringLineRow } from "./RecurringLines.tsx";
@@ -73,6 +73,8 @@ type LinesCardProps = {
   duplizieren?: boolean;
   /** Pflichtfelder der Artikel abfragen (#1142), wo aus den Positionen eine Rechnung entsteht */
   pflichtfelder?: boolean;
+  /** Gesamtrabatt als Zeile der Summen, wo der Beleg einen kennt */
+  rabatt?: { discount: Discount | null; zeile: RabattZeile | null };
   /** Name der letzten Summe, etwa „Gesamtbetrag“ */
   summe: string;
 };
@@ -152,6 +154,7 @@ export function LinesCard(props: LinesCardProps) {
   const totals = computeInvoiceTotals(
     parsed.filter((p) => p.valid),
     priceMode ?? "netto",
+    props.rabatt?.discount,
   );
   const text = (art: "kopf" | "fuss") => (
     <BelegText
@@ -228,7 +231,7 @@ export function LinesCard(props: LinesCardProps) {
           steuern={priceMode ? totals.taxes : null}
           name={props.summe}
           hinweis={null}
-          rabatt={null}
+          rabatt={props.rabatt?.zeile ?? null}
         />
       </div>
       {text("fuss")}

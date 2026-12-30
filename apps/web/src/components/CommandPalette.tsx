@@ -4,6 +4,7 @@ import { sichtbareAktionen } from "../lib/aktionen.ts";
 import { buildActionSection, buildPageSection, DATEN_AB_ZEICHEN, buildRemoteSections, type PaletteItem, statusMessage } from "../lib/befehlspalette.ts";
 import { moveActive } from "../lib/combobox.ts";
 import { type EigeneSeiteNav, sichtbareNavSeiten } from "../lib/navigation.ts";
+import { useHilfeGruppe } from "../openbuch/hilfe/use-hilfe-gruppe.ts";
 import { bearbeitetPfad, type KontextKonto, siehtPfad } from "../openbuch/rechte/navigation.ts";
 import { useGewaehlterModus } from "../lib/use-modus.ts";
 import { type CommandPaletteResult, searchCommandPalette } from "../server/functions/search.ts";
@@ -236,6 +237,7 @@ function usePaletteSections(
 ) {
   const { remote, loading, resetRemote } = useRemotePaletteSearch(open, trimmed);
   const recent = useRecentPalette(open && trimmed === "", inhaber);
+  const hilfe = useHilfeGruppe(open, trimmed);
   // Links des Betreibers mit `mode = true` öffnen mit der gewählten Darstellung (#3394)
   const modus = useGewaehlterModus();
   const pages = useMemo(
@@ -257,8 +259,9 @@ function usePaletteSections(
       ...(pageSection ? [pageSection] : []),
       ...(actionSection ? [actionSection] : []),
       ...(remote ? buildRemoteSections(remote, inhaber) : []),
+      ...(hilfe ? [hilfe] : []),
     ];
-  }, [pages, aktionen, trimmed, remote, inhaber, recent]);
+  }, [pages, aktionen, trimmed, remote, inhaber, recent, hilfe]);
   const items = useMemo(() => sections.flatMap((section) => section.items), [sections]);
   return { sections, items, loading, resetRemote };
 }

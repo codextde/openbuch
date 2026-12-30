@@ -15,7 +15,7 @@ Vor dem Start gut zu wissen: Das geht bei [Rechnungen](rechnungen.md) nicht oder
 - **Privatkunden in anderen EU-Ländern:** Haben zählt die [Schwelle von 10.000 €](rechnungen-eu-privatkunden.md), rechnet aber keine ausländischen Steuersätze aus und erstellt keine Erklärung für den One-Stop-Shop.
 - **Getrennte Rechnungen:** Digitales oder Ware, Live-Angebote und andere Dienstleistungen gehen auf getrennte Rechnungen. Ware nach Nordirland zählt nicht mit.
 - **Ausfuhr:** Für Ausfuhrlieferungen verwendet Haben die Kundenanschrift einschließlich erkannter oder bestätigter [Sondergebiete](umsatzsteuer-sondergebiete.md). Den Ausfuhrnachweis führst du selbst.
-- **Bauleistung** (§ 13b UStG) nicht als Abschlags- und Schlussrechnung: Bei Anzahlungen entsteht die Steuer des Kunden schon mit der Zahlung (§ 13b Abs. 4 Satz 2 UStG).
+- **Bauleistung** (§ 13b UStG): Abschlags- und Schlussrechnung eines Auftrags brauchen dieselbe Umsatzsteuer. War der Kunde bei der Anzahlung noch kein Bauunternehmer, bei der Schlussrechnung aber schon, [klärst du das mit der Steuerberatung](rechnungen-bau.md#grenzen).
 
 ## Inhalt der Rechnung
 
@@ -30,7 +30,7 @@ Vor dem Start gut zu wissen: Das geht bei [Rechnungen](rechnungen.md) nicht oder
 ## Versand und Anhänge
 
 - **Versandwege:** Rechnungen gehen per E-Mail über deinen SMTP-Zugang, ein [verbundenes Google- oder Microsoft-Konto](einrichtung-email-konto.md) oder über [Microsoft 365](einrichtung-email-microsoft.md#e-mail-über-microsoft-365), nicht über Peppol oder die Portale öffentlicher Auftraggeber (ZRE, OZG-RE). Über Microsoft 365 gehen Anhänge nur bis 2,5 MB zusammen.
-- **Anhänge** nur als PDF, bis 20 MB je Datei und zehn je Rechnung. Viele Mailserver nehmen Mails ab etwa 25 MB nicht mehr an.
+- **Anhänge** nur als PDF, PNG, JPEG, CSV, `.xlsx` und `.ods`, bis 20 MB je Datei und zehn je Rechnung. Viele Mailserver nehmen Mails ab etwa 25 MB nicht mehr an.
 - **Anhänge einer Vorlage** hängst du nur in Haben an, nicht über die REST-API, und in die E-Rechnung kommen sie nur, wenn du das am Entwurf einschaltest.
 
 Eine Auswahl der Anhänge gibt es nur im Formular:

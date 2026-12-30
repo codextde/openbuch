@@ -26,7 +26,7 @@ Hast du die Rechnung schon einmal geschrieben, wähle an ihr oder in der Rechnun
 - **Intervall und Leistungszeitraum** kommen aus dem Zeitraum der Rechnung: 01.09. bis 30.09. wird zu monatlich, 10.09. bis 09.12. zu vierteljährlich ab dem Rechnungstag. Der nächste Termin liegt ein Intervall nach der Rechnung, frühestens heute.
 - **Texte:** „Wartung September 2026“ wird zu „Wartung {zeitraum}“, wenn die Rechnung diesen Zeitraum hat. Ein Datum wie „Vertrag vom 15. September 2026“ bleibt. Jede geänderte Zeile steht über dem Formular.
 - **Skonto und Anhänge** der Rechnung kommen mit. Was an die eine Rechnung gehört, etwa ein Leistungsnachweis, nimmst du an der Vorlage wieder heraus.
-- **Rabatte** stecken danach in den Einzelpreisen, denn eine Vorlage kennt keine. Kaution, Lieferanschrift und eigene Erlöskonten kommen nicht mit. Was davon deine Rechnung betrifft, steht über dem Formular.
+- **Rabatte** stecken danach in den Einzelpreisen, denn eine Vorlage kennt keine. Kaution, Sicherheitseinbehalt, Lieferanschrift und eigene Erlöskonten kommen nicht mit. Was davon deine Rechnung betrifft, steht über dem Formular.
 
 Aus Storno, Korrektur, Abschlags- und Schlussrechnung, Rechnungen in fremder Währung und Rechnungen ohne eigenen Kontakt entsteht keine Vorlage.
 
@@ -182,4 +182,4 @@ Holt Haben mehrere Termine nach, bekommt die nur einmaligen Anhänge der frühes
 
 An der Rechnung sind es dann gewöhnliche [Anhänge](rechnungen-versenden.md#zusätzliche-anhänge). Versendet Haben sie am Termin, gehen alle mit. Sind sie dafür zu groß (Microsoft 365: [2,5 MB](einrichtung-email-microsoft.md#e-mail-über-microsoft-365)), scheitert der Versand; beim Versand von Hand kannst du Anhänge abwählen.
 
-Erlaubt sind PDF-Dateien bis 20 MB, zusammen höchstens zehn je Vorlage. Entfernst du einen Anhang an der Vorlage, behalten ihn die schon erzeugten Rechnungen.
+Erlaubt sind [dieselben Dateien](rechnungen-versenden.md#zusätzliche-anhänge) wie an der Rechnung bis 20 MB, zusammen höchstens zehn je Vorlage. Entfernst du einen Anhang an der Vorlage, behalten ihn die schon erzeugten Rechnungen.

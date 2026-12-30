@@ -34,7 +34,7 @@ const UMSATZ = {
 };
 
 /**
- * Alle ganz offenen Zahlungen zu den Rechnungen der `kandidaten`, mit genau deren Betrag und auf jedem Konto der Firma:
+ * Alle ganz offenen Zahlungen zu den Rechnungen der `kandidaten`, mit genau dem gezahlten Betrag und auf jedem Konto der Firma:
  * auch die, die nur eine Person zuordnen darf, etwa weil das Konto die Automatik nicht hat oder die Zahlung nur die
  * Bestellnummer nennt. Sonst bezahlte eine spätere, doppelte Zahlung die Rechnung. Ohne Umsätze, für die Haben nichts
  * vorschlägt (Dubletten, privat).
@@ -42,7 +42,7 @@ const UMSATZ = {
 export async function zahlungenZu(kandidaten: readonly ZahlungZurRechnung[]): Promise<ZahlungZurRechnung[]> {
   if (kandidaten.length === 0) return [];
   // Je Betrag gibt es höchstens eine Rechnung: Hätten zwei offene denselben, wäre keine Zahlung eindeutig
-  const jeBetrag = new Map(kandidaten.map(({ item }) => [item.open, item]));
+  const jeBetrag = new Map(kandidaten.map(({ eingang, item }) => [eingang.amount, item]));
   const eingaenge = await db
     .select(UMSATZ)
     .from(t)

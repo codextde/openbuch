@@ -1,5 +1,6 @@
 import { formatEuro } from "@haben/core";
 import { Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 import { formatDate } from "../lib/format.ts";
 import { siehtSeite } from "../lib/rollen.ts";
 import { VorgangLink } from "./Ledger.tsx";
@@ -13,17 +14,23 @@ export interface Zahlung {
   cashNumber: number | null;
   transactionId: string | null;
   reversed: boolean;
+  /** Privat, verrechnet oder Bauabzugsteuer (invoicePaymentList); sonst null */
+  ohneBank?: string | null;
+  /** Der andere Beleg geht beim Zurücknehmen mit auf */
+  verrechnet?: boolean;
 }
 
 /**
  * Zeilen der Karte „Zahlungen“ an Rechnung und Beleg (#2187): Bankzahlung mit Link auf ihren Umsatz, dort steht ihre
  * Buchung (#1855); Barzahlung mit ihrer Zeile im Kassenbuch. Bank und Kasse sieht die Steuerberatung nicht, dort bleibt Text.
  */
-export function ZahlungZeilen({ zahlungen, rolle }: { zahlungen: Zahlung[]; rolle: string }) {
+export function ZahlungZeilen({ zahlungen, rolle, aktion }: { zahlungen: Zahlung[]; rolle: string; aktion?: (zahlung: Zahlung) => ReactNode }) {
   return zahlungen.map((p) => (
     <div key={p.id} className="history-row">
       <span style={{ textDecoration: p.reversed ? "line-through" : undefined }}>
-        {p.transactionId ? (
+        {p.ohneBank ? (
+          p.ohneBank
+        ) : p.transactionId ? (
           <VorgangLink vorgang={{ to: "/bank", umsatz: p.transactionId }} rolle={rolle}>
             Bank
           </VorgangLink>
@@ -40,7 +47,10 @@ export function ZahlungZeilen({ zahlungen, rolle }: { zahlungen: Zahlung[]; roll
           </span>
         )}
       </span>
-      <span className="small muted">{p.reversed ? (p.via === "bar" ? "storniert" : "aufgehoben") : formatEuro(p.amount)}</span>
+      <span className="small muted">
+        {p.reversed ? (p.via === "bar" ? "storniert" : "aufgehoben") : formatEuro(p.amount)}
+        {aktion?.(p)}
+      </span>
     </div>
   ));
 }

@@ -1,3 +1,4 @@
+import { BAUABZUG_KONTO } from "./openbuch/bauabzug.ts";
 import { SKONTO_KLEINUNTERNEHMER } from "./openbuch/minderung-kleinunternehmer.ts";
 import { ASSET_ACCOUNTS } from "./afa.ts";
 import { BANK_SACHKONTO_MAX, bankSachkonto } from "./bank-sachkonto.ts";
@@ -49,6 +50,7 @@ function allePaare(): Paar[] {
     PRIVATE_USE_ACCOUNTS,
     SACHENTNAHME_KONTEN,
     SKONTO_KLEINUNTERNEHMER,
+    BAUABZUG_KONTO,
   ])
     paare(konten.SKR03, konten.SKR04, out);
   for (const kategorie of Object.values(EXPENSE_CATEGORIES)) out.push([kategorie.SKR03, kategorie.SKR04]);

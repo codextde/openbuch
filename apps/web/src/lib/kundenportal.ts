@@ -40,6 +40,8 @@ export interface PortalBeleg {
   betrag: Cents | null;
   /** Noch zu zahlen; null, wenn nichts offen ist oder der Betrag nicht in Euro steht */
   offen: Cents | null;
+  /** Sicherheitseinbehalt, der erst später fällig wird und in `offen` fehlt */
+  einbehalt?: { betrag: Cents; faellig: string } | null;
   /** Gültig bis (Angebot) oder zahlbar bis (Rechnung, Mahnung) */
   frist: string | null;
   skonto: { bis: string; satz: number; abzug: Cents; betrag: Cents }[];

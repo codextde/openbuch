@@ -1,5 +1,5 @@
 import { formatEuro, naechsteRate, type OffeneRate, summeOffen } from "@haben/core";
-import { daysUntil, formatDayMonth, relativeDays } from "../lib/format.ts";
+import { daysUntil, formatDate, formatDayMonth, relativeDays } from "../lib/format.ts";
 import type { InvoiceListStatus } from "../server/modules/rechnungen/index.ts";
 import { Status, type StatusLook } from "./Status.tsx";
 
@@ -17,7 +17,7 @@ export interface InvoiceStatusFacts {
   /** Bei Storno und Korrektur: Nummer der Rechnung, die sie betreffen */
   correctsNumber?: string | null;
   /** Ratenzahlung (#4065): Stand jeder Rate; `dueDate` ist dann der Termin der ersten offenen */
-  raten?: { stand: readonly OffeneRate[] } | null;
+  raten?: { stand: readonly OffeneRate[]; einbehalt?: boolean } | null;
 }
 
 const LOOK: Record<InvoiceListStatus, StatusLook> = {
@@ -33,6 +33,17 @@ const LOOK: Record<InvoiceListStatus, StatusLook> = {
   korrektur: { text: "Korrektur" },
 };
 
+/** Beim Sicherheitseinbehalt zählt nur er als eigener Teil; vorher liest sich die Rechnung wie jede andere. Das Jahr gehört dazu, er kommt erst nach Jahren */
+function einbehaltDetail(stand: readonly OffeneRate[]): string | null {
+  const naechste = naechsteRate(stand);
+  if (!naechste) return null;
+  const tage = daysUntil(naechste.dueDate);
+  if (naechste.nr === 1) return tage < 0 ? `${relativeDays(tage)}, ${formatEuro(summeOffen(stand.filter((r) => daysUntil(r.dueDate) < 0)))} offen` : null;
+  return tage < 0
+    ? `${relativeDays(tage)}, Einbehalt ${formatEuro(naechste.open)}`
+    : `Einbehalt ${formatEuro(naechste.open)} bis ${formatDate(naechste.dueDate)}`;
+}
+
 /** Auskunft bei einer Ratenzahlung (#4065): welche Rate als Nächstes kommt oder was an Raten fehlt */
 function ratenDetail(stand: readonly OffeneRate[]): string | null {
   const naechste = naechsteRate(stand);
@@ -47,7 +58,7 @@ function ratenDetail(stand: readonly OffeneRate[]): string | null {
 
 /** Auskunft unter dem Status: was er für diese Rechnung gerade heißt */
 export function invoiceStatusDetail(i: InvoiceStatusFacts): string | null {
-  const raten = i.raten && ratenDetail(i.raten.stand);
+  const raten = i.raten && (i.raten.einbehalt ? einbehaltDetail(i.raten.stand) : ratenDetail(i.raten.stand));
   if (raten) return raten;
   switch (i.listStatus) {
     // Der leere Ring sagt schon, dass nichts festgeschrieben ist

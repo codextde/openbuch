@@ -25,7 +25,7 @@ const zeile = (number: string, delivery: string, felder = {}) => ({
 });
 /** Kopf und Zeilen als Text */
 const liste = (...rows: ReturnType<typeof zeile>[]) =>
-  renderToStaticMarkup(createElement(ConfirmationTable, { rows } as unknown as Parameters<typeof ConfirmationTable>[0]))
+  renderToStaticMarkup(createElement(ConfirmationTable, { rows, archivPunkt: () => [] } as unknown as Parameters<typeof ConfirmationTable>[0]))
     .split('class="doc-wrap"')
     .map((teil) => teil.replace(/<[^>]*>/g, " "));
 

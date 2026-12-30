@@ -1,6 +1,7 @@
 import { bilanzWechsel, legacyAdvanceBalancePlan } from "./advance-transition-plan.ts";
 import {
   advanceBalancePlan,
+  advanceReportsPayments,
   advanceUsesPayments,
   gewinnermittlungAmTag,
   kalenderjahrZeitraum,
@@ -110,7 +111,7 @@ async function performanceEvents(original: Invoice, q: Db | Tx, taxes: ReturnTyp
       }
       continue;
     }
-    if (!original.igAdvanceOnDelivery && (await taxes.companyMode(invoice)) !== "soll") continue;
+    if (!original.igAdvanceOnDelivery && !advanceReportsPayments(original.taxTreatment) && (await taxes.companyMode(invoice)) !== "soll") continue;
     const beginn = { date: await taxes.date(invoice), performance: 1 as const };
     const cancellations = await q
       .select()
@@ -294,12 +295,14 @@ export async function loadAdvanceVatPlan(
   for (const { invoiceId, ...event } of correctionEvents(original, corrections, totals)) {
     events.push({ ...event, erloesPositionen: erloese?.get(invoiceId) });
   }
-  const special = sonderumsatzNachLeistung(original);
-  const geplant = advanceUsesPayments(original.taxTreatment)
-    ? advanceVatSchedule(total, [...events, ...performance.vat])
-    : special
-      ? sonderumsatzAenderungen(total, events, performance)
-      : [];
+  const mitZahlung = advanceReportsPayments(original.taxTreatment);
+  const special = sonderumsatzNachLeistung(original) || mitZahlung;
+  const geplant =
+    advanceUsesPayments(original.taxTreatment) || mitZahlung
+      ? advanceVatSchedule(total, [...events, ...performance.vat])
+      : special
+        ? sonderumsatzAenderungen(total, events, performance)
+        : [];
   const changes = await steuerAmAlttag(q, original, geplant);
   const normalWriteOffs = events.flatMap((event) =>
     event.writtenOff?.length ? [{ date: event.date, shares: event.writtenOff.map((share) => ({ ...share, base: -share.base, tax: -share.tax })) }] : [],
@@ -352,7 +355,7 @@ export async function advanceVatPlans(q: Db | Tx, year: number, taxes = invoiceT
     union select i.id, coalesce(i.corrects_id, case when i.variant is null then i.replaces_invoice_id end) from up join invoices i on i.id = up.parent
   ), family(root_id, id) as (
     select id, id from invoices where status = 'final' and (
-      (advance_type = 'anzahlung' and (tax_treatment in ('regulaer', 'steuerfrei', 'ausfuhr', 'steuerfrei_vorsteuer')
+      (advance_type = 'anzahlung' and (tax_treatment in ('regulaer', 'steuerfrei', 'ausfuhr', 'steuerfrei_vorsteuer', 'bauleistung_13b')
         or ig_advance_on_delivery or (advance_accounting = 'deferred' and tax_treatment in ('reverse_charge', 'ig_lieferung', 'drittland'))))
       or (variant is null and corrects_id is null and replaces_invoice_id is null and advance_accounting = 'deferred')
       or (id in (select id from up where parent is null) and advance_type is distinct from 'anzahlung'

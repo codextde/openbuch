@@ -241,7 +241,7 @@ export const PREISE: { value: PriceMode; label: string; name: string }[] = [
   { value: "brutto", label: "Brutto", name: "Brutto, inklusive Umsatzsteuer: Endpreise für Verbraucher" },
 ];
 
-interface RabattZeile {
+export interface RabattZeile {
   text: string;
   fehler: string | null;
   basis: "netto" | "brutto";

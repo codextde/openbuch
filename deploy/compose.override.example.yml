@@ -1,7 +1,7 @@
 # Haben hinter einem Reverse Proxy, der schon auf dem Server läuft (Caddy, nginx, Nginx Proxy Manager, Traefik …).
 #
 #   curl -fLo compose.override.yml "$RAW/compose.override.example.yml"
-# RAW zeigt auf denselben Release-Tag wie compose.yml, siehe https://haben.app/installation-docker.html#docker-compose.
+# RAW zeigt auf denselben Release-Tag wie compose.yml, siehe https://github.com/codextde/openbuch/blob/main/docs/installation-docker.md#docker-compose.
 #   # DEIN_PROXY_NETZ unten ersetzen, dann:
 #   docker compose up -d
 #
@@ -40,7 +40,7 @@ networks:
 
 # Weitere Abweichungen von compose.yml gehören ebenfalls hierher, nicht in compose.yml. Ohne eigenen Proxy enthält die
 # Datei nur diese Blöcke; mit Proxy kommen sie unter die vorhandenen Dienste. Compose fügt Volumes und extra_hosts zu
-# denen aus compose.yml hinzu. Der Compose-Generator (https://haben.app/compose-generator.html) erzeugt arm64 und Ollama.
+# denen aus compose.yml hinzu. Der Compose-Generator (https://github.com/codextde/openbuch/blob/main/docs/compose-generator.md) erzeugt arm64 und Ollama.
 #
 # services:
 #   app:

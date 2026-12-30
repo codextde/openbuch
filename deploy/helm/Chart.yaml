@@ -4,7 +4,7 @@ description: Haben, selbst gehostete Buchhaltung für Freiberufler und kleine Gm
 type: application
 # Version des Charts; die Version von Haben steht in image.tag
 version: 0.1.0
-home: https://haben.app/
+home: https://github.com/codextde/openbuch
 sources:
   - https://github.com/Speicherstadt/haben
 icon: https://raw.githubusercontent.com/codextde/openbuch/main/apps/web/public/favicon.svg

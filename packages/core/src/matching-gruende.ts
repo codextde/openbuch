@@ -3,6 +3,8 @@
  * `verteileVorschlaege` (matching-verteilen.ts) lesen an ihnen ab, ob ein Vorschlag den Posten beim Namen nennt. Die Texte stehen so in der Begründung der Bankliste.
  */
 export const GRUND_BETRAG_EXAKT = "Betrag stimmt exakt";
+/** Nächste oder fehlende Raten, bei einem Sicherheitseinbehalt der Rest ohne ihn */
+export const GRUND_FAELLIGER_TEIL = "Betrag stimmt mit dem fälligen Teil";
 export const GRUND_RECHNUNGSNUMMER = "Rechnungsnummer im Verwendungszweck";
 export const GRUND_KORREKTURNUMMER = "Nummer der Korrektur im Verwendungszweck";
 export const GRUND_VERWENDUNGSZWECK = "Verwendungszweck der Rechnung";

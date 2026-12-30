@@ -3,7 +3,7 @@
 {{- if and (not $.Values.app.existingSecret) (not $.Values.app.secretEnv.HABEN_METRICS_TOKEN) }}
 {{- fail "metrics.serviceMonitor braucht app.secretEnv.HABEN_METRICS_TOKEN: ohne Token gibt es /api/metrics nicht" }}
 {{- end }}
-# Fragt /api/metrics mit dem Token aus dem Secret der App ab (https://haben.app/installation-ueberwachung.html). Mit
+# Fragt /api/metrics mit dem Token aus dem Secret der App ab (https://github.com/codextde/openbuch/blob/main/docs/installation-ueberwachung.md). Mit
 # app.existingSecret muss es dort den Schlüssel HABEN_METRICS_TOKEN geben.
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor

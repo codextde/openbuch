@@ -27,6 +27,8 @@ const columns = {
   invoiceId: notes.invoiceId,
   confirmationId: notes.orderConfirmationId,
   document: notes.document,
+  /** Direkt aus einem Angebot entstanden: Es rechnet ab, nicht der Lieferschein */
+  quoteNumber: sql<string | null>`(select a.number from openbuch_delivery_note_quotes l join quotes a on a.id = l.quote_id where l.id = delivery_notes.id)`,
 };
 
 export async function notesById(q: Db | Tx, ids: string[]) {
@@ -96,6 +98,7 @@ export async function billingProblems(q: Db | Tx, list: BillingNote[], together:
     const successor = replacedBy(note.id);
     if (successor) return `${name} ist durch ${successor.number} ersetzt.`;
     if (note.invoiceId) return `${name} gehört zu Rechnung ${note.document.reference?.number ?? ""}.`;
+    if (note.quoteNumber) return `${name} gehört zu Angebot ${note.quoteNumber}. Rechne dort ab.`;
     if (!note.contactId) return `${name} hat keinen Kunden aus den Kontakten und lässt sich nicht abrechnen.`;
     const invoice = linked.get(note.id) ?? named.get(note.id);
     if (invoice) return `${name} steht schon auf ${onInvoice(invoice)}.`;

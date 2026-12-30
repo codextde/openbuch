@@ -88,6 +88,7 @@ async function nichtAbgezogene(exceptInvoiceId: string | null, q: Db | Tx) {
     id: r.id,
     contactId: r.kunde,
     quoteId: r.quoteId,
+    orderConfirmationId: r.orderConfirmationId,
     laufkundschaft: laufkundschaft !== null && r.kunde === laufkundschaft,
     /** Eigener Empfänger, an den auch die Schlussrechnung geht */
     empfaenger: zugeordnet(r) ? null : empfaengerAusKaeufer(r.buyer),

@@ -16,7 +16,10 @@ import { QuoteError } from "./quote-error.ts";
 const t = schema.quoteDefaultAttachments;
 
 export async function listQuoteDefaultAttachments(q: Db | Tx = db): Promise<Attachment[]> {
-  return q.select({ id: t.id, filename: t.filename, size: t.size, sha256: t.sha256, createdAt: t.createdAt }).from(t).orderBy(asc(t.createdAt), asc(t.id));
+  return q
+    .select({ id: t.id, filename: t.filename, size: t.size, sha256: t.sha256, mimeType: t.mimeType, createdAt: t.createdAt })
+    .from(t)
+    .orderBy(asc(t.createdAt), asc(t.id));
 }
 
 /** Hinterlegt eine PDF-Datei; dieselbe Datei ein zweites Mal liefert den vorhandenen Eintrag */

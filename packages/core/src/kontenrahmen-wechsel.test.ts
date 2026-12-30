@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ASSET_ACCOUNTS } from "./afa.ts";
 import { kontoImKontenrahmen, zeilenImKontenrahmen } from "./kontenrahmen-wechsel.ts";
 import { LOHN_KONTEN } from "./lohn-buchung.ts";
+import { BAUABZUG_KONTO } from "./openbuch/bauabzug.ts";
 import { PAUSCHALE_KONTEN, type PauschaleArt } from "./pauschalen.ts";
 import { ACCOUNTS, EXPENSE_CATEGORIES, EXPENSE_CATEGORY_KEYS, type Kontenrahmen } from "./posting.ts";
 
@@ -40,6 +41,11 @@ describe.each(RICHTUNGEN)("Konten von %s nach %s", (von, nach) => {
     // Geparkte Umsatzsteuer nach § 13b (#2181): SKR03 1725 ↔ SKR04 3865
     expect(kontoImKontenrahmen(von, nach, ACCOUNTS[von].ustRcNochNichtEntstanden)).toBe(ACCOUNTS[nach].ustRcNochNichtEntstanden);
     expect(kontoImKontenrahmen(von, nach, LOHN_KONTEN[von].verbLohn)).toBe(LOHN_KONTEN[nach].verbLohn);
+  });
+
+  it("Verrechnungen und einbehaltene Bauabzugsteuer: SKR03 1543 ↔ SKR04 1456", () => {
+    expect(kontoImKontenrahmen(von, nach, ACCOUNTS[von].verrechnung)).toBe(ACCOUNTS[nach].verrechnung);
+    expect(kontoImKontenrahmen(von, nach, BAUABZUG_KONTO[von])).toBe(BAUABZUG_KONTO[nach]);
   });
 
   it("Aufwand je Kategorie", () => {

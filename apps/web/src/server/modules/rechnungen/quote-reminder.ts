@@ -41,7 +41,7 @@ export async function quoteReminderProblemOf(quoteId: string, today: string): Pr
 
 /**
  * Angebote, an die „Zu erledigen“ erinnert, das früheste zuerst: offen, höchstens die eingestellten Tage vor dem Ablauf und
- * noch nicht nachgefasst. Ein gescheiterter Versand zählt nicht, ein erneut gesendetes Angebot auch nicht.
+ * noch nicht nachgefasst oder archiviert. Ein gescheiterter Versand zählt nicht, ein erneut gesendetes Angebot auch nicht.
  */
 export async function expiringQuotes(today: string) {
   const { quoteReminderDays: days } = await loadCompany();
@@ -55,6 +55,7 @@ export async function expiringQuotes(today: string) {
         isNull(quotes.decision),
         between(quotes.validUntil, today, addDays(today, days)),
         sql`not exists (select 1 from mail_log m where m.quote_id = quotes.id and m.kind = 'nachfassen' and m.ok)`,
+        sql`not exists (select 1 from openbuch_document_archive a where a.quote_id = quotes.id)`,
       ),
     )
     .orderBy(asc(quotes.validUntil), asc(quotes.number));

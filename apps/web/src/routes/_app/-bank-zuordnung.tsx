@@ -156,7 +156,7 @@ function Stand({ z }: { z: Zuordnung }) {
           void run(() => aufrufe.uploadFileFn({ data }));
         }}
         onNotiz={(id, note) => run(() => aufrufe.saveNoteFn({ data: { id, note } }))}
-        onAufheben={(a) => z.setReversing(zuAufhebendeZuordnung(a, allocations, gesellschaft, tx.bookingDate, z.gemeldeteMonate))}
+        onAufheben={(a) => z.setReversing(zuAufhebendeZuordnung(a, allocations, gesellschaft, tx, z.gemeldeteMonate))}
       />
       <ZahlerIbanAngebot key={`zahler-${tx.id}`} transactionId={tx.id} zahler={detail.zahlerIban} />
       {detail.storePayout && tx.open === tx.amount && (

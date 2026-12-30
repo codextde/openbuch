@@ -11,6 +11,7 @@ import { today } from "../../today.ts";
 import { dunningsFor } from "./dunning.ts";
 import { invoiceListFields, invoiceListQuery, withListStatus } from "./invoices.ts";
 import { geltendeMahnungen } from "./mahnstufe.ts";
+import { statusRaten } from "./ratenzahlung.ts";
 import { einmaligSql, recurringIdSql, replacedBySql } from "./quotes-read.ts";
 import { deliveryNotesPart } from "./search-delivery-notes.ts";
 import { recurringInvoicesPart } from "./search-recurring.ts";
@@ -104,7 +105,7 @@ function invoicesPart(query: Lookup, { includeDrafts }: { includeDrafts: boolean
               documentType,
               listStatus,
               dueDate,
-              raten: raten && { stand: raten.stand },
+              raten: statusRaten(raten),
               paid,
               open,
               settledOn,

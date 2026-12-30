@@ -1,6 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { GesamtstandDialog } from "../../components/bankkonto/GesamtstandDialog.tsx";
+import { KONTEN_OHNE_BANK } from "../../server/db/openbuch/konten-ohne-geld.ts";
 import { BuchhaltungAbDialog } from "./-bank-ausblenden.tsx";
 import type { Data } from "./-bank-daten.ts";
 import { EinzahlenDialog } from "./-bank-einzahlen.tsx";
@@ -33,7 +34,7 @@ export function useKontoDialoge(data: Data) {
       <>
         {eintragenDialog}
         {einzahlKonto?.iban && <EinzahlenDialog konto={{ ...einzahlKonto, iban: einzahlKonto.iban }} onClose={() => setEinzahlenAuf(null)} />}
-        {gesamtstand && <GesamtstandDialog konten={data.accounts} onClose={() => setGesamtstand(false)} />}
+        {gesamtstand && <GesamtstandDialog konten={data.accounts.filter((a) => !KONTEN_OHNE_BANK.includes(a.id))} onClose={() => setGesamtstand(false)} />}
         {beginnKonto && <BuchhaltungAbDialog konto={beginnKonto} onClose={() => setBeginnFuer(null)} />}
         {konto && <ImporteDialog konto={konto} onClose={() => setImporteFuer(null)} />}
       </>

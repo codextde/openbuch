@@ -38,3 +38,5 @@ apps/web/e2e/barrierefreiheit.spec.ts /reisekosten/$id prüft reisekosten.spec.t
 apps/web/e2e/barrierefreiheit.spec.ts /sonstige-posten/$id prüft sonstige-posten.spec.ts an einer gebuchten Kaution
 apps/web/e2e/seiten.spec.ts /unterschreiben/$id braucht ein offenes Angebot; Laden, Handybreite und axe prüft kundenportal.spec.ts
 apps/web/e2e/barrierefreiheit.spec.ts /unterschreiben/$id braucht ein offenes Angebot; axe prüft kundenportal.spec.ts
+apps/web/e2e/seiten.spec.ts /hilfe/$ fertige Seiten aus docs/, keine der App; Laden, Handybreite und axe prüft hilfe.spec.ts
+apps/web/e2e/barrierefreiheit.spec.ts /hilfe/$ fertige Seiten aus docs/, keine der App; axe hell und dunkel prüft hilfe.spec.ts

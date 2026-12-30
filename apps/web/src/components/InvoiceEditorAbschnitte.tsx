@@ -14,6 +14,7 @@ import { InvoiceFormatField } from "./InvoiceFormatField.tsx";
 import { OrderReferenceFields } from "./OrderReferenceFields.tsx";
 import { SteuerNachArt } from "../openbuch/artikel/SteuerNachArt.tsx";
 import { EditorTitel } from "../openbuch/belegangaben/Kopffelder.tsx";
+import { KorrekturFelder, korrekturKurz } from "../openbuch/belegangaben/KorrekturFelder.tsx";
 import { PropertyRetentionField } from "./PropertyRetentionField.tsx";
 import { Select } from "./Select.tsx";
 import type { InvoiceEditorModel } from "./use-invoice-editor.ts";
@@ -22,7 +23,7 @@ import type { InvoiceEditorModel } from "./use-invoice-editor.ts";
 // (#355). Die Reihenfolge folgt dem Blatt: Zahlung, Steuer, Bezug und Lieferung, zuletzt Art und Format des Dokuments. Offen
 // oder zu hält der Editor (use-invoice-editor-abschnitte), damit ein Fehler an einem Feld darin den Abschnitt aufklappt.
 
-type Abschnitt = "zahlung" | "steuer" | "bezug" | "dokument" | "plan";
+type Abschnitt = "korrektur" | "zahlung" | "steuer" | "bezug" | "dokument" | "plan";
 
 /** Alles Seltene in einer Karte, eine Zeile je Abschnitt; im Angebot mit dem Zahlungsplan, zuletzt die Anhänge (DESIGN.md, Beleg-Editoren) */
 export function InvoiceEditorAbschnitte({ editor, anhaenge }: { editor: InvoiceEditorModel; anhaenge?: ReactNode }) {
@@ -34,6 +35,11 @@ export function InvoiceEditorAbschnitte({ editor, anhaenge }: { editor: InvoiceE
   const kurz = abschnitteKurz(editor);
   return (
     <Accordion style={nachlauf ? { marginBottom: nachlauf } : undefined}>
+      {kind === "korrektur" && (
+        <EinklappAbschnitt titel="Grund und Bezug" kurz={korrekturKurz(editor.angaben)} ebene={2} {...abschnitt("korrektur")}>
+          <KorrekturFelder editor={editor} />
+        </EinklappAbschnitt>
+      )}
       {(!quote || editable || bankverbindungen.length > 0) && (
         <EinklappAbschnitt titel="Zahlung" kurz={kurz.zahlung} ebene={2} {...abschnitt("zahlung")}>
           <Raster>
@@ -99,7 +105,7 @@ export function InvoiceEditorAbschnitte({ editor, anhaenge }: { editor: InvoiceE
 const Raster = ({ children }: { children: ReactNode }) => <div className="form-grid">{children}</div>;
 
 /** Was in den Abschnitten gesetzt ist, für ihre Überschriften */
-function abschnitteKurz(editor: InvoiceEditorModel): Record<Exclude<Abschnitt, "plan">, string> {
+function abschnitteKurz(editor: InvoiceEditorModel): Record<Exclude<Abschnitt, "plan" | "korrektur">, string> {
   const { alreadyPaid, arbeitskostenAusweisen, attachmentsInEInvoice, currencyCode, delivery, dueDate, exchangeRate, foreign, format } = editor;
   const { hasIssueDate, kind, language, paymentMethod, paymentTermDays, propertyRetention, quote, references, skonto, taxTreatment, variant } = editor;
   return {
@@ -110,6 +116,7 @@ function abschnitteKurz(editor: InvoiceEditorModel): Record<Exclude<Abschnitt, "
       faellig: hasIssueDate ? dueDate : null,
       skonto: skonto.stufen.length > 0,
       factoring: paymentMethod === "ueberweisung" && !!editor.factoring,
+      einbehalt: editor.einbehalt !== null,
       bedingung: editor.bedingung,
     }),
     steuer: steuerKurz({

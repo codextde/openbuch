@@ -6,6 +6,7 @@ import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build, defineConfig, type Plugin } from "vite";
 import { redact } from "@tanstack/redact/vite";
+import { openbuchHilfe } from "./openbuch/vite-hilfe.ts";
 import { openbuchMarke } from "./openbuch/vite-marke.ts";
 
 // Version der ausgelieferten App, angezeigt unten in der Navigation
@@ -119,6 +120,7 @@ export default defineConfig(({ command }) => ({
   define: { __HABEN_VERSION__: JSON.stringify(VERSION) },
   plugins: [
     openbuchMarke(),
+    openbuchHilfe(),
     keepNativeExternal(),
     festeSkripte(),
     tanstackStart(),

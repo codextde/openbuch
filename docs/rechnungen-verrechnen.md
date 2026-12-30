@@ -6,7 +6,7 @@ description: >-
 
 # Rechnung verrechnen
 
-So gleichst du eine [Rechnung](rechnungen.md) mit ihrer [Korrektur](rechnungen-korrigieren.md) aus, ohne dass Geld fließt.
+So gleichst du eine [Rechnung](rechnungen.md) mit ihrer [Korrektur](rechnungen-korrigieren.md) aus, ohne dass Geld fließt. Ein Guthaben mit einer anderen Rechnung desselben Kunden verrechnest du mit [Zahlung erfassen](rechnungen-zahlung-erfassen.md#guthaben-verrechnen).
 
 ## Verrechnen ohne Zahlung
 

@@ -12,6 +12,7 @@ import { aufladungWahl, type KategorieWahl } from "../../components/KategorieFel
 import { grenzeText, zaehlerText } from "../../components/ListenFilter.tsx";
 import { formatDate } from "../../lib/format.ts";
 import { type ListenZeitraum, zeitraumGesetzt } from "../../lib/listen-zeitraum.ts";
+import { KONTEN_NUR_AN_DER_RECHNUNG } from "../../server/db/openbuch/konten-ohne-geld.ts";
 import type { getBankOverview } from "../../server/functions/bank.ts";
 import { today as todayInGermany } from "../../server/today.ts";
 import type { AufzuhebendeZuordnung } from "../../components/ZuordnungAufheben.tsx";
@@ -82,12 +83,12 @@ export function zuAufhebendeZuordnung(
   a: Allocation,
   allocations: Allocation[],
   gesellschaft: boolean,
-  tag: string,
+  tx: Pick<Detail["transaction"], "bookingDate" | "bankAccountId">,
   gemeldeteMonate: readonly string[],
 ): AufzuhebendeZuordnung {
   const teile = a.splitId ? allocations.filter((other) => other.splitId === a.splitId && !other.reversed) : [a];
   const heute = todayInGermany();
-  const wirksam = teile.reduce((latest, teil) => (teil.date && teil.date > latest ? teil.date : latest), tag);
+  const wirksam = teile.reduce((latest, teil) => (teil.date && teil.date > latest ? teil.date : latest), tx.bookingDate);
   const vorgemerkt = wirksam > heute;
   return {
     id: a.id,
@@ -98,6 +99,7 @@ export function zuAufhebendeZuordnung(
     // Maßgeblich ist der späteste Wirktag der Teile; für vorgemerkte Umsätze in der Zukunft gilt heute (#782).
     tag: vorgemerkt ? heute : wirksam,
     gemeldet: gemeldeteMonate.includes(wirksam.slice(0, 7)),
+    ganz: KONTEN_NUR_AN_DER_RECHNUNG.includes(tx.bankAccountId),
   };
 }
 

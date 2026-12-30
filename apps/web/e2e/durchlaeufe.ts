@@ -213,6 +213,8 @@ export const DURCHLAEUFE = {
   "sonstige-posten": 155,
   // Wege mit dem Firmenwagen: Die Anlage verschöbe Ergebnis und Hinweise von „mit-daten“
   arbeitsweg: 156,
+  // Rechnungen am Bau: Freistellungsbescheinigung gilt für die ganze Firma, Abschläge und Einbehalt brauchen festgeschriebene Rechnungen
+  bau: 172,
   // SumUp und Qonto verbinden: ihre Umsätze verschöben die Zahlen von „mit-daten“; 160 gehört KONTO_APPS_PORT
   "konto-apps": 161,
   // AfA zurücknehmen und Anlagen stornieren: Die Anlage verschöbe Ergebnis und Hinweise von „mit-daten“
@@ -325,6 +327,7 @@ export const MIT_DATEN_DATEIEN = [
   "formularhinweise.spec.ts",
   "fundstellen.spec.ts",
   "handy-felder.spec.ts",
+  "hilfe.spec.ts",
   "karten-handy.spec.ts",
   "knopfreihenfolge.spec.ts",
   "kontakt-bankverbindungen.spec.ts",

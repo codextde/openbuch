@@ -8,6 +8,8 @@ import {
   type CustomerType,
   type DunningAmounts,
   type DunningLevel,
+  zahlDerRaten,
+  zinsenJePosten,
 } from "@haben/core";
 import { Link } from "@tanstack/react-router";
 import { useId } from "react";
@@ -96,7 +98,7 @@ export function ClaimCard({ draft, form }: CardProps) {
         {(control) => <FormattedTextarea {...control} value={form.intro} onChange={(e) => form.setIntro(e.target.value)} maxLength={2000} rows={5} />}
       </PlaceholderField>
       <SurchargeFields draft={draft} form={form} />
-      <ClaimTotals amounts={amounts} documentType={draft.invoice.documentType} raten={draft.invoice.raten?.length} />
+      <ClaimTotals amounts={amounts} documentType={draft.invoice.documentType} raten={draft.invoice.raten} />
       <PlaceholderField label="Schluss" placeholders={placeholders} value={form.closing}>
         {(control) => <FormattedTextarea {...control} value={form.closing} onChange={(e) => form.setClosing(e.target.value)} maxLength={2000} rows={3} />}
       </PlaceholderField>
@@ -163,26 +165,27 @@ function SurchargeFields({ draft, form }: CardProps) {
 export function ClaimTotals({
   amounts,
   documentType,
-  raten = 0,
+  raten = null,
 }: {
   amounts: DunningAmounts;
   documentType?: DunningDraft["invoice"]["documentType"];
-  /** Zahl der fehlenden Raten (#4065); jede verzinst sich ab ihrem eigenen Termin */
-  raten?: number;
+  /** Die fehlenden Raten (#4065); jede verzinst sich ab ihrem eigenen Termin */
+  raten?: DunningDraft["invoice"]["raten"];
 }) {
+  const zahl = zahlDerRaten(raten);
   const added = [
     // Mit Pauschale ist fee nur der Teil darüber (§ 288 Abs. 5 Satz 3 BGB), benannt wie auf dem Blatt
     { label: amounts.flatFee > 0 ? "Mahngebühr, soweit über der Pauschale" : "Mahngebühr", cents: amounts.fee },
     { label: "Verzugspauschale", cents: amounts.flatFee },
     {
-      label: `Zinsen ${percent(amounts.interestRate)} ${raten > 1 ? "je Rate ab dem vereinbarten Termin" : `für ${tageText(amounts.interestDays)}`}`,
+      label: `Zinsen ${percent(amounts.interestRate)} ${zinsenJePosten(raten) ?? `für ${tageText(amounts.interestDays)}`}`,
       cents: amounts.interest,
     },
   ].filter((row) => row.cents > 0);
   return (
     <TotalsTable
       rows={[
-        { label: raten === 0 ? `Offener ${belegartWorte(documentType).betrag}` : raten === 1 ? "Fehlende Rate" : "Fehlende Raten", cents: amounts.open },
+        { label: zahl === undefined ? `Offener ${belegartWorte(documentType).betrag}` : zahl === 1 ? "Fehlende Rate" : "Fehlende Raten", cents: amounts.open },
         ...added,
       ].map(({ label, cents }) => ({
         label,

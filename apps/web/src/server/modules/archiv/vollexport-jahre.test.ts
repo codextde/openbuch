@@ -43,6 +43,7 @@ const OHNE_EIGENES_JAHR = {
     "inbox_settings",
     "mail_settings",
     "mcp_tokens",
+    "openbuch_qonto",
     "procedure_details",
     "recurring_documents",
     "user",

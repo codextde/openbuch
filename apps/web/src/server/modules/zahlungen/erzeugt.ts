@@ -2,10 +2,10 @@ import { and, eq, isNotNull, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { db, schema } from "../../db/index.ts";
+import { KONTEN_OHNE_BANK } from "../../db/openbuch/konten-ohne-geld.ts";
 import { UEBERWEISUNG_ARTEN, ueberweisungVermerke, zahlungskonten } from "../../db/openbuch/zahlungen.ts";
 import { sichtDerAnfrage } from "../../rechte/sicht.ts";
 import { today } from "../../today.ts";
-import { PRIVATES_KONTO } from "../bank/index.ts";
 import { type erledigtSchema, erledigtSchreiben } from "./erledigt.ts";
 import { abbuchungOhneReferenz, hindernisImAuszug } from "./klaerung.ts";
 import { vorbereiteteZahlungen } from "./liste.ts";
@@ -113,7 +113,7 @@ export async function zahlungskontenListe() {
     .where(isNotNull(a.iban))
     .orderBy(a.name);
   return rows
-    .filter((k) => k.id !== PRIVATES_KONTO && k.purpose !== "zahlungsdienstleister" && k.purpose !== "kreditkarte" && !k.closedOn && !k.excludedAt)
+    .filter((k) => !KONTEN_OHNE_BANK.includes(k.id) && k.purpose !== "zahlungsdienstleister" && k.purpose !== "kreditkarte" && !k.closedOn && !k.excludedAt)
     .map(({ id, name, iban, purpose, sammelbuchung }) => ({ id, name, iban: iban!, purpose, sammelbuchung: sammelbuchung ?? false }));
 }
 

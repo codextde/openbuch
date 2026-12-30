@@ -1,5 +1,7 @@
+import { GRUND_FAELLIGER_TEIL } from "./matching-gruende.ts";
 import type { OpenItem } from "./matching.ts";
 import type { BasisPoints, Cents } from "./money.ts";
+import { fehlendeRaten, naechsteRate, type OffeneRate, summeOffen } from "./ratenzahlung.ts";
 import { vermutetesSkonto } from "./skonto-lieferant.ts";
 import { skontoGezogen } from "./skonto.ts";
 
@@ -19,4 +21,21 @@ export function belegSkontoGezogen(
   if (vereinbart || !item.skontoVermutbar) return vereinbart;
   const satz = vermutetesSkonto(-tx.amount, -item.open);
   return satz ? { ...satz, vermutet: true } : undefined;
+}
+
+export interface MitFaelligenTeilen {
+  /** Nur bei Rechnungen mit Raten oder Sicherheitseinbehalt: Beträge unter `open`, die der Kunde gerade zahlen soll (`faelligeTeile`) */
+  faelligeTeile?: Cents[];
+}
+
+/** Die nächste Rate und alle zusammen, deren Termin vorbei ist; ohne einen Teil, wenn der ganze offene Betrag fällig ist */
+export function faelligeTeile(stand: readonly OffeneRate[], today: string): Cents[] {
+  const beide = [naechsteRate(stand)?.open ?? 0, summeOffen(fehlendeRaten(stand, today))];
+  return [...new Set(beide)].filter((betrag) => betrag > 0 && betrag < summeOffen(stand));
+}
+
+/** Weniger als offen: genau der fällige Teil sagt so viel wie der ganze Betrag, jeder andere fast nichts */
+export function teilbetragHinweis(tx: { amount: Cents }, item: Pick<OpenItem, "open" | "faelligeTeile">): { score: number; reason: string }[] {
+  if (item.faelligeTeile?.includes(tx.amount)) return [{ score: 50, reason: GRUND_FAELLIGER_TEIL }];
+  return Math.abs(tx.amount) < Math.abs(item.open) ? [{ score: 5, reason: "Teilbetrag des offenen Betrags" }] : [];
 }

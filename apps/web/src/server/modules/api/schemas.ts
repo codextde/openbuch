@@ -319,7 +319,7 @@ const invoiceSummaryShape = {
         .describe("Nächste offene Rate; null = alle bezahlt"),
     })
     .nullable()
-    .describe("Ratenzahlung zur Rechnung, vereinbart wird sie in Haben; null = keine"),
+    .describe("Ratenzahlung zur Rechnung, vereinbart wird sie in Haben; auch ein Sicherheitseinbehalt steht hier, als zweite von zwei Raten; null = keine"),
   net: inCents(z.number().int()).describe(CENTS),
   gross: inCents(z.number().int()).describe(CENTS),
   paid: inCents(z.number().int()).describe(`Bezahlt laut Bankabgleich; ${CENTS}`),

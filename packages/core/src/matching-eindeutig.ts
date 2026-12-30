@@ -1,4 +1,4 @@
-import { GRUND_BETRAG_EXAKT, GRUND_RECHNUNGSNUMMER, GRUND_VERWENDUNGSZWECK, istGrundReferenz, nenntPosten } from "./matching-gruende.ts";
+import { GRUND_BETRAG_EXAKT, GRUND_FAELLIGER_TEIL, GRUND_RECHNUNGSNUMMER, GRUND_VERWENDUNGSZWECK, istGrundReferenz, nenntPosten } from "./matching-gruende.ts";
 import { compact, istLangeBestellnummer, nenntAlsRechnung, nenntAndereRechnung, nenntRechnungsnummer, purposeContainsNumber } from "./matching-text.ts";
 import { type MatchTransaction, type OpenItem, type Suggestion, suggestMatches } from "./matching.ts";
 
@@ -53,10 +53,13 @@ function nenntSicher(tx: Pick<MatchTransaction, "purpose">, vorschlag: Suggestio
   return !bestellnummerReicht || /[a-z]/i.test(item.number) || nenntAlsRechnung(tx.purpose, item.number);
 }
 
+/** Der ganze offene Betrag oder genau der Teil, der gerade zu zahlen ist */
+const betragPasst = ({ reasons }: Suggestion) => reasons.includes(GRUND_BETRAG_EXAKT) || reasons.includes(GRUND_FAELLIGER_TEIL);
+
 /**
  * Der Vorschlag, den die Bankliste ohne Klick buchen darf, sonst null. `vorschlaege` sind alle Vorschläge von
  * `suggestMatches` für den Umsatz, nicht nur der beste. Eindeutig ist ein Zahlungseingang nur, wenn
- * - er genau den offenen Betrag einer Ausgangsrechnung in Euro trifft, ohne Skonto, Kursdifferenz oder offene Korrektur,
+ * - er genau den offenen Betrag einer Ausgangsrechnung in Euro trifft oder bei Raten und Sicherheitseinbehalt den fälligen Teil, ohne Skonto, Kursdifferenz oder offene Korrektur,
  *   und selbst in der Währung der Rechnung steht (`currency` des Umsatzes; ein Betrag in anderer Währung ist ein anderer),
  * - der Umsatz die Rechnung nennt: ihre vollständige Nummer oder ihren eindeutigen Verwendungszweck (BT-83), jeweils
  *   ohne angrenzende Buchstaben oder Ziffern, oder er trägt die Referenz einer Lastschrift aus Haben; mit
@@ -71,15 +74,15 @@ export function eindeutigeRechnungszahlung(
   { bestellnummerReicht = false }: { bestellnummerReicht?: boolean } = {},
 ): Suggestion | null {
   if (tx.amount <= 0) return null;
-  const treffer = vorschlaege.filter((v) => v.reasons.includes(GRUND_BETRAG_EXAKT) || v.reasons.some(nenntPosten));
+  const treffer = vorschlaege.filter((v) => betragPasst(v) || v.reasons.some(nenntPosten));
   const [einziger] = treffer;
   if (!einziger || treffer.length !== 1) return null;
   const { item } = einziger;
   const waehrung = item.currency ?? "EUR";
   if (item.type !== "invoice" || waehrung !== "EUR" || tx.currency !== waehrung) return null;
-  if (item.open !== tx.amount || einziger.amount !== tx.amount) return null;
+  if (einziger.amount !== tx.amount) return null;
   if (einziger.skonto || einziger.exchangeDifference || einziger.corrections || item.openCorrections?.length) return null;
-  return einziger.reasons.includes(GRUND_BETRAG_EXAKT) && nenntSicher(tx, einziger, bestellnummerReicht) ? einziger : null;
+  return betragPasst(einziger) && nenntSicher(tx, einziger, bestellnummerReicht) ? einziger : null;
 }
 
 /**
