@@ -10,7 +10,7 @@ import { parkart } from "../umsatzsteuer/index.ts";
 import { angezeigterRest, assertAngezeigterRest } from "./allocation.ts";
 import { openItems } from "./offene-posten.ts";
 import { BankError } from "./bank-error.ts";
-import { anlagenUnter, barBezahlt, barzahlungUmbuchungAufheben } from "./barzahlung.ts";
+import { anlagenUnter, barBezahlt, barzahlungStornieren } from "./barzahlung.ts";
 import { type CashEntry, kassenbestandProblem, nextNumber } from "./cash.ts";
 import { lockCash } from "./cash-lock.ts";
 import { assertNotCancelled } from "./payment-booking.ts";
@@ -131,7 +131,7 @@ export async function storniereBelegzahlung(actor: string, id: string, heute: st
       lines: reverseManualPosting(belegZahlungPosting(-zahlung.amount, zahlung.weg, books.kontenrahmen, books.rechtsform)),
     });
     const cashEntryId = zahlung.cashEntryId ? await kassenStorno(tx, zahlung.cashEntryId, date, journalEntryId) : null;
-    await barzahlungUmbuchungAufheben(tx, books, zahlung.documentId, date);
+    await barzahlungStornieren(tx, books, zahlung, date);
     await tx.insert(b).values({
       documentId: zahlung.documentId,
       weg: zahlung.weg,

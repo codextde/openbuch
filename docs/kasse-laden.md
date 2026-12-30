@@ -76,9 +76,13 @@ Zahlst du trotzdem mehr bar, mindert die Ausgabe den Gewinn nicht ([§ 4 Abs. 5 
 
 - **Als nicht abziehbar umbuchen …** bucht den bar gezahlten Teil der Ausgabe auf das Konto 4652 (SKR03) oder 6642 (SKR04), am Tag der Zahlung. Beleg, Kategorie und Zahlung bleiben, ebenso die Vorsteuer: § 15 Abs. 1a UStG nennt diesen Fall nicht.
 - Was du überwiesen oder bis zum 9. Juli 2027 bar gezahlt hast, bleibt abziehbar.
-- Stornierst du die Zahlung oder den Beleg, geht die Umbuchung mit zurück. Allein nimmst du sie mit **Umbuchung aufheben** zurück.
-- Kommt danach noch eine Barzahlung dazu, steht der Knopf wieder da und bucht den Rest mit um.
+- Jede Zahlung hat ihre eigene Umbuchung. Kommt noch eine Barzahlung dazu, steht der Knopf wieder da und bucht nur sie um.
+- Stornierst du eine Zahlung, geht ihre Umbuchung am selben Tag zurück. Bleiben höchstens 10.000 € bar, gehen alle zurück, beim Storno des Belegs ebenso.
+- **Umbuchung aufheben** nimmt alle Umbuchungen des Belegs an ihrem ursprünglichen Tag zurück, das Stornieren im Journal eine einzelne ebenso.
+- Ist das Jahr abgeschlossen, geht beides nur am Beleg und mit dem heutigen Datum. OpenBuch sagt es vorher; ob du die Erklärung des früheren Jahres berichtigen musst, klärst du mit deiner Steuerberatung.
 - Eine Maschine oder ein anderes Anlagegut bleibt eine Anlage. Ob die Abschreibung den Gewinn mindert, regelt das Gesetz nicht: Klär das mit deiner Steuerberatung.
 
 > [!NOTE]
+> Bilanzierst du, ist offen, welches Jahr zu korrigieren ist: das des Aufwands oder das der Zahlung. Das Gesetz stellt auf Barzahlungen „nach dem 9. Juli 2027“ ab und sagt dazu nichts. OpenBuch bucht im Jahr der Zahlung um. Liegt der Aufwand im Vorjahr, sprich das mit deiner Steuerberatung ab.
+>
 > Mehrere Belege, die zu einem Geschäft gehören, zählt OpenBuch nicht zusammen. Ob Teile vor und nach dem Stichtag zusammenzählen, ist offen; OpenBuch zählt nur die ab dem 10. Juli 2027. Privat Gezahltes bucht es nur um, wenn du bestätigst, dass auch das bar war.

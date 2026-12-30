@@ -5,7 +5,7 @@ import { einzelunternehmenHinzurechnungen } from "../ertragsteuer-konten.ts";
 import type { InvoiceTotals } from "../invoice.ts";
 import { euerAusZeilen, ohneEuerZeile } from "../journal-euer.ts";
 import { zahlungsAnteil } from "../journal-euer-zahlung.ts";
-import { ACCOUNTS, EXPENSE_CATEGORIES, type Kontenrahmen } from "../posting.ts";
+import { ACCOUNTS, EXPENSE_CATEGORIES, type Kontenrahmen, type PostingLine } from "../posting.ts";
 import { barausgabeHinweis, barSumme, barzahlungUmbuchung } from "./barzahlung.ts";
 
 /* Bar über 10.000 € gezahlt (§ 4 Abs. 5 Satz 1 Nr. 14 EStG). Von Hand: 12.000,00 € netto, 2.280,00 € Umsatzsteuer; der halbe Betrag 6.000,00 € und 1.140,00 €. */
@@ -18,22 +18,25 @@ describe.each(["SKR03", "SKR04"] as const)("Umbuchung einer Barzahlung über 10.
   const beleg = documentPosting(T, "rohstoffe", kr, "einzelunternehmen", "bank");
 
   it("bucht den Aufwand netto um, die Vorsteuer bleibt", () => {
-    expect(barzahlungUmbuchung(kr, beleg, { brutto: 1_428_000, betrag: 1_428_000, bisher: 0 })).toEqual([
+    expect(barzahlungUmbuchung(kr, beleg, { brutto: 1_428_000, bezahlt: 1_428_000 })).toEqual([
       { account: ziel, debit: 1_200_000, credit: 0, taxCode: null, kost1: null, kost2: null },
       { account: material, debit: 0, credit: 1_200_000, taxCode: null, kost1: null, kost2: null },
     ]);
   });
 
   it("bucht bei Teilzahlungen nur den bar gezahlten Teil um, zusammen genau den Aufwand", () => {
-    const teil = (betrag: number, bisher: number) => barzahlungUmbuchung(kr, beleg, { brutto: 1_428_000, betrag, bisher })[0]!.debit;
-    expect(teil(714_000, 0)).toBe(600_000);
+    const teil = (bezahlt: number, schon: PostingLine[] = []) => barzahlungUmbuchung(kr, beleg, { brutto: 1_428_000, bezahlt }, schon);
+    expect(teil(714_000)[0]!.debit).toBe(600_000);
     // 11.000,00 € brutto: 1.756,30 € Umsatzsteuer, 9.243,70 € netto
-    expect(teil(1_100_000, 0)).toBe(924_370);
-    expect(teil(1_100_000, 0) + teil(328_000, 1_100_000)).toBe(1_200_000);
+    const erste = teil(1_100_000);
+    expect(erste[0]!.debit).toBe(924_370);
+    expect(teil(1_428_000, erste)[0]!.debit).toBe(1_200_000 - 924_370);
+    // Ist alles umgebucht, bleibt nichts zu tun
+    expect(teil(1_428_000, teil(1_428_000))).toEqual([]);
   });
 
   it("wirkt in der EÜR mit der Zahlung zusammen: nichts als Ausgabe, der Betrag nachrichtlich", () => {
-    const zeilen = barzahlungUmbuchung(kr, beleg, { brutto: 1_428_000, betrag: 1_100_000, bisher: 0 });
+    const zeilen = barzahlungUmbuchung(kr, beleg, { brutto: 1_428_000, bezahlt: 1_100_000 });
     const ohneOffen = beleg.filter((z) => z.account !== ACCOUNTS[kr].verbindlichkeiten);
     const zahlung = euerAusZeilen(kr, zahlungsAnteil(kr, ohneOffen, -1_428_000, -1_100_000));
     const beides = euerAusZeilen(kr, zeilen, "barzahlung", zahlung);
@@ -56,7 +59,7 @@ describe.each(["SKR03", "SKR04"] as const)("Umbuchung einer Barzahlung über 10.
       zeile(EXPENSE_CATEGORIES.geschenkeNichtAbziehbar[kr], 50_000),
       { account: ACCOUNTS[kr].verbindlichkeiten, debit: 0, credit: 1_350_000, taxCode: null },
     ];
-    const lines = barzahlungUmbuchung(kr, gemischt, { brutto: 1_350_000, betrag: 1_350_000, bisher: 0 });
+    const lines = barzahlungUmbuchung(kr, gemischt, { brutto: 1_350_000, bezahlt: 1_350_000 });
     expect(lines.map((l) => [l.account, l.debit - l.credit, l.kost1])).toEqual([
       [ziel, 400_000, "A"],
       [ziel, 300_000, "B"],
@@ -67,7 +70,7 @@ describe.each(["SKR03", "SKR04"] as const)("Umbuchung einer Barzahlung über 10.
 
   it("BWA: bleibt Kosten und steht gleich hoch in der Überleitung", () => {
     const quelle = { buchungId: "b", sourceType: "manuell", sourceId: "m", rechnungId: null, belegId: null, konto: null, buchungsdatum: "2027-08-02" };
-    const summe = euerAusZeilen(kr, barzahlungUmbuchung(kr, beleg, { brutto: 1_428_000, betrag: 1_428_000, bisher: 0 }), "barzahlung");
+    const summe = euerAusZeilen(kr, barzahlungUmbuchung(kr, beleg, { brutto: 1_428_000, bezahlt: 1_428_000 }), "barzahlung");
     const w = form43(form43Anteile({ datum: "2027-08-02", kontenrahmen: kr, quelle, ...summe }), { von: "2027-01-01", bis: "2027-12-31" });
     expect(w).toMatchObject({ summeKosten: 0, ergebnis: 0, nichtAbziehbar: 1_200_000, gewinnEuer: 1_200_000 });
   });

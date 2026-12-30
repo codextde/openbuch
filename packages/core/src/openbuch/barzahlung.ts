@@ -41,41 +41,44 @@ export function barausgabeHinweis({ summe, datum, anlage }: Barausgabe): string 
     : `${grenze} Die Ausgabe mindert den Gewinn nicht (§ 4 Abs. 5 Satz 1 Nr. 14 EStG): Buch sie am Beleg um.`;
 }
 
+type Anteil = Pick<PostingLine, "account"> & { kost1: string | null; kost2: string | null; betrag: Cents };
+
+/** Beträge mit demselben Konto und denselben Kostenstellen zusammen; was sich aufhebt, fällt weg */
+function zusammen(anteile: readonly Anteil[]): Anteil[] {
+  const summen = new Map<string, Anteil>();
+  for (const a of anteile) {
+    const key = JSON.stringify([a.account, a.kost1, a.kost2]);
+    summen.set(key, { ...a, betrag: (summen.get(key)?.betrag ?? 0) + a.betrag });
+  }
+  return [...summen.values()].filter((a) => a.betrag !== 0);
+}
+
+const anteil = (z: PostingLine, betrag: Cents): Anteil => ({ account: z.account, kost1: z.kost1 ?? null, kost2: z.kost2 ?? null, betrag });
+
 /**
- * Umbuchung des Aufwands, den eine Zahlung über `betrag` deckt, auf das Konto für nicht abziehbare Barzahlungen. `zeilen` ist die Buchung
- * des Belegs, `bisher` was frühere erfasste Barzahlungen gedeckt haben. Gerundet wie die Zahlung in der EÜR (zahlungsStand), damit dort nichts
- * übrig bleibt. Anlagen, Privatentnahme und schon nicht abziehbare Konten bleiben stehen. `aufwand` löst eigene Konten auf.
+ * Umbuchung des Aufwands auf das Konto für nicht abziehbare Barzahlungen, bis `bezahlt` (alle erfassten Barzahlungen zusammen) gedeckt ist.
+ * `zeilen` ist die Buchung des Belegs, `schon` sind die Zeilen der Umbuchungen, die schon gelten: Gebucht wird nur der Unterschied, damit
+ * zusammen auf den Cent der Aufwand herauskommt, egal wie sich die Zahlungen teilen. Gerundet wie die Zahlung in der EÜR (zahlungsStand).
+ * Anlagen, Privatentnahme und schon nicht abziehbare Konten bleiben stehen. `aufwand` löst eigene Konten auf.
  */
 export function barzahlungUmbuchung(
   kontenrahmen: Kontenrahmen,
   zeilen: readonly PostingLine[],
-  zahlung: { brutto: Cents; betrag: Cents; bisher: Cents },
+  { brutto, bezahlt }: { brutto: Cents; bezahlt: Cents },
+  schon: readonly PostingLine[] = [],
   aufwand: (account: string) => string = (account) => account,
 ): PostingLine[] {
-  const gegen = ACCOUNTS[kontenrahmen].kasse;
-  const ohne = zeilen.filter((z) => !istOffenerPostenKonto(kontenrahmen, z.account) && z.account !== gegen);
+  const ziel = BARZAHLUNG_KONTO[kontenrahmen];
+  const ohne = zeilen.filter((z) => !istOffenerPostenKonto(kontenrahmen, z.account) && z.account !== ACCOUNTS[kontenrahmen].kasse);
   const selbstGeschuldet = selbstGeschuldeteSteuerzeilen(kontenrahmen, ohne);
   const schonNicht: readonly string[] = ERTRAGSTEUER_KONTEN[kontenrahmen].nichtAbziehbar;
-  const voll = zahlung.bisher === 0 && zahlung.betrag === zahlung.brutto;
-  const stand = (bezahlt: Cents) => zahlungsStand(kontenrahmen, ohne, -zahlung.brutto, -bezahlt);
-  const danach = voll ? ohne.map((z) => z.debit - z.credit) : stand(zahlung.bisher + zahlung.betrag);
-  const davor = voll || zahlung.bisher === 0 ? ohne.map(() => 0) : stand(zahlung.bisher);
-  const anteile = ohne.flatMap((z, i) => {
-    const konto = aufwand(z.account);
-    const betrag = danach[i]! - davor[i]!;
-    const beweglich = !selbstGeschuldet[i] && kontoart(kontenrahmen, konto) === "aufwand" && !schonNicht.includes(konto);
-    return beweglich && betrag !== 0 ? [{ account: z.account, betrag, kost1: z.kost1 ?? null, kost2: z.kost2 ?? null }] : [];
-  });
-  // Je Kostenstelle eine Zeile auf dem Zielkonto
-  const ziel = new Map<string, { kost1: string | null; kost2: string | null; betrag: Cents }>();
-  for (const { kost1, kost2, betrag } of anteile) {
-    const key = JSON.stringify([kost1, kost2]);
-    ziel.set(key, { kost1, kost2, betrag: (ziel.get(key)?.betrag ?? 0) + betrag });
-  }
-  return [
-    ...[...ziel.values()]
-      .filter((z) => z.betrag !== 0)
-      .map(({ betrag, ...kost }) => ({ ...side(BARZAHLUNG_KONTO[kontenrahmen], betrag, true, null), ...kost })),
-    ...anteile.map(({ account, betrag, ...kost }) => ({ ...side(account, betrag, false, null), ...kost })),
-  ];
+  const stand = bezahlt === brutto ? ohne.map((z) => z.debit - z.credit) : zahlungsStand(kontenrahmen, ohne, -brutto, -bezahlt);
+  const beweglich = (z: PostingLine, i: number) =>
+    !selbstGeschuldet[i] && kontoart(kontenrahmen, aufwand(z.account)) === "aufwand" && !schonNicht.includes(aufwand(z.account));
+  const offen = zusammen([
+    ...ohne.flatMap((z, i) => (beweglich(z, i) ? [anteil(z, stand[i]!)] : [])),
+    ...schon.filter((z) => z.account !== ziel).map((z) => anteil(z, z.debit - z.credit)),
+  ]);
+  const zeile = ({ betrag, account, ...kost }: Anteil, soll: boolean) => ({ ...side(account, betrag, soll, null), ...kost });
+  return [...zusammen(offen.map((a) => ({ ...a, account: ziel }))).map((a) => zeile(a, true)), ...offen.map((a) => zeile(a, false))];
 }

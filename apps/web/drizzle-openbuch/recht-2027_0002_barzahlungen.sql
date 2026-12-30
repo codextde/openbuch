@@ -1,8 +1,10 @@
--- Umbuchung von Aufwand, der bar über 10.000 € gezahlt ist (§ 4 Abs. 5 Satz 1 Nr. 14 EStG): je Umbuchung ihre Buchung im Journal und der Beleg.
+-- Umbuchung von Aufwand, der bar über 10.000 € gezahlt ist (§ 4 Abs. 5 Satz 1 Nr. 14 EStG): je Barzahlung ihre
+-- Buchung im Journal, der Beleg und die Zahlung; ohne Zahlung ist es die, die mit dem Beleg gebucht wurde.
 -- Aufgehoben ist sie, sobald es eine Gegenbuchung gibt. Nur anhängen.
 CREATE TABLE openbuch_barzahlung_umbuchungen (
   journal_entry_id uuid PRIMARY KEY REFERENCES journal_entries(id),
   document_id uuid NOT NULL REFERENCES documents(id),
+  belegzahlung_id uuid REFERENCES openbuch_belegzahlungen(id),
   created_by text NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now()
 );

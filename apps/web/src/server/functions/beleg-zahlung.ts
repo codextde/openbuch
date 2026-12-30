@@ -58,7 +58,7 @@ export const bucheBarzahlungUmFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(z.object({ documentId: z.uuid(), aufheben: z.boolean(), privatBar: z.boolean() }))
   .handler(async ({ data: { documentId, aufheben, privatBar }, context }) => {
-    await (aufheben ? hebeBarzahlungUmbuchungAuf(context.user.id, documentId) : bucheBarzahlungUm(context.user.id, documentId, privatBar));
+    await (aufheben ? hebeBarzahlungUmbuchungAuf(context.user.id, documentId, today()) : bucheBarzahlungUm(context.user.id, documentId, today(), privatBar));
     return { ok: true };
   });
 

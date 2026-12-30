@@ -175,7 +175,7 @@ export function euerZeilenKonto(kontenrahmen: Kontenrahmen, key: EuerLineKey): s
 
 /** Bezeichnung einer Zeile der EÜR bzw. des nicht abziehbaren Teils, wie in der EÜR */
 export function euerZeileLabel(key: EuerLineKey | "nichtAbziehbar"): string {
-  if (key === "nichtAbziehbar") return "Nicht abziehbarer Teil (Bewirtung 30 %, Gewerbesteuer, Nebenleistungen)";
+  if (key === "nichtAbziehbar") return "Nicht abziehbarer Teil (Bewirtung 30 %, Geschenke, Barzahlungen über 10.000 €, Gewerbesteuer, Nebenleistungen)";
   if (key.startsWith("ausgabe:")) return EXPENSE_CATEGORIES[key.slice(8) as ExpenseCategory].label;
   if (key.startsWith("pauschale:")) return PAUSCHALE_LABEL[key.slice(10) as PauschaleArt];
   return EUER_LABELS[key as keyof typeof EUER_LABELS];
