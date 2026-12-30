@@ -22,6 +22,12 @@ export const useIstKanzlei = () => useContext(RechteContext).konto === "steuerbe
 /** Ob es ein Inhaber ist, für Angaben, die auch mit dem Recht auf den Bereich nur er ändert */
 export const useIstInhaber = () => useContext(RechteContext).konto === "inhaber";
 
+/** Zugang der Firma selbst: nur er sieht Aufgaben, Kommentare und Benachrichtigungen (server/rechte/betrachter.ts) */
+export function useIntern(): boolean {
+  const { konto } = useContext(RechteContext);
+  return konto === "inhaber" || konto === "mitarbeiter";
+}
+
 /** Ob das Konto ein Recht hat. Nur für die Oberfläche; der Server prüft jede Anfrage selbst */
 export function useRecht(bereich: Bereich, stufe: Stufe = "bearbeiten"): boolean {
   const { konto, rechte } = useContext(RechteContext);

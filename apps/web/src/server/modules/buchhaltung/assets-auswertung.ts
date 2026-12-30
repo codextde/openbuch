@@ -19,6 +19,7 @@ import { iabHerabsetzungen } from "./iab.ts";
 import { imBestand } from "./openbuch/anlagen-bestand.ts";
 import { type AfaBuchenStand, afaPlanFehlerText, offeneAfaText } from "../../../lib/offene-afa.ts";
 import { listLeasedVehicles, pendingLeasedVehicles, vehicleWithdrawalsForEuer } from "./leased-vehicles.ts";
+import { monatlichGebucht } from "./afa-monatlich.ts";
 
 /** Abschreibungen eines Jahres für die EÜR, aus dem Plan (gebucht oder nicht); mit `assetIds` nur die dieser Anlagen (EÜR je Betrieb, #484) */
 export async function depreciationForEuer(year: number, q: Db | Tx = db, assetIds?: ReadonlySet<string>): Promise<EuerDepreciation> {
@@ -153,11 +154,12 @@ export async function afaBuchenStand(
   const company = await loadCompany(q);
   const { beginnMonat } = wirtschaftsjahrEinstellung(company);
   const sperren = afaSperren(q, company);
+  const monate = await monatlichGebucht(q, year, beginnMonat);
   const planFehlt = anlagen.some((a) => a.afaPlanFehler && !a.bookedYears.includes(year));
   return {
     jahr: year,
     anlagen: offen.length,
-    summe: offen.reduce((s, a) => s + (a.year?.depreciation ?? 0) + (a.year?.specialDepreciation ?? 0), 0),
+    summe: offen.reduce((s, a) => s + (a.year?.depreciation ?? 0) + (a.year?.specialDepreciation ?? 0) - (monate.get(a.id)?.betrag ?? 0), 0),
     restbuchwert: offen.reduce((s, a) => s + (a.year?.disposal ?? 0), 0),
     fahrzeuge: offeneFahrzeuge,
     buchbar:

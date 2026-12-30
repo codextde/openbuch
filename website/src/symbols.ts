@@ -11,6 +11,7 @@ import {
   FilePen,
   FlaskConical,
   HandCoins,
+  History,
   Landmark,
   Map as MapIcon,
   ReceiptText,
@@ -39,5 +40,6 @@ export const symbols = {
   "material-rocket-launch-outline": Rocket,
   "material-server-outline": Server,
   "material-shield-check-outline": ShieldCheck,
+  "material-timeline-clock-outline": History,
   "material-truck-outline": Truck,
 };

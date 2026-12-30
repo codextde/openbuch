@@ -31,7 +31,8 @@ const GEFRAGT_BEI: readonly { durch: string; funktion: RegExp; recht: Bereich | 
   // Trennen, neu verbinden und Konten wählen stehen im Menü des Kontos
   {
     durch: "BankPage",
-    funktion: /^((bank|fints|vivid):(dis)?connect|zahlungsdienstleister:(save|remove|start)|bank-ausblenden:|bank:(choose|update|getEnable|getBankKonten))/,
+    funktion:
+      /^((bank|fints|vivid):(dis)?connect|zahlungsdienstleister:(save|remove|start)|bank-ausblenden:|bankwechsel:save|bank:(choose|update|getEnable|getBankKonten))/,
     recht: "inhaber",
     bei: "openbuch/rechte/konto-punkte.ts",
   },

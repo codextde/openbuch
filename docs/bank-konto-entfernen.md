@@ -32,6 +32,8 @@ Gelöscht wird nichts, und der Schritt steht im [Änderungsprotokoll](buchhaltun
 
 ## Konto stilllegen
 
+Hat dasselbe Konto nur eine neue IBAN, etwa nach einer Bankfusion, [trägst du sie ein](bank-wechsel.md), statt es stillzulegen.
+
 Ist ein Geschäftskonto bei der Bank aufgelöst, etwa nach einem Bankwechsel, legst du es still: unter **Einstellungen › Bank** an seiner Zeile **⋯ › Konto stilllegen …**, mit dem letzten Tag des Kontos. Das gilt auch für das Konto eines Zahlungsdienstleisters.
 
 Das geht, **sobald kein Umsatz des Kontos mehr offen ist**. Der letzte Tag liegt frühestens am Tag des letzten Umsatzes und nicht in der Zukunft.

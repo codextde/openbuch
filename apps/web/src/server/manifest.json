@@ -15,7 +15,7 @@
   ],
   "shortcuts": [{ "name": "Beleg hochladen", "url": "/belege" }, { "name": "Neue Rechnung", "url": "/rechnungen/neu" }],
   "share_target": {
-    "action": "/api/belege/teilen",
+    "action": "/api/teilen",
     "method": "POST",
     "enctype": "multipart/form-data",
     "params": {
@@ -34,7 +34,19 @@
             ".png",
             ".xml",
             "application/xml",
-            "text/xml"
+            "text/xml",
+            ".docx",
+            ".xlsx",
+            ".pptx",
+            ".doc",
+            ".xls",
+            ".ppt",
+            "application/msword",
+            "application/vnd.ms-excel",
+            "application/vnd.ms-powerpoint",
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            "application/vnd.openxmlformats-officedocument.presentationml.presentation"
           ]
         }
       ]

@@ -36,6 +36,8 @@ export { auszugabrufSetzen, auszugsmonateOhne, type Bankzugang, bankzugangLaden 
 export { eigenenZugangAnlegen, eigenenZugangLoeschen, eigenerZugangSchema } from "./fints-eigener.ts";
 export { fintsConfigured } from "./fints-produkt.ts";
 export { listVividConnections, removeVividConnection, vividVerbinden, vividVerbindenSchema } from "./vivid.ts";
+export { eigeneUmbuchungen } from "./openbuch/eigene-umbuchungen.ts";
+export { lohnabgabenUmsatz, lohnUmsatz } from "./openbuch/lohn-umsaetze.ts";
 export { runDueVividSyncs, setVividClientFactory, vividAbrufen } from "./vivid-abruf.ts";
 export {
   type FintsSchritt,
@@ -108,6 +110,7 @@ export { ausbuchbarerRest } from "./ausbuchbarer-rest.ts";
 export { allocateFeesToDocument, feesSchema } from "./sammelzuordnung.ts";
 export { allocatePaymentWithFee, zahlungMitGebuehrSchema } from "./zahlung-gebuehr.ts";
 export { documentBankAllocations } from "./document-allocations.ts";
+export { umsatzDatei } from "./umsatz-datei.ts";
 export { kontoDesUmsatzes, umsatzauswahl } from "./umsatzauswahl.ts";
 export { postenJeAufruf } from "./posten-je-aufruf.ts";
 export { offeneUmsaetze } from "./offene-umsaetze.ts";
@@ -303,6 +306,7 @@ export { runExistingDuplicateCheck } from "./duplicate-scan.ts";
 export { gezahlteSteuern, letzteVorauszahlungen } from "./gezahlte-steuern.ts";
 
 export { kontoStandAm } from "./kontostand.ts";
+export { ladeAbruftakt, speichereAbruftakt } from "./openbuch/abruftakt.ts";
 export { insertAllocation } from "./settlement-store.ts";
 // Erweiterungen von OpenBuch
 export { mitPostenauswahl, type Postentreffer, suchePosten } from "./posten-suche.ts";
@@ -327,6 +331,32 @@ export { letzteTagesdifferenz, tagesUebersicht, tageseinnahmeZuZeilen } from "./
 export { kartenUnterwegs, offeneKartenzahlungen } from "./kartenzahlungen-lesen.ts";
 export { type Kartenauszahlung, kartenauszahlungSchema, kartenauszahlungZu, ordneKartenauszahlungZu } from "./kartenzahlungen.ts";
 export { privatOffen, privatZahlen, privatZahlungSchema, PRIVATES_KONTO } from "./openbuch/privat-zahlung.ts";
+export { bucheGebuehrenbelegIn, offeneGebuehren } from "./openbuch/gebuehrenbeleg.ts";
+export {
+  holeQontoUmsaetze,
+  qontoClients,
+  qontoClientVon,
+  type QontoEingabe,
+  qontoSchema,
+  type QontoVerbindung,
+  qontoVerbindung,
+  speichereQonto,
+  trenneQonto,
+  umsatzZuQonto,
+} from "./openbuch/qonto.ts";
+export { einzelnerAbruf } from "./abruf-sperre.ts";
 export { andereAbbuchung } from "./openbuch/dauerbeleg-abweichung.ts";
 export { zahlungsangabenUebernehmen } from "./openbuch/zahlungsangaben-uebernehmen.ts";
+export {
+  bankwechselBrief,
+  bankwechselSchema,
+  bankwechselStand,
+  bankwechselZuruecknehmen,
+  bankWechseln,
+  einzahlungsCode,
+  einzahlungSchema,
+  partnerErledigt,
+  partnerErledigtSchema,
+  summeSetzen,
+} from "./bankwechsel.ts";
 export { fintsZielGeaendert } from "./openbuch/fints-ziel.ts";

@@ -123,6 +123,11 @@ const PATHS = {
   external: <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />,
   logout: <path d="M14 4h5a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-5M10 16l-4-4 4-4M6 12h10" />,
   // Vorschlag: Glühbirne
+  /** Benachrichtigungen, Aufgaben und interne Kommentare */
+  bell: <path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4" />,
+  task: <path d="M4 4h16v16H4zM8 12l3 3 5-6" />,
+  phone: <path d="M5 4h4l1.5 4.5L8 10a11 11 0 0 0 6 6l1.5-2.5L20 15v4a1 1 0 0 1-1 1A15 15 0 0 1 4 5a1 1 0 0 1 1-1z" />,
+  comment: <path d="M4 5h16v11H11l-5 4v-4H4zM8 9h8M8 12h5" />,
   suggestion: <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" />,
   // Aufteilen: ein Weg wird zu zweien
   split: <path d="M12 21v-7L5 7M12 14l7-7M5 12V7h5M14 7h5v5" />,

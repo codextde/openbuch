@@ -1,9 +1,10 @@
 import { useRouter } from "@tanstack/react-router";
-import { type ChangeEvent, type FormEvent, useRef, useState } from "react";
+import { type ChangeEvent, type FormEvent, type ReactNode, useRef, useState } from "react";
 import { FELD_GUELTIG, nachPruefung } from "../lib/felder-pruefen.ts";
 import { formatDate, formatSize } from "../lib/format.ts";
 import { type Notice, useAction } from "../lib/use-action.ts";
 import { useFokusNachSperre } from "../lib/use-fokus-nach-sperre.ts";
+import { UNTERLAGE_DATEITYPEN, UNTERLAGE_HINWEIS } from "../openbuch/unterlagen/dateitypen.ts";
 import type { Unterlage, UnterlageEingabe } from "../server/modules/unterlagen/index.ts";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
 import { DatumFeld } from "./DatumFeld.tsx";
@@ -37,6 +38,8 @@ interface UnterlagenCardProps {
   upload: (form: FormData) => Promise<unknown>;
   save: (id: string, input: UnterlageEingabe) => Promise<{ found: boolean }>;
   remove: (id: string) => Promise<{ found: boolean }>;
+  /** Weg für mehrere Dateien auf einmal: ein Knopf neben „Unterlage hinzufügen“ und seine Meldung */
+  mehrere?: { knopf: ReactNode; meldung: ReactNode };
 }
 
 /** Welcher Dialog offen ist und wo die Meldung steht */
@@ -83,7 +86,7 @@ function useUnterlagenKarte(remove: UnterlagenCardProps["remove"]) {
  * Unterlagen am Kontakt (#4066) oder Darlehen (#325): hochladen, ansehen, herunterladen, umbenennen, löschen, die mit dem
  * jüngsten Datum zuerst. Löschen weist auf die Aufbewahrung hin, sperrt aber nicht.
  */
-export function UnterlagenCard({ files, today, einleitung, beispiele, adresse, upload, save, remove }: UnterlagenCardProps) {
+export function UnterlagenCard({ files, today, einleitung, beispiele, adresse, upload, save, remove, mehrere }: UnterlagenCardProps) {
   const { busy, notice, setNotice, errorAt, editing, addButton, open, close, onDelete } = useUnterlagenKarte(remove);
   const [deleting, setDeleting] = useState<Unterlage | null>(null);
 
@@ -119,10 +122,12 @@ export function UnterlagenCard({ files, today, einleitung, beispiele, adresse, u
           Noch keine Unterlage.
         </p>
       )}
+      {mehrere?.meldung}
       <div className="actions">
         <button ref={addButton} type="button" className="btn" disabled={busy} onClick={() => open("neu")}>
           Unterlage hinzufügen
         </button>
+        {mehrere?.knopf}
       </div>
       {editing !== null && (
         <FileDialog
@@ -261,10 +266,8 @@ function FileDialog({ file, today, beispiele, upload, save, onClose, onDone }: F
         <NoticeBanner notice={notice} />
         <fieldset className="fieldset-plain stack" disabled={busy}>
           {!file && (
-            <Field label="Datei" hint={"PDF oder Bild (JPEG, PNG, WebP, HEIC), höchstens 20\u00a0MB."}>
-              {(control) => (
-                <FilePicker {...control} name="file" required accept="application/pdf,image/jpeg,image/png,image/webp,image/heic" onChange={onFile} />
-              )}
+            <Field label="Datei" hint={UNTERLAGE_HINWEIS}>
+              {(control) => <FilePicker {...control} name="file" required accept={UNTERLAGE_DATEITYPEN} onChange={onFile} />}
             </Field>
           )}
           <Field label="Bezeichnung" hint={beispiele}>

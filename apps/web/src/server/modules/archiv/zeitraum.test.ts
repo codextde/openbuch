@@ -104,10 +104,10 @@ describe.skipIf(!testDatabaseUrl)("Exporte für einen Zeitraum (Postgres)", () =
   });
 
   it("Kontenblätter enden mit den Salden der Saldenliste, Kunden und Lieferanten mit denen ihrer Sammelkonten", async () => {
-    const { ledgerRangeVonBis, saldenliste } = await import("../buchhaltung/index.ts");
+    const { ledgerRangeVonBis, saldenlisteMitVortrag } = await import("../buchhaltung/index.ts");
     for (const bis of ["2026-03-31", "2026-04-30", "2026-06-30"]) {
       const z = { von: "2026-03-01", bis };
-      const salden = await saldenliste(ledgerRangeVonBis({ beginnMonat: 1 }, z));
+      const salden = await saldenlisteMitVortrag(ledgerRangeVonBis({ beginnMonat: 1 }, z));
       const wert = (r: Record<string, string>) => (r["S/H"] === "H" ? -1 : 1) * Number(r.Saldo!.replace(",", "")) + 0;
       const blaetter = await zeilen("kontenblaetter", z);
       const enden = new Map(blaetter.map((r) => [r.Konto!, wert(r)]));

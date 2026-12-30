@@ -10,7 +10,7 @@ const tagSchema = z
   .object({
     id: z.uuid(),
     name: z.string(),
-    uses: z.number().int().describe("So oft zugeordnet, über alle Arten von Einträgen; bisher tragen nur Kontakte Tags"),
+    uses: z.number().int().describe("So oft zugeordnet, an Kontakten und in ihrer Zeitleiste"),
   })
   .register(responseSchemas, { id: "Tag" });
 
@@ -18,7 +18,7 @@ z.object({ data: z.array(tagSchema) }).register(responseSchemas, { id: "TagList"
 
 async function listTagsHandler(): Promise<ApiResult> {
   const tags = await listTags();
-  return ok({ data: tags.map(({ id, name, uses }) => ({ id, name, uses })) });
+  return ok({ data: tags.map(({ id, name, uses, eintraege }) => ({ id, name, uses: uses + eintraege })) });
 }
 
 export const TAG_ROUTES: ApiRoute[] = [
@@ -28,7 +28,7 @@ export const TAG_ROUTES: ApiRoute[] = [
     scope: "kontakte:lesen",
     tag: "Tags",
     summary: "Tags auflisten",
-    description: "Alle Tags, alphabetisch, mit der Zahl ihrer Kontakte. Neue Tags entstehen mit tags beim Anlegen oder Ändern eines Kontakts.",
+    description: "Alle Tags, alphabetisch, mit der Zahl ihrer Zuordnungen. Neue Tags entstehen mit tags beim Anlegen oder Ändern eines Kontakts.",
     responses: { 200: { schema: "TagList", description: "Alle Tags" } },
     handler: listTagsHandler,
   },

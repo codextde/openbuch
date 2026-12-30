@@ -4,13 +4,14 @@ import { scannerBedienen } from "./openbuch/scanner/worker.ts";
 
 /*
  * Service Worker der App, gebaut als /sw.js (Plugin in vite.config.ts). Er speichert bewusst nichts zwischen:
- * Buchhaltungsdaten bleiben auf dem Server. Gebraucht wird er fürs Installieren als App und für das Teilen-Ziel der
- * installierten App, das große Dateien vor dem Absenden in Teilen hochlädt (#1301). „Ohne Netz scannen“ ist je Gerät
- * eingeschaltet und steht in openbuch/scanner/worker.ts.
+ * Buchhaltungsdaten bleiben auf dem Server. Gebraucht wird er fürs Installieren als App, für das Teilen-Ziel der
+ * installierten App, das große Dateien vor dem Absenden in Teilen hochlädt (#1301), und für Mitteilungen auf dem Gerät.
+ * „Ohne Netz scannen“ ist je Gerät eingeschaltet und steht in openbuch/scanner/worker.ts.
  */
 
 const worker = self as unknown as ServiceWorkerGlobalScope;
-const TEILEN = "/api/belege/teilen";
+/** Das Ziel aus dem Manifest und das frühere, das eine schon installierte App noch kennen kann */
+const TEILEN = ["/api/teilen", "/api/belege/teilen"];
 scannerBedienen(worker);
 
 /** Static Routing API (Service Workers, „addRoutes(rules)“); lib.webworker von TypeScript kennt sie noch nicht */
@@ -34,14 +35,14 @@ const statischeRouten = installEvent !== undefined && "addRoutes" in installEven
 worker.addEventListener("install", (event) => {
   void worker.skipWaiting();
   if (!statischeRouten) return;
-  const teilen: RouterCondition = { urlPattern: TEILEN, requestMethod: "POST" };
+  const teilen: RouterCondition[] = TEILEN.map((urlPattern) => ({ urlPattern, requestMethod: "POST" }));
   // Es gilt die erste passende Regel („Get Router Source“); eine leere Bedingung lehnt der Browser ab („Verify Router
   // Condition“), daher „alles andere“ über not. Den Pfad löst er gegen die URL von /sw.js auf („Parse URL Pattern“).
   // Lehnt ein älteres Chromium die Regeln ab, scheitert nur addRoutes, nicht die Installation; dann weckt jede Anfrage
   // den Handler, und er reicht alles außer dem Teilen unverändert durch.
   void (event as MitRouten).addRoutes([
-    { condition: teilen, source: "fetch-event" },
-    { condition: { not: teilen }, source: "network" },
+    ...teilen.map((condition) => ({ condition, source: "fetch-event" as const })),
+    { condition: { not: teilen[0]! }, source: "network" },
   ]);
 });
 worker.addEventListener("activate", (event) => event.waitUntil(worker.clients.claim()));
@@ -51,7 +52,7 @@ if (statischeRouten) worker.addEventListener("fetch", teilenHochladen);
 function teilenHochladen(event: FetchEvent) {
   const request = event.request;
   const url = new URL(request.url);
-  if (request.method !== "POST" || url.origin !== worker.location.origin || url.pathname !== TEILEN) return;
+  if (request.method !== "POST" || url.origin !== worker.location.origin || !TEILEN.includes(url.pathname)) return;
   // Keine Formulare fremder Seiten übernehmen; der Server prüft die Herkunft ebenfalls
   const site = request.headers.get("sec-fetch-site");
   if (site && site !== "same-origin" && site !== "none") return;
@@ -71,3 +72,29 @@ function teilenHochladen(event: FetchEvent) {
     }),
   );
 }
+
+/** Wie der Server sie verschlüsselt schickt (server/modules/benachrichtigung/push.ts) */
+interface Mitteilung {
+  titel: string;
+  text: string;
+  pfad: string;
+}
+
+worker.addEventListener("push", (event) => {
+  const { titel, text, pfad } = (event.data?.json() ?? { titel: "OpenBuch", text: "", pfad: "/benachrichtigungen" }) as Mitteilung;
+  event.waitUntil(worker.registration.showNotification(titel, { body: text, icon: "/icon-192.png", badge: "/icon-192.png", lang: "de", data: pfad }));
+});
+
+worker.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const ziel = new URL(String(event.notification.data), worker.location.origin);
+  // Nur eigene Seiten, auch wenn einmal etwas anderes in der Mitteilung stünde
+  const url = ziel.origin === worker.location.origin ? ziel.href : worker.location.origin;
+  event.waitUntil(
+    worker.clients.matchAll({ type: "window" }).then(async ([offen]) => {
+      if (!offen) return worker.clients.openWindow(url);
+      await offen.focus();
+      return offen.navigate(url);
+    }),
+  );
+});

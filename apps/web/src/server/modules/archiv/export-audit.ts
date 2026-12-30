@@ -16,14 +16,17 @@ const UNTERLAGE = ["label", "filename", "sha256", "size", "audit_zufall"] as con
 
 /**
  * Die Steuerberatung lädt das Archiv herunter und sieht Notizen am Kontakt (#2378), Unterlagen an Kontakt (#4066) und
- * Darlehen (#325) und die Angaben zu Mitarbeitern und ihren Kindern nicht; was darin steht, bleibt im Audit-Log. Auch
- * Prüfsumme und Größe der Datei fehlen, und der Zufallswert, ohne den sich der Inhalt nicht am Hash der Zeile prüfen lässt.
+ * Darlehen (#325), interne Kommentare, Aufgaben und die Angaben zu Mitarbeitern und ihren Kindern nicht; was darin steht,
+ * bleibt im Audit-Log. Auch Prüfsumme und Größe der Datei fehlen, und der Zufallswert, ohne den sich der Inhalt nicht am Hash
+ * der Zeile prüfen lässt.
  */
 const OWNER_ONLY: Record<string, readonly string[]> = {
   contact_notes: ["text", "audit_zufall"],
   contact_files: UNTERLAGE,
   loan_files: UNTERLAGE,
   openbuch_mitarbeiter: ["angaben"],
+  openbuch_kommentare: ["text", "audit_zufall"],
+  openbuch_aufgaben: ["titel", "text", "audit_zufall"],
 };
 
 /**
