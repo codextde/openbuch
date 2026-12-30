@@ -321,25 +321,25 @@ test("Jahr im Seitenkopf: Auswahl und Pfeile wechseln das Jahr, Neu laden und Zu
 
 test("Monat im Journal: Monat und Jahr zur Auswahl, Filter bleiben stehen (#2112)", async ({ page }) => {
   const kopf = page.locator(".page-head");
-  const wahl = kopf.getByRole("navigation", { name: "Monat wählen" });
+  const wahl = kopf.getByRole("navigation", { name: "Zeitraum wählen" });
   await gehe(page, `/buchungen?jahr=${YEAR}&monat=3&herkunft=invoice`);
-  await expect(wahl.getByLabel("Monat", { exact: true })).toHaveValue("3");
-  await wahl.getByLabel("Monat", { exact: true }).selectOption("7");
+  await expect(wahl.getByLabel("Zeitraum", { exact: true })).toHaveValue("m3");
+  await wahl.getByLabel("Zeitraum", { exact: true }).selectOption("m7");
   await expect(kopf.getByRole("heading", { level: 1 })).toHaveText(`Buchungen Juli ${YEAR}`);
   await wahl.getByLabel("Jahr", { exact: true }).selectOption(String(YEAR - 1));
   await expect(kopf.getByRole("heading", { level: 1 })).toHaveText(`Buchungen Juli ${YEAR - 1}`);
   await expect(page).toHaveURL(/herkunft=invoice/);
   await wahl.getByRole("link", { name: `Folgemonat August ${YEAR - 1}` }).click();
-  await expect(wahl.getByLabel("Monat", { exact: true })).toHaveValue("8");
+  await expect(wahl.getByLabel("Zeitraum", { exact: true })).toHaveValue("m8");
   await page.goBack();
-  await expect(wahl.getByLabel("Monat", { exact: true })).toHaveValue("7");
+  await expect(wahl.getByLabel("Zeitraum", { exact: true })).toHaveValue("m7");
 });
 
 test("Monat im Journal am schmalen Handy (320 px): Monat und Jahr stehen ganz in der Auswahl (#2112)", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   // September ist der längste Monatsname
   await gehe(page, `/buchungen?jahr=${YEAR}&monat=9`);
-  const auswahl = page.locator(".page-head").getByRole("navigation", { name: "Monat wählen" }).locator("select");
+  const auswahl = page.locator(".page-head").getByRole("navigation", { name: "Zeitraum wählen" }).locator("select");
   await expect(auswahl).toHaveCount(2);
   await page.evaluate(() => document.fonts.ready);
   // Breite des gewählten Texts gegen den Platz zwischen den Innenabständen (rechts liegt der Pfeil der Auswahl)

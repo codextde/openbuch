@@ -58,7 +58,8 @@ function AssetsPage() {
   const total = (pick: (a: (typeof assets)[number]) => number) => shown.reduce((s, a) => s + pick(a), 0);
 
   const menu: ActionMenuItem[] = [
-    { key: "pdf", label: "Verzeichnis als PDF", href: `/api/anlagen/verzeichnis.pdf?jahr=${year}`, disabled: shown.length === 0 },
+    { key: "csv", label: "CSV importieren", href: "/csv-import?art=anlagen" },
+    { key: "pdf", label: "Verzeichnis als PDF", trenner: true, href: `/api/anlagen/verzeichnis.pdf?jahr=${year}`, disabled: shown.length === 0 },
     { key: "liste", label: "Verzeichnis als CSV", href: `/api/anlagen/verzeichnis.csv?jahr=${year}`, disabled: shown.length === 0 },
     {
       key: "etiketten",
@@ -67,7 +68,6 @@ function AssetsPage() {
       disabled: shown.every((a) => a.disposalDate !== null),
     },
     { key: "monatlich", label: "AfA monatlich buchen", trenner: true, checked: data.afaMonatlich, disabled: monatlich.busy, onSelect: monatlich.umschalten },
-    { key: "csv", label: "CSV importieren", trenner: true, href: "/csv-import?art=anlagen" },
   ];
 
   return (
