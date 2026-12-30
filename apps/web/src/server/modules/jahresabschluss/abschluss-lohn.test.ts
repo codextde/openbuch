@@ -195,8 +195,14 @@ describe.skipIf(!testDatabaseUrl)("Jahresabschluss mit Lohn und Eröffnung (Post
     await expect(abschluss.closeYear(actor, 2026, "2027-01-10")).rejects.toThrow(/Monat 11, 12/);
   });
 
+  it("verlangt den Dezember auch nach einem Wechsel in Steuerklasse VI", async () => {
+    await sql`update employees set eintritt = '2026-11-01'`;
+    await fest(11);
+    await sql`update employees set steuerklasse = 6`;
+    await expect(abschluss.closeYear(actor, 2026, "2027-01-10")).rejects.toThrow(/Lohn 2026 fehlt oder ist noch nicht endgültig für Monat 12/);
+  });
+
   it.each([
-    ["Steuerklasse VI", "update employees set steuerklasse = 6"],
     ["Statusfeststellung", "update employees set statusfeststellung = 'versicherungspflichtig'"],
     ["Bundesland", "update company set bundesland = null"],
   ])("%s: verlangt nach dem Beginn nur tatsächlich abrechenbare Monate", async (_fall, update) => {

@@ -1,4 +1,4 @@
-import type { SepaTransaction } from "@haben/core";
+import type { LohnZahlstand, SepaTransaction } from "@haben/core";
 import type { z } from "zod";
 import type { Tx } from "../../db/index.ts";
 import {
@@ -12,10 +12,10 @@ import {
   schreibeUeberweisungsdatei,
   zahleLohnBar,
 } from "../bank/index.ts";
+import { bezahltText, ladeLohnZahlstaende, unklarText, zahlbetrag } from "../lohn/index.ts";
 import { type abgabenTransferSchema, createAbgabenTransfer, lohnAbgaben } from "../sv-meldungen/index.ts";
-import { SCHON_BEAUFTRAGT } from "./liste.ts";
 import { type Auswahl, fruehestes, planen, planPruefen, planSpeichern } from "./plan.ts";
-import { auftragLaeuftText, beauftragterBetrag, nurEineErzeugung, ueberweisungenJeBeleg, ueberwieseneLoehne } from "./posten.ts";
+import { auftragLaeuftText, beauftragterBetrag, nurEineErzeugung, ueberweisungenJeBeleg } from "./posten.ts";
 import { gesperrteIbans, sperrText } from "./sperrliste.ts";
 import { ZahlungError } from "./zahlung-error.ts";
 
@@ -48,16 +48,21 @@ async function ohneGesperrte(tx: Tx, geplant: readonly { transaction: SepaTransa
 }
 
 /**
- * Wirft, wenn einer dieser Löhne in einem Auftrag an die Bank steht oder als überwiesen vermerkt ist, auch zu einer stornierten
- * Abrechnung des Monats. Eine Datei hindert nur, wenn die Person sie nicht gesehen hat (`trotzdem`).
+ * Wirft, wenn an einem dieser Löhne nichts mehr offen ist, auch wegen einer Zahlung zu einer stornierten Abrechnung des Monats.
+ * Eine Datei oder eine Lohnzahlung, die niemandem zuzuordnen ist, hindert nur, wenn die Person sie nicht gesehen hat (`trotzdem`):
+ * Ob die Datei hochgeladen ist und wem die Zahlung galt, weiß nur sie.
  */
-async function ohneAuftrag(tx: Tx, payslipIds: readonly string[], trotzdem = false): Promise<void> {
+async function nurOffeneLoehne(tx: Tx, payslipIds: readonly string[], trotzdem = false): Promise<Map<string, LohnZahlstand>> {
   await nurEineErzeugung(tx);
-  const schon = [...(await ueberwieseneLoehne(payslipIds, tx)).values()];
-  if (schon.some((l) => l.auftrag)) throw new ZahlungError(SCHON_BEAUFTRAGT);
-  if (schon.some((l) => l.vermerkt))
-    throw new ZahlungError("Dieser Lohn ist unter „Überweisungen“ als überwiesen vermerkt. Stimmt das nicht, nimm den Vermerk dort zurück.");
-  if (schon.length > 0 && !trotzdem) throw new ZahlungError(`Für diesen Lohn gibt es schon eine Überweisung. ${NEU_LADEN}`);
+  const { staende } = await ladeLohnZahlstaende(tx);
+  for (const stand of payslipIds.flatMap((id) => staende.get(id) ?? [])) {
+    if (zahlbetrag(stand) === null) throw new ZahlungError(bezahltText(stand));
+    if (trotzdem) continue;
+    if (stand.offen === 0) throw new ZahlungError(`Für diesen Lohn gibt es schon eine Überweisung. ${NEU_LADEN}`);
+    const frage = unklarText(stand);
+    if (frage) throw new ZahlungError(`${frage}. Lade die Seite neu, dort steht es dabei.`);
+  }
+  return staende;
 }
 
 /** Bar oder privat bezahlt: nicht, solange ein Auftrag an die Bank den Betrag schon überweist */
@@ -72,15 +77,26 @@ export const belegzahlungErfassen = (actor: string, eingabe: BelegzahlungInput, 
 /** Eine Datei von der Seite Lohn: nicht an eine gesperrte IBAN und nicht zusätzlich zu einem Auftrag an die Bank */
 export function lohndateiErzeugen(actor: string, eingabe: LohnTransferInput, now = new Date()): Promise<{ id: string; filename: string }> {
   return createLohnTransfer(actor, eingabe, now, async (tx, geplant) => {
-    const payslipIds = eingabe.abrechnungen.map((a) => a.payslipId);
-    await ohneAuftrag(tx, payslipIds, eingabe.trotzdem);
+    const staende = await nurOffeneLoehne(
+      tx,
+      eingabe.abrechnungen.map((a) => a.payslipId),
+      eingabe.trotzdem,
+    );
+    // Geplant ist vor der Sperre: Hat inzwischen jemand einen Teil gezahlt, stimmt der Betrag nicht mehr
+    const jetzt = (id: string) => {
+      const stand = staende.get(id);
+      return stand ? zahlbetrag(stand) : null;
+    };
+    if (geplant.some((g) => jetzt(g.payslipId) !== g.transaction.amount)) throw new ZahlungError(`Ein Betrag hat sich geändert. ${NEU_LADEN}`);
     await ohneGesperrte(tx, geplant);
   });
 }
 
 /** Lohn aus der Kasse: nicht, wenn OpenBuch ihn schon an die Bank gesendet hat oder ein Auftrag darauf wartet */
 export const lohnBarAuszahlen = (actor: string, eingabe: z.input<typeof lohnBarSchema>, heute: string) =>
-  zahleLohnBar(actor, eingabe, heute, (tx) => ohneAuftrag(tx, [eingabe.payslipId], eingabe.trotzdem));
+  zahleLohnBar(actor, eingabe, heute, async (tx) => {
+    await nurOffeneLoehne(tx, [eingabe.payslipId], eingabe.trotzdem);
+  });
 
 /** Beiträge und Lohnsteuer von der Seite Lohn: nicht an eine gesperrte IBAN und nicht ungesehen ein zweites Mal */
 export const abgabendateiErzeugen = (actor: string, eingabe: z.input<typeof abgabenTransferSchema>, heute: string, now = new Date()) =>

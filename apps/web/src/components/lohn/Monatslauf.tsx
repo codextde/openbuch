@@ -27,6 +27,8 @@ function Ziel({ link, children }: { link: string; children: string }) {
   return <Link to={link}>{children}</Link>;
 }
 
+const zielName = (p: { wer: string; link: string }) => (p.link === "/lohn/elstam" ? "Steuermerkmale" : p.wer ? "Stammdaten" : "Einstellungen");
+
 export function MonatPruefen({ data }: { data: Lohn }) {
   const router = useRouter();
   const festschreiben = useServerFn(monatFestschreibenFn);
@@ -63,7 +65,7 @@ export function MonatPruefen({ data }: { data: Lohn }) {
             <li key={`${p.link}-${p.text}`}>
               <div>
                 {p.wer && <strong>{p.wer}: </strong>}
-                {p.text} {p.link && <Ziel link={p.link}>{p.wer ? "Stammdaten" : "Einstellungen"}</Ziel>}
+                {p.text} {p.link && <Ziel link={p.link}>{zielName(p)}</Ziel>}
               </div>
               <Status tone={SCHWERE[p.schwere].tone} inline>
                 {SCHWERE[p.schwere].text}

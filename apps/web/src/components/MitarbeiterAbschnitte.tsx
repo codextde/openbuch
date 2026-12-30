@@ -3,7 +3,7 @@ import { type ReactNode, useId } from "react";
 import { DatumFeld } from "./DatumFeld.tsx";
 import { Field } from "./Field.tsx";
 import { ibanAnzeige, IbanInput } from "./IbanInput.tsx";
-import { Arbeitszeit, Entgelt, Freibetraege, FreiwilligVersichert, Kinder, PrivateBeitraege, Schluessel } from "./lohn/MitarbeiterZusatz.tsx";
+import { Arbeitszeit, Entgelt, Freibetraege, FreiwilligVersichert, Kinder, OhneSteuerId, PrivateBeitraege, Schluessel } from "./lohn/MitarbeiterZusatz.tsx";
 import { KasseWahl } from "./lohn/KasseWahl.tsx";
 import { wochenstunden } from "./lohn/mitarbeiter-zusatz.ts";
 import type { MitarbeiterFeld, MitarbeiterWerte, Texte } from "./mitarbeiter-pruefung.ts";
@@ -171,6 +171,7 @@ export function Lohnsteuermerkmale(props: AbschnittProps) {
         <Field label="Steuer-ID" error={error("steuerId")}>
           {(control) => <input {...control} {...feld("steuerId")} inputMode="numeric" className="mono" autoComplete="off" />}
         </Field>
+        {w.steuerId.trim() === "" && <OhneSteuerId {...props} />}
         <Field label="Steuerklasse">
           {(control) => (
             <select {...control} value={w.steuerklasse} onChange={(e) => set("steuerklasse", Number(e.target.value))}>

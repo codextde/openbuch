@@ -4,7 +4,7 @@ import { type Cents, formatEuro } from "@haben/core";
 export function Zahlungsauswahl(props: {
   /** Alles, was sich überweisen lässt */
   waehlbar: number;
-  /** Davon steht noch in keiner Datei */
+  /** Davon steht noch in keiner Datei, und nichts ist vorher zu prüfen */
   neue: string[];
   chosen: number;
   total: Cents;
@@ -15,7 +15,7 @@ export function Zahlungsauswahl(props: {
     <div className="actions" style={{ justifyContent: "space-between", flexWrap: "wrap" }}>
       <div className="actions" style={{ alignItems: "center" }}>
         <button type="button" className="btn" onClick={() => props.onSelectAll(props.neue)} disabled={props.neue.length === 0}>
-          {props.neue.length < props.waehlbar ? "Alle ohne Datei auswählen" : "Alle auswählen"}
+          {props.neue.length < props.waehlbar ? "Alle ohne Hinweis auswählen" : "Alle auswählen"}
         </button>
         <span className="small muted" aria-live="polite">
           {props.chosen} ausgewählt · {formatEuro(props.total)}

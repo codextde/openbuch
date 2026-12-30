@@ -99,7 +99,13 @@ export function Erzeugt({ data, filter }: { data: Data; filter: ErzeugtSuche }) 
         },
       ];
     }
-    return [{ key: "nochmal", label: "Noch einmal überweisen …", onSelect: () => (p.stand === "nicht_ausgefuehrt" ? wiederholt(p) : setFrage(p)) }];
+    return [
+      {
+        key: "nochmal",
+        label: "Noch einmal überweisen …",
+        onSelect: () => (p.stand === "nicht_ausgefuehrt" || p.stand === "zurueck" ? wiederholt(p) : setFrage(p)),
+      },
+    ];
   }
 
   const aktionen = (p: UeberweisungPosten): ActionMenuItem[] => [
