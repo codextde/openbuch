@@ -44,5 +44,8 @@ describe("Teilnahme am U1-Verfahren (§ 1 und § 3 AAG)", () => {
     expect(u1Pruefung(2027, wechsel("2026-05-31"))).toMatchObject({ kleineMonate: 7, empfehlung: false });
     expect(u1Pruefung(2027, [...personen(31, 4000, "2026-09-01")]).empfehlung).toBe(false);
     expect(u1Pruefung(2027, [...personen(30, 4000, "2026-09-01"), ...personen(1, 4000, "2026-12-01")]).empfehlung).toBe(true);
+    // Überwiegend heißt mehr als die Hälfte: zwei von vier Monaten reichen nicht
+    expect(u1Pruefung(2027, [...personen(30, 4000, "2026-09-01"), ...personen(1, 4000, "2026-11-01")]).empfehlung).toBe(false);
+    expect(u1Pruefung(2027, []).empfehlung).toBe(true);
   });
 });

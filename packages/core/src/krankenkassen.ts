@@ -77,7 +77,8 @@ export function u1Pruefung(jahr: number, personen: readonly U1Person[]): U1Pruef
   return {
     jeMonat: viertel.map((n) => n * 25),
     kleineMonate,
-    empfehlung: ganzesJahr ? kleineMonate >= 8 : kleineBesetzt * 2 >= besetzt.length,
+    // Ohne Vorjahr zählt, was für das Jahr zu erwarten ist (Satz 4)
+    empfehlung: ganzesJahr ? kleineMonate >= 8 : besetzt.length === 0 || kleineBesetzt * 2 > besetzt.length,
   };
 }
 
