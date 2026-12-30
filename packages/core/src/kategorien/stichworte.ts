@@ -101,6 +101,7 @@ export const KATEGORIE_STICHWORTE: Partial<Record<ExpenseCategory, readonly stri
   ],
   uebernachtung: ["Hotel", "Pension", "Airbnb", "Booking", "Unterkunft", "Ibis", "Motel One"],
   reisenebenkosten: ["Parken", "Parkgebühr", "Parkhaus", "Maut", "Vignette", "Gepäck", "Fähre", "EasyPark"],
+  eigeneVerpflegung: ["Frühstück", "Halbpension", "Mahlzeit", "Essen unterwegs"],
   reiseMitarbeiter: ["Spesen", "Dienstreise", "Montage", "Auslöse", "Verpflegung Mitarbeiter", "Reisekosten Arbeitnehmer"],
   porto: ["Briefmarke", "Deutsche Post", "Einschreiben", "Brief", "Internetmarke"],
   verpackung: ["Karton", "Versandtasche", "Polster", "Etiketten", "Klebeband"],

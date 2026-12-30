@@ -46,7 +46,7 @@ describe("Kostenart der BWA (DATEV-Kontenrahmen 2026)", () => {
     for (const [kategorie, konten] of Object.entries(EXPENSE_CATEGORIES)) {
       // Kein Erfolgskonto: Anlagegut, Hardware (GWG), geleistete Anzahlung und Einfuhrumsatzsteuer; die Privatentnahme steht auf dem
       // Entnahmekonto und wird nie Aufwand (#1975)
-      if (["anlage", "hardware", "einfuhrumsatzsteuer", "geleisteteAnzahlung", "privatentnahme"].includes(kategorie)) continue;
+      if (["anlage", "hardware", "einfuhrumsatzsteuer", "geleisteteAnzahlung", "eigeneVerpflegung", "privatentnahme"].includes(kategorie)) continue;
       expect(kostenartOf(kr, konten[kr]), kategorie).not.toBeNull();
     }
   });

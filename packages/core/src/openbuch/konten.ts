@@ -79,6 +79,15 @@ export const OPENBUCH_KONTEN = {
     nurKapitalgesellschaft: true,
     ebilanz: ["is.netIncome.regular.fin.netInterest.expenses.regularInterest.PartnersLoans.other"],
   },
+  // Konto der Kategorie „eigeneVerpflegung“ (fruehstueck.ts)
+  eigeneVerpflegung: {
+    SKR03: "4672",
+    SKR04: "6672",
+    name: "Reisekosten Unternehmer (nicht abziehbarer Anteil)",
+    euer: null,
+    nichtAbziehbar: true,
+    ebilanz: [`${BESCHRAENKT}.nonDeductible`],
+  },
   // Wege mit einem betrieblichen Fahrzeug (arbeitsweg.ts): das erste Konto ist zugleich das der Entfernungspauschale (pauschalen.ts)
   wegeAbziehbar: {
     SKR03: "4678",

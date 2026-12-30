@@ -204,7 +204,8 @@ function anteilWirkung(p: DocumentPayment, { category, share, deductible, journa
   if (category === "einfuhrumsatzsteuer") return { ...keine, vorsteuer: share.base + share.tax };
   // Der nicht abziehbare Teil einer Anlage gehört in die Anschaffungskosten und wirkt über die AfA.
   // Eine geleistete Anzahlung ist erst mit der Leistung Aufwand (openbuch/anzahlung.ts).
-  if (category === "anlage" || category === GELEISTETE_ANZAHLUNG) return { ...keine, vorsteuer: deductible };
+  // Eigene Verpflegung auf Reisen ist mit der Pauschale abgegolten, nur die Vorsteuer zählt (openbuch/fruehstueck.ts).
+  if (category === "anlage" || category === GELEISTETE_ANZAHLUNG || category === "eigeneVerpflegung") return { ...keine, vorsteuer: deductible };
   const ausgabe = base + tax - deductible;
   // Geschenke über der Freigrenze mindern den Gewinn nicht (§ 4 Abs. 5 Satz 1 Nr. 1 EStG); ihr Satz trägt keine
   // Vorsteuer (wirksameVorsteuer beim Buchen), die Ausgabe ist also brutto

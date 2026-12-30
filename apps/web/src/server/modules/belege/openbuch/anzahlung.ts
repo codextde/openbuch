@@ -6,6 +6,7 @@ import {
   type ExpenseCategory,
   GELEISTETE_ANZAHLUNG,
   gewinnermittlungAmTag,
+  isKapitalgesellschaft,
   leistungNichtAusgefuehrt,
   offeneAnzahlungen,
 } from "@haben/core";
@@ -20,9 +21,15 @@ type Firma = Parameters<typeof gewinnermittlungAmTag>[0];
 
 const mitBilanz = (firma: Firma, belegdatum: string | null) => gewinnermittlungAmTag(firma, belegdatum ?? today()) === "bilanz";
 
-/** Kategorien zur Wahl am Beleg; die geleistete Anzahlung nur, wo sie auf die Rechnung wartet: in der EÜR ist sie gleich Ausgabe */
-export const belegkategorien = ({ documentDate }: { documentDate: string | null }, firma: Firma): ExpenseCategory[] =>
-  mitBilanz(firma, documentDate) ? [...BELEGKATEGORIEN, GELEISTETE_ANZAHLUNG] : BELEGKATEGORIEN;
+/**
+ * Kategorien zur Wahl am Beleg; die geleistete Anzahlung nur, wo sie auf die Rechnung wartet: in der EÜR ist sie gleich Ausgabe. Eigene
+ * Verpflegung nur, wo der Inhaber reist: in GmbH und UG ist auch der Geschäftsführer Arbeitnehmer
+ */
+export const belegkategorien = ({ documentDate }: { documentDate: string | null }, firma: Firma): ExpenseCategory[] => [
+  ...BELEGKATEGORIEN,
+  ...(isKapitalgesellschaft(firma.rechtsform) ? [] : (["eigeneVerpflegung"] as const)),
+  ...(mitBilanz(firma, documentDate) ? [GELEISTETE_ANZAHLUNG] : []),
+];
 
 export interface OffeneAnzahlung extends Anzahlungszeile {
   lieferant: string;

@@ -310,6 +310,7 @@ export * from "./openbuch/kontakte.ts";
 export * from "./openbuch/anzahlung.ts";
 export * from "./openbuch/arbeitsweg.ts";
 export * from "./openbuch/dienstwagen.ts";
+export * from "./openbuch/fruehstueck.ts";
 export * from "./openbuch/konten.ts";
 export * from "./openbuch/posten.ts";
 export * from "./openbuch/posten-hinweise.ts";

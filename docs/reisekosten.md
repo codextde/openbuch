@@ -44,6 +44,19 @@ Hotel, Bahn, Flug und Taxi lädst du unter [Belege](belege.md) hoch und wählst 
 
 Unter **Ausgaben ohne Rechnung** stehen Parkuhr, Gepäckaufbewahrung oder Trinkgeld. Vorsteuer gibt es dafür nicht; Quittungen hebst du auf.
 
+### Frühstück auf deiner Hotelrechnung
+
+Gilt im Einzelunternehmen und in der GbR für deine eigenen Reisen. Dein Frühstück ist keine Ausgabe, denn dafür bekommst du die Verpflegungspauschale ([§ 4 Abs. 5 Satz 1 Nr. 5 EStG](https://www.gesetze-im-internet.de/estg/__4.html)). Die Vorsteuer darauf bleibt abziehbar.
+
+Steht am Beleg eine Position „Reisekosten: Übernachtung“, bietet OpenBuch **Frühstück herausrechnen** an:
+
+- **Mit eigenem Betrag:** Trag den Bruttobetrag laut Rechnung ein. Speisen haben seit 2026 wieder 7 %, Getränke 19 %; vorbelegt ist die übliche Aufteilung 70 zu 30 (UStAE 10.1 Abs. 12). Hotelrechnungen von 2024 und 2025 weisen es ganz mit 19 % aus.
+- **Im Zimmerpreis oder in einer Pauschale:** Je Frühstück gehen 20 % der vollen Verpflegungspauschale ab, im Inland 5,60 €, im Ausland der Satz des Landes ([BMF-Schreiben vom 23. Dezember 2014, Rn. 11](https://esth.bundesfinanzministerium.de/esth/2025/B-Anhaenge/Anhang-16/XVII/inhalt.html)).
+
+OpenBuch teilt die Positionen auf; Summe und Umsatzsteuer der Rechnung bleiben gleich. Der Anteil steht unter „Reisekosten: Eigene Verpflegung (nicht abziehbar)“ auf 4672 (SKR04 6672). Er mindert weder die EÜR noch die BWA; mit Bilanz rechnet ihn die Jahreserklärung dem Gewinn hinzu.
+
+Bei Mitarbeitern, auch beim Geschäftsführer einer GmbH, bleibt die Hotelrechnung ganz Betriebsausgabe. Dort hakst du das Frühstück in der Reise als gestellt an.
+
 ## Wer das Geld bekommt
 
 | Gereist | OpenBuch bucht gegen |

@@ -1,11 +1,15 @@
 import { expect, type Page, test } from "@playwright/test";
 import { testClient } from "../src/server/test-db-client.ts";
 import { direktBuchen, umsatzWaehlen } from "./bank-panel.ts";
+import { bruttoFeld, gesamtLautBeleg, kategorieFeld, satzFeld } from "./beleg-positionen.ts";
+import { receiptJpeg } from "./belegbild.ts";
 import { currentDay } from "./daten.ts";
 import { databaseUrlFuer } from "./durchlaeufe.ts";
 import { axeVerstoesse, dkb, durchlaufSeite, einrichten } from "./einrichtung.ts";
+import { waehleKategorie } from "./kategorie.ts";
 import { HANDY } from "./kopfzeile.ts";
-import { gehe, mitServerAufrufen } from "./warten.ts";
+import { pickTaxRate } from "./pick-tax-rate.ts";
+import { gehe, mitServerAufrufen, warteAufHydrierung } from "./warten.ts";
 
 /*
  * Reisekosten (docs/reisekosten.md): Reise einer beschäftigten Person als Entwurf und gebucht, ausgezahlt über den Bankabgleich, dann die
@@ -144,4 +148,34 @@ test("storniert die eigene Reise und legt sie zum Korrigieren neu an", async () 
   await gehe(page, "/reisekosten");
   await expect(page.getByRole("row", { name: /Hamburg/ })).toHaveCount(2);
   await expect(page.getByText("Storniert")).toBeVisible();
+});
+
+test("nimmt das eigene Frühstück aus der Hotelrechnung", async ({ browser }) => {
+  await gehe(page, "/belege");
+  await page
+    .locator("input[type=file][multiple]")
+    .setInputFiles([{ name: "hotel.jpg", mimeType: "image/jpeg", buffer: await receiptJpeg(browser, "Hotel am Hafen GmbH") }]);
+  await expect(page.getByText("hotel.jpg: abgelegt.")).toBeVisible();
+  const sql = testClient(databaseUrlFuer("reisekosten"));
+  const [beleg] = await sql`select id from documents where filename = 'hotel.jpg'`;
+  await sql.end();
+  await page.goto(`/belege/${beleg!.id}`);
+  await warteAufHydrierung(page);
+  await page.getByLabel("Belegdatum").fill(vor(1));
+  await waehleKategorie(kategorieFeld(page), "uebernachtung");
+  await pickTaxRate(satzFeld(page), "7");
+  await bruttoFeld(page).fill("214,00");
+  await gesamtLautBeleg(page).fill("214,00");
+
+  await page.getByRole("button", { name: "Frühstück herausrechnen" }).click();
+  const dialog = page.getByRole("dialog", { name: "Frühstück herausrechnen" });
+  await dialog.getByRole("radio", { name: /Im Zimmerpreis/ }).check();
+  await dialog.getByLabel("Zahl der Frühstücke").fill("2");
+  await expect(dialog.getByLabel("Je Frühstück, brutto")).toHaveValue("5,60");
+  expect(await axeVerstoesse(page)).toEqual([]);
+  await dialog.getByRole("button", { name: "Herausrechnen", exact: true }).click();
+  await expect(bruttoFeld(page)).toHaveValue("202,80");
+  await expect(bruttoFeld(page, 2)).toHaveValue("11,20");
+  await expect(kategorieFeld(page, 2)).toHaveValue(/Eigene Verpflegung/);
+  await expect(page.getByRole("button", { name: "Frühstück herausrechnen" })).toHaveCount(0);
 });

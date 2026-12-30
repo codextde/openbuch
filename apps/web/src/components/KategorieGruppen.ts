@@ -24,7 +24,7 @@ export const KATEGORIE_GRUPPEN: { label: string; kategorien: readonly ExpenseCat
       "reparatur",
     ],
   },
-  { label: "Reisen", kategorien: ["fahrtkosten", "uebernachtung", "reisenebenkosten", "reiseMitarbeiter"] },
+  { label: "Reisen", kategorien: ["fahrtkosten", "uebernachtung", "reisenebenkosten", "eigeneVerpflegung", "reiseMitarbeiter"] },
   {
     label: "Fahrzeug",
     kategorien: ["kfzBetrieb", "kfzReparatur", "kfzVersicherung", "kfzSteuer", "kfzLeasing", "elektroLeasing", "fahrradLeasing", "kfzSonstige"],

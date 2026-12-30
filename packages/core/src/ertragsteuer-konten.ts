@@ -17,7 +17,7 @@ export const ERTRAGSTEUER_KONTEN = {
     kapest: ["2213"],
     gewstVorjahre: ["2281", "2283"],
     /** Nicht abziehbare Geschenke, Bewirtung und eingeschränkt abziehbare Betriebsausgaben */
-    nichtAbziehbar: ["4635", "4636", "4637", "4652", "4654", "4655", "4679"],
+    nichtAbziehbar: ["4635", "4636", "4637", "4652", "4654", "4655", "4672", "4679"],
     rueckstellungKst: "0963",
     rueckstellungGewst: "0956",
   },
@@ -29,7 +29,7 @@ export const ERTRAGSTEUER_KONTEN = {
     soliWeitere: ["7607", "7609", "7633"],
     kapest: ["7630"],
     gewstVorjahre: ["7641", "7643"],
-    nichtAbziehbar: ["6620", "6621", "6622", "6642", "6644", "6645", "6689"],
+    nichtAbziehbar: ["6620", "6621", "6622", "6642", "6644", "6645", "6672", "6689"],
     rueckstellungKst: "3040",
     rueckstellungGewst: "3035",
   },

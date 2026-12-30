@@ -34,6 +34,7 @@ Die Kategorie bestimmt das Aufwandskonto.
 | Reisekosten: Fahrten | 4673 | 6673 |
 | Reisekosten: Übernachtung | 4676 | 6680 |
 | Reisekosten: Nebenkosten (Parken, Maut, Gepäck) | 4670 | 6670 |
+| Reisekosten: Eigene Verpflegung (nicht abziehbar), nicht bei GmbH und UG, siehe [Frühstück](reisekosten.md#frühstück-auf-deiner-hotelrechnung) | 4672 | 6672 |
 | Reisekosten: Mitarbeiter | 4660 | 6650 |
 | Porto | 4910 | 6800 |
 | Werbung | 4600 | 6600 |

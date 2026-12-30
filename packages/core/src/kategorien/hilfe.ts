@@ -161,7 +161,7 @@ export const KATEGORIE_HILFE: Record<ExpenseCategory, KategorieHilfe> = {
   uebernachtung: {
     was: "Unterkunft auf deinen eigenen Geschäftsreisen.",
     beispiele: ["Hotelzimmer", "Pension auf der Messe"],
-    nicht: "Verpflegung rechnest du als Pauschale ab; Parken und Maut gehören zu „Reisekosten: Nebenkosten“.",
+    nicht: "Dein Frühstück gehört zu „Reisekosten: Eigene Verpflegung“; Parken und Maut gehören zu „Reisekosten: Nebenkosten“.",
     ust: "Übernachtung und Speisen 7 %, Getränke und Parkplatz 19 %",
   },
   reisenebenkosten: {
@@ -169,6 +169,12 @@ export const KATEGORIE_HILFE: Record<ExpenseCategory, KategorieHilfe> = {
     beispiele: ["Parkgebühr am Bahnhof", "Fähre, Gepäck oder Schließfach"],
     nicht: "Tickets gehören zu „Reisekosten: Fahrten“, Hotels zu „Reisekosten: Übernachtung“.",
     ust: "19 %, öffentliche Parkscheinautomaten keine",
+  },
+  eigeneVerpflegung: {
+    was: "Dein eigenes Essen auf Geschäftsreisen; statt der Kosten zählt die Verpflegungspauschale.",
+    beispiele: ["Frühstück auf der Hotelrechnung", "Abendessen allein im Hotel"],
+    nicht: "Die Pauschale trägst du unter Pauschalen oder Reisekosten ein. Essen mit Kunden gehört zu „Bewirtung von Geschäftspartnern“.",
+    ust: "Speisen 7 %, Getränke 19 %; die Vorsteuer ist abziehbar",
   },
   reiseMitarbeiter: {
     was: "Fahrt, Unterkunft und Verpflegung deiner Mitarbeiter auf Dienstreisen.",

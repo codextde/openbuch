@@ -62,6 +62,7 @@ Für viele Kategorien kannst du [eigene Konten](buchhaltung-eigene-konten.md) an
 | Rohstoffe und Material | 3000 Einkauf Roh-, Hilfs- und Betriebsstoffe | 5100 |
 | Provisionen und Verkaufsgebühren | 4760 Verkaufsprovisionen | 6770 |
 | Reisekosten: Nebenkosten | 4670 Reisekosten Unternehmer | 6670 |
+| Reisekosten: Eigene Verpflegung ([nicht abziehbar](reisekosten.md#frühstück-auf-deiner-hotelrechnung)) | 4672 Reisekosten Unternehmer (nicht abziehbarer Anteil) | 6672 |
 | Reisekosten: Mitarbeiter | 4660 Reisekosten Arbeitnehmer | 6650 |
 | Kfz: Leasing Elektroauto | 4575 | 6565 |
 | Leasing Fahrrad und E-Bike | 4576 | 6566 |

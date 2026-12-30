@@ -1,5 +1,5 @@
 import { INPUT_TAX_2020_ACCOUNTS } from "./input-tax-2020.ts";
-import { WEITERE_KATEGORIEN } from "./kategorien/weitere.ts";
+import { NUR_IM_EDITOR, WEITERE_KATEGORIEN } from "./kategorien/weitere.ts";
 import { ERLOESE_AUSLAND, OSS_STEUERKONTEN } from "./konten-ausland.ts";
 
 /*
@@ -355,12 +355,12 @@ export function istPrivatentnahme(kategorie: string): boolean {
  * Kategorien, die ein Beleg tragen darf: Belegkategorie, Aufteilungszeile, KI-Auslesung, Vorgabe des Lieferanten,
  * Vorbelegung des Privatanteils. Die Privatentnahme fehlt: Sie ist keine Kategorie für Vorgaben, sondern eine Position,
  * die der Belegeditor nur im Einzelunternehmen eigens anbietet (`entnahme` im Detail des Belegs) oder die beim Abspalten
- * eines Privatanteils entsteht (#1975). Auch die geleistete Anzahlung fehlt: Der Belegeditor bietet sie nur GmbH und UG an.
+ * eines Privatanteils entsteht (#1975). Geleistete Anzahlung und eigene Verpflegung hängen ebenso an der Rechtsform (NUR_IM_EDITOR).
  *
  * Der Steckbrief kennt dafür keine Eigenschaft; die eine Ausnahme steht deshalb hier an dieser Stelle statt in jeder
  * Auswahl einzeln.
  */
-export const BELEGKATEGORIEN = EXPENSE_CATEGORY_KEYS.filter((k) => k !== PRIVATENTNAHME && k !== "geleisteteAnzahlung") as typeof EXPENSE_CATEGORY_KEYS;
+export const BELEGKATEGORIEN = EXPENSE_CATEGORY_KEYS.filter((k) => !NUR_IM_EDITOR.includes(k)) as typeof EXPENSE_CATEGORY_KEYS;
 
 /** Bei vertretbaren Sachen und sonstigen Leistungen gilt die Mindestnutzung nicht (UStAE 15.2c Abs. 2 Nr. 1). */
 export function istGegenstand(kategorie: string | null): boolean {

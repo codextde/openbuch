@@ -196,6 +196,7 @@ const OPENBUCH: Record<OpenbuchKontoSchluessel, Text> = {
   gesellschafterdarlehenUeber5: { wofuer: "Darlehen der Gesellschafter an die Gesellschaft, fällig in mehr als fünf Jahren" },
   zinsenGesellschafterdarlehen: { wofuer: "Zinsen für Darlehen der Gesellschafter" },
   wegeAbziehbar: { wofuer: "Wege zur Betriebsstätte: Entfernungspauschale, der abziehbare Teil" },
+  eigeneVerpflegung: { wofuer: "Eigenes Frühstück und Essen auf Reisen; dafür zählt die Verpflegungspauschale", steuer: "wie der Beleg" },
   wegeNichtAbziehbar: { wofuer: "Wege zur Betriebsstätte mit dem Firmenwagen: was über der Entfernungspauschale liegt; mindert den Gewinn nicht" },
   wegeKuerzung: { wofuer: "Kosten der Wege zur Betriebsstätte, aus den Kfz-Kosten herausgenommen" },
 };
