@@ -15,7 +15,7 @@ import {
   texts,
 } from "@haben/dokumente";
 import { collectedByDirectDebit, invoiceSkonto, paidInvoicePayment } from "@haben/dokumente";
-import type { Company } from "../stammdaten/index.ts";
+import type { Company, Freistellung } from "../stammdaten/index.ts";
 import { OHNE_ANGABEN, type Angebotsangaben, type Rechnungsangaben } from "./belegangaben.ts";
 
 export { fillTemplate };
@@ -98,7 +98,8 @@ export function bestaetigungMitPlatzhaltern(doc: NumberedConfirmationDocument): 
 }
 
 /** Eigene Sätze unter der Summe aus den Firmendaten (#1211); leer = Vorgabe */
-type Saetze = Pick<Company, "zahlungssatz" | "schlusssatzAngebot"> & Partial<Pick<Company, "belegtexte" | "zahlungslink" | "zahlungslinkText">>;
+type Saetze = Pick<Company, "zahlungssatz" | "schlusssatzAngebot"> &
+  Partial<Pick<Company, "belegtexte" | "zahlungslink" | "zahlungslinkText">> & { freistellung?: Freistellung };
 
 function eigenerBelegtext(saetze: Saetze, slug: BelegtextSlug, sprache: BelegtextSprache, werte: Record<string, string>): string | undefined {
   const vorlage = saetze.belegtexte?.[slug]?.[sprache];
@@ -175,8 +176,11 @@ export function rechnungMitPlatzhaltern(rechnung: InvoiceDocument, saetze: Saetz
       : undefined;
     return { paymentText, skontoTexts };
   })();
+  const mitWerten = mitPlatzhaltern(doc, werte);
+  const freistellung = angaben.exemptionNote && doc.kind !== "storno" ? saetze.freistellung : undefined;
   return {
-    ...mitPlatzhaltern(doc, werte),
+    ...mitWerten,
+    ...(freistellung ? { note: [mitWerten.note, freistellungssatz(freistellung, t)].filter(Boolean).join("\n\n") } : {}),
     ...(paymentText ? { paymentText } : {}),
     ...(statusPaymentText ? { statusPaymentText } : {}),
     ...(skontoTexts ? { skontoTexts } : {}),
@@ -197,6 +201,9 @@ const kopfAus = ({ title, dateKind }: Pick<Rechnungsangaben, "title" | "dateKind
 
 const einbehaltAus = ({ retentionPercent: percent, retentionAmount: amount, retentionDue: dueDate }: Rechnungsangaben): Pick<InvoiceDocument, "retention"> =>
   amount !== null && dueDate !== null ? { retention: { percent, amount, dueDate } } : {};
+
+const freistellungssatz = ({ number, taxOffice, validFrom, validTo }: Freistellung, t: ReturnType<typeof texts>) =>
+  t.exemptionCertificate(number, taxOffice, t.date(validFrom), t.date(validTo));
 
 type Texte = { intro: string; note: string; introVorlage: string; noteVorlage: string };
 

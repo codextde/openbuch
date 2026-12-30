@@ -317,6 +317,7 @@ export const nav: Nav = [
           ["rechnungen-steuerhinweise", "§ 35a und Grundstück"],
           ["rechnungen-buchungen", "Buchungen"],
           ["rechnungen-abschlaege", "Abschläge und Vorauszahlung"],
+          ["rechnungen-bau", "Rechnungen am Bau"],
           ["rechnungen-ausland", "Fremdwährung und Englisch"],
           ["rechnungen-gutschrift", "Gutschrift an Lieferanten"],
           ["rechnungen-fremdsystem", "Aus anderen Programmen"],

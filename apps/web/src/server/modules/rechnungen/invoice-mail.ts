@@ -28,6 +28,7 @@ import { replacedByNumber } from "./quote-revision.ts";
 import { gemahnteFaelligkeit } from "./ratenzahlung.ts";
 import { type MailDocument, type SeenMail, sendByHand } from "./scheduled-mail.ts";
 import { angebotsspalten, rechnungsspalten } from "../../db/openbuch/belegangaben.ts";
+import { rechnungsangaben } from "./belegangaben.ts";
 import { quoteFilename } from "./quotes.ts";
 import { ansprechpartnerEmailOf, empfaengerMitQuelle } from "./mail-empfaenger.ts";
 import { generatedPdf, generatedPdfAttachment } from "../../erzeugtes-pdf.ts";
@@ -136,8 +137,9 @@ export async function invoiceMailDraft(invoiceId: string, senderName = "") {
   const versand = await belegVersand(invoice);
   const { settings } = versand;
   const online = await onlineVorgesehen(invoice);
+  const { retentionAmount } = await rechnungsangaben(db, invoice.id);
   const values = {
-    ...invoiceValues(invoice, await documentGross(invoice), versand.company.zahlungslink),
+    ...invoiceValues(invoice, await documentGross(invoice), versand.company.zahlungslink, invoice.language, retentionAmount ?? 0),
     ...(online ? { zahlungslink: KUNDENLINK_PLATZHALTER } : {}),
   };
   const templates = await vorschlagMitKundenlink(

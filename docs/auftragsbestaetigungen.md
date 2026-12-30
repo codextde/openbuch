@@ -51,6 +51,8 @@ Ersetzt eine neue eine frühere, etwa 8 statt 5 Lizenzen, rechne nur die neue ab
 
 Unter **Rechnungen** an der festgeschriebenen Auftragsbestätigung legt **Rechnung erstellen** einen Rechnungsentwurf über alles an, was noch auf keiner Rechnung steht; **Nur Geliefertes berechnen** im Menü daneben nimmt je Position nur, was festgeschriebene Lieferscheine geliefert haben.
 
+In Teilen rechnest du dort mit **Abschlagsrechnung** und **Schlussrechnung** ab, auch nach dem Zahlungsplan des Angebots ([Aus der Auftragsbestätigung abrechnen](rechnungen-bau.md#aus-der-auftragsbestätigung-abrechnen)).
+
 Eine Integration legt solche Entwürfe über die [REST-API](api-angebote.md#rechnung-zur-auftragsbestätigung) an.
 
 - Der Entwurf übernimmt aus der Bestätigung:

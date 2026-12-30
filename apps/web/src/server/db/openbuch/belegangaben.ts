@@ -23,6 +23,8 @@ export const invoiceExtras = pgTable("openbuch_invoice_extras", {
   retentionPercent: integer("retention_percent"),
   retentionAmount: bigint("retention_amount", { mode: "number" }),
   retentionDue: date("retention_due"),
+  /** Die am Rechnungstag gültige Freistellungsbescheinigung nennen und anhängen (stammdaten/freistellung.ts) */
+  exemptionNote: boolean("exemption_note").notNull().default(false),
 });
 
 /** Einbehalt vorzeitig fällig gestellt, etwa gegen Bürgschaft */

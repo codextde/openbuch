@@ -105,6 +105,12 @@ describe.skipIf(!testDatabaseUrl)("Sicherheitseinbehalt (Postgres)", () => {
     expect((await pruefeAmtlich(rechnung.xml!))?.filter((b) => b.stufe === "fehler")).toEqual([]);
   });
 
+  it("die E-Mail nennt den Betrag, der jetzt zu zahlen ist", async () => {
+    const rechnung = await fest(FUENF_PROZENT);
+    const { templates } = await rechnungen.invoiceMailDraft(rechnung.id);
+    expect(JSON.stringify(templates).replaceAll("\u00a0", " ")).toContain("11.900,00 €, davon 11.305,00 € zahlbar bis zum 15.09.2026");
+  });
+
   it("offene Posten zeigen beide Teile mit ihrem Tag", async () => {
     const rechnung = await fest(FUENF_PROZENT);
     const posten = (await auswertungen.openPositions("2026-09-20")).receivables.filter((p) => p.id === rechnung.id);

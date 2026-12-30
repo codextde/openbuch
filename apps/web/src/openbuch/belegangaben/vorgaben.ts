@@ -15,10 +15,12 @@ export interface Belegangaben {
   retentionPercent: number | null;
   retentionAmount: number | null;
   retentionDue: string | null;
+  /** Freistellungsbescheinigung nach § 48b EStG nennen und beilegen; nur auf Rechnungen */
+  exemptionNote: boolean;
 }
 
 /** An einer wiederkehrenden Rechnung: Was hier nicht gesetzt ist, gilt bei jedem Lauf wie beim Kunden */
-export type Vorlagenangaben = Omit<Belegangaben, "dateKind" | "retentionPercent" | "retentionAmount" | "retentionDue">;
+export type Vorlagenangaben = Omit<Belegangaben, "dateKind" | "retentionPercent" | "retentionAmount" | "retentionDue" | "exemptionNote">;
 export const VORLAGE_WIE_KUNDE: Vorlagenangaben = { paymentTerm: null, noGiroCode: false, noPaymentLink: false, title: null };
 
 export interface Kundenvorgabe {
@@ -36,9 +38,19 @@ export interface Belegvorgaben {
   priceMode: PriceMode;
   /** Die Firma hat einen Zahlungslink */
   zahlungslink: boolean;
+  /** Zeiträume der hinterlegten Freistellungsbescheinigungen und ob neue Rechnungen die heutige nennen */
+  freistellungen: { validFrom: string; validTo: string }[];
+  freistellungVorausgewaehlt: boolean;
 }
 
-export const OHNE_VORGABEN: Belegvorgaben = { bedingungen: [], kunden: {}, priceMode: "netto", zahlungslink: false };
+export const OHNE_VORGABEN: Belegvorgaben = {
+  bedingungen: [],
+  kunden: {},
+  priceMode: "netto",
+  zahlungslink: false,
+  freistellungen: [],
+  freistellungVorausgewaehlt: false,
+};
 
 type KundeMitZiel = { paymentTermDays?: number | null; skonto?: readonly SkontoStufe[] | null } | null | undefined;
 
@@ -63,6 +75,7 @@ export function angabenFuerKunden(vorgaben: Belegvorgaben, contactId: string, ku
     retentionPercent: null,
     retentionAmount: null,
     retentionDue: null,
+    exemptionNote: vorgaben.freistellungVorausgewaehlt,
   };
 }
 

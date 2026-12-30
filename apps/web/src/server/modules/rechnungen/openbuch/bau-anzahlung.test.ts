@@ -1,3 +1,4 @@
+import { pruefeAmtlich } from "@haben/dokumente/amtliche-regeln";
 import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../../test-db.ts";
@@ -204,6 +205,7 @@ describe.skipIf(!testDatabaseUrl)("Abschlags- und Schlussrechnung mit Bauleistun
       expect(invoice.xml).toContain("<ram:CategoryCode>AE</ram:CategoryCode>");
       expect(invoice.xml).toContain("Steuerschuldnerschaft des Leistungsempfängers");
       expect(invoice.xml).not.toContain("<ram:CategoryCode>S</ram:CategoryCode>");
+      expect((await pruefeAmtlich(invoice.xml!))?.filter((b) => b.stufe === "fehler")).toEqual([]);
     }
   });
 });

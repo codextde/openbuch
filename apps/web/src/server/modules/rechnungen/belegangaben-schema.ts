@@ -25,6 +25,8 @@ export const rechnungsangabenSchema = z
     retentionPercent: inBasisPoints(z.int().min(1).max(10_000)).nullable(),
     retentionAmount: inCents(z.int().min(0).max(100_000_000_00)).nullable(),
     retentionDue: z.iso.date().nullable(),
+    /** Freistellungsbescheinigung nach § 48b EStG nennen und anhängen */
+    exemptionNote: z.boolean(),
   })
   .partial();
 
@@ -32,7 +34,13 @@ export const rechnungsangabenSchema = z
 export const vorschauangabenSchema = rechnungsangabenSchema.extend({ title: titel.optional() });
 
 /** Eine wiederkehrende Rechnung hat ihr Datum aus dem Leistungszeitraum der Vorlage */
-export const vorlagenangabenSchema = rechnungsangabenSchema.omit({ dateKind: true, retentionPercent: true, retentionAmount: true, retentionDue: true });
+export const vorlagenangabenSchema = rechnungsangabenSchema.omit({
+  dateKind: true,
+  retentionPercent: true,
+  retentionAmount: true,
+  retentionDue: true,
+  exemptionNote: true,
+});
 
 export const angebotsangabenSchema = z
   .object({

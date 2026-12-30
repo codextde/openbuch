@@ -4,7 +4,8 @@ import { eq } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { type Db, db, type Tx } from "../../db/index.ts";
 import { invoiceExtras, quoteExtras, recurringExtras } from "../../db/openbuch/belegangaben.ts";
-import { bedingungFuerKunden, type Company, type Contact, kontaktangaben, kontaktVorgaben, setzeKontaktVorgaben } from "../stammdaten/index.ts";
+import { today } from "../../today.ts";
+import { bedingungFuerKunden, type Company, type Contact, freistellungAm, kontaktangaben, kontaktVorgaben, setzeKontaktVorgaben } from "../stammdaten/index.ts";
 import type { DraftInput } from "./draft-schema.ts";
 import { InvoiceError } from "./invoice-error.ts";
 import type { Invoice } from "./invoices.ts";
@@ -19,7 +20,7 @@ import type { Quote } from "./quote-draft-schema.ts";
 export type Rechnungsangaben = Omit<typeof invoiceExtras.$inferSelect, "id">;
 export type Angebotsangaben = Omit<typeof quoteExtras.$inferSelect, "id">;
 
-const OHNE_BAU = { planRow: null, retentionPercent: null, retentionAmount: null, retentionDue: null };
+const OHNE_BAU = { planRow: null, retentionPercent: null, retentionAmount: null, retentionDue: null, exemptionNote: false };
 export const OHNE_ANGABEN: Rechnungsangaben = { paymentTerm: null, noGiroCode: false, noPaymentLink: false, title: null, dateKind: null, ...OHNE_BAU };
 const ANGEBOT_OHNE_ANGABEN: Angebotsangaben = { paymentTerm: null, title: null, dateKind: null };
 
@@ -45,7 +46,8 @@ function ergaenzt<T extends object>(bisher: T, eingabe: { [K in keyof T]?: T[K] 
 /** Vorgabe des Kunden für eine neue Rechnung */
 export async function rechnungsangabenFuerKunden(q: Db | Tx, contactId: string | null): Promise<Rechnungsangaben> {
   const [paymentTerm, { noGiroCode, noPaymentLink }] = [await bedingungFuerKunden(q, contactId), await kontaktVorgaben(q, contactId)];
-  return { ...OHNE_ANGABEN, paymentTerm, noGiroCode, noPaymentLink };
+  const exemptionNote = (await freistellungAm(today(), q))?.preselect ?? false;
+  return { ...OHNE_ANGABEN, paymentTerm, noGiroCode, noPaymentLink, exemptionNote };
 }
 
 /**
@@ -59,8 +61,11 @@ export async function speichereRechnungsangaben(
   { neu, leistung }: { neu: boolean; leistung: Cents },
 ): Promise<void> {
   const bisher = neu ? await rechnungsangabenFuerKunden(tx, invoice.contactId) : await rechnungsangaben(tx, invoice.id);
-  const { paymentTerm, noGiroCode, noPaymentLink, planRow, retentionPercent, retentionAmount, retentionDue, ...kopf } = ergaenzt(bisher, eingabe);
-  const zahlung = invoice.kind === "rechnung" ? { paymentTerm: geltendeBedingung(paymentTerm, invoice), noGiroCode, noPaymentLink } : {};
+  const { paymentTerm, noGiroCode, noPaymentLink, planRow, retentionPercent, retentionAmount, retentionDue, exemptionNote, ...kopf } = ergaenzt(
+    bisher,
+    eingabe,
+  );
+  const zahlung = invoice.kind === "rechnung" ? { paymentTerm: geltendeBedingung(paymentTerm, invoice), noGiroCode, noPaymentLink, exemptionNote } : {};
   const einbehalt = { percent: retentionPercent, amount: retentionAmount ?? 0 };
   const bau =
     invoice.kind === "rechnung" && invoice.variant === "abschlag"

@@ -13,6 +13,7 @@ import {
   setFirmenPreisart,
   setStandardbedingung,
 } from "../../server/functions/openbuch-zahlungsbedingungen.ts";
+import { FreistellungCard } from "./FreistellungCard.tsx";
 import { zielKurz } from "./kurz.ts";
 import { ZahlungsbedingungDialog } from "./ZahlungsbedingungDialog.tsx";
 
@@ -24,6 +25,7 @@ export const RechnungsvorgabenKarten = ({ zahlungsplaene }: { zahlungsplaene: Pl
   <>
     <BedingungenUndPreisart />
     <PlanTemplatesCard templates={zahlungsplaene} />
+    <FreistellungCard />
   </>
 );
 

@@ -303,7 +303,7 @@ export async function documentPreview(input: PreviewInput, { vertrieb = false } 
   });
   // Abgezogene Abschlagsrechnungen wie im Entwurfs-PDF, mit ihrem Anteil nach § 35a EStG (#1667); nur IDs, die es geben kann
   const deducted = input.kind === "rechnung" ? await deductedRefs(input.lines.filter((line) => z.uuid().safeParse(line.deductionOf).success)) : [];
-  const saetze = await belegSaetze(db, company, { seller });
+  const saetze = await belegSaetze(db, company, { seller, issueDate: input.issueDate });
   const t = texts(input.language, input.currency);
   // Lieferscheine führt der Inhaber; „vertrieb“ (#607) bekommt über eine geratene id auch keine Nummer
   const mitLieferscheinen = vertrieb ? input : { ...input, lines: await withDeliveryNoteText(db, input.lines, input.language) };

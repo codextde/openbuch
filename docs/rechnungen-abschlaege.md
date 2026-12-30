@@ -10,7 +10,7 @@ So rechnest du einen Auftrag in Teilen ab oder versteuerst eine Zahlung, die vor
 
 ## Abschlags- und Schlussrechnung
 
-Bei größeren Aufträgen rechnest du in Teilen ab: zuerst Abschlagsrechnungen, am Ende eine Schlussrechnung über alles.
+Bei größeren Aufträgen rechnest du in Teilen ab: zuerst Abschlagsrechnungen, am Ende eine Schlussrechnung über alles. Was am Bau dazukommt, steht unter [Rechnungen am Bau](rechnungen-bau.md).
 
 1. **Abschlagsrechnung:** Neue Rechnung, unter **Rechnungsart, E-Rechnung und Sprache** bei **Rechnungsart** „Abschlagsrechnung“ wählen und den Teilbetrag als Position eintragen, z. B. „1. Abschlag 30 % gemäß Angebot AN-2026-004“.
 

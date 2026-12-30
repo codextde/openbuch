@@ -61,6 +61,7 @@ import { rechnungMitPlatzhaltern, textMitVorlage } from "./beleg-platzhalter.ts"
 import { storeGeneratedPdf } from "../../erzeugtes-pdf.ts";
 import { quoteIssues } from "./invoice-quote-issues.ts";
 import { bestaetigungsAbschlagIssues } from "./openbuch/bestaetigung-abschlaege.ts";
+import { freistellungBeilegen, freistellungIssues } from "./openbuch/freistellung-beilegen.ts";
 import { einbehaltIssues } from "./openbuch/sicherheitseinbehalt.ts";
 
 export const sha256 = (data: string | Uint8Array) => createHash("sha256").update(data).digest("hex");
@@ -119,7 +120,7 @@ export async function finalizeIssues(id: string, q: Db | Tx = db): Promise<strin
   if (invoice.kind === "korrektur" && invoice.gross >= 0) issues.push("Eine Rechnungskorrektur muss den Betrag mindern");
   if (invoice.quoteId) issues.push(...(await quoteIssues(invoice, invoice.quoteId, lines, q)));
   issues.push(...(await otherBillingPathIssues(invoice, q)), ...(await deliveryNoteProblems(q, invoice, lines)));
-  issues.push(...(await bestaetigungsAbschlagIssues(invoice, lines, q)), ...(await einbehaltIssues(invoice, q)));
+  issues.push(...(await bestaetigungsAbschlagIssues(invoice, lines, q)), ...(await einbehaltIssues(invoice, q)), ...(await freistellungIssues(invoice, q)));
   if (invoice.currency !== "EUR") issues.push(...currencyIssues(invoice, lines, company));
   issues.push(...(await directDebitIssues(invoice, company, q)), ...(await linkedCustomerIssues(q, id, invoice.contactId)));
   issues.push(...(await timesheetIssues(q, id, lines)));
@@ -268,6 +269,7 @@ export async function finalizeDraft(tx: Tx, id: string, umsatzStand: UmsatzStand
   await pruefeEuSchwelle(tx, invoice, buyer, totals.net, company, bestaetigt?.euSchwelle);
   // Vor dem Statuswechsel: danach sperrt die Datenbank die Anhänge (invoice_attachments_locked)
   await attachTimesheet(tx, id, nachweis);
+  await freistellungBeilegen(tx, invoice);
   await zahllinkSpeichern(tx);
   const [finalized] = await withAdvanceVatChange(
     tx,

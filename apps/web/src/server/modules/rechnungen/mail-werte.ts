@@ -42,13 +42,16 @@ export function invoiceValues(
   gross: Cents,
   linkVorlage: string,
   language = invoice.language,
+  /** Sicherheitseinbehalt: Bis zur Fälligkeit zahlt der Kunde nur den Rest */
+  einbehalt: Cents = 0,
 ): MailValues<"rechnung"> {
-  const betrag = texts(invoice.language, invoice.currency).money(gross);
+  const { money } = texts(invoice.language, invoice.currency);
+  const betrag = money(gross);
   const skonto = skontoTerms(invoice);
   // #2635: Lastschriften und bereits bezahlte Rechnungen dürfen keine weitere Zahlung anfordern.
   const zahlbar = invoice.kind === "rechnung" && invoice.gross > 0 && invoice.paymentMethod === "ueberweisung";
   // Wie auf dem Blatt (invoicePaymentLink in packages/dokumente): bei Abtretung zahlte der Kunde sonst an den Verkäufer
-  const zahlungslink = (zahlbar && !invoice.factoring && linkAdresse(linkVorlage, invoice, gross)) || "";
+  const zahlungslink = (zahlbar && !invoice.factoring && linkAdresse(linkVorlage, invoice, gross - einbehalt)) || "";
   if (language === "en") {
     const t = texts("en");
     const discounts = skonto.map((s) => ` or by ${t.date(s.until)} less ${t.percent(s.percent)} cash discount`).join("");
@@ -58,7 +61,7 @@ export function invoiceValues(
       datum: t.date(invoice.issueDate),
       betrag,
       faellig: t.date(invoice.dueDate),
-      zahlbar: zahlbar ? `, payable by ${t.date(invoice.dueDate)}${discounts ? ` without deduction${discounts}` : ""}` : "",
+      zahlbar: zahlbar ? `, ${einbehalt > 0 ? `of which ${money(gross - einbehalt)} is ` : ""}payable by ${t.date(invoice.dueDate)}${discounts ? ` without deduction${discounts}` : ""}` : "",
       zahlungslink,
       ...kundenNamen(invoice.buyer),
     };
@@ -69,7 +72,7 @@ export function invoiceValues(
     datum: datumDeutsch(invoice.issueDate),
     betrag,
     faellig: datumDeutsch(invoice.dueDate),
-    zahlbar: zahlbar ? `, zahlbar bis zum ${datumDeutsch(invoice.dueDate)}${skonto.length > 0 ? ` ohne Abzug${germanDiscounts(skonto)}` : ""}` : "",
+    zahlbar: zahlbar ? `, ${einbehalt > 0 ? `davon ${money(gross - einbehalt)} ` : ""}zahlbar bis zum ${datumDeutsch(invoice.dueDate)}${skonto.length > 0 ? ` ohne Abzug${germanDiscounts(skonto)}` : ""}` : "",
     zahlungslink,
     ...kundenNamen(invoice.buyer),
   };

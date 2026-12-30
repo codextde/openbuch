@@ -4,6 +4,7 @@ import type { Belegvorgaben } from "../../../openbuch/belegangaben/vorgaben.ts";
 import { db, schema } from "../../db/index.ts";
 import { today } from "../../today.ts";
 import { type Article, listCatalogArticles } from "./articles.ts";
+import { freistellungAm, listFreistellungen } from "./freistellung.ts";
 import { listBankverbindungen } from "./bankverbindungen.ts";
 import { backgroundInfo } from "./background.ts";
 import { type Company, letterIssues, loadCompany, sellerIssues } from "./company.ts";
@@ -87,17 +88,21 @@ export async function gestaltungFuerEditor(profil?: string | null) {
 
 /** Zahlungsbedingungen, netto oder brutto und QR-Codes, mit denen ein neuer Beleg beginnt (openbuch/belegangaben/vorgaben.ts) */
 export async function belegvorgaben(company?: Pick<Company, "zahlungslink">): Promise<Belegvorgaben> {
-  const [bedingungen, kunden, priceMode, firma] = await Promise.all([
+  const [bedingungen, kunden, priceMode, firma, freistellungen, freistellung] = await Promise.all([
     listZahlungsbedingungen(),
     alleKontaktVorgaben(),
     firmenPreisart(),
     company ?? loadCompany(),
+    listFreistellungen(),
+    freistellungAm(today()),
   ]);
   return {
     bedingungen: bedingungen.map((b) => ({ ...belegbedingung(b), isDefault: b.isDefault })),
     kunden: Object.fromEntries(kunden),
     priceMode,
     zahlungslink: Boolean(firma.zahlungslink),
+    freistellungen: freistellungen.map(({ validFrom, validTo }) => ({ validFrom, validTo })),
+    freistellungVorausgewaehlt: freistellung?.preselect ?? false,
   };
 }
 

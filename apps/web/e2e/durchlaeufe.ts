@@ -197,6 +197,8 @@ export const DURCHLAEUFE = {
   "lohn-angestellte": 139,
   // Lohn aus der Abrechnung eines Lohnbüros: buchen, zahlen, korrigieren; der Lohn verschöbe die Zahlen der übrigen Durchläufe
   lohnbuero: 148,
+  // Rechnungen am Bau: Freistellungsbescheinigung gilt für die ganze Firma, Abschläge und Einbehalt brauchen festgeschriebene Rechnungen
+  bau: 172,
 } as const;
 export type Durchlauf = keyof typeof DURCHLAEUFE;
 

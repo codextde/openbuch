@@ -171,6 +171,9 @@ export const TEXTS = {
       sentence: (date: string, payNow: string, amount: string, due: string) =>
         `Davon sind bis zum ${date} ${payNow} zu zahlen; der Sicherheitseinbehalt von ${amount} ist am ${due} fällig.`,
     },
+    /** Hinweis auf § 48b EStG; die Bescheinigung liegt der Rechnung als Anhang bei */
+    exemptionCertificate: (number: string, office: string, from: string, to: string) =>
+      `Freistellungsbescheinigung nach § 48b EStG liegt bei: Nummer ${number}, ausgestellt vom ${office}, gültig vom ${from} bis zum ${to}. Ein Steuerabzug bei Bauleistungen entfällt.`,
     percent: (percent: number) => formatPercent(percent),
     quoteValid: (date: string) => SATZ_VORGABE.angebot.replace("{gueltig}", date),
     girocodeText: (number: string) => `Rechnung ${number}`,
@@ -327,6 +330,8 @@ export const TEXTS = {
       sentence: (date: string, payNow: string, amount: string, due: string) =>
         `Of this, ${payNow} is payable by ${date}; the security retention of ${amount} falls due on ${due}.`,
     },
+    exemptionCertificate: (number: string, office: string, from: string, to: string) =>
+      `Exemption certificate under section 48b of the German Income Tax Act enclosed: number ${number}, issued by ${office}, valid from ${from} to ${to}. No tax is to be withheld for construction services.`,
     percent: (percent: number) => `${new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 }).format(percent / 100)}%`,
     quoteValid: (date: string) => `This quote is valid until ${date}. We look forward to your order.`,
     girocodeText: (number: string) => `Invoice ${number}`,

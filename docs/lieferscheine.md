@@ -10,7 +10,7 @@ Mit einem Lieferschein hältst du fest, was du geliefert hast. Er zeigt keine Pr
 
 ## Lieferschein anlegen
 
-Lieferscheine legst du an einer festgeschriebenen Auftragsbestätigung an, beliebig viele, etwa für Teillieferungen, an einer festgeschriebenen Rechnung oder ohne beides (unten).
+Lieferscheine legst du an einer festgeschriebenen Auftragsbestätigung an, beliebig viele, etwa für Teillieferungen, an einem angenommenen Angebot, an einer festgeschriebenen Rechnung oder ohne beides (unten).
 
 Entwürfe legt auch eine Integration über die [REST-API](api-lieferscheine.md#lieferscheine) an; die zu einer Rechnung schreibt sie mit eigenem Recht auch [fest](api-lieferscheine.md#lieferschein-zur-rechnung):
 

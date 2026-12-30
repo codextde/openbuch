@@ -1,5 +1,6 @@
 import { addDays, formatEuro } from "@haben/core";
 import { einbehalteBis, listInvoices } from "../rechnungen/index.ts";
+import { ablaufendeFreistellungen } from "../stammdaten/index.ts";
 import type { Frist } from "./fristen.ts";
 
 /** Ausgezahlte Einbehalte bleiben wie andere erledigte Fristen noch 60 Tage stehen */
@@ -25,4 +26,19 @@ export async function einbehaltFristen(today: string, bis: string): Promise<Fris
       },
     ];
   });
+}
+
+/** Ablauf der Freistellungsbescheinigung, wenn sich keine neue anschließt; danach behalten Kunden 15 % ein (§ 48 Abs. 1 EStG) */
+export async function freistellungFristen(today: string, bis: string): Promise<Frist[]> {
+  return (await ablaufendeFreistellungen(bis))
+    .filter(({ validTo }) => validTo >= addDays(today, -NACHLAUF))
+    .map(({ id, number, taxOffice, validTo }) => ({
+      id: `freistellung-${id}`,
+      art: "freistellung",
+      datum: validTo,
+      titel: "Freistellungsbescheinigung läuft ab",
+      detail: `Nummer ${number}, ${taxOffice}. Beantrage die neue einige Wochen vorher, sonst behalten Kunden 15 % ein.`,
+      status: "offen",
+      link: "/einstellungen?bereich=rechnungen",
+    }));
 }

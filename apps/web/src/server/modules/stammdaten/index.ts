@@ -391,6 +391,8 @@ export {
 export { archiviereZahlungsbedingung, belegbedingung, kontakteJeBedingung, listZahlungsbedingungen } from "./zahlungsbedingungen.ts";
 export { bedingungFuerKunden, setzeStandardbedingung, speichereZahlungsbedingung } from "./zahlungsbedingungen.ts";
 export { firmenPreisart, setzeFirmenPreisart } from "./zahlungsbedingungen.ts";
+export { ablaufendeFreistellungen, freistellungAm, freistellungSchema, freistellungVorauswaehlen, listFreistellungen } from "./freistellung.ts";
+export { type Freistellung, loescheFreistellung, speichereFreistellung } from "./freistellung.ts";
 export { alleKontaktVorgaben, kontaktVorgaben, kontaktVorgabenSchema, setzeKontaktVorgaben, speichereKontaktVorgaben } from "./zahlungsbedingungen.ts";
 export { lieferantennameLernen, lieferantennameVergessen, lieferantSuchen } from "./lieferant-suchen.ts";
 export { keineFremdeIban, zahlungsdatenNurVomInhaber } from "./zahlungsdaten.ts";
