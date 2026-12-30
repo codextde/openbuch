@@ -137,8 +137,9 @@ export function vorgaengeBeenden(verbindungId: string, actor?: string): void {
   for (const [id, v] of vorgaenge) if (v.verbindungId === verbindungId && !v.zahlung) vorgangVerwerfen(actor ?? v.actor, id);
 }
 
-/** Die Verbindung ist getrennt: Auch kein Zahlungsauftrag geht darüber mehr weiter, gleich wer ihn begonnen hat */
-export async function zahlungenBeenden(verbindungId: string, actor: string): Promise<void> {
+/** Die Verbindung ist getrennt: Kein Abruf und kein Zahlungsauftrag geht darüber mehr weiter, gleich wer ihn begonnen hat */
+export async function vorgaengeNachTrennen(verbindungId: string, actor: string): Promise<void> {
+  vorgaengeBeenden(verbindungId);
   const wartend = [...vorgaenge].flatMap(([id, v]) => (v.verbindungId === verbindungId && v.zahlung ? [{ id, von: v.actor, beenden: v.zahlung }] : []));
   // Erst alle aus dem Speicher, mit ihnen Sitzung und PIN
   for (const { id, von } of wartend) vorgangVerwerfen(von, id);
