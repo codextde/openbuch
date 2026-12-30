@@ -29,7 +29,7 @@ import { type GesellschafterSteuern, gesellschafterSteuern } from "./steuern.ts"
 const PERSON = { natuerlich: "Natürliche Person", gesellschaft: "Personengesellschaft", koerperschaft: "Kapitalgesellschaft" } as const;
 
 type Zeile = GesellschafterSteuern["rows"][number];
-const betrag = (titel: string): BerichtSpalte => ({ titel, rechts: true, breite: "8em" });
+const betrag = (titel: string): BerichtSpalte => ({ titel, rechts: true, breite: "10em" });
 const name = (r: { number: number; name: string }) => `${r.number} · ${r.name}`;
 const summe = (rows: readonly Zeile[], wert: (r: Zeile) => Cents | null) => rows.reduce((s, r) => s + (wert(r) ?? 0), 0);
 
