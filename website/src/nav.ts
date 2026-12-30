@@ -423,6 +423,7 @@ export const nav: Nav = [
           ["pauschalen-aufstellung-bezeichnung", "Bezeichnungen"],
         ],
       },
+      ["reisekosten", "Reisekosten"],
       ["fahrtenbuch", "Fahrtenbuch"],
       {
         label: "Kassenbuch",

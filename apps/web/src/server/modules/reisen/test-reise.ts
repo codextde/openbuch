@@ -1,17 +1,27 @@
+import type postgres from "postgres";
 import { beforeAll, beforeEach } from "vitest";
 import { leeren } from "../../test-db.ts";
-import { actor, type Umgebung, umgebung } from "../auswertungen/test-korrektur-ausbuchung.ts";
-import type { DocumentInput } from "../belege/beleg-schema.ts";
+import { abweichungen, euerAbgleich, euerForYear } from "../auswertungen/index.ts";
 import type { ReiseEingabe } from "./index.ts";
+
+type DocumentInput = Parameters<typeof import("../belege/index.ts")["updateDocument"]>[2];
+
+const actor = "test-user";
 
 /* Umgebung der Tests zu Reisekosten: Firma, eine beschäftigte Person, Reisen und Belege. Alle Daten sind erfunden */
 
 export const HEUTE = "2026-12-01";
 
-export type Reiseumgebung = Umgebung & { r: typeof import("./index.ts"); employeeId: string };
+/** Was die Umgebung der Auswertungen (auswertungen/test-korrektur-ausbuchung.ts) mitbringt */
+interface Basis {
+  sql: postgres.Sql;
+  zaehler: number;
+}
 
-export function reiseumgebung(): Reiseumgebung {
-  const u = umgebung() as Reiseumgebung;
+export type Reiseumgebung = Basis & { r: typeof import("./index.ts"); employeeId: string };
+
+export function reiseumgebung<U extends Basis>(basis: U): U & Reiseumgebung {
+  const u = basis as U & Reiseumgebung;
   beforeAll(async () => {
     u.r = await import("./index.ts");
   });
@@ -62,16 +72,15 @@ export async function hotelbeleg(u: Reiseumgebung, angaben: Partial<DocumentInpu
 }
 
 /** Salden aller Konten, Soll positiv, ohne ausgeglichene */
-export async function salden(u: Umgebung): Promise<Record<string, number>> {
+export async function salden(u: Basis): Promise<Record<string, number>> {
   const rows = await u.sql<{ account: string; saldo: number }[]>`
     select account, sum(debit - credit)::int as saldo from journal_lines group by account having sum(debit - credit) <> 0 order by account`;
   return Object.fromEntries(rows.map((r) => [r.account, r.saldo]));
 }
 
 /** Zeilen der EÜR; die Gegenprobe nach der DATEV-Formel muss dabei aufgehen */
-export async function euer(u: Umgebung, jahr = 2026): Promise<Record<string, number>> {
-  const { abweichungen, euerAbgleich } = await import("../auswertungen/abgleich.ts");
+export async function euer(jahr = 2026): Promise<Record<string, number>> {
   const offen = abweichungen((await euerAbgleich(jahr)).zeilen);
   if (offen.length > 0) throw new Error(`Abgleich: ${JSON.stringify(offen)}`);
-  return Object.fromEntries((await u.reports.euerForYear(jahr)).ausgaben.filter((z) => z.amount !== 0).map((z) => [z.key, z.amount]));
+  return Object.fromEntries((await euerForYear(jahr)).ausgaben.filter((z) => z.amount !== 0).map((z) => [z.key, z.amount]));
 }

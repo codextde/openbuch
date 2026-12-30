@@ -5,7 +5,7 @@ import { belegzahlungen } from "../../db/openbuch/belegzahlung.ts";
 import { reiseAuslagen, reiseBelege, reisen } from "../../db/openbuch/reisen.ts";
 import { sichtDerAnfrage } from "../../rechte/sicht.ts";
 import { belegzeitraum } from "./fahrten.ts";
-import { gilt } from "./person.ts";
+import { gilt, reiseSichtbar } from "./person.ts";
 
 /* Belege zur Reise: Hotelrechnung, Fahrkarte, Taxi. Aufwand und Vorsteuer bucht der Beleg selbst, die Reise nennt ihn nur */
 
@@ -76,10 +76,11 @@ export async function belegeDer(reiseIds: readonly string[], q: Db | Tx = db): P
 }
 
 /** Reisen, zu denen ein Beleg gehört, für den Hinweis am Beleg */
-export async function reisenZumBeleg(documentId: string): Promise<{ id: string; nummer: string | null; reisender: typeof reisen.$inferSelect.reisender }[]> {
-  return db
-    .select({ id: reisen.id, nummer: reisen.nummer, reisender: reisen.reisender })
+export async function reisenZumBeleg(documentId: string): Promise<{ id: string; nummer: string | null; ziel: string }[]> {
+  const zeilen = await db
+    .select({ id: reisen.id, nummer: reisen.nummer, ziel: reisen.ziel, reisender: reisen.reisender })
     .from(reiseBelege)
     .innerJoin(reisen, eq(reisen.id, reiseBelege.reiseId))
     .where(and(eq(reiseBelege.documentId, documentId), or(gilt, sql`${reisen.gebuchtAt} is null`)));
+  return zeilen.filter((r) => reiseSichtbar(r.reisender)).map(({ id, nummer, ziel }) => ({ id, nummer, ziel }));
 }

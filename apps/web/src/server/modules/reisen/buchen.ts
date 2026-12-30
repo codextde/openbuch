@@ -1,4 +1,4 @@
-import { type Cents, reisebuchungen, reiseGegenkonto, reiseProbleme } from "@haben/core";
+import { type Cents, kalenderjahr, reisebuchungen, reiseGegenkonto, reiseProbleme } from "@haben/core";
 import { eq, like, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { schema, type Tx } from "../../db/index.ts";
@@ -22,7 +22,7 @@ export type Reisezeile = typeof reisen.$inferSelect;
 /** Nummern ohne Lücke: immer nur eine Buchung vergibt die nächste */
 export const sperreReisen = (tx: Tx) => tx.execute(sql`select pg_advisory_xact_lock(hashtext('openbuch.reisen'))`);
 
-async function naechsteNummer(tx: Tx, jahr: string): Promise<string> {
+async function naechsteNummer(tx: Tx, jahr: number): Promise<string> {
   const [zeile] = await tx
     .select({ letzte: sql<string | null>`max(${reisen.nummer})` })
     .from(reisen)
@@ -96,7 +96,7 @@ export async function reiseBuchen(actor: string, eingabe: ReiseEingabe, heute: s
     const kostenstelle = await loadCostCenterCodes(tx, { kost1Id: a.kost1Id });
     const sphaere = buchungen.length > 0 ? await ohneSphaere(tx, books, [{ ort: "Reise", kost1Id: a.kost1Id }]) : null;
     if (sphaere) throw new ReisenError(`${sphaere}. Wähle eine KOST1 mit Sphäre.`);
-    const nummer = await naechsteNummer(tx, a.ende.slice(0, 4));
+    const nummer = await naechsteNummer(tx, kalenderjahr(a.ende));
     const [r] = await tx.update(reisen).set({ nummer, gebuchtAt: new Date(), gebuchtBy: actor }).where(eq(reisen.id, a.id)).returning();
     const postenId = r!.reisender === "mitarbeiter" ? await postenAnlegen(tx, actor, r!) : null;
     const gegenkonto = reiseGegenkonto(r!.reisender, books.kontenrahmen);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { testDatabaseUrl } from "../../test-db.ts";
-import { actor, firma, umsatz } from "../auswertungen/test-korrektur-ausbuchung.ts";
+import { actor, firma, umgebung, umsatz } from "../auswertungen/test-korrektur-ausbuchung.ts";
 import { berlin, euer, HEUTE, hotelbeleg, reiseumgebung, salden } from "./test-reise.ts";
 
 const konten = {
@@ -9,7 +9,7 @@ const konten = {
 } as const;
 
 describe.skipIf(!testDatabaseUrl)("Reisekosten (Postgres)", { timeout: 180_000 }, () => {
-  const u = reiseumgebung();
+  const u = reiseumgebung(umgebung());
   const mitarbeiter = () => ({ reisender: "mitarbeiter" as const, employeeId: u.employeeId, name: "" });
   const buchungstexte = async () =>
     (await u.sql<{ description: string }[]>`select description from journal_entries order by created_at, id`).map((e) => e.description);
@@ -25,7 +25,7 @@ describe.skipIf(!testDatabaseUrl)("Reisekosten (Postgres)", { timeout: 180_000 }
       expect(await u.r.reiseBuchen(actor, reise, HEUTE)).toEqual({ id: reise.id, nummer: "RK-2026-0001" });
       expect(await salden(u)).toEqual({ [k.km]: 150_00, [k.essen]: 56_00, [k.neben]: 24_00, [k.einlage]: -230_00 });
       expect(await buchungstexte()).toEqual(["Reisekosten RK-2026-0001 · Berlin"]);
-      expect(await euer(u)).toEqual({ "pauschale:fahrt": 150_00, "pauschale:verpflegung": 56_00, "ausgabe:reisenebenkosten": 24_00 });
+      expect(await euer()).toEqual({ "pauschale:fahrt": 150_00, "pauschale:verpflegung": 56_00, "ausgabe:reisenebenkosten": 24_00 });
       await u.r.reiseStornieren(actor, { id: reise.id!, grund: "Falscher Tag" }, HEUTE);
       expect(await salden(u)).toEqual({});
       const tage = await u.sql`select date::text as tag, count(*)::int as n from journal_entries group by date`;
@@ -40,7 +40,7 @@ describe.skipIf(!testDatabaseUrl)("Reisekosten (Postgres)", { timeout: 180_000 }
       // 14 + (28 − 5,60) + 14 = 50,40 €
       expect(await salden(u)).toEqual({ [k.kmAn]: 150_00, [k.essenAn]: 50_40, [k.nebenAn]: 24_00, [k.verb]: -224_40 });
       expect(await buchungstexte()).toEqual(["Reisekosten RK-2026-0001"]);
-      expect(await euer(u)).toEqual({});
+      expect(await euer()).toEqual({});
       const detail = (await u.r.reiseDetail(reise.id!))!;
       expect([detail.reise.name, detail.offen, detail.stand]).toEqual(["Alex Beispiel", 224_40, "gebucht"]);
       const zahlung = { kind: "posten" as const, posten: { postenId: detail.postenId!, teil: "kapital" as const } };
@@ -51,7 +51,7 @@ describe.skipIf(!testDatabaseUrl)("Reisekosten (Postgres)", { timeout: 180_000 }
       expect(await salden(u)).toMatchObject({ [k.bank]: -224_40 });
       expect((await salden(u))[k.verb]).toBeUndefined();
       expect((await u.r.reisenListe())[0]).toMatchObject({ betrag: 224_40, offen: null });
-      expect(await euer(u)).toEqual({ personal: 224_40 });
+      expect(await euer()).toEqual({ personal: 224_40 });
       expect((await buchungstexte()).join()).not.toContain("Alex");
       await expect(u.r.reiseStornieren(actor, { id: reise.id!, grund: "Doppelt" }, HEUTE)).rejects.toThrow(/schon 224,40/);
       const [zuordnung] = await u.sql`select id from allocations where transaction_id = ${transactionId}`;
@@ -59,7 +59,7 @@ describe.skipIf(!testDatabaseUrl)("Reisekosten (Postgres)", { timeout: 180_000 }
       expect((await u.r.reiseDetail(reise.id!))!.offen).toBe(224_40);
       await u.r.reiseStornieren(actor, { id: reise.id!, grund: "Doppelt" }, HEUTE);
       expect((await salden(u))[k.verb]).toBeUndefined();
-      expect(await euer(u)).toEqual({});
+      expect(await euer()).toEqual({});
     });
 
     it("bezahlt ausgelegte Belege mit der Reise und öffnet sie mit dem Storno wieder", async () => {

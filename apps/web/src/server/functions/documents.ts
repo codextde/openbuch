@@ -68,6 +68,7 @@ import {
 import { belegZahlstand } from "../modules/zahlungen/index.ts";
 import { authMiddleware, readMiddleware } from "../middleware.ts";
 import { ansichtIn } from "../rechte/konto.ts";
+import { reisenZumBeleg } from "../modules/reisen/index.ts";
 import { ownAccountsOverview } from "../modules/eigene-konten/index.ts";
 import { listBetriebe, kostenstellenZurWahl } from "../modules/kostenstellen/index.ts";
 import {
@@ -125,6 +126,7 @@ export const getDocumentDetail = createServerFn({ method: "GET" })
     return {
       document,
       openbuch: await belegZusatz(result.document),
+      reisen: await reisenZumBeleg(data),
       ...vorlage,
       // Laut KI gar kein Beleg (#2353), aus der Rohantwort, die auf dem Server bleibt
       ...(await belegErkennung(data)),

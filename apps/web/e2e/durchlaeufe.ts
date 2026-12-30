@@ -207,6 +207,8 @@ export const DURCHLAEUFE = {
   "one-stop-shop": 141,
   // Lohn aus der Abrechnung eines Lohnbüros: buchen, zahlen, korrigieren; der Lohn verschöbe die Zahlen der übrigen Durchläufe
   lohnbuero: 148,
+  // Reisekosten: die beschäftigte Person und ihre Auszahlung verschöben die Zahlen der übrigen Durchläufe
+  reisekosten: 149,
 } as const;
 export type Durchlauf = keyof typeof DURCHLAEUFE;
 

@@ -1,0 +1,147 @@
+import { expect, type Page, test } from "@playwright/test";
+import { testClient } from "../src/server/test-db-client.ts";
+import { direktBuchen, umsatzWaehlen } from "./bank-panel.ts";
+import { currentDay } from "./daten.ts";
+import { databaseUrlFuer } from "./durchlaeufe.ts";
+import { axeVerstoesse, dkb, durchlaufSeite, einrichten } from "./einrichtung.ts";
+import { HANDY } from "./kopfzeile.ts";
+import { gehe, mitServerAufrufen } from "./warten.ts";
+
+/*
+ * Reisekosten (docs/reisekosten.md): Reise einer beschäftigten Person als Entwurf und gebucht, ausgezahlt über den Bankabgleich, dann die
+ * eigene Reise samt Storno und Kopie. Gerechnet wird in packages/core/src/openbuch/reisekosten und modules/reisen/reisen.test.ts.
+ */
+test.describe.configure({ mode: "serial" });
+
+let page: Page;
+let pageErrors: string[] = [];
+
+test.beforeAll(async ({ browser }) => {
+  ({ page, pageErrors } = await durchlaufSeite(browser));
+  await einrichten(page);
+  const sql = testClient(databaseUrlFuer("reisekosten"));
+  await sql`insert into employees (personalnummer, vorname, nachname, geburtsdatum, art, monatsgehalt, eintritt, iban)
+    values (1, 'Alex', 'Beispiel', '1990-01-01', 'beschaeftigt', 300000, '2020-01-01', 'DE02120300000000202051')`;
+  await sql.end();
+});
+
+test.afterAll(async () => {
+  try {
+    expect(pageErrors).toEqual([]);
+  } finally {
+    await page?.context().close();
+  }
+});
+
+/** So viele Tage vor heute, wie man es ins Feld tippt */
+const vor = (tage: number) => dkbLang(new Date(Date.parse(currentDay()) - tage * 86_400_000).toISOString().slice(0, 10));
+const dkbLang = (iso: string) => iso.split("-").reverse().join(".");
+
+async function zeitraum(beginn: string, ende: string) {
+  for (const [feld, wert] of [["Beginn", beginn] as const, ["Ende", ende] as const]) {
+    await page.getByLabel(feld, { exact: true }).fill(wert);
+    await page.getByLabel(feld, { exact: true }).press("Tab");
+  }
+}
+
+const zusammen = () => page.getByRole("region", { name: "Zusammen" });
+
+test("rechnet die Reise einer beschäftigten Person beim Tippen und kürzt um gestelltes Frühstück", async () => {
+  await gehe(page, "/reisekosten");
+  await page.locator(".page-head").getByRole("link", { name: "Reise erfassen" }).click();
+  await page.getByRole("radio", { name: "Mitarbeiter" }).check();
+  await page.getByLabel("Ziel").fill("Berlin");
+  await zeitraum(vor(3), vor(1));
+  await expect(zusammen()).toContainText(/Auszuzahlen56,00/);
+  await page
+    .getByRole("group", { name: `Gestellte Mahlzeiten am ${vor(2)}` })
+    .getByLabel("Frühstück")
+    .check();
+  await expect(zusammen()).toContainText(/Auszuzahlen50,40/);
+
+  await page.getByRole("button", { name: "Fahrt hinzufügen" }).click();
+  await page.getByRole("textbox", { name: "Strecke" }).fill("Regensburg – Berlin und zurück");
+  await page.getByRole("textbox", { name: "Kilometer" }).fill("500");
+  await expect(zusammen()).toContainText(/Auszuzahlen200,40/);
+  await page.getByRole("button", { name: "Buchen", exact: true }).click();
+  await expect(page.getByText("Trag ein, warum du gereist bist.")).toBeVisible();
+  await page.getByRole("button", { name: "Als Entwurf speichern" }).click();
+  await expect(page.getByText("Entwurf", { exact: true })).toBeVisible();
+});
+
+test("bucht den Entwurf und weist die Auszahlung im Bankabgleich zu", async () => {
+  await page.getByLabel("Anlass").fill("Messe");
+  await page.getByRole("button", { name: "Buchen", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: /^Berlin · RK-\d{4}-0001$/ })).toBeVisible();
+  const auszahlung = page.getByRole("region", { name: "Auszahlung" });
+  await expect(auszahlung).toContainText(/Offen\s*200,40/);
+  const abrechnung = await page.request.get((await page.getByRole("link", { name: "Abrechnung als PDF" }).getAttribute("href"))!);
+  expect((await abrechnung.body()).subarray(0, 5).toString()).toBe("%PDF-");
+  const seite = page.url();
+
+  const spalten = `"Buchungsdatum";"Wertstellung";"Status";"Zahlungspflichtige*r";"Zahlungsempfänger*in";"Verwendungszweck";"Umsatztyp";"IBAN";"Betrag (€)";"Gläubiger-ID";"Mandatsreferenz";"Kundenreferenz"`;
+  const tag = dkb(currentDay());
+  const zeile = [
+    tag,
+    tag,
+    "Gebucht",
+    "Mustermann IT",
+    "Alex Beispiel",
+    `Reisekosten RK-${vor(1).slice(-4)}-0001`,
+    "Ausgang",
+    "DE02120300000000202051",
+    "-200,40",
+  ]
+    .concat(["", "", ""])
+    .map((c) => `"${c}"`)
+    .join(";");
+  await gehe(page, "/bank");
+  await page.getByLabel("Kontoauszugsdateien").setInputFiles({
+    name: "auszug.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(`\uFEFF"Girokonto";"DE12 1203 0000 1234 5678 90"\n""\n${spalten}\n${zeile}\n`),
+  });
+  const umsatz = page.locator(".tx-row").filter({ hasText: "Alex Beispiel" });
+  await expect(umsatz).toBeVisible();
+  await umsatzWaehlen(umsatz);
+  const panel = page.getByRole("complementary", { name: "Zuordnung" });
+  await direktBuchen(panel);
+  await expect(panel.getByLabel("Buchen als")).toHaveValue("posten");
+  await mitServerAufrufen(page, () => panel.getByRole("button", { name: "Buchen", exact: true }).click());
+  await page.goto(seite);
+  await expect(page.getByRole("region", { name: "Auszahlung" })).toContainText("Ausgezahlt");
+});
+
+test("Formular und Abrechnung am Handy ohne axe-Verstöße", async () => {
+  for (const adresse of [new URL(page.url()).pathname, "/reisekosten/neu", "/reisekosten"]) {
+    await gehe(page, adresse);
+    for (const groesse of [HANDY, { width: 1440, height: 900 }]) {
+      await page.setViewportSize(groesse);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+      expect(await axeVerstoesse(page)).toEqual([]);
+    }
+  }
+});
+
+test("storniert die eigene Reise und legt sie zum Korrigieren neu an", async () => {
+  await gehe(page, "/reisekosten/neu");
+  await page.getByLabel("Name", { exact: true }).fill("Max Mustermann");
+  await page.getByLabel("Ziel").fill("Hamburg");
+  await page.getByLabel("Anlass").fill("Kundentermin");
+  await zeitraum(vor(5), vor(5));
+  await page.getByRole("button", { name: "Buchen", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: /^Hamburg · RK-/ })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Auszahlung" })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Weitere Aktionen" }).click();
+  await page.getByRole("menuitem", { name: "Korrigieren" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Grund").fill("Falscher Tag");
+  await dialog.getByRole("button", { name: "Korrigieren" }).click();
+  await expect(page.getByText("Ersetzt die stornierte Reise")).toBeVisible();
+  await expect(page.getByLabel("Ziel")).toHaveValue("Hamburg");
+  await gehe(page, "/reisekosten");
+  await expect(page.getByRole("row", { name: /Hamburg/ })).toHaveCount(2);
+  await expect(page.getByText("Storniert")).toBeVisible();
+});

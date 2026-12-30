@@ -33,7 +33,7 @@ import { PostenAuswahl } from "./-bank-posten-wahl.tsx";
 import { istStorno, useVonHandAktionen } from "./-bank-von-hand.tsx";
 import { buchungstag, ReassignmentField } from "./-bank-wiederzuordnung.tsx";
 import { FreieGegenbuchungKarte } from "./-bank-zuordnung-gegenbuchung.tsx";
-import { BesterTreffer, DirektVorschlagKarte, UmsatzKopf, ZuordnungenListe } from "./-bank-zuordnung-teile.tsx";
+import { BesterTreffer, DirektVorschlagKarte, NaechsterKnopf, UmsatzKopf, ZuordnungenListe } from "./-bank-zuordnung-teile.tsx";
 import { type Gebuehr, type Optionen, useEnterOrdnetZu, useZuordnung, type Zuordnung } from "./-bank-zuordnung-zustand.ts";
 import { aktiveKontovorgabe, BankKostenstellenWahl, mitKostenstellenWahl } from "./-bank-kostenstellen.tsx";
 import { DocumentThumbnail, linkedDocument } from "./-bank-zuordnung-miniatur.tsx";
@@ -136,14 +136,6 @@ export function AllocationPanel({
       </div>
       {(beleg || belegPlatz) && <DocumentThumbnail key={beleg?.ziel.id} preview={beleg} />}
     </aside>
-  );
-}
-
-function NaechsterKnopf({ onClick }: { onClick: () => void }) {
-  return (
-    <button type="button" className="btn" onClick={onClick}>
-      Nächsten offenen
-    </button>
   );
 }
 

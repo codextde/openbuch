@@ -38,7 +38,10 @@ export function SaldoBetrag({ kontenrahmen, account, saldo }: { kontenrahmen: Ko
  * übernommenen Buchung mit Verweis ihr Beleg im Archiv (#2651), beim Privatanteil das Fahrtenbuch des Fahrzeugs (#1092)
  */
 export type Vorgang =
-  | { to: "/rechnungen/$id" | "/belege/$id" | "/anlagen/$id" | "/anlagen/fahrzeuge/$id" | "/lohn/buchungen/$id" | "/reisekosten/$id" | "/archiv/beleg/$id"; id: string }
+  | {
+      to: "/rechnungen/$id" | "/belege/$id" | "/anlagen/$id" | "/anlagen/fahrzeuge/$id" | "/lohn/buchungen/$id" | "/reisekosten/$id" | "/archiv/beleg/$id";
+      id: string;
+    }
   | { to: "/bank"; umsatz: string }
   | { to: "/fahrtenbuch"; fahrzeug: string };
 

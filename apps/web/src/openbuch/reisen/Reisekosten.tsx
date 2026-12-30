@@ -34,18 +34,16 @@ function Belegzeile({ b, z }: { b: Beleg; z: ReiseZustand }) {
           <span className="small muted">{meta}</span>
         </span>
       </label>
-      <strong className="amount">{formatEuro(b.betrag)}</strong>
       {gewaehlt && b.gebucht && b.zahlung !== "kasse" && (
         <label className="checkbox reisebeleg-ausgelegt">
           <input type="checkbox" checked={gewaehlt.ausgelegt} onChange={(e) => auslegen(e.target.checked)} />
           {f.reisender === "mitarbeiter" ? "Von der Person ausgelegt" : "Privat ausgelegt"}
         </label>
       )}
+      <strong className="amount">{formatEuro(b.betrag)}</strong>
     </li>
   );
 }
-
-const ZUERST = 6;
 
 export function Reisebelege({ z }: { z: ReiseZustand }) {
   const titel = useId();
@@ -55,13 +53,12 @@ export function Reisebelege({ z }: { z: ReiseZustand }) {
   // Gewählte und Belege aus den Tagen der Reise zuerst; der Rest steht hinter „weitere“
   const nah = (b: Beleg) => b.datum >= f.beginn && b.datum <= f.ende;
   const sortiert = [...belege].sort((a, b) => Number(gewaehlt(b)) - Number(gewaehlt(a)) || Number(nah(b)) - Number(nah(a)) || b.datum.localeCompare(a.datum));
-  const mindestens = Math.max(ZUERST, f.belege.length);
-  const sichtbar = alle ? sortiert : sortiert.slice(0, mindestens);
+  const sichtbar = alle ? sortiert : sortiert.filter((b) => gewaehlt(b) || nah(b));
   return (
     <section className="form-section" aria-labelledby={titel}>
       <h2 id={titel}>Belege zur Reise</h2>
       <p className="small muted">
-        Hotel, Bahn, Flug, Taxi: Lade die Rechnungen unter <Link to="/belege">Ausgaben</Link> hoch und wähle sie hier aus. So zählt auch die Vorsteuer. Was die
+        Hotel, Bahn, Flug, Taxi: Lade die Rechnungen unter <Link to="/belege">Belege</Link> hoch und wähle sie hier aus. So zählt auch die Vorsteuer. Was die
         reisende Person selbst bezahlt hat, bekommt sie mit der Reise zurück.
       </p>
       {sichtbar.length > 0 ? (
@@ -71,11 +68,11 @@ export function Reisebelege({ z }: { z: ReiseZustand }) {
           ))}
         </ul>
       ) : (
-        <p className="small muted">In der Zeit um die Reise gibt es keine Belege.</p>
+        <p className="small muted">Aus den Tagen der Reise gibt es keine Belege.</p>
       )}
       {sortiert.length > sichtbar.length && (
-        <button type="button" className="btn btn-ghost btn-sm reise-weitere" onClick={() => setAlle(true)}>
-          {sortiert.length - sichtbar.length} weitere Belege zeigen
+        <button type="button" className="btn btn-sm reise-weitere" onClick={() => setAlle(true)}>
+          Belege aus der Zeit davor und danach zeigen ({sortiert.length - sichtbar.length})
         </button>
       )}
     </section>

@@ -5,12 +5,13 @@ import { tabTitel } from "../../../lib/tab-titel.ts";
 import { ReiseStatus, reisezeit } from "../../../openbuch/reisen/ReiseStatus.tsx";
 import { useRecht } from "../../../openbuch/rechte/use-recht.tsx";
 import { getReisen } from "../../../server/functions/reisen.ts";
+import tabellen from "../../../styles/auswertungen.css?url";
 import styles from "../../../styles/reisekosten.css?url";
 
 /** Ausgaben › Reisekosten: Reisen von dir und den Beschäftigten, als Entwurf, gebucht oder noch auszuzahlen */
 export const Route = createFileRoute("/_app/reisekosten/")({
   loader: () => getReisen(),
-  head: () => ({ meta: [{ title: tabTitel("Reisekosten") }], links: [{ rel: "stylesheet", href: styles }] }),
+  head: () => ({ meta: [{ title: tabTitel("Reisekosten") }], links: [tabellen, styles].map((href) => ({ rel: "stylesheet", href })) }),
   component: ReisekostenPage,
 });
 

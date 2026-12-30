@@ -10,8 +10,6 @@ import {
   type Cents,
   formatEuro,
   LOHN_ZAHLUNGEN,
-  type LohnZahlung,
-  lohnZahlungKonto,
   directPosting,
   direktMitKostenstelle,
   privatKontoPosting,
@@ -28,7 +26,7 @@ import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { openBooks, post } from "../buchhaltung/index.ts";
 import type { Tx } from "../../db/index.ts";
-import { offeneLohnverbindlichkeit, sperreLohnzahlung } from "../lohn/index.ts";
+import { sperreLohnzahlung } from "../lohn/index.ts";
 import { loadCostCenterCodes, ohneSphaere, SPHAERE_ANLEGEN } from "../kostenstellen/index.ts";
 import { assertUstvaOffen, freigabeNachziehen } from "../umsatzsteuer/index.ts";
 import { kontierungSteuerzahlung, sperreSteuerrueckstellung, steuerangabeSchema, steuerbuchung } from "./steuerzahlung.ts";
@@ -36,7 +34,7 @@ import { darlehenBuchung, loanPartSchema } from "./darlehen.ts";
 import { ueberzahlungBuchung } from "./ueberzahlung.ts";
 import { aufladungBuchung, eigenesKontoSchema, kategorieAngabeSchema, kategoriebuchung, merkeOssEinnahme } from "./direkt-kategorie.ts";
 import { direktbuchung, sperreKontierung } from "./direktbuchung.ts";
-import { lohnforderungPasst } from "./lohnforderung.ts";
+import { assertLohnOffen } from "./lohnforderung.ts";
 import { postenBewegung, postenBuchung, postenZielSchema, sperrePosten } from "../posten/index.ts";
 import {
   type Buchungsoptionen,
@@ -87,29 +85,6 @@ const DIRECT_KINDS = [
  * Wert nur einmal vorkommen — die Aufladung trägt zusätzlich die Kategorie.
  */
 const AUFLADUNG_KIND = "aufladung" as const;
-
-/**
- * Eine Lohnzahlung tilgt nur, was die Lohnabrechnung als Verbindlichkeit gebucht hat, wie eine Zahlung den offenen Betrag
- * eines Belegs: ein Ausgang höchstens die offene Verbindlichkeit, ein Eingang höchstens eine Überzahlung. Im
- * Einzelunternehmen zählte ein Betrag darüber hinaus in der EÜR als Personalausgabe, etwa eine Entnahme des Inhabers.
- */
-async function assertLohnOffen(tx: Tx, kind: LohnZahlung, amount: Cents, kontenrahmen: Kontenrahmen): Promise<void> {
-  const konto = lohnZahlungKonto(kind, kontenrahmen);
-  const offen = await offeneLohnverbindlichkeit(tx, konto, kontenrahmen);
-  if (lohnforderungPasst(kind, amount, offen, konto)) return;
-  if (Math.sign(-amount) === Math.sign(offen) && Math.abs(amount) <= Math.abs(offen)) return;
-  if (amount > 0) {
-    throw new BankError(
-      offen < 0
-        ? `Auf Konto ${konto} ist nur ${formatEuro(-offen)} überzahlt; mehr kann ein Eingang nicht erstatten.`
-        : `Ein Eingang erstattet nur eine Überzahlung; auf Konto ${konto} ist nichts überzahlt.`,
-    );
-  }
-  if (offen > 0) throw new BankError(`Auf Konto ${konto} ist nur noch ${formatEuro(offen)} offen.`);
-  throw new BankError(
-    `Auf Konto ${konto} ist nichts offen. Lohnzahlungen lassen sich erst zuordnen, wenn eine Lohnabrechnung festgeschrieben ist (Personal › Lohn) oder der Lohn vom Lohnbüro gebucht ist (Personal › Lohnbuchungen).`,
-  );
-}
 
 const allocationOptionsSchema = z.object({
   reassignsId: z.uuid().nullish(),

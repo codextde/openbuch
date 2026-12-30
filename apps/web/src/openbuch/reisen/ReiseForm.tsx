@@ -52,8 +52,8 @@ function Zusammen({ z }: { z: ReiseZustand }) {
         ))}
         <div className="reise-gesamt">
           <dt>{f.reisender === "mitarbeiter" ? "Auszuzahlen" : "Summe"}</dt>
-          <dd className="amount" role="status">
-            {formatEuro(abrechnung.gesamt + auslagen)}
+          <dd className="amount">
+            <span role="status">{formatEuro(abrechnung.gesamt + auslagen)}</span>
           </dd>
         </div>
       </dl>
@@ -94,7 +94,10 @@ export function ReiseForm({ data, kopie = false }: { data: Formulardaten; kopie?
   const aktionen = useAktionen(z);
   const [geprueft, setGeprueft] = useState(false);
   const [loeschen, setLoeschen] = useState(false);
-  const { form, error, check } = useSubmitCheck(alleFehler(z, data));
+  const fehler = alleFehler(z, data);
+  const { form, error, check } = useSubmitCheck(fehler);
+  // Was schon an einem Feld steht, braucht keine zweite Meldung
+  const probleme = geprueft && !Object.values(fehler).some(Boolean) ? z.probleme : [];
   const zeile = (key: string) => (feld: string) => error(`${key}.${feld}`);
   const absenden = (event: FormEvent) => {
     event.preventDefault();
@@ -112,12 +115,11 @@ export function ReiseForm({ data, kopie = false }: { data: Formulardaten; kopie?
         <Zusammen z={z} />
       </fieldset>
       <div className="reise-ende">
-        {geprueft &&
-          z.probleme.map((p) => (
-            <p key={p} className="banner" role="alert">
-              {p}
-            </p>
-          ))}
+        {probleme.map((p) => (
+          <p key={p} className="banner" role="alert">
+            {p}
+          </p>
+        ))}
         <NoticeBanner notice={aktionen.notice} />
       </div>
       <div className="actions form-footer">
@@ -143,7 +145,7 @@ export function ReiseForm({ data, kopie = false }: { data: Formulardaten; kopie?
         onConfirm={aktionen.loeschen}
         onClose={() => setLoeschen(false)}
       >
-        Die Reise ist noch nicht gebucht. Ihre Belege bleiben unter „Ausgaben“.
+        Die Reise ist noch nicht gebucht. Ihre Belege bleiben unter „Belege“.
       </ConfirmDialog>
     </form>
   );

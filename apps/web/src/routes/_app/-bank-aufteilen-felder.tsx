@@ -1,30 +1,37 @@
 import { direktMitKostenstelle, formatDecimal, NOTIZ_MAX_ZEICHEN } from "@haben/core";
-import { DarlehenFelder, type DarlehenOptionen } from "../../components/DarlehenFelder.tsx";
+import { DarlehenFelder, type DarlehenOptionen, darlehenWahlFuer } from "../../components/DarlehenFelder.tsx";
 import { Field } from "../../components/Field.tsx";
-import { KategorieFelder, type KategorieOptionen } from "../../components/KategorieFelder.tsx";
-import { SteuerFelder, type SteuerOptionen } from "../../components/SteuerFelder.tsx";
-import { PostenFelder, postenOption } from "../../openbuch/posten/PostenFelder.tsx";
-import { DARLEHEN_OPTION, type Data, KATEGORIE_OPTION, STEUER_OPTION, itemLabel } from "./-bank-daten.ts";
+import { KategorieFelder, type KategorieOptionen, kategorieWahlFuer } from "../../components/KategorieFelder.tsx";
+import { SteuerFelder, type SteuerOptionen, steuerWahlFuer } from "../../components/SteuerFelder.tsx";
+import { PostenFelder, postenWahlFuer } from "../../openbuch/posten/PostenFelder.tsx";
+import { DARLEHEN_OPTION, type Data, type Detail, KATEGORIE_OPTION, STEUER_OPTION, itemLabel } from "./-bank-daten.ts";
 import { direktkonto, type SplitRow, type SplitTarget } from "./-bank-aufteilen.tsx";
 import { type Direktkonto, DirektkontoWahl } from "./-bank-eigenes-konto.tsx";
 import { BankKostenstellenWahl, darlehenVorgabe, type BankKostenwahl } from "./-bank-kostenstellen.tsx";
 
 export const signed = (cents: number) => `${cents < 0 ? "-" : ""}${formatDecimal(Math.abs(cents))}`;
 
+export function startWahl(tx: Detail["transaction"], steuer: SteuerOptionen, darlehen: DarlehenOptionen, kategorie: KategorieOptionen, posten: Data["posten"]) {
+  return {
+    steuer: steuerWahlFuer(steuer, tx.bookingDate),
+    darlehen: darlehenWahlFuer(darlehen, tx.amount),
+    posten: postenWahlFuer(posten, tx),
+    kategorie: kategorieWahlFuer(kategorie, tx.amount),
+  };
+}
+
 export function SplitTargetField({
   index,
   target,
   candidates,
   directKinds,
-  posten,
   error,
   onChange,
 }: {
   index: number;
   target: string;
   candidates: SplitTarget[];
-  directKinds: Data["directKinds"];
-  posten: Data["posten"];
+  directKinds: readonly { value: string; label: string }[];
   error: string | undefined;
   onChange: (value: string, item?: SplitTarget) => void;
 }) {
@@ -52,7 +59,7 @@ export function SplitTargetField({
           </optgroup>
           {/* Die Aufladung bleibt eine Einzelbuchung und ist kein Teil einer Aufteilung (#1356). */}
           <optgroup label="Direkt buchen">
-            {[...directKinds, KATEGORIE_OPTION, STEUER_OPTION, DARLEHEN_OPTION, ...postenOption(posten)].map((kind) => (
+            {[...directKinds, KATEGORIE_OPTION, STEUER_OPTION, DARLEHEN_OPTION].map((kind) => (
               <option key={kind.value} value={kind.value}>
                 {kind.label}
               </option>

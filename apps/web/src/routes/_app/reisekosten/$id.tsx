@@ -1,7 +1,7 @@
 import { formatEuro, REISEPOSTEN, REISEPOSTEN_KEYS } from "@haben/core";
 import { createFileRoute, Link, notFound, useNavigate, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, Fragment, useState } from "react";
 import { Field } from "../../../components/Field.tsx";
 import { FormDialog } from "../../../components/FormDialog.tsx";
 import { MoreActionsMenu } from "../../../components/MoreActionsMenu.tsx";
@@ -16,6 +16,7 @@ import { ReiseAuszahlung } from "../../../openbuch/reisen/ReiseAuszahlung.tsx";
 import { ReiseForm } from "../../../openbuch/reisen/ReiseForm.tsx";
 import { ReiseStatus, reisezeit } from "../../../openbuch/reisen/ReiseStatus.tsx";
 import { getReise, getReiseFormular, reiseStornierenFn } from "../../../server/functions/reisen.ts";
+import tabellen from "../../../styles/auswertungen.css?url";
 import styles from "../../../styles/reisekosten.css?url";
 
 /** Eine Reise: als Entwurf das Formular, gebucht die Abrechnung mit Auszahlung, PDF, Storno und Korrektur */
@@ -28,7 +29,7 @@ export const Route = createFileRoute("/_app/reisekosten/$id")({
   },
   head: ({ loaderData }) => ({
     meta: [{ title: tabTitel(loaderData ? `Reise ${loaderData.reise.reise.ziel || loaderData.reise.reise.name}` : "Reise") }],
-    links: [{ rel: "stylesheet", href: styles }],
+    links: [tabellen, styles].map((href) => ({ rel: "stylesheet", href })),
   }),
   component: ReisePage,
 });
@@ -128,41 +129,30 @@ function Verweise({ d }: { d: Reise }) {
 function Angaben({ d }: { d: Reise }) {
   const { reise: r } = d;
   const { summen } = r.abrechnung;
+  const betraege = [...REISEPOSTEN_KEYS.map((p) => [REISEPOSTEN[p], summen[p]] as const), ["Ausgelegte Belege", gesamtbetrag(d) - r.gesamt] as const].filter(
+    ([, betrag]) => betrag !== 0,
+  );
   return (
     <section className="card stack" aria-label="Angaben">
-      <dl className="facts">
-        <div>
-          <dt>Gereist</dt>
-          <dd>{r.name}</dd>
-        </div>
-        <div>
-          <dt>Zeit</dt>
-          <dd>
-            {reisezeit(r)}, {r.angaben.beginnZeit} bis {r.angaben.endeZeit} Uhr
-          </dd>
-        </div>
-        <div>
-          <dt>Anlass</dt>
-          <dd>{r.anlass}</dd>
-        </div>
-        {REISEPOSTEN_KEYS.filter((p) => summen[p] !== 0).map((p) => (
-          <div key={p}>
-            <dt>{REISEPOSTEN[p]}</dt>
-            <dd className="amount">{formatEuro(summen[p])}</dd>
-          </div>
+      <dl className="facts facts-lang">
+        <dt>Gereist</dt>
+        <dd>{r.name}</dd>
+        <dt>Zeit</dt>
+        <dd>
+          {reisezeit(r)}, {r.angaben.beginnZeit} bis {r.angaben.endeZeit} Uhr
+        </dd>
+        <dt>Anlass</dt>
+        <dd>{r.anlass}</dd>
+        {betraege.map(([name, betrag]) => (
+          <Fragment key={name}>
+            <dt>{name}</dt>
+            <dd className="amount">{formatEuro(betrag)}</dd>
+          </Fragment>
         ))}
-        {gesamtbetrag(d) !== r.gesamt && (
-          <div>
-            <dt>Ausgelegte Belege</dt>
-            <dd className="amount">{formatEuro(gesamtbetrag(d) - r.gesamt)}</dd>
-          </div>
-        )}
-        <div>
-          <dt>Summe</dt>
-          <dd className="amount">
-            <strong>{formatEuro(gesamtbetrag(d))}</strong>
-          </dd>
-        </div>
+        <dt>Summe</dt>
+        <dd className="amount">
+          <strong>{formatEuro(gesamtbetrag(d))}</strong>
+        </dd>
       </dl>
       {r.notiz && (
         <p className="small muted" style={{ margin: 0 }}>

@@ -1,0 +1,72 @@
+---
+title: "Reisekosten: Geschäftsreisen abrechnen"
+description: >-
+  Eine Reise mit Verpflegungspauschalen, Kilometergeld, Hotel und Nebenkosten erfassen, buchen und als Abrechnung drucken:
+  für dich, für Gesellschafter und Geschäftsführer und für Mitarbeiter samt Auszahlung.
+---
+
+# Reisekosten
+
+Unter **Ausgaben › Reisekosten** rechnest du eine ganze Reise auf einmal ab: Verpflegung, Fahrten mit dem privaten Fahrzeug, Übernachtungen, Belege und kleine Ausgaben ohne Rechnung. Einzelne Tage oder Fahrten eines Einzelunternehmers trägst du weiter unter [Pauschalen](pauschalen.md) ein.
+
+## Reise erfassen
+
+1. **Reise erfassen** und wählen, wer gereist ist. Mitarbeiter stehen zur Wahl, sobald sie unter Lohn angelegt sind und du das Recht „Lohn“ hast.
+2. Ziel, Anlass, Beginn und Ende eintragen. Die Uhrzeiten zählen von der Wohnung oder dem Betrieb bis zurück dorthin.
+3. Je Reisetag prüfen, was OpenBuch rechnet. Gestellte Mahlzeiten hakst du an, einen privaten Tag nimmst du über das Menü der Zeile heraus.
+4. Fahrten, Belege und Ausgaben hinzufügen. Fahrten aus dem [Fahrtenbuch](fahrtenbuch.md) in der Zeit der Reise übernimmst du mit einem Klick.
+5. **Buchen**, oder **Als Entwurf speichern** und später weitermachen. Eine geplante Reise speicherst du als Entwurf; gebucht wird erst nach der Rückkehr.
+
+Jede gebuchte Reise bekommt eine Nummer wie RK-2026-0001 und eine **Abrechnung als PDF** mit Feldern für die Unterschriften. Über **Reise kopieren** beginnst du eine neue mit denselben Angaben.
+
+## Wie OpenBuch rechnet
+
+| Was | Betrag |
+|---|---|
+| Verpflegung im Inland | 14 € für An- und Abreisetag und ab mehr als 8 Stunden, 28 € für 24 Stunden |
+| Verpflegung im Ausland | Pauschbeträge des Bundesfinanzministeriums für Land, Ort und Jahr ([Ausland](pauschalen-ausland.md)) |
+| Gestelltes Frühstück | 20 % des Satzes für 24 Stunden weniger, im Inland 5,60 € |
+| Gestelltes Mittag- oder Abendessen | je 40 % weniger, im Inland 11,20 € |
+| Fahrt mit dem privaten Fahrzeug | 0,30 € je km mit dem Auto, 0,20 € mit anderen Fahrzeugen mit Motor |
+| Übernachtung ohne Rechnung | 20 € im Inland, im Ausland der Pauschbetrag; nur für Mitarbeiter, Gesellschafter und Geschäftsführer |
+| Übernachtung im Fahrzeug | 9 € je Kalendertag |
+
+- Gestellte Mahlzeiten kürzen nur bei Mitarbeitern, Gesellschaftern und Geschäftsführern, höchstens bis auf 0 €. Eine eigene Zuzahlung mindert die Kürzung.
+- Nach drei Monaten am selben Einsatzort gibt es keine Verpflegungspauschale mehr. Reisen an dasselbe Ziel zählt OpenBuch zusammen, solange weniger als vier Wochen dazwischenliegen. War die Person schon vor der ersten Reise dort, trägst du den ersten Tag ein.
+- Steht ein Tag schon in einer anderen Reise oder unter Pauschalen, zählt nur die höhere Pauschale.
+- Eine Reise über den Jahreswechsel bucht OpenBuch auf beide Jahre.
+
+Rechtsgrundlage sind § 9 Abs. 1 Satz 3 Nr. 4a und 5a, Abs. 4a EStG, für Selbständige über § 4 Abs. 5 Satz 1 Nr. 5 EStG, und das BMF-Schreiben zu den Reisekosten von Arbeitnehmern vom 22. Dezember 2026.
+
+## Belege zur Reise
+
+Hotel, Bahn, Flug und Taxi lädst du unter [Belege](belege.md) hoch und wählst sie in der Reise aus; dort zählt auch die Vorsteuer. Hat die reisende Person selbst bezahlt, bleibt **ausgelegt** angehakt: Sie bekommt den Betrag mit der Reise zurück, und der Beleg gilt als bezahlt. Belege, die der Betrieb bezahlt hat, stehen nur zum Nachweis dabei. Ein Beleg, der noch nicht gebucht ist, lässt sich zuordnen, aber erst nach dem Buchen erstatten.
+
+Unter **Ausgaben ohne Rechnung** stehen Parkuhr, Gepäckaufbewahrung oder Trinkgeld. Vorsteuer gibt es dafür nicht; Quittungen hebst du auf.
+
+## Wer das Geld bekommt
+
+| Gereist | OpenBuch bucht gegen |
+|---|---|
+| Du selbst (Einzelunternehmen) | Privateinlage |
+| Gesellschafter einer GbR | sein Kapitalkonto |
+| Gesellschafter oder Geschäftsführer einer GmbH oder UG | Verrechnungskonto des Gesellschafters |
+| Mitarbeiter | Verbindlichkeit gegenüber der Person, bis sie ausgezahlt ist |
+
+Bei Mitarbeitern steht unter **Auszahlung**, was offen ist. **Überweisung vorbereiten** legt eine [Überweisung](ueberweisungen.md) an, **Bar auszahlen** bucht im Kassenbuch. Ist die Zahlung auf dem Konto, ordnest du sie im Bankabgleich mit **Direkt buchen › Reisekosten eines Mitarbeiters** der Reise zu. Die Erstattung ist in dieser Höhe steuerfrei und beitragsfrei (§ 3 Nr. 16 EStG, § 1 Abs. 1 Satz 1 Nr. 3 SvEV). In der EÜR zählt sie mit der Zahlung.
+
+Hat der Betrieb eine Mahlzeit gestellt, gehört der Großbuchstabe „M“ in Lohnkonto und Lohnsteuerbescheinigung. OpenBuch erinnert daran.
+
+## Ändern und stornieren
+
+Eine gebuchte Reise änderst du mit **Korrigieren**: OpenBuch storniert sie und legt dieselben Angaben als Entwurf an. **Stornieren** nimmt nur die Buchung zurück. Ausgelegte Belege sind danach wieder offen, eine vorbereitete Überweisung wird gelöscht. Ist die Reise schon ausgezahlt oder die Überweisung erzeugt, hebst du zuerst die Zahlung auf.
+
+## Rechte
+
+Reisen von Mitarbeitern sieht nur, wer das Recht „Lohn“ hat; die übrigen gehören zum Recht „Buchhaltung“. Zum Überweisen kommt „Zahlungen“ dazu, zum Auszahlen „Kasse“.
+
+## Grenzen
+
+- Verpflegung bei doppelter Haushaltsführung rechnet OpenBuch nicht als Reise.
+- Mehr als die Pauschalen, etwa ein höheres Kilometergeld, gehört in den Lohn und wird dort versteuert.
+- Eine Reise umfasst höchstens 100 Tage; eine längere teilst du auf.

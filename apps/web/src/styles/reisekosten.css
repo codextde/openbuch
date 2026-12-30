@@ -8,7 +8,7 @@
 .reisetag { display: grid; grid-template-columns: 200px minmax(0, 1fr) 120px var(--control-h); gap: 4px 16px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
 .reisetag:first-child { border-top: 0; }
 .reisetage.mit-mahlzeiten .reisetag { grid-template-columns: 200px minmax(0, 1fr) 120px var(--control-h); }
-.reisetage.mit-mahlzeiten.mit-nacht .reisetag, .reisetage.mit-mahlzeiten.mit-land .reisetag { grid-template-columns: 180px minmax(0, 1fr) minmax(0, 1fr) 120px var(--control-h); }
+.reisetage.mit-mahlzeiten.mit-nacht .reisetag, .reisetage.mit-mahlzeiten.mit-land .reisetag { grid-template-columns: 140px minmax(0, 2fr) minmax(0, 1.4fr) 90px var(--control-h); }
 .reisetage.mit-land.mit-nacht .reisetag { grid-template-columns: 180px minmax(0, 1fr) minmax(0, 1fr) 120px var(--control-h); }
 .reisetage.mit-land.mit-nacht.mit-mahlzeiten .reisetag { grid-template-columns: 180px minmax(0, 1fr) minmax(0, 1fr) 120px var(--control-h); }
 .reisetag-kopf, .reisetag-betrag { display: flex; flex-direction: column; min-width: 0; }
@@ -32,8 +32,10 @@
 .reisezeile:not(:first-child) > .field > .field-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .reise-fuss { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .reise-fuss .reise-summe { margin: 0 calc(var(--control-h) + 8px) 0 auto; }
-.reisebeleg { display: grid; grid-template-columns: minmax(0, 1fr) auto 200px; gap: 0 16px; align-items: center; padding: 4px 0; border-top: 1px solid var(--line); }
+.reisebeleg { display: grid; grid-template-columns: minmax(0, 1fr) auto 90px; gap: 0 16px; align-items: center; padding: 4px 0; border-top: 1px solid var(--line); }
 .reisebeleg:first-child { border-top: 0; }
+.reisebeleg > .amount { grid-column: 3; text-align: right; }
+.reisebeleg { padding-right: calc(var(--control-h) + 16px); }
 .reisebeleg .checkbox > span { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
 .reise-weitere { align-self: flex-start; }
 .reise-zusammen { display: flex; flex-direction: column; gap: 8px; margin: 0; max-width: 420px; }
@@ -43,7 +45,8 @@
 .reise-zusammen > .reise-gesamt { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
 .reise-zusammen > .reise-gesamt dt { color: var(--ink); }
 .reise-ende { display: flex; flex-direction: column; gap: 12px; padding: 0 24px; }
-.reise-ende > p { margin: 0; }
+.reise-ende > :is(p, div) { margin: 0; }
+.reise-ende:not(:empty) { padding-block: 16px; }
 .reise-zeile-info { display: block; font-weight: 400; }
 .reise-auszahlung-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .reise-zahlungen > li { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-top: 1px solid var(--line); }
@@ -61,7 +64,8 @@
   .reisezeile > .reisezeile-text { grid-column: 1 / -1; }
   .reisezeile > .btn-icon, .reisezeile:first-child > .btn-icon { margin-top: 0; align-self: end; }
   .reisezeile:not(:first-child) > .field > .field-label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
-  .reisebeleg { grid-template-columns: minmax(0, 1fr) auto; }
+  .reisebeleg { grid-template-columns: minmax(0, 1fr) auto; padding-right: 0; }
+  .reisebeleg > .amount { grid-column: 2; grid-row: 1; }
   .reisebeleg-ausgelegt { grid-column: 1 / -1; padding-left: 28px; }
   .reise-ende { padding-inline: var(--card-pad); }
 }
