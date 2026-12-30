@@ -4,6 +4,8 @@ import { contactFiles, contactNotes, contacts, deliveryNotes, documents, invoice
 /* Zeitleiste am Kontakt: Aufgaben, Kommentare und Tags daran; angelegt in drizzle-openbuch/crm_0001_verlauf.sql */
 
 const zeit = (name: string) => timestamp(name, { withTimezone: true });
+/** Setzt ein Trigger bei jeder Änderung neu (crm_0005_audit_zufall.sql) */
+const auditZufall = () => uuid("audit_zufall").notNull().defaultRandom();
 
 export const aufgaben = pgTable("openbuch_aufgaben", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -25,6 +27,7 @@ export const aufgaben = pgTable("openbuch_aufgaben", {
   geaendertAt: zeit("geaendert_at"),
   erledigtAt: zeit("erledigt_at"),
   erledigtVon: text("erledigt_von"),
+  auditZufall: auditZufall(),
 });
 
 /** `id` ist die des Angebots, zu dem niemand mehr nachfassen will */
@@ -51,6 +54,7 @@ export const kommentare = pgTable("openbuch_kommentare", {
   erstelltVon: text("erstellt_von"),
   erstelltAt: zeit("erstellt_at").notNull().defaultNow(),
   geaendertAt: zeit("geaendert_at"),
+  auditZufall: auditZufall(),
 });
 
 /** Tag an einem Eintrag der Zeitleiste, genau ein Objekt je Zeile; Tags der Kontakte stehen in contact_tags */

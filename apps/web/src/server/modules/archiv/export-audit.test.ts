@@ -129,12 +129,17 @@ describe.skipIf(!testDatabaseUrl)("Änderungsprotokoll im Jahresarchiv (Postgres
   });
 
   it("nennt Aufgaben und interne Kommentare ohne ihren Text", async () => {
-    const [aufgabe] = await sql`insert into openbuch_aufgaben (titel, text, erstellt_von) values ('Vertraulich anrufen', 'Vertraulich', 'x') returning id`;
+    const [aufgabe] =
+      await sql`insert into openbuch_aufgaben (titel, text, erstellt_von) values ('Vertraulich anrufen', 'Vertraulich', 'x') returning id, audit_zufall`;
     await sql`insert into openbuch_kommentare (aufgabe_id, text, erstellt_von) values (${aufgabe!.id}, 'Sehr vertraulich', 'x')`;
     const csv = await protokoll();
     expect(csv).toContain(";openbuch_aufgaben;");
     expect(csv).toContain(";openbuch_kommentare;");
     expect(csv).not.toMatch(/vertraulich/i);
+    // Ohne den Zufallswert ließe sich ein Text am Hash der Zeile erraten; jede Änderung setzt ihn neu
+    expect(csv).not.toContain(aufgabe!.audit_zufall);
+    const [danach] = await sql`update openbuch_aufgaben set text = 'Neu' returning audit_zufall`;
+    expect(danach!.audit_zufall).not.toBe(aufgabe!.audit_zufall);
     await sql`delete from openbuch_aufgaben`;
   });
 

@@ -10,9 +10,6 @@ export type GepruefteDatei = { sha256: string; mimeType: string; filename: strin
 const NAMEN = { pdf: "PDF", jpeg: "JPEG", png: "PNG", webp: "WebP", heic: "HEIC" } satisfies Partial<Record<DocumentKind, string>>;
 const UND = new Intl.ListFormat("de", { type: "conjunction" });
 
-/** Der Name ohne Pfad und Steuerzeichen */
-export const dateiname = (filename: string) => (filename.split(/[\\/]/).pop() ?? "").replace(/\p{Cc}/gu, "").trim();
-
 /**
  * Hochgeladenes PDF oder Bild, am Inhalt erkannt; der Name ohne Pfad, Steuer- und Richtungszeichen. `art` steht in der Meldung und ist
  * der Name, wenn der Datei einer fehlt. Liegt in der Infrastruktur, weil bank und stammdaten sie brauchen.

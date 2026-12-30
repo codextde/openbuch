@@ -1,4 +1,5 @@
-import { dateiname, type GepruefteDatei, type HochgeladeneDatei, pdfOderBildPruefen } from "./datei-pruefen.ts";
+import { gekuerzterDateiname } from "@haben/core";
+import { type GepruefteDatei, type HochgeladeneDatei, pdfOderBildPruefen } from "./datei-pruefen.ts";
 import { MAX_DOCUMENT_SIZE } from "./grenzen.ts";
 import { sha256Of, sniff } from "./storage.ts";
 
@@ -80,8 +81,8 @@ export function unterlagePruefen(file: HochgeladeneDatei, fehler: (meldung: stri
   const office = officeDatei(file.bytes);
   if (!office) throw fehler(`${file.filename}: Als Unterlage sind PDF, JPEG, PNG, WebP, HEIC, Word, Excel und PowerPoint erlaubt.`);
   if (office.makros) throw fehler(`${file.filename}: enthält Makros. Speichere die Datei ohne Makros oder als PDF.`);
-  const name = dateiname(file.filename);
+  const name = gekuerzterDateiname(file.filename.split(/[\\/]/).pop() ?? "", 200, "ende");
   if (!name.toLowerCase().endsWith(`.${office.endung}`))
     throw fehler(`${file.filename}: Dem Inhalt nach ist das eine .${office.endung}-Datei. Benenne sie um.`);
-  return { sha256: sha256Of(file.bytes), mimeType: office.mimeType, filename: name.slice(-200) };
+  return { sha256: sha256Of(file.bytes), mimeType: office.mimeType, filename: name };
 }

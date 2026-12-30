@@ -23,6 +23,10 @@ describe("Word, Excel und PowerPoint als Unterlage", () => {
     });
   });
 
+  it("nimmt Richtungs- und Steuerzeichen aus dem Namen, wie bei PDF und Bild", () => {
+    expect(pruefen(DOCX, "Vertrag\u202Ecod.\u0007docx").filename).toBe("Vertragcod.docx");
+  });
+
   it("nimmt kein anderes ZIP, keine Makros und keine falsche Endung", () => {
     expect(() => pruefen(zip("word/document.xml"), "a.docx")).toThrow(/^a\.docx: Als Unterlage sind PDF, .*Word/);
     expect(() => pruefen(new TextEncoder().encode("MZ"), "a.exe")).toThrow(/Als Unterlage sind PDF/);

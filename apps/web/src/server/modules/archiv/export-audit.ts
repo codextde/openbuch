@@ -25,8 +25,8 @@ const OWNER_ONLY: Record<string, readonly string[]> = {
   contact_files: UNTERLAGE,
   loan_files: UNTERLAGE,
   openbuch_mitarbeiter: ["angaben"],
-  openbuch_kommentare: ["text"],
-  openbuch_aufgaben: ["titel", "text"],
+  openbuch_kommentare: ["text", "audit_zufall"],
+  openbuch_aufgaben: ["titel", "text", "audit_zufall"],
 };
 
 /**
