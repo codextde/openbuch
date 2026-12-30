@@ -5,11 +5,12 @@ import { formatDate } from "../../lib/format.ts";
 import { formatMonthLabel, formatMonthValue } from "../../lib/month-picker.ts";
 import { tabTitel } from "../../lib/tab-titel.ts";
 import { getMeineUnterlagen } from "../../server/functions/meine-unterlagen.ts";
+import reportStyles from "../../styles/auswertungen.css?url";
 
 /** Eigene Entgeltabrechnungen und Lohnsteuerbescheinigungen; welcher Mitarbeiter das ist, legt die Karte am Mitarbeiter fest */
 export const Route = createFileRoute("/_app/meine-unterlagen")({
   loader: () => getMeineUnterlagen(),
-  head: () => ({ meta: [{ title: tabTitel("Meine Unterlagen") }] }),
+  head: () => ({ meta: [{ title: tabTitel("Meine Unterlagen") }], links: [{ rel: "stylesheet", href: reportStyles }] }),
   component: MeineUnterlagenPage,
 });
 
