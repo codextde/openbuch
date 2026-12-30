@@ -151,10 +151,10 @@ export async function listFristen(today: string): Promise<Frist[]> {
   return fristen.sort((a, b) => a.datum.localeCompare(b.datum) || a.titel.localeCompare(b.titel));
 }
 
-const OHNE_STEUER: readonly FristArt[] = ["vertrag", "zugang", "lohn", "einbehalt", "freistellung"];
+const OHNE_STEUER: readonly KalenderTermin["art"][] = ["aufgabe", "vertrag", "zugang", "lohn", "einbehalt", "freistellung"];
 
 /** Vertragsfristen und Freigaben zum Kontoabruf sind keine Steuerfristen; danach heißen Kalender und Mail */
-export const istSteuerfrist = (frist: Frist) => !OHNE_STEUER.includes(frist.art);
+export const istSteuerfrist = (frist: Pick<KalenderTermin, "art">) => !OHNE_STEUER.includes(frist.art);
 
 /**
  * Überfällige Fristen für „Zu erledigen“ auf der Übersicht (#2103), wie auf der Seite Fristen (`fristUeberfaellig`), ohne
@@ -171,11 +171,14 @@ export async function ueberfaelligeFristen(today: string, zeitraum: VatPeriod): 
   );
 }
 
+/** Eine Frist oder, mit freigeschaltetem Abo, eine Aufgabe (kontaktpflege/kalender.ts) */
+export type KalenderTermin = Pick<Frist, "id" | "datum" | "titel" | "detail" | "status" | "link" | "steuerberatung"> & { art: FristArt | "aufgabe" };
+
 /**
  * Offene Fristen als iCalendar: ganztägige Termine mit Erinnerung drei Tage vorher und am Morgen des Tages.
  * Erledigtes fehlt, damit der Kalender nur zeigt, was noch zu tun ist.
  */
-export function fristenToIcs(fristen: Frist[], baseUrl: string, now = new Date()): string {
+export function fristenToIcs(fristen: readonly KalenderTermin[], baseUrl: string, now = new Date()): string {
   const stamp = now
     .toISOString()
     .replace(/[-:]/g, "")

@@ -20,10 +20,12 @@ import { Route as DotwellKnownCarddavRouteImport } from './routes/[.]well-known/
 import { Route as DotwellKnownOauthAuthorizationServerRouteImport } from './routes/[.]well-known/oauth-authorization-server'
 import { Route as DotwellKnownOauthProtectedResourceRouteImport } from './routes/[.]well-known/oauth-protected-resource'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppAufgabenRouteImport } from './routes/_app/aufgaben'
 import { Route as AppAusschuettungenRouteImport } from './routes/_app/ausschuettungen'
 import { Route as AppAustauschRouteImport } from './routes/_app/austausch'
 import { Route as AppAuswertungenRouteImport } from './routes/_app/auswertungen'
 import { Route as AppBankRouteImport } from './routes/_app/bank'
+import { Route as AppBenachrichtigungenRouteImport } from './routes/_app/benachrichtigungen'
 import { Route as AppCsvImportRouteImport } from './routes/_app/csv-import'
 import { Route as AppDarlehenRouteImport } from './routes/_app/darlehen'
 import { Route as AppEinrichtungRouteImport } from './routes/_app/einrichtung'
@@ -38,6 +40,7 @@ import { Route as AppLeistungenRouteImport } from './routes/_app/leistungen'
 import { Route as AppPauschalenRouteImport } from './routes/_app/pauschalen'
 import { Route as AppSteuerberatungRouteImport } from './routes/_app/steuerberatung'
 import { Route as AppSvMeldeportalRouteImport } from './routes/_app/sv-meldeportal'
+import { Route as AppTeilenRouteImport } from './routes/_app/teilen'
 import { Route as AppUeberweisungenRouteImport } from './routes/_app/ueberweisungen'
 import { Route as AppZugangRouteImport } from './routes/_app/zugang'
 import { Route as ApiAenderungsprotokollRouteImport } from './routes/api/aenderungsprotokoll'
@@ -53,6 +56,7 @@ import { Route as ApiLogoRouteImport } from './routes/api/logo'
 import { Route as ApiMcpRouteImport } from './routes/api/mcp'
 import { Route as ApiMetricsRouteImport } from './routes/api/metrics'
 import { Route as ApiRechnungenZipRouteImport } from './routes/api/rechnungen-zip'
+import { Route as ApiTeilenRouteImport } from './routes/api/teilen'
 import { Route as EinladungTokenRouteImport } from './routes/einladung.$token'
 import { Route as KTokenRouteImport } from './routes/k.$token'
 import { Route as KZurueckRouteImport } from './routes/k.zurueck'
@@ -323,6 +327,11 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAufgabenRoute = AppAufgabenRouteImport.update({
+  id: '/aufgaben',
+  path: '/aufgaben',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppAusschuettungenRoute = AppAusschuettungenRouteImport.update({
   id: '/ausschuettungen',
   path: '/ausschuettungen',
@@ -341,6 +350,11 @@ const AppAuswertungenRoute = AppAuswertungenRouteImport.update({
 const AppBankRoute = AppBankRouteImport.update({
   id: '/bank',
   path: '/bank',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppBenachrichtigungenRoute = AppBenachrichtigungenRouteImport.update({
+  id: '/benachrichtigungen',
+  path: '/benachrichtigungen',
   getParentRoute: () => AppRoute,
 } as any)
 const AppCsvImportRoute = AppCsvImportRouteImport.update({
@@ -411,6 +425,11 @@ const AppSteuerberatungRoute = AppSteuerberatungRouteImport.update({
 const AppSvMeldeportalRoute = AppSvMeldeportalRouteImport.update({
   id: '/sv-meldeportal',
   path: '/sv-meldeportal',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppTeilenRoute = AppTeilenRouteImport.update({
+  id: '/teilen',
+  path: '/teilen',
   getParentRoute: () => AppRoute,
 } as any)
 const AppUeberweisungenRoute = AppUeberweisungenRouteImport.update({
@@ -486,6 +505,11 @@ const ApiMetricsRoute = ApiMetricsRouteImport.update({
 const ApiRechnungenZipRoute = ApiRechnungenZipRouteImport.update({
   id: '/api/rechnungen-zip',
   path: '/api/rechnungen-zip',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiTeilenRoute = ApiTeilenRouteImport.update({
+  id: '/api/teilen',
+  path: '/api/teilen',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EinladungTokenRoute = EinladungTokenRouteImport.update({
@@ -1623,10 +1647,12 @@ export interface FileRoutesByFullPath {
   '/.well-known/carddav': typeof DotwellKnownCarddavRoute
   '/.well-known/oauth-authorization-server': typeof DotwellKnownOauthAuthorizationServerRoute
   '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRouteWithChildren
+  '/aufgaben': typeof AppAufgabenRoute
   '/ausschuettungen': typeof AppAusschuettungenRoute
   '/austausch': typeof AppAustauschRoute
   '/auswertungen': typeof AppAuswertungenRoute
   '/bank': typeof AppBankRoute
+  '/benachrichtigungen': typeof AppBenachrichtigungenRoute
   '/csv-import': typeof AppCsvImportRoute
   '/darlehen': typeof AppDarlehenRoute
   '/einrichtung': typeof AppEinrichtungRoute
@@ -1641,6 +1667,7 @@ export interface FileRoutesByFullPath {
   '/pauschalen': typeof AppPauschalenRoute
   '/steuerberatung': typeof AppSteuerberatungRoute
   '/sv-meldeportal': typeof AppSvMeldeportalRoute
+  '/teilen': typeof AppTeilenRoute
   '/ueberweisungen': typeof AppUeberweisungenRoute
   '/zugang': typeof AppZugangRoute
   '/api/aenderungsprotokoll': typeof ApiAenderungsprotokollRoute
@@ -1656,6 +1683,7 @@ export interface FileRoutesByFullPath {
   '/api/mcp': typeof ApiMcpRoute
   '/api/metrics': typeof ApiMetricsRoute
   '/api/rechnungen-zip': typeof ApiRechnungenZipRoute
+  '/api/teilen': typeof ApiTeilenRoute
   '/einladung/$token': typeof EinladungTokenRoute
   '/k/$token': typeof KTokenRoute
   '/k/zurueck': typeof KZurueckRoute
@@ -1880,10 +1908,12 @@ export interface FileRoutesByTo {
   '/.well-known/carddav': typeof DotwellKnownCarddavRoute
   '/.well-known/oauth-authorization-server': typeof DotwellKnownOauthAuthorizationServerRoute
   '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRouteWithChildren
+  '/aufgaben': typeof AppAufgabenRoute
   '/ausschuettungen': typeof AppAusschuettungenRoute
   '/austausch': typeof AppAustauschRoute
   '/auswertungen': typeof AppAuswertungenRoute
   '/bank': typeof AppBankRoute
+  '/benachrichtigungen': typeof AppBenachrichtigungenRoute
   '/csv-import': typeof AppCsvImportRoute
   '/darlehen': typeof AppDarlehenRoute
   '/einrichtung': typeof AppEinrichtungRoute
@@ -1898,6 +1928,7 @@ export interface FileRoutesByTo {
   '/pauschalen': typeof AppPauschalenRoute
   '/steuerberatung': typeof AppSteuerberatungRoute
   '/sv-meldeportal': typeof AppSvMeldeportalRoute
+  '/teilen': typeof AppTeilenRoute
   '/ueberweisungen': typeof AppUeberweisungenRoute
   '/zugang': typeof AppZugangRoute
   '/api/aenderungsprotokoll': typeof ApiAenderungsprotokollRoute
@@ -1913,6 +1944,7 @@ export interface FileRoutesByTo {
   '/api/mcp': typeof ApiMcpRoute
   '/api/metrics': typeof ApiMetricsRoute
   '/api/rechnungen-zip': typeof ApiRechnungenZipRoute
+  '/api/teilen': typeof ApiTeilenRoute
   '/einladung/$token': typeof EinladungTokenRoute
   '/k/$token': typeof KTokenRoute
   '/k/zurueck': typeof KZurueckRoute
@@ -2140,10 +2172,12 @@ export interface FileRoutesById {
   '/.well-known/carddav': typeof DotwellKnownCarddavRoute
   '/.well-known/oauth-authorization-server': typeof DotwellKnownOauthAuthorizationServerRoute
   '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRouteWithChildren
+  '/_app/aufgaben': typeof AppAufgabenRoute
   '/_app/ausschuettungen': typeof AppAusschuettungenRoute
   '/_app/austausch': typeof AppAustauschRoute
   '/_app/auswertungen': typeof AppAuswertungenRoute
   '/_app/bank': typeof AppBankRoute
+  '/_app/benachrichtigungen': typeof AppBenachrichtigungenRoute
   '/_app/csv-import': typeof AppCsvImportRoute
   '/_app/darlehen': typeof AppDarlehenRoute
   '/_app/einrichtung': typeof AppEinrichtungRoute
@@ -2158,6 +2192,7 @@ export interface FileRoutesById {
   '/_app/pauschalen': typeof AppPauschalenRoute
   '/_app/steuerberatung': typeof AppSteuerberatungRoute
   '/_app/sv-meldeportal': typeof AppSvMeldeportalRoute
+  '/_app/teilen': typeof AppTeilenRoute
   '/_app/ueberweisungen': typeof AppUeberweisungenRoute
   '/_app/zugang': typeof AppZugangRoute
   '/api/aenderungsprotokoll': typeof ApiAenderungsprotokollRoute
@@ -2173,6 +2208,7 @@ export interface FileRoutesById {
   '/api/mcp': typeof ApiMcpRoute
   '/api/metrics': typeof ApiMetricsRoute
   '/api/rechnungen-zip': typeof ApiRechnungenZipRoute
+  '/api/teilen': typeof ApiTeilenRoute
   '/einladung/$token': typeof EinladungTokenRoute
   '/k/$token': typeof KTokenRoute
   '/k/zurueck': typeof KZurueckRoute
@@ -2401,10 +2437,12 @@ export interface FileRouteTypes {
     | '/.well-known/carddav'
     | '/.well-known/oauth-authorization-server'
     | '/.well-known/oauth-protected-resource'
+    | '/aufgaben'
     | '/ausschuettungen'
     | '/austausch'
     | '/auswertungen'
     | '/bank'
+    | '/benachrichtigungen'
     | '/csv-import'
     | '/darlehen'
     | '/einrichtung'
@@ -2419,6 +2457,7 @@ export interface FileRouteTypes {
     | '/pauschalen'
     | '/steuerberatung'
     | '/sv-meldeportal'
+    | '/teilen'
     | '/ueberweisungen'
     | '/zugang'
     | '/api/aenderungsprotokoll'
@@ -2434,6 +2473,7 @@ export interface FileRouteTypes {
     | '/api/mcp'
     | '/api/metrics'
     | '/api/rechnungen-zip'
+    | '/api/teilen'
     | '/einladung/$token'
     | '/k/$token'
     | '/k/zurueck'
@@ -2658,10 +2698,12 @@ export interface FileRouteTypes {
     | '/.well-known/carddav'
     | '/.well-known/oauth-authorization-server'
     | '/.well-known/oauth-protected-resource'
+    | '/aufgaben'
     | '/ausschuettungen'
     | '/austausch'
     | '/auswertungen'
     | '/bank'
+    | '/benachrichtigungen'
     | '/csv-import'
     | '/darlehen'
     | '/einrichtung'
@@ -2676,6 +2718,7 @@ export interface FileRouteTypes {
     | '/pauschalen'
     | '/steuerberatung'
     | '/sv-meldeportal'
+    | '/teilen'
     | '/ueberweisungen'
     | '/zugang'
     | '/api/aenderungsprotokoll'
@@ -2691,6 +2734,7 @@ export interface FileRouteTypes {
     | '/api/mcp'
     | '/api/metrics'
     | '/api/rechnungen-zip'
+    | '/api/teilen'
     | '/einladung/$token'
     | '/k/$token'
     | '/k/zurueck'
@@ -2917,10 +2961,12 @@ export interface FileRouteTypes {
     | '/.well-known/carddav'
     | '/.well-known/oauth-authorization-server'
     | '/.well-known/oauth-protected-resource'
+    | '/_app/aufgaben'
     | '/_app/ausschuettungen'
     | '/_app/austausch'
     | '/_app/auswertungen'
     | '/_app/bank'
+    | '/_app/benachrichtigungen'
     | '/_app/csv-import'
     | '/_app/darlehen'
     | '/_app/einrichtung'
@@ -2935,6 +2981,7 @@ export interface FileRouteTypes {
     | '/_app/pauschalen'
     | '/_app/steuerberatung'
     | '/_app/sv-meldeportal'
+    | '/_app/teilen'
     | '/_app/ueberweisungen'
     | '/_app/zugang'
     | '/api/aenderungsprotokoll'
@@ -2950,6 +2997,7 @@ export interface FileRouteTypes {
     | '/api/mcp'
     | '/api/metrics'
     | '/api/rechnungen-zip'
+    | '/api/teilen'
     | '/einladung/$token'
     | '/k/$token'
     | '/k/zurueck'
@@ -3190,6 +3238,7 @@ export interface RootRouteChildren {
   ApiMcpRoute: typeof ApiMcpRoute
   ApiMetricsRoute: typeof ApiMetricsRoute
   ApiRechnungenZipRoute: typeof ApiRechnungenZipRoute
+  ApiTeilenRoute: typeof ApiTeilenRoute
   EinladungTokenRoute: typeof EinladungTokenRoute
   KTokenRoute: typeof KTokenRoute
   KZurueckRoute: typeof KZurueckRoute
@@ -3383,6 +3432,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/aufgaben': {
+      id: '/_app/aufgaben'
+      path: '/aufgaben'
+      fullPath: '/aufgaben'
+      preLoaderRoute: typeof AppAufgabenRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/ausschuettungen': {
       id: '/_app/ausschuettungen'
       path: '/ausschuettungen'
@@ -3409,6 +3465,13 @@ declare module '@tanstack/react-router' {
       path: '/bank'
       fullPath: '/bank'
       preLoaderRoute: typeof AppBankRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/benachrichtigungen': {
+      id: '/_app/benachrichtigungen'
+      path: '/benachrichtigungen'
+      fullPath: '/benachrichtigungen'
+      preLoaderRoute: typeof AppBenachrichtigungenRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/csv-import': {
@@ -3507,6 +3570,13 @@ declare module '@tanstack/react-router' {
       path: '/sv-meldeportal'
       fullPath: '/sv-meldeportal'
       preLoaderRoute: typeof AppSvMeldeportalRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/teilen': {
+      id: '/_app/teilen'
+      path: '/teilen'
+      fullPath: '/teilen'
+      preLoaderRoute: typeof AppTeilenRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/ueberweisungen': {
@@ -3612,6 +3682,13 @@ declare module '@tanstack/react-router' {
       path: '/api/rechnungen-zip'
       fullPath: '/api/rechnungen-zip'
       preLoaderRoute: typeof ApiRechnungenZipRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/teilen': {
+      id: '/api/teilen'
+      path: '/api/teilen'
+      fullPath: '/api/teilen'
+      preLoaderRoute: typeof ApiTeilenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/einladung/$token': {
@@ -5109,10 +5186,12 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
+  AppAufgabenRoute: typeof AppAufgabenRoute
   AppAusschuettungenRoute: typeof AppAusschuettungenRoute
   AppAustauschRoute: typeof AppAustauschRoute
   AppAuswertungenRoute: typeof AppAuswertungenRoute
   AppBankRoute: typeof AppBankRoute
+  AppBenachrichtigungenRoute: typeof AppBenachrichtigungenRoute
   AppCsvImportRoute: typeof AppCsvImportRoute
   AppDarlehenRoute: typeof AppDarlehenRoute
   AppEinrichtungRoute: typeof AppEinrichtungRoute
@@ -5127,6 +5206,7 @@ interface AppRouteChildren {
   AppPauschalenRoute: typeof AppPauschalenRoute
   AppSteuerberatungRoute: typeof AppSteuerberatungRoute
   AppSvMeldeportalRoute: typeof AppSvMeldeportalRoute
+  AppTeilenRoute: typeof AppTeilenRoute
   AppUeberweisungenRoute: typeof AppUeberweisungenRoute
   AppZugangRoute: typeof AppZugangRoute
   AppIndexRoute: typeof AppIndexRoute
@@ -5233,10 +5313,12 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppAufgabenRoute: AppAufgabenRoute,
   AppAusschuettungenRoute: AppAusschuettungenRoute,
   AppAustauschRoute: AppAustauschRoute,
   AppAuswertungenRoute: AppAuswertungenRoute,
   AppBankRoute: AppBankRoute,
+  AppBenachrichtigungenRoute: AppBenachrichtigungenRoute,
   AppCsvImportRoute: AppCsvImportRoute,
   AppDarlehenRoute: AppDarlehenRoute,
   AppEinrichtungRoute: AppEinrichtungRoute,
@@ -5251,6 +5333,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppPauschalenRoute: AppPauschalenRoute,
   AppSteuerberatungRoute: AppSteuerberatungRoute,
   AppSvMeldeportalRoute: AppSvMeldeportalRoute,
+  AppTeilenRoute: AppTeilenRoute,
   AppUeberweisungenRoute: AppUeberweisungenRoute,
   AppZugangRoute: AppZugangRoute,
   AppIndexRoute: AppIndexRoute,
@@ -5401,6 +5484,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiMcpRoute: ApiMcpRoute,
   ApiMetricsRoute: ApiMetricsRoute,
   ApiRechnungenZipRoute: ApiRechnungenZipRoute,
+  ApiTeilenRoute: ApiTeilenRoute,
   EinladungTokenRoute: EinladungTokenRoute,
   KTokenRoute: KTokenRoute,
   KZurueckRoute: KZurueckRoute,

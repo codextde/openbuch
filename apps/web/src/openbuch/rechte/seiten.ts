@@ -1,6 +1,11 @@
 import { type Rolle, siehtSeite, steuerberatungSieht, STEUERBERATUNG_START, VERTRIEB_START } from "../../lib/rollen.ts";
-import { type Bereich, type Rechte, reicht, wirksameRechte } from "./bereiche.ts";
+import { type Bereich, BEREICH_LISTE, BEREICHE, type Rechte, reicht, wirksameRechte } from "./bereiche.ts";
 import { type Freigabe, freigeben } from "./freigabe.ts";
+
+/** Wer irgendwo bearbeitet, kann Aufgaben bekommen und abhaken; was er davon sieht, entscheidet das Modul */
+const EIN_RECHT = BEREICH_LISTE.filter((bereich) => BEREICHE[bereich].stufen.some((stufe) => stufe === "bearbeiten"))
+  .map((bereich) => `${bereich}:bearbeiten`)
+  .join(" ");
 
 /*
  * Bereich je Seite, für Navigation, Links und Umleitung (Angaben wie in freigabe.ts). Der Server prüft jede Anfrage
@@ -25,6 +30,7 @@ export const SEITEN: Readonly<Record<string, string>> = {
   "/auftragsbestaetigungen": "verkauf",
   "/auftragsbestaetigungen/neu": "verkauf:bearbeiten",
   "/auftragsbestaetigungen/$id": "verkauf",
+  "/aufgaben": EIN_RECHT,
   "/ausschuettungen": "inhaber",
   "/austausch": "austausch",
   "/auswertungen": "buchhaltung",
@@ -47,6 +53,7 @@ export const SEITEN: Readonly<Record<string, string>> = {
   "/belege/$id": "belege",
   "/belege/$id/seiten": "belege:bearbeiten",
   "/belege/ohne-datei": "belege:bearbeiten",
+  "/benachrichtigungen": "konto",
   "/buchungen": "buchhaltung",
   "/buchungen/neu": "buchhaltung:bearbeiten",
   "/csv-import": "inhaber",
@@ -115,6 +122,7 @@ export const SEITEN: Readonly<Record<string, string>> = {
   "/seiten/$id": "inhaber",
   "/steuerberatung": "inhaber",
   "/sv-meldeportal": "lohn",
+  "/teilen": "belege:bearbeiten kontakte:bearbeiten",
   "/textbausteine": "kontakte",
   "/ueberweisungen": "zahlungen",
   "/ueberweisungen/bank": "zahlungen",
@@ -158,6 +166,9 @@ export function bereichDerSeite(pathname: string): string | undefined {
   return seite && SEITEN[seite];
 }
 
+/** Intern, auch für eine Steuerberatung mit Rechten; mit ihr spricht die Firma im Austausch */
+const INTERN: readonly string[] = ["/aufgaben", "/benachrichtigungen"];
+
 /** Links des Betreibers sieht jeder Zugang */
 const BETREIBER_SEITE = /^\/seiten\/betreiber-[1-9]\d*$/;
 
@@ -168,6 +179,7 @@ const BETREIBER_SEITE = /^\/seiten\/betreiber-[1-9]\d*$/;
 export function seitenAnsicht(konto: SeitenKonto, pathname: string): Freigabe | null {
   if (konto.role === "vertrieb") return siehtSeite(konto.role, pathname) ? { ansicht: konto.role, nurLesen: false } : null;
   if (konto.role === "mitarbeiter" && BETREIBER_SEITE.test(pathname)) return { ansicht: konto.role, nurLesen: false };
+  if (konto.role === "steuerberatung" && INTERN.includes(seiteZu(pathname) ?? "")) return null;
   const frei = freigeben(konto, steuerberatungSieht(pathname) ? "lesen" : "inhaber", bereichDerSeite(pathname), "lesen");
   const bearbeitet = BEARBEITEN[seiteZu(pathname) ?? ""];
   if (!frei || !bearbeitet || konto.role === "inhaber" || reicht(wirksameRechte(konto.role, konto.rechte ?? {}), bearbeitet, "bearbeiten")) return frei;

@@ -4,6 +4,7 @@ import { withActor } from "../../db/actor.ts";
 import { db, type Db, schema, type Tx } from "../../db/index.ts";
 import { dauereinnahmen } from "../../db/openbuch/belege.ts";
 import { belegKontakte, kontaktangaben } from "../../db/openbuch/kontakte.ts";
+import { aufgaben } from "../../db/openbuch/kontaktpflege.ts";
 import { ContactError } from "./contact-feldpruefung.ts";
 
 /*
@@ -21,6 +22,7 @@ export const CONTACT_REFERENCES: { label: string; columns: PgColumn[] }[] = [
   { label: "wiederkehrende Rechnungen", columns: [schema.recurringInvoices.contactId] },
   { label: "SEPA-Mandate", columns: [schema.sepaMandates.contactId] },
   { label: "Unterlagen", columns: [schema.contactFiles.contactId] },
+  { label: "Aufgaben", columns: [aufgaben.contactId] },
   { label: "Belege", columns: [schema.documents.supplierContactId] },
   { label: "Dauerbelege", columns: [schema.recurringDocuments.supplierContactId] },
   { label: "wiederkehrende Einnahmen", columns: [dauereinnahmen.kontaktId] },

@@ -230,6 +230,20 @@ export async function ueberweisungenJeBeleg(belege: readonly Belegziel[], q: Db 
   );
 }
 
+/** Der Stand der Überweisungen, auch der erst am Beleg erkennbare: Ob eine Zuordnung über denselben Betrag eine erledigt, zeigt der Blick auf alle zum Beleg */
+export async function mitStandAmBeleg(posten: readonly UeberweisungPosten[]): Promise<UeberweisungPosten[]> {
+  const belege = [...new Set(posten.filter((p) => p.stand === "erzeugt").flatMap((p) => p.documentId ?? []))].map((id) => ({ id, iban: null }));
+  const erledigt = new Map([...(await ueberweisungenJeBeleg(belege)).values()].flat().map((p) => [p.endToEndId, p]));
+  return posten.map((p) => erledigt.get(p.endToEndId) ?? p);
+}
+
+/** Überweisungen zu diesen Referenzen, ohne Lohn (Zeitleiste am Kontakt) */
+export async function ueberweisungenZu(referenzen: readonly string[]): Promise<Map<string, UeberweisungPosten>> {
+  if (referenzen.length === 0) return new Map();
+  const posten = await mitStandAmBeleg(await ueberweisungPosten(sql`u.end_to_end_id in ${[...referenzen]} and u.art <> 'lohn'`));
+  return new Map(posten.map((p) => [p.endToEndId, p]));
+}
+
 export interface UeberwiesenerLohn {
   betrag: Cents;
   /** Die Überweisung gehört zu dieser Abrechnung, nicht zu einer stornierten derselben Person für denselben Monat */

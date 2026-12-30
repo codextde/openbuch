@@ -18,10 +18,12 @@ interface ManagedTag {
   id: string;
   name: string;
   uses: number;
+  /** Notizen, Aufgaben, Unterlagen und Belege in den Zeitleisten */
+  eintraege?: number;
 }
 
-/** „1 Kontakt“, „3 Kontakte“; später zählen Belege, Rechnungen und Angebote mit, dann heißt es „Zuordnungen“ */
 const usesText = (uses: number) => (uses === 1 ? "1 Kontakt" : `${uses} Kontakte`);
+const eintraegeText = (n: number) => (n === 1 ? "1 Eintrag in der Zeitleiste" : `${n} Einträge in der Zeitleiste`);
 
 type Action = ReturnType<typeof useAction>;
 
@@ -37,8 +39,8 @@ export function TagsCard({ tags }: { tags: ManagedTag[] }) {
     <section className="card stack" aria-labelledby="tags-heading">
       <h2 id="tags-heading">Tags</h2>
       <p className="small muted" style={{ margin: 0 }}>
-        Tags ordnen deine Kontakte, etwa nach Branche, Region oder Messe, und lassen die Liste danach filtern. Du vergibst sie im Kontakt; ein neuer Tag
-        entsteht dort beim Speichern. Ausgewertet werden sie nicht, dafür gibt es Kostenstellen.
+        Tags ordnen Kontakte, Belege, Notizen und Aufgaben, etwa nach Branche, Region oder Messe, und lassen danach filtern. Du vergibst sie am Eintrag; ein
+        neuer Tag entsteht dort beim Speichern. Ausgewertet werden sie nicht, dafür gibt es Kostenstellen.
       </p>
       {tags.length === 0 ? (
         <p className="small muted" style={{ margin: 0 }}>
@@ -150,6 +152,7 @@ function TagRowItem({ tag, others, busy, run, setNotice }: { tag: ManagedTag; ot
               {usesText(tag.uses)}
             </Link>
           )}
+          {!!tag.eintraege && ` · ${eintraegeText(tag.eintraege)}`}
         </div>
       </div>
       <div className="actions">
@@ -175,6 +178,7 @@ function TagRowItem({ tag, others, busy, run, setNotice }: { tag: ManagedTag; ot
           {tag.uses === 0
             ? "Der Tag ist keinem Kontakt zugeordnet."
             : `${usesText(tag.uses)} ${tag.uses === 1 ? "verliert" : "verlieren"} den Tag. Die Kontakte selbst bleiben, wie sie sind.`}
+          {!!tag.eintraege && ` Der Tag verschwindet auch von ${tag.eintraege === 1 ? "einem Eintrag" : `${tag.eintraege} Einträgen`} der Zeitleiste.`}
         </p>
       </ConfirmDialog>
       {merging && <MergeDialog tag={tag} others={others} onClose={() => setMerging(false)} melden={setNotice} />}

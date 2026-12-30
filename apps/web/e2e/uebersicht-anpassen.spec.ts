@@ -12,7 +12,7 @@ import { angemeldet, anmelden, inhaberEinladen, zugangAnlegen, zugangEntfernen }
 test.use(ANONYMOUS);
 
 const ZWEITE = { name: "Karla Karten", email: "karla.karten@example.com", password: "karla-passwort-e2e" };
-const AB_WERK = ["Zu erledigen", "Geschäftsentwicklung", "Kennzahlen", "Konten", "Offene Arbeit", "Letzte Voranmeldungen", "Letzte Rechnungen"];
+const AB_WERK = ["Zu erledigen", "Geschäftsentwicklung", "Kennzahlen", "Aufgaben", "Konten", "Offene Arbeit", "Letzte Voranmeldungen", "Letzte Rechnungen"];
 const OHNE_KENNZAHLEN = AB_WERK.filter((name) => name !== "Kennzahlen");
 const GEORDNET = [...OHNE_KENNZAHLEN.slice(0, -2), "Letzte Rechnungen", "Letzte Voranmeldungen", "Kennzahlen"];
 
@@ -48,11 +48,11 @@ test("Karten ordnen und ausblenden: gilt nur für diesen Zugang, auch nach dem A
     await expect(haken).not.toBeChecked();
     await page.keyboard.press("Tab");
     await page.keyboard.press("Tab");
-    // Der Fokus wandert mit der Karte, vier Schritte bis ans Ende
-    for (const stelle of [3, 4, 5, 6]) {
+    // Der Fokus wandert mit der Karte, fünf Schritte bis ans Ende
+    for (const stelle of [3, 4, 5, 6, 7]) {
       await expect(fenster(page).getByRole("button", { name: "Kennzahlen nach unten" })).toBeFocused();
       await page.keyboard.press("Enter");
-      await expect(fenster(page).getByText(`Kennzahlen: jetzt an Stelle ${stelle} von 6`)).toBeAttached();
+      await expect(fenster(page).getByText(`Kennzahlen: jetzt an Stelle ${stelle} von 7`)).toBeAttached();
     }
     // Am Rand fehlt der Pfeil nach unten, der Fokus geht an den anderen
     await expect(fenster(page).getByRole("button", { name: "Kennzahlen nach oben" })).toBeFocused();
