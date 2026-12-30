@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { type Browser, chromium, expect, type Page, type Route, test } from "@playwright/test";
 import { SESSION } from "./daten.ts";
 import { HANDY, kopfUnterkante, LAPTOP, sichtbar, ziehen, zumEnde } from "./kopfzeile.ts";
+import { mitKlassischerLeiste } from "./scrollleiste.ts";
 import { abgearbeitet, bilder, gehe, warteAufHydrierung } from "./warten.ts";
 import { bezeichnungFeld } from "./positionen.ts";
 
@@ -238,7 +239,7 @@ test("Laptop: angeheftete Vorschau fährt auf Zuruf herein und hinaus, beim Lade
 
 test("Scrollleiste, die Platz braucht (Windows, Linux): Überblendung reicht bis zum Rand, die Seite dahinter springt nicht", async () => {
   // Playwright blendet Scrollleisten sonst aus; ein eigener Browser, weil sich das je Test nicht umstellen lässt
-  const browser = await chromium.launch({ ignoreDefaultArgs: ["--hide-scrollbars"] });
+  const browser = await chromium.launch(mitKlassischerLeiste(test.info().project.use.launchOptions));
   const page = await editor(browser, LAPTOP);
   // Die Leiste der App selbst braucht Platz (klassische Breite am Fensterrand, styles.css am Anfang); früher
   // simulierte ::-webkit-scrollbar eine breite, aber Chromium ignoriert die Pseudoelemente, sobald

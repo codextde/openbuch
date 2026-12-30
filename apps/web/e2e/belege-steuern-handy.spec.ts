@@ -20,7 +20,7 @@ import { type Durchlauf, databaseUrlFuer } from "./durchlaeufe.ts";
 import { axeVerstoesse, belegLoeschen, durchlaufSeite, weitereAngabenOeffnen } from "./einrichtung.ts";
 import { kategorieName, waehleKategorie } from "./kategorie.ts";
 import { HANDY } from "./kopfzeile.ts";
-import { gehe, warteAufHydrierung } from "./warten.ts";
+import { belegGespeichert, gehe, warteAufHydrierung } from "./warten.ts";
 
 /*
  * Abschnitt von belege-steuern: die Positionen eines Belegs am Handy (#1975, DESIGN.md, Positionen eines Belegs). Jede
@@ -77,7 +77,7 @@ async function axeHellUndDunkel(zustand: string, vorher?: () => Promise<void>): 
 }
 
 async function speichern(): Promise<void> {
-  const gespeichert = page.waitForResponse((r) => r.url().includes("/_serverFn/") && r.request().method() === "POST");
+  const gespeichert = belegGespeichert(page);
   await page.getByRole("button", { name: "Speichern" }).click();
   expect((await gespeichert).ok()).toBe(true);
   await expect(page.getByRole("button", { name: "Speichern" })).toBeDisabled();
@@ -381,7 +381,7 @@ test("Handy: Privatanteil nach Fläche über ⋯ im Blatt, am Knopf mit Entnahme
   await blattFertig(handy);
   // 81,63 % von 1.150,00 € sind 938,75 €
   await expect(positionKnopf(handy, 1)).toContainText(/davon privat nach Fläche 81,63\s%.*938,75\s€/);
-  const gespeichert = handy.waitForResponse((r) => r.url().includes("/_serverFn/") && r.request().method() === "POST");
+  const gespeichert = belegGespeichert(handy);
   await handy.locator(".action-bar").getByRole("button", { name: "Speichern" }).click();
   expect((await gespeichert).ok()).toBe(true);
   // Wieder geöffnet: Knopf und Blatt mit den Flächen

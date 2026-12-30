@@ -24,7 +24,7 @@ import { eingabeNachAktion, fokusNachFehlschlag, gesperrtBisNeuGeladen, kurzNach
 import { waehleKategorie } from "./kategorie.ts";
 import { LAPTOP, sichtbar } from "./kopfzeile.ts";
 import { pickTaxRate } from "./pick-tax-rate.ts";
-import { gehe, mitServerAufrufen, warteAufHydrierung, warteAufSeite } from "./warten.ts";
+import { belegGespeichert, gehe, mitServerAufrufen, warteAufHydrierung, warteAufSeite } from "./warten.ts";
 
 /**
  * Abschnitt von belege-steuern (#1742) mit eigenem Server und eigener Datenbank, parallel zu den anderen Abschnitten:
@@ -191,7 +191,7 @@ test("Beleg mit § 13b: Steuer selbst berechnet, gezahlt wird netto", async ({ b
   await expect(steuer13b()).toHaveText(/^14,00\s€$/);
   await umsatzsteuerWaehlen(page, "drittland");
   await expect(steuerLautBeleg(page, "7")).toHaveCount(0);
-  const gespeichert = page.waitForResponse((r) => r.url().includes("/_serverFn/") && r.request().method() === "POST");
+  const gespeichert = belegGespeichert(page);
   await page.getByRole("button", { name: "Speichern", exact: true }).click();
   expect((await gespeichert).ok()).toBe(true);
   await expect(page.getByRole("button", { name: "Speichern", exact: true })).toBeDisabled();
@@ -212,7 +212,7 @@ test("Beleg mit § 13b: Steuer selbst berechnet, gezahlt wird netto", async ({ b
   await expect(steuer13b()).toHaveText(/^14,00\s€$/);
   // Die Korrektur ist ungespeichert, damit auch „Buchen“ sie zuerst persistiert.
   await expect(page.getByRole("button", { name: "Speichern", exact: true })).toBeEnabled();
-  const korrigiert = page.waitForResponse((r) => r.url().includes("/_serverFn/") && r.request().method() === "POST");
+  const korrigiert = belegGespeichert(page);
   await page.getByRole("button", { name: "Speichern", exact: true }).click();
   expect((await korrigiert).ok()).toBe(true);
   await expect(page.getByRole("button", { name: "Speichern", exact: true })).toBeDisabled();
@@ -260,7 +260,7 @@ async function alteAbrechnung(browser: Browser, eingeben: () => Promise<void>, m
   await eingeben();
   const speichern = page.getByRole("button", { name: "Speichern", exact: true });
   const speichernUndWarten = async () => {
-    const antwort = page.waitForResponse((r) => r.url().includes("/_serverFn/") && r.request().method() === "POST");
+    const antwort = belegGespeichert(page);
     await speichern.click();
     expect((await antwort).ok()).toBe(true);
     await expect(speichern).toBeDisabled();
@@ -481,7 +481,7 @@ test("Beleg prüfen: Der Hinweis „Vor dem Buchen“ bleibt bei Änderungen ste
   await expect(hinweis).toContainText("Stand der letzten Speicherung.");
   // Nach dem Speichern gilt er wieder für den Beleg, wie er jetzt ist
   await page.getByLabel("Lieferant", { exact: true }).fill("Druckhaus Elbe GmbH");
-  const gespeichert = page.waitForResponse((r) => r.url().includes("/_serverFn/") && r.request().method() === "POST");
+  const gespeichert = belegGespeichert(page);
   await page.getByRole("button", { name: "Speichern", exact: true }).click();
   expect((await gespeichert).ok()).toBe(true);
   await expect(hinweis).not.toContainText("Lieferant fehlt");
@@ -540,7 +540,7 @@ test("Beleg prüfen: Ein Fehler des Servers zu einem Feld in „Steuer und Währ
   await weitereAngabenOeffnen(page);
   await ustId.fill("FR1234");
   await umsatzsteuerWaehlen(page, "ig_erwerb");
-  const gespeichert = page.waitForResponse((r) => r.url().includes("/_serverFn/") && r.request().method() === "POST");
+  const gespeichert = belegGespeichert(page);
   await page.getByRole("button", { name: "Speichern", exact: true }).click();
   expect((await gespeichert).ok()).toBe(true);
   await expect(page.getByRole("button", { name: "Speichern", exact: true })).toBeDisabled();

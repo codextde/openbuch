@@ -11,7 +11,7 @@ import { belegLoeschen, bestaetigen, durchlaufSeite, ohneAxeVerstoesse, trefferl
 import { eingabeNachAktion, fokusNachFehlschlag, kurzNacheinanderSpeichern } from "./felder-sperre.ts";
 import { kategorieName, waehleKategorie } from "./kategorie.ts";
 import { optionList } from "./pick-option.ts";
-import { gehe, mitServerAufrufen, warteAufHydrierung } from "./warten.ts";
+import { belegGespeichert, gehe, mitServerAufrufen, warteAufHydrierung } from "./warten.ts";
 
 /**
  * Abschnitt von belege-steuern (#1742) mit eigenem Server und eigener Datenbank, abgespalten aus belege-steuern-belege,
@@ -239,7 +239,7 @@ test("Beleg prüfen: Die Wahl der Kategorie schlägt die Privatanteil-Vorgabe vo
     await expect(privatBetrag).toHaveAttribute("aria-invalid", "true");
     await expect(privatBetrag).toHaveAccessibleDescription(/unter 34,99\s€ brutto/);
     await privatBetrag.fill("15,00");
-    const gespeichert = page.waitForResponse((r) => r.url().includes("/_serverFn/") && r.request().method() === "POST");
+    const gespeichert = belegGespeichert(page);
     await page.getByRole("button", { name: "Speichern" }).click();
     expect((await gespeichert).ok()).toBe(true);
     await page.reload();
@@ -387,7 +387,7 @@ test("Beleg prüfen: Privatanteil nach Fläche über ⋯ nur bei Räumen, gespei
   await expect(ganze).not.toHaveAttribute("aria-invalid", "true");
   await expect(karte.locator(".field-error")).toHaveCount(0);
   await ganze.fill("80,42");
-  const gespeichert = page.waitForResponse((r) => r.url().includes("/_serverFn/") && r.request().method() === "POST");
+  const gespeichert = belegGespeichert(page);
   await page.getByRole("button", { name: "Speichern" }).click();
   expect((await gespeichert).ok()).toBe(true);
   // Wieder geöffnet steht die Zeile nach Fläche da, nicht „als Betrag“ (#2623)
