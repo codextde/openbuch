@@ -9,6 +9,7 @@ const seen = vi.hoisted(() => ({ preview: undefined as unknown }));
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => ({}), useRouter: () => ({}), Link: () => null }));
 vi.mock("../../../openbuch/positionen/ArtikelAnPosition.tsx", () => ({ useArtikelAnPosition: () => ({ aktionen: () => [], dialoge: null }) }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: () => () => {} }));
+vi.mock("../../../openbuch/verlauf/VerlaufBlatt.tsx", () => ({ VerlaufBlatt: () => null }));
 vi.mock("../../../server/functions/delivery-notes.ts", () => ({
   saveFreeDeliveryNote: vi.fn(),
   removeDeliveryNote: vi.fn(),

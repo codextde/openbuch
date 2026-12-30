@@ -41,11 +41,14 @@ import { getZahlungshinweise } from "../../server/functions/beleg-zahlung.ts";
 import { getExpiringQuotes } from "../../server/functions/quotes.ts";
 import { getSicherheitsmeldungen } from "../../server/functions/sicherheitsmeldungen.ts";
 import { getLaufendeVoranmeldung, getOverviewCards } from "../../server/functions/uebersicht.ts";
+import { getFreiesGeld } from "../../server/functions/toepfe.ts";
 import { getOverview } from "../../server/functions/vat.ts";
 import { getErinnerungenAnzahl } from "../../server/functions/zahlungserinnerung.ts";
 import { Zahlungshinweise } from "../../components/Zahlungshinweise.tsx";
 import { einrichtungsAufgaben } from "../../lib/einrichtung.ts";
 import { offeneAfaText } from "../../lib/offene-afa.ts";
+import { AufgabenKarte } from "../../openbuch/aufgaben/AufgabenKarte.tsx";
+import { holeAufgabenKarte } from "../../server/functions/kontaktpflege.ts";
 import { Sicherheitsmeldungen } from "../../openbuch/zahlungen/Sicherheitsmeldungen.tsx";
 import { ermutigung, gruss } from "../../lib/begruessung.ts";
 import { useBereichAktiv } from "../../lib/use-bereich.ts";
@@ -54,22 +57,53 @@ import styles from "../../styles/uebersicht.css?url";
 
 export const Route = createFileRoute("/_app/")({
   loader: async () => {
-    const [vat, invoices, backup, mindestbestand, angebote, dauerbelegPreise, karten, erinnerungen, austausch, laufend, zahlungshinweise, sicherheit] =
-      await Promise.all([
-        getOverview(),
-        getInvoiceSummary(),
-        getBackupStatus(),
-        getMindestbestandWarnung(),
-        getExpiringQuotes(),
-        getDauerbelegPreise(),
-        getOverviewCards(),
-        getErinnerungenAnzahl(),
-        getAustauschStand(),
-        getLaufendeVoranmeldung(),
-        getZahlungshinweise(),
-        getSicherheitsmeldungen(),
-      ]);
-    return { ...vat, invoices, backup, mindestbestand, angebote, dauerbelegPreise, karten, erinnerungen, austausch, laufend, zahlungshinweise, sicherheit };
+    const [
+      vat,
+      invoices,
+      backup,
+      mindestbestand,
+      angebote,
+      dauerbelegPreise,
+      karten,
+      erinnerungen,
+      austausch,
+      laufend,
+      zahlungshinweise,
+      aufgaben,
+      sicherheit,
+      frei,
+    ] = await Promise.all([
+      getOverview(),
+      getInvoiceSummary(),
+      getBackupStatus(),
+      getMindestbestandWarnung(),
+      getExpiringQuotes(),
+      getDauerbelegPreise(),
+      getOverviewCards(),
+      getErinnerungenAnzahl(),
+      getAustauschStand(),
+      getLaufendeVoranmeldung(),
+      getZahlungshinweise(),
+      holeAufgabenKarte({ data: { stand: "offen" } }),
+      getSicherheitsmeldungen(),
+      getFreiesGeld(),
+    ]);
+    return {
+      ...vat,
+      invoices,
+      backup,
+      mindestbestand,
+      angebote,
+      dauerbelegPreise,
+      karten,
+      erinnerungen,
+      austausch,
+      laufend,
+      zahlungshinweise,
+      aufgaben,
+      sicherheit,
+      frei,
+    };
   },
   head: () => ({ meta: [{ title: tabTitel("Übersicht") }], links: [diagramm, styles].map((href) => ({ rel: "stylesheet", href })) }),
   component: OverviewPage,
@@ -286,7 +320,10 @@ function OverviewPage() {
   const inhalt: KartenInhalt = {
     geschaeftsentwicklung: leer ? null : <Geschaeftsentwicklung gespeichert={data.karten.find(({ id }) => id === "geschaeftsentwicklung")?.ansicht ?? "bwa"} />,
     kennzahlen: leer ? null : <UebersichtKennzahlen data={data} stand={stand} mitKonto={!kontenSichtbar} />,
-    konten: ohneKonten(data.invoices) ? null : <KontenKarte bank={data.invoices.bank} kasse={data.invoices.kasse} abrufbar={data.invoices.abrufbar} />,
+    aufgaben: <AufgabenKarte stand={data.aufgaben} />,
+    konten: ohneKonten(data.invoices) ? null : (
+      <KontenKarte bank={data.invoices.bank} kasse={data.invoices.kasse} abrufbar={data.invoices.abrufbar} frei={data.frei} />
+    ),
     arbeit: nichtsOffen(data.invoices.arbeit, angebote) ? null : <OffeneArbeitKarte arbeit={data.invoices.arbeit} angebote={angebote} mahnwesen={mahnwesen} />,
     voranmeldungen: vatRequired || data.recent.length > 0 ? <LetzteVoranmeldungen data={data} elsterHinweise={elsterHinweise} laufend={data.laufend} /> : null,
     rechnungen: <LetzteRechnungen recent={data.invoices.recent} schreiben={schreiben} />,

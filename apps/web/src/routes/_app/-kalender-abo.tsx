@@ -22,6 +22,8 @@ export function useKalenderAbo({ abo, aboStatus }: AboDaten) {
   const reactivate = useServerFn(reactivateFristenAbo);
   const { busy, notice, run } = useAction();
   const [url, setUrl] = useState<string | null>(null);
+  /** Schaltet am Link die Aufgaben dazu */
+  const [zusatz, setZusatz] = useState("");
   const [dialogOffen, setDialogOffen] = useState(false);
   const [rueckfrage, setRueckfrage] = useState<Rueckfrage | null>(null);
   // Nach „Abo beenden“ schließen Rückfrage und Dialog; der Fokus geht an den Knopf im Seitenkopf statt an <body>
@@ -29,8 +31,9 @@ export function useKalenderAbo({ abo, aboStatus }: AboDaten) {
 
   const erzeugen = () =>
     void run(async () => {
-      const { token } = await create();
+      const { token, aufgaben } = await create();
       setUrl(`${window.location.origin}/api/fristen/kalender?token=${token}`);
+      setZusatz(aufgaben);
       await router.invalidate();
     });
   const beenden = () =>
@@ -60,6 +63,7 @@ export function useKalenderAbo({ abo, aboStatus }: AboDaten) {
     busy,
     notice,
     url,
+    zusatz,
     dialogOffen,
     oeffnen,
     schliessen: () => setDialogOffen(false),
@@ -134,7 +138,7 @@ export function KalenderAboDialog({ kalender }: { kalender: KalenderAbo }) {
     <>
       <FormDialog open={dialogOffen} title="Erinnerungen im Kalender" onClose={schliessen}>
         <form method="dialog" noValidate className="kalender-abo">
-          {url ? <NeuerLink key={url} url={url} kalender={kalender} /> : <Verwalten kalender={kalender} />}
+          {url ? <NeuerLink key={url} link={url} kalender={kalender} /> : <Verwalten kalender={kalender} />}
         </form>
       </FormDialog>
       <Rueckfragen kalender={kalender} />
@@ -142,7 +146,9 @@ export function KalenderAboDialog({ kalender }: { kalender: KalenderAbo }) {
   );
 }
 
-function NeuerLink({ url, kalender: { notice } }: { url: string; kalender: KalenderAbo }) {
+function NeuerLink({ link, kalender: { notice, zusatz } }: { link: string; kalender: KalenderAbo }) {
+  const [mitAufgaben, setMitAufgaben] = useState(false);
+  const url = mitAufgaben ? `${link}&aufgaben=${zusatz}` : link;
   const [copied, setCopied] = useState<boolean | null>(null);
   const feld = useRef<HTMLInputElement>(null);
   // Der Link ersetzt den Inhalt des offenen Dialogs samt dem Knopf, der den Fokus hatte
@@ -161,9 +167,20 @@ function NeuerLink({ url, kalender: { notice } }: { url: string; kalender: Kalen
       >
         {(control) => <input {...control} ref={feld} className="mono" spellCheck={false} readOnly value={url} onFocus={(e) => e.currentTarget.select()} />}
       </Field>
+      <label className="checkbox">
+        <input
+          type="checkbox"
+          checked={mitAufgaben}
+          onChange={(e) => {
+            setMitAufgaben(e.target.checked);
+            setCopied(null);
+          }}
+        />
+        Meine Aufgaben mit Datum auch zeigen
+      </label>
       <div className="banner">
         <Icon name="alert" />
-        <span>Nur jetzt sichtbar. Wer den Link hat, sieht deine Fristen.</span>
+        <span>Nur jetzt sichtbar. Wer den Link hat, sieht deine Fristen{mitAufgaben && " und Aufgaben"}.</span>
       </div>
       <NoticeBanner notice={notice} />
       <div className="actions">

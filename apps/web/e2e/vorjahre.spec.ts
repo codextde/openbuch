@@ -284,10 +284,10 @@ test("Beginn der Fristen: erste Voranmeldung und Jahreserklärung aus Haben blen
 });
 
 /*
- * Konten (#2106): Im Einzelunternehmen trägt die Saldenliste nichts aus dem Vorjahr vor. Die Kacheln heißen deshalb nach
- * dem Konto statt „Offene Forderungen“ und „Offene Verbindlichkeiten“ und verweisen auf die offenen Posten von heute.
+ * Konten (#2106): Auch bei der EÜR steht auf 1400 und 1600, was aus Vorjahren offen ist, gerechnet statt gebucht. Die Kacheln
+ * heißen nach dem Konto und nennen die offenen Posten von heute nur, wo sie abweichen.
  */
-test("Konten: Forderungen und Verbindlichkeiten heißen nach dem Konto und verweisen auf die offenen Posten", async () => {
+test("Konten: Forderungen und Verbindlichkeiten zeigen, was aus Vorjahren offen ist", async () => {
   await page.setViewportSize(BREITEN.desktop);
   await page.emulateMedia({ colorScheme: "light" });
   await gehe(page, `/konten?jahr=${JAHR}`);
@@ -296,11 +296,11 @@ test("Konten: Forderungen und Verbindlichkeiten heißen nach dem Konto und verwe
   await expect(kennzahlen.locator(".kpi-label").getByText(/^Offene /)).toHaveCount(0);
 
   // Im laufenden Jahr ist nichts auf 1400 und 1600 gebucht; offen sind die Rechnungen und der Beleg aus früheren Jahren
-  await expect(karte("Forderungen (1400)")).toContainText("Saldo ohne Vortrag aus dem Vorjahr");
-  await expect(karte("Forderungen (1400)").getByRole("link", { name: /^heute offen: 357,00\s€$/ })).toBeVisible();
-  const verweis = karte("Verbindlichkeiten (1600)").getByRole("link", { name: new RegExp(`^heute offen: ${BELEG.brutto}\\s€$`) });
-  await expect(karte("Verbindlichkeiten (1600)")).toContainText("Saldo ohne Vortrag aus dem Vorjahr");
-  await verweis.click();
+  await expect(karte("Forderungen (1400)")).toContainText(/357,00\s€/);
+  await expect(karte("Forderungen (1400)")).toContainText("Saldo mit Vortrag aus den Vorjahren");
+  await expect(karte("Verbindlichkeiten (1600)")).toContainText(new RegExp(`${BELEG.brutto}\\s€`));
+  await expect(kennzahlen.getByRole("link", { name: /^heute offen/ })).toHaveCount(0);
+  await gehe(page, "/auswertungen#payables");
   await expect(page).toHaveURL(/\/auswertungen#payables$/);
   await expect(verbindlichkeit(page)).toHaveCount(1);
 });

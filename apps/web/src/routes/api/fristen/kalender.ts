@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { checkCalendarToken, fristenToIcs, listFristen } from "../../../server/modules/finanzamt/index.ts";
+import { aufgabenFuerKalender } from "../../../server/modules/kontaktpflege/index.ts";
 import { env } from "../../../server/env.ts";
 import { today } from "../../../server/today.ts";
 
@@ -12,8 +13,11 @@ export const Route = createFileRoute("/api/fristen/kalender")({
     handlers: {
       GET: async ({ request }) => {
         const url = new URL(request.url);
-        if (!(await checkCalendarToken(url.searchParams.get("token") ?? ""))) return new Response("Nicht gefunden", { status: 404 });
-        const ics = fristenToIcs(await listFristen(today()), env().BETTER_AUTH_URL.replace(/\/$/, ""));
+        const token = url.searchParams.get("token") ?? "";
+        if (!(await checkCalendarToken(token))) return new Response("Nicht gefunden", { status: 404 });
+        const zusatz = url.searchParams.get("aufgaben");
+        const [fristen, aufgaben] = await Promise.all([listFristen(today()), zusatz ? aufgabenFuerKalender(token, zusatz) : []]);
+        const ics = fristenToIcs([...fristen, ...aufgaben], env().BETTER_AUTH_URL.replace(/\/$/, ""));
         return new Response(ics, {
           headers: {
             "Content-Type": "text/calendar; charset=utf-8",

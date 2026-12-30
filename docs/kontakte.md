@@ -44,6 +44,10 @@ Die Liste steht nach Name; ein Klick auf einen Spaltenkopf sortiert nach ihm, ei
 
     IBAN und SEPA-Lastschrift
 
+- :material-timeline-clock-outline:{ .lg .middle } **[Verlauf am Kontakt](kontakte-verlauf.md)**
+
+    Belege, Zahlungen, E-Mails, Aufgaben
+
 - :material-book-edit-outline:{ .lg .middle } **[Notizen und Unterlagen](kontakte-notizen.md)**
 
     Absprachen und Verträge
@@ -76,6 +80,8 @@ Tags ordnen deine Kontakte nach dem, was dir wichtig ist, etwa „Stammkunde“,
 - **Filtern:** **Alle Tags** über der Liste bietet die Tags, die Kontakte tragen. Mit mehreren gewählten zeigt die Liste jeden Kontakt, der einen davon trägt.
 - **Verwalten:** Unter **Einstellungen › Stammdaten › Tags** benennst du Tags um, führst zwei zusammen, die dasselbe meinen, oder löschst einen. Die Rückfrage nennt, wie vielen Kontakten er zugeordnet ist.
 - **Mitbringen:** Beim Umzug aus [sevDesk](sevdesk-weiteres.md#tags-kontaktfelder-und-verlauf) und [FastBill](fastbill.md#kunden) kommen die Tags der Kontakte mit, im [CSV-Import](csv-import-kontakte.md#kontakte) aus der Spalte „Tags“.
+
+Dieselben Tags nehmen Belege, ausgehende Dokumente, Notizen, Aufgaben und Unterlagen; im [Verlauf](kontakte-verlauf.md#filtern) filterst du danach.
 
 Tags gehören nicht zu den Versionen des Kontakts (siehe [Versionen](kontakte-felder.md#versionen)): Eine alte Version zeigt nicht, welche Tags damals galten.
 

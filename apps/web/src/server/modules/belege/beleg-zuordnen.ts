@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { schema, type Tx } from "../../db/index.ts";
-import { allocateIn } from "../bank/index.ts";
+import { allocateIn, bucheGebuehrenbelegIn } from "../bank/index.ts";
 import { gbrPartnerNumberSchema } from "../stammdaten/index.ts";
 import { bookDocumentIn } from "./beleg-buchen.ts";
 import type { BelegBuchenOptionen } from "./beleg-gesellschafter.ts";
@@ -67,8 +67,11 @@ export const belegMitUmsatzSchema = z.object({
 /** Seite des Belegs: den gezeigten Stand buchen und dem gewählten Umsatz zuordnen (#3876) */
 export async function bookDocumentWithTransaction(actor: string, input: z.infer<typeof belegMitUmsatzSchema>): Promise<void> {
   const { id, transactionId, version, gbrPartnerNumber } = input;
-  await withActor(actor, (tx) =>
-    bucheUndOrdneZuIn(
+  await withActor(actor, async (tx) => {
+    // Rechnung über die Gebühren eines Monats: gehört zu allen seinen Zeilen, nicht zu der einen
+    const gebuehrenbeleg = await bucheGebuehrenbelegIn(tx, { documentId: id, transactionId }, () => bookDocumentIn(tx, id, { version }));
+    if (gebuehrenbeleg) return;
+    await bucheUndOrdneZuIn(
       tx,
       { documentId: id, transactionId },
       {
@@ -81,6 +84,6 @@ export async function bookDocumentWithTransaction(actor: string, input: z.infer<
           if (doc.currency !== "EUR") throw new DocumentError("Belege in Fremdwährung ordnest du nach dem Buchen im Bankabgleich zu.");
         },
       },
-    ),
-  );
+    );
+  });
 }

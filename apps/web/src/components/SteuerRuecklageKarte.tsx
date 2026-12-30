@@ -15,6 +15,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { formatDate, formatZeitraumAbJahresanfang } from "../lib/format.ts";
 import { darf, siehtSeite } from "../lib/rollen.ts";
+import { useRecht } from "../openbuch/rechte/use-recht.tsx";
 import { ergebnisText, ergebnisZusatz, type RuecklageSpeichern, useRuecklageSpeichern } from "../lib/use-ruecklage-speichern.ts";
 import { useSubmitCheck } from "../lib/use-submit-check.ts";
 import { saveRuecklageSatz } from "../server/functions/liquiditaet.ts";
@@ -35,12 +36,19 @@ const ANRECHNUNG =
  */
 export function SteuerRuecklageKarte({ bericht, heute, rolle }: { bericht: SteuerRuecklageBericht; heute: string; rolle: string }) {
   const { jahr, satz, ergebnis } = bericht;
+  const toepfe = useRecht("bank", "lesen") && siehtSeite(rolle, "/bank/toepfe");
   return (
     <section className="card" aria-labelledby="liq-ruecklage-titel">
       <h2 id="liq-ruecklage-titel">Steuer-Rücklage {jahr}</h2>
       <p className="small muted" style={{ margin: 0, maxWidth: 760 }}>
         Die Schätzung umfasst deinen Anteil vom Gewinn und die offene {bericht.gewerbe && typeof bericht.gewerbe === "object" && "Gewerbe- und "}Umsatzsteuer.
         Gezahlte Vorauszahlungen sind abgezogen. Haben berechnet die Einkommensteuer nicht und bucht hier nichts.
+        {toepfe && (
+          <>
+            {" "}
+            Von jeder Einnahme gleich etwas beiseitelegen: <Link to="/bank/toepfe">Töpfe</Link>
+          </>
+        )}
       </p>
       {ergebnis && satz !== null && (
         <>

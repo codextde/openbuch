@@ -35,7 +35,7 @@ In [E-Mails](kundenportal.md#links) mit `{kundenlink}` steht der Weg zum Bezahle
 
 ## Nach der Zahlung
 
-Der Kunde sieht sofort, dass bezahlt ist. Gebucht wird, wenn der Umsatz über den [Abruf von Stripe oder PayPal](bank-verbindungen-api.md) da ist; dafür verbindest du dasselbe Konto auch bei den Konten. OpenBuch ordnet die Zahlung der Rechnung zu, bucht Skonto aus, und die Gebühr kommt als eigener Umsatz. Umsätze von Mollie ruft OpenBuch nicht ab: Dort ordnest du die Auszahlung auf dem Bankkonto zu.
+Der Kunde sieht sofort, dass bezahlt ist. Gebucht wird, wenn der Umsatz über den [Abruf von Stripe, PayPal oder Mollie](bank-verbindungen-api.md) da ist; dafür verbindest du dasselbe Konto auch bei den Konten. OpenBuch ordnet die Zahlung der Rechnung zu, bucht Skonto aus, und die Gebühr kommt als eigener Umsatz. Bei Mollie braucht der Abruf einen [eigenen Zugang](bank-mollie-sumup-gocardless.md#mollie).
 
 Bis dahin steht die Zahlung an der Rechnung auf **Eingegangen, noch nicht gebucht**. Der Kunde kann diesen Betrag nicht noch einmal bezahlen, nur weitere Raten, und die Rechnung lässt sich nicht mahnen. Lässt sich der Umsatz nicht buchen, etwa weil die Rechnung inzwischen überwiesen ist oder der Monat schon ans Finanzamt gemeldet, steht der Grund daneben, und OpenBuch versucht es stündlich wieder. Ordnest du ihn in der Bank selbst zu, merkt OpenBuch das, ebenso wenn auf der Rechnung entsprechend mehr Zahlungen liegen. Sonst sagst du es mit **als zugeordnet markieren**; gebucht wird dabei nichts.
 

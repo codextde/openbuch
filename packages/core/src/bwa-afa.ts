@@ -227,6 +227,7 @@ export function mitAnlagenverzeichnis(
   fahrzeuge: readonly BwaFahrzeugJahr[] = [],
 ): BwaEuerPosten[] {
   const gebucht = new Map(anlagen.filter((a) => a.gebucht).map((a) => [`${a.id}|${a.jahr}`, 0]));
+  const imPlan = new Set(anlagen.filter((a) => !a.gebucht).map((a) => `${a.id}|${a.jahr}`));
   const namen = new Map([...anlagen, ...fahrzeuge].map((a) => [a.id, a.name]));
   const beginn = new Map(anlagen.map((a) => [a.id, a]));
   const ergebnis: BwaEuerPosten[] = [];
@@ -245,9 +246,10 @@ export function mitAnlagenverzeichnis(
     const anlage = { id: p.quelle.sourceId, name: namen.get(p.quelle.sourceId) ?? "", ausPlan: false };
     const key = `${p.quelle.sourceId}|${afaJahr(p.datum, beginn.get(p.quelle.sourceId) ?? {})}`;
     const zeilen = { ...p.zeilen };
-    if (gebucht.has(key))
+    // Monatlich gebuchte AfA eines noch offenen Jahres (afa-monatlich.ts) steht schon im Plan
+    if (gebucht.has(key) || imPlan.has(key))
       for (const z of REGELMAESSIG) {
-        gebucht.set(key, gebucht.get(key)! + (zeilen[z] ?? 0));
+        if (gebucht.has(key)) gebucht.set(key, gebucht.get(key)! + (zeilen[z] ?? 0));
         delete zeilen[z];
       }
     ergebnis.push({ ...p, zeilen, quelle: { ...p.quelle, anlage } });

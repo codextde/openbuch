@@ -1,9 +1,10 @@
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { removeFiles } from "../../datei-entfernen.ts";
-import { gepruefteDateiAblegen, type HochgeladeneDatei, pdfOderBildPruefen } from "../../datei-pruefen.ts";
+import { gepruefteDateiAblegen, type HochgeladeneDatei } from "../../datei-pruefen.ts";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
+import { unterlagePruefen } from "../../office-dateien.ts";
 import { loadFile } from "../../storage.ts";
 
 /**
@@ -59,7 +60,7 @@ export function unterlagen({ tabelle: f, spalte, ort, fehler, sperren }: Ablage)
 
   async function add(actor: string, besitzerId: string, input: UnterlageEingabe, file: HochgeladeneDatei): Promise<string> {
     const values = unterlageSchema.parse(input);
-    const checked = pdfOderBildPruefen(file, { art: "Unterlage", typen: ["pdf", "jpeg", "png", "webp", "heic"], fehler });
+    const checked = unterlagePruefen(file, fehler);
     return withActor(actor, async (tx) => {
       await sperren(tx, besitzerId);
       const [same] = await tx

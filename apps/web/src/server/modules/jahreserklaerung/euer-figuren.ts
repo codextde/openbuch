@@ -100,9 +100,7 @@ export function aveuerAnlagen(assets: Awaited<ReturnType<typeof listAssets>>): A
       sonderAfa: a.year!.specialDepreciation,
       abgang: a.year!.disposal,
       buchwertEnde: a.year!.closing,
-      // Antrieb ist bei erfasster Privatnutzung und bei der AfA nach § 7 Abs. 2a EStG bekannt; sonst gilt das Kfz als Verbrenner
-      ...(a.kind === "kfz"
-        ? { elektro: a.method === "elektro" || (a.privateUse && a.privateUse.vehicle !== "fahrrad" ? a.privateUse.drive !== "verbrenner" : false) }
-        : {}),
+      // Ohne Angabe gilt das Kfz als Verbrenner
+      ...(a.kind === "kfz" ? { elektro: a.antrieb === "elektro" || a.antrieb === "hybrid" } : {}),
     }));
 }

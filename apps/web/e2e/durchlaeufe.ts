@@ -207,6 +207,10 @@ export const DURCHLAEUFE = {
   "one-stop-shop": 141,
   // Lohn aus der Abrechnung eines Lohnbüros: buchen, zahlen, korrigieren; der Lohn verschöbe die Zahlen der übrigen Durchläufe
   lohnbuero: 148,
+  // SumUp und Qonto verbinden: ihre Umsätze verschöben die Zahlen von „mit-daten“; 160 gehört KONTO_APPS_PORT
+  "konto-apps": 161,
+  // AfA zurücknehmen und Anlagen stornieren: Die Anlage verschöbe Ergebnis und Hinweise von „mit-daten“
+  "anlagen-storno": 162,
 } as const;
 export type Durchlauf = keyof typeof DURCHLAEUFE;
 
@@ -334,8 +338,12 @@ export const MIT_DATEN_DATEIEN = [
   "mehrere-inhaber.spec.ts",
   "mein-zugang.spec.ts",
   "nav-einfahrbar.spec.ts",
+  "bankwechsel.spec.ts",
+  "toepfe.spec.ts",
+  "konten-listen.spec.ts",
   "offene-posten.spec.ts",
   "openbuch-belege.spec.ts",
+  "openbuch-verlauf.spec.ts",
   "openbuch-zugaenge.spec.ts",
   "planung.spec.ts",
   "planungen.spec.ts",
@@ -441,6 +449,9 @@ export const ETSY_PORT = PORT + 33;
 
 /** Nachgebaute Stripe-API in stripe-abruf.spec.ts (STRIPE_API_URL) */
 export const STRIPE_PORT = PORT + 41;
+
+/** Nachgebaute Schnittstellen von Qonto und SumUp in konto-apps.spec.ts (QONTO_API_URL, SUMUP_API_URL); sonst fragt sie niemand */
+export const KONTO_APPS_PORT = PORT + 160;
 
 /** Nachgebaute Zahlungsdienstleister für „Online bezahlen“ in kundenportal.spec.ts (STRIPE_API_URL) */
 export const ONLINE_ZAHLUNG_PORT = PORT + 112;

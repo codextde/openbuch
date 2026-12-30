@@ -19,6 +19,7 @@ import { type Db, db, schema, type Tx } from "../../db/index.ts";
 import { bankOpenAmountSql as openAmountSql, echterImport } from "../../db/bank-open.ts";
 import { today } from "../../today.ts";
 import { anfangsbestandEintragen, anfangsbestandMoeglich, anfangsbestandSchema, saldoAngaben } from "./dienstleister-saldo.ts";
+import { fruehereIbans, kontenAusserSumme, kontoZurFrueherenIban } from "./konto-ibans.ts";
 import { nichtPrivat, zaehlePrivat } from "./privat-kennzeichnung.ts";
 import { bankLedgerIndexSchema, freierLedgerIndex, geldkontoAendern, geldkontoFest, neuesGeldkonto, neuesSachkontoPruefen } from "./sachkonto.ts";
 import { loadCompany } from "../stammdaten/index.ts";
@@ -67,6 +68,7 @@ export async function hatSteuerkonto(): Promise<boolean> {
 
 export async function listAccounts() {
   const accounts = await db.select().from(schema.bankAccounts).where(isNull(schema.bankAccounts.excludedAt)).orderBy(asc(schema.bankAccounts.name));
+  const ausserSumme = await kontenAusserSumme();
   return Promise.all(
     accounts.map(async (account) => {
       const [last] = await db
@@ -95,6 +97,8 @@ export async function listAccounts() {
         .where(eq(schema.bankTransactions.bankAccountId, account.id));
       return {
         ...account,
+        /** Zählt im Gesamtstand mit */
+        inSumme: !ausserSumme.has(account.id),
         lastImport: last ?? null,
         openCount,
         privateCount,
@@ -158,11 +162,13 @@ export async function createAccount(actor: string, input: z.input<typeof account
   });
 }
 
-async function ibanFrei(tx: Tx, iban: string) {
+export async function ibanFrei(tx: Tx, iban: string) {
   const [existing] = await tx.select().from(schema.bankAccounts).where(eq(schema.bankAccounts.iban, iban));
   if (existing?.excludedAt)
     throw new BankError(`Das Konto ${existing.name} mit dieser IBAN ist ausgeschlossen. Bitte erst unter „Ausgeschlossene Konten“ wieder aufnehmen.`);
   if (existing) throw new BankError("Ein Konto mit dieser IBAN gibt es schon.");
+  const frueher = await kontoZurFrueherenIban(tx, iban);
+  if (frueher) throw new BankError(`Diese IBAN hatte früher das Konto ${frueher.name}. Ihre Umsätze gehören dorthin.`);
 }
 
 /** Der Marktplatz lässt sich nur ändern, solange das Konto leer ist (§ Marktplatzprüfung). */
@@ -341,7 +347,8 @@ export async function providerKontoAnlegen(tx: Tx, data: z.input<typeof provider
 export async function accountForIban(tx: Tx, iban: string, name?: string) {
   const normalized = normalizeIban(iban);
   const [existing] = await tx.select().from(schema.bankAccounts).where(eq(schema.bankAccounts.iban, normalized));
-  if (existing) return existing;
+  const bekannt = existing ?? (await kontoZurFrueherenIban(tx, normalized));
+  if (bekannt) return bekannt;
   const [created] = await tx
     .insert(schema.bankAccounts)
     .values({ iban: normalized, name: name || `Konto …${normalized.slice(-4)}` })
@@ -349,9 +356,9 @@ export async function accountForIban(tx: Tx, iban: string, name?: string) {
   return created!;
 }
 
-/** Alle eigenen Konten mit Zweck, für Vorschläge ohne Rechnung */
+/** Alle eigenen Konten mit Zweck, für Vorschläge ohne Rechnung; nach einem Bankwechsel steht ein Konto am Ende noch einmal mit der alten IBAN */
 export async function ownAccounts(q: Db | Tx = db): Promise<OwnAccount[]> {
-  return q
+  const konten = await q
     .select({
       id: schema.bankAccounts.id,
       name: schema.bankAccounts.name,
@@ -362,4 +369,6 @@ export async function ownAccounts(q: Db | Tx = db): Promise<OwnAccount[]> {
     })
     .from(schema.bankAccounts)
     .where(isNull(schema.bankAccounts.excludedAt));
+  const frueher = (await fruehereIbans(q)).flatMap(({ kontoId, iban }) => konten.filter((k) => k.id === kontoId).map((k) => ({ ...k, iban })));
+  return [...konten, ...frueher];
 }

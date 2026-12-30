@@ -15,6 +15,7 @@ export function zeilenMenue(
     quelleFreigeben,
     ausschliessen,
     stilllegen,
+    wechseln,
     standard,
     kannQuelle,
     amazon,
@@ -25,6 +26,8 @@ export function zeilenMenue(
     quelleFreigeben: (id: string) => void;
     ausschliessen: ((id: string) => void) | null;
     stilllegen: (id: string) => void;
+    /** Neue IBAN nach einem Bankwechsel; null an einem Konto ohne IBAN */
+    wechseln?: (id: string) => (() => void) | null;
     /** Standardkonto wählen oder zurücknehmen; null, solange es nur ein Konto gibt */
     standard: ((id: string, an: boolean) => void) | null;
     kannQuelle: boolean;
@@ -57,6 +60,8 @@ export function zeilenMenue(
     items.push({ key: "zugang", label, disabled: abruf.zugangGesperrt(z), beschreibung: grund(false), onSelect: () => abruf.zugangAendern(z) });
   }
   if (id && kannQuelle) items.push({ key: "quelle", label: "Externe Quelle hinzufügen …", onSelect: () => quelleFreigeben(id) });
+  const zumWechsel = id && wechseln?.(id);
+  if (zumWechsel) items.push({ key: "wechseln", label: "Bank wechseln …", onSelect: zumWechsel });
   if (id) items.push({ key: "stilllegen", label: "Konto stilllegen …", onSelect: () => stilllegen(id) });
   if (id) items.push(ausschlussMenuePunkt(id, zeile.key, ausschliessen));
   if (z && z.art !== "store") {

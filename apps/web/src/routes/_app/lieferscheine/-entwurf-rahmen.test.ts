@@ -5,6 +5,7 @@ import { DraftSheet, PREVIEW_INCOMPLETE } from "./-entwurf-rahmen.tsx";
 
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => ({}), useRouter: () => ({}), Link: () => null }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: () => () => {} }));
+vi.mock("../../../openbuch/verlauf/VerlaufBlatt.tsx", () => ({ VerlaufBlatt: () => null }));
 vi.mock("../../../server/functions/delivery-notes.ts", () => ({
   removeDeliveryNote: vi.fn(),
   finalizeDeliveryNoteDraft: vi.fn(),

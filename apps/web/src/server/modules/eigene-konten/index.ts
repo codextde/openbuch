@@ -24,3 +24,4 @@ export {
   type OwnAccount,
   type OwnAccountInput,
 } from "./own-accounts.ts";
+export { ladeKontoUebersetzung } from "./kontenrahmen-konten.ts";

@@ -5,6 +5,7 @@ import { db, schema } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
 import { errorCause, logFailure, MailError, MailUnresolvedError } from "../mail/index.ts";
 import { assertMailable, deliverInvoiceMail, deliverQuoteMail, type InvoiceMail, invoiceMailSchema } from "./invoice-mail.ts";
+import { merkeUnterlagen, mitGeplantenUnterlagen } from "./openbuch/mail-unterlagen.ts";
 import { documentColumns, documentOf, DROPPABLE, dropReason, lockOpen, type MailDocument, type SeenMail, settle, UNRESOLVED_NOTE } from "./scheduled-mail.ts";
 
 /* Versand planen und zum Termin senden (#4062). Der Stand je Dokument steht in scheduled-mail.ts. */
@@ -49,7 +50,13 @@ export async function planMail(
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`haben:scheduled-mail:${doc.id}`}, 0))`);
     const open = await lockOpen(tx, doc, seen);
     if (open) await tx.update(mails).set(values).where(eq(mails.id, open.id));
-    else await tx.insert(mails).values({ ...values, ...documentColumns(doc) });
+    const [neu] = open
+      ? [open]
+      : await tx
+          .insert(mails)
+          .values({ ...values, ...documentColumns(doc) })
+          .returning({ id: mails.id });
+    await merkeUnterlagen(tx, neu!.id);
   });
 }
 
@@ -94,7 +101,7 @@ async function deliver(row: typeof mails.$inferSelect): Promise<Outcome> {
   };
   try {
     const send = doc.kind === "rechnung" ? deliverInvoiceMail : deliverQuoteMail;
-    const { ok, error, unresolved } = await send(SCHEDULED_MAIL_ACTOR, doc.id, mail);
+    const { ok, error, unresolved } = await mitGeplantenUnterlagen(row.id, () => send(SCHEDULED_MAIL_ACTOR, doc.id, mail));
     if (unresolved) return { status: "unresolved", note: UNRESOLVED_NOTE };
     return ok ? { status: "sent", note: null } : { status: "failed", note: error || "Der Mailserver hat die E-Mail nicht angenommen." };
   } catch (error) {
