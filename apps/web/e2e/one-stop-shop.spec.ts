@@ -1,6 +1,6 @@
 import { ossQuartalKey, ossQuartalNach, ossQuartalTage, ossQuartalText, ossQuartalVon } from "@haben/core";
 import { expect, type Page, test } from "@playwright/test";
-import { bestaetigen, durchlaufSeite, einrichten, kundeWaehlen, landWaehlen, ohneAxeVerstoesse } from "./einrichtung.ts";
+import { axeVerstoesse, bestaetigen, durchlaufSeite, einrichten, kundeWaehlen, landWaehlen, ohneAxeVerstoesse } from "./einrichtung.ts";
 import { editorAbschnittOeffnen } from "./editor-abschnitte.ts";
 import { pickOption } from "./pick-option.ts";
 import { bezeichnungFeld } from "./positionen.ts";
@@ -98,4 +98,22 @@ test("Meldung des Quartals: Zeile für Frankreich, Datei für das Portal, Abgabe
   await gehe(page, `/umsatzsteuer/oss/${ossQuartalKey(ossQuartalNach(letztes))}`);
   await expect(page.getByLabel("Abgegeben am")).toHaveCount(0);
   await ohneAxeVerstoesse(page, ["/umsatzsteuer/oss", `/umsatzsteuer/oss/${ossQuartalKey(letztes)}`]);
+});
+
+test("Barverkauf ohne Rechnung mit Land, Satz und Leistungsdatum steht im laufenden Quartal", async () => {
+  await gehe(page, "/kasse");
+  const kasse = page.getByRole("form", { name: "Kassenbuchung eintragen" });
+  await pickOption(kasse.getByRole("combobox", { name: "Art", exact: true }), "Bareinnahme ohne Rechnung");
+  await kasse.getByLabel("Betrag (€)").fill("121,00");
+  await kasse.getByRole("combobox", { name: "Umsatzsteuer", exact: true }).selectOption({ label: "EU: Ware an Privatkunden mit Steuer des Ziellands" });
+  await pickOption(kasse.getByRole("combobox", { name: "Land der Umsatzsteuer" }), "Niederlande");
+  await expect(kasse.getByRole("combobox", { name: "Steuersatz" })).toContainText("21\u00a0%");
+  await kasse.getByLabel("Notiz").fill("Messe Utrecht");
+  expect(await axeVerstoesse(page)).toEqual([]);
+  await kasse.getByRole("button", { name: "Buchen" }).click();
+  await expect(page.getByText(/Bareinnahme über 121,00\u00a0€, Erlöse Niederlande 21 %/)).toBeVisible();
+
+  await gehe(page, `/umsatzsteuer/oss/${ossQuartalKey(ossQuartalVon(heute))}`);
+  const zeilen = page.getByRole("region", { name: "Umsätze je Land und Steuersatz" });
+  await expect(zeilen.getByRole("row", { name: /Niederlande/ })).toContainText("21,00\u00a0€");
 });
