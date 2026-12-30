@@ -52,7 +52,7 @@ function Auswahl({ vorlagen, onAbbrechen, onDone }: { vorlagen: readonly Geaende
     event.preventDefault();
     await run(async () => {
       const anzahl = await angleichen({ data: { ids } });
-      await router.invalidate();
+      await router.invalidate({ sync: true });
       onDone({ tone: "ok", text: anzahl === 1 ? "Eine Vorlage angeglichen." : `${anzahl} Vorlagen angeglichen.` });
     });
   }

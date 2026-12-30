@@ -82,7 +82,8 @@ export function NameUndZweckDialog({
           ...automatik.angaben,
         },
       });
-      await router.invalidate();
+      // sync: Erst mit dem neuen Zweck wieder an die Umsätze, sonst fehlte im Formular daneben etwa der Gesellschafter
+      await router.invalidate({ sync: true });
       onClose();
     });
   }

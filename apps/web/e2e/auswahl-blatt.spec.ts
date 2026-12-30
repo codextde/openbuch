@@ -199,9 +199,13 @@ test.describe("Handy: Liste als Blatt von unten", () => {
       const create = sheet.getByRole("group", { name: "Aktionen" }).getByRole("button", { name: "„Rhein“ als neuen Kunden anlegen" });
       if (via === "Tippen") await create.tap();
       else {
-        // Pfeil hoch vom ersten Treffer erreicht die Fußzeile
+        // Pfeil hoch vom ersten Treffer erreicht die Fußzeile von unten: erst den Kunden nur für diesen Beleg, darüber das Anlegen
+        const search = sheet.getByRole("combobox", { name: "Kunde suchen" });
+        const once = sheet.getByRole("group", { name: "Aktionen" }).getByRole("button", { name: "„Rhein“ nur für diesen Beleg" });
         await page.keyboard.press("ArrowUp");
-        await expect(sheet.getByRole("combobox", { name: "Kunde suchen" })).toHaveAttribute("aria-activedescendant", (await create.getAttribute("id"))!);
+        await expect(search).toHaveAttribute("aria-activedescendant", (await once.getAttribute("id"))!);
+        await page.keyboard.press("ArrowUp");
+        await expect(search).toHaveAttribute("aria-activedescendant", (await create.getAttribute("id"))!);
         await page.keyboard.press("Enter");
       }
       await expect(sheet, via).toBeHidden();
@@ -386,8 +390,8 @@ test.describe("Handy: Liste als Blatt von unten", () => {
   });
 
   test("Combobox: Pfeil auf einen Eintrag, der schon ganz zu sehen ist, rollt die Liste im Blatt nicht", async ({ page }) => {
-    // Niedrig, damit die Liste im Blatt mit Suche rollt
-    await page.setViewportSize({ width: HANDY.width, height: 320 });
+    // Niedrig, damit die Liste im Blatt mit Suche rollt, und hoch genug, dass über den zwei Aktionen der Fußzeile zwei Einträge ganz stehen
+    await page.setViewportSize({ width: HANDY.width, height: 364 });
     await load(page, "hell");
     const field = page.getByRole("combobox", { name: "Kunde", exact: true });
     await field.tap();

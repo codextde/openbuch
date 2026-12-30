@@ -9,7 +9,7 @@ import { receiptJpeg } from "./belegbild.ts";
 import { kategorieFeld, nettoEintragen, positionHinzufuegen } from "./beleg-positionen.ts";
 import { eingabeNachAktion, fokusNachFehlschlag, kurzNacheinanderSpeichern } from "./felder-sperre.ts";
 import { optionList, pickOption } from "./pick-option.ts";
-import { aufgeklappt, gehe, mitServerAufrufen, warteAufHydrierung, warteAufSeite } from "./warten.ts";
+import { aufgeklappt, belegGespeichert, gehe, mitServerAufrufen, warteAufHydrierung, warteAufSeite } from "./warten.ts";
 
 /**
  * Abschnitt von belege-steuern (#1742) mit eigenem Server und eigener Datenbank, parallel zu den anderen Abschnitten:
@@ -163,27 +163,35 @@ test("IAB erfassen, einer Anlage zuordnen und wieder freigeben (#1913)", async (
   }
 });
 
-test("Kennzahlen am Handy: Bei ungerader Zahl füllt die letzte Karte die Zeile", async () => {
+test("Kennzahlen am Handy: Bei ungerader Zahl füllt eine Karte die Zeile", async () => {
   // Zwei Spalten am Handy (DESIGN.md, Karten): Die fünfte Karte der Pauschalen und die dritte der Kasse standen allein in halber Breite
   const vorher = page.viewportSize();
   await page.setViewportSize({ width: 390, height: 844 });
-  // Seit #2391 hat /pauschalen fünf Arten und die Summe, also sechs Karten und eine gerade Zahl: Dort bleibt die
-  // letzte Karte in halber Breite. Bei ungerader Zahl füllt sie die Zeile.
-  for (const [pfad, anzahl, voll] of [
-    ["/pauschalen", 6, false],
-    ["/kasse", 3, true],
+  // Seit #2391 hat /pauschalen fünf Arten und die Summe, also sechs Karten und eine gerade Zahl: Alle stehen in halber
+  // Breite. Die Kasse hat drei: „Bestand heute“ mit seinen Knöpfen füllt die erste Zeile, die beiden anderen teilen sich die zweite.
+  for (const [pfad, zeilen] of [
+    ["/pauschalen", [2, 2, 2]],
+    ["/kasse", [1, 2]],
   ] as const) {
     await go(pfad);
     const raster = page.locator(".grid-3, .grid-4, .grid-5").first();
-    await expect(raster.locator(":scope > .card")).toHaveCount(anzahl);
-    const breiten = await raster.evaluate((r) => ({
-      raster: r.getBoundingClientRect().width,
-      erste: (r.firstElementChild as HTMLElement).getBoundingClientRect().width,
-      letzte: (r.lastElementChild as HTMLElement).getBoundingClientRect().width,
+    await expect(raster.locator(":scope > .card")).toHaveCount(zeilen.reduce<number>((summe, n) => summe + n, 0));
+    const { breite, karten } = await raster.evaluate((r) => ({
+      breite: r.getBoundingClientRect().width,
+      karten: [...r.children].map((karte) => {
+        const { top, width } = karte.getBoundingClientRect();
+        return { top: Math.round(top), width };
+      }),
     }));
-    expect(breiten.erste, `${pfad}: zwei Spalten`).toBeLessThan(breiten.raster / 2);
-    if (voll) expect(breiten.letzte, `${pfad}: letzte Karte über die ganze Breite`).toBeCloseTo(breiten.raster, 0);
-    else expect(breiten.letzte, `${pfad}: letzte Karte in halber Breite`).toBeLessThan(breiten.raster / 2);
+    const oben = [...new Set(karten.map(({ top }) => top))];
+    const gezeichnet = oben.map((top) => karten.filter((karte) => karte.top === top));
+    expect(
+      gezeichnet.map((zeile) => zeile.length),
+      `${pfad}: Karten je Zeile`,
+    ).toEqual([...zeilen]);
+    for (const zeile of gezeichnet)
+      if (zeile.length === 1) expect(zeile[0]!.width, `${pfad}: allein über die ganze Breite`).toBeCloseTo(breite, 0);
+      else for (const karte of zeile) expect(karte.width, `${pfad}: zu zweit in halber Breite`).toBeLessThan(breite / 2);
   }
   if (vorher) await page.setViewportSize(vorher);
 });
@@ -565,7 +573,7 @@ test("Beleg mit zwei Notebooks und Zubehör: auf mehrere Anlagegüter aufteilen,
   await gueter.nth(1).getByLabel("Bezeichnung").fill("Notebook B, SN 4711");
   expect(await axeVerstoesse(page)).toEqual([]);
 
-  const gespeichert = page.waitForResponse((r) => r.url().includes("/_serverFn/") && r.request().method() === "POST");
+  const gespeichert = belegGespeichert(page);
   await page.locator(".page-head").getByRole("button", { name: "Speichern" }).click();
   expect(await (await gespeichert).finished()).toBeNull();
   await page.reload();
@@ -797,7 +805,7 @@ test("Beleg zu einer vorhandenen Anlage: gewählt, gespeichert, gebucht, beide S
   expect(await axeVerstoesse(page)).toEqual([]);
   await page.getByRole("button", { name: "Anlagegut 2 entfernen" }).click();
   await expect(wahl).toBeFocused();
-  const gespeichert = page.waitForResponse((r) => r.url().includes("/_serverFn/") && r.request().method() === "POST");
+  const gespeichert = belegGespeichert(page);
   await page.locator(".page-head").getByRole("button", { name: "Speichern" }).click();
   expect(await (await gespeichert).finished()).toBeNull();
   await page.reload();

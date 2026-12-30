@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 import { testClient } from "../src/server/test-db-client.ts";
 import { databaseUrlFuer, type Durchlauf } from "./durchlaeufe.ts";
-import sollbestand from "../src/server/db/trigger-inventory.json" with { type: "json" };
+import { openbuchSollbestand } from "../src/server/db/openbuch-sollbestand.ts";
 import { durchlaufSeite } from "./einrichtung.ts";
 import { gehe } from "./warten.ts";
 import { abzugEinspielen } from "./abzug.ts";
@@ -38,7 +38,7 @@ test("Kette prüfen zeigt die Prüfsumme der Sperren, gleich der in den Versions
   await card.getByRole("button", { name: "Kette prüfen", exact: true }).click();
   await expect(card).toContainText("Kette, Siegel und Sperren sind unverändert");
   await expect(card).toContainText(
-    `Prüfsumme der Sperren${pruefsumme(sollbestand as Sollbestand)}Gleich der des Sollbestands, den diese Version ausliefert; veröffentlicht in den Versionshinweisen zu Haben`,
+    `Prüfsumme der Sperren${pruefsumme(openbuchSollbestand as Sollbestand)}Gleich der des Sollbestands, den diese Version ausliefert; veröffentlicht in den Versionshinweisen zu Haben`,
   );
   await expect(card.getByRole("link", { name: /^Versionshinweisen zu Haben / })).toHaveAttribute("href", /\/releases\/tag\/v/);
 });
