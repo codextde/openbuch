@@ -587,6 +587,7 @@
   "gesellschafter-steuer:deleteSondervermoegenFn": "inhaber",
   "gesellschafter-steuer:getAufwandskonten": "inhaber",
   "gesellschafter-steuer:bucheVerguetungFn": "inhaber",
+  "gesellschafter-steuer:saveArbeitnehmerFn": "buchhaltung",
   "gesellschafterbeschluss:erstelleBeschlussFn": "inhaber",
   "gesellschafterbeschluss:unterschreibeBeschlussFn": "inhaber",
   "gewinnermittlung:getBilanzbeginn": "inhaber",

@@ -279,6 +279,39 @@ describe.skipIf(!testDatabaseUrl)("Personengesellschaft mit Bilanz (Postgres)", 
     expect(report.bilanzierend && report.issues.filter((i) => i.text.includes("ausgeglichen"))).toEqual([]);
   });
 
+  it("verteilt das Anfangskapital einer KG auch auf Verlustkonto und ausstehende Einlage", async () => {
+    await kg("SKR03");
+    await buch.createManualEntry(
+      actor,
+      {
+        kind: "eroeffnung",
+        date: "2026-01-01",
+        description: "Eröffnung",
+        lines: [
+          { account: "1200", debit: 55_000_00, credit: 0 },
+          { account: "0900", debit: 0, credit: 55_000_00 },
+        ],
+      } as never,
+      heute,
+    );
+    await jahr.kapitalVerteilen(actor, {
+      year: 2026,
+      zeilen: [
+        { partnerNumber: 2, stelle: "fest", amount: 60_000_00 },
+        { partnerNumber: 2, stelle: "verlust", amount: -20_000_00 },
+        { partnerNumber: 3, stelle: "fest", amount: 40_000_00 },
+        { partnerNumber: 3, stelle: "ausstehend", amount: -25_000_00 },
+      ],
+    });
+    expect(await jahr.offenesAnfangskapital(2026)).toEqual([]);
+    const { rows } = await jahr.kapitalkonten(2026);
+    expect(rows.map((r) => [r.konten.verlust?.anfang, r.konten.ausstehend?.anfang, r.eigenkapital.anfang])).toEqual([
+      [undefined, undefined, 0],
+      [-20_000_00, undefined, 40_000_00],
+      [undefined, -25_000_00, 40_000_00],
+    ]);
+  });
+
   it("eine GbR wechselt zur Bilanz und verteilt das Kapital der Eröffnung", async () => {
     const wechsel = await import("../../gewinnermittlung/index.ts");
     await sql`insert into company (id, name, rechtsform, kontenrahmen) values (1, 'Nordlicht', 'gbr', 'SKR04')`;

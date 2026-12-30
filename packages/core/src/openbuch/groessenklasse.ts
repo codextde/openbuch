@@ -3,8 +3,8 @@ import type { Cents } from "../money.ts";
 /*
  * Größenklassen für Kapitalgesellschaften und Gesellschaften nach § 264a HGB, etwa die GmbH & Co. KG (§§ 267, 267a HGB in der Fassung für
  * Geschäftsjahre, die nach dem 31. Dezember 2023 beginnen). Eine Klasse gilt, wenn zwei der drei Merkmale an zwei Stichtagen in Folge
- * passen, nach der Gründung schon am ersten (§ 267 Abs. 4 HGB). Die Zahl der Arbeitnehmer steht nicht in den Büchern; sie
- * entscheidet nur, wenn genau eines der beiden anderen Merkmale über der Grenze liegt.
+ * passen, nach der Gründung schon am ersten (§ 267 Abs. 4 HGB). Die Zahl der Arbeitnehmer im Jahresdurchschnitt (§ 267 Abs. 5 HGB)
+ * steht nicht in den Büchern; sie entscheidet nur, wenn genau eines der beiden anderen Merkmale über der Grenze liegt.
  */
 
 export type Groessenklasse = "kleinst" | "klein" | "mittel" | "gross";
@@ -27,6 +27,8 @@ const FOLGE = ["kleinst", "klein", "mittel"] as const;
 export interface Groessenmerkmale {
   bilanzsumme: Cents;
   umsatz: Cents;
+  /** Im Jahresdurchschnitt; ohne Angabe bleibt offen, ob sie über der Grenze liegen */
+  arbeitnehmer?: number | null;
 }
 
 /** Kleinste und größte mögliche Klasse, je nachdem, ob auch die Arbeitnehmer über der Grenze liegen */
@@ -36,9 +38,13 @@ export interface Einstufung {
 }
 
 /** Nach den Merkmalen eines einzelnen Stichtags */
-export function stichtagsklasse({ bilanzsumme, umsatz }: Groessenmerkmale): Einstufung {
-  const darueber = (k: (typeof FOLGE)[number]) => Number(bilanzsumme > GRENZEN[k].bilanzsumme) + Number(umsatz > GRENZEN[k].umsatz);
-  return { mindestens: FOLGE.find((k) => darueber(k) < 2) ?? "gross", hoechstens: FOLGE.find((k) => darueber(k) === 0) ?? "gross" };
+export function stichtagsklasse({ bilanzsumme, umsatz, arbeitnehmer }: Groessenmerkmale): Einstufung {
+  const passt = (k: (typeof FOLGE)[number], ohneAngabe: boolean) =>
+    Number(bilanzsumme > GRENZEN[k].bilanzsumme) +
+      Number(umsatz > GRENZEN[k].umsatz) +
+      Number(arbeitnehmer == null ? ohneAngabe : arbeitnehmer > GRENZEN[k].arbeitnehmer) <
+    2;
+  return { mindestens: FOLGE.find((k) => passt(k, false)) ?? "gross", hoechstens: FOLGE.find((k) => passt(k, true)) ?? "gross" };
 }
 
 const RANG: readonly Groessenklasse[] = ["kleinst", "klein", "mittel", "gross"];

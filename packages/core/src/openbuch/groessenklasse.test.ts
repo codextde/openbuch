@@ -17,6 +17,14 @@ it("lässt offen, wo die Zahl der Arbeitnehmer entscheidet", () => {
   expect(stichtagsklasse(m(8_000, 100))).toEqual({ mindestens: "kleinst", hoechstens: "mittel" });
 });
 
+it("entscheidet mit der Zahl der Arbeitnehmer, wenn ein anderes Merkmal über der Grenze liegt (§ 267a Abs. 1 HGB)", () => {
+  expect(stichtagsklasse({ ...m(451, 100), arbeitnehmer: 10 })).toEqual({ mindestens: "kleinst", hoechstens: "kleinst" });
+  expect(stichtagsklasse({ ...m(451, 100), arbeitnehmer: 11 })).toEqual({ mindestens: "klein", hoechstens: "klein" });
+  expect(stichtagsklasse({ ...m(8_000, 100), arbeitnehmer: 60 })).toEqual({ mindestens: "mittel", hoechstens: "mittel" });
+  // Viele Arbeitnehmer allein ändern nichts
+  expect(stichtagsklasse({ ...m(100, 100), arbeitnehmer: 300 })).toEqual({ mindestens: "kleinst", hoechstens: "kleinst" });
+});
+
 it("wechselt die Klasse erst nach zwei Stichtagen in Folge, nach der Gründung sofort (§ 267 Abs. 4 HGB)", () => {
   expect(groessenklasse(m(500, 1_000), m(100, 100))).toEqual({ mindestens: "kleinst", hoechstens: "kleinst", wechsel: true });
   expect(groessenklasse(m(500, 1_000), m(460, 950))).toEqual({ mindestens: "klein", hoechstens: "klein", wechsel: false });

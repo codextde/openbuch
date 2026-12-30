@@ -93,7 +93,7 @@ function Senden({ data, stand, steuer }: { data: Data; stand: string; steuer: No
           { label: "Steuerart", value: "Gewerbesteuer" },
           { label: "Rechtsform", value: form === "egbr" ? "eGbR" : "GbR" },
           { label: "Zeitraum", value: String(data.year) },
-          { label: "Gewinn einschließlich Sonderbetrieb", value: formatEuro(steuer.gewinn + steuer.sonderergebnis) },
+          { label: "Gewinn einschließlich Sonderbetrieb", value: formatEuro(steuer.gewinn + steuer.sonderergebnis + (steuer.ergaenzung ?? 0)) },
           { label: "Berechnete Gewerbesteuer", value: formatEuro(steuer.gewst) },
         ],
       }}

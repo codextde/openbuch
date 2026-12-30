@@ -10,7 +10,23 @@ import { verteileKapitalFn } from "../../server/functions/gesellschafter-kapital
 import type { KapitalZeile } from "./KontenKarte.tsx";
 
 const STELLEN = ["fest", "variabel", "darlehen"] as const;
-type Schluessel = `${number}:${(typeof STELLEN)[number]}`;
+/** Was vom Kapital abgeht; ohne Minus einzutragen */
+const ABZUEGE = ["verlust", "ausstehend"] as const;
+type Stelle = (typeof STELLEN)[number] | (typeof ABZUEGE)[number];
+type Schluessel = `${number}:${Stelle}`;
+const KOPF: Record<Stelle, string> = {
+  fest: "Festes Kapital",
+  variabel: "Variables Kapital",
+  darlehen: "Darlehen oder Verrechnung",
+  verlust: "Verluste",
+  ausstehend: "Ausstehende Einlage",
+};
+
+/** Eingetragener Betrag als Guthaben; Verluste und ausstehende Einlagen gehen ab, mit oder ohne Minus. null: kein Betrag */
+export function guthaben(stelle: Stelle, text: string): Cents | null {
+  const betrag = text.trim() === "" ? 0 : parseEuro(text);
+  return betrag && (ABZUEGE as readonly Stelle[]).includes(stelle) ? -Math.abs(betrag) : betrag;
+}
 
 /** Gemeinsames Anfangskapital auf die Personen aufteilen; die Summe muss auf den Cent stimmen */
 export function VerteilenDialog({
@@ -30,10 +46,14 @@ export function VerteilenDialog({
   const { busy, notice, run } = useAction();
   const summe = offen.reduce((s, o) => s + o.betrag, 0);
   const [werte, setWerte] = useState<Partial<Record<Schluessel, string>>>({});
-  const cent = (key: Schluessel) => ((werte[key] ?? "").trim() === "" ? 0 : parseEuro(werte[key] ?? ""));
-  const keys = rows.flatMap((r) => STELLEN.map((s): Schluessel => `${r.gesellschafter.number}:${s}`));
-  const ungueltig = keys.some((k) => cent(k) === null);
-  const verteilt = keys.reduce((s, k) => s + (cent(k) ?? 0), 0);
+  const [mitAbzuegen, setMitAbzuegen] = useState(offen.some((o) => o.betrag < 0));
+  const stellen: readonly Stelle[] = mitAbzuegen ? [...STELLEN, ...ABZUEGE] : STELLEN;
+  const cent = (number: number, stelle: Stelle) => guthaben(stelle, werte[`${number}:${stelle}`] ?? "");
+  const zeilen = rows.flatMap((r) =>
+    stellen.map((stelle) => ({ partnerNumber: r.gesellschafter.number, stelle, amount: cent(r.gesellschafter.number, stelle) })),
+  );
+  const ungueltig = zeilen.some((z) => z.amount === null);
+  const verteilt = zeilen.reduce((s, z) => s + (z.amount ?? 0), 0);
   const rest = summe - verteilt;
   const { form, error, check } = useSubmitCheck({
     summe: ungueltig
@@ -48,12 +68,7 @@ export function VerteilenDialog({
     event.preventDefault();
     if (!check()) return;
     void run(async () => {
-      const zeilen = rows
-        .flatMap((r) =>
-          STELLEN.map((stelle) => ({ partnerNumber: r.gesellschafter.number, stelle, amount: cent(`${r.gesellschafter.number}:${stelle}`) ?? 0 })),
-        )
-        .filter((z) => z.amount !== 0);
-      await verteilen({ data: { year, zeilen } });
+      await verteilen({ data: { year, zeilen: zeilen.flatMap((z) => (z.amount ? [{ ...z, amount: z.amount }] : [])) } });
       await onDone();
     }).then((gut) => gut && onClose());
   }
@@ -69,9 +84,9 @@ export function VerteilenDialog({
           <thead>
             <tr>
               <th scope="col">Gesellschafter</th>
-              {STELLEN.map((s) => (
+              {stellen.map((s) => (
                 <th key={s} scope="col" className="num">
-                  {s === "darlehen" ? "Darlehen oder Verrechnung" : s === "fest" ? "Festes Kapital" : "Variables Kapital"}
+                  {KOPF[s]}
                 </th>
               ))}
             </tr>
@@ -80,7 +95,7 @@ export function VerteilenDialog({
             {rows.map((r) => (
               <tr key={r.gesellschafter.number}>
                 <th scope="row">{r.gesellschafter.name}</th>
-                {STELLEN.map((s) => {
+                {stellen.map((s) => {
                   const key: Schluessel = `${r.gesellschafter.number}:${s}`;
                   return (
                     <td key={s} className="num">
@@ -88,7 +103,7 @@ export function VerteilenDialog({
                         className="num"
                         inputMode="decimal"
                         aria-label={`${stellenName(s, r.gesellschafter.role)} von ${r.gesellschafter.name}`}
-                        aria-invalid={cent(key) === null || undefined}
+                        aria-invalid={cent(r.gesellschafter.number, s) === null || undefined}
                         value={werte[key] ?? ""}
                         onChange={(e) => setWerte((w) => ({ ...w, [key]: e.target.value }))}
                       />
@@ -99,6 +114,10 @@ export function VerteilenDialog({
             ))}
           </tbody>
         </ScrollTable>
+        <label className="checkbox">
+          <input type="checkbox" checked={mitAbzuegen} onChange={(e) => setMitAbzuegen(e.target.checked)} />
+          Es gibt Verluste oder ausstehende Einlagen. Trag sie ohne Minus ein, sie gehen vom Kapital ab.
+        </label>
         <p className="small muted" role="status">
           {error("summe") ?? (rest === 0 ? "Alles verteilt." : `Noch zu verteilen: ${formatEuro(rest)}`)}
         </p>

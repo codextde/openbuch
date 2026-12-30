@@ -1,25 +1,33 @@
-import { isPersonengesellschaft, privatSeite, type Cents, type Wirtschaftsjahr, wirtschaftsjahrZu } from "@haben/core";
+import { isPersonengesellschaft, type Kontenrahmen, privatSeite, type Cents, type Wirtschaftsjahr, wirtschaftsjahrZu } from "@haben/core";
 import { aliasedTable, and, asc, desc, eq, gte, inArray, isNull, lt, lte, notExists, sql } from "drizzle-orm";
 import { z } from "zod";
 import { zugangName } from "../../zugang-name.ts";
 import { withActor } from "../../db/actor.ts";
-import { db, schema, type Tx } from "../../db/index.ts";
+import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
 import { feststellungsjahr } from "./openbuch/feststellungsjahr.ts";
 import { aufKommanditistUmbuchen } from "./openbuch/kommanditist-umbuchen.ts";
+import { istVerguetungskonto } from "./openbuch/sonderverguetung.ts";
 import { gbrPartnerDerBuchung, gbrPartnerNumberSchema, loadCompany, wirtschaftsjahrEinstellung } from "../stammdaten/index.ts";
 
 /*
  * Nachträgliche Zuordnung (#2540): Einlagen und Entnahmen ohne Gesellschafter an der Buchung (Import, automatisch gebuchte
  * Dauerbelege, Altbestand) ordnet man einem Gesellschafter zu. Das Journal ist festgeschrieben und die Beteiligtennummer
  * Teil des Siegels; die Zuordnung steht darum daneben in gbr_assignments, nur anhängbar, mit wer, wann, vorher und nachher.
- * Es gilt die jüngste Version (gbrPartnerDerBuchung); ein Storno folgt der Zuordnung der aufgehobenen Buchung.
+ * Es gilt die jüngste Version (gbrPartnerDerBuchung); ein Storno folgt der Zuordnung der aufgehobenen Buchung. Dasselbe gilt
+ * für Vergütungen an Gesellschafter, die Bank oder Beleg ohne Person auf ihr Aufwandskonto gebucht haben.
  */
+
+/** Ob ein Konto einem Gesellschafter gehört oder zugerechnet wird: Privatkonto oder Vergütung an ihn */
+async function zuordenbar(q: Db | Tx = db) {
+  const verguetung = { SKR03: await istVerguetungskonto("SKR03", q), SKR04: await istVerguetungskonto("SKR04", q) };
+  return (kontenrahmen: Kontenrahmen, account: string) => privatSeite(kontenrahmen, account) !== null || verguetung[kontenrahmen](account);
+}
 
 export const gbrAssignmentSchema = z.object({ entryId: z.uuid("Buchung ungültig."), partnerNumber: gbrPartnerNumberSchema });
 
 /**
- * Buchung, die man zuordnen darf: ohne Gesellschafter an der Buchung, kein Storno, mit Privatkonto. Auch eine stornierte:
+ * Buchung, die man zuordnen darf: ohne Gesellschafter an der Buchung, kein Storno, mit Privatkonto oder Vergütung. Auch eine stornierte:
  * Steht ihr Storno im Folgejahr, fehlt sie sonst im Kapitalkonto ihres Jahres; der Storno folgt ihr.
  */
 async function zuordenbareBuchung(tx: Tx, entryId: string) {
@@ -29,10 +37,12 @@ async function zuordenbareBuchung(tx: Tx, entryId: string) {
   if (entry.reversesId) throw new UserError("Ein Storno folgt der Zuordnung der aufgehobenen Buchung.");
   if (entry.partner !== null) throw new UserError("Der Gesellschafter steht schon an der Buchung. Storniere sie und buche sie neu.");
   const lines = await tx.select({ account: schema.journalLines.account }).from(schema.journalLines).where(eq(schema.journalLines.entryId, entryId));
-  if (!lines.some((line) => privatSeite(entry.kontenrahmen, line.account) !== null)) throw new UserError("Zuordnen lassen sich nur Einlagen und Entnahmen.");
+  const erlaubt = await zuordenbar(tx);
+  if (!lines.some((line) => erlaubt(entry.kontenrahmen, line.account)))
+    throw new UserError("Zuordnen lassen sich nur Einlagen und Entnahmen. Bei einer Vergütung geht es, wenn sie auf einem Konto für Gesellschafter steht.");
 }
 
-/** Ordnet eine Einlage oder Entnahme ohne Gesellschafter einem Gesellschafter zu oder ändert die Zuordnung (neue Version) */
+/** Ordnet eine Einlage, Entnahme oder Vergütung ohne Gesellschafter einem Gesellschafter zu oder ändert die Zuordnung (neue Version) */
 export async function assignGbrPartner(actor: string, input: z.input<typeof gbrAssignmentSchema>): Promise<void> {
   const parsed = gbrAssignmentSchema.safeParse(input);
   if (!parsed.success) throw new UserError(parsed.error.issues[0]?.message ?? "Zuordnung ungültig.");
@@ -63,8 +73,8 @@ export async function assignGbrPartner(actor: string, input: z.input<typeof gbrA
   });
 }
 
-/** Konten des Jahres, die Privatkonten sind (privatSeite), je Kontenrahmen */
-async function privatkontenDesJahres(jahr: Wirtschaftsjahr) {
+/** Konten des Jahres, deren Buchungen einen Gesellschafter brauchen (zuordenbar) */
+async function privatkontenDesJahres(jahr: Wirtschaftsjahr, erlaubt: Awaited<ReturnType<typeof zuordenbar>>) {
   const e = schema.journalEntries;
   const l = schema.journalLines;
   const konten = await db
@@ -72,7 +82,7 @@ async function privatkontenDesJahres(jahr: Wirtschaftsjahr) {
     .from(l)
     .innerJoin(e, eq(e.id, l.entryId))
     .where(and(gte(e.date, jahr.von), lte(e.date, jahr.bis)));
-  return konten.filter((k) => privatSeite(k.kontenrahmen, k.account) !== null).map((k) => k.account);
+  return konten.filter((k) => erlaubt(k.kontenrahmen, k.account)).map((k) => k.account);
 }
 
 /** Protokoll der Zuordnungen je Buchung, älteste zuerst, mit dem Namen dessen, der zugeordnet hat */
@@ -98,13 +108,14 @@ async function protokolle(entryIds: string[]) {
 }
 
 /**
- * Einlagen und Entnahmen des Jahres ohne Gesellschafter an der Buchung, mit heutiger Zuordnung und Protokoll. Storni fehlen,
+ * Einlagen, Entnahmen und Vergütungen des Jahres ohne Gesellschafter an der Buchung, mit heutiger Zuordnung und Protokoll. Storni fehlen,
  * sie folgen der aufgehobenen Buchung; ebenso eine Buchung, die im selben Jahr storniert ist, denn zusammen ergeben beide
  * dort null. Steht der Storno erst im Folgejahr, bleibt sie in der Liste ihres Jahres.
  */
 export async function gbrOhneZuordnung(year: number) {
   const jahr = await feststellungsjahr(year);
-  const privatkonten = await privatkontenDesJahres(jahr);
+  const erlaubt = await zuordenbar();
+  const privatkonten = await privatkontenDesJahres(jahr, erlaubt);
   if (privatkonten.length === 0) return [];
   const e = schema.journalEntries;
   const l = schema.journalLines;
@@ -129,13 +140,15 @@ export async function gbrOhneZuordnung(year: number) {
       ),
     )
     .orderBy(asc(e.date), asc(e.createdAt), asc(e.id));
-  const buchungen = new Map<string, { entryId: string; date: string; description: string; einlagen: Cents; entnahmen: Cents }>();
+  type Buchung = { entryId: string; date: string; description: string; einlagen: Cents; entnahmen: Cents; verguetungen?: Cents };
+  const buchungen = new Map<string, Buchung>();
   for (const z of zeilen) {
+    if (!erlaubt(z.kontenrahmen, z.account)) continue;
     const seite = privatSeite(z.kontenrahmen, z.account);
-    if (!seite) continue;
-    const b = buchungen.get(z.entryId) ?? { entryId: z.entryId, date: z.date, description: z.description, einlagen: 0, entnahmen: 0 };
+    const b: Buchung = buchungen.get(z.entryId) ?? { entryId: z.entryId, date: z.date, description: z.description, einlagen: 0, entnahmen: 0 };
     if (seite === "einlage") b.einlagen += z.credit - z.debit;
-    else b.entnahmen += z.debit - z.credit;
+    else if (seite === "entnahme") b.entnahmen += z.debit - z.credit;
+    else b.verguetungen = (b.verguetungen ?? 0) + z.debit - z.credit;
     buchungen.set(z.entryId, b);
   }
   const verlauf = await protokolle([...buchungen.keys()]);
@@ -146,12 +159,13 @@ export async function gbrOhneZuordnung(year: number) {
 }
 
 /**
- * Jahre früherer Buchungen, deren Storno im Jahr ohne Gesellschafter auf einem Privatkonto steht. Ein Storno
+ * Jahre früherer Buchungen, deren Storno im Jahr ohne Gesellschafter auf einem zuordenbaren Konto steht. Ein Storno
  * folgt seiner Buchung; zugeordnet wird sie im Jahr, in dem sie steht, nicht dort, wo der Storno steht.
  */
 export async function stornoJahreOhneZuordnung(year: number): Promise<number[]> {
   const jahr = await feststellungsjahr(year);
-  const privatkonten = await privatkontenDesJahres(jahr);
+  const erlaubt = await zuordenbar();
+  const privatkonten = await privatkontenDesJahres(jahr, erlaubt);
   if (privatkonten.length === 0) return [];
   const e = schema.journalEntries;
   const l = schema.journalLines;
@@ -166,7 +180,7 @@ export async function stornoJahreOhneZuordnung(year: number): Promise<number[]> 
       and(gte(e.date, jahr.von), lte(e.date, jahr.bis), lt(original.date, jahr.von), sql`${gbrPartnerDerBuchung()} is null`, inArray(l.account, privatkonten)),
     );
   const einstellung = wirtschaftsjahrEinstellung(await loadCompany());
-  const jahre = new Set(zeilen.filter((z) => privatSeite(z.kontenrahmen, z.account) !== null).map((z) => wirtschaftsjahrZu(z.datum, einstellung).jahr));
+  const jahre = new Set(zeilen.filter((z) => erlaubt(z.kontenrahmen, z.account)).map((z) => wirtschaftsjahrZu(z.datum, einstellung).jahr));
   return [...jahre].sort((a, b) => a - b);
 }
 

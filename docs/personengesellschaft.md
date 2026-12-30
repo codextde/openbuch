@@ -50,7 +50,7 @@ Haftet keine natürliche Person unbeschränkt, gelten für den Abschluss die Reg
 | klein ([§ 267 HGB](https://www.gesetze-im-internet.de/hgb/__267.html)) | 7,5 Mio. € | 15 Mio. € | 50 |
 | mittelgroß | 25 Mio. € | 50 Mio. € | 250 |
 
-Zwei der drei Merkmale entscheiden, und erst zwei Jahre in Folge ändern die Klasse. Eine Kleinstgesellschaft hinterlegt nur ihre [Bilanz](gmbh-abschluss-hinterlegung.md), das PDF dafür kommt aus OpenBuch. Eine größere braucht einen Anhang und legt den Abschluss offen; das macht die Steuerberatung.
+Zwei der drei Merkmale entscheiden, und erst zwei Jahre in Folge ändern die Klasse. Lassen Bilanzsumme und Umsatz sie offen, fragt die Seite nach den Arbeitnehmern im Jahresdurchschnitt ([§ 267 Abs. 5 HGB](https://www.gesetze-im-internet.de/hgb/__267.html)). Eine Kleinstgesellschaft hinterlegt nur ihre [Bilanz](gmbh-abschluss-hinterlegung.md), das PDF dafür kommt aus OpenBuch. Eine größere braucht einen Anhang und legt den Abschluss offen; das macht die Steuerberatung.
 
 Bei den Restlaufzeiten auf derselben Seite steht für das Verrechnungskonto der Kommanditisten ein Betrag, Einlagen und Entnahmen sind darin schon enthalten. Hat jemand sein Konto überzogen, zeigt die Bilanz das als Forderung, getrennt vom Guthaben der anderen ([§ 246 Abs. 2 HGB](https://www.gesetze-im-internet.de/hgb/__246.html)).
 

@@ -52,7 +52,7 @@ export function VerguetungenKarte({ steuern, tag, offen, onDone }: { steuern: St
       {ohne && (
         <p style={{ margin: 0 }}>
           Vergütungen ohne Gesellschafter fehlen in der Feststellung. Ordne sie in der{" "}
-          <Link to="/jahreserklaerung/$jahr" params={{ jahr: String(year) }} hash="feststellung">
+          <Link to="/jahreserklaerung/$jahr" params={{ jahr: String(year) }} hash="zuordnung">
             Jahreserklärung {year}
           </Link>{" "}
           zu.

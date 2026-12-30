@@ -38,7 +38,7 @@ Mit **Umbuchen** verschiebst du auch sonst Guthaben zwischen den Konten einer Pe
 
 ## Anfangskapital verteilen
 
-Übernimmst du eine Eröffnungsbilanz, etwa aus einem DATEV-Stapel, steht das Kapital oft in einer Summe ohne Person. Dann nennt die Seite den Betrag, und mit **Verteilen** teilst du ihn auf die Gesellschafter auf. Die Summe muss auf den Cent stimmen. OpenBuch bucht das Kapital über das Konto 9000 aus und je Person wieder ein.
+Übernimmst du eine Eröffnungsbilanz, etwa aus einem DATEV-Stapel, steht das Kapital oft in einer Summe ohne Person. Dann nennt die Seite den Betrag, und mit **Verteilen** teilst du ihn auf die Gesellschafter auf, bei Bedarf auch auf Verlustkonten und ausstehende Einlagen. Die Summe muss auf den Cent stimmen. OpenBuch bucht das Kapital über das Konto 9000 aus und je Person wieder ein.
 
 Buchst du die Eröffnung von Hand, geht es auch direkt: je Gesellschafter eine Buchung gegen 9000 mit der Person dazu.
 

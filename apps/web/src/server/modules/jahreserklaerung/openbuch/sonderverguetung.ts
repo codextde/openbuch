@@ -1,8 +1,10 @@
 import {
   type Cents,
+  formatEuro,
   GESELLSCHAFTERKONTEN,
   guvArt,
   inCents,
+  type Kontenrahmen,
   MITUNTERNEHMER_KONTEN,
   type PostingLine,
   resolveOwnAccount,
@@ -42,6 +44,12 @@ export interface Journalverguetung {
   amount: Cents;
 }
 
+/** Ob ein Konto, auch ein eigenes, Vergütungen an Gesellschafter aufnimmt */
+export async function istVerguetungskonto(kontenrahmen: Kontenrahmen, q: Db | Tx = db): Promise<(account: string) => boolean> {
+  const eigene = await loadOwnAccountParents(kontenrahmen, q);
+  return (account) => verguetungsart(kontenrahmen, resolveOwnAccount(kontenrahmen, account, eigene)) !== null;
+}
+
 /** Vergütungen des Jahres aus dem Journal je Gesellschafter und Unterart; ohne Person steht null */
 export async function journalverguetungen(year: number, q: Db | Tx = db): Promise<Journalverguetung[]> {
   const company = await loadCompany(q);
@@ -68,6 +76,18 @@ export async function journalverguetungen(year: number, q: Db | Tx = db): Promis
 
 export const mitPerson = (rows: readonly Journalverguetung[]) =>
   rows.filter((r): r is Journalverguetung & { partnerNumber: number } => r.partnerNumber !== null);
+
+/** Vor dem Abschluss: Ohne Person fehlt eine Vergütung in der Feststellung, und der Gewinn der Gesellschaft ist um sie zu niedrig */
+export async function verguetungHinweise(year: number, q: Db | Tx = db): Promise<{ tone: "hinweis"; text: string }[]> {
+  const ohne = (await journalverguetungen(year, q)).filter((v) => v.partnerNumber === null).reduce((s, v) => s + v.amount, 0);
+  if (ohne === 0) return [];
+  return [
+    {
+      tone: "hinweis",
+      text: `Vergütungen an Gesellschafter über ${formatEuro(ohne)} sind keinem Gesellschafter zugeordnet und fehlen in der Feststellung. Ordne sie in der Jahreserklärung ${year} zu.`,
+    },
+  ];
+}
 
 export const verguetungBuchenSchema = z.object({
   partnerNumber: gbrPartnerNumberSchema,

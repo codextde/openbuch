@@ -48,7 +48,7 @@ async function datenFuerVersand(year: number, today: string, angaben: Versand) {
     ...yearIssues(year, today),
     ...companyDataIssues(firma, missingAnnualFields(firma)),
     // § 25 Abs. 1 Nr. 6 GewStDV: Ein festgestellter Gewerbeverlust löst auch ohne laufende Einnahmen die Erklärungspflicht aus.
-    ...euer.hinweise({ vermerkt: Boolean(vermerk), gewstMitWerten: blatt.sonderergebnis !== 0 || blatt.verlustVorjahr > 0 }),
+    ...euer.hinweise({ vermerkt: Boolean(vermerk), gewstMitWerten: blatt.sonderergebnis !== 0 || Boolean(blatt.ergaenzung) || blatt.verlustVorjahr > 0 }),
   ].filter((i) => i.tone === "fehler");
   if (fehler.length) throw new UserError(fehler.map((i) => i.text).join(" "));
   if (angaben.stand !== gewstStand(year, firma, blatt))
@@ -78,7 +78,7 @@ export function submitGbrGewst(actor: string, year: number, client: ElsterClient
         rechtsform: angaben.rechtsform,
         gegenstand: firma.taetigkeit,
         betriebsstaette: { plz: firma.plz, ort: firma.ort },
-        gewinn: blatt.gewinn + blatt.sonderergebnis,
+        gewinn: blatt.gewinn + blatt.sonderergebnis + (blatt.ergaenzung ?? 0),
         hinzurechnungen: h,
         rechteBeschraenktStpfl: angaben.rechteBeschraenktStpfl ?? 0,
         grundsteuer: blatt.kuerzungen,

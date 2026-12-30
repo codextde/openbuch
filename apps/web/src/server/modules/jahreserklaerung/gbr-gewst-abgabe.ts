@@ -17,6 +17,8 @@ const werte = z.object({
   verlustVorjahr: zahl,
   gewinn: zahl,
   sonderergebnis: zahl,
+  /** Fehlt ohne Ergänzungsbilanz, damit ältere Vermerke ohne das Feld nicht abweichen */
+  ergaenzung: zahl.optional(),
   gruppen: z.array(z.object({ art: z.string(), brutto: zahl, betrag: zahl, ohneSonderverguetungen: zahl.optional() })),
   hinzurechnung: zahl,
   kuerzungen: zahl,

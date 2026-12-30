@@ -18,6 +18,7 @@ import {
   saveRestlaufzeiten,
   submitEbilanz,
   vermerkeZusammen,
+  verguetungHinweise,
   vermerkeAbschluss,
 } from "../modules/jahreserklaerung/index.ts";
 import {
@@ -53,6 +54,7 @@ export const getJahresabschluss = createServerFn({ method: "GET" })
     return {
       ...abschluss,
       ...(kapital && { report: kapital.report }),
+      ...(abschluss.bilanzierend && !abschluss.status && { issues: [...abschluss.issues, ...(await verguetungHinweise(data))] }),
       fehlbetraege: kapital?.fehlbetraege ?? [],
       afaBuchen: abschluss.bilanzierend ? await abschlussAfa(data, now, abschluss.issues) : null,
       beschluss: abschluss.bilanzierend && abschluss.rechtsform === "gmbh" ? await beschlussStand(data) : null,

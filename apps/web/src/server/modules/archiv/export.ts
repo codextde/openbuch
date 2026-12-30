@@ -6,7 +6,7 @@ import { type Sicht, VOLLE_SICHT } from "../../rechte/sicht.ts";
 import { today } from "../../today.ts";
 import { chainHead, datevBackup } from "../auswertungen/index.ts";
 import { refreshOwnAccountNames } from "../eigene-konten/index.ts";
-import { abgegebeneFeststellung, euerYear, gbrReport, mitGewerbesteuer } from "../jahreserklaerung/index.ts";
+import { abgegebeneFeststellung, gbrReport, gesamthandsgewinn, mitGewerbesteuer } from "../jahreserklaerung/index.ts";
 import { procedureMarkdown } from "../verfahrensdoku/index.ts";
 import { mitIndexXml } from "./beschreibung.ts";
 import { csv } from "./csv.ts";
@@ -139,7 +139,7 @@ async function* yearFiles(year: number, now: Date, problems: string[], sicht: Si
   // GbR: Gewinnanteile, Einlagen und Entnahmen je Gesellschafter für die Feststellung (#639), nach dem Vermerk der
   // Anlage EÜR so, wie sie abgegeben wurde
   if (company !== undefined && isPersonengesellschaft(company.rechtsform)) {
-    const report = (await abgegebeneFeststellung(year))?.feststellung ?? (await mitGewerbesteuer(await gbrReport(year, (await euerYear(year)).gewinn)));
+    const report = (await abgegebeneFeststellung(year))?.feststellung ?? (await mitGewerbesteuer(await gbrReport(year, await gesamthandsgewinn(year))));
     const gewst = await gewerbesteuerArchiv(year);
     if (gewst) yield gewst;
     if (report.gewichtSumme > 0) yield { path: "steuer/feststellung.csv", content: gbrReportCsv(report), compress: true };
