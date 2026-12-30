@@ -1,6 +1,7 @@
 import { formatEuro, MAX_AUTOMATIC_RETURN_FEE, RECHTSFORMEN } from "@haben/core";
 import { abschnitt, angabenAbsaetze, fehlendeAngaben, type VerfahrensdokuAbschnitt } from "@speicherstadt/gobd-kern/verfahrensdoku";
 import { ROLLEN_LABEL, isRolle } from "../../../lib/rollen.ts";
+import { ALLE_QUELLEN } from "../../../lib/token-quelle.ts";
 import { KASSE_FELD } from "../../../lib/verfahrensdoku-felder.ts";
 import type { ProcedureDetails } from "./angaben.ts";
 import { AUTO_ZUORDNUNG_ACTOR } from "../bank/index.ts";
@@ -226,15 +227,18 @@ const rolle = (r: string | null) => (r && isRolle(r) ? ROLLEN_LABEL[r] : "ohne R
  * und für unbezahlte Entwürfe nur mit dem Schalter dafür; wo dessen Freigabe protokolliert ist, steht dabei. Die Rechte zum
  * Mahnen (#3562) und zum Festschreiben von Lieferscheinen (#3646) gelten ebenso nur für die Quelle.
  */
+/** Recht ohne Bindung an eine Quelle (ALLE_QUELLEN) oder nur für die gewählte */
+const quellenText = (quelle: string) => (quelle === ALLE_QUELLEN ? "jeder Herkunft" : `der Quelle „${quelle}“`);
+
 const tokenRechte = (t: InstanzStand["tokens"][number]) =>
   t.scopes
     .map((scope) =>
       scope === "rechnungen:festschreiben" && t.finalizeSource
-        ? `${scope} (nur Entwürfe der Quelle „${t.finalizeSource}“, ${t.finalizeUnpaid ? "auch unbezahlte, Freigabe im Änderungsprotokoll als „unbezahlt-freigegeben“" : "nur „Bereits bezahlt“"})`
-        : scope === "rechnungen:mahnen" && t.finalizeSource
-          ? `${scope} (nur Rechnungen der Quelle „${t.finalizeSource}“)`
+        ? `${scope} (nur Entwürfe ${quellenText(t.finalizeSource)}, ${t.finalizeUnpaid ? "auch unbezahlte, Freigabe im Änderungsprotokoll als „unbezahlt-freigegeben“" : "nur „Bereits bezahlt“"})`
+        : (scope === "rechnungen:mahnen" || scope === "rechnungen:stornieren") && t.finalizeSource
+          ? `${scope} (nur Rechnungen ${quellenText(t.finalizeSource)})`
           : scope === "lieferscheine:festschreiben" && t.finalizeSource
-            ? `${scope} (nur Lieferscheine der Quelle „${t.finalizeSource}“, die zu einer Rechnung gehören, ohne Buchung)`
+            ? `${scope} (nur Lieferscheine ${quellenText(t.finalizeSource)}, ohne Buchung)`
             : scope,
     )
     .join(", ");
@@ -258,6 +262,8 @@ function apiTokens(s: InstanzStand, fuerSteuerberatung: boolean): string[] {
   return s.tokens.map((t) => `API-Token „${t.name}“: ${tokenRechte(t)}, gültig bis ${tag(t.expiresAt)}`);
 }
 
+const VORBEREITENDE_RECHTE = ["haben:kontakte", "haben:artikel", "haben:auftraege", "haben:belege"];
+
 export function zugaenge(s: InstanzStand, fuerSteuerberatung: boolean): VerfahrensdokuAbschnitt {
   return abschnitt("5. Betriebsdokumentation: Zugänge und Rechte", {
     absaetze: [
@@ -276,6 +282,11 @@ export function zugaenge(s: InstanzStand, fuerSteuerberatung: boolean): Verfahre
       ...(s.company?.mcpEnabled && s.tokens.some((t) => t.scopes.includes("haben:bankabruf"))
         ? [
             "Bankabruf vom KI-Assistenten: Ein Token mit haben:bankabruf startet denselben Abruf wie „Jetzt abrufen“ unter Bank. Selbst ordnet es nichts zu und bucht nichts; sind die automatische Zuordnung von Zahlungseingängen und Rücklastschriften oder das automatische Buchen der PayPal-Gebühren eingeschaltet, laufen sie danach wie nach jedem Abruf. TANs und Zugangsdaten gibt nur der Inhaber in Haben ein. Jeder Abruf steht im Abrufprotokoll und mit dem Token als Akteur im Änderungsprotokoll.",
+          ]
+        : []),
+      ...(s.company?.mcpEnabled && s.tokens.some((t) => VORBEREITENDE_RECHTE.some((scope) => t.scopes.includes(scope)))
+        ? [
+            "Kontakte, Artikel, Aufträge und Belege vom KI-Assistenten: Mit haben:kontakte und haben:artikel ändert ein Token Stammdaten ohne Bankverbindung und Steuerangaben. Mit haben:auftraege bereitet es Auftragsbestätigungen und Lieferscheine vor, mit haben:belege ergänzt es ungebuchte Belege und erstellt befristete Links zum Hochladen. Festschreiben und Buchen bleiben beim Inhaber.",
           ]
         : []),
       ...(s.company?.mcpEnabled && s.tokens.some((t) => t.scopes.includes("rechnungen:festschreiben"))

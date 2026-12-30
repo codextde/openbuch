@@ -6,11 +6,13 @@ import { graphSizeProblem, loadMailSettings } from "../mail/index.ts";
 import { listDraftAttachments } from "./attachments.ts";
 import { DRAFT_CHANGED, withDraftVersion } from "./draft-version.ts";
 import { InvoiceError } from "./invoice-error.ts";
+import { KI_ASSISTENT_QUELLE } from "./external-reference.ts";
 import { finalizeInvoice, finalizeIssues } from "./invoice-finalize.ts";
 import { sendInvoiceMailWithTemplate } from "./invoice-mail.ts";
 import { customerEmail } from "./mail-empfaenger.ts";
 import { belegVersand } from "./mail-vorlagen.ts";
 import { getInvoice, type Invoice } from "./invoices.ts";
+import { ALLE_QUELLEN, quellePasst } from "../../../lib/token-quelle.ts";
 import type { UmsatzStand } from "./umsatzgrenze.ts";
 
 /*
@@ -138,15 +140,18 @@ async function attempt(actor: string, id: string, optionen: Optionen, versuch: n
   const { version, result: found } = await withDraftVersion("rechnung", id, () => getInvoice(id));
   if (!found || !version) return refused("not_found", "Rechnung nicht gefunden.");
   const { invoice } = found;
-  if (invoice.kind !== "rechnung" || !invoice.externalSource) {
+  if (invoice.kind !== "rechnung" || (!invoice.externalSource && source !== ALLE_QUELLEN)) {
     return refused("unprocessable", "Über die API werden nur Rechnungsentwürfe mit externer Referenz (externalSource) festgeschrieben.");
   }
-  if (invoice.externalSource !== source) {
+  if (!quellePasst(source, invoice.externalSource)) {
     return refused("forbidden", `Dieses Token darf nur Entwürfe der Quelle „${source}“ festschreiben, diese Rechnung kommt aus „${invoice.externalSource}“.`);
   }
   // Aus dem Fremdsystem übernimmt Haben nur fertige Rechnungen; einen Entwurf damit legte ein Programm an, als die Quelle noch frei war
   if (invoice.externalSource === schema.FREMDSYSTEM && invoice.status === "draft") {
     return refused("forbidden", "Entwürfe dieser Quelle werden nur in Haben festgeschrieben: Sie ist reserviert für übernommene Rechnungen.");
+  }
+  if (invoice.status === "draft" && invoice.externalSource === KI_ASSISTENT_QUELLE) {
+    return refused("unprocessable", "Entwürfe eines KI-Assistenten schreibt nur ein Mensch in Haben fest.");
   }
   if (invoice.variant) {
     return refused("unprocessable", "Abschlags- und Schlussrechnungen werden nur in Haben festgeschrieben und versendet.");

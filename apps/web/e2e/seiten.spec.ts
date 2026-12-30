@@ -146,6 +146,7 @@ async function routes(page: Page): Promise<[string, string | null][]> {
     ["kundenlink", `/k/p${"x".repeat(43)}`],
     ["zahlung-zurueck", "/k/zurueck"],
     ["unterschrieben", "/unterschrieben"],
+    ["hochladen", "/hochladen"],
     ["passwort-neu", "/passwort-neu/ungueltig"],
     ["passwort-vergessen", "/passwort-vergessen"],
     ["konto-link", "/konto-link/ungueltig"],

@@ -90,7 +90,7 @@ Leerzeichen, Tabulatoren und Umbrüche am Rand zählen nicht; sonst lehnt der Fi
 
 Ein stornierter Beleg bleibt `gebucht`; `cancelledOn` nennt dann das Datum der Gegenbuchung (sonst `null`; siehe [Stornieren](belege-stornieren.md)), und in der Einzelansicht zeigt `replacedById` auf seine Neuerfassung, `replacesId` umgekehrt von der Neuerfassung auf den stornierten Beleg.
 
-Ein gebuchter Beleg ist gesperrt und versiegelt ([Hash-Kette und Siegel](buchhaltung-siegel.md)); dieselbe Referenz liefert weiter diesen Beleg. Löschst du einen ungebuchten Beleg, ist seine Referenz wieder frei. Löschen lässt sich ein Beleg nur in Haben.
+Ein gebuchter Beleg ist gesperrt und versiegelt ([Hash-Kette und Siegel](buchhaltung-siegel.md)); dieselbe Referenz liefert weiter diesen Beleg. Löschst du einen ungebuchten Beleg, ist seine Referenz wieder frei. Löschen und stornieren geht in Haben oder [mit eigenem Recht](api-stornieren.md#beleg-löschen-oder-stornieren). Womit ein Beleg bezahlt ist, sagt `GET /belege/{id}/zahlungen`.
 
 Die Einzelansicht nennt dazu die Beträge je Steuersatz (`amounts`) und die Kontierung je Position (`lines`). Gehören die Positionen eines gebuchten Belegs zu Betrieben mit und ohne Vorsteuerabzug, ist `vorsteuerAnteil` am Beleg `null`, ebenso `amounts[].vorsteuerAnteil` eines Satzes, dessen Positionen in Betrieben mit und ohne Abzug liegen. Der abziehbare Anteil steht dann je Position in `lines[].vorsteuerAnteil` (`0` oder `10000`); `vorsteuerAbzug` heißt nur, dass wenigstens eine Position abzieht.
 

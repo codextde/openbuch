@@ -5,10 +5,10 @@ export const FRAME_ANCESTORS = "frame-ancestors 'self'";
 
 /**
  * Seiten, die nie in einem Rahmen stehen dürfen, auch nicht auf derselben Origin: die Zustimmung zu einer OAuth-Verbindung
- * (RFC 9700, 4.16). X-Frame-Options DENY zusätzlich für Browser ohne CSP; ein Proxy, der SAMEORIGIN setzt, ändert daran
+ * (RFC 9700, 4.16) und das Hochladen über einen Link. X-Frame-Options DENY zusätzlich für Browser ohne CSP; ein Proxy, der SAMEORIGIN setzt, ändert daran
  * nichts, denn frame-ancestors geht vor.
  */
-const NEVER_FRAMED = ["/oauth/autorisieren"];
+const NEVER_FRAMED = ["/oauth/autorisieren", "/hochladen"];
 
 /**
  * Kopfzeilen dieser Seiten. Die Route setzt sie zusätzlich selbst (`headers`); withContentSecurityPolicy ergänzt sie

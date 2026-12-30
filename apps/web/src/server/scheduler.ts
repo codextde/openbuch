@@ -7,6 +7,7 @@ import { sicherheitshinweise } from "./modules/konto/index.ts";
 import { automatischZuordnen, runDueBankSyncs, runDueFintsSyncs, runDueVividSyncs, runExistingDuplicateCheck } from "./modules/bank/index.ts";
 import { elsterClient, elsterMode } from "./modules/elster/index.ts";
 import { env } from "./env.ts";
+import { schluesselAufraeumen } from "./modules/api/index.ts";
 import { abgelaufeneUploadsEntfernen } from "./teil-upload.ts";
 import { applyPublishedRates, belegBezahltMelden, runDueDauerbelege, runDueDauereinnahmen, runDueInboxFetch } from "./modules/belege/index.ts";
 import { runDueTextebene } from "./modules/textebene/index.ts";
@@ -17,12 +18,13 @@ import { mindestbestandHinweis, runDueMomentaufnahme } from "./modules/liquidita
 import {
   applyPublishedRatesToDrafts,
   bezahltMelden,
+  ueberfaelligMelden,
   runDueBaseRate,
   runDueRecurring,
   runDueScheduledMails,
   zahlungMelden,
 } from "./modules/rechnungen/index.ts";
-import { aufraeumen, zustellerStarten } from "./modules/webhooks/index.ts";
+import { aufraeumen, tokenAblaufMelden, zustellerStarten } from "./modules/webhooks/index.ts";
 import { runDueEtsySyncs } from "./modules/etsy/index.ts";
 import { runDueBounceCheck } from "./modules/mail/index.ts";
 import { onlineZahlungenAufraeumen, runDueOnlineZahlungen } from "./modules/online-zahlung/index.ts";
@@ -285,6 +287,8 @@ const JOBS: ScheduledJob[] = [
     run: async () => {
       const geloescht = await aufraeumen();
       if (geloescht > 0) console.log(`Protokoll der Webhooks: ${geloescht} alte Zustellungen gelöscht`);
+      // Überfällig wird eine Rechnung über Nacht, nicht durch eine Aktion, und ebenso läuft ein Token ab
+      await Promise.all([ueberfaelligMelden(today()), tokenAblaufMelden(today())]);
       return true;
     },
   },
@@ -303,7 +307,7 @@ const JOBS: ScheduledJob[] = [
       return warnAll(result.fehler);
     },
   },
-  ...openbuchJobs({ versendeAusstehende, runDueOnlineZahlungen }),
+  ...openbuchJobs({ versendeAusstehende, runDueOnlineZahlungen, schluesselAufraeumen }),
 ];
 
 /** Ein Lauf auf einmal */

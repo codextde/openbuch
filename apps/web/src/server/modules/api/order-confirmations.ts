@@ -1,18 +1,24 @@
 import { inCents, inMillis } from "@haben/core";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
+import { BELEG_POSITIONEN_MAX } from "../../../lib/belegpositionsgrenze.ts";
+import { schema } from "../../db/index.ts";
 import { fileResponse } from "../../file-response.ts";
 import {
   confirmationDeliveryState,
   confirmationFromQuoteSchema,
+  confirmationsByIds,
   createOrderConfirmation,
   directConfirmationSchema,
   externalReferenceSchema,
   getOrderConfirmation,
-  listOrderConfirmations,
   loadOrderConfirmationPdf,
   orderConfirmationInputSchema,
 } from "../rechnungen/index.ts";
 import { notFound, ok, validate, type ApiRequest, type ApiResult } from "./http.ts";
+import { articleId, mitArtikelstand } from "./openbuch/belegangaben.ts";
+import { belegFilter, naechsteSeite } from "./openbuch/listen.ts";
+import { abgleichProblem, idsVon, inReihenfolge, seitenAntwort, verzeichnisSeite } from "./openbuch/verzeichnis.ts";
 import type { ApiRoute } from "./routes.ts";
 import { CENTS, isoDate, page, pageQuery, requestSchemas, responseSchemas, timestamp } from "./schemas.ts";
 
@@ -21,7 +27,16 @@ const scopes = { read: "auftragsbestaetigungen:lesen", create: "auftragsbestaeti
 const tag = "Auftragsbestätigungen" as const;
 const { externalSource, externalId } = externalReferenceSchema.shape;
 const inputSchema = z
-  .union([directConfirmationSchema.extend(externalReferenceSchema.shape), confirmationFromQuoteSchema.extend(externalReferenceSchema.shape)])
+  .union([
+    directConfirmationSchema.extend({
+      ...externalReferenceSchema.shape,
+      lines: z
+        .array(directConfirmationSchema.shape.lines.element.omit({ articleState: true }).extend({ articleId: articleId.optional() }))
+        .min(1)
+        .max(BELEG_POSITIONEN_MAX),
+    }),
+    confirmationFromQuoteSchema.extend(externalReferenceSchema.shape),
+  ])
   .register(requestSchemas, { id: "OrderConfirmationCreate" });
 
 const confirmationSchema = z
@@ -42,7 +57,7 @@ const confirmationSchema = z
     url: z.url().describe("Seite der Bestätigung in Haben"),
   })
   .register(responseSchemas, { id: "OrderConfirmation" });
-page(confirmationSchema).register(responseSchemas, { id: "OrderConfirmationList" });
+page(confirmationSchema).extend(naechsteSeite).register(responseSchemas, { id: "OrderConfirmationList" });
 
 /** Einzelabruf mit Lieferstand und Bezügen (#2433); die Felder der Liste bleiben, wie sie sind */
 const confirmationDetailSchema = confirmationSchema
@@ -94,6 +109,7 @@ const querySchema = z
   .strictObject({
     externalSource: externalSource.optional().describe("Quellsystem; nur zusammen mit externalId"),
     externalId: externalId.optional().describe("Bestellnummer; nur zusammen mit externalSource"),
+    ...belegFilter,
     ...pageQuery,
   })
   .refine((query) => (query.externalSource === undefined) === (query.externalId === undefined), {
@@ -115,6 +131,9 @@ async function create(request: ApiRequest): Promise<ApiResult> {
   const parsed = validate(inputSchema, request.body);
   if ("failure" in parsed) return parsed.failure;
   const { externalSource, externalId, ...input } = parsed.data;
+  // Einen unbekannten Artikel nennt die Antwort am Feld; den Stand hält eine Bestätigung nicht fest
+  const positionen = "contactId" in input ? await mitArtikelstand(input.lines, "de") : null;
+  if (positionen && "failure" in positionen) return positionen.failure;
   const { confirmation, created } = await createOrderConfirmation(request.actor, orderConfirmationInputSchema.parse(input), request.today, {
     reference: { externalSource, externalId },
   });
@@ -124,9 +143,28 @@ async function create(request: ApiRequest): Promise<ApiResult> {
 async function list(request: ApiRequest): Promise<ApiResult> {
   const parsed = validate(querySchema, request.query);
   if ("failure" in parsed) return parsed.failure;
-  const { externalSource, externalId, ...query } = parsed.data;
-  const result = await listOrderConfirmations({ ...query, ...(externalSource && externalId ? { reference: { externalSource, externalId } } : {}) });
-  return ok({ ...result, data: result.data.map((row) => responseBody(row, request.baseUrl)) });
+  const { externalSource, externalId, limit, offset, ...filter } = parsed.data;
+  const problem = abgleichProblem(filter, offset);
+  if (problem) return problem;
+  const { orderConfirmations } = schema;
+  const wo =
+    externalSource && externalId ? and(eq(orderConfirmations.externalSource, externalSource), eq(orderConfirmations.externalId, externalId)) : undefined;
+  const seite = await verzeichnisSeite({
+    arten: ["auftragsbestaetigung"],
+    filter,
+    limit,
+    offset,
+    heute: request.today,
+    wo: { auftragsbestaetigung: wo },
+  });
+  const data = await confirmationsByIds(idsVon(seite));
+  return ok(
+    seitenAntwort(
+      seite,
+      inReihenfolge(seite, data).map((row) => responseBody(row, request.baseUrl)),
+      parsed.data,
+    ),
+  );
 }
 
 async function get(request: ApiRequest): Promise<ApiResult> {

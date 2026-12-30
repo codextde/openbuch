@@ -8,6 +8,7 @@ import { gleicherKunde } from "./beleg-zuordnen.ts";
 import { correctionBasis, invoiceTotalsById } from "./invoice-taxes.ts";
 import { listInvoices, type Invoice, type InvoiceLine } from "./invoices.ts";
 import { korrekturAusGesamtstand } from "./korrektur-gesamtstand.ts";
+import { positionProblem, satzProblem } from "./openbuch/korrektur-grenzen.ts";
 import { invoiceEntgeltWrittenOff } from "./zahlungsstand.ts";
 
 /* Was gegen Storno oder Korrektur einer Rechnung spricht; geprüft beim Anlegen und beim Festschreiben */
@@ -76,7 +77,10 @@ export async function reductionProblem(invoice: Invoice, original: Invoice, q: D
     });
     if (problem) return problem;
   }
-  return rest.netto === 0 ? aufgehobenProblem(original, q) : null;
+  const aufgehoben = rest.netto === 0 ? await aufgehobenProblem(original, q) : null;
+  // Eine Schlussrechnung hat die Abschläge je Satz schon abgezogen; ihr Satz darf unter 0, solange der Abschlag ihn deckt
+  const satz = original.variant === "schluss" ? null : satzProblem(rest.bisher, rest.belegEigene, wort);
+  return aufgehoben ?? satz ?? positionProblem(q, invoice, original, neueZeilen);
 }
 
 /**
@@ -140,11 +144,19 @@ async function gesamtstand(
   invoice: Invoice,
   q: Db | Tx,
   zeilen?: InvoiceLine[],
-): Promise<Gesamtstand & { eigene: TaxBreakdown[]; netto: number; problem: string | null }> {
+): Promise<Gesamtstand & { eigene: TaxBreakdown[]; bisher: TaxBreakdown[]; belegEigene: TaxBreakdown[]; netto: number; problem: string | null }> {
   const { basis, taxes, calculation } = await korrekturAusGesamtstand(q, invoice, zeilen);
   const { net, problem } = correctionBalance(basis.document, calculation.totals, invoice.currency);
   const mindert = new Set(taxes.filter((t) => t.base < 0 || t.tax < 0).map((t) => t.rate));
-  return { netto: net, problem, jeSatz: jeSatzAus([...basis.euro, ...taxes]), mindert, eigene: taxes };
+  return {
+    netto: net,
+    problem,
+    jeSatz: jeSatzAus([...basis.euro, ...taxes]),
+    mindert,
+    eigene: taxes,
+    bisher: basis.document,
+    belegEigene: calculation.totals.taxes,
+  };
 }
 
 /** Derselbe Stand an einem Tag: Rechnung, Korrekturen bis zu diesem Tag und diese Korrektur */

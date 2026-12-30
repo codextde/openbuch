@@ -33,6 +33,7 @@ import { lohnbueroFristen } from "../lohnbuero/index.ts";
 import { ladeZmWechsel, type loadDauerfrist, type loadFrequencies, type SelbstGeschuldet, voranmeldungenAb, zmZeitraeume } from "../umsatzsteuer/index.ts";
 import { ossQuartale } from "../oss/index.ts";
 import { svFristen } from "../sv-meldungen/index.ts";
+import { sichtDerAnfrage } from "../../rechte/sicht.ts";
 import type { Frist } from "./fristen.ts";
 
 /* Fristen je Art für die Übersicht (fristen.ts) */
@@ -299,6 +300,9 @@ export async function lohnFristen(c: Kontext): Promise<Frist[]> {
       link: `/lohn/bescheinigung/${j.year}`,
     });
   }
+
+  // Was folgt, nennt Mitarbeiter oder Beträge und führt auf Seiten zum Lohn
+  if (!sichtDerAnfrage()("lohn")) return fristen;
 
   // Beitragsnachweise und DEÜV-Meldungen im SV-Meldeportal; erledigt mit dem Vermerk „im Portal abgegeben“
   for (const f of await svFristen(c.today, c.bis)) {

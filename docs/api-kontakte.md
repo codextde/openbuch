@@ -7,7 +7,7 @@ description: >-
 
 # Kontakte und Mandate
 
-Adresse, Fehler und Grenzen: [Grundlagen](api-grundlagen.md). Rechte: [Einrichten](api.md#einrichten). `HABEN`, `TOKEN` sowie Ändern und Löschen: [Beispiele](api-beispiele.md#beispiele).
+Adresse, Fehler und Grenzen: [Grundlagen](api-grundlagen.md). Rechte: [Einrichten](api.md#einrichten). `HABEN`, `TOKEN` sowie Ändern und Löschen: [Beispiele](api-beispiele.md#beispiele). Ansprechpartner, Notizen und Archivieren: [Stammdaten](api-stammdaten.md#ansprechpartner).
 
 ## Lastschriftmandate
 
@@ -36,6 +36,8 @@ Auch ein Kontakt kann eine externe Referenz tragen, damit ein Dienst, etwa eine 
 
 `iban` am Kontakt ist die bevorzugte [Bankverbindung](kontakte-bankdaten.md#bankverbindungen), `bankverbindungen` die ganze Liste mit `iban`, `bic`, `kontoinhaber`, `bezeichnung`, `bevorzugt`, `aktiv` und, nur solange sie nicht geprüft ist, `ausZahlung: true`.
 
+Dafür braucht das Token zusätzlich `kontakte:bankdaten`, denn an diese IBAN geht deine nächste Überweisung. Ohne das Recht stehen `iban`, `bankverbindungen` und `steuernummer` in jeder Antwort auf `null`, und wer sie ändern will, bekommt `403`. Leere Felder beim Anlegen stören nicht. Jede Änderung steht mit dem Token im Änderungsprotokoll und in der [Version](kontakte-felder.md#versionen) des Kontakts.
+
 - **Nur `iban` senden** geht wie bisher: Eine neue ersetzt die bevorzugte, eine schon hinterlegte wird die bevorzugte. Weitere bleiben. Eine deaktivierte lehnt die API mit `422` ab: Aktivieren geht nur über die Liste.
 - **`bankverbindungen` senden** ersetzt die ganze Liste. Genau eine der aktiven ist bevorzugt, keine IBAN steht doppelt. Schickst du `iban` mit, muss sie die bevorzugte sein. Eine IBAN, an die schon eine Überweisung ging, darf nicht fehlen, nur `aktiv: false` tragen; sonst `422`.
 - **`ausZahlung: true`** heißt: aus einem Zahlungseingang übernommen und noch nicht geprüft, Haben überweist nicht dorthin. Fehlt das Feld in der gesendeten Liste, bleibt der Stand; `false` bestätigt die IBAN als geprüft.
@@ -45,6 +47,12 @@ Auch ein Kontakt kann eine externe Referenz tragen, damit ein Dienst, etwa eine 
 `paymentTermDays` am Kontakt ist das [Zahlungsziel des Kunden](rechnungen-zahlung.md#zahlungsziel-vom-kunden) in ganzen Tagen von 0 bis 120, `null` heißt „wie in den Firmendaten“. `POST /rechnungen` und `POST /rechnungen/wiederkehrend` nehmen es, wenn sie kein eigenes `paymentTermDays` nennen; ein gesendeter Wert geht vor. Das Skonto richtet sich nach dem Ziel, das dann gilt. `PATCH /kontakte/{id}` ohne das Feld lässt es stehen.
 
 Ist eine Skontostufe des Kunden länger als sein Zahlungsziel, antwortet die API mit `422` und nennt die Stufe, auch wenn du nur eins von beiden änderst.
+
+## Zahlungsbedingung, Preisart und QR-Codes am Kontakt
+
+`paymentTermId` wählt eine [Zahlungsbedingung](zahlungsbedingungen.md) aus `GET /zahlungsbedingungen` und schreibt ihr Zahlungsziel und Skonto an den Kontakt; zusammen mit `paymentTermDays` kommt `422`. Änderst du das Zahlungsziel später selbst, löst sich die Bedingung.
+
+`giroCode` und `paymentLink` schalten die QR-Codes auf neuen Rechnungen an diesen Kunden ab. `priceMode` ist die Preisart, mit der der Editor neue Belege öffnet; Entwürfe über die API bleiben ohne Angabe netto.
 
 ## Vermerk zur E-Rechnung am Kontakt
 

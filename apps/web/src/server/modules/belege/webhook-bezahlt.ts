@@ -3,7 +3,7 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema } from "../../db/index.ts";
 import { paidByTarget } from "../rechnungen/index.ts";
-import { melden, WEBHOOK_ACTOR } from "../webhooks/index.ts";
+import { meldenAlle, WEBHOOK_ACTOR } from "../webhooks/index.ts";
 
 /**
  * Abgleich für das Webhook-Ereignis beleg.bezahlt (#3499), wie bezahltMelden für Rechnungen: meldet im Takt des Zustellers
@@ -36,9 +36,11 @@ export async function belegBezahltMelden(): Promise<number> {
       .values(bezahlt.map((k) => ({ documentId: k.id })))
       .onConflictDoNothing()
       .returning({ documentId: schema.webhookBelegBezahlt.documentId });
-    // Nacheinander: alle Meldungen laufen in derselben Transaktion
-    const zustellungen: number[] = [];
-    for (const { documentId } of neu) zustellungen.push(await melden(tx, "beleg.bezahlt", documentId));
-    return zustellungen.filter((n) => n > 0).length;
+    const { gemeldet } = await meldenAlle(
+      tx,
+      "beleg.bezahlt",
+      neu.map(({ documentId }) => documentId),
+    );
+    return gemeldet;
   });
 }

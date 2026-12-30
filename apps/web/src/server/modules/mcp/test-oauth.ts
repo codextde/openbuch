@@ -64,7 +64,7 @@ export const pkce = () => {
 };
 
 /** Zustimmung des Inhabers; gibt den Code aus dem Rücksprung zurück */
-export async function approve(clientId: string, challenge: string, state = "xyz", extra: import("./oauth.ts").OAuthExtraScope[] = [], scope?: string) {
+export async function approve(clientId: string, challenge: string, state = "xyz", extra: import("./index.ts").OAuthExtraScope[] = [], scope?: string) {
   const url = new URL(
     await mcp().decideAuthorization(
       { response_type: "code", client_id: clientId, redirect_uri: CLAUDE, state, scope, code_challenge: challenge, code_challenge_method: "S256" },

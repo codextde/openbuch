@@ -549,8 +549,8 @@ describe.skipIf(!testDatabaseUrl)("REST-API /api/v1/belege (Postgres)", () => {
       await expect(sql`update documents set external_id = '999' where id = ${a.id as string}`).rejects.toThrow();
 
       expect((await send(t, "GET", "/belege/00000000-0000-4000-8000-000000000000")).status).toBe(404);
-      // Kein Löschen und Ändern über die API
-      expect((await send(t, "DELETE", `/belege/${a.id}`)).status).toBe(405);
+      // Löschen nur mit eigenem Recht (openbuch/belege.test.ts)
+      expect((await send(t, "DELETE", `/belege/${a.id}`)).status).toBe(403);
     });
 
     it("Vorlagegrundlagen: API zeigt Zustand und schließt sie unter status=neu aus; MCP zu_pruefen ebenso (#3298)", async () => {

@@ -21,6 +21,14 @@ export function allowedRedirectUri(value: string): boolean {
   return url.protocol === "http:" && LOOPBACK_HOSTS.has(url.hostname);
 }
 
+/** Für Apps, die der Inhaber einträgt oder sich selbst anmelden lässt: https zu jedem Host, http nur auf Loopback */
+export function appRedirectUri(value: string): boolean {
+  if (!URL.canParse(value)) return false;
+  const url = new URL(value);
+  if (url.hash || url.username || url.password) return false;
+  return url.protocol === "https:" || (url.protocol === "http:" && LOOPBACK_HOSTS.has(url.hostname));
+}
+
 /** Loopback-IP-Adressen, bei denen der Port beim Autorisieren frei ist (RFC 8252, 7.3); „localhost“ bleibt exakt (8.3) */
 const LOOPBACK_IPS = new Set(["127.0.0.1", "[::1]"]);
 

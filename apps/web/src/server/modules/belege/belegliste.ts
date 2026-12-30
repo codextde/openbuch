@@ -1,5 +1,5 @@
 import type { Kontenrahmen } from "@haben/core";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { belegAufteilungSql, belegKategorieSql, belegKontoSql } from "../../db/beleg-kategorie.ts";
 import { db, schema } from "../../db/index.ts";
 import { belegSuchbetraege } from "../../db/suchbetraege.ts";
@@ -27,10 +27,14 @@ export interface DocumentListFilter {
   /** Bestellnummer (BT-13) und Lieferscheinnummer (BT-16), nur an E-Rechnungen (#3498) */
   buyerOrderReference?: string;
   despatchAdviceReference?: string;
+  /** Nur diese Belege, für eine schon gewählte Seite */
+  ids?: readonly string[];
 }
 
-const listFilter = ({ status, payment, externalSource, externalId, buyerOrderReference, despatchAdviceReference }: DocumentListFilter) =>
+/** Die Auswahl als Bedingung über `documents` */
+export const belegBedingung = ({ status, payment, externalSource, externalId, buyerOrderReference, despatchAdviceReference, ids }: DocumentListFilter) =>
   and(
+    ids ? inArray(schema.documents.id, [...ids]) : undefined,
     // Unter `neu` („Zu prüfen“) stehen keine Vorlagegrundlagen: abgelegt oder in Vorlage übernommen (#3298)
     status
       ? and(
@@ -96,7 +100,7 @@ export async function listDocuments(filter: DocumentListFilter = {}, seite?: { l
     })
     .from(schema.documents)
     .leftJoin(schema.documentCancellations, eq(schema.documentCancellations.documentId, schema.documents.id))
-    .where(listFilter(filter))
+    .where(belegBedingung(filter))
     // Nur nach dem Hochladen, der neueste oben: Ändert sich der Status (ausgelesen, gebucht), bleibt die Zeile, wo sie ist (#1735)
     .orderBy(desc(schema.documents.uploadedAt), desc(schema.documents.id))
     .$dynamic();
@@ -110,7 +114,7 @@ export async function listDocuments(filter: DocumentListFilter = {}, seite?: { l
 
 /** Zahl der Belege zur Auswahl, wie `listDocuments` ohne Seite sie lieferte */
 export async function countDocuments(filter: DocumentListFilter = {}): Promise<number> {
-  const [row] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.documents).where(listFilter(filter));
+  const [row] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.documents).where(belegBedingung(filter));
   return row?.n ?? 0;
 }
 

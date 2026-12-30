@@ -68,7 +68,9 @@ describe.skipIf(!testDatabaseUrl)("Webhooks: gesperrte Ziele (Postgres)", () => 
       "http://[::]/",
       "http://[fe80::1]/",
     ]) {
-      expect.soft(await senden(url, "geheim", crypto.randomUUID(), "{}"), url).toMatchObject({ ok: false, httpStatus: null, error: "Gesperrte Adresse" });
+      expect
+        .soft(await senden({ url, secret: "geheim", eigenesNetz: true }, crypto.randomUUID(), "{}"), url)
+        .toMatchObject({ ok: false, httpStatus: null, error: "Gesperrte Adresse" });
     }
     expect(empfaenger.received).toHaveLength(0);
   });
@@ -76,21 +78,45 @@ describe.skipIf(!testDatabaseUrl)("Webhooks: gesperrte Ziele (Postgres)", () => 
   it("prüft einen Namen nach der Auflösung und sendet an die geprüfte Adresse, nicht an eine neue Auflösung", async () => {
     const { port } = new URL(empfaenger.url);
     namen({ "metadaten.example": "169.254.169.254", "n8n.example": "127.0.0.1" });
-    expect(await senden("http://metadaten.example/", "geheim", crypto.randomUUID(), "{}")).toMatchObject({ ok: false, error: "Gesperrte Adresse" });
+    expect(await senden({ url: "http://metadaten.example/", secret: "geheim", eigenesNetz: true }, crypto.randomUUID(), "{}")).toMatchObject({
+      ok: false,
+      error: "Gesperrte Adresse",
+    });
 
     // n8n.example kennt nur dieser Test; löste fetch den Namen selbst noch einmal auf, käme nichts an
-    expect(await senden(`http://n8n.example:${port}/webhook`, "geheim", crypto.randomUUID(), "{}")).toEqual({ ok: true, httpStatus: 200 });
+    expect(await senden({ url: `http://n8n.example:${port}/webhook`, secret: "geheim", eigenesNetz: true }, crypto.randomUUID(), "{}")).toEqual({
+      ok: true,
+      httpStatus: 200,
+    });
     expect(empfaenger.received[0]!.headers.host).toBe(`n8n.example:${port}`);
+  });
+
+  it("sperrt, was keine lesbare Adresse ist, statt es durchzulassen", async () => {
+    namen({ "zone.example": "fe80::1%en0", "kaputt.example": ["203.0.113.7", "169.254.169.254.1"] });
+    for (const url of ["http://zone.example/webhook", "http://kaputt.example/webhook"])
+      expect(await senden({ url, secret: "geheim", eigenesNetz: true }, crypto.randomUUID(), "{}"), url).toMatchObject({
+        ok: false,
+        error: "Gesperrte Adresse",
+      });
   });
 
   it("versucht nach einem Verbindungsfehler die nächste geprüfte Adresse, etwa localhost erst über ::1, der Empfänger nur auf IPv4", async () => {
     const { port } = new URL(empfaenger.url);
     namen({ "zwei.example": ["::1", "127.0.0.1"], "leer.example": [], "teils.example": ["127.0.0.1", "169.254.169.254"] });
-    expect(await senden(`http://zwei.example:${port}/webhook`, "geheim", crypto.randomUUID(), "{}")).toEqual({ ok: true, httpStatus: 200 });
+    expect(await senden({ url: `http://zwei.example:${port}/webhook`, secret: "geheim", eigenesNetz: true }, crypto.randomUUID(), "{}")).toEqual({
+      ok: true,
+      httpStatus: 200,
+    });
     expect(empfaenger.received).toHaveLength(1);
     // Ohne Adresse nicht erreichbar; ist eine der Adressen gesperrt, geht nichts hinaus, auch nicht an die erlaubte
-    expect(await senden(`http://leer.example:${port}/webhook`, "geheim", crypto.randomUUID(), "{}")).toMatchObject({ ok: false, error: "Nicht erreichbar" });
-    expect(await senden(`http://teils.example:${port}/webhook`, "geheim", crypto.randomUUID(), "{}")).toMatchObject({ ok: false, error: "Gesperrte Adresse" });
+    expect(await senden({ url: `http://leer.example:${port}/webhook`, secret: "geheim", eigenesNetz: true }, crypto.randomUUID(), "{}")).toMatchObject({
+      ok: false,
+      error: "Nicht erreichbar",
+    });
+    expect(await senden({ url: `http://teils.example:${port}/webhook`, secret: "geheim", eigenesNetz: true }, crypto.randomUUID(), "{}")).toMatchObject({
+      ok: false,
+      error: "Gesperrte Adresse",
+    });
     expect(empfaenger.received).toHaveLength(1);
   });
 
@@ -100,7 +126,10 @@ describe.skipIf(!testDatabaseUrl)("Webhooks: gesperrte Ziele (Postgres)", () => 
     try {
       // Ein DNS-Server, der nie antwortet
       vi.mocked(lookup).mockImplementation((() => new Promise(() => {})) as unknown as typeof lookup);
-      expect(await senden("http://haengt.example/webhook", "geheim", crypto.randomUUID(), "{}")).toMatchObject({ ok: false, error: "Zeitüberschreitung" });
+      expect(await senden({ url: "http://haengt.example/webhook", secret: "geheim", eigenesNetz: true }, crypto.randomUUID(), "{}")).toMatchObject({
+        ok: false,
+        error: "Zeitüberschreitung",
+      });
     } finally {
       frist.mockRestore();
     }
@@ -120,7 +149,10 @@ describe.skipIf(!testDatabaseUrl)("Webhooks: gesperrte Ziele (Postgres)", () => 
         return Promise.reject((init as RequestInit).signal!.reason);
       });
     try {
-      expect(await senden("http://zwei.example/webhook", "geheim", crypto.randomUUID(), "{}")).toMatchObject({ ok: false, error: "Zeitüberschreitung" });
+      expect(await senden({ url: "http://zwei.example/webhook", secret: "geheim", eigenesNetz: true }, crypto.randomUUID(), "{}")).toMatchObject({
+        ok: false,
+        error: "Zeitüberschreitung",
+      });
       expect(frist).toHaveBeenCalledTimes(1);
       expect(gesendet.mock.calls.map(([, init]) => (init as RequestInit).signal)).toEqual([steuerung.signal, steuerung.signal]);
     } finally {
@@ -133,7 +165,11 @@ describe.skipIf(!testDatabaseUrl)("Webhooks: gesperrte Ziele (Postgres)", () => 
     namen({ "zwei.example": ["127.0.0.1", "127.0.0.1"] });
     const gesendet = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 500 }));
     try {
-      expect(await senden("http://zwei.example/webhook", "geheim", crypto.randomUUID(), "{}")).toEqual({ ok: false, httpStatus: 500, error: "HTTP 500" });
+      expect(await senden({ url: "http://zwei.example/webhook", secret: "geheim", eigenesNetz: true }, crypto.randomUUID(), "{}")).toEqual({
+        ok: false,
+        httpStatus: 500,
+        error: "HTTP 500",
+      });
       expect(gesendet).toHaveBeenCalledTimes(1);
     } finally {
       gesendet.mockRestore();
@@ -166,9 +202,12 @@ describe.skipIf(!testDatabaseUrl)("Webhooks: gesperrte Ziele (Postgres)", () => 
       .mockImplementation((ziel, init) => echt(ziel, { ...init, tls: { ...(init as { tls?: object }).tls, ca: cert } } as RequestInit));
     try {
       namen({ "n8n.example": "127.0.0.1", "anders.example": "127.0.0.1" });
-      expect(await senden(`https://n8n.example:${port}/webhook`, "geheim", crypto.randomUUID(), "{}")).toEqual({ ok: true, httpStatus: 200 });
+      expect(await senden({ url: `https://n8n.example:${port}/webhook`, secret: "geheim", eigenesNetz: true }, crypto.randomUUID(), "{}")).toEqual({
+        ok: true,
+        httpStatus: 200,
+      });
       // Dieselbe IP unter einem Namen, für den das Zertifikat nicht gilt
-      expect(await senden(`https://anders.example:${port}/webhook`, "geheim", crypto.randomUUID(), "{}")).toMatchObject({
+      expect(await senden({ url: `https://anders.example:${port}/webhook`, secret: "geheim", eigenesNetz: true }, crypto.randomUUID(), "{}")).toMatchObject({
         ok: false,
         error: "Nicht erreichbar",
       });

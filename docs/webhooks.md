@@ -27,6 +27,29 @@ In den Einstellungen legst du einen Webhook nur in den ersten fünf Minuten nach
 | `beleg.gebucht` | ein Beleg ist gebucht, auch ein Beleg aus einem Dauerbeleg | `belege:lesen` |
 | `beleg.bezahlt` | ein gebuchter Beleg ist ganz bezahlt: über das Geschäftskonto, sobald nichts mehr offen ist, bar oder privat mit dem Buchen; einmal je Beleg, bis zu etwa 15 Sekunden später; es geht an die Webhooks, die dann aktiv sind | `belege:lesen` |
 | `kontakt.angelegt`, `kontakt.geaendert` | ein Kontakt ist in Haben oder über die API angelegt oder geändert, auch archiviert, mit geänderter Lieferanschrift oder Bankverbindung oder mit der IBAN aus der ersten Zahlung | `kontakte:lesen` |
+| `kontakt.geloescht` | ein Kontakt ist gelöscht; die Adresse antwortet dann mit `404` | `kontakte:lesen` |
+| `rechnung.angelegt`, `rechnung.geaendert`, `rechnung.geloescht` | ein Rechnungsentwurf ist angelegt, geändert oder gelöscht, auch der einer Korrektur; entsteht eine Rechnung gleich festgeschrieben, kommt nur `rechnung.festgeschrieben` | `rechnungen:lesen` |
+| `rechnung.ueberfaellig` | eine Rechnung ist überfällig, bis zu eine Stunde nach Mitternacht; einmal je Fälligkeit, bei einer Ratenzahlung je verpasster Rate | `rechnungen:lesen` |
+| `rechnung.ausgebucht` | der offene Rest einer Rechnung ist als Forderungsausfall ausgebucht | `rechnungen:lesen` |
+| `mahnung.erstellt` | zu einer Rechnung gibt es eine neue Zahlungserinnerung oder Mahnung; `id` ist die Rechnung, `url` führt zu ihren Mahnungen | `rechnungen:lesen` |
+| `vorlage.angelegt`, `vorlage.geaendert`, `vorlage.geloescht` | eine wiederkehrende Rechnung ist angelegt, geändert oder gelöscht; dass ein Lauf den Termin weiterrückt, zählt nicht | `rechnungen:lesen` |
+| `vorlage.fehlgeschlagen` | der Lauf einer wiederkehrenden Rechnung hat einen Fehler gemeldet; erst nach einem Lauf ohne Fehler wieder | `rechnungen:lesen` |
+| `angebot.angelegt`, `angebot.geaendert`, `angebot.geloescht` | ein Angebotsentwurf ist angelegt, geändert oder gelöscht | `angebote:lesen` |
+| `auftragsbestaetigung.festgeschrieben` | eine Auftragsbestätigung ist festgeschrieben | `auftragsbestaetigungen:lesen` |
+| `auftragsbestaetigung.geaendert` | ihr Lieferstand hat sich geändert, weil ein Lieferschein dazu festgeschrieben oder storniert ist | `auftragsbestaetigungen:lesen` |
+| `lieferschein.angelegt`, `lieferschein.geaendert`, `lieferschein.geloescht` | ein Lieferscheinentwurf ist angelegt, geändert oder gelöscht | `lieferscheine:lesen` |
+| `lieferschein.festgeschrieben`, `lieferschein.storniert` | ein Lieferschein ist festgeschrieben oder storniert | `lieferscheine:lesen` |
+| `beleg.geaendert` | ein ungebuchter Beleg ist geändert, abgelegt oder fertig ausgelesen | `belege:lesen` |
+| `beleg.geloescht`, `beleg.storniert` | ein ungebuchter Beleg ist gelöscht oder ein gebuchter storniert | `belege:lesen` |
+| `beleg.zahlung` | eine Zahlung ist dem Beleg zugeordnet oder aufgehoben, auch Kasse und Skonto; der Beleg kann noch ungebucht sein. Die Zahlungen liest `GET /belege/{id}/zahlungen` | `belege:lesen` |
+| `artikel.angelegt`, `artikel.geaendert`, `artikel.archiviert`, `artikel.geloescht` | ein Katalogartikel ist angelegt, geändert, archiviert oder gelöscht, auch aus einem Import | `artikel:lesen` |
+| `bank.umsatz_neu` | ein neuer Bankumsatz ist da, höchstens 30 Tage alt; ältere aus einem ersten Abruf oder Import meldet OpenBuch nicht | `bank:lesen` |
+| `elster.gesendet` | ELSTER hat eine Übermittlung angenommen, keine Prüfung und keinen Test; die zum Lohn melden sich mit dem nächsten Ereignis | `elster:lesen` |
+| `elster.lohn_gesendet` | ELSTER hat eine Lohnsteuer-Anmeldung oder Lohnsteuerbescheinigung angenommen | `lohn:lesen` |
+| `token.laeuft_ab` | ein API-Token läuft in 30 oder in 7 Tagen ab | `webhooks:verwalten` |
+| `token.widerrufen` | ein API-Token ist widerrufen | `webhooks:verwalten` |
+
+Was angelegt, geändert oder gelöscht ist, kommt bis zu etwa 15 Sekunden später; mehrere Änderungen in einem Schritt ergeben ein Ereignis. Die Webhooks aus den Einstellungen hören von allen Tokens, die eines Tokens nur von diesem, und dass es widerrufen ist, erfahren sie noch als Letztes.
 
 Keine Ereignisse melden: Rechnungen und Belege aus einem Import oder Umzug, übernommene Ausgangsrechnungen aus einem Fremdsystem, Kontakte aus einem CSV-Import oder Umzug und Rechnungen und Belege, die schon bezahlt waren, und Zahlungen, die schon zugeordnet waren, bevor es einen Webhook gab.
 
@@ -71,6 +94,9 @@ function echt(secret, headers, body) {
 
 - Jede Antwort mit 2xx innerhalb von 15 Sekunden gilt als zugestellt. Weiterleitungen folgt Haben nicht.
 - Sonst versucht Haben es erneut, nach 5 Sekunden, 5 und 30 Minuten, 2, 5, 10 und 14 Stunden, insgesamt gut 31 Stunden lang. Danach gilt die Zustellung als aufgegeben; **Erneut senden** in den Einstellungen holt sie zurück.
+- Antwortet ein Empfänger 15 Sekunden lang nicht, lässt OpenBuch ihn bis zur nächsten Runde in Ruhe; die übrigen Webhooks warten nicht auf ihn.
+
+    Bleibt die Antwort zehnmal in Folge und über mindestens 24 Stunden aus, pausiert OpenBuch den Webhook. Das steht unter [Fristen](fristen.md) und an der Karte **Webhooks**. Läuft der Empfänger wieder, klickst du auf **Fortsetzen**.
 - Antwortet der Empfänger mit `410 Gone`, pausiert Haben den Webhook. Fortsetzen kannst du ihn nur in den Einstellungen, nicht über die API.
 - Ist der Webhook pausiert, der Zugang für die API ausgeschaltet oder das Token des Webhooks abgelaufen oder widerrufen, sendet Haben nichts.
 
@@ -83,9 +109,11 @@ function echt(secret, headers, body) {
 - An einen Webhook sendet Haben in der Reihenfolge, in der die Ereignisse passiert sind; nach einem Fehlschlag kann ein späteres Ereignis vor der Wiederholung ankommen.
 
     Laufen mehrere Instanzen von Haben auf einer Datenbank, gilt die Reihenfolge nicht. `timestamp` nennt, wann das Ereignis passiert ist.
-- Die Adresse darf im eigenen Netz liegen, etwa `http://n8n:5678/webhook/…` im selben Docker-Netz, oder auf demselben Rechner, außer der Betreiber [erlaubt nur öffentliche Ziele](installation-konfiguration.md#umgebungsvariablen).
+- Die Adresse eines Webhooks aus den Einstellungen darf im eigenen Netz liegen, etwa `http://n8n:5678/webhook/…` im selben Docker-Netz, oder auf demselben Rechner, außer der Betreiber [erlaubt nur öffentliche Ziele](installation-konfiguration.md#umgebungsvariablen).
 
-    Gesperrt sind Link-Local-Adressen wie `169.254.169.254` (die Metadaten eines Cloud-Servers) und unbestimmte wie `0.0.0.0`, auch hinter einem Namen oder in einer IPv6-Adresse: Haben prüft die Adresse beim Anlegen und vor jedem Senden und sendet an die geprüfte.
+    Ein Webhook, den ein Programm über die API anlegt, darf dorthin nur, wenn sein Token das Recht `webhooks:intern` hat (**Weitere Rechte → Webhooks ins eigene Netz**), sonst kommt `422`. Webhooks von vorher laufen weiter.
+
+    Gesperrt sind Link-Local-Adressen wie `169.254.169.254` (die Metadaten eines Cloud-Servers) und unbestimmte wie `0.0.0.0`, auch hinter einem Namen oder in einer IPv6-Adresse: OpenBuch prüft die Adresse beim Anlegen und vor jedem Senden und sendet an die geprüfte.
 
     Löst ein Name auf mehrere Adressen auf, etwa `localhost` auf `::1` und `127.0.0.1`, versucht Haben die nächste, wenn die Verbindung abgelehnt wird; alle Versuche zusammen haben 15 Sekunden. Erlaubt ist aus Link-Local nur `169.254.1.2`, darüber erreicht ein Container mit Podman den eigenen Server (`host.containers.internal`).
 
@@ -111,6 +139,8 @@ Ein Werkzeug wie ein n8n-Trigger legt seinen Webhook selbst an und löscht ihn w
 
 Ein Token sieht und löscht nur Webhooks, die es selbst angelegt hat, und legt höchstens 50 an. In den Einstellungen stehen sie mit dem Namen des Tokens.
 
+Hat das Token das Leserecht für ein Ereignis nicht mehr, meldet OpenBuch es ihm nicht mehr, auch wenn es schon vorgemerkt war.
+
 Kommt die Antwort auf `POST /webhooks` nicht an, ist der Webhook womöglich trotzdem angelegt, sein Secret aber verloren: Lies `GET /webhooks` und lösche Webhooks mit derselben `url`, deren `id` du nicht kennst.
 
 ## n8n
@@ -119,4 +149,4 @@ Für [n8n](https://n8n.io/) gibt es den Community-Node [`n8n-nodes-haben`](https
 
 Er legt Kontakte und Rechnungsentwürfe an, liest Rechnungen, Angebote und Belege, und sein Trigger startet einen Workflow bei jedem Ereignis aus der Tabelle oben.
 
-Den Webhook legt der Trigger beim Veröffentlichen des Workflows selbst an. Welche Rechte das Token je Aktion braucht, steht in seiner Beschreibung.
+Den Webhook legt der Trigger beim Veröffentlichen des Workflows selbst an. Läuft n8n in deinem Netz, braucht sein Token auch `webhooks:intern`. Welche Rechte das Token je Aktion braucht, steht in seiner Beschreibung.

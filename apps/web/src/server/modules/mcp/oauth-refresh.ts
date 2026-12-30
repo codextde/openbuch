@@ -45,16 +45,16 @@ export async function deleteUsedRefreshTokens(tx: Parameters<Parameters<typeof d
   await tx.delete(used).where(inArray(used.tokenId, beendet));
 }
 
-/** Beendet die Verbindung, deren Refresh-Token zweimal kam; ist sie schon widerrufen, bleibt es dabei */
-async function revokeReused({ id, responsibleId }: { id: string; responsibleId: string | null }, now: Date) {
+/** Beendet die Verbindung, deren Code oder Refresh-Token zweimal kam (OAuth 2.1, 4.1.3 und 4.3.1); ist sie schon widerrufen, bleibt es dabei */
+export async function revokeReused({ id }: { id: string }, now: Date, was: "Code" | "Refresh-Token" = "Refresh-Token") {
   const t = schema.mcpTokens;
   await withActor(SYSTEM_ACTOR, async (tx) => {
-    const revoked = await tx
+    const [revoked] = await tx
       .update(t)
       .set({ revokedAt: now })
       .where(and(eq(t.id, id), isNull(t.revokedAt)))
-      .returning({ id: t.id });
-    if (revoked.length) await tokenEvent(tx, SYSTEM_ACTOR, "api", id, "widerrufen (Refresh-Token doppelt benutzt)", responsibleId);
+      .returning({ responsibleId: t.responsibleId });
+    if (revoked) await tokenEvent(tx, SYSTEM_ACTOR, "api", id, `widerrufen (${was} doppelt benutzt)`, revoked.responsibleId);
   });
 }
 
@@ -63,7 +63,7 @@ async function findReused(client: OAuthClient, presented: string) {
   const t = schema.mcpTokens;
   const used = schema.mcpUsedRefreshTokens;
   const [reused] = await db
-    .select({ id: t.id, responsibleId: t.responsibleId })
+    .select({ id: t.id })
     .from(used)
     .innerJoin(t, eq(t.id, used.tokenId))
     .where(and(eq(used.hash, presented), eq(t.oauthClientId, client.id), isNull(t.revokedAt)));

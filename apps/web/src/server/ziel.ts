@@ -4,6 +4,7 @@ import { inNetwork, parseIp, parseNetwork } from "@speicherstadt/auth-security/i
 import { ueberProxy } from "./ausgehender-proxy.ts";
 import { UserError } from "./errors.ts";
 import { inGesperrtemNetz } from "./gesperrte-netze.ts";
+import { blockedHost } from "./oeffentliche-adresse.ts";
 
 /*
  * Ziele, die in Haben eingetragen werden (Webhooks #3186, Archiv, eigene Seiten, Mailserver, FinTS): Link-Local, die
@@ -41,10 +42,12 @@ const gesperrt = (adresse: string) => {
 };
 
 /** Warum eine Adresse gesperrt ist, als Rest eines Satzes hinter ihr */
-export const sperrgrund = () =>
-  nurOeffentlicheZiele()
-    ? "liegt im eigenen Netz, ist Link-Local oder unbestimmt oder gehört zu den Metadaten der Cloud; diese Instanz erlaubt nur öffentliche Ziele"
-    : "ist Link-Local, unbestimmt oder gehört zu den Metadaten der Cloud";
+const sperrgrund = (intern: boolean) =>
+  intern
+    ? "liegt im eigenen Netz; dafür fehlt dem Token das Recht webhooks:intern"
+    : nurOeffentlicheZiele()
+      ? "liegt im eigenen Netz, ist Link-Local oder unbestimmt oder gehört zu den Metadaten der Cloud; diese Instanz erlaubt nur öffentliche Ziele"
+      : "ist Link-Local, unbestimmt oder gehört zu den Metadaten der Cloud";
 
 const OHNE_ADRESSE = "Der Name löst auf keine Adresse auf";
 
@@ -53,21 +56,27 @@ export const hostOf = (url: URL) => url.hostname.replace(/^\[|\]$/g, "");
 
 /**
  * Löst den Host auf und prüft jede Adresse; gesendet wird nur an die zurückgegebenen, damit ein Name zwischen Prüfung und
- * Senden nicht auf eine andere zeigen kann (DNS-Rebinding). Wirft, wenn der Name nicht auflöst.
+ * Senden nicht auf eine andere zeigen kann (DNS-Rebinding). Wirft, wenn der Name nicht auflöst. Ohne `eigenesNetz` gehen nur
+ * öffentliche Adressen (`intern`: nur deshalb gesperrt): Ein Token ohne das Recht webhooks:intern soll das Netz nicht abtasten.
  */
-export async function zielAufloesen(host: string): Promise<{ adressen: string[] } | { gesperrt: string }> {
+export async function zielAufloesen(host: string, eigenesNetz = true): Promise<{ adressen: string[] } | { gesperrt: string; intern?: true }> {
   const adressen = parseIp(host) ? [host] : (await lookup(host, { all: true, verbatim: true })).map((a) => a.address);
-  const verboten = adressen.find(gesperrt);
-  return verboten ? { gesperrt: verboten } : { adressen };
+  // Was sich nicht als Adresse lesen lässt, kann Haben nicht prüfen
+  const verboten = adressen.find((adresse) => parseIp(adresse) === null || gesperrt(adresse));
+  if (verboten) return { gesperrt: verboten };
+  const intern = eigenesNetz ? undefined : adressen.find((adresse) => blockedHost(adresse));
+  return intern ? { gesperrt: intern, intern: true } : { adressen };
 }
 
-/** `adresse` steht nur im Protokoll und beim Inhaber */
+/** `detail` steht nur im Protokoll und beim Inhaber */
 export class GesperrtesZiel extends UserError {
-  readonly adresse: string;
+  /** Adresse mit Grund */
+  readonly detail: string;
 
-  constructor(adresse: string) {
-    super(`Gesperrte Adresse: ${adresse} ${sperrgrund()}.`);
-    this.adresse = adresse;
+  constructor(adresse: string, intern = false) {
+    const detail = `${adresse} ${sperrgrund(intern)}`;
+    super(`Gesperrte Adresse: ${detail}.`);
+    this.detail = detail;
   }
 }
 
@@ -127,27 +136,32 @@ const mitFrist = <T>(versprechen: Promise<T>, signal: AbortSignal) =>
  * fetch an die geprüfte Adresse des Hosts, mit dem Namen im Host-Header und bei HTTPS für das Zertifikat. Folgt keiner
  * Weiterleitung. Geht die Anfrage über den ausgehenden Proxy, bekommt er den Namen und löst ihn auf; Haben prüft dann nur ein
  * Ziel, das selbst eine IP-Adresse ist, denn hinter dem Proxy kennt es die Adresse nicht. Mit
- * HABEN_NUR_OEFFENTLICHE_ZIELE prüft es auch, was der Name hier auflöst. `signal` ist eine Frist für Auflösung
+ * HABEN_NUR_OEFFENTLICHE_ZIELE und ohne `eigenesNetz` prüft es auch, was der Name hier auflöst. `signal` ist eine Frist für Auflösung
  * und alle Adressen zusammen. Wirft wie fetch, dazu GesperrtesZiel.
  */
-export async function fetchAnZiel(url: string, init: Omit<RequestInit, "headers" | "redirect"> & { signal: AbortSignal; headers: Record<string, string> }) {
+export async function fetchAnZiel(
+  url: string,
+  init: Omit<RequestInit, "headers" | "redirect"> & { signal: AbortSignal; headers: Record<string, string> },
+  eigenesNetz = true,
+) {
   const ziel = new URL(url);
   const host = hostOf(ziel);
   const { signal } = init;
   if (ueberProxy(ziel)) {
     if (gesperrt(host)) throw new GesperrtesZiel(host);
     // Was hier nicht auflöst, kennt nur der Proxy
-    const hier = nurOeffentlicheZiele()
-      ? await mitFrist(
-          zielAufloesen(host).catch(() => null),
-          signal,
-        )
-      : null;
-    if (hier && "gesperrt" in hier) throw new GesperrtesZiel(hier.gesperrt);
+    const hier =
+      nurOeffentlicheZiele() || !eigenesNetz
+        ? await mitFrist(
+            zielAufloesen(host, eigenesNetz).catch(() => null),
+            signal,
+          )
+        : null;
+    if (hier && "gesperrt" in hier) throw new GesperrtesZiel(hier.gesperrt, hier.intern);
     return fetch(url, { ...init, redirect: "manual" });
   }
-  const aufgeloest = await mitFrist(zielAufloesen(host), signal);
-  if ("gesperrt" in aufgeloest) throw new GesperrtesZiel(aufgeloest.gesperrt);
+  const aufgeloest = await mitFrist(zielAufloesen(host, eigenesNetz), signal);
+  if ("gesperrt" in aufgeloest) throw new GesperrtesZiel(aufgeloest.gesperrt, aufgeloest.intern);
   // let: Adressen der Reihe nach wie die Auflösung, etwa ::1 vor 127.0.0.1; die nächste nur, wenn keine Verbindung zustande kam
   let fehler: unknown = new Error(OHNE_ADRESSE);
   for (const adresse of aufgeloest.adressen) {
