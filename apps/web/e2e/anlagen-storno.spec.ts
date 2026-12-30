@@ -1,13 +1,26 @@
 import { readFile } from "node:fs/promises";
 import { expect, type Page, test } from "@playwright/test";
 import { pickOption } from "./pick-option.ts";
-import { SESSION, YEAR } from "./daten.ts";
-import { axeVerstoesse } from "./einrichtung.ts";
+import { YEAR } from "./daten.ts";
+import { axeVerstoesse, durchlaufSeite, einrichten } from "./einrichtung.ts";
 import { gehe } from "./warten.ts";
 
-/* Gebuchte AfA zurücknehmen, stornieren und neu erfassen, Inventarnummer und Drucksachen. Die Beträge prüft anlagen-storno.test.ts. */
+/* Gebuchte AfA zurücknehmen, stornieren und neu erfassen, Inventarnummer und Drucksachen, in eigener Firma (e2e/durchlaeufe.ts). Die Beträge prüft anlagen-storno.test.ts. */
 
-test.use({ storageState: SESSION });
+test.describe.configure({ mode: "serial" });
+
+let page: Page;
+let pageErrors: string[] = [];
+
+test.beforeAll(async ({ browser }) => {
+  ({ page, pageErrors } = await durchlaufSeite(browser));
+});
+
+test.afterAll(() => page.context().close());
+
+test("Einrichtung", async () => {
+  await einrichten(page);
+});
 
 const menue = async (page: Page, punkt: string | RegExp) => {
   await page.getByRole("button", { name: /^Aktionen für/ }).click();
@@ -17,7 +30,7 @@ const menue = async (page: Page, punkt: string | RegExp) => {
     .click();
 };
 
-test("Anlage mit falscher Nutzungsdauer: AfA zurück, stornieren, neu erfassen und drucken", async ({ page }) => {
+test("Anlage mit falscher Nutzungsdauer: AfA zurück, stornieren, neu erfassen und drucken", async () => {
   await gehe(page, "/anlagen/neu");
   const form = page.getByRole("region", { name: "Angaben" });
   await form.getByLabel("Bezeichnung").fill("Hebebühne");
@@ -78,4 +91,5 @@ test("Anlage mit falscher Nutzungsdauer: AfA zurück, stornieren, neu erfassen u
   await expect(page.getByText("Eingeschaltet.", { exact: false })).toBeVisible();
   await menue(page, "AfA monatlich buchen");
   await expect(page.getByText("Ausgeschaltet.", { exact: false })).toBeVisible();
+  expect(pageErrors).toEqual([]);
 });

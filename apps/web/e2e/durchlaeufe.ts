@@ -205,6 +205,10 @@ export const DURCHLAEUFE = {
   "one-stop-shop": 141,
   // Lohn aus der Abrechnung eines Lohnbüros: buchen, zahlen, korrigieren; der Lohn verschöbe die Zahlen der übrigen Durchläufe
   lohnbuero: 148,
+  // SumUp und Qonto verbinden: ihre Umsätze verschöben die Zahlen von „mit-daten“; 160 gehört KONTO_APPS_PORT
+  "konto-apps": 161,
+  // AfA zurücknehmen und Anlagen stornieren: Die Anlage verschöbe Ergebnis und Hinweise von „mit-daten“
+  "anlagen-storno": 162,
 } as const;
 export type Durchlauf = keyof typeof DURCHLAEUFE;
 
@@ -331,9 +335,7 @@ export const MIT_DATEN_DATEIEN = [
   "mehrere-inhaber.spec.ts",
   "mein-zugang.spec.ts",
   "nav-einfahrbar.spec.ts",
-  "anlagen-storno.spec.ts",
   "bankwechsel.spec.ts",
-  "konto-apps.spec.ts",
   "toepfe.spec.ts",
   "konten-listen.spec.ts",
   "offene-posten.spec.ts",
