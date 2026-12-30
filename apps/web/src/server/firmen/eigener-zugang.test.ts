@@ -1,6 +1,8 @@
+import { once } from "node:events";
 import type postgres from "postgres";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { setupTestDb, testDatabaseUrl } from "../test-db.ts";
+import { zentraleName } from "./ablage.ts";
 import { type FirmenTest, HAUPT, ZWEITE, zweiteFirma } from "./test-firmen.ts";
 
 /*
@@ -82,10 +84,27 @@ describe.skipIf(!testDatabaseUrl)("Zugang einer Person in mehreren Firmen (Postg
   });
 
   it("ein Link, der gleichzeitig mit der zweiten Firma entsteht, bleibt nicht offen", async () => {
-    const token = await einladung();
-    const [link] = await Promise.allSettled([vonBert(), zugang.einladungEinloesen(token, eve)]);
+    // Der Beitritt hat die Zeile der Person schon gesperrt, ist aber noch nicht fertig: Der Inhaber der anderen Firma muss warten
+    const [gesperrt, fertig] = [new AbortController(), new AbortController()];
+    const warten = [once(gesperrt.signal, "abort"), once(fertig.signal, "abort")];
+    const beitritt = test.zentrale.begin(async (tx) => {
+      await tx`select 1 from "user" where id = 'eve' for update`;
+      await tx`insert into openbuch_firmen_zugaenge (user_id, firma) values ('eve', 1)`;
+      gesperrt.abort();
+      await warten[1];
+    });
+    await warten[0];
+    const link = vonBert().then(
+      () => "erzeugt",
+      (error: Error) => error.message,
+    );
+    await vi.waitFor(async () =>
+      expect(await haupt`select 1 from pg_stat_activity where datname = ${zentraleName(testDatabaseUrl!)!} and wait_event_type = 'Lock'`).toHaveLength(1),
+    );
+    fertig.abort();
+    await beitritt;
+    expect(await link).toContain("Passwort vergessen");
     expect(await offene()).toBe(0);
-    if (link.status === "fulfilled") expect(await einloesen(link.value)).toBe(false);
   });
 
   it("Sperren und Entfernen in der Firma beenden auch die Links in der Zentrale, die für die Person und die von ihr", async () => {
