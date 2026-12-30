@@ -18,7 +18,7 @@ export function NewTabLink({ children, href, "aria-label": name, ...props }: New
   // Ein eigener Name (aria-label) verdeckt den Inhalt: Dann gehört der Zusatz an den Namen
   return (
     // biome-ignore lint/plugin: der eine Ort für target="_blank"
-    <a {...props} href={eigeneAdresse(href)} aria-label={name === undefined ? undefined : `${name}${HINWEIS}`} target="_blank" rel="noopener noreferrer">
+    <a href={eigeneAdresse(href)} {...props} aria-label={name === undefined ? undefined : `${name}${HINWEIS}`} target="_blank" rel="noopener noreferrer">
       {children}
       <span className="visually-hidden">{HINWEIS}</span>
     </a>

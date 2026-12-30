@@ -59,7 +59,8 @@ async function verlangeBereit(nr: number): Promise<void> {
   const firma = (await alleEintraege()).find((eintrag) => eintrag.nr === nr);
   const stand = firma && (await inFirma(firma, () => readHealth(db.$client, AbortSignal.timeout(5000))));
   if (stand === "database") throw new FirmenError("Die Datenbank dieser Firma antwortet nicht. Der Grund steht im Log von OpenBuch.");
-  if (stand === "migrations") throw new FirmenError("Die Datenbank dieser Firma ist nicht auf dem Stand dieser Version. Starte OpenBuch neu und versuch es noch einmal.");
+  if (stand === "migrations")
+    throw new FirmenError("Die Datenbank dieser Firma ist nicht auf dem Stand dieser Version. Starte OpenBuch neu und versuch es noch einmal.");
 }
 
 /** Aus dem Umschalter nehmen und zurückholen. Daten, Belege und Backup bleiben: Die Aufbewahrungsfristen laufen weiter (§ 147 AO) */

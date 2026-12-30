@@ -18,8 +18,7 @@ const { passwordResetLinks: links } = schema;
 const LINK_MINUTEN = 60;
 
 /** Sperrt die Zeile des Zugangs in der Zentrale: Ein neuer Link, das Einlösen und die nächste Firma laufen so nacheinander */
-export const zugangSperren = (tx: Tx, userId: string) =>
-  tx.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.id, userId)).for("update");
+export const zugangSperren = (tx: Tx, userId: string) => tx.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.id, userId)).for("update");
 
 /** Kein Link von vorher gilt mehr, auch nicht der zurück zur alten Anmeldeadresse */
 export async function alleLinksBeenden(tx: Tx, userId: string): Promise<void> {

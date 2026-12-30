@@ -169,7 +169,8 @@ export const checkPasswordLink = createServerFn({ method: "GET" })
     const [perMail, vonInhaber] = await inZentrale(() => Promise.all([offenerKontoLink(data), openPasswordLink(data)]));
     const link = vonInhaber ?? (perMail?.art === "passwort" ? { email: perMail.anmeldeadresse, expiresAt: perMail.expiresAt } : null);
     return link
-      ? { valid: true as const, email: link.email, expiresAt: link.expiresAt, eigener: vonInhaber?.eigener ?? false } : { valid: false as const, unavailable: false as const };
+      ? { valid: true as const, email: link.email, expiresAt: link.expiresAt, eigener: vonInhaber?.eigener ?? false }
+      : { valid: false as const, unavailable: false as const };
   });
 
 /** Startseite der Steuerberatung: was sich seit dem letzten Besuch geändert hat, und die Jahre für die Exporte; eine Auswahl für alle, deshalb die des Jahresarchivs */

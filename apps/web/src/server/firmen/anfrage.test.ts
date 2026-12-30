@@ -81,7 +81,9 @@ describe.skipIf(!testDatabaseUrl)("Firma einer Anfrage (Postgres)", () => {
     const von = (seite: string) => gesehen("/_serverFn/abc", { headers: { referer: basis + seite } });
     expect(await von("/oauth/autorisieren?client_id=1")).toMatchObject({ nr: 1, anfang: "" });
     expect(await von("/login")).toMatchObject({ nr: 0 });
-    expect(await (await mitFirma(anfrage("/_serverFn/abc", { headers: { referer: "https://evil.example/oauth/x" } }), spiegel)).json()).toMatchObject({ nr: 0 });
+    expect(await (await mitFirma(anfrage("/_serverFn/abc", { headers: { referer: "https://evil.example/oauth/x" } }), spiegel)).json()).toMatchObject({
+      nr: 0,
+    });
     const hinein = await mitFirma(anfrage("/f/zweite/firmen?x=1"), spiegel);
     expect([hinein.status, hinein.headers.get("location")]).toEqual([302, "/firmen?x=1"]);
   });
@@ -102,7 +104,10 @@ describe.skipIf(!testDatabaseUrl)("Firma einer Anfrage (Postgres)", () => {
   it("teilt nur in eine Firma, die feststeht, nie in die zuletzt geöffnete", async () => {
     const ablage = async () => new Response(null, { status: 303, headers: { location: "/belege/1" } });
     const teilen = (pfad: string, wer: string) =>
-      mitFirma(anfrage(pfad, { method: "POST", body: "x", headers: { cookie: `person=${wer}; openbuch_firma=zweite`, referer: `${basis}/f/zweite/` } }), ablage);
+      mitFirma(
+        anfrage(pfad, { method: "POST", body: "x", headers: { cookie: `person=${wer}; openbuch_firma=zweite`, referer: `${basis}/f/zweite/` } }),
+        ablage,
+      );
     const weiter = vi.fn(ablage);
     const offen = await mitFirma(anfrage("/api/belege/teilen", { method: "POST", headers: { cookie: "person=ina; openbuch_firma=zweite" } }), weiter);
     expect([offen.status, offen.headers.get("location"), weiter.mock.calls.length]).toEqual([303, "/firmen?hinweis=teilen", 0]);
@@ -147,7 +152,9 @@ describe.skipIf(!testDatabaseUrl)("Firma einer Anfrage (Postgres)", () => {
     await test.zweite`insert into openbuch_portal_settings (id, active, base_url) values (1, true, 'https://kunden.example.org')
       on conflict (id) do update set active = true, base_url = excluded.base_url`;
     for (const pfad of ["/login", "/firmen", "/f/erste/login", "/f/zweite/login"]) {
-      const sicht = await mitFirma(anfrage(pfad), async () => Response.json([await amEigenenNamen("kunden.example.org"), await amEigenenNamen("haben.example.de")]));
+      const sicht = await mitFirma(anfrage(pfad), async () =>
+        Response.json([await amEigenenNamen("kunden.example.org"), await amEigenenNamen("haben.example.de")]),
+      );
       expect(await sicht.json(), pfad).toEqual([true, false]);
     }
   });

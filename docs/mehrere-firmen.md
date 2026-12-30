@@ -30,6 +30,8 @@ Mit der zweiten Firma bekommt auch die erste ein Kürzel in der Adresse. Alte Li
 
 Oben in der Navigation stehen Zeichen und Name der Firma, in der du arbeitest. Ein Klick darauf zeigt deine anderen Firmen. Jeder Tab bleibt in seiner Firma, du kannst also zwei nebeneinander offen haben.
 
+Als App auf dem Telefon oder Rechner installierst du jede Firma einzeln, dann stehen ihre Schnellzugriffe und das Teilen-Menü fest für sie. Teilst du einen Beleg an die App der ersten Firma von früher und hast in mehreren Firmen einen Zugang, legt OpenBuch ihn nicht auf gut Glück ab, sondern zeigt deine Firmen: Öffne die richtige, installiere sie und teile den Beleg an ihre App.
+
 **Alle Firmen** zeigt je Firma neue Belege, Bankumsätze ohne Zuordnung, die nächsten Fristen, Überfälliges und die Kontostände. Du siehst dort nur, was du in der jeweiligen Firma sehen darfst. Nach der Anmeldung landest du auf dieser Seite, wenn du in mehreren Firmen einen Zugang hast.
 
 ## Zugänge und Rechte
@@ -37,6 +39,8 @@ Oben in der Navigation stehen Zeichen und Name der Firma, in der du arbeitest. E
 Passwort, Passkeys und Sitzung gehören zur Person und gelten überall. [Rolle und Rechte](rechte.md) gelten je Firma: Wer in der einen Inhaber ist, kann in der anderen nur Belege einreichen, und wer in einer Firma keinen Zugang hat, erfährt nicht, dass es sie gibt.
 
 Eingeladen wird in der Firma, um die es geht. Hat die Person schon ein Konto, meldet sie sich über den Einladungslink an und tritt bei. **Zugang sperren** gilt für diese eine Firma.
+
+Mit der zweiten Firma gehört der Zugang allein der Person. Offene Links für ein neues Passwort enden dann, und kein Inhaber kann ihr noch einen schicken oder ihre E-Mail-Adresse ändern. Das macht sie selbst unter **Mein Konto** oder mit **Passwort vergessen?**. Hat zuletzt ein Inhaber ihr Passwort zurücksetzen lassen, vergibt sie vor dem Beitritt ein neues, und Passkeys und zweite Adresse von vorher gelten nicht mehr.
 
 ## Firma archivieren
 
@@ -57,14 +61,30 @@ Mit [SSO](installation-sso.md) als einziger Anmeldung geht nur der Weg über meh
 
 **Datenbanken.** Neben der Datenbank der ersten Firma (`haben`) entstehen `haben_zentrale` mit Konten und Sitzungen und je weiterer Firma `haben_firma_2`, `haben_firma_3` und so weiter. Die Belege liegen unter `firmen/<Nummer>/` im Belegverzeichnis. Updates bringen alle Datenbanken beim Start auf den neuen Stand.
 
-**Neustart.** Mit [getrennten Datenbankrollen](installation-konfiguration.md#getrennte-datenbankrollen) darf die laufende App keine Datenbank anlegen. Das übernimmt dann der nächste Start des Containers. Mit [`OPENBUCH_NEUSTART=true`](installation-konfiguration.md#umgebungsvariablen) bietet OpenBuch ihn nach dem Anlegen als Knopf an, sonst startest du den Container selbst neu. Fehlt auch der Rolle für die Migrationen das Recht, gibst du es ihr einmal: `ALTER ROLE haben CREATEDB;`.
+**Neustart.** Mit [getrennten Datenbankrollen](installation-konfiguration.md#getrennte-datenbankrollen) darf die laufende App keine Datenbank anlegen. Das übernimmt dann der nächste Start des Containers. Mit [`OPENBUCH_NEUSTART=true`](installation-konfiguration.md#umgebungsvariablen) bietet OpenBuch ihn nach dem Anlegen als Knopf an, sonst startest du den Container selbst neu. Migriert ein eigener Dienst (`HABEN_MIGRATION=extern`), startest du zuerst ihn und dann die App. Fehlt der Rolle für die Migrationen das Recht, sagt OpenBuch das vor dem Anlegen. Du gibst es ihr einmal: `ALTER ROLE haben CREATEDB;`. Scheitert das Anlegen, etwa weil der Datenträger voll ist, startet OpenBuch trotzdem mit den vorhandenen Firmen. Der Grund steht unter **Firmen verwalten**, und **Erneut versuchen** setzt den Auftrag fort.
 
-**Backup.** Der Backup-Container sichert alle Datenbanken, auch archivierte, in denselben Stand: die erste wie bisher, jede weitere unter `firmen/<Datenbank>/`. Der Test-Restore prüft jede. Aktualisiere den Backup-Container zusammen mit der App, ein älterer sichert nur die erste Firma. Beim [Wiederherstellen](installation-wiederherstellen.md#wiederherstellen) ersetzt ein Stand alle Firmen gemeinsam. Eine Firma, die es im Stand noch nicht gab, bleibt unter einem Namen mit Zeitstempel in der Datenbank liegen.
+**Störungen.** Antwortet die Datenbank einer Firma nicht, laufen die anderen weiter; im Umschalter steht sie als „nicht erreichbar“. Fehlt sie beim Start ganz, startet OpenBuch nicht und nennt ihren Namen. Eine leere legt es nie an ihre Stelle: Spiel ein [Backup](installation-wiederherstellen.md) ein oder gib der Datenbank ihren Namen zurück.
+
+**Verbindungen.** Je weiterer Firma und für die Zentrale öffnet OpenBuch höchstens 5 Verbindungen und schließt sie nach 20 Sekunden Ruhe, für die erste Firma bis zu 21. Das Datenbank-Image nimmt 200 an, das reicht für rund 30 Firmen. Einen eigenen Wert für `max_connections` lässt es stehen. Betreibst du PostgreSQL selbst, gilt dort meist 100, also rund 12 Firmen: `ALTER SYSTEM SET max_connections = 200;`, dann PostgreSQL neu starten.
+
+**Backup.** Der Backup-Container sichert alle Datenbanken, auch archivierte, in denselben Stand: die erste wie bisher, jede weitere unter `firmen/<Datenbank>/`. Der Test-Restore prüft jede. Aktualisiere den Backup-Container zusammen mit der App, ein älterer sichert nur die erste Firma. Beim [Wiederherstellen](installation-wiederherstellen.md#wiederherstellen) ersetzt ein Stand alle Firmen gemeinsam. Eine Firma, die es im Stand noch nicht gab, bleibt unter einem Namen mit Zeitstempel in der Datenbank liegen. **Prüfung und Betrieb** zeigt den Backup-Stand in jeder Firma, das Ziel und die Meldungen der Installation nur in der ersten.
 
 **Umgebung.** Systemversand und eBay-Angaben aus der Umgebung gelten nur für die erste Firma. Jede weitere trägt ihren E-Mail-Versand und ihre Zugänge in den Einstellungen ein, sonst gingen ihre Rechnungen unter fremdem Namen hinaus.
 
 **Befehle.** `HABEN_FIRMA=<Kürzel>` wählt die Firma für `haben status`, `haben kennzeichen`, `haben export` und den Import. `haben dateien-aufraeumen` und `haben dateien-umstellen` gehen alle Firmen durch.
 
 **API, MCP und CardDAV.** Ein Token gehört zu der Firma, in der du es anlegst. Mit mehreren Firmen steht ihr Kürzel in der Adresse, etwa `https://openbuch.example.de/f/werkstatt/api/v1`. Ohne Kürzel antwortet die erste Firma, damit bestehende Anbindungen weiterlaufen.
+
+## Zurück zu einer älteren Version
+
+Eine Version, die nur eine Firma kennt, sucht Konten und Passwörter in der Datenbank der ersten Firma. Mit der zweiten Firma sind sie in die Zentrale umgezogen. Deshalb geht es nur mit dem Backup von vor dem Umzug zurück, nie mit dem älteren Image allein.
+
+Mit dem [Schnellstart](schnellstart.md#aktualisieren) macht das `./openbuch.sh zurueck`. Datenbanken, die der Stand nicht kennt, bekommen einen Namen mit Zeitstempel und bleiben liegen. Von Hand spielst du den Stand wie unter [Update zurücknehmen](installation-updates.md#update-zurücknehmen) mit dem aktuellen Backup-Image ein, das benennt sie genauso um.
+
+Lief die ältere Version doch schon neben der Zentrale, stehen neuere Anmeldungen in der ersten Datenbank als in der Zentrale. Die aktuelle Version startet dann nicht, damit kein Passwort verloren geht. So geht es weiter:
+
+1. Sichere den Stand mit dem Backup-Container, so wie er jetzt ist.
+2. Entscheide, welche Zugänge gelten. Gelten die aus der Zentrale, spielst du das letzte Backup aus der Zeit mit mehreren Firmen ein. Was die ältere Version seitdem gebucht hat, fehlt darin und steht nur in der Sicherung aus Schritt 1.
+3. Gelten die aus der ersten Firma, gibst du `haben_zentrale` auf dem Datenbankserver einen anderen Namen, etwa `ALTER DATABASE haben_zentrale RENAME TO haben_zentrale_alt;`, und startest OpenBuch. Es arbeitet dann mit der ersten Firma allein. Die Datenbanken der weiteren Firmen bleiben liegen, sind aber nicht mehr eingetragen.
 
 [Zurück zur Übersicht](ueberblick.md)

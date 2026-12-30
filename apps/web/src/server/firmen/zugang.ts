@@ -111,7 +111,9 @@ type FirmaInListe = Firma & { role: Rolle | null };
  * hinein darf. Antwortet eine nicht, bleibt sie in der Liste, ohne Rolle.
  */
 export async function firmenListe(userId: string): Promise<FirmaInListe[]> {
-  const staende = await Promise.all((await firmenVon(userId)).map(async (firma) => ({ firma, stand: await wennErreichbar(firma, () => accountState(userId)) })));
+  const staende = await Promise.all(
+    (await firmenVon(userId)).map(async (firma) => ({ firma, stand: await wennErreichbar(firma, () => accountState(userId)) })),
+  );
   return staende.flatMap<FirmaInListe>(({ firma, stand }) => {
     if (stand === GESTOERT) return [{ ...firma, role: null }];
     return stand?.role && !stand.locked ? [{ ...firma, role: stand.role }] : [];

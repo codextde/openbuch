@@ -62,7 +62,8 @@ function Document({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.documentElement.dataset.bereit = "1";
     // Kunden im Portal installieren nichts und bekommen keinen Service Worker
-    if ("serviceWorker" in navigator && !istPortalPfad(location.pathname.slice(firmenPfad().length))) void navigator.serviceWorker.register("/sw.js").catch(() => {});
+    if ("serviceWorker" in navigator && !istPortalPfad(location.pathname.slice(firmenPfad().length)))
+      void navigator.serviceWorker.register("/sw.js").catch(() => {});
   }, []);
   useEffect(syncThemeColor, []);
   return (

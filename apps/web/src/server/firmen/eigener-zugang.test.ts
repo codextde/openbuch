@@ -120,7 +120,10 @@ describe.skipIf(!testDatabaseUrl)("Zugang einer Person in mehreren Firmen (Postg
   });
 
   it("wer mit „Passwort vergessen?“ zurückkam, bringt keine älteren Passkeys in die zweite Firma mit", async () => {
-    const passkey = (id: string, alter: string) => test.zentrale`insert into passkey (id, public_key, user_id, credential_id, counter, device_type, backed_up, created_at)
+    const passkey = (
+      id: string,
+      alter: string,
+    ) => test.zentrale`insert into passkey (id, public_key, user_id, credential_id, counter, device_type, backed_up, created_at)
       values (${id}, 'x', 'eve', ${id}, 0, 'multiDevice', true, now() - ${alter}::interval)`;
     await test.zentrale`insert into openbuch_konto_links (token_hash, user_id, art, email, ablauf_at, eingeloest_at)
       values ('v', 'eve', 'passwort', 'eve@example.com', now(), now() - interval '1 day')`;

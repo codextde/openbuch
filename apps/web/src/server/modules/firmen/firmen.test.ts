@@ -1,8 +1,9 @@
+import { once } from "node:events";
 import type postgres from "postgres";
 import { eq } from "drizzle-orm";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { type FirmenTest, HAUPT, ZWEITE, zweiteFirma } from "../../firmen/test-firmen.ts";
 import { setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 
@@ -143,6 +144,85 @@ describe.skipIf(!testDatabaseUrl)("Mehrere Firmen (Postgres)", () => {
       expect(firma).toMatchObject({ steuernummer: "", iban: "", belegtexte: { "angebot.schlusssatz": { de: "Bis {gueltig} gültig." } } });
       expect((await db.select({ name: schema.contacts.name }).from(schema.contacts)).map(({ name }) => name)).toEqual(["Kunde der Zweiten"]);
     });
+  });
+
+  it("eine Firma ohne Datenbank fehlt nur selbst: Umschalter, Übersicht, Einladung und Versand der übrigen gehen weiter", async () => {
+    await test.zentrale`insert into openbuch_firmen (nr, kennung, name, stand) values (3, 'dritte', 'Dritte KG', 'aktiv')`;
+    await test.zentrale`insert into openbuch_firmen_zugaenge (user_id, firma) values ('ina', 3)`;
+    kontext.setzeFirmen([HAUPT, ZWEITE, { nr: 3, kennung: "dritte", name: "Dritte KG", farbe: null }]);
+    try {
+      expect((await zugang.firmenListe("ina")).map(({ nr, role }) => [nr, role])).toEqual([
+        [1, "inhaber"],
+        [2, "inhaber"],
+        [3, null],
+      ]);
+      expect((await zugang.offeneFirmen("ina")).map(({ nr }) => nr)).toEqual([1, 2]);
+      expect((await module.firmenUeberblick("ina")).map(({ rolle, zahlen }) => [rolle, zahlen === null])).toEqual([
+        ["inhaber", false],
+        ["inhaber", false],
+        [null, true],
+      ]);
+      const { createInvitation } = await import("../zugang/index.ts");
+      const { token } = await in2(() => createInvitation("ina", { role: "mitarbeiter", label: "Neu", rechte: { belege: "lesen" } }));
+      expect(await zugang.firmaDerEinladung(token)).toMatchObject({ nr: 2 });
+      await expect(zugang.firmaDerEinladung("erfunden")).rejects.toThrow("antwortet gerade nicht");
+      const { postBereit } = await import("../konto/index.ts");
+      expect(await kontext.inZentrale(postBereit)).toBe(false);
+      // Wer dort noch einen Zugang hat, weiß gerade niemand: Der Eintrag und die Sitzungen bleiben
+      await in2(() => zugang.zugangAbgleichen("ina", "ina"));
+      expect(await test.zentrale`select firma from openbuch_firmen_zugaenge where user_id = 'ina' order by firma`).toEqual([
+        { firma: 1 },
+        { firma: 2 },
+        { firma: 3 },
+      ]);
+    } finally {
+      await test.zentrale`delete from openbuch_firmen_zugaenge where firma = 3`;
+      await test.zentrale`delete from openbuch_firmen where nr = 3`;
+      kontext.setzeFirmen([HAUPT, ZWEITE]);
+    }
+  });
+
+  it("ein Fehler beim Nachladen des Verzeichnisses hält niemanden auf, der nächste Aufruf liest es neu", async () => {
+    const { firmenBereit, firmenNeuLaden } = await import("../../firmen/verzeichnis.ts");
+    await firmenNeuLaden();
+    await test.zentrale`alter table openbuch_firmen rename column farbe to farbe_weg`;
+    await expect(firmenNeuLaden()).rejects.toThrow();
+    await expect(firmenBereit()).resolves.toBeUndefined();
+    expect(kontext.alleFirmen()).toHaveLength(2);
+    await test.zentrale`alter table openbuch_firmen rename column farbe_weg to farbe`;
+    await test.zentrale`update openbuch_firmen set name = 'Zweite GmbH' where nr = 2`;
+    await firmenBereit();
+    await firmenBereit();
+    expect(kontext.alleFirmen()[1]!.name).toBe("Zweite GmbH");
+    await test.zentrale`update openbuch_firmen set name = ${ZWEITE.name} where nr = 2`;
+    await firmenNeuLaden();
+  });
+
+  it("eine Bestellung während des Umzugs der Zugänge landet in der Zentrale, nicht in der Tabelle, die niemand mehr liest", async () => {
+    const angaben = { name: "Vierte", kennung: "vierte", farbe: "#0F766E", rechtsform: "gbr", kontenrahmen: "SKR03", vorlage: null } as const;
+    // Ohne eigenen Lauf für die Datenbank: Hier geht es nur um den Auftrag
+    process.env.HABEN_MIGRATION = "extern";
+    kontext.setzeFirmen(null);
+    try {
+      const umzug = new AbortController();
+      const fertig = once(umzug.signal, "abort");
+      const lauf = haupt.begin(async (tx) => {
+        await tx`lock table openbuch_firmen in exclusive mode`;
+        await fertig;
+        kontext.setzeFirmen([HAUPT, ZWEITE]);
+      });
+      const bestellt = module.firmaBestellen("ina", angaben);
+      await vi.waitFor(async () => expect(await haupt`select 1 from pg_locks where relation = 'openbuch_firmen'::regclass and not granted`).toHaveLength(1));
+      umzug.abort();
+      await Promise.all([lauf, bestellt]);
+      expect(await test.zentrale`select nr, stand from openbuch_firmen where kennung = 'vierte'`).toEqual([{ nr: 3, stand: "bestellt" }]);
+      expect(await haupt`select 1 from openbuch_firmen`).toHaveLength(0);
+      expect((await module.firmenVerwaltung()).neustart).toBe("extern");
+      await module.firmenAnlegen();
+    } finally {
+      delete process.env.HABEN_MIGRATION;
+      await test.zentrale`delete from openbuch_firmen where kennung = 'vierte'`;
+    }
   });
 
   it("archiviert und holt zurück; die erste Firma und vergebene Kürzel bleiben gesperrt", async () => {

@@ -174,4 +174,21 @@ if [ "$(id -u)" = 0 ] && [ ! -s "$PGDATA/PG_VERSION" ]; then
   fi
 fi
 
+# Je Firma eine Datenbank, und die Verbindungen aller zählen zusammen (docs/mehrere-firmen.md). Die 100 aus initdb reichen nicht für
+# viele Firmen; ein eigener Wert, in postgresql.conf, mit ALTER SYSTEM oder als Argument, bleibt.
+eigene_grenze() {
+  [[ " $* " == *max_connections* ]] && return 0
+  local f
+  for f in "$PGDATA/postgresql.auto.conf" "$PGDATA/postgresql.conf"; do
+    grep -Eqs '^[[:space:]]*max_connections[[:space:]=]' "$f" || continue
+    grep -Eqs '^[[:space:]]*max_connections[[:space:]=]+100([[:space:]#]|$)' "$f" && continue
+    return 0
+  done
+  return 1
+}
+if ! eigene_grenze "$@"; then
+  [ "$#" -gt 0 ] || set -- postgres
+  set -- "$@" -c max_connections=200
+fi
+
 exec docker-entrypoint.sh "$@"

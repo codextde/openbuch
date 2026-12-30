@@ -65,9 +65,7 @@ function Neustart({ art }: { art: keyof typeof NEUSTART }) {
   if (laeuft) return <p role="status">OpenBuch startet neu und legt dabei die Datenbank an. Diese Seite lädt sich danach von selbst.</p>;
   return (
     <>
-      <p>
-        Die Datenbank der neuen Firma entsteht beim nächsten Start. {NEUSTART[art]}
-      </p>
+      <p>Die Datenbank der neuen Firma entsteht beim nächsten Start. {NEUSTART[art]}</p>
       {art === "knopf" && (
         <div className="actions">
           <button type="button" className="btn btn-primary" onClick={() => void neuStarten()} disabled={busy}>
