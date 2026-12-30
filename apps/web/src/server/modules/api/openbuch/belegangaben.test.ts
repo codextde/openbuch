@@ -76,6 +76,45 @@ describe.skipIf(!testDatabaseUrl)("REST-API: Zahlungsbedingung, Titel und Artike
     expect(angaben).toMatchObject({ retention_percent: 500, retention_amount: 571, retention_due: "2031-06-30" });
   }, 60_000);
 
+  it("setzt und liest Sicherheitseinbehalt und Freistellungsbescheinigung, PATCH lässt beides stehen und nimmt es mit null weg", async () => {
+    const token = await t.token([...RECHTE]);
+    const senden = (retention: unknown) => t.call(token, "POST", "/rechnungen", { contactId: kunde, lines: [zeile], retention, exemptionCertificate: true });
+    const { status, json } = await senden({ percent: 500, dueDate: "2031-06-30" });
+    expect(status, JSON.stringify(json)).toBe(201);
+    // 5 % von 57,12 € brutto
+    const einbehalt = { percent: 500, amount: 286, dueDate: "2031-06-30" };
+    expect(json).toMatchObject({ retention: einbehalt, exemptionCertificate: true, reason: null, reasonPrinted: false, concerns: [] });
+    const pfad = `/rechnungen/${json.id}`;
+    await t.call(token, "PATCH", pfad, { note: "Danke" });
+    expect((await t.call(token, "GET", pfad)).json).toMatchObject({ retention: einbehalt, exemptionCertificate: true });
+    const fest = await t.call(token, "PATCH", pfad, { retention: { amount: 1_000, dueDate: "2030-12-31" } });
+    expect(fest.json).toMatchObject({ retention: { percent: null, amount: 1_000, dueDate: "2030-12-31" } });
+    const ohne = await t.call(token, "PATCH", pfad, { retention: null, exemptionCertificate: false });
+    expect(ohne.json).toMatchObject({ retention: null, exemptionCertificate: false });
+
+    for (const falsch of [{ dueDate: "2031-06-30" }, { percent: 500, amount: 100, dueDate: "2031-06-30" }, { percent: 500 }])
+      expect((await senden(falsch)).status, JSON.stringify(falsch)).toBe(400);
+  }, 60_000);
+
+  it("nennt Grund und betroffene Rechnungen einer freien Korrektur", async () => {
+    const token = await t.token([...RECHTE]);
+    const { freieKorrekturAnlegen } = await import("../../rechnungen/index.ts");
+    const concerns = [{ number: "ALT-7", issueDate: "2026-03-02" }];
+    const { id } = await freieKorrekturAnlegen(AKTEUR, {
+      contactId: kunde,
+      issueDate: "2026-10-05",
+      serviceFrom: "2026-01-01",
+      serviceTo: "2026-09-30",
+      taxTreatment: "regulaer",
+      priceMode: "netto",
+      lines: [{ description: "Jahresbonus", amount: 100_00, taxRate: 1900 }],
+      concerns,
+      reason: "Jahresbonus",
+      reasonPrinted: true,
+    });
+    expect((await t.call(token, "GET", `/rechnungen/${id}`)).json).toMatchObject({ correctsId: null, concerns, reason: "Jahresbonus", reasonPrinted: true });
+  }, 60_000);
+
   it("lehnt Zahlungsbedingung samt Zahlungsziel, unbekannte und einen falschen Titel ab", async () => {
     const token = await t.token([...RECHTE]);
     const senden = async (felder: object) => (await t.call(token, "POST", "/rechnungen", { contactId: kunde, lines: [zeile], ...felder })).json.error;
