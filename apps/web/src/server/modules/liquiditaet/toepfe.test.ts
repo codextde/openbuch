@@ -89,9 +89,12 @@ describe.skipIf(!testDatabaseUrl)("Töpfe (Postgres)", () => {
 
     await expect(toepfe.topfBewegen(ACTOR, { topfId: id, betrag: -60_001, notiz: "" }, HEUTE)).rejects.toThrow("So viel ist nicht im Topf");
     await toepfe.topfBewegen(ACTOR, { topfId: id, betrag: -20_000, notiz: "Flug" }, HEUTE);
-    const bericht = await toepfe.topfBericht(HEUTE);
-    expect(bericht).toMatchObject({ inToepfen: 40_000, frei: bericht.bestand! - 40_000 });
-    expect(await toepfe.freiesGeld(HEUTE)).toMatchObject({ inToepfen: 40_000 });
+    // Die Dateien nennen keinen Kontostand: Dann steht auch kein freier Betrag da
+    expect(await toepfe.topfBericht(HEUTE)).toMatchObject({ inToepfen: 40_000, bestand: null, frei: null });
+    await sql`insert into bank_imports (bank_account_id, filename, sha256, format, period_from, period_to, closing_balance, added, skipped)
+      select id, 'stand.xml', ${"0".repeat(64)}, 'camt', '2026-11-21', '2026-11-21', 200000, 1, 0 from bank_accounts limit 1`;
+    expect(await toepfe.topfBericht(HEUTE)).toMatchObject({ inToepfen: 40_000, bestand: 200_000, frei: 160_000 });
+    expect(await toepfe.freiesGeld(HEUTE)).toEqual({ inToepfen: 40_000, bestand: 200_000, frei: 160_000 });
 
     await expect(toepfe.topfUeberweisung(id)).rejects.toThrow("eigenes Konto mit IBAN");
     const [konto] = await sql<
@@ -100,7 +103,7 @@ describe.skipIf(!testDatabaseUrl)("Töpfe (Postgres)", () => {
     await toepfe.topfSpeichern(ACTOR, { ...vorgabe, id, name: "Urlaub", kontoId: konto!.id, art: "prozent", satz: 5_000 as TopfEingabe["satz"] }, HEUTE);
     expect(await toepfe.topfUeberweisung(id)).toMatchObject({ betrag: 40_000, iban: "DE75512108001245126199", zweck: "Rücklage Urlaub" });
 
-    const { bewegungId } = bericht.toepfe[0]!.verlauf.find((v) => v.bewegungId)!;
+    const { bewegungId } = (await toepfe.topfBericht(HEUTE)).toepfe[0]!.verlauf.find((v) => v.bewegungId)!;
     await toepfe.topfBewegungLoeschen(ACTOR, bewegungId!);
     expect(await stand()).toEqual({ Urlaub: 60_000 });
     await toepfe.topfLoeschen(ACTOR, id);
