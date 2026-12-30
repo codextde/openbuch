@@ -1,10 +1,11 @@
-import { asc, ne } from "drizzle-orm";
+import { asc, ne, sql } from "drizzle-orm";
 import { ausblendungLesen } from "../../../lib/bereiche.ts";
 import { readAppVersion } from "../../db/app-version.ts";
-import { db, schema } from "../../db/index.ts";
+import { db, schema, type Tx } from "../../db/index.ts";
 import { artikelzusatz } from "../../db/openbuch/artikel.ts";
 import { loadFile } from "../../storage.ts";
 import { today } from "../../today.ts";
+import { verbundenesKonto } from "../mail/index.ts";
 import { tagsOfContacts } from "../tags/index.ts";
 import { auswahl, FELDER } from "./felder.ts";
 import { SETTINGS_EXPORT_FORMAT, SETTINGS_EXPORT_VERSION } from "./format.ts";
@@ -79,8 +80,7 @@ export async function exportSettings(now = new Date()) {
         .orderBy(asc(schema.contactNotes.contactId), asc(schema.contactNotes.createdAt), asc(schema.contactNotes.id));
       const textBlocks = await tx.select(auswahl(f.textBlocks)).from(schema.textBlocks).orderBy(asc(schema.textBlocks.name), asc(schema.textBlocks.id));
       const ownAccounts = await tx.select(auswahl(f.ownAccounts)).from(schema.ownAccounts).orderBy(asc(schema.ownAccounts.account));
-      // Das Austauschformat setzt einen eigenen Absender voraus. Die Absenderadresse der Instanz wird nie exportiert.
-      const [mail] = await tx.select(auswahl(f.mailSettings)).from(schema.mailSettings).where(ne(schema.mailSettings.transport, "instance"));
+      const mail = await mailAngaben(tx);
       const anhaenge = await tx
         .select(auswahl(f.quoteDefaultAttachments))
         .from(schema.quoteDefaultAttachments)
@@ -132,4 +132,17 @@ export async function exportSettings(now = new Date()) {
     { isolationLevel: "repeatable read", accessMode: "read only" },
   );
   return { datei, dateien };
+}
+
+/**
+ * Das Austauschformat setzt einen eigenen Absender voraus, die Absenderadresse der Instanz wird nie exportiert. Bei einem verbundenen
+ * Postfach steht der Absender dort; die Verbindung selbst zieht nicht mit um.
+ */
+async function mailAngaben(tx: Tx) {
+  const postfach = await verbundenesKonto(tx);
+  const [mail] = await tx
+    .select({ ...auswahl(FELDER.mailSettings), ...(postfach ? { fromAddress: sql<string>`${postfach.fromAddress}::text` } : {}) })
+    .from(schema.mailSettings)
+    .where(postfach ? undefined : ne(schema.mailSettings.transport, "instance"));
+  return mail;
 }

@@ -4,6 +4,7 @@ import { BELEG_POSITIONEN_MAX } from "../../../lib/belegpositionsgrenze.ts";
 import { referenzWerte } from "../../../lib/referenzen.ts";
 import { MAX_INVOICE_ATTACHMENTS } from "./attachment-limit.ts";
 import type { invoiceForDate } from "./recurring-invoice-for-date.ts";
+import type { Serienmail } from "../../db/openbuch/mail.ts";
 import type { RecurringInvoice } from "./recurring.ts";
 
 /**
@@ -13,7 +14,7 @@ import type { RecurringInvoice } from "./recurring.ts";
 
 /** Eine Vorlage mit ihrer Rechnung zum Termin, wie sie allein entstünde */
 export interface Teil {
-  vorlage: RecurringInvoice;
+  vorlage: RecurringInvoice & { mail?: Serienmail | null };
   rechnung: ReturnType<typeof invoiceForDate>;
 }
 
@@ -28,7 +29,7 @@ const leistungstag = ({ issueDate, serviceFrom, serviceTo }: Teil["rechnung"]) =
  * das Ende ihres Zeitraums, und bei Soll-Versteuerung bestimmt er, wann die Umsatzsteuer aller Positionen entsteht
  * (§ 13 Abs. 1 Nr. 1 Buchst. a UStG). Endet die Jahresvorlage erst in elf Monaten, rutschte der Monat mit.
  */
-export function zusammenSchluessel({ rechnung: r }: Teil): string {
+export function zusammenSchluessel({ vorlage, rechnung: r }: Teil): string {
   return JSON.stringify([
     r.contactId,
     r.contactPersonId,
@@ -44,6 +45,7 @@ export function zusammenSchluessel({ rechnung: r }: Teil): string {
     r.extras,
     referenzWerte(r),
     leistungstag(r).slice(0, 7),
+    vorlage.sendByMail ? (vorlage.mail ?? null) : null,
   ]);
 }
 

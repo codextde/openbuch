@@ -12,7 +12,7 @@ Platzhalter setzt du in [Textbausteine](rechnungen-texte.md), E-Mails und Mahnun
 
 Haben setzt diese Platzhalter in Kopf- und Fußtext von Rechnung und Angebot ein (in Vorschau, Entwurfs-PDF und beim Festschreiben; im Entwurf bleiben sie stehen) und in den [E-Mail-Vorlagen](rechnungen-versenden.md#vorlagen).
 
-In Einleitung und Schluss einer Mahnung gelten `{ansprechpartner}` und `{kundennummer}`. Nach dem Ersetzen muss die Einleitung noch Text enthalten. Lieferscheine haben keine Platzhalter.
+In Einleitung und Schluss einer Mahnung gelten `{ansprechpartner}` und `{kundennummer}`. Nach dem Ersetzen muss die Einleitung noch Text enthalten. Auf dem Lieferschein selbst gelten keine Platzhalter, in der E-Mail dazu schon.
 
 ## Platzhalter einsetzen
 
@@ -38,7 +38,9 @@ In Einleitung und Schluss einer Mahnung gelten `{ansprechpartner}` und `{kundenn
 | `{marke}` | Marke aus dem [Markenprofil](beleggestaltung-marken.md#markenprofile) des Belegs, ohne Marke dein Firmenname | E-Mail |
 | `{kundennummer}` | Kundennummer aus dem Beleg bzw. der Rechnung, [siehe unten](#kundennummer-und-ansprechpartner). | Textbaustein, Mahnung, E-Mail, **Einstellungen › Belegtexte › Zahlung per Überweisung** |
 | `{ansprechpartner}` | Name des am Beleg gewählten Ansprechpartners, [siehe unten](#kundennummer-und-ansprechpartner). | Textbaustein, Mahnung, E-Mail |
-| `{anrede}` | Persönliche [Anrede](#anrede) der gewählten Person oder des Kontakts. | Textbaustein |
+| `{anrede}` | Persönliche [Anrede](#anrede) der gewählten Person oder des Kontakts. | Textbaustein, E-Mail |
+| `{vorname}`, `{nachname}` | [Vor- und Nachname](kontakte-ansprechpartner.md#personen-mit-anrede-und-titel) der gewählten Person, sonst des Kunden; leer, wenn der Name in einem Feld steht | E-Mail |
+| `{lieferdatum}` | Lieferdatum (nur [Lieferschein](lieferscheine.md)) | E-Mail |
 | `{leistungszeitraum}` | Leistungszeitraum oder Leistungsdatum | Textbaustein |
 | `{iban}`, `{bic}` | IBAN und BIC des [Zahlungskontos](rechnungen-zahlungswege.md#zahlungskonto) der Rechnung | Textbaustein |
 | `{zahlbar}` | „, zahlbar bis zum …“ samt Skontofristen bei Rechnungen mit positivem Betrag und Zahlungsart Überweisung; bei Lastschrift und „Bereits bezahlt“ leer | E-Mail |
@@ -49,7 +51,7 @@ In Einleitung und Schluss einer Mahnung gelten `{ansprechpartner}` und `{kundenn
 | `{anzahl}` | Anzahl der offenen Rechnungen (Übersicht offener Rechnungen) bzw. der Raten ([Ratenzahlung](rechnungen-raten.md#ratenzahlung)) | E-Mail |
 | `{termin}` | Termin der ersten Rate (nur Ratenzahlung) | E-Mail |
 
-Die Vorlage der Übersicht offener Rechnungen kennt nur `{datum}`, `{betrag}`, `{anzahl}`, `{kunde}`, `{firma}`, `{marke}` und `{absender}`.
+Die Vorlage der Übersicht offener Rechnungen kennt nur `{datum}`, `{betrag}`, `{anzahl}`, `{kunde}`, `{firma}`, `{marke}`, `{absender}` und die Anrede mit `{anrede}`, `{vorname}` und `{nachname}`.
 
 ## Kundennummer und Ansprechpartner
 
@@ -60,7 +62,7 @@ Die Vorlage der Übersicht offener Rechnungen kennt nur `{datum}`, `{betrag}`, `
 
 `{anrede}` ist die persönliche Anrede der am Beleg gewählten Person, so wie du sie am [Ansprechpartner](kontakte-ansprechpartner.md#ansprechpartner) eingetragen hast, etwa „Sehr geehrte Frau Muster“. Ohne gewählte Person gilt die Anrede am [Kontakt](kontakte-felder.md#anrede).
 
-Ist dort oder an der gewählten Person keine eingetragen, steht „Guten Tag“; Haben leitet sie nie aus dem Namen ab.
+Ist keine eingetragen, bildet Haben sie aus Anrede, Titel und Nachname, etwa „Sehr geehrter Herr Dr. Muster“. Fehlt auch das, steht „Guten Tag“, in englischen E-Mails „Dear Sir or Madam“; aus dem Vornamen errät Haben nichts.
 
 ## Zahlungslink
 
@@ -76,4 +78,4 @@ Mit `{anrede}, vielen Dank für Ihren Auftrag.` beginnt die Einleitung für Frau
 
 Wechselst du im Entwurf den Ansprechpartner, wechselt die Anrede mit. In wiederkehrenden Rechnungen gilt die Person aus der Vorlage, ohne sie die Anrede am Kontakt.
 
-Kopien und die Rechnung aus einem Angebot übernehmen die Platzhalter, nicht die Werte. [Wiederkehrende Rechnungen](rechnungen-wiederkehrend.md#wiederkehrende-rechnungen) haben zusätzlich eigene.
+Kopien und die Rechnung aus einem Angebot übernehmen die Platzhalter, nicht die Werte. [Wiederkehrende Rechnungen](rechnungen-wiederkehrend.md#wiederkehrende-rechnungen) haben zusätzlich eigene, auch im [Text ihrer E-Mail](rechnungen-wiederkehrend.md#text-der-e-mail).

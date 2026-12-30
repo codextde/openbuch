@@ -44,6 +44,7 @@ export {
   lockLink,
   unlockLink,
   withdrawLink,
+  withdrawLinksOf,
 } from "./links.ts";
-export { mitKundenlink, vorschlagMitKundenlink } from "./mail-link.ts";
+export { mitKundenlink, mitKundenlinks, vorschlagMitKundenlink } from "./mail-link.ts";
 export { alteVersucheLoeschen, anfrageIp, type Grenze, versuchErstatten, versucheLoeschen, versuchZaehlen } from "./versuche.ts";

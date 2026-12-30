@@ -71,7 +71,12 @@ export async function vorlageUebernehmen(tx: Tx, vorlage: Vorlage): Promise<void
   const profile = await gestaltungUebernehmen(tx, { profiles: vorlage.profile, logo: null, background: null, fonts: vorlage.fonts, layouts: vorlage.layouts });
   await einheitenUebernehmen(tx, vorlage.units);
   await artikelUebernehmen(tx, vorlage.articles);
-  await zahlungsvorgabenUebernehmen(tx, { preisart: vorlage.preisart, zahlungsbedingungen: vorlage.zahlungsbedingungen, kontaktvorgaben: [] });
+  await zahlungsvorgabenUebernehmen(tx, {
+    preisart: vorlage.preisart,
+    zahlungsbedingungen: vorlage.zahlungsbedingungen,
+    kontaktvorgaben: [],
+    kundenmahnplaene: [],
+  });
   await textbausteineUebernehmen(tx, vorlage.textBlocks, vorlage.version, profile);
   const belegtexte = geprueft(belegtexteSchema, vorlage.belegtexte, "Belegtexte");
   await tx.update(schema.company).set({ belegtexte }).where(eq(schema.company.id, 1));

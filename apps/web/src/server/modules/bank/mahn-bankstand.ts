@@ -1,9 +1,10 @@
 import { compactIban, germanDay, type MatchTransaction, suggestMatches, vomKundenGezahlt } from "@haben/core";
 import { GEFILTERTER_EXPORT, lueckenlosBis, nenntBeginn } from "@haben/import";
-import { and, eq, gt, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { bankAccountIncludedSql, bankOpenAmountSql, echterImport } from "../../db/bank-open.ts";
 import { db, schema } from "../../db/index.ts";
 import { eingangZurRechnungOffen } from "./eingang-zur-rechnung.ts";
+import { fruehereIbans } from "./konto-ibans.ts";
 import { openItems } from "./offene-posten.ts";
 import { nichtPrivat } from "./privat-kennzeichnung.ts";
 import { FORMAT_VON_HAND } from "./von-hand.ts";
@@ -32,12 +33,15 @@ const ungefiltert = sql`${schema.bankImports.warnings}::text not like ${`%${GEFI
 /**
  * Bis zu welchem Tag Haben alle Umsätze eines Kontos kennt, angefangen beim Tag der Rechnung: Fehlt dazwischen ein Auszug, kann
  * die Zahlung darin stehen. Von Hand eingetragene Umsätze zählen nicht, sie sagen nichts über die übrigen. null für ein Konto
- * ohne Import, ein ausgeschlossenes und ein unbekanntes.
+ * ohne Import, ein ausgeschlossenes und ein unbekanntes. Nach einem Bankwechsel findet die alte IBAN einer Rechnung ihr Konto weiter.
  */
 async function umsaetzeBis(ibans: readonly string[]): Promise<(iban: string, seit: string) => string | null> {
   const { bankAccounts: a, bankImports: i } = schema;
+  const gesucht = [...new Set(ibans.map(compactIban))];
+  const frueher = new Map((await fruehereIbans()).map((f) => [f.iban, f.kontoId]));
   const rows = await db
     .select({
+      kontoId: a.id,
       iban: a.iban,
       format: i.format,
       von: i.periodFrom,
@@ -49,7 +53,13 @@ async function umsaetzeBis(ibans: readonly string[]): Promise<(iban: string, sei
     .innerJoin(i, eq(i.bankAccountId, a.id))
     .where(
       and(
-        inArray(a.iban, [...new Set(ibans.map(compactIban))]),
+        or(
+          inArray(a.iban, gesucht),
+          inArray(
+            a.id,
+            gesucht.flatMap((iban) => frueher.get(iban) ?? []),
+          ),
+        ),
         isNull(a.excludedAt),
         echterImport,
         ungefiltert,
@@ -60,7 +70,9 @@ async function umsaetzeBis(ibans: readonly string[]): Promise<(iban: string, sei
     );
   return (iban, seit) =>
     lueckenlosBis(
-      rows.flatMap(({ iban: konto, format, ...zeitraum }) => (konto === compactIban(iban) ? [{ ...zeitraum, vonGenannt: nenntBeginn(format) }] : [])),
+      rows.flatMap(({ kontoId, iban: konto, format, ...zeitraum }) =>
+        konto === compactIban(iban) || kontoId === frueher.get(compactIban(iban)) ? [{ ...zeitraum, vonGenannt: nenntBeginn(format) }] : [],
+      ),
       seit,
     );
 }

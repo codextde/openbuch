@@ -113,6 +113,7 @@ describe("Umgebung je Firma", () => {
         "LAYOUTS_MAX_MB",
         "LAYOUTS_PACKAGES_URL",
         "LEXOFFICE_API_URL",
+        "MAILPOSTFACH_URL",
         "MOCO_API_URL",
         "MOLLIE_API_URL",
         "OIDC_CLIENT_ID",

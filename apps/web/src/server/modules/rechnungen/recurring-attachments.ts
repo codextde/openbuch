@@ -41,6 +41,9 @@ const always = storeFor(false);
 /** Hängt eine PDF-Datei an die Vorlage, die jede Rechnung bekommt */
 export const addRecurringAttachment = always.add;
 
+/** Anhänge einer Rechnung, aus der die Vorlage gerade entsteht, in deren Transaktion */
+export const attachStoredToRecurring = always.attachStored;
+
 /** Hängt eine PDF-Datei an die Vorlage, die nur die nächste Rechnung bekommt */
 export const addNextInvoiceAttachment = storeFor(true).add;
 

@@ -78,6 +78,7 @@ import { CertificateForm, EricCard } from "./-einstellungen-elster.tsx";
 import { ElsterMeldungenCard } from "../../components/ElsterMeldungenCard.tsx";
 import { VerbindungenBereich } from "./-verbindungen-bereich.tsx";
 import { ladeVerbindungen, verbindungenStyles, type VerbindungenSuche } from "./-verbindungen-daten.ts";
+import { AbgelaufeneMailsCard } from "../../openbuch/mail/AbgelaufeneMails.tsx";
 import { SicherheitBereich } from "../../openbuch/zugang/SicherheitBereich.tsx";
 import { SteuerberatungBereich } from "../../openbuch/austausch/SteuerberatungBereich.tsx";
 import { bereicheFuer, ladeFuerMitarbeiter, zumErlaubtenBereich } from "../../openbuch/rechte/einstellungen.ts";
@@ -326,6 +327,7 @@ function SettingsPage() {
               <MarkenAbsenderCard profile={markenprofile} zugang={mail.settings} companyName={mail.companyName} />
               <MailTemplatesCard data={mail} markenprofile={markenprofile} />
               <SignaturCard settings={mail.settings} markenprofile={markenprofile} pflichtangaben={legalInfo(company) !== undefined} />
+              <AbgelaufeneMailsCard stand={mail.abgelaufen} />
               <InboxCard data={inbox} />
             </>
           )}

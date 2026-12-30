@@ -213,6 +213,10 @@ export const DURCHLAEUFE = {
   "konto-apps": 161,
   // AfA zurücknehmen und Anlagen stornieren: Die Anlage verschöbe Ergebnis und Hinweise von „mit-daten“
   "anlagen-storno": 162,
+  // Mahnlauf: Mahnplan der Firma und des Kunden, freigeben, zurücknehmen; der Plan gälte für alle Rechnungen der übrigen Durchläufe
+  mahnlauf: 181,
+  // E-Mails, die wirklich hinausgehen: nur dieser Server meldet sich am nachgebauten Google auf POSTFACH_PORT an
+  mailversand: 182,
 } as const;
 export type Durchlauf = keyof typeof DURCHLAEUFE;
 
@@ -454,6 +458,8 @@ export const STRIPE_PORT = PORT + 41;
 
 /** Nachgebaute Schnittstellen von Qonto und SumUp in konto-apps.spec.ts (QONTO_API_URL, SUMUP_API_URL); sonst fragt sie niemand */
 export const KONTO_APPS_PORT = PORT + 160;
+/** Nachgebaute Anmeldung und Gmail API in mailversand.spec.ts (MAILPOSTFACH_URL) */
+export const POSTFACH_PORT = PORT + 183;
 
 /** Nachgebaute Zahlungsdienstleister für „Online bezahlen“ in kundenportal.spec.ts (STRIPE_API_URL) */
 export const ONLINE_ZAHLUNG_PORT = PORT + 112;

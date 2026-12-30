@@ -10,6 +10,7 @@ import {
   RECURRING_DATE_MIN,
   type Recurrence,
   recurrenceParts,
+  servicePeriodChoice,
   servicePeriodModes,
   type ServicePeriodMode,
   type TaxTreatment,
@@ -28,6 +29,7 @@ import { EditorHeaderGrid } from "./EditorHeaderGrid.tsx";
 import { Field } from "./Field.tsx";
 import { FormattedText } from "./FormattedText.tsx";
 import type { Vorlagenangaben } from "../openbuch/belegangaben/vorgaben.ts";
+import type { Serienstand } from "../openbuch/serien/angaben.ts";
 import type { ParsedLine } from "./RecurringLines.tsx";
 import { Select } from "./Select.tsx";
 
@@ -67,7 +69,8 @@ export type FormState = {
   contactPersonId: string;
   laufzeit: LaufzeitState;
   extras: Vorlagenangaben;
-} & ReferenzWerte;
+} & ReferenzWerte &
+  Serienstand;
 
 export type TeilProps = { v: FormState; set: (patch: Partial<FormState>) => void; error: Fehler };
 
@@ -227,7 +230,7 @@ export function RecurringSchedule({ v, set, error, intervalProblem }: TeilProps 
             <Select
               {...control}
               name="servicePeriod"
-              value={v.servicePeriod}
+              value={servicePeriodChoice(v.servicePeriod, preset)}
               options={Object.entries(servicePeriodModes(preset)).map(([value, wahl]) => ({ value, ...wahl }))}
               onChange={(value) => set({ servicePeriod: value as ServicePeriodMode })}
             />
