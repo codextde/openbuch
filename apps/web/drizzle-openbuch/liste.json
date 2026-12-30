@@ -38,5 +38,10 @@
   "lohn-meldungen_0001_krankenkassen",
   "lohn-meldungen_0002_bezuege",
   "lohn-meldungen_0003_sv_anlaesse",
-  "lohn-meldungen_0004_zahlungen"
+  "lohn-meldungen_0004_zahlungen",
+  "zahlungen_0001_ueberweisungen",
+  "zahlungen_0002_steuern",
+  "zahlungen_0003_bankzugang",
+  "zahlungen_0004_senden",
+  "zahlungen_0005_pruefung"
 ]

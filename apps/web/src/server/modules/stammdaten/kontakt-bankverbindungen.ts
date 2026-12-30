@@ -162,3 +162,10 @@ export async function addKontaktBankverbindung(tx: Tx, { id, version }: Gesehene
     return mitBankverbindung(kontaktBankverbindungen(kontakt), { ...neu, aktiv: true });
   });
 }
+
+/** Kontoinhaber einer vorhandenen Bankverbindung, etwa der Name, den ihre Bank beim Namensabgleich nennt */
+export async function setKontoinhaber(tx: Tx, id: string, iban: string, kontoinhaber: string): Promise<void> {
+  await aendern(tx, id, (kontakt) =>
+    kontaktBankverbindungen(kontakt).map((b) => (compactIban(b.iban) === iban ? { ...b, kontoinhaber: kontoinhaber.slice(0, 70) } : b)),
+  );
+}

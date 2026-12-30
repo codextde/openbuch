@@ -1,6 +1,7 @@
 import { type Cents, istZmMonat, isZmJahr, monthsOfPeriod, quarterOfMonth, type VatPeriod, zmMeldet } from "@haben/core";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { schema, type Db, type Tx } from "../../db/index.ts";
+import { nichtErsetzt } from "../../db/openbuch/umsatzsteuer.ts";
 import { kennzahlenDerErklaerung } from "./zm-jahr.ts";
 
 /* Kennzahlen der gesendeten Voranmeldungen, mit denen sich die Zusammenfassende Meldung abgleicht */
@@ -14,7 +15,14 @@ async function kennzahlGesendet(period: VatPeriod, kz: "kz21" | "kz41", q: Db | 
   const rows = await q
     .select({ month: schema.vatReturns.month, value: schema.vatReturns[kz] })
     .from(schema.vatReturns)
-    .where(and(eq(schema.vatReturns.year, period.year), eq(schema.vatReturns.status, "sent"), inArray(schema.vatReturns.month, [...months, period.month])))
+    .where(
+      and(
+        eq(schema.vatReturns.year, period.year),
+        eq(schema.vatReturns.status, "sent"),
+        inArray(schema.vatReturns.month, [...months, period.month]),
+        nichtErsetzt(),
+      ),
+    )
     .orderBy(desc(schema.vatReturns.sentAt));
   const latest = new Map<number, Cents>();
   for (const row of rows) if (!latest.has(row.month)) latest.set(row.month, row.value);

@@ -26,7 +26,11 @@ export const BEREICHE = {
   buchen: { label: "Belege buchen", hinweis: "Belege buchen, stornieren und verrechnen", stufen: NUR_AN, steuerberatung: true },
   bank: { label: "Bank", hinweis: "Umsätze abrufen und zuordnen, ohne Konten und Zugangsdaten", stufen: BEIDE, steuerberatung: true },
   kasse: { label: "Kasse", hinweis: "Einnahmen und Ausgaben der Kasse, Kassensturz", stufen: BEIDE, steuerberatung: true },
-  zahlungen: { label: "Überweisungen und Lastschriften", hinweis: "Zahlungsdateien für die Bank erstellen", stufen: BEIDE },
+  zahlungen: {
+    label: "Überweisungen und Lastschriften",
+    hinweis: "Zahlungen vorbereiten, Dateien für die Bank erstellen, an die Bank senden und freigeben",
+    stufen: BEIDE,
+  },
   anlagen: { label: "Anlagen und Fahrtenbuch", hinweis: "Anlagen, Abschreibungen, Fahrten und Darlehen", stufen: BEIDE, steuerberatung: true },
   buchhaltung: {
     label: "Buchhaltung und Auswertungen",

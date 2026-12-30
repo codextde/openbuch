@@ -246,6 +246,13 @@ describe.skipIf(!testDatabaseUrl)("Eigenes Konto (Postgres)", () => {
     expect(post).toHaveLength(3);
   });
 
+  it("Sicherheitshinweise: geänderter Bankzugang und eingeschaltetes Senden gehen an alle Inhaber", async () => {
+    await sql`insert into openbuch_sicherheitsmeldungen (titel, text, created_by) values ('Adresse der Bank geändert', 'Testbank: ab jetzt an fints.example', 'max')`;
+    await konto.sicherheitshinweise();
+    expect(post.map(({ to, subject }) => [to, subject])).toEqual([[max.email, "OpenBuch: Adresse der Bank geändert"]]);
+    expect(post[0]!.text).toContain("ab jetzt an fints.example");
+  });
+
   it("Sicherheitshinweise: Ein Fehler versucht es später noch einmal; ohne Versand sammelt sich nichts an", async () => {
     kaputt = true;
     await sql`insert into password_changes (user_id) values ('max')`;

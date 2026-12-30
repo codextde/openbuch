@@ -14,12 +14,15 @@ import {
   vatPosten,
   vatPostenLabel,
   vatPostenOhneRueckgaben,
+  zahlungenUmhaengen,
 } from "@haben/core";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
+import { nichtErsetzt } from "../../db/openbuch/umsatzsteuer.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { today } from "../../today.ts";
 import { loadDauerfrist } from "./dauerfrist.ts";
+import { ersetzteZeitraeume } from "./ersetzt.ts";
 import { VatError } from "./vat.ts";
 
 /*
@@ -63,7 +66,7 @@ async function filedReturns(q: Db | Tx, bis?: string) {
     })
     .from(schema.vatReturns)
     .leftJoin(schema.vatReturnFilings, eq(schema.vatReturnFilings.vatReturnId, schema.vatReturns.id))
-    .where(eq(schema.vatReturns.status, "sent"));
+    .where(and(eq(schema.vatReturns.status, "sent"), nichtErsetzt()));
   return rows.map((r) => ({ ...r, abgabeTag: r.filedOn ?? today(r.sentAt!) })).filter((r) => !bis || zeitraumEnde(r) <= bis);
 }
 
@@ -116,14 +119,15 @@ export async function ustvaPosten(
 ): Promise<UstvaPostenUebersicht> {
   // Nacheinander: in einer Transaktion teilen sich die Abfragen eine Verbindung
   const returns = await filedReturns(q, bis);
-  const payments = await vatPayments(q, bis);
   const company = await loadCompany(q);
   const dauerfrist = await loadDauerfrist(q);
   const alle = vatPosten(returns, (period) => dueDate(period, company.bundesland, dauerfristActive(dauerfrist, period.year)));
+  const ersetzt = await ersetzteZeitraeume(q);
+  const payments = zahlungenUmhaengen(alle, await vatPayments(q, bis), ersetzt);
   // Ob ein Altbestand Posten ist, hängt an der Zahlung mit Bezug, gleich wann sie kam: Im Abschlussstand (#1110)
   // zählt sie nicht als bezahlt, macht die Voranmeldung aber zum Posten. Eine Aufhebung erst nach dem Stichtag nimmt
   // ihr den Bezug nicht (#1323)
-  const mitBezug = bis ? await vatPayments(q, bis, { auchNachStichtag: true }) : payments;
+  const mitBezug = bis ? zahlungenUmhaengen(alle, await vatPayments(q, bis, { auchNachStichtag: true }), ersetzt) : payments;
   const posten = mitAltbestand ? alle : ohneAltbestand(alle, await altbestand(q, returns), mitBezug);
   return vatPostenOhneRueckgaben(posten, payments);
 }
@@ -188,5 +192,6 @@ export async function ustvaLabels(ids: string[]): Promise<Map<string, string>> {
     .select({ id: schema.vatReturns.id, year: schema.vatReturns.year, month: schema.vatReturns.month, berichtigt: schema.vatReturns.berichtigt })
     .from(schema.vatReturns)
     .where(inArray(schema.vatReturns.id, ids));
-  return new Map(rows.map((r) => [r.id, `${vatPostenLabel(r)}${r.berichtigt ? " (Berichtigung)" : ""}`]));
+  const ersetzt = await ersetzteZeitraeume();
+  return new Map(rows.map((r) => [r.id, `${vatPostenLabel(r)}${r.berichtigt ? " (Berichtigung)" : ""}${ersetzt.has(r.id) ? " (ersetzt)" : ""}`]));
 }
