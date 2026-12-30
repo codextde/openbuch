@@ -18,12 +18,11 @@ import { checkCashReversal } from "../modules/bank/index.ts";
 import { listGbrPartners, loadCompany } from "../modules/stammdaten/index.ts";
 import { authMiddleware, readMiddleware } from "../middleware.ts";
 import { today } from "../today.ts";
-import { yearSchema } from "./schemas.ts";
 
-/** Buchungen eines Monats mit ihren Zeilen, nur lesend */
+/** Buchungen eines Monats mit ihren Zeilen, nur lesend; auch in vertippten Jahren, damit sich eine solche Buchung stornieren lässt */
 export const getJournal = createServerFn({ method: "GET" })
   .middleware([readMiddleware])
-  .validator(z.object({ year: yearSchema, month: z.number().int().min(1).max(12) }))
+  .validator(z.object({ year: z.number().int().min(1).max(9999), month: z.number().int().min(1).max(12) }))
   .handler(async ({ data }) => {
     const entries = await loadJournal(data.year, data.month);
     const gruende = await stornoGruende(entries.map(({ id }) => id));

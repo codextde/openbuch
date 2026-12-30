@@ -34,8 +34,9 @@ export { belegliste, belegtreffer, countDocuments, listDocuments } from "./beleg
 export { buchungsvorschau, type Buchungsvorschau } from "./buchungsvorschau.ts";
 export { pageBookingIssues, bookingIssueList, bookingIssues, type BookingIssue } from "./buchungsreife.ts";
 export { applyPublishedRates, belegKursMonat, kursAusstehend, wartendeKurse } from "./kurs.ts";
-export { documentFileProblem, loadDocumentFile, MAX_DOCUMENT_SIZE } from "./belegdatei.ts";
+export { DATEIENDUNG, documentFileProblem, loadDocumentFile, MAX_DOCUMENT_SIZE } from "./belegdatei.ts";
 export { zeigtZahlungen } from "./zahlungen-karte.ts";
+export { belegAnhang, belegERechnung } from "./e-rechnung.ts";
 export { duplicateDocument } from "./duplizieren.ts";
 export { belegeMitGleicherNummer, type GleicheNummer } from "./gleiche-nummer.ts";
 export { documentIdsByText, searchBelege, searchDocuments, type DocumentHit, type RecurringDocumentHit } from "./search.ts";
@@ -181,7 +182,7 @@ export { belegBuchungsvorschau, belegMitVersionBuchen } from "./beleg-freigabe.t
 export { belegVersion, type FreigabeAblehnung } from "./beleg-version.ts";
 export { zuwendungEintragen, zuwendungEntfernen, zuwendungenDesBelegs, zuwendungSchema } from "./zuwendungen.ts";
 // Eigene Teile von OpenBuch
-export { amtlichPruefen, eRechnungAmBeleg, eRechnungAnhang, eRechnungXmlDatei, type ERechnungAmBeleg } from "./openbuch/e-rechnung.ts";
+export { amtlichPruefen, eRechnungAmBeleg, eRechnungXmlDatei, type ERechnungAmBeleg } from "./openbuch/e-rechnung.ts";
 export { anforderungen, anforderungEntwurf, anforderungSchema, korrekturAnfordern, pruefbericht } from "./openbuch/korrektur-anfordern.ts";
 export { ersatzAngaben, type ErsatzAngaben, ersetzeBeleg, korrekturdatei, moeglicherVorgaenger, type Ersatz, type Vorgaenger } from "./openbuch/ersetzen.ts";
 export { belegZusatz } from "./openbuch/detail.ts";

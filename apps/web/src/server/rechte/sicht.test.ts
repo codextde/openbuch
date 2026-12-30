@@ -82,6 +82,7 @@ describe("Buchungstexte zum Lohn", () => {
       "rechnungen/verrechnung.ts",
       "umsatzsteuer/freigabe-journal.ts",
       "umsatzsteuer/steuer13b-freigabe.ts",
+      "umsatzsteuer/vorsteuer-anteile.ts",
     ];
     expect(liest.sort()).toEqual(ohneLohn);
   });

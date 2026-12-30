@@ -26,7 +26,6 @@ import { ConfirmDialog, INPUT_SELECTOR, isDialogOpen } from "../../../components
 import { VerlassenNachfragen } from "../../../components/VerlassenNachfragen.tsx";
 import { BELEG_WECHSEL_GRUPPE } from "../../../lib/tastenkuerzel.ts";
 import { useTastenkuerzel } from "../../../lib/use-tastenkuerzel.ts";
-import { BelegBlatt } from "../../../openbuch/belege/BelegBlatt.tsx";
 import { useBelegErweiterung } from "../../../openbuch/belege/erweiterung.tsx";
 import type { BelegFormApi } from "./-beleg-aktionen.tsx";
 import { DocumentForm } from "./-beleg-formular.tsx";
@@ -60,6 +59,8 @@ function DocumentPage() {
   const bucht = useRecht("buchen");
   const berechnet = useRecht("verkauf");
   const { document: doc, navigation } = data;
+  // Nach „Neu erfassen“ oder neuer Auslesung weiß nur der Server, dass die Datei eine E-Rechnung ist (#3902)
+  const vorschau = { ...doc, eRechnung: data.eRechnung };
   // Wie im Formular: Die Steuerberatung und gebuchte Belege sehen die Vorschau nur, ohne Wort-Eintragen (#2289)
   const editierbar = inhaber && doc.status !== "gebucht";
   const running = doc.extractionStatus === "laeuft" || doc.extractionStatus === "wartet";
@@ -132,11 +133,7 @@ function DocumentPage() {
           file
           label="Beleg"
           caption={doc.filename}
-          sheet={
-            <BelegBlatt data={data}>
-              {editierbar ? <BelegWortVorschau key={doc.id} beleg={doc} saetze={saetze} api={api} /> : <BelegVorschau beleg={doc} />}
-            </BelegBlatt>
-          }
+          sheet={editierbar ? <BelegWortVorschau key={doc.id} beleg={vorschau} saetze={saetze} api={api} /> : <BelegVorschau beleg={vorschau} />}
         >
           <FundFormular className="stack">
             {/* Offener Beleg über die Bank: GiroCode zum Überweisen, oben, damit er auf dem Handy ohne Scrollen erreichbar ist (#1967) */}

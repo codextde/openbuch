@@ -7,6 +7,7 @@
  */
 export { searchUmsatzsteuer, type VatReturnHit, type ZmSubmissionHit } from "./search.ts";
 export { kennzahlenJeKost1 } from "./vat-journal.ts";
+export { ladeSelbstGeschuldet, type SelbstGeschuldet } from "./selbst-geschuldet.ts";
 export { zahllastJeKost1ImJahr } from "./umsaetze-nach-leistung.ts";
 export { computeVatFigures, preflight, type PreflightIssue, type RevenueSource, type VatFigures } from "./vat-figures.ts";
 export {
@@ -50,7 +51,7 @@ export { quartalVon, ZM_POSTEN, zmAbweichungen, zmAbweichungenImJahr, zmAbweichu
 export { ladeZmWechsel, speichereZmWechsel } from "./zm-monatlich.ts";
 export { bestaetigeZmNummern, zuBestaetigendeNummern } from "./zm-bestaetigung.ts";
 export { runDueUstIdPruefung, ungueltigeUstIdNrn, type UngueltigeUstId } from "./ustid-pruefung.ts";
-export { anteilZumRechnungsdatum, ausfuehrungMitFreigabe, belegTotals, parkart, PARKKONTEN, vorsteuerAnteile, ZWISCHENKONTEN } from "./vorsteuer-anteile.ts";
+export { anteileJeTag, ausfuehrungMitFreigabe, belegTotals, parkart, PARKKONTEN, vorsteuerAnteile, ZWISCHENKONTEN } from "./vorsteuer-anteile.ts";
 export {
   ausstehendeFreigaben,
   faelligeFreigabenNachholen,

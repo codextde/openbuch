@@ -292,6 +292,7 @@ export const FELDER = {
     id: "Vergibt die neue Instanz",
     createdBy: ANGELEGT_VON,
     updatedBy: ANGELEGT_VON,
+    auditZufall: "Vergibt die neue Instanz bei jeder Änderung neu",
   }),
   textBlocks: felder(schema.textBlocks, ["id", "name", "kind", "text", "contactId", "standardFuer", "letterheadProfileId", "sevdeskId", "archivedAt"], {
     createdAt: ANGELEGT,
@@ -332,6 +333,7 @@ export const FELDER = {
       graphMailbox: "Zugang zum Versand",
       sentFolder: "Zugang zum Versand: Ordner im Postfach dieses Zugangs",
       imapHost: "Zugang zum Versand",
+      bounceCheck: "Zugang zum Versand: Suche im Postfach dieses Zugangs",
       updatedAt: GEAENDERT,
     },
   ),

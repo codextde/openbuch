@@ -35,6 +35,8 @@ const bankverbindungSchema = z.object({
   bezeichnung: z.string().trim().max(60, "Bezeichnung: höchstens 60 Zeichen").default(""),
   bevorzugt: z.boolean().default(false),
   aktiv: z.boolean().default(true),
+  /** false: geprüft; fehlt die Angabe, etwa bei einem Programm, das sie nicht kennt, bleibt es beim bisherigen Stand */
+  ausZahlung: z.boolean().optional().describe("true: aus einem Zahlungseingang übernommen und nicht geprüft; false: geprüft; fehlt: unverändert"),
 });
 
 /** Die ganze Liste: genau eine der aktiven ist bevorzugt, keine IBAN steht doppelt da */
@@ -72,7 +74,13 @@ export function bankfelder(eingabe: Eingabe, bisher: KontaktMitBank = {}): Bankf
   if (eingabe.iban && compactIban(eingabe.iban) !== compactIban(iban)) {
     throw new ContactError("iban und bankverbindungen nennen verschiedene bevorzugte IBANs. Nenne nur eins von beiden.", { felder: ["iban"] });
   }
-  return { iban, bankverbindungen: neu };
+  return { iban, bankverbindungen: mitKennung(neu, bisher) };
+}
+
+/** Eine ungeprüfte IBAN aus einem Zahlungseingang bleibt ungeprüft, bis jemand sie ausdrücklich bestätigt */
+function mitKennung(liste: readonly KontaktBankverbindung[], bisher: KontaktMitBank): KontaktBankverbindung[] {
+  const ungeprueft = new Set(kontaktBankverbindungen(bisher).flatMap((b) => (b.ausZahlung ? [b.iban] : [])));
+  return liste.map(({ ausZahlung, ...b }) => ((ausZahlung ?? ungeprueft.has(compactIban(b.iban))) ? { ...b, ausZahlung: true } : b));
 }
 
 function listeAusIban(iban: string | undefined, bisher: KontaktBankverbindung[]): KontaktBankverbindung[] {
@@ -148,7 +156,7 @@ export async function setKontaktBankverbindungen(actor: string, input: z.input<t
 }
 
 /** Angaben aus dem Dialog „Im Kontakt speichern“: als weitere oder als bevorzugte Bankverbindung */
-export const neueBankverbindungSchema = bankverbindungSchema.omit({ aktiv: true });
+export const neueBankverbindungSchema = bankverbindungSchema.omit({ aktiv: true, ausZahlung: true });
 export type NeueBankverbindungInput = z.input<typeof neueBankverbindungSchema>;
 
 /**
@@ -159,6 +167,6 @@ export type NeueBankverbindungInput = z.input<typeof neueBankverbindungSchema>;
 export async function addKontaktBankverbindung(tx: Tx, { id, version }: GesehenerKontakt, neu: z.output<typeof neueBankverbindungSchema>): Promise<void> {
   await aendern(tx, id, (kontakt) => {
     assertGesehen(kontakt, version);
-    return mitBankverbindung(kontaktBankverbindungen(kontakt), { ...neu, aktiv: true });
+    return mitBankverbindung(kontaktBankverbindungen(kontakt), { ...neu, aktiv: true, ausZahlung: false });
   });
 }
