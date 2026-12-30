@@ -6,6 +6,7 @@ import { clientIp } from "../../client-ip.ts";
 import { withActor } from "../../db/actor.ts";
 import { db, schema } from "../../db/index.ts";
 import { env } from "../../env.ts";
+import { jeFirma } from "../../firmen/kontext.ts";
 import { freshLogin } from "../../frische-anmeldung.ts";
 import { currentTokenOwners, tokenEvent } from "../../token-responsibility.ts";
 import { AUTH_METHODS, authenticateClient, findClient, hashSecret, OAuthError, registerClient, type OAuthClient } from "./oauth-clients.ts";
@@ -135,7 +136,7 @@ interface PendingCode {
 }
 
 /** Codes nach ihrem Hash; jeder gilt einmal und 60 Sekunden */
-const codes = new Map<string, PendingCode>();
+const codes = jeFirma(() => new Map<string, PendingCode>());
 
 export function resetOAuthStateForTests() {
   codes.clear();
@@ -275,7 +276,7 @@ async function refresh(client: OAuthClient, form: URLSearchParams, now: Date) {
 
 /* ---------- Rate-Limit je Adresse ---------- */
 
-const hits = new Map<string, number[]>();
+const hits = jeFirma(() => new Map<string, number[]>());
 
 /** Gleitendes Fenster im Speicher je Client-Adresse (client-ip.ts), IPv6 je /64 wie bei Better Auth */
 function limited(request: Request, endpoint: string, max: number, windowMs: number, now = Date.now()): boolean {

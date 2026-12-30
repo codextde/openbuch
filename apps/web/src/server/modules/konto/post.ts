@@ -1,4 +1,6 @@
 import { env } from "../../env.ts";
+import { alleFirmen, type Firma, inFirma, istZentrale } from "../../firmen/kontext.ts";
+import { firmenZurAdresse } from "../../firmen/zugang.ts";
 import { ssoOnly } from "../../sso-policy.ts";
 import { baseUrl, errorCause, escapeHtml, loadMailSettings, logFailure, MAIL_ACTOR, send } from "../mail/index.ts";
 
@@ -10,9 +12,27 @@ import { baseUrl, errorCause, escapeHtml, loadMailSettings, logFailure, MAIL_ACT
 
 export const LINK_MINUTEN = { passwort: 30, email: 60, "email-zurueck": 7 * 24 * 60, zweitadresse: 24 * 60 } as const;
 
+const systemversand = () => Boolean(env().HABEN_SYSTEM_SMTP_URL && env().HABEN_SYSTEM_MAIL_FROM);
+
 export async function postBereit(): Promise<boolean> {
   if (ssoOnly()) return false;
-  return Boolean(env().HABEN_SYSTEM_SMTP_URL && env().HABEN_SYSTEM_MAIL_FROM) || (await loadMailSettings()) !== null;
+  if (systemversand() || (await loadMailSettings()) !== null) return true;
+  return istZentrale() && (await ersteMitVersand(alleFirmen())) !== null;
+}
+
+async function ersteMitVersand(firmen: readonly Firma[]): Promise<Firma | null> {
+  for (const firma of firmen) if (await inFirma(firma, loadMailSettings)) return firma;
+  return null;
+}
+
+/**
+ * Die Zentrale hat keinen eigenen Versand: Ohne den der Instanz schickt eine Firma der Person, sonst die erste. Welche andere
+ * Firma es gibt, erfährt so niemand.
+ */
+async function ueberFirma<T>(an: string, work: () => Promise<T>): Promise<T> {
+  if (!istZentrale() || systemversand()) return work();
+  const firma = (await ersteMitVersand(await firmenZurAdresse(an))) ?? (await ersteMitVersand(alleFirmen().slice(0, 1)));
+  return firma ? inFirma(firma, work) : work();
 }
 
 const ADRESSE = /^https?:\/\/\S+$/;
@@ -28,7 +48,7 @@ export function brief(betreff: string, absaetze: readonly string[]) {
 
 /** Schickt einen Brief; das Ergebnis nennt den Fehler für die Oberfläche */
 export const schicke = (an: string, betreff: string, absaetze: readonly string[], actor = MAIL_ACTOR) =>
-  send(actor, { kind: "zugang", to: an, ...brief(betreff, absaetze) });
+  ueberFirma(an, () => send(actor, { kind: "zugang", to: an, ...brief(betreff, absaetze) }));
 
 /** Ohne die Anfrage aufzuhalten; ein Fehler steht ohne Adresse im Log und im Protokoll der E-Mails */
 export function schickeNebenbei(work: () => Promise<unknown>): void {

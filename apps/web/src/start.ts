@@ -3,6 +3,7 @@ import { feldfehlerAdapter } from "./lib/feldfehler.ts";
 import { istPortalPfad } from "./lib/portal-pfad.ts";
 import { ssoFetch } from "./lib/sso-erneuerung.ts";
 import { teilUploadMiddleware } from "./lib/teil-upload.ts";
+import { firmenFetch } from "./openbuch/firmen/pfad.ts";
 import { bodyLimitMiddleware } from "./server/body-limit.ts";
 import { env } from "./server/env.ts";
 import { csrfOptions } from "./server/csrf.ts";
@@ -24,5 +25,5 @@ export const startInstance = createStart(() => ({
   // Vor jeder Server Function: große Dateien in Teilen statt in einer Anfrage (#1301)
   functionMiddleware: [teilUploadMiddleware],
   serializationAdapters: [feldfehlerAdapter],
-  serverFns: { fetch: ssoFetch },
+  serverFns: { fetch: firmenFetch(ssoFetch) },
 }));

@@ -6,7 +6,7 @@ import {
   loadPaymentSettings,
   loadPortalSettings,
   paymentSettingsSchema,
-  portalOrigin,
+  portalBasis,
   savePaymentSettings,
   setOnlineErlaubt,
 } from "../modules/kundenlinks/index.ts";
@@ -26,7 +26,7 @@ export const getOnlineZahlung = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async () => {
     const [settings, portal, anbieter, zahlungen] = await Promise.all([loadPaymentSettings(), loadPortalSettings(), anbieterUebersicht(), letzteZahlungen()]);
-    const origin = portalOrigin(portal);
+    const origin = portalBasis(portal);
     return {
       settings,
       portalAktiv: portal.active,

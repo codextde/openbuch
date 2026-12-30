@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import type { FintsAntwort, FintsWeiter } from "@haben/import";
+import { jeFirma } from "../../firmen/kontext.ts";
 import { alsAbruf } from "./abruf-sperre.ts";
 import { BankError } from "./bank-error.ts";
 
@@ -40,7 +41,7 @@ interface Vorgang {
 /** Auf globalThis wie in abruf-sperre.ts: Sonst sähe `vorgangOffen` einen Abruf nach Zeitplan nicht */
 const KEY = Symbol.for("haben.fintsVorgaenge");
 const store = globalThis as { [KEY]?: { vorgaenge: Map<string, Vorgang>; imGespraech: Set<symbol>; abgebrochen: Map<string, number> } };
-store[KEY] ??= { vorgaenge: new Map(), imGespraech: new Set(), abgebrochen: new Map() };
+store[KEY] ??= { vorgaenge: jeFirma(() => new Map()), imGespraech: jeFirma(() => new Set()), abgebrochen: jeFirma(() => new Map()) };
 /**
  * - `imGespraech`: Schritte, die gerade mit einer Bank sprechen.
  * - `abgebrochen`: TAN-Abfragen und bis wann sie gegolten hätten. In der App der Bank wartet die Freigabe womöglich noch.

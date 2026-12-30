@@ -14,6 +14,7 @@ import { and, desc, eq, isNotNull, max, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
+import { firmenGlobal } from "../../firmen/kontext.ts";
 import { bewerteKurslauf, mitAbrufprotokoll, type AbrufAusloeser } from "../abrufprotokoll/index.ts";
 
 /*
@@ -223,7 +224,7 @@ const DAY = 24 * 60 * 60 * 1000;
  * (das BMF veröffentlicht sie am ersten Arbeitstag des Folgemonats). null, wenn nichts zu tun war.
  */
 export async function runDueExchangeRates(todayDate: string, now = Date.now(), fetchImpl: typeof fetch = fetch) {
-  const state = globalThis as { __habenKurseAbgerufen?: number };
+  const state = firmenGlobal() as { __habenKurseAbgerufen?: number };
   if (state.__habenKurseAbgerufen && now - state.__habenKurseAbgerufen < DAY) return null;
   if (!(await usesForeignCurrency())) return null;
   const [latest] = await db

@@ -3,6 +3,7 @@ import { formatDateTime } from "../../../lib/format.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
 import { openbuchSicherheitsmails as mails, openbuchSicherheitStand as stand, openbuchZweitadressen as zweitadressen } from "../../db/openbuch/konto.ts";
 import { openbuchAnmeldungen } from "../../db/openbuch/protokoll.ts";
+import { inZentrale, istZentrale, mehrereFirmen } from "../../firmen/kontext.ts";
 import { postBereit, schicke, seite } from "./post.ts";
 
 /*
@@ -28,17 +29,10 @@ interface Hinweis {
   satz: string;
 }
 
-const TABELLEN = [
-  "user",
-  "user_logins",
-  "password_changes",
-  "passkey",
-  "openbuch_zweitadressen",
-  "openbuch_vertraute_browser",
-  "bankverbindungen",
-  "company",
-  "token_events",
-];
+const KONTO = ["user", "user_logins", "password_changes", "passkey", "openbuch_zweitadressen", "openbuch_vertraute_browser"];
+const FIRMA = ["bankverbindungen", "company", "token_events"];
+/** Mit mehreren Firmen stehen die Zugänge in der Zentrale; in den Firmen sind sie nur eingetragen */
+const tabellen = () => (mehrereFirmen() ? (istZentrale() ? KONTO : FIRMA) : [...KONTO, ...FIRMA]);
 const JE_LAUF = 500;
 const VERSUCHE = 6;
 
@@ -149,16 +143,20 @@ async function hinweise(tx: Tx, eintrag: Eintrag): Promise<Hinweis[]> {
 
 const bankverbindung = (satz: string): Hinweis => ({ an: "inhaber", betreff: "Bankverbindung geändert", satz });
 
+const zweitadressenZu = (ids: string[]): Promise<string[]> =>
+  inZentrale(async () => (await db.select({ email: zweitadressen.email }).from(zweitadressen).where(inArray(zweitadressen.id, ids))).map(({ email }) => email));
+
 /** Anmelde- und zweite Adresse von Zugängen, die sich anmelden dürfen */
 async function adressen(tx: Tx, an: Hinweis["an"]): Promise<string[]> {
   const { user } = schema;
   const rows = await tx
-    .select({ email: user.email, zweite: zweitadressen.email })
+    .select({ id: user.id, email: user.email, zweite: zweitadressen.email })
     .from(user)
     .leftJoin(zweitadressen, eq(zweitadressen.id, user.id))
     .where(and(isNull(user.lockedAt), an === "inhaber" ? eq(user.role, "inhaber") : eq(user.id, an.konto)));
   const auch = an !== "inhaber" && rows.length > 0 ? (an.auch ?? []) : [];
-  return [...new Set([...rows.flatMap(({ email, zweite }) => [email, zweite ?? ""]), ...auch])].filter(Boolean);
+  const zentral = mehrereFirmen() && !istZentrale() ? await zweitadressenZu(rows.map(({ id }) => id)) : [];
+  return [...new Set([...rows.flatMap(({ email, zweite }) => [email, zweite ?? ""]), ...zentral, ...auch])].filter(Boolean);
 }
 
 const brieftext = ({ an, satz }: Hinweis, am: Date) =>
@@ -189,7 +187,7 @@ export async function merkeHinweiseVor(): Promise<number> {
     const rows = await tx
       .select({ seq: auditLog.seq, at: auditLog.at, tabelle: auditLog.tableName, aktion: auditLog.action, alt: auditLog.oldValue, neu: auditLog.newValue })
       .from(auditLog)
-      .where(and(sql`${auditLog.seq} > ${bisher.bis}`, lte(auditLog.seq, ende), inArray(auditLog.tableName, TABELLEN)))
+      .where(and(sql`${auditLog.seq} > ${bisher.bis}`, lte(auditLog.seq, ende), inArray(auditLog.tableName, tabellen())))
       .orderBy(asc(auditLog.seq))
       .limit(JE_LAUF);
     const neue: (typeof mails.$inferInsert)[] = [];

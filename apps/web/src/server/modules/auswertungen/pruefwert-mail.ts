@@ -2,6 +2,7 @@ import { and, desc, eq, sql } from "drizzle-orm";
 import { kettenbefundeAnzahl, kettenbefundText, dateiBefund, dateienText, verwaisteDateienText } from "../../../lib/pruefbericht.ts";
 import { formatDate } from "../../../lib/format.ts";
 import { db, schema } from "../../db/index.ts";
+import { jeFirma } from "../../firmen/kontext.ts";
 import { baseUrl, berlinHour, escapeHtml, loadReminderSettings, MAIL_ACTOR, MailError, send } from "../mail/index.ts";
 import { chainHead, checkIntegrity, fehlerGrund, formatPruefwert, type IntegrityReport } from "./integrity.ts";
 import { vermerkeSeit } from "./befund-erklaerung.ts";
@@ -153,7 +154,7 @@ function pruefwertNachricht({
 }
 
 /** Prüfungen ohne Anlass für eine Mail höchstens einmal am Tag; im Prozess gemerkt */
-let quietCheckAt = 0;
+const ruhig = jeFirma(() => ({ geprueftAt: 0 }));
 
 /**
  * Für den Scheduler: Schickt den Prüfwert des Audit-Logs (Kopf der Hash-Kette) einmal pro Woche an die Adresse
@@ -179,7 +180,7 @@ export async function runDuePruefwertMail(now = new Date(), zusatz?: () => Promi
     .orderBy(desc(schema.mailLog.createdAt))
     .limit(1);
   if (lastTry && now.getTime() - lastTry.createdAt.getTime() < DAY) return null;
-  if (now.getTime() - quietCheckAt < DAY) return null;
+  if (now.getTime() - ruhig.geprueftAt < DAY) return null;
   const head = await chainHead();
   if (!head) return null;
 
@@ -203,7 +204,7 @@ export async function runDuePruefwertMail(now = new Date(), zusatz?: () => Promi
   const findings = befundeDerWoche(report, fehler, rewritten ? { seq: lastSeq, jetzt: lastNow, vorher: lastHash ?? null } : null);
   const mitBefund = findings.length > 0 || Boolean(report?.files?.problemCount);
   if (report && !changed && !mitBefund && !report.files?.orphanCount) {
-    quietCheckAt = now.getTime();
+    ruhig.geprueftAt = now.getTime();
     return null;
   }
 

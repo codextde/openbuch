@@ -7,6 +7,7 @@ import { eq, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { env } from "../../env.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
+import { jeFirma } from "../../firmen/kontext.ts";
 import { checkLayout, type GeprueftesLayout, LayoutError, MAX_LAYOUT_BYTES, packagesIn } from "./layout-pruefung.ts";
 import { clearPackages, directorySize, dropRenderer, packageCache, samePackages } from "./layout-pakete.ts";
 import {
@@ -101,7 +102,7 @@ export async function checkLimits(limits: LayoutLimits, bytes: number, replacing
   }
 }
 
-const running = new Map<string, Promise<unknown>>();
+const running = jeFirma(() => new Map<string, Promise<unknown>>());
 
 /**
  * Prüfen, Tauschen des Caches und Speichern eines Layouts nacheinander: Zwei gleichzeitige Ersetzungen teilten sich sonst

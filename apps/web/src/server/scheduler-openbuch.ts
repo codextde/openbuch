@@ -1,4 +1,6 @@
 import { alteAdressenLoeschen } from "./anmeldung-geraet.ts";
+import { auchZentral } from "./firmen/kontext.ts";
+import { alteSitzungenVergessen } from "./firmen/zugang.ts";
 import type { Job } from "./metriken.ts";
 
 /**
@@ -21,7 +23,9 @@ export const openbuchMinutenjobs = ({
     task: "security_mails",
     label: "Sicherheitshinweise",
     run: async () => {
-      const { gesendet, fehler } = await sicherheitshinweise();
+      const laeufe = await auchZentral(sicherheitshinweise);
+      const gesendet = laeufe.reduce((summe, lauf) => summe + lauf.gesendet, 0);
+      const fehler = laeufe.flatMap((lauf) => lauf.fehler);
       if (gesendet > 0) console.log(`Sicherheitshinweise: ${gesendet} gesendet`);
       for (const meldung of fehler) console.warn(meldung);
       return fehler.length === 0;
@@ -61,7 +65,8 @@ export const openbuchJobs = ({ versendeAusstehende, runDueOnlineZahlungen }: Mod
     task: "login_addresses",
     label: "IP-Adressen der Anmeldungen",
     run: async () => {
-      const geloescht = await alteAdressenLoeschen();
+      const geloescht = (await auchZentral(alteAdressenLoeschen)).reduce((summe, anzahl) => summe + anzahl, 0);
+      await alteSitzungenVergessen();
       if (geloescht > 0) console.log(`IP-Adressen der Anmeldungen: ${geloescht} nach Ablauf der Frist gelöscht`);
       return true;
     },

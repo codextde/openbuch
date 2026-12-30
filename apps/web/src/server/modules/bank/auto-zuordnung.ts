@@ -4,6 +4,7 @@
 import { AMAZON_FREMDWAEHRUNGEN, eindeutigeRechnungszahlung, type OpenItem, suggestMatches } from "@haben/core";
 import { and, eq, isNull } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
+import { jeFirma } from "../../firmen/kontext.ts";
 import { periodReported } from "../buchhaltung/index.ts";
 import { ownAccounts } from "./accounts.ts";
 import { gebuehrenBuchen } from "./auto-gebuehren.ts";
@@ -120,7 +121,7 @@ async function offeneEingaenge(kontoIds: readonly string[]) {
  * wartet der Job, wie der Kontoabruf). Neu gemeldet wird, wenn sich die Meldung ändert oder der Umsatz zwischendurch
  * ohne Meldung war; nach einem Neustart einmal. Versucht wird es trotzdem jede Stunde.
  */
-const gemeldet = new Map<string, string>();
+const gemeldet = jeFirma(() => new Map<string, string>());
 
 /**
  * Die Zahlungen zu den Rechnungen, die ein eindeutiger Eingang trifft, die älteste zuerst: Von zwei Zahlungen derselben

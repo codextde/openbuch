@@ -6,7 +6,7 @@ import { db, type Tx } from "../../db/index.ts";
 import { paymentRequests, type ZAHLUNG_ERLEDIGT, type Zahlungsanbieter } from "../../db/openbuch/online-zahlung.ts";
 import { env } from "../../env.ts";
 import { UserError } from "../../errors.ts";
-import { loadPortalSettings, portalOrigin } from "../kundenlinks/index.ts";
+import { loadPortalSettings, portalBasis } from "../kundenlinks/index.ts";
 import type { Zahlstand } from "./adapter.ts";
 import { AnbieterError } from "./http.ts";
 import { NICHT_ZUGEORDNET, zahlbar, type Zahlbar, zahlungenAuf } from "./rechnungsstand.ts";
@@ -159,7 +159,7 @@ async function kennung(zahlung: Zahlung, nummer: string): Promise<string> {
 export const meldungsadresse = (origin: string, provider: Zahlungsanbieter) => `${origin}/api/eingang/zahlung/${provider}`;
 
 async function beimAnbieter(zahlung: Zahlung, { adapter, zugang }: Zugang, { rechnung }: Zahlbar): Promise<string> {
-  const origin = portalOrigin(await loadPortalSettings());
+  const origin = portalBasis(await loadPortalSettings());
   const nummer = rechnung.number!;
   const auftrag = {
     id: zahlung.id,

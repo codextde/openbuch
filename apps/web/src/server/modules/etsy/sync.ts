@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { schema } from "../../db/index.ts";
 import { fehlertext } from "../../fehlertext.ts";
+import { jeFirma } from "../../firmen/kontext.ts";
 import { today as todayInGermany } from "../../today.ts";
 import { type AbrufAusloeser, bewerteUmsatzlauf, mitAbrufprotokoll } from "../abrufprotokoll/index.ts";
 import { BankError, closedProviderAccount, keinAbrufStillgelegt, zuordnenNachImport } from "../bank/index.ts";
@@ -42,15 +43,15 @@ export interface EtsySyncResult {
   konflikt?: boolean;
 }
 
-let laufend: Promise<EtsySyncResult> | null = null;
+const stand = jeFirma((): { laufend: Promise<EtsySyncResult> | null } => ({ laufend: null }));
 
 /**
  * Ein Abruf zur Zeit: Zeitplan und „Jetzt abrufen“ können zusammenfallen. Läuft schon einer, bekommt der zweite
  * dessen Ergebnis, statt dieselben Zeilen gleichzeitig anzulegen.
  */
 export function syncEtsy(actor: string, now = new Date(), ausloeser: AbrufAusloeser = "hand"): Promise<EtsySyncResult> {
-  if (laufend) return laufend;
-  laufend = mitAbrufprotokoll(
+  if (stand.laufend) return stand.laufend;
+  stand.laufend = mitAbrufprotokoll(
     actor,
     { anbieter: "etsy", verbindungId: "etsy", verbindungName: "Etsy", ausloeser },
     () => syncEtsyEinmal(actor, now),
@@ -80,9 +81,9 @@ export function syncEtsy(actor: string, now = new Date(), ausloeser: AbrufAusloe
       return result;
     })
     .finally(() => {
-      laufend = null;
+      stand.laufend = null;
     });
-  return laufend;
+  return stand.laufend;
 }
 
 async function syncEtsyEinmal(actor: string, now: Date): Promise<EtsySyncResult> {

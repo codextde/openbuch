@@ -1,10 +1,11 @@
 import { getGlobalStartContext } from "@tanstack/react-start";
 import { createRouter } from "@tanstack/react-router";
 import { NichtGefunden, SeitenFehler } from "./components/Fehlerseiten.tsx";
+import { mitFirmenanfang } from "./openbuch/firmen/router.ts";
 import { routeTree } from "./routeTree.gen.ts";
 
 export function getRouter() {
-  const router = createRouter({
+  const router = mitFirmenanfang(createRouter({
     routeTree,
     ssr: { nonce: getGlobalStartContext()?.nonce },
     scrollRestoration: true,
@@ -14,7 +15,7 @@ export function getRouter() {
     // Jede Seite entsteht je Pfad-Parameter neu: Beim Wechsel zu einem anderen Eintrag (etwa über die Schnellsuche) gehören
     // Formular, Meldungen und Rückfragen sonst weiter zum vorigen (#1839, #1843). Suchparameter wie ?jahr= lassen die Seite stehen
     defaultRemountDeps: ({ params }) => params,
-  });
+  }));
   // Beim Neuladen derselben Seite (`router.invalidate()` nach dem Speichern) merkt sich der Router die Rollposition zu Beginn
   // und setzt sie nach dem nächsten Aufbau: Wer dazwischen weiterrollt, spränge zurück. `onLoad` kommt unmittelbar vor dem
   // Aufbau; das zweite `onBeforeLoad` lässt ihn die Position dort noch einmal merken.

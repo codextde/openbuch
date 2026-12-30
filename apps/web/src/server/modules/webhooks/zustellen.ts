@@ -3,6 +3,7 @@ import { decrypt } from "../../crypto.ts";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
 import { env } from "../../env.ts";
+import { firmaAktiv, firmenGlobal, jeFirma } from "../../firmen/kontext.ts";
 import { currentTokenOwners } from "../../token-responsibility.ts";
 import { EREIGNIS_ARTEN, WEBHOOK_EREIGNISSE, type WebhookEreignis } from "./arten.ts";
 import { signatur } from "./signatur.ts";
@@ -219,16 +220,19 @@ async function zustellenAn(zeilen: Faellig[], ergebnis: ZustellErgebnis): Promis
 
 // const mit veränderlichem Inhalt: Zustand des Prozesses, wie der Timer darunter
 /** Webhooks, an die dieser Prozess gerade sendet; ein weiterer Lauf lässt sie aus, damit ihre Reihenfolge hält */
-const belegt = new Set<string>();
-// let: Übernahmen laufen nacheinander, sonst übernähmen zwei Läufe Zeilen desselben Webhooks, bevor er als belegt gilt
-let uebernahme: Promise<unknown> = Promise.resolve();
+const belegt = jeFirma(() => new Set<string>());
+/**
+ * `uebernahme`: Übernahmen laufen nacheinander, sonst übernähmen zwei Läufe Zeilen desselben Webhooks, bevor er als belegt gilt.
+ * `anstoss`: gesetzt, solange ein Lauf angestoßen ist.
+ */
+const lauf = jeFirma((): { uebernahme: Promise<unknown>; anstoss: ReturnType<typeof setTimeout> | null } => ({ uebernahme: Promise.resolve(), anstoss: null }));
 
 /**
  * Stellt fällige Zustellungen zu: je Webhook der Reihe nach, die Webhooks nebeneinander. Läuft schon ein Lauf, nimmt
  * dieser die übrigen Webhooks; ein langsamer Empfänger hält so weder die anderen im selben Lauf auf noch neue Ereignisse.
  */
 export async function zustellen(): Promise<ZustellErgebnis> {
-  const naechste = uebernahme.then(async () => {
+  const naechste = lauf.uebernahme.then(async () => {
     // RETURNING liefert in beliebiger Reihenfolge; ein Empfänger bekommt seine Ereignisse in der Reihenfolge, in der sie geschahen
     const faellig = (await uebernehmen(await zustellbar(db), [...belegt])).sort((a, b) => a.occurredAt.getTime() - b.occurredAt.getTime());
     const jeWebhook = new Map<string, Faellig[]>();
@@ -236,7 +240,7 @@ export async function zustellen(): Promise<ZustellErgebnis> {
     for (const id of jeWebhook.keys()) belegt.add(id);
     return jeWebhook;
   });
-  uebernahme = naechste.catch(() => {});
+  lauf.uebernahme = naechste.catch(() => {});
   const ergebnis: ZustellErgebnis = { zugestellt: 0, fehler: 0 };
   const gruppen = [...(await naechste)].map(async ([id, zeilen]) => {
     try {
@@ -251,8 +255,6 @@ export async function zustellen(): Promise<ZustellErgebnis> {
   return ergebnis;
 }
 
-// let: Timer des Prozesses; gesetzt, solange ein Lauf angestoßen ist
-let anstoss: ReturnType<typeof setTimeout> | null = null;
 // let: Tests stellen selbst zu; ein Lauf aus dem Timer käme ihnen sonst zuvor
 let anstossAn = true;
 
@@ -262,12 +264,12 @@ export function setAnstossenForTests(an: boolean): void {
 
 /** Nach einer Aktion bald zustellen; mehrere Ereignisse kurz hintereinander teilen sich einen Lauf */
 export function anstossen(): void {
-  if (anstoss || !anstossAn) return;
-  anstoss = setTimeout(() => {
-    anstoss = null;
+  if (lauf.anstoss || !anstossAn) return;
+  lauf.anstoss = setTimeout(() => {
+    lauf.anstoss = null;
     void zustellen().catch((error: unknown) => console.error("Webhooks", error));
   }, 300);
-  anstoss.unref?.();
+  lauf.anstoss.unref?.();
 }
 
 /**
@@ -291,7 +293,7 @@ export async function aufraeumen(): Promise<number> {
  * meldet Ereignisse, die sich aus keiner einzelnen Aktion ergeben (rechnung.bezahlt, rechnung.zahlung, beleg.bezahlt); er liegt in einem Modul darüber.
  */
 export function zustellerStarten(abgleich?: () => Promise<unknown>): void {
-  const state = globalThis as { __habenWebhooks?: boolean };
+  const state = firmenGlobal() as { __habenWebhooks?: boolean };
   if (state.__habenWebhooks) return;
   state.__habenWebhooks = true;
   const takt = async () => {
@@ -302,7 +304,7 @@ export function zustellerStarten(abgleich?: () => Promise<unknown>): void {
   // let: Ein langsamer Takt (erster Abgleich, langsame Datenbank) lässt die nächsten aus, statt dass sie sich stapeln
   let laeuft = false;
   setInterval(() => {
-    if (laeuft) return;
+    if (laeuft || !firmaAktiv()) return;
     laeuft = true;
     void takt()
       .catch((error: unknown) => console.error("Webhooks", error))

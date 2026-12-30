@@ -4,6 +4,7 @@ import { z } from "zod";
 import { runReadOnly } from "../../db/actor.ts";
 import { env } from "../../env.ts";
 import { reportInternalError, userMessage } from "../../errors.ts";
+import { jeFirma } from "../../firmen/kontext.ts";
 import { withLogComponent } from "../../log-kontext.ts";
 import { nurLeseHinweis } from "../../nur-lesen.ts";
 import { OAUTH_SCOPE, protectedResourceMetadataUrl } from "./oauth.ts";
@@ -44,7 +45,7 @@ const instructions = (access: McpAccess) =>
 /** JSON-RPC-Nachrichten je Zugang und Minute; ein Batch zählt mit jeder Nachricht */
 const RATE_LIMIT = 120;
 const WINDOW_MS = 60_000;
-const hits = new Map<string, number[]>();
+const hits = jeFirma(() => new Map<string, number[]>());
 
 /** Gleitendes Fenster je Zugang, im Speicher (ein Prozess) */
 /** `key` ist die Token-ID; wer ein eigenes Fenster mit eigener Grenze braucht (Adressbuch), nimmt einen eigenen Schlüssel */
@@ -173,7 +174,7 @@ async function beantworten(request: Request, writeTools: readonly McpWriteTool[]
   if (rateLimited(access.tokenId, Date.now(), await messageCount(request)))
     return jsonError(429, "Zu viele Anfragen, bitte kurz warten.", { "Retry-After": "60" });
 
-  return mcpEndpoint(env().BETTER_AUTH_URL)(request, {
+  return mcpEndpoint(new URL(env().BETTER_AUTH_URL).origin)(request, {
     authInfo: { token: "", clientId: access.tokenId, scopes: [...access.scopes], extra: { access, writeTools } },
   });
 }

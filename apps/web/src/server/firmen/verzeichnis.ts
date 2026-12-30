@@ -1,0 +1,86 @@
+import { eq, sql } from "drizzle-orm";
+import { db } from "../db/index.ts";
+import { type FirmenStand, openbuchFirmen } from "../db/openbuch/firmen.ts";
+import { gesamteUmgebung } from "../env.ts";
+import { datenbankName } from "./ablage.ts";
+import { type Firma, fuerJedeFirma, HAUPTFIRMA, inFirma, inZentrale, setzeFirmen, setzeVorgabe, ZENTRALE } from "./kontext.ts";
+
+/*
+ * Das Verzeichnis der Firmen im Speicher des Servers. Jede Anfrage und jeder Hintergrundlauf wartet auf `firmenBereit`; ohne
+ * zweite Firma kostet das eine Abfrage beim Start.
+ */
+
+export interface Eintrag extends Firma {
+  stand: FirmenStand;
+  fehler: string | null;
+}
+
+const LADEN = Symbol.for("openbuch.firmen.laden");
+/** Prozessweit wie der Stand in kontext.ts */
+const prozessweit = globalThis as { [LADEN]?: Promise<void> };
+
+/** Die Zentrale gilt ab dem Umzug der Zugänge (aufteilen.ts); eine erst halb angelegte zählt nicht */
+async function eintraegeLesen(): Promise<Eintrag[] | null> {
+  const name = datenbankName(gesamteUmgebung().DATABASE_URL, ZENTRALE.nr);
+  const da = await inFirma(HAUPTFIRMA, () => db.execute(sql`select 1 from pg_database where datname = ${name}`));
+  if (da.length === 0) return null;
+  return inFirma(ZENTRALE, async () => {
+    const [tabelle] = await db.execute<{ da: boolean }>(sql`select to_regclass('public.openbuch_firmen') is not null as da`);
+    if (!tabelle?.da) return null;
+    const { nr, kennung, name, farbe, stand, fehler } = openbuchFirmen;
+    const zeilen = await db.select({ nr, kennung, name, farbe, stand, fehler }).from(openbuchFirmen).orderBy(nr);
+    return zeilen.some((zeile) => zeile.nr === 1) ? zeilen : null;
+  });
+}
+
+/** Alle Einträge samt bestellter und archivierter, frisch gelesen */
+export const alleEintraege = async (): Promise<Eintrag[]> => (await eintraegeLesen()) ?? [];
+
+async function laden(): Promise<void> {
+  const eintraege = await eintraegeLesen();
+  setzeFirmen(eintraege?.filter((e) => e.stand === "aktiv").map(({ nr, kennung, name, farbe }) => ({ nr, kennung, name, farbe })) ?? null);
+}
+
+/** Beim ersten Aufruf lesen; nach einem Fehler, etwa ohne Datenbank, versucht es der nächste neu */
+export function firmenBereit(): Promise<void> {
+  prozessweit[LADEN] ??= laden().catch((error: unknown) => {
+    delete prozessweit[LADEN];
+    throw error;
+  });
+  return prozessweit[LADEN];
+}
+
+export async function firmenNeuLaden(): Promise<void> {
+  prozessweit[LADEN] = laden();
+  await firmenBereit();
+}
+
+const NEUER_VERSUCH = 10_000;
+
+/** Hintergrundläufe: `work` in jeder Firma, sobald das Verzeichnis gelesen ist, und in jeder, die später dazukommt */
+export function inJederFirma(work: (firma: Firma) => void): void {
+  firmenBereit().then(
+    () => fuerJedeFirma(work),
+    (error: unknown) => {
+      console.error("Verzeichnis der Firmen", error);
+      setTimeout(() => inJederFirma(work), NEUER_VERSUCH).unref();
+    },
+  );
+}
+
+/** Name und Farbe im Umschalter folgen den Firmendaten; schreibt nur bei einer Änderung */
+export async function eintragAngleichen(firma: Firma, neu: { name: string; farbe: string | null }): Promise<void> {
+  if (!neu.name || (firma.name === neu.name && firma.farbe === neu.farbe)) return;
+  await inZentrale(() => db.update(openbuchFirmen).set(neu).where(eq(openbuchFirmen.nr, firma.nr)));
+  await firmenNeuLaden();
+}
+
+/** Befehle auf der Kommandozeile gelten der Firma aus HABEN_FIRMA, ohne Angabe der einzigen */
+export async function firmaDesBefehls(kennung: string | undefined): Promise<void> {
+  await firmenBereit();
+  const firmen = (await alleEintraege()).filter((e) => e.stand === "aktiv");
+  if (firmen.length === 0) return;
+  const firma = firmen.find((f) => f.kennung === kennung);
+  if (!firma) throw new Error(`Mehrere Firmen: HABEN_FIRMA auf eine von ${firmen.map((f) => f.kennung).join(", ")} setzen.`);
+  setzeVorgabe(firma);
+}

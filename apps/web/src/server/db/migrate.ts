@@ -9,6 +9,8 @@ import { readHealth } from "./health.ts";
 import { checkApplicationConnection, grantApplicationAccess, readDatabaseAccess } from "./roles.ts";
 import { routeConsoleThroughLogger } from "../log.ts";
 import { MIGRATIONS_DATEI_VARIABLEN, secretsAusDateien } from "../secret-dateien.ts";
+import { firmenAdressen } from "../firmen/adressen.ts";
+import { firmenBereitstellen } from "../firmen/bereitstellen.ts";
 
 // Läuft im Container vor dem Server (deploy/entrypoint.sh): Stufe, Format und Filter wie im Server
 routeConsoleThroughLogger({ component: "migration" });
@@ -21,11 +23,11 @@ if (!applicationUrl) throw new Error("DATABASE_URL fehlt (oder DATABASE_URL_FILE
 const onnotice = ({ message, severity, code }: postgres.Notice) => console[severity === "WARNING" ? "warn" : "info"](message, { severity, code });
 
 // Zwei gleichzeitig startende Container migrieren nacheinander statt gegeneinander.
-async function anwenden(appUrl: string) {
-  const migrationUrl = process.env.MIGRATION_DATABASE_URL || appUrl;
+async function anwenden(appUrl: string, eigentuemer = process.env.MIGRATION_DATABASE_URL) {
+  const migrationUrl = eigentuemer || appUrl;
   // Eine Verbindung: die Sperre gilt für die Sitzung, in der auch migriert wird.
   const client = postgres(migrationUrl, { max: 1, onnotice });
-  const application = process.env.MIGRATION_DATABASE_URL ? postgres(appUrl, { max: 1, onnotice }) : null;
+  const application = eigentuemer ? postgres(appUrl, { max: 1, onnotice }) : null;
   try {
     await client`select pg_advisory_lock(${MIGRATION_LOCK})`;
     const app = application ? await checkApplicationConnection(client, application, MIGRATION_LOCK) : null;
@@ -63,6 +65,19 @@ async function externPruefen(appUrl: string) {
   console.log("Migration extern: App-Anmeldung und Stand der Datenbank geprüft");
 }
 
+/** Weitere Firmen (server/firmen/): mit HABEN_MIGRATION=firmen nur sie, neben der laufenden App gestartet nach „Neue Firma“ */
+async function weitereFirmen(appUrl: string) {
+  const adressen = { app: appUrl, eigentuemer: process.env.MIGRATION_DATABASE_URL || undefined };
+  const namen = await firmenBereitstellen(adressen, ({ app, eigentuemer }) => anwenden(app, eigentuemer));
+  if (namen.length > 0) console.log(`Weitere Firmen auf dem Stand: ${namen.length}`);
+}
+
 const modus = process.env.HABEN_MIGRATION;
-if (modus && modus !== "extern") throw new Error(`HABEN_MIGRATION hat einen unbekannten Wert (${modus}); erlaubt ist nur „extern“ oder leer.`);
-await (modus === "extern" ? externPruefen(applicationUrl) : anwenden(applicationUrl));
+if (modus && modus !== "extern" && modus !== "firmen")
+  throw new Error(`HABEN_MIGRATION hat einen unbekannten Wert (${modus}); erlaubt ist nur „extern“ oder leer.`);
+if (modus === "extern") {
+  for (const adresse of await firmenAdressen(applicationUrl)) await externPruefen(adresse);
+} else {
+  if (modus !== "firmen") await anwenden(applicationUrl);
+  await weitereFirmen(applicationUrl);
+}

@@ -1,20 +1,21 @@
 import { db } from "./db/index.ts";
 import { portalSettings } from "./db/openbuch/kundenportal.ts";
 import { env } from "./env.ts";
+import { jeFirma } from "./firmen/kontext.ts";
 
 /** So lange gilt der gelesene Stand; hinter mehreren Prozessen greift eine Änderung spätestens dann überall */
 const GILT_MS = 30_000;
-// let: zuletzt gelesene eigene Adresse, damit nicht jede Anfrage die Einstellung lädt
-let stand: { portal: URL | null; bis: number } | null = null;
+/** Zuletzt gelesene eigene Adresse, damit nicht jede Anfrage die Einstellung lädt */
+const stand = jeFirma((): { portal: URL | null; bis: number } => ({ portal: null, bis: 0 }));
 
 export function portalHostVergessen(): void {
-  stand = null;
+  stand.bis = 0;
 }
 
 async function portalAdresse(now = Date.now()): Promise<URL | null> {
-  if (stand && stand.bis > now) return stand.portal;
+  if (stand.bis > now) return stand.portal;
   const [row] = await db.select({ active: portalSettings.active, baseUrl: portalSettings.baseUrl }).from(portalSettings);
-  stand = { portal: row?.active && row.baseUrl ? new URL(row.baseUrl) : null, bis: now + GILT_MS };
+  Object.assign(stand, { portal: row?.active && row.baseUrl ? new URL(row.baseUrl) : null, bis: now + GILT_MS });
   return stand.portal;
 }
 

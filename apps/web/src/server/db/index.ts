@@ -1,6 +1,8 @@
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
-import { env } from "../env.ts";
+import { env, gesamteUmgebung } from "../env.ts";
+import { datenbankAdresse } from "../firmen/ablage.ts";
+import { jeDatenbank } from "../firmen/datenbank.ts";
 import { keepAcrossReloads } from "../hot-reload.ts";
 import { readDatabaseAccess } from "./roles.ts";
 import * as schema from "./schema.ts";
@@ -34,7 +36,14 @@ const client = keepAcrossReloads(import.meta.hot, "pool", () =>
 );
 clients.add(client);
 
-export const db = drizzle(client, { schema });
+/** Weitere Firmen (server/firmen/) haben je eine eigene Datenbank; ihre Verbindungen schließen nach einer Minute Ruhe */
+const firmaVerbinden = (nr: number) => {
+  const weitere = postgres(datenbankAdresse(gesamteUmgebung().DATABASE_URL, nr), { max: 10, idle_timeout: 60, connect_timeout: CLOSE_TIMEOUT_SECONDS });
+  clients.add(weitere);
+  return drizzle(weitere, { schema });
+};
+
+export const db = jeDatenbank(drizzle(client, { schema }), firmaVerbinden);
 
 export const databaseAccessInfo = () => readDatabaseAccess(client);
 export type { DatabaseAccessInfo } from "./roles.ts";

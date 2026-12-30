@@ -2,7 +2,9 @@ import { and, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
 import postgres from "postgres";
 import { APP_RUNNING_LOCK } from "./db/app-lock.ts";
 import { db, schema, type Db } from "./db/index.ts";
-import { env } from "./env.ts";
+import { env, gesamteUmgebung } from "./env.ts";
+import { inZentrale, mehrereFirmen } from "./firmen/kontext.ts";
+import { firmenBereit } from "./firmen/verzeichnis.ts";
 import { keepAcrossReloads } from "./hot-reload.ts";
 import { ssoOnly } from "./sso-policy.ts";
 
@@ -14,6 +16,9 @@ import { ssoOnly } from "./sso-policy.ts";
 export const LOCAL_OWNER_MISSING =
   "Standardmodus (OIDC_ONLY=false) ohne verwendbaren lokalen Inhaber: Es gibt Konten, aber keinen ungesperrten Inhaber mit Passwort oder Passkey. " +
   "Bitte OIDC_ONLY=true lassen oder den lokalen Inhaber wiederherstellen; Haben erzeugt keine Zugangsdaten.";
+
+const MEHRERE_NUR_STANDARD =
+  "Mehrere Firmen in einer Installation gibt es nur mit eigener Anmeldung (OIDC_ONLY=false). Für SSO je Firma eine Instanz einrichten (docs/installation-instanzen.md).";
 
 /** Ob es im Standardmodus jemanden gibt, der sich lokal als Inhaber anmelden kann; eine leere Instanz braucht niemanden */
 export async function localOwnerUsable(q: Db = db): Promise<boolean> {
@@ -46,6 +51,7 @@ export async function discardForeignSessions(q: Db = db): Promise<void> {
 
 /** Problem, das den Start verhindert, oder null. Einmal je Prozess geprüft. */
 export async function checkModeOnStartup(q: Db = db): Promise<string | null> {
+  if (ssoOnly() && mehrereFirmen()) return MEHRERE_NUR_STANDARD;
   if (!ssoOnly() && !(await localOwnerUsable(q))) return LOCAL_OWNER_MISSING;
   await discardForeignSessions(q);
   return null;
@@ -55,10 +61,12 @@ let startupCheck: Promise<string | null> | undefined;
 
 /** Für jede Auth-Anfrage: das Ergebnis der Startprüfung, ohne sie zu wiederholen (je Bundle einmal) */
 export function modeStartupProblem(): Promise<string | null> {
-  startupCheck ??= checkModeOnStartup().catch((error: unknown) => {
-    startupCheck = undefined;
-    throw error;
-  });
+  startupCheck ??= firmenBereit()
+    .then(() => inZentrale(() => checkModeOnStartup()))
+    .catch((error: unknown) => {
+      startupCheck = undefined;
+      throw error;
+    });
   return startupCheck;
 }
 
@@ -154,7 +162,7 @@ function startAppRunningLock(): AppRunningLock {
   let waiting: postgres.PendingQuery<postgres.Row[]> | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let recovering: Promise<void> | undefined;
-  const client = postgres(env().DATABASE_URL, {
+  const client = postgres(gesamteUmgebung().DATABASE_URL, {
     max: 1,
     idle_timeout: 0,
     // Gilt je Versuch für Verbindung und Anmeldung (postgres.js 4.1.1 src/startup.js, attempt). Unter Last dauerte das

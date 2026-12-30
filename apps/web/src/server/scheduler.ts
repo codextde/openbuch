@@ -1,4 +1,5 @@
 import { formatHundredths } from "@haben/core";
+import { firmaAktiv, firmenGlobal, jeFirma } from "./firmen/kontext.ts";
 import { kleinunternehmerStand, runDueFileCheck, runDuePruefwertMail } from "./modules/auswertungen/index.ts";
 import { runDueArchiveDeliveries } from "./modules/ablage/index.ts";
 import { versendeAusstehende } from "./modules/austausch/index.ts";
@@ -38,6 +39,7 @@ const HOUR = 60 * MINUTE;
 
 /** Ein Job nach dem anderen; ein Fehler landet im Log und hält die übrigen nicht auf, der nächste Lauf versucht es erneut */
 async function runJob({ task, label, run }: ScheduledJob): Promise<void> {
+  if (!firmaAktiv()) return;
   // Jede Logzeile des Jobs trägt seinen Namen als Bereich (log-kontext.ts), wie in /api/metrics, auch die von lib-fints
   await withLogComponent(task, async () => {
     const started = performance.now();
@@ -321,30 +323,27 @@ const JOBS: ScheduledJob[] = [
   ...openbuchJobs({ versendeAusstehende, runDueOnlineZahlungen }),
 ];
 
-/** Ein Lauf auf einmal */
-let running = false;
+/** Je Firma ein Lauf auf einmal, die Vollprüfung samt Mail unabhängig davon */
+const lauf = jeFirma(() => ({ jobs: false, pruefung: false }));
 
 export async function runScheduledJobs(): Promise<void> {
-  if (running) return;
-  running = true;
+  if (lauf.jobs) return;
+  lauf.jobs = true;
   try {
     for (const job of JOBS) await runJob(job);
   } finally {
-    running = false;
+    lauf.jobs = false;
   }
   void runFileCheckAndPruefwertMail();
 }
-
-/** Eine Vollprüfung samt Mail auf einmal, unabhängig von `running` */
-let fileCheckRunning = false;
 
 /**
  * Die Vollprüfung liest alle Dateien und kann bei großen Beständen oder auf einem NAS länger als eine Stunde dauern.
  * Sie läuft deshalb neben den übrigen Jobs, damit Kontoabruf und Postfach des nächsten Laufs nicht auf sie warten. Die Prüfwert-Mail folgt ihr, damit sie den Stand dieses Tages nennt.
  */
 async function runFileCheckAndPruefwertMail(): Promise<void> {
-  if (fileCheckRunning) return;
-  fileCheckRunning = true;
+  if (lauf.pruefung) return;
+  lauf.pruefung = true;
   try {
     await runJob({
       task: "file_check",
@@ -370,7 +369,7 @@ async function runFileCheckAndPruefwertMail(): Promise<void> {
       },
     });
   } finally {
-    fileCheckRunning = false;
+    lauf.pruefung = false;
   }
 }
 
@@ -384,7 +383,7 @@ function everyMinute(job: ScheduledJob): void {
  * (z. B. nach einem Neuladen im Entwicklungsserver) richtet nur einen Timer ein.
  */
 export function startScheduler(): void {
-  const state = globalThis as { __habenScheduler?: boolean };
+  const state = firmenGlobal() as { __habenScheduler?: boolean };
   if (state.__habenScheduler || process.env.HABEN_SCHEDULER === "off") return;
   state.__habenScheduler = true;
   setTimeout(() => void runScheduledJobs(), 30_000).unref();

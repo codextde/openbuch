@@ -3,6 +3,8 @@ import { isAPIError } from "better-auth/api";
 import { darf, type Rolle, type Zugriff } from "../lib/rollen.ts";
 import { sitzungMitPasskey } from "./anmeldung.ts";
 import { auth, authContextReady } from "./auth.ts";
+import { inZentrale } from "./firmen/kontext.ts";
+import { kontoInFirma } from "./firmen/zugang.ts";
 import { fuerRoute, type KontoRechte } from "./rechte/konto.ts";
 import { rechteDerSitzung } from "./rechte/sitzung.ts";
 import { effectiveRole, ssoOnly, type SessionProof } from "./sso-policy.ts";
@@ -41,15 +43,16 @@ export async function sessionUser(headers: Headers): Promise<SessionUser | null>
   if (ssoOnly() && !(await authContextReady())) return null;
   let session;
   try {
-    session = await auth().api.getSession({ headers });
+    session = await inZentrale(() => auth().api.getSession({ headers }));
   } catch (error) {
     // Abgelaufene oder fremde Sitzung: der Before-Hook hat sie gelöscht, das gilt als nicht angemeldet
     if (isAPIError(error) && error.status === "UNAUTHORIZED") return null;
     throw error;
   }
-  if (!session) return null;
+  const konto = session && (await kontoInFirma(session));
+  if (!session || !konto) return null;
   const proof = session.session as SessionProof;
-  const role = effectiveRole(proof, session.user as { role?: unknown; lockedAt?: unknown; twoFactorEnabled?: unknown });
+  const role = effectiveRole(proof, konto as { role?: unknown; lockedAt?: unknown; twoFactorEnabled?: unknown });
   if (!role) return null;
   const { id, name, email } = session.user;
   const nurPasskey = !ssoOnly() && (session.user as { passwordLoginDisabledAt?: unknown }).passwordLoginDisabledAt != null;

@@ -1,13 +1,16 @@
 import { env } from "../env.ts";
 import { definePlugin } from "nitro";
+import { inJederFirma } from "../firmen/verzeichnis.ts";
 import { removeOrphanWorkspaces } from "../modules/stammdaten/index.ts";
 
 // Ordner eigener Layouts ohne Eintrag in der Datenbank wegräumen (#113); ein Fehler hält den Start nicht auf
 export default definePlugin(() => {
   if (env().HABEN_READONLY) return;
-  void removeOrphanWorkspaces()
-    .then((removed) => {
-      if (removed.length > 0) console.info(`Eigene Layouts: ${removed.length} Ordner ohne Layout entfernt`);
-    })
-    .catch((error: unknown) => console.error("Eigene Layouts aufräumen", error));
+  inJederFirma(() => {
+    void removeOrphanWorkspaces()
+      .then((removed) => {
+        if (removed.length > 0) console.info(`Eigene Layouts: ${removed.length} Ordner ohne Layout entfernt`);
+      })
+      .catch((error: unknown) => console.error("Eigene Layouts aufräumen", error));
+  });
 });
