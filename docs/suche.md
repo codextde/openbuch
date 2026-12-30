@@ -39,6 +39,7 @@ Den Zustand zeigt ein Treffer so wie seine Seite. Umlaute findet die Suche auch 
 | Kasse und Pauschalen | Nummer, Text/Anlass, Art, Datum, Betrag |
 | Mitarbeiter | Name und Personalnummer (nie Steuer-ID, SV-Nummer, IBAN oder Geburtsdatum) |
 | Finanzamt und Meldungen | Zeitraum bei Voranmeldungen und ZM („03/2026“, „Q1 2026“, bei jährlicher ZM „2026“), auch bei einer außerhalb von Haben abgegebenen und vermerkten ZM, Bezeichnung im Postfach |
+| Hilfe | Titel, Beschreibung und Zwischenüberschriften dieser Anleitung; eine Frage wie „Wie storniere ich eine Rechnung?“ geht auch. Der Treffer öffnet die Stelle in einem neuen Tab |
 | Archiv aus dem Umzug (abschaltbar unter Einstellungen › Bereiche › Schnellsuche) | Nummer, Kontakt, Bemerkung, Betrag, Datum; Text in den PDFs |
 
 **Beträge** vergleicht die Suche mit dem Bruttobetrag bzw. dem gezahlten Betrag, nicht mit Netto, Steuer oder offenem Rest; bei Bankumsätzen, Kasse, Archivbelegen und Buchungen zählen beide Vorzeichen.

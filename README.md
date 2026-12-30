@@ -45,29 +45,21 @@ Andere Wege: [Docker Compose und Podman](docs/installation.md), [Synology](docs/
 | --- | --- |
 | [Rechnungen](docs/rechnungen.md) | Editor mit Vorschau, E-Rechnung als ZUGFeRD und XRechnung, Storno, Abschlags-, Schluss- und wiederkehrende Rechnungen, Mahnungen mit Verzugszins, Versand per E-Mail, [eigene Vorlagen](docs/belegvorlagen.md) |
 | [Angebote](docs/angebote.md) | Optionale Positionen, Zahlungsplan, Auftragsbestätigung und Lieferschein, daraus die Rechnung |
+| [Kundenportal](docs/kundenportal.md) | Belege per Link ansehen, Angebote annehmen und unterschreiben, Rechnungen mit Stripe, Mollie oder PayPal bezahlen |
 | [Belege](docs/belege.md) | Hochladen, fotografieren oder [per E-Mail](docs/belege-email.md) abholen, E-Rechnungen auslesen, auf Wunsch [mit KI](docs/belege-ki.md) (auch mit einem Modell auf deinem Rechner), Dauerbelege, Bewirtung, [Pauschalen für Reise und Homeoffice](docs/pauschalen.md) |
-| [Bank](docs/bank.md) | Abruf über Enable Banking und Vivid, Import von Kontoauszügen (CAMT.053 und CSV vieler Banken), PayPal und Stripe, Vorschläge mit Begründung, Überweisungen als SEPA-Datei |
+| [Bank](docs/bank.md) | Abruf über Enable Banking und Vivid, Import von Kontoauszügen (CAMT.053 und CSV vieler Banken), PayPal und Stripe, Vorschläge mit Begründung, [Überweisungen](docs/ueberweisungen.md) als SEPA-Datei oder über FinTS an die Bank |
 | [Umsatzsteuer](docs/umsatzsteuer.md) | Voranmeldung, Dauerfristverlängerung, Zusammenfassende Meldung und Jahreserklärung; jede Kennzahl führt zu ihren Buchungen |
 | [ELSTER](docs/elster-abgabe.md) | Direkt senden mit eigener Hersteller-ID, oder über Mein ELSTER als Datei oder mit einer Browser-Erweiterung |
 | [Buchhaltung](docs/buchhaltung.md) | Doppelte Buchführung, Journal, Kontenblätter, Saldenliste, eigene Konten, [Anlagen und Abschreibung](docs/anlagen.md), [Kasse](docs/kasse.md), [Fahrtenbuch](docs/fahrtenbuch.md) |
 | [Abschluss](docs/jahreserklaerung.md) | Anlage EÜR, [GmbH und UG](docs/gmbh.md) mit Bilanz, GuV, E-Bilanz, Körperschaft- und Gewerbesteuer |
 | [Auswertungen](docs/auswertungen.md) | EÜR, [BWA](docs/bwa.md), offene Posten, [Liquidität](docs/liquiditaet.md), Umsatz und Zahlungsdauer je Kunde |
-| [Lohn](docs/lohn.md) | Minijob und Gesellschafter-Geschäftsführer: Abrechnung, Lohnsteuer-Anmeldung, Lohnkonto; [Lohn vom Lohnbüro](docs/lohnbuero.md) buchen, von Hand oder aus der DATEV-Datei |
-| [Steuerberatung](docs/steuerberatung.md) | Eigener Zugang nur zum Lesen, [DATEV-Buchungsstapel](docs/exporte.md), Export für die Betriebsprüfung |
+| [Lohn](docs/lohn.md) | Angestellte mit Sozialversicherung, Minijob und Gesellschafter-Geschäftsführer: Abrechnung, Lohnsteuer-Anmeldung, Lohnkonto; [Lohn vom Lohnbüro](docs/lohnbuero.md) buchen, von Hand oder aus der DATEV-Datei |
+| [Zusammenarbeit](docs/rechte.md) | Mitarbeiter und [Steuerberatung](docs/steuerberatung.md) mit Rechten je Bereich, [Fragen und Dateien austauschen](docs/austausch.md), [DATEV-Buchungsstapel](docs/exporte.md), Export für die Betriebsprüfung |
 | [Umzug](docs/umzug.md) | Aus [Lexware Office](docs/lexoffice.md), [sevDesk](docs/sevdesk.md), [FastBill](docs/fastbill.md), [MOCO](docs/moco.md), [BuchhaltungsButler](docs/buchhaltungsbutler.md), [Accountable](docs/accountable.md) und [per CSV](docs/csv-import.md), mit Abgleich der alten Jahre |
 | [Schnittstellen](docs/api.md) | REST-API, [Webhooks](docs/webhooks.md), [KI-Assistenten über MCP](docs/ki-assistenten.md) |
 | Sicherheit | Festgeschriebenes sperrt die Datenbank selbst, Änderungsprotokoll als Hash-Kette, Anmeldung mit Passkey oder [Single Sign-on](docs/installation-sso.md), tägliches [verschlüsseltes Backup](docs/installation-backup.md) mit wöchentlicher Probe |
 
-### In Arbeit
-
-Daran bauen wir gerade; es ist noch nicht in OpenBuch enthalten:
-
-- Lohnabrechnung für Angestellte mit Sozialversicherung
-- Kundenportal: Angebote online ansehen und annehmen
-- Rechte je Person statt drei fester Rollen
-- Bankabgleich mit Suche und Auswahl mehrerer Umsätze, Überweisungen direkt aus OpenBuch
-- Mehr Vorgaben im Rechnungseditor, mehr Angaben am Kontakt, mehr Prüfungen bei Belegen
-- Weitere Berichte und Exporte für die Steuerberatung
+Die vollständige Liste mit allem, was du dafür selbst anmeldest, steht unter [Funktionen](docs/funktionen.md). Jede Installation bringt diese Anleitung als Hilfe mit, unter `/hilfe/` und auch ohne Internet.
 
 ## Was nicht geht, und warum
 

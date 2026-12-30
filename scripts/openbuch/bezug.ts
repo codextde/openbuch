@@ -18,6 +18,7 @@ const IMAGE = `ghcr.io/${REPO}`;
 const PFADE = [
   "compose.yml",
   "deploy",
+  "apps/firmenportal/README.md",
   "docs",
   ".github/workflows",
   "packages/elster/src/einrichten-skript.test.ts",
@@ -26,6 +27,8 @@ const PFADE = [
   // Entscheidungen und Angebote des Originals, keine Anleitungen
   ":!docs/adr",
   ":!docs/*.png",
+  // Hier sind Haben und seine Seiten gemeint
+  ":!docs/unterschiede-zu-haben.md",
 ];
 
 const REGELN: [RegExp, string][] = [
@@ -34,6 +37,9 @@ const REGELN: [RegExp, string][] = [
   [/ghcr\.io\/speicherstadt\/haben(-db|-backup|-firmenportal)?(?![\w-])/g, `${IMAGE}$1`],
   [/(raw\.githubusercontent\.com|api\.github\.com\/repos)\/Speicherstadt\/haben\//g, `$1/${REPO}/`],
   [/github\.com\/Speicherstadt\/haben(\.git|\/(?:releases|blob|tree|archive|issues\/new))(?![\w-])/g, `github.com/${REPO}$1`],
+  // Anleitungen; in der App führen dieselben Links in ihre eigene Hilfe (apps/web/openbuch/hilfe-links.ts)
+  [/https:\/\/haben\.app\/([\w-]+)\.html/g, `https://github.com/${REPO}/blob/main/docs/$1.md`],
+  [/(<Project>|^home: )https:\/\/haben\.app\//gm, `$1https://github.com/${REPO}`],
   [/github\.com\/Speicherstadt\/haben\/(?:issues|discussions(?:\/categories\/[\w-]+)?)(?=[\s)"'<>`]|$)/gm, `github.com/${REPO}/issues`],
 ];
 

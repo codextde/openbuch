@@ -1,6 +1,6 @@
 {{- with .Values.metrics.prometheusRule }}
 {{- if .enabled }}
-# Dieselben Regeln wie files/prometheus-regeln.yml, die es auch ohne Kubernetes gibt (https://haben.app/installation-ueberwachung.html).
+# Dieselben Regeln wie files/prometheus-regeln.yml, die es auch ohne Kubernetes gibt (https://github.com/codextde/openbuch/blob/main/docs/installation-ueberwachung.md).
 # Sie gelten für alle Reihen mit diesen Namen; bei mehreren Installationen im Cluster nur bei einer einschalten.
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule

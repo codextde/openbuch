@@ -270,6 +270,9 @@
   .artikel-zeile > .artikel-aktionen { grid-column: 3; grid-row: 1; }
 }
 
+/* Schnellsuche: ohne Betrag und Status steht der Text über deren Spalten, sonst bricht die Beschreibung einer Hilfeseite auf halber Breite um */
+.cmd-option:not(:has(> .cmd-option-facts)) > .cmd-option-text { grid-column: 2 / -2; }
+
 /* Mahnplan: je Stufe ein Rahmen, in den Einstellungen und im Dialog am Kunden */
 .mahnplan { gap: 16px; }
 .mahnplan-stufe { min-width: 0; margin: 0; padding: 8px 16px 16px; border: 1px solid var(--line); border-radius: var(--control-radius); }
