@@ -3,8 +3,9 @@ import { randomBytes } from "node:crypto";
 import { invitationHash } from "../../anmeldung.ts";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
-import { inZentrale, mehrereFirmen } from "../../firmen/kontext.ts";
-import { nurDieseFirma } from "../../firmen/zugang.ts";
+import { zugangSperren } from "../../firmen/eigener-zugang.ts";
+import { aktuelleFirma, inZentrale, mehrereFirmen } from "../../firmen/kontext.ts";
+import { nurInFirma } from "../../firmen/zugang.ts";
 import { allowPasswordLogin, listAccounts } from "./zugaenge.ts";
 import { createPasswordLink, openPasswordLinks, PASSWORT_LINK_GUELTIG_STUNDEN, revokePasswordLink } from "./passwort-links.ts";
 import { lockInvitedAccount, withManagement, ZugangError } from "./verwaltung.ts";
@@ -16,10 +17,6 @@ import { lockInvitedAccount, withManagement, ZugangError } from "./verwaltung.ts
 
 const ANDERSWO = "Für diesen Zugang geht das nur über „Passwort vergessen?“ auf der Anmeldeseite.";
 
-async function verlangeNurHier(userId: string): Promise<void> {
-  if (!(await nurDieseFirma(userId))) throw new ZugangError(ANDERSWO);
-}
-
 /** Erst die Prüfung in der Firma, dann die Änderung in der Zentrale */
 async function zentralAendern<T>(actor: string, userId: string, inhaber: string, gesperrt: string | null, work: (tx: Tx) => Promise<T>): Promise<T> {
   await withManagement(
@@ -30,8 +27,15 @@ async function zentralAendern<T>(actor: string, userId: string, inhaber: string,
     },
     { konto: userId },
   );
-  await verlangeNurHier(userId);
-  return inZentrale(() => withActor(actor, work));
+  const { nr } = aktuelleFirma();
+  return inZentrale(() =>
+    withActor(actor, async (tx) => {
+      // Unter derselben Sperre wie das Eintragen in eine weitere Firma, sonst rutschte ein Link dazwischen
+      await zugangSperren(tx, userId);
+      if (!(await nurInFirma(userId, nr, tx))) throw new ZugangError(ANDERSWO);
+      return work(tx);
+    }),
+  );
 }
 
 const links = schema.passwordResetLinks;
@@ -67,11 +71,6 @@ export async function passwortAnmeldungErlauben(actor: string, userId: string): 
   await zentralAendern(actor, userId, "Den Schalter eines Inhabers setzt nur der Betreiber mit local-owner.ts zurück.", null, (tx) =>
     tx.update(schema.user).set({ passwordLoginDisabledAt: null }).where(eq(schema.user.id, userId)),
   );
-}
-
-/** Nach geänderten Rechten: Wer den alten Link für das Passwort kennt, käme sonst mit den neuen herein */
-export async function passwortLinksVerfallen(actor: string, userId: string): Promise<void> {
-  if (mehrereFirmen()) await inZentrale(() => withActor(actor, (tx) => zurueckziehen(tx, userId)));
 }
 
 /** Zugänge der Firma und ihre offenen Links; Schalter und Links kommen bei mehreren Firmen aus der Zentrale */

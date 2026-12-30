@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { firmenAngabenSchema, kennungAus, naechsteFarbe } from "../../openbuch/firmen/angaben.ts";
 import { UserError } from "../errors.ts";
+import { neuesPasswortVorher } from "../firmen/eigener-zugang.ts";
 import { HAUPTFIRMA, inFirma, mehrereFirmen, pfadZu } from "../firmen/kontext.ts";
 import { alleEintraege } from "../firmen/verzeichnis.ts";
 import { darfFirmenVerwalten, einladungEinloesen, offeneFirmen } from "../firmen/zugang.ts";
@@ -92,12 +93,14 @@ export const restartForFirma = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-/** Einladung mit dem Zugang annehmen, mit dem man schon angemeldet ist; die Antwort nennt die Adresse der Firma */
+/** Einladung mit dem Zugang annehmen, mit dem man schon angemeldet ist; die Antwort nennt die Adresse der Firma oder den Schritt davor */
 export const joinFirma = createServerFn({ method: "POST" })
   .middleware([firmenMiddleware])
   .validator(z.string().min(1).max(200))
   .handler(async ({ data, context }) => {
     if (!mehrereFirmen()) throw new UserError("Diese Einladung legt einen neuen Zugang an. Melde dich dafür ab.");
+    const passwortLink = await neuesPasswortVorher(context.person.id);
+    if (passwortLink) return { passwortNeu: `/passwort-neu/${passwortLink}` };
     const firma = await einladungEinloesen(data, context.person);
     if (!firma) throw new UserError("Diese Einladung gilt nicht mehr. Bitte einen Inhaber um eine neue.");
     return { url: `${pfadZu(firma)}/` };

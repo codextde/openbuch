@@ -23,7 +23,7 @@ const UMZUG = [
   "password_reset_links",
 ] as const;
 
-/** Bleiben in der ersten Firma: die Personen und, als Protokoll, die eingelösten Links */
+/** Bleiben auch in der ersten Firma: die Personen und, als Protokoll, die Links; eingelöste zählen in der Zentrale vor der nächsten Firma (eigener-zugang.ts) */
 const BLEIBT: readonly string[] = ["user", "password_reset_links"];
 
 const AKTEUR = "system:firmen";
@@ -51,8 +51,7 @@ async function umziehen(alt: postgres.TransactionSql, neu: postgres.TransactionS
   // Weitere Inhaber gibt es sonst nur über eine Einladung; hier hatten sie ihre schon
   await neu`alter table "user" disable trigger user_weiterer_inhaber`;
   for (const tabelle of UMZUG) {
-    const offen = tabelle === "password_reset_links" ? alt`where redeemed_at is null and revoked_at is null` : alt``;
-    const [zeilen] = await alt<{ alle: string | null }[]>`select json_agg(t)::text as alle from ${alt(tabelle)} t ${offen}`;
+    const [zeilen] = await alt<{ alle: string | null }[]>`select json_agg(t)::text as alle from ${alt(tabelle)} t`;
     if (zeilen?.alle) await neu`insert into ${neu(tabelle)} select * from json_populate_recordset(null::${neu(tabelle)}, ${zeilen.alle}::text::json)`;
   }
   await neu`alter table "user" enable trigger user_weiterer_inhaber`;

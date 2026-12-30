@@ -1,5 +1,8 @@
 import { and, asc, desc, eq, isNotNull, isNull, max, or, sql } from "drizzle-orm";
 import { db, schema, type Tx } from "../../db/index.ts";
+import { linksZurueckziehen } from "../../firmen/eigener-zugang.ts";
+import { mehrereFirmen } from "../../firmen/kontext.ts";
+import { nurDieseFirma } from "../../firmen/zugang.ts";
 import { alleLinksVerfallenLassen } from "../../konto-link-verfall.ts";
 import { disableResponsibleTokens } from "../../token-responsibility.ts";
 import { vertrauenBeenden } from "../../vertrauter-browser.ts";
@@ -83,6 +86,10 @@ async function lockOtherAccount(tx: Tx, actor: string, userId: string) {
   await lockLocalAccount(tx, userId);
 }
 
+/** Mit mehreren Firmen liegen die Links in der Zentrale; die, die sie selbst beantragt hat, verliert die Person nur, wenn sie sonst nirgends hinein darf */
+const zentraleLinksBeenden = async (actor: string, userId: string) =>
+  mehrereFirmen() ? linksZurueckziehen(actor, userId, await nurDieseFirma(userId)) : undefined;
+
 /** Sperrt einen Zugang: keine neue Anmeldung, laufende Sitzungen enden sofort. Tokens bleiben auch nach dem Freigeben deaktiviert. */
 export async function lockAccount(actor: string, userId: string): Promise<void> {
   await withManagement(
@@ -97,6 +104,7 @@ export async function lockAccount(actor: string, userId: string): Promise<void> 
     },
     { konto: userId },
   );
+  await zentraleLinksBeenden(actor, userId);
 }
 
 export async function unlockAccount(actor: string, userId: string): Promise<void> {
@@ -139,6 +147,7 @@ export async function removeAccount(actor: string, userId: string): Promise<void
     },
     { konto: userId },
   );
+  await zentraleLinksBeenden(actor, userId);
 }
 
 /** Die letzten Anmeldungen eines Kontos, neueste zuerst */
