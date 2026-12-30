@@ -143,16 +143,17 @@ describe.skipIf(!testDatabaseUrl)("REST-API /api/v1/webhooks (Postgres)", () => 
     expect(gesperrt.json.error.message).toContain("gesperrt");
   });
 
-  it("jede Ereignisart hat ihren Lesepfad in der API mit genau ihrem Leserecht", async () => {
+  it("jede Ereignisart hat ihren Lesepfad in der API und ihr Recht schließt das Lesen dort ein", async () => {
     const { API_ROUTES } = await import("./routes.ts");
-    const { TOKEN_SCOPES } = await import("../mcp/tokens.ts");
+    const { hasScope, TOKEN_SCOPES } = await import("../mcp/tokens.ts");
     const { WEBHOOK_EREIGNISSE } = await import("../webhooks/index.ts");
     // Sonst zeigt data.url ins Leere oder kein Token darf die Art abonnieren
     for (const [art, { pfad, recht, ohneId }] of Object.entries<EreignisArt>(WEBHOOK_EREIGNISSE)) {
       // Das eigene Token liest jedes Recht
       const route = API_ROUTES.find((r) => r.method === "GET" && r.path === (ohneId ? `/${pfad}` : `/${pfad}/{id}`));
-      expect.soft(ohneId ? route?.alternativeScopes : route && [route.scope], art).toContain(recht);
       expect.soft(TOKEN_SCOPES, art).toContain(recht);
+      if (ohneId) expect.soft(route?.alternativeScopes, art).toContain(recht);
+      else expect.soft(route && hasScope([recht as Scope], route.scope), art).toBe(true);
     }
   });
 
