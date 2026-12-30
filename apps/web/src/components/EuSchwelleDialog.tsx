@@ -1,4 +1,5 @@
 import { EU_SCHWELLE, formatEuro } from "@haben/core";
+import { Link } from "@tanstack/react-router";
 import type { RefObject } from "react";
 import type { EuSchwelleBestaetigung } from "../lib/festschreib-bestaetigung.ts";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
@@ -41,7 +42,8 @@ export function EuSchwelleDialog({
         {imVorjahr
           ? `Im Vorjahr lagst du mit Privatkunden in anderen EU-Ländern über der Schwelle von ${formatEuro(EU_SCHWELLE)}. Deshalb gilt ${jahr} von der ersten Rechnung an die Umsatzsteuer im Land des Kunden.`
           : `Über ${formatEuro(EU_SCHWELLE)} im Jahr mit Privatkunden in anderen EU-Ländern gilt die Umsatzsteuer im Land des Kunden, schon für die Rechnung, die darüber führt.`}{" "}
-        Haben rechnet ausländische Steuersätze noch nicht aus. Kläre die Rechnung mit deiner Steuerberatung.
+        Trag dafür unter Umsatzsteuer › <Link to="/umsatzsteuer/oss">One-Stop-Shop</Link> den Wechsel ein; danach wählst du in der Rechnung die Steuer des
+        Ziellands.
       </p>
       {/* Rückwirkend gilt die Anmeldung nur nach der ersten Überschreitung (Abschn. 18j.1 Abs. 1 Satz 7 UStAE) */}
       <p>

@@ -183,7 +183,7 @@ describe("Weitere Angaben am Kontakt", () => {
     expect(steuerVorgabeGruppen(true)[0]!.options[0]).toMatchObject({ value: "", label: "wie in den Einstellungen" });
     expect(gesperrt(true)).toContain("bauleistung_13b");
     expect(gesperrt(true)).not.toContain("kleinunternehmer");
-    expect(gesperrt(false).sort()).toEqual(["kleinunternehmer", "nicht_steuerbar"]);
+    expect(gesperrt(false).sort()).toEqual(["kleinunternehmer", "nicht_steuerbar", "oss_dienst", "oss_digital", "oss_ware"]);
   });
 
   it("sperrt Schadensersatz als Vorgabe und verspricht keinen Grund, den es am Kontakt nicht gibt", () => {

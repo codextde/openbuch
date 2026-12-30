@@ -2,6 +2,7 @@ import {
   kz64InWorten,
   taxOf,
   toWholeEuros,
+  euUnterDerSchwelle,
   type Cents,
   filingPeriodsOfYear,
   isQuarter,
@@ -11,6 +12,7 @@ import {
   type VatFrequencySetting,
 } from "@haben/core";
 import { ustErklaerungLeer, ustErklaerungResult, type UstErklaerungFigures } from "@haben/elster";
+import { euSchwellenStand } from "../rechnungen/index.ts";
 import { computeVatFigures, loadFrequencies, type VatFigures } from "../umsatzsteuer/index.ts";
 import { fuerElster, ladeBerichtigung15a, type Berichtigung15aEintrag } from "./berichtigung-15a.ts";
 import { fehlendeMonate } from "./fehlende-voranmeldungen.ts";
@@ -83,6 +85,10 @@ export async function ustYear(year: number): Promise<UstYear> {
   const [frequencies, berichtigung15a] = await Promise.all([loadFrequencies(), ladeBerichtigung15a(year)]);
   const kz64Voranmeldungen = kz64DerVoranmeldungen(latest);
 
+  // Privatkunden im EU-Ausland bis zur Schwelle: Zeile 77 zusätzlich, Zeile 78 statt Kz 45 (Kz 214 nie mehr als dort steht)
+  const euPrivat = euUnterDerSchwelle((await euSchwellenStand(year)).rechnungen, year);
+  const kz214 = toWholeEuros(Math.max(0, Math.min(euPrivat.verzicht, total("kz45"))));
+
   const figures: UstErklaerungFigures = {
     base19,
     tax19: taxOf(base19, 1900),
@@ -94,7 +100,9 @@ export async function ustYear(year: number): Promise<UstYear> {
     vorauszahlungen: await vorauszahlungssoll(year, latest),
     // Auch hier Bemessungsgrundlagen in vollen Euro; die Steuerbeträge bleiben centgenau
     kz21: toWholeEuros(total("kz21")),
-    kz45: toWholeEuros(total("kz45")),
+    kz45: toWholeEuros(total("kz45")) - kz214,
+    kz213: toWholeEuros(euPrivat.inland),
+    kz214,
     kz60: toWholeEuros(total("kz60")),
     // Kz 650 (E3106101): die Kz 50 der Voranmeldungen aus denselben Journalzeilen, in Kz 81, 86 und 87 schon enthalten
     kz50: toWholeEuros(await kz50DerVoranmeldungen(year, months, frequencies)),

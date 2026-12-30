@@ -39,6 +39,7 @@ vi.mock("../modules/stammdaten/index.ts", () => ({
   contactsLastUsed: async () => new Map(),
   editorArticles: async () => artikel,
   // Archiviert: steht nicht in listContacts
+  ladeOssWechsel: async () => [],
   getContact: async (id: string) => ({ contact: { id, buyerOrderReference: "B-1", contractReference: null } }),
   listContacts: async () => [{ id: "kunde-1", name: "Harbour Labs Ltd", language: "en", letterheadProfileId: "profil-1" }],
   listTextBlocks: async () => [],
