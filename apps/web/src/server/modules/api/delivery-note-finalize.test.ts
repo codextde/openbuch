@@ -183,7 +183,7 @@ describe.skipIf(!testDatabaseUrl)("Lieferschein zur Rechnung über die REST-API 
     expect(await finals()).toBe(0);
   });
 
-  it("422: Lieferschein ohne externe Referenz, ohne Rechnung oder ohne Position mit Menge", async () => {
+  it("422: Lieferschein ohne externe Referenz oder ohne Position mit Menge; ein freier der Quelle geht", async () => {
     const rechnung = await invoice();
     const bearer = await entwurf("quelle").then(() => festschreiber());
     const ohneReferenz = await (await call("POST", "/lieferscheine", { invoiceId: rechnung.id })).json();
@@ -196,10 +196,12 @@ describe.skipIf(!testDatabaseUrl)("Lieferschein zur Rechnung über die REST-API 
       })
     ).json();
     const { note: leer } = await entwurf("leer", { lines: [] });
-    for (const id of [ohneReferenz.id, frei.id, leer.id]) {
+    for (const id of [ohneReferenz.id, leer.id]) {
       expect((await festschreiben(id, bearer)).status).toBe(422);
     }
     expect(await finals()).toBe(0);
+    expect((await festschreiben(frei.id, bearer)).status).toBe(200);
+    expect(await finals()).toBe(1);
   });
 
   it("die Korrektur eines Lieferscheins bleibt in Haben", async () => {

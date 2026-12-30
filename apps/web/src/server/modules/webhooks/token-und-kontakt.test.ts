@@ -49,7 +49,11 @@ describe.skipIf(!testDatabaseUrl)("Webhooks: Gültigkeit des Tokens und Kontakt�
   /** Token mit eigenem Webhook über die REST-API, wie ein n8n-Trigger ihn anlegt */
   async function tokenMitWebhook() {
     await mcp.setMcpEnabled(actor, true);
-    const { token } = await mcp.createMcpToken({ name: "n8n", days: 365, scopes: ["webhooks:verwalten", "rechnungen:lesen"] }, new Date(), actor);
+    const { token } = await mcp.createMcpToken(
+      { name: "n8n", days: 365, scopes: ["webhooks:verwalten", "webhooks:intern", "rechnungen:lesen"] },
+      new Date(),
+      actor,
+    );
     expect(await call(token, "POST", "/webhooks", { url: empfaenger.url, events: ["rechnung.festgeschrieben"] })).toBe(201);
     return token;
   }

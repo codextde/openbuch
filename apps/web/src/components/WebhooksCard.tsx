@@ -11,6 +11,7 @@ import { Field } from "./Field.tsx";
 import { NewTabLink } from "./NewTabLink.tsx";
 import { NoticeBanner } from "./NoticeBanner.tsx";
 import { Status } from "./Status.tsx";
+import { WebhookEreignisse } from "./WebhookEreignisse.tsx";
 
 const WEBHOOK_DOCS = "https://haben.app/webhooks.html";
 
@@ -84,6 +85,7 @@ export function WebhooksCard({ data }: { data: Data }) {
               label={label}
               busy={busy}
               aufgegeben={aufgegeben.has(webhook.id)}
+              ohneAntwort={data.ohneAntwort.includes(webhook.id)}
               onToggle={() => aktion(() => setEnabled({ data: { id: webhook.id, enabled: !webhook.enabled || webhook.andereAdresse } }))}
               onTest={() =>
                 void run(async () => {
@@ -145,6 +147,7 @@ function WebhookZeile({
   label,
   busy,
   aufgegeben,
+  ohneAntwort,
   onToggle,
   onTest,
   onRetry,
@@ -154,6 +157,7 @@ function WebhookZeile({
   label: (art: string) => string;
   busy: boolean;
   aufgegeben: boolean;
+  ohneAntwort: boolean;
   onToggle: () => void;
   onTest: () => void;
   onRetry: () => void;
@@ -173,6 +177,12 @@ function WebhookZeile({
         <span className="small muted">
           {webhook.token ? `Angelegt über das API-Token „${webhook.token}“` : "In den Einstellungen angelegt"} · {formatDateTime(webhook.createdAt)}
         </span>
+        {!webhook.enabled && ohneAntwort && (
+          <span className="small">
+            OpenBuch hat ihn pausiert, weil die Adresse mindestens einen Tag lang nicht geantwortet hat. Prüf den Empfänger und setz ihn fort: Was vor der Pause
+            anfiel, kommt nach, was in ihr passiert, nicht.
+          </span>
+        )}
         {webhook.enabled && webhook.andereAdresse && (
           <span className="small">
             Angelegt, als Haben unter einer anderen Adresse lief, etwa in einer Kopie aus dem Backup. Er bekommt hier nichts, bis du ihn fortsetzt.
@@ -213,34 +223,16 @@ function WebhookAnlegen({
   onCreate: (event: FormEvent<HTMLFormElement>) => Promise<boolean>;
 }) {
   useFokusNachSperre(busy);
-  const gruppen = [...new Set(ereignisse.map((e) => e.gruppe))];
+  // Nach dem Anlegen leert WebhooksCard das Formular; die Haken hält React, sie beginnen dann neu
+  const [runde, setRunde] = useState(0);
   return (
-    <form noValidate onSubmit={nachPruefung(onCreate)} aria-label="Neuer Webhook">
+    <form noValidate onSubmit={nachPruefung(onCreate)} onReset={() => setRunde(runde + 1)} aria-label="Neuer Webhook">
       <fieldset className="form-grid fieldset-plain" disabled={busy}>
         <Field label="Adresse" hint="Mit http:// oder https://; auch eine Adresse im eigenen Netz, etwa http://n8n:5678/webhook/…">
           {(control) => <input {...control} name="url" type="url" required maxLength={2000} placeholder="https://n8n.example.de/webhook/haben" />}
         </Field>
         <Field label="Wofür (optional)">{(control) => <input {...control} name="description" maxLength={200} placeholder="n8n: bezahlte Rechnungen" />}</Field>
-        <fieldset style={{ border: 0, padding: 0, margin: 0, gridColumn: "1 / -1" }}>
-          <legend className="small" style={{ fontWeight: 500, marginBottom: 4 }}>
-            Ereignisse
-          </legend>
-          {gruppen.map((gruppe) => (
-            <fieldset key={gruppe} style={{ border: 0, padding: 0, margin: "0 0 8px" }}>
-              <legend className="small muted">{gruppe}</legend>
-              {ereignisse
-                .filter((e) => e.gruppe === gruppe)
-                .map((e) => (
-                  <label key={e.id} className="checkbox">
-                    <input type="checkbox" name="events" value={e.id} />
-                    <span>
-                      {e.label} <span className="mono small muted">{e.id}</span>
-                    </span>
-                  </label>
-                ))}
-            </fieldset>
-          ))}
-        </fieldset>
+        <WebhookEreignisse key={runde} ereignisse={ereignisse} />
         <div className="actions" style={{ gridColumn: "1 / -1" }}>
           <button type="submit" className="btn" disabled={busy}>
             Webhook anlegen

@@ -11,6 +11,21 @@ Adresse, Fehler und Grenzen: [Grundlagen](api-grundlagen.md). Rechte: [Einrichte
 
 Anlegen, Felder je Position, Ändern und Löschen: [Beispiele](api-beispiele.md#beispiele). Dazu [Gesamtrabatt, Abschlags- und Schlussrechnung und Anhänge](api-abschlaege.md).
 
+## Weitere Felder
+
+- **Rabatt je Position:** `discount` an einer Zeile, in derselben Form wie der [Gesamtrabatt](api-abschlaege.md#gesamtrabatt).
+- **Ansprechpartner:** `contactPersonId` nennt eine Person aus `GET /kontakte/{id}/ansprechpartner`; sie muss zum Kunden gehören. `null` nimmt sie weg.
+- **Markenprofil:** `letterheadProfileId` aus `GET /markenprofile` bestimmt Logo und Farben, `null` nimmt die Firmendaten ([Marken](beleggestaltung-marken.md)).
+- **Zahlungsbedingung:** `paymentTermId` aus `GET /zahlungsbedingungen` setzt Zahlungsziel und Skonto und druckt den [eigenen Satz](zahlungsbedingungen.md). Zusammen mit `paymentTermDays` oder `skonto` kommt `422`; änderst du später eins davon, löst sich die Bedingung. Ohne Angabe gilt die des Kunden, sonst die Standardbedingung, `null` nimmt keine.
+- **Titel und Datum:** `title` ersetzt „Rechnung“, etwa durch „Honorarrechnung“ ([Eigener Titel](belegtitel.md)). `dateKind` nennt das Datum der Leistung `lieferung` oder `rechnungsdatum`, `null` lässt „Leistungsdatum“ stehen.
+- **QR-Codes:** `giroCode: false` und `paymentLink: false` lassen den [GiroCode oder den Zahlungslink](zahlungsbedingungen.md#ohne-qr-code) auf dieser Rechnung weg.
+- **Artikel:** `articleId` an einer Position verknüpft sie mit dem Artikel; seine GTIN steht in der E-Rechnung. Texte und Preis nennst du weiter selbst.
+- **Genauer Preis:** `unitPriceExact` nennt den Einzelpreis in Zehntausendsteln (0,0185 € = `185`), `unitPrice` dazu denselben auf Cent gerundet.
+- **Netto oder brutto:** `priceMode` gilt für alle Positionen, ohne Angabe `netto`. Die Preisart, die du für Kunden oder Firma eingestellt hast, nimmt nur der Editor; `GET /kontakte/{id}` und `GET /firma` nennen sie.
+- **Neue Einheiten:** `createUnits: true` legt Einheiten, die OpenBuch noch nicht kennt, dabei an ([Stammdaten](api-stammdaten.md)); braucht `stammdaten:schreiben`.
+
+An Angeboten gibt es alles außer den QR-Codes, an wiederkehrenden Rechnungen Zahlungsbedingung, Titel und QR-Codes.
+
 ## Bereits bezahlte Rechnungen
 
 Für `POST /rechnungen`, `PATCH /rechnungen/{id}` und [`POST /auftragsbestaetigungen/{id}/rechnung`](api-angebote.md#rechnung-zur-auftragsbestätigung) setzt du `paymentMethod` auf `bereits_bezahlt` und gibst `paidVia` (Zahlungsdienstleister oder `bar`) und `paidOn` (Datum als `JJJJ-MM-TT`) an. Das Zahlungsdatum darf vor dem Rechnungsdatum liegen. Bei `PATCH` bleiben ausgelassene Zahlungsangaben erhalten. Mit `paymentMethod: "ueberweisung"` entfernst du den Vermerk. Ohne Angabe gilt bei neuen Entwürfen Überweisung.
@@ -77,7 +92,7 @@ Ohne `taxTreatment` beginnt ein neuer Entwurf (`POST /rechnungen`, `POST /angebo
 - Ein `PATCH` mit nur einem der beiden Felder lässt das andere, wie es ist; eine Vorschrift zu einer anderen Behandlung speichert Haben nicht.
 - `nicht_steuerbar` (Schadensersatz oder Mahnkosten) betrifft einen einzelnen Vorgang und ist als Vorgabe gesperrt wie in der Oberfläche: `POST` und `PATCH /kontakte` lehnen es mit `400` ab, im Beleg bleibt es wählbar. War es an einem Kontakt schon gespeichert, wirkt es nicht, `GET` zeigt `null`, und beim nächsten Speichern des Kontakts fällt es weg.
 
-Den Leistungsort in `foreignPlace` musst du selbst geprüft haben: Die Kundenanschrift ersetzt diese Prüfung nicht, und änderst du den Ort, bestätigst du die Behandlung neu. Für den [One-Stop-Shop](one-stop-shop.md) heißt die Behandlung `oss_ware`, `oss_digital` oder `oss_dienst`, `foreignPlace.country` nennt das Land der Umsatzsteuer und `taxRate` einen seiner Sätze in Basispunkten, etwa `2000`. § 19a UStG ist nicht enthalten. Fehlende Angaben bleiben in der Gesamtumsatz-Auswertung ungeklärt; beim Festschreiben gelten dieselben Prüfungen wie im Editor, einschließlich der Kleinunternehmer-Sperren.
+Den Leistungsort in `foreignPlace` musst du selbst geprüft haben: Die Kundenanschrift ersetzt diese Prüfung nicht, und änderst du den Ort, bestätigst du die Behandlung neu. Für den [One-Stop-Shop](one-stop-shop.md) heißt die Behandlung `oss_ware`, `oss_digital` oder `oss_dienst`, `foreignPlace.country` nennt das Land der Umsatzsteuer und `taxRate` einen seiner Sätze in Basispunkten, etwa `2000`. Welche an einem Tag gelten, sagt `GET /steuersaetze?country=FR&date=2026-07-01`; ob du überhaupt mit der Steuer des Ziellands abrechnest, `euConsumerTax` in `GET /firma`. § 19a UStG ist nicht enthalten. Fehlende Angaben bleiben in der Gesamtumsatz-Auswertung ungeklärt; beim Festschreiben gelten dieselben Prüfungen wie im Editor, einschließlich der Kleinunternehmer-Sperren.
 
 Bei Kunden in einem anderen EU-Land sagt `euConsumer` in `taxDetails`, ob ein [Privatkunde](rechnungen-eu-privatkunden.md) die Rechnung bekommt und wofür, etwa `"euConsumer": { "isPrivateCustomer": true, "supplyKind": "electronic_or_distance" }`. `supplyKind` ist `electronic_or_distance` (Digital oder Versand), `virtual_event` (Live online), `other_supply` (Andere Leistung) oder `null` (offen), bei `isPrivateCustomer: false` immer `null`.
 

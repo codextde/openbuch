@@ -26,7 +26,7 @@ describe.skipIf(!testDatabaseUrl)("Webhooks: melden und zustellen (Postgres)", (
         responsibleId: actor,
         tokenHash: crypto.randomUUID(),
         prefix: "p",
-        scopes: ["webhooks:verwalten"],
+        scopes: ["webhooks:verwalten", "rechnungen:lesen"],
         expiresAt: new Date(Date.now() + 86_400_000),
       })
       .returning({ id: db.schema.mcpTokens.id });
@@ -394,11 +394,9 @@ describe.skipIf(!testDatabaseUrl)("Webhooks: melden und zustellen (Postgres)", (
 
   it("lässt eine Zustellung einer Art liegen, die erst eine neuere Version kennt", async () => {
     const { webhook } = await webhooks.createWebhook(actor, { url: empfaenger.url, events: ["rechnung.festgeschrieben"] });
-    await sql`insert into webhook_deliveries (webhook_id, event_id, type, object_id, occurred_at) values (${webhook.id}, gen_random_uuid(), 'artikel.geaendert', ${objekt}, now())`;
+    await sql`insert into webhook_deliveries (webhook_id, event_id, type, object_id, occurred_at) values (${webhook.id}, gen_random_uuid(), 'artikel.kopiert', ${objekt}, now())`;
     await melden();
     expect(await webhooks.zustellen()).toEqual({ zugestellt: 1, fehler: 0 });
-    expect(await sql`select status, claimed_until from webhook_deliveries where type = 'artikel.geaendert'`).toEqual([
-      { status: "offen", claimed_until: null },
-    ]);
+    expect(await sql`select status, claimed_until from webhook_deliveries where type = 'artikel.kopiert'`).toEqual([{ status: "offen", claimed_until: null }]);
   });
 });

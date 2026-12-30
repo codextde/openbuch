@@ -10,7 +10,7 @@ import { invoiceSchema, requestSchemas, responseSchemas } from "./schemas.ts";
 /*
  * POST /rechnungen/{id}/festschreiben (#1918): Ein Dienst wie eine eBay-Anbindung schreibt seine Entwürfe fest und
  * versendet sie auf Wunsch per E-Mail. Das Recht rechnungen:festschreiben gilt nur für die eine Quelle, die beim Anlegen
- * des Tokens in Haben gewählt wurde; Storno, Korrektur und ELSTER bleiben ein Klick in Haben. Entwürfe, die nicht
+ * des Tokens in Haben gewählt wurde; Storno und Korrektur haben ein eigenes Recht (openbuch/rechnungen.ts), ELSTER bleibt ein Klick in Haben. Entwürfe, die nicht
  * „Bereits bezahlt“ sind, schreibt nur ein Token fest, an dem beim Anlegen der Schalter dafür gesetzt wurde.
  */
 
@@ -77,7 +77,7 @@ export const INVOICE_FINALIZE_ROUTES: ApiRoute[] = [
       "andere Zahlungsarten (Überweisung, Lastschrift) nur mit einem Token, an dem in Haben „Auch unbezahlte Entwürfe“ gewählt ist. " +
       "Haben schreibt fest wie bei „Sofort festschreiben“ der wiederkehrenden Rechnungen: Nummer, PDF, E-Rechnung und Buchung. " +
       "Mit senden geht die Rechnung danach mit der Vorlage an die E-Mail-Adresse des Kunden, mit anhaenge samt den Anhängen des Entwurfs. Idempotent: Eine festgeschriebene " +
-      "Rechnung kommt unverändert zurück, eine Mail geht nur, solange noch keine erfolgreich gegangen ist. Storno und Korrektur gibt es nur in Haben, ebenso das Festschreiben und Versenden von Abschlags- und Schlussrechnungen.",
+      "Rechnung kommt unverändert zurück, eine Mail geht nur, solange noch keine erfolgreich gegangen ist. Abschlags- und Schlussrechnungen schreibst du in Haben fest.",
     requestBody: "InvoiceFinalize",
     responses: {
       200: { schema: "InvoiceFinalized", description: "Festgeschrieben (oder schon festgeschrieben), mit dem Ergebnis des Versands" },
