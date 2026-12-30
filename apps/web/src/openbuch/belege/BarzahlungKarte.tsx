@@ -27,7 +27,7 @@ export function BarzahlungKarte({ documentId, barzahlung }: { documentId: string
         await buche({ data: { documentId, aufheben } });
         await router.invalidate();
       },
-      aufheben ? "Umbuchung aufgehoben." : `${formatEuro(betrag)} als nicht abziehbar umgebucht.`,
+      aufheben ? "Umbuchung aufgehoben." : "Umbuchung gebucht.",
     );
 
   return (
