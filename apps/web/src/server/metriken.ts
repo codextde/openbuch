@@ -27,6 +27,7 @@ export const JOBS = [
   "base_rate",
   "receipt_inbox",
   "receipt_folders",
+  "amazon_purchases",
   "tax_releases",
   "vat_id_check",
   "deadline_mails",
@@ -41,6 +42,7 @@ export const JOBS = [
   "exchange_mails",
   "login_addresses",
   "security_mails",
+  "api_key_cleanup",
 ] as const;
 export type Job = (typeof JOBS)[number];
 

@@ -31,10 +31,10 @@ export function festkomma(value: number, stellen: number): number | null {
   return Number(`${match[1]}${(match[2] ?? "").padEnd(stellen, "0")}`);
 }
 
-const dezimal = (stellen: number, message: string) => z.number().refine((value) => festkomma(value, stellen) !== null, message);
+export const dezimal = (stellen: number, message: string) => z.number().refine((value) => festkomma(value, stellen) !== null, message);
 
 /** Prozent wie auf der Rechnung, dahinter der Satz der API in Basispunkten */
-const STEUERSAETZE = { 19: 1900, 7: 700, 0: 0 } as const;
+export const STEUERSAETZE = { 19: 1900, 7: 700, 0: 0 } as const;
 
 const positionFelder = {
   bezeichnung: z.string().trim().min(1).max(LINE_DESCRIPTION_MAX).describe("Was geliefert oder geleistet wird, eine Zeile"),
@@ -80,7 +80,7 @@ const felder = {
 const gueltigBis = isoDate.optional().describe("Das Angebot gilt bis einschließlich, JJJJ-MM-TT; ohne Angabe die Frist aus Haben");
 
 /** Vor die Kennung kommt die ID des Zugangs (36 Zeichen), zusammen höchstens die 100 Zeichen der externen Referenz */
-const kennung = z
+export const kennung = z
   .string()
   .trim()
   .min(1)
@@ -124,7 +124,7 @@ const API_POSITIONSFELDER = {
 } as const satisfies Record<string, keyof Position>;
 
 /** Nur genannte Felder: ein undefined im Body überschriebe die Vorgaben der API */
-const genannte = (fields: Record<string, unknown>) => Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined));
+export const genannte = (fields: Record<string, unknown>) => Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined));
 
 /** Steuersatz einer Position ohne Angabe wie im Editor: der feste Satz der Besteuerung, sonst 19 % */
 async function vorgabeSatz(treatment?: TaxTreatment): Promise<number> {

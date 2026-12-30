@@ -47,6 +47,7 @@ describe("Umgebung je Firma", () => {
     expect(NUR_HAUPTFIRMA.filter((name) => !namen.includes(name))).toEqual([]);
     expect(namen.filter((name) => !NUR_HAUPTFIRMA.includes(name) && !abgeleitet.includes(name)).sort()).toMatchInlineSnapshot(`
       [
+        "AMAZON_BUSINESS_API_URL",
         "AMAZON_LWA_TOKEN_URL",
         "AMAZON_SP_API_URL",
         "ANTHROPIC_API_KEY",
@@ -83,6 +84,7 @@ describe("Umgebung je Firma", () => {
         "EXTRACTION_TIMEOUT_SECONDS",
         "FASTBILL_API_URL",
         "FILE_CHECK_TIME",
+        "FINTS_LOKALE_TESTBANK",
         "FINTS_PRODUKT_ID",
         "GIROCODE_WORKER_PATH",
         "GOOGLE_PLAY_STORAGE_URL",

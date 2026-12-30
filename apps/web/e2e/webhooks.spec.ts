@@ -97,6 +97,8 @@ test("Ein über die API angelegter Webhook steht mit dem Namen seines Tokens da"
   await rechte.getByRole("group", { name: "Kontakte" }).getByRole("button", { name: "Lesen" }).click();
   await rechte.getByText("Weitere Rechte", { exact: true }).click();
   await rechte.getByRole("checkbox", { name: /webhooks:verwalten/ }).check();
+  // Der Empfänger dieses Tests läuft auf demselben Rechner
+  await rechte.getByRole("checkbox", { name: /webhooks:intern/ }).check();
   await sitzungAuffrischen();
   await tokenForm.getByRole("button", { name: "Token anlegen" }).click();
   const auth = { Authorization: `Bearer ${await page.getByLabel(/Token für „n8n-E2E“/).inputValue()}` };

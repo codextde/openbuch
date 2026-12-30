@@ -18,7 +18,7 @@ Adresse, Fehler und Grenzen: [Grundlagen](api-grundlagen.md). Rechte: [Einrichte
 
 Bei `PATCH` bleibt er ohne das Feld stehen, `null` entfernt ihn. Liegt er über der Summe der Positionen, kommt `422` mit `discount` in `issues`, auch wenn nur neue `lines` weniger ergeben. Dasselbe gilt bei Summe 0 und wenn die Summen je Steuersatz verschiedene Vorzeichen haben.
 
-In der Antwort sind `net`, `tax` und `gross` nach dem Rabatt gerechnet, `net` der einzelnen Positionen davor. An Storno und Korrektur hat ein Betrag das umgekehrte Vorzeichen des Belegs, auf den sie sich beziehen. Positionsrabatte setzt nur Haben.
+In der Antwort sind `net`, `tax` und `gross` nach dem Rabatt gerechnet, `net` der einzelnen Positionen vor dem Gesamtrabatt. An Storno und Korrektur hat ein Betrag das umgekehrte Vorzeichen des Belegs, auf den sie sich beziehen. Eine Position nimmt ihren eigenen `discount` in derselben Form; `net` der Position ist danach gerechnet.
 
 ## Abschlags- und Schlussrechnung
 

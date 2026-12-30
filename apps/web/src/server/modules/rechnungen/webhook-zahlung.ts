@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema } from "../../db/index.ts";
-import { melden, WEBHOOK_ACTOR } from "../webhooks/index.ts";
+import { meldenAlle, WEBHOOK_ACTOR } from "../webhooks/index.ts";
 import { invoicePaymentGroup, invoicePaymentGroups } from "./advance-payment-group.ts";
 
 /** Art einer Zahlungszeile in GET /rechnungen/{id} */
@@ -73,9 +73,11 @@ export async function zahlungMelden(): Promise<number> {
         setWhere: sql`${t.zeilen} is distinct from excluded.zeilen`,
       })
       .returning({ invoiceId: t.invoiceId });
-    // Nacheinander: alle Meldungen laufen in derselben Transaktion
-    const zustellungen: number[] = [];
-    for (const { invoiceId } of neu) zustellungen.push(await melden(tx, "rechnung.zahlung", invoiceId));
-    return zustellungen.filter((n) => n > 0).length;
+    const { gemeldet } = await meldenAlle(
+      tx,
+      "rechnung.zahlung",
+      neu.map(({ invoiceId }) => invoiceId),
+    );
+    return gemeldet;
   });
 }

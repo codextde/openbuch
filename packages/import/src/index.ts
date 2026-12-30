@@ -38,6 +38,7 @@ export type { ImportedTime, ImportedTimeResult } from "./zeiten.ts";
 export * from "./papierkram/index.ts";
 export * from "./enablebanking/index.ts";
 export * from "./paypal/index.ts";
+export * from "./amazon-business/index.ts";
 export * from "./amazon-sp/index.ts";
 export * from "./stripe/index.ts";
 export * from "./fints/index.ts";

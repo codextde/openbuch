@@ -49,11 +49,11 @@ const kontonamen = (konten: { name: string }[]): string => konten.map((k) => k.n
 type Token = Awaited<ReturnType<typeof listMcpTokens>>[number];
 
 /** Wofür ein Token da ist, sagen Name und Rechte; ein Feld dafür gibt es nicht */
-function tokenZweck({ name, scopes, oauth }: Token): ErweiterungId {
+function tokenZweck({ name, scopes }: Token): ErweiterungId {
   if (/\bn8n\b/i.test(name)) return "n8n";
   if (/kimai/i.test(name)) return "kimai";
   if (scopes.length > 0 && scopes.every((recht) => recht === "adressbuch:lesen")) return "carddav";
-  return oauth || scopes.some((recht) => recht.startsWith("haben:")) ? "mcp" : "api";
+  return scopes.some((recht) => recht.startsWith("haben:")) ? "mcp" : "api";
 }
 
 const QUELLEN = {

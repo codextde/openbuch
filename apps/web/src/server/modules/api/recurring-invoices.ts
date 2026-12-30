@@ -1,5 +1,6 @@
 import { invoiceRecurrenceDueDate, invoiceRecurrenceSchedule, mitFestemSatz, zahlungsVorgabe, storedUnitPrice } from "@haben/core";
 import { z } from "zod";
+import { db } from "../../db/index.ts";
 import { kontaktReferenzen, referenzWerte } from "../../../lib/referenzen.ts";
 import {
   arbeitsanteilIssues,
@@ -11,19 +12,28 @@ import {
   recurringInputSchema,
   recurringPatchSchema,
   type RecurringInvoice,
+  vorlagenangaben,
+  type Vorlagenangaben,
 } from "../rechnungen/index.ts";
 import { getContact, loadCompany } from "../stammdaten/index.ts";
 import { mitCustomFields } from "./custom-fields-schema.ts";
 import { fail, noContent, notFound, ok, validate, type ApiRequest, type ApiResult } from "./http.ts";
 import { kundenSteuer } from "./kontakt-steuer.ts";
+import { angabenAus, OSS_HINWEIS, vorlagenangabenAusgabe, vorlagenangabenEingabe, vorlagenangabenOut } from "./openbuch/belegangaben.ts";
 import type { ApiRoute } from "./routes.ts";
 import { referenzAusgabe, referenzEingabe } from "./referenzen-schemas.ts";
 import { invoiceSchema, isoDate, lineInputSchema, lineSchema, optional, page, pageQuery, requestSchemas, responseSchemas, timestamp } from "./schemas.ts";
 import { BELEG_POSITIONEN_MAX } from "../../../lib/belegpositionsgrenze.ts";
 
+/** Vorlagen speichern keinen Rabatt je Position; angenommen und weggelassen, stünde auf jeder Rechnung zu viel */
+const keinRabatt = z
+  .null("Vorlagen kennen keinen Rabatt je Position. Rechne ihn in den Einzelpreis ein.")
+  .optional()
+  .describe("Vorlagen kennen keinen Rabatt je Position; rechne ihn in den Einzelpreis ein. Nur null");
+
 /** Positionen wie in der Oberfläche, dazu die Werte zu Pflichtfeldern wie an der Rechnung (#1142) */
 const recurringLines = z
-  .array(recurringPatchSchema.shape.lines.unwrap().element.extend({ customFields: lineInputSchema.shape.customFields }))
+  .array(recurringPatchSchema.shape.lines.unwrap().element.extend({ customFields: lineInputSchema.shape.customFields, discount: keinRabatt }))
   .min(1, "Mindestens eine Position")
   .max(BELEG_POSITIONEN_MAX)
   .superRefine(arbeitsanteilIssues)
@@ -31,8 +41,19 @@ const recurringLines = z
 
 const recurringCreateSchema = recurringInputSchema
   // Gegliederte Nummern (#2259), Markenprofil (#245), Ansprechpartner (#3465) und Laufzeit (#4050) setzt nur die Oberfläche
-  .omit({ active: true, mode: true, sendByMail: true, groupedNumbering: true, letterheadProfileId: true, contactPersonId: true, laufzeit: true, quoteId: true })
+  .omit({
+    active: true,
+    mode: true,
+    sendByMail: true,
+    groupedNumbering: true,
+    letterheadProfileId: true,
+    contactPersonId: true,
+    laufzeit: true,
+    quoteId: true,
+    extras: true,
+  })
   .extend({
+    ...optional(vorlagenangabenEingabe),
     lines: recurringLines,
     // Bestellung und Vertrag ohne Angabe vom Kunden (#688)
     ...optional(referenzEingabe),
@@ -44,7 +65,7 @@ const recurringCreateSchema = recurringInputSchema
     taxTreatment: recurringInputSchema.shape.taxTreatment
       .optional()
       .describe(
-        "Umsatzsteuer der Vorlage; ohne Angabe die des Kunden (taxTreatment am Kontakt, dann mit festem Satz für alle Positionen), sonst aus den Firmendaten",
+        `Umsatzsteuer der Vorlage; ohne Angabe die des Kunden (taxTreatment am Kontakt, dann mit festem Satz für alle Positionen), sonst aus den Firmendaten. ${OSS_HINWEIS}`,
       ),
     exemptionReason: recurringInputSchema.shape.exemptionReason.default(""),
     endDate: recurringInputSchema.shape.endDate.default(null),
@@ -54,7 +75,9 @@ const recurringCreateSchema = recurringInputSchema
   .register(requestSchemas, { id: "RecurringInvoiceCreate" });
 
 const recurringCreatedSchema = z.object({ id: z.uuid(), active: z.literal(false), url: z.url() }).register(responseSchemas, { id: "RecurringInvoiceCreated" });
-const recurringChangeSchema = recurringPatchSchema.extend({ lines: recurringLines.optional() }).register(requestSchemas, { id: "RecurringInvoicePatch" });
+const recurringChangeSchema = recurringPatchSchema
+  .extend({ ...optional(vorlagenangabenEingabe), lines: recurringLines.optional() })
+  .register(requestSchemas, { id: "RecurringInvoicePatch" });
 const recurringUpdatedSchema = recurringCreatedSchema.clone().register(responseSchemas, { id: "RecurringInvoiceUpdated" });
 const NOT_FOUND = "Vorlage nicht gefunden.";
 
@@ -63,7 +86,7 @@ const NOT_FOUND = "Vorlage nicht gefunden.";
 const RECURRING_STATUS = ["aktiv", "pausiert", "beendet"] as const;
 type RecurringStatus = (typeof RECURRING_STATUS)[number];
 
-const recurringLineSchema = lineSchema.omit({ position: true, net: true });
+const recurringLineSchema = lineSchema.omit({ position: true, net: true, discount: true });
 
 const recurringInvoiceSchema = z
   .object({
@@ -82,6 +105,7 @@ const recurringInvoiceSchema = z
     servicePeriod: recurringInputSchema.shape.servicePeriod,
     mode: recurringInputSchema.shape.mode.describe("entwurf = Rechnung als Entwurf anlegen; festschreiben = gleich festschreiben"),
     format: recurringInputSchema.shape.format,
+    ...vorlagenangabenAusgabe,
     paymentTermDays: z.number().int(),
     paymentMethod: recurringInputSchema.shape.paymentMethod.removeDefault(),
     ...referenzAusgabe,
@@ -114,7 +138,7 @@ function recurringStatus(recurring: RecurringInvoice): RecurringStatus {
   return atCalendarEnd ? "beendet" : "pausiert";
 }
 
-function recurringOut(recurring: RecurringInvoice, customer: string, baseUrl: string): z.output<typeof recurringInvoiceSchema> {
+function recurringOut(recurring: RecurringInvoice, customer: string, angaben: Vorlagenangaben, baseUrl: string): z.output<typeof recurringInvoiceSchema> {
   return {
     id: recurring.id,
     name: recurring.name,
@@ -129,6 +153,7 @@ function recurringOut(recurring: RecurringInvoice, customer: string, baseUrl: st
     servicePeriod: recurring.servicePeriod,
     mode: recurring.mode,
     format: recurring.format,
+    ...vorlagenangabenOut(angaben),
     paymentTermDays: recurring.paymentTermDays,
     paymentMethod: recurring.paymentMethod,
     ...referenzWerte(recurring),
@@ -159,21 +184,32 @@ function recurringOut(recurring: RecurringInvoice, customer: string, baseUrl: st
   };
 }
 
+async function vorlageOut({ recurring, contactName }: Awaited<ReturnType<typeof listRecurring>>[number], baseUrl: string) {
+  const angaben = await vorlagenangaben(db, recurring.id);
+  // Mit einem anderen Zahlungsziel gilt die Bedingung an der Vorlage nicht mehr (recurring-termin.ts)
+  const paymentTerm = angaben.paymentTerm?.paymentTermDays === recurring.paymentTermDays ? angaben.paymentTerm : null;
+  return recurringOut(recurring, contactName, { ...angaben, paymentTerm }, baseUrl);
+}
+
+/** Das Zahlungsziel der Bedingung steht auch an der Vorlage; ihr Skonto nimmt erst der Lauf */
+const zahlungszielAus = ({ paymentTerm }: Partial<Vorlagenangaben>) => (paymentTerm ? { paymentTermDays: paymentTerm.paymentTermDays } : {});
+
 async function listRecurringInvoicesHandler(request: ApiRequest): Promise<ApiResult> {
   const query = validate(recurringQuerySchema, request.query);
   if ("failure" in query) return query.failure;
   const { status, limit, offset } = query.data;
   // Zod nimmt die UUID auch in Großbuchstaben an, Postgres liefert sie klein
   const contactId = query.data.contactId?.toLowerCase();
-  const rows = (await listRecurring())
-    .map(({ recurring, contactName }) => recurringOut(recurring, contactName, request.baseUrl))
-    .filter((row) => (!status || row.status === status) && (!contactId || row.contactId === contactId));
-  return ok({ data: rows.slice(offset, offset + limit), total: rows.length, limit, offset } satisfies z.output<typeof recurringListSchema>);
+  const rows = (await listRecurring()).filter(
+    ({ recurring }) => (!status || recurringStatus(recurring) === status) && (!contactId || recurring.contactId === contactId),
+  );
+  const data = await Promise.all(rows.slice(offset, offset + limit).map((row) => vorlageOut(row, request.baseUrl)));
+  return ok({ data, total: rows.length, limit, offset } satisfies z.output<typeof recurringListSchema>);
 }
 
 async function getRecurringInvoiceHandler(request: ApiRequest): Promise<ApiResult> {
   const [row] = await listRecurring(request.params.id!);
-  return row ? ok(recurringOut(row.recurring, row.contactName, request.baseUrl)) : notFound(NOT_FOUND);
+  return row ? ok(await vorlageOut(row, request.baseUrl)) : notFound(NOT_FOUND);
 }
 
 function pausedTemplateLink(baseUrl: string, id: string) {
@@ -184,7 +220,9 @@ async function createRecurringInvoiceHandler(request: ApiRequest): Promise<ApiRe
   const parsed = validate(recurringCreateSchema, request.body);
   if ("failure" in parsed) return parsed.failure;
 
-  const { data } = parsed;
+  const { paymentTermId, title, giroCode, paymentLink, ...data } = parsed.data;
+  const angaben = await angabenAus({ paymentTermId, title, giroCode, paymentLink, paymentTermDays: data.paymentTermDays });
+  if ("failure" in angaben) return angaben.failure;
   const company = await loadCompany();
   const contact = data.contactId ? (await getContact(data.contactId))?.contact : undefined;
   // Umsatzsteuer des Kunden (#2512): Eigene Angaben zu Vorschrift und Hinweis gehen vor
@@ -199,7 +237,8 @@ async function createRecurringInvoiceHandler(request: ApiRequest): Promise<ApiRe
     }),
     format: data.format ?? company.defaultFormat,
     taxTreatment: data.taxTreatment ?? steuer?.taxTreatment ?? (company.kleinunternehmer ? "kleinunternehmer" : "regulaer"),
-    paymentTermDays: zahlungsVorgabe(company, contact, data.paymentTermDays).paymentTermDays,
+    paymentTermDays: angaben.extras.paymentTerm?.paymentTermDays ?? zahlungsVorgabe(company, contact, data.paymentTermDays).paymentTermDays,
+    extras: angaben.extras,
     active: false,
     mode: "entwurf",
     sendByMail: false,
@@ -211,8 +250,11 @@ async function createRecurringInvoiceHandler(request: ApiRequest): Promise<ApiRe
 async function updateRecurringInvoiceHandler(request: ApiRequest): Promise<ApiResult> {
   const parsed = validate(recurringChangeSchema, request.body);
   if ("failure" in parsed) return parsed.failure;
+  const { paymentTermId, title, giroCode, paymentLink, ...data } = parsed.data;
+  const angaben = await angabenAus({ paymentTermId, title, giroCode, paymentLink, paymentTermDays: data.paymentTermDays });
+  if ("failure" in angaben) return angaben.failure;
   try {
-    const updated = await patchPausedRecurring(request.actor, request.params.id!, parsed.data);
+    const updated = await patchPausedRecurring(request.actor, request.params.id!, { ...data, ...zahlungszielAus(angaben.extras) }, angaben.extras);
     if (!updated) return notFound(NOT_FOUND);
     return ok(pausedTemplateLink(request.baseUrl, updated.id) satisfies z.output<typeof recurringUpdatedSchema>);
   } catch (error) {

@@ -16,6 +16,8 @@ import { suchziel } from "../../../lib/suchziel.ts";
 import { tagIds, tagNames } from "../../../lib/tag-combobox.ts";
 import { KontaktAuswahlLeiste } from "../../../components/kontakte/KontaktAuswahlLeiste.tsx";
 import { type KontaktAuswahl, useKontaktAuswahl } from "../../../components/kontakte/use-kontakt-auswahl.ts";
+import { KontaktVorschlaege } from "../../../components/kontakte/KontaktVorschlaege.tsx";
+import { getKontaktVorschlaege } from "../../../server/functions/kontakt-vorschlaege.ts";
 import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
 import styles from "../../../styles/openbuch-kontakte.css?url";
 
@@ -39,7 +41,10 @@ export const Route = createFileRoute("/_app/kontakte/")({
     query: search.suche?.trim().slice(0, 100),
     tags: idsInAdresse(search.tags).slice(0, 50),
   }),
-  loader: ({ deps }) => getContacts({ data: deps }),
+  loader: async ({ deps }) => {
+    const [liste, vorschlaege] = await Promise.all([getContacts({ data: deps }), getKontaktVorschlaege()]);
+    return { ...liste, vorschlaege };
+  },
   head: () => ({ meta: [{ title: tabTitel("Kontakte") }], links: [{ rel: "stylesheet", href: styles }] }),
   component: ContactsPage,
 });
@@ -241,7 +246,7 @@ function KontakteLeer({ gesamt }: { gesamt: number }) {
 }
 
 function ContactsPage() {
-  const { contacts, gesamt, tags } = Route.useLoaderData();
+  const { contacts, gesamt, tags, vorschlaege } = Route.useLoaderData();
   const auswahl = useKontaktAuswahl(contacts);
   const gefiltert = contacts.length < gesamt;
   const pflegt = useRecht("kontakte");
@@ -282,6 +287,7 @@ function ContactsPage() {
           />
         </div>
       </div>
+      <KontaktVorschlaege vorschlaege={vorschlaege} mitName />
       {gesamt > 0 && <KontaktFilter />}
       <section className="card" aria-label="Kontaktliste">
         {auswahl.an ? <KontaktAuswahlLeiste auswahl={auswahl} sichtbar={contacts} tags={tags} /> : <NoticeBanner notice={auswahl.notice} />}

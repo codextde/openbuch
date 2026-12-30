@@ -3,6 +3,9 @@ import { z } from "zod";
 import { ANSCHRIFT_ARTEN } from "../../../lib/empfaenger.ts";
 import { land } from "../../../lib/land.ts";
 import { contactReferenceSchema, contactSchema as contactInputSchema } from "../stammdaten/index.ts";
+import { kontaktvorgabenAusgabe, kontaktvorgabenEingabe } from "./openbuch/kontaktvorgaben.ts";
+import { naechsteSeite, stammdatenFilter } from "./openbuch/listen.ts";
+import { ohneVorgaben } from "./openbuch/vorgaben.ts";
 import { page, pageQuery, requestSchemas, responseSchemas, timestamp } from "./schemas.ts";
 
 /* Schemas der REST-API für Kontakte: Anlegen, Ändern, Liste und Detail. Gemeinsame Bausteine kommen aus schemas.ts. */
@@ -29,6 +32,7 @@ const referencePair = {
 export const contactCreateSchema = z
   .object({
     ...contactApiInputSchema.partial().shape,
+    ...kontaktvorgabenEingabe,
     name: contactFields.name,
     kundennummer: contactFields.kundennummer.optional().describe("Leer: Haben vergibt die nächste Kundennummer, wenn ein Format eingestellt ist"),
     land: contactFields.land.optional().describe(`Ländercode nach ISO 3166-1, Vorgabe ${land.inland}`),
@@ -43,9 +47,11 @@ export const contactCreateSchema = z
 /** Änderung: nur die genannten Felder, der Rest bleibt; die Referenz ersetzt oder, mit beiden null, entfernt */
 export const contactPatchSchema = z
   .object({
-    ...contactApiInputSchema.partial().shape,
+    ...ohneVorgaben(contactApiInputSchema.partial().shape),
+    ...kontaktvorgabenEingabe,
     externalSource: contactReferenceFields.externalSource.nullable().optional(),
     externalId: contactReferenceFields.externalId.nullable().optional(),
+    archived: z.boolean().optional().describe("true archiviert den Kontakt, false holt ihn zurück; seine Belege bleiben"),
   })
   .strict()
   .refine(referencePair.check, referencePair.message)
@@ -83,7 +89,7 @@ export const contactSchema = z
       .array(z.object({ art: z.enum(["email", "telefon", "webseite"]), zweck: z.string(), wert: z.string() }))
       .describe("Alle Kontaktwege mit Zweck (#912); email und telefon sind daraus abgeleitet"),
     ustId: z.string(),
-    iban: z.string().describe("Bevorzugte IBAN, an sie überweist Haben; leer: keine"),
+    iban: z.string().nullable().describe("Bevorzugte IBAN, an sie überweist Haben; leer: keine, null: dem Token fehlt kontakte:bankdaten"),
     bankverbindungen: z
       .array(
         z.object({
@@ -95,7 +101,10 @@ export const contactSchema = z
           aktiv: z.boolean().describe("false: deaktiviert, zählt nicht mehr als bekannt"),
         }),
       )
-      .describe("Alle Bankverbindungen (#915); ändern mit bankverbindungen im PATCH, die Liste ersetzt die bisherige"),
+      .nullable()
+      .describe(
+        "Alle Bankverbindungen (#915); ändern mit bankverbindungen im PATCH, die Liste ersetzt die bisherige. null: dem Token fehlt kontakte:bankdaten",
+      ),
     leitwegId: z.string(),
     unsereLieferantennummer: z.string().describe("Unsere Lieferantennummer bei diesem Kunden, auf der Rechnung und im XML als BT-29; leer: keine"),
     anrede: z.string().describe("Anrede für {anrede} in den Texten von Rechnungen und Angeboten ohne gewählten Ansprechpartner; leer: „Guten Tag“"),
@@ -115,6 +124,7 @@ export const contactSchema = z
       .int()
       .nullable()
       .describe("Zahlungsziel in Tagen für neue Rechnungen und Vorlagen an diesen Kunden (#2585); null: wie in den Firmendaten"),
+    ...kontaktvorgabenAusgabe,
     taxTreatment: z
       .enum(TAX_TREATMENT_KEYS)
       .nullable()
@@ -150,7 +160,7 @@ export const contactSchema = z
       .object({ anrede: z.string(), titel: z.string(), vorname: z.string(), nachname: z.string() })
       .nullable()
       .describe("Name in Teilen bei einer Privatperson; null: Firma oder Name in einem Feld"),
-    steuernummer: z.string().describe("Steuernummer des Kontakts, frei; leer: keine"),
+    steuernummer: z.string().nullable().describe("Steuernummer des Kontakts, frei; leer: keine, null: dem Token fehlt kontakte:bankdaten"),
     gln: z.string().describe("GLN des Kontakts, in der E-Rechnung die Käuferkennung (BT-46, Schema 0088); leer: keine"),
     tags: z.array(z.string()).describe("Namen der Tags, alphabetisch (#2377); ändern mit tags im PATCH, die Liste ersetzt die bisherige"),
     externalSource: z.string().nullable().describe("Quelle des Kontakts in einem anderen System (#3500); null: keine Referenz"),
@@ -163,7 +173,7 @@ export const contactSchema = z
   })
   .register(responseSchemas, { id: "Contact" });
 
-export const contactListSchema = page(contactSchema).register(responseSchemas, { id: "ContactList" });
+export const contactListSchema = page(contactSchema).extend(naechsteSeite).register(responseSchemas, { id: "ContactList" });
 
 export const contactQuerySchema = z
   .object({
@@ -175,6 +185,7 @@ export const contactQuerySchema = z
       .describe("Nur Kunden (kunde) oder nur Lieferanten (lieferant); wer beides ist, steht in beiden. Fehlt = alle"),
     externalSource: z.string().trim().min(1).max(40).optional().describe("Nur Kontakte aus dieser Quelle"),
     externalId: z.string().trim().min(1).max(100).optional().describe("Mit externalSource: der Kontakt zu dieser Kennung"),
+    ...stammdatenFilter,
     ...pageQuery,
   })
   .strict();

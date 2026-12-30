@@ -11,7 +11,7 @@ Adresse, Fehler und Grenzen: [Grundlagen](api-grundlagen.md). Rechte: [Einrichte
 
 ## Angebote
 
-`GET /angebote` listet alle Angebote, Entwürfe zuerst, dann nach Nummer absteigend; `status` (`draft` oder `final`), `contactId` und `number` grenzen die Liste ein. Mit `number` prüft etwa eine Auftragsverwaltung die Angebotsnummer an einem Auftrag.
+`GET /angebote` listet alle Angebote, Entwürfe zuerst, dann nach Nummer absteigend; `status` (`draft` oder `final`), `contactId`, `number` und [weitere Filter](api-dokumente.md#filter-und-reihenfolge) grenzen die Liste ein. Mit `number` prüft etwa eine Auftragsverwaltung die Angebotsnummer an einem Auftrag.
 
 Das PDF liefert `GET /angebote/{id}/pdf` ([PDF](api-festschreiben.md#pdf-festgeschriebener-rechnungen-und-angebote)).
 
@@ -21,9 +21,15 @@ Eine Revision hat ihre eigene Nummer (`AN-2026-004 Rev. 2`); `number` vergleicht
 
 Abschlagsrechnungen zählen dabei nicht: Nach einem Abschlag bleibt das Angebot `angenommen` und `invoiceId` leer.
 
-Optionale Positionen und Alternativen tragen `kind` (`optional` oder `alternative`) und zählen nicht zu `net`, `tax` und `gross`; welche davon der Kunde gewählt hat, steht in `choices` (Positionsnummern). Rabatte sind in den Beträgen enthalten, aber nicht einzeln ausgewiesen.
+Optionale Positionen und Alternativen tragen `kind` (`optional` oder `alternative`) und zählen nicht zu `net`, `tax` und `gross`; welche davon der Kunde gewählt hat, steht in `choices` (Positionsnummern). `discount` am Angebot ist der Gesamtrabatt, `discount` an der Position ihr eigener; `net` der Position ist nach ihrem Rabatt gerechnet.
 
-Die Antwort des Kunden sowie Abschlags- und Schlussrechnungen mit Bezug zum Angebot bleiben ein Klick in [Angebote](angebote.md); die Rechnung über alles legt auch die API an ([Rechnung aus einem Angebot](#rechnung-aus-einem-angebot)). `url` führt zur Seite des Angebots.
+Abschlags- und Schlussrechnungen mit Bezug zum Angebot bleiben ein Klick in [Angebote](angebote.md); die Rechnung über alles legt auch die API an ([Rechnung aus einem Angebot](#rechnung-aus-einem-angebot)). `url` führt zur Seite des Angebots.
+
+### Festschreiben und Antwort
+
+Mit `angebote:festschreiben` gibt `POST /angebote/{id}/festschreiben` (Body `{}`) dem Entwurf Nummer und PDF; ein zweiter Aufruf liefert dasselbe Angebot. Was noch fehlt, steht bei `422` in `issues`. Versendet wird es in Haben oder von deinem Programm mit dem PDF.
+
+`POST /angebote/{id}/antwort` trägt ein, was der Kunde geantwortet hat: `{ "decision": "angenommen", "choices": [3] }`, mit den Nummern der optionalen Positionen und Alternativen, die er nimmt. `"abgelehnt"` lehnt ab, `null` nimmt die Antwort zurück, solange es keine Rechnung daraus gibt.
 
 ### Angebotsentwürfe
 

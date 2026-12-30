@@ -111,9 +111,12 @@ export async function kontaktVorgaben(q: Db | Tx, contactId: string | null): Pro
 }
 
 /** Vorgaben aller Kontakte für die Auswahl im Editor; nur, wer etwas anderes als die Firma hat */
-export async function alleKontaktVorgaben(q: Db | Tx = db): Promise<Map<string, ContactDefaults>> {
+export async function alleKontaktVorgaben(q: Db | Tx = db, ids?: readonly string[]): Promise<Map<string, ContactDefaults>> {
   const c = contactDefaults;
-  const rows = await q.select().from(c).where(sql`${c.paymentTermId} is not null or ${c.priceMode} is not null or ${c.noGiroCode} or ${c.noPaymentLink}`);
+  const rows = await q
+    .select()
+    .from(c)
+    .where(and(sql`(${c.paymentTermId} is not null or ${c.priceMode} is not null or ${c.noGiroCode} or ${c.noPaymentLink})`, ids && inArray(c.id, [...ids])));
   return new Map(rows.map(({ id, ...vorgaben }) => [id, vorgaben]));
 }
 

@@ -1,12 +1,13 @@
-import { and, eq, isNull, lt, or, type SQL, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, lt, or, type SQL, sql } from "drizzle-orm";
 import { decrypt } from "../../crypto.ts";
 import { withActor } from "../../db/actor.ts";
-import { db, schema, type Tx } from "../../db/index.ts";
-import { env } from "../../env.ts";
+import { db, schema } from "../../db/index.ts";
 import { firmaAktiv, firmenGlobal, jeFirma } from "../../firmen/kontext.ts";
-import { currentTokenOwners } from "../../token-responsibility.ts";
-import { EREIGNIS_ARTEN, WEBHOOK_EREIGNISSE, type WebhookEreignis } from "./arten.ts";
+import { aenderungenMelden } from "./aenderungen.ts";
+import { EREIGNIS_ARTEN, type EreignisArt, WEBHOOK_EREIGNISSE, type WebhookEreignis } from "./arten.ts";
 import { signatur } from "./signatur.ts";
+import { keineAntwort, wiederErreichbar } from "./stoerung.ts";
+import { eigenerWiderruf, eingeschaltet, habenUrl, WEBHOOK_ACTOR, zustellbar } from "./zustellbar.ts";
 import { hostOf, zielAufloesen } from "./ziel.ts";
 
 /*
@@ -15,14 +16,13 @@ import { hostOf, zielAufloesen } from "./ziel.ts";
  * Mehrere App-Container auf einer Datenbank teilen sich die Arbeit: Wer eine Zeile übernimmt, setzt claimed_until.
  */
 
-export const WEBHOOK_ACTOR = "system:webhooks";
-
 /** Abstände der Wiederholungen nach der Spezifikation von Standard Webhooks, in Sekunden; danach gibt Haben auf (gut 31 h) */
 export const WIEDERHOLUNGEN = [5, 300, 1_800, 7_200, 18_000, 36_000, 50_400] as const;
 
 export const TIMEOUT_MS = 15_000;
+/** Höchstens so viele Zustellungen je Webhook und Lauf */
 const JE_LAUF = 50;
-/** So lange gehört eine übernommene Zeile einem Zusteller; länger als ein Lauf mit JE_LAUF Zeitüberschreitungen nie */
+/** So lange gehört eine übernommene Zeile einem Zusteller; länger als JE_LAUF Antworten knapp vor der Frist nie */
 const UEBERNAHME_SEKUNDEN = 60 + (JE_LAUF * TIMEOUT_MS) / 1000;
 const TAKT_MS = 15_000;
 /** Erledigte Zustellungen bleiben so lange im Protokoll */
@@ -33,37 +33,43 @@ export type Ergebnis = { ok: true; httpStatus: number } | { ok: false; httpStatu
 /** Grund mit Ursache, für den Inhaber und das Protokoll */
 export const mitDetail = (ergebnis: { error: string; detail?: string }) => (ergebnis.detail ? `${ergebnis.error} (${ergebnis.detail})` : ergebnis.error);
 
-/** Adresse dieser Haben-Instanz ohne Schrägstrich am Ende */
-export const habenUrl = () => env().BETTER_AUTH_URL.replace(/\/$/, "");
-
 /** Nutzlast nach Standard Webhooks: Art, Zeitpunkt und das Objekt nur mit Kennung und Adresse in der REST-API */
 export function nutzlast(type: WebhookEreignis, objectId: string, occurredAt: Date): string {
-  const url = `${habenUrl()}/api/v1/${WEBHOOK_EREIGNISSE[type].pfad}/${objectId}`;
+  const { pfad, anhang = "", ohneId }: EreignisArt = WEBHOOK_EREIGNISSE[type];
+  const url = `${habenUrl()}/api/v1/${pfad}${ohneId ? "" : `/${objectId}`}${anhang}`;
   return JSON.stringify({ type, timestamp: occurredAt.toISOString(), data: { id: objectId, url } });
 }
+
+const ZEITUEBERSCHREITUNG = "Zeitüberschreitung";
 
 /** Fehlschlag ohne Antwort: Frist abgelaufen oder keine Verbindung (auch: Name löst nicht auf) */
 function nichtGesendet(fehler: unknown): Ergebnis {
   if (fehler instanceof Error && fehler.name === "TimeoutError")
-    return { ok: false, httpStatus: null, error: "Zeitüberschreitung", detail: `keine Antwort nach ${TIMEOUT_MS / 1000} Sekunden` };
+    return { ok: false, httpStatus: null, error: ZEITUEBERSCHREITUNG, detail: `keine Antwort nach ${TIMEOUT_MS / 1000} Sekunden` };
   const ursache = fehler instanceof Error && fehler.cause instanceof Error ? fehler.cause.message : fehler instanceof Error ? fehler.message : String(fehler);
   return { ok: false, httpStatus: null, error: "Nicht erreichbar", detail: ursache.slice(0, 200) };
+}
+
+export interface Empfaenger {
+  url: string;
+  secret: string;
+  /** Darf ins eigene Netz und auf diesen Rechner senden (ziel.ts) */
+  eigenesNetz: boolean;
 }
 
 /**
  * Sendet an die geprüfte Adresse des Hosts (ziel.ts), mit dem Namen im Host-Header und bei HTTPS für das Zertifikat. Der
  * Grund eines Fehlschlags ist grob (`error`), für die REST-API; `detail` nennt die Ursache nur dem Inhaber und im Protokoll.
  */
-export async function senden(url: string, secret: string, eventId: string, body: string): Promise<Ergebnis> {
+export async function senden({ url, secret, eigenesNetz }: Empfaenger, eventId: string, body: string): Promise<Ergebnis> {
   const ziel = new URL(url);
   const host = hostOf(ziel);
   // Eine Frist für Auflösung und alle Adressen: Sonst läuft die Übernahme (UEBERNAHME_SEKUNDEN) ab, und ein zweiter Zusteller sendet doppelt
   const frist = AbortSignal.timeout(TIMEOUT_MS);
   const abgelaufen = new Promise<never>((_, reject) => frist.addEventListener("abort", () => reject(frist.reason), { once: true }));
-  const aufgeloest = await Promise.race([zielAufloesen(host), abgelaufen]).catch((error: unknown) => ({ fehler: error }));
+  const aufgeloest = await Promise.race([zielAufloesen(host, eigenesNetz), abgelaufen]).catch((error: unknown) => ({ fehler: error }));
   if ("fehler" in aufgeloest) return nichtGesendet(aufgeloest.fehler);
-  if ("gesperrt" in aufgeloest)
-    return { ok: false, httpStatus: null, error: "Gesperrte Adresse", detail: `${aufgeloest.gesperrt} ist Link-Local oder unbestimmt` };
+  if ("gesperrt" in aufgeloest) return { ok: false, httpStatus: null, error: "Gesperrte Adresse", detail: `${aufgeloest.gesperrt} ${aufgeloest.grund}` };
   const zeitstempel = Math.floor(Date.now() / 1000);
   // let: Adressen der Reihe nach wie die Auflösung, etwa ::1 vor 127.0.0.1; die nächste nur, wenn keine Verbindung zustande kam
   let response: unknown = new Error("Der Name löst auf keine Adresse auf");
@@ -102,29 +108,14 @@ export async function senden(url: string, secret: string, eventId: string, body:
   return { ok: false, httpStatus: response.status, error: `HTTP ${response.status}` };
 }
 
-/**
- * Wann ein Webhook Zustellungen bekommt; geprüft beim Vormerken, beim Übernehmen und vor jedem Senden, denn zwischen
- * Vormerken und Senden kann der Zugang für die API ausgehen, das Token ungültig werden oder der Webhook pausieren (auch
- * durch 410 im selben Lauf). Ein über die API angelegter Webhook gilt nur, solange die API sein Token annimmt: dieselben
- * Bedingungen wie authenticateMcp in mcp/tokens.ts, auch der aktuelle Verantwortliche.
- */
-export async function zustellbar(q: Pick<Tx, "select">) {
-  const inhaber = [...(await currentTokenOwners(q))];
-  return sql`webhooks.enabled and webhooks.haben_url = ${habenUrl()}
-  and exists (select 1 from company c where c.id = 1 and c.mcp_enabled)
-  and (webhooks.token_id is null or exists (
-    select 1 from mcp_tokens t where t.id = webhooks.token_id and t.revoked_at is null and t.disabled_at is null
-      and t.expires_at > now() and (t.access_expires_at is null or t.access_expires_at > now())
-      and t.responsible_id = any(${sql.param(inhaber)}::text[])))`;
-}
-
 type Faellig = { id: string; webhookId: string; eventId: string; type: string; objectId: string; occurredAt: Date; attempts: number };
 
 /**
  * Übernimmt fällige Zustellungen aktiver Webhooks außer `belegt`; SKIP LOCKED und claimed_until halten andere Zusteller
- * fern. Nur Arten, die diese Version kennt: Bei einem Update mit mehreren Containern kann ein neuerer schon neue melden.
+ * fern. Je Webhook höchstens JE_LAUF, damit der Rückstau des einen die anderen nicht verdrängt. Nur Arten, die diese Version
+ * kennt: Bei einem Update mit mehreren Containern kann ein neuerer schon neue melden.
  */
-async function uebernehmen(bedingung: SQL, belegt: string[]): Promise<Faellig[]> {
+async function uebernehmen(belegt: string[]): Promise<Faellig[]> {
   const rows = await db.execute<{
     id: string;
     webhook_id: string;
@@ -134,15 +125,20 @@ async function uebernehmen(bedingung: SQL, belegt: string[]): Promise<Faellig[]>
     occurred_at: string;
     attempts: number;
   }>(sql`
-    update webhook_deliveries d set claimed_until = now() + make_interval(secs => ${UEBERNAHME_SEKUNDEN})
-    where d.id in (
-      select d2.id from webhook_deliveries d2 join webhooks on webhooks.id = d2.webhook_id
-      where d2.status = 'offen' and ${bedingung} and d2.next_attempt_at <= now() and (d2.claimed_until is null or d2.claimed_until < now())
-        and d2.type = any(${sql.param(EREIGNIS_ARTEN)}::text[]) and d2.webhook_id <> all(${sql.param(belegt)}::uuid[])
-      order by d2.occurred_at
-      limit ${JE_LAUF}
-      for update of d2 skip locked
+    with faellig as materialized (
+      select z.id from webhooks cross join lateral (
+        select d2.id from webhook_deliveries d2
+        where d2.webhook_id = webhooks.id and d2.status = 'offen' and d2.next_attempt_at <= now() and (d2.claimed_until is null or d2.claimed_until < now())
+          and d2.type = any(${sql.param(EREIGNIS_ARTEN)}::text[])
+          and (${await zustellbar(db, sql`d2.type`)} or (d2.type = 'token.widerrufen' and d2.object_id = webhooks.token_id and ${eingeschaltet()}))
+        order by d2.occurred_at
+        limit ${JE_LAUF}
+        for update of d2 skip locked
+      ) z
+      where webhooks.id <> all(${sql.param(belegt)}::uuid[])
     )
+    update webhook_deliveries d set claimed_until = now() + make_interval(secs => ${UEBERNAHME_SEKUNDEN})
+    from faellig where d.id = faellig.id
     returning d.id, d.webhook_id, d.event_id, d.type, d.object_id, d.occurred_at, d.attempts`);
   return rows.map((r) => ({
     id: r.id,
@@ -189,12 +185,13 @@ async function ergebnisSpeichern(zeile: Faellig, ergebnis: Ergebnis): Promise<vo
   });
 }
 
-async function webhookLaden(id: string, bedingung: SQL) {
+async function webhookLaden(id: string, bedingung: SQL | undefined): Promise<Empfaenger | null> {
+  const w = schema.webhooks;
   const [webhook] = await db
-    .select({ url: schema.webhooks.url, ciphertext: schema.webhooks.ciphertext })
-    .from(schema.webhooks)
-    .where(and(eq(schema.webhooks.id, id), bedingung));
-  return webhook ? { url: webhook.url, secret: decrypt(webhook.ciphertext).toString("utf8") } : null;
+    .select({ url: w.url, ciphertext: w.ciphertext, eigenesNetz: w.eigenesNetz })
+    .from(w)
+    .where(and(eq(w.id, id), bedingung));
+  return webhook ? { url: webhook.url, secret: decrypt(webhook.ciphertext).toString("utf8"), eigenesNetz: webhook.eigenesNetz } : null;
 }
 
 export interface ZustellErgebnis {
@@ -202,19 +199,34 @@ export interface ZustellErgebnis {
   fehler: number;
 }
 
+/** Gibt übernommene Zeilen zurück; der nächste Lauf nimmt sie wieder */
+const freigeben = (ids: string[]) =>
+  ids.length === 0 ? undefined : db.update(schema.webhookDeliveries).set({ claimedUntil: null }).where(inArray(schema.webhookDeliveries.id, ids));
+
 async function zustellenAn(zeilen: Faellig[], ergebnis: ZustellErgebnis): Promise<void> {
-  for (const zeile of zeilen) {
+  for (const [i, zeile] of zeilen.entries()) {
     // Vor jedem Senden neu geprüft, auch der Verantwortliche des Tokens: Er kann mitten im Lauf seine Rolle verlieren
-    const webhook = await webhookLaden(zeile.webhookId, await zustellbar(db));
+    const webhook = await webhookLaden(
+      zeile.webhookId,
+      or(await zustellbar(db, sql`${zeile.type}::text`), zeile.type === "token.widerrufen" ? eigenerWiderruf(zeile.objectId) : undefined),
+    );
     // Inzwischen nicht mehr zustellbar: Die Zeile bleibt offen für später; ist der Webhook gelöscht, ist sie es auch
     if (!webhook) {
-      await db.update(schema.webhookDeliveries).set({ claimedUntil: null }).where(eq(schema.webhookDeliveries.id, zeile.id));
+      await freigeben([zeile.id]);
       continue;
     }
-    const gesendet = await senden(webhook.url, webhook.secret, zeile.eventId, nutzlast(zeile.type as WebhookEreignis, zeile.objectId, zeile.occurredAt));
+    const gesendet = await senden(webhook, zeile.eventId, nutzlast(zeile.type as WebhookEreignis, zeile.objectId, zeile.occurredAt));
     await ergebnisSpeichern(zeile, gesendet);
     if (gesendet.ok) ergebnis.zugestellt++;
     else ergebnis.fehler++;
+    if (gesendet.ok || gesendet.error !== ZEITUEBERSCHREITUNG) {
+      await wiederErreichbar(zeile.webhookId);
+      continue;
+    }
+    // Wer einmal nicht antwortet, tut es gleich darauf auch nicht: Der Rest wartet auf den nächsten Lauf
+    await keineAntwort(zeile.webhookId);
+    await freigeben(zeilen.slice(i + 1).map(({ id }) => id));
+    return;
   }
 }
 
@@ -227,14 +239,18 @@ const belegt = jeFirma(() => new Set<string>());
  */
 const lauf = jeFirma((): { uebernahme: Promise<unknown>; anstoss: ReturnType<typeof setTimeout> | null } => ({ uebernahme: Promise.resolve(), anstoss: null }));
 
+/** Was Trigger vorgemerkt haben, zuerst: Sonst käme ein angenommenes Angebot vor dem, dass es angelegt ist */
+const vorgemerkteMelden = () => aenderungenMelden().catch((error: unknown) => console.error("Webhooks: Änderungen", error));
+
 /**
  * Stellt fällige Zustellungen zu: je Webhook der Reihe nach, die Webhooks nebeneinander. Läuft schon ein Lauf, nimmt
  * dieser die übrigen Webhooks; ein langsamer Empfänger hält so weder die anderen im selben Lauf auf noch neue Ereignisse.
  */
 export async function zustellen(): Promise<ZustellErgebnis> {
   const naechste = lauf.uebernahme.then(async () => {
+    await vorgemerkteMelden();
     // RETURNING liefert in beliebiger Reihenfolge; ein Empfänger bekommt seine Ereignisse in der Reihenfolge, in der sie geschahen
-    const faellig = (await uebernehmen(await zustellbar(db), [...belegt])).sort((a, b) => a.occurredAt.getTime() - b.occurredAt.getTime());
+    const faellig = (await uebernehmen([...belegt])).sort((a, b) => a.occurredAt.getTime() - b.occurredAt.getTime());
     const jeWebhook = new Map<string, Faellig[]>();
     for (const zeile of faellig) jeWebhook.set(zeile.webhookId, [...(jeWebhook.get(zeile.webhookId) ?? []), zeile]);
     for (const id of jeWebhook.keys()) belegt.add(id);
@@ -291,6 +307,7 @@ export async function aufraeumen(): Promise<number> {
 /**
  * Startet den Takt des Zustellers; mehrfaches Starten richtet nur einen Timer ein. `abgleich` läuft vor jedem Lauf und
  * meldet Ereignisse, die sich aus keiner einzelnen Aktion ergeben (rechnung.bezahlt, rechnung.zahlung, beleg.bezahlt); er liegt in einem Modul darüber.
+ * Auf das Senden wartet der Takt nicht: Ein Empfänger, der nie antwortet, hielte sonst auch das Melden auf.
  */
 export function zustellerStarten(abgleich?: () => Promise<unknown>): void {
   const state = firmenGlobal() as { __habenWebhooks?: boolean };
@@ -299,7 +316,7 @@ export function zustellerStarten(abgleich?: () => Promise<unknown>): void {
   const takt = async () => {
     // Ein Fehler im Abgleich hält die übrigen Zustellungen nicht auf
     await abgleich?.().catch((error: unknown) => console.error("Webhooks: Abgleich", error));
-    await zustellen();
+    void zustellen().catch((error: unknown) => console.error("Webhooks", error));
   };
   // let: Ein langsamer Takt (erster Abgleich, langsame Datenbank) lässt die nächsten aus, statt dass sie sich stapeln
   let laeuft = false;

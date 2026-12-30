@@ -1,5 +1,6 @@
 import type { Cents } from "./money.ts";
-import { compactIban, isValidBic, isValidIban, SEPA_ID_PATTERN, sepaText } from "./sepa-text.ts";
+import { sepaZielProblem } from "./sepa-raum.ts";
+import { compactIban, isEwrIban, isValidBic, isValidIban, SEPA_ID_PATTERN, sepaText } from "./sepa-text.ts";
 
 /**
  * SEPA-Überweisung als pain.001.001.09 nach Anlage 3 des DFÜ-Abkommens der Deutschen Kreditwirtschaft, Version 3.9
@@ -23,6 +24,14 @@ export interface SepaAccount {
   bic?: string;
 }
 
+/** Anschrift des Auftraggebers in der hybriden Form (Ort und Land als Feld, Straße als Zeile); eine freie Anschrift gilt seit dem 22.11.2026 nicht mehr (SCT Rulebook 2025, AT-P005) */
+export interface SepaAddress {
+  strasse: string;
+  plz: string;
+  ort: string;
+  land: string;
+}
+
 export interface SepaTransaction {
   /** Kennung, die die Bank bis zum Empfänger weiterreicht und die im Kontoauszug wieder auftaucht */
   endToEndId: string;
@@ -30,6 +39,8 @@ export interface SepaTransaction {
   creditor: SepaAccount;
   /** Unstrukturierter Verwendungszweck */
   remittance: string;
+  /** Eigenes Ausführungsdatum; ohne gilt das des Auftrags */
+  executionDate?: string | undefined;
 }
 
 export interface SepaTransferOrder {
@@ -39,8 +50,13 @@ export interface SepaTransferOrder {
   createdAt: string;
   /** Gewünschtes Ausführungsdatum (JJJJ-MM-TT) */
   executionDate: string;
-  debtor: SepaAccount;
+  /** Die Anschrift braucht nur eine Zahlung in ein SEPA-Land außerhalb des EWR (sepa-raum.ts) */
+  debtor: SepaAccount & { address?: SepaAddress | undefined };
   transactions: SepaTransaction[];
+  /** true: eine Sammelbuchung auf dem Konto, null: ohne Angabe (Einzelauftrag über FinTS), sonst jede Überweisung einzeln */
+  batchBooking?: boolean | null | undefined;
+  /** Echtzeitüberweisung */
+  instant?: boolean | undefined;
 }
 
 export type Pain001Result = { ok: true; xml: string; numberOfTransactions: number; controlSum: Cents } | { ok: false; problems: string[] };
@@ -75,6 +91,9 @@ export function sepaTransferProblems(order: SepaTransferOrder): string[] {
   const seen = new Set<string>();
   for (const tx of order.transactions) {
     const who = sepaText(tx.creditor.name, NAME_LENGTH) || "Empfänger";
+    if (tx.executionDate !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(tx.executionDate)) problems.push(`${who}: Ausführungsdatum fehlt`);
+    const zielland = sepaZielProblem(tx.creditor, order.debtor.address);
+    if (zielland) problems.push(`${who}: ${zielland}`);
     if (!SEPA_ID_PATTERN.test(tx.endToEndId)) problems.push(`${who}: Referenz ${tx.endToEndId} passt nicht zum Schema`);
     if (seen.has(tx.endToEndId)) problems.push(`${who}: Referenz ${tx.endToEndId} kommt doppelt vor`);
     seen.add(tx.endToEndId);
@@ -106,20 +125,64 @@ function transactionXml(tx: SepaTransaction): string {
   ].join("");
 }
 
+const addressXml = (address: SepaAddress) =>
+  [
+    "<PstlAdr>",
+    address.plz.trim() ? el("PstCd", sepaText(address.plz, 16)) : "",
+    el("TwnNm", sepaText(address.ort, 35)),
+    el("Ctry", address.land.trim().toUpperCase()),
+    address.strasse.trim() ? el("AdrLine", sepaText(address.strasse, 70)) : "",
+    "</PstlAdr>",
+  ].join("");
+
+/** Transaktionen nach Ausführungsdatum, das früheste zuerst: Ein Zahlungsauftrag (PmtInf) hat genau eines */
+function nachDatum(order: SepaTransferOrder): [string, SepaTransaction[]][] {
+  const gruppen = new Map<string, SepaTransaction[]>();
+  for (const tx of order.transactions) {
+    const datum = tx.executionDate ?? order.executionDate;
+    gruppen.set(datum, [...(gruppen.get(datum) ?? []), tx]);
+  }
+  return [...gruppen].sort(([a], [b]) => a.localeCompare(b));
+}
+
+const summe = (transactions: readonly SepaTransaction[]): Cents => transactions.reduce((sum, tx) => sum + tx.amount, 0);
+
+/** Der erste Zahlungsauftrag behält die Kennung des Auftrags, weitere bekommen eine Nummer dahinter */
+const paymentInfoIdFor = (id: string, index: number) => (index === 0 ? id : `${id.slice(0, 31)}.${index + 1}`);
+
+function paymentInfoXml(order: SepaTransferOrder, [datum, transactions]: [string, SepaTransaction[]], index: number): string[] {
+  const { debtor } = order;
+  const bic = debtor.bic?.replace(/\s+/g, "").toUpperCase();
+  const mitAnschrift = debtor.address && transactions.some((tx) => !isEwrIban(tx.creditor.iban));
+  return [
+    "<PmtInf>",
+    el("PmtInfId", paymentInfoIdFor(order.paymentInfoId, index)),
+    el("PmtMtd", "TRF"),
+    ...(order.batchBooking === null ? [] : [el("BtchBookg", String(order.batchBooking ?? false))]),
+    el("NbOfTxs", String(transactions.length)),
+    el("CtrlSum", sepaAmount(summe(transactions))),
+    `<PmtTpInf><SvcLvl><Cd>SEPA</Cd></SvcLvl>${order.instant ? "<LclInstrm><Cd>INST</Cd></LclInstrm>" : ""}</PmtTpInf>`,
+    `<ReqdExctnDt>${el("Dt", datum)}</ReqdExctnDt>`,
+    `<Dbtr>${el("Nm", sepaText(debtor.name, NAME_LENGTH))}${mitAnschrift ? addressXml(debtor.address!) : ""}</Dbtr>`,
+    `<DbtrAcct><Id>${el("IBAN", compactIban(debtor.iban))}</Id></DbtrAcct>`,
+    // Ohne BIC verlangt das Schema der DK die Angabe NOTPROVIDED
+    `<DbtrAgt>${bic ? agent(bic) : "<FinInstnId><Othr><Id>NOTPROVIDED</Id></Othr></FinInstnId>"}</DbtrAgt>`,
+    el("ChrgBr", "SLEV"),
+    ...transactions.map(transactionXml),
+    "</PmtInf>",
+  ];
+}
+
 /**
- * pain.001.001.09 mit einem Zahlungsauftrag (PmtInf) und einer Transaktion je Empfänger. BtchBookg=false: Die Bank bucht
- * jede Überweisung einzeln ab, damit der Bankabgleich jede Abbuchung ihrem Beleg zuordnen kann. NbOfTxs und CtrlSum
- * stehen in Kopf und Auftrag und werden aus den Transaktionen gezählt.
+ * pain.001.001.09 mit einem Zahlungsauftrag (PmtInf) je Ausführungsdatum und einer Transaktion je Empfänger. BtchBookg=false:
+ * Die Bank bucht jede Überweisung einzeln ab, damit der Bankabgleich jede Abbuchung ihrem Beleg zuordnen kann. NbOfTxs und
+ * CtrlSum stehen in Kopf und Auftrag und werden aus den Transaktionen gezählt.
  */
 export function pain001(order: SepaTransferOrder): Pain001Result {
   const problems = sepaTransferProblems(order);
   if (problems.length > 0) return { ok: false, problems };
   const numberOfTransactions = order.transactions.length;
-  const controlSum = order.transactions.reduce((sum, tx) => sum + tx.amount, 0);
-  const count = String(numberOfTransactions);
-  const sum = sepaAmount(controlSum);
-  const debtorName = sepaText(order.debtor.name, NAME_LENGTH);
-  const debtorBic = order.debtor.bic?.replace(/\s+/g, "").toUpperCase();
+  const controlSum = summe(order.transactions);
   const xml = [
     '<?xml version="1.0" encoding="UTF-8"?>',
     `<Document xmlns="${PAIN_001_NAMESPACE}">`,
@@ -127,25 +190,11 @@ export function pain001(order: SepaTransferOrder): Pain001Result {
     "<GrpHdr>",
     el("MsgId", order.messageId),
     el("CreDtTm", order.createdAt),
-    el("NbOfTxs", count),
-    el("CtrlSum", sum),
-    `<InitgPty>${el("Nm", debtorName)}</InitgPty>`,
+    el("NbOfTxs", String(numberOfTransactions)),
+    el("CtrlSum", sepaAmount(controlSum)),
+    `<InitgPty>${el("Nm", sepaText(order.debtor.name, NAME_LENGTH))}</InitgPty>`,
     "</GrpHdr>",
-    "<PmtInf>",
-    el("PmtInfId", order.paymentInfoId),
-    el("PmtMtd", "TRF"),
-    el("BtchBookg", "false"),
-    el("NbOfTxs", count),
-    el("CtrlSum", sum),
-    "<PmtTpInf><SvcLvl><Cd>SEPA</Cd></SvcLvl></PmtTpInf>",
-    `<ReqdExctnDt>${el("Dt", order.executionDate)}</ReqdExctnDt>`,
-    `<Dbtr>${el("Nm", debtorName)}</Dbtr>`,
-    `<DbtrAcct><Id>${el("IBAN", compactIban(order.debtor.iban))}</Id></DbtrAcct>`,
-    // Ohne BIC verlangt das Schema der DK die Angabe NOTPROVIDED
-    `<DbtrAgt>${debtorBic ? agent(debtorBic) : "<FinInstnId><Othr><Id>NOTPROVIDED</Id></Othr></FinInstnId>"}</DbtrAgt>`,
-    el("ChrgBr", "SLEV"),
-    ...order.transactions.map(transactionXml),
-    "</PmtInf>",
+    ...nachDatum(order).flatMap((gruppe, index) => paymentInfoXml(order, gruppe, index)),
     "</CstmrCdtTrfInitn>",
     "</Document>",
     "",

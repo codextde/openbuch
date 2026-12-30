@@ -16,6 +16,7 @@ import { STANDARD_SORTIERUNG, umsatzReihenfolge, type UmsatzSortierung } from ".
 import { bankTransactionMatch, type UmsatzSpalten } from "./search.ts";
 import { automatischZugeordnetSql } from "./auto-zuordnung-kennzeichen.ts";
 import { ausblendgrundSql } from "./ausgeblendet-lesen.ts";
+import { nurSichtbareUmsaetze } from "./openbuch/lohn-umsaetze.ts";
 import { nichtPrivat, privat } from "./privat-kennzeichnung.ts";
 
 export type TransactionFilter = "offen" | "zugeordnet" | "automatisch" | "ausgeblendet" | "alle";
@@ -32,6 +33,8 @@ export type UmsatzSucheFelder = {
   dublette?: boolean | undefined;
   /** Nur Umsätze, die auf keinem nicht stornierten Kontoauszug stehen (#2546) */
   ohneAuszug?: boolean | undefined;
+  /** Nur, was ein Token sehen darf: ohne das Recht für Lohn ohne Überweisungen an Mitarbeiter */
+  fuerToken?: boolean | undefined;
 };
 
 export const UMSATZ_LISTENLIMIT = 500;
@@ -50,7 +53,7 @@ const automatischSql = () => sql<boolean>`exists (
  * Zahl der offenen Umsätze eines Kontos, Zeile für Zeile wie `listTransactions` mit „offen“. `openCount` aus
  * `listAccounts` zählt beim Zahlungsdienstleister Zahlung und Gebühr als eine Zeile und passt deshalb nicht zum Blättern.
  */
-export const countOpenTransactions = (accountId: string): Promise<number> => zaehleUmsaetze(bedingungen(accountId, "offen", ""));
+export const countOpenTransactions = (accountId: string, suche: UmsatzSuche = ""): Promise<number> => zaehleUmsaetze(bedingungen(accountId, "offen", suche));
 
 export async function zaehleUmsaetze(conditions: SQL[], q: Tx | typeof db = db): Promise<number> {
   const [row] = await q
@@ -67,7 +70,7 @@ function bedingungen(accountIds: string | readonly string[], filter: Transaction
 
 /** Filter und Suche der Umsatzliste, ohne das Konto */
 export function umsatzFilter(filter: TransactionFilter, suche: UmsatzSuche): SQL[] {
-  const { dublette, ohneAuszug } = suchfelder(suche);
+  const { dublette, ohneAuszug, fuerToken } = suchfelder(suche);
   const conditions: SQL[] = [];
   if (filter === "offen") conditions.push(...offen());
   if (filter === "zugeordnet") conditions.push(sql`${openAmountSql} = 0`);
@@ -75,6 +78,7 @@ export function umsatzFilter(filter: TransactionFilter, suche: UmsatzSuche): SQL
   if (filter === "ausgeblendet") conditions.push(bankAusgeblendetSql);
   if (dublette) conditions.push(bankDuplicatePendingSql);
   if (ohneAuszug) conditions.push(bankOhneAuszugSql);
+  if (fuerToken) conditions.push(...nurSichtbareUmsaetze());
   return [...conditions, ...feldFilter(suche, schema.bankTransactions)];
 }
 

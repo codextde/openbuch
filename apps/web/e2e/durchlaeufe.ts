@@ -191,6 +191,12 @@ export const DURCHLAEUFE = {
   "rechnungen-mahnung": 134,
   // IBAN aus der E-Rechnung, Überweisungen und Sammelrechnung aus belege-steuern-bank getrennt, damit beide unter 240 s bleiben (e2e/dauern.ts)
   "belege-steuern-ueberweisungen": 135,
+  // OpenBuch: Überweisungen vorbereiten, erzeugen, als Vorlage speichern
+  ueberweisungen: 151,
+  // OpenBuch: Umsatzsteuer überweisen, Änderungen nach der Voranmeldung und falscher Zeitraum
+  "ueberweisungen-steuern": 152,
+  // OpenBuch: Überweisung über FinTS an die nachgebaute Bank senden
+  "ueberweisungen-senden": 153,
   // Kundenportal: Einstellungen gelten für alle Belege der Firma, deshalb eigene Firma
   kundenportal: 136,
   // Mehrere Firmen in einer Installation: Ab der zweiten haben alle Adressen einen Anfang, und es entstehen weitere Datenbanken
@@ -333,6 +339,7 @@ export const MIT_DATEN_DATEIEN = [
   "nav-einfahrbar.spec.ts",
   "offene-posten.spec.ts",
   "openbuch-belege.spec.ts",
+  "openbuch-zugaenge.spec.ts",
   "planung.spec.ts",
   "planungen.spec.ts",
   "platzhalter.spec.ts",
@@ -428,6 +435,9 @@ export const ENABLE_BANKING_PORT = PORT + 9;
 
 /** Nachgebaute FinTS-Bank in fints-abruf.spec.ts (@haben/import/fints-testbank) */
 export const FINTS_BANK_PORT = PORT + 31;
+
+/** Nachgebaute FinTS-Bank in ueberweisungen-senden.spec.ts */
+export const FINTS_SENDEN_PORT = PORT + 154;
 
 /** Nachgebaute Etsy-API mit Anmeldung in etsy-abruf.spec.ts (ETSY_API_URL, ETSY_TOKEN_URL, ETSY_AUTH_URL) */
 export const ETSY_PORT = PORT + 33;

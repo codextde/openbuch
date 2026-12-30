@@ -68,6 +68,8 @@ describe("Hinweis nach nachträglicher Vorauszahlungszuordnung", () => {
       figures: { ...zero, revenue: [], inputTax: [], reverseCharge: [], igErwerb: [], kleinunternehmerUmsaetze: [] },
       filings: [],
       submissions: [],
+      freieQuellen: {},
+      ueberweisen: [],
       recent: [],
       posten: [],
       dueDate: "2026-01-12",

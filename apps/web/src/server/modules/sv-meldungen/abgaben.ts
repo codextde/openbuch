@@ -1,7 +1,17 @@
-import { bankarbeitstagVor, type Cents, datumText, kalenderjahr, lstaKey, type LstaZeitraum, lstaZeitraumAm, monatsname } from "@haben/core";
+import {
+  bankarbeitstagVor,
+  type Cents,
+  datumText,
+  kalenderjahr,
+  lstaKey,
+  type LstaZeitraum,
+  lstaZeitraumAm,
+  monatsname,
+  type SepaTransaction,
+} from "@haben/core";
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
-import { db, schema } from "../../db/index.ts";
+import { db, schema, type Tx } from "../../db/index.ts";
 import { sepaAbgaben } from "../../db/openbuch/lohn-zahlungen.ts";
 import { auftraggeber, BankError, ibanProblem, newId, schreibeUeberweisungsdatei } from "../bank/index.ts";
 import { type LstaOverview, listKassen, loadLohnbetrieb, lohnsteuerFirma, lstaOverview, turnusDesJahres } from "../lohn/index.ts";
@@ -169,8 +179,14 @@ export const abgabenTransferSchema = z.object({
     .refine((g) => new Set(g).size === g.length, "Ein Betrag ist doppelt ausgewählt"),
 });
 
-/** Erzeugt die pain.001-Datei für die gewählten Beträge und hält sie fest */
-export async function createAbgabenTransfer(actor: string, input: z.input<typeof abgabenTransferSchema>, heute: string, now = new Date()) {
+/** Erzeugt die pain.001-Datei für die gewählten Beträge und hält sie fest; `vorher` prüft in der schreibenden Transaktion */
+export async function createAbgabenTransfer(
+  actor: string,
+  input: z.input<typeof abgabenTransferSchema>,
+  heute: string,
+  now = new Date(),
+  vorher?: (tx: Tx, geplant: readonly { transaction: SepaTransaction }[]) => Promise<void>,
+) {
   const { bankAccountId, executionDate, year, month, gegenstaende } = abgabenTransferSchema.parse(input);
   const auftrag = await auftraggeber(bankAccountId, executionDate, now);
   const abgaben = new Map((await lohnAbgaben(year, month, heute)).map((a) => [a.gegenstand, a]));
@@ -205,6 +221,7 @@ export async function createAbgabenTransfer(actor: string, input: z.input<typeof
           remittance: t.remittance,
         })),
       ),
+    vorher && ((tx) => vorher(tx, positionen)),
   );
   return { ...datei, summe: summe(positionen.map((p) => p.transaction.amount)) };
 }

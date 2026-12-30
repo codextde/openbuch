@@ -76,6 +76,8 @@ function seite(overrides: Record<string, unknown> = {}) {
     },
     filings: [],
     submissions: [],
+    freieQuellen: {},
+    ueberweisen: [],
     recent: [],
     posten: [],
     dueDate: "2026-11-10",

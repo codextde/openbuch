@@ -217,9 +217,12 @@ describe.skipIf(!testDatabaseUrl)("Kontakte löschen (Postgres, #3830)", () => {
       "contact_tags.contact_id",
       "openbuch_kontaktangaben.id",
       "openbuch_kontakt_aliase.contact_id",
+      "openbuch_kontakt_vorschlaege.contact_id",
       "openbuch_lieferanten_erkennung.contact_id",
     ];
-    expect([...geprueft, ...mitgeloescht].sort()).toEqual(rows.map((row) => `${row.tabelle}.${row.spalte}`).sort());
+    // Die Überweisung nennt Empfänger und IBAN selbst; mit dem Kontakt fällt nur der Verweis weg (on delete set null)
+    const verweisFaelltWeg = ["openbuch_ueberweisungen.contact_id", "openbuch_ueberweisungsvorlagen.contact_id"];
+    expect([...geprueft, ...mitgeloescht, ...verweisFaelltWeg].sort()).toEqual(rows.map((row) => `${row.tabelle}.${row.spalte}`).sort());
   });
 
   it("wartet auf einen Entwurf, der den Kontakt gerade wählt, und lehnt dann ab", async () => {

@@ -1,15 +1,16 @@
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
-import { formatDate, formatDateTime } from "../lib/format.ts";
+import { formatDateTime } from "../lib/format.ts";
 import { useAction } from "../lib/use-action.ts";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
 import { NoticeBanner } from "./NoticeBanner.tsx";
 import { createMcpTokenFn, reactivateMcpTokenFn, revokeMcpTokenFn, setMcpEnabledFn, type getMcpSettings } from "../server/functions/mcp.ts";
 import { Field } from "./Field.tsx";
-import { rechteZeile } from "./mcp-token-rechte.ts";
 import { TokenAnlegen, type NeuesTokenEingabe } from "./McpTokenAnlegen.tsx";
-import { Status, type StatusLook } from "./Status.tsx";
+import { AppsCard } from "./AppsCard.tsx";
+import { type Token, TokenZeile } from "./McpTokenZeile.tsx";
+import { type NeuesTokenAnzeige, TokenErneuern } from "./TokenErneuern.tsx";
 import { NewTabLink } from "./NewTabLink.tsx";
 import { firmenPfad } from "../openbuch/firmen/pfad.ts";
 
@@ -19,14 +20,6 @@ export const MCP_DOCS = "https://haben.app/ki-assistenten.html";
 export const API_DOCS = "https://haben.app/api.html";
 const ADRESSBUCH_DOCS = "https://haben.app/adressbuch.html#adressbuch-am-handy";
 
-const STATUS: Record<"aktiv" | "abgelaufen" | "widerrufen" | "deaktiviert" | "unbestaetigt", StatusLook> = {
-  aktiv: { text: "Aktiv", tone: "ok" },
-  abgelaufen: { text: "Abgelaufen", tone: "warn" },
-  widerrufen: { text: "Widerrufen" },
-  deaktiviert: { text: "Deaktiviert", tone: "warn" },
-  unbestaetigt: { text: "Unbestätigt", tone: "warn", emphasis: "notice" },
-};
-
 /** Einstellungen → KI-Assistenten und API: Zugang ein- und ausschalten, API-Tokens mit Rechten und Protokoll */
 export function McpCard({ data }: { data: Data }) {
   const router = useRouter();
@@ -35,11 +28,12 @@ export function McpCard({ data }: { data: Data }) {
   const revoke = useServerFn(revokeMcpTokenFn);
   const reactivate = useServerFn(reactivateMcpTokenFn);
   const [takingOver, setTakingOver] = useState<Data["tokens"][number] | null>(null);
-  const { busy: kartenAktion, notice, run } = useAction();
+  const [erneuern, setErneuern] = useState<{ token: Token; art: "verlaengern" | "kopieren" } | null>(null);
+  const { busy: kartenAktion, notice, setNotice, run } = useAction();
   // Eigene Meldung am Formular: Die der Karte steht weit darüber
   const anlegen = useAction();
   const busy = kartenAktion || anlegen.busy;
-  const [created, setCreated] = useState<{ name: string; token: string; scopes: string[] } | null>(null);
+  const [created, setCreated] = useState<NeuesTokenAnzeige | null>(null);
   const [copied, setCopied] = useState(false);
   const [revoking, setRevoking] = useState<Data["tokens"][number] | null>(null);
   // Erst nach dem Hydrieren: der Server kennt die Adresse im Browser nicht, sonst wiche der Text ab (React #418)
@@ -128,14 +122,35 @@ export function McpCard({ data }: { data: Data }) {
             </p>
           ) : (
             data.tokens.map((token) => (
-              <TokenZeile key={token.id} token={token} busy={busy} onTakeOver={() => setTakingOver(token)} onRevoke={() => setRevoking(token)} />
+              <TokenZeile
+                key={token.id}
+                token={token}
+                busy={busy}
+                onTakeOver={() => setTakingOver(token)}
+                onRevoke={() => setRevoking(token)}
+                onErneuern={(art) => setErneuern({ token, art })}
+              />
             ))
+          )}
+          {erneuern && (
+            <TokenErneuern
+              {...erneuern}
+              onKopiert={(neu) => {
+                setCopied(false);
+                setCreated(neu);
+              }}
+              onClose={(text) => {
+                setErneuern(null);
+                if (text) setNotice({ tone: "ok", text });
+              }}
+            />
           )}
           <TokenAnlegen quellen={data.quellen} busy={busy} onCreate={onCreate} />
           <NoticeBanner notice={anlegen.notice} />
         </section>
       )}
 
+      {data.enabled && <AppsCard data={data.apps} />}
       {data.enabled && <LetzteAufrufe tools={data.tools} calls={data.calls} />}
     </>
   );
@@ -148,8 +163,8 @@ function McpIntro() {
       <p className="small muted" style={{ margin: 0, maxWidth: 760 }}>
         Mit dem Model Context Protocol fragt ein KI-Assistent wie Claude Code, Claude Desktop oder ein lokales Modell deine Buchhaltung im Gespräch ab, etwa
         „Welche Rechnungen sind überfällig?“ oder „Wie viel Umsatzsteuer zahle ich im Oktober?“. Ab Werk liest er nur. Mit dem Recht „Entwürfe“ legt er auch
-        Rechnungen und Angebote als Entwurf an, mit „Bankabruf starten“ holt er neue Umsätze. Festschreiben, Versenden, Buchen und Senden an ELSTER machst du
-        weiter selbst in Haben.
+        Rechnungen und Angebote als Entwurf an, mit „Bankabruf starten“ holt er neue Umsätze, und mit weiteren Rechten bereitet er Kontakte, Artikel, Aufträge
+        und Belege vor. Festschreiben, Versenden, Buchen und Senden an ELSTER machst du weiter selbst in Haben.
       </p>
       <p className="small muted" style={{ margin: 0, maxWidth: 760 }}>
         Über die REST-API legen eigene Werkzeuge und Automationen Kontakte und Rechnungsentwürfe an, etwa aus Bestellungen bei Etsy oder eBay, und liefern
@@ -157,7 +172,7 @@ function McpIntro() {
         mit dem Recht <span className="mono">rechnungen:festschreiben</span> schreibt bereits bezahlte Entwürfe der Quelle, die du beim Anlegen wählst, fest
         (samt Buchung) und versendet sie auf Wunsch per E-Mail, unbezahlte nur mit dem Haken dafür; eines mit <span className="mono">rechnungen:mahnen</span>{" "}
         mahnt überfällige Rechnungen dieser Quelle, ohne zu buchen; eines mit <span className="mono">lieferscheine:festschreiben</span> schreibt Lieferscheine
-        dieser Quelle fest, die zu einer Rechnung gehören; eines mit <span className="mono">belege:buchen</span> bucht Belege ohne Klick in Haben.{" "}
+        dieser Quelle fest; eines mit <span className="mono">belege:buchen</span> bucht Belege ohne Klick in Haben.{" "}
         <NewTabLink href={API_DOCS}>Anleitung zur API</NewTabLink>
       </p>
       <div className="banner banner-info" style={{ maxWidth: 760 }}>
@@ -187,7 +202,7 @@ function NeuesToken({
   copied,
   onCopy,
 }: {
-  created: { name: string; token: string; scopes: string[] };
+  created: NeuesTokenAnzeige;
   command: string;
   apiBase: string;
   server: string;
@@ -227,69 +242,6 @@ function NeuesToken({
         Wer das Token hat, kann alles, was seine Rechte erlauben. Gib es nicht weiter. Die Einrichtung steht in den Anleitungen für{" "}
         <NewTabLink href={MCP_DOCS}>KI-Assistenten</NewTabLink> und die <NewTabLink href={API_DOCS}>REST-API</NewTabLink>.
       </p>
-    </div>
-  );
-}
-
-type Token = Data["tokens"][number];
-
-/** Wofür die Quelle eines Tokens gilt, nach seinen Rechten (QUELLEN_SCOPES) */
-function quellenBelege(scopes: readonly string[]) {
-  const lieferscheine = scopes.includes("lieferscheine:festschreiben");
-  const rechnungen = scopes.includes("rechnungen:festschreiben") || scopes.includes("rechnungen:mahnen");
-  return lieferscheine ? (rechnungen ? "Rechnungen und Lieferscheine" : "Lieferscheine") : "Rechnungen";
-}
-
-/** Welche Rechnungsentwürfe das Token festschreibt; neben Lieferscheinen ausdrücklich nur zu den Rechnungen */
-function festschreibenZusatz(scopes: readonly string[], auchUnbezahlt: boolean) {
-  const auchLieferscheine = scopes.includes("lieferscheine:festschreiben");
-  if (auchUnbezahlt) return auchLieferscheine ? ", auch unbezahlte Rechnungsentwürfe" : ", auch unbezahlte Entwürfe";
-  return auchLieferscheine ? ", Rechnungen nur „Bereits bezahlt“" : ", nur „Bereits bezahlt“";
-}
-
-function TokenZeile({ token, busy, onTakeOver, onRevoke }: { token: Token; busy: boolean; onTakeOver: () => void; onRevoke: () => void }) {
-  return (
-    <div className="history-row">
-      <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-        <span style={{ fontWeight: 500 }}>
-          {token.name}{" "}
-          <Status tone={STATUS[token.status].tone} emphasis={STATUS[token.status].emphasis} inline>
-            {STATUS[token.status].text}
-          </Status>
-        </span>
-        <span className="small muted">
-          {token.oauth ? "OAuth-Verbindung" : <span className="mono">{token.prefix}…</span>} · angelegt {formatDate(token.createdAt)} ·{" "}
-          {token.status === "widerrufen" ? `widerrufen ${formatDate(token.revokedAt!)}` : `gültig bis ${formatDate(token.expiresAt)}`} ·{" "}
-          {token.lastUsedAt ? `zuletzt benutzt ${formatDateTime(token.lastUsedAt)}` : "noch nicht benutzt"}
-        </span>
-        <span className="small muted">Verantwortlich: {token.responsibleName ?? token.responsibleId ?? "Noch nicht zugeordnet"}</span>
-        {token.disabledAt && (
-          <span className="small muted">
-            Deaktiviert:{" "}
-            {token.disabledReason === "inhaberrolle-entzogen" ? "Inhaberrolle entzogen oder Zugang gesperrt" : "Verantwortung noch nicht zugeordnet"}
-          </span>
-        )}
-        {token.status === "unbestaetigt" && (
-          <span className="small muted">Gilt erst wieder, wenn der Verantwortliche sich angemeldet hat oder jemand den Token übernimmt.</span>
-        )}
-        <span className="small muted">Rechte: {rechteZeile(token.scopes)}</span>
-        {token.finalizeSource && (
-          <span className="small muted">
-            Nur für {quellenBelege(token.scopes)} der Quelle <span className="mono">{token.finalizeSource}</span>
-            {token.scopes.includes("rechnungen:festschreiben") && festschreibenZusatz(token.scopes, token.finalizeUnpaid)}
-          </span>
-        )}
-      </div>
-      {token.canTakeOver && (
-        <button type="button" className="btn" disabled={busy} onClick={onTakeOver}>
-          Übernehmen und reaktivieren
-        </button>
-      )}
-      {(token.status === "aktiv" || token.status === "deaktiviert" || token.status === "unbestaetigt") && (
-        <button type="button" className="btn btn-danger" disabled={busy} onClick={onRevoke}>
-          Widerrufen
-        </button>
-      )}
     </div>
   );
 }

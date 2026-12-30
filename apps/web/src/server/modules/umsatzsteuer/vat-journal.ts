@@ -31,7 +31,7 @@ import { zahlungenWieHeute } from "./zahlung-alte-version.ts";
 /** Kz 43 und 48 eines Teils der Buchungen */
 type SteuerfreiTeil = Record<(typeof IST_NACH_LEISTUNG)[number], Cents>;
 
-interface Buchung {
+export interface Buchung {
   id: string;
   sourceType: string;
   sourceId: string;
@@ -163,7 +163,7 @@ async function erloeseDerAusbuchungen(buchungen: readonly Buchung[], q: Db | Tx)
 }
 
 /** Die Buchungen von `start` bis vor `end` mit ihren Zeilen, Belege und Zahlungen alter Versionen mit der Bemessungsgrundlage wie heute */
-async function buchungenVonBis({ start, end }: ReturnType<typeof periodRange>, versteuerung: Versteuerung, q: Db | Tx): Promise<Buchung[]> {
+export async function buchungenVonBis({ start, end }: ReturnType<typeof periodRange>, versteuerung: Versteuerung, q: Db | Tx): Promise<Buchung[]> {
   const rows = await buchungszeilenVonBis(q, start, end);
   const buchungen = new Map<string, Buchung>();
   const taxes = invoiceTaxReader(q);
@@ -289,7 +289,7 @@ const leererTeil = (): SteuerfreiTeil => ({ kz43: 0, kz48: 0 });
  * Kennzahlen je Gruppe und die Teile von Kz 43 und 48 über die Buchungen eines Zeitraums, je Kontenrahmen und Verfahren der
  * Buchung. `erloese`: je Ausbuchung die Erlöse ihrer Rechnung (erloeseDerAusbuchungen)
  */
-function summeDerBuchungen<K>(
+export function summeDerBuchungen<K>(
   ungeteilt: readonly Buchung[],
   gruppe: (zeile: JournalZeile) => K,
   erloese: ReadonlyMap<string, readonly Kost1Betrag[]> = new Map(),

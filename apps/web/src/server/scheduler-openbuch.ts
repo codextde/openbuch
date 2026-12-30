@@ -17,9 +17,11 @@ export interface ScheduledJob {
 export const openbuchMinutenjobs = ({
   sicherheitshinweise,
   runDueBelegordner,
+  runDueAmazonEinkaeufe,
 }: {
   sicherheitshinweise: () => Promise<{ gesendet: number; fehler: string[] }>;
   runDueBelegordner: () => Promise<{ neu: number; fehler: string[] }>;
+  runDueAmazonEinkaeufe: () => Promise<{ neu: number; fehler: string[] }>;
 }): ScheduledJob[] => [
   {
     task: "receipt_folders",
@@ -27,6 +29,17 @@ export const openbuchMinutenjobs = ({
     run: async () => {
       const { neu, fehler } = await runDueBelegordner();
       if (neu > 0) console.log(`Belegordner: ${neu} Belege übernommen`);
+      for (const meldung of fehler) console.warn(meldung);
+      return fehler.length === 0;
+    },
+  },
+  {
+    // Die Umsätze liest er einmal am Tag; im Minutentakt holt er nur, was Amazon inzwischen bereitgelegt hat
+    task: "amazon_purchases",
+    label: "Amazon-Einkäufe",
+    run: async () => {
+      const { neu, fehler } = await runDueAmazonEinkaeufe();
+      if (neu > 0) console.log(`Amazon-Einkäufe: ${neu} Belege geholt`);
       for (const meldung of fehler) console.warn(meldung);
       return fehler.length === 0;
     },
@@ -49,10 +62,11 @@ interface Module {
   versendeAusstehende: () => Promise<{ gesendet: number; fehler: string[] }>;
   runDueOnlineZahlungen: () => Promise<{ bezahlt: number; gebucht: number; fehler: string[] }>;
   runDueShops: () => Promise<{ shops: number; fehler: string[] }>;
+  schluesselAufraeumen: () => Promise<number>;
 }
 
 /** Stündliche Jobs von OpenBuch, nach denen von Haben; scheduler.ts reicht die Module herein */
-export const openbuchJobs = ({ versendeAusstehende, runDueOnlineZahlungen, runDueShops }: Module): ScheduledJob[] => [
+export const openbuchJobs = ({ versendeAusstehende, runDueOnlineZahlungen, runDueShops, schluesselAufraeumen }: Module): ScheduledJob[] => [
   {
     // Die Umsätze der Zahlungsdienstleister sind da schon abgerufen (psp_sync), bezahlte Rechnungen werden gleich gebucht
     task: "online_payments",
@@ -91,6 +105,15 @@ export const openbuchJobs = ({ versendeAusstehende, runDueOnlineZahlungen, runDu
       const geloescht = (await auchZentral(alteAdressenLoeschen)).reduce((summe, anzahl) => summe + anzahl, 0);
       await alteSitzungenVergessen();
       if (geloescht > 0) console.log(`IP-Adressen der Anmeldungen: ${geloescht} nach Ablauf der Frist gelöscht`);
+      return true;
+    },
+  },
+  {
+    task: "api_key_cleanup",
+    label: "Wiederholungsschlüssel der REST-API",
+    run: async () => {
+      const geloescht = await schluesselAufraeumen();
+      if (geloescht > 0) console.log(`Wiederholungsschlüssel der REST-API: ${geloescht} nach einem Tag gelöscht`);
       return true;
     },
   },
