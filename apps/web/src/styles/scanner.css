@@ -96,7 +96,7 @@
 .scan-zeilen li { display: flex; align-items: center; gap: 4px; min-height: 60px; padding: 8px 12px 8px 16px; }
 .scan-zeilen li + li { border-top: 1px solid var(--line-soft); }
 .scan-zeile-text { display: flex; flex: 1; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
-.scan-zeilen .btn-sm { min-height: 44px; }
+.scan-liste .btn-sm { min-height: 44px; }
 
 /* Quer gehalten bleibt neben dem Foto Platz für die Leisten */
 @media (orientation: landscape) and (max-height: 480px) {
