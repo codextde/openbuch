@@ -331,3 +331,6 @@
 .blatt-seitenzahl { margin-top: 12px; }
 .logo-groesse { margin-top: 12px; max-width: 332px; }
 :is(.design-card, .design-panel) .banner-warn { margin: 8px 0 0; }
+
+/* Neben Suche, Beträge ausblenden und Glocke bleibt am schmalen Handy sonst kein Platz für den Namen; vorgelesen wird „Menü“ weiter */
+@media (max-width: 430px) { .nav-toggle { width: 44px; padding: 0; justify-content: center; gap: 0; font-size: 0; } }
