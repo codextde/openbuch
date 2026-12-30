@@ -36,6 +36,8 @@ export { auszugabrufSetzen, auszugsmonateOhne, type Bankzugang, bankzugangLaden 
 export { eigenenZugangAnlegen, eigenenZugangLoeschen, eigenerZugangSchema } from "./fints-eigener.ts";
 export { fintsConfigured } from "./fints-produkt.ts";
 export { listVividConnections, removeVividConnection, vividVerbinden, vividVerbindenSchema } from "./vivid.ts";
+export { eigeneUmbuchungen } from "./openbuch/eigene-umbuchungen.ts";
+export { lohnabgabenUmsatz, lohnUmsatz } from "./openbuch/lohn-umsaetze.ts";
 export { runDueVividSyncs, setVividClientFactory, vividAbrufen } from "./vivid-abruf.ts";
 export {
   type FintsSchritt,
@@ -304,6 +306,7 @@ export { runExistingDuplicateCheck } from "./duplicate-scan.ts";
 export { gezahlteSteuern, letzteVorauszahlungen } from "./gezahlte-steuern.ts";
 
 export { kontoStandAm } from "./kontostand.ts";
+export { ladeAbruftakt, speichereAbruftakt } from "./openbuch/abruftakt.ts";
 export { insertAllocation } from "./settlement-store.ts";
 // Erweiterungen von OpenBuch
 export { mitPostenauswahl, type Postentreffer, suchePosten } from "./posten-suche.ts";

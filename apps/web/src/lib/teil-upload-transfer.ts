@@ -25,7 +25,7 @@ async function geprueft(antwort: Response): Promise<Response> {
 }
 
 /** Lädt die Datei Teil für Teil hoch, jeden mit seinem SHA-256, und gibt die ID des Uploads zurück */
-async function inTeilenHochladen(datei: File, senden: typeof fetch): Promise<string> {
+export async function inTeilenHochladen(datei: File, senden: typeof fetch): Promise<string> {
   const beginn = await geprueft(
     await senden("/api/hochladen", {
       method: "POST",

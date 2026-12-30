@@ -21,6 +21,8 @@ export const openbuchMinutenjobs = ({
 
 interface Module {
   runDueMonatsAfa: () => Promise<{ gebucht: number }>;
+  raeumeAuf: () => Promise<void>;
+  meldeGeld: () => Promise<void>;
   versendeAusstehende: () => Promise<{ gesendet: number; fehler: string[] }>;
   runDueOnlineZahlungen: () => Promise<{ bezahlt: number; gebucht: number; fehler: string[] }>;
   runDueQonto: () => Promise<{ ok: boolean; meldung: string } | null>;
@@ -28,7 +30,15 @@ interface Module {
 }
 
 /** Stündliche Jobs von OpenBuch, nach denen von Haben; scheduler.ts reicht die Module herein */
-export const openbuchJobs = ({ versendeAusstehende, runDueOnlineZahlungen, runDueMonatsAfa, runDueQonto, schluesselAufraeumen }: Module): ScheduledJob[] => [
+export const openbuchJobs = ({
+  versendeAusstehende,
+  runDueOnlineZahlungen,
+  runDueMonatsAfa,
+  runDueQonto,
+  raeumeAuf,
+  meldeGeld,
+  schluesselAufraeumen,
+}: Module): ScheduledJob[] => [
   {
     task: "qonto_sync",
     label: "Qonto-Abruf",
@@ -56,6 +66,23 @@ export const openbuchJobs = ({ versendeAusstehende, runDueOnlineZahlungen, runDu
     run: async () => {
       const { gebucht } = await runDueMonatsAfa();
       if (gebucht > 0) console.log(`Monatliche AfA: ${gebucht} Buchungen`);
+      return true;
+    },
+  },
+  {
+    // Nach allen Kontoabrufen und der automatischen Zuordnung: Was schon einen Beleg hat, fehlt niemandem mehr
+    task: "money_notifications",
+    label: "Meldungen zu den Konten",
+    run: async () => {
+      await meldeGeld();
+      return true;
+    },
+  },
+  {
+    task: "notification_cleanup",
+    label: "Alte Benachrichtigungen",
+    run: async () => {
+      await raeumeAuf();
       return true;
     },
   },
@@ -88,3 +115,24 @@ export const openbuchJobs = ({ versendeAusstehende, runDueOnlineZahlungen, runDu
     },
   },
 ];
+
+interface Minuetlich {
+  erinnereAnAufgaben: () => Promise<void>;
+  versendeMails: () => Promise<{ mails: number; fehler: string[] }>;
+  versendePush: () => Promise<number>;
+}
+
+/** Jede Minute: Erinnerungen auf die Stunde genau, danach hinaus, was vorgemerkt ist */
+export const benachrichtigungsJob = ({ erinnereAnAufgaben, versendeMails, versendePush }: Minuetlich): ScheduledJob => ({
+  task: "notifications",
+  label: "Benachrichtigungen",
+  run: async () => {
+    await erinnereAnAufgaben();
+    const geraete = await versendePush();
+    if (geraete > 0) console.log(`Benachrichtigungen: Mitteilungen an ${geraete} ${geraete === 1 ? "Gerät" : "Geräte"}`);
+    const { mails, fehler } = await versendeMails();
+    if (mails > 0) console.log(`Benachrichtigungen: ${mails} ${mails === 1 ? "E-Mail" : "E-Mails"} gesendet`);
+    for (const meldung of fehler) console.warn(meldung);
+    return fehler.length === 0;
+  },
+});

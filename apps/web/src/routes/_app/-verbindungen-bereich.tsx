@@ -21,6 +21,7 @@ import { Bankzugang } from "../../openbuch/bank/Bankzugang.tsx";
 import { setDefaultBankAccount } from "../../server/functions/bank-verbindungen.ts";
 import { AbrufprotokollAbschnitt } from "./-abrufprotokoll.tsx";
 import { useKontoAbruf, verbindungsZiel } from "./-bank-abruf.tsx";
+import { AbrufTakt } from "../../openbuch/bank/AbrufTakt.tsx";
 import { KontoVerbindenKopf, useDateiImport } from "./-bank-konto.tsx";
 import { NameUndZweckDialog } from "./-bank-name-zweck.tsx";
 import type { BankWeg, VerbindenDialog } from "./-bank-verbinden.tsx";
@@ -235,6 +236,7 @@ function VerbindungsListen({
           {...gruppe}
         />
       )}
+      {banken.some(({ zugang }) => zugang) && <AbrufTakt />}
       {dienstleister.length > 0 && (
         <VerbindungsGruppe
           titel="Zahlungsdienstleister"

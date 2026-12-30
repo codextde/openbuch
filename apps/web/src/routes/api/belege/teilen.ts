@@ -1,21 +1,10 @@
 import { schreibsperre } from "../../../server/nur-lesen.ts";
 import { createFileRoute } from "@tanstack/react-router";
 import { DocumentError, MAX_DOCUMENT_SIZE, uploadDocument } from "../../../server/modules/belege/index.ts";
-import { env } from "../../../server/env.ts";
 import { hatRecht } from "../../../server/rechte/konto.ts";
 import { darf, sessionUser } from "../../../server/rollen.ts";
+import { seeOther, vertrauteHerkunft } from "../../../server/teilen.ts";
 import { type FormDatei, formDateien, uploadsEntfernen, verweiseAufloesen } from "../../../server/teil-upload.ts";
-
-/** Nur die eigene Seite oder das Teilen-Menü des Systems (Sec-Fetch-Site: none), keine Formulare fremder Seiten */
-function trustedSource(request: Request): boolean {
-  const site = request.headers.get("sec-fetch-site");
-  if (site) return site === "same-origin" || site === "none";
-  const origin = request.headers.get("origin");
-  return origin === null || origin === new URL(env().BETTER_AUTH_URL).origin;
-}
-
-/** Mit relativem Ziel: Hinter dem Reverse Proxy kennt request.url nur die interne Adresse der App, http://app:3000 */
-const seeOther = (path: string) => new Response(null, { status: 303, headers: { location: path } });
 
 /** Legt die Datei als Beleg an und gibt seine ID zurück; ohne ID, wenn die Datei kein Beleg sein kann */
 async function belegAnlegen(userId: string, file: FormDatei): Promise<string | undefined> {
@@ -34,12 +23,12 @@ async function belegAnlegen(userId: string, file: FormDatei): Promise<string | u
   }
 }
 
-/** Ziel des Teilen-Menüs der installierten App (Web Share Target, siehe manifest.webmanifest) */
+/** Früheres Ziel des Teilen-Menüs, bis die App das neue Manifest kennt (routes/api/teilen.ts): legt gleich Belege an */
 export const Route = createFileRoute("/api/belege/teilen")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        if (!trustedSource(request)) return new Response("Fremde Herkunft", { status: 403 });
+        if (!vertrauteHerkunft(request)) return new Response("Fremde Herkunft", { status: 403 });
         const user = await sessionUser(request.headers);
         if (!user) return seeOther("/login");
         if (!darf(user.role, "inhaber") && !hatRecht(user, "belege")) return new Response("Nur für den Inhaber", { status: 403 });

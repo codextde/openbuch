@@ -47,6 +47,8 @@ import { getErinnerungenAnzahl } from "../../server/functions/zahlungserinnerung
 import { Zahlungshinweise } from "../../components/Zahlungshinweise.tsx";
 import { einrichtungsAufgaben } from "../../lib/einrichtung.ts";
 import { offeneAfaText } from "../../lib/offene-afa.ts";
+import { AufgabenKarte } from "../../openbuch/aufgaben/AufgabenKarte.tsx";
+import { holeAufgabenKarte } from "../../server/functions/kontaktpflege.ts";
 import { Sicherheitsmeldungen } from "../../openbuch/zahlungen/Sicherheitsmeldungen.tsx";
 import { ermutigung, gruss } from "../../lib/begruessung.ts";
 import { useBereichAktiv } from "../../lib/use-bereich.ts";
@@ -55,22 +57,37 @@ import styles from "../../styles/uebersicht.css?url";
 
 export const Route = createFileRoute("/_app/")({
   loader: async () => {
-    const [vat, invoices, backup, mindestbestand, angebote, dauerbelegPreise, karten, erinnerungen, austausch, laufend, zahlungshinweise, sicherheit, frei] =
-      await Promise.all([
-        getOverview(),
-        getInvoiceSummary(),
-        getBackupStatus(),
-        getMindestbestandWarnung(),
-        getExpiringQuotes(),
-        getDauerbelegPreise(),
-        getOverviewCards(),
-        getErinnerungenAnzahl(),
-        getAustauschStand(),
-        getLaufendeVoranmeldung(),
-        getZahlungshinweise(),
-        getSicherheitsmeldungen(),
-        getFreiesGeld(),
-      ]);
+    const [
+      vat,
+      invoices,
+      backup,
+      mindestbestand,
+      angebote,
+      dauerbelegPreise,
+      karten,
+      erinnerungen,
+      austausch,
+      laufend,
+      zahlungshinweise,
+      aufgaben,
+      sicherheit,
+      frei,
+    ] = await Promise.all([
+      getOverview(),
+      getInvoiceSummary(),
+      getBackupStatus(),
+      getMindestbestandWarnung(),
+      getExpiringQuotes(),
+      getDauerbelegPreise(),
+      getOverviewCards(),
+      getErinnerungenAnzahl(),
+      getAustauschStand(),
+      getLaufendeVoranmeldung(),
+      getZahlungshinweise(),
+      holeAufgabenKarte({ data: { stand: "offen" } }),
+      getSicherheitsmeldungen(),
+      getFreiesGeld(),
+    ]);
     return {
       ...vat,
       invoices,
@@ -83,6 +100,7 @@ export const Route = createFileRoute("/_app/")({
       austausch,
       laufend,
       zahlungshinweise,
+      aufgaben,
       sicherheit,
       frei,
     };
@@ -302,6 +320,7 @@ function OverviewPage() {
   const inhalt: KartenInhalt = {
     geschaeftsentwicklung: leer ? null : <Geschaeftsentwicklung gespeichert={data.karten.find(({ id }) => id === "geschaeftsentwicklung")?.ansicht ?? "bwa"} />,
     kennzahlen: leer ? null : <UebersichtKennzahlen data={data} stand={stand} mitKonto={!kontenSichtbar} />,
+    aufgaben: <AufgabenKarte stand={data.aufgaben} />,
     konten: ohneKonten(data.invoices) ? null : (
       <KontenKarte bank={data.invoices.bank} kasse={data.invoices.kasse} abrufbar={data.invoices.abrufbar} frei={data.frei} />
     ),
