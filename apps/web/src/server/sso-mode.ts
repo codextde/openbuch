@@ -20,7 +20,10 @@ export const LOCAL_OWNER_MISSING =
 const MEHRERE_NUR_STANDARD =
   "Mehrere Firmen in einer Installation gibt es nur mit eigener Anmeldung (OIDC_ONLY=false). Für SSO je Firma eine Instanz einrichten (docs/installation-instanzen.md).";
 
-/** Ob es im Standardmodus jemanden gibt, der sich lokal als Inhaber anmelden kann; eine leere Instanz braucht niemanden */
+/**
+ * Ob es im Standardmodus jemanden gibt, der sich lokal als Inhaber anmelden kann; eine leere Instanz braucht niemanden. Die Rolle
+ * steht mit mehreren Firmen in der Datenbank jeder Firma, in der Zentrale genügt ein Konto, das sich anmelden kann.
+ */
 export async function localOwnerUsable(q: Db = db): Promise<boolean> {
   const [anyUser] = await q.select({ id: schema.user.id }).from(schema.user).limit(1);
   if (!anyUser) return true;
@@ -29,7 +32,7 @@ export async function localOwnerUsable(q: Db = db): Promise<boolean> {
     .from(schema.user)
     .where(
       and(
-        eq(schema.user.role, "inhaber"),
+        mehrereFirmen() ? isNotNull(schema.user.role) : eq(schema.user.role, "inhaber"),
         isNull(schema.user.lockedAt),
         or(
           sql`exists (select 1 from ${schema.account} where ${schema.account.userId} = ${schema.user.id} and ${schema.account.providerId} = 'credential' and ${schema.account.password} is not null)`,

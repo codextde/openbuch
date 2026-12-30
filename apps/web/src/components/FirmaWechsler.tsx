@@ -1,6 +1,7 @@
 import { inkOnAccent, needsEdgeOnNav } from "@haben/core";
 import { type KeyboardEvent as TastenEreignis, useEffect, useId, useRef, useState } from "react";
 import type { AndereFirma } from "../lib/firmen.ts";
+import { ALLE_FIRMEN } from "../openbuch/firmen/pfad.ts";
 import { subscribeNavCollapsed } from "../lib/nav-rail.ts";
 import { DESKTOP_MEDIA } from "../lib/use-einklapp-kuerzel.ts";
 import { useVollerName } from "../lib/use-voller-name.ts";
@@ -15,7 +16,8 @@ const SUCHE_AB = 20;
  * Das Firmenportal zeigt die Liste mit ?von=haben auch dann, wenn es nur diese eine Firma gibt, statt gleich hierher
  * zurückzuleiten. Welche Firmen es gibt, weiß es selbst, aus den Gruppen beim Anmeldedienst.
  */
-export const portalLink = (url: string) => `${url}/?von=haben`;
+export const portalLink = (url: string) => (url === ALLE_FIRMEN ? url : `${url}/?von=haben`);
+export const portalName = (url: string) => (url === ALLE_FIRMEN ? "Alle Firmen" : "Zum Firmenportal");
 
 /** Anfangsbuchstabe in der Farbe der Firma (#3918), ohne Farbe in der Fläche der Navigation; der Name steht daneben */
 function FirmaKachel({ name, farbe }: AndereFirma) {
@@ -70,7 +72,7 @@ export function FirmaListe({ andere, firmenportal }: FirmaListeProps) {
         <div className="firma-portal">
           <a href={portalLink(firmenportal)} className="nav-link">
             <Icon name="company" />
-            Zum Firmenportal
+            {portalName(firmenportal)}
           </a>
         </div>
       )}
@@ -234,7 +236,7 @@ export function ZumFirmenportal({ url }: { url: string }) {
     <div className="firma-wechsler">
       <a href={portalLink(url)} className="nav-link firma-wechsler-knopf">
         <Icon name="company" />
-        <span className="firma-wechsler-text">Zum Firmenportal</span>
+        <span className="firma-wechsler-text">{portalName(url)}</span>
         <Icon name="chevron-right" size={16} />
       </a>
     </div>

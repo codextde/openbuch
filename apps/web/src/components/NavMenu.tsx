@@ -11,7 +11,7 @@ import { releaseNotesUrl } from "../lib/release-notes.ts";
 import { ROLLEN_LABEL, STEUERBERATUNG_START } from "../lib/rollen.ts";
 import { BetreiberAngaben } from "./BetreiberAngaben.tsx";
 import { EigeneSeiteLink } from "./EigeneSeiteLink.tsx";
-import { FirmaListe, FirmaWechsler, portalLink, ZumFirmenportal } from "./FirmaWechsler.tsx";
+import { FirmaListe, FirmaWechsler, portalLink, portalName, ZumFirmenportal } from "./FirmaWechsler.tsx";
 import { Icon } from "./Icon.tsx";
 import { Kuerzel } from "./Kuerzel.tsx";
 import { type FlyoutWeg, NavFlyout, weiter } from "./NavFlyout.tsx";
@@ -203,9 +203,9 @@ function NavRailBody({ collapsed, onToggleCollapse, sichtbareGruppen, openFlyout
       ) : (
         firmenportal && (
           // Kein Flyout: Der Link führt aus Haben hinaus, die Liste der Firmen kennt nur das Ziel
-          <a href={portalLink(firmenportal)} className="nav-link nav-rail-link nav-tip-anker" aria-label="Zum Firmenportal">
+          <a href={portalLink(firmenportal)} className="nav-link nav-rail-link nav-tip-anker" aria-label={portalName(firmenportal)}>
             <Icon name="company" />
-            <NavTip>Zum Firmenportal</NavTip>
+            <NavTip>{portalName(firmenportal)}</NavTip>
           </a>
         )
       )}

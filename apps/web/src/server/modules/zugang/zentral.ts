@@ -37,12 +37,7 @@ async function zentralAendern<T>(actor: string, userId: string, inhaber: string,
 const links = schema.passwordResetLinks;
 const offen = (userId: string) => and(eq(links.userId, userId), isNull(links.redeemedAt), isNull(links.revokedAt));
 
-const zurueckziehen = (tx: Tx, userId: string) =>
-  tx
-    .update(links)
-    .set({ revokedAt: sql`now()` })
-    .where(offen(userId))
-    .returning({ id: links.id });
+const zurueckziehen = (tx: Tx, userId: string) => tx.update(links).set({ revokedAt: sql`now()` }).where(offen(userId)).returning({ id: links.id });
 
 export async function passwortLinkErzeugen(actor: string, userId: string, now = new Date()) {
   if (!mehrereFirmen()) return createPasswordLink(actor, userId, now);

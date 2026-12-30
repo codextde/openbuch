@@ -146,7 +146,7 @@ export async function firmenZurAdresse(email: string): Promise<Firma[]> {
 /** Trägt die Person mit der ID aus der Zentrale in die gewählte Firma ein; die Rolle kommt aus einer Einladung oder von „Neue Firma“ */
 export async function personEintragen(actor: string, person: Person, role: Rolle): Promise<void> {
   const { nr } = aktuelleFirma();
-  await withActor(actor, (tx) => tx.insert(schema.user).values({ id: person.id, name: person.name, email: person.email, role }));
+  await withActor(actor, (tx) => tx.insert(schema.user).values({ id: person.id, name: person.name, email: person.email, role }).onConflictDoNothing());
   await inZentrale(() => withActor(actor, (tx) => tx.insert(zugaenge).values({ userId: person.id, firma: nr }).onConflictDoNothing()));
 }
 
@@ -161,6 +161,7 @@ export async function einladungEinloesen(token: string, person: Person): Promise
   const firma = await firmaDerEinladung(token);
   if (!firma) return null;
   return inFirma(firma, async () => {
+    if ((await accountState(person.id))?.role) throw new UserError(`Du hast in „${firma.name}“ schon einen Zugang.`);
     const eingeloest = await claimInvitation(token, person.email);
     if (!eingeloest) return null;
     await personEintragen("system:einladung", person, eingeloest.role);
@@ -181,7 +182,11 @@ export async function zugangAbgleichen(actor: string, userId: string): Promise<v
   const ohne = staende.filter(({ stand }) => !stand?.role).map(({ nr }) => nr);
   await inZentrale(() =>
     withActor(actor, async (tx) => {
-      if (mit.length > 0) await tx.insert(zugaenge).values(mit.map(({ nr }) => ({ userId, firma: nr }))).onConflictDoNothing();
+      if (mit.length > 0)
+        await tx
+          .insert(zugaenge)
+          .values(mit.map(({ nr }) => ({ userId, firma: nr })))
+          .onConflictDoNothing();
       if (ohne.length > 0) await tx.delete(zugaenge).where(and(eq(zugaenge.userId, userId), inArray(zugaenge.firma, ohne)));
       if (mit.some(({ stand }) => !stand!.locked)) return;
       await tx.delete(schema.session).where(eq(schema.session.userId, userId));

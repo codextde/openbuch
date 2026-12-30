@@ -1,6 +1,6 @@
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
-import { env, gesamteUmgebung } from "../env.ts";
+import { gesamteUmgebung } from "../env.ts";
 import { datenbankAdresse } from "../firmen/ablage.ts";
 import { jeDatenbank } from "../firmen/datenbank.ts";
 import { keepAcrossReloads } from "../hot-reload.ts";
@@ -22,7 +22,7 @@ const CLOSE_TIMEOUT_SECONDS = 5;
 
 // Im Dev-Server derselbe Pool über das Neuladen hinweg (#2291)
 const client = keepAcrossReloads(import.meta.hot, "pool", () =>
-  postgres(env().DATABASE_URL, {
+  postgres(gesamteUmgebung().DATABASE_URL, {
     max: 10,
     // Gilt je Versuch für Verbindung und Anmeldung (postgres.js 4.1.1 src/startup.js, attempt), voreingestellt 30 s.
     // Nicht länger als die Frist von closeDatabase(): Ein Socket, dessen TCP-Verbindung noch nicht steht, ist end()

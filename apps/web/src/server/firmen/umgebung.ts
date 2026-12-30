@@ -1,4 +1,4 @@
-import type { Env } from "../env.ts";
+import { type Env, gesamteUmgebung } from "../env.ts";
 import { instanceMailEnv } from "../mail-env.ts";
 import { belegeVerzeichnis, datenbankAdresse } from "./ablage.ts";
 import { aktuelleFirma, gewaehlteFirma, HAUPT_NR, pfadZu, ZENTRALE } from "./kontext.ts";
@@ -39,3 +39,6 @@ export function umgebungDerFirma(gesamt: Env): Env {
     ...(nr === ZENTRALE.nr ? {} : { BETTER_AUTH_URL: gesamt.BETTER_AUTH_URL.replace(/\/+$/, "") + pfadZu(firma) }),
   };
 }
+
+/** Umgebung der gerade gewählten Firma; was der Betreiber gesetzt hat, unabhängig von der Firma, liefert `gesamteUmgebung` */
+export const env = (): Env => umgebungDerFirma(gesamteUmgebung());

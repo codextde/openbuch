@@ -194,7 +194,15 @@ export function InvoiceAttachments({
       >
         <p>{text.removeHint}</p>
       </ConfirmDialog>
-      <AnhangListe label={text.heading} attachments={attachments} href={`/api/${text.datei}`} empty={text.empty} editable={editable} busy={busy} onRemove={setRemoving} />
+      <AnhangListe
+        label={text.heading}
+        attachments={attachments}
+        href={`/api/${text.datei}`}
+        empty={text.empty}
+        editable={editable}
+        busy={busy}
+        onRemove={setRemoving}
+      />
       <AttachmentFooter
         editable={editable}
         canAdd={canAdd}

@@ -6,6 +6,7 @@ import { clientIp } from "../../client-ip.ts";
 import { withActor } from "../../db/actor.ts";
 import { db, schema } from "../../db/index.ts";
 import { env } from "../../env.ts";
+import { pfadAus } from "../../../openbuch/firmen/pfad.ts";
 import { jeFirma } from "../../firmen/kontext.ts";
 import { freshLogin } from "../../frische-anmeldung.ts";
 import { currentTokenOwners, tokenEvent } from "../../token-responsibility.ts";
@@ -37,9 +38,12 @@ const REFRESH_TTL_MS = 30 * 86_400_000;
 /** Automatische Ereignisse (Widerruf bei wiederverwendetem Refresh-Token) */
 const SYSTEM_ACTOR = "system:oauth";
 
-const baseUrl = () => new URL(env().BETTER_AUTH_URL).origin;
+const origin = () => new URL(env().BETTER_AUTH_URL).origin;
+/** Mit mehreren Firmen hat jede ihre eigene Adresse, also auch ihren eigenen Aussteller und ihre eigene Ressource */
+const baseUrl = () => origin() + pfadAus(new URL(env().BETTER_AUTH_URL).pathname);
 export const mcpResourceUrl = () => `${baseUrl()}/api/mcp`;
-export const protectedResourceMetadataUrl = () => `${baseUrl()}/.well-known/oauth-protected-resource`;
+/** RFC 9728, 3.1: Der Pfad der Ressource steht hinter dem festen Teil */
+export const protectedResourceMetadataUrl = () => `${origin()}/.well-known/oauth-protected-resource${pfadAus(new URL(baseUrl()).pathname)}`;
 
 /** RFC 9728: wer /api/mcp schützt und welche Rechte es gibt */
 export function protectedResourceMetadata() {

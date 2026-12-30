@@ -28,8 +28,11 @@ const BLEIBT: readonly string[] = ["user", "password_reset_links"];
 
 const AKTEUR = "system:firmen";
 
-/** Einmal und ganz: Die Zeile der ersten Firma im Verzeichnis entsteht in derselben Transaktion wie die Zugänge */
-export async function zugaengeAufteilen(haupt: postgres.Sql, zentrale: postgres.Sql): Promise<void> {
+/**
+ * Einmal und ganz: Die Zeile der ersten Firma im Verzeichnis entsteht in derselben Transaktion wie die Zugänge. `umschalten` läuft,
+ * solange sie noch an beiden Stellen stehen: Eine laufende App liest danach aus der Zentrale, und niemand ist zwischendurch abgemeldet.
+ */
+export async function zugaengeAufteilen(haupt: postgres.Sql, zentrale: postgres.Sql, umschalten: () => Promise<void> = async () => undefined): Promise<void> {
   const [aufgeteilt] = await zentrale`select 1 from openbuch_firmen where nr = ${HAUPT_NR}`;
   await haupt.begin(async (alt) => {
     await alt`select set_config('haben.actor', ${AKTEUR}, true)`;
@@ -37,6 +40,7 @@ export async function zugaengeAufteilen(haupt: postgres.Sql, zentrale: postgres.
       // Eine Anmeldung oder ein neues Passwort wartet, bis der Umzug fertig ist
       await alt.unsafe(`lock table ${UMZUG.map((tabelle) => `"${tabelle}"`).join(", ")} in exclusive mode`);
       await zentrale.begin((neu) => umziehen(alt, neu));
+      await umschalten();
     }
     await raeumen(alt);
   });
@@ -67,7 +71,8 @@ async function umziehen(alt: postgres.TransactionSql, neu: postgres.TransactionS
 }
 
 async function raeumen(alt: postgres.TransactionSql): Promise<void> {
-  const [rest] = await alt`select 1 from account union all select 1 from passkey union all select 1 from session union all select 1 from openbuch_firmen limit 1`;
+  const [rest] =
+    await alt`select 1 from account union all select 1 from passkey union all select 1 from session union all select 1 from openbuch_firmen limit 1`;
   if (!rest) return;
   // „Nur mit Passkey“ hielte sonst die letzten zwei Passkeys hier fest; der Schalter gilt in der Zentrale weiter
   await alt`update "user" set password_login_disabled_at = null, two_factor_enabled = false where password_login_disabled_at is not null or two_factor_enabled`;

@@ -22,3 +22,6 @@ export const firmenFetch =
   (abruf: typeof globalThis.fetch) =>
   (ziel: RequestInfo | URL, init?: RequestInit): Promise<Response> =>
     abruf(typeof ziel === "string" && ziel.startsWith("/_serverFn/") ? mitFirmenpfad(ziel) : ziel, init);
+
+/** Startseite über alle Firmen; gehört zu keiner und steht deshalb nie hinter dem Anfang einer Firma */
+export const ALLE_FIRMEN = "/firmen";

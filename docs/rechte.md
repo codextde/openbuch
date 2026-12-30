@@ -7,7 +7,7 @@ description: >-
 
 # Rechte je Person
 
-Nicht jeder in der Firma braucht alles. Unter **Einstellungen › Sicherheit › Zugänge** gibst du Mitarbeitern und der Steuerberatung genau die Rechte, die sie für ihre Arbeit brauchen. Wie du einlädst, steht unter [Zugang für die Steuerberatung](steuerberatung.md#einladen).
+Nicht jeder in der Firma braucht alles. Unter **Einstellungen › Sicherheit › Zugänge** gibst du Mitarbeitern und der Steuerberatung genau die Rechte, die sie für ihre Arbeit brauchen. Wie du einlädst, steht unter [Zugang für die Steuerberatung](steuerberatung.md#einladen). Mit [mehreren Firmen](mehrere-firmen.md) gelten Rolle und Rechte je Firma.
 
 ## Vorlagen
 

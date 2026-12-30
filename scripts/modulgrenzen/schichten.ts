@@ -55,6 +55,7 @@ export const SCHICHTEN = [
   "zahlungsdienstleister",
   "online-zahlung",
   "kundenportal",
+  "firmen",
   "mcp",
   "api",
   "carddav",

@@ -137,6 +137,7 @@ export default defineConfig(({ command }) => ({
       plugins: [
         "./src/server/plugins/log.ts",
         "./src/server/plugins/scheduler.ts",
+        "./src/server/plugins/firmen.ts",
         "./src/server/plugins/backup.ts",
         "./src/server/plugins/belegseiten.ts",
         "./src/server/plugins/datenbank.ts",

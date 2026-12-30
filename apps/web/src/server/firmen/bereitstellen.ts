@@ -41,7 +41,11 @@ async function anlegen(haupt: postgres.Sql, name: string): Promise<void> {
   const { collate, ctype, provider, locale } = vorlage!;
   const text = (wert: string) => `'${wert.replaceAll("'", "''")}'`;
   const anbieter =
-    provider === "i" ? ` locale_provider icu icu_locale ${text(locale ?? "")}` : provider === "b" ? ` locale_provider builtin builtin_locale ${text(locale ?? "")}` : "";
+    provider === "i"
+      ? ` locale_provider icu icu_locale ${text(locale ?? "")}`
+      : provider === "b"
+        ? ` locale_provider builtin builtin_locale ${text(locale ?? "")}`
+        : "";
   await haupt.unsafe(
     `create database "${name.replaceAll('"', '""')}" template template0 encoding 'UTF8' lc_collate ${text(collate)} lc_ctype ${text(ctype)}${anbieter}`,
   );
@@ -59,7 +63,11 @@ const meldung = (error: unknown): string => (error instanceof Error ? error.mess
  * `migrieren` ist der Lauf aus migrate.ts für eine Datenbank. Misslingt eine neue Firma, steht der Grund im Verzeichnis und die
  * übrigen starten; misslingt eine bestehende, startet OpenBuch nicht, wie bei der ersten.
  */
-export async function firmenBereitstellen(adressen: Adressen, migrieren: (adressen: Adressen) => Promise<void>): Promise<string[]> {
+export async function firmenBereitstellen(
+  adressen: Adressen,
+  migrieren: (adressen: Adressen) => Promise<void>,
+  umschalten?: () => Promise<void>,
+): Promise<string[]> {
   const haupt = verbinden(adressen);
   try {
     await haupt`select pg_advisory_lock(${FIRMEN_LOCK})`;
@@ -70,7 +78,7 @@ export async function firmenBereitstellen(adressen: Adressen, migrieren: (adress
     await migrieren(zu(adressen, ZENTRALE.nr));
     const zentrale = verbinden(zu(adressen, ZENTRALE.nr));
     try {
-      await zugaengeAufteilen(haupt, zentrale);
+      await zugaengeAufteilen(haupt, zentrale, umschalten);
       const firmen = await zentrale<Zeile[]>`select nr, name, stand from openbuch_firmen where nr <> ${HAUPT_NR} order by nr`;
       const fertig: string[] = [];
       for (const firma of firmen) if (await eineFirma({ haupt, zentrale, adressen, migrieren }, firma)) fertig.push(firma.name);

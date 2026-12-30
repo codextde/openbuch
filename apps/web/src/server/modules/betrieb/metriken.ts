@@ -1,7 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { readAppVersion } from "../../db/app-version.ts";
 import { createHealthProbe, type HealthStatus } from "../../db/health.ts";
-import { db, hauptClient } from "../../db/index.ts";
+import { hauptClient } from "../../db/index.ts";
 import { env } from "../../env.ts";
 import { metricsText } from "../../metriken.ts";
 

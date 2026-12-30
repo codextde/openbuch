@@ -152,6 +152,7 @@ export const checkInvitation = createServerFn({ method: "GET" })
           label: invitation.label,
           expiresAt: invitation.expiresAt,
           bearbeitet: invitation.bearbeitet,
+          // Mehrere Firmen: Wer schon einen Zugang hat, nimmt die Einladung mit ihm an
           firma: firma?.name ?? null,
         }
       : { valid: false as const, unavailable: false as const };

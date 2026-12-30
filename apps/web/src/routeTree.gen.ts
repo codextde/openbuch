@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AppRouteImport } from './routes/_app'
+import { Route as FirmenRouteImport } from './routes/firmen'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ManifestDotwebmanifestRouteImport } from './routes/manifest[.]webmanifest'
 import { Route as PasswortVergessenRouteImport } from './routes/passwort-vergessen'
@@ -52,6 +53,7 @@ import { Route as ApiMcpRouteImport } from './routes/api/mcp'
 import { Route as ApiMetricsRouteImport } from './routes/api/metrics'
 import { Route as ApiRechnungenZipRouteImport } from './routes/api/rechnungen-zip'
 import { Route as EinladungTokenRouteImport } from './routes/einladung.$token'
+import { Route as FirmenNeuRouteImport } from './routes/firmen_.neu'
 import { Route as KTokenRouteImport } from './routes/k.$token'
 import { Route as KZurueckRouteImport } from './routes/k.zurueck'
 import { Route as KontoLinkTokenRouteImport } from './routes/konto-link.$token'
@@ -251,6 +253,11 @@ import { Route as ApiLohnLohnkontoIdJahrFormatRouteImport } from './routes/api/l
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FirmenRoute = FirmenRouteImport.update({
+  id: '/firmen',
+  path: '/firmen',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -463,6 +470,11 @@ const ApiRechnungenZipRoute = ApiRechnungenZipRouteImport.update({
 const EinladungTokenRoute = EinladungTokenRouteImport.update({
   id: '/einladung/$token',
   path: '/einladung/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FirmenNeuRoute = FirmenNeuRouteImport.update({
+  id: '/firmen_/neu',
+  path: '/firmen/neu',
   getParentRoute: () => rootRouteImport,
 } as any)
 const KTokenRoute = KTokenRouteImport.update({
@@ -1499,6 +1511,7 @@ const ApiLohnLohnkontoIdJahrFormatRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
+  '/firmen': typeof FirmenRoute
   '/login': typeof LoginRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/passwort-vergessen': typeof PasswortVergessenRoute
@@ -1540,6 +1553,7 @@ export interface FileRoutesByFullPath {
   '/api/metrics': typeof ApiMetricsRoute
   '/api/rechnungen-zip': typeof ApiRechnungenZipRoute
   '/einladung/$token': typeof EinladungTokenRoute
+  '/firmen/neu': typeof FirmenNeuRoute
   '/k/$token': typeof KTokenRoute
   '/k/zurueck': typeof KZurueckRoute
   '/konto-link/$token': typeof KontoLinkTokenRoute
@@ -1738,6 +1752,7 @@ export interface FileRoutesByFullPath {
   '/api/lohn/lohnkonto/$id/$jahr/$format': typeof ApiLohnLohnkontoIdJahrFormatRoute
 }
 export interface FileRoutesByTo {
+  '/firmen': typeof FirmenRoute
   '/login': typeof LoginRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/passwort-vergessen': typeof PasswortVergessenRoute
@@ -1779,6 +1794,7 @@ export interface FileRoutesByTo {
   '/api/metrics': typeof ApiMetricsRoute
   '/api/rechnungen-zip': typeof ApiRechnungenZipRoute
   '/einladung/$token': typeof EinladungTokenRoute
+  '/firmen/neu': typeof FirmenNeuRoute
   '/k/$token': typeof KTokenRoute
   '/k/zurueck': typeof KZurueckRoute
   '/konto-link/$token': typeof KontoLinkTokenRoute
@@ -1980,6 +1996,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
+  '/firmen': typeof FirmenRoute
   '/login': typeof LoginRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/passwort-vergessen': typeof PasswortVergessenRoute
@@ -2021,6 +2038,7 @@ export interface FileRoutesById {
   '/api/metrics': typeof ApiMetricsRoute
   '/api/rechnungen-zip': typeof ApiRechnungenZipRoute
   '/einladung/$token': typeof EinladungTokenRoute
+  '/firmen_/neu': typeof FirmenNeuRoute
   '/k/$token': typeof KTokenRoute
   '/k/zurueck': typeof KZurueckRoute
   '/konto-link/$token': typeof KontoLinkTokenRoute
@@ -2223,6 +2241,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/firmen'
     | '/login'
     | '/manifest.webmanifest'
     | '/passwort-vergessen'
@@ -2264,6 +2283,7 @@ export interface FileRouteTypes {
     | '/api/metrics'
     | '/api/rechnungen-zip'
     | '/einladung/$token'
+    | '/firmen/neu'
     | '/k/$token'
     | '/k/zurueck'
     | '/konto-link/$token'
@@ -2462,6 +2482,7 @@ export interface FileRouteTypes {
     | '/api/lohn/lohnkonto/$id/$jahr/$format'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/firmen'
     | '/login'
     | '/manifest.webmanifest'
     | '/passwort-vergessen'
@@ -2503,6 +2524,7 @@ export interface FileRouteTypes {
     | '/api/metrics'
     | '/api/rechnungen-zip'
     | '/einladung/$token'
+    | '/firmen/neu'
     | '/k/$token'
     | '/k/zurueck'
     | '/konto-link/$token'
@@ -2703,6 +2725,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/_app'
+    | '/firmen'
     | '/login'
     | '/manifest.webmanifest'
     | '/passwort-vergessen'
@@ -2744,6 +2767,7 @@ export interface FileRouteTypes {
     | '/api/metrics'
     | '/api/rechnungen-zip'
     | '/einladung/$token'
+    | '/firmen_/neu'
     | '/k/$token'
     | '/k/zurueck'
     | '/konto-link/$token'
@@ -2945,6 +2969,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
+  FirmenRoute: typeof FirmenRoute
   LoginRoute: typeof LoginRoute
   ManifestDotwebmanifestRoute: typeof ManifestDotwebmanifestRoute
   PasswortVergessenRoute: typeof PasswortVergessenRoute
@@ -2966,6 +2991,7 @@ export interface RootRouteChildren {
   ApiMetricsRoute: typeof ApiMetricsRoute
   ApiRechnungenZipRoute: typeof ApiRechnungenZipRoute
   EinladungTokenRoute: typeof EinladungTokenRoute
+  FirmenNeuRoute: typeof FirmenNeuRoute
   KTokenRoute: typeof KTokenRoute
   KZurueckRoute: typeof KZurueckRoute
   KontoLinkTokenRoute: typeof KontoLinkTokenRoute
@@ -3080,6 +3106,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/firmen': {
+      id: '/firmen'
+      path: '/firmen'
+      fullPath: '/firmen'
+      preLoaderRoute: typeof FirmenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -3374,6 +3407,13 @@ declare module '@tanstack/react-router' {
       path: '/einladung/$token'
       fullPath: '/einladung/$token'
       preLoaderRoute: typeof EinladungTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/firmen_/neu': {
+      id: '/firmen_/neu'
+      path: '/firmen/neu'
+      fullPath: '/firmen/neu'
+      preLoaderRoute: typeof FirmenNeuRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/k/$token': {
@@ -5000,6 +5040,7 @@ const DotwellKnownOauthProtectedResourceRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
+  FirmenRoute: FirmenRoute,
   LoginRoute: LoginRoute,
   ManifestDotwebmanifestRoute: ManifestDotwebmanifestRoute,
   PasswortVergessenRoute: PasswortVergessenRoute,
@@ -5023,6 +5064,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiMetricsRoute: ApiMetricsRoute,
   ApiRechnungenZipRoute: ApiRechnungenZipRoute,
   EinladungTokenRoute: EinladungTokenRoute,
+  FirmenNeuRoute: FirmenNeuRoute,
   KTokenRoute: KTokenRoute,
   KZurueckRoute: KZurueckRoute,
   KontoLinkTokenRoute: KontoLinkTokenRoute,

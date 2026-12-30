@@ -12,11 +12,15 @@ import { type Company, loadCompany, loadEinrichtung, logoInfo } from "../modules
 import { ausblendungLesen } from "../../lib/bereiche.ts";
 import { fragenFehlen, type OffeneFrage } from "../../lib/einrichtung.ts";
 import { betreiberAngaben, env } from "../env.ts";
-import { andereFirmen } from "../../lib/firmen.ts";
+import { type AndereFirma, andereFirmen } from "../../lib/firmen.ts";
+import { ALLE_FIRMEN } from "../../openbuch/firmen/pfad.ts";
+import { aktuelleFirma, mehrereFirmen, pfadZu } from "../firmen/kontext.ts";
+import { eintragAngleichen } from "../firmen/verzeichnis.ts";
+import { offeneFirmen } from "../firmen/zugang.ts";
 import { oidcPublicConfig } from "../oidc.ts";
 import { ssoInitialized } from "../sso-callback.ts";
 import { ssoOnly, ssoSitzungAbgelaufen } from "../sso-policy.ts";
-import { sessionUser } from "../rollen.ts";
+import { angemeldetePerson, sessionUser } from "../rollen.ts";
 import { today } from "../today.ts";
 
 /** Eingerichtet heißt im Standardmodus: es gibt ein Konto. Im SSO-Modus: ein Inhaber hat sich für diesen Issuer angemeldet. */
@@ -40,6 +44,15 @@ function einrichtungFuerNavigation(
   return { ausgeblendet: ausblendungLesen(einrichtung?.ausgeblendeteBereiche ?? []), einrichtung: inhaber ? { fehlt, offen: einrichtung?.offen ?? [] } : null };
 }
 
+/** Die übrigen Firmen dieser Installation, in denen die Person einen Zugang hat, für jede Rolle */
+async function weitereFirmen(userId: string, company: Company): Promise<AndereFirma[]> {
+  if (!mehrereFirmen()) return [];
+  const { nr } = aktuelleFirma();
+  await eintragAngleichen(aktuelleFirma(), { name: company.name.trim(), farbe: company.navColor });
+  const firmen = (await offeneFirmen(userId)).filter((firma) => firma.nr !== nr);
+  return firmen.map((firma) => ({ name: firma.name, url: `${pfadZu(firma)}/`, ...(firma.farbe ? { farbe: firma.farbe } : {}) }));
+}
+
 /** Öffentlich: Betriebsart, ob Haben schon eingerichtet ist und ob jemand angemeldet ist. */
 export const getAuthState = createServerFn({ method: "GET" }).handler(async () => {
   const headers = getRequestHeaders();
@@ -57,6 +70,7 @@ export const getAuthState = createServerFn({ method: "GET" }).handler(async () =
       ])
     : [null, [], false, null, false];
   const logo = company?.navLogo ? await logoInfo() : null;
+  const hier = user && company ? await weitereFirmen(user.id, company) : [];
   return {
     oidc: oidcPublicConfig(),
     // Öffentlich, auch vor der Anmeldung: nur die vier Angaben des Betreibers (#949), `null` ohne HABEN_BETREIBER_*
@@ -76,6 +90,8 @@ export const getAuthState = createServerFn({ method: "GET" }).handler(async () =
           ssoExpiresAt: user.ssoExpiresAt,
         }
       : null,
+    // Mehrere Firmen: angemeldet, aber in dieser ohne Zugang oder auf einer Seite ohne Firma; dann geht es zu „Alle Firmen“
+    ohneFirma: !user && mehrereFirmen() && (await angemeldetePerson(headers)) !== null,
     // Frist abgelaufen (#2048): die App führt dann zur Anmeldung, die von selbst startet und auf dieselbe Seite zurückkehrt
     sitzungAbgelaufen: ssoSitzungAbgelaufen(headers, user !== null),
     // Für die Navigation: eine GmbH oder UG hat keine Pauschalen; erst nach der Anmeldung
@@ -104,9 +120,9 @@ export const getAuthState = createServerFn({ method: "GET" }).handler(async () =
     ...einrichtungFuerNavigation(mitNavigation ? company : null, einrichtung, inhaber),
     // Firma wechseln (#504): die Instanzen der anderen Firmen, nur für den Inhaber; die übrigen Einträge aus HABEN_FIRMEN
     // verlassen den Server nicht (#3918)
-    firmen: user ? andereFirmen(env().HABEN_FIRMEN, env().BETTER_AUTH_URL, user.role, user.ssoCompanies) : [],
+    firmen: user ? [...hier, ...andereFirmen(env().HABEN_FIRMEN, env().BETTER_AUTH_URL, user.role, user.ssoCompanies)] : [],
     // Mit Firmenportal (#504, Stufe 2) führt „Zum Firmenportal“ dorthin, ebenfalls nur für den Inhaber
-    firmenportal: inhaber ? (env().HABEN_FIRMENPORTAL_URL ?? null) : null,
+    firmenportal: hier.length > 0 ? ALLE_FIRMEN : inhaber ? (env().HABEN_FIRMENPORTAL_URL ?? null) : null,
     // Heutiger Tag in Deutschland, für Vorgaben und Grenzen von Datumsfeldern (`lib/heute.ts`); vom Server, damit Server und Browser denselben Tag rendern
     heute: today(),
   };

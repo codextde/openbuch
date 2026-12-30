@@ -15,7 +15,10 @@ const AUSGENOMMEN = /\/src\/routes\/api\//;
 type Knoten = { type: string; start: number; end: number } & Record<string, unknown>;
 
 const istKnoten = (wert: unknown): wert is Knoten => typeof wert === "object" && wert !== null && typeof (wert as Knoten).type === "string";
-const kinder = (knoten: Knoten): Knoten[] => Object.values(knoten).flatMap((wert) => (Array.isArray(wert) ? wert : [wert])).filter(istKnoten);
+const kinder = (knoten: Knoten): Knoten[] =>
+  Object.values(knoten)
+    .flatMap((wert) => (Array.isArray(wert) ? wert : [wert]))
+    .filter(istKnoten);
 
 function anfang(knoten: Knoten): string | null {
   if (knoten.type === "Literal" && typeof knoten.value === "string") return knoten.value;
@@ -25,13 +28,14 @@ function anfang(knoten: Knoten): string | null {
 }
 
 const FUNKTION = /Function|^MethodDefinition$/;
-const adresse = (text: string | null): boolean => text !== null && text.startsWith("/api/") && !text.startsWith("/api/auth/");
+const adresse = (text: string | null): boolean => !!text?.startsWith("/api/") && !text.startsWith("/api/auth/");
 
 /** Stellen im übersetzten Quelltext; wirft bei einer Adresse außerhalb jeder Funktion, sie hätte die Firma des ersten Aufrufs */
 export function adressenFinden(program: unknown, datei: string): { start: number; end: number }[] {
   const suchen = (knoten: Knoten, inFunktion: boolean): { start: number; end: number }[] => {
     if (adresse(anfang(knoten))) {
-      if (!inFunktion) throw new Error(`${datei}: Eine Adresse unter /api gehört in eine Funktion, sonst gilt sie für die falsche Firma (openbuch/vite-firmenpfad.ts).`);
+      if (!inFunktion)
+        throw new Error(`${datei}: Eine Adresse unter /api gehört in eine Funktion, sonst gilt sie für die falsche Firma (openbuch/vite-firmenpfad.ts).`);
       return [{ start: knoten.start, end: knoten.end }];
     }
     const innen = inFunktion || FUNKTION.test(knoten.type);

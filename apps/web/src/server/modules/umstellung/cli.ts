@@ -1,5 +1,6 @@
 import { readAppVersion } from "../../db/app-version.ts";
 import { closeDatabase } from "../../db/index.ts";
+import { jedeFirmaDesBefehls } from "../../firmen/verzeichnis.ts";
 import { today } from "../../today.ts";
 import { umstellungPruefen } from "./pruefung.ts";
 import { routeConsoleThroughLogger } from "../../log.ts";
@@ -25,8 +26,7 @@ const uebernehmen = (process.env.HABEN_ABWEICHUNG_UEBERNEHMEN ?? "")
   .map(Number)
   .filter((n) => Number.isInteger(n));
 
-let code = 0;
-try {
+async function pruefen(): Promise<number> {
   const ergebnis = await umstellungPruefen(today(), uebernehmen, readAppVersion());
   if (ergebnis.status === "abweichung") {
     const jahre = [...new Set(ergebnis.befunde.map((b) => b.jahr))].join(",");
@@ -45,14 +45,22 @@ try {
         "Siehe https://haben.app/installation-updates.html#update-auf-das-journal",
       ].join("\n"),
     );
-    code = 1;
-  } else if (ergebnis.status === "gespeichert") {
+    return 1;
+  }
+  if (ergebnis.status === "gespeichert") {
     console.log(
       ergebnis.stand.ergebnis === "bestanden"
         ? "Umstellung auf das Journal geprüft: Gemeldetes und Gespeichertes passt zum Journal"
         : `Umstellung auf das Journal: Abweichungen für ${[...new Set(ergebnis.stand.befunde.map((b) => b.jahr))].join(", ")} übernommen. ${BERICHTIGUNG}`,
     );
   }
+  return 0;
+}
+
+// let: Der Exit-Code steht erst nach den Prüfungen fest und gilt nach dem Schließen der Datenbank
+let code = 1;
+try {
+  code = await jedeFirmaDesBefehls(pruefen);
 } finally {
   await closeDatabase();
 }

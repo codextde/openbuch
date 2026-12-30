@@ -22,6 +22,7 @@ import { navigationZustand } from "../lib/app-navigation.ts";
 import { NurLesenHinweis } from "../openbuch/rechte/NurLesenHinweis.tsx";
 import { hatEinzelrechte } from "../openbuch/rechte/navigation.ts";
 import { seitenAnsicht, startseiteFuer } from "../openbuch/rechte/seiten.ts";
+import { ALLE_FIRMEN } from "../openbuch/firmen/pfad.ts";
 import { KontoKontext } from "../openbuch/rechte/use-recht.tsx";
 import type { Rolle } from "../lib/rollen.ts";
 import { modeForRedirect } from "../lib/theme.ts";
@@ -67,6 +68,8 @@ type AppKontext = ReturnType<typeof appKontext>;
 async function anmeldestatusPruefen(location: ParsedLocation): Promise<AppKontext> {
   const state = await getAuthState();
   if (!state.initialized) throw redirect({ to: "/setup" });
+  // Mehrere Firmen: angemeldet, aber hier ohne Zugang
+  if (state.ohneFirma) throw redirect({ href: ALLE_FIRMEN, reloadDocument: true });
   // Nach Ablauf der SSO-Frist von selbst neu anmelden und hierher zurück (#2048), sonst zur Anmeldeseite
   if (!state.user && state.sitzungAbgelaufen) throw redirect({ href: `/login?anmelden=erneut&weiter=${encodeURIComponent(location.href)}` });
   // Ein übergebener Modus geht mit, die Zielseite übernimmt ihn (#3394)

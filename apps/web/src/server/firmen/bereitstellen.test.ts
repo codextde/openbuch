@@ -66,7 +66,8 @@ describe.skipIf(!testDatabaseUrl)("Datenbanken weiterer Firmen (Postgres)", () =
 
   it("hält den Start wegen einer neuen Firma nicht an, wegen einer bestehenden schon", async () => {
     const zentrale = testClient(datenbankAdresse(testDatabaseUrl!, 0));
-    const scheitert = (nr: number) => (ziel: { app: string }) => (ziel.app.endsWith(`_firma_${nr}`) ? Promise.reject(new Error("Platte voll")) : Promise.resolve());
+    const scheitert = (nr: number) => (ziel: { app: string }) =>
+      ziel.app.endsWith(`_firma_${nr}`) ? Promise.reject(new Error("Platte voll")) : Promise.resolve();
     try {
       await zentrale`insert into openbuch_firmen (nr, kennung, name) values (3, 'neu', 'Neu UG')`;
       expect(await firmenBereitstellen(adressen, scheitert(3))).toEqual(["Holding GmbH"]);

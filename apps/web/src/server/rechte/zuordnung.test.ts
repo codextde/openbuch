@@ -67,11 +67,21 @@ describe("Zuordnung der Server Functions und Routen zu Bereichen", () => {
     for (const { id, middleware } of funktionen) expect(FUNKTIONEN[id] === "oeffentlich", id).toBe(middleware === null);
   });
 
-  it("„konto“ nur an authMiddleware und nur in den Dateien für das eigene Konto", () => {
-    const konto = funktionen.filter(({ id }) => FUNKTIONEN[id] === "konto");
+  it("„konto“ nur an authMiddleware und nur in den Dateien für das eigene Konto, dazu die Seiten ohne Firma", () => {
+    const konto = funktionen.filter(({ id }) => FUNKTIONEN[id] === "konto" && !id.startsWith("firmen:"));
     for (const { id, middleware } of konto) {
       expect(middleware, id).toBe("authMiddleware");
       expect(id.split(":")[0], id).toBe("eigenes-konto");
+    }
+  });
+
+  it("firmenMiddleware kennt nur die Anmeldung: Sie steht nur in firmen.ts, und was dort verwaltet, prüft es selbst", () => {
+    const ohneFirma = funktionen.filter(({ middleware }) => middleware === "firmenMiddleware");
+    expect(ohneFirma.map(({ id }) => id)).toEqual(funktionen.filter(({ id }) => id.startsWith("firmen:")).map(({ id }) => id));
+    const code = readFileSync(join(server, "functions", "firmen.ts"), "utf8");
+    for (const { id } of ohneFirma) {
+      const handler = code.split(`export const ${id.split(":")[1]} = `)[1]!.split("\nexport const ")[0]!;
+      expect(handler.includes("await verlangeVerwaltung(context.person.id);"), id).toBe(FUNKTIONEN[id] === "inhaber");
     }
   });
 

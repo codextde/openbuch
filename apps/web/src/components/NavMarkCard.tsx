@@ -60,8 +60,8 @@ export function NavMarkCard({ color, logo, logoSha256 }: { color: string | null;
     <form noValidate className="card" onSubmit={nachPruefung(onSubmit)} aria-labelledby="nav-mark-heading">
       <h2 id="nav-mark-heading">Zeichen in der Navigation</h2>
       <p className="small muted" style={{ margin: 0 }}>
-        Daran erkennst du die Firma in der Navigation, etwa wenn du mehrere Firmen als eigene Instanzen führst. Es gilt für alle Zugänge dieser Instanz und
-        hängt nicht an der Beleggestaltung: Akzentfarbe, Logo und Layout der Belege bleiben, wie sie sind.
+        Daran erkennst du die Firma in der Navigation, etwa wenn du mehrere Firmen führst. Es gilt für alle Zugänge dieser Firma und hängt nicht an der
+        Beleggestaltung: Akzentfarbe, Logo und Layout der Belege bleiben, wie sie sind.
       </p>
       <div className="nav-mark-choice">
         <fieldset className="stack" style={{ gap: 4 }}>

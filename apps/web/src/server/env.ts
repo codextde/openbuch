@@ -6,7 +6,6 @@ import { parseNetwork } from "@speicherstadt/auth-security/ip";
 import type { Betreiber } from "../lib/betreiber.ts";
 import { parseFirmen } from "../lib/firmen.ts";
 import { LOG_FORMATS, LOG_LEVELS } from "../lib/log-werte.ts";
-import { umgebungDerFirma } from "./firmen/umgebung.ts";
 import { SECRET_DATEI_VARIABLEN, secretsAusDateien } from "./secret-dateien.ts";
 import { speicherSchluessel } from "./storage-verschluesselung.ts";
 
@@ -370,10 +369,7 @@ export type Env = z.infer<typeof envSchema>;
 
 let cached: Env | undefined;
 
-/** Umgebung der gerade gewählten Firma (server/firmen/umgebung.ts) */
-export const env = (): Env => umgebungDerFirma(gesamteUmgebung());
-
-/** Die Umgebung, wie der Betreiber sie gesetzt hat, unabhängig von der Firma */
+export { env } from "./firmen/umgebung.ts";
 export function gesamteUmgebung(): Env {
   // Wie unten: Anbieterwerte von OIDC gelten nur mit OIDC_ONLY=true, auch ihre Dateien
   if (!cached) secretsAusDateien({ namen: SECRET_DATEI_VARIABLEN.filter((name) => process.env.OIDC_ONLY === "true" || !name.startsWith("OIDC_")) });
@@ -393,7 +389,7 @@ export function gesamteUmgebung(): Env {
  * Browser (Anmeldeseite): Deshalb nur diese vier Werte, nie das Objekt aus `env()`.
  */
 export function betreiberAngaben(): Betreiber | null {
-  const e = env();
+  const e = gesamteUmgebung();
   const angaben: Betreiber = {
     name: e.HABEN_BETREIBER_NAME ?? null,
     supportUrl: e.HABEN_BETREIBER_SUPPORT_URL ?? null,

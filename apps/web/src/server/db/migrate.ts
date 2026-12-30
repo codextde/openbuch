@@ -1,6 +1,7 @@
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import postgres from "postgres";
+import { once } from "node:events";
 import { fileURLToPath } from "node:url";
 import { recordAppVersion } from "./app-version.ts";
 import { MIGRATION_LOCK } from "./app-lock.ts";
@@ -65,10 +66,20 @@ async function externPruefen(appUrl: string) {
   console.log("Migration extern: App-Anmeldung und Stand der Datenbank geprüft");
 }
 
+const ANTWORT_MS = 20_000;
+
+/** Neben der laufenden App (modules/firmen/anlegen.ts): Sie wechselt in die Zentrale und antwortet */
+async function appUmschalten() {
+  if (!process.send) return;
+  const antwort = once(process, "message", { signal: AbortSignal.timeout(ANTWORT_MS) });
+  process.send("zentrale");
+  await antwort;
+}
+
 /** Weitere Firmen (server/firmen/): mit HABEN_MIGRATION=firmen nur sie, neben der laufenden App gestartet nach „Neue Firma“ */
 async function weitereFirmen(appUrl: string) {
   const adressen = { app: appUrl, eigentuemer: process.env.MIGRATION_DATABASE_URL || undefined };
-  const namen = await firmenBereitstellen(adressen, ({ app, eigentuemer }) => anwenden(app, eigentuemer));
+  const namen = await firmenBereitstellen(adressen, ({ app, eigentuemer }) => anwenden(app, eigentuemer), appUmschalten);
   if (namen.length > 0) console.log(`Weitere Firmen auf dem Stand: ${namen.length}`);
 }
 
@@ -81,3 +92,5 @@ if (modus === "extern") {
   if (modus !== "firmen") await anwenden(applicationUrl);
   await weitereFirmen(applicationUrl);
 }
+// Die Leitung zur App hielte den Prozess sonst offen
+process.disconnect?.();

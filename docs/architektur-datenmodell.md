@@ -178,6 +178,7 @@ Geschützte Tabellen und solche, deren Löschen das Audit-Log aufzeichnet, lehne
 | `psp_oauth` | Kurzlebige OAuth-Anmeldung und abgeschlossenes Einrichtungsticket eines Zahlungsdienstleisters, an Inhaber, Anbieter und Ablaufzeit gebunden. Zugangsdaten und Token liegen in `ciphertext`. Der Zeitplan entfernt abgelaufene Einträge. | Audit ohne `ciphertext`, TRUNCATE gesperrt |
 | `openbuch_document_links`, `openbuch_document_link_events` | Kundenlinks zu Belegen: Hash des Tokens, Frage, Ablauf, Zurückziehen; Verlauf je Link | Audit, TRUNCATE gesperrt; Verlauf nur anhängen |
 | `openbuch_quote_answers`, `openbuch_quote_withdrawals`, `openbuch_legal_texts` | Annahme oder Ablehnung eines Angebots durch den Kunden, Widerruf, Fassungen von AGB und Widerrufsbelehrung | nur anhängen, Audit |
+| `openbuch_firmen`, `openbuch_firmen_zugaenge` | Verzeichnis der Firmen und wer in welcher einen Zugang hat; gefüllt nur in der Zentrale ([Mehrere Firmen](architektur-firmen.md)) | Audit, TRUNCATE gesperrt |
 | `openbuch_payment_providers` | Zugang zu Stripe, Mollie und PayPal für [Online bezahlen](kundenportal-bezahlen.md), eine Zeile je Anbieter | Audit ohne `ciphertext`, TRUNCATE gesperrt |
 | `openbuch_oss_wechsel` | Ab wann die Steuer des Ziellands gilt und ab wann wieder die deutsche ([One-Stop-Shop](one-stop-shop.md)) | ein Eintrag desselben Tages wird ersetzt, Audit, TRUNCATE gesperrt |
 | `openbuch_oss_meldungen`, `openbuch_oss_meldung_ruecknahmen` | Abgegebene Erklärung je Quartal mit Zeilen und Berichtigungen; zurückgenommene Vermerke | nur anhängen, Audit |

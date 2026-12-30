@@ -75,12 +75,28 @@ export async function eintragAngleichen(firma: Firma, neu: { name: string; farbe
   await firmenNeuLaden();
 }
 
-/** Befehle auf der Kommandozeile gelten der Firma aus HABEN_FIRMA, ohne Angabe der einzigen */
-export async function firmaDesBefehls(kennung: string | undefined): Promise<void> {
+/** Befehle auf der Kommandozeile gelten der Firma aus HABEN_FIRMA, ohne Angabe der einzigen oder `sonst` */
+export async function firmaDesBefehls(kennung: string | undefined, sonst?: Firma): Promise<void> {
   await firmenBereit();
-  const firmen = (await alleEintraege()).filter((e) => e.stand === "aktiv");
+  const firmen = (await alleEintraege()).filter(({ stand }) => stand === "aktiv" || stand === "archiviert");
   if (firmen.length === 0) return;
-  const firma = firmen.find((f) => f.kennung === kennung);
+  const firma = firmen.find((f) => f.kennung === kennung) ?? (kennung ? undefined : sonst);
   if (!firma) throw new Error(`Mehrere Firmen: HABEN_FIRMA auf eine von ${firmen.map((f) => f.kennung).join(", ")} setzen.`);
   setzeVorgabe(firma);
+}
+
+/**
+ * Befehle und Prüfungen beim Start, die jede Firma angehen, auch archivierte und die Zentrale nicht: nacheinander, bis eine mit
+ * einem Exit-Code endet. Mit nur einer Firma genau ein Aufruf wie vorher.
+ */
+export async function jedeFirmaDesBefehls(work: () => Promise<number>): Promise<number> {
+  await firmenBereit();
+  const firmen = (await alleEintraege()).filter(({ stand }) => stand !== "bestellt");
+  if (firmen.length === 0) return work();
+  for (const firma of firmen) {
+    console.log(`Firma „${firma.name}“ (${firma.kennung})`);
+    const code = await inFirma(firma, work);
+    if (code !== 0) return code;
+  }
+  return 0;
 }

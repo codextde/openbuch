@@ -155,6 +155,8 @@ services:
       # Wer die Instanz für andere betreibt (#949): „Betrieben von …“ und Links unten in der Navigation und auf der Anmeldeseite; nur https
       HABEN_BETREIBER_DIR: ${HABEN_BETREIBER_DIR:-}
       HABEN_READONLY: ${HABEN_READONLY:-false}
+      # Nach „Neue Firma“ darf sich die App beenden, wenn erst der nächste Start die Datenbank anlegt; restart oben startet sie wieder
+      OPENBUCH_NEUSTART: ${OPENBUCH_NEUSTART:-true}
       HABEN_READONLY_HINWEIS: ${HABEN_READONLY_HINWEIS:-}
       HABEN_BETREIBER_NAME: ${HABEN_BETREIBER_NAME:-}
       HABEN_BETREIBER_SUPPORT_URL: ${HABEN_BETREIBER_SUPPORT_URL:-}
