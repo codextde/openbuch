@@ -136,8 +136,9 @@ const mitFrist = <T>(versprechen: Promise<T>, signal: AbortSignal) =>
  * fetch an die geprüfte Adresse des Hosts, mit dem Namen im Host-Header und bei HTTPS für das Zertifikat. Folgt keiner
  * Weiterleitung. Geht die Anfrage über den ausgehenden Proxy, bekommt er den Namen und löst ihn auf; Haben prüft dann nur ein
  * Ziel, das selbst eine IP-Adresse ist, denn hinter dem Proxy kennt es die Adresse nicht. Mit
- * HABEN_NUR_OEFFENTLICHE_ZIELE und ohne `eigenesNetz` prüft es auch, was der Name hier auflöst. `signal` ist eine Frist für Auflösung
- * und alle Adressen zusammen. Wirft wie fetch, dazu GesperrtesZiel.
+ * HABEN_NUR_OEFFENTLICHE_ZIELE prüft es auch, was der Name hier auflöst. Ohne `eigenesNetz` bekommt auch der Proxy nur die
+ * geprüfte Adresse, und ein Name, der hier nicht auflöst, geht nicht hinaus: Der Proxy kennt womöglich interne Namen.
+ * `signal` ist eine Frist für Auflösung und alle Adressen zusammen. Wirft wie fetch, dazu GesperrtesZiel.
  */
 export async function fetchAnZiel(
   url: string,
@@ -147,17 +148,17 @@ export async function fetchAnZiel(
   const ziel = new URL(url);
   const host = hostOf(ziel);
   const { signal } = init;
-  if (ueberProxy(ziel)) {
+  const proxy = ueberProxy(ziel);
+  if (proxy && eigenesNetz) {
     if (gesperrt(host)) throw new GesperrtesZiel(host);
     // Was hier nicht auflöst, kennt nur der Proxy
-    const hier =
-      nurOeffentlicheZiele() || !eigenesNetz
-        ? await mitFrist(
-            zielAufloesen(host, eigenesNetz).catch(() => null),
-            signal,
-          )
-        : null;
-    if (hier && "gesperrt" in hier) throw new GesperrtesZiel(hier.gesperrt, hier.intern);
+    const hier = nurOeffentlicheZiele()
+      ? await mitFrist(
+          zielAufloesen(host).catch(() => null),
+          signal,
+        )
+      : null;
+    if (hier && "gesperrt" in hier) throw new GesperrtesZiel(hier.gesperrt);
     return fetch(url, { ...init, redirect: "manual" });
   }
   const aufgeloest = await mitFrist(zielAufloesen(host, eigenesNetz), signal);
@@ -173,7 +174,7 @@ export async function fetchAnZiel(
         redirect: "manual",
         headers: { ...init.headers, host: ziel.host },
         // Optionen von Bun: Der Name steht in NO_PROXY, die IP womöglich nicht, sie ginge sonst doch an den Proxy
-        proxy: false,
+        ...(proxy ? {} : { proxy: false }),
         // Das Zertifikat gilt für den Namen, nicht für die Adresse
         ...(host === adresse ? {} : { tls: { serverName: host } }),
       } as RequestInit);
