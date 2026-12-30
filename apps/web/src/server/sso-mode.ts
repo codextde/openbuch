@@ -2,8 +2,8 @@ import { and, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
 import postgres from "postgres";
 import { APP_RUNNING_LOCK } from "./db/app-lock.ts";
 import { db, schema, type Db } from "./db/index.ts";
-import { env, gesamteUmgebung } from "./env.ts";
-import { inZentrale, mehrereFirmen } from "./firmen/kontext.ts";
+import { env } from "./env.ts";
+import { HAUPTFIRMA, inFirma, inZentrale, mehrereFirmen } from "./firmen/kontext.ts";
 import { firmenBereit } from "./firmen/verzeichnis.ts";
 import { keepAcrossReloads } from "./hot-reload.ts";
 import { ssoOnly } from "./sso-policy.ts";
@@ -165,7 +165,7 @@ function startAppRunningLock(): AppRunningLock {
   let waiting: postgres.PendingQuery<postgres.Row[]> | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let recovering: Promise<void> | undefined;
-  const client = postgres(gesamteUmgebung().DATABASE_URL, {
+  const client = postgres(inFirma(HAUPTFIRMA, env).DATABASE_URL, {
     max: 1,
     idle_timeout: 0,
     // Gilt je Versuch für Verbindung und Anmeldung (postgres.js 4.1.1 src/startup.js, attempt). Unter Last dauerte das

@@ -1,8 +1,9 @@
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
-import { gesamteUmgebung } from "../env.ts";
+import { env } from "../env.ts";
 import { datenbankAdresse } from "../firmen/ablage.ts";
 import { jeDatenbank } from "../firmen/datenbank.ts";
+import { HAUPTFIRMA, inFirma } from "../firmen/kontext.ts";
 import { keepAcrossReloads } from "../hot-reload.ts";
 import { readDatabaseAccess } from "./roles.ts";
 import * as schema from "./schema.ts";
@@ -20,9 +21,12 @@ registry[CLIENTS] = clients;
 /** Frist von closeDatabase(), zugleich die Grenze für den Aufbau einer Verbindung */
 const CLOSE_TIMEOUT_SECONDS = 5;
 
+/** DATABASE_URL des Betreibers, auch bevor eine Firma gewählt ist */
+const hauptAdresse = () => inFirma(HAUPTFIRMA, env).DATABASE_URL;
+
 // Im Dev-Server derselbe Pool über das Neuladen hinweg (#2291)
 const client = keepAcrossReloads(import.meta.hot, "pool", () =>
-  postgres(gesamteUmgebung().DATABASE_URL, {
+  postgres(hauptAdresse(), {
     max: 10,
     // Gilt je Versuch für Verbindung und Anmeldung (postgres.js 4.1.1 src/startup.js, attempt), voreingestellt 30 s.
     // Nicht länger als die Frist von closeDatabase(): Ein Socket, dessen TCP-Verbindung noch nicht steht, ist end()
@@ -38,7 +42,7 @@ clients.add(client);
 
 /** Weitere Firmen (server/firmen/) haben je eine eigene Datenbank; ihre Verbindungen schließen nach einer Minute Ruhe */
 const firmaVerbinden = (nr: number) => {
-  const weitere = postgres(datenbankAdresse(gesamteUmgebung().DATABASE_URL, nr), { max: 10, idle_timeout: 60, connect_timeout: CLOSE_TIMEOUT_SECONDS });
+  const weitere = postgres(datenbankAdresse(hauptAdresse(), nr), { max: 10, idle_timeout: 60, connect_timeout: CLOSE_TIMEOUT_SECONDS });
   clients.add(weitere);
   return drizzle(weitere, { schema });
 };
