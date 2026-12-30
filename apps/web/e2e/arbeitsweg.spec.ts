@@ -104,6 +104,14 @@ test("rechnet den Dienstwagen eines Mitarbeiters", async () => {
   await page.getByText("0,002 % je Fahrt").click();
   await page.getByLabel("Fahrten in diesem Monat").fill("8");
   await expect(page.getByText(/Geldwerter Vorteil im Monat\s*594,00/)).toBeVisible();
+  // Ein Plug-in-Hybrid ist nur begünstigt, wenn er weit genug elektrisch fährt
+  await page.getByLabel("Antrieb").selectOption("hybrid");
+  await page.getByLabel("Angeschafft am").fill("01.03.2025");
+  await page.getByLabel("Angeschafft am").press("Tab");
+  await expect(page.getByText(/Geldwerter Vorteil im Monat\s*297,00/)).toBeVisible();
+  await expect(page.getByText(/mindestens 80 km rein elektrischer Reichweite/)).toBeVisible();
+  await page.getByLabel("Satz je Monat").selectOption("100");
+  await expect(page.getByText(/Geldwerter Vorteil im Monat\s*594,00/)).toBeVisible();
 });
 
 test("Seite und Rechner am Handy ohne axe-Verstöße", async () => {

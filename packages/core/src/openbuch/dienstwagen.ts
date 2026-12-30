@@ -9,6 +9,12 @@ import { roundHalfAwayFromZero, type Cents } from "../money.ts";
  * Ein Nutzungsentgelt mindert den Vorteil, höchstens bis null (Rn. 52).
  */
 
+/**
+ * Mindestens so viele Kilometer muss ein Plug-in-Hybrid rein elektrisch schaffen, um mit dem halben Listenpreis zu zählen, je nach Tag der
+ * Anschaffung (§ 6 Abs. 1 Nr. 4 Satz 2 Nr. 2, 4 und 5 EStG, für Arbeitnehmer § 8 Abs. 2 Satz 2 EStG); es genügt auch ein CO₂-Ausstoß bis 50 g je km
+ */
+export const hybridReichweite = (anschaffung: string): number => (anschaffung < "2022-01-01" ? 40 : anschaffung < "2025-01-01" ? 60 : 80);
+
 /** Höchstzahl der Fahrten im Jahr bei der Einzelbewertung (BMF v. 3.3.2022, Rn. 13 Buchst. c) */
 export const EINZELBEWERTUNG_FAHRTEN = 180;
 

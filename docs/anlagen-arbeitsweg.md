@@ -70,7 +70,7 @@ Darf jemand den Wagen privat oder für den Weg zur Arbeit nutzen, ist das Arbeit
 
 **Dienstwagen berechnen** rechnet den Betrag für einen Monat aus:
 
-- 1 % des Listenpreises für private Fahrten, bei Elektro- und Hybridautos nach Anschaffung und Preisgrenze 0,5 % oder 0,25 %,
+- 1 % des Listenpreises für private Fahrten, bei Elektro- und Hybridautos nach Anschaffung und Preisgrenze 0,5 % oder 0,25 %. Ein Plug-in-Hybrid gehört nur dazu, wenn er höchstens 50 g CO₂ je Kilometer ausstößt oder weit genug rein elektrisch fährt, bei Anschaffung ab 2025 80 km; sonst wählst du 1 %,
 - für die Wege 0,03 % je Kilometer im Monat oder 0,002 % je Kilometer und Fahrt, höchstens 180 Fahrten im Jahr (BMF-Schreiben vom 03.03.2022, BStBl I S. 232, Rn. 13),
 - abzüglich dessen, was die Person selbst zuzahlt, höchstens bis null.
 

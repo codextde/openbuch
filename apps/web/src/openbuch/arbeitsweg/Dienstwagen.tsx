@@ -3,14 +3,17 @@ import {
   dienstwagenvorteil,
   EINZELBEWERTUNG_FAHRTEN,
   formatEuro,
+  hybridReichweite,
   parseEuro,
   PRIVATE_USE_RATE_LABELS,
+  type PrivateUseRate,
   privateUseMonth,
   suggestedPrivateUseRate,
   volleKilometer,
 } from "@haben/core";
 import { type ReactNode, useState } from "react";
-import { DRIVE_OPTIONS } from "../../components/AssetFormTeile.tsx";
+import { rateHint } from "../../components/asset-form-lesen.ts";
+import { DRIVE_OPTIONS, rateOptions } from "../../components/AssetFormTeile.tsx";
 import { DatumFeld } from "../../components/DatumFeld.tsx";
 import { Field } from "../../components/Field.tsx";
 import { Optionsfelder } from "../../components/Optionsfelder.tsx";
@@ -29,7 +32,8 @@ const WEGE = [
 ] as const;
 
 const leer = {
-  ...{ preis: "", antrieb: "verbrenner" as CarDrive, anschaffung: "", privat: true, km: "" },
+  /** satz null: der Vorschlag */
+  ...{ preis: "", antrieb: "verbrenner" as CarDrive, anschaffung: "", satz: null as PrivateUseRate | null, privat: true, km: "" },
   ...{ wege: "monat" as (typeof WEGE)[number]["value"], fahrten: "", vorher: "", entgelt: "" },
 };
 type Eingabe = typeof leer;
@@ -40,7 +44,7 @@ const zahl = (text: string) => Number(text) || 0;
 export function rechneDienstwagen(e: Eingabe) {
   const listPrice = parseEuro(e.preis);
   if (!listPrice || listPrice < 0 || (e.antrieb !== "verbrenner" && !e.anschaffung)) return null;
-  const rate = suggestedPrivateUseRate(e.antrieb, listPrice, e.anschaffung);
+  const rate = e.satz ?? suggestedPrivateUseRate(e.antrieb, listPrice, e.anschaffung);
   const { withdrawal } = privateUseMonth({ drive: e.antrieb, listPrice, rate, vat: false });
   const vorteil = dienstwagenvorteil({
     einProzent: withdrawal,
@@ -69,6 +73,24 @@ function Zahl({ label, hint, wert, onWert, dezimal }: { label: string; hint?: Re
   );
 }
 
+/** Ob ein Plug-in-Hybrid begünstigt ist, hängt an CO₂-Ausstoß und Reichweite; das weiß nur, wer den Wagen kennt */
+function Satz({ e, rate, onSatz }: { e: Eingabe; rate: PrivateUseRate; onSatz: (satz: PrivateUseRate) => void }) {
+  const preis = parseEuro(e.preis);
+  const vorschlag = suggestedPrivateUseRate(e.antrieb, preis ?? 0, e.anschaffung);
+  const hybrid =
+    e.antrieb === "hybrid" && vorschlag === 50
+      ? `0,5\u00a0% nur mit höchstens 50\u00a0g CO₂ je km oder mindestens ${hybridReichweite(e.anschaffung)}\u00a0km rein elektrischer Reichweite. Sonst gilt 1\u00a0%.`
+      : null;
+  const wagen = { acquisitionDate: e.anschaffung, openingDate: "", disposalDate: "", privateUseDate: null };
+  return (
+    <Field label="Satz je Monat" hint={hybrid ?? rateHint(e.antrieb, preis, wagen, rate)} announceHint>
+      {(control) => (
+        <Select {...control} value={String(rate)} options={rateOptions(vorschlag, e.anschaffung)} onChange={(v) => onSatz(Number(v) as PrivateUseRate)} />
+      )}
+    </Field>
+  );
+}
+
 export function Dienstwagen() {
   const [e, setE] = useState(leer);
   const set = (neu: Partial<Eingabe>) => setE((alt) => ({ ...alt, ...neu }));
@@ -89,13 +111,14 @@ export function Dienstwagen() {
           dezimal
         />
         <Field label="Antrieb">
-          {(control) => <Select {...control} value={e.antrieb} options={DRIVE_OPTIONS} onChange={(v) => set({ antrieb: v as CarDrive })} />}
+          {(control) => <Select {...control} value={e.antrieb} options={DRIVE_OPTIONS} onChange={(v) => set({ antrieb: v as CarDrive, satz: null })} />}
         </Field>
         {e.antrieb !== "verbrenner" && (
           <Field label="Angeschafft am" hint="Beim Leasing der Beginn">
-            {(control) => <DatumFeld {...control} value={e.anschaffung} onChange={(anschaffung) => set({ anschaffung })} />}
+            {(control) => <DatumFeld {...control} value={e.anschaffung} onChange={(anschaffung) => set({ anschaffung, satz: null })} />}
           </Field>
         )}
+        {e.antrieb !== "verbrenner" && r && <Satz e={e} rate={r.rate} onSatz={(satz) => set({ satz })} />}
         <Zahl
           label="Zuzahlung im Monat (€, optional)"
           hint="Was die Person selbst für den Wagen zahlt"

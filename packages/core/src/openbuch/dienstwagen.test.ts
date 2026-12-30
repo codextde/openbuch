@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dienstwagenvorteil } from "./dienstwagen.ts";
+import { dienstwagenvorteil, hybridReichweite } from "./dienstwagen.ts";
 
 const auto = { einProzent: 300_00, privat: true, km: 30, fahrten: null, nutzungsentgelt: 0 };
 
@@ -27,4 +27,9 @@ describe("dienstwagenvorteil", () => {
     expect(dienstwagenvorteil({ ...auto, nutzungsentgelt: 100_00 }).gesamt).toBe(470_00);
     expect(dienstwagenvorteil({ ...auto, nutzungsentgelt: 900_00 })).toMatchObject({ nutzungsentgelt: 570_00, gesamt: 0 });
   });
+});
+
+// § 6 Abs. 1 Nr. 4 Satz 2 Nr. 2 (angeschafft bis 2021), Nr. 4 (bis 2024) und Nr. 5 EStG (bis 2030)
+it("verlangt vom Plug-in-Hybrid je nach Anschaffung 40, 60 oder 80 km", () => {
+  expect(["2019-01-01", "2021-12-31", "2022-01-01", "2024-12-31", "2025-01-01"].map(hybridReichweite)).toEqual([40, 40, 60, 60, 80]);
 });

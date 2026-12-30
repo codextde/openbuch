@@ -58,6 +58,7 @@ describe("Rechner für den Dienstwagen", () => {
     preis: "45.000,00",
     antrieb: "verbrenner",
     anschaffung: "",
+    satz: null,
     privat: true,
     km: "20",
     wege: "monat",
@@ -78,5 +79,11 @@ describe("Rechner für den Dienstwagen", () => {
     expect(rechneDienstwagen({ ...leer, antrieb: "elektro", anschaffung: "2025-08-01" })).toMatchObject({ rate: 25, vorteil: { privat: 112_00, wege: 67_20 } });
     expect(rechneDienstwagen({ ...leer, antrieb: "elektro", preis: "95.000,00", anschaffung: "2025-06-30" })?.rate).toBe(50);
     expect(rechneDienstwagen({ ...leer, preis: "" })).toBeNull();
+  });
+
+  it("schlägt beim Plug-in-Hybrid 0,5 % vor und rechnet mit 1 %, wenn er nicht begünstigt ist", () => {
+    const hybrid = { ...leer, antrieb: "hybrid", anschaffung: "2025-03-01" } as const;
+    expect(rechneDienstwagen(hybrid)).toMatchObject({ rate: 50, vorteil: { privat: 225_00 } });
+    expect(rechneDienstwagen({ ...hybrid, satz: 100 })).toMatchObject({ rate: 100, vorteil: { privat: 450_00, wege: 270_00 } });
   });
 });
