@@ -181,7 +181,7 @@ function AusgabeForm(props: FormProps) {
           </strong>
         )}
       </div>
-      <Grenze amount={summe} date={date} />
+      <Grenze amount={summe} date={date} ausgabe />
     </Rahmen>
   );
 }
@@ -276,7 +276,7 @@ function BelegBarForm(props: FormProps) {
       >
         {(control) => <input {...control} inputMode="decimal" placeholder="0,00" value={betrag} onChange={(e) => setBetrag(e.target.value)} />}
       </Field>
-      <Grenze amount={amount ?? 0} date={date} />
+      <Grenze amount={amount ?? 0} date={date} ausgabe />
     </Rahmen>
   );
 }
@@ -386,8 +386,8 @@ function PostenWahl({ control, posten, value, onChoose }: { control: FieldContro
   );
 }
 
-function Grenze({ amount, date }: { amount: number; date: string }) {
-  const hinweis = bargeldGrenzeHinweis(amount, date);
+function Grenze({ amount, date, ausgabe }: { amount: number; date: string; ausgabe?: boolean }) {
+  const hinweis = bargeldGrenzeHinweis(amount, date, ausgabe);
   return (
     hinweis && (
       <p className="small kasse-grenze" role="status" style={{ gridColumn: "1 / -1" }}>

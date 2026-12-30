@@ -77,6 +77,7 @@ interface EuerSummen {
 const NACHRICHTLICH: readonly [keyof EuerNichtAbziehbar, string][] = [
   ["bewirtungNichtAbziehbar", "Nachrichtlich: Bewirtung, nicht abziehbarer Teil (30 %, § 4 Abs. 5 Satz 1 Nr. 2 EStG)"],
   ["geschenkeNichtAbziehbar", "Nachrichtlich: Geschenke über 50 € je Person und Jahr (§ 4 Abs. 5 Satz 1 Nr. 1 EStG)"],
+  ["barzahlungNichtAbziehbar", "Nachrichtlich: Barzahlungen über 10.000 € (§ 4 Abs. 5 Satz 1 Nr. 14 EStG)"],
   ["gewerbesteuerNichtAbziehbar", "Nachrichtlich: Gewerbesteuer mit Nebenleistungen und Hinterziehungszinsen (§ 4 Abs. 5b, Abs. 5 Satz 1 Nr. 8a EStG)"],
 ];
 
@@ -85,7 +86,10 @@ const OHNE_MONATE = { einnahmen: [], ausgaben: [] };
 async function euerZeilen(zeitraum: Zeitraum, vergleich: Zeitraum | null, q: Db | Tx): Promise<GewinnZeile[]> {
   const posten = await euerPostenMitAnlagen([zeitraum, vergleich], q);
   const summe = (z: Zeitraum | null): EuerSummen => {
-    const s: EuerSummen = { summen: new Map(), nicht: { bewirtungNichtAbziehbar: 0, geschenkeNichtAbziehbar: 0, gewerbesteuerNichtAbziehbar: 0 } };
+    const s: EuerSummen = {
+      summen: new Map(),
+      nicht: { bewirtungNichtAbziehbar: 0, geschenkeNichtAbziehbar: 0, barzahlungNichtAbziehbar: 0, gewerbesteuerNichtAbziehbar: 0 },
+    };
     for (const p of posten) {
       if (!z || !imZeitraum(z, p.datum)) continue;
       for (const [key, betrag] of Object.entries(p.zeilen) as [EuerLineKey, Cents][]) s.summen.set(key, (s.summen.get(key) ?? 0) + betrag);

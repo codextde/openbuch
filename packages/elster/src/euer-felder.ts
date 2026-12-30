@@ -58,8 +58,8 @@ export interface EuerFigures {
   /** Geschenke über 50 € je Empfänger und Jahr, brutto; nur zur Information, nicht in den Betriebsausgaben (#2474) */
   geschenkeNichtAbziehbar?: Cents;
   /**
-   * Gewerbesteuer und Nebenleistungen darauf, abzüglich Erstattungen, und Hinterziehungszinsen: keine Betriebsausgabe (§ 4
-   * Abs. 5b, Abs. 5 Satz 1 Nr. 8a EStG); nach der
+   * Gewerbesteuer und Nebenleistungen darauf, abzüglich Erstattungen, Hinterziehungszinsen und Barzahlungen über 10.000 €:
+   * keine Betriebsausgabe (§ 4 Abs. 5b, Abs. 5 Satz 1 Nr. 8a und 14 EStG); nach der
    * Anleitung zur Anlage EÜR in der Zeile der sonstigen beschränkt abziehbaren Betriebsausgaben, Spalte „nicht abziehbar“
    */
   gewerbesteuerNichtAbziehbar?: Cents;
@@ -235,7 +235,7 @@ export const EUER_FIELDS: Record<
   // Schema E77-2023 bis E77-2026: /EUER/BAus/Beschr_abziehbar/Nicht_abziehbar/Sonst/Sum/E6004301, darf negativ sein
   gewerbesteuerNichtAbziehbar: {
     kz: "E6004301",
-    label: "Sonstige beschränkt abziehbare Betriebsausgaben (nicht abziehbar): Gewerbesteuer, Hinterziehungszinsen",
+    label: "Sonstige beschränkt abziehbare Betriebsausgaben (nicht abziehbar): Gewerbesteuer, Hinterziehungszinsen, Barzahlungen über 10.000 €",
   },
   verpflegung: { kz: "E6005002", label: "Verpflegungsmehraufwendungen" },
   arbeitszimmer: { kz: "E6003101", label: "Aufwendungen für ein häusliches Arbeitszimmer (abziehbar)" },

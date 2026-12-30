@@ -243,6 +243,7 @@ export interface BwaEuerPosten {
   zeilen: Partial<Record<EuerLineKey, Cents>>;
   bewirtungNichtAbziehbar: Cents;
   geschenkeNichtAbziehbar: Cents;
+  barzahlungNichtAbziehbar: Cents;
   gewerbesteuerNichtAbziehbar: Cents;
   quelle: BwaQuelle;
   /** Woher die Beträge in `zeilen` kommen, je Konto der Buchungszeilen (#1635, EuerAusJournal.konten) */
@@ -289,6 +290,7 @@ export function form43Anteile(p: BwaEuerPosten): Form43Anteil[] {
   // Nicht abziehbar: bei der Kostenart, zu der die Ausgabe gehört, und gleich hoch in der Überleitung
   add(form43Zeile(p.kontenrahmen, "ausgabe:bewirtung"), "nichtAbziehbar", p.bewirtungNichtAbziehbar, kontenVon("bewirtungNichtAbziehbar"));
   add(form43Zeile(p.kontenrahmen, "ausgabe:geschenkeNichtAbziehbar"), "nichtAbziehbar", p.geschenkeNichtAbziehbar, kontenVon("geschenkeNichtAbziehbar"));
+  add(form43Zeile(p.kontenrahmen, "ausgabe:barzahlungNichtAbziehbar"), "nichtAbziehbar", p.barzahlungNichtAbziehbar, kontenVon("barzahlungNichtAbziehbar"));
   add("steuernVersicherungenBeitraege", "nichtAbziehbar", p.gewerbesteuerNichtAbziehbar, kontenVon("gewerbesteuerNichtAbziehbar"));
   return anteile;
 }

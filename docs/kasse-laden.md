@@ -71,3 +71,5 @@ Gebuchtes ändert auch OpenBuch nicht. **⋯ › Ändern …** storniert die fal
 ## Obergrenze für Bargeld
 
 Ab dem 10. Juli 2027 darfst du im Geschäft höchstens 10.000 € bar annehmen oder zahlen, auch nicht in Teilen mehr ([Art. 80 der Verordnung (EU) 2024/1624](https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:32024R1624)). OpenBuch weist bei höheren Beträgen darauf hin und sperrt nichts.
+
+Zahlst du trotzdem mehr bar, mindert die Ausgabe den Gewinn nicht (§ 4 Abs. 5 Satz 1 Nr. 14 EStG). Der Beleg gehört in die Kategorie [Barzahlung über 10.000 € (nicht abziehbar)](belege-kategorien.md).

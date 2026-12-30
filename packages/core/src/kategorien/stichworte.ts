@@ -125,6 +125,7 @@ export const KATEGORIE_STICHWORTE: Partial<Record<ExpenseCategory, readonly stri
   aufmerksamkeiten: ["Kaffee", "Getränke", "Kekse", "Snacks", "Wasserspender", "Arbeitsessen", "Obst", "Personalbewirtung", "Betriebsessen", "Pizza"],
   geschenke: ["Präsent", "Kundengeschenk", "Blumen", "Wein"],
   geschenkeNichtAbziehbar: ["Präsentkorb"],
+  barzahlungNichtAbziehbar: ["bar bezahlt", "Bargeld"],
   beratung: ["Anwalt", "Rechtsanwalt", "Notar", "Consulting", "Gutachten", "Handelsregister"],
   buchfuehrung: ["Steuerberater", "Steuerberaterin", "Jahresabschluss", "Lohnbüro", "DATEV", "Lexware", "sevDesk"],
   wareneinkauf: ["Handelsware", "Großhandel", "Metro", "Großhändler", "Alibaba"],

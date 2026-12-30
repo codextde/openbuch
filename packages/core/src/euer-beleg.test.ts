@@ -35,6 +35,7 @@ describe("documentEuer: Wirkung je Kontierungszeile", () => {
       vorsteuer: 1_900,
       bewirtungNichtAbziehbar: 1_801 + 600,
       geschenkeNichtAbziehbar: 0,
+      barzahlungNichtAbziehbar: 0,
       privateUst: 0,
     });
   });
@@ -72,6 +73,7 @@ describe("documentEuer: Wirkung je Kontierungszeile", () => {
       vorsteuer: 190 + 380 + 190 + 380 + 999 + 190,
       bewirtungNichtAbziehbar: 300 + 900,
       geschenkeNichtAbziehbar: 1_000,
+      barzahlungNichtAbziehbar: 0,
       privateUst: 0,
     });
   });

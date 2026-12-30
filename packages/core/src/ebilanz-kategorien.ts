@@ -69,6 +69,7 @@ export const KATEGORIEN: Record<Exclude<Aufwandskategorie, "hardware">, string> 
   // Bis 50 € je Empfänger und Jahr abziehbar (§ 4 Abs. 5 Nr. 1 EStG), so die Kategorie
   geschenke: `${OC}.limitedDeductible.gifts.deductible`,
   geschenkeNichtAbziehbar: `${OC}.limitedDeductible.gifts.nondeductible`, // wie 4635/6620 in ERTRAGSTEUERN (#2474)
+  barzahlungNichtAbziehbar: `${OC}.limitedDeductible.other.miscellaneous.nonDeductible`, // wie 4652/6642 in ERTRAGSTEUERN
   beratung: `${OC}.legalConsulting`,
   buchfuehrung: `${OC}.legalConsulting`,
   // Mit oder ohne Vorsteuer, je nach Beleg

@@ -128,6 +128,7 @@ export function dazu(nach: EuerAusJournal, von: EuerAusJournal, vorzeichen: 1 | 
   if (von.importKuAbzuege) nach.importKuAbzuege = (nach.importKuAbzuege ?? 0) + vorzeichen * von.importKuAbzuege;
   nach.bewirtungNichtAbziehbar += vorzeichen * von.bewirtungNichtAbziehbar;
   nach.geschenkeNichtAbziehbar += vorzeichen * von.geschenkeNichtAbziehbar;
+  nach.barzahlungNichtAbziehbar += vorzeichen * von.barzahlungNichtAbziehbar;
   nach.gewerbesteuerNichtAbziehbar += vorzeichen * von.gewerbesteuerNichtAbziehbar;
   if (nach.konten && von.konten)
     for (const k of von.konten) {
@@ -225,11 +226,12 @@ export async function wirkungVerrechnung(l: EuerLauf, v: Verrechnung, belegKonte
 function nebenbuchZahlung(l: EuerLauf, u: Ursprung, beleg: BelegNebenbuch, paid: number, eventId?: string): EuerAusJournal {
   const teil = belegTeilzahlung(l.year, beleg, paid, leereEuerAusJournal(), eventId);
   if (!l.mitKonten) return teil;
-  const { bewirtungNichtAbziehbar, geschenkeNichtAbziehbar, gewerbesteuerNichtAbziehbar } = teil;
+  const { bewirtungNichtAbziehbar, geschenkeNichtAbziehbar, barzahlungNichtAbziehbar, gewerbesteuerNichtAbziehbar } = teil;
   teil.konten = kontenAnteilig(u.kontenrahmen, u.zeilen, u.herkunft, {
     ...teil.zeilen,
     bewirtungNichtAbziehbar,
     geschenkeNichtAbziehbar,
+    barzahlungNichtAbziehbar,
     gewerbesteuerNichtAbziehbar,
   });
   return teil;

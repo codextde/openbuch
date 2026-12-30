@@ -284,6 +284,8 @@ export interface EuerAusJournal {
   bewirtungNichtAbziehbar: Cents;
   /** Nicht abziehbare Geschenke, wie EuerResult.geschenkeNichtAbziehbar */
   geschenkeNichtAbziehbar: Cents;
+  /** Barzahlungen über 10.000 €, wie EuerResult.barzahlungNichtAbziehbar */
+  barzahlungNichtAbziehbar: Cents;
   /** Gewerbesteuer und nicht abziehbare Nebenleistungen, wie EuerResult.gewerbesteuerNichtAbziehbar */
   gewerbesteuerNichtAbziehbar: Cents;
   /**
@@ -295,7 +297,7 @@ export interface EuerAusJournal {
 }
 
 /** Wofür ein Konto einen Betrag liefert: eine Zeile der EÜR oder einer der nicht abziehbaren Teile */
-export type EuerKontoZeile = EuerLineKey | "bewirtungNichtAbziehbar" | "geschenkeNichtAbziehbar" | "gewerbesteuerNichtAbziehbar";
+export type EuerKontoZeile = EuerLineKey | "bewirtungNichtAbziehbar" | "geschenkeNichtAbziehbar" | "barzahlungNichtAbziehbar" | "gewerbesteuerNichtAbziehbar";
 
 /** Ein Betrag einer Zeile der EÜR aus einem Konto */
 export interface EuerKontoBetrag {
@@ -307,7 +309,8 @@ export interface EuerKontoBetrag {
 }
 
 export function leereEuerAusJournal(mitKonten = false): EuerAusJournal {
-  return { zeilen: {}, bewirtungNichtAbziehbar: 0, geschenkeNichtAbziehbar: 0, gewerbesteuerNichtAbziehbar: 0, ...(mitKonten ? { konten: [] } : {}) };
+  const nichts = { bewirtungNichtAbziehbar: 0, geschenkeNichtAbziehbar: 0, barzahlungNichtAbziehbar: 0, gewerbesteuerNichtAbziehbar: 0 };
+  return { zeilen: {}, ...nichts, ...(mitKonten ? { konten: [] } : {}) };
 }
 
 /**
@@ -362,10 +365,11 @@ export function euerAusZeilen(
     } else if (zuordnung === "nichtAbziehbar") {
       summe.gewerbesteuerNichtAbziehbar += soll;
       konto("gewerbesteuerNichtAbziehbar", zeile, soll);
-    } else if (zuordnung === "ausgabe:geschenkeNichtAbziehbar") {
-      // Über der Freigrenze ganz nicht abziehbar (§ 4 Abs. 5 Satz 1 Nr. 1 EStG), brutto: Der Satz trägt keine Vorsteuer
-      summe.geschenkeNichtAbziehbar += soll;
-      konto("geschenkeNichtAbziehbar", zeile, soll);
+    } else if (zuordnung === "ausgabe:geschenkeNichtAbziehbar" || zuordnung === "ausgabe:barzahlungNichtAbziehbar") {
+      // Ganz nicht abziehbar (§ 4 Abs. 5 Satz 1 Nr. 1 und 14 EStG); Geschenke brutto, ihr Satz trägt keine Vorsteuer
+      const key = zuordnung === "ausgabe:geschenkeNichtAbziehbar" ? "geschenkeNichtAbziehbar" : "barzahlungNichtAbziehbar";
+      summe[key] += soll;
+      konto(key, zeile, soll);
     } else if (zuordnung === "ausgabe:bewirtung") {
       // 30 % sind nicht abziehbar (§ 4 Abs. 5 Nr. 2 EStG), gerundet wie computeEuer
       const abziehbar = roundHalfAwayFromZero((soll * 7) / 10);

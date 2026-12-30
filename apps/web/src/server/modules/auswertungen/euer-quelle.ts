@@ -49,6 +49,7 @@ export async function euerAusDemJournal(
     {
       bewirtungNichtAbziehbar: summe.bewirtungNichtAbziehbar,
       geschenkeNichtAbziehbar: summe.geschenkeNichtAbziehbar,
+      barzahlungNichtAbziehbar: summe.barzahlungNichtAbziehbar,
       gewerbesteuerNichtAbziehbar: summe.gewerbesteuerNichtAbziehbar,
     },
     offen ? await depreciationForEuer(year, q) : undefined,

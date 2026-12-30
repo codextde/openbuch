@@ -113,4 +113,8 @@ it("nennt die Obergrenze für Barzahlungen erst über 10.000 €", () => {
   expect(bargeldGrenzeHinweis(1_000_000, "2027-08-01")).toBeNull();
   expect(bargeldGrenzeHinweis(1_000_001, "2027-07-10")).toMatch(/nicht mehr bar/);
   expect(bargeldGrenzeHinweis(-1_000_001, "2027-07-09")).toMatch(/Ab dem 10\. Juli 2027/);
+  // § 4 Abs. 5 Satz 1 Nr. 14 EStG nur bei Ausgaben und erst für Zahlungen nach dem 9. Juli 2027
+  expect(bargeldGrenzeHinweis(-1_000_001, "2027-07-10", true)).toMatch(/mindert den Gewinn nicht .*„Barzahlung über 10\.000 € \(nicht abziehbar\)“/);
+  expect(bargeldGrenzeHinweis(1_000_001, "2027-07-10")).not.toMatch(/mindert den Gewinn/);
+  expect(bargeldGrenzeHinweis(-1_000_001, "2027-07-09", true)).not.toMatch(/mindert den Gewinn/);
 });

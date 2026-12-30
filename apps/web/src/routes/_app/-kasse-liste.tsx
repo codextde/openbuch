@@ -117,6 +117,6 @@ function KassenZeile({
 /** Nur an einer einzelnen Zahlung; eine Tagessumme sagt nichts über die Höhe der Zahlungen darin */
 function BargeldGrenze({ zeile }: { zeile: Zeile }) {
   const einzeln = (zeile.kind === "beleg" || zeile.kind === "rechnung") && !zeile.reversesId && !zeile.reversed;
-  const hinweis = einzeln ? bargeldGrenzeHinweis(zeile.amount, zeile.date) : null;
+  const hinweis = einzeln ? bargeldGrenzeHinweis(zeile.amount, zeile.date, zeile.kind === "beleg") : null;
   return hinweis && <span className="small kasse-grenze">{hinweis}</span>;
 }

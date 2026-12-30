@@ -108,7 +108,7 @@ Ob du Ist- oder Soll-Versteuerung eingestellt hast, ändert nicht, wann die EÜR
 
 Die Tabelle „Einnahmen-Überschuss-Rechnung“ zeigt Betriebseinnahmen, Betriebsausgaben (je Belegkategorie und Pauschale eine Zeile) und Gewinn bzw. Verlust, jeweils nur Zeilen mit Betrag. Bei der Bewirtung steht nur der abziehbare Teil von 70 %. Nicht abziehbare Geschenke fehlen in den Betriebsausgaben.
 
-Darunter stehen nachrichtlich die nicht abziehbaren 30 % der Bewirtung, die nicht abziehbaren Geschenke über 50 € (mit Umsatzsteuer) und die nicht abziehbare Gewerbesteuer samt Nebenleistungen; Gewinn und Summen ändern sich dadurch nicht.
+Darunter stehen nachrichtlich die nicht abziehbaren 30 % der Bewirtung, die nicht abziehbaren Geschenke über 50 € (mit Umsatzsteuer), Barzahlungen über 10.000 € und die nicht abziehbare Gewerbesteuer samt Nebenleistungen; Gewinn und Summen ändern sich dadurch nicht.
 
 Belege ohne gültige Kategorie landen unter „Sonstiger Aufwand“; welche Kategorie auf welches Konto geht, steht unter [Kontenrahmen](buchhaltung-kontenrahmen.md).
 
@@ -126,7 +126,7 @@ Wohin sie gehören ([Amtliche Anleitung EÜR 2024](https://www.elster.de/eportal
 
 ## EÜR als CSV
 
-„EÜR als CSV“ lädt `EÜR-<Jahr>-<Firma>.csv` (Firma: der Name aus den Firmendaten) mit allen Zeilen der Tabelle, den beiden Summen, dem Ergebnis und nachrichtlich den nicht abziehbaren Beträgen (30 % der Bewirtung, Geschenke über 50 €, Gewerbesteuer), im [CSV-Format der Exporte](exporte-inhalt.md#csv-format).
+„EÜR als CSV“ lädt `EÜR-<Jahr>-<Firma>.csv` (Firma: der Name aus den Firmendaten) mit allen Zeilen der Tabelle, den beiden Summen, dem Ergebnis und nachrichtlich den nicht abziehbaren Beträgen (30 % der Bewirtung, Geschenke über 50 €, Barzahlungen über 10.000 €, Gewerbesteuer), im [CSV-Format der Exporte](exporte-inhalt.md#csv-format).
 
 Excel und LibreOffice öffnen sie mit Doppelklick.
 

@@ -35,6 +35,7 @@ export const JAHRESERKLAERUNG_TOOLS: McpTool[] = [
         gewinn: euro(euer.gewinn),
         bewirtungNichtAbziehbar: euro(euer.bewirtungNichtAbziehbar),
         geschenkeNichtAbziehbar: euro(euer.geschenkeNichtAbziehbar),
+        barzahlungNichtAbziehbar: euro(euer.barzahlungNichtAbziehbar),
         gewerbesteuerNichtAbziehbar: euro(euer.gewerbesteuerNichtAbziehbar),
         ...(je
           ? { betrieb: je.betrieb.name, ohneZuordnung: euro(je.euer.ohneZuordnung), ...(je.euer.hinweise.length ? { hinweise: je.euer.hinweise } : {}) }

@@ -59,6 +59,7 @@ const posten = (datum: string, zeilen: BwaEuerPosten["zeilen"], kr: Kontenrahmen
   zeilen,
   bewirtungNichtAbziehbar: 0,
   geschenkeNichtAbziehbar: 0,
+  barzahlungNichtAbziehbar: 0,
   gewerbesteuerNichtAbziehbar: 0,
   quelle,
   ...extra,
@@ -105,7 +106,7 @@ describe("Einnahmen-Ausgaben-BWA (DATEV-Form 43)", () => {
     // Je Zeile ein anderer Betrag, damit eine falsch zugeordnete Zeile auffällt
     const zeilen = Object.fromEntries(ALLE.map((key, i) => [key, (i + 1) * 1_001])) as Record<EuerLineKey, number>;
     for (const kr of ["SKR03", "SKR04"] as const) {
-      const nichtAbziehbar = { bewirtungNichtAbziehbar: 3_000, geschenkeNichtAbziehbar: 700, gewerbesteuerNichtAbziehbar: 500 };
+      const nichtAbziehbar = { bewirtungNichtAbziehbar: 3_000, geschenkeNichtAbziehbar: 700, barzahlungNichtAbziehbar: 0, gewerbesteuerNichtAbziehbar: 500 };
       const w = form43(form43Anteile(posten("2027-05-01", zeilen, kr, nichtAbziehbar)), JAHR);
       const euer = euerErgebnis(2027, new Map(Object.entries(zeilen) as [EuerLineKey, number][]), { einnahmen: [], ausgaben: [] }, nichtAbziehbar);
       expect(w.gewinnEuer, kr).toBe(euer.gewinn);
@@ -178,6 +179,8 @@ describe("Form 43 bleibt für Kategorien und Pauschalen, wie sie vor der Form 01
     "ausgabe:geschenke": "werbeReise",
     // Neu mit #2474: wie die abziehbaren Geschenke bei Werbe- und Reisekosten
     "ausgabe:geschenkeNichtAbziehbar": "werbeReise",
+    // Nach dem Konto 4652/6642, wie DATEV es in der BWA führt
+    "ausgabe:barzahlungNichtAbziehbar": "werbeReise",
     "ausgabe:beratung": "verschiedeneKosten",
     "ausgabe:buchfuehrung": "verschiedeneKosten",
     "ausgabe:wareneinkauf": "material",

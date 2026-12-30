@@ -145,6 +145,7 @@ export function belegTeilzahlung(
   for (const l of [...result.einnahmen, ...result.ausgaben]) if (l.amount !== 0) summe.zeilen[l.key] = (summe.zeilen[l.key] ?? 0) + l.amount;
   summe.bewirtungNichtAbziehbar += result.bewirtungNichtAbziehbar;
   summe.geschenkeNichtAbziehbar += result.geschenkeNichtAbziehbar;
+  summe.barzahlungNichtAbziehbar += result.barzahlungNichtAbziehbar;
   return summe;
 }
 
