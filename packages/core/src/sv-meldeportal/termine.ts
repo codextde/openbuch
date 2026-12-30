@@ -35,6 +35,12 @@ export function istBankarbeitstag(iso: string): boolean {
   return !feiertageIrgendwo(Number(iso.slice(0, 4))).has(iso);
 }
 
+/** Letzter Bankarbeitstag vor dem Tag; eine SEPA-Überweisung kommt spätestens am Bankarbeitstag nach der Ausführung an (§ 675s Abs. 1 BGB) */
+export function bankarbeitstagVor(tag: string): string {
+  const davor = addDays(tag, -1);
+  return istBankarbeitstag(davor) ? davor : bankarbeitstagVor(davor);
+}
+
 /** Der n-letzte Bankarbeitstag des Monats (n = 1 ist der letzte) */
 function nLetzterBankarbeitstag(jahr: number, monat: number, n: number): string {
   const tage = new Date(Date.UTC(jahr, monat, 0)).getUTCDate();

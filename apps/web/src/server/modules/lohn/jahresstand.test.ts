@@ -4,7 +4,7 @@ import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 import type { EmployeeInput } from "./employees.ts";
 
 /*
- * Einmalzahlung im Entwurf bis zur Buchung (einmalzahlung.ts): Der Stand des Jahres kommt aus den festgeschriebenen Monaten,
+ * Einmalzahlung im Entwurf bis zur Buchung (jahresstand.ts): Der Stand des Jahres kommt aus den festgeschriebenen Monaten,
  * ohne sie wird nicht gerechnet. Die Rechnung selbst prüft einmalzahlung.test.ts in @haben/core.
  */
 
@@ -57,21 +57,19 @@ describe.skipIf(!testDatabaseUrl)("Einmalzahlung (Postgres)", () => {
     return p!;
   }
   const fest = (id: string) => lohn.festschreiben(actor, { id, gegengeprueft: true }, heute);
-  const bonus = { bezeichnung: "Weihnachtsgeld", betrag: 2000_00 };
+  const bonus = (employeeId: string) => ({ employeeId, lohnart: "weihnachtsgeld", von: "2026-10", betrag: 2000_00 });
 
   it("rechnet nur mit allen Monaten davor und dem Lohn früherer Arbeitgeber, bucht sie und nimmt sie nach einem Storno mit", async () => {
     const id = await lohn.saveEmployee(actor, null, ANGESTELLTE);
     const august = await monat(8);
     await fest(august.id);
     const { id: oktober } = await monat(10);
-    await expect(lohn.entwurfNeuBerechnen(actor, { id: oktober, einmalzahlung: bonus })).rejects.toThrow(
-      /fehlen festgeschriebene Abrechnungen: September 2026\./,
-    );
+    await expect(lohn.saveLohnangabe(actor, bonus(id))).rejects.toThrow(/fehlen festgeschriebene Abrechnungen: September 2026\./);
     const september = await monat(9);
     await fest(september.id);
-    await expect(lohn.entwurfNeuBerechnen(actor, { id: oktober, einmalzahlung: bonus })).rejects.toThrow(/Arbeitslohn früherer Arbeitgeber/);
+    await expect(lohn.saveLohnangabe(actor, bonus(id))).rejects.toThrow(/Arbeitslohn früherer Arbeitgeber/);
 
-    await lohn.entwurfNeuBerechnen(actor, { id: oktober, einmalzahlung: { ...bonus, vorarbeitgeber: 20_000_00 } });
+    await lohn.saveLohnangabe(actor, { ...bonus(id), vorarbeitgeber: 20_000_00 });
     const p = await monat(10);
     expect(p.brutto).toBe(5500_00);
     expect(p.bestandteile[1]).toMatchObject({ bezeichnung: "Weihnachtsgeld", laufend: false, vorarbeitgeber: 20_000_00 });

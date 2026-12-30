@@ -6,9 +6,11 @@ import { beschaeftigungsartenFor, MitarbeiterForm } from "../../../../components
 import { NEUER_MITARBEITER } from "../../../../components/mitarbeiter-pruefung.ts";
 import { NoticeBanner } from "../../../../components/NoticeBanner.tsx";
 import { useAction } from "../../../../lib/use-action.ts";
+import { getKassenAuswahl } from "../../../../server/functions/krankenkassen.ts";
 import { saveMitarbeiterFn } from "../../../../server/functions/lohn.ts";
 
 export const Route = createFileRoute("/_app/lohn/mitarbeiter/neu")({
+  loader: () => getKassenAuswahl(),
   head: () => ({ meta: [{ title: tabTitel("Mitarbeiter anlegen") }] }),
   component: NeuerMitarbeiterPage,
 });
@@ -35,6 +37,7 @@ function NeuerMitarbeiterPage() {
         <MitarbeiterForm
           initial={{ ...NEUER_MITARBEITER, art: arten[0]! }}
           arten={arten}
+          kassen={Route.useLoaderData()}
           submitLabel="Mitarbeiter anlegen"
           busy={busy}
           onSubmit={({ angaben, ...werte }) =>

@@ -14,4 +14,7 @@ Unter **Einstellungen › Lohn** stehen Angaben, die Abrechnung und Meldungen br
 | Betriebsnummer, Ansprechpartner, Telefon | Stehen auf der Seite [SV-Meldeportal](lohn-sv.md#sv-meldeportal) bereit, wenn das Portal danach fragt |
 | Wirtschaftszweig | In den Branchen nach § 28a Abs. 4 SGB IV führt Haben die [Sofortmeldung](lohn-sv.md#meldungen) mit Frist zum ersten Arbeitstag, in allen anderen gar nicht |
 | Eigene Steuernummer für die Lohnsteuer | Gilt für die [Lohnsteuer-Anmeldung](lohn-steueranmeldung.md#lohnsteuer-anmeldung), wenn das Finanzamt der Betriebsstätte eine andere vergeben hat |
+| Unfallversicherung | Betriebsnummer der Berufsgenossenschaft, Unternehmensnummer, Gefahrtarifstelle und Höchstentgelt für die [UV-Jahresmeldung](lohn-sv.md#weitere-formulare-und-prüfungen) |
+| Lohnsteuer zahlen | IBAN des Finanzamts und ob es per Lastschrift abbucht, für [Beiträge und Lohnsteuer zahlen](lohn-buchung.md#beiträge-und-lohnsteuer-zahlen) |
+| Teilmonat | Wie OpenBuch das Gehalt bei [Eintritt oder Austritt im Monat](lohn-abrechnung.md#teilmonat) kürzt |
 | Lohn abrechnen bis zum | Tag von 1 bis 28. Haben führt ihn unter [Fristen](fristen.md) und erinnert per E-Mail, bis der Monat festgeschrieben ist |

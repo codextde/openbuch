@@ -145,8 +145,7 @@ describe("Stufe B: Minijob mit Pauschsteuer", () => {
 
 describe("Fehlerwerte statt Rechnung", () => {
   it.each([
-    ["Eintritt im Monat", { ...GGF, eintritt: "2026-10-15" }, "nicht-unterstuetzt"],
-    ["Austritt im Monat", { ...GGF, austritt: "2026-10-15" }, "nicht-unterstuetzt"],
+    ["Teilmonat mit Hinzurechnungsbetrag", { ...GGF, eintritt: "2026-10-15", hinzurechnung: 50_00 }, "nicht-unterstuetzt"],
     ["Eintritt nach dem Monat", { ...GGF, eintritt: "2026-11-01" }, "ungueltig"],
     ["Austritt vor dem Monat", { ...GGF, austritt: "2026-09-30" }, "ungueltig"],
     ["Steuerklasse VI", { ...GGF, steuerklasse: 6 as const }, "nicht-unterstuetzt"],

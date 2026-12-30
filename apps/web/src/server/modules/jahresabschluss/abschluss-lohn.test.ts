@@ -84,8 +84,8 @@ describe.skipIf(!testDatabaseUrl)("Jahresabschluss mit Lohn und Eröffnung (Post
     expect(await abschluss.closeYear(actor, 2026, "2027-01-10")).toMatchObject({ intact: true });
   });
 
-  it("nennt Teilmonate nur als Hinweis und ignoriert Beschäftigung vollständig außerhalb des Jahres", async () => {
-    await sql`update employees set eintritt = '2026-12-16', austritt = '2026-12-18'`;
+  it("nennt nicht rechenbare Monate nur als Hinweis und ignoriert Beschäftigung vollständig außerhalb des Jahres", async () => {
+    await sql`update employees set eintritt = '2026-12-16', austritt = '2026-12-18', steuerklasse = 6`;
     await sql`insert into employees (personalnummer, vorname, nachname, geburtsdatum, steuerklasse, art, monatsgehalt, eintritt, austritt)
       values (2, 'Erika', 'Vorjahr', '1980-04-12', 1, 'ggf', 10000, '2025-01-01', '2025-12-31'),
              (3, 'Max', 'Folgejahr', '1980-04-12', 1, 'ggf', 10000, '2027-01-01', null)`;
@@ -196,7 +196,6 @@ describe.skipIf(!testDatabaseUrl)("Jahresabschluss mit Lohn und Eröffnung (Post
   });
 
   it.each([
-    ["Teilmonat", "update employees set austritt = '2026-12-18'"],
     ["Steuerklasse VI", "update employees set steuerklasse = 6"],
     ["Statusfeststellung", "update employees set statusfeststellung = 'versicherungspflichtig'"],
     ["Bundesland", "update company set bundesland = null"],

@@ -41,8 +41,9 @@ Getrennt wird nach dem Jahr, in dem der Abrechnungsmonat endet (§ 38a Abs. 1 Sa
 
 | Kz | Inhalt |
 | --- | --- |
+| 41, 44 | Pauschale Lohnsteuer mit 25 % und 30 %, auch neben einem Minijob |
 | 42 | Lohnsteuer, aufgeteilt nach Vorjahr und laufendem Jahr (Folgejahr bleibt leer) |
-| 48 | Verbleiben, hier gleich Kz 42 |
+| 48 | Verbleiben: Summe aus Kz 41, 42 und 44 |
 | 49 | Solidaritätszuschlag, aufgeteilt wie Kz 42 |
 | 61 | Evangelische Kirchensteuer (Merkmale ev, lt, rf) |
 | 62 | Römisch-katholische Kirchensteuer |
@@ -70,7 +71,8 @@ Haben meldet diese Fälle als Fehler, statt falsch anzumelden:
 
 - Lohn des Vorjahres mit Zahltag später als drei Wochen nach Jahresende und Lohn des Folgejahres, der im Voraus gezahlt ist: Beides ist ein sonstiger Bezug (R 39b.2 Abs. 2 Satz 2 Nr. 8 LStR), Lohn anderer Jahre ebenso.
 - Alt-katholische Kirchensteuer in Bremen, Mecklenburg-Vorpommern, Sachsen, Sachsen-Anhalt und Thüringen: Dort sieht die Anmeldung Kz 63 nicht vor.
-- Pauschale Lohnsteuer (Kz 41, 44), pauschale Kirchensteuer (Kz 47), der Förderbetrag zur betrieblichen Altersversorgung (Kz 45, 90) und die Kürzung für Handelsschiffe (Kz 33): Solche Bezüge rechnet Haben nicht ab.
+- Pauschale Lohnsteuer (Kz 41 und 44, etwa aus einer Betriebsveranstaltung oder einem Geschenk nach § 37b EStG): Die Ausfüllliste nennt die Beträge, das Senden über ELSTER lehnt OpenBuch noch ab. Gib die Anmeldung [in Mein ELSTER](#ohne-hersteller-id-mein-elster) ab und vermerk sie.
+- Pauschale Kirchensteuer im vereinfachten Verfahren (Kz 47), der Förderbetrag zur betrieblichen Altersversorgung (Kz 45, 90) und die Kürzung für Handelsschiffe (Kz 33): Solche Bezüge rechnet Haben nicht ab.
 - Echt senden vor Ablauf des Zeitraums.
 
 Die Steuernummer ist die aus den Firmendaten; eine eigene Steuernummer der Betriebsstätte trägst du unter [Einstellungen › Lohn](lohn-betrieb.md) ein.
@@ -83,7 +85,9 @@ Ohne eigene Hersteller-ID zeigt die Seite eine **Ausfüllliste**: jedes Feld mit
 2. Den Zeitraum wählen und die Werte eintragen.
 3. Prüfen und dort senden.
 
-Haben erfährt davon nichts; die Frist bleibt offen (siehe [Abgabe an ELSTER](elster-mein-elster.md#über-mein-elster)).
+4. In OpenBuch unter der Liste **Abgabe vermerken**: Tag und Transferticket aus der Bestätigung.
+
+Mit dem Vermerk hält OpenBuch die Werte fest und schließt die Frist. Ändern sich die Abrechnungen danach, bietet die Seite die Berichtigung an. Die Liste erscheint auch mit Hersteller-ID, wenn pauschale Lohnsteuer enthalten ist.
 
 ## Zahlen
 
