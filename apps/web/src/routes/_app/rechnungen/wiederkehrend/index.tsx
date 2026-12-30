@@ -4,6 +4,9 @@ import { Link, createFileRoute, useRouter } from "@tanstack/react-router";
 import { RechtLink, useRecht } from "../../../../openbuch/rechte/use-recht.tsx";
 import { InvoiceTabs } from "../../../../components/InvoiceTabs.tsx";
 import { useServerFn } from "@tanstack/react-start";
+import { z } from "zod/mini";
+import { FilterLeiste, FilterSuche, useTextInAdresse, zaehlerText } from "../../../../components/ListenFilter.tsx";
+import { textInAdresse } from "../../../../lib/text-in-adresse.ts";
 import { formatDate } from "../../../../lib/format.ts";
 import { NoticeBanner } from "../../../../components/NoticeBanner.tsx";
 import { useAction } from "../../../../lib/use-action.ts";
@@ -14,8 +17,10 @@ import { aenderungsMerkmal, SerienAngleichen } from "../../../../openbuch/positi
 import { getGeaenderteVorlagen } from "../../../../server/functions/openbuch-belegstand.ts";
 
 export const Route = createFileRoute("/_app/rechnungen/wiederkehrend/")({
-  loader: async () => {
-    const [liste, geaendert] = await Promise.all([getRecurringList(), getGeaenderteVorlagen()]);
+  validateSearch: z.object({ suche: z.optional(textInAdresse(z.string())) }),
+  loaderDeps: ({ search }) => ({ suche: search.suche?.trim().slice(0, 100) || undefined }),
+  loader: async ({ deps }) => {
+    const [liste, geaendert] = await Promise.all([getRecurringList({ data: deps }), getGeaenderteVorlagen()]);
     return { ...liste, geaendert };
   },
   head: () => ({ meta: [{ title: tabTitel("Wiederkehrende Rechnungen") }] }),
@@ -23,12 +28,15 @@ export const Route = createFileRoute("/_app/rechnungen/wiederkehrend/")({
 });
 
 function RecurringPage() {
-  const { items, today, geaendert } = Route.useLoaderData();
+  const { items, alle, faellig: due, geaendert } = Route.useLoaderData();
+  const { suche } = Route.useSearch();
+  const { suche: gesucht } = Route.useLoaderDeps();
+  const navigate = Route.useNavigate();
+  const [query, setQuery] = useTextInAdresse(suche, (suche) => void navigate({ search: { suche }, replace: true, resetScroll: false }), "suche", 100);
   const router = useRouter();
   const runNow = useServerFn(runRecurringNow);
   const { busy, notice, setNotice, run } = useAction();
   const abschliessen = useRecht("festschreiben");
-  const due = items.filter(({ recurring }) => recurring.active && recurring.nextDate <= today).length;
 
   const onRun = () =>
     run(async () => {
@@ -61,8 +69,19 @@ function RecurringPage() {
       <InvoiceTabs />
       <NoticeBanner notice={notice} />
       {abschliessen && <SerienAngleichen vorlagen={geaendert} onDone={setNotice} />}
+      {alle > 0 && (
+        <FilterLeiste label="Vorlagen filtern" zaehler={zaehlerText(items.length, alle, ["Vorlage", "Vorlagen", "Vorlagen"])}>
+          <FilterSuche
+            label="Vorlagen durchsuchen"
+            placeholder="Suchen: Name, Kunde, Text, Betrag oder Intervall"
+            value={query}
+            maxLength={100}
+            onChange={setQuery}
+          />
+        </FilterLeiste>
+      )}
       <section className="card" aria-label="Vorlagen">
-        {items.length === 0 ? (
+        {alle === 0 ? (
           <>
             <p className="muted" style={{ margin: 0 }}>
               Hier stehen die Vorlagen, aus denen Haben zu jedem Termin eine Rechnung anlegt, etwa für Monatspauschalen, Wartungsverträge oder Hosting.
@@ -71,6 +90,13 @@ function RecurringPage() {
               Neue Vorlage
             </RechtLink>
           </>
+        ) : items.length === 0 ? (
+          <p className="muted" style={{ margin: 0 }}>
+            Keine Vorlage passt zu „{gesucht}“.{" "}
+            <button type="button" className="link-button" onClick={() => setQuery("")}>
+              Suche zurücksetzen
+            </button>
+          </p>
         ) : (
           <div className="table recurring-invoice-list">
             <div className="table-row head recurring-cols recurring-invoice-cols">

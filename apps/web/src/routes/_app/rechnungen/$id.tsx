@@ -19,6 +19,7 @@ import { referenzWerte } from "../../../lib/referenzen.ts";
 import { useAction } from "../../../lib/use-action.ts";
 import { getInvoiceDetail } from "../../../server/functions/invoices.ts";
 import type { InvoiceEditorProps } from "../../../components/invoice-editor-types.ts";
+import { BelegMailCard, ohneKunden } from "../../../openbuch/mail/BelegMailCard.tsx";
 import { FinalInvoice } from "./-rechnung-festgeschrieben.tsx";
 import { Belegpflege } from "../../../openbuch/verlauf/Belegpflege.tsx";
 
@@ -82,6 +83,7 @@ function InvoicePage() {
           keptDeductions={keptDeductions(data, invoice)}
         />
         {user.role === "inhaber" && invoice.kind === "rechnung" && <RechnungOnlineZahlungCard id={invoice.id} entwurf />}
+        {user.role === "inhaber" && <BelegMailCard art="rechnungsentwurf" id={invoice.id} mails={data.mails} gesperrt={ohneKunden(invoice)} />}
         <Belegpflege bezug={{ art: "rechnung", id: invoice.id }} titel="Rechnung (Entwurf)" />
         <Leistungsnachweis data={data} />
         <InvoiceRecharges recharges={data.recharges} />

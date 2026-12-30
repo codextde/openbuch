@@ -16,6 +16,9 @@ export interface GraphDeps {
   tokenProvider: () => Promise<string>;
   fetchFn?: typeof fetch;
   sleep?: (ms: number) => Promise<void>;
+  /** Verbundenes Postfach (openbuch/postfach-versand.ts): eigene Adresse und eigene Meldungen, denn dort sendet keine App */
+  url?: string;
+  fehler?: typeof graphError;
 }
 
 /** `Retry-After` als Sekunden oder Datum, in Millisekunden; null, wenn es fehlt oder unlesbar ist */
@@ -38,7 +41,7 @@ export function createGraphTransport(mailbox: string, deps: GraphDeps): MailTran
   return {
     async sendMail(mail: OutgoingMail) {
       const body = JSON.stringify(buildSendMailBody(mail));
-      const url = `${GRAPH_URL}/users/${encodeURIComponent(mailbox)}/sendMail`;
+      const url = deps.url ?? `${GRAPH_URL}/users/${encodeURIComponent(mailbox)}/sendMail`;
       let waited = 0;
       for (let attempt = 1; ; attempt++) {
         const token = await deps.tokenProvider();
@@ -65,7 +68,7 @@ export function createGraphTransport(mailbox: string, deps: GraphDeps): MailTran
             continue;
           }
         }
-        throw graphError(response.status, text, mailbox, response.headers.get("request-id") ?? response.headers.get("client-request-id"));
+        throw (deps.fehler ?? graphError)(response.status, text, mailbox, response.headers.get("request-id") ?? response.headers.get("client-request-id"));
       }
     },
   };

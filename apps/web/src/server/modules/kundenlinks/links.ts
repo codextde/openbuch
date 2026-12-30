@@ -102,6 +102,16 @@ export async function withdrawLink(actor: string, id: string): Promise<void> {
   });
 }
 
+/** Zieht alle Links eines Belegs zurück, etwa mit einer zurückgenommenen Mahnung */
+export async function withdrawLinksOf(tx: Tx, { kind, id }: LinkBeleg): Promise<void> {
+  const links = await tx
+    .update(documentLinks)
+    .set({ revokedAt: sql`now()` })
+    .where(and(eq(linkSpalte(kind), id), isNull(documentLinks.revokedAt)))
+    .returning({ id: documentLinks.id });
+  for (const link of links) await linkEvent(tx, link.id, "zurueckgezogen");
+}
+
 /** Sperrt einen Link nach zu vielen Fehlversuchen; der Inhaber sieht es am Beleg */
 export async function lockLink(actor: string, id: string): Promise<void> {
   await withActor(actor, async (tx) => {

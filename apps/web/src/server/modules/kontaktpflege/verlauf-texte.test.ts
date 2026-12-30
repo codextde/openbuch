@@ -87,6 +87,13 @@ describe("Texte der Zeitleiste", () => {
       { kind: "mahnung", an: "a@example.org", betreff: "Erinnerung", ok: false, fehler: "abgelehnt" },
       { titel: "Mahnung per E-Mail", detail: "an a@example.org · Erinnerung", status: "Nicht gesendet" },
     ],
+    ["mehrere Mahnungen in einer E-Mail", "mail", { kind: "mahnung", an: "a@example.org", ok: true, zusammen: 3 }, { titel: "3 Mahnungen in einer E-Mail" }],
+    [
+      "E-Mail zum Lieferschein ohne gespeicherte Dateien",
+      "mail",
+      { kind: "lieferschein", an: "a@example.org", ok: true, lieferschein: ID, anhaenge: ["a.pdf", "b.pdf"] },
+      { titel: "Lieferschein per E-Mail", detail: "an a@example.org · 2 Anhänge", pfad: `/lieferscheine/${ID}` },
+    ],
     [
       "Annahme",
       "portal",
@@ -110,6 +117,25 @@ describe("Texte der Zeitleiste", () => {
     ["übernommene Notiz", "notiz", { text: "x", quelle: "sevdesk" }, { titel: "Notiz", detail: "aus sevDesk", pfad: null }],
     ["Datei", "unterlage", { label: "AVV", datei: "avv.pdf", groesse: 2048 }, { titel: "AVV", detail: "avv.pdf (2 KB)", pfad: `/api/unterlage/${ID}` }],
   ])("%s", (_name, art, daten, soll) => expect(zeile(art, daten)).toMatchObject(soll));
+
+  it("nennt die Dateien einer E-Mail mit Link zur Kopie, wo die Person sie öffnen darf", () => {
+    const dateien = [
+      { position: 1, name: "Angebot.pdf", herkunft: "beleg" },
+      { position: 2, name: "Vertrag.pdf", herkunft: "unterlage" },
+    ];
+    const mail = (kind: string, unterlagen: boolean) =>
+      beschreibe("mail", ID, { kind, an: "a@example.org", ok: true, anhaenge: ["x", "y"], dateien }, { unterlagen });
+    expect(mail("angebot", true)).toMatchObject({
+      detail: "an a@example.org",
+      dateien: [
+        { name: "Angebot.pdf", pfad: `/api/gesendet/${ID}/1` },
+        { name: "Vertrag.pdf", pfad: `/api/gesendet/${ID}/2` },
+      ],
+    });
+    expect(mail("angebot", false).dateien[1]).toEqual({ name: "Unterlage am Kontakt", pfad: null });
+    // E-Mails an Lieferanten öffnet die Route nicht
+    expect(mail("belegkorrektur", true).dateien.map((d) => d.pfad)).toEqual([null, null]);
+  });
 
   it("führt von einem Kommentar zur Seite des Belegs, von dem an einer Unterlage nirgendwohin", () => {
     const bezug = { titel: "Rechnung 7", contactId: null, pfad: "/rechnungen/x" };

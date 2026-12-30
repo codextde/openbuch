@@ -838,7 +838,7 @@ test("Nur-Lese-Modus der Instanz: Anmeldung und Export gelingen, Buchung, Rechnu
     await expect(seite.getByText(hinweis, { exact: true })).toHaveCount(2);
     await seite.reload();
     await expect(nav(seite).getByRole("link", { name: /Probe/ })).toHaveCount(0);
-    for (const pfad of ["bank/callback", "etsy/callback", "zahlungsdienstleister/callback", "belege/teilen"]) {
+    for (const pfad of ["bank/callback", "etsy/callback", "zahlungsdienstleister/callback", "mail/callback", "belege/teilen"]) {
       const antwort = await kontext.request.fetch(`${adresse}/api/${pfad}`, { method: pfad === "belege/teilen" ? "POST" : "GET" });
       expect(antwort.status()).toBe(403);
       expect(await antwort.text()).toBe(hinweis);

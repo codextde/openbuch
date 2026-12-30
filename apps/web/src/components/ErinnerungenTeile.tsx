@@ -1,11 +1,11 @@
-import { formatEuro } from "@haben/core";
+import { DUNNING_LEVELS, formatEuro, jeMahnmail } from "@haben/core";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
-import { bestaetigung, type Erinnerung, erinnerungenText, wartendText } from "../lib/erinnerungen.ts";
+import { bestaetigung, type Erinnerung, erinnerungenText, gemeinsameFrist, mitMahnung, wartendText, zeilenHinweise } from "../lib/erinnerungen.ts";
 import { formatDate } from "../lib/format.ts";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
 
-/* Bausteine der Seite „Zahlungserinnerungen freigeben“ (#4064) */
+/* Bausteine der Seite „Mahnlauf“ (#4064) */
 
 /** Der Hinweis, warum sich nichts senden lässt; die gesperrten Knöpfe zeigen darauf */
 export const OHNE_ZUGANG_ID = "erinnerungen-ohne-zugang";
@@ -17,7 +17,7 @@ interface Auswahl {
   umschalten: (id: string) => void;
 }
 
-/** Erinnerungen zur Auswahl mit Empfänger und offenem Betrag, nach einem gescheiterten Versand mit dem Grund darunter */
+/** Mahnungen zur Auswahl mit Empfänger und Summe; Stufe, Kosten und nach einem gescheiterten Versand der Grund stehen darunter */
 export function ErinnerungenTabelle({ auswahl: { liste, auswahl, alle, umschalten } }: { auswahl: Auswahl }) {
   const gewaehlt = new Set(auswahl.map((e) => e.id));
   return (
@@ -36,7 +36,7 @@ export function ErinnerungenTabelle({ auswahl: { liste, auswahl, alle, umschalte
         <div>Rechnung</div>
         <div>Empfänger</div>
         <div>Fällig</div>
-        <div className="num">Offen</div>
+        <div className="num">Summe</div>
       </div>
       {liste.map((e) => (
         <div key={e.id} className="table-row erinnerung-zeile">
@@ -51,8 +51,8 @@ export function ErinnerungenTabelle({ auswahl: { liste, auswahl, alle, umschalte
             <Link to="/rechnungen/$id" params={{ id: e.id }}>
               {e.customer}
             </Link>
-            <span className="small muted mono" style={{ display: "block" }}>
-              {e.number}
+            <span className="small muted" style={{ display: "block" }}>
+              <span className="mono">{e.number}</span> · {DUNNING_LEVELS[e.level].label}
             </span>
           </div>
           <div className="small">{e.empfaenger}</div>
@@ -60,7 +60,22 @@ export function ErinnerungenTabelle({ auswahl: { liste, auswahl, alle, umschalte
             <span className="erinnerung-faellig">fällig </span>
             {formatDate(e.dueDate)}
           </div>
-          <div className="num">{formatEuro(e.open)}</div>
+          <div className="num">{formatEuro(e.total)}</div>
+          {zeilenHinweise(e, liste).map((text) => (
+            <div key={text} className="small muted erinnerung-grund">
+              {text}
+            </div>
+          ))}
+          {e.hinweise.map(({ text, kontaktId }) => (
+            <div key={text} className="small erinnerung-grund">
+              {text}{" "}
+              {kontaktId && (
+                <Link to="/kontakte/$id" params={{ id: kontaktId }}>
+                  Kontakt ansehen
+                </Link>
+              )}
+            </div>
+          ))}
           {e.grund && <div className="small erinnerung-grund">{e.grund}</div>}
         </div>
       ))}
@@ -71,15 +86,15 @@ export function ErinnerungenTabelle({ auswahl: { liste, auswahl, alle, umschalte
 /** Knopf zum Senden mit Rückfrage; `children` nennt, was an diesen Erinnerungen besonders ist */
 export function ErinnerungenSenden({
   erinnerungen,
-  frist,
+  erneut = false,
   gesperrt,
   primaer = false,
   onSenden,
   children,
 }: {
   erinnerungen: readonly Erinnerung[];
-  /** Zahlungsfrist in Tagen aus den Einstellungen; ohne geht die schon erstellte Erinnerung mit ihrer Frist erneut hinaus */
-  frist?: number;
+  /** Der letzte Versuch scheiterte: dieselbe Mahnung mit ihrer Frist oder eine neue */
+  erneut?: boolean;
   /** Ohne E-Mail-Zugang */
   gesperrt: boolean;
   primaer?: boolean;
@@ -87,8 +102,10 @@ export function ErinnerungenSenden({
   children?: ReactNode;
 }) {
   const [frage, setFrage] = useState(false);
-  const text = `${erinnerungenText(erinnerungen.length)} ${frist === undefined ? "erneut senden" : "senden"}`;
+  const mahnung = mitMahnung(erinnerungen);
+  const text = `${erinnerungenText(erinnerungen.length, mahnung)} ${erneut ? "erneut senden" : "senden"}`;
   const eine = erinnerungen.length === 1;
+  const mails = jeMahnmail(erinnerungen).length;
   return (
     <>
       <div className="actions">
@@ -107,15 +124,20 @@ export function ErinnerungenSenden({
         open={frage}
         title={`${text}?`}
         confirmLabel="Senden"
-        facts={bestaetigung(erinnerungen, frist)}
+        facts={bestaetigung(erinnerungen, erneut ? undefined : gemeinsameFrist(erinnerungen))}
         onConfirm={() => onSenden(erinnerungen)}
         onClose={() => setFrage(false)}
       >
         {children}
         <p>
-          {eine ? "Sie geht" : "Jede geht"} als PDF mit der Vorlage der Zahlungserinnerung an {eine ? "diese Adresse" : "die Adresse aus der Liste"}, ohne
-          Gebühr und Zinsen. Haben prüft {eine ? "die" : "jede"} Rechnung unmittelbar davor noch einmal.
+          {eine ? "Sie geht" : "Jede geht"} als PDF mit der Vorlage ihrer Stufe an {eine ? "diese Adresse" : "die Adresse aus der Liste"}
+          {mahnung ? "" : ", ohne Gebühr und Zinsen"}. Haben prüft {eine ? "die" : "jede"} Rechnung unmittelbar davor noch einmal.
         </p>
+        {mails < erinnerungen.length && (
+          <p>
+            {erinnerungen.length} Schreiben in {mails === 1 ? "einer E-Mail" : `${mails} E-Mails`}: Wer mehrere bekommt, erhält sie zusammen.
+          </p>
+        )}
         <p>Eine gesendete E-Mail lässt sich nicht zurückholen.</p>
       </ConfirmDialog>
     </>

@@ -8,6 +8,7 @@ import { listInvoices } from "./invoices.ts";
 import { ansprechpartnerEmailOf, empfaengerMitQuelle } from "./mail-empfaenger.ts";
 import { belegVersand, mailChoices, markenAbsender } from "./mail-vorlagen.ts";
 import { ratenzahlungValues } from "./mail-werte.ts";
+import { mitDateien } from "./openbuch/versand-dateien.ts";
 import { loadRatenzahlungPdf } from "./ratenzahlung-schreiben.ts";
 
 /*
@@ -64,7 +65,9 @@ export async function sendRatenzahlungMail(actor: string, id: string, input: Out
     ...(marke ? { absender: marke } : {}),
     subject: mail.subject,
     ...mitSignatur(mail.body, signatur, pflichtangaben(company, invoice.language)),
-    attachments: [{ filename: schreiben.filename, content: schreiben.pdf, contentType: "application/pdf" }],
+    attachments: await mitDateien({ ...invoice, kind: "ratenzahlung" }, mail, [
+      { filename: schreiben.filename, content: schreiben.pdf, contentType: "application/pdf" },
+    ]),
     invoiceId: invoice.id,
   });
 }

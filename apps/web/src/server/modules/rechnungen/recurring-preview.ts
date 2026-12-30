@@ -1,6 +1,6 @@
 import { invoiceRecurrenceDueDate, RECURRING_DUE_DATE_ERROR } from "@haben/core";
 import { texts } from "@haben/dokumente";
-import type { z } from "zod";
+import { z } from "zod";
 import { jeReferenz } from "../../../lib/referenzen.ts";
 import { db } from "../../db/index.ts";
 import { kontaktBankverbindung, kontaktMarkenprofil, loadCompany } from "../stammdaten/index.ts";
@@ -34,7 +34,9 @@ export const recurringPreviewSchema = documentPreviewSchema
     priceMode: true,
     extras: true,
   })
-  .extend(recurringInputSchema.pick({ paymentTermDays: true, paymentMethod: true, recurrence: true, nextDate: true, servicePeriod: true }).shape);
+  .extend(recurringInputSchema.pick({ paymentTermDays: true, paymentMethod: true, recurrence: true, nextDate: true, servicePeriod: true }).shape)
+  /** Ankertag der gespeicherten Vorlage: Am Monatsende zählt der Zeitraum von Termin zu Termin bis zum 31., nicht bis zum 28. */
+  .extend({ anchorDay: z.number().int().min(1).max(31).optional() });
 
 export type RecurringPreviewInput = z.input<typeof recurringPreviewSchema>;
 

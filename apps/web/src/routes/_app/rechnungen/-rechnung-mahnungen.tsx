@@ -1,15 +1,13 @@
-import { DUNNING_LEVELS, formatEuro, type DunningLevel } from "@haben/core";
 import { useRouter } from "@tanstack/react-router";
 import { RechtLink } from "../../../openbuch/rechte/use-recht.tsx";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { MahnsperreDialog } from "../../../components/MahnsperreDialog.tsx";
-import { NewTabLink } from "../../../components/NewTabLink.tsx";
 import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
 import { SendMailForm } from "../../../components/SendMail.tsx";
-import { TeilenKnopf } from "../../../components/Teilen.tsx";
 import { formatDate } from "../../../lib/format.ts";
 import { useAction } from "../../../lib/use-action.ts";
+import { MahnungZeile } from "../../../openbuch/mahnen/MahnungZeile.tsx";
 import { liftDunningHoldFn } from "../../../server/functions/dunning.ts";
 import type { Detail } from "./-rechnung-daten.ts";
 
@@ -19,7 +17,7 @@ export function Mahnverlauf({
   inhaber,
   mahnwesen,
   primaer,
-  mailingId,
+  mailing,
   onMail,
   onMailDone,
 }: {
@@ -28,8 +26,8 @@ export function Mahnverlauf({
   mahnwesen: boolean;
   /** Mahnen ist der nächste Schritt: der Knopf ist die Hauptaktion */
   primaer: boolean;
-  mailingId: string | undefined;
-  onMail: (id: string) => void;
+  mailing: { kind: "mahnung" | "ruecknahme"; id: string } | undefined;
+  onMail: (kind: "mahnung" | "ruecknahme", id: string) => void;
   onMailDone: (message: string) => void;
 }) {
   const [holding, setHolding] = useState(false);
@@ -54,31 +52,19 @@ export function Mahnverlauf({
     <section className="card" aria-labelledby="dunning-heading">
       <h2 id="dunning-heading">Mahnungen</h2>
       {data.dunnings.map((d) => (
-        <div key={d.id} className="history-row">
-          <NewTabLink href={`/api/mahnung/${d.id}`}>
-            {DUNNING_LEVELS[d.level as DunningLevel].label} vom {formatDate(d.date)}
-          </NewTabLink>
-          <span className="small muted">
-            {formatEuro(d.total)} bis {formatDate(d.dueDate)}
-            {d.prepared && " · von Haben vorbereitet"} {/* Wie der Versand ruht das Teilen, solange die Rechnung vom Mahnen ausgenommen ist */}
-            {!data.dunningHold && (
-              <span style={{ display: "inline-flex", gap: 12 }}>
-                {inhaber && mahnwesen && (
-                  <button type="button" className="link-button" onClick={() => onMail(d.id)}>
-                    per E-Mail
-                  </button>
-                )}
-                <TeilenKnopf
-                  pfade={[`/api/mahnung/${d.id}`]}
-                  className="link-button"
-                  name={`${DUNNING_LEVELS[d.level as DunningLevel].label} vom ${formatDate(d.date)}`}
-                />
-              </span>
-            )}
-          </span>
-        </div>
+        <MahnungZeile
+          key={d.id}
+          mahnung={d}
+          // Wie der Versand ruht das Teilen, solange die Rechnung vom Mahnen ausgenommen ist
+          teilbar={!data.dunningHold}
+          bedienbar={inhaber && mahnwesen}
+          onMail={(kind) => onMail(kind, d.id)}
+          onZurueckgenommen={melden}
+        />
       ))}
-      {mahnwesen && !data.dunningHold && mailingId && <SendMailForm key={mailingId} kind="mahnung" id={mailingId} onDone={onMailDone} />}
+      {mahnwesen && mailing && (mailing.kind === "ruecknahme" || !data.dunningHold) && (
+        <SendMailForm key={mailing.id} kind={mailing.kind} id={mailing.id} onDone={onMailDone} />
+      )}
       <NoticeBanner notice={notice} />
       {hold && (
         <>
