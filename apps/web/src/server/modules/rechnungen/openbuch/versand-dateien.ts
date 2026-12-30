@@ -39,13 +39,18 @@ const HOECHSTENS = MAX_DOCUMENT_SIZE;
 const ERLAUBT = /\.(pdf|jpe?g|png)$/i;
 const anhaengen = seitenSchlange(4, 60_000, (meldung) => new MailError(meldung));
 
+/** Unterlagen des Kunden, die sich verschicken lassen: Word, Excel und PowerPoint weisen viele Postfächer ab */
+async function versendbareUnterlagen(contactId: string | null) {
+  const kunde = await heutigeKontaktId(contactId);
+  return kunde ? (await listContactFiles(kunde)).filter((u) => ERLAUBT.test(u.filename)) : [];
+}
+
 /** Fürs Formular: Anhänge der Vorlagen dieser Art und die Unterlagen des Kunden, die sich verschicken lassen */
 export async function dateienZurWahl({ kind, language, contactId }: Versandbeleg, mitUnterlagen: boolean) {
-  const kunde = mitUnterlagen ? await heutigeKontaktId(contactId) : null;
-  const [vorlagen, unterlagen] = await Promise.all([dateienFuerArt(kind, language), kunde ? listContactFiles(kunde) : []]);
+  const [vorlagen, unterlagen] = await Promise.all([dateienFuerArt(kind, language), mitUnterlagen ? versendbareUnterlagen(contactId) : []]);
   return {
     vorlagen: vorlagen.map(({ id, templateId, filename, size }) => ({ id, templateId, filename, size })),
-    unterlagen: unterlagen.filter((u) => ERLAUBT.test(u.filename)).map(({ id, label, filename, size }) => ({ id, label, filename, size })),
+    unterlagen: unterlagen.map(({ id, label, filename, size }) => ({ id, label, filename, size })),
   };
 }
 
@@ -66,7 +71,10 @@ export async function ladeNamen(gewaehlt: readonly GewaehlteDatei[]) {
 
 async function unterlage(id: string, erlaubt: ReadonlySet<string>): Promise<Anhang> {
   const datei = erlaubt.has(id) ? await loadContactFile(id) : null;
-  if (!datei) throw new MailError("Eine gewählte Unterlage gehört nicht zu diesem Kunden oder ist gelöscht. Lade die Seite neu.");
+  if (!datei)
+    throw new MailError(
+      "Eine gewählte Unterlage gehört nicht zu diesem Kunden oder ist gelöscht. Öffne das Versandformular neu und wähle die Dateien noch einmal.",
+    );
   return { filename: datei.filename, content: Buffer.from(datei.bytes), contentType: datei.mimeType, herkunft: "unterlage" };
 }
 
@@ -76,10 +84,13 @@ export async function vorlagenAnhaenge(arten: readonly MailTemplateKind[]) {
   return [...new Map(alle.map((d) => [`${d.filename} ${d.size}`, d])).values()];
 }
 
-const ZU_GROSS = "Die Dateien sind zusammen größer als 20 MB.";
-/** Warum die Anhänge der Vorlagen nicht zusammen in eine E-Mail passen, sonst null; `bytes` ohne das Schreiben selbst */
+/** Platz für die Schreiben selbst, die es vor dem Mahnen noch nicht gibt */
+const SCHREIBEN = 2 * 1024 * 1024;
+/** Warum die Anhänge der Vorlagen nicht zusammen in eine E-Mail passen, sonst null; `bytes` ohne die Schreiben */
 export const vorlagenZuGross = (bytes: number): string | null =>
-  bytes > HOECHSTENS ? `${ZU_GROSS} Nimm in den Einstellungen unter E-Mail-Vorlagen eine heraus.` : null;
+  bytes > HOECHSTENS - SCHREIBEN
+    ? "Mit den Anhängen der Vorlagen wird die E-Mail größer als 20 MB. Nimm in den Einstellungen unter E-Mail-Vorlagen eine Datei heraus."
+    : null;
 
 /** Prüft und lädt die gewählten Dateien in ihrer Reihenfolge; ohne Wahl die Anhänge, die mit jeder E-Mail der Art mitgehen */
 export async function ladeDateien(beleg: Versandbeleg, wahl: Dateiwahl, templateId: string | null = null): Promise<Anhang[]> {
@@ -89,8 +100,7 @@ export async function ladeDateien(beleg: Versandbeleg, wahl: Dateiwahl, template
       .filter((d) => d.templateId === null || d.templateId === templateId)
       .map(({ id }) => ({ art: "datei" as const, id }));
   const eindeutig = [...new Map(gewaehlt.map((d) => [d.id, d])).values()];
-  const kunde = eindeutig.some((d) => d.art === "unterlage") ? await heutigeKontaktId(beleg.contactId) : null;
-  const eigene = new Set(kunde ? (await listContactFiles(kunde)).map((u) => u.id) : []);
+  const eigene = new Set(eindeutig.some((d) => d.art === "unterlage") ? (await versendbareUnterlagen(beleg.contactId)).map((u) => u.id) : []);
   const gespeichert = await ladeMailDateien(eindeutig.filter((d) => d.art === "datei").map((d) => d.id));
   const anhaenge: Anhang[] = [];
   for (const { art, id } of eindeutig) {
@@ -98,9 +108,6 @@ export async function ladeDateien(beleg: Versandbeleg, wahl: Dateiwahl, template
     if (art === "datei" && datei)
       anhaenge.push({ filename: datei.filename, content: await loadFile(datei.sha256), contentType: datei.mimeType, herkunft: "datei" });
     else anhaenge.push(await unterlage(id, eigene));
-  }
-  if (anhaenge.reduce((summe, a) => summe + a.content.length, 0) > HOECHSTENS) {
-    throw new MailError(`${ZU_GROSS} Nimm eine heraus oder schick sie in einer zweiten E-Mail.`);
   }
   return anhaenge;
 }
@@ -121,7 +128,11 @@ const quelle = ({ content }: Anhang) => {
 export async function mitDateien(beleg: Versandbeleg, wahl: Dateiwahl, eigene: Anhang[]): Promise<Anhang[]> {
   if (wahl.anPdf && !anPdfMoeglich(beleg.kind))
     throw new MailError("Nur an Angebote und Lieferscheine lassen sich Dateien anhängen, die im selben PDF stehen.");
-  const alle = [...eigene, ...(await ladeDateien(beleg, wahl))];
+  const gewaehlt = await ladeDateien(beleg, wahl);
+  const alle = [...eigene, ...gewaehlt];
+  // Der Beleg mit seinen eigenen Anhängen geht hinaus wie bisher; erst was dazukommt, macht die E-Mail zu groß
+  if (gewaehlt.length > 0 && alle.reduce((summe, a) => summe + Buffer.byteLength(a.content), 0) > HOECHSTENS)
+    throw new MailError("Die Anhänge sind zusammen größer als 20 MB. Nimm eine Datei heraus oder schick sie in einer zweiten E-Mail.");
   const [haupt, ...weitere] = alle;
   if (!wahl.anPdf || !haupt || weitere.length === 0) return alle;
   const content = Buffer.from(await anhaengen({ aktion: "anhaengen", haupt: quelle(haupt), quellen: weitere.map(quelle) }));

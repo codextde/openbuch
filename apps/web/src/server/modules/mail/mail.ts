@@ -13,6 +13,7 @@ import { ablegen, CHECK_INSTANCE, zusammensetzen } from "./ablage.ts";
 import { ladeSignatur, mitSignatur } from "./signatur.ts";
 import { type MailBild, type Sender, type OutgoingMail, transportFor } from "./transport.ts";
 import { MAYBE_ACCEPTED, mayHaveArrived } from "./unresolved.ts";
+import { endgueltigAbgelehnt } from "./abgelehnt.ts";
 import type { Dateiherkunft } from "../../db/openbuch/mail.ts";
 import { inhaltAblegen, inhaltFesthalten, ohneKundenlinks } from "./openbuch/inhalt.ts";
 
@@ -98,7 +99,7 @@ export function mitAbsender<S extends Pick<Sender, "fromAddress" | "fromName" | 
   };
 }
 
-type Versand = { error: string | null; unresolved: boolean; sentFolder: string | null; sentFolderError: string | null };
+type Versand = { error: string | null; unresolved: boolean; abgelehnt?: true; sentFolder: string | null; sentFolderError: string | null };
 
 /** Eine Antwort des SMTP-Servers kann Teile eines Zugangs aus der Umgebung enthalten. Sie käme in Protokoll und Oberfläche. */
 function sendError(settings: Sender, error: unknown): string {
@@ -131,7 +132,13 @@ async function versenden(settings: Sender, mail: OutgoingMail): Promise<Versand>
   } catch (e) {
     const unresolved = mayHaveArrived(e);
     const error = sendError(settings, e);
-    return { error: unresolved ? `${error.replace(/[.\s]*$/, ".")} ${MAYBE_ACCEPTED}` : error, unresolved, sentFolder: null, sentFolderError: null };
+    return {
+      error: unresolved ? `${error.replace(/[.\s]*$/, ".")} ${MAYBE_ACCEPTED}` : error,
+      unresolved,
+      ...(endgueltigAbgelehnt(e) ? { abgelehnt: true } : {}),
+      sentFolder: null,
+      sentFolderError: null,
+    };
   }
 }
 
@@ -198,10 +205,13 @@ async function protokollieren(
 
 /**
  * Sendet und protokolliert; Fehler des Servers kommen als Ergebnis zurück, nicht als Ausnahme, ebenso eine gescheiterte Ablage.
- * `unresolved` heißt: nicht bestätigt, aber vielleicht trotzdem hinausgegangen. Scheitert erst das Protokoll, wirft es eine
- * `MailUnresolvedError`; bei jeder anderen Ausnahme ging nichts hinaus.
+ * `unresolved` heißt: nicht bestätigt, aber vielleicht trotzdem hinausgegangen; `abgelehnt`: Ein zweiter Versuch bringt nichts.
+ * Scheitert erst das Protokoll, wirft es eine `MailUnresolvedError`; bei jeder anderen Ausnahme ging nichts hinaus.
  */
-export async function send(actor: string, message: Message): Promise<{ ok: boolean; error: string | null; unresolved?: true; sentFolderError: string | null }> {
+export async function send(
+  actor: string,
+  message: Message,
+): Promise<{ ok: boolean; error: string | null; unresolved?: true; abgelehnt?: true; sentFolderError: string | null }> {
   const settings = await senderFor(message);
   if (!settings) throw new MailError("Es ist kein E-Mail-Zugang eingerichtet.");
   const messageId = newMessageId(settings);
@@ -218,7 +228,7 @@ export async function send(actor: string, message: Message): Promise<{ ok: boole
     html: message.html,
     ...(anhaenge.length > 0 ? { attachments: anhaenge } : {}),
   });
-  const { error, unresolved, sentFolderError } = versand;
+  const { error, unresolved, abgelehnt, sentFolderError } = versand;
   await protokollieren(actor, message, settings.transport, { ...versand, messageId }).catch((cause: unknown) => {
     if (error !== null && !unresolved) throw cause;
     logFailure("E-Mail-Protokoll", errorCause(cause));
@@ -226,7 +236,7 @@ export async function send(actor: string, message: Message): Promise<{ ok: boole
       "Die E-Mail ist wahrscheinlich hinausgegangen, aber Haben konnte sie nicht ins Protokoll eintragen. Die Ursache steht im Server-Log.",
     );
   });
-  return { ok: error === null, error, ...(unresolved ? { unresolved } : {}), sentFolderError };
+  return { ok: error === null, error, ...(unresolved ? { unresolved } : {}), ...(abgelehnt ? { abgelehnt } : {}), sentFolderError };
 }
 
 /** Eine Mail, die Haben kurz vor dem Senden selbst angehalten hat: im Protokoll wie ein gescheiterter Versand, hinaus ging nichts */

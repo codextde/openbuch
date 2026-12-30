@@ -1,11 +1,11 @@
 import { type DunningLevel, invoiceTemplateKind } from "@haben/core";
-import { and, eq, inArray } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { db, schema } from "../../../db/index.ts";
 import { MailError } from "../../mail/index.ts";
 import { heutigerKontaktVon } from "../../stammdaten/index.ts";
 import { loadDunning, loadInvoice } from "../invoice-mail.ts";
 import { type BelegMailArt, ladeBelegMail } from "./beleg-mail.ts";
-import { geplanteDateien } from "./geplante-dateien.ts";
+import { geplanteWahl } from "./geplante-dateien.ts";
 import { anPdfMoeglich, dateienZurWahl, ladeNamen, type Versandbeleg } from "./versand-dateien.ts";
 
 /* Was das Versandformular an Dateien anbietet: Anhänge der Vorlagen, Unterlagen des Kunden und die Wahl eines geplanten Versands */
@@ -41,16 +41,13 @@ async function belegVon(ziel: Versandziel, id: string): Promise<Versandbeleg> {
 
 /** Dateien eines noch nicht gesendeten geplanten Versands; null, wenn keiner geplant ist oder er die der Vorlage nimmt */
 async function geplant(ziel: Versandziel, id: string, mitUnterlagen: boolean) {
-  if (ziel !== "rechnung" && ziel !== "angebot") return null;
-  const m = schema.scheduledMails;
-  const [row] = await db
-    .select({ id: m.id })
-    .from(m)
-    .where(and(eq(ziel === "rechnung" ? m.invoiceId : m.quoteId, id), inArray(m.status, ["planned", "failed", "unresolved"])));
-  const wahl = row ? await geplanteDateien(row.id) : null;
-  if (!wahl?.dateien) return null;
+  const wahl = await geplanteWahl(ziel, id);
+  if (!wahl.dateien) return null;
   const dateien = await ladeNamen(wahl.dateien);
-  return { dateien: dateien.map((d) => (mitUnterlagen || d.art === "datei" ? d : { ...d, filename: "Unterlage am Kontakt" })), anPdf: wahl.anPdf === true };
+  // `fest`: Wer die Unterlage nicht sieht, nimmt sie auch nicht heraus (dateienAusFormular)
+  const zeile = (d: (typeof dateien)[number]) =>
+    mitUnterlagen || d.art === "datei" ? { ...d, fest: false } : { ...d, filename: "Unterlage am Kontakt", fest: true };
+  return { dateien: dateien.map(zeile), anPdf: wahl.anPdf === true };
 }
 
 /** `mitUnterlagen`: Unterlagen am Kontakt sieht nur, wer Kontakte sehen darf */

@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   belegMailDraft,
   cancelScheduledMail,
+  dateienAusFormular,
   dismissUndelivered,
   dunningMailDraft,
   invoiceMailDraft,
@@ -25,6 +26,7 @@ import {
   uebersichtMailSchema,
 } from "../modules/rechnungen/index.ts";
 import { verkaufMiddleware } from "../middleware.ts";
+import { hatRecht } from "../rechte/konto.ts";
 import { nurAngebot } from "../rechte/versand.ts";
 
 /** Beleg ohne Zahlung und Entwurf zur Durchsicht (openbuch/beleg-mail.ts) */
@@ -73,8 +75,9 @@ export const getMailDraft = createServerFn({ method: "GET" })
 export const sendDocumentMail = createServerFn({ method: "POST" })
   .middleware([verkaufMiddleware])
   .validator(outgoing)
-  .handler(({ data, context }) => {
-    nurAngebot(context.user, data.kind, data.mail);
+  .handler(async ({ data: eingabe, context }) => {
+    nurAngebot(context.user, eingabe.kind);
+    const data = await dateienAusFormular(eingabe, hatRecht(context.user, "kontakte", "lesen"));
     if (data.kind === "rechnung") return sendInvoiceMail(context.user.id, data.id, data.mail, data.seen);
     if (data.kind === "mahnung") return sendDunningMail(context.user.id, data.id, data.mail);
     if (data.kind === "uebersicht") return sendOffeneRechnungenMail(context.user.id, data.id, data.mail);
@@ -98,8 +101,9 @@ export const getScheduleDraft = createServerFn({ method: "GET" })
 export const planDocumentMail = createServerFn({ method: "POST" })
   .middleware([verkaufMiddleware])
   .validator(plannable.extend({ mail: invoiceMailSchema, seen, date: z.iso.date(), hour: z.number().int().min(0).max(23) }))
-  .handler(async ({ data: { kind, id, mail, ...time }, context }) => {
-    nurAngebot(context.user, kind, mail);
+  .handler(async ({ data, context }) => {
+    nurAngebot(context.user, data.kind);
+    const { kind, id, mail, ...time } = await dateienAusFormular(data, hatRecht(context.user, "kontakte", "lesen"));
     await planMail(context.user.id, { kind, id }, mail, time);
   });
 

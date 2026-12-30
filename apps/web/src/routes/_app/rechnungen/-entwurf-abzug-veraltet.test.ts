@@ -14,6 +14,7 @@ vi.mock("../../../openbuch/mail/BelegMailCard.tsx", () => ({ BelegMailCard: () =
 vi.mock("../../../components/InvoiceAttachments.tsx", () => ({ InvoiceAttachments: () => null }));
 vi.mock("../../../components/InvoiceServiceEntries.tsx", () => ({ InvoiceServiceEntries: () => null }));
 vi.mock("../../../components/online-zahlung/RechnungOnlineZahlungCard.tsx", () => ({ RechnungOnlineZahlungCard: () => null }));
+vi.mock("../../../openbuch/verlauf/Belegpflege.tsx", () => ({ Belegpflege: () => null }));
 vi.mock("./-rechnung-festgeschrieben.tsx", () => ({ FinalInvoice: () => null }));
 vi.mock("../../../components/InvoiceEditor.tsx", () => ({
   InvoiceEditor: (props: { entwurf: Record<string, unknown> }) => {

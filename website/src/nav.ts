@@ -99,6 +99,7 @@ export const nav: Nav = [
       ["einrichtung-elster", "ELSTER einrichten"],
       ["einrichtung-email", "E-Mail-Versand"],
       ["einrichtung-email-konto", "Google- oder Microsoft-Konto"],
+      ["benachrichtigungen", "Benachrichtigungen"],
       ["einrichtung-email-microsoft", "Microsoft 365"],
       {
         label: "Beleggestaltung",
@@ -278,6 +279,7 @@ export const nav: Nav = [
           ["kontakte-felder", "Alle Felder"],
           ["kontakte-ansprechpartner", "Personen und Anschriften"],
           ["kontakte-bankdaten", "Bankdaten und Mandate"],
+          ["kontakte-verlauf", "Verlauf und Kommentare"],
           ["kontakte-notizen", "Notizen und Unterlagen"],
           ["kontakte-ust-idnr", "USt-IdNr. bestätigen"],
           ["kontakte-rechnungen", "Rechnungen am Kontakt"],
@@ -287,6 +289,7 @@ export const nav: Nav = [
           ["adressbuch", "Adressbuch am Handy"],
         ],
       },
+      ["aufgaben", "Aufgaben"],
       {
         label: "Zeit, Artikel und Vorlagen",
         collapsed: true,

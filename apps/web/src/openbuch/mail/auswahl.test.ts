@@ -28,7 +28,7 @@ describe("Dateien im Versandformular", () => {
   });
 
   it("zeigt bei einem geplanten Versand dessen Dateien, die übrigen ohne Haken", () => {
-    const geplant = { dateien: [{ art: "unterlage" as const, id: "vertrag", filename: "Vertrag.pdf", size: 1 }], anPdf: true };
+    const geplant = { dateien: [{ art: "unterlage" as const, id: "vertrag", filename: "Vertrag.pdf", size: 1, fest: false }], anPdf: true };
     const zeilen = anfang({ ...angebot, geplant });
     expect(dateiwahl(zeilen)).toEqual([{ art: "unterlage", id: "vertrag" }]);
     expect(zeilen.map((z) => [z.id, z.gewaehlt])).toEqual([

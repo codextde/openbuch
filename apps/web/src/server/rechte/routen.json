@@ -109,6 +109,7 @@
   "standardanhang/$id": "einstellungen verkauf",
   "steuerbescheinigung/$id/$nr": "inhaber",
   "sv-protokoll/$id": "lohn",
+  "teilen": "belege kontakte",
   "uebernahmeseite/$datei/$nr": "festschreiben:bearbeiten",
   "ueberweisung/$id": "zahlungen",
   "unterlage/$id": "kontakte",

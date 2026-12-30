@@ -9,6 +9,9 @@ import { anfang, type Dateizeile, dateiwahl, dazu, nachVorlagenwechsel, umgescha
 
 type Ziel = Parameters<typeof getMailDraft>[0]["data"];
 
+const NICHT_GELADEN =
+  "Die Liste der Dateien ließ sich nicht laden. Senden geht trotzdem, mit den Anhängen der Vorlage oder denen, die schon geplant sind. Zum Auswählen öffne das Formular neu.";
+
 /** Dateien, die nur mit dieser E-Mail mitgehen: Anhänge der Vorlage, hochgeladene und Unterlagen des Kunden */
 export function useVersandDateien(kind: Ziel["kind"], id: string) {
   const laden = useServerFn(getVersandDateien);
@@ -29,7 +32,7 @@ export function useVersandDateien(kind: Ziel["kind"], id: string) {
         setZeilen(anfang(neu));
         setAnPdf(neu.geplant?.anPdf ?? false);
       })
-      .catch((error: unknown) => aktiv && setFehler(errorMessage(error)));
+      .catch(() => aktiv && setFehler(NICHT_GELADEN));
     return () => {
       aktiv = false;
     };
@@ -41,7 +44,7 @@ export function useVersandDateien(kind: Ziel["kind"], id: string) {
       setVorlage(templateId);
       if (angebot) setZeilen((z) => nachVorlagenwechsel(z, angebot, templateId));
     },
-    /** Vor der Antwort des Servers ohne `dateien`: Dann gehen die der Vorlage mit */
+    /** Ohne die Liste keine Wahl: Dann gehen die geplanten oder die der Vorlage mit (geplante-dateien.ts) */
     wahl: () => (angebot ? { dateien: dateiwahl(zeilen), anPdf: anPdf && angebot.anPdfMoeglich } : {}),
   };
 }
@@ -51,7 +54,7 @@ type Zustand = ReturnType<typeof useVersandDateien>;
 function Zeile({ zeile, onChange }: { zeile: Dateizeile; onChange: (gewaehlt: boolean) => void }) {
   return (
     <label className="checkbox" style={{ overflowWrap: "anywhere" }}>
-      <input type="checkbox" checked={zeile.gewaehlt} onChange={(e) => onChange(e.target.checked)} />
+      <input type="checkbox" checked={zeile.gewaehlt} disabled={zeile.fest} onChange={(e) => onChange(e.target.checked)} />
       <span>
         {zeile.filename} <span className="small muted">({formatSize(zeile.size)})</span>
       </span>
@@ -124,7 +127,7 @@ export function VersandDateienFelder({ state, busy }: { state: Zustand; busy: bo
         </div>
       )}
       <p className="small muted" style={{ margin: 0 }}>
-        PDF, JPEG oder PNG, zusammen bis 20 MB. Am Beleg stehen sie danach bei der gesendeten E-Mail.
+        PDF, JPEG oder PNG, mit dem Beleg zusammen bis 20 MB. Am Beleg stehen sie danach bei der gesendeten E-Mail.
       </p>
     </fieldset>
   );

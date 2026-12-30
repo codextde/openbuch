@@ -13,6 +13,7 @@ import { useBereichAktiv } from "../../../lib/use-bereich.ts";
 import { BelegMailCard } from "../../../openbuch/mail/BelegMailCard.tsx";
 import { getOrderConfirmationDetail } from "../../../server/functions/order-confirmations.ts";
 import auswertungenStyles from "../../../styles/auswertungen.css?url";
+import { Belegpflege } from "../../../openbuch/verlauf/Belegpflege.tsx";
 
 /** Festgeschriebene Auftragsbestätigung mit ihren Lieferscheinen (#2479) und Rechnungen (#2828) */
 export const Route = createFileRoute("/_app/auftragsbestaetigungen/$id")({
@@ -89,6 +90,7 @@ function OrderConfirmationPage() {
         )}
         <BelegMailCard art="bestaetigung" id={confirmation.id} mails={mails} />
         <KundenlinkCard kind="auftragsbestaetigung" id={confirmation.id} />
+        <Belegpflege bezug={{ art: "auftragsbestaetigung", id: confirmation.id }} titel={`Auftragsbestätigung ${confirmation.number}`} />
         <ConfirmationInvoicesCard confirmationId={confirmation.id} lines={lines} invoices={invoices} canCreate={schreiben} blocked={blocked} />
       </div>
     </>

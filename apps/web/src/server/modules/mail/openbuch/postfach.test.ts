@@ -264,6 +264,9 @@ describe.skipIf(!testDatabaseUrl)("Verbundenes Postfach (Postgres)", () => {
     expect((await senden()).error).toContain("Gmail API ist in deinem Google-Projekt nicht eingeschaltet");
     falsch.stoerung.send = { status: 500, body: "" };
     expect(await senden()).toMatchObject({ unresolved: true });
+    // Eine ungültige Adresse: Ein zweiter Versuch, etwa bei Benachrichtigungen, bringt nichts
+    falsch.stoerung.send = { status: 400, body: '{"error":{"status":"INVALID_ARGUMENT"}}' };
+    expect(await senden()).toMatchObject({ ok: false, abgelehnt: true });
     await verbinden("microsoft");
     falsch.stoerung.send = { status: 403, body: '{"error":{"code":"ErrorSendAsDenied"}}' };
     expect((await senden()).error).toContain("Der Absender muss die Adresse des Postfachs sein");

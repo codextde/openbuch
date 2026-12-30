@@ -46,6 +46,8 @@ import { getErinnerungenAnzahl } from "../../server/functions/zahlungserinnerung
 import { Zahlungshinweise } from "../../components/Zahlungshinweise.tsx";
 import { einrichtungsAufgaben } from "../../lib/einrichtung.ts";
 import { offeneAfaText } from "../../lib/offene-afa.ts";
+import { AufgabenKarte } from "../../openbuch/aufgaben/AufgabenKarte.tsx";
+import { holeAufgabenKarte } from "../../server/functions/kontaktpflege.ts";
 import { Sicherheitsmeldungen } from "../../openbuch/zahlungen/Sicherheitsmeldungen.tsx";
 import { ermutigung, gruss } from "../../lib/begruessung.ts";
 import { useBereichAktiv } from "../../lib/use-bereich.ts";
@@ -54,22 +56,50 @@ import styles from "../../styles/uebersicht.css?url";
 
 export const Route = createFileRoute("/_app/")({
   loader: async () => {
-    const [vat, invoices, backup, mindestbestand, angebote, dauerbelegPreise, karten, erinnerungen, austausch, laufend, zahlungshinweise, sicherheit] =
-      await Promise.all([
-        getOverview(),
-        getInvoiceSummary(),
-        getBackupStatus(),
-        getMindestbestandWarnung(),
-        getExpiringQuotes(),
-        getDauerbelegPreise(),
-        getOverviewCards(),
-        getErinnerungenAnzahl(),
-        getAustauschStand(),
-        getLaufendeVoranmeldung(),
-        getZahlungshinweise(),
-        getSicherheitsmeldungen(),
-      ]);
-    return { ...vat, invoices, backup, mindestbestand, angebote, dauerbelegPreise, karten, erinnerungen, austausch, laufend, zahlungshinweise, sicherheit };
+    const [
+      vat,
+      invoices,
+      backup,
+      mindestbestand,
+      angebote,
+      dauerbelegPreise,
+      karten,
+      erinnerungen,
+      austausch,
+      laufend,
+      zahlungshinweise,
+      aufgaben,
+      sicherheit,
+    ] = await Promise.all([
+      getOverview(),
+      getInvoiceSummary(),
+      getBackupStatus(),
+      getMindestbestandWarnung(),
+      getExpiringQuotes(),
+      getDauerbelegPreise(),
+      getOverviewCards(),
+      getErinnerungenAnzahl(),
+      getAustauschStand(),
+      getLaufendeVoranmeldung(),
+      getZahlungshinweise(),
+      holeAufgabenKarte({ data: { stand: "offen" } }),
+      getSicherheitsmeldungen(),
+    ]);
+    return {
+      ...vat,
+      invoices,
+      backup,
+      mindestbestand,
+      angebote,
+      dauerbelegPreise,
+      karten,
+      erinnerungen,
+      austausch,
+      laufend,
+      zahlungshinweise,
+      aufgaben,
+      sicherheit,
+    };
   },
   head: () => ({ meta: [{ title: tabTitel("Übersicht") }], links: [diagramm, styles].map((href) => ({ rel: "stylesheet", href })) }),
   component: OverviewPage,
@@ -286,6 +316,7 @@ function OverviewPage() {
   const inhalt: KartenInhalt = {
     geschaeftsentwicklung: leer ? null : <Geschaeftsentwicklung gespeichert={data.karten.find(({ id }) => id === "geschaeftsentwicklung")?.ansicht ?? "bwa"} />,
     kennzahlen: leer ? null : <UebersichtKennzahlen data={data} stand={stand} mitKonto={!kontenSichtbar} />,
+    aufgaben: <AufgabenKarte stand={data.aufgaben} />,
     konten: ohneKonten(data.invoices) ? null : <KontenKarte bank={data.invoices.bank} kasse={data.invoices.kasse} abrufbar={data.invoices.abrufbar} />,
     arbeit: nichtsOffen(data.invoices.arbeit, angebote) ? null : <OffeneArbeitKarte arbeit={data.invoices.arbeit} angebote={angebote} mahnwesen={mahnwesen} />,
     voranmeldungen: vatRequired || data.recent.length > 0 ? <LetzteVoranmeldungen data={data} elsterHinweise={elsterHinweise} laufend={data.laufend} /> : null,

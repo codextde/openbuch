@@ -7,6 +7,8 @@ import { sicherheitshinweise } from "./modules/konto/index.ts";
 import { automatischZuordnen, mahnBankstand, runDueBankSyncs, runDueFintsSyncs, runDueVividSyncs, runExistingDuplicateCheck } from "./modules/bank/index.ts";
 import { elsterClient, elsterMode } from "./modules/elster/index.ts";
 import { env } from "./env.ts";
+import { meldeGeld, raeumeAuf, versendeMails, versendePush } from "./modules/benachrichtigung/index.ts";
+import { erinnereAnAufgaben } from "./modules/kontaktpflege/index.ts";
 import { schluesselAufraeumen } from "./modules/api/index.ts";
 import { abgelaufeneUploadsEntfernen } from "./teil-upload.ts";
 import { applyPublishedRates, belegBezahltMelden, runDueDauerbelege, runDueDauereinnahmen, runDueInboxFetch } from "./modules/belege/index.ts";
@@ -33,7 +35,7 @@ import { runDueStoreSyncs } from "./modules/stores/index.ts";
 import { runDueFreigaben, runDueUstIdPruefung } from "./modules/umsatzsteuer/index.ts";
 import { runDuePspSyncs } from "./modules/zahlungsdienstleister/index.ts";
 import { runJob, type ScheduledJob, warnAll } from "./scheduled-job.ts";
-import { openbuchJobs, openbuchMinutenjobs } from "./scheduler-openbuch.ts";
+import { benachrichtigungsJob, openbuchJobs, openbuchMinutenjobs } from "./scheduler-openbuch.ts";
 import { today } from "./today.ts";
 
 const MINUTE = 60 * 1000;
@@ -308,7 +310,14 @@ const JOBS: ScheduledJob[] = [
       return warnAll(result.fehler);
     },
   },
-  ...openbuchJobs({ versendeAusstehende, runDueOnlineZahlungen, mahnlauf: () => runDueMahnlauf(mahnBankstand), schluesselAufraeumen }),
+  ...openbuchJobs({
+    versendeAusstehende,
+    runDueOnlineZahlungen,
+    mahnlauf: () => runDueMahnlauf(mahnBankstand),
+    raeumeAuf,
+    meldeGeld: () => meldeGeld(today()),
+    schluesselAufraeumen,
+  }),
 ];
 
 /** Ein Lauf auf einmal */
@@ -369,17 +378,16 @@ function everyMinute(job: ScheduledJob): void {
   setTimeout(() => void runJob(job).finally(() => everyMinute(job)), MINUTE).unref();
 }
 
-/**
- * Startet die Hintergrundjobs: kurz nach dem Start und danach stündlich, den geplanten Versand jede Minute. Mehrfaches Starten
- * (z. B. nach einem Neuladen im Entwicklungsserver) richtet nur einen Timer ein.
- */
+/** Startet die Hintergrundjobs: kurz nach dem Start und danach stündlich, Versand jede Minute. Ein zweiter Aufruf, etwa beim Entwickeln, ändert nichts */
 export function startScheduler(): void {
   const state = globalThis as { __habenScheduler?: boolean };
   if (state.__habenScheduler || process.env.HABEN_SCHEDULER === "off") return;
   state.__habenScheduler = true;
   setTimeout(() => void runScheduledJobs(), 30_000).unref();
   setInterval(() => void runScheduledJobs(), HOUR).unref();
-  for (const job of [SCHEDULED_MAILS, ...openbuchMinutenjobs({ sicherheitshinweise })]) everyMinute(job);
+  everyMinute(SCHEDULED_MAILS);
+  everyMinute(benachrichtigungsJob({ erinnereAnAufgaben, versendeMails, versendePush }));
+  for (const job of openbuchMinutenjobs({ sicherheitshinweise })) everyMinute(job);
   // Webhooks in eigenem Takt (15 Sekunden), damit ein langsamer Empfänger die Buchhaltungsjobs nicht aufhält
   zustellerStarten(() => Promise.all([bezahltMelden(), zahlungMelden(), belegBezahltMelden(), onlineZahlungenAufraeumen()]));
 }

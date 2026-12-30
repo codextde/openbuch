@@ -264,6 +264,87 @@ describe.skipIf(!testDatabaseUrl)("E-Mails mit Vorlagen und Dateien (Postgres)",
     expect(pdfText(gesendet[0]!.attachments![0]!.content)).toContain("Inhalt von Plan.");
   });
 
+  const TERMIN = { date: "2026-09-11", hour: 9 };
+  const VORHER = new Date("2026-09-10T08:00:00Z");
+  const zumTermin = () => lauf.runDueScheduledMails(new Date("2026-09-11T08:00:00Z"));
+  const vertrag = (titel = "Vertrag") =>
+    stamm.addContactFile(actor, contactId, { label: titel, date: "2026-01-01" }, { bytes: pdf(titel), filename: `${titel}.pdf` });
+
+  it("sendet zum Termin nicht ohne eine Unterlage, die inzwischen gelöscht ist, sondern nennt den Grund", async () => {
+    const id = await rechnung();
+    const unterlage = await vertrag();
+    await belege.planMail(actor, { kind: "rechnung", id }, { ...text, dateien: [{ art: "unterlage", id: unterlage }] }, TERMIN, VORHER);
+    await stamm.deleteContactFile(actor, unterlage);
+    expect(await zumTermin()).toMatchObject({ sent: 0, errors: [expect.any(String)] });
+    expect(gesendet).toHaveLength(0);
+    const [{ status, note }] = (await sql`select status, note from scheduled_mails`) as unknown as [{ status: string; note: string }];
+    expect(status).toBe("failed");
+    expect(note).toMatch(/Unterlage gehört nicht zu diesem Kunden oder ist gelöscht/);
+  });
+
+  it("lässt die geplanten Dateien, wie sie sind, wenn das Formular die Liste nicht laden konnte", async () => {
+    const id = await rechnung();
+    const dateien = [{ art: "unterlage" as const, id: await vertrag() }];
+    const ausFormular = async (mail: Parameters<typeof belege.sendInvoiceMail>[2], sieht: boolean) =>
+      (await belege.dateienAusFormular({ kind: "rechnung", id, mail }, sieht)).mail;
+    // Ohne geplanten Versand gelten die Anhänge der Vorlage
+    expect(await ausFormular(text, true)).toEqual(text);
+    await belege.planMail(actor, { kind: "rechnung", id }, { ...text, dateien }, TERMIN, VORHER);
+    for (const sieht of [true, false]) expect(await ausFormular(text, sieht)).toMatchObject({ ...text, dateien });
+    expect((await ausFormular({ ...text, dateien: [] }, true)).dateien).toEqual([]);
+  });
+
+  it("behält geplante Unterlagen, wenn jemand die E-Mail ändert, der sie nicht sieht, und nimmt von ihm keine neuen an", async () => {
+    const id = await rechnung();
+    const [geplant, andere] = [await vertrag(), await vertrag("Geheim")];
+    const bild = await dateien.addMailFile(actor, { bytes: PNG, filename: "Skizze.png" }, null);
+    await belege.planMail(actor, { kind: "rechnung", id }, { ...text, dateien: [{ art: "unterlage", id: geplant }] }, TERMIN, VORHER);
+    expect((await angebot.versandDateienFuer("rechnung", id, false)).geplant).toMatchObject({ dateien: [{ filename: "Unterlage am Kontakt", fest: true }] });
+
+    const eigene = { art: "datei" as const, id: bild.id };
+    const ohneRecht = (gewaehlt: { art: "datei" | "unterlage"; id: string }[]) =>
+      belege.dateienAusFormular({ kind: "rechnung", id, mail: { ...text, dateien: gewaehlt } }, false);
+    const { mail: neu } = await ohneRecht([eigene]);
+    expect(neu.dateien).toEqual([eigene, { art: "unterlage", id: geplant }]);
+    expect((await ohneRecht([{ art: "unterlage", id: geplant }, eigene])).mail.dateien).toHaveLength(2);
+    await expect(ohneRecht([{ art: "unterlage", id: andere }])).rejects.toThrow("Für Unterlagen am Kontakt fehlt deinem Zugang das Recht.");
+
+    const [seen] = (await sql`select id, false as unresolved from scheduled_mails`) as unknown as [{ id: string; unresolved: boolean }];
+    await belege.planMail(actor, { kind: "rechnung", id }, neu, { ...TERMIN, seen }, VORHER);
+    await zumTermin();
+    expect(anhaenge().slice(2)).toEqual(["Skizze.png", "Vertrag.pdf"]);
+  });
+
+  it("zählt den Beleg bei den 20 MB mit und sendet dann nichts", async () => {
+    const id = await rechnung();
+    const gross = Buffer.concat([PNG, Buffer.alloc(20 * 1024 * 1024 - PNG.length)]);
+    const { id: datei } = await dateien.addMailFile(actor, { bytes: gross, filename: "Gross.png" }, null);
+    await expect(belege.sendInvoiceMail(actor, id, { ...text, dateien: [{ art: "datei", id: datei }] })).rejects.toThrow(
+      "Die Anhänge sind zusammen größer als 20 MB.",
+    );
+    expect(gesendet).toHaveLength(0);
+  });
+
+  it("behält hochgeladene Dateien nach einem gescheiterten Versand für den nächsten Versuch", async () => {
+    const id = await rechnung();
+    const gewaehlt = [{ art: "datei" as const, id: (await dateien.addMailFile(actor, { bytes: PNG, filename: "Skizze.png" }, null)).id }];
+    postfachVoll = true;
+    expect((await belege.sendInvoiceMail(actor, id, { ...text, dateien: gewaehlt })).ok).toBe(false);
+    postfachVoll = false;
+    expect((await belege.sendInvoiceMail(actor, id, { ...text, dateien: gewaehlt })).ok).toBe(true);
+    expect(anhaenge().at(-1)).toBe("Skizze.png");
+  });
+
+  it("bietet Word, Excel und PowerPoint nicht an und verschickt sie nicht", async () => {
+    const id = await rechnung();
+    const unterlage = await vertrag();
+    await sql`update contact_files set filename = 'Vertrag.docx' where id = ${unterlage}`;
+    expect((await angebot.versandDateienFuer("rechnung", id, true)).unterlagen).toEqual([]);
+    await expect(belege.sendInvoiceMail(actor, id, { ...text, dateien: [{ art: "unterlage", id: unterlage }] })).rejects.toThrow(
+      "gehört nicht zu diesem Kunden",
+    );
+  });
+
   it("sendet zum Termin auch einen Anhang der Vorlage, den dort inzwischen jemand ersetzt hat", async () => {
     const id = await rechnung();
     const { id: agb } = await dateien.addMailFile(actor, { bytes: pdf("AGB alt"), filename: "AGB.pdf" }, RECHNUNG);

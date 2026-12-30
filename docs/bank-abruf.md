@@ -7,7 +7,7 @@ description: >-
 
 # Welche Umsätze abgerufen werden
 
-Jeder Abruf wird wie eine Datei als Import gespeichert, mit Zeitraum und Kontostand. Die Bank zählt jeden Zugriff ohne dich; deshalb ruft Haben im Hintergrund höchstens einmal in 20 Stunden ab, auch nach einem Fehler. Scheitert über Enable Banking der erste Abruf eines Kontos, folgt ein weiterer Versuch schon beim nächsten stündlichen Lauf.
+Jeder Abruf wird wie eine Datei als Import gespeichert, mit Zeitraum und Kontostand. Die Bank zählt jeden Zugriff ohne dich; deshalb ruft Haben im Hintergrund höchstens einmal in 20 Stunden ab, auch nach einem Fehler, oder so oft, wie du es [einstellst](bank-verbinden.md#täglicher-abruf), aber nie mehr als viermal in 24 Stunden. Scheitert über Enable Banking der erste Abruf eines Kontos, folgt ein weiterer Versuch schon beim nächsten stündlichen Lauf.
 
 ## Ab welchem Tag
 

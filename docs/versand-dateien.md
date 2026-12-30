@@ -14,9 +14,13 @@ Diese Seite ergänzt [Per E-Mail versenden](rechnungen-versenden.md#per-e-mail-v
 Im Versandformular jeder E-Mail zu einem Beleg stehen unter **Dateien nur für diese E-Mail** die Anhänge der Vorlage, schon angehakt. Dazu nimmst du:
 
 - **Datei hinzufügen:** PDF, JPEG oder PNG von deinem Gerät.
-- **Aus den Unterlagen:** was in der Karte [Unterlagen](kontakte-notizen.md#unterlagen) des Kunden liegt, etwa der Rahmenvertrag.
+- **Aus den Unterlagen:** was in der Karte [Unterlagen](kontakte-notizen.md#unterlagen) des Kunden liegt, etwa der Rahmenvertrag, als PDF, JPEG oder PNG. Word, Excel und PowerPoint fehlen, weil viele Postfächer sie abweisen.
 
-Zusammen dürfen sie 20 MB groß sein. Anders als die [Anhänge des Belegs](rechnungen-versenden.md#zusätzliche-anhänge) hängen sie an der E-Mail, nicht am Beleg: Eine Rechnung bleibt, wie sie festgeschrieben ist.
+Mit dem Beleg und seinen Anhängen dürfen sie zusammen 20 MB groß sein. Anders als die [Anhänge des Belegs](rechnungen-versenden.md#zusätzliche-anhänge) hängen sie an der E-Mail, nicht am Beleg: Eine Rechnung bleibt, wie sie festgeschrieben ist.
+
+Bei [Später senden](rechnungen-versenden.md#später-senden) gehen sie zum Termin mit. Ist eine Unterlage bis dahin gelöscht, geht die E-Mail nicht ohne sie hinaus, sondern steht mit dem Grund unter **Zu erledigen**. Wer Kontakte nicht sehen darf, sieht dort nur „Unterlage am Kontakt“; ändert er den Termin, bleibt sie dabei.
+
+Lädt die Liste einmal nicht, sendest du trotzdem: Dann gehen die geplanten Dateien mit, sonst die der Vorlage.
 
 ### Hinter das PDF setzen
 
@@ -64,6 +68,7 @@ Beide sendest du auf ihrer Seite unter **Per E-Mail**, mit eigener Vorlage und e
 
 **Ansehen** im Verlauf unter **Per E-Mail** zeigt den Text und die Dateien so, wie sie hinausgingen. OpenBuch hebt beides unveränderbar auf: Eine E-Mail an Kunden ist ein Handels- oder Geschäftsbrief und sechs Jahre aufzubewahren ([§ 147 Abs. 1 Nr. 3, Abs. 3 AO](https://www.gesetze-im-internet.de/ao_1977/__147.html), [§ 257 Abs. 1 Nr. 3, Abs. 4 HGB](https://www.gesetze-im-internet.de/hgb/__257.html)).
 
+- Im [Verlauf des Kunden](kontakte-verlauf.md) stehen die Dateien an der E-Mail, mit Link zur gespeicherten Kopie.
 - Links ins [Kundenportal](kundenportal.md#links) stehen dort gekürzt; sie öffnen den Beleg ohne Anmeldung.
 - Bei einer gescheiterten E-Mail bleibt der Text, die Dateien nicht.
 - Dateien aus den Unterlagen am Kontakt sieht nur, wer Kontakte sehen darf.

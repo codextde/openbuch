@@ -1,7 +1,7 @@
 import MailComposer from "nodemailer/lib/mail-composer/index.js";
 import { env } from "../../../env.ts";
 import { fehlertext } from "../../../fehlertext.ts";
-import { MailError, MailUnresolvedError } from "../errors.ts";
+import { MailError, MailRejectedError, MailUnresolvedError } from "../errors.ts";
 import { graphError } from "../graph/errors.ts";
 import { createGraphTransport } from "../graph/send.ts";
 import type { MailTransport, OutgoingMail } from "../transport.ts";
@@ -30,7 +30,8 @@ function gmailFehler(status: number, text: string, address: string): MailError {
   if (status === 403 || status === 429) return new MailError(`Google lässt gerade keine weiteren E-Mails zu. Bitte später erneut versuchen.${detail}`);
   if (status === 413) return new MailError("Die Mail ist für Google zu groß. Verkleinere die Anhänge.");
   if (status >= 500) return new MailUnresolvedError(`Google hat einen Fehler gemeldet (HTTP ${status}).`);
-  return new MailError(`Google hat die Mail abgelehnt (HTTP ${status})${detail}.`);
+  const meldung = `Google hat die Mail abgelehnt (HTTP ${status})${detail}.`;
+  return status === 400 ? new MailRejectedError(meldung) : new MailError(meldung);
 }
 
 const gmail = (address: string): MailTransport => ({

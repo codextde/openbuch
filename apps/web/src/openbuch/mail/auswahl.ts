@@ -8,6 +8,8 @@ export interface Dateizeile {
   size: number;
   gewaehlt: boolean;
   vorlage?: string | null;
+  /** Geplante Unterlage, die du nicht sehen darfst: Sie geht mit */
+  fest?: boolean;
 }
 
 const ausVorlage = (angebot: VersandDateien, templateId: string | null, gewaehlt: boolean): Dateizeile[] =>
