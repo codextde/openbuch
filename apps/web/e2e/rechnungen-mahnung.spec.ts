@@ -490,9 +490,10 @@ test("Zahlungserinnerung vorbereiten lassen: am Kunden einschalten, freigeben, g
   await expect(vorbereitet).toContainText("Zurzeit wartet keine Mahnung auf deine Freigabe.");
   await expect(page.getByRole("region", { name: "Angehalten (1)" })).toContainText("Kaiwerk Logistik GmbH");
 
-  // Der Durchlauf hat weder Mailserver noch Bank: gesendete Rechnung und Abruf von heute stehen nur in der Datenbank
+  // Der Durchlauf hat weder Mailserver noch Bank: Adresse, gesendete Rechnung und Abruf von heute stehen nur in der Datenbank
   const sql = testClient(databaseUrlFuer(DURCHLAUF), { max: 1 });
   try {
+    await sql`update contacts set email = 'buchhaltung@kaiwerk.example', kommunikation = '[]' where name = 'Kaiwerk Logistik GmbH'`;
     await sql`insert into mail_log (kind, recipient, invoice_id, subject, ok) values ('rechnung', 'buchhaltung@kaiwerk.example', ${adresse.split("/").pop()!}, 'Rechnung', true)`;
     await sql`with konto as (insert into bank_accounts (name, iban) values ('Geschäftskonto', 'DE89370400440532013000') returning id)
       insert into bank_imports (bank_account_id, filename, sha256, format, period_from, period_to, added, skipped)
