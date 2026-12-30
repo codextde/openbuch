@@ -407,7 +407,7 @@ async function betreiberPruefen(ort: Locator): Promise<void> {
 }
 
 const quellcodeBleibt = (ort: Locator) =>
-  expect(ort.getByRole("link", { name: "Quellcode (AGPL)" })).toHaveAttribute("href", "https://github.com/Speicherstadt/haben");
+  expect(ort.getByRole("link", { name: "Quellcode (AGPL)" })).toHaveAttribute("href", "https://github.com/codextde/openbuch");
 
 // axe hell und dunkel auf derselben Seite mit den Angaben prüft „geöffnet ohne Verstöße gegen WCAG“
 test("Betreiber: Name und Links stehen unten in der Navigation, Quellcode (AGPL) bleibt", async () => {
@@ -805,7 +805,8 @@ test("Nur-Lese-Modus der Instanz: Anmeldung und Export gelingen, Buchung, Rechnu
   await card.getByLabel("Beraternummer").fill("29098");
   await card.getByLabel("Mandantennummer").fill("55003");
   await card.getByRole("button", { name: "Speichern" }).click();
-  await expect(card.getByRole("status")).toHaveText("Gespeichert.");
+  // Daneben meldet der Export, dass es im gewählten Zeitraum noch keine Buchungen gibt
+  await expect(card.getByRole("status").filter({ hasNotText: "keine Buchungen" })).toHaveText("Gespeichert.");
   const port = await freierPort();
   const adresse = `http://localhost:${port}`;
   const server = starteEigenenServer(command!, {

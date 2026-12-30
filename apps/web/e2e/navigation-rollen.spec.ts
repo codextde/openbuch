@@ -1,6 +1,7 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { expect, type Page, test } from "@playwright/test";
 import { THEMES } from "../src/lib/theme.ts";
+import { mitKlassischerLeiste } from "./scrollleiste.ts";
 
 /**
  * Ist die Navigation höher als das Fenster, rollen am Desktop nur die Menüpunkte (.nav-body); die Marke mit dem
@@ -76,7 +77,7 @@ for (const eingeklappt of [false, true]) {
 }
 
 test("die eingeklappte Desktop-Navigation zeigt nur die senkrechte Bildlaufleiste", async ({ playwright }, testInfo) => {
-  const browser = await playwright.chromium.launch({ ...testInfo.project.use.launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
+  const browser = await playwright.chromium.launch(mitKlassischerLeiste(testInfo.project.use.launchOptions));
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 600 } });
     await navigationLaden(page, "wald", "light", true);
@@ -96,7 +97,7 @@ test("die eingeklappte Desktop-Navigation zeigt nur die senkrechte Bildlaufleist
 // „Auftragsbestätigungen“ (mittel, das längste Wort im Menü) steht in einer Zeile, rechts bleiben 4px für den
 // Fokusring (2px Linie, 2px Abstand), und die Kürzel von Suche und Einklappen bilden eine Kante
 test("die Leiste nimmt den Menüpunkten keine Breite", async ({ playwright }, testInfo) => {
-  const browser = await playwright.chromium.launch({ ...testInfo.project.use.launchOptions, ignoreDefaultArgs: ["--hide-scrollbars"] });
+  const browser = await playwright.chromium.launch(mitKlassischerLeiste(testInfo.project.use.launchOptions));
   try {
     const page = await browser.newPage({ viewport: { width: 1280, height: 600 } });
     const messen = () =>
