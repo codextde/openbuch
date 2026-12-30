@@ -7,6 +7,7 @@ import { db, schema, type Db, type Tx } from "./db/index.ts";
 import { openbuchFirmenZugaenge } from "./db/openbuch/firmen.ts";
 import { UserError } from "./errors.ts";
 import { fremdesEntfernen } from "./firmen/eigener-zugang.ts";
+import { mehrereFirmen } from "./firmen/kontext.ts";
 import { alleLinksVerfallenLassen } from "./konto-link-verfall.ts";
 import { verlangeNeuesPasswort } from "./passwort-pruefung.ts";
 import { ssoOnly } from "./sso-policy.ts";
@@ -28,7 +29,7 @@ const body = z.object({
     .max(PASSWORT_MAX, `Das Passwort darf höchstens ${PASSWORT_MAX} Zeichen lang sein.`),
 });
 
-/** Vom Zugang selbst vor seiner zweiten Firma, nicht von einem Inhaber */
+/** Vom Zugang selbst vor seiner zweiten Firma, nicht von einem Inhaber; mit nur einer Firma gibt es das nicht */
 const eigener = eq(schema.passwordResetLinks.createdBy, schema.passwordResetLinks.userId);
 
 /** Noch einlösbar: nicht eingelöst, nicht zurückgezogen, nicht abgelaufen, für einen ungesperrten Zugang, der kein Inhaber ist */
@@ -40,7 +41,7 @@ const usable = (token: string) =>
     gt(schema.passwordResetLinks.expiresAt, sql`now()`),
     isNull(schema.user.lockedAt),
     or(
-      eigener,
+      mehrereFirmen() ? eigener : undefined,
       and(
         // Schließt auch reine SSO-Konten aus: Ohne lokale Rolle (NULL) ist der Vergleich nicht wahr
         ne(schema.user.role, "inhaber"),
