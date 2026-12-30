@@ -22,6 +22,8 @@ Die Datenbanken der eigenen Durchläufe legt `e2e/reset-db.ts` neben der genannt
 
 Für den vollständigen Browserlauf mit getrennten App-Rollen braucht die eigene Testinstanz `max_connections=400`; die CI setzt dies bei der Initialisierung. Jeder Durchlauf startet einen eigenen Server mit bis zu elf Verbindungen (Pool und Sperre), dazu kommen zusätzliche Server für Beenden, verzögerte Anfragen und viele Firmen. Diese Einstellung betrifft nur die Testdatenbank.
 
+Chromium öffnet manche Ports nicht (`ERR_UNSAFE_PORT`): Liegt `E2E_PORT` plus Versatz eines Durchlaufs auf 4045, einen anderen Anfang wählen. Auf dem Mac startet `e2e/scrollleiste.ts` Chromium für die Prüfungen mit fester Scrollleiste über ein kleines Skript, damit sie auch dort Platz braucht.
+
 Die Tests sind auf Projekte in `apps/web/playwright.config.ts` verteilt; was eine Datei prüft, steht in ihrem Kopf:
 
 - **`ablauf`** (`app.spec.ts`) spielt den Betrieb in einer leeren Datenbank Schritt für Schritt über die Oberfläche durch, mit eigenem Server.
@@ -45,6 +47,8 @@ Ein neuer Test gehört in den Durchlauf seines Themas; zu `mit-daten` nur, wenn 
 - nach dem Aufklappen eines `EinklappAbschnitt`, bis sein Inhalt ganz aufgeglitten ist: `aufgeklappt`
 - nach einem Wechsel der Fensterbreite ganz nach unten rollen, bis die Seite dort stehen bleibt: `ganzNachUnten`
 - auf eine Antwort des Servers: `page.waitForResponse`
+- auf das Speichern eines Belegs: `belegGespeichert`; irgendein POST kann auch die Prüfung auf Dubletten sein
+- ob eine Seite beim Betreten oder nach dem Speichern erst den alten Stand aus dem Cache des Routers zeigt: `langsamLaden` bremst dafür die Antworten des Servers
 - auf das, was die Seite danach zeigt: Assertionen wie `toBeVisible`, `expect.poll`
 - auf Zeit, die in der App vergehen muss: `page.clock`
 
