@@ -354,6 +354,7 @@
       "gewinn": 124944,
       "bewirtungNichtAbziehbar": 0,
       "geschenkeNichtAbziehbar": 0,
+      "barzahlungNichtAbziehbar": 0,
       "gewerbesteuerNichtAbziehbar": 0,
       "monthly": {
         "einnahmen": [0, 0, 0, 0, 0, 0, 0, 0, 0, 129900, 0, 0],
@@ -716,6 +717,7 @@
       "gewinn": 124944,
       "bewirtungNichtAbziehbar": 0,
       "geschenkeNichtAbziehbar": 0,
+      "barzahlungNichtAbziehbar": 0,
       "gewerbesteuerNichtAbziehbar": 0,
       "monthly": {
         "einnahmen": [0, 0, 0, 0, 0, 0, 0, 0, 0, 129900, 0, 0],
@@ -1078,6 +1080,7 @@
       "gewinn": 124944,
       "bewirtungNichtAbziehbar": 0,
       "geschenkeNichtAbziehbar": 0,
+      "barzahlungNichtAbziehbar": 0,
       "gewerbesteuerNichtAbziehbar": 0,
       "monthly": {
         "einnahmen": [0, 0, 0, 0, 0, 0, 0, 0, 0, 129900, 0, 0],
@@ -1440,6 +1443,7 @@
       "gewinn": 124944,
       "bewirtungNichtAbziehbar": 0,
       "geschenkeNichtAbziehbar": 0,
+      "barzahlungNichtAbziehbar": 0,
       "gewerbesteuerNichtAbziehbar": 0,
       "monthly": {
         "einnahmen": [0, 0, 0, 0, 0, 0, 0, 0, 0, 129900, 0, 0],

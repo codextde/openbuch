@@ -27,6 +27,7 @@ import { belegzahlungen } from "../../db/openbuch/belegzahlung.ts";
 import { ossBareinnahmen } from "../../db/openbuch/oss.ts";
 import { openingCash } from "../buchhaltung/index.ts";
 import { invoiceTotalsById, mixNachVerrechnungen } from "../rechnungen/index.ts";
+import { bargeldHinweise } from "./barzahlung.ts";
 import { cashEntryFiles } from "./cash-files.ts";
 import { tageseinnahmeZuZeilen } from "./tageseinnahme-lesen.ts";
 import { gbrPartnerDerBuchung, loadCompany, wirtschaftsjahrEinstellung } from "../stammdaten/index.ts";
@@ -49,6 +50,7 @@ export async function cashBook(periode: number | Zeitraum) {
   const inPeriod = rows.filter((r) => r.date >= zeitraum.von && r.date <= zeitraum.bis);
   const files = await cashEntryFiles(inPeriod.map((r) => r.id));
   const tage = await tageseinnahmeZuZeilen(inPeriod.map((r) => r.id));
+  const bargeld = await bargeldHinweise(rows.map((r) => ({ ...r, reversed: reversed.has(r.id) })));
   let balance = opening;
   const entries = inPeriod.map(({ createdAt, ...r }) => {
     balance += r.amount;
@@ -59,6 +61,8 @@ export async function cashBook(periode: number | Zeitraum) {
       balance,
       takesFiles: takesCashFiles(entry),
       tageseinnahmeId: tage.get(r.id)?.id ?? null,
+      /** Hinweis zur Obergrenze für Bargeld (barzahlung.ts) */
+      bargeldHinweis: bargeld.get(r.id) ?? null,
       files: files.filter((file) => file.cashEntryId === r.id).map(({ id, filename }) => ({ id, filename })),
     };
   });

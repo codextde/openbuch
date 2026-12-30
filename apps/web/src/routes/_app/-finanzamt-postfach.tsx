@@ -125,7 +125,7 @@ function Bescheide({ data, abrufbar }: { data: Data; abrufbar: boolean }) {
         <p className="muted" style={{ margin: 0 }}>
           Noch nichts abgeholt.
           {abrufbar &&
-            " Mit „Postfach abrufen“ holst du Bescheide (wenn du in Mein ELSTER der elektronischen Bekanntgabe zugestimmt hast) und Mitteilungen des Finanzamts hierher."}
+            " Mit „Postfach abrufen“ holst du Bescheide (seit 2027 kommen sie mit ELSTER-Konto in der Regel elektronisch) und Mitteilungen des Finanzamts hierher."}
         </p>
       ) : (
         <ScrollTable className="report-table">

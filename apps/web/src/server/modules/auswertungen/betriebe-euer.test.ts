@@ -218,7 +218,7 @@ describe.skipIf(!testDatabaseUrl)("Anlage EÜR je Betrieb (Postgres, #484)", { t
     const saldo = (e: EuerResult) => betrag(e, "gezahlteUst") - betrag(e, "erstatteteUst");
     expect(je.reduce((s, e) => s + saldo(e), 0)).toBe(saldo(gemeinsam));
     expect(je.reduce((s, e) => s + e.gewinn, 0)).toBe(gemeinsam.gewinn);
-    for (const key of ["bewirtungNichtAbziehbar", "geschenkeNichtAbziehbar", "gewerbesteuerNichtAbziehbar"] as const) {
+    for (const key of ["bewirtungNichtAbziehbar", "geschenkeNichtAbziehbar", "barzahlungNichtAbziehbar", "gewerbesteuerNichtAbziehbar"] as const) {
       expect(
         je.reduce((s, e) => s + e[key], 0),
         key,

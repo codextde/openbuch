@@ -153,8 +153,8 @@ export function IabZuordnungsformular({
           </span>
         )}
         <span id={`${ids}-nutzung`} className="field-hint">
-          Beweglich und abnutzbar, bis mindestens zum Ende des Folgejahres vermietet oder zu mindestens 90 % in einer inländischen Betriebsstätte dieses
-          Betriebs genutzt.
+          Beweglich und abnutzbar, bis mindestens zum Ende des Folgejahres vermietet oder zu mindestens 90 % in einer Betriebsstätte in der EU oder im EWR
+          dieses Betriebs genutzt.
           {betriebe &&
             " Und nicht zu mehr als 10 % in einem anderen deiner Betriebe (BMF vom 15.06.2022, Rz. 45; nicht bei Vermietung und nicht, wenn ein Unternehmen nur steuerlich in zwei Betriebe geteilt ist und Gewinngrenze und Höchstbetrag auch für beide zusammen eingehalten sind, Rz. 46 und 47)."}
         </span>

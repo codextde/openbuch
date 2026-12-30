@@ -67,6 +67,7 @@ describe("Buchungstexte zum Lohn", () => {
       "archiv/openbuch/weitere-dateien.ts",
       "auswertungen/kostenstellen-datum.ts",
       "bank/allocation-reversal.ts",
+      "bank/barzahlung.ts",
       "bank/document-allocations.ts",
       "bank/verrechnung.ts",
       "bank/write-offs.ts",

@@ -10,6 +10,7 @@ import { parkart } from "../umsatzsteuer/index.ts";
 import { angezeigterRest, assertAngezeigterRest } from "./allocation.ts";
 import { openItems } from "./offene-posten.ts";
 import { BankError } from "./bank-error.ts";
+import { anlagenUnter, barBezahlt, barzahlungStornieren } from "./barzahlung.ts";
 import { type CashEntry, kassenbestandProblem, nextNumber } from "./cash.ts";
 import { lockCash } from "./cash-lock.ts";
 import { assertNotCancelled } from "./payment-booking.ts";
@@ -130,6 +131,7 @@ export async function storniereBelegzahlung(actor: string, id: string, heute: st
       lines: reverseManualPosting(belegZahlungPosting(-zahlung.amount, zahlung.weg, books.kontenrahmen, books.rechtsform)),
     });
     const cashEntryId = zahlung.cashEntryId ? await kassenStorno(tx, zahlung.cashEntryId, date, journalEntryId) : null;
+    await barzahlungStornieren(tx, books, zahlung, date);
     await tx.insert(b).values({
       documentId: zahlung.documentId,
       weg: zahlung.weg,
@@ -193,12 +195,20 @@ export interface BarBezahlbar {
   number: string;
   date: string;
   offen: Cents;
+  /** Schon aus der Kasse gezahlt, und ob der Beleg ein Anlagegut ist: für den Hinweis zu Barzahlungen über 10.000 € */
+  bar: { datum: string; betrag: Cents }[];
+  anlage: boolean;
 }
 
 /** Offene Belege in Euro für die Auswahl in der Kasse; was dort nicht geht, lehnt erfasseBelegzahlung mit Grund ab */
 export async function barBezahlbareBelege(posten = openItems()): Promise<BarBezahlbar[]> {
-  return (await posten)
-    .filter((i) => i.type === "document" && i.currency === "EUR" && i.open < 0)
-    .map((i) => ({ id: i.id, supplierName: i.partyName, number: i.number, date: i.date, offen: -i.open }))
+  const offene = (await posten).filter((i) => i.type === "document" && i.currency === "EUR" && i.open < 0);
+  const ids = offene.map((i) => i.id);
+  const [bar, anlagen] = await Promise.all([barBezahlt(ids), anlagenUnter(db, ids)]);
+  return offene
+    .map((i) => ({
+      ...{ id: i.id, supplierName: i.partyName, number: i.number, date: i.date, offen: -i.open },
+      ...{ bar: bar.get(i.id) ?? [], anlage: anlagen.has(i.id) },
+    }))
     .sort((x, y) => x.date.localeCompare(y.date));
 }

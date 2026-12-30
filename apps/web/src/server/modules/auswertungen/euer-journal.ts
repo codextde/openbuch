@@ -1,6 +1,6 @@
 import { kleinunternehmerForMonth, loadCompany } from "../stammdaten/index.ts";
 import { bilanziert, leereEuerAusJournal, type EuerAusJournal, type Kontenrahmen, type Rechtsform, kalenderjahrZeitraum } from "@haben/core";
-import { and, asc, eq, gte, inArray, lt, ne, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, lt, ne, or, sql } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { imEuerJahr } from "./euer-jahreswechsel.ts";
 import {
@@ -17,6 +17,7 @@ import { importAnteile } from "./euer-import.ts";
 import { umgebuchteVortragssteuer } from "./euer-import-steuer.ts";
 import { dazu, type EuerLauf, type Verrechnung, wirkung, wirkungVerrechnung, type Ziel } from "./euer-journal-wirkung.ts";
 import { belegKategorieSql } from "../../db/beleg-kategorie.ts";
+import { barzahlungUmbuchungen, istBarzahlungUmbuchung } from "../../db/openbuch/barzahlung.ts";
 import { rechnungenVorWechsel } from "./regel-vor-wechsel.ts";
 import { stornosWieGezahlt } from "../rechnungen/index.ts";
 
@@ -118,6 +119,16 @@ async function anlagenBelege(q: Db | Tx, ids: string[]): Promise<Set<string>> {
   return result;
 }
 
+/** Umbuchungen von Barzahlungen über 10.000 € (bank/barzahlung.ts) mit ihren Gegenbuchungen; davon gibt es höchstens eine Handvoll */
+async function umgebuchteBarzahlungen(q: Db | Tx): Promise<Set<string>> {
+  const e = schema.journalEntries;
+  const rows = await q
+    .select({ id: e.id })
+    .from(barzahlungUmbuchungen)
+    .innerJoin(e, or(eq(e.id, barzahlungUmbuchungen.journalEntryId), eq(e.reversesId, barzahlungUmbuchungen.journalEntryId)));
+  return new Set(rows.map((r) => r.id));
+}
+
 /**
  * Kontenrahmen und Rechtsform der Firma. Der Kontenrahmen ist für einen Beleg ganz ohne Buchung die einzige Angabe zum
  * Rahmen (aus Lexoffice übernommen), die Rechtsform entscheidet über Erfolgskonten ohne Zeile in Importen (#2650).
@@ -147,7 +158,7 @@ function imZeitraum(year: number, ohneManuelle: boolean) {
     gte(e.date, kalenderjahrZeitraum(year).von),
     lt(e.date, kalenderjahrZeitraum(year + 1).von),
     ne(e.sourceType, "eroeffnung"),
-    ohneManuelle ? ne(e.sourceType, "manuell") : undefined,
+    ohneManuelle ? or(ne(e.sourceType, "manuell"), istBarzahlungUmbuchung(e.id, e.reversesId)) : undefined,
   );
 }
 
@@ -212,6 +223,7 @@ export async function euerAusJournal(
     nebenbuchVon,
     // Ausgeglichene und direkt gebuchte (privat oder bar bezahlt)
     anlagen: await anlagenBelege(q, [...new Set([...belegIds, ...jahr.filter((b) => b.sourceType === "document").map((b) => b.sourceId)])]),
+    barzahlungen: await umgebuchteBarzahlungen(q),
     anlagenverkaeufe: await anlagenverkaeufe(q, rechnungIds),
     // Nur in einem Jahr mit Monaten als Kleinunternehmer: Zeilen 15 bis 17 statt 12 (Anleitung zur Anlage EÜR 2026, Zeile 12)
     regelVorWechsel: kuMonate.some(Boolean) ? await rechnungenVorWechsel(rechnungIds, year, q) : new Set(),

@@ -82,7 +82,7 @@ function sammlung(): Sammlung {
     sums,
     monthlyIn: Array.from({ length: 12 }, () => 0),
     monthlyOut: Array.from({ length: 12 }, () => 0),
-    nichtAbziehbar: { bewirtungNichtAbziehbar: 0, geschenkeNichtAbziehbar: 0, gewerbesteuerNichtAbziehbar: 0 },
+    nichtAbziehbar: { bewirtungNichtAbziehbar: 0, geschenkeNichtAbziehbar: 0, barzahlungNichtAbziehbar: 0, gewerbesteuerNichtAbziehbar: 0 },
     add: (key, amount) => sums.set(key, (sums.get(key) ?? 0) + amount),
   };
 }

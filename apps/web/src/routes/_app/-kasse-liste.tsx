@@ -1,4 +1,4 @@
-import { bareinnahmeText, bargeldGrenzeHinweis, formatEuro } from "@haben/core";
+import { bareinnahmeText, formatEuro } from "@haben/core";
 import { getRouteApi } from "@tanstack/react-router";
 import { useState } from "react";
 import { formatDate } from "../../lib/format.ts";
@@ -92,7 +92,7 @@ function KassenZeile({
           {e.recordedOn !== e.date && ` · erfasst am ${formatDate(e.recordedOn)}`}
           {e.reversed && " · storniert"}
         </span>
-        <BargeldGrenze zeile={e} />
+        {e.bargeldHinweis && <span className="small kasse-grenze">{e.bargeldHinweis}</span>}
         <KassenzeileDateien files={e.files} />
       </div>
       <div className="num" style={{ fontWeight: 600, color: e.amount < 0 ? "var(--ink)" : "var(--accent-ink)" }}>
@@ -112,11 +112,4 @@ function KassenZeile({
       </div>
     </div>
   );
-}
-
-/** Nur an einer einzelnen Zahlung; eine Tagessumme sagt nichts über die Höhe der Zahlungen darin */
-function BargeldGrenze({ zeile }: { zeile: Zeile }) {
-  const einzeln = (zeile.kind === "beleg" || zeile.kind === "rechnung") && !zeile.reversesId && !zeile.reversed;
-  const hinweis = einzeln ? bargeldGrenzeHinweis(zeile.amount, zeile.date) : null;
-  return hinweis && <span className="small kasse-grenze">{hinweis}</span>;
 }

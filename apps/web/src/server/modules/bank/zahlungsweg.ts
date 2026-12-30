@@ -5,6 +5,7 @@ import { db, schema } from "../../db/index.ts";
 import { belegZahlungsangaben, belegzahlungen } from "../../db/openbuch/belegzahlung.ts";
 import { paidByTarget } from "../rechnungen/index.ts";
 import { listGbrPartners, loadCompany } from "../stammdaten/index.ts";
+import { anlagenUnter } from "./barzahlung.ts";
 import { belegzahlungMoeglich } from "./beleg-bezahlen.ts";
 import { transferCandidates } from "./ueberweisbar.ts";
 import { type Zahlungsangaben, zahlungsangabenZu } from "./zahlungsangaben.ts";
@@ -31,6 +32,8 @@ export interface Zahlungsweg {
   /** Offener Betrag, wenn sich eine Zahlung bar oder privat erfassen lässt */
   erfassen: { offen: Cents; gbrPartners: Awaited<ReturnType<typeof listGbrPartners>> | null } | null;
   spaeter: SpaetereZahlung[];
+  /** Anlagegut: für den Hinweis zu Barzahlungen über 10.000 € */
+  anlage: boolean;
 }
 
 const OHNE: Zahlungsweg["angaben"] = { abbuchung: false, abbuchungAm: null, mandat: "", iban: "", skonto: null };
@@ -68,6 +71,7 @@ export async function zahlungswegAmBeleg(documentId: string, heute: string): Pro
     abbuchungFehlt: erfassen !== null && Boolean(angaben?.abbuchungAm && angaben.abbuchungAm < fehltSeit(heute)),
     erfassen: erfassen && { ...erfassen, gbrPartners: isPersonengesellschaft(rechtsform) ? await listGbrPartners() : null },
     spaeter: await spaetereZahlungen(documentId),
+    anlage: (await anlagenUnter(db, [documentId])).size > 0,
   };
 }
 

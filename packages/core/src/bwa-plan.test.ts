@@ -143,7 +143,10 @@ describe("Plan in den Zeilen der BWA", () => {
     const quelle = { buchungId: "b", sourceType: "invoice", sourceId: "s", rechnungId: null, belegId: null, konto: null, buchungsdatum: "2026-02-10" };
     const zeilen = { einnahmenSteuerpflichtig: 100_000, vereinnahmteUst: 19_000 };
     const posten = { datum: "2026-02-10", kontenrahmen: "SKR03" as const, zeilen, quelle };
-    const ist = form43(form43Anteile({ ...posten, bewirtungNichtAbziehbar: 0, geschenkeNichtAbziehbar: 0, gewerbesteuerNichtAbziehbar: 0 }), februar);
+    const ist = form43(
+      form43Anteile({ ...posten, bewirtungNichtAbziehbar: 0, geschenkeNichtAbziehbar: 0, barzahlungNichtAbziehbar: 0, gewerbesteuerNichtAbziehbar: 0 }),
+      februar,
+    );
     const soll = planForm43([wert("erloese", "2026-02-01", 100_000)], februar);
     const abweichend = FORM43.filter((d) => istPlanbar("form43", d.key) && ist[d.key] !== soll[d.key]).map((d) => d.key);
     expect(abweichend).toEqual([]);
@@ -158,6 +161,7 @@ describe("Plan in den Zeilen der BWA", () => {
       zeilen: { einnahmenSteuerpflichtig: 100_000, vereinnahmteUst: 19_000, "ausgabe:edv": 10_000, vorsteuer: 1_900, restbuchwert: 3_000, schuldzinsen: 500 },
       bewirtungNichtAbziehbar: 0,
       geschenkeNichtAbziehbar: 0,
+      barzahlungNichtAbziehbar: 0,
       gewerbesteuerNichtAbziehbar: 0,
       quelle,
     });

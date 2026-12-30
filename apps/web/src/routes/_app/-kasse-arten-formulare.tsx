@@ -1,4 +1,4 @@
-import { amountError, bargeldGrenzeHinweis, type ExpenseCategory, formatDecimal, formatEuro, parseEuro } from "@haben/core";
+import { amountError, barausgabeHinweis, bargeldGrenzeHinweis, barSumme, type ExpenseCategory, formatDecimal, formatEuro, parseEuro } from "@haben/core";
 import { Link, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, type ReactNode, useId, useState } from "react";
@@ -181,7 +181,7 @@ function AusgabeForm(props: FormProps) {
           </strong>
         )}
       </div>
-      <Grenze amount={summe} date={date} />
+      <Grenze hinweis={barausgabeHinweis({ summe, datum: date, anlage: zeilen.every((z) => z.kategorie === "anlage" || z.kategorie === "hardware") })} />
     </Rahmen>
   );
 }
@@ -276,7 +276,7 @@ function BelegBarForm(props: FormProps) {
       >
         {(control) => <input {...control} inputMode="decimal" placeholder="0,00" value={betrag} onChange={(e) => setBetrag(e.target.value)} />}
       </Field>
-      <Grenze amount={amount ?? 0} date={date} />
+      <Grenze hinweis={barausgabeHinweis({ summe: barSumme(beleg?.bar ?? [], date, amount ?? 0), datum: date, anlage: beleg?.anlage ?? false })} />
     </Rahmen>
   );
 }
@@ -356,7 +356,7 @@ function ErstattungForm(props: FormProps) {
       <Field label="Betrag (€)" error={pruefung.error("betrag")}>
         {(control) => <input {...control} inputMode="decimal" placeholder="0,00" value={betrag} onChange={(e) => setBetrag(e.target.value)} />}
       </Field>
-      <Grenze amount={amount ?? 0} date={date} />
+      <Grenze hinweis={bargeldGrenzeHinweis(amount ?? 0, date)} />
     </Rahmen>
   );
 }
@@ -386,8 +386,7 @@ function PostenWahl({ control, posten, value, onChoose }: { control: FieldContro
   );
 }
 
-function Grenze({ amount, date }: { amount: number; date: string }) {
-  const hinweis = bargeldGrenzeHinweis(amount, date);
+function Grenze({ hinweis }: { hinweis: string | null }) {
   return (
     hinweis && (
       <p className="small kasse-grenze" role="status" style={{ gridColumn: "1 / -1" }}>

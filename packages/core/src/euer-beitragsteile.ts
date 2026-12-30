@@ -17,7 +17,7 @@ export interface BeitragsTeil<K extends EuerKontoZeile = EuerLineKey> {
   kost2: string | null;
 }
 
-const NICHT_ABZIEHBAR = ["bewirtungNichtAbziehbar", "geschenkeNichtAbziehbar", "gewerbesteuerNichtAbziehbar"] as const;
+const NICHT_ABZIEHBAR = ["bewirtungNichtAbziehbar", "geschenkeNichtAbziehbar", "barzahlungNichtAbziehbar", "gewerbesteuerNichtAbziehbar"] as const;
 const istNichtAbziehbar = (key: EuerKontoZeile) => (NICHT_ABZIEHBAR as readonly string[]).includes(key);
 
 /** Die Teile eines Beitrags; die nicht abziehbaren Teile (nachrichtlich, kein Gewinn) nur mit `mitNichtAbziehbar` */

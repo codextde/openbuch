@@ -96,7 +96,13 @@ describe.each(["SKR03", "SKR04"] as const)("Nicht abziehbare Geschenke (%s)", (k
     expect(euer.ausgaben.find((l) => l.key === `ausgabe:${KATEGORIE}`)).toBeUndefined();
     // Aus dem Journal dasselbe, ohne Entnahme
     const journal = euerAusZeilen(kr, documentPosting(t, KATEGORIE, kr, rechtsform, "bank"));
-    expect(journal).toEqual({ zeilen: {}, bewirtungNichtAbziehbar: 0, geschenkeNichtAbziehbar: 11_900, gewerbesteuerNichtAbziehbar: 0 });
+    expect(journal).toEqual({
+      zeilen: {},
+      bewirtungNichtAbziehbar: 0,
+      geschenkeNichtAbziehbar: 11_900,
+      barzahlungNichtAbziehbar: 0,
+      gewerbesteuerNichtAbziehbar: 0,
+    });
     expect(journal.zeilen).not.toHaveProperty("entnahmen");
   });
 
