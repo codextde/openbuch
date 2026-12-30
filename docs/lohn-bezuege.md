@@ -22,6 +22,7 @@ Was neben dem Gehalt gezahlt oder abgezogen wird, trägst du unter **Personal �
 | Laufende Bezüge | Stundenlohn, Überstunden, Überstundenzuschlag, Zuschläge für Nacht, Sonntag und Feiertag, Zulage, Provision, Minusstunden |
 | [Einmalzahlungen](lohn-abrechnung.md#einmalzahlungen) | Weihnachtsgeld, Urlaubsgeld, Prämie, Tantieme, Jubiläumszuwendung, Urlaubsabgeltung, Nachzahlung nach dem Austritt, Abfindung |
 | Sachbezüge | Sachbezug bis 50 € im Monat (§ 8 Abs. 2 Satz 11 EStG), Geschenk bis 60 € zu einem persönlichen Anlass (R 19.6 LStR), steuerpflichtiger Sachbezug, Betriebsveranstaltung, Erholungsbeihilfe, Sachgeschenk nach § 37b EStG |
+| [Dienstwagen](lohn-dienstwagen.md) | trägst du in den Stammdaten ein, nicht hier |
 | Nur in der Auszahlung | Auslagenersatz, Vorschuss, Abschlag, private Rückzahlung, sonstiger Abzug vom Netto |
 
 Über einer Freigrenze (50 € und 60 €) ist der ganze Betrag steuer- und beitragspflichtig; OpenBuch rechnet dann so und sagt es an der Abrechnung. Dafür zählen alle Sachbezüge des Monats zusammen. Ob 110 € für eine Betriebsveranstaltung schon zweimal im Jahr genutzt sind und ob eine Erholungsbeihilfe im Jahr unter ihrer Grenze bleibt, prüfst du selbst.

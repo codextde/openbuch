@@ -47,16 +47,25 @@ export function terminFuer(faellig: string | null, heute: string): string | null
 
 export const SCHON_BEAUFTRAGT = "Dazu gibt es schon einen Auftrag an die Bank. Hat sie ihn nicht ausgeführt, vermerke das unter „An die Bank“ oder „Erzeugt“.";
 
+const aufstellungText = ({ gesamt, gezahlt, rest }: NonNullable<TransferCandidate["aufstellung"]>): string =>
+  `Die E-Rechnung fordert von ${formatEuro(gesamt)} noch ${formatEuro(rest)}${gezahlt === null ? "" : `, ${formatEuro(gezahlt)} sind bereits gezahlt`}`;
+
 function belegzeile(c: TransferCandidate, gesamt: number, posten: UeberweisungPosten[], eigene: Belegwunsch | undefined, heute: string): Zahlungszeile {
-  const aufDemWeg = Math.min(unterwegs(posten), c.open);
-  const rest = c.open - aufDemWeg;
+  // Laut E-Rechnung schon Gezahltes ist nicht noch einmal zu überweisen; fordert sie nichts mehr, steht der offene Betrag da
+  const offen = c.zahlbetrag || c.open;
+  const aufDemWeg = Math.min(unterwegs(posten), offen);
+  const rest = offen - aufDemWeg;
   const faellig = eigene?.faellig ?? c.dueDate;
-  const betrag = Math.min(eigene?.betrag ?? (rest || c.open), c.open);
+  const betrag = Math.min(eigene?.betrag ?? (rest || offen), offen);
   // Bei einer Datei weiß nur die Person, ob sie hochgeladen ist, und bestätigt eine zweite. Einen Auftrag an die Bank kennt OpenBuch
-  const beimAuftrag = aufDemWeg + betrag > c.open && auftragLaeuft(posten);
+  const beimAuftrag = aufDemWeg + betrag > offen && auftragLaeuft(posten);
   const [letzte] = posten;
   const schon = rest > 0 ? `Davon ${formatEuro(aufDemWeg)} schon unterwegs` : "Der offene Betrag ist schon unterwegs";
-  const hinweise = [...(c.warning ? [{ text: c.warning, ernst: false }] : []), ...(aufDemWeg > 0 ? [{ text: schon, ernst: rest === 0 }] : [])];
+  const hinweise = [
+    ...(c.aufstellung ? [{ text: aufstellungText(c.aufstellung), ernst: false }] : []),
+    ...(c.warning ? [{ text: c.warning, ernst: false }] : []),
+    ...(aufDemWeg > 0 ? [{ text: schon, ernst: rest === 0 }] : []),
+  ];
   return {
     key: `beleg:${c.documentId}`,
     art: "beleg",
@@ -73,7 +82,7 @@ function belegzeile(c: TransferCandidate, gesamt: number, posten: UeberweisungPo
     betrag,
     problem: c.problem ?? (beimAuftrag ? SCHON_BEAUFTRAGT : null),
     hinweise,
-    rueckfragen: aufDemWeg + betrag > c.open ? [schon] : [],
+    rueckfragen: aufDemWeg + betrag > offen ? [schon] : [],
     lohn: false,
     seit: c.documentDate ?? addDays(heute, -90),
     vonKonto: null,
@@ -82,14 +91,15 @@ function belegzeile(c: TransferCandidate, gesamt: number, posten: UeberweisungPo
     beleg: {
       documentId: c.documentId,
       gesamt,
-      bezahlt: gesamt - c.open,
-      offen: c.open,
+      bezahlt: gesamt - offen,
+      offen,
       unterwegs: aufDemWeg,
       documentDate: c.documentDate,
       // Skonto gilt nur auf die ganze Rechnung, nicht auf eine Teilzahlung; ein eigener Zweck oder Termin ändert daran nichts
-      skontoTerms: aufDemWeg > 0 || betrag !== c.open ? [] : c.skontoTerms,
+      skontoTerms: aufDemWeg > 0 || betrag !== offen ? [] : c.skontoTerms,
       ibanDecisionNeeded: c.ibanDecisionNeeded,
       problemImKontakt: c.problemImKontakt,
+      problemImBankabgleich: c.problemImBankabgleich,
       ibanSource: c.ibanSource,
       weitere: c.bankverbindungen.some((b) => !b.bevorzugt && compactIban(b.iban) === c.iban),
       letzte: letzte ? { erzeugtAm: letzte.erzeugtAm, betrag: letzte.betrag } : null,

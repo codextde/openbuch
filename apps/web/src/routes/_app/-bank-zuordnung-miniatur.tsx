@@ -10,7 +10,7 @@ type Item = Detail["candidates"][number];
 
 function itemPreview(item: Item): Preview | null {
   const name = item.number || item.partyName;
-  if (item.type === "invoice") return { ziel: { art: "rechnung", id: item.id }, titel: `Rechnung ${name}` };
+  if (item.type === "invoice") return { ziel: { art: "rechnung", id: item.id, ...(item.nurXml ? { nurXml: true } : {}) }, titel: `Rechnung ${name}` };
   if (item.type === "document") return { ziel: { art: "beleg", id: item.id, mimeType: "", filename: "" }, titel: `Beleg ${name}` };
   return null;
 }
@@ -32,7 +32,7 @@ const quellen = (ziel: VorschauZiel) =>
 
 /**
  * Erste Seite des Belegs im freien Platz unten im Panel; ein Klick öffnet ihn groß. Ohne Beleg oder ohne Bild (XML, HEIC)
- * steht ein leises Symbol da. Mit `key` je Beleg einsetzen: Der nächste beginnt wieder mit seinem ersten Bild.
+ * steht ein leises Symbol da; eine Rechnung, die nur als XML vorliegt, öffnet ein Knopf als Darstellung (#4203). Mit `key` je Beleg einsetzen: Der nächste beginnt wieder mit seinem ersten Bild.
  */
 export function DocumentThumbnail({ preview }: { preview: Preview | null }) {
   const [versuch, setVersuch] = useState(0);
@@ -42,7 +42,8 @@ export function DocumentThumbnail({ preview }: { preview: Preview | null }) {
   const src = preview && darf(preview.ziel) ? quellen(preview.ziel)[versuch] : null;
   // Beim schnellen Blättern ist der Server kurz ausgelastet (429): einmal neu, dann bleibt es beim Symbol
   const erneut = useRef(true);
-  const gescheitert = Boolean(preview && !src);
+  const nurXml = preview?.ziel.art === "rechnung" && preview.ziel.nurXml === true;
+  const gescheitert = Boolean(preview && !src && !nurXml);
   useEffect(() => {
     if (!gescheitert || !erneut.current) return;
     const uhr = setTimeout(() => {
@@ -51,6 +52,23 @@ export function DocumentThumbnail({ preview }: { preview: Preview | null }) {
     }, 3000);
     return () => clearTimeout(uhr);
   }, [gescheitert]);
+  const fenster = offen && <ZuordnungVorschau key={offen.lauf} offen={offen} onClose={() => setOffen((akt) => (akt?.lauf === offen.lauf ? null : akt))} />;
+  if (preview && nurXml)
+    return (
+      <>
+        <button
+          type="button"
+          className="tx-miniatur tx-miniatur-xml"
+          aria-label={`E-Rechnung ansehen: ${preview.titel}`}
+          aria-haspopup="dialog"
+          onClick={(e) => setOffen({ ...preview, knopf: e.currentTarget, lauf: ++lauf.current })}
+        >
+          <Icon name="invoice" size={24} />
+          <span>E-Rechnung ansehen</span>
+        </button>
+        {fenster}
+      </>
+    );
   if (!preview || !src)
     return (
       <div className="tx-miniatur tx-miniatur-leer">
@@ -82,7 +100,7 @@ export function DocumentThumbnail({ preview }: { preview: Preview | null }) {
           onError={() => setVersuch(versuch + 1)}
         />
       </button>
-      {offen && <ZuordnungVorschau key={offen.lauf} offen={offen} onClose={() => setOffen((akt) => (akt?.lauf === offen.lauf ? null : akt))} />}
+      {fenster}
     </>
   );
 }

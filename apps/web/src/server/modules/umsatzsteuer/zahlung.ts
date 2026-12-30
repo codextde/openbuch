@@ -1,6 +1,6 @@
 import {
   addDays,
-  dauerfristActive,
+  dauerfristActiveAt,
   dueDate,
   formatEuro,
   ohneAltbestand,
@@ -121,7 +121,7 @@ export async function ustvaPosten(
   const returns = await filedReturns(q, bis);
   const company = await loadCompany(q);
   const dauerfrist = await loadDauerfrist(q);
-  const alle = vatPosten(returns, (period) => dueDate(period, company.bundesland, dauerfristActive(dauerfrist, period.year)));
+  const alle = vatPosten(returns, (period) => dueDate(period, company.bundesland, dauerfristActiveAt(dauerfrist, period)));
   const ersetzt = await ersetzteZeitraeume(q);
   const payments = zahlungenUmhaengen(alle, await vatPayments(q, bis), ersetzt);
   // Ob ein Altbestand Posten ist, hängt an der Zahlung mit Bezug, gleich wann sie kam: Im Abschlussstand (#1110)

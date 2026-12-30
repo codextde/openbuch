@@ -19,6 +19,7 @@ vi.mock("../../server/functions/zahlungserinnerung.ts", () => ({}));
 vi.mock("../../server/functions/liquiditaet.ts", () => ({}));
 vi.mock("../../server/functions/quotes.ts", () => ({}));
 vi.mock("../../server/functions/beleg-zahlung.ts", () => ({}));
+vi.mock("../../server/functions/sepa.ts", () => ({}));
 vi.mock("../../server/functions/uebersicht.ts", () => ({
   getOverviewCards: () => undefined,
   saveOverviewCardsFn: () => undefined,
@@ -85,7 +86,7 @@ function fixture() {
   return {
     period: { year: 2026, month: 10 },
     previousMonth: { year: 2026, month: 10 },
-    zahlungshinweise: { skonto: [], abbuchungen: [] },
+    zahlungshinweise: { abbuchungen: [] },
     aufgaben: { aufgaben: [], offen: 0, heute: germanDay() },
     sicherheit: { meldungen: [], nichtZugestellt: [] },
     computedKz83: 0,
@@ -114,6 +115,7 @@ function fixture() {
     erinnerungen: { bereit: 0, nichtGesendet: 0, angehalten: 0 },
     /** Offenes aus dem Austausch mit der Steuerberatung (getAustauschStand) */
     austausch: { fuerMich: 0, neueDateien: 0, zuKlaeren: 0 },
+    zahlungen: [],
     /** Offene Kündigungstage der nächsten 30 Tage (getOverview, #4050) */
     vertragsfristen: [] as { titel: string; datum: string; detail: string; link: string }[],
     mindestbestand: null as { datum: string; stand: number; mindestbestand: number; fehlt: number } | null,

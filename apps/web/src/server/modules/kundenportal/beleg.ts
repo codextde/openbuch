@@ -1,10 +1,10 @@
 import { DUNNING_LEVELS, type DunningLevel, einbehaltTeile, ratenStand, skontoZahlfristen } from "@haben/core";
-import { invoiceFilename, invoiceKindTitle, type Buyer, type Language, type Seller, texts, xmlBytes } from "@haben/dokumente";
+import { invoiceFilename, invoiceKindTitle, type Buyer, type Language, type Seller, texts } from "@haben/dokumente";
 import { eq, sql } from "drizzle-orm";
 import type { PortalBeleg, PortalDatei, PortalStatus } from "../../../lib/kundenportal.ts";
 import { db, schema } from "../../db/index.ts";
 import { rechnungsspalten } from "../../db/openbuch/belegangaben.ts";
-import { generatedPdf } from "../../erzeugtes-pdf.ts";
+import { generatedPdf, invoiceXml } from "../../erzeugtes-pdf.ts";
 import { today } from "../../today.ts";
 import type { LinkBeleg } from "../kundenlinks/index.ts";
 import { rechnungsstand, type Rechnungsstand } from "../online-zahlung/index.ts";
@@ -152,19 +152,24 @@ async function rechnung(id: string): Promise<GeladenerBeleg | null> {
     contactId: row.contactId,
     rechnungId: id,
     dateien: [
-      pdfQuelle(`${titel} ${number}`, async () => {
-        const pdf = await generatedPdf(row.pdf, row.pdfSha256);
-        return pdf && { pdf, filename: invoiceFilename({ ...row, number }, "pdf") };
-      }),
+      // Ohne PDF ist die XML-Datei selbst das Original (#4203)
+      ...(row.xmlFileSha256
+        ? []
+        : [
+            pdfQuelle(`${titel} ${number}`, async () => {
+              const pdf = await generatedPdf(row.pdf, row.pdfSha256);
+              return pdf && { pdf, filename: invoiceFilename({ ...row, number }, "pdf") };
+            }),
+          ]),
       ...(row.xml
         ? [
             {
               key: "xml",
-              name: "E-Rechnung (XML)",
+              name: row.xmlFileSha256 ? `${titel} ${number} (XML)` : "E-Rechnung (XML)",
               art: "xml" as const,
-              size: Buffer.byteLength(row.xml),
+              size: row.xmlFileSha256 ? null : Buffer.byteLength(row.xml),
               laden: async () => ({
-                bytes: xmlBytes(row.xml!),
+                bytes: new Uint8Array((await invoiceXml(row))!),
                 filename: invoiceFilename({ ...row, number }, "xml"),
                 mimeType: "application/xml",
               }),

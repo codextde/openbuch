@@ -1,4 +1,4 @@
-import { type Cents, einbehaltPlan, einbehaltProblem, type Ratenplan } from "@haben/core";
+import { type Cents, einbehaltPlan, einbehaltProblem, type Ratenplan, kaeuferAnzeige } from "@haben/core";
 import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { withActor } from "../../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../../db/index.ts";
@@ -79,7 +79,7 @@ export async function einbehalteBis(bis: string, q: Db | Tx = db): Promise<Offen
     .select({
       id: invoices.id,
       number: invoices.number,
-      customer: sql<string>`${invoices.buyer} ->> 'name'`,
+      buyer: invoices.buyer,
       amount: invoiceExtras.retentionAmount,
       dueDate: sql<string>`coalesce(${retentionReleases.releasedOn}, ${invoiceExtras.retentionDue})::text`,
     })
@@ -88,5 +88,5 @@ export async function einbehalteBis(bis: string, q: Db | Tx = db): Promise<Offen
     .leftJoin(retentionReleases, eq(retentionReleases.id, invoices.id))
     .where(and(geltend, sql`${invoices.id} not in (${cancelledIds})`, sql`coalesce(${retentionReleases.releasedOn}, ${invoiceExtras.retentionDue}) <= ${bis}`))
     .orderBy(asc(invoiceExtras.retentionDue));
-  return rows.map((row) => ({ ...row, number: row.number!, amount: row.amount! }));
+  return rows.map(({ buyer, ...row }) => ({ ...row, customer: kaeuferAnzeige(buyer), number: row.number!, amount: row.amount! }));
 }

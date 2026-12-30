@@ -1,3 +1,4 @@
+import { kaeuferAnzeige } from "@haben/core";
 import { xmlBytes } from "@haben/dokumente";
 import { and, asc, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
@@ -62,12 +63,13 @@ async function rechnungen(ids: string[]): Promise<Omit<PaketBeleg, "art">[]> {
       buyer: invoices.buyer,
       format: invoices.format,
       sha256: invoices.pdfSha256,
+      xmlSha256: invoices.xmlFileSha256,
       pdfBytes: sql<number | null>`octet_length(${invoices.pdf})`,
       xmlBytes: sql<number | null>`octet_length(${invoices.xml})`,
     })
     .from(invoices)
     .where(inArray(invoices.id, ids));
-  const abgelegt = await dateigroessen(zeilen.flatMap((r) => (r.pdfBytes === null && r.sha256 ? [r.sha256] : [])));
+  const abgelegt = await dateigroessen(zeilen.flatMap((r) => [...(r.pdfBytes === null && r.sha256 ? [r.sha256] : []), ...(r.xmlSha256 ? [r.xmlSha256] : [])]));
   return zeilen.map((r) => {
     const pdfLaden = async () => {
       const [zeile] = await db.select({ pdf: invoices.pdf, sha256: invoices.pdfSha256 }).from(invoices).where(eq(invoices.id, r.id));
@@ -84,11 +86,12 @@ async function rechnungen(ids: string[]): Promise<Omit<PaketBeleg, "art">[]> {
       id: r.id,
       datum: r.datum,
       nummer: r.nummer ?? "",
-      name: r.buyer?.name ?? "",
+      name: kaeuferAnzeige(r.buyer),
       dateien: [
         ...(pdfBytes === null ? [] : [{ endung: "pdf", bytes: Number(pdfBytes), laden: pdfLaden }]),
-        // Im ZUGFeRD-PDF steckt das XML schon
-        ...(r.xmlBytes && r.format !== "zugferd" ? [{ endung: "xml", bytes: Number(r.xmlBytes), laden: xmlLaden }] : []),
+        // Ohne PDF ist die XML-Datei selbst das Original (#4203); im ZUGFeRD-PDF steckt das XML schon
+        ...(r.xmlSha256 ? [datei("application/xml", r.xmlSha256, abgelegt.get(r.xmlSha256)!)] : []),
+        ...(r.xmlBytes && r.format !== "zugferd" && !r.xmlSha256 ? [{ endung: "xml", bytes: Number(r.xmlBytes), laden: xmlLaden }] : []),
       ],
     };
   });

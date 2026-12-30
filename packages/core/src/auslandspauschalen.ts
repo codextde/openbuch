@@ -30,6 +30,7 @@ const SCHREIBEN: Record<number, { tabelle: Tabelle; quelle: string }> = {
   2024: { tabelle: t2024, quelle: "BMF-Schreiben vom 21. November 2023, IV C 5 - S 2353/19/10010 :005, BStBl I 2023 S. 2076" },
   2025: { tabelle: t2025, quelle: "BMF-Schreiben vom 2. Dezember 2024, IV C 5 - S 2353/19/10010 :006, BStBl I 2024 S. 1549" },
   2026: { tabelle: t2026, quelle: "BMF-Schreiben vom 5. Dezember 2025, IV C 5 - S 2353/00094/007/012, BStBl I 2025 S. 2078" },
+  // Fundstelle im BStBl I 2027 am 30.12.2026 noch nicht bekannt
   2027: { tabelle: t2027, quelle: "BMF-Schreiben vom 22. Dezember 2026, IV C 5 - S 2353/00094/008/010" },
 };
 

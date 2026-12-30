@@ -3,7 +3,7 @@ import { SKONTO_KLEINUNTERNEHMER } from "./openbuch/minderung-kleinunternehmer.t
 import { ASSET_ACCOUNTS } from "./afa.ts";
 import { BANK_SACHKONTO_MAX, bankSachkonto } from "./bank-sachkonto.ts";
 import { DARLEHEN_KONTEN } from "./darlehen.ts";
-import { LOHN_KONTEN } from "./lohn-buchung.ts";
+import { LOHN_KONTEN, LOHN_SACHBEZUG_KONTEN } from "./lohn-buchung.ts";
 import { LOHNBUERO_KONTEN } from "./lohnbuero/arten.ts";
 import { fruehereKonten } from "./kontenaenderungen.ts";
 import { PAUSCHALE_KONTEN } from "./pauschalen.ts";
@@ -43,6 +43,7 @@ function allePaare(): Paar[] {
     ASSET_ACCOUNTS,
     DARLEHEN_KONTEN,
     LOHN_KONTEN,
+    LOHN_SACHBEZUG_KONTEN,
     LOHNBUERO_KONTEN,
     STEUER_KONTEN,
     PRIVATE_USE_ACCOUNTS,

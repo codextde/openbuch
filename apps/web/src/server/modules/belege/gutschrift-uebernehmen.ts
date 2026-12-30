@@ -53,7 +53,8 @@ export async function einliefernGutschrift(actor: string, documentId: string, ar
     return { schonUebernommen: true, invoiceId: vorhanden };
   }
   const bytes = new Uint8Array(await loadFile(doc.sha256));
-  if (sniff(bytes)?.kind !== "pdf") throw new DocumentError(`Eine ${wort} übernimmt Haben nur als PDF.`);
+  const dateiart = sniff(bytes)?.kind;
+  if (dateiart !== "pdf" && dateiart !== "xml") throw new DocumentError(`Eine ${wort} übernimmt Haben nur als PDF oder E-Rechnung (XML).`);
   const amounts = await db
     .select({ taxRate: schema.documentAmounts.taxRate, net: schema.documentAmounts.net, tax: schema.documentAmounts.tax })
     .from(schema.documentAmounts)

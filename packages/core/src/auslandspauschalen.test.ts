@@ -35,17 +35,41 @@ describe("Auslandspauschalen", () => {
     expect(auslandsSaetze(2026, "China – Chengdu")).toBeNull();
   });
 
-  it("nimmt 2027 die Tabelle des BMF-Schreibens vom 22. Dezember 2026", () => {
-    // Übersicht ab 1. Januar 2027: Boston 104 €/69 €, Portugal 53 €/36 €, Belgien 36 €/24 €
-    expect(auslandsSaetze(2027, "Vereinigte Staaten von Amerika (USA) – Boston")).toMatchObject({ gross: 10400, klein: 6900 });
-    expect(auslandsSaetze(2027, "Portugal")).toMatchObject({ gross: 5300, klein: 3600, quelle: expect.stringContaining("22. Dezember 2026") });
-    expect(auslandsSaetze(2027, "Belgien")).toMatchObject({ gross: 3600, klein: 2400 });
-    // Frankreich hat 2027 einen Satz für das ganze Land, Paris keinen eigenen mehr
-    expect(auslandsSaetze(2027, "Frankreich")).toMatchObject({ gross: 6600, klein: 4400 });
-    expect(auslandsSaetze(2027, "Frankreich – im Übrigen")).toBeNull();
-    // Seite 2: Mikronesien wie die Philippinen, Grenada wie Trinidad und Tobago
-    expect(auslandsSaetze(2027, "Mikronesien")).toMatchObject({ gross: 4100, klein: 2800 });
-    expect(auslandsSaetze(2027, "Grenada")).toMatchObject({ gross: 6600, klein: 4400 });
+  // BMF-Schreiben vom 22. Dezember 2026, Übersicht ab 1. Januar 2027 (#3198), Zahlen aus dem PDF abgelesen
+  it.each([
+    ["Dänemark", 8000, 5300],
+    ["Ägypten", 2600, 1700],
+    ["Belgien", 3600, 2400],
+    ["Island", 10400, 6900],
+    ["Luxemburg", 5000, 3300],
+    ["Schweiz – Bern", 8200, 5500],
+    ["Schweiz – im Übrigen", 7000, 4700],
+    ["Südafrika – Kapstadt", 3400, 2300],
+    ["Vereinigte Staaten von Amerika (USA) – New York City", 8700, 5800],
+    ["Zypern", 7000, 4700],
+    // Nicht geändert (kein Fettdruck)
+    ["Albanien", 3300, 2200],
+    // Im Text zugeordnet: Philippinen, Trinidad und Tobago
+    ["Mikronesien", 4100, 2800],
+    ["Grenada", 6600, 4400],
+  ])("2027: %s mit den Sätzen des Schreibens vom 22. Dezember 2026", (name, gross, klein) => {
+    expect(auslandsSaetze(2027, name)).toEqual({
+      name,
+      gross,
+      klein,
+      quelle: "BMF-Schreiben vom 22. Dezember 2026, IV C 5 - S 2353/00094/008/010",
+    });
+  });
+
+  it("2027 haben Frankreich, das Vereinigte Königreich, Griechenland und Saudi-Arabien nur noch einen Satz je Land", () => {
+    const saetze = (land: string) =>
+      auslandsorte(2027)
+        .filter((ort) => ort.name.startsWith(land))
+        .map((ort) => [ort.name, ort.gross, ort.klein]);
+    expect(saetze("Frankreich")).toEqual([["Frankreich", 6600, 4400]]);
+    expect(saetze("Vereinigtes Königreich")).toEqual([["Vereinigtes Königreich", 8600, 5700]]);
+    expect(saetze("Griechenland")).toEqual([["Griechenland", 4700, 3200]]);
+    expect(saetze("Saudi-Arabien")).toEqual([["Saudi-Arabien", 6000, 4000]]);
     expect(auslandsorte(2027)).toHaveLength(209 + 9);
   });
 

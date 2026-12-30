@@ -1,7 +1,8 @@
 import { assetDateIssue } from "./anlagedatum.ts";
 import type { Millis } from "./invoice.ts";
 import { taxOf, type BasisPoints, type Cents } from "./money.ts";
-import { ACCOUNTS, type Kontenrahmen, type PostingLine } from "./posting.ts";
+import { ACCOUNTS, type Kontenrahmen } from "./kontenplan.ts";
+import type { PostingLine } from "./posting.ts";
 import { kalenderjahr } from "./wirtschaftsjahr.ts";
 
 /**

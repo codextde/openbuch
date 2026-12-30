@@ -39,7 +39,7 @@ export interface Zahlungszeile {
 
 export interface Belegangaben {
   documentId: string;
-  /** Rechnungsbetrag, schon bezahlt, noch offen und davon unterwegs */
+  /** Rechnungsbetrag, schon bezahlt (auch laut E-Rechnung), noch zu zahlen und davon unterwegs */
   gesamt: Cents;
   bezahlt: Cents;
   offen: Cents;
@@ -48,6 +48,8 @@ export interface Belegangaben {
   skontoTerms: SkontoTerm[];
   ibanDecisionNeeded: boolean;
   problemImKontakt: boolean;
+  /** Nichts mehr zu überweisen, obwohl der Beleg offen ist: Das klärt der Bankabgleich */
+  problemImBankabgleich: boolean;
   ibanSource: "kontakt" | "e-rechnung" | null;
   /** Eine andere als die bevorzugte Bankverbindung des Kontakts */
   weitere: boolean;

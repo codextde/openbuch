@@ -30,6 +30,8 @@ import { documentPayments } from "./settled-amounts.ts";
 import { documentPayees, ibanDecisions, ibanQuellen, type DocumentPayee } from "./document-payees.ts";
 import { documentsMitEntnahme } from "../umsatzsteuer/index.ts";
 import { skontoMoeglich } from "./skonto-moeglich.ts";
+import { zahlbetragVon, type Zahlungsaufstellung } from "./zahlbetrag.ts";
+import { zahlungenJeBeleg } from "./zahlungen-je-beleg.ts";
 import { belegKategorieSql } from "../../db/beleg-kategorie.ts";
 
 export { auftraggeber, newId, schreibeUeberweisungsdatei };
@@ -41,15 +43,19 @@ export interface TransferCandidate {
   invoiceNumber: string;
   documentDate: string | null;
   dueDate: string | null;
-  /** Noch zu zahlen, positiv */
+  /** Offener Betrag am Beleg, positiv */
   open: Cents;
+  /** Zu überweisen: der offene Betrag, höchstens der Zahlbetrag der E-Rechnung (BT-115) */
+  zahlbetrag: Cents;
+  /** Beträge der E-Rechnung, wenn weniger zu überweisen ist, als offen ist */
+  aufstellung: Zahlungsaufstellung | null;
   iban: string | null;
   ibanSource: "kontakt" | "e-rechnung" | null;
   /** Empfänger der Überweisung: der Kontoinhaber der Bankverbindung (#915), sonst der Lieferant vom Beleg; die Bank vergleicht ihn mit der IBAN */
   empfaenger: string;
   /** BIC der Bankverbindung, wenn der Kontakt sie nennt */
   bic: string | null;
-  /** Warum der Beleg nicht in die Datei kann: IBAN fehlt oder ist ungültig, Fremdwährung */
+  /** Warum der Beleg nicht in die Datei kann: IBAN fehlt oder ist ungültig, Fremdwährung, laut E-Rechnung schon bezahlt */
   problem: string | null;
   /** Hinweis, der die Überweisung nicht verhindert */
   warning: string | null;
@@ -57,6 +63,8 @@ export interface TransferCandidate {
   ibanDecisionNeeded: boolean;
   /** Das Problem behebt man im Kontakt des Lieferanten: IBAN fehlt oder ist dort ungültig (Link am Beleg, #1967) */
   problemImKontakt: boolean;
+  /** Nichts mehr zu überweisen, obwohl der Beleg offen ist: Das klärt der Bankabgleich (#4349) */
+  problemImBankabgleich: boolean;
   /** Das Problem liegt am Konto selbst: Mit einer anderen Bankverbindung des Lieferanten kann es gehen (#915) */
   problemAmKonto: boolean;
   /** Aktive Bankverbindungen im Kontakt des Lieferanten, die bevorzugte zuerst (#915) */
@@ -134,8 +142,9 @@ export async function transferCandidates(ids?: string[]): Promise<TransferCandid
       ),
     );
   const found = documents.map((d) => d.id);
-  const [paid, payees, transfers, decisions, entnahme, company] = await Promise.all([
+  const [paid, zahlungen, payees, transfers, decisions, entnahme, company] = await Promise.all([
     documentPayments(found),
+    zahlungenJeBeleg(found),
     documentPayees(found),
     transfersByDocument(found),
     ibanDecisions(found),
@@ -148,12 +157,16 @@ export async function transferCandidates(ids?: string[]): Promise<TransferCandid
       const open = -documentOpen(doc.gross, paidSoFar);
       const payee = payees.get(doc.id);
       const { konto, ...account } = payeeAccount(payee, decisions.get(doc.id) ?? [], firmenanschrift(company));
+      const { zahlbetrag, aufstellung, zahlbetragProblem } = zahlbetragVon(open, payee?.betraege ?? null, {
+        summe: -paidSoFar,
+        zahlungen: zahlungen.get(doc.id) ?? [],
+      });
       const problem =
         doc.currency !== "EUR"
           ? `Rechnung in ${doc.currency}: SEPA überweist nur Euro`
           : doc.supplierName.trim() === ""
             ? "Name des Lieferanten fehlt am Beleg"
-            : account.problem;
+            : (zahlbetragProblem ?? account.problem);
       // Erhaltenes Skonto nur, wo writeOff es ausbuchen darf (skontoMoeglich, #1975), und nur auf einen noch ganz offenen Beleg
       const skontoAllowed =
         paidSoFar === 0 &&
@@ -171,6 +184,8 @@ export async function transferCandidates(ids?: string[]): Promise<TransferCandid
         documentDate: doc.documentDate,
         dueDate: doc.dueDate,
         open,
+        zahlbetrag,
+        aufstellung,
         ...account,
         empfaenger: konto?.kontoinhaber || doc.supplierName,
         bic: konto?.bic || null,
@@ -178,6 +193,7 @@ export async function transferCandidates(ids?: string[]): Promise<TransferCandid
         problem,
         // Nur wenn genau dieses Problem gemeldet ist; bei Fremdwährung hilft der Kontakt nicht
         problemImKontakt: account.problemImKontakt && problem === account.problem,
+        problemImBankabgleich: problem !== null && problem === zahlbetragProblem,
         problemAmKonto: account.iban !== null && account.problem !== null && problem === account.problem,
         skontoTerms: skontoAllowed && payee?.paymentTerms ? parseSkontoTerms(payee.paymentTerms) : [],
         transfers: transfers.get(doc.id) ?? [],
@@ -235,7 +251,7 @@ function remittanceFor(c: TransferCandidate, skonto: { percent: number; amount: 
 
 /** Betrag und Verwendungszweck einer Überweisung, für die SEPA-Datei wie für den GiroCode am Beleg (#1967) */
 export function ueberweisung(c: TransferCandidate, skonto: { percent: number; amount: Cents } | null): { amount: Cents; remittance: string } {
-  return { amount: c.open - (skonto?.amount ?? 0), remittance: remittanceFor(c, skonto) };
+  return { amount: c.zahlbetrag - (skonto?.amount ?? 0), remittance: remittanceFor(c, skonto) };
 }
 
 /**
@@ -274,11 +290,11 @@ export async function belegzahlungenPlanen(items: readonly Belegauswahl[], execu
       problems.push(`${c.supplierName || "Beleg"}: ${c.problem}`);
       return [];
     }
-    if (item.betrag !== undefined && (item.betrag < 1 || item.betrag > c.open)) {
-      problems.push(`${c.supplierName || "Beleg"}: offen sind nur noch ${formatDecimal(c.open)} €.`);
+    if (item.betrag !== undefined && (item.betrag < 1 || item.betrag > c.zahlbetrag)) {
+      problems.push(`${c.supplierName || "Beleg"}: offen sind nur noch ${formatDecimal(c.zahlbetrag)} €.`);
       return [];
     }
-    const offer = item.skonto && c.documentDate ? skontoOffer(c.skontoTerms, c.documentDate, item.ausfuehrung ?? executionDate, c.open) : null;
+    const offer = item.skonto && c.documentDate ? skontoOffer(c.skontoTerms, c.documentDate, item.ausfuehrung ?? executionDate, c.zahlbetrag) : null;
     if (item.skonto && !offer) problems.push(`${c.supplierName || "Beleg"}: Skonto ist zum Ausführungsdatum nicht mehr möglich`);
     const skonto = offer ? { percent: offer.term.percent, amount: offer.amount } : null;
     const transaction: SepaTransaction = {

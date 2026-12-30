@@ -2933,8 +2933,8 @@
         "config": [],
         "language": "sql",
         "securityDefiner": false,
-        "sourceHash": "42663857c6839348c7073a63a2ee5fa9bf689da330311a31b04293048d4ca47d",
-        "definitionHash": "1724f93be75c36bf5d7bbbcc86efdd4cdca68fe89b850e68b0b30114201a4415"
+        "sourceHash": "e84d49be4601dc348b246b652d72d6102f5db95fa944953ff252d37faf193799",
+        "definitionHash": "5fe21cc6d3cb0f706030503a99ef745f81cbbaff96930158b1d00dd217a45bce"
       },
       {
         "name": "public.haben_check_advance_rechtsform()",
