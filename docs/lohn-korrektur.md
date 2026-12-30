@@ -36,7 +36,7 @@ OpenBuch rechnet je Person und Monat: die Auszahlung der gültigen Abrechnung, o
 
 Die Seite Lohn, **Überweisungen**, Datei, Auftrag und Kasse nennen deshalb denselben Betrag. Eine Abbuchung ohne Referenz nennt den Monat nicht. OpenBuch gibt sie dem Monat, dessen Betrag genau passt, sonst dem mit dem nächsten Zahltag.
 
-Kennt OpenBuch zum alten Betrag keine Zahlung, fragt die Korrektur: **Schon bezahlt** oder **Noch nicht bezahlt**? Mit „Schon bezahlt“ steht der alte Lohn als überwiesen da, und zu zahlen bleibt nur der Unterschied. Unter [**Überweisungen › Erzeugt**](ueberweisungen.md#was-die-bank-ausgeführt-hat) nimmst du den Vermerk zurück.
+Kennt OpenBuch zum alten Betrag keine Zahlung, fragt die Korrektur: **Schon bezahlt** oder **Noch nicht bezahlt**? Mit „Schon bezahlt“ steht der alte Lohn als überwiesen da, und zu zahlen bleibt nur der Unterschied. Den Vermerk nimmst du unter [**Überweisungen**](ueberweisungen.md) zurück, unter der Liste.
 
 Solange noch nichts verrechnet ist, stellst du den Weg unter **Lohn › Korrekturen** um. Nach dem Austritt gibt es nur den getrennten Weg.
 
