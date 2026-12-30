@@ -3,6 +3,7 @@ import { tabTitel } from "../lib/tab-titel.ts";
 import { HeadContent, Outlet, Scripts, createRootRoute, useRouter } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import { istPortalPfad } from "../lib/portal-pfad.ts";
+import { FirmenPfad } from "../openbuch/firmen/pfad-kontext.ts";
 import { firmenPfad, mitFirmenpfad } from "../openbuch/firmen/pfad.ts";
 import { syncThemeColor, THEME_SCRIPT } from "../lib/theme.ts";
 import { NAV_SCRIPT } from "../lib/nav-rail.ts";
@@ -76,7 +77,7 @@ function Document({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body>
-        {children}
+        <FirmenPfad value={firmenPfad()}>{children}</FirmenPfad>
         <Scripts />
       </body>
     </html>
