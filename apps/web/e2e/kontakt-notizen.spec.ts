@@ -20,7 +20,7 @@ test("Notiz schreiben, über die Schnellsuche finden, ändern und löschen", asy
   const feld = verlauf.getByRole("textbox", { name: "Neue Notiz" });
 
   // Leer: Meldung am Feld statt einer leeren Notiz
-  await verlauf.getByRole("button", { name: "Notiz speichern" }).click();
+  await verlauf.getByRole("button", { name: "Notieren" }).click();
   await expect(verlauf.getByText("Neue Notiz fehlt.")).toBeVisible();
   await expect(feld).toBeFocused();
 
@@ -31,7 +31,7 @@ test("Notiz schreiben, über die Schnellsuche finden, ändern und löschen", asy
     if (route.request().method() === "POST") await weiter.promise;
     await route.fallback();
   });
-  await verlauf.getByRole("button", { name: "Notiz speichern" }).click();
+  await verlauf.getByRole("button", { name: "Notieren" }).click();
   await expect(feld).toBeDisabled();
   weiter.resolve();
   await expect(verlauf.getByText("Notiz gespeichert.")).toBeFocused();

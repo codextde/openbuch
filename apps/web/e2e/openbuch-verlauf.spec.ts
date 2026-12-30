@@ -58,7 +58,7 @@ test("Aufgabe am Kontakt anlegen, kommentieren, taggen, abhaken und filtern", as
   await page.getByRole("link", { name: KUNDE.name }).first().click();
   await expect(verlauf.getByRole("link", { name: "Aufgabe erledigt: Aufmaß Dachgeschoss" })).toBeVisible();
   await verlauf.getByRole("textbox", { name: "Neue Notiz" }).fill("Schlüssel beim Nachbarn");
-  await verlauf.getByRole("button", { name: "Notiz speichern" }).click();
+  await verlauf.getByRole("button", { name: "Notieren" }).click();
   await expect(verlauf.getByText("Notiz gespeichert.")).toBeVisible();
   await verlauf.getByRole("button", { name: /^Notizen/ }).click();
   await expect(verlauf.getByRole("link", { name: "Aufgabe erledigt: Aufmaß Dachgeschoss" })).toBeHidden();

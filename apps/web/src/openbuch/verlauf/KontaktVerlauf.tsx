@@ -106,7 +106,7 @@ function NeueNotiz({ contactId, heute, onGeaendert, imBlatt }: { contactId: stri
         <div className="actions">
           <DateienAblegen ablage={ablage}>Datei ablegen</DateienAblegen>
           <button type="submit" className={imBlatt ? "btn" : "btn btn-primary"}>
-            Notiz speichern
+            Notieren
           </button>
         </div>
       </fieldset>

@@ -15,7 +15,7 @@ Am [Kontakt](kontakte.md) legst du ab, was zu keinem Beleg gehört.
 
 Oben im [Verlauf](kontakte-verlauf.md) eines Kontakts hältst du fest, was in kein Feld passt, etwa eine Absprache am Telefon.
 
-- **Schreiben:** Text eintragen und **Notiz speichern**. Haben merkt sich Zeit und Autor; die Notiz steht im Verlauf zwischen Belegen, Zahlungen und E-Mails dieses Tages. **Notizen** über der Liste zeigt nur sie. Höchstens 10.000 Zeichen je Notiz.
+- **Schreiben:** Text eintragen und **Notieren**. Haben merkt sich Zeit und Autor; die Notiz steht im Verlauf zwischen Belegen, Zahlungen und E-Mails dieses Tages. **Notizen** über der Liste zeigt nur sie. Höchstens 10.000 Zeichen je Notiz.
 - **Ändern und Löschen:** im Menü ⋯ der Notiz. Eine geänderte Notiz nennt, wann und von wem. Löschen fragt nach.
 
     Frühere Fassungen und gelöschte Notizen bleiben im [Änderungsprotokoll](buchhaltung-unveraenderbar.md#änderungsprotokoll) in der Datenbank, Haben zeigt sie nicht an.
