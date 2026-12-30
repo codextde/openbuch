@@ -448,8 +448,10 @@ test("Beleg prüfen: Ein geleertes Kategoriefeld gilt sofort als leer, auch wenn
   await waehleKategorie(kategorie, "telefon");
   // Feld leeren und ohne es zu verlassen speichern: das erste Enter schließt die Liste, das zweite schickt das Formular ab
   await kategorie.fill("");
+  const gespeichert = belegGespeichert(page);
   await kategorie.press("Enter");
   await kategorie.press("Enter");
+  expect((await gespeichert).ok()).toBe(true);
   await expect(speichern).toBeDisabled();
   await page.reload();
   await warteAufHydrierung(page);

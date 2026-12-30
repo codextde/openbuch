@@ -24,7 +24,7 @@ import { eingabeNachAktion, fokusNachFehlschlag, gesperrtBisNeuGeladen, kurzNach
 import { waehleKategorie } from "./kategorie.ts";
 import { LAPTOP, sichtbar } from "./kopfzeile.ts";
 import { pickTaxRate } from "./pick-tax-rate.ts";
-import { belegGespeichert, gehe, mitServerAufrufen, warteAufHydrierung, warteAufSeite } from "./warten.ts";
+import { belegGespeichert, ganzNachUnten, gehe, mitServerAufrufen, warteAufHydrierung, warteAufSeite } from "./warten.ts";
 
 /**
  * Abschnitt von belege-steuern (#1742) mit eigenem Server und eigener Datenbank, parallel zu den anderen Abschnitten:
@@ -445,7 +445,7 @@ test("Beleg prüfen: Seltenes ist eingeklappt, zeigt Gesetztes in der Überschri
     await page.setViewportSize({ width, height: 900 });
     // Ganz unten wie in ohneAxeVerstoesse: Was je nach Lage halb unter Seitenkopf oder Aktionsleiste liegt, meldet axe sonst
     // als zu kleines Ziel
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await ganzNachUnten(page);
     const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]).analyze();
     expect(
       violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`),

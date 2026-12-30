@@ -38,21 +38,27 @@ test("Ein Umsatzwechsel fragt nur die Details ab, die Liste bleibt", async ({ pa
   await offen.focus();
   await mitServerAufrufen(page, () => offen.press("Enter"), { keinerNoetig: true });
   await expect(details.getByRole("heading", { name: "Rheinpixel GmbH", exact: true })).toBeVisible();
+  // Die Karte „Rückfragen“ am Ende der Details holt sich ihre Fragen selbst, je Umsatz einmal (openbuch/austausch)
+  const rueckfragen = page.getByRole("region", { name: "Rückfragen", exact: true });
+  await expect(rueckfragen).toBeVisible();
   const abfragen: string[] = [];
+  const fragenAbrufe: string[] = [];
   page.on("request", (request) => {
-    if (request.url().includes("/_serverFn/")) abfragen.push(request.url());
+    if (!request.url().includes("/_serverFn/")) return;
+    (decodeURIComponent(request.url()).includes('"art"') ? fragenAbrufe : abfragen).push(request.url());
   });
   for (const [zeile, name] of [
     [zugeordnet, "Nordwerk Software GmbH"],
     [offen, "Rheinpixel GmbH"],
     [zugeordnet, "Nordwerk Software GmbH"],
   ] as const) {
-    const vorher = abfragen.length;
+    const vorher = [abfragen.length, fragenAbrufe.length] as const;
     await zeile.focus();
     await mitServerAufrufen(page, () => zeile.press("Enter"), { keinerNoetig: true });
     await expect(details.getByRole("heading", { name, exact: true })).toBeVisible();
+    await expect(rueckfragen).toBeVisible();
     // Jeder Wechsel holt nur die Details, auch der Rückweg zum ersten Umsatz.
-    expect(abfragen.length - vorher).toBe(1);
+    expect([abfragen.length - vorher[0], fragenAbrufe.length - vorher[1]]).toEqual([1, 1]);
   }
   expect(abfragen.length).toBeGreaterThan(0);
   expect(listenAbrufe).toEqual([]);
