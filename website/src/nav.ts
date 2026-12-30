@@ -229,6 +229,7 @@ export const nav: Nav = [
           ["rechnungen-versenden", "Versenden und Anhänge"],
           ["rechnungen-liste", "Liste und Status"],
           ["rechnungen-korrigieren", "Stornieren und korrigieren"],
+          ["rechnungen-freie-korrektur", "Bonus und freie Korrektur"],
           ["rechnungen-ohne-rechnung", "Einnahme ohne Rechnung"],
           ["rechnungen-wiederkehrend", "Wiederkehrende Rechnungen"],
         ],
@@ -238,6 +239,7 @@ export const nav: Nav = [
         collapsed: true,
         items: [
           ["rechnungen-zahlung", "Fälligkeit und Skonto"],
+          ["rechnungen-zahlung-erfassen", "Zahlung erfassen"],
           ["rechnungen-zahlungswege", "Konto, GiroCode, Link"],
           ["zahlungsbedingungen", "Zahlungsbedingungen"],
           ["rechnungen-lastschrift", "Lastschrift"],

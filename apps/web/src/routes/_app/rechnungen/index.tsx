@@ -195,7 +195,8 @@ function InvoicesPage() {
       {inhaber && <InvoiceTabs />}
       {abschliessen && (
         <p className="small muted" style={{ margin: 0 }}>
-          Ohne Rechnung verkauft? <Link to="/rechnungen/einnahme">Einnahme erfassen</Link>
+          Ohne Rechnung verkauft? <Link to="/rechnungen/einnahme">Einnahme erfassen</Link>. Bonus oder Rabatt gutschreiben?{" "}
+          <Link to="/rechnungen/korrektur">Freie Korrektur</Link>
         </p>
       )}
       {abschliessen && <AusgangsrechnungEingang importing={importing} onClose={() => setImporting(false)} eingehend={uebernehmen} />}

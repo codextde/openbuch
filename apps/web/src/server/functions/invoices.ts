@@ -42,6 +42,7 @@ import {
   documentPreviewSchema,
   draftSchema,
   finalizeIssues,
+  istFreieKorrektur,
   type getInvoice,
   invoiceSummary,
   lastFinalizedByCircle,
@@ -222,6 +223,7 @@ export const getInvoiceDetail = createServerFn({ method: "GET" })
       invoice: withoutFiles(result.invoice),
       ...(await replacementReferences(result)),
       extras: await rechnungsangaben(db, data),
+      freieKorrektur: istFreieKorrektur(result.invoice),
       assistant: await assistantName(result.invoice),
       issues,
       abzugVeraltet: await abzugVeraltet(result.invoice, result.lines),
@@ -329,9 +331,9 @@ export const removeInvoiceDraft = createServerFn({ method: "POST" })
 
 export const cancelFinalInvoice = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(z.object({ id: z.uuid(), grund: stornoGrundSchema }))
+  .validator(z.object({ id: z.uuid(), grund: stornoGrundSchema, grundDrucken: z.boolean().default(false) }))
   .handler(async ({ data, context }) => {
-    const storno = await cancelInvoice(context.user.id, data.id, today(), data.grund);
+    const storno = await cancelInvoice(context.user.id, data.id, today(), data.grund, data.grundDrucken);
     deliverSoon();
     return { id: storno.id, number: storno.number };
   });

@@ -305,6 +305,7 @@ export function editorFieldErrors(
     einbehaltFaellig: payment.einbehaltStand.faellig,
     discount: discountIssue,
     kind: kindIssue,
+    concerns: angaben.concerns?.some((r) => !r.number.trim() || !r.issueDate) ? "Trag zu jeder Rechnung Nummer und Datum ein." : null,
     title: titelProblem(quote ? "angebot" : "rechnung", angaben.title),
     plan: planIssue ? "Zahlungsplan" : null,
     currency: kautionAn("currency"),

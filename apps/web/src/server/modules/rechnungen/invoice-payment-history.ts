@@ -1,6 +1,7 @@
 import type { Cents } from "@haben/core";
 import { asc, eq, inArray } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
+import { BAUABZUGSKONTO, PRIVATES_KONTO, VERRECHNUNGSKONTO } from "../../db/openbuch/konten-ohne-geld.ts";
 import { invoicePaymentGroup } from "./advance-payment-group.ts";
 
 export interface InvoicePayment {
@@ -14,6 +15,9 @@ export interface InvoicePayment {
   cashNumber: number | null;
   /** Nur Bank: der Umsatz, auf den die Rechnung verlinkt (#1855) */
   transactionId: string | null;
+  /** Wie bezahlt wurde, wenn es nicht über die Bank ging: Das lässt sich an der Rechnung zurücknehmen */
+  ohneBank: string | null;
+  verrechnet: boolean;
   reversed: boolean;
 }
 
@@ -31,6 +35,12 @@ export async function documentPaymentList(documentId: string, q: Db | Tx = db): 
   return (await paymentList("documentId", [documentId], q)).filter((p) => !p.reversed).map((p) => ({ ...p, amount: -p.amount }));
 }
 
+const WEG_OHNE_BANK: Record<string, (text: string) => string> = {
+  [PRIVATES_KONTO]: () => "Privat",
+  [VERRECHNUNGSKONTO]: (text) => text,
+  [BAUABZUGSKONTO]: () => "Bauabzugsteuer",
+};
+
 /** Zuordnungen und Kassenzeilen auf die Vorgänge, ohne Gegenzeilen, nach Datum; aufgehobene bzw. stornierte mit Merker */
 async function paymentList(column: "invoiceId" | "documentId", ids: string[], q: Db | Tx): Promise<InvoicePayment[]> {
   const allocations = await q
@@ -41,6 +51,7 @@ async function paymentList(column: "invoiceId" | "documentId", ids: string[], q:
       amount: schema.allocations.amount,
       text: schema.bankTransactions.counterpartyName,
       reversesId: schema.allocations.reversesId,
+      bankAccountId: schema.bankTransactions.bankAccountId,
     })
     .from(schema.allocations)
     .innerJoin(schema.bankTransactions, eq(schema.bankTransactions.id, schema.allocations.transactionId))
@@ -59,6 +70,8 @@ async function paymentList(column: "invoiceId" | "documentId", ids: string[], q:
         text: a.text,
         cashNumber: null,
         transactionId: a.transactionId,
+        ohneBank: WEG_OHNE_BANK[a.bankAccountId]?.(a.text) ?? null,
+        verrechnet: a.bankAccountId === VERRECHNUNGSKONTO,
         reversed: reversed.has(a.id),
       })),
     ...cash
@@ -71,6 +84,8 @@ async function paymentList(column: "invoiceId" | "documentId", ids: string[], q:
         text: c.text,
         cashNumber: c.number,
         transactionId: null,
+        ohneBank: null,
+        verrechnet: false,
         reversed: reversed.has(c.id),
       })),
   ];

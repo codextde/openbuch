@@ -1,14 +1,18 @@
-import { STORNOGRUENDE } from "@haben/core";
+import type { STORNOGRUENDE } from "@haben/core";
 import { LAUFEND } from "../i18n-laufend.ts";
 
 /** Übliche Gründe auf einem englischen Beleg; ein eigener Text bleibt, wie er ist */
 const REASONS_EN: Record<string, string> = {
-  [STORNOGRUENDE.rechnung[0]]: "Incorrect amount",
-  [STORNOGRUENDE.rechnung[1]]: "Incorrect recipient",
-  [STORNOGRUENDE.rechnung[2]]: "Issued twice",
-  [STORNOGRUENDE.rechnung[3]]: "Service not provided",
-  [STORNOGRUENDE.rechnung[4]]: "Order withdrawn",
-};
+  "Falscher Betrag": "Incorrect amount",
+  "Falscher Kunde": "Incorrect recipient",
+  "Doppelt gestellt": "Issued twice",
+  "Leistung nicht erbracht": "Service not provided",
+  "Auftrag zurückgezogen": "Order withdrawn",
+  "Falsche Menge": "Incorrect quantity",
+  Nachlass: "Price reduction",
+  Jahresbonus: "Annual bonus",
+  "Ware zurückgenommen": "Goods returned",
+} satisfies Record<(typeof STORNOGRUENDE)["rechnung" | "korrektur"][number], string>;
 
 /** Texte für i18n.ts: laufende Positionen, Abschläge aus der Auftragsbestätigung, Sicherheitseinbehalt und Freistellungsbescheinigung */
 export const WEITERE_TEXTE = {

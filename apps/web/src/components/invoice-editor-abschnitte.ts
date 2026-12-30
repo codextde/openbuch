@@ -6,13 +6,14 @@ import { REFERENZ_ARTEN, REFERENZ_FELDER, type ReferenzWerte } from "../lib/refe
 // Die Abschnitte des Rechnungs- und Angebotseditors, die eingeklappt stehen (#2457, #355): was in ihrer Überschrift steht, wann sie
 // von selbst offen sind und welcher Fehler an welchem Feld welchen aufklappt. Ohne React, damit es sich prüfen lässt.
 
-export type EditorAbschnitt = "zahlung" | "steuer" | "bezug" | "dokument" | "plan" | "anhaenge" | "rabatt";
+export type EditorAbschnitt = "korrektur" | "zahlung" | "steuer" | "bezug" | "dokument" | "plan" | "anhaenge" | "rabatt";
 
 /**
  * Anker-IDs der Überschriften, eindeutig auf der Seite: Sie benennen den Bereich (`aria-labelledby`), und über sie findet
  * der Fokus den Bereich eines Felds mit Fehler. Die Anhänge vergeben ihre ID selbst und haben keine Felder im Formular.
  */
 export const ABSCHNITT_ID = {
+  korrektur: "editor-korrektur",
   zahlung: "editor-zahlung",
   steuer: "editor-steuer",
   bezug: "editor-bezug",
@@ -108,6 +109,7 @@ export const anhaengeKurz = (dateien: number): string => zaehle(dateien, "Datei"
  * `deliveryAddress`, im Browser `delivery…` je Feld.
  */
 const FELDER = {
+  korrektur: /^(reason\w*|concerns)$/,
   zahlung: /^(term|paymentTermDays|paymentMethod|paidVia|paidOn|mandateId|bankverbindungId|factoring\w*|skonto\w*|einbehalt\w*|retention\w*|paymentTerm)$/,
   steuer: /^(tax|taxTreatment|taxDetails|exemption\w*|currency|exchangeRate|exchangeRateDate|propertyRetention|arbeitskosten\w*)$/,
   bezug: new RegExp(`^(${REFERENZ_FELDER.join("|")}|delivery\\w*)$`),

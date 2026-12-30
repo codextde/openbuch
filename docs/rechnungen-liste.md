@@ -90,7 +90,7 @@ Der Betrieb ist der Name, der auf der Rechnung steht, auch wenn die Firma inzwis
 
 Unter **Zahlungen** stehen die Zahlungen aus dem [Bankabgleich](bank.md) und dem [Kassenbuch](kasse-rechnung.md#rechnung-bar-bezahlt). Solange die Rechnung offen ist, führt:
 
-- **Barzahlung in der Kasse erfassen** ins Kassenbuch, wenn die Kasse [eingeblendet](einrichtung-fragen.md#bereiche-ausblenden) ist,
+- **Zahlung erfassen** zu Geld, das [privat, bar oder als Verrechnung](rechnungen-zahlung-erfassen.md) kam,
 - **Zahlung von Hand eintragen** zum [Umsatz von Hand](bank-von-hand.md#von-rechnung-oder-beleg-aus), mit einem Konto für Umsätze von Hand.
 
 ### Kopieren

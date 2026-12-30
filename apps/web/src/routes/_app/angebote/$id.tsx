@@ -6,6 +6,7 @@ import { InvoiceEditor } from "../../../components/InvoiceEditor.tsx";
 import { referenzWerte } from "../../../lib/referenzen.ts";
 import { useAction } from "../../../lib/use-action.ts";
 import { OHNE_EINBEHALT } from "../../../openbuch/belegangaben/einbehalt.ts";
+import { OHNE_KORREKTUR } from "../../../openbuch/belegangaben/vorgaben.ts";
 import { getQuoteDetail } from "../../../server/functions/quotes.ts";
 import { FinalQuote } from "./-finales-angebot.tsx";
 
@@ -36,7 +37,7 @@ function QuotePage() {
           contactPersonId: quote.contactPersonId,
           bankverbindungId: quote.bankverbindungId,
           letterheadProfileId: quote.letterheadProfileId,
-          extras: { ...data.extras, ...OHNE_EINBEHALT, exemptionNote: false },
+          extras: { ...data.extras, ...OHNE_EINBEHALT, exemptionNote: false, ...OHNE_KORREKTUR },
           issueDate: quote.issueDate,
           validUntil: quote.validUntil,
           serviceFrom: quote.serviceFrom,

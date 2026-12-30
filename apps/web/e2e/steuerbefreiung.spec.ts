@@ -10,6 +10,7 @@ import { pickOption, pickOptionByKeyboard } from "./pick-option.ts";
 import { editorAbschnittOeffnen } from "./editor-abschnitte.ts";
 import { bezeichnungFeld } from "./positionen.ts";
 import { gehe, warteAufHydrierung, warteAufSeite } from "./warten.ts";
+import { zurKasse } from "./zahlung-erfassen.ts";
 
 /** Name der Befreiungsvorschrift in der Auswahl, nach ihrem Schlüssel */
 const BEFREIUNG = { "14a": "Heilbehandlung", "21": "Unterricht und Bildung" } as const;
@@ -273,7 +274,7 @@ test("Gesamtumsatz: bekannte Einnahme, eigene Befreiungen und unbekannter histor
     await page.getByRole("button", { name: "Festschreiben", exact: true }).click();
     await bestaetigen(page, "Festschreiben");
     await expect(page.getByText(/Festgeschrieben/).first()).toBeVisible();
-    await page.getByRole("region", { name: "Zahlungen" }).getByRole("link", { name: "Barzahlung in der Kasse erfassen" }).click();
+    await zurKasse(page);
     await page.waitForURL(/\/kasse\?rechnung=/);
     await warteAufSeite(page);
     const cash = page.getByRole("form", { name: "Kassenbuchung eintragen" });

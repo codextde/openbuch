@@ -26,7 +26,7 @@ export function RechnungAngaben({ data, cancelled }: { data: Detail; cancelled: 
         <dd>{formatDate(invoice.issueDate)}</dd>
         {stornoGrund && (
           <>
-            <dt>Grund des Stornos</dt>
+            <dt>{cancelled || invoice.kind === "storno" ? "Grund des Stornos" : "Grund"}</dt>
             <dd style={{ overflowWrap: "anywhere" }}>{stornoGrund}</dd>
           </>
         )}
@@ -155,6 +155,12 @@ export function RechnungAngaben({ data, cancelled }: { data: Detail; cancelled: 
                 {data.fromQuote.number}
               </Link>
             </dd>
+          </>
+        )}
+        {data.extras.concerns && data.extras.concerns.length > 0 && (
+          <>
+            <dt>Betrifft</dt>
+            <dd style={{ overflowWrap: "anywhere" }}>{data.extras.concerns.map((r) => `${r.number} vom ${formatDate(r.issueDate)}`).join(", ")}</dd>
           </>
         )}
         {data.archivedReference && (

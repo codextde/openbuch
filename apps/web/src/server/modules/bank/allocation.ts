@@ -3,6 +3,7 @@ import { gbrPartnerForPosting, gbrPartnerNumberSchema } from "../stammdaten/inde
 import { insertAllocation } from "./settlement-store.ts";
 import { randomUUID } from "node:crypto";
 import { BankError } from "./bank-error.ts";
+import { gegenkontoOhneGeld } from "./openbuch/gegenkonto.ts";
 import {
   ACCOUNTS,
   geldkonto,
@@ -243,7 +244,9 @@ export async function bookPart(
   // Eine Aufladung gibt es nur im Einzelunternehmen (#1356): Eine Gesellschaft mit Bilanz weist den Betrag bis zur
   // Rechnung als Forderung aus (§ 246 Abs. 1 HGB), nicht als Aufwand; die Auswahl bietet sie dort auch nicht an
   if (!aufRechtsformAngeboten(part.kind, company.rechtsform)) throw new BankError(AUFLADUNG_NICHT_BUCHBAR);
-  const privat = company.rechtsform === "gbr" && (bank.purpose === "privat" || part.kind === "privat");
+  // Verrechnung und Bauabzugsteuer (openbuch/ohne-geld.ts) sind nicht privat, auch wenn ihr Konto so geführt wird
+  const ohneGeld = gegenkontoOhneGeld(bank.bankAccountId, company);
+  const privat = company.rechtsform === "gbr" && ((bank.purpose === "privat" && !ohneGeld) || part.kind === "privat");
   const gbrPartnerNumber = await gbrPartnerForPosting(tx, privat, part.partnerNumber);
   const source = await reassignmentSource(tx, bank.id, part.amount, part.reassignsId);
   const date = source?.date ?? bank.bookingDate;
@@ -292,7 +295,8 @@ export async function bookPart(
   // Entscheidung fällt hier einmal für alle Zweige (privatKontoPosting). Zinsen und die Gebühren
   // eines privaten Bankkontos kommen hier nicht an: Sie sind privat (§ 12 Nr. 1 EStG, § 20 EStG) und oben abgelehnt.
   // Gebühren beim Zahlungsdienstleister sind betrieblich, wenn es die Zahlung ist (§ 4 Abs. 4 EStG, konto-angebot.ts).
-  if (bank.purpose === "privat") lines = privatKontoPosting(lines, part.amount, company.kontenrahmen, company.rechtsform);
+  if (ohneGeld) lines = lines.map((line) => (line.account === ACCOUNTS[company.kontenrahmen].bank ? { ...line, account: ohneGeld } : line));
+  else if (bank.purpose === "privat") lines = privatKontoPosting(lines, part.amount, company.kontenrahmen, company.rechtsform);
 
   const kind = part.kind === "ustva" ? "ustVorauszahlung" : part.kind === "ruecklastschrift" ? "invoice" : part.kind;
   const [allocation] = await insertAllocation(

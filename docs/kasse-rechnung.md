@@ -8,7 +8,7 @@ description: >-
 
 Bezahlt ein Kunde eine Rechnung bar, wählst du unter **Eintragen** die Art **Rechnung bar bezahlt**, dann die Rechnung, das Datum und den Betrag. Zur Auswahl stehen festgeschriebene Rechnungen in Euro mit offenem Betrag; der Betrag ist mit dem offenen vorbelegt.
 
-Auf der Seite einer offenen Rechnung führt **Barzahlung in der Kasse erfassen** unter **Zahlungen** direkt hierher, mit der Rechnung schon gewählt, solange die Kasse [eingeblendet](einrichtung-fragen.md#bereiche-ausblenden) ist.
+Schneller geht es an der Rechnung selbst: **Zahlung erfassen › Bar in die Kasse** bucht Datum und Betrag, solange die Kasse [eingeblendet](einrichtung-fragen.md#bereiche-ausblenden) ist. **Mit Skonto oder Trinkgeld im Kassenbuch erfassen** führt von dort hierher, mit der Rechnung schon gewählt.
 
 ## Wie gebucht wird
 

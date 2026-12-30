@@ -131,7 +131,7 @@ describe.skipIf(!testDatabaseUrl)("Freie Rechnungskorrektur und Grund (Postgres)
     const xml = korrektur.xml!;
     expect(xml).toContain("<ram:TypeCode>381</ram:TypeCode>");
     expect([...xml.matchAll(/<ram:InvoiceReferencedDocument>\s*<ram:IssuerAssignedID>([^<]+)/g)].map((m) => m[1])).toEqual(["RE-2025-17", "RE-2025-21"]);
-    expect((await pruefeAmtlich(xml)).filter((befund) => befund.stufe === "fehler")).toEqual([]);
+    expect((await pruefeAmtlich(xml))?.filter((befund) => befund.stufe === "fehler")).toEqual([]);
   });
 
   it("verlangt Rechnungen oder einen Zeitraum und lehnt Steuerfälle ab, deren Meldung offen ist", async () => {

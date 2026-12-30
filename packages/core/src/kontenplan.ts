@@ -76,6 +76,8 @@ export const ACCOUNTS = {
      * Anteil hierher, Rechnung und Gutschrift zusammen auf null; kein Automatikkonto, die Buchung trägt keine Steuer.
      */
     verrechnung: "1590",
+    /** Vom Kunden für das Finanzamt einbehaltene Bauabzugsteuer (§ 48 EStG), DATEV: Forderungen an das Finanzamt aus abgeführtem Bauabzugsbetrag */
+    bauabzug: "1543",
     privateinlagen: "1890",
     privatentnahmen: "1800",
     /** Spenden aus dem Betrieb, im Einzelunternehmen privat (Sonderausgabe, § 10b EStG); DATEV SKR03 1840 „Zuwendungen, Spenden“ */
@@ -165,6 +167,8 @@ export const ACCOUNTS = {
     erhalteneKautionen: "3550",
     /** Verrechnungskonto wie SKR03 1590; DATEV-Kontenrahmen 2026, SKR04 1370 „Durchlaufende Posten“ */
     verrechnung: "1370",
+    /** Wie SKR03 1543 */
+    bauabzug: "1456",
     privateinlagen: "2180",
     privatentnahmen: "2100",
     /** DATEV SKR04 2250 „Zuwendungen, Spenden“ */

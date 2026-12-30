@@ -50,7 +50,7 @@ Ein Kunde, der Unternehmer ist, muss von deiner Rechnung über eine Bauleistung 
 2. Neue Rechnungen nennen sie dann von selbst und bekommen sie beim Festschreiben als Anhang. Abwählen lässt sie sich unter **Zahlung** in der Rechnung; ohne **Vorauswählen** wählst du sie dort an.
 3. Vor dem Ablauf erinnert **Fristen**. Hinterleg die neue daneben: Jede Rechnung nimmt die, die an ihrem Datum gilt.
 
-Die Bescheinigung muss gelten, wenn der Kunde zahlt. Läuft sie vorher ab, schick ihm die neue.
+Die Bescheinigung muss gelten, wenn der Kunde zahlt. Läuft sie vorher ab, schick ihm die neue. Behält er trotzdem 15 % ein, trägst du sie mit [Zahlung erfassen](rechnungen-zahlung-erfassen.md#bauabzugsteuer) ein.
 
 ## Textbausteine
 

@@ -8,7 +8,7 @@ description: >-
 
 Eine festgeschriebene [Rechnung](rechnungen.md) änderst du nicht, du stellst auf ihrer Detailseite einen neuen Beleg aus.
 
-Bekommst du einen Rest nicht mehr, [buchst du ihn aus](rechnungen-ausbuchen.md). Eine offene Korrektur kannst du [ohne Zahlung verrechnen](rechnungen-verrechnen.md).
+Für Jahresbonus, nachträglichen Rabatt oder eine Rechnung aus einem früheren Programm gibt es die [freie Korrektur](rechnungen-freie-korrektur.md). Bekommst du einen Rest nicht mehr, [buchst du ihn aus](rechnungen-ausbuchen.md). Eine offene Korrektur kannst du [ohne Zahlung verrechnen](rechnungen-verrechnen.md).
 
 ## Storno und Rechnungskorrektur
 
@@ -18,7 +18,8 @@ Im Abschnitt **Korrigieren** der Rechnung wählst du zwischen beiden:
 | --- | --- | --- |
 | Zweck | Hebt die Rechnung vollständig auf. | Mindert den Betrag. |
 | Ergebnis | [Stornorechnung](#ergebnis-beim-storno), sofort festgeschrieben und gebucht. | Entwurf mit umgekehrten Vorzeichen, den du auf die Minderung kürzt. |
-| Bestätigung | Im Dialog **Stornieren**, auf Wunsch mit Grund. Er steht danach auf der Seite der Stornorechnung, nicht auf dem PDF. | Festschreiben wie bei einer Rechnung. |
+| Bestätigung | Im Dialog **Stornieren** | Festschreiben wie bei einer Rechnung. |
+| [Grund](rechnungen-freie-korrektur.md#grund) | Im Dialog, auf Wunsch auch auf dem Beleg. | Im Entwurf unter **Grund und Bezug**. |
 | Bedingung | – | [Betrag bleibt negativ](#bedingungen-der-korrektur). |
 
 > [!WARNING]

@@ -1,4 +1,4 @@
-import { StornoGrundFeld } from "../../../openbuch/protokoll/StornoGrund.tsx";
+import { GrundDrucken, StornoGrundFeld } from "../../../openbuch/protokoll/StornoGrund.tsx";
 import { RueckfragenKarte } from "../../../openbuch/austausch/RueckfragenKarte.tsx";
 import { useRecht } from "../../../openbuch/rechte/use-recht.tsx";
 import { belegartWorte, formatEuro, KORREKTUR_MIT_KAUTION, positionNumbers } from "@haben/core";
@@ -59,8 +59,8 @@ export function FinalInvoice({ data }: { data: Detail }) {
     setMailNotice({ tone: "ok", text: message, fokus: true });
   };
   const cancelled = correctedBy.find((c) => c.kind === "storno" && c.status === "final");
-  const privat = invoice.kind !== "storno" && !cancelled && invoice.currency === "EUR";
-  const canAmend = inhaber && invoice.kind === "rechnung" && !cancelled;
+  const ohneBank = !cancelled && invoice.currency === "EUR";
+  const canAmend = inhaber && (invoice.kind === "rechnung" || data.freieKorrektur) && !cancelled;
   // Die Steuerberatung hat keinen nächsten Schritt: Sie sendet und mahnt nicht
   const schritt = inhaber
     ? naechsterSchritt({ listStatus: data.listStatus, beimKunden: beimKunden(data), mahnwesen: mahnwesen && !invoice.factoring && !data.dunningHold })
@@ -114,15 +114,15 @@ export function FinalInvoice({ data }: { data: Detail }) {
             onMailDone={mailDone}
           />
 
-          {inhaber && (zeigtZahlungskarte(invoice.kind, data.payments.length, data.open) || (privat && data.open < 0)) && (
+          {inhaber && (zeigtZahlungskarte(invoice.kind, data.payments.length, data.open) || (ohneBank && data.open < 0)) && (
             <Payments
               invoiceId={invoice.id}
               payments={data.payments}
               open={data.open}
-              cashable={kasse && invoice.kind !== "storno" && invoice.currency === "EUR"}
+              cashable={kasse && invoice.currency === "EUR"}
               zahlungVonHand={data.zahlungVonHand}
               ratenMoeglich={data.ratenMoeglich}
-              privat={privat}
+              ohneBank={ohneBank}
             />
           )}
 
@@ -209,16 +209,17 @@ function MailKarte({
 /** Storno oder Rechnungskorrektur; das Storno erst nach der Rückfrage mit Nummer, Kunde und Betrag. Danach geht es zum neuen Beleg */
 function Korrigieren({ data, action }: { data: Detail; action: Pick<ReturnType<typeof useAction>, "busy" | "run"> }) {
   const { invoice, correctedBy } = data;
-  const { wort, mehrzahl } = belegartWorte(invoice.documentType);
+  const { wort, mehrzahl } = data.freieKorrektur ? { wort: "Korrektur", mehrzahl: "Korrekturen" } : belegartWorte(invoice.documentType);
   const router = useRouter();
   const navigate = useNavigate();
   const cancel = useServerFn(cancelFinalInvoice);
   const correct = useServerFn(correctFinalInvoice);
   const [confirming, setConfirming] = useState(false);
   const [grund, setGrund] = useState("");
+  const [grundDrucken, setGrundDrucken] = useState(false);
   const onCancel = () => {
     void action.run(async () => {
-      const storno = await cancel({ data: { id: invoice.id, grund } });
+      const storno = await cancel({ data: { id: invoice.id, grund, grundDrucken } });
       await router.invalidate();
       await navigate({ to: "/rechnungen/$id", params: { id: storno.id } });
     });
@@ -255,6 +256,7 @@ function Korrigieren({ data, action }: { data: Detail; action: Pick<ReturnType<t
           {hatKorrekturen && " Jede festgeschriebene Korrektur bekommt ein eigenes Storno."}
         </p>
         <StornoGrundFeld art="rechnung" onChange={setGrund} />
+        <GrundDrucken checked={grundDrucken} disabled={!grund.trim()} onChange={setGrundDrucken} />
       </ConfirmDialog>
       <KorrekturAktionen
         art={invoice.documentType}
@@ -266,9 +268,10 @@ function Korrigieren({ data, action }: { data: Detail; action: Pick<ReturnType<t
         gesperrt={data.lines.some((line) => line.kaution) ? `${KORREKTUR_MIT_KAUTION}.` : null}
         onCancel={() => {
           setGrund("");
+          setGrundDrucken(false);
           setConfirming(true);
         }}
-        onCorrect={onCorrect}
+        {...(data.freieKorrektur ? {} : { onCorrect })}
       />
     </section>
   );

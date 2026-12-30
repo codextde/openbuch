@@ -37,6 +37,7 @@ const editor = (over: Record<string, unknown> = {}) =>
     quote: false,
     references: { orderReference: "A" },
     delivery: deliveryValues(null),
+    angaben: {},
     einbehaltStand: { extras: OHNE_EINBEHALT },
     serviceFrom: "",
     serviceTo: "",

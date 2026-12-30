@@ -18,7 +18,7 @@ describe("Bezug einer Korrektur", () => {
 
   it("übersetzt übliche Gründe, eigener Text bleibt", () => {
     const en = texts("en");
-    for (const grund of STORNOGRUENDE.rechnung) expect(en.correctionReason(grund)).not.toContain(grund);
+    for (const grund of [...STORNOGRUENDE.rechnung, ...STORNOGRUENDE.korrektur]) expect(en.correctionReason(grund)).not.toContain(grund);
     expect(en.correctionReason("Annual bonus")).toBe("Reason: Annual bonus");
   });
 });

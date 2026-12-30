@@ -17,10 +17,19 @@ export interface Belegangaben {
   retentionDue: string | null;
   /** Freistellungsbescheinigung nach § 48b EStG nennen und beilegen; nur auf Rechnungen */
   exemptionNote: boolean;
+  /** Grund einer Korrektur, auf Wunsch auf dem Beleg, und welche Rechnungen sie betrifft, wenn keine in den Büchern steht */
+  reason: string | null;
+  reasonPrinted: boolean;
+  concerns: { number: string; issueDate: string }[] | null;
 }
 
+export const OHNE_KORREKTUR = { reason: null, reasonPrinted: false, concerns: null } satisfies Partial<Belegangaben>;
+
 /** An einer wiederkehrenden Rechnung: Was hier nicht gesetzt ist, gilt bei jedem Lauf wie beim Kunden */
-export type Vorlagenangaben = Omit<Belegangaben, "dateKind" | "retentionPercent" | "retentionAmount" | "retentionDue" | "exemptionNote">;
+export type Vorlagenangaben = Omit<
+  Belegangaben,
+  "dateKind" | "retentionPercent" | "retentionAmount" | "retentionDue" | "exemptionNote" | keyof typeof OHNE_KORREKTUR
+>;
 export const VORLAGE_WIE_KUNDE: Vorlagenangaben = { paymentTerm: null, noGiroCode: false, noPaymentLink: false, title: null };
 
 export interface Kundenvorgabe {
@@ -76,6 +85,7 @@ export function angabenFuerKunden(vorgaben: Belegvorgaben, contactId: string, ku
     retentionAmount: null,
     retentionDue: null,
     exemptionNote: vorgaben.freistellungVorausgewaehlt,
+    ...OHNE_KORREKTUR,
   };
 }
 

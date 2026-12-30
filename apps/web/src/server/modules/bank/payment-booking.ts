@@ -116,6 +116,7 @@ export async function lockTransaction(tx: Tx, id: string) {
   const [bank] = await tx
     .select({
       id: schema.bankTransactions.id,
+      bankAccountId: schema.bankTransactions.bankAccountId,
       amount: schema.bankTransactions.amount,
       bookingDate: schema.bankTransactions.bookingDate,
       counterpartyName: schema.bankTransactions.counterpartyName,

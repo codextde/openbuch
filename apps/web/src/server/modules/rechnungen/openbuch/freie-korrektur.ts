@@ -1,7 +1,8 @@
-import { datumDeutsch, inBasisPoints, inCents, leistungsdatum, outgoingTaxIssues, PRICE_MODES, TAX_TREATMENTS, type TaxTreatment } from "@haben/core";
+import { datumDeutsch, inBasisPoints, inCents, leistungsdatum, outgoingTaxIssues, PRICE_MODES, TAX_TREATMENTS } from "@haben/core";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { land } from "../../../../lib/land.ts";
+import { KORREKTUR_STEUERFAELLE } from "../../../../openbuch/rechnungen/korrektur-steuerfaelle.ts";
 import { withActor } from "../../../db/actor.ts";
 import type { Db, Tx } from "../../../db/index.ts";
 import { stornoGrundFesthalten } from "../../buchhaltung/index.ts";
@@ -29,16 +30,6 @@ const FREIE_KORREKTUR = "_openbuch-korrektur";
 export const istFreieKorrektur = (r: Pick<Invoice, "kind" | "correctsId" | "externalSource">): boolean =>
   r.kind === "korrektur" && r.correctsId === null && r.externalSource === FREIE_KORREKTUR;
 
-/** Steuerfälle, bei denen feststeht, wo und wann die Minderung zu melden ist. Alles andere geht nur an der Rechnung selbst. */
-const STEUERFAELLE = [
-  "regulaer",
-  "kleinunternehmer",
-  "bauleistung_13b",
-  "reverse_charge",
-  "ig_lieferung",
-  "drittland",
-] as const satisfies readonly TaxTreatment[];
-
 const { concerns, reason, reasonPrinted } = rechnungsangabenSchema.shape;
 
 export const freieKorrekturSchema = z
@@ -47,7 +38,7 @@ export const freieKorrekturSchema = z
     issueDate: z.iso.date(),
     serviceFrom: z.iso.date().nullable(),
     serviceTo: z.iso.date().nullable(),
-    taxTreatment: z.enum(STEUERFAELLE, "Bei diesem Steuerfall geht eine Korrektur nur an der Rechnung selbst."),
+    taxTreatment: z.enum(KORREKTUR_STEUERFAELLE, "Bei diesem Steuerfall geht eine Korrektur nur an der Rechnung selbst."),
     priceMode: z.enum(PRICE_MODES),
     /** Beträge ohne Vorzeichen, je Steuersatz mindestens eine Zeile */
     lines: z
