@@ -34,7 +34,7 @@ export function RechnungAngaben({ data, cancelled }: { data: Detail; cancelled: 
           ) : (
             <>
               {/* Mit Raten (#4065) gelten deren Termine, sie stehen in der Karte „Ratenzahlung“ */}
-              <dt>{data.statusFacts?.raten ? "Fällig laut Rechnung" : "Fällig"}</dt>
+              <dt>{data.statusFacts?.raten && !data.statusFacts.raten.einbehalt ? "Fällig laut Rechnung" : "Fällig"}</dt>
               <dd>{formatDate(invoice.dueDate)}</dd>
             </>
           ))}

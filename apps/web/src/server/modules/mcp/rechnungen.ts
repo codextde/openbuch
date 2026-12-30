@@ -11,6 +11,10 @@ import { euro, link, type McpTool, tool, yearSchema } from "./werkzeug.ts";
 /** „2 von 6“ für die nächste offene Rate, dazu die Fälligkeit auf der Rechnung; ohne Ratenzahlung nichts */
 function ratenzahlung(raten: RatenStand | null) {
   if (!raten) return {};
+  if (raten.einbehalt) {
+    const { open, dueDate } = raten.stand[1]!;
+    return { sicherheitseinbehalt: { offen: euro(open), faellig: dueDate } };
+  }
   const naechste = naechsteRate(raten.stand);
   return {
     ratenzahlung: {

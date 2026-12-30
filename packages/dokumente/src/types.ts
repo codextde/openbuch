@@ -305,6 +305,8 @@ export interface InvoiceDocument extends Letterhead, Belegkopf {
   statusPaymentText?: string;
   /** Eigene Skontosätze je Stufe; fehlt = vorhandener Standard je Stufe. */
   skontoTexts?: string[];
+  /** Sicherheitseinbehalt: Teil des Gesamtbetrags, der erst an `dueDate` fällig wird; `percent` null = fester Betrag */
+  retention?: { percent: number | null; amount: Cents; dueDate: string };
   /** Kein GiroCode auf diesem Beleg, auch wenn das Layout ihn vorsieht */
   noGiroCode?: boolean;
   /** Positionen gegliedert nummeriert (#2259): 1, 2.1, 2.2 ab Überschriften; fehlt = durchgehend */

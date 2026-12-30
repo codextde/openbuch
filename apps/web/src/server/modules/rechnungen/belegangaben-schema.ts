@@ -1,4 +1,4 @@
-import { belegbedingungSchema } from "@haben/core";
+import { belegbedingungSchema, inBasisPoints, inCents } from "@haben/core";
 import { z } from "zod";
 import { titelProblem } from "../../../lib/belegtitel.ts";
 
@@ -21,6 +21,10 @@ export const rechnungsangabenSchema = z
     noPaymentLink: z.boolean(),
     title: titel.superRefine(mitTitelpruefung("rechnung")),
     dateKind: datumsart,
+    /** Sicherheitseinbehalt: Satz oder fester Betrag und der Tag, an dem er fällig wird; ohne Tag keiner */
+    retentionPercent: inBasisPoints(z.int().min(1).max(10_000)).nullable(),
+    retentionAmount: inCents(z.int().min(0).max(100_000_000_00)).nullable(),
+    retentionDue: z.iso.date().nullable(),
   })
   .partial();
 
@@ -28,7 +32,7 @@ export const rechnungsangabenSchema = z
 export const vorschauangabenSchema = rechnungsangabenSchema.extend({ title: titel.optional() });
 
 /** Eine wiederkehrende Rechnung hat ihr Datum aus dem Leistungszeitraum der Vorlage */
-export const vorlagenangabenSchema = rechnungsangabenSchema.omit({ dateKind: true });
+export const vorlagenangabenSchema = rechnungsangabenSchema.omit({ dateKind: true, retentionPercent: true, retentionAmount: true, retentionDue: true });
 
 export const angebotsangabenSchema = z
   .object({

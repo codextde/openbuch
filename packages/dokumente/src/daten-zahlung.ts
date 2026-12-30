@@ -8,9 +8,11 @@ import {
   invoiceSkonto,
   paidInvoicePayment,
   paymentSentence,
+  retentionSentence,
   servicePeriod,
 } from "./format.ts";
 import type { Invoice } from "@speicherstadt/einvoice/model";
+import { TEXTS } from "./i18n.ts";
 import type { InvoiceDocument } from "./types.ts";
 
 /* Lieferung, Zahlungsweg und Zahlungsbedingungen im Rechnungsmodell (daten.ts) */
@@ -25,6 +27,7 @@ function paymentTerms(doc: InvoiceDocument): string {
   const skonto = invoiceSkonto(doc);
   const text = [
     `Zahlbar ohne Abzug bis zum ${formatDate(doc.dueDate)} (${doc.paymentTermDays} Tage).`,
+    ...[retentionSentence(doc, TEXTS.de)].filter(Boolean),
     ...skonto.map((s) => `Bei Zahlung bis zum ${formatDate(s.until)} (${s.days} Tage) ${formatPercent(s.percent)} Skonto, ${formatEuro(s.amount)}.`),
   ].join(" ");
   return `${skontoPaymentTerms(skonto)}${text}`;

@@ -11,10 +11,14 @@ export interface Belegangaben {
   noPaymentLink: boolean;
   title: string | null;
   dateKind: "lieferung" | "rechnungsdatum" | null;
+  /** Sicherheitseinbehalt (einbehalt.ts); nur auf Rechnungen */
+  retentionPercent: number | null;
+  retentionAmount: number | null;
+  retentionDue: string | null;
 }
 
 /** An einer wiederkehrenden Rechnung: Was hier nicht gesetzt ist, gilt bei jedem Lauf wie beim Kunden */
-export type Vorlagenangaben = Omit<Belegangaben, "dateKind">;
+export type Vorlagenangaben = Omit<Belegangaben, "dateKind" | "retentionPercent" | "retentionAmount" | "retentionDue">;
 export const VORLAGE_WIE_KUNDE: Vorlagenangaben = { paymentTerm: null, noGiroCode: false, noPaymentLink: false, title: null };
 
 export interface Kundenvorgabe {
@@ -50,7 +54,16 @@ function bedingungFuer({ bedingungen, kunden }: Belegvorgaben, contactId: string
 
 export function angabenFuerKunden(vorgaben: Belegvorgaben, contactId: string, kunde: KundeMitZiel): Belegangaben {
   const { noGiroCode = false, noPaymentLink = false } = vorgaben.kunden[contactId] ?? {};
-  return { paymentTerm: bedingungFuer(vorgaben, contactId, kunde), noGiroCode, noPaymentLink, title: null, dateKind: null };
+  return {
+    paymentTerm: bedingungFuer(vorgaben, contactId, kunde),
+    noGiroCode,
+    noPaymentLink,
+    title: null,
+    dateKind: null,
+    retentionPercent: null,
+    retentionAmount: null,
+    retentionDue: null,
+  };
 }
 
 const gleich = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);

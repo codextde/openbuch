@@ -6,6 +6,7 @@ import { euerAbgegebeneJahre } from "../auswertungen/index.ts";
 import { gbrGewstPflicht } from "../jahreserklaerung/index.ts";
 import { openAppealDeadlines } from "./postfach.ts";
 import { loadActiveCertificate } from "../elster/index.ts";
+import { einbehaltFristen } from "./fristen-bau.ts";
 import { vertragsFristen } from "./fristen-vertraege.ts";
 import { zugangsFristen } from "./fristen-zugaenge.ts";
 import { ersterBuchungsmonat, loadDauerfrist, loadFrequencies } from "../umsatzsteuer/index.ts";
@@ -33,6 +34,7 @@ export type FristArt =
   | "sv"
   | "lohn"
   | "zugang"
+  | "einbehalt"
   | "vertrag";
 
 export interface Frist {
@@ -123,12 +125,14 @@ export async function listFristen(today: string): Promise<Frist[]> {
     });
   }
 
-  fristen.push(...(await zugangsFristen(bis)), ...(await vertragsFristen(today, bis)));
+  fristen.push(...(await zugangsFristen(bis)), ...(await einbehaltFristen(today, bis)), ...(await vertragsFristen(today, bis)));
   return fristen.sort((a, b) => a.datum.localeCompare(b.datum) || a.titel.localeCompare(b.titel));
 }
 
+const OHNE_STEUER: readonly FristArt[] = ["vertrag", "zugang", "lohn", "einbehalt"];
+
 /** Vertragsfristen und Freigaben zum Kontoabruf sind keine Steuerfristen; danach heißen Kalender und Mail */
-export const istSteuerfrist = (frist: Frist) => frist.art !== "vertrag" && frist.art !== "zugang" && frist.art !== "lohn";
+export const istSteuerfrist = (frist: Frist) => !OHNE_STEUER.includes(frist.art);
 
 /**
  * Überfällige Fristen für „Zu erledigen“ auf der Übersicht (#2103), wie auf der Seite Fristen (`fristUeberfaellig`), ohne

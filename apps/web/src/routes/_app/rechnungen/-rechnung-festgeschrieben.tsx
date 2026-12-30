@@ -26,6 +26,7 @@ import { RechnungWeiteres } from "./-rechnung-weiteres.tsx";
 import { Mahnverlauf } from "./-rechnung-mahnungen.tsx";
 import { AlsKontaktSpeichern } from "../../../components/kontakte/AlsKontaktSpeichern.tsx";
 import { Ratenzahlung } from "./-rechnung-raten.tsx";
+import { EinbehaltKarte } from "./-rechnung-einbehalt.tsx";
 
 const route = getRouteApi("/_app/rechnungen/$id");
 
@@ -91,6 +92,7 @@ export function FinalInvoice({ data }: { data: Detail }) {
           {inhaber && <KundenlinkCard kind="rechnung" id={invoice.id} />}
           {inhaber && invoice.kind === "rechnung" && <RechnungOnlineZahlungCard id={invoice.id} />}
 
+          <EinbehaltKarte data={data} inhaber={inhaber} />
           <Ratenzahlung
             data={data}
             inhaber={inhaber}

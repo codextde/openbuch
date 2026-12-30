@@ -33,7 +33,18 @@ export function servicePeriod(doc: InvoiceDocument): { from: string; to: string 
 
 type PaymentFields = Pick<
   InvoiceDocument,
-  "kind" | "totals" | "issueDate" | "dueDate" | "skonto" | "directDebit" | "paidPayment" | "paymentText" | "statusPaymentText" | "skontoTexts" | "corrects"
+  | "kind"
+  | "totals"
+  | "issueDate"
+  | "dueDate"
+  | "skonto"
+  | "directDebit"
+  | "paidPayment"
+  | "paymentText"
+  | "statusPaymentText"
+  | "skontoTexts"
+  | "corrects"
+  | "retention"
 >;
 
 export function paidInvoicePayment(doc: Pick<InvoiceDocument, "kind" | "totals" | "paidPayment">): InvoiceDocument["paidPayment"] {
@@ -58,6 +69,13 @@ export function invoicePaymentAccount(doc: InvoiceDocument): { iban?: string; na
     : { iban: doc.seller.iban, name: accountHolder(doc.seller), bic: doc.seller.bic };
 }
 
+/** Was der Kunde jetzt überweist: der Gesamtbetrag ohne den Sicherheitseinbehalt */
+export const payableNow = (doc: Pick<InvoiceDocument, "totals" | "retention">) => doc.totals.gross - (doc.retention?.amount ?? 0);
+
+/** Teilt den Gesamtbetrag in den fälligen Teil und den Einbehalt; leer ohne Einbehalt */
+export const retentionSentence = (doc: PaymentFields, t: Texts): string =>
+  doc.retention ? t.retention.sentence(t.date(doc.dueDate), t.money(payableNow(doc)), t.money(doc.retention.amount), t.date(doc.retention.dueDate)) : "";
+
 /** Skontostufen mit Frist und Betrag; nur auf Rechnungen mit Zahlbetrag, nicht auf Storno und Korrektur */
 export function invoiceSkonto(doc: PaymentFields): SkontoFrist[] {
   return doc.kind === "rechnung" && doc.skonto && !paidInvoicePayment(doc) ? skontoFristen(doc.skonto, doc.issueDate, doc.totals.gross) : [];
@@ -81,7 +99,7 @@ export function paymentSentence(doc: PaymentFields, t: Texts = TEXTS.de): string
   const skonto = invoiceSkonto(doc).map(
     (s, index) => doc.skontoTexts?.[index] ?? t.skonto(t.percent(s.percent), t.date(s.until), t.money(s.amount), t.money(s.payable)),
   );
-  return [doc.paymentText ?? (doc.dueDate ? t.payBy(t.date(doc.dueDate)) : ""), ...skonto].filter(Boolean).join(" ");
+  return [doc.paymentText ?? (doc.dueDate ? t.payBy(t.date(doc.dueDate)) : ""), retentionSentence(doc, t), ...skonto].filter(Boolean).join(" ");
 }
 
 /** Die Zahlungsangaben der Abtretung stehen zusammen im PDF. */

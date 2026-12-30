@@ -156,7 +156,7 @@ export function zuMahnen(invoice: Parameters<typeof faelligeForderung>[0] & { do
   if (forderung.betrag > 0) return forderung;
   throw new DunningError(
     invoice.raten
-      ? `Die nächste Rate ist erst am ${formatDate(invoice.dueDate)} fällig.`
+      ? `${invoice.raten.einbehalt && invoice.raten.stand[0]!.open === 0 ? "Der Sicherheitseinbehalt" : "Die nächste Rate"} ist erst am ${formatDate(invoice.dueDate)} fällig.`
       : `Die ${belegartWorte(invoice.documentType).wort} ist noch nicht fällig.`,
   );
 }

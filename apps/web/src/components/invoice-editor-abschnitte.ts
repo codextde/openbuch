@@ -37,6 +37,7 @@ export function zahlungKurz(werte: {
   faellig: string | null;
   skonto: boolean;
   factoring?: boolean;
+  einbehalt?: boolean;
   bedingung?: { name: string } | null;
 }): string {
   if (!werte.rechnung) return werte.bedingung?.name ?? "";
@@ -49,6 +50,7 @@ export function zahlungKurz(werte: {
     werte.faellig && `fällig ${formatDate(werte.faellig)}`,
     werte.skonto && !werte.bedingung?.name && "Skonto",
     werte.factoring && "abweichender Zahlungsempfänger",
+    werte.einbehalt && "Sicherheitseinbehalt",
   ]);
 }
 
@@ -106,7 +108,7 @@ export const anhaengeKurz = (dateien: number): string => zaehle(dateien, "Datei"
  * `deliveryAddress`, im Browser `delivery…` je Feld.
  */
 const FELDER = {
-  zahlung: /^(term|paymentTermDays|paymentMethod|paidVia|paidOn|mandateId|bankverbindungId|factoring\w*|skonto\w*|paymentTerm)$/,
+  zahlung: /^(term|paymentTermDays|paymentMethod|paidVia|paidOn|mandateId|bankverbindungId|factoring\w*|skonto\w*|einbehalt\w*|retention\w*|paymentTerm)$/,
   steuer: /^(tax|taxTreatment|taxDetails|exemption\w*|currency|exchangeRate|exchangeRateDate|propertyRetention|arbeitskosten\w*)$/,
   bezug: new RegExp(`^(${REFERENZ_FELDER.join("|")}|delivery\\w*)$`),
   dokument: /^(title|variant|advanceType|format|attachmentsInEInvoice|language)$/,

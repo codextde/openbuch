@@ -36,13 +36,17 @@ export interface DunningDocument extends Letterhead {
   /** Zugeordnete Bank- und Barzahlungen; aufgehobene Originalzeilen bleiben gekennzeichnet erhalten. */
   payments?: { date: string; amount: Cents; via: "bank" | "bar"; text: string; reversed: boolean }[];
   /** Bei einer Ratenzahlung (#4065) die fehlenden Raten, zusammen `amounts.open`; die Mahnung nennt sie statt der Rechnung */
-  raten?: { nr: number; von: number; dueDate: string; open: Cents }[];
+  raten?: { nr: number; von: number; dueDate: string; open: Cents; einbehalt?: boolean }[];
   amounts: DunningAmounts;
   /** Zahlungslink aus den Firmendaten (#1912); fehlt = keiner */
   paymentLink?: Zahlungslink;
   intro: string;
   closing: string;
 }
+
+/** Hinter der Rechnungsnummer; mit Sicherheitseinbehalt ist die erste Rate die Rechnung selbst */
+const ratenzusatz = ({ nr, von, einbehalt }: { nr: number; von: number; einbehalt?: boolean }) =>
+  einbehalt ? (nr === von ? ", Sicherheitseinbehalt" : "") : `, Rate ${nr} von ${von}`;
 
 /** Druckfertige Texte für templates/mahnung.typ */
 export function dunningPdfData(doc: DunningDocument) {
@@ -59,7 +63,7 @@ export function dunningPdfData(doc: DunningDocument) {
   if (showsCustomerNumber(doc)) meta.push({ label: "Kundennummer", value: buyer.kundennummer! });
 
   const { raten } = doc;
-  const offenLabel = raten ? (raten.length === 1 ? "Fehlende Rate" : "Fehlende Raten") : `Offener ${worte.betrag}`;
+  const offenLabel = raten && !raten[0]?.einbehalt ? (raten.length === 1 ? "Fehlende Rate" : "Fehlende Raten") : `Offener ${worte.betrag}`;
   const rows = [{ label: offenLabel, value: formatEuro(amounts.open) }];
   // Mit Pauschale ist amounts.fee nur der Teil der Mahngebühr, der die Pauschale übersteigt (§ 288 Abs. 5 Satz 3 BGB)
   if (amounts.fee) rows.push({ label: amounts.flatFee ? "Mahngebühr, soweit über der Pauschale" : "Mahngebühr", value: formatEuro(amounts.fee) });
@@ -98,7 +102,7 @@ export function dunningPdfData(doc: DunningDocument) {
     introBlocks: parseTextBlocks(intro),
     invoiceLabels: { number: worte.wort, date: worte.datum },
     invoices: (raten ?? [{ dueDate: doc.invoice.dueDate, open: amounts.open }]).map((posten) => ({
-      number: "nr" in posten ? `${doc.invoice.number}, Rate ${posten.nr} von ${posten.von}` : doc.invoice.number,
+      number: "nr" in posten ? `${doc.invoice.number}${ratenzusatz(posten)}` : doc.invoice.number,
       date: formatDate(doc.invoice.issueDate),
       due: formatDate(posten.dueDate),
       open: formatEuro(posten.open),

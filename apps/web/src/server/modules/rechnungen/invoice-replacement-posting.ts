@@ -1,4 +1,5 @@
 import {
+  advanceReportsPayments,
   elternkonto,
   istAnlagenabgangKonto,
   istRechnungsErloesKonto,
@@ -15,6 +16,7 @@ import { loadOwnAccountParents } from "../eigene-konten/index.ts";
 import { invoiceBookings } from "./invoice-booking-plan.ts";
 import { InvoiceError } from "./invoice-error.ts";
 import { normalReplacementId } from "./invoice-replacement.ts";
+import { invoiceTaxReader } from "./invoice-tax.ts";
 import type { Invoice } from "./invoices.ts";
 
 /** Die Rechnung dokumentiert dieselbe Leistung. Nur die bereits gebuchten Zeilen ihres Papierstornos ausgleichen. */
@@ -82,11 +84,12 @@ export async function rechnungsBuchungen(
 ): Promise<Posting[]> {
   const assetDisposal = await alsAnlagenverkauf(tx, invoice, corrects);
   const bookings = await invoiceBookings(tx, invoice, totals, company.kontenrahmen, assetDisposal, corrects, positionen, waehrung);
+  const kz60MitZahlung = advanceReportsPayments(invoice.taxTreatment) && (await invoiceTaxReader(tx).original(invoice)).advanceType === "anzahlung";
   return bookings.flatMap((booking) => {
-    const lines = invoice.igAdvanceOnDelivery ? booking.lines.map((line) => ({ ...line, taxCode: null })) : booking.lines;
+    const lines = invoice.igAdvanceOnDelivery || kz60MitZahlung ? booking.lines.map((line) => ({ ...line, taxCode: null })) : booking.lines;
     const problem = datevKostenstellenProblem(company, { ...booking, lines, description });
     if (problem) throw new InvoiceError(problem);
-    // Die Forderung der EÜR bleibt gebucht. Kz 41 erhält ihre Basis aus dem Plan zur Schlusslieferung.
+    // Die Forderung der EÜR bleibt gebucht. Kz 41 erhält ihre Basis aus dem Plan zur Schlusslieferung, Kz 60 aus dem der Zahlungen.
     return booking.lines.length ? [{ date: booking.date, description, sourceType: "invoice" as const, sourceId: invoice.id, lines }] : [];
   });
 }

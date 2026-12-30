@@ -1,4 +1,4 @@
-import { type Bericht, type BerichtZeile, berichtCsv, DUNNING_LEVELS, type DunningLevel, formatEuro } from "@haben/core";
+import { type Bericht, type BerichtZeile, berichtCsv, DUNNING_LEVELS, type DunningLevel, formatEuro, ratenName } from "@haben/core";
 import { buildBerichtPdf, companyFilename } from "@haben/dokumente";
 import { eq, inArray } from "drizzle-orm";
 import { formatDate } from "../../../lib/format.ts";
@@ -152,7 +152,7 @@ export function offenePostenBericht({ art, stand, heute, posten }: OffenePosten,
     ...g.posten.flatMap((p): BerichtZeile[] => [
       {
         zellen: [
-          p.rate ? `${p.number} (Rate ${p.rate.nr} von ${p.rate.von})` : p.number,
+          p.rate ? `${p.number} (${ratenName(p.rate)})` : p.number,
           formatDate(p.date),
           formatDate(p.dueDate),
           p.daysOverdue > 0 ? String(p.daysOverdue) : null,

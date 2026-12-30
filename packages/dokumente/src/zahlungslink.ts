@@ -1,5 +1,5 @@
 import { type Zahlungslink, zahlungslinkAdresse, type ZahlungslinkWerte } from "@haben/core";
-import { activeFactoring, collectedByDirectDebit, paidInvoicePayment } from "./format.ts";
+import { activeFactoring, collectedByDirectDebit, paidInvoicePayment, payableNow } from "./format.ts";
 import type { Texts } from "./i18n.ts";
 import { qrSvgNeben } from "./qr.ts";
 import type { InvoiceDocument, Letterhead } from "./types.ts";
@@ -22,5 +22,5 @@ export function paymentLinkData(
 /** Wie der GiroCode nur, wo der Kunde noch überweisen soll; nicht bei Abtretung, sonst zahlte er an den Verkäufer statt an den Factor */
 export function invoicePaymentLink(doc: InvoiceDocument, t: Texts, girocode: string | null) {
   const zahlbar = doc.kind === "rechnung" && !paidInvoicePayment(doc) && !collectedByDirectDebit(doc) && !activeFactoring(doc);
-  return paymentLinkData(zahlbar ? doc.paymentLink : undefined, { betrag: doc.totals.gross, nummer: doc.number, waehrung: doc.currency }, t, doc, girocode);
+  return paymentLinkData(zahlbar ? doc.paymentLink : undefined, { betrag: payableNow(doc), nummer: doc.number, waehrung: doc.currency }, t, doc, girocode);
 }

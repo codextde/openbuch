@@ -11,6 +11,7 @@ import {
   createDeliveryNoteDraft,
   createFreeDeliveryNoteDraft,
   createInvoiceDeliveryNoteDraft,
+  createQuoteDeliveryNoteDraft,
   deleteDeliveryNoteDraft,
   deliveryNoteCount,
   deliveryNoteDraftSchema,
@@ -128,6 +129,12 @@ export const newInvoiceDeliveryNote = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(z.uuid())
   .handler(({ data, context }) => createInvoiceDeliveryNoteDraft(context.user.id, data, today()));
+
+/** Lieferschein direkt aus dem angenommenen Angebot, ohne Auftragsbestätigung */
+export const newQuoteDeliveryNote = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.uuid())
+  .handler(({ data, context }) => createQuoteDeliveryNoteDraft(context.user.id, data, today()));
 
 export const saveFreeDeliveryNote = createServerFn({ method: "POST" })
   .middleware([authMiddleware])

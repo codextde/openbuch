@@ -78,5 +78,6 @@ export async function zahlbar(invoiceId: string): Promise<Zahlbar | null> {
   const plan = plaene.get(invoiceId);
   const fristen = skontoZahlfristen(rechnung.skonto, rechnung.issueDate, rechnung.gross, bundesland);
   const betrag = onlineZahlbetrag({ offen: rest, gross: rechnung.gross }, { fristen, raten: plan ? ratenStand(plan, rest) : null }, today());
-  return { rechnung, offen, rest, hindernis, erlaubt, betrag };
+  // „Rate 1 von 2“ sagt dem Kunden bei einem Sicherheitseinbehalt nichts
+  return { rechnung, offen, rest, hindernis, erlaubt, betrag: plan?.einbehalt ? { ...betrag, raten: null } : betrag };
 }

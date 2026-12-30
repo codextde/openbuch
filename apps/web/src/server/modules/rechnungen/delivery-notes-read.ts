@@ -215,7 +215,7 @@ export async function getDeliveryNote(id: string) {
 }
 
 /**
- * Lieferscheine zu einer Bestätigung, zu den Bestätigungen eines Angebots oder zu einer Rechnung (#2995), Entwürfe zuerst,
+ * Lieferscheine zu einer Bestätigung, zu einem Angebot und seinen Bestätigungen oder zu einer Rechnung (#2995), Entwürfe zuerst,
  * dann die festgeschriebenen absteigend nach Nummer
  */
 export async function listDeliveryNotes(filter: { confirmationId: string } | { quoteId: string } | { invoiceId: string }) {
@@ -228,7 +228,10 @@ export async function listDeliveryNotes(filter: { confirmationId: string } | { q
         )
       : "confirmationId" in filter
         ? eq(table.orderConfirmationId, filter.confirmationId)
-        : sql`${table.orderConfirmationId} in (select ${confirmations.id} from ${confirmations} where ${confirmations.quoteId} = ${filter.quoteId})`;
+        : or(
+            sql`${table.orderConfirmationId} in (select ${confirmations.id} from ${confirmations} where ${confirmations.quoteId} = ${filter.quoteId})`,
+            sql`${table.id} in (select l.id from openbuch_delivery_note_quotes l where l.quote_id = ${filter.quoteId})`,
+          );
   const [open, done] = await Promise.all([
     db
       .select({ id: drafts.id, issueDate: drafts.issueDate, confirmationId: drafts.orderConfirmationId, replacesId: drafts.replacesId })

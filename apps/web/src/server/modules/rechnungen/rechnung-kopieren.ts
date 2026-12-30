@@ -49,7 +49,8 @@ export async function copyInvoice(actor: string, id: string, today: string, { re
     const input = draftSchema.parse({
       ...vorlage,
       ...ohneLieferscheine,
-      extras: await rechnungsangaben(tx, id),
+      // Ein Sicherheitseinbehalt gilt für diese Leistung und diese Frist
+      extras: { ...(await rechnungsangaben(tx, id)), ...(replacement ? {} : { retentionPercent: null, retentionAmount: null, retentionDue: null }) },
       empfaenger: await geltenderEmpfaenger({ invoiceId: id }, tx),
       // Mit Platzhaltern, wie im Entwurf des Originals, nicht mit dessen Werten (#1334)
       ...mitVorlage(invoice),

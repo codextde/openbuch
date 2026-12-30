@@ -5,8 +5,12 @@ import { z } from "zod";
 import { authMiddleware } from "../middleware.ts";
 import { notFound } from "@tanstack/react-router";
 import {
+  abschlagWahlSchema,
+  bestaetigungAbrechnung,
   confirmationDeliveryState,
   confirmationQuotePreview,
+  confirmationToAdvance,
+  confirmationToFinal,
   confirmationToInvoice,
   quoteBilledProblem,
   createOrderConfirmation,
@@ -87,16 +91,28 @@ export const getOrderConfirmationDetail = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator(detailId)
   .handler(async ({ data }) => {
-    const [confirmation, deliveryNotes, state] = await Promise.all([
+    const [confirmation, deliveryNotes, state, abrechnung] = await Promise.all([
       getOrderConfirmation(data),
       listDeliveryNotes({ confirmationId: data }),
       confirmationDeliveryState(data),
+      bestaetigungAbrechnung(data, today()),
     ]);
-    if (!confirmation || !state) throw notFound();
+    if (!confirmation || !state || !abrechnung) throw notFound();
     // Wird das Angebot schon am Angebot oder über eine andere Bestätigung abgerechnet, steht der Grund statt des Knopfs (#2828)
     const blocked = await quoteBilledProblem(confirmation.quoteId, undefined, confirmation.id);
-    return { confirmation, deliveryNotes, lines: state.lines, invoices: state.invoices, blocked };
+    return { confirmation, deliveryNotes, lines: state.lines, invoices: state.invoices, abrechnung, blocked };
   });
+
+/** Abschlagsrechnung zur Bestätigung: eine Zeile des Zahlungsplans oder ein eigener Anteil am Auftrag */
+export const abschlagZurBestaetigung = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.object({ id: z.uuid(), wahl: abschlagWahlSchema }))
+  .handler(async ({ data, context }) => ({ id: (await confirmationToAdvance(context.user.id, data.id, today(), data.wahl)).id }));
+
+export const schlussrechnungZurBestaetigung = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.uuid())
+  .handler(async ({ data, context }) => ({ id: (await confirmationToFinal(context.user.id, data, today())).id }));
 
 /** Rechnungsentwurf zur Bestätigung (#2828): alles noch nicht Berechnete oder nur das Gelieferte */
 export const invoiceFromConfirmation = createServerFn({ method: "POST" })

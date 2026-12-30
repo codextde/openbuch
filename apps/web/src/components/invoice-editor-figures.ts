@@ -40,6 +40,7 @@ import { parseEditorDiscount, parseLine, positionenFehler, positionsSchluessel }
 import { mitPassendemErloeskonto } from "../lib/erloeskonten.ts";
 import { pflichtfeldFehler } from "../lib/pflichtfelder-editor.ts";
 import { titelProblem } from "../lib/belegtitel.ts";
+import { einbehaltStand } from "../openbuch/belegangaben/einbehalt.ts";
 import { gueltigesZahlungsziel, invoiceTitle } from "../lib/invoice.ts";
 import type { ContactOption } from "./invoice-editor-types.ts";
 import { parsePlanRows } from "./PaymentPlanFields.tsx";
@@ -218,6 +219,23 @@ export function editorPayment(
   const planAmounts = orderRateAmounts(previewTotals, grossPrices ? "brutto" : "netto");
   const planPreview = plan.valid && plan.rows.length > 0 ? planSchedule(plan.rows, planAmounts, grossPrices ? "brutto" : "netto") : [];
   const planIssue = !plan.valid || (plan.rows.length > 0 && planPreview.some((r) => r.rates.some((x) => x.amount < 0)));
+  /** Einbehalt gibt es auf Rechnungen in Euro, die der Kunde überweist, nicht auf Abschlägen */
+  const einbehaltMoeglich = skontoAllowed && variant !== "abschlag" && !state.factoring;
+  const leistung = previewTotalsOf(
+    counted.filter((line) => !("deductionOf" in line)),
+    grossPrices ? "brutto" : "netto",
+    discountIssue ? null : discount,
+    null,
+  ).gross;
+  const einbehalt = einbehaltStand(kind === "rechnung" ? state.einbehalt : null, leistung, {
+    variant,
+    currency: foreign ? currency : "EUR",
+    paymentMethod,
+    factoring: state.factoring,
+    skonto: skonto.stufen,
+    gross: previewGross,
+    dueDate: termValid && issueDate ? invoiceDueDate(issueDate, term, state.bundesland) : "",
+  });
   const taxNote = taxTreatment === "steuerfrei" ? (section4Note(taxDetails?.exemption) ?? exemptionReason) : exemptionReason;
   // Nur Rechnungen: Die Behandlung richtet sich nach dem Stand im Jahr der Leistung (#2014, #2938); ein Ersatz ohne
   // eigenen Leistungszeitraum hat den Leistungstag des Originals (replacementPerformanceDate)
@@ -250,6 +268,8 @@ export function editorPayment(
     taxNote,
     kleinunternehmerAmLeistungstag,
     leistungstag,
+    einbehaltMoeglich,
+    einbehaltStand: einbehalt,
     taxIssues,
   };
 }
@@ -281,6 +301,8 @@ export function editorFieldErrors(
     paidVia: alreadyPaid && !paidVia.trim() ? "Gib den Zahlungsdienstleister oder „bar“ an." : null,
     paidOn: alreadyPaid && !paidOn ? "Gib das Zahlungsdatum an." : null,
     skonto: skontoIssue,
+    einbehaltHoehe: payment.einbehaltStand.hoehe,
+    einbehaltFaellig: payment.einbehaltStand.faellig,
     discount: discountIssue,
     kind: kindIssue,
     title: titelProblem(quote ? "angebot" : "rechnung", angaben.title),

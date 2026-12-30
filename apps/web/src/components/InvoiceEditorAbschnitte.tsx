@@ -110,6 +110,7 @@ function abschnitteKurz(editor: InvoiceEditorModel): Record<Exclude<Abschnitt, "
       faellig: hasIssueDate ? dueDate : null,
       skonto: skonto.stufen.length > 0,
       factoring: paymentMethod === "ueberweisung" && !!editor.factoring,
+      einbehalt: editor.einbehalt !== null,
       bedingung: editor.bedingung,
     }),
     steuer: steuerKurz({

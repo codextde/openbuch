@@ -15,6 +15,7 @@ import { OHNE_RECHNUNGSDATUM, PaymentMethodFields, PaymentTermField } from "./Pa
 import { Select } from "./Select.tsx";
 import { SkontoFields } from "./SkontoFields.tsx";
 import { InvoiceBedingung, ZahlungscodesFelder } from "../openbuch/belegangaben/EditorFelder.tsx";
+import { EinbehaltFeld } from "../openbuch/belegangaben/EinbehaltFeld.tsx";
 import type { ContactOption } from "./invoice-editor-types.ts";
 import type { InvoiceEditorModel } from "./use-invoice-editor.ts";
 
@@ -195,6 +196,7 @@ export function InvoicePaymentFields({ editor }: { editor: InvoiceEditorModel })
           }}
         />
       )}
+      <EinbehaltFeld editor={editor} />
       <ZahlungscodesFelder editor={editor} />
     </>
   );

@@ -172,6 +172,14 @@ function draftValues(
   return { values, calculation, taxes };
 }
 
+/** Rechnungssumme, bevor eine Schlussrechnung ihre Abschläge abzieht; Grundlage des Sicherheitseinbehalts */
+const summeVorAbzug = (input: DraftInput, lines: LineInput[]) =>
+  computeInvoice(
+    lines.filter((line) => !line.deductionOf),
+    effectivePriceMode(input),
+    input.discount ?? null,
+  ).totals.gross;
+
 /** Zahlungskonto des Entwurfs (#1887). Eine Lastschrift zieht auf das Gläubigerkonto aus den Firmendaten ein: dann gilt der Standard. */
 function entwurfsBankverbindung(
   tx: Tx,
@@ -258,7 +266,7 @@ export async function insertDraft(tx: Tx, draft: DraftInput, extra: DraftExtra =
   await empfaengerSpeichern(tx, { invoiceId: invoice!.id }, await empfaengerErben(tx, input.empfaenger, invoice!.contactId, quelle));
   if (options.checkDeductions) assertDeductionsCovered({ variant: invoice!.variant, gross: calculation.totals.gross }, lines);
   await storeLines(tx, invoice!, lines, calculation, taxes);
-  await speichereRechnungsangaben(tx, invoice!, draft.extras, { neu: true });
+  await speichereRechnungsangaben(tx, invoice!, draft.extras, { neu: true, leistung: summeVorAbzug(input, lines) });
   await syncQuoteBilling(tx, [invoice!.quoteId]);
   return invoice!;
 }
@@ -349,7 +357,7 @@ export async function updateDraft(actor: string, id: string, proposed: DraftInpu
     await empfaengerAendern(tx, { invoiceId: id }, input.empfaenger, input.contactId !== draft.contactId);
     if (apiAenderung) assertDeductionsCovered({ variant: updated!.variant, gross: calculation.totals.gross }, lines);
     await storeLines(tx, updated!, lines, calculation, taxes);
-    await speichereRechnungsangaben(tx, updated!, proposed.extras, { neu: false });
+    await speichereRechnungsangaben(tx, updated!, proposed.extras, { neu: false, leistung: summeVorAbzug(input, lines) });
     // Bezug oder Rechnungsart geändert: das bisherige und das neue Angebot neu bewerten
     await syncQuoteBilling(tx, quoteIds);
     return { ...updated!, version: (await draftVersion(tx, "rechnung", id))! };

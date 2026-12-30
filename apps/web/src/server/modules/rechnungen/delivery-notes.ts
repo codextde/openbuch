@@ -5,7 +5,7 @@ import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { schema, type Db, type Tx } from "../../db/index.ts";
 import { deliveryAddressSchema, loadLetterhead, standardTexte, withCustomLayout } from "../stammdaten/index.ts";
-import { lieferscheinEinleitung, setzeLieferscheinEinleitung } from "../../db/openbuch/lieferscheine.ts";
+import { lieferscheinAngebote, lieferscheinEinleitung, setzeLieferscheinEinleitung } from "../../db/openbuch/lieferscheine.ts";
 import { lockDeliveryNotes } from "./delivery-note-billed.ts";
 import { activeDeliveryNote, changeableNote } from "./delivery-note-changes.ts";
 import { vorhandenZurReferenz } from "./delivery-note-reference.ts";
@@ -14,6 +14,7 @@ import { DeliveryNoteError, DeliveryNoteLockedError } from "./delivery-note-erro
 import { date, type FreeDeliveryNoteDraftInput, freeDeliveryNoteDraftSchema, freeDraftContent, freeLines } from "./delivery-notes-free.ts";
 import { deliveryVersions } from "./predecessors.ts";
 import type { ExternalReference } from "./external-reference.ts";
+import { pruefeAngebotsannahme } from "./openbuch/lieferschein-angebot.ts";
 import { deliveryNoteContent } from "./order-documents.ts";
 import { assertDraftVersion, draftVersion } from "./draft-version.ts";
 import { peekDocumentNumber, takeDocumentNumber } from "./number-counter.ts";
@@ -264,6 +265,7 @@ export async function deleteDeliveryNoteDraft(actor: string, id: string): Promis
   await withActor(actor, async (tx) => {
     await lockDraft(tx, id);
     await tx.delete(drafts).where(eq(drafts.id, id));
+    await tx.delete(lieferscheinAngebote).where(eq(lieferscheinAngebote.id, id));
   });
 }
 
@@ -358,6 +360,7 @@ export async function finalizeDeliveryNote(
       const [quote] = await tx.select({ decision: schema.quotes.decision }).from(schema.quotes).where(eq(schema.quotes.id, confirmation.quoteId)).for("share");
       if (quote?.decision !== "angenommen") throw new DeliveryNoteError("Das Angebot zur Auftragsbestätigung ist nicht mehr angenommen.");
     }
+    await pruefeAngebotsannahme(tx, id);
     // Ein freier Entwurf von vor der Prüfung beim Speichern oder aus einem veralteten Tab: lieber nennen als still weglassen
     const withoutQuantity = draft.orderConfirmationId ? undefined : draft.lines.find((line) => line.quantity <= 0);
     if (withoutQuantity) throw new DeliveryNoteError(`Position ${withoutQuantity.position} hat keine Menge. Trag eine Menge über 0 ein oder entferne sie.`);

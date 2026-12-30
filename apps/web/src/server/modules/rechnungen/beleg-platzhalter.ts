@@ -120,7 +120,7 @@ export function zahlungslinkAus(firma: Partial<Pick<Company, "zahlungslink" | "z
  * Titel, Bezeichnung des Datums und Zahlungsbedingung des Belegs (belegangaben.ts); deren Satz geht dem aus den Firmendaten vor
  */
 export function rechnungMitPlatzhaltern(rechnung: InvoiceDocument, saetze: Saetze, angaben: Rechnungsangaben = OHNE_ANGABEN): InvoiceDocument {
-  const doc = { ...rechnung, ...kopfAus(angaben), ...(angaben.noGiroCode ? { noGiroCode: true } : {}) };
+  const doc = { ...rechnung, ...kopfAus(angaben), ...einbehaltAus(angaben), ...(angaben.noGiroCode ? { noGiroCode: true } : {}) };
   const werte = rechnungsWerte(doc);
   const sprache = doc.language ?? "de";
   const t = texts(sprache, doc.currency);
@@ -194,6 +194,9 @@ export function angebotMitPlatzhaltern(angebot: QuoteDocument, saetze: Saetze, a
 }
 
 const kopfAus = ({ title, dateKind }: Pick<Rechnungsangaben, "title" | "dateKind">) => ({ ...(title ? { title } : {}), ...(dateKind ? { dateKind } : {}) });
+
+const einbehaltAus = ({ retentionPercent: percent, retentionAmount: amount, retentionDue: dueDate }: Rechnungsangaben): Pick<InvoiceDocument, "retention"> =>
+  amount !== null && dueDate !== null ? { retention: { percent, amount, dueDate } } : {};
 
 type Texte = { intro: string; note: string; introVorlage: string; noteVorlage: string };
 

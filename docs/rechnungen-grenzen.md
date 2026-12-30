@@ -15,7 +15,7 @@ Vor dem Start gut zu wissen: Das geht bei [Rechnungen](rechnungen.md) nicht oder
 - **Privatkunden in anderen EU-Ländern:** Haben zählt die [Schwelle von 10.000 €](rechnungen-eu-privatkunden.md), rechnet aber keine ausländischen Steuersätze aus und erstellt keine Erklärung für den One-Stop-Shop.
 - **Getrennte Rechnungen:** Digitales oder Ware, Live-Angebote und andere Dienstleistungen gehen auf getrennte Rechnungen. Ware nach Nordirland zählt nicht mit.
 - **Ausfuhr:** Für Ausfuhrlieferungen verwendet Haben die Kundenanschrift einschließlich erkannter oder bestätigter [Sondergebiete](umsatzsteuer-sondergebiete.md). Den Ausfuhrnachweis führst du selbst.
-- **Bauleistung** (§ 13b UStG) nicht als Abschlags- und Schlussrechnung: Bei Anzahlungen entsteht die Steuer des Kunden schon mit der Zahlung (§ 13b Abs. 4 Satz 2 UStG).
+- **Bauleistung** (§ 13b UStG): Abschlags- und Schlussrechnung eines Auftrags brauchen dieselbe Umsatzsteuer. War der Kunde bei der Anzahlung noch kein Bauunternehmer, bei der Schlussrechnung aber schon, [klärst du das mit der Steuerberatung](rechnungen-bau.md#grenzen).
 
 ## Inhalt der Rechnung
 

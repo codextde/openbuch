@@ -1,6 +1,7 @@
 import { type Cents, fehlendeRaten, naechsteRate, type OffeneRate, type Ratenplan, ratenStand, summeOffen } from "@haben/core";
 import { and, gt, inArray, isNull, lte, or } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
+import { einbehaltPlaene } from "./openbuch/sicherheitseinbehalt.ts";
 
 /*
  * Ratenzahlung (#4065) lesen. Die eine Stelle, die aus Vereinbarung und offenem Betrag macht, was heute fällig ist: Die
@@ -16,10 +17,14 @@ export async function ratenplaeneFor(invoiceIds: string[], q: Db | Tx = db, bis?
     .select({ invoiceId, agreedOn, calledOn, installments })
     .from(schema.installmentPlans)
     .where(and(inArray(invoiceId, invoiceIds), bis ? and(lte(agreedOn, bis), or(isNull(liftedOn), gt(liftedOn, bis))) : isNull(liftedOn)));
-  return new Map(rows.map(({ invoiceId: id, ...plan }) => [id, { ...plan, calledOn: bis && plan.calledOn && plan.calledOn > bis ? null : plan.calledOn }]));
+  return new Map([
+    // Ein Sicherheitseinbehalt zählt wie zwei Raten
+    ...(await einbehaltPlaene(invoiceIds, q, bis)),
+    ...rows.map(({ invoiceId: id, ...plan }) => [id, { ...plan, calledOn: bis && plan.calledOn && plan.calledOn > bis ? null : plan.calledOn }] as const),
+  ]);
 }
 
-export interface RatenStand extends Pick<Ratenplan, "agreedOn" | "calledOn"> {
+export interface RatenStand extends Pick<Ratenplan, "agreedOn" | "calledOn" | "einbehalt"> {
   /** Fälligkeit auf der Rechnung; sie gilt wieder, sobald die Vereinbarung aufgehoben ist */
   faelligLautRechnung: string;
   stand: OffeneRate[];
@@ -31,20 +36,22 @@ export function mitRaten(faelligLautRechnung: string, plan: Ratenplan | undefine
   const stand = ratenStand(plan, open);
   return {
     dueDate: naechsteRate(stand)?.dueDate ?? faelligLautRechnung,
-    raten: { faelligLautRechnung, agreedOn: plan.agreedOn, calledOn: plan.calledOn, stand },
+    raten: { faelligLautRechnung, agreedOn: plan.agreedOn, calledOn: plan.calledOn, stand, ...(plan.einbehalt ? { einbehalt: true } : {}) },
   };
 }
 
 /** Die Vereinbarung zurück aus dem Stand, um ihn mit einem anderen offenen Betrag zu rechnen */
-export const planAus = ({ agreedOn, calledOn, stand }: RatenStand): Ratenplan => ({
+export const planAus = ({ agreedOn, calledOn, stand, einbehalt }: RatenStand): Ratenplan => ({
   agreedOn,
   calledOn,
+  ...(einbehalt ? { einbehalt } : {}),
   installments: stand.map(({ vereinbart, amount }) => ({ dueDate: vereinbart, amount })),
 });
 
 /** Eine fehlende Rate auf der Mahnung */
 export interface GemahnteRate extends Pick<OffeneRate, "nr" | "dueDate" | "vereinbart" | "open"> {
   von: number;
+  einbehalt?: boolean;
 }
 
 /** Was der Kunde heute überfällig schuldet: der offene Betrag, bei einer Ratenzahlung nur die fehlenden Raten */
@@ -59,10 +66,20 @@ export function faelligeForderung(invoice: { open: Cents; dueDate: string; raten
   const { open, dueDate, raten } = invoice;
   if (!raten) return { betrag: dueDate < today ? open : 0, seit: dueDate, raten: null };
   const fehlend = fehlendeRaten(raten.stand, today);
+  const { einbehalt } = raten;
+  // Fehlt nur der fällige Teil oder nur der Einbehalt, liest sich die Mahnung wie zu jeder Rechnung
+  if (einbehalt && fehlend.length < 2) return { betrag: summeOffen(fehlend), seit: dueDate, raten: null };
   return {
     betrag: summeOffen(fehlend),
     seit: dueDate,
-    raten: fehlend.map(({ nr, dueDate: termin, vereinbart, open: offen }) => ({ nr, von: raten.stand.length, dueDate: termin, vereinbart, open: offen })),
+    raten: fehlend.map(({ nr, dueDate: termin, vereinbart, open: offen }) => ({
+      nr,
+      von: raten.stand.length,
+      dueDate: termin,
+      vereinbart,
+      open: offen,
+      ...(einbehalt ? { einbehalt } : {}),
+    })),
   };
 }
 

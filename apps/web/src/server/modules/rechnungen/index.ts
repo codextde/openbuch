@@ -233,6 +233,7 @@ export { deliveryNoteRefs, hasDeliveryNoteLines, invoicesOfNotes } from "./deliv
 export { deliveryNotesToInvoice } from "./delivery-notes-invoice.ts";
 export { deliveryNoteNumberNeedsCustomer } from "./delivery-note-number.ts";
 export { finalizeExternalDeliveryNote } from "./delivery-note-finalize-external.ts";
+export { createQuoteDeliveryNoteDraft } from "./openbuch/lieferschein-angebot.ts";
 export { createInvoiceDeliveryNoteDraft, freeDeliveryNoteDraftSchema, type FreeDeliveryNoteDraftInput } from "./delivery-notes-free.ts";
 export { deliveryNotePreview, deliveryNotePreviewSchema } from "./delivery-note-preview.ts";
 export { DocumentPreviewError, documentPreview, documentPreviewSchema, type DocumentPreview, type DocumentPreviewInput } from "./document-preview.ts";
@@ -252,6 +253,8 @@ export { findQuoteIdByReference, getQuote, invoiceEditorQuotes, listQuotes, quot
 export { copyQuote, finalizeQuote, loadQuotePdf, quoteIssues, quoteToInvoice } from "./quotes.ts";
 export { LineDetailError } from "./quote-line-details.ts";
 export { ConfirmationInvoiceError, confirmationFrame, confirmationToInvoice, quoteBilledProblem } from "./confirmation-invoice.ts";
+export { abschlagWahlSchema, bestaetigungAbrechnung, confirmationToAdvance, confirmationToFinal } from "./openbuch/bestaetigung-abschlag.ts";
+export { einbehalteBis, einbehaltFaelligStellen, einbehaltWiederSpaeter } from "./openbuch/sicherheitseinbehalt.ts";
 export { invoicedByPosition } from "./confirmation-invoiced.ts";
 export { auftragsbestand, type Auftragsbestand } from "./auftragsbestand.ts";
 export { confirmationInvoiceOfQuote, quoteOfInvoice } from "./quote-billing.ts";

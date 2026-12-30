@@ -45,6 +45,8 @@ export function FinalQuote({ data }: { data: Detail }) {
   const nurLaufend = quote.nurLaufend;
   const canBill = schreiben && quote.decision !== "abgelehnt" && !invoice && !quote.replacedBy && !data.confirmationInvoice && !nurLaufend;
   const vertrieb = useVertrieb();
+  /** Ohne Auftragsbestätigung entsteht der Lieferschein direkt aus dem angenommenen Angebot */
+  const lieferscheinMoeglich = lieferscheine && schreiben && !vertrieb && quote.decision === "angenommen" && !quote.replacedBy && !nurLaufend;
   const canRecur = schreiben && !vertrieb && quote.decision !== "abgelehnt" && !quote.replacedBy;
   // Auswahl optionaler und alternativer Positionen; fest, sobald eine Rechnung zum Angebot festgeschrieben ist
   const hasChoices = data.lines.some((l) => l.kind !== null);
@@ -130,7 +132,11 @@ export function FinalQuote({ data }: { data: Detail }) {
           {billing.length > 0 && <BillingCard billing={billing} gross={quote.gross} currency={quote.currency} />}
 
           {data.orderConfirmations.length > 0 && <OrderConfirmationsCard confirmations={data.orderConfirmations} />}
-          {data.orderConfirmations.length > 0 && (lieferscheine || data.deliveryNotes.length > 0) && <DeliveryNotesCard notes={data.deliveryNotes} />}
+          {data.orderConfirmations.length > 0
+            ? (lieferscheine || data.deliveryNotes.length > 0) && <DeliveryNotesCard notes={data.deliveryNotes} />
+            : (lieferscheinMoeglich || data.deliveryNotes.length > 0) && (
+                <DeliveryNotesCard notes={data.deliveryNotes} quelle={{ quoteId: quote.id }} canCreate={lieferscheinMoeglich} />
+              )}
 
           <FactsCard quote={quote} />
 

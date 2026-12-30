@@ -1,4 +1,13 @@
-import { formatRateMonth, KAUTION_IN_KORREKTUR, kautionProblem, outgoingTaxIssues, rateMonth, TAX_TREATMENTS, type InvoiceTotals } from "@haben/core";
+import {
+  advanceReportsPayments,
+  formatRateMonth,
+  KAUTION_IN_KORREKTUR,
+  kautionProblem,
+  outgoingTaxIssues,
+  rateMonth,
+  TAX_TREATMENTS,
+  type InvoiceTotals,
+} from "@haben/core";
 import { land } from "../../../lib/land.ts";
 import { validateForFormat, type Buyer } from "@haben/dokumente";
 import { and, asc, eq, inArray } from "drizzle-orm";
@@ -51,6 +60,8 @@ import { belegSaetze } from "./beleg-markenprofil.ts";
 import { rechnungMitPlatzhaltern, textMitVorlage } from "./beleg-platzhalter.ts";
 import { storeGeneratedPdf } from "../../erzeugtes-pdf.ts";
 import { quoteIssues } from "./invoice-quote-issues.ts";
+import { bestaetigungsAbschlagIssues } from "./openbuch/bestaetigung-abschlaege.ts";
+import { einbehaltIssues } from "./openbuch/sicherheitseinbehalt.ts";
 
 export const sha256 = (data: string | Uint8Array) => createHash("sha256").update(data).digest("hex");
 
@@ -74,18 +85,13 @@ export async function finalizeIssues(id: string, q: Db | Tx = db): Promise<strin
   issues.push(...kautionIssues(invoice, lines));
   issues.push(...(await versteuerungIssues(company, invoice.issueDate, q)));
   issues.push(...buyerIssues(company.invoiceNumberFormat, contact, data.corrects, company.invoiceCounterPerCustomer));
-  // § 13b Abs. 4 Satz 2 UStG: Bei Anzahlungen auf eine Bauleistung entsteht die Steuer des Kunden mit der Zahlung, Kz 60
-  // folgt ihr. Das bildet Haben noch nicht ab (#1934).
-  if (invoice.taxTreatment === "bauleistung_13b" && invoice.variant !== null) {
-    issues.push(
-      "Abschlags- und Schlussrechnungen mit Bauleistung im Inland (§ 13b UStG) unterstützt Haben noch nicht; stell eine Rechnung über die erbrachte Leistung",
-    );
-  }
   if (invoice.advanceType === "teilleistung") {
     if (!invoice.serviceFrom) issues.push("Leistungsdatum der erbrachten Teilleistung fehlt");
     if ((invoice.serviceTo ?? invoice.serviceFrom ?? "") > invoice.issueDate) issues.push("Die Teilleistung ist am Rechnungsdatum noch nicht erbracht");
   }
-  if (invoice.variant === "schluss" && (await invoiceVatDate(invoice, q)) > invoice.issueDate) {
+  // Bei § 13b folgt die Steuer der Rechnung (invoiceVatDate), dort zählt der Leistungstag selbst
+  const leistung = advanceReportsPayments(invoice.taxTreatment) ? (invoice.serviceTo ?? invoice.serviceFrom ?? invoice.issueDate) : null;
+  if (invoice.variant === "schluss" && (leistung ?? (await invoiceVatDate(invoice, q))) > invoice.issueDate) {
     issues.push("Die Schlussleistung ist am Rechnungsdatum noch nicht erbracht");
   }
   issues.push(...(lines.length === 0 ? ["Keine Positionen"] : await sphaerenIssues(q, company, invoice, lines)));
@@ -113,6 +119,7 @@ export async function finalizeIssues(id: string, q: Db | Tx = db): Promise<strin
   if (invoice.kind === "korrektur" && invoice.gross >= 0) issues.push("Eine Rechnungskorrektur muss den Betrag mindern");
   if (invoice.quoteId) issues.push(...(await quoteIssues(invoice, invoice.quoteId, lines, q)));
   issues.push(...(await otherBillingPathIssues(invoice, q)), ...(await deliveryNoteProblems(q, invoice, lines)));
+  issues.push(...(await bestaetigungsAbschlagIssues(invoice, lines, q)), ...(await einbehaltIssues(invoice, q)));
   if (invoice.currency !== "EUR") issues.push(...currencyIssues(invoice, lines, company));
   issues.push(...(await directDebitIssues(invoice, company, q)), ...(await linkedCustomerIssues(q, id, invoice.contactId)));
   issues.push(...(await timesheetIssues(q, id, lines)));

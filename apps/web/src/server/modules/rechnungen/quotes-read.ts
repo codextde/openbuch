@@ -1,6 +1,7 @@
 import { quoteStatus as coreQuoteStatus, type QuoteListStatus, totalsFromTaxes } from "@haben/core";
-import { and, asc, desc, eq, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, or, sql, type SQL } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
+import { planzeileSpalte } from "../../db/openbuch/belegangaben.ts";
 import { angebotspositionen } from "../../db/openbuch/positionen.ts";
 import { angebotSuchbetraege } from "../../db/suchbetraege.ts";
 import { empfaengerVon, kontaktZumBeleg } from "./beleg-empfaenger.ts";
@@ -91,25 +92,26 @@ export async function getQuote(id: string, q: Db | Tx = db) {
  * quotes.invoice_id verknüpft sind), mit Stornostatus; `rest` ist der festgeschriebene Betrag nach den Korrekturen, bei Entwürfen 0
  */
 export async function quoteBilling(quoteId: string, invoiceId: string | null, q: Db | Tx = db) {
+  const { invoices } = schema;
+  return rechnungenMitRest(invoiceId ? or(eq(invoices.quoteId, quoteId), eq(invoices.id, invoiceId)) : eq(invoices.quoteId, quoteId), q);
+}
+
+/** Wie quoteBilling für beliebige Rechnungen, etwa die zu einer Auftragsbestätigung */
+export async function rechnungenMitRest(welche: SQL | undefined, q: Db | Tx = db) {
   const rows = await q
     .select({
       id: schema.invoices.id,
       number: schema.invoices.number,
       status: schema.invoices.status,
       variant: schema.invoices.variant,
-      paymentPlanRow: schema.invoices.paymentPlanRow,
+      paymentPlanRow: planzeileSpalte,
       issueDate: schema.invoices.issueDate,
       gross: schema.invoices.gross,
       // Nicht `exists (… where s.corrects_id = ${invoices.id})`: Drizzle setzt die Spalte dort ohne Tabelle als "id" ein, also s.id
       cancelled: sql<boolean>`${schema.invoices.id} in (${cancelledIds})`,
     })
     .from(schema.invoices)
-    .where(
-      and(
-        eq(schema.invoices.kind, "rechnung"),
-        invoiceId ? or(eq(schema.invoices.quoteId, quoteId), eq(schema.invoices.id, invoiceId)) : eq(schema.invoices.quoteId, quoteId),
-      ),
-    )
+    .where(and(eq(schema.invoices.kind, "rechnung"), welche))
     .orderBy(asc(schema.invoices.issueDate), asc(schema.invoices.createdAt));
   // Beträge in der Währung des Angebots: Die Rechnungen daraus stehen in derselben Währung (#516)
   const ids = rows.map((r) => r.id);
