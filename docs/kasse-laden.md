@@ -81,4 +81,4 @@ Zahlst du trotzdem mehr bar, mindert die Ausgabe den Gewinn nicht ([§ 4 Abs. 5 
 - Eine Maschine oder ein anderes Anlagegut bleibt eine Anlage. Ob die Abschreibung den Gewinn mindert, regelt das Gesetz nicht: Klär das mit deiner Steuerberatung.
 
 > [!NOTE]
-> Mehrere Belege, die zu einem Geschäft gehören, zählt OpenBuch nicht zusammen. Ob Teile vor und nach dem Stichtag zusammenzählen, ist offen; OpenBuch zählt nur die ab dem 10. Juli 2027. Hast du privat ausgelegt, gilt die Karte nur, wenn du bar gezahlt hast.
+> Mehrere Belege, die zu einem Geschäft gehören, zählt OpenBuch nicht zusammen. Ob Teile vor und nach dem Stichtag zusammenzählen, ist offen; OpenBuch zählt nur die ab dem 10. Juli 2027. Privat Gezahltes bucht es nur um, wenn du bestätigst, dass auch das bar war.

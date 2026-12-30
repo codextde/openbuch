@@ -147,6 +147,41 @@ describe.skipIf(!testDatabaseUrl)("Barzahlung über 10.000 € (Postgres)", () =
     expect((await reports.euerForYear(2027)).ausgaben.find((z) => z.key === "ausgabe:rohstoffe")?.amount).toBe(200_000);
   });
 
+  it("nimmt privat Gezahltes nur mit, wenn es bestätigt bar war", async () => {
+    const id = await beleg(3_000_000);
+    await zahle(id, "2027-08-02", 1_190_000, 3_570_000);
+    await zahle(id, "2027-08-20", 1_190_000, 2_380_000, "privat");
+    expect(await bank.barzahlungAmBeleg(id)).toMatchObject({ betrag: 1_000_000, mitPrivat: 2_000_000, umgebucht: 0 });
+    await bank.bucheBarzahlungUm(actor, id);
+    expect((await reports.euerForYear(2027)).barzahlungNichtAbziehbar).toBe(1_000_000);
+    await bank.bucheBarzahlungUm(actor, id, true);
+    expect(await reports.euerForYear(2027)).toMatchObject({ barzahlungNichtAbziehbar: 2_000_000, totalAusgaben: 380_000 });
+    await ohneAbweichung(2027);
+
+    const ausgelegt = await beleg(1_200_000, { payment: "privat" });
+    expect(await bank.barzahlungAmBeleg(ausgelegt)).toMatchObject({
+      betrag: 0,
+      mitPrivat: 1_200_000,
+      hinweis: expect.stringMatching(/^Nur wenn du privat bar gezahlt hast/),
+    });
+    await expect(bank.bucheBarzahlungUm(actor, ausgelegt)).rejects.toThrow("nicht mehr als 10.000 € bar gezahlt");
+    await bank.bucheBarzahlungUm(actor, ausgelegt, true);
+    expect((await reports.euerForYear(2027)).barzahlungNichtAbziehbar).toBe(3_200_000);
+  });
+
+  it("weist nach der Umbuchung auf eine weitere Barzahlung hin und bucht dann auch sie um", async () => {
+    const id = await beleg(3_000_000);
+    await zahle(id, "2027-08-02", 1_428_000, 3_570_000);
+    await bank.bucheBarzahlungUm(actor, id);
+    expect(await hinweise()).toEqual([]);
+    await zahle(id, "2027-09-01", 119_000, 2_142_000);
+    expect(await hinweise()).toHaveLength(1);
+    expect(await bank.barzahlungAmBeleg(id)).toMatchObject({ betrag: 1_300_000, umgebucht: 1_200_000 });
+    await bank.bucheBarzahlungUm(actor, id);
+    expect((await reports.euerForYear(2027)).barzahlungNichtAbziehbar).toBe(1_300_000);
+    expect(await hinweise()).toEqual([]);
+  });
+
   it("geht mit dem Storno der Zahlung zurück; danach lässt sich der Beleg stornieren", async () => {
     const id = await beleg();
     const { id: zahlung } = await zahle(id, "2027-08-02", 1_428_000, 1_428_000);

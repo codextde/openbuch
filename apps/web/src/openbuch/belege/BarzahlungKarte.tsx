@@ -13,18 +13,19 @@ type Barzahlung = NonNullable<NonNullable<Awaited<ReturnType<typeof getDocumentD
 
 /** Karte am Beleg, auf den mehr als 10.000 € bar gezahlt sind: was gilt, und die Umbuchung des Aufwands oder ihr Zurücknehmen */
 export function BarzahlungKarte({ documentId, barzahlung }: { documentId: string; barzahlung: Barzahlung }) {
-  const { hinweis, betrag, umgebucht } = barzahlung;
+  const { hinweis, betrag, mitPrivat, umgebucht } = barzahlung;
   const bucht = useRecht("buchen");
   const buche = useServerFn(bucheBarzahlungUmFn);
   const router = useRouter();
   const { busy, notice, run } = useAction();
-  const [fragt, setFragt] = useState(false);
-  const offen = betrag !== umgebucht;
+  /** Welche Umbuchung zur Bestätigung ansteht: nur die Kasse oder auch die privat gezahlten Teile */
+  const [fragt, setFragt] = useState<"kasse" | "privat" | null>(null);
+  const offen = umgebucht === 0 || (umgebucht !== betrag && umgebucht !== mitPrivat);
 
-  const buchen = (aufheben: boolean) =>
+  const buchen = (aufheben: boolean, privatBar = false) =>
     run(
       async () => {
-        await buche({ data: { documentId, aufheben } });
+        await buche({ data: { documentId, aufheben, privatBar } });
         await router.invalidate();
       },
       aufheben ? "Umbuchung aufgehoben." : "Umbuchung gebucht.",
@@ -40,8 +41,13 @@ export function BarzahlungKarte({ documentId, barzahlung }: { documentId: string
       {bucht && (offen || umgebucht !== 0) && (
         <div className="actions">
           {offen && betrag !== 0 && (
-            <button type="button" className="btn" disabled={busy} onClick={() => setFragt(true)}>
+            <button type="button" className="btn" disabled={busy} onClick={() => setFragt("kasse")}>
               Als nicht abziehbar umbuchen …
+            </button>
+          )}
+          {offen && !!mitPrivat && (
+            <button type="button" className="btn" disabled={busy} onClick={() => setFragt("privat")}>
+              {betrag === 0 ? "Als nicht abziehbar umbuchen …" : "Mit dem privat bezahlten Teil umbuchen …"}
             </button>
           )}
           {umgebucht !== 0 && (
@@ -52,19 +58,20 @@ export function BarzahlungKarte({ documentId, barzahlung }: { documentId: string
         </div>
       )}
       <ConfirmDialog
-        open={fragt}
+        open={fragt !== null}
         title="Als nicht abziehbar umbuchen?"
         confirmLabel="Umbuchen"
         onConfirm={() => {
-          setFragt(false);
-          void buchen(false);
+          setFragt(null);
+          void buchen(false, fragt === "privat");
         }}
-        onClose={() => setFragt(false)}
+        onClose={() => setFragt(null)}
       >
         <p>
-          OpenBuch bucht {formatEuro(betrag)} am Tag der Zahlung auf das Konto für nicht abziehbare Barzahlungen um. Beleg, Zahlung und Vorsteuer bleiben, wie
-          sie sind.
+          OpenBuch bucht {formatEuro(fragt === "privat" ? (mitPrivat ?? 0) : betrag)} am Tag der Zahlung auf das Konto für nicht abziehbare Barzahlungen um.
+          Beleg, Zahlung und Vorsteuer bleiben, wie sie sind.
         </p>
+        {fragt === "privat" && <p>Das gilt nur, wenn du auch privat bar gezahlt hast, nicht mit Karte oder Überweisung.</p>}
       </ConfirmDialog>
     </section>
   );

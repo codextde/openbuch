@@ -132,34 +132,47 @@ async function gebuchte(q: Db | Tx, documentId: string) {
 
 export interface BarzahlungAmBeleg {
   hinweis: string;
-  /** Aufwand, der umzubuchen ist; 0 bei einer Anlage */
+  /** Aufwand, den die Zahlungen aus der Kasse decken; 0 bei einer Anlage oder wenn sie allein nicht über der Grenze liegen */
   betrag: Cents;
-  /** Schon umgebucht; weicht es vom Betrag ab, kam danach eine Zahlung dazu */
+  /** Dasselbe mit den privat gezahlten Teilen, falls es welche gibt: gilt nur, wenn auch sie bar waren */
+  mitPrivat: Cents | null;
+  /** Schon umgebucht; weicht es von beiden Beträgen ab, kam danach eine Zahlung dazu */
   umgebucht: Cents;
 }
 
-/** Für die Karte „Zahlungen“ am Beleg; null bis 10.000 € */
+const summeVon = (zahlungen: readonly Barzahlung[]): Cents => zahlungen.reduce((s, z) => s + z.betrag, 0);
+
+/** Für die Karte am Beleg; null bis 10.000 € */
 export async function barzahlungAmBeleg(documentId: string, q: Db | Tx = db): Promise<BarzahlungAmBeleg | null> {
   const doc = await ladeBeleg(q, documentId);
   if (!doc) return null;
-  const zahlungen = await barzahlungen(q, doc);
-  const summe = zahlungen.reduce((s, z) => s + z.betrag, 0);
-  if (!ueberBargeldGrenze(summe)) return null;
-  const kasse = zahlungen.filter((z) => z.weg === "kasse").reduce((s, z) => s + z.betrag, 0);
-  const plan = await umbuchungen(q, doc, zahlungen);
-  const betrag = plan?.jeZahlung.reduce((s, z) => s + nichtAbziehbar(plan.kontenrahmen, z.lines), 0) ?? 0;
+  const alle = await barzahlungen(q, doc);
+  if (!ueberBargeldGrenze(summeVon(alle))) return null;
+  const kasse = alle.filter((z) => z.weg === "kasse");
+  const umzubuchen = async (zahlungen: readonly Barzahlung[]): Promise<Cents> => {
+    const plan = ueberBargeldGrenze(summeVon(zahlungen)) ? await umbuchungen(q, doc, zahlungen) : null;
+    return plan?.jeZahlung.reduce((s, z) => s + nichtAbziehbar(plan.kontenrahmen, z.lines), 0) ?? 0;
+  };
+  const betrag = await umzubuchen(kasse);
+  const mitPrivat = kasse.length < alle.length ? await umzubuchen(alle) : null;
   const umgebucht = (await gebuchte(q, documentId)).reduce((s, r) => s + nichtAbziehbar(r.kontenrahmen, r.lines), 0);
-  const hinweis = barausgabeHinweis({ summe, datum: zahlungen.at(-1)!.datum, anlage: betrag === 0 && umgebucht === 0 })!;
-  return { hinweis: ueberBargeldGrenze(kasse) ? hinweis : `Nur wenn du privat bar gezahlt hast: ${hinweis}`, betrag, umgebucht };
+  const letzte = { summe: summeVon(alle), datum: alle.at(-1)!.datum };
+  // Weder Anlage noch umzubuchen: etwa nur Geschenke, die ohnehin nicht abziehbar sind
+  const erledigt = betrag === 0 && !mitPrivat && umgebucht === 0 && !doc.anlage;
+  const hinweis = erledigt ? bargeldGrenzeHinweis(letzte.summe, letzte.datum)! : barausgabeHinweis({ ...letzte, anlage: doc.anlage })!;
+  return { hinweis: ueberBargeldGrenze(summeVon(kasse)) ? hinweis : `Nur wenn du privat bar gezahlt hast: ${hinweis}`, betrag, mitPrivat, umgebucht };
 }
 
-/** Bucht den bar gezahlten Aufwand des Belegs um; Beleg und Zahlung bleiben. Eine ältere Umbuchung mit anderem Betrag wird dabei ersetzt. */
-export async function bucheBarzahlungUm(actor: string, documentId: string): Promise<void> {
+/**
+ * Bucht den bar gezahlten Aufwand des Belegs um; Beleg und Zahlung bleiben. Eine ältere Umbuchung mit anderem Betrag wird dabei ersetzt.
+ * Privat gezahlte Teile zählen nur mit, wenn `privatBar` das bestätigt.
+ */
+export async function bucheBarzahlungUm(actor: string, documentId: string, privatBar = false): Promise<void> {
   await withActor(actor, async (tx) => {
     await tx.select({ id: schema.documents.id }).from(schema.documents).where(eq(schema.documents.id, documentId)).for("update");
     const doc = await ladeBeleg(tx, documentId);
-    const zahlungen = doc ? await barzahlungen(tx, doc) : [];
-    if (!doc || !ueberBargeldGrenze(zahlungen.reduce((s, z) => s + z.betrag, 0)))
+    const zahlungen = (doc ? await barzahlungen(tx, doc) : []).filter((z) => privatBar || z.weg === "kasse");
+    if (!doc || !ueberBargeldGrenze(summeVon(zahlungen)))
       throw new BankError("Auf diesen Beleg sind nach dem 9. Juli 2027 nicht mehr als 10.000 € bar gezahlt.");
     const plan = await umbuchungen(tx, doc, zahlungen);
     if (!plan || plan.jeZahlung.length === 0) throw new BankError("Auf dem Beleg steht kein Aufwand, der umzubuchen wäre. Anlagen bleiben Anlagen.");
@@ -235,18 +248,19 @@ export async function bargeldHinweise(zeilen: readonly Kassenzeile[], q: Db | Tx
     belege.length === 0
       ? []
       : await q
-          .select({ id: u.documentId })
+          .select({ id: u.documentId, datum: e.date })
           .from(u)
           .innerJoin(e, eq(e.id, u.journalEntryId))
           .where(and(inArray(u.documentId, belege), umbuchungGilt));
-  const erledigt = new Set(umgebucht.map((r) => r.id));
+  // Je Zahlung eine Umbuchung an ihrem Tag: Eine spätere Zahlung ist noch offen
+  const erledigt = new Set(umgebucht.map((r) => `${r.id}|${r.datum}`));
   return new Map(
     treffer.flatMap((z) => {
       const ausgabe = z.kind === "beleg" && z.amount < 0;
       // Erstattung vom Lieferanten und Bareinnahme: nur die Obergrenze, abzuziehen ist nichts
       const hinweis = !ausgabe
         ? bargeldGrenzeHinweis(z.summe, z.date)
-        : erledigt.has(z.documentId!) && barzahlungErfasst(z.date)
+        : erledigt.has(`${z.documentId}|${z.date}`)
           ? null
           : barausgabeHinweis({ summe: z.summe, datum: z.date, anlage: anlagen.has(z.documentId!) });
       return hinweis ? [[z.id, hinweis] as const] : [];

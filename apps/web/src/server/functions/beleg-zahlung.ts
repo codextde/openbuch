@@ -56,9 +56,9 @@ export const storniereBelegzahlungFn = createServerFn({ method: "POST" })
 /** Barzahlung über 10.000 €: Aufwand am Beleg als nicht abziehbar umbuchen oder das aufheben */
 export const bucheBarzahlungUmFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(z.object({ documentId: z.uuid(), aufheben: z.boolean() }))
-  .handler(async ({ data: { documentId, aufheben }, context }) => {
-    await (aufheben ? hebeBarzahlungUmbuchungAuf : bucheBarzahlungUm)(context.user.id, documentId);
+  .validator(z.object({ documentId: z.uuid(), aufheben: z.boolean(), privatBar: z.boolean() }))
+  .handler(async ({ data: { documentId, aufheben, privatBar }, context }) => {
+    await (aufheben ? hebeBarzahlungUmbuchungAuf(context.user.id, documentId) : bucheBarzahlungUm(context.user.id, documentId, privatBar));
     return { ok: true };
   });
 
