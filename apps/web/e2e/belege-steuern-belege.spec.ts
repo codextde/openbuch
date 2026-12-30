@@ -24,7 +24,7 @@ import { eingabeNachAktion, fokusNachFehlschlag, gesperrtBisNeuGeladen, kurzNach
 import { waehleKategorie } from "./kategorie.ts";
 import { LAPTOP, sichtbar } from "./kopfzeile.ts";
 import { pickTaxRate } from "./pick-tax-rate.ts";
-import { belegGespeichert, ganzNachUnten, gehe, mitServerAufrufen, warteAufHydrierung, warteAufSeite } from "./warten.ts";
+import { belegGespeichert, ganzNachUnten, gehe, langsamLaden, mitServerAufrufen, warteAufHydrierung, warteAufSeite } from "./warten.ts";
 
 /**
  * Abschnitt von belege-steuern (#1742) mit eigenem Server und eigener Datenbank, parallel zu den anderen Abschnitten:
@@ -147,11 +147,14 @@ test("Beleg wechseln: J/K, Pfeiltasten und Wischen springen zum Nachbarn, ungesp
     .getByRole("link", { name: /wechsel-2\.jpg/ })
     .first()
     .click();
+  // auch am langsamen Server: wechsel-1.jpg war schon offen und nannte dabei noch wechsel-2.jpg als nächsten
+  const wiederSchnell = await langsamLaden(page);
   for (const ziel of ["wechsel-2.jpg", "wechsel-1.jpg"]) {
     await expect(datei).toContainText(ziel);
     await belegLoeschen(page);
   }
   await page.waitForURL(/\/belege(\?.*)?$/);
+  await wiederSchnell();
 });
 
 test("Beleg mit § 13b: Steuer selbst berechnet, gezahlt wird netto", async ({ browser }) => {
@@ -443,9 +446,10 @@ test("Beleg prüfen: Seltenes ist eingeklappt, zeigt Gesetztes in der Überschri
   const vorher = page.viewportSize();
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
-    // Ganz unten wie in ohneAxeVerstoesse: Was je nach Lage halb unter Seitenkopf oder Aktionsleiste liegt, meldet axe sonst
-    // als zu kleines Ziel
     await ganzNachUnten(page);
+    // Das Fenster so hoch wie die Seite: Sonst liegt je nach Länge der Seite ein Feld halb unter Seitenkopf oder Aktionsleiste, und
+    // axe meldet es als zu kleines Ziel
+    await page.setViewportSize({ width, height: await page.evaluate(() => document.documentElement.scrollHeight) });
     const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]).analyze();
     expect(
       violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`),
