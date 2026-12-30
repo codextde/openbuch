@@ -55,7 +55,7 @@ const laufend = jeFirma(() => new Map<string, Promise<AbrufErgebnis>>());
 
 /** Anbieter des Protokolls; die Adapter heißen wie ihre Werte */
 function anbieterVon(provider: string): AbrufAnbieter {
-  if (provider === "stripe" || provider === "paypal" || provider === "ebay") return provider;
+  if (provider === "stripe" || provider === "paypal" || provider === "ebay" || provider === "shopify" || provider === "woocommerce") return provider;
   throw new ZahlungsdienstleisterError(`Für „${provider}“ gibt es keinen Abruf.`);
 }
 

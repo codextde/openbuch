@@ -54,6 +54,7 @@ export const SCHICHTEN = [
   "etsy",
   "zahlungsdienstleister",
   "online-zahlung",
+  "shops",
   "kundenportal",
   "firmen",
   "mcp",

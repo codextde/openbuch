@@ -1219,6 +1219,34 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_shop_vorgaenge",
+        "name": "openbuch_shop_vorgaenge_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_shop_vorgaenge_audit AFTER INSERT OR DELETE OR UPDATE OF status, freigabe, invoice_id, transaction_id, brutto ON public.openbuch_shop_vorgaenge FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_shop_vorgaenge",
+        "name": "openbuch_shop_vorgaenge_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_shop_vorgaenge_no_truncate BEFORE TRUNCATE ON public.openbuch_shop_vorgaenge FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_shops",
+        "name": "openbuch_shops_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_shops_audit AFTER INSERT OR DELETE OR UPDATE OF name, adresse, ciphertext, ab, belegart, zeitpunkt, leistung, senden, psp_connection_id ON public.openbuch_shops FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_shops",
+        "name": "openbuch_shops_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_shops_no_truncate BEFORE TRUNCATE ON public.openbuch_shops FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_sicherheit",
         "name": "openbuch_sicherheit_audit",
         "enabled": "O",

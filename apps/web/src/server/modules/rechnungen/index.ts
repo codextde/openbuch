@@ -162,7 +162,7 @@ export {
 export { advanceReceivablesAt } from "./advance-receivables.ts";
 export { unbilledAdvanceRequest } from "./advance-invoice.ts";
 export { InvoiceError } from "./invoice-error.ts";
-export { UmsatzgrenzeError, type UmsatzStand } from "./umsatzgrenze.ts";
+export { OHNE_UMSATZSTAND, UmsatzgrenzeError, type UmsatzStand } from "./umsatzgrenze.ts";
 export { NullsatzError } from "./nullsatz.ts";
 export { type OssUnpassend, ossUnpassend, uebernehmeOss } from "./oss-vorlagen.ts";
 export { type OssEinnahme, ossEinnahmenOhneRechnung } from "./oss-einnahmen.ts";
@@ -344,4 +344,4 @@ export { foreignDeliveryCheck, type ForeignDeliveryKind } from "./fremdrechnung-
 export { nummernformateUebernehmen, standardanhaengeUebernehmen } from "./uebernahme.ts";
 
 export { legacyAdvanceOpening } from "./advance-transition-opening.ts";
-export { einnahmeErfassen, type EinnahmeInput, einnahmeSchema, minderbareEinnahmen } from "./openbuch/einnahme.ts";
+export { einnahmeErfassen, type EinnahmeInput, einnahmeSchema, minderbareEinnahmen, sammelkontakt } from "./openbuch/einnahme.ts";

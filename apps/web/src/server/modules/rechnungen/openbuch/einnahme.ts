@@ -1,4 +1,4 @@
-import { addDays, type Cents, inCents, kalenderjahr, netOf, TAX_RATES, TAX_TREATMENTS, type BasisPoints } from "@haben/core";
+import { addDays, type Cents, inCents, kalenderjahr, netOf, type OutgoingTaxDetails, TAX_RATES, TAX_TREATMENTS, type BasisPoints } from "@haben/core";
 import { blattPdf, type IncomingInvoice } from "@haben/dokumente";
 import { and, desc, eq, isNotNull, like, notInArray, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -72,6 +72,14 @@ const steuern = (e: Einnahme) =>
       return { rate: satz, net, tax: brutto - net };
     });
 
+const EU_PRIVATKUNDE: OutgoingTaxDetails = {
+  exemption: null,
+  ancillary: null,
+  foreignPlace: null,
+  assetDisposal: false,
+  euConsumer: { isPrivateCustomer: true, supplyKind: "electronic_or_distance" },
+};
+
 const euro = (cents: Cents) => `${(cents / 100).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
 
 /** Nächste freie Nummer wie „EIN-2026-0007“; vergeben zwei gleichzeitig dieselbe, lehnt die Datenbank die zweite ab */
@@ -87,7 +95,8 @@ async function naechsteNummer(e: Einnahme): Promise<string> {
   return `${anfang}${String(Number(letzte?.number?.slice(anfang.length) ?? 0) + 1).padStart(4, "0")}`;
 }
 
-async function sammelkontakt(actor: string): Promise<string> {
+/** Der älteste Sammelkontakt, etwa für Barverkäufe; gibt es keinen, entsteht „Diverse Kunden“ */
+export async function sammelkontakt(actor: string): Promise<string> {
   const { contacts } = schema;
   const [da] = await db
     .select({ id: contacts.id })
@@ -148,6 +157,8 @@ export async function einnahmeErfassen(
   umsatzStand: UmsatzStand,
   /** Läuft in der Transaktion der Buchung, etwa um den Termin einer wiederkehrenden Einnahme abzuhaken */
   danach?: (tx: Tx, invoiceId: string) => Promise<void>,
+  /** Übernahme ohne Formular: Herkunft als Hinweis am Beleg; `euPrivat` zählt den Betrag zur EU-Schwelle von 10.000 € */
+  herkunft: { hinweis?: string; euPrivat?: boolean } = {},
 ): Promise<{ id: string; nummer: string }> {
   const e = einnahmeSchema.parse(raw);
   if (e.datum > today()) throw new InvoiceError("Das Datum liegt in der Zukunft.");
@@ -170,7 +181,7 @@ export async function einnahmeErfassen(
       contactId: kontaktId,
       taxTreatment: e.behandlung,
       exemptionReason: e.vorschrift,
-      taxDetails: null,
+      taxDetails: herkunft.euPrivat ? EU_PRIVATKUNDE : null,
       taxes: steuern(e),
       bestaetigt: e.bestaetigt,
     },
@@ -181,7 +192,7 @@ export async function einnahmeErfassen(
     async (tx, { beleg }) => {
       const lines = beleg.lines.map((l) => ({ ...l, description: e.wofuer, ownAccountId: e.ownAccountId }));
       await pruefeErloeskonten(tx, { taxTreatment: e.behandlung, lines } as unknown as Parameters<typeof pruefeErloeskonten>[1], lines as never, null);
-      return { beleg: { ...beleg, lines, note: hinweis(e, file) }, description: `Einnahme ${nummer} · ${kontakt.name}` };
+      return { beleg: { ...beleg, lines, note: herkunft.hinweis ?? hinweis(e, file) }, description: `Einnahme ${nummer} · ${kontakt.name}` };
     },
   );
   return { id, nummer };

@@ -29,6 +29,7 @@ import {
 import { aufraeumen, zustellerStarten } from "./modules/webhooks/index.ts";
 import { runDueEtsySyncs } from "./modules/etsy/index.ts";
 import { onlineZahlungenAufraeumen, runDueOnlineZahlungen } from "./modules/online-zahlung/index.ts";
+import { runDueShops } from "./modules/shops/index.ts";
 import { runDueStoreSyncs } from "./modules/stores/index.ts";
 import { runDueFreigaben, runDueUstIdPruefung } from "./modules/umsatzsteuer/index.ts";
 import { runDuePspSyncs } from "./modules/zahlungsdienstleister/index.ts";
@@ -320,7 +321,7 @@ const JOBS: ScheduledJob[] = [
       return warnAll(result.fehler);
     },
   },
-  ...openbuchJobs({ versendeAusstehende, runDueOnlineZahlungen }),
+  ...openbuchJobs({ versendeAusstehende, runDueOnlineZahlungen, runDueShops: () => runDueShops(kleinunternehmerStand) }),
 ];
 
 /** Je Firma ein Lauf auf einmal, die Vollprüfung samt Mail unabhängig davon */

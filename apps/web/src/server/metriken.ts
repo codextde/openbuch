@@ -21,6 +21,7 @@ export const JOBS = [
   "etsy_sync",
   "psp_sync",
   "online_payments",
+  "webshops",
   "elster_mailbox",
   "exchange_rates",
   "base_rate",
