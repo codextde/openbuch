@@ -37,7 +37,7 @@ export function mahnhinweise(
       ? [{ text: `Die ${DUNNING_LEVELS[level].label} vom ${datumDeutsch(ruecknahme.date)} ist zurückgenommen: ${ruecknahme.withdrawnReason}` }]
       : []),
     ...(fremde.length > 0 && gesendetAn
-      ? [{ text: `Die Rechnung ging an ${gesendetAn}, die Mahnung ginge an ${joinEmails(fremde)} (${empfaenger.quelle}).`, kontaktId }]
+      ? [{ text: `Die Rechnung ging an ${gesendetAn}, die Mahnung ginge an ${joinEmails(fremde)}, ${empfaenger.quelle}.`, kontaktId }]
       : []),
   ];
   const kostet = schritt.zinsen || schritt.pauschale || schritt.gebuehr > 0;
