@@ -1,6 +1,7 @@
 import {
   abschluss,
   type Cents,
+  ERGEBNISVORTRAG,
   ergebnisZiele,
   type Ergebnisanteil,
   GESETZLICHE_VERTEILUNG,
@@ -35,6 +36,7 @@ import {
   wirtschaftsjahrEinstellung,
 } from "../../stammdaten/index.ts";
 import { type Kapitalkonten, kapitalkonten } from "./kapital.ts";
+import { offenesAnfangskapital } from "./kapital-buchen.ts";
 
 /*
  * Ergebnisverteilung eines Jahres: Schlüssel (gbr_shares), dazu was der Vertrag vorweg gewährt. Der Vertrag gilt weiter, bis ein
@@ -87,27 +89,38 @@ export async function vertragFuer(year: number, q: Db | Tx = db): Promise<Vertra
   };
 }
 
-/** Woher der Schlüssel kommt; ohne eigenen des Jahres die Reihenfolge des § 709 Abs. 3 BGB */
-export type Schluesselquelle = "jahr" | "vorjahr" | "einlagen" | "koepfe";
+/** Woher der Schlüssel kommt; ohne eigenen des Jahres die Reihenfolge des § 709 Abs. 3 BGB. „offen“: Die Personen haben gewechselt */
+export type Schluesselquelle = "jahr" | "vorjahr" | "einlagen" | "koepfe" | "offen";
+type Schluessel = { quelle: Schluesselquelle; gewichte: Map<number, number> };
 
-async function schluesselFuer(year: number, liste: readonly Gesellschafter[], jahr: Wirtschaftsjahr, q: Db | Tx) {
+/** Schlüssel, mit dem das Jahr gebucht ist */
+async function gebuchterSchluessel(year: number, q: Db | Tx): Promise<Schluessel | null> {
+  const [buchung] = await verteilungsbuchungen(year, q);
+  if (!buchung) return null;
+  const [satz] = await q.select({ figures: profitDistributions.figures }).from(profitDistributions).where(eq(profitDistributions.id, buchung.sourceId));
+  return satz ? { quelle: satz.figures.schluessel.quelle, gewichte: new Map(satz.figures.schluessel.gewichte) } : null;
+}
+
+async function schluesselFuer(year: number, liste: readonly Gesellschafter[], jahr: Wirtschaftsjahr, q: Db | Tx): Promise<Schluessel> {
   const s = schema.gbrShares;
   const rows = await q.select({ year: s.year, partner: s.partnerNumber, gewicht: s.weight }).from(s).where(lte(s.year, year));
   const juengstes = Math.max(...rows.map((r) => r.year));
-  const vertraglich = rows.filter((r) => r.year === juengstes && r.gewicht > 0);
-  if (vertraglich.length > 0)
-    return {
-      quelle: juengstes === year ? ("jahr" as const) : ("vorjahr" as const),
-      gewichte: new Map(rows.filter((r) => r.year === juengstes).map((r) => [r.partner, r.gewicht])),
-    };
+  const vertraglich = rows.filter((r) => r.year === juengstes);
+  const gewichte = new Map(vertraglich.map((r) => [r.partner, r.gewicht]));
+  if (juengstes === year && vertraglich.some((r) => r.gewicht > 0)) return { quelle: "jahr", gewichte };
+  const gebucht = await gebuchterSchluessel(year, q);
+  if (gebucht) return gebucht;
   const dabei = liste.filter((g) => beteiligt(g, jahr));
+  if (vertraglich.some((r) => r.gewicht > 0)) {
+    // Eine Vereinbarung gilt weiter, aber nur unter denselben Personen
+    const dieselben = dabei.every((g) => gewichte.has(g.number)) && vertraglich.every((r) => r.gewicht === 0 || dabei.some((g) => g.number === r.partner));
+    return dieselben ? { quelle: "vorjahr", gewichte } : { quelle: "offen", gewichte: new Map() };
+  }
   const einlagen = dabei.map((g) => einlageAm(g, jahr.bis).agreed);
-  // Gewichte passen in eine Spalte bis 1 Mio.; das Verhältnis bleibt mit ihrem größten gemeinsamen Teiler dasselbe
   const teiler = einlagen.reduce(ggt, 0);
-  const gewichte = einlagen.map((e) => (teiler > 0 ? e / teiler : 0));
-  if (dabei.length > 0 && gewichte.every((g) => g > 0 && g <= 1_000_000))
-    return { quelle: "einlagen" as const, gewichte: new Map(dabei.map((g, i) => [g.number, gewichte[i] ?? 0])) };
-  return { quelle: "koepfe" as const, gewichte: new Map(dabei.map((g) => [g.number, 1])) };
+  // Wer keine Einlage vereinbart hat, bekommt neben den anderen nichts: Das Verhältnis der Beiträge geht den Köpfen vor
+  if (teiler > 0) return { quelle: "einlagen", gewichte: new Map(dabei.map((g, i) => [g.number, (einlagen[i] ?? 0) / teiler])) };
+  return { quelle: "koepfe", gewichte: new Map(dabei.map((g) => [g.number, 1])) };
 }
 
 const ggt = (a: number, b: number): number => (b === 0 ? a : ggt(b, a % b));
@@ -134,16 +147,22 @@ export interface Verteilung {
   quelle: Schluesselquelle;
   gewichtSumme: number;
   rows: VerteilungsZeile[];
+  /** Ergebnis früherer Jahre, das noch niemandem zugeteilt ist; 0, wenn alle verteilt sind */
+  fruehereOffen: Cents;
   gebucht: { am: Date; betrag: Cents; aktuell: boolean } | null;
 }
 
+const ERGEBNISKONTEN = ["variabel", "darlehen", "verlust"] as const satisfies readonly Kapitalkonto[];
 const LEERER_ANTEIL = (partner: number): Ergebnisanteil => ({ partner, arten: {}, gesamt: 0 });
 
 /** Verteilt ein Ergebnis nach Vertrag und Schlüssel des Jahres; das Zinskapital kommt mit Bilanz von den Konten, sonst aus der Vereinbarung */
 async function rechne(year: number, ergebnis: Cents, konten: Kapitalkonten | null, q: Db | Tx) {
   const jahr = wirtschaftsjahrDerFirma(await loadCompany(q), year);
   const liste = await gesellschafterListe(q);
-  const vertrag = await vertragFuer(year, q);
+  const gilt = await vertragFuer(year, q);
+  // Feste Beträge eines Vertrags enden mit dem Austritt
+  const dabei = (partner: number) => liste.some((g) => g.number === partner && beteiligt(g, jahr));
+  const vertrag = { ...gilt, vorab: gilt.vorab.filter((v) => gilt.seit === year || dabei(v.partner)) };
   const { quelle, gewichte } = await schluesselFuer(year, liste, jahr, q);
   const rows = liste
     .filter((g) => gewichte.has(g.number) || vertrag.vorab.some((v) => v.partner === g.number) || beteiligt(g, jahr))
@@ -228,18 +247,24 @@ export async function verteilungMitKonten(year: number, q: Db | Tx = db): Promis
   const konten = await kapitalkonten(year, q);
   const gerechnet = await rechne(year, ergebnis, konten, q);
   const buchungen = await verteilungsbuchungen(year, q);
+  const gebuchtAuf = (number: number, konto: Kapitalkonto) => konten.rows.find((r) => r.gesellschafter.number === number)?.konten[konto]?.ergebnis ?? 0;
   const gebuchtJe = new Map(konten.rows.map((r) => [r.gesellschafter.number, Object.values(r.konten).reduce((s, k) => s + k.ergebnis, 0)]));
+  const vortraege = Object.values(ERGEBNISVORTRAG[company.kontenrahmen]);
   const verteilt = {
     year,
     ergebnis,
     bilanz,
     ...gerechnet,
+    fruehereOffen: (await offenesAnfangskapital(year, q)).filter((o) => vortraege.includes(o.account)).reduce((s, o) => s + o.betrag, 0),
     gebucht:
       buchungen.length > 0
         ? {
             am: buchungen[0]!.createdAt,
             betrag: [...gebuchtJe.values()].reduce((s, b) => s + b, 0),
-            aktuell: gerechnet.rows.every((r) => (gebuchtJe.get(r.number) ?? 0) === r.anteil.gesamt),
+            // Je Konto: Ein anderes Zielkonto im Vertrag oder ein Verlust, der erst später gebucht wurde, zählt auch
+            aktuell: gerechnet.rows.every(
+              (r) => (gebuchtJe.get(r.number) ?? 0) === r.anteil.gesamt && ERGEBNISKONTEN.every((k) => gebuchtAuf(r.number, k) === (r.ziele[k] ?? 0)),
+            ),
           }
         : null,
   };
@@ -248,7 +273,7 @@ export async function verteilungMitKonten(year: number, q: Db | Tx = db): Promis
 
 /** Verteilung des Gewinns laut EÜR; ohne Bilanz gibt es keine Kapitalkonten, gebucht wird nichts */
 export async function verteilungOhneBilanz(year: number, gewinn: Cents, q: Db | Tx = db): Promise<Verteilung> {
-  return { year, ergebnis: gewinn, bilanz: false, ...(await rechne(year, gewinn, null, q)), gebucht: null };
+  return { year, ergebnis: gewinn, bilanz: false, ...(await rechne(year, gewinn, null, q)), fruehereOffen: 0, gebucht: null };
 }
 
 /** Schlüssel eines Jahres mit Bilanz, auch solange die Verteilung noch nicht gebucht ist; mit EÜR leer, dort zählt nur der gespeicherte */

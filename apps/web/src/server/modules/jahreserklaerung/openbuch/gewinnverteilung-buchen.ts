@@ -1,4 +1,4 @@
-import { type PostingLine, reverseManualPosting, verteilungsbuchung } from "@haben/core";
+import { formatEuro, type PostingLine, reverseManualPosting, verteilungsbuchung } from "@haben/core";
 import { asc, eq, sql } from "drizzle-orm";
 import { withActor } from "../../../db/actor.ts";
 import { schema, type Tx } from "../../../db/index.ts";
@@ -7,7 +7,7 @@ import { UserError } from "../../../errors.ts";
 import { formatDate } from "../../../../lib/format.ts";
 import { jahrText } from "../../../../lib/jahre.ts";
 import { post } from "../../buchhaltung/index.ts";
-import { schreibeGbrShares, wirtschaftsjahrEinstellung } from "../../stammdaten/index.ts";
+import { wirtschaftsjahrEinstellung } from "../../stammdaten/index.ts";
 import { verteilung, verteilungsbuchungen } from "./gewinnverteilung.ts";
 import { bilanzierendeGesellschaft } from "./kapital.ts";
 
@@ -44,17 +44,18 @@ export async function verteilungBuchen(actor: string, year: number, today: strin
     const v = await verteilung(year, tx);
     if (v.jahr.bis > today) throw new UserError(`Das Jahr endet erst am ${formatDate(v.jahr.bis)}. Danach steht das Ergebnis fest.`);
     if (v.ergebnis === 0) throw new UserError("Das Jahr hat weder Gewinn noch Verlust. Es gibt nichts zu verteilen.");
-    if (v.gewichtSumme === 0) throw new UserError("Trag zuerst die Gesellschafter und ihre Anteile ein.");
-    // Der angewandte Schlüssel steht danach fest am Jahr, auch wenn später ein Gesellschafter dazukommt
-    if (v.quelle !== "jahr")
-      await schreibeGbrShares(
-        tx,
-        year,
-        v.rows.map((r) => ({ partnerNumber: r.number, weight: r.gewicht })),
+    // Ein Verlust füllt das Verlustkonto, bevor spätere Gewinne es auffüllen: Die Jahre müssen der Reihe nach kommen
+    if (v.fruehereOffen !== 0)
+      throw new UserError(
+        `Aus früheren Jahren sind ${formatEuro(Math.abs(v.fruehereOffen))} ${v.fruehereOffen > 0 ? "Gewinn" : "Verlust"} noch nicht verteilt. Buche zuerst deren Verteilung.`,
       );
+    if (v.quelle === "offen") throw new UserError(`Der Kreis der Gesellschafter hat sich geändert. Trag die Anteile für ${year} ein.`);
+    if (v.gewichtSumme === 0) throw new UserError("Trag zuerst die Gesellschafter und ihre Anteile ein.");
+    // Der angewandte Schlüssel steht danach fest an der Buchung, auch wenn später ein Gesellschafter oder eine Einlage dazukommt
+    const schluessel = { quelle: v.quelle, gewichte: v.rows.map((r): [number, number] => [r.number, r.gewicht]) };
     const [satz] = await tx
       .insert(profitDistributions)
-      .values({ year, netIncome: v.ergebnis, figures: { regel: v.vertrag.regel, anteile: v.rows.map((r) => r.anteil) }, createdBy: actor })
+      .values({ year, netIncome: v.ergebnis, figures: { regel: v.vertrag.regel, anteile: v.rows.map((r) => r.anteil), schluessel }, createdBy: actor })
       .returning({ id: profitDistributions.id });
     const name = jahrText(year, wirtschaftsjahrEinstellung(company));
     for (const r of v.rows.filter((x) => Object.keys(x.anteil.arten).length > 0))

@@ -96,7 +96,7 @@ function Verteilung({ data, daten }: { data: Data; daten: VerteilungDaten }) {
                 Zurücknehmen
               </button>
             )}
-            {!laeuft && daten.ergebnis !== 0 && !gebucht?.aktuell && (
+            {!laeuft && daten.ergebnis !== 0 && !gebucht?.aktuell && daten.gewichtSumme > 0 && daten.fruehereOffen === 0 && (
               <button type="button" className="btn btn-primary" disabled={busy} onClick={buche}>
                 {gebucht ? "Neu buchen" : "Verteilung buchen"}
               </button>
@@ -128,12 +128,30 @@ function Verteilung({ data, daten }: { data: Data; daten: VerteilungDaten }) {
 
 function Stand({ daten, abgeschlossen, laeuft }: { daten: VerteilungDaten; abgeschlossen: boolean; laeuft: boolean }) {
   const { gebucht } = daten;
+  if (daten.quelle === "offen")
+    return (
+      <div className="banner banner-warn" role="status">
+        <span>
+          Seit der letzten Vereinbarung sind andere Gesellschafter beteiligt, die alten Anteile gelten nicht weiter. Trag mit „Verteilung ändern“ die Anteile
+          für {daten.year} ein.
+        </span>
+      </div>
+    );
+  if (daten.fruehereOffen !== 0 && !abgeschlossen)
+    return (
+      <div className="banner banner-warn" role="status">
+        <span>
+          Aus früheren Jahren sind {formatEuro(Math.abs(daten.fruehereOffen))} {daten.fruehereOffen > 0 ? "Gewinn" : "Verlust"} noch nicht verteilt. Buche
+          zuerst deren Verteilung, davon hängen die Konten in {daten.year} ab.
+        </span>
+      </div>
+    );
   if (!daten.bilanz) return <p style={{ margin: 0 }}>Mit der EÜR wird nichts gebucht. Die Anteile gehen so in die Feststellung.</p>;
   if (gebucht && !gebucht.aktuell)
     return (
       <div className="banner banner-warn" role="status">
         <span>
-          Gebucht sind {formatEuro(gebucht.betrag)}. Seitdem haben sich das Ergebnis oder die Anteile geändert.
+          Gebucht sind {formatEuro(gebucht.betrag)}. Seitdem haben sich das Ergebnis, die Anteile oder die Konten geändert.
           {abgeschlossen ? " Das Jahr ist abgeschlossen." : " Buche die Verteilung neu."}
         </span>
       </div>
@@ -147,7 +165,8 @@ function Stand({ daten, abgeschlossen, laeuft }: { daten: VerteilungDaten; abges
 const QUELLE: Record<VerteilungDaten["quelle"], string> = {
   jahr: "Die Anteile sind für dieses Jahr eingetragen.",
   vorjahr: "Die Anteile kommen aus dem Vorjahr.",
-  einlagen: "Ohne eingetragene Anteile gilt das Verhältnis der vereinbarten Einlagen (§ 709 Abs. 3 BGB).",
+  offen: "Die Anteile sind neu einzutragen, weil die Gesellschafter gewechselt haben.",
+  einlagen: "Ohne eingetragene Anteile gilt das Verhältnis der vereinbarten Einlagen; ohne Einlage gibt es keinen Anteil (§ 709 Abs. 3 BGB).",
   koepfe: "Ohne eingetragene Anteile und Einlagen bekommt jeder gleich viel (§ 709 Abs. 3 BGB).",
 };
 

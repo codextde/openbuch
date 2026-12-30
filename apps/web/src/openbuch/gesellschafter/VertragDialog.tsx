@@ -30,7 +30,10 @@ export function VertragDialog({
   const { busy, notice, run } = useAction();
   const { regel, vorab } = daten.vertrag;
   const kg = isKommanditgesellschaft(rechtsform);
-  const [gewichte, setGewichte] = useState<Record<number, string>>(Object.fromEntries(daten.rows.map((r) => [r.number, String(r.gewicht)])));
+  const [gewichte, setGewichte] = useState<Record<number, string>>(
+    // Leer, wenn die Anteile neu zu vereinbaren sind oder sich das Verhältnis der Einlagen nicht als kurze Zahl schreiben lässt
+    Object.fromEntries(daten.rows.map((r) => [r.number, daten.gewichtSumme === 0 || daten.rows.some((x) => x.gewicht > 1_000_000) ? "" : String(r.gewicht)])),
+  );
   const [zins, setZins] = useState(regel.zins ? formatHundredths(regel.zins) : "");
   const [f, setF] = useState(regel);
   const [zeilen, setZeilen] = useState<VorabZeile[]>(

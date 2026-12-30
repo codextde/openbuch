@@ -89,7 +89,13 @@ export const profitDistributions = pgTable("openbuch_profit_distributions", {
   id: uuid("id").primaryKey().defaultRandom(),
   year: integer("year").notNull(),
   netIncome: cent("net_income").notNull(),
-  figures: jsonb("figures").$type<{ regel: Verteilungsregel; anteile: Ergebnisanteil[] }>().notNull(),
+  figures: jsonb("figures")
+    .$type<{
+      regel: Verteilungsregel;
+      anteile: Ergebnisanteil[];
+      schluessel: { quelle: "jahr" | "vorjahr" | "einlagen" | "koepfe"; gewichte: [number, number][] };
+    }>()
+    .notNull(),
   createdBy: text("created_by").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
