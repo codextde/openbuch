@@ -57,6 +57,7 @@ export const SEITEN: Readonly<Record<string, string>> = {
   "/dauerbelege/$id": "belege",
   "/einrichtung": "inhaber",
   "/einstellungen": "einstellungen zugaenge exporte lohn",
+  "/einstellungen/amazon-business": "inhaber",
   "/einstellungen/belegordner": "inhaber",
   "/einstellungen/gewinnermittlung": "inhaber",
   "/einstellungen/kundenportal": "einstellungen",

@@ -119,6 +119,7 @@ const PAGES = [
   "/einstellungen/online-zahlung",
   "/einstellungen?bereich=erweiterungen",
   "/einstellungen/webshops",
+  "/einstellungen/amazon-business",
   "/einstellungen/belegordner",
   "/firmen",
   "/firmen/neu",

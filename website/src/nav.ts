@@ -341,6 +341,7 @@ export const nav: Nav = [
           ["belege-hochladen", "Hochladen und REST-API"],
           ["belege-email", "Per E-Mail"],
           ["belegordner", "Aus einem Ordner"],
+          ["amazon-business", "Von Amazon Business"],
           ["belege-e-rechnung", "E-Rechnung und GiroCode"],
           ["belege-ohne-rechnung", "Ohne Rechnung"],
           ["belege-dateien", "Dateien und Seiten"],

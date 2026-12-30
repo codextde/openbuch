@@ -13,7 +13,7 @@ export type Kategorie = keyof typeof KATEGORIEN;
 
 export type Ziel =
   | { to: "/einstellungen"; search: { bereich: SettingsArea }; hash?: string }
-  | { to: "/einstellungen/webshops" | "/einstellungen/belegordner" | "/einstellungen/online-zahlung" }
+  | { to: "/einstellungen/webshops" | "/einstellungen/belegordner" | "/einstellungen/amazon-business" | "/einstellungen/online-zahlung" }
   | { to: "/bank/verbinden/$anbieter"; params: { anbieter: string } };
 
 type Eintrag = {
@@ -179,6 +179,15 @@ export const KATALOG = [
     stichworte: "ownCloud Synology Cloud Ordner",
     ziel: { to: "/einstellungen/belegordner" },
     danach: "OpenBuch löscht den Zugang und sieht nicht mehr in den Ordner. Belege und Dateien bleiben.",
+  },
+  {
+    id: "amazon-business",
+    name: "Amazon Business",
+    kategorie: "belege",
+    text: "Rechnungen zu deinen Einkäufen täglich als Belege holen.",
+    stichworte: "Einkauf Bestellungen Eingangsrechnung",
+    ziel: { to: "/einstellungen/amazon-business" },
+    danach: "OpenBuch löscht den Zugang und holt keine Rechnungen mehr. Belege bleiben.",
   },
   {
     id: "paperless",

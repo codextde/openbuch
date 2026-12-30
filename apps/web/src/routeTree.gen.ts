@@ -97,6 +97,7 @@ import { Route as AppDarlehenIdRouteImport } from './routes/_app/darlehen_.$id'
 import { Route as AppDauerbelegeIndexRouteImport } from './routes/_app/dauerbelege/index'
 import { Route as AppDauerbelegeIdRouteImport } from './routes/_app/dauerbelege/$id'
 import { Route as AppDauerbelegeNeuRouteImport } from './routes/_app/dauerbelege/neu'
+import { Route as AppEinstellungenAmazonBusinessRouteImport } from './routes/_app/einstellungen_.amazon-business'
 import { Route as AppEinstellungenBelegordnerRouteImport } from './routes/_app/einstellungen_.belegordner'
 import { Route as AppEinstellungenGewinnermittlungRouteImport } from './routes/_app/einstellungen_.gewinnermittlung'
 import { Route as AppEinstellungenKundenportalRouteImport } from './routes/_app/einstellungen_.kundenportal'
@@ -716,6 +717,12 @@ const AppDauerbelegeNeuRoute = AppDauerbelegeNeuRouteImport.update({
   path: '/dauerbelege/neu',
   getParentRoute: () => AppRoute,
 } as any)
+const AppEinstellungenAmazonBusinessRoute =
+  AppEinstellungenAmazonBusinessRouteImport.update({
+    id: '/einstellungen_/amazon-business',
+    path: '/einstellungen/amazon-business',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppEinstellungenBelegordnerRoute =
   AppEinstellungenBelegordnerRouteImport.update({
     id: '/einstellungen_/belegordner',
@@ -1692,6 +1699,7 @@ export interface FileRoutesByFullPath {
   '/darlehen/$id': typeof AppDarlehenIdRoute
   '/dauerbelege/$id': typeof AppDauerbelegeIdRoute
   '/dauerbelege/neu': typeof AppDauerbelegeNeuRoute
+  '/einstellungen/amazon-business': typeof AppEinstellungenAmazonBusinessRoute
   '/einstellungen/belegordner': typeof AppEinstellungenBelegordnerRoute
   '/einstellungen/gewinnermittlung': typeof AppEinstellungenGewinnermittlungRoute
   '/einstellungen/kundenportal': typeof AppEinstellungenKundenportalRoute
@@ -1950,6 +1958,7 @@ export interface FileRoutesByTo {
   '/darlehen/$id': typeof AppDarlehenIdRoute
   '/dauerbelege/$id': typeof AppDauerbelegeIdRoute
   '/dauerbelege/neu': typeof AppDauerbelegeNeuRoute
+  '/einstellungen/amazon-business': typeof AppEinstellungenAmazonBusinessRoute
   '/einstellungen/belegordner': typeof AppEinstellungenBelegordnerRoute
   '/einstellungen/gewinnermittlung': typeof AppEinstellungenGewinnermittlungRoute
   '/einstellungen/kundenportal': typeof AppEinstellungenKundenportalRoute
@@ -2210,6 +2219,7 @@ export interface FileRoutesById {
   '/_app/darlehen_/$id': typeof AppDarlehenIdRoute
   '/_app/dauerbelege/$id': typeof AppDauerbelegeIdRoute
   '/_app/dauerbelege/neu': typeof AppDauerbelegeNeuRoute
+  '/_app/einstellungen_/amazon-business': typeof AppEinstellungenAmazonBusinessRoute
   '/_app/einstellungen_/belegordner': typeof AppEinstellungenBelegordnerRoute
   '/_app/einstellungen_/gewinnermittlung': typeof AppEinstellungenGewinnermittlungRoute
   '/_app/einstellungen_/kundenportal': typeof AppEinstellungenKundenportalRoute
@@ -2470,6 +2480,7 @@ export interface FileRouteTypes {
     | '/darlehen/$id'
     | '/dauerbelege/$id'
     | '/dauerbelege/neu'
+    | '/einstellungen/amazon-business'
     | '/einstellungen/belegordner'
     | '/einstellungen/gewinnermittlung'
     | '/einstellungen/kundenportal'
@@ -2728,6 +2739,7 @@ export interface FileRouteTypes {
     | '/darlehen/$id'
     | '/dauerbelege/$id'
     | '/dauerbelege/neu'
+    | '/einstellungen/amazon-business'
     | '/einstellungen/belegordner'
     | '/einstellungen/gewinnermittlung'
     | '/einstellungen/kundenportal'
@@ -2987,6 +2999,7 @@ export interface FileRouteTypes {
     | '/_app/darlehen_/$id'
     | '/_app/dauerbelege/$id'
     | '/_app/dauerbelege/neu'
+    | '/_app/einstellungen_/amazon-business'
     | '/_app/einstellungen_/belegordner'
     | '/_app/einstellungen_/gewinnermittlung'
     | '/_app/einstellungen_/kundenportal'
@@ -3920,6 +3933,13 @@ declare module '@tanstack/react-router' {
       path: '/dauerbelege/neu'
       fullPath: '/dauerbelege/neu'
       preLoaderRoute: typeof AppDauerbelegeNeuRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/einstellungen_/amazon-business': {
+      id: '/_app/einstellungen_/amazon-business'
+      path: '/einstellungen/amazon-business'
+      fullPath: '/einstellungen/amazon-business'
+      preLoaderRoute: typeof AppEinstellungenAmazonBusinessRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/einstellungen_/belegordner': {
@@ -5154,6 +5174,7 @@ interface AppRouteChildren {
   AppDarlehenIdRoute: typeof AppDarlehenIdRoute
   AppDauerbelegeIdRoute: typeof AppDauerbelegeIdRoute
   AppDauerbelegeNeuRoute: typeof AppDauerbelegeNeuRoute
+  AppEinstellungenAmazonBusinessRoute: typeof AppEinstellungenAmazonBusinessRoute
   AppEinstellungenBelegordnerRoute: typeof AppEinstellungenBelegordnerRoute
   AppEinstellungenGewinnermittlungRoute: typeof AppEinstellungenGewinnermittlungRoute
   AppEinstellungenKundenportalRoute: typeof AppEinstellungenKundenportalRoute
@@ -5279,6 +5300,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppDarlehenIdRoute: AppDarlehenIdRoute,
   AppDauerbelegeIdRoute: AppDauerbelegeIdRoute,
   AppDauerbelegeNeuRoute: AppDauerbelegeNeuRoute,
+  AppEinstellungenAmazonBusinessRoute: AppEinstellungenAmazonBusinessRoute,
   AppEinstellungenBelegordnerRoute: AppEinstellungenBelegordnerRoute,
   AppEinstellungenGewinnermittlungRoute: AppEinstellungenGewinnermittlungRoute,
   AppEinstellungenKundenportalRoute: AppEinstellungenKundenportalRoute,

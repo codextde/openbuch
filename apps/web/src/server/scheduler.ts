@@ -385,10 +385,8 @@ function everyMinute(job: ScheduledJob): void {
   setTimeout(() => void runJob(job).finally(() => everyMinute(job)), MINUTE).unref();
 }
 
-/**
- * Startet die Hintergrundjobs: kurz nach dem Start und danach stündlich, den geplanten Versand jede Minute. Mehrfaches Starten
- * (z. B. nach einem Neuladen im Entwicklungsserver) richtet nur einen Timer ein.
- */
+/** Startet die Hintergrundjobs: kurz nach dem Start und danach stündlich, einzelne jede Minute. Mehrfaches Starten (z. B. nach
+    einem Neuladen im Entwicklungsserver) richtet nur einen Timer ein. */
 export function startScheduler(): void {
   const state = firmenGlobal() as { __habenScheduler?: boolean };
   if (state.__habenScheduler || process.env.HABEN_SCHEDULER === "off") return;

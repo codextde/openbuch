@@ -1,5 +1,6 @@
 import type { ErweiterungId } from "../../../openbuch/erweiterungen/katalog.ts";
 import { archiveTargetSummary, deleteArchiveTarget } from "../ablage/index.ts";
+import { einkaufszugangTrennen, einkaufsuebersicht } from "../amazon-einkauf/index.ts";
 import { amazonSpSummary, amazonZugangEntfernen } from "../amazon/index.ts";
 import { listConnections, listFintsConnections, listVividConnections, removeConnection, removeFintsConnection, removeVividConnection } from "../bank/index.ts";
 import { deleteInboxSettings, inboxSummary } from "../belege/index.ts";
@@ -163,6 +164,13 @@ const QUELLEN = {
         pause: !o.aktiv,
       })),
     trennen: ordnerEntfernen,
+  },
+  einkauf: {
+    liste: async () => {
+      const { zugang } = await einkaufsuebersicht();
+      return zugang?.verbunden ? [{ erweiterung: "amazon-business", name: "Einkäufe", zuletzt: zugang.letzterAbruf, fehler: zugang.letzterFehler }] : [];
+    },
+    trennen: einkaufszugangTrennen,
   },
   archiv: {
     liste: async () => {

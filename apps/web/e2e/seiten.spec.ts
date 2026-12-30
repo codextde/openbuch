@@ -126,6 +126,7 @@ async function routes(page: Page): Promise<[string, string | null][]> {
     ["online-zahlung", "/einstellungen/online-zahlung"],
     ["einstellungen-erweiterungen", "/einstellungen?bereich=erweiterungen"],
     ["webshops", "/einstellungen/webshops"],
+    ["amazon-business", "/einstellungen/amazon-business"],
     ["belegordner", "/einstellungen/belegordner"],
     ["einstellungen-bereiche", "/einstellungen?bereich=bereiche"],
     ["einstellungen-belegtexte", "/einstellungen?bereich=belegtexte"],
