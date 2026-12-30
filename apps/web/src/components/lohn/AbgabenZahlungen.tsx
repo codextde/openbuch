@@ -6,6 +6,7 @@ import { nachPruefung } from "../../lib/felder-pruefen.ts";
 import { meldungMitFokus } from "../../lib/fokus-woanders.ts";
 import { formatDate, formatDateTime } from "../../lib/format.ts";
 import { useAction } from "../../lib/use-action.ts";
+import { useRecht } from "../../openbuch/rechte/use-recht.tsx";
 import { createAbgabenTransferFn, type getLohnAbgaben } from "../../server/functions/lohn-zahlungen.ts";
 import type { getLohnTransfer } from "../../server/functions/sepa.ts";
 import { NewTabLink } from "../NewTabLink.tsx";
@@ -103,6 +104,7 @@ export function AbgabenZahlungen(props: { monat: { year: number; month: number; 
   const { busy, notice, setNotice, run } = useAction();
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [datum, setDatum] = useState<string | null>(null);
+  const ueberweist = useRecht("zahlungen");
   if (abgaben.length === 0) return null;
 
   const frei = abgaben.filter(waehlbar);
@@ -111,7 +113,7 @@ export function AbgabenZahlungen(props: { monat: { year: number; month: number; 
   const erste = chosen[0] ?? frei.find((a) => !a.vorbereitet) ?? frei[0];
   const executionDate = datum ?? (erste && erste.ausfuehrenBis > today ? erste.ausfuehrenBis : today);
   const zuSpaet = chosen.find((a) => executionDate > a.ausfuehrenBis);
-  const mitKonto = accounts.length > 0;
+  const mitKonto = ueberweist && accounts.length > 0;
   const toggle = (id: string, on: boolean) => setSelected(new Set(on ? [...selected, id] : [...selected].filter((s) => s !== id)));
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {

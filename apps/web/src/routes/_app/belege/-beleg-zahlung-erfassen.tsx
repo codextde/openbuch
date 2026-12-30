@@ -13,6 +13,7 @@ import { formatDate } from "../../../lib/format.ts";
 import { siehtSeite } from "../../../lib/rollen.ts";
 import { useAction } from "../../../lib/use-action.ts";
 import { useSubmitCheck } from "../../../lib/use-submit-check.ts";
+import { useRecht } from "../../../openbuch/rechte/use-recht.tsx";
 import { erfasseBelegzahlungFn, storniereBelegzahlungFn } from "../../../server/functions/beleg-zahlung.ts";
 import type { Detail } from "./-beleg-vorschau.tsx";
 
@@ -22,6 +23,7 @@ type Zahlungsweg = NonNullable<Detail["zahlungsweg"]>;
 
 /** Erfasste Zahlungen mit Storno, in der Karte „Zahlungen“ */
 export function SpaetereZahlungen({ spaeter, rolle }: { spaeter: Zahlungsweg["spaeter"]; rolle: string }) {
+  const bucht = useRecht("buchen");
   const stornieren = useServerFn(storniereBelegzahlungFn);
   const router = useRouter();
   const { busy, notice, run } = useAction();
@@ -38,7 +40,7 @@ export function SpaetereZahlungen({ spaeter, rolle }: { spaeter: Zahlungsweg["sp
                 · {siehtSeite(rolle, "/kasse") ? <Link to="/kasse">Kassenbuch Nr. {z.cashNumber}</Link> : `Kassenbuch Nr. ${z.cashNumber}`}
               </span>
             )}
-            {rolle === "inhaber" && (
+            {bucht && (
               <>
                 {" · "}
                 <button type="button" className="link-button small" disabled={busy} onClick={() => setAuswahl(z)}>

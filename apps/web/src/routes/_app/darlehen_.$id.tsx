@@ -105,7 +105,7 @@ function Unterlagen({ loanId, files }: { loanId: string; files: Data["files"] })
     <UnterlagenCard
       files={files}
       today={today}
-      einleitung="Was zum Darlehen gehört, etwa Darlehensvertrag und Tilgungsplan. In Haben sehen sie nur Inhaber."
+      einleitung="Was zum Darlehen gehört, etwa Darlehensvertrag und Tilgungsplan. In Haben sehen sie nur Inhaber und wer das Recht dafür hat."
       beispiele="Etwa „Darlehensvertrag“ oder „Tilgungsplan“."
       adresse="/api/darlehen-unterlage"
       upload={(form) => {

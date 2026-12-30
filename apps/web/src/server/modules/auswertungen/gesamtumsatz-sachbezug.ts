@@ -1,6 +1,7 @@
 import { ACCOUNTS, kalenderjahrZeitraum } from "@haben/core";
 import { and, between, eq, isNotNull, notInArray, sql } from "drizzle-orm";
 import { type Db, schema, type Tx } from "../../db/index.ts";
+import { buchungstext } from "../../rechte/sicht.ts";
 import type { GesamtumsatzItem } from "./gesamtumsatz-quellen.ts";
 
 /**
@@ -21,7 +22,7 @@ export async function sachbezugItems(year: number, q: Db | Tx): Promise<Gesamtum
   return rows.map((r) => ({
     source: "journal",
     sourceId: r.id,
-    label: `Sachbezüge: ${r.label}`,
+    label: `Sachbezüge: ${buchungstext(r.label)}`,
     occurredOn: r.date,
     gross: null,
     net: r.netto,

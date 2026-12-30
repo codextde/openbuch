@@ -10,6 +10,7 @@ import { ConfirmDialog } from "./ConfirmDialog.tsx";
 import { ibanAnzeige } from "./IbanInput.tsx";
 import { MatchSummary } from "./MatchSummary.tsx";
 import { NoticeBanner } from "./NoticeBanner.tsx";
+import { useRecht } from "../openbuch/rechte/use-recht.tsx";
 
 /*
  * Regelmäßige Abbuchung ohne Dauerbeleg (#4063): der Vorschlag am Umsatz und unter Auswertungen › Verträge. Angelegt wird der
@@ -44,8 +45,10 @@ interface KnoepfeProps {
 
 /** Die Namen der Knöpfe nennen die Gegenpartei: Unter „Verträge“ stehen sie je Zeile da */
 function Knoepfe({ reihe, className, busy, onAblehnen }: KnoepfeProps) {
+  const bucht = useRecht("buchen");
   const [frage, setFrage] = useState(false);
   const name = gegenpartei(reihe);
+  if (!bucht) return null;
   return (
     <div className="actions">
       <Link to="/dauerbelege/neu" search={{ umsatz: reihe.transactionIds[0] }} className={className} aria-label={`Als Dauerbeleg anlegen: ${name}`}>

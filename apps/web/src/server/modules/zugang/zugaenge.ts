@@ -1,6 +1,8 @@
 import { and, asc, desc, eq, isNotNull, isNull, max, or, sql } from "drizzle-orm";
 import { db, schema, type Tx } from "../../db/index.ts";
+import { alleLinksVerfallenLassen } from "../../konto-link-verfall.ts";
 import { disableResponsibleTokens } from "../../token-responsibility.ts";
+import { vertrauenBeenden } from "../../vertrauter-browser.ts";
 import { lockInvitedAccount, lockLocalAccount, withManagement, ZugangError } from "./verwaltung.ts";
 
 /*
@@ -83,19 +85,29 @@ async function lockOtherAccount(tx: Tx, actor: string, userId: string) {
 
 /** Sperrt einen Zugang: keine neue Anmeldung, laufende Sitzungen enden sofort. Tokens bleiben auch nach dem Freigeben deaktiviert. */
 export async function lockAccount(actor: string, userId: string): Promise<void> {
-  await withManagement(actor, async (tx) => {
-    await lockOtherAccount(tx, actor, userId);
-    await revokeEntrances(tx, actor, userId);
-    await tx.update(schema.user).set({ lockedAt: new Date() }).where(eq(schema.user.id, userId));
-    await tx.delete(schema.session).where(eq(schema.session.userId, userId));
-  });
+  await withManagement(
+    actor,
+    async (tx) => {
+      await lockOtherAccount(tx, actor, userId);
+      await revokeEntrances(tx, actor, userId);
+      await tx.update(schema.user).set({ lockedAt: new Date() }).where(eq(schema.user.id, userId));
+      await tx.delete(schema.session).where(eq(schema.session.userId, userId));
+      await vertrauenBeenden(tx, userId);
+      await alleLinksVerfallenLassen(tx, userId);
+    },
+    { konto: userId },
+  );
 }
 
 export async function unlockAccount(actor: string, userId: string): Promise<void> {
-  await withManagement(actor, async (tx) => {
-    await lockLocalAccount(tx, userId);
-    await tx.update(schema.user).set({ lockedAt: null }).where(eq(schema.user.id, userId));
-  });
+  await withManagement(
+    actor,
+    async (tx) => {
+      await lockLocalAccount(tx, userId);
+      await tx.update(schema.user).set({ lockedAt: null }).where(eq(schema.user.id, userId));
+    },
+    { konto: userId },
+  );
 }
 
 /**
@@ -103,10 +115,14 @@ export async function unlockAccount(actor: string, userId: string): Promise<void
  * verlorenen Gerät oder einem Umzug auf eine andere Domain. Den Schalter eines Inhabers setzt nur local-owner.ts zurück.
  */
 export async function allowPasswordLogin(actor: string, userId: string): Promise<void> {
-  await withManagement(actor, async (tx) => {
-    await lockInvitedAccount(tx, userId, "Den Schalter eines Inhabers setzt nur der Betreiber mit local-owner.ts zurück.");
-    await tx.update(schema.user).set({ passwordLoginDisabledAt: null }).where(eq(schema.user.id, userId));
-  });
+  await withManagement(
+    actor,
+    async (tx) => {
+      await lockInvitedAccount(tx, userId, "Den Schalter eines Inhabers setzt nur der Betreiber mit local-owner.ts zurück.");
+      await tx.update(schema.user).set({ passwordLoginDisabledAt: null }).where(eq(schema.user.id, userId));
+    },
+    { konto: userId },
+  );
 }
 
 /**
@@ -114,11 +130,15 @@ export async function allowPasswordLogin(actor: string, userId: string): Promise
  * „user“), ebenso die Anmeldungen; so bleibt jeder frühere Eintrag dieses Akteurs zuzuordnen.
  */
 export async function removeAccount(actor: string, userId: string): Promise<void> {
-  await withManagement(actor, async (tx) => {
-    await lockOtherAccount(tx, actor, userId);
-    await revokeEntrances(tx, actor, userId);
-    await tx.delete(schema.user).where(eq(schema.user.id, userId));
-  });
+  await withManagement(
+    actor,
+    async (tx) => {
+      await lockOtherAccount(tx, actor, userId);
+      await revokeEntrances(tx, actor, userId);
+      await tx.delete(schema.user).where(eq(schema.user.id, userId));
+    },
+    { konto: userId },
+  );
 }
 
 /** Die letzten Anmeldungen eines Kontos, neueste zuerst */

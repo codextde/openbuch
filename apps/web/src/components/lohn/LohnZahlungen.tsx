@@ -11,6 +11,7 @@ import { Icon } from "../Icon.tsx";
 import { MoreActionsMenu } from "../MoreActionsMenu.tsx";
 import { NoticeBanner } from "../NoticeBanner.tsx";
 import { groupedIban, KontoUndDatum, ladeUeberweisung } from "../SepaDatei.tsx";
+import { useRecht } from "../../openbuch/rechte/use-recht.tsx";
 import { BarVermerk, LohnBarDialog } from "./LohnBar.tsx";
 import { Zahlungsauswahl } from "./Zahlungsauswahl.tsx";
 
@@ -27,7 +28,7 @@ const schonVorbereitet = (z: Zahlung) => z.ueberweisungen.length > 0;
 /** Lässt sich in eine Datei aufnehmen */
 const ueberweisbar = (z: Zahlung) => z.problem === null && z.bar === null;
 
-function Zeile(props: { zahlung: Zahlung; waehlbar: boolean; selected: boolean; onSelect: (on: boolean) => void; onBar: () => void }) {
+function Zeile(props: { zahlung: Zahlung; waehlbar: boolean; selected: boolean; onSelect: (on: boolean) => void; onBar: (() => void) | null }) {
   const { zahlung: z } = props;
   const letzte = z.ueberweisungen[0];
   const vermerk = useId();
@@ -90,7 +91,7 @@ function Zeile(props: { zahlung: Zahlung; waehlbar: boolean; selected: boolean; 
             </span>
           )}
         </div>
-        {!z.bar && z.gebucht && (
+        {!z.bar && z.gebucht && props.onBar && (
           <MoreActionsMenu
             ghost
             schwebend
@@ -107,6 +108,8 @@ function Zeile(props: { zahlung: Zahlung; waehlbar: boolean; selected: boolean; 
 export function LohnZahlungen({ name, data }: { name: string; data: Data }) {
   const router = useRouter();
   const create = useServerFn(createLohnTransferFn);
+  const ueberweist = useRecht("zahlungen");
+  const zahltBar = useRecht("kasse");
   const { busy, notice, setNotice, run } = useAction();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [bar, setBar] = useState<Zahlung | null>(null);
@@ -114,7 +117,7 @@ export function LohnZahlungen({ name, data }: { name: string; data: Data }) {
   // Nur die Eingabe im State: Die Karte steht schon, bevor etwas festgeschrieben ist, die Vorgabe kommt erst mit den Daten
   const [datum, setDatum] = useState<string | null>(null);
   const executionDate = datum ?? (zahltag && zahltag > data.today ? zahltag : data.today);
-  if (data.abrechnungen.length === 0) return null;
+  if (!ueberweist || data.abrechnungen.length === 0) return null;
 
   const payable = data.abrechnungen.filter(ueberweisbar);
   const chosen = payable.filter((z) => selected.has(z.payslipId));
@@ -184,7 +187,7 @@ export function LohnZahlungen({ name, data }: { name: string; data: Data }) {
               waehlbar={mitKonto && ueberweisbar(z)}
               selected={selected.has(z.payslipId)}
               onSelect={(on) => toggle(z.payslipId, on)}
-              onBar={() => setBar(z)}
+              onBar={zahltBar ? () => setBar(z) : null}
             />
           ))}
         </div>

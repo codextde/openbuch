@@ -1,3 +1,4 @@
+import type { Rechte } from "../openbuch/rechte/bereiche.ts";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { sql } from "drizzle-orm";
 import { db, type Tx } from "./db/index.ts";
@@ -15,6 +16,7 @@ export interface SsoProof {
   expiresAt?: Date;
   /** Adressen der Firmen aus HABEN_FIRMEN, in deren Gruppe die Person ist (#3918); nur beim Inhaber */
   companies?: string[];
+  rechte?: Rechte;
   rejection?: GroupRejection | "profil";
 }
 
@@ -50,6 +52,8 @@ export interface TwoFactorRequest {
   tx: Tx;
   userId?: string;
   wasEnabled?: boolean;
+  /** Zweiter Schritt einer Anmeldung, nicht die Verwaltung aus einer offenen Sitzung */
+  anmeldung?: boolean;
   totpHash?: string;
   usedTotpHashes?: { hash: string; at: number }[];
 }

@@ -21,6 +21,9 @@ import {
 } from "../modules/rechnungen/index.ts";
 import { UserError } from "../errors.ts";
 import { verkaufMiddleware } from "../middleware.ts";
+import { RECHT_FEHLT } from "../../openbuch/rechte/freigabe.ts";
+import { hatRecht } from "../rechte/konto.ts";
+import type { SessionUser } from "../rollen.ts";
 
 /** Bei der Übersicht offener Rechnungen (#4060) ist `id` der Kontakt, sonst der Beleg */
 const target = z.object({ kind: z.enum(["rechnung", "mahnung", "angebot", "nachfassen", "uebersicht", "ratenzahlung"]), id: z.uuid() });
@@ -42,8 +45,9 @@ const outgoing = z.discriminatedUnion("kind", [
 const plannable = z.object({ kind: z.enum(["rechnung", "angebot"]), id: z.uuid() });
 
 /** „vertrieb“ versendet Angebote, keine Rechnungen und Mahnungen (#607) */
-function nurAngebot(role: string, kind: string) {
-  if (role === "vertrieb" && kind !== "angebot" && kind !== "nachfassen") throw new UserError("Rechnungen und Mahnungen versendet der Inhaber.");
+function nurAngebot(user: SessionUser, kind: string) {
+  if (kind === "angebot" || kind === "nachfassen" || hatRecht(user, "festschreiben")) return;
+  throw new UserError(user.role === "vertrieb" ? "Rechnungen und Mahnungen versendet der Inhaber." : RECHT_FEHLT);
 }
 
 /** Vorschlag für Empfänger, Betreff und Text samt Anhängen */
@@ -51,7 +55,7 @@ export const getMailDraft = createServerFn({ method: "GET" })
   .middleware([verkaufMiddleware])
   .validator(target)
   .handler(({ data, context }) => {
-    nurAngebot(context.user.role, data.kind);
+    nurAngebot(context.user, data.kind);
     const { name } = context.user;
     if (data.kind === "rechnung") return invoiceMailDraft(data.id, name);
     if (data.kind === "mahnung") return dunningMailDraft(data.id, name);
@@ -64,7 +68,7 @@ export const sendDocumentMail = createServerFn({ method: "POST" })
   .middleware([verkaufMiddleware])
   .validator(outgoing)
   .handler(({ data, context }) => {
-    nurAngebot(context.user.role, data.kind);
+    nurAngebot(context.user, data.kind);
     if (data.kind === "rechnung") return sendInvoiceMail(context.user.id, data.id, data.mail, data.seen);
     if (data.kind === "mahnung") return sendDunningMail(context.user.id, data.id, data.mail);
     if (data.kind === "uebersicht") return sendOffeneRechnungenMail(context.user.id, data.id, data.mail);
@@ -78,7 +82,7 @@ export const getScheduleDraft = createServerFn({ method: "GET" })
   .middleware([verkaufMiddleware])
   .validator(plannable)
   .handler(({ data, context }) => {
-    nurAngebot(context.user.role, data.kind);
+    nurAngebot(context.user, data.kind);
     return scheduleDraft(data);
   });
 
@@ -87,7 +91,7 @@ export const planDocumentMail = createServerFn({ method: "POST" })
   .middleware([verkaufMiddleware])
   .validator(plannable.extend({ mail: invoiceMailSchema, seen, date: z.iso.date(), hour: z.number().int().min(0).max(23) }))
   .handler(async ({ data: { kind, id, mail, ...time }, context }) => {
-    nurAngebot(context.user.role, kind);
+    nurAngebot(context.user, kind);
     await planMail(context.user.id, { kind, id }, mail, time);
   });
 
@@ -95,6 +99,6 @@ export const cancelPlannedMail = createServerFn({ method: "POST" })
   .middleware([verkaufMiddleware])
   .validator(plannable.extend({ seen }))
   .handler(async ({ data: { seen: gezeigt, ...doc }, context }) => {
-    nurAngebot(context.user.role, doc.kind);
+    nurAngebot(context.user, doc.kind);
     await cancelScheduledMail(context.user.id, doc, gezeigt);
   });

@@ -3,6 +3,7 @@ import { companyFilename } from "@haben/dokumente";
 import type { ExportAbfrage, ExportArt } from "../../../lib/export-auswahl.ts";
 import { today } from "../../today.ts";
 import { UserError } from "../../errors.ts";
+import { sichtDerAnfrage } from "../../rechte/sicht.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { type ArchiveFile, toReadableStream, zipArchive } from "./export-zip.ts";
 import { bankZeitraumDateien } from "./zeitraum-bank.ts";
@@ -28,7 +29,7 @@ const NAMEN: Record<ExportArt, string> = {
   pruefung: "Betriebsprüfung",
 };
 
-export async function zeitraumExport(art: ExportArt, abfrage: ExportAbfrage, now = new Date()): Promise<ZeitraumExport> {
+export async function zeitraumExport(art: ExportArt, abfrage: ExportAbfrage, now = new Date(), sicht = sichtDerAnfrage()): Promise<ZeitraumExport> {
   const z: Zeitraum = { von: abfrage.von, bis: abfrage.bis };
   const { name: firma } = await loadCompany();
   const filename = (endung: "csv" | "zip") => companyFilename(`${NAMEN[art]}-${zeitraumImDateinamen(z)}`, firma, endung);
@@ -65,7 +66,8 @@ export async function zeitraumExport(art: ExportArt, abfrage: ExportAbfrage, now
         throw error;
       }
     case "pruefung": {
-      const strom = await pruefungZip(z, { dateien: abfrage.dateien === "1", anlagen: abfrage.anlagen === "1", protokoll: abfrage.protokoll === "1" }, now);
+      const optionen = { dateien: abfrage.dateien === "1", anlagen: abfrage.anlagen === "1", protokoll: abfrage.protokoll === "1" };
+      const strom = await pruefungZip(z, optionen, now, sicht);
       return { strom: toReadableStream(strom), filename: filename("zip") };
     }
   }

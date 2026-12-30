@@ -1,6 +1,7 @@
 import { tabTitel } from "../../../lib/tab-titel.ts";
 import { currentYear, currentMonth, BESCHAEFTIGUNGSARTEN, formatEuro, isKapitalgesellschaft, monatsgrenzen } from "@haben/core";
 import { Link, createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
+import { RechtLink } from "../../../openbuch/rechte/use-recht.tsx";
 import { useServerFn } from "@tanstack/react-start";
 import { useId, useState, type FormEvent } from "react";
 import { z } from "zod/mini";
@@ -247,9 +248,9 @@ function MitarbeiterListe({ data }: { data: Data }) {
           <Link to="/lohn/lohnarten" className="btn">
             Lohnarten
           </Link>
-          <Link to="/lohn/mitarbeiter/neu" className="btn">
+          <RechtLink to="/lohn/mitarbeiter/neu" className="btn">
             Mitarbeiter anlegen
-          </Link>
+          </RechtLink>
         </div>
       </div>
       <p className="small muted" style={{ margin: 0 }}>

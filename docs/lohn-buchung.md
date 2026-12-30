@@ -68,7 +68,7 @@ Darunter stehen die Beträge an Krankenkassen, Minijob-Zentrale und Finanzamt zu
 
 Unter ⋯ an der Person trägst du mit **Bar auszahlen** ein, dass du den Lohn aus der Kasse gezahlt hast. Dafür muss die Abrechnung gebucht sein und das Geld in der [Kasse](kasse.md) liegen.
 
-- OpenBuch schreibt die Ausgabe ins Kassenbuch und bucht die Lohnverbindlichkeit an Kasse.
+- OpenBuch schreibt die Ausgabe ins Kassenbuch, dort mit dem Monat und ohne Namen, und bucht die Lohnverbindlichkeit an Kasse.
 - An der Person steht danach **Quittung**: ein PDF, das die Person unterschreibt. Hebe es bei den Lohnunterlagen auf.
 - In eine SEPA-Datei kommt dieser Lohn nicht mehr. Hast du dich vertan, stornierst du die Zeile im Kassenbuch; danach ist der Lohn wieder offen.
 - Stornierst du die Abrechnung nach der Barzahlung, zählt das gezahlte Geld bei der neuen Abrechnung mit: Bar und per Datei gibt es nur noch den Rest.

@@ -221,6 +221,21 @@ describe.skipIf(!testDatabaseUrl)("SV-Meldeportal (Postgres)", () => {
     ).rejects.toThrow();
   });
 
+  it("nennt in den Fristen Namen und Anlass nur mit dem Recht auf Lohn", async () => {
+    await oktoberFestgeschrieben();
+    const { mitSicht } = await import("../../rechte/sicht.ts");
+    const texte = (fristenListe: { titel: string; detail: string }[]) => fristenListe.map((f) => `${f.titel} ${f.detail}`).join("\n");
+    expect(texte(await sv.svFristen(heute))).toMatch(new RegExp(ANGESTELLT.nachname));
+    const ohneLohn = texte(
+      await mitSicht(
+        (was) => was !== "lohn",
+        () => sv.svFristen(heute),
+      ),
+    );
+    expect(ohneLohn).toContain("Meldung zur Sozialversicherung");
+    expect(ohneLohn).not.toMatch(new RegExp(`${ANGESTELLT.nachname}|${MINIJOB.nachname}`));
+  });
+
   it("führt Beitragsnachweise und Meldungen als Fristen, erledigt mit dem Vermerk", async () => {
     await oktoberFestgeschrieben();
     await sv.vermerken(actor, { gegenstand: tk, datum: heute }, heute);

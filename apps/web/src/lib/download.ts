@@ -28,6 +28,9 @@ export const HINWEIS_HEADER = "X-Haben-Hinweis";
  */
 export const EXPORT_HEADER = "X-Haben-Export";
 
+/** Kommt mit, wenn der Export gleich in den Austausch geht: Dort lesen ihn auch andere, also ohne Namen zum Lohn und ohne Angaben zu Zugängen */
+export const AUSTAUSCH_HEADER = "x-openbuch-austausch";
+
 /**
  * Obergrenze für den kodierten Hinweis: nginx legt alle Antwort-Header in einen Puffer von einer Speicherseite
  * (`proxy_buffer_size`, 4 oder 8 KiB); passen sie nicht hinein, bekommt der Browser statt der Datei einen 502.

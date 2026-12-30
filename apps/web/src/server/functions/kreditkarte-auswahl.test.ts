@@ -14,7 +14,8 @@ vi.mock("../middleware.ts", () => ({ authMiddleware: {} }));
 
 describe.skipIf(!testDatabaseUrl)("Kreditkarte mit IBAN in den Kontoauswahlen (Postgres, #2615)", () => {
   const u = umgebung();
-  const aufrufen = async (fn: unknown) => (fn as () => Promise<Record<string, { name: string }[]>>)();
+  const aufrufen = async (fn: unknown) =>
+    (fn as (anfrage: unknown) => Promise<Record<string, { name: string }[]>>)({ context: { user: { id: "inhaber", role: "inhaber" } } });
 
   it("steht weder beim Finanzamt noch als Auftraggeber- oder Gläubigerkonto zur Wahl", async () => {
     await u.bank.createAccount(actor, { name: "Firmenkarte", purpose: "kreditkarte", iban: "DE02120300000000202051" });

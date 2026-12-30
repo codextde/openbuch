@@ -15,6 +15,7 @@ import { UploadButton } from "./UploadButton.tsx";
 import { Status } from "./Status.tsx";
 import { nachPruefung } from "../lib/felder-pruefen.ts";
 import { NewTabLink } from "./NewTabLink.tsx";
+import { useRecht } from "../openbuch/rechte/use-recht.tsx";
 
 /** Mandate eines Kunden für SEPA-Lastschriften (#445): anlegen, PDF hinterlegen, widerrufen; nichts wird überschrieben */
 
@@ -62,6 +63,7 @@ export function MandateCard({ contactId, contactName, contactIban, isCustomer, m
   const save = useServerFn(saveMandate);
   const revoke = useServerFn(revokeMandateFn);
   const upload = useServerFn(uploadMandateFile);
+  const einziehen = useRecht("zahlungen");
   const { busy, notice, run } = useAction();
   const [adding, setAdding] = useState(false);
   const [migrated, setMigrated] = useState(false);
@@ -146,7 +148,7 @@ export function MandateCard({ contactId, contactName, contactIban, isCustomer, m
           {isCustomer ? "Noch kein Mandat." : "Mandate gibt es nur von Kunden."}
         </p>
       )}
-      {isCustomer && !adding && (
+      {einziehen && isCustomer && !adding && (
         <div className="actions">
           <button type="button" className="btn" onClick={() => setAdding(true)}>
             Mandat anlegen
@@ -216,6 +218,7 @@ type RowProps = { mandate: Mandate; busy: boolean; onFile: (file: File) => void;
 
 /** Ein Mandat: Referenz und Status, Angaben, PDF und Widerruf */
 function MandateRow({ mandate: m, busy, onFile, onRevoke }: RowProps) {
+  const einziehen = useRecht("zahlungen");
   const pdfLabel = m.file ? "Anderes PDF hinterlegen" : "PDF hinterlegen";
   return (
     <div className="history-row stack" style={{ alignItems: "stretch", gap: 4 }}>
@@ -236,16 +239,18 @@ function MandateRow({ mandate: m, busy, onFile, onRevoke }: RowProps) {
         ) : (
           <span className="small muted">Noch kein PDF</span>
         )}
-        <UploadButton
-          className="btn btn-sm"
-          accept="application/pdf,.pdf"
-          disabled={busy}
-          inputLabel={`${pdfLabel}: ${m.reference}`}
-          onFiles={([file]) => file && onFile(file)}
-        >
-          {pdfLabel}
-        </UploadButton>
-        {!m.revocation && (
+        {einziehen && (
+          <UploadButton
+            className="btn btn-sm"
+            accept="application/pdf,.pdf"
+            disabled={busy}
+            inputLabel={`${pdfLabel}: ${m.reference}`}
+            onFiles={([file]) => file && onFile(file)}
+          >
+            {pdfLabel}
+          </UploadButton>
+        )}
+        {einziehen && !m.revocation && (
           <button type="button" className="btn btn-sm" disabled={busy} onClick={onRevoke}>
             Widerrufen
           </button>

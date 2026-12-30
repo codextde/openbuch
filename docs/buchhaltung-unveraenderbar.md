@@ -58,6 +58,8 @@ Jede Änderung an den wichtigen Daten steht im Änderungsprotokoll, mit Zeitpunk
 
 Dateien und verschlüsselte Inhalte stehen dort nicht, bei Dateien meist ihr Hash.
 
+Ansehen, filtern und als CSV herunterladen: [Änderungsprotokoll und Anmeldungen](aenderungsprotokoll.md).
+
 ### Programmversionen
 
 Haben hält außerdem fest, welche Version von Haben und PostgreSQL wann im Einsatz war. So bleibt nachvollziehbar, welche Programmlogik zu einem Buchungszeitpunkt aktiv war (GoBD, [BMF-Schreiben vom 28.11.2019](https://www.lfst.bayern.de/fileadmin/RESSOURCEN/INFORMATIONEN/Steuerinfos/Weitere_Themen/Aussenpruefung/2019-11-28-GoBD-1.pdf), Rz. 150 und 154).

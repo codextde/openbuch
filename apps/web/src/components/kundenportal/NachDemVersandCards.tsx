@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { RechtLink } from "../../openbuch/rechte/use-recht.tsx";
 import { QuoteReminderCard } from "../QuoteReminderCard.tsx";
 
 /** Weg aus den Einstellungen zu den Rechnungen auf die eigene Seite des Kundenportals */
@@ -10,12 +10,12 @@ function KundenportalLinkCard() {
         Kunden sehen Belege über einen Link, nehmen Angebote online an und bezahlen Rechnungen.
       </p>
       <div className="actions">
-        <Link className="btn" to="/einstellungen/kundenportal">
+        <RechtLink className="btn" to="/einstellungen/kundenportal">
           Kundenportal einrichten
-        </Link>
-        <Link className="btn" to="/einstellungen/online-zahlung">
+        </RechtLink>
+        <RechtLink className="btn" to="/einstellungen/online-zahlung">
           Online bezahlen einrichten
-        </Link>
+        </RechtLink>
       </div>
     </section>
   );

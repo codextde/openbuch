@@ -7,6 +7,7 @@ import { runTwoFactor, twoFactorRequest, type TwoFactorRequest } from "./auth-tr
 import { withActor } from "./db/actor.ts";
 import { schema } from "./db/index.ts";
 import { env } from "./env.ts";
+import { vertraueAufWunsch, vertrauenBeenden } from "./vertrauter-browser.ts";
 
 const forbidden = () => new APIError("FORBIDDEN", { message: "Dieser Weg zur Zwei-Faktor-Anmeldung ist nicht freigegeben." });
 
@@ -28,6 +29,7 @@ export async function prepareTwoFactor(ctx: GenericEndpointContext): Promise<voi
   const [user] = await state.tx.select().from(schema.user).where(eq(schema.user.id, userId)).for("update");
   if (!user || user.lockedAt || !user.role) throw new APIError("UNAUTHORIZED", { message: "Dieser Zugang ist gesperrt." });
   state.userId = user.id;
+  state.anmeldung = !current;
   state.wasEnabled = user.twoFactorEnabled;
   await state.tx.execute(sql`select set_config('haben.actor', ${user.id}, true)`);
   if (ctx.path !== "/two-factor/verify-totp" || typeof ctx.body?.code !== "string") return;
@@ -41,7 +43,7 @@ export async function prepareTwoFactor(ctx: GenericEndpointContext): Promise<voi
   }
 }
 
-async function completeTwoFactor(state: TwoFactorRequest, response: Response): Promise<Response> {
+async function completeTwoFactor(state: TwoFactorRequest, request: Request, response: Response): Promise<Response> {
   response.headers.set("cache-control", "no-store");
   if (!response.ok || !state.userId) return response;
   const { tx, userId } = state;
@@ -52,9 +54,13 @@ async function completeTwoFactor(state: TwoFactorRequest, response: Response): P
       .set({ usedTotpHashes: [...(state.usedTotpHashes ?? []), { hash: state.totpHash, at: Date.now() }] })
       .where(eq(schema.twoFactor.userId, userId));
   }
-  if (user?.twoFactorEnabled === state.wasEnabled) return response;
+  if (user?.twoFactorEnabled === state.wasEnabled) {
+    if (state.anmeldung && user?.twoFactorEnabled) await vertraueAufWunsch(tx, userId, request, response);
+    return response;
+  }
   // Auch Sitzungen von vor der Aktivierung und die Ersatzsitzung des Plugins entwerten. Neue Anmeldung erforderlich.
   await tx.delete(schema.session).where(eq(schema.session.userId, userId));
+  await vertrauenBeenden(tx, userId);
   return Response.json({ status: true, signInAgain: true }, { headers: { "cache-control": "no-store" } });
 }
 
@@ -71,7 +77,7 @@ export async function twoFactorAuthRequest(authentication: ReturnType<typeof aut
         response = Response.json(error.body, { status: error.statusCode });
       }
       if (response.status >= 500) throw new Error("TWO_FACTOR_FAILED");
-      return completeTwoFactor(state, response);
+      return completeTwoFactor(state, request, response);
     });
   });
 }

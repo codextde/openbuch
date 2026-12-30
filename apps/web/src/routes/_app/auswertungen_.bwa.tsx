@@ -28,6 +28,7 @@ import { getBwa, getBwaKonten, getBwaWarum, getBwaZeile } from "../../server/fun
 import styles from "../../styles/auswertungen.css?url";
 import { ZeileDetails } from "./-bwa-vorgang.tsx";
 import { FreierZeitraum } from "../../components/FreierZeitraum.tsx";
+import { InAustauschLegen } from "../../openbuch/austausch/InAustauschLegen.tsx";
 
 /*
  * BWA (#1380): Einnahmen-Ausgaben-BWA (Form 43) nach Zufluss und Abfluss für Einzelunternehmen, Kurzfristige
@@ -267,6 +268,7 @@ function Export({ wahl, leer }: { wahl: BwaWahl; leer: boolean }) {
       <a className="btn" href={bwaExportAdresse("pdf", wahl, leer)} download>
         PDF
       </a>
+      <InAustauschLegen url={bwaExportAdresse("pdf", wahl, leer)} filename="BWA.pdf" text="PDF in den Austausch" />
     </>
   );
 }

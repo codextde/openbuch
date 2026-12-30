@@ -1,4 +1,5 @@
 import { addDays, datumText, monatsname, kalenderjahr } from "@haben/core";
+import { sichtDerAnfrage } from "../../rechte/sicht.ts";
 import {
   alleMeldungen,
   beitragsnachweiseImMonat,
@@ -124,13 +125,15 @@ export async function svFristen(heute: string, bis = addDays(heute, 365)): Promi
   const [d, vermerke] = await Promise.all([listenDaten(), listVermerke()]);
   if (d.mitarbeiter.length === 0 && d.abrechnungen.length === 0) return [];
   const start = startMonat(d, heute);
+  // Wer Fristen sieht, aber keinen Lohn, liest weder den Namen noch den Anlass, etwa Krankengeld
+  const mitNamen = sichtDerAnfrage()("lohn");
   const meldungen = alleMeldungen(d, kalenderjahr(bis))
     .filter((m) => m.frist && m.anlass.slice(0, 7) >= start)
     .map((m) => ({
       id: `sv-${m.gegenstand}`,
       datum: m.frist!,
-      titel: m.titel,
-      detail: `${m.formular.replace("SV-Meldungen › ", "")}; im SV-Meldeportal abgeben`,
+      titel: mitNamen ? m.titel : "Meldung zur Sozialversicherung",
+      detail: mitNamen ? `${m.formular.replace("SV-Meldungen › ", "")}; im SV-Meldeportal abgeben` : "Im SV-Meldeportal abgeben",
       erledigt: erledigt(vermerkStand(vermerke, m.gegenstand, werteVon(m), d.verzichte)),
       link: link(kalenderjahr(m.anlass), Number(m.anlass.slice(5, 7))),
     }));

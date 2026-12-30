@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { KeineZahlung, ZahlungZeilen } from "../../../components/Zahlungen.tsx";
+import { useRecht } from "../../../openbuch/rechte/use-recht.tsx";
 import { SpaetereZahlungen, ZahlungErfassen } from "./-beleg-zahlung-erfassen.tsx";
 import { ZahlungsangabenZeile } from "./-beleg-zahlungsangaben.tsx";
 import type { Detail } from "./-beleg-vorschau.tsx";
@@ -24,6 +25,7 @@ export function BelegZahlungen({
   zahlungVonHand: boolean;
   data: Detail;
 }) {
+  const bucht = useRecht("buchen");
   if (!payments) return null;
   const weg = data.zahlungsweg;
   return (
@@ -32,10 +34,10 @@ export function BelegZahlungen({
       {payments.length === 0 && !weg?.spaeter.length && <KeineZahlung rolle={rolle} ausgeglichen={ausgeglichen} />}
       <ZahlungZeilen zahlungen={payments} rolle={rolle} />
       {weg && <SpaetereZahlungen spaeter={weg.spaeter} rolle={rolle} />}
-      {weg && !ausgeglichen && <ZahlungsangabenZeile documentId={documentId} weg={weg} inhaber={rolle === "inhaber"} />}
-      {(zahlungVonHand || (weg?.erfassen && rolle === "inhaber")) && (
+      {weg && !ausgeglichen && <ZahlungsangabenZeile documentId={documentId} weg={weg} inhaber={bucht} />}
+      {(zahlungVonHand || (weg?.erfassen && bucht)) && (
         <div className="actions">
-          {weg?.erfassen && rolle === "inhaber" && <ZahlungErfassen data={data} erfassen={weg.erfassen} />}
+          {weg?.erfassen && bucht && <ZahlungErfassen data={data} erfassen={weg.erfassen} />}
           {zahlungVonHand && (
             <Link className="btn" to="/bank" search={{ beleg: documentId }}>
               Zahlung von Hand eintragen

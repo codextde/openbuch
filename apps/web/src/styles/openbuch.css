@@ -1,7 +1,36 @@
+/* Rückfragen zwischen Firma und Steuerberatung (openbuch/austausch) */
+.rueckfrage { display: flex; flex-direction: column; gap: 12px; padding: 16px 0; border-top: 1px solid var(--line-soft); }
+.rueckfrage:last-child { padding-bottom: 0; }
+.rueckfrage-kopf { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; min-width: 0; }
+.rueckfragen-panel { gap: 8px; padding-top: 12px; border-top: 1px solid var(--line-soft); }
+.rueckfrage-titel { margin: 0; font-size: 16px; }
+.rueckfrage-faden { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.rueckfrage-faden p { margin: 4px 0 0; white-space: pre-line; overflow-wrap: anywhere; max-width: 72ch; }
+/* Dateien im Austausch (openbuch/austausch/DateienCard.tsx) */
+.austausch-dateien.dragging { border-color: var(--accent); }
+.austausch-datei { display: flex; flex: 1 1 0; flex-direction: column; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.austausch-ordner { margin: 8px 0 0; font-size: 14px; color: var(--muted); }
+/* Rechte je Bereich (openbuch/rechte/RechteFelder.tsx): Name und Bedeutung links, die Wahl rechts in einer Spalte */
+.rechte-liste { gap: 0; }
+.rechte-zeile { display: flex; justify-content: space-between; align-items: center; gap: 4px 16px; min-height: 52px; padding: 8px 0; border-top: 1px solid var(--line-soft); }
+.rechte-liste > legend + .rechte-zeile { border-top: 0; }
+.rechte-zeile > div:first-child { display: flex; flex-direction: column; min-width: 0; }
+.rechte-zeile label { font-size: 14px; font-weight: 500; color: var(--ink); }
+.rechte-zeile > .select { flex: 0 0 152px; }
+@media (max-width: 480px) { .rechte-zeile > .select { flex-basis: 128px; } }
+.rechte-ohne > .select-button { color: var(--muted); }
 .openbuch-zeichen { width: 78%; height: 78%; display: block; color: #fff; }
 .openbuch-herkunft { margin: 4px 12px 0; font-size: 12px; line-height: 1.5; color: var(--nav-ink); }
 .openbuch-herkunft a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .openbuch-herkunft a:hover { color: var(--nav-ink-strong, #fff); }
+/* Passwortfeld mit Knopf zum Zeigen der Eingabe (openbuch/zugang/PasswortEingabe.tsx) */
+.passwort-eingabe { position: relative; display: block; }
+.passwort-eingabe > input { width: 100%; padding-right: calc(var(--control-h) + 4px); }
+.passwort-eingabe > .btn { position: absolute; inset: 4px 4px 4px auto; width: auto; height: auto; min-height: 0; aspect-ratio: 1; border-radius: var(--small-radius); color: var(--muted); }
+/* Änderungsprotokoll (openbuch/protokoll): Zeitpunkt in einer Zeile, lange Werte brechen um */
+.protokoll-tabelle td:first-child { white-space: nowrap; }
+.protokoll-tabelle td, .protokoll-vergleich td { overflow-wrap: anywhere; vertical-align: top; }
+.protokoll-vergleich th[scope="row"] { font-weight: 500; text-align: left; vertical-align: top; }
 
 /* Suche und „Beträge ausblenden“ in einer Zeile, eingeklappt untereinander; am Handy stehen beide neben dem Menüknopf */
 .nav-werkzeuge { display: flex; gap: 4px; margin-bottom: 4px; }

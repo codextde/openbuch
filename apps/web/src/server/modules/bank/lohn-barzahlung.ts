@@ -82,7 +82,8 @@ export function zahleLohnBar(actor: string, input: z.input<typeof lohnBarSchema>
       kind: "lohn",
       date,
       amount: -betrag,
-      text: `Lohn ${monatsname(abrechnung.jahr, abrechnung.monat)} ${abrechnung.name}`,
+      // Ohne Namen: Das Kassenbuch sieht auch, wer das Recht „Lohn“ nicht hat; Person und Nummer stehen an der Abrechnung
+      text: `Lohn ${monatsname(abrechnung.jahr, abrechnung.monat)}`,
     });
     await assertNeverNegative(tx, date, 0);
     await tx.insert(tabelle).values({ payslipId, cashEntryId: zeile.id });
@@ -94,13 +95,13 @@ export function zahleLohnBar(actor: string, input: z.input<typeof lohnBarSchema>
 async function auszuzahlen(tx: Tx, payslipId: string) {
   const p = schema.payslips;
   const [zeile] = await tx
-    .select({ jahr: p.year, monat: p.month, betrag: p.auszahlung, lockedAt: p.lockedAt, mitarbeiter: p.mitarbeiter })
+    .select({ jahr: p.year, monat: p.month, betrag: p.auszahlung, lockedAt: p.lockedAt })
     .from(p)
     .leftJoin(schema.payslipCancellations, eq(schema.payslipCancellations.payslipId, p.id))
     .where(and(eq(p.id, payslipId), isNull(schema.payslipCancellations.id)))
     .for("update", { of: p });
   if (!zeile?.lockedAt || zeile.betrag <= 0) throw new CashError("Zu dieser Abrechnung ist nichts auszuzahlen.");
-  return { ...zeile, name: `${zeile.mitarbeiter.vorname} ${zeile.mitarbeiter.nachname}` };
+  return zeile;
 }
 
 /** Quittung zur Barzahlung als PDF, bei jedem Abruf neu erstellt; null ohne gültige Barzahlung */

@@ -7,7 +7,10 @@ import { ReadOnlyError, runReadOnly } from "./db/actor.ts";
 import { clientError, reportInternalError, userClientError } from "./errors.ts";
 import { withLogComponent } from "./log-kontext.ts";
 import { NICHT_ANGEMELDET } from "../lib/anmeldestatus.ts";
-import { darf, sessionUser, type Zugriff } from "./rollen.ts";
+import { RECHT_FEHLT } from "../openbuch/rechte/freigabe.ts";
+import { fuerFunktion } from "./rechte/konto.ts";
+import { mitSicht, sichtVon } from "./rechte/sicht.ts";
+import { sessionUser, type Zugriff } from "./rollen.ts";
 import { ssoSitzungAbgelaufen } from "./sso-policy.ts";
 
 class UnauthorizedError extends Error {}
@@ -27,7 +30,8 @@ function toClientError(error: unknown): unknown {
   if (error instanceof ForbiddenError || error instanceof ReadOnlyError) {
     setResponseStatus(403);
     return clientError(
-      nurLeseHinweis() ?? (error.message === VERKAUF_GESPERRT ? VERKAUF_GESPERRT : "Das darf nur der Inhaber. Die Steuerberatung hat nur Lesezugriff."),
+      nurLeseHinweis() ??
+        ([VERKAUF_GESPERRT, RECHT_FEHLT].includes(error.message) ? error.message : "Das darf nur der Inhaber. Die Steuerberatung hat nur Lesezugriff."),
     );
   }
   const fachfehler = userClientError(error);
@@ -40,22 +44,23 @@ function toClientError(error: unknown): unknown {
  * mit Audit-Akteur wird dann abgelehnt, auch wenn eine lesende Funktion aus Versehen etwas schreibt.
  */
 function withAccess(zugriff: Zugriff) {
-  return createMiddleware({ type: "function" }).server(({ next, method }) =>
+  return createMiddleware({ type: "function" }).server(({ next, method, serverFnMeta }) =>
     // Jede Logzeile der Server Function trägt den Bereich server (log-kontext.ts), auch die eines unerwarteten Fehlers
     withLogComponent("server", async () => {
       try {
         const headers = getRequestHeaders();
-        const user = await sessionUser(headers);
-        if (!user) {
+        const angemeldet = await sessionUser(headers);
+        if (!angemeldet) {
           if (ssoSitzungAbgelaufen(headers, false)) setResponseHeader(SSO_VORAB_HEADER, SSO_VORAB_VALUE);
           throw new UnauthorizedError();
         }
-        if (!darf(user.role, zugriff)) throw new ForbiddenError(user.role === "vertrieb" ? VERKAUF_GESPERRT : undefined);
+        const user = fuerFunktion(angemeldet, zugriff, serverFnMeta, method);
+        if (!user) throw new ForbiddenError({ vertrieb: VERKAUF_GESPERRT, mitarbeiter: RECHT_FEHLT }[angemeldet.role as string]);
         // Vor dem Handler stoppen, auch wenn er nur eine Mail verschickt oder eine Datei speichert.
         const gesperrt = nurLeseHinweis() !== null;
         if (gesperrt && method !== "GET") throw new ReadOnlyError();
-        const run = () => next({ context: { user } });
-        return await (user.role !== "steuerberatung" && !gesperrt ? run() : runReadOnly(run));
+        const run = () => mitSicht(sichtVon(user), () => next({ context: { user } }));
+        return await (!user.nurLesen && !gesperrt ? run() : runReadOnly(run));
       } catch (error) {
         throw toClientError(error);
       }

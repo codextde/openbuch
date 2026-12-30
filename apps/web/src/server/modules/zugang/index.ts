@@ -18,5 +18,6 @@ export {
 export { requireFreshForOwner, requireLocalManagement, ZugangError } from "./verwaltung.ts";
 export { allowPasswordLogin, listAccounts, listSsoAccounts, lockAccount, recentLogins, removeAccount, unlockAccount } from "./zugaenge.ts";
 export { createPasswordLink, openPasswordLinks, PASSWORT_LINK_GUELTIG_STUNDEN, revokePasswordLink } from "./passwort-links.ts";
+export { aendereRechte, rechteInputSchema, rechteSchema, rechteUebersicht } from "./rechte.ts";
 export { changesSince, changesSinceLastVisit, type Aenderungen } from "./aenderungen.ts";
 export { loadOverviewCards, overviewCardsSchema, saveEntwicklungAnsicht, saveOverviewCards } from "./uebersicht-karten.ts";

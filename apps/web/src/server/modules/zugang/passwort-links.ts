@@ -23,15 +23,19 @@ const offen = and(isNull(schema.passwordResetLinks.redeemedAt), isNull(schema.pa
 export async function createPasswordLink(actor: string, userId: string, now = new Date()) {
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date(now.getTime() + PASSWORT_LINK_GUELTIG_STUNDEN * 3_600_000);
-  await withManagement(actor, async (tx) => {
-    const { locked } = await lockInvitedAccount(tx, userId, "Das Passwort eines Inhabers lässt sich so nicht neu setzen.");
-    if (locked) throw new ZugangError("Gib den Zugang zuerst frei; ein gesperrter Zugang meldet sich nicht an.");
-    await tx
-      .update(schema.passwordResetLinks)
-      .set({ revokedAt: sql`now()` })
-      .where(and(eq(schema.passwordResetLinks.userId, userId), offen));
-    await tx.insert(schema.passwordResetLinks).values({ tokenHash: invitationHash(token), userId, createdBy: actor, expiresAt });
-  });
+  await withManagement(
+    actor,
+    async (tx) => {
+      const { locked } = await lockInvitedAccount(tx, userId, "Das Passwort eines Inhabers lässt sich so nicht neu setzen.");
+      if (locked) throw new ZugangError("Gib den Zugang zuerst frei; ein gesperrter Zugang meldet sich nicht an.");
+      await tx
+        .update(schema.passwordResetLinks)
+        .set({ revokedAt: sql`now()` })
+        .where(and(eq(schema.passwordResetLinks.userId, userId), offen));
+      await tx.insert(schema.passwordResetLinks).values({ tokenHash: invitationHash(token), userId, createdBy: actor, expiresAt });
+    },
+    { konto: userId },
+  );
   return { token, expiresAt };
 }
 
@@ -40,14 +44,18 @@ export async function createPasswordLink(actor: string, userId: string, now = ne
  * Erzeugen und Einlösen: Läuft das Einlösen gerade, wartet das Zurückziehen und findet den Link danach eingelöst.
  */
 export async function revokePasswordLink(actor: string, userId: string): Promise<void> {
-  const rows = await withManagement(actor, async (tx) => {
-    await lockInvitedAccount(tx, userId, "Inhaber haben keinen Link für ein neues Passwort.");
-    return tx
-      .update(schema.passwordResetLinks)
-      .set({ revokedAt: sql`now()` })
-      .where(and(eq(schema.passwordResetLinks.userId, userId), offen))
-      .returning({ id: schema.passwordResetLinks.id });
-  });
+  const rows = await withManagement(
+    actor,
+    async (tx) => {
+      await lockInvitedAccount(tx, userId, "Inhaber haben keinen Link für ein neues Passwort.");
+      return tx
+        .update(schema.passwordResetLinks)
+        .set({ revokedAt: sql`now()` })
+        .where(and(eq(schema.passwordResetLinks.userId, userId), offen))
+        .returning({ id: schema.passwordResetLinks.id });
+    },
+    { konto: userId },
+  );
   if (rows.length === 0) throw new ZugangError("Der Link ist schon eingelöst oder zurückgezogen.");
 }
 
