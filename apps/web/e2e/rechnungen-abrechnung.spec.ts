@@ -429,7 +429,7 @@ test("Anhänge an der Rechnung: PDF hochladen, entfernen, festschreiben und beim
   // Nachreichen im Dialog „Per E-Mail“: versehentliche Datei vor dem Senden wieder entfernen, andere mit versenden
   await page.getByRole("region", { name: "Per E-Mail" }).getByRole("button", { name: "Rechnung senden" }).click();
   const drittes = page.getByRole("form", { name: "Rechnung per E-Mail senden" });
-  await drittes.getByLabel("Weitere PDF-Anhänge für den Versand auswählen").setInputFiles([
+  await drittes.getByLabel("Weitere Anhänge für den Versand auswählen").setInputFiles([
     { name: "versehen.pdf", mimeType: "application/pdf", buffer: attachmentPdf("Versehen") },
     { name: "abnahme-neu.pdf", mimeType: "application/pdf", buffer: attachmentPdf("Abnahme neu") },
   ]);
