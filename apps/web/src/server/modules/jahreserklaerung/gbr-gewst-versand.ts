@@ -6,12 +6,11 @@ import { UserError } from "../../errors.ts";
 import { SPERRE, uebermitteln } from "../elster/index.ts";
 import { loadCompany, missingAnnualFields } from "../stammdaten/index.ts";
 import { type GesendeteErklaerung, jahreserklaerungAbgabe, submissions } from "./abgaben.ts";
-import { euerYear } from "./annual.ts";
 import { companyDataIssues, yearIssues } from "./erklaerung-hinweise.ts";
 import { gewstAufwand, jahresangaben } from "./erklaerung-xml.ts";
-import { euerIssues } from "./euer-hinweise.ts";
 import { gbrGewerbesteuerJahr } from "./gbr-gewerbesteuer.ts";
 import { gewstStand, werteblatt } from "./gbr-gewst-abgabe.ts";
+import { gewstGewinn } from "./openbuch/gewst-versand.ts";
 
 // Die Zahlen des Werteblatts kommen ausschließlich aus der Buchhaltung. Die Angaben zum Hauptvordruck
 // ergänzt die Person vor der Abgabe. Eine pauschale Kürzung darf nie still zur Grundsteuer werden.
@@ -36,7 +35,7 @@ async function datenFuerVersand(year: number, today: string, angaben: Versand) {
   const firma = await loadCompany();
   if (!isPersonengesellschaft(firma.rechtsform) || firma.einkunftsart !== "gewerbe")
     throw new UserError("Die Erklärung gibt es hier nur für eine gewerbliche GbR.");
-  const [euer, bisher] = await Promise.all([euerYear(year), submissions(year)]);
+  const [euer, bisher] = await Promise.all([gewstGewinn(year, firma), submissions(year)]);
   const abgaben = bisher.filter((h) => h.ok && (h.kind === "send" || h.kind === "vermerk"));
   if (abgaben.some((h) => h.form === "gewst")) throw new UserError("Die Gewerbesteuererklärung ist schon abgegeben. Eine Berichtigung geht über Mein ELSTER.");
   const vermerk = abgaben.find((h) => h.form === "euer" && h.kind === "vermerk");
@@ -49,7 +48,7 @@ async function datenFuerVersand(year: number, today: string, angaben: Versand) {
     ...yearIssues(year, today),
     ...companyDataIssues(firma, missingAnnualFields(firma)),
     // § 25 Abs. 1 Nr. 6 GewStDV: Ein festgestellter Gewerbeverlust löst auch ohne laufende Einnahmen die Erklärungspflicht aus.
-    ...euerIssues(euer, { vermerkt: Boolean(vermerk), gewstMitWerten: blatt.sonderergebnis !== 0 || blatt.verlustVorjahr > 0 }),
+    ...euer.hinweise({ vermerkt: Boolean(vermerk), gewstMitWerten: blatt.sonderergebnis !== 0 || blatt.verlustVorjahr > 0 }),
   ].filter((i) => i.tone === "fehler");
   if (fehler.length) throw new UserError(fehler.map((i) => i.text).join(" "));
   if (angaben.stand !== gewstStand(year, firma, blatt))

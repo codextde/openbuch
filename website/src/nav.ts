@@ -736,6 +736,7 @@ export const nav: Nav = [
       ["personengesellschaft", "OHG, KG, GmbH & Co. KG, PartG"],
       ["personengesellschaft-kapital", "Gesellschafter: Kapitalkonten"],
       ["personengesellschaft-gewinn", "Gesellschafter: Gewinnverteilung"],
+      ["personengesellschaft-steuern", "Gesellschafter: Steuern"],
       {
         label: "GmbH und UG",
         collapsed: true,

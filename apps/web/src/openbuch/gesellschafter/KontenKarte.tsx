@@ -1,14 +1,11 @@
-import { type Cents, formatEuro, GESELLSCHAFTER_ROLLEN, type GesellschafterRolle, KAPITALKONTEN } from "@haben/core";
+import { type Cents, EIGENKAPITAL_STELLEN, formatEuro, GESELLSCHAFTER_ROLLEN, KAPITAL_STELLEN, stellenName } from "@haben/core";
 import { ScrollTable } from "../../components/ScrollTable.tsx";
 import type { getKapitalkonten } from "../../server/functions/gesellschafter-kapital.ts";
 
 export type KapitalDaten = NonNullable<Awaited<ReturnType<typeof getKapitalkonten>>["kapital"]>;
 export type KapitalZeile = KapitalDaten["rows"][number];
-type Konten = KapitalZeile["konten"];
-type Stelle = keyof Konten;
+type Stelle = keyof KapitalZeile["konten"];
 
-const STELLEN: readonly Stelle[] = ["fest", "nichtEingefordert", "variabel", "verlust", "konto3", "darlehen", "ausstehend"];
-const EIGENKAPITAL: readonly Stelle[] = ["fest", "nichtEingefordert", "variabel", "verlust", "konto3"];
 const SPALTEN = [
   ["anfang", "Anfang"],
   ["einlagen", "Einlagen"],
@@ -18,13 +15,6 @@ const SPALTEN = [
   ["ende", "Ende"],
 ] as const;
 
-export function stellenName(stelle: Stelle, rolle: GesellschafterRolle): string {
-  if (stelle === "ausstehend") return "Ausstehende Einlage";
-  if (stelle === "nichtEingefordert") return "Nicht eingeforderte Einlage";
-  if (stelle === "konto3") return "Kapitalkonto III";
-  return KAPITALKONTEN[stelle][rolle];
-}
-
 const Betrag = ({ cent }: { cent: Cents }) => (
   <td className={`num${cent < 0 ? " betrag-negativ" : ""}`}>{cent === 0 ? <span className="muted">–</span> : formatEuro(cent)}</td>
 );
@@ -32,10 +22,10 @@ const Betrag = ({ cent }: { cent: Cents }) => (
 /** Kontenentwicklung eines Gesellschafters: Eigenkapital zuerst, darunter was ihm die Gesellschaft schuldet oder er ihr */
 export function KontenKarte({ zeile, zeigeRolle, children }: { zeile: KapitalZeile; zeigeRolle: boolean; children?: React.ReactNode }) {
   const { gesellschafter: g, konten } = zeile;
-  const da = STELLEN.filter((s) => konten[s]);
-  const summe = (feld: (typeof SPALTEN)[number][0]) => EIGENKAPITAL.reduce((s, stelle) => s + (konten[stelle]?.[feld] ?? 0), 0);
-  const eigen = da.filter((s) => EIGENKAPITAL.includes(s));
-  const weitere = da.filter((s) => !EIGENKAPITAL.includes(s));
+  const da = KAPITAL_STELLEN.filter((s) => konten[s]);
+  const summe = (feld: (typeof SPALTEN)[number][0]) => EIGENKAPITAL_STELLEN.reduce((s, stelle) => s + (konten[stelle]?.[feld] ?? 0), 0);
+  const eigen = da.filter((s) => EIGENKAPITAL_STELLEN.includes(s));
+  const weitere = da.filter((s) => !EIGENKAPITAL_STELLEN.includes(s));
   const id = `kapital-${g.number}`;
   const reihe = (s: Stelle) => (
     <tr key={s}>

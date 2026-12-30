@@ -1,4 +1,4 @@
-import { type Cents, formatEuro, parseEuro } from "@haben/core";
+import { type Cents, formatEuro, parseEuro, stellenName } from "@haben/core";
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, useState } from "react";
 import { FormDialog } from "../../components/FormDialog.tsx";
@@ -7,7 +7,7 @@ import { ScrollTable } from "../../components/ScrollTable.tsx";
 import { useAction } from "../../lib/use-action.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
 import { verteileKapitalFn } from "../../server/functions/gesellschafter-kapital.ts";
-import { type KapitalZeile, stellenName } from "./KontenKarte.tsx";
+import type { KapitalZeile } from "./KontenKarte.tsx";
 
 const STELLEN = ["fest", "variabel", "darlehen"] as const;
 type Schluessel = `${number}:${(typeof STELLEN)[number]}`;

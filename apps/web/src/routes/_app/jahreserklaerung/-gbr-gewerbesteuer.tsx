@@ -38,12 +38,20 @@ export function GbrGewerbesteuer({ data, daten }: { data: Data; daten: Daten }) 
         Gewerbesteuer {year}
       </h2>
       <p className="small muted" style={{ margin: 0, maxWidth: 760 }}>
-        Gewinn laut Anlage EÜR und Sonderergebnis der Gesellschafter, Hinzurechnung nach § 8 Nr. 1 GewStG aus den Ausgaben der EÜR und den Zinsen im
-        Sonderbetrieb, Kürzungen und Gewerbeverlust wie eingetragen, Freibetrag 24.500 € für Personengesellschaften. Zinsen und Miete, die die GbR einem
-        Gesellschafter zahlt, zählen nicht dazu, wenn du sie im Sonderbetrieb als Sondervergütung erfasst hast.
+        {data.gewinnermittlung === "bilanz"
+          ? "Steuerlicher Gewinn laut Bilanz und Sonderergebnis der Gesellschafter, Hinzurechnung nach § 8 Nr. 1 GewStG aus den Salden der Konten und den Zinsen im Sonderbetrieb, Kürzungen und Gewerbeverlust wie eingetragen, Freibetrag 24.500 € für Personengesellschaften. Vergütungen an Gesellschafter stehen im Sonderergebnis und zählen nicht noch einmal zur Hinzurechnung."
+          : "Gewinn laut Anlage EÜR und Sonderergebnis der Gesellschafter, Hinzurechnung nach § 8 Nr. 1 GewStG aus den Ausgaben der EÜR und den Zinsen im Sonderbetrieb, Kürzungen und Gewerbeverlust wie eingetragen, Freibetrag 24.500 € für Personengesellschaften. Zinsen und Miete, die die Gesellschaft einem Gesellschafter zahlt, zählen nicht dazu, wenn du sie im Sonderbetrieb als Sondervergütung erfasst hast."}
       </p>
       {inhaber && eingabe}
-      {daten.steuer && <Werteblatt vorschlag={!daten.gespeichert} year={year} s={daten.steuer} hebesatz={daten.angaben?.hebesatz} />}
+      {daten.steuer && (
+        <Werteblatt
+          gewinnLaut={data.gewinnermittlung === "bilanz" ? "Steuerlicher Gewinn laut Bilanz" : undefined}
+          vorschlag={!daten.gespeichert}
+          year={year}
+          s={daten.steuer}
+          hebesatz={daten.angaben?.hebesatz}
+        />
+      )}
       {inhaber && daten.steuer && (
         <div className="actions">
           <button

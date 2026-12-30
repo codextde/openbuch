@@ -5,7 +5,7 @@ import { gbrPartnerDerBuchung, gleicheTeileFestschreiben, loadCompany } from "..
 import { type GbrSpecialItem, listGbrSpecialItems } from "./gbr-sonderbetrieb.ts";
 import { feststellungsjahr } from "./openbuch/feststellungsjahr.ts";
 import { journalverguetungen, mitPerson } from "./openbuch/sonderverguetung.ts";
-import { gesamthandsanteile } from "./openbuch/gewinnverteilung.ts";
+import { bilanzschluessel, gesamthandsanteile } from "./openbuch/gewinnverteilung.ts";
 
 /**
  * Einlagen und Entnahmen je Gesellschafter auf allen Privatkonten (privatSeite), mit nachträglichen Zuordnungen
@@ -43,7 +43,7 @@ async function privateBewegungen(year: number, q: Db | Tx) {
 export async function gbrReport(year: number, gewinn: Cents, q: Db | Tx = db, posten?: readonly GbrSpecialItem[]) {
   const p = schema.gbrPartners;
   const s = schema.gbrShares;
-  const [beteiligte, bewegungen, sonderposten] = await Promise.all([
+  const [gespeichert, bewegungen, sonderposten] = await Promise.all([
     q
       .select({ number: p.id, name: p.name, gewicht: s.weight })
       .from(p)
@@ -52,6 +52,8 @@ export async function gbrReport(year: number, gewinn: Cents, q: Db | Tx = db, po
     privateBewegungen(year, q),
     posten ?? listGbrSpecialItems(year, q),
   ]);
+  const schluessel = await bilanzschluessel(year, q);
+  const beteiligte = gespeichert.map((b) => ({ ...b, gewicht: b.gewicht ?? schluessel.get(b.number) ?? null }));
   const sonder = sonderergebnisse([...sonderposten, ...mitPerson(await journalverguetungen(year, q))]);
   const gewichte = beteiligte.map(({ gewicht }) => gewicht ?? 0);
   const gewichtSumme = gewichte.reduce((summe, gewicht) => summe + gewicht, 0);

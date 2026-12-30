@@ -112,6 +112,7 @@ const PAGES = [
   "/gesellschafter",
   "/gesellschafter/kapital",
   "/gesellschafter/verteilung",
+  "/gesellschafter/steuern",
   `/lohn/bescheinigung/${YEAR}`,
   "/lohn",
   "/lohn/mitarbeiter/neu",

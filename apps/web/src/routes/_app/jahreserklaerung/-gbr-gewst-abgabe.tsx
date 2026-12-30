@@ -52,8 +52,10 @@ function Abgabe({ data, daten, ungespeichert }: AbgabeProps) {
   );
 }
 
-function SendenOderPortal({ data, daten: { stand, steuer, jahre } }: Pick<AbgabeProps, "data" | "daten">) {
+function SendenOderPortal({ data, daten: { stand, steuer, jahre, sendbar } }: Pick<AbgabeProps, "data" | "daten">) {
   if (!stand || !steuer) return null;
+  if (!sendbar)
+    return <p className="small">Gib die Erklärung in Mein ELSTER ab und übernimm die Beträge aus dem Werteblatt. OpenBuch sendet sie nur für die GbR.</p>;
   if (jahre.some((j) => j === data.year) && (!steuer.kuerzungen || data.year === 2025)) return <Senden key={stand} data={data} stand={stand} steuer={steuer} />;
   return (
     <p className="small">

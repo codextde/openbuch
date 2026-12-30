@@ -30,7 +30,7 @@ Sind beim Vermerk weniger als zwei Gesellschafter erfasst, hält er keine Festst
 
 ### Grenzen
 
-Haben bildet einen gemeinsamen Schlüssel für Gewinn und Verlust je Kalenderjahr ab. Den [Sonderbetrieb](gbr-sonderbetrieb.md) erfasst du je Gesellschafter. Vorabgewinne bildet Haben nicht ab ([Vorabgewinn](gbr-sonderbetrieb.md#vorabgewinn)).
+Der Schlüssel gilt je Kalenderjahr für Gewinn und Verlust. Den [Sonderbetrieb](gbr-sonderbetrieb.md) erfasst du je Gesellschafter. Zinsen und feste Beträge vor der Verteilung stehen unter [Gewinn verteilen](personengesellschaft-gewinn.md).
 
 Sonderbetriebsvermögen und Ergänzungsrechnungen erfasst du außerhalb von Haben. Die EÜR setzt voraus, dass die GbR nicht zur Buchführung verpflichtet ist ([§ 4 Abs. 3 EStG](https://www.gesetze-im-internet.de/estg/__4.html), [§ 141 AO](https://www.gesetze-im-internet.de/ao_1977/__141.html)); das prüft Haben nicht.
 

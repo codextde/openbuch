@@ -60,7 +60,7 @@ export function artAusWahl(wahl: string): { kind: SonderbetriebArt; subkind: Son
 }
 
 /** Sonderbetrieb je Gesellschafter (#2541): Sondervergütungen, Sonderbetriebseinnahmen und -ausgaben, nicht im Journal */
-export function Sonderbetrieb({ report }: { report: Report }) {
+export function Sonderbetrieb({ report, bilanz = false }: { report: Report; bilanz?: boolean }) {
   const namen = new Map(report.rows.map((p) => [p.number, p.name]));
   // Zu, bis man ihn braucht: Sonderbetrieb hat nicht jede GbR, und zu tun ist darin nichts (DESIGN.md, Aufklappen)
   const [offen, setOffen] = useState(false);
@@ -75,7 +75,7 @@ export function Sonderbetrieb({ report }: { report: Report }) {
       onOffen={setOffen}
     >
       <div className="stack">
-        <SonderbetriebHinweis />
+        <SonderbetriebHinweis bilanz={bilanz} />
         {anzahl > 0 && <PostenTabelle posten={report.sonderposten} namen={namen} />}
         {inhaber && report.rows.length > 0 && <PostenForm year={report.year} partners={report.rows} offen={offen} />}
       </div>

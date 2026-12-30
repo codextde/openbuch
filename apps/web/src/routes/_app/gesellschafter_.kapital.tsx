@@ -1,4 +1,4 @@
-import { formatEuro, isKommanditgesellschaft } from "@haben/core";
+import { formatEuro, isKommanditgesellschaft, stellenName } from "@haben/core";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
@@ -7,7 +7,7 @@ import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { formatDate } from "../../lib/format.ts";
 import { tabTitel } from "../../lib/tab-titel.ts";
 import { useAction } from "../../lib/use-action.ts";
-import { type KapitalDaten, KontenKarte, type KapitalZeile, stellenName } from "../../openbuch/gesellschafter/KontenKarte.tsx";
+import { type KapitalDaten, KontenKarte, type KapitalZeile } from "../../openbuch/gesellschafter/KontenKarte.tsx";
 import { GesellschafterKopf } from "../../openbuch/gesellschafter/Kopf.tsx";
 import { OhneBilanz } from "../../openbuch/gesellschafter/OhneBilanz.tsx";
 import { UmbuchenDialog } from "../../openbuch/gesellschafter/UmbuchenDialog.tsx";

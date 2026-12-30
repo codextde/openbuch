@@ -6,6 +6,7 @@ import { z } from "zod";
 import { db, schema } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
 import { gesamthandsgewinn } from "./openbuch/gewerbesteuer-grundlage.ts";
+import { gewstSendbar } from "./openbuch/gewst-versand.ts";
 import { gbrGewerbesteuerJahr } from "./gbr-gewerbesteuer.ts";
 
 // Der Bescheid und die Anteile für die Feststellung gehören nicht zur abgegebenen GewSt 1 A.
@@ -85,6 +86,7 @@ export async function gbrGewstAnsicht(year: number, gewinn: number) {
   if (!jahr) return null;
   const vorher = await abgegebeneGbrGewst(year);
   const blatt = werteblatt(jahr);
-  const stand = blatt && jahr.gespeichert ? gewstStand(year, await loadCompany(), blatt) : null;
-  return { ...jahr, stand, jahre: GEWST_JAHRE, abweichung: gewstWeichtAb(vorher, blatt) };
+  const firma = await loadCompany();
+  const stand = blatt && jahr.gespeichert ? gewstStand(year, firma, blatt) : null;
+  return { ...jahr, stand, sendbar: gewstSendbar(firma.rechtsform), jahre: GEWST_JAHRE, abweichung: gewstWeichtAb(vorher, blatt) };
 }

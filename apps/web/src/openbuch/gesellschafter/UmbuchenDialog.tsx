@@ -1,4 +1,4 @@
-import { formatEuro, parseEuro } from "@haben/core";
+import { formatEuro, parseEuro, stellenName } from "@haben/core";
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, useState } from "react";
 import { DatumFeld } from "../../components/DatumFeld.tsx";
@@ -8,7 +8,7 @@ import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { useAction } from "../../lib/use-action.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
 import { bucheKapitalUmFn } from "../../server/functions/gesellschafter-kapital.ts";
-import { type KapitalZeile, stellenName } from "./KontenKarte.tsx";
+import type { KapitalZeile } from "./KontenKarte.tsx";
 
 const STELLEN = ["fest", "variabel", "verlust", "darlehen", "ausstehend"] as const;
 type Stelle = (typeof STELLEN)[number];

@@ -103,17 +103,23 @@ export function VertragDialog({
           </div>
         </fieldset>
         <div className="form-row cols-2">
-          <Field label="Zinsen auf das Kapital (%)" error={error("zins")} hint="Auf den Stand zu Jahresbeginn. Leer, wenn der Vertrag keine vorsieht.">
+          <Field
+            label="Zinsen auf das Kapital (%)"
+            error={error("zins")}
+            hint={`Auf ${daten.bilanz ? "den Stand" : "die vereinbarte Einlage"} zu Jahresbeginn. Leer, wenn der Vertrag keine vorsieht.`}
+          >
             {(control) => <input {...control} className="num" inputMode="decimal" value={zins} onChange={(e) => setZins(e.target.value)} />}
           </Field>
-          <Field label="Verzinst wird">
-            {(control) => (
-              <select {...control} value={f.zinsBasis} onChange={(e) => setF({ ...f, zinsBasis: e.target.value as "fest" | "gesamt" })}>
-                <option value="fest">das eingezahlte feste Kapital</option>
-                <option value="gesamt">der ganze Kapitalanteil</option>
-              </select>
-            )}
-          </Field>
+          {daten.bilanz && (
+            <Field label="Verzinst wird">
+              {(control) => (
+                <select {...control} value={f.zinsBasis} onChange={(e) => setF({ ...f, zinsBasis: e.target.value as "fest" | "gesamt" })}>
+                  <option value="fest">das eingezahlte feste Kapital</option>
+                  <option value="gesamt">der ganze Kapitalanteil</option>
+                </select>
+              )}
+            </Field>
+          )}
         </div>
         <fieldset className="fieldset-plain stack">
           <legend className="field-label">Feste Beträge vorweg</legend>
@@ -170,14 +176,18 @@ export function VertragDialog({
           <input type="checkbox" checked={!f.nurAusGewinn} onChange={(e) => setF({ ...f, nurAusGewinn: !e.target.checked })} />
           <span>Zinsen und feste Beträge auch dann, wenn der Gewinn nicht reicht</span>
         </label>
-        <div className="form-row cols-2">
-          {konto("gewinnVollhafter", kg ? "Gewinne der persönlich Haftenden auf" : "Gewinne auf", "Darlehenskonto")}
-          {kg && konto("gewinnTeilhafter", "Gewinne der Kommanditisten auf", "Verrechnungskonto")}
-        </div>
-        <label className="check">
-          <input type="checkbox" checked={f.verlustkonto} onChange={(e) => setF({ ...f, verlustkonto: e.target.checked })} />
-          <span>{kg ? "Verluste der persönlich Haftenden" : "Verluste"} auf ein eigenes Verlustkonto statt vom Kapitalanteil</span>
-        </label>
+        {daten.bilanz && (
+          <>
+            <div className="form-row cols-2">
+              {konto("gewinnVollhafter", kg ? "Gewinne der persönlich Haftenden auf" : "Gewinne auf", "Darlehenskonto")}
+              {kg && konto("gewinnTeilhafter", "Gewinne der Kommanditisten auf", "Verrechnungskonto")}
+            </div>
+            <label className="check">
+              <input type="checkbox" checked={f.verlustkonto} onChange={(e) => setF({ ...f, verlustkonto: e.target.checked })} />
+              <span>{kg ? "Verluste der persönlich Haftenden" : "Verluste"} auf ein eigenes Verlustkonto statt vom Kapitalanteil</span>
+            </label>
+          </>
+        )}
         <NoticeBanner notice={notice} />
         <div className="actions">
           <button type="button" className="btn" onClick={onClose} disabled={busy}>

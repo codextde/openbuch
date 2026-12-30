@@ -2,9 +2,9 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { authMiddleware } from "../middleware.ts";
 import {
-  aufwandskonten,
   einlageBuchen,
   einlageBuchenSchema,
+  gesamthandsgewinn,
   gesellschafterSeite,
   kapitalkonten,
   kapitalUmbuchen,
@@ -12,15 +12,13 @@ import {
   kapitalVerteilen,
   kapitalVerteilenSchema,
   offenesAnfangskapital,
-  verguetungBuchen,
-  verguetungBuchenSchema,
   verteilung,
   verteilungBuchen,
+  verteilungOhneBilanz,
   verteilungSchema,
   verteilungSpeichern,
   verteilungZuruecknehmen,
 } from "../modules/jahreserklaerung/index.ts";
-import { gesellschafterListe } from "../modules/stammdaten/index.ts";
 import { accountName } from "../modules/buchhaltung/index.ts";
 import { today } from "../today.ts";
 import { yearSchema } from "./schemas.ts";
@@ -61,7 +59,8 @@ export const getVerteilung = createServerFn({ method: "GET" })
   .validator(jahrWahl)
   .handler(async ({ data }) => {
     const basis = await gesellschafterSeite(data.jahr, true);
-    return { ...basis, verteilung: basis.bilanz ? await verteilung(basis.year) : null, gesellschafter: basis.gesellschaft ? await gesellschafterListe() : [] };
+    if (!basis.gesellschaft) return { ...basis, verteilung: null };
+    return { ...basis, verteilung: basis.bilanz ? await verteilung(basis.year) : await verteilungOhneBilanz(basis.year, await gesamthandsgewinn(basis.year)) };
   });
 
 export const saveVerteilungFn = createServerFn({ method: "POST" })
@@ -78,15 +77,3 @@ export const nimmVerteilungZurueckFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(yearSchema)
   .handler(({ context, data }) => verteilungZuruecknehmen(context.user.id, data));
-
-export const getAufwandskonten = createServerFn({ method: "GET" })
-  .middleware([authMiddleware])
-  .validator(yearSchema)
-  .handler(({ data }) => aufwandskonten(data));
-
-export const bucheVerguetungFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(verguetungBuchenSchema)
-  .handler(async ({ context, data }) => {
-    await verguetungBuchen(context.user.id, data, today());
-  });

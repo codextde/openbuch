@@ -49,6 +49,7 @@ function Verteilung({ data, daten }: { data: Data; daten: VerteilungDaten }) {
   const [dialog, setDialog] = useState<"vertrag" | "zurueck" | null>(null);
   const neuLaden = () => router.invalidate({ sync: true });
   const gewinn = daten.ergebnis >= 0;
+  const titel = daten.bilanz ? (gewinn ? "Jahresüberschuss" : "Jahresfehlbetrag") : gewinn ? "Gewinn laut EÜR" : "Verlust laut EÜR";
   const laeuft = daten.jahr.bis > data.heute;
   const { gebucht } = daten;
   const buche = () =>
@@ -78,7 +79,7 @@ function Verteilung({ data, daten }: { data: Data; daten: VerteilungDaten }) {
       <section className="card stack" aria-labelledby="ergebnis-heading">
         <div className="actions" style={{ justifyContent: "space-between" }}>
           <h2 id="ergebnis-heading" style={{ margin: 0 }}>
-            {gewinn ? "Jahresüberschuss" : "Jahresfehlbetrag"} <span className="amount">{formatEuro(Math.abs(daten.ergebnis))}</span>
+            {titel} <span className="amount">{formatEuro(Math.abs(daten.ergebnis))}</span>
           </h2>
           {!data.abgeschlossen && (
             <button type="button" className="btn" onClick={() => setDialog("vertrag")}>
@@ -88,7 +89,7 @@ function Verteilung({ data, daten }: { data: Data; daten: VerteilungDaten }) {
         </div>
         <Stand daten={daten} abgeschlossen={data.abgeschlossen} laeuft={laeuft} />
         <VerteilungTabelle daten={daten} />
-        {!data.abgeschlossen && (
+        {!data.abgeschlossen && daten.bilanz && (
           <div className="actions">
             {gebucht && (
               <button type="button" className="btn btn-danger" disabled={busy} onClick={() => setDialog("zurueck")}>
@@ -127,6 +128,7 @@ function Verteilung({ data, daten }: { data: Data; daten: VerteilungDaten }) {
 
 function Stand({ daten, abgeschlossen, laeuft }: { daten: VerteilungDaten; abgeschlossen: boolean; laeuft: boolean }) {
   const { gebucht } = daten;
+  if (!daten.bilanz) return <p style={{ margin: 0 }}>Mit der EÜR wird nichts gebucht. Die Anteile gehen so in die Feststellung.</p>;
   if (gebucht && !gebucht.aktuell)
     return (
       <div className="banner banner-warn" role="status">
@@ -153,6 +155,7 @@ const QUELLE: Record<VerteilungDaten["quelle"], string> = {
 function Regeln({ data, daten }: { data: Data; daten: VerteilungDaten }) {
   const { regel, seit } = daten.vertrag;
   const kg = isKommanditgesellschaft(data.rechtsform);
+  const zinsAuf = !daten.bilanz ? "die vereinbarte Einlage" : regel.zinsBasis === "fest" ? "das eingezahlte feste Kapital" : "den ganzen Kapitalanteil";
   const vorweg = regel.zins > 0 || daten.vertrag.vorab.length > 0;
   return (
     <section className="card stack" aria-labelledby="regeln-heading">
@@ -163,8 +166,7 @@ function Regeln({ data, daten }: { data: Data; daten: VerteilungDaten }) {
         <li>{QUELLE[daten.quelle]}</li>
         {regel.zins > 0 && (
           <li>
-            Zuerst {prozentText(regel.zins / 100)} % Zinsen auf {regel.zinsBasis === "fest" ? "das eingezahlte feste Kapital" : "den ganzen Kapitalanteil"} zu
-            Jahresbeginn.
+            Zuerst {prozentText(regel.zins / 100)} % Zinsen auf {zinsAuf} zu Jahresbeginn.
           </li>
         )}
         {vorweg && (
@@ -174,10 +176,12 @@ function Regeln({ data, daten }: { data: Data; daten: VerteilungDaten }) {
               : "Zinsen und feste Beträge gibt es auch ohne ausreichenden Gewinn; den höheren Verlust tragen alle nach Anteil."}
           </li>
         )}
-        <li>
-          Gewinne gehen {kg ? "bei persönlich Haftenden " : ""}auf: {KAPITALKONTEN[regel.gewinnVollhafter].vollhafter}
-          {kg && `, bei Kommanditisten auf: ${KAPITALKONTEN[regel.gewinnTeilhafter].teilhafter}`}.
-        </li>
+        {daten.bilanz && (
+          <li>
+            Gewinne gehen {kg ? "bei persönlich Haftenden " : ""}auf: {KAPITALKONTEN[regel.gewinnVollhafter].vollhafter}
+            {kg && `, bei Kommanditisten auf: ${KAPITALKONTEN[regel.gewinnTeilhafter].teilhafter}`}.
+          </li>
+        )}
         {kg && <li>Verluste eines Kommanditisten stehen auf seinem Verlustausgleichskonto. Spätere Gewinne füllen es zuerst wieder auf (§ 169 Abs. 1 HGB).</li>}
         {seit === null ? (
           <li>Ein Vertrag ist nicht eingetragen, es gilt die gesetzliche Verteilung (§ 120 HGB).</li>

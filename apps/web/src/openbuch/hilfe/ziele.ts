@@ -61,6 +61,7 @@ export const HILFE_JE_SEITE: Readonly<Record<string, string>> = {
   "/gesellschafter": "personengesellschaft#gesellschafter-eintragen",
   "/gesellschafter/kapital": "personengesellschaft-kapital",
   "/gesellschafter/verteilung": "personengesellschaft-gewinn",
+  "/gesellschafter/steuern": "personengesellschaft-steuern",
   "/jahreserklaerung": "jahreserklaerung",
   "/kasse": "kasse",
   "/kasse/tageseinnahme": "kasse-laden#tageseinnahme-eintragen",

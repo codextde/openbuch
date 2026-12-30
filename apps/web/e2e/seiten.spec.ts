@@ -81,6 +81,7 @@ async function routes(page: Page): Promise<[string, string | null][]> {
     ["gesellschafter", "/gesellschafter"],
     ["gesellschafter-kapital", "/gesellschafter/kapital"],
     ["gesellschafter-verteilung", "/gesellschafter/verteilung"],
+    ["gesellschafter-steuern", "/gesellschafter/steuern"],
     ["lohnsteuerbescheinigung", `/lohn/bescheinigung/${YEAR}`],
     ["lohn", "/lohn"],
     ["mitarbeiter-neu", "/lohn/mitarbeiter/neu"],

@@ -8,6 +8,7 @@ import {
   GESELLSCHAFTERKONTEN,
   type GesellschafterRolle,
   type Kapitalkonto,
+  KAPITALKONTEN,
   teilhafterKonto,
   verguetungsart,
   vollhafterPrivatkonto,
@@ -27,6 +28,16 @@ export interface KapitalZuordnung {
   anteil?: true;
   /** Laufende Entnahmen und Einlagen des Jahres */
   privat?: true;
+}
+
+/** Reihenfolge und Namen auf der Seite und in der Übergabe */
+export const KAPITAL_STELLEN: readonly KapitalStelle[] = ["fest", "nichtEingefordert", "variabel", "verlust", "konto3", "darlehen", "ausstehend"];
+
+export function stellenName(stelle: KapitalStelle, rolle: GesellschafterRolle): string {
+  if (stelle === "ausstehend") return "Ausstehende Einlage";
+  if (stelle === "nichtEingefordert") return "Nicht eingeforderte Einlage";
+  if (stelle === "konto3") return "Kapitalkonto III";
+  return KAPITALKONTEN[stelle][rolle];
 }
 
 const ROLLEN = ["vollhafter", "teilhafter"] as const satisfies readonly GesellschafterRolle[];

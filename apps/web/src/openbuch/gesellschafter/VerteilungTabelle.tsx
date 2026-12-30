@@ -36,7 +36,7 @@ export function VerteilungTabelle({ daten }: { daten: VerteilungDaten }) {
           <th scope="col" className="num">
             Ergebnis
           </th>
-          <th scope="col">Konto</th>
+          {daten.bilanz && <th scope="col">Konto</th>}
         </tr>
       </thead>
       <tbody>
@@ -52,7 +52,7 @@ export function VerteilungTabelle({ daten }: { daten: VerteilungDaten }) {
             <td className="num">
               <strong>{formatEuro(r.anteil.gesamt)}</strong>
             </td>
-            <td className="small">{zieleText(r.ziele, r.rolle)}</td>
+            {daten.bilanz && <td className="small">{zieleText(r.ziele, r.rolle)}</td>}
           </tr>
         ))}
       </tbody>
@@ -66,7 +66,7 @@ export function VerteilungTabelle({ daten }: { daten: VerteilungDaten }) {
             </td>
           ))}
           <td className="num">{summe((r) => r.anteil.gesamt)}</td>
-          <td />
+          {daten.bilanz && <td />}
         </tr>
       </tfoot>
     </ScrollTable>

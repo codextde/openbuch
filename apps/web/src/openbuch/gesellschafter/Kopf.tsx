@@ -8,6 +8,7 @@ const REITER = [
   { to: "/gesellschafter", label: "Gesellschafter" },
   { to: "/gesellschafter/kapital", label: "Kapitalkonten" },
   { to: "/gesellschafter/verteilung", label: "Gewinnverteilung" },
+  { to: "/gesellschafter/steuern", label: "Steuern" },
 ] as const;
 
 /** Reiter mit einem Jahr */

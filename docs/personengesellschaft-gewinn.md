@@ -29,7 +29,7 @@ Mit **Verteilung ändern** trägst du ein, was der Gesellschaftsvertrag sagt:
 
 Der Rest geht nach Anteil. Die Summe ist immer genau das Ergebnis. Die Angaben gelten ab dem Jahr weiter, bis du sie in einem späteren änderst.
 
-Eine Vergütung, die schon als Aufwand gebucht ist, gehört nicht hierher, sonst zählte sie doppelt. Mehr dazu unter [Sonderbetrieb](gbr-sonderbetrieb.md).
+Eine Vergütung, die schon als Aufwand gebucht ist, gehört nicht hierher, sonst zählte sie doppelt. Mehr dazu unter [Steuern der Gesellschafter](personengesellschaft-steuern.md#vergütungen-an-gesellschafter).
 
 ## Verluste
 

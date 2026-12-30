@@ -216,7 +216,10 @@ export async function verteilungsbuchungen(year: number, q: Db | Tx = db) {
 }
 
 /** Verteilung eines Jahres mit Bilanz, wie sie gebucht ist oder gebucht würde */
-export async function verteilung(year: number, q: Db | Tx = db): Promise<Verteilung> {
+export const verteilung = async (year: number, q: Db | Tx = db): Promise<Verteilung> => (await verteilungMitKonten(year, q)).verteilt;
+
+/** Dieselbe Verteilung mit den Kapitalkonten, aus denen sie rechnet */
+export async function verteilungMitKonten(year: number, q: Db | Tx = db): Promise<{ verteilt: Verteilung; konten: Kapitalkonten }> {
   const company = await loadCompany(q);
   if (!isPersonengesellschaft(company.rechtsform)) throw new UserError("Eine Ergebnisverteilung gibt es nur in einer Personengesellschaft.");
   const bilanz = gewinnermittlungImJahr(company, year) === "bilanz";
@@ -226,7 +229,7 @@ export async function verteilung(year: number, q: Db | Tx = db): Promise<Verteil
   const gerechnet = await rechne(year, ergebnis, konten, q);
   const buchungen = await verteilungsbuchungen(year, q);
   const gebuchtJe = new Map(konten.rows.map((r) => [r.gesellschafter.number, Object.values(r.konten).reduce((s, k) => s + k.ergebnis, 0)]));
-  return {
+  const verteilt = {
     year,
     ergebnis,
     bilanz,
@@ -240,6 +243,18 @@ export async function verteilung(year: number, q: Db | Tx = db): Promise<Verteil
           }
         : null,
   };
+  return { verteilt, konten };
+}
+
+/** Verteilung des Gewinns laut EÜR; ohne Bilanz gibt es keine Kapitalkonten, gebucht wird nichts */
+export async function verteilungOhneBilanz(year: number, gewinn: Cents, q: Db | Tx = db): Promise<Verteilung> {
+  return { year, ergebnis: gewinn, bilanz: false, ...(await rechne(year, gewinn, null, q)), gebucht: null };
+}
+
+/** Schlüssel eines Jahres mit Bilanz, auch solange die Verteilung noch nicht gebucht ist; mit EÜR leer, dort zählt nur der gespeicherte */
+export async function bilanzschluessel(year: number, q: Db | Tx = db): Promise<ReadonlyMap<number, number>> {
+  if (gewinnermittlungImJahr(await loadCompany(q), year) !== "bilanz") return new Map();
+  return new Map((await verteilung(year, q)).rows.map((r) => [r.number, r.gewicht]));
 }
 
 /**
