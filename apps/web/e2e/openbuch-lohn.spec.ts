@@ -186,7 +186,7 @@ test("Festgeschriebenen Monat korrigieren: alt, neu und Unterschied, dann die Fo
   await ohneAxeVerstoesse(page, [korrektur!], { unten: true });
   await page.getByRole("form", { name: "Entgelt ändern" }).getByLabel("Anderes Entgelt nur für diesen Monat").fill("3.700,00");
   await page.getByRole("form", { name: "Entgelt ändern" }).getByRole("button").click();
-  await expect(page.getByRole("region", { name: /Alt, neu und Unterschied/ }).getByRole("row", { name: /^Brutto/ })).toContainText("+200,00");
+  await expect(page.getByRole("region", { name: "Alt und neu" }).getByRole("row", { name: /^Brutto/ })).toContainText("+200,00");
   await page.getByLabel("Grund der Korrektur").fill("Erhöhung war vereinbart");
   await page.getByRole("checkbox", { name: /gegengeprüft/ }).check();
   await page.getByRole("button", { name: "Korrektur festschreiben" }).click();
