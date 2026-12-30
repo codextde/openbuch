@@ -122,7 +122,7 @@ function echt(secret, headers, body) {
 
 ## Ausgehender Proxy
 
-Setzt du `HTTPS_PROXY`, `HTTP_PROXY` oder `ALL_PROXY` am Container, gehen Webhooks, die Ablage im [Dokumentenarchiv](dokumentenarchiv.md) und die Prüfung [eigener Seiten](eigene-seiten.md) über den Proxy. Er löst den Namen auf; Haben sieht die Adresse dahinter nicht und sperrt dann nur Ziele, die selbst als gesperrte IP-Adresse eingetragen sind.
+Setzt du `HTTPS_PROXY`, `HTTP_PROXY` oder `ALL_PROXY` am Container, gehen Webhooks, die Ablage im [Dokumentenarchiv](dokumentenarchiv.md) und die Prüfung [eigener Seiten](eigene-seiten.md) über den Proxy. Er löst den Namen auf; Haben sieht die Adresse dahinter nicht und sperrt dann nur Ziele, die selbst als gesperrte IP-Adresse eingetragen sind. Webhooks, die ein Token ohne das Recht `webhooks:intern` angelegt hat, sind strenger: Haben löst den Namen selbst auf und gibt dem Proxy nur die geprüfte öffentliche Adresse. Lässt dein Proxy nur Namen zu, gib dem Token dieses Recht.
 
 Welche internen Adressen der Proxy erreichen darf, regelst du dort. Ziele aus `NO_PROXY` prüft und erreicht Haben direkt.
 
