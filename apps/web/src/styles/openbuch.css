@@ -292,3 +292,6 @@
 .erweiterung-verbindung { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; min-height: 44px; }
 .erweiterung-verbindung > span:first-child { flex: 1 1 200px; min-width: 0; font-size: 14px; overflow-wrap: anywhere; }
 .erweiterung-verbindung > .btn { flex: none; }
+
+/* Neben Suche, Beträge ausblenden und Glocke bleibt am schmalen Handy sonst kein Platz für den Namen; vorgelesen wird „Menü“ weiter */
+@media (max-width: 430px) { .nav-toggle { width: 44px; padding: 0; justify-content: center; gap: 0; font-size: 0; } }
