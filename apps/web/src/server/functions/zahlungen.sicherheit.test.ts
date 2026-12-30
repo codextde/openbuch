@@ -54,7 +54,7 @@ describe.skipIf(!testDatabaseUrl)("Bankzugang und Senden mit echten Sitzungen (P
   const liest = <T>(konto: Konto, fn: keyof Funktionen, data?: unknown) => ruft<T>(konto, fn, data, "GET");
   const angemeldetVor = (konto: Konto, minuten: number) =>
     u.sql`update session set created_at = now() - make_interval(mins => ${minuten}) where user_id = ${konto.id}`;
-  const meldungen = async (konto: Konto) => (await liest<{ titel: string }[]>(konto, "getSicherheitsmeldungen")).map((m) => m.titel);
+  const meldungen = async (konto: Konto) => (await liest<{ meldungen: { titel: string }[] }>(konto, "getSicherheitsmeldungen")).meldungen.map((m) => m.titel);
 
   beforeAll(async () => {
     u = await auftragsumgebung();

@@ -6,9 +6,11 @@ import { formatDateTime } from "../lib/format.ts";
 import { useAction, type Notice } from "../lib/use-action.ts";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
 import { errorKind } from "./ErrorBanner.tsx";
-import { mailInput } from "./mail-form-lesen.ts";
+import { mailAngaben, mailInput } from "./mail-form-lesen.ts";
 import { MailGraphFields } from "./MailGraphFields.tsx";
 import { MailSmtpFields, type SmtpServer } from "./MailSmtpFields.tsx";
+import { istPostfach, PostfachFelder, POSTFACHWEGE, type Postfachweg } from "../openbuch/mail/PostfachFelder.tsx";
+import { savePostfach } from "../server/functions/openbuch-postfach.ts";
 import { NoticeBanner } from "./NoticeBanner.tsx";
 import { removeMail, saveMail, saveMailPreferencesFn, sendMailTest, type getMailSettings } from "../server/functions/mail.ts";
 import { nachPruefung } from "../lib/felder-pruefen.ts";
@@ -22,8 +24,12 @@ const STUFEN = [14, 7, 3, 1, 0];
 export function MailCard({ data, marken }: { data: Data; marken: boolean }) {
   const router = useRouter();
   const save = useServerFn(saveMail);
+  const savePostfachAngaben = useServerFn(savePostfach);
   const s = data.settings;
-  const [transport, setTransport] = useState<"smtp" | "graph">(s?.transport ?? "smtp");
+  const [transport, setTransport] = useState<Versandweg>(() => versandweg(data));
+  const konto = istPostfach(transport) ? transport : null;
+  const verbunden = konto !== null && s?.postfach?.provider === konto;
+  const eigener = s?.postfach ? null : s;
   const [graphAuth, setGraphAuth] = useState<"secret" | "certificate">(s?.graphAuth ?? "certificate");
   const [server, setServer] = useState<SmtpServer>({ host: s?.host ?? "", port: String(s?.port ?? 465), secure: s?.secure ?? true });
   const [days, setDays] = useState<number[]>(s?.reminderDays ?? [7, 1]);
@@ -41,6 +47,10 @@ export function MailCard({ data, marken }: { data: Data; marken: boolean }) {
     const element = event.currentTarget;
     const form = new FormData(element);
     void run(async () => {
+      if (istPostfach(transport)) {
+        await savePostfachAngaben({ data: mailAngaben(form, days) });
+        return { tone: "ok", text: "E-Mail-Einstellungen gespeichert." };
+      }
       await save({ data: await mailInput(form, { transport, graphAuth, server, days }) });
       if (transport === "smtp") {
         element.querySelector<HTMLInputElement>("input[name=password]")!.value = "";
@@ -59,8 +69,9 @@ export function MailCard({ data, marken }: { data: Data; marken: boolean }) {
     <form noValidate className="card" onSubmit={nachPruefung(onSubmit)} aria-labelledby="mail-heading">
       <h2 id="mail-heading">E-Mail-Versand</h2>
       <p className="small muted" style={{ margin: 0 }}>
-        Haben schickt Rechnungen, Mahnungen und Erinnerungen an Fristen über deinen eigenen E-Mail-Zugang: über SMTP oder über Microsoft 365. Bei Gmail, GMX und
-        web.de brauchst du für SMTP ein App-Passwort bzw. musst SMTP im Postfach freischalten. Das Passwort liegt verschlüsselt in der Datenbank.
+        Haben schickt Rechnungen, Mahnungen und Erinnerungen an Fristen über deinen eigenen E-Mail-Zugang: über SMTP, ein verbundenes Google- oder
+        Microsoft-Konto oder eine App in Microsoft 365. Bei Gmail, GMX und web.de brauchst du für SMTP ein App-Passwort bzw. musst SMTP im Postfach
+        freischalten. Zugangsdaten liegen verschlüsselt in der Datenbank.
       </p>
       {!s && data.systemRecipient && (
         <p className="small" style={{ margin: 0 }}>
@@ -70,22 +81,45 @@ export function MailCard({ data, marken }: { data: Data; marken: boolean }) {
       )}
       <Field label="Versandweg">
         {(control) => (
-          <select {...control} value={transport} onChange={(e) => setTransport(e.target.value as "smtp" | "graph")}>
+          <select {...control} value={transport} onChange={(e) => setTransport(e.target.value as Versandweg)}>
             <option value="smtp">SMTP</option>
+            <option value="google">Google-Konto (Gmail)</option>
+            <option value="microsoft">Microsoft-Konto (Outlook, Microsoft 365)</option>
             <option value="graph">Microsoft 365 (Graph)</option>
           </select>
         )}
       </Field>
-      {transport === "graph" && <MailGraphFields stored={s} auth={graphAuth} onAuthChange={setGraphAuth} />}
+      {transport === "graph" && <MailGraphFields stored={eigener} auth={graphAuth} onAuthChange={setGraphAuth} />}
       {transport === "smtp" && (
         <MailSmtpFields
-          stored={s}
+          stored={eigener}
           presets={data.presets}
           bounceCheck={data.bounceCheck}
           server={server}
           set={(patch) => setServer((current) => ({ ...current, ...patch }))}
         />
       )}
+      {konto && <PostfachFelder key={konto} anbieter={konto} data={data} busy={busy} run={run} />}
+      {(!konto || verbunden) && <Angaben data={data} marken={marken} days={days} setDays={setDays} busy={busy} run={run} />}
+      <NoticeBanner notice={notice} />
+      {data.last.length > 0 && <SentMails last={data.last} />}
+    </form>
+  );
+}
+
+type Versandweg = "smtp" | "graph" | Postfachweg;
+
+/** Der eingerichtete; nach einer gescheiterten Anmeldung bei Google oder Microsoft der, um den es ging */
+function versandweg({ settings, postfaecher }: Data): Versandweg {
+  if (settings?.postfach) return settings.postfach.provider;
+  return POSTFACHWEGE.find((weg) => postfaecher[weg].letzterFehler !== null) ?? settings?.transport ?? "smtp";
+}
+
+/** Absender und Erinnerungen, bei jedem Versandweg gleich */
+function Angaben({ data, marken, days, setDays, busy, run }: MailActionsProps & { days: number[]; setDays: Dispatch<SetStateAction<number[]>> }) {
+  const s = data.settings;
+  return (
+    <>
       <div className="form-row cols-2">
         <Field label="Absender">{(control) => <input {...control} name="fromAddress" type="email" defaultValue={s?.fromAddress ?? ""} required />}</Field>
         <Field label="Absendername" hint="Leer lassen für den Firmennamen">
@@ -97,9 +131,7 @@ export function MailCard({ data, marken }: { data: Data; marken: boolean }) {
       </Field>
       <ReminderFields stored={s} days={days} setDays={setDays} />
       <MailActions data={data} marken={marken} busy={busy} run={run} />
-      <NoticeBanner notice={notice} />
-      {data.last.length > 0 && <SentMails last={data.last} />}
-    </form>
+    </>
   );
 }
 

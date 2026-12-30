@@ -31,7 +31,7 @@ export function dunningLayoutData({ seller, invoice, amounts, date, dueDate, pay
       fee: amounts.fee ? formatEuro(amounts.fee) : null,
       flatFee: amounts.flatFee ? formatEuro(amounts.flatFee) : null,
       interest: amounts.interest ? formatEuro(amounts.interest) : null,
-      interestRate: amounts.interest ? dunningRate(amounts.interestRate) : null,
+      interestRate: amounts.interest ? (amounts.zinsabschnitte?.map((a) => dunningRate(a.satz)).join(" / ") ?? dunningRate(amounts.interestRate)) : null,
       interestDays: String(amounts.interestDays),
       invoiceDueDate: formatDate(invoice.dueDate),
       calculatedOn: formatDate(date),

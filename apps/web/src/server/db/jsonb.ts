@@ -11,6 +11,8 @@ export function geprueftesJsonb<T>(name: string, schema: z.ZodType<T>) {
   })(name);
 }
 
+const HALBJAHR = /^\d{4}-(01|07)$/;
+
 export const mahnwesenEingabe = z.object({
   baseRate: inBasisPoints(z.number().int().min(BASE_RATE_LIMITS.min).max(BASE_RATE_LIMITS.max)).nullable(),
   fees: z.object({
@@ -26,10 +28,9 @@ export const mahnwesenEingabe = z.object({
 });
 
 export const gespeichertesMahnwesen = mahnwesenEingabe.extend({
-  baseRateSince: z
-    .string()
-    .regex(/^\d{4}-(01|07)$/)
-    .nullish(),
+  baseRateSince: z.string().regex(HALBJAHR).nullish(),
+  /** Sätze je Halbjahr, wie der Abruf sie bestätigt oder jemand sie eingetragen hat; für Zinsen über mehrere Halbjahre (basiszins.ts) */
+  baseRates: z.record(z.string().regex(HALBJAHR), inBasisPoints(z.number().int().min(BASE_RATE_LIMITS.min).max(BASE_RATE_LIMITS.max))).optional(),
 });
 
 /** Alte Verpflegungsbuchungen enthalten die gestellten Mahlzeiten. Auch beim Storno bleiben alle Angaben erhalten. */

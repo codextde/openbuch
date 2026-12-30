@@ -1,4 +1,4 @@
-import { designWithDefaults } from "@haben/core";
+import { designWithDefaults, MAHNPLAN_AUS } from "@haben/core";
 import { startvorlage } from "@haben/dokumente";
 import { testschrift } from "@haben/dokumente/testschrift";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
@@ -1810,7 +1810,7 @@ describe.skipIf(!testDatabaseUrl)("Einstellungen übernehmen (Postgres)", { time
     });
   });
 
-  it("nimmt Zahlungsbedingungen, Preisart und die Vorgaben am Kunden mit", async () => {
+  it("nimmt Zahlungsbedingungen, Preisart, Mahnpläne und die Vorgaben am Kunden mit", async () => {
     const [standard, projekt] = ["11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"];
     await testinstanz();
     await sql`insert into openbuch_payment_terms (id, name, payment_term_days, skonto, text_de, is_default, archived_at) values
@@ -1819,6 +1819,9 @@ describe.skipIf(!testDatabaseUrl)("Einstellungen übernehmen (Postgres)", { time
     await sql`update contacts set skonto = '[]' where id = ${KUNDE}`;
     await sql`update contacts set payment_term_id = ${projekt}, price_mode = 'brutto', no_giro_code = true where id = ${KUNDE}`;
     await sql`update company set price_mode = 'brutto'`;
+    const mahnplan = { ...MAHNPLAN_AUS, stufen: { ...MAHNPLAN_AUS.stufen, 1: { ...MAHNPLAN_AUS.stufen[1], modus: "vorbereiten", tage: 5 } } };
+    await sql`update company set dunning_plan = ${JSON.stringify(mahnplan)}::text::jsonb`;
+    await sql`update contacts set dunning_plan = ${JSON.stringify(MAHNPLAN_AUS)}::text::jsonb where id = ${KUNDE}`;
     const zip = await exportierenUndNeu();
     await instanzwechsel.importSettings(actor, zip, HEUTE);
     expect(
@@ -1831,6 +1834,7 @@ describe.skipIf(!testDatabaseUrl)("Einstellungen übernehmen (Postgres)", { time
     expect(await sql`select payment_term_id, price_mode, no_giro_code, no_payment_link from contacts where id = ${KUNDE}`).toEqual([
       { payment_term_id: projekt, price_mode: "brutto", no_giro_code: true, no_payment_link: false },
     ]);
-    expect(await sql`select price_mode from company`).toEqual([{ price_mode: "brutto" }]);
+    expect(await sql`select price_mode, dunning_plan from company`).toEqual([{ price_mode: "brutto", dunning_plan: mahnplan }]);
+    expect(await sql`select dunning_plan from contacts where dunning_plan is not null`).toEqual([{ dunning_plan: MAHNPLAN_AUS }]);
   });
 });

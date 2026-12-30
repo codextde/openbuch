@@ -17,12 +17,15 @@ export function TemplateChoice({
   body,
   setSubject,
   setBody,
+  onChosen,
 }: {
   choices: Choice[];
   subject: string;
   body: string;
   setSubject: (text: string) => void;
   setBody: (text: string) => void;
+  /** Kennung der benannten Vorlage, null für die Vorgabe */
+  onChosen: (id: string | null) => void;
 }) {
   const [chosenId, setChosenId] = useState(STANDARD);
   const [pending, setPending] = useState<string | null>(null);
@@ -32,6 +35,7 @@ export function TemplateChoice({
     const choice = find(id);
     if (!choice) return;
     setChosenId(id);
+    onChosen(choice.id);
     setSubject(choice.subject);
     setBody(choice.body);
   };

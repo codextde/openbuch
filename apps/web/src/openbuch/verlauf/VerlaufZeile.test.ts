@@ -22,6 +22,7 @@ const eintrag = (werte: Partial<VerlaufEintrag> = {}): VerlaufEintrag => ({
   betrag: null,
   status: null,
   pfad: null,
+  dateien: [],
   von: null,
   geaendert: false,
   tags: [],
@@ -66,6 +67,20 @@ describe("Eintrag der Zeitleiste", () => {
     expect(beleg).not.toContain("10:30");
     expect(beleg).toContain("119,00 €");
     expect(beleg).toContain("Gebucht");
+  });
+
+  it("verlinkt die Anhänge einer E-Mail und nennt ohne Link, was die Person nicht öffnen darf", () => {
+    const mail = html({
+      art: "mail",
+      gruppe: "mails",
+      dateien: [
+        { name: "Angebot.pdf", pfad: "/api/gesendet/1/1" },
+        { name: "Unterlage am Kontakt", pfad: null },
+      ],
+    });
+    expect(mail).toMatch(/<a [^>]*href="\/api\/gesendet\/1\/1"[^>]*>Angebot\.pdf/);
+    expect(mail).toContain('<span class="muted">Unterlage am Kontakt</span>');
+    expect(html()).not.toContain("Anhänge");
   });
 
   it("nennt die Zahl der Kommentare", () => {

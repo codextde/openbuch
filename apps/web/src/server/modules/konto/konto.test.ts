@@ -39,6 +39,19 @@ describe.skipIf(!testDatabaseUrl)("Eigenes Konto (Postgres)", () => {
   const an = (empfaenger: string) => post.filter(({ to }) => to === empfaenger);
   const sitzungen = async () => (await sql`select 1 from session where user_id = 'max'`).length;
 
+  const zugangEinrichten = () =>
+    mail.saveMailSettings("max", {
+      host: "smtp.example.com",
+      port: 465,
+      secure: true,
+      username: "max",
+      password: "geheim",
+      fromAddress: max.email,
+      reminderTo: max.email,
+      remindersEnabled: false,
+      reminderDays: [],
+    });
+
   beforeAll(async () => {
     sql = await setupTestDb();
     ({ handleAuth } = await import("../../auth.ts"));
@@ -65,17 +78,7 @@ describe.skipIf(!testDatabaseUrl)("Eigenes Konto (Postgres)", () => {
     const hash = await hashPassword(ALT);
     for (const id of ["max", "buero", "weg"])
       await sql`insert into account (id, account_id, provider_id, user_id, password) values (${`${id}-pw`}, ${id}, 'credential', ${id}, ${hash})`;
-    await mail.saveMailSettings("max", {
-      host: "smtp.example.com",
-      port: 465,
-      secure: true,
-      username: "max",
-      password: "geheim",
-      fromAddress: max.email,
-      reminderTo: max.email,
-      remindersEnabled: false,
-      reminderDays: [],
-    });
+    await zugangEinrichten();
     intern.anfragenVergessenForTests();
     await konto.sicherheitshinweise();
     post = [];
@@ -253,7 +256,7 @@ describe.skipIf(!testDatabaseUrl)("Eigenes Konto (Postgres)", () => {
     expect(post[0]!.text).toContain("ab jetzt an fints.example");
   });
 
-  it("Sicherheitshinweise: Ein Fehler versucht es später noch einmal; ohne Versand sammelt sich nichts an", async () => {
+  it("Sicherheitshinweise: Ein Fehler versucht es später noch einmal; ohne Versand warten sie bis zu 30 Tage", async () => {
     kaputt = true;
     await sql`insert into password_changes (user_id) values ('max')`;
     expect((await konto.sicherheitshinweise()).fehler).toHaveLength(1);
@@ -267,7 +270,59 @@ describe.skipIf(!testDatabaseUrl)("Eigenes Konto (Postgres)", () => {
     expect(await konto.postBereit()).toBe(false);
     await sql`insert into password_changes (user_id) values ('max')`;
     expect(await konto.sicherheitshinweise()).toEqual({ gesendet: 0, fehler: [] });
+    // Auch dass der Zugang weg ist, erfährt der Inhaber: gleich in der App und per E-Mail, sobald es wieder geht
+    const wartend = ["E-Mail-Zugang geändert", "Passwort geändert"];
+    expect(await konto.offeneHinweise("max")).toEqual([]);
+    await sql`update openbuch_sicherheitsmails set erstellt_at = now() - interval '6 minutes'`;
+    expect((await konto.offeneHinweise("max")).map((h) => h.betreff)).toEqual(wartend);
+    expect((await konto.offeneHinweise("max"))[1]!.satz).toMatch(/^Dein Passwort wurde geändert\. Zeitpunkt: /);
+    expect(await konto.offeneHinweise("buero")).toEqual([]);
+
+    await sql`update openbuch_sicherheitsmails set erstellt_at = now() - interval '29 days'`;
+    await konto.sicherheitshinweise();
+    expect(await konto.offeneHinweise("max")).toHaveLength(2);
+    post.length = 0;
+    await zugangEinrichten();
+    expect((await konto.sicherheitshinweise()).gesendet).toBeGreaterThanOrEqual(2);
+    expect(post.map((m) => m.subject)).toEqual(expect.arrayContaining(wartend.map((w) => `OpenBuch: ${w}`)));
+
+    await sql`delete from mail_settings`;
+    await sql`insert into password_changes (user_id) values ('max')`;
+    await konto.sicherheitshinweise();
+    await sql`update openbuch_sicherheitsmails set erstellt_at = now() - interval '31 days'`;
+    await konto.sicherheitshinweise();
     expect(await sql`select 1 from openbuch_sicherheitsmails`).toEqual([]);
+  });
+
+  it("Sicherheitshinweise: neues Postfach, neuer Zugang und andere Antwortadresse gehen an alle Inhaber", async () => {
+    await konto.sicherheitshinweise();
+    await sql`update mail_settings set reply_to = 'fremd@example.com'`;
+    await sql`update mail_settings set host = 'smtp.fremd.example'`;
+    // Nichts davon ist ein neuer Zugang
+    await sql`update mail_settings set reminder_days = '{3}'`;
+    await sql`insert into openbuch_mail_accounts (id, client_id, ciphertext, address, account_id, from_address, connected_at)
+      values ('google', 'client', '\\x00', 'max@firma.example', 'konto-1', 'max@firma.example', now())`;
+    await sql`update openbuch_mail_accounts set last_error = 'Test'`;
+    await sql`update openbuch_mail_accounts set account_id = 'konto-2'`;
+    await konto.sicherheitshinweise();
+    await sql`delete from openbuch_mail_accounts`;
+    expect(post.filter((m) => m.to === max.email).map((m) => m.text.split("\n\n")[1]!.replace(/ Zeitpunkt.*/s, ""))).toEqual([
+      "Antworten auf E-Mails aus OpenBuch gehen jetzt an fremd@example.com.",
+      "E-Mails aus OpenBuch gehen jetzt über smtp.fremd.example hinaus.",
+      "E-Mails aus OpenBuch gehen jetzt über das Postfach max@firma.example hinaus.",
+      "E-Mails aus OpenBuch gehen jetzt über das Postfach max@firma.example hinaus.",
+    ]);
+  });
+
+  it("warnt die Inhaber über den bisherigen Zugang, bevor er wechselt, und wartet nicht auf einen kaputten", async () => {
+    await konto.warneVorPostwechsel("Der Zugang wechselt.");
+    expect(post.map(({ to, subject }) => [to, subject])).toEqual([[max.email, "OpenBuch: E-Mail-Zugang geändert"]]);
+    kaputt = true;
+    await expect(konto.warneVorPostwechsel("Der Zugang wechselt.")).resolves.toBeUndefined();
+    kaputt = false;
+    await sql`delete from mail_settings`;
+    await konto.warneVorPostwechsel("Der Zugang wechselt.");
+    expect(post).toHaveLength(1);
   });
 
   it("Einladung per E-Mail: mit Link und Nachricht; noch einmal senden macht einen neuen Link und den alten ungültig", async () => {

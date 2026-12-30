@@ -12,6 +12,7 @@ const blatt = vi.hoisted(() => ({ props: [] as { label: string; input: unknown }
 
 vi.mock("../openbuch/positionen/ArtikelAnPosition.tsx", () => ({ useArtikelAnPosition: () => ({ aktionen: () => [], dialoge: null }) }));
 vi.mock("../server/functions/openbuch-belegstand.ts", () => ({ getKontaktaenderungen: vi.fn() }));
+vi.mock("../server/functions/openbuch-mahnlauf.ts", () => ({ getKundenMahnplan: vi.fn(), saveKundenMahnplan: vi.fn() }));
 vi.mock("../server/functions/openbuch-zahlungsbedingungen.ts", () => ({ saveZahlungsbedingung: vi.fn() }));
 vi.mock("../server/functions/contacts.ts", () => ({ getContactDetail: vi.fn(), saveContact: vi.fn() }));
 vi.mock("../server/functions/bankverbindungen.ts", () => ({ getBankverbindungAuswahl: vi.fn() }));

@@ -350,13 +350,10 @@ test("Hinweis nach einer Auswahl steht in einer Live-Region, die leer und ohne A
   await hinweisErscheint(hinweisPlatz(zahlungsart), () => pickOption(zahlungsart, "SEPA-Lastschrift"), /^Jede Rechnung nimmt das jüngste Mandat/, [
     zahlungsart,
   ]);
-  // „Festschreiben und per E-Mail senden“ nennt, woher die E-Mail kommt
+  // „Festschreiben und per E-Mail senden“ lässt den Text der E-Mail wählen
   await editorAbschnittOeffnen(page, "Am Termin");
-  const neueRechnung = page.getByLabel("Neue Rechnung", { exact: true });
-  await leerOhneAbstand(hinweisPlatz(neueRechnung));
-  await hinweisErscheint(hinweisPlatz(neueRechnung), () => pickOption(neueRechnung, "Festschreiben und per E-Mail senden"), /^Die E-Mail nimmt die Vorlage/, [
-    neueRechnung,
-  ]);
+  await pickOption(page.getByLabel("Neue Rechnung", { exact: true }), "Festschreiben und per E-Mail senden");
+  await expect(page.getByRole("combobox", { name: "Text der E-Mail" })).toBeVisible();
 
   // Firmendaten: Mit Buchungen bleibt nur der Wechsel zum e.K.; was dann gilt, steht unter der Zeile, außerhalb von Field
   await _go("/einstellungen");

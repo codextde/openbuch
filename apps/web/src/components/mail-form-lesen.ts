@@ -9,10 +9,10 @@ import type { SmtpServer } from "./MailSmtpFields.tsx";
  */
 export type MailState = { transport: "smtp" | "graph"; graphAuth: "secret" | "certificate"; server: SmtpServer; days: number[] };
 
-/** Eingaben des Formulars für saveMail; Zertifikat und Schlüssel liest es aus den gewählten Dateien */
-export async function mailInput(form: FormData, { transport, graphAuth, server, days }: MailState) {
+/** Absender und Erinnerungen, bei jedem Versandweg gleich */
+export function mailAngaben(form: FormData, days: number[]) {
   const text = (name: string) => String(form.get(name) ?? "").trim();
-  const common = {
+  return {
     fromAddress: text("fromAddress"),
     fromName: text("fromName"),
     replyTo: text("replyTo"),
@@ -21,6 +21,12 @@ export async function mailInput(form: FormData, { transport, graphAuth, server, 
     reminderDays: days,
     pruefwertMail: form.get("pruefwertMail") === "on",
   };
+}
+
+/** Eingaben des Formulars für saveMail; Zertifikat und Schlüssel liest es aus den gewählten Dateien */
+export async function mailInput(form: FormData, { transport, graphAuth, server, days }: MailState) {
+  const text = (name: string) => String(form.get(name) ?? "").trim();
+  const common = mailAngaben(form, days);
   if (transport === "smtp") {
     const { host, port, secure } = server;
     return {

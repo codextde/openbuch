@@ -24,6 +24,7 @@ vi.mock("../modules/rechnungen/index.ts", () => ({
   freeDeliveryNoteDraftSchema: z.unknown(),
   getDeliveryNote: mocks.getDeliveryNote,
   invoicesOfNotes: async () => new Map(),
+  mailsForBeleg: async () => [],
   deliveryNoteNumberNeedsCustomer: mocks.deliveryNoteNumberNeedsCustomer,
   withDraftVersion: async (_kind: string, _id: string, read: () => Promise<unknown>) => ({ version: "stand-1", result: await read() }),
 }));

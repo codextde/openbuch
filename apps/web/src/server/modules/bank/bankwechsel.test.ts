@@ -88,6 +88,16 @@ describe.skipIf(!testDatabaseUrl)("Bank wechseln (Postgres)", () => {
     expect(await sql`select 1 from allocations where kind = 'geldtransit'`).toHaveLength(2);
   });
 
+  it("kennt den Stand auch zu Rechnungen mit der alten IBAN, bevor es eine Zahlungserinnerung vorbereitet", async () => {
+    const stand = async (iban: string) => (await bank.mahnBankstand.umsaetzeBis([iban]))(iban, "2026-10-30");
+    const vorher = await stand(ALT);
+    expect(vorher).not.toBeNull();
+    await wechseln();
+    expect(await stand("DE02 1203 0000 0000 2020 51")).toBe(vorher);
+    await bank.importStatement(actor, dkbCsv([["20.11.26", "Kunde", "Neu", "20,00"]], NEU), id);
+    expect(await stand(ALT)).toBe(await stand(NEU));
+  });
+
   it("prüft IBAN, Tag und Reihenfolge und nimmt den letzten Wechsel zurück", async () => {
     await expect(wechseln({ iban: "DE00" })).rejects.toThrow("IBAN ist ungültig");
     await expect(wechseln({ iban: ALT })).rejects.toThrow("bisherige IBAN");

@@ -21,6 +21,7 @@ import {
   habenFirmen,
   LAYOUT_PAKETE_PORT,
   PAYPAL_PORT,
+  POSTFACH_PORT,
   EBAY_PORT,
   KONTO_APPS_PORT,
   MIT_DATEN,
@@ -179,6 +180,7 @@ function webServer(durchlauf?: Durchlauf) {
       // Schlüssel nie gefragt wird
       ...(durchlauf === "stripe-abruf" ? { STRIPE_API_URL: `http://127.0.0.1:${STRIPE_PORT}` } : {}),
       ...(durchlauf === "kundenportal" ? { STRIPE_API_URL: `http://127.0.0.1:${ONLINE_ZAHLUNG_PORT}` } : {}),
+      ...(durchlauf === "mailversand" ? { MAILPOSTFACH_URL: `http://127.0.0.1:${POSTFACH_PORT}` } : {}),
       QONTO_API_URL: `http://127.0.0.1:${KONTO_APPS_PORT}`,
       SUMUP_API_URL: `http://127.0.0.1:${KONTO_APPS_PORT}`,
       ...(durchlauf === "vivid-abruf" ? { VIVID_API_URL: `http://127.0.0.1:${VIVID_PORT}` } : {}),
