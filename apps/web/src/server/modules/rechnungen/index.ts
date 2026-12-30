@@ -375,6 +375,12 @@ export {
   sendRuecknahmeMail,
   withdrawDunning,
 } from "./openbuch/mahnung-zuruecknehmen.ts";
+export {
+  korrekturNummern,
+  korrekturNummernSchema,
+  setzeKorrekturFormat,
+  speichereKorrekturNummern,
+} from "./openbuch/korrektur-nummern.ts";
 export { mahnlaufVorschau, runDueMahnlauf } from "./openbuch/mahnlauf.ts";
 export { belegMailDraft, sendBelegMail } from "./openbuch/beleg-mail.ts";
 export { mailsForBeleg } from "./openbuch/mail-verlauf.ts";

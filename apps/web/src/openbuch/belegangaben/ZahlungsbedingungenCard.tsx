@@ -15,17 +15,19 @@ import {
   setStandardbedingung,
 } from "../../server/functions/openbuch-zahlungsbedingungen.ts";
 import { MahnlaufCard } from "../mahnen/MahnlaufCard.tsx";
+import { KorrekturNummernCard } from "../rechnungen/KorrekturNummernCard.tsx";
 import { zielKurz } from "./kurz.ts";
 import { ZahlungsbedingungDialog } from "./ZahlungsbedingungDialog.tsx";
 
 type Stand = Awaited<ReturnType<typeof getZahlungsbedingungen>>;
 type Eintrag = Stand["bedingungen"][number];
 
-/** Was unter Einstellungen › Rechnungen die Zahlung regelt: Zahlungsbedingungen, Preisart, Vorlagen für den Zahlungsplan und Mahnlauf */
+/** Was unter Einstellungen › Rechnungen auf die Nummernformate folgt: Nummern der Stornos, Zahlungsbedingungen, Preisart, Vorlagen für den Zahlungsplan und Mahnlauf */
 export function RechnungsvorgabenKarten({ zahlungsplaene }: { zahlungsplaene: PlanTemplate[] }) {
   const mahnwesen = useBereichAktiv("mahnwesen");
   return (
     <>
+      <KorrekturNummernCard />
       <BedingungenUndPreisart />
       <PlanTemplatesCard templates={zahlungsplaene} />
       {mahnwesen && <MahnlaufCard />}

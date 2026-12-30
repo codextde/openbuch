@@ -13,7 +13,7 @@ import {
   voucherField,
   type FinalizedCircleRef,
 } from "@haben/core";
-import { and, asc, desc, eq, isNotNull, isNull, ne, sql, type SQL, type SQLWrapper } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNotNull, isNull, ne, sql, type SQL, type SQLWrapper } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
 
@@ -321,6 +321,8 @@ export async function seedCustomerCircles(tx: Tx, kind: CustomerNumberKind, runn
         isNotNull(numbered.numberYear),
         isNotNull(numbered.numberCounter),
         isNull(numbered.numberContactId),
+        // Der eigene Kreis der Stornos und Korrekturen steht unter dem Kalenderjahr mit Minus (openbuch/korrektur-nummern.ts)
+        gte(numbered.numberYear, 0),
         isNotNull(numbered.contactId),
       ),
     )

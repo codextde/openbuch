@@ -44,7 +44,8 @@ import { directDebitFor, directDebitIssues } from "./lastschrift.ts";
 import { linkedCustomerIssues } from "./leistungen-kunde.ts";
 import { attachTimesheet, timesheetIssues } from "./stundennachweis.ts";
 import { renderFinal } from "./invoice-finalize-render.ts";
-import { assertNumberingCurrent, circleContact, circleFor, customerNumberConflict, documentNumber, peekNumber, takeInvoiceNumber } from "./number-counter.ts";
+import { customerNumberConflict, documentNumber, peekNumber, takeInvoiceNumber } from "./number-counter.ts";
+import { pruefeRechnungskreis, rechnungskreis } from "./openbuch/korrektur-nummern.ts";
 import { assertQuotesLocked, lockQuotes, otherBillingPathIssues, quotesTouching, syncQuoteBilling } from "./quote-billing.ts";
 import { pruefeUmsatzgrenze, type UmsatzStand } from "./umsatzgrenze.ts";
 import { versteuerungIssues } from "./versteuerung-pruefung.ts";
@@ -237,13 +238,13 @@ export async function finalizeDraft(tx: Tx, id: string, umsatzStand: UmsatzStand
   // Nummer nur lesen (Sperre des Nummernkreises), PDF und XML erzeugen, erst dann schreiben: Bis zum ersten Schreiben
   // mit Audit-Eintrag ist die Hash-Kette frei, andere Schreibvorgänge warten nicht auf das Rendern (number-counter.ts).
   // Der Kreis ist der des Kunden, wenn der Zähler je Kunde kreist; Storno und Korrektur nummerieren wie eine neue
-  // Rechnung im Kreis, den die Einstellung beim Festschreiben ergibt — nicht im Kreis des Originals (#1426).
-  const circle = await circleFor(tx, "rechnung", invoice.issueDate);
-  const numberContactId = circleContact(company.invoiceCounterPerCustomer, invoice.contactId!);
+  // Rechnung im Kreis, den die Einstellung beim Festschreiben ergibt — nicht im Kreis des Originals (#1426) — oder in ihrem eigenen.
+  const kreis = await rechnungskreis(tx, invoice, company);
+  const { circle, numberContactId } = kreis;
   const seller = await draftSeller(tx, company, invoice);
   const buyer = await buyerForFinalization(tx, company, invoice, corrects, contact!, numberContactId);
   const counter = await peekNumber(tx, "rechnung", circle, numberContactId);
-  const number = await documentNumber(tx, "rechnung", company.invoiceNumberFormat, invoice.issueDate, counter, buyer.kundennummer);
+  const number = await documentNumber(tx, "rechnung", kreis.format, invoice.issueDate, counter, buyer.kundennummer);
   const totals = recalculated?.totals ?? (await invoiceTotalsById([id], tx)).get(id)!;
   const { positionen, waehrung } = await kostenstellenFuerBuchung(tx, invoice, lines, totals, replacement, corrects, recalculated);
   await pruefeRueckfragen(tx, { invoice, buyer, corrects, company, totals, umsatzStand }, bestaetigt);
@@ -260,8 +261,7 @@ export async function finalizeDraft(tx: Tx, id: string, umsatzStand: UmsatzStand
 
   if (recalculated) await storeCorrectionRecalculation(tx, invoice, corrects!, recalculated);
   await takeInvoiceNumber(tx, circle, counter, number, numberContactId);
-  const used = { format: company.invoiceNumberFormat, date: invoice.issueDate, year: circle, contactId: numberContactId };
-  await assertNumberingCurrent(tx, "rechnung", used, invoice.contactId!);
+  await pruefeRechnungskreis(tx, invoice, kreis);
   // Noch einmal unter der Sperre der Hash-Kette: Zähler je Kunde und je Monat lassen zwei Rechnungen zugleich bis hierher (#3656)
   await pruefeEuSchwelle(tx, invoice, buyer, totals.net, company, bestaetigt?.euSchwelle);
   // Vor dem Statuswechsel: danach sperrt die Datenbank die Anhänge (invoice_attachments_locked)

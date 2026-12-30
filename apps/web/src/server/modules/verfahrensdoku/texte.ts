@@ -196,6 +196,7 @@ export function anwender(s: InstanzStand, angaben: ProcedureDetails, fuerSteuerb
       ...(c
         ? [
             nummernkreis("Rechnungsnummern", c.invoiceNumberFormat, c.invoiceCounterRunning, c.invoiceCounterPerCustomer, c.invoiceCounterMonthly),
+            ...(c.korrekturformat ? [nummernkreis("Nummern der Stornos und Korrekturen", c.korrekturformat, false, false)] : []),
             nummernkreis("Angebotsnummern", c.quoteNumberFormat, c.quoteCounterRunning, c.quoteCounterPerCustomer, c.quoteCounterMonthly),
             nummernkreis(
               "Nummern der Auftragsbestätigungen",

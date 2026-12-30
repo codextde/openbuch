@@ -57,7 +57,9 @@ export const invoiceNumberingSchema = z
     lastInvoice: z
       .object({ number: z.string(), issueDate: isoDate })
       .nullable()
-      .describe("Zuletzt in Haben festgeschriebene Rechnung des Kreises, auch Storno oder Korrektur, ohne Fremdrechnungen; null = noch keine"),
+      .describe(
+        "Zuletzt in Haben festgeschriebene Rechnung des Kreises, auch Storno oder Korrektur, solange die keinen eigenen Nummernkreis haben, ohne Fremdrechnungen; null = noch keine",
+      ),
   })
   .register(responseSchemas, { id: "InvoiceNumbering" });
 

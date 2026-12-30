@@ -4,18 +4,20 @@ import { z } from "zod";
 import type { Tx } from "../../db/index.ts";
 import { companyDefaults, paymentTerms } from "../../db/openbuch/zahlungsbedingungen.ts";
 import { geprueft } from "../../errors.ts";
+import { setzeKorrekturFormat } from "../rechnungen/index.ts";
 import {
   alleKontaktVorgaben,
   firmenMahnplan,
   firmenPreisart,
   kontaktVorgabenSchema,
+  korrekturFormat,
   kundenMahnplaene,
   setzeFirmenMahnplan,
   setzeKontaktVorgaben,
   setzeKundenMahnplan,
 } from "../stammdaten/index.ts";
 
-/* Zahlungsbedingungen, Preisart, Mahnpläne und die Vorgaben am Kunden beim Umzug; die ids bleiben, auch die der Kontakte */
+/* Zahlungsbedingungen, Preisart, Mahnpläne, der eigene Nummernkreis der Stornos (ohne Zähler, wie die der Rechnungen) und die Vorgaben am Kunden beim Umzug; die ids bleiben, auch die der Kontakte */
 
 const bedingungSchema = z.object({ id: z.uuid(), isDefault: z.boolean(), archivedAt: z.coerce.date().nullable() }).and(zahlungsbedingungSchema);
 const kontaktSchema = kontaktVorgabenSchema.extend({ id: z.uuid() });
@@ -28,6 +30,7 @@ export async function zahlungsvorgabenLesen(tx: Tx) {
     zahlungsbedingungen: await tx.select(spalten).from(paymentTerms).orderBy(asc(paymentTerms.name), asc(paymentTerms.id)),
     kontaktvorgaben: [...(await alleKontaktVorgaben(tx))].map(([id, vorgaben]) => ({ id, ...vorgaben })).sort((a, b) => a.id.localeCompare(b.id)),
     mahnplan: await firmenMahnplan(tx),
+    korrekturformat: await korrekturFormat(tx),
     kundenmahnplaene: [...(await kundenMahnplaene(tx))].map(([id, mahnplan]) => ({ id, mahnplan })).sort((a, b) => a.id.localeCompare(b.id)),
   };
 }
@@ -35,7 +38,15 @@ export async function zahlungsvorgabenLesen(tx: Tx) {
 /** Nach Firmendaten und Kontakten: Deren Zahlungsziel und Skonto müssen die der Bedingung sein, sonst löst die Datenbank sie */
 export async function zahlungsvorgabenUebernehmen(
   tx: Tx,
-  datei: { preisart?: unknown; zahlungsbedingungen: unknown[]; kontaktvorgaben: unknown[]; mahnplan?: unknown; kundenmahnplaene: unknown[] },
+  datei: {
+    preisart?: unknown;
+    zahlungsbedingungen: unknown[];
+    kontaktvorgaben: unknown[];
+    mahnplan?: unknown;
+    korrekturformat?: unknown;
+    kundenmahnplaene: unknown[];
+  },
+  datum: string,
 ): Promise<void> {
   if (datei.preisart !== undefined) {
     const priceMode = geprueft(z.enum(PRICE_MODES), datei.preisart, "Preisart");
@@ -48,6 +59,7 @@ export async function zahlungsvorgabenUebernehmen(
     await setzeKontaktVorgaben(tx, id, vorgaben);
   }
   if (datei.mahnplan) await setzeFirmenMahnplan(tx, geprueft(mahnplanSchema, datei.mahnplan, "Mahnplan"));
+  if (datei.korrekturformat) await setzeKorrekturFormat(tx, geprueft(z.string().max(100), datei.korrekturformat, "Nummern der Stornos"), datum);
   for (const zeile of datei.kundenmahnplaene) {
     const { id, mahnplan } = geprueft(kundenplanSchema, zeile, "Mahnplan am Kontakt");
     await setzeKundenMahnplan(tx, id, mahnplan);

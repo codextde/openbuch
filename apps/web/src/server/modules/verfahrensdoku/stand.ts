@@ -6,6 +6,7 @@ import { env } from "../../env.ts";
 import { ssoOnly } from "../../sso-policy.ts";
 import { chainHead } from "../auswertungen/index.ts";
 import { backupOverview, listAppVersions, type AppVersionEntry, type BackupOverview } from "../betrieb/index.ts";
+import { korrekturFormat } from "../stammdaten/index.ts";
 import { loadInboxSettings } from "../belege/index.ts";
 import { loadReminderSettings } from "../mail/index.ts";
 import { listAccounts, listSsoAccounts } from "../zugang/index.ts";
@@ -51,6 +52,8 @@ export interface InstanzStand {
     invoiceCounterPerCustomer: boolean;
     quoteCounterPerCustomer: boolean;
     customerNumberFormat: string;
+    /** Eigener Nummernkreis der Stornos und Korrekturen */
+    korrekturformat: string | null;
     datevBeraterNr: string;
     datevMandantNr: string;
     mcpEnabled: boolean;
@@ -128,7 +131,7 @@ async function company(): Promise<InstanzStand["company"]> {
     })
     .from(c)
     .where(eq(c.id, 1));
-  return row ?? null;
+  return row ? { ...row, korrekturformat: await korrekturFormat() } : null;
 }
 
 async function zugaenge(): Promise<Zugang[]> {

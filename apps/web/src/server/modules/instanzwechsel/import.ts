@@ -121,7 +121,7 @@ async function uebernehmen(tx: Tx, actor: string, datei: SettingsFile, today: st
   await artikelUebernehmen(tx, datei.articles);
   await kontakteUebernehmen(tx, actor, datei.contacts, datei.contactPersons, profile);
   await kontaktangabenUebernehmen(tx, datei);
-  await zahlungsvorgabenUebernehmen(tx, datei);
+  await zahlungsvorgabenUebernehmen(tx, datei, today);
   await notizenUebernehmen(tx, actor, datei.contactNotes);
   await textbausteineUebernehmen(tx, datei.textBlocks, datei.version, profile);
   if (datei.company) await alteStandardEinleitungen(tx, datei.company);

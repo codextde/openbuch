@@ -387,6 +387,7 @@ export {
   saveGbrShares,
 } from "./gbr.ts";
 export { archiviereZahlungsbedingung, belegbedingung, kontakteJeBedingung, listZahlungsbedingungen } from "./zahlungsbedingungen.ts";
+export { korrekturFormat } from "./openbuch/korrektur-format.ts";
 export { bedingungFuerKunden, firmenPreisart, setzeFirmenPreisart, setzeStandardbedingung, speichereZahlungsbedingung } from "./zahlungsbedingungen.ts";
 export { articlesByIds, contactsByIds } from "./openbuch/listenseite.ts";
 export { alleKontaktVorgaben, kontaktVorgaben, kontaktVorgabenSchema, setzeKontaktVorgaben, speichereKontaktVorgaben } from "./zahlungsbedingungen.ts";

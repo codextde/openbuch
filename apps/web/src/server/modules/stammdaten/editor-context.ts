@@ -19,6 +19,7 @@ import { ladeOssWechsel } from "./oss-wechsel.ts";
 import { mandateOptions } from "./sepa-mandate.ts";
 import { listTextBlocks } from "./text-blocks.ts";
 import { listUnits, type Unit } from "./units.ts";
+import { korrekturFormat } from "./openbuch/korrektur-format.ts";
 import { alleKontaktVorgaben, belegbedingung, firmenPreisart, listZahlungsbedingungen } from "./zahlungsbedingungen.ts";
 
 /** Artikel für die Auswahl in den Positionen: in Editoren von Rechnung und Angebot und im freien Lieferschein (#390) */
@@ -127,6 +128,7 @@ export async function editorContext(kind: "rechnung" | "angebot", status: "draft
   const { name, strasse, plz, ort, email, telefon, steuernummer, ustId, iban, bic, bank, kontoinhaber } = company;
   const vertrieb = role === "vertrieb";
   const vorgaben = await belegvorgaben(company);
+  const korrekturformat = kind === "rechnung" ? await korrekturFormat() : null;
   return {
     vorgaben,
     /** Mit dem Zeitpunkt der letzten Rechnung oder des letzten Angebots für „Zuletzt verwendet“ in der Kundenauswahl */
@@ -180,6 +182,7 @@ export async function editorContext(kind: "rechnung" | "angebot", status: "draft
     companyPaymentTermDays: company.paymentTermDays,
     /** Vorlagen für den Zahlungsplan im Angebot */
     planTemplates: company.paymentPlanTemplates,
+    korrekturformat,
     numberFormat: kind === "rechnung" ? company.invoiceNumberFormat : company.quoteNumberFormat,
     /** Letzte Nummer je Kreis: Jahr, YYYYMM monatlich oder 0 durchlaufend; beim Kundenkreis Kreis:Kontakt (#1426) */
     numberCounters: Object.fromEntries(counters.map((c) => [circleKey(c.year, c.contactId), c.last])) as Record<string, number>,

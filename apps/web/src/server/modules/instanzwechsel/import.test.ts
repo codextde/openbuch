@@ -112,7 +112,7 @@ describe.skipIf(!testDatabaseUrl)("Einstellungen übernehmen (Postgres)", { time
       sql,
     )`truncate company, einrichtung, bankverbindungen, contacts, contact_versions, contact_persons, contact_notes, text_blocks, articles, units, own_accounts, beleg_layouts, letterhead_profiles,
       custom_fonts, quote_default_attachments, custom_pages, procedure_details, invoice_number_counters, quote_number_counters,
-      mail_settings, tags, contact_tags, openbuch_payment_terms, audit_log, audit_chain cascade`;
+      mail_settings, tags, contact_tags, openbuch_payment_terms, openbuch_korrekturnummern, audit_log, audit_chain cascade`;
 
   beforeEach(async () => {
     await neuBeginnen();
@@ -1810,7 +1810,7 @@ describe.skipIf(!testDatabaseUrl)("Einstellungen übernehmen (Postgres)", { time
     });
   });
 
-  it("nimmt Zahlungsbedingungen, Preisart, Mahnpläne und die Vorgaben am Kunden mit", async () => {
+  it("nimmt Zahlungsbedingungen, Preisart, Mahnpläne, Nummern der Stornos und die Vorgaben am Kunden mit", async () => {
     const [standard, projekt] = ["11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"];
     await testinstanz();
     await sql`insert into openbuch_payment_terms (id, name, payment_term_days, skonto, text_de, is_default, archived_at) values
@@ -1822,8 +1822,10 @@ describe.skipIf(!testDatabaseUrl)("Einstellungen übernehmen (Postgres)", { time
     const mahnplan = { ...MAHNPLAN_AUS, stufen: { ...MAHNPLAN_AUS.stufen, 1: { ...MAHNPLAN_AUS.stufen[1], modus: "vorbereiten", tage: 5 } } };
     await sql`update company set dunning_plan = ${JSON.stringify(mahnplan)}::text::jsonb`;
     await sql`update contacts set dunning_plan = ${JSON.stringify(MAHNPLAN_AUS)}::text::jsonb where id = ${KUNDE}`;
+    await sql`insert into openbuch_korrekturnummern (format) values ('RK-{JJJJ}-{NNN}')`;
     const zip = await exportierenUndNeu();
     await instanzwechsel.importSettings(actor, zip, HEUTE);
+    expect(await sql`select format from openbuch_korrekturnummern`).toEqual([{ format: "RK-{JJJJ}-{NNN}" }]);
     expect(
       await sql`select name, payment_term_days, text_de, is_default, archived_at is not null as archiviert from openbuch_payment_terms order by name`,
     ).toEqual([

@@ -20,6 +20,7 @@ import { finalizeDraft } from "./invoice-finalize.ts";
 import { sameTaxRows, storeInvoiceTaxes } from "./invoice-taxes.ts";
 import { getInvoice, type Invoice, type InvoiceLine } from "./invoices.ts";
 import { circleContact, circleFor, countsPerCustomer, lockNumbering } from "./number-counter.ts";
+import { sperreKorrekturkreis } from "./openbuch/korrektur-nummern.ts";
 import { referenzWerte } from "../../../lib/referenzen.ts";
 import { lockQuotes, quotesTouching } from "./quote-billing.ts";
 import { OHNE_UMSATZSTAND } from "./umsatzgrenze.ts";
@@ -134,6 +135,7 @@ export async function cancelInvoice(actor: string, id: string, today: string, gr
     for (const contactId of new Set(kunden.map((id) => id!))) {
       await lockNumbering(tx, "rechnung", circle, circleContact(jeKunde, contactId));
     }
+    await sperreKorrekturkreis(tx, today);
     await assertNichtAusgebucht(tx, [id, ...corrections.map((c) => c.id)], invoice.documentType);
     // Alle Kostenstellen der Kette vor dem ersten Audit-Eintrag sperren, auch die später stornierten Korrekturen.
     const correctionLines = corrections.length
