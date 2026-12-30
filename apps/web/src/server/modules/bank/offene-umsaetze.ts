@@ -11,7 +11,7 @@ export async function offeneUmsaetze(konten: Parameters<typeof mitHinweisen>[3],
   const [items, own, seiten] = await Promise.all([
     openItems(),
     ownAccounts(),
-    Promise.all(konten.map(async (konto) => (await listTransactions(konto.id, "offen", "", undefined, offset)).slice(0, limit))),
+    Promise.all(konten.map(async (konto) => (await listTransactions(konto.id, "offen", { text: "", fuerToken: true }, undefined, offset)).slice(0, limit))),
   ]);
   return mitHinweisen(seiten.flat(), items, own, konten);
 }

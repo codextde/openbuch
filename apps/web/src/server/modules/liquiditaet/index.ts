@@ -27,4 +27,5 @@ export {
   topfSpeichern,
   topfUeberweisung,
 } from "./toepfe.ts";
+export { angemeldeteSondervorauszahlungen } from "./umsatzsteuer.ts";
 export { steuerRuecklageBericht, type SteuerRuecklageBericht } from "./steuer-ruecklage.ts";

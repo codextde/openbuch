@@ -47,6 +47,10 @@ const PAGES = [
   "/dauerbelege",
   "/dauerbelege/neu",
   "/ueberweisungen",
+  "/ueberweisungen/erzeugt",
+  "/ueberweisungen/bank",
+  "/ueberweisungen/vorlagen",
+  "/ueberweisungen/einstellungen",
   "/lastschriften",
   "/pauschalen",
   "/fahrtenbuch",
@@ -68,6 +72,7 @@ const PAGES = [
   "/kasse/tageseinnahme",
   "/darlehen",
   "/umsatzsteuer",
+  "/umsatzsteuer/aenderungen",
   // Quartal, das nicht zum eingestellten Zeitraum passt: mit Hinweis und gesperrtem Senden
   `/umsatzsteuer/${YEAR}-Q1`,
   // Zusammenfassende Meldung, hier leer; mit der Leistung ins EU-Ausland und der Testübermittlung prüft sie belege-steuern-erklaerungen.spec.ts
@@ -123,6 +128,7 @@ const PAGES = [
   `/k/p${"x".repeat(43)}`,
   "/k/zurueck",
   "/unterschrieben",
+  "/hochladen",
   // Altbelege aus der Web-Sicherung im Grundbestand, mit den Filtern Richtung und „Ohne Datei“
   "/archiv?ansicht=belege",
   "/archiv?ansicht=auftraege",

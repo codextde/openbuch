@@ -28,7 +28,7 @@ Die alte Adresse bekommt eine Nachricht mit einem Weg zurück. Warst du es nicht
 
 ## Zweite Adresse und Sicherheitshinweise
 
-OpenBuch schreibt dir, wenn sich ein neues Gerät mit deinem Zugang anmeldet oder jemand Passwort, E-Mail-Adresse, Passkeys oder Authenticator-App ändert. Inhaber erfahren außerdem von einer neuen Bankverbindung auf Rechnungen und von neuen API-Tokens. Die Hinweise kommen innerhalb weniger Minuten.
+OpenBuch schreibt dir, wenn sich ein neues Gerät mit deinem Zugang anmeldet oder jemand Passwort, E-Mail-Adresse, Passkeys oder Authenticator-App ändert. Inhaber erfahren außerdem von einer neuen Bankverbindung auf Rechnungen, von neuen API-Tokens, von einem neuen oder geänderten [Bankzugang über FinTS](installation-fints.md#konten-verbinden) und wenn jemand das [Senden an die Bank](ueberweisungen-senden.md) einschaltet oder dessen Grenze lockert. Die Hinweise kommen innerhalb weniger Minuten.
 
 Eine **zweite Adresse** bekommt dieselben Hinweise und den Link aus „Passwort vergessen?“. Nimm eine, an die du auch kommst, wenn das erste Postfach weg ist. Trägst du eine ein, bekommt deine Anmeldeadresse sofort eine Nachricht.
 

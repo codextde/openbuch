@@ -89,7 +89,7 @@ Statt der Bank steht dort ein eigenes [Sachkonto](bank-konto-einstellungen.md#sa
 ## Grenzen
 
 - **FinTS:** ohne chipTAN optisch (Flickercode; wähle dafür chipTAN manuell).
-- **Kreditkarten** ruft Haben nicht ab. Ohne Abruf kommen die Umsätze per Datei oder [von Hand](bank-von-hand.md).
+- **Kreditkarten** ruft Haben nur ab, wenn die Bank ihre Umsätze [über FinTS](installation-fints.md#kreditkarten-kontostand-und-kontoauszüge) oder Enable Banking nennt. Ohne Abruf kommen die Umsätze per Datei oder [von Hand](bank-von-hand.md).
 - **Nur Euro:** Bankkonten, Zahlungsdienstleister und Kursdifferenzen nur in Euro; Zeilen in anderen Währungen übernimmt Haben nicht und meldet sie.
     - Ausnahmen sind der App Store ([Google Play und App Store](bank-app-stores.md)) und Amazon.co.uk, .pl und .se.
     - Haben rechnet sie mit dem Umsatzsteuer-Umrechnungskurs in Euro um ([Amazon.co.uk, .pl und .se](bank-amazon.md#amazoncouk-pl-und-se)).

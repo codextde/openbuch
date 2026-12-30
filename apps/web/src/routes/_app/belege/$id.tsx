@@ -19,6 +19,7 @@ import { KiIbanAnsage, KiIbanHinweis } from "../../../components/KiIbanHinweis.t
 import { formatDate, formatDateTime } from "../../../lib/format.ts";
 import { rolltWaagrecht } from "../../../lib/rollbereich.ts";
 import { FILE_PREVIEW } from "../../../lib/vorschau.ts";
+import { BelegZahlstand } from "../../../openbuch/zahlungen/BelegZahlstand.tsx";
 import { getBelegFundstellen } from "../../../server/functions/belegseiten.ts";
 import { getDocumentDetail } from "../../../server/functions/documents.ts";
 import zahlungStyles from "../../../styles/beleg-zahlung.css?url";
@@ -218,6 +219,7 @@ function BelegMeldungen({ data, inhaber, geprueft }: { data: Detail; inhaber: bo
           </span>
         </div>
       ))}
+      <BelegZahlstand stand={data.zahlstand} />
       {/* key: Die Meldung nach „Im Kontakt speichern“ gehört nur zu diesem Beleg */}
       <IbanCheck
         key={`iban-${doc.id}`}

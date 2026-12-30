@@ -34,10 +34,11 @@ interface Module {
   versendeAusstehende: () => Promise<{ gesendet: number; fehler: string[] }>;
   runDueOnlineZahlungen: () => Promise<{ bezahlt: number; gebucht: number; fehler: string[] }>;
   runDueQonto: () => Promise<{ ok: boolean; meldung: string } | null>;
+  schluesselAufraeumen: () => Promise<number>;
 }
 
 /** Stündliche Jobs von OpenBuch, nach denen von Haben; scheduler.ts reicht die Module herein */
-export const openbuchJobs = ({ versendeAusstehende, runDueOnlineZahlungen, runDueMonatsAfa, runDueQonto }: Module): ScheduledJob[] => [
+export const openbuchJobs = ({ versendeAusstehende, runDueOnlineZahlungen, runDueMonatsAfa, runDueQonto, schluesselAufraeumen }: Module): ScheduledJob[] => [
   {
     task: "qonto_sync",
     label: "Qonto-Abruf",
@@ -84,6 +85,15 @@ export const openbuchJobs = ({ versendeAusstehende, runDueOnlineZahlungen, runDu
     run: async () => {
       const geloescht = await alteAdressenLoeschen();
       if (geloescht > 0) console.log(`IP-Adressen der Anmeldungen: ${geloescht} nach Ablauf der Frist gelöscht`);
+      return true;
+    },
+  },
+  {
+    task: "api_key_cleanup",
+    label: "Wiederholungsschlüssel der REST-API",
+    run: async () => {
+      const geloescht = await schluesselAufraeumen();
+      if (geloescht > 0) console.log(`Wiederholungsschlüssel der REST-API: ${geloescht} nach einem Tag gelöscht`);
       return true;
     },
   },

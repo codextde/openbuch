@@ -1,0 +1,116 @@
+---
+title: "Überweisungen vorbereiten, erzeugen und wiederverwenden"
+description: >-
+  Überweisungen ohne Beleg, zwischen eigenen Konten, in Teilbeträgen, aus Vorlagen und an das Finanzamt vorbereiten, mehrere
+  Termine in eine SEPA-Datei packen und sehen, welche die Bank ausgeführt hat.
+---
+
+# Überweisungen
+
+Unter **Überweisungen** (Menü **Ausgaben**) steht alles, was zu überweisen ist. Daraus erzeugst du eine SEPA-Datei fürs Online-Banking oder [sendest sie über FinTS an deine Bank](ueberweisungen-senden.md). OpenBuch bucht dabei nichts: Bezahlt ist etwas erst, wenn der [Bankabgleich](bank-lastschriften.md#überweisungen-aus-haben) die Abbuchung zuordnet.
+
+| Reiter | Inhalt |
+| --- | --- |
+| **Vorbereitet** | Offene Belege, festgeschriebene Löhne dieses und des vorigen Monats, [Steuern](#steuern) und was du selbst vorbereitet hast |
+| **Erzeugt** | Jede einzelne Überweisung aus den Dateien mit ihrem Stand, auch [Beiträge und Lohnsteuer](lohn-buchung.md) von der Seite **Lohn** |
+| **An die Bank** | [Gesendete Aufträge und Daueraufträge](ueberweisungen-senden.md), wenn du das Senden einschaltest |
+| **Vorlagen** | Was du immer wieder überweist |
+| **Einstellungen** | Zahlungsweg je Steuer, Sammelbuchung je Konto, Senden an die Bank und Sperrliste |
+
+Wie Belege in die Liste kommen, welche IBAN gilt und wie Skonto abgezogen wird, steht unter [Belege überweisen](belege-ueberweisen.md).
+
+## Vorbereiten
+
+**Überweisung vorbereiten** bietet zwei Wege:
+
+- **An einen Empfänger:** Kontakt suchen oder einen Namen eintippen. Der Kontakt bringt seine bevorzugte IBAN mit; eine neue speicherst du mit **IBAN im Kontakt speichern** gleich dort. Der Verwendungszweck hat höchstens 140 Zeichen, die Notiz steht nur in OpenBuch.
+- **Zwischen eigenen Konten:** Konten, Betrag und Termin wählen. Stehen beide Seiten in den Kontoauszügen, schlägt der Bankabgleich sie über die Referenz als [Geldtransit](bank-vorschlaege-ohne-rechnung.md) vor, auch wenn erst eine Seite da ist.
+
+Bis sie in einer Datei stehen, änderst oder löschst du sie über das Menü an der Zeile. Danach sind sie unveränderlich.
+
+### Teilbeträge
+
+**Betrag, Termin und Zweck ändern …** an einem Beleg überweist nur einen Teil. Der Dialog nennt Rechnungsbetrag, bezahlt, unterwegs und Rest. Nach dem Erzeugen steht der Rest von selbst wieder in der Liste. Ist der ganze offene Betrag schon unterwegs, fragt OpenBuch nach, bevor es dafür eine zweite Überweisung erzeugt. Skonto zieht es nur vom ganzen Rechnungsbetrag ab; der abgezogene Betrag gilt mit der Überweisung als erledigt und kommt nicht als Rest zurück.
+
+Lädst du die Rechnung eines stornierten Belegs noch einmal hoch, erkennt OpenBuch sie an der Rechnungsnummer und dem Lieferanten oder der IBAN. Ist der stornierte Beleg schon überwiesen, zählt das auch für den neuen.
+
+### Anders bezahlt
+
+Hast du etwas mit dem GiroCode oder vom privaten Konto bezahlt oder verrechnet es das Finanzamt, taucht es im Bankabgleich nie auf. **Als überwiesen vermerken …** im Menü der Zeile nimmt es aus der Liste, gebucht wird nichts. Unter der Liste nimmst du den Vermerk mit **Zurücknehmen** zurück. Das geht bei Steuern, Löhnen und Überweisungen ohne Beleg; einen Beleg vermerkst du als [privat bezahlt](belege-bezahlen.md) oder ordnest ihn im Bankabgleich zu.
+
+## Mehrere Termine in einer Datei
+
+Mit **Jede an ihrem eigenen Termin ausführen** bekommt jede Überweisung ihr eigenes Datum:
+
+- mit Skonto den letzten Tag der Frist, sonst die Fälligkeit bzw. deinen Termin,
+- fällt der Tag auf ein Wochenende oder einen Tag, an dem Banken keine Überweisungen ausführen, den Bankarbeitstag davor,
+- ist er schon vorbei, den nächsten Bankarbeitstag,
+- ohne Termin das Ausführungsdatum oben.
+
+Die Datei enthält je Datum einen Block. Manche Banken nehmen nur einen Termin je Datei an, dann erzeugst du je Termin eine.
+
+## Was die Bank ausgeführt hat
+
+| Stand unter **Erzeugt** | Bedeutung |
+| --- | --- |
+| **Erzeugt** | Steht in einer Datei. Ob du sie hochgeladen hast, weiß OpenBuch nicht |
+| **Von der Bank angenommen**, **Unklar** | Nur bei [gesendeten Aufträgen](ueberweisungen-senden.md) |
+| **Im Kontoauszug** | Die Referenz der Überweisung steht in einem Umsatz des Kontos, die Bank hat sie ausgeführt |
+| **Ausgeführt** | Der Auszug nennt die Referenz nicht, aber dieselbe Summe ist danach im Bankabgleich dem Beleg zugeordnet, oder du hast es vermerkt |
+| **Nicht ausgeführt** | Von dir vermerkt, etwa weil du die Datei nie hochgeladen hast. Der Betrag ist wieder zu überweisen |
+
+**Nicht ausgeführt** geht nicht, solange eine passende Abbuchung ohne Referenz und ohne Zuordnung im Auszug steht. **Ausgeführt** geht bei Belegen und Voranmeldungen erst, wenn die Abbuchung zugeordnet ist; bis dahin zählt der Betrag als unterwegs.
+
+**Noch einmal überweisen …** gibt es bei freien Überweisungen und Umbuchungen. Belege, Löhne und Steuern überweist du nur unter **Vorbereitet**, denn dort greift der Schutz vor doppelten Zahlungen; **Unter „Vorbereitet“ ansehen** führt hin. Solange ein Auftrag an die Bank läuft oder unklar ist, fehlt beides. **Als Vorlage speichern …** gibt es an jeder Zeile.
+
+## Vorlagen
+
+Eine Vorlage hat Namen, Empfänger, IBAN, Verwendungszweck und, wenn er immer gleich ist, den Betrag. Platzhalter im Verwendungszweck füllt OpenBuch beim Verwenden, gerechnet vom Fälligkeitstag, ohne ihn von heute:
+
+| Platzhalter | Ergibt am 29.12.2026 |
+| --- | --- |
+| `{monat}` | Dezember 2026 |
+| `{vormonat}` | November 2026 |
+| `{quartal}` | 4. Quartal 2026 |
+| `{jahr}` | 2026 |
+| `{heute}` | 29.12.2026 |
+
+Die Schreibweise `(MONAT)` aus anderen Programmen gilt ebenso.
+
+## Steuern
+
+Hat das Finanzamt oder die Gemeinde kein Lastschriftmandat von dir, stellst du die Steuer unter **Einstellungen › Steuern bezahlen** auf **Ich überweise selbst** und trägst Empfänger, IBAN und Steuernummer bzw. Kassenzeichen ein. Alle drei stehen auf dem Bescheid. OpenBuch bereitet dann vor, was ab dem Datum im Feld **Gilt für alles, was fällig wird ab** fällig wird:
+
+| Steuer | Wann in der Liste | Fällig | Verwendungszweck |
+| --- | --- | --- | --- |
+| Umsatzsteuer-Voranmeldung | sobald sie gesendet oder vermerkt ist, mit dem offenen Betrag | [wie der offene Posten](umsatzsteuer-zahlung.md) | `198/113/10010 USt 11/2026` |
+| Sondervorauszahlung | sobald sie angemeldet ist | mit der ersten Voranmeldung des Jahres | `198/113/10010 USt-Sondervorauszahlung 2026` |
+| Einkommensteuer | 45 Tage vor dem Termin | 10. März, Juni, September, Dezember (§ 37 Abs. 1 EStG) | `198/113/10010 ESt-Vorauszahlung 4. Vj. 2026` |
+| Körperschaftsteuer | 45 Tage vor dem Termin | wie Einkommensteuer (§ 31 KStG) | entsprechend |
+| Gewerbesteuer | 45 Tage vor dem Termin | 15. Februar, Mai, August, November (§ 19 GewStG) | mit dem Kassenzeichen der Gemeinde |
+
+- **Beträge der Vorauszahlungen** stehen im Vorauszahlungsbescheid. OpenBuch belegt sie mit der letzten zugeordneten Zahlung vor; ohne Betrag bereitet es nichts vor. Kommt ein neuer Bescheid, änderst du sie hier.
+- **Ausführungstag** ist der Bankarbeitstag vor der Fälligkeit. Die Steuer ist erst entrichtet, wenn sie dem Finanzamt gutgeschrieben ist (§ 224 Abs. 2 Nr. 2 AO).
+- **GiroCode** im Menü der Zeile zeigt dieselbe Überweisung zum Scannen mit der Banking-App, ebenso die Seite der [Voranmeldung](umsatzsteuer-zahlung.md).
+- **Bezahlt** ist sie, wenn du die Abbuchung im Bankabgleich zuordnest. Erstattungen überweist das Finanzamt auf das Konto, das es von dir kennt.
+
+## Wer darf was
+
+Mit dem Recht [**Überweisungen und Lastschriften**](rechte.md#bereiche) bereitet ein Mitarbeiter Überweisungen vor, erzeugt Dateien und [sendet und gibt frei](ueberweisungen-senden.md#zweite-person). Löhne sieht er in allen Listen nur mit dem Recht **Lohn**. Den Reiter **Einstellungen** haben nur Inhaber.
+
+## Länder
+
+Überweisen kannst du in alle Länder des Europäischen Wirtschaftsraums und in die übrigen Länder des SEPA-Raums (Albanien, Andorra, Gibraltar, Moldau, Monaco, Montenegro, Nordmazedonien, San Marino, Schweiz, Serbien, Vatikanstadt und Vereinigtes Königreich). Für diese braucht OpenBuch die BIC des Empfängers, bei einem Beleg aus der [Bankverbindung](kontakte-bankdaten.md#bankverbindungen) des Lieferanten, und Straße, PLZ und Ort aus deinen Firmendaten: Außerhalb des EWR muss die Anschrift des Zahlers mitgehen. Löhne gehen nur an Konten im EWR.
+
+Überwiesen wird immer in Euro.
+
+## Schutz vor falschen Empfängern
+
+- **Neue IBAN:** Steht eine IBAN erst seit höchstens 30 Tagen am Kontakt, in einer Vorlage oder beim Finanzamt und davor eine andere, warnt die Zeile, ebenso wenn du den Namen eines Kontakts mit einer IBAN eintippst, die dort nicht steht. Frag vor dem Überweisen über einen bekannten Weg nach, nicht über die Angaben aus der Rechnung. Die Warnung steht auch am Auftrag an die Bank.
+- **Was du siehst, geht hinaus:** Haben sich IBAN oder Betrag geändert, seit du die Seite geöffnet hast, erzeugt und sendet OpenBuch nichts.
+- **Sperrliste:** An eine IBAN auf der Sperrliste erzeugt OpenBuch keine Überweisung. Du trägst sie unter **Einstellungen** einzeln ein oder liest eine CSV-Datei ein, je Zeile eine IBAN und dahinter der Grund. Eine amtliche Liste zum Herunterladen gibt es nicht; Konten aus gefälschten Inkassoschreiben veröffentlicht die [Verbraucherzentrale](https://www.verbraucherzentrale.de/schwarzliste-inkasso).
+- **Abweichende IBAN der E-Rechnung:** siehe [IBAN prüfen](belege-iban.md).
+
+## Einzeln oder als Summe gebucht
+
+Je Konto legst du unter **Einstellungen** fest, ob die Bank die Überweisungen einer Datei einzeln oder als eine Summe abbuchen soll. Einzeln ist voreingestellt, weil nur dann die Referenz jeder Überweisung im Kontoauszug steht. Bucht die Bank eine Summe, bleiben die Überweisungen unter **Erzeugt** auf „Erzeugt“, und du [teilst den Umsatz](bank.md) im Bankabgleich auf die Belege auf.

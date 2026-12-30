@@ -11,7 +11,7 @@ describe("Ereignisarten der Webhooks", () => {
     const doku = readFileSync(new URL("../../../../../../docs/webhooks.md", import.meta.url), "utf8");
     const abschnitt = doku.slice(0, doku.indexOf("## Signatur prüfen"));
     const zeilen = abschnitt.split("\n").filter((zeile) => zeile.startsWith("| `"));
-    const genannt = zeilen.flatMap((zeile) => [...zeile.split("|")[1]!.matchAll(/`([a-z]+\.[a-z]+)`/g)].map((m) => m[1]));
+    const genannt = zeilen.flatMap((zeile) => [...zeile.split("|")[1]!.matchAll(/`([a-z]+\.[a-z_]+)`/g)].map((m) => m[1]));
     expect(genannt.sort()).toEqual([...EREIGNIS_ARTEN].sort());
   });
 });

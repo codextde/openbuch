@@ -85,6 +85,7 @@ export {
   transitBalance,
   transitOffenAm,
   type BuchungVerweis,
+  herkunftVerweise,
 } from "./journal.ts";
 export {
   searchBuchhaltung,

@@ -1,3 +1,4 @@
+import { bankfehlerCodes, bankfehlerHilfe } from "@haben/core";
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useId, useState, type FormEvent } from "react";
@@ -47,8 +48,11 @@ export type FintsZustand = ReturnType<typeof useFintsZustand>;
 
 export { FINTS_ANLEITUNG } from "./FintsBankfelder.tsx";
 
+/** Letzte vier Ziffern der IBAN, bei einer Kreditkarte die ihrer Kennung */
+const endung = (a: { iban: string; uid: string }) => (a.iban || a.uid).slice(-4);
+
 /** Name mit den letzten vier Ziffern der IBAN; neue Konten tragen sie schon im Namen („Testbank Girokonto …2051“) */
-const kontoName = (a: { name: string; iban: string }) => (a.name.endsWith(a.iban.slice(-4)) ? a.name : `${a.name} …${a.iban.slice(-4)}`);
+const kontoName = (a: { name: string; iban: string; uid: string }) => (a.name.endsWith(endung(a)) ? a.name : `${a.name} …${endung(a)}`);
 
 /**
  * Name einer Verbindung im Grund gesperrter Knöpfe und in Meldungen. Heißt eine andere Bank genauso, etwa bei zwei Zugängen zur selben
@@ -57,7 +61,7 @@ const kontoName = (a: { name: string; iban: string }) => (a.name.endsWith(a.iban
 function eindeutigerName(c: Verbindung, connections: readonly Verbindung[]): string {
   const konto = c.accounts[0];
   const gleich = connections.some((d) => d.id !== c.id && d.bankName === c.bankName);
-  return gleich && konto ? `${c.bankName} …${konto.iban.slice(-4)}` : c.bankName;
+  return gleich && konto ? `${c.bankName} …${endung(konto)}` : c.bankName;
 }
 
 /**
@@ -133,8 +137,15 @@ export function nichtAbgerufen(ids: readonly string[], connections: readonly Ver
   return `${namen} noch nicht abgerufen. Hole sie mit „Jetzt abrufen“.`;
 }
 
+/** Zu einem Code der Bank, was er bedeutet und was jetzt hilft; andere Fehler erklärt „Stand und Zugang“ */
+function hilfeZu(s: Extract<Schritt, { art: "fertig" }>): Meldung[] {
+  const hilfe = s.ok || bankfehlerCodes(s.meldung).length === 0 ? null : bankfehlerHilfe(s.meldung);
+  return hilfe ? [{ tone: "info", text: `${hilfe.ursache} ${hilfe.schritt}` }] : [];
+}
+
 const meldungenAus = (s: Extract<Schritt, { art: "fertig" }>): Meldung[] => [
   { tone: s.ok ? "ok" : "danger", text: s.meldung },
+  ...hilfeZu(s),
   ...s.hinweise.map((text) => ({ tone: "info" as const, text })),
 ];
 
@@ -148,6 +159,7 @@ function VerbindenForm({ vorlage, onSchritt, onAbbrechen }: { vorlage: Verbindun
   const { blz, url } = bank;
   const [storedFrom] = useState(vorlage && storedFetchFrom(vorlage.accounts, today));
   const [fetchFrom, setFetchFrom] = useState(storedFrom ?? defaultFetchFrom(today));
+  const [pinSpeichern, setPinSpeichern] = useState(vorlage?.pinStored ?? true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const {
@@ -174,6 +186,7 @@ function VerbindenForm({ vorlage, onSchritt, onAbbrechen }: { vorlage: Verbindun
         benutzer,
         kundenId: kundenId.trim() || undefined,
         pin,
+        pinSpeichern,
         ...fetchFromFields(fetchFrom, storedFrom, today),
       };
       await antwort(await connect({ data }));
@@ -204,9 +217,17 @@ function VerbindenForm({ vorlage, onSchritt, onAbbrechen }: { vorlage: Verbindun
       <Field label="Kunden-ID (optional)" hint="Nur, wenn deine Bank sie getrennt vom Anmeldenamen nennt.">
         {(control) => <input {...control} value={kundenId} onChange={(e) => eintragen("kundenId", e.target.value)} autoComplete="off" spellCheck={false} />}
       </Field>
-      <Field label="PIN" error={fehler("pin")} hint="Haben speichert die PIN verschlüsselt, damit der tägliche Abruf ohne dich läuft.">
+      <Field
+        label="PIN"
+        error={fehler("pin")}
+        hint={pinSpeichern ? "Haben speichert die PIN verschlüsselt, damit der tägliche Abruf ohne dich läuft." : "OpenBuch vergisst die PIN nach dem Abruf."}
+      >
         {(control) => <input {...control} type="password" value={pin} onChange={(e) => eintragen("pin", e.target.value)} autoComplete="off" required />}
       </Field>
+      <label className="checkbox">
+        <input type="checkbox" checked={pinSpeichern} onChange={(e) => setPinSpeichern(e.target.checked)} />
+        Für den täglichen Abruf speichern. Sonst tippst du sie jedes Mal ein.
+      </label>
       <Field
         label="Umsätze abrufen ab"
         error={fehler("fetchFrom")}

@@ -216,7 +216,7 @@ async function quoteContent(tx: Tx, company: Company, input: FromQuoteInput, iss
 type Schluessel = { reference: ExternalReference } | { id: string; selection?: number[]; paymentTerm?: Belegbedingung | null | undefined };
 
 const table = schema.orderConfirmations;
-const summaryColumns = {
+export const summaryColumns = {
   id: table.id,
   number: table.number,
   issueDate: table.issueDate,

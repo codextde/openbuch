@@ -76,6 +76,8 @@ export const getDeliveryNoteDetail = createServerFn({ method: "GET" })
       lieferanschriften: contact?.contact.lieferanschriften ?? [],
       /** Rechnung oder Entwurf, der ihn abrechnet (#3546); solange es sie gibt, lässt er sich nicht stornieren oder ersetzen */
       billedOn: (await invoicesOfNotes(db, [data])).get(data) ?? null,
+      /** Der KI-Assistent, der den Entwurf angelegt hat; das Modul mcp lädt erst, wenn es ihn geben kann */
+      assistant: note.status === "draft" && note.externalSource ? await (await import("../modules/mcp/index.ts")).assistantName(note) : null,
       billing: note.status === "final" ? await billingState(data) : null,
       // Auch für einen archivierten Kunden des freien Entwurfs, der in der Auswahl fehlt
       customerLand: contact?.contact.land ?? land.inland,

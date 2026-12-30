@@ -1,5 +1,5 @@
 import { quoteStatus as coreQuoteStatus, type QuoteListStatus, totalsFromTaxes } from "@haben/core";
-import { and, asc, desc, eq, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { angebotspositionen } from "../../db/openbuch/positionen.ts";
 import { angebotSuchbetraege } from "../../db/suchbetraege.ts";
@@ -143,7 +143,7 @@ export function quoteStatus(
 }
 
 /** Angebotsliste; mit id nur dieses eine Angebot (REST-API), wie listInvoices */
-export async function listQuotes(today: string, id?: string) {
+export async function listQuotes(today: string, id?: string | readonly string[]) {
   const rows = await db
     .select({
       id: schema.quotes.id,
@@ -168,7 +168,7 @@ export async function listQuotes(today: string, id?: string) {
     })
     .from(schema.quotes)
     .leftJoin(schema.contacts, eq(schema.contacts.id, heutigerKontakt(schema.quotes.id, schema.quotes.contactId)))
-    .where(id ? eq(schema.quotes.id, id) : undefined)
+    .where(id === undefined ? undefined : typeof id === "string" ? eq(schema.quotes.id, id) : inArray(schema.quotes.id, [...id]))
     .orderBy(sql`${schema.quotes.number} desc nulls first`, desc(schema.quotes.createdAt));
   return rows.map((row) => ({ ...row, customer: row.buyerName ?? row.contactName ?? "–", listStatus: quoteStatus(row, today) }));
 }

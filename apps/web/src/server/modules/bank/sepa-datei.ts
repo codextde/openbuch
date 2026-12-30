@@ -1,8 +1,9 @@
 import { randomBytes } from "node:crypto";
-import { pain001, type SepaTransaction } from "@haben/core";
+import { pain001, type SepaAddress, type SepaTransaction } from "@haben/core";
 import { eq } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
+import { zahlungskonten } from "../../db/openbuch/zahlungen.ts";
 import { today } from "../../today.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { BankError } from "./bank-error.ts";
@@ -20,6 +21,11 @@ const berlinTime = new Intl.DateTimeFormat("sv-SE", {
   second: "2-digit",
 });
 
+/** Anschrift des Auftraggebers für Zahlungen in SEPA-Länder außerhalb des EWR; ohne Ort keine */
+export function firmenanschrift(company: { strasse: string; plz: string; ort: string }): SepaAddress | undefined {
+  return company.ort.trim() ? { strasse: company.strasse, plz: company.plz, ort: company.ort, land: "DE" } : undefined;
+}
+
 /** Konto, von dem eine SEPA-Datei abgeht, und der Name des Auftraggebers; prüft zugleich das Ausführungsdatum */
 export async function auftraggeber(bankAccountId: string, executionDate: string, now: Date) {
   if (executionDate < today(now)) throw new BankError("Das Ausführungsdatum liegt in der Vergangenheit.");
@@ -33,21 +39,31 @@ export async function auftraggeber(bankAccountId: string, executionDate: string,
   if (name === "") throw new BankError("Der Firmenname fehlt in den Einstellungen; er steht als Auftraggeber in der Datei.");
   // BIC nur, wenn sie in den Firmendaten zu genau diesem Konto steht; sonst NOTPROVIDED
   const bic = company.iban.replace(/\s+/g, "").toUpperCase() === account.iban ? company.bic : undefined;
-  return { bankAccountId: account.id, executionDate, debtor: { name, iban: account.iban, bic } };
+  const [einstellung] = await db.select().from(zahlungskonten).where(eq(zahlungskonten.id, account.id));
+  return {
+    bankAccountId: account.id,
+    executionDate,
+    debtor: { name, iban: account.iban, bic, address: firmenanschrift(company) },
+    sammelbuchung: einstellung?.sammelbuchung ?? false,
+  };
 }
 
-/**
- * Erzeugt die pain.001-Datei und hält sie in `sepa_transfers` fest; `positionen` schreibt in derselben Transaktion, wofür
- * die Überweisungen sind. Gebucht wird nichts.
- */
-export async function schreibeUeberweisungsdatei(
-  actor: string,
-  auftrag: Awaited<ReturnType<typeof auftraggeber>>,
+/** Was an einem Auftrag über FinTS anders ist als an einer Datei zum Hochladen (modules/zahlungen/auftrag-anlegen.ts) */
+export interface Auftragsform {
+  /** null: ohne Angabe zur Sammelbuchung, bei einer einzelnen Überweisung */
+  batchBooking: boolean | null;
+  instant: boolean;
+}
+
+type Auftraggeber = Awaited<ReturnType<typeof auftraggeber>>;
+
+/** Die pain.001-Datei, noch nicht festgehalten */
+export function ueberweisungsdatei(
+  auftrag: Auftraggeber,
   transactions: SepaTransaction[],
   now: Date,
-  positionen: (tx: Tx, transferId: string) => Promise<unknown>,
-  vorher?: (tx: Tx) => Promise<void>,
-): Promise<{ id: string; filename: string }> {
+  form: Auftragsform = { batchBooking: auftrag.sammelbuchung, instant: false },
+) {
   const messageId = newId();
   const result = pain001({
     messageId,
@@ -56,24 +72,37 @@ export async function schreibeUeberweisungsdatei(
     executionDate: auftrag.executionDate,
     debtor: auftrag.debtor,
     transactions,
+    ...form,
   });
   if (!result.ok) throw new BankError(result.problems.join("; "));
+  const { numberOfTransactions, controlSum, xml } = result;
+  return { bankAccountId: auftrag.bankAccountId, messageId, executionDate: auftrag.executionDate, numberOfTransactions, controlSum, xml };
+}
 
+/** Hält die Datei in `sepa_transfers` fest und gibt ihre Kennung zurück */
+export async function ueberweisungsdateiFesthalten(tx: Tx, datei: ReturnType<typeof ueberweisungsdatei>): Promise<string> {
+  const [transfer] = await tx.insert(schema.sepaTransfers).values(datei).returning({ id: schema.sepaTransfers.id });
+  return transfer!.id;
+}
+
+/**
+ * Erzeugt die pain.001-Datei und hält sie fest; `positionen` schreibt in derselben Transaktion, wofür die Überweisungen sind.
+ * Gebucht wird nichts.
+ */
+export async function schreibeUeberweisungsdatei(
+  actor: string,
+  auftrag: Auftraggeber,
+  transactions: SepaTransaction[],
+  now: Date,
+  positionen: (tx: Tx, transferId: string) => Promise<unknown>,
+  vorher?: (tx: Tx) => Promise<void>,
+): Promise<{ id: string; filename: string }> {
+  const datei = ueberweisungsdatei(auftrag, transactions, now);
   const id = await withActor(actor, async (tx) => {
     await vorher?.(tx);
-    const [transfer] = await tx
-      .insert(schema.sepaTransfers)
-      .values({
-        bankAccountId: auftrag.bankAccountId,
-        messageId,
-        executionDate: auftrag.executionDate,
-        numberOfTransactions: result.numberOfTransactions,
-        controlSum: result.controlSum,
-        xml: result.xml,
-      })
-      .returning({ id: schema.sepaTransfers.id });
-    await positionen(tx, transfer!.id);
-    return transfer!.id;
+    const transferId = await ueberweisungsdateiFesthalten(tx, datei);
+    await positionen(tx, transferId);
+    return transferId;
   });
-  return { id, filename: `${messageId}.xml` };
+  return { id, filename: `${datei.messageId}.xml` };
 }

@@ -8,6 +8,7 @@ import {
   listWebhooks,
   mitAufgegebenen,
   mitDetail,
+  pausierteWebhooks,
   retryWebhook,
   setWebhookEnabled,
   testWebhook,
@@ -23,11 +24,13 @@ const id = z.object({ id: z.uuid() });
 export const getWebhookSettings = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async () => {
-    const [webhooks, log, aufgegeben] = await Promise.all([listWebhooks(), webhookLog(), mitAufgegebenen()]);
+    const [webhooks, log, aufgegeben, pausiert] = await Promise.all([listWebhooks(), webhookLog(), mitAufgegebenen(), pausierteWebhooks()]);
     return {
       webhooks,
       log,
       aufgegeben,
+      /** Von OpenBuch pausiert, weil der Empfänger nicht antwortet */
+      ohneAntwort: pausiert.map(({ id }) => id),
       ereignisse: EREIGNIS_ARTEN.map((art) => ({ id: art, label: WEBHOOK_EREIGNISSE[art].label, gruppe: WEBHOOK_EREIGNISSE[art].gruppe })),
     };
   });

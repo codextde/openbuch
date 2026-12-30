@@ -20,6 +20,12 @@ Zum Zeitraum zeigt Haben die Umsätze des Kontos:
 
 Gehen die Salden nicht auf, sagt Haben das: Anfangssaldo plus gewählte Umsätze gegen den Endsaldo, und der Anfangssaldo gegen den Endsaldo des unmittelbar davor endenden Auszugs. Der Hinweis sperrt nichts.
 
+## Über FinTS holen
+
+Bietet deine Bank elektronische Kontoauszüge über FinTS an, kreuzt du das Konto unter **Einstellungen › Bank › Stand und Zugang** bei **Kontoauszüge (PDF) jeden Monat über FinTS holen** an. Solange der Auszug des Vormonats fehlt, fragt OpenBuch bei jedem Abruf danach, höchstens einmal am Tag, und legt neue Auszüge als Entwurf ab, mit den Umsätzen des Zeitraums. Du prüfst die Salden und schreibst ihn fest.
+
+Fehlt zwischen dem ersten Auszug und dem letzten vollen Monat einer, nennt die Seite den Monat. Manche Banken geben einen Auszug nur einmal heraus; hole ihn dann im Online-Banking.
+
 ## Festschreiben und stornieren
 
 Ein Entwurf lässt sich ändern und löschen. **Festschreiben** sperrt Datei, Angaben und Umsätze und versiegelt den Auszug ([Unveränderbarkeit](buchhaltung-unveraenderbar.md)). Ein Fehler wird nicht geändert: **Stornieren** kennzeichnet den Auszug als storniert, er bleibt samt Datei stehen, und seine Umsätze und die Datei sind für einen neuen Auszug frei.

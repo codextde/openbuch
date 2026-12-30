@@ -220,6 +220,7 @@ describe("Struktur der Module", () => {
         "metriken.ts",
         "middleware.ts",
         "nur-lesen.ts",
+        "oeffentliche-adresse.ts",
         "portal-headers.ts",
         "portal-host.ts",
         "rollen.ts",

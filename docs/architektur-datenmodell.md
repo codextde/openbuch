@@ -139,6 +139,20 @@ Geschützte Tabellen und solche, deren Löschen das Audit-Log aufzeichnet, lehne
 | `sepa_transfers` | Erzeugte SEPA-Dateien (pain.001) mit Auftraggeberkonto, Ausführungsdatum, Anzahl, Summe und XML | nur anhängen, Audit mit SHA-256 statt XML |
 | `sepa_transfer_items` | Je Beleg eine Überweisung der Datei: EndToEndId (eindeutig), Betrag, Skonto, Empfänger, IBAN, Verwendungszweck | nur anhängen, Audit |
 | `sepa_payslip_items` | Je Lohnabrechnung eine Überweisung einer Datei in `sepa_transfers`: EndToEndId (eindeutig), Betrag, Empfänger, IBAN, Verwendungszweck | nur anhängen, Audit |
+| `openbuch_ueberweisungen` | Vorbereitete Überweisungen ohne Beleg, zwischen eigenen Konten und eigene Beträge zu einem Beleg | Audit, erzeugt unveränderlich |
+| `openbuch_ueberweisung_posten` | Jede einzelne Überweisung einer Datei in `sepa_transfers`, gleich aus welcher Quelle, mit eigenem Ausführungsdatum | nur anhängen, Audit |
+| `openbuch_ueberweisung_vermerke` | „Ausgeführt“ oder „Nicht ausgeführt“ zu einer Überweisung und die Rücknahme; der letzte Vermerk gilt | nur anhängen, Audit |
+| `openbuch_zahlung_erledigt` | „Als überwiesen vermerkt“ zu einer Zahlung ohne Bankabgleich und die Rücknahme; der letzte Eintrag gilt | nur anhängen, Audit |
+| `openbuch_ueberweisungsvorlagen` | Vorlagen für Überweisungen | Audit |
+| `openbuch_iban_sperren` | IBANs, an die OpenBuch nichts überweist | Audit |
+| `openbuch_zahlungskonten` | Einstellungen zum Bezahlen je Bankkonto | Audit |
+| `openbuch_zahlungsverkehr` | Schalter für das Senden über FinTS (ohne Zeile aus) und Betrag, ab dem eine zweite Person sendet, samt beantragter Änderung | Audit |
+| `openbuch_zahlungsauftraege` | Aufträge an die Bank: Überweisungsdatei oder Dauerauftrag, Art, Summe, Ausführungstag; je Datei höchstens einer | nur anhängen, Audit |
+| `openbuch_zahlungsauftrag_schritte` | Was mit einem Auftrag geschah, der letzte Schritt gilt. Ein Trigger prüft die Reihenfolge, ein eindeutiger Index lässt den Auftrag höchstens einmal hinausgehen | nur anhängen, Audit |
+| `openbuch_steuerwege` | Zahlungsweg je Steuer: Lastschrift oder Überweisung mit Empfänger, Kennung und Vorauszahlung je Termin | Audit |
+| `openbuch_sicherheitsmeldungen`, `openbuch_sicherheitsmeldungen_gelesen` | Änderungen an Bankzugang und Zahlungsfreigabe für alle Inhaber und wer sie gelesen hat | nur anhängen, Audit |
+| `openbuch_ust_aenderung_vermerke` | „Erledigt mit Begründung“ zu einer Buchung nach der Voranmeldung; der letzte Vermerk gilt | nur anhängen, Audit |
+| `openbuch_ust_ersetzt` | Für den falschen Zeitraum gesendete Voranmeldungen; der letzte Eintrag gilt | nur anhängen, Audit |
 | `sepa_direct_debits` | Erzeugte Lastschriftdateien mit Gläubigerkonto, Anzahl, Summe und XML | nur anhängen, Audit mit SHA-256 statt XML |
 | `sepa_direct_debit_items` | Je Rechnung eine Lastschrift der Datei: Mandat, Sammler, EndToEndId (eindeutig), Verfahren, Sequenz (FRST, RCUR), Einzugstag, Betrag, Konto, Verwendungszweck | nur anhängen, Audit |
 | `document_iban_decisions` | Entscheidung je Beleg, welche IBAN gilt, wenn die E-Rechnung (BT-84) eine andere nennt als der Kontakt oder die Person eine andere seiner Bankverbindungen wählt: Kontakt- und Rechnungs-IBAN beim Entscheiden, Wahl, Person | nur anhängen, Audit |
@@ -169,7 +183,10 @@ Geschützte Tabellen und solche, deren Löschen das Audit-Log aufzeichnet, lehne
 | `postfach_requests` | Abrufe des ELSTER-Postfachs und Bestätigungen der Abholung mit XML | nur anhängen, Audit mit SHA-256 statt XML |
 | `postfach_documents` | Abgeholte Bescheide und Mitteilungen, Datei im Dokumentenspeicher; `unterfallart` und `aenderungsdokument` wie von ELSTER geliefert; fehlt die Angabe, `NULL` | nur anhängen, Audit |
 | `postfach_erledigt` | Erledigt-Vermerke zu Bescheiden: geprüft oder wieder offen, je Ereignis mit Zeitpunkt im Audit-Log | nur anhängen, Audit, TRUNCATE gesperrt |
-| `fints_connections` | Verbindungen für den Kontoabruf über FinTS: Bank, Bankleitzahl, FinTS-Adresse, Anmeldename, gewähltes TAN-Verfahren, Status (aktiv, TAN nötig, Fehler), Konten mit Abrufstand | Audit ohne Chiffrat |
+| `openbuch_fints_zugaenge` | Eigener FinTS-Zugang einer Person zu einer Verbindung: Anmeldename, TAN-Verfahren, Bankdaten verschlüsselt, nie die PIN | Audit ohne Chiffrat |
+| `openbuch_kontostaende` | Stand, den die Bank zuletzt je Konto nannte: gebucht, vorgemerkt, Kreditlinie, verfügbar | ersetzt sich, kein Audit |
+| `openbuch_auszugabrufe` | Elektronische Kontoauszüge je Konto: angeboten, eingeschaltet, letzter Versuch | Audit |
+| `fints_connections` | Verbindungen für den Kontoabruf über FinTS: Bank, Bankleitzahl, FinTS-Adresse, Anmeldename, ob die PIN gespeichert ist, gewähltes TAN-Verfahren, Status (aktiv, TAN nötig, Fehler), Konten mit Abrufstand | Audit ohne Chiffrat |
 | `vivid_connections` | Verbindungen für den Kontoabruf über Vivid Business, eine Zeile je API-Schlüssel: Schlüssel verschlüsselt, Status (aktiv, Fehler), Konten mit Abrufstand und Fehler des letzten Abrufs | Audit ohne `ciphertext` |
 | `openbuch_qonto` | Verbindung zu Qonto (eine Zeile): Schlüssel verschlüsselt, ob Belege und Umsätze, erster Tag, Rhythmus, Konten mit Abrufstand | Audit ohne `ciphertext`, TRUNCATE gesperrt |
 | `openbuch_qonto_belege` | Bei Qonto geholte Dateien mit ihrem Beleg oder dem Grund, warum keiner entstand | Audit, TRUNCATE gesperrt |
