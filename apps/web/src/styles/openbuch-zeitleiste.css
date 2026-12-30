@@ -4,8 +4,7 @@
 .kontakt-kurz { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: -4px 0 0; padding: 0; list-style: none; color: var(--ink-2); font-size: 14px; }
 .kontakt-kurz > li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 28px; overflow-wrap: anywhere; }
 .kontakt-kurz svg { color: var(--muted); }
-/* Angesprungen steht die Überschrift unter dem stehenden Seitenkopf */
-.kontakt-angaben { margin-top: 16px; scroll-margin-top: calc(var(--below-head) + 12px); }
+.kontakt-angaben { margin-top: 16px; }
 
 .zeitleiste { display: grid; gap: 16px; }
 .zeitleiste[aria-busy="true"] { opacity: 0.6; transition: opacity 0.15s ease 0.2s; }
@@ -103,10 +102,8 @@
 .wahl-kopf > :first-child { color: var(--ink); font-size: 14px; font-weight: 600; }
 .wahl-kopf > :not(:first-child) { text-align: center; }
 .wahl-haken { display: grid; place-items: center; min-height: 44px; cursor: pointer; }
-#wahl { scroll-margin-top: calc(var(--below-head) + 12px); }
 @media (max-width: 480px) { .wahl-zeile { grid-template-columns: minmax(0, 1fr) repeat(3, 52px); } .wahl-kopf { font-size: 11px; } }
 
-#umsatz-panel { scroll-margin-top: calc(var(--below-head) + 12px); }
 .abruf-takt > .field { max-width: 440px; }
 .wahl-betraege { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
 
