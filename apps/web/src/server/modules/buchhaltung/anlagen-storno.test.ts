@@ -1,6 +1,6 @@
 import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
+import { leeren, ohneTrigger, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 import { mitKontierung } from "../belege/test-kontierung.ts";
 
 describe.skipIf(!testDatabaseUrl)("Anlagen stornieren und monatliche AfA (Postgres)", () => {
@@ -8,24 +8,26 @@ describe.skipIf(!testDatabaseUrl)("Anlagen stornieren und monatliche AfA (Postgr
   let documents: typeof import("../belege/documents.ts");
   let cancellation: typeof import("../belege/cancellation.ts");
   let reports: typeof import("../auswertungen/reports.ts");
+  let db: typeof import("../../db/index.ts").db;
   let sql: postgres.Sql;
   const actor = "test-user";
   const reason = "Nutzungsdauer vertippt";
 
   beforeAll(async () => {
     sql = await setupTestDb();
+    db = (await import("../../db/index.ts")).db;
     buchhaltung = await import("./index.ts");
     documents = await import("../belege/documents.ts");
     cancellation = await import("../belege/cancellation.ts");
     reports = await import("../auswertungen/reports.ts");
-  }, 30_000);
+  }, 120_000);
   afterAll(async () => {
     await sql?.end();
   });
   beforeEach(async () => {
     await leeren(
       sql,
-    )`truncate year_closings, openbuch_anlagen_storno, openbuch_anlagen_afa_storno, asset_depreciations, assets, allocations, bank_transactions, bank_imports,
+    )`truncate year_closings, annual_submissions, openbuch_anlagen_storno, openbuch_anlagen_afa_storno, asset_depreciations, assets, allocations, bank_transactions, bank_imports,
       bank_accounts, journal_lines, journal_entries, document_cancellations, document_amounts, documents, cost_centers, company cascade`;
     await sql`insert into company (id, name, versteuerung, kontenrahmen, bundesland) values (1, 'Testfirma', 'ist', 'SKR03', 'BY')`;
     await sql`update openbuch_afa_einstellung set monatlich_ab = null`;
@@ -85,7 +87,7 @@ describe.skipIf(!testDatabaseUrl)("Anlagen stornieren und monatliche AfA (Postgr
     // Buchwert 30.000 € auf 60 Monate
     expect(await salden(id)).toMatchObject({ "4830": 1_200_000 });
 
-    expect(await buchhaltung.afaJahrZuruecknehmen(actor, { id, reason })).toEqual({ year: 2026 });
+    expect(await buchhaltung.afaJahrZuruecknehmen(actor, { id, year: 2026, reason })).toEqual({ year: 2026 });
     expect(await salden(id)).toMatchObject({ "4830": 600_000 });
     expect((await buchhaltung.getAsset(id))!.bookedYears).toEqual([2025]);
     const gegen =
@@ -100,6 +102,50 @@ describe.skipIf(!testDatabaseUrl)("Anlagen stornieren und monatliche AfA (Postgr
     await expect(buchhaltung.updateAsset(actor, id, { name: "Drehbank", disposalDate: null })).rejects.toThrow("schon gebucht");
   });
 
+  it("lässt nach Rücknahme, Abgang und Sonder-AfA die Kette heil, prüft die zurückgenommene Zeile selbst aber weiter", async () => {
+    const { checkIntegrity } = await import("../auswertungen/index.ts");
+    // Was frühere Tests geleert haben, fehlt der Kette; hier zählt nur, was dazukommt
+    const alle = async () => (await checkIntegrity()).problems.map((p) => ({ schluessel: `${p.tabelle} ${p.zeile} ${p.befund}`, ...p }));
+    const vorher = new Set((await alle()).map((p) => p.schluessel));
+    const neue = async () => (await alle()).filter((p) => !vorher.has(p.schluessel));
+    const { id } = await buchhaltung.createAsset(actor, uebernahme);
+    await buchhaltung.bookDepreciation(actor, 2025, "2026-06-01");
+    await buchhaltung.bookDepreciation(actor, 2026, "2026-12-31");
+    await buchhaltung.afaJahrZuruecknehmen(actor, { id, year: 2026, reason });
+    await buchhaltung.updateAsset(actor, id, { name: "Drehbank", disposalDate: "2026-06-30" });
+    expect(await neue()).toEqual([]);
+    await buchhaltung.bookDepreciation(actor, 2026, "2026-12-31");
+    expect(await neue()).toEqual([]);
+
+    const befunde = async () => (await neue()).filter((p) => p.tabelle === "asset_depreciations").map((p) => p.befund);
+    const [zurueck] = await sql<{ id: string }[]>`select depreciation_id as id from openbuch_anlagen_afa_storno`;
+    await ohneTrigger(sql, (tx) => tx`update asset_depreciations set depreciation = depreciation + 1 where id = ${zurueck!.id}`);
+    expect(await befunde()).toContain("Tabellen weichen vom Dokument ab");
+    await ohneTrigger(sql, (tx) => tx`update asset_depreciations set depreciation = depreciation - 1 where id = ${zurueck!.id}`);
+    expect(await befunde()).toEqual([]);
+    // Eine geltende AfA hängt weiter an den Angaben der Anlage
+    await ohneTrigger(sql, (tx) => tx`update assets set disposal_date = '2025-06-30' where id = ${id}`);
+    expect(await befunde()).toContain("Tabellen weichen vom Dokument ab");
+  });
+
+  it("nennt vor der Rücknahme schon abgegebene Erklärungen des Jahres", async () => {
+    const { id } = await buchhaltung.createAsset(actor, uebernahme);
+    expect((await buchhaltung.getAsset(id))!.abgegeben).toBeNull();
+    await buchhaltung.bookDepreciation(actor, 2025, "2026-06-01");
+    expect((await buchhaltung.getAsset(id))!.abgegeben).toEqual({ erklaerung: false, voranmeldung: false });
+    await sql`insert into annual_submissions (form, year, kind, ok, code, message, transfer_ticket, filed_on, figures, request_xml, response_xml, server_response_xml)
+      values ('euer', 2025, 'vermerk', true, 0, '', 'T-1', '2026-06-02', '{}', '', '', '')`;
+    expect((await buchhaltung.getAsset(id))!.abgegeben).toEqual({ erklaerung: true, voranmeldung: false });
+  });
+
+  it("nimmt nach einer Rücknahme wieder Anlagen aus einer CSV für das Jahr an", async () => {
+    const { id } = await buchhaltung.createAsset(actor, uebernahme);
+    await buchhaltung.bookDepreciation(actor, 2025, "2026-06-01");
+    expect(await buchhaltung.assetImportStichtagProblem(db, "2025-01-01")).toContain("Für 2025 ist die AfA schon gebucht");
+    await buchhaltung.afaJahrZuruecknehmen(actor, { id, year: 2025, reason });
+    expect(await buchhaltung.assetImportStichtagProblem(db, "2025-01-01")).toBeNull();
+  });
+
   it("lässt die Grundlagen nach dem Zurücknehmen gesperrt und lehnt ältere Jahre und abgeschlossene Jahre ab", async () => {
     const { id } = await buchhaltung.createAsset(actor, { ...uebernahme, openingDate: "2025-01-01" });
     await buchhaltung.bookDepreciation(actor, 2025, "2026-06-01");
@@ -108,9 +154,11 @@ describe.skipIf(!testDatabaseUrl)("Anlagen stornieren und monatliche AfA (Postgr
     await expect(sql`insert into openbuch_anlagen_afa_storno (depreciation_id, reason) values (${erste!.id}, 'x')`).rejects.toThrow(
       "Erst die AfA der Jahre nach 2025",
     );
-    await buchhaltung.afaJahrZuruecknehmen(actor, { id, reason });
-    await buchhaltung.afaJahrZuruecknehmen(actor, { id, reason });
-    await expect(buchhaltung.afaJahrZuruecknehmen(actor, { id, reason })).rejects.toThrow("keine AfA gebucht");
+    await buchhaltung.afaJahrZuruecknehmen(actor, { id, year: 2026, reason });
+    // Ein zweiter Tab zeigt noch 2026: Das Jahr davor geht dann nicht versehentlich mit zurück
+    await expect(buchhaltung.afaJahrZuruecknehmen(actor, { id, year: 2026, reason })).rejects.toThrow("Zuletzt gebucht ist die AfA 2025, nicht 2026");
+    await buchhaltung.afaJahrZuruecknehmen(actor, { id, year: 2025, reason });
+    await expect(buchhaltung.afaJahrZuruecknehmen(actor, { id, year: 2025, reason })).rejects.toThrow("keine AfA gebucht");
     await buchhaltung.updateAsset(actor, id, { name: "Drehbank", usefulLifeMonths: 120 });
     expect((await buchhaltung.getAsset(id))!.asset.usefulLifeMonths).toBe(72);
     await expect(sql`update assets set useful_life_months = 120 where id = ${id}`).rejects.toThrow("unveränderlich");
@@ -118,7 +166,7 @@ describe.skipIf(!testDatabaseUrl)("Anlagen stornieren und monatliche AfA (Postgr
     expect(await salden(id)).toEqual({ "0490": 3_000_000, "9000": -3_000_000 });
     await buchhaltung.bookDepreciation(actor, 2025, "2026-06-01");
     await sql`insert into year_closings (year, equity) values (2025, 0)`.catch(async () => sql`insert into year_closings (year) values (2025)`);
-    await expect(buchhaltung.afaJahrZuruecknehmen(actor, { id, reason })).rejects.toThrow("abgeschlossen");
+    await expect(buchhaltung.afaJahrZuruecknehmen(actor, { id, year: 2025, reason })).rejects.toThrow("abgeschlossen");
     await expect(buchhaltung.anlageStornieren(actor, { id, reason, neu: false })).rejects.toThrow("abgeschlossen");
   });
 

@@ -40,7 +40,7 @@ export const Route = createFileRoute("/_app/anlagen/$id")({
 });
 
 function AssetPage() {
-  const { asset, storniert, bookedYears, booked, storno, angaben, antriebFest, privateUseDate, documentInputVat, kleinunternehmer, costCenters } =
+  const { asset, storniert, bookedYears, abgegeben, booked, storno, angaben, antriebFest, privateUseDate, documentInputVat, kleinunternehmer, costCenters } =
     Route.useLoaderData();
   const { rechtsform, wirtschaftsjahrBeginn } = Route.useRouteContext();
   const wjahr = (date: string) => wirtschaftsjahrNummer(date, wirtschaftsjahrBeginn);
@@ -73,7 +73,15 @@ function AssetPage() {
         </div>
         <div className="actions">
           {!booked && !withDocument && !storniert && <DeleteAsset asset={asset} busy={busy} run={run} />}
-          <AnlageMenu asset={asset} lastBooked={lastBooked} storniert={storniert} stornierbar={booked || fromDocument} busy={busy} run={run} />
+          <AnlageMenu
+            asset={asset}
+            lastBooked={lastBooked}
+            abgegeben={abgegeben}
+            storniert={storniert}
+            stornierbar={booked || fromDocument}
+            busy={busy}
+            run={run}
+          />
         </div>
       </div>
       <NoticeBanner notice={notice} />

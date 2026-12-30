@@ -40,7 +40,7 @@ import { applyDisposal, privateUseAcquisitionDate, updatedCostCenters, validateU
 import { monatsAfaZuruecknehmen } from "./afa-monatlich.ts";
 import { afaGilt, versiegelteAnlagen } from "./anlagen-gueltig.ts";
 import { angabenDerAnlagen, anlagenAngabenFuer, antriebDerAnlage } from "./anlagen-angaben.ts";
-import { stornoDerAnlage } from "./anlagen-storno.ts";
+import { abgegebenFuerAfa, stornoDerAnlage } from "./anlagen-storno.ts";
 export { assetInputSchema, assetUpdateSchema, type AssetInput } from "./asset-schema.ts";
 
 export type AssetRow = typeof schema.assets.$inferSelect;
@@ -214,6 +214,7 @@ export async function getAsset(id: string) {
       herabsetzung: (await iabHerabsetzungen([id])).get(id),
     }),
     bookedYears: booked.sort((a, b) => a - b),
+    abgegeben: booked.length > 0 ? await abgegebenFuerAfa(db, id, Math.max(...booked)) : null,
     /** Grundlagen fest: gebucht oder nach einer zurückgenommenen AfA noch versiegelt */
     booked: asset.openingEntryId !== null || (await versiegelteAnlagen([id])).has(id),
     storno: await stornoDerAnlage(id),
@@ -297,7 +298,8 @@ export async function updateAssetIn(tx: Tx, id: string, input: z.infer<typeof as
       for (const key of ["kind", "method", "acquisitionDate", "cost", "openingDate", "openingBookValue"] as const) {
         if (input[key] !== undefined) (next as Record<string, unknown>)[key] = input[key];
       }
-      next.account = assetAccount(next.kind, next.method, company.kontenrahmen);
+      // Nach einem Wechsel des Kontenrahmens behält die Anlage ihre Nummer, sonst wäre auch ein Verkauf schon gesperrt (anlagenkonto.ts)
+      if (next.kind !== asset.kind || next.method !== asset.method) next.account = assetAccount(next.kind, next.method, company.kontenrahmen);
     } else if (input.method !== undefined && input.method !== asset.method) {
       const same = assetAccount(asset.kind, input.method, company.kontenrahmen) === asset.account;
       if (!same) throw new AssetUserError("GWG und Sammelposten werden schon bei der Belegbuchung festgelegt.");

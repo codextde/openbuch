@@ -1653,7 +1653,8 @@
       "public.haben_check_payslip()",
       "public.haben_lohn_stufe_c_bestand()",
       "public.haben_reject_booked_addition()",
-      "public.haben_reject_booked_asset()"
+      "public.haben_reject_booked_asset()",
+      "public.haben_seal_problems(kind text, nr integer, builder text, paths jsonpath[], max_rows integer)"
     ],
     "dazu": [
       {
@@ -1855,6 +1856,14 @@
         "securityDefiner": false,
         "sourceHash": "3186b4657fdcf05be215694b9719362106328a9abbc0c0f256aa39d16feaf7f5",
         "definitionHash": "7364a5e9f06f2d7104b3cf5bd9086ba6252c5709852cf7b7ac6ee27fc049d1c0"
+      },
+      {
+        "name": "public.haben_seal_problems(kind text, nr integer, builder text, paths jsonpath[], max_rows integer)",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "a2ab457ea8ee5e377b5f5fdd288ff793c1eb69e1e1eeb1ffd68970642654ebce",
+        "definitionHash": "ff040bfe461df876a8bc75979c6178df760b6f985fc5c66073dc4a2a7dcc189c"
       }
     ]
   },

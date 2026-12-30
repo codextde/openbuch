@@ -1,14 +1,16 @@
 import { wirtschaftsjahr } from "@haben/core";
-import { and, asc, desc, eq, gte, isNull, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { documentNotCancelled } from "../../db/document-cancelled.ts";
-import { db, schema, type Tx } from "../../db/index.ts";
+import { type Db, db, schema, type Tx } from "../../db/index.ts";
 import { anlagenAfaStorno, anlagenAngaben, anlagenStorno } from "../../db/openbuch/anlagen.ts";
 import { afaGilt } from "./anlagen-gueltig.ts";
 import { type AssetRow, AssetUserError } from "./assets.ts";
 import { postReversalOf } from "./gegenbuchung.ts";
+import { vatPeriodsOf } from "./gemeldet.ts";
 import { iabHerabsetzungen } from "./iab.ts";
 import { openBooks } from "./ledger.ts";
+import { loadCompany, wirtschaftsjahrDerFirma } from "../stammdaten/index.ts";
 import { imBestand, nachtragGilt } from "./openbuch/anlagen-bestand.ts";
 import { assertNoTripLogPosting } from "./trip-log-postings.ts";
 
@@ -56,17 +58,48 @@ const gebuchteAfa = (tx: Tx, assetId: string) =>
     .where(and(eq(schema.assetDepreciations.assetId, assetId), afaGilt))
     .orderBy(desc(schema.assetDepreciations.year));
 
+/** Was für das Jahr schon abgegeben ist und nach einer Rücknahme nicht mehr stimmt */
+export async function abgegebenFuerAfa(q: Db | Tx, assetId: string, year: number): Promise<{ erklaerung: boolean; voranmeldung: boolean }> {
+  const s = schema.annualSubmissions;
+  const [erklaert] = await q
+    .select({ id: s.id })
+    .from(s)
+    .where(and(eq(s.year, year), inArray(s.kind, ["send", "vermerk"]), eq(s.ok, true)))
+    .limit(1);
+  const { von, bis } = wirtschaftsjahrDerFirma(await loadCompany(q), year);
+  const e = schema.journalEntries;
+  const mitSteuer = await q
+    .selectDistinct({ date: e.date })
+    .from(e)
+    .innerJoin(schema.journalLines, eq(schema.journalLines.entryId, e.id))
+    .where(and(eq(e.sourceType, "asset"), eq(e.sourceId, assetId), gte(e.date, von), lte(e.date, bis), isNotNull(schema.journalLines.taxCode)));
+  const r = schema.vatReturns;
+  const gemeldet = mitSteuer.map(({ date }) => vatPeriodsOf(date)).map(({ year: jahr, months }) => and(eq(r.year, jahr), inArray(r.month, months)));
+  const [voranmeldung] = gemeldet.length
+    ? await q
+        .select({ id: r.id })
+        .from(r)
+        .where(and(or(...gemeldet), eq(r.status, "sent")))
+        .limit(1)
+    : [];
+  return { erklaerung: Boolean(erklaert), voranmeldung: Boolean(voranmeldung) };
+}
+
 async function gegenbuchen(tx: Tx, buchungen: readonly { id: string }[]): Promise<void> {
   const books = await openBooks(tx);
   for (const { id } of buchungen) await postReversalOf(tx, books, id);
 }
 
-/** Nimmt die AfA des zuletzt gebuchten Jahres samt Abgang, Privatnutzung und Entnahme zurück; das Jahr ist danach wieder offen */
-export async function afaJahrZuruecknehmen(actor: string, { id, reason }: { id: string; reason: string }): Promise<{ year: number }> {
+/**
+ * Nimmt die AfA des zuletzt gebuchten Jahres samt Abgang, Privatnutzung und Entnahme zurück; das Jahr ist danach wieder offen.
+ * `year` ist das Jahr, das die Seite gezeigt hat: Ein zweiter Klick oder ein zweiter Tab nimmt nicht noch das Jahr davor zurück.
+ */
+export async function afaJahrZuruecknehmen(actor: string, { id, year, reason }: { id: string; year: number; reason: string }): Promise<{ year: number }> {
   return withActor(actor, async (tx) => {
     const asset = await geltendeAnlage(tx, id);
     const [letztes] = await gebuchteAfa(tx, id);
     if (!letztes) throw new AssetUserError("Für die Anlage ist keine AfA gebucht.");
+    if (letztes.year !== year) throw new AssetUserError(`Zuletzt gebucht ist die AfA ${letztes.year}, nicht ${year}. Lade die Seite neu.`);
     const { wirtschaftsjahrBeginn: beginnMonat } = await openBooks(tx);
     const buchungen = await geltendeAnlageBuchungen(tx, id, wirtschaftsjahr(letztes.year, { beginnMonat })!);
     // Die Eröffnung einer übernommenen Anlage bleibt: Sie gilt für alle Jahre

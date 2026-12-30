@@ -4,16 +4,19 @@ import { useState } from "react";
 import { formatDate } from "../../lib/format.ts";
 import type { useAction } from "../../lib/use-action.ts";
 import { cancelAssetFn, reenterAssetFn, takeBackDepreciationFn } from "../../server/functions/anlagen.ts";
+import type { getAssetDetail } from "../../server/functions/assets.ts";
 import { Icon } from "../Icon.tsx";
 import { type ActionMenuItem, MoreActionsMenu } from "../MoreActionsMenu.tsx";
 import { StornoDialog } from "./StornoDialog.tsx";
 
 type Run = ReturnType<typeof useAction>["run"];
+type Abgegeben = Awaited<ReturnType<typeof getAssetDetail>>["abgegeben"];
 
 /** `⋯` an der Anlage: Drucken, AfA des letzten Jahres zurücknehmen, stornieren */
 export function AnlageMenu({
   asset,
   lastBooked,
+  abgegeben,
   storniert,
   stornierbar,
   busy,
@@ -22,6 +25,8 @@ export function AnlageMenu({
   asset: { id: string; name: string; documentId: string | null };
   /** Zuletzt gebuchtes Jahr; davor zurück geht es nur der Reihe nach */
   lastBooked: number | null;
+  /** Für dieses Jahr schon abgegebene Erklärungen */
+  abgegeben: Abgegeben;
   storniert: boolean;
   /** Sonst lässt sich die Anlage einfach löschen */
   stornierbar: boolean;
@@ -39,7 +44,9 @@ export function AnlageMenu({
     <>
       <MoreActionsMenu label="Aktionen für die Anlage" items={items} />
       {dialog === "storno" && <AnlageStornieren asset={asset} run={run} onClose={() => setDialog(null)} />}
-      {dialog === "afa" && lastBooked !== null && <AfaZuruecknehmen id={asset.id} year={lastBooked} run={run} onClose={() => setDialog(null)} />}
+      {dialog === "afa" && lastBooked !== null && (
+        <AfaZuruecknehmen id={asset.id} year={lastBooked} abgegeben={abgegeben} run={run} onClose={() => setDialog(null)} />
+      )}
     </>
   );
 }
@@ -77,7 +84,7 @@ function AnlageStornieren({ asset, run, onClose }: { asset: { id: string; name: 
 }
 
 /** Rückfrage „AfA … zurücknehmen“ für das zuletzt gebuchte Jahr */
-function AfaZuruecknehmen({ id, year, run, onClose }: { id: string; year: number; run: Run; onClose: () => void }) {
+function AfaZuruecknehmen({ id, year, abgegeben, run, onClose }: { id: string; year: number; abgegeben: Abgegeben; run: Run; onClose: () => void }) {
   const router = useRouter();
   const takeBack = useServerFn(takeBackDepreciationFn);
   return (
@@ -86,7 +93,7 @@ function AfaZuruecknehmen({ id, year, run, onClose }: { id: string; year: number
       confirmLabel="AfA zurücknehmen"
       onConfirm={(reason) =>
         void run(async () => {
-          await takeBack({ data: { id, reason } });
+          await takeBack({ data: { id, year, reason } });
           await router.invalidate({ sync: true });
         }, `AfA ${year} zurückgenommen. Das Jahr ist für diese Anlage wieder offen.`)
       }
@@ -96,6 +103,14 @@ function AfaZuruecknehmen({ id, year, run, onClose }: { id: string; year: number
         OpenBuch bucht AfA, Abgang und Privatnutzung der Anlage für {year} zurück. Danach kannst du etwa einen Abgang oder Sonder-AfA nachtragen und das Jahr
         neu buchen. Nutzungsdauer und Kosten bleiben fest; dafür gibt es „Anlage stornieren“.
       </p>
+      {abgegeben?.erklaerung && (
+        <p className="banner banner-warn">Für {year} ist schon eine Steuererklärung abgegeben. Danach stimmt sie nicht mehr und du musst sie berichtigen.</p>
+      )}
+      {abgegeben?.voranmeldung && (
+        <p className="banner banner-warn">
+          Die Umsatzsteuer auf die Privatnutzung steht schon in einer abgegebenen Voranmeldung. Auch sie musst du danach berichtigen.
+        </p>
+      )}
     </StornoDialog>
   );
 }

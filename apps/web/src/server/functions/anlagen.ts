@@ -15,7 +15,7 @@ const storno = z.object({ id: z.uuid(), reason: z.string().trim().min(1, "Nenn e
 
 export const takeBackDepreciationFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(storno)
+  .validator(storno.extend({ year: z.number().int() }))
   .handler(async ({ data, context }) => afaJahrZuruecknehmen(context.user.id, data));
 
 export const cancelAssetFn = createServerFn({ method: "POST" })
