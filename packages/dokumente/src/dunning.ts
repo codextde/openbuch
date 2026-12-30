@@ -10,6 +10,7 @@ import {
   type DunningLevel,
   type InvoiceDocumentType,
   type Zahlungslink,
+  type Zinsabschnitt,
 } from "@haben/core";
 import { dunningLayoutData, dunningRate } from "./dunning-layout-data.ts";
 import { accountHolder, formatDate, formatIban } from "./format.ts";
@@ -37,7 +38,8 @@ export interface DunningDocument extends Letterhead {
   payments?: { date: string; amount: Cents; via: "bank" | "bar"; text: string; reversed: boolean }[];
   /** Bei einer Ratenzahlung (#4065) die fehlenden Raten, zusammen `amounts.open`; die Mahnung nennt sie statt der Rechnung */
   raten?: { nr: number; von: number; dueDate: string; open: Cents }[];
-  amounts: DunningAmounts;
+  /** Mit mehreren Sätzen nennt die Mahnung die Zinsen je Abschnitt (basiszins.ts in @haben/core) */
+  amounts: DunningAmounts & { zinsabschnitte?: Zinsabschnitt[] };
   /** Zahlungslink aus den Firmendaten (#1912); fehlt = keiner */
   paymentLink?: Zahlungslink;
   intro: string;
@@ -64,7 +66,11 @@ export function dunningPdfData(doc: DunningDocument) {
   // Mit Pauschale ist amounts.fee nur der Teil der Mahngebühr, der die Pauschale übersteigt (§ 288 Abs. 5 Satz 3 BGB)
   if (amounts.fee) rows.push({ label: amounts.flatFee ? "Mahngebühr, soweit über der Pauschale" : "Mahngebühr", value: formatEuro(amounts.fee) });
   if (amounts.flatFee) rows.push({ label: "Verzugspauschale (§ 288 Abs. 5 BGB)", value: formatEuro(amounts.flatFee) });
-  if (amounts.interest) {
+  const jeRate = raten && raten.length > 1 ? ", je Rate ab dem vereinbarten Termin" : "";
+  for (const { von, bis, satz, betrag } of amounts.zinsabschnitte ?? []) {
+    rows.push({ label: `Verzugszinsen ${dunningRate(satz)} p. a. vom ${formatDate(von)} bis ${formatDate(bis)}${jeRate}`, value: formatEuro(betrag) });
+  }
+  if (amounts.interest && !amounts.zinsabschnitte) {
     rows.push({
       label: `Verzugszinsen ${dunningRate(amounts.interestRate)} p. a. ${raten && raten.length > 1 ? "je Rate ab dem vereinbarten Termin" : `für ${amounts.interestDays} Tage`}`,
       value: formatEuro(amounts.interest),

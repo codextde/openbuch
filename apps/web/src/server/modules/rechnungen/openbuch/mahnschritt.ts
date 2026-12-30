@@ -2,8 +2,6 @@ import {
   addDays,
   type CustomerType,
   daysOverdue,
-  DEFAULT_INTEREST_MARKUP,
-  dunningAmounts,
   DUNNING_LEVELS,
   type DunningAmounts,
   type DunningLevel,
@@ -11,17 +9,24 @@ import {
   geltenderMahnplan,
   type GeltenderMahnplan,
   imMahnlauf,
+  type Kundenart,
   letzterTagVorVerzug,
+  mahnbetraegeMitSaetzen,
   mahnKundenart,
+  type Mahnplan,
   type Mahnschritt,
   stufeFaellig,
+  verzugszinssaetze,
 } from "@haben/core";
-import { and, desc, eq, exists, inArray, isNull, lt, or, sql } from "drizzle-orm";
+import { and, eq, exists, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { db, schema } from "../../../db/index.ts";
 import { heutigerKontakt } from "../../../db/openbuch/kontakte.ts";
 import { type Company, firmenMahnplan, kundenMahnplaene } from "../../stammdaten/index.ts";
 import type { Dunning, DunningInput, overdueInvoices } from "../dunning.ts";
+import { empfaengerAus, kontaktwegeSpalten } from "../mail-empfaenger.ts";
+import type { Rechnungskopf } from "../mail-werte.ts";
 import { geltendeMahnungen } from "../mahnstufe.ts";
+import type { Versuch } from "./mahnversand.ts";
 
 /* Mahnlauf: welche Rechnung nach dem Plan ihres Kunden (mahnplan.ts in @haben/core) welche Stufe bekommt, und was sie kostet */
 
@@ -32,20 +37,41 @@ export interface RechnungImLauf {
   paymentMethod: (typeof schema.invoices.$inferSelect)["paymentMethod"];
   issueDate: string;
   iban: string;
-  /** Adresse, an die OpenBuch die Rechnung zuletzt erfolgreich geschickt hat */
-  empfaenger: string | null;
+  /** Adresse, an die OpenBuch die Rechnung zuletzt erfolgreich geschickt hat; null = nie */
+  gesendetAn: string | null;
+  /** Wohin die Mahnung geht: nach den Kontaktwegen des Kunden, nicht nach dem Protokoll */
+  empfaenger: ReturnType<typeof empfaengerAus>;
   /** Tag, an dem sie das erste Mal per E-Mail hinausging */
   zugang: string | null;
+  kundenart: Kundenart;
   kunde: CustomerType;
+  kontaktId: string;
+  profil: string | null;
+  /** Was die Platzhalter der E-Mail zusätzlich zur Zeile der Liste brauchen */
+  kopf: Pick<Rechnungskopf, "language" | "skonto" | "factoring" | "buyer" | "variant">;
   plan: GeltenderMahnplan;
   /** Was denselben Kunden, Empfänger und dasselbe Markenprofil hat, geht in einer E-Mail hinaus */
   gruppe: string;
 }
 
-/** Festgeschriebene Rechnungen von Kunden im Mahnlauf, deren Fälligkeit vorbei ist oder die einen Ratenplan haben */
-export async function rechnungenImLauf(einstellungen: Company["dunning"], today: string, ids?: readonly string[]): Promise<Map<string, RechnungImLauf>> {
-  const { invoices: i, contacts: c, mailLog: m, installmentPlans: p } = schema;
+/** Pläne, wie sie gespeichert sind oder für eine Vorschau gerade im Formular stehen */
+export interface Mahnplaene {
+  firma: Mahnplan | null;
+  kunden: ReadonlyMap<string, Mahnplan>;
+}
+export const gespeichertePlaene = async (): Promise<Mahnplaene> => {
   const [firma, kunden] = await Promise.all([firmenMahnplan(), kundenMahnplaene()]);
+  return { firma, kunden };
+};
+
+/** Festgeschriebene Rechnungen von Kunden im Mahnlauf, deren Fälligkeit vorbei ist oder die einen Ratenplan haben */
+export async function rechnungenImLauf(
+  einstellungen: Company["dunning"],
+  today: string,
+  { firma, kunden }: Mahnplaene,
+  ids?: readonly string[],
+): Promise<Map<string, RechnungImLauf>> {
+  const { invoices: i, contacts: c, mailLog: m, installmentPlans: p } = schema;
   const plan = (contactId: string, erinnern: boolean) => geltenderMahnplan(einstellungen, { firma, kunde: kunden.get(contactId) ?? null, erinnern });
   // Ohne Plan der Firma reichen die Kunden mit eigenem Plan oder Schalter
   const eingeschaltet = firma ? undefined : or(eq(c.paymentReminders, true), kunden.size > 0 ? inArray(c.id, [...kunden.keys()]) : undefined);
@@ -66,7 +92,8 @@ export async function rechnungenImLauf(einstellungen: Company["dunning"], today:
       issueDate: i.issueDate,
       iban: sql<string>`replace(coalesce(${i.seller} ->> 'iban', ''), ' ', '')`,
       profil: sql<string | null>`${i.seller} -> 'profil' ->> 'id'`,
-      empfaenger: sql<string | null>`(select ${m.recipient} from ${m} where ${m.invoiceId} = ${i.id} and ${m.kind} = 'rechnung' and ${m.ok}
+      ...{ kontaktwege: kontaktwegeSpalten, kopf: { language: i.language, skonto: i.skonto, factoring: i.factoring, buyer: i.buyer, variant: i.variant } },
+      gesendetAn: sql<string | null>`(select ${m.recipient} from ${m} where ${m.invoiceId} = ${i.id} and ${m.kind} = 'rechnung' and ${m.ok}
         order by ${m.createdAt} desc limit 1)`,
       zugang: sql<string | null>`(select (min(${m.createdAt}) at time zone 'Europe/Berlin')::date::text from ${m}
         where ${m.invoiceId} = ${i.id} and ${m.kind} = 'rechnung' and ${m.ok})`,
@@ -77,118 +104,135 @@ export async function rechnungenImLauf(einstellungen: Company["dunning"], today:
       and(eingeschaltet, eq(i.status, "final"), eq(i.kind, "rechnung"), or(lt(i.dueDate, today), hatRatenplan), ids ? inArray(i.id, [...ids]) : undefined),
     );
   return new Map(
-    rows.flatMap(({ id, contactId, erinnern, kundenart, profil, ...rest }) => {
+    rows.flatMap(({ id, contactId, erinnern, kontaktwege, ...rest }) => {
       const geltend = plan(contactId, erinnern);
       if (!imMahnlauf(geltend)) return [];
-      const gruppe = [contactId, rest.empfaenger ?? "", profil ?? ""].join(" ");
-      return [[id, { ...rest, kunde: mahnKundenart(kundenart), plan: geltend, gruppe }] as const];
+      const empfaenger = empfaengerAus(rest.kopf.buyer, kontaktwege, "mahnung");
+      const gruppe = [contactId, empfaenger.to, rest.profil ?? ""].join(" ");
+      return [[id, { ...rest, kontaktId: contactId, empfaenger, kunde: mahnKundenart(rest.kundenart), plan: geltend, gruppe }] as const];
     }),
   );
 }
 
-export interface Versuch {
-  gesendet: boolean;
-  /** Grund des letzten gescheiterten Versuchs */
-  fehler: string;
-  am: Date;
-}
+/** Ganz knapp soll die Frist nicht werden, wenn dieselbe Mahnung nach einem gescheiterten Versand doch noch hinausgeht */
+const RESTFRIST_TAGE = 7;
 
-/** Versand je Mahnung laut Protokoll; ohne Eintrag fehlt sie */
-export async function versandStand(dunningIds: readonly string[]): Promise<Map<string, Versuch>> {
-  const m = schema.mailLog;
-  if (dunningIds.length === 0) return new Map();
-  const rows = await db
-    .select({ dunningId: m.dunningId, ok: m.ok, error: m.error, am: m.createdAt })
-    .from(m)
-    .where(and(inArray(m.dunningId, [...dunningIds]), eq(m.kind, "mahnung")))
-    .orderBy(desc(m.createdAt));
-  const gesendet = new Set(rows.filter((r) => r.ok).map((r) => r.dunningId));
-  const stand = new Map<string, Versuch>();
-  for (const { dunningId, error, am } of rows) {
-    if (dunningId && !stand.has(dunningId)) stand.set(dunningId, { gesendet: gesendet.has(dunningId), fehler: error ?? "", am });
-  }
-  return stand;
-}
-
-/** Was für eine Rechnung ansteht: eine neue Mahnung nach Plan oder eine freigegebene, die noch nicht hinausging */
+/** Was für eine Rechnung ansteht: eine neue Mahnung nach Plan oder eine schon erstellte, die noch nicht hinausging */
 export interface Anstehend {
   level: DunningLevel;
   schritt: Mahnschritt;
-  /** Schon erstellt, aber noch nicht erfolgreich gesendet */
+  /** Schon erstellt, aber nicht nachweislich gesendet */
   dunning: Dunning | null;
+  /** Ob `dunning` ankam, weiß OpenBuch nicht */
+  ungewiss: boolean;
+  /** Letzter Versuch in dieser Stufe, auch an einer Mahnung, die eine neue ersetzt */
+  versuch: Versuch | null;
+  /** Was schon am bisherigen Mahnen liegt */
+  hindernis: string | null;
 }
 
-export function anstehend(r: Ueberfaellige, { plan }: RechnungImLauf, versand: ReadonlyMap<string, Versuch>, today: string): Anstehend | null {
+interface Mahnstand {
+  mahnungen: readonly Dunning[];
+  versand: ReadonlyMap<string, Versuch>;
+  today: string;
+}
+
+export function anstehend(r: Ueberfaellige, { plan }: RechnungImLauf, { mahnungen, versand, today }: Mahnstand): Anstehend | null {
   const letzte = r.lastDunning;
-  // Eine freigegebene, die nie hinausging, bleibt sichtbar, bis die nächste Stufe erstellt ist
-  const offen = letzte?.prepared && !versand.get(letzte.id)?.gesendet ? letzte : null;
+  // Ob sie ankam, klärt eine Person; bis dahin zählt sie und bleibt sichtbar
+  const ungewiss = letzte?.prepared && !versand.get(letzte.id)?.gesendet ? letzte : null;
   // Auf die letzte Mahnung folgt keine weitere aus dem Lauf
-  if (!offen && r.highestLevel >= 3) return null;
-  const level = (offen?.level ?? r.nextLevel) as DunningLevel;
+  if (!ungewiss && r.highestLevel >= 3) return null;
+  const level = (ungewiss?.level ?? r.nextLevel) as DunningLevel;
   const schritt = plan.stufen[level];
   if (schritt.modus === "aus") return null;
-  if (offen) return { level, schritt, dunning: offen };
-  const letzteFrist = letzte?.dueDate ?? r.importedDunning?.dueDate ?? null;
-  return stufeFaellig(level, schritt, { faellig: r.dueDate, letzteFrist }, today) ? { level, schritt, dunning: null } : null;
+  const basis = { level, schritt, ungewiss: false, versuch: null, hindernis: null };
+  if (ungewiss) return { ...basis, dunning: ungewiss, ungewiss: true, versuch: versand.get(ungewiss.id) ?? null };
+
+  const gescheitert = mahnungen.find((d) => d.invoiceId === r.id && d.nieGesendet && !d.withdrawnAt && d.level === level && (!r.raten || d.date > r.dueDate));
+  const versuch = (gescheitert && versand.get(gescheitert.id)) ?? null;
+  // Dieselbe Mahnung geht noch einmal hinaus, solange Betrag und Frist stimmen; sonst entsteht eine neue
+  if (gescheitert && gescheitert.open === r.faellig.betrag && addDays(today, Math.min(RESTFRIST_TAGE, schritt.frist)) <= gescheitert.dueDate) {
+    return { ...basis, dunning: gescheitert, versuch };
+  }
+  const uebernommen = letzte ? null : r.importedDunning;
+  if (level > 1 && uebernommen && !uebernommen.dueDate) {
+    const hindernis = `Die übernommene Mahnung vom ${datumDeutsch(uebernommen.date)} nennt keine Zahlungsfrist. Erstelle die nächste Stufe von Hand.`;
+    return addDays(uebernommen.date, schritt.tage) <= today ? { ...basis, dunning: null, versuch, hindernis } : null;
+  }
+  const letzteFrist = letzte?.dueDate ?? uebernommen?.dueDate ?? null;
+  return stufeFaellig(level, schritt, { faellig: r.dueDate, letzteFrist }, today) ? { ...basis, dunning: null, versuch } : null;
 }
 
-export type Mahneingabe = Pick<DunningInput, "level" | "dueDate" | "fee" | "flatFee" | "interest" | "verzugSeit">;
+export type Mahneingabe = Pick<DunningInput, "level" | "dueDate" | "fee" | "flatFee" | "interest" | "verzugSeit" | "zinssaetze">;
 
 /** Stufe, Frist und Kosten der Mahnung; Kosten und Zinsen nur, wenn der Kunde schon im Verzug ist (§ 286, § 288 BGB) */
 export function mahneingabe(
   r: Ueberfaellige,
   { zugang, kunde, plan }: RechnungImLauf,
   { level, schritt }: Anstehend,
-  {
-    mahnungen,
-    versand,
-    bundesland,
-    today,
-  }: { mahnungen: readonly Dunning[]; versand: ReadonlyMap<string, Versuch>; bundesland: Company["bundesland"]; today: string },
-): Mahneingabe {
+  { mahnungen, versand, firma, today }: Mahnstand & { firma: Pick<Company, "bundesland" | "dunning"> },
+): Mahneingabe & { zinsenFehlen: string | null } {
   const angekommen = geltendeMahnungen(
     r,
     mahnungen.filter((m) => m.invoiceId === r.id),
   ).filter((m) => versand.get(m.id)?.gesendet);
   const ersteFrist = [...angekommen.map((m) => m.dueDate), ...(r.importedDunning?.dueDate ? [r.importedDunning.dueDate] : [])].toSorted()[0] ?? null;
-  const verzugSeit = letzterTagVorVerzug({ faellig: r.dueDate, zugang, kunde, verzug: plan.verzug, ersteFrist, bundesland });
+  const verzugSeit = letzterTagVorVerzug({ faellig: r.dueDate, zugang, kunde, verzug: plan.verzug, ersteFrist, bundesland: firma.bundesland });
   const imVerzug = verzugSeit !== null && daysOverdue(verzugSeit, today) > 0;
+  // Raten verzinsen sich je ab ihrem vereinbarten Termin (dunningAmounts)
+  const zinsenSeit = r.faellig.raten?.map((rate) => rate.vereinbart).toSorted()[0] ?? verzugSeit;
+  const zinsen = imVerzug && schritt.zinsen ? verzugszinssaetze(firma.dunning, kunde, zinsenSeit!, today) : null;
   return {
     level,
     dueDate: addDays(today, schritt.frist),
     fee: imVerzug ? schritt.gebuehr : 0,
     flatFee: imVerzug && schritt.pauschale && kunde === "geschaeftskunde",
-    interest: imVerzug && schritt.zinsen ? kunde : null,
+    interest: zinsen ? kunde : null,
     ...(verzugSeit ? { verzugSeit } : {}),
+    ...(zinsen ? { zinssaetze: zinsen.saetze } : {}),
+    zinsenFehlen: zinsen?.fehlt ?? null,
   };
 }
 
 /** Beträge wie auf der Mahnung (dunningDocument) */
-export function mahnbetraege(r: Ueberfaellige, eingabe: Mahneingabe, baseRate: number | null, today: string): DunningAmounts {
-  return dunningAmounts({
-    open: r.faellig.betrag,
-    dueDate: eingabe.verzugSeit ?? r.dueDate,
-    ...(r.faellig.raten ? { raten: r.faellig.raten } : {}),
-    date: today,
-    fee: eingabe.fee,
-    flatFee: eingabe.flatFee,
-    interestRate: eingabe.interest && baseRate !== null ? baseRate + DEFAULT_INTEREST_MARKUP[eingabe.interest] : null,
-  });
+export const mahnbetraege = (r: Ueberfaellige, eingabe: Mahneingabe, today: string): DunningAmounts =>
+  mahnbetraegeMitSaetzen(
+    {
+      open: r.faellig.betrag,
+      dueDate: eingabe.verzugSeit ?? r.dueDate,
+      ...(r.faellig.raten ? { raten: r.faellig.raten } : {}),
+      date: today,
+      fee: eingabe.fee,
+      flatFee: eingabe.flatFee,
+    },
+    eingabe.zinssaetze ?? [],
+  );
+
+const stufeVom = ({ level, date }: Pick<Dunning, "level" | "date">) => `${DUNNING_LEVELS[level as DunningLevel].label} vom ${datumDeutsch(date)}`;
+const NACHSEHEN = "Sieh im Postfach unter „Gesendet“ nach: Ging sie hinaus, erstelle die nächste Stufe von Hand, sonst nimm sie zurück.";
+
+/** Warum eine schon erstellte, deren Versand ungewiss ist, auch nach dem Nachsehen nicht mehr erneut hinausgeht */
+function ueberholt({ dunning, ungewiss }: Anstehend, open: number, today: string): string | null {
+  if (!dunning || !ungewiss) return null;
+  // Am letzten Tag ihrer Frist käme sie zu spät
+  if (dunning.dueDate <= today) return `Ob die ${stufeVom(dunning)} ankam, ist ungewiss, und ihre Frist ist um. ${NACHSEHEN}`;
+  if (dunning.open !== open) return `Ob die ${stufeVom(dunning)} ankam, ist ungewiss, und der offene Betrag ist ein anderer. ${NACHSEHEN}`;
+  return null;
 }
 
 /** Was nur bei einer Stufe aus dem Plan dagegen spricht, zusätzlich zu erinnerungHindernis */
 export function stufenHindernis(
   r: Ueberfaellige,
-  { dunning }: Anstehend,
-  eingabe: Mahneingabe,
-  versand: ReadonlyMap<string, Versuch>,
-  baseRate: number | null,
-) {
-  const vorige = dunning ? null : r.lastDunning;
+  { empfaenger }: RechnungImLauf,
+  a: Anstehend,
+  { zinsenFehlen }: { zinsenFehlen: string | null },
+  { versand, today }: Pick<Mahnstand, "versand" | "today">,
+): string | null {
+  const vorige = a.dunning ? null : r.lastDunning;
   if (vorige && !versand.get(vorige.id)?.gesendet) {
-    const label = DUNNING_LEVELS[vorige.level as DunningLevel].label;
-    return `${label} vom ${datumDeutsch(vorige.date)}: OpenBuch hat sie nicht per E-Mail gesendet. Ging sie per Post hinaus, erstelle die nächste Stufe von Hand.`;
+    return `${stufeVom(vorige)}: OpenBuch hat sie nicht per E-Mail gesendet. Ging sie per Post hinaus, erstelle die nächste Stufe von Hand.`;
   }
-  if (eingabe.interest && baseRate === null) return "Für Verzugszinsen fehlt der Basiszinssatz in den Firmendaten unter Mahnwesen.";
-  return null;
+  if (!empfaenger.to) return "Am Kontakt steht keine E-Mail-Adresse, an die eine Mahnung gehen kann. Trag dort eine ein oder mahne von Hand.";
+  return a.hindernis ?? ueberholt(a, r.faellig.betrag, today) ?? (a.dunning ? null : zinsenFehlen);
 }

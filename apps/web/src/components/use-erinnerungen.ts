@@ -25,10 +25,10 @@ function useAuswahl<T extends { id: string }>(liste: readonly T[], vorausgewaehl
 export function useErinnerungen({ bereit, angehalten, nichtGesendet }: ErinnerungsDaten) {
   const senden = useServerFn(runErinnerungen);
   const { fortschritt, notice, arbeite, anhalten } = useArbeit(() => getErinnerungen());
-  // Was auf „automatisch“ steht, geht von selbst hinaus; wer es vorziehen will, wählt es
-  const vorbereitet = useAuswahl(bereit, (e) => !e.automatisch);
+  // Was auf „automatisch“ steht, geht von selbst hinaus; wer es vorziehen will, wählt es. Was jemand ansehen soll, wählt er danach
+  const vorbereitet = useAuswahl(bereit, (e) => !e.automatisch && !e.pruefen);
   // Eine unterbrochene kann schon beim Kunden sein: Wer sie noch einmal schickt, wählt sie selbst
-  const gescheitert = useAuswahl(nichtGesendet, (e) => !e.unterbrochen);
+  const gescheitert = useAuswahl(nichtGesendet, (e) => !e.unterbrochen && !e.pruefen);
   const [abgelehnt, setAbgelehnt] = useState<Awaited<ReturnType<typeof erinnerungenFreigeben>>["nichtFreigegeben"]>([]);
   // Was unten mit seinem Grund steht, steht oben nicht noch einmal
   const unten = new Set([...angehalten, ...nichtGesendet].map((e) => e.id));

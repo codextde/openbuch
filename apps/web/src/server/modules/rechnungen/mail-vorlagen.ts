@@ -1,4 +1,4 @@
-import { type InvoiceDocumentType, mailTemplateChoices, type MailLanguage, type MailTemplateKind } from "@haben/core";
+import { type InvoiceDocumentType, mailTemplateChoices, ohneZahlungszeile, type MailLanguage, type MailTemplateKind } from "@haben/core";
 import { db } from "../../db/index.ts";
 import { ladeSignatur, loadMailSettings, mitAbsender, senderName } from "../mail/index.ts";
 import { loadCompany, markenversandFuerBeleg } from "../stammdaten/index.ts";
@@ -48,7 +48,7 @@ export function mailChoices(
     id: c.id,
     name: c.name,
     subject: fillTemplate(c.subject, values),
-    body: fillTemplate(c.body, values),
+    body: fillTemplate(ohneZahlungszeile(c.body, values), values),
     /** Vorlage und Werte, für „Als Vorlage übernehmen“ */
     aus: { kind, language, subject: c.subject, body: c.body, werte: values },
   }));

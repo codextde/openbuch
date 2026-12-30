@@ -350,7 +350,7 @@ export {
   sendRuecknahmeMail,
   withdrawDunning,
 } from "./openbuch/mahnung-zuruecknehmen.ts";
-export { runDueMahnlauf } from "./openbuch/mahnlauf.ts";
+export { mahnlaufVorschau, runDueMahnlauf } from "./openbuch/mahnlauf.ts";
 export { belegMailDraft, sendBelegMail } from "./openbuch/beleg-mail.ts";
 export { mailsForBeleg } from "./openbuch/mail-verlauf.ts";
 export { mailVorschau, mailVorschauSchema } from "./openbuch/mail-vorschau.ts";

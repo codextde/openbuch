@@ -4,8 +4,10 @@ import { z } from "zod";
 import { withActor } from "../../../db/actor.ts";
 import { schema } from "../../../db/index.ts";
 import { dunningWithdrawals } from "../../../db/openbuch/mahnen.ts";
+import { today as serverToday } from "../../../today.ts";
 import { withdrawLinksOf } from "../../kundenlinks/index.ts";
 import { copyAddress, mitSignatur, MailError, send } from "../../mail/index.ts";
+import { holdIn } from "../dunning-hold-change.ts";
 import { DunningError, dunningsFor } from "../dunning.ts";
 import { blindCopy, loadDunning, type OutgoingMail, outgoingMailSchema, pflichtangaben, signaturVorschau } from "../invoice-mail.ts";
 import { ansprechpartnerEmailOf, empfaengerMitQuelle } from "../mail-empfaenger.ts";
@@ -16,16 +18,19 @@ import { mitDateien } from "./versand-dateien.ts";
 
 /*
  * „Mahnung zurücknehmen“: Das Schreiben bleibt unverändert stehen, wie es hinausging, und trägt den Vermerk mit Grund. Es zählt für
- * keine Stufe mehr, seine Gebühr wird nicht mehr verlangt, und sein Kundenlink öffnet nicht mehr.
+ * keine Stufe mehr, seine Gebühr wird nicht mehr verlangt, und sein Kundenlink öffnet nicht mehr. Der Mahnlauf schickt die Stufe danach
+ * nicht mehr von selbst (mahn-hinweise.ts).
  */
 
 export const dunningWithdrawalSchema = z.object({
   id: z.uuid(),
   reason: z.string().trim().min(1, "Nenn einen Grund.").max(500),
+  /** Bis dahin mahnt auch niemand sonst (#4051); ohne Angabe steht die Stufe gleich wieder zur Freigabe */
+  holdUntil: z.iso.date().nullish(),
 });
 
-export async function withdrawDunning(actor: string, input: z.input<typeof dunningWithdrawalSchema>): Promise<void> {
-  const { id, reason } = dunningWithdrawalSchema.parse(input);
+export async function withdrawDunning(actor: string, input: z.input<typeof dunningWithdrawalSchema>, today = serverToday()): Promise<void> {
+  const { id, reason, holdUntil } = dunningWithdrawalSchema.parse(input);
   await withActor(actor, async (tx) => {
     const { dunnings: d, invoices } = schema;
     const [dunning] = await tx.select({ invoiceId: d.invoiceId }).from(d).where(eq(d.id, id));
@@ -36,6 +41,9 @@ export async function withdrawDunning(actor: string, input: z.input<typeof dunni
     if (vorher?.withdrawnAt) throw new DunningError("Die Mahnung ist schon zurückgenommen.");
     await tx.insert(dunningWithdrawals).values({ id, reason, createdBy: actor });
     await withdrawLinksOf(tx, { kind: "mahnung", id });
+    if (holdUntil) {
+      await holdIn(tx, { invoiceId: dunning.invoiceId, until: holdUntil, reason: `Mahnung zurückgenommen: ${reason}`.slice(0, 200) }, today);
+    }
   });
 }
 

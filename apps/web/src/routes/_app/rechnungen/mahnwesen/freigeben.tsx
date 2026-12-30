@@ -69,7 +69,7 @@ function ErinnerungenPage() {
         <section className="card" aria-labelledby="erinnerungen-gescheitert">
           <h2 id="erinnerungen-gescheitert">Nicht gesendet ({nichtGesendet.length})</h2>
           <ErinnerungenSenden erinnerungen={f.gescheitert.auswahl} erneut gesperrt={!mailBereit} onSenden={(e) => void f.onSenden(e)}>
-            <p>Der letzte Versuch ist gescheitert. Es geht dasselbe Schreiben mit seiner ursprünglichen Frist hinaus, kein zweites.</p>
+            <p>Der letzte Versuch ist gescheitert. Stimmen Betrag und Frist noch, geht dasselbe Schreiben hinaus, sonst ein neues mit neuer Frist.</p>
           </ErinnerungenSenden>
           <ErinnerungenTabelle auswahl={f.gescheitert} />
         </section>

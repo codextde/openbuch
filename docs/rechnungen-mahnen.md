@@ -96,6 +96,7 @@ War eine Mahnung ein Irrtum, etwa weil die Zahlung schon da war, nimmst du sie a
 - Es zählt für keine Stufe mehr: Die nächste Mahnung beginnt dort, wo die Rechnung ohne es stünde. Gebühr und Pauschale daraus verlangt OpenBuch nicht mehr.
 - Es geht nicht mehr per E-Mail hinaus, und sein [Kundenlink](kundenportal.md) öffnet nicht mehr.
 - **Kunden informieren** öffnet eine E-Mail nach der Vorlage „Mahnung zurückgenommen“. Dein Grund steht nicht darin, er ist nur intern.
+- Mit **Nicht mahnen bis** nimmst du die Rechnung gleich vom Mahnen aus. Ohne Datum steht dieselbe Stufe wieder im [Mahnlauf](#freigeben), mit dem Grund daneben. Von selbst sendet OpenBuch sie nicht mehr, auch wenn sie auf automatisch steht.
 
 Zurücknehmen lässt sich nicht rückgängig machen.
 
@@ -125,20 +126,25 @@ Mit 7, 7 und 7 Tagen und je 10 Tagen Frist kommt die Zahlungserinnerung eine Woc
 - Zinsen, Pauschale und Gebühr kommen erst dazu, wenn der Kunde im Verzug ist. Mit **Verzug beginnt: nach dem Gesetz** ist ein Unternehmen das 30 Tage nach Fälligkeit und Zugang der Rechnung, spätestens mit Ablauf der Frist der Zahlungserinnerung. Bei Privatkunden und Kunden ohne Kundenart zählt nur diese Frist, denn die 30 Tage gelten für Verbraucher nur, wenn die Rechnung darauf hinweist (§ 286 Abs. 3 BGB).
 - **Ab Fälligkeit** wählst du nur, wenn das Zahlungsziel mit dem Kunden vereinbart ist. Dann zählen die Zinsen ab dem Tag nach der Fälligkeit, wie beim Mahnen von Hand.
 - Unternehmen zahlen 9, Verbraucher 5 Prozentpunkte über dem Basiszinssatz (§ 288 BGB). Die Gebühr wird auf die Pauschale angerechnet.
+- Der Basiszinssatz ändert sich am 1. Januar und 1. Juli (§ 247 BGB). Zinsen über so einen Tag hinweg stehen auf dem Schreiben je Satz in einer eigenen Zeile. Solange der neue Satz nicht eingetragen oder abgerufen ist, hält der Lauf Mahnungen mit Zinsen an.
 
 ### Freigeben
 
 Was ansteht, steht unter **Rechnungen › Mahnwesen › Mahnlauf** mit Empfänger, Stufe, Kosten und Summe. **Zu erledigen** auf der Übersicht nennt die Zahl. Wähle ab, was nicht hinausgehen soll, und sende den Rest gesammelt.
 
-- Gesendet wird mit den Texten und der E-Mail-Vorlage der Stufe an die Adresse, an die OpenBuch die Rechnung zuletzt geschickt hat.
+- Gesendet wird mit den Texten und der E-Mail-Vorlage der Stufe, samt ihren [Anhängen](versand-dateien.md#anhänge-je-vorlage). Der Empfänger ist derselbe wie beim Mahnen von Hand: die Adresse für Mahnungen am Kunden, sonst die für Rechnungen.
+- Hinweise stehen an der Zeile. Nicht angehakt sind Mahnungen, die du dir erst ansehen sollst: Ihre Stufe wurde schon einmal zurückgenommen, oder sie gingen an eine Adresse, die weder die Rechnung bekommen hat noch am Kunden für Mahnungen eingetragen ist.
+- Ist die [Kundenart](kontakte-felder.md) nicht geklärt, gelten die Regeln für Verbraucher. Auch das steht an der Zeile, mit Link zum Kunden.
 - Sind bei einem Kunden mehrere Rechnungen dran, bekommt er eine E-Mail mit allen Schreiben im Anhang, höchstens zehn. Ihr Text ist die Vorlage „Mehrere Mahnungen in einer E-Mail“.
 - An der Rechnung steht die Mahnung wie jede andere, mit dem Zusatz „von OpenBuch vorbereitet“.
 
 ### Automatisch senden
 
-Eine Stufe auf **automatisch senden** geht ohne Rückfrage hinaus, werktags zwischen 8 und 18 Uhr. Es gelten dieselben Bremsen wie bei der Freigabe. Im Änderungsprotokoll steht „system:mahnlauf“.
+Eine Stufe auf **automatisch senden** geht ohne Rückfrage hinaus, werktags zwischen 8 und 18 Uhr. Es gelten dieselben Bremsen wie bei der Freigabe; was dort nicht angehakt wäre, wartet auf dich. Im Änderungsprotokoll steht „system:mahnlauf“.
 
-Scheitert der Versand, versucht OpenBuch es am nächsten Werktag noch einmal. Wurde er unterbrochen, sendet es nicht von selbst erneut: Die E-Mail kann schon angekommen sein.
+- Einschalten kann es, wer Einstellungen ändern und [Rechnungen abschließen](rechte.md) darf. Vor dem Speichern nennt OpenBuch, wie viele E-Mails damit gleich hinausgingen.
+- In einer Stunde gehen höchstens 25 hinaus, der Rest folgt in der nächsten.
+- Scheitert der Versand, versucht OpenBuch es am nächsten Werktag noch einmal. Hat der Mailserver nicht geantwortet, sendet es nicht von selbst erneut: Die E-Mail kann schon angekommen sein.
 
 Schalt eine Stufe erst auf automatisch, wenn deine Umsätze verlässlich täglich kommen. Bei Mahnungen mit Kosten ist die Freigabe der bessere Weg.
 
@@ -157,11 +163,16 @@ Unter **Angehalten** steht mit Grund, was nicht hinausgeht:
     - Nennt eine Datei weder Zeitraum noch Saldo, etwa von N26, C24 oder der Commerzbank, zählen ihr erster und letzter Umsatz. Ob zwischen zwei solchen Dateien eine fehlt, erkennt OpenBuch nicht.
 - OpenBuch hat die Rechnung nicht per E-Mail gesendet, oder bei einer höheren Stufe das vorige Schreiben nicht.
 - Die Rechnung ist vom Mahnen [ausgenommen](#vom-mahnen-ausnehmen), abgetreten, als bereits bezahlt ausgestellt oder in fremder Währung oder wird per Lastschrift eingezogen.
-- Der Plan verlangt Zinsen, und in den Firmendaten fehlt der Basiszinssatz.
+- Der Plan verlangt Zinsen, und in den Firmendaten fehlt der Basiszinssatz oder der für das laufende Halbjahr.
+- Am Kunden steht keine E-Mail-Adresse.
+- Die E-Mail-Vorlage der Stufe enthält einen Platzhalter, für den es bei diesem Kunden keinen Wert gibt, oder ihre Anhänge sind zu groß. Das prüft OpenBuch, bevor die Mahnung entsteht.
+- Eine übernommene Mahnung nennt keine Frist, etwa eine aus sevDesk. Der Lauf weiß dann nicht, wann die nächste dran ist.
 
 Beim Senden prüft OpenBuch jede Rechnung noch einmal. Ist inzwischen eine Zahlung da oder haben sich Betrag, Stufe oder Empfänger geändert, geht diese Mahnung nicht hinaus.
 
-Scheitert der Versand, steht sie mit dem Grund unter **Nicht gesendet**, und beim nächsten Versuch geht dieselbe hinaus. Wurde er unterbrochen, wählst du sie selbst aus, nachdem du im Postfach nachgesehen hast. Ist der letzte Tag ihrer Frist erreicht, steht sie unter **Angehalten**, und du mahnst von Hand.
+Scheitert der Versand, steht sie mit dem Grund unter **Nicht gesendet**. Solange sie nicht hinausging, zählt sie für keine Stufe. Beim nächsten Versuch geht dieselbe hinaus, wenn Betrag und Frist noch passen; sonst entsteht eine neue mit neuer Frist.
+
+Hat der Mailserver nicht geantwortet, ist offen, ob die E-Mail ankam. Sieh in deinem Postfach unter **Gesendet** nach. Ist sie nicht dort, hakst du die Mahnung selbst an. Nach Ablauf ihrer Frist steht sie unter **Angehalten**.
 
 ## Zahlungserinnerungen vorbereiten lassen
 

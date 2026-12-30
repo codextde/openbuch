@@ -1,7 +1,8 @@
-import { DUNNING_LEVELS, formatEuro, type DunningLevel } from "@haben/core";
+import { DUNNING_LEVELS, formatEuro, germanDay, type DunningLevel } from "@haben/core";
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, useState } from "react";
+import { DatumFeld } from "../../components/DatumFeld.tsx";
 import { Field } from "../../components/Field.tsx";
 import { FormDialog } from "../../components/FormDialog.tsx";
 import { NewTabLink } from "../../components/NewTabLink.tsx";
@@ -23,6 +24,7 @@ interface Mahnung {
   prepared: boolean;
   withdrawnAt: Date | null;
   withdrawnReason: string | null;
+  nieGesendet: boolean;
 }
 
 /** Eine Mahnung an der Rechnung: Schreiben, Summe und Frist, Versand und „Zurücknehmen“; zurückgenommen bleibt sie mit dem Grund stehen */
@@ -49,6 +51,11 @@ export function MahnungZeile({
         {withdrawnAt && (
           <span className="small muted" style={{ display: "block" }}>
             Zurückgenommen am {formatDate(withdrawnAt)}: {mahnung.withdrawnReason}
+          </span>
+        )}
+        {!withdrawnAt && mahnung.nieGesendet && (
+          <span className="small muted" style={{ display: "block" }}>
+            Ging nicht hinaus und zählt für keine Stufe
           </span>
         )}
       </div>
@@ -88,14 +95,19 @@ function RuecknahmeDialog({ mahnung, name, onClose, onDone }: { mahnung: Mahnung
   const zuruecknehmen = useServerFn(withdrawDunningFn);
   const [reason, setReason] = useState("");
   const { busy, notice, run } = useAction();
-  const { form, error, check } = useSubmitCheck({ reason: reason.trim() === "" ? "Nenn einen Grund." : null });
+  const heute = germanDay(new Date());
+  const [holdUntil, setHoldUntil] = useState("");
+  const { form, error, check } = useSubmitCheck({
+    reason: reason.trim() === "" ? "Nenn einen Grund." : null,
+    holdUntil: holdUntil && holdUntil < heute ? "Das Datum darf nicht in der Vergangenheit liegen." : null,
+  });
   const kosten = mahnung.fee + mahnung.flatFee;
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
     if (!check()) return;
     void run(async () => {
-      await zuruecknehmen({ data: { id: mahnung.id, reason } });
+      await zuruecknehmen({ data: { id: mahnung.id, reason, holdUntil: holdUntil || null } });
       await router.invalidate();
       onClose();
       onDone(`${name} ist zurückgenommen.`);
@@ -111,6 +123,13 @@ function RuecknahmeDialog({ mahnung, name, onClose, onDone }: { mahnung: Mahnung
         </p>
         <Field label="Grund" hint="Nur intern, etwa „Zahlung lag schon vor“." error={error("reason")}>
           {(control) => <input {...control} type="text" required maxLength={500} value={reason} onChange={(event) => setReason(event.target.value)} />}
+        </Field>
+        <Field
+          label="Nicht mahnen bis (optional)"
+          hint="Ohne Datum steht dieselbe Stufe wieder zur Freigabe im Mahnlauf. Von selbst geht sie nicht mehr hinaus."
+          error={error("holdUntil")}
+        >
+          {(control) => <DatumFeld {...control} min={heute} value={holdUntil} onChange={setHoldUntil} />}
         </Field>
         <NoticeBanner notice={notice} />
         <div className="actions">

@@ -70,6 +70,17 @@ async function unterlage(id: string, erlaubt: ReadonlySet<string>): Promise<Anha
   return { filename: datei.filename, content: Buffer.from(datei.bytes), contentType: datei.mimeType, herkunft: "unterlage" };
 }
 
+/** Anhänge, die mit jeder E-Mail dieser Arten mitgehen; dieselbe Datei an zwei Vorlagen nur einmal */
+export async function vorlagenAnhaenge(arten: readonly MailTemplateKind[]) {
+  const alle = (await Promise.all([...new Set(arten)].map((art) => dateienFuerArt(art, "de")))).flat().filter((d) => d.templateId === null);
+  return [...new Map(alle.toReversed().map((d) => [`${d.filename} ${d.size}`, d])).values()].toReversed();
+}
+
+const ZU_GROSS = "Die Dateien sind zusammen größer als 20 MB.";
+/** Warum die Anhänge der Vorlagen nicht zusammen in eine E-Mail passen, sonst null; `bytes` ohne das Schreiben selbst */
+export const vorlagenZuGross = (bytes: number): string | null =>
+  bytes > HOECHSTENS ? `${ZU_GROSS} Nimm in den Einstellungen unter E-Mail-Vorlagen eine heraus.` : null;
+
 /** Prüft und lädt die gewählten Dateien in ihrer Reihenfolge; ohne Wahl die Anhänge, die mit jeder E-Mail der Art mitgehen */
 export async function ladeDateien(beleg: Versandbeleg, wahl: Dateiwahl, templateId: string | null = null): Promise<Anhang[]> {
   const gewaehlt =
@@ -89,7 +100,7 @@ export async function ladeDateien(beleg: Versandbeleg, wahl: Dateiwahl, template
     else anhaenge.push(await unterlage(id, eigene));
   }
   if (anhaenge.reduce((summe, a) => summe + a.content.length, 0) > HOECHSTENS) {
-    throw new MailError("Die Dateien sind zusammen größer als 20 MB. Nimm eine heraus oder schick sie in einer zweiten E-Mail.");
+    throw new MailError(`${ZU_GROSS} Nimm eine heraus oder schick sie in einer zweiten E-Mail.`);
   }
   return anhaenge;
 }

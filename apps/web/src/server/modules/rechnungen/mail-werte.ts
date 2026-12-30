@@ -37,7 +37,7 @@ type MailValues<G extends keyof typeof MAIL_PLACEHOLDERS> = Record<
 >;
 
 /** Was die Platzhalter von der Rechnung brauchen; die Vorschau einer wiederkehrenden hat noch keine gespeicherte */
-type Rechnungskopf = Pick<
+export type Rechnungskopf = Pick<
   typeof schema.invoices.$inferSelect,
   | "kind"
   | "variant"
@@ -100,7 +100,7 @@ function germanDiscounts(skonto: ReturnType<typeof skontoTerms>): string {
  * `faellig` ist bei einer Ratenzahlung (#4065) der Termin der ersten gemahnten Rate (gemahnteFaelligkeit)
  */
 export function dunningValues(
-  dunning: typeof schema.dunnings.$inferSelect,
+  dunning: Pick<typeof schema.dunnings.$inferSelect, "level" | "total" | "dueDate">,
   invoice: Rechnungskopf,
   linkVorlage: string,
   faellig = invoice.dueDate,

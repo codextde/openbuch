@@ -101,7 +101,7 @@ async function grundlage(zeitraum: Zeitraum, heute: string, q: Db | Tx): Promise
   const imZeitraum = (z: Zeitraum) => festgeschrieben.filter((i) => i.issueDate >= z.von && i.issueDate <= z.bis);
   const aktuell = imZeitraum(zeitraum);
   const rechnungsIds = aktuell.filter((i) => i.kind === "rechnung").map((i) => i.id);
-  const mahnzeilen = rechnungsIds.length > 0 ? (await dunningsFor(rechnungsIds, q)).filter((m) => !m.withdrawnAt) : [];
+  const mahnzeilen = rechnungsIds.length > 0 ? (await dunningsFor(rechnungsIds, q)).filter((m) => !m.withdrawnAt && !m.nieGesendet) : [];
   const mahnungen = new Map<string, number>();
   for (const { invoiceId } of mahnzeilen) mahnungen.set(invoiceId, (mahnungen.get(invoiceId) ?? 0) + 1);
   return {

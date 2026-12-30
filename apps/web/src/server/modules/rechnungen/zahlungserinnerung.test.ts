@@ -195,8 +195,12 @@ describe.skipIf(!testDatabaseUrl)("Vorbereitete Zahlungserinnerungen (Postgres, 
     expect((await liste("2026-10-15")).bereit).toHaveLength(1);
   });
 
-  it("die Freigabe erstellt die erste Stufe ohne Gebühr und Zinsen und sendet sie an die Adresse der Rechnung", async () => {
-    const invoice = await rechnung(100_000, { gesendetAn: "rechnungen@nordwerk.example" });
+  it("die Freigabe erstellt die erste Stufe ohne Gebühr und Zinsen und sendet sie an die Adresse des Kunden für Mahnungen", async () => {
+    await sql`update contacts set kommunikation = ${JSON.stringify([
+      { art: "email", zweck: "allgemein", wert: "buchhaltung@nordwerk.example" },
+      { art: "email", zweck: "mahnungen", wert: "mahnungen@nordwerk.example" },
+    ])}::text::jsonb where id = ${kunde}`;
+    const invoice = await rechnung();
 
     expect(await freigeben()).toEqual([{ id: invoice.id, nummer: invoice.number, fehler: null, versand: { status: "gesendet" } }]);
 
@@ -214,10 +218,10 @@ describe.skipIf(!testDatabaseUrl)("Vorbereitete Zahlungserinnerungen (Postgres, 
       },
     ]);
     expect(gesendet).toHaveLength(1);
-    expect(gesendet[0]!.to).toBe("rechnungen@nordwerk.example");
+    expect(gesendet[0]!.to).toBe("mahnungen@nordwerk.example");
     expect(gesendet[0]!.attachments!.map((a) => a.filename)).toEqual([expect.stringMatching(/^Zahlungserinnerung-/)]);
     const [protokoll] = await invoices.mailsForInvoice(invoice.id);
-    expect(protokoll).toMatchObject({ kind: "mahnung", ok: true, recipient: "rechnungen@nordwerk.example", vorbereitet: true });
+    expect(protokoll).toMatchObject({ kind: "mahnung", ok: true, recipient: "mahnungen@nordwerk.example", vorbereitet: true });
     expect((await invoices.dunningsFor([invoice.id]))[0]).toMatchObject({ level: 1, prepared: true });
   });
 
@@ -507,8 +511,7 @@ describe.skipIf(!testDatabaseUrl)("Vorbereitete Zahlungserinnerungen (Postgres, 
     expect((await liste()).bereit).toEqual([expect.objectContaining({ open: 69_000 })]);
 
     const neu = (await liste()).bereit;
-    await invoices.sendInvoiceMail(actor, invoice.id, { to: "neu@nordwerk.example", subject: "Rechnung", body: "Noch einmal." });
-    gesendet.length = 0;
+    await sql`update contacts set email = 'neu@nordwerk.example', kommunikation = '[]' where id = ${kunde}`;
     expect(await freigeben(neu)).toEqual([expect.objectContaining({ fehler: expect.stringMatching(/geändert/), versand: null })]);
     expect(await mahnungen()).toEqual([]);
     expect(gesendet).toEqual([]);
@@ -593,7 +596,7 @@ describe.skipIf(!testDatabaseUrl)("Vorbereitete Zahlungserinnerungen (Postgres, 
     expect((await liste()).nichtGesendet).toEqual([]);
   });
 
-  it("sendet eine gescheiterte Erinnerung nicht mehr, wenn sich der offene Betrag geändert hat", async () => {
+  it("ersetzt eine gescheiterte Erinnerung durch eine neue, wenn sich der offene Betrag geändert hat", async () => {
     const invoice = await rechnung();
     postfachVoll = true;
     await freigeben();
@@ -607,25 +610,30 @@ describe.skipIf(!testDatabaseUrl)("Vorbereitete Zahlungserinnerungen (Postgres, 
       purpose: "Teilzahlung",
       ziel: { kind: "invoice", invoiceId: invoice.id },
     } as never);
-    const { nichtGesendet, angehalten } = await liste();
-    expect(nichtGesendet).toEqual([]);
-    expect(angehalten).toEqual([expect.objectContaining({ id: invoice.id, grund: expect.stringMatching(/offene Betrag/) })]);
-    expect(await freigeben(angehalten)).toEqual([expect.objectContaining({ fehler: expect.stringMatching(/offene Betrag/), versand: null })]);
+    const { nichtGesendet } = await liste();
+    expect(nichtGesendet).toEqual([expect.objectContaining({ id: invoice.id, open: 69_000, grund: expect.stringMatching(/Postfach voll/), fristBis: null })]);
+    expect(await freigeben(nichtGesendet)).toEqual([expect.objectContaining({ versand: { status: "gesendet" } })]);
+    expect((await mahnungen()).map((m) => [m.level, m.total])).toEqual([
+      [1, 119_000],
+      [1, 69_000],
+    ]);
+    // Nur die gesendete zählt
+    expect((await invoices.dunningsFor([invoice.id])).map((m) => m.nieGesendet)).toEqual([false, true]);
   });
 
-  it("bleibt sichtbar, wenn sie nie hinausging und ihre Frist um ist, und geht dann nicht mehr hinaus", async () => {
+  it("bekommt eine neue Frist, wenn sie nie hinausging und ihre Frist fast um ist", async () => {
     const invoice = await rechnung();
     postfachVoll = true;
     await freigeben();
     postfachVoll = false;
-    // Zehn Tage Frist ab dem 15.10.: Am letzten Tag wäre sie schon beim Eintreffen um
-    const letzterTag = "2026-10-25";
-    await abgerufenBis(letzterTag);
-    const { nichtGesendet, angehalten } = await liste(letzterTag);
-    expect(nichtGesendet).toEqual([]);
-    expect(angehalten).toEqual([expect.objectContaining({ id: invoice.id, grund: expect.stringMatching(/nie hinaus.*Frist/) })]);
-    expect(await freigeben(angehalten, letzterTag)).toEqual([expect.objectContaining({ fehler: expect.stringMatching(/Frist/), versand: null })]);
-    expect(gesendet).toEqual([]);
+    // Zehn Tage Frist ab dem 15.10.: Sechs Tage vor ihrem Ende bliebe dem Kunden zu wenig Zeit
+    await abgerufenBis("2026-10-19");
+    const { nichtGesendet, angehalten } = await liste("2026-10-19");
+    expect(angehalten).toEqual([]);
+    expect(nichtGesendet).toEqual([expect.objectContaining({ id: invoice.id, level: 1, frist: 10, fristBis: null })]);
+    await freigeben(nichtGesendet, "2026-10-19");
+    expect((await mahnungen()).map((m) => m.due_date)).toEqual(["2026-10-25", "2026-10-29"]);
+    expect(gesendet).toHaveLength(1);
   });
 
   it("hält bereits Bezahltes, Fremdwährung und Abgetretenes an", async () => {
@@ -693,12 +701,11 @@ describe.skipIf(!testDatabaseUrl)("Vorbereitete Zahlungserinnerungen (Postgres, 
     expect(mahnung).toMatchObject({ level: 1, prepared: true, open: 59_500, total: 59_500 });
     expect(mahnung!.intro).toMatch(/vereinbarten Ratenzahlung.*Rate/);
 
-    // Teilzahlung senkt den offenen Ratenbetrag: die vorbereitete Erinnerung ist überholt
+    // Teilzahlung senkt den offenen Ratenbetrag: Statt der nie gesendeten Erinnerung geht eine neue über den Rest hinaus
     await bezahlen(invoice.id, 10_000);
     const danach = await liste();
-    expect(danach.nichtGesendet).toEqual([]);
-    expect(danach.angehalten).toEqual([expect.objectContaining({ id: invoice.id, open: 49_500, grund: expect.stringMatching(/offene Betrag/) })]);
-    expect(await freigeben(danach.angehalten)).toEqual([expect.objectContaining({ fehler: expect.stringMatching(/offene Betrag/), versand: null })]);
-    expect(gesendet).toEqual([]);
+    expect(danach.nichtGesendet).toEqual([expect.objectContaining({ id: invoice.id, open: 49_500, fristBis: null })]);
+    expect(await freigeben(danach.nichtGesendet)).toEqual([expect.objectContaining({ versand: { status: "gesendet" } })]);
+    expect((await invoices.dunningsFor([invoice.id])).map((m) => m.total)).toEqual([49_500, 59_500]);
   });
 });

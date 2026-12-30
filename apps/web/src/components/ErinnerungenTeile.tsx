@@ -1,7 +1,7 @@
-import { DUNNING_LEVELS, formatEuro } from "@haben/core";
+import { DUNNING_LEVELS, formatEuro, jeMahnmail } from "@haben/core";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
-import { bestaetigung, type Erinnerung, erinnerungenText, gemeinsameFrist, jeEmail, mitMahnung, wartendText, zeilenHinweise } from "../lib/erinnerungen.ts";
+import { bestaetigung, type Erinnerung, erinnerungenText, gemeinsameFrist, mitMahnung, wartendText, zeilenHinweise } from "../lib/erinnerungen.ts";
 import { formatDate } from "../lib/format.ts";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
 
@@ -66,6 +66,16 @@ export function ErinnerungenTabelle({ auswahl: { liste, auswahl, alle, umschalte
               {text}
             </div>
           ))}
+          {e.hinweise.map(({ text, kontaktId }) => (
+            <div key={text} className="small erinnerung-grund">
+              {text}{" "}
+              {kontaktId && (
+                <Link to="/kontakte/$id" params={{ id: kontaktId }}>
+                  Kontakt ansehen
+                </Link>
+              )}
+            </div>
+          ))}
           {e.grund && <div className="small erinnerung-grund">{e.grund}</div>}
         </div>
       ))}
@@ -83,7 +93,7 @@ export function ErinnerungenSenden({
   children,
 }: {
   erinnerungen: readonly Erinnerung[];
-  /** Die schon erstellte Mahnung geht mit ihrer Frist noch einmal hinaus */
+  /** Der letzte Versuch scheiterte: dieselbe Mahnung mit ihrer Frist oder eine neue */
   erneut?: boolean;
   /** Ohne E-Mail-Zugang */
   gesperrt: boolean;
@@ -95,7 +105,7 @@ export function ErinnerungenSenden({
   const mahnung = mitMahnung(erinnerungen);
   const text = `${erinnerungenText(erinnerungen.length, mahnung)} ${erneut ? "erneut senden" : "senden"}`;
   const eine = erinnerungen.length === 1;
-  const mails = jeEmail(erinnerungen).length;
+  const mails = jeMahnmail(erinnerungen).length;
   return (
     <>
       <div className="actions">

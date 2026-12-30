@@ -8,6 +8,7 @@ import { useAction } from "../../lib/use-action.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
 import { getKundenMahnplan, saveKundenMahnplan } from "../../server/functions/openbuch-mahnlauf.ts";
 import { useRecht } from "../rechte/use-recht.tsx";
+import { useAutomatikFrage } from "./AutomatikFrage.tsx";
 import type { KundenMahnplan } from "./daten.ts";
 import { ohneFehlerInAusgeschalteten, planAusTexten, planFehler, planKurz, planTexte } from "./mahnplan-form.ts";
 import { MahnplanFelder } from "./MahnplanFelder.tsx";
@@ -79,6 +80,12 @@ function PlanDialog({
   const { busy, notice, run } = useAction();
   const { form, error, check } = useSubmitCheck(wahl === "eigen" ? planFehler(texte) : {});
 
+  const sichern = async (plan: Mahnplan | null) => {
+    await speichern({ data: { id: contactId, plan } });
+    onSaved(plan);
+  };
+  const frage = useAutomatikFrage(contactId, (plan) => void run(() => sichern(plan)));
+
   function onSubmit(event: FormEvent) {
     event.preventDefault();
     // Das Kontaktformular steht um den Dialog, und React reicht das Ereignis durch das Portal weiter
@@ -86,8 +93,7 @@ function PlanDialog({
     if (!check()) return;
     const plan = { firma: null, aus: MAHNPLAN_AUS, eigen: planAusTexten(ohneFehlerInAusgeschalteten(texte)) }[wahl];
     void run(async () => {
-      await speichern({ data: { id: contactId, plan } });
-      onSaved(plan);
+      if (!plan || !(await frage.fragen(plan))) await sichern(plan);
     });
   }
 
@@ -125,6 +131,7 @@ function PlanDialog({
             Speichern
           </button>
         </div>
+        {frage.dialog}
       </form>
     </FormDialog>
   );

@@ -1,3 +1,4 @@
+import type { Mahnplan } from "@haben/core";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, useEffect, useState } from "react";
@@ -5,6 +6,7 @@ import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { useAction } from "../../lib/use-action.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
 import { getMahnplan, saveMahnplan } from "../../server/functions/openbuch-mahnlauf.ts";
+import { useAutomatikFrage } from "./AutomatikFrage.tsx";
 import type { FirmenMahnplan } from "./daten.ts";
 import { ohneFehlerInAusgeschalteten, planAusTexten, planFehler, planTexte } from "./mahnplan-form.ts";
 import { MahnplanFelder } from "./MahnplanFelder.tsx";
@@ -43,13 +45,21 @@ export function MahnlaufCard() {
 function PlanFormular({ stand }: { stand: FirmenMahnplan }) {
   const speichern = useServerFn(saveMahnplan);
   const [texte, setTexte] = useState(() => planTexte(stand.plan));
-  const { busy, notice, run } = useAction();
+  const { busy, notice, setNotice, run } = useAction();
   const { form, error, check } = useSubmitCheck(planFehler(texte));
+  const sichern = async (plan: Mahnplan) => {
+    await speichern({ data: plan });
+    setNotice({ tone: "ok", text: "Mahnplan gespeichert." });
+  };
+  const frage = useAutomatikFrage(null, (plan) => void run(() => sichern(plan)));
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
     if (!check()) return;
-    void run(() => speichern({ data: planAusTexten(ohneFehlerInAusgeschalteten(texte)) }), "Mahnplan gespeichert.");
+    const plan = planAusTexten(ohneFehlerInAusgeschalteten(texte));
+    void run(async () => {
+      if (!(await frage.fragen(plan))) await sichern(plan);
+    });
   }
 
   return (
@@ -61,6 +71,7 @@ function PlanFormular({ stand }: { stand: FirmenMahnplan }) {
           Speichern
         </button>
       </div>
+      {frage.dialog}
     </form>
   );
 }

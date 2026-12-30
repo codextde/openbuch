@@ -1,4 +1,4 @@
-import { formatEuro, MAHNUNGEN_JE_MAIL } from "@haben/core";
+import { formatEuro, jeMahnmail } from "@haben/core";
 import type { getErinnerungen, getErinnerungenAnzahl, runErinnerungen } from "../server/functions/zahlungserinnerung.ts";
 import { abschlussText, FREIGEBEN_JE_AUFRUF } from "./freigabe.ts";
 import { arbeiteInPaketen, type Steuerung } from "./freigabe-ablauf.ts";
@@ -22,18 +22,10 @@ export function erinnerungenText(n: number, mahnung = false): string {
 /** Die gemeinsame Zahlungsfrist; null, wenn sie sich je Stufe oder Kunde unterscheidet */
 export const gemeinsameFrist = (auswahl: readonly Pick<Erinnerung, "frist">[]) => (new Set(auswahl.map((e) => e.frist)).size === 1 ? auswahl[0]!.frist : null);
 
-/** Was je E-Mail zusammen hinausgeht: alles an denselben Kunden, höchstens so viel, wie in eine E-Mail passt */
-export function jeEmail<T extends Pick<Erinnerung, "gruppe">>(auswahl: readonly T[]): T[][] {
-  return [...new Set(auswahl.map((e) => e.gruppe))].flatMap((gruppe) => {
-    const g = auswahl.filter((e) => e.gruppe === gruppe);
-    return Array.from({ length: Math.ceil(g.length / MAHNUNGEN_JE_MAIL) }, (_, i) => g.slice(i * MAHNUNGEN_JE_MAIL, (i + 1) * MAHNUNGEN_JE_MAIL));
-  });
-}
-
 /** Pakete für den Server: Was in eine E-Mail gehört, bleibt zusammen, sonst bekäme der Kunde mehrere */
 function pakete(auswahl: readonly Erinnerung[]): Erinnerung[][] {
   const fertig: Erinnerung[][] = [];
-  for (const mail of jeEmail(auswahl)) {
+  for (const mail of jeMahnmail(auswahl)) {
     const letztes = fertig.at(-1);
     if (letztes && letztes.length + mail.length <= FREIGEBEN_JE_AUFRUF) letztes.push(...mail);
     else fertig.push([...mail]);

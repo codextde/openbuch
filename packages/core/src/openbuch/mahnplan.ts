@@ -24,6 +24,14 @@ export const MAHN_MODUS_TEXT: Record<MahnModus, string> = {
 /** So viele Mahnungen gehen höchstens in einer E-Mail an denselben Kunden */
 export const MAHNUNGEN_JE_MAIL = 10;
 
+/** Was je E-Mail zusammen hinausgeht: alles an denselben Kunden, höchstens so viel, wie in eine E-Mail passt */
+export function jeMahnmail<T extends { gruppe: string }>(auswahl: readonly T[]): T[][] {
+  return [...new Set(auswahl.map((e) => e.gruppe))].flatMap((gruppe) => {
+    const g = auswahl.filter((e) => e.gruppe === gruppe);
+    return Array.from({ length: Math.ceil(g.length / MAHNUNGEN_JE_MAIL) }, (_, i) => g.slice(i * MAHNUNGEN_JE_MAIL, (i + 1) * MAHNUNGEN_JE_MAIL));
+  });
+}
+
 /** Tage nach Ablauf der letzten Frist, bis die nächste Stufe dran ist, solange nichts anderes eingestellt ist */
 export const MAHNABSTAND_VORGABE = 7;
 

@@ -68,3 +68,11 @@ export function planKurz(plan: Mahnplan): string {
   });
   return teile.join(", ") || "keine Stufe im Mahnlauf";
 }
+
+export const istAutomatisch = (plan: Mahnplan): boolean => STUFEN.some((s) => plan.stufen[s].modus === "automatisch");
+
+/** „Mit diesem Plan gehen von selbst 40 E-Mails an 38 Kunden hinaus, höchstens 25 je Stunde.“ */
+export function automatikText({ mails, kunden, jeLauf }: { mails: number; kunden: number; jeLauf: number }): string {
+  const an = `${mails === 1 ? "geht von selbst eine E-Mail" : `gehen von selbst ${mails} E-Mails`} an ${kunden === 1 ? "einen Kunden" : `${kunden} Kunden`} hinaus`;
+  return `Mit diesem Plan ${an}${mails > jeLauf ? `, höchstens ${jeLauf} je Stunde` : ""}.`;
+}

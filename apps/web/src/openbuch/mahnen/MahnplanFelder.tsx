@@ -1,6 +1,7 @@
 import { DUNNING_LEVELS, formatDecimal, MAHN_MODI, MAHN_MODUS_TEXT, MAHNABSTAND_VORGABE, type Mahnplan, mahnplanLuecke } from "@haben/core";
 import { Field } from "../../components/Field.tsx";
 import { FieldGroup } from "../../components/FieldGroup.tsx";
+import { useRecht } from "../rechte/use-recht.tsx";
 import type { Einstellungen } from "./daten.ts";
 import { type MahnplanTexte, planAusTexten, STUFEN, type Stufe, type StufenTexte } from "./mahnplan-form.ts";
 
@@ -86,6 +87,11 @@ export function MahnplanFelder({
           Für Verzugszinsen fehlt der Basiszinssatz in den Firmendaten. Ohne ihn hält OpenBuch die Stufe an.
         </div>
       )}
+      {mitZinsen && einstellungen.baseRate !== null && !einstellungen.basiszinsAktuell && (
+        <div className="banner banner-warn" role="status">
+          Der Basiszinssatz in den Firmendaten ist nicht für das laufende Halbjahr bestätigt. Bis dahin hält OpenBuch Stufen mit Zinsen an.
+        </div>
+      )}
       {automatisch && (
         <div className="banner banner-warn" role="status">
           Automatische Stufen gehen werktags zwischen 8 und 18 Uhr ohne Rückfrage an den Kunden. OpenBuch lässt aus, was bezahlt oder vom Mahnen ausgenommen
@@ -110,6 +116,8 @@ function StufenFelder({
   error: (feld: "tage" | "frist" | "gebuehr") => string | undefined;
 }) {
   const { label } = DUNNING_LEVELS[Number(stufe) as 1 | 2 | 3];
+  // Ohne Freigabe zu senden darf nur einstellen, wer auch selbst mahnen darf (saveMahnplan)
+  const darfAutomatik = useRecht("festschreiben");
   return (
     <fieldset className="mahnplan-stufe">
       <legend>{label}</legend>
@@ -117,7 +125,7 @@ function StufenFelder({
         <Field label="Im Mahnlauf">
           {(control) => (
             <select {...control} value={werte.modus} onChange={(e) => onChange({ modus: MAHN_MODI.find((m) => m === e.target.value) ?? "aus" })}>
-              {MAHN_MODI.map((m) => (
+              {MAHN_MODI.filter((m) => m !== "automatisch" || darfAutomatik || werte.modus === m).map((m) => (
                 <option key={m} value={m}>
                   {MAHN_MODUS_TEXT[m]}
                 </option>

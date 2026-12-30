@@ -1,14 +1,6 @@
+import { jeMahnmail } from "@haben/core";
 import { describe, expect, it, vi } from "vitest";
-import {
-  bestaetigung,
-  type Erinnerung,
-  erinnerungenFreigeben,
-  erinnerungenText,
-  gemeinsameFrist,
-  jeEmail,
-  wartendText,
-  zeilenHinweise,
-} from "./erinnerungen.ts";
+import { bestaetigung, type Erinnerung, erinnerungenFreigeben, erinnerungenText, gemeinsameFrist, wartendText, zeilenHinweise } from "./erinnerungen.ts";
 
 const erinnerung = (n: number, werte: Partial<Erinnerung> = {}): Erinnerung => ({
   id: `r${n}`,
@@ -26,6 +18,8 @@ const erinnerung = (n: number, werte: Partial<Erinnerung> = {}): Erinnerung => (
   fristBis: null,
   gruppe: `k${n}`,
   automatisch: false,
+  hinweise: [],
+  pruefen: false,
   ...werte,
 });
 const auswahl = [1, 2, 3, 4, 5, 6, 7].map((n) => erinnerung(n));
@@ -127,7 +121,7 @@ describe("Zahlungserinnerungen freigeben (#4064)", () => {
         ["r1", "r2"],
         ["r3", "r4", "r5", "r6", "r7"],
       ]);
-      expect(jeEmail(Array.from({ length: 12 }, (_, i) => erinnerung(i, { gruppe: "g" }))).map((m) => m.length)).toEqual([10, 2]);
+      expect(jeMahnmail(Array.from({ length: 12 }, (_, i) => erinnerung(i, { gruppe: "g" }))).map((m) => m.length)).toEqual([10, 2]);
     });
   });
 });

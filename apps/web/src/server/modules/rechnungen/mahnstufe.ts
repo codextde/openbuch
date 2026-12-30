@@ -11,10 +11,13 @@ type Mahnfall = { id: string; dueDate: string; raten: RatenStand | null };
 /**
  * Mahnungen, die für die nächste Stufe zählen. Bei einer Ratenzahlung (#4065) ist jede verpasste Rate eine neue Forderung:
  * Es zählt nur, was nach dem Termin der ersten fehlenden Rate (`dueDate`) kam. Die nächste verpasste beginnt so wieder mit
- * der Zahlungserinnerung. Eine zurückgenommene zählt nie.
+ * der Zahlungserinnerung. Eine zurückgenommene zählt nie, ebenso wenig eine aus dem Mahnlauf, die nie hinausging.
  */
-export function geltendeMahnungen<T extends { date: string; withdrawnAt?: Date | null }>(invoice: Omit<Mahnfall, "id">, mahnungen: readonly T[]): T[] {
-  return mahnungen.filter((m) => !m.withdrawnAt && (!invoice.raten || m.date > invoice.dueDate));
+export function geltendeMahnungen<T extends { date: string; withdrawnAt?: Date | null; nieGesendet?: boolean }>(
+  invoice: Omit<Mahnfall, "id">,
+  mahnungen: readonly T[],
+): T[] {
+  return mahnungen.filter((m) => !m.withdrawnAt && !m.nieGesendet && (!invoice.raten || m.date > invoice.dueDate));
 }
 
 /**
@@ -22,7 +25,7 @@ export function geltendeMahnungen<T extends { date: string; withdrawnAt?: Date |
  * (dunningsFor). Die letzte gibt Frist und Anzeige vor, die höchste die nächste Stufe: Zählen nach dem Aufheben einer
  * Ratenzahlung die früheren wieder mit, kann die letzte eine Zahlungserinnerung nach einer Mahnung sein.
  */
-export function letzteStufe<T extends { invoiceId: string; date: string; withdrawnAt?: Date | null } & Stufe>(
+export function letzteStufe<T extends { invoiceId: string; date: string; withdrawnAt?: Date | null; nieGesendet?: boolean } & Stufe>(
   invoice: Mahnfall,
   mahnungen: readonly T[],
   imported: ReadonlyMap<string, ImportedDunning>,
