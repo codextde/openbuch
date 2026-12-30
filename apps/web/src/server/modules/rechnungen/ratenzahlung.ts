@@ -40,6 +40,9 @@ export function mitRaten(faelligLautRechnung: string, plan: Ratenplan | undefine
   };
 }
 
+/** Was die Statusspalte einer Liste braucht: die Raten, und ob die zweite der Sicherheitseinbehalt ist */
+export const statusRaten = (raten: RatenStand | null) => raten && { stand: raten.stand, ...(raten.einbehalt ? { einbehalt: true } : {}) };
+
 /** Die Vereinbarung zurück aus dem Stand, um ihn mit einem anderen offenen Betrag zu rechnen */
 export const planAus = ({ agreedOn, calledOn, stand, einbehalt }: RatenStand): Ratenplan => ({
   agreedOn,

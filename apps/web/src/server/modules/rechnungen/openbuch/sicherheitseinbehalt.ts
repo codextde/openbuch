@@ -3,6 +3,7 @@ import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { withActor } from "../../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../../db/index.ts";
 import { invoiceExtras, retentionReleases } from "../../../db/openbuch/belegangaben.ts";
+import { cancelledIds } from "../cancelled-invoices.ts";
 import { InvoiceError } from "../invoice-error.ts";
 import type { Invoice } from "../invoices.ts";
 
@@ -85,7 +86,7 @@ export async function einbehalteBis(bis: string, q: Db | Tx = db): Promise<Offen
     .from(invoices)
     .innerJoin(invoiceExtras, eq(invoiceExtras.id, invoices.id))
     .leftJoin(retentionReleases, eq(retentionReleases.id, invoices.id))
-    .where(and(geltend, sql`coalesce(${retentionReleases.releasedOn}, ${invoiceExtras.retentionDue}) <= ${bis}`))
+    .where(and(geltend, sql`${invoices.id} not in (${cancelledIds})`, sql`coalesce(${retentionReleases.releasedOn}, ${invoiceExtras.retentionDue}) <= ${bis}`))
     .orderBy(asc(invoiceExtras.retentionDue));
   return rows.map((row) => ({ ...row, number: row.number!, amount: row.amount! }));
 }

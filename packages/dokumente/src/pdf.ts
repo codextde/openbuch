@@ -195,7 +195,7 @@ export function pdfData(doc: InvoiceDocument) {
   const girocode =
     doc.kind === "rechnung" &&
     doc.currency === "EUR" &&
-    doc.totals.gross > 0 &&
+    payableNow(doc) > 0 &&
     account.iban &&
     doc.options?.giroCode !== false &&
     !doc.noGiroCode &&

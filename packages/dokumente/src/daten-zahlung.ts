@@ -6,6 +6,7 @@ import {
   formatDate,
   invoicePaymentAccount,
   invoiceSkonto,
+  onlyRetention,
   paidInvoicePayment,
   paymentSentence,
   retentionSentence,
@@ -24,6 +25,7 @@ import type { InvoiceDocument } from "./types.ts";
 function paymentTerms(doc: InvoiceDocument): string {
   // Lastschrift: die Vorabankündigung wie im PDF, ohne Skonto (eingezogen wird der volle Betrag)
   if (collectedByDirectDebit(doc)) return paymentSentence(xmlPaymentSentenceFields(doc));
+  if (onlyRetention(doc)) return retentionSentence(doc, TEXTS.de);
   const skonto = invoiceSkonto(doc);
   const text = [
     `Zahlbar ohne Abzug bis zum ${formatDate(doc.dueDate)} (${doc.paymentTermDays} Tage).`,
@@ -80,7 +82,7 @@ export function setPayment(invoice: Invoice, doc: InvoiceDocument, credit: boole
     // https://docs.peppol.eu/poacc/billing/3.0/codelist/UNCL4461/
     invoice["cac:PaymentMeans"] = [{ "cbc:PaymentMeansCode": paid.paidVia.toLowerCase() === "bar" ? "10" : "68" }];
   } else if (!credit) {
-    invoice["cbc:DueDate"] = doc.dueDate;
+    invoice["cbc:DueDate"] = doc.retention && onlyRetention(doc) ? doc.retention.dueDate : doc.dueDate;
     if (collectedByDirectDebit(doc)) {
       // SEPA-Lastschrift: 59 nach UNTDID 4461, Mandat (BT-89) und Konto des Kunden (BT-91) in cac:PaymentMandate; ohne
       // Konto des Verkäufers (XRechnung BR-DE-25-b). Die Gläubiger-ID (BT-90) steht beim Verkäufer, siehe sellerIds

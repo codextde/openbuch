@@ -44,10 +44,14 @@ async function anbieter({ seller, ansicht }: GeladenerBeleg, settings: PortalSet
 /** Online bezahlt, aber noch nicht gebucht: Für den Kunden ist die Rechnung erledigt */
 const BEZAHLT = { status: "bezahlt", offen: null, skonto: [] } as const satisfies Partial<PortalBeleg>;
 
-function nachZahlung(zahlung: PortalZahlung | null): Partial<PortalBeleg> {
-  if (zahlung?.art === "in_bearbeitung") return { status: "unterwegs" };
-  if (zahlung?.art === "bezahlt") return zahlung.offen === 0 ? BEZAHLT : { offen: zahlung.offen };
-  return zahlung?.eingegangen.length ? { offen: zahlung.offen } : {};
+function nachZahlung(zahlung: PortalZahlung | null, einbehalt: PortalBeleg["einbehalt"]): Partial<PortalBeleg> {
+  if (!zahlung) return {};
+  if (zahlung.art === "in_bearbeitung") return { status: "unterwegs" };
+  if (zahlung.art === "bezahlt" && zahlung.offen === 0) return BEZAHLT;
+  const offen = Math.max(zahlung.offen - (einbehalt?.betrag ?? 0), 0);
+  // Bis auf den Sicherheitseinbehalt ist alles da
+  if (offen === 0) return { status: "teilbezahlt", offen: null };
+  return zahlung.art === "bezahlt" || zahlung.eingegangen.length > 0 ? { offen } : {};
 }
 
 /** Die Seite zum Token. Ohne Cookie für jedes Token dieselbe Antwort, nur die Form des Tokens zählt */
@@ -66,7 +70,7 @@ export async function portalSeite(headers: Headers, token: string): Promise<Port
   return {
     art: "offen",
     ansicht: {
-      beleg: { ...beleg.ansicht, ...(widerrufen ? { status: "widerrufen" as const } : {}), ...nachZahlung(zahlung) },
+      beleg: { ...beleg.ansicht, ...(widerrufen ? { status: "widerrufen" as const } : {}), ...nachZahlung(zahlung, beleg.ansicht.einbehalt) },
       anbieter: await anbieter(beleg, settings),
       dateien: beleg.dateien.map(({ laden: _, ...datei }) => datei),
       angebot,

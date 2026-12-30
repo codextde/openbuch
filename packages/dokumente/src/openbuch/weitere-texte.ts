@@ -14,6 +14,14 @@ const REASONS_EN: Record<string, string> = {
   "Ware zurückgenommen": "Goods returned",
 } satisfies Record<(typeof STORNOGRUENDE)["rechnung" | "korrektur"][number], string>;
 
+/** Freistellungsbescheinigung mit fertig gesetzten Tagen */
+interface Certificate {
+  number: string;
+  office: string;
+  from: string;
+  to: string;
+}
+
 /** Texte für i18n.ts: laufende Positionen, Abschläge aus der Auftragsbestätigung, Sicherheitseinbehalt und Freistellungsbescheinigung */
 export const WEITERE_TEXTE = {
   de: {
@@ -26,10 +34,14 @@ export const WEITERE_TEXTE = {
       payNow: "Jetzt zu zahlen",
       sentence: (date: string, payNow: string, amount: string, due: string) =>
         `Davon sind bis zum ${date} ${payNow} zu zahlen; der Sicherheitseinbehalt von ${amount} ist am ${due} fällig.`,
+      /** Die Abschläge haben alles andere schon bezahlt */
+      only: (amount: string, due: string) => `Offen bleibt nur der Sicherheitseinbehalt von ${amount}; er ist am ${due} fällig.`,
     },
-    /** Hinweis auf § 48b EStG; die Bescheinigung liegt der Rechnung als Anhang bei */
-    exemptionCertificate: (number: string, office: string, from: string, to: string) =>
-      `Freistellungsbescheinigung nach § 48b EStG liegt bei: Nummer ${number}, ausgestellt vom ${office}, gültig vom ${from} bis zum ${to}. Ein Steuerabzug bei Bauleistungen entfällt.`,
+    /** Hinweis auf § 48b EStG; die Bescheinigung liegt der Rechnung als Anhang bei. Zwei sind es, wenn sie bis zur Zahlung wechselt */
+    exemptionCertificates: (list: Certificate[]) =>
+      `${list.length === 1 ? "Freistellungsbescheinigung nach § 48b EStG liegt" : "Freistellungsbescheinigungen nach § 48b EStG liegen"} bei: ${list
+        .map(({ number, office, from, to }) => `Nummer ${number}, ausgestellt vom ${office}, gültig vom ${from} bis zum ${to}`)
+        .join("; ")}. Ein Steuerabzug bei Bauleistungen entfällt.`,
     /** Bezug einer Korrektur ohne Rechnung in den Büchern */
     concerns: (list: { number: string; date: string }[]) =>
       `${list.length === 1 ? "zur Rechnung" : "zu den Rechnungen"} ${list.map(({ number, date }) => `${number} vom ${date}`).join(", ")}`,
@@ -45,9 +57,12 @@ export const WEITERE_TEXTE = {
       payNow: "Payable now",
       sentence: (date: string, payNow: string, amount: string, due: string) =>
         `Of this, ${payNow} is payable by ${date}; the security retention of ${amount} falls due on ${due}.`,
+      only: (amount: string, due: string) => `Only the security retention of ${amount} remains open; it falls due on ${due}.`,
     },
-    exemptionCertificate: (number: string, office: string, from: string, to: string) =>
-      `Exemption certificate under section 48b of the German Income Tax Act enclosed: number ${number}, issued by ${office}, valid from ${from} to ${to}. No tax is to be withheld for construction services.`,
+    exemptionCertificates: (list: Certificate[]) =>
+      `Exemption ${list.length === 1 ? "certificate" : "certificates"} under section 48b of the German Income Tax Act enclosed: ${list
+        .map(({ number, office, from, to }) => `number ${number}, issued by ${office}, valid from ${from} to ${to}`)
+        .join("; ")}. No tax is to be withheld for construction services.`,
     concerns: (list: { number: string; date: string }[]) =>
       `relating to ${list.length === 1 ? "invoice" : "invoices"} ${list.map(({ number, date }) => `${number} of ${date}`).join(", ")}`,
     correctionReason: (reason: string) => `Reason: ${REASONS_EN[reason] ?? reason}`,

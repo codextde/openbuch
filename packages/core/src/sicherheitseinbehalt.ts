@@ -1,5 +1,5 @@
 import { type BasisPoints, type Cents, formatEuro, roundHalfAwayFromZero } from "./money.ts";
-import type { Ratenplan } from "./ratenzahlung.ts";
+import { type OffeneRate, type Ratenplan, summeOffen } from "./ratenzahlung.ts";
 
 /*
  * Sicherheitseinbehalt am Bau: Der Kunde behält einen Teil der Rechnung für Mängelansprüche zurück und zahlt ihn erst nach Ablauf
@@ -56,3 +56,17 @@ export const einbehaltPlan = (
   ],
   einbehalt: true,
 });
+
+export interface EinbehaltTeile {
+  /** Was der Kunde heute schuldet; der Einbehalt gehört dazu, sobald er fällig ist */
+  jetzt: Cents;
+  /** Einbehalt, der noch nicht fällig ist; null, wenn er fällig oder bezahlt ist */
+  spaeter: { betrag: Cents; faellig: string } | null;
+}
+
+/** Der offene Betrag einer Rechnung mit Einbehalt, geteilt nach heute und später; `stand` sind ihre beiden Raten */
+export function einbehaltTeile(stand: readonly OffeneRate[], heute: string): EinbehaltTeile {
+  const einbehalt = stand.at(-1);
+  const spaeter = einbehalt && einbehalt.open > 0 && einbehalt.dueDate > heute ? { betrag: einbehalt.open, faellig: einbehalt.dueDate } : null;
+  return { jetzt: summeOffen(stand) - (spaeter?.betrag ?? 0), spaeter };
+}

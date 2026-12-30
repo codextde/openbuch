@@ -14,6 +14,7 @@ import {
 import { invoiceKindTitle, type Language, texts } from "@haben/dokumente";
 import type { schema } from "../../db/index.ts";
 import { kundenNamen } from "./beleg-platzhalter.ts";
+import type { Rechnungsangaben } from "./belegangaben.ts";
 import { invoiceTitle } from "./invoice-document.ts";
 import { invoiceDocumentTotals } from "./invoice-taxes.ts";
 
@@ -43,15 +44,18 @@ export function invoiceValues(
   linkVorlage: string,
   language = invoice.language,
   /** Sicherheitseinbehalt: Bis zur Fälligkeit zahlt der Kunde nur den Rest */
-  einbehalt: Cents = 0,
+  { retentionAmount, retentionDue }: Partial<Pick<Rechnungsangaben, "retentionAmount" | "retentionDue">> = {},
 ): MailValues<"rechnung"> {
+  const einbehalt = retentionAmount && retentionDue ? { amount: retentionAmount, dueDate: retentionDue } : null;
   const { money } = texts(invoice.language, invoice.currency);
   const betrag = money(gross);
   const skonto = skontoTerms(invoice);
   // #2635: Lastschriften und bereits bezahlte Rechnungen dürfen keine weitere Zahlung anfordern.
   const zahlbar = invoice.kind === "rechnung" && invoice.gross > 0 && invoice.paymentMethod === "ueberweisung";
   // Wie auf dem Blatt (invoicePaymentLink in packages/dokumente): bei Abtretung zahlte der Kunde sonst an den Verkäufer
-  const zahlungslink = (zahlbar && !invoice.factoring && linkAdresse(linkVorlage, invoice, gross - einbehalt)) || "";
+  const jetzt = gross - (einbehalt?.amount ?? 0);
+  const erstSpaeter = einbehalt !== null && jetzt === 0;
+  const zahlungslink = (zahlbar && !invoice.factoring && !erstSpaeter && linkAdresse(linkVorlage, invoice, jetzt)) || "";
   if (language === "en") {
     const t = texts("en");
     const discounts = skonto.map((s) => ` or by ${t.date(s.until)} less ${t.percent(s.percent)} cash discount`).join("");
@@ -61,9 +65,11 @@ export function invoiceValues(
       datum: t.date(invoice.issueDate),
       betrag,
       faellig: t.date(invoice.dueDate),
-      zahlbar: zahlbar
-        ? `, ${einbehalt > 0 ? `of which ${money(gross - einbehalt)} is ` : ""}payable by ${t.date(invoice.dueDate)}${discounts ? ` without deduction${discounts}` : ""}`
-        : "",
+      zahlbar: erstSpaeter
+        ? `, due as security retention on ${t.date(einbehalt.dueDate)}`
+        : zahlbar
+          ? `, ${einbehalt ? `of which ${money(jetzt)} is ` : ""}payable by ${t.date(invoice.dueDate)}${discounts ? ` without deduction${discounts}` : ""}`
+          : "",
       zahlungslink,
       ...kundenNamen(invoice.buyer),
     };
@@ -74,9 +80,11 @@ export function invoiceValues(
     datum: datumDeutsch(invoice.issueDate),
     betrag,
     faellig: datumDeutsch(invoice.dueDate),
-    zahlbar: zahlbar
-      ? `, ${einbehalt > 0 ? `davon ${money(gross - einbehalt)} ` : ""}zahlbar bis zum ${datumDeutsch(invoice.dueDate)}${skonto.length > 0 ? ` ohne Abzug${germanDiscounts(skonto)}` : ""}`
-      : "",
+    zahlbar: erstSpaeter
+      ? `, als Sicherheitseinbehalt fällig am ${datumDeutsch(einbehalt.dueDate)}`
+      : zahlbar
+        ? `, ${einbehalt ? `davon ${money(jetzt)} ` : ""}zahlbar bis zum ${datumDeutsch(invoice.dueDate)}${skonto.length > 0 ? ` ohne Abzug${germanDiscounts(skonto)}` : ""}`
+        : "",
     zahlungslink,
     ...kundenNamen(invoice.buyer),
   };

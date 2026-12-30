@@ -64,6 +64,7 @@ function Betraege({ ansicht: { beleg }, t, format }: Omit<Teil, "token">) {
             {t.skontoBis(geld(s.betrag, beleg.waehrung), tag(s.bis))}
           </Zeile>
         ))}
+        {beleg.einbehalt && <Zeile label={t.einbehalt}>{t.einbehaltAm(geld(beleg.einbehalt.betrag, beleg.waehrung), tag(beleg.einbehalt.faellig))}</Zeile>}
         {beleg.betrag !== null && beleg.betrag !== beleg.offen && (
           <Zeile label={t.betrag}>
             <span className="amount">{geld(beleg.betrag, beleg.waehrung)}</span>

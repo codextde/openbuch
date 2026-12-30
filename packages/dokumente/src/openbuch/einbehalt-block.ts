@@ -1,4 +1,4 @@
-import { payableNow } from "../format.ts";
+import { onlyRetention, payableNow } from "../format.ts";
 import type { Texts } from "../i18n.ts";
 import type { InvoiceDocument } from "../types.ts";
 
@@ -8,9 +8,11 @@ export function einbehaltBlock(doc: InvoiceDocument, t: Texts) {
   if (!retention) return null;
   return {
     label: t.retention.title(retention.percent === null ? null : t.percent(retention.percent), t.date(retention.dueDate)),
-    rows: [
-      { label: t.retention.amount, value: `\u2212${t.money(retention.amount)}` },
-      { label: t.retention.payNow, value: t.money(payableNow(doc)) },
-    ],
+    rows: onlyRetention(doc)
+      ? [{ label: t.retention.amount, value: t.money(retention.amount) }]
+      : [
+          { label: t.retention.amount, value: `\u2212${t.money(retention.amount)}` },
+          { label: t.retention.payNow, value: t.money(payableNow(doc)) },
+        ],
   };
 }

@@ -137,9 +137,8 @@ export async function invoiceMailDraft(invoiceId: string, senderName = "") {
   const versand = await belegVersand(invoice);
   const { settings } = versand;
   const online = await onlineVorgesehen(invoice);
-  const { retentionAmount } = await rechnungsangaben(db, invoice.id);
   const values = {
-    ...invoiceValues(invoice, await documentGross(invoice), versand.company.zahlungslink, invoice.language, retentionAmount ?? 0),
+    ...invoiceValues(invoice, await documentGross(invoice), versand.company.zahlungslink, invoice.language, await rechnungsangaben(db, invoice.id)),
     ...(online ? { zahlungslink: KUNDENLINK_PLATZHALTER } : {}),
   };
   const templates = await vorschlagMitKundenlink(

@@ -4,6 +4,7 @@ import { and, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { db, type Db, type Tx } from "../../db/index.ts";
+import { invoiceExtras } from "../../db/openbuch/belegangaben.ts";
 import { invoicePaymentOptions, paymentProviders, paymentRequests, paymentSettings } from "../../db/openbuch/online-zahlung.ts";
 import { loadPortalSettings, portalOrigin } from "./einstellungen.ts";
 import { gedruckterLink } from "./links.ts";
@@ -64,7 +65,9 @@ interface Blatt extends Pick<OnlineRechnung, "kind" | "paymentMethod" | "currenc
 
 /** Ob der Kunde diese Rechnung nach dem Festschreiben online bezahlen kann, für QR-Code und E-Mail */
 export async function onlineVorgesehen(blatt: Blatt, q: Db | Tx = db): Promise<boolean> {
-  if (onlineHindernis({ ...blatt, storniert: false, abgetreten: blatt.factoring !== null, offen: blatt.gross })) return false;
+  const [extras] = await q.select({ einbehalt: invoiceExtras.retentionAmount }).from(invoiceExtras).where(eq(invoiceExtras.id, blatt.id));
+  const einbehalt = extras?.einbehalt ?? 0;
+  if (onlineHindernis({ ...blatt, storniert: false, abgetreten: blatt.factoring !== null, offen: blatt.gross, einbehalt })) return false;
   return (await onlineZahlungEingerichtet(q)) && (await onlineErlaubt(blatt.id, q));
 }
 

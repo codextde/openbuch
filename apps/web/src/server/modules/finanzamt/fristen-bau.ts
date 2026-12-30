@@ -10,9 +10,12 @@ const NACHLAUF = 60;
 export async function einbehaltFristen(today: string, bis: string): Promise<Frist[]> {
   const einbehalte = await einbehalteBis(bis);
   if (einbehalte.length === 0) return [];
-  const offen = new Map((await listInvoices(today)).map((i) => [i.id, i.open]));
+  const rechnungen = new Map((await listInvoices(today)).map((i) => [i.id, i]));
   return einbehalte.flatMap(({ id, number, customer, amount, dueDate }): Frist[] => {
-    const fehlt = Math.min(amount, offen.get(id) ?? 0);
+    const { open = 0, listStatus } = rechnungen.get(id) ?? {};
+    // Ein ausgebuchter Einbehalt kommt nicht mehr
+    if (listStatus === "ausgebucht") return [];
+    const fehlt = Math.min(amount, open);
     if (fehlt <= 0 && dueDate < addDays(today, -NACHLAUF)) return [];
     return [
       {

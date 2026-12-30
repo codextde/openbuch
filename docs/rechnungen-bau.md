@@ -35,8 +35,10 @@ Dein Kunde behält einen Teil der Rechnung für Mängel zurück, oft 5 % für f�
 Trag ihn in der Rechnung oder Schlussrechnung unter **Zahlung** bei **Sicherheitseinbehalt (Bau)** ein, als Satz oder Betrag, mit dem Tag, an dem er fällig wird. Der Satz rechnet auf die ganze Leistung samt Umsatzsteuer, auch wenn die Schlussrechnung Abschläge abzieht; nach § 13b auf den Nettobetrag.
 
 - **Auf der Rechnung** stehen Einbehalt, sein Tag und **Jetzt zu zahlen**; der GiroCode trägt nur den Betrag, der jetzt zu zahlen ist. In der E-Rechnung steht beides bei den Zahlungsbedingungen, ihre Summen bleiben die der ganzen Rechnung.
+- **Haben die Abschläge alles andere schon bezahlt**, bleibt nur der Einbehalt: Die Rechnung nennt dann seinen Tag statt eines Betrags, der jetzt zu zahlen ist, und trägt keinen GiroCode.
+- **Online** zahlt der Kunde über den [Kundenlink](kundenportal-bezahlen.md) nur, was fällig ist; den Einbehalt führt die Seite für sich auf.
 - **Offene Posten, Liquidität und Rechnungsliste** führen beide Teile mit ihrem eigenen Tag. Gemahnt wird der Einbehalt erst, wenn er selbst überfällig ist.
-- **Fristen** nennt ihn im Jahr vor dem Tag.
+- **Fristen** nennt ihn im Jahr vor dem Tag, solange die Rechnung weder storniert noch ausgebucht ist.
 - **Früher auszahlen lassen**, etwa gegen eine Bürgschaft: an der Rechnung **Jetzt fällig stellen**.
 
 > [!IMPORTANT]
@@ -48,9 +50,9 @@ Ein Kunde, der Unternehmer ist, muss von deiner Rechnung über eine Bauleistung 
 
 1. Hinterleg die Bescheinigung unter **Einstellungen › Rechnungen** als PDF mit Nummer, Finanzamt und Gültigkeit.
 2. Neue Rechnungen nennen sie dann von selbst und bekommen sie beim Festschreiben als Anhang. Abwählen lässt sie sich unter **Zahlung** in der Rechnung; ohne **Vorauswählen** wählst du sie dort an.
-3. Vor dem Ablauf erinnert **Fristen**. Hinterleg die neue daneben: Jede Rechnung nimmt die, die an ihrem Datum gilt.
+3. Vor dem Ablauf erinnert **Fristen**. Hinterleg die neue daneben.
 
-Die Bescheinigung muss gelten, wenn der Kunde zahlt. Läuft sie vorher ab, schick ihm die neue. Behält er trotzdem 15 % ein, trägst du sie mit [Zahlung erfassen](rechnungen-zahlung-erfassen.md#bauabzugsteuer) ein.
+Die Bescheinigung muss gelten, wenn der Kunde zahlt (§ 48 Abs. 2 Satz 1 EStG). Jede Rechnung nimmt die, die an ihrem Datum gilt, und dazu die vom Tag der Fälligkeit, wenn sie bis dahin wechselt. Gibt es für diesen Tag noch keine, warnt OpenBuch vor dem Festschreiben; schick dem Kunden die neue nach. Behält er trotzdem 15 % ein, trägst du sie mit [Zahlung erfassen](rechnungen-zahlung-erfassen.md#bauabzugsteuer) ein.
 
 ## Textbausteine
 

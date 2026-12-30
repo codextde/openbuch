@@ -1,4 +1,4 @@
-import { onlineHindernis, type OnlineHindernis, onlineZahlbetrag, type OnlineZahlbetrag, ratenStand, skontoZahlfristen } from "@haben/core";
+import { einbehaltTeile, onlineHindernis, type OnlineHindernis, onlineZahlbetrag, type OnlineZahlbetrag, ratenStand, skontoZahlfristen } from "@haben/core";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { db, type Db, schema, type Tx } from "../../db/index.ts";
 import { paymentRequests } from "../../db/openbuch/online-zahlung.ts";
@@ -71,13 +71,22 @@ export async function zahlbar(invoiceId: string): Promise<Zahlbar | null> {
   if (!stand) return null;
   const { offen } = stand;
   const rest = Math.max(offen - bezahlt, 0);
-  const hindernis = onlineHindernis({ ...rechnung, storniert: Boolean(stand.cancelledBy), abgetreten: rechnung.factoring !== null, offen: rest });
+  const plan = (await ratenplaeneFor([invoiceId])).get(invoiceId);
+  // Den Sicherheitseinbehalt zahlt der Kunde erst, wenn er fällig ist
+  const einbehalt = plan?.einbehalt ? (einbehaltTeile(ratenStand(plan, rest), today()).spaeter?.betrag ?? 0) : 0;
+  const hindernis = onlineHindernis({ ...rechnung, storniert: Boolean(stand.cancelledBy), abgetreten: rechnung.factoring !== null, offen: rest, einbehalt });
   const erlaubt = eingerichtet && gewollt;
   if (hindernis || !erlaubt) return { rechnung, offen, rest, hindernis, erlaubt, betrag: null };
-  const [{ bundesland }, plaene] = await Promise.all([loadCompany(), ratenplaeneFor([invoiceId])]);
-  const plan = plaene.get(invoiceId);
+  const { bundesland } = await loadCompany();
   const fristen = skontoZahlfristen(rechnung.skonto, rechnung.issueDate, rechnung.gross, bundesland);
-  const betrag = onlineZahlbetrag({ offen: rest, gross: rechnung.gross }, { fristen, raten: plan ? ratenStand(plan, rest) : null }, today());
   // „Rate 1 von 2“ sagt dem Kunden bei einem Sicherheitseinbehalt nichts
-  return { rechnung, offen, rest, hindernis, erlaubt, betrag: plan?.einbehalt ? { ...betrag, raten: null } : betrag };
+  const raten = plan && !plan.einbehalt ? ratenStand(plan, rest) : null;
+  return {
+    rechnung,
+    offen,
+    rest,
+    hindernis,
+    erlaubt,
+    betrag: onlineZahlbetrag({ offen: rest - einbehalt, gross: rechnung.gross }, { fristen, raten }, today()),
+  };
 }

@@ -42,7 +42,10 @@ export function EinbehaltFeld({ editor }: { editor: InvoiceEditorModel }) {
           </div>
           {betrag !== null && betrag > 0 && dueDate && (
             <p className="small muted" style={{ margin: 0 }}>
-              Einbehalten: {formatEuro(betrag)}. Bis {formatDate(dueDate)} zu zahlen: {formatEuro(previewGross - betrag)}. Die Umsatzsteuer bleibt voll fällig.
+              {previewGross === betrag
+                ? `Mehr ist nicht offen: Die ganzen ${formatEuro(betrag)} zahlt der Kunde erst am Tag des Einbehalts.`
+                : `Einbehalten: ${formatEuro(betrag)}. Bis ${formatDate(dueDate)} zu zahlen: ${formatEuro(previewGross - betrag)}.`}{" "}
+              Die Umsatzsteuer bleibt voll fällig.
             </p>
           )}
         </>

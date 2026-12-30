@@ -70,7 +70,7 @@ export {
 } from "./dunning.ts";
 export { dunningHoldsFor } from "./dunning-hold.ts";
 export { importedDunnings } from "./mahnung-altbestand.ts";
-export { type GemahnteRate, ratenplaeneFor, type RatenStand } from "./ratenzahlung.ts";
+export { type GemahnteRate, planAus, ratenplaeneFor, type RatenStand, statusRaten } from "./ratenzahlung.ts";
 export {
   ratenHindernis,
   ratenzahlungAufheben,
@@ -280,7 +280,7 @@ export { erledigteArchivieren, erledigteBelege } from "./openbuch/belegarchiv-er
 export { type Bestaetigungsvorlage, bestaetigungsvorlage } from "./openbuch/bestaetigung-kopieren.ts";
 export { lieferscheinKopieren } from "./openbuch/lieferschein-kopieren.ts";
 export { abschlagWahlSchema, bestaetigungAbrechnung, confirmationToAdvance, confirmationToFinal } from "./openbuch/bestaetigung-abschlag.ts";
-export { freieKorrekturAnlegen, freieKorrekturSchema, istFreieKorrektur } from "./openbuch/freie-korrektur.ts";
+export { eigeneRechnungen, freieKorrekturAnlegen, freieKorrekturSchema, istFreieKorrektur } from "./openbuch/freie-korrektur.ts";
 export { einbehalteBis, einbehaltFaelligStellen, einbehaltWiederSpaeter } from "./openbuch/sicherheitseinbehalt.ts";
 export { invoicedByPosition } from "./confirmation-invoiced.ts";
 export { auftragsbestand, type Auftragsbestand } from "./auftragsbestand.ts";
@@ -339,7 +339,7 @@ export {
 } from "./verrechnung-steuermix.ts";
 export { NumberFormatError, saveNumberFormats, type NumberFormats } from "./number-formats.ts";
 
-export { documentPaymentList, invoicePaymentList, type InvoicePayment } from "./invoice-payment-history.ts";
+export { BAUABZUGSTEUER, documentPaymentList, invoicePaymentList, type InvoicePayment } from "./invoice-payment-history.ts";
 export {
   adoptForeignInvoice,
   adoptForeignInvoiceFile,

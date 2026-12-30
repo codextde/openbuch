@@ -2,6 +2,7 @@ import type { InvoiceDocument } from "@haben/dokumente";
 import { pruefeAmtlich } from "@haben/dokumente/amtliche-regeln";
 import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { invoiceStatusDetail } from "../../../../components/InvoiceStatus.tsx";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../../test-db.ts";
 import { kleinunternehmerStand } from "../../auswertungen/test-umsatz-stand.ts";
 
@@ -111,6 +112,32 @@ describe.skipIf(!testDatabaseUrl)("Sicherheitseinbehalt (Postgres)", () => {
     expect(JSON.stringify(templates).replaceAll("\u00a0", " ")).toContain("11.900,00 €, davon 11.305,00 € zahlbar bis zum 15.09.2026");
   });
 
+  it("bleibt nach den Abschlägen nur der Einbehalt offen, fordert die Rechnung vor seinem Tag nichts", async () => {
+    const abschlag = await fest(
+      { retentionPercent: null, retentionDue: null },
+      { variant: "abschlag", serviceFrom: null, issueDate: "2026-07-01", advanceType: "anzahlung" },
+    );
+    const schluss = await fest(
+      { retentionAmount: 595_00 },
+      {
+        variant: "schluss",
+        format: "xrechnung-cii",
+        deducts: [abschlag.id],
+        lines: [{ description: "Trockenbauarbeiten", quantity: 1000, unit: "Psch.", unitPrice: 10_500_00, taxRate: 1900 }],
+      },
+    );
+    expect(schluss.gross).toBe(595_00);
+    const xml = schluss.xml!.replaceAll("\u00a0", " ");
+    expect(xml).toContain("Offen bleibt nur der Sicherheitseinbehalt von 595,00 €; er ist am 31.08.2031 fällig.");
+    expect(xml).not.toContain("0,00 € zu zahlen");
+    expect(xml).toMatch(/<ram:DueDateDateTime>\s*<udt:DateTimeString format="102">20310831</);
+    expect((await pruefeAmtlich(schluss.xml!))?.filter((b) => b.stufe === "fehler")).toEqual([]);
+    const { templates } = await rechnungen.invoiceMailDraft(schluss.id);
+    expect(JSON.stringify(templates).replaceAll("\u00a0", " ")).toContain("595,00 €, als Sicherheitseinbehalt fällig am 31.08.2031");
+    expect(await inDerListe("2026-12-01", schluss.id)).toMatchObject({ listStatus: "offen", dueDate: ENDE });
+    expect((await auswertungen.openPositions("2026-12-01")).receivables.filter((p) => p.id === schluss.id)).toMatchObject([{ open: 595_00, dueDate: ENDE }]);
+  });
+
   it("offene Posten zeigen beide Teile mit ihrem Tag", async () => {
     const rechnung = await fest(FUENF_PROZENT);
     const posten = (await auswertungen.openPositions("2026-09-20")).receivables.filter((p) => p.id === rechnung.id);
@@ -181,7 +208,24 @@ describe.skipIf(!testDatabaseUrl)("Sicherheitseinbehalt (Postgres)", () => {
     const rechnung = await fest(FUENF_PROZENT);
     await rechnungen.cancelInvoice(actor, rechnung.id, "2026-09-05");
     expect((await inDerListe("2031-09-02", rechnung.id)).listStatus).toBe("storniert");
-    expect((await einbehaltFrist("2031-08-10")).filter((f) => f.status === "offen")).toEqual([]);
+    expect(await einbehaltFrist("2031-08-10")).toEqual([]);
+  });
+
+  it("nach einem Forderungsausfall erinnert nichts mehr an den Einbehalt", async () => {
+    const rechnung = await fest(FUENF_PROZENT);
+    await zahlen(rechnung.id, "2026-09-15", 11_305_00);
+    await bank.writeOff(actor, { kind: "forderungsausfall", invoiceId: rechnung.id, date: "2026-12-01" });
+    expect((await inDerListe("2031-08-10", rechnung.id)).listStatus).toBe("ausgebucht");
+    expect(await einbehaltFrist("2031-08-10")).toEqual([]);
+  });
+
+  it("Suche und Kundenseite nennen den Einbehalt, nicht „Rate 2 von 2“", async () => {
+    const rechnung = await fest(FUENF_PROZENT);
+    await zahlen(rechnung.id, "2026-09-15", 11_305_00);
+    const { contactHistory } = await import("../../archiv/index.ts");
+    const { hits } = await rechnungen.searchInvoices({ id: rechnung.id }, { includeDrafts: false });
+    const [beleg] = (await contactHistory(kunde, "2026-12-01")).sales.rows as { statusFacts?: unknown }[];
+    for (const zeile of [hits[0], beleg!.statusFacts]) expect(invoiceStatusDetail(zeile as never)).toBe("Einbehalt 595,00\u00a0€ bis 31.08.2031");
   });
 
   it.each([
