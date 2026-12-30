@@ -34,7 +34,7 @@ import {
   listenGrenze,
   postenJeAufruf,
   updateAccount,
-  reverseAllocation,
+  zuordnungAufheben,
   reverseAllocationSchema,
   splitSchema,
   transactionDetail,
@@ -278,7 +278,7 @@ export const reverseTransactionAllocation = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(reverseAllocationSchema)
   .handler(async ({ data, context }) => {
-    await reverseAllocation(context.user.id, data.id, data.date);
+    await zuordnungAufheben(context.user.id, data.id, data.date);
     return { ok: true };
   });
 

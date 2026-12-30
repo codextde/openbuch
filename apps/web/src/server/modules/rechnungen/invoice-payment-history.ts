@@ -35,10 +35,12 @@ export async function documentPaymentList(documentId: string, q: Db | Tx = db): 
   return (await paymentList("documentId", [documentId], q)).filter((p) => !p.reversed).map((p) => ({ ...p, amount: -p.amount }));
 }
 
+export const BAUABZUGSTEUER = "Bauabzugsteuer";
+
 const WEG_OHNE_BANK: Record<string, (text: string) => string> = {
   [PRIVATES_KONTO]: () => "Privat",
   [VERRECHNUNGSKONTO]: (text) => text,
-  [BAUABZUGSKONTO]: () => "Bauabzugsteuer",
+  [BAUABZUGSKONTO]: () => BAUABZUGSTEUER,
 };
 
 /** Zuordnungen und Kassenzeilen auf die Vorgänge, ohne Gegenzeilen, nach Datum; aufgehobene bzw. stornierte mit Merker */

@@ -336,6 +336,7 @@ export {
   verrechnungSchema,
   zahlungSchema,
   zahlungZuruecknehmen,
+  zuordnungAufheben,
 } from "./openbuch/ohne-geld.ts";
 export { andereAbbuchung } from "./openbuch/dauerbeleg-abweichung.ts";
 export { zahlungsangabenUebernehmen } from "./openbuch/zahlungsangaben-uebernehmen.ts";

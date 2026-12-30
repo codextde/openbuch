@@ -6,7 +6,7 @@ import { withActor } from "../../db/actor.ts";
 import { bankNeutralizedSql, bankOpenAmountSql, bankPrivateMarkedSql } from "../../db/bank-open.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
 import { importGilt } from "../../db/openbuch/bankabgleich.ts";
-import { BAUABZUGSKONTO, VERRECHNUNGSKONTO } from "../../db/openbuch/konten-ohne-geld.ts";
+import { KONTEN_NUR_AN_DER_RECHNUNG } from "../../db/openbuch/konten-ohne-geld.ts";
 import { sha256Of } from "../../storage.ts";
 import { today } from "../../today.ts";
 import { gebundeneKonten, storeKonten } from "./abruf-bindung.ts";
@@ -82,7 +82,7 @@ async function andereQuelle(q: Tx | typeof db): Promise<Map<string, (name: strin
 async function kontoFuerEintrag(tx: Tx, accountId: string) {
   const [konto] = await tx.select().from(schema.bankAccounts).where(eq(schema.bankAccounts.id, accountId)).for("update");
   if (!konto || konto.excludedAt) throw new BankError("Das Konto ist ausgeschlossen oder nicht mehr vorhanden.");
-  if (konto.id === VERRECHNUNGSKONTO || konto.id === BAUABZUGSKONTO) throw new BankError(NUR_AN_DER_RECHNUNG);
+  if (KONTEN_NUR_AN_DER_RECHNUNG.includes(konto.id)) throw new BankError(NUR_AN_DER_RECHNUNG);
   const grund = (await andereQuelle(tx)).get(konto.id);
   if (grund) throw new BankError(grund(konto.name));
   // Ein Import deckt seinen Zeitraum ab, auch nach seinem letzten Umsatz (der Auszug belegt: bis dahin nichts weiter)

@@ -12,6 +12,7 @@ Unter **Zugeordnet** steht neben jeder Zuordnung **Aufheben**, bei einer Aufteil
 - **Tag der Aufhebung:** Der Dialog fragt danach; vorbelegt ist der Buchungstag der Zahlung, solange deren Zeitraum nicht gemeldet ist, sonst heute. Er darf nicht in der Zukunft und nicht vor der Zuordnung liegen.
 - **Gegenbuchung:** Haben löscht nichts, sondern bucht an diesem Tag die ursprüngliche Buchung mit vertauschten Seiten zurück („Storno: …“).
 - **Danach:** Die aufgehobene Zuordnung bleibt durchgestrichen sichtbar, der Betrag ist wieder offen.
+- **Verrechnung und Bauabzugsteuer:** Ein [verrechnetes Guthaben](rechnungen-zahlung-erfassen.md#guthaben-verrechnen) nimmt OpenBuch an beiden Rechnungen zugleich zurück, eine [einbehaltene Bauabzugsteuer](rechnungen-zahlung-erfassen.md#bauabzugsteuer) samt ihrem Umsatz.
 
 Eine Aufhebung in einem schon gemeldeten Zeitraum bleibt erlaubt. Die Gegenbuchung wirkt an ihrem Tag, die abgegebene Voranmeldung ändert sich nicht nachträglich.
 

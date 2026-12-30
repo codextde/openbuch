@@ -129,6 +129,28 @@ describe.skipIf(!testDatabaseUrl)("Zahlung ohne Bank an der Rechnung (Postgres)"
     await stimmig();
   });
 
+  it("hebt eine Verrechnung in der Bank auf beiden Seiten auf, nie nur auf einer", async () => {
+    const [r, g] = [await rechnung(), await bonus()];
+    await bank.verrechnen(actor, { id: crypto.randomUUID(), invoiceId: r.id, gegenId: g.id, datum: "2026-11-10", betrag: 107_00 });
+    await bank.bauabzugBuchen(actor, { id: crypto.randomUUID(), invoiceId: r.id, datum: "2026-11-10", betrag: 100_00 });
+    const [seite] = await bank.invoicePaymentList(g.id);
+    await expect(bank.reverseAllocation(actor, seite!.id, "2026-11-12")).rejects.toThrow("an der Rechnung");
+    expect([await offen(r.id), await offen(g.id)]).toEqual([983_00, 0]);
+
+    await bank.zuordnungAufheben(actor, seite!.id, "2026-11-12");
+    expect([await offen(r.id), await offen(g.id)]).toEqual([1_090_00, -107_00]);
+    const steuer = (await bank.invoicePaymentList(r.id)).find((z) => z.ohneBank === "Bauabzugsteuer");
+    await bank.zuordnungAufheben(actor, steuer!.id, "2026-11-12");
+    expect(await offen(r.id)).toBe(1_190_00);
+    expect(await saldo(["1590", "1370", "1543", "1456"])).toBe(0);
+    expect(
+      await sql`select t.id from bank_transactions t join bank_manual_entries e on e.transaction_id = t.id
+      where e.reverses_id is null and not exists (select 1 from bank_manual_entries s where s.reverses_id = e.id)`,
+    ).toHaveLength(0);
+    expect(await sql`select distinct date::text from allocations where reverses_id is not null`).toEqual([{ date: "2026-11-12" }]);
+    await stimmig();
+  });
+
   it("bietet nur Belege desselben Kunden an und verrechnet nie mehr, als beide hergeben", async () => {
     const [r, g, fremd] = [await rechnung(), await bonus(), await bonus(andererKunde)];
     const beleg = await bank.offenerBeleg(r.id);
@@ -160,7 +182,7 @@ describe.skipIf(!testDatabaseUrl)("Zahlung ohne Bank an der Rechnung (Postgres)"
     const r = await rechnung();
     const beleg = await bank.offenerBeleg(r.id);
     // 15 % der Gegenleistung samt Umsatzsteuer
-    expect(await bank.bauabzugVorschlag(beleg!)).toBe(178_50);
+    expect(await bank.bauabzugVorschlag(beleg!)).toEqual({ betrag: 178_50, datum: null });
     await bank.bauabzugBuchen(actor, { id: crypto.randomUUID(), invoiceId: r.id, datum: "2026-11-10", betrag: 178_50 });
     expect(await offen(r.id)).toBe(1_011_50);
     expect((await kennzahlen(11)).kz81).toBe(verfahren.versteuerung === "ist" ? 150_00 : 0);
@@ -180,7 +202,22 @@ describe.skipIf(!testDatabaseUrl)("Zahlung ohne Bank an der Rechnung (Postgres)"
       taxTreatment: "bauleistung_13b",
       lines: [{ description: "Trockenbau", quantity: 1000, unit: "Psch.", unitPrice: 1_000_00, taxRate: 0 }],
     });
-    expect(await bank.bauabzugVorschlag((await bank.offenerBeleg(r.id))!)).toBe(178_50);
+    expect(await bank.bauabzugVorschlag((await bank.offenerBeleg(r.id))!)).toMatchObject({ betrag: 178_50 });
+  });
+
+  it("schlägt die Bauabzugsteuer nur auf den fälligen Teil vor, abzüglich der schon erfassten", async () => {
+    const r = await rechnung({ extras: { retentionPercent: 1000, retentionDue: "2126-10-01" } });
+    const vorschlag = async () => bank.bauabzugVorschlag((await bank.offenerBeleg(r.id))!);
+    // 10 % von 1.190 € behält der Kunde als Sicherheit und zahlt sie erst später: 15 % von 1.071 €
+    expect(await vorschlag()).toEqual({ betrag: 160_65, datum: null });
+    await bank.createCashInvoiceEntry(actor, { invoiceId: r.id, date: "2026-11-05", amount: 910_35 }, "2026-11-05");
+    expect(await vorschlag()).toEqual({ betrag: 160_65, datum: "2026-11-05" });
+    await bank.bauabzugBuchen(actor, { id: crypto.randomUUID(), invoiceId: r.id, datum: "2026-11-05", betrag: 160_65 });
+    expect(await offen(r.id)).toBe(119_00);
+    expect(await vorschlag()).toBeNull();
+    // Wird der Einbehalt fällig, behält er darauf wieder 15 % ein
+    await rechnungen.einbehaltFaelligStellen(actor, r.id, "2026-12-01");
+    expect(await vorschlag()).toMatchObject({ betrag: 17_85 });
   });
 
   it("lässt die Konten der Verrechnung und der Bauabzugsteuer nicht von Hand füllen", async () => {

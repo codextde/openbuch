@@ -11,4 +11,7 @@ export const VERRECHNUNGSKONTO = "0b0c0000-0000-4000-8000-000000000002";
 /** Vom Kunden einbehaltene Bauabzugsteuer (§ 48 EStG) */
 export const BAUABZUGSKONTO = "0b0c0000-0000-4000-8000-000000000003";
 
+/** Umsätze hier entstehen nur an der Rechnung, immer mit ihrer Zuordnung, und gehen nur mit ihr zurück (zahlungZuruecknehmen) */
+export const KONTEN_NUR_AN_DER_RECHNUNG: readonly string[] = [VERRECHNUNGSKONTO, BAUABZUGSKONTO];
+
 export const KONTEN_OHNE_BANK: readonly string[] = [PRIVATES_KONTO, VERRECHNUNGSKONTO, BAUABZUGSKONTO];

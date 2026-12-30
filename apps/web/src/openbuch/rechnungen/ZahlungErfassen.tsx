@@ -100,11 +100,13 @@ function Formular({
   // Je geöffnetem Dialog eine Kennung: Ein zweiter Klick bucht nichts doppelt
   const [id] = useState(() => crypto.randomUUID());
   const [weg, setWeg] = useState<Weg>("privat");
-  const [datum, setDatum] = useState(stand.heute);
+  const [gewaehlt, setDatum] = useState<string | null>(null);
+  // Die Bauabzugsteuer behält der Kunde mit seiner Zahlung ein
+  const datum = gewaehlt ?? (weg === "bauabzug" ? stand.bauabzug?.datum : null) ?? stand.heute;
   const [gegenId, setGegenId] = useState(stand.gegenbelege[0]?.id ?? "");
   const hoechstens = (art: Weg, mit: string) =>
     art === "verrechnung" ? Math.min(offen, Math.abs(stand.gegenbelege.find((b) => b.id === mit)?.offen ?? offen)) : offen;
-  const vorschlag = (art: Weg, mit = gegenId) => formatDecimal(art === "bauabzug" ? (stand.bauabzug ?? offen) : hoechstens(art, mit));
+  const vorschlag = (art: Weg, mit = gegenId) => formatDecimal(art === "bauabzug" ? (stand.bauabzug?.betrag ?? offen) : hoechstens(art, mit));
   const [betrag, setBetrag] = useState(vorschlag("privat"));
   const [fehler, setFehler] = useState<{ betrag?: string; server?: string }>({});
   const partner = useGbrPartnerFeld(weg === "privat" ? stand.partners : null, { feldregeln: true });

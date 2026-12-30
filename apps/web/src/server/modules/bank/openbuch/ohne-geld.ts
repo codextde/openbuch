@@ -1,16 +1,24 @@
-import { formatEuro, inCents, type Rechtsform, TAX_TREATMENTS } from "@haben/core";
+import { einbehaltTeile, formatEuro, inCents, ratenStand, type Rechtsform, TAX_TREATMENTS } from "@haben/core";
 import { and, eq, inArray, isNull, notExists } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { formatDate } from "../../../../lib/format.ts";
 import { withActor } from "../../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../../db/index.ts";
-import { BAUABZUGSKONTO, KONTEN_OHNE_BANK, PRIVATES_KONTO, VERRECHNUNGSKONTO } from "../../../db/openbuch/konten-ohne-geld.ts";
+import { BAUABZUGSKONTO, KONTEN_NUR_AN_DER_RECHNUNG, KONTEN_OHNE_BANK, PRIVATES_KONTO, VERRECHNUNGSKONTO } from "../../../db/openbuch/konten-ohne-geld.ts";
 import { today } from "../../../today.ts";
-import { listInvoices, listInvoicesOfContact, settleInvoices } from "../../rechnungen/index.ts";
+import {
+  BAUABZUGSTEUER,
+  type InvoicePayment,
+  invoicePaymentList,
+  listInvoices,
+  listInvoicesOfContact,
+  ratenplaeneFor,
+  settleInvoices,
+} from "../../rechnungen/index.ts";
 import { kontaktangaben, loadCompany } from "../../stammdaten/index.ts";
 import { allocateIn } from "../allocation.ts";
-import { reverseAllocationIn } from "../allocation-reversal.ts";
+import { reverseAllocation, reverseAllocationIn } from "../allocation-reversal.ts";
 import { BankError } from "../bank-error.ts";
 import { lockPaymentTargets } from "../payment-booking.ts";
 import { umsatzAnlegen, umsatzStornieren } from "../von-hand.ts";
@@ -180,14 +188,30 @@ export async function verrechnen(actor: string, raw: z.input<typeof verrechnungS
   });
 }
 
-/** 15 % der Gegenleistung, bei § 13b samt der Umsatzsteuer, die der Kunde schuldet (§ 48 Abs. 3 EStG, BMF-Schreiben vom 27.12.2002, Rz. 81) */
-export async function bauabzugVorschlag({ id, kind, offen }: OffenerBeleg): Promise<number | null> {
+export interface Bauabzug {
+  betrag: number;
+  /** Letzte Zahlung des Kunden: Mit ihr behält er die Steuer ein; null, wenn noch keine erfasst ist */
+  datum: string | null;
+}
+
+/**
+ * 15 % der Gegenleistung, bei § 13b samt der Umsatzsteuer, die der Kunde schuldet (§ 48 Abs. 3 EStG, BMF-Schreiben vom 27.12.2002, Rz. 81).
+ * Der Kunde behält sie bei jeder Zahlung ein, auf einen Sicherheitseinbehalt also erst, wenn er ihn auszahlt. Schon Erfasstes zählt mit.
+ */
+export async function bauabzugVorschlag({ id, kind, offen }: OffenerBeleg): Promise<Bauabzug | null> {
   if (kind !== "rechnung" || offen <= 0) return null;
   const { gross, taxTreatment } = schema.invoices;
   const [rechnung] = await db.select({ gross, taxTreatment }).from(schema.invoices).where(eq(schema.invoices.id, id));
   const schuldetKunde = rechnung!.taxTreatment === "bauleistung_13b";
   if (!schuldetKunde && !TAX_TREATMENTS[rechnung!.taxTreatment].vatPayable && rechnung!.taxTreatment !== "kleinunternehmer") return null;
-  return Math.min(offen, Math.round((rechnung!.gross * (schuldetKunde ? 1.19 : 1) * 15) / 100));
+  const plan = (await ratenplaeneFor([id])).get(id);
+  const spaeter = plan?.einbehalt ? (einbehaltTeile(ratenStand(plan, offen), today()).spaeter?.betrag ?? 0) : 0;
+  const zahlungen = (await invoicePaymentList(id)).filter((z) => !z.reversed);
+  const einbehalten = (z: InvoicePayment) => z.ohneBank === BAUABZUGSTEUER;
+  const erfasst = zahlungen.filter(einbehalten).reduce((summe, z) => summe + z.amount, 0);
+  const betrag = Math.min(offen, Math.round(((rechnung!.gross - spaeter) * (schuldetKunde ? 1.19 : 1) * 15) / 100) - erfasst);
+  if (betrag <= 0) return null;
+  return { betrag, datum: zahlungen.findLast((z) => z.amount > 0 && !z.verrechnet && !einbehalten(z))?.date ?? null };
 }
 
 export async function bauabzugBuchen(actor: string, raw: z.input<typeof zahlungSchema>): Promise<void> {
@@ -207,7 +231,7 @@ export async function bauabzugBuchen(actor: string, raw: z.input<typeof zahlungS
 }
 
 /** Nimmt eine Zahlung ohne Bank zurück: Zuordnung aufheben, Umsatz stornieren, bei einer Verrechnung auf beiden Seiten */
-export async function zahlungZuruecknehmen(actor: string, allocationId: string): Promise<void> {
+export async function zahlungZuruecknehmen(actor: string, allocationId: string, date = today()): Promise<void> {
   await withActor(actor, async (tx) => {
     const e = schema.bankManualEntries;
     const a = schema.allocations;
@@ -230,7 +254,15 @@ export async function zahlungZuruecknehmen(actor: string, allocationId: string):
       )
       .orderBy(a.createdAt);
     if (!zuordnungen.some((z) => z.id === allocationId)) throw new BankError("Die Zahlung ist schon zurückgenommen.");
-    for (const { id } of zuordnungen) await reverseAllocationIn(tx, id, today());
+    for (const { id } of zuordnungen) await reverseAllocationIn(tx, id, date);
     for (const { transactionId } of zuordnungen) await umsatzStornieren(actor, transactionId, tx);
   });
+}
+
+/** „Aufheben“ in der Bank: Verrechnung und Bauabzugsteuer gehen nur ganz zurück, auf beiden Seiten und samt ihrem Umsatz */
+export async function zuordnungAufheben(actor: string, allocationId: string, date: string): Promise<void> {
+  const { allocations: a, bankTransactions: t } = schema;
+  const [zahlung] = await db.select({ konto: t.bankAccountId }).from(a).innerJoin(t, eq(t.id, a.transactionId)).where(eq(a.id, allocationId));
+  const ganz = zahlung && KONTEN_NUR_AN_DER_RECHNUNG.includes(zahlung.konto);
+  await (ganz ? zahlungZuruecknehmen : reverseAllocation)(actor, allocationId, date);
 }

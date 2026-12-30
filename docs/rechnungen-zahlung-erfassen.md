@@ -20,7 +20,7 @@ Den Knopf gibt es auch an einer Korrektur und an einem Storno, wenn dein Kunde n
 
 Für Umsatzsteuer und EÜR zählt jeder Weg wie eine Zahlung an diesem Tag.
 
-**Zurücknehmen** steht neben der Zahlung. OpenBuch bucht sie mit heutigem Datum zurück, eine Verrechnung an beiden Belegen. Eine Barzahlung stornierst du im Kassenbuch.
+**Zurücknehmen** steht neben der Zahlung. OpenBuch bucht sie mit heutigem Datum zurück, eine Verrechnung an beiden Belegen; **Aufheben** in der Bank macht dasselbe. Eine Barzahlung stornierst du im Kassenbuch.
 
 ## Guthaben verrechnen
 
@@ -33,7 +33,7 @@ Die Umsatzsteuer folgt je Beleg seinem eigenen Steuersatz: Die Rechnung gilt als
 Hat dein Kunde keine gültige [Freistellungsbescheinigung](rechnungen-bau.md#freistellungsbescheinigung-und-bauabzugsteuer) von dir, zahlt er 15 % der Rechnung samt Umsatzsteuer an dein Finanzamt und dir nur den Rest ([§ 48 EStG](https://www.gesetze-im-internet.de/estg/__48.html)).
 
 1. Ordne die Überweisung in der Bank der Rechnung zu. Der Rest bleibt offen.
-2. Wähle an der Rechnung **Zahlung erfassen › Bauabzugsteuer**. OpenBuch schlägt 15 % vor; nach § 13b samt der Umsatzsteuer, die der Kunde schuldet. Nimm den Betrag aus der Abrechnung, die er dir geben muss (§ 48a Abs. 2 EStG).
+2. Wähle an der Rechnung **Zahlung erfassen › Bauabzugsteuer**. OpenBuch schlägt 15 % des fälligen Betrags am Tag der letzten Zahlung vor; nach § 13b samt der Umsatzsteuer, die der Kunde schuldet. Einen [Sicherheitseinbehalt](rechnungen-bau.md#sicherheitseinbehalt) rechnet es erst mit, wenn er fällig ist, und zieht schon erfasste Bauabzugsteuer ab. Nimm den Betrag aus der Abrechnung, die er dir geben muss (§ 48a Abs. 2 EStG).
 
 Die Umsatzsteuer schuldest du auf die ganze Rechnung, bei Ist-Versteuerung mit der Zahlung.
 
