@@ -73,7 +73,7 @@ async function unterlage(id: string, erlaubt: ReadonlySet<string>): Promise<Anha
 /** Anhänge, die mit jeder E-Mail dieser Arten mitgehen; dieselbe Datei an zwei Vorlagen nur einmal */
 export async function vorlagenAnhaenge(arten: readonly MailTemplateKind[]) {
   const alle = (await Promise.all([...new Set(arten)].map((art) => dateienFuerArt(art, "de")))).flat().filter((d) => d.templateId === null);
-  return [...new Map(alle.toReversed().map((d) => [`${d.filename} ${d.size}`, d])).values()].toReversed();
+  return [...new Map(alle.map((d) => [`${d.filename} ${d.size}`, d])).values()];
 }
 
 const ZU_GROSS = "Die Dateien sind zusammen größer als 20 MB.";
