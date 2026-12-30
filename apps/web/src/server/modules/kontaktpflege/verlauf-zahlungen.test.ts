@@ -83,10 +83,13 @@ describe.skipIf(!testDatabaseUrl)("Zahlungen in der Zeitleiste (Postgres)", () =
       await posten("HABEN-00000000000000A3", "lohn", 320_000, "Lohn Dezember", { beleg });
       await sql`insert into openbuch_ueberweisungen (art, empfaenger, iban, betrag, zweck, faellig, contact_id, created_by, created_at)
         values ('frei', 'Nordwerk', 'DE02120300000000202051', 7000, 'Miete Januar', '2027-01-05', ${kontakt}, ${LENA}, '2026-12-02T09:00:00Z')`;
-      // Mit dem Haken „Gehört zum Lohn“
-      await sql`insert into openbuch_ueberweisungen (art, empfaenger, iban, betrag, zweck, contact_id, created_by, created_at, lohn)
-        values ('frei', 'Nordwerk', 'DE02120300000000202051', 90000, 'Prämie', ${kontakt}, ${LENA}, '2026-12-02T09:00:00Z', true)`;
-      await posten("HABEN-00000000000000A4", "frei", 80_000, "Prämie", { frei, lohn: true });
+      // Auch freie Überweisungen, die zum Lohn gehören, nicht
+      const vorschuss = (
+        await sql`insert into openbuch_ueberweisungen (art, status, empfaenger, iban, betrag, zweck, lohn, contact_id, created_by)
+          values ('frei', 'erzeugt', 'Nordwerk', 'DE02120300000000202051', 30000, 'Vorschuss', true, ${kontakt}, ${LENA}),
+            ('frei', 'vorbereitet', 'Nordwerk', 'DE02120300000000202051', 30000, 'Vorschuss', true, ${kontakt}, ${LENA}) returning id`
+      )[0]!.id;
+      await posten("HABEN-00000000000000A4", "frei", 30_000, "Vorschuss", { frei: vorschuss, lohn: true });
       return beleg;
     }
 

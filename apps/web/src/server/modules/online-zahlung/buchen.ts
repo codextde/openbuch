@@ -18,11 +18,13 @@ import { erledigen, type Zahlung, ZAHLUNG_ACTOR } from "./zahlungen.ts";
 /** Holt die Umsätze des Kontos, auf dem die Zahlung liegt; ohne Verbindung bleibt es beim Hinweis in den Einstellungen */
 export async function umsaetzeHolen({ provider, accountId }: Pick<Zahlung, "provider" | "accountId">): Promise<void> {
   const c = schema.pspConnections;
-  const [verbindung] = await db
+  // Mollie kennt hier das Profil der Website, dort das Guthaben der Organisation: gleich ist nur der Anbieter
+  const konto = provider === "mollie" ? undefined : eq(c.accountId, accountId);
+  const verbindungen = await db
     .select({ id: c.id })
     .from(c)
-    .where(and(eq(c.provider, provider), eq(c.accountId, accountId)));
-  if (verbindung) await abrufen(syncActor(provider), verbindung.id);
+    .where(and(eq(c.provider, provider), konto));
+  for (const { id } of verbindungen) await abrufen(syncActor(provider), id);
 }
 
 interface Umsatz {

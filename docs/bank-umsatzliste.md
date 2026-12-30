@@ -94,3 +94,7 @@ Steuerzahlungen, Darlehen, Voranmeldungen und Aufladungen buchst du einzeln in d
 Beim PayPal-Konto entscheidet statt IBAN und Tagen die gemeinsame Referenz. Bestätigen bucht immer beide Umsätze, auch wenn du nur einen markiert hast; sind beide markiert, wird das Paar einmal gebucht, und die Meldung zählt die gebuchten Umsätze.
 
 In der Detailansicht bleiben: keine oder mehrere passende Gegenbuchungen (etwa zwei gleich hohe Überträge in denselben Tagen), Privatkonten und Konten von Zahlungsdienstleistern, außer PayPal mit gemeinsamer Referenz.
+
+## Umsätze als Datei
+
+Im ⋯ des Seitenkopfs laden **Gezeigte Umsätze als CSV** und **Gezeigte Umsätze für Excel** genau die Umsätze, die Konto, Filter, Suche und Zeitraum gerade zeigen, auch über die Grenze von 500 hinaus. Dazu stehen die Nummern der zugeordneten Rechnungen und Belege und der offene Rest. In der Excel-Datei sind Beträge Zahlen und Tage ein Datum. Umsätze mehrerer Konten für die Kanzlei gibt es unter [Exporte](exporte-zeitraum.md).

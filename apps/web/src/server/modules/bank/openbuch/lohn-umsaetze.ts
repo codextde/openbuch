@@ -91,10 +91,10 @@ const nenntMitarbeiter = sql`${glatt(sql`concat_ws(' ', ${t}.counterparty_name, 
 /** Zahlungen an Mitarbeiter und für sie: Lohn, Vorschuss, Pfändung, vermögenswirksame Leistungen */
 export const lohnUmsatz = sql<boolean>`(
   ${zuordnung(sql`(z.kind in ('lohn', 'vermoegensbildung', 'lohnEinbehalt', 'lohnVorschuss') or z.category = 'loehneDirekt')`)}
-  or ${mitReferenz(sql`select p.end_to_end_id from sepa_payslip_items p union all select p.end_to_end_id from openbuch_ueberweisung_posten p where (p.art = 'lohn' or p.lohn)`)}
+  or ${mitReferenz(sql`select p.end_to_end_id from sepa_payslip_items p union all select p.end_to_end_id from openbuch_ueberweisung_posten p where p.art = 'lohn' or p.lohn`)}
   or ${anIban(sql`select ${iban(sql`m.iban`)} from employees m union all select ${iban(sql`p.creditor_iban`)} from sepa_payslip_items p
-    union all select ${iban(sql`p.iban`)} from openbuch_ueberweisung_posten p where (p.art = 'lohn' or p.lohn)`)}
-  or ${alsSumme(sql`select p.transfer_id from sepa_payslip_items p union all select p.transfer_id from openbuch_ueberweisung_posten p where (p.art = 'lohn' or p.lohn)`)}
+    union all select ${iban(sql`p.iban`)} from openbuch_ueberweisung_posten p where p.art = 'lohn' or p.lohn`)}
+  or ${alsSumme(sql`select p.transfer_id from sepa_payslip_items p union all select p.transfer_id from openbuch_ueberweisung_posten p where p.art = 'lohn' or p.lohn`)}
   or ${nenntMitarbeiter}
   or (${nennt(sql`(${klein} like any (${LOHNSTUECKE}::text[]) and ${klein} ~ ${LOHNWORTE})`, LOHNKUERZEL)} and ${t}.counterparty_name !~* ${KASSEN}))`;
 

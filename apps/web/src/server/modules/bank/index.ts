@@ -111,6 +111,7 @@ export { ausbuchbarerRest } from "./ausbuchbarer-rest.ts";
 export { allocateFeesToDocument, feesSchema } from "./sammelzuordnung.ts";
 export { allocatePaymentWithFee, zahlungMitGebuehrSchema } from "./zahlung-gebuehr.ts";
 export { documentBankAllocations } from "./document-allocations.ts";
+export { umsatzDatei } from "./umsatz-datei.ts";
 export { kontoDesUmsatzes, umsatzauswahl } from "./umsatzauswahl.ts";
 export { postenJeAufruf } from "./posten-je-aufruf.ts";
 export { offeneUmsaetze } from "./offene-umsaetze.ts";
@@ -338,6 +339,32 @@ export { letzteTagesdifferenz, tagesUebersicht, tageseinnahmeZuZeilen } from "./
 export { kartenUnterwegs, offeneKartenzahlungen } from "./kartenzahlungen-lesen.ts";
 export { type Kartenauszahlung, kartenauszahlungSchema, kartenauszahlungZu, ordneKartenauszahlungZu } from "./kartenzahlungen.ts";
 export { privatOffen, privatZahlen, privatZahlungSchema, PRIVATES_KONTO } from "./openbuch/privat-zahlung.ts";
+export { bucheGebuehrenbelegIn, offeneGebuehren } from "./openbuch/gebuehrenbeleg.ts";
+export {
+  holeQontoUmsaetze,
+  qontoClients,
+  qontoClientVon,
+  type QontoEingabe,
+  qontoSchema,
+  type QontoVerbindung,
+  qontoVerbindung,
+  speichereQonto,
+  trenneQonto,
+  umsatzZuQonto,
+} from "./openbuch/qonto.ts";
+export { einzelnerAbruf } from "./abruf-sperre.ts";
 export { andereAbbuchung } from "./openbuch/dauerbeleg-abweichung.ts";
 export { zahlungsangabenUebernehmen } from "./openbuch/zahlungsangaben-uebernehmen.ts";
+export {
+  bankwechselBrief,
+  bankwechselSchema,
+  bankwechselStand,
+  bankwechselZuruecknehmen,
+  bankWechseln,
+  einzahlungsCode,
+  einzahlungSchema,
+  partnerErledigt,
+  partnerErledigtSchema,
+  summeSetzen,
+} from "./bankwechsel.ts";
 export { fintsZielGeaendert } from "./openbuch/fints-ziel.ts";

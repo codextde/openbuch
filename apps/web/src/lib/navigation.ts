@@ -2,7 +2,7 @@ import type { CustomPage } from "../server/modules/eigene-seiten/index.ts";
 import { type SettingsArea, settingsAreas } from "./settings-areas.ts";
 import { ACCENT_PATTERN, gewinnermittlungImJahr, isKapitalgesellschaft, inkOnAccent, needsEdgeOnNav, type Gewinnermittlungsbeginn } from "@haben/core";
 import type { IconName } from "../components/Icon.tsx";
-import { STEUERBERATUNG_START } from "./rollen.ts";
+import { STEUERBERATUNG_START, steuerberatungSieht } from "./rollen.ts";
 import { withMode, type ModeId } from "./theme.ts";
 
 /** Bedingungen, unter denen ein Menüpunkt der Hauptnavigation erscheint */
@@ -207,6 +207,9 @@ const UNTERSEITEN: readonly { unter: string; to: string; label: string; keywords
   { unter: "/auswertungen", to: "/auswertungen/vorpruefung", label: "Vorprüfung", keywords: "Monatscheck Monat vollständig fehlt offen" },
   { unter: "/auswertungen", to: "/auswertungen/gewinn", label: "EÜR und GuV", keywords: "Gewinn Verlust Überschuss Einnahmen Ausgaben Vorjahr" },
   { unter: "/auswertungen", to: "/auswertungen/offene-posten", label: "Offene Posten", keywords: "Forderungen Verbindlichkeiten OP-Liste fällig überfällig" },
+  { unter: "/konten", to: "/konten/kontakte", label: "Salden je Kunde und Lieferant", keywords: "Debitoren Kreditoren Personenkonten Saldenliste" },
+  { unter: "/konten", to: "/kontenplan", label: "Kontenplan", keywords: "Kontenrahmen SKR03 SKR04 Kontonummer Sachkonto Konto" },
+  { unter: "/konten", to: "/kontenplan/wechsel", label: "Kontenrahmen wechseln", keywords: "SKR03 SKR04 umstellen" },
   { unter: "/auswertungen", to: "/auswertungen/planung", label: "Planung", keywords: "Plan Jahresplan Budget Soll-Ist" },
   { unter: "/umsatzsteuer", to: "/umsatzsteuer/oss", label: "One-Stop-Shop", keywords: "OSS EU Ausland Privatkunden Fernverkauf Versandhandel Zielland BZSt" },
   {
@@ -335,7 +338,8 @@ export function sichtbareNavSeiten({
   for (const { unter, keywordsEinzelunternehmen, keywords, ...unterseite } of UNTERSEITEN) {
     const menuepunkt = seiten.find((s) => s.to === unter);
     const fachwoerter = keywordsEinzelunternehmen && !gesellschaft && !gbr ? `${keywords} ${keywordsEinzelunternehmen}` : keywords;
-    if (menuepunkt) seiten.push({ ...unterseite, keywords: fachwoerter, key: unterseite.to, group: menuepunkt.label, icon: menuepunkt.icon });
+    if (menuepunkt && (inhaber || steuerberatungSieht(unterseite.to)))
+      seiten.push({ ...unterseite, keywords: fachwoerter, key: unterseite.to, group: menuepunkt.label, icon: menuepunkt.icon });
   }
   for (const seite of eigeneSeiten) {
     if (inhaber || vomBetreiber(seite)) seiten.push({ key: `seite-${seite.id}`, label: seite.name, group: "Eigene Seiten", ...eigeneSeiteZiel(seite, modus) });

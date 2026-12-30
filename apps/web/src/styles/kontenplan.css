@@ -1,0 +1,14 @@
+/* Kontenplan: Bezeichnung und Zeile der Gewinnermittlung teilen sich den Platz, die kurzen Spalten bleiben schmal */
+.kontenplan { table-layout: fixed; }
+.kontenplan th:nth-child(1) { width: 72px; }
+.kontenplan th:nth-child(3) { width: 84px; }
+.kontenplan th:nth-child(4) { width: 136px; }
+.kontenplan th:nth-child(5) { width: 20%; }
+.kontenplan th:nth-child(6) { width: 24%; }
+.kontenplan td { vertical-align: top; }
+
+@media (max-width: 720px) {
+  .kontenplan td:empty { display: none; }
+  .kontenplan .group-row { display: block; }
+  .kontenplan .group-row > th { display: block; width: auto; }
+}

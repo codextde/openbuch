@@ -267,7 +267,7 @@ export async function mitStandAmBeleg(posten: readonly UeberweisungPosten[]): Pr
 /** Überweisungen zu diesen Referenzen, ohne Lohn (Zeitleiste am Kontakt) */
 export async function ueberweisungenZu(referenzen: readonly string[]): Promise<Map<string, UeberweisungPosten>> {
   if (referenzen.length === 0) return new Map();
-  const posten = await mitStandAmBeleg(await ueberweisungPosten(sql`u.end_to_end_id in ${[...referenzen]} and not u.lohn`));
+  const posten = await mitStandAmBeleg(await ueberweisungPosten(sql`u.end_to_end_id in ${[...referenzen]} and u.art <> 'lohn' and not u.lohn`));
   return new Map(posten.map((p) => [p.endToEndId, p]));
 }
 

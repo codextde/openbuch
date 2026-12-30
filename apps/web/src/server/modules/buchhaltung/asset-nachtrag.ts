@@ -16,6 +16,8 @@ import { scheduleInput } from "./asset-plan.ts";
 import { belegNetto, nettoNachMinderung } from "./asset-wertgrenzen.ts";
 import { type Asset, type AssetRow, assetsOfDocument } from "./assets.ts";
 import { iabHerabsetzungen } from "./iab.ts";
+import { afaGilt } from "./anlagen-gueltig.ts";
+import { stornierteAnlagen } from "./anlagen-storno.ts";
 
 /*
  * Nachträgliche Anschaffungskosten an vorhandenen Anlagen (#3938): laden, wählen und prüfen. Sie entstehen beim Buchen
@@ -71,6 +73,8 @@ async function assetsForAdditions() {
 export const documentPageAssets = async (documentId: string, booked: boolean) => ({
   anlagen: await assetsOfDocument(documentId),
   vorhandeneAnlagen: booked ? [] : await assetsForAdditions(),
+  /** Stornierte Anlagen des Belegs, die noch neu zu erfassen sind */
+  fehlendeAnlagen: booked ? (await stornierteAnlagen(documentId)).filter((a) => a.fehlt).map(({ id, name }) => ({ id, name })) : [],
 });
 
 /** Die Anlagen zu den IDs mit nachträglichen Kosten; `lock` sperrt sie wie das Buchen der AfA, in derselben Reihenfolge */
@@ -98,7 +102,12 @@ export async function additionProblems(q: Db | Tx, company: Company, asset: Asse
   const beginnMonat = company.wirtschaftsjahrBeginn;
   const jahr = wirtschaftsjahrNummer(input.date, beginnMonat);
   const d = schema.assetDepreciations;
-  const [letzte] = await q.select({ year: d.year }).from(d).where(eq(d.assetId, asset.id)).orderBy(desc(d.year)).limit(1);
+  const [letzte] = await q
+    .select({ year: d.year })
+    .from(d)
+    .where(and(eq(d.assetId, asset.id), afaGilt))
+    .orderBy(desc(d.year))
+    .limit(1);
   // Zuerst: Die Kosten ließen sich in diesem Jahr auch mit anderen Angaben nicht mehr verteilen
   if (letzte && letzte.year >= jahr) return [`Für ${letzte.year} ist die AfA schon gebucht; nachträgliche Anschaffungskosten gehen nur in ein späteres Jahr`];
   const mitNachtrag: Asset = { ...asset, additions: [...asset.additions, { date: input.date, amount: input.net, documentId: "", documentAssetNumber: 1 }] };

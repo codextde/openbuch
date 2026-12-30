@@ -12,6 +12,7 @@ import { jahrText, monateImJahr } from "../lib/jahre.ts";
 import type { useAction } from "../lib/use-action.ts";
 import { getDatevSteuerVorschau } from "../server/functions/datev-export.ts";
 import { DatevBelegpaket } from "./datev/DatevBelegpaket.tsx";
+import { DatevEroeffnungswerte } from "./datev/DatevEroeffnungswerte.tsx";
 import { DatevNachbuchungen, DatevOffenHinweis, useDatevOffenes } from "./datev/DatevHinweise.tsx";
 import { DatevExportStand } from "./DatevExportStand.tsx";
 import { Field } from "./Field.tsx";
@@ -133,6 +134,7 @@ export function DatevDownload({
       ) : (
         <SteuerVorschau key={`${year}/${period}/${versuch}`} year={year} period={period} download={download} />
       )}
+      {saved && <DatevEroeffnungswerte year={year} run={run} />}
       <NoticeBanner notice={notice} />
       {belege && saved && <DatevBelegpaket year={year} zeitraumKey={zeitraumKey} modus="stapel" />}
       <DatevExportStand year={year} period={period} exporte={exporte} />
