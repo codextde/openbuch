@@ -222,7 +222,7 @@ test("Auswahl Umsatzsteuer: Pfeile über Gruppen mit Umlauf, Bild, Pos1, Leertas
   const active = async () => page.locator(`[id="${await field.getAttribute("aria-activedescendant")}"]`);
   const expectActive = async (treatment: keyof typeof TAX_TREATMENTS) => expect(await active()).toHaveAccessibleName(TAX_TREATMENTS[treatment].label);
   // Als Kleinunternehmer: Inland (kleinunternehmer, nicht_steuerbar, steuerfrei, gesperrt regulaer, bauleistung_13b und steuerfrei_vorsteuer),
-  // EU (reverse_charge, eu_sonstige, gesperrt ig_lieferung), außerhalb (drittland, gesperrt ausfuhr)
+  // EU (reverse_charge, eu_sonstige, gesperrt oss_ware, oss_digital, oss_dienst und ig_lieferung), außerhalb (drittland, gesperrt ausfuhr)
   await field.focus();
   await field.press("ArrowDown");
   await expectActive("kleinunternehmer");
@@ -236,8 +236,13 @@ test("Auswahl Umsatzsteuer: Pfeile über Gruppen mit Umlauf, Bild, Pos1, Leertas
   await expectActive("kleinunternehmer");
   await field.press("ArrowUp");
   await expectActive("ausfuhr");
+  // Bild auf und ab springen zehn Einträge weit und bleiben am Ende der Liste stehen
+  await field.press("PageUp");
+  await expectActive("regulaer");
   await field.press("PageUp");
   await expectActive("kleinunternehmer");
+  await field.press("PageDown");
+  await expectActive("oss_dienst");
   await field.press("PageDown");
   await expectActive("ausfuhr");
   await field.press("Home");
@@ -572,6 +577,8 @@ test("Auswahl Umsatzsteuer: axe bei offener Liste auch dunkel und am Handy", asy
 test("Auswahl Umsatzsteuer: Klick daneben schließt die Liste, auch wenn der Klick den Knopf nicht fokussiert (Safari)", async () => {
   await newDraft(editors[0]);
   const field = page.getByRole("combobox", { name: "Umsatzsteuer", exact: true });
+  // Weit oben klappt die Liste nach unten auf; nach oben läge sie über der Überschrift der Seite, neben die der Klick geht
+  await field.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - 120));
   // Safari am Mac und auf dem iPhone fokussieren Knöpfe beim Klick nicht (DocumentPreview.tsx); so ein Klick, ohne Fokus
   await field.dispatchEvent("click");
   await expect(field).toHaveAttribute("aria-expanded", "true");

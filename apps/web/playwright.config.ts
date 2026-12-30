@@ -45,6 +45,9 @@ import { gruppiere, ladeLaufzeiten, projekteFuerTeil, rang } from "./e2e/zuschni
  * Lokal ohne heruntergeladene Browser: PLAYWRIGHT_CHROMIUM_EXECUTABLE auf ein vorhandenes Chromium setzen.
  */
 const baseURL = `http://localhost:${portFuer()}`;
+// Die Prüfungen erben beide: Ein eigener Server (e2e/eigener-server.ts) nähme sonst die aus apps/web/.env und die Sitzung gälte dort nicht
+process.env.BETTER_AUTH_SECRET ??= "e2e-geheimnis-mindestens-zweiunddreissig-zeichen";
+process.env.HABEN_ENCRYPTION_KEY ??= Buffer.alloc(32, 7).toString("base64");
 const durchlaeufe = Object.keys(DURCHLAEUFE) as Durchlauf[];
 // Nur die Projekte und Server des CI-Teils aus E2E_TEIL (e2e/zuschnitt.ts); ohne Angabe alle
 const imTeil = projekteFuerTeil();

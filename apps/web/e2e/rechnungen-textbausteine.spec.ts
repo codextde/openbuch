@@ -654,6 +654,8 @@ test("Kundenauswahl: Pfeiltasten erreichen die Fußzeile an beiden Enden, Enter 
   await go("/rechnungen/neu");
   const customer = page.getByRole("combobox", { name: "Kunde", exact: true });
   const createAction = footerAction(page, "Neuen Kunden anlegen");
+  // OpenBuch: darunter die zweite Aktion, der Kunde nur für diesen Beleg
+  const onceAction = footerAction(page, "Kunde nur für diesen Beleg");
   const activeId = () => customer.getAttribute("aria-activedescendant");
 
   await customer.focus();
@@ -661,16 +663,19 @@ test("Kundenauswahl: Pfeiltasten erreichen die Fußzeile an beiden Enden, Enter 
   await expect(customer).toHaveAttribute("aria-expanded", "true");
   // Die Fußzeile gehört zur Liste, die das Feld steuert
   await expect(customer).toHaveAttribute("aria-controls", new RegExp(`${await createAction.evaluate((button) => button.parentElement!.id)}$`));
-  // Von keiner Zeile aus geht Pfeil hoch an das Ende: auf die Aktion
+  // Von keiner Zeile aus geht Pfeil hoch an das Ende: auf die letzte Aktion
   await page.keyboard.press("ArrowUp");
-  expect(await activeId()).toBe(await createAction.getAttribute("id"));
-  await expect(createAction).toHaveClass(/active/);
-  // Pfeil runter läuft von der Aktion zur ersten Option um, Pfeil hoch wieder zurück
+  expect(await activeId()).toBe(await onceAction.getAttribute("id"));
+  await expect(onceAction).toHaveClass(/active/);
+  // Pfeil runter läuft von der letzten Aktion zur ersten Option um, Pfeil hoch wieder zurück
   await page.keyboard.press("ArrowDown");
   expect(await activeId()).toBe(await trefferliste(page).getByRole("option").first().getAttribute("id"));
   await page.keyboard.press("ArrowUp");
+  expect(await activeId()).toBe(await onceAction.getAttribute("id"));
+  await page.keyboard.press("ArrowUp");
   expect(await activeId()).toBe(await createAction.getAttribute("id"));
-  // Pfeil hoch von der Aktion geht auf die letzte Option, Pfeil runter von dort in die Fußzeile
+  await expect(createAction).toHaveClass(/active/);
+  // Pfeil hoch von der ersten Aktion geht auf die letzte Option, Pfeil runter von dort in die Fußzeile
   await page.keyboard.press("ArrowUp");
   expect(await activeId()).toBe(await trefferliste(page).getByRole("option").last().getAttribute("id"));
   await page.keyboard.press("ArrowDown");
@@ -685,8 +690,8 @@ test("Kundenauswahl: Pfeiltasten erreichen die Fußzeile an beiden Enden, Enter 
 
   // Enter löst sie aus: Der Dialog öffnet
   await customer.focus();
-  await page.keyboard.press("ArrowUp");
-  await page.keyboard.press("ArrowUp");
+  for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowUp");
+  expect(await activeId()).toBe(await createAction.getAttribute("id"));
   await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Neuen Kunden anlegen" });
   await expect(dialog).toBeVisible();
@@ -794,11 +799,10 @@ test("Kundenauswahl: lange Liste stückweise, Screenreader hören die ganze Zahl
     // Ans Ende gerollt, kommt das nächste Stück dazu
     await trefferliste(page).evaluate((list) => list.scrollTo({ top: list.scrollHeight }));
     await expect.poll(() => all.getByRole("option").count()).toBeGreaterThan(rendered);
-    // Pfeil hoch über die Fußzeile erreicht die letzte Option, auch wenn sie noch nicht gezeichnet war
+    // Pfeil hoch über die zwei Aktionen der Fußzeile erreicht die letzte Option, auch wenn sie noch nicht gezeichnet war
     await expect(all.getByRole("option").last()).not.toHaveAttribute("aria-posinset", String(total));
     await trefferliste(page).evaluate((list) => list.scrollTo({ top: 0 }));
-    await page.keyboard.press("ArrowUp");
-    await page.keyboard.press("ArrowUp");
+    for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowUp");
     const last = all.getByRole("option").last();
     await expect(last).toHaveAttribute("aria-posinset", String(total));
     expect(await customer.getAttribute("aria-activedescendant")).toBe(await last.getAttribute("id"));

@@ -285,7 +285,15 @@ test("Jetzt abrufen im Seitenkopf legt nichts doppelt an (#1951)", async () => {
   await expect(abrufBereich().getByText("Shop DE: Abruf durchgelaufen.")).toBeVisible();
   await page.getByRole("button", { name: "Aktionen für Shop DE" }).click();
   const menue = page.getByRole("menu", { name: "Aktionen für Shop DE" });
-  await expect(menue.getByRole("menuitem")).toHaveText(["Kontoauszüge", "Name und Zweck …", "Verbindung bearbeiten", "Alle Verbindungen"]);
+  await expect(menue.getByRole("menuitem")).toHaveText([
+    "Kontoauszüge",
+    "Importierte Dateien …",
+    "Beginn der Buchhaltung …",
+    "Regeln für Umsätze",
+    "Name und Zweck …",
+    "Verbindung bearbeiten",
+    "Alle Verbindungen",
+  ]);
   // Das Menü liegt über den Kacheln: auch sein letzter Punkt ist erreichbar
   const letzter = menue.getByRole("menuitem", { name: "Alle Verbindungen" });
   await expect(letzter).toBeInViewport({ ratio: 1 });

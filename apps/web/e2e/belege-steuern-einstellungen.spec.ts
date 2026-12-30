@@ -156,7 +156,7 @@ test("Version: installierte Version ohne Fehlermeldung, Update-Anleitung verlink
   const installiert = card.locator("p", { hasText: "Installiert:" });
   await expect(installiert.getByRole("link", { name: "Versionshinweise" })).toHaveAttribute(
     "href",
-    /^https:\/\/github\.com\/Speicherstadt\/haben\/releases\/tag\/v\d+\.\d+\.\d+/,
+    /^https:\/\/github\.com\/codextde\/openbuch\/releases\/tag\/v\d+\.\d+\.\d+/,
   );
   await card.getByText("So aktualisierst du").click();
   await expect(card.getByRole("link", { name: "Docker Compose und Podman Quadlets" })).toHaveAttribute(
@@ -174,7 +174,7 @@ test("Eingesetzte Versionen: Verlauf und Versionshinweise anzeigen (#841)", asyn
   await expect(rows.first()).toContainText(/v\d+\.\d+\.\d+/);
   await expect(rows.first().getByRole("link", { name: /Versionshinweise/ })).toHaveAttribute(
     "href",
-    /^https:\/\/github\.com\/Speicherstadt\/haben\/releases\/tag\/v\d+\.\d+\.\d+/,
+    /^https:\/\/github\.com\/codextde\/openbuch\/releases\/tag\/v\d+\.\d+\.\d+/,
   );
 });
 
