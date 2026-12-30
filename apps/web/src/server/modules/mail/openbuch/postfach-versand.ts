@@ -1,5 +1,6 @@
 import MailComposer from "nodemailer/lib/mail-composer/index.js";
 import { env } from "../../../env.ts";
+import { fehlertext } from "../../../fehlertext.ts";
 import { MailError, MailUnresolvedError } from "../errors.ts";
 import { graphError } from "../graph/errors.ts";
 import { createGraphTransport } from "../graph/send.ts";
@@ -41,9 +42,10 @@ const gmail = (address: string): MailTransport => ({
       method: "POST",
       headers: { authorization: `Bearer ${token}`, "content-type": "message/rfc822" },
       body: new Uint8Array(raw),
+      redirect: "error",
       signal: AbortSignal.timeout(TIMEOUT_MS),
     }).catch((error: unknown) => {
-      throw new MailUnresolvedError(`Keine Verbindung zu Google: ${error instanceof Error ? error.message : String(error)}`);
+      throw new MailUnresolvedError(`Keine Verbindung zu Google: ${fehlertext(error)}`);
     });
     if (!response.ok) throw gmailFehler(response.status, await response.text().catch(() => ""), address);
   },

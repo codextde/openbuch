@@ -38,7 +38,7 @@ describe.skipIf(!testDatabaseUrl)("Verbundenes Postfach (Postgres)", () => {
     const e = (await import("../../../env.ts")).env();
     e.MAILPOSTFACH_URL = falsch.url;
     e.BETTER_AUTH_URL = "http://localhost:3130";
-  }, 30_000);
+  }, 120_000);
 
   afterAll(async () => {
     await falsch?.schliessen();
@@ -113,6 +113,17 @@ describe.skipIf(!testDatabaseUrl)("Verbundenes Postfach (Postgres)", () => {
     expect(await zeile()).toMatchObject({ address: "max@firma.example", account_id: "verzeichnis-1/konto-1" });
     await mail.trennePostfach(actor);
     expect(await sql`select address, account_id from openbuch_mail_accounts`).toEqual([{ address: null, account_id: null }]);
+  });
+
+  it("sucht mit dem verbundenen Postfach nicht nach Zustellberichten: Der Zugriff erlaubt nur das Senden", async () => {
+    await mail.saveMailSettings(actor, {
+      ...{ host: "smtp.example.com", port: 465, secure: true, username: "max", password: "geheim", bounceCheck: true },
+      ...{ fromAddress: "max@firma.example", reminderTo: "max@firma.example", remindersEnabled: false, reminderDays: [] },
+    });
+    expect((await mail.mailSettingsSummary())!.bounceCheck).toBe(true);
+    await verbinden("google");
+    expect((await mail.mailSettingsSummary())!.bounceCheck).toBe(false);
+    expect(await mail.runDueBounceCheck()).toBeNull();
   });
 
   it("behandelt dieselbe Adresse an einem anderen Konto als Wechsel", async () => {

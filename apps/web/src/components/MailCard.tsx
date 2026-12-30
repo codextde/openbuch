@@ -91,7 +91,13 @@ export function MailCard({ data, marken }: { data: Data; marken: boolean }) {
       </Field>
       {transport === "graph" && <MailGraphFields stored={eigener} auth={graphAuth} onAuthChange={setGraphAuth} />}
       {transport === "smtp" && (
-        <MailSmtpFields stored={eigener} presets={data.presets} server={server} set={(patch) => setServer((current) => ({ ...current, ...patch }))} />
+        <MailSmtpFields
+          stored={eigener}
+          presets={data.presets}
+          bounceCheck={data.bounceCheck}
+          server={server}
+          set={(patch) => setServer((current) => ({ ...current, ...patch }))}
+        />
       )}
       {konto && <PostfachFelder key={konto} anbieter={konto} data={data} busy={busy} run={run} />}
       {(!konto || verbunden) && <Angaben data={data} marken={marken} days={days} setDays={setDays} busy={busy} run={run} />}

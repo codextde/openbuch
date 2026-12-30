@@ -126,6 +126,15 @@ describe("FinTS: Zahlungsaufträge", () => {
     expect(ausgefuehrt()).toEqual([]);
   });
 
+  it("nimmt die PIN aus dem Text der Bank, auch aus den Rückmeldungen am Auftrag", async () => {
+    const s = await angemeldet({}, CHIPTAN);
+    bank!.zustand.pinImText = true;
+    s.dialog.client.config.pin = "99999";
+    const schritt = await zahlungEinreichen(s, auftrag("ueberweisung", [zahlung(ANNA)]));
+    expect(JSON.stringify(schritt)).not.toContain("99999");
+    expect(schritt).toMatchObject({ meldung: "PIN [entfernt] ungültig. (9942)", antworten: expect.arrayContaining([expect.objectContaining({ code: 9942 })]) });
+  });
+
   it("fragt nach, wenn der Name nur ähnlich ist, und reicht erst nach dem Ja ein", async () => {
     const s = await angemeldet({ abgleich: { [ANNA]: { code: "RVMC", name: "Anna Mueller-Schmidt" } } }, CHIPTAN);
     const schritt = await zahlungEinreichen(s, auftrag("ueberweisung", [zahlung(ANNA)]));

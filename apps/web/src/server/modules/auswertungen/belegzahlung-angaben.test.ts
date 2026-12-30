@@ -106,7 +106,11 @@ describe.skipIf(!testDatabaseUrl)("Angaben zur Zahlung am Beleg (Postgres)", { t
     for (const id of [erster, zweiter]) await angaben(id, { iban: LIEFERANT_IBAN });
     await u.bank.createSepaTransfer(
       actor,
-      { bankAccountId: u.kontoId, executionDate: "2026-10-06", items: [erster, zweiter].map((documentId) => ({ documentId, skonto: false })) },
+      {
+        bankAccountId: u.kontoId,
+        executionDate: "2026-10-06",
+        items: [erster, zweiter].map((documentId) => ({ documentId, iban: LIEFERANT_IBAN, skonto: false })),
+      },
       new Date("2026-10-05T10:00:00Z"),
     );
     const referenzen = await u.sql<{ document_id: string; end_to_end_id: string }[]>`select document_id, end_to_end_id from sepa_transfer_items`;

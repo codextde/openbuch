@@ -71,7 +71,7 @@ Ein angeklicktes Wort trägt Haben in ein Feld des Formulars.
 - **Wann:** solange der Beleg bearbeitet werden darf; die Steuerberatung und gebuchte Belege sehen keine Wahl.
 - **Tastatur:** Von der Wahl mit zweimal `Tab` auf ein Wort der gezeigten Seite, mit den Pfeiltasten zu den anderen, auch auf den nächsten Seiten, mit `Enter` übernehmen.
 
-<a id="seitenansicht-im-archiv"></a>Unter **Archiv › Belege** und **Archiv › Auftragsdokumente** zeigt Haben PDFs und Bilder in derselben Ansicht wie einen Beleg, nur ohne Wort übernehmen und Fundstellen. Du kannst zoomen, die Ansicht drehen, in PDFs suchen und Text kopieren. Der Downloadlink im Seitenkopf liefert die Originaldatei auch dann, wenn die Vorschau sie nicht öffnen kann.
+<a id="seitenansicht-im-archiv"></a>Unter **Archiv › Belege** und **Archiv › Auftragsdokumente** zeigt Haben PDFs und Bilder in derselben Ansicht wie einen Beleg, nur ohne Wort übernehmen und Fundstellen. Du kannst zoomen, die Ansicht drehen, in PDFs suchen und Text kopieren. Der Downloadlink im Seitenkopf liefert die Originaldatei auch dann, wenn die Vorschau sie nicht öffnen kann. Trägt ein Beleg dort eine E-Rechnung, als XML oder im PDF, stehen [ihre Angaben](belege-e-rechnung.md#e-rechnung-ansehen) an erster Stelle.
 
 ## Werte im Beleg finden
 
@@ -84,7 +84,7 @@ Haben umrahmt im PDF jeden gespeicherten Wert, den es dort findet: Lieferant, Re
 
 Gesucht wird im Text des PDF, so wie der Wert im Feld steht, ein Datum auch als „30. September 2025“ oder „30.09.25“, ein Betrag mit und ohne Tausenderpunkt. Nach dem Speichern sucht Haben neu. Scans, Fotos und Seiten nach der zehnten bekommen keine Boxen.
 
-**Warnzeichen „!“:** Bei einem ausgelesenen Beleg (E-Rechnung oder KI) steht es in Warnfarbe, wenn der Wert im Text fehlt, etwa nach einem Lesefehler; prüfe ihn dann besonders.
+**Warnzeichen „!“:** Bei einem ausgelesenen Beleg (E-Rechnung oder KI) steht es in Warnfarbe, wenn der Wert im Text fehlt, etwa nach einem Lesefehler; prüfe ihn dann besonders. Überlange Namen und Nummern einer E-Rechnung kürzt Haben auf die Länge der Felder und nennt sie im Hinweis.
 
 - **Wo:** an Rechnungsnummer, Belegdatum, USt-IdNr. sowie an so ausgelesener Steuer oder Gesamt.
 - **Nicht** bei Lieferant und Positionen: Der Kontaktname weicht oft vom Briefkopf ab, und Positionen teilst du auch selbst auf.

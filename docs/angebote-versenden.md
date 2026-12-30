@@ -58,7 +58,7 @@ Hast du gerade gegründet und wartest noch auf Steuernummer oder USt-IdNr., kann
 
 [Weitere Dateien](versand-dateien.md#dateien-nur-für-diese-e-mail) gehen einzeln mit oder stehen hinter den Seiten des Angebots im selben PDF. Einen Entwurf sendest du [vorab zur Durchsicht](versand-dateien.md#entwurf-vorab-senden).
 
-Jeder Versand steht beim Angebot; ✉ in der Liste markiert versendete Angebote.
+Jeder Versand steht beim Angebot; ✉ in der Liste markiert versendete Angebote. Kam die E-Mail nicht an, kann Haben das [am Angebot melden](rechnungen-versenden.md#nicht-zugestellt); Nachfassen erledigt den Hinweis auch.
 
 Für Kunden mit Sprache Englisch sind Angebot und E-Mail englisch ([Rechnungen auf Englisch](rechnungen-ausland.md#rechnungen-auf-englisch)).
 

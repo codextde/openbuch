@@ -5,7 +5,6 @@ import { ALLE_QUELLEN } from "../../../lib/token-quelle.ts";
 import { WIRKT_SOFORT } from "../../../lib/token-gueltigkeit.ts";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
-import { alteRefreshTokens } from "../../db/openbuch/api.ts";
 import { UserError } from "../../errors.ts";
 import { requireTokenOwner, tokenEvent } from "../../token-responsibility.ts";
 import { externalDocumentSources } from "../rechnungen/index.ts";
@@ -110,9 +109,9 @@ export async function verbindeApp(
   if (bisher) {
     await tx
       .update(t)
-      .set({ ...erteilt, ...spalten, previousRefreshHash: null, responsibleId: userId })
+      .set({ ...erteilt, ...spalten, responsibleId: userId })
       .where(eq(t.id, bisher.id));
-    await tx.delete(alteRefreshTokens).where(eq(alteRefreshTokens.tokenId, bisher.id));
+    await tx.delete(schema.mcpUsedRefreshTokens).where(eq(schema.mcpUsedRefreshTokens.tokenId, bisher.id));
     await tokenEvent(tx, userId, "api", bisher.id, "neu verbunden", userId, bisher.responsibleId);
     await webhooksEinengen(tx, bisher.id, erteilt.scopes);
     await unbezahlt(bisher.id);

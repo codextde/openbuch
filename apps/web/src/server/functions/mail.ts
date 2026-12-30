@@ -4,6 +4,7 @@ import { requireFreshLogin } from "../frische-anmeldung.ts";
 import {
   abgelaufeneMails,
   antwortadresseGeaendert,
+  bounceCheckStatus,
   deleteMailSettings,
   lastMails,
   loadMailSettings,
@@ -37,6 +38,8 @@ export const getMailSettings = createServerFn({ method: "GET" })
     last: await lastMails(),
     /** Kopien gesendeter E-Mails nach ihrer Aufbewahrungsfrist */
     abgelaufen: await abgelaufeneMails(),
+    /** Suche nach Zustellberichten (#4222) */
+    bounceCheck: await bounceCheckStatus(),
     /** Vorgabe für den Absendernamen, solange keiner eingetragen ist */
     companyName: (await loadCompany()).name,
   }));

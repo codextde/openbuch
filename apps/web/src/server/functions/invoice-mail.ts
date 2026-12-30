@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   belegMailDraft,
   cancelScheduledMail,
+  dismissUndelivered,
   dunningMailDraft,
   invoiceMailDraft,
   invoiceMailSchema,
@@ -108,4 +109,13 @@ export const cancelPlannedMail = createServerFn({ method: "POST" })
   .handler(async ({ data: { seen: gezeigt, ...doc }, context }) => {
     nurAngebot(context.user, doc.kind);
     await cancelScheduledMail(context.user.id, doc, gezeigt);
+  });
+
+/** Hakt den Hinweis auf eine unzustellbare Mail ab (#4222); der Versand im Protokoll bleibt, wie er ist */
+export const dismissUndeliveredMail = createServerFn({ method: "POST" })
+  .middleware([verkaufMiddleware])
+  .validator(plannable.extend({ bounceIds: z.array(z.uuid()).min(1).max(500) }))
+  .handler(async ({ data: { bounceIds, ...doc }, context }) => {
+    nurAngebot(context.user, doc.kind);
+    await dismissUndelivered(context.user.id, doc, bounceIds);
   });

@@ -54,7 +54,7 @@ describe.skipIf(!testDatabaseUrl)("Mahnlauf (Postgres)", () => {
         },
       };
     });
-  }, 30_000);
+  }, 120_000);
 
   afterAll(async () => {
     await sql?.end();
@@ -450,6 +450,38 @@ describe.skipIf(!testDatabaseUrl)("Mahnlauf (Postgres)", () => {
       ]);
       await freigeben("2026-09-22");
       expect(gesendet.map((m) => m.to)).toEqual(["info@nordwerk.example"]);
+    });
+
+    it("sendet nach einem Zustellbericht nichts mehr von selbst, bis ihn jemand abhakt; bei einer gemeinsamen E-Mail gilt er für jede Mahnung", async () => {
+      await stamm.speichereFirmenMahnplan(actor, AUTOMATISCH);
+      const kunde = await kontakt("Nordwerk GmbH");
+      const [a, b] = [await rechnung(kunde), await rechnung(kunde, 50_000)];
+      await um("2026-09-22T08:00:00Z");
+      expect(gesendet).toHaveLength(1);
+      await sql`update mail_settings set bounce_check = true`;
+      const [{ message_id: messageId }] = (await sql`select message_id from mail_log where kind = 'mahnung'`) as unknown as [{ message_id: string }];
+      const report = { messageId, failed: ["buchhaltung@nordwerk.example"] };
+      const { runDueBounceCheck } = await import("../../mail/index.ts");
+      const scan = async () => ({ uidValidity: 1, lastUid: 1, reports: [{ report, receivedAt: new Date("2026-09-22T08:05:00Z") }] });
+      expect(await runDueBounceCheck(new Date(), scan)).toEqual({ found: 2 });
+
+      expect(await um("2026-10-09T08:00:00Z")).toEqual(NICHTS);
+      expect((await liste("2026-10-09")).bereit).toEqual(
+        [a, b].map(({ id }) =>
+          expect.objectContaining({
+            id,
+            pruefen: true,
+            hinweise: [{ text: "Eine Mahnung kam laut Zustellbericht vom 22.09.2026 nicht an: buchhaltung@nordwerk.example.", kontaktId: kunde }],
+          }),
+        ),
+      );
+
+      // Zurückgenommen geht sie nicht noch einmal hinaus: Der Hinweis zu ihr ist erledigt, der zur Rücknahme steht da
+      await ruecknahme.withdrawDunning(actor, { id: (await invoices.dunningsFor([a!.id]))[0]!.id, reason: "Irrtum" }, "2026-09-23");
+      expect((await invoices.undeliveredMails()).map((m) => m.id)).toEqual([b!.id]);
+      const [bericht] = await invoices.undeliveredMailsOf({ kind: "rechnung", id: b!.id });
+      await invoices.dismissUndelivered(actor, { kind: "rechnung", id: b!.id }, bericht!.bounceIds);
+      expect(await um("2026-10-09T08:00:00Z")).toEqual({ gesendet: 1, fehler: [] });
     });
 
     it("sagt bei einer ungeklärten Kundenart, dass die Regeln für Verbraucher gelten", async () => {

@@ -25,6 +25,8 @@ Mehr dazu: [Sammelkontakt und erhaltene Gutschrift](rechnungen-fremdsystem-kunde
 
 Die Rechnung steht festgeschrieben in der Liste, mit Nummer und PDF aus dem Fremdsystem, und ist gebucht wie eine eigene ([Buchungen](rechnungen-buchungen.md#buchungen)).
 
+**XML herunterladen** gibt das XML der E-Rechnung in UTF-8 aus, auch wenn das Original anders kodiert ist; die Angabe im Kopf passt dazu. Das PDF bleibt unverändert.
+
 ### Angaben prüfen
 
 Ist es eine ZUGFeRD-Rechnung, schlägt Haben Nummer, Datum, Fälligkeit, Leistungszeitraum, Steuer je Satz und den Kunden vor; sonst trägst du die Angaben ein.
@@ -85,6 +87,8 @@ Ist keine eindeutig, nennt Haben nur die Gründe; übernimm sie dann mit **Alle 
 ### Das PDF daneben
 
 Sobald die Datei gewählt ist, steht sie neben dem Formular in derselben Seitenansicht [wie ein Beleg](belege-pruefen.md#vorschau-und-ansicht), nur ohne Wort übernehmen und Fundstellen, auch bei Storno, Korrektur und **Zu übernehmen**; gespeichert oder gebucht ist dabei noch nichts.
+
+Trägt die Datei eine E-Rechnung, stehen zuerst die [Angaben aus ihrem XML](belege-e-rechnung.md#e-rechnung-ansehen) da, umschaltbar auf das **PDF**; Anhänge aus dem XML lädst du erst nach dem Übernehmen herunter. Dieselbe Darstellung zeigen danach die Seite der Rechnung, ihr Fenster in der Liste und die Vorschau auf der Bankseite.
 
 Am Handy öffnet **Beleg** unten sie, bei wenig Platz oder ausgeblendet **Vorschau** neben der Überschrift. Sind **Ausgangsrechnung hochladen** und **Zu übernehmen** zugleich offen, steht nur die daneben, die zuerst da war.
 

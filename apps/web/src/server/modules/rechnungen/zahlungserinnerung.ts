@@ -25,6 +25,7 @@ import { mahnhinweise, type Mahnhinweis } from "./openbuch/mahn-hinweise.ts";
 import { mailPruefung } from "./openbuch/mahn-mailpruefung.ts";
 import { versandStand } from "./openbuch/mahnversand.ts";
 import { sendeGesammelt } from "./openbuch/sammelmahnung.ts";
+import { undeliveredMails } from "./undelivered-mail.ts";
 
 /*
  * Vorbereitete Mahnungen (#4064). Haben stellt zusammen, welche überfälligen Rechnungen nach dem Plan ihres Kunden
@@ -162,9 +163,10 @@ export async function staende(today: string, bank: MahnBankstand, { ids, plaene 
       .filter((g) => !g.hindernis)
       .map(({ r }) => ({ id: r.id, number: r.number!, paymentReference: r.paymentReference, open: r.open, raten: ratenbetraege(r, today) })),
   );
+  const unzustellbar = await undeliveredMails();
   return geprueft.map(({ r, a, eingabe, hindernis }) => {
     const lauf = imLauf.get(r.id)!;
-    const beachten = mahnhinweise(r, lauf, a, mahnungen);
+    const beachten = mahnhinweise(r, lauf, a, mahnungen, unzustellbar);
     return {
       id: r.id,
       kontaktId: lauf.kontaktId,
@@ -196,7 +198,9 @@ export async function zahlungserinnerungen(
   today: string,
   bank: MahnBankstand,
 ): Promise<{ bereit: Erinnerung[]; angehalten: ErinnerungMitGrund[]; nichtGesendet: GescheiterteErinnerung[] }> {
-  const alle = (await staende(today, bank)).sort((a, b) => a.customer.localeCompare(b.customer, "de") || a.gruppe.localeCompare(b.gruppe));
+  const alle = (await staende(today, bank)).sort(
+    (a, b) => a.customer.localeCompare(b.customer, "de") || a.gruppe.localeCompare(b.gruppe) || a.number.localeCompare(b.number, "de", { numeric: true }),
+  );
   const zeile = ({ kontaktId, hindernis, dunning, fehler, raten, versuchtAm, eingabe, ungewiss, ...erinnerung }: Stand): Erinnerung => erinnerung;
   return {
     bereit: alle.filter((s) => !s.hindernis && s.fehler === null).map(zeile),

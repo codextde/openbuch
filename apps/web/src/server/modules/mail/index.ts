@@ -54,6 +54,7 @@ export { abgelaufeneMails, loescheAbgelaufeneMails } from "./openbuch/aufbewahru
 export { gesendeteMail, loadGesendeteDatei } from "./openbuch/inhalt.ts";
 export { MAYBE_ACCEPTED } from "./unresolved.ts";
 export { mailPreferencesSchema, saveMailPreferences, storedGraph, vorlageUebernehmen } from "./settings.ts";
+export { bounceCheckStatus, runDueBounceCheck } from "./bounces.ts";
 export { copyAddress, loadReminderSettings, systemRecipient } from "./owner.ts";
 export { errorCause, logFailure } from "./error-cause.ts";
 export { graphSizeProblem, graphTokenProvider, type TokenProvider } from "./transport-graph.ts";

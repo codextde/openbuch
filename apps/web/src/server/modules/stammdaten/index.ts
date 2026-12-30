@@ -74,6 +74,7 @@ export {
 export { loadFrequencies } from "./voranmeldungszeitraum.ts";
 export { ladeOssEinstellung, ladeOssWechsel } from "./oss-wechsel.ts";
 export {
+  firmaDesBelegs,
   kleinunternehmerForMonth,
   kleinunternehmerForYear,
   kleinunternehmerHistory,
@@ -336,13 +337,8 @@ export {
   type ContactNote,
   type LegacyContactNote,
 } from "./contact-notes.ts";
-export {
-  deliveryAddressSchema,
-  lieferanschriftenSchema,
-  setLieferanschriften,
-  type Lieferanschrift,
-} from "./lieferanschriften.ts";
-export { ruecklageSatzSchema, saveTaxpayer, setRuecklageSatz, taxpayerSchema } from "./taxpayer.ts";
+export { deliveryAddressSchema, lieferanschriftenSchema, setLieferanschriften, type Lieferanschrift } from "./lieferanschriften.ts";
+export { gewinnanteileSchema, ruecklageSatzSchema, saveTaxpayer, setGewinnanteile, setRuecklageSatz, taxpayerSchema } from "./taxpayer.ts";
 export {
   belegtextSchema,
   belegtexteSchema,

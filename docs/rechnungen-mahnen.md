@@ -133,7 +133,7 @@ Mit 7, 7 und 7 Tagen und je 10 Tagen Frist kommt die Zahlungserinnerung eine Woc
 Was ansteht, steht unter **Rechnungen › Mahnwesen › Mahnlauf** mit Empfänger, Stufe, Kosten und Summe. **Zu erledigen** auf der Übersicht nennt die Zahl. Wähle ab, was nicht hinausgehen soll, und sende den Rest gesammelt.
 
 - Gesendet wird mit den Texten und der E-Mail-Vorlage der Stufe, samt ihren [Anhängen](versand-dateien.md#anhänge-je-vorlage). Der Empfänger ist derselbe wie beim Mahnen von Hand: die Adresse für Mahnungen am Kunden, sonst die für Rechnungen.
-- Hinweise stehen an der Zeile. Nicht angehakt sind Mahnungen, die du dir erst ansehen sollst: Ihre Stufe wurde schon einmal zurückgenommen, oder sie gingen an eine Adresse, die weder die Rechnung bekommen hat noch am Kunden für Mahnungen eingetragen ist.
+- Hinweise stehen an der Zeile. Nicht angehakt sind Mahnungen, die du dir erst ansehen sollst: Ihre Stufe wurde schon einmal zurückgenommen, sie gingen an eine Adresse, die weder die Rechnung bekommen hat noch am Kunden für Mahnungen eingetragen ist, oder die Rechnung oder letzte Mahnung kam [nicht an](rechnungen-versenden.md#nicht-zugestellt). Prüf dann die Adresse; nach **Abhaken** oder erneutem Senden geht es normal weiter.
 - Ist die [Kundenart](kontakte-felder.md) nicht geklärt, gelten die Regeln für Verbraucher. Auch das steht an der Zeile, mit Link zum Kunden.
 - Sind bei einem Kunden mehrere Rechnungen dran, bekommt er eine E-Mail mit allen Schreiben im Anhang, höchstens zehn. Ihr Text ist die Vorlage „Mehrere Mahnungen in einer E-Mail“.
 - An der Rechnung steht die Mahnung wie jede andere, mit dem Zusatz „von OpenBuch vorbereitet“.

@@ -99,6 +99,8 @@ async function verbinde(tx: Tx, row: Kontozeile, geheimnis: Postfachgeheimnis, {
       fromAddress: "",
       sentFolder: "",
       imapHost: "",
+      // Der Zugriff erlaubt nur das Senden: Im Posteingang nach Zustellberichten sehen geht damit nicht
+      bounceCheck: false,
     },
     ...{ graphTenantId: null, graphClientId: null, graphAuth: null, graphThumbprint: null, graphMailbox: null, updatedAt: now },
   };

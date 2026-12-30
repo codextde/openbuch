@@ -177,9 +177,9 @@ describe.skipIf(!testDatabaseUrl)("Beiträge und Lohnsteuer zahlen (Postgres)", 
     ]);
     expect((await bank.lohnZahlungen(2026, 10)).abrechnungen[0]).toMatchObject({ bar: { nummer: bar.nummer } });
     await expect(bank.zahleLohnBar(actor, { payslipId, date: heute }, heute)).rejects.toThrow("schon bar ausgezahlt");
-    await expect(bank.createLohnTransfer(actor, { bankAccountId: state.konto, executionDate: "2026-10-28", payslipIds: [payslipId] }, now)).rejects.toThrow(
-      "schon bar ausgezahlt",
-    );
+    await expect(
+      bank.createLohnTransfer(actor, { bankAccountId: state.konto, executionDate: "2026-10-28", abrechnungen: [{ payslipId, iban: MAX.iban! }] }, now),
+    ).rejects.toThrow("schon bar ausgezahlt");
     const quittung = await bank.lohnquittungDatei(payslipId);
     expect(quittung!.filename).toContain("Quittung-Lohn-Oktober-2026-Max-Beispiel");
     expect(new TextDecoder().decode(quittung!.pdf.slice(0, 5))).toBe("%PDF-");
@@ -236,7 +236,7 @@ describe.skipIf(!testDatabaseUrl)("Beiträge und Lohnsteuer zahlen (Postgres)", 
     expect((await bank.lohnZahlungen(2026, 10)).abrechnungen[0]).toMatchObject({ payslipId: gleiche, bar: { nummer: bar.nummer, payslipId: erste } });
     await expect(bank.zahleLohnBar(actor, { payslipId: gleiche, date: heute }, heute)).rejects.toThrow("schon bar ausgezahlt");
     const datei = (payslipId: string) =>
-      bank.createLohnTransfer(actor, { bankAccountId: state.konto, executionDate: "2026-10-28", payslipIds: [payslipId] }, now);
+      bank.createLohnTransfer(actor, { bankAccountId: state.konto, executionDate: "2026-10-28", abrechnungen: [{ payslipId, iban: MAX.iban! }] }, now);
     await expect(datei(gleiche)).rejects.toThrow("schon bar ausgezahlt");
 
     await lohn.stornieren(actor, { id: gleiche, grund: "Zulage vergessen" }, heute);
@@ -265,8 +265,8 @@ describe.skipIf(!testDatabaseUrl)("Beiträge und Lohnsteuer zahlen (Postgres)", 
     await bank.allocate(actor, { transactionId: umsatz!.id, kind: "lohn", amount: -p!.auszahlung });
     const meldung = /nur noch 0,00\s€ Lohn offen/;
     await expect(bank.zahleLohnBar(actor, { payslipId, date: heute }, heute)).rejects.toThrow(meldung);
-    await expect(bank.createLohnTransfer(actor, { bankAccountId: state.konto, executionDate: "2026-10-28", payslipIds: [payslipId] }, now)).rejects.toThrow(
-      meldung,
-    );
+    await expect(
+      bank.createLohnTransfer(actor, { bankAccountId: state.konto, executionDate: "2026-10-28", abrechnungen: [{ payslipId, iban: MAX.iban! }] }, now),
+    ).rejects.toThrow(meldung);
   });
 });

@@ -81,6 +81,8 @@ async function token(anbieter: Postfachanbieter, client: Postfachclient, params:
   const response = await fetch(tokenAdresse(anbieter, client.tenant), {
     method: "POST",
     body: new URLSearchParams({ client_id: client.clientId, client_secret: client.clientSecret, ...params }),
+    // Clientschlüssel und Token gehen nur an den Anbieter
+    redirect: "error",
     signal: AbortSignal.timeout(TIMEOUT_MS),
   }).catch(() => {
     throw new MailError(`${name} ist gerade nicht erreichbar. Bitte später erneut versuchen.`);
@@ -149,9 +151,12 @@ export async function tauscheCode(anbieter: Postfachanbieter, client: Postfachcl
 export async function widerrufe(anbieter: Postfachanbieter, refreshToken: string): Promise<boolean> {
   if (anbieter !== "google") return false;
   const adresse = `${google() ?? "https://oauth2.googleapis.com"}/revoke`;
-  const response = await fetch(adresse, { method: "POST", body: new URLSearchParams({ token: refreshToken }), signal: AbortSignal.timeout(TIMEOUT_MS) }).catch(
-    () => null,
-  );
+  const response = await fetch(adresse, {
+    method: "POST",
+    body: new URLSearchParams({ token: refreshToken }),
+    redirect: "error",
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  }).catch(() => null);
   return response?.ok ?? false;
 }
 

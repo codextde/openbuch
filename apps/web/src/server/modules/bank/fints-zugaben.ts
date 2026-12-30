@@ -11,6 +11,7 @@ import type { Abruf } from "./fints-abruf.ts";
 import { type FintsSchritt, mitTan } from "./fints-vorgang.ts";
 import { auszugAnlegen } from "./kontoauszug.ts";
 import { kontostandMerken } from "./kontostaende.ts";
+import { assertVerbunden } from "./openbuch/fints-holen.ts";
 
 /*
  * Was ein Abruf über FinTS nach den Umsätzen eines Kontos noch holt: den verfügbaren Betrag und, wenn eingeschaltet, einmal im
@@ -61,12 +62,14 @@ async function auszuegeHolen(a: Abruf, konto: FintsKonto, account: BankConnectio
     return dann();
   };
   const antwort = await fintsKontoauszuege(a.client, konto).catch((error: unknown) => fehlertext(error));
+  await assertVerbunden(a, db);
   if (typeof antwort === "string") return ohne(antwort);
   if (antwort.art === "tan" && !a.interaktiv) return ohne("Die Bank verlangt dafür eine TAN; rufe das Konto einmal selbst ab.");
   return mitTan(a.actor, antwort, {
     verbindungId: a.id,
     weiter: (w) => fintsKontoauszuege(a.client, konto, w),
     fertig: async (auszuege) => {
+      await assertVerbunden(a, db);
       const neu = await auszuegeSpeichern(a, account, auszuege);
       await versuchMerken(a, account.bankAccountId, neu > 0 ? "" : "Die Bank hat keinen neuen Kontoauszug bereitgestellt.");
       if (neu > 0) a.hinweise.push(`${account.name}: ${neu === 1 ? "ein neuer Kontoauszug" : `${neu} neue Kontoauszüge`} als Entwurf abgelegt.`);

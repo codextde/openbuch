@@ -4,7 +4,8 @@ import { aenderePosition, neuePosition } from "./-beleg-positionen.ts";
 import type { Detail } from "./-beleg-vorschau.tsx";
 import type { DocumentFormState } from "./-beleg-zustand.ts";
 
-const daten = (kleinunternehmer = true, document = {}) => ({ kleinunternehmer, document }) as unknown as Detail;
+const daten = (kleinunternehmer = true, document = {}, aenderungen: { date: string; value: boolean }[] = []) =>
+  ({ kleinunternehmer, kleinunternehmerStand: { aktuell: kleinunternehmer, aenderungen }, document }) as unknown as Detail;
 const position = (category: string, taxRate = 1900) => aenderePosition({ ...neuePosition([], taxRate), category } as never, { betrag: "119,00" }, "brutto");
 const formular = (felder: object = {}) =>
   ({
@@ -23,6 +24,15 @@ describe("Beleg ohne Steuersatz", () => {
     expect(ohneSteuersatz(formular(), daten(false))).toBe(false);
     // Vor dem Wechsel zum Kleinunternehmer mit Vorsteuer gebucht
     expect(ohneSteuersatz(formular(), daten(true, { lockedAt: new Date(), vorsteuerAbzug: true }))).toBe(false);
+  });
+
+  it("richtet sich nach einem Wechsel nach dem Tag der Leistung", () => {
+    const wechsel = [
+      { date: "2025-01-02", value: false },
+      { date: "2026-01-10", value: true },
+    ];
+    expect(ohneSteuersatz(formular({ documentDate: "2025-12-10" }), daten(true, {}, wechsel))).toBe(false);
+    expect(ohneSteuersatz(formular(), daten(true, {}, wechsel))).toBe(true);
   });
 
   it.each([
