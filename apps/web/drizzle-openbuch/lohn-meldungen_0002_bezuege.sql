@@ -50,18 +50,6 @@ CREATE TABLE openbuch_lohn_vortraege (
   CHECK ((art = 'system') = (bis_monat IS NOT NULL))
 );
 
--- Einmalzahlungen standen bisher nur in der Abrechnung
-INSERT INTO openbuch_lohnangaben (employee_id, lohnart, bezeichnung, von, bis, intervall, betrag)
-SELECT p.employee_id, 'praemie', b ->> 'bezeichnung', make_date(p.year, p.month, 1), make_date(p.year, p.month, 1), 'einmal', (b ->> 'betrag')::bigint
-FROM payslips p CROSS JOIN LATERAL jsonb_array_elements(p.bestandteile) b
-WHERE b ->> 'laufend' = 'false' AND (b ->> 'betrag')::bigint > 0
-  AND NOT EXISTS (SELECT FROM payslip_cancellations c WHERE c.payslip_id = p.id);
-INSERT INTO openbuch_lohn_vortraege (employee_id, jahr, art, werte)
-SELECT DISTINCT ON (p.employee_id, p.year) p.employee_id, p.year, 'vorarbeitgeber', jsonb_build_object('arbeitslohn', (b ->> 'vorarbeitgeber')::bigint)
-FROM payslips p CROSS JOIN LATERAL jsonb_array_elements(p.bestandteile) b
-WHERE b ? 'vorarbeitgeber' AND NOT EXISTS (SELECT FROM payslip_cancellations c WHERE c.payslip_id = p.id)
-ORDER BY p.employee_id, p.year, p.month DESC;
-
 CREATE TRIGGER openbuch_lohnarten_audit AFTER INSERT OR UPDATE OR DELETE ON openbuch_lohnarten
   FOR EACH ROW EXECUTE FUNCTION haben_audit();
 CREATE TRIGGER openbuch_lohnarten_no_truncate BEFORE TRUNCATE ON openbuch_lohnarten
@@ -74,3 +62,16 @@ CREATE TRIGGER openbuch_lohn_vortraege_audit AFTER INSERT OR UPDATE OR DELETE ON
   FOR EACH ROW EXECUTE FUNCTION haben_audit();
 CREATE TRIGGER openbuch_lohn_vortraege_no_truncate BEFORE TRUNCATE ON openbuch_lohn_vortraege
   FOR EACH STATEMENT EXECUTE FUNCTION haben_reject_truncate();
+
+-- Einmalzahlungen standen bisher nur in der Abrechnung; nach den Triggern, damit das Protokoll die übernommenen Zeilen kennt
+SELECT set_config('haben.actor', 'system:migration', true);
+INSERT INTO openbuch_lohnangaben (employee_id, lohnart, bezeichnung, von, bis, intervall, betrag)
+SELECT p.employee_id, 'praemie', b ->> 'bezeichnung', make_date(p.year, p.month, 1), make_date(p.year, p.month, 1), 'einmal', (b ->> 'betrag')::bigint
+FROM payslips p CROSS JOIN LATERAL jsonb_array_elements(p.bestandteile) b
+WHERE b ->> 'laufend' = 'false' AND (b ->> 'betrag')::bigint > 0
+  AND NOT EXISTS (SELECT FROM payslip_cancellations c WHERE c.payslip_id = p.id);
+INSERT INTO openbuch_lohn_vortraege (employee_id, jahr, art, werte)
+SELECT DISTINCT ON (p.employee_id, p.year) p.employee_id, p.year, 'vorarbeitgeber', jsonb_build_object('arbeitslohn', (b ->> 'vorarbeitgeber')::bigint)
+FROM payslips p CROSS JOIN LATERAL jsonb_array_elements(p.bestandteile) b
+WHERE b ? 'vorarbeitgeber' AND NOT EXISTS (SELECT FROM payslip_cancellations c WHERE c.payslip_id = p.id)
+ORDER BY p.employee_id, p.year, p.month DESC;
