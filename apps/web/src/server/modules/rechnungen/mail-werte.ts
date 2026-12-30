@@ -26,7 +26,7 @@ export async function documentGross(invoice: typeof schema.invoices.$inferSelect
 }
 
 /** Skontostufen der Rechnung für {zahlbar}: Frist und Satz, ohne Betrag */
-function skontoTerms(invoice: typeof schema.invoices.$inferSelect) {
+function skontoTerms(invoice: Pick<Rechnungskopf, "kind" | "skonto" | "issueDate" | "gross">) {
   return invoice.kind === "rechnung" ? skontoFristen(invoice.skonto, invoice.issueDate, invoice.gross) : [];
 }
 
@@ -36,13 +36,26 @@ type MailValues<G extends keyof typeof MAIL_PLACEHOLDERS> = Record<
   string
 >;
 
+/** Was die Platzhalter von der Rechnung brauchen; die Vorschau einer wiederkehrenden hat noch keine gespeicherte */
+type Rechnungskopf = Pick<
+  typeof schema.invoices.$inferSelect,
+  | "kind"
+  | "variant"
+  | "documentType"
+  | "number"
+  | "issueDate"
+  | "dueDate"
+  | "gross"
+  | "currency"
+  | "language"
+  | "skonto"
+  | "paymentMethod"
+  | "factoring"
+  | "buyer"
+> & { title?: string | null };
+
 /** `gross` in der Währung der Rechnung (documentGross), `linkVorlage` ist der Zahlungslink aus den Firmendaten (#1912) */
-export function invoiceValues(
-  invoice: typeof schema.invoices.$inferSelect & { title?: string | null },
-  gross: Cents,
-  linkVorlage: string,
-  language = invoice.language,
-): MailValues<"rechnung"> {
+export function invoiceValues(invoice: Rechnungskopf, gross: Cents, linkVorlage: string, language = invoice.language): MailValues<"rechnung"> {
   const betrag = texts(invoice.language, invoice.currency).money(gross);
   const skonto = skontoTerms(invoice);
   // #2635: Lastschriften und bereits bezahlte Rechnungen dürfen keine weitere Zahlung anfordern.
@@ -75,7 +88,7 @@ export function invoiceValues(
   };
 }
 
-const linkAdresse = (vorlage: string, invoice: typeof schema.invoices.$inferSelect, betrag: Cents) =>
+const linkAdresse = (vorlage: string, invoice: Pick<Rechnungskopf, "number" | "currency">, betrag: Cents) =>
   zahlungslinkAdresse(vorlage, { betrag, nummer: invoice.number ?? "", waehrung: invoice.currency });
 
 function germanDiscounts(skonto: ReturnType<typeof skontoTerms>): string {
@@ -88,7 +101,7 @@ function germanDiscounts(skonto: ReturnType<typeof skontoTerms>): string {
  */
 export function dunningValues(
   dunning: typeof schema.dunnings.$inferSelect,
-  invoice: typeof schema.invoices.$inferSelect,
+  invoice: Rechnungskopf,
   linkVorlage: string,
   faellig = invoice.dueDate,
 ): MailValues<"mahnung"> {

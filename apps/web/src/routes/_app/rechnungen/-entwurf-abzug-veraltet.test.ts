@@ -10,6 +10,7 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 vi.mock("../../../server/functions/invoices.ts", () => ({ getInvoiceDetail: async () => null }));
 vi.mock("../../../lib/use-action.ts", () => ({ useAction: () => ({}) }));
+vi.mock("../../../openbuch/mail/BelegMailCard.tsx", () => ({ BelegMailCard: () => null, ohneKunden: () => undefined }));
 vi.mock("../../../components/InvoiceAttachments.tsx", () => ({ InvoiceAttachments: () => null }));
 vi.mock("../../../components/InvoiceServiceEntries.tsx", () => ({ InvoiceServiceEntries: () => null }));
 vi.mock("../../../components/online-zahlung/RechnungOnlineZahlungCard.tsx", () => ({ RechnungOnlineZahlungCard: () => null }));

@@ -29,6 +29,8 @@ export type RechnungsVorlage = Pick<
   contactId: string | null;
   /** Fehlt in der Vorschau, solange die Vorlage nicht gespeichert ist */
   id?: string;
+  /** Tag im Monat, auf den die Termine fallen; ohne ihn der des Datums */
+  anchorDay?: number | undefined;
   /** Aus dem Formular; sonst gelten die gespeicherten */
   extras?: Partial<Vorlagenangaben> | undefined;
 };
@@ -44,7 +46,7 @@ export function invoiceForDate(
   skonto: SkontoStufe[] = [],
   sepaMandateId: string | null = null,
 ) {
-  const period = invoiceServicePeriod(date, recurring.recurrence, recurring.servicePeriod as ServicePeriodMode);
+  const period = invoiceServicePeriod(date, recurring.recurrence, recurring.servicePeriod as ServicePeriodMode, recurring.anchorDay);
   const reference = period ?? { from: date, to: date };
   return {
     contactId: recurring.contactId,

@@ -19,6 +19,16 @@ Der Editor ist aufgebaut wie der für Rechnungen.
 2. Oben **Name der Vorlage** und Kunde eintragen, dann die Termine, darunter die Positionen mit Summen. Artikel wählst du aus dem [Katalog](rechnungen-artikel.md#artikelkatalog). Ändert sich ihr Preis, [gleichst du die Vorlagen an](rechnungen-positionen-einfuegen.md#geänderte-artikel-in-vorlagen).
 3. Zahlung, Steuer, Referenznummern, E-Rechnung, was am Termin passiert sowie Laufzeit und Kündigung stehen eingeklappt darunter.
 
+### Aus einer Rechnung
+
+Hast du die Rechnung schon einmal geschrieben, wähle an ihr oder in der Rechnungsliste **⋯ › Als wiederkehrende Rechnung**. An einem Entwurf geht es auch, nachdem du ihn gespeichert hast. Die neue Vorlage beginnt mit Kunde, Positionen, Texten und Bedingungen der Rechnung; gespeichert wird sie erst mit **Vorlage anlegen**.
+
+- **Intervall und Leistungszeitraum** kommen aus dem Zeitraum der Rechnung: 01.09. bis 30.09. wird zu monatlich, 10.09. bis 09.12. zu vierteljährlich ab dem Rechnungstag. Der nächste Termin liegt ein Intervall nach der Rechnung, frühestens heute.
+- **Texte:** „Wartung September 2026“ wird zu „Wartung {zeitraum}“, wenn die Rechnung diesen Zeitraum hat.
+- **Rabatte** stecken danach in den Einzelpreisen, denn eine Vorlage kennt keine. Kaution, Lieferanschrift, Anhänge und eigene Erlöskonten kommen nicht mit. Was deine Rechnung betrifft, steht über dem Formular.
+
+Aus Storno, Korrektur, Abschlags- und Schlussrechnung, Rechnungen in fremder Währung und Rechnungen ohne eigenen Kontakt entsteht keine Vorlage.
+
 ## Termine und Zeitraum
 
 | Feld | Bedeutung |
@@ -27,7 +37,7 @@ Der Editor ist aufgebaut wie der für Rechnungen.
 | Intervall | wöchentlich, alle 2 oder 4 Wochen, monatlich, alle 2 Monate, vierteljährlich, halbjährlich, jährlich oder mit eigenem Abstand **alle … Monate** bzw. **alle … Jahre** |
 | Nächste Rechnung am | Rechnungsdatum des nächsten Termins. Fehlt der Tag im Zielmonat, gilt das Monatsende. |
 | Letzte Rechnung bis | optional. Danach entstehen keine Rechnungen mehr, und die Vorlage wird inaktiv. |
-| Leistungszeitraum | [Laufend, folgend, vergangen oder keiner](#leistungszeitraum) |
+| Leistungszeitraum | [Ganze Monate, von Rechnungstag zu Rechnungstag oder keiner](#leistungszeitraum) |
 | Am Termin | [Entwurf, festschreiben oder senden](#was-am-termin-passiert) |
 
 ### Leistungszeitraum
@@ -36,13 +46,29 @@ Der Editor ist aufgebaut wie der für Rechnungen.
 - **Folgender Zeitraum:** ab dem Monat danach, bei Wochen ab dem nächsten Termin; er dauert ein Intervall (Vorauszahlung mit Vorlauf: Die monatliche Rechnung vom 17.12. nennt den Januar).
 - **Vergangener Zeitraum:** die Monate davor (Abrechnung).
 - **Bis zum Rechnungsmonat** (bei Wochen **Bis zum Rechnungsdatum**): bis einschließlich Rechnungsmonat.
+- **Ab dem Rechnungstag:** bis zum Tag vor dem nächsten Termin. Die Rechnung vom 10.11. nennt den 10.11. bis 09.12.
+- **Bis zum Tag vor der Rechnung:** derselbe Schritt rückwärts. Die Rechnung vom 10.11. nennt den 10.10. bis 09.11.
 - **Kein Leistungszeitraum:** es gilt das Rechnungsdatum.
+
+Die beiden Zeiträume ab und bis zum Rechnungstag gibt es bei jedem Abstand in Monaten und Jahren. Bei Wochen zählen **Laufender** und **Vergangener Zeitraum** schon so. **Nächste Rechnung** neben dem Formular zeigt, was herauskommt.
 
 ### Was am Termin passiert
 
 - **Als Entwurf anlegen:** du prüfst und schreibst selbst fest.
 - **Sofort festschreiben:** Nummer, PDF, E-Rechnung und Buchung.
 - **Festschreiben und per E-Mail senden** schickt sie dazu an den Kunden ([Versand](rechnungen-versenden.md#per-e-mail-versenden)).
+
+#### Text der E-Mail
+
+Mit **Festschreiben und per E-Mail senden** wählst du darunter den **Text der E-Mail**:
+
+- **Standardvorlage:** die Vorlage **Rechnung** aus den [E-Mail-Vorlagen](rechnungen-versenden.md#vorlagen), auf Wunsch die des Markenprofils.
+- **Eine benannte Vorlage** in der Sprache des Kunden, mit den [Dateien](versand-dateien.md), die an ihr hängen.
+- **Eigener Text**, nur für diese wiederkehrende Rechnung. Er kennt neben den Platzhaltern der Rechnungsmail auch [`{monat}`, `{jahr}`, `{quartal}` und `{zeitraum}`](#platzhalter-für-monat-und-zeitraum).
+
+**Vorschau der E-Mail** zeigt Empfänger, Betreff und Text mit den Werten der nächsten Rechnung, bevor du speicherst.
+
+Hat ein Platzhalter am Termin keinen Wert, etwa `{ansprechpartner}` ohne Ansprechpartner, oder ist die gewählte Vorlage gelöscht, geht keine E-Mail hinaus. OpenBuch setzt auch keinen anderen Text ein: Die Rechnung ist festgeschrieben, die Vorlage nennt den Platzhalter, und du sendest die Rechnung von Hand. Nur `{zahlbar}` darf leer sein, der Satzteil entfällt bei Lastschrift.
 
 Ohne Häkchen bei **Vorlage aktiv** entstehen keine Rechnungen.
 
@@ -91,6 +117,10 @@ Bedienen lässt sie sich wie die [Vorschau der Rechnung](rechnungen-entwurf.md#v
 
 Fehlt bei Zahlungsart Lastschrift ein gültiges Mandat, nennt die Vorschau denselben Grund, aus dem am Termin keine Rechnung entstünde. Liegt der nächste Termin hinter **Letzte Rechnung bis**, sagt sie, dass keine mehr entsteht.
 
+## Vorlagen suchen
+
+Das Suchfeld über der Liste findet Vorlagen nach Name, Kunde und dessen Adressen, Positionen, Kopf- und Fußtext, Betreff und Text der E-Mail, Intervall („vierteljährlich“) und Betrag, netto oder brutto. Die [Suche über alles](suche.md) sucht in denselben Feldern.
+
 ## Wann die Rechnungen entstehen
 
 Fällige Rechnungen entstehen spätestens eine Stunde nach dem Termin; war Haben aus, holt es verpasste Termine mit ihrem Datum nach. **… fällige jetzt anlegen** in der Liste startet den Lauf sofort.
@@ -120,7 +150,7 @@ Vorlagen aus sevDesk, FastBill und MOCO kommen pausiert an ([sevDesk](sevdesk-vo
 
 Fallen aktive Vorlagen desselben Kunden auf denselben Tag, entsteht eine Rechnung mit den Positionen aller. Dafür muss Folgendes gleich sein:
 
-- Zahlungsart, Zahlungsziel, E-Rechnung, Umsatzsteuer, Netto oder Brutto, [Referenznummern](rechnungen-angaben.md#referenznummern), Ansprechpartner und Markenprofil (**wie beim Kunden** und dasselbe fest gewählte Profil gelten als verschieden),
+- Zahlungsart, Zahlungsziel, E-Rechnung, Umsatzsteuer, Netto oder Brutto, [Referenznummern](rechnungen-angaben.md#referenznummern), Ansprechpartner, Markenprofil (**wie beim Kunden** und dasselbe fest gewählte Profil gelten als verschieden) und bei Vorlagen, die versenden, der [Text der E-Mail](#text-der-e-mail),
 - der Monat, in dem der Leistungszeitraum endet, ohne Zeitraum der des Rechnungsdatums. Bei Soll-Versteuerung bestimmt er, in welche Voranmeldung die ganze Rechnung gehört ([Leistungstag](umsatzsteuer-kennzahlen.md#leistungstag-bei-soll-versteuerung)).
 
 Eine Monatsvorlage (**Laufender Zeitraum**) passt zu einer Jahresvorlage, deren Zeitraum im selben Monat endet, etwa mit **Bis zum Rechnungsmonat**, aber nicht zu einer, die ein Jahr im Voraus abrechnet.

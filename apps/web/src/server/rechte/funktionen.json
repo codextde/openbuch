@@ -751,6 +751,8 @@
   "recurring:getRecurringForm": "verkauf",
   "recurring:getRecurringDetail": "verkauf",
   "recurring:getQuoteTemplate": "verkauf",
+  "recurring:getInvoiceTemplate": "festschreiben",
+  "recurring:renderSerienmail": "verkauf:lesen",
   "recurring:saveRecurring": "festschreiben",
   "recurring:removeRecurring": "festschreiben",
   "recurring:checkOffRecurringKuendigung": "verkauf",

@@ -1,4 +1,4 @@
-import { asc, eq, or } from "drizzle-orm";
+import { asc, eq, inArray, or } from "drizzle-orm";
 import { likePattern, unaccentIlike } from "../../../lib/search.ts";
 import { db, schema } from "../../db/index.ts";
 import { firstHits, searchPart } from "../../db/search-parts.ts";
@@ -13,8 +13,8 @@ export interface RecurringInvoiceHit {
   lastError: string | null;
 }
 
-/** Wiederkehrende Rechnungen für die Befehlspalette (#617): Name und Kunde */
-export function recurringInvoicesPart(query: string, limit: number) {
+/** Wiederkehrende Rechnungen für die Befehlspalette (#617): Name und Kunde, dazu `weitere` nach Betrag und Text (openbuch/serien-suche.ts) */
+export function recurringInvoicesPart(query: string, limit: number, weitere: readonly string[] = []) {
   const ri = schema.recurringInvoices;
   const pattern = likePattern(query);
   return searchPart(
@@ -32,7 +32,7 @@ export function recurringInvoicesPart(query: string, limit: number) {
         .select(fields)
         .from(ri)
         .innerJoin(schema.contacts, eq(schema.contacts.id, ri.contactId))
-        .where(or(unaccentIlike(ri.name, pattern), unaccentIlike(schema.contacts.name, pattern)))
+        .where(or(unaccentIlike(ri.name, pattern), unaccentIlike(schema.contacts.name, pattern), weitere.length > 0 ? inArray(ri.id, [...weitere]) : undefined))
         .orderBy(asc(ri.name))
         .limit(limit + 1),
     (rows): { hits: RecurringInvoiceHit[]; more: boolean } => firstHits(rows, limit),

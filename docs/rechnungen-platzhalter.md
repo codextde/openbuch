@@ -78,4 +78,4 @@ Mit `{anrede}, vielen Dank für Ihren Auftrag.` beginnt die Einleitung für Frau
 
 Wechselst du im Entwurf den Ansprechpartner, wechselt die Anrede mit. In wiederkehrenden Rechnungen gilt die Person aus der Vorlage, ohne sie die Anrede am Kontakt.
 
-Kopien und die Rechnung aus einem Angebot übernehmen die Platzhalter, nicht die Werte. [Wiederkehrende Rechnungen](rechnungen-wiederkehrend.md#wiederkehrende-rechnungen) haben zusätzlich eigene.
+Kopien und die Rechnung aus einem Angebot übernehmen die Platzhalter, nicht die Werte. [Wiederkehrende Rechnungen](rechnungen-wiederkehrend.md#wiederkehrende-rechnungen) haben zusätzlich eigene, auch im [Text ihrer E-Mail](rechnungen-wiederkehrend.md#text-der-e-mail).

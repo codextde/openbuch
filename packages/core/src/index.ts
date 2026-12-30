@@ -295,4 +295,5 @@ export * from "./openbuch/mahnplan.ts";
 export * from "./openbuch/mail-anrede.ts";
 export * from "./openbuch/text-zu-vorlage.ts";
 export * from "./openbuch/mahn-vorlagen.ts";
+export * from "./openbuch/serie.ts";
 export * from "./zuwendungen.ts";

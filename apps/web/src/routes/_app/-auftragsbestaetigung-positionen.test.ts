@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { emptyLine, type LineState, parseLine } from "../../lib/editor-lines.ts";
 
 // Die Kundenauswahl steht in einer anderen Karte und zöge die Serverfunktionen nach
+vi.mock("../../server/functions/openbuch-mahnlauf.ts", () => ({ getKundenMahnplan: vi.fn(), saveKundenMahnplan: vi.fn() }));
 vi.mock("../../server/functions/openbuch-zahlungsbedingungen.ts", () => ({ saveZahlungsbedingung: vi.fn() }));
 vi.mock("../../openbuch/positionen/ArtikelAnPosition.tsx", () => ({ useArtikelAnPosition: () => ({ aktionen: () => [], dialoge: null }) }));
 vi.mock("../../components/ContactCombobox.tsx", () => ({ ContactCombobox: () => null }));

@@ -21,12 +21,18 @@ import {
   getRecurring,
   listRecurring,
   listRecurringAttachments,
+  passendeVorlagen,
+  rechnungsTemplate,
   recurringInputSchema,
   recurringKuendigungAbhaken,
   recurringKuendigungOeffnen,
   recurringPreview,
   recurringPreviewSchema,
   runDueRecurring,
+  serienmailVon,
+  serienmailVorlagen,
+  serienmailVorschau,
+  serienmailVorschauSchema,
   updateRecurring,
   quoteTemplate,
   vorlagenangaben,
@@ -40,7 +46,7 @@ import { kuendigungAbhakenSchema } from "../../lib/vertragslaufzeit-eingabe.ts";
 import { detailId } from "./schemas.ts";
 
 async function formContext() {
-  const [company, textBlocks, units, contacts, lastUsed, kostenstellen, articles, markenprofile, contactPersons, vorgaben] = await Promise.all([
+  const [company, textBlocks, units, contacts, lastUsed, kostenstellen, articles, markenprofile, contactPersons, vorgaben, mailVorlagen] = await Promise.all([
     loadCompany(),
     listTextBlocks(),
     listUnits(),
@@ -51,6 +57,7 @@ async function formContext() {
     markenprofileFuerEditor(),
     contactPersonOptions(),
     belegvorgaben(),
+    serienmailVorlagen(),
   ]);
   return {
     /** Katalog wie im Rechnungseditor, mit den Rabatten je Kunde (#3826) */
@@ -64,6 +71,8 @@ async function formContext() {
     textBlocks: textBlocks.map(({ id, name, kind, text, contactId }) => ({ id, name, kind, text, contactId })),
     /** Eigene Einheiten (#748), ohne archivierte */
     units: units.filter((unit) => !unit.archivedAt).map((unit) => unit.label),
+    /** Benannte E-Mail-Vorlagen für Rechnungen */
+    mailVorlagen,
     contacts: contacts.map((c) => ({
       id: c.id,
       name: c.name,
@@ -96,7 +105,17 @@ async function formContext() {
 
 export const getRecurringList = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
-  .handler(async () => ({ items: await listRecurring(), today: today() }));
+  .validator(z.object({ suche: z.string().max(100).optional() }).optional())
+  .handler(async ({ data }) => {
+    const alle = await listRecurring();
+    const passend = data?.suche ? new Set(await passendeVorlagen(data.suche)) : null;
+    const heute = today();
+    return {
+      items: passend ? alle.filter(({ recurring }) => passend.has(recurring.id)) : alle,
+      alle: alle.length,
+      faellig: alle.filter(({ recurring }) => recurring.active && recurring.nextDate <= heute).length,
+    };
+  });
 
 export const getRecurringForm = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
@@ -112,6 +131,7 @@ export const getRecurringDetail = createServerFn({ method: "GET" })
     return {
       ...result,
       extras: await vorlagenangaben(db, data),
+      mail: await serienmailVon(data),
       /** Auch archiviert, dann fehlt er in contacts */
       gespeicherterKunde: { id: contactId, ...kontaktReferenzen((await getContact(contactId))?.contact) },
       attachments: (await listRecurringAttachments(data)).map(({ id, filename, size, nextOnly }) => ({ id, filename, size, nextOnly })),
@@ -127,6 +147,18 @@ export const getQuoteTemplate = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator(z.uuid())
   .handler(({ data }) => quoteTemplate(data));
+
+/** Vorbelegung der neuen Vorlage aus einer Rechnung („Als wiederkehrende Rechnung“) */
+export const getInvoiceTemplate = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .validator(z.uuid())
+  .handler(({ data }) => rechnungsTemplate(data, today()));
+
+/** E-Mail zur nächsten Rechnung aus dem Stand des Formulars */
+export const renderSerienmail = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(serienmailVorschauSchema)
+  .handler(({ data }) => serienmailVorschau(data, today()));
 
 export const saveRecurring = createServerFn({ method: "POST" })
   .middleware([authMiddleware])

@@ -7,7 +7,7 @@ import {
   type Recurrence,
   recurrenceParts,
 } from "@haben/core";
-import { asc, desc, eq } from "drizzle-orm";
+import { asc, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { ohneEuKunde } from "../../../lib/eu-kunde.ts";
 import { REFERENZ_FELDER } from "../../../lib/referenzen.ts";
@@ -25,6 +25,7 @@ import { effectivePriceMode } from "./draft-schema.ts";
 import { removeFiles, unusedFiles } from "./attachment-store.ts";
 import { recurringAttachmentFiles } from "./recurring-attachments.ts";
 import { speichereVorlagenangaben } from "./belegangaben.ts";
+import { speichereSerienmail } from "./openbuch/serien-mail-ablage.ts";
 import { RecurringConflict, RecurringError } from "./recurring-error.ts";
 import { outgoingTaxColumns } from "./tax-details.ts";
 
@@ -56,7 +57,7 @@ function checkDueDate({ nextDate, paymentTermDays }: Pick<RecurringInput, "nextD
 }
 
 function values(raw: RecurringInput) {
-  const { laufzeit, extras: _angaben, ...input } = recurringInputSchema.parse(raw);
+  const { laufzeit, extras: _angaben, mail: _mail, ...input } = recurringInputSchema.parse(raw);
   checkDates(input.nextDate, input.endDate);
   checkCalendar(input);
   checkDueDate(input);
@@ -72,14 +73,14 @@ function values(raw: RecurringInput) {
   };
 }
 
-/** Vorlagen mit Name und Markenprofil des Kunden; mit `id` nur diese. Bei gleichem Termin nach Namen und id, sonst hinge die Reihenfolge an der Tabelle */
-export async function listRecurring(id?: string) {
+/** Vorlagen mit Name und Markenprofil des Kunden; mit `id` nur diese, auch eine Liste davon. Bei gleichem Termin nach Namen und id, sonst hinge die Reihenfolge an der Tabelle */
+export async function listRecurring(id?: string | readonly string[]) {
   const r = schema.recurringInvoices;
   return db
     .select({ recurring: r, contactName: schema.contacts.name, contactLetterheadProfileId: schema.contacts.letterheadProfileId })
     .from(r)
     .innerJoin(schema.contacts, eq(schema.contacts.id, r.contactId))
-    .where(id ? eq(r.id, id) : undefined)
+    .where(id === undefined ? undefined : inArray(r.id, [id].flat()))
     .orderBy(desc(r.active), asc(r.nextDate), asc(r.name), asc(r.id));
 }
 
@@ -151,6 +152,7 @@ export async function createRecurring(actor: string, input: RecurringInput): Pro
       .values({ ...row, ...ausAngebot })
       .returning();
     await speichereVorlagenangaben(tx, created!.id, input.extras);
+    await speichereSerienmail(tx, created!, input.mail);
     return created!;
   });
 }
@@ -160,6 +162,7 @@ export async function updateRecurring(actor: string, id: string, input: Recurrin
   const { quoteId: _, ...row } = { ...values(input), lastError: null };
   const updated = await saveRecurringUpdate(actor, id, async (_previous, tx) => {
     await speichereVorlagenangaben(tx, id, input.extras);
+    await speichereSerienmail(tx, { ...row, id }, input.mail);
     return row;
   });
   if (!updated) throw new RecurringError("Vorlage nicht gefunden.");

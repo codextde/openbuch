@@ -4,6 +4,7 @@ import { ActionBarPreviewButton } from "./PreviewButton.tsx";
 import { FINALIZE_HINT, FINALIZE_HINT_ID } from "./InvoiceEditorHinweise.tsx";
 import { type ActionMenuItem, MoreActionsMenu } from "./MoreActionsMenu.tsx";
 import type { InvoiceEditorModel } from "./use-invoice-editor.ts";
+import { alsSerie } from "../openbuch/serien/menuepunkt.ts";
 import { useRecht } from "../openbuch/rechte/use-recht.tsx";
 import { useVertrieb } from "../lib/use-rolle.tsx";
 
@@ -14,7 +15,7 @@ import { useVertrieb } from "../lib/use-rolle.tsx";
  * (rot und abgesetzt)
  */
 export function entwurfMenue(editor: InvoiceEditorModel, onCopy: (() => void) | null): ActionMenuItem[] {
-  const { busy, dirty, id, onDraftPdf, setConfirmingDelete } = editor;
+  const { busy, copySource, dirty, id, onDraftPdf, setConfirmingDelete } = editor;
   return [
     // Sagt, was passiert: herunterladen, bei Änderungen vorher speichern (#355)
     {
@@ -25,6 +26,7 @@ export function entwurfMenue(editor: InvoiceEditorModel, onCopy: (() => void) | 
       onSelect: onDraftPdf,
     },
     ...(onCopy ? [{ key: "kopieren", label: "Kopieren", icon: "plus" as const, disabled: busy, onSelect: onCopy }] : []),
+    ...(copySource ? alsSerie(copySource, dirty) : []),
     ...(id
       ? [
           {

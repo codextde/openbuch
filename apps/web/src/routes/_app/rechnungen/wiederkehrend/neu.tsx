@@ -5,7 +5,7 @@ import { z } from "zod/mini";
 import { useDocumentPreview } from "../../../../components/DocumentPreview.tsx";
 import { PreviewButton } from "../../../../components/PreviewButton.tsx";
 import { RECURRING_FORM_ID, RecurringForm } from "../../../../components/RecurringForm.tsx";
-import { getQuoteTemplate, getRecurringForm, saveRecurring } from "../../../../server/functions/recurring.ts";
+import { getInvoiceTemplate, getQuoteTemplate, getRecurringForm, saveRecurring } from "../../../../server/functions/recurring.ts";
 import { NoticeBanner } from "../../../../components/NoticeBanner.tsx";
 import { referenzWerte } from "../../../../lib/referenzen.ts";
 import { useAction } from "../../../../lib/use-action.ts";
@@ -14,9 +14,14 @@ import { kalenderjahrZeitraum, kalenderjahr } from "@haben/core";
 
 export const Route = createFileRoute("/_app/rechnungen/wiederkehrend/neu")({
   // ?angebot=<id>: laufende Positionen eines angenommenen Angebots übernehmen (#4218)
-  validateSearch: z.object({ angebot: z.optional(z.uuid()) }),
+  // ?rechnung=<id>: „Als wiederkehrende Rechnung“ an einer Rechnung
+  validateSearch: z.object({ angebot: z.optional(z.uuid()), rechnung: z.optional(z.uuid()) }),
   loaderDeps: ({ search }) => search,
-  loader: async ({ deps }) => ({ ...(await getRecurringForm()), angebot: deps.angebot ? await getQuoteTemplate({ data: deps.angebot }) : null }),
+  loader: async ({ deps }) => ({
+    ...(await getRecurringForm()),
+    angebot: deps.angebot ? await getQuoteTemplate({ data: deps.angebot }) : null,
+    rechnung: deps.rechnung ? await getInvoiceTemplate({ data: deps.rechnung }) : null,
+  }),
   head: () => ({ meta: [{ title: tabTitel("Neue wiederkehrende Rechnung") }] }),
   component: NewRecurringPage,
 });
@@ -29,7 +34,8 @@ function nextMonthStart(today: string): string {
 }
 
 function NewRecurringPage() {
-  const { contacts, textBlocks, units, articles, defaults, today, kostenstellen, markenprofile, contactPersons, angebot, vorgaben } = Route.useLoaderData();
+  const { contacts, textBlocks, units, articles, defaults, today, kostenstellen, markenprofile, contactPersons, angebot, rechnung, vorgaben, mailVorlagen } =
+    Route.useLoaderData();
   const navigate = useNavigate();
   const save = useServerFn(saveRecurring);
   const { busy, notice, run } = useAction();
@@ -52,6 +58,7 @@ function NewRecurringPage() {
       </div>
       <NoticeBanner notice={notice} />
       {angebot && <AngebotHinweis angebot={angebot} />}
+      {rechnung && <RechnungHinweis rechnung={rechnung} />}
       <RecurringForm
         initial={{
           name: "",
@@ -80,6 +87,7 @@ function NewRecurringPage() {
           contactPersonId: null,
           laufzeit: LEERE_LAUFZEIT,
           ...angebot?.vorlage,
+          ...rechnung?.vorlage,
         }}
         contacts={contacts}
         contactPersons={contactPersons}
@@ -90,6 +98,7 @@ function NewRecurringPage() {
         markenprofile={markenprofile}
         kleinunternehmer={defaults.kleinunternehmer}
         vorgaben={vorgaben}
+        mailVorlagen={mailVorlagen}
         busy={busy}
         run={run}
         preview={preview}
@@ -99,6 +108,19 @@ function NewRecurringPage() {
         }}
       />
     </>
+  );
+}
+
+/** Woher die Vorlage kommt und was sie anders macht als die Rechnung */
+function RechnungHinweis({ rechnung }: { rechnung: Awaited<ReturnType<typeof getInvoiceTemplate>> }) {
+  return (
+    <p className="small muted">
+      Aus{" "}
+      <Link to="/rechnungen/$id" params={{ id: rechnung.invoiceId }}>
+        {rechnung.number ? `Rechnung ${rechnung.number}` : "einem Rechnungsentwurf"}
+      </Link>
+      . An der Rechnung ändert sich nichts. {rechnung.hinweise.join(" ")}
+    </p>
   );
 }
 

@@ -22,6 +22,11 @@ export const mailFiles = pgTable("openbuch_mail_files", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+/** E-Mail an der Vorlage einer wiederkehrenden Rechnung; null = Standardvorlage */
+export type Serienmail = { art: "vorlage"; id: string } | { art: "text"; subject: string; body: string };
+
+export const recurringMail = pgTable("recurring_invoices", { id: uuid("id").primaryKey(), mail: jsonb("openbuch_mail").$type<Serienmail>() });
+
 /** `id` ist die im Mail-Protokoll */
 export const mailContents = pgTable("openbuch_mail_contents", {
   id: uuid("id")
