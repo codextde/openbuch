@@ -1,5 +1,6 @@
 import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { kontenkarten } from "../../../../lib/kontenkarten.ts";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../../test-db.ts";
 import { kleinunternehmerStand } from "../../auswertungen/test-umsatz-stand.ts";
 
@@ -218,6 +219,29 @@ describe.skipIf(!testDatabaseUrl)("Zahlung ohne Bank an der Rechnung (Postgres)"
     // Wird der Einbehalt fällig, behält er darauf wieder 15 % ein
     await rechnungen.einbehaltFaelligStellen(actor, r.id, "2026-12-01");
     expect(await vorschlag()).toMatchObject({ betrag: 17_85 });
+  });
+
+  it("führt die Konten ohne Bank nirgends wie ein Bankkonto: keine IBAN, kein Bankwechsel, und der Gesamtstand bleibt stehen", async () => {
+    const [r, g] = [await rechnung(), await bonus()];
+    await bank.verrechnen(actor, { id: crypto.randomUUID(), invoiceId: r.id, gegenId: g.id, datum: "2026-11-10", betrag: 107_00 });
+    await bank.bauabzugBuchen(actor, { id: crypto.randomUUID(), invoiceId: r.id, datum: "2026-11-10", betrag: 178_50 });
+    expect(await bank.bankwechselStand(null, "2026-11-12")).toBeNull();
+    const { id: giro } = await bank.createAccount(actor, { name: "Giro", iban: "DE89370400440532013000", purpose: "geschaeft" });
+    await sql`insert into bank_imports (bank_account_id, filename, sha256, format, period_from, period_to, closing_balance, added, skipped, warnings)
+      values (${giro}, 'Auszug', ${crypto.randomUUID()}, 'camt053', '2026-11-01', '2026-11-10', 5000, 0, 1, '[]'::jsonb)`;
+
+    const konten = await bank.listAccounts();
+    expect(konten.map(({ iban, inSumme }) => ({ iban, inSumme }))).toEqual([
+      { iban: null, inSumme: false },
+      { iban: "DE89370400440532013000", inSumme: true },
+      { iban: null, inSumme: false },
+    ]);
+    expect(kontenkarten({ accounts: konten, zugaenge: [], konflikte: [], jetzt: new Date("2026-11-12") })).toMatchObject({ alle: { saldo: 5000 } });
+    for (const { id, iban } of konten) {
+      expect((await bank.bankwechselStand(id, "2026-11-12"))?.konto.id ?? null).toBe(iban && giro);
+      const eingabe = { id, iban: "DE02120300000000202051", ab: "2026-11-12", rechnungen: false };
+      if (!iban) await expect(bank.bankWechseln(actor, eingabe, "2026-11-12")).rejects.toThrow("Nur ein Konto mit IBAN");
+    }
   });
 
   it("lässt die Konten der Verrechnung und der Bauabzugsteuer nicht von Hand füllen", async () => {

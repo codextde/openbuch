@@ -314,6 +314,7 @@ export * from "./openbuch/anhangtypen.ts";
 export * from "./openbuch/bauabzug.ts";
 export * from "./openbuch/stornogruende.ts";
 export * from "./openbuch/mahnplan.ts";
+export { zahlDerRaten, zinsenJePosten } from "./openbuch/verzugsposten.ts";
 export * from "./openbuch/mail-anrede.ts";
 export * from "./openbuch/text-zu-vorlage.ts";
 export * from "./openbuch/mahn-vorlagen.ts";

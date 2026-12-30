@@ -161,6 +161,15 @@ describe.skipIf(!testDatabaseUrl)("Sicherheitseinbehalt (Postgres)", () => {
     expect(await mahnen("2031-09-20")).toMatchObject({ open: 595_00 });
   });
 
+  it("die Übersicht offener Rechnungen nennt dem Kunden den Teil, der erst später fällig ist", async () => {
+    const rechnung = await fest(FUENF_PROZENT);
+    const zeile = async (today: string) => (await rechnungen.offeneRechnungen(kunde, today))!.rechnungen[0]!;
+    expect(await zeile("2026-10-01")).toMatchObject({ open: 11_900_00, ueberfaellig: true, einbehalt: { betrag: 595_00, faellig: ENDE } });
+    await zahlen(rechnung.id, "2026-10-05", 11_305_00);
+    expect(await zeile("2026-11-01")).toMatchObject({ open: 595_00, dueDate: ENDE, ueberfaellig: false, einbehalt: { betrag: 595_00 } });
+    expect(await zeile("2031-09-20")).toMatchObject({ open: 595_00, ueberfaellig: true, einbehalt: null });
+  });
+
   it("die Frist erinnert vor dem Tag und ist mit der Zahlung erledigt", async () => {
     const rechnung = await fest(FUENF_PROZENT);
     await zahlen(rechnung.id, "2026-09-15", 11_305_00);

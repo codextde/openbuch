@@ -30,7 +30,7 @@ const ZIP_EINTRAG = 0x02014b50;
 const MAX_EINTRAEGE = 5000;
 
 /** Namen im ZIP aus seinem Verzeichnis am Ende, ohne etwas zu entpacken; null, wenn es keines ist oder nicht aufgeht */
-function zipNamen(bytes: Buffer): string[] | null {
+export function zipNamen(bytes: Buffer): string[] | null {
   if (bytes.length < 22 || bytes.readUInt32LE(0) !== 0x04034b50) return null;
   const ende = bytes.lastIndexOf(ZIP_ENDE);
   if (ende < 0 || ende + 22 > bytes.length) return null;

@@ -251,6 +251,18 @@ describe.skipIf(!testDatabaseUrl)("Wiederkehrende Rechnungen: Zeitraum, E-Mail, 
       expect(await sql`select skonto from invoices where recurring_id = ${serie}`).toEqual([{ skonto }]);
     });
 
+    it("lässt den Sicherheitseinbehalt an der Rechnung und sagt es: jede Rechnung der Vorlage ist ganz fällig", async () => {
+      const id = await rechnung({ extras: { retentionPercent: 500, retentionDue: "2031-08-31" } });
+      const { vorlage: neu, hinweise } = await belege.rechnungsTemplate(id, "2026-09-11");
+      expect(hinweise[0]).toBe("Der Sicherheitseinbehalt gilt nur für diese Rechnung, die Vorlage kennt keinen.");
+      const { id: serie } = await belege.createRecurring(actor, belege.recurringInputSchema.parse({ ...vorlage(), ...neu }), id);
+      await lauf("2026-10-10");
+      const [r] = await sql`select id, number from invoices where recurring_id = ${serie}`;
+      expect(await sql`select 1 from openbuch_invoice_extras where id = ${r!.id} and retention_due is not null`).toEqual([]);
+      expect(gesendet.at(-1)).toMatchObject({ text: expect.not.stringContaining("davon") });
+      expect((await belege.listInvoices("2026-11-30", r!.id))[0]).toMatchObject({ raten: null, open: 59_500 });
+    });
+
     it("rechnet Rabatte in den Einzelpreis und sagt es", async () => {
       const id = await rechnung({ discount: { kind: "prozent", value: 1000 }, lines: [{ ...POSITION, description: "Pflege", quantity: 2000 }] });
       const { vorlage: neu, hinweise } = await belege.rechnungsTemplate(id, "2026-09-11");

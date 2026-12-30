@@ -70,6 +70,7 @@ import {
 } from "../modules/rechnungen/index.ts";
 import { db, schema } from "../db/index.ts";
 import { dunningHoldsFor, dunningsFor, invoiceEditorQuotes, invoiceWithVersion, quoteOfInvoice, schonGemahnt } from "../modules/rechnungen/index.ts";
+import { KONTEN_NUR_AN_DER_RECHNUNG } from "../db/openbuch/konten-ohne-geld.ts";
 import { today } from "../today.ts";
 import { detailId, draftVersionSchema, gezeigterAbzugSchema, textSucheSchema } from "./schemas.ts";
 
@@ -131,21 +132,23 @@ export const getInvoiceSummary = createServerFn({ method: "GET" })
         overdueCount: open.payables.filter((p) => p.daysOverdue > 0).length,
         nextDue: open.payables[0]?.dueDate ?? null,
       },
-      bank: accounts.map((a) => ({
-        id: a.id,
-        name: a.name,
-        purpose: a.purpose,
-        openCount: a.openCount,
-        inSumme: a.inSumme,
-        staleOpenCount: a.staleOpenCount,
-        // Ein Zahlungsdienstleister steht hier weiter ohne Stand; ein Bankkonto wie auf seiner Karte (#2735)
-        balance: a.purpose === "zahlungsdienstleister" ? (a.lastImport?.closingBalance ?? null) : bankkontoStand(a),
-        balanceDate: a.lastImport?.periodTo ?? null,
-        /** Letzter Abruf oder Import, UTC */
-        abgerufenAm: a.lastImport?.createdAt.toISOString() ?? null,
-        /** Der Stand ist kein Endsaldo eines Imports, sondern Anfangsbestand plus Umsätze (#2735) */
-        balanceFromOpening: a.lastImport?.closingBalance == null && a.providerOpening !== null,
-      })),
+      bank: accounts
+        .filter((a) => !KONTEN_NUR_AN_DER_RECHNUNG.includes(a.id))
+        .map((a) => ({
+          id: a.id,
+          name: a.name,
+          purpose: a.purpose,
+          openCount: a.openCount,
+          inSumme: a.inSumme,
+          staleOpenCount: a.staleOpenCount,
+          // Ein Zahlungsdienstleister steht hier weiter ohne Stand; ein Bankkonto wie auf seiner Karte (#2735)
+          balance: a.purpose === "zahlungsdienstleister" ? (a.lastImport?.closingBalance ?? null) : bankkontoStand(a),
+          balanceDate: a.lastImport?.periodTo ?? null,
+          /** Letzter Abruf oder Import, UTC */
+          abgerufenAm: a.lastImport?.createdAt.toISOString() ?? null,
+          /** Der Stand ist kein Endsaldo eines Imports, sondern Anfangsbestand plus Umsätze (#2735) */
+          balanceFromOpening: a.lastImport?.closingBalance == null && a.providerOpening !== null,
+        })),
     };
   });
 

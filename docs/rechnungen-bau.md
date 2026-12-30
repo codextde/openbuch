@@ -37,7 +37,7 @@ Trag ihn in der Rechnung oder Schlussrechnung unter **Zahlung** bei **Sicherheit
 - **Auf der Rechnung** stehen Einbehalt, sein Tag und **Jetzt zu zahlen**; der GiroCode trägt nur den Betrag, der jetzt zu zahlen ist. In der E-Rechnung steht beides bei den Zahlungsbedingungen, ihre Summen bleiben die der ganzen Rechnung.
 - **Haben die Abschläge alles andere schon bezahlt**, bleibt nur der Einbehalt: Die Rechnung nennt dann seinen Tag statt eines Betrags, der jetzt zu zahlen ist, und trägt keinen GiroCode.
 - **Online** zahlt der Kunde über den [Kundenlink](kundenportal-bezahlen.md) nur, was fällig ist; den Einbehalt führt die Seite für sich auf.
-- **Offene Posten, Liquidität und Rechnungsliste** führen beide Teile mit ihrem eigenen Tag. Gemahnt wird der Einbehalt erst, wenn er selbst überfällig ist.
+- **Offene Posten, Liquidität und Rechnungsliste** führen beide Teile mit ihrem eigenen Tag. Gemahnt und verzinst wird der Einbehalt erst, wenn er selbst überfällig ist, und die [Übersicht offener Rechnungen](rechnungen-raten.md#offene-rechnungen-senden) sagt deinem Kunden, welcher Teil später dran ist.
 - **Fristen** nennt ihn im Jahr vor dem Tag, solange die Rechnung weder storniert noch ausgebucht ist.
 - **Früher auszahlen lassen**, etwa gegen eine Bürgschaft: an der Rechnung **Jetzt fällig stellen**.
 

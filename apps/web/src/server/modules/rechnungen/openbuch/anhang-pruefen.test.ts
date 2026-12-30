@@ -37,6 +37,7 @@ describe("Anhänge prüfen", () => {
 
   it.each([
     ["excel.xlsx", mappe({ "xl/vbaProject.bin": new Uint8Array([1]) })],
+    ["excel4.xlsx", mappe({ "xl/macrosheets/sheet1.xml": strToU8("<macrosheet/>") })],
     ["basic.ods", opendocument("spreadsheet", { "Basic/Standard/Module1.xml": strToU8("<script:module/>") })],
     ["python.ods", opendocument("spreadsheet", { "Scripts/python/aufmass.py": strToU8("def start(): pass") })],
     ["abgeschnitten.ods", opendocument("spreadsheet").slice(0, 120)],

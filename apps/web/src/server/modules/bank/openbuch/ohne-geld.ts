@@ -1,4 +1,4 @@
-import { einbehaltTeile, formatEuro, inCents, ratenStand, type Rechtsform, TAX_TREATMENTS } from "@haben/core";
+import { bauabzugBetrag, einbehaltTeile, formatEuro, inCents, ratenStand, type Rechtsform, TAX_TREATMENTS } from "@haben/core";
 import { and, eq, inArray, isNull, notExists } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
@@ -209,7 +209,7 @@ export async function bauabzugVorschlag({ id, kind, offen }: OffenerBeleg): Prom
   const zahlungen = (await invoicePaymentList(id)).filter((z) => !z.reversed);
   const einbehalten = (z: InvoicePayment) => z.ohneBank === BAUABZUGSTEUER;
   const erfasst = zahlungen.filter(einbehalten).reduce((summe, z) => summe + z.amount, 0);
-  const betrag = Math.min(offen, Math.round(((rechnung!.gross - spaeter) * (schuldetKunde ? 1.19 : 1) * 15) / 100) - erfasst);
+  const betrag = Math.min(offen, bauabzugBetrag(rechnung!.gross - spaeter, schuldetKunde) - erfasst);
   if (betrag <= 0) return null;
   return { betrag, datum: zahlungen.findLast((z) => z.amount > 0 && !z.verrechnet && !einbehalten(z))?.date ?? null };
 }

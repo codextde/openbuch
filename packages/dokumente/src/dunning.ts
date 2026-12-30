@@ -11,6 +11,7 @@ import {
   type InvoiceDocumentType,
   type Zahlungslink,
   type Zinsabschnitt,
+  zinsenJePosten,
 } from "@haben/core";
 import { dunningLayoutData, dunningRate } from "./dunning-layout-data.ts";
 import { accountHolder, formatDate, formatIban } from "./format.ts";
@@ -70,13 +71,16 @@ export function dunningPdfData(doc: DunningDocument) {
   // Mit Pauschale ist amounts.fee nur der Teil der Mahngebühr, der die Pauschale übersteigt (§ 288 Abs. 5 Satz 3 BGB)
   if (amounts.fee) rows.push({ label: amounts.flatFee ? "Mahngebühr, soweit über der Pauschale" : "Mahngebühr", value: formatEuro(amounts.fee) });
   if (amounts.flatFee) rows.push({ label: "Verzugspauschale (§ 288 Abs. 5 BGB)", value: formatEuro(amounts.flatFee) });
-  const jeRate = raten && raten.length > 1 ? ", je Rate ab dem vereinbarten Termin" : "";
+  const jePosten = zinsenJePosten(raten);
   for (const { von, bis, satz, betrag } of amounts.zinsabschnitte ?? []) {
-    rows.push({ label: `Verzugszinsen ${dunningRate(satz)} p. a. vom ${formatDate(von)} bis ${formatDate(bis)}${jeRate}`, value: formatEuro(betrag) });
+    rows.push({
+      label: `Verzugszinsen ${dunningRate(satz)} p. a. vom ${formatDate(von)} bis ${formatDate(bis)}${jePosten ? `, ${jePosten}` : ""}`,
+      value: formatEuro(betrag),
+    });
   }
   if (amounts.interest && !amounts.zinsabschnitte) {
     rows.push({
-      label: `Verzugszinsen ${dunningRate(amounts.interestRate)} p. a. ${raten && raten.length > 1 ? "je Rate ab dem vereinbarten Termin" : `für ${amounts.interestDays} Tage`}`,
+      label: `Verzugszinsen ${dunningRate(amounts.interestRate)} p. a. ${jePosten ?? `für ${amounts.interestDays} Tage`}`,
       value: formatEuro(amounts.interest),
     });
   }

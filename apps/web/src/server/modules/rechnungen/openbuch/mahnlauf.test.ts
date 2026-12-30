@@ -252,6 +252,54 @@ describe.skipIf(!testDatabaseUrl)("Mahnlauf (Postgres)", () => {
     expect((await liste("2026-10-09")).angehalten).toEqual([expect.objectContaining({ grund: expect.stringMatching(/Basiszinssatz/) })]);
   });
 
+  describe("mit Sicherheitseinbehalt", () => {
+    const EINBEHALT = { extras: { retentionPercent: 500, retentionDue: "2026-10-20" } };
+    const bar = (invoiceId: string, date: string, amount: number) => bank.createCashInvoiceEntry(actor, { invoiceId, date, amount }, date);
+
+    it("mahnt ihn erst nach seinem Tag und verzinst ihn vorher nicht", async () => {
+      await stamm.speichereFirmenMahnplan(actor, ALLE_STUFEN);
+      await rechnung(await kontakt("Nordwerk GmbH"), 100_000, undefined, EINBEHALT);
+      expect((await liste("2026-09-22")).bereit).toEqual([expect.objectContaining({ level: 1, open: 113_050, total: 113_050 })]);
+      await freigeben("2026-09-22");
+      expect(gesendet.at(-1)!.text).toContain("1.130,50");
+      expect(gesendet.at(-1)!.text).not.toContain("1.190,00");
+      // Wie ohne Einbehalt, nur auf den fälligen Teil: 7 Tage zu 10,52 %
+      expect((await liste("2026-10-09")).bereit).toEqual([expect.objectContaining({ level: 2, open: 113_050, interest: 228, total: 117_278 })]);
+      await freigeben("2026-10-09");
+
+      // Seit dem 20.10. fehlt auch er: 24 Tage auf 1.130,50 € seit Ablauf der ersten Frist, 6 Tage auf 59,50 €
+      const [dritte] = (await liste("2026-10-26")).bereit;
+      expect(dritte).toMatchObject({ level: 3, open: 119_000, interest: 782 + 10 });
+      await freigeben("2026-10-26");
+      expect((await mahnungen()).at(-1)).toMatchObject({ level: 3, open: 119_000, interest: 792, interest_days: 24, total: dritte!.total });
+      expect((await sql`select intro from dunnings where level = 3`)[0]!.intro).not.toMatch(/Rate/);
+    });
+
+    it("fordert allein den Einbehalt von vorn, ohne Zinsen aus der Zeit davor", async () => {
+      await stamm.speichereFirmenMahnplan(actor, ALLE_STUFEN);
+      const { id } = await rechnung(await kontakt("Nordwerk GmbH"), 100_000, undefined, EINBEHALT);
+      await freigeben("2026-09-22");
+      await bar(id, "2026-10-05", 113_050);
+      expect((await liste("2026-10-26")).bereit).toEqual([]);
+      expect((await liste("2026-10-27")).bereit).toEqual([
+        expect.objectContaining({ level: 1, open: 5_950, total: 5_950, dueDate: "2026-10-20", interest: 0, flatFee: 0 }),
+      ]);
+    });
+
+    it("fragt bei genau 15 % nach der Bauabzugsteuer, statt von selbst zu mahnen", async () => {
+      await stamm.speichereFirmenMahnplan(actor, plan({ "1": stufe({ modus: "automatisch" }) }));
+      const { id } = await rechnung(await kontakt("Nordwerk GmbH"), 100_000, undefined, EINBEHALT);
+      // 85 % von 1.130,50 €
+      await bar(id, "2026-09-14", 96_092);
+      const bereit = async () => (await liste("2026-09-22")).bereit;
+      expect(await bereit()).toEqual([
+        expect.objectContaining({ open: 16_958, automatisch: false, pruefen: true, hinweise: [{ text: expect.stringContaining("Bauabzugsteuer") }] }),
+      ]);
+      await bar(id, "2026-09-15", 1_00);
+      expect(await bereit()).toEqual([expect.objectContaining({ open: 16_858, automatisch: true, hinweise: [] })]);
+    });
+  });
+
   it("der eigene Plan eines Kunden geht dem der Firma vor, auch wenn er nichts mahnt", async () => {
     await stamm.speichereFirmenMahnplan(actor, ALLE_STUFEN);
     const [ruhig, streng] = [await kontakt("Ruhig GmbH"), await kontakt("Streng GmbH", { email: "streng@example.com" })];

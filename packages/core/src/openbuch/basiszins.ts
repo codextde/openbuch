@@ -3,6 +3,7 @@ import { type CustomerType, DEFAULT_INTEREST_MARKUP, type DunningAmounts, dunnin
 import { addDays } from "../holidays.ts";
 import type { BasisPoints } from "../money.ts";
 import { datumDeutsch } from "../period.ts";
+import { verzugsposten } from "./verzugsposten.ts";
 
 /*
  * Verzugszinsen über mehrere Halbjahre: Der Basiszinssatz ändert sich zum 1. Januar und 1. Juli (§ 247 Abs. 1 Satz 2 BGB), jeder
@@ -84,7 +85,7 @@ type Eingabe = Omit<Parameters<typeof dunningAmounts>[0], "interestRate">;
 export function mahnbetraegeMitSaetzen(eingabe: Eingabe, saetze: readonly Zinssatz[]): DunningAmounts & { zinsabschnitte?: Zinsabschnitt[] } {
   const betraege = dunningAmounts({ ...eingabe, interestRate: saetze.at(-1)?.satz ?? null });
   if (saetze.length < 2) return betraege;
-  const posten = eingabe.raten?.map(({ vereinbart, open }) => ({ seit: vereinbart, open })) ?? [{ seit: eingabe.dueDate, open: eingabe.open }];
+  const posten = verzugsposten(eingabe);
   const spaeter = (a: string, b: string) => (a > b ? a : b);
   const beginn = addDays(posten[0]?.seit ?? eingabe.dueDate, 1);
   const zinsabschnitte = saetze.map(({ ab, satz }, i) => {
