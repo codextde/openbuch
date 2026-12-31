@@ -108,6 +108,42 @@ describe("Ordner über WebDAV", () => {
     expect(new TextDecoder().decode(server.dateien.get("/dav/Belege/Übernommen/Müller & Söhne 50%.pdf")!)).toBe("früher");
   });
 
+  it("lässt sich von einem überlangen Pfad nicht aufhalten", async () => {
+    const eintrag = (href: string) =>
+      `<d:response><d:href>${href}</d:href><d:propstat><d:prop><d:resourcetype/><d:getcontentlength>4</d:getcontentlength></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>`;
+    const antwort = () =>
+      new Response(`<d:multistatus xmlns:d="DAV:">${eintrag(`/dav/Belege/${"/".repeat(400_000)}x.pdf`)}${eintrag("/dav/Belege/a.pdf")}</d:multistatus>`, {
+        status: 207,
+      });
+    const server = { ...dav([]), antwort };
+    const anfang = performance.now();
+    expect((await quelle(server).liste()).map((d) => d.name)).toEqual(["a.pdf"]);
+    expect(performance.now() - anfang).toBeLessThan(10_000);
+  });
+
+  it("hält eine Datei für frisch, bis die Uhr des Servers eine Minute weiter ist", async () => {
+    const jetzt = Date.now();
+    const frisch = async (geaendert: Date | null, kopf: Record<string, string> = {}) => {
+      const server = { ...dav([["/dav/Belege/a.pdf", text("halb")]]), geaendert };
+      const holen = testDav(server);
+      const q = webdavQuelle(
+        { adresse: "https://cloud.example/dav/Belege/", benutzer: "erika", passwort: "app-passwort", ziel: "Übernommen" },
+        async (url, init) => {
+          const antwort = await holen(url, init);
+          return new Response(antwort.body, { status: antwort.status, headers: kopf });
+        },
+      );
+      return (await q.liste())[0]!.frisch;
+    };
+    expect(await frisch(new Date(jetzt - 5000))).toBe(true);
+    expect(await frisch(new Date(jetzt - 120_000))).toBe(false);
+    expect(await frisch(null)).toBe(true);
+    // Der Server geht eine Stunde vor
+    const vor = (ms: number) => new Date(jetzt + 3_600_000 - ms);
+    expect(await frisch(vor(120_000), { date: vor(0).toUTCString() })).toBe(false);
+    expect(await frisch(vor(5000), { date: vor(0).toUTCString() })).toBe(true);
+  });
+
   it("nennt verständliche Gründe und folgt keiner fremden Adresse", async () => {
     await expect(quelle(dav([]), "falsch").liste()).rejects.toThrow("App-Passwort");
     const mit = (antwort: Response) => quelle({ ...dav([]), antwort: () => antwort });

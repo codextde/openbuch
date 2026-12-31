@@ -20,6 +20,9 @@ const JE_LAUF = 50;
 /** Abstand der Läufe in Minuten */
 const TAKT = { ordner: 2, webdav: 15 } as const;
 
+/** So lange muss eine frische Datei gleich bleiben, bis sie als fertig gilt, obwohl ihre Zeit es nicht sagt */
+const UNVERAENDERT_MS = 60_000;
+
 type Datei = typeof belegordnerDateien.$inferSelect;
 type Ergebnis = Pick<Datei, "ergebnis" | "grund" | "documentId"> & { sha256: string | null };
 export interface OrdnerLauf {
@@ -28,6 +31,19 @@ export interface OrdnerLauf {
   abgelehnt: number;
   /** Gerade erst angekommen; sie kommen mit dem nächsten Lauf */
   warten: number;
+}
+
+/** Je Ordner, seit wann eine frische Datei so aussieht; nach einem Neustart beginnt das Warten neu */
+const gesehen = new Map<string, Map<string, number>>();
+
+/** Ohne die, die womöglich noch geschrieben werden. Eine Datei mit fehlender oder künftiger Zeit bliebe sonst für immer liegen */
+function fertige(ordnerId: string, dateien: OrdnerDatei[]): OrdnerDatei[] {
+  const jetzt = Date.now();
+  const bisher = gesehen.get(ordnerId);
+  const schluessel = (d: OrdnerDatei) => `${d.name}/${d.kennzeichen}`;
+  const frische = new Map(dateien.filter((d) => d.frisch).map((d) => [schluessel(d), bisher?.get(schluessel(d)) ?? jetzt]));
+  gesehen.set(ordnerId, frische);
+  return dateien.filter((d) => !d.frisch || jetzt - frische.get(schluessel(d))! >= UNVERAENDERT_MS);
 }
 
 async function bekannt(ordnerId: string, { name, kennzeichen }: OrdnerDatei): Promise<Datei | undefined> {
@@ -64,18 +80,30 @@ async function datei(ordner: Belegordner, quelle: Quelle, d: OrdnerDatei, lauf: 
   const frueher = await bekannt(ordner.id, d);
   // Abgelehnt und unverändert: Sie bleibt liegen, bis jemand sie ersetzt oder wegräumt
   if (frueher?.ergebnis === "abgelehnt") return;
-  if (!frueher) {
+  // Ihr Beleg ist gelöscht und jemand hat sie aus dem Unterordner zurückgelegt: Dann soll sie noch einmal kommen
+  const zurueckgelegt = frueher?.abgelegt === true && frueher.documentId === null;
+  if (!frueher || zurueckgelegt) {
     const ergebnis = await uebernehmen(ordner, quelle, d);
     await withActor(ORDNER_ACTOR, (tx) =>
       tx
         .insert(belegordnerDateien)
         .values({ ordnerId: ordner.id, name: d.name, kennzeichen: d.kennzeichen, ...ergebnis })
-        .onConflictDoNothing(),
+        .onConflictDoUpdate({
+          target: [belegordnerDateien.ordnerId, belegordnerDateien.name, belegordnerDateien.kennzeichen],
+          set: { ...ergebnis, abgelegt: false, am: sql`now()` },
+        }),
     );
     lauf[ergebnis.ergebnis === "uebernommen" ? "neu" : ergebnis.ergebnis]++;
     if (ergebnis.ergebnis === "abgelehnt") return;
   }
   await quelle.ablegen(d.name);
+  const z = belegordnerDateien;
+  await withActor(ORDNER_ACTOR, (tx) =>
+    tx
+      .update(z)
+      .set({ abgelegt: true })
+      .where(and(eq(z.ordnerId, ordner.id), eq(z.name, d.name), eq(z.kennzeichen, d.kennzeichen))),
+  );
 }
 
 /** Ein Fehler an einer Datei hält die übrigen nicht auf; der erste steht danach am Ordner */
@@ -84,7 +112,7 @@ async function durchgehen(ordner: Belegordner): Promise<{ lauf: OrdnerLauf; fehl
   const fehler: string[] = [];
   const quelle = quelleVon(ordner);
   const dateien = await quelle.liste();
-  const bereit = dateien.filter((d) => !d.frisch);
+  const bereit = fertige(ordner.id, dateien);
   lauf.warten = dateien.length - bereit.length;
   // let: zählt nur, was dieser Lauf wirklich anfasst; liegen gebliebene halten neue nicht auf
   let angefasst = 0;

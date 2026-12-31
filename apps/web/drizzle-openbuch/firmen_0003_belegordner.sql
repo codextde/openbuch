@@ -32,6 +32,8 @@ CREATE TABLE openbuch_belegordner_dateien (
   ergebnis text NOT NULL CHECK (ergebnis IN ('uebernommen', 'doppelt', 'abgelehnt')),
   grund text NOT NULL DEFAULT '',
   document_id uuid REFERENCES documents (id) ON DELETE SET NULL,
+  -- Liegt im Unterordner; ist sie wieder da, hat sie jemand zurückgelegt
+  abgelegt boolean NOT NULL DEFAULT false,
   am timestamptz NOT NULL DEFAULT now(),
   UNIQUE (ordner_id, name, kennzeichen)
 );

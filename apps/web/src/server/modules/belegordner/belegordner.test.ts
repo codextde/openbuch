@@ -1,8 +1,8 @@
-import { mkdir, mkdtemp, readdir, realpath, rm, utimes, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, realpath, rename, rm, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type postgres from "postgres";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 import { testDav, type TestDav } from "./test-webdav.ts";
 
@@ -80,6 +80,46 @@ describe.skipIf(!testDatabaseUrl)("Belegordner (Postgres)", { timeout: 60_000 },
     expect(await m.ordnerAbrufen(id)).toEqual({ neu: 0, doppelt: 0, abgelehnt: 0, warten: 0 });
     expect(await belege()).toHaveLength(1);
     expect(await readdir(join(wurzel, "scan"))).toEqual(["Übernommen"]);
+  });
+
+  it("nimmt eine zurückgelegte Datei noch einmal, wenn ihr Beleg gelöscht ist", async () => {
+    const { id } = await lokal();
+    const zurueck = () => rename(join(wurzel, "scan", "Übernommen", "a.png"), join(wurzel, "scan", "a.png"));
+    await legen("a.png", bild(1));
+    await m.ordnerAbrufen(id);
+    // Solange der Beleg da ist, kommt sie nur wieder weg
+    await zurueck();
+    expect(await m.ordnerAbrufen(id)).toEqual({ neu: 0, doppelt: 0, abgelehnt: 0, warten: 0 });
+    await sql`delete from documents`;
+    for (const _ of [1, 2]) {
+      await zurueck();
+      expect(await m.ordnerAbrufen(id)).toEqual({ neu: 1, doppelt: 0, abgelehnt: 0, warten: 0 });
+      expect(await belege()).toHaveLength(1);
+      await sql`delete from documents`;
+    }
+    expect(await readdir(join(wurzel, "scan"))).toEqual(["Übernommen"]);
+  });
+
+  it("wartet über WebDAV, bis eine Datei fertig hochgeladen ist, auch wenn der Server keine Zeit nennt", async () => {
+    const datei = "/dav/Belege/r.png";
+    const dav: TestDav = { benutzer: "erika", passwort: "app-passwort", geaendert: null, dateien: new Map([["/dav/Belege/", null]]) };
+    m.setDavAbruf(testDav(dav));
+    const eingabe = { art: "webdav" as const, name: "Nextcloud", adresse: "https://cloud.example/dav/Belege", benutzer: "erika", passwort: "app-passwort" };
+    const { id } = await m.ordnerSpeichern(ACTOR, eingabe);
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() });
+    try {
+      const spaeter = async (inhalt: Uint8Array) => {
+        dav.dateien.set(datei, inhalt);
+        vi.setSystemTime(Date.now() + 120_000);
+        return m.ordnerAbrufen(id);
+      };
+      expect(await spaeter(bild(4).slice(0, 40))).toMatchObject({ neu: 0, warten: 1 });
+      expect(await spaeter(bild(4))).toMatchObject({ neu: 0, warten: 1 });
+      expect(await spaeter(bild(4))).toMatchObject({ neu: 1, warten: 0 });
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(await sql`select size::int from documents`).toEqual([{ size: bild(4).length }]);
   });
 
   it("holt über WebDAV, hält das Passwort zurück und schickt es keinem anderen Server", async () => {

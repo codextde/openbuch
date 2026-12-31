@@ -45,6 +45,8 @@ export const belegordnerDateien = pgTable(
     ergebnis: text("ergebnis", { enum: DATEI_ERGEBNISSE }).notNull(),
     grund: text("grund").notNull().default(""),
     documentId: uuid("document_id").references(() => documents.id, { onDelete: "set null" }),
+    /** Liegt im Unterordner; ist sie wieder da, hat sie jemand zurückgelegt */
+    abgelegt: boolean("abgelegt").notNull().default(false),
     am: zeit("am").notNull().defaultNow(),
   },
   (t) => [

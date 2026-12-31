@@ -9,6 +9,8 @@ import { namensfolge, OrdnerError, type OrdnerDatei, type Quelle, uebersprungen 
  */
 
 const FRIST_MS = 60_000;
+/** So lange nach der letzten Änderung wartet OpenBuch: Übers Netz kommt eine große Datei stückweise an */
+const RUHE_MS = 60_000;
 const MAX_LISTE = 16 * 1024 * 1024;
 const PROPFIND =
   '<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/><d:getcontentlength/><d:getlastmodified/><d:getetag/></d:prop></d:propfind>';
@@ -38,8 +40,12 @@ const alsListe = (wert: unknown): Record<string, unknown>[] =>
   (Array.isArray(wert) ? wert : wert === undefined || wert === "" ? [] : [wert]) as Record<string, unknown>[];
 const alsText = (wert: unknown): string => (typeof wert === "string" ? entschluesseln(wert).trim() : "");
 
+/** Länger ist kein Pfad; über einem beliebig langen liefe der Ausdruck unten Minuten */
+const MAX_PFAD = 4096;
+
 /** Letzter Teil des Pfads, entschlüsselt; null bei Ordnernamen, die keine Datei dieses Ordners sein können */
 function nameAus(href: string): string | null {
+  if (href.length > MAX_PFAD) return null;
   try {
     const name = decodeURIComponent(href.split(/[?#]/)[0]!.replace(/\/+$/, "").split("/").at(-1)!);
     return name === "" || name === "." || name === ".." || /[/\\\p{Cc}]/u.test(name) ? null : name;
@@ -48,7 +54,8 @@ function nameAus(href: string): string | null {
   }
 }
 
-function eintraege(xml: string): OrdnerDatei[] {
+/** `serverzeit` ist die Uhr des Servers, damit eine falsch gehende nichts ändert */
+function eintraege(xml: string, serverzeit: number): OrdnerDatei[] {
   if (/<!DOCTYPE/i.test(xml)) throw new OrdnerError("Die Antwort des WebDAV-Servers ist nicht lesbar.");
   const antwort = parser.parse(xml) as { multistatus?: { response?: unknown } | string };
   if (antwort.multistatus === undefined) throw new OrdnerError("Unter dieser Adresse antwortet kein WebDAV-Ordner.");
@@ -61,7 +68,9 @@ function eintraege(xml: string): OrdnerDatei[] {
     if (!name || !gut || ordner || uebersprungen(name)) return [];
     const groesse = Number(alsText(prop.getcontentlength)) || 0;
     const kennzeichen = [groesse, alsText(prop.getetag) || alsText(prop.getlastmodified)].join("-").slice(0, 300);
-    return [{ name, groesse, kennzeichen, frisch: false }];
+    // Ohne lesbare Zeit gilt sie als frisch, bis sie unverändert bleibt (lauf.ts)
+    const geaendert = Date.parse(alsText(prop.getlastmodified));
+    return [{ name, groesse, kennzeichen, frisch: !(serverzeit - geaendert >= RUHE_MS) }];
   });
 }
 
@@ -112,7 +121,8 @@ export function webdavQuelle({ adresse, benutzer, passwort, ziel }: DavZugang, h
     async liste() {
       const response = await anfrage("PROPFIND", adresse, { headers: { depth: "1", "content-type": "application/xml; charset=utf-8" }, body: PROPFIND });
       if (response.status !== 207) throw new OrdnerError("Unter dieser Adresse antwortet kein WebDAV-Ordner.");
-      const dateien = eintraege(new TextDecoder().decode(await begrenzt(response, MAX_LISTE)));
+      const serverzeit = Date.parse(response.headers.get("date") ?? "") || Date.now();
+      const dateien = eintraege(new TextDecoder().decode(await begrenzt(response, MAX_LISTE)), serverzeit);
       return dateien.sort((a, b) => a.name.localeCompare(b.name, "de"));
     },
     async lesen(name) {

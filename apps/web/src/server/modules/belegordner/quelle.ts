@@ -9,7 +9,7 @@ export interface OrdnerDatei {
   groesse: number;
   /** Größe und Zeit oder ETag; ändert sich mit dem Inhalt */
   kennzeichen: string;
-  /** Gerade erst angekommen, wird womöglich noch geschrieben */
+  /** Gerade erst angekommen, wird womöglich noch geschrieben; bleibt sie bis zu einem späteren Lauf gleich, ist sie fertig (lauf.ts) */
   frisch: boolean;
 }
 

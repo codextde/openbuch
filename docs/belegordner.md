@@ -14,9 +14,9 @@ Du richtest Ordner unter **Einstellungen › Erweiterungen** ein, bei **Ordner a
 ## Was mit den Dateien passiert
 
 - OpenBuch sieht alle zwei Minuten in einen Ordner auf dem Server und alle 15 Minuten in einen über WebDAV. **Jetzt nachsehen** geht sofort.
-- Eine Datei, die gerade noch geschrieben wird, wartet auf den nächsten Lauf.
+- Eine Datei, die gerade noch geschrieben wird, wartet auf den nächsten Lauf: auf dem Server bis zehn Sekunden nach der letzten Änderung, über WebDAV eine Minute. Nennt der Server keine Zeit, kommt sie, sobald sie sich zwischen zwei Läufen nicht ändert.
 - Übernommene Dateien verschiebt OpenBuch in den Unterordner **Übernommen**; den Namen kannst du ändern. Gelöscht wird nichts.
-- Liegt derselbe Inhalt schon als Beleg vor, legt OpenBuch keinen zweiten an, auch wenn die Datei anders heißt.
+- Liegt derselbe Inhalt schon als Beleg vor, legt OpenBuch keinen zweiten an, auch wenn die Datei anders heißt. Hast du einen Beleg gelöscht und legst seine Datei zurück in den Ordner, kommt sie noch einmal.
 - Abgelehnte Dateien, etwa mit falscher Dateiart, bleiben im Ordner liegen. Der Grund steht in der Liste. Ersetzt du die Datei, versucht OpenBuch es wieder.
 - Unterordner, versteckte Dateien und halbfertige Kopien lässt OpenBuch aus.
 
