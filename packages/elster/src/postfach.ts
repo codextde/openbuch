@@ -38,6 +38,9 @@ export const POSTFACH_DATENARTEN = [
   "DivaSonstigerVA",
 ] as const;
 
+/** Bestätigungs- und Monatslisten der ELStAM; nur auf eigene Anfrage, weil das Postfach auch sieht, wer keine Löhne sehen darf */
+export const ELSTAM_LISTE = "AenderungslisteDUe";
+
 export interface PostfachAnhang {
   dateibezeichnung: string;
   dateityp: string;
@@ -86,14 +89,10 @@ function datenabholungXml(datenArt: "PostfachAnfrage" | "PostfachBestaetigung", 
   );
 }
 
-export function buildPostfachAnfrageXml(input: PostfachXmlInput): string {
+export function buildPostfachAnfrageXml(input: PostfachXmlInput, datenarten: readonly string[] = POSTFACH_DATENARTEN): string {
   return datenabholungXml(
     "PostfachAnfrage",
-    [
-      `<PostfachAnfrage einschraenkung="alle" max="1000">`,
-      ...POSTFACH_DATENARTEN.map((name) => `<DatenartBereitstellung name="${name}"/>`),
-      `</PostfachAnfrage>`,
-    ],
+    [`<PostfachAnfrage einschraenkung="alle" max="1000">`, ...datenarten.map((name) => `<DatenartBereitstellung name="${name}"/>`), `</PostfachAnfrage>`],
     input,
   );
 }
@@ -149,14 +148,21 @@ export function parsePostfachAntwort(serverResponseXml: string): PostfachBereits
         bescheiddatum: meta("bescheiddatum"),
         unterfallart: geliefert("unterfallart"),
         aenderungsdokument: geliefert("aenderungsdokument"),
-        anhaenge: findDeep(bs, "Anhang")
-          .map((a) => ({
+        anhaenge: [
+          ...findDeep(bs, "Anhang").map((a) => ({
             dateibezeichnung: text(a.Dateibezeichnung),
             dateityp: text(a.Dateityp),
             referenzId: text(a.DateiReferenzId),
             groesse: int(a.DateiGroesse),
-          }))
-          .filter((a) => a.referenzId !== ""),
+          })),
+          // Listen der ELStAM kommen nicht als Anhang, sondern als Datenpaket (SSb ElsterDatenabholung V32, Kap. 6.2.2.2)
+          ...(datenart === ELSTAM_LISTE ? findDeep(bs, "Datenpaket") : []).map((d) => ({
+            dateibezeichnung: "Änderungsliste",
+            dateityp: "text/xml",
+            referenzId: text(d.ReferenzId),
+            groesse: int(d.Groesse),
+          })),
+        ].filter((a) => a.referenzId !== ""),
       });
     }
   }

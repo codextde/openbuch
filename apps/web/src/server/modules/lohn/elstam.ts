@@ -10,12 +10,12 @@ import {
   SteuernummerError,
   toElsterSteuernummer,
 } from "@haben/core";
-import { buildElstamXml, type ElstamAuftrag, type ElstamListe, elstamSimulation, parseAenderungsliste } from "@haben/elster";
+import { buildElstamXml, type ElstamAuftrag, type ElstamKopf, type ElstamListe, elstamSimulation, parseAenderungsliste } from "@haben/elster";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
-import { elstamVorgaenge, type ElstamWerte } from "../../db/openbuch/lohn-steuer.ts";
+import { type ElstamAngaben, elstamErgebnisse, elstamListen, elstamVorgaenge, type ElstamWerte } from "../../db/openbuch/lohn-steuer.ts";
 import type { LohnWerte } from "../../db/openbuch/lohn.ts";
 import { PRODUKT_VERSION } from "../elster/index.ts";
 import { getEmployee, listEmployees, LohnError } from "./employees.ts";
@@ -25,9 +25,9 @@ import { lohnsteuerFirma } from "./lohnbetrieb.ts";
 import { entwuerfeNeuRechnen } from "./payroll.ts";
 
 /*
- * Elektronische Lohnsteuerabzugsmerkmale (§ 39e EStG, docs/lohn-elstam.md). Angemeldet, abgerufen und abgemeldet wird in Mein
- * ELSTER; OpenBuch zeigt, was dort einzutragen ist, hält fest, was wann geschah, und übernimmt die abgerufenen Merkmale ab ihrem
- * Beginn in die Lohndaten. Der Testlauf baut die amtliche Nachricht und schickt sie nur an die Simulation.
+ * Elektronische Lohnsteuerabzugsmerkmale (§ 39e EStG, docs/lohn-elstam.md). Angemeldet, abgerufen und abgemeldet wird über ERiC
+ * (elstam-eric.ts) oder in Mein ELSTER: Dann zeigt OpenBuch, was dort einzutragen ist. Hier steht, was wann geschah, und die
+ * abgerufenen Merkmale gehen ab ihrem Beginn in die Lohndaten. Der Testlauf schickt die amtliche Nachricht nur an die Simulation.
  */
 
 const cents = (label: string) =>
@@ -100,7 +100,7 @@ function status(e: Employee, vorgaenge: readonly Vorgang[], heute: string): Elst
   return e.steuerId ? "offen" : "ohne-id";
 }
 
-const vorgaengeVon = (q: Db | Tx) => q.select().from(elstamVorgaenge).orderBy(asc(elstamVorgaenge.datum), asc(elstamVorgaenge.createdAt));
+export const vorgaengeVon = (q: Db | Tx) => q.select().from(elstamVorgaenge).orderBy(asc(elstamVorgaenge.datum), asc(elstamVorgaenge.createdAt));
 
 /**
  * Sechs Wochen nach dem Referenzdatum: Meldet sich der Hauptarbeitgeber später an, gelten die Merkmale erst ab dem Tag der Anmeldung
@@ -123,7 +123,7 @@ export async function elstamUebersicht(heute: string) {
       eintritt: e.eintritt,
       austritt: e.austritt,
       privat: e.krankenversicherung === "privat",
-      werte: werteVon(e),
+      werte: elstamWerteVon(e),
       status: status(e, eigene, heute),
       frist: anmeldefrist(e.eintritt),
       verlauf: eigene.toReversed(),
@@ -134,7 +134,7 @@ export async function elstamUebersicht(heute: string) {
 }
 export type ElstamPersonStand = Awaited<ReturnType<typeof elstamUebersicht>>["personen"][number];
 
-const werteVon = (e: Employee): ElstamWerte => ({
+export const elstamWerteVon = (e: Employee): ElstamWerte => ({
   steuerklasse: e.steuerklasse,
   faktor: e.faktor,
   kinderfreibetraege: e.kinderfreibetraege,
@@ -146,6 +146,43 @@ const werteVon = (e: Employee): ElstamWerte => ({
   ...(e.krankenversicherung === "privat" ? { pkvBasisbeitrag: e.pkvBasisbeitrag, pkvBeitragKv: e.pkvBeitragKv, pkvBeitragPv: e.pkvBeitragPv } : {}),
 });
 
+type Meldung = { gueltigAb: string } & ({ art: "anmeldung"; hauptarbeitgeber: boolean; freibetrag: number } | { art: "abmeldung" });
+
+/** Passt die An- oder Abmeldung zum Stand der Person? Von Hand vermerkt oder vor dem Senden über ERiC */
+export function pruefeMeldung(e: { steuerId: string; eintritt: string }, vorgaenge: readonly Vorgang[], m: Meldung): void {
+  const bisher = vorgaenge.findLast((x) => x.art === "anmeldung" || x.art === "abmeldung");
+  if (m.art === "anmeldung") {
+    if (!e.steuerId) throw new LohnError("Ohne Steuer-ID lässt sich niemand anmelden. Trag sie zuerst in den Stammdaten ein.");
+    if (bisher?.art === "anmeldung") throw new LohnError("Die Person ist schon angemeldet. Trag zuerst die Abmeldung ein.");
+    if (m.gueltigAb < e.eintritt) throw new LohnError("Das Referenzdatum liegt vor dem Eintritt.");
+    if (m.freibetrag > 0 && m.hauptarbeitgeber) throw new LohnError("Einen Freibetrag ruft nur der Nebenarbeitgeber ab.");
+    return;
+  }
+  if (bisher?.art !== "anmeldung") throw new LohnError("Die Person ist nicht angemeldet.");
+  if (m.gueltigAb < bisher.gueltigAb) throw new LohnError("Die Abmeldung liegt vor dem Referenzdatum der Anmeldung.");
+}
+
+export const meldungAngaben = (m: Meldung): ElstamAngaben =>
+  m.art === "anmeldung" ? { hauptarbeitgeber: m.hauptarbeitgeber, ...(m.freibetrag > 0 ? { freibetrag: m.freibetrag } : {}) } : {};
+
+/** Trägt abgerufene Merkmale ab einem Monat (JJJJ-MM) ein und rechnet Entwürfe ab dann neu */
+export async function merkmaleEintragen(
+  tx: Tx,
+  e: typeof schema.employees.$inferSelect,
+  { datum, ab: monat, werte, liste }: { datum: string; ab: string; werte: ElstamWerte; liste?: string },
+): Promise<void> {
+  const ab = `${monat}-01`;
+  await tx.insert(elstamVorgaenge).values({ employeeId: e.id, art: "abruf", datum, gueltigAb: ab, angaben: { werte, ...(liste ? { liste } : {}) } });
+  // Mit abgerufenen Merkmalen braucht es kein Ersatzverfahren mehr (§ 39c Abs. 1 EStG)
+  const heutige = await speichereLohndaten(tx, e, { ...werte, ohneSteuerId: "" } as Partial<LohnWerte>, ab, { absolut: true });
+  const { steuerklasse, faktor, kinderfreibetraege, konfession, pkvBasisbeitrag } = heutige;
+  await tx
+    .update(schema.employees)
+    .set({ steuerklasse, faktor, kinderfreibetraege, konfession, pkvBasisbeitrag, updatedAt: new Date() })
+    .where(eq(schema.employees.id, e.id));
+  await entwuerfeNeuRechnen(tx, e.id, ab);
+}
+
 /** Hält eine An- oder Abmeldung oder einen Abruf fest; die abgerufenen Merkmale gelten ab ihrem Monat in den Lohndaten */
 export async function elstamEintragen(actor: string, input: z.input<typeof elstamVorgangSchema>, heute: string): Promise<void> {
   const v = elstamVorgangSchema.parse(input);
@@ -153,32 +190,16 @@ export async function elstamEintragen(actor: string, input: z.input<typeof elsta
   await withActor(actor, async (tx) => {
     const [e] = await tx.select().from(schema.employees).where(eq(schema.employees.id, v.employeeId)).for("update");
     if (!e) throw new LohnError("Den Mitarbeiter gibt es nicht.");
-    const bisher = (await vorgaengeVon(tx)).filter((x) => x.employeeId === e.id && (x.art === "anmeldung" || x.art === "abmeldung")).at(-1);
-    if (v.art === "anmeldung") {
-      if (!e.steuerId) throw new LohnError("Ohne Steuer-ID lässt sich niemand anmelden. Trag sie zuerst in den Stammdaten ein.");
-      if (bisher?.art === "anmeldung") throw new LohnError("Die Person ist schon angemeldet. Trag zuerst die Abmeldung ein.");
-      if (v.gueltigAb < e.eintritt) throw new LohnError("Das Referenzdatum liegt vor dem Eintritt.");
-      if (v.freibetrag > 0 && v.hauptarbeitgeber) throw new LohnError("Einen Freibetrag ruft nur der Nebenarbeitgeber ab.");
-      const angaben = { hauptarbeitgeber: v.hauptarbeitgeber, ...(v.freibetrag > 0 ? { freibetrag: v.freibetrag } : {}) };
-      await tx.insert(elstamVorgaenge).values({ employeeId: e.id, art: v.art, datum: v.datum, gueltigAb: v.gueltigAb, angaben });
+    if (v.art === "abruf") {
+      await merkmaleEintragen(tx, e, { datum: v.datum, ab: v.gueltigAb, werte: v.werte as ElstamWerte });
       return;
     }
-    if (v.art === "abmeldung") {
-      if (bisher?.art !== "anmeldung") throw new LohnError("Die Person ist nicht angemeldet.");
-      if (v.gueltigAb < bisher.gueltigAb) throw new LohnError("Die Abmeldung liegt vor dem Referenzdatum der Anmeldung.");
-      await tx.insert(elstamVorgaenge).values({ employeeId: e.id, art: v.art, datum: v.datum, gueltigAb: v.gueltigAb, angaben: {} });
-      return;
-    }
-    const ab = `${v.gueltigAb}-01`;
-    await tx.insert(elstamVorgaenge).values({ employeeId: e.id, art: v.art, datum: v.datum, gueltigAb: ab, angaben: { werte: v.werte } });
-    // Mit abgerufenen Merkmalen braucht es kein Ersatzverfahren mehr (§ 39c Abs. 1 EStG)
-    const heutige = await speichereLohndaten(tx, e, { ...v.werte, ohneSteuerId: "" } as Partial<LohnWerte>, ab, { absolut: true });
-    const { steuerklasse, faktor, kinderfreibetraege, konfession, pkvBasisbeitrag } = heutige;
-    await tx
-      .update(schema.employees)
-      .set({ steuerklasse, faktor, kinderfreibetraege, konfession, pkvBasisbeitrag, updatedAt: new Date() })
-      .where(eq(schema.employees.id, e.id));
-    await entwuerfeNeuRechnen(tx, e.id, ab);
+    pruefeMeldung(
+      e,
+      (await vorgaengeVon(tx)).filter((x) => x.employeeId === e.id),
+      v,
+    );
+    await tx.insert(elstamVorgaenge).values({ employeeId: e.id, art: v.art, datum: v.datum, gueltigAb: v.gueltigAb, angaben: meldungAngaben(v) });
   });
 }
 
@@ -203,23 +224,28 @@ export async function elstamVorgangLoeschen(actor: string, id: string): Promise<
 /** Baut die amtliche Nachricht mit Testmerker und lässt die Simulation antworten; gespeichert und gesendet wird nichts */
 export async function elstamTestlauf(input: z.input<typeof elstamTestlaufSchema>): Promise<{ xml: string; liste: ElstamListe }> {
   const { employeeId, art, hauptarbeitgeber } = elstamTestlaufSchema.parse(input);
-  const [e, company, vorgaenge] = await Promise.all([getEmployee(employeeId), lohnsteuerFirma(), vorgaengeVon(db)]);
+  const [e, vorgaenge] = await Promise.all([getEmployee(employeeId), vorgaengeVon(db)]);
   if (!e) throw new LohnError("Den Mitarbeiter gibt es nicht.");
   if (!e.steuerId) throw new LohnError("Für die Nachricht fehlt die Steuer-ID.");
-  if (!company.bundesland) throw new LohnError("In den Firmendaten fehlt das Bundesland.");
   const anmeldung = vorgaenge.findLast((v) => v.employeeId === e.id && v.art === "anmeldung");
   const person = { idnr: e.steuerId, geburtsdatum: e.geburtsdatum, refDatum: anmeldung?.gueltigAb ?? e.eintritt };
   if (art === "abmeldung" && !e.austritt) throw new LohnError("Für die Abmeldung fehlt der letzte Tag der Beschäftigung.");
   const auftrag: ElstamAuftrag =
     art === "anmeldung" ? { ...person, art, beschaeftigungsbeginn: e.eintritt, hauptarbeitgeber } : { ...person, art, ende: e.austritt! };
+  const xml = buildElstamXml(await elstamKopf(), auftrag);
+  return { xml, liste: parseAenderungsliste(elstamSimulation(xml)) };
+}
+
+/** Absender der Nachrichten an die ELStAM: die Betriebsstätte, bei der die Lohnsteuer angemeldet wird */
+export async function elstamKopf(): Promise<ElstamKopf> {
+  const company = await lohnsteuerFirma();
+  if (!company.bundesland) throw new LohnError("In den Firmendaten fehlt das Bundesland.");
   try {
-    const kopf = {
+    return {
       steuernummer13: toElsterSteuernummer(company.steuernummer, company.bundesland),
       datenlieferant: `${company.name}, ${company.strasse}, ${company.plz} ${company.ort}`,
       produktVersion: PRODUKT_VERSION,
     };
-    const xml = buildElstamXml(kopf, auftrag);
-    return { xml, liste: parseAenderungsliste(elstamSimulation(xml)) };
   } catch (error) {
     if (error instanceof SteuernummerError) throw new LohnError(`Steuernummer: ${error.message}`);
     throw error;
@@ -242,8 +268,18 @@ export async function elstamPunkte(employees: readonly Employee[], year: number,
     .select({ id: elstamVorgaenge.id })
     .from(elstamVorgaenge)
     .where(and(isNull(elstamVorgaenge.employeeId), eq(elstamVorgaenge.gueltigAb, erster)));
+  const wartend = new Set(
+    (
+      await db
+        .select({ id: elstamErgebnisse.employeeId })
+        .from(elstamErgebnisse)
+        .innerJoin(elstamListen, eq(elstamListen.id, elstamErgebnisse.listeId))
+        .where(and(eq(elstamListen.test, false), isNull(elstamErgebnisse.erledigtAm)))
+    ).map((r) => r.id),
+  );
   return [
     ...(abgefragt ? [] : [{ employeeId: null, text: `Die geänderten Steuermerkmale (ELStAM) für ${monatsname(year, month)} sind noch nicht abgefragt.` }]),
     ...betroffen.filter((e) => e.steuerId && !angemeldet(e.id)).map((e) => ({ employeeId: e.id, text: "Die Anmeldung bei den ELStAM ist nicht vermerkt." })),
+    ...betroffen.filter((e) => wartend.has(e.id)).map((e) => ({ employeeId: e.id, text: "Abgeholte Steuermerkmale (ELStAM) sind noch nicht übernommen." })),
   ];
 }

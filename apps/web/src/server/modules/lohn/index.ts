@@ -159,6 +159,8 @@ export {
   elstamVorgangLoeschen,
   elstamVorgangSchema,
 } from "./elstam.ts";
+export { elstamAbgabe, elstamAbholen, elstamAbholenSchema, elstamSenden, elstamSendenSchema } from "./elstam-eric.ts";
+export { elstamEricStand, elstamUebernehmen } from "./elstam-listen.ts";
 export { type AusgleichPerson, ausgleichSchema, ausgleichUebersicht, saveAusgleich } from "./jahresausgleich.ts";
 export {
   aenderungenSchema,

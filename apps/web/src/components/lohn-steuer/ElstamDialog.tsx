@@ -1,4 +1,4 @@
-import { KONFESSIONEN, type Konfession, parseEuro } from "@haben/core";
+import { KONFESSIONEN, type Konfession } from "@haben/core";
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, type ReactNode, useState } from "react";
@@ -13,8 +13,9 @@ import { MonthPicker } from "../MonthPicker.tsx";
 import { NoticeBanner } from "../NoticeBanner.tsx";
 import { KopierWert } from "../sv-meldeportal/KopierWert.tsx";
 import { type ElstamDaten, type ElstamPerson, type MerkmalFeld, merkmaleLesen, merkmalTexte, steuerklasseText } from "./elstam.ts";
+import { type MeldungArt, MeldungFelder, useMeldung } from "./MeldungFelder.tsx";
 
-export type ElstamDialogArt = "anmeldung" | "abruf" | "abmeldung";
+export type ElstamDialogArt = MeldungArt | "abruf";
 
 const TITEL: Record<ElstamDialogArt, string> = {
   anmeldung: "anmelden",
@@ -85,108 +86,52 @@ function useEintragen(onClose: () => void) {
   return { busy, notice, senden };
 }
 
-function Anmeldung({ person, daten, onClose }: DialogProps) {
+function Meldung({ person, daten, onClose, art }: DialogProps & { art: MeldungArt }) {
   const { busy, notice, senden } = useEintragen(onClose);
   const [datum, setDatum] = useState(daten.heute);
-  const [refDatum, setRefDatum] = useState(person.eintritt);
-  const [haupt, setHaupt] = useState(person.werte.steuerklasse !== 6);
-  const [freibetrag, setFreibetrag] = useState("");
-  const betrag = freibetrag.trim() ? parseEuro(freibetrag) : 0;
+  const meldung = useMeldung(person, art);
   const pruefung = useSubmitCheck({
+    ...meldung.fehler,
     datum: datum ? (datum > daten.heute ? "Der Tag liegt in der Zukunft." : null) : "Wähle den Tag.",
-    refDatum: refDatum ? (refDatum < person.eintritt ? "Das Referenzdatum liegt vor dem Eintritt." : null) : "Wähle das Referenzdatum.",
-    freibetrag: !haupt && (betrag === null || betrag < 0) ? "Trag den Betrag ein, etwa 1.200,00." : null,
   });
+  const tag = meldung.gueltigAb ? formatDate(meldung.gueltigAb) : "wählen";
+  const anmeldung = art === "anmeldung";
   return (
     <Rahmen
-      titel={`${person.name} ${TITEL.anmeldung}`}
-      speichern="Anmeldung eintragen"
+      titel={`${person.name} ${TITEL[art]}`}
+      speichern={anmeldung ? "Anmeldung eintragen" : "Abmeldung eintragen"}
       busy={busy}
       notice={notice}
       form={pruefung.form}
       onClose={onClose}
       onSubmit={() => {
-        if (pruefung.check())
-          senden({ employeeId: person.id, art: "anmeldung", datum, gueltigAb: refDatum, hauptarbeitgeber: haupt, freibetrag: haupt ? 0 : (betrag ?? 0) });
+        if (pruefung.check()) senden({ employeeId: person.id, datum, ...meldung.daten });
       }}
     >
       <p className="small muted" style={{ margin: 0 }}>
-        Melde die Person in Mein ELSTER unter „ELStAM (Arbeitgeber)“ mit diesen Werten an. Trag danach hier ein, wann das war.
+        {anmeldung
+          ? "Melde die Person in Mein ELSTER unter „ELStAM (Arbeitgeber)“ mit diesen Werten an. Trag danach hier ein, wann das war."
+          : "Melde die Person in Mein ELSTER unter „ELStAM (Arbeitgeber)“ ab, sobald die letzte Abrechnung fertig ist. Sonst bekommt der nächste Arbeitgeber nur Steuerklasse VI."}
       </p>
       <Ausfuellhilfe
         werte={[
-          ["Steuernummer der Firma", daten.steuernummer || "fehlt in den Firmendaten"],
+          ...(anmeldung ? [["Steuernummer der Firma", daten.steuernummer || "fehlt in den Firmendaten"] satisfies [string, string]] : []),
           ["Steuer-ID", person.steuerId],
           ["Geburtsdatum", formatDate(person.geburtsdatum)],
-          ["Beginn der Beschäftigung", formatDate(person.eintritt)],
-          ["Referenzdatum", refDatum ? formatDate(refDatum) : "wählen"],
-          ["Arbeitgeber", haupt ? "Hauptarbeitgeber" : "Nebenarbeitgeber"],
+          ...(anmeldung
+            ? ([
+                ["Beginn der Beschäftigung", formatDate(person.eintritt)],
+                ["Referenzdatum", tag],
+                ["Arbeitgeber", meldung.haupt ? "Hauptarbeitgeber" : "Nebenarbeitgeber"],
+              ] satisfies [string, string][])
+            : [["Ende der Beschäftigung", tag] satisfies [string, string]]),
         ]}
       />
-      <Field label="Arbeitgeber" hint="Nebenarbeitgeber heißt Steuerklasse VI. Die Person sagt dir, welcher Job der erste ist">
-        {(control) => (
-          <select {...control} value={haupt ? "haupt" : "neben"} onChange={(e) => setHaupt(e.target.value === "haupt")}>
-            <option value="haupt">Hauptarbeitgeber</option>
-            <option value="neben">Nebenarbeitgeber</option>
-          </select>
-        )}
-      </Field>
-      {!haupt && (
-        <Field label="Freibetrag im Jahr in Euro (optional)" hint="Nur auf Wunsch der Person (§ 39a Abs. 1 Nr. 7 EStG)" error={pruefung.error("freibetrag")}>
-          {(control) => <input {...control} value={freibetrag} onChange={(e) => setFreibetrag(e.target.value)} inputMode="decimal" autoComplete="off" />}
-        </Field>
-      )}
-      <div className="form-row cols-2">
-        <Field label="Referenzdatum" hint="Ab diesem Tag braucht die Firma die Merkmale" error={pruefung.error("refDatum")}>
-          {(control) => <DatumFeld {...control} value={refDatum} min={person.eintritt} onChange={setRefDatum} required />}
-        </Field>
-        <Field label="Angemeldet am" error={pruefung.error("datum")}>
+      <MeldungFelder meldung={meldung} error={pruefung.error}>
+        <Field label={anmeldung ? "Angemeldet am" : "Abgemeldet am"} error={pruefung.error("datum")}>
           {(control) => <DatumFeld {...control} value={datum} max={daten.heute} onChange={setDatum} required />}
         </Field>
-      </div>
-    </Rahmen>
-  );
-}
-
-function Abmeldung({ person, daten, onClose }: DialogProps) {
-  const { busy, notice, senden } = useEintragen(onClose);
-  const [datum, setDatum] = useState(daten.heute);
-  const [ende, setEnde] = useState(person.austritt ?? "");
-  const pruefung = useSubmitCheck({
-    datum: datum ? (datum > daten.heute ? "Der Tag liegt in der Zukunft." : null) : "Wähle den Tag.",
-    ende: ende ? null : "Wähle den letzten Tag.",
-  });
-  return (
-    <Rahmen
-      titel={`${person.name} ${TITEL.abmeldung}`}
-      speichern="Abmeldung eintragen"
-      busy={busy}
-      notice={notice}
-      form={pruefung.form}
-      onClose={onClose}
-      onSubmit={() => {
-        if (pruefung.check()) senden({ employeeId: person.id, art: "abmeldung", datum, gueltigAb: ende });
-      }}
-    >
-      <p className="small muted" style={{ margin: 0 }}>
-        Melde die Person in Mein ELSTER unter „ELStAM (Arbeitgeber)“ ab, sobald die letzte Abrechnung fertig ist. Sonst bekommt der nächste Arbeitgeber nur
-        Steuerklasse VI.
-      </p>
-      <Ausfuellhilfe
-        werte={[
-          ["Steuer-ID", person.steuerId],
-          ["Geburtsdatum", formatDate(person.geburtsdatum)],
-          ["Ende der Beschäftigung", ende ? formatDate(ende) : "wählen"],
-        ]}
-      />
-      <div className="form-row cols-2">
-        <Field label="Letzter Tag der Beschäftigung" error={pruefung.error("ende")}>
-          {(control) => <DatumFeld {...control} value={ende} min={person.eintritt} onChange={setEnde} required />}
-        </Field>
-        <Field label="Abgemeldet am" error={pruefung.error("datum")}>
-          {(control) => <DatumFeld {...control} value={datum} max={daten.heute} onChange={setDatum} required />}
-        </Field>
-      </div>
+      </MeldungFelder>
     </Rahmen>
   );
 }
@@ -269,6 +214,5 @@ function Abruf({ person, daten, onClose }: DialogProps) {
 }
 
 export function ElstamDialog({ art, ...props }: DialogProps & { art: ElstamDialogArt }) {
-  if (art === "anmeldung") return <Anmeldung {...props} />;
-  return art === "abruf" ? <Abruf {...props} /> : <Abmeldung {...props} />;
+  return art === "abruf" ? <Abruf {...props} /> : <Meldung {...props} art={art} />;
 }

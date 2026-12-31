@@ -15,6 +15,7 @@ export function hatJahresPlugin(ericHome: string, datenartVersion: string | unde
 function pluginName(datenartVersion: string): string | null {
   // Die Lohnsteuerbescheinigung hat je Verfahren ein Plugin ohne Jahr; welche Jahre gehen, steht in lstb.ts
   if (datenartVersion === "ElsterLohn" || datenartVersion === "ElsterKMV") return datenartVersion;
+  if (/^DUe(An|Ab)melden_3$/.test(datenartVersion)) return "ElsterLohn2";
   const jahr = /^(UStVA|USt|EUER|ESt|KapEStA|LStA)_(\d{4})$/.exec(datenartVersion);
   if (jahr) return `${jahr[1]}_${jahr[2]}`;
   const bilanz = /^Bilanz_(\d+)\.(\d+)$/.exec(datenartVersion);
