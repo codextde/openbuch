@@ -73,8 +73,10 @@ export function onedrive(http: CloudHttp) {
         for (let nr = 1; nr <= 100; nr++) {
           const neu = { parentReference: { id: unter }, name: namensfolge(name, nr), "@microsoft.graph.conflictBehavior": "fail" };
           const response = await http.anfrage(eintrag(id!), { method: "PATCH", json: neu, erlaubt: [409] });
-          await response.body?.cancel();
+          const antwort = await response.text();
           if (response.status !== 409) return;
+          if (!antwort.includes("nameAlreadyExists"))
+            throw new OrdnerError("OneDrive kann die Datei gerade nicht verschieben, vielleicht ist sie noch geöffnet.");
         }
         throw new OrdnerError(`In „${ziel}“ gibt es schon zu viele Dateien mit dem Namen „${name}“.`);
       },

@@ -134,7 +134,7 @@ export function OrdnerKarte({ ordner, daten }: { ordner: Ordner; daten: OrdnerDa
         <dd style={{ overflowWrap: "anywhere" }}>im Unterordner „{ordner.ziel}“</dd>
       </dl>
       {ordner.dateien.length > 0 && <Dateien dateien={ordner.dateien} name={ordner.name} />}
-      <NoticeBanner notice={notice} />
+      {!konto?.entzogen && <NoticeBanner notice={notice} />}
       <div className="actions">
         <button type="button" className="btn btn-danger" disabled={busy} onClick={() => setWeg(true)}>
           Entfernen

@@ -21,6 +21,8 @@ export interface Knoten {
   geaendert: Date;
   /** Nur Google: eigene Art statt der einer Datei */
   mime?: string;
+  /** Nur Google: im Papierkorb */
+  geloescht?: boolean;
 }
 
 export interface Testcloud {
@@ -167,7 +169,7 @@ function drive(cloud: Testcloud, { method, pfad, params, body }: Anfrage): Antwo
   if (!knoten) return [404, { error: { code: 404, message: `File not found: ${id}.`, errors: [{ reason: "notFound" }] } }];
   if (params.get("alt") === "media") return [200, knoten.inhalt];
   if (method === "PATCH" && knoten.eltern === params.get("removeParents")) knoten.eltern = params.get("addParents")!;
-  return [200, { id }];
+  return [200, { id, trashed: knoten.geloescht ?? false }];
 }
 
 /** Dropbox API v2: dropbox.com/developers/documentation/http/documentation */

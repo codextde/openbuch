@@ -8,11 +8,14 @@ import { errorMessage } from "../../lib/format.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { connectBelegcloud, disconnectBelegcloud, type getBelegordner, listCloudordner } from "../../server/functions/belegordner.ts";
 import { AnmeldeFelder } from "../anmeldung/AnmeldeFelder.tsx";
+import { QUELLCODE } from "../Herkunft.tsx";
 
 type Clouds = Awaited<ReturnType<typeof getBelegordner>>["clouds"];
 export const CLOUDARTEN = ["onedrive", "googledrive", "dropbox"] as const;
 export type Cloudart = (typeof CLOUDARTEN)[number];
 export const istCloud = (art: string): art is Cloudart => CLOUDARTEN.some((a) => a === art);
+
+const DOKU = `${QUELLCODE}/blob/main/docs/belegordner.md#cloud`;
 
 /** Eigene App beim Anbieter eintragen und sich dort anmelden; danach leitet er auf diese Seite zurück */
 export function CloudAnmeldung({ art, clouds }: { art: Cloudart; clouds: Clouds }) {
@@ -28,6 +31,10 @@ export function CloudAnmeldung({ art, clouds }: { art: Cloudart; clouds: Clouds 
         </div>
       )}
       <NoticeBanner notice={notice} />
+      <p className="small muted" style={{ margin: 0 }}>
+        Du legst bei {stand.bei} einmal eine eigene App an. So geht der Zugriff nur an deine Installation.{" "}
+        <NewTabLink href={DOKU}>Einrichtung und Umfang des Zugriffs</NewTabLink>
+      </p>
       <AnmeldeFelder
         stand={stand}
         redirectUrl={clouds.redirectUrl}
@@ -123,7 +130,7 @@ export function CloudOrdnerwahl({
       <NoticeBanner notice={notice} />
       <FieldGroup label={`Ordner in ${clouds[art].name}`} hint="Unterordner darin sieht OpenBuch nicht an" error={fehler || stand?.fehler || undefined}>
         <div className="stack" style={{ gap: 8 }}>
-          <p aria-live="polite" style={{ margin: 0, overflowWrap: "anywhere" }}>
+          <p aria-live="polite" style={{ margin: 0, color: "var(--ink)", fontSize: "1rem", overflowWrap: "anywhere" }}>
             {ort ? <strong>{ort}</strong> : <span className="muted">{oben}</span>}
           </p>
           {offen ? (

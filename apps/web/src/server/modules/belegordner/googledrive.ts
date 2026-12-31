@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { alleSeiten, type CloudHttp, type CloudOrdner, einmal, nachName } from "./cloud-http.ts";
-import { nochFrisch, type Quelle, serverzeit, uebersprungen } from "./quelle.ts";
+import { nochFrisch, OrdnerError, type Quelle, serverzeit, uebersprungen } from "./quelle.ts";
 
 /*
  * Ordner in Google Drive über die Drive API v3 (files.list, files.get mit alt=media, files.update), auch in geteilten Ablagen. Namen sind
@@ -65,6 +65,9 @@ export function googledrive(http: CloudHttp) {
     },
     quelle: ({ adresse, ziel }: { adresse: string; ziel: string }, unterordner = einmal(() => zielordner(adresse, ziel))): Quelle => ({
       async liste() {
+        // In einem Ordner im Papierkorb fände die Suche still nichts mehr
+        const { daten } = await http.lesen(z.object({ trashed: z.boolean().default(false) }), datei(adresse, { fields: "trashed" }));
+        if (daten.trashed) throw new OrdnerError("Der Ordner liegt in Google Drive im Papierkorb. Stell ihn wieder her oder wähl einen anderen.");
         // Dokumente, Tabellen und Verknüpfungen von Google sind keine Dateien zum Laden
         const dateien = await suchen(`${zitiert(adresse)} in parents`);
         return nachName(dateien.filter((d) => !d.mimeType.startsWith("application/vnd.google-apps.") && !uebersprungen(d.name))).map((d) => ({

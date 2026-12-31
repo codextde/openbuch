@@ -160,6 +160,8 @@ describe.skipIf(!testDatabaseUrl)("Belegordner in der Cloud (Postgres)", { timeo
     cloud.lege("Notizen", new Uint8Array(), { eltern, mime: "application/vnd.google-apps.document" });
     expect(await m.ordnerAbrufen(id)).toEqual({ ...keine, neu: 2 });
     expect(cloud.pfade()).toEqual(["Belege/Notizen", "Belege/Übernommen/Rechnung.png", "Belege/Übernommen/Rechnung.png"]);
+    cloud.knoten.get(eltern)!.geloescht = true;
+    await expect(m.ordnerAbrufen(id)).rejects.toThrow("im Papierkorb");
   });
 
   it("bietet Unterordner zur Auswahl an, bei Google auch geteilte Ablagen, und in Dropbox den Ordner der App selbst", async () => {
@@ -177,6 +179,18 @@ describe.skipIf(!testDatabaseUrl)("Belegordner in der Cloud (Postgres)", { timeo
     expect(await m.ordnerAbrufen(id)).toEqual({ ...keine, neu: 1 });
     expect(cloud.pfade()).toEqual(["Übernommen/datei.png"]);
     await expect(m.ordnerSpeichern(ACTOR, { art: "dropbox", name: "Noch einmal", adresse: "" })).rejects.toThrow("überwacht schon „App“");
+  });
+
+  it("probiert in OneDrive nur bei einem vergebenen Namen den nächsten", async () => {
+    const { id, eltern } = await eingerichtet("onedrive");
+    cloud.lege("a.png", bild(1), { eltern });
+    cloud.antwort = (weg) => (weg.startsWith("PATCH") ? [409, { error: { code: "resourceModified" } }] : null);
+    await expect(m.ordnerAbrufen(id)).rejects.toThrow("a.png: OneDrive kann die Datei gerade nicht verschieben");
+    expect(cloud.anfragen.filter((a) => a.startsWith("PATCH"))).toHaveLength(1);
+    cloud.antwort = null;
+    expect(await m.ordnerAbrufen(id)).toEqual(keine);
+    expect(cloud.pfade()).toEqual(["Belege/Übernommen/a.png"]);
+    expect(await belege()).toEqual(["a.png"]);
   });
 
   it("folgt OneDrive weder für die Datei noch für die nächste Seite zu einer internen Adresse", async () => {
