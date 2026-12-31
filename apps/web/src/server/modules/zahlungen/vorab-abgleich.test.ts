@@ -1,12 +1,13 @@
 import { datumText } from "@haben/core";
 import { describe, expect, it } from "vitest";
 import { testDatabaseUrl } from "../../test-db.ts";
+import { mitKontierung } from "../belege/test-kontierung.ts";
 import { today } from "../../today.ts";
 import { actor, LIEFERANT_IBAN, vorabUmgebung } from "./test-vorab.ts";
 
 /** Die Abbuchung eines Belegs, der vor dem Buchen bezahlt ist, wartet auf ihn. Alle Daten sind erfunden. */
 describe.skipIf(!testDatabaseUrl)("Abbuchung wartet auf ihren Beleg (Postgres)", { timeout: 180_000 }, () => {
-  const u = vorabUmgebung();
+  const u = vorabUmgebung(mitKontierung);
   const { abbuchung, offenerBeleg, stand, ueberweisen, vorab, zeile } = u;
 
   const regel = async () => {

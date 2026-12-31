@@ -1,10 +1,11 @@
 import { formatEuro } from "@haben/core";
 import { describe, expect, it } from "vitest";
 import { testDatabaseUrl } from "../../test-db.ts";
+import { mitKontierung } from "../belege/test-kontierung.ts";
 import { actor, ANDERE_IBAN, LIEFERANT_IBAN, now, vorabUmgebung } from "./test-vorab.ts";
 
 describe.skipIf(!testDatabaseUrl)("Belege vor dem Buchen überweisen (Postgres)", () => {
-  const u = vorabUmgebung();
+  const u = vorabUmgebung(mitKontierung);
   const { abbuchung, offenerBeleg, stand, ueberweisen, vorab, werte, zeile } = u;
 
   it("steht ungebucht nicht von selbst in der Liste, erst mit einer vorbereiteten Überweisung", async () => {
@@ -135,12 +136,12 @@ describe.skipIf(!testDatabaseUrl)("Belege vor dem Buchen überweisen (Postgres)"
   it("löscht mit dem Beleg nur eine vorbereitete Überweisung, einen überwiesenen Beleg nicht", async () => {
     const id = await offenerBeleg();
     await vorab(id);
-    await u.m.ablegen.deleteDocument(actor, id);
+    await u.m.documents.deleteDocument(actor, id);
     expect(await u.sql`select id from openbuch_ueberweisungen`).toHaveLength(0);
     const bezahlt = await offenerBeleg();
     await vorab(bezahlt);
     await ueberweisen(bezahlt);
-    await expect(u.m.ablegen.deleteDocument(actor, bezahlt)).rejects.toThrow("gibt es schon eine Überweisung");
+    await expect(u.m.documents.deleteDocument(actor, bezahlt)).rejects.toThrow("gibt es schon eine Überweisung");
   });
 
   it("„Wird abgebucht“ bleibt stehen, wenn jemand das Formular noch offen hatte", async () => {
@@ -159,13 +160,13 @@ describe.skipIf(!testDatabaseUrl)("Belege vor dem Buchen überweisen (Postgres)"
     const id = await offenerBeleg();
     await vorab(id);
     await ueberweisen(id);
-    await expect(u.m.ablegen.ablegenDocument(actor, id)).rejects.toThrow("gibt es schon eine Überweisung");
+    await expect(u.m.documents.ablegenDocument(actor, id)).rejects.toThrow("gibt es schon eine Überweisung");
     for (const payment of ["privat", "kasse"] as const)
       await expect(u.m.documents.updateDocument(actor, id, werte(11_900, { payment }))).rejects.toThrow("gibt es schon eine Überweisung");
     await u.m.documents.updateDocument(actor, id, werte(11_900, { note: "geprüft" }));
     const [posten] = await u.sql<{ referenz: string }[]>`select end_to_end_id as referenz from sepa_transfer_items`;
     await u.m.zahlungen.ausfuehrungVermerken(actor, { endToEndId: posten!.referenz, vermerk: "nicht_ausgefuehrt" });
     await u.m.documents.updateDocument(actor, id, werte(11_900, { payment: "privat" }));
-    await u.m.ablegen.ablegenDocument(actor, id);
+    await u.m.documents.ablegenDocument(actor, id);
   });
 });

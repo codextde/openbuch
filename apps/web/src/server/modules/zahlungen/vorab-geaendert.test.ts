@@ -1,11 +1,12 @@
 import { formatEuro } from "@haben/core";
 import { describe, expect, it } from "vitest";
 import { testDatabaseUrl } from "../../test-db.ts";
+import { mitKontierung } from "../belege/test-kontierung.ts";
 import { actor, ANDERE_IBAN, LIEFERANT_IBAN, vorabUmgebung } from "./test-vorab.ts";
 
 /** Zwischen Vorbereiten und Überweisen ändert sich etwas: Es steht da und wird gefragt. Alle Daten sind erfunden. */
 describe.skipIf(!testDatabaseUrl)("Vorbereitete Überweisung und geänderter Beleg (Postgres)", { timeout: 180_000 }, () => {
-  const u = vorabUmgebung();
+  const u = vorabUmgebung(mitKontierung);
   const { foto, offenerBeleg, ueberweisen, vorab, werte, zeile } = u;
 
   const lieferant = async (name: string, iban: string) => {

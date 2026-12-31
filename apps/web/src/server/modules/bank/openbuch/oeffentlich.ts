@@ -1,0 +1,8 @@
+/* Namen aus openbuch/, die andere Module brauchen; bank/index.ts reicht sie weiter */
+export type { IbanAmBeleg } from "../document-payees.ts";
+export { vorabZahlungZuordnen } from "../auto-ueberweisungen.ts";
+export { setzeZahlungsangabenIn, zahlungsangabenZu } from "../zahlungsangaben.ts";
+export { automatikAngebot, automatikAntwortSchema, beantworteAutomatikAngebot } from "./automatik-angebot.ts";
+export { kontenAndererHaendler } from "./klarna-haendler.ts";
+export { belegGesamt, remittanceFor, vorabBetrag, vorabEmpfaenger } from "./vorab.ts";
+export { andersZuordnen, andersZuordnenSchema, type WartetAufBeleg } from "./wartet-auf-beleg.ts";

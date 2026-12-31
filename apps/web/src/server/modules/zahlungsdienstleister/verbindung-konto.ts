@@ -1,6 +1,6 @@
 import { and, asc, eq, inArray, isNull, ne, notInArray, sql } from "drizzle-orm";
 import { db, schema, type Tx } from "../../db/index.ts";
-import { kontenAndererHaendler } from "../bank/openbuch/klarna-haendler.ts";
+import { kontenAndererHaendler } from "../bank/index.ts";
 import type { PspAdapter } from "./adapter.ts";
 import { ZahlungsdienstleisterError } from "./psp-error.ts";
 import { testHinweis } from "./testkonto.ts";

@@ -1,5 +1,13 @@
 import type { RechnungsBetraege } from "./zahlbetrag.ts";
-import { aktiveBankverbindungen, compactIban, geltendeIban, type IbanEntscheidung, type IbanQuellen, type KontaktBankverbindung } from "@haben/core";
+import {
+  aktiveBankverbindungen,
+  compactIban,
+  type GeltendeIban,
+  geltendeIban,
+  type IbanEntscheidung,
+  type IbanQuellen,
+  type KontaktBankverbindung,
+} from "@haben/core";
 import { eq, inArray, sql } from "drizzle-orm";
 import { zugangName } from "../../zugang-name.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
@@ -137,4 +145,22 @@ export function payeeIbans(payee: DocumentPayee | undefined, decisions: IbanEnts
   if (!payee) return [];
   const geltend = geltendeIban(ibanQuellen(payee), decisions).iban;
   return [...new Set([...payee.bankverbindungen.map((b) => b.iban), geltend, ...payee.transferIbans].filter((i) => i !== null))];
+}
+
+const IBAN_AM_BELEG: Record<IbanAmBeleg, string> = {
+  "e-rechnung": "IBAN der E-Rechnung nur für diesen Beleg",
+  girocode: "IBAN aus dem GiroCode, nur für diesen Beleg",
+  ki: "vom Beleg gelesene IBAN, nur für diesen Beleg",
+  eingegeben: "von Hand eingetragene IBAN, nur für diesen Beleg",
+};
+
+/** Dass am Beleg jemand entschieden hat, wohin das Geld geht */
+export function entscheidungsHinweis(
+  { entschieden, entfallen, herkunft }: GeltendeIban & { iban: string },
+  konto: KontaktBankverbindung | undefined,
+  amBeleg: IbanAmBeleg,
+): string | null {
+  if (!entschieden) return null;
+  if (entfallen) return "Die am Beleg gewählte Bankverbindung gilt nicht mehr, es gilt die bevorzugte des Kontakts";
+  return `Am Beleg entschieden: ${herkunft === "e-rechnung" ? IBAN_AM_BELEG[amBeleg] : konto?.bezeichnung || "IBAN des Kontakts"}`;
 }

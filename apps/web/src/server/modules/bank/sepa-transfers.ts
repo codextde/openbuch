@@ -2,7 +2,6 @@ import {
   compactIban,
   documentOpen,
   formatDecimal,
-  type GeltendeIban,
   geltendeIban,
   type IbanEntscheidung,
   isValidIban,
@@ -28,7 +27,7 @@ import { BankError } from "./bank-error.ts";
 import { type Belegauswahl, type GeplanteBelegzahlung, IBAN_UNGEPRUEFT } from "./openbuch/belegzahlung.ts";
 import { auftraggeber, firmenanschrift, newId, schreibeUeberweisungsdatei } from "./sepa-datei.ts";
 import { documentPayments } from "./settled-amounts.ts";
-import { documentPayees, type IbanAmBeleg, ibanDecisions, ibanQuellen, type DocumentPayee } from "./document-payees.ts";
+import { documentPayees, entscheidungsHinweis, type IbanAmBeleg, ibanDecisions, ibanQuellen, type DocumentPayee } from "./document-payees.ts";
 import { documentsMitEntnahme } from "../umsatzsteuer/index.ts";
 import { skontoMoeglich } from "./skonto-moeglich.ts";
 import { zahlbetragVon, type Zahlungsaufstellung } from "./zahlbetrag.ts";
@@ -76,24 +75,6 @@ export interface TransferCandidate {
   skontoTerms: SkontoTerm[];
   /** Früher erzeugte Überweisungen für diesen Beleg */
   transfers: { createdAt: Date; executionDate: string; amount: Cents }[];
-}
-
-const IBAN_AM_BELEG: Record<IbanAmBeleg, string> = {
-  "e-rechnung": "IBAN der E-Rechnung nur für diesen Beleg",
-  girocode: "IBAN aus dem GiroCode, nur für diesen Beleg",
-  ki: "vom Beleg gelesene IBAN, nur für diesen Beleg",
-  eingegeben: "von Hand eingetragene IBAN, nur für diesen Beleg",
-};
-
-/** Dass am Beleg jemand entschieden hat, wohin das Geld geht */
-function entscheidungsHinweis(
-  { entschieden, entfallen, herkunft }: GeltendeIban & { iban: string },
-  konto: KontaktBankverbindung | undefined,
-  amBeleg: IbanAmBeleg,
-): string | null {
-  if (!entschieden) return null;
-  if (entfallen) return "Die am Beleg gewählte Bankverbindung gilt nicht mehr, es gilt die bevorzugte des Kontakts";
-  return `Am Beleg entschieden: ${herkunft === "e-rechnung" ? IBAN_AM_BELEG[amBeleg] : konto?.bezeichnung || "IBAN des Kontakts"}`;
 }
 
 /**

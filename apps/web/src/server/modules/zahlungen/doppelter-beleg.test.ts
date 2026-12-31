@@ -1,12 +1,13 @@
 import { formatEuro } from "@haben/core";
 import { describe, expect, it } from "vitest";
 import { testDatabaseUrl } from "../../test-db.ts";
+import { mitKontierung } from "../belege/test-kontierung.ts";
 import { today } from "../../today.ts";
 import { actor, ANDERE_IBAN, LIEFERANT_IBAN, now, vorabUmgebung } from "./test-vorab.ts";
 
 /** Dieselbe Rechnung zweimal hochgeladen: vor der zweiten Überweisung steht immer eine Rückfrage. Alle Daten sind erfunden. */
 describe.skipIf(!testDatabaseUrl)("Dieselbe Rechnung als zwei Belege (Postgres)", { timeout: 180_000 }, () => {
-  const u = vorabUmgebung();
+  const u = vorabUmgebung(mitKontierung);
   const { foto, offenerBeleg, ueberweisen, vorab, zeile } = u;
 
   const ueberweisungen = () => u.sql`select amount from sepa_transfer_items order by amount`;

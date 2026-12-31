@@ -2,7 +2,7 @@ import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach } from "vitest";
 import { leeren, setupTestDb } from "../../test-db.ts";
 import { today } from "../../today.ts";
-import { mitKontierung } from "../belege/test-kontierung.ts";
+import type { mitKontierung as Kontierung } from "../belege/test-kontierung.ts";
 import { auswahlAus } from "./test-auswahl.ts";
 
 /* Belege, die bezahlt werden, bevor sie gebucht sind. Alle Daten sind erfunden */
@@ -16,13 +16,12 @@ export const now = new Date("2026-09-16T08:00:00Z");
 const module = async () => ({
   zahlungen: await import("./index.ts"),
   bank: await import("../bank/index.ts"),
-  contacts: await import("../stammdaten/contacts.ts"),
-  documents: await import("../belege/documents.ts"),
-  ablegen: await import("../belege/ablegen.ts"),
+  contacts: await import("../stammdaten/index.ts"),
+  documents: await import("../belege/index.ts"),
 });
 
 /** Leere Firma mit einem Girokonto vor jedem Test, dazu die Schritte vom Beleg bis zur Abbuchung */
-export function vorabUmgebung() {
+export function vorabUmgebung(mitKontierung: typeof Kontierung) {
   let sql: postgres.Sql; // let: erst in beforeAll verbunden
   let m: Awaited<ReturnType<typeof module>>; // let: erst nach dem Verbinden zu laden
   let kontoId = ""; // let: je Test ein neues Konto
