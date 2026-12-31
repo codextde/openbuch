@@ -224,8 +224,8 @@ describe("Anders abgebucht als im Dauerbeleg (#4053)", () => {
 describe("Gewählt ist schon ein anderer Umsatz, seine Details laden noch", () => {
   const vonHand = { createdAt: "2026-11-02T10:00:00Z", reference: "Kontoauszug 10", storniert: false, stornoVon: null, verlauf: [] };
   const lastschrift = { kind: "ruecklastschrift", itemId: "i", invoiceId: "r", number: "2026-1", amount: 500_00, fee: 0, mandateReference: "M1", reason: null };
-  // Bucht nichts: Zeile im noch nicht gebuchten Formular, Erklärung und Seitenansicht
-  const HARMLOS = ["Teil hinzufügen", "Erklärung zu Dauerbeleg", "Erklärung zu Vorschlag", "Vorschau: Beleg M-11"];
+  // Bucht nichts: Zeile im noch nicht gebuchten Formular, Erklärung, Seitenansicht und Schreiben an die Bank
+  const HARMLOS = ["Teil hinzufügen", "Erklärung zu Dauerbeleg", "Erklärung zu Vorschlag", "Vorschau: Beleg M-11", "Nachweisen oder reklamieren"];
   const counterpart = { id: "g", bookingDate: "2026-11-01", amount: 500_00, counterpartyName: "", kontoName: "PayPal", ueberReferenz: true, belegDort: true };
   const referenz = { kind: "geldtransit", reasons: ["Dieselbe Referenz"], counterpart };
   it.each([
