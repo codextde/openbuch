@@ -1494,7 +1494,7 @@ export const cashEntries = pgTable(
     /** Eingang positiv, Ausgang negativ */
     amount: bigint("amount", { mode: "number" }).$type<Cents>().notNull(),
     kind: text("kind", {
-      enum: ["beleg", "einlage", "entnahme", "abhebung", "einzahlung", "rechnung", "einnahme", "import", "eroeffnung", "karte", "trinkgeld", "lohn"],
+      enum: ["beleg", "einlage", "entnahme", "abhebung", "einzahlung", "rechnung", "einnahme", "import", "eroeffnung", "karte", "trinkgeld", "lohn", "posten"],
     }).notNull(),
     text: text("text").notNull(),
     documentId: uuid("document_id").references(() => documents.id),
@@ -3641,6 +3641,11 @@ export const journalEntries = pgTable(
         "fahrtenbuch",
         // Lohn aus der Abrechnung eines Lohnbüros oder einer Kanzlei (openbuch_lohnbuchungen)
         "lohnbuero",
+        // Reisekosten, Quelle ist die Reise (openbuch_reisen), und eigene Buchungen sonstiger Posten (openbuch_posten)
+        "reise",
+        "posten",
+        // Wege zwischen Wohnung und Betriebsstätte, Quelle ist die Zeile in openbuch_arbeitsweg_jahre
+        "arbeitsweg",
       ],
     }).notNull(),
     sourceId: uuid("source_id").notNull(),
@@ -5264,6 +5269,8 @@ export const allocationKindEnum = pgEnum("allocation_kind", [
   "ueberzahlung",
   // Bis zur Klärung auf Durchlaufenden Posten (drizzle-openbuch/rechte_0003_zu_klaeren.sql)
   "zuKlaeren",
+  // Sonstiger Posten: Kaution, Darlehen, durchlaufender Posten, Reisekosten (drizzle-openbuch/reisen_0002_zuordnung_posten.sql)
+  "posten",
 ]);
 
 /**

@@ -33,8 +33,9 @@ OpenBuch ist für Freiberufler, Selbstständige und Kleinunternehmer mit Einnahm
 | [Dauerbelege](belege-dauerbelege.md) und [Ausgaben ohne Rechnung](belege-ohne-rechnung.md) | Miete, Abos, Beiträge, Eigenbelege |
 | [Überweisungen](ueberweisungen.md) | an Lieferanten, Mitarbeiter und Finanzamt, als SEPA-Datei oder [direkt an die Bank](ueberweisungen-senden.md) mit TAN |
 | [Pauschalen](pauschalen.md) und [Fahrtenbuch](fahrtenbuch.md) | Fahrten, Verpflegung, Homeoffice, Arbeitszimmer |
+| [Reisekosten](reisekosten.md) | ganze Reisen mit Verpflegung, Fahrten, Hotel und Belegen, für dich und für Mitarbeiter samt Auszahlung |
 | [Kasse](kasse.md) | Kassenbuch, [Tageseinnahme](kasse-laden.md), Kasse zählen |
-| [Anlagen](anlagen.md) | Verzeichnis, Abschreibung linear und degressiv, GWG, Investitionsabzugsbetrag, Firmenwagen |
+| [Anlagen](anlagen.md) | Verzeichnis, Abschreibung linear und degressiv, GWG, Investitionsabzugsbetrag, Firmenwagen mit [Wegen zur Betriebsstätte](anlagen-arbeitsweg.md) |
 
 ## Bank
 
@@ -43,6 +44,7 @@ OpenBuch ist für Freiberufler, Selbstständige und Kleinunternehmer mit Einnahm
 | [Umsätze abrufen](bank-verbinden.md) | über Enable Banking, FinTS, Vivid, [Qonto](bank-qonto.md) oder als Datei ([CAMT.053 und CSV](bank-import.md)) |
 | [Zahlungsdienstleister](bank-zahlungsdienstleister.md) | PayPal, Stripe, [Mollie, SumUp, GoCardless](bank-mollie-sumup-gocardless.md), Amazon, eBay, Etsy, Shopify, Google Play und App Store |
 | [Zuordnen](bank-abgleich.md) | Vorschläge mit Begründung, eigene Regeln, mehrere Rechnungen auf eine Zahlung |
+| [Darlehen](bank-darlehen.md) und [Sonstige Posten](sonstige-posten.md) | Raten aufteilen, Kautionen, durchlaufende Posten, Gesellschafterdarlehen |
 | [Töpfe](bank-toepfe.md) und [Bankwechsel](bank-wechsel.md) | Geld für Steuern beiseitelegen, mit dem Konto umziehen |
 
 ## Steuern und Abschluss

@@ -13,6 +13,7 @@ import { LOHNBUERO_ARTEN, LOHNBUERO_GRUPPEN, type LohnbueroArtInfo } from "../lo
 import { ACCOUNTS, EXPENSE_CATEGORIES, type ExpenseCategory, hatEigenschaft, type Kontenrahmen } from "../posting.ts";
 import { PRIVATE_USE_ACCOUNTS } from "../private-use.ts";
 import { STEUER_KONTEN } from "../steuerzahlung.ts";
+import { OPENBUCH_KONTONUMMERN, type OpenbuchKontoSchluessel } from "./konten.ts";
 import { SKONTO_KLEINUNTERNEHMER } from "./minderung-kleinunternehmer.ts";
 import { VORTRAG_ACCOUNTS } from "../vortrag.ts";
 
@@ -183,6 +184,25 @@ const STEUERN: Record<string, Text> = {
   privatsteuern: { wofuer: "Einkommensteuer und andere private Steuern vom Geschäftskonto" },
 };
 
+const OPENBUCH: Record<OpenbuchKontoSchluessel, Text> = {
+  reiseFahrtkosten: { wofuer: "Kilometergeld, Bahn, Taxi und Flug aus Reisen der Beschäftigten", steuer: "wie der Beleg" },
+  reiseVerpflegung: { wofuer: "Verpflegungspauschalen aus Reisen der Beschäftigten", steuer: "ohne" },
+  reiseUebernachtung: { wofuer: "Hotel und Übernachtungspauschalen aus Reisen der Beschäftigten", steuer: "wie der Beleg" },
+  reiseVerbindlichkeit: { wofuer: "Reisekosten, die Beschäftigten noch zustehen, bis zur Überweisung oder zum Lohn" },
+  kautionGezahlt: { wofuer: "Kautionen, die du hinterlegt hast und zurückbekommst" },
+  fremdgeld: { wofuer: "Geld, das du für andere einnimmst und weiterleitest" },
+  darlehenGegeben: { wofuer: "Geld, das du verliehen hast und zurückbekommst" },
+  forderungGesellschafter: { wofuer: "Darlehen der Gesellschaft an ihre Gesellschafter" },
+  gesellschafterdarlehenBis1: { wofuer: "Darlehen der Gesellschafter an die Gesellschaft, fällig binnen eines Jahres" },
+  gesellschafterdarlehenBis5: { wofuer: "Darlehen der Gesellschafter an die Gesellschaft, fällig in ein bis fünf Jahren" },
+  gesellschafterdarlehenUeber5: { wofuer: "Darlehen der Gesellschafter an die Gesellschaft, fällig in mehr als fünf Jahren" },
+  zinsenGesellschafterdarlehen: { wofuer: "Zinsen für Darlehen der Gesellschafter" },
+  wegeAbziehbar: { wofuer: "Wege zur Betriebsstätte: Entfernungspauschale, der abziehbare Teil" },
+  eigeneVerpflegung: { wofuer: "Eigenes Frühstück und Essen auf Reisen; dafür zählt die Verpflegungspauschale", steuer: "wie der Beleg" },
+  wegeNichtAbziehbar: { wofuer: "Wege zur Betriebsstätte mit dem Firmenwagen: was über der Entfernungspauschale liegt; mindert den Gewinn nicht" },
+  wegeKuerzung: { wofuer: "Kosten der Wege zur Betriebsstätte, aus den Kfz-Kosten herausgenommen" },
+};
+
 /** Jeder Text einer Tabelle mit seiner Kontonummer; Konten ohne Text bleiben weg und bekommen den allgemeinen Satz */
 function eintraege(konten: unknown, texte: Record<string, Text>): [string, Text][] {
   return Object.entries(texte).flatMap(([weg, text]): [string, Text][] => {
@@ -210,6 +230,7 @@ function texte(kr: Kontenrahmen): ReadonlyMap<string, Text> {
     [LOHN_SACHBEZUG_KONTEN[kr].sachzuwendungenGgf, { wofuer: "Dienstwagen der Geschäftsführer, die an der Gesellschaft beteiligt sind" }],
     ...eintraege(DARLEHEN_KONTEN[kr], DARLEHEN),
     ...eintraege(STEUER_KONTEN[kr], STEUERN),
+    ...eintraege(OPENBUCH_KONTONUMMERN[kr], OPENBUCH),
     ...Object.values(PAUSCHALE_KONTEN).map((art): [string, Text] => [art[kr].konto, { wofuer: "Pauschalen ohne Beleg aus der Seite Pauschalen" }]),
     [PRIVATE_USE_ACCOUNTS[kr].mitUst, { wofuer: "Private Nutzung eines Betriebsfahrzeugs", steuer: "19 %" }],
     [PRIVATE_USE_ACCOUNTS[kr].ohneUst, { wofuer: "Private Nutzung eines Betriebsfahrzeugs, Teil ohne Umsatzsteuer", steuer: "ohne" }],

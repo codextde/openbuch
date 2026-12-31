@@ -11,6 +11,7 @@ import { foerderungKonto } from "./foerderung.ts";
 import { LOHNBUERO_ART_KEYS, LOHNBUERO_ARTEN } from "./lohnbuero/arten.ts";
 import type { Cents } from "./money.ts";
 import { mitFrueherenKonten } from "./kontenaenderungen.ts";
+import { OPENBUCH_KONTEN } from "./openbuch/konten.ts";
 import { ACCOUNTS, EXPENSE_CATEGORIES, type Kontenrahmen } from "./posting.ts";
 import { STEUER_KONTEN } from "./steuerzahlung.ts";
 import { ustVerrechnungskonten } from "./ust-verrechnung.ts";
@@ -275,6 +276,7 @@ function kontenOf(kontenrahmen: Kontenrahmen): Record<string, EbilanzZiel> {
     ...Object.values(a.ustNichtFaellig).map((k): [string, EbilanzZiel] => [k, [VAT_RECEIVABLE, "bs.eqLiab.accruals.tax.other"]]),
     [a.gesellschafter, GESELLSCHAFTER],
     ...erloesZiele(a, GS),
+    [EXPENSE_CATEGORIES.geleisteteAnzahlung[kontenrahmen], ["bs.ass.currAss.inventory.advPaymPaid"]],
     [a.skontiGewaehrt, [`${SALES}.reductionsFromGrossSales.unknownVAT`]],
     [SKONTO_KLEINUNTERNEHMER[kontenrahmen].ab2026, [`${SALES}.reductionsFromGrossSales.taxExemptUSt19_1`]],
     [a.skontiErhalten, [`${MAT}.misc`]],
@@ -295,6 +297,7 @@ function kontenOf(kontenrahmen: Kontenrahmen): Record<string, EbilanzZiel> {
       [position],
     ]),
     ...anlagenKonten(kontenrahmen),
+    ...Object.values(OPENBUCH_KONTEN).map((k): [string, EbilanzZiel] => [k[kontenrahmen], k.ebilanz]),
     ...Object.entries(ERTRAGSTEUERN[kontenrahmen]),
     ...Object.entries(KAPITAL[kontenrahmen]),
     ...Object.entries(GENOSSENSCHAFT_POSITIONEN[kontenrahmen]).map(([konto, position]): [string, EbilanzZiel] => [konto, [position]]),

@@ -62,6 +62,7 @@ Für viele Kategorien kannst du [eigene Konten](buchhaltung-eigene-konten.md) an
 | Rohstoffe und Material | 3000 Einkauf Roh-, Hilfs- und Betriebsstoffe | 5100 |
 | Provisionen und Verkaufsgebühren | 4760 Verkaufsprovisionen | 6770 |
 | Reisekosten: Nebenkosten | 4670 Reisekosten Unternehmer | 6670 |
+| Reisekosten: Eigene Verpflegung ([nicht abziehbar](reisekosten.md#frühstück-auf-deiner-hotelrechnung)) | 4672 Reisekosten Unternehmer (nicht abziehbarer Anteil) | 6672 |
 | Reisekosten: Mitarbeiter | 4660 Reisekosten Arbeitnehmer | 6650 |
 | Kfz: Leasing Elektroauto | 4575 | 6565 |
 | Leasing Fahrrad und E-Bike | 4576 | 6566 |
@@ -73,6 +74,7 @@ Für viele Kategorien kannst du [eigene Konten](buchhaltung-eigene-konten.md) an
 | Beiträge zur Berufsgenossenschaft (Personalaufwand) | 4138 | 6120 |
 | Versorgungskassen (Altersversorgung der Arbeitnehmer, Personalaufwand) | 4160 | 6150 |
 | Anlagegut (wird abgeschrieben), kein Aufwand: Anlagekonto der [Anlage](anlagen-abschreibung.md#art-und-abschreibung) | 0490 (je nach Art) | 0690 (je nach Art) |
+| Geleistete Anzahlung, kein Aufwand, nur mit Bilanz ([Geleistete Anzahlungen](anzahlungen-geleistet.md)) | 1510 Geleistete Anzahlungen auf Vorräte | 1180 |
 | Einfuhrumsatzsteuer (Bescheid des Zolls, auch als Position eines Sammelbelegs), kein Aufwand: Vorsteuer Kz 62 | 1588 Entstandene Einfuhrumsatzsteuer | 1433 |
 
 ## Besonderheiten

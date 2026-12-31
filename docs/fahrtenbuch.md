@@ -139,7 +139,7 @@ Die Karte sieht nur, wer das Recht **Lohn** hat. Eine stornierte Fahrt bleibt in
 ## Was noch fehlt
 
 - Pauschalen für Fahrten mit dem Privatfahrzeug bucht das Fahrtenbuch nicht, die trägst du unter [Pauschalen](pauschalen.md) ein.
-- Beim Privatanteil zählen Wege zur Betriebsstätte ganz als betrieblich. Den Teil ihrer Kosten, der über die Entfernungspauschale hinausgeht und deshalb nicht abziehbar ist ([§ 4 Abs. 5 Satz 1 Nr. 6 EStG](https://www.gesetze-im-internet.de/estg/__4.html)), rechnet Haben nicht.
+- Beim Privatanteil zählen Wege zur Betriebsstätte ganz als betrieblich. Den Teil ihrer Kosten, der über die Entfernungspauschale hinausgeht und deshalb nicht abziehbar ist ([§ 4 Abs. 5 Satz 1 Nr. 6 EStG](https://www.gesetze-im-internet.de/estg/__4.html)), bucht OpenBuch unter [Wege zur Betriebsstätte](anlagen-arbeitsweg.md).
 - Den [Batterieabschlag](anlagen-firmenwagen.md#batterieabschlag) rechnet Haben beim Privatanteil nicht.
 - Die 1-%-Regel gilt an einer Anlage für alle Jahre. Ist dort schon AfA oder ein Privatanteil gebucht, lässt sie sich weder ein- noch ausschalten. Ein Wechsel der Methode geht dann auch zum nächsten Jahr nicht.
 - In der GbR trifft eine Buchung einen Gesellschafter. Nutzen mehrere dasselbe Fahrzeug privat, teilt Haben den Privatanteil nicht zwischen ihnen auf.

@@ -63,6 +63,10 @@ Unter **Bank** holst du Kontoumsätze und ordnest jeden einer Rechnung, einem Be
 
     Auszahlung, Tilgung und Zinsen.
 
+- :material-key-outline: **[Sonstige Posten](sonstige-posten.md)**
+
+    Kautionen, durchlaufende Gelder, Gesellschafterdarlehen.
+
 - :material-file-document-edit-outline: **[Aufheben und verrechnen](bank-aufheben.md)**
 
     Falsche Zuordnung zurücknehmen.

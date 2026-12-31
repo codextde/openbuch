@@ -20,6 +20,7 @@ import type { z } from "zod";
 import { land } from "../../../lib/land.ts";
 import { schema, type Tx } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
+import { reiseMitVerpflegung } from "./openbuch/reise-verpflegung.ts";
 import type { pauschaleInputSchema } from "./pauschalen.ts";
 
 /**
@@ -168,6 +169,9 @@ export async function prepare(tx: Tx, input: z.output<typeof pauschaleInputSchem
       return prepareArbeitszimmer(tx, input, today);
     case "verpflegung": {
       if (input.date > today) throw new PauschaleError("Das Datum liegt in der Zukunft.");
+      const reise = await reiseMitVerpflegung(tx, input.date);
+      if (reise)
+        throw new PauschaleError(`Für diesen Tag steht die Verpflegung schon in der Reise ${reise}. War es ein zweiter Termin, erfasse ihn auch als Reise.`);
       const year = kalenderjahr(input.date);
       const ausland = input.ausland ? auslandsSaetze(year, input.ausland) : null;
       if (input.ausland && !ausland) throw new PauschaleError(`Für „${input.ausland}“ kennt Haben ${year} keinen Satz aus dem BMF-Schreiben.`);

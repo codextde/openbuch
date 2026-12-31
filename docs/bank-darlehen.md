@@ -8,7 +8,7 @@ description: >-
 
 Ein aufgenommenes Darlehen legst du unter **Geld › Darlehen** an:
 
-- **Felder:** Name, **Darlehensgeber** (Kreditinstitut oder anderer Darlehensgeber; Darlehen von Gesellschaftern laufen weiter über das Gesellschafter-Verrechnungskonto), **Restlaufzeit** und **Verwendung** (laufender Betrieb oder Finanzierung von Anlagevermögen).
+- **Felder:** Name, **Darlehensgeber** (Kreditinstitut oder anderer Darlehensgeber; Darlehen von Gesellschaftern führst du als [sonstigen Posten](sonstige-posten.md#darlehen), laufende Verrechnung über das Verrechnungskonto), **Restlaufzeit** und **Verwendung** (laufender Betrieb oder Finanzierung von Anlagevermögen).
 - **Restschuld:** Ein laufendes Darlehen bringt seine Restschuld zum Stichtag mit, etwa beim Umzug in Haben; ein neues beginnt bei null und bekommt seinen Bestand mit der Auszahlung.
 - **Stichtag:** Die Restschuld gilt nach Tagesabschluss. Einen Bankumsatz von diesem Tag oder früher lehnt Haben deshalb als Auszahlung oder Tilgung ab; Zinsen und Gebühren aus dieser Zeit gehen. In der EÜR bucht die Übernahme nichts.
 - **Kostenstellen:** Als Vorgabe gibst du [KOST1 und KOST2](buchhaltung-kostenstellen.md) an, etwa bei [mehreren Betrieben](buchhaltung-betriebe.md#kostenstellen-zuordnen) die KOST1 des Betriebs, zu dem die Zinsen gehören. Ändern kannst du sie in der Liste mit **Ändern**; schon Gebuchtes bleibt.
@@ -86,7 +86,18 @@ Der Umsatz ist ganz zugeordnet, der Bestand sinkt um 800,00 €, in der EÜR zä
 
 Die [Liquiditätsvorschau](liquiditaet-loehne.md#darlehen) schreibt die zugeordneten Raten fort, bis der Bestand getilgt ist.
 
-**Nicht unterstützt:** Darlehen, die das Unternehmen vergibt, Darlehen in Fremdwährung, Disagio und Gesellschafterdarlehen mit eigenem Konto. Die Grenze für Schuldzinsen bei Überentnahmen (§ 4 Abs. 4a EStG, Anlage SZ) rechnet Haben nicht; hast du mehr entnommen, als du Gewinn und Einlagen hattest, prüft das die Steuerberatung.
+Darlehen, die das Unternehmen vergibt, und Gesellschafterdarlehen führst du als [sonstige Posten](sonstige-posten.md#darlehen).
+
+**Nicht unterstützt:** Darlehen in Fremdwährung und Disagio. Die Grenze für Schuldzinsen bei Überentnahmen (§ 4 Abs. 4a EStG, Anlage SZ) rechnet Haben nicht; hast du mehr entnommen, als du Gewinn und Einlagen hattest, prüft das die Steuerberatung.
+
+## Direkt an den Lieferanten ausgezahlt
+
+Bei einer Finanzierung geht das Geld der Bank oft gleich an den Verkäufer, etwa beim Autokauf. Auf deinem Kontoauszug steht dann nichts.
+
+1. Den Beleg über den Kauf buchen, Zahlungsart **Bank**.
+2. Auf der Seite des Darlehens **Beleg damit bezahlt** wählen, dazu Beleg, Tag und Betrag.
+
+Der Beleg ist bezahlt, das Darlehen wächst um den Betrag. In der EÜR gilt der Beleg an diesem Tag als gezahlt (§ 11 Abs. 2 EStG). Eine Anzahlung aus eigenem Geld ordnest du wie sonst im Bankabgleich dem Beleg zu. Aufheben lässt sich die Zahlung am Beleg, solange davon noch nichts getilgt ist.
 
 ## Restlaufzeit im Jahresabschluss
 

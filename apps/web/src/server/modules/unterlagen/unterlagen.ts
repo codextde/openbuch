@@ -4,6 +4,7 @@ import { removeFiles } from "../../datei-entfernen.ts";
 import { gepruefteDateiAblegen, type HochgeladeneDatei } from "../../datei-pruefen.ts";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
+import { postenDateien } from "../../db/openbuch/posten.ts";
 import { unterlagePruefen } from "../../office-dateien.ts";
 import { loadFile } from "../../storage.ts";
 
@@ -29,12 +30,14 @@ export interface Unterlage {
   size: number;
 }
 
+const BESITZER = { contactId: schema.contactFiles.contactId, loanId: schema.loanFiles.loanId, postenId: postenDateien.postenId };
+
 interface Ablage {
-  tabelle: typeof schema.contactFiles | typeof schema.loanFiles;
-  /** Spalte mit dem Kontakt bzw. Darlehen */
-  spalte: "contactId" | "loanId";
+  tabelle: typeof schema.contactFiles | typeof schema.loanFiles | typeof postenDateien;
+  /** Spalte mit dem Kontakt, Darlehen bzw. Posten */
+  spalte: keyof typeof BESITZER;
   /** Für die Meldung „Diese Datei liegt schon …“ */
-  ort: "am Kontakt" | "am Darlehen";
+  ort: "am Kontakt" | "am Darlehen" | "am Posten";
   fehler: (meldung: string) => Error;
   /** Sperrt den Kontakt bzw. das Darlehen gegen ein gleichzeitiges Hochladen und Löschen; wirft, wenn es ihn nicht gibt */
   sperren: (tx: Tx, besitzerId: string) => Promise<void>;
@@ -42,7 +45,7 @@ interface Ablage {
 
 /** Ablegen, Lesen, Ändern und Löschen der Unterlagen einer Tabelle */
 export function unterlagen({ tabelle: f, spalte, ort, fehler, sperren }: Ablage) {
-  const besitzer = spalte === "contactId" ? schema.contactFiles.contactId : schema.loanFiles.loanId;
+  const besitzer = BESITZER[spalte];
 
   /** Die mit dem jüngsten Datum zuerst */
   async function list(besitzerId: string): Promise<Unterlage[]> {

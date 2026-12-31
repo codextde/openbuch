@@ -70,6 +70,8 @@ describe("antwortenAus", () => {
       kontenrahmen: "SKR04",
       bereiche: {
         rechnungserstellung: true,
+        reisekosten: true,
+        "sonstige-posten": true,
         mahnwesen: true,
         artikel: true,
         zeiteintraege: true,

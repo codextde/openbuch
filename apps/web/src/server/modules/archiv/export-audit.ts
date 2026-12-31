@@ -24,6 +24,7 @@ const OWNER_ONLY: Record<string, readonly string[]> = {
   contact_notes: ["text", "audit_zufall"],
   contact_files: UNTERLAGE,
   loan_files: UNTERLAGE,
+  openbuch_posten_dateien: UNTERLAGE,
   openbuch_mitarbeiter: ["angaben"],
   openbuch_abwesenheiten: ["notiz", "angaben"],
   openbuch_krankmeldungen: ["notiz"],

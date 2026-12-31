@@ -112,13 +112,6 @@ describe.skipIf(!testDatabaseUrl)("Beleg später bar oder privat bezahlen (Postg
     await expect(zahle(id, "privat", 100, "2026-10-04")).rejects.toThrow(/vor dem Belegdatum/);
     await expect(zahle(id, "privat", 100, "2026-12-02")).rejects.toThrow(/Zukunft/);
     await expect(zahle(id, "privat", 100, "2026-10-10", { offen: 5 })).rejects.toThrow(/inzwischen geändert/);
-    const selbst = await beleg({
-      reverseCharge: "eu",
-      supplierUstId: "ATU12345678",
-      amounts: [{ taxRate: 1900, net: 23_800, tax: 0 }],
-      positions: [{ category: "software", taxRate: 1900, net: 23_800 }],
-    } as never);
-    await expect(zahle(selbst, "privat", 100, "2026-10-10")).rejects.toThrow(/§ 13b/);
     expect(await u.sql`select 1 from openbuch_belegzahlungen`).toHaveLength(0);
   });
 

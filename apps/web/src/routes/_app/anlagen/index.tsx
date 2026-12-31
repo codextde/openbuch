@@ -6,6 +6,7 @@ import { z } from "zod/mini";
 import { Icon } from "../../../components/Icon.tsx";
 import { formatDate } from "../../../lib/format.ts";
 import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
+import { WegeLink } from "../../../openbuch/arbeitsweg/WegeLink.tsx";
 import { getAssets, getIabFn } from "../../../server/functions/assets.ts";
 import { useAfaBuchen } from "../../../components/AfaBuchen.tsx";
 import { Status } from "../../../components/Status.tsx";
@@ -182,6 +183,7 @@ function AssetsPage() {
         )}
       </section>
 
+      {(vehicles.length > 0 || shown.some((a) => a.kind === "kfz")) && <WegeLink jahr={year} rechtsform={rechtsform} />}
       {(person || vehicles.length > 0) && <GeleasteFahrzeuge fahrzeuge={vehicles} jahr={year} />}
       <StornierteAnlagen stornierte={data.stornierte} />
     </>

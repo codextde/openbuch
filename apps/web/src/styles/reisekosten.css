@@ -1,0 +1,77 @@
+/* Reisekosten: Formular mit einer Zeile je Reisetag, Fahrt, Beleg und Ausgabe (openbuch/reisen) */
+.reise-form .form-section > p { margin: 0; }
+.reise-zeiten { display: flex; flex-wrap: wrap; gap: 16px 32px; }
+.reise-zeitpunkt { display: grid; grid-template-columns: 180px 110px; gap: 12px; }
+.reise-pause { display: flex; flex-wrap: wrap; align-items: start; gap: 4px 24px; }
+.reise-pause > .field { flex: 0 1 360px; margin: 0; }
+.reise-pause > .field input { max-width: 110px; }
+.reise-land { display: flex; flex-wrap: wrap; align-items: end; gap: 4px 24px; }
+.reise-land > .field { flex: 0 1 320px; }
+.reisetage, .reisebelege, .reise-zahlungen { list-style: none; margin: 0; padding: 0; }
+.reisetag { display: grid; grid-template-columns: 200px minmax(0, 1fr) 120px var(--control-h); gap: 4px 16px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.reisetag:first-child { border-top: 0; }
+.reisetage.mit-mahlzeiten .reisetag { grid-template-columns: 200px minmax(0, 1fr) 120px var(--control-h); }
+.reisetage.mit-mahlzeiten.mit-nacht .reisetag, .reisetage.mit-mahlzeiten.mit-land .reisetag { grid-template-columns: 140px minmax(0, 2fr) minmax(0, 1.4fr) 90px var(--control-h); }
+.reisetage.mit-land.mit-nacht .reisetag { grid-template-columns: 180px minmax(0, 1fr) minmax(0, 1fr) 120px var(--control-h); }
+.reisetage.mit-land.mit-nacht.mit-mahlzeiten .reisetag { grid-template-columns: 180px minmax(0, 1fr) minmax(0, 1fr) 120px var(--control-h); }
+.reisetag-kopf, .reisetag-betrag { display: flex; flex-direction: column; min-width: 0; }
+.reisetag-betrag { text-align: right; grid-column: -3; }
+.reisetag > :last-child { grid-column: -2; }
+.reisetag .field { margin: 0; }
+.reisetag-mahlzeiten { display: flex; flex-wrap: wrap; gap: 0 16px; }
+.reisetag-mahlzeiten .checkbox { min-height: 32px; }
+.reisetag-mahlzeiten input.num { width: 96px; }
+.reisetage.mit-land.mit-nacht.mit-mahlzeiten .reisetag-mahlzeiten { grid-column: 2 / 4; grid-row: 2; }
+.reise-summe { text-align: right; font-size: 14px; }
+.reise-form .form-section > .reise-summe { margin-right: calc(var(--control-h) + 16px); }
+.reise-dreimonate .btn { margin: 4px 0; }
+.reisezeilen { display: flex; flex-direction: column; gap: 8px; }
+.reisezeile { display: grid; gap: 8px; align-items: start; }
+.reisezeile-fahrt { grid-template-columns: 160px minmax(0, 1fr) 200px 120px var(--control-h); }
+.reisezeile-ausgabe { grid-template-columns: 160px 260px minmax(0, 1fr) 120px var(--control-h); }
+.reisezeile .field { margin: 0; }
+.reisezeile input.num { text-align: right; }
+.reisezeile:first-child > .btn-icon { margin-top: calc(1.5em + 4px); }
+.reisezeile:not(:first-child) > .field > .field-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.reise-fuss { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.reise-fuss .reise-summe { margin: 0 calc(var(--control-h) + 8px) 0 auto; }
+.reisebeleg { display: grid; grid-template-columns: minmax(0, 1fr) auto 90px; gap: 0 16px; align-items: center; padding: 4px 0; border-top: 1px solid var(--line); }
+.reisebeleg:first-child { border-top: 0; }
+.reisebeleg > .amount { grid-column: 3; text-align: right; }
+.reisebeleg { padding-right: calc(var(--control-h) + 16px); }
+.reisebeleg .checkbox > span { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.reisebeleg-bezahlt { grid-column: 1; margin: 0 0 8px 28px; max-width: 240px; }
+.reise-weitere { align-self: flex-start; }
+.reise-zusammen { display: flex; flex-direction: column; gap: 8px; margin: 0; max-width: 420px; }
+.reise-zusammen > div { display: flex; justify-content: space-between; gap: 16px; }
+.reise-zusammen dt { color: var(--ink-2); }
+.reise-zusammen dd { margin: 0; }
+.reise-zusammen > .reise-gesamt { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+.reise-zusammen > .reise-gesamt dt { color: var(--ink); }
+.reise-ende { display: flex; flex-direction: column; gap: 12px; padding: 0 24px; }
+.reise-ende > :is(p, div) { margin: 0; }
+.reise-ende:not(:empty) { padding-block: 16px; }
+.reise-zeile-info { display: block; font-weight: 400; }
+.reise-auszahlung-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.reise-hinweis { display: block; margin-top: 4px; color: var(--ink); }
+.reise-zahlungen > li { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-top: 1px solid var(--line); }
+.reise-zahlungen > li:first-child { border-top: 0; }
+@media (max-width: 860px) {
+  .reise-zeitpunkt { grid-template-columns: minmax(0, 1fr) 110px; flex: 1 1 100%; }
+  .reisetage .reisetag, .reisetage.mit-nacht .reisetag, .reisetage.mit-land .reisetag, .reisetage.mit-mahlzeiten .reisetag,
+  .reisetage.mit-mahlzeiten.mit-nacht .reisetag, .reisetage.mit-mahlzeiten.mit-land .reisetag, .reisetage.mit-land.mit-nacht .reisetag,
+  .reisetage.mit-land.mit-nacht.mit-mahlzeiten .reisetag { grid-template-columns: minmax(0, 1fr) auto var(--control-h); }
+  .reisetag > .reisetag-betrag { grid-column: 2; grid-row: 1; }
+  .reisetag > :last-child { grid-column: 3; grid-row: 1; }
+  .reisetag > .reisetag-land, .reisetag > .reisetag-nacht, .reisetage .reisetag > .reisetag-mahlzeiten { grid-column: 1 / -1; grid-row: auto; }
+  .reisezeilen { gap: 16px; }
+  .reisezeile-fahrt, .reisezeile-ausgabe { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) var(--control-h); }
+  .reisezeile > .reisezeile-text { grid-column: 1 / -1; }
+  .reisezeile > .btn-icon, .reisezeile:first-child > .btn-icon { margin-top: 0; align-self: end; }
+  .reisezeile:not(:first-child) > .field > .field-label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+  .reisebeleg { grid-template-columns: minmax(0, 1fr) auto; padding-right: 0; }
+  .reisebeleg > .amount { grid-column: 2; grid-row: 1; }
+  .reisebeleg-ausgelegt, .reisebeleg-bezahlt { grid-column: 1 / -1; }
+  .reisebeleg-ausgelegt { padding-left: 28px; }
+  .reise-ende { padding-inline: var(--card-pad); }
+}

@@ -266,3 +266,11 @@ export function DirektVorschlagKarte({
     </div>
   );
 }
+
+export function NaechsterKnopf({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" className="btn" onClick={onClick}>
+      Nächsten offenen
+    </button>
+  );
+}

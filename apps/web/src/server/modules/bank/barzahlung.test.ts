@@ -93,6 +93,16 @@ describe.skipIf(!testDatabaseUrl)("Barzahlung über 10.000 € (Postgres)", () =
       where e.source_type = 'manuell' order by e.date, l.debit desc`;
   const ohneAbweichung = async (jahr: number) => expect((await abgleich.euerAbgleich(jahr)).zeilen.filter((z) => z.journal !== z.quelle)).toEqual([]);
 
+  it("Zahlt die Bank über ein Darlehen gleich an den Lieferanten, ist das nicht bar", async () => {
+    const id = await beleg();
+    const darlehen = { name: "Kredit", lender: "bank", term: "bis5", purpose: "betrieb", openingBalance: 0, openingDate: null } as const;
+    const loanId = await bank.createLoan(actor, darlehen);
+    await bank.belegUeber(actor, { loanId, documentId: id, date: "2027-08-02", amount: 1_428_000 }, HEUTE);
+    expect(await bank.barzahlungAmBeleg(id)).toBeNull();
+    await expect(umbuchen(id, true)).rejects.toThrow("nicht mehr als 10.000 € bar");
+    await leeren(sql)`truncate loans, openbuch_belegzahlungen cascade`;
+  });
+
   it.each([
     ["SKR03", "ist", "4652", "3000"],
     ["SKR04", "soll", "6642", "5100"],

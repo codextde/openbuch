@@ -91,6 +91,7 @@ Der [Abgleich je Jahr](umzug-abgleich.md) stellt Einnahmen, Ausgaben und Umsatzs
 - [ ] **[Rechnungsnummer](umzug-abgleich.md#rechnungsnummern-weiterzählen)** weiterzählen lassen, damit keine doppelt vergeben wird.
 - [ ] **[Bank verbinden](bank-verbinden.md)**, Beginn am ersten Tag nach dem Stichtag. Frühere Umsätze sind im alten Programm gebucht.
 - [ ] **[Anlagen](anlagen-uebernehmen.md)** mit dem Restbuchwert zum Stichtag eintragen.
+- [ ] **[Kautionen und Darlehen](sonstige-posten.md)**, die noch offen sind, mit dem Stand zum Stichtag eintragen.
 - [ ] **[Logo und Layout](beleggestaltung.md)**, [Textbausteine](rechnungen-texte.md#textbausteine) und [Zahlungsbedingungen](zahlungsbedingungen.md) anlegen.
 - [ ] **[E-Mail-Versand](einrichtung-email.md)** und bei Bedarf die [Adresse für Belege](belege-email.md) einrichten.
 - [ ] **[ELSTER](einrichtung-elster.md)**: Zertifikat hinterlegen oder über Mein ELSTER abgeben. Die Dauerfristverlängerung gilt beim Finanzamt weiter, in OpenBuch [trägst du sie ein](umsatzsteuer-dauerfrist.md).

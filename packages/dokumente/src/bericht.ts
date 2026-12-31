@@ -29,6 +29,7 @@ export function berichtPdfData(b: Bericht, heute: string) {
     kopf: [...(firma ? [{ label: "Firma", wert: firma }] : []), ...b.kopf.map(([label, wert]) => ({ label, wert: printableText(wert) }))],
     tabellen: b.tabellen.map(tabelle),
     hinweise: b.hinweise.map(printableText),
+    unterschriften: b.unterschriften ?? [],
     erstellt: `Erstellt am ${formatDate(heute)}`,
   };
 }
