@@ -1,5 +1,6 @@
 import type { BasisPoints, U1Tarif } from "@haben/core";
 import { XMLParser } from "fast-xml-parser";
+import { decodeText } from "./decode.ts";
 import { EntpackGrenzeError, unzipBegrenzt } from "./entpack-grenze.ts";
 
 /*
@@ -130,16 +131,17 @@ function erstesXml(bytes: Uint8Array): Uint8Array | undefined {
   return Object.values(unzipBegrenzt(bytes, { left: GRENZE.bytes }, (name) => /\.xml$/i.test(name) && namen.push(name) === 1))[0];
 }
 
+/** Text der Datei; die amtliche ist in ISO-8859-1 geschrieben, eine umgewandelte in UTF-8 */
 function xmlAus(bytes: Uint8Array): string {
   const zuGross = new StammdatendateiError("Die Datei ist zu groß für eine Stammdatendatei.");
   if (!istZip(bytes)) {
     if (bytes.length > GRENZE.bytes) throw zuGross;
-    return new TextDecoder().decode(bytes);
+    return decodeText(bytes);
   }
   try {
     const xml = erstesXml(bytes);
     if (!xml) throw new StammdatendateiError("In der ZIP-Datei ist keine XML-Datei.");
-    return new TextDecoder().decode(xml);
+    return decodeText(xml);
   } catch (error) {
     throw error instanceof EntpackGrenzeError ? zuGross : error;
   }

@@ -56,7 +56,8 @@ async function gebuchteKostenstellen(ids: readonly string[]): Promise<ReadonlyMa
   return new Map(zeilen.map((z) => [z.id!, z.kost1]));
 }
 
-export async function lohnjournalSeite(jahr: number, monat: number | null): Promise<LohnjournalDaten> {
+/** `employeeIds`: wessen Lohn darin steht, für das Protokoll der Zugriffe (personalakte/zugriff.ts) */
+export async function lohnjournalSeite(jahr: number, monat: number | null): Promise<LohnjournalDaten & { employeeIds: string[] }> {
   const alle = await abrechnungenIm(jahr, monat);
   const fertig = alle.filter((a) => a.lockedAt);
   const ids = [...new Set(alle.map((a) => a.employeeId))];
@@ -97,6 +98,7 @@ export async function lohnjournalSeite(jahr: number, monat: number | null): Prom
     jahr,
     monat,
     firma: company.name,
+    employeeIds: [...new Set(fertig.map((a) => a.employeeId))],
     journal,
     kostenstellen: Object.fromEntries(stellen.filter((s) => s.dimension === "kost1").map((s) => [s.code, s.name])),
     abgleich: fertig.length === 0 ? [] : [abgleich(k.verbLohn, v.lohn), abgleich(k.verbLohnsteuer, v.lohnsteuer), abgleich(k.verbSv, v.sv)],
@@ -107,8 +109,11 @@ export async function lohnjournalSeite(jahr: number, monat: number | null): Prom
 }
 
 export async function lohnjournalDatei(jahr: number, monat: number | null, format: "pdf" | "csv", heute: string) {
-  const bericht = lohnjournalBericht(await lohnjournalSeite(jahr, monat), formatDate(heute));
+  const { employeeIds, ...seite } = await lohnjournalSeite(jahr, monat);
+  const bericht = lohnjournalBericht(seite, formatDate(heute));
   const zeitraum = monat === null ? String(jahr) : `${jahr}-${String(monat).padStart(2, "0")}`;
   const filename = companyFilename(`Lohnjournal-${zeitraum}`, bericht.firma, format);
-  return format === "csv" ? { format, filename, csv: berichtCsv(bericht) } : { format, filename, pdf: buildBerichtPdf(bericht, heute) };
+  return format === "csv"
+    ? { format, filename, employeeIds, csv: berichtCsv(bericht) }
+    : { format, filename, employeeIds, pdf: buildBerichtPdf(bericht, heute) };
 }

@@ -1,6 +1,6 @@
 import { stammdatendateiXml, type TestKasse } from "@haben/import/stammdatendatei-testdatei";
 import type postgres from "postgres";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../../test-db.ts";
 import type { EmployeeInput } from "../employees.ts";
 
@@ -48,6 +48,40 @@ const MUSTER: TestKasse = {
   ],
 };
 const datei = (...kassen: TestKasse[]) => new TextEncoder().encode(stammdatendateiXml(kassen));
+
+describe("Stammdatendatei herunterladen", () => {
+  afterEach(() => void vi.unstubAllGlobals());
+
+  /** Antwort ohne Content-Length in Teilen zu 1 MB; `gelesen` zählt, was abgeholt ist */
+  function antwort(teile: number) {
+    const stand = { gelesen: 0, beendet: false };
+    const strom = new ReadableStream<Uint8Array>(
+      {
+        pull(c) {
+          if (stand.gelesen === teile) return c.close();
+          stand.gelesen++;
+          c.enqueue(new Uint8Array(1024 * 1024));
+        },
+        cancel() {
+          stand.beendet = true;
+        },
+      },
+      { highWaterMark: 0 },
+    );
+    vi.stubGlobal("fetch", async () => new Response(strom));
+    return stand;
+  }
+
+  it("bricht beim Lesen ab, sobald mehr als 20 MB kommen, auch wenn der Server keine Länge nennt", async () => {
+    const { holeStammdatendatei } = await import("./stammdatendatei.ts");
+    const laenge = async () => (await holeStammdatendatei()).length;
+    const stand = antwort(30);
+    await expect(laenge()).rejects.toThrow("Die Stammdatendatei war nicht erreichbar.");
+    expect(stand).toEqual({ gelesen: 21, beendet: true });
+    antwort(20);
+    expect(await laenge()).toBe(20 * 1024 * 1024);
+  }, 60_000);
+});
 
 describe.skipIf(!testDatabaseUrl)("Stammdatendatei (Postgres)", () => {
   let lohn: typeof import("../index.ts");
@@ -151,6 +185,15 @@ describe.skipIf(!testDatabaseUrl)("Stammdatendatei (Postgres)", () => {
     ]);
     await uebernimm(a);
     expect((await lohn.listKassen())[0]!.saetze.map((s) => s.u1Erstattung)).toEqual([7000, 7000, 7000]);
+  });
+
+  it("vergleicht Kassen mit Umlauten aus der amtlichen Kodierung ISO-8859-1", async () => {
+    await lohn.saveEmployee(actor, null, { ...ANNA, krankenkasse: "Müster BKK" });
+    const alt: TestKasse = { ...MUSTER, name: "Müster BKK", ende: { bis: "2026-12-31", nachfolger: "10000002" } };
+    const xml = stammdatendateiXml([alt, { ...MUSTER, nummer: "10000002", name: "BKK Größe &amp; Süd" }]).replace("UTF-8", "ISO-8859-1");
+    const { fusionen, unbekannt } = await lohn.stammdatenAbgleich(Uint8Array.from(Buffer.from(xml, "latin1")), "2026-12-31");
+    expect(fusionen).toEqual([{ name: "Müster BKK", bis: "2026-12-31", nachfolger: { name: "BKK Größe & Süd", betriebsnummer: "10000002" } }]);
+    expect(unbekannt).toEqual([]);
   });
 
   it("nennt eine Fusion mit der Nachfolgerin und eine Betriebsnummer, die es nicht gibt", async () => {

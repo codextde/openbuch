@@ -22,7 +22,7 @@ Zusatzbeitrag, alle U1-Tarife und U2 jeder Kasse stehen in der [Stammdatendatei]
 - Dein U1-Tarif bleibt. Gibt es ihn nicht mehr, schlägt OpenBuch den allgemeinen Tarif der Kasse vor.
 - Ist eine Kasse in einer anderen aufgegangen, steht die Nachfolgerin mit Betriebsnummer da; den Wechsel trägst du bei der Person ein.
 - Festgeschriebene Monate ändern sich nie.
-- Eine Datei über 10 MB oder mit weit mehr Einträgen als die amtliche lehnt OpenBuch ab.
+- Einen Download über 20 MB bricht OpenBuch ab. Eine Datei über 10 MB oder mit weit mehr Einträgen als die amtliche lehnt OpenBuch ab.
 
 Die [Nutzungsbedingungen](https://download.gkv-ag.de/Hinweise) erlauben die Nutzung, aber keine Veröffentlichung der Daten. Deshalb liefert OpenBuch die Sätze nicht selbst mit. Von Hand eintragen kannst du sie weiterhin; die Kasse nennt sie auf ihrer Seite für Arbeitgeber.
 

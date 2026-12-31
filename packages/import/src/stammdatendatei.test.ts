@@ -65,6 +65,16 @@ describe("Stammdatendatei der Sozialversicherung (§ 98a SGB IV, Spezifikation 3
     expect(leseStammdatendatei(zipSync({ "ESDD0-GES_V300_20261230.XML": bytes(XML) }))).toEqual(erwartet);
   });
 
+  it("liest Umlaute in ISO-8859-1, wie die amtliche Datei, und in UTF-8 gleich", () => {
+    const xml = stammdatendateiXml([
+      { nummer: "10000001", name: "BKK Größe &amp; Übermut", zusatz: [["2026-01-01", "2.45"]], umlagen: [["2026-01-01", [], "0.44"]] },
+    ]);
+    const latin1 = Uint8Array.from(Buffer.from(xml.replace("UTF-8", "ISO-8859-1"), "latin1"));
+    for (const datei of [latin1, zipSync({ "a.xml": latin1 }), bytes(xml), zipSync({ "a.xml": bytes(xml) })]) {
+      expect(leseStammdatendatei(datei).kassen.map((k) => k.name)).toEqual(["BKK Größe & Übermut"]);
+    }
+  });
+
   it("lehnt andere Dateien und Versionen ab", () => {
     expect(() => leseStammdatendatei(bytes("<Beitragssatzdatei/>"))).toThrow("keine Stammdatendatei");
     expect(() => leseStammdatendatei(zipSync({ "liste.txt": bytes("x") }))).toThrow("keine XML-Datei");

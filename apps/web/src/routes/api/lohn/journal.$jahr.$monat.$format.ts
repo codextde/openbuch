@@ -3,6 +3,7 @@ import { z } from "zod";
 import { csvResponse, fileResponse } from "../../../server/file-response.ts";
 import { yearSchema } from "../../../server/functions/schemas.ts";
 import { lohnjournalDatei } from "../../../server/modules/lohn/index.ts";
+import { journalProtokollieren } from "../../../server/modules/personalakte/index.ts";
 import { requireUser } from "../../../server/rollen.ts";
 import { today } from "../../../server/today.ts";
 
@@ -18,6 +19,7 @@ export const Route = createFileRoute("/api/lohn/journal/$jahr/$monat/$format")({
         const format = z.enum(["pdf", "csv"]).safeParse(params.format);
         if (!jahr.success || !monat.success || !format.success) return new Response("Nicht gefunden", { status: 404 });
         const datei = await lohnjournalDatei(jahr.data, monat.data, format.data, today());
+        await journalProtokollieren(user.id, { jahr: jahr.data, monat: monat.data, employeeIds: datei.employeeIds }, true);
         if (datei.format === "csv") return csvResponse(datei.csv, datei.filename);
         return fileResponse(datei.pdf, { mimeType: "application/pdf", filename: datei.filename }, true);
       },

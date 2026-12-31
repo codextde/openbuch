@@ -16,4 +16,11 @@ export {
 export { akteUebersicht } from "./uebersicht.ts";
 export { VORLAGE_ARTEN, VORLAGEN, vorlagePdf } from "./vorlagen.ts";
 export { akteZip } from "./zip.ts";
-export { abrechnungProtokollieren, dokumentOeffnen, jahresdokumentProtokollieren, meldungProtokollieren, protokolliere } from "./zugriff.ts";
+export {
+  abrechnungProtokollieren,
+  dokumentOeffnen,
+  jahresdokumentProtokollieren,
+  journalProtokollieren,
+  meldungProtokollieren,
+  protokolliere,
+} from "./zugriff.ts";

@@ -60,7 +60,7 @@ Eine Person mit Unterlagen kannst du nicht löschen, nur [beenden](lohn-mitarbei
 
 ## Wer hat hineingesehen?
 
-Jeder Blick in ein Dokument und jeder Download steht im [Änderungsprotokoll](aenderungsprotokoll.md), auch bei Entgeltabrechnungen und Lohnkonten. In der Akte einer Person siehst du die letzten 50 Zugriffe mit Name und Uhrzeit.
+Jeder Blick in ein Dokument und jeder Download steht im [Änderungsprotokoll](aenderungsprotokoll.md), auch bei Entgeltabrechnungen, Lohnkonten und dem [Lohnjournal](lohn-journal.md), dort für jede Person, die darin steht. In der Akte einer Person siehst du die letzten 50 Zugriffe mit Name und Uhrzeit.
 
 ## Vorlagen
 

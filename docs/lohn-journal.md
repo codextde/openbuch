@@ -7,7 +7,7 @@ description: >-
 
 # Lohnjournal
 
-Unter **Personal › Lohnjournal** stehen alle festgeschriebenen Abrechnungen eines Monats nebeneinander, mit **Ganzes Jahr** die eines Jahres. **PDF** und **CSV** enthalten dasselbe. Entwürfe und stornierte Abrechnungen fehlen; wer im Monat keine Abrechnung hat, auch.
+Unter **Personal › Lohnjournal** stehen alle festgeschriebenen Abrechnungen eines Monats nebeneinander, mit **Ganzes Jahr** die eines Jahres. **PDF** und **CSV** enthalten dasselbe. Entwürfe und stornierte Abrechnungen fehlen; wer im Monat keine Abrechnung hat, auch. Wer das Journal ansieht oder herunterlädt, steht im Protokoll jeder [Personalakte](lohn-personalakte.md) darin.
 
 - **Vom Brutto zur Auszahlung:** Brutto, Steuer- und SV-Brutto, Lohnsteuer, Soli, Kirchensteuer, die vier Beiträge der Person, Netto, Zu- und Abzüge nach dem Netto und Auszahlung.
 - **Was der Betrieb trägt:** Brutto, die vier Beiträge des Betriebs, Umlagen (U1, U2, Insolvenzgeld), Pauschsteuer, Zuschüsse zur privaten Versicherung, Betriebsrente und die Kosten gesamt. Unter Betriebsrente steht, was an die Anbieter geht, ohne den Förderbetrag vom Finanzamt; umgewandelter Lohn zählt dort und nicht im Brutto. Im Minijob stehen die Pauschalbeiträge unter Kranken und Rente.

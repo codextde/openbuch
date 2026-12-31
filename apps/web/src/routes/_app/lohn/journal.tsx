@@ -34,6 +34,8 @@ export const Route = createFileRoute("/_app/lohn/journal")({
     const { year, month } = currentMonth();
     return search.jahr === undefined ? { jahr: year, monat: search.monat ?? month } : { jahr: search.jahr, monat: search.monat ?? null };
   },
+  // Jeder Abruf steht im Protokoll der Zugriffe; über einen Link zu fahren ist keiner
+  preload: false,
   loader: ({ deps }) => getLohnjournal({ data: deps }),
   head: () => ({ meta: [{ title: tabTitel("Lohnjournal") }], links: [{ rel: "stylesheet", href: styles }] }),
   component: LohnjournalPage,

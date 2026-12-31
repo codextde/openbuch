@@ -1,4 +1,5 @@
 import { germanDay, kalenderjahr, kalenderjahrZeitraum, type Kassensatz, MINIJOB_ZENTRALE, u1Satz } from "@haben/core";
+import { ladeBegrenzt } from "@haben/import/begrenzt-laden";
 import { leseStammdatendatei, type StammSatz, StammdatendateiError } from "@haben/import/stammdatendatei";
 import { z } from "zod";
 import { withActor } from "../../../db/actor.ts";
@@ -20,8 +21,9 @@ export async function holeStammdatendatei(): Promise<Uint8Array> {
     "Die Stammdatendatei war nicht erreichbar. Versuch es später noch einmal, oder lade sie unter download.gkv-ag.de herunter und wähl sie hier aus.",
   );
   const antwort = await fetch(STAMMDATENDATEI, { signal: AbortSignal.timeout(30_000), redirect: "error" }).catch(() => null);
-  if (!antwort?.ok || Number(antwort.headers.get("content-length") ?? 0) > STAMMDATENDATEI_MAX) throw nichtErreichbar;
-  return new Uint8Array(await antwort.arrayBuffer());
+  const bytes = antwort?.ok ? await ladeBegrenzt(antwort, STAMMDATENDATEI_MAX).catch(() => null) : null;
+  if (!bytes) throw nichtErreichbar;
+  return bytes;
 }
 
 export interface KassenVorschlag {
