@@ -4,7 +4,7 @@ import { db } from "../../db/index.ts";
 import { personalakte } from "../../db/openbuch/personalakte.ts";
 import { loadFile } from "../../storage.ts";
 import { type ArchiveFile, toReadableStream, zipArchive } from "../archiv/index.ts";
-import { abrechnungDatei, lohnkontoDatei, lstbAusdruck } from "../lohn/index.ts";
+import { abrechnungDatei, lohnkontoDatei, lstbAusdruck, meldebescheinigungPdf } from "../lohn/index.ts";
 import { loadProtokoll } from "../sv-meldungen/index.ts";
 import { type AkteDokument, type AkteFilter, gefiltert, ladeDokumente } from "./dokumente.ts";
 import { fehler } from "./fehler.ts";
@@ -22,7 +22,8 @@ async function inhalt(d: AkteDokument, heute: string): Promise<Uint8Array | null
   }
   const [, schluessel = ""] = d.schluessel.split(":");
   if (d.art === "entgeltabrechnung") return (await abrechnungDatei(schluessel, heute))?.data ?? null;
-  if (d.art === "meldebescheinigung") return new Uint8Array((await loadProtokoll(schluessel))?.bytes ?? []);
+  if (d.art === "meldebescheinigung") return (await meldebescheinigungPdf(schluessel, heute))?.pdf ?? null;
+  if (d.art === "svprotokoll") return new Uint8Array((await loadProtokoll(schluessel))?.bytes ?? []);
   if (d.art === "lstb") return (await lstbAusdruck(d.employeeId, Number(d.zeit), heute))?.pdf ?? null;
   const konto = await lohnkontoDatei(d.employeeId, Number(d.zeit), "pdf", heute);
   return konto?.format === "pdf" ? konto.pdf : null;

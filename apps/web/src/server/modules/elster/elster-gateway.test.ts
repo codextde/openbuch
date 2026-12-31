@@ -154,8 +154,8 @@ describe.skipIf(!testDatabaseUrl)("ELSTER-Gateway (Postgres)", () => {
   });
 
   // Dass die Abgabe dann gesperrt ist und sich nachtragen lässt: ohne-antwort.test.ts
-  it("scheitert das Protokoll nach der Echtübermittlung, bleibt der Nachweis im Log", async () => {
-    const stand = { art: "ustva" as const, xml: "<xml/>", daten: null };
+  it("scheitert das Protokoll nach der Echtübermittlung, steht nur das Transferticket im Log, nichts aus dem XML", async () => {
+    const stand = { art: "ustva" as const, xml: "<idnr>47291830467</idnr>", daten: null };
     const errors: unknown[][] = [];
     const original = console.error;
     console.error = (...args: unknown[]) => void errors.push(args);
@@ -163,7 +163,8 @@ describe.skipIf(!testDatabaseUrl)("ELSTER-Gateway (Postgres)", () => {
       const ok = { ok: true, code: 0, message: "ok", transferTicket: "tt-1", responseXml: "", serverResponseXml: "" };
       await expect(
         gateway.protocolSubmission("send", ok, stand, async () => {
-          throw new Error("DB weg");
+          // Wie Postgres, das den abgelehnten Wert nennt
+          throw new Error(`DB weg: invalid input ${stand.xml}`, { cause: new Error(stand.xml) });
         }),
       ).rejects.toThrow(/angenommen \(Transferticket tt-1\).*nicht erneut senden/);
       // Bei Test oder Fehlschlag kein Sonderweg: der ursprüngliche Fehler
@@ -172,9 +173,7 @@ describe.skipIf(!testDatabaseUrl)("ELSTER-Gateway (Postgres)", () => {
     } finally {
       console.error = original;
     }
-    expect(errors).toHaveLength(1);
-    // Transferticket und XML als Felder, der Fehler darin (log.ts)
-    expect(errors[0]?.[1]).toMatchObject({ transferTicket: "tt-1", requestXml: "<xml/>", error: expect.any(Error) });
+    expect(errors).toEqual([["ELSTER: Echtübermittlung erfolgt, Protokoll nicht gespeichert", { transferTicket: "tt-1" }]]);
   });
   it("zählt die Antworten von ERiC für /api/metrics nach Vorgang und Ergebnis, eine fehlende PIN nicht", async () => {
     const metriken = await import("../../metriken.ts");

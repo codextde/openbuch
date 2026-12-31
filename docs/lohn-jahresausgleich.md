@@ -37,14 +37,16 @@ Diese Gründe erkennt OpenBuch selbst:
 - Steuerklasse V oder VI, oder II, III oder IV nur für einen Teil des Jahres,
 - Freibetrag, Hinzurechnungsbetrag oder Faktor,
 - Großbuchstabe U: mindestens fünf Arbeitstage hintereinander ohne Lohn,
+- Kurzarbeitergeld, Zuschuss zum Mutterschaftsgeld oder als [Aktivrente](lohn-besondere-gruppen.md#aktivrente) steuerfreier Lohn,
+- nach einem Abkommen oder dem Auslandstätigkeitserlass [freigestellter Lohn](lohn-ausland.md),
 - ein geänderter Zusatzbeitrag der Krankenkasse, unterschiedliche Abschläge in der Pflegeversicherung oder Beiträge nur für einen Teil des Jahres.
 
 Diese drei bestätigst du:
 
 - Die Person hat nicht beantragt, den Ausgleich zu lassen.
-- Sie bekam kein Kurzarbeitergeld, Mutterschaftsgeld, Elterngeld, keinen Zuschuss zum Mutterschaftsgeld und keine Entschädigung nach dem Infektionsschutzgesetz.
+- Sie bekam nichts von dem, was § 42b Abs. 1 Satz 3 Nr. 4 EStG nennt: Kurzarbeitergeld oder Qualifizierungsgeld, Zuschuss zum Mutterschaftsgeld, Entschädigung nach dem Infektionsschutzgesetz, steuerfreie Aufstockung in Altersteilzeit und Aktivrente, auch nicht in Monaten aus einem anderen Programm.
 - Sie hatte keinen nach einem Abkommen oder dem Auslandstätigkeitserlass steuerfreien Lohn.
 
-Nicht gerechnet wird der Ausgleich bei wechselnden Beiträgen zur privaten Krankenversicherung und wenn eine Abfindung oder Jubiläumszuwendung im selben Monat wie eine andere Einmalzahlung steht. Allein im Monat bleiben sie außer Ansatz (§ 42b Abs. 2 Satz 2 EStG).
+Nicht gerechnet wird der Ausgleich bei wechselnden Beiträgen zur privaten Krankenversicherung, bei [geminderter oder begrenzter Lohnsteuer](lohn-ausland.md) für Belgien oder die Schweiz nur in einem Teil des Jahres und wenn eine Abfindung oder Jubiläumszuwendung im selben Monat wie eine andere Einmalzahlung steht. Allein im Monat bleiben sie außer Ansatz (§ 42b Abs. 2 Satz 2 EStG).
 
 Wer keinen Ausgleich bekommt, holt sich zu viel gezahlte Lohnsteuer mit der Einkommensteuererklärung.

@@ -1,6 +1,5 @@
-import { AKTE_ARTEN, type AkteArt, akteDateiname, akteZeitText, monatsname } from "@haben/core";
-import { desc, eq } from "drizzle-orm";
-import { withActor } from "../../db/actor.ts";
+import { AKTE_ARTEN, type AkteArt, akteDateiname, akteZeitText, journalZeitraum, type LohnjournalDaten, monatsname } from "@haben/core";
+import { desc, eq, sql } from "drizzle-orm";
 import { user } from "../../db/auth-schema.ts";
 import { db, schema } from "../../db/index.ts";
 import { personalakte, personalakteZugriffe } from "../../db/openbuch/personalakte.ts";
@@ -21,10 +20,24 @@ export interface Zugriff {
 export async function protokolliere(actor: string, zugriffe: readonly Zugriff[], herunterladen: boolean): Promise<void> {
   if (zugriffe.length === 0) return;
   const art = herunterladen ? "heruntergeladen" : "angesehen";
-  await withActor(actor, (tx) =>
-    tx.insert(personalakteZugriffe).values(zugriffe.map((z) => ({ ...z, art: art as "heruntergeladen" | "angesehen", userId: actor }))),
-  );
+  // Nicht `withActor`, das für lesende Zugänge abbricht: Gerade was sie ansehen, gehört ins Protokoll
+  await db.transaction(async (tx) => {
+    await tx.execute(sql`select set_config('haben.actor', ${actor}, true)`);
+    await tx.insert(personalakteZugriffe).values(zugriffe.map((z) => ({ ...z, art: art as "heruntergeladen" | "angesehen", userId: actor })));
+  });
 }
+
+/** Lohnjournal eines Monats oder Jahres, ein Eintrag je Person darin */
+export const journalProtokollieren = (
+  actor: string,
+  j: Pick<LohnjournalDaten, "jahr" | "monat"> & { employeeIds: readonly string[] },
+  herunterladen: boolean,
+): Promise<void> =>
+  protokolliere(
+    actor,
+    j.employeeIds.map((employeeId) => ({ employeeId, gegenstand: `Lohnjournal ${journalZeitraum(j)}` })),
+    herunterladen,
+  );
 
 /** „Arbeitsvertrag 15.09.2026“, „Entgeltabrechnung März 2026“ */
 export const gegenstandVon = (art: AkteArt, zeit: string): string => `${AKTE_ARTEN[art].label} ${akteZeitText(zeit)}`;

@@ -29,7 +29,7 @@ export interface Ausfall {
   kurzarbeit?: true;
 }
 
-type Kurzarbeit = Pick<typeof kurzarbeitMonate.$inferSelect, "employeeId" | "sollStunden" | "ausfall" | "krank">;
+type Kurzarbeit = Pick<typeof kurzarbeitMonate.$inferSelect, "employeeId" | "sollStunden" | "ausfall" | "krank" | "feiertag">;
 
 async function kurzarbeitIm(q: Db | Tx, ids: readonly string[], jahr: number, monat: number): Promise<Kurzarbeit[]> {
   return q
@@ -68,7 +68,8 @@ export async function ausfallOffen(q: Db | Tx, personen: readonly Employee[], ja
       id,
       ARTEN.map((lohnart) => ({
         lohnart,
-        stunden: stunden[lohnart] ?? 0,
+        // Feiertage mit Lohn in Höhe des Kurzarbeitergeldes rechnet die Abrechnung selbst
+        stunden: Math.max((stunden[lohnart] ?? 0) - (lohnart === "feiertagslohn" ? (kurz.find((k) => k.employeeId === id)?.feiertag ?? 0) : 0), 0),
         eingetragen: angaben.filter((a) => a.employeeId === id && a.lohnart === lohnart).reduce((s, a) => s + (a.menge ?? 0), 0),
       })).flatMap((a) =>
         a.lohnart === "krankenlohn"

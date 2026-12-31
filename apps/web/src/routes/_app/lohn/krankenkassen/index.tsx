@@ -1,9 +1,9 @@
 import { currentMonth, currentYear, u1Satz } from "@haben/core";
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { NewTabLink } from "../../../../components/NewTabLink.tsx";
 import { NoticeBanner } from "../../../../components/NoticeBanner.tsx";
 import { Optionsfelder } from "../../../../components/Optionsfelder.tsx";
+import { StammdatenAbgleich } from "../../../../components/lohn/StammdatenAbgleich.tsx";
 import { prozent } from "../../../../components/lohn/kassensatz.ts";
 import { formatDate } from "../../../../lib/format.ts";
 import { tabTitel } from "../../../../lib/tab-titel.ts";
@@ -140,13 +140,12 @@ function KrankenkassenPage() {
       </div>
       <div className="stack" style={{ gap: 24 }}>
         <p className="muted small" style={{ margin: 0, maxWidth: 760 }}>
-          Zusatzbeitrag und Umlagen trägst du je Kasse einmal ein, mit dem Monat, ab dem sie gelten. Sie zählen dann für alle, die dort versichert sind. Die
-          Sätze nennt die Kasse auf ihrer Seite für Arbeitgeber, die Zusatzbeiträge auch die{" "}
-          <NewTabLink href="https://www.gkv-spitzenverband.de/service/krankenkassenliste/krankenkassen.jsp">Liste des GKV-Spitzenverbands</NewTabLink>.
+          Zusatzbeitrag und Umlagen stehen je Kasse einmal, mit dem Monat, ab dem sie gelten. Sie zählen dann für alle, die dort versichert sind.
         </p>
         {ohneNeueSaetze.length > 0 && (
           <div className="banner" role="note">
-            Für {data.jahr} noch keine Sätze eingetragen: {ohneNeueSaetze.map((k) => k.name).join(", ")}. Viele Kassen ändern sie zum 1. Januar.
+            Für {data.jahr} noch keine Sätze: {ohneNeueSaetze.map((k) => k.name).join(", ")}. Viele Kassen ändern sie zum 1. Januar; übernimm sie unten aus der
+            Stammdatendatei.
           </div>
         )}
         <section className="card stack" aria-labelledby="kassen-heading">
@@ -177,6 +176,7 @@ function KrankenkassenPage() {
             </div>
           )}
         </section>
+        <StammdatenAbgleich />
         <U1Karte data={data} />
       </div>
     </>

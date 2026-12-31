@@ -7,7 +7,7 @@ description: >-
 
 # Personalakte
 
-Unter **Lohn › Personalakte** liegen die Unterlagen aller Beschäftigten: was du hochlädst und was OpenBuch erzeugt, also Entgeltabrechnungen, Lohnkonto, Lohnsteuerbescheinigung und die Protokolle aus dem SV-Meldeportal. Entgeltunterlagen musst du elektronisch führen (§ 8 Abs. 2 BVV).
+Unter **Lohn › Personalakte** liegen die Unterlagen aller Beschäftigten: was du hochlädst und was OpenBuch erzeugt, also Entgeltabrechnungen, Lohnkonto, Lohnsteuerbescheinigung, die [Bescheinigungen über Meldungen zur Sozialversicherung](lohn-sv.md#bescheinigung-für-die-person) und die Protokolle aus dem SV-Meldeportal. Entgeltunterlagen musst du elektronisch führen (§ 8 Abs. 2 BVV).
 
 Sehen können die Akte nur du und wem du das [Recht für den Bereich Lohn](rechte.md) gibst.
 
@@ -60,13 +60,13 @@ Eine Person mit Unterlagen kannst du nicht löschen, nur [beenden](lohn-mitarbei
 
 ## Wer hat hineingesehen?
 
-Jeder Blick in ein Dokument und jeder Download steht im [Änderungsprotokoll](aenderungsprotokoll.md), auch bei Entgeltabrechnungen und Lohnkonten. In der Akte einer Person siehst du die letzten 50 Zugriffe mit Name und Uhrzeit.
+Jeder Blick in ein Dokument und jeder Download steht im [Änderungsprotokoll](aenderungsprotokoll.md), auch bei Entgeltabrechnungen, Lohnkonten und dem [Lohnjournal](lohn-journal.md), dort für jede Person, die darin steht. In der Akte einer Person siehst du die letzten 50 Zugriffe mit Name und Uhrzeit.
 
 ## Vorlagen
 
-Als PDF gibt es Personalfragebogen, Personalfragebogen Minijob, Erklärung zu Kindern, Antrag auf Befreiung von der Rentenversicherung, ein Muster für einen Arbeitsvertrag und ein [Merkblatt zur Krankmeldung](lohn-krankmeldung.md#merkblatt-für-alle). Leer stehen sie unter **Lohn › Lohn einrichten**, in der Akte einer Person sind ihre Angaben schon eingetragen.
+Als PDF gibt es Personalfragebogen, Personalfragebogen Minijob, Erklärung zu Kindern, Antrag auf Befreiung von der Rentenversicherung, ein Muster für einen Arbeitsvertrag, ein Muster für die Vereinbarung über [Kurzarbeit](lohn-kurzarbeit.md) und ein [Merkblatt zur Krankmeldung](lohn-krankmeldung.md#merkblatt-für-alle). Leer stehen sie unter **Lohn › Lohn einrichten**, in der Akte einer Person sind ihre Angaben schon eingetragen. Dort liegt auch das [Schreiben an das Finanzamt](lohn-elstam.md#arbeitgebersignal), mit dem es dich als Arbeitgeber speichert.
 
 > [!WARNING]
-> Der Arbeitsvertrag ist ein Muster für eine unbefristete Stelle ohne Tarifvertrag und ersetzt keine Rechtsberatung. Lass ihn prüfen, bevor du ihn verwendest.
+> Arbeitsvertrag und Vereinbarung über Kurzarbeit sind Muster ohne Tarifvertrag und Betriebsrat und ersetzen keine Rechtsberatung. Lass sie prüfen, bevor du sie verwendest.
 
-Auf derselben Seite steht, welche Nummern und Zugänge du vor der ersten Abrechnung brauchst, wo du sie bekommst und was davon schon eingetragen ist: Betriebsnummer, Steuernummer, ELSTER-Zertifikat, Berufsgenossenschaft und SV-Meldeportal.
+Auf derselben Seite steht, welche Nummern und Zugänge du vor der ersten Abrechnung brauchst, wo du sie bekommst und was davon schon eingetragen ist: Betriebsnummer, Steuernummer, ELSTER-Zertifikat, Arbeitgebersignal, Berufsgenossenschaft und SV-Meldeportal.

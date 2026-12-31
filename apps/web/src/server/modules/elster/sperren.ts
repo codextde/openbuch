@@ -11,6 +11,8 @@ export const SPERRE = {
   jahreserklaerung: (form: string, jahr: number) => `haben.jahreserklaerung.${form}.${jahr}`,
   lsta: (zeitraum: LstaZeitraum) => `haben.lsta.${lstaKey(zeitraum)}`,
   lstb: (mitarbeiterId: string, jahr: number) => `haben.lstb.${mitarbeiterId}.${jahr}`,
+  /** An- und Abmeldung derselben Person nacheinander, sonst überholt die eine die andere */
+  elstam: (mitarbeiterId: string) => `haben.elstam.${mitarbeiterId}`,
   kapest: (id: string) => `haben.kapest.${id}`,
   /** Je Thema, nicht je Text: Eine unklare Nachricht sperrte sonst nur genau denselben Wortlaut */
   nachricht: (thema: string) => `haben.nachricht.${thema}`,

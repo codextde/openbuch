@@ -22,7 +22,7 @@ Unter **Besteuerung** wählst du:
 
 ## Von der Rentenversicherung befreien
 
-Ohne Antrag zahlt die Person im Minijob 3,6 % zur Rentenversicherung. Setz den Haken **Von der Rentenversicherungspflicht befreit** und trag ein, wann der schriftliche Antrag bei dir eingegangen ist:
+Ohne Antrag zahlt die Person im Minijob 3,6 % zur Rentenversicherung. Der Anteil der Firma ist der Rest zum ganzen Beitrag, wie im Rechner der Minijob-Zentrale; nach dem Wortlaut der Beitragsverfahrensverordnung wäre er manchmal einen Cent höher. Setz den Haken **Von der Rentenversicherungspflicht befreit** und trag ein, wann der schriftliche Antrag bei dir eingegangen ist:
 
 - Die Befreiung gilt ab dem Monat des Eingangs, wenn du sie innerhalb von sechs Wochen meldest. OpenBuch rechnet ab diesem Monat ohne den Beitrag.
 - Sie gilt für alle Minijobs der Person zur gleichen Zeit.

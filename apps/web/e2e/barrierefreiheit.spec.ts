@@ -134,6 +134,7 @@ const PAGES = [
   "/lohn/ende",
   "/lohn/ausland",
   "/lohn/kurzarbeit",
+  "/lohn/journal",
   "/lohn/personalakte",
   "/lohn/einrichten",
   "/lohn/elstam",

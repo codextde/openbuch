@@ -5,6 +5,7 @@ import { abwesenheiten, urlaubBuchungen } from "./openbuch/abwesenheiten.ts";
 import * as krankenkassen from "./openbuch/krankenkassen.ts";
 import { openbuchEinstellungen } from "./openbuch/lohn.ts";
 import { dienstwagenFahrten } from "./openbuch/lohn-fahrzeuge.ts";
+import { lohnnotizen } from "./openbuch/lohn-notizen.ts";
 import { pfaendungen } from "./openbuch/lohn-vertraege.ts";
 import { jahresausgleiche, lohnGrundlagen, lohnKorrekturen } from "./openbuch/lohn-steuer.ts";
 import { lohnAusland } from "./openbuch/lohn-ausland.ts";
@@ -23,7 +24,7 @@ import { migrieren } from "./test-migrationen.ts";
 const LEER = [
   ...[krankenkassen.krankenkassen, krankenkassen.krankenkassenSaetze, lohnarten, lohnangaben, lohnVortraege, openbuchEinstellungen, svAnlaesse],
   ...[abwesenheiten, urlaubBuchungen, jahresausgleiche, lohnGrundlagen, lohnKorrekturen, dienstwagenFahrten, pfaendungen],
-  ...[lohnEnden, lohnAusland, kurzarbeit, kurzarbeitMonate, kurzarbeitAntraege, uvTarifstellen, uvZuordnungen, uvStunden],
+  ...[lohnEnden, lohnAusland, kurzarbeit, kurzarbeitMonate, kurzarbeitAntraege, uvTarifstellen, uvZuordnungen, uvStunden, lohnnotizen],
 ].map(getTableConfig);
 
 export async function vorUpdate(sql: postgres.Sql, bisVor: string) {

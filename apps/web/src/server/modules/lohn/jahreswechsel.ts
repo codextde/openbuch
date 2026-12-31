@@ -4,6 +4,7 @@ import {
   formatPercent,
   gruppeNebenAnderen,
   jahresmeldungFrist,
+  kalenderjahr,
   lohnsteuerVorlaeufig,
   lstbFrist,
   mitDienstwagen,
@@ -15,6 +16,7 @@ import {
 import { db } from "../../db/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { turnusDesJahres } from "./anmeldung-turnus.ts";
+import { listKassen } from "./krankenkassen.ts";
 import type { Employee } from "./lohndaten.ts";
 import { mindestlohnPunkt } from "./monatspruefung.ts";
 import { vermerkImMonat } from "./berechnung.ts";
@@ -94,8 +96,14 @@ export async function jahreswechsel(neu: number): Promise<WechselPunkt[]> {
   if (dezember.length === 0 && januar.length === 0) return [];
   const person = (e: Employee) => ({ wer: `${e.vorname} ${e.nachname}`, link: `/lohn/mitarbeiter/${e.id}` });
   const aktiv = januar.filter((e) => !vermerkImMonat(e, neu, 1));
+  // Folgen auf ältere Sätze welche mit Beginn im neuen Jahr, steht fest, was gilt; die ersten stammen nur aus den Lohndaten einer Person
+  const fest = new Set(
+    (await listKassen())
+      .filter(({ saetze: [erster, ...spaetere] }) => erster && kalenderjahr(erster.gueltigAb) < neu && spaetere.some((s) => kalenderjahr(s.gueltigAb) === neu))
+      .map((k) => k.betriebsnummer),
+  );
   const kassen = aktiv
-    .filter((e) => e.art === "beschaeftigt")
+    .filter((e) => e.art === "beschaeftigt" && !fest.has(e.krankenkasseBetriebsnummer))
     .map((e) => ({
       ...person(e),
       pruefen: true,

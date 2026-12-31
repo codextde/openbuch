@@ -200,6 +200,8 @@ export interface LohnabrechnungEingabe {
   vorjahr?: Vorjahresstand;
   /** Arbeitslohn früherer Arbeitgeber dieses Jahres nach der Lohnsteuerbescheinigung (§ 39b Abs. 3 Satz 2 EStG) */
   vorarbeitgeber?: Cents;
+  /** Lohn, den die Person im Jahr nach dem Austritt nach ihrer Angabe bei anderen bekommt; ohne Angabe hochgerechnet (R 39b.6 Abs. 3 LStR) */
+  nachAustritt?: Cents;
   /** Spätere Monate des Jahres mit schon eingetragener Freistellung im Ausland; sie zählen nicht zum voraussichtlichen Jahresarbeitslohn */
   spaeterFreigestellt?: number;
   /** Offener Vorschuss vor dem Monat */
@@ -232,6 +234,8 @@ export interface Jahresstand {
   svTageKv?: number;
   /** Steuerpflichtiger Arbeitslohn mit sonstigen Bezügen */
   arbeitslohn: Cents;
+  /** Davon sonstige Bezüge */
+  sonstige?: Cents;
   /** Summen der monatlichen Beträge aus den ELStAM */
   freibetrag: Cents;
   hinzurechnung: Cents;
@@ -239,6 +243,8 @@ export interface Jahresstand {
   beitragspflichtig: { kv: Cents; pv: Cents; rvAv: Cents };
   /** Summe der Einmalzahlungen */
   einmalig: Cents;
+  /** Merkmale des letzten Monats mit Beiträgen, wenn die Zahlung zu ihm gehört: nach dem Austritt oder in einer Ruhezeit (§ 23a Abs. 2 SGB IV) */
+  zugeordnet?: Pick<LohnStammdaten, "kv" | "pflege">;
 }
 
 /** Beitragspflichtiges Entgelt des Vorjahres mit den Merkmalen seines letzten Monats */
@@ -266,6 +272,8 @@ export interface Bestandteil {
   steuern?: Steuern;
   /** Angabe zur Einmalzahlung, mit der die Steuer gerechnet ist */
   vorarbeitgeber?: Cents;
+  /** Nach dem Austritt: Lohn bei anderen, angegeben oder hochgerechnet; fehlt in Abrechnungen, die ohne ihn gerechnet sind */
+  nachAustritt?: Cents;
   /** Lohnart (lohnarten.ts); fehlt in Abrechnungen aus der Zeit davor und beim Grundlohn */
   lohnart?: string;
   /** Hundertstelstunden und Satz je Stunde */
@@ -318,7 +326,7 @@ export interface Lohnabrechnung {
   brutto: Cents;
   /** Steuerpflichtiger Arbeitslohn, laufend (RE4 im PAP) und einmalig (SONSTB) */
   steuerBrutto: Cents;
-  /** Sozialversicherungsbruttoentgelt */
+  /** Sozialversicherungsbruttoentgelt; auch beitragsfreier Lohn für Umlagen und Unfallversicherung, Unterlagen nennen `ausgewiesenesSvBrutto` */
   svBrutto: Cents;
   /** Pauschal besteuerte Bezüge nach § 40a Abs. 2 EStG */
   pauschalBrutto: Cents;

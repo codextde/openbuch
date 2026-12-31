@@ -33,6 +33,8 @@ type Erledigt = Data["erledigt"][number];
 const URSACHE: Record<Offen["ursache"], string> = {
   daten: "Stammdaten geändert",
   fehlzeit: "Fehlzeit eingetragen oder geändert",
+  jahreslohn: "Steuer nach dem Austritt ohne den Lohn bei anderen",
+  ausgleich: "Jahresausgleich war nicht erlaubt",
   werte: "Jahreswerte jetzt endgültig",
   vormonat: "früherer Monat korrigiert",
 };

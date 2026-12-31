@@ -1,9 +1,10 @@
-import { beschaeftigungText, gruppeVon, KONFESSIONEN, legalInfo, monatsgrenzen, nachDemNetto } from "@haben/core";
+import { ausgewiesenesSvBrutto, beschaeftigungText, gruppeVon, KONFESSIONEN, legalInfo, monatsgrenzen, nachDemNetto } from "@haben/core";
 import { buildLohnabrechnungPdf, type LohnabrechnungDocument } from "@haben/dokumente";
 import { eq } from "drizzle-orm";
 import { db, type Db, schema, type Tx } from "../../db/index.ts";
 import type { PayslipMitarbeiter } from "../../db/schema.ts";
 import { loadCompany, loadLetterhead } from "../stammdaten/index.ts";
+import { notizVon } from "./notiz.ts";
 import type { Payslip } from "./payroll.ts";
 import { urlaubImMonat, urlaubText } from "./urlaub.ts";
 
@@ -65,6 +66,7 @@ export async function abrechnungDokument(p: Payslip, options: { entwurf: boolean
     steuertage: p.steuertage,
     svTage: p.svTage,
     urlaub: urlaub && urlaubText(urlaub),
+    notiz: await notizVon(q, p.employeeId, p.year, p.month),
     beschaeftigung: beschaeftigungText({ art: lohn.art, gruppe: gruppeVon(lohn) }),
     mehrfach: lohn.mehrfach !== undefined,
     steuer: {
@@ -89,8 +91,7 @@ export async function abrechnungDokument(p: Payslip, options: { entwurf: boolean
     betraege: {
       brutto: p.brutto,
       steuerBrutto: p.steuerBrutto,
-      // Kurzfristig und im Praktikum ohne Beiträge ist der Lohn beitragsfrei; die Abrechnung hält ihn für Umlagen und Unfallversicherung fest
-      svBrutto: lohn.kurzfristig || lohn.versicherung?.rv === "frei" ? 0 : p.svBrutto,
+      svBrutto: ausgewiesenesSvBrutto({ jahr: p.year, monat: p.month, svBrutto: p.svBrutto, lohn }),
       pauschalBrutto: p.pauschalBrutto,
       lohnsteuer: p.lohnsteuer,
       soli: p.soli,

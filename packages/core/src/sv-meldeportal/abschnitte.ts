@@ -72,6 +72,20 @@ export const FORMULAR: Record<Grund, string> = {
   "92": "SV-Meldungen › Jahresmeldung › 92 UV-Jahresmeldung",
 };
 
+/** Meldungen, deren Inhalt die Person in Textform bekommt; die zur Unfallversicherung nicht (§ 28a Abs. 5 SGB IV) */
+export const BESCHEINIGTE_MELDUNGEN: readonly MeldungArt[] = [
+  "anmeldung",
+  "sofortmeldung",
+  "abmeldung",
+  "jahresmeldung",
+  "unterbrechung",
+  "sondermeldung",
+  "elternzeit",
+];
+
+/** „50 Jahresmeldung“; ein unbekannter Grund bleibt, wie er ist */
+export const meldegrundText = (grund: string): string => FORMULAR[grund as Grund]?.split(" › ").at(-1) ?? grund;
+
 export interface DeuevMeldung {
   /** Schlüssel des Vermerks „im Portal abgegeben“ */
   gegenstand: string;
@@ -120,6 +134,8 @@ export interface MeldungenEingabe {
   sofortmeldung?: boolean | null;
   vortrag?: (jahr: number) => SvVortrag | null;
 }
+
+const STATUSKENNZEICHEN = { "": "", familie: "1", gesellschafter: "2" } as const;
 
 export const meldungGegenstand = (art: MeldungArt, employeeId: string, anlass: string): string => `${art}:${employeeId}:${anlass}`;
 
@@ -277,9 +293,10 @@ export function meldesachverhalt(grund: Grund, p: SvPerson, von: string | null, 
     );
     if (p.lohn.art === "beschaeftigt") {
       felder.push(
-        feld("Statuskennzeichen", "", {
-          hinweis:
-            "nur bei Ehegatte, Lebenspartner oder Abkömmling des Arbeitgebers (1) oder geschäftsführendem GmbH-Gesellschafter (2), § 28a Abs. 3 Satz 2 Nr. 1 d und e SGB IV; kennt Haben nicht",
+        feld("Statuskennzeichen", STATUSKENNZEICHEN[p.angaben?.verhaeltnis ?? ""], {
+          hinweis: p.angaben?.verhaeltnis
+            ? "Die Einzugsstelle beantragt darauf die Statusfeststellung bei der DRV Bund (§ 7a Abs. 1 Satz 2 SGB IV)"
+            : "bleibt leer. Nur bei Ehegatte, Lebenspartner oder Abkömmling des Arbeitgebers (1) oder geschäftsführendem GmbH-Gesellschafter (2); trag das in den Stammdaten ein (§ 28a Abs. 3 Satz 2 Nr. 1 d und e SGB IV)",
         }),
       );
     }

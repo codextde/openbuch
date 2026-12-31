@@ -125,6 +125,21 @@ describe("Lohnbuchung je Abrechnung", () => {
     expect(zeilen(buche(a, "SKR04")).slice(1)).toEqual(zeilen(buche(abrechnung(ANGESTELLT), "SKR04")).slice(1));
   });
 
+  it("Entsandte: Freigestellter Lohn bleibt Gehalt (DATEV 2026: 6020 und 4120, § 275 Abs. 2 Nr. 6 Buchst. a HGB)", () => {
+    // 5.000 € und Weihnachtsgeld nach einem Abkommen freigestellt
+    for (const [kontenrahmen, konto] of [
+      ["SKR04", "6020"],
+      ["SKR03", "4120"],
+    ] as const) {
+      for (const freistellung of ["16a", "16b"] as const) {
+        const gehalt = { ...GEHALT, betrag: 5000_00, steuerpflichtig: false, freistellung };
+        const weihnachtsgeld = { ...gehalt, betrag: 1000_00, laufend: false, lohnart: "weihnachtsgeld" };
+        const a = { ...abrechnung({ ...ANGESTELLT, monatsgehalt: 6000_00 }), bestandteile: [gehalt, weihnachtsgeld] };
+        expect(zeilen(buche(a, kontenrahmen))[0]).toEqual([konto, 6000_00, 0]);
+      }
+    }
+  });
+
   it("Versorgungswerk: Der Zuschuss ist sozialer Aufwand, der ganze Beitrag steht als Einbehalt", () => {
     const versicherung = { personengruppe: "101", kv: "voll", rv: "befreit", av: "voll" } as const;
     const r = lohnabrechnung({

@@ -60,6 +60,7 @@ export const NEUER_ZUSATZ: LohnZusatz = {
   fahrraeder: [],
   vorsorge: [],
   vwl: [],
+  kostenstelle: "",
 };
 
 export const LEERE_ANGABEN: PersonAngaben = {
@@ -176,6 +177,7 @@ export function zusatzLesen(w: MitarbeiterWerte, t: ZusatzTexte, betragLesen: Be
       ...sonderfallLesen(w),
       fahrraeder: w.fahrraeder,
       ...vertraegeLesen(w),
+      kostenstelle: w.kostenstelle,
     },
     fehler: fehler as FieldErrors<ZusatzFeld>,
   };

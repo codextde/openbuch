@@ -44,6 +44,13 @@ export const BENACHRICHTIGUNGEN = {
     seite: "/benachrichtigungen",
     vorgabe: { app: true, mail: true, push: true },
   },
+  unterlagen: {
+    label: "Neues unter „Meine Unterlagen“",
+    hinweis: "Eine neue Abrechnung oder Bescheinigung liegt für dich bereit.",
+    gruppe: "arbeit",
+    seite: "/meine-unterlagen",
+    vorgabe: { app: true, mail: true, push: true },
+  },
   portal: {
     label: "Kundenportal",
     hinweis: "Ein Kunde nimmt ein Angebot an, lehnt es ab oder bezahlt online.",

@@ -47,17 +47,18 @@ export class FakeElsterClient implements ElsterClient {
     };
   }
 
-  /** Liefert immer denselben erfundenen Bescheid, damit sich die Oberfläche ohne ERiC ausprobieren lässt. */
+  /** Liefert auf die Frage nach Bescheiden immer denselben erfundenen, damit sich die Oberfläche ohne ERiC ausprobieren lässt. */
   async fetchPostfach(xml: string, certificate: Uint8Array, pin: string, options: PostfachOptions): Promise<PostfachResult> {
     const leer = { bereitstellungen: [], dateien: [] };
     const sent = await this.send(xml, certificate, pin, { test: options.test, print: false });
     if (!sent.ok) return { ...sent, ...leer };
     if (!/<DatenArt>PostfachAnfrage<\/DatenArt>/.test(xml)) return { ...failure("Keine PostfachAnfrage."), ...leer };
+    const ohneTreffer = { ...sent, ...leer, message: "Postfach simuliert (Fake, nichts wurde bei ELSTER abgeholt)." };
+    if (!xml.includes('name="DivaBescheidESt"')) return ohneTreffer;
     // Kein Buchungsjahr: Jahr für das Testpostfach des unechten ELSTER-Clients
     const jahr = String(new Date().getFullYear() - 1);
     return {
-      ...sent,
-      message: "Postfach simuliert (Fake, nichts wurde bei ELSTER abgeholt).",
+      ...ohneTreffer,
       bereitstellungen: [
         {
           id: `fake-bereitstellung-${jahr}`,

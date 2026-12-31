@@ -3,7 +3,7 @@ import { and, asc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { inTransaktion, withActor } from "../../db/actor.ts";
 import { schema, type Tx } from "../../db/index.ts";
-import { lohnangaben, lohnarten, lohnVortraege } from "../../db/openbuch/lohnbezuege.ts";
+import { lohnangaben, lohnarten, lohnVortraege, type VortragArt } from "../../db/openbuch/lohnbezuege.ts";
 import { angabenVon, findeLohnart, gilt, type Lohnangabe, postenVon } from "./bezuege.ts";
 import { LohnError } from "./employees.ts";
 import { type Employee, imMonat } from "./lohndaten.ts";
@@ -41,6 +41,8 @@ export const lohnangabeSchema = z
     unpfaendbar: z.boolean().default(false),
     /** Arbeitslohn früherer Arbeitgeber des Jahres, gefragt bei Einmaligem im Jahr des Eintritts */
     vorarbeitgeber: inCents(z.number().int().min(0).max(10_000_000_00)).nullable().default(null),
+    /** Lohn, den die Person im Jahr nach dem Austritt bei anderen bekommt, gefragt bei Einmaligem danach */
+    nachAustritt: inCents(z.number().int().min(0).max(10_000_000_00)).nullable().default(null),
   })
   .refine((a) => a.bis === null || a.bis >= a.von, "Das Ende liegt vor dem Beginn.");
 
@@ -77,7 +79,7 @@ async function person(tx: Tx, id: string, m: string): Promise<Employee> {
 const festText = (m: string) => `Der ${nameDes(m)} ist festgeschrieben. Storniere die Abrechnung oder trag es in einem späteren Monat ein.`;
 
 export async function saveLohnangabe(actor: string | Tx, input: z.input<typeof lohnangabeSchema>): Promise<string> {
-  const { id, employeeId, vorarbeitgeber, ...a } = lohnangabeSchema.parse(input);
+  const { id, employeeId, vorarbeitgeber, nachAustritt, ...a } = lohnangabeSchema.parse(input);
   return inTransaktion(actor, async (tx) => {
     const e = await person(tx, employeeId, a.von);
     if (a.von < e.eintritt.slice(0, 7)) throw new LohnError(`Die Beschäftigung beginnt erst im ${nameDes(e.eintritt.slice(0, 7))}.`);
@@ -88,7 +90,10 @@ export async function saveLohnangabe(actor: string | Tx, input: z.input<typeof l
     };
     // Prüft Lohnart, Betrag und Stundensatz
     const posten = await postenVon(tx, e, a);
-    if (vorarbeitgeber !== null && brauchtJahresstand([posten])) await merkeVorarbeitgeber(tx, employeeId, kalenderjahr(werte.von), vorarbeitgeber);
+    const mitJahresstand = brauchtJahresstand([posten]);
+    if (vorarbeitgeber !== null && mitJahresstand) await merkeLohnBeiAnderen(tx, employeeId, kalenderjahr(werte.von), "vorarbeitgeber", vorarbeitgeber);
+    if (nachAustritt !== null && mitJahresstand && e.austritt !== null && e.austritt < werte.von)
+      await merkeLohnBeiAnderen(tx, employeeId, kalenderjahr(werte.von), "nach_austritt", nachAustritt);
     const fest = await festeMonate(tx, employeeId);
     const neu = id === null ? await anlegen(tx, employeeId, werte, fest) : await aendern(tx, employeeId, id, werte, fest);
     await entwuerfeNeuRechnen(tx, employeeId, neu.ab);
@@ -214,10 +219,10 @@ export async function ersetzeImMonat(
   await entwuerfeNeuRechnen(tx, employeeId, alsDatum(m));
 }
 
-async function merkeVorarbeitgeber(tx: Tx, employeeId: string, jahr: number, arbeitslohn: number): Promise<void> {
+async function merkeLohnBeiAnderen(tx: Tx, employeeId: string, jahr: number, art: Exclude<VortragArt, "system">, arbeitslohn: number): Promise<void> {
   await tx
     .insert(lohnVortraege)
-    .values({ employeeId, jahr, art: "vorarbeitgeber", werte: { arbeitslohn } })
+    .values({ employeeId, jahr, art, werte: { arbeitslohn } })
     .onConflictDoUpdate({ target: [lohnVortraege.employeeId, lohnVortraege.jahr, lohnVortraege.art], set: { werte: { arbeitslohn }, updatedAt: new Date() } });
 }
 

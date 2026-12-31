@@ -287,6 +287,36 @@ describe.skipIf(!testDatabaseUrl)("Kurzarbeit (Postgres)", () => {
     expect((await lohn.abwesenheitenDerPerson(ids.employeeId, HEUTE))!.abgeltung).toMatchObject({ jeTag: 147_69 });
   });
 
+  it("zahlt für Feiertage in der Kurzarbeit auf Wunsch nur so viel wie das Kurzarbeitergeld", async () => {
+    // Dezember 2026: der 25. ist ein Freitag
+    const { employeeId, kurzarbeitId } = await einrichten();
+    const monat = { employeeId, kurzarbeitId, monat: "2026-12", sollStunden: 184_00, ausfall: 80_00 };
+    await expect(lohn.saveKurzarbeitMonat(actor, { ...monat, feiertag: 16_00 })).rejects.toThrow(/8,00 Stunden, nicht 16,00/);
+    const ohneZeit = await lohn.saveEmployee(actor, null, { ...TOM, vorname: "Ole", steuerId: "57549285017", arbeitszeit: [0, 0, 0, 0, 0, 0, 0] });
+    await expect(lohn.saveKurzarbeitMonat(actor, { ...monat, employeeId: ohneZeit, feiertag: 8_00 })).rejects.toThrow(/zuerst die Arbeitszeit/);
+    await lohn.saveKurzarbeitMonat(actor, { ...monat, feiertag: 8_00 });
+    const [k] = (await lohn.kurzarbeitSeite("2026-12", HEUTE)).monate;
+    expect(k!.personen[0]).toMatchObject({
+      stunden: { soll: 184_00, voll: 8_00, feiertag: 8_00 },
+      ergebnis: { ausfall: 80_00, feiertag: 8_00, soll: 3200_00 },
+    });
+    // Ist-Entgelt mit dem vollen Lohn für den Feiertag: 104 von 184 Stunden
+    expect(k!.personen[0]!.ergebnis!.ist).toBe(Math.round((3200_00 * 96) / 184) + Math.round((3200_00 * 8) / 184));
+  });
+
+  it("rechnet Kurzarbeit im Monat des Eintritts mit den Stunden ab diesem Tag", async () => {
+    const kurzarbeitId = await lohn.saveKurzarbeit(actor, zeitraum);
+    const stundenlohn = await lohn.saveEmployee(actor, null, { ...TOM, eintritt: "2026-10-19", monatsgehalt: 3466_67, stundenlohn: 20_00 });
+    const [k] = (await lohn.kurzarbeitSeite("2026-10", HEUTE)).monate;
+    // 19. bis 31. Oktober: zehn Arbeitstage
+    expect(k!.personen[0]!.stunden.soll).toBe(80_00);
+    await lohn.saveLohnangabe(actor, { employeeId: stundenlohn, lohnart: "stunden", von: "2026-10", menge: 40_00 });
+    await lohn.saveKurzarbeitMonat(actor, { employeeId: stundenlohn, kurzarbeitId, monat: "2026-10", sollStunden: 80_00, ausfall: 40_00 });
+    const [mit] = (await lohn.kurzarbeitSeite("2026-10", HEUTE)).monate;
+    // 176 Stunden zu 20 €; gezahlt 800 €, dazu 96 Stunden vor dem Eintritt
+    expect(mit!.personen[0]!.ergebnis).toMatchObject({ soll: 3520_00, ist: 2720_00, fehlt: 800_00 });
+  });
+
   it("sperrt den Monat ohne Anzeige und meldet Personen ohne Ausfall", async () => {
     const ids = await einrichten();
     await lohn.saveKurzarbeit(actor, { ...zeitraum, id: ids.kurzarbeitId, angezeigtAm: null, bescheidAm: null });

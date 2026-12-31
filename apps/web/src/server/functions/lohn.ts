@@ -29,9 +29,12 @@ import {
   monatspruefung,
   monatsuebersicht,
   nachbuchen,
+  notizenDesMonats,
+  notizSchema,
   saveEmployee,
   saveLohnbetrieb,
   saveLohnVermerke,
+  saveNotiz,
   saveOptionenSchema,
   SOFORTMELDUNG_BRANCHEN,
   stornieren,
@@ -53,7 +56,7 @@ export const getLohn = createServerFn({ method: "GET" })
   .validator(monatSchema)
   .handler(async ({ data }) => {
     const { year, month } = data;
-    const [monat, employees, pruefung, folgen, wechsel, arten, ausfall, zuschuesse, zuschlaege, erstattung] = await Promise.all([
+    const [monat, employees, pruefung, folgen, wechsel, arten, ausfall, zuschuesse, zuschlaege, erstattung, notizen] = await Promise.all([
       monatsuebersicht(year, month),
       listEmployees(),
       monatspruefung(year, month),
@@ -65,9 +68,11 @@ export const getLohn = createServerFn({ method: "GET" })
       zuschuesseDesMonats(year, month),
       zuschlaegeDesMonats(year, month),
       erstattungHinweis(today()),
+      notizenDesMonats(year, month),
     ]);
     return {
       monat,
+      notizen,
       ausfall,
       zuschuesse,
       zuschlaege,
@@ -147,6 +152,11 @@ export const abrechnenFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(abrechnenSchema)
   .handler(({ data, context }) => abrechnen(context.user.id, data));
+
+export const saveNotizFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(notizSchema)
+  .handler(({ data, context }) => saveNotiz(context.user.id, data));
 
 export const entwurfNeuBerechnenFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])

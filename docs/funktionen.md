@@ -77,6 +77,7 @@ OpenBuch ist für Freiberufler, Selbstständige und Kleinunternehmer mit Einnahm
 | [Abrechnen](lohn.md) | Minijob, Midijob, Angestellte mit Sozialversicherung und Gesellschafter-Geschäftsführer, mit [Einmalzahlungen](lohn-abrechnung.md#einmalzahlungen), [Lohnarten](lohn-bezuege.md#lohnarten) und Stundenlohn |
 | [Lohnsteuer](lohn-steueranmeldung.md) | Anmeldung über ELSTER, [Lohnsteuerbescheinigung](lohn-bescheinigung.md) |
 | [Sozialversicherung](lohn-sv.md) | Werte für Beitragsnachweise und Meldungen, zum Eintragen im SV-Meldeportal |
+| [Lohnjournal](lohn-journal.md) | alle Abrechnungen eines Monats oder Jahres mit Summen, je Kostenstelle, als PDF und CSV |
 | [Lohn vom Lohnbüro](lohnbuero.md) | aus dem Lohnjournal oder der DATEV-Datei buchen |
 
 ## Zusammenarbeit und Technik

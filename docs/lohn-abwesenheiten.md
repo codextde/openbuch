@@ -21,7 +21,7 @@ Fällt der Lohn weg, steht der Zeitraum als Anlass im [SV-Meldeportal](lohn-sv.m
 
 Schutzfristen, den Zuschuss zum Mutterschaftsgeld, Teilzeit in der Elternzeit und was die Krankenkasse dir zurückzahlt, erklärt [Mutterschutz und Erstattungen](lohn-erstattung.md).
 
-Einen Monat ganz ohne Lohn vermerkst du zusätzlich bei der Person als [ruhend](lohn-mitarbeiter.md).
+Einen Monat ganz ohne Lohn vermerkst du zusätzlich bei der Person als [ruhend](lohn-mitarbeiter.md). Für den [Beitragsnachweis](lohn-krankenkassen.md#beitragsnachweis-vor-der-abrechnung) zählt er auch ohne den Vermerk als Monat ohne Beiträge.
 
 ## Krankheit
 
@@ -63,7 +63,7 @@ Wer am Stichtag krank ist, behält den Rest bis 15 Monate nach dem Ende des Urla
 
 ### Beim Austritt auszahlen
 
-Steht der Austritt in den Stammdaten und ist noch Urlaub übrig, zeigt das Konto die Tage. **Auszahlen** schlägt den Betrag vor, auch noch nach dem Jahreswechsel, und trägt ihn als Einmalzahlung ein (§ 7 Abs. 4 BUrlG). Löschst du den Bezug, stehen die Tage wieder auf dem Konto.
+Steht der Austritt in den Stammdaten und ist noch Urlaub übrig, zeigt das Konto die Tage. **Auszahlen** schlägt den Betrag vor, auch noch [nach dem Jahreswechsel](lohn-abrechnung.md#nach-dem-austritt), und trägt ihn als Einmalzahlung ein (§ 7 Abs. 4 BUrlG). Löschst du den Bezug, stehen die Tage wieder auf dem Konto.
 
 ## Feiertage
 

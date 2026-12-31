@@ -1,4 +1,5 @@
 import {
+  beitragsfreiNachAustritt,
   type DlsPerson,
   type EigeneLohnart,
   grossbuchstabenU,
@@ -125,7 +126,7 @@ export async function lohnpruefdaten(jahr: number): Promise<Lohnpruefdaten> {
       bestandteile: a.bestandteile,
       sv: a.sv,
       steuerBrutto: a.steuerBrutto,
-      svBrutto: a.svBrutto,
+      svBrutto: beitragsfreiNachAustritt(m.lohn.austritt, a.year, a.month) ? 0 : a.svBrutto,
       pauschalBrutto: a.pauschalBrutto,
       lohnsteuer: a.lohnsteuer,
       soli: a.soli,

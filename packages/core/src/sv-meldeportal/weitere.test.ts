@@ -245,6 +245,16 @@ describe("Sondermeldung (§ 11 DEÜV)", () => {
     expect(zeitraum(m!)).toEqual(["01.02.2026", "28.02.2026"]);
     expect(feld(m!, "Beitragspflichtiges Bruttoarbeitsentgelt in Euro")).toBe("800");
   });
+
+  it("meldet nach der Märzklausel den Monat des Austritts, nicht den Dezember (§ 23a Abs. 4 SGB IV)", () => {
+    const e = eingabe([9, 10], [], { austritt: "2026-10-31" });
+    const [vorher] = e.abrechnungen;
+    const einmalig = { kvPv: 800_00, rvAv: 800_00, kv: 0, pv: 0, rv: 0, av: 0, vorjahr: 2026 };
+    const februar: SvAbrechnung = { ...vorher!, jahr: 2027, monat: 2, svBrutto: 800_00, sv: { ...vorher!.sv, einmalig } };
+    const [m] = weitereMeldungen({ ...e, abrechnungen: [...e.abrechnungen, februar] }, 2027).filter((x) => x.grund === "54");
+    expect(zeitraum(m!)).toEqual(["01.10.2026", "31.10.2026"]);
+    expect(m!.hinweise.join(" ")).toContain("Ist die Abmeldung noch nicht abgegeben");
+  });
 });
 
 describe("UV-Jahresmeldung (§ 28a Abs. 2a SGB IV)", () => {

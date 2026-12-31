@@ -1,7 +1,7 @@
 ---
 title: "Lohnsteuerbescheinigung übermitteln und ausdrucken"
 description: >-
-  Die elektronische Lohnsteuerbescheinigung: Frist, Werte je Zeile, Übermittlung bis 2025 und ab 2026,
+  Die elektronische Lohnsteuerbescheinigung: Frist, Werte je Zeile, Übermittlung über ERiC oder Mein ELSTER,
   Ausdruck, Korrektur und Storno.
 ---
 
@@ -17,7 +17,7 @@ Nach dem Abschluss des Lohnkontos, am Ende des Jahres oder mit dem Austritt, üb
 
 | Zeile | Inhalt | Aus den Abrechnungen |
 | --- | --- | --- |
-| 1 | Bescheinigungszeitraum | Eintritt bzw. 1. Januar bis Austritt bzw. 31. Dezember |
+| 1 | Bescheinigungszeitraum | Eintritt bzw. 1. Januar bis Austritt bzw. 31. Dezember; bei einer Zahlung in einem Jahr nach dem Austritt der Monat der Zahlung |
 | 2 | Anzahl der Großbuchstaben U | mindestens fünf Arbeitstage hintereinander ohne Lohn, etwa Krankengeld, Elternzeit oder unbezahlter Urlaub (§ 41 Abs. 1 Satz 5 EStG) |
 | 3 | Bruttoarbeitslohn | steuerpflichtiger Arbeitslohn mit Einmalzahlungen |
 | 4 bis 6 | Lohnsteuer, Soli, Kirchensteuer des Arbeitnehmers | einbehaltene Beträge abzüglich der Erstattung im [Jahresausgleich](lohn-jahresausgleich.md) |
@@ -33,7 +33,11 @@ Nach dem Abschluss des Lohnkontos, am Ende des Jahres oder mit dem Austritt, üb
 | links | Steuerklasse mit Faktor, Kinderfreibeträge, Kirchensteuermerkmal, Freibetrag und Hinzurechnungsbetrag im Jahr | Stand der letzten Abrechnung, Änderungen im Jahr mit Datum |
 | links (ab 2026) | Privater Basisbeitrag im Monat | Betrag der letzten Abrechnung |
 
-Mit Aktivrente stehen die Beiträge in den Zeilen 22 bis 27 nur zu dem Teil da, der auf den steuerpflichtigen Lohn entfällt; bei freiwillig und privat Versicherten bleiben Kranken- und Pflegeversicherung ganz.
+Beiträge auf steuerfreien Lohn gehören nicht in die Zeilen 22 bis 27 (Lohnsteuer-Handbuch 2026, Anhang 23 I). Das betrifft die Aktivrente, Beiträge zur [Betriebsrente](lohn-betriebsrente.md) über 4 % der Beitragsbemessungsgrenze und Zuschläge über 25 € Grundlohn. OpenBuch teilt die Beiträge des Zeitraums nach dem Verhältnis von steuerpflichtigem zu beitragspflichtigem Lohn; bei freiwillig und privat Versicherten bleiben Kranken- und Pflegeversicherung ganz. Ist [freigestellter Lohn](lohn-ausland.md) auf einzelne Monate beschränkt, bleiben stattdessen die Beiträge dieser Monate weg, weil sie sich ihm unmittelbar zuordnen lassen.
+
+Wer vor dieser Aufteilung schon eine Bescheinigung übermittelt hat, sieht sie als **abweichend** und übermittelt eine Korrektur.
+
+Zahlst du in einem Jahr nach dem Austritt in mehreren Monaten, braucht jede Zahlung eine eigene Bescheinigung (BMF-Schreiben vom 5. September 2024). Das lehnt OpenBuch ab; gib sie in Mein ELSTER ab.
 
 Der Gesellschafter-Geschäftsführer ohne Sozialversicherung hat keine Beiträge in den Zeilen 22 bis 27: Seine Kranken- und Pflegeversicherung zahlt er selbst, einen Zuschuss rechnet Haben nicht.
 
@@ -63,7 +67,14 @@ Wechselt jemand im Jahr zwischen Minijob mit Pauschsteuer und Lohnsteuer nach de
 
 ## Übermitteln
 
-Für 2025 übermittelst du die Bescheinigung in Haben über ERiC. Ab 2026 gibst du sie in Mein ELSTER ab. Die Schnittstelle dafür liegt nicht im ERiC-Paket (ERiC-Entwicklerhandbuch, Kap. 9.8). Haben liefert die Werte:
+Mit eigenem ELSTER-Zertifikat und eigener [Hersteller-ID](einrichtung-elster.md) sendest du die Bescheinigung an der Karte des Mitarbeiters über ERiC, bis 2025 als LStB (Verfahren ElsterLohn), für 2026 und 2027 als LSTMitteilung (Verfahren ElsterKMV).
+
+ERiC prüft bei beiden nur den Umschlag. Ob die Finanzverwaltung die Daten angenommen hat, steht erst im Verarbeitungsprotokoll in Mein ELSTER; sieh dort nach, bevor du den Ausdruck weitergibst. Sende zuerst eine Testübermittlung.
+
+> [!NOTE]
+> Den Aufbau der LSTMitteilung hat OpenBuch aus den [Schnittstellenbeschreibungen der Finanzverwaltung](https://www.esteuer.de) (KM7 LST Version 2 für 2026, Version 3 für 2027) und prüft ihn gegen deren Schemas. Mit einem echten ERiC wurde sie noch nicht gesendet. Die Beschreibung für 2027 ist noch in Abstimmung (Stand 21. Juli 2026).
+
+Ohne Hersteller-ID gibst du die Bescheinigung in Mein ELSTER ab, Haben liefert die Werte:
 
 1. In Mein ELSTER das Formular **Lohnsteuerbescheinigung (Neu / Korrektur) ab 2026** öffnen und die Werte von der Seite eintragen.
 2. Absenden und aus der Bestätigung Tag und Transferticket notieren.
@@ -76,6 +87,8 @@ Für 2025 übermittelst du die Bescheinigung in Haben über ERiC. Ab 2026 gibst 
 **Entwurf des Ausdrucks (PDF)** zeigt die Werte vor der Übermittlung, quer mit „Entwurf“ beschriftet.
 
 Nach der Übermittlung oder dem Vermerk gibst du dem Arbeitnehmer den **Ausdruck für den Arbeitnehmer** mit Tag der Übermittlung und Transferticket (§ 41b Abs. 1 Satz 3 EStG), auf Papier oder unter [Meine Unterlagen](meine-unterlagen.md).
+
+**Alle Ausdrucke in einer Datei (PDF)** steht über den Karten, sobald zwei Bescheinigungen des Jahres übermittelt sind. Entwürfe sind nicht dabei.
 
 Die Datei heißt `Lohnsteuerbescheinigung-<Jahr>-<Vorname>-<Nachname>-<Firma>.pdf`, mit den Namen von Person und Firma, die auch im Ausdruck stehen, selbst wenn eine davon inzwischen anders heißt; ein Entwurf endet auf `-Entwurf.pdf`, ohne die Firma.
 

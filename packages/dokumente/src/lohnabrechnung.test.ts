@@ -129,6 +129,13 @@ describe("Entgeltabrechnung als PDF (§ 108 GewO, EntgBV)", () => {
     expect(data.arbeitgeber).toContainEqual({ label: "Pauschsteuer (§ 40a Abs. 2 EStG)", value: "12,06 €" });
   });
 
+  it("druckt die Notiz an die Person unter dem Auszahlungsbetrag", async () => {
+    expect(lohnabrechnungPdfData(dokument(GGF)).notiz).toBeNull();
+    const mit = { ...dokument(GGF), notiz: "Danke für deinen Einsatz im Oktober!" };
+    expect(lohnabrechnungPdfData(mit).notiz).toBe("Danke für deinen Einsatz im Oktober!");
+    expect(new TextDecoder().decode((await buildLohnabrechnungPdf(mit)).subarray(0, 5))).toBe("%PDF-");
+  });
+
   it("Dienstwagen: Bezug im Gesamtbrutto, nach dem Netto abgezogen, weil er nicht ausgezahlt wird (§ 1 Abs. 2 Nr. 1, 6 und 7 EntgBV, #2293)", async () => {
     const d = dokument({ ...GGF, dienstwagen: { listenpreis: 42_000_00, antrieb: "verbrenner", entfernungKm: 15, ab: "2026-01-01", bis: null } });
     const data = lohnabrechnungPdfData(d);

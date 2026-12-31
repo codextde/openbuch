@@ -9,6 +9,7 @@ import { Field } from "../Field.tsx";
 import { FormDialog } from "../FormDialog.tsx";
 import { stundenLesen, stundenText } from "../lohn/bezug.ts";
 import { NoticeBanner } from "../NoticeBanner.tsx";
+import { type AusfallEinheit, ausfallLesen, feiertagHinweis } from "./ausfall.ts";
 import type { KurzarbeitDaten } from "./ZeitraumDialog.tsx";
 
 export type KurzarbeitMonat = KurzarbeitDaten["monate"][number];
@@ -39,6 +40,8 @@ export function MonatDialog({
   const [t, setT] = useState({
     sollStunden: stunden(e?.sollStunden ?? person.stunden.soll),
     ausfall: stunden(e?.ausfall),
+    einheit: "stunden" as AusfallEinheit,
+    feiertag: stunden(e?.feiertag),
     krank: stunden(e?.krank),
     soll: euro(e?.soll),
     istZusatz: euro(e?.istZusatz),
@@ -47,13 +50,20 @@ export function MonatDialog({
     vermerk: e?.vermerk ?? "",
   });
   const set = (teil: Partial<typeof t>) => setT((alt) => ({ ...alt, ...teil }));
-  const [sollStunden, ausfall, krank] = [stundenLesen(t.sollStunden), stundenLesen(t.ausfall), stundenLesen(t.krank)];
+  const [sollStunden, krank, feiertag] = [stundenLesen(t.sollStunden), stundenLesen(t.krank), stundenLesen(t.feiertag)];
+  const ausfall = ausfallLesen(t.ausfall, t.einheit, (sollStunden ?? 0) - person.stunden.voll);
   const [soll, istZusatz] = [parseEuro(t.soll), parseEuro(t.istZusatz)];
   const mitKrank = person.stunden.vorherKrank || (e?.krank ?? 0) > 0;
   const pruefung = useSubmitCheck(
     {
       sollStunden: sollStunden ? null : "Trag die Arbeitsstunden des Monats ein.",
-      ausfall: (t.ausfall && !ausfall) || (!ausfall && !krank) ? "Trag die ausgefallenen Stunden ein, etwa 40 oder 38,5." : null,
+      ausfall:
+        (t.ausfall && !ausfall) || (!ausfall && !krank)
+          ? t.einheit === "prozent"
+            ? "Trag den Ausfall in Prozent ein, höchstens 100."
+            : "Trag die ausgefallenen Stunden ein, etwa 40 oder 38,5."
+          : null,
+      feiertag: t.feiertag && !feiertag ? "Trag Stunden ein, etwa 8." : null,
       krank: t.krank && !krank ? "Trag Stunden ein, etwa 16." : null,
       soll: t.soll && !soll ? amountError() : null,
       istZusatz: t.istZusatz && !istZusatz ? amountError() : null,
@@ -76,6 +86,7 @@ export function MonatDialog({
           sollStunden,
           ausfall: ausfall ?? 0,
           krank: krank ?? 0,
+          feiertag: feiertag ?? 0,
           soll,
           istZusatz: istZusatz ?? 0,
           erhoeht: t.erhoeht && !person.kinderfreibetrag,
@@ -98,17 +109,41 @@ export function MonatDialog({
             {(control) => <input {...control} inputMode="decimal" value={t.sollStunden} onChange={(x) => set({ sollStunden: x.target.value })} />}
           </Field>
           <Field
-            label="Ausgefallene Stunden"
+            label="Ausfall"
             hint={
-              person.stunden.voll > 0
-                ? `Ohne ${stundenText(person.stunden.voll)} Std. Feiertag und Urlaub, die zahlst du voll`
-                : "Ohne Feiertage und Urlaub, die zahlst du voll"
+              t.einheit === "prozent" && ausfall
+                ? `Das sind ${stundenText(ausfall)} Stunden`
+                : person.stunden.voll > 0
+                  ? `Ohne ${stundenText(person.stunden.voll)} Std. Feiertag und Urlaub, die zahlst du voll`
+                  : "Ohne Feiertage und Urlaub, die zahlst du voll"
             }
             error={pruefung.error("ausfall")}
           >
-            {(control) => <input {...control} inputMode="decimal" value={t.ausfall} onChange={(x) => set({ ausfall: x.target.value })} />}
+            {(control) => (
+              <span className="feld-mit-einheit">
+                <input {...control} inputMode="decimal" value={t.ausfall} onChange={(x) => set({ ausfall: x.target.value })} />
+                <select
+                  aria-label="Einheit des Ausfalls"
+                  style={{ width: "auto" }}
+                  value={t.einheit}
+                  onChange={(x) => set({ einheit: x.target.value as AusfallEinheit })}
+                >
+                  <option value="stunden">Stunden</option>
+                  <option value="prozent">Prozent</option>
+                </select>
+              </span>
+            )}
           </Field>
         </div>
+        {(person.stunden.feiertag > 0 || (e?.feiertag ?? 0) > 0) && (
+          <Field
+            label="Feiertag mit Lohn in Höhe des Kurzarbeitergeldes, Stunden (optional)"
+            hint={feiertagHinweis(person.stunden.feiertag)}
+            error={pruefung.error("feiertag")}
+          >
+            {(control) => <input {...control} inputMode="decimal" value={t.feiertag} onChange={(x) => set({ feiertag: x.target.value })} />}
+          </Field>
+        )}
         {mitKrank && (
           <Field
             label="Weitere Ausfallstunden mit Krankengeld"

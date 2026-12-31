@@ -77,6 +77,7 @@ function Zeitraeume({ data, onAendern }: { data: KurzarbeitDaten; onAendern: (z:
 
 function PersonZeile({ p, onOeffnen }: { p: Person; onOeffnen: () => void }) {
   const k = p.ergebnis;
+  const mitFeiertag = p.eintrag !== null && p.eintrag.feiertag > 0;
   return (
     <li>
       <div>
@@ -84,8 +85,10 @@ function PersonZeile({ p, onOeffnen }: { p: Person; onOeffnen: () => void }) {
         {p.eintrag ? (
           <p className="small">
             {stundenText(p.eintrag.ausfall + p.eintrag.krank)} von {stundenText(p.eintrag.sollStunden)} Std. ausgefallen
-            {k && `, Lohn ${formatEuro(k.ist)} statt ${formatEuro(k.soll)}, Kurzarbeitergeld ${formatEuro(k.kug)}`}
+            {k &&
+              `, ${mitFeiertag ? "Lohn mit vollem Feiertag" : "Lohn"} ${formatEuro(k.ist)} statt ${formatEuro(k.soll)}, Kurzarbeitergeld ${formatEuro(k.kug)}`}
             {k && k.krankengeld > 0 && `, Krankengeld ${formatEuro(k.krankengeld)}`}
+            {mitFeiertag && `. Für ${stundenText(p.eintrag.feiertag)} Std. Feiertag zahlst du nur so viel wie das Kurzarbeitergeld.`}
           </p>
         ) : (
           <p className="small muted">Voller Lohn</p>

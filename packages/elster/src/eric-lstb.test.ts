@@ -7,6 +7,7 @@ import { buildLStBStornoXml, buildLStBXml, LSTB_SCHNITTSTELLEN } from "./lstb.ts
 import { LSTB_BASIS, LSTB_STORNO, LSTB_WERTE } from "./lstb.testdaten.ts";
 import { EricProcessClient } from "./process-client.ts";
 import { parseWorkerCommand } from "./factory.ts";
+import { lohnsteuerbescheinigungStornoXml, lohnsteuerbescheinigungXml } from "./openbuch/lst-mitteilung.ts";
 import { ericTestTimeout } from "../test-fixtures/eric-zeit.ts";
 
 /**
@@ -42,6 +43,20 @@ describe.skipIf(!ericHome)("Lohnsteuerbescheinigung mit ERiC", () => {
         }),
       );
       await pruefe(buildLStBStornoXml({ ...LSTB_STORNO, jahr, herstellerId }));
+    },
+    ericTestTimeout(60_000),
+  );
+  // Ab 2026 prüft checkElsterKMV ebenfalls nur den Umschlag (Kap. 9.8)
+  const mitKmv = hatJahresPlugin(ericHome!, "ElsterKMV");
+  it.skipIf(!mitKmv)(
+    "2026 und 2027 als LSTMitteilung",
+    async () => {
+      for (const jahr of [2026, 2027]) {
+        const merkmale = LSTB_WERTE.merkmale.map((m) => ({ ...m, gueltigAb: m.gueltigAb.replace("2025", String(jahr)) }));
+        const werte = { ...LSTB_WERTE, jahr, von: `${jahr}-01-01`, bis: `${jahr}-12-31`, merkmale };
+        await pruefe(lohnsteuerbescheinigungXml({ ...LSTB_BASIS, werte, herstellerId }));
+        await pruefe(lohnsteuerbescheinigungStornoXml({ ...LSTB_STORNO, jahr, herstellerId }));
+      }
     },
     ericTestTimeout(60_000),
   );

@@ -1,4 +1,4 @@
-import { TEST_HERSTELLER_ID, type ElsterClient, type ElsterResult } from "@haben/elster";
+import { buildPostfachBestaetigungXml, TEST_HERSTELLER_ID, type ElsterClient, type ElsterResult } from "@haben/elster";
 import { desc, eq, sql } from "drizzle-orm";
 import { decrypt } from "../../crypto.ts";
 import { withActor } from "../../db/actor.ts";
@@ -148,15 +148,15 @@ async function unterSperre<T>(key: string, work: () => Promise<T>): Promise<T> {
   }
 }
 
-/** Protokolliert einen Versuch. Scheitert das nach erfolgter Echtübermittlung, bleibt der Nachweis am Auftrag und im Server-Log. */
+/** Protokolliert einen Versuch. Scheitert das nach erfolgter Echtübermittlung, bleibt der Nachweis am Auftrag und das Transferticket im Server-Log. */
 export async function protocolSubmission<T>(vorgang: ElsterVorgang, result: ElsterResult, stand: Sendestand, write: () => Promise<T>): Promise<T> {
   try {
     return await write();
   } catch (error) {
     if (vorgang !== "send" || !result.ok) throw error;
-    // Gewollte Ausnahme von der Regel, keine Daten ins Log zu schreiben (architektur-elster.md): der Nachweis der Übermittlung.
-    // Der Filter maskiert IBANs auch hier; der Nachweis ist das Transferticket.
-    console.error("ELSTER: Echtübermittlung erfolgt, Protokoll nicht gespeichert", { transferTicket: result.transferTicket, requestXml: stand.xml, error });
+    // Nur das Ticket: Das XML nennt Steuer-IDs und Löhne, und auch die Meldung der Datenbank kann daraus zitieren. Es bleibt verschlüsselt
+    // am Auftrag (unklar.ts)
+    console.error("ELSTER: Echtübermittlung erfolgt, Protokoll nicht gespeichert", { transferTicket: result.transferTicket });
     throw nichtGespeichert(result, stand, error);
   }
 }
@@ -216,4 +216,17 @@ export function uebermitteln<T>(client: ElsterClient, u: Uebermittlung<T>): Prom
     );
     return { ...result, hinweis };
   });
+}
+
+/**
+ * Bestätigt abgeholte Bereitstellungen im Postfach. Das ist keine Abgabe und braucht keine Sperre: Bleibt die Antwort aus,
+ * gelten sie weiter als unbestätigt, und der nächste Abruf bestätigt sie noch einmal.
+ */
+export function abholungBestaetigen(
+  client: ElsterClient,
+  bereitstellungen: string[],
+  kopf: Parameters<typeof buildPostfachBestaetigungXml>[1],
+  { pfx, pin }: Awaited<ReturnType<typeof signatur>>,
+): Promise<ElsterResult> {
+  return client.send(buildPostfachBestaetigungXml(bereitstellungen, kopf), pfx, pin, { test: kopf.test, print: false });
 }

@@ -6,10 +6,12 @@ import { DatumFeld } from "../../../components/DatumFeld.tsx";
 import { Field } from "../../../components/Field.tsx";
 import { type ElstamDaten, type ElstamPerson, merkmaleText } from "../../../components/lohn-steuer/elstam.ts";
 import { ElstamDialog, type ElstamDialogArt } from "../../../components/lohn-steuer/ElstamDialog.tsx";
+import { ElstamAbholen, ElstamEmpfangen, ElstamSenden, mitEric } from "../../../components/lohn-steuer/ElstamEric.tsx";
 import { ElstamTestlauf } from "../../../components/lohn-steuer/ElstamTestlauf.tsx";
 import { MoreActionsMenu } from "../../../components/MoreActionsMenu.tsx";
 import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
 import { Status, type StatusLook } from "../../../components/Status.tsx";
+import { UebermittlungKlaeren } from "../../../components/UebermittlungKlaeren.tsx";
 import { useRecht } from "../../../openbuch/rechte/use-recht.tsx";
 import { nachPruefung } from "../../../lib/felder-pruefen.ts";
 import { formatDate } from "../../../lib/format.ts";
@@ -44,8 +46,16 @@ const HAUPTAKTION: Record<ElstamPerson["status"], ElstamDialogArt | null> = {
   abgemeldet: null,
 };
 const AKTION: Record<ElstamDialogArt, string> = { anmeldung: "Anmelden", abruf: "Merkmale eintragen", abmeldung: "Abmelden" };
+/** Mit ERiC sendet „Anmelden“; der Vermerk aus Mein ELSTER bleibt daneben */
+const VERMERK: Record<ElstamDialogArt, string> = { ...AKTION, anmeldung: "Anmeldung vermerken", abmeldung: "Abmeldung vermerken" };
 
-function auskunft(p: ElstamPerson): string {
+type Wartend = ElstamDaten["eric"]["wartend"][number];
+
+function auskunft(p: ElstamPerson, wartend: Wartend | undefined): string {
+  if (wartend) {
+    const meldung = `${wartend.art === "anmeldung" ? "Anmeldung" : "Abmeldung"} am ${formatDate(wartend.datum)} übermittelt`;
+    return wartend.ueberfaellig ? `${meldung}, seit über zwei Wochen ohne Antwort. Sende sie noch einmal` : `${meldung}, die Antwort steht noch aus`;
+  }
   const letzterAbruf = p.verlauf.find((v) => v.art === "abruf");
   if (p.status === "nicht-noetig") return p.austritt ? "Nicht mehr beschäftigt" : "Minijob mit Pauschsteuer";
   if (p.status === "ohne-id") return "Bis sie da ist, gilt das Ersatzverfahren aus den Stammdaten";
@@ -55,8 +65,12 @@ function auskunft(p: ElstamPerson): string {
   return letzterAbruf ? `${merkmale}; abgerufen am ${formatDate(letzterAbruf.datum)}` : `${merkmale}; noch kein Abruf eingetragen`;
 }
 
-function Personen({ data, onDialog }: { data: ElstamDaten; onDialog: (person: ElstamPerson, art: ElstamDialogArt) => void }) {
+type Auf = { person: ElstamPerson; art: ElstamDialogArt; eric: boolean };
+
+function Personen({ data, onDialog }: { data: ElstamDaten; onDialog: (auf: Auf) => void }) {
   const darf = useRecht("lohn");
+  const darfSenden = useRecht("elster");
+  const eric = mitEric(data) && darfSenden;
   return (
     <section className="card stack" aria-labelledby="elstam-personen">
       <h2 id="elstam-personen" style={{ margin: 0 }}>
@@ -69,32 +83,43 @@ function Personen({ data, onDialog }: { data: ElstamDaten; onDialog: (person: El
       ) : (
         <ul className="lohn-verlauf">
           {data.personen.map((p) => {
-            const aktion = HAUPTAKTION[p.status];
-            const weitere = (["anmeldung", "abruf", "abmeldung"] as const).filter(
-              (a) => a !== aktion && p.steuerId && (a === "abruf" || (a === "anmeldung" ? p.status === "abgemeldet" : p.status === "angemeldet")),
+            const wartend = data.eric.wartend.find((w) => w.employeeId === p.id);
+            const aktion = wartend && !wartend.ueberfaellig ? null : HAUPTAKTION[p.status];
+            const sendet = eric && aktion !== null && aktion !== "abruf";
+            const moeglich = (["anmeldung", "abruf", "abmeldung"] as const).filter(
+              (a) =>
+                p.steuerId &&
+                (a === "abruf" ||
+                  (a === "anmeldung" ? p.status === "abgemeldet" || p.status === "offen" : p.status === "angemeldet" || p.status === "abzumelden")),
             );
+            const weitere = [
+              ...moeglich
+                .filter((a) => a !== aktion)
+                .map((a) => ({ key: a, label: AKTION[a], onSelect: () => onDialog({ person: p, art: a, eric: eric && a !== "abruf" }) })),
+              ...(eric ? moeglich.filter((a) => a !== "abruf") : []).map((a) => ({
+                key: `${a}-vermerk`,
+                label: VERMERK[a],
+                onSelect: () => onDialog({ person: p, art: a, eric: false }),
+              })),
+            ];
             return (
               <li key={p.id} className="elstam-person">
                 <div>
                   <Link to="/lohn/mitarbeiter/$id" params={{ id: p.id }}>
                     <strong>{p.name}</strong>
                   </Link>
-                  <p className="small muted">{auskunft(p)}</p>
+                  <p className="small muted">{auskunft(p, wartend)}</p>
+                  <UebermittlungKlaeren unklar={p.unklar} beim="bei den ELStAM" />
                 </div>
                 <div className="actions">
-                  <Status {...LOOK[p.status]}>{LOOK[p.status].text}</Status>
+                  {wartend ? <Status tone="info">Übermittelt</Status> : <Status {...LOOK[p.status]}>{LOOK[p.status].text}</Status>}
                   {darf && aktion && (
-                    <button type="button" className="btn btn-sm" onClick={() => onDialog(p, aktion)}>
+                    <button type="button" className="btn btn-sm" onClick={() => onDialog({ person: p, art: aktion, eric: sendet })}>
                       {AKTION[aktion]}
                       <span className="visually-hidden">: {p.name}</span>
                     </button>
                   )}
-                  {darf && weitere.length > 0 && p.status !== "nicht-noetig" && (
-                    <MoreActionsMenu
-                      label={`Weitere Aktionen für ${p.name}`}
-                      items={weitere.map((a) => ({ key: a, label: AKTION[a], onSelect: () => onDialog(p, a) }))}
-                    />
-                  )}
+                  {darf && weitere.length > 0 && p.status !== "nicht-noetig" && <MoreActionsMenu label={`Weitere Aktionen für ${p.name}`} items={weitere} />}
                 </div>
               </li>
             );
@@ -131,8 +156,10 @@ function Monatsabfrage({ data }: { data: ElstamDaten }) {
         </Status>
       </div>
       <p className="small muted" style={{ margin: 0 }}>
-        Heirat, Kind oder ein neuer Freibetrag ändern die Merkmale. Die Firma muss die Änderungen jeden Monat abrufen und anwenden (§ 39e Abs. 5 Satz 3 EStG).
-        Öffne in Mein ELSTER die Änderungsliste des Monats und trag geänderte Merkmale unten bei der Person ein.
+        Heirat, Kind oder ein neuer Freibetrag ändern die Merkmale. Die Firma muss die Änderungen jeden Monat abrufen und anwenden (§ 39e Abs. 5 Satz 3 EStG).{" "}
+        {mitEric(data)
+          ? "Hol die Liste des Monats ab; dann ist er abgefragt. Oder öffne sie in Mein ELSTER und vermerke hier den Tag."
+          : "Öffne in Mein ELSTER die Änderungsliste des Monats und trag geänderte Merkmale unten bei der Person ein."}
       </p>
       {!laufend && darf && (
         <form noValidate className="actions" style={{ alignItems: "end" }} onSubmit={nachPruefung(absenden)} aria-label={`Abfrage für ${monat}`}>
@@ -219,7 +246,9 @@ function Verlauf({ data }: { data: ElstamDaten }) {
 
 function ElstamPage() {
   const data = Route.useLoaderData();
-  const [dialog, setDialog] = useState<{ person: ElstamPerson; art: ElstamDialogArt } | null>(null);
+  const [dialog, setDialog] = useState<Auf | null>(null);
+  const eric = mitEric(data);
+  const zu = () => setDialog(null);
   return (
     <>
       <div className="page-head">
@@ -232,15 +261,20 @@ function ElstamPage() {
       </div>
       <div className="stack">
         <p className="muted small" style={{ margin: 0, maxWidth: 760 }}>
-          Steuerklasse, Kinderfreibeträge, Kirchensteuer und Freibeträge kommen vom Finanzamt. OpenBuch ruft sie nicht selbst ab: Du meldest deine Leute in Mein
-          ELSTER an und überträgst die Werte. Hier steht, was dafür einzutragen ist und was noch fehlt.
+          Steuerklasse, Kinderfreibeträge, Kirchensteuer und Freibeträge kommen vom Finanzamt.{" "}
+          {eric
+            ? "Du meldest deine Leute hier an und ab, holst die Antworten ab und übernimmst geänderte Merkmale. Das geht auch in Mein ELSTER; dann vermerkst du es hier."
+            : "Du meldest deine Leute in Mein ELSTER an und überträgst die Werte. Hier steht, was dafür einzutragen ist und was noch fehlt. Mit ERiC, eigenem ELSTER-Zertifikat und eigener Hersteller-ID sendet und holt OpenBuch das selbst."}
         </p>
+        <ElstamEmpfangen data={data} />
         <Monatsabfrage data={data} />
-        <Personen data={data} onDialog={(person, art) => setDialog({ person, art })} />
+        <Personen data={data} onDialog={setDialog} />
+        {eric && <ElstamAbholen data={data} />}
         <Verlauf data={data} />
-        <ElstamTestlauf data={data} />
+        {!eric && <ElstamTestlauf data={data} />}
       </div>
-      {dialog && <ElstamDialog key={`${dialog.person.id}-${dialog.art}`} {...dialog} daten={data} onClose={() => setDialog(null)} />}
+      {dialog?.eric && dialog.art !== "abruf" && <ElstamSenden person={dialog.person} art={dialog.art} daten={data} onClose={zu} />}
+      {dialog && !dialog.eric && <ElstamDialog key={`${dialog.person.id}-${dialog.art}`} {...dialog} daten={data} onClose={zu} />}
     </>
   );
 }

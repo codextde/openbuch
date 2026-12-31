@@ -39,7 +39,7 @@ import {
 } from "@haben/core";
 import { type kleinunternehmerHistory, lastDayOfMonth, type loadCompany } from "../stammdaten/index.ts";
 import { kapestAnmeldungen } from "../ausschuettung/index.ts";
-import { lohnlaufFristen, lstaZeitraeume, lstbJahre } from "../lohn/index.ts";
+import { kassenFristen, lohnlaufFristen, lstaZeitraeume, lstbJahre } from "../lohn/index.ts";
 import { lohnbueroFristen } from "../lohnbuero/index.ts";
 import { ladeZmWechsel, type loadDauerfrist, type loadFrequencies, type SelbstGeschuldet, voranmeldungenAb, zmZeitraeume } from "../umsatzsteuer/index.ts";
 import { ossQuartale } from "../oss/index.ts";
@@ -348,8 +348,8 @@ export async function lohnFristen(c: Kontext): Promise<Frist[]> {
     if (!c.relevant(f.datum, !f.erledigt)) continue;
     fristen.push({ id: f.id, art: "sv", datum: f.datum, titel: f.titel, detail: f.detail, status: f.erledigt ? "erledigt" : "offen", link: f.link });
   }
-  // Erinnerung an den Lohnlauf, wenn unter Einstellungen › Lohn ein Tag steht
-  for (const { erledigt, ...f } of await lohnlaufFristen(c.today)) {
+  // Erinnerung an den Lohnlauf, wenn unter Einstellungen › Lohn ein Tag steht, und an die Sätze der Kassen zum Jahreswechsel
+  for (const { erledigt, ...f } of [...(await lohnlaufFristen(c.today)), ...(await kassenFristen(c.today))]) {
     if (c.relevant(f.datum, !erledigt)) fristen.push({ ...f, art: "lohn", status: erledigt ? "erledigt" : "offen" });
   }
 

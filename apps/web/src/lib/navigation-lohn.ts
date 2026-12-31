@@ -45,6 +45,12 @@ export const LOHN_UNTERSEITEN: readonly Unterseite[] = [
     keywords: "Betriebsnummer Berufsgenossenschaft Vorlagen Personalfragebogen erster Mitarbeiter einstellen",
   },
   { unter: "/lohn", to: "/lohn/elstam", label: "Steuermerkmale (ELStAM)", keywords: "Steuerklasse Steuer-ID anmelden abmelden Kinderfreibetrag Kirchensteuer" },
+  {
+    unter: "/lohn",
+    to: "/lohn/journal",
+    label: "Lohnjournal",
+    keywords: "Lohnliste Lohnübersicht Brutto Netto alle Mitarbeiter Monat Jahr Arbeitgeberanteil Personalkosten Kostenstelle",
+  },
   { unter: "/lohn", to: "/lohn/korrekturen", label: "Lohnkorrekturen", keywords: "Lohn korrigieren rückwirkend Nachzahlung Überzahlung neu berechnen" },
   { unter: "/lohn", to: "/lohn/buchungen", label: "Lohnbuchungen", keywords: "Lohnbüro Steuerberater Lohnjournal Buchungsbeleg DATEV Lohn buchen Gehälter" },
   {

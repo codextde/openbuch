@@ -92,6 +92,8 @@ export interface Beschaeftigt extends Gemeinsam {
   versicherung?: SvVersicherung;
   /** Kurzarbeit: 80 % des ausgefallenen Entgelts, daraus trägt der Arbeitgeber die Beiträge außer zur Arbeitslosenversicherung allein */
   fiktiv?: Cents;
+  /** Teil des Entgelts, der bei Kurzarbeit Feiertagslohn in Höhe des Kurzarbeitergeldes ist; auch daraus trägt der Arbeitgeber die Beiträge allein */
+  feiertagslohn?: Cents;
 }
 
 export interface WeitereEntgelte {

@@ -95,6 +95,11 @@ export function datenartVersionFromXml(xml: string): string | undefined {
   }
   // Lohnsteuerbescheinigung bis VZ 2025: eine Datenart-Version für das ganze Verfahren (Datenartversionmatrix, checkElsterLohn)
   if (/<Verfahren>ElsterLohn<\/Verfahren>/.test(xml)) return "ElsterLohn";
+  // Ab VZ 2026 als LSTMitteilung, ebenso mit einem Plugin ohne Jahr (checkElsterKMV)
+  if (/<Verfahren>ElsterKMV<\/Verfahren>/.test(xml)) return "ElsterKMV";
+  // ELStAM: Datenart-Version 3 trotz Schema v2 (Datenartversionmatrix, checkElsterLohn2)
+  const elstam = /<Verfahren>ElsterLohn2<\/Verfahren>\s*<DatenArt>(DUe(?:An|Ab)melden)<\/DatenArt>/.exec(xml);
+  if (elstam?.[1]) return `${elstam[1]}_3`;
   // Zusammenfassende Meldung: die Datenart ZMDO hat keine Jahresversion (ERiC-Plugin checkZMDO)
   if (/<DatenArt>ZMDO<\/DatenArt>/.test(xml)) return "ZMDO";
   return undefined;

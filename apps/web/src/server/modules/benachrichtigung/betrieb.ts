@@ -9,12 +9,13 @@ import { countDocuments } from "../belege/index.ts";
 import { listInvoices } from "../rechnungen/index.ts";
 import { gescheiterteAbrufe, neueBelege, steuertermine, type Termin } from "./betrieb-quellen.ts";
 import { benachrichtige, type Meldung } from "./melden.ts";
-import { type Person, personen } from "./personen.ts";
+import { empfaenger, type Person, personen } from "./personen.ts";
+import { meldeUnterlagen } from "./unterlagen.ts";
 import { ladeWahl } from "./wahl.ts";
 
 /*
  * Was im Betrieb ansteht, stündlich nach den Abrufen: neue Belege, überfällige Rechnungen, Steuertermine, ein gestörtes
- * Postfach und auf Wunsch morgens oder montags ein Überblick. Was nach Tagen geht, kommt nicht mitten in der Nacht.
+ * Postfach, neue eigene Unterlagen und auf Wunsch morgens oder montags ein Überblick. Was nach Tagen geht, kommt nicht mitten in der Nacht.
  */
 
 const MORGENS = 7;
@@ -146,6 +147,7 @@ export async function meldeBetrieb(jetzt = new Date()): Promise<void> {
     // Zwei Läufe zugleich sähen dieselben Belege als neu
     await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended('openbuch:benachrichtigung-betrieb', 0))`);
     await meldeBelege(tx, alle);
+    await meldeUnterlagen(tx, await empfaenger(tx), jetzt);
     const ids = alle.map(({ id }) => id);
     for (const meldung of [...stoerungen, ...ueberfaellige(rechnungen, heute), ...termine]) await benachrichtige(tx, ids, meldung);
     for (const art of ["morgens", "montags"] as const) await meldeUeberblick(tx, art, heute, ueberblick[art], punkte);

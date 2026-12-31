@@ -72,6 +72,15 @@ describe.skipIf(!ericHome)("Lohnsteuer-Anmeldung mit ERiC", () => {
         zeitraum: { year, zeitraum: 1 },
         kennzahlen: { kz42: null3, kz49: null3, kirche: { kz61: null3, kz62: null3, kz63: null3 }, kz48: 0, kz83: 0, kz86: 1 },
       });
+      // Pauschale Lohnsteuer mit Kirchensteuer, Förderbetrag und negativer Gesamtbetrag aus dem Jahresausgleich
+      await pruefe({
+        ...basis,
+        zeitraum: { year, zeitraum: 1 },
+        kennzahlen: {
+          ...{ kz41: 50_00, kz42: { vorjahr: 0, lfdJahr: -500_00, folgejahr: 0 }, kz44: 30_00, kz45: 24_00, kz47: 4_50, kz48: -444_00 },
+          ...{ kz49: null3, kirche: { kz61: null3, kz62: null3, kz63: null3 }, kz83: -439_50, kz86: 1, kz90: 1, kz92: true },
+        },
+      });
       await pruefe({ ...basis, zeitraum: { year, zeitraum: 44 } });
       await pruefe({ ...basis, zeitraum: { year, zeitraum: 19 } });
       await pruefe({ ...basis, zeitraum: { year, zeitraum: 12 } });

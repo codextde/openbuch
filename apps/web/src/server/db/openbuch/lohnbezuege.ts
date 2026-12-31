@@ -74,6 +74,10 @@ export interface VortragWerte {
   resturlaub?: number;
 }
 
+/** Bisheriges Programm, frühere Arbeitgeber im Jahr des Eintritts und Lohn bei anderen nach dem Austritt (R 39b.6 Abs. 3 LStR) */
+export const VORTRAG_ARTEN = ["system", "vorarbeitgeber", "nach_austritt"] as const;
+export type VortragArt = (typeof VORTRAG_ARTEN)[number];
+
 export const lohnVortraege = pgTable(
   "openbuch_lohn_vortraege",
   {
@@ -82,7 +86,7 @@ export const lohnVortraege = pgTable(
       .notNull()
       .references(() => employees.id, { onDelete: "cascade" }),
     jahr: integer("jahr").notNull(),
-    art: text("art").$type<"system" | "vorarbeitgeber">().notNull(),
+    art: text("art").$type<VortragArt>().notNull(),
     bisMonat: integer("bis_monat"),
     bescheinigung: text("bescheinigung").$type<"gemeinsam" | "getrennt">().notNull().default("gemeinsam"),
     werte: jsonb("werte").$type<VortragWerte>().notNull(),

@@ -50,7 +50,8 @@ const einmalzahlungGueltig = (z: Einmalzahlung) =>
   ganzNichtNegativ(z.betrag) &&
   z.betrag > 0 &&
   Number.isInteger(z.svTage) &&
-  z.svTage >= 1 &&
+  // 0 ohne Abrechnungszeitraum im Jahr: Dann ist auch die anteilige Grenze 0 (§ 23a Abs. 3 SGB IV)
+  z.svTage >= 0 &&
   z.svTage <= 360 &&
   Object.values(z.bisher).every(ganzNichtNegativ);
 

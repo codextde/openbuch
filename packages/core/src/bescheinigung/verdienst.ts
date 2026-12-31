@@ -61,10 +61,12 @@ export function versicherterAbschnitt(p: SvPerson, kasse = true): Abschnitt {
       ...(kasse
         ? p.lohn.art === "minijob"
           ? [
-              feld("Krankenkasse", "", {
-                fehlt: true,
-                hinweis: "Frag die Person nach ihrer Krankenkasse; die Minijob-Zentrale beantwortet das nicht",
-              }),
+              pflicht(
+                "Krankenkasse",
+                p.angaben?.eigeneKasse ?? "",
+                "fehlt in den Stammdaten. Frag die Person nach ihrer Krankenkasse; die Minijob-Zentrale beantwortet das nicht",
+              ),
+              ...(p.angaben?.eigeneKasse ? [pflicht("Betriebsnummer der Krankenkasse", p.angaben.eigeneKasseBetriebsnummer ?? "")] : []),
             ]
           : [feld("Krankenkasse", p.krankenkasse), pflicht("Betriebsnummer der Krankenkasse", p.krankenkasseBetriebsnummer)]
         : []),

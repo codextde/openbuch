@@ -45,7 +45,7 @@ export interface Abgabeart<T, A extends AbgabeName = AbgabeName> {
   protokollieren: (tx: Tx, versuch: Versuch<T>) => Promise<string | null | undefined>;
 }
 
-export type AbgabeName = "ustva" | "dauerfrist" | "zm" | "jahreserklaerung" | "lsta" | "lstb" | "kapest" | "nachricht";
+export type AbgabeName = "ustva" | "dauerfrist" | "zm" | "jahreserklaerung" | "lsta" | "lstb" | "elstam" | "kapest" | "nachricht";
 
 /** Spalten, die das Protokoll jeder Abgabe hat */
 export const protokollSpalten = ({ vorgang, result, xml, am }: Versuch<unknown>) => ({

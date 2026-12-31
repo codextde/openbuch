@@ -88,7 +88,8 @@ export async function bescheinigungBetrieb(): Promise<BescheinigungBetrieb> {
 async function grundlage(e: EmployeeRow, tag: string) {
   const [betrieb, daten] = [await loadLohnbetrieb(), await ladeLohndaten(db, [e.id])];
   const stand = daten.imMonat(e, kalenderjahr(tag), Number(tag.slice(5, 7)));
-  const person: SvPerson = payslipMitarbeiter(stand);
+  const angaben = daten.angaben(e.id);
+  const person: SvPerson = { ...payslipMitarbeiter(stand), ...(angaben ? { angaben } : {}) };
   return {
     person,
     stand,

@@ -7,6 +7,7 @@ import type {
   LohnVersorgungswerk,
   LohnVorsorge,
   LohnVwl,
+  Meldeangaben,
   OertlicherFeiertag,
   TeilmonatMethode,
   Urlaubsverfall,
@@ -64,6 +65,8 @@ export interface LohnZusatz {
   /** Verträge zur Betriebsrente und zu vermögenswirksamen Leistungen */
   vorsorge: LohnVorsorge[];
   vwl: LohnVwl[];
+  /** Kennung der Kostenstelle (KOST1) für Lohnjournal und Buchung; leer ohne */
+  kostenstelle: string;
 }
 
 /** Spalten von `employees`, die ab einem Monat gelten und deshalb in den Fassungen stehen */
@@ -104,7 +107,7 @@ export interface Kind {
   digital: boolean;
 }
 
-export interface PersonAngaben {
+export interface PersonAngaben extends Meldeangaben {
   geschlecht: "" | "w" | "m" | "d" | "x";
   titel: string;
   namenszusatz: string;

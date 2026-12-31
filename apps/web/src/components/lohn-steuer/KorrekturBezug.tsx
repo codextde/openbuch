@@ -3,7 +3,7 @@ import { type FormEvent, useState } from "react";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
 import { Field } from "../Field.tsx";
 import { FormDialog } from "../FormDialog.tsx";
-import { bezugLesen, bezugTexte, type Lohnart, satzVorgabe, type Stundensaetze } from "../lohn/bezug.ts";
+import { bezugLesen, bezugTexte, KEINE_FRAGEN, type Lohnart, satzVorgabe, type Stundensaetze } from "../lohn/bezug.ts";
 import { lohnartGruppen } from "../lohn/BezugDialog.tsx";
 import { UnpfaendbarFeld } from "../lohn/UnpfaendbarFeld.tsx";
 import { Select } from "../Select.tsx";
@@ -34,7 +34,7 @@ export function KorrekturBezug({
   const [t, setT] = useState(() => bezugTexte(null, monat, ""));
   const set = (teil: Partial<typeof t>) => setT((alt) => ({ ...alt, ...teil }));
   const art = arten.find((a) => a.key === t.lohnart);
-  const { werte, fehler } = bezugLesen(t, art, false);
+  const { werte, fehler } = bezugLesen(t, art, KEINE_FRAGEN);
   const pruefung = useSubmitCheck(fehler);
   const satz = satzVorgabe(art, person);
   function absenden(event: FormEvent) {

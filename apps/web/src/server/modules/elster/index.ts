@@ -8,6 +8,7 @@
 export { auftragStand, starteAuftrag, verwaisteAbschliessen, type Auftrag, type AuftragStand } from "./auftrag.ts";
 export { deactivateCertificate, saveCertificate } from "./certificate.ts";
 export {
+  abholungBestaetigen,
   ABRUF,
   isSimulated,
   loadActiveCertificate,

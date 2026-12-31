@@ -267,13 +267,18 @@ function upmlst(e: PapEingabe, ZVE: Dezimal, KZTAB: 1 | 2, p: PapJahr): Dezimal 
   return e.STKL < 5 ? uptab(X, KZTAB, p) : mst5_6(X, p);
 }
 
+/** Steuer, aus der der Solidaritätszuschlag folgt; der PAP kennt keine Minderung nach einem Abkommen */
+const fuerSolz = (e: PapEingabe, steuer: Dezimal): Dezimal =>
+  e.SOLZANTEIL === undefined ? steuer : geteilt(mal(steuer, ganzzahl(e.SOLZANTEIL)), ganzzahl(1000), 2, "ab");
+
 /** MSOLZ (PAP Seite 31): Solidaritätszuschlag und Bemessungsgrundlage der Kirchensteuer für den Zeitraum */
 function msolz(e: PapEingabe, JBMG: Dezimal, KZTAB: 1 | 2, p: PapJahr): { SOLZLZZ: Dezimal; BK: Dezimal } {
   const SOLZFREI = mal(p.SOLZFREI, ganzzahl(KZTAB));
   const solz = (): Dezimal => {
-    if (!groesser(JBMG, SOLZFREI)) return NULL;
-    const SOLZJ = runden(geteiltExakt(mal(JBMG, p.solzSatz), ZAHL100), 2, "ab");
-    const SOLZMIN = runden(geteiltExakt(mal(minus(JBMG, SOLZFREI), p.solzMilderung), ZAHL100), 2, "ab");
+    const steuer = fuerSolz(e, JBMG);
+    if (!groesser(steuer, SOLZFREI)) return NULL;
+    const SOLZJ = runden(geteiltExakt(mal(steuer, p.solzSatz), ZAHL100), 2, "ab");
+    const SOLZMIN = runden(geteiltExakt(mal(minus(steuer, SOLZFREI), p.solzMilderung), ZAHL100), 2, "ab");
     return upanteil(runden(mal(kleinster(SOLZJ, SOLZMIN), ZAHL100), 0, "ab"), e.LZZ);
   };
   return { SOLZLZZ: solz(), BK: e.R > 0 ? upanteil(mal(JBMG, ZAHL100), e.LZZ) : NULL };
@@ -317,6 +322,6 @@ export function papSonstigerBezug(e: PapEingabe, b: PapSonstigerBezug, p: Pap202
   const mehr = minus(upmlst(e, mit.ZVE, mit.KZTAB, p), upmlst(e, ohne.ZVE, ohne.KZTAB, p));
   const STS = mal(groesster(runden(mal(mehr, f), 0, "ab"), NULL), ZAHL100);
   const SOLZSBMG = runden(mal(upmlst(e, e.ZKF > 0 ? minus(mit.ZVE, mit.KFB) : mit.ZVE, mit.KZTAB, p), f), 0, "ab");
-  const SOLZS = groesser(SOLZSBMG, mal(p.SOLZFREI, ganzzahl(mit.KZTAB))) ? geteilt(mal(STS, p.solzSatz), ZAHL100, 0, "ab") : NULL;
+  const SOLZS = groesser(fuerSolz(e, SOLZSBMG), mal(p.SOLZFREI, ganzzahl(mit.KZTAB))) ? geteilt(mal(fuerSolz(e, STS), p.solzSatz), ZAHL100, 0, "ab") : NULL;
   return { STS: alsGanzzahl(STS), SOLZS: alsGanzzahl(SOLZS), BKS: e.R > 0 ? alsGanzzahl(STS) : 0 };
 }

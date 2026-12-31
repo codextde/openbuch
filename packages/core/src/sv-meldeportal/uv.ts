@@ -141,7 +141,7 @@ export function uvStand(e: WeitereEingabe, teil: UvTeil): UvStand | null {
       );
     }),
   );
-  const monat = (a: SvAbrechnung): UvMonat => ({ monat: a.monat, entgelt: a.svBrutto + (a.zuschlaegeFrei ?? 0), stunden: e.stunden(jahr, a.monat) });
+  const monat = (a: SvAbrechnung): UvMonat => ({ monat: a.monat, entgelt: a.svBrutto + (a.nurUnfall ?? 0), stunden: e.stunden(jahr, a.monat) });
   // Entgelt aus der Zeit vor der Insolvenz zählt nur noch für den Höchstbetrag
   const davor = teil.insolvenz === "danach" ? dort.map((a) => ({ ...monat(a), vortrag: true as const })) : [];
   const monate: UvMonat[] = [

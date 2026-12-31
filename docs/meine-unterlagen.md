@@ -7,7 +7,7 @@ description: >-
 
 # Meine Unterlagen
 
-Statt jede Abrechnung zu mailen oder zu drucken, gibst du dem Mitarbeiter einen eigenen Zugang. Er sieht dort nur seine Abrechnungen und Lohnsteuerbescheinigungen und sonst nichts von der Firma.
+Statt jede Abrechnung zu mailen oder zu drucken, gibst du dem Mitarbeiter einen eigenen Zugang. Er sieht dort nur seine Abrechnungen, Lohnsteuerbescheinigungen und Meldungen zur Sozialversicherung, sonst nichts von der Firma.
 
 ## Zugang geben
 
@@ -24,8 +24,13 @@ Einladen und Verbinden gehen nur in den ersten Minuten nach der Anmeldung. Mit [
 
 - **Abrechnungen:** sobald du sie [festgeschrieben](lohn-abrechnung.md#prüfen-und-festschreiben) hast, als PDF je Monat. Entwürfe erscheinen nie. Eine stornierte Abrechnung bleibt mit einem Hinweis stehen.
 - **Lohnsteuerbescheinigungen:** sobald sie [übermittelt](lohn-bescheinigung.md#übermitteln) sind.
+- **Meldungen zur Sozialversicherung:** sobald du sie als [abgegeben vermerkt](lohn-sv.md#bescheinigung-für-die-person) hast.
 
 Hat der Zugang weitere [Rechte](rechte.md), etwa „Belege einreichen“, sieht er auch diese Seiten.
+
+### Nachricht bei Neuem
+
+Kommt etwas dazu, erfährt der Mitarbeiter es innerhalb einer Stunde: unter der Glocke, auf eingeschalteten Geräten und per E-Mail, wenn der [Versand](einrichtung-email.md) eingerichtet ist. Die Nachricht enthält nur den Link zur Seite, keinen Monat und keinen Betrag. Abschalten kann er sie unter [Benachrichtigungen](benachrichtigungen.md#was-du-erfahren-willst). Wer selbst den Lohn bearbeitet, bekommt keine.
 
 Sag dem Mitarbeiter, wo er seine Abrechnung findet. Sie in ein digitales Postfach zu stellen reicht für § 108 GewO aus (BAG vom 28.01.2025, 9 AZR 48/24); wer online nicht darauf zugreifen kann, muss sie im Betrieb ansehen und ausdrucken können. Auch die Lohnsteuerbescheinigung darfst du elektronisch bereitstellen (§ 41b Abs. 1 Satz 3 EStG).
 

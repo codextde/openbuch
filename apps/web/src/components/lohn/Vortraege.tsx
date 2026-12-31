@@ -3,7 +3,7 @@ import { useState } from "react";
 import { formatMonthValue } from "../../lib/month-picker.ts";
 import { AddButton } from "../AddButton.tsx";
 import { type Vortrag, type VortragPerson, vortragTitel } from "./vortrag.ts";
-import { VorarbeitgeberDialog, VortragDialog } from "./VortragDialog.tsx";
+import { LohnBeiAnderenDialog, VortragDialog } from "./VortragDialog.tsx";
 
 /** Vorgetragene Werte einer Person: aus dem bisherigen Programm und von früheren Arbeitgebern */
 export function Vortraege({ person, vortraege }: { person: VortragPerson; vortraege: readonly Vortrag[] }) {
@@ -29,9 +29,7 @@ export function Vortraege({ person, vortraege }: { person: VortragPerson; vortra
               <div>
                 <strong>{vortragTitel(v)}</strong>
                 <p className="small">
-                  {v.werte.arbeitslohn > 0 || v.art === "vorarbeitgeber"
-                    ? `Bruttoarbeitslohn ${formatEuro(v.werte.arbeitslohn)}`
-                    : "Werte zur Sozialversicherung"}
+                  {v.werte.arbeitslohn > 0 || v.art !== "system" ? `Bruttoarbeitslohn ${formatEuro(v.werte.arbeitslohn)}` : "Werte zur Sozialversicherung"}
                   {v.art === "system" &&
                     v.bisMonat !== 12 &&
                     person.nachElstam &&
@@ -64,8 +62,9 @@ export function Vortraege({ person, vortraege }: { person: VortragPerson; vortra
           onClose={schliessen}
         />
       )}
-      {offen?.art === "vorarbeitgeber" && (
-        <VorarbeitgeberDialog
+      {offen && offen.art !== "system" && (
+        <LohnBeiAnderenDialog
+          art={offen.art}
           key={offen.vortrag?.id ?? "neu"}
           person={person}
           vortrag={offen.vortrag}

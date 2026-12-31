@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { lohnposten, LOHNARTEN } from "../lohnarten.ts";
 import { lohnsteuerbescheinigung } from "../lohnsteuerbescheinigung.ts";
-import { ausgleichAusschluss } from "./jahresausgleich.ts";
+import { ausgleichAusschluss, jahresausgleich } from "./jahresausgleich.ts";
 import { begrenzteSteuer, type LohnAusland, lohnabrechnung, type LohnabrechnungEingabe, type LohnStammdaten, nichtrueckkehrGrenze } from "./index.ts";
 
 /*
@@ -33,6 +33,34 @@ const posten = (key: "jobticket" | "fahrtkosten" | "weihnachtsgeld", betrag: num
   if (!p.ok) throw new Error(p.meldung);
   return p.posten;
 };
+
+describe("Wohnsitz in Belgien (Art. 2 des Zusatzabkommens vom 5.11.2002, BGBl. 2003 II S. 1615)", () => {
+  const BE: LohnAusland = { art: "belgien", staat: "BE" };
+
+  it("mindert die Lohnsteuer um 8 %: 650,16 € × 92 % = 598,14 €", () => {
+    const normal = rechne(null);
+    const r = rechne(BE);
+    expect([normal.lohnsteuer, r.lohnsteuer]).toEqual([650_16, 598_14]);
+    expect(r).toMatchObject({ soli: 0, steuerBrutto: 4500_00, sv: normal.sv });
+    expect(r.netto - normal.netto).toBe(52_02);
+  });
+
+  it("rechnet den Solidaritätszuschlag aus der geminderten Lohnsteuer", () => {
+    // Jahressteuer 31.593 € × 92 % = 29.065,56 €; 11,9 % × (29.065,56 − 20.350) = 1.037,15 € unter 5,5 % = 1.598,60 €; ÷ 12 = 86,42 €
+    const r = rechne(BE, { monatsgehalt: 10_000_00 });
+    expect(rechne(null, { monatsgehalt: 10_000_00 }).lohnsteuer).toBe(2632_75);
+    expect(r).toMatchObject({ lohnsteuer: 2422_13, soli: 86_42 });
+  });
+
+  it("lehnt Geschäftsführer (Art. 16 DBA Belgien) und pauschale Lohnsteuer ab", () => {
+    const meldung = (weiteres: Partial<LohnStammdaten>, eingabe: Partial<LohnabrechnungEingabe> = {}) => {
+      const r = lohnabrechnung({ jahr: 2026, monat: 3, bundesland: "NW", stammdaten: { ...LOHN, ...weiteres, ausland: BE }, ...eingabe });
+      return r.ok ? null : r.meldung;
+    };
+    expect(meldung({ art: "ggf" })).toContain("Geschäftsführer einer GmbH");
+    expect(meldung({}, { posten: [posten("fahrtkosten", 50_00)] })).toContain("nicht geregelt");
+  });
+});
 
 describe("Grenzgänger aus der Schweiz (Art. 15a DBA Schweiz)", () => {
   const CH: LohnAusland = { art: "schweiz", staat: "CH", grenzgaenger: true };
@@ -142,13 +170,50 @@ describe("Freistellung von der Lohnsteuer (§ 39 Abs. 4 Nr. 5 EStG)", () => {
     expect(frei.kvArbeitnehmer).toBe(2 * frei.zuschussGkv!);
   });
 
-  it("schließt den Jahresausgleich aus", () => {
+  it("schließt den Jahresausgleich aus, ein Wohnsitz im Ausland nicht (§ 42b Abs. 1 Satz 1 und 3 EStG)", () => {
     const monate = Array.from({ length: 12 }, (_, i) => ({ ...rechne(null), monat: i + 1, zuschuss: 0, stammdaten: LOHN as LohnStammdaten }));
     const e = { jahr: 2026, bundesland: "BW" as const, eintritt: "2025-01-01", austritt: null, unterbrechungen: 0, monate };
     expect(ausgleichAusschluss(e)).toEqual([]);
     const mit = (ausland: LohnAusland) =>
       ausgleichAusschluss({ ...e, monate: monate.map((m, i) => (i === 0 ? { ...m, stammdaten: { ...LOHN, ausland } } : m)) });
     expect(mit(FR)[0]).toContain("Nr. 6");
-    expect(mit({ art: "wohnsitz", staat: "PL" })[0]).toContain("Wohnsitz im Ausland");
+    expect(mit({ art: "wohnsitz", staat: "PL" })).toEqual([]);
+    expect(mit({ art: "belgien", staat: "BE" })).toEqual([expect.stringContaining("nur in einem Teil des Jahres, das rechnet OpenBuch nicht")]);
+  });
+});
+
+describe("Jahresausgleich mit Wohnsitz im Ausland (§ 42b EStG)", () => {
+  const ausgleich = (ausland: LohnAusland, gehalt: (monat: number) => number) =>
+    jahresausgleich({
+      ...{ jahr: 2026, bundesland: "BW", eintritt: "2025-01-01", austritt: null, unterbrechungen: 0 },
+      monate: Array.from({ length: 12 }, (_, i) => {
+        const stammdaten = { ...LOHN, monatsgehalt: gehalt(i + 1), ausland };
+        return { ...rechne(ausland, { monatsgehalt: gehalt(i + 1) }, { monat: i + 1 }), monat: i + 1, zuschuss: 0, stammdaten };
+      }),
+    });
+  const steuer = (lohnsteuer: number) => ({ lohnsteuer, soli: 0, kirchensteuer: 0 });
+
+  it("mindert auch die Jahressteuer für Belgien: 5.206,62 € einbehalten, 5.570 € × 92 % = 5.124,40 € im Jahr, 82,22 € zurück", () => {
+    expect(ausgleich({ art: "belgien", staat: "BE" }, (m) => (m <= 6 ? 4500_00 : 3000_00))).toEqual({
+      ...{ ok: true, arbeitslohn: 45_000_00 },
+      ...{ erhoben: steuer(5206_62), jahressteuer: steuer(5124_40), erstattung: steuer(82_22) },
+    });
+  });
+
+  it("begrenzt für die Schweiz auch das Jahr: 4,5 % von 4.500 € im Dezember einbehalten, 75 € Jahressteuer, 127,50 € zurück", () => {
+    // 17.700 € − 1.230 € − 36 € − Vorsorgepauschale 3.567 € (9,3 % und 10,85 %) = 12.867 €; y = 0,0519; (914,51 × y + 1.400) × y = 75 € (§ 32a EStG)
+    expect(ausgleich({ art: "schweiz", staat: "CH", grenzgaenger: true }, (m) => (m <= 11 ? 1200_00 : 4500_00))).toEqual({
+      ...{ ok: true, arbeitslohn: 17_700_00 },
+      ...{ erhoben: steuer(202_50), jahressteuer: steuer(75_00), erstattung: steuer(127_50) },
+    });
+    // 4,5 % von 45.000 € sind dieselben 2.025 €, die monatlich einbehalten sind
+    expect(ausgleich({ art: "schweiz", staat: "CH", grenzgaenger: true }, (m) => (m <= 6 ? 4500_00 : 3000_00))).toMatchObject({
+      ...{ erhoben: steuer(2025_00), jahressteuer: steuer(2025_00), erstattung: steuer(0) },
+    });
+  });
+
+  it("rechnet nur mit Wohnsitz im Ausland wie im Inland", () => {
+    const { jahressteuer } = ausgleich({ art: "wohnsitz", staat: "PL" }, () => 4500_00) as { jahressteuer: unknown };
+    expect(jahressteuer).toEqual(steuer(7802_00));
   });
 });

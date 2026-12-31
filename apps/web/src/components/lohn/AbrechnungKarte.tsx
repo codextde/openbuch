@@ -13,6 +13,7 @@ import { Status, type StatusLook } from "../Status.tsx";
 import { ScrollTable } from "../ScrollTable.tsx";
 import { nachPruefung } from "../../lib/felder-pruefen.ts";
 import { NewTabLink } from "../NewTabLink.tsx";
+import { NotizFeld } from "./NotizFeld.tsx";
 
 /*
  * Eine Abrechnung im Monat: Beträge, Hinweise und je nach Stand die Aktionen. Ein Entwurf lässt sich neu rechnen (auf
@@ -268,7 +269,7 @@ function Storno({ p, name, aktion }: { p: Abrechnung; name: string; aktion: Akti
 }
 
 /** `nummer`: die wievielte Abrechnung des Mitarbeiters im Monat, damit jede Karte nach Stornos einen eigenen Namen hat */
-export function AbrechnungKarte({ p, nummer, name }: { p: Abrechnung; nummer: number; name: string }) {
+export function AbrechnungKarte({ p, nummer, name, notiz = "" }: { p: Abrechnung; nummer: number; name: string; notiz?: string }) {
   const aktion = useAction();
   const s = status(p);
   const titel = `${nummer}. Abrechnung ${STUFE[p.stufe]}, Zahltag ${formatDate(p.zahltag)}`;
@@ -314,6 +315,7 @@ export function AbrechnungKarte({ p, nummer, name }: { p: Abrechnung; nummer: nu
       <div className="actions">
         <NewTabLink href={`/api/lohn/abrechnung/${p.id}`}>{p.lockedAt ? "Entgeltabrechnung (PDF)" : "Entwurf ansehen (PDF)"}</NewTabLink>
       </div>
+      {!p.lockedAt && <NotizFeld payslipId={p.id} notiz={notiz} aktion={aktion} />}
       {!p.lockedAt && <EntwurfAktionen p={p} name={name} aktion={aktion} />}
       {p.lockedAt && !p.storno && !p.gebucht && <Nachbuchen p={p} aktion={aktion} />}
       {p.lockedAt && !p.storno && <Storno p={p} name={name} aktion={aktion} />}

@@ -1023,6 +1023,55 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_elstam_ergebnisse",
+        "name": "openbuch_elstam_ergebnisse_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_elstam_ergebnisse_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_elstam_ergebnisse FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_elstam_ergebnisse",
+        "name": "openbuch_elstam_ergebnisse_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_elstam_ergebnisse_no_truncate BEFORE TRUNCATE ON public.openbuch_elstam_ergebnisse FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_elstam_listen",
+        "name": "openbuch_elstam_listen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_elstam_listen_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_elstam_listen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_elstam_listen",
+        "name": "openbuch_elstam_listen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_elstam_listen_no_truncate BEFORE TRUNCATE ON public.openbuch_elstam_listen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_elstam_sendungen",
+        "name": "openbuch_elstam_sendungen_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_elstam_sendungen_append_only BEFORE DELETE OR UPDATE ON public.openbuch_elstam_sendungen FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_elstam_sendungen",
+        "name": "openbuch_elstam_sendungen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_elstam_sendungen_audit AFTER INSERT ON public.openbuch_elstam_sendungen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_elstam_sendungen",
+        "name": "openbuch_elstam_sendungen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_elstam_sendungen_no_truncate BEFORE TRUNCATE ON public.openbuch_elstam_sendungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_erstattungsantraege",
         "name": "openbuch_erstattungsantraege_audit",
         "enabled": "O",
@@ -1825,6 +1874,20 @@
         "name": "openbuch_lohnbuchungen_no_truncate",
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_lohnbuchungen_no_truncate BEFORE TRUNCATE ON public.openbuch_lohnbuchungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_lohnnotizen",
+        "name": "openbuch_lohnnotizen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohnnotizen_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_lohnnotizen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_lohnnotizen",
+        "name": "openbuch_lohnnotizen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohnnotizen_no_truncate BEFORE TRUNCATE ON public.openbuch_lohnnotizen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
         "function": "public.haben_reject_truncate()"
       },
       {
@@ -3500,8 +3563,8 @@
         "config": [],
         "language": "sql",
         "securityDefiner": false,
-        "sourceHash": "4d61899af1794574772f275e5b0de31f507ccc7bd379b8f088f5cc90f0bd2843",
-        "definitionHash": "b5f68a772c0f11a67f57eec716f3fb8bfab96fc6fd7fddde5cc050fdee706747"
+        "sourceHash": "e023b166a48d5a78790b588beaa05e5de57a489df256437527e447440e95dcaf",
+        "definitionHash": "88c91bfcf4071f48839138f47d3c43e9cb566806d33d143776590bf296e3cc95"
       },
       {
         "name": "public.haben_check_advance_rechtsform()",
