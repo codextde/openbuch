@@ -554,7 +554,7 @@ export const nav: Nav = [
           ["bank-zahlungsdienstleister", "Alle Anbieter"],
           ["bank-paypal", "PayPal"],
           ["bank-stripe", "Stripe"],
-          ["webshops", "WooCommerce und Shopify"],
+          ["webshops", "WooCommerce, Shopify, Shopware und ePages"],
           ["bank-shopify", "Shopify Payments"],
           ["bank-ebay", "eBay"],
           ["bank-ebay-kontoloeschungen", "eBay-Kontolöschungen"],

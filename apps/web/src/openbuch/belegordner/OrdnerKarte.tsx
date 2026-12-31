@@ -9,6 +9,7 @@ import { Status } from "../../components/Status.tsx";
 import { formatDateTime } from "../../lib/format.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { fetchBelegordner, removeBelegordner } from "../../server/functions/belegordner.ts";
+import { CloudAnmeldung, istCloud } from "./CloudFelder.tsx";
 import { type Ordner, type OrdnerDaten, OrdnerFormular } from "./OrdnerFormular.tsx";
 
 type Datei = Ordner["dateien"][number];
@@ -30,6 +31,13 @@ function ergebnisText({ neu, doppelt, abgelehnt, warten }: Ergebnis): string {
     warten > 0 ? `${belege(warten)} noch in Arbeit` : "",
   ].filter(Boolean);
   return teile.length > 0 ? `${teile.join(", ")}.` : "Keine neuen Belege.";
+}
+
+/** Wo der Ordner liegt, in der Cloud mit Anbieter und Konto */
+function ortVon(ordner: Ordner, clouds: OrdnerDaten["clouds"]): string {
+  if (!istCloud(ordner.art)) return ordner.adresse || "Der freigegebene Ordner";
+  const { name, konto } = clouds[ordner.art];
+  return `${ordner.pfad || "Der Ordner deiner App"} in ${name} (${konto})`;
 }
 
 function Stand({ ordner }: { ordner: Ordner }) {
@@ -78,14 +86,18 @@ function Dateien({ dateien, name }: { dateien: Datei[]; name: string }) {
 }
 
 /** Ein Belegordner: Stand, letzte Dateien, nachsehen, ändern, entfernen */
-export function OrdnerKarte({ ordner, lokal }: { ordner: Ordner; lokal: OrdnerDaten["lokal"] }) {
+export function OrdnerKarte({ ordner, daten }: { ordner: Ordner; daten: OrdnerDaten }) {
   const router = useRouter();
   const holen = useServerFn(fetchBelegordner);
   const entfernen = useServerFn(removeBelegordner);
   const { busy, notice, setNotice, run } = useAction();
   const [bearbeiten, setBearbeiten] = useState(false);
   const [weg, setWeg] = useState(false);
+  const [anmelden, setAnmelden] = useState(false);
   const id = `ordner-${ordner.id}`;
+  const cloud = istCloud(ordner.art) ? ordner.art : null;
+  const konto = cloud && daten.clouds[cloud];
+  const letzter = cloud !== null && daten.ordner.filter((o) => o.art === cloud).length === 1;
 
   const nachsehen = () =>
     run(async () => {
@@ -100,10 +112,16 @@ export function OrdnerKarte({ ordner, lokal }: { ordner: Ordner; lokal: OrdnerDa
   return (
     <section className="card" aria-labelledby={id}>
       <h2 id={id}>{ordner.name}</h2>
-      {ordner.letzterFehler && (
-        <div className="banner banner-warn" role="status">
-          <span>{ordner.letzterFehler}</span>
+      {konto?.entzogen ? (
+        <div className="banner banner-danger" role="alert">
+          <span>{konto.letzterFehler || `${konto.bei} hat den Zugriff auf ${konto.konto} beendet. Melde dich neu an, dann holt OpenBuch weiter Belege.`}</span>
         </div>
+      ) : (
+        ordner.letzterFehler && (
+          <div className="banner banner-warn" role="status">
+            <span>{ordner.letzterFehler}</span>
+          </div>
+        )
       )}
       <dl className="facts" style={{ maxWidth: 560 }}>
         <dt>Stand</dt>
@@ -111,7 +129,7 @@ export function OrdnerKarte({ ordner, lokal }: { ordner: Ordner; lokal: OrdnerDa
           <Stand ordner={ordner} />
         </dd>
         <dt>Ordner</dt>
-        <dd style={{ overflowWrap: "anywhere" }}>{ordner.adresse || "Der freigegebene Ordner"}</dd>
+        <dd style={{ overflowWrap: "anywhere" }}>{ortVon(ordner, daten.clouds)}</dd>
         <dt>Übernommene Dateien</dt>
         <dd style={{ overflowWrap: "anywhere" }}>im Unterordner „{ordner.ziel}“</dd>
       </dl>
@@ -121,15 +139,28 @@ export function OrdnerKarte({ ordner, lokal }: { ordner: Ordner; lokal: OrdnerDa
         <button type="button" className="btn btn-danger" disabled={busy} onClick={() => setWeg(true)}>
           Entfernen
         </button>
-        <button type="button" className="btn" disabled={busy} onClick={() => setBearbeiten(true)}>
-          Bearbeiten
-        </button>
-        <button type="button" className="btn" disabled={busy} onClick={() => void nachsehen()}>
-          {busy ? "Sehe nach …" : "Jetzt nachsehen"}
-        </button>
+        {!konto?.entzogen && (
+          <button type="button" className="btn" disabled={busy} onClick={() => setBearbeiten(true)}>
+            Bearbeiten
+          </button>
+        )}
+        {konto?.entzogen ? (
+          <button type="button" className="btn btn-primary" disabled={busy} onClick={() => setAnmelden(true)}>
+            Neu anmelden
+          </button>
+        ) : (
+          <button type="button" className="btn" disabled={busy} onClick={() => void nachsehen()}>
+            {busy ? "Sehe nach …" : "Jetzt nachsehen"}
+          </button>
+        )}
       </div>
+      {cloud && (
+        <FormDialog open={anmelden} title={`Neu bei ${daten.clouds[cloud].bei} anmelden`} onClose={() => setAnmelden(false)}>
+          <CloudAnmeldung art={cloud} clouds={daten.clouds} />
+        </FormDialog>
+      )}
       <FormDialog open={bearbeiten} title={`${ordner.name} bearbeiten`} onClose={() => setBearbeiten(false)}>
-        <OrdnerFormular lokal={lokal} ordner={ordner} onFertig={() => setBearbeiten(false)} />
+        <OrdnerFormular daten={daten} ordner={ordner} onFertig={() => setBearbeiten(false)} />
       </FormDialog>
       <ConfirmDialog
         open={weg}
@@ -145,6 +176,12 @@ export function OrdnerKarte({ ordner, lokal }: { ordner: Ordner; lokal: OrdnerDa
         }
       >
         <p>OpenBuch sieht nicht mehr in diesen Ordner. Die Dateien darin und übernommene Belege bleiben.</p>
+        {letzter && (
+          <p>
+            Es ist der letzte Ordner in {konto!.name}: OpenBuch löscht auch die Anmeldung dort.
+            {cloud === "onedrive" && " Entzieh der App den Zugriff auch in deinem Microsoft-Konto."}
+          </p>
+        )}
       </ConfirmDialog>
     </section>
   );

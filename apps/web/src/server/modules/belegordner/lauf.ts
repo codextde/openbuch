@@ -19,7 +19,7 @@ export const ORDNER_ACTOR = "system:belegordner";
 /** Je Lauf höchstens so viele Dateien; der nächste macht weiter */
 const JE_LAUF = 50;
 /** Abstand der Läufe in Minuten */
-const TAKT = { ordner: 2, webdav: 15 } as const;
+const TAKT = { server: 2, netz: 15 } as const;
 
 /** So lange muss eine frische Datei gleich bleiben, bis sie als fertig gilt, obwohl ihre Zeit es nicht sagt */
 const UNVERAENDERT_MS = 60_000;
@@ -58,9 +58,9 @@ async function bekannt(ordnerId: string, { name, kennzeichen }: OrdnerDatei): Pr
 
 const abgelehnt = (grund: string, sha256: string | null = null): Ergebnis => ({ ergebnis: "abgelehnt", grund, sha256, documentId: null });
 
-async function uebernehmen(ordner: Belegordner, quelle: Quelle, { name, groesse }: OrdnerDatei): Promise<Ergebnis> {
+async function uebernehmen(ordner: Belegordner, quelle: Quelle, { name, id, groesse }: OrdnerDatei): Promise<Ergebnis> {
   if (groesse > MAX_DOCUMENT_SIZE) return abgelehnt("Die Datei ist größer als 20 MB.");
-  const bytes = await quelle.lesen(name);
+  const bytes = await quelle.lesen(name, id);
   const sha256 = createHash("sha256").update(bytes).digest("hex");
   try {
     const beleg = await uploadDocument(
@@ -97,7 +97,7 @@ async function datei(ordner: Belegordner, quelle: Quelle, d: OrdnerDatei, lauf: 
     lauf[ergebnis.ergebnis === "uebernommen" ? "neu" : ergebnis.ergebnis]++;
     if (ergebnis.ergebnis === "abgelehnt") return;
   }
-  await quelle.ablegen(d.name);
+  await quelle.ablegen(d.name, d.id);
   const z = belegordnerDateien;
   await withActor(ORDNER_ACTOR, (tx) =>
     tx

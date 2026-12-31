@@ -34,6 +34,7 @@
   "belege-zip": "belege",
   "belege/scan": "belege",
   "belege/teilen": "belege",
+  "belegordner/callback": "inhaber",
   "belegseite/$id/$nr": "belege buchhaltung",
   "belegvorlagen": "einstellungen",
   "betreiber/$datei": "oeffentlich",

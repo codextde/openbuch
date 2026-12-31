@@ -31,7 +31,8 @@ describe.skipIf(!testDatabaseUrl)("Postfach je Firma (Postgres)", () => {
   });
 
   it("sendet jede Firma mit ihrem eigenen Zugriffstoken, auch wenn beide zur selben Zeit verbunden wurden", async () => {
-    // Der nachgebaute Anbieter nennt im Zugriffstoken, wessen Refresh-Token er bekam
+    // Der nachgebaute Anbieter nennt im Zugriffstoken, wessen Refresh-Token er bekam. Mit einer IP-Adresse braucht der Test kein DNS
+    (await import("../../../env.ts")).env().MAILPOSTFACH_URL = "http://127.0.0.1:9";
     vi.stubGlobal("fetch", async (_adresse: string, { body }: { body: URLSearchParams }) =>
       Response.json({ access_token: `zugang-${body.get("refresh_token")}`, expires_in: 3599 }),
     );

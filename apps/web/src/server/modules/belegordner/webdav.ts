@@ -1,7 +1,7 @@
 import { networkErrorText } from "@haben/core";
 import { XMLParser } from "fast-xml-parser";
 import { MAX_DOCUMENT_SIZE } from "../../grenzen.ts";
-import { namensfolge, OrdnerError, type OrdnerDatei, type Quelle, uebersprungen } from "./quelle.ts";
+import { begrenzt, namensfolge, nochFrisch, OrdnerError, type OrdnerDatei, type Quelle, serverzeit, uebersprungen } from "./quelle.ts";
 
 /*
  * Ordner über WebDAV (RFC 4918), etwa Nextcloud oder ein NAS: auflisten, laden, verschieben. Aus der Antwort zählt nur der Name einer
@@ -11,8 +11,6 @@ import { namensfolge, OrdnerError, type OrdnerDatei, type Quelle, uebersprungen 
 const FRIST_MS = 60_000;
 /** Alle Anfragen eines Laufs zusammen; was offen bleibt, holt der nächste */
 const GESAMT_MS = 10 * 60_000;
-/** So lange nach der letzten Änderung wartet OpenBuch: Übers Netz kommt eine große Datei stückweise an */
-const RUHE_MS = 60_000;
 const MAX_LISTE = 16 * 1024 * 1024;
 const PROPFIND =
   '<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/><d:getcontentlength/><d:getlastmodified/><d:getetag/></d:prop></d:propfind>';
@@ -56,8 +54,7 @@ function nameAus(href: string): string | null {
   }
 }
 
-/** `serverzeit` ist die Uhr des Servers, damit eine falsch gehende nichts ändert */
-function eintraege(xml: string, serverzeit: number): OrdnerDatei[] {
+function eintraege(xml: string, jetzt: number): OrdnerDatei[] {
   if (/<!DOCTYPE/i.test(xml)) throw new OrdnerError("Die Antwort des WebDAV-Servers ist nicht lesbar.");
   const antwort = parser.parse(xml) as { multistatus?: { response?: unknown } | string };
   if (antwort.multistatus === undefined) throw new OrdnerError("Unter dieser Adresse antwortet kein WebDAV-Ordner.");
@@ -70,22 +67,8 @@ function eintraege(xml: string, serverzeit: number): OrdnerDatei[] {
     if (!name || !gut || ordner || uebersprungen(name)) return [];
     const groesse = Number(alsText(prop.getcontentlength)) || 0;
     const kennzeichen = [groesse, alsText(prop.getetag) || alsText(prop.getlastmodified)].join("-").slice(0, 300);
-    // Ohne lesbare Zeit gilt sie als frisch, bis sie unverändert bleibt (lauf.ts)
-    const geaendert = Date.parse(alsText(prop.getlastmodified));
-    return [{ name, groesse, kennzeichen, frisch: !(serverzeit - geaendert >= RUHE_MS) }];
+    return [{ name, groesse, kennzeichen, frisch: nochFrisch(jetzt, alsText(prop.getlastmodified)) }];
   });
-}
-
-async function begrenzt(response: Response, max: number): Promise<Uint8Array<ArrayBuffer>> {
-  const teile: Uint8Array<ArrayBuffer>[] = [];
-  // let: zählt beim Lesen mit
-  let groesse = 0;
-  for await (const teil of response.body ?? []) {
-    groesse += teil.length;
-    if (groesse > max) throw new OrdnerError("ist größer als 20 MB");
-    teile.push(teil);
-  }
-  return new Uint8Array(await new Blob(teile).arrayBuffer());
 }
 
 const STATUS: Record<number, string> = {
@@ -125,8 +108,7 @@ export function webdavQuelle({ adresse, benutzer, passwort, ziel }: DavZugang, h
     async liste() {
       const response = await anfrage("PROPFIND", adresse, { headers: { depth: "1", "content-type": "application/xml; charset=utf-8" }, body: PROPFIND });
       if (response.status !== 207) throw new OrdnerError("Unter dieser Adresse antwortet kein WebDAV-Ordner.");
-      const serverzeit = Date.parse(response.headers.get("date") ?? "") || Date.now();
-      const dateien = eintraege(new TextDecoder().decode(await begrenzt(response, MAX_LISTE)), serverzeit);
+      const dateien = eintraege(new TextDecoder().decode(await begrenzt(response, MAX_LISTE)), serverzeit(response));
       return dateien.sort((a, b) => a.name.localeCompare(b.name, "de"));
     },
     async lesen(name) {

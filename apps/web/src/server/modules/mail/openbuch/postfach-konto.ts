@@ -1,11 +1,12 @@
 import { and, eq, isNotNull } from "drizzle-orm";
+import { type Anmeldeclient, type Anmeldung, erneuereToken, ZugriffEntzogen } from "../../../anbieter-anmeldung.ts";
 import { encrypt, gespeicherterZugang, ZUGANG_UNLESBAR } from "../../../crypto.ts";
 import { withActor } from "../../../db/actor.ts";
 import { db, type schema, type Tx } from "../../../db/index.ts";
 import { mailAccounts } from "../../../db/openbuch/mail.ts";
 import { jeFirma } from "../../../firmen/kontext.ts";
 import { MailError } from "../errors.ts";
-import { ANBIETER_NAME, erneuereToken, type Postfachanbieter, type Postfachclient, widerrufe, ZugriffEntzogen } from "./postfach-anbieter.ts";
+import { ANBIETER_NAME, dienstVon, type Postfachanbieter, widerrufe } from "./postfach-anbieter.ts";
 
 /*
  * Verbundenes Postfach bei Google oder Microsoft. Der Zugang steht in openbuch_mail_accounts, die übrigen Angaben (Absendername, Erinnerungen,
@@ -17,8 +18,7 @@ export interface Postfachgeheimnis {
   refreshToken?: string;
   /** Wann der Refresh-Token gespeichert wurde */
   tokenAm?: string;
-  /** Laufende Anmeldung, einmal verwendbar und an den Inhaber gebunden, der sie begonnen hat */
-  anmeldung?: { state: string; verifier: string; actor: string; bis: string };
+  anmeldung?: Anmeldung;
 }
 
 export interface Postfach {
@@ -98,9 +98,9 @@ export async function zugriffstoken(provider: Postfachanbieter, now = new Date()
   if (da && da.fuer === fuer && da.bis > now.getTime()) return da.token;
   const geheimnis = geheimnisVon(row);
   if (!geheimnis?.refreshToken) throw new MailError(ZUGANG_UNLESBAR);
-  const client: Postfachclient = { clientId: row.clientId, clientSecret: geheimnis.clientSecret, tenant: row.tenant };
+  const client: Anmeldeclient = { clientId: row.clientId, clientSecret: geheimnis.clientSecret, tenant: row.tenant };
   const dieses = and(eq(mailAccounts.id, provider), eq(mailAccounts.connectedAt, row.connectedAt!));
-  const neu = await erneuereToken(provider, client, geheimnis.refreshToken).catch(async (error: unknown) => {
+  const neu = await erneuereToken(dienstVon(provider, row.tenant), client, geheimnis.refreshToken).catch(async (error: unknown) => {
     if (!(error instanceof ZugriffEntzogen)) throw error;
     await withActor(SYSTEM, (tx) => tx.update(mailAccounts).set({ revokedAt: now }).where(dieses));
     throw entzogen(row);

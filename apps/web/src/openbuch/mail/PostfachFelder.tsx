@@ -1,12 +1,11 @@
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
-import { Field } from "../../components/Field.tsx";
 import { NewTabLink } from "../../components/NewTabLink.tsx";
-import { useSubmitCheck } from "../../lib/use-submit-check.ts";
 import type { Notice } from "../../lib/use-action.ts";
 import type { getMailSettings } from "../../server/functions/mail.ts";
 import { connectPostfach, disconnectPostfach } from "../../server/functions/openbuch-postfach.ts";
+import { AnmeldeFelder, type Clientangaben } from "../anmeldung/AnmeldeFelder.tsx";
 import { QUELLCODE } from "../Herkunft.tsx";
 
 export const POSTFACHWEGE = ["google", "microsoft"] as const;
@@ -77,71 +76,29 @@ function Verbunden({ anbieter, address, busy, run }: { anbieter: Postfachweg; ad
 
 function Verbinden({ anbieter, data, busy, run }: { anbieter: Postfachweg; data: Data; busy: boolean; run: Run }) {
   const verbinden = useServerFn(connectPostfach);
-  const stand = data.postfaecher[anbieter];
-  const [clientId, setClientId] = useState(stand.clientId);
-  const [clientSecret, setClientSecret] = useState("");
-  const [tenant, setTenant] = useState(stand.tenant);
   const name = NAME[anbieter];
-  const { form, error, check } = useSubmitCheck({
-    clientId: clientId.trim() ? null : "Client-ID fehlt.",
-    clientSecret: clientSecret.trim() || stand.hatSchluessel ? null : "Clientschlüssel fehlt.",
-  });
-  const los = () => {
-    if (!check()) return;
+  const los = (angaben: Clientangaben) =>
     void run(async () => {
-      const { url } = await verbinden({ data: { provider: anbieter, clientId, clientSecret, tenant } });
+      const { url } = await verbinden({ data: { provider: anbieter, ...angaben } });
       window.location.assign(url);
       return null;
     });
-  };
   return (
-    <div className="stack" ref={form}>
+    <div className="stack">
       <p className="small muted" style={{ margin: 0 }}>
         Du meldest dich bei {name} an und erlaubst OpenBuch, von deinem Postfach zu senden. Lesen kann OpenBuch es nicht. Dafür legst du bei {name} einmal eine
         eigene App an. <NewTabLink href={DOKU}>Einrichtung Schritt für Schritt</NewTabLink>
       </p>
-      {stand.adressProblem && (
-        <div className="banner banner-warn" role="note">
-          {stand.adressProblem}
-        </div>
-      )}
-      {anbieter === "google" ? <SchritteGoogle /> : <SchritteMicrosoft />}
-      <Weiterleitung adresse={data.postfaecher.redirectUrl} />
-      <div className="form-row cols-2">
-        <Field label="Client-ID" error={error("clientId")}>
-          {(control) => <input {...control} value={clientId} autoComplete="off" spellCheck={false} onChange={(e) => setClientId(e.target.value)} />}
-        </Field>
-        <Field label="Clientschlüssel" error={error("clientSecret")} hint={stand.hatSchluessel ? "Leer lassen, um den gespeicherten zu behalten" : undefined}>
-          {(control) => (
-            <input {...control} type="password" value={clientSecret} autoComplete="new-password" onChange={(e) => setClientSecret(e.target.value)} />
-          )}
-        </Field>
-      </div>
-      {anbieter === "microsoft" && (
-        <Field label="Verzeichnis-ID (Mandant)" hint="Nur nötig, wenn die App auf dein Verzeichnis beschränkt ist">
-          {(control) => <input {...control} value={tenant} autoComplete="off" spellCheck={false} onChange={(e) => setTenant(e.target.value)} />}
-        </Field>
-      )}
-      <div className="actions">
-        <button type="button" className="btn btn-primary" disabled={busy || stand.adressProblem !== null} onClick={los}>
-          Mit {name} verbinden
-        </button>
-      </div>
-    </div>
-  );
-}
-
-/** Die Adresse, zu der der Anbieter nach der Anmeldung zurückleitet, zum Kopieren in seine App */
-function Weiterleitung({ adresse }: { adresse: string }) {
-  const [kopiert, setKopiert] = useState(false);
-  return (
-    <div className="actions" style={{ alignItems: "flex-end" }}>
-      <Field label="Weiterleitungsadresse" style={{ flex: "1 1 260px" }}>
-        {(control) => <input {...control} className="mono" value={adresse} readOnly onFocus={(e) => e.target.select()} />}
-      </Field>
-      <button type="button" className="btn" onClick={() => void navigator.clipboard?.writeText(adresse).then(() => setKopiert(true))}>
-        {kopiert ? "Kopiert" : "Kopieren"}
-      </button>
+      <AnmeldeFelder
+        stand={data.postfaecher[anbieter]}
+        redirectUrl={data.postfaecher.redirectUrl}
+        knopf={`Mit ${name} verbinden`}
+        mitVerzeichnis={anbieter === "microsoft"}
+        busy={busy}
+        onAnmelden={los}
+      >
+        {anbieter === "google" ? <SchritteGoogle /> : <SchritteMicrosoft />}
+      </AnmeldeFelder>
     </div>
   );
 }

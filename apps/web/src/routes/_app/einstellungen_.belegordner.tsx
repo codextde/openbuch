@@ -1,21 +1,28 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { z } from "zod/mini";
 import { FormDialog } from "../../components/FormDialog.tsx";
 import { tabTitel } from "../../lib/tab-titel.ts";
+import { CLOUDARTEN } from "../../openbuch/belegordner/CloudFelder.tsx";
 import { OrdnerFormular } from "../../openbuch/belegordner/OrdnerFormular.tsx";
 import { OrdnerKarte } from "../../openbuch/belegordner/OrdnerKarte.tsx";
 import { getBelegordner } from "../../server/functions/belegordner.ts";
 import reportStyles from "../../styles/auswertungen.css?url";
 
 export const Route = createFileRoute("/_app/einstellungen_/belegordner")({
+  /** `cloud`: Der Anbieter hat nach der Anmeldung hierher zurückgeleitet (routes/api/belegordner/callback.ts) */
+  validateSearch: z.object({ cloud: z.catch(z.optional(z.enum(CLOUDARTEN)), undefined) }),
   loader: () => getBelegordner(),
   head: () => ({ meta: [{ title: tabTitel("Belegordner") }], links: [{ rel: "stylesheet", href: reportStyles }] }),
   component: Belegordner,
 });
 
 function Belegordner() {
-  const { ordner, lokal } = Route.useLoaderData();
-  const [neu, setNeu] = useState(false);
+  const daten = Route.useLoaderData();
+  const { ordner } = daten;
+  const { cloud: art } = Route.useSearch();
+  // Nach der Anmeldung fehlt noch der Ordner, außer sie galt einem, den es schon gibt
+  const [neu, setNeu] = useState(art !== undefined && ordner.every((o) => o.art !== art));
   return (
     <>
       <div className="page-head">
@@ -38,11 +45,11 @@ function Belegordner() {
           </p>
         )}
         {ordner.map((o) => (
-          <OrdnerKarte key={o.id} ordner={o} lokal={lokal} />
+          <OrdnerKarte key={o.id} ordner={o} daten={daten} />
         ))}
       </div>
       <FormDialog open={neu} title="Belegordner hinzufügen" onClose={() => setNeu(false)}>
-        <OrdnerFormular lokal={lokal} onFertig={() => setNeu(false)} />
+        <OrdnerFormular daten={daten} {...(art ? { art } : {})} onFertig={() => setNeu(false)} />
       </FormDialog>
     </>
   );

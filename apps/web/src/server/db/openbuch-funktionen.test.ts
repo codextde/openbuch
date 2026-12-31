@@ -44,7 +44,7 @@ describe("Ersetzte Sperren und Prüfungen aus Haben", () => {
     invitations_role: ["0611_mehrere_inhaber.sql", "rechte_0001_rechte.sql"],
     sso_roles_role: ["0602_rolle_vertrieb.sql", "rechte_0001_rechte.sql"],
     user_role_fixed: ["0149_zugaenge_trigger.sql", "rechte_0001_rechte.sql"],
-    abruf_laeufe_anbieter: ["0514_abruf_laeufe.sql", "konten_0005_abrufe.sql", "firmen_0002_shops.sql"],
+    abruf_laeufe_anbieter: ["0514_abruf_laeufe.sql", "konten_0005_abrufe.sql", "firmen_0002_shops.sql", "anbindungen_0001_shops.sql"],
     zm_filings_month: ["0646_zm_jaehrlich.sql", "berichte_0002_zm_monatlich.sql"],
     employees_stufe_c: ["0507_lohn_stufe_c_bestand.sql", "lohn-kern_0001_stammdaten.sql"],
     payslips_stufe_c: ["0507_lohn_stufe_c_bestand.sql", "lohn-kern_0001_stammdaten.sql"],
