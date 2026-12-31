@@ -48,9 +48,9 @@ export async function transactionDetail(id: string, jeAufruf = postenJeAufruf())
   const reassignment = tx.open === 0 || !allocations.some((allocation) => allocation.reversed) ? [] : await reassignmentSources(db, id);
 
   const duplicateReviews = await duplicateReviewsForTransaction(tx.id);
-  // Bezahlt einen noch nicht gebuchten Beleg, sicher oder wahrscheinlich
+  // Bezahlt einen noch nicht gebuchten Beleg, sicher oder wahrscheinlich, oder einen bezahlten noch einmal
   const zahlung = tx.open === 0 ? undefined : (await belegeZuUmsaetzen([tx])).get(tx.id);
-  const zahlungFuer = zahlung?.stand ? { stand: zahlung.stand, belege: zahlung.belege } : null;
+  const zahlungFuer = zahlung?.stand ? { stand: zahlung.stand, belege: zahlung.belege, bezahltAm: zahlung.bezahltAm ?? null } : null;
   const automatic = duplicateReviews.every((review) => review.decision === "distinct");
   // Offene Rechnungen und Belege, dazu Zahllast und Erstattung abgegebener Voranmeldungen
   const [posten, voranmeldungen] = tx.open === 0 ? [[], []] : [await jeAufruf.posten(), await ustvaOpenItems()];

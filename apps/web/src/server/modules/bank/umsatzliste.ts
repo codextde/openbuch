@@ -45,6 +45,7 @@ const DRINGLICHKEIT = {
   offen: 3,
   wartet: 2,
   fragt: 4,
+  doppelt: 5,
   teilweise: 2,
   zugeordnet: 1,
   privat: -1,

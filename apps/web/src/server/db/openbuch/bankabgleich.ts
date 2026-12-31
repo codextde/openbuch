@@ -6,6 +6,14 @@ import { bankAccounts, bankImports, bankTransactions, costCenters, documents, ow
 
 const zeitpunkt = (name: string) => timestamp(name, { withTimezone: true }).notNull().defaultNow();
 
+/** Wer eine Lastschrift einzieht: die Gläubiger-ID, die Geschäftsbereichskennung darin als ZZZ (glaeubigerKennung in @haben/core) */
+export const umsatzGlaeubiger = pgTable("openbuch_umsatz_glaeubiger", {
+  transactionId: uuid("transaction_id")
+    .primaryKey()
+    .references(() => bankTransactions.id, { onDelete: "cascade" }),
+  glaeubigerId: text("glaeubiger_id").notNull(),
+});
+
 /** Für welchen Umsatz ein noch nicht gebuchter Beleg hochgeladen ist */
 export const belegUmsatz = pgTable("openbuch_beleg_umsatz", {
   documentId: uuid("document_id")

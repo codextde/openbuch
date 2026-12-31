@@ -231,7 +231,7 @@ export async function mitHinweisen(
     // Gekennzeichnete Umsätze auf privaten Konten sind erledigt, ohne gebucht zu sein (#1088): nicht „Offen"
     if (row.privat || row.ausgeblendet) return { ...row, ...OHNE_VORSCHLAG, hint: row.privat ? ("privat" as const) : ("ausgeblendet" as const) };
     if (row.open === 0) return { ...row, suggestion: null, buchungsart: null, bestaetigung: null, hint: "zugeordnet" as const };
-    // Bezahlt einen Beleg, der noch nicht gebucht ist: Bis er gebucht oder die Frage beantwortet ist, bestätigt hier niemand etwas anderes
+    // Bezahlt einen Beleg, der noch nicht gebucht ist, oder einen bezahlten noch einmal: Bis das geklärt ist, bestätigt hier niemand etwas anderes
     const zahlung = zumBeleg.get(row.id);
     if (zahlung?.stand) return { ...row, ...OHNE_VORSCHLAG, hint: zahlung.stand, zahlungFuer: zahlung.belege };
     // Dieselbe Referenz auf der Bank und beim Dienstleister (#1949): Ein Beleg oder eine gelernte Kategorie gehört zur Zahlung im

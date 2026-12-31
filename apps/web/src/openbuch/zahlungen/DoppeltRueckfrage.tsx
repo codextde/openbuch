@@ -3,6 +3,7 @@ import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import type { Zahlungszeile } from "../../server/modules/zahlungen/index.ts";
 import { UmhaengenKnopf } from "../bank/SchonGebucht.tsx";
 import { zeilenName } from "./art.ts";
+import { VerschiedenKnopf } from "./VerschiedenKnopf.tsx";
 
 /** Schon unterwegs, vielleicht schon bezahlt oder seit dem Vorbereiten geändert: nicht mit „Alle auswählen“ und nur nach Rückfrage */
 export const mitRueckfrage = (z: Zahlungszeile): boolean => z.rueckfragen.length > 0;
@@ -28,13 +29,16 @@ export function DoppeltRueckfrage({
               {zeilenName(z)}, {formatEuro(z.betrag)}
             </strong>
             : {z.rueckfragen.join(". ")}
+            {z.rueckfragen.map((frage) => (
+              <VerschiedenKnopf key={frage} zeile={z} frage={frage} onFertig={onClose} />
+            ))}
             {z.beleg?.umhaengen && <UmhaengenKnopf documentId={z.beleg.documentId} transactionId={z.beleg.umhaengen} onFertig={onClose} />}
           </li>
         ))}
       </ul>
       <p>
         Überweist du trotzdem, geht das Geld vielleicht doppelt oder an den Falschen raus. Hast du eine Datei nie hochgeladen, vermerke das unter „Erzeugt“ als
-        „Nicht ausgeführt“.
+        „Nicht ausgeführt“. „Trotzdem weiter“ gilt nur für die gewählten Überweisungen: Eine gleiche, die in der Liste bleibt, fragt weiter.
       </p>
     </ConfirmDialog>
   );

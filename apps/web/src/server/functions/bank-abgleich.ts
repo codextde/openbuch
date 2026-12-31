@@ -24,6 +24,8 @@ import {
   speichereRegel,
   suchePosten,
   transactionDetail,
+  alsRueckforderung,
+  rueckforderungSchema,
   umhaengenSchema,
   zahlungGehoertNichtDazu,
 } from "../modules/bank/index.ts";
@@ -83,6 +85,12 @@ export const zahlungGehoertNichtDazuFn = createServerFn({ method: "POST" })
     await zahlungGehoertNichtDazu(context.user.id, data);
     return { ok: true };
   });
+
+/** Doppelt bezahlt: Die Abbuchung bleibt als Forderung an den Lieferanten offen, bis das Geld zurückkommt */
+export const alsRueckforderungFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(rueckforderungSchema)
+  .handler(({ data, context }) => alsRueckforderung(context.user.id, data));
 
 /** Markierte Umsätze auf eine Kategorie buchen; das Ergebnis nennt, was nicht ging */
 export const kategorisiereUmsaetzeFn = createServerFn({ method: "POST" })

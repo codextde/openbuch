@@ -8,4 +8,5 @@ export { kontenAndererHaendler } from "./klarna-haendler.ts";
 export { belegGesamt, remittanceFor, vorabBetrag, vorabEmpfaenger } from "./vorab.ts";
 export { mitVertragsnummer } from "./vertragsnummer.ts";
 export { type AbbuchungZumBeleg, abbuchungenZuBelegen, type BelegDerZahlung } from "./zahlung-zum-beleg.ts";
+export { alsRueckforderung, rueckforderungSchema } from "./doppelt-bezahlt.ts";
 export { antwortSchema, beantworteZahlung, haengeZahlungUm, haengeZahlungUmIn, umhaengenSchema, zahlungGehoertNichtDazu } from "./zahlung-umhaengen.ts";

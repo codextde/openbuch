@@ -25,8 +25,8 @@ export interface Zahlungszeile {
   hinweise: { text: string; ernst: boolean }[];
   /** Diese Hinweise muss die Person bestätigen, sonst geht nichts hinaus: Die Zahlung kann schon unterwegs oder bezahlt sein */
   rueckfragen: string[];
-  /** Zahlungen, die gleich aussehen: Mit der Bestätigung gelten sie zu dieser Zeile als verschieden */
-  paare?: readonly string[];
+  /** Zahlungen, die gleich aussehen, je mit ihrer Rückfrage */
+  paare?: readonly Paar[];
   /** Gehört zum Lohn und ist nur mit dem Recht „Lohn“ zu sehen */
   lohn: boolean;
   /** Ab diesem Tag kann sie schon jemand bezahlt haben */
@@ -38,6 +38,14 @@ export interface Zahlungszeile {
   beleg: Belegangaben | null;
   /** Bei einer Steuer: was dazu schon überwiesen, aber noch nicht zugeordnet ist */
   steuerUnterwegs?: Cents;
+}
+
+export interface Paar {
+  /** Schlüssel der anderen Zahlung */
+  mit: string;
+  frage: string;
+  /** Die andere ist schon hinausgegangen oder bezahlt; sonst steht sie nur auch in der Liste */
+  bezahlt: boolean;
 }
 
 export interface Belegangaben {
@@ -86,4 +94,6 @@ export interface Auftragsposition {
   steuer: string | null;
   /** Was beim Anlegen dabeistand; Rückfragen darunter hat die Person bestätigt */
   hinweise: readonly string[];
+  /** Zahlungen, denen sie glich und trotz derer sie hinausgehen soll (verschieden.ts) */
+  bestaetigt: readonly string[];
 }

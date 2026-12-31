@@ -57,6 +57,8 @@ export const ueberweisungPosten = pgTable("openbuch_ueberweisung_posten", {
   steuer: text("steuer"),
   /** Was beim Anlegen auffiel, etwa eine frisch geänderte IBAN; die freigebende Person sieht es noch */
   hinweise: jsonb("hinweise").$type<string[]>().notNull().default([]),
+  /** Zahlungen, denen diese gleicht und trotz derer sie hinausgehen soll; Schlüssel wie in der Liste */
+  bestaetigt: text("bestaetigt").array().notNull().default([]),
   /** Eine freie Überweisung, die zum Lohn gehört; `art` „lohn“ hat eine Abrechnung */
   lohn: boolean("lohn").notNull().default(false),
   createdAt: zeitpunkt("created_at"),

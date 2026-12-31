@@ -6,6 +6,7 @@ type Hint =
   | "vorschlag"
   | "wartet"
   | "fragt"
+  | "doppelt"
   | "belegFehlt"
   | "offen"
   | "teilweise"
@@ -25,6 +26,8 @@ const HINT: Record<Hint, StatusLook> = {
   wartet: { text: "Wartet auf Beleg", tone: "info" },
   // Gehört wahrscheinlich zu einem Beleg; die Antwort steht am Umsatz
   fragt: { text: "Zu diesem Beleg?", tone: "info", emphasis: "notice" },
+  // Bezahlt eine schon bezahlte Rechnung noch einmal: Das Geld lässt sich zurückholen
+  doppelt: { text: "Schon bezahlt?", tone: "warn", emphasis: "notice" },
   dublette: { text: "Mögliche Dublette", tone: "warn", emphasis: "notice" },
   bestaetigteDublette: { text: "Dublette" },
   offen: { text: "Offen" },

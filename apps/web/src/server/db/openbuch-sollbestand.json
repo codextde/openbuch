@@ -3214,6 +3214,27 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_umsatz_glaeubiger",
+        "name": "openbuch_umsatz_glaeubiger_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_umsatz_glaeubiger_append_only BEFORE DELETE OR UPDATE ON public.openbuch_umsatz_glaeubiger FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_umsatz_glaeubiger",
+        "name": "openbuch_umsatz_glaeubiger_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_umsatz_glaeubiger_audit AFTER INSERT ON public.openbuch_umsatz_glaeubiger FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_umsatz_glaeubiger",
+        "name": "openbuch_umsatz_glaeubiger_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_umsatz_glaeubiger_no_truncate BEFORE TRUNCATE ON public.openbuch_umsatz_glaeubiger FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_upload_links",
         "name": "openbuch_upload_links_audit",
         "enabled": "O",
@@ -3656,8 +3677,8 @@
         "config": [],
         "language": "sql",
         "securityDefiner": false,
-        "sourceHash": "e023b166a48d5a78790b588beaa05e5de57a489df256437527e447440e95dcaf",
-        "definitionHash": "88c91bfcf4071f48839138f47d3c43e9cb566806d33d143776590bf296e3cc95"
+        "sourceHash": "a2525c9ab6853e7c664a213f5391dfc6d51a61c0bbc01d7408a79da1f29952d1",
+        "definitionHash": "9d3503ad968051b97f7684b41d925e33311fc304ffddfd79a109585a5a01ee70"
       },
       {
         "name": "public.haben_check_advance_rechtsform()",

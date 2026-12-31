@@ -8,6 +8,7 @@ import { UmhaengenKnopf } from "../bank/SchonGebucht.tsx";
 import { useIstInhaber, useRecht } from "../rechte/use-recht.tsx";
 import { zeilenName } from "./art.ts";
 import { BelegLink } from "./BelegLink.tsx";
+import { VerschiedenKnopf } from "./VerschiedenKnopf.tsx";
 
 const IBAN_QUELLE: Record<NonNullable<NonNullable<Zahlungszeile["beleg"]>["ibanSource"]>, string> = {
   kontakt: "aus dem Kontakt",
@@ -120,9 +121,12 @@ function Zielkonto({ zeile: z, label }: { zeile: Zahlungszeile; label: string })
         </>
       )}
       {z.hinweise.map((h) => (
-        <span key={h.text} style={{ display: "block", color: h.ernst ? "var(--danger-ink)" : "var(--warn-ink)" }} role="note">
-          {h.text}
-        </span>
+        <div key={h.text}>
+          <span style={{ display: "block", color: h.ernst ? "var(--danger-ink)" : "var(--warn-ink)" }} role="note">
+            {h.text}
+          </span>
+          <VerschiedenKnopf zeile={z} frage={h.text} />
+        </div>
       ))}
       {z.beleg?.umhaengen && <UmhaengenKnopf documentId={z.beleg.documentId} transactionId={z.beleg.umhaengen} />}
     </div>

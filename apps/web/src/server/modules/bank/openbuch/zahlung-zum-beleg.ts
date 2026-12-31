@@ -10,12 +10,12 @@ import {
   type Zugehoerigkeit,
   zahlungenZuBelegen,
 } from "@haben/core";
-import { inArray, or, sql } from "drizzle-orm";
+import { eq, inArray, or, sql } from "drizzle-orm";
 import { bankAccountIncludedSql, bankAusgeblendetSql, bankDuplicateConfirmedSql, bankNeutralizedSql } from "../../../db/bank-open.ts";
 import { type Db, db, schema, type Tx } from "../../../db/index.ts";
-import { belegUmsatz, umsatzBeleg } from "../../../db/openbuch/bankabgleich.ts";
+import { belegUmsatz, umsatzBeleg, umsatzGlaeubiger as g } from "../../../db/openbuch/bankabgleich.ts";
 import { loadCompany } from "../../stammdaten/index.ts";
-import { type GeladenerBeleg, gebuchteDaneben, wartendeBelege } from "./belege-zur-zahlung.ts";
+import { bezahlteBelegeZu, type GeladenerBeleg, gebuchteDaneben, wartendeBelege } from "./belege-zur-zahlung.ts";
 
 /*
  * Welche Abbuchung zu welchem Beleg gehört, mit den Daten von jetzt. Entschieden wird in @haben/core (zahlung-zum-beleg.ts); der
@@ -33,9 +33,10 @@ export interface ZahlungZumBeleg extends Omit<Zugehoerigkeit, "belege"> {
   belege: BelegDerZahlung[];
   /**
    * wartet: Ihr Beleg ist noch nicht gebucht, bei mehreren zusammen: nicht alle. fragt: ebenso, aber nur wahrscheinlich ihr Beleg;
-   * eine Summe für mehrere Belege fragt auch, wenn alle gebucht sind. Sonst geht alles seinen gewohnten Weg
+   * eine Summe für mehrere Belege fragt auch, wenn alle gebucht sind. doppelt: Ihr Beleg ist schon bezahlt. Sonst geht alles seinen
+   * gewohnten Weg
    */
-  stand: "wartet" | "fragt" | null;
+  stand: "wartet" | "fragt" | "doppelt" | null;
 }
 
 const t = schema.bankTransactions;
@@ -47,11 +48,18 @@ export const UMHAENGBAR = ["kategorie", "aufladung", "gebuehren", "privat", "spe
 // Als Text: In der Spaltenliste schreibt drizzle nur "id", das träfe in der Unterabfrage z.id
 const FREI = sql<Cents>`(-${t.amount} + coalesce((select sum(z.amount) from allocations z where z.transaction_id = ${sql.raw("bank_transactions.id")} and z.kind not in ${[...UMHAENGBAR]}), 0))`;
 
-async function abgaenge(belege: readonly GeladenerBeleg[], sammelsummen: readonly Cents[], q: Db | Tx): Promise<BankAbgang[]> {
-  const ab = belege.map((b) => b.ab).sort()[0]!;
+/** `auch`: diese in jedem Fall */
+async function abgaenge(
+  belege: readonly GeladenerBeleg[],
+  { sammelsummen, auch }: { sammelsummen: readonly Cents[]; auch: readonly string[] },
+  q: Db | Tx,
+): Promise<BankAbgang[]> {
+  const ab = belege.map((b) => b.ab).sort()[0] ?? null;
   const summen = [...sammelsummen, ...belege.flatMap((b) => [...b.betraege, ...b.ueberweisungen.map((u) => u.betrag)])];
   const ibans = belege.flatMap((b) => b.ibans);
+  const glaeubiger = belege.flatMap((b) => b.glaeubiger ?? []);
   const infrage = or(
+    glaeubiger.length > 0 ? inArray(g.glaeubigerId, [...new Set(glaeubiger)]) : undefined,
     ibans.length > 0 ? sql`upper(replace(coalesce(${t.counterpartyIban}, ''), ' ', '')) in ${[...new Set(ibans)]}` : undefined,
     summen.length > 0 ? sql`-${t.amount} in ${[...new Set(summen)]}` : undefined,
     sql`${t.endToEndId} like 'HABEN-%' or ${t.purpose} like '%HABEN-%'`,
@@ -60,11 +68,12 @@ async function abgaenge(belege: readonly GeladenerBeleg[], sammelsummen: readonl
   const rows = await q
     .select({
       ...{ id: t.id, tag: t.bookingDate, kontoId: t.bankAccountId, name: t.counterpartyName, iban: t.counterpartyIban },
-      ...{ purpose: t.purpose, bankReference: t.bankReference, endToEndId: t.endToEndId, betrag: FREI.mapWith(Number) },
+      ...{ purpose: t.purpose, bankReference: t.bankReference, endToEndId: t.endToEndId, betrag: FREI.mapWith(Number), glaeubiger: g.glaeubigerId },
     })
     .from(t)
+    .leftJoin(g, eq(g.transactionId, t.id))
     .where(
-      sql`${t.amount} < 0 and ${t.bookingDate} >= ${ab}::date - 90 and (${infrage}) and ${bankAccountIncludedSql("bank_transactions.bank_account_id")}
+      sql`${t.amount} < 0 and ((${t.bookingDate} >= ${ab}::date - 90 and (${infrage})) ${auch.length > 0 ? sql`or ${inArray(t.id, [...auch])}` : sql``}) and ${bankAccountIncludedSql("bank_transactions.bank_account_id")}
         and not ${bankNeutralizedSql} and not ${bankDuplicateConfirmedSql} and not ${bankAusgeblendetSql}`,
     );
   return rows.filter((r) => r.betrag > 0).map((r) => ({ ...r, iban: compactIban(r.iban ?? "") || null }));
@@ -111,13 +120,14 @@ async function gesagtes(
   return { antworten, verschiedene: paare.map((p) => [p.eine, p.andere]) };
 }
 
-function mitNamen({ art, belege, zusammen }: Zugehoerigkeit, geladene: ReadonlyMap<string, GeladenerBeleg>): ZahlungZumBeleg | null {
+function mitNamen({ art, belege, zusammen, bezahltAm }: Zugehoerigkeit, geladene: ReadonlyMap<string, GeladenerBeleg>): ZahlungZumBeleg | null {
   const gueltig = belege.flatMap((id) => {
     const b = geladene.get(id);
     return b && !b.erledigt ? [{ documentId: id, name: b.name, nummer: b.nummer, gebucht: b.gebucht }] : [];
   });
   if (gueltig.length === 0) return null;
   const ungebucht = zusammen ? gueltig.some((b) => !b.gebucht) : gueltig.every((b) => !b.gebucht);
+  if (art === "doppelt") return { art, belege: gueltig, zusammen, stand: "doppelt", bezahltAm: bezahltAm! };
   const stand = art === "sicher" && ungebucht ? "wartet" : art === "wahrscheinlich" && (ungebucht || zusammen) ? "fragt" : null;
   return { art, belege: gueltig, zusammen, stand };
 }
@@ -135,15 +145,13 @@ async function lage(
   q: Db | Tx,
 ): Promise<Lage> {
   const nichts = { belege: new Map(), abgaenge: [], zu: new Map() };
-  if (!wartende.some((b) => !b.erledigt)) return nichts;
-  const summen = await sammler(wartende, ohne, q);
-  const gefunden = await abgaenge(
-    wartende,
-    summen.map((s) => s.summe),
-    q,
-  );
+  const offene = wartende.some((b) => !b.erledigt) ? wartende : [];
+  const bezahlte = gefragt ? await bezahlteBelegeZu([...gefragt], q) : { belege: [], abgaenge: [] };
+  if (offene.length + bezahlte.belege.length === 0) return nichts;
+  const summen = await sammler(offene, ohne, q);
+  const gefunden = await abgaenge(offene, { sammelsummen: summen.map((s) => s.summe), auch: bezahlte.abgaenge }, q);
   if (!gefunden.some((a) => !gefragt || gefragt.has(a.id))) return nichts;
-  const alle = [...wartende, ...(await gebuchteDaneben(wartende, q, ohne))];
+  const alle = [...offene, ...(await gebuchteDaneben(offene, q, ohne)), ...bezahlte.belege];
   const belege = new Map(alle.map((b) => [b.id, b]));
   const vorwissen = { ...(await gesagtes(alle, gefunden, q)), sammler: summen };
   const zu = [...zahlungenZuBelegen(gefunden, alle, vorwissen)].flatMap(([id, z]) => {
@@ -164,6 +172,7 @@ export interface AbbuchungZumBeleg extends ZahlungZumBeleg {
   tag: string;
   name: string;
   betrag: Cents;
+  iban: string | null;
   /** Sie führt eine Überweisung zum Beleg aus, die dort schon als unterwegs zählt */
   eigeneUeberweisung: boolean;
   /** Wie sie gebucht ist, etwa „Bürobedarf (4930)“; null, solange sie offen ist */
@@ -179,13 +188,23 @@ export async function abbuchungenZuBelegen(ids: readonly string[], q: Db | Tx = 
   for (const a of gefunden) {
     const z = zu.get(a.id);
     for (const { documentId } of z?.belege ?? []) {
-      if (!ids.includes(documentId)) continue;
+      // Eine Zahlung zu viel gehört nicht zum Beleg
+      if (!ids.includes(documentId) || z!.art === "doppelt") continue;
       const eigeneUeberweisung =
         z!.zusammen ||
         belege
           .get(documentId)!
           .ueberweisungen.some((u) => transactionHasReference(a, u.referenz) || (!u.gefunden && u.betrag === a.betrag && u.kontoId === a.kontoId));
-      const eintrag = { ...z!, transactionId: a.id, tag: a.tag, name: a.name, betrag: a.betrag, eigeneUeberweisung, gebuchtAls: gebucht.get(a.id) ?? null };
+      const eintrag = {
+        ...z!,
+        transactionId: a.id,
+        tag: a.tag,
+        name: a.name,
+        betrag: a.betrag,
+        iban: a.iban,
+        eigeneUeberweisung,
+        gebuchtAls: gebucht.get(a.id) ?? null,
+      };
       ergebnis.set(
         documentId,
         [...(ergebnis.get(documentId) ?? []), eintrag].toSorted((x, y) => x.tag.localeCompare(y.tag)),

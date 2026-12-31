@@ -7,6 +7,7 @@ const BUERO = "DE02120300000000202051";
 const ANDERE = "DE75512108001245126199";
 const REF = "HABEN-00112233AABBCCDD";
 const REF2 = "HABEN-99887766FFEEDDCC";
+const KENNUNG = "DE98ZZZ09999999999";
 
 const ab = (id: string, teil: Partial<BankAbgang> = {}): BankAbgang => ({
   ...{ id, tag: "2026-09-17", betrag: 11_900, kontoId: "k1", name: "Büro GmbH", iban: BUERO, purpose: "Danke", endToEndId: null, bankReference: null },
@@ -73,6 +74,24 @@ const sicher: Fall[] = [
     [beleg("foto", { nummern: [] }), beleg("R-77")],
     { d: "sicher foto=R-77" },
   ],
+  [
+    "Runde 3, 2: Der Lieferant zieht mit bekannter Gläubiger-ID von einer anderen IBAN ein",
+    [ab("d", { iban: ANDERE, glaeubiger: KENNUNG })],
+    [beleg("R-77", { glaeubiger: [KENNUNG] })],
+    { d: "sicher R-77" },
+  ],
+  [
+    "bekannte Gläubiger-ID und die Nummer, eine Rate",
+    [ab("d", { iban: ANDERE, name: "Zahldienst", glaeubiger: KENNUNG, betrag: 5_000, purpose: "R-77" })],
+    [beleg("R-77", { glaeubiger: [KENNUNG] })],
+    { d: "sicher R-77" },
+  ],
+  [
+    "zwei gleiche Raten mit der Nummer",
+    [ab("d1", { betrag: 5_950, purpose: "R-77" }), ab("d2", { betrag: 5_950, purpose: "R-77", tag: "2026-10-17" })],
+    [beleg("R-77")],
+    { d1: "sicher R-77", d2: "sicher R-77" },
+  ],
 ];
 
 const wahrscheinlich: Fall[] = [
@@ -129,9 +148,121 @@ const wahrscheinlich: Fall[] = [
   ],
 ];
 
+/** Runde 3, 2: Der Lieferant zieht von einer anderen IBAN ein, oder am Beleg steht keine */
+const ohneGleicheIban: Fall[] = [
+  ["Name, Nummer und Betrag", [ab("d", { iban: ANDERE, purpose: "Rechnung R-77" })], [beleg("R-77")], { d: "wahrscheinlich R-77" }],
+  ["Name und Betrag", [ab("d", { iban: ANDERE })], [beleg("R-77")], { d: "wahrscheinlich R-77" }],
+  ["am Beleg keine IBAN, Name und Betrag", [ab("d")], [beleg("R-77", { ibans: [] })], { d: "wahrscheinlich R-77" }],
+  [
+    "Nummer und Betrag, eingezogen von jemand anderem",
+    [ab("d", { iban: ANDERE, name: "Zahldienst", purpose: "re 77" })],
+    [beleg("R-77")],
+    { d: "wahrscheinlich R-77" },
+  ],
+  [
+    "Nummer und Betrag mit Skonto",
+    [ab("d", { iban: ANDERE, betrag: 11_662, purpose: "R-77" })],
+    [beleg("R-77", { betraege: [11_900, 11_662] })],
+    { d: "wahrscheinlich R-77" },
+  ],
+  [
+    "die Bank kürzt den Namen und schreibt Umlaute aus",
+    [ab("d", { iban: ANDERE, name: "BUERO" })],
+    [beleg("R-77", { name: "Büro Technik GmbH" })],
+    { d: "wahrscheinlich R-77" },
+  ],
+  [
+    "im Voraus bezahlt, die Nummer stand im Angebot",
+    [ab("d", { iban: ANDERE, tag: "2026-09-01", purpose: "R-77" })],
+    [beleg("R-77")],
+    { d: "wahrscheinlich R-77" },
+  ],
+  [
+    "die Gläubiger-ID kennt OpenBuch, der Name ist ein anderer",
+    [ab("d", { iban: ANDERE, name: "Zahldienst", glaeubiger: KENNUNG })],
+    [beleg("R-77", { glaeubiger: [KENNUNG] })],
+    { d: "wahrscheinlich R-77" },
+  ],
+  [
+    "zwei Rechnungen eines Tages: Die Nummer entscheidet",
+    [ab("d", { iban: ANDERE, purpose: "A-2" })],
+    [beleg("A-1"), beleg("A-2")],
+    { d: "wahrscheinlich A-2" },
+  ],
+  ["zwei Rechnungen eines Tages, keine genannt", [ab("d", { iban: ANDERE })], [beleg("A-1"), beleg("A-2")], { d: "mehrdeutig A-1=A-2" }],
+  [
+    "geht sie an die IBAN einer Rechnung, zählt die mit einer anderen nicht",
+    [ab("d")],
+    [beleg("A-1"), beleg("A-2", { ibans: [ANDERE] })],
+    { d: "wahrscheinlich A-1" },
+  ],
+  ["am letzten Tag der Frist", [ab("d", { iban: ANDERE, tag: "2026-10-24" })], [beleg("R-77", { bis: "2026-10-24" })], { d: "wahrscheinlich R-77" }],
+  ["lange nach der Fälligkeit reicht der Name nicht", [ab("d", { iban: ANDERE, tag: "2026-10-25" })], [beleg("R-77", { bis: "2026-10-24" })], {}],
+  [
+    "die Nummer reicht auch dann",
+    [ab("d", { iban: ANDERE, tag: "2026-12-25", purpose: "R-77" })],
+    [beleg("R-77", { bis: "2026-10-24" })],
+    { d: "wahrscheinlich R-77" },
+  ],
+  ["dieselbe IBAN auch", [ab("d", { tag: "2026-12-25" })], [beleg("R-77", { bis: "2026-10-24" })], { d: "wahrscheinlich R-77" }],
+  ["anderer Name, keine Nummer", [ab("d", { iban: ANDERE, name: "Tankstelle" })], [beleg("R-77")], {}],
+  ["ein gemeinsames Wort ist nicht derselbe Lieferant", [ab("d", { iban: ANDERE, name: "Stadtwerke Süd" })], [beleg("R-77", { name: "Stadtwerke Nord" })], {}],
+  ["gleicher Name, aber die Nummer einer anderen Rechnung", [ab("d", { iban: ANDERE, purpose: "R-78" })], [beleg("R-77")], {}],
+  ["die Nummer mit einem anderen Betrag", [ab("d", { iban: ANDERE, betrag: 5_000, purpose: "R-77" })], [beleg("R-77")], {}],
+];
+
+const bezahlt = (id: string, teil: Partial<BelegZurZahlung> = {}) => beleg(id, { betraege: [], bezahlt: [{ tag: "2026-09-12", betrag: 11_900 }], ...teil });
+
+/** Runde 3, 3: Eine Rechnung ist bezahlt, und dasselbe Geld geht noch einmal ab */
+const zweimal: Fall[] = [
+  ["die gebuchte Rechnung ist bezahlt", [ab("d", { purpose: "R-77" })], [bezahlt("R-77")], { d: "doppelt R-77 seit 2026-09-12" }],
+  ["von einer anderen IBAN, gleicher Name", [ab("d", { iban: ANDERE, purpose: "Rechnung R-77" })], [bezahlt("R-77")], { d: "doppelt R-77 seit 2026-09-12" }],
+  [
+    "vor dem Buchen: Die erste wartet auf den Beleg, die zweite ist eine zu viel",
+    [ab("d1", { purpose: "R-77" }), ab("d2", { purpose: "R-77", tag: "2026-09-20" })],
+    [beleg("R-77")],
+    { d1: "sicher R-77", d2: "doppelt R-77 seit 2026-09-17" },
+  ],
+  [
+    "mit OpenBuch überwiesen, und der Lieferant zieht trotzdem ein: Zu viel ist sein Einzug, auch wenn er früher kommt",
+    [ab("einzug", { iban: ANDERE, purpose: "R-77" }), ab("d", { endToEndId: REF, tag: "2026-09-18" })],
+    [mit("R-77")],
+    { d: "sicher R-77", einzug: "doppelt R-77 seit 2026-09-18" },
+  ],
+  [
+    "eine zweite Überweisung aus OpenBuch",
+    [ab("d", { endToEndId: REF })],
+    [bezahlt("R-77", { ueberweisungen: [ueberwiesen()] })],
+    { d: "doppelt R-77 seit 2026-09-12" },
+  ],
+  [
+    "dieselbe Rechnung liegt noch als Foto da",
+    [ab("d", { purpose: "R-77" })],
+    [bezahlt("mail", { nummern: ["R-77"] }), beleg("R-77")],
+    { d: "doppelt mail=R-77 seit 2026-09-12" },
+  ],
+  [
+    "in Raten bezahlt, eine Rate kommt noch einmal",
+    [ab("d", { betrag: 5_000, purpose: "R-77" })],
+    [
+      bezahlt("R-77", {
+        bezahlt: [
+          { tag: "2026-09-12", betrag: 5_000 },
+          { tag: "2026-10-12", betrag: 6_900 },
+        ],
+      }),
+    ],
+    { d: "doppelt R-77 seit 2026-10-12" },
+  ],
+  ["ohne Nummer ist es die nächste Miete", [ab("d", { tag: "2026-10-02" })], [bezahlt("R-77")], {}],
+  ["eine Vertragsnummer nennt keine Rechnung", [ab("d", { purpose: "V-4711" })], [bezahlt("a", { nummern: [] })], {}],
+  ["ein anderer Betrag", [ab("d", { betrag: 5_000, purpose: "R-77" })], [bezahlt("R-77")], {}],
+  ["eine andere Nummer", [ab("d", { purpose: "R-78" })], [bezahlt("R-77")], {}],
+  ["ein anderer Lieferant mit derselben Nummer", [ab("d", { iban: ANDERE, name: "Tankstelle", purpose: "R-77" })], [bezahlt("R-77")], {}],
+  ["die Person hat Nein gesagt", [ab("d", { purpose: "R-77" })], [bezahlt("R-77")], {}, { antworten: [{ abgang: "d", beleg: "R-77", gehoert: false }] }],
+];
+
 const nichts: Fall[] = [
-  ["andere IBAN", [ab("d", { iban: ANDERE })], [beleg("R-77")], {}],
-  ["andere IBAN, aber die Nummer im Zweck", [ab("d", { iban: ANDERE, purpose: "R-77" })], [beleg("R-77")], {}],
   ["anderer Betrag", [ab("d", { betrag: 11_800 })], [beleg("R-77")], {}],
   ["älter als der Beleg", [ab("d", { tag: "2026-09-09" })], [beleg("R-77")], {}],
   ["nennt die Nummer einer Rechnung, die OpenBuch nicht kennt", [ab("d", { purpose: "R-78" })], [beleg("R-77")], {}],
@@ -167,12 +298,15 @@ const mehrere: Fall[] = [
   ],
 ];
 
-const text = (z: { art: string; belege: readonly string[]; zusammen: boolean }) => `${z.art} ${z.belege.join(z.zusammen ? "+" : "=")}`;
+const text = (z: { art: string; belege: readonly string[]; zusammen: boolean; bezahltAm?: string }) =>
+  `${z.art} ${z.belege.join(z.zusammen ? "+" : "=")}${z.bezahltAm ? ` seit ${z.bezahltAm}` : ""}`;
 
 describe("zahlungenZuBelegen", () => {
   describe.each([
     ["sicher", sicher],
     ["wahrscheinlich", wahrscheinlich],
+    ["ohne gleiche IBAN", ohneGleicheIban],
+    ["doppelt", zweimal],
     ["nichts", nichts],
     ["mehrdeutig", mehrere],
   ])("%s", (_, faelle) => {

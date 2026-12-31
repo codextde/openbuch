@@ -14,9 +14,11 @@ import {
   type ParsedStatement,
   type ParsedTransaction,
 } from "@haben/import";
+import { glaeubigerKennung } from "@haben/core";
 import { and, desc, eq, inArray, lte, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { inBloecken, ZEILEN_JE_BLOCK } from "../../db/in-bloecken.ts";
+import { umsatzGlaeubiger } from "../../db/openbuch/bankabgleich.ts";
 import { exchangeRateLookup } from "../stammdaten/index.ts";
 import { importAccount, kartenIbanUebernehmen } from "./import-konto.ts";
 import { zuordnenNachImport } from "./auto-zuordnung.ts";
@@ -278,7 +280,13 @@ export async function insertStatement(
         .returning({ id: schema.bankTransactions.id, hash: schema.bankTransactions.dedupHash }),
     ZEILEN_JE_BLOCK,
   );
-  return { importId: imported!.id, transactionIds: new Map(rows.map((r) => [r.hash, r.id])) };
+  const transactionIds = new Map(rows.map((r) => [r.hash, r.id]));
+  const einzuege = fresh.flatMap((t) => {
+    const glaeubigerId = t.amount < 0 ? glaeubigerKennung(t.creditorId, t.purpose) : null;
+    return glaeubigerId ? [{ transactionId: transactionIds.get(t.dedupHash)!, glaeubigerId }] : [];
+  });
+  await inBloecken(einzuege, (block) => tx.insert(umsatzGlaeubiger).values(block).returning({ id: umsatzGlaeubiger.transactionId }), ZEILEN_JE_BLOCK);
+  return { importId: imported!.id, transactionIds };
 }
 
 /** Ergebnis eines gespeicherten Auszugs für die Oberfläche */

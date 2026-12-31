@@ -198,6 +198,7 @@ const OPENBUCH: Record<OpenbuchKontoSchluessel, Text> = {
   reiseVerbindlichkeit: { wofuer: "Reisekosten, die Beschäftigten noch zustehen, bis zur Überweisung oder zum Lohn" },
   kautionGezahlt: { wofuer: "Kautionen, die du hinterlegt hast und zurückbekommst" },
   fremdgeld: { wofuer: "Geld, das du für andere einnimmst und weiterleitest" },
+  rueckforderung: { wofuer: "Doppelt oder zu viel Gezahltes, das du von einem Lieferanten zurückbekommst" },
   darlehenGegeben: { wofuer: "Geld, das du verliehen hast und zurückbekommst" },
   forderungGesellschafter: { wofuer: "Darlehen der Gesellschaft an ihre Gesellschafter" },
   gesellschafterdarlehenBis1: { wofuer: "Darlehen der Gesellschafter an die Gesellschaft, fällig binnen eines Jahres" },

@@ -12,6 +12,8 @@ describe.skipIf(!testDatabaseUrl)("Dieselbe Rechnung als zwei Belege (Postgres)"
 
   const ueberweisungen = () => u.sql`select amount from sepa_transfer_items order by amount`;
   const fragen = async (id: string) => (await zeile(id))!.rueckfragen;
+  /** „Das sind zwei verschiedene Rechnungen“ */
+  const verschieden = (id: string, mit: string) => u.m.zahlungen.alsVerschiedenMerken(actor, { key: `beleg:${id}`, mit: [`beleg:${mit}`] }, now);
   /** Gebucht, mit der IBAN am Beleg: steht von selbst in der Liste */
   const gebucht = async (teil: object = {}, iban = LIEFERANT_IBAN) => {
     const id = await offenerBeleg(11_900, teil);
@@ -29,7 +31,12 @@ describe.skipIf(!testDatabaseUrl)("Dieselbe Rechnung als zwei Belege (Postgres)"
     await vorab(zwei, { zweck: "Bürobedarf" });
     expect(await fragen(eins)).toEqual(["Sieht aus wie der Beleg ohne Nummer von Büro GmbH, der auch in dieser Liste steht"]);
     await ueberweisen(eins, { trotzdem: true });
-    // Das Paar ist bestätigt: Dieselbe Frage kommt mit anderem Wortlaut nicht noch einmal
+    // Runde 3, 1: Bestätigt ist nur, dass diese hinausgeht. Die andere kann derselbe Beleg sein und nennt jetzt die Zahlung
+    expect(await fragen(zwei)).toEqual([erste("ohne Nummer von Büro GmbH")]);
+    await expect(ueberweisen(zwei)).rejects.toThrow("eine Überweisung hinausging");
+    expect(await ueberweisungen()).toHaveLength(1);
+    await verschieden(zwei, eins);
+    await verschieden(zwei, eins);
     expect(await fragen(zwei)).toEqual([]);
     await ueberweisen(zwei);
     expect(await ueberweisungen()).toHaveLength(2);
@@ -112,10 +119,25 @@ describe.skipIf(!testDatabaseUrl)("Dieselbe Rechnung als zwei Belege (Postgres)"
     const drei = await offenerBeleg();
     await vorab(drei);
     const daneben = "Sieht aus wie der Beleg R-77, der auch in dieser Liste steht";
-    // „eins“ und „zwei“ hat jemand gerade als zwei Rechnungen bestätigt; „drei“ gleicht beiden
+    expect((await fragen(zwei)).toSorted()).toEqual([daneben, erste("R-77")].toSorted());
+    await expect(verschieden(zwei, await foto())).rejects.toThrow("Lade die Seite neu");
+    await verschieden(zwei, eins);
     expect(await fragen(zwei)).toEqual([daneben]);
     expect((await fragen(drei)).toSorted()).toEqual([daneben, erste("R-77")].toSorted());
     await expect(ueberweisen(drei)).rejects.toThrow("Sieht aus wie der Beleg R-77");
+  });
+
+  it("im selben Klick bestätigt gelten zwei als verschieden, bis die Bank eine nicht ausführt", async () => {
+    const eins = await gebucht();
+    const zwei = await offenerBeleg();
+    await vorab(zwei);
+    await ueberweisen([eins, zwei], { trotzdem: true });
+    expect(await u.sql`select count(*)::int as n from openbuch_zahlung_verschieden`).toEqual([{ n: 1 }]);
+    const [posten] = await u.sql<{ id: string }[]>`select end_to_end_id as id from sepa_transfer_items where document_id = ${zwei}`;
+    await u.m.zahlungen.ausfuehrungVermerken(actor, { endToEndId: posten!.id, vermerk: "nicht_ausgefuehrt" });
+    await vorab(zwei);
+    expect(await fragen(zwei)).toEqual([erste("R-77")]);
+    await expect(ueberweisen(zwei)).rejects.toThrow("eine Überweisung hinausging");
   });
 
   it("erkennt die gelesene Rechnung neben einem Foto ohne Nummer an IBAN und Betrag", async () => {

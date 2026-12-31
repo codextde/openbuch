@@ -83,6 +83,13 @@ export const POSTEN_ARTEN = {
     nur: "bilanz",
     zinsen: false,
   },
+  rueckforderung: {
+    label: "Rückforderung an Lieferanten",
+    hilfe: "Du hast doppelt oder zu viel gezahlt und bekommst das Geld zurück.",
+    seite: "forderung",
+    nur: null,
+    zinsen: false,
+  },
 } as const satisfies Record<string, PostenArtAngaben>;
 
 export type PostenArt = keyof typeof POSTEN_ARTEN;
@@ -144,6 +151,8 @@ export function postenKonto({ art, laufzeit }: PostenKontierung, kontenrahmen: K
       return openbuchKonto("stilleEinlage", kontenrahmen);
     case "anzahlung":
       return EXPENSE_CATEGORIES.geleisteteAnzahlung[kontenrahmen];
+    case "rueckforderung":
+      return openbuchKonto("rueckforderung", kontenrahmen);
   }
 }
 

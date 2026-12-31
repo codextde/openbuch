@@ -5,7 +5,7 @@
  * Öffentliche Schnittstelle des Moduls: Andere Module, Server Functions und Routen importieren nur von hier
  * (Modulgrenzen, scripts/modulgrenzen/regel.ts).
  */
-export { postenAendern, postenAnlegen, type PostenEingabe, postenLoeschen, postenSchema, uebernahmeSchema } from "./anlegen.ts";
+export { postenAendern, postenAnlegen, postenAnlegenIn, type PostenEingabe, postenLoeschen, postenSchema, uebernahmeSchema } from "./anlegen.ts";
 export { type Bewegungsquelle, postenBestaende, postenBestand, type Postenbewegung, postenBewegungenVon, type Postenstand } from "./bestand.ts";
 export {
   bewegungPruefen,

@@ -7,10 +7,12 @@ import { gleicheRechnungsnummer, zweckNenntAndereNummer, zweckNenntNummer } from
 /*
  * Zu welchem Beleg gehört eine Abbuchung? Die eine Regel dafür, gleich ob eine Regel buchen will, jemand von Hand eine Kategorie
  * wählt, eine Rechnung überwiesen oder ein Beleg gebucht wird:
- * - sicher: Sie nennt die Referenz einer Überweisung aus OpenBuch, oder IBAN und Rechnungsnummer des Belegs passen;
- * - wahrscheinlich: IBAN und Betrag passen (auch mit Skonto), sie ist nicht älter als der Beleg, nennt keine andere Rechnung, und
- *   nur eine Rechnung kommt infrage;
+ * - sicher: Sie nennt die Referenz einer Überweisung aus OpenBuch; IBAN oder Gläubiger-ID des Lieferanten und die Rechnungsnummer
+ *   passen; oder der Lieferant zieht mit seiner bekannten Gläubiger-ID genau diesen Betrag ein;
+ * - wahrscheinlich: Der Betrag passt (auch mit Skonto) und dazu die Rechnungsnummer, die IBAN oder, um die Fälligkeit herum, der
+ *   Name. Sie nennt keine andere Rechnung, und nur eine kommt infrage. Eine andere IBAN schließt nichts aus;
  * - mehrdeutig: wie wahrscheinlich, aber mehrere Rechnungen kommen infrage und keine ist mit OpenBuch überwiesen;
+ * - doppelt: Sie nennt eine Rechnung dieses Lieferanten, die über denselben Betrag schon bezahlt ist;
  * - sonst nichts.
  * Jede Rechnung bekommt höchstens so viele Abbuchungen, wie sie Zahlungen erwartet, die älteste zuerst: Die Miete für Oktober hält
  * die Rechnung für September nicht auf.
@@ -24,6 +26,8 @@ export type BankAbgang = Pick<MatchTransaction, "purpose" | "bankReference" | "e
   kontoId: string;
   name: string;
   iban: string | null;
+  /** Bei einer Lastschrift, wer einzieht */
+  glaeubiger?: string | null;
 };
 
 export interface BelegZurZahlung {
@@ -32,13 +36,24 @@ export interface BelegZurZahlung {
   nummern: readonly string[];
   name: string;
   ibans: readonly string[];
+  /** Gläubiger-IDs, mit denen dieser Lieferant schon eingezogen hat */
+  glaeubiger?: readonly string[];
   datum: string | null;
   /** Erster Tag, an dem ihn jemand bezahlt haben kann */
   ab: string;
+  /** Letzter Tag, an dem gleicher Name und Betrag allein noch für ihn sprechen; danach ist es eher die nächste Rechnung */
+  bis?: string;
   /** Was ihn auf einmal begleicht, auch mit Skonto; leer, wenn seine Überweisungen ihn schon ganz bezahlen */
   betraege: readonly Cents[];
   /** Mit OpenBuch überwiesen; `gefunden`: Eine Abbuchung nennt die Referenz schon */
   ueberweisungen: readonly { referenz: string; betrag: Cents; kontoId: string; ab: string; gefunden: boolean }[];
+  /** Nur wenn er ganz bezahlt ist: womit */
+  bezahlt?: readonly Zahlung[];
+}
+
+interface Zahlung {
+  tag: string;
+  betrag: Cents;
 }
 
 /** Mehrere Überweisungen, die die Bank als eine Summe abbucht */
@@ -57,10 +72,12 @@ export interface Antwort {
 }
 
 export interface Zugehoerigkeit {
-  art: "sicher" | "wahrscheinlich" | "mehrdeutig";
+  art: "sicher" | "wahrscheinlich" | "mehrdeutig" | "doppelt";
   belege: readonly string[];
   /** Sie bezahlt alle diese Belege zusammen; sonst sind es Ausfertigungen einer Rechnung oder, mehrdeutig, die möglichen */
   zusammen: boolean;
+  /** Bei doppelt: seit wann die Rechnung bezahlt ist */
+  bezahltAm?: string;
 }
 
 /** Eine Zahlung, die zu einer Rechnung noch erwartet wird */
@@ -74,13 +91,20 @@ interface Erwartet {
 interface Rechnung {
   belege: BelegZurZahlung[];
   ab: string;
+  bis: string | undefined;
   nummern: string[];
   ibans: Set<string>;
-  name: Set<string>;
+  glaeubiger: Set<string>;
+  namen: Set<string>[];
   offen: Erwartet[];
+  /** Zahlungen, die sie ganz oder zusammen mit den übrigen beglichen haben */
+  bezahlt: Zahlung[];
 }
 
-const summen = (b: BelegZurZahlung) => [...b.betraege, ...b.ueberweisungen.map((u) => u.betrag)];
+const summen = (b: BelegZurZahlung) => [...b.betraege, ...b.ueberweisungen.map((u) => u.betrag), ...(b.bezahlt ?? []).map((z) => z.betrag)];
+
+/** Die Bank schreibt Umlaute oft aus */
+const woerter = (name: string) => words(name.toLowerCase().replace(/[äöüß]/g, (z) => ({ ä: "ae", ö: "oe", ü: "ue" })[z] ?? "ss"));
 
 /** Zwei Ausfertigungen einer Rechnung: gleiche Nummer, ohne Nummer gleicher Tag, je mit demselben Betrag bei demselben Empfänger */
 export function gleicheRechnung(a: BelegZurZahlung, b: BelegZurZahlung): boolean {
@@ -112,16 +136,27 @@ function rechnungAus(belege: BelegZurZahlung[]): Rechnung {
   // Ist eine Ausfertigung überwiesen, zählt nur noch, was an ihr fehlt; sonst erwarten alle zusammen eine Zahlung
   const rest = ueberwiesene.length > 0 ? ueberwiesene : belege;
   const betraege = [...new Set(rest.flatMap((b) => b.betraege))];
+  const bezahlt = belege.flatMap((b) => b.bezahlt ?? []);
   return {
     belege,
     ab: belege.map((b) => b.ab).sort()[0]!,
+    bis: belege
+      .flatMap((b) => b.bis ?? [])
+      .sort()
+      .at(-1),
     nummern: belege.flatMap((b) => b.nummern),
     ibans: new Set(belege.flatMap((b) => b.ibans)),
-    name: new Set(belege.flatMap((b) => [...words(b.name)])),
-    offen: [
-      ...ueberwiesene.flatMap((b) => b.ueberweisungen.filter((u) => !u.gefunden).map((u) => ({ betraege: [u.betrag], ab: u.ab, ueberweisung: u }))),
-      ...(betraege.length > 0 ? [{ betraege, ab: rest.map((b) => b.ab).sort()[0]!, ueberweisung: null }] : []),
-    ],
+    glaeubiger: new Set(belege.flatMap((b) => b.glaeubiger ?? [])),
+    namen: belege.map((b) => woerter(b.name)),
+    // Ist eine Ausfertigung bezahlt, ist es die Rechnung
+    offen:
+      bezahlt.length > 0
+        ? []
+        : [
+            ...ueberwiesene.flatMap((b) => b.ueberweisungen.filter((u) => !u.gefunden).map((u) => ({ betraege: [u.betrag], ab: u.ab, ueberweisung: u }))),
+            ...(betraege.length > 0 ? [{ betraege, ab: rest.map((b) => b.ab).sort()[0]!, ueberweisung: null }] : []),
+          ],
+    bezahlt,
   };
 }
 
@@ -132,24 +167,53 @@ const VORKASSE_TAGE = 90;
 const nenntReferenz = (a: BankAbgang) => [a.endToEndId, a.bankReference, a.purpose].some((text) => /haben-?[0-9a-f]{8,}/i.test(text ?? ""));
 
 const nennt = (a: BankAbgang, r: Rechnung) => r.nummern.some((n) => zweckNenntNummer(a.purpose, n));
-const gleicherName = (a: BankAbgang, r: Rechnung) => [...words(a.name)].some((w) => r.name.has(w));
 
-/** `null`: Die Bank nennt keine IBAN, oder am Beleg ist keine bekannt; dann muss etwas anderes für ihn sprechen */
+const enthaelt = (viele: ReadonlySet<string>, wenige: ReadonlySet<string>) => wenige.size > 0 && [...wenige].every((w) => viele.has(w));
+
+/** „Telekom“ ist die Telekom Deutschland GmbH, die Stadtwerke Nord sind nicht die Stadtwerke Süd */
+function gleicherName(a: BankAbgang, r: Rechnung): boolean {
+  const name = woerter(a.name);
+  return r.namen.some((n) => enthaelt(n, name) || enthaelt(name, n));
+}
+
+/** `null`: Die Bank nennt keine IBAN, oder am Beleg ist keine bekannt */
 const ibanPasst = (a: BankAbgang, r: Rechnung): boolean | null => (a.iban === null || r.ibans.size === 0 ? null : r.ibans.has(a.iban));
+const ziehtEin = (a: BankAbgang, r: Rechnung) => !!a.glaeubiger && r.glaeubiger.has(a.glaeubiger);
+/** Das Geld ging nachweislich an diesen Lieferanten */
+const anLieferant = (a: BankAbgang, r: Rechnung) => ibanPasst(a, r) === true || ziehtEin(a, r);
 
-function erwartete(a: BankAbgang, r: Rechnung): Erwartet | undefined {
-  const iban = ibanPasst(a, r);
-  if (iban === false) return undefined;
-  return r.offen.find((e) => {
-    if (!e.betraege.includes(a.betrag) || a.tag < e.ab || (e.ueberweisung !== null && e.ueberweisung.kontoId !== a.kontoId)) return false;
-    // Ohne IBAN der Bank spricht die eigene Überweisung vom selben Konto dafür, sonst der Name; ohne IBAN am Beleg Name und Nummer
-    return iban === true || (a.iban === null ? e.ueberweisung !== null || gleicherName(a, r) : gleicherName(a, r) && nennt(a, r));
-  });
+type Grund = "nummer" | "konto" | "name";
+
+/** Was außer dem Betrag dafür spricht, dass die Abbuchung diese Zahlung ist; der stärkste Grund, sonst `null` */
+function grundFuer(a: BankAbgang, r: Rechnung, e: Erwartet): Grund | null {
+  if (nennt(a, r) && a.tag >= (e.ueberweisung ? e.ab : addDays(e.ab, -VORKASSE_TAGE))) return "nummer";
+  if (a.tag < e.ab) return null;
+  // Ohne IBAN der Bank spricht die eigene Überweisung vom selben Konto dafür
+  if (anLieferant(a, r) || (a.iban === null && e.ueberweisung !== null)) return "konto";
+  return gleicherName(a, r) && (r.bis === undefined || a.tag <= r.bis) ? "name" : null;
+}
+
+function erwartete(a: BankAbgang, r: Rechnung): { e: Erwartet; grund: Grund } | null {
+  for (const e of r.offen) {
+    if (!e.betraege.includes(a.betrag) || (e.ueberweisung !== null && e.ueberweisung.kontoId !== a.kontoId)) continue;
+    const grund = grundFuer(a, r, e);
+    if (grund) return { e, grund };
+  }
+  return null;
 }
 
 const nenntAndere = (a: BankAbgang, r: Rechnung, alle: readonly Rechnung[]) =>
   !nennt(a, r) &&
-  (r.nummern.some((n) => zweckNenntAndereNummer(a.purpose, n)) || alle.some((x) => x !== r && a.iban !== null && x.ibans.has(a.iban) && nennt(a, x)));
+  (r.nummern.some((n) => zweckNenntAndereNummer(a.purpose, n)) || alle.some((x) => x !== r && (anLieferant(a, x) || gleicherName(a, x)) && nennt(a, x)));
+
+const ids = (r: Rechnung) => r.belege.map((b) => b.id);
+const zuletzt = (r: Rechnung) =>
+  r.bezahlt
+    .map((z) => z.tag)
+    .sort()
+    .at(-1)!;
+/** Schon vor diesen Abbuchungen bezahlt: Es kommt keine mehr */
+const beglichen = (r: Rechnung) => r.belege.some((b) => b.bezahlt?.length);
 
 interface Vorwissen {
   sammler?: readonly Sammelabbuchung[];
@@ -168,34 +232,67 @@ export function zahlungenZuBelegen(
   const gesagt = new Map(antworten.map((x) => [`${x.abgang}|${x.beleg}`, x.gehoert]));
   const antwort = (a: BankAbgang, beleg: string) => gesagt.get(`${a.id}|${beleg}`);
   const moegliche = (a: BankAbgang) => rechnungen.filter((r) => r.belege.every((b) => antwort(a, b.id) !== false));
-  const ids = (r: Rechnung) => r.belege.map((b) => b.id);
-  const bezahlt = (r: Rechnung, erwartet: Erwartet | undefined) => {
+  const bezahlt = (a: BankAbgang, r: Rechnung, erwartet: Erwartet | undefined) => {
+    if (!erwartet) return;
     r.offen = r.offen.filter((e) => e !== erwartet);
+    // Ein vorbereiteter Teil oder der Betrag mit Skonto sagt noch nicht, dass nichts mehr kommt
+    if (a.betrag === Math.max(...erwartet.betraege)) r.bezahlt.push({ tag: a.tag, betrag: a.betrag });
   };
 
+  function bejaht(a: BankAbgang): Zugehoerigkeit | null {
+    const genannt = rechnungen.filter((r) => r.belege.some((b) => antwort(a, b.id)));
+    for (const r of genannt) bezahlt(a, r, erwartete(a, r)?.e);
+    return genannt.length === 0 ? null : { art: "sicher", belege: genannt.flatMap(ids), zusammen: genannt.length > 1 };
+  }
+
   function ueberReferenz(a: BankAbgang): Zugehoerigkeit | null {
+    if (!nenntReferenz(a)) return null;
     for (const r of moegliche(a))
       for (const b of r.belege) {
         const u = b.ueberweisungen.find((x) => transactionHasReference(a, x.referenz));
         if (!u) continue;
+        const belege = [b.id, ...ids(r).filter((id) => id !== b.id)];
+        if (beglichen(r)) return { art: "doppelt", belege, zusammen: false, bezahltAm: zuletzt(r) };
         bezahlt(
+          a,
           r,
           r.offen.find((e) => e.ueberweisung?.referenz === u.referenz),
         );
-        return { art: "sicher", belege: [b.id, ...ids(r).filter((id) => id !== b.id)], zusammen: false };
+        return { art: "sicher", belege, zusammen: false };
       }
     return null;
   }
 
+  /** Sie nennt eine Rechnung, von der nichts mehr offen ist und die schon einmal mit diesem Betrag bezahlt wurde */
+  function doppelt(a: BankAbgang): Zugehoerigkeit | null {
+    if (nenntReferenz(a)) return null;
+    for (const r of moegliche(a)) {
+      if (
+        r.offen.length > 0 ||
+        !r.bezahlt.some((z) => z.betrag === a.betrag) ||
+        a.tag < addDays(r.ab, -VORKASSE_TAGE) ||
+        !(anLieferant(a, r) || gleicherName(a, r)) ||
+        !nennt(a, r)
+      )
+        continue;
+      return { art: "doppelt", belege: ids(r), zusammen: false, bezahltAm: zuletzt(r) };
+    }
+    return null;
+  }
+
   function sicher(a: BankAbgang): Zugehoerigkeit | null {
-    const bejaht = rechnungen.filter((r) => r.belege.some((b) => antwort(a, b.id)));
-    if (bejaht.length === 0 && nenntReferenz(a)) return ueberReferenz(a);
-    const genannt = bejaht.length > 0 ? bejaht : moegliche(a).filter((r) => ibanPasst(a, r) === true && nennt(a, r) && a.tag >= addDays(r.ab, -VORKASSE_TAGE));
+    if (nenntReferenz(a)) return null;
+    const genannt = moegliche(a).filter((r) => !beglichen(r) && anLieferant(a, r) && nennt(a, r) && a.tag >= addDays(r.ab, -VORKASSE_TAGE));
     // Nennt sie mehrere und eine davon lautet auf genau diesen Betrag, bezahlt sie nur diese
     const genau = genannt.filter((r) => erwartete(a, r));
-    const gemeint = bejaht.length === 0 && genau.length === 1 ? genau : genannt;
-    for (const r of gemeint) bezahlt(r, erwartete(a, r));
-    return gemeint.length === 0 ? null : { art: "sicher", belege: gemeint.flatMap(ids), zusammen: gemeint.length > 1 };
+    const gemeint = genau.length === 1 ? genau : genannt;
+    for (const r of gemeint) bezahlt(a, r, erwartete(a, r)?.e);
+    if (gemeint.length > 0) return { art: "sicher", belege: gemeint.flatMap(ids), zusammen: gemeint.length > 1 };
+    // Der Lieferant zieht selbst ein; über einen Zahlungsdienst zögen auch andere mit derselben Kennung ein
+    const einzug = a.glaeubiger ? moegliche(a).filter((r) => ziehtEin(a, r) && gleicherName(a, r) && erwartete(a, r) && !nenntAndere(a, r, rechnungen)) : [];
+    if (einzug.length !== 1) return null;
+    bezahlt(a, einzug[0]!, erwartete(a, einzug[0]!)?.e);
+    return { art: "sicher", belege: ids(einzug[0]!), zusammen: false };
   }
 
   /** Die Bank bucht eine Datei als eine Summe, ohne IBAN und ohne die einzelnen Referenzen */
@@ -208,24 +305,30 @@ export function zahlungenZuBelegen(
   }
 
   function wahrscheinlich(a: BankAbgang): Zugehoerigkeit | null {
+    if (nenntReferenz(a)) return null;
     const alle = moegliche(a).flatMap((r) => {
-      const e = erwartete(a, r);
-      return e && !nenntAndere(a, r, rechnungen) ? [{ r, e }] : [];
+      const gefunden = erwartete(a, r);
+      return gefunden && !nenntAndere(a, r, rechnungen) ? [{ r, ...gefunden }] : [];
     });
+    const staerkste = ((["nummer", "konto", "name"] as const).find((grund) => alle.some((x) => x.grund === grund)) ?? "name") satisfies Grund;
+    // Nennt sie eine Nummer, zählt nur diese; geht sie an eine bekannte IBAN, keine Rechnung mit einer anderen
+    const infrage = alle.filter((x) =>
+      staerkste === "nummer" ? x.grund === "nummer" : staerkste === "name" || ibanPasst(a, x.r) !== false || ziehtEin(a, x.r),
+    );
     // Mit OpenBuch überwiesen geht vor; bei zwei gleichen Überweisungen ist die ältere zuerst abgegangen
-    const ueberwiesen = alle.filter(({ e }) => e.ueberweisung !== null).sort((x, y) => x.e.ab.localeCompare(y.e.ab));
-    const passend = ueberwiesen.length > 0 ? ueberwiesen.slice(0, 1) : alle;
+    const ueberwiesen = infrage.filter(({ r, e }) => e.ueberweisung !== null && ibanPasst(a, r) !== false).sort((x, y) => x.e.ab.localeCompare(y.e.ab));
+    const passend = ueberwiesen.length > 0 ? ueberwiesen.slice(0, 1) : infrage;
     const [eine] = passend;
     if (!eine) return alsSumme(a);
     if (passend.length > 1) return { art: "mehrdeutig", belege: passend.flatMap(({ r }) => ids(r)), zusammen: false };
-    bezahlt(eine.r, eine.e);
+    bezahlt(a, eine.r, eine.e);
     return { art: "wahrscheinlich", belege: ids(eine.r), zusammen: false };
   }
 
   const ergebnis = new Map<string, Zugehoerigkeit>();
   // Erst alles, was feststeht: Eine unsichere Abbuchung nähme sonst einer sicheren ihre Rechnung weg
   const reihe = [...abgaenge].sort((x, y) => x.tag.localeCompare(y.tag) || x.id.localeCompare(y.id));
-  for (const regel of [sicher, (a: BankAbgang) => (nenntReferenz(a) ? null : wahrscheinlich(a))])
+  for (const regel of [bejaht, ueberReferenz, (a: BankAbgang) => doppelt(a) ?? sicher(a), (a: BankAbgang) => wahrscheinlich(a) ?? doppelt(a)])
     for (const a of reihe) {
       const treffer = ergebnis.has(a.id) ? null : regel(a);
       if (treffer) ergebnis.set(a.id, treffer);

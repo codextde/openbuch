@@ -11,6 +11,7 @@ import { ueberweisungPosten as postenMitStand } from "./posten.ts";
 import { erstattungUebernehmen } from "./reiseerstattung.ts";
 import { belegeJetzt, seitVorbereitung, type Vorbereitung } from "./seit-vorbereitung.ts";
 import { topfUebernehmen } from "./topf.ts";
+import { postenSchluessel, verschiedeneVergessen } from "./verschieden.ts";
 import { ZahlungError } from "./zahlung-error.ts";
 
 /*
@@ -58,6 +59,7 @@ export async function auftragLaden(id: string, q: Db | Tx = db): Promise<{ auftr
 async function wiederOeffnen(tx: Tx, actor: string, transferId: string): Promise<void> {
   const posten = await tx.select().from(ueberweisungPosten).where(eq(ueberweisungPosten.transferId, transferId));
   if (posten.length === 0) return;
+  await verschiedeneVergessen(tx, posten.map(postenSchluessel));
   await tx.insert(ueberweisungVermerke).values(posten.map((p) => ({ endToEndId: p.endToEndId, nichtAusgefuehrt: true, createdBy: actor })));
   const ids = posten.flatMap((p) => p.ueberweisungId ?? []);
   if (ids.length === 0) return;

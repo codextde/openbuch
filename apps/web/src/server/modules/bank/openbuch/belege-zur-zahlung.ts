@@ -12,6 +12,7 @@ import { vorabBetrag, vorabEmpfaenger } from "./vorab.ts";
 /*
  * Belege, auf die eine Zahlung warten kann, so wie die Regel sie braucht (zahlung-zum-beleg.ts in @haben/core): ungebuchte, offene
  * gebuchte und erledigte, deren Überweisung einem anderen Beleg derselben Rechnung zugutekommt, dazu jede Überweisung aus OpenBuch.
+ * Nennt eine Abbuchung einen schon bezahlten, kommt auch er dazu: Das Geld ging ein zweites Mal ab.
  */
 
 export interface GeladenerBeleg extends BelegZurZahlung {
@@ -32,6 +33,9 @@ interface Ueberweisung {
   /** Ihre Abbuchung ist dem Beleg zugeordnet und steckt schon in dessen offenem Betrag */
   verrechnet: boolean;
 }
+
+/** So lange nach der Fälligkeit, ohne eine nach dem Belegdatum, sprechen Name und Betrag allein noch für einen Beleg */
+const FRIST_TAGE = 30;
 
 const d = schema.documents;
 // Als Text: In der Spaltenliste schreibt drizzle nur "id", das träfe in den Unterabfragen deren eigene Spalte
@@ -55,6 +59,7 @@ function zeilen(bedingung: SQL, q: Db | Tx) {
   return q
     .select({
       ...{ id: d.id, nummer: d.invoiceNumber, name: vorabEmpfaenger, datum: d.documentDate, hochgeladen: d.uploadedAt, betrag: vorabBetrag },
+      ...{ faellig: d.dueDate, bezahltAm: d.paidAt, zahlweg: d.payment },
       gebucht: sql<boolean>`${d.status} = 'gebucht'`,
       erledigt: ERLEDIGT,
       zweck: vorbereitet("zweck"),
@@ -128,15 +133,45 @@ function betraege(offen: Cents, ganz: boolean, teilbetrag: Cents | null, payee: 
   return [...new Set([offen, ...(teilbetrag !== null && teilbetrag > 0 && teilbetrag < offen ? [teilbetrag] : []), ...mitSkonto])].filter((b) => b > 0);
 }
 
+/**
+ * Gläubiger-IDs, mit denen der Lieferant dieser Belege schon eingezogen hat. Zog dieselbe auch für andere ein, gehört sie einem
+ * Zahlungsdienst und sagt nichts darüber, wer das Geld bekam.
+ */
+async function glaeubigerJeBeleg(ids: readonly string[], q: Db | Tx): Promise<Map<string, string[]>> {
+  const rows = await q.execute<{ beleg: string; ids: string[] }>(sql`
+    with einzug as (
+      select distinct g.glaeubiger_id as kennung, haben_openbuch_kontakt(d.id, d.supplier_contact_id) as kontakt, lower(btrim(d.supplier_name)) as name
+        from openbuch_umsatz_glaeubiger g join allocations z on z.transaction_id = g.transaction_id join documents d on d.id = z.document_id
+       where ${ZUORDNUNG_GILT} and g.glaeubiger_id in (select o.glaeubiger_id from openbuch_umsatz_glaeubiger o
+         where not exists (select 1 from allocations y where y.transaction_id = o.transaction_id and y.document_id is not null)))
+    select b.id as beleg, array_agg(distinct e.kennung) as ids
+      from jsonb_to_recordset(${JSON.stringify(ids.map((id) => ({ id })))}::text::jsonb) as g(id uuid) join documents b using (id)
+      join einzug e on e.kontakt = haben_openbuch_kontakt(b.id, b.supplier_contact_id) or (e.name <> '' and e.name = lower(btrim(b.supplier_name)))
+     where not exists (select 1 from einzug x where x.kennung = e.kennung and x.kontakt is distinct from e.kontakt and x.name <> e.name)
+     group by b.id`);
+  return new Map(rows.map((r) => [r.beleg, r.ids]));
+}
+
+/** Womit diese Belege bezahlt sind, im Bankabgleich, in der Kasse oder anders */
+async function zahlungenZu(ids: readonly string[], q: Db | Tx): Promise<Map<string, { tag: string; betrag: Cents }[]>> {
+  const rows = await q.execute<{ beleg: string; tag: string; betrag: string }>(sql`
+    select z.document_id as beleg, x.booking_date as tag, -z.amount as betrag from allocations z join bank_transactions x on x.id = z.transaction_id
+     where z.document_id in ${[...ids]} and z.amount < 0 and ${ZUORDNUNG_GILT} order by x.booking_date`);
+  const jeBeleg = new Map<string, { tag: string; betrag: Cents }[]>();
+  for (const r of rows) jeBeleg.set(r.beleg, [...(jeBeleg.get(r.beleg) ?? []), { tag: r.tag, betrag: Number(r.betrag) }]);
+  return jeBeleg;
+}
+
 /** `auchBezahlte`: jeder mit seinem ganzen Betrag, gleich was davon bezahlt ist */
 async function geladen(rows: Awaited<ReturnType<typeof zeilen>>, ohne: string | undefined, q: Db | Tx, auchBezahlte = false): Promise<GeladenerBeleg[]> {
   const ids = rows.map((r) => r.id);
   if (ids.length === 0) return [];
-  const [payees, entscheidungen, vertrag, bezahlt, ueberweisungen] = [
+  const [payees, entscheidungen, vertrag, bezahlt, glaeubiger, ueberweisungen] = [
     await documentPayees(ids, q),
     await ibanDecisions(ids, q),
     await mitVertragsnummer(ids, q),
     await paidByTarget("document_id", ids, q),
+    await glaeubigerJeBeleg(ids, q),
     await mitZuordnungen(await ueberweisungenZu(ids, ohne, q), q),
   ];
   return rows.flatMap((r) => {
@@ -153,7 +188,9 @@ async function geladen(rows: Awaited<ReturnType<typeof zeilen>>, ohne: string | 
         ...{ id: r.id, name: r.name, nummer: r.nummer.trim(), gebucht: r.gebucht, erledigt: r.erledigt, datum: r.datum },
         nummern: nummer && !vertrag.has(r.id) ? [nummer] : [],
         ibans: [...new Set(ibans.flatMap((iban) => compactIban(iban ?? "") || []))],
+        glaeubiger: glaeubiger.get(r.id) ?? [],
         ab: r.datum ?? addDays(today(r.hochgeladen), -90),
+        bis: addDays(r.faellig ?? addDays(r.datum ?? today(r.hochgeladen), FRIST_TAGE), FRIST_TAGE),
         betraege: auchBezahlte ? [r.betrag] : betraege(offen - unterwegs, unterwegs === 0 && offen === r.betrag, r.teilbetrag, payee),
         ueberweisungen: eigene,
       },
@@ -178,6 +215,33 @@ export async function gebuchteDaneben(belege: readonly GeladenerBeleg[], q: Db |
     ohne,
     q,
   );
+}
+
+/**
+ * Bezahlte gebuchte Belege, die eine dieser Abbuchungen noch einmal bezahlen könnte: derselbe Betrag wie der Beleg oder eine Zahlung
+ * dazu, höchstens ein Jahr später. Steht die Nummer auch auf dem Beleg eines anderen Monats, ist es die eines Vertrags.
+ */
+export async function bezahlteBelegeZu(abgaenge: readonly string[], q: Db | Tx): Promise<{ belege: GeladenerBeleg[]; abgaenge: string[] }> {
+  const paare = await q.execute<{ abgang: string; beleg: string }>(sql`
+    with t as (select id, amount, booking_date from bank_transactions where id in ${[...abgaenge]} and amount < 0),
+    paar as (
+      select t.id as abgang, d.id as beleg, t.booking_date from t join documents d on d.gross = -t.amount
+      union
+      select t.id, z.document_id, t.booking_date from t join allocations z on z.amount = t.amount and z.document_id is not null and ${ZUORDNUNG_GILT})
+    select p.abgang, p.beleg from paar p join documents d on d.id = p.beleg
+     where d.status = 'gebucht' and d.currency = 'EUR' and d.invoice_number <> '' and d.document_date between p.booking_date - 365 and p.booking_date + 90
+       and not exists (select 1 from document_cancellations c where c.document_id = d.id)`);
+  if (paare.length === 0) return { belege: [], abgaenge: [] };
+  const ids = [...new Set(paare.map((p) => p.beleg))];
+  const [rows, zahlungen, vertrag] = [await zeilen(inArray(d.id, ids), q), await zahlungenZu(ids, q), await mitVertragsnummer(ids, q, { auchSpaeter: true })];
+  const offen = await paidByTarget("document_id", ids, q);
+  const bezahlte = rows.filter((r) => !vertrag.has(r.id) && (r.zahlweg !== "bank" || r.betrag + (offen.get(r.id) ?? 0) <= 0));
+  const belege = (await geladen(bezahlte, undefined, q, true)).map((b) => {
+    const r = bezahlte.find((x) => x.id === b.id)!;
+    const teile = zahlungen.get(b.id) ?? [];
+    return { ...b, betraege: [], bezahlt: [...teile, { tag: teile.at(-1)?.tag ?? r.bezahltAm ?? b.ab, betrag: r.betrag }] };
+  });
+  return { belege, abgaenge: [...new Set(paare.filter((p) => belege.some((b) => b.id === p.beleg)).map((p) => p.abgang))] };
 }
 
 /** Ist dieselbe Rechnung schon als anderer Beleg gebucht, etwa aus der E-Mail neben dem Foto? */

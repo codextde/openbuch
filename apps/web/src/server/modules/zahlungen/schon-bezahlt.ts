@@ -20,8 +20,8 @@ import type { Belegangaben, Zahlungszeile } from "./zeile.ts";
 export interface Spur {
   text: string;
   fragen: boolean;
-  /** Schlüssel der Zahlung, die gleich aussieht: Wer bestätigt, bestätigt dieses Paar (verschieden.ts) */
-  paar?: string;
+  /** Schlüssel der Zahlung, die gleich aussieht, und ob sie schon hinausgegangen oder bezahlt ist (verschieden.ts) */
+  paar?: { mit: string; bezahlt: boolean };
   /** Umsatz, der als Kategorie gebucht ist und stattdessen zu diesem Beleg umziehen kann */
   umhaengen?: string;
 }
@@ -58,7 +58,10 @@ async function gleiche(zeilen: readonly Gesucht[], heute: string, ohne: string |
   const [posten, vermerkte, verschieden] = await Promise.all([
     ueberweisungPosten(sql`u.iban in ${ibans} and greatest(u.ausfuehrung, (t.created_at at time zone 'Europe/Berlin')::date) >= ${seit} and ${nichtAus(ohne)}`),
     vermerkteFreie(ibans, seit),
-    bestaetigtVerschieden(zeilen.map((z) => z.key)),
+    bestaetigtVerschieden(
+      zeilen.map((z) => z.key),
+      ohne,
+    ),
   ]);
   const erzeugt = [
     ...posten.filter((p) => !ohneZahlung(p) && (!p.lohn || sichtDerAnfrage()("lohn"))).map((p) => ({ ...p, key: postenSchluessel(p) })),
@@ -73,8 +76,12 @@ async function gleiche(zeilen: readonly Gesucht[], heute: string, ohne: string |
       const davor = infrage(erzeugt);
       const frueher = davor.filter((p) => gleicherZweck(z, p));
       const spuren: Spur[] = [
-        ...doppelt.map((x) => ({ text: "Steht zweimal in dieser Liste: gleiche IBAN, gleicher Betrag, gleicher Zweck", fragen: true, paar: x.key })),
-        ...frueher.map((p) => ({ text: fruehere(p), fragen: true, paar: p.key })),
+        ...doppelt.map((x) => ({
+          text: "Steht zweimal in dieser Liste: gleiche IBAN, gleicher Betrag, gleicher Zweck",
+          fragen: true,
+          paar: { mit: x.key, bezahlt: false },
+        })),
+        ...frueher.map((p) => ({ text: fruehere(p), fragen: true, paar: { mit: p.key, bezahlt: true } })),
         // Mit anderem Zweck nur ein Hinweis
         ...(frueher.length === 0 ? davor.slice(0, 1).map((p) => ({ text: fruehere(p), fragen: false })) : []),
       ];
@@ -126,7 +133,7 @@ async function abbuchungen(zeilen: readonly Gesucht[]): Promise<Map<string, Spur
   );
 }
 
-const abgegangen = (tag: string, betrag: Cents) => `Am ${datumText(tag)} sind schon ${formatEuro(betrag)} an diese IBAN abgegangen`;
+const abgegangen = (tag: string, betrag: Cents, an = "diese IBAN") => `Am ${datumText(tag)} sind schon ${formatEuro(betrag)} an ${an} abgegangen`;
 
 /** Abbuchungen, die zu diesen Belegen gehören oder gehören können, nach derselben Regel wie im Bankabgleich */
 async function zuBelegen(zeilen: readonly Gesucht[], ohne: string | undefined): Promise<Map<string, Spur[]>> {
@@ -144,7 +151,7 @@ async function zuBelegen(zeilen: readonly Gesucht[], ohne: string | undefined): 
         .filter((a) => a.gebuchtAls !== null || !a.eigeneUeberweisung)
         .map((a) =>
           a.gebuchtAls === null
-            ? { text: abgegangen(a.tag, a.betrag), fragen: true }
+            ? { text: abgegangen(a.tag, a.betrag, a.iban !== null && a.iban !== z.iban ? `${a.name} mit einer anderen IBAN` : undefined), fragen: true }
             : { text: `Am ${datumText(a.tag)} schon bezahlt und als ${a.gebuchtAls} gebucht`, fragen: true, umhaengen: a.transactionId },
         ),
     ]),

@@ -5,6 +5,7 @@ import { listSepaTransfers } from "../modules/bank/index.ts";
 import { listContactChoices } from "../modules/stammdaten/index.ts";
 import {
   alsUeberwiesenVermerken,
+  alsVerschiedenMerken,
   ausfuehrungVermerken,
   auswahlSchema,
   belegzahlungSchema,
@@ -32,6 +33,7 @@ import {
   umbuchungSchema,
   umbuchungSpeichern,
   vermerkSchema,
+  verschiedenSchema,
   vorbereiteteLoeschen,
   vorbereiteteZahlungen,
   vorlageLoeschen,
@@ -89,6 +91,15 @@ export const vermerkeUeberwiesenFn = createServerFn({ method: "POST" })
   .validator(erledigtSchema)
   .handler(async ({ data, context }) => {
     await alsUeberwiesenVermerken(context.user.id, data);
+    return { ok: true };
+  });
+
+/** Zwei Zahlungen sehen gleich aus und sind es nicht */
+export const zahlungenVerschiedenFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(verschiedenSchema)
+  .handler(async ({ data, context }) => {
+    await alsVerschiedenMerken(context.user.id, data);
     return { ok: true };
   });
 

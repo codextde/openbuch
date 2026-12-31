@@ -3,7 +3,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import type { Zuordnung } from "../../routes/_app/-bank-zuordnung-zustand.ts";
-import { beantworteZahlungFn } from "../../server/functions/bank-abgleich.ts";
+import { formatDate } from "../../lib/format.ts";
+import { alsRueckforderungFn, beantworteZahlungFn } from "../../server/functions/bank-abgleich.ts";
 import type { BelegDerZahlung } from "../../server/modules/bank/index.ts";
 
 type Zahlung = NonNullable<Zuordnung["detail"]["zahlungFuer"]>;
@@ -82,8 +83,8 @@ function Fragt({ z, zahlung }: { z: Zuordnung; zahlung: Zahlung }) {
         </p>
         <p className="small muted" style={{ margin: 0 }}>
           {gebucht
-            ? "Empfänger und Betrag passen. Bei „Ja“ ordnet OpenBuch die Zahlung gleich zu."
-            : `Empfänger und Betrag passen, ${belege.length === 1 ? "der Beleg ist noch nicht gebucht" : "gebucht sind noch nicht alle"}. Bei „Ja“ bleibt die Zahlung dafür liegen, bis du gebucht hast.`}{" "}
+            ? "Betrag und Empfänger oder Rechnungsnummer passen. Bei „Ja“ ordnet OpenBuch die Zahlung gleich zu."
+            : `Betrag und Empfänger oder Rechnungsnummer passen, ${belege.length === 1 ? "der Beleg ist noch nicht gebucht" : "gebucht sind noch nicht alle"}. Bei „Ja“ bleibt die Zahlung dafür liegen, bis du gebucht hast.`}{" "}
           Bei „Nein“ buchst du sie wie jede andere, und OpenBuch fragt nicht noch einmal.
         </p>
       </div>
@@ -104,8 +105,8 @@ function Fragt({ z, zahlung }: { z: Zuordnung; zahlung: Zahlung }) {
         onClose={() => z.setFrage(null)}
       >
         <p>
-          Empfänger und Betrag passen. Buchst du die Abbuchung als eigene Ausgabe und den Beleg auch, steht die Ausgabe zweimal in deiner Buchhaltung. Mit „Ja“
-          wird jetzt nichts gebucht, die Zahlung bleibt für den Beleg liegen.
+          Betrag und Empfänger oder Rechnungsnummer passen. Buchst du die Abbuchung als eigene Ausgabe und den Beleg auch, steht die Ausgabe zweimal in deiner
+          Buchhaltung. Mit „Ja“ wird jetzt nichts gebucht, die Zahlung bleibt für den Beleg liegen.
         </p>
       </ConfirmDialog>
     </>
@@ -122,9 +123,43 @@ function useAntwort(z: Zuordnung, { belege }: Zahlung) {
     }, danach?.completes ?? false);
 }
 
-/** Was diese Abbuchung bezahlt, solange der Beleg dazu nicht gebucht ist; sonst nichts */
+/** Die Rechnung ist schon bezahlt: Das zweite Geld ist keine Ausgabe, sondern vom Lieferanten zurückzuholen */
+function Doppelt({ z, zahlung }: { z: Zuordnung; zahlung: Zahlung }) {
+  const antworten = useAntwort(z, zahlung);
+  const alsForderung = useServerFn(alsRueckforderungFn);
+  return (
+    <>
+      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+        <div className="section-label">Diese Rechnung ist schon bezahlt am {formatDate(zahlung.bezahltAm!)}, zurückfordern?</div>
+        <p style={{ margin: 0, overflowWrap: "anywhere" }}>
+          <BelegLinks belege={zahlung.belege} />
+        </p>
+        <p className="small muted" style={{ margin: 0 }}>
+          Die Abbuchung nennt dieselbe Nummer und denselben Betrag. Als Forderung bleibt sie unter „Sonstige Posten“ offen, bis das Geld zurückkommt, und
+          mindert deinen Gewinn nicht. Gehört sie zu etwas anderem, ordnest du sie selbst zu.
+        </p>
+      </div>
+      <div className="actions">
+        <button
+          type="button"
+          className="btn btn-primary"
+          disabled={z.busy}
+          onClick={() => void z.runAndAdvance(() => alsForderung({ data: { transactionId: z.tx.id } }), true)}
+        >
+          Als Forderung behalten
+        </button>
+        <button type="button" className="btn" disabled={z.busy} onClick={() => antworten(false)}>
+          Anders zuordnen
+        </button>
+      </div>
+    </>
+  );
+}
+
+/** Was diese Abbuchung bezahlt, solange der Beleg dazu nicht gebucht ist, oder welchen bezahlten sie noch einmal bezahlt; sonst nichts */
 export function ZahlungFuer({ z }: { z: Zuordnung }) {
   const { zahlungFuer } = z.detail;
   if (!zahlungFuer) return null;
+  if (zahlungFuer.stand === "doppelt") return <Doppelt z={z} zahlung={zahlungFuer} />;
   return zahlungFuer.stand === "wartet" ? <Wartet z={z} zahlung={zahlungFuer} /> : <Fragt z={z} zahlung={zahlungFuer} />;
 }

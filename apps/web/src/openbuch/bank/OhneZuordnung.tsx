@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { PrivatUmsatz } from "../../components/BankPrivat.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import type { useAusblenden } from "../../routes/_app/-bank-ausblenden.tsx";
@@ -9,21 +9,22 @@ import { ZahlungFuer } from "./ZahlungFuer.tsx";
 
 /**
  * Der Umsatz ohne „Zuordnen“, „Direkt buchen“ und „Aufteilen“: Auf einem privaten Konto gekennzeichnet (#1088), wären sie eine zweite
- * Aussage zum selben Vorgang und gelten erst nach dem Aufheben; oder er bezahlt einen Beleg, der noch nicht gebucht ist
+ * Aussage zum selben Vorgang und gelten erst nach dem Aufheben; oder er bezahlt einen Beleg, der noch nicht gebucht oder schon bezahlt ist
  */
 export function OhneZuordnung({
   z,
   konto,
   laedt,
   dublette,
-  ausblenden,
+  weitere,
   naechster,
 }: {
   z: Zuordnung;
   konto: string | undefined;
   laedt: boolean;
   dublette: ReactNode;
-  ausblenden: ReturnType<typeof useAusblenden>;
+  /** Was hier außerdem geht: ausblenden, nachweisen oder reklamieren */
+  weitere: readonly Pick<ReturnType<typeof useAusblenden>, "punkte" | "bereich">[];
   naechster: (() => void) | null;
 }) {
   const { detail, tx, busy, notice, run, aufrufe } = z;
@@ -36,8 +37,10 @@ export function OhneZuordnung({
         ) : (
           <>
             <ZahlungFuer key={tx.id} z={z} />
-            <HauptAktion punkte={ausblenden.punkte} />
-            {ausblenden.bereich}
+            <HauptAktion punkte={weitere.flatMap((w) => w.punkte)} />
+            {weitere.map((w, i) => (
+              <Fragment key={i}>{w.bereich}</Fragment>
+            ))}
             <NoticeBanner notice={notice} />
           </>
         )}

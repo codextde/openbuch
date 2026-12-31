@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { testDatabaseUrl } from "../../test-db.ts";
 import { today } from "../../today.ts";
 import { mitKontierung } from "../belege/test-kontierung.ts";
-import { ACTOR, ANNA, type Auftragsumgebung, auftragsumgebung, BERTA } from "./test-auftraege.ts";
+import { ACTOR, ANNA, type Auftragsumgebung, auftragsumgebung, BERTA, GIRO } from "./test-auftraege.ts";
 
 /** Ein Auftrag an die Bank über einen Beleg, der noch nicht gebucht ist: was die zweite Person sieht. Alle Daten sind erfunden. */
 describe.skipIf(!testDatabaseUrl)("Auftrag zu einem ungebuchten Beleg (Postgres)", { timeout: 180_000 }, () => {
@@ -52,12 +52,48 @@ describe.skipIf(!testDatabaseUrl)("Auftrag zu einem ungebuchten Beleg (Postgres)
     expect(await u.sql`select amount from sepa_transfer_items where amount = 5100`).toEqual([{ amount: 5_100 }, { amount: 5_100 }]);
   });
 
-  it("nacheinander angelegt: Nach der ersten Bestätigung fragt der zweite nicht mehr, und der erste geht noch hinaus", async () => {
+  it("nacheinander angelegt: Der zweite fragt für sich, und bestätigt gehen beide hinaus", async () => {
     const [eins, zwei] = await zweiFotos(6_200);
     const [erster] = await u.z.auftraegeAnlegen(ACTOR, await u.eingabe([eins], { trotzdem: true }));
-    const [zweiter] = await u.z.auftraegeAnlegen(ACTOR, await u.eingabe([zwei]));
+    await expect(u.z.auftraegeAnlegen(ACTOR, await u.eingabe([zwei]))).rejects.toThrow("eine Überweisung hinausging");
+    const [zweiter] = await u.z.auftraegeAnlegen(ACTOR, await u.eingabe([zwei], { trotzdem: true }));
     await geht(erster!);
     await geht(zweiter!);
+  });
+
+  it("Runde 3, 1: Die zweite Person verwirft einen als doppelt, danach fragt er wieder; der andere geht hinaus", async () => {
+    const beide = await zweiFotos(6_300);
+    const [erster, zweiter] = await u.z.auftraegeAnlegen(ACTOR, await u.eingabe(beide, { terminJeZahlung: true, trotzdem: true }));
+    await u.z.auftragAbbrechen(ACTOR, { id: zweiter! });
+    const offen = (await u.z.vorbereiteteZahlungen()).filter((x) => beide.includes(x.key));
+    expect(offen).toMatchObject([{ rueckfragen: [expect.stringContaining("eine Überweisung hinausging")] }]);
+    await expect(u.z.auftraegeAnlegen(ACTOR, await u.eingabe([offen[0]!.key]))).rejects.toThrow("eine Überweisung hinausging");
+    await geht(erster!);
+  });
+
+  it("Runde 3, 1: Beide verworfen, und jeder fragt wieder nach dem anderen", async () => {
+    const beide = await zweiFotos(6_400);
+    for (const id of await u.z.auftraegeAnlegen(ACTOR, await u.eingabe(beide, { terminJeZahlung: true, trotzdem: true })))
+      await u.z.auftragAbbrechen(ACTOR, { id });
+    const offen = (await u.z.vorbereiteteZahlungen()).filter((x) => beide.includes(x.key));
+    expect(offen.map((x) => x.rueckfragen)).toEqual(offen.map(() => [expect.stringContaining("der auch in dieser Liste steht")]));
+    expect(offen).toHaveLength(2);
+  });
+
+  it("wird der andere bezahlt, bevor der bestätigte Auftrag hinausgeht, bleibt der stehen", async () => {
+    const [eins, zwei] = await zweiFotos(6_500);
+    const [auftrag] = await u.z.auftraegeAnlegen(ACTOR, await u.eingabe([eins], { trotzdem: true }));
+    const id = zwei.slice("beleg:".length);
+    await documents.updateDocument(ACTOR, id, werte(6_500, "Café Lohse"));
+    await documents.bookDocument(ACTOR, id);
+    await u.sql`with b as (insert into bank_imports (bank_account_id, filename, format, sha256, added, skipped)
+        select id, 'a.csv', 'csv', 'zweites', 1, 0 from bank_accounts where iban = ${GIRO} returning id, bank_account_id)
+      insert into bank_transactions (bank_account_id, import_id, booking_date, amount, counterparty_name, counterparty_iban, purpose, dedup_hash)
+        select bank_account_id, id, ${today()}, -6500, 'Café Lohse', ${ANNA}, 'Bewirtung', 'zweites' from b`;
+    const [umsatz] = await u.sql<{ id: string }[]>`select id from bank_transactions where dedup_hash = 'zweites'`;
+    const { allocate } = await import("../bank/index.ts");
+    await allocate(ACTOR, { kind: "document", transactionId: umsatz!.id, documentId: id, amount: -6_500 });
+    expect(await senden(auftrag!)).toContain("eine Zahlung da ist");
   });
 
   const werte = (betrag: number, supplierName: string) =>

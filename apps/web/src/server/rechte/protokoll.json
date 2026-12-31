@@ -340,6 +340,7 @@
   "openbuch_vorschlag_abgelehnt": "exporte",
   "openbuch_bank_automatik_angebote": "exporte",
   "openbuch_umsatz_beleg": "exporte",
+  "openbuch_umsatz_glaeubiger": "exporte",
   "openbuch_zahlung_erledigt": "lohn",
   "openbuch_zahlung_verschieden": "lohn",
   "openbuch_zahlungsauftraege": "lohn",

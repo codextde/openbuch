@@ -305,7 +305,7 @@ export async function mitWarnungen(zeilen: Zahlungszeile[], now: Date, ohne?: st
     return {
       ...z,
       beleg: z.beleg && { ...z.beleg, umhaengen },
-      paare: bezahlt.flatMap((x) => x.paar ?? []),
+      paare: bezahlt.flatMap((x) => (x.paar ? [{ ...x.paar, frage: x.text }] : [])),
       problem: grund === undefined ? z.problem : sperrText(grund),
       // Lässt sich die Zahlung hierher umhängen, steht das schon da
       hinweise: [...einmal(spur).map((text) => ({ text, ernst: true })), ...z.hinweise.filter((h) => !umhaengen || !h.text.includes(ANDERS_ZUGEORDNET))],

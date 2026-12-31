@@ -76,7 +76,9 @@ async function paare(belege: readonly Gesucht[]): Promise<Paar[]> {
       select paar.*,
              haben_openbuch_kontakt(id, supplier_contact_id) = haben_openbuch_kontakt(neu, neuer_kontakt) or (name <> '' and name = neuer_name) as gleicher_name,
              exists (select 1 from sepa_transfer_items i where i.document_id = paar.id and i.creditor_iban = paar.iban)
-               or exists (select 1 from ziel z where z.id = paar.id and z.iban = paar.iban) as gleiche_iban
+               or exists (select 1 from ziel z where z.id = paar.id and z.iban = paar.iban)
+               or exists (select 1 from allocations a join bank_transactions b on b.id = a.transaction_id where a.document_id = paar.id
+                 and replace(coalesce(b.counterparty_iban, ''), ' ', '') = paar.iban) as gleiche_iban
         from paar)
     select p.key, p.neu, p.neue_nummer, p.id, p.invoice_number as nummer, p.supplier_name as name, p.gross as brutto, p.gebucht, p.storniert, p.payment <> 'bank' and not p.storniert as anders,
            p.abbuchung, coalesce(p.gleicher_tag, false) as gleicher_tag, p.nahe, z.tag, z.betrag
@@ -100,7 +102,10 @@ export async function gleicheBelege(zeilen: readonly Gesucht[], now: Date, ohne:
   if (belege.length === 0) return new Map();
   const infrage = await paare(belege);
   if (infrage.length === 0) return new Map();
-  const verschieden = await bestaetigtVerschieden(belege.map((z) => z.key));
+  const verschieden = await bestaetigtVerschieden(
+    belege.map((z) => z.key),
+    ohne,
+  );
   const vertrag = await mitVertragsnummer([...new Set(infrage.flatMap((p) => [p.neu, p.id]))], db);
   const gefunden = infrage
     .filter((p) => !verschieden(p.key, `beleg:${p.id}`))
@@ -141,7 +146,7 @@ export async function gleicheBelege(zeilen: readonly Gesucht[], now: Date, ohne:
       if (grund === null) return [];
       const text = (p.storniert && genannt.get(grund)) || `Sieht aus wie der ${name}, ${grund}`;
       if (p.storniert) genannt.set(grund, text);
-      return [{ text, fragen: true, paar: `beleg:${p.id}` }];
+      return [{ text, fragen: true, paar: { mit: `beleg:${p.id}`, bezahlt: bezahlt !== null } }];
     });
     if (spur.length > 0) spuren.set(key, spur);
   }

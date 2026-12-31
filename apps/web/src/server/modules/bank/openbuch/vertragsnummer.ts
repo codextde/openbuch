@@ -5,9 +5,10 @@ const vergleichbar = (spalte: string) => sql.raw(`lower(regexp_replace(${spalte}
 
 /**
  * Belege, deren Nummer nicht die einer Rechnung ist: die Vertragsnummer aus der Vorlage, oder eine Nummer, die derselbe Lieferant
- * schon auf Belegen aus mehreren früheren Monaten hat. Für Zahlungen zählen sie als Belege ohne Nummer.
+ * schon auf Belegen aus mehreren früheren Monaten hat. Für Zahlungen zählen sie als Belege ohne Nummer. `auchSpaeter`: Es reicht ein
+ * Beleg aus einem anderen Monat, gleich ob davor oder danach.
  */
-export async function mitVertragsnummer(ids: readonly string[], q: Db | Tx): Promise<Set<string>> {
+export async function mitVertragsnummer(ids: readonly string[], q: Db | Tx, { auchSpaeter = false } = {}): Promise<Set<string>> {
   if (ids.length === 0) return new Set();
   const rows = await q.execute<{ id: string }>(sql`
     with gemeint as (select id from jsonb_to_recordset(${JSON.stringify(ids.map((id) => ({ id })))}::text::jsonb) as g(id uuid)),
@@ -18,7 +19,7 @@ export async function mitVertragsnummer(ids: readonly string[], q: Db | Tx): Pro
     select z.id from d z join gemeint using (id) join recurring_documents r on r.id = z.vorlage where ${vergleichbar("r.reference")} = z.nummer
     union
     select z.id from d z join gemeint using (id)
-      join d v on v.nummer = z.nummer and v.monat < z.monat and (v.kontakt = z.kontakt or (v.name <> '' and v.name = z.name))
-     where z.nummer <> '' group by z.id having count(distinct v.monat) >= 2`);
+      join d v on v.nummer = z.nummer and ${auchSpaeter ? sql`v.monat <> z.monat` : sql`v.monat < z.monat`} and (v.kontakt = z.kontakt or (v.name <> '' and v.name = z.name))
+     where z.nummer <> '' group by z.id having count(distinct v.monat) >= ${auchSpaeter ? 1 : 2}`);
   return new Set(rows.map((r) => r.id));
 }
