@@ -5,8 +5,8 @@ import { z } from "zod";
 import { land } from "../../../../lib/land.ts";
 import { KORREKTUR_STEUERFAELLE } from "../../../../openbuch/rechnungen/korrektur-steuerfaelle.ts";
 import { withActor } from "../../../db/actor.ts";
-import { schema, type Db, type Tx } from "../../../db/index.ts";
-import { stornoGrundFesthalten } from "../../buchhaltung/index.ts";
+import { db, schema, type Db, type Tx } from "../../../db/index.ts";
+import { stornoGrundFesthalten, stornoGruende } from "../../buchhaltung/index.ts";
 import { type Company, standardTexte } from "../../stammdaten/index.ts";
 import { rechnungsangaben } from "../belegangaben.ts";
 import { rechnungsangabenSchema } from "../belegangaben-schema.ts";
@@ -34,8 +34,10 @@ const FREIE_KORREKTUR = "_openbuch-korrektur";
 export const istFreieKorrektur = (r: Pick<Invoice, "kind" | "correctsId" | "externalSource">): boolean =>
   r.kind === "korrektur" && r.correctsId === null && r.externalSource === FREIE_KORREKTUR;
 
-/** Was die Rechnungsseite neben den Angaben zeigt */
-export const rechnungsmerkmale = async (invoice: Invoice) => ({
+/** Was die Rechnungsseite zusätzlich zeigt; `korrekturen`: Stornos und Korrekturen zur Rechnung */
+export const rechnungsmerkmale = async (invoice: Invoice, korrekturen: readonly { id: string }[]) => ({
+  extras: await rechnungsangaben(db, invoice.id),
+  stornoGruende: await stornoGruende([invoice.id, ...korrekturen.map(({ id }) => id)]),
   freieKorrektur: istFreieKorrektur(invoice),
   archiv: await archivangabe("rechnung", invoice.id),
 });

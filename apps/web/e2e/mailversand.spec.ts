@@ -83,7 +83,7 @@ test("Vorlage mit Anhang: Vorschau, dann geht er mit der Rechnung hinaus und lä
 
   await rechnungFestschreiben(page, { customer: `${KUNDE.name} · ${KUNDE.city}`, date: day(0), lines: [["Wartung", "1", "500,00"]], gross: "595,00" });
   rechnung = new URL(page.url()).pathname;
-  const mails = page.getByRole("region", { name: "Per E-Mail" });
+  const mails = page.getByRole("region", { name: "Versand" });
   await mails.getByRole("button", { name: "Rechnung senden" }).click();
   const formular = mails.getByRole("form");
   await expect(formular.getByLabel("An", { exact: true })).toHaveValue("buchhaltung@kunde.example");
@@ -188,5 +188,5 @@ test("Entzogenen Zugriff melden, neu verbinden und trennen", async () => {
   await expect(zugang().getByRole("status")).toHaveText("Verbindung getrennt.");
   expect(google.widerrufen).toHaveLength(1);
   await gehe(page, rechnung);
-  await expect(page.getByRole("region", { name: "Per E-Mail" })).toContainText("E-Mail");
+  await expect(page.getByRole("region", { name: "Versand" })).toContainText("Rechnung an buchhaltung@kunde.example");
 });

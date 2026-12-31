@@ -24,6 +24,7 @@ export function InvoiceEditorDialogs({ editor }: { editor: InvoiceEditorModel })
     deleteNow,
     earlierThanLast,
     empfaenger,
+    empfaengerFehlt,
     euKunde,
     finalizeNow,
     newArticle,
@@ -70,6 +71,7 @@ export function InvoiceEditorDialogs({ editor }: { editor: InvoiceEditorModel })
               numberDate={numberDate}
               ustId={ustIdPruefen}
               euKunde={euKunde}
+              empfaengerFehlt={empfaengerFehlt}
               onSperre={setUstIdSperrt}
             />
             <FreistellungVorFestschreiben editor={editor} />

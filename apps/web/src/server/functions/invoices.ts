@@ -1,6 +1,6 @@
 import { ownAccountsOverview } from "../modules/eigene-konten/index.ts";
 import { kostenstellenZurWahl } from "../modules/kostenstellen/index.ts";
-import { assistantName, kontenAbrufbar } from "../modules/mcp/index.ts";
+import { assistantName } from "../modules/mcp/index.ts";
 import { hoechstensRaten, istErtragEltern, previousMonthKey } from "@haben/core";
 import { notFound } from "@tanstack/react-router";
 import {
@@ -15,16 +15,18 @@ import {
   undeliveredMails,
   undeliveredMailsOf,
   mailsForInvoice,
+  manualDispatchesFor,
   ratenHindernis,
   ratenzahlungenZu,
   scheduledMailOf,
+  empfaengerFehlt,
 } from "../modules/rechnungen/index.ts";
 import { createServerFn } from "@tanstack/react-start";
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { bankkontoStand } from "../../lib/kontenkarten.ts";
-import { ausbuchbarerRest, invoicePaymentList, kassenstand, listAccounts, listWriteOffs, zahlungVonHandMoeglich } from "../modules/bank/index.ts";
-import { buchungenZu, stornoGrundSchema, stornoGruende } from "../modules/buchhaltung/index.ts";
+import { ausbuchbarerRest, invoicePaymentList, listAccounts, listWriteOffs, zahlungVonHandMoeglich } from "../modules/bank/index.ts";
+import { buchungenZu, stornoGrundSchema } from "../modules/buchhaltung/index.ts";
 import { offeneArbeit, openPositions, umsatzImMonat } from "../modules/auswertungen/index.ts";
 import { deliverSoon, deliveryForInvoice } from "../modules/ablage/index.ts";
 import { serviceEntriesOfInvoice } from "../modules/leistungen/index.ts";
@@ -48,7 +50,6 @@ import {
   invoiceSummary,
   lastFinalizedByCircle,
   listInvoices,
-  listQuotes,
   mitGemerktenQrCodes,
   newDraftDefaults,
   numbering,
@@ -57,7 +58,6 @@ import {
   abzugVeraltet,
   openAbschlaege,
   pruefeVertriebsentwurf,
-  rechnungsangaben,
   rechnungsliste,
   rechnungsmerkmale,
   invoiceSettlementReversalSchema,
@@ -71,6 +71,7 @@ import {
 import { db, schema } from "../db/index.ts";
 import { dunningHoldsFor, dunningsFor, invoiceEditorQuotes, invoiceWithVersion, quoteOfInvoice, schonGemahnt } from "../modules/rechnungen/index.ts";
 import { today } from "../today.ts";
+import { uebersichtZusatz } from "./uebersicht-zusatz.ts";
 import { detailId, draftVersionSchema, gezeigterAbzugSchema, textSucheSchema } from "./schemas.ts";
 
 /** Ohne PDF und XML, die gehen über die Download-Routen; das PDF liegt in der Spalte oder im Dokumentenspeicher (#2835) */
@@ -103,7 +104,7 @@ export const getInvoiceSummary = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async () => {
     const now = today();
-    const [accounts, open, summary, failedMails, undelivered, revenuePreviousMonth, angebote, kasse, abrufbar] = await Promise.all([
+    const [accounts, open, summary, failedMails, undelivered, revenuePreviousMonth, { angebote, ...zusatz }] = await Promise.all([
       listAccounts(),
       openPositions(now),
       invoiceSummary(now),
@@ -111,16 +112,12 @@ export const getInvoiceSummary = createServerFn({ method: "GET" })
       undeliveredMails(),
       // Umsatzerlöse des Vormonats aus dem Journal, auch aus Buchungen ohne Rechnung in Haben, etwa aus dem Datenimport
       umsatzImMonat(previousMonthKey(now)),
-      listQuotes(now),
-      kassenstand(),
-      kontenAbrufbar(),
+      uebersichtZusatz(now),
     ]);
     return {
       ...summary,
       arbeit: offeneArbeit(open, angebote, summary.drafts),
-      kasse,
-      /** Ob mindestens ein Konto eine Verbindung zur Bank hat */
-      abrufbar,
+      ...zusatz,
       failedMails,
       undelivered,
       revenuePreviousMonth,
@@ -210,6 +207,8 @@ export const getInvoiceDetail = createServerFn({ method: "GET" })
     const { found: result, attachments, version } = await invoiceWithVersion(data);
     if (!result || !siehtRechnung(context.user.role, result.invoice.status)) throw notFound();
     const issues = result.invoice.status === "draft" && siehtPruefhinweise(context.user.role, result.invoice) ? await finalizeIssues(data) : [];
+    // Vor dem Festschreiben bzw. Stornieren: Nennt der Beleg statt des Empfängers den Sammelkontakt (#4486)?
+    const ohneEmpfaenger = context.user.role === "inhaber" && (await empfaengerFehlt(result.invoice));
     // Hinweis statt Sperre (#694): Der Leistungsmonat kann in einer schon übermittelten Voranmeldung liegen.
     const leistungsmonat = await leistungsmonatHinweisFuer(result.invoice);
     // Mahnungen und ob die Rechnung gerade überfällig ist (offen und Fälligkeit vorbei)
@@ -221,10 +220,10 @@ export const getInvoiceDetail = createServerFn({ method: "GET" })
       version,
       invoice: withoutFiles(result.invoice),
       ...(await replacementReferences(result)),
-      extras: await rechnungsangaben(db, data),
-      ...(await rechnungsmerkmale(result.invoice)),
+      ...(await rechnungsmerkmale(result.invoice, result.correctedBy)),
       assistant: await assistantName(result.invoice),
       issues,
+      empfaengerFehlt: ohneEmpfaenger,
       abzugVeraltet: await abzugVeraltet(result.invoice, result.lines),
       ...(context.user.role === "inhaber" ? await correctionDetails(result.invoice) : { correctionBasis: null, correctionRemainder: null }),
       leistungsmonat,
@@ -238,6 +237,7 @@ export const getInvoiceDetail = createServerFn({ method: "GET" })
           ? await listDeliveryNotes({ invoiceId: data })
           : [],
       mails: await mailsForInvoice(data, { ansehen: context.user.role !== "steuerberatung" }),
+      manualDispatch: (await manualDispatchesFor([data])).get(data) ?? null,
       scheduledMail: result.invoice.status === "final" ? await scheduledMailOf({ kind: "rechnung", id: data }) : null,
       undelivered: result.invoice.status === "final" ? await undeliveredMailsOf({ kind: "rechnung", id: data }) : [],
       /** Weitergabe an das Dokumentenarchiv (Einstellungen › Export) */
@@ -265,7 +265,6 @@ export const getInvoiceDetail = createServerFn({ method: "GET" })
       /** Vereinbarungen über Raten (#4065), die neueste zuerst; der Stand der Raten steht in statusFacts.raten */
       ratenzahlungen: result.invoice.kind === "rechnung" ? await ratenzahlungenZu(data) : [],
       ratenMoeglich: result.invoice.kind === "rechnung" && hoechstensRaten(listed?.open ?? 0) > 1 && !listed?.raten && ratenHindernis(result.invoice) === null,
-      stornoGruende: await stornoGruende([data, ...result.correctedBy.map(({ id }) => id)]),
       writeOffs: result.invoice.status === "final" ? await listWriteOffs({ invoiceId: data }) : [],
       /** Höchstens ausbuchbar: offen, gemindert um offene Korrekturen (#2136), wie es das Ausbuchen auf dem Server prüft */
       ausbuchbar: (listed?.open ?? 0) > 0 ? (await ausbuchbarerRest(data)).rest : 0,

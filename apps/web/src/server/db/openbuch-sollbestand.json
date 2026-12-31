@@ -127,13 +127,6 @@
         "function": "public.haben_openbuch_webhook_lieferstorno()"
       },
       {
-        "table": "public.delivery_note_cancellations",
-        "name": "delivery_note_cancellations_openbuch_storniert",
-        "enabled": "O",
-        "definition": "CREATE TRIGGER delivery_note_cancellations_openbuch_storniert AFTER INSERT ON public.delivery_note_cancellations FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_webhook_vormerken('lieferschein.storniert', 'delivery_note_id')",
-        "function": "public.haben_openbuch_webhook_vormerken()"
-      },
-      {
         "table": "public.delivery_note_drafts",
         "name": "delivery_note_drafts_openbuch_angelegt",
         "enabled": "O",
@@ -160,13 +153,6 @@
         "enabled": "O",
         "definition": "CREATE TRIGGER delivery_notes_openbuch_entwurf AFTER INSERT ON public.delivery_notes FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_webhook_verwerfen('lieferschein.angelegt', 'lieferschein.geaendert', 'lieferschein.geloescht')",
         "function": "public.haben_openbuch_webhook_verwerfen()"
-      },
-      {
-        "table": "public.delivery_notes",
-        "name": "delivery_notes_openbuch_festgeschrieben",
-        "enabled": "O",
-        "definition": "CREATE TRIGGER delivery_notes_openbuch_festgeschrieben AFTER INSERT ON public.delivery_notes FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_webhook_vormerken('lieferschein.festgeschrieben')",
-        "function": "public.haben_openbuch_webhook_vormerken()"
       },
       {
         "table": "public.delivery_notes",
@@ -3142,13 +3128,6 @@
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_zweitadressen_truncate BEFORE TRUNCATE ON public.openbuch_zweitadressen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
         "function": "public.haben_reject_truncate()"
-      },
-      {
-        "table": "public.order_confirmations",
-        "name": "order_confirmations_openbuch_festgeschrieben",
-        "enabled": "O",
-        "definition": "CREATE TRIGGER order_confirmations_openbuch_festgeschrieben AFTER INSERT ON public.order_confirmations FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_webhook_vormerken('auftragsbestaetigung.festgeschrieben')",
-        "function": "public.haben_openbuch_webhook_vormerken()"
       },
       {
         "table": "public.passkey",

@@ -14,13 +14,14 @@ export async function layoutFuer(p: Page, art: string) {
   return karte(p).getByLabel(`Layout für ${art}`);
 }
 /**
- * Meldung nach dem Speichern; die Muster, die noch gesetzt werden, sind auch Statusbereiche. Als Muster mit großem G, sonst
- * passt schon „Geprüft und gespeichert“ vom Hochladen
+ * Meldung nach dem Speichern; die Muster, die noch gesetzt werden, sind auch Statusbereiche.
+ * Großes „G“ am Anfang, weil Playwright bei Zeichenketten Groß-/Kleinschreibung ignoriert und sonst
+ * das frühere „Geprüft und gespeichert“ aus dem Hochladen-Formular trifft (#1472).
  */
 export const gespeichert = (p: Page) =>
   karte(p)
     .getByRole("status")
-    .filter({ hasText: /Gespeichert/ })
+    .filter({ hasText: /^Gespeichert/ })
     .first();
 /** Die Kachel eines Layouts im Muster, am Namen erkannt */
 export const kachel = (p: Page, name: string) => karte(p).locator(".layout-kachel").filter({ hasText: name });

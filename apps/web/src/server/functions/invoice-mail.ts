@@ -8,6 +8,8 @@ import {
   dunningMailDraft,
   invoiceMailDraft,
   invoiceMailSchema,
+  manualDispatchSchema,
+  markDispatched,
   offeneRechnungenMailDraft,
   outgoingMailSchema,
   planMail,
@@ -24,10 +26,13 @@ import {
   sendRatenzahlungMail,
   sendRuecknahmeMail,
   uebersichtMailSchema,
+  unmarkDispatched,
 } from "../modules/rechnungen/index.ts";
-import { verkaufMiddleware } from "../middleware.ts";
+import { authMiddleware, verkaufMiddleware } from "../middleware.ts";
 import { hatRecht } from "../rechte/konto.ts";
 import { nurAngebot } from "../rechte/versand.ts";
+import { today } from "../today.ts";
+import { detailId } from "./schemas.ts";
 
 /** Beleg ohne Zahlung und Entwurf zur Durchsicht (openbuch/beleg-mail.ts) */
 const BELEGE = ["bestaetigung", "lieferschein", "rechnungsentwurf", "angebotsentwurf"] as const;
@@ -123,3 +128,14 @@ export const dismissUndeliveredMail = createServerFn({ method: "POST" })
     nurAngebot(context.user, doc.kind);
     await dismissUndelivered(context.user.id, doc, bounceIds);
   });
+
+/** „Als versendet markieren …“ an der Rechnung (#4488), gesendet wird dabei nichts */
+export const markDispatchedFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(manualDispatchSchema)
+  .handler(({ data, context }) => markDispatched(context.user.id, data, today()));
+
+export const unmarkDispatchedFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(detailId)
+  .handler(({ data, context }) => unmarkDispatched(context.user.id, data));

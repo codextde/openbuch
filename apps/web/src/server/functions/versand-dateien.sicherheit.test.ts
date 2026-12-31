@@ -8,7 +8,7 @@ vi.mock("@tanstack/react-start", () => ({
     return kette;
   },
 }));
-vi.mock("../middleware.ts", () => ({ verkaufMiddleware: {} }));
+vi.mock("../middleware.ts", () => ({ authMiddleware: {}, verkaufMiddleware: {} }));
 const geprueft = { to: "a@example.org", dateien: [{ art: "datei", id: "geprueft" }] };
 const rechnungen = vi.hoisted(() => ({
   dateienAusFormular: vi.fn(),
@@ -17,7 +17,7 @@ const rechnungen = vi.hoisted(() => ({
 }));
 vi.mock("../modules/rechnungen/index.ts", async () => {
   const { z } = await import("zod");
-  return { ...rechnungen, invoiceMailSchema: z.any(), outgoingMailSchema: z.any(), uebersichtMailSchema: z.any() };
+  return { ...rechnungen, invoiceMailSchema: z.any(), manualDispatchSchema: z.any(), outgoingMailSchema: z.any(), uebersichtMailSchema: z.any() };
 });
 const { sendDocumentMail, planDocumentMail } = await import("./invoice-mail.ts");
 
