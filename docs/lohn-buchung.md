@@ -70,6 +70,8 @@ Darunter stehen die Beträge an Krankenkassen, Minijob-Zentrale und Finanzamt zu
 
 Ist eine Abrechnung mit [Betriebsrente, vermögenswirksamen Leistungen](lohn-betriebsrente.md), [Versorgungswerk](lohn-besondere-gruppen.md#versorgungswerk) oder [Pfändung](lohn-pfaendung.md) festgeschrieben, stehen auch diese Beträge in der Liste, je Vertrag und Gläubiger einer, fällig am Zahltag. IBAN und Verwendungszweck kommen vom Vertrag bei der Person; ohne eigenen Zweck nimmt OpenBuch Vertragsnummer oder Aktenzeichen, Name und Monat.
 
+Sinkt der Betrag durch eine [Korrektur](lohn-korrektur.md), nachdem du ihn überwiesen hast, steht der Unterschied dort als **Guthaben**. Bei einer Pfändung [zählt er auf die Forderung](lohn-pfaendung.md#nach-einer-korrektur); sonst forderst du ihn zurück oder verrechnest ihn mit dem Empfänger. Eine Überweisung, die die Bank nicht ausgeführt hat, vermerkst du unter [Überweisungen](ueberweisungen.md#was-die-bank-ausgeführt-hat); dann zählt sie nicht.
+
 Diese Überweisungen und ihre Umsätze sieht im [Bankabgleich](bank-abgleich.md) nur, wer das Recht **Lohn** hat. Die [Liquiditätsvorschau](liquiditaet.md#liquiditätsvorschau) rechnet sie noch nicht ein.
 
 **Zahlungsliste:** Unten an der Karte gibt es alle Zahlungen des Monats als PDF oder CSV, mit Bankverbindung und dem Stand jeder Zahlung.

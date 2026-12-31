@@ -11,6 +11,7 @@ Was neben dem Gehalt gezahlt oder abgezogen wird, trägst du unter **Personal �
 
 - **Wie oft:** nur in diesem Monat, jeden Monat, alle drei oder sechs Monate oder einmal im Jahr. Der letzte Monat ist freiwillig.
 - Auf der Seite der Person stehen alle Bezüge und Abzüge mit ihrem Beginn.
+- **Unpfändbar:** Hat die Person eine [Pfändung](lohn-pfaendung.md#zuschüsse-und-zulagen), hältst du damit einen Bezug heraus, der geschützt ist.
 - **Festgeschriebene Monate bleiben, wie sie sind.** Änderst oder löschst du etwas Wiederkehrendes, gilt das ab dem Monat nach dem letzten festgeschriebenen.
 
 ## Lohnarten

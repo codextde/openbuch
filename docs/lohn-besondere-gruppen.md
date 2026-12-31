@@ -72,6 +72,6 @@ Wer eine GmbH oder UG führt, ohne an ihr beteiligt zu sein, ist angestellt und 
 - Ausbildung oder Praktikum ohne Vergütung oder mit weniger als 50 € im Monat,
 - Auszubildende mit privater oder freiwilliger Krankenversicherung,
 - Ausbildung, Studium oder Schule neben einer eigenen Rente oder nach der Regelaltersgrenze,
-- eine Pfändung neben Beiträgen zu einem Versorgungswerk.
+- eine Pfändung neben Beiträgen zu einem Versorgungswerk, außer mit einem [festen Betrag](lohn-pfaendung.md#was-openbuch-nicht-rechnet).
 
 In diesen Fällen sagt die Abrechnung, woran es liegt. Lass die Person dann extern abrechnen, ebenso pensionierte Beamte: Für ihre Pension gibt es keine Auswahl.

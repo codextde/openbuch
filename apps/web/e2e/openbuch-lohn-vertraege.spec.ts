@@ -110,12 +110,31 @@ test("Auszubildenden anlegen und eine Pfändung mit festem Betrag eintragen", as
   const monate = page.getByRole("dialog", { name: "Monat wählen" });
   if (vormonat.getUTCFullYear() < jahr) await monate.getByRole("button", { name: "Vorheriges Jahr" }).click();
   await monate.getByRole("button", { name: vormonatName }).click();
+  // Auch bei Unterhalt zählen die Unterhaltspflichten: Der Person bleibt höchstens, was die Tabelle lässt
+  await dialog.getByLabel("Art", { exact: true }).selectOption("unterhalt");
+  await expect(dialog.getByLabel("Freibetrag laut Beschluss in Euro")).toBeVisible();
+  await expect(dialog.getByLabel("Unterhaltspflichten")).toBeVisible();
+  await dialog.getByLabel("Art", { exact: true }).selectOption("pfaendung");
   await dialog.getByRole("heading", { name: "Zahlung und Sonderfälle" }).click();
   await dialog.getByLabel(/^Fester Betrag im Monat/).fill("40,00");
   expect(await axeVerstoesse(page)).toEqual([]);
   await dialog.getByRole("button", { name: "Speichern" }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByRole("region", { name: "Pfändungen" })).toContainText("Muster Inkasso");
+
+  // Mit einer Pfändung lässt sich ein Bezug als unpfändbar kennzeichnen, ein Abschlag nicht
+  await page.getByRole("button", { name: "Bezug oder Abzug hinzufügen" }).click();
+  const bezug = page.getByRole("dialog", { name: "Bezug oder Abzug" });
+  const lohnart = async (name: RegExp) => {
+    await bezug.getByLabel("Lohnart", { exact: true }).click();
+    await page.getByRole("option", { name }).click();
+  };
+  await lohnart(/^Zulage/);
+  await expect(bezug.getByRole("checkbox", { name: "Unpfändbar" })).not.toBeChecked();
+  expect(await axeVerstoesse(page)).toEqual([]);
+  await lohnart(/^Abschlag/);
+  await expect(bezug.getByRole("checkbox", { name: "Unpfändbar" })).toBeHidden();
+  await bezug.getByRole("button", { name: "Abbrechen" }).click();
 });
 
 test("Monat abrechnen, festschreiben und die Zahlungen an Dritte sehen", async () => {
