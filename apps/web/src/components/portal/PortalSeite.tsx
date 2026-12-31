@@ -1,6 +1,7 @@
 import { type CSSProperties, useEffect, useState, useSyncExternalStore } from "react";
 import { type PortalAnsicht, type PortalDatei, portalPfad } from "../../lib/kundenportal.ts";
 import type { PortalFehler } from "../../lib/portal-senden.ts";
+import { tabspeicher } from "../../openbuch/speicher.ts";
 import { type PortalFormat, portalFormat, type PortalTexte, portalTexte } from "../../lib/portal-texte.ts";
 import { NewTabLink } from "../NewTabLink.tsx";
 import { Status, type StatusTone } from "../Status.tsx";
@@ -141,11 +142,11 @@ const MERKER = "openbuch-portal-meldung";
 function useMeldung() {
   const [meldung, setMeldung] = useState<Meldung | null>(null);
   useEffect(() => {
-    setMeldung(sessionStorage.getItem(MERKER) as Meldung | null);
-    sessionStorage.removeItem(MERKER);
+    setMeldung(tabspeicher.lies(MERKER) as Meldung | null);
+    tabspeicher.vergiss(MERKER);
   }, []);
   const neuLaden = (art: "angenommen" | "widerruf", mail: string) => {
-    sessionStorage.setItem(MERKER, mail === "gesendet" ? art : `${art}-fehler`);
+    tabspeicher.merke(MERKER, mail === "gesendet" ? art : `${art}-fehler`);
     location.reload();
   };
   return { meldung, neuLaden };

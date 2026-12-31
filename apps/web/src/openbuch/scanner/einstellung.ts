@@ -47,7 +47,12 @@ function merke(wer: Besitzer): void {
 
 /** Bei jedem Öffnen der App: Name, Adresse der Firma und Farbe können sich geändert haben, etwa mit der zweiten Firma */
 export function frischeAuf(wer: Besitzer): void {
-  if (istAn(wer)) merke(wer);
+  if (!istAn(wer)) return;
+  try {
+    merke(wer);
+  } catch {
+    // Speicher voll: Der frühere Eintrag bleibt und gilt weiter
+  }
 }
 
 /** Adresse des Service Workers: Nur mit dem Zusatz hält er die Scanner-Seite vor und beantwortet Seitenaufrufe ohne Netz */
