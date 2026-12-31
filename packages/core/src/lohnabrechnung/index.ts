@@ -244,7 +244,7 @@ function steuernEinmalig(e: LohnabrechnungEingabe, betrag: { laufend: Cents; ein
   const jahr = e.jahresstand;
   if (!jahr) return OHNE_STEUERN;
   const beendet = s.austritt !== null && s.austritt < monatsgrenzen(e.jahr, e.monat).erster;
-  const restmonate = beendet || pauschalBesteuert(s) ? 0 : 12 - e.monat;
+  const restmonate = beendet || pauschalBesteuert(s) ? 0 : 12 - e.monat - (e.spaeterFreigestellt ?? 0);
   const lst = lohnsteuerSonstigerBezug(e.jahr, lohnsteuerEingabe(e, betrag.laufend, zuschuss), {
     SONSTB: betrag.einmalig,
     SONSTENT: betrag.abfindung,
@@ -389,7 +389,7 @@ export function lohnabrechnung(eingabe: LohnabrechnungEingabe): LohnabrechnungEr
       ...b.hinweise,
       ...postenHinweise(b.posten, s, verrechnung, e.kirchePauschal === "vereinfacht"),
       ...ausgleich.hinweise,
-      ...pfaendungsHinweis({ netto, sachbezug: summen.sachbezug, auszahlung }, verrechnung, e.jahr, e.monat),
+      ...pfaendungsHinweis({ netto, sachbezug: summen.sachbezug, auszahlung, ersatz }, verrechnung, e.jahr, e.monat),
     ],
   };
 }

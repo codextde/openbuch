@@ -157,7 +157,8 @@ describe.skipIf(!testDatabaseUrl)("Lohn beenden oder umziehen (Postgres)", () =>
     expect(await schritt()).toContain("spätestens nach sechs Wochen");
     await lohn.saveEmployee(actor, null, { ...EVA, vorname: "Neu", eintritt: "2026-11-01", steuerId: "65929970489", svNummer: "15150390M005" });
     await monat(11, "2026-11-28");
-    expect(await nachweise()).toEqual([["UV01", "029573442933001", "12000"]]);
+    await monat(12, "2026-12-28");
+    expect(await nachweise()).toEqual([["UV01", "029573442933001", "16000"]]);
     expect(await schritt()).toContain("mit dem Grund UV07 gilt nicht mehr: Storniere ihn sofort");
   });
 
@@ -167,10 +168,11 @@ describe.skipIf(!testDatabaseUrl)("Lohn beenden oder umziehen (Postgres)", () =>
     await lohn.saveTarifstelle(actor, { nummer: "1311", name: "", abJahr: 2026, bisJahr: null });
     await monat(10, "2026-10-28");
     await monat(11, "2026-11-28");
+    await monat(12, "2026-12-28");
     const id = await sv.saveEnde(actor, { art: "insolvenz", tag: "2026-11-01" });
     expect(await nachweise()).toEqual([
       ["UV08", "029573442933001", "8000"],
-      ["UV01", "", "8000"],
+      ["UV01", "", "16000"],
     ]);
     const neu = { id, unternehmensnummer: "061234567890001" };
     await expect(sv.saveNeueNummer(actor, { ...neu, unternehmensnummer: "123" })).rejects.toThrow();
@@ -183,9 +185,9 @@ describe.skipIf(!testDatabaseUrl)("Lohn beenden oder umziehen (Postgres)", () =>
     // Mangels Masse abgelehnt: ein Nachweis für das ganze Jahr
     await sv.loescheEnde(actor, id);
     const abgelehnt = await sv.saveEnde(actor, { art: "insolvenz", tag: "2026-11-01", abgelehnt: true });
-    expect(await nachweise()).toEqual([["UV01", "029573442933001", "16000"]]);
+    expect(await nachweise()).toEqual([["UV01", "029573442933001", "24000"]]);
     await sv.loescheEnde(actor, abgelehnt);
-    const wechsel = await sv.saveEnde(actor, { art: "programmwechsel", tag: "2026-12-01" });
+    const wechsel = await sv.saveEnde(actor, { art: "programmwechsel", tag: "2027-01-01" });
     await expect(sv.saveNeueNummer(actor, { ...neu, id: wechsel })).rejects.toThrow("nur nach einer Insolvenz");
   });
 });

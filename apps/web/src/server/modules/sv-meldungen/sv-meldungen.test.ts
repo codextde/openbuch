@@ -308,8 +308,8 @@ describe.skipIf(!testDatabaseUrl)("SV-Meldeportal (Postgres)", () => {
     await sql`update openbuch_mitarbeiter_versionen set werte = werte || '{"arbeitszeit": [800, 800, 800, 800, 800, 0, 0]}'::jsonb`;
     await sql`update employees set eintritt = '2026-10-01', austritt = '2026-10-31'`;
     const seite = () => sv.unfallversicherungSeite(2026, heute);
-    const werte = async (titel: string) => (await seite()).nachweis!.abschnitte.find((a) => a.titel.startsWith(titel))!.felder.map((f) => f.wert);
-    expect((await seite()).nachweis).toMatchObject({ grund: "UV01", frist: "2027-02-16", vollstaendig: false });
+    const werte = async (titel: string) => (await seite()).nachweise[0]!.abschnitte.find((a) => a.titel.startsWith(titel))!.felder.map((f) => f.wert);
+    expect((await seite()).nachweise[0]).toMatchObject({ grund: "UV01", frist: "2027-02-16", vollstaendig: false });
 
     await lohn.saveTarifstelle(actor, { nummer: "1900", name: "Verwaltung", abJahr: 2026 });
     const eine = await werte("Gefahrtarifstelle 1900");
@@ -340,11 +340,11 @@ describe.skipIf(!testDatabaseUrl)("SV-Meldeportal (Postgres)", () => {
     await expect(lohn.loescheTarifstelle(actor, id("1311"))).rejects.toThrow("Personen zugeordnet");
 
     // Aufgezeichnete Stunden gehen vor; nach der Abgabe fällt eine Änderung auf
-    const { gegenstand } = (await seite()).nachweis!;
+    const { gegenstand } = (await seite()).nachweise[0]!;
     await sv.vermerken(actor, { gegenstand, datum: heute }, heute);
-    expect((await seite()).nachweis!.stand).toMatchObject({ abgegeben: true, geaendert: false });
+    expect((await seite()).nachweise[0]!.stand).toMatchObject({ abgegeben: true, geaendert: false });
     await lohn.saveUvStunden(actor, { employeeId: angestellt, jahr: 2026, stunden: 150 });
-    expect((await seite()).nachweis!.stand).toMatchObject({ abgegeben: true, geaendert: true });
+    expect((await seite()).nachweise[0]!.stand).toMatchObject({ abgegeben: true, geaendert: true });
     expect((await seite()).mitarbeiter.find((m) => m.id === angestellt)!.teile.map((t) => t.stunden)).toEqual([75, 75]);
     expect((await sv.svFristen(heute, "2027-12-31")).find((f) => f.id === `sv-${gegenstand}`)).toMatchObject({ datum: "2027-02-16", erledigt: true });
 

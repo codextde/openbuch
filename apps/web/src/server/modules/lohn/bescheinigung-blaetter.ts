@@ -73,7 +73,9 @@ async function verdienstMonate(q: Db | Tx, e: EmployeeRow): Promise<VerdienstMon
       stunden: stundenImMonat({ jahr: z.jahr, monat: z.monat, bestandteile: z.bestandteile, e: daten.imMonat(e, z.jahr, z.monat) }, feiertage),
       svTage: z.svTage,
       steuerklasse: z.mitarbeiter.lohn.steuerklasse,
-      ...(z.sv.kurzarbeit ? { kurzarbeit: { ohneAusfall: Math.min(z.sv.kurzarbeit.soll, rvGrenze(z.jahr, z.svTage)), fiktiv: z.sv.fiktiv?.rv ?? 0 } } : {}),
+      ...(z.sv.kurzarbeit
+        ? { kurzarbeit: { ohneAusfall: Math.min(z.sv.kurzarbeit.soll, rvGrenze(z.jahr, z.svTage) ?? Number.POSITIVE_INFINITY), fiktiv: z.sv.fiktiv?.rv ?? 0 } }
+        : {}),
     };
   });
 }

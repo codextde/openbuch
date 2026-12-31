@@ -21,6 +21,7 @@ import { offenerVorschuss, postenImMonat } from "./bezuege.ts";
 import { offeneKorrekturen } from "./korrektur-offen.ts";
 import { andereFehlzeiten, type Grundlage, imZeitraum, ladeGrundlagen, mitAusgleich } from "./grundlage.ts";
 import { type Employee, hinweiseZuStammdaten, LohnError, payslipMitarbeiter } from "./employees.ts";
+import { spaeterFreigestellt } from "./ausland-daten.ts";
 import { grundlohnVon, jahresstandVor } from "./jahresstand.ts";
 import { kurzarbeitVon } from "./kurzarbeit-daten.ts";
 import { loadLohnbetrieb } from "./lohnbetrieb.ts";
@@ -218,7 +219,9 @@ async function angabenDesMonats(
     ...(entgelt ? { entgelt } : {}),
     ...(zahl ? { ueberschreitung: zahl } : {}),
     posten,
-    ...(brauchtJahresstand(posten) ? await jahresstandVor(q, e, year, month, vermerk) : {}),
+    ...(brauchtJahresstand(posten)
+      ? { ...(await jahresstandVor(q, e, year, month, vermerk)), spaeterFreigestellt: await spaeterFreigestellt(q, e, year, month) }
+      : {}),
     korrekturen: await offeneKorrekturen(q, e.id, year, month),
     vorschussOffen: await offenerVorschuss(q, e.id, year, month),
     teilmonat: { methode: betrieb.teilmonat, arbeitszeit: e.arbeitszeit },

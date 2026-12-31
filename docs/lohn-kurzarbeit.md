@@ -30,6 +30,9 @@ Aus der Arbeitszeit in den Stammdaten kennt OpenBuch die Arbeitsstunden des Mona
 - **Schwankender Lohn:** Lässt sich der Lohn ohne den Ausfall nicht bestimmen, trägst du den Durchschnitt der drei Monate davor ein (§ 106 Abs. 4 SGB III).
 - **Neue Nebentätigkeit:** Was die Person in einer seit der Kurzarbeit begonnenen Beschäftigung verdient, zählt mit und mindert das Kurzarbeitergeld (§ 106 Abs. 3 SGB III). Eine Nebentätigkeit von vorher zählt nicht.
 
+- **Feiertage:** Das Gesetz verlangt an einem Feiertag, der in die Kurzarbeit fällt, nur Lohn in Höhe des Kurzarbeitergeldes (§ 2 Abs. 2 EFZG). OpenBuch rechnet den vollen; willst du weniger zahlen, trägst du das Entgelt in der Abrechnung ein.
+- **Urlaubskonto:** Fallen ganze Arbeitstage aus, darfst du den Jahresurlaub anteilig kürzen (BAG, 30.11.2021, 9 AZR 225/21). OpenBuch tut das nicht von selbst; trag die Tage im [Urlaubskonto](lohn-abwesenheiten.md) als Korrektur ein.
+
 Ist ein Monat festgeschrieben, ändern sich seine Stunden nicht mehr. Storniere zuerst die Abrechnung.
 
 ## Wie OpenBuch rechnet

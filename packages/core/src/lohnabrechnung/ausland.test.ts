@@ -65,6 +65,15 @@ describe("Grenzgänger aus der Schweiz (Art. 15a DBA Schweiz)", () => {
     expect(r.netto - normal.netto).toBe(normal.lohnsteuer + normal.soli - 292_50);
   });
 
+  it("rechnet freigestellte Monate danach nicht zum voraussichtlichen Jahresarbeitslohn einer Einmalzahlung (§ 39b Abs. 3 EStG)", () => {
+    const bonus = (spaeterFreigestellt?: number) =>
+      rechne(null, {}, { posten: [posten("weihnachtsgeld", 2000_00)], jahresstand, ...(spaeterFreigestellt === undefined ? {} : { spaeterFreigestellt }) });
+    const { lohnsteuer: laufend } = rechne(null);
+    expect(bonus(0).lohnsteuer).toBe(bonus().lohnsteuer);
+    // März mit 4.500 €: Ohne die neun Monate danach bleiben 13.500 € im Jahr, der Bonus wird viel niedriger besteuert
+    expect(bonus(9).lohnsteuer - laufend).toBeLessThan((bonus().lohnsteuer - laufend) / 2);
+  });
+
   it("zählt erlaubte Tage ohne Rückkehr (Protokoll Nr. 5 Buchst. g und i)", () => {
     const grenze = (eintritt: string, austritt: string | null, tageJeWoche = 5, betriebTageJeWoche: 5 | 6 = 5) =>
       nichtrueckkehrGrenze({ jahr: 2026, eintritt, austritt, tageJeWoche, betriebTageJeWoche });

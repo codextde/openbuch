@@ -1,4 +1,15 @@
-import { addDays, type Bundesland, datumText, FR_LAENDER, kalenderjahr, type LohnAusland, monatsgrenzen, monatsname, nichtrueckkehrGrenze } from "@haben/core";
+import {
+  addDays,
+  type Bundesland,
+  datumText,
+  FR_LAENDER,
+  freigestellt,
+  kalenderjahr,
+  type LohnAusland,
+  monatsgrenzen,
+  monatsname,
+  nichtrueckkehrGrenze,
+} from "@haben/core";
 import { asc, inArray } from "drizzle-orm";
 import { type Db, schema, type Tx } from "../../db/index.ts";
 import { lohnAusland } from "../../db/openbuch/lohn-ausland.ts";
@@ -63,4 +74,15 @@ export async function ladeAusland(q: Db | Tx, ids: readonly string[]) {
     const eigene = zeilen.filter((z) => z.employeeId === e.id);
     return eigene.length === 0 ? null : auslandImMonat(eigene, e, jahr, monat, (firma?.land ?? null) as Bundesland | null);
   };
+}
+
+/**
+ * Monate des Jahres nach diesem mit freigestelltem Lohn; er gehört nicht zum voraussichtlichen Jahresarbeitslohn (§ 39b Abs. 3 EStG).
+ * Es zählt, was im Monat der Abrechnung schon eingetragen war: Geht später jemand ins Ausland, war sie trotzdem richtig.
+ */
+export async function spaeterFreigestellt(q: Db | Tx, e: Dauer & { id: string }, jahr: number, monat: number): Promise<number> {
+  const { letzter } = monatsgrenzen(jahr, monat);
+  const bekannt = (await auslandZeilen(q, [e.id])).filter((z) => z.createdAt.toISOString().slice(0, 10) <= letzter);
+  const spaeter = bekannt.length === 0 ? [] : Array.from({ length: 12 - monat }, (_, i) => auslandImMonat(bekannt, e, jahr, monat + 1 + i, null));
+  return spaeter.filter((ausland) => ausland !== null && freigestellt({ ausland })).length;
 }

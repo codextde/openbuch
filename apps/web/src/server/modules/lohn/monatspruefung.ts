@@ -82,6 +82,8 @@ export function pkvPunkt(e: Pick<Employee, "art" | "krankenversicherung" | "pkvB
   return `Private Versicherung mit 0,00 €: ${fehlend.join(", ")}. Ohne die Beiträge ist der Zuschuss der Firma 0 € und die Lohnsteuer zu hoch. Trag sie aus der Bescheinigung der Versicherung ein.`;
 }
 
+const mitKurzarbeit = (p: { bestandteile: Bestandteil[] } | null) => p?.bestandteile.some((b) => istKurzarbeit(b.lohnart)) ?? false;
+
 /** Eine Einmalzahlung im Monat oder im Vormonat ist kein Sprung */
 const mitEinmalzahlung = (p: { bestandteile: Bestandteil[] } | null) => p?.bestandteile.some((b) => !b.laufend) ?? false;
 
@@ -102,9 +104,10 @@ function personPunkte(
   // Ein Teilmonat und der Stundenlohn sagen im einzelnen Monat nichts über Mindestlohn und Sprünge
   const zeitraum = abrechnungszeitraum(year, month, e.eintritt, e.austritt, e.fehlzeiten);
   const teilmonat = zeitraum === null || zeitraum.teilmonat || zeitraum.lohnzeiten[0]?.von !== zeitraum.von || zeitraum.lohnzeiten[0]?.bis !== zeitraum.bis;
-  const kurzarbeit = jetzt?.bestandteile.some((b) => istKurzarbeit(b.lohnart)) ?? false;
+  const kurzarbeit = mitKurzarbeit(jetzt);
   const mindest = jetzt && mindestlohnPunkt(e, teilmonat || kurzarbeit || e.stundenlohn !== null ? e.monatsgehalt : laufendesEntgelt(jetzt), year);
-  const vergleichbar = !teilmonat && !kurzarbeit && e.stundenlohn === null && !mitEinmalzahlung(jetzt) && !mitEinmalzahlung(vormonat);
+  const vergleichbar =
+    !teilmonat && !kurzarbeit && !mitKurzarbeit(vormonat) && e.stundenlohn === null && !mitEinmalzahlung(jetzt) && !mitEinmalzahlung(vormonat);
   const sprung = jetzt && vergleichbar && sprungPunkt(jetzt, vormonat, month === 1 ? monatsname(year - 1, 12) : monatsname(year, month - 1));
   const pkv = pkvPunkt(e);
   const ohneStunden = e.art !== "ggf" && e.arbeitszeit.length === 0;

@@ -31,7 +31,7 @@ export function verrechnen(nachNetto: Cents, korrekturen: readonly OffeneLohnkor
 
 /** Drückt die Verrechnung den Lohn unter den pfändungsfreien Betrag, ist sie nur eingeschränkt erlaubt; ohne Unterhaltspflichten gerechnet */
 export function pfaendungsHinweis(
-  { netto, sachbezug, auszahlung }: { netto: Cents; sachbezug: Cents; auszahlung: Cents },
+  { netto, sachbezug, auszahlung, ersatz }: { netto: Cents; sachbezug: Cents; auszahlung: Cents; ersatz: readonly Bestandteil[] },
   posten: readonly Bestandteil[],
   jahr: number,
   monat: number,
@@ -40,9 +40,11 @@ export function pfaendungsHinweis(
   const gesamt = pfaendungsfrei(netto, 0, jahr, monat);
   if (abzug === 0 || gesamt === null) return [];
   // Ein Sachbezug wie der Dienstwagen deckt den unpfändbaren Betrag zuerst (§ 850e Nr. 3 ZPO)
-  const frei = Math.max(gesamt - sachbezug, 0);
+  // Kurzarbeitergeld ist kein Lohn: Zusammengerechnet wird nur auf Beschluss des Gerichts (§ 850e Nr. 2a ZPO), sonst bleibt es ganz
+  const leistung = ersatz.reduce((s, p) => s + p.betrag, 0);
+  const frei = Math.max(gesamt - sachbezug, 0) + leistung;
   if (auszahlung >= frei) return [];
   return [
-    `Nach der Verrechnung von ${formatEuro(abzug)} bleiben ${formatEuro(auszahlung)}. Mindestens ${formatEuro(frei)} vom Netto sind unpfändbar, mit Unterhaltspflichten mehr (§ 850c ZPO). Eine Überzahlung darf die Firma nur vom Teil darüber abziehen (§ 394 BGB); einen Vorschuss verrechnest du besser in Raten.`,
+    `Nach der Verrechnung von ${formatEuro(abzug)} bleiben ${formatEuro(auszahlung)}. Mindestens ${formatEuro(frei)} ${leistung > 0 ? "mit dem Kurzarbeitergeld" : "vom Netto"} sind unpfändbar, mit Unterhaltspflichten mehr (§ 850c ZPO). Eine Überzahlung darf die Firma nur vom Teil darüber abziehen (§ 394 BGB); einen Vorschuss verrechnest du besser in Raten.`,
   ];
 }

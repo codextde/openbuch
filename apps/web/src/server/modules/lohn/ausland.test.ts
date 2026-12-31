@@ -89,6 +89,25 @@ describe.skipIf(!testDatabaseUrl)("Lohn mit Bezug zum Ausland (Postgres)", () =>
     expect(punkte.map((p) => p.text)).toContainEqual(expect.stringContaining("Die Bescheinigung zum Ausland galt bis 31.10.2026"));
   });
 
+  it("rechnet eine Einmalzahlung ohne den Lohn der schon eingetragenen freigestellten Monate danach", async () => {
+    const employeeId = await lohn.saveEmployee(actor, null, LENA);
+    await monat(9);
+    await lohn.saveLohnangabe(actor, { employeeId, lohnart: "weihnachtsgeld", von: "2026-10", betrag: 2000_00, vorarbeitgeber: 0 });
+    const voll = (await monat(10, false)).lohnsteuer;
+    await lohn.saveAusland(actor, { employeeId, ...frei, von: "2026-11-01", bis: "2026-12-31" });
+    const [entwurf] = await sql<{ id: string }[]>`select id from payslips where month = 10`;
+    const eingetragen = async (am: string) => {
+      await sql`update openbuch_lohn_ausland set created_at = ${am}, updated_at = ${am}`;
+      await lohn.entwurfNeuBerechnen(actor, { id: entwurf!.id });
+      return (await sql<{ lohnsteuer: number }[]>`select lohnsteuer::int from payslips where month = 10`)[0]!.lohnsteuer;
+    };
+    expect(await eingetragen("2026-10-05")).toBeLessThan(voll);
+    // Ein Eintrag nach dem Monat der Abrechnung ändert sie nicht mehr
+    expect(await eingetragen("2026-11-05")).toBe(voll);
+    await lohn.festschreiben(actor, { id: entwurf!.id, gegengeprueft: true }, "2026-10-28");
+    expect(await lohn.neuZuRechnen("2026-11-05")).toEqual([]);
+  });
+
   it("lehnt eine Bescheinigung für einen halben Monat, zu lange und doppelte Einträge ab", async () => {
     const employeeId = await lohn.saveEmployee(actor, null, LENA);
     await expect(lohn.saveAusland(actor, { employeeId, ...frei, von: "2026-01-01", bis: "2029-01-01" })).rejects.toThrow("höchstens drei Jahre");

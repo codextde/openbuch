@@ -81,6 +81,11 @@ describe.skipIf(!testDatabaseUrl)("Kurzarbeit (Postgres)", () => {
     await bank.importStatement(actor, dkbCsv([["15.12.26", "Erstattung", "Oktober 2026", formatDecimal(betrag)]]), null);
     return (await sql`select id from bank_transactions where amount = ${betrag}`)[0]!.id as string;
   }
+  async function abrechnenFuer(employeeId: string, month: number) {
+    await lohn.abrechnen(actor, { year: 2026, month, zahltag: `2026-${String(month).padStart(2, "0")}-28` });
+    const [p] = await sql<{ id: string }[]>`select id from payslips where month = ${month} and employee_id = ${employeeId}`;
+    await lohn.festschreiben(actor, { id: p!.id, gegengeprueft: true }, HEUTE);
+  }
   const slip = async (id: string) => (await sql`select * from payslips where id = ${id}`)[0]!;
 
   it("rechnet den Entwurf neu, bucht die Forderung und stellt den Antrag zusammen", async () => {
@@ -238,11 +243,7 @@ describe.skipIf(!testDatabaseUrl)("Kurzarbeit (Postgres)", () => {
         const [{ id }] = [...(await sql`select id from openbuch_kurzarbeit`), { id: null }] as [{ id: string | null }];
         await lohn.saveKurzarbeitMonat(actor, { employeeId, kurzarbeitId: id ?? (await lohn.saveKurzarbeit(actor, zeitraum)), ...halb });
       }
-      for (const month of [9, 10, 11]) {
-        await lohn.abrechnen(actor, { year: 2026, month, zahltag: `2026-${String(month).padStart(2, "0")}-28` });
-        const [p] = await sql`select id from payslips where month = ${month} and employee_id = ${employeeId}`;
-        await lohn.festschreiben(actor, { id: p!.id as string, gegengeprueft: true }, HEUTE);
-      }
+      for (const month of [9, 10, 11]) await abrechnenFuer(employeeId, month);
       const termin = "2027-01-15";
       await lohn.saveAbwesenheit(actor, { employeeId, art: "mutterschutz", ...schutzfrist({ termin })!, angaben: { termin } });
       const { zuschuesse } = (await lohn.abwesenheitenDerPerson(employeeId, HEUTE))!;
@@ -279,5 +280,10 @@ describe.skipIf(!testDatabaseUrl)("Kurzarbeit (Postgres)", () => {
     ]);
     // Weder der Mindestlohn noch der Sprung zum Vormonat zählt in der Kurzarbeit
     expect((await lohn.monatspruefung(2026, 10)).some((p) => /Mindestlohn|Brutto .* statt/.test(p.text))).toBe(false);
+    // Auch die Rückkehr zum vollen Lohn ist kein Sprung
+    await lohn.saveKurzarbeit(actor, { ...zeitraum, id: ids.kurzarbeitId });
+    await abrechnenFuer(ids.employeeId, 10);
+    await lohn.abrechnen(actor, { year: 2026, month: 11, zahltag: "2026-11-28" });
+    expect((await lohn.monatspruefung(2026, 11)).some((p) => /Brutto .* statt/.test(p.text))).toBe(false);
   });
 });

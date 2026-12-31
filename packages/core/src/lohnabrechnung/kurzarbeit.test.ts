@@ -8,6 +8,7 @@ import { lohnBuchung } from "../lohn-buchung.ts";
 import { lohnsteuerbescheinigung } from "../lohnsteuerbescheinigung.ts";
 import { lohnabrechnung, steuerfreieBezuege } from "./index.ts";
 import { ausgleichAusschluss } from "./jahresausgleich.ts";
+import { pfaendungsfrei } from "../pfaendung.ts";
 import type { LohnabrechnungEingabe, LohnStammdaten } from "./typen.ts";
 
 const III1: KugMerkmale = { steuerklasse: 3, faktor: 1000, leistungssatz: 1, ohneSteuer: false };
@@ -173,6 +174,17 @@ describe("Abrechnung mit Kurzarbeit", () => {
     expect(mit(48_00, 80_00)).toMatchObject({ ok: false, meldung: expect.stringMatching(/\(128,00\).*\(88,00\) sind zusammen mehr als die 176,00/) });
     const luecke = mit(48_00, 0);
     expect(luecke.ok && luecke.hinweise.join()).toMatch(/zusammen 136,00 von 176,00/);
+  });
+
+  it("lässt Kurzarbeitergeld bei der Verrechnung ganz unpfändbar (§§ 394 BGB, 850c, 850e Nr. 2a ZPO)", () => {
+    const { netto, auszahlung, sv } = rechne({}, HALB) as Extract<ReturnType<typeof rechne>, { ok: true }>;
+    const frei = pfaendungsfrei(netto, 0, 2026, 9)! + sv.kurzarbeit!.kug;
+    const hinweise = (vorschussOffen: number) => {
+      const a = rechne({}, HALB, { vorschussOffen });
+      return a.ok ? a.hinweise.join() : a.meldung;
+    };
+    expect(hinweise(auszahlung - frei)).not.toContain("unpfändbar");
+    expect(hinweise(auszahlung - frei + 1)).toContain("mit dem Kurzarbeitergeld sind unpfändbar");
   });
 
   it("steht in Zeile 15 und 15a, ohne die Beiträge des Arbeitgebers aus dem Ausfall in 22a (LStH, Anhang 23 I)", () => {

@@ -177,6 +177,8 @@ export interface LohnabrechnungEingabe {
   vorjahr?: Vorjahresstand;
   /** Arbeitslohn früherer Arbeitgeber dieses Jahres nach der Lohnsteuerbescheinigung (§ 39b Abs. 3 Satz 2 EStG) */
   vorarbeitgeber?: Cents;
+  /** Spätere Monate des Jahres mit schon eingetragener Freistellung im Ausland; sie zählen nicht zum voraussichtlichen Jahresarbeitslohn */
+  spaeterFreigestellt?: number;
   /** Offener Vorschuss vor dem Monat */
   vorschussOffen?: Cents;
   /** Unterschiede aus korrigierten Monaten, die mit diesem Lohn zu verrechnen sind */
