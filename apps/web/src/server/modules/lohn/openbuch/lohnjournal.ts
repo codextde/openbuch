@@ -1,4 +1,5 @@
 import {
+  ausgewiesenesSvBrutto,
   berichtCsv,
   type JournalAbgleich,
   type Kontenrahmen,
@@ -74,6 +75,7 @@ export async function lohnjournalSeite(jahr: number, monat: number | null): Prom
       name: `${a.mitarbeiter.nachname}, ${a.mitarbeiter.vorname}`,
       jahr: a.year,
       monat: a.month,
+      svBrutto: ausgewiesenesSvBrutto({ jahr: a.year, monat: a.month, svBrutto: a.svBrutto, lohn: a.mitarbeiter.lohn }),
       // Ohne Buchung, etwa bei 0 €, die aus den Lohndaten des Monats
       kostenstelle: kostenstellen.get(a.id) ?? daten.imMonat(zeile.get(a.employeeId)!, a.year, a.month).kostenstelle,
     })),

@@ -124,6 +124,7 @@ describe("Zahlung in einem Jahr nach dem Austritt", () => {
       expect(r.sv).toMatchObject({ arbeitnehmer: 0, arbeitgeber: 0, umlagen: { u1: 0, u2: 0, insolvenzgeld: 0 } });
       expect(r.lohnsteuer).toBeGreaterThan(900_00);
       expect(r.auszahlung).toBe(4000_00 - r.lohnsteuer);
+      expect(r.bestandteile[0]).toMatchObject({ svPflichtig: false, steuerpflichtig: true });
       expect(r.hinweise.join(" ")).toContain("Beitragsfrei in der Sozialversicherung");
     }
   });

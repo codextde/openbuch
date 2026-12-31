@@ -165,4 +165,25 @@ describe.skipIf(!testDatabaseUrl)("Lohn nach dem Austritt (Postgres)", () => {
     const [b] = (await lohn.lstbUebersicht(2027, "2027-03-05")).mitarbeiter;
     expect(b!.ergebnis).toMatchObject({ status: "offen", meldung: expect.stringContaining("April") });
   }, 240_000);
+
+  it("weist 1.200,00 € Urlaubsabgeltung im April nach dem Austritt im November überall beitragsfrei aus, die Unfallversicherung zählt sie (§ 23a Abs. 4 SGB IV)", async () => {
+    const employeeId = await lohn.saveEmployee(actor, null, { ...PERSON, eintritt: "2026-11-01", austritt: "2026-11-30" });
+    await fest((await monat(2026, 11)).id, "2026-11-30");
+    await lohn.saveLohnangabe(actor, { employeeId, lohnart: "urlaubsabgeltung", von: "2027-04", betrag: 1200_00, nachAustritt: 0 });
+    const april = await monat(2027, 4);
+    expect(april.sv).toMatchObject({ arbeitnehmer: 0, arbeitgeber: 0 });
+    expect(april.bestandteile).toMatchObject([{ lohnart: "urlaubsabgeltung", betrag: 1200_00, svPflichtig: false, steuerpflichtig: true }]);
+    await fest(april.id, "2027-04-30");
+
+    const { abrechnungDokument } = await import("./abrechnung-pdf.ts");
+    const { db, schema } = await import("../../db/index.ts");
+    const gespeichert = (await db.select().from(schema.payslips)).find((p) => p.id === april.id)!;
+    expect((await abrechnungDokument(gespeichert, { entwurf: false, heute: "2027-04-30" })).betraege).toMatchObject({ brutto: 1200_00, svBrutto: 0 });
+    expect((await lohn.lohnjournalSeite(2027, 4)).journal.summe).toMatchObject({ brutto: 1200_00, svBrutto: 0, kosten: 1200_00 });
+    const { abrechnungen } = await (await import("./sv-daten.ts")).svLohnDaten();
+    expect(abrechnungen.map((a) => [a.jahr, a.svBrutto, a.nurUnfall])).toEqual([
+      [2026, 3500_00, 0],
+      [2027, 0, 1200_00],
+    ]);
+  }, 240_000);
 });

@@ -5,7 +5,14 @@ import { type SvBeitraege, sozialversicherung } from "../sozialversicherung/inde
 import { aktivrente, aktivrenteGilt, AKTIVRENTE_JE_MONAT, mitAktivrente } from "../openbuch/lohn-aktivrente.ts";
 import { wagenImMonat } from "../openbuch/lohn-dienstwagen.ts";
 import { fahrradPosten } from "../openbuch/lohn-fahrrad.ts";
-import { jahrNachAustritt, lohnNachAustritt, nachAustrittHinweise, steuerNachAustritt, svNachAustritt } from "../openbuch/lohn-nach-austritt.ts";
+import {
+  beitragsfreiNachAustritt,
+  jahrNachAustritt,
+  lohnNachAustritt,
+  nachAustrittHinweise,
+  steuerNachAustritt,
+  svNachAustritt,
+} from "../openbuch/lohn-nach-austritt.ts";
 import { VERSORGUNGSWERK_ABZUG, versorgungswerkAbzug } from "../openbuch/lohn-versicherung.ts";
 import { auslandFehler, freigestellt, mitFreistellung, nachAbkommen } from "./ausland.ts";
 import { dienstwagenPosten, mitDienstwagen } from "./dienstwagen-bezug.ts";
@@ -322,7 +329,8 @@ export function lohnabrechnung(eingabe: LohnabrechnungEingabe): LohnabrechnungEr
     kirchensteuer: st.kirchensteuer + (stEinmal?.kirchensteuer ?? 0),
   });
   const netto = brutto - steuersumme(summe) - beitraege.arbeitnehmer;
-  const einmalig = { steuern: stEinmal, vorarbeitgeber: e.vorarbeitgeber, nachAustritt: istBeendet(e) ? lohnNachAustritt(e) : undefined };
+  const beitragsfrei = beitragsfreiNachAustritt(s.austritt, e.jahr, e.monat);
+  const einmalig = { steuern: stEinmal, vorarbeitgeber: e.vorarbeitgeber, nachAustritt: istBeendet(e) ? lohnNachAustritt(e) : undefined, beitragsfrei };
   const einzeln = mitFreistellung(
     s,
     mitAktivrente(

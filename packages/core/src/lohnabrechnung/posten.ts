@@ -40,7 +40,7 @@ export function postenBestandteile(
   posten: readonly Lohnposten[],
   s: LohnStammdaten,
   land: Bundesland,
-  einmalig: { steuern: Steuern | null; vorarbeitgeber: Cents | undefined; nachAustritt: Cents | undefined },
+  einmalig: { steuern: Steuern | null; vorarbeitgeber: Cents | undefined; nachAustritt: Cents | undefined; beitragsfrei: boolean },
   vereinfacht = false,
 ): Bestandteil[] {
   const allesPauschal = pauschalBesteuert(s);
@@ -56,7 +56,7 @@ export function postenBestandteile(
       laufend: p.steuer !== "einmalig" && p.steuer !== "abfindung" && p.sv !== "einmalig",
       steuerpflichtig: steuerpflichtig && !mitPauschsteuer,
       pauschalBesteuert: steuerpflichtig && mitPauschsteuer,
-      svPflichtig: p.sv !== "frei" && beitragspflichtig(s),
+      svPflichtig: p.sv !== "frei" && beitragspflichtig(s) && !einmalig.beitragsfrei,
       gesamtbrutto: p.wirkung === "geld" || p.wirkung === "sachbezug",
       lohnart: p.lohnart,
       ...(p.wirkung === "geld" ? {} : { wirkung: p.wirkung }),

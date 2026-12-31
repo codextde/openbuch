@@ -66,10 +66,10 @@ export interface SvAbrechnung {
   jahr: number;
   monat: number;
   person: SvPerson;
-  /** Sozialversicherungsbrutto des Monats (tatsächliches Entgelt) */
+  /** Sozialversicherungsbrutto des Monats (tatsächliches Entgelt); 0 für eine beitragsfreie Zahlung nach dem Austritt */
   svBrutto: Cents;
-  /** Steuerfreie Zuschläge für Nacht, Sonntag und Feiertag, die nur in der Unfallversicherung Entgelt sind (§ 1 Abs. 2 SvEV) */
-  zuschlaegeFrei?: Cents;
+  /** Was nur in der Unfallversicherung Entgelt ist: steuerfreie Zuschläge für Nacht, Sonntag und Feiertag (§ 1 Abs. 2 SvEV) und Zahlungen nach dem Austritt */
+  nurUnfall?: Cents;
   sv: SvBeitraege;
 }
 

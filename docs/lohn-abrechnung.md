@@ -67,7 +67,7 @@ Eine Prämie oder Urlaubsabgeltung nach dem letzten Arbeitstag trägst du als Be
 | --- | --- |
 | im Jahr des Austritts | bis zur anteiligen Jahresgrenze der Beschäftigung, mit Zusatzbeitrag und Pflegemerkmalen des letzten Arbeitsmonats (§ 23a Abs. 2 SGB IV) |
 | im Jahr danach bis März | gehören zum letzten Monat der Beschäftigung, mit Sätzen und Grenzen des Vorjahres (§ 23a Abs. 4 SGB IV); du meldest sie mit Grund 54 |
-| ab April oder noch später | keine: In dem Jahr gibt es keinen Abrechnungszeitraum mehr, dem die Zahlung gehört |
+| ab April oder noch später | keine: In dem Jahr gibt es keinen Abrechnungszeitraum mehr, dem die Zahlung gehört. Das Sozialversicherungsbrutto ist 0 €, nur im Lohnnachweis der [Unfallversicherung](lohn-unfallversicherung.md) steht sie |
 
 Wurde die Person inzwischen wieder eingestellt, gehört die Zahlung zur neuen Beschäftigung.
 

@@ -1,4 +1,5 @@
 import { pauschalBesteuert } from "../lohnabrechnung/pauschal.ts";
+import { beitragspflichtig } from "../lohnabrechnung/posten.ts";
 import { svEingabe } from "../lohnabrechnung/sv-eingabe.ts";
 import type { LohnabrechnungEingabe, LohnStammdaten } from "../lohnabrechnung/typen.ts";
 import type { Abrechnungszeitraum } from "../lohnabrechnung/zeitraum.ts";
@@ -21,6 +22,13 @@ export const jahrNachAustritt = (austritt: string | null, jahr: number): boolean
 /** Eine Zahlung in diesem Monat ist beitragsfrei, weil ihr kein Abrechnungszeitraum gehört */
 export const beitragsfreiNachAustritt = (austritt: string | null, jahr: number, monat: number): boolean =>
   jahrNachAustritt(austritt, jahr) && (monat > 3 || jahrNachAustritt(austritt, jahr - 1));
+
+/**
+ * Sozialversicherungsbrutto auf Abrechnung und Lohnjournal: 0 für beitragsfreien Lohn, kurzfristig, im Praktikum oder nach dem Austritt.
+ * Die gespeicherte Abrechnung hält ihn trotzdem fest, denn Umlagen und Unfallversicherung brauchen ihn.
+ */
+export const ausgewiesenesSvBrutto = (a: { jahr: number; monat: number; svBrutto: Cents; lohn: LohnStammdaten }): Cents =>
+  beitragspflichtig(a.lohn) && !beitragsfreiNachAustritt(a.lohn.austritt, a.jahr, a.monat) ? a.svBrutto : 0;
 
 /** Die Pauschsteuer im Minijob erfasst nur beitragspflichtigen Lohn (R 40a.2 Satz 3 und 4 LStR); beitragsfrei folgt er den ELStAM */
 export const steuerNachAustritt = (s: LohnStammdaten, jahr: number, monat: number): LohnStammdaten =>

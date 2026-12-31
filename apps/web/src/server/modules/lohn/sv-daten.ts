@@ -1,4 +1,5 @@
 import {
+  beitragsfreiNachAustritt,
   type Bestandteil,
   currentMonth,
   istZuschlag,
@@ -108,15 +109,18 @@ export async function svLohnDaten(q: Db | Tx = db): Promise<SvLohnDaten> {
         return v ? { bisMonat: v.bisMonat!, rvEntgelt: svRvAv ?? null, uvEntgelt: uvEntgelt ?? null, uvStunden: uvStunden ?? null } : null;
       },
     })),
-    abrechnungen: payslips.map((p) => ({
-      employeeId: p.employeeId,
-      jahr: p.year,
-      monat: p.month,
-      person: p.mitarbeiter,
-      svBrutto: p.svBrutto,
-      zuschlaegeFrei: freieZuschlaege(p.bestandteile),
-      sv: p.sv,
-    })),
+    abrechnungen: payslips.map((p) => {
+      const beitragsfrei = beitragsfreiNachAustritt(p.mitarbeiter.lohn.austritt, p.year, p.month) ? p.svBrutto : 0;
+      return {
+        employeeId: p.employeeId,
+        jahr: p.year,
+        monat: p.month,
+        person: p.mitarbeiter,
+        svBrutto: p.svBrutto - beitragsfrei,
+        nurUnfall: freieZuschlaege(p.bestandteile) + beitragsfrei,
+        sv: p.sv,
+      };
+    }),
     zahltage: runs.map((r) => r.zahltag),
     ersterLohnlauf: runs.map((r) => `${r.year}-${String(r.month).padStart(2, "0")}`).sort()[0] ?? null,
     tarifstellen: uv.tarifstellen,
