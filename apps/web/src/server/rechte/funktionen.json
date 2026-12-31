@@ -1188,6 +1188,7 @@
   "zahlungen:speichereUmbuchungFn": "zahlungen",
   "zahlungen:speichereBelegzahlungFn": "zahlungen",
   "zahlungen:getVorabFormular": "zahlungen",
+  "zahlungen:bereiteTopfUeberweisungVorFn": "zahlungen",
   "zahlungen:getOffenZuZahlen": "zahlungen",
   "zahlungen:speichereVorabFn": "zahlungen",
   "zahlungen:loescheVorbereiteteFn": "zahlungen",

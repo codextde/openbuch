@@ -2850,6 +2850,20 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_topf_ueberweisungen",
+        "name": "openbuch_topf_ueberweisungen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_topf_ueberweisungen_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_topf_ueberweisungen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_topf_ueberweisungen",
+        "name": "openbuch_topf_ueberweisungen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_topf_ueberweisungen_no_truncate BEFORE TRUNCATE ON public.openbuch_topf_ueberweisungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_ueberweisung_posten",
         "name": "openbuch_ueberweisung_posten_append_only",
         "enabled": "O",

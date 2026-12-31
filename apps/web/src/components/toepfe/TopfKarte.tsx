@@ -1,6 +1,7 @@
 import { formatEuro } from "@haben/core";
 import { formatDate } from "../../lib/format.ts";
 import type { TopfBericht } from "../../server/modules/liquiditaet/index.ts";
+import { RechtLink } from "../../openbuch/rechte/use-recht.tsx";
 import { type ActionMenuItem, MoreActionsMenu } from "../MoreActionsMenu.tsx";
 import { regelText, type TopfZeile } from "./topf-eingabe.ts";
 
@@ -17,7 +18,7 @@ export function TopfKarte({
   daten: TopfBericht;
   menu: ActionMenuItem[];
   busy: boolean;
-  /** null ohne Rücklagekonto oder bei leerem Topf */
+  /** null ohne Rücklagekonto, bei leerem Topf oder wenn alles schon in einer Überweisung steht */
   onUeberweisen: (() => void) | null;
   onRueckgaengig: (bewegungId: string) => void;
 }) {
@@ -38,6 +39,14 @@ export function TopfKarte({
         </>
       )}
       <p className="small muted">{regelText(topf, daten)}</p>
+      {topf.unterwegs.map((u) => (
+        <p key={u.ueberweisungId} className="small" style={{ margin: 0 }}>
+          {formatEuro(u.betrag)} aufs Rücklagekonto {u.vorbereitet ? "vorbereitet" : "unterwegs"}.{" "}
+          <RechtLink {...(u.vorbereitet ? { to: "/ueberweisungen", search: { zahlung: `eigen:${u.ueberweisungId}` } } : { to: "/ueberweisungen/erzeugt" })}>
+            {u.vorbereitet ? "Prüfen und senden" : "Ansehen"}
+          </RechtLink>
+        </p>
+      ))}
       {onUeberweisen && (
         <button type="button" className="btn btn-sm" disabled={busy} onClick={onUeberweisen}>
           Aufs Rücklagekonto überweisen

@@ -36,6 +36,8 @@ import {
   vorbereiteteZahlungen,
   vorlageLoeschen,
   offenZuZahlen,
+  topfUeberweisungSchema,
+  topfUeberweisungVorbereiten,
   vorabFormular,
   vorabSchema,
   vorabSpeichern,
@@ -126,6 +128,12 @@ export const speichereUmbuchungFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(umbuchungSchema)
   .handler(async ({ data, context }) => ({ id: await umbuchungSpeichern(context.user.id, data) }));
+
+/** Den Stand eines Topfs als Umbuchung aufs Rücklagekonto vorbereiten */
+export const bereiteTopfUeberweisungVorFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(topfUeberweisungSchema)
+  .handler(async ({ data, context }) => ({ id: await topfUeberweisungVorbereiten(context.user.id, data) }));
 
 export const speichereBelegzahlungFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])

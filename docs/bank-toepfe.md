@@ -38,7 +38,10 @@ Es gehen bis zu 20 Töpfe. Sie füllen sich in ihrer Reihenfolge und zusammen ni
 
 Hast du die Steuer bezahlt oder das Gerät gekauft, wähle **⋯ › Geld herausnehmen**. Mit **Rückgängig** nimmst du die Bewegung zurück.
 
-Willst du das Geld wirklich trennen, trag beim Topf ein Rücklagekonto ein. **Aufs Rücklagekonto überweisen** zeigt dann einen GiroCode für deine Banking-App mit dem Betrag des Topfs. Bestätige danach mit **Überwiesen, Topf leeren**. OpenBuch überweist nichts selbst.
+Willst du das Geld wirklich trennen, trag beim Topf ein Rücklagekonto ein. **Aufs Rücklagekonto überweisen** bietet dann zwei Wege:
+
+- **Überweisung vorbereiten** legt den Betrag des Topfs als Umbuchung zwischen deinen Konten unter [Überweisungen](ueberweisungen.md). Von selbst geht nichts hinaus: Du gibst sie dort frei wie jede andere, mit PIN und TAN oder als Datei. Zeigt der Kontoauszug die Abbuchung mit ihrer Referenz, leert sich der Topf um diesen Betrag; nennt deine Bank die Referenz nicht, vermerke die Überweisung unter **Erzeugt** als ausgeführt. Löschst du sie oder führt die Bank sie nicht aus, bleibt das Geld im Topf.
+- **GiroCode:** Scanne ihn mit der Banking-App und bestätige danach mit **Per Code überwiesen, Topf leeren**.
 
 ## Frei verfügbar
 
