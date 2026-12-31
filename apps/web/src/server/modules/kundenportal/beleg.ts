@@ -108,7 +108,8 @@ const RECHNUNG_STATUS: Partial<Record<Rechnungsstand["listStatus"], PortalStatus
   storniert: "storniert",
 };
 
-async function rechnung(id: string): Promise<GeladenerBeleg | null> {
+/** `anSchuldner` wie in kundenlinks/beleg.ts: Eine Mahnung nennt am Sammelkontakt ihn, nicht den Empfänger der Rechnung */
+async function rechnung(id: string, anSchuldner = false): Promise<GeladenerBeleg | null> {
   const [row] = await db.select(rechnungsspalten).from(schema.invoices).where(eq(schema.invoices.id, id));
   if (row?.status !== "final" || !row.number) return null;
   const number = row.number;
@@ -119,7 +120,7 @@ async function rechnung(id: string): Promise<GeladenerBeleg | null> {
     loadCompany(),
   ]);
   const t = texts(row.language);
-  const kaeufer = genannterKaeufer(row);
+  const kaeufer = anSchuldner ? row.buyer : genannterKaeufer(row);
   const zahlbar = row.kind === "rechnung" && row.paymentMethod === "ueberweisung" && !row.factoring;
   const einbehalt = stand?.raten?.einbehalt ? einbehaltTeile(ratenStand(planAus(stand.raten), stand.offen), today()) : null;
   const jetzt = einbehalt?.jetzt ?? stand?.offen ?? 0;
@@ -185,7 +186,7 @@ async function rechnung(id: string): Promise<GeladenerBeleg | null> {
 async function mahnung(id: string): Promise<GeladenerBeleg | null> {
   const t = schema.dunnings;
   const [row] = await db.select({ invoiceId: t.invoiceId, level: t.level, date: t.date, dueDate: t.dueDate, total: t.total }).from(t).where(eq(t.id, id));
-  const beleg = row ? await rechnung(row.invoiceId) : null;
+  const beleg = row ? await rechnung(row.invoiceId, true) : null;
   if (!row || !beleg) return null;
   const titel = DUNNING_LEVELS[row.level as DunningLevel].label;
   const [bezug, ...rest] = beleg.dateien;

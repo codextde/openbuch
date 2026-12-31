@@ -459,7 +459,7 @@ test("Fragen erneut durchgehen: vorausgefüllt, geänderte Rechtsform erst nach 
   await expect(frage("Wie bist du selbständig?").getByRole("radio", { name: "Mit Gewerbeanmeldung" })).toBeChecked();
   await expect(frage("Wie oft gibst du die Voranmeldung ab?").getByRole("radio", { name: "Vierteljährlich" })).toBeChecked();
 
-  await antworten(frage("Wie bist du selbständig?"), "GmbH");
+  await antworten(frage("Wie bist du selbständig?"), /^GmbH$/);
   await page.getByRole("button", { name: "Weiter" }).click();
   await page.getByRole("button", { name: "Weiter" }).click();
   await expect(frage("Nimmst du Bargeld ein?").getByRole("radio", { name: "Ja" })).toBeChecked();
