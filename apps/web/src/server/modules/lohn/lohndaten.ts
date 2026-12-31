@@ -90,6 +90,7 @@ const weitereSchema = z
     bis: isoDate.nullable().default(null),
     entgelt: cents("Entgelt der weiteren Beschäftigung").default(0),
     arbeitstage: z.number().int().min(0).max(366).nullable().default(null),
+    kvFrei: z.boolean().nullable().default(null),
   })
   .refine((w) => w.bis === null || w.bis >= w.von, "Das Ende der weiteren Beschäftigung liegt vor ihrem Beginn")
   .refine((w) => w.art !== "kurzfristig" || w.bis !== null, "Eine kurzfristige Beschäftigung braucht ihr Ende")

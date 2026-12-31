@@ -104,6 +104,47 @@ describe.skipIf(!testDatabaseUrl)("Besondere Beschäftigungen (Postgres)", () =>
     expect(frueher).not.toBe(id);
   });
 
+  it("zählt von einer Beschäftigung über Neujahr nur den Teil im neuen Jahr", async () => {
+    await lohn.saveEmployee(actor, null, { ...KURZ, eintritt: "2025-12-01", austritt: "2026-01-31", monatsgehalt: 500_00 });
+    const id = await lohn.saveEmployee(actor, null, { ...KURZ, eintritt: "2026-10-01", austritt: "2026-12-04", monatsgehalt: 500_00 });
+    // Im Januar 22 Arbeitstage, nicht 45 seit Dezember: Mit den 47 der neuen sind es 69 von 70
+    expect((await lohn.mitarbeiterSeite(id))!.kurzfristigVorher).toEqual([{ von: "2026-01-01", bis: "2026-01-31", arbeitstage: 22 }]);
+    expect(await vorschau(id, 10)).toMatchObject({ ok: true });
+  });
+
+  it("nimmt für 25 % pauschal den Durchschnitt der ganzen Beschäftigung aus den Abrechnungen", async () => {
+    const id = await lohn.saveEmployee(actor, null, {
+      ...{ ...KURZ, pauschal: 25, monatsgehalt: 1, stundenlohn: 18_00, eintritt: "2026-10-22", austritt: "2026-11-11" },
+    });
+    const stunden = (von: string, menge: number) => lohn.saveLohnangabe(actor, { employeeId: id, lohnart: "stunden", von, menge });
+    await stunden("2026-10", 60_00);
+    expect(await abgerechnet(id, 10)).toMatchObject({ brutto: 1080_00, pauschal_brutto: 1080_00 });
+    // 1.080 € im Oktober und 1.179 € sind 150,60 € je Arbeitstag, mit 1.170 € genau 150 €
+    await stunden("2026-11", 65_50);
+    expect(await vorschau(id, 11)).toMatchObject({ ok: false, meldung: expect.stringContaining("150,60") });
+  });
+
+  it("übernimmt die Befreiung von der Rentenversicherung nur, wenn die Pause kürzer als zwei Monate war", async () => {
+    const neu = async (austritt: string, eintritt: string) => {
+      const id = await lohn.saveEmployee(actor, null, { ...AUSHILFE, austritt }, angaben({ rvAntragAm: "2026-01-10" }));
+      const wieder = await lohn.wiedereinstellen(actor, { id, eintritt });
+      const seite = (await lohn.mitarbeiterSeite(wieder))!;
+      return [seite.angaben!.rvAntragAm, (await abgerechnet(wieder, 10)).sv.rv.an];
+    };
+    // Geringfügigkeits-Richtlinien 2026, Beispiel 54 a und b; 400 € × 3,6 %
+    expect(await neu("2026-07-31", "2026-10-01")).toEqual([null, 14_40]);
+    expect(await neu("2026-07-16", "2026-09-15")).toEqual(["2026-01-10", 0]);
+  });
+
+  it("löst ein Minijob anderswo den nächsten ab, bleibt dieser hier einer", async () => {
+    const weiterer = (arbeitgeber: string, von: string, bis: string | null, entgelt: number) => ({
+      ...{ arbeitgeber, art: "minijob" as const, von, bis, entgelt, arbeitstage: null, kvFrei: null },
+    });
+    const weitere = [weiterer("Bäckerei Korn", "2026-03-01", "2026-10-15", 280_00), weiterer("Café Mole", "2026-10-16", null, 290_00)];
+    const id = await lohn.saveEmployee(actor, null, { ...AUSHILFE, monatsgehalt: 300_00 }, angaben({ weitere }));
+    expect(await vorschau(id, 10)).toMatchObject({ ok: true, brutto: 300_00 });
+  });
+
   it("zwei Minijobs über der Grenze: erst abgelehnt, als versicherungspflichtig mit 20 % pauschal gerechnet", async () => {
     const weitere = [{ arbeitgeber: "Bäckerei Korn", art: "minijob" as const, von: "2026-03-01", bis: null, entgelt: 350_00, arbeitstage: null }];
     const id = await lohn.saveEmployee(actor, null, AUSHILFE, angaben({ weitere, kinder: [], elternteil: true }));

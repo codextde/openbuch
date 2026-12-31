@@ -42,7 +42,11 @@ export function mehrfachJetzt({ w, gelesen }: Pick<AbschnittProps, "w" | "gelese
   const grenze = sozialversicherungJahr(jahr)?.werte.geringfuegigkeitsgrenze;
   const weitere = (w.angaben?.weitere ?? []).filter((x) => x.von);
   if (grenze === undefined || w.art === "ggf" || w.gruppe === "kurzfristig" || weitere.length === 0 || !w.eintritt) return null;
-  return mehrfachImMonat({ ...w, entgelt: gelesen.monatsgehalt + Math.round(gelesen.sonderzahlungen / 12) }, weitere, jahr, monat, grenze);
+  const eigene = {
+    ...{ entgelt: gelesen.monatsgehalt + Math.round(gelesen.sonderzahlungen / 12), eintritt: w.eintritt, austritt: w.austritt },
+    kvFrei: w.krankenversicherung === "privat" || w.kvFreiwillig,
+  };
+  return mehrfachImMonat(eigene, weitere, jahr, monat, grenze);
 }
 
 const setzeAngaben = ({ w, set }: Pick<AbschnittProps, "w" | "set">, patch: Partial<PersonAngaben>) =>
@@ -173,7 +177,7 @@ function WeitereZeile({
           {(control) => <DatumFeld {...control} value={x.bis ?? ""} onChange={(bis) => set({ bis: bis || null })} />}
         </Field>
         {x.art === "kurzfristig" ? (
-          <Field label="Arbeitstage" hint="Ohne Angabe zählen nur die Kalendertage">
+          <Field label="Arbeitstage" hint="Im Kalenderjahr dieser Beschäftigung; ohne Angabe zählen nur die Kalendertage">
             {(control) => (
               <input
                 {...control}
@@ -187,6 +191,21 @@ function WeitereZeile({
           </Field>
         ) : (
           <BetragFeld label="Entgelt im Monat in Euro" value={x.entgelt} onChange={(entgelt) => set({ entgelt })} error={error(`weitereEntgelt${i}`)} />
+        )}
+        {x.art === "haupt" && (
+          <Field label="Krankenversicherung dort" hint="Frei ist, wer mehr als die Jahresarbeitsentgeltgrenze verdient">
+            {(control) => (
+              <select
+                {...control}
+                value={x.kvFrei == null ? "" : x.kvFrei ? "frei" : "pflichtig"}
+                onChange={(e) => set({ kvFrei: e.target.value === "" ? null : e.target.value === "frei" })}
+              >
+                <option value="">nicht bekannt</option>
+                <option value="pflichtig">pflichtig</option>
+                <option value="frei">frei, freiwillig oder privat versichert</option>
+              </select>
+            )}
+          </Field>
         )}
       </div>
       <div className="actions" style={{ justifyContent: "flex-end" }}>
@@ -255,8 +274,8 @@ export function BesteuerungFelder(props: AbschnittProps) {
       {wahl === "25" && (
         <>
           <p className="field-hint">
-            Geht bis 18 zusammenhängende Arbeitstage, im Durchschnitt höchstens {formatEuro(150_00)} je Arbeitstag und 19 € je Stunde. OpenBuch prüft das jeden
-            Monat.
+            Geht bis 18 zusammenhängende Arbeitstage, im Durchschnitt der ganzen Beschäftigung höchstens {formatEuro(150_00)} je Arbeitstag und 19 € je Stunde.
+            OpenBuch prüft das jeden Monat.
           </p>
           <label className="checkbox">
             <input type="checkbox" checked={w.kurzfristig.sofort} onChange={(e) => set("kurzfristig", { ...w.kurzfristig, sofort: e.target.checked })} />

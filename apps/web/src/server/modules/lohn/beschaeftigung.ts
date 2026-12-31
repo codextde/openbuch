@@ -1,3 +1,4 @@
+import { addDays, zeitmonatsende } from "@haben/core";
 import { angabenVon, grundlohnsatzVon, ladeLohnarten, offenerVorschuss, stundensatzVon } from "./bezuege.ts";
 import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -90,7 +91,15 @@ export async function wiedereinstellen(actor: string, input: z.input<typeof wied
   if (!e.austritt) throw new LohnError("Die Beschäftigung läuft noch.");
   if (eintritt <= e.austritt) throw new LohnError("Der neue Eintritt liegt nicht nach dem Austritt.");
   const angaben = (await ladeLohndaten(db, [id])).angaben(id);
-  return saveEmployee(actor, null, { ...e, eintritt, austritt: null }, { angaben: { ...angaben, austrittsgrund: "", vorherigeBeschaeftigungId: id } });
+  // Nach zwei Monaten ist es eine neue Beschäftigung: Die Befreiung von der Rentenversicherung braucht einen neuen Antrag
+  // (§ 6 Abs. 5 SGB VI, Geringfügigkeits-Richtlinien 2026, B 2.2.4.1)
+  const neuerAntrag = eintritt > zeitmonatsende(addDays(e.austritt, 1), 2);
+  return saveEmployee(
+    actor,
+    null,
+    { ...e, eintritt, austritt: null, ...(neuerAntrag ? { rvBefreit: false } : {}) },
+    { angaben: { ...angaben, austrittsgrund: "", vorherigeBeschaeftigungId: id, ...(neuerAntrag ? { rvAntragAm: null, rvAufhebungAm: null } : {}) } },
+  );
 }
 
 export async function loescheMitarbeiter(actor: string, id: string): Promise<void> {

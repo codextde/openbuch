@@ -1,5 +1,14 @@
-import { arbeitstageImZeitraum, kalenderjahr, type KurzfristigeZeit, type LohnStammdaten, pauschalBesteuert } from "@haben/core";
-import { and, eq, inArray, ne, or } from "drizzle-orm";
+import {
+  arbeitstageImZeitraum,
+  eingetrageneStunden,
+  kalenderjahr,
+  type KurzfristigeZeit,
+  type KurzfristigMonat,
+  type LohnStammdaten,
+  monatsgrenzen,
+  pauschalBesteuert,
+} from "@haben/core";
+import { and, eq, inArray, isNull, ne, or } from "drizzle-orm";
 import type { z } from "zod";
 import { type Db, schema, type Tx } from "../../db/index.ts";
 import { type Employee, ladeLohndaten } from "./lohndaten.ts";
@@ -57,12 +66,29 @@ export async function fruehereKurzfristige(q: Db | Tx, e: Employee): Promise<Kur
     q,
     andere.map((a) => a.id),
   );
+  const neujahr = monatsgrenzen(kalenderjahr(e.eintritt), 1).erster;
   const hier = andere.flatMap((a): KurzfristigeZeit[] => {
-    if (a.austritt === null || a.eintritt >= e.eintritt) return [];
+    if (a.austritt === null || a.eintritt >= e.eintritt || a.austritt < neujahr) return [];
     const stand = daten.imMonat(a, kalenderjahr(a.austritt), Number(a.austritt.slice(5, 7)));
     if (stand.gruppe !== "kurzfristig") return [];
-    const arbeitstage = stand.arbeitszeit.length > 0 ? arbeitstageImZeitraum(a.eintritt, a.austritt, stand.arbeitszeit) : null;
-    return [{ von: a.eintritt, bis: a.austritt, arbeitstage }];
+    // Von einer Beschäftigung über den Jahreswechsel zählt nur der Teil im neuen Jahr (Geringfügigkeits-Richtlinien 2026, B 2.3.2)
+    const von = [a.eintritt, neujahr].sort()[1]!;
+    const arbeitstage = stand.arbeitszeit.length > 0 ? arbeitstageImZeitraum(von, a.austritt, stand.arbeitszeit) : null;
+    return [{ von, bis: a.austritt, arbeitstage }];
   });
   return [...extern, ...hier];
+}
+
+/** Lohn und eingetragene Stunden der abgerechneten Monate einer Person, für die Grenzen der 25 % */
+export async function abgerechneteMonate(q: Db | Tx, employeeId: string): Promise<KurzfristigMonat[]> {
+  const p = schema.payslips;
+  const zeilen = await q
+    .select({ jahr: p.year, monat: p.month, steuerBrutto: p.steuerBrutto, pauschalBrutto: p.pauschalBrutto, bestandteile: p.bestandteile })
+    .from(p)
+    .leftJoin(schema.payslipCancellations, eq(schema.payslipCancellations.payslipId, p.id))
+    .where(and(eq(p.employeeId, employeeId), isNull(schema.payslipCancellations.id)));
+  return zeilen.map(({ jahr, monat, steuerBrutto, pauschalBrutto, bestandteile }) => ({
+    ...{ jahr, monat, lohn: steuerBrutto + pauschalBrutto },
+    ...eingetrageneStunden(bestandteile),
+  }));
 }

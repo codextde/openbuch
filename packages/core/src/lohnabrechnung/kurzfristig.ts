@@ -25,6 +25,15 @@ export interface KurzfristigeZeit {
   arbeitstage: number | null;
 }
 
+/** Ein schon abgerechneter anderer Monat der Beschäftigung; eingetragene Stunden in Hundertsteln */
+export interface KurzfristigMonat {
+  jahr: number;
+  monat: number;
+  lohn: Cents;
+  stunden: number;
+  ueberstunden: number;
+}
+
 /** Zeitgrenzen bei mehreren Beschäftigungen; 90 Kalendertage stehen für drei Monate, 105 für 15 Wochen */
 export const KURZFRISTIG_GRENZEN = {
   allgemein: { tage: 90, arbeitstage: 70, text: "drei Monate oder 70 Arbeitstage" },
@@ -37,7 +46,7 @@ export const PAUSCHAL25_GRENZEN: { arbeitstage: number; jeTag: Cents; jeStunde: 
 const tageBis = (von: string, bis: string) => arbeitstageImZeitraum(von, bis, [1, 1, 1, 1, 1, 1, 1]);
 
 /** Letzter Tag, wenn ein Zeitraum am `von` beginnt und n Zeitmonate dauert (§ 188 Abs. 2 und 3 BGB) */
-function zeitmonatsende(von: string, n: number): string {
+export function zeitmonatsende(von: string, n: number): string {
   const [jahr, monat, tag] = von.split("-").map(Number) as [number, number, number];
   const ziel = monatsgrenzen(jahr + Math.floor((monat - 1 + n) / 12), ((monat - 1 + n) % 12) + 1);
   const amTag = `${ziel.erster.slice(0, 8)}${String(tag).padStart(2, "0")}`;
@@ -148,7 +157,7 @@ export function pauschal25Fehler(e: {
   eintritt: string;
   austritt: string | null;
   arbeitszeit: readonly number[];
-  /** Lohn, Arbeitstage und Stunden im Monat */
+  /** Lohn, Arbeitstage und Stunden der ganzen Beschäftigung: Die Grenzen gelten im Durchschnitt „während der Beschäftigungsdauer“ */
   lohn: Cents;
   arbeitstage: number;
   stunden: number;

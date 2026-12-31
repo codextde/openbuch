@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { LOHNARTEN, lohnposten } from "../lohnarten.ts";
 import { lohnsteuer } from "../lohnsteuer/index.ts";
 import { lohnabrechnung } from "./index.ts";
 import { beitragsgruppen, personengruppe } from "./gruppen.ts";
@@ -111,6 +112,24 @@ describe("Kurzfristige Beschäftigung", () => {
     expect(lohnabrechnung({ ...e, entgelt: 1501_00 })).toMatchObject({ ok: false, grund: "ungueltig" });
   });
 
+  it("25 % pauschal: Lohn je Tag und Stunde im Durchschnitt der ganzen Beschäftigung (§ 40a Abs. 1 und 4 EStG)", () => {
+    // Do 22.10. bis Mi 11.11.2026: sieben Arbeitstage im Oktober, acht im November
+    const s = { ...AUSHILFE, stundenlohn: 18_00, eintritt: "2026-10-22", austritt: "2026-11-11", pauschal: 25 as const };
+    const teilmonat = { methode: "arbeitstage" as const, arbeitszeit: [8_00, 8_00, 8_00, 8_00, 8_00, 0, 0] };
+    const im = (monat: number, menge: number, weiteres: Partial<LohnabrechnungEingabe> = {}) => {
+      const r = lohnposten("stunden", LOHNARTEN.stunden, { betrag: null, menge, satz: null }, 18_00);
+      return lohnabrechnung(eingabe(s, { monat, teilmonat, posten: r.ok ? [r.posten] : [], ...weiteres }));
+    };
+    // Oktober 1.152 € (164,57 € je Tag), November wie vereinbart 1.152 €: 2.304 € in 15 Tagen sind 153,60 €
+    expect(im(10, 64_00)).toMatchObject({ ok: false, meldung: expect.stringContaining("153,60") });
+    // 1.080 € und 1.152 €: 148,80 € je Tag, obwohl es im Oktober allein 154,29 € wären
+    expect(im(10, 60_00)).toMatchObject({ ok: true, pauschalBrutto: 1080_00 });
+    // Im November zählt der Oktober, wie er abgerechnet ist
+    const oktober = { jahr: 2026, monat: 10, lohn: 1080_00, stunden: 60_00, ueberstunden: 0 };
+    expect(im(11, 65_00, { kurzfristigMonate: [oktober] })).toMatchObject({ ok: true });
+    expect(im(11, 65_50, { kurzfristigMonate: [oktober] })).toMatchObject({ ok: false, meldung: expect.stringContaining("150,60") });
+  });
+
   it("mit früheren Beschäftigungen über drei Monaten und 70 Arbeitstagen nicht mehr", () => {
     const vorher = [{ von: "2026-05-01", bis: "2026-07-31", arbeitstage: 78 }];
     expect(lohnabrechnung(eingabe(AUSHILFE, { kurzfristigVorher: vorher }))).toMatchObject({ ok: false, grund: "ungueltig" });
@@ -144,6 +163,23 @@ describe("Mehrere Beschäftigungen", () => {
     const r = rechne(eingabe(c));
     expect(r.sv.av).toEqual({ an: 0, ag: 0 });
     expect(r.sv.rv.ag).toBeGreaterThan(0);
+  });
+
+  it("Beispiel 25 der Geringfügigkeits-Richtlinien: neben einer Hauptbeschäftigung frei in der Krankenversicherung nicht gerechnet", () => {
+    const s = { ...BESCHAEFTIGT, monatsgehalt: 300_00, eintritt: "2026-09-01" };
+    const weitere = [
+      { arbeitgeber: "A", art: "haupt" as const, entgelt: 7000_00, von: "2025-01-01", bis: null, arbeitstage: null, kvFrei: true },
+      { arbeitgeber: "B", art: "minijob" as const, entgelt: 300_00, von: "2026-07-01", bis: null, arbeitstage: null },
+    ];
+    const mitA = (kvFrei: boolean) => {
+      const mehrfach = mehrfachImMonat({ entgelt: 300_00, ...s }, [{ ...weitere[0]!, kvFrei }, weitere[1]!], 2026, 10, 603_00)!;
+      return lohnabrechnung(eingabe({ ...s, mehrfach }));
+    };
+    expect(mitA(true)).toMatchObject({ ok: false, meldung: expect.stringContaining("zwei Einzugsstellen") });
+    // Nur der eigene Anteil zur Rentenversicherung wären 27,90 €; mit pflichtiger Hauptbeschäftigung kommen Kranken- und Pflegeversicherung dazu
+    const pflichtig = mitA(false);
+    expect(pflichtig.ok && pflichtig.sv.rv.an).toBe(27_90);
+    expect(pflichtig.ok && pflichtig.sv.kv.an).toBeGreaterThan(0);
   });
 
   it("zusammengerechneter Minijob bleibt nicht als Minijob abrechenbar", () => {

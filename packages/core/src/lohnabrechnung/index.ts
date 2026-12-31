@@ -32,12 +32,15 @@ export { mehrfachImMonat, type Mehrfach, WEITERE_ARTEN, type WeitereBeschaeftigu
 export {
   type Kurzfristig,
   type KurzfristigeZeit,
+  type KurzfristigMonat,
   KURZFRISTIG_GRENZEN,
   kurzfristigeTage,
   kurzfristigPruefung,
   monatsdurchschnitt,
   PAUSCHAL25_GRENZEN,
+  zeitmonatsende,
 } from "./kurzfristig.ts";
+export { eingetrageneStunden } from "./sonderfaelle.ts";
 export { pauschalBesteuert } from "./pauschal.ts";
 export { BESCHAEFTIGUNGSGRUPPEN, type Beschaeftigungsgruppe, beschaeftigungText, gruppeVon } from "./gruppen.ts";
 export { PAUSCHSTEUER_SELBST } from "./sonderfaelle.ts";

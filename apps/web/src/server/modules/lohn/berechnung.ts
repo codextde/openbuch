@@ -23,7 +23,7 @@ import { type Employee, hinweiseZuStammdaten, LohnError, payslipMitarbeiter } fr
 import { grundlohnVon, jahresstandVor } from "./jahresstand.ts";
 import { loadLohnbetrieb } from "./lohnbetrieb.ts";
 import type { Payslip, PayslipMitStorno } from "./payroll.ts";
-import { fruehereKurzfristige } from "./sonderfaelle.ts";
+import { abgerechneteMonate, fruehereKurzfristige } from "./sonderfaelle.ts";
 import { minijobJahr, regelmaessigeVon } from "./regelmaessig.ts";
 import { ueberschreitung } from "./ueberschreitung.ts";
 
@@ -218,6 +218,7 @@ async function angabenDesMonats(
     teilmonat: { methode: betrieb.teilmonat, arbeitszeit: e.arbeitszeit },
     ...(betrieb.kirchePauschal === "vereinfacht" ? { kirchePauschal: "vereinfacht" as const } : {}),
     ...(e.gruppe === "kurzfristig" ? { kurzfristigVorher: await fruehereKurzfristige(q, e) } : {}),
+    ...(e.pauschal === 25 ? { kurzfristigMonate: await abgerechneteMonate(q, e.id) } : {}),
     ...(await ausgleichImDezember(q, e, year, month, land)),
   };
 }

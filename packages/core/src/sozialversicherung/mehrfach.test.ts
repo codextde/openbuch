@@ -67,6 +67,19 @@ describe("Beitragsbemessungsgrenze bei mehreren Beschäftigungen (§ 22 Abs. 2 S
     expect(r).toMatchObject({ ok: true, bemessung: { kvPv: Math.round(werte.bbgKv / 2), rvAv: 4000_00 } });
   });
 
+  it("frei in der Krankenversicherung: Der zweite Minijob mindert nur die Bemessung der Rentenversicherung", () => {
+    const { werte } = svBeschaeftigtJahr(2026)!;
+    const mehrfach = { regelmaessig: [300_00], imMonat: [300_00], ganzerMonat: true, ohneAv: false, avAnders: true };
+    const mit = (entgelt: number, kv: SvBeschaeftigt["kv"], kvAllein: boolean) =>
+      sozialversicherung(2026, { ...JOB, entgelt, kv, mehrfach: { ...mehrfach, ...(kvAllein ? { kvAllein: true as const } : {}) } });
+    const freiwillig = { art: "gesetzlich", zusatzbeitrag: 290, freiwillig: true } as const;
+    const privat = { art: "privat", beitragKv: 800_00, beitragPv: 100_00 } as const;
+    expect(mit(7000_00, freiwillig, true)).toMatchObject({ ok: true, bemessung: { kvPv: werte.bbgKv, rvAv: 7000_00 } });
+    expect(mit(8400_00, freiwillig, true)).toMatchObject({ ok: true, bemessung: { kvPv: werte.bbgKv, rvAv: Math.round((8450_00 * 8400) / 8700) } });
+    expect(mit(7000_00, privat, true)).toMatchObject({ ok: true });
+    expect(mit(7000_00, privat, false)).toMatchObject({ ok: false });
+  });
+
   it("eine Einmalzahlung über der gemeinsamen Grenze rechnet OpenBuch nicht", () => {
     const r = sozialversicherung(2026, {
       ...JOB,

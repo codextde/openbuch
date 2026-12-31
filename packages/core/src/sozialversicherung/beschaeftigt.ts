@@ -63,8 +63,10 @@ interface Bemessung {
  * Beschäftigungen höchstens der Anteil an der gemeinsamen Grenze
  */
 const laufendeBemessung = ({ entgelt, svTage = 30, mehrfach }: Beschaeftigt, w: SvWerteVoll): Bemessung => {
-  const bis = (grenze: Cents) => anteilAnGrenze(entgelt, mehrfach?.imMonat ?? [], anteilig(grenze, svTage));
-  return { kv: bis(w.bbgKv), pv: bis(w.bbgPv), rvAv: bis(w.bbgRvAv) };
+  const andere = mehrfach?.imMonat ?? [];
+  const bis = (grenze: Cents, mit: readonly Cents[]) => anteilAnGrenze(entgelt, mit, anteilig(grenze, svTage));
+  const inKv = mehrfach?.kvAllein ? [] : andere;
+  return { kv: bis(w.bbgKv, inKv), pv: bis(w.bbgPv, inKv), rvAv: bis(w.bbgRvAv, andere) };
 };
 
 /** Was die anteiligen Jahresgrenzen (§ 23a Abs. 3 SGB IV) nach dem Entgelt bis einschließlich dieses Monats noch übrig lassen */
@@ -259,13 +261,14 @@ function mehrfachNichtRechenbar(e: Beschaeftigt, regelmaessig: Cents, w: SvWerte
   const m = e.mehrfach;
   if (!m || m.regelmaessig.length === 0) return null;
   const uebergang = giltUebergang(e, regelmaessig, w);
-  const ueberGrenze = e.entgelt + summeAndere(e, "imMonat") + (e.einmalzahlung?.betrag ?? 0) > Math.min(w.bbgKv, w.bbgRvAv);
+  const grenze = m.kvAllein ? w.bbgRvAv : Math.min(w.bbgKv, w.bbgRvAv);
+  const ueberGrenze = e.entgelt + summeAndere(e, "imMonat") + (e.einmalzahlung?.betrag ?? 0) > grenze;
   const pruefungen: [boolean, string][] = [
     [
       m.avAnders && (uebergang || giltUebergang(e, e.regelmaessigesEntgelt ?? e.entgelt, w)),
       "ein weiterer Minijob nur in der Arbeitslosenversicherung nicht mitzählt (Gemeinsames Rundschreiben Übergangsbereich, Beispiel 4)",
     ],
-    [e.kv.art === "privat", "sich die Arbeitgeber den Zuschuss zur privaten Krankenversicherung teilen (§ 257 SGB V)"],
+    [e.kv.art === "privat" && !m.kvAllein, "sich die Arbeitgeber den Zuschuss zur privaten Krankenversicherung teilen (§ 257 SGB V)"],
     [(e.svTage ?? 30) !== 30 && !m.ganzerMonat, "keine der Beschäftigungen den ganzen Monat dauert"],
     [
       ueberGrenze && ((e.svTage ?? 30) !== 30 || e.einmalzahlung !== undefined),

@@ -5,7 +5,7 @@ import type { BasisPoints, Cents } from "../money.ts";
 import type { CarDrive } from "../private-use.ts";
 import type { SvBeitraege, Ueberschreitung } from "../sozialversicherung/index.ts";
 import type { Bundesland } from "../steuernummer.ts";
-import type { Kurzfristig, KurzfristigeZeit } from "./kurzfristig.ts";
+import type { Kurzfristig, KurzfristigeZeit, KurzfristigMonat } from "./kurzfristig.ts";
 import type { Mehrfach } from "./mehrfach.ts";
 
 /**
@@ -183,6 +183,8 @@ export interface LohnabrechnungEingabe {
   geburtsdatum?: string;
   /** Frühere kurzfristige Beschäftigungen des Kalenderjahres, auch hier im Betrieb */
   kurzfristigVorher?: readonly KurzfristigeZeit[];
+  /** Mit 25 % pauschal: die anderen Monate der Beschäftigung, soweit sie abgerechnet sind; sonst zählen sie wie vereinbart */
+  kurzfristigMonate?: readonly KurzfristigMonat[];
   /** Kirchensteuer auf pauschale Lohnsteuer: für alle zum ermäßigten Satz statt nur für Mitglieder zum vollen */
   kirchePauschal?: "vereinfacht";
   /** Lohnsteuer-Jahresausgleich mit der Abrechnung für Dezember: die übrigen Monate des Jahres */

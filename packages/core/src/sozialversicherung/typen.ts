@@ -98,6 +98,8 @@ export interface WeitereEntgelte {
   ohneAv: boolean;
   /** In der Arbeitslosenversicherung zählen andere Entgelte zusammen */
   avAnders: boolean;
+  /** In der Kranken- und Pflegeversicherung zählt keine davon mit, weil die Beschäftigung darin frei ist */
+  kvAllein?: true;
 }
 
 /** Kurzfristige Beschäftigung (§ 8 Abs. 1 Nr. 2 SGB IV, Personengruppe 110): keine Beiträge, nur Umlagen */

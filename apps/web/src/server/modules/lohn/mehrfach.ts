@@ -4,13 +4,17 @@ import type { Employee } from "./lohndaten.ts";
 
 /* Weitere Beschäftigungen einer Person und der Antrag auf Befreiung von der Rentenversicherungspflicht im Minijob */
 
-type Eigene = Pick<Employee, "art" | "gruppe" | "monatsgehalt" | "sonderzahlungen" | "eintritt" | "austritt">;
+type Eigene = Pick<Employee, "art" | "gruppe" | "monatsgehalt" | "sonderzahlungen" | "eintritt" | "austritt" | "krankenversicherung" | "kvFreiwillig">;
 
 /** Bedeutung der weiteren Beschäftigungen in einem Monat; null ohne solche */
 export function mehrfachVon(e: Eigene, weitere: readonly WeitereBeschaeftigung[] | undefined, jahr: number, monat: number): Mehrfach | null {
   const grenze = sozialversicherungJahr(jahr)?.werte.geringfuegigkeitsgrenze;
   if (!weitere?.length || grenze === undefined || e.art === "ggf" || e.gruppe === "kurzfristig") return null;
-  return mehrfachImMonat({ ...e, entgelt: e.monatsgehalt + Math.round(e.sonderzahlungen / 12) }, weitere, jahr, monat, grenze);
+  const eigene = {
+    ...{ entgelt: e.monatsgehalt + Math.round(e.sonderzahlungen / 12), eintritt: e.eintritt, austritt: e.austritt },
+    kvFrei: e.krankenversicherung === "privat" || e.kvFreiwillig,
+  };
+  return mehrfachImMonat(eigene, weitere, jahr, monat, grenze);
 }
 
 /**

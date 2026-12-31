@@ -61,7 +61,7 @@ export function sonderfallLesen(w: MitarbeiterWerte): Pick<LohnZusatz, "gruppe" 
   return { gruppe, kurzfristig: w.kurzfristig, pauschal, pauschsteuerSelbst: w.pauschsteuerSelbst && besteuerung({ ...w, gruppe, pauschal }) !== "elstam" };
 }
 
-export const NEUE_WEITERE: WeitereBeschaeftigung = { arbeitgeber: "", art: "minijob", von: "", bis: null, entgelt: 0, arbeitstage: null };
+export const NEUE_WEITERE: WeitereBeschaeftigung = { arbeitgeber: "", art: "minijob", von: "", bis: null, entgelt: 0, arbeitstage: null, kvFrei: null };
 
 function weiterePruefen(w: WeitereBeschaeftigung, i: number): FieldErrors<SonderfallFeld> {
   return {
@@ -89,6 +89,7 @@ export function mehrfachEinordnung(
 ): Einordnung {
   const eigenes = w.monatsgehalt + Math.round(w.sonderzahlungen / 12);
   const insgesamt = m.andere.reduce((s, n) => s + n, eigenes);
+  if (m.nichtRechenbar && (w.art !== "minijob" || eigenes <= grenze)) return { ton: "warn", uebergangsbereich: false, text: m.nichtRechenbar };
   if (w.art === "minijob") {
     if (eigenes > grenze)
       return {
