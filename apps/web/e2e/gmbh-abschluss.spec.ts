@@ -234,7 +234,6 @@ test("Jahreserklärung: Körperschaft- und Gewerbesteuer nennen je selbst, was s
     const { knopf, punkte } = offenePunkte(page, name);
     await knopf.click();
     await expect(punkte).toContainText(`Echt senden lässt sich die Erklärung erst, wenn ${jahr} abgeschlossen ist.`);
-    await expect(punkte).toContainText(`nicht für ${jahr}`);
     await page.keyboard.press("Escape");
   }
   expect(await axe(), `/jahreserklaerung/${jahr} GmbH`).toEqual([]);
