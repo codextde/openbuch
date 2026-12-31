@@ -35,7 +35,8 @@ Betreibst du OpenBuch anders, startest du das Image `ghcr.io/codextde/openbuch-t
 - **Neue Belege** liest OpenBuch gleich nach dem Ablegen, eine Seite nach der anderen, je Seite einige Sekunden. Ist die Vorschau schon offen, steht so lange **Der Text des Belegs wird gerade gelesen** darüber.
 - **Alte Belege** holt OpenBuch stündlich nach, die neuesten zuerst. Öffnest du einen, kommt er gleich dran.
 - **Gelesen werden** Fotos und PDFs ohne eigenen Text, je Beleg die ersten 20 Seiten. Deutsch und Englisch, gedruckte Schrift.
-- **Ist der Container aus,** bleibt der Beleg offen und ist beim nächsten Lauf dran. Lässt sich ein Beleg dreimal nicht lesen, versucht OpenBuch es nicht mehr.
+- **Ist der Container aus** oder startet er noch, bleiben die Belege offen und sind beim nächsten Lauf dran. Nur wenn er einen Beleg dreimal nicht lesen kann, versucht OpenBuch es nicht mehr.
+- **Drehst, ordnest oder löschst du Seiten,** liest OpenBuch den Beleg neu.
 - **Mit dem Beleg gelöscht** wird auch sein erkannter Text.
 
 > [!NOTE]

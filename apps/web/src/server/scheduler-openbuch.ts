@@ -152,7 +152,8 @@ export const openbuchJobs = ({
       const { gelesen, aufgegeben, dienstFehlt } = await runDueTexterkennung();
       if (gelesen > 0) console.log(`Texterkennung: ${gelesen} ${gelesen === 1 ? "Beleg" : "Belege"} gelesen`);
       if (aufgegeben > 0) console.warn(`Texterkennung: ${aufgegeben} ${aufgegeben === 1 ? "Beleg ließ" : "Belege ließen"} sich nicht lesen`);
-      if (dienstFehlt) console.warn("Texterkennung: Der Dienst unter TEXTERKENNUNG_URL antwortet nicht, der nächste Lauf versucht es erneut");
+      if (dienstFehlt)
+        console.warn("Texterkennung: Der Dienst unter TEXTERKENNUNG_URL antwortet nicht oder ist ausgelastet, der nächste Lauf versucht es erneut");
       return !dienstFehlt;
     },
   },

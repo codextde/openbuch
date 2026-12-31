@@ -43,6 +43,8 @@ function lesen(befehl: string, bild: Buffer, dauer: number, ende: AbortSignal): 
       (fehler, tabelle) => {
         if (!fehler) return fertig(antwort(200, tabelle));
         if (fehler.killed) return fertig(antwort(504, "Die Seite brauchte zu lange."));
+        // Kein Speicher oder kein Platz für einen weiteren Prozess: Gelesen hat die Seite niemand, die App fragt später wieder
+        if ((fehler as NodeJS.ErrnoException).syscall?.startsWith("spawn")) return fertig(antwort(503, "Tesseract ließ sich nicht starten."));
         fertig(antwort(typeof fehler.code === "number" ? 422 : 500, "Die Seite ließ sich nicht lesen."));
       },
     );

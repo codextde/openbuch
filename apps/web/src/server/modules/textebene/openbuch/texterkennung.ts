@@ -9,7 +9,7 @@ import { seitenSchlange } from "../../../seiten-schlange.ts";
 import { loadFile } from "../../../storage.ts";
 import { HERKUNFT_API_OCR } from "../ocr-text.ts";
 import { MAX_BYTES } from "../pdf-volltext.ts";
-import { bildErkennen, dienstBereit, erkenntText } from "./ocr-dienst.ts";
+import { bildErkennen, dienstBereit, DienstNichtBereit, erkenntText } from "./ocr-dienst.ts";
 import { sucheInSeiten } from "./suche.ts";
 
 /*
@@ -108,6 +108,19 @@ async function beginne(id: string): Promise<number | null> {
   return zeile?.versuche ?? null;
 }
 
+/** Der Dienst hat den Beleg nicht gelesen: Der Versuch zählt nicht, und der nächste Lauf darf ihn gleich wieder nehmen */
+async function gibZurueck(id: string): Promise<void> {
+  const erster = await db
+    .delete(t)
+    .where(and(eq(t.documentId, id), eq(t.versuche, 1)))
+    .returning({ id: t.documentId });
+  if (erster.length > 0) return;
+  await db
+    .update(t)
+    .set({ versuche: sql`${t.versuche} - 1`, begonnenAt: sql`now() - make_interval(hours => ${PAUSE_STUNDEN + 1})` })
+    .where(eq(t.documentId, id));
+}
+
 /** Breite eines Seitenbilds in Pixeln für eine Seite in Punkt */
 export function bildbreiteFuer({ width, height }: { width: number; height: number }): number {
   return Math.max(1, Math.round(Math.min((width / PUNKTE_JE_ZOLL) * DPI, Math.sqrt((PIXEL * width) / height))));
@@ -153,15 +166,20 @@ const textVon = (seiten: Iterable<PageText>) =>
     .join("\n")
     .slice(0, MAX_BYTES / 4);
 
-async function speichere(id: string, seiten: Map<number, PageText>): Promise<void> {
+/** False, wenn der Beleg inzwischen gelöscht ist oder eine andere Datei hat (seiten.ts): Dann beginnt er von vorn */
+async function speichere({ id, sha256 }: Datei, seiten: Map<number, PageText>): Promise<boolean> {
   const text = textVon(seiten.values());
-  await withActor(AKTEUR, async (tx) => {
-    // Der Beleg kann inzwischen gelöscht sein, dann ist auch der Eintrag weg
+  return withActor(AKTEUR, async (tx) => {
+    const [beleg] = await tx.select({ sha256: d.sha256 }).from(d).where(eq(d.id, id)).for("share");
+    if (beleg?.sha256 !== sha256) {
+      await tx.delete(t).where(eq(t.documentId, id));
+      return false;
+    }
     const [offen] = await tx.update(t).set({ stand: "fertig" }).where(eq(t.documentId, id)).returning({ id: t.documentId });
-    if (!offen) return;
+    if (!offen) return false;
     await tx.delete(erkannteSeiten).where(eq(erkannteSeiten.documentId, id));
     if (seiten.size > 0) await tx.insert(erkannteSeiten).values([...seiten].map(([seite, inhalt]) => ({ documentId: id, seite, inhalt })));
-    if (!text) return;
+    if (!text) return true;
     // Text aus dem PDF und mitgeschickter OCR-Text gehen vor
     await tx
       .insert(ft)
@@ -171,13 +189,14 @@ async function speichere(id: string, seiten: Map<number, PageText>): Promise<voi
         set: { source: HERKUNFT_TEXTERKENNUNG, text, updatedAt: new Date() },
         setWhere: isNull(ft.text),
       });
+    return true;
   });
 }
 
 export interface TexterkennungLauf {
   gelesen: number;
   aufgegeben: number;
-  /** Der Dienst antwortet nicht; der nächste Lauf versucht es wieder */
+  /** Der Dienst antwortet nicht oder ist ausgelastet; der nächste Lauf versucht es wieder */
   dienstFehlt: boolean;
 }
 
@@ -185,13 +204,14 @@ async function lauf(dauerMs: number): Promise<TexterkennungLauf> {
   const stand: TexterkennungLauf = { gelesen: 0, aufgegeben: 0, dienstFehlt: false };
   const ende = Date.now() + dauerMs;
   const gesehen: string[] = [];
+  const ohneDienst = (): TexterkennungLauf => {
+    prozess.pauseBis = Date.now() + DIENST_PAUSE_MS;
+    return { ...stand, dienstFehlt: true };
+  };
   while (Date.now() < ende) {
     const datei = await naechste(gesehen);
     if (!datei) return stand;
-    if (!(await dienstBereit())) {
-      prozess.pauseBis = Date.now() + DIENST_PAUSE_MS;
-      return { ...stand, dienstFehlt: true };
-    }
+    if (!(await dienstBereit())) return ohneDienst();
     prozess.pauseBis = 0;
     prozess.vorne.delete(datei.id);
     gesehen.push(datei.id);
@@ -199,9 +219,14 @@ async function lauf(dauerMs: number): Promise<TexterkennungLauf> {
     if (versuch === null) continue;
     try {
       if (versuch > VERSUCHE) throw new Error("Texterkennung: brach jedes Mal ab");
-      await speichere(datei.id, await erkenne(datei));
-      stand.gelesen++;
+      if (await speichere(datei, await erkenne(datei))) stand.gelesen++;
+      // Mit einer neuen Datei ist er wieder offen
+      else gesehen.pop();
     } catch (error) {
+      if (error instanceof DienstNichtBereit) {
+        await gibZurueck(datei.id);
+        return ohneDienst();
+      }
       // Nur Art und Beleg: Datenbankfehler können den erkannten Text enthalten
       console.warn("Texterkennung: Beleg nicht gelesen", { id: datei.id, versuch, grund: error instanceof Error ? error.name : "unbekannt" });
       if (versuch < VERSUCHE) continue;

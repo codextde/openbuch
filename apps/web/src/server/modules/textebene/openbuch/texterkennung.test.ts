@@ -23,15 +23,16 @@ describe.skipIf(!testDatabaseUrl)("Texterkennung für Scans und Fotos (Postgres)
   let belege: typeof import("../../belege/index.ts");
   let storeFile: typeof import("../../../storage.ts").storeFile;
   const anfragen: { pfad: string; bytes: number }[] = [];
-  const antwort = { gesund: 200, seite: 200, vorher: async () => {} };
+  const antwort = { gesund: 200, seite: 200, abbruch: false, tabelle: (_nr: number) => TABELLE, vorher: async () => {} };
 
   async function bediene(req: IncomingMessage, res: ServerResponse) {
     const teile: Buffer[] = [];
     for await (const teil of req as AsyncIterable<Buffer>) teile.push(teil);
     if (req.url === "/gesund") return res.writeHead(antwort.gesund).end("ok");
-    anfragen.push({ pfad: req.url!, bytes: Buffer.concat(teile).byteLength });
+    const nr = anfragen.push({ pfad: req.url!, bytes: Buffer.concat(teile).byteLength });
     await antwort.vorher();
-    res.writeHead(antwort.seite).end(antwort.seite === 200 ? TABELLE : "geht nicht");
+    if (antwort.abbruch) return req.socket.destroy();
+    res.writeHead(antwort.seite).end(antwort.seite === 200 ? antwort.tabelle(nr) : "geht nicht");
   }
 
   beforeAll(async () => {
@@ -55,10 +56,10 @@ describe.skipIf(!testDatabaseUrl)("Texterkennung für Scans und Fotos (Postgres)
     await texterkennung.runDueTexterkennung();
     await leeren(
       sql,
-    )`truncate openbuch_erkannte_seiten, openbuch_texterkennung, file_texts, document_splits, document_amounts, documents, audit_log, audit_chain, company cascade`;
+    )`truncate openbuch_erkannte_seiten, openbuch_texterkennung, openbuch_beleg_seiten, file_texts, document_splits, document_amounts, documents, audit_log, audit_chain, company cascade`;
     await sql`insert into company (id, name) values (1, 'Testfirma')`;
     anfragen.length = 0;
-    Object.assign(antwort, { gesund: 200, seite: 200, vorher: async () => {} });
+    Object.assign(antwort, { gesund: 200, seite: 200, abbruch: false, tabelle: (_nr: number) => TABELLE, vorher: async () => {} });
   });
 
   const hochladen = async (bytes: Uint8Array, filename: string, ocrText?: string) =>
@@ -135,6 +136,66 @@ describe.skipIf(!testDatabaseUrl)("Texterkennung für Scans und Fotos (Postgres)
     await fertig();
     expect(anfragen).toHaveLength(3);
     expect(await vorschau(id, 1)).toBeNull();
+  });
+
+  it.each([
+    ["ausgelastet ist", { seite: 503 }],
+    ["mittendrin wegbricht", { abbruch: true }],
+  ])("zählt keinen Versuch und hört auf, wenn der Dienst %s: Den Beleg hat niemand gelesen", async (_name, stoerung) => {
+    const alt = await hochladen(testPng(431, 300), "alt.png");
+    await fertig();
+    const zuvor = anfragen.length;
+    antwort.seite = 422;
+    const zweiter = await hochladen(testPng(432, 300), "zweiter-versuch.png");
+    await fertig();
+    expect(await stand(zweiter)).toMatchObject({ versuche: 1 });
+    await spaeter();
+    Object.assign(antwort, { seite: 200, ...stoerung });
+    const neu = await hochladen(testPng(433, 300), "neu.png");
+    for (const _ of [1, 2, 3, 4]) expect(await fertig()).toMatchObject({ gelesen: 0, aufgegeben: 0, dienstFehlt: true });
+    // Der neueste stand immer vorn, und nach der ersten Absage kam keiner mehr dran
+    expect(await stand(neu)).toBeUndefined();
+    expect(await stand(zweiter)).toMatchObject({ stand: "offen", versuche: 1 });
+    await sql`update documents set uploaded_at = now() + interval '1 hour' where id = ${zweiter}`;
+    await fertig();
+    expect(await stand(zweiter)).toMatchObject({ stand: "offen", versuche: 1 });
+    Object.assign(antwort, { seite: 200, abbruch: false });
+    await fertig();
+    expect([await stand(alt), await stand(zweiter), await stand(neu)].map((s) => s?.stand)).toEqual(["fertig", "fertig", "fertig"]);
+    expect(anfragen.length).toBeGreaterThan(zuvor);
+  });
+
+  const andereTabelle = TABELLE.replace("Tischlerei", "Schreinerei");
+  /** Dreht die einzige Seite, wie es der Editor der Seiten speichert */
+  const drehen = async (id: string) => {
+    const { version } = await belege.seitenVorlage("test", id);
+    await belege.seitenSpeichern("system:test", { id, version, gruppen: [[{ quelle: "beleg", seite: 1, drehung: 90 }]] });
+  };
+
+  it("liest neu, wenn sich die Seiten eines Belegs ändern", async () => {
+    const id = await hochladen(scanPdf(), "scan.pdf");
+    await fertig();
+    antwort.tabelle = () => andereTabelle;
+    await drehen(id);
+    await fertig();
+    expect(await text(id)).toMatchObject({ text: expect.stringContaining("Schreinerei") });
+    expect(await vorschau(id, 1)).toMatchObject({ width: 85, height: 595 });
+    expect(await belege.documentIdsByText("Tischlerei")).toEqual([]);
+  });
+
+  it("behält nichts aus der alten Datei, wenn sich die Seiten mitten im Lesen ändern", async () => {
+    antwort.tabelle = (nr) => (nr === 1 ? TABELLE : andereTabelle);
+    antwort.vorher = async () => {
+      if (anfragen.length > 1) return;
+      const [{ document_id }] = (await sql`select document_id from openbuch_texterkennung`) as unknown as [{ document_id: string }];
+      await drehen(document_id);
+      // Als stünde der Eintrag für die neue Datei schon, bevor die Antwort zur alten kommt
+      await sql`insert into openbuch_texterkennung (document_id) values (${document_id}) on conflict do nothing`;
+    };
+    const id = await hochladen(scanPdf(), "scan.pdf");
+    await fertig();
+    await vi.waitFor(async () => expect(await text(id)).toMatchObject({ text: expect.stringContaining("Schreinerei") }), { timeout: 60_000 });
+    expect(await vorschau(id, 1)).toMatchObject({ width: 85, height: 595 });
   });
 
   it("nimmt einen Beleg auf, der während eines Laufs dazukommt, und liest nie zwei zugleich", async () => {

@@ -19,16 +19,22 @@ export const dienstBereit = (): Promise<boolean> =>
     () => false,
   );
 
+/** Der Dienst ist weg oder ausgelastet und hat die Seite nicht gelesen: Über den Beleg sagt das nichts */
+export class DienstNichtBereit extends Error {}
+
 /** Wörter eines Seitenbilds (JPEG oder PNG) mit ihrer Lage in Pixeln */
 export async function bildErkennen(bild: Uint8Array): Promise<PageText> {
+  const nichtBereit = () => Promise.reject(new DienstNichtBereit("Texterkennung: Der Dienst ist nicht bereit"));
+  // Auch die Zeit läuft nur ab, wenn die Seite dort wartete: Fürs Lesen hat der Dienst eine eigene, kürzere Grenze
   const antwort = await fetch(adresse("/seite"), {
     method: "POST",
     body: new Uint8Array(bild),
     signal: AbortSignal.timeout(SEITE_MS),
     redirect: "error",
-  });
+  }).catch(nichtBereit);
+  if (antwort.status === 503) return nichtBereit();
   if (!antwort.ok) throw new Error(`Texterkennung: Antwort ${antwort.status}`);
-  const tabelle = await antwort.arrayBuffer();
+  const tabelle = await antwort.arrayBuffer().catch(nichtBereit);
   if (tabelle.byteLength > ANTWORT_HOECHSTENS) throw new Error("Texterkennung: Antwort zu groß");
   return seiteAusTsv(new TextDecoder().decode(tabelle));
 }

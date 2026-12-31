@@ -47,6 +47,13 @@ describe("Texterkennung als HTTP-Dienst", () => {
     expect((await seite(await starte("exec sleep 30", 200))).status).toBe(504);
   });
 
+  it("sagt 503, wenn Tesseract gar nicht erst startet: Dann gilt die Seite nicht als unlesbar", async () => {
+    const server = texterkennung({ befehl: join(ordner, "fehlt") });
+    offen.push(server);
+    await new Promise<void>((fertig) => server.listen(0, "127.0.0.1", fertig));
+    expect((await seite(`http://127.0.0.1:${(server.address() as AddressInfo).port}`)).status).toBe(503);
+  });
+
   it("liest eine Seite nach der anderen und lässt höchstens vier warten", async () => {
     const adresse = await starte(`cat > /dev/null; mkdir ${ordner}/belegt || exit 1; sleep 0.2; rmdir ${ordner}/belegt; echo ok`);
     const status = (await Promise.all(Array.from({ length: 6 }, () => seite(adresse)))).map((antwort) => antwort.status);
