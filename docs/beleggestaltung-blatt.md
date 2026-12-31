@@ -15,10 +15,10 @@ Unter **Einstellungen › Beleggestaltung › Folgeseiten, Spalten und Schriftgr
 | --- | --- |
 | Belegart, Nummer und Kunde oben auf jeder Folgeseite | Etwa „Rechnung 2026-034 · Beispiel GmbH“, damit ein loses Blatt zuzuordnen ist |
 | Übertrag | Gehen die Positionen auf der nächsten Seite weiter, steht die Summe bis dahin unten auf der Seite und oben auf der nächsten |
-| Eine Position nicht auf zwei Seiten verteilen | Passt eine Position mit ihrer Beschreibung nicht mehr auf die Seite, beginnt sie auf der nächsten. Ist sie länger als eine Seite, bricht sie um |
+| Eine Position nicht auf zwei Seiten verteilen | Passt eine Position mit ihrer Beschreibung nicht mehr auf die Seite, beginnt sie auf der nächsten. Ist sie höher als etwa 12 cm, bricht sie um |
 | Seitenzahl | **Rechts**, **Mitte** oder **Ohne**; sie steht nur auf Belegen mit mehr als einer Seite |
 
-Ab Werk ist alles an, die Seitenzahl steht rechts. Der Übertrag zählt die Beträge der Positionen auch dann richtig, wenn du eine Spalte ausblendest oder eine Position keinen Preis zeigt. Alternative und optionale Positionen eines Angebots zählen nicht mit, ein Lieferschein ohne Preise hat keinen Übertrag.
+Bei einer neuen Installation ist alles an, die Seitenzahl steht rechts. Gab es vor dem Update auf diese Fassung schon Belege, bleiben die ersten drei aus, bis du sie einschaltest, damit sich deren Umbruch nicht von selbst ändert. Der Übertrag zählt die Beträge der Positionen auch dann richtig, wenn du eine Spalte ausblendest oder eine Position keinen Preis zeigt. Alternative und optionale Positionen eines Angebots zählen nicht mit, ein Lieferschein ohne Preise hat keinen Übertrag.
 
 ## Spalten der Positionen
 
@@ -27,6 +27,7 @@ Ab Werk ist alles an, die Seitenzahl steht rechts. Der Übertrag zählt die Betr
 - **Einzelpreis zeigen:** Ausgeschaltet stehen auf dem Blatt nur Menge und Betrag. Die E-Rechnung nennt den Einzelpreis weiter, sie braucht ihn.
 - **GTIN zeigen:** Spalte mit der GTIN (EAN) aus dem [Artikel](artikel.md), sobald eine Position auf der Rechnung eine hat. Angebote, Auftragsbestätigungen und Lieferscheine führen keine GTIN.
 - **Rabatt in eigener Spalte:** Sonst steht der Rabatt einer Position unter ihrer Bezeichnung.
+- **Platz für die Beschreibung:** Sie ist immer mindestens 45 mm breit. Wird es enger, rücken GTIN, Artikelnummer und Rabatt in dieser Reihenfolge aus ihrer Spalte in die Beschreibung.
 
 Ob Artikelnummer und USt eine Spalte bekommen, stellst du unter [Logo und Blatt](beleggestaltung-logo.md#logo-und-blatt) ein.
 
