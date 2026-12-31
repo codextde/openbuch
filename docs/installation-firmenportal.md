@@ -49,7 +49,7 @@ Betreut eine Kanzlei mehrere Firmen, die OpenBuch nutzen, sieht sie im Firmenpor
 PORTAL_FIRMEN='Studio Nord|https://nord.example.de|haben-nord-inhaber|||kanzlei-weber;Werkstatt Süd|https://werkstatt.example.de|haben-werkstatt-inhaber|||kanzlei-weber'
 ```
 
-`portal` lässt einen solchen Eintrag stehen, trägt ihn aber nicht selbst ein. Was in den Firmen offen ist, zeigt das Firmenportal nicht, weil es keine Daten der Instanzen hält; offene Fragen und neue Dateien stehen auf der Startseite der Steuerberatung in jeder Firma.
+`portal` lässt einen solchen Eintrag stehen, trägt ihn aber nicht selbst ein. [Überfällige Rechnungen und die nächste Frist](#überfällige-rechnungen-und-nächste-frist) zeigt das Firmenportal auf Wunsch auch der Kanzlei; offene Fragen und neue Dateien stehen auf der Startseite der Steuerberatung in jeder Firma.
 
 ## Firmenliste aus einer Datei
 
@@ -73,7 +73,7 @@ Kommen oft Firmen dazu, legst du die Liste in eine Datei. Änderungen daran gelt
 
 ## Überfällige Rechnungen und nächste Frist
 
-Auf Wunsch steht unter jeder Firma, wie viele Rechnungen überfällig sind, welche Frist als nächste ansteht und von wann der Stand ist. Das sieht nur, wer die Firma im Firmenportal sieht.
+Auf Wunsch steht unter jeder Firma, wie viele Rechnungen überfällig sind, welche Frist als nächste ansteht und von wann der Stand ist. Das sieht nur, wer die Firma im Firmenportal sieht. Hält eine Instanz mehrere Firmen, gelten die Angaben für die erste.
 
 Die Angaben liest das Firmenportal aus einer Datei neben `compose.yml`. Aktualisiere zuerst die Instanzen, mit dem Werkzeug vorher auch [das Werkzeug](installation-instanzen-uebergabe.md#werkzeug-aktualisieren); ältere liefern keine Angaben.
 
