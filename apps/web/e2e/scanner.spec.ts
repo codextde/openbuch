@@ -222,11 +222,14 @@ test("Ohne Netz zeigt der Scanner nach dem Abmelden nur, wie viele Belege warten
   // Die Sitzung lebt noch, das Abmelden kam ohne Netz nicht an: Die App öffnet den Scanner wieder
   netz.stelle("an");
   await gehe(app, "/belege");
-  await expect.poll(scans, { timeout: 30_000 }).toHaveLength(vorher + 2);
+  // Erst wenn das Gerät die Antwort kennt: Vorher schickte das nächste Fenster den Scan noch einmal
+  await expect.poll(() => app.evaluate(aufDemGeraet), { timeout: 30_000 }).toMatchObject({ reihe: 0 });
+  expect(await scans()).toHaveLength(vorher + 2);
   await app.goto("/belege/scannen");
   await expect(app.getByText("Diesen Beleg hattest du angefangen.")).toBeVisible();
   await hochladen(app);
   await expect(app.getByRole("heading", { name: "Beleg hochgeladen" })).toBeVisible();
+  expect(await scans()).toHaveLength(vorher + 3);
   await app.getByLabel("Ohne Netz scannen").uncheck();
   await expect(app.getByLabel("Ohne Netz scannen")).not.toBeChecked();
   await kontext.close();
