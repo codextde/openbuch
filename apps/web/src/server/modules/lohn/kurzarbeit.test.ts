@@ -292,6 +292,8 @@ describe.skipIf(!testDatabaseUrl)("Kurzarbeit (Postgres)", () => {
     const { employeeId, kurzarbeitId } = await einrichten();
     const monat = { employeeId, kurzarbeitId, monat: "2026-12", sollStunden: 184_00, ausfall: 80_00 };
     await expect(lohn.saveKurzarbeitMonat(actor, { ...monat, feiertag: 16_00 })).rejects.toThrow(/8,00 Stunden, nicht 16,00/);
+    const ohneZeit = await lohn.saveEmployee(actor, null, { ...TOM, vorname: "Ole", steuerId: "57549285017", arbeitszeit: [0, 0, 0, 0, 0, 0, 0] });
+    await expect(lohn.saveKurzarbeitMonat(actor, { ...monat, employeeId: ohneZeit, feiertag: 8_00 })).rejects.toThrow(/zuerst die Arbeitszeit/);
     await lohn.saveKurzarbeitMonat(actor, { ...monat, feiertag: 8_00 });
     const [k] = (await lohn.kurzarbeitSeite("2026-12", HEUTE)).monate;
     expect(k!.personen[0]).toMatchObject({

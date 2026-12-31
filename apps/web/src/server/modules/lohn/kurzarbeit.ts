@@ -152,6 +152,7 @@ async function pruefeStunden(tx: Tx, k: KurzarbeitZeitraum, e: Employee, m: z.ou
     );
   }
   if (m.feiertag > stunden.feiertag) {
+    if (e.arbeitszeit.every((h) => h === 0)) throw new LohnError("Trag zuerst die Arbeitszeit der Person ein. Aus ihr folgen die Stunden an Feiertagen.");
     throw new LohnError(
       stunden.feiertag > 0
         ? `Auf Feiertage entfallen in diesem Monat ${formatHundredths(stunden.feiertag)} Stunden, nicht ${formatHundredths(m.feiertag)}.`
