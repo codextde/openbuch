@@ -373,15 +373,15 @@
 .spalten-liste label { font-size: 13px; overflow-wrap: anywhere; }
 .gestaltung-gruppe { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; min-height: 32px; margin-bottom: 8px; }
 .gestaltung-gruppe > h3 { margin: 0; }
-.gestaltung-vorschau { margin: 12px 0; }
-.gestaltung-vorschau > summary { width: fit-content; cursor: pointer; font-size: 14px; font-weight: 600; }
-.gestaltung-blaetter { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; max-width: 760px; margin-top: 12px; }
+.gestaltung-vorschau .form-section-zu > details > summary, .gestaltung-vorschau .form-section-inhalt { padding-inline: 0; }
+.gestaltung-vorschau .form-section-zu > details > summary > h3 { color: var(--ink); font-size: 14px; font-weight: 600; }
+.gestaltung-blaetter { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; max-width: 760px; }
 /* Neben den Feldern bleibt die Vorschau beim Einstellen im Blick */
 @media (min-width: 1280px) {
-  .design-card:has(> .gestaltung-vorschau[open]) { display: grid; grid-template-columns: minmax(0, 1fr) 260px; column-gap: 24px; align-items: start; }
-  .design-card:has(> .gestaltung-vorschau[open]) > * { grid-column: 1; }
-  .design-card > .gestaltung-vorschau[open] { grid-column: 2; grid-row: 1 / span 40; position: sticky; top: calc(var(--below-head) + 12px); margin: 0; }
-  .design-card > .gestaltung-vorschau[open] .gestaltung-blaetter { grid-template-columns: 1fr; }
+  .design-card:has(> .gestaltung-vorschau details[open]) { display: grid; grid-template-columns: minmax(0, 1fr) 260px; column-gap: 24px; align-items: start; }
+  .design-card:has(> .gestaltung-vorschau details[open]) > * { grid-column: 1; }
+  .design-card > .gestaltung-vorschau:has(details[open]) { grid-column: 2; grid-row: 1 / span 40; position: sticky; top: var(--below-head); }
+  .design-card > .gestaltung-vorschau:has(details[open]) .gestaltung-blaetter { grid-template-columns: 1fr; }
 }
 .schrift-bereiche { display: grid; gap: 8px; max-width: 480px; }
 .schrift-bereiche > div { display: grid; grid-template-columns: 116px minmax(0, 1fr); align-items: center; gap: 4px 8px; font-size: 13px; }

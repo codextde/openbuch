@@ -25,6 +25,10 @@ interface Certificate {
 /** Texte für i18n.ts: laufende Positionen, Abschläge aus der Auftragsbestätigung, Sicherheitseinbehalt und Freistellungsbescheinigung */
 export const WEITERE_TEXTE = {
   de: {
+    /** Eigener Titel eines Belegs im Bezug eines anderen */
+    titleRef: (title: string) => `Zu ${title}`,
+    lineDeliveryNote: (number: string, date: string, title?: string | null) =>
+      title ? `${title} ${number} vom ${date}` : `Lieferschein ${number}, geliefert am ${date}`,
     leitung: {
       board: "Vorstand",
       generalPartner: "Persönlich haftende Gesellschafterin",
@@ -58,6 +62,9 @@ export const WEITERE_TEXTE = {
     correctionReason: (reason: string) => `Grund: ${reason}`,
   },
   en: {
+    titleRef: (title: string) => title,
+    lineDeliveryNote: (number: string, date: string, title?: string | null) =>
+      title ? `${title} ${number} of ${date}` : `Delivery note ${number}, delivered on ${date}`,
     leitung: {
       board: "Executive board",
       generalPartner: "General partner",

@@ -68,7 +68,6 @@ export const TEXTS = {
     deliveryNote: "Lieferschein",
     deliveryNoteNumber: "Lieferscheinnummer",
     confirmationRef: "Zu Auftragsbestätigung",
-    titleRef: (title: string) => `Zu ${title}`,
     /** Korrektur eines Lieferscheins (#2711); der Wert nennt Nummer und Datum des ersetzten */
     correctionRef: "Korrektur zu",
     /** Zeile im Empfängerblock: der Ansprechpartner des Kunden (#424); ohne „z. Hd.“, der Zusatz gilt heute als entbehrlich (#3958) */
@@ -145,11 +144,9 @@ export const TEXTS = {
     reference: (number: string, date: string) => `zur Rechnung ${number} vom ${date}`,
     fromQuote: (number: string, date: string) => `Gemäß unserem Angebot ${number} vom ${date}.`,
     fromConfirmation: (number: string, date: string, title?: string) => `Gemäß ${title ?? "unserer Auftragsbestätigung"} ${number} vom ${date}.`,
-    /** Rechnung aus Lieferscheinen (#3546): Fußtext mit allen Nummern, an der Position ihr Lieferschein */
+    /** Rechnung aus Lieferscheinen (#3546): Fußtext mit allen Nummern; an der Position ihr Lieferschein (lineDeliveryNote, weitere-texte.ts) */
     fromDeliveryNotes: (numbers: string[]) =>
       `${numbers.length === 1 ? "Gemäß unserem Lieferschein" : "Gemäß unseren Lieferscheinen"} ${new Intl.ListFormat("de").format(numbers)}.`,
-    lineDeliveryNote: (number: string, date: string, title?: string | null) =>
-      title ? `${title} ${number} vom ${date}` : `Lieferschein ${number}, geliefert am ${date}`,
     abschlagFromQuote: (number: string, date: string) => `Abschlag gemäß Angebot ${number} vom ${date}`,
     cancellation: "Die ursprüngliche Rechnung wird storniert.",
     correction: "Die ursprüngliche Rechnung wird um den ausgewiesenen Betrag korrigiert.",
@@ -229,7 +226,6 @@ export const TEXTS = {
     deliveryNote: "Delivery note",
     deliveryNoteNumber: "Delivery note number",
     confirmationRef: "Order confirmation",
-    titleRef: (title: string) => title,
     correctionRef: "Correction to",
     attention: (name: string) => `FAO ${name}`,
     date_: "Date",
@@ -299,8 +295,6 @@ export const TEXTS = {
     fromQuote: (number: string, date: string) => `As per our quote ${number} of ${date}.`,
     fromConfirmation: (number: string, date: string, title?: string) => `As per ${title ?? "our order confirmation"} ${number} of ${date}.`,
     fromDeliveryNotes: (numbers: string[]) => `As per our delivery ${numbers.length === 1 ? "note" : "notes"} ${new Intl.ListFormat("en-GB").format(numbers)}.`,
-    lineDeliveryNote: (number: string, date: string, title?: string | null) =>
-      title ? `${title} ${number} of ${date}` : `Delivery note ${number}, delivered on ${date}`,
     abschlagFromQuote: (number: string, date: string) => `Progress payment as per quote ${number} of ${date}`,
     cancellation: "The original invoice is cancelled.",
     correction: "The original invoice is adjusted by the amount shown.",

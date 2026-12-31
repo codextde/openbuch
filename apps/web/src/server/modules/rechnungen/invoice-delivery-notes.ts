@@ -3,7 +3,8 @@ import { alias } from "drizzle-orm/pg-core";
 import { db, schema } from "../../db/index.ts";
 import { addInvoiceAttachment } from "./attachments.ts";
 import { cancellationsAndReplacements } from "./delivery-notes-list.ts";
-import { deliveryNoteFile, deliveryNoteStem } from "./delivery-notes-read.ts";
+import { deliveryNoteFile } from "./delivery-notes-read.ts";
+import { deliveryNoteStem } from "./openbuch/lieferscheinkopf.ts";
 import { InvoiceError } from "./invoice-error.ts";
 import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 

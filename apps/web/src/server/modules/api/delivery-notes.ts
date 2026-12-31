@@ -21,6 +21,7 @@ import {
 import { createSchema, type deliveryNoteSchema, freieZeilen, patchSchema, querySchema, zeilenZurBestaetigung } from "./delivery-notes-schemas.ts";
 import { repeatWhenDraftChanged } from "./draft-changed.ts";
 import { fail, noContent, notFound, ok, validate, type ApiRequest, type ApiResult } from "./http.ts";
+import { nurOhneBestaetigung, PROFIL_VOM_BELEG } from "./openbuch/lieferschein-ablehnung.ts";
 import { abgleichProblem, idsVon, seitenAntwort, verzeichnisSeite } from "./openbuch/verzeichnis.ts";
 import type { ApiRoute } from "./routes.ts";
 import { deliveryAddressOf } from "./schemas.ts";
@@ -114,16 +115,6 @@ export async function abfangen<T>(run: () => Promise<T>): Promise<T | ApiResult>
     throw error;
   }
 }
-
-/** Zu einem Beleg geschrieben, übernimmt der Lieferschein dessen Markenprofil */
-const PROFIL_VOM_BELEG = fail("unprocessable", "Das Markenprofil kommt aus der Auftragsbestätigung, der Rechnung oder dem Angebot.", {
-  issues: [{ path: "letterheadProfileId", message: "letterheadProfileId gibt es nur beim Lieferschein ohne vorausgehenden Beleg." }],
-});
-
-const nurOhneBestaetigung = (felder: string[]) =>
-  fail("unprocessable", `${felder.join(" und ")} gibt es nur beim Lieferschein ohne Auftragsbestätigung.`, {
-    issues: felder.map((path) => ({ path, message: `${path} gibt es nur ohne Auftragsbestätigung.` })),
-  });
 
 async function create(request: ApiRequest): Promise<ApiResult> {
   const parsed = validate(createSchema, request.body);

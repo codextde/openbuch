@@ -18,6 +18,7 @@ import { rechnungsleistung, rechnungstitel } from "./belegkopf.ts";
 import { anschriftImFuss } from "./openbuch/blatt-eingaben.ts";
 import { einbehaltBlock } from "./openbuch/einbehalt-block.ts";
 import { korrekturBezug } from "./openbuch/korrektur-bezug.ts";
+import { registerzeilen } from "./openbuch/registerzeilen.ts";
 import { mitZielland, ossHinweis } from "./oss-hinweis.ts";
 import { texts, TEXTS, type Texts } from "./i18n.ts";
 import { columnAmount, discountText, sheetLines } from "./positionen.ts";
@@ -41,7 +42,6 @@ import {
   documentAllowances,
   distinctVatRates,
   showsVatColumn,
-  branchText,
   generalPartnerText,
   type LegalInfo,
 } from "@haben/core";
@@ -316,13 +316,10 @@ export function footerColumns(seller: InvoiceDocument["seller"], t: Texts = TEXT
 export function legalLines(info: LegalInfo | undefined, t: Texts = TEXTS.de): string[] {
   if (!info) return [];
   const { legal } = t;
-  const register = [info.registerCourt, info.registerNumber].filter(Boolean).join(", ");
   return [
     info.legalForm ? `${legal.legalForm}: ${info.legalForm}` : "",
     info.seat ? `${info.soleTrader ? legal.establishment : legal.seat}: ${info.seat}` : "",
-    // Ohne Gericht steht die Nummer für sich, z. B. „HRB 12345 HB“
-    info.registerCourt ? `${info.branch ? legal.register : legal.registerCourt}: ${register}` : register,
-    info.branch ? `${legal.branch}: ${branchText(info)}` : "",
+    ...registerzeilen(info, legal),
     info.generalPartner ? `${legal.generalPartner}: ${generalPartnerText(info)}` : "",
     info.managingDirectors.length > 0 ? `${info.board ? legal.board : legal.managingDirectors}: ${info.managingDirectors.join(", ")}` : "",
     info.supervisoryBoardChair ? `${legal.supervisoryBoardChair}: ${info.supervisoryBoardChair}` : "",

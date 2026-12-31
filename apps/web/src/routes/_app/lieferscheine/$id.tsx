@@ -22,7 +22,8 @@ import { LieferscheinKopieren } from "../../../openbuch/belegarchiv/Lieferschein
 import { ArchivAngabe } from "../../../openbuch/belegarchiv/Archivieren.tsx";
 import { BelegMailCard } from "../../../openbuch/mail/BelegMailCard.tsx";
 import { getDeliveryNoteDetail, saveDeliveryNote } from "../../../server/functions/delivery-notes.ts";
-import { DeliveryNoteHead, DraftFrame, PREVIEW_INCOMPLETE, useDraftHeader } from "./-entwurf-rahmen.tsx";
+import { useDraftHeader } from "./-entwurf-kopf.ts";
+import { DeliveryNoteHead, DraftFrame, PREVIEW_INCOMPLETE } from "./-entwurf-rahmen.tsx";
 import { FreeDraft } from "./-freier-entwurf.tsx";
 import { type FinalDeliveryNote, LieferscheinKorrigieren } from "./-lieferschein-korrigieren.tsx";
 import { ConfirmedLines, MehrAlsOffen, mehrAlsOffen, zusatzFehler } from "./-mengen.tsx";

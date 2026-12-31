@@ -22,7 +22,8 @@ import { texteImProfil } from "../../../lib/standard-texte.ts";
 import { useSubmitCheck } from "../../../lib/use-submit-check.ts";
 import { MarkenprofilFeld } from "../../../openbuch/belegangaben/MarkenprofilFeld.tsx";
 import { type getDeliveryNoteDetail, saveFreeDeliveryNote } from "../../../server/functions/delivery-notes.ts";
-import { type DraftPreview, DraftFrame, PREVIEW_INCOMPLETE, useDraftHeader } from "./-entwurf-rahmen.tsx";
+import { useDraftHeader } from "./-entwurf-kopf.ts";
+import { type DraftPreview, DraftFrame, PREVIEW_INCOMPLETE } from "./-entwurf-rahmen.tsx";
 import { FreeLines, freeLine, freeLineErrors, freeLinesInput } from "./-freie-positionen.tsx";
 
 /*

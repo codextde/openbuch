@@ -17,14 +17,13 @@ import { type ActionMenuItem, MoreActionsMenu } from "../../../components/MoreAc
 import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
 import { VerlassenNachfragen } from "../../../components/VerlassenNachfragen.tsx";
 import { BillingStatus } from "../../../components/QuoteStatus.tsx";
-import { titelProblem } from "../../../lib/belegtitel.ts";
 import { ERSTES_DATUM, LETZTES_DATUM } from "../../../lib/jahre.ts";
 import { useAction } from "../../../lib/use-action.ts";
 import { useFestschreibenAdresse } from "../../../lib/use-festschreiben-adresse.ts";
 import { useFokusNachSperre } from "../../../lib/use-fokus-nach-sperre.ts";
-import { datumFehler } from "../../../lib/use-submit-check.ts";
 import { TitelFeld } from "../../../openbuch/belegangaben/Kopffelder.tsx";
 import { finalizeDeliveryNoteDraft, getDeliveryNoteDetail, removeDeliveryNote, renderDeliveryNotePreview } from "../../../server/functions/delivery-notes.ts";
+import type { DraftHeader, HeaderKey } from "./-entwurf-kopf.ts";
 import { KorrekturHinweis } from "./-lieferschein-korrigieren.tsx";
 import { deliveryNoteTitle } from "./-titel.ts";
 import { useUnsaved } from "./-ungespeichert.ts";
@@ -39,30 +38,9 @@ import { useUnsaved } from "./-ungespeichert.ts";
  */
 
 type Detail = Awaited<ReturnType<typeof getDeliveryNoteDetail>>;
-type HeaderKey = "issueDate" | "deliveryDate" | "title";
 
 const FORM_ID = "lieferschein-entwurf";
 const FINALIZE_HINT_ID = "lieferschein-festschreiben-hinweis";
-
-/** Datum, Lieferdatum und Hinweis, in beiden Entwürfen gleich */
-export function useDraftHeader(data: Detail) {
-  const [issueDate, setIssueDate] = useState(data.issueDate);
-  const [deliveryDate, setDeliveryDate] = useState(data.deliveryDate);
-  const [note, setNote] = useState(data.note);
-  const [intro, setIntro] = useState(data.intro);
-  const [title, setTitle] = useState(data.title ?? "");
-  return {
-    ...{ issueDate, setIssueDate, deliveryDate, setDeliveryDate, note, setNote, intro, setIntro, title, setTitle },
-    errors: {
-      issueDate: datumFehler(issueDate, ERSTES_DATUM, LETZTES_DATUM),
-      deliveryDate: datumFehler(deliveryDate, ERSTES_DATUM, LETZTES_DATUM),
-      title: titelProblem("lieferschein", title),
-    } satisfies Record<HeaderKey, string | null>,
-    values: () => ({ issueDate, deliveryDate, note, intro, title }),
-  };
-}
-
-export type DraftHeader = ReturnType<typeof useDraftHeader>;
 
 /**
  * Nach dem Festschreiben ersetzt die Seite den Entwurf samt Kopf; die neue Überschrift mit der Nummer nimmt dann den Fokus.

@@ -18,7 +18,7 @@ import { blindCopy, type InvoiceMail, invoiceMailSchema, pflichtangaben, signatu
 import { adresseVomBeleg, ansprechpartnerEmailOf, empfaengerMitQuelle } from "../mail-empfaenger.ts";
 import { belegVersand, mailChoices, markenAbsender } from "../mail-vorlagen.ts";
 import { quoteValues } from "../mail-werte.ts";
-import { loadOrderConfirmationPdf } from "../order-confirmations.ts";
+import { loadOrderConfirmationPdf } from "./bestaetigung-datei.ts";
 import { listQuoteAttachments, quoteAttachmentsForMail } from "../quote-attachments.ts";
 import { getQuote } from "../quotes-read.ts";
 import { mailNamen } from "./mail-namen.ts";

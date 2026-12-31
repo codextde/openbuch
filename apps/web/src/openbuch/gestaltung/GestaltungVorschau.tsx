@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { LetterheadDesign, LetterheadDesignInput } from "@haben/core";
+import { EinklappAbschnitt } from "../../components/firma/EinklappAbschnitt.tsx";
 import { useMarkenprofil } from "../../components/markenprofil-kontext.ts";
 import { useRenderedSheet } from "../../lib/use-rendered-sheet.ts";
 import { renderLayoutMuster } from "../../server/functions/layouts.ts";
@@ -15,11 +16,13 @@ interface Props {
 /** Beispielrechnung mit den Einstellungen dieser Karte, schon vor dem Speichern; gesetzt wird sie erst nach dem Aufklappen */
 export function GestaltungVorschau({ offen = false, ...props }: Props & { offen?: boolean }) {
   const [auf, setAuf] = useState(offen);
+  const id = useId();
   return (
-    <details className="gestaltung-vorschau" open={auf} onToggle={(event) => setAuf(event.currentTarget.open)}>
-      <summary>Vorschau</summary>
-      {auf && <Blaetter {...props} />}
-    </details>
+    <div className="gestaltung-vorschau">
+      <EinklappAbschnitt id={id} titel="Vorschau" offen={auf} onOffen={setAuf}>
+        {auf && <Blaetter {...props} />}
+      </EinklappAbschnitt>
+    </div>
   );
 }
 

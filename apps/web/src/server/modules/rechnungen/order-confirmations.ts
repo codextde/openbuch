@@ -15,7 +15,7 @@ import {
   UNITS,
 } from "@haben/core";
 import { land } from "../../../lib/land.ts";
-import { buildNumberedConfirmationPdf, companyFilename, type NumberedConfirmationDocument } from "@haben/dokumente";
+import { buildNumberedConfirmationPdf, type NumberedConfirmationDocument } from "@haben/dokumente";
 import { and, asc, count, desc, eq, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { formatDate } from "../../../lib/format.ts";
@@ -39,7 +39,6 @@ import {
   heutigeKontaktId,
 } from "../stammdaten/index.ts";
 import { angebotsangaben, bestaetigungsangaben } from "./belegangaben.ts";
-import { bestaetigungstitelSchema } from "./belegangaben-schema.ts";
 import { melden } from "../webhooks/index.ts";
 import { markenprofilFuerEntwurf } from "./beleg-markenprofil.ts";
 import { bestaetigungMitPlatzhaltern } from "./beleg-platzhalter.ts";
@@ -55,15 +54,15 @@ import { documentReferences } from "./order-references.ts";
 import { peekDocumentNumber, takeDocumentNumber } from "./number-counter.ts";
 import { quoteDraftSchema } from "./quote-draft-schema.ts";
 import { outgoingTaxColumns } from "./tax-details.ts";
-import { generatedPdf, storeGeneratedPdf } from "../../erzeugtes-pdf.ts";
+import { storeGeneratedPdf } from "../../erzeugtes-pdf.ts";
 import { type ArchivAuswahl, archivBedingung } from "./openbuch/belegarchiv.ts";
+import { bestaetigungskopf, bestaetigungstitel } from "./openbuch/bestaetigungskopf.ts";
 
 const issueDate = datumImBereich("Das Belegdatum");
-const title = bestaetigungstitelSchema.describe("Eigener Titel statt „Auftragsbestätigung“, höchstens 60 Zeichen; null oder leer = der übliche");
 const fields = quoteDraftSchema.shape;
 export const directConfirmationSchema = z.strictObject({
   issueDate: issueDate.optional(),
-  title,
+  ...bestaetigungskopf,
   contactId: z.uuid(),
   // Kostenstellen trägt erst die Rechnung; das strenge Schema lehnt sie ab, statt sie zu verwerfen
   lines: z
@@ -72,11 +71,6 @@ export const directConfirmationSchema = z.strictObject({
     .max(BELEG_POSITIONEN_MAX),
   serviceFrom: fields.serviceFrom.optional(),
   serviceTo: fields.serviceTo.optional(),
-  dateKind: z
-    .enum(["lieferung"])
-    .nullable()
-    .optional()
-    .describe("lieferung = das Datum heißt Lieferdatum oder Lieferzeitraum; null oder ohne Angabe = Leistungsdatum oder Leistungszeitraum"),
   buyerOrderReference: fields.buyerOrderReference,
   sellerOrderReference: fields.sellerOrderReference,
   intro: fields.intro.removeDefault().optional(),
@@ -87,9 +81,6 @@ export const directConfirmationSchema = z.strictObject({
   taxDetails: fields.taxDetails,
   exemptionReason: fields.exemptionReason,
   discount: fields.discount,
-  letterheadProfileId: fields.letterheadProfileId.describe(
-    "Markenprofil aus /markenprofile, ohne Angabe das des Kunden, sonst das Standardprofil; null = Standardprofil. Lieferschein und Rechnung übernehmen es",
-  ),
 });
 
 const selectedQuantitySchema = z.strictObject({
@@ -98,7 +89,7 @@ const selectedQuantitySchema = z.strictObject({
 });
 export const confirmationFromQuoteSchema = z.strictObject({
   issueDate: issueDate.optional(),
-  title,
+  title: bestaetigungstitel,
   quoteId: z.uuid(),
   lines: z
     .array(selectedQuantitySchema)
@@ -402,24 +393,4 @@ export async function listOrderConfirmations(query: { limit: number; offset: num
 export async function orderConfirmationCount() {
   const [row] = await db.select({ count: count() }).from(table);
   return row!.count;
-}
-
-export async function loadOrderConfirmationPdf(id: string) {
-  const [row] = await db
-    .select({
-      pdf: table.pdf,
-      sha256: table.pdfSha256,
-      number: table.number,
-      language: sql<string>`${table.document} ->> 'language'`,
-      title: sql<string | null>`${table.document} ->> 'title'`,
-      company: sql<string | null>`${table.document} #>> '{seller,name}'`,
-    })
-    .from(table)
-    .where(eq(table.id, id));
-  const pdf = row && (await generatedPdf(row.pdf, row.sha256));
-  if (!pdf) return null;
-  return {
-    pdf,
-    filename: companyFilename(`${row.title || (row.language === "en" ? "Order-confirmation" : "Auftragsbestaetigung")}-${row.number}`, row.company, "pdf"),
-  };
 }
