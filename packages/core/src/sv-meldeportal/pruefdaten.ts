@@ -1,6 +1,7 @@
 import type { DlsAbrechnung } from "../openbuch/dls-lohn.ts";
 import { type EigeneLohnart, dlsLohnarten } from "../openbuch/dls-lohnarten.ts";
 import { istZuschlag } from "../lohnarten.ts";
+import { ohneFiktives } from "../kurzarbeit/fiktiv.ts";
 import type { Fehlzeit } from "../lohnabrechnung/fehlzeiten.ts";
 import { type Cents, toCsv } from "../money.ts";
 import type { LohnnachweisPerson } from "./lohnnachweis.ts";
@@ -88,6 +89,10 @@ const BEITRAGSABRECHNUNG = [
   "Beitragspflichtig PV",
   "Beitragspflichtig RV und AV",
   "Grundlage Arbeitnehmer im Übergangsbereich",
+  "Fiktives Entgelt bei Kurzarbeit KV",
+  "Fiktives Entgelt bei Kurzarbeit PV",
+  "Fiktives Entgelt bei Kurzarbeit RV",
+  "Kurzarbeitergeld",
   "Beitragspflichtige Zuschläge für Sonntag, Feiertag und Nacht",
   "KV Arbeitgeber",
   "KV Arbeitnehmer",
@@ -132,6 +137,10 @@ function beitragsabrechnung(d: Pruefdaten): Zelle[][] {
         sv.bemessung.pv ?? sv.bemessung.kvPv,
         sv.bemessung.rvAv,
         sv.bemessung.arbeitnehmer ?? "",
+        sv.fiktiv?.kv ?? "",
+        sv.fiktiv?.pv ?? "",
+        sv.fiktiv?.rv ?? "",
+        sv.kurzarbeit?.kug ?? "",
         zuschlaege,
         sv.kv.ag,
         sv.kv.an,
@@ -266,8 +275,27 @@ const DSLA: readonly (readonly [string, (a: PruefAbrechnung, korrektur: boolean)
   ["U2BYAG", (a) => a.sv.umlagen.u2],
   ["INSOBYAG+INSOBYAGEGA", (a) => a.sv.umlagen.insolvenzgeld],
   ["HINZUBTRG", (a) => a.stammdaten.hinzurechnung ?? 0],
+  ["MMKG", (a) => jn(a.sv.kurzarbeit !== undefined)],
   ["NETTO", (a) => a.netto],
   ["ZAHLBTRG", (a) => a.auszahlung],
+];
+
+/** Kurzarbeit eines Monats; Stunden mit Krankengeld in Höhe des Kurzarbeitergeldes sind nicht dabei */
+const DBKG: readonly (typeof DSLA)[number][] = [
+  ["KJ", (a) => String(a.jahr)],
+  ["KM", (a) => String(a.monat)],
+  ["KENNZART", (_, korrektur) => (korrektur ? "K" : "E")],
+  ["Storniert", (a) => tag(a.storniert)],
+  ["KENNZKUG", () => "0"],
+  ["SOLLSTD", (a) => satz(a.sv.kurzarbeit?.sollStunden)],
+  ["AUSFSTD", (a) => satz(a.sv.kurzarbeit?.ausfall)],
+  ["FIKTIVAEGKV", (a) => a.sv.fiktiv?.kv ?? 0],
+  ["FIKTIVAEGRV", (a) => a.sv.fiktiv?.rv ?? 0],
+  ["FIKTIVAEGPV", (a) => a.sv.fiktiv?.pv ?? 0],
+  ["FIKTIVKVBY", (a) => a.sv.fiktiv?.beitraege.kv ?? 0],
+  ["FIKTIVRVBY", (a) => a.sv.fiktiv?.beitraege.rv ?? 0],
+  ["FIKTIVPVBY", (a) => a.sv.fiktiv?.beitraege.pv ?? 0],
+  ["FIKTIVKVBYZUSATZ", (a) => a.sv.fiktiv?.beitraege.kvZusatz ?? 0],
 ];
 
 const LOHNARTEN = ["AZVU", "KJ", "KM", "KENNZART", "ABRECHDAT", "LA", "NAME", "BEZAHLTEMENGE", "FAKTOR", "LABTRGGES"];
@@ -316,9 +344,16 @@ export function pruefdaten(d: Pruefdaten): Prueftabelle[] {
     tabelle(
       "DSLA-Abrechnungen.csv",
       DSLA.map(([kurz]) => kurz),
-      mitStand(d.abrechnungen).map(({ a, korrektur }) => DSLA.map(([, wert]) => wert(a, korrektur))),
+      mitStand(d.abrechnungen).map(({ a, korrektur }) => DSLA.map(([, wert]) => wert({ ...a, sv: ohneFiktives(a.sv) }, korrektur))),
     ),
     tabelle("DSLA-Lohnarten.csv", LOHNARTEN, lohnarten(d)),
+    tabelle(
+      "DBKG-Kurzarbeit.csv",
+      ["AZVU", "Name", ...DBKG.map(([kurz]) => kurz)],
+      mitStand(d.abrechnungen).flatMap(({ a, korrektur }) =>
+        a.sv.kurzarbeit ? [[a.person.personalnummer, name(a), ...DBKG.map(([, wert]) => wert(a, korrektur))]] : [],
+      ),
+    ),
     tabelle("DBFZ-Fehlzeiten.csv", ["AZVU", "Name", "FZKENNZ", "FZNAME", "Von", "Bis"], fehlzeiten(d)),
     tabelle(
       "DSUV-Unfallversicherung.csv",

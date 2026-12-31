@@ -65,7 +65,7 @@ export interface LstbAbrechnung {
   lohnsteuer: Cents;
   soli: Cents;
   kirchensteuer: Cents;
-  sv: Pick<SvBeitraege, "kv" | "kvZusatz" | "pv" | "rv" | "av" | "bemessung" | "zuschuss">;
+  sv: Pick<SvBeitraege, "kv" | "kvZusatz" | "pv" | "rv" | "av" | "bemessung" | "zuschuss" | "fiktiv">;
 }
 
 /** Was das bisherige Programm für die ersten Monate des Jahres gerechnet hat (docs/lohn-umstieg.md) */

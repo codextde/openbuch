@@ -722,6 +722,7 @@ export const nav: Nav = [
           ["lohn-unfallversicherung", "Unfallversicherung"],
           ["lohn-pruefung", "Prüfungen"],
           ["lohn-ausland", "Ausland"],
+          ["lohn-kurzarbeit", "Kurzarbeit"],
           ["lohn-ende", "Lohn beenden oder umziehen"],
           ["lohn-abrechnung", "Monat abrechnen"],
           ["lohn-buchung", "Buchung und Zahlung"],

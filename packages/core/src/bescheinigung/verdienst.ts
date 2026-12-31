@@ -23,6 +23,8 @@ export interface VerdienstMonat {
   stunden: number | null;
   svTage: number;
   steuerklasse: number;
+  /** Mit Kurzarbeit abgerechnet */
+  kurzarbeit?: true;
 }
 
 export interface BescheinigungBetrieb {
@@ -95,7 +97,14 @@ export interface VerdienstEingabe {
 const stundenText = (n: number) => betragText(n);
 
 const monatsFelder = (m: VerdienstMonat, einmalHinweis: string): Feld[] => [
-  feld("Brutto, laufend", betragText(m.laufend)),
+  feld(
+    "Brutto, laufend",
+    betragText(m.laufend),
+    // § 47b Abs. 3 SGB V
+    m.kurzarbeit
+      ? { hinweis: "Gekürzt durch Kurzarbeit. Fürs Krankengeld zählt der Lohn des letzten Monats vor der Kurzarbeit; gib der Krankenkasse beides an" }
+      : {},
+  ),
   feld("Beitragspflichtiges Brutto, laufend", betragText(m.beitragspflichtig)),
   feld("Netto", betragText(m.netto), m.einmalig > 0 ? { hinweis: einmalHinweis } : {}),
   ...(m.einmalig > 0 ? [feld("Einmalzahlung", betragText(m.einmalig))] : []),

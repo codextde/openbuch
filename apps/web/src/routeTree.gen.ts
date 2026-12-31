@@ -137,6 +137,7 @@ import { Route as AppLohnEinrichtenRouteImport } from './routes/_app/lohn/einric
 import { Route as AppLohnElstamRouteImport } from './routes/_app/lohn/elstam'
 import { Route as AppLohnEndeRouteImport } from './routes/_app/lohn/ende'
 import { Route as AppLohnKorrekturenRouteImport } from './routes/_app/lohn/korrekturen'
+import { Route as AppLohnKurzarbeitRouteImport } from './routes/_app/lohn/kurzarbeit'
 import { Route as AppLohnLohnartenRouteImport } from './routes/_app/lohn/lohnarten'
 import { Route as AppLohnPersonalakteRouteImport } from './routes/_app/lohn/personalakte'
 import { Route as AppLohnPruefungRouteImport } from './routes/_app/lohn/pruefung'
@@ -317,6 +318,7 @@ import { Route as ApiLohnPruefungJahrDateiRouteImport } from './routes/api/lohn/
 import { Route as ApiLohnUnfallversicherungJahrFormatRouteImport } from './routes/api/lohn/unfallversicherung.$jahr.$format'
 import { Route as ApiLohnLohnkontoIdJahrFormatRouteImport } from './routes/api/lohn/lohnkonto.$id.$jahr.$format'
 import { Route as ApiLohnZahlungslisteJahrMonatFormatRouteImport } from './routes/api/lohn/zahlungsliste.$jahr.$monat.$format'
+import { Route as ApiLohnKurzarbeitIdMonatListeFormatRouteImport } from './routes/api/lohn/kurzarbeit.$id.$monat.$liste.$format'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -975,6 +977,11 @@ const AppLohnEndeRoute = AppLohnEndeRouteImport.update({
 const AppLohnKorrekturenRoute = AppLohnKorrekturenRouteImport.update({
   id: '/lohn/korrekturen',
   path: '/lohn/korrekturen',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppLohnKurzarbeitRoute = AppLohnKurzarbeitRouteImport.update({
+  id: '/lohn/kurzarbeit',
+  path: '/lohn/kurzarbeit',
   getParentRoute: () => AppRoute,
 } as any)
 const AppLohnLohnartenRoute = AppLohnLohnartenRouteImport.update({
@@ -1931,6 +1938,12 @@ const ApiLohnZahlungslisteJahrMonatFormatRoute =
     path: '/api/lohn/zahlungsliste/$jahr/$monat/$format',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiLohnKurzarbeitIdMonatListeFormatRoute =
+  ApiLohnKurzarbeitIdMonatListeFormatRouteImport.update({
+    id: '/api/lohn/kurzarbeit/$id/$monat/$liste/$format',
+    path: '/api/lohn/kurzarbeit/$id/$monat/$liste/$format',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -2046,6 +2059,7 @@ export interface FileRoutesByFullPath {
   '/lohn/elstam': typeof AppLohnElstamRoute
   '/lohn/ende': typeof AppLohnEndeRoute
   '/lohn/korrekturen': typeof AppLohnKorrekturenRoute
+  '/lohn/kurzarbeit': typeof AppLohnKurzarbeitRoute
   '/lohn/lohnarten': typeof AppLohnLohnartenRoute
   '/lohn/personalakte': typeof AppLohnPersonalakteRoute
   '/lohn/pruefung': typeof AppLohnPruefungRoute
@@ -2240,6 +2254,7 @@ export interface FileRoutesByFullPath {
   '/api/lohn/unfallversicherung/$jahr/$format': typeof ApiLohnUnfallversicherungJahrFormatRoute
   '/api/lohn/lohnkonto/$id/$jahr/$format': typeof ApiLohnLohnkontoIdJahrFormatRoute
   '/api/lohn/zahlungsliste/$jahr/$monat/$format': typeof ApiLohnZahlungslisteJahrMonatFormatRoute
+  '/api/lohn/kurzarbeit/$id/$monat/$liste/$format': typeof ApiLohnKurzarbeitIdMonatListeFormatRoute
 }
 export interface FileRoutesByTo {
   '/firmen': typeof FirmenRoute
@@ -2355,6 +2370,7 @@ export interface FileRoutesByTo {
   '/lohn/elstam': typeof AppLohnElstamRoute
   '/lohn/ende': typeof AppLohnEndeRoute
   '/lohn/korrekturen': typeof AppLohnKorrekturenRoute
+  '/lohn/kurzarbeit': typeof AppLohnKurzarbeitRoute
   '/lohn/lohnarten': typeof AppLohnLohnartenRoute
   '/lohn/personalakte': typeof AppLohnPersonalakteRoute
   '/lohn/pruefung': typeof AppLohnPruefungRoute
@@ -2549,6 +2565,7 @@ export interface FileRoutesByTo {
   '/api/lohn/unfallversicherung/$jahr/$format': typeof ApiLohnUnfallversicherungJahrFormatRoute
   '/api/lohn/lohnkonto/$id/$jahr/$format': typeof ApiLohnLohnkontoIdJahrFormatRoute
   '/api/lohn/zahlungsliste/$jahr/$monat/$format': typeof ApiLohnZahlungslisteJahrMonatFormatRoute
+  '/api/lohn/kurzarbeit/$id/$monat/$liste/$format': typeof ApiLohnKurzarbeitIdMonatListeFormatRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -2666,6 +2683,7 @@ export interface FileRoutesById {
   '/_app/lohn/elstam': typeof AppLohnElstamRoute
   '/_app/lohn/ende': typeof AppLohnEndeRoute
   '/_app/lohn/korrekturen': typeof AppLohnKorrekturenRoute
+  '/_app/lohn/kurzarbeit': typeof AppLohnKurzarbeitRoute
   '/_app/lohn/lohnarten': typeof AppLohnLohnartenRoute
   '/_app/lohn/personalakte': typeof AppLohnPersonalakteRoute
   '/_app/lohn/pruefung': typeof AppLohnPruefungRoute
@@ -2860,6 +2878,7 @@ export interface FileRoutesById {
   '/api/lohn/unfallversicherung/$jahr/$format': typeof ApiLohnUnfallversicherungJahrFormatRoute
   '/api/lohn/lohnkonto/$id/$jahr/$format': typeof ApiLohnLohnkontoIdJahrFormatRoute
   '/api/lohn/zahlungsliste/$jahr/$monat/$format': typeof ApiLohnZahlungslisteJahrMonatFormatRoute
+  '/api/lohn/kurzarbeit/$id/$monat/$liste/$format': typeof ApiLohnKurzarbeitIdMonatListeFormatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -2977,6 +2996,7 @@ export interface FileRouteTypes {
     | '/lohn/elstam'
     | '/lohn/ende'
     | '/lohn/korrekturen'
+    | '/lohn/kurzarbeit'
     | '/lohn/lohnarten'
     | '/lohn/personalakte'
     | '/lohn/pruefung'
@@ -3171,6 +3191,7 @@ export interface FileRouteTypes {
     | '/api/lohn/unfallversicherung/$jahr/$format'
     | '/api/lohn/lohnkonto/$id/$jahr/$format'
     | '/api/lohn/zahlungsliste/$jahr/$monat/$format'
+    | '/api/lohn/kurzarbeit/$id/$monat/$liste/$format'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/firmen'
@@ -3286,6 +3307,7 @@ export interface FileRouteTypes {
     | '/lohn/elstam'
     | '/lohn/ende'
     | '/lohn/korrekturen'
+    | '/lohn/kurzarbeit'
     | '/lohn/lohnarten'
     | '/lohn/personalakte'
     | '/lohn/pruefung'
@@ -3480,6 +3502,7 @@ export interface FileRouteTypes {
     | '/api/lohn/unfallversicherung/$jahr/$format'
     | '/api/lohn/lohnkonto/$id/$jahr/$format'
     | '/api/lohn/zahlungsliste/$jahr/$monat/$format'
+    | '/api/lohn/kurzarbeit/$id/$monat/$liste/$format'
   id:
     | '__root__'
     | '/_app'
@@ -3596,6 +3619,7 @@ export interface FileRouteTypes {
     | '/_app/lohn/elstam'
     | '/_app/lohn/ende'
     | '/_app/lohn/korrekturen'
+    | '/_app/lohn/kurzarbeit'
     | '/_app/lohn/lohnarten'
     | '/_app/lohn/personalakte'
     | '/_app/lohn/pruefung'
@@ -3790,6 +3814,7 @@ export interface FileRouteTypes {
     | '/api/lohn/unfallversicherung/$jahr/$format'
     | '/api/lohn/lohnkonto/$id/$jahr/$format'
     | '/api/lohn/zahlungsliste/$jahr/$monat/$format'
+    | '/api/lohn/kurzarbeit/$id/$monat/$liste/$format'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -3950,6 +3975,7 @@ export interface RootRouteChildren {
   ApiLohnUnfallversicherungJahrFormatRoute: typeof ApiLohnUnfallversicherungJahrFormatRoute
   ApiLohnLohnkontoIdJahrFormatRoute: typeof ApiLohnLohnkontoIdJahrFormatRoute
   ApiLohnZahlungslisteJahrMonatFormatRoute: typeof ApiLohnZahlungslisteJahrMonatFormatRoute
+  ApiLohnKurzarbeitIdMonatListeFormatRoute: typeof ApiLohnKurzarbeitIdMonatListeFormatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -4848,6 +4874,13 @@ declare module '@tanstack/react-router' {
       path: '/lohn/korrekturen'
       fullPath: '/lohn/korrekturen'
       preLoaderRoute: typeof AppLohnKorrekturenRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/lohn/kurzarbeit': {
+      id: '/_app/lohn/kurzarbeit'
+      path: '/lohn/kurzarbeit'
+      fullPath: '/lohn/kurzarbeit'
+      preLoaderRoute: typeof AppLohnKurzarbeitRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/lohn/lohnarten': {
@@ -6110,6 +6143,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiLohnZahlungslisteJahrMonatFormatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/lohn/kurzarbeit/$id/$monat/$liste/$format': {
+      id: '/api/lohn/kurzarbeit/$id/$monat/$liste/$format'
+      path: '/api/lohn/kurzarbeit/$id/$monat/$liste/$format'
+      fullPath: '/api/lohn/kurzarbeit/$id/$monat/$liste/$format'
+      preLoaderRoute: typeof ApiLohnKurzarbeitIdMonatListeFormatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -6191,6 +6231,7 @@ interface AppRouteChildren {
   AppLohnElstamRoute: typeof AppLohnElstamRoute
   AppLohnEndeRoute: typeof AppLohnEndeRoute
   AppLohnKorrekturenRoute: typeof AppLohnKorrekturenRoute
+  AppLohnKurzarbeitRoute: typeof AppLohnKurzarbeitRoute
   AppLohnLohnartenRoute: typeof AppLohnLohnartenRoute
   AppLohnPersonalakteRoute: typeof AppLohnPersonalakteRoute
   AppLohnPruefungRoute: typeof AppLohnPruefungRoute
@@ -6345,6 +6386,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppLohnElstamRoute: AppLohnElstamRoute,
   AppLohnEndeRoute: AppLohnEndeRoute,
   AppLohnKorrekturenRoute: AppLohnKorrekturenRoute,
+  AppLohnKurzarbeitRoute: AppLohnKurzarbeitRoute,
   AppLohnLohnartenRoute: AppLohnLohnartenRoute,
   AppLohnPersonalakteRoute: AppLohnPersonalakteRoute,
   AppLohnPruefungRoute: AppLohnPruefungRoute,
@@ -6604,6 +6646,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiLohnLohnkontoIdJahrFormatRoute: ApiLohnLohnkontoIdJahrFormatRoute,
   ApiLohnZahlungslisteJahrMonatFormatRoute:
     ApiLohnZahlungslisteJahrMonatFormatRoute,
+  ApiLohnKurzarbeitIdMonatListeFormatRoute:
+    ApiLohnKurzarbeitIdMonatListeFormatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

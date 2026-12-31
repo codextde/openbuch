@@ -73,6 +73,10 @@ Was Haben nicht sicher kann, meldet es als „nicht unterstützt“ und rechnet 
 
     Grenzgänger, Freistellung, 4,5 % Schweiz, A1.
 
+- :material-clock-minus-outline: **[Kurzarbeit](lohn-kurzarbeit.md)**
+
+    Ausfallstunden, Kurzarbeitergeld, Antrag.
+
 - :material-door-closed: **[Lohn beenden oder umziehen](lohn-ende.md)**
 
     Betriebsende, Insolvenz, anderes Lohnprogramm.
@@ -140,7 +144,8 @@ Was Haben nicht sicher kann, meldet es als „nicht unterstützt“ und rechnet 
 Nicht unterstützt sind:
 
 - Betriebsrente und Dienstrad, beim [Dienstwagen](lohn-dienstwagen.md#was-haben-nicht-rechnet) alles außer Verbrennern nach der Listenpreismethode; [Einmalzahlungen](lohn-abrechnung.md#einmalzahlungen) nur mit den dort genannten Grenzen,
-- Kurzarbeit, Pfändungen und einzelne Fälle [mehrerer Beschäftigungen](lohn-minijob.md#weitere-beschäftigungen),
+- Pfändungen und einzelne Fälle [mehrerer Beschäftigungen](lohn-minijob.md#weitere-beschäftigungen),
+- Saison- und Transfer-Kurzarbeitergeld und einzelne Fälle der [Kurzarbeit](lohn-kurzarbeit.md#was-openbuch-nicht-rechnet),
 - Auszubildende, Werkstudenten, Beschäftigte mit Altersrente oder nach der Regelaltersgrenze,
 - eigene [Personengruppen- oder Beitragsgruppenschlüssel](lohn-mitarbeiter.md), die von den abgeleiteten abweichen,
 - ein Zuschuss zur privaten Krankenversicherung des Geschäftsführers,

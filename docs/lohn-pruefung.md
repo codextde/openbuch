@@ -30,7 +30,7 @@ Die Rentenversicherung bekommt die Lohndaten elektronisch im Verfahren euBP. **S
 | Datei | Inhalt |
 | --- | --- |
 | Beitragsabrechnung (PDF und CSV) | je Monat und Einzugsstelle alle Beschäftigten mit Entgelt, Tagen, Beitragsgruppen und Beiträgen (§ 9 BVV) |
-| DSAN, DSLA, DBFZ | Stammdaten, Abrechnungen, Lohnarten und Fehlzeiten, benannt wie in der euBP |
+| DSAN, DSLA, DBKG, DBFZ | Stammdaten, Abrechnungen, Lohnarten, Kurzarbeit und Fehlzeiten, benannt wie in der euBP |
 | DSUV | Entgelt und Stunden je Gefahrtarifstelle |
 | Lohnkonten | je Person eine Tabelle |
 

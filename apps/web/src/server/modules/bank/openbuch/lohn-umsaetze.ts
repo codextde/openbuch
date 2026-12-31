@@ -100,7 +100,7 @@ export const lohnUmsatz = sql<boolean>`(
 
 /** Beiträge an Krankenkassen und Lohnsteuer: Mit einem oder zwei Mitarbeitern lässt sich ihr Lohn daraus ablesen */
 export const lohnabgabenUmsatz = sql<boolean>`(
-  ${zuordnung(sql`z.kind in ('lohnsteuer', 'sozialversicherung', 'aagErstattung')`)}
+  ${zuordnung(sql`z.kind in ('lohnsteuer', 'sozialversicherung', 'aagErstattung', 'kugErstattung')`)}
   or ${mitReferenz(sql`select p.end_to_end_id from openbuch_sepa_abgaben p`)}
   or ${anIban(sql`select ${iban(sql`p.creditor_iban`)} from openbuch_sepa_abgaben p where p.creditor_name !~* 'finanz(amt|kasse)|steuer'
     union all select ${iban(sql`k.iban`)} from openbuch_krankenkassen k`)}

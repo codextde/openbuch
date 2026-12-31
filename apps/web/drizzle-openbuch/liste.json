@@ -87,5 +87,7 @@
   "lohn-rest_0001_erstattungen",
   "lohn-c_0001_unfallversicherung",
   "lohn-c_0002_lohn_ende",
-  "lohn-c_0003_ausland"
+  "lohn-c_0003_ausland",
+  "lohn-c_0004_zahlungsart",
+  "lohn-c_0005_kurzarbeit"
 ]

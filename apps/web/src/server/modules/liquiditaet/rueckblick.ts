@@ -35,6 +35,7 @@ const GRUPPE_JE_ZUORDNUNG: Record<Zuordnungsart, RueckblickGruppe> = {
   lohnEinbehalt: "lohn",
   lohnVorschuss: "lohn",
   aagErstattung: "lohn",
+  kugErstattung: "lohn",
   darlehen: "darlehen",
   privat: "andere",
   geldtransit: "andere",

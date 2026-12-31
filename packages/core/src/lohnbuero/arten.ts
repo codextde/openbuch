@@ -299,6 +299,15 @@ export const LOHNBUERO_ARTEN = {
     [`${RECEIV}.socInsur`, `${LIAB}.thereoffSocSec`],
     { euer: "steuerfrei", soll: true, hilfe: "Nur wenn die Kasse das Geld überweist und nicht mit den Beiträgen verrechnet" },
   ),
+  kugForderung: zeile(
+    "erstattung",
+    "Kurzarbeitergeld, das die Agentur für Arbeit noch erstattet",
+    "Forderungen gegenüber Bundesagentur für Arbeit",
+    k3.kurzarbeit,
+    k4.kurzarbeit,
+    [`${RECEIV}.socInsur`, `${LIAB}.thereoffSocSec`],
+    { euer: "steuerfrei", soll: true, hilfe: "Was du mit dem Lohn ausgezahlt hast; es kostet dich nichts" },
+  ),
   arbeitsagentur: zeile("erstattung", "Zuschüsse der Agentur für Arbeit", "Zuschüsse der Agenturen für Arbeit", "4155", "6075", `${STAFF}.salaries.misc`),
 } satisfies Record<string, LohnbueroArtInfo>;
 
@@ -348,5 +357,5 @@ export function lohnbueroEuer(kontenrahmen: Kontenrahmen, account: string): Lohn
 /** Verbindlichkeiten und Forderungen der Lohnbuchung, deren Veränderung die Gegenprobe der EÜR nach der DATEV-Formel mitzählt */
 export function lohnbueroBestandskonten(kontenrahmen: Kontenrahmen): string[] {
   const k = LOHNBUERO_KONTEN[kontenrahmen];
-  return [k.netto, k.lohnsteuer, k.sozialversicherung, k.vermoegensbildung, k.einbehalt, k.vorschuss, k.aagForderung];
+  return [k.netto, k.lohnsteuer, k.sozialversicherung, k.vermoegensbildung, k.einbehalt, k.vorschuss, k.aagForderung, k.kugForderung];
 }

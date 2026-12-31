@@ -105,7 +105,7 @@ export function lstbAusdruckPdfData({ werte: w, angaben: { arbeitnehmer: n, arbe
       zeile("12.", "unbesetzt"),
       zeile("13.–14.", "unbesetzt"),
       weitere(15),
-      zeile("15a.", "(Saison-)Kurzarbeitergeld in 15. enthalten"),
+      weitere("15a"),
       zeile("16. a)", "Steuerfreier Arbeitslohn nach Doppelbesteuerungsabkommen (DBA)", betrag(w.weitere?.["16a"] ?? 0)),
       zeile("16. b)", "Steuerfreier Arbeitslohn nach Auslandstätigkeitserlass", betrag(w.weitere?.["16b"] ?? 0)),
       weitere(17),

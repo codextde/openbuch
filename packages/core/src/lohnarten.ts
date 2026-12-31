@@ -72,6 +72,7 @@ export interface Lohnart {
 /** Zeilen der Lohnsteuerbescheinigung neben dem Arbeitslohn, mit ihrem Text im amtlichen Muster */
 export const BESCHEINIGUNG_ZEILEN = {
   15: "Leistungen, die dem Progressionsvorbehalt unterliegen (z. B. Lohnersatzleistungen)",
+  "15a": "(Saison-)Kurzarbeitergeld in 15. enthalten",
   "16a": "Steuerfreier Arbeitslohn nach Doppelbesteuerungsabkommen",
   "16b": "Steuerfreier Arbeitslohn nach Auslandstätigkeitserlass",
   17: "Steuerfreie Arbeitgeberleistungen, die auf die Entfernungspauschale anzurechnen sind",
@@ -239,7 +240,8 @@ export function bescheinigungZeilen(
   const summen: Partial<Record<BescheinigungZeile, Cents>> = {};
   for (const { lohnart: key, betrag, freistellung } of bestandteile) {
     const zeile = freistellung ?? (key && istLohnartKey(key) ? (LOHNARTEN[key] as Lohnart).zeile : undefined);
-    if (zeile) summen[zeile] = (summen[zeile] ?? 0) + betrag;
+    // Kurzarbeitergeld bildet der Rechenkern; Krankengeld in seiner Höhe gehört nicht hinein (LStH, Anhang 23 I Nr. 5)
+    for (const z of key === "kurzarbeitergeld" ? ([15, "15a"] as const) : zeile ? [zeile] : []) summen[z] = (summen[z] ?? 0) + betrag;
   }
   return summen;
 }

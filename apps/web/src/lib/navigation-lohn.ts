@@ -55,6 +55,12 @@ export const LOHN_UNTERSEITEN: readonly Unterseite[] = [
   },
   {
     unter: "/lohn",
+    to: "/lohn/kurzarbeit",
+    label: "Kurzarbeit",
+    keywords: "Kurzarbeitergeld KUG Arbeitsausfall Agentur für Arbeit Kug-Nummer Abrechnungsliste Leistungsantrag Ausfallstunden",
+  },
+  {
+    unter: "/lohn",
     to: "/lohn/ende",
     label: "Lohn beenden oder umziehen",
     keywords: "Betrieb schließen Betriebsaufgabe Insolvenz letzte Beschäftigung Programmwechsel Lohnbüro wechseln abmelden Grund 36 71 72 UV05 UV06 UV08",

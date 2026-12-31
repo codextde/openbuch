@@ -2,6 +2,7 @@ import { lohnkirchensteuer, lohnsteuer } from "../lohnsteuer/index.ts";
 import { type Cents, formatEuro } from "../money.ts";
 import type { Bundesland } from "../steuernummer.ts";
 import { freigestellt } from "./ausland.ts";
+import { istKurzarbeit } from "./kurzarbeit.ts";
 import { lohnsteuerEingabe, pva } from "./steuereingabe.ts";
 import type { Bestandteil, LohnStammdaten, Steuern } from "./typen.ts";
 
@@ -73,6 +74,10 @@ export function ausgleichAusschluss(e: AusgleichEingabe): string[] {
     [
       monate.some((m) => m.bestandteile.some((b) => b.lohnart === "mutterschaftszuschuss")),
       `Zuschuss zum Mutterschaftsgeld, er unterliegt dem Progressionsvorbehalt${nr("4")}`,
+    ],
+    [
+      monate.some((m) => m.bestandteile.some((b) => istKurzarbeit(b.lohnart))),
+      `Kurzarbeitergeld oder Krankengeld in seiner Höhe, es unterliegt dem Progressionsvorbehalt${nr("4")}`,
     ],
     // Freigestellter Lohn schließt ihn aus, und wer nicht im Inland wohnt, ist nicht nach § 1 Abs. 1 EStG unbeschränkt steuerpflichtig
     [einer(monate, freigestellt), `von der Lohnsteuer freigestellter Lohn nach einem Doppelbesteuerungsabkommen oder dem Auslandstätigkeitserlass${nr("6")}`],

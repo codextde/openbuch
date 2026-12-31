@@ -52,6 +52,7 @@ DSAG-Arbeitgeber.csv             Stammdaten des Betriebs
 DSAN-Personen.csv                Stammdaten der Beschäftigten, je Änderung eine Zeile
 DSLA-Abrechnungen.csv            jede Abrechnung; K ist eine Korrektur mit den vollen neuen Beträgen
 DSLA-Lohnarten.csv               Zusammensetzung jeder Abrechnung
+DBKG-Kurzarbeit.csv              Kurzarbeit: Stunden, fiktives Entgelt und die Beiträge daraus
 DBFZ-Fehlzeiten.csv              Zeiten ohne Lohn
 DSUV-Unfallversicherung.csv      Entgelt und Stunden je Gefahrtarifstelle
 Lohnkonten/                      Lohnkonto je Person

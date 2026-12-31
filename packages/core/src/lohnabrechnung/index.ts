@@ -8,6 +8,7 @@ import { dienstwagenPosten, mitDienstwagen } from "./dienstwagen-bezug.ts";
 import { dienstwagenImMonat, dienstwagenUngueltig, sachbezugKfzAus } from "./dienstwagen.ts";
 import { type AusgleichMonat, ausgleichZeile, jahresausgleich } from "./jahresausgleich.ts";
 import { monatsgrenzen, monatsname } from "./kalender.ts";
+import { kurzarbeitImMonat, kurzlohn } from "./kurzarbeit.ts";
 import { pauschalBesteuert } from "./pauschal.ts";
 import { postenBestandteile, postenSummen } from "./posten.ts";
 import { mitPauschalerSteuer, selbstGetragen, sonderfallFehler } from "./sonderfaelle.ts";
@@ -29,6 +30,7 @@ import { type Abrechnungszeitraum, abrechnungszeitraum, anteiligesGehalt, tagesf
 
 export { arbeitstageImZeitraum, monatsgrenzen, monatsname } from "./kalender.ts";
 export { AUSLAND_ARTEN, type AuslandArt, begrenzteSteuer, FR_LAENDER, freigestellt, type LohnAusland, nichtrueckkehrGrenze } from "./ausland.ts";
+export { istKurzarbeit, KURZARBEIT_LOHNART, kurzlohn } from "./kurzarbeit.ts";
 export { nachDemNetto, pauschaleSteuern, steuerfreieBezuege, vorschussWirkung } from "./posten.ts";
 export { mehrfachImMonat, type Mehrfach, WEITERE_ARTEN, type WeitereBeschaeftigung } from "./mehrfach.ts";
 export {
@@ -155,10 +157,12 @@ function grundlohn(e: LohnabrechnungEingabe, z: Abrechnungszeitraum): Fehler | {
   const s = e.stammdaten;
   if (z.lohnzeiten.length === 0) return { entgelt: 0 };
   if (s.stundenlohn !== undefined) {
-    if (e.posten?.some((p) => istStundenlohn(p.lohnart))) return { entgelt: 0 };
+    // Bei Kurzarbeit kann die ganze Arbeit ausfallen
+    if (e.kurzarbeit || e.posten?.some((p) => istStundenlohn(p.lohnart))) return { entgelt: 0 };
     return fehler("ungueltig", `Die Stunden für ${monatsname(e.jahr, e.monat)} fehlen.`);
   }
   if (e.entgelt !== undefined) return { entgelt: e.entgelt };
+  if (e.kurzarbeit) return { entgelt: kurzlohn(s.monatsgehalt, e.kurzarbeit) };
   const { methode, arbeitszeit } = e.teilmonat ?? { methode: "kalendertage", arbeitszeit: [] };
   const entgelt = anteiligesGehalt(s.monatsgehalt, z, e.jahr, e.monat, methode, arbeitszeit);
   return entgelt === null ? fehler("ungueltig", "Für einen Teilmonat nach Arbeitstagen fehlt die Arbeitszeit je Wochentag in den Stammdaten.") : { entgelt };
@@ -287,7 +291,7 @@ function bezuege(e: LohnabrechnungEingabe, z: Abrechnungszeitraum, wagen: LohnDi
   const svLaufend = grund.entgelt + summen.svLaufend;
   const ungueltig = pruefeBetraege(e.stammdaten, laufend);
   if (ungueltig) return fehler("ungueltig", `${ungueltig}.`);
-  if (laufend === 0 && z.lohnzeiten.length > 0) return fehler("ungueltig", "Das Entgelt des Monats fehlt.");
+  if (laufend === 0 && z.lohnzeiten.length > 0 && !e.kurzarbeit) return fehler("ungueltig", "Das Entgelt des Monats fehlt.");
   if ((summen.steuerEinmalig > 0 || summen.svEinmalig > 0) && !e.jahresstand) return fehler("ungueltig", "Für die Einmalzahlung fehlt der Stand des Jahres.");
   return { entgelt: grund.entgelt, posten, hinweise, summen, laufend, svLaufend };
 }
@@ -314,11 +318,14 @@ export function lohnabrechnung(eingabe: LohnabrechnungEingabe): LohnabrechnungEr
   if (sonderfall) return fehler("ungueltig", sonderfall);
   const ausland = auslandFehler(s, b.posten);
   if (ausland) return fehler("nicht-unterstuetzt", ausland);
-  const sv = sozialversicherung(e.jahr, svEingabe(e, b.svLaufend, summen.svEinmalig, z));
+  const kurzarbeit = kurzarbeitImMonat(e, z, { gezahlt: b.svLaufend, grundlohn: b.entgelt, posten: b.posten });
+  if (typeof kurzarbeit === "string") return fehler("nicht-unterstuetzt", kurzarbeit);
+  const sv = sozialversicherung(e.jahr, svEingabe(e, b.svLaufend, summen.svEinmalig, z, kurzarbeit?.fiktiv));
   if (!sv.ok) return sv;
   const keinMinijob = regelmaessigUeberMinijob(e);
   if (keinMinijob) return fehler("ungueltig", keinMinijob);
-  const { ok: _, ...beitraege } = sv;
+  const { ok: _, ...gerechnet } = sv;
+  const beitraege: SvBeitraege = kurzarbeit ? { ...gerechnet, kurzarbeit: kurzarbeit.ergebnis } : gerechnet;
   const imMonat = b.svLaufend + summen.svEinmalig;
   const schwankung = schwankungHinweis(e.jahr, imMonat, beitraege, e.minijobJahr ? jahresprognose(e, e.minijobJahr, b.svLaufend, summen.svEinmalig) : null);
   const zuschuss = beitraege.zuschuss ? beitraege.zuschuss.kv + beitraege.zuschuss.pv : s.kv.art === "privat" ? s.kv.arbeitgeberzuschuss : 0;
@@ -352,7 +359,8 @@ export function lohnabrechnung(eingabe: LohnabrechnungEingabe): LohnabrechnungEr
   const selbst = selbstGetragen(e, beitraege.pauschsteuer, einzeln);
   const ausgleich = ausgleichDezember(e, { ...summe, steuerBrutto, zuschuss, bestandteile: einzeln });
   if ("ok" in ausgleich) return ausgleich;
-  const nachNetto = netto - summen.sachbezug + summen.netto + zuschuss + ausgleich.betrag + selbst.reduce((n, p) => n + p.betrag, 0);
+  const ersatz = kurzarbeit?.posten ?? [];
+  const nachNetto = netto - summen.sachbezug + summen.netto + zuschuss + ausgleich.betrag + [...selbst, ...ersatz].reduce((n, p) => n + p.betrag, 0);
   const { auszahlung, posten: verrechnung } = verrechnen(nachNetto, e.korrekturen ?? [], e.vorschussOffen ?? 0);
   const svBrutto = s.art === "ggf" ? 0 : imMonat;
   const werte = werteStand(e.jahr, beitraege, { kinderlos: s.pflege.kinderlosenzuschlag, pauschal: pauschalBesteuert(s) });
@@ -361,7 +369,7 @@ export function lohnabrechnung(eingabe: LohnabrechnungEingabe): LohnabrechnungEr
     ok: true,
     stufe: STUFE[s.art],
     gegenpruefen: s.art === "beschaeftigt",
-    bestandteile: [...einzeln, ...selbst, ...ausgleich.posten, ...verrechnung],
+    bestandteile: [...einzeln, ...ersatz, ...selbst, ...ausgleich.posten, ...verrechnung],
     brutto,
     steuerBrutto,
     svBrutto,
@@ -375,6 +383,7 @@ export function lohnabrechnung(eingabe: LohnabrechnungEingabe): LohnabrechnungEr
     svTage: s.art === "ggf" ? 0 : z.svTage,
     hinweise: [
       ...hinweise(s, mitStand, summen.svEinmalig),
+      ...(kurzarbeit?.hinweise ?? []),
       ...fehlzeitHinweis(z),
       ...schwankung,
       ...b.hinweise,

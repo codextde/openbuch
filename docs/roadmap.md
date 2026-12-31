@@ -43,7 +43,7 @@ Schon verkündet, aber erst ab 2028 wirksam. OpenBuch baut es vor dem genannten 
 | 1.1.2028 | Zuschlag für mitversicherte Ehegatten: 2,5 Punkte Krankenversicherung, 0,52 Punkte Pflegeversicherung | § 242b SGB V, BGBl. 2026 I Nr. 228; § 55c SGB XI, Nr. 438 |
 | 1.1.2028 | Minijob: Pflegebeitrag des Arbeitgebers in Höhe des Beitragssatzes; Faktor F mit Pflegeversicherung | § 59b SGB XI, § 20 Abs. 2a SGB IV, BGBl. 2026 I Nr. 438 |
 | 1.1.2028 | Teilarbeitsunfähigkeit mit teilweisem Krankengeld, Abruf und Zustimmung elektronisch ab 1.7.2028 | § 44c SGB V, § 109 SGB IV, BGBl. 2026 I Nr. 228 |
-| 1.1.2028 | Insolvenzgeldumlage 0,15 %; Kurzarbeitergeld nur noch elektronisch | § 360 SGB III, BGBl. 2026 I Nr. 411 |
+| 1.1.2028 | Insolvenzgeldumlage 0,15 %; [Kurzarbeitergeld](lohn-kurzarbeit.md) nur noch elektronisch beantragen | § 360 SGB III, BGBl. 2026 I Nr. 411 |
 | 1.1.2028 | Lohnsteuerabzug: Beiträge zur Altersvorsorge und Merkmale der privaten Kranken- und Pflegeversicherung | § 10 Abs. 2c, § 39 Abs. 4a, § 39a EStG, BGBl. 2026 I Nr. 408 |
 | 1.1.2029 | Freistellungsbescheinigung beim Bauabzug elektronisch beantragen; geänderte Lohnsteuerbescheinigung | § 48b, § 41b EStG, BGBl. 2026 I Nr. 408 |
 | 1.1.2029 | Kassenexport nach DSFinV-K 3.0, freiwillig ab 2028 | BZSt, DSFinV-K 3.0.1 |

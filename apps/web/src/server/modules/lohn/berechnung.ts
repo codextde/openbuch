@@ -7,6 +7,7 @@ import {
   type Cents,
   gerechneteBeitragsgruppen,
   gerechnetePersonengruppe,
+  kurzlohn,
   lohnabrechnung,
   type LohnabrechnungEingabe,
   type LohnabrechnungErgebnis,
@@ -21,6 +22,7 @@ import { offeneKorrekturen } from "./korrektur-offen.ts";
 import { andereFehlzeiten, type Grundlage, imZeitraum, ladeGrundlagen, mitAusgleich } from "./grundlage.ts";
 import { type Employee, hinweiseZuStammdaten, LohnError, payslipMitarbeiter } from "./employees.ts";
 import { grundlohnVon, jahresstandVor } from "./jahresstand.ts";
+import { kurzarbeitVon } from "./kurzarbeit-daten.ts";
 import { loadLohnbetrieb } from "./lohnbetrieb.ts";
 import type { Payslip, PayslipMitStorno } from "./payroll.ts";
 import { abgerechneteMonate, fruehereKurzfristige } from "./sonderfaelle.ts";
@@ -172,7 +174,8 @@ function istGehalt(p: Payslip, arbeitszeit: Employee["arbeitszeit"], fehlzeiten:
  */
 export function eigeneAngaben(p: Payslip, e: Zeiten, frueher: readonly Fehlzeit[] = []): EigeneAngaben {
   const grundlohn = grundlohnVon(p);
-  const regulaer = [e.fehlzeiten ?? [], frueher, []].some((fehlzeiten) => istGehalt(p, e.arbeitszeit, fehlzeiten));
+  const kurz = p.sv.kurzarbeit && grundlohn === kurzlohn(p.mitarbeiter.lohn.monatsgehalt, p.sv.kurzarbeit);
+  const regulaer = kurz || [e.fehlzeiten ?? [], frueher, []].some((fehlzeiten) => istGehalt(p, e.arbeitszeit, fehlzeiten));
   return { entgelt: grundlohn === 0 || regulaer ? undefined : grundlohn, grund: p.sv.ueberschreitung?.grund };
 }
 
@@ -222,6 +225,7 @@ async function angabenDesMonats(
     ...(betrieb.kirchePauschal === "vereinfacht" ? { kirchePauschal: "vereinfacht" as const } : {}),
     ...(e.gruppe === "kurzfristig" ? { kurzfristigVorher: await fruehereKurzfristige(q, e) } : {}),
     ...(e.pauschal === 25 ? { kurzfristigMonate: await abgerechneteMonate(q, e.id) } : {}),
+    ...(await kurzarbeitVon(q, e, year, month)),
     ...(await ausgleichImDezember(q, e, year, month, land)),
   };
 }

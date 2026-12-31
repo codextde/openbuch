@@ -37,6 +37,8 @@ const GRUND: Record<string, string> = {
   geschenk60: "R 19.6 Abs. 1 LStR",
   betriebsveranstaltung: "§ 19 Abs. 1 S. 1 Nr. 1a EStG",
   mutterschaftszuschuss: "§ 3 Nr. 1 d EStG",
+  kurzarbeitergeld: "§ 3 Nr. 2 a EStG",
+  krankengeld_kug: "§ 3 Nr. 1 a EStG",
   jobticket: "§ 3 Nr. 15 EStG",
   jobticket_firma: "§ 3 Nr. 15 EStG",
   kindergarten: "§ 3 Nr. 33 EStG",

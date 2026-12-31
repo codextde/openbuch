@@ -5246,6 +5246,8 @@ export const allocationKindEnum = pgEnum("allocation_kind", [
   "lohnEinbehalt",
   "lohnVorschuss",
   "aagErstattung",
+  // Erstattetes Kurzarbeitergeld (drizzle-openbuch/lohn-c_0004_zahlungsart.sql)
+  "kugErstattung",
   // Steuerzahlungen mit Steuerart, Bezugsjahr und Teil; betriebliche Zinserträge (Roadmap Platz 13)
   "steuer",
   "zinsertrag",

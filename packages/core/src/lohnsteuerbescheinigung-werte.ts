@@ -80,7 +80,8 @@ export function werteAus(e: LstbEingabe, abrechnungen: readonly LstbAbrechnung[]
     kirchensteuer: summe((a) => a.kirchensteuer) + davor("kirchensteuer"),
     ...(mehrjaehrig > 0 ? { mehrjaehrig } : {}),
     ...(zeilen.length > 0 ? { weitere } : {}),
-    rvArbeitgeber: versteuert((sv) => sv.rv.ag) + davor("rvArbeitgeber"),
+    // Beiträge des Arbeitgebers wegen Kurzarbeitergeld gehören nicht in 22a (LStH, Anhang 23 I Nr. 11), die Zuschüsse ganz in 24a und 24c
+    rvArbeitgeber: versteuert((sv) => sv.rv.ag - (sv.fiktiv?.beitraege.rv ?? 0)) + davor("rvArbeitgeber"),
     rvArbeitnehmer: versteuert((sv) => sv.rv.an) + davor("rvArbeitnehmer"),
     ...(zuschussGkv > 0 ? { zuschussGkv } : {}),
     ...(zuschussPkv > 0 ? { zuschussPkv } : {}),

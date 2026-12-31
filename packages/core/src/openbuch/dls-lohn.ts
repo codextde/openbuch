@@ -177,6 +177,7 @@ function kontosatz(a: DlsAbrechnung): Record<string, number> {
     KiSt_AN: w.kirchensteuer,
     [jahr >= 2026 ? "AL_mKj_Ent" : "neb_AL_Ent"]: w.mehrjaehrig ?? 0,
     LoEL: w.weitere?.[15] ?? 0,
+    LoEL_KUG: w.weitere?.["15a"] ?? 0,
     stfr_AL_DBA: w.weitere?.["16a"] ?? 0,
     stfr_AL_ATE: w.weitere?.["16b"] ?? 0,
     stfr_AGL_FWA: w.weitere?.[17] ?? 0,

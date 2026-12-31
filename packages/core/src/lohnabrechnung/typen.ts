@@ -1,6 +1,7 @@
 import type { Fehlzeit } from "./fehlzeiten.ts";
 import type { AusgleichMonat } from "./jahresausgleich.ts";
 import type { Lohnposten, PostenWirkung } from "../lohnarten.ts";
+import type { KurzarbeitMonat } from "../kurzarbeit/betrag.ts";
 import type { BasisPoints, Cents } from "../money.ts";
 import type { CarDrive } from "../private-use.ts";
 import type { SvBeitraege, Ueberschreitung } from "../sozialversicherung/index.ts";
@@ -192,6 +193,8 @@ export interface LohnabrechnungEingabe {
   kirchePauschal?: "vereinfacht";
   /** Lohnsteuer-Jahresausgleich mit der Abrechnung für Dezember: die übrigen Monate des Jahres */
   jahresausgleich?: { monate: readonly AusgleichMonat[]; unterbrechungen: number };
+  /** Kurzarbeit in diesem Monat; der gezahlte Lohn steht in `entgelt` und den Posten */
+  kurzarbeit?: KurzarbeitMonat;
 }
 
 export type TeilmonatMethode = "kalendertage" | "dreissigstel" | "arbeitstage";

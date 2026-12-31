@@ -495,7 +495,18 @@ describe("Bezüge und Abzüge", () => {
 describe("Nebenbuch Lohn (manuelle Buchungen)", () => {
   it.each(["SKR03", "SKR04"] as const)("%s: alle Lohnkonten führt das Nebenbuch Lohn", (kr) => {
     const managed = ledgerManagedAccounts(kr);
-    const frei = new Set(["freiwilligPflichtig", "freiwilligFrei", "pauschsteuer", "aushilfen", "aushilfenPauschsteuer", "auslagen", "vorschuss", "einbehalt"]);
+    const frei = new Set([
+      "freiwilligPflichtig",
+      "freiwilligFrei",
+      "pauschsteuer",
+      "aushilfen",
+      "aushilfenPauschsteuer",
+      "auslagen",
+      "vorschuss",
+      "kurzarbeit",
+      "krankengeldKug",
+      "einbehalt",
+    ]);
     for (const konto of Object.entries(LOHN_KONTEN[kr]).flatMap(([key, k]) => (frei.has(key) ? [] : [k]))) expect(managed.get(konto), konto).toBe("Lohn");
   });
 

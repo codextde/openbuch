@@ -44,6 +44,7 @@ export const KIND_LABEL = {
   lohnEinbehalt: "Einbehalt vom Lohn",
   lohnVorschuss: "Lohnvorschuss",
   aagErstattung: "Erstattung der Krankenkasse",
+  kugErstattung: "Kurzarbeitergeld",
   steuer: "Steuer",
   zinsertrag: "Zinserträge",
   darlehen: "Darlehen",

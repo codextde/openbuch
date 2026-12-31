@@ -1,3 +1,4 @@
+import type { FiktivesEntgelt } from "../kurzarbeit/typen.ts";
 import { formatEuro, type BasisPoints, type Cents } from "../money.ts";
 import { anteilAnGrenze, anteilig, beitrag, haelftig, uebergangArbeitnehmer, uebergangGesamt, verhaeltnis } from "./rechnen.ts";
 import { type Anteile, type Beschaeftigt, einmalanteil, type Einmalzahlung, KEINE, mitSummen, type SvBeitraege } from "./typen.ts";
@@ -80,6 +81,34 @@ function freieBemessung(einmal: Pick<Einmalzahlung, "svTage" | "bisher">, laufen
 }
 
 const plus = (a: Anteile, b: Anteile): Anteile => ({ an: a.an + b.an, ag: a.ag + b.ag });
+const zusammen = (a: Bemessung, b: Bemessung): Bemessung => ({ kv: a.kv + b.kv, pv: a.pv + b.pv, rvAv: a.rvAv + b.rvAv });
+
+/** Fiktives Entgelt bei Kurzarbeit, soweit das gezahlte die Grenzen noch nicht ausschöpft */
+function fiktiveBemessung(e: Beschaeftigt, laufend: Bemessung, w: SvWerteVoll): Bemessung {
+  const bis = (grenze: Cents, gezahlt: Cents) => Math.min(e.fiktiv ?? 0, Math.max(grenze - gezahlt, 0));
+  return { kv: bis(w.bbgKv, laufend.kv), pv: bis(w.bbgPv, laufend.pv), rvAv: bis(w.bbgRvAv, laufend.rvAv) };
+}
+
+/**
+ * Beiträge aus dem fiktiven Entgelt trägt der Arbeitgeber allein, auch den Zusatzbeitrag (§ 249 Abs. 2 SGB V, § 168 Abs. 1 Nr. 1a SGB VI,
+ * § 58 Abs. 1 Satz 2 SGB XI); für freiwillig Versicherte ist es der Zuschuss in gleicher Höhe (§ 257 Abs. 1 SGB V). Der halbe Satz wird
+ * gerundet und verdoppelt (§ 2 Abs. 1 BVV). Ohne Arbeitslosenversicherung, weil Kurzarbeitergeld kein Entgelt ist, und ohne Zuschlag für
+ * Kinderlose, den die Bundesagentur pauschal zahlt (§ 60 Abs. 7 SGB XI).
+ */
+function fiktiveBeitraege(b: Bemessung, e: Beschaeftigt, w: SvWerteVoll): FiktivesEntgelt {
+  const allein = (basis: Cents, satz: BasisPoints): Cents => 2 * beitrag(basis, satz, 2);
+  return {
+    kv: b.kv,
+    pv: b.pv,
+    rv: b.rvAv,
+    beitraege: {
+      kv: allein(b.kv, w.kv),
+      kvZusatz: e.kv.art === "gesetzlich" ? allein(b.kv, e.kv.zusatzbeitrag) : 0,
+      pv: allein(b.pv, w.pv),
+      rv: allein(b.rvAv, w.rv),
+    },
+  };
+}
 
 /** Anteile je Zweig ohne Übergangsbereich; privat Versicherte zahlen nur RV und AV */
 function zweige(b: Bemessung, e: Beschaeftigt, w: SvWerteVoll) {
@@ -108,7 +137,8 @@ const OHNE_LAUFEND: Bemessung = { kv: 0, pv: 0, rvAv: 0 };
  * die der Rentenversicherung.
  */
 function maerzklausel(e: Beschaeftigt, einmal: Einmalzahlung, w: SvWerteVoll): boolean {
-  const frei = freieBemessung(einmal, laufendeBemessung(e, w), w);
+  const laufend = laufendeBemessung(e, w);
+  const frei = freieBemessung(einmal, zusammen(laufend, fiktiveBemessung(e, laufend, w)), w);
   const pflichtversichert = e.kv.art === "gesetzlich" && !e.kv.freiwillig;
   return einmal.maerz && einmal.betrag > (pflichtversichert ? frei.kv : frei.rvAv);
 }
@@ -132,13 +162,26 @@ function einmaligeZweige(e: Beschaeftigt, laufend: Bemessung, w: SvWerteVoll, vo
   return { pflichtig, zweige: zweige(pflichtig, e, w), jahr: null };
 }
 
+/** Laufende Anteile mit den Beiträgen aus dem fiktiven Entgelt */
+const mitFiktivem = (l: ReturnType<typeof zweige>, b: Bemessung, f: FiktivesEntgelt["beitraege"]) => ({
+  ...l,
+  bemessung: { ...l.bemessung, kvPv: b.kv, rvAv: b.rvAv },
+  kv: plus(l.kv, { an: 0, ag: f.kv }),
+  kvZusatz: plus(l.kvZusatz, { an: 0, ag: f.kvZusatz }),
+  pv: plus(l.pv, { an: 0, ag: f.pv }),
+  rv: plus(l.rv, { an: 0, ag: f.rv }),
+});
+
 /**
  * Beiträge außerhalb des Übergangsbereichs, vom laufenden und vom einmaligen Entgelt getrennt gerechnet und gerundet; privat
  * Versicherte bekommen den Zuschuss
  */
 function regulaer(e: Beschaeftigt, w: SvWerteVoll, vorjahr: SvVorjahr | null): SvBeitraege {
-  const laufend = laufendeBemessung(e, w);
-  const l = zweige(laufend, e, w);
+  const gezahlt = laufendeBemessung(e, w);
+  const fiktiv = fiktiveBeitraege(fiktiveBemessung(e, gezahlt, w), e, w);
+  // Auch das fiktive Entgelt füllt die Jahresgrenzen für eine Einmalzahlung, selbst in der Arbeitslosenversicherung
+  const laufend: Bemessung = { kv: gezahlt.kv + fiktiv.kv, pv: gezahlt.pv + fiktiv.pv, rvAv: gezahlt.rvAv + fiktiv.rv };
+  const l = mitFiktivem(zweige(gezahlt, e, w), laufend, fiktiv.beitraege);
   const { pflichtig, zweige: z, jahr } = einmaligeZweige(e, laufend, w, vorjahr);
   const kvPv = laufend.kv + pflichtig.kv;
   const pv = laufend.pv + pflichtig.pv;
@@ -150,7 +193,8 @@ function regulaer(e: Beschaeftigt, w: SvWerteVoll, vorjahr: SvVorjahr | null): S
     rv: plus(l.rv, z.rv),
     av: plus(l.av, z.av),
   };
-  const umlage = umlagen(laufend.rvAv, summe.bemessung.rvAv, e, w);
+  // Umlagen bei Kurzarbeit nur vom gezahlten Entgelt (§ 7 Abs. 2 Satz 3 AAG, § 358 Abs. 2 SGB III)
+  const umlage = umlagen(gezahlt.rvAv, gezahlt.rvAv + pflichtig.rvAv, e, w);
   const vorjahrsteil = jahr
     ? {
         vorjahr: jahr.jahr,
@@ -160,10 +204,11 @@ function regulaer(e: Beschaeftigt, w: SvWerteVoll, vorjahr: SvVorjahr | null): S
   return mitSummen({
     personengruppe: "beschaeftigt",
     ...summe,
-    umlagen: vorjahrsteil ? { ...umlage, insolvenzgeld: beitrag(laufend.rvAv, w.insolvenzgeld) + vorjahrsteil.anteile.insolvenzgeld } : umlage,
+    umlagen: vorjahrsteil ? { ...umlage, insolvenzgeld: beitrag(gezahlt.rvAv, w.insolvenzgeld) + vorjahrsteil.anteile.insolvenzgeld } : umlage,
     pauschsteuer: 0,
     ...(e.einmalzahlung ? { einmalig: { ...einmalanteil(summe, l), ...vorjahrsteil } } : {}),
     ...(e.kv.art === "privat" ? { zuschuss: pkvZuschuss(e, w) } : {}),
+    ...(e.fiktiv ? { fiktiv } : {}),
   });
 }
 
