@@ -2,7 +2,7 @@ import { nachRegelaltersgrenze } from "../lohnabrechnung/alter.ts";
 import type { Beschaeftigungsgruppe } from "../lohnabrechnung/gruppen.ts";
 import type { Beschaeftigungsart, Bestandteil } from "../lohnabrechnung/typen.ts";
 import type { Cents } from "../money.ts";
-import { GERINGVERDIENERGRENZE, type SvVersicherung } from "../sozialversicherung/index.ts";
+import { GERINGVERDIENERGRENZE, type SvAnteile, type SvVersicherung } from "../sozialversicherung/index.ts";
 
 /*
  * Wer nicht wie üblich in allen Zweigen versichert ist: Ausbildung, Studium, Schule, Geschäftsführung ohne Beteiligung, Rente und
@@ -151,15 +151,19 @@ export function renteOffen(v: Versicherung | undefined, geburtsdatum: string | u
     : "Nach der Regelaltersgrenze hängen die Beiträge von der Rente ab. Trag bei der Person unter „Rente“ ein, was sie bezieht.";
 }
 
-/** Voraussetzungen, die nur der Betrieb kennt */
-export function versicherungHinweise({ versicherung: v, monatsgehalt }: { versicherung?: Versicherung; monatsgehalt: Cents }): string[] {
+/** Voraussetzungen, die nur der Betrieb kennt; `rv` sind die Anteile aus dem laufenden Lohn */
+export function versicherungHinweise({ versicherung: v, monatsgehalt }: { versicherung?: Versicherung; monatsgehalt: Cents }, rv: SvAnteile): string[] {
   if (v?.gruppe === "werkstudent")
     return [
       "Werkstudent bleibt, wer in der Vorlesungszeit höchstens 20 Stunden in der Woche arbeitet, bei allen Arbeitgebern zusammen. Mehr geht nur abends, am Wochenende und in den Semesterferien, und höchstens 26 Wochen im Jahr (Gemeinsames Rundschreiben vom 23.11.2016, A 1.2).",
     ];
-  if (v?.ausbildung && v.rv !== "frei" && monatsgehalt <= GERINGVERDIENERGRENZE)
-    return ["Bis 325 € im Monat trägt der Betrieb die Beiträge allein (§ 20 Abs. 3 SGB IV)."];
-  return [];
+  if (!v?.ausbildung || v.rv === "frei" || rv.ag === 0) return [];
+  if (rv.an === 0) return ["Bis 325 € im Monat trägt der Betrieb die Beiträge allein (§ 20 Abs. 3 SGB IV)."];
+  return monatsgehalt <= GERINGVERDIENERGRENZE
+    ? [
+        "Mit den übrigen Bezügen liegt der Monat über 325 €, die Beiträge tragen beide zur Hälfte (§ 20 Abs. 3 SGB IV). Ist das jeden Monat so, trag bei der Person die Personengruppe 102 ein.",
+      ]
+    : [];
 }
 
 /** Zeile nach dem Netto, mit der der Betrieb den ganzen Beitrag an das Versorgungswerk überweist */

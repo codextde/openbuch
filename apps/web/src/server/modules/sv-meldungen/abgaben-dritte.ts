@@ -6,8 +6,8 @@ import { ladeLohndaten } from "../lohn/index.ts";
 
 /*
  * Was ein festgeschriebener Monat an Dritte bringt: Beiträge zur Betriebsrente und zu Versorgungswerken, vermögenswirksame Leistungen
- * und gepfändeter Lohn, je Vertrag oder Pfändung ein Betrag (docs/lohn-betriebsrente.md, docs/lohn-pfaendung.md, docs/lohn-besondere-gruppen.md). Den Betrag hält die Abrechnung fest, Empfänger
- * und Bankverbindung kommen aus dem, was heute eingetragen ist.
+ * und gepfändeter Lohn, je Vertrag oder Pfändung ein Betrag (docs/lohn-betriebsrente.md, docs/lohn-pfaendung.md,
+ * docs/lohn-besondere-gruppen.md). Den Betrag hält die Abrechnung fest, Empfänger und Bankverbindung kommen aus dem, was heute eingetragen ist.
  */
 
 export interface ZahlungAnDritte {

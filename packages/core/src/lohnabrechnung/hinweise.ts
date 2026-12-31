@@ -27,7 +27,7 @@ export function hinweise(s: LohnStammdaten, sv: SvBeitraege, einmal: Cents): str
           "Steuerklasse VI: Mit einer zweiten versicherungspflichtigen Beschäftigung zählen die Entgelte zusammen (§ 22 Abs. 2 SGB IV). Liegen sie über einer Beitragsbemessungsgrenze oder im Übergangsbereich, meldet die Krankenkasse die Anteile; OpenBuch rechnet nur die eigene.",
         ]
       : []),
-    ...versicherungHinweise(s),
+    ...versicherungHinweise(s, { an: sv.rv.an - (sv.einmalig?.rv ?? 0), ag: sv.rv.ag }),
     ...(vorlaeufig ? [vorlaeufig] : []),
     ...(sv.einmalig?.vorjahr
       ? [

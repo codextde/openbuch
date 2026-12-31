@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { beitragsgruppen, gruppeVon, personengruppe } from "../lohnabrechnung/gruppen.ts";
 import { lohnabrechnung, type LohnabrechnungEingabe, type LohnStammdaten } from "../lohnabrechnung/index.ts";
 import { lohnsteuerEingabe } from "../lohnabrechnung/steuereingabe.ts";
+import { LOHNARTEN, lohnposten } from "../lohnarten.ts";
 import { type LohnRente, type LohnVersorgungswerk, rentenversicherungsfrei, versicherungFehler, versicherungImMonat } from "./lohn-versicherung.ts";
 
 const LENA: LohnStammdaten = {
@@ -112,6 +113,11 @@ describe("Abrechnung", () => {
     const klein = gerechnet({ ...azubi, monatsgehalt: 300_00 });
     expect([klein.netto, klein.sv.arbeitnehmer]).toEqual([300_00, 0]);
     expect(klein.hinweise.join(" ")).toContain("trägt der Betrieb die Beiträge allein");
+    // Eine Zulage hebt das laufende Entgelt über die Grenze: 330 € × 21,15 %, einzeln gerundet
+    const zulage = lohnposten("zulage", LOHNARTEN.zulage, { betrag: 30_00, menge: null, satz: null }, null);
+    const darueber = gerechnet({ ...azubi, monatsgehalt: 300_00 }, { posten: zulage.ok ? [zulage.posten] : [] });
+    expect(darueber.sv.arbeitnehmer).toBe(69_80);
+    expect(darueber.hinweise.join(" ")).toContain("Personengruppe 102");
   });
 
   it("zahlt für das praxisintegrierte duale Studium keine U1 und U2, für die Geschäftsführung keine U1", () => {
