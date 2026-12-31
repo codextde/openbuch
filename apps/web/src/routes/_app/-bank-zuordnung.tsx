@@ -29,6 +29,7 @@ import { useAusblenden } from "./-bank-ausblenden.tsx";
 import { Kartenauszahlung } from "./-bank-karten.tsx";
 import { BelegDazu } from "./-bank-beleg-dazu.tsx";
 import { RegelAngebot } from "./-bank-regel-angebot.tsx";
+import { AutomatikAngebot } from "../../openbuch/bank/AutomatikAngebot.tsx";
 import { PostenAuswahl } from "./-bank-posten-wahl.tsx";
 import { istStorno, useVonHandAktionen } from "./-bank-von-hand.tsx";
 import { buchungstag, ReassignmentField } from "./-bank-wiederzuordnung.tsx";
@@ -179,6 +180,7 @@ function Stand({ z }: { z: Zuordnung }) {
         onReverse={istStorno(detail) || detail.zurueckgenommen ? undefined : (id) => void run(() => aufrufe.reverseNeutralizationFn({ data: id }))}
       />
       <RegelAngebot detail={detail} />
+      <AutomatikAngebot angebot={detail.automatikAngebot} busy={busy} run={(work) => void run(work)} />
       <DauerbelegPreisHinweis preise={detail.dauerbelegPreise} />
       <KlaerungHinweis klaerung={detail.klaerung} />
       <NoticeBanner notice={z.notice} />

@@ -89,3 +89,13 @@ export const umsatzAusgeblendet = pgTable("openbuch_umsatz_ausgeblendet", {
   createdBy: text("created_by").notNull(),
   createdAt: zeitpunkt("created_at"),
 });
+
+/** Antwort auf das Angebot, eindeutige Zahlungen eines Kontos ohne Klick zuzuordnen; je Konto eine */
+export const automatikAngebote = pgTable("openbuch_bank_automatik_angebote", {
+  bankAccountId: uuid("bank_account_id")
+    .primaryKey()
+    .references(() => bankAccounts.id, { onDelete: "cascade" }),
+  angenommen: boolean("angenommen").notNull(),
+  createdBy: text("created_by").notNull(),
+  createdAt: zeitpunkt("created_at"),
+});

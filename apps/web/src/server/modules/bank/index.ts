@@ -327,6 +327,7 @@ export { ausZurueckgenommenem, importZuruecknehmenSchema, listDateiImporte, nimm
 export { ausblendenSchema, blendeAus, blendeEin, buchhaltungAb, buchhaltungAbSchema, einblendenSchema, setzeBuchhaltungAb } from "./ausblenden.ts";
 export { ausgeblendeteUmsaetze, type AusgeblendeteGruppe, ausgeblendetSumme } from "./ausgeblendet-lesen.ts";
 export { regelAngebot, regelVorgabe } from "./regel-vorgabe.ts";
+export { automatikAngebot, automatikAntwortSchema, beantworteAutomatikAngebot } from "./openbuch/automatik-angebot.ts";
 export { barzahlungAmBeleg, barzahlungUmbuchungAufheben, belegeZuUmbuchungen, bucheBarzahlungUm, hebeBarzahlungUmbuchungAuf } from "./barzahlung.ts";
 export {
   barBezahlbareBelege,

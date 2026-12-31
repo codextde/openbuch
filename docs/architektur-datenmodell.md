@@ -255,6 +255,7 @@ Geschützte Tabellen und solche, deren Löschen das Audit-Log aufzeichnet, lehne
 | `openbuch_anlagen_angaben` | Angaben zur Anlage ohne Buchung: Inventar- und Seriennummer, Standort, Person, Antrieb, ersetzte Anlage | Audit, TRUNCATE gesperrt |
 | `openbuch_afa_einstellung` | Ab wann die AfA monatlich gebucht wird (eine Zeile) | Audit, TRUNCATE gesperrt |
 | `openbuch_kontenrahmen_konten` | Eigenes Konto im SKR03 und sein Gegenstück im SKR04 nach einem Wechsel des Kontenrahmens | Audit, TRUNCATE gesperrt |
+| `openbuch_bank_automatik_angebote` | Antwort auf das Angebot, eindeutige Zahlungen eines Kontos automatisch zuzuordnen | Audit, TRUNCATE gesperrt |
 | `openbuch_kontenrahmen_vortraege` | Neues Konto jedes Bestands einer Bilanz beim Wechsel des Kontenrahmens | fest, sobald im neuen Jahr gebucht ist, Audit, TRUNCATE gesperrt |
 | `asset_depreciations` | Gebuchte AfA je Anlage und Jahr mit Verweis auf die Buchung | nur anhängen, Audit |
 | `iab_abzuege` | Investitionsabzugsbeträge: Abzugsjahr, Betrag, Art (neu oder übernommener Altbestand), Kosten, Gewinn, Prüfstand, Korrektur und `betrieb_id` (Betrieb eines Einzelunternehmens; leer gilt als Betrieb für Buchungszeilen ohne KOST1 und ohne Betriebe als der eine) | Audit, Sperre gegen `TRUNCATE` |

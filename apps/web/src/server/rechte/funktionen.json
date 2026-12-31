@@ -161,6 +161,7 @@
   "bank-abgleich:regelTrefferFn": "bank",
   "bank-abruftakt:holeAbruftakt": "inhaber",
   "bank-abruftakt:setzeAbruftakt": "inhaber",
+  "bank-automatik:beantworteAutomatikFn": "inhaber",
   "bank-ausblenden:blendeAusFn": "bank",
   "bank-ausblenden:blendeEinFn": "bank",
   "bank-ausblenden:getBuchhaltungAb": "inhaber",
