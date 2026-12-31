@@ -272,6 +272,7 @@ export interface Lohnposten extends Behandlung {
   vorsorge?: VorsorgeAnteil;
   /** Zahlung an einen Dritten: Vertrag oder Pfändung und der Betrag */
   dritte?: { id: string; betrag: Cents };
+  unpfaendbar?: true; // Von Hand gekennzeichnet (§§ 850a, 851 ZPO)
   /** Zuschlag nach § 3b EStG: Höchstsatz und Grundlohn je Stunde, aus denen `mitFreigrenzen` den freien Teil rechnet */
   zuschlag?: { prozent: number; grundlohn: Cents };
 }

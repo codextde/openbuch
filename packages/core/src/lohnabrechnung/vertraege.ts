@@ -48,33 +48,85 @@ function eigenePkv({ kv, art }: LohnStammdaten, r: Lohnabrechnung): Cents {
 
 const summeVon = (bestandteile: readonly Bestandteil[], zaehlt: (b: Bestandteil) => boolean) => bestandteile.filter(zaehlt).reduce((s, b) => s + b.betrag, 0);
 
+/** Von der Abrechnung, aus der gepfändet wird */
+interface Gerechnet {
+  /** Netto in Geld ohne Posten danach: Abschlag und Vorschuss sind Zahlungen, sie mindern den Anteil der Gläubiger nicht (BAG vom 11.2.1987, 4 AZR 144/86) */
+  bar: Cents;
+  entgelt: Cents;
+  posten: readonly Lohnposten[];
+  /** Dienstwagen auf dem Weg zur Arbeit: zu versteuern, aber kein Einkommen im Sinn der Pfändung (BAG vom 31.5.2023, 5 AZR 273/22, Rn. 21 bis 27) */
+  wege: Cents;
+}
+
+interface Massgebend extends Pick<PfaendbarerLohn, "sachbezug" | "unpfaendbar"> {
+  ok: true;
+  netto: Cents;
+  hinweise: string[];
+}
+
+/** Warum sich das maßgebende Netto nicht rechnen lässt; mit einem festen Betrag je Pfändung geht es */
+function nichtRechenbar({ versorgungswerk, art, kv }: LohnStammdaten): string | null {
+  const fest = "Trag bei jeder Pfändung den Betrag im Monat selbst ein (Zahlung und Sonderfälle).";
+  if (versorgungswerk)
+    return `Eine Pfändung neben Beiträgen zu einem Versorgungswerk rechnet OpenBuch nicht: Ob sie das pfändbare Netto mindern, sagt § 850e ZPO nicht. ${fest}`;
+  if (art === "ggf" && kv.art === "gesetzlich")
+    return `Freiwillige Beiträge zur gesetzlichen Krankenkasse mindern das pfändbare Netto (§ 850e Nr. 1 Satz 2 ZPO). Wer sie selbst zahlt, bei dem kennt OpenBuch sie nicht. ${fest}`;
+  return null;
+}
+
+const ABSCHLAG_HINWEIS =
+  "Der Abschlag mindert nicht, was an die Gläubiger geht: Er zählt zum unpfändbaren Teil (BAG, 4 AZR 144/86). Reicht der Rest dafür nicht, wird der fehlende Betrag zum Vorschuss.";
+
+const eigeneKasse = ({ kv }: LohnStammdaten, r: Lohnabrechnung): string[] =>
+  kv.art === "gesetzlich" && r.sv.kv.an === 0
+    ? [
+        "In dieser Abrechnung sind keine Beiträge der Person zur Krankenkasse. Zahlt sie selbst welche, mindern sie das pfändbare Netto (§ 850e Nr. 1 Satz 2 ZPO); dann trägst du den Betrag im Monat selbst ein.",
+      ]
+    : [];
+
 /** Pfändungen eines Monats: Das maßgebende Netto entsteht aus einer Rechnung ohne die unpfändbaren Bezüge (Nettomethode) */
-export function pfaendungenAbziehen(e: LohnabrechnungEingabe, bar: Cents, rechne: (e: LohnabrechnungEingabe) => LohnabrechnungErgebnis): Ergebnis<Bestandteil> {
+export function pfaendungenAbziehen(
+  e: LohnabrechnungEingabe,
+  g: Gerechnet,
+  rechne: (e: LohnabrechnungEingabe) => LohnabrechnungErgebnis,
+): Ergebnis<Bestandteil> {
   const { pfaendungen, jahresausgleich: _, korrekturen: __, vorschussOffen: ___, regelmaessig, stammdaten, ...rest } = e;
   if (!pfaendungen?.length) return { ok: true, posten: [], hinweise: [] };
-  if (stammdaten.versorgungswerk) {
-    const meldung =
-      "Eine Pfändung neben Beiträgen zu einem Versorgungswerk rechnet OpenBuch nicht: Ob sie das pfändbare Netto mindern, sagt § 850e ZPO nicht. Lass die Person extern abrechnen.";
-    return { ok: false, meldung };
-  }
+  const verteilt = (lohn: Omit<PfaendbarerLohn, "bar">, hinweise: readonly string[]): Ergebnis<Bestandteil> => {
+    const r = pfaendungenImMonat(pfaendungen, { ...lohn, bar: g.bar }, e.jahr, e.monat);
+    if (!r.ok || r.posten.length === 0) return r;
+    const abschlag = e.posten?.some((p) => p.lohnart === "abschlag") ? [ABSCHLAG_HINWEIS] : [];
+    return { ...r, hinweise: [...r.hinweise, ...hinweise, ...abschlag] };
+  };
+  if (pfaendungen.every((p) => p.betrag !== null)) return verteilt({ netto: null, nettoUnterhalt: 0, sachbezug: 0, unpfaendbar: 0 }, []);
+  const meldung = nichtRechenbar(stammdaten);
+  if (meldung) return { ok: false, meldung };
   const { vwl, ...s } = stammdaten;
   const vertraege = vwlPosten(vwl, e.jahr, e.monat);
   const vomBetrieb = vertraege.filter((p) => p.wirkung === "geld").reduce((n, p) => n + p.betrag, 0);
   const eigeneVwl = -vertraege.reduce((n, p) => n + p.betrag, 0);
   // Die Einordnung in der Sozialversicherung bleibt dieselbe wie mit den vermögenswirksamen Leistungen
   const wiederkehrend = mitVwl(regelmaessig, vwl, e.jahr, e.monat);
-  const netto = (unterhalt: boolean): { ok: false; meldung: string } | { ok: true; netto: Cents; unpfaendbar: Cents } => {
-    const { posten, summe } = ohneUnpfaendbares(e.posten ?? [], e.jahr, e.monat, unterhalt);
+  const geld = (einmalig: boolean) => g.posten.reduce((n, p) => (p.wirkung === "geld" && (p.steuer === "einmalig") === einmalig ? n + p.betrag : n), 0);
+  // Der laufende Lohn muss über der Umwandlung bleiben, sonst lehnt die Rechnung ihn ab
+  const nachUmwandlung = { laufend: g.entgelt + geld(false) - vomBetrieb - 1, einmalig: geld(true) };
+  const netto = (unterhalt: boolean): Massgebend | { ok: false; meldung: string } => {
+    const { posten, summe } = ohneUnpfaendbares(e.posten ?? [], e.jahr, e.monat, unterhalt, nachUmwandlung);
+    const unpfaendbar = summe + vomBetrieb;
+    // Es gab nur Unpfändbares, etwa Urlaubsgeld in einem Monat ohne Lohn
+    if (g.entgelt === 0 && posten.length === 0) return { ok: true, netto: 0, sachbezug: 0, unpfaendbar, hinweise: [] };
     const r = rechne({ ...rest, ...(wiederkehrend ? { regelmaessig: wiederkehrend } : {}), stammdaten: s, posten });
     if (!r.ok) return { ok: false, meldung: `Das pfändbare Netto lässt sich nicht rechnen: ${r.meldung}` };
     const selbst = summeVon(r.bestandteile, (b) => b.lohnart === PAUSCHSTEUER_SELBST);
     const anVorsorge = summeVon(r.bestandteile, (b) => b.lohnart === VORSORGE_LOHNART && b.wirkung === "sachbezug");
-    return { ok: true, netto: Math.max(r.netto + selbst - anVorsorge - eigeneVwl - eigenePkv(s, r), 0), unpfaendbar: summe + vomBetrieb };
+    const sachbezug = summeVon(r.bestandteile, (b) => b.wirkung === "sachbezug") - anVorsorge - g.wege;
+    const massgebend = Math.max(r.netto + selbst - anVorsorge - g.wege - eigeneVwl - eigenePkv(s, r), 0);
+    return { ok: true, netto: massgebend, sachbezug, unpfaendbar, hinweise: eigeneKasse(s, r) };
   };
   const nachTabelle = netto(false);
   if (!nachTabelle.ok) return nachTabelle;
   const unterhalt = pfaendungen.some((p) => p.art === "unterhalt" && p.freibetrag !== null) ? netto(true) : nachTabelle;
   if (!unterhalt.ok) return unterhalt;
-  const lohn: PfaendbarerLohn = { netto: nachTabelle.netto, nettoUnterhalt: unterhalt.netto, bar, unpfaendbar: nachTabelle.unpfaendbar };
-  return pfaendungenImMonat(pfaendungen, lohn, e.jahr, e.monat);
+  const { ok: ____, hinweise, ...lohn } = nachTabelle;
+  return verteilt({ ...lohn, nettoUnterhalt: unterhalt.netto }, hinweise);
 }

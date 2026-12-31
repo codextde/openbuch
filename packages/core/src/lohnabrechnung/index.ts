@@ -360,7 +360,8 @@ export function lohnabrechnung(eingabe: LohnabrechnungEingabe): LohnabrechnungEr
   if ("ok" in ausgleich) return ausgleich;
   const nachNetto =
     netto - summen.sachbezug + summen.netto + zuschuss + (beitraege.zuschuss?.rv ?? 0) + ausgleich.betrag + selbst.reduce((n, p) => n + p.betrag, 0);
-  const pfaendung = pfaendungenAbziehen(eingabe, nachNetto, lohnabrechnung);
+  const fuerGlaeubiger = { bar: nachNetto - summen.netto, entgelt: b.entgelt, posten: b.posten, wege: kfz ? kfz.monat.wege : 0 };
+  const pfaendung = pfaendungenAbziehen(eingabe, fuerGlaeubiger, lohnabrechnung);
   if (!pfaendung.ok) return fehler("ungueltig", pfaendung.meldung);
   const nachPfaendung = nachNetto + pfaendung.posten.reduce((n, p) => n + p.betrag, 0);
   const { auszahlung, posten: verrechnung } = verrechnen(nachPfaendung, e.korrekturen ?? [], e.vorschussOffen ?? 0);
