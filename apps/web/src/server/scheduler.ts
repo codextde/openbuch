@@ -318,8 +318,7 @@ const JOBS: ScheduledJob[] = [
     },
   },
   ...openbuchJobs({
-    versendeAusstehende,
-    runDueOnlineZahlungen,
+    ...{ versendeAusstehende, runDueKanzleiversand, runDueOnlineZahlungen },
     runDueShops: () => runDueShops(kleinunternehmerStand),
     runDueQonto,
     mahnlauf: () => runDueMahnlauf(mahnBankstand),
@@ -329,7 +328,6 @@ const JOBS: ScheduledJob[] = [
     meldeBetrieb,
     runDueMonatsAfa: () => runDueMonatsAfa(today()),
     runDueTexterkennung,
-    runDueKanzleiversand,
   }),
 ];
 

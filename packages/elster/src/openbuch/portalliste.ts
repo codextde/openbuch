@@ -163,7 +163,7 @@ function eingabe(wert: string, art: Art = "text"): string {
     case "cent":
       return wert.replace(".", ",");
     case "datum":
-      return `${wert.slice(6, 8)}.${wert.slice(4, 6)}.${wert.slice(0, 4)}`;
+      return wert.replace(/^(\d{4})(\d{2})(\d{2})$/, "$3.$2.$1");
     case "janein":
       return wert === "1" ? "Ja" : "Nein";
     case "ankreuzen":
@@ -178,15 +178,17 @@ function eingabe(wert: string, art: Art = "text"): string {
 /** Blätter des XML mit ihrem Pfad, in der Reihenfolge des Vordrucks */
 function* blaetter(xml: string): Generator<{ pfad: string[]; name: string; wert: string; block: number }> {
   const pfad: string[] = [];
-  let bloecke = 0;
-  for (const [, zu, name, selbst, wert] of xml.matchAll(/<(\/?)([A-Za-z_][\w.-]*)(?:\s[^<>]*?)?(\/?)>([^<]*)/g)) {
+  /** Stellen im XML, an denen ein Block „Einzel“ beginnt */
+  const bloecke: number[] = [];
+  for (const treffer of xml.matchAll(/<(\/?)([A-Za-z_][\w.-]*)(?:\s[^<>]*?)?(\/?)>([^<]*)/g)) {
+    const [, zu, name, selbst, wert] = treffer;
     if (zu) {
       pfad.pop();
       continue;
     }
     if (selbst) continue;
-    if (name === "Einzel") bloecke++;
-    if (wert?.trim()) yield { pfad: [...pfad], name: name!, wert: wert.trim(), block: bloecke };
+    if (name === "Einzel") bloecke.push(treffer.index);
+    if (wert?.trim()) yield { pfad: [...pfad], name: name!, wert: wert.trim(), block: bloecke.length };
     pfad.push(name!);
   }
 }
@@ -197,8 +199,8 @@ function* blaetter(xml: string): Generator<{ pfad: string[]; name: string; wert:
  */
 function abschnitte(xml: string, wurzel: "E30" | "E20", felder: Record<string, Feld>): Abschnitt[] {
   const liste = new Map<string, Abschnitt>();
-  const zaehler = new Map<string, number>();
-  let zuletzt = 0;
+  /** Je Anlage ihre Blöcke „Einzel“, in der Reihenfolge des XML */
+  const bloecke = new Map<string, Set<number>>();
   for (const { pfad, name, wert, block } of blaetter(xml.slice(xml.indexOf(`<${wurzel} `)))) {
     if (!/^E\d{7}$/.test(name)) continue;
     const anlage = pfad[1]!;
@@ -206,11 +208,8 @@ function abschnitte(xml: string, wurzel: "E30" | "E20", felder: Record<string, F
     const feld = felder[name];
     if (!feld) throw new Error(`Ausfüllliste: Feld ${name} fehlt`);
     const einzel = pfad.includes("Einzel");
-    if (einzel && block !== zuletzt) {
-      zuletzt = block;
-      zaehler.set(anlage, (zaehler.get(anlage) ?? 0) + 1);
-    }
-    const titel = einzel ? `${ANLAGE[anlage]}: ${MEHRFACH[anlage]} ${zaehler.get(anlage)}` : ANLAGE[anlage]!;
+    if (einzel) bloecke.set(anlage, (bloecke.get(anlage) ?? new Set()).add(block));
+    const titel = einzel ? `${ANLAGE[anlage]}: ${MEHRFACH[anlage]} ${bloecke.get(anlage)!.size}` : ANLAGE[anlage]!;
     const abschnitt = liste.get(titel) ?? { titel, felder: [] };
     liste.set(titel, abschnitt);
     abschnitt.felder.push({ name: feld[0] ? `Zeile ${feld[0]}: ${feld[1]}` : feld[1], wert: eingabe(wert, feld[2]) });

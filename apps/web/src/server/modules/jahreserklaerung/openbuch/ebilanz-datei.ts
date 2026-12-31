@@ -33,24 +33,27 @@ export async function ebilanzDatei(year: number, format: "xbrl" | "csv", today: 
       mimeType: "text/csv",
     };
   }
-  let xml: string;
+  const xml = gebaut({
+    year,
+    steuernummer13: toElsterSteuernummer(company.steuernummer, company.bundesland!),
+    firma: { name: company.name, strasse: company.strasse, plz: company.plz, ort: company.ort, telefon: company.telefon, email: company.email },
+    ...daten,
+    herstellerId: "00000",
+    produktVersion: PRODUKT_VERSION,
+    test: false,
+    erstellt: today,
+    berichtigt: false,
+  });
+  const instanz = /<xbrli:xbrl [\s\S]*<\/xbrli:xbrl>/.exec(xml);
+  if (!instanz) throw new Error("E-Bilanz ohne XBRL-Instanz");
+  return { inhalt: `<?xml version="1.0" encoding="UTF-8"?>\n${instanz[0]}\n`, filename: `E-Bilanz-${year}${stand}.xbrl`, mimeType: "application/xml" };
+}
+
+function gebaut(input: Parameters<typeof buildEbilanzXml>[0]): string {
   try {
-    xml = buildEbilanzXml({
-      year,
-      steuernummer13: toElsterSteuernummer(company.steuernummer, company.bundesland!),
-      firma: { name: company.name, strasse: company.strasse, plz: company.plz, ort: company.ort, telefon: company.telefon, email: company.email },
-      ...daten,
-      herstellerId: "00000",
-      produktVersion: PRODUKT_VERSION,
-      test: false,
-      erstellt: today,
-      berichtigt: false,
-    });
+    return buildEbilanzXml(input);
   } catch (error) {
     if (error instanceof EbilanzError) throw new EbilanzDateiError(error.message);
     throw error;
   }
-  const instanz = /<xbrli:xbrl [\s\S]*<\/xbrli:xbrl>/.exec(xml);
-  if (!instanz) throw new Error("E-Bilanz ohne XBRL-Instanz");
-  return { inhalt: `<?xml version="1.0" encoding="UTF-8"?>\n${instanz[0]}\n`, filename: `E-Bilanz-${year}${stand}.xbrl`, mimeType: "application/xml" };
 }

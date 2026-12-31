@@ -148,22 +148,23 @@ export async function bucheKassenimport(actor: string, bytes: Uint8Array, input:
   const gewaehlt = new Set(wahl.tage);
   await merke(actor, "kasse", wahl.kassen);
   await merke(actor, "zahlart", wahl.anbieter);
-  let gebucht = 0;
+  const gebucht: string[] = [];
   for (const a of datei.abschluesse) {
     if (!gewaehlt.has(kennung(a))) continue;
     const wo = `${a.datum.split("-").reverse().join(".")}${a.zNummer === null ? "" : ` · Z ${a.zNummer}`}`;
-    if (a.probleme.length > 0) return { gebucht, fehler: `${wo}: ${a.probleme[0]}` };
+    if (a.probleme.length > 0) return { gebucht: gebucht.length, fehler: `${wo}: ${a.probleme[0]}` };
     const tag = einnahme(a, wahl.kassen[a.kasse] ?? "", (zahlart) => wahl.anbieter[zahlart] ?? zahlart.slice(0, 60));
-    if (a.zNummer === null && (await tagOhneNummerDa(tag))) return { gebucht, fehler: `${wo}: Für diesen Tag steht schon eine Tageseinnahme im Kassenbuch.` };
+    if (a.zNummer === null && (await tagOhneNummerDa(tag)))
+      return { gebucht: gebucht.length, fehler: `${wo}: Für diesen Tag steht schon eine Tageseinnahme im Kassenbuch.` };
     try {
       await bucheTageseinnahme(actor, { ...tag, umsaetze: [...tag.umsaetze], karten: [...tag.karten] }, today);
-      gebucht++;
+      gebucht.push(kennung(a));
     } catch (error) {
-      if (error instanceof CashError || error instanceof UserError) return { gebucht, fehler: `${wo}: ${error.message}` };
+      if (error instanceof CashError || error instanceof UserError) return { gebucht: gebucht.length, fehler: `${wo}: ${error.message}` };
       throw error;
     }
   }
-  return { gebucht, fehler: null };
+  return { gebucht: gebucht.length, fehler: null };
 }
 
 async function tagOhneNummerDa({ datum, kasse }: Tageseinnahme): Promise<boolean> {

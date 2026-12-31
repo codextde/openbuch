@@ -145,7 +145,7 @@ function dsfinvkTag(
 
   const umsatz = new Map<string, { steuer: BareinnahmeAngabe; summe: number }>();
   const trinkgeld = { ein: 0, aus: 0 };
-  let entnahme = 0;
+  const entnahmen: number[] = [];
   const andere = new Map<string, number>();
   for (const fall of faelle) {
     const typ = fall.GV_TYP ?? "";
@@ -167,7 +167,7 @@ function dsfinvkTag(
       const k = `${steuer.behandlung}:${steuer.steuersatz}`;
       umsatz.set(k, { steuer, summe: (umsatz.get(k)?.summe ?? 0) + brutto });
     } else if (typ === "TrinkgeldAN") trinkgeld[brutto > 0 ? "ein" : "aus"] += Math.abs(brutto);
-    else if (typ === "Privatentnahme" && brutto < 0) entnahme -= brutto;
+    else if (typ === "Privatentnahme" && brutto < 0) entnahmen.push(-brutto);
     else andere.set(typ, (andere.get(typ) ?? 0) + brutto);
   }
   for (const { steuer, summe } of umsatz.values()) {
@@ -176,7 +176,7 @@ function dsfinvkTag(
     else if (betrag > 0) tag.umsaetze.push({ steuer, betrag });
   }
   tag.umsaetze.sort((a, b) => b.steuer.steuersatz - a.steuer.steuersatz);
-  tag.privatentnahme = cent(entnahme);
+  tag.privatentnahme = cent(entnahmen.reduce((summe, e) => summe + e, 0));
   tag.trinkgeld = cent(trinkgeld.ein);
   tag.trinkgeldAusgezahlt = trinkgeld.aus > 0 || trinkgeld.ein === 0;
   if (trinkgeld.aus > 0 && cent(trinkgeld.aus) !== cent(trinkgeld.ein))
@@ -337,15 +337,18 @@ function ausTabelle(text: string, klein: (tag: string) => boolean): Kassendatei 
   return { art: "tabelle", abschluesse: sortiert(abschluesse), geraete: [] };
 }
 
-/** Liest einen Export nach DSFinV-K (ZIP) oder eine CSV-Tabelle; `kleinunternehmer` sagt, ob das an einem Tag gilt */
-export function leseKassendatei(bytes: Uint8Array, kleinunternehmer: (tag: string) => boolean): Kassendatei {
-  if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) return ausTabelle(decodeText(bytes), kleinunternehmer);
-  let dateien: Record<string, Uint8Array>;
+function entpackt(bytes: Uint8Array): Record<string, Uint8Array> {
   try {
-    dateien = unzipBegrenzt(bytes, undefined, (name) => (DATEIEN as readonly string[]).includes(nameVon(name)));
+    return unzipBegrenzt(bytes, undefined, (name) => (DATEIEN as readonly string[]).includes(nameVon(name)));
   } catch (error) {
     throw new KassendateiError(error instanceof Error && error.message.startsWith("Die Datei") ? error.message : "Das ZIP lässt sich nicht lesen.");
   }
+}
+
+/** Liest einen Export nach DSFinV-K (ZIP) oder eine CSV-Tabelle; `kleinunternehmer` sagt, ob das an einem Tag gilt */
+export function leseKassendatei(bytes: Uint8Array, kleinunternehmer: (tag: string) => boolean): Kassendatei {
+  if (bytes[0] !== 0x50 || bytes[1] !== 0x4b) return ausTabelle(decodeText(bytes), kleinunternehmer);
+  const dateien = entpackt(bytes);
   // Mehrere Exporte in einem ZIP (ein Ordner je Tag): gleichnamige Dateien hintereinander, die Kopfzeile nur einmal
   const texte = new Map<string, string>();
   for (const [pfad, inhalt] of Object.entries(dateien).sort(([a], [b]) => a.localeCompare(b))) {

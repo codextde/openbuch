@@ -63,12 +63,10 @@ async function ausstehende(e: Kanzleiversand, alle: boolean): Promise<PaketBeleg
   const schon = new Set(erledigt.map((z) => `${z.quelleId} ${z.adresse}`));
   const { wirtschaftsjahrBeginn } = await loadCompany();
   const [von, bis] = [e.ab, today()].map((tag) => wirtschaftsjahrNummer(tag, wirtschaftsjahrBeginn)) as [number, number];
-  const belege: PaketBeleg[] = [];
-  for (let year = von; year <= bis; year++) {
-    const gehtHinaus = ({ id, art }: Pick<PaketBeleg, "id" | "art">) => adresseFuer(e, art) !== "" && !schon.has(`${id} ${adresseFuer(e, art)}`);
-    belege.push(...(await paketBelege({ year, modus: "vorschlag", nur: gehtHinaus })));
-  }
-  const offen = belege.filter((b) => b.datum >= e.ab);
+  const gehtHinaus = ({ id, art }: Pick<PaketBeleg, "id" | "art">) => adresseFuer(e, art) !== "" && !schon.has(`${id} ${adresseFuer(e, art)}`);
+  const jahre = Array.from({ length: Math.max(bis - von + 1, 0) }, (_, i) => von + i);
+  const belege = await Promise.all(jahre.map((year) => paketBelege({ year, modus: "vorschlag", nur: gehtHinaus })));
+  const offen = belege.flat().filter((b) => b.datum >= e.ab);
   const warten = e.nurGebucht ? await ungebucht(offen.filter((b) => b.art === "beleg").map((b) => b.id)) : new Set<string>();
   return offen.filter((b) => !warten.has(b.id));
 }
@@ -184,22 +182,22 @@ export async function sendeAnKanzlei(actor: string, alle = false): Promise<Kanzl
       .where(and(eq(kanzleisendungen.status, "laeuft"), lt(kanzleisendungen.updatedAt, sql`now() - interval '15 minutes'`))),
   );
   const offen = await ausstehende(e, alle);
-  let gesendet = 0;
-  let fehler = 0;
-  let hintereinander = 0;
-  let bearbeitet = 0;
+  const ausgaenge: (Ausgang["status"] | "vergeben")[] = [];
   for (const beleg of offen.slice(0, MAX_JE_LAUF)) {
     const adresse = adresseFuer(e, beleg.art);
-    bearbeitet++;
-    if (!(await reserviere(actor, beleg, adresse))) continue;
+    if (!(await reserviere(actor, beleg, adresse))) {
+      ausgaenge.push("vergeben");
+      continue;
+    }
     const ausgang = await sende(actor, beleg, adresse, e.mitXml);
     await halteFest(actor, beleg, adresse, ausgang);
-    if (ausgang.status === "gesendet") gesendet++;
-    else fehler++;
-    hintereinander = ausgang.status === "fehler" ? hintereinander + 1 : 0;
-    if (hintereinander >= ABBRUCH_NACH) break;
+    ausgaenge.push(ausgang.status);
+    const letzte = ausgaenge.slice(-ABBRUCH_NACH);
+    if (letzte.length === ABBRUCH_NACH && letzte.every((status) => status === "fehler")) break;
   }
-  return { gesendet, fehler, rest: offen.length - bearbeitet };
+  const gesendet = ausgaenge.filter((status) => status === "gesendet").length;
+  const vergeben = ausgaenge.filter((status) => status === "vergeben").length;
+  return { gesendet, fehler: ausgaenge.length - gesendet - vergeben, rest: offen.length - ausgaenge.length };
 }
 
 /** Für den stündlichen Lauf; null, wenn der Versand aus ist oder kein Postfach eingerichtet ist */
