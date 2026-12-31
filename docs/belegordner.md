@@ -18,6 +18,7 @@ Du richtest Ordner unter **Einstellungen › Erweiterungen** ein, bei **Ordner a
 - Übernommene Dateien verschiebt OpenBuch in den Unterordner **Übernommen**; den Namen kannst du ändern. Gelöscht wird nichts.
 - Liegt derselbe Inhalt schon als Beleg vor, legt OpenBuch keinen zweiten an, auch wenn die Datei anders heißt. Hast du einen Beleg gelöscht und legst seine Datei zurück in den Ordner, kommt sie noch einmal.
 - Abgelehnte Dateien, etwa mit falscher Dateiart, bleiben im Ordner liegen. Der Grund steht in der Liste. Ersetzt du die Datei, versucht OpenBuch es wieder.
+- Ersetzt jemand eine Datei, während OpenBuch sie gerade übernimmt, bleibt die neue Fassung liegen und kommt beim nächsten Lauf.
 - Unterordner, versteckte Dateien und halbfertige Kopien lässt OpenBuch aus, in Google Drive auch Dokumente und Tabellen von Google.
 
 ## Nextcloud und WebDAV
@@ -39,9 +40,9 @@ Du legst beim Anbieter einmal eine eigene App an und meldest dich damit an. So g
 
 - **Schreiben:** Das Recht braucht OpenBuch, um übernommene Dateien zu verschieben. Es ändert und löscht keine Datei.
 - **Google:** Den kleineren Umfang `drive.file` kann OpenBuch nicht nehmen: Er gilt [nur für Dateien, die die App selbst angelegt oder geöffnet hat](https://developers.google.com/workspace/drive/api/guides/api-specific-auth), nicht für das, was ein Scanner in den Ordner legt. Mit Google Workspace wählst du als Zielgruppe **Intern**. Mit **Extern** warnt Google beim Anmelden, dass die App nicht überprüft ist, und im Testmodus endet der Zugriff nach sieben Tagen.
-- **Ein Konto je Anbieter:** Alle Ordner bei einem Anbieter nutzen dieselbe Anmeldung. Mit dem letzten Ordner löscht OpenBuch sie und beendet den Zugriff bei Google und Dropbox. Bei Microsoft entziehst du ihn in deinem Konto selbst, denn einer App bietet Microsoft das nicht an.
+- **Ein Konto je Anbieter:** Alle Ordner bei einem Anbieter nutzen dieselbe Anmeldung. Mit dem letzten Ordner löscht OpenBuch sie und beendet den Zugriff bei Google und Dropbox. Gelingt das dort nicht, sagt OpenBuch es, und du entziehst ihn in deinem Konto. Bei Microsoft entziehst du ihn in deinem Konto selbst, denn einer App bietet Microsoft das nicht an.
 - **Zugriff beendet:** Entziehst du der App den Zugriff oder ändert sich dein Passwort, steht es am Ordner. **Neu anmelden** mit demselben Konto genügt, dann geht es weiter.
-- **Dieselbe App wie für den Versand:** Hast du für [Google oder Microsoft](einrichtung-email-konto.md) schon eine, trag dort die zweite Weiterleitungsadresse und das Recht nach.
+- **Dieselbe App wie für den Versand:** Hast du für [Google oder Microsoft](einrichtung-email-konto.md) schon eine, trag dort die zweite Weiterleitungsadresse und das Recht nach. Bei Google gilt der Zugriff dann für beides zusammen: Trennst du nur das Postfach oder nur den letzten Ordner, bleibt er bestehen, bis du auch das andere trennst.
 
 Verwendete Schnittstellen: Microsoft Graph ([auflisten](https://learn.microsoft.com/en-us/graph/api/driveitem-list-children), [laden](https://learn.microsoft.com/en-us/graph/api/driveitem-get-content), [verschieben](https://learn.microsoft.com/en-us/graph/api/driveitem-move)), Google Drive v3 ([Dateien](https://developers.google.com/workspace/drive/api/reference/rest/v3/files), [Ordner](https://developers.google.com/workspace/drive/api/guides/folder)) und Dropbox v2 ([Dateien](https://www.dropbox.com/developers/documentation/http/documentation), [Anmeldung](https://developers.dropbox.com/oauth-guide)).
 
@@ -88,7 +89,9 @@ Der Ablauf [`rechnungen-vom-lieferanten.json`](https://github.com/codextde/openb
 
 1. In OpenBuch unter **Einstellungen › KI-Assistenten und API** [ein Token anlegen](api.md#einrichten), das Belege hochladen darf (`belege:anlegen`).
 2. In n8n über **Import from File** den Ablauf laden.
-3. Bei **Rechnungen auflisten**, **Je Rechnung** und **Datei laden** Adresse, Zugang und Feldnamen des Lieferanten eintragen.
+3. Bei **Rechnungen auflisten**, **Je Rechnung**, **Liegt sie beim Lieferanten?** und den beiden Knoten danach Adresse, Zugang und Feldnamen des Lieferanten eintragen.
 4. Bei **An OpenBuch** deine Adresse und das Token als **Bearer Auth** eintragen. `externalSource` ist ein kurzer Name für den Lieferanten in Kleinbuchstaben, `externalId` die Nummer der Rechnung.
 
-Zusammen sorgen die beiden dafür, dass jede Rechnung einmal kommt, auch wenn der Ablauf sie jeden Tag wieder sieht. Nimmt OpenBuch einen Beleg nicht an, endet der Ablauf mit einem Fehler und nennt den Grund.
+Den Zugang des Lieferanten schickt der Ablauf nur an die Adresse aus **Rechnungen auflisten**. Liegt eine Datei auf einem anderen Server, lädt er sie ohne ihn.
+
+`externalSource` und `externalId` sorgen zusammen dafür, dass jede Rechnung einmal kommt, auch wenn der Ablauf sie jeden Tag wieder sieht. Nimmt OpenBuch einen Beleg nicht an, endet der Ablauf mit einem Fehler und nennt den Grund.

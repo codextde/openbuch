@@ -3,15 +3,15 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Rechnungen vom Lieferanten an OpenBuch\nAnpassen musst du nur, was vom Lieferanten kommt:\n1. **Rechnungen auflisten**: Adresse und Zugang seiner Schnittstelle.\n2. **Je Rechnung**: das Feld der Antwort, in dem die Liste steht.\n3. **Datei laden**: die Adresse der Datei.\n4. **An OpenBuch**: deine Adresse, ein Token mit dem Recht Belege hochladen, dazu Name und Nummer als Kennung.\n\nJede Rechnung kommt einmal, auch wenn der Ablauf sie jeden Tag wieder sieht.",
-        "height": 300,
-        "width": 520
+        "content": "## Rechnungen vom Lieferanten an OpenBuch\nAnpassen musst du nur, was vom Lieferanten kommt:\n1. **Rechnungen auflisten**: Adresse und Zugang seiner Schnittstelle.\n2. **Je Rechnung**: das Feld der Antwort, in dem die Liste steht.\n3. **Liegt sie beim Lieferanten?**: das Feld mit der Adresse der Datei, hier und in den beiden Knoten danach.\n4. **An OpenBuch**: deine Adresse, ein Token mit dem Recht Belege hochladen, dazu Name und Nummer als Kennung.\n\nDen Zugang des Lieferanten schickt der Ablauf nur an die Adresse aus Schritt 1. Liegt eine Datei auf einem anderen Server, lädt er sie ohne ihn.\n\nJede Rechnung kommt einmal, auch wenn der Ablauf sie jeden Tag wieder sieht.",
+        "height": 380,
+        "width": 560
       },
       "id": "6d0f6a1e-6f0b-4a53-9b0f-2c1f5b7e0001",
       "name": "Anleitung",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [0, -340]
+      "position": [0, -420]
     },
     {
       "parameters": {
@@ -34,7 +34,13 @@
         "url": "https://lieferant.example/api/rechnungen",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
-        "options": {}
+        "options": {
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
       },
       "id": "6d0f6a1e-6f0b-4a53-9b0f-2c1f5b7e0003",
       "name": "Rechnungen auflisten",
@@ -58,10 +64,46 @@
     },
     {
       "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "6d0f6a1e-6f0b-4a53-9b0f-2c1f5b7e0101",
+              "leftValue": "={{ ($json.datei ?? '').match(/^https:\\/\\/[^/?#@\\\\\\s]+(?=[/?#]|$)/i)?.[0].toLowerCase() === ($('Rechnungen auflisten').params.url ?? '').match(/^https:\\/\\/[^/?#@\\\\\\s]+(?=[/?#]|$)/i)?.[0].toLowerCase() }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "6d0f6a1e-6f0b-4a53-9b0f-2c1f5b7e0008",
+      "name": "Liegt sie beim Lieferanten?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [660, 0]
+    },
+    {
+      "parameters": {
         "url": "={{ $json.datei }}",
         "authentication": "genericCredentialType",
         "genericAuthType": "httpHeaderAuth",
         "options": {
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
           "response": {
             "response": {
               "responseFormat": "file",
@@ -74,7 +116,28 @@
       "name": "Datei laden",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [660, 0],
+      "position": [880, -120],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.datei }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      },
+      "id": "6d0f6a1e-6f0b-4a53-9b0f-2c1f5b7e0009",
+      "name": "Datei ohne Zugang laden",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [880, 120],
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 5000
@@ -131,7 +194,7 @@
       "name": "An OpenBuch",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [880, 0]
+      "position": [1100, 0]
     },
     {
       "parameters": {
@@ -141,7 +204,7 @@
       "name": "Ergebnis prüfen",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1100, 0]
+      "position": [1320, 0]
     }
   ],
   "connections": {
@@ -171,7 +234,7 @@
       "main": [
         [
           {
-            "node": "Datei laden",
+            "node": "Liegt sie beim Lieferanten?",
             "type": "main",
             "index": 0
           }
@@ -194,6 +257,35 @@
         [
           {
             "node": "Ergebnis prüfen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Liegt sie beim Lieferanten?": {
+      "main": [
+        [
+          {
+            "node": "Datei laden",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Datei ohne Zugang laden",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datei ohne Zugang laden": {
+      "main": [
+        [
+          {
+            "node": "An OpenBuch",
             "type": "main",
             "index": 0
           }

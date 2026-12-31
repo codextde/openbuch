@@ -25,16 +25,49 @@ const rechnung = (nr: number) => ({ nummer: `R-${nr}`, datei: `https://lieferant
 
 /** Ausdruck „={{ … }}“ von n8n mit den Angaben einer Rechnung */
 const ausdruck = (wert: string, json: object): string =>
-  wert.startsWith("={{") ? String(new Function("$json", "$", `return (${wert.slice(3, -2)})`)(json, () => ({ item: { json } }))) : wert;
+  wert.startsWith("={{")
+    ? String(new Function("$json", "$", `return (${wert.slice(3, -2)})`)(json, (name: string) => ({ item: { json }, params: knoten(name).parameters })))
+    : wert;
 
 describe("Ablauf für n8n", () => {
   it("führt vom Zeitplan bis zur Prüfung, ohne Zugangsdaten in der Datei", () => {
     const folge = ["Jeden Morgen"];
     for (const name of folge) folge.push(...(ablauf.connections[name]?.main ?? []).flat().map((ziel) => ziel.node));
-    expect(folge).toEqual(["Jeden Morgen", "Rechnungen auflisten", "Je Rechnung", "Datei laden", "An OpenBuch", "Ergebnis prüfen"]);
+    expect([...new Set(folge)]).toEqual([
+      ...["Jeden Morgen", "Rechnungen auflisten", "Je Rechnung", "Liegt sie beim Lieferanten?", "Datei laden", "Datei ohne Zugang laden"],
+      ...["An OpenBuch", "Ergebnis prüfen"],
+    ]);
     expect(folge.every((name) => knoten(name))).toBe(true);
     expect(ausdruck(knoten("Datei laden").parameters.url as string, rechnung(1))).toBe("https://lieferant.example/R-1.pdf");
     expect(JSON.stringify(ablauf)).not.toMatch(/"credentials"|hb_/);
+  });
+
+  it("schickt den Zugang des Lieferanten nur an seinen eigenen Server", () => {
+    const { conditions } = knoten("Liegt sie beim Lieferanten?").parameters.conditions as { conditions: { leftValue: string }[] };
+    const mitZugang = (datei: unknown) => ausdruck(conditions[0]!.leftValue, { datei }) === "true";
+    expect(["https://lieferant.example/R-1.pdf", "https://LIEFERANT.example/api/R-1.pdf?x=1"].map(mitZugang)).toEqual([true, true]);
+    const fremde = [
+      ...["https://speicher.example/R-1.pdf", "https://lieferant.example.boese.example/R-1.pdf", "https://lieferant.example@boese.example/R-1.pdf"],
+      ...[
+        "https://lieferant.example:8443/R-1.pdf",
+        "http://lieferant.example/R-1.pdf",
+        "https://boese.example/https://lieferant.example/",
+        "/R-1.pdf",
+        undefined,
+      ],
+    ];
+    expect(fremde.map(mitZugang)).toEqual(fremde.map(() => false));
+    expect(ablauf.connections["Liegt sie beim Lieferanten?"]!.main.map((zweig) => zweig.map((ziel) => ziel.node))).toEqual([
+      ["Datei laden"],
+      ["Datei ohne Zugang laden"],
+    ]);
+    expect(knoten("Datei ohne Zugang laden").parameters).not.toHaveProperty("authentication");
+    // Auch eine Weiterleitung führte ihn sonst woandershin
+    for (const name of ["Rechnungen auflisten", "Datei laden"])
+      expect(knoten(name).parameters).toMatchObject({
+        authentication: "genericCredentialType",
+        options: { redirect: { redirect: { followRedirects: false } } },
+      });
   });
 
   it("meldet, was OpenBuch nicht angenommen hat", () => {
