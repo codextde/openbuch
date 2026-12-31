@@ -1,0 +1,116 @@
+import { expect, type Locator, type Page, test } from "@playwright/test";
+import { mitKontierung } from "../src/server/modules/belege/test-kontierung.ts";
+import { dkbCsv } from "./bank-bestaetigen-schritte.ts";
+import { umsatzWaehlen } from "./bank-panel.ts";
+import { currentDay, vorschauAnheften } from "./daten.ts";
+import { databaseUrlFuer, portFuer } from "./durchlaeufe.ts";
+import { axeVerstoesse, dkb, einrichten } from "./einrichtung.ts";
+import { HANDY, LAPTOP } from "./kopfzeile.ts";
+import { gehe } from "./warten.ts";
+
+/**
+ * Bank am Handy: einen Beleg überweisen, bevor er gebucht ist, und einen Vorschlag wischen. Nach rechts ordnet zu, nach links
+ * lehnt ab, „Rückgängig“ nimmt es zurück. Der Finger ist echt (CDP), weil es auf touch-action und die Zeiger des Browsers ankommt.
+ */
+
+const DURCHLAUF = "openbuch-bank";
+const ACTOR = "system:openbuch-bank-e2e";
+const heute = currentDay();
+
+/** Drei Belege über 119, 238 und 357 €; die ersten beiden sind gebucht und haben eine Abbuchung, die passt */
+async function anlegen(): Promise<string> {
+  const url = databaseUrlFuer(DURCHLAUF);
+  if (!new URL(url).pathname.endsWith("openbuch_bank_e2e")) throw new Error("Eigene E2E-Datenbank fehlt.");
+  Object.assign(process.env, {
+    DATABASE_URL: url,
+    BETTER_AUTH_URL: `http://localhost:${portFuer(DURCHLAUF)}`,
+    BETTER_AUTH_SECRET: "e2e-geheimnis-mindestens-zweiunddreissig-zeichen",
+    HABEN_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64"),
+    DOCUMENTS_DIR: `${process.env.E2E_DOCUMENTS_DIR ?? "test-results/e2e-belege"}-${DURCHLAUF}`,
+  });
+  const belege = await import("../src/server/modules/belege/index.ts");
+  const bank = await import("../src/server/modules/bank/index.ts");
+  const beleg = async (nr: number, buchen: boolean) => {
+    const { id } = await belege.uploadDocument(ACTOR, { bytes: new Uint8Array([0xff, 0xd8, 0xff, 0xe0, nr]), filename: `beleg-${nr}.jpg` });
+    await belege.updateDocument(
+      ACTOR,
+      id,
+      mitKontierung({
+        ...{ supplierName: `Kontor ${nr} GmbH`, supplierUstId: "", supplierContactId: null, invoiceNumber: `KN-100${nr}`, documentDate: heute, dueDate: null },
+        ...{ category: "buero", payment: "bank", note: "", currency: "EUR", exchangeRate: null },
+        amounts: [{ taxRate: 1900, net: nr * 100_00, tax: nr * 19_00 }],
+      }),
+    );
+    if (buchen) await belege.bookDocument(ACTOR, id);
+    return id;
+  };
+  await beleg(1, true);
+  await beleg(2, true);
+  const ungebucht = await beleg(3, false);
+  const zeile = (nr: number, betrag: string) => [dkb(heute), `Kontor ${nr} GmbH`, `Rechnung KN-100${nr}`, betrag] as const;
+  await bank.importStatement(ACTOR, dkbCsv([[...zeile(1, "-119,00")], [...zeile(2, "-238,00")]]), null);
+  return ungebucht;
+}
+
+/** Mit einem Finger waagrecht über das Element ziehen */
+async function wischen(page: Page, element: Locator, strecke: number) {
+  await element.scrollIntoViewIfNeeded();
+  const kasten = (await element.boundingBox())!;
+  const cdp = await page.context().newCDPSession(page);
+  const [x, y] = [kasten.x + kasten.width / 2 - strecke / 2, kasten.y + kasten.height / 2];
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+  for (const teil of [0.25, 0.5, 0.75, 1]) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + strecke * teil, y }] });
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await cdp.detach();
+}
+
+test("überweist einen Beleg vor dem Buchen und nimmt Vorschläge mit einem Wisch an oder lehnt sie ab", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: LAPTOP, hasTouch: true });
+  await vorschauAnheften(context);
+  const page = await context.newPage();
+  // Am Handy öffnen die Einstellungen als Liste; eingerichtet wird am Laptop
+  await einrichten(page);
+  await page.setViewportSize(HANDY);
+  const ungebucht = await anlegen();
+
+  await gehe(page, `/belege/${ungebucht}`);
+  await page.getByRole("button", { name: "Jetzt überweisen" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByLabel("Empfänger")).toHaveValue("Kontor 3 GmbH");
+  await expect(dialog.getByLabel("Betrag in €")).toHaveValue("357,00");
+  await dialog.getByLabel("IBAN").fill("DE02 1203 0000 0000 2020 51");
+  expect(await axeVerstoesse(page), "Überweisen vor dem Buchen").toEqual([]);
+  await dialog.getByRole("button", { name: "Weiter" }).click();
+  await expect(page).toHaveURL(/\/ueberweisungen\?/);
+  await expect(page.getByRole("checkbox", { name: /Kontor 3 GmbH.* überweisen/ })).toBeChecked();
+
+  await gehe(page, "/bank");
+  await umsatzWaehlen(page.locator(".tx-row").filter({ hasText: "Kontor 1 GmbH" }));
+  const panel = page.getByRole("complementary", { name: "Zuordnung" });
+  const vorschlag = panel.locator(".wisch");
+  await expect(vorschlag).toContainText("KN-1001");
+  await expect(panel.getByRole("button", { name: "Zuordnen", exact: true })).toBeVisible();
+
+  // Zu kurz: nichts geschieht. Weit genug: erst vorgemerkt, „Rückgängig“ lässt alles, wie es war
+  await wischen(page, vorschlag, 50);
+  await expect(panel.getByRole("button", { name: "Rückgängig" })).toHaveCount(0);
+  await wischen(page, vorschlag, 160);
+  await expect(panel.getByText("Wird gleich zugeordnet.")).toBeVisible();
+  // Nur das Panel: Gerollt liegen Filter und Liste halb unter der Kopfzeile
+  expect(await axeVerstoesse(page, undefined, ".tx-panel"), "Vorgemerkter Wisch").toEqual([]);
+  await panel.getByRole("button", { name: "Rückgängig" }).click();
+  await expect(panel.getByText("Nach rechts wischen ordnet zu, nach links lehnt ab.")).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Zuordnen", exact: true })).toBeEnabled();
+
+  await wischen(page, vorschlag, 160);
+  // Nach der Bedenkzeit gebucht; das Panel zeigt danach den nächsten offenen Umsatz
+  await expect(vorschlag).toContainText("KN-1002", { timeout: 15_000 });
+
+  await wischen(page, vorschlag, -160);
+  await expect(panel.getByText("Wird gleich abgelehnt.")).toBeVisible();
+  await expect(vorschlag).toHaveCount(0, { timeout: 15_000 });
+  await gehe(page, "/bank?filter=alle");
+  await expect(page.locator(".tx-wrap").filter({ hasText: "Kontor 1 GmbH" })).toContainText("Zugeordnet");
+  await expect(page.locator(".tx-wrap").filter({ hasText: "Kontor 2 GmbH" })).toContainText("Beleg fehlt");
+  await context.close();
+});
