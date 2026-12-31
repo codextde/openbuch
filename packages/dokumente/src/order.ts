@@ -13,6 +13,7 @@ import {
   showsGrossPrices,
   templateLabels,
 } from "./pdf.ts";
+import { belegartUnterTitel } from "./belegkopf.ts";
 import { mitSpalten } from "./openbuch/spalten.ts";
 import { headingField, lineNumbers, textAfterFields } from "./positionen.ts";
 import { mitZahlungsbedingungen, pricedOrderPdfData, quoteDetails, type PricedOrderDocument, type QuoteDocument } from "./quote.ts";
@@ -46,6 +47,7 @@ function confirmationData(doc: PricedOrderDocument, date: string, quote: Numbere
     ...base,
     docTitle: `${doc.title ?? t.confirmation} ${doc.number}`,
     title: doc.title ?? t.confirmation,
+    reference: belegartUnterTitel(doc.title, t.confirmation),
     meta: [
       ...(numbered ? [{ label: t.confirmationNumber, value: doc.number }] : []),
       { label: t.date_, value: t.date(date) },
@@ -142,7 +144,7 @@ export function deliveryNotePdfData(doc: DeliveryNoteDocument) {
     ...authorData(seller),
     title,
     labels: templateLabels(t),
-    reference: null,
+    reference: belegartUnterTitel(doc.title, t.deliveryNote),
     senderLine: senderLine(seller),
     sender: senderData(seller),
     recipient: recipientLines(buyer, seller.land, t),

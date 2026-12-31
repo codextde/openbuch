@@ -27,8 +27,7 @@ export const WEITERE_TEXTE = {
   de: {
     /** Eigener Titel eines Belegs im Bezug eines anderen */
     titleRef: (title: string) => `Zu ${title}`,
-    lineDeliveryNote: (number: string, date: string, title?: string | null) =>
-      title ? `${title} ${number} vom ${date}` : `Lieferschein ${number}, geliefert am ${date}`,
+    lineDeliveryNote: (number: string, delivered: string, title?: string | null) => `${title || "Lieferschein"} ${number}, geliefert am ${delivered}`,
     leitung: {
       board: "Vorstand",
       generalPartner: "Persönlich haftende Gesellschafterin",
@@ -63,8 +62,7 @@ export const WEITERE_TEXTE = {
   },
   en: {
     titleRef: (title: string) => title,
-    lineDeliveryNote: (number: string, date: string, title?: string | null) =>
-      title ? `${title} ${number} of ${date}` : `Delivery note ${number}, delivered on ${date}`,
+    lineDeliveryNote: (number: string, delivered: string, title?: string | null) => `${title || "Delivery note"} ${number}, delivered on ${delivered}`,
     leitung: {
       board: "Executive board",
       generalPartner: "General partner",

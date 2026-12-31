@@ -59,7 +59,7 @@ describe.skipIf(!testDatabaseUrl)("Kopf von Auftragsbestätigung und Lieferschei
       expect(document.title).toBe("Bestellbestätigung");
       const datei = (await r.loadOrderConfirmationPdf(id))!;
       expect(datei.filename).toBe(`Bestellbestätigung-${document.number}-Testfirma.pdf`);
-      expect(pdfText(datei.pdf)).toContain("Bestellbestätigung");
+      expect(pdfText(datei.pdf)).toMatch(/Bestellbestätigung\s+Auftragsbestätigung/);
       expect((await portal.ladeBeleg({ kind: "auftragsbestaetigung", id }))!.ansicht.titel).toBe("Bestellbestätigung");
       expect((await mail.belegMailDraft("bestaetigung", id)).subject).toBe(`Bestellbestätigung ${document.number} von Testfirma`);
       expect((await r.bestaetigungsvorlage(id)).title).toBe("Bestellbestätigung");
@@ -87,7 +87,7 @@ describe.skipIf(!testDatabaseUrl)("Kopf von Auftragsbestätigung und Lieferschei
       const datei = await r.deliveryNoteFile(id);
       expect(datei.filename).toBe(`Leistungsnachweis-${document.number}-Testfirma.pdf`);
       const text = pdfText(datei.pdf);
-      expect(text).toContain("Leistungsnachweis");
+      expect(text).toMatch(/Leistungsnachweis\s+Lieferschein\s/);
       expect(text).toContain("Leistungsdatum");
       expect(text).not.toContain("Lieferdatum");
       expect((await portal.ladeBeleg({ kind: "lieferschein", id }))!.ansicht.titel).toBe("Leistungsnachweis");
@@ -97,13 +97,19 @@ describe.skipIf(!testDatabaseUrl)("Kopf von Auftragsbestätigung und Lieferschei
       const korrektur = await r.correctDeliveryNote(actor, id, heute);
       const neu = await festgeschrieben(korrektur.id);
       expect(neu).toMatchObject({ title: "Leistungsnachweis", replaces: { number: document.number, title: "Leistungsnachweis" } });
-      const rechnung = await r.deliveryNotesToInvoice(actor, [korrektur.id], heute);
-      const pdf = (await r.invoiceDraftPdf(rechnung.id))!;
-      expect(pdfText(pdf.pdf)).toContain(`Leistungsnachweis ${neu.number} vom 01.10.2026`);
+    });
+
+    it("die Rechnung nennt den Tag der Lieferung, nicht den des Lieferscheins", async () => {
+      const { id } = await r.createFreeDeliveryNoteDraft(actor, "2026-11-30", frei({ title: "Leistungsnachweis", deliveryDate: "2026-11-15" }));
+      const { number, date } = await festgeschrieben(id);
+      expect(date).toBe("2026-11-30");
+      const rechnung = await r.deliveryNotesToInvoice(actor, [id], "2026-11-30");
+      const zeile = `Leistungsnachweis ${number}, geliefert am 15.11.2026`;
+      expect(pdfText((await r.invoiceDraftPdf(rechnung.id))!.pdf).replace(/\s+/g, " ")).toContain(zeile);
     });
 
     it("lehnt einen Titel ab, der nach Rechnung oder Gutschrift klingt, und ohne Titel bleibt alles beim Alten", async () => {
-      await expect(bestaetige({ title: "Vorabrechnung" })).rejects.toThrow("darf nicht wie eine Rechnung");
+      for (const title of ["Vorabrechnung", "Honorarnote"]) await expect(bestaetige({ title })).rejects.toThrow("darf nicht wie eine Rechnung");
       await expect(r.createFreeDeliveryNoteDraft(actor, heute, frei({ title: "Gutschrift" }))).rejects.toThrow("darf nicht wie eine Rechnung");
       const { document } = await bestaetige({ title: "" });
       expect(document).not.toHaveProperty("title");
