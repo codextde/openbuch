@@ -36,7 +36,7 @@ export function AnschriftFelder({ eigeneFusszeile, ...felder }: BlattFelderProps
         </label>
         {eigeneFusszeile && (
           <span id={`${id}-fuss`} className="field-hint">
-            Was in deiner eigenen Fußzeile steht, bestimmst du dort.
+            Was in deiner eigenen Fußzeile steht, bestimmst du dort. Fehlt darin der Name, die Straße oder der Ort, bleibt die Absenderzeile.
           </span>
         )}
       </div>

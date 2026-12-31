@@ -65,14 +65,18 @@ export function anschriftImFuss(letterhead: Letterhead): boolean {
   return blatt.firmenanschrift || !(mitBriefpapier(letterhead) || blatt.absenderzeile);
 }
 
-/** Daten eines Blatts ohne Absenderzeile, wenn sie abgewählt ist und die Anschrift auf dem Briefpapier oder in der Fußzeile steht */
+/** Ob `teil` für sich in der Fußzeile steht; der Name in „www.muster.de“ oder „info@muster.de“ zählt nicht */
+const stehtImFuss = (fuss: string, teil: string) =>
+  new RegExp(`(?<![\\p{L}\\p{N}@./-])${teil.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&")}(?![\\p{L}\\p{N}@-]|\\.[\\p{L}\\p{N}])`, "u").test(fuss);
+
+/** Daten eines Blatts ohne Absenderzeile, wenn sie abgewählt ist und Name und Anschrift auf dem Briefpapier oder in der Fußzeile stehen */
 export function mitAbsenderwahl<T extends object>(data: T, letterhead: Letterhead): T {
   if ((letterhead.options?.blatt ?? DEFAULT_BLATT).absenderzeile) return data;
-  const { senderLine, footer } = data as { senderLine?: unknown; footer?: unknown };
+  const { author, senderLine, footer } = data as { author?: unknown; senderLine?: unknown; footer?: unknown };
   if (typeof senderLine !== "string") return data;
   const fuss = Array.isArray(footer) ? footer.flat().join("\n") : "";
-  const anschrift = senderLine.split(" · ").slice(-2);
-  return mitBriefpapier(letterhead) || anschrift.every((teil) => fuss.includes(teil)) ? { ...data, senderLine: "" } : data;
+  const pflicht = [String(author ?? senderLine), ...senderLine.split(" · ").slice(-2)];
+  return mitBriefpapier(letterhead) || pflicht.every((teil) => stehtImFuss(fuss, teil)) ? { ...data, senderLine: "" } : data;
 }
 
 /** Der Kopf der Folgeseite ist eine Zeile; auf der ersten Seite steht alles ungekürzt */

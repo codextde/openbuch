@@ -79,8 +79,17 @@ describe("Absender auf dem Blatt (§ 14 Abs. 4 Nr. 1 UStG)", () => {
     const eigene = (spalte: string) => mitBlatt({ absenderzeile: false }, { footerColumns: [spalte, "{iban}", "{steuernummer}"] });
     expect(absender(eigene("{firma}")).zeile).toBe(true);
     expect(absender(eigene("{firma}\n{strasse}, {plz} {ort}")).zeile).toBe(false);
+    expect(absender(eigene(`www.${sampleSeller.name}.de\n{strasse}, {plz} {ort}`)).zeile).toBe(true);
     expect(absender({ ...mitBlatt({ absenderzeile: false, firmenanschrift: false }), background: bild })).toEqual({ zeile: false, fuss: false });
   });
+
+  it.skipIf(ohnePdftotext).each(["klar", "modern", "strukturiert", "elegant", "atelier"] as const)(
+    "%s: der Name steht auf der Rechnung, auch wenn die eigene Fußzeile ihn weglässt",
+    (id) => {
+      const kopf = mitBlatt({ absenderzeile: false }, { footerColumns: ["{strasse}\n{plz} {ort}", "{iban}", "{steuernummer}"] });
+      expect(text(renderInvoicePdf(rechnung({ ...kopf, layout: { id, optionen: {} }, logo: bild })))).toContain(sampleSeller.name);
+    },
+  );
 
   it.skipIf(ohnePdftotext)("Name und Kontakt bleiben im Fuß, die Anschrift des Kunden an ihrer Stelle", () => {
     const [vorher, nachher] = [{}, { firmenanschrift: false }].map((blatt) => renderInvoicePdf(rechnung(mitBlatt(blatt))));
