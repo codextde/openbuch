@@ -15,6 +15,8 @@ export interface AmazonEinkauf {
   sendung: string;
   posten: string;
   art: "rechnung" | "gutschrift";
+  /** Bei einer Gutschrift der Umsatz: Eine Lieferung kann mehrere haben, je Rückgabe eine. Leer bei der Rechnung, von der es nur eine gibt */
+  umsatz: string;
   marktplatz: string;
   /** null: nennt Amazon beim Umsatz noch nicht */
   rechnungsnummer: string | null;
@@ -36,6 +38,7 @@ const geld = z.looseObject({ currencyCode: z.string(), amount: z.union([z.string
 const postenSchema = z.looseObject({ orderId: text, orderLineItemId: text, shipmentId: text, merchantLegalName: text, totalAmount: geld.nullish() });
 const umsatzSchema = z.looseObject({
   marketplaceId: text,
+  transactionId: text,
   transactionDate: z.string(),
   transactionType: z.string(),
   invoiceNumber: text,
@@ -64,6 +67,7 @@ const JE_NUMMERNABRUF = 25;
 const MAX_DATEI = 30 * 1024 * 1024;
 
 export const einkaufKennung = (e: Pick<AmazonEinkauf, "bestellung" | "sendung" | "art">): string => `${e.bestellung}/${e.sendung}/${e.art}`;
+const belegKennung = (e: AmazonEinkauf): string => `${einkaufKennung(e)}/${e.umsatz}`;
 
 const gruppen = <T>(alle: readonly T[], kennung: (eintrag: T) => string): T[][] =>
   [...new Set(alle.map(kennung))].map((k) => alle.filter((eintrag) => kennung(eintrag) === k));
@@ -76,6 +80,7 @@ function ausUmsatz(u: Umsatz): AmazonEinkauf[] {
     const [erster] = gruppe;
     return {
       ...{ bestellung: erster!.orderId, sendung: erster!.shipmentId, posten: erster!.orderLineItemId, art, marktplatz: u.marketplaceId },
+      umsatz: art === "gutschrift" ? u.transactionId || u.invoiceNumber || u.transactionDate : "",
       rechnungsnummer: u.invoiceNumber || null,
       verkaeufer: gruppe.find((p) => p.merchantLegalName)?.merchantLegalName ?? "",
       brutto: Math.abs(summeInCent(...gruppe.map((p) => p.totalAmount?.amount ?? "0"))),
@@ -85,9 +90,9 @@ function ausUmsatz(u: Umsatz): AmazonEinkauf[] {
   });
 }
 
-/** Mehrere Umsätze derselben Lieferung, etwa je Zahlungsmittel, sind eine Rechnung */
+/** Mehrere Umsätze derselben Lieferung, etwa je Zahlungsmittel, sind eine Rechnung; jede Erstattung hat ihre eigene Gutschrift */
 const zusammenfassen = (einkaeufe: AmazonEinkauf[]): AmazonEinkauf[] =>
-  gruppen(einkaeufe, einkaufKennung).map((gruppe) => ({
+  gruppen(einkaeufe, belegKennung).map((gruppe) => ({
     ...gruppe[0]!,
     rechnungsnummer: gruppe.find((e) => e.rechnungsnummer)?.rechnungsnummer ?? null,
     brutto: gruppe.reduce((summe, e) => summe + e.brutto, 0),
@@ -118,23 +123,22 @@ export function amazonBusinessClient(zugang: AmazonBusinessZugang, optionen: Ama
       await json(`${UMSAETZE}?${frage}`, umsaetzeSchema);
     },
     einkaeufe: async (von: Date, bis: Date): Promise<AmazonEinkauf[]> => zusammenfassen((await umsaetze(von, bis)).flatMap(ausUmsatz)),
-    /** Rechnungsnummern je Kennung, soweit Amazon sie schon nennt */
-    async rechnungsnummern(einkaeufe: readonly Pick<AmazonEinkauf, "bestellung" | "sendung" | "posten" | "art">[]): Promise<Map<string, string>> {
+    /** Rechnungsnummern je Lieferung und Art (einkaufKennung), soweit Amazon sie schon nennt; bei Gutschriften womöglich mehrere */
+    async rechnungsnummern(einkaeufe: readonly Pick<AmazonEinkauf, "bestellung" | "sendung" | "posten" | "art">[]): Promise<Map<string, string[]>> {
       const gefragt = einkaeufe.filter((e) => e.sendung && e.posten);
       const abrufe = Array.from({ length: Math.ceil(gefragt.length / JE_NUMMERNABRUF) }, (_, i) =>
         gefragt.slice(i * JE_NUMMERNABRUF, (i + 1) * JE_NUMMERNABRUF),
       );
-      const nummern = new Map<string, string>();
+      const nummern = new Map<string, string[]>();
       for (const gruppe of abrufe) {
         const orderLineItems = gruppe.map((e) => ({ orderId: e.bestellung, orderLineItemId: e.posten, shipmentId: e.sendung }));
         const { invoiceDetailsByOrderLineItems } = await json(NUMMERN, nummernSchema, { orderLineItems });
         for (const { orderLineItem: p, invoiceDetails } of invoiceDetailsByOrderLineItems)
           for (const { invoiceNumber, invoiceType } of invoiceDetails ?? [])
-            if (p && invoiceNumber && invoiceNumber !== "Pending")
-              nummern.set(
-                einkaufKennung({ bestellung: p.orderId, sendung: p.shipmentId, art: invoiceType === "CREDIT_MEMO" ? "gutschrift" : "rechnung" }),
-                invoiceNumber,
-              );
+            if (p && invoiceNumber && invoiceNumber !== "Pending") {
+              const kennung = einkaufKennung({ bestellung: p.orderId, sendung: p.shipmentId, art: invoiceType === "CREDIT_MEMO" ? "gutschrift" : "rechnung" });
+              nummern.set(kennung, [...new Set([...(nummern.get(kennung) ?? []), invoiceNumber])]);
+            }
       }
       return nummern;
     },

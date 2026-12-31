@@ -34,7 +34,18 @@ describe("Amazon Business: Einkäufe", () => {
     const client = clientZu({ einkaeufe: viele });
     const nummern = await client.rechnungsnummern(await client.einkaeufe(VON, BIS));
     expect(nummern.size).toBe(30);
-    expect(nummern.get("302-29/S29/rechnung")).toBe("DE-29");
+    expect(nummern.get("302-29/S29/rechnung")).toEqual(["DE-29"]);
+  });
+
+  it("hält zwei Gutschriften derselben Lieferung auseinander", async () => {
+    const gutschrift = (umsatz: string) => einkauf({ gutschrift: true, umsatz, posten: [501], nummer: `DE-${umsatz}` });
+    const client = clientZu({ einkaeufe: [gutschrift("G1"), gutschrift("G2")] });
+    const gelesen = await client.einkaeufe(VON, BIS);
+    expect(gelesen.map((e) => [e.umsatz, e.brutto])).toEqual([
+      ["G1", 501],
+      ["G2", 501],
+    ]);
+    expect((await client.rechnungsnummern(gelesen)).get("302-1/S1/gutschrift")).toEqual(["DE-G1", "DE-G2"]);
   });
 
   it("holt eine Rechnung als Report, wartet auf Amazon und meldet, wenn es keine gibt", async () => {

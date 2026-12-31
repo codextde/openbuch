@@ -33,14 +33,38 @@ export async function leereAngabenFuellen(actor: string, id: string, angaben: Vo
   });
 }
 
-/** Der jüngste nicht stornierte Beleg mit dieser Rechnungsnummer, gleich von welchem Lieferanten */
-export async function belegMitRechnungsnummer(nummer: string): Promise<string | null> {
+/** Ohne Rechtsform und Zusatz: „Amazon EU S.à r.l.“ und „Amazon EU SARL, Niederlassung Deutschland“ sind ein Lieferant */
+const kernname = (name: string): string =>
+  name
+    .split(",")[0]!
+    .normalize("NFD")
+    .replaceAll(/\p{M}/gu, "")
+    .toLowerCase()
+    .replaceAll(/\b(gmbh|mbh|ag|kg|ohg|ug|se|ltd|limited|inc|co|e\.? ?k\.?|s\.? ?a\.? ?r\.? ?l\.?)(?=\W|$)/g, " ")
+    .replaceAll(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+
+const gleicherName = (a: string, b: string): boolean => a !== "" && b !== "" && (a === b || a.startsWith(`${b} `) || b.startsWith(`${a} `));
+
+/**
+ * Der jüngste nicht stornierte Beleg mit dieser Rechnungsnummer von diesem Lieferanten. Dieselbe Nummer haben auch andere; ein Beleg, der
+ * seinen Lieferanten noch nicht nennt, zählt mit.
+ */
+export async function belegMitRechnungsnummer(nummer: string, lieferant: { kontakt: string | null; name: string }): Promise<string | null> {
   const gesucht = nummerZumVergleich(sql`${nummer}::text`);
-  const [beleg] = await db
-    .select({ id: documents.id })
+  const { contacts } = schema;
+  const belege = await db
+    .select({ id: documents.id, kontakt: documents.supplierContactId, name: documents.supplierName, kontaktname: contacts.name })
     .from(documents)
+    .leftJoin(contacts, eq(contacts.id, documents.supplierContactId))
     .where(and(sql`${nummerZumVergleich(documents.invoiceNumber)} = ${gesucht} and ${gesucht} <> ''`, documentNotCancelled()))
     .orderBy(sql`${documents.uploadedAt} desc`)
-    .limit(1);
-  return beleg?.id ?? null;
+    .limit(50);
+  const gesuchter = kernname(lieferant.name);
+  const passend = belege.find((beleg) => {
+    if (lieferant.kontakt !== null && beleg.kontakt === lieferant.kontakt) return true;
+    const namen = [beleg.name, beleg.kontaktname ?? ""].map(kernname).filter(Boolean);
+    return namen.length === 0 || namen.some((name) => gleicherName(name, gesuchter));
+  });
+  return passend?.id ?? null;
 }

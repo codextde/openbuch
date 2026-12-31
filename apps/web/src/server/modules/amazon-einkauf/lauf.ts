@@ -1,5 +1,5 @@
 import { type AmazonBusinessClient, AmazonBusinessError, einkaufKennung } from "@haben/import";
-import { and, asc, eq, isNull, lt, lte, or, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, lt, lte, ne, or, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db } from "../../db/index.ts";
 import { amazonEinkaeufe, amazonEinkauf } from "../../db/openbuch/amazon-einkauf.ts";
@@ -21,6 +21,7 @@ const TAG_MS = 86_400_000;
 /** So viele Tage fragt OpenBuch nach einer Rechnung, die Amazon noch nicht hat */
 const VERSUCHE = 7;
 const OHNE_RECHNUNG = "Amazon hat zu dieser Lieferung keine Rechnung. Händler auf dem Marktplatz schicken sie oft selbst.";
+const NUR_BEKANNTE = "Amazon hat zu dieser Lieferung nur Gutschriften, die schon da sind, aber keine zu dieser Erstattung.";
 
 const e = amazonEinkaeufe;
 type Einkauf = typeof amazonEinkaeufe.$inferSelect;
@@ -39,7 +40,7 @@ async function umsaetzeLesen(client: AmazonBusinessClient, zugang: Einkaufszugan
         .insert(e)
         .values(einkauf)
         .onConflictDoUpdate({
-          target: [e.bestellung, e.sendung, e.art],
+          target: [e.bestellung, e.sendung, e.art, e.umsatz],
           set: { rechnungsnummer: sql`coalesce(excluded.rechnungsnummer, ${e.rechnungsnummer})`, brutto: sql`excluded.brutto` },
           setWhere: eq(e.status, "offen"),
         });
@@ -62,20 +63,37 @@ const faellig = (status: "offen" | "angefordert"): Promise<Einkauf[]> =>
     .orderBy(asc(e.naechsterVersuch), asc(e.tag), asc(e.id))
     .limit(JE_LAUF);
 
-async function anfordern(client: AmazonBusinessClient): Promise<void> {
+/** Die übrigen Gutschriften derselben Lieferung */
+const geschwister = ({ id, bestellung, sendung, art }: Einkauf): Promise<Einkauf[]> =>
+  db
+    .select()
+    .from(e)
+    .where(and(eq(e.bestellung, bestellung), eq(e.sendung, sendung), eq(e.art, art), ne(e.id, id)));
+
+/** Die Nummer aus dem eigenen Abruf, wenn sie eindeutig zu diesem Beleg gehört; welche Gutschrift zu welcher Erstattung, sagt Amazon nicht */
+async function nummerZu(einkauf: Einkauf, genannt: readonly string[]): Promise<string | null> {
+  if (genannt.length === 0) return null;
+  const andere = await geschwister(einkauf);
+  const frei = genannt.filter((nummer) => !andere.some((a) => a.rechnungsnummer === nummer));
+  return frei.length === 1 && andere.every((a) => a.rechnungsnummer) ? frei[0]! : null;
+}
+
+async function anfordern(client: AmazonBusinessClient, { contactId }: Einkaufszugang): Promise<void> {
   const offen = await faellig("offen");
   const nummern = await client.rechnungsnummern(offen.filter((einkauf) => !einkauf.rechnungsnummer));
   for (const einkauf of offen) {
-    const rechnungsnummer = einkauf.rechnungsnummer ?? nummern.get(einkaufKennung(einkauf)) ?? null;
+    const rechnungsnummer = einkauf.rechnungsnummer ?? (await nummerZu(einkauf, nummern.get(einkaufKennung(einkauf)) ?? []));
     // Schon da, meist als E-Rechnung aus dem Postfach oder von Hand hochgeladen: Das PDF dazu wäre ein zweiter Beleg
-    const vorhanden = rechnungsnummer && (await belegMitRechnungsnummer(rechnungsnummer));
+    const vorhanden = rechnungsnummer && (await belegMitRechnungsnummer(rechnungsnummer, { kontakt: contactId, name: einkauf.verkaeufer }));
     if (vorhanden) await setzen(einkauf.id, { status: "vorhanden", rechnungsnummer, documentId: vorhanden });
     else await setzen(einkauf.id, { status: "angefordert", rechnungsnummer, reportId: await client.anfordern(einkauf), naechsterVersuch: new Date() });
   }
 }
 
-async function alsBeleg(einkauf: Einkauf, dateien: { name: string; bytes: Uint8Array }[], contactId: string | null): Promise<string> {
-  const { bestellung, sendung, art, rechnungsnummer, verkaeufer, tag } = einkauf;
+/** Gibt den neuen Beleg zurück; null, wenn der Report nur Gutschriften zu anderen Erstattungen der Lieferung enthält */
+async function alsBeleg(einkauf: Einkauf, dateien: { name: string; bytes: Uint8Array }[], contactId: string | null): Promise<string | null> {
+  const { bestellung, sendung, art, umsatz, rechnungsnummer, verkaeufer, tag } = einkauf;
+  const vergeben = new Set((await geschwister(einkauf)).map((g) => g.documentId));
   const ids: string[] = [];
   for (const [i, { bytes }] of dateien.entries()) {
     const zusatz = dateien.length > 1 ? `-${i + 1}` : "";
@@ -84,19 +102,22 @@ async function alsBeleg(einkauf: Einkauf, dateien: { name: string; bytes: Uint8A
       { bytes, filename: `Amazon-${art === "rechnung" ? "Rechnung" : "Gutschrift"}-${rechnungsnummer ?? bestellung}${zusatz}.pdf` },
       {
         note: `Amazon-Bestellung ${bestellung}${verkaeufer ? `, verkauft von ${verkaeufer}` : ""}`,
-        reference: { externalSource: "amazon-business", externalId: `${bestellung}/${sendung}/${art}/${i + 1}`.slice(-100) },
+        // Der führende Unterstrich ist in der REST-API unzulässig: So schiebt kein Token vorab einen Beleg unter
+        reference: { externalSource: "_amazon-business", externalId: [bestellung, sendung, art, umsatz, i + 1].filter(Boolean).join("/").slice(-100) },
       },
     );
-    // Mehrere Dateien haben je eine eigene Nummer; welche zu welcher gehört, sagt Amazon nicht
+    // Amazon legt alle Gutschriften einer Lieferung in einen Report: Was zu einer anderen Erstattung gehört, ist schon da
+    if (!vergeben.has(id)) ids.push(id);
+  }
+  for (const id of ids)
     await leereAngabenFuellen(EINKAUF_ACTOR, id, {
       supplierContactId: contactId,
       supplierName: verkaeufer,
-      invoiceNumber: dateien.length === 1 ? (rechnungsnummer ?? "") : "",
+      // Mehrere Dateien haben je eine eigene Nummer; welche zu welcher gehört, sagt Amazon nicht
+      invoiceNumber: ids.length === 1 ? (rechnungsnummer ?? "") : "",
       documentDate: tag,
     });
-    ids.push(id);
-  }
-  return ids[0]!;
+  return ids[0] ?? null;
 }
 
 async function abholen(client: AmazonBusinessClient, { contactId }: Einkaufszugang): Promise<number> {
@@ -109,8 +130,11 @@ async function abholen(client: AmazonBusinessClient, { contactId }: Einkaufszuga
     else {
       try {
         const documentId = await alsBeleg(einkauf, await client.laden(stand.dokument), contactId);
-        await setzen(einkauf.id, { status: "uebernommen", reportId: null, documentId, grund: "" });
-        neu++;
+        if (documentId === null) await vertagen(einkauf, NUR_BEKANNTE);
+        else {
+          await setzen(einkauf.id, { status: "uebernommen", reportId: null, documentId, grund: "" });
+          neu++;
+        }
       } catch (error) {
         // Ein Fehler mit dieser einen Datei; alles andere (Anmeldung, Netz) hält den Lauf an
         if (!(error instanceof DocumentError) && !(error instanceof AmazonBusinessError && error.status === 0)) throw error;
@@ -138,7 +162,7 @@ async function lauf(zugang: Einkaufszugang, umsaetze: boolean): Promise<{ neu: n
     const client = einkaufsclient(zugang);
     if (umsaetze) await umsaetzeLesen(client, zugang);
     const neu = await abholen(client, zugang);
-    await anfordern(client);
+    await anfordern(client, zugang);
     await merken({ letzterFehler: "" });
     return { neu, fehler: "" };
   } catch (error) {

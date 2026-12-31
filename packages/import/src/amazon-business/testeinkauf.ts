@@ -13,6 +13,8 @@ export interface Testeinkauf {
   posten: number[];
   verkaeufer?: string;
   gutschrift?: boolean;
+  /** Kennung des Umsatzes; nur nötig, wenn eine Lieferung mehrere Gutschriften hat */
+  umsatz?: string;
   /** Rechnungsnummer am Umsatz; ohne sie nennt sie nur der eigene Abruf */
   nummerAmUmsatz?: string;
   nummer?: string;
@@ -45,7 +47,7 @@ const umsatz = (e: Testeinkauf) => {
   const vorzeichen = e.gutschrift ? -1 : 1;
   return {
     marketplaceId: TEST_MARKTPLATZ,
-    transactionId: `${e.sendung}-${e.gutschrift ? "R" : "C"}`,
+    transactionId: e.umsatz ?? `${e.sendung}-${e.gutschrift ? "R" : "C"}`,
     transactionDate: e.am,
     feedDate: e.am,
     transactionType: e.gutschrift ? "REFUND" : "CHARGE",
@@ -65,12 +67,15 @@ const umsatz = (e: Testeinkauf) => {
   };
 };
 
-type Report = { einkauf: Testeinkauf | undefined; rest: number };
+/** Alle Belege der Lieferung zu dieser Art, wie Amazon sie zusammen in einen Report legt */
+type Report = { einkaeufe: Testeinkauf[]; rest: number };
+const pdfsZu = (e: Testeinkauf): Uint8Array[] =>
+  e.pdfs ?? [testPdf(`${e.bestellung} ${e.sendung} ${e.gutschrift ? `Gutschrift ${e.umsatz ?? ""}` : "Rechnung"}`)];
 
 export function testeinkauf(amazon: Testamazon) {
   const reports: Report[] = [];
   const finde = (bestellung: string, sendung: string | undefined, gutschrift: boolean) =>
-    amazon.einkaeufe.find((e) => e.bestellung === bestellung && (sendung === undefined || e.sendung === sendung) && Boolean(e.gutschrift) === gutschrift);
+    amazon.einkaeufe.filter((e) => e.bestellung === bestellung && (sendung === undefined || e.sendung === sendung) && Boolean(e.gutschrift) === gutschrift);
 
   function umsaetze(frage: URLSearchParams): Response {
     const [von, bis] = [frage.get("feedStartDate")!, frage.get("feedEndDate")!];
@@ -95,21 +100,20 @@ export function testeinkauf(amazon: Testamazon) {
   function anfordern(body: string): Response {
     const { reportType, reportOptions: o } = JSON.parse(body) as { reportType: string; reportOptions: Record<string, string> };
     if (reportType !== "GET_AB_INVOICE_PDF") return json({ errors: [{ message: "unknown report type" }] }, 400);
-    const einkauf = finde(o["orderId"]!, o["shipmentId"], o["documentType"] === "Credits");
-    reports.push({ einkauf, rest: einkauf?.dauert ?? 0 });
+    const einkaeufe = finde(o["orderId"]!, o["shipmentId"], o["documentType"] === "Credits");
+    reports.push({ einkaeufe, rest: einkaeufe[0]?.dauert ?? 0 });
     return json({ reportId: String(reports.length) }, 202);
   }
 
   function stand(nr: number): Response {
     const report = reports[nr - 1]!;
     if (report.rest-- > 0) return json({ reportId: String(nr), processingStatus: "IN_PROGRESS" });
-    const leer = !report.einkauf || report.einkauf.pdfs?.length === 0;
+    const leer = report.einkaeufe.flatMap(pdfsZu).length === 0;
     return json({ reportId: String(nr), processingStatus: leer ? "CANCELLED" : "DONE", ...(leer ? {} : { reportDocumentId: `dok-${nr}` }) });
   }
 
   function datei(nr: number): Response {
-    const { einkauf } = reports[nr - 1]!;
-    const pdfs = einkauf!.pdfs ?? [testPdf(`${einkauf!.bestellung} ${einkauf!.sendung} ${einkauf!.gutschrift ? "Gutschrift" : "Rechnung"}`)];
+    const pdfs = reports[nr - 1]!.einkaeufe.flatMap(pdfsZu);
     const zip = zipSync(Object.fromEntries(pdfs.map((pdf, i) => [`invoices/invoice-${i + 1}.pdf`, pdf])));
     return new Response(new Uint8Array(gzipSync(zip)));
   }

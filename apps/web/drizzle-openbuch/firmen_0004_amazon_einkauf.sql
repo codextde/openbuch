@@ -21,13 +21,15 @@ CREATE TRIGGER openbuch_amazon_einkauf_audit AFTER INSERT OR DELETE OR UPDATE OF
   ON openbuch_amazon_einkauf FOR EACH ROW EXECUTE FUNCTION haben_audit();
 CREATE TRIGGER openbuch_amazon_einkauf_no_truncate BEFORE TRUNCATE ON openbuch_amazon_einkauf FOR EACH STATEMENT EXECUTE FUNCTION haben_reject_truncate();
 --> statement-breakpoint
--- Je Lieferung einer Bestellung eine Rechnung oder Gutschrift. Der eindeutige Schlüssel sorgt dafür, dass keine zweimal kommt
+-- Je Lieferung einer Bestellung eine Rechnung, dazu je Erstattung eine Gutschrift. Der eindeutige Schlüssel sorgt dafür, dass keine zweimal kommt
 CREATE TABLE openbuch_amazon_einkaeufe (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   bestellung text NOT NULL,
   sendung text NOT NULL,
   posten text NOT NULL,
   art text NOT NULL CHECK (art IN ('rechnung', 'gutschrift')),
+  -- Bei einer Gutschrift der Umsatz bei Amazon: Eine Lieferung kann mehrere haben
+  umsatz text NOT NULL DEFAULT '',
   marktplatz text NOT NULL,
   rechnungsnummer text,
   verkaeufer text NOT NULL DEFAULT '',
@@ -42,7 +44,7 @@ CREATE TABLE openbuch_amazon_einkaeufe (
   grund text NOT NULL DEFAULT '',
   document_id uuid REFERENCES documents (id) ON DELETE SET NULL,
   angelegt_am timestamptz NOT NULL DEFAULT now(),
-  UNIQUE (bestellung, sendung, art),
+  UNIQUE (bestellung, sendung, art, umsatz),
   CHECK ((status = 'angefordert') = (report_id IS NOT NULL))
 );
 CREATE INDEX openbuch_amazon_einkaeufe_offen ON openbuch_amazon_einkaeufe (naechster_versuch) WHERE status IN ('offen', 'angefordert');

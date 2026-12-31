@@ -37,6 +37,8 @@ export const amazonEinkaeufe = pgTable(
     sendung: text("sendung").notNull(),
     posten: text("posten").notNull(),
     art: text("art", { enum: ["rechnung", "gutschrift"] }).notNull(),
+    /** Bei einer Gutschrift der Umsatz bei Amazon: Eine Lieferung kann mehrere haben */
+    umsatz: text("umsatz").notNull().default(""),
     marktplatz: text("marktplatz").notNull(),
     rechnungsnummer: text("rechnungsnummer"),
     verkaeufer: text("verkaeufer").notNull().default(""),
@@ -54,7 +56,7 @@ export const amazonEinkaeufe = pgTable(
     angelegtAm: zeit("angelegt_am").notNull().defaultNow(),
   },
   (t) => [
-    unique("openbuch_amazon_einkaeufe_bestellung_sendung_art_key").on(t.bestellung, t.sendung, t.art),
+    unique("openbuch_amazon_einkaeufe_bestellung_sendung_art_umsatz_key").on(t.bestellung, t.sendung, t.art, t.umsatz),
     index("openbuch_amazon_einkaeufe_tag").on(t.tag.desc()),
     index("openbuch_amazon_einkaeufe_document").on(t.documentId),
   ],

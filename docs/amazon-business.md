@@ -28,8 +28,8 @@ Dafür braucht es eine eigene Registrierung als Entwickler bei Amazon. Schickt A
 
 ## Was OpenBuch holt
 
-- Je Lieferung eine Rechnung, bei Rückgaben eine Gutschrift. Nach dem Anfordern stellt Amazon die Dateien meist in wenigen Minuten bereit.
-- Gibt es die Rechnungsnummer schon an einem Beleg, etwa aus einer E-Rechnung im Postfach, holt OpenBuch das PDF nicht noch einmal.
+- Je Lieferung eine Rechnung, je Rückgabe eine Gutschrift. Nach dem Anfordern stellt Amazon die Dateien meist in wenigen Minuten bereit.
+- Gibt es die Rechnungsnummer schon an einem Beleg desselben Lieferanten, etwa aus einer E-Rechnung im Postfach, holt OpenBuch das PDF nicht noch einmal.
 - Hat Amazon noch keine Rechnung, fragt OpenBuch eine Woche lang täglich nach. Danach steht die Lieferung unter **Ohne Rechnung**. Frag dann beim Verkäufer nach: Ohne Rechnung gibt es keine Vorsteuer ([§ 15 Abs. 1 Nr. 1 UStG](https://www.gesetze-im-internet.de/ustg_1980/__15.html)).
 - **Trennen** löscht nur den Zugang. Belege und die Liste der Einkäufe bleiben, damit nach dem Wiederverbinden nichts doppelt kommt.
 

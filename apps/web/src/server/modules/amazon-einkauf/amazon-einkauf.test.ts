@@ -96,6 +96,43 @@ describe.skipIf(!testDatabaseUrl)("Amazon Business (Postgres)", { timeout: 60_00
     expect(amazon.anfragen!.filter((a) => a === "POST /reports/2021-09-30/reports")).toHaveLength(1);
   });
 
+  it("holt auch die zweite Gutschrift derselben Lieferung, wenn später noch etwas zurückgeht", async () => {
+    const gutschrift = (umsatz: string, am: string) => einkauf(1, { gutschrift: true, umsatz, am, posten: [501], nummer: `DE-1-${umsatz}` });
+    amazon.einkaeufe = [einkauf(1), gutschrift("G1", vor(4))];
+    await verbinden();
+    await takt();
+    expect(await takt()).toEqual({ neu: 2, fehler: [] });
+    amazon.einkaeufe.push(gutschrift("G2", vor(2)));
+    await takt(true);
+    expect(await takt()).toEqual({ neu: 1, fehler: [] });
+    await takt(true);
+    // Der Report nennt beide Gutschriften; die zweite Datei darin ist die neue
+    expect((await belege()).map((b) => [b.filename, b.invoice_number])).toEqual([
+      ["Amazon-Gutschrift-DE-1-G1.pdf", "DE-1-G1"],
+      ["Amazon-Gutschrift-DE-1-G2-2.pdf", "DE-1-G2"],
+      ["Amazon-Rechnung-DE-1.pdf", "DE-1"],
+    ]);
+    const jeBeleg = await sql`select count(distinct document_id)::int as belege from openbuch_amazon_einkaeufe where status = 'uebernommen'`;
+    expect(jeBeleg).toEqual([{ belege: 3 }]);
+  });
+
+  it("holt die Rechnung auch, wenn ein anderer Lieferant dieselbe Nummer vergeben hat", async () => {
+    const beleg = (name: string, nummer: string, sha: string) =>
+      sql`insert into documents (filename, mime_type, size, sha256, note, invoice_number, supplier_name) values (${name}, 'application/xml', 10, ${sha.repeat(64)}, '', ${nummer}, ${name})`;
+    await beleg("Stadtwerke Musterstadt", "2026-17", "a");
+    await beleg("Amazon EU S.a.r.l.", "DE-2", "b");
+    await beleg("Büro Nord", "DE-3", "c");
+    amazon.einkaeufe = [einkauf(1, { nummer: "2026-17" }), einkauf(2), einkauf(3, { verkaeufer: "Büro Nord GmbH" })];
+    await verbinden();
+    await takt();
+    await takt();
+    expect((await einkaeufe()).map((e) => [e.rechnungsnummer, e.status])).toEqual([
+      ["2026-17", "uebernommen"],
+      ["DE-2", "vorhanden"],
+      ["DE-3", "vorhanden"],
+    ]);
+  });
+
   it("wartet auf Amazon, fragt eine Woche lang nach und sagt dann, dass die Rechnung fehlt", async () => {
     amazon.einkaeufe = [einkauf(1, { dauert: 1 }), einkauf(2, { pdfs: [] })];
     await verbinden();
