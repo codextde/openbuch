@@ -20,7 +20,10 @@ interface Konto {
   entfernt: Date | null;
 }
 
-/** Bestehende Konten und entfernte; deren letzter Stand steht im Audit-Log (removeAccount in modules/zugang) */
+/**
+ * Entfernte Konten, deren letzter Stand im Audit-Log steht (removeAccount in modules/zugang), und bestehende. Bei derselben Kennung
+ * gilt das letzte: Wer nach dem Entfernen wieder eingeladen wird, behält sie mit mehreren Firmen.
+ */
 async function konten(year: Abschnitt): Promise<Konto[]> {
   const { user, auditLog, userLogins } = schema;
   const ende = berlinEnde(year);
@@ -37,7 +40,8 @@ async function konten(year: Abschnitt): Promise<Konto[]> {
         entfernt: auditLog.at,
       })
       .from(auditLog)
-      .where(and(eq(auditLog.tableName, "user"), eq(auditLog.action, "DELETE"), lt(angelegtAlt, ende))),
+      .where(and(eq(auditLog.tableName, "user"), eq(auditLog.action, "DELETE"), lt(angelegtAlt, ende)))
+      .orderBy(asc(auditLog.seq)),
     // Im SSO-Modus hat das Konto keine Rolle, und sie kann wechseln: Es zählt die letzte Anmeldung bis zum Jahresende
     db
       .selectDistinctOn([userLogins.userId], { id: userLogins.userId, rolle: userLogins.role })
@@ -46,7 +50,7 @@ async function konten(year: Abschnitt): Promise<Konto[]> {
       .orderBy(userLogins.userId, desc(userLogins.at), desc(userLogins.id)),
   ]);
   const rollen = new Map(anmeldungen.map((a) => [a.id, a.rolle]));
-  return [...bestehende.map((k) => ({ ...k, entfernt: null })), ...entfernte].map((k) => ({ ...k, rolle: k.rolle ?? rollen.get(k.id) ?? null }));
+  return [...entfernte, ...bestehende.map((k) => ({ ...k, entfernt: null }))].map((k) => ({ ...k, rolle: k.rolle ?? rollen.get(k.id) ?? null }));
 }
 
 /** Konto-IDs je E-Mail-Adresse bis zum Jahresende, auch zu früheren Adressen: Einige Einstellungen schrieben bis 2026 die Adresse */

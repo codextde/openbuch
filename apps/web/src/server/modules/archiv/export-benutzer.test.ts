@@ -183,6 +183,24 @@ describe.skipIf(!testDatabaseUrl)("Benutzer im Jahresarchiv (Postgres)", () => {
     ]);
   });
 
+  it("nennt den Zugang von heute, wenn jemand nach dem Entfernen wieder eingeladen wurde, sonst den zuletzt entfernten", async () => {
+    // Mit mehreren Firmen behält eine Person ihre Kennung aus der Zentrale (personEintragen in firmen/zugang.ts)
+    const eintragen = (id: string, role: string, am: string) =>
+      sql`insert into "user" (id, name, email, role, created_at) values (${id}, 'Berta Beispiel', ${`${id}@example.com`}, ${role}, ${am})`;
+    for (const id of ["konto-wieder", "konto-wieder-weg"]) {
+      await eintragen(id, "steuerberatung", "2026-02-01T09:00:00Z");
+      await sql`delete from "user" where id = ${id}`;
+      await eintragen(id, "vertrieb", "2026-03-01T09:00:00Z");
+      await aendern(id);
+    }
+    await sql`delete from "user" where id = 'konto-wieder-weg'`;
+    const benutzer = zeilen((await archiv("inhaber"))["protokoll/benutzer.csv"]).filter((z) => z.startsWith("konto-wieder"));
+    expect(benutzer).toEqual([
+      "konto-wieder;Person;Berta Beispiel;Angebote und Rechnungen;2026-03-01T09:00:00.000Z;",
+      expect.stringMatching(/^konto-wieder-weg;Person;Berta Beispiel;Angebote und Rechnungen;2026-03-01T09:00:00\.000Z;\d{4}-/),
+    ]);
+  });
+
   it("lässt die Hash-Kette unverändert und beschreibt die Datei in LIESMICH.txt und index.xml", () => {
     expect(kette.nachher).toBe(kette.vorher);
     for (const leser of ["inhaber", "steuerberatung"]) {
