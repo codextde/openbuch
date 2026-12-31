@@ -63,8 +63,8 @@ export function KapestMeinElster({ id, beschluss, portal }: { id: string; beschl
       </h3>
       <p className="small muted" style={{ margin: 0 }}>
         Ohne eigene Hersteller-ID gibst du in <NewTabLink href={MEIN_ELSTER}>Mein ELSTER</NewTabLink> ab: Formular „Kapitalertragsteuer-Anmeldung“ öffnen, die
-        Werte übertragen, prüfen, absenden und hier vermerken. Die Liste nennt die Felder ohne Zeilennummern: Einen amtlichen Vordruck zum Abgleich gibt es
-        nicht.
+        Werte übertragen, prüfen, absenden und hier vermerken. Die Liste nennt die Felder ohne Zeilennummern, denn die ließen sich an keinem öffentlichen
+        Vordruck prüfen.
       </p>
       {portal.liste ? <Formular abschnitte={portal.liste} /> : <p style={{ margin: 0 }}>{portal.problem}</p>}
       <div className="actions">

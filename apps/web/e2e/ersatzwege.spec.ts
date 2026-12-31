@@ -47,6 +47,11 @@ test("liest Tagesabschlüsse aus einer Tabelle, bucht die gewählten und erkennt
   await expect(page.getByText("2 Tage gebucht.")).toBeVisible();
   await expect(page.getByRole("row", { name: /Z 41/ })).toContainText("Schon im Kassenbuch");
   await expect(page.getByRole("button", { name: "0 Tage buchen" })).toBeDisabled();
+  // Unter einem anderen Namen ist es eine andere Kasse: Den Tag gibt es schon, also entscheidet der Mensch
+  await page.getByLabel("Name der Kasse").fill("Theke");
+  await expect(page.getByRole("row", { name: /Z 41/ })).toContainText("An diesem Tag steht schon eine Tageseinnahme im Kassenbuch (Z 41)");
+  await expect(page.getByRole("row", { name: /Z 41/ }).getByRole("checkbox")).not.toBeChecked();
+  await expect(page.getByRole("button", { name: "0 Tage buchen" })).toBeDisabled();
 });
 
 test("stellt den Belegversand an die Kanzlei ein", async () => {

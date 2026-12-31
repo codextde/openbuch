@@ -20,8 +20,8 @@ export function KapgPortalliste({ form, year }: { form: "kst" | "gewst"; year: n
       <h3 style={{ margin: 0 }}>In Mein ELSTER eintragen</h3>
       <p className="small muted" style={{ margin: 0 }}>
         Ohne eigene Hersteller-ID gibst du in <NewTabLink href={MEIN_ELSTER}>Mein ELSTER</NewTabLink> ab: Formular „{NAME[form]} {year}“ öffnen, die Werte
-        übertragen, prüfen und absenden. Summen, die das Formular selbst rechnet, vergleichst du nur. Die Liste nennt Anlage und Feld, aber keine Zeilennummern:
-        Einen amtlichen Vordruck zum Abgleich gibt es für dieses Jahr nicht.
+        übertragen, prüfen und absenden. Summen, die das Formular selbst rechnet, vergleichst du nur. Die Liste nennt Anlage und Feld, aber keine Zeilennummern,
+        denn die ließen sich an keinem öffentlichen Vordruck prüfen.
       </p>
       {liste ? (
         <Formular abschnitte={liste} />
