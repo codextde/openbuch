@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type HilfeSeite, hilfeGruppe } from "./suche.ts";
+import { type HilfeSeite, hilfeGruppe, nenntSeite } from "./suche.ts";
 import { hilfeAdresse, hilfeSeiteZu } from "./ziele.ts";
 
 const SEITEN: HilfeSeite[] = [
@@ -56,6 +56,13 @@ describe("Hilfe in der Schnellsuche", () => {
       { meta: "Mahnen", page: { to: "/hilfe/rechnungen-mahnen.html#gebühren-und-zinsen-buchen", externalTarget: "_blank" } },
     ]);
   });
+});
+
+it("erkennt den Namen einer Seite, auch angefangen, aber keine Frage dazu", () => {
+  const seiten = [{ label: "Übersicht" }, { label: "Kundenportal" }];
+  // „Artikel“ steht nicht in der Liste, etwa weil der Bereich ausgeblendet ist
+  expect(["Kundenportal", "kundenp", "uber", "Artikel"].map((eingabe) => nenntSeite(seiten, eingabe))).toEqual([true, true, true, true]);
+  expect(["Kontakte zusammenführen", "Mahnung"].map((eingabe) => nenntSeite(seiten, eingabe))).toEqual([false, false]);
 });
 
 describe("Hilfe zur offenen Seite", () => {

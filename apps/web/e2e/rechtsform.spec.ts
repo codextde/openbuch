@@ -14,7 +14,9 @@ test("Einzelunternehmen: Lohn ohne Gesellschafter-Geschäftsführer, Journal ohn
   // Einen Gesellschafter-Geschäftsführer gibt es nur in einer Kapitalgesellschaft; der Lohn des Inhabers ist eine Entnahme
   await gehe(page, "/lohn/mitarbeiter/neu");
   const art = page.getByLabel("Art der Beschäftigung");
-  await expect(art.getByRole("option")).toHaveText(["Minijob (geringfügig entlohnt)", "Sozialversicherungspflichtig beschäftigt", "Kurzfristig beschäftigt"]);
+  for (const name of ["Minijob (geringfügig entlohnt)", "Sozialversicherungspflichtig beschäftigt", "Kurzfristig beschäftigt"])
+    await expect(art.getByRole("option", { name, exact: true })).toHaveCount(1);
+  await expect(art.getByRole("option").filter({ hasText: /Geschäftsführ/ })).toHaveCount(0);
   await expect(art).toHaveValue("minijob");
   await expect(page.getByLabel("Statusfeststellung (§ 7a SGB IV)")).toHaveCount(0);
 

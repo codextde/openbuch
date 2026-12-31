@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
+import { PAYMENT_PROVIDERS } from "@haben/core";
 import { expect, type Page, test } from "@playwright/test";
 import type postgres from "postgres";
 import { testClient } from "../src/server/test-db-client.ts";
@@ -134,7 +135,7 @@ test("„Konto verbinden › Zahlungsdienstleister hinzufügen“: jeder Anbiete
   // Ein Klick öffnet die Liste; jeder Anbieter steht darin, mit seinem Weg als Beschreibung unter dem Namen
   await wahl.click();
   const zeilen = dialog.getByRole("option");
-  await expect(zeilen).toHaveCount(13);
+  await expect(zeilen).toHaveCount(Object.keys(PAYMENT_PROVIDERS).length);
   for (const zeile of await zeilen.all()) await expect(zeile).toBeEnabled();
   await expect(dialog.getByRole("option", { name: "Stripe" })).toHaveAccessibleDescription(
     "Abruf mit API-Schlüssel oder Saldenverlauf (CSV) als Datei · noch nicht verbunden",

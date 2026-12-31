@@ -2,6 +2,7 @@ import { createHash, generateKeyPairSync, sign } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import type postgres from "postgres";
+import { warteAufHydrierung } from "./warten.ts";
 
 const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
 export const EBAY_LOESCH_PUBLIC_KEY = publicKey.export({ type: "spki", format: "pem" }).toString();
@@ -78,6 +79,7 @@ async function pruefeEmpfangsauswahl(page: Page, request: APIRequestContext, sql
       from psp_connections limit 1`;
   });
   await page.reload();
+  await warteAufHydrierung(page);
   const empfang = page.getByRole("region", { name: "eBay-Kontolöschungen", exact: true });
   await expect(empfang).toContainText("Einrichtung unvollständig");
   expect((await request.get("/api/eingang/ebay-kontoloeschung?challenge_code=test")).status()).toBe(404);
