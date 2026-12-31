@@ -17,6 +17,7 @@ import { type Db, db, type Tx } from "../../db/index.ts";
 import type { LohnVermerk, PayslipMitarbeiter } from "../../db/schema.ts";
 import { ausgleichImDezember } from "./ausgleich-monate.ts";
 import { offenerVorschuss, postenImMonat } from "./bezuege.ts";
+import { fahrtenImMonat } from "./dienstwagen-fahrten.ts";
 import { offeneKorrekturen } from "./korrektur-offen.ts";
 import { andereFehlzeiten, type Grundlage, imZeitraum, ladeGrundlagen, mitAusgleich } from "./grundlage.ts";
 import { type Employee, hinweiseZuStammdaten, LohnError, payslipMitarbeiter } from "./employees.ts";
@@ -205,8 +206,10 @@ async function angabenDesMonats(
   const vermerk = (jahr: number, monat: number) => vermerkImMonat(e, jahr, monat);
   const regelmaessig = await regelmaessigeVon(q, e, year, month);
   const betrieb = await loadLohnbetrieb(q);
+  const fahrten = await fahrtenImMonat(q, e, year, month);
   return {
     fehlzeiten: e.fehlzeiten ?? [],
+    ...(fahrten ? { dienstwagenFahrten: fahrten } : {}),
     ...(regelmaessig ? { regelmaessig } : {}),
     ...(e.art === "minijob" && e.gruppe !== "kurzfristig" ? { minijobJahr: await minijobJahr(q, e, year, month, vermerk, regelmaessig) } : {}),
     ...(entgelt ? { entgelt } : {}),

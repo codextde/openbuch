@@ -1,10 +1,13 @@
 import {
+  currentMonth,
   dienstwagenSachbezug,
   formatDecimal,
   formatEuro,
   formatHundredths,
   germanDay,
   type Mehrfach,
+  mitFahrraedern,
+  monatsgrenzen,
   regelmaessigesEntgelt,
   sozialversicherungJahr,
   svBeschaeftigtJahr,
@@ -12,6 +15,7 @@ import {
 import type { Kind, LohnZusatz, PersonAngaben } from "../../server/db/openbuch/lohn.ts";
 import type { FieldErrors } from "../../lib/use-submit-check.ts";
 import type { MitarbeiterWerte } from "../mitarbeiter-pruefung.ts";
+import { type FahrradFeld, fahrraederPruefen, wagenMonatswert } from "./fahrzeuge.ts";
 import { mehrfachEinordnung, type SonderfallFeld, sonderfallLesen, sonderfallPruefen } from "./sonderfaelle.ts";
 
 /*
@@ -42,6 +46,7 @@ export const NEUER_ZUSATZ: LohnZusatz = {
   kurzfristig: { berufsmaessig: "", landwirtschaft: false, sofort: false },
   pauschal: 0,
   pauschsteuerSelbst: false,
+  fahrraeder: [],
 };
 
 export const LEERE_ANGABEN: PersonAngaben = {
@@ -68,7 +73,7 @@ export type ZusatzTexte = Record<
   "pkvBeitragKv" | "pkvBeitragPv" | "freibetrag" | "hinzurechnung" | "sonderzahlungen" | "stundenlohn" | "urlaubstage" | Tag,
   string
 >;
-export type ZusatzFeld = keyof ZusatzTexte | "schluesselNotiz" | `kind${number}` | `nachweis${number}` | SonderfallFeld;
+export type ZusatzFeld = keyof ZusatzTexte | "schluesselNotiz" | `kind${number}` | `nachweis${number}` | SonderfallFeld | FahrradFeld;
 
 const tagSchluessel = WOCHENTAGE.map((_, i) => `tag${i}` as Tag);
 /** 800 → „8“, 750 → „7,5“ */
@@ -135,7 +140,7 @@ export function zusatzLesen(w: MitarbeiterWerte, t: ZusatzTexte, betragLesen: Be
     fehler[`kind${i}`] = !k.geburtsdatum ? "Wähle das Geburtsdatum." : k.geburtsdatum > germanDay(new Date()) ? "Das Geburtsdatum liegt in der Zukunft." : null;
     fehler[`nachweis${i}`] = k.nachweisAm && k.nachweisAm < k.geburtsdatum ? "Der Nachweis liegt vor der Geburt." : null;
   }
-  Object.assign(fehler, sonderfallPruefen(w));
+  Object.assign(fehler, sonderfallPruefen(w), fahrraederPruefen(w.fahrraeder));
   const zeit = tage.map((n) => n ?? 0);
   if (w.stundenlohn !== null && !tage.includes(null) && wochenstunden(zeit) === 0) {
     fehler.tag0 = "Trag die vereinbarte Arbeitszeit ein. Aus ihr folgt der übliche Monatslohn, nach dem sich Minijob und Midijob richten.";
@@ -156,6 +161,7 @@ export function zusatzLesen(w: MitarbeiterWerte, t: ZusatzTexte, betragLesen: Be
       // Ohne Abweichung braucht es keine Begründung
       schluesselNotiz: eigeneSchluessel(w) ? w.schluesselNotiz.trim() : "",
       ...sonderfallLesen(w),
+      fahrraeder: w.fahrraeder,
     },
     fehler: fehler as FieldErrors<ZusatzFeld>,
   };
@@ -208,7 +214,8 @@ export interface Einordnung {
 
 /** Monatlicher Sachbezug des Dienstwagens, soweit die Abrechnung ihn rechnet */
 function wagenImMonat({ art, dienstwagen: d }: Pick<MitarbeiterWerte, "art" | "dienstwagen">): number {
-  if (art !== "beschaeftigt" || d?.antrieb !== "verbrenner") return 0;
+  if (art !== "beschaeftigt" || !d) return 0;
+  if (d.zusatz) return wagenMonatswert(d);
   const { privat, fahrten } = dienstwagenSachbezug(d);
   return privat + fahrten;
 }
@@ -218,7 +225,7 @@ function wagenImMonat({ art, dienstwagen: d }: Pick<MitarbeiterWerte, "art" | "d
  * darüber (§ 8 Abs. 1 und § 20 Abs. 2 SGB IV). Die Grenzen sind die des Jahres, für die späteren fehlen noch Werte.
  */
 export function einordnung(
-  w: Pick<MitarbeiterWerte, "art" | "gruppe" | "monatsgehalt" | "sonderzahlungen" | "dienstwagen">,
+  w: Pick<MitarbeiterWerte, "art" | "gruppe" | "monatsgehalt" | "sonderzahlungen" | "dienstwagen"> & Partial<Pick<MitarbeiterWerte, "fahrraeder">>,
   jahr: number,
   mehrfach: Mehrfach | null = null,
 ): Einordnung | null {
@@ -227,8 +234,9 @@ export function einordnung(
   if (w.art === "ggf" || w.gruppe === "kurzfristig" || w.monatsgehalt <= 0 || grenze === undefined || oben === undefined) return null;
   if (mehrfach) return mehrfachEinordnung(w, mehrfach, { grenze, oben });
   const wagen = wagenImMonat(w);
-  const regelmaessig = regelmaessigesEntgelt(w) + wagen;
-  const mit = [wagen > 0 && "Dienstwagen", w.sonderzahlungen > 0 && "Sonderzahlungen"].filter(Boolean).join(" und ");
+  const rad = mitFahrraedern(undefined, w.fahrraeder, monatsgrenzen(jahr, currentMonth().month))?.monatlich ?? 0;
+  const regelmaessig = regelmaessigesEntgelt(w) + wagen + rad;
+  const mit = [wagen > 0 && "Dienstwagen", rad !== 0 && "Fahrrad", w.sonderzahlungen > 0 && "Sonderzahlungen"].filter(Boolean).join(" und ");
   const betrag = `${formatEuro(regelmaessig)} im Monat${mit && ` mit ${mit}`}`;
   if (w.art === "minijob") {
     if (regelmaessig <= grenze) return null;

@@ -28,7 +28,7 @@ Die Konten stehen so im DATEV-Kontenrahmen 2026 (SKR03 Art.-Nr. 11174, SKR04 Art
 | 1741 Verbindlichkeiten aus Lohn- und Kirchensteuer | 3730 | | Lohnsteuer, Soli, Kirchensteuer |
 | 1742 Verbindlichkeiten im Rahmen der sozialen Sicherheit | 3740 | | Anteile beider Seiten, Umlagen, im Minijob die Pauschsteuer |
 
-[Sachbezüge](lohn-bezuege.md) außer dem [Dienstwagen](#mit-dienstwagen) bucht die Abrechnung nicht: Ihren Aufwand bucht schon der Beleg des Händlers. Nur Steuern und Beiträge darauf stehen im Buchungssatz.
+[Sachbezüge](lohn-bezuege.md) außer [Dienstwagen und Fahrrad](#mit-dienstwagen) bucht die Abrechnung nicht: Ihren Aufwand bucht schon der Beleg des Händlers. Nur Steuern und Beiträge darauf stehen im Buchungssatz.
 
 ## Beispiel
 
@@ -48,6 +48,8 @@ Abrechnung eines sozialversicherungspflichtig Beschäftigten mit 4.000,00 € im
 ## Mit Dienstwagen
 
 Mit [Dienstwagen](lohn-dienstwagen.md) geht der Sachbezug auf ein eigenes Konto, das Lohnkonto der Beschäftigungsart bekommt den Barlohn (`LOHN_SACHBEZUG_KONTEN`). Der Sachbezug ist zugleich ein Erlös mit Steuerschlüssel USt 19 %, die Steuer aus dem Sachbezug herausgerechnet; als Kleinunternehmer ohne Steuer. Die Auszahlung ist das Netto ohne den Sachbezug. Ein Storno tauscht die Seiten und behält Steuerschlüssel und Bemessung.
+
+Das [Fahrrad](lohn-dienstwagen.md#fahrrad) bucht OpenBuch auf denselben Konten. Ist der lohnsteuerliche Wert kleiner als der Wert für die Umsatzsteuer (Elektroauto, Fahrtenbuch, Nutzungsentgelt, Fahrrad), stehen Aufwand und Erlös mit dem Wert aus dem vollen Listenpreis; ein einbehaltenes Nutzungsentgelt mindert den Aufwand.
 
 | Konto SKR03 | Konto SKR04 | Soll | Haben |
 | --- | --- | --- | --- |

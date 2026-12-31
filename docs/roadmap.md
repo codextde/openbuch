@@ -28,7 +28,7 @@ Kapitel der Doku und in den [Releases](https://github.com/codextde/openbuch/rele
 
 ## Offen beim Lohn
 
-Beim [Dienstwagen](lohn-dienstwagen.md) als Sachbezug ([#2293](https://github.com/Speicherstadt/haben/issues/2293)) fehlen Elektro- und Hybridfahrzeuge, Nutzungsentgelt, die Pauschalierung der Fahrten und das Fahrtenbuch. Offen ist außerdem der Programmablaufplan 2027 für die Lohnsteuer ([#2327](https://github.com/Speicherstadt/haben/issues/2327)). Von den Werten für 2027 sind einige noch [vorläufig](lohn-jahreswerte.md#vorläufige-werte-2027).
+Beim [Dienstwagen](lohn-dienstwagen.md#was-haben-nicht-rechnet) als Sachbezug ([#2293](https://github.com/Speicherstadt/haben/issues/2293)) fehlen der Minijob, mehrere Wagen und die Kostendeckelung. Offen ist außerdem der Programmablaufplan 2027 für die Lohnsteuer ([#2327](https://github.com/Speicherstadt/haben/issues/2327)). Von den Werten für 2027 sind einige noch [vorläufig](lohn-jahreswerte.md#vorläufige-werte-2027).
 
 ## Recht ab 2028
 

@@ -72,6 +72,8 @@ function zeilen(a: Abrechnung): LohnkontoZeile[] {
   // Pauschal besteuerter Lohn steht schon in `pauschalBrutto`
   const pauschal = a.bestandteile.filter((b) => b.pauschal && !b.pauschalBesteuert);
   const summe = (betraege: number[]) => betraege.reduce((s, n) => s + n, 0);
+  const entgelt = a.mitarbeiter.lohn.dienstwagen?.zusatz?.nutzungsentgelt;
+  const wagen = a.bestandteile.some((b) => b.sachbezug === "kfz") ? { dienstwagen: true, ...(entgelt ? { nutzungsentgelt: entgelt } : {}) } : {};
   const zeile: LohnkontoZeile = {
     zahltag: a.zahltag,
     monat: a.month,
@@ -92,7 +94,7 @@ function zeilen(a: Abrechnung): LohnkontoZeile[] {
     svArbeitgeber: a.svArbeitgeber - a.pauschsteuer,
     netto: a.netto,
     ...(einmal ? { einmalig: einmal } : {}),
-    dienstwagen: a.bestandteile.some((b) => b.sachbezug === "kfz"),
+    ...wagen,
   };
   const alle = [zeile, ...jahresausgleichZeile(a, zeile)];
   if (!a.storno) return alle;

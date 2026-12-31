@@ -1,4 +1,5 @@
 import { type BasisPoints, type Cents, formatEuro } from "./money.ts";
+import type { SachbezugUmsatz } from "./openbuch/lohn-dienstwagen.ts";
 
 /*
  * Lohnarten: was neben dem Grundlohn in eine Abrechnung kommt, mit der Behandlung in Steuer und Sozialversicherung
@@ -231,10 +232,13 @@ export const istStundenlohn = (key: string | undefined): boolean => STUNDENLOHN.
 export const istZuschlag = (key: string | undefined): boolean => key !== undefined && istLohnartKey(key) && (LOHNARTEN[key] as Lohnart).zuschlag === true;
 
 /** Summen der Bezüge, die in eigenen Zeilen der Lohnsteuerbescheinigung stehen */
-export function bescheinigungZeilen(bestandteile: readonly { lohnart?: string; betrag: Cents }[]): Partial<Record<BescheinigungZeile, Cents>> {
+export function bescheinigungZeilen(
+  bestandteile: readonly { lohnart?: string; betrag: Cents; sachbezug?: "kfz"; pauschal?: object }[],
+): Partial<Record<BescheinigungZeile, Cents>> {
   const summen: Partial<Record<BescheinigungZeile, Cents>> = {};
-  for (const { lohnart: key, betrag } of bestandteile) {
-    const zeile = key && istLohnartKey(key) ? (LOHNARTEN[key] as Lohnart).zeile : undefined;
+  for (const { lohnart: key, betrag, sachbezug, pauschal } of bestandteile) {
+    // Wege mit dem Dienstwagen, soweit pauschal versteuert (§ 41b Abs. 1 Satz 2 Nr. 7 EStG)
+    const zeile = sachbezug === "kfz" && pauschal ? 18 : key && istLohnartKey(key) ? (LOHNARTEN[key] as Lohnart).zeile : undefined;
     if (zeile) summen[zeile] = (summen[zeile] ?? 0) + betrag;
   }
   return summen;
@@ -252,6 +256,8 @@ export interface Lohnposten extends Behandlung {
   /** Hundertstelstunden und Satz je Stunde, wenn so eingegeben */
   menge?: number;
   satz?: Cents;
+  /** Eigene Bemessung der Umsatzsteuer eines Sachbezugs */
+  umsatz?: SachbezugUmsatz;
   /** Zuschlag nach § 3b EStG: Höchstsatz und Grundlohn je Stunde, aus denen `mitFreigrenzen` den freien Teil rechnet */
   zuschlag?: { prozent: number; grundlohn: Cents };
 }

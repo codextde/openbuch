@@ -10,6 +10,7 @@ import { abrechnungPdf } from "./abrechnung-pdf.ts";
 import { berechneMonat, eigeneAngaben, type EigeneAngaben, festeAngaben, type Rechnung, ueberholte, vermerkImMonat } from "./berechnung.ts";
 import { angabenVon, gilt, grundlohnsatzVon, monatText, stundensatzVon } from "./bezuege.ts";
 import { bucheAbrechnung, bucheStorno, gebuchteAbrechnungen } from "./buchung.ts";
+import { fahrtenStand } from "./dienstwagen-fahrten.ts";
 import { type Grundlage, ladeGrundlagen, speichereGrundlage } from "./grundlage.ts";
 import { imMonat, ladeLohndaten } from "./lohndaten.ts";
 import { nachElstam } from "./sonderfaelle.ts";
@@ -164,6 +165,9 @@ export async function monatsuebersicht(year: number, month: number) {
             gebucht: gebucht.has(p.id),
           })),
           bezuege: angaben.filter((a) => a.employeeId === e.id && gilt(a, monatText(year, month))),
+          dienstwagen: e.dienstwagen,
+          fahrten: await fahrtenStand(db, e, year, month),
+          arbeitszeit: e.arbeitszeit,
           stundenlohn: e.stundenlohn,
           nachElstam: nachElstam(e),
           stundensatz: stundensatzVon(e),

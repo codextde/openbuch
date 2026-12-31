@@ -54,7 +54,7 @@ const davor = (m: string) => {
 const nameDes = (m: string) => monatsname(kalenderjahr(alsDatum(m)), Number(m.slice(5, 7)));
 
 /** Monate (JJJJ-MM) mit einer gültigen festgeschriebenen Abrechnung */
-async function festeMonate(tx: Tx, employeeId: string): Promise<string[]> {
+export async function festeMonate(tx: Tx, employeeId: string): Promise<string[]> {
   const p = schema.payslips;
   const zeilen = await tx
     .select({ year: p.year, month: p.month })

@@ -7,6 +7,7 @@ import {
   gruppeVon,
   inCents,
   type Mehrfach,
+  methodenwechsel,
   pflegemerkmale,
   type Pflegemerkmale,
   WEITERE_ARTEN,
@@ -17,7 +18,9 @@ import { z } from "zod";
 import { schema, type Db, type Tx } from "../../db/index.ts";
 import type { PayslipMitarbeiter } from "../../db/schema.ts";
 import { LOHN_SPALTEN, type LohnWerte, type LohnZusatz, mitarbeiterAngaben, mitarbeiterVersionen, type PersonAngaben } from "../../db/openbuch/lohn.ts";
+import { fahrraederSchema } from "./fahrzeug-schema.ts";
 import { ladeFehlzeiten, schutzfristenMitZuschuss } from "./fehlzeiten.ts";
+import { UserError } from "../../errors.ts";
 import { ladeKassen } from "./krankenkassen.ts";
 import { mehrfachVon, rvBefreitImMonat } from "./mehrfach.ts";
 
@@ -78,6 +81,7 @@ export const lohnZusatzFelder = {
     .default({ berufsmaessig: "", landwirtschaft: false, sofort: false }),
   pauschal: z.union([z.literal(0), z.literal(20), z.literal(25)]).default(0),
   pauschsteuerSelbst: z.boolean().default(false),
+  fahrraeder: fahrraederSchema.default([]),
 };
 const zusatzSchema = z.object(lohnZusatzFelder) satisfies z.ZodType<LohnZusatz, unknown>;
 const OHNE_ZUSATZ: LohnZusatz = zusatzSchema.parse({});
@@ -251,6 +255,7 @@ function ausAbrechnung(e: EmployeeRow, m: PayslipMitarbeiter): LohnWerte {
     ...(lohn.kurzfristig ? { kurzfristig: lohn.kurzfristig } : {}),
     pauschal: lohn.pauschal ?? 0,
     pauschsteuerSelbst: lohn.pauschsteuerSelbst ?? false,
+    fahrraeder: [...(lohn.fahrraeder ?? [])],
     personengruppe: m.personengruppe,
     beitragsgruppen: m.beitragsgruppen,
     taetigkeitsschluessel: m.taetigkeitsschluessel,
@@ -341,7 +346,16 @@ export async function speichereLohndaten(
     fassungen.push(angelegt!);
     fassungen.sort((a, b) => a.gueltigAb.localeCompare(b.gueltigAb));
   }
+  if (geaendert.includes("dienstwagen")) pruefeMethode(fassungen);
   return fassungAm(fassungen, heute)!.werte;
+}
+
+function pruefeMethode(fassungen: readonly { gueltigAb: string; werte: LohnWerte }[]): void {
+  const jahr = methodenwechsel(fassungen.map((v) => ({ gueltigAb: v.gueltigAb, dienstwagen: v.werte.dienstwagen })));
+  if (jahr === null) return;
+  throw new UserError(
+    `Wie der Dienstwagen bewertet wird, gilt für das ganze Jahr ${jahr} (BMF-Schreiben vom 3. März 2022, Rn. 13 und 41). Lass die Änderung ab Januar gelten.`,
+  );
 }
 
 export async function speichereAngaben(tx: Tx, id: string, angaben: PersonAngaben): Promise<void> {

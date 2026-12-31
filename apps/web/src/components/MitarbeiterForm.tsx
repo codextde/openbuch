@@ -3,6 +3,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { useSubmitCheck } from "../lib/use-submit-check.ts";
 import { type AbschnittProps, Beschaeftigung, KrankenPflege, Lohnsteuermerkmale, Meldedaten, Person } from "./MitarbeiterAbschnitte.tsx";
 import { WeiterePersonendaten } from "./lohn/MitarbeiterZusatz.tsx";
+import { Fahrraeder } from "./lohn/Fahrraeder.tsx";
 import { MitarbeiterDienstwagen } from "./MitarbeiterDienstwagen.tsx";
 import { auswerten, type MitarbeiterFeld, type MitarbeiterWerte, texte } from "./mitarbeiter-pruefung.ts";
 
@@ -13,7 +14,14 @@ import { auswerten, type MitarbeiterFeld, type MitarbeiterWerte, texte } from ".
  */
 
 /** Felder des Dienstwagens: Hat eines einen Fehler, bekommt der Abschnitt keinen gelesenen Wert und rechnet nichts vor */
-const DIENSTWAGEN_FELDER = ["dienstwagenListenpreis", "dienstwagenKm", "dienstwagenAb", "dienstwagenBis"] as const satisfies readonly MitarbeiterFeld[];
+const DIENSTWAGEN_FELDER = [
+  "dienstwagenListenpreis",
+  "dienstwagenKm",
+  "dienstwagenAb",
+  "dienstwagenBis",
+  "dienstwagenAnschaffung",
+  "dienstwagenKosten",
+] as const satisfies readonly MitarbeiterFeld[];
 
 /**
  * Arten der Beschäftigung, die es in der Rechtsform gibt: einen Gesellschafter-Geschäftsführer nur in GmbH und UG, im
@@ -80,6 +88,7 @@ export function MitarbeiterForm({
       {(w.art !== "minijob" || w.dienstwagen !== null) && (
         <MitarbeiterDienstwagen {...abschnitt} gelesen={DIENSTWAGEN_FELDER.some((feld) => fehler[feld]) ? null : werte.dienstwagen} />
       )}
+      <Fahrraeder {...abschnitt} />
       <Lohnsteuermerkmale {...abschnitt} />
       <KrankenPflege {...abschnitt} />
       {w.art !== "ggf" && <Meldedaten {...abschnitt} />}

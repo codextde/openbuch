@@ -1,5 +1,6 @@
 import { BESCHAEFTIGUNGSARTEN, BESCHAEFTIGUNGSGRUPPEN, datumDeutsch, formatEuro, formatHundredths, formatPercent, KONFESSIONEN } from "@haben/core";
 import type { LohnWerte } from "../../server/db/openbuch/lohn.ts";
+import { wagenZusatzText } from "./fahrzeuge.ts";
 import { wochenstunden } from "./mitarbeiter-zusatz.ts";
 
 /* Lohndaten in Worten: welche sich zwischen zwei Fassungen geändert haben und wie sie heißen */
@@ -27,7 +28,7 @@ const FELDER: Feld = {
     "Dienstwagen",
     (w) =>
       w
-        ? `${formatEuro(w.listenpreis)} Listenpreis, ${zahl(w.entfernungKm)} km, ${w.bis ? `${datumDeutsch(w.ab)} bis ${datumDeutsch(w.bis)}` : `ab ${datumDeutsch(w.ab)}`}`
+        ? `${formatEuro(w.listenpreis)} Listenpreis, ${zahl(w.entfernungKm)} km, ${w.bis ? `${datumDeutsch(w.ab)} bis ${datumDeutsch(w.bis)}` : `ab ${datumDeutsch(w.ab)}`}${wagenZusatzText(w)}`
         : "keiner",
   ],
   steuerklasse: ["Steuerklasse", (w) => STEUERKLASSEN[w - 1] ?? String(w)],
@@ -76,6 +77,15 @@ const FELDER: Feld = {
   ],
   pauschal: ["Pauschale Lohnsteuer", (w) => (w === 0 ? "nein" : `${w} %`)],
   pauschsteuerSelbst: ["Pauschale Lohnsteuer selbst getragen", jaNein],
+  fahrraeder: [
+    "Fahrräder",
+    (w) =>
+      w
+        .map(
+          (r) => `${r.bezeichnung || "Fahrrad"}, ${formatEuro(r.preis)}, ${r.zusaetzlich ? "zusätzlich zum Lohn" : `${formatEuro(r.umwandlung)} umgewandelt`}`,
+        )
+        .join("; ") || "keine",
+  ],
   urlaubstage: ["Urlaubstage", (w) => (w === null ? "leer" : zahl(w / 10))],
 };
 

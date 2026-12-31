@@ -1,5 +1,6 @@
 import { istPauschal, type Lohnposten, PAUSCHALSATZ, VERRECHNUNG } from "../lohnarten.ts";
 import type { Cents } from "../money.ts";
+import { FAHRRAD_LOHNART } from "../openbuch/lohn-fahrrad.ts";
 import type { Bundesland } from "../steuernummer.ts";
 import { DIENSTWAGEN_LOHNART } from "./dienstwagen-bezug.ts";
 import { pauschalBesteuert, pauschaleSteuer } from "./pauschal.ts";
@@ -51,6 +52,7 @@ export function postenBestandteile(
       lohnart: p.lohnart,
       ...(p.wirkung === "geld" ? {} : { wirkung: p.wirkung }),
       ...(p.lohnart === DIENSTWAGEN_LOHNART ? { sachbezug: "kfz" as const } : {}),
+      ...(p.umsatz ? { umsatz: p.umsatz } : {}),
       ...(p.menge === undefined ? {} : { menge: p.menge }),
       ...(p.satz === undefined ? {} : { satz: p.satz }),
       ...(pauschal ? { pauschal } : {}),
@@ -108,9 +110,11 @@ export function pauschaleSteuern(bestandteile: readonly Bestandteil[]): { p25: S
   return { p25: summe(false), p30: summe(true), vereinfacht: bestandteile.reduce((s, { pauschal: p }) => s + (p?.vereinfacht ? p.kirchensteuer : 0), 0) };
 }
 
-/** Steuerfreie Bezüge im Lohnkonto (§ 4 Abs. 2 Nr. 4 LStDV); Auslagenersatz und Vorschüsse sind kein Arbeitslohn */
+/** Steuerfreie Bezüge im Lohnkonto ohne das Fahrrad nach § 3 Nr. 37 EStG (§ 4 Abs. 2 Nr. 4 LStDV); Auslagenersatz und Vorschüsse sind kein Arbeitslohn */
 export const steuerfreieBezuege = (bestandteile: readonly Bestandteil[]): Cents =>
-  bestandteile.filter((b) => !b.steuerpflichtig && !b.pauschalBesteuert && !b.pauschal && b.wirkung !== "netto").reduce((s, b) => s + b.betrag, 0);
+  bestandteile
+    .filter((b) => !b.steuerpflichtig && !b.pauschalBesteuert && !b.pauschal && b.wirkung !== "netto" && b.lohnart !== FAHRRAD_LOHNART)
+    .reduce((s, b) => s + b.betrag, 0);
 
 /** Wie eine Abrechnung den offenen Vorschuss der Person ändert */
 export const vorschussWirkung = (bestandteile: readonly Bestandteil[]): Cents =>

@@ -312,7 +312,6 @@ export function lohnStammdaten(e: Employee): LohnStammdaten {
   return {
     art: e.art,
     monatsgehalt: e.monatsgehalt,
-    ...(e.dienstwagen ? { dienstwagen: e.dienstwagen } : {}),
     eintritt: e.eintritt,
     austritt: e.austritt,
     steuerklasse: e.steuerklasse as LohnStammdaten["steuerklasse"],

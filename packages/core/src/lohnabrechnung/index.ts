@@ -1,8 +1,10 @@
 import { lohnkirchensteuer, lohnsteuer, lohnsteuerSonstigerBezug } from "../lohnsteuer/index.ts";
-import { istStundenlohn, mitFreigrenzen } from "../lohnarten.ts";
+import { istStundenlohn, type Lohnposten, mitFreigrenzen } from "../lohnarten.ts";
 import { type Cents, formatEuro } from "../money.ts";
 import { type SvBeitraege, sozialversicherung, sozialversicherungJahr } from "../sozialversicherung/index.ts";
 import { regelaltersgrenze } from "./alter.ts";
+import { wagenImMonat } from "../openbuch/lohn-dienstwagen.ts";
+import { fahrradPosten } from "../openbuch/lohn-fahrrad.ts";
 import { dienstwagenPosten, mitDienstwagen } from "./dienstwagen-bezug.ts";
 import { dienstwagenImMonat, dienstwagenUngueltig, sachbezugKfzAus } from "./dienstwagen.ts";
 import { type AusgleichMonat, ausgleichZeile, jahresausgleich } from "./jahresausgleich.ts";
@@ -171,7 +173,6 @@ function nichtUnterstuetzt(e: LohnabrechnungEingabe, wagen: LohnDienstwagen | nu
     [s.art === "ggf" && (e.posten ?? []).some((p) => p.zuschlag), "steuerfreien Zuschlägen für Gesellschafter-Geschäftsführer"],
     [s.art === "minijob" && (e.posten ?? []).some((p) => p.steuer === "pauschal30"), "einem Geschenk nach § 37b EStG im Minijob"],
     [s.art === "minijob" && wagen !== null, "einem Dienstwagen im Minijob"],
-    [wagen !== null && wagen.antrieb !== "verbrenner", "einem Elektro- oder Hybridfahrzeug als Dienstwagen"],
   ];
   const offen = pruefungen.find(([gilt]) => gilt)?.[1];
   if (offen) return `Die Abrechnung mit ${offen} ist nicht unterstützt.`;
@@ -276,10 +277,11 @@ function ausgleichDezember(e: LohnabrechnungEingabe, dezember: Omit<AusgleichMon
 }
 
 /** Steuerpflichtiges und beitragspflichtiges Entgelt des Monats, laufend und einmalig, mit Dienstwagen und den Posten nach ihren Freigrenzen */
-function bezuege(e: LohnabrechnungEingabe, z: Abrechnungszeitraum, wagen: LohnDienstwagen | null) {
+function bezuege(e: LohnabrechnungEingabe, z: Abrechnungszeitraum, wagen: readonly Lohnposten[]) {
   const grund = grundlohn(e, z);
   if ("ok" in grund) return grund;
-  const { posten, hinweise } = mitFreigrenzen([...(wagen ? dienstwagenPosten(wagen) : []), ...(e.posten ?? [])]);
+  const raeder = z.tage > 0 ? fahrradPosten(e.stammdaten.fahrraeder, monatsgrenzen(e.jahr, e.monat)) : [];
+  const { posten, hinweise } = mitFreigrenzen([...wagen, ...raeder, ...(e.posten ?? [])]);
   const summen = postenSummen(posten);
   const laufend = grund.entgelt + summen.steuerLaufend;
   const svLaufend = grund.entgelt + summen.svLaufend;
@@ -301,9 +303,12 @@ export function lohnabrechnung(eingabe: LohnabrechnungEingabe): LohnabrechnungEr
   if ("ok" in zeitraum) return zeitraum;
   const { z } = zeitraum;
   const wagen = z.tage > 0 ? dienstwagenImMonat(s.dienstwagen, monatsgrenzen(eingabe.jahr, eingabe.monat)) : null;
-  const regelmaessig = wagen ? mitDienstwagen(eingabe.regelmaessig, s, eingabe.jahr, eingabe.monat) : eingabe.regelmaessig;
+  const kfz = wagen && wagenImMonat(wagen, eingabe.jahr, eingabe.dienstwagenFahrten ?? null);
+  if (kfz && !kfz.ok) return fehler("ungueltig", kfz.meldung);
+  const mitSachbezug = wagen !== null || (z.tage > 0 && s.fahrraeder?.length);
+  const regelmaessig = mitSachbezug ? mitDienstwagen(eingabe.regelmaessig, s, eingabe.jahr, eingabe.monat, eingabe.dienstwagenFahrten) : eingabe.regelmaessig;
   const e: LohnabrechnungEingabe = { ...eingabe, ...(regelmaessig ? { regelmaessig } : {}) };
-  const b = bezuege(e, z, wagen);
+  const b = bezuege(e, z, kfz && wagen ? dienstwagenPosten(wagen, kfz.monat) : []);
   if ("ok" in b) return b;
   const { summen } = b;
   const offen = nichtUnterstuetzt(e, wagen);

@@ -1,4 +1,5 @@
 import {
+  FAHRRAD_LOHNART,
   type Cents,
   datumText,
   erstatteteSteuern,
@@ -10,7 +11,7 @@ import {
   lstaZeitraumAm,
   monatsgrenzen,
   monatsname,
-  sachbezugKfzAus,
+  sachbezugBrutto,
 } from "@haben/core";
 import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { type Db, schema, type Tx } from "../../db/index.ts";
@@ -130,14 +131,14 @@ async function nachholen(q: Db | Tx, alt: Payslip, d: KorrekturDifferenz): Promi
   ];
 }
 
-/** Die private Nutzung des Dienstwagens ist eine Leistung an die Person und steht in der Voranmeldung ihres Monats (buchung.ts) */
+/** Die private Nutzung von Dienstwagen und Fahrrad ist eine Leistung an die Person und steht in der Voranmeldung ihres Monats (buchung.ts) */
 async function umsatzsteuer(q: Db | Tx, alt: Payslip, neu: Payslip): Promise<KorrekturFolge[]> {
-  const wagen = sachbezugKfzAus(neu.bestandteile) - sachbezugKfzAus(alt.bestandteile);
+  const wagen = sachbezugBrutto(neu.bestandteile) - sachbezugBrutto(alt.bestandteile);
   const { letzter } = monatsgrenzen(alt.year, alt.month);
   if (wagen === 0 || kleinunternehmerImZeitraum(await kleinunternehmerStand(q), { von: letzter, bis: letzter }) === "ganz") return [];
   return [
     {
-      titel: `Umsatzsteuer ${monatsname(alt.year, alt.month)}, Dienstwagen: ${mitVorzeichen(wagen)} brutto`,
+      titel: `Umsatzsteuer ${monatsname(alt.year, alt.month)}, ${neu.bestandteile.some((b) => b.lohnart === FAHRRAD_LOHNART) ? "Dienstwagen und Fahrrad" : "Dienstwagen"}: ${mitVorzeichen(wagen)} brutto`,
       text: "Ist die Voranmeldung für diese Zeit schon abgegeben, gib eine berichtigte ab.",
       link: "/umsatzsteuer",
     },

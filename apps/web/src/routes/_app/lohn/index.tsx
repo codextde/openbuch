@@ -11,6 +11,7 @@ import { AusfallHinweis } from "../../../components/abwesenheiten/AusfallHinweis
 import { ZuschussHinweis } from "../../../components/abwesenheiten/ZuschussHinweis.tsx";
 import { AbrechnungKarte } from "../../../components/lohn/AbrechnungKarte.tsx";
 import { Bezuege } from "../../../components/lohn/Bezuege.tsx";
+import { WagenFahrten } from "../../../components/lohn/WagenFahrten.tsx";
 import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
 import { formatDate } from "../../../lib/format.ts";
 import { useAction } from "../../../lib/use-action.ts";
@@ -173,6 +174,18 @@ function MitarbeiterMonat({ zeile, data }: { zeile: Zeile; data: Data }) {
           {/* Mit Dienstwagen geht der Sachbezug nach dem Netto ab (#2293) */}
           {vorschau.auszahlung !== vorschau.netto && `, ${formatEuro(vorschau.auszahlung)} Auszahlung`}.
         </p>
+      )}
+      {!vermerk && zeile.fahrten && zeile.dienstwagen && (
+        <WagenFahrten
+          key={`${year}-${month}`}
+          person={employee}
+          jahr={year}
+          monat={month}
+          wagen={zeile.dienstwagen}
+          stand={zeile.fahrten}
+          arbeitszeit={zeile.arbeitszeit}
+          gesperrt={payslips.some((p) => p.lockedAt && !p.storno)}
+        />
       )}
       {!vermerk && (
         <Bezuege

@@ -91,6 +91,9 @@ describe("Lohnkonto (§ 41 EStG, § 4 LStDV)", () => {
     expect(csv).toContain(
       "Sachbezug Dienstwagen;laufend je Lohnzahlungszeitraum, Wert nach § 8 Abs. 2 Sätze 2 und 3 EStG, ohne Nutzungsentgelt des Arbeitnehmers",
     );
+    const entgelt = { dienstwagen: true, nutzungsentgelt: 150_00 };
+    const bezahlt = lohnkonto(2026, ERIKA, [zeile(10, entgelt), zeile(10, { ...entgelt, storno: true }), zeile(11, entgelt), zeile(12, entgelt)]);
+    expect(lohnkontoCsv(bezahlt).replace(/\u00a0/g, " ")).toContain("Sätze 2 und 3 EStG, gemindert um 300,00 € Nutzungsentgelt");
     expect(lohnkontoCsv(lohnkonto(2026, ERIKA, [zeile(10)]))).not.toContain("\r\nSachbezug Dienstwagen;");
   });
 });

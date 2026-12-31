@@ -1,4 +1,4 @@
-import { type Cents, formatDecimal, toCsv } from "../money.ts";
+import { type Cents, formatDecimal, formatEuro, toCsv } from "../money.ts";
 
 /*
  * Lohnkonto je Arbeitnehmer und Kalenderjahr (§ 41 Abs. 1 EStG, https://www.gesetze-im-internet.de/estg/__41.html),
@@ -65,9 +65,11 @@ export interface LohnkontoZeile {
   einmalig?: { bezeichnung: string; betrag: Cents };
   /** Zu den Sachbezügen gehört ein Dienstwagen */
   dienstwagen?: boolean;
+  /** Entgelt der Person für den Dienstwagen, um das der Sachbezug gemindert ist (§ 4 Abs. 2 Nr. 3 Satz 2 LStDV) */
+  nutzungsentgelt?: Cents;
 }
 
-type Betraege = Omit<LohnkontoZeile, "zahltag" | "monat" | "storno" | "art" | "merkmale" | "einmalig" | "dienstwagen">;
+type Betraege = Omit<LohnkontoZeile, "zahltag" | "monat" | "storno" | "art" | "merkmale" | "einmalig" | "dienstwagen" | "nutzungsentgelt">;
 
 export interface Lohnkonto {
   jahr: number;
@@ -105,10 +107,12 @@ export function lohnkonto(jahr: number, mitarbeiter: LohnkontoMitarbeiter, zeile
  * Angaben zum Sachbezug Dienstwagen nach § 4 Abs. 2 Nr. 3 Satz 2 LStDV, die nicht in den Spalten stehen: Abgabezeitraum,
  * maßgebender Wert und Entgelt; null, wenn das Jahr keinen hat
  */
-export const lohnkontoSachbezug = (k: Lohnkonto): string | null =>
-  k.zeilen.some((z) => z.dienstwagen)
-    ? "laufend je Lohnzahlungszeitraum, Wert nach § 8 Abs. 2 Sätze 2 und 3 EStG, ohne Nutzungsentgelt des Arbeitnehmers"
-    : null;
+export function lohnkontoSachbezug(k: Lohnkonto): string | null {
+  if (!k.zeilen.some((z) => z.dienstwagen)) return null;
+  const entgelt = k.zeilen.reduce((s, z) => s + (z.storno ? -1 : 1) * (z.nutzungsentgelt ?? 0), 0);
+  const nutzungsentgelt = entgelt ? `gemindert um ${formatEuro(entgelt)} Nutzungsentgelt des Arbeitnehmers` : "ohne Nutzungsentgelt des Arbeitnehmers";
+  return `laufend je Lohnzahlungszeitraum, Wert nach § 8 Abs. 2 Sätze 2 und 3 EStG, ${nutzungsentgelt}`;
+}
 
 const SPALTEN = [
   "Tag der Zahlung",

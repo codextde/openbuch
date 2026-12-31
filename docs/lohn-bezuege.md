@@ -23,7 +23,7 @@ Was neben dem Gehalt gezahlt oder abgezogen wird, trägst du unter **Personal �
 | [Einmalzahlungen](lohn-abrechnung.md#einmalzahlungen) | Weihnachtsgeld, Urlaubsgeld, Prämie, Tantieme, Jubiläumszuwendung, Urlaubsabgeltung, Nachzahlung nach dem Austritt, Abfindung |
 | Sachbezüge | Sachbezug bis 50 € im Monat (§ 8 Abs. 2 Satz 11 EStG), Geschenk bis 60 € zu einem persönlichen Anlass (R 19.6 LStR), steuerpflichtiger Sachbezug, Betriebsveranstaltung, Erholungsbeihilfe, Sachgeschenk nach § 37b EStG |
 | [Zuschüsse und Fahrten](#zuschüsse-und-fahrten) | Bus und Bahn, Jobticket, Fahrtkosten, Internet, Kindergarten, Mahlzeiten, Dienstreisen, doppelte Haushaltsführung, [Zuschuss zum Mutterschaftsgeld](lohn-erstattung.md#zuschuss-zum-mutterschaftsgeld) |
-| [Dienstwagen](lohn-dienstwagen.md) | trägst du in den Stammdaten ein, nicht hier |
+| [Dienstwagen und Fahrrad](lohn-dienstwagen.md) | trägst du in den Stammdaten ein, nicht hier; einzelne Fahrten und Kilometer des Monats auf der Seite **Lohn** |
 | Nur in der Auszahlung | Auslagenersatz, Vorschuss, Abschlag, private Rückzahlung, sonstiger Abzug vom Netto |
 
 Über einer Freigrenze (50 € und 60 €) ist der ganze Betrag steuer- und beitragspflichtig; OpenBuch rechnet dann so und sagt es an der Abrechnung. Dafür zählen alle Sachbezüge des Monats zusammen. Ob 110 € für eine Betriebsveranstaltung schon zweimal im Jahr genutzt sind und ob eine Erholungsbeihilfe im Jahr unter ihrer Grenze bleibt, prüfst du selbst.

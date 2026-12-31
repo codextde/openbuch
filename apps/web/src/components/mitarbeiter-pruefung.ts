@@ -17,6 +17,7 @@ import {
 import { boundsError } from "../lib/date-input.ts";
 import type { FieldErrors } from "../lib/use-submit-check.ts";
 import type { LohnZusatz, PersonAngaben } from "../server/db/openbuch/lohn.ts";
+import { wagenLesen, type WagenZusatzFeld, wagenZusatzPruefen } from "./lohn/fahrzeuge.ts";
 import { LEERE_ANGABEN, NEUER_ZUSATZ, type ZusatzFeld, type ZusatzTexte, zusatzLesen, zusatzTexte, wochenstunden } from "./lohn/mitarbeiter-zusatz.ts";
 
 /*
@@ -123,7 +124,7 @@ export const neuerDienstwagen = (): LohnDienstwagen => ({ listenpreis: 0, antrie
 /** Zahlen direkt in den Werten, die als Text bearbeitet werden */
 type ZahlFeld = "monatsgehalt" | "zusatzbeitrag" | "pkvBasisbeitrag" | "pkvZuschuss" | "u1Satz" | "u2Satz" | "faktor" | "kinderfreibetraege" | "kinderUnter25";
 /** Felder des Dienstwagens mit eigener Meldung */
-type DienstwagenFeld = "dienstwagenListenpreis" | "dienstwagenKm" | "dienstwagenAb" | "dienstwagenBis";
+type DienstwagenFeld = "dienstwagenListenpreis" | "dienstwagenKm" | "dienstwagenAb" | "dienstwagenBis" | WagenZusatzFeld;
 
 /** Felder, die als Text bearbeitet und erst beim Speichern gelesen werden */
 export type Texte = Record<ZahlFeld | "dienstwagenListenpreis" | "dienstwagenKm", string> & ZusatzTexte;
@@ -254,7 +255,13 @@ function zahlenLesen(w: MitarbeiterWerte, t: Texte) {
 const tagMitVierstelligemJahr = (tag: string) => /^\d{4}-\d{2}-\d{2}$/.test(tag);
 const JAHR_VIERSTELLIG = "Trag ein Datum mit vierstelligem Jahr ein.";
 
-const OHNE_DIENSTWAGEN: FieldErrors<DienstwagenFeld> = { dienstwagenListenpreis: null, dienstwagenKm: null, dienstwagenAb: null, dienstwagenBis: null };
+const OHNE_DIENSTWAGEN: FieldErrors<DienstwagenFeld> = {
+  dienstwagenListenpreis: null,
+  dienstwagenKm: null,
+  dienstwagenAb: null,
+  dienstwagenBis: null,
+  ...wagenZusatzPruefen(null),
+};
 
 /** Dienstwagen aus Werten und Texten, Grenzen wie `dienstwagenSchema` des Servers; eine leere Entfernung ist 0 */
 function dienstwagenLesen(d: LohnDienstwagen | null, t: Texte): { wert: LohnDienstwagen | null; fehler: FieldErrors<DienstwagenFeld> } {
@@ -262,9 +269,11 @@ function dienstwagenLesen(d: LohnDienstwagen | null, t: Texte): { wert: LohnDien
   const preis = pflichtbetragLesen(t.dienstwagenListenpreis, d.listenpreis, "den Listenpreis", DIENSTWAGEN_LISTENPREIS_MIN);
   const text = t.dienstwagenKm.trim();
   const km = text === "" ? 0 : /^\d+$/.test(text) && Number(text) <= 1000 ? Number(text) : null;
+  const wert = wagenLesen({ ...d, listenpreis: preis.wert, entfernungKm: km ?? d.entfernungKm });
   return {
-    wert: { ...d, listenpreis: preis.wert, entfernungKm: km ?? d.entfernungKm },
+    wert,
     fehler: {
+      ...wagenZusatzPruefen(wert),
       dienstwagenListenpreis: preis.fehler,
       dienstwagenKm: km === null ? "Trag die Entfernung in vollen Kilometern von 0 bis 1.000 ein." : null,
       dienstwagenAb: !d.ab ? "Wähle den Tag, ab dem der Dienstwagen überlassen ist." : tagMitVierstelligemJahr(d.ab) ? null : JAHR_VIERSTELLIG,

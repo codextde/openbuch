@@ -2,6 +2,8 @@ import type { Fehlzeit } from "./fehlzeiten.ts";
 import type { AusgleichMonat } from "./jahresausgleich.ts";
 import type { Lohnposten, PostenWirkung } from "../lohnarten.ts";
 import type { BasisPoints, Cents } from "../money.ts";
+import type { DienstwagenFahrten, DienstwagenZusatz, SachbezugUmsatz } from "../openbuch/lohn-dienstwagen.ts";
+import type { LohnFahrrad } from "../openbuch/lohn-fahrrad.ts";
 import type { CarDrive } from "../private-use.ts";
 import type { SvBeitraege, Ueberschreitung } from "../sozialversicherung/index.ts";
 import type { Bundesland } from "../steuernummer.ts";
@@ -60,13 +62,14 @@ export type LohnKrankenversicherung =
 export interface LohnDienstwagen {
   /** Inländischer Bruttolistenpreis bei Erstzulassung mit Sonderausstattung und Umsatzsteuer, in Cent; gerechnet wird abgerundet auf volle 100 € */
   listenpreis: Cents;
-  /** Nur Verbrenner rechnet Haben; Elektro- und Hybridfahrzeuge mit gemindertem Listenpreis lehnt die Abrechnung ab */
+  /** Elektro- und Hybridfahrzeuge brauchen die Angaben in `zusatz` */
   antrieb: CarDrive;
   /** Entfernung zwischen Wohnung und erster Tätigkeitsstätte in vollen Kilometern, abgerundet; 0 auch ohne erste Tätigkeitsstätte oder bei belegtem Nutzungsverbot */
   entfernungKm: number;
   /** Überlassen ab und bis, JJJJ-MM-TT; `bis` null ohne Ende. Angefangene Monate zählen voll */
   ab: string;
   bis: string | null;
+  zusatz?: DienstwagenZusatz | undefined;
 }
 
 /** Was die Abrechnung aus den Stammdaten eines Mitarbeiters braucht */
@@ -78,6 +81,8 @@ export interface LohnStammdaten {
   stundenlohn?: Cents;
   /** Dienstwagen, auch für private Fahrten (#2293); fehlt in Stammdaten aus der Zeit davor und heißt dann wie null: keiner */
   dienstwagen?: LohnDienstwagen | null;
+  /** Betriebliche Fahrräder zur privaten Nutzung */
+  fahrraeder?: readonly LohnFahrrad[];
   /** Beginn und Ende der Beschäftigung, JJJJ-MM-TT */
   eintritt: string;
   austritt: string | null;
@@ -165,6 +170,8 @@ export interface LohnabrechnungEingabe {
   /** Zeiten ohne Lohn, etwa Krankengeld oder unbezahlt frei */
   fehlzeiten?: readonly Fehlzeit[];
   regelmaessig?: RegelmaessigeBezuege;
+  /** Fahrten mit dem Dienstwagen, bei Einzelbewertung und Fahrtenbuch */
+  dienstwagenFahrten?: DienstwagenFahrten;
   /** Nur im Minijob; ohne Angabe gilt die Grenze für jeden einzelnen Monat */
   minijobJahr?: MinijobJahr;
   /** Stand des Jahres vor dem Monat; nötig für Einmalzahlungen */
@@ -247,6 +254,8 @@ export interface Bestandteil {
    * und in Abrechnungen aus der Zeit vor #2293; an ihm erkennen Buchung und Lohnkonto den Sachbezug einer Abrechnung
    */
   sachbezug?: "kfz";
+  /** Eigene Bemessung der Umsatzsteuer, wo sie nicht 19/119 des Sachbezugs ist (Elektroauto, Nutzungsentgelt, Fahrrad) */
+  umsatz?: SachbezugUmsatz;
   /** Im Lohnsteuer-Jahresausgleich erstattet (§ 42b EStG); der Betrag ist die Summe */
   erstattung?: Steuern;
   /** Korrektur eines früheren Monats, die diese Zeile verrechnet */

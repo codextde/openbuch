@@ -4,6 +4,7 @@ import type postgres from "postgres";
 import { abwesenheiten, urlaubBuchungen } from "./openbuch/abwesenheiten.ts";
 import * as krankenkassen from "./openbuch/krankenkassen.ts";
 import { openbuchEinstellungen } from "./openbuch/lohn.ts";
+import { dienstwagenFahrten } from "./openbuch/lohn-fahrzeuge.ts";
 import { jahresausgleiche, lohnGrundlagen, lohnKorrekturen } from "./openbuch/lohn-steuer.ts";
 import { lohnangaben, lohnarten, lohnVortraege } from "./openbuch/lohnbezuege.ts";
 import { svAnlaesse } from "./openbuch/sv-meldungen.ts";
@@ -17,7 +18,7 @@ import { migrieren } from "./test-migrationen.ts";
 
 const LEER = [
   ...[krankenkassen.krankenkassen, krankenkassen.krankenkassenSaetze, lohnarten, lohnangaben, lohnVortraege, openbuchEinstellungen, svAnlaesse],
-  ...[abwesenheiten, urlaubBuchungen, jahresausgleiche, lohnGrundlagen, lohnKorrekturen],
+  ...[abwesenheiten, urlaubBuchungen, jahresausgleiche, lohnGrundlagen, lohnKorrekturen, dienstwagenFahrten],
 ].map(getTableConfig);
 
 export async function vorUpdate(sql: postgres.Sql, bisVor: string) {

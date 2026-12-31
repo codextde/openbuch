@@ -13,11 +13,20 @@ import type { z } from "zod";
 import { type Db, schema, type Tx } from "../../db/index.ts";
 import { type Employee, ladeLohndaten } from "./lohndaten.ts";
 
-/* Was die Rechnung bei besonderen Beschäftigungen aus den Stammdaten braucht (docs/lohn-minijob.md) */
+/* Was die Rechnung bei besonderen Beschäftigungen, mit Dienstwagen und Fahrrad aus den Stammdaten braucht (docs/lohn-minijob.md) */
 
 type Sonderfall = Pick<
   LohnStammdaten,
-  "minijob" | "kurzfristig" | "pauschal" | "pauschsteuerSelbst" | "mehrfach" | "uebergangsbereich" | "freibetragJahr" | "hinzurechnungJahr"
+  | "minijob"
+  | "kurzfristig"
+  | "pauschal"
+  | "pauschsteuerSelbst"
+  | "mehrfach"
+  | "uebergangsbereich"
+  | "freibetragJahr"
+  | "hinzurechnungJahr"
+  | "dienstwagen"
+  | "fahrraeder"
 >;
 
 /** Regeln zu Beschäftigung und pauschaler Lohnsteuer für `employeeSchema` */
@@ -35,6 +44,8 @@ export const nachElstam = (e: Employee): boolean => !pauschalBesteuert({ ...sond
 export function sonderfallStammdaten(e: Employee): Sonderfall {
   const kurzfristig = e.art === "minijob" && e.gruppe === "kurzfristig";
   return {
+    ...(e.dienstwagen ? { dienstwagen: e.dienstwagen } : {}),
+    ...(e.fahrraeder.length > 0 ? { fahrraeder: e.fahrraeder } : {}),
     minijob: kurzfristig ? { rvBefreit: false, pauschsteuer: false } : { rvBefreit: e.rvBefreit, pauschsteuer: e.pauschsteuer },
     ...(kurzfristig ? { kurzfristig: e.kurzfristig } : {}),
     ...(e.pauschal === 0 ? {} : { pauschal: e.pauschal }),

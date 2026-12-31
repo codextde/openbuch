@@ -1,4 +1,6 @@
 import type { Lohnposten } from "../lohnarten.ts";
+import { type DienstwagenFahrten, type WagenMonat, wagenPosten, wagenRegelmaessig } from "../openbuch/lohn-dienstwagen.ts";
+import { mitFahrraedern } from "../openbuch/lohn-fahrrad.ts";
 import { dienstwagenBestandteile, dienstwagenImMonat, dienstwagenSachbezug } from "./dienstwagen.ts";
 import { monatsgrenzen } from "./kalender.ts";
 import type { LohnDienstwagen, LohnStammdaten, RegelmaessigeBezuege } from "./typen.ts";
@@ -11,7 +13,10 @@ import type { LohnDienstwagen, LohnStammdaten, RegelmaessigeBezuege } from "./ty
 
 export const DIENSTWAGEN_LOHNART = "dienstwagen";
 
-export const dienstwagenPosten = (wagen: LohnDienstwagen): Lohnposten[] =>
+export const dienstwagenPosten = (wagen: LohnDienstwagen, monat: WagenMonat): Lohnposten[] =>
+  wagen.zusatz ? wagenPosten(wagen, DIENSTWAGEN_LOHNART, monat) : ohneZusatz(wagen);
+
+const ohneZusatz = (wagen: LohnDienstwagen): Lohnposten[] =>
   dienstwagenBestandteile(wagen).map(({ bezeichnung, betrag }) => ({
     lohnart: DIENSTWAGEN_LOHNART,
     bezeichnung,
@@ -21,16 +26,23 @@ export const dienstwagenPosten = (wagen: LohnDienstwagen): Lohnposten[] =>
     wirkung: "sachbezug",
   }));
 
-/** Wiederkehrende Bezüge des Monats mit dem Dienstwagen */
+/** Wiederkehrende Bezüge des Monats mit Dienstwagen und Fahrrädern */
 export function mitDienstwagen(
   regelmaessig: RegelmaessigeBezuege | undefined,
-  s: Pick<LohnStammdaten, "dienstwagen">,
+  s: Pick<LohnStammdaten, "dienstwagen" | "fahrraeder">,
   jahr: number,
   monat: number,
+  strecken?: DienstwagenFahrten,
 ): RegelmaessigeBezuege | undefined {
-  const wagen = dienstwagenImMonat(s.dienstwagen, monatsgrenzen(jahr, monat));
-  if (!wagen) return regelmaessig;
+  const grenzen = monatsgrenzen(jahr, monat);
+  const wagen = dienstwagenImMonat(s.dienstwagen, grenzen);
+  const mitRad = mitFahrraedern(regelmaessig, s.fahrraeder, grenzen);
+  if (!wagen) return mitRad;
+  const { monatlich, imJahr, steuerMonatlich } = mitRad ?? { monatlich: 0, imJahr: 0, steuerMonatlich: 0 };
+  if (wagen.zusatz) {
+    const mehr = wagenRegelmaessig(wagen, jahr, strecken ?? null);
+    return { monatlich: monatlich + mehr, imJahr, steuerMonatlich: steuerMonatlich + mehr };
+  }
   const { privat, fahrten } = dienstwagenSachbezug(wagen);
-  const { monatlich, imJahr, steuerMonatlich } = regelmaessig ?? { monatlich: 0, imJahr: 0, steuerMonatlich: 0 };
   return { monatlich: monatlich + privat + fahrten, imJahr, steuerMonatlich: steuerMonatlich + privat + fahrten };
 }

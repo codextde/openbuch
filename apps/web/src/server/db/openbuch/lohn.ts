@@ -1,4 +1,13 @@
-import type { Beschaeftigungsgruppe, Cents, Kurzfristig, OertlicherFeiertag, TeilmonatMethode, Urlaubsverfall, WeitereBeschaeftigung } from "@haben/core";
+import type {
+  Beschaeftigungsgruppe,
+  Cents,
+  Kurzfristig,
+  LohnFahrrad,
+  OertlicherFeiertag,
+  TeilmonatMethode,
+  Urlaubsverfall,
+  WeitereBeschaeftigung,
+} from "@haben/core";
 import { date, jsonb, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 import { employees } from "../schema.ts";
 
@@ -40,6 +49,8 @@ export interface LohnZusatz {
   pauschal: 0 | 20 | 25;
   /** Die Person trägt die pauschale Lohnsteuer selbst */
   pauschsteuerSelbst: boolean;
+  /** Betriebliche Fahrräder zur privaten Nutzung */
+  fahrraeder: LohnFahrrad[];
 }
 
 /** Spalten von `employees`, die ab einem Monat gelten und deshalb in den Fassungen stehen */

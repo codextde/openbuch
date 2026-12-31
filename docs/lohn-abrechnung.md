@@ -20,7 +20,7 @@ Wer sich nicht rechnen lässt, bekommt keinen Entwurf; der Grund steht an seinem
 | Grund | Bedeutung |
 | --- | --- |
 | nicht hinterlegt | Für das Jahr fehlen die Werte der Sozialversicherung oder der Programmablaufplan, ohne dass das BMF eine Übergangsregel erlassen hat |
-| nicht unterstützt | Ein Fall, den Haben [nicht unterstützt](lohn.md#was-haben-abrechnet), etwa ein Elektroauto als Dienstwagen |
+| nicht unterstützt | Ein Fall, den Haben [nicht unterstützt](lohn.md#was-haben-abrechnet), etwa ein Dienstwagen im Minijob |
 | ungültig | Eine Angabe passt nicht, etwa ein Minijob über der Verdienstgrenze des jeweiligen Jahres oder ein Monat außerhalb der Beschäftigung |
 
 Im Entwurf kannst du für diesen Monat ein anderes Entgelt eintragen und **Neu berechnen**. Mit [Dienstwagen](lohn-dienstwagen.md) ist das Entgelt der Barlohn; den Sachbezug rechnet Haben hinzu. Was sonst dazukommt, etwa Überstunden, Weihnachtsgeld oder ein Vorschuss, steht unter [Bezüge und Abzüge](lohn-bezuege.md).
@@ -116,7 +116,7 @@ Für jeden Mitarbeiter und jedes Jahr führt Haben das Lohnkonto (§ 41 Abs. 1 E
 - Name, Geburtstag, Wohnung;
 - die Besteuerungsmerkmale mit Frei- und Hinzurechnungsbetrag, je Abrechnung, so ist eine Änderung im Jahr zu sehen;
 - je Lohnzahlung Tag, Zeitraum, Arbeitslohn mit Einmalzahlung, den steuerfreien Zuschuss zur privaten Versicherung, Lohnsteuer, Soli, Kirchensteuer, pauschal besteuerte Bezüge mit Pauschsteuer und die Beiträge zur Sozialversicherung;
-- Sachbezüge als „davon“ neben dem Bruttoarbeitslohn (§ 4 Abs. 2 Nr. 3 LStDV); der Rest ist Barlohn. Beim [Dienstwagen](lohn-dienstwagen.md) vermerken PDF und CSV, dass er laufend je Lohnzahlungszeitraum und ohne Nutzungsentgelt erfasst ist. Einen Abgabeort nennt das Lohnkonto nicht.
+- Sachbezüge als „davon“ neben dem Bruttoarbeitslohn (§ 4 Abs. 2 Nr. 3 LStDV); der Rest ist Barlohn. Beim [Dienstwagen](lohn-dienstwagen.md) vermerken PDF und CSV, dass er laufend je Lohnzahlungszeitraum erfasst ist und welches Nutzungsentgelt abgezogen wurde. Einen Abgabeort nennt das Lohnkonto nicht.
 
 Die Spalte der Arbeitgeberbeiträge enthält Anteile und Umlagen, die Pauschsteuer steht nur in ihrer eigenen Spalte. Ein Storno steht mit negativen Beträgen am Tag des Stornos.
 

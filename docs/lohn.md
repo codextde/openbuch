@@ -123,7 +123,7 @@ Was Haben nicht sicher kann, meldet es als „nicht unterstützt“ und rechnet 
 
 Nicht unterstützt sind:
 
-- Betriebsrente und Dienstrad, beim [Dienstwagen](lohn-dienstwagen.md#was-haben-nicht-rechnet) alles außer Verbrennern nach der Listenpreismethode; [Einmalzahlungen](lohn-abrechnung.md#einmalzahlungen) nur mit den dort genannten Grenzen,
+- Betriebsrente und einzelne Fälle beim [Dienstwagen](lohn-dienstwagen.md#was-haben-nicht-rechnet), etwa im Minijob oder mit mehreren Wagen; [Einmalzahlungen](lohn-abrechnung.md#einmalzahlungen) nur mit den dort genannten Grenzen,
 - Kurzarbeit, Pfändungen und einzelne Fälle [mehrerer Beschäftigungen](lohn-minijob.md#weitere-beschäftigungen),
 - Auszubildende, Werkstudenten, Beschäftigte mit Altersrente oder nach der Regelaltersgrenze,
 - eigene [Personengruppen- oder Beitragsgruppenschlüssel](lohn-mitarbeiter.md), die von den abgeleiteten abweichen,
