@@ -95,7 +95,7 @@ export async function dauerauftragEinrichten(actor: string, eingabe: z.output<ty
   if (!datei.ok) throw new ZahlungError(datei.problems.join(" "));
   const ziel = { key: "", art: "frei" as const, empfaenger, iban, betrag, zweck, contactId: null, seit: addDays(today(now), -GLEICHE_TAGE) };
   const [zuIban, spuren] = await Promise.all([zielhinweise([ziel], now), schonBezahlt([ziel], now)]);
-  const hinweise = [...(zuIban.get("") ?? []), ...(spuren.get("") ?? []).map((s) => s.text)];
+  const hinweise = [...(zuIban.get("") ?? []), ...(spuren.get("") ?? [])].map((s) => s.text);
   const lohn = sichtDerAnfrage()("lohn") && (await siehtNachLohnAus([{ iban, zweck }]))[0]!;
   const dauerauftrag = { empfaenger, iban, zweck, plan: dauerauftragsplan(ab, bis, rhythmus), pain: datei.xml, hinweise, lohn };
   return anlegen({ actor, art: "dauerauftrag", schluessel, bankAccountId, betrag, ausfuehrung: ab, dauerauftrag });

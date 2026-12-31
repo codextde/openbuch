@@ -28,7 +28,7 @@ import { BankError } from "./bank-error.ts";
 import { type Belegauswahl, type GeplanteBelegzahlung, IBAN_UNGEPRUEFT } from "./openbuch/belegzahlung.ts";
 import { auftraggeber, firmenanschrift, newId, schreibeUeberweisungsdatei } from "./sepa-datei.ts";
 import { documentPayments } from "./settled-amounts.ts";
-import { documentPayees, ibanDecisions, ibanQuellen, type DocumentPayee } from "./document-payees.ts";
+import { documentPayees, type IbanAmBeleg, ibanDecisions, ibanQuellen, type DocumentPayee } from "./document-payees.ts";
 import { documentsMitEntnahme } from "../umsatzsteuer/index.ts";
 import { skontoMoeglich } from "./skonto-moeglich.ts";
 import { zahlbetragVon, type Zahlungsaufstellung } from "./zahlbetrag.ts";
@@ -53,7 +53,7 @@ export interface TransferCandidate {
   /** Beträge der E-Rechnung, wenn weniger zu überweisen ist, als offen ist */
   aufstellung: Zahlungsaufstellung | null;
   iban: string | null;
-  ibanSource: "kontakt" | "e-rechnung" | null;
+  ibanSource: "kontakt" | IbanAmBeleg | null;
   /** Empfänger der Überweisung: der Kontoinhaber der Bankverbindung (#915), sonst der Lieferant vom Beleg; die Bank vergleicht ihn mit der IBAN */
   empfaenger: string;
   /** BIC der Bankverbindung, wenn der Kontakt sie nennt */
@@ -78,11 +78,22 @@ export interface TransferCandidate {
   transfers: { createdAt: Date; executionDate: string; amount: Cents }[];
 }
 
+const IBAN_AM_BELEG: Record<IbanAmBeleg, string> = {
+  "e-rechnung": "IBAN der E-Rechnung nur für diesen Beleg",
+  girocode: "IBAN aus dem GiroCode, nur für diesen Beleg",
+  ki: "vom Beleg gelesene IBAN, nur für diesen Beleg",
+  eingegeben: "von Hand eingetragene IBAN, nur für diesen Beleg",
+};
+
 /** Dass am Beleg jemand entschieden hat, wohin das Geld geht */
-function entscheidungsHinweis({ entschieden, entfallen, herkunft }: GeltendeIban & { iban: string }, konto: KontaktBankverbindung | undefined): string | null {
+function entscheidungsHinweis(
+  { entschieden, entfallen, herkunft }: GeltendeIban & { iban: string },
+  konto: KontaktBankverbindung | undefined,
+  amBeleg: IbanAmBeleg,
+): string | null {
   if (!entschieden) return null;
   if (entfallen) return "Die am Beleg gewählte Bankverbindung gilt nicht mehr, es gilt die bevorzugte des Kontakts";
-  return `Am Beleg entschieden: ${herkunft === "e-rechnung" ? "IBAN der E-Rechnung nur für diesen Beleg" : konto?.bezeichnung || "IBAN des Kontakts"}`;
+  return `Am Beleg entschieden: ${herkunft === "e-rechnung" ? IBAN_AM_BELEG[amBeleg] : konto?.bezeichnung || "IBAN des Kontakts"}`;
 }
 
 /**
@@ -95,25 +106,27 @@ function payeeAccount(
   anschrift?: SepaAddress,
 ): Pick<TransferCandidate, "iban" | "ibanSource" | "problem" | "warning" | "ibanDecisionNeeded" | "problemImKontakt"> & { konto?: KontaktBankverbindung } {
   const quellen = ibanQuellen(payee);
+  const amBeleg = payee?.ibanAmBeleg ?? "e-rechnung";
   const geltend = geltendeIban(quellen, decisions);
   if (geltend.iban === null) {
     const problem = !geltend.offen
       ? "IBAN fehlt: im Kontakt des Lieferanten eintragen"
       : quellen.kontaktIban
-        ? "Die E-Rechnung nennt eine andere IBAN als der Kontakt: am Beleg entscheiden, welche gilt"
+        ? `${amBeleg === "e-rechnung" ? "Die E-Rechnung" : "Der Beleg"} nennt eine andere IBAN als der Kontakt: am Beleg entscheiden, welche gilt`
         : "Die IBAN aus der E-Rechnung ist noch nicht bestätigt: am Beleg übernehmen";
     return { iban: null, ibanSource: null, problem, warning: null, ibanDecisionNeeded: geltend.offen === true, problemImKontakt: !geltend.offen };
   }
-  const { iban, herkunft: ibanSource } = geltend;
+  const { iban, herkunft } = geltend;
+  const ibanSource = herkunft === "kontakt" ? herkunft : amBeleg;
   const konto = ibanSource === "kontakt" ? payee?.bankverbindungen.find((b) => compactIban(b.iban) === iban) : undefined;
   const problem = !isValidIban(iban)
-    ? `IBAN ${iban} ist ungültig (${ibanSource === "kontakt" ? "Kontakt" : "E-Rechnung"})`
+    ? `IBAN ${iban} ist ungültig (${ibanSource === "kontakt" ? "Kontakt" : ibanSource === "e-rechnung" ? "E-Rechnung" : "am Beleg"})`
     : (sepaZielProblem({ iban, bic: konto?.bic }, anschrift) ?? (konto?.ausZahlung ? IBAN_UNGEPRUEFT : null));
   return {
     iban,
     ibanSource,
     problem,
-    warning: entscheidungsHinweis(geltend, konto),
+    warning: entscheidungsHinweis(geltend, konto, amBeleg),
     ibanDecisionNeeded: false,
     problemImKontakt: ibanSource === "kontakt" && (!isValidIban(iban) || konto?.ausZahlung === true),
     ...(konto ? { konto } : {}),
@@ -299,7 +312,7 @@ export async function belegzahlungenPlanen(items: readonly Belegauswahl[], execu
     const skonto = offer ? { percent: offer.term.percent, amount: offer.amount } : null;
     const transaction: SepaTransaction = {
       endToEndId: newId(),
-      creditor: { name: c.empfaenger, iban: c.iban, ...(c.bic ? { bic: c.bic } : {}) },
+      creditor: { name: item.empfaenger ?? c.empfaenger, iban: c.iban, ...(c.bic ? { bic: c.bic } : {}) },
       ...ueberweisung(c, skonto),
       ...(item.betrag !== undefined && !skonto && { amount: item.betrag }),
       ...(item.zweck && { remittance: item.zweck }),

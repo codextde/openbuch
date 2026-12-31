@@ -6,7 +6,7 @@ import { db, schema } from "../../db/index.ts";
 import { ueberweisungen } from "../../db/openbuch/zahlungen.ts";
 import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 import { today } from "../../today.ts";
-import { belegGesamt, openAmount, remittanceFor, setzeZahlungsangaben, transferCandidates, vorabEmpfaenger, zahlungsangabenZu } from "../bank/index.ts";
+import { belegGesamt, openAmount, remittanceFor, setzeZahlungsangabenIn, transferCandidates, vorabEmpfaenger, zahlungsangabenZu } from "../bank/index.ts";
 import { belegText, supplierSuggestion } from "../belege/index.ts";
 import { betragSchema, zahlungszielSchema } from "./eingabe.ts";
 import { belegZahlstand, ueberweisungenJeBeleg, unterwegs } from "./posten.ts";
@@ -84,10 +84,13 @@ async function vorbereiteteZu(documentId: string) {
   return zeile;
 }
 
+const WIRD_ABGEBUCHT = "Diesen Beleg bucht der Lieferant ab. Überweist du ihn auch, ist er doppelt bezahlt. Lade die Seite neu.";
+
 async function zumBezahlen(documentId: string): Promise<VorabBeleg> {
   const beleg = await vorabBeleg(documentId);
   if (beleg?.status === "gebucht") throw new ZahlungError("Der Beleg ist inzwischen gebucht. Lade die Seite neu, dann steht er unter Überweisungen.");
   if (!bezahlbar(beleg)) throw new ZahlungError("Diesen Beleg überweist OpenBuch nicht: Er muss über die Bank zu bezahlen sein und auf Euro lauten.");
+  if ((await zahlungsangabenZu([documentId])).get(documentId)?.abbuchung) throw new ZahlungError(WIRD_ABGEBUCHT);
   return beleg;
 }
 
@@ -112,13 +115,13 @@ export async function vorabFormular(documentId: string) {
   ]);
   const [bevorzugt] = kontakt ? aktiveBankverbindungen(kontakt) : [];
   const vomBeleg = gelesen.iban?.valid ? { iban: compactIban(gelesen.iban.iban), herkunft: gelesen.iban.source as IbanHerkunft } : null;
-  const ziel =
-    (angaben?.iban && { iban: angaben.iban, herkunft: "beleg" as const }) ||
-    (bevorzugt && { iban: compactIban(bevorzugt.iban), herkunft: "kontakt" as const }) ||
-    vomBeleg;
+  const amBeleg = angaben?.iban ? { iban: angaben.iban, herkunft: vomBeleg?.iban === angaben.iban ? vomBeleg.herkunft : ("beleg" as const) } : null;
+  const ziel = amBeleg || (bevorzugt && { iban: compactIban(bevorzugt.iban), herkunft: "kontakt" as const }) || vomBeleg;
+  // Hat der Beleg inzwischen eine andere IBAN, gehört der eingetragene Empfänger nicht zu ihr
+  const eingetragen = !vorbereitet?.iban || vorbereitet.iban === ziel?.iban ? vorbereitet?.empfaenger : "";
   return {
     documentId,
-    empfaenger: (vorbereitet?.empfaenger || bevorzugt?.kontoinhaber || beleg.empfaenger || kontakt?.name || "").slice(0, 70),
+    empfaenger: (eingetragen || bevorzugt?.kontoinhaber || beleg.empfaenger || kontakt?.name || "").slice(0, 70),
     contactId: beleg.contactId,
     iban: ziel?.iban ?? "",
     ibanHerkunft: ziel?.herkunft ?? null,
@@ -137,25 +140,28 @@ export async function vorabFormular(documentId: string) {
 export type VorabFormular = Awaited<ReturnType<typeof vorabFormular>>;
 
 export async function vorabSpeichern(actor: string, eingabe: z.output<typeof vorabSchema>): Promise<void> {
-  const { documentId, iban, skonto, zweck, ...rest } = eingabe;
+  const { documentId, empfaenger, iban, skonto, zweck, ...rest } = eingabe;
   const beleg = await zumBezahlen(documentId);
   if (beleg.betrag !== null && rest.betrag > beleg.betrag)
     throw new ZahlungError(`Der Beleg lautet auf ${formatEuro(beleg.betrag)}. Berichtige ihn zuerst, wenn mehr zu zahlen ist.`);
   const kontakt = await kontaktVon(beleg.contactId);
   const [bevorzugt] = kontakt ? aktiveBankverbindungen(kontakt) : [];
-  const bisher = (await zahlungsangabenZu([documentId])).get(documentId);
-  // Die bevorzugte des Kontakts gilt von selbst; jede andere steht am Beleg und wird gegen ihn geprüft (#410)
-  await setzeZahlungsangaben(actor, {
-    documentId,
-    abbuchung: false,
-    iban: bevorzugt && compactIban(bevorzugt.iban) === iban ? "" : iban,
-    skonto: skonto && { ...skonto, base: bisher?.skonto?.base ?? null },
-  });
   await withActor(actor, async (tx) => {
     const d = schema.documents;
-    const [jetzt] = await tx.select({ status: d.status }).from(d).where(eq(d.id, documentId)).for("share");
+    // Wer den Beleg gleichzeitig bucht oder „Wird abgebucht“ setzt, wartet hier
+    const [jetzt] = await tx.select({ status: d.status }).from(d).where(eq(d.id, documentId)).for("update");
     if (jetzt?.status !== "neu") throw new ZahlungError("Der Beleg ist inzwischen gebucht. Lade die Seite neu, dann steht er unter Überweisungen.");
-    await belegzahlungSpeichernIn(tx, actor, { ...rest, documentId, notiz: "", zweck: zweck === remittanceFor(beleg, null) ? "" : zweck });
+    const bisher = (await zahlungsangabenZu([documentId], tx)).get(documentId);
+    if (bisher?.abbuchung) throw new ZahlungError(WIRD_ABGEBUCHT);
+    // Die bevorzugte des Kontakts gilt von selbst; jede andere steht am Beleg und wird gegen ihn geprüft (#410)
+    await setzeZahlungsangabenIn(tx, actor, {
+      documentId,
+      abbuchung: false,
+      iban: bevorzugt && compactIban(bevorzugt.iban) === iban ? "" : iban,
+      skonto: skonto && { ...skonto, base: bisher?.skonto?.base ?? null },
+    });
+    const angaben = { ...rest, documentId, notiz: "", zweck: zweck === remittanceFor(beleg, null) ? "" : zweck };
+    await belegzahlungSpeichernIn(tx, actor, angaben, { empfaenger, iban });
   });
 }
 

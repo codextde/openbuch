@@ -97,6 +97,7 @@ export async function planen(auswahl: Auswahl, now: Date, auftrag?: Auftragsinha
               skonto,
               betrag: zeile.betrag === zeile.beleg.offen ? undefined : zeile.betrag,
               zweck: zeile.zweck,
+              empfaenger: zeile.empfaenger,
               ausfuehrung,
             },
           ]

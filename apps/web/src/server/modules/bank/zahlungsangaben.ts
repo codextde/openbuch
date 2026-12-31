@@ -81,6 +81,11 @@ export async function abgebuchte(ids: readonly string[], q: Db | Tx = db): Promi
 
 /** Speichert die Angaben; eine unveränderte Eingabe schreibt nichts */
 export async function setzeZahlungsangaben(actor: string, input: ZahlungsangabenInput): Promise<void> {
+  await withActor(actor, (tx) => setzeZahlungsangabenIn(tx, actor, input));
+}
+
+/** Wie `setzeZahlungsangaben`, in einer laufenden Transaktion */
+export async function setzeZahlungsangabenIn(tx: Tx, actor: string, input: ZahlungsangabenInput): Promise<void> {
   const { documentId, skonto, ...rest } = zahlungsangabenSchema.parse(input);
   const werte = {
     abbuchung: rest.abbuchung,
@@ -91,23 +96,21 @@ export async function setzeZahlungsangaben(actor: string, input: Zahlungsangaben
     skontoTage: skonto?.days ?? null,
     skontoBasis: skonto?.base ?? null,
   };
-  await withActor(actor, async (tx) => {
-    const d = schema.documents;
-    const [doc] = await tx.select({ gross: d.gross }).from(d).where(eq(d.id, documentId)).for("share");
-    if (!doc) throw new BankError("Beleg nicht gefunden.");
-    const c = schema.documentCancellations;
-    const [storno] = await tx.select({ id: c.id }).from(c).where(eq(c.documentId, documentId));
-    if (storno) throw new BankError("Der Beleg ist storniert.");
-    if (skonto?.base && doc.gross > 0 && skonto.base > doc.gross) throw new BankError("Der Betrag mit Skonto ist höher als der Beleg.");
-    const [bisher] = await tx.select().from(a).where(eq(a.documentId, documentId)).for("update");
-    const gleich = (Object.keys(werte) as (keyof typeof werte)[]).every((k) => (bisher ? bisher[k] === werte[k] : werte[k] === null || !werte[k]));
-    if (gleich) return;
-    const neu = { ...werte, updatedBy: actor, updatedAt: new Date() };
-    await tx
-      .insert(a)
-      .values({ documentId, ...neu })
-      .onConflictDoUpdate({ target: a.documentId, set: neu });
-  });
+  const d = schema.documents;
+  const [doc] = await tx.select({ gross: d.gross }).from(d).where(eq(d.id, documentId)).for("share");
+  if (!doc) throw new BankError("Beleg nicht gefunden.");
+  const c = schema.documentCancellations;
+  const [storno] = await tx.select({ id: c.id }).from(c).where(eq(c.documentId, documentId));
+  if (storno) throw new BankError("Der Beleg ist storniert.");
+  if (skonto?.base && doc.gross > 0 && skonto.base > doc.gross) throw new BankError("Der Betrag mit Skonto ist höher als der Beleg.");
+  const [bisher] = await tx.select().from(a).where(eq(a.documentId, documentId)).for("update");
+  const gleich = (Object.keys(werte) as (keyof typeof werte)[]).every((k) => (bisher ? bisher[k] === werte[k] : werte[k] === null || !werte[k]));
+  if (gleich) return;
+  const neu = { ...werte, updatedBy: actor, updatedAt: new Date() };
+  await tx
+    .insert(a)
+    .values({ documentId, ...neu })
+    .onConflictDoUpdate({ target: a.documentId, set: neu });
 }
 
 /** „Wird abgebucht“ aus dem Feld „Bezahlung“; Skonto und IBAN bleiben */

@@ -37,11 +37,13 @@ Am gebuchten, offenen Beleg steht der Betrag mit **Jetzt überweisen**, nach **B
 
 Eine eilige Rechnung überweist du, bevor sie gebucht ist: am Beleg mit **Jetzt überweisen** oder unter **Überweisungen › Überweisung vorbereiten › Aus Foto oder Datei**. OpenBuch legt die Rechnung ab, liest sie aus und füllt Empfänger, IBAN, Betrag, Verwendungszweck, Fälligkeit und Skonto aus. Prüfe die Angaben, vor allem eine vom Beleg gelesene IBAN.
 
-- Kennt der Kontakt eine andere IBAN, geht nichts hinaus, bis du am Beleg [entschieden hast, welche gilt](belege-iban.md).
-- Ändert sich danach der Betrag am Beleg, fragt die Liste nach, bevor sie überweist. Ist das Geld schon unterwegs, steht am Beleg der Rest oder was zu viel überwiesen ist.
+- Kennt der Kontakt eine andere IBAN, geht nichts hinaus, bis du am Beleg [entschieden hast, welche gilt](belege-iban.md). Hängt am Beleg kein Kontakt, gibt es aber einen gleichen Namens mit einer anderen IBAN, fragt die Liste nach. An der Zeile steht, woher die IBAN stammt: aus dem Kontakt, der E-Rechnung, dem GiroCode, vom Beleg gelesen oder von Hand eingetragen.
+- Überwiesen wird an den Empfänger, den du einträgst, auch wenn am Beleg ein anderer Lieferant steht, etwa bei einer Factoring-Bank.
+- Ändern sich danach Lieferant, IBAN oder Betrag am Beleg, fragt die Liste nach, bevor sie überweist. Ein schon angelegter Auftrag nennt die Änderung und lässt sich nur verwerfen und neu anlegen. Ist das Geld schon unterwegs, steht am Beleg der Rest oder was zu viel überwiesen ist.
+- Steht der Beleg auf **Wird abgebucht**, überweist OpenBuch ihn nicht.
 - Kommt die Abbuchung, bevor der Beleg gebucht ist, steht sie im Bankabgleich auf **Wartet auf Beleg**. Keine [Regel](bank-abgleich.md#eigene-regeln) bucht sie, und von Hand geht es nur mit **Trotzdem anders zuordnen** und einer Rückfrage: Die Ausgabe stünde sonst zweimal in der Buchhaltung.
 - Buchst du den Beleg, gilt die Überweisung als unterwegs. Die Abbuchung mit ihrer Referenz ordnet OpenBuch von selbst zu, wenn der Betrag genau stimmt und der Monat noch nicht gemeldet ist; sonst bestätigst du den Vorschlag im Bankabgleich.
-- Einen überwiesenen Beleg kannst du nicht mehr löschen, eine nur vorbereitete Überweisung geht mit dem Beleg.
+- Einen überwiesenen Beleg kannst du nicht mehr löschen, eine nur vorbereitete Überweisung geht mit dem Beleg. Ablegen, auf privat oder auf bar umstellen geht erst, wenn du die Überweisung als **Nicht ausgeführt** vermerkt hast.
 
 ### Teilbeträge
 

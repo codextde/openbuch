@@ -1,0 +1,68 @@
+import { formatEuro } from "@haben/core";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { testDatabaseUrl } from "../../test-db.ts";
+import { mitKontierung } from "../belege/test-kontierung.ts";
+import { ACTOR, ANNA, type Auftragsumgebung, auftragsumgebung, BERTA } from "./test-auftraege.ts";
+
+/** Ein Auftrag an die Bank über einen Beleg, der noch nicht gebucht ist: was die zweite Person sieht. Alle Daten sind erfunden. */
+describe.skipIf(!testDatabaseUrl)("Auftrag zu einem ungebuchten Beleg (Postgres)", { timeout: 180_000 }, () => {
+  let u: Auftragsumgebung; // let: erst in beforeAll verbunden
+  let documents: typeof import("../belege/index.ts"); // let: wie u
+  let bytes = 60; // let: jede Datei braucht andere Bytes
+
+  beforeAll(async () => {
+    u = await auftragsumgebung();
+    documents = await import("../belege/index.ts");
+  }, 400_000);
+  beforeEach(() => u.zuruecksetzen());
+  afterAll(() => u?.schliessen());
+
+  /** Foto ohne Betrag, 119,00 € von Hand eingetragen und als Auftrag angelegt */
+  async function auftragAusFoto(name: string, iban = ANNA) {
+    const { id } = await documents.uploadDocument(ACTOR, { bytes: new Uint8Array([0xff, 0xd8, 0xff, 0xe0, ++bytes]), filename: `${bytes}.jpg` });
+    const felder = { documentId: id, empfaenger: name, iban, betrag: 11_900, faellig: null, zweck: `Rechnung ${bytes}`, skonto: null };
+    await u.z.vorabSpeichern(ACTOR, u.z.vorabSchema.parse(felder));
+    const [auftrag] = await u.z.auftraegeAnlegen(ACTOR, await u.eingabe([`beleg:${id}`]));
+    return { id, auftrag: auftrag! };
+  }
+  const werte = (betrag: number, supplierName: string) =>
+    mitKontierung({
+      ...{ supplierName, supplierUstId: "", supplierContactId: null, invoiceNumber: `F-${bytes}`, documentDate: "2026-09-10", dueDate: null },
+      ...{ category: "buero", payment: "bank" as const, note: "", currency: "EUR", exchangeRate: null },
+      amounts: [{ taxRate: 0, net: betrag, tax: 0 }],
+    });
+  const anders = async (auftrag: string) => (await u.stand(auftrag)).posten[0]!.anders;
+
+  /** Die Meldung, mit der OpenBuch das Senden verweigert; der Auftrag bleibt vorbereitet */
+  const senden = async (auftrag: string) => {
+    const ergebnis = await u.z.auftragSenden(ACTOR, auftrag);
+    expect(ergebnis).toMatchObject({ art: "fertig", stand: "vorbereitet" });
+    return "meldung" in ergebnis ? ergebnis.meldung : "";
+  };
+
+  it("rät nicht zum Verwerfen, solange am Beleg kein Betrag steht", async () => {
+    const { auftrag } = await auftragAusFoto("Anna Lohse", BERTA);
+    expect(await anders(auftrag)).toBeUndefined();
+    expect(await u.z.auftragSenden(ACTOR, auftrag)).not.toMatchObject({ stand: "vorbereitet" });
+  });
+
+  it("nennt, was sich am Beleg seither geändert hat, und sendet nicht", async () => {
+    const { id, auftrag } = await auftragAusFoto("Druckerei Lohse");
+    await documents.updateDocument(ACTOR, id, werte(4_000, "Druckerei Lohse"));
+    expect(await anders(auftrag)).toBe(`Am Beleg sind nur noch ${formatEuro(4_000)} offen. Verwirf den Auftrag.`);
+    await documents.updateDocument(ACTOR, id, werte(13_000, "Druckerei Lohse"));
+    const mehr = `Beim Vorbereiten sind ${formatEuro(11_900)} eingetragen worden, der Beleg lautet jetzt auf ${formatEuro(13_000)}`;
+    expect(await anders(auftrag)).toBe(`${mehr}. Verwirf den Auftrag und lege ihn neu an.`);
+    expect(await senden(auftrag)).toContain(`${mehr}. Verwirf den Auftrag und lege ihn neu an. Gesendet ist nichts.`);
+    await documents.updateDocument(ACTOR, id, werte(11_900, "Andere GmbH"));
+    expect(await anders(auftrag)).toContain("am Beleg steht jetzt Andere GmbH");
+    expect(await senden(auftrag)).toContain("am Beleg steht jetzt Andere GmbH");
+    await documents.updateDocument(ACTOR, id, werte(11_900, "Druckerei Lohse"));
+    expect(await anders(auftrag)).toBeUndefined();
+    expect(u.ausgefuehrt()).toHaveLength(0);
+    const { setzeZahlungsangaben } = await import("../bank/index.ts");
+    await setzeZahlungsangaben(ACTOR, { documentId: id, abbuchung: false, iban: BERTA });
+    expect(await anders(auftrag)).toContain("jetzt ginge das Geld an Druckerei Lohse, DE34");
+    expect(await senden(auftrag)).toContain("Bankverbindung hat sich gerade geändert");
+  });
+});

@@ -36,5 +36,5 @@ export async function zahlungszielPruefen({
   if (!isValidIban(kompakt)) return { sperre: null, hinweise: [] };
   const grund = (await gesperrteIbans([kompakt])).get(kompakt);
   const hinweise = await zielhinweise([{ key: "", art: "frei", empfaenger, iban: kompakt, contactId }]);
-  return { sperre: grund === undefined ? null : sperrText(grund), hinweise: hinweise.get("") ?? [] };
+  return { sperre: grund === undefined ? null : sperrText(grund), hinweise: (hinweise.get("") ?? []).map((h) => h.text) };
 }

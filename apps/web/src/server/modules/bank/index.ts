@@ -184,6 +184,7 @@ export {
   type TransferCandidate,
   ueberweisung,
 } from "./sepa-transfers.ts";
+export type { IbanAmBeleg } from "./document-payees.ts";
 export { belegGesamt, remittanceFor, vorabBetrag, vorabEmpfaenger } from "./openbuch/vorab.ts";
 export { vorabZahlungZuordnen } from "./auto-ueberweisungen.ts";
 export { andersZuordnen, andersZuordnenSchema, type WartetAufBeleg } from "./openbuch/wartet-auf-beleg.ts";
@@ -343,7 +344,14 @@ export {
 export { buchePostenBarIn, postenBarSchema } from "./posten-bar.ts";
 export { belegUeber, belegUeberSchema, type Direktauszahlung, direktauszahlungen } from "./posten-beleg.ts";
 export { kautionenAusRechnungen, kautionUebernehmen } from "./posten-rechnung.ts";
-export { setzeAbbuchung, setzeZahlungsangaben, uebernimmAbbuchung, zahlungsangabenSchema, zahlungsangabenZu } from "./zahlungsangaben.ts";
+export {
+  setzeAbbuchung,
+  setzeZahlungsangaben,
+  setzeZahlungsangabenIn,
+  uebernimmAbbuchung,
+  zahlungsangabenSchema,
+  zahlungsangabenZu,
+} from "./zahlungsangaben.ts";
 export { abbuchungstage, type SpaetereZahlung, zahlungshinweise, type Zahlungshinweise, type Zahlungsweg, zahlungswegAmBeleg } from "./zahlungsweg.ts";
 export { transferCandidates } from "./ueberweisbar.ts";
 export { eroeffneKasse, eroeffnungSchema, kasseEroeffenbar, offenesTrinkgeld, trinkgeldSchema, zahleTrinkgeldAus } from "./kasse-arten.ts";

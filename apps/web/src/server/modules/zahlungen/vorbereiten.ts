@@ -118,16 +118,24 @@ export async function belegzahlungSpeichern(actor: string, eingabe: z.output<typ
   await withActor(actor, (tx) => belegzahlungSpeichernIn(tx, actor, eingabe));
 }
 
-/** `empfaenger`: nur zu einem noch nicht gebuchten Beleg (vorab.ts) */
+/** `ziel`: Empfänger und IBAN, wie sie die Person zu einem noch nicht gebuchten Beleg eintrug (vorab.ts) */
 export async function belegzahlungSpeichernIn(
   tx: Tx,
   actor: string,
-  { documentId, betrag, zweck, faellig, notiz, empfaenger }: z.output<typeof belegzahlungSchema> & { empfaenger?: string },
+  { documentId, betrag, zweck, faellig, notiz }: z.output<typeof belegzahlungSchema>,
+  ziel?: { empfaenger: string; iban: string },
 ): Promise<void> {
   const d = schema.documents;
-  const [beleg] = await tx.select({ betrag: belegGesamt }).from(d).where(eq(d.id, documentId));
+  const [beleg] = await tx.select({ betrag: belegGesamt, lieferant: d.supplierName }).from(d).where(eq(d.id, documentId));
   if (!beleg) throw new ZahlungError("Beleg nicht gefunden.");
-  const werte = { betrag, zweck, faellig, notiz, belegBetrag: beleg.betrag && beleg.betrag > 0 ? beleg.betrag : null, ...(empfaenger && { empfaenger }) };
+  const werte = {
+    betrag,
+    zweck,
+    faellig,
+    notiz,
+    belegBetrag: beleg.betrag && beleg.betrag > 0 ? beleg.betrag : null,
+    ...(ziel && { ...ziel, belegEmpfaenger: beleg.lieferant.trim() }),
+  };
   await tx
     .insert(ueberweisungen)
     .values({ art: "beleg", documentId, ...werte, createdBy: actor })

@@ -26,6 +26,8 @@ export const ueberweisungen = pgTable("openbuch_ueberweisungen", {
   documentId: uuid("document_id"),
   /** Worauf der Beleg beim Vorbereiten lautete; null ohne Betrag am Beleg */
   belegBetrag: cents("beleg_betrag"),
+  /** Lieferant am Beleg beim Vorbereiten, leer ohne; null bei älteren Zeilen und gebuchten Belegen */
+  belegEmpfaenger: text("beleg_empfaenger"),
   vonKontoId: uuid("von_konto_id"),
   nachKontoId: uuid("nach_konto_id"),
   /** Gehört zum Lohn: sieht nur, wer das Recht „Lohn“ hat */

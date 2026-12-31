@@ -7,9 +7,10 @@ import { ueberweisungen, ueberweisungPosten, ueberweisungVermerke } from "../../
 import { type AuftragStand, type Dauerauftragsangaben, zahlungsauftraege as a, zahlungsauftragSchritte as s } from "../../db/openbuch/zahlungsauftraege.ts";
 import { sichtDerAnfrage } from "../../rechte/sicht.ts";
 import { today } from "../../today.ts";
-import { openAmount } from "../bank/index.ts";
 import { ueberweisungPosten as postenMitStand } from "./posten.ts";
 import { erstattungUebernehmen } from "./reiseerstattung.ts";
+import { belegeJetzt, seitVorbereitung, type Vorbereitung } from "./seit-vorbereitung.ts";
+import { topfUebernehmen } from "./topf.ts";
 import { ZahlungError } from "./zahlung-error.ts";
 
 /*
@@ -63,7 +64,9 @@ async function wiederOeffnen(tx: Tx, actor: string, transferId: string): Promise
   const vorher = await tx.select().from(ueberweisungen).where(inArray(ueberweisungen.id, ids));
   for (const { id, status: __, createdAt: ___, updatedAt: ____, ...werte } of vorher) {
     const [neu] = await tx.insert(ueberweisungen).values(werte).onConflictDoNothing().returning({ id: ueberweisungen.id });
-    if (neu) await erstattungUebernehmen(tx, id, neu.id);
+    if (!neu) continue;
+    await erstattungUebernehmen(tx, id, neu.id);
+    await topfUebernehmen(tx, id, neu.id);
   }
 }
 
@@ -166,7 +169,7 @@ export interface AuftragPosten {
   betrag: Cents;
   zweck: string;
   hinweise: string[];
-  /** Am Beleg ist inzwischen weniger offen, als diese Überweisung zahlt */
+  /** Am Beleg ist inzwischen weniger offen, als diese Überweisung zahlt, oder Lieferant, IBAN oder Betrag sind andere */
   anders?: string;
   /** Ausgeführt, aber das Geld kam zurück */
   zurueck?: boolean;
@@ -209,13 +212,13 @@ export interface AuftragZeile {
   klaerbarAb: string | null;
 }
 
-type Belegposten = AuftragPosten & { documentId: string | null };
+type Belegposten = AuftragPosten & { documentId: string | null; vorbereitung?: Vorbereitung | null };
 
 async function auftragsposten(transferIds: readonly string[]): Promise<Map<string, Belegposten[]>> {
   if (transferIds.length === 0) return new Map();
   const p = ueberweisungPosten;
   const rows = await db
-    .select({ posten: p, von: schema.user.name })
+    .select({ posten: p, von: schema.user.name, vorbereitung: ueberweisungen })
     .from(p)
     .innerJoin(a, eq(a.transferId, p.transferId))
     .leftJoin(ueberweisungen, eq(ueberweisungen.id, p.ueberweisungId))
@@ -225,9 +228,20 @@ async function auftragsposten(transferIds: readonly string[]): Promise<Map<strin
   const mitStand = await postenMitStand(inArray(sql`u.transfer_id`, [...transferIds]), { limit: rows.length });
   const zurueck = new Set(mitStand.filter((x) => x.stand === "zurueck").map((x) => x.endToEndId));
   const zu = new Map<string, Belegposten[]>();
-  for (const { posten, von } of rows) {
+  for (const { posten, von, vorbereitung } of rows) {
     const { transferId, endToEndId, empfaenger, iban, betrag, zweck, hinweise, documentId } = posten;
-    const zeile = { endToEndId, empfaenger, iban, betrag, zweck, hinweise, documentId, zurueck: zurueck.has(endToEndId), ...(von && { vorbereitetVon: von }) };
+    const zeile = {
+      endToEndId,
+      empfaenger,
+      iban,
+      betrag,
+      zweck,
+      hinweise,
+      documentId,
+      vorbereitung,
+      zurueck: zurueck.has(endToEndId),
+      ...(von && { vorbereitetVon: von }),
+    };
     zu.set(transferId, [...(zu.get(transferId) ?? []), zeile]);
   }
   return zu;
@@ -244,14 +258,22 @@ function dauerauftragsposten({ dauerauftrag: d, summe }: Zahlungsauftrag): Beleg
  */
 export const klaerbarAb = (ausfuehrung: string): string => addDays(targetTagAb(addDays(targetTagAb(ausfuehrung), 1)), 1);
 
-/** Zu einem Auftrag, der noch nicht ausgeführt sein kann: Reicht, was am Beleg offen ist, dafür noch? */
-async function andersBezahlt({ stand, ausfuehrung }: Pick<AuftragZeile, "stand" | "ausfuehrung">, heute: string, p: Belegposten): Promise<string | null> {
-  const kommtNoch = stand === "vorbereitet" || (["angenommen", "unklar"].includes(stand) && ausfuehrung > heute);
-  if (!p.documentId || !kommtNoch) return null;
-  const offen = await openAmount(p.documentId);
-  if (offen >= p.betrag) return null;
-  const rat = stand === "vorbereitet" ? "Verwirf den Auftrag." : "Lösche die Überweisung im Online-Banking, sonst zahlst du doppelt.";
-  return `Am Beleg sind nur noch ${formatEuro(Math.max(offen, 0))} offen. ${rat}`;
+type Beleg = Awaited<ReturnType<typeof belegeJetzt>>[number];
+
+const kommtNoch = ({ stand, ausfuehrung }: Pick<AuftragZeile, "stand" | "ausfuehrung">, heute: string) =>
+  stand === "vorbereitet" || (["angenommen", "unklar"].includes(stand) && ausfuehrung > heute);
+
+/** Zu einem Auftrag, der noch nicht ausgeführt sein kann: Reicht, was am Beleg offen ist, dafür noch, und ist es noch derselbe Beleg? */
+function andersAmBeleg(stand: AuftragStand, p: Belegposten, beleg: Beleg | undefined): string | null {
+  const offen = beleg?.open ?? 0;
+  if (offen < p.betrag) {
+    const rat = stand === "vorbereitet" ? "Verwirf den Auftrag." : "Lösche die Überweisung im Online-Banking, sonst zahlst du doppelt.";
+    return `Am Beleg sind nur noch ${formatEuro(Math.max(offen, 0))} offen. ${rat}`;
+  }
+  if (stand !== "vorbereitet" || !beleg || !p.vorbereitung) return null;
+  // Was beim Anlegen schon anders war, hat die Person bestätigt
+  const neu = seitVorbereitung(p.vorbereitung, beleg).filter((text) => !p.hinweise.includes(text));
+  return neu.length > 0 ? `${neu.join(". ")}. Verwirf den Auftrag und lege ihn neu an.` : null;
 }
 
 /** Die letzten Aufträge mit ihrem Stand, neueste zuerst; `ids`: nur diese */
@@ -314,15 +336,13 @@ export async function auftragszeilen({ ids, limit = 100 }: { ids?: string[]; lim
       klaerbarAb: schritt.stand === "unklar" ? klaerbarAb(ausfuehrung) : null,
     };
   });
-  return Promise.all(
-    zeilen.map(async (z) => ({
-      ...z,
-      posten: await Promise.all(
-        z.posten.map(async ({ documentId, ...p }) => {
-          const anders = await andersBezahlt(z, heute, { ...p, documentId });
-          return { ...p, ...(anders && { anders }) };
-        }),
-      ),
-    })),
-  );
+  const belegIds = zeilen.filter((z) => kommtNoch(z, heute)).flatMap((z) => z.posten.flatMap((p) => p.documentId ?? []));
+  const belege = new Map((belegIds.length > 0 ? await belegeJetzt(belegIds) : []).map((b) => [b.documentId, b]));
+  return zeilen.map((z) => ({
+    ...z,
+    posten: z.posten.map(({ documentId, vorbereitung, ...p }) => {
+      const anders = documentId && kommtNoch(z, heute) ? andersAmBeleg(z.stand, { ...p, documentId, vorbereitung }, belege.get(documentId)) : null;
+      return { ...p, ...(anders && { anders }) };
+    }),
+  }));
 }

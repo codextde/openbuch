@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { schema, type Tx } from "../../../db/index.ts";
 import { ueberweisungen } from "../../../db/openbuch/zahlungen.ts";
 import { DocumentError } from "../document-error.ts";
@@ -16,6 +16,16 @@ async function schonErzeugt(tx: Tx, ids: readonly string[]): Promise<boolean> {
     .where(inArray(i.documentId, [...ids]))
     .limit(1);
   return zeile !== undefined;
+}
+
+const NICHT_AUSGEFUEHRT = "Hat die Bank sie nicht ausgeführt, vermerke das zuerst unter „Überweisungen › Erzeugt“.";
+
+/** Ablegen, privat oder bar: Was dann mit der Überweisung ist, weiß niemand mehr; nach „Nicht ausgeführt“ geht es */
+export async function pruefeNichtUeberwiesen(tx: Tx, id: string, statt: string, felder?: string[]): Promise<void> {
+  const [bezahlt] = await tx.execute(sql`
+    select 1 from sepa_transfer_items i where i.document_id = ${id} and not coalesce((
+      select v.nicht_ausgefuehrt from openbuch_ueberweisung_vermerke v where v.end_to_end_id = i.end_to_end_id order by v.created_at desc limit 1), false) limit 1`);
+  if (bezahlt) throw new DocumentError(`Zu diesem Beleg gibt es schon eine Überweisung. ${statt} ${NICHT_AUSGEFUEHRT}`, felder && { felder });
 }
 
 export async function vorbereitungLoeschen(tx: Tx, id: string): Promise<void> {

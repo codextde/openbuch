@@ -142,4 +142,30 @@ describe.skipIf(!testDatabaseUrl)("Belege vor dem Buchen überweisen (Postgres)"
     await ueberweisen(bezahlt);
     await expect(u.m.ablegen.deleteDocument(actor, bezahlt)).rejects.toThrow("gibt es schon eine Überweisung");
   });
+
+  it("„Wird abgebucht“ bleibt stehen, wenn jemand das Formular noch offen hatte", async () => {
+    const id = await offenerBeleg();
+    await u.m.zahlungen.vorabFormular(id);
+    await u.m.bank.setzeZahlungsangaben(actor, { documentId: id, abbuchung: true, abbuchungAm: "2026-09-24", mandat: "M-1" });
+    await expect(vorab(id)).rejects.toThrow("bucht der Lieferant ab");
+    await expect(u.m.zahlungen.vorabFormular(id)).rejects.toThrow("bucht der Lieferant ab");
+    expect(await u.sql`select abbuchung, abbuchung_am::text as am, mandat, iban from openbuch_beleg_zahlungsangaben`).toEqual([
+      { abbuchung: true, am: "2026-09-24", mandat: "M-1", iban: "" },
+    ]);
+    expect(await u.sql`select id from openbuch_ueberweisungen`).toHaveLength(0);
+  });
+
+  it("ein überwiesener Beleg lässt sich nicht ablegen und nicht auf „privat“ stellen, bis die Bank nicht ausgeführt hat", async () => {
+    const id = await offenerBeleg();
+    await vorab(id);
+    await ueberweisen(id);
+    await expect(u.m.ablegen.ablegenDocument(actor, id)).rejects.toThrow("gibt es schon eine Überweisung");
+    for (const payment of ["privat", "kasse"] as const)
+      await expect(u.m.documents.updateDocument(actor, id, werte(11_900, { payment }))).rejects.toThrow("gibt es schon eine Überweisung");
+    await u.m.documents.updateDocument(actor, id, werte(11_900, { note: "geprüft" }));
+    const [posten] = await u.sql<{ referenz: string }[]>`select end_to_end_id as referenz from sepa_transfer_items`;
+    await u.m.zahlungen.ausfuehrungVermerken(actor, { endToEndId: posten!.referenz, vermerk: "nicht_ausgefuehrt" });
+    await u.m.documents.updateDocument(actor, id, werte(11_900, { payment: "privat" }));
+    await u.m.ablegen.ablegenDocument(actor, id);
+  });
 });

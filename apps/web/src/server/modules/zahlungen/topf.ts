@@ -1,6 +1,8 @@
 import { UEBERWEISUNGSZWECK_MAX } from "@haben/core";
+import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
+import type { Tx } from "../../db/index.ts";
 import { topfUeberweisungen } from "../../db/openbuch/toepfe.ts";
 import { sperreTopf } from "../liquiditaet/index.ts";
 import { umbuchungVorbereitenIn } from "./vorbereiten.ts";
@@ -26,4 +28,11 @@ export async function topfUeberweisungVorbereiten(actor: string, { topfId, vonKo
     await tx.insert(topfUeberweisungen).values({ ueberweisungId: id, topfId });
     return id;
   });
+}
+
+/** Eine wieder geöffnete Überweisung gehört zum selben Topf wie die beendete: Sonst böte er eine zweite an und leerte sich nie */
+export async function topfUebernehmen(tx: Tx, von: string, nach: string): Promise<void> {
+  const t = topfUeberweisungen;
+  const [alt] = await tx.select({ topfId: t.topfId }).from(t).where(eq(t.ueberweisungId, von));
+  if (alt) await tx.insert(t).values({ ueberweisungId: nach, topfId: alt.topfId });
 }

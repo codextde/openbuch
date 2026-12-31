@@ -1,4 +1,5 @@
 import type { Cents, SkontoTerm } from "@haben/core";
+import type { IbanAmBeleg } from "../bank/index.ts";
 import type { UeberweisungArt } from "../../db/openbuch/zahlungen.ts";
 
 /** Eine Zeile unter „Vorbereitet“: was zu überweisen ist, gleich woher sie kommt */
@@ -56,7 +57,7 @@ export interface Belegangaben {
   problemImKontakt: boolean;
   /** Nichts mehr zu überweisen, obwohl der Beleg offen ist: Das klärt der Bankabgleich */
   problemImBankabgleich: boolean;
-  ibanSource: "kontakt" | "e-rechnung" | null;
+  ibanSource: "kontakt" | IbanAmBeleg | null;
   /** Eine andere als die bevorzugte Bankverbindung des Kontakts */
   weitere: boolean;
   letzte: { erzeugtAm: Date; betrag: Cents } | null;
@@ -74,7 +75,9 @@ export interface Auftragsposition {
   /** Samt abgezogenem Skonto */
   betrag: Cents;
   zweck: string;
+  empfaenger: string;
   documentId: string | null;
+  ueberweisungId: string | null;
   payslipId: string | null;
   steuer: string | null;
   /** Was beim Anlegen dabeistand; Rückfragen darunter hat die Person bestätigt */

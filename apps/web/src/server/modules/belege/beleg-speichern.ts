@@ -20,6 +20,7 @@ import { resolveRate } from "./kurs.ts";
 import { ohneVerworfeneSaetze } from "./laut-beleg.ts";
 import { type Belegposition, belegKategorie, loadPositionen, type NeuePosition, schreibePositionen } from "./positionen.ts";
 import { KEINE_ANLAGE, mitVorhandenenAnlagen } from "./vorhandene-anlagen.ts";
+import { pruefeNichtUeberwiesen } from "./openbuch/ueberwiesen.ts";
 
 const BELEG_GEAENDERT = "Der Beleg wurde zwischenzeitlich geändert. Lade die Seite neu und prüfe ihn, bevor du buchst.";
 
@@ -48,6 +49,8 @@ export interface BelegSpeichernOptionen {
 export async function updateDocumentIn(tx: Tx, id: string, input: DocumentInput, optionen: BelegSpeichernOptionen = {}): Promise<string> {
   const previous = await lockOpen(tx, id);
   const parsed = documentInputSchema.parse(input);
+  if (previous.payment === "bank" && parsed.payment !== "bank")
+    await pruefeNichtUeberwiesen(tx, id, "Die Bezahlung bleibt „Über das Geschäftskonto“.", ["payment"]);
   // Nur eine neue Zuordnung wird geprüft: ein Kontakt, der inzwischen kein Lieferant mehr ist, bleibt am Beleg
   if (parsed.supplierContactId && parsed.supplierContactId !== previous.supplierContactId) {
     const problem = await contactRoleProblem(tx, parsed.supplierContactId, "lieferant", "Lieferant nicht gefunden.");

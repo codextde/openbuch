@@ -6,7 +6,7 @@ import { schema, type Tx } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
 import { DocumentError } from "./document-error.ts";
 import { dateienDesBelegs } from "./openbuch/weitere-dateien.ts";
-import { vorbereitungLoeschen } from "./openbuch/ueberwiesen.ts";
+import { pruefeNichtUeberwiesen, vorbereitungLoeschen } from "./openbuch/ueberwiesen.ts";
 import type { Document } from "./documents.ts";
 import { lockOpen } from "./beleg-speichern.ts";
 import { rechnungZurDatei } from "./rechnung-zur-datei.ts";
@@ -48,6 +48,7 @@ export async function ablegenDocument(actor: string, id: string, grund?: string 
   await withAblegen(actor, id, async (tx, doc) => {
     if (doc.abgelegtAm) throw new DocumentError("Der Beleg ist schon abgelegt.");
     if (await inVorlageLautKi(id, tx)) throw new DocumentError("Der Beleg ist in eine Vorlage übernommen und wird über den Dauerbeleg gebucht.");
+    await pruefeNichtUeberwiesen(tx, id, "Buche ihn, statt ihn abzulegen.");
     const freitext = grund?.trim().slice(0, 200);
     await tx
       .update(schema.documents)
