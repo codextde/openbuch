@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { browserspeicher } from "../speicher.ts";
 import { amEnde, type Balkenbild, FLICKER_VORGABE, type Flickermass, flickermassAus, flickertakte, verstellt } from "./flicker-takte.ts";
 
 const SCHLUESSEL = "openbuch-flickergrafik";
@@ -30,21 +31,13 @@ function useFlickermass(): [Flickermass, (mass: Flickermass) => void] {
   const [mass, setMass] = useState(FLICKER_VORGABE);
   // Erst nach dem Laden: Der Server kennt die Wahl nicht
   useEffect(() => {
-    try {
-      setMass(flickermassAus(localStorage.getItem(SCHLUESSEL)));
-    } catch {
-      // Speicher gesperrt: Die Wahl gilt nur für diese Freigabe
-    }
+    setMass(flickermassAus(browserspeicher.lies(SCHLUESSEL)));
   }, []);
   return [
     mass,
     (neu) => {
       setMass(neu);
-      try {
-        localStorage.setItem(SCHLUESSEL, JSON.stringify(neu));
-      } catch {
-        // wie oben
-      }
+      browserspeicher.merke(SCHLUESSEL, JSON.stringify(neu));
     },
   ];
 }
