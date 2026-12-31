@@ -10,6 +10,8 @@ import { entwuerfeNeuRechnen } from "./payroll.ts";
 import { pfaendungenDerPerson } from "./pfaendungen.ts";
 import { ibanSchema } from "./vertrag-schema.ts";
 
+export type { PfaendungStand } from "./pfaendungen.ts";
+
 /* Pfändungen eintragen, ändern und löschen (pfaendungen.ts); festgeschriebene Monate behalten, was sie einbehalten haben */
 
 const cents = inCents(z.number().int().min(0).max(100_000_000_00)).nullable().default(null);
