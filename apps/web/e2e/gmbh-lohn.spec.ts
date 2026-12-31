@@ -391,7 +391,7 @@ test("Lohnsteuerbescheinigung: Austritt im Vormonat, Werte, Entwurf und Ausdruck
   await warteAufSeite(page);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Lohnsteuerbescheinigungen ${lohnJahr}`);
   await expect(page.getByText(/Lohnsteuerbescheinigung \(Neu \/ Korrektur\) ab 2026/)).toBeVisible();
-  const karte = page.getByRole("region", { name: "Max Kurzzeit" });
+  const karte = page.getByRole("region", { name: "Max Kurzzeit", exact: true });
   await expect(karte).toContainText("bereit zur Übermittlung");
   await expect(karte.getByRole("row", { name: /^1\. Bescheinigungszeitraum/ })).toContainText(`01.${vmm}.${lohnJahr} – ${vmLetzter}.${vmm}.${lohnJahr}`);
   await expect(karte.getByRole("row", { name: /^3\. Bruttoarbeitslohn/ })).toContainText("6.000,00");
