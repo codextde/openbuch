@@ -213,6 +213,22 @@ const steuernummerhinweise = (xml: string): ElstamHinweis[] =>
     typ: "INFORMATION",
   }));
 
+/**
+ * ELSTER liefert die Listen je Zertifikat, nicht je Firma: `stnrAG` sagt, wessen Beschäftigte ein Block nennt. Behält nur die
+ * Blöcke der genannten Steuernummern, in deren Folge; alles andere verschwindet, bevor es jemand liest, speichert oder
+ * protokolliert. Ohne einen eigenen Block bleiben Art und Nummer der Liste.
+ */
+export function eigeneBloecke(xml: string, steuernummern: readonly string[]): { xml: string; fremd: "nichts" | "teils" | "alles" } {
+  const liste = elemente(xml, "Aenderungsliste")[0];
+  if (!liste) return { xml: "", fremd: "nichts" };
+  const bloecke = elemente(liste.inhalt, "Arbeitgeber").map((b) => ({ ...b, stelle: steuernummern.indexOf(attr(b.kopf, "stnrAG") ?? "") }));
+  const eigene = bloecke.filter((b) => b.stelle >= 0).sort((a, b) => a.stelle - b.stelle);
+  const fremd = eigene.length === 0 && liste.inhalt.trim() !== "" ? "alles" : eigene.length < bloecke.length ? "teils" : "nichts";
+  // Die Nummer des Absenders gehört zum Zertifikat, das Ticket zu dessen Meldung
+  const kopf = liste.kopf.replace(fremd === "alles" ? /\s(stnrDUe|transferTicket)="[^"]*"/g : /\sstnrDUe="[^"]*"/g, "");
+  return { xml: `<Aenderungsliste${kopf}>${eigene.map((b) => `<Arbeitgeber${b.kopf}>${b.inhalt}</Arbeitgeber>`).join("")}</Aenderungsliste>`, fremd };
+}
+
 /** Liest eine Änderungsliste (Bestätigungs-, Monats- oder Bruttoliste) */
 export function parseAenderungsliste(xml: string): ElstamListe {
   const liste = elemente(xml, "Aenderungsliste")[0];

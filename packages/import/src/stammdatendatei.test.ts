@@ -1,5 +1,5 @@
 import { zipSync } from "fflate";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { leseStammdatendatei } from "./stammdatendatei.ts";
 import { stammdatendateiXml } from "./stammdatendatei-testdatei.ts";
 
@@ -72,5 +72,42 @@ describe("Stammdatendatei der Sozialversicherung (§ 98a SGB IV, Spezifikation 3
     expect(() => leseStammdatendatei(bytes(XML.replace("<Stammdatendatei", '<!DOCTYPE x [<!ENTITY a "b">]><Stammdatendatei')))).toThrow(
       "keine Stammdatendatei",
     );
+  });
+
+  describe("Grenzen für hochgeladene Dateien; die amtliche hat 2,6 MB, 97.000 Tags, höchstens 83 Sätze je Kasse und 256 Zeichen je Zeile", () => {
+    const kasse = (inhalt: string) => XML.replace("<Abrechnungsdaten>", `<Abrechnungsdaten>${inhalt}`);
+    const zip = (xml: string) => zipSync({ "a.xml": bytes(xml) });
+    const kibs = (zahl: number) => "<Kibs><Beitragssatz>1</Beitragssatz><Ag_Gueltig_Ab>2026-01-01</Ag_Gueltig_Ab></Kibs>".repeat(zahl);
+
+    it("nimmt höchstens 10 MB, gepackt und ungepackt", () => {
+      const gross = kasse(`<!--${"x\n".repeat(5.3 * 1024 * 1024)}-->`);
+      for (const datei of [bytes(gross), zip(gross)]) expect(() => leseStammdatendatei(datei)).toThrow("zu groß");
+    });
+
+    it("nimmt höchstens 500.000 Tags und liest sie nicht erst", () => {
+      const beginn = performance.now();
+      expect(() => leseStammdatendatei(zip(kasse("<Ume/>".repeat(500_000))))).toThrow("zu viele Einträge");
+      expect(performance.now() - beginn).toBeLessThan(2000);
+    });
+
+    it("nimmt je Kasse höchstens 500 Sätze, auch als Umlagen in einem Zeitraum", () => {
+      expect(() => leseStammdatendatei(bytes(kasse(kibs(501))))).toThrow("zu viele Sätze");
+      const umlagen = '<Umlage id="U1_1"><Erstattungssatz>70</Erstattungssatz><Umlagesatz>1</Umlagesatz></Umlage>'.repeat(501);
+      expect(() => leseStammdatendatei(bytes(kasse(`<Ume gueltig_ab="2026-01-01">${umlagen}</Ume>`)))).toThrow("zu viele Sätze");
+      expect(leseStammdatendatei(bytes(kasse(kibs(480)))).kassen).toHaveLength(2);
+    });
+
+    it("nimmt höchstens 10.000 Zeichen am Stück", () => {
+      expect(() => leseStammdatendatei(bytes(XML.replace("Alte BKK", "x".repeat(10_001))))).toThrow("zu lange Angabe");
+      expect(() => leseStammdatendatei(bytes(XML.replace('kassenart="15"', `kassenart="15" x="${"x".repeat(10_001)}"`)))).toThrow("zu lange Angabe");
+    });
+
+    it("bricht nach 10 Sekunden ab und packt nur die erste XML-Datei aus", () => {
+      const uhr = vi.spyOn(performance, "now").mockReturnValueOnce(0).mockReturnValue(10_001);
+      expect(() => leseStammdatendatei(bytes(XML))).toThrow("dauert zu lange");
+      uhr.mockRestore();
+      const zwei = { "a.xml": bytes(XML), "b.xml": bytes(" ".repeat(11 * 1024 * 1024)) };
+      expect(leseStammdatendatei(zipSync(zwei)).kassen).toHaveLength(2);
+    });
   });
 });

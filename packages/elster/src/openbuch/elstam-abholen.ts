@@ -1,4 +1,4 @@
-import { type ElstamListe, parseAenderungsliste } from "../elstam.ts";
+import { eigeneBloecke, type ElstamHinweis, type ElstamListe, parseAenderungsliste } from "../elstam.ts";
 import { buildPostfachAnfrageXml, ELSTAM_LISTE, type PostfachXmlInput } from "../postfach.ts";
 
 /*
@@ -18,6 +18,29 @@ export function elstamListeText(inhalt: Uint8Array): string {
 export function listenmonat(liste: Pick<ElstamListe, "laufendeNummer">): { monat: string; teil: number } | null {
   const m = /^(20\d{2})(0[1-9]|1[0-2])(\d{3})$/.exec(liste.laufendeNummer);
   return m ? { monat: `${m[1]}-${m[2]}`, teil: Number(m[3]) } : null;
+}
+
+/** Steht an einer Liste, die auch oder nur einen anderen Arbeitgeber nennt */
+export const ANDERE_STEUERNUMMER: ElstamHinweis = {
+  code: "andere-steuernummer",
+  text: "Die Liste enthält Angaben zu einer anderen Steuernummer. OpenBuch hat sie verworfen.",
+  typ: "INFORMATION",
+};
+
+/** Eine abgeholte Liste, schon ohne die Angaben zu anderen Arbeitgebern */
+export interface EigeneListe {
+  /** Nur der eigene Teil; leer, wenn es keinen gibt oder sich nicht sagen lässt, wem die Liste gehört */
+  xml: string;
+  liste: ElstamListe | null;
+  /** Warum sie sich nicht lesen ließ */
+  fehler: string | null;
+}
+
+export function eigeneListe(xml: string, steuernummern: readonly string[]): EigeneListe {
+  const eigen = eigeneBloecke(xml, steuernummern);
+  const { liste, fehler } = elstamListeLesen(eigen.xml);
+  if (!liste || eigen.fremd === "nichts") return { xml: eigen.xml, liste, fehler };
+  return { xml: eigen.fremd === "alles" ? "" : eigen.xml, liste: { ...liste, hinweise: [...liste.hinweise, ANDERE_STEUERNUMMER] }, fehler };
 }
 
 /** Liest eine abgeholte Liste; mit Meldung statt Liste, wenn sie sich nicht lesen lässt: Sie ist trotzdem abgeholt und zu bestätigen */

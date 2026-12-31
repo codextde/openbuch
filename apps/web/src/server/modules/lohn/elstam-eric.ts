@@ -1,5 +1,14 @@
 import { kalenderjahr, kalenderjahrZeitraum } from "@haben/core";
-import { buildElstamAnfrageXml, buildElstamXml, elstamListeLesen, elstamListeText, type ElsterClient, type ElsterResult } from "@haben/elster";
+import {
+  buildElstamAnfrageXml,
+  buildElstamXml,
+  eigeneListe,
+  type EigeneListe,
+  elstamListeText,
+  type ElsterClient,
+  type ElsterResult,
+  listenmonat,
+} from "@haben/elster";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
@@ -18,7 +27,7 @@ import {
   zugang,
 } from "../elster/index.ts";
 import { elstamKopf, meldungAngaben, pruefeMeldung, vorgaengeVon } from "./elstam.ts";
-import { speichereListe, ueberfaellig, wartende } from "./elstam-listen.ts";
+import { eigeneSteuernummern, speichereListe, ueberfaellig, wartende } from "./elstam-listen.ts";
 import { getEmployee, LohnError } from "./employees.ts";
 
 /*
@@ -116,8 +125,34 @@ export interface ElstamAbholung {
   message: string;
 }
 
+type Abgeholt = EigeneListe & { id: string };
+
+/** Speichert jede Liste für sich: Eine, die nicht geht, hält die Bestätigung der anderen nicht auf */
+async function speichereListen(actor: string, listen: readonly Abgeholt[], test: boolean, heute: string) {
+  // Bestätigungen zuerst, dann die Monate: Auf die vermerkte Anmeldung baut eine Monatsliste auf
+  const nummer = ({ liste }: Abgeholt) => (liste && listenmonat(liste) ? liste.laufendeNummer : "");
+  return withActor(actor, async (tx) => {
+    const ergebnisse: ("neu" | "bekannt" | "fehler")[] = [];
+    for (const l of listen.toSorted((a, b) => nummer(a).localeCompare(nummer(b)))) {
+      const speichern = tx.transaction((teil) => speichereListe(teil, l.id, l, test, heute));
+      ergebnisse.push(
+        await speichern.then(
+          (neu) => (neu ? "neu" : "bekannt"),
+          (error: { cause?: { code?: string } }) => {
+            // Ohne die Meldung: Sie nennt die Werte der Liste
+            console.error("ELStAM: Eine Liste ließ sich nicht speichern", { bereitstellung: l.id, code: error.cause?.code ?? "unbekannt" });
+            return "fehler";
+          },
+        ),
+      );
+    }
+    const zahl = (art: (typeof ergebnisse)[number]) => ergebnisse.filter((e) => e === art).length;
+    return { neu: zahl("neu"), verfehlt: zahl("fehler") };
+  });
+}
+
 /**
- * Holt die Listen, speichert sie und bestätigt danach die Abholung: ohne Bestätigung binnen 24 Stunden droht die Sperre der
+ * Holt die Listen, speichert davon den Teil der eigenen Firma und bestätigt danach die Abholung: ohne Bestätigung binnen 24 Stunden droht die Sperre der
  * Hersteller-ID (ERiC-Entwicklerhandbuch 45.2.6.0, Kap. 9.2). Bestätigt wird auch, was eine frühere Abholung nur gespeichert hat.
  */
 export async function elstamAbholen(
@@ -127,27 +162,23 @@ export async function elstamAbholen(
 ): Promise<ElstamAbholung> {
   const { test, herstellerId } = zugang(client, v.kind, v.herstellerId, ABRUF);
   const unterschrift = await signatur({ pin: v.pin });
-  const kopf = { datenlieferant: (await elstamKopf()).datenlieferant, herstellerId, produktVersion: PRODUKT_VERSION, test };
+  const { datenlieferant, steuernummer13 } = await elstamKopf();
+  const kopf = { datenlieferant, herstellerId, produktVersion: PRODUKT_VERSION, test };
   const antwort = await client.fetchPostfach(buildElstamAnfrageXml(kopf), unterschrift.pfx, unterschrift.pin, { test, herstellerId });
   if (!antwort.ok) return { ok: false, message: `Abruf fehlgeschlagen (${antwort.code}): ${antwort.message}` };
 
   const dateien = new Map(antwort.dateien.map((d) => [d.referenzId, d]));
   const fehler: string[] = [];
-  const texte = antwort.bereitstellungen.flatMap((b) =>
+  const eigene = await eigeneSteuernummern(db, steuernummer13);
+  const listen = antwort.bereitstellungen.flatMap((b) =>
     b.anhaenge.flatMap((a) => {
       const datei = dateien.get(a.referenzId);
-      if (datei?.inhalt) return [{ id: b.id, xml: elstamListeText(datei.inhalt) }];
+      if (datei?.inhalt) return [{ id: b.id, ...eigeneListe(elstamListeText(datei.inhalt), eigene) }];
       fehler.push(datei?.fehler ?? "Datei nicht geliefert");
       return [];
     }),
   );
-  const neu = await withActor(actor, async (tx) => {
-    const gespeichert: boolean[] = [];
-    // Älteste zuerst: Eine Bestätigung vermerkt die Anmeldung, auf die eine Monatsliste danach aufbaut
-    for (const t of texte.toSorted((a, b) => listennummer(a.xml).localeCompare(listennummer(b.xml))))
-      gespeichert.push(await speichereListe(tx, t.id, t.xml, test, v.heute));
-    return gespeichert.filter(Boolean).length;
-  });
+  const { neu, verfehlt } = await speichereListen(actor, listen, test, v.heute);
 
   const offen = await db
     .select({ id: elstamListen.id, bereitstellungId: elstamListen.bereitstellungId })
@@ -155,6 +186,13 @@ export async function elstamAbholen(
     .where(and(eq(elstamListen.test, test), isNull(elstamListen.bestaetigtAm)));
   const teile = [neu === 0 ? "Keine neuen Listen." : `${neu} neue ${neu === 1 ? "Liste" : "Listen"} abgeholt.`];
   if (fehler.length > 0) teile.push(`${fehler.length} nicht abgeholt: ${fehler.join("; ")}.`);
+  if (verfehlt > 0) {
+    const was =
+      verfehlt === 1
+        ? "1 Liste ließ sich nicht speichern und ist nicht bestätigt. Hol sie"
+        : `${verfehlt} Listen ließen sich nicht speichern und sind nicht bestätigt. Hol sie`;
+    teile.push(`${was} noch einmal ab; hilft das nicht, sieh in Mein ELSTER nach.`);
+  }
   if (offen.length > 0) {
     const bestaetigung = await abholungBestaetigen(
       client,
@@ -178,7 +216,5 @@ export async function elstamAbholen(
         ),
     );
   }
-  return { ok: fehler.length === 0, message: teile.join(" ") };
+  return { ok: fehler.length + verfehlt === 0, message: teile.join(" ") };
 }
-
-const listennummer = (xml: string) => elstamListeLesen(xml).liste?.laufendeNummer ?? "";

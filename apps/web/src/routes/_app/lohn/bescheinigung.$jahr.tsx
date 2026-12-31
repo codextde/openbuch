@@ -18,6 +18,7 @@ import { EricHinweis } from "../../../components/EricHinweis.tsx";
 import { HistoryList } from "../../../components/HistoryList.tsx";
 import { Icon } from "../../../components/Icon.tsx";
 import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
+import { ScrollTable } from "../../../components/ScrollTable.tsx";
 import { elsterNotice, type ElsterKind } from "../../../lib/elster.ts";
 import { formatDate, formatLongDate } from "../../../lib/format.ts";
 import { useAction } from "../../../lib/use-action.ts";
@@ -30,6 +31,7 @@ import { useElsterAuftrag } from "../../../lib/use-elster-auftrag.ts";
 import { nachPruefung } from "../../../lib/felder-pruefen.ts";
 import { FirmendatenFehlen } from "../../../components/FirmendatenFehlen.tsx";
 import { ART, lstbHistory } from "./-bescheinigung-verlauf.ts";
+import styles from "../../../styles/auswertungen.css?url";
 
 /*
  * Personal › Lohnsteuerbescheinigung (§ 41b EStG): je Mitarbeiter und Jahr die Werte aus den festgeschriebenen
@@ -43,7 +45,10 @@ export const Route = createFileRoute("/_app/lohn/bescheinigung/$jahr")({
     if (!Number.isInteger(year) || year < 2000 || year > 2100) throw notFound();
     return getLstb({ data: year });
   },
-  head: ({ loaderData }) => ({ meta: [{ title: tabTitel(`Lohnsteuerbescheinigungen ${loaderData?.year ?? ""}`) }] }),
+  head: ({ loaderData }) => ({
+    meta: [{ title: tabTitel(`Lohnsteuerbescheinigungen ${loaderData?.year ?? ""}`) }],
+    links: [{ rel: "stylesheet", href: styles }],
+  }),
   component: LstbPage,
 });
 
@@ -229,21 +234,19 @@ function Werte({ werte: w, name }: { werte: LstbWerte; name: string }) {
     ]),
   ];
   return (
-    <table>
+    <ScrollTable className="report-table">
       <caption className="visually-hidden">
         Lohnsteuerbescheinigung {w.jahr} von {name}
       </caption>
       <tbody>
         {zeilen.map(([label, wert]) => (
           <tr key={label}>
-            <th scope="row" style={{ fontWeight: 400 }}>
-              {label}
-            </th>
+            <th scope="row">{label}</th>
             <td className="num">{wert}</td>
           </tr>
         ))}
       </tbody>
-    </table>
+    </ScrollTable>
   );
 }
 

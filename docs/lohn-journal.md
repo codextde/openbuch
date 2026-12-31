@@ -20,4 +20,6 @@ Darunter steht, was laut den Abrechnungen an Personen, Finanzamt und Krankenkass
 
 Trag die [Kostenstelle](buchhaltung-kostenstellen.md) einer Person in ihren Stammdaten unter **Beschäftigung** ein, wie das Gehalt ab einem Monat. Das Journal bildet dann je Kostenstelle eine Gruppe mit Summe, und die Buchung der Abrechnung trägt sie am Aufwand. Eine Person hat je Monat eine Kostenstelle; ihr Lohn lässt sich nicht aufteilen.
 
+Wer die Buchhaltung sehen darf, sieht den Lohn dieser Kostenstelle auch ohne das Recht für den Lohn: im Bericht der Kostenstellen, im Journal und über die Schnittstelle. Hat sie nur eine Person, ist das ihr Gehalt. Soll es niemand sehen, lass die Kostenstelle leer oder leg mehrere Personen auf dieselbe.
+
 Schon festgeschriebene Monate bleiben, wie sie gebucht sind. Im Jahr zählt jede Abrechnung zur Kostenstelle ihres Monats.

@@ -17,15 +17,21 @@ export function KostenstelleWahl({
   value,
   onChange,
   disabled,
+  hint,
 }: {
   kostenstellen: readonly KostenstellenWahlwert[];
   value: string;
   onChange: (id: string) => void;
   disabled?: boolean;
+  hint?: string;
 }) {
   const options = kostenstellenEintraege(kostenstellen, value, "kost1");
   if (options.length === 1) return null;
-  return <Field label="Kostenstelle">{(control) => <Select {...control} options={options} value={value} disabled={disabled} onChange={onChange} />}</Field>;
+  return (
+    <Field label="Kostenstelle" hint={hint}>
+      {(control) => <Select {...control} options={options} value={value} disabled={disabled} onChange={onChange} />}
+    </Field>
+  );
 }
 
 /** Kostenstellen eines DATEV-Felds: alle offenen, eine archivierte nur, solange sie gewählt ist */

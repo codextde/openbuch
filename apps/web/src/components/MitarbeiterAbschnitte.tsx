@@ -148,7 +148,12 @@ export function Beschaeftigung({ arten, ...props }: AbschnittProps & { arten: re
           Lohn nach Stunden: Die Stunden trägst du jeden Monat ein
         </label>
       )}
-      <KostenstelleWahl kostenstellen={props.kassen.kostenstellen} value={w.kostenstelle} onChange={(kennung) => set("kostenstelle", kennung)} />
+      <KostenstelleWahl
+        kostenstellen={props.kassen.kostenstellen}
+        value={w.kostenstelle}
+        onChange={(kennung) => set("kostenstelle", kennung)}
+        hint="Wer die Buchhaltung sehen darf, sieht den Lohn dieser Kostenstelle. Hat sie nur eine Person, ist das ihr Gehalt."
+      />
       <Entgelt {...props} />
       <Arbeitszeit {...props} />
       <KurzfristigFelder {...props} />

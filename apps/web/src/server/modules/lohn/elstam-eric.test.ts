@@ -1,6 +1,6 @@
 import type { ElsterClient, ElsterResult, PostfachResult } from "@haben/elster";
 import type postgres from "postgres";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 import type { EmployeeInput } from "./employees.ts";
 
@@ -44,9 +44,13 @@ interface Liste {
   /** Inhalt je Steuer-ID */
   personen?: Record<string, string>;
   agHinweis?: string;
+  /** Steuernummer des Arbeitgebers im Block */
+  stnr?: string;
 }
-const liste = ({ art, ticket = "0", nummer = "202612001", teile = 1, personen = {}, agHinweis = "552010000" }: Liste) =>
-  `<?xml version="1.0" encoding="UTF-8"?><Aenderungsliste xmlns="http://finkonsens.de/lavendel/datenuebermittler/aenderungsliste/v2" xmlns:c="http://finkonsens.de/lavendel/datenuebermittler/types/complex/v2" stnrDUe="2460145012345" transferTicket="${ticket}" nutzdatenTicket="1" art="${art}" laufendeNummer="${nummer}" anzahlTeillisten="${teile}" schemaversion="2"><Arbeitgeber stnrAG="2460145012345">${Object.entries(
+const EIGENE = "2460014512345";
+const FREMDE = "5133081508151";
+const liste = ({ art, ticket = "0", nummer = "202612001", teile = 1, personen = {}, agHinweis = "552010000", stnr = EIGENE }: Liste) =>
+  `<?xml version="1.0" encoding="UTF-8"?><Aenderungsliste xmlns="http://finkonsens.de/lavendel/datenuebermittler/aenderungsliste/v2" xmlns:c="http://finkonsens.de/lavendel/datenuebermittler/types/complex/v2" stnrDUe="${FREMDE}" transferTicket="${ticket}" nutzdatenTicket="1" art="${art}" laufendeNummer="${nummer}" anzahlTeillisten="${teile}" schemaversion="2"><Arbeitgeber stnrAG="${stnr}">${Object.entries(
     personen,
   )
     .map(([idnr, inhalt]) => `<c:Arbeitnehmer idnr="${idnr}">${inhalt}</c:Arbeitnehmer>`)
@@ -207,6 +211,24 @@ describe.skipIf(!testDatabaseUrl)("ELStAM über ERiC (Postgres)", () => {
     expect(stand.gesendet[0]).toContain('refDatumAG="20261116"');
   });
 
+  it("liest eine Bestätigung vor der Monatsliste aus derselben Abholung, auch mit der Nummer 999999999", async () => {
+    const id = await lohn.saveEmployee(actor, null, PERSON);
+    const { client, stand } = server();
+    await anmelden(client, id, "2026-10-05");
+    const person = (inhalt: string) => ({ "47291830467": inhalt });
+    stand.postfach.set(
+      "b1",
+      liste({ art: "MONATSLISTE", nummer: "202611001", personen: person(merkmale(klasse("20261116", 6)) + hinweis("552020103", "INFORMATION", "20261116")) }),
+    );
+    stand.postfach.set(
+      "b2",
+      liste({ art: "ANMELDEBESTAETIGUNGSLISTE", ticket: "et-1", nummer: "999999999", personen: person(merkmale(klasse("20261001", 3))) }),
+    );
+    await abholen(client, "2026-12-03");
+    const [p] = (await lohn.elstamUebersicht("2026-12-03")).personen;
+    expect(p!.verlauf[0]).toMatchObject({ art: "anmeldung", gueltigAb: "2026-11-16", angaben: { hauptarbeitgeber: false } });
+  });
+
   it("holt nach, was beim letzten Mal nicht bestätigt wurde, ohne die Liste doppelt zu speichern", async () => {
     const { client, stand } = server();
     stand.postfach.set("b1", liste({ art: "MONATSLISTE", personen: { "99999999999": hinweis("552020000") } }));
@@ -251,5 +273,103 @@ describe.skipIf(!testDatabaseUrl)("ELStAM über ERiC (Postgres)", () => {
     ).rejects.toThrow(/Hersteller-ID/);
     await expect(anmelden(client, id, "2026-09-20")).rejects.toThrow(/in der Zukunft/);
     expect(await sql`select kind from openbuch_elstam_sendungen order by created_at`).toMatchObject([{ kind: "validate" }, { kind: "test" }]);
+  });
+
+  describe("mit einem Zertifikat für zwei Firmen: ELSTER liefert je Zertifikat, stnrAG nennt den Arbeitgeber", () => {
+    const LENA = "47291830467";
+    const FREMD = "57549285017";
+    const fremderBlock = { stnr: FREMDE, personen: { [LENA]: merkmale(klasse("20261101", 6)), [FREMD]: merkmale(klasse("20261101", 5)) } };
+    /** Beide Blöcke in einer Liste, der fremde zuerst */
+    const gemischt = (l: Liste) => {
+      const block = (x: string) => /<Arbeitgeber.*<\/Arbeitgeber>/s.exec(x)![0];
+      const eigene = liste(l);
+      return eigene.replace(block(eigene), () => block(liste({ ...l, ...fremderBlock })) + block(eigene));
+    };
+    const spuren = async () =>
+      Number(
+        (
+          await sql`select (select count(*) from openbuch_elstam_listen l where l::text like ${`%${FREMD}%`} or l::text like ${`%${FREMDE}%`})
+            + (select count(*) from audit_log a where a::text like ${`%${FREMD}%`} or a::text like ${`%${FREMDE}%`}) as zahl`
+        )[0]!.zahl,
+      );
+    const HINWEIS = ["Die Liste enthält Angaben zu einer anderen Steuernummer. OpenBuch hat sie verworfen."];
+
+    it("verwirft, was zu einer anderen Steuernummer gehört, und bestätigt die Liste trotzdem", async () => {
+      const id = await lohn.saveEmployee(actor, null, PERSON);
+      const { client, stand } = server();
+      await lohn.elstamEintragen(
+        actor,
+        { employeeId: id, art: "anmeldung", datum: "2026-10-05", gueltigAb: "2026-10-01", hauptarbeitgeber: true },
+        "2026-10-05",
+      );
+      stand.postfach.set(
+        "b1",
+        liste({ art: "MONATSLISTE", nummer: "202611001", ...fremderBlock }).replace(`idnr="${LENA}"`, `idnr="${LENA}" refDatumAG="20261101"`),
+      );
+      expect(await abholen(client, "2026-11-03")).toEqual({ ok: true, message: "1 neue Liste abgeholt." });
+      expect(stand.bestaetigt).toEqual(["b1"]);
+      const { empfangen, listen } = await lohn.elstamEricStand("2026-11-03");
+      expect(empfangen).toEqual([]);
+      expect(listen).toMatchObject([{ art: "MONATSLISTE", unbekannt: [], fehler: null, hinweise: HINWEIS }]);
+      // Weder ein neues Referenzdatum noch ein abgefragter Monat
+      const { personen, monate } = await lohn.elstamUebersicht("2026-11-03");
+      expect(personen[0]!.verlauf).toMatchObject([{ art: "anmeldung", gueltigAb: "2026-10-01" }]);
+      expect(monate).toEqual([]);
+      expect(await spuren()).toBe(0);
+    });
+
+    it("übernimmt aus einer gemischten Liste nur den eigenen Block, auch wenn beide dieselbe Person nennen", async () => {
+      const id = await lohn.saveEmployee(actor, null, PERSON);
+      const { client, stand } = server();
+      stand.postfach.set("b1", gemischt({ art: "MONATSLISTE", nummer: "202611001", personen: { [LENA]: merkmale(klasse("20261101", 3)) } }));
+      expect(await abholen(client, "2026-11-03")).toEqual({ ok: true, message: "1 neue Liste abgeholt." });
+      expect(stand.bestaetigt).toEqual(["b1"]);
+      const { empfangen, listen } = await lohn.elstamEricStand("2026-11-03");
+      expect(empfangen).toMatchObject([{ employeeId: id, staende: [{ ab: "2026-11", werte: { steuerklasse: 3 } }] }]);
+      expect(listen).toMatchObject([{ unbekannt: [], fehler: null, hinweise: HINWEIS }]);
+      expect((await lohn.elstamUebersicht("2026-11-03")).monate).toMatchObject([{ monat: "2026-11" }]);
+      expect(await spuren()).toBe(0);
+    });
+
+    it("lässt sich von einer Liste, die sich nicht speichern lässt, bei den anderen nicht aufhalten", async () => {
+      await lohn.saveEmployee(actor, null, PERSON);
+      const { client, stand } = server();
+      const log = vi.spyOn(console, "error").mockImplementation(() => {});
+      // Das Zeichen U+0000 nimmt Postgres in keinem Text an
+      stand.postfach.set("b1", liste({ art: "MONATSLISTE", nummer: "202611001", personen: { [LENA]: hinweis("552020\u0000") } }));
+      stand.postfach.set("b2", liste({ art: "MONATSLISTE", nummer: "202612001", personen: { [LENA]: merkmale(klasse("20261201", 3)) } }));
+      const antwort = await abholen(client, "2026-12-03");
+      expect(antwort).toEqual({
+        ok: false,
+        message:
+          "1 neue Liste abgeholt. 1 Liste ließ sich nicht speichern und ist nicht bestätigt. Hol sie noch einmal ab; hilft das nicht, sieh in Mein ELSTER nach.",
+      });
+      expect(stand.bestaetigt).toEqual(["b2"]);
+      expect((await lohn.elstamEricStand("2026-12-03")).empfangen).toHaveLength(1);
+      expect(JSON.stringify(log.mock.calls)).not.toContain(LENA);
+      log.mockRestore();
+    });
+
+    it("nimmt nach einem Wechsel des Finanzamts die Steuernummer der eigenen Sendungen weiter an und holt nach, was mit falscher Nummer verworfen war", async () => {
+      const id = await lohn.saveEmployee(actor, null, PERSON);
+      const { client, stand } = server();
+      await anmelden(client, id, "2026-10-05");
+      stand.postfach.set(
+        "b1",
+        liste({ art: "ANMELDEBESTAETIGUNGSLISTE", ticket: "et-1", nummer: "999999999", personen: { [LENA]: merkmale(klasse("20261001", 1)) } }),
+      );
+      stand.postfach.set(
+        "b2",
+        liste({ art: "MONATSLISTE", nummer: "202611001", stnr: "2475011245678", personen: { [LENA]: merkmale(klasse("20261101", 3)) } }),
+      );
+      await sql`update company set steuernummer = '60/146/12344'`;
+      await abholen(client, "2026-11-03");
+      expect(await status(id, "2026-11-03")).toBe("angemeldet");
+      expect((await lohn.elstamEricStand("2026-11-03")).empfangen).toHaveLength(1);
+      await sql`update company set steuernummer = '75/112/45678'`;
+      expect((await abholen(client, "2026-11-04")).message).toBe("1 neue Liste abgeholt.");
+      expect((await lohn.elstamEricStand("2026-11-04")).empfangen.map((e) => e.staende[0]!.werte.steuerklasse).sort()).toEqual([1, 3]);
+      expect((await abholen(client, "2026-11-05")).message).toBe("Keine neuen Listen.");
+    });
   });
 });

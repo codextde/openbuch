@@ -3,7 +3,7 @@ import { encodeIso885915 } from "../iso8859-15.ts";
 import { FakeElsterClient } from "../fake-client.ts";
 import { parsePostfachAntwort } from "../postfach.ts";
 import { datenartVersionFromXml } from "../xml.ts";
-import { buildElstamAnfrageXml, elstamListeLesen, elstamListeText, listenmonat } from "./elstam-abholen.ts";
+import { ANDERE_STEUERNUMMER, buildElstamAnfrageXml, eigeneListe, elstamListeLesen, elstamListeText, listenmonat } from "./elstam-abholen.ts";
 
 const input = { datenlieferant: "Nordlicht Software GmbH", herstellerId: "74931", produktVersion: "0.1.0", test: true };
 
@@ -59,5 +59,34 @@ describe("ELStAM abholen", () => {
   it("die Simulation hat keine Listen", async () => {
     const r = await new FakeElsterClient().fetchPostfach(buildElstamAnfrageXml(input), new Uint8Array([1]), "1234", { test: true, herstellerId: "74931" });
     expect(r).toMatchObject({ ok: true, bereitstellungen: [], dateien: [] });
+  });
+
+  it("behält nur die Blöcke der eigenen Steuernummern (stnrAG), die heutige zuletzt", () => {
+    const an = (idnr: string) => `<c:Arbeitnehmer idnr="${idnr}"></c:Arbeitnehmer>`;
+    const xml = (inhalt: string) =>
+      `<a:Aenderungsliste xmlns:c="x" stnrDUe="5133081508151" transferTicket="et9" art="MONATSLISTE" laufendeNummer="202607001" anzahlTeillisten="1">${inhalt}</a:Aenderungsliste>`;
+    const block = (stnr: string, idnr: string) => `<a:Arbeitgeber stnrAG="${stnr}">${an(idnr)}</a:Arbeitgeber>`;
+    const eigene = ["2460014512345", "5192070000196"];
+
+    const teils = eigeneListe(
+      xml(block("5192070000196", "11111111111") + block("5133081508151", "22222222222") + block("2460014512345", "33333333333")),
+      eigene,
+    );
+    expect(teils.liste!.personen.map((p) => p.idnr)).toEqual(["33333333333", "11111111111"]);
+    expect(teils.liste!.hinweise).toEqual([ANDERE_STEUERNUMMER]);
+    expect(teils.xml).not.toMatch(/5133081508151|22222222222/);
+
+    const fremd = eigeneListe(xml(block("5133081508151", "22222222222")), eigene);
+    expect(fremd).toMatchObject({ xml: "", fehler: null, liste: { art: "MONATSLISTE", transferTicket: "", personen: [], hinweise: [ANDERE_STEUERNUMMER] } });
+    // Ohne Angabe des Arbeitgebers, in unbekanntem Aufbau oder kaputt: nichts davon behalten
+    for (const inhalt of [
+      an("22222222222"),
+      `<a:Arbeitgeber>${an("22222222222")}</a:Arbeitgeber>`,
+      `<a:Arbeitgeber stnrAG='5192070000196'>${an("22222222222")}</a:Arbeitgeber>`,
+    ])
+      expect(eigeneListe(xml(inhalt), eigene)).toMatchObject({ xml: "", liste: { personen: [] } });
+    expect(eigeneListe("<Elster>22222222222</Elster>", eigene)).toEqual({ xml: "", liste: null, fehler: "Die Datei ist keine Änderungsliste der ELStAM." });
+    // Nur eigene Blöcke: kein Hinweis
+    expect(eigeneListe(xml(block("5192070000196", "11111111111")), eigene).liste!.hinweise).toEqual([]);
   });
 });

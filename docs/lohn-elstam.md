@@ -61,6 +61,7 @@ Mit der Monatsliste gilt der Monat als abgefragt. Sie liegt in seinen ersten Tag
 - **Testfall:** Mit dem Haken **Nur Testübermittlung** geht die Meldung an den Testserver. Die Antwort zeigt OpenBuch an, ändert damit aber nichts.
 - **Wechsel des Arbeitgebers:** Meldet sich eine andere Firma als Hauptarbeitgeber an, nennt die Monatsliste Steuerklasse VI und ein neues Referenzdatum. OpenBuch merkt sich das Datum für die spätere Abmeldung.
 - **Keine Antwort:** Nach zwei Wochen kannst du neu senden oder die Meldung aus Mein ELSTER vermerken (**Weitere Aktionen › Anmeldung vermerken**).
+- **Ein Zertifikat je Firma:** ELSTER liefert die Listen je Zertifikat. Nutzen zwei Firmen dasselbe, übernimmt OpenBuch nur, was zur eigenen Steuernummer gehört, verwirft den Rest ungelesen und sagt das an der Liste. Als eigen gilt die Steuernummer für die Lohnsteuer und jede, unter der OpenBuch schon echt gemeldet hat.
 - **Früher andere Software:** Wen ein anderes Programm mit einem anderen Zertifikat angemeldet hat, liefert die Monatsliste nicht mit. Melde die Person dort ab und hier neu an, oder melde sie in Mein ELSTER um.
 
 > [!NOTE]
