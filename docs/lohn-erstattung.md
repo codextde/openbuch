@@ -13,11 +13,17 @@ Bei Krankheit und Mutterschaft zahlst du Lohn, obwohl niemand arbeitet. Dafür g
 
 Trag unter **Lohn › Abwesenheiten** den Grund **Mutterschutz** und den voraussichtlichen Geburtstermin ein. OpenBuch setzt die Schutzfrist: sechs Wochen vor dem Termin bis acht Wochen nach der Geburt, zwölf bei Früh- und Mehrlingsgeburten oder einem Kind mit Behinderung (§ 3 MuSchG). Nach der Geburt trägst du den Tag nach. Kam das Kind früher, verlängert sich die Zeit danach um die Tage, die davor fehlten. Nach einer Fehlgeburt ab der 13. Woche gilt eine eigene Frist.
 
-Arbeitet sie auf eigenen Wunsch bis zur Geburt weiter, änderst du den ersten Tag.
+Arbeitet sie auf eigenen Wunsch in die Frist hinein weiter, änderst du den ersten Tag. Der Zuschuss rechnet sich trotzdem aus den drei Monaten vor dem gesetzlichen Beginn der Frist.
 
 ### Zuschuss zum Mutterschaftsgeld
 
-Die Krankenkasse zahlt höchstens 13 € am Tag, du den Rest bis zum bisherigen Netto (§ 20 MuSchG). OpenBuch rechnet das Netto je Kalendertag aus den letzten drei abgerechneten Monaten vor der Schutzfrist, ohne Einmalzahlungen, bei Stundenlohn nach den Stunden der Woche. Eine dauerhafte Lohnerhöhung zählt ab ihrem Tag.
+Die Krankenkasse zahlt höchstens 13 € am Tag, du den Rest bis zum bisherigen Netto (§ 20 MuSchG). OpenBuch rechnet das Netto je Kalendertag aus den letzten drei abgerechneten Monaten vor der Schutzfrist, ohne Einmalzahlungen. Eine dauerhafte Lohnerhöhung zählt ab ihrem Tag.
+
+| Lohn | Netto je Kalendertag |
+| --- | --- |
+| Festes Gehalt, auch mit Provision oder Überstunden daneben | Netto der drei Monate durch 90 |
+| Jeden Monat ein anderer Lohn, kein festes Gehalt | Netto durch die Kalendertage der drei Monate |
+| Stundenlohn | Netto je Stunde mal Wochenstunden durch 7; zu den Wochenstunden zählen die bezahlten Überstunden der drei Monate, geteilt durch 13 |
 
 Unter **Lohn** steht der Zuschuss dann bei der Person. **Zuschuss übernehmen** trägt ihn als Bezug für den Monat ein. Er ist frei von Steuer und Beiträgen und steht in Zeile 15 der Lohnsteuerbescheinigung. Ein Monat, in dem es nur den Zuschuss gibt, bekommt eine normale Abrechnung; einen Vermerk [ruhend](lohn-mitarbeiter.md) nimmst du dafür heraus.
 
@@ -25,7 +31,7 @@ Fehlen Abrechnungen davor oder arbeitet sie noch woanders, trägst du das Netto 
 
 ### Beschäftigungsverbot
 
-Darf sie schon vorher nicht arbeiten, trägst du **Beschäftigungsverbot** ein und wählst, ob es ein ärztliches Attest gibt oder der Arbeitsplatz der Grund ist. Der Lohn läuft weiter, die Krankenkasse erstattet ihn ganz. Verdient sie sonst mit wechselnden Zuschlägen mehr, steht ihr der Durchschnitt der letzten drei Monate zu (§ 18 MuSchG): Trag den Unterschied als Zulage ein.
+Darf sie schon vorher nicht arbeiten, trägst du **Beschäftigungsverbot** ein und wählst, ob es ein ärztliches Attest gibt oder der Arbeitsplatz der Grund ist. Der Lohn läuft weiter, die Krankenkasse erstattet ihn ganz. Verdient sie sonst mit wechselnden Zuschlägen mehr, steht ihr der Durchschnitt der letzten drei abgerechneten Monate vor Beginn der Schwangerschaft zu, bei späterem Eintritt der ihrer ersten drei Monate (§ 18 MuSchG): Trag den Unterschied als Zulage ein.
 
 ## Elternzeit
 

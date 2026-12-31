@@ -1,4 +1,5 @@
 import {
+  abrechnungszeitraum,
   type Bestandteil,
   type Bundesland,
   type Cents,
@@ -10,23 +11,24 @@ import {
   monatsname,
   nettoJeTag,
   type Nettomonat,
+  schutzfrist,
   tageImMonat,
+  tageVon,
   zuschussJeTag,
 } from "@haben/core";
-import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { type Db, db, schema, type Tx } from "../../db/index.ts";
-import { lohnangaben } from "../../db/openbuch/lohnbezuege.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { type AbwesenheitZeile, ladeAbwesenheiten } from "./abwesenheit-daten.ts";
 import { vermerkImMonat } from "./berechnung.ts";
-import { saveLohnangabe } from "./bezuege-speichern.ts";
+import { ersetzeImMonat } from "./bezuege-speichern.ts";
 import { angabenVon, gilt, monatText } from "./bezuege.ts";
 import { LohnError, payslipMitarbeiter } from "./employees.ts";
 import { grundlohnVon } from "./jahresstand.ts";
 import { type Employee, type EmployeeRow, ladeLohndaten, type Lohndaten } from "./lohndaten.ts";
-import { beschaeftigteImMonat, entwuerfeNeuRechnen, type Payslip, payslipsImMonat } from "./payroll.ts";
+import { beschaeftigteImMonat, type Payslip, payslipsImMonat } from "./payroll.ts";
 
 /*
  * Zuschuss zum Mutterschaftsgeld (§ 20 MuSchG): OpenBuch rechnet ihn aus den letzten drei Monaten vor der Schutzfrist und schlägt ihn
@@ -71,14 +73,6 @@ const aenderung = (heute: Stand, damals: Stand, stunden: number): Cents =>
     ? heute.monatsgehalt - damals.monatsgehalt
     : Math.round((((heute.stundenlohn ?? damals.stundenlohn) - damals.stundenlohn) * stunden) / 100);
 
-/** Laufendes beitragspflichtiges Entgelt; fehlten Tage ohne Lohn, zählt das ganze Gehalt (§ 21 Abs. 2 Nr. 2 MuSchG) */
-function laufend(bestandteile: readonly Bestandteil[], voll: boolean, gehalt: Cents): { entgelt: Cents; stunden: number } {
-  const eigene = bestandteile.filter((b) => b.laufend && b.gesamtbrutto && (b.svPflichtig || b.pauschalBesteuert));
-  const summe = eigene.reduce((s, b) => s + b.betrag, 0);
-  const stunden = eigene.filter((b) => istStundenlohn(b.lohnart) || b.lohnart === "ueberstunden").reduce((s, b) => s + (b.menge ?? 0), 0);
-  return { entgelt: voll || stunden > 0 ? summe : summe - grundlohnVon({ bestandteile: [...eigene] }) + gehalt, stunden };
-}
-
 /** Netto ohne Einmaliges, mit dem ganzen Monat gerechnet */
 function nettoVon(jahr: number, monat: number, stammdaten: LohnStammdaten, geburtsdatum: string, land: Bundesland, entgelt: Cents): Cents | null {
   const { stundenlohn: _, ...s } = stammdaten;
@@ -87,35 +81,63 @@ function nettoVon(jahr: number, monat: number, stammdaten: LohnStammdaten, gebur
   return r.ok ? r.netto : null;
 }
 
-/** Die drei letzten Monate mit Lohn vor der Schutzfrist; höchstens ein Jahr zurück (§ 21 Abs. 1 MuSchG) */
-function bezugsmonate(
-  e: EmployeeRow,
-  a: AbwesenheitZeile,
-  daten: Lohndaten,
-  vorhanden: readonly Payslip[],
-  ziel: Stand,
-  land: Bundesland,
-): (ZuschussMonat | null)[] {
-  const beginn = kalenderjahr(a.von) * 12 + Number(a.von.slice(5, 7)) - 1;
+interface Bezugsmonat {
+  jahr: number;
+  monat: number;
+  /** Festgeschriebene Abrechnung, wenn es eine gibt */
+  abrechnung: Payslip | undefined;
+  lohn: LohnStammdaten;
+  /** Kalendertage mit Lohn */
+  tage: number;
+  ganz: boolean;
+}
+
+/**
+ * Die drei letzten Monate mit Lohn vor der Schutzfrist; höchstens ein Jahr zurück (§ 21 Abs. 1 MuSchG). Arbeitet sie in die Frist
+ * hinein, bleiben es die Monate vor deren gesetzlichem Beginn (§ 20 Abs. 1 MuSchG, Gemeinsames Rundschreiben 9.2.3.1).
+ */
+function bezugsmonate(e: EmployeeRow, a: AbwesenheitZeile, daten: Lohndaten, vorhanden: readonly Payslip[]): Bezugsmonat[] {
+  const frist = [a.von, schutzfrist(a.angaben)?.von ?? a.von].sort()[0]!;
+  const beginn = kalenderjahr(frist) * 12 + Number(frist.slice(5, 7)) - 1;
   return Array.from({ length: 12 }, (_, i) => beginn - 1 - i)
-    .map((n) => ({ jahr: Math.floor(n / 12), monat: (n % 12) + 1 }))
-    .filter(({ jahr, monat }) => monatsgrenzen(jahr, monat).letzter >= e.eintritt)
-    .flatMap(({ jahr, monat }): (ZuschussMonat | null)[] => {
+    .flatMap((n): Bezugsmonat[] => {
+      const [jahr, monat] = [Math.floor(n / 12), (n % 12) + 1];
       const stand = daten.imMonat(e, jahr, monat);
-      const p = vorhanden.find((x) => x.year === jahr && x.month === monat);
-      const { erster, letzter } = monatsgrenzen(jahr, monat);
-      const fehlt = (stand.fehlzeiten ?? []).filter((f) => f.von <= letzter && (f.bis === null || f.bis >= erster));
-      if (fehlt.some((f) => f.von <= erster && (f.bis === null || f.bis >= letzter))) return [];
-      const name = monatsname(jahr, monat);
-      const lohn = p?.mitarbeiter.lohn ?? payslipMitarbeiter(stand).lohn;
-      if (!p && stand.stundenlohn !== null) return [null];
-      const basis = p ? laufend(p.bestandteile, fehlt.length === 0 && e.eintritt <= erster, lohn.monatsgehalt) : { entgelt: stand.monatsgehalt, stunden: 0 };
-      const brutto = basis.entgelt + aenderung(ziel, { monatsgehalt: lohn.monatsgehalt, stundenlohn: lohn.stundenlohn ?? null }, basis.stunden);
-      const netto = nettoVon(jahr, monat, lohn, e.geburtsdatum, land, brutto);
-      if (netto === null) return [null];
-      return [{ name, brutto, netto, geschaetzt: !p, ...(basis.stunden > 0 ? { stunden: basis.stunden } : {}) }];
+      const { lohnzeiten = [] } = abrechnungszeitraum(jahr, monat, e.eintritt, e.austritt, stand.fehlzeiten) ?? {};
+      if (lohnzeiten.length === 0) return [];
+      const abrechnung = vorhanden.find((x) => x.year === jahr && x.month === monat);
+      const tage = lohnzeiten.reduce((s, z) => s + tageVon(z.von, z.bis).length, 0);
+      const ganz = tage === Number(monatsgrenzen(jahr, monat).letzter.slice(8));
+      return [{ jahr, monat, abrechnung, lohn: abrechnung?.mitarbeiter.lohn ?? payslipMitarbeiter(stand).lohn, tage, ganz }];
     })
     .slice(0, 3);
+}
+
+/** Kein festes Monatsgehalt: In einem ganzen Monat war der Grundlohn ein anderer als vereinbart */
+const schwankt = (m: Bezugsmonat): boolean => m.ganz && m.abrechnung !== undefined && grundlohnVon(m.abrechnung) !== m.lohn.monatsgehalt;
+
+/**
+ * Laufendes beitragspflichtiges Entgelt des Monats und das Netto daraus; null, wenn es sich nicht rechnen lässt. Beim festen
+ * Monatslohn zählt mit Tagen ohne Lohn das ganze Gehalt (§ 21 Abs. 2 Nr. 2 MuSchG).
+ */
+function nettomonat(m: Bezugsmonat, e: EmployeeRow, ziel: Stand, land: Bundesland, schwankend: boolean): ZuschussMonat | null {
+  const { abrechnung, lohn } = m;
+  const nachStunden = lohn.stundenlohn !== undefined;
+  // Ohne Abrechnung sind Stunden und schwankender Lohn unbekannt, und zwei Arten der Entlohnung lassen sich nicht zusammenrechnen
+  if (nachStunden !== (ziel.stundenlohn !== null) || (!abrechnung && (nachStunden || schwankend))) return null;
+  const eigene = (abrechnung?.bestandteile ?? []).filter((b) => b.laufend && b.gesamtbrutto && (b.svPflichtig || b.pauschalBesteuert));
+  const menge = (zaehlt: (b: Bestandteil) => boolean) => eigene.filter(zaehlt).reduce((s, b) => s + (b.menge ?? 0), 0);
+  const ueberstunden = menge((b) => b.lohnart === "ueberstunden");
+  const stunden = nachStunden ? menge((b) => istStundenlohn(b.lohnart)) + ueberstunden : 0;
+  const summe = eigene.reduce((s, b) => s + b.betrag, 0);
+  const entgelt = nachStunden || schwankend ? summe : summe - grundlohnVon({ bestandteile: eigene }) + lohn.monatsgehalt;
+  const brutto = entgelt + aenderung(ziel, { monatsgehalt: lohn.monatsgehalt, stundenlohn: lohn.stundenlohn ?? null }, stunden);
+  const netto = nettoVon(m.jahr, m.monat, lohn, e.geburtsdatum, land, brutto);
+  if (netto === null) return null;
+  return {
+    ...{ name: monatsname(m.jahr, m.monat), brutto, netto, geschaetzt: !abrechnung },
+    ...(nachStunden ? { stunden, ueberstunden } : schwankend ? { tage: m.tage } : {}),
+  };
 }
 
 /** Zuschuss je Tag, wie er im Monat gilt */
@@ -128,7 +150,9 @@ export async function zuschussVon(q: Db | Tx, e: EmployeeRow, a: AbwesenheitZeil
   if (!bundesland) return { monate: [], wochenstunden: null, nettoJeTag: null, weitere, jeTag: null };
   const daten = await ladeLohndaten(q, [e.id]);
   const ziel = daten.imMonat(e, jahr, monat);
-  const monate = bezugsmonate(e, a, daten, await abrechnungen(q, e.id), ziel, bundesland);
+  const bezug = bezugsmonate(e, a, daten, await abrechnungen(q, e.id));
+  const schwankend = ziel.stundenlohn === null && bezug.some(schwankt);
+  const monate = bezug.map((m) => nettomonat(m, e, ziel, bundesland, schwankend));
   const wochenstunden = ziel.stundenlohn === null ? null : ziel.arbeitszeit.reduce((s, n) => s + n, 0);
   const alle = monate.filter((m) => m !== null);
   const netto = alle.length === monate.length && wochenstunden !== 0 ? nettoJeTag(alle, wochenstunden) : null;
@@ -184,16 +208,12 @@ export const zuschussSchema = z.object({ employeeId: z.uuid(), jahr: z.number().
 /** Trägt den gerechneten Zuschuss ein, an Stelle des bisherigen für diesen Monat */
 export async function zuschussUebernehmen(actor: string, input: z.input<typeof zuschussSchema>): Promise<void> {
   const { employeeId, jahr, monat } = zuschussSchema.parse(input);
-  const { erster } = monatsgrenzen(jahr, monat);
   await withActor(actor, async (tx) => {
     const [e] = await tx.select().from(schema.employees).where(eq(schema.employees.id, employeeId)).for("update");
     if (!e) throw new LohnError("Den Mitarbeiter gibt es nicht.");
     const offen = await offenVon(tx, e, (await ladeAbwesenheiten(tx, [employeeId])).get(employeeId) ?? [], jahr, monat);
     if (!offen) return;
     if (offen.betrag === null) throw new LohnError("Das Netto der letzten drei Monate fehlt. Trag es an der Abwesenheit ein.");
-    const l = lohnangaben;
-    await tx.delete(l).where(and(eq(l.employeeId, employeeId), eq(l.von, erster), eq(l.intervall, "einmal"), inArray(l.lohnart, [LOHNART])));
-    if (offen.betrag > 0) await saveLohnangabe(tx, { employeeId, lohnart: LOHNART, von: monatText(jahr, monat), betrag: offen.betrag });
-    else await entwuerfeNeuRechnen(tx, employeeId, erster);
+    await ersetzeImMonat(tx, employeeId, monatText(jahr, monat), [{ lohnart: LOHNART, feld: "betrag", wert: offen.betrag }]);
   });
 }

@@ -44,6 +44,24 @@ describe("Zuschuss zum Mutterschaftsgeld", () => {
     expect(nettoJeTag([], null)).toBeNull();
   });
 
+  it("teilt schwankenden Lohn durch die Kalendertage mit Lohn (Rundschreiben, Beispiele 35 und 43)", () => {
+    const tage = (netto: number, tage: number) => ({ ...monat(netto), tage });
+    expect(nettoJeTag([tage(336_00, 28), tage(341_00, 31), tage(345_00, 30)], null)).toBe(11_48);
+    // Vier Fehltage im März ohne Lohn
+    expect(nettoJeTag([tage(336_00, 28), tage(297_00, 27), tage(390_00, 30)], null)).toBe(12_04);
+  });
+
+  it("nimmt beim Stundenlohn die Überstunden in die Woche (Rundschreiben, Beispiele 36 und 39)", () => {
+    expect(nettoJeTag([monat(1309_00, 119_00), monat(1232_00, 112_00), monat(1155_00, 105_00)], 28_00)).toBe(44_00);
+    // 23,4 Überstunden in drei Monaten sind 1,8 in der Woche: 11 € × 29,8 / 7
+    const mit = (stunden: number, ueberstunden: number) => ({ ...monat((stunden * 1100) / 100, stunden), ueberstunden });
+    expect(nettoJeTag([mit(128_90, 9_90), mit(122_00, 10_00), mit(108_50, 3_50)], 28_00)).toBe(46_83);
+    // 20 € je Stunde, 40 Stunden in der Woche und 17,33 Überstunden im Monat: 2.504,58 € netto
+    const voll = { ...monat(2504_58, 190_66), ueberstunden: 17_33 };
+    expect(nettoJeTag([voll, voll, voll], 40_00)).toBe(82_57);
+    expect(nettoJeTag([voll], 40_00)).toBe(82_57);
+  });
+
   it("fällt bis 13 € je Tag weg und teilt sich bei mehreren Arbeitgebern nach dem Netto auf", () => {
     expect(zuschussJeTag(13_00)).toBe(0);
     expect(zuschussJeTag(9_50)).toBe(0);

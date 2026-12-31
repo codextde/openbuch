@@ -118,7 +118,8 @@ function nachAustritt(e: LohnabrechnungEingabe): Abrechnungszeitraum | null {
 function zeitraumDes(e: LohnabrechnungEingabe): Fehler | { z: Abrechnungszeitraum } {
   if (!Number.isInteger(e.jahr) || !Number.isInteger(e.monat) || e.monat < 1 || e.monat > 12) return fehler("ungueltig", "Der Monat ist ungültig.");
   const imMonat = abrechnungszeitraum(e.jahr, e.monat, e.stammdaten.eintritt, e.stammdaten.austritt, e.fehlzeiten);
-  const ohneLaufenden = !e.posten?.some((p) => p.steuer === "laufend" || p.sv === "laufend");
+  // Nach den Freigrenzen: Ein Gutschein bis 50 € ist kein Lohn
+  const ohneLaufenden = !mitFreigrenzen(e.posten ?? []).posten.some((p) => p.steuer === "laufend" || p.sv === "laufend");
   // Ein ganzer Monat ohne Lohn: Der Zuschuss zum Mutterschaftsgeld und Einmaliges kommen trotzdem
   if (imMonat && (imMonat.lohnzeiten.length > 0 || (e.posten?.length && ohneLaufenden))) return { z: imMonat };
   if (imMonat) {

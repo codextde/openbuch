@@ -81,12 +81,19 @@ describe("Abrechnung mit Fehlzeit", () => {
 
   it("rechnet einen Monat nur mit Zuschuss zum Mutterschaftsgeld ab, frei von Steuer und Beiträgen", () => {
     const mutterschutz: Fehlzeit = { art: "leistung", von: "2026-04-08", bis: "2026-07-15" };
-    const mai = (lohnart: "mutterschaftszuschuss" | "zulage") => {
-      const p = lohnposten(lohnart, LOHNARTEN[lohnart], { betrag: 1401_20, menge: null, satz: null }, null);
+    const posten = (lohnart: "mutterschaftszuschuss" | "zulage" | "sachbezug50", betrag: number) => {
+      const p = lohnposten(lohnart, LOHNARTEN[lohnart], { betrag, menge: null, satz: null }, null);
       if (!p.ok) throw new Error(p.meldung);
-      return lohnabrechnung({ jahr: 2026, monat: 5, stammdaten: LENA, bundesland: "BY", fehlzeiten: [mutterschutz], posten: [p.posten] });
+      return p.posten;
     };
-    expect(mai("mutterschaftszuschuss")).toMatchObject({ ok: true, svTage: 0, lohnsteuer: 0, auszahlung: 1401_20, sv: { arbeitnehmer: 0, arbeitgeber: 0 } });
-    expect(mai("zulage")).toMatchObject({ ok: false, meldung: expect.stringContaining("laufende Bezüge") });
+    const mai = (...bezuege: ReturnType<typeof posten>[]) =>
+      lohnabrechnung({ jahr: 2026, monat: 5, stammdaten: LENA, bundesland: "BY", fehlzeiten: [mutterschutz], posten: bezuege });
+    const nur = { ok: true, svTage: 0, lohnsteuer: 0, auszahlung: 1401_20, sv: { arbeitnehmer: 0, arbeitgeber: 0 } };
+    const zuschuss = posten("mutterschaftszuschuss", 1401_20);
+    expect(mai(zuschuss)).toMatchObject(nur);
+    expect(mai(posten("zulage", 1401_20))).toMatchObject({ ok: false, meldung: expect.stringContaining("laufende Bezüge") });
+    // Ein Gutschein bis 50 € läuft weiter, darüber wäre er Lohn
+    expect(mai(zuschuss, posten("sachbezug50", 50_00))).toMatchObject(nur);
+    expect(mai(zuschuss, posten("sachbezug50", 50_01))).toMatchObject({ ok: false, meldung: expect.stringContaining("laufende Bezüge") });
   });
 });
