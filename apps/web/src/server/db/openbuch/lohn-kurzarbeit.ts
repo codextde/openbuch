@@ -36,6 +36,7 @@ export const kurzarbeitMonate = pgTable("openbuch_kurzarbeit_monate", {
   sollStunden: integer("soll_stunden").notNull(),
   ausfall: integer("ausfall").notNull(),
   krank: integer("krank").notNull().default(0),
+  feiertag: integer("feiertag").notNull().default(0),
   soll: integer("soll").$type<Cents>(),
   istZusatz: integer("ist_zusatz").$type<Cents>().notNull().default(0),
   erhoeht: boolean("erhoeht").notNull().default(false),

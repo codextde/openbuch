@@ -248,9 +248,7 @@ describe("Abrechnung mit Kurzarbeit", () => {
 
   it.each([
     [{ art: "minijob" as const, monatsgehalt: 500_00 }, HALB, /nicht im Minijob/],
-    [{ kv: { art: "privat" as const, basisbeitrag: 400_00, arbeitgeberzuschuss: 200_00 } }, HALB, /privater Krankenversicherung/],
     [{ monatsgehalt: 1_900_00 }, HALB, /Übergangsbereich/],
-    [{ eintritt: "2026-09-10" }, HALB, /nur in ganzen Monaten/],
     [{}, { ...HALB, ausfall: 0 }, /fehlen die Ausfallstunden/],
     [{}, { ...HALB, ausfall: 170_00 }, /mehr Ausfallstunden/],
     [{}, { ...HALB, soll: 1_500_00 }, /kein Kurzarbeitergeld/],

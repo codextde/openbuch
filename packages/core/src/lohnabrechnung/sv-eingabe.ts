@@ -14,8 +14,14 @@ export function jahresprognose(e: LohnabrechnungEingabe, jahr: MinijobJahr, entg
 /** U1 im kurzfristigen Job nur, wenn er länger als vier Wochen dauert (§ 3 Abs. 3 EFZG) */
 const laengerAlsVierWochen = (von: string, bis: string | null) => bis === null || arbeitstageImZeitraum(von, bis, [1, 1, 1, 1, 1, 1, 1]) > 28;
 
-/** Eingabe der Sozialversicherung für den laufenden Lohn und Einmaliges eines Monats */
-export function svEingabe(e: LohnabrechnungEingabe, entgelt: Cents, einmal: Cents, { svTage, lohntage }: Abrechnungszeitraum, fiktiv = 0): SvEingabe {
+/** Eingabe der Sozialversicherung für den laufenden Lohn und Einmaliges eines Monats, bei Kurzarbeit mit dem, was der Betrieb allein trägt */
+export function svEingabe(
+  e: LohnabrechnungEingabe,
+  entgelt: Cents,
+  einmal: Cents,
+  { svTage, lohntage }: Abrechnungszeitraum,
+  { fiktiv, feiertagslohn }: { fiktiv: Cents; feiertagslohn: Cents } = { fiktiv: 0, feiertagslohn: 0 },
+): SvEingabe {
   const s = e.stammdaten;
   if (s.art === "ggf") return { personengruppe: "ggf", entgelt };
   const jahr = e.jahresstand;
@@ -49,6 +55,7 @@ export function svEingabe(e: LohnabrechnungEingabe, entgelt: Cents, einmal: Cent
       ...(v ? { versicherung: v } : {}),
       ...(s.mehrfach ? { mehrfach: { ...s.mehrfach, regelmaessig: s.mehrfach.andere } } : {}),
       ...(fiktiv > 0 ? { fiktiv } : {}),
+      ...(feiertagslohn > 0 ? { feiertagslohn } : {}),
       ...einmalzahlung,
     };
   }

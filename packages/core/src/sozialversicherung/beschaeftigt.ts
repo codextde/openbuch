@@ -1,5 +1,6 @@
 import type { FiktivesEntgelt } from "../kurzarbeit/typen.ts";
 import { formatEuro, type BasisPoints, type Cents } from "../money.ts";
+import { type Bemessung, fiktiveBeitraege, fiktiveBemessung, kvSatz, mitFeiertagslohn, mitFiktivem } from "./fiktiv.ts";
 import { anteilAnGrenze, anteilig, beitrag, haelftig, uebergangArbeitnehmer, uebergangGesamt, verhaeltnis } from "./rechnen.ts";
 import { type Anteile, type Beschaeftigt, einmalanteil, type Einmalzahlung, KEINE, mitSummen, type SvBeitraege } from "./typen.ts";
 import {
@@ -41,19 +42,21 @@ function pflege(basis: Cents, e: Beschaeftigt, w: SvWerteVoll): Anteile {
   return { an: beitrag(basis, anHalb, 2), ag: beitrag(basis, agHalb, 2) };
 }
 
-const kvSatz = (e: Beschaeftigt, w: SvWerteVoll): BasisPoints => (versicherung(e).kv === "ermaessigt" ? w.kvErmaessigt : w.kv);
-
 /**
  * Zuschuss zur privaten Kranken- und Pflegeversicherung: der Arbeitgeberanteil bei Versicherungspflicht, in der
  * Krankenversicherung mit dem durchschnittlichen Zusatzbeitrag, höchstens die Hälfte des tatsächlichen Beitrags
- * (§ 257 Abs. 2 Satz 2 und 3 SGB V, § 61 Abs. 2 SGB XI).
+ * (§ 257 Abs. 2 Satz 2 und 3 SGB V, § 61 Abs. 2 SGB XI). Bei Kurzarbeit kommt der volle Beitrag aus dem fiktiven Entgelt zuerst, vom
+ * Rest höchstens die Hälfte (Bundesministerium für Gesundheit, Arbeitgeberzuschüsse zur PKV bei Kurzarbeit, 17.02.2026).
  */
-function pkvZuschuss(e: Beschaeftigt, w: SvWerteVoll): { kv: Cents; pv: Cents } {
+function pkvZuschuss(e: Beschaeftigt, w: SvWerteVoll, fiktiv?: FiktivesEntgelt): { kv: Cents; pv: Cents } {
   if (e.kv.art !== "privat" || versicherung(e).kv === "frei") return { kv: 0, pv: 0 };
   const tage = e.svTage ?? 30;
   const kv = beitrag(Math.min(e.entgelt, anteilig(w.bbgKv, tage)), kvSatz(e, w) + w.kvZusatzDurchschnitt, 2);
   const pv = beitrag(Math.min(e.entgelt, anteilig(w.bbgPv, tage)), e.sachsen ? 2 * w.pvAgSachsen : w.pv, 2);
-  return { kv: Math.min(kv, Math.floor(anteilig(e.kv.beitragKv, tage) / 2)), pv: Math.min(pv, Math.floor(anteilig(e.kv.beitragPv, tage) / 2)) };
+  const [beitragKv, beitragPv] = [anteilig(e.kv.beitragKv, tage), anteilig(e.kv.beitragPv, tage)];
+  const f = fiktiv?.zuschuss;
+  if (f) return { kv: f.kv + Math.min(kv, Math.round((beitragKv - f.kv) / 2)), pv: f.pv + Math.min(pv, Math.round((beitragPv - f.pv) / 2)) };
+  return { kv: Math.min(kv, Math.floor(beitragKv / 2)), pv: Math.min(pv, Math.floor(beitragPv / 2)) };
 }
 
 /**
@@ -67,12 +70,6 @@ function umlagen(laufend: Cents, gesamt: Cents, e: Beschaeftigt, w: SvWerteVoll)
     u2: beitrag(laufend, e.umlagen.u2),
     insolvenzgeld: beitrag(gesamt, w.insolvenzgeld),
   };
-}
-
-interface Bemessung {
-  kv: Cents;
-  pv: Cents;
-  rvAv: Cents;
 }
 
 /**
@@ -97,40 +94,13 @@ function freieBemessung(einmal: Pick<Einmalzahlung, "svTage" | "svTageKv" | "bis
 }
 
 /** Zuschüsse, die der Betrieb mit dem Lohn auszahlt; `rv` ist sein Anteil, müsste die Person nicht in ein Versorgungswerk einzahlen (§ 172a SGB VI) */
-function zuschuesse(e: Beschaeftigt, w: SvWerteVoll, rv: Anteile): Pick<SvBeitraege, "zuschuss"> {
+function zuschuesse(e: Beschaeftigt, w: SvWerteVoll, rv: Anteile, fiktiv?: FiktivesEntgelt): Pick<SvBeitraege, "zuschuss"> {
   const befreit = versicherung(e).rv === "befreit";
   if (e.kv.art !== "privat" && !befreit) return {};
-  return { zuschuss: { ...pkvZuschuss(e, w), ...(befreit ? { rv: rv.ag, rvBeitrag: rv.an + rv.ag } : {}) } };
+  return { zuschuss: { ...pkvZuschuss(e, w, fiktiv), ...(befreit ? { rv: rv.ag, rvBeitrag: rv.an + rv.ag } : {}) } };
 }
 
 const zusammen = (a: Bemessung, b: Bemessung): Bemessung => ({ kv: a.kv + b.kv, pv: a.pv + b.pv, rvAv: a.rvAv + b.rvAv });
-
-/** Fiktives Entgelt bei Kurzarbeit, soweit das gezahlte die Grenzen noch nicht ausschöpft */
-function fiktiveBemessung(e: Beschaeftigt, laufend: Bemessung, w: SvWerteVoll): Bemessung {
-  const bis = (grenze: Cents, gezahlt: Cents) => Math.min(e.fiktiv ?? 0, Math.max(grenze - gezahlt, 0));
-  return { kv: bis(w.bbgKv, laufend.kv), pv: bis(w.bbgPv, laufend.pv), rvAv: bis(w.bbgRvAv, laufend.rvAv) };
-}
-
-/**
- * Beiträge aus dem fiktiven Entgelt trägt der Arbeitgeber allein, auch den Zusatzbeitrag (§ 249 Abs. 2 SGB V, § 168 Abs. 1 Nr. 1a SGB VI,
- * § 58 Abs. 1 Satz 2 SGB XI); für freiwillig Versicherte ist es der Zuschuss in gleicher Höhe (§ 257 Abs. 1 SGB V). Der halbe Satz wird
- * gerundet und verdoppelt (§ 2 Abs. 1 BVV). Ohne Arbeitslosenversicherung, weil Kurzarbeitergeld kein Entgelt ist, und ohne Zuschlag für
- * Kinderlose, den die Bundesagentur pauschal zahlt (§ 60 Abs. 7 SGB XI).
- */
-function fiktiveBeitraege(b: Bemessung, e: Beschaeftigt, w: SvWerteVoll): FiktivesEntgelt {
-  const allein = (basis: Cents, satz: BasisPoints): Cents => 2 * beitrag(basis, satz, 2);
-  return {
-    kv: b.kv,
-    pv: b.pv,
-    rv: b.rvAv,
-    beitraege: {
-      kv: allein(b.kv, kvSatz(e, w)),
-      kvZusatz: e.kv.art === "gesetzlich" ? allein(b.kv, e.kv.zusatzbeitrag) : 0,
-      pv: allein(b.pv, w.pv),
-      rv: allein(b.rvAv, w.rv),
-    },
-  };
-}
 
 /** Anteile je Zweig ohne Übergangsbereich; privat Versicherte zahlen nur RV und AV */
 function zweige(b: Bemessung, e: Beschaeftigt, w: SvWerteVoll): Zweige {
@@ -199,15 +169,6 @@ function einmaligeZweige(e: Beschaeftigt, laufend: Bemessung, w: SvWerteVoll, vo
   return { pflichtig, zweige: anteile, jahr: null };
 }
 
-/** Laufende Anteile mit den Beiträgen aus dem fiktiven Entgelt */
-const mitFiktivem = (l: Zweige, f: FiktivesEntgelt["beitraege"]): Zweige => ({
-  av: l.av,
-  kv: plus(l.kv, { an: 0, ag: f.kv }),
-  kvZusatz: plus(l.kvZusatz, { an: 0, ag: f.kvZusatz }),
-  pv: plus(l.pv, { an: 0, ag: f.pv }),
-  rv: plus(l.rv, { an: 0, ag: f.rv }),
-});
-
 /**
  * Beiträge außerhalb des Übergangsbereichs, vom laufenden und vom einmaligen Entgelt getrennt gerechnet und gerundet; privat
  * Versicherte bekommen den Zuschuss
@@ -217,7 +178,9 @@ function regulaer(e: Beschaeftigt, w: SvWerteVoll, vorjahr: SvVorjahr | null): S
   const fiktiv = fiktiveBeitraege(fiktiveBemessung(e, gezahlt, w), e, w);
   // Auch das fiktive Entgelt füllt die Jahresgrenzen für eine Einmalzahlung, selbst in der Arbeitslosenversicherung
   const laufend: Bemessung = { kv: gezahlt.kv + fiktiv.kv, pv: gezahlt.pv + fiktiv.pv, rvAv: gezahlt.rvAv + fiktiv.rv };
-  const l = mitFiktivem(geringverdiener(e) ? zweigeGeringverdiener(gezahlt, (n) => n, e, w) : zweige(gezahlt, e, w), fiktiv.beitraege);
+  const anteile = geringverdiener(e) ? zweigeGeringverdiener(gezahlt, (n) => n, e, w) : zweige(gezahlt, e, w);
+  const ohneFeiertag = e.feiertagslohn ? zweige(laufendeBemessung({ ...e, entgelt: e.entgelt - e.feiertagslohn }, w), e, w) : null;
+  const l = mitFiktivem(ohneFeiertag ? mitFeiertagslohn(anteile, ohneFeiertag) : anteile, fiktiv.beitraege);
   const { pflichtig, zweige: z, jahr } = einmaligeZweige(e, laufend, w, vorjahr);
   const kvPv = laufend.kv + pflichtig.kv;
   const pv = laufend.pv + pflichtig.pv;
@@ -241,7 +204,7 @@ function regulaer(e: Beschaeftigt, w: SvWerteVoll, vorjahr: SvVorjahr | null): S
     ...(e.einmalzahlung
       ? { einmalig: { ...einmalanteil(summe, { ...l, bemessung: { kvPv: laufend.kv, rvAv: laufend.rvAv, arbeitnehmer: null } }), ...vorjahrsteil } }
       : {}),
-    ...zuschuesse(e, w, plus(haelftig(laufend.rvAv, w.rv), haelftig(pflichtig.rvAv, w.rv))),
+    ...zuschuesse(e, w, plus(haelftig(laufend.rvAv, w.rv), haelftig(pflichtig.rvAv, w.rv)), e.fiktiv ? fiktiv : undefined),
     ...(e.fiktiv ? { fiktiv } : {}),
   });
 }

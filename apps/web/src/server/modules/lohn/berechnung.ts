@@ -166,15 +166,17 @@ export async function ueberholte(
 
 type Zeiten = Pick<Employee, "arbeitszeit" | "fehlzeiten">;
 
-/** Der Grundlohn ist das Gehalt des Monats, anteilig ohne diese Fehlzeiten */
+/** Der Grundlohn ist das Gehalt des Monats, anteilig ohne diese Fehlzeiten und bei Kurzarbeit nach den Stunden */
 function istGehalt(p: Payslip, arbeitszeit: Employee["arbeitszeit"], fehlzeiten: readonly Fehlzeit[]): boolean {
   const { lohn } = p.mitarbeiter;
   const zeitraum = abrechnungszeitraum(p.year, p.month, lohn.eintritt, lohn.austritt, fehlzeiten);
+  const { kurzarbeit } = p.sv;
   return (
     zeitraum !== null &&
-    (["kalendertage", "dreissigstel", "arbeitstage"] as const).some(
-      (m) => anteiligesGehalt(lohn.monatsgehalt, zeitraum, p.year, p.month, m, arbeitszeit) === grundlohnVon(p),
-    )
+    (["kalendertage", "dreissigstel", "arbeitstage"] as const).some((m) => {
+      const gehalt = anteiligesGehalt(lohn.monatsgehalt, zeitraum, p.year, p.month, m, arbeitszeit);
+      return (gehalt !== null && kurzarbeit ? kurzlohn(gehalt, kurzarbeit) : gehalt) === grundlohnVon(p);
+    })
   );
 }
 
@@ -184,8 +186,7 @@ function istGehalt(p: Payslip, arbeitszeit: Employee["arbeitszeit"], fehlzeiten:
  */
 export function eigeneAngaben(p: Payslip, e: Zeiten, frueher: readonly Fehlzeit[] = []): EigeneAngaben {
   const grundlohn = grundlohnVon(p);
-  const kurz = p.sv.kurzarbeit && grundlohn === kurzlohn(p.mitarbeiter.lohn.monatsgehalt, p.sv.kurzarbeit);
-  const regulaer = kurz || [e.fehlzeiten ?? [], frueher, []].some((fehlzeiten) => istGehalt(p, e.arbeitszeit, fehlzeiten));
+  const regulaer = [e.fehlzeiten ?? [], frueher, []].some((fehlzeiten) => istGehalt(p, e.arbeitszeit, fehlzeiten));
   return { entgelt: grundlohn === 0 || regulaer ? undefined : grundlohn, grund: p.sv.ueberschreitung?.grund };
 }
 

@@ -14,6 +14,8 @@ export interface KurzarbeitErgebnis {
   sollStunden: number;
   ausfall: number;
   krank: number;
+  /** Stunden an Feiertagen, für die der Betrieb nur so viel wie das Kurzarbeitergeld zahlt; fehlt ohne */
+  feiertag?: number;
   jeStunde: Cents;
   kug: Cents;
   /** Krankengeld in Höhe des Kurzarbeitergeldes; die Krankenkasse erstattet es */
@@ -29,4 +31,6 @@ export interface FiktivesEntgelt {
   pv: Cents;
   rv: Cents;
   beitraege: { kv: Cents; kvZusatz: Cents; pv: Cents; rv: Cents };
+  /** Privat versichert: Teil des Zuschusses, der daraus kommt */
+  zuschuss?: { kv: Cents; pv: Cents };
 }

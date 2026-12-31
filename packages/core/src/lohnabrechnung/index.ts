@@ -12,7 +12,7 @@ import { dienstwagenPosten, mitDienstwagen } from "./dienstwagen-bezug.ts";
 import { dienstwagenImMonat, sachbezugKfzAus } from "./dienstwagen.ts";
 import { type AusgleichMonat, ausgleichZeile, jahresausgleich } from "./jahresausgleich.ts";
 import { monatsgrenzen, monatsname } from "./kalender.ts";
-import { kurzarbeitImMonat, kurzlohn } from "./kurzarbeit.ts";
+import { feiertagslohnKug, feiertagsPosten, kurzarbeitImMonat, kurzlohn } from "./kurzarbeit.ts";
 import { pauschalBesteuert } from "./pauschal.ts";
 import { beitragspflichtig, nettoposten, postenBestandteile, postenSummen } from "./posten.ts";
 import { nichtUnterstuetzt, pruefeBetraege, regelmaessigUeberMinijob } from "./pruefungen.ts";
@@ -24,7 +24,7 @@ import { jahresprognose, svEingabe } from "./sv-eingabe.ts";
 import { pfaendungsHinweis, verrechnen } from "./verrechnung.ts";
 import { pfaendungenAbziehen, vertragsPosten } from "./vertraege.ts";
 import { werteStand } from "./werte-stand.ts";
-import { type Abrechnungszeitraum, abrechnungszeitraum, anteiligesGehalt, tagesfreibetrag } from "./zeitraum.ts";
+import { type Abrechnungszeitraum, abrechnungszeitraum, gehaltImZeitraum, tagesfreibetrag } from "./zeitraum.ts";
 
 export { arbeitstageImZeitraum, monatsgrenzen, monatsname } from "./kalender.ts";
 export { AUSLAND_ARTEN, type AuslandArt, begrenzteSteuer, FR_LAENDER, freigestellt, type LohnAusland, nichtrueckkehrGrenze } from "./ausland.ts";
@@ -157,10 +157,9 @@ function grundlohn(e: LohnabrechnungEingabe, z: Abrechnungszeitraum): Fehler | {
     return fehler("ungueltig", `Die Stunden für ${monatsname(e.jahr, e.monat)} fehlen.`);
   }
   if (e.entgelt !== undefined) return { entgelt: e.entgelt };
-  if (e.kurzarbeit) return { entgelt: kurzlohn(s.monatsgehalt, e.kurzarbeit) };
-  const { methode, arbeitszeit } = e.teilmonat ?? { methode: "kalendertage", arbeitszeit: [] };
-  const entgelt = anteiligesGehalt(s.monatsgehalt, z, e.jahr, e.monat, methode, arbeitszeit);
-  return entgelt === null ? fehler("ungueltig", "Für einen Teilmonat nach Arbeitstagen fehlt die Arbeitszeit je Wochentag in den Stammdaten.") : { entgelt };
+  const entgelt = gehaltImZeitraum(e, z);
+  if (entgelt === null) return fehler("ungueltig", "Für einen Teilmonat nach Arbeitstagen fehlt die Arbeitszeit je Wochentag in den Stammdaten.");
+  return { entgelt: e.kurzarbeit ? kurzlohn(entgelt, e.kurzarbeit) : entgelt };
 }
 
 const BEZEICHNUNG = { ggf: "Geschäftsführergehalt", minijob: "Lohn Minijob", beschaeftigt: "Gehalt" } as const;
@@ -240,11 +239,11 @@ function ausgleichDezember(e: LohnabrechnungEingabe, dezember: Omit<AusgleichMon
 }
 
 /** Steuerpflichtiges und beitragspflichtiges Entgelt des Monats, laufend und einmalig, mit Dienstwagen und den Posten nach ihren Freigrenzen */
-function bezuege(e: LohnabrechnungEingabe, z: Abrechnungszeitraum, wagen: readonly Lohnposten[]) {
+function bezuege(e: LohnabrechnungEingabe, z: Abrechnungszeitraum, wagen: readonly Lohnposten[], feiertag: readonly Lohnposten[] = []) {
   const grund = grundlohn(e, z);
   if ("ok" in grund) return grund;
   const raeder = z.tage > 0 ? fahrradPosten(e.stammdaten.fahrraeder, monatsgrenzen(e.jahr, e.monat)) : [];
-  const andere = [...wagen, ...raeder, ...(e.posten ?? [])];
+  const andere = [...wagen, ...raeder, ...(e.posten ?? []), ...feiertag];
   const vertraege = vertragsPosten(e, grund.entgelt, andere, z);
   if (!vertraege.ok) return fehler("ungueltig", vertraege.meldung);
   const { posten, hinweise } = mitFreigrenzen([...andere, ...vertraege.posten]);
@@ -255,6 +254,9 @@ function bezuege(e: LohnabrechnungEingabe, z: Abrechnungszeitraum, wagen: readon
   if (ungueltig) return fehler("ungueltig", `${ungueltig}.`);
   if (laufend === 0 && z.lohnzeiten.length > 0 && !e.kurzarbeit) return fehler("ungueltig", "Das Entgelt des Monats fehlt.");
   if ((summen.steuerEinmalig > 0 || summen.svEinmalig > 0) && !e.jahresstand) return fehler("ungueltig", "Für die Einmalzahlung fehlt der Stand des Jahres.");
+  // Der Feiertagslohn in Höhe des Kurzarbeitergeldes hängt am übrigen Lohn
+  const kug = feiertag.length === 0 ? feiertagsPosten(e, z, { gezahlt: svLaufend, grundlohn: grund.entgelt, posten }) : [];
+  if (kug.length > 0) return bezuege(e, z, wagen, kug);
   return { entgelt: grund.entgelt, posten, hinweise: [...hinweise, ...vertraege.hinweise], summen, laufend, svLaufend };
 }
 
@@ -287,7 +289,10 @@ export function lohnabrechnung(eingabe: LohnabrechnungEingabe): LohnabrechnungEr
   if (typeof kurzarbeit === "string") return fehler("nicht-unterstuetzt", kurzarbeit);
   const sv = jahrNachAustritt(s.austritt, e.jahr)
     ? svNachAustritt(e, summen.svEinmalig, z)
-    : sozialversicherung(e.jahr, svEingabe(e, b.svLaufend, summen.svEinmalig, z, kurzarbeit?.fiktiv));
+    : sozialversicherung(
+        e.jahr,
+        svEingabe(e, b.svLaufend, summen.svEinmalig, z, { fiktiv: kurzarbeit?.fiktiv ?? 0, feiertagslohn: feiertagslohnKug(b.posten) }),
+      );
   if (!sv.ok) return sv;
   const keinMinijob = regelmaessigUeberMinijob(e);
   if (keinMinijob) return fehler("ungueltig", keinMinijob);
