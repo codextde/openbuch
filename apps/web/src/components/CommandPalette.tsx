@@ -241,7 +241,6 @@ function usePaletteSections(
 ) {
   const { remote, loading, resetRemote } = useRemotePaletteSearch(open, trimmed);
   const recent = useRecentPalette(open && trimmed === "", inhaber);
-  const hilfe = useHilfeGruppe(open, trimmed);
   // Links des Betreibers mit `mode = true` öffnen mit der gewählten Darstellung (#3394)
   const modus = useGewaehlterModus();
   const pages = useMemo(
@@ -251,6 +250,7 @@ function usePaletteSections(
       ),
     [konto, inhaber, gesellschaft, bilanz, gbr, eg, hatMitarbeiter, ausgeblendet, eigeneSeiten, oidcOnly, modus],
   );
+  const hilfe = useHilfeGruppe(open, trimmed, pages);
   const aktionen = useMemo(
     () => sichtbareAktionen({ inhaber, gesellschaft, bilanz, hatMitarbeiter, ausgeblendet }).filter((aktion) => !konto || bearbeitetPfad(konto, aktion.to)),
     [konto, inhaber, gesellschaft, bilanz, hatMitarbeiter, ausgeblendet],

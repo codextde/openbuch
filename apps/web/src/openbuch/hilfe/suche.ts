@@ -64,6 +64,10 @@ const suchen = (seiten: readonly HilfeSeite[], woerter: readonly string[]): Tref
     .sort((a, b) => Number(TECHNIK.test(a.seite.seite)) - Number(TECHNIK.test(b.seite.seite)) || a.rang - b.rang || a.seite.titel.length - b.seite.titel.length)
     .slice(0, TREFFER);
 
+/** Wer den Namen einer Seite tippt, will dorthin: Gleichnamige Hilfeseiten stünden im Weg, und jede Seite verlinkt ihre Hilfe selbst */
+export const nenntSeite = (seiten: readonly { label: string }[], eingabe: string): boolean =>
+  seiten.some(({ label }) => normalize(label).startsWith(normalize(eingabe)));
+
 /**
  * Gruppe „Hilfe“ der Schnellsuche, unter den Daten: Seiten und Abschnitte, deren Namen oder Beschreibung alle Wörter enthalten.
  * Einer Frage genügt ihr längstes Wort, das etwas findet: „Wie melde ich die Dauerfristverlängerung an?“
