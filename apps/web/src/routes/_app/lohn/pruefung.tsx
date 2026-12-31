@@ -28,19 +28,21 @@ function Laden({ jahr, datei, name, children }: { jahr: number; datei: string; n
   const { busy, notice, setNotice, run } = useAction();
   return (
     <>
-      <button
-        type="button"
-        className="btn btn-primary"
-        disabled={busy}
-        onClick={() =>
-          void run(async () => {
-            const hinweis = await downloadFrom(`/api/lohn/pruefung/${jahr}/${datei}`, name);
-            setNotice(hinweis ? { tone: "info", text: hinweis } : { tone: "ok", text: "Die Datei ist geladen." });
-          })
-        }
-      >
-        {children}
-      </button>
+      <div className="actions">
+        <button
+          type="button"
+          className="btn btn-primary"
+          disabled={busy}
+          onClick={() =>
+            void run(async () => {
+              const hinweis = await downloadFrom(`/api/lohn/pruefung/${jahr}/${datei}`, name);
+              setNotice(hinweis ? { tone: "info", text: hinweis } : { tone: "ok", text: "Die Datei ist geladen." });
+            })
+          }
+        >
+          {children}
+        </button>
+      </div>
       <NoticeBanner notice={notice} />
     </>
   );

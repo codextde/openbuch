@@ -133,7 +133,7 @@ function Ausfall({ data, m, name, onOeffnen }: { data: KurzarbeitDaten; m: Kurza
           <p className="small" style={{ margin: 0 }}>
             {dauer.nummer > dauer.hoechstens
               ? `Die Bezugsdauer von höchstens ${dauer.hoechstens} Monaten ist ausgeschöpft.`
-              : `${dauer.nummer}. Monat mit Kurzarbeitergeld, höchstens ${dauer.hoechstens} am Stück.`}
+              : `${dauer.nummer}. Monat mit Kurzarbeitergeld, höchstens ${dauer.hoechstens} am Stück${dauer.hoechstens > 12 ? ", ab Januar 2027 nur noch 12" : ""}.`}
           </p>
           {!f.erfuellt && (
             <div className="banner banner-warn" role="note">
