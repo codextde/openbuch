@@ -24,3 +24,5 @@ Diese Titel nimmt OpenBuch nicht an:
 ## Leistungsdatum oder Lieferdatum
 
 Unter dem Datum der Leistung wählst du bei **Heißt auf dem Beleg** Lieferdatum statt Leistungsdatum oder „Leistungsdatum entspricht dem Rechnungsdatum“ (Abschn. 14.5 Abs. 16 UStAE). Eine der Angaben verlangt § 14 Abs. 4 Nr. 6 UStG.
+
+An Angebot und Auftragsbestätigung erscheint die Auswahl, sobald ein Tag oder Zeitraum eingetragen ist. Die Rechnung daraus übernimmt sie.

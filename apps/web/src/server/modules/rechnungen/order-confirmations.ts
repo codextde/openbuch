@@ -71,6 +71,11 @@ export const directConfirmationSchema = z.strictObject({
     .max(BELEG_POSITIONEN_MAX),
   serviceFrom: fields.serviceFrom.optional(),
   serviceTo: fields.serviceTo.optional(),
+  dateKind: z
+    .enum(["lieferung"])
+    .nullable()
+    .optional()
+    .describe("lieferung = das Datum heißt Lieferdatum oder Lieferzeitraum; null oder ohne Angabe = Leistungsdatum oder Leistungszeitraum"),
   buyerOrderReference: fields.buyerOrderReference,
   sellerOrderReference: fields.sellerOrderReference,
   intro: fields.intro.removeDefault().optional(),
@@ -182,7 +187,7 @@ async function directContent(tx: Tx, company: Company, standard: { kopf: string;
 async function directDocument(tx: Tx, company: Company, input: DirectInput, gewaehlt: Belegbedingung | null | undefined) {
   const content = await directContent(tx, company, await standardTexte("auftragsbestaetigung", null, tx), input);
   const paymentTerm = gewaehlt === undefined ? await bedingungFuerKunden(tx, input.contactId) : gewaehlt;
-  return { content: { ...content, ...bestaetigungsangaben({ paymentTerm, dateKind: null }, content.language) }, paymentTerm };
+  return { content: { ...content, ...bestaetigungsangaben({ paymentTerm, dateKind: input.dateKind ?? null }, content.language) }, paymentTerm };
 }
 
 async function quoteContent(tx: Tx, company: Company, input: FromQuoteInput, issueDate: string, selection?: number[]) {

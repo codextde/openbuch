@@ -47,6 +47,7 @@ function useDirectFields({ direct, vorschlag: entwurf, kopie }: NewConfirmation)
   const [newContact, setNewContact] = useState<ContactChoice | null>(null);
   const [serviceFrom, setServiceFrom] = useState(vorschlag?.serviceFrom ?? "");
   const [serviceTo, setServiceTo] = useState(vorschlag?.serviceTo ?? "");
+  const [dateKind, setDateKind] = useState(vorschlag?.dateKind ?? kopie?.dateKind ?? null);
   const [orderNumber, setOrderNumber] = useState(vorschlag?.buyerOrderReference ?? "");
   const [priceMode, setPriceMode] = useState<PriceMode>(() => vorschlag?.priceMode ?? kopie?.priceMode ?? preisartFuer(vorgaben, null));
   const [intro, setIntro] = useState(vorschlag?.intro ?? direct?.texts.kopf ?? "");
@@ -83,6 +84,8 @@ function useDirectFields({ direct, vorschlag: entwurf, kopie }: NewConfirmation)
     setServiceFrom,
     serviceTo,
     setServiceTo,
+    dateKind,
+    setDateKind,
     orderNumber,
     setOrderNumber,
     priceMode,
@@ -110,6 +113,7 @@ export function directInput(fields: DirectFields, issueDate: string) {
     issueDate,
     serviceFrom: fields.serviceFrom || null,
     serviceTo: fields.serviceTo || null,
+    dateKind: fields.dateKind,
     buyerOrderReference: fields.orderNumber,
     priceMode: fields.priceMode,
     ...(fields.steuer ?? {}),
@@ -139,8 +143,8 @@ export function useConfirmation(data: NewConfirmation) {
   const [title, setTitle] = useState(data.vorschlag?.eingabe.title ?? data.kopie?.title ?? "");
   const [confirming, setConfirming] = useState(false);
   // Nur die Eingaben: Was der Server liefert, etwa die Kundenauswahl, ändert sich auch ohne Zutun
-  const { contactId, serviceFrom, serviceTo, orderNumber, priceMode, intro, note, lines, discountText } = fields;
-  const direkt = [contactId, serviceFrom, serviceTo, orderNumber, priceMode, intro, note, lines, discountText];
+  const { contactId, serviceFrom, serviceTo, dateKind, orderNumber, priceMode, intro, note, lines, discountText } = fields;
+  const direkt = [contactId, serviceFrom, serviceTo, dateKind, orderNumber, priceMode, intro, note, lines, discountText];
   const { changed } = useUnsaved([issueDate, title, direkt, selection.quantities, selection.orderNumber], busy);
   // Aus dem Angebot frühestens am Tag der Annahme, wie der Server prüft
   const minDate = quote?.decidedOn ?? ERSTES_DATUM;

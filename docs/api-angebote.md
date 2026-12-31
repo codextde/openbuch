@@ -75,6 +75,8 @@ Wenn Haben die bestätigte Auswahl eines angenommenen Angebots übernehmen soll,
 - `buyerOrderReference`: die Bestellnummer dieser Bestätigung; ohne Angabe die des Angebots. Die übrigen Referenznummern kommen aus dem Angebot.
 - `title`: [eigener Titel](belegtitel.md) wie „Bestellbestätigung“, auch ohne Angebot.
 
+Nur ohne Angebot, sonst gilt dessen Wahl: `dateKind` mit `lieferung` nennt `serviceFrom` und `serviceTo` Lieferdatum oder Lieferzeitraum statt Leistungsdatum.
+
 Ein unbekanntes Feld, etwa `deliveryAddress` oder eine Kostenstelle an einer Position, lehnt Haben mit `400` ab. Mit `422` antwortet es, wenn das Angebot nicht angenommen ist, `issueDate` vor dem Tag der Annahme liegt, `lines` eine unbekannte, nicht gewählte oder doppelte Position nennt, ein fester Rabatt nicht zur Teilmenge passt oder in den Firmendaten eine Angabe für den Beleg fehlt.
 
 Beim ersten Aufruf kommt `201 Created`, bei späteren und parallelen Aufrufen für dieselbe Referenz `200 OK` mit der vorhandenen, unveränderten Bestätigung. Beide Antworten liefern `Location`, die Bestätigungsnummer, `pdfUrl` und `url`, die Seite der Bestätigung in Haben.

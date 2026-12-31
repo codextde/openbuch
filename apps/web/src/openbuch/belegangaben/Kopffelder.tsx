@@ -71,6 +71,24 @@ const DATUMSARTEN = [
 const WIE_RECHNUNG = { value: "rechnungsdatum", label: "Wie Rechnungsdatum", description: "Hinweis statt eines eigenen Datums" };
 
 /** Wie der Tag oder Zeitraum der Leistung auf dem Beleg heißt; steht neben „Leistung von“ und „Leistung bis“ */
+export function DatumsartWahl({
+  value,
+  options = DATUMSARTEN,
+  onChange,
+}: {
+  value: Belegangaben["dateKind"];
+  options?: typeof DATUMSARTEN;
+  onChange: (wahl: Belegangaben["dateKind"]) => void;
+}) {
+  return (
+    <Field label="Heißt auf dem Beleg" className="ek-datum">
+      {(control) => (
+        <Select {...control} name="dateKind" value={value ?? ""} options={options} onChange={(wahl) => onChange((wahl || null) as Belegangaben["dateKind"])} />
+      )}
+    </Field>
+  );
+}
+
 export function DatumsartFeld({ editor }: { editor: InvoiceEditorModel }) {
   const { angaben, quote, serviceFrom, serviceTo, setAngaben, setServiceFrom, setServiceTo, touch } = editor;
   const mitDatum = Boolean(serviceFrom || serviceTo);
@@ -78,22 +96,16 @@ export function DatumsartFeld({ editor }: { editor: InvoiceEditorModel }) {
   if (quote && !mitDatum) return null;
   const gewaehlt = angaben.dateKind === "rechnungsdatum" && mitDatum ? null : angaben.dateKind;
   return (
-    <Field label="Heißt auf dem Beleg" className="ek-datum">
-      {(control) => (
-        <Select
-          {...control}
-          name="dateKind"
-          value={gewaehlt ?? ""}
-          options={quote ? DATUMSARTEN : [...DATUMSARTEN, WIE_RECHNUNG]}
-          onChange={(wahl) => {
-            touch(setAngaben)({ ...angaben, dateKind: (wahl || null) as Belegangaben["dateKind"] });
-            if (wahl !== "rechnungsdatum") return;
-            setServiceFrom("");
-            setServiceTo("");
-          }}
-        />
-      )}
-    </Field>
+    <DatumsartWahl
+      value={gewaehlt}
+      options={quote ? DATUMSARTEN : [...DATUMSARTEN, WIE_RECHNUNG]}
+      onChange={(dateKind) => {
+        touch(setAngaben)({ ...angaben, dateKind });
+        if (dateKind !== "rechnungsdatum") return;
+        setServiceFrom("");
+        setServiceTo("");
+      }}
+    />
   );
 }
 

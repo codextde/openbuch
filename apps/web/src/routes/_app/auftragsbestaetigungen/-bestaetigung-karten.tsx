@@ -11,7 +11,7 @@ import { LinesCard } from "../../../components/LinesCard.tsx";
 import { BELEG_NAMEN, BESTAETIGUNG_PLATZHALTER } from "../../../components/beleg-platzhalter-werte.ts";
 import { LETZTES_DATUM } from "../../../lib/jahre.ts";
 import { referenzWerte } from "../../../lib/referenzen.ts";
-import { TitelFeld } from "../../../openbuch/belegangaben/Kopffelder.tsx";
+import { DatumsartWahl, TitelFeld } from "../../../openbuch/belegangaben/Kopffelder.tsx";
 import { BedingungFeld } from "../../../openbuch/belegangaben/BedingungFeld.tsx";
 import type { ConfirmationFormState, NewConfirmation } from "./-bestaetigung-zustand.ts";
 
@@ -71,6 +71,9 @@ export function ConfirmationDetails({ form }: { form: ConfirmationFormState }) {
             <Field label="Leistung bis" error={check.error("serviceTo")} className="ek-datum">
               {(control) => <DatumFeld {...control} name="serviceTo" value={form.serviceTo} onChange={form.setServiceTo} />}
             </Field>
+            {(form.serviceFrom || form.serviceTo) && (
+              <DatumsartWahl value={form.dateKind} onChange={(wahl) => form.setDateKind(wahl === "lieferung" ? wahl : null)} />
+            )}
           </>
         )}
       </EditorHeaderGrid>

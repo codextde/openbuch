@@ -98,7 +98,7 @@ describe.skipIf(!testDatabaseUrl)("Kopf von Auftragsbestätigung und Lieferschei
       const neu = await festgeschrieben(korrektur.id);
       expect(neu).toMatchObject({ title: "Leistungsnachweis", replaces: { number: document.number, title: "Leistungsnachweis" } });
       const rechnung = await r.deliveryNotesToInvoice(actor, [korrektur.id], heute);
-      const pdf = await r.invoiceDraftPdf(rechnung.id);
+      const pdf = (await r.invoiceDraftPdf(rechnung.id))!;
       expect(pdfText(pdf.pdf)).toContain(`Leistungsnachweis ${neu.number} vom 01.10.2026`);
     });
 
@@ -111,5 +111,18 @@ describe.skipIf(!testDatabaseUrl)("Kopf von Auftragsbestätigung und Lieferschei
       expect(await festgeschrieben(id)).not.toHaveProperty("title");
       expect(pdfText((await r.deliveryNoteFile(id)).pdf)).toContain("Lieferdatum");
     });
+  });
+
+  it("„Lieferdatum“ einer direkt geschriebenen Auftragsbestätigung geht in Kopie und Rechnung mit", async () => {
+    const { id, document } = await bestaetige({ dateKind: "lieferung", serviceFrom: "2026-10-05", serviceTo: "2026-10-09" });
+    expect(document.dateKind).toBe("lieferung");
+    expect(pdfText((await r.loadOrderConfirmationPdf(id))!.pdf)).toContain("Lieferzeitraum");
+    expect((await r.bestaetigungsvorlage(id)).dateKind).toBe("lieferung");
+    const { rechnungsangaben } = await import("../belegangaben.ts");
+    const { db } = await import("../../../db/index.ts");
+    expect((await rechnungsangaben(db, (await r.confirmationToInvoice(actor, id, heute)).id)).dateKind).toBe("lieferung");
+    expect((await bestaetige({ serviceFrom: "2026-10-05" })).document).not.toHaveProperty("dateKind");
+    // „Wie Rechnungsdatum“ hat auf einer Bestätigung keinen Sinn
+    await expect(bestaetige({ dateKind: "rechnungsdatum" })).rejects.toThrow();
   });
 });
