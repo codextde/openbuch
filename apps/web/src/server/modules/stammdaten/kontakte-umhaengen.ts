@@ -6,6 +6,7 @@ import { kontaktVorschlaege } from "../../db/openbuch/api.ts";
 import { dauereinnahmen } from "../../db/openbuch/belege.ts";
 import { belegKontakte, kontaktAliase, kontaktangaben, lieferantenErkennung } from "../../db/openbuch/kontakte.ts";
 import { aufgaben } from "../../db/openbuch/kontaktpflege.ts";
+import { posten } from "../../db/openbuch/posten.ts";
 import { ueberweisungen, ueberweisungsvorlagen } from "../../db/openbuch/zahlungen.ts";
 
 /*
@@ -53,6 +54,7 @@ export const WANDERT: Verweis[] = [
   { label: "Vorbereitete Überweisungen", spalte: ueberweisungen.contactId, nur: eq(ueberweisungen.status, "vorbereitet") },
   { label: "Vorlagen für Überweisungen", spalte: ueberweisungsvorlagen.contactId },
   { label: "Lieferant für Amazon Business", spalte: amazonEinkauf.contactId },
+  { label: "Sonstige Posten", spalte: posten.contactId },
 ];
 
 export const BLEIBT: Verweis[] = [
