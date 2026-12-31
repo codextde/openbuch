@@ -854,6 +854,8 @@
   "krankenkassen:saveKassensatzFn": "lohn",
   "krankenkassen:loescheKassensatzFn": "lohn",
   "krankenkassen:loescheKrankenkasseFn": "lohn",
+  "krankenkassen:gleicheStammdatenAbFn": "lohn",
+  "krankenkassen:uebernehmeStammdatenFn": "lohn",
   "krankenkassen:saveU1TeilnahmeFn": "lohn",
   "lsta:getLsta": "lohn",
   "lsta:submitLstaFn": "lohn+elster",

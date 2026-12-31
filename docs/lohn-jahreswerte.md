@@ -35,5 +35,5 @@ Im Dezember und Januar steht unter **Personal › Lohn** oben eine Checkliste f�
 - welche Werte hinterlegt und welche vorläufig sind,
 - wer die Jahresarbeitsentgeltgrenze über- oder unterschreitet (6.450 € im Monat 2026, 7.012,50 € 2027) und damit versicherungsfrei oder versicherungspflichtig wird. Wer am 31. Dezember 2026 versicherungsfrei und privat versichert war, bleibt es 2027 über 6.712,50 € (§ 6 Abs. 8 SGB V),
 - wer mit der neuen Grenze zum Minijobber wird und wer unter dem neuen Mindestlohn liegt,
-- die Sätze jeder Krankenkasse zum Abgleichen,
+- Krankenkassen, für die noch keine Sätze des neuen Jahres da sind; du [übernimmst sie](lohn-krankenkassen.md#sätze-aus-der-stammdatendatei) aus der amtlichen Datei,
 - Anmeldungszeitraum, Jahresmeldungen und Lohnsteuerbescheinigungen.

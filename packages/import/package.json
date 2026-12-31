@@ -10,6 +10,8 @@
     "./anbieter": "./src/importvertrag/anbieter.ts",
     "./format-namen": "./src/format-namen.ts",
     "./entpack-grenze": "./src/entpack-grenze.ts",
+    "./stammdatendatei": "./src/stammdatendatei.ts",
+    "./stammdatendatei-testdatei": "./src/stammdatendatei-testdatei.ts",
     "./fints-testbank": "./src/fints/testbank.ts",
     "./easybank-testdatei": "./src/easybank-testdatei.ts",
     "./testshop": "./src/shops/testshop.ts",
