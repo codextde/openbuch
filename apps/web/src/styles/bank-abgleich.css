@@ -51,6 +51,18 @@
 .beleg-dazu-offen > .btn { flex: none; }
 .beleg-dazu-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
 
+/* Vorschlag am Handy wischen (openbuch/bank/WischTreffer.tsx): Unter der Karte steht, was beim Loslassen geschieht */
+.wisch { position: relative; touch-action: pan-y; }
+/* Nur beim Wischen: Sonst schnitte der Rahmen die Erklärung am Vorschlag ab */
+.wisch-laeuft { overflow: clip; border-radius: var(--control-radius); user-select: none; }
+.wisch-karte { position: relative; background: var(--surface); }
+.wisch-ziel { position: absolute; inset: 0; display: flex; align-items: center; padding-inline: 12px; color: var(--muted); font-weight: 600; }
+.wisch-ablehnen { justify-content: flex-end; }
+.wisch-zuordnen[data-bereit] { background: var(--accent-soft); color: var(--accent-ink); }
+.wisch-ablehnen[data-bereit] { background: var(--danger-soft); color: var(--danger-ink); }
+.wisch-hinweis { display: none; margin: 0; }
+@media (pointer: coarse) { .wisch-hinweis { display: block; } }
+
 /* Eigene Regeln (routes/_app/bank_.regeln.tsx) */
 .regel-liste { list-style: none; margin: 0; padding: 0; }
 .regel-zeile { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; }

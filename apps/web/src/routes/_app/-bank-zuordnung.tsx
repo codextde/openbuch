@@ -30,11 +30,12 @@ import { Kartenauszahlung } from "./-bank-karten.tsx";
 import { BelegDazu } from "./-bank-beleg-dazu.tsx";
 import { RegelAngebot } from "./-bank-regel-angebot.tsx";
 import { AutomatikAngebot } from "../../openbuch/bank/AutomatikAngebot.tsx";
+import { WischTreffer } from "../../openbuch/bank/WischTreffer.tsx";
 import { PostenAuswahl } from "./-bank-posten-wahl.tsx";
 import { istStorno, useVonHandAktionen } from "./-bank-von-hand.tsx";
 import { buchungstag, ReassignmentField } from "./-bank-wiederzuordnung.tsx";
 import { FreieGegenbuchungKarte } from "./-bank-zuordnung-gegenbuchung.tsx";
-import { BesterTreffer, DirektVorschlagKarte, NaechsterKnopf, UmsatzKopf, ZuordnungenListe } from "./-bank-zuordnung-teile.tsx";
+import { DirektVorschlagKarte, NaechsterKnopf, UmsatzKopf, ZuordnungenListe } from "./-bank-zuordnung-teile.tsx";
 import { type Gebuehr, type Optionen, useEnterOrdnetZu, useZuordnung, type Zuordnung } from "./-bank-zuordnung-zustand.ts";
 import { aktiveKontovorgabe, BankKostenstellenWahl, mitKostenstellenWahl } from "./-bank-kostenstellen.tsx";
 import { DocumentThumbnail, linkedDocument } from "./-bank-zuordnung-miniatur.tsx";
@@ -232,7 +233,7 @@ function Vorschlaege({ z, punkte, mitKnopf }: { z: Zuordnung; punkte: ActionMenu
           )
         }
       />
-      {wahl.mode === "best" && wahl.best && <BesterTreffer best={wahl.best} gegenpartei={tx.counterpartyName} />}
+      {wahl.mode === "best" && wahl.best && <WischTreffer key={wahl.best.item.id} z={z} best={wahl.best} />}
       {direct && (wahl.mode === "direct" || transitAllein) && (
         <DirektVorschlagKarte
           direct={direct}

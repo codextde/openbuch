@@ -30,6 +30,14 @@ Was sich nicht buchen ließ, etwa in einem festgeschriebenen Monat, nennt die Me
 
 Passt ein Vorschlag nicht, wähle am Pfeil neben dem Hauptknopf **Vorschlag ablehnen**. Für diesen Umsatz kommt er nicht wieder; von Hand wählen kannst du den Posten weiter. Lehnst du dieselbe Buchung bei derselben Gegenpartei zweimal ab, schlägt OpenBuch sie dort gar nicht mehr vor.
 
+### Am Handy wischen
+
+Eine vorgeschlagene Rechnung, einen Beleg oder eine Voranmeldung nimmst du am Handy auch mit dem Finger an: Wisch auf dem Vorschlag **nach rechts**, um ihn zuzuordnen, **nach links**, um ihn abzulehnen. Die Knöpfe darunter bleiben.
+
+- Fünf Sekunden lang steht dort **Rückgängig**. Erst danach bucht OpenBuch, ein Versehen hinterlässt also weder Buchung noch Storno.
+- Änderst du in dieser Zeit den Betrag oder gehst zu einem anderen Umsatz, verfällt der Wisch, und der Umsatz bleibt offen. Wer nicht warten will, drückt den Knopf.
+- Nach rechts gewischt wird genau das gebucht, was der Hauptknopf nennt, etwa mit Skonto.
+
 ## Eigene Regeln
 
 Unter **Bank › ⋯ › Regeln für Umsätze** legst du fest, wie Umsätze ohne Rechnung gebucht werden: Name oder Verwendungszweck enthält einen Text, auf Wunsch mit Betrag von und bis und nur für ein Konto. Beim Schreiben siehst du, welche offenen Umsätze die Regel trifft. **Vorlagen** gibt es für Kontoführung, Kartenentgelte, Cashback, Software, Hosting, Telefon und Beiträge; sie gelten erst, wenn du sie übernimmst.
