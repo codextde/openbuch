@@ -1394,6 +1394,20 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_lohn_ende",
+        "name": "openbuch_lohn_ende_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohn_ende_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_lohn_ende FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_lohn_ende",
+        "name": "openbuch_lohn_ende_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_lohn_ende_no_truncate BEFORE TRUNCATE ON public.openbuch_lohn_ende FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_lohn_grundlagen",
         "name": "openbuch_lohn_grundlagen_append_only",
         "enabled": "O",
@@ -3322,6 +3336,12 @@
       }
     ]
   },
-  "defaults": { "ohne": [], "dazu": [] },
-  "sealedTables": { "ohne": [], "dazu": [] }
+  "defaults": {
+    "ohne": [],
+    "dazu": []
+  },
+  "sealedTables": {
+    "ohne": [],
+    "dazu": []
+  }
 }

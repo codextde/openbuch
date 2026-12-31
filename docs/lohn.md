@@ -69,6 +69,10 @@ Was Haben nicht sicher kann, meldet es als „nicht unterstützt“ und rechnet 
 
     Dateien für Finanzamt und Rentenversicherung.
 
+- :material-door-closed: **[Lohn beenden oder umziehen](lohn-ende.md)**
+
+    Betriebsende, Insolvenz, anderes Lohnprogramm.
+
 - :material-folder-account-outline: **[Personalakte](lohn-personalakte.md)**
 
     Unterlagen, Fristen, Vorlagen.

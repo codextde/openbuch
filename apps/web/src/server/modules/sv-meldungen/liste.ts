@@ -17,6 +17,7 @@ import {
   type SvPerson,
   unterschiedVormonate,
   type UvAngaben,
+  uvEndeImJahr,
   uvHoechstbetrag,
   type WeitereEingabe,
   weitereMeldungen,
@@ -36,6 +37,7 @@ import {
 } from "../lohn/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { listAnlaesse, listVerzichte, type SvAnlassZeile, type Verzicht } from "./anlaesse.ts";
+import { listEnden } from "./enden.ts";
 import { asc } from "drizzle-orm";
 
 /*
@@ -62,13 +64,14 @@ export interface ListenDaten extends SvLohnDaten {
 }
 
 export async function listenDaten(q: Db | Tx = db): Promise<ListenDaten> {
-  const [lohn, company, betrieb, abgaben, verzichte, anlaesse] = await Promise.all([
+  const [lohn, company, betrieb, abgaben, verzichte, anlaesse, enden] = await Promise.all([
     svLohnDaten(q),
     loadCompany(q),
     loadLohnbetrieb(q),
     gueltigeAbgaben(q),
     listVerzichte(q),
     listAnlaesse(q),
+    listEnden(q),
   ]);
   return {
     ...lohn,
@@ -83,6 +86,7 @@ export async function listenDaten(q: Db | Tx = db): Promise<ListenDaten> {
       unternehmensnummer: betrieb.uvUnternehmensnummer,
       tarifstellen: lohn.tarifstellen,
       hoechstbetrag: (jahr) => uvHoechstbetrag(betrieb.uvBetriebsnummer, jahr, betrieb.uvHoechstbetrag),
+      ende: (jahr) => uvEndeImJahr(enden, jahr),
     },
     betriebsdaten: {
       betriebsnummer: betrieb.betriebsnummer,

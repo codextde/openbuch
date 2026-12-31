@@ -30,6 +30,7 @@ export function LohnBereiche({ jahr }: { jahr: number }) {
         <Seite to="/lohn/krankenkassen">Krankenkassen</Seite>
         <Seite to="/lohn/lohnarten">Lohnarten</Seite>
         <Seite to="/lohn/umstieg">Umstieg von einem anderen Programm</Seite>
+        <Seite to="/lohn/ende">Lohn beenden oder umziehen</Seite>
       </Gruppe>
     </nav>
   );

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { lohnabrechnung, type LohnStammdaten } from "../lohnabrechnung/index.ts";
 import { lohnposten, LOHNARTEN } from "../lohnarten.ts";
-import { beitragsabrechnungBericht, type PruefAbrechnung, pruefdaten } from "./pruefdaten.ts";
+import { beitragsabrechnungBericht } from "./beitragsabrechnung.ts";
+import { type PruefAbrechnung, pruefdaten } from "./pruefdaten.ts";
 
 const stammdaten: LohnStammdaten = {
   art: "beschaeftigt",

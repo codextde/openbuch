@@ -222,6 +222,7 @@
   "openbuch_uv_tarifstellen": "lohn",
   "openbuch_uv_zuordnungen": "lohn",
   "openbuch_uv_stunden": "lohn",
+  "openbuch_lohn_ende": "lohn",
   "openbuch_urlaub_buchungen": "lohn",
   "openbuch_elstam": "lohn",
   "openbuch_jahresausgleich": "lohn",

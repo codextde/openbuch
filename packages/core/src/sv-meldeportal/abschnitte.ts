@@ -23,7 +23,28 @@ export type MeldungArt =
   | "a1"
   | "betriebsdaten";
 
-export type Grund = "10" | "11" | "12" | "13" | "20" | "30" | "31" | "32" | "33" | "34" | "36" | "40" | "50" | "51" | "52" | "53" | "54" | "92";
+export type Grund =
+  | "10"
+  | "11"
+  | "12"
+  | "13"
+  | "20"
+  | "30"
+  | "31"
+  | "32"
+  | "33"
+  | "34"
+  | "36"
+  | "40"
+  | "50"
+  | "51"
+  | "52"
+  | "53"
+  | "54"
+  | "70"
+  | "71"
+  | "72"
+  | "92";
 
 /** Meldegründe nach Anlage 1 des gemeinsamen Rundschreibens „Gemeinsames Meldeverfahren“ */
 export const FORMULAR: Record<Grund, string> = {
@@ -44,6 +65,9 @@ export const FORMULAR: Record<Grund, string> = {
   "52": "SV-Meldungen › Unterbrechungsmeldung › 52 Elternzeit",
   "53": "SV-Meldungen › Unterbrechungsmeldung › 53 gesetzliche Dienstpflicht oder freiwilliger Wehrdienst",
   "54": "SV-Meldungen › Sondermeldung › 54 einmalig gezahltes Arbeitsentgelt",
+  "70": "SV-Meldungen › Jahresmeldung › 70 Jahresmeldung für freigestellte Arbeitnehmer",
+  "71": "SV-Meldungen › Abmeldung › 71 Meldung des Vortages der Insolvenz / der Freistellung",
+  "72": "SV-Meldungen › Abmeldung › 72 Entgeltmeldung zum rechtlichen Ende der Beschäftigung",
   "92": "SV-Meldungen › Jahresmeldung › 92 UV-Jahresmeldung",
 };
 

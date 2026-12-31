@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { lohnabrechnung, type LohnabrechnungEingabe, type LohnStammdaten } from "../lohnabrechnung/index.ts";
 import type { Bestandteil } from "../lohnabrechnung/typen.ts";
 import { LOHNARTEN, type LohnartKey, lohnposten } from "../lohnarten.ts";
-import { type DlsAbrechnung, dlsLohn, type DlsLohnDatei, dlsLohnFelder, type DlsPerson } from "./dls-lohn.ts";
+import { type DlsAbrechnung, dlsLohn, type DlsPerson } from "./dls-lohn.ts";
+import { type DlsLohnDatei, dlsLohnFelder } from "./dls-lohn-felder.ts";
 
 const stammdaten: LohnStammdaten = {
   art: "beschaeftigt",

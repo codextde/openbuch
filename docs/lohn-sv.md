@@ -60,7 +60,8 @@ Die Liste zeigt für jede Beschäftigung mit Sozialversicherung die DEÜV-Meldun
 | Unterbrechung | 51 Krankengeld, Mutterschaftsgeld und andere Leistungen, 52 Elternzeit, 53 Wehrdienst oder Dienstpflicht | zwei Wochen nach dem ersten vollen Kalendermonat ohne Lohn (§ 9 DEÜV); folgen mehrere aufeinander, meldet nur die erste |
 | Elternzeit | 17 Beginn, 37 Ende | nächster Zahltag, spätestens sechs Wochen (§ 12 Abs. 6 DEÜV); nur für gesetzlich Versicherte, bei Pflichtversicherten ab einem vollen Kalendermonat |
 | Unbezahlt frei | 34 nach einem Monat, bei der Rückkehr 13 | wie die Abmeldung |
-| Wechsel des Programms | 36, im neuen Programm 13 | freiwillig |
+| [Wechsel des Programms](lohn-ende.md#lohnprogramm-wechseln) | 36, im neuen Programm 13 | freiwillig |
+| [Insolvenz](lohn-ende.md#insolvenz) | 71 Abmeldung bei Freistellung, 70 Jahresmeldung, 72 am rechtlichen Ende; wer weiterarbeitet 33 und 13 | nächster Zahltag, spätestens sechs Wochen (§ 8a DEÜV) |
 | Einmalzahlung | 54 | nächster Zahltag nach der Zahlung, spätestens sechs Wochen (§ 11 DEÜV); wenn sie nach der [Märzklausel](lohn-abrechnung.md#einmalzahlungen) zum Vorjahr gehört oder nach dem Austritt oder in einer Unterbrechung gezahlt ist |
 | UV-Jahresmeldung | 92 | 16. Februar (§ 28a Abs. 2a SGB IV) |
 | [Lohnnachweis](lohn-unfallversicherung.md) an die Unfallversicherung, einer für den Betrieb | UV01 | 16. Februar (§ 99 SGB IV) |

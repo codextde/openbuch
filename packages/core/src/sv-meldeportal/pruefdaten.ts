@@ -3,8 +3,6 @@ import { type EigeneLohnart, dlsLohnarten } from "../openbuch/dls-lohnarten.ts";
 import { istZuschlag } from "../lohnarten.ts";
 import type { Fehlzeit } from "../lohnabrechnung/fehlzeiten.ts";
 import { type Cents, toCsv } from "../money.ts";
-import type { Bericht, BerichtZeile } from "../bericht.ts";
-import { MONTHS } from "../period.ts";
 import type { LohnnachweisPerson } from "./lohnnachweis.ts";
 import { MINIJOB_ZENTRALE } from "./beitragsnachweis.ts";
 import type { Einzugsstelle } from "./typen.ts";
@@ -40,20 +38,20 @@ export interface Prueftabelle {
   csv: string;
 }
 
-const STAND = { erste: "Abrechnung", berichtigt: "Berichtigung", storniert: "Storniert, gilt nicht" } as const;
+export const STAND = { erste: "Abrechnung", berichtigt: "Berichtigung", storniert: "Storniert, gilt nicht" } as const;
 
-const stelle = ({ stammdaten: s, person: p }: PruefAbrechnung): Einzugsstelle | null => {
+export const stelle = ({ stammdaten: s, person: p }: PruefAbrechnung): Einzugsstelle | null => {
   if (s.art === "minijob") return s.kurzfristig ? { ...MINIJOB_ZENTRALE, name: "Minijob-Zentrale, kurzfristig" } : MINIJOB_ZENTRALE;
   return s.art === "beschaeftigt" ? { art: "krankenkasse", name: p.krankenkasse, betriebsnummer: p.krankenkasseBetriebsnummer } : null;
 };
 
-const name = ({ person: p }: PruefAbrechnung) => `${p.nachname}, ${p.vorname}`;
-const tag = (iso: string | null) => (iso ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : "");
+export const name = ({ person: p }: PruefAbrechnung) => `${p.nachname}, ${p.vorname}`;
+export const tag = (iso: string | null) => (iso ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : "");
 /** Prozentsatz oder Stunden in Hundertsteln, wie ein Betrag geschrieben */
 const satz = (wert: number | null | undefined): Zelle => wert ?? "";
 
 /** Reihenfolge der Abrechnungen eines Monats; jede nach der ersten ist eine Berichtigung */
-function mitStand(abrechnungen: readonly PruefAbrechnung[]) {
+export function mitStand(abrechnungen: readonly PruefAbrechnung[]) {
   return abrechnungen
     .toSorted(
       (a, b) =>
@@ -68,7 +66,7 @@ function mitStand(abrechnungen: readonly PruefAbrechnung[]) {
     });
 }
 
-const beitraege = ({ sv }: PruefAbrechnung) => {
+export const beitraege = ({ sv }: PruefAbrechnung) => {
   const gesamt = (s: "ag" | "an") => sv.kv[s] + sv.kvZusatz[s] + sv.pv[s] + sv.rv[s] + sv.av[s];
   const umlagen = sv.umlagen.u1 + sv.umlagen.u2 + sv.umlagen.insolvenzgeld;
   return { ag: gesamt("ag"), an: gesamt("an"), umlagen, summe: gesamt("ag") + gesamt("an") + umlagen + sv.pauschsteuer };
@@ -238,7 +236,7 @@ const DSLA: readonly (readonly [string, (a: PruefAbrechnung, korrektur: boolean)
   ["BYGRRV", (a) => ziffer(a.person.beitragsgruppen, 1)],
   ["BYGRAV", (a) => ziffer(a.person.beitragsgruppen, 2)],
   ["BYGRPV", (a) => ziffer(a.person.beitragsgruppen, 3)],
-  ["ZBPSATZ", (a) => (a.stammdaten.kv.art === "gesetzlich" ? a.stammdaten.kv.zusatzbeitrag : "")],
+  ["ZBPSATZ", (a) => satz(a.stammdaten.kv.art === "gesetzlich" ? a.stammdaten.kv.zusatzbeitrag : null)],
   ["BBNREZU", (a) => stelle(a)?.betriebsnummer ?? ""],
   ["PAUSCHSTEUERGB", (a) => a.pauschsteuer],
   ["STKL", (a) => String(a.stammdaten.steuerklasse)],
@@ -337,81 +335,4 @@ export function pruefdaten(d: Pruefdaten): Prueftabelle[] {
       ),
     ),
   ];
-}
-
-/** Beitragsabrechnung zum Lesen: je Monat und Einzugsstelle die Personen und die Summe (§ 9 Abs. 1 Satz 2 BVV) */
-export function beitragsabrechnungBericht(d: Pick<Pruefdaten, "jahr" | "arbeitgeber" | "abrechnungen">, heute: string): Bericht {
-  const zeilen = mitStand(d.abrechnungen.filter((a) => a.jahr === d.jahr)).flatMap((z) => {
-    const s = stelle(z.a);
-    return s ? [{ ...z, stelle: s }] : [];
-  });
-  const gruppen = [...new Map(zeilen.map((z) => [`${String(z.a.monat).padStart(2, "0")}|${z.stelle.betriebsnummer}|${z.stelle.name}`, z] as const)).entries()]
-    .toSorted(([a], [b]) => a.localeCompare(b))
-    .map(([, z]) => z);
-  return {
-    titel: `Beitragsabrechnung ${d.jahr}`,
-    firma: d.arbeitgeber.name,
-    kopf: [
-      ["Betriebsnummer", d.arbeitgeber.betriebsnummer || "fehlt"],
-      ["Stand", tag(heute)],
-    ],
-    tabellen: gruppen.map(({ a: { monat }, stelle: s }) => {
-      const eigene = zeilen.filter((z) => z.a.monat === monat && z.stelle.betriebsnummer === s.betriebsnummer && z.stelle.name === s.name);
-      const gueltig = eigene.filter((z) => !z.a.storniert).map(({ a }) => ({ a, b: beitraege(a) }));
-      const summe = (f: (z: (typeof gueltig)[number]) => Cents) => gueltig.reduce((t, z) => t + f(z), 0);
-      return {
-        titel: `${MONTHS[monat - 1]} ${d.jahr}, ${s.name}${s.betriebsnummer ? ` (${s.betriebsnummer})` : ""}`,
-        spalten: [
-          { titel: "Person" },
-          { titel: "Gruppen", breite: "6em" },
-          { titel: "Tage", rechts: true, breite: "3em" },
-          ...["Entgelt", "Pflichtig KV", "Pflichtig RV", "Arbeitnehmer", "Arbeitgeber", "Umlagen", "Gesamt"].map((titel) => ({
-            titel,
-            rechts: true,
-            breite: "7em" as const,
-          })),
-        ],
-        zeilen: [
-          ...eigene.map(({ a, stand }): BerichtZeile => {
-            const b = beitraege(a);
-            return {
-              zellen: [
-                `${a.person.personalnummer} ${name(a)}${stand === STAND.erste ? "" : ` (${stand})`}`,
-                a.person.beitragsgruppen,
-                String(a.svTage),
-                a.svBrutto,
-                a.sv.bemessung.kvPv,
-                a.sv.bemessung.rvAv,
-                b.an,
-                b.ag,
-                b.umlagen,
-                b.summe,
-              ],
-            };
-          }),
-          {
-            art: "summe",
-            zellen: [
-              "Summe",
-              "",
-              "",
-              summe(({ a }) => a.svBrutto),
-              summe(({ a }) => a.sv.bemessung.kvPv),
-              summe(({ a }) => a.sv.bemessung.rvAv),
-              summe(({ b }) => b.an),
-              summe(({ b }) => b.ag),
-              summe(({ b }) => b.umlagen),
-              summe(({ b }) => b.summe),
-            ],
-          },
-        ],
-        leer: "",
-      };
-    }),
-    hinweise: [
-      "Stornierte Abrechnungen stehen zur Kennzeichnung der Berichtigung dabei und zählen nicht zur Summe (§ 9 Abs. 1 Satz 3 BVV).",
-      "Die Pauschsteuer im Minijob ist in der Spalte Gesamt enthalten.",
-    ],
-    quer: true,
-  };
 }

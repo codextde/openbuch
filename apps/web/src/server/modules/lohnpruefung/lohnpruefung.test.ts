@@ -89,7 +89,7 @@ describe.skipIf(!testDatabaseUrl)("Prüfungen beim Lohn (Postgres)", () => {
     expect(Object.keys(alt).sort()).toEqual([
       "2026/arbeitgeberstammdaten.csv",
       "2026/arbeitnehmerstammdaten.csv",
-      "2026/gdpdu-01-09-2004.dtd",
+      "2026/gdpdu-01-03-2019.dtd",
       "2026/index.xml",
       "2026/lohnartenabrechnungsdaten.csv",
       "2026/lohnartenstammdaten.csv",
