@@ -6,6 +6,7 @@ import {
   type EuSchwellenStand,
   EU_SCHWELLE,
   formatEuro,
+  kalenderjahrZeitraum,
   kleinunternehmerRegelnGelten,
   landName,
   type OutgoingTaxDetails,
@@ -89,7 +90,7 @@ export function euErgebnis(stand: EuSchwellenStand, ungeklaert: number, ohneLand
 
 /** Verkäufe ohne Rechnung, die noch mit deutscher Steuer stehen, obwohl die Schwelle mit ihnen oder davor überschritten ist */
 export function euUmzubuchen({ jahr, stufe, ueberschreitend, rechnungen }: EuSchwellenStand & { rechnungen: readonly EuRechnung[] }): EuRechnung[] {
-  const ab = stufe === "vorjahr" ? `${jahr}-01-01` : stufe === "ueberschritten" ? ueberschreitend?.leistungstag : undefined;
+  const ab = stufe === "vorjahr" ? kalenderjahrZeitraum(jahr).von : stufe === "ueberschritten" ? ueberschreitend?.leistungstag : undefined;
   if (!ab) return [];
   return rechnungen.filter((r) => r.quelle && !r.imZielland && r.netto > 0 && r.einordnung === "schwelle" && r.leistungstag >= ab);
 }

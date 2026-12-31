@@ -97,7 +97,7 @@ Aufgeklappt stehen dort die Summen je Land für das Vorjahr und das Jahr und die
 Verkäufe ohne Rechnung zählen mit, sobald ihr Land feststeht:
 
 - **Mit der Steuer des Ziellands gebucht:** Das Land steht in der Buchung ([One-Stop-Shop](one-stop-shop.md#ohne-rechnung)).
-- **Mit deutscher Umsatzsteuer auf Erlöse gebucht:** Gib das Land beim Buchen unter **An Privatkunden in einem anderen EU-Land verkauft?** an oder später hier unter **Länder angeben**, für viele Verkäufe auf einmal. Die Buchung bleibt, wie sie ist.
+- **Mit deutscher Umsatzsteuer auf Erlöse gebucht:** Gib das Land beim Buchen unter **Privatkunde in einem anderen EU-Land** an oder später hier unter **Länder angeben**, für viele Verkäufe auf einmal. Die Buchung bleibt, wie sie ist.
 - **Vom Marktplatz oder Zahlungsdienstleister ohne Angabe:** Das Land steht nicht in der Zahlung. OpenBuch nennt Zahl und Summe, und das Ergebnis bleibt vorläufig, bis du geantwortet hast. Ging alles nach Deutschland, reicht ein Klick auf **Alle** und **Zählt nicht**.
 - **Bar oder auf dem Bankkonto ohne Angabe:** zählt als Verkauf in Deutschland. Hast du etwas ins EU-Ausland verschickt, gib das Land an.
 - **Aus einem verbundenen [Webshop](webshops.md#umsatzsteuer):** zählt von selbst.

@@ -1,4 +1,4 @@
-import { type Belegart, belegartWorte, formatEuro } from "@haben/core";
+import { type Belegart, belegartWorte, formatEuro, leistungsdatum, umsatzSatzProblem } from "@haben/core";
 import { InvoiceError } from "./invoice-error.ts";
 import { rebuildInvoiceLines } from "./positionen-nachbilden.ts";
 
@@ -6,6 +6,16 @@ import { rebuildInvoiceLines } from "./positionen-nachbilden.ts";
  * Steuer je Satz einer übernommenen Rechnung (#660): E-Rechnung und Formular nennen Netto und Steuer je Satz, gebucht wird
  * je Satz. Eigene Datei, weil fremdrechnung.ts an der Zeilengrenze steht.
  */
+
+/** 16 % und 5 % nur für Leistungen aus dem 2. Halbjahr 2020, sonst 19 %, 7 % oder 0 % */
+export function assertSaetze(rechnung: { taxes: { rate: number }[]; issueDate: string; serviceFrom?: string | null; serviceTo?: string | null }): void {
+  const tag = leistungsdatum({ belegdatum: rechnung.issueDate, leistungVon: rechnung.serviceFrom, leistungBis: rechnung.serviceTo });
+  const problem = umsatzSatzProblem(
+    rechnung.taxes.map((t) => t.rate),
+    tag,
+  );
+  if (problem) throw new InvoiceError(`${problem}.`);
+}
 
 /** Zeilen mit demselben Satz zählen als einer: Eine E-Rechnung kann zwei 0-%-Kategorien (etwa E und Z) nennen, gebucht wird je Satz */
 export function groupByRate(taxes: { rate: number; net: number; tax: number }[]): { rate: number; net: number; tax: number }[] {

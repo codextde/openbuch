@@ -2,17 +2,27 @@ import { useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { type ChangeEvent, useRef } from "react";
 import { BELEG_DATEITYPEN } from "../../components/DocumentUpload.tsx";
+import type { ActionMenuItem } from "../../components/MoreActionsMenu.tsx";
 import type { useAction } from "../../lib/use-action.ts";
 import { uploadDocuments } from "../../server/functions/documents-upload.ts";
+import { useRecht } from "../rechte/use-recht.tsx";
 
 /**
  * Eine Rechnung fotografieren oder als Datei wählen und gleich überweisen: Der Beleg wird abgelegt und ausgelesen, auf seiner
  * Seite geht danach das ausgefüllte Formular auf. Das Handy bietet bei der Auswahl die Kamera an.
  */
-export function useRechnungAufnehmen({ run, setNotice }: Pick<ReturnType<typeof useAction>, "run" | "setNotice">) {
+export function useRechnungAufnehmen({ run, setNotice, busy }: Pick<ReturnType<typeof useAction>, "run" | "setNotice" | "busy">) {
   const eingabe = useRef<HTMLInputElement>(null);
   const hochladen = useServerFn(uploadDocuments);
   const navigate = useNavigate();
+  const legtBelegeAb = useRecht("belege");
+  const punkt: ActionMenuItem = {
+    key: "foto",
+    label: "Aus Foto oder Datei",
+    hinweis: "Rechnung aufnehmen, OpenBuch füllt das Formular aus",
+    disabled: busy,
+    onSelect: () => eingabe.current?.click(),
+  };
 
   function gewaehlt(event: ChangeEvent<HTMLInputElement>) {
     const [datei] = event.target.files ?? [];
@@ -28,7 +38,7 @@ export function useRechnungAufnehmen({ run, setNotice }: Pick<ReturnType<typeof 
   }
 
   return {
-    waehlen: () => eingabe.current?.click(),
+    punkte: legtBelegeAb ? [punkt] : [],
     feld: (
       <input
         ref={eingabe}

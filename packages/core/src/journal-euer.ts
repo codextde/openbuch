@@ -1,4 +1,4 @@
-import { istErloesSchluesselAndere, ustKontenAndererSatz } from "./openbuch/andere-saetze.ts";
+import { umsatzAndererSatz } from "./openbuch/andere-saetze.ts";
 import { SKONTO_KLEINUNTERNEHMER } from "./openbuch/minderung-kleinunternehmer.ts";
 import { ASSET_ACCOUNTS } from "./afa.ts";
 import { istAnlagenabgangKonto, istRechnungsErloesKonto } from "./anlagenverkauf.ts";
@@ -23,7 +23,7 @@ import { pauschaleArtDesKontos } from "./pauschalen.ts";
 import { ACCOUNTS, EXPENSE_CATEGORIES, hatEigenschaft, type ExpenseCategory, type Kontenrahmen } from "./posting.ts";
 import { isLegacyLineOnNewInputTaxAccount } from "./legacy-input-tax-lines.ts";
 import { PRIVATE_USE_ACCOUNTS } from "./private-use.ts";
-import { mitSelbstGeschuldeterSteuer, selbstGeschuldeteSteuerzeilen } from "./selbst-geschuldete-steuer.ts";
+import { mitSelbstGeschuldeterSteuer, privateSelbstGeschuldeteSteuer } from "./selbst-geschuldete-steuer.ts";
 import { abziehbareNebenleistungen, nichtAbziehbareNebenleistungen, STEUER_KONTEN } from "./steuerzahlung.ts";
 import { DATEV_UST_AUS_UMSAETZEN, importSteuer, istEuUstKonto, ustVerrechnungskonten } from "./ust-verrechnung.ts";
 
@@ -149,11 +149,8 @@ function kontoZuordnung(
   if (account === a.ust[1900] || account === a.ust[700]) return herkunft === "asset" ? "ustEntnahmen" : "vereinnahmteUst";
   if (herkunft === "importZahlung" && DATEV_UST_AUS_UMSAETZEN[kontenrahmen].has(account)) return "vereinnahmteUst";
   if (account === a.ustNichtFaellig[1900] || account === a.ustNichtFaellig[700]) return "vereinnahmteUst";
-  // 16 % und 5 % von 2020 stehen auf Konten ohne Satz: Der Schlüssel entscheidet
-  if (istErloesSchluesselAndere(taxCode)) {
-    if (ustKontenAndererSatz(kontenrahmen).includes(account)) return "vereinnahmteUst";
-    if (account === a.andererSatz.erloese) return herkunft === "anlagenverkauf" ? "anlagenabgang" : "einnahmenSteuerpflichtig";
-  }
+  const andererSatz = umsatzAndererSatz(kontenrahmen, { account, taxCode });
+  if (andererSatz) return andererSatz === "ust" ? "vereinnahmteUst" : herkunft === "anlagenverkauf" ? "anlagenabgang" : "einnahmenSteuerpflichtig";
   if (Object.values(a.vorsteuer).includes(account as never) && !isLegacyLineOnNewInputTaxAccount(kontenrahmen, { account, taxCode })) return "vorsteuer";
   if (account === EXPENSE_CATEGORIES.einfuhrumsatzsteuer[kontenrahmen]) return "vorsteuer";
   // Vorauszahlungen und Abschlusszahlungen, auch über „Umsatzsteuer laufendes Jahr“ (#2647): vom bzw. an das Finanzamt
@@ -397,12 +394,6 @@ export function euerAusZeilen(
     }
   }
   return summe;
-}
-
-/** Selbst geschuldete Steuer (§ 13b, Erwerb) einer Buchung, die nicht als Vorsteuer abgezogen ist: der private Teil */
-function privateSelbstGeschuldeteSteuer(kontenrahmen: Kontenrahmen, zeilen: readonly EuerJournalZeile[]): Cents {
-  const steuerzeile = selbstGeschuldeteSteuerzeilen(kontenrahmen, zeilen);
-  return zeilen.reduce((privat, z, i) => (steuerzeile[i] ? privat + z.credit - z.debit : privat), 0);
 }
 
 export { datevFormelKonto } from "./journal-euer-formel.ts";

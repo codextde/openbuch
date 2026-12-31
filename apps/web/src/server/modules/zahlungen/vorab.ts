@@ -6,10 +6,10 @@ import { db, schema } from "../../db/index.ts";
 import { ueberweisungen } from "../../db/openbuch/zahlungen.ts";
 import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 import { today } from "../../today.ts";
-import { belegGesamt, remittanceFor, setzeZahlungsangaben, transferCandidates, vorabEmpfaenger, zahlungsangabenZu } from "../bank/index.ts";
+import { belegGesamt, openAmount, remittanceFor, setzeZahlungsangaben, transferCandidates, vorabEmpfaenger, zahlungsangabenZu } from "../bank/index.ts";
 import { belegText, supplierSuggestion } from "../belege/index.ts";
 import { betragSchema, zahlungszielSchema } from "./eingabe.ts";
-import { ueberweisungenJeBeleg, unterwegs } from "./posten.ts";
+import { belegZahlstand, ueberweisungenJeBeleg, unterwegs } from "./posten.ts";
 import { belegzahlungSpeichernIn } from "./vorbereiten.ts";
 import { ZahlungError } from "./zahlung-error.ts";
 
@@ -62,6 +62,17 @@ export async function vorabStand(rolle: string, documentId: string): Promise<Vor
   const posten = (await ueberweisungenJeBeleg([{ id: documentId, iban: null }])).get(documentId) ?? [];
   if (unterwegs(posten) > 0 && unterwegs(posten) >= (beleg.betrag ?? 0)) return null;
   return { vorbereitet: (await vorbereiteteZu(documentId))?.betrag ?? null };
+}
+
+/** Was am Beleg über seine Zahlung steht: bezahlt und unterwegs, „Jetzt überweisen“ vor dem Buchen und ob nichts mehr offen ist */
+export async function belegUeberweisungsstand(rolle: string, { id, payment, gross }: { id: string; payment: string; gross: Cents }) {
+  const offen = payment === "bank" ? await openAmount(id) : null;
+  return {
+    zahlstand: offen === null ? null : await belegZahlstand(id, gross, offen),
+    vorab: await vorabStand(rolle, id),
+    // Ohne Zahlung erledigt, etwa mit einer Gutschrift oder einer Aufladung verrechnet: Dann fehlt keine Zahlung mehr
+    ausgeglichen: offen === 0,
+  };
 }
 
 async function vorbereiteteZu(documentId: string) {

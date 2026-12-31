@@ -40,7 +40,7 @@ export function parseKlarna(rows: string[][], headerRow: number): ParsedStatemen
   const cent = (name: string) => (wert(name) ? betragAus(wert(name), `Spalte ${name}`) : 0);
   const listenkopf = rows.findIndex((r, i) => i > headerRow + 1 && istListe(new Columns(r)));
   const c = listenkopf < 0 ? null : new Columns(rows[listenkopf]!);
-  const steuerspalte = c !== null && c.has("taxamount", "vatamount");
+  const steuerspalte = c?.has("taxamount", "vatamount") === true;
   const zeile = (r: string[], i: number): KlarnaZeile => {
     const wo = `Zeile ${listenkopf + i + 2}`;
     const feld = (...namen: string[]) => c!.getter(...namen)(r);

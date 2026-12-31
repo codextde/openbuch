@@ -290,15 +290,7 @@ export {
 } from "./openbuch/belegarchiv.ts";
 export { erledigteArchivieren, erledigteBelege } from "./openbuch/belegarchiv-erledigte.ts";
 export { type Bestaetigungsvorlage, bestaetigungsvorlage } from "./openbuch/bestaetigung-kopieren.ts";
-export {
-  type EuOhneLand,
-  euOhneLand,
-  type EuVerkauf,
-  euVerkaeufeJahr,
-  euVerkaeufeSchema,
-  merkeEuVerkauf,
-  setzeEuVerkaeufe,
-} from "./openbuch/eu-verkaeufe.ts";
+export { type EuOhneLand, euOhneLand, type EuVerkauf, euVerkaeufeJahr, euVerkaeufeSchema, merkeEuVerkauf, setzeEuVerkaeufe } from "./openbuch/eu-verkaeufe.ts";
 export { lieferscheinKopieren } from "./openbuch/lieferschein-kopieren.ts";
 export { abschlagWahlSchema, bestaetigungAbrechnung, confirmationToAdvance, confirmationToFinal } from "./openbuch/bestaetigung-abschlag.ts";
 export { eigeneRechnungen, freieKorrekturAnlegen, freieKorrekturSchema, rechnungsmerkmale } from "./openbuch/freie-korrektur.ts";

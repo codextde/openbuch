@@ -18,6 +18,16 @@ export const INPUT_TAX_2020_ACCOUNTS = {
   SKR04: { 1600: "1405", 500: "1403", custom: "1400" },
 } as const;
 
+/**
+ * Umsätze zu 16 % und 5 % (Leistung 1.7.–31.12.2020, § 28 UStG) nach heutigem DATEV-Kontenrahmen: „Erlöse“, „Umsatzsteuer“ und
+ * „Umsatzsteuer nicht fällig“, alle ohne Satz und ohne Automatik. Die Steuerkonten der beiden Sätze (SKR03 1775, 1765 …) sind im
+ * Kontenrahmen 2026 reserviert. Der Schlüssel USt16 bzw. USt5 nennt den Satz (openbuch/andere-saetze.ts).
+ */
+export const UMSATZ_2020_ACCOUNTS = {
+  SKR03: { andererSatz: { erloese: "8200", ust: "1770", ustNichtFaellig: "1760" } },
+  SKR04: { andererSatz: { erloese: "4200", ust: "3800", ustNichtFaellig: "3810" } },
+} as const;
+
 export function inputTax2020AccountInYear(kontenrahmen: "SKR03" | "SKR04", line: { account: string; taxCode?: string | null }, jahr: number): string {
   const konten = INPUT_TAX_2020_ACCOUNTS[kontenrahmen];
   const damals = line.taxCode === "VSt16" ? konten[1600] : line.taxCode === "VSt5" ? konten[500] : null;

@@ -22,7 +22,7 @@ import { db, schema, type Tx } from "../../db/index.ts";
 import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 import { sepaAbgaben } from "../../db/openbuch/lohn-zahlungen.ts";
 import { ueberweisungPosten } from "../../db/openbuch/zahlungen.ts";
-import { VORAB_BEZAHLT, vorabBetrag, vorabEmpfaenger } from "./openbuch/vorab.ts";
+import { remittanceFor, VORAB_BEZAHLT, vorabBetrag, vorabEmpfaenger } from "./openbuch/vorab.ts";
 import { lockContacts, loadCompany } from "../stammdaten/index.ts";
 import { BankError } from "./bank-error.ts";
 import { type Belegauswahl, type GeplanteBelegzahlung, IBAN_UNGEPRUEFT } from "./openbuch/belegzahlung.ts";
@@ -248,15 +248,6 @@ export const sepaTransferSchema = z.object({
 
 export type SepaTransferInput = z.infer<typeof sepaTransferSchema>;
 
-/** Verwendungszweck: Rechnungsnummer des Lieferanten, sonst das Datum; mit Skonto der Abzug, damit der Lieferant ihn sieht */
-export function remittanceFor(c: Pick<TransferCandidate, "documentDate" | "invoiceNumber">, skonto: { percent: number; amount: Cents } | null): string {
-  const [year, month, day] = (c.documentDate ?? "").split("-");
-  const reference = c.invoiceNumber.trim() || (c.documentDate ? `Rechnung vom ${day}.${month}.${year}` : "Rechnung");
-  if (!skonto) return reference;
-  const percent = (skonto.percent / 100).toFixed(2).replace(".", ",");
-  return `${reference} abzgl. ${percent} Prozent Skonto ${formatDecimal(skonto.amount)} EUR`;
-}
-
 /** Betrag und Verwendungszweck einer Überweisung, für die SEPA-Datei wie für den GiroCode am Beleg (#1967) */
 export function ueberweisung(c: TransferCandidate, skonto: { percent: number; amount: Cents } | null): { amount: Cents; remittance: string } {
   return { amount: c.zahlbetrag - (skonto?.amount ?? 0), remittance: remittanceFor(c, skonto) };
@@ -286,14 +277,8 @@ export async function assertZieleGelten(tx: Tx, geplant: readonly GeplanteBelegz
 
 /** Die Überweisungen zu den gewählten Belegen oder warum es nicht geht */
 export async function belegzahlungenPlanen(items: readonly Belegauswahl[], executionDate: string): Promise<GeplanteBelegzahlung[]> {
-  const candidates = new Map(
-    (
-      await transferCandidates(
-        items.map((i) => i.documentId),
-        { vorab: true },
-      )
-    ).map((c) => [c.documentId, c]),
-  );
+  const ids = items.map((i) => i.documentId);
+  const candidates = new Map((await transferCandidates(ids, { vorab: true })).map((c) => [c.documentId, c]));
   const problems: string[] = [];
   const planned = items.flatMap((item) => {
     const c = candidates.get(item.documentId);

@@ -5,6 +5,7 @@ import {
   IST_NACH_ZAHLUNG,
   kennzahlenAusJournal,
   geldkonto,
+  nichtFaelligeUstKonten,
   type Cents,
   type Kontenrahmen,
   type PostingLine,
@@ -357,16 +358,7 @@ async function erledigteIstRechnungen(year: number, q: Db | Tx): Promise<Vorgang
     if (invoice.gross === 0 || !summe || summe.bezahlt + summe.ausgebucht !== invoice.gross) continue;
     const eigene = [...buchungen].filter((b) => b.invoice_id === invoice.id);
     const posten = `Rechnung ${invoice.number ?? "ohne Nummer"} (Ist, ganz erledigt)`;
-    // Je Buchung die Konten ihres Kontenrahmens: Nach einem Wechsel zum Jahresbeginn bucht die Zahlung im neuen Rahmen
-    const rest = eigene.reduce(
-      (s, b) =>
-        s +
-        saldo(
-          zeilen.get(b.entry_id) ?? [],
-          new Set([...Object.values<string>(ACCOUNTS[b.kontenrahmen].ustNichtFaellig), ACCOUNTS[b.kontenrahmen].andererSatz.ustNichtFaellig]),
-        ),
-      0,
-    );
+    const rest = eigene.reduce((s, b) => s + saldo(zeilen.get(b.entry_id) ?? [], nichtFaelligeUstKonten(b.kontenrahmen)), 0);
     if (rest !== 0)
       result.push({
         zeitraum: invoice.issueDate.slice(0, 7),

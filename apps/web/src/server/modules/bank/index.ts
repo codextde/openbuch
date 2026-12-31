@@ -181,11 +181,10 @@ export {
   sepaTransferFile,
   sepaTransferSchema,
   type SepaTransferInput,
-  remittanceFor,
   type TransferCandidate,
   ueberweisung,
 } from "./sepa-transfers.ts";
-export { belegGesamt, vorabBetrag, vorabEmpfaenger } from "./openbuch/vorab.ts";
+export { belegGesamt, remittanceFor, vorabBetrag, vorabEmpfaenger } from "./openbuch/vorab.ts";
 export { vorabZahlungZuordnen } from "./auto-ueberweisungen.ts";
 export { type GeplanteBelegzahlung, IBAN_UNGEPRUEFT } from "./openbuch/belegzahlung.ts";
 export { faelligeZahlungen, type FaelligeZahlung } from "./faellige-zahlungen.ts";

@@ -1,7 +1,6 @@
 // Umsatzsteuer der Folgebuchungen einer Rechnung je Satz und KOST1, wie sie im Journal steht (#3909)
 
 import {
-  type BasisPoints,
   bemessungNachSteuerteilen,
   istSteuerkonto,
   type JournalZeile,

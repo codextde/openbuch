@@ -1,6 +1,7 @@
 import type { OssDirekt } from "@haben/core";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { DatumFeld } from "../../components/DatumFeld.tsx";
+import { EinklappAbschnitt } from "../../components/firma/EinklappAbschnitt.tsx";
 import { Field } from "../../components/Field.tsx";
 import { OSS_LAENDER } from "../../components/OssFelder.tsx";
 import { Select } from "../../components/Select.tsx";
@@ -23,11 +24,17 @@ export function EuKundeWahl({
   jeUmsatz?: boolean | undefined;
   onChange: (wahl: OssDirekt | null) => void;
 }) {
+  const id = useId();
   const [offen, setOffen] = useState(Boolean(value));
   return (
-    <details open={offen} onToggle={(e) => setOffen(e.currentTarget.open)}>
-      <summary className="small">An Privatkunden in einem anderen EU-Land verkauft?</summary>
-      <div className="form-row cols-2" style={{ marginTop: 8 }}>
+    <EinklappAbschnitt
+      id={id}
+      titel="Privatkunde in einem anderen EU-Land"
+      kurz={OSS_LAENDER.find((l) => l.value === value?.land)?.label}
+      offen={offen}
+      onOffen={setOffen}
+    >
+      <div className="form-row cols-2">
         <Field label="Land des Kunden" hint="Bei Ware, wohin sie geht. Der Verkauf zählt dann zur Schwelle von 10.000 €.">
           {(control) => (
             <Select
@@ -44,6 +51,6 @@ export function EuKundeWahl({
           </Field>
         )}
       </div>
-    </details>
+    </EinklappAbschnitt>
   );
 }

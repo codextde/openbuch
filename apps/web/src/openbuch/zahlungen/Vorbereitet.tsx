@@ -24,7 +24,6 @@ import { UeberweisungenKopf } from "./Kopf.tsx";
 import { SendenDialog, type Sendeauswahl } from "./SendenDialog.tsx";
 import { LEERE_UEBERWEISUNG, UeberweisungDialog, type UeberweisungEingabe } from "./UeberweisungDialog.tsx";
 import { UmbuchungDialog, type UmbuchungEingabe } from "./UmbuchungDialog.tsx";
-import { useRecht } from "../rechte/use-recht.tsx";
 import { useRechnungAufnehmen } from "./use-rechnung-aufnehmen.tsx";
 import { VorbereitetFilter, type VorbereitetSuche, gefiltert } from "./VorbereitetFilter.tsx";
 import { VorlageDialog, vorlageAus } from "./VorlageDialog.tsx";
@@ -50,8 +49,7 @@ export function Vorbereitet({ data, filter }: { data: Data; filter: VorbereitetS
   const loeschen = useServerFn(loescheVorbereiteteFn);
   const vermerken = useServerFn(vermerkeUeberwiesenFn);
   const { run, notice: fehler, setNotice: setFehler, busy } = useAction();
-  const aufnehmen = useRechnungAufnehmen({ run, setNotice: setFehler });
-  const legtBelegeAb = useRecht("belege");
+  const aufnehmen = useRechnungAufnehmen({ run, setNotice: setFehler, busy });
 
   async function fertig(meldung: string) {
     await router.invalidate({ sync: true });
@@ -67,17 +65,7 @@ export function Vorbereitet({ data, filter }: { data: Data; filter: VorbereitetS
           <MoreActionsMenu
             text="Überweisung vorbereiten"
             items={[
-              ...(legtBelegeAb
-                ? [
-                    {
-                      key: "foto",
-                      label: "Aus Foto oder Datei",
-                      hinweis: "Rechnung aufnehmen, OpenBuch füllt das Formular aus",
-                      disabled: busy,
-                      onSelect: aufnehmen.waehlen,
-                    },
-                  ]
-                : []),
+              ...aufnehmen.punkte,
               { key: "frei", label: "An einen Empfänger", onSelect: neu },
               {
                 key: "eigen",

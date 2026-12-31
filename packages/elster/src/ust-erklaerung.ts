@@ -2,6 +2,7 @@ import { berichtigung15aSummen, type Berichtigung15a, type Cents } from "@haben/
 import { checkEnvelope, envelope, render, vorsatz, type Envelope, type XmlNode } from "./erklaerung.ts";
 import { ust2aBerichtigung15a } from "./ust-erklaerung-15a.ts";
 import { ust2aErgAng } from "./ust-erklaerung-ergaenzend.ts";
+import { hatIgErwerbZeilen, ust2aIgErw } from "./ust-erklaerung-erwerb.ts";
 import { ust2aStfrei } from "./ust-erklaerung-stfrei.ts";
 import { elsterDecimal, ElsterEingabeError, wholeEuros } from "./xml.ts";
 import { zeichenErsetzen } from "./zeichensatz.ts";
@@ -187,39 +188,9 @@ const kz = (wert: Cents | undefined) => wert ?? 0;
 // Eine Minderung bei Uneinbringlichkeit verlangt eine Zeile in Abschnitt B (ERiC-Regel USt_2021_30940), auch wenn sich
 // Rechnung und Ausfall im Jahr aufheben; dann steht die Zeile zu 19 % mit 0 da
 const hatAndereUmsaetze = (f: UstErklaerungFigures) => kz(f.kz35) !== 0 || kz(f.kz36) !== 0;
-const hatAndereErwerbe = (f: UstErklaerungFigures) => kz(f.kz95) !== 0 || kz(f.kz98) !== 0;
 const hatUmsatzZeilen = (f: UstErklaerungFigures) => f.base19 !== 0 || f.base7 !== 0 || kz(f.base0) !== 0 || kz(f.kz50) !== 0 || hatAndereUmsaetze(f);
-const hatIgErwerbZeilen = (f: UstErklaerungFigures) => kz(f.kz89) !== 0 || kz(f.kz93) !== 0 || hatAndereErwerbe(f);
 const hat13bZeilen = (f: UstErklaerungFigures) => kz(f.kz46) !== 0 || kz(f.kz84) !== 0 || kz(f.kz47) !== 0 || kz(f.kz85) !== 0;
 const hatVorsteuerZeilen = (f: UstErklaerungFigures) => f.vorsteuer !== 0 || kz(f.kz61) !== 0 || kz(f.kz62) !== 0 || kz(f.kz67) !== 0;
-
-/** Innergemeinschaftlicher Erwerb zu 19 %, 7 % und anderen Sätzen mit der Summe der Erwerbsteuer (Kz 89, 93, 95) */
-function ust2aIgErw(f: UstErklaerungFigures, igErwerbSteuer: Cents): XmlNode | false {
-  return (
-    hatIgErwerbZeilen(f) && [
-      "Ig_Erw",
-      [
-        [
-          "Tabelle",
-          [
-            [
-              "Stpfl",
-              [
-                kz(f.kz89) !== 0 && ["E3100902", wholeEuros(f.kz89!)],
-                kz(f.tax89) !== 0 && ["E3100903", elsterDecimal(f.tax89!)],
-                kz(f.kz93) !== 0 && ["E3101301", wholeEuros(f.kz93!)],
-                kz(f.tax93) !== 0 && ["E3101302", elsterDecimal(f.tax93!)],
-                hatAndereErwerbe(f) && ["E3101303", wholeEuros(kz(f.kz95))],
-                hatAndereErwerbe(f) && ["E3101304", elsterDecimal(kz(f.kz98))],
-              ],
-            ],
-            ["Ig_Erw_Sum", [["E3101501", elsterDecimal(igErwerbSteuer)]]],
-          ],
-        ],
-      ],
-    ]
-  );
-}
 
 /**
  * Bemessungsgrundlage und Steuer nach § 13b nur gemeinsam, das fehlende Feld mit 0, etwa bei Netto unter 1 € und Steuer ab

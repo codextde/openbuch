@@ -14,10 +14,10 @@ import {
   VAT_FREQUENCIES,
   zmZeitraumDesMonats,
   inCents,
-  KENNZAHL_GRENZE,
 } from "@haben/core";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { centsSchema, kennzahlenVonHand } from "./vat-kennzahlen.ts";
 import { companyIssueSentences, kleinunternehmerForMonth, loadCompany } from "../modules/stammdaten/index.ts";
 import { hatSteuerkonto, kartenUnterwegs } from "../modules/bank/index.ts";
 import { countDocuments, inputTaxForPeriod } from "../modules/belege/index.ts";
@@ -65,9 +65,6 @@ import {
   submitReturn,
 } from "../modules/umsatzsteuer/index.ts";
 import { transitBalance } from "../modules/buchhaltung/index.ts";
-
-// Negativ möglich, etwa wenn Gutschriften im Monat überwiegen
-const centsSchema = inCents(z.number().int().min(-KENNZAHL_GRENZE).max(KENNZAHL_GRENZE));
 
 function certificateSummary(certificate: Awaited<ReturnType<typeof loadActiveCertificate>>) {
   return certificate ? { filename: certificate.filename, validUntil: certificate.validUntil } : null;
@@ -237,34 +234,7 @@ export const saveVatDraft = createServerFn({ method: "POST" })
       z.object({
         mode: z.literal("manuell"),
         period: filingPeriodSchema,
-        kz81: centsSchema,
-        kz86: centsSchema,
-        kz87: centsSchema.default(0),
-        kz21: centsSchema,
-        kz45: centsSchema,
-        kz60: centsSchema.default(0),
-        kz48: centsSchema,
-        kz66: centsSchema,
-        kz46: centsSchema.default(0),
-        kz47: centsSchema.default(0),
-        kz84: centsSchema.default(0),
-        kz85: centsSchema.default(0),
-        kz67: centsSchema.default(0),
-        kz41: centsSchema.default(0),
-        kz43: centsSchema.default(0),
-        kz89: centsSchema.default(0),
-        kz93: centsSchema.default(0),
-        kz35: centsSchema.default(0),
-        kz36: centsSchema.default(0),
-        kz95: centsSchema.default(0),
-        kz98: centsSchema.default(0),
-        kz61: centsSchema.default(0),
-        kz62: centsSchema.default(0),
-        // Im ERiC-Schema nie negativ (GanzzahlNichtNeg)
-        kz50: inCents(z.number().int().min(0, "Kz 50 ist nie negativ.").max(KENNZAHL_GRENZE)).default(0),
-        kz39: centsSchema.default(0),
-        // § 15a mit Vorzeichen: zurückzuzahlen negativ (Anleitung zur Umsatzsteuer-Voranmeldung 2026, Zeile 44)
-        kz64: centsSchema.default(0),
+        ...kennzahlenVonHand,
         reason: z.string().trim().min(10, "Bitte begründen, warum von den berechneten Werten abgewichen wird (mindestens 10 Zeichen).").max(1000),
       }),
     ]),

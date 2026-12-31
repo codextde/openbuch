@@ -1,4 +1,5 @@
 import type { JournalZeile } from "./journal-kennzahlen.ts";
+import type { Cents } from "./money.ts";
 import { ACCOUNTS, type Kontenrahmen } from "./posting.ts";
 import { DATEV_13B_OHNE_SATZ } from "./ust-verrechnung.ts";
 import type { UstvaFigures } from "./ustva.ts";
@@ -54,4 +55,13 @@ export function selbstGeschuldeteSteuerzeilen(kontenrahmen: Kontenrahmen, zeilen
   return zeilen.map(
     (z) => konten.has(z.account) || (z.account === a.vorsteuerNochNichtAbziehbar && z.taxCode === "VSt13b") || (selbstGeschuldet && z.taxCode === "keineVSt"),
   );
+}
+
+/** Selbst geschuldete Steuer (§ 13b, Erwerb) einer Buchung, die nicht als Vorsteuer abgezogen ist: der private Teil */
+export function privateSelbstGeschuldeteSteuer(
+  kontenrahmen: Kontenrahmen,
+  zeilen: readonly Pick<JournalZeile, "account" | "taxCode" | "debit" | "credit">[],
+): Cents {
+  const steuerzeile = selbstGeschuldeteSteuerzeilen(kontenrahmen, zeilen);
+  return zeilen.reduce((privat, z, i) => (steuerzeile[i] ? privat + z.credit - z.debit : privat), 0);
 }

@@ -1,4 +1,4 @@
-import type { Cents } from "@haben/core";
+import { type Cents, formatDecimal } from "@haben/core";
 import { sql } from "drizzle-orm";
 import { schema } from "../../../db/index.ts";
 
@@ -24,3 +24,12 @@ export const vorabBetrag = sql<Cents>`coalesce(${belegGesamt}, ${vorbereitet("be
 
 export const vorabEmpfaenger = sql<string>`case when ${d.status} = 'gebucht' or btrim(${d.supplierName}) <> '' then ${d.supplierName}
   else coalesce(${vorbereitet("empfaenger")}, '') end`;
+
+/** Verwendungszweck: Rechnungsnummer des Lieferanten, sonst das Datum; mit Skonto der Abzug, damit der Lieferant ihn sieht */
+export function remittanceFor(c: { documentDate: string | null; invoiceNumber: string }, skonto: { percent: number; amount: Cents } | null): string {
+  const [year, month, day] = (c.documentDate ?? "").split("-");
+  const reference = c.invoiceNumber.trim() || (c.documentDate ? `Rechnung vom ${day}.${month}.${year}` : "Rechnung");
+  if (!skonto) return reference;
+  const percent = (skonto.percent / 100).toFixed(2).replace(".", ",");
+  return `${reference} abzgl. ${percent} Prozent Skonto ${formatDecimal(skonto.amount)} EUR`;
+}

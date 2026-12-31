@@ -1,4 +1,4 @@
-import { INPUT_TAX_2020_ACCOUNTS } from "./input-tax-2020.ts";
+import { INPUT_TAX_2020_ACCOUNTS, UMSATZ_2020_ACCOUNTS } from "./input-tax-2020.ts";
 import { NUR_IM_EDITOR, WEITERE_KATEGORIEN } from "./kategorien/weitere.ts";
 import { ERLOESE_AUSLAND, OSS_STEUERKONTEN } from "./konten-ausland.ts";
 
@@ -32,12 +32,7 @@ export const ACCOUNTS = {
     },
     ust: { 1900: "1776", 700: "1771" },
     ustNichtFaellig: { 1900: "1766", 700: "1761" },
-    /**
-     * Umsätze zu 16 % und 5 % (Leistung 1.7.–31.12.2020, § 28 UStG) nach heutigem DATEV-Kontenrahmen: 8200 „Erlöse“, 1770
-     * „Umsatzsteuer“ und 1760 „Umsatzsteuer nicht fällig“, alle ohne Satz und ohne Automatik. Die Steuerkonten der beiden Sätze
-     * (1775, 1765 …) sind im Kontenrahmen 2026 reserviert. Der Schlüssel USt16 bzw. USt5 nennt den Satz (andere-saetze.ts).
-     */
-    andererSatz: { erloese: "8200", ust: "1770", ustNichtFaellig: "1760" },
+    ...UMSATZ_2020_ACCOUNTS.SKR03,
     ...OSS_STEUERKONTEN.SKR03,
     /**
      * Vorsteuer je Satz; `custom` für einen eigenen Satz am Eingangsbeleg (#696), etwa den Durchschnittssatz eines Land- oder
@@ -148,13 +143,9 @@ export const ACCOUNTS = {
     },
     ust: { 1900: "3806", 700: "3801" },
     ustNichtFaellig: { 1900: "3816", 700: "3811" },
-    /** Wie SKR03: 4200 „Erlöse“, 3800 „Umsatzsteuer“, 3810 „Umsatzsteuer nicht fällig“ */
-    andererSatz: { erloese: "4200", ust: "3800", ustNichtFaellig: "3810" },
+    ...UMSATZ_2020_ACCOUNTS.SKR04,
     ...OSS_STEUERKONTEN.SKR04,
-    /**
-     * Wie SKR03; `custom`: DATEV-Kontenrahmen SKR04 2026, 1400 „Abziehbare Vorsteuer“ (#696). 16 % und 5 %: bis
-     * Buchungsjahr 2023 auf 1405 und 1403, ab 2024 auf 1400 (DATEV Dok.-Nr. 1029365, Kap. 4.1)
-     */
+    /** Wie SKR03; `custom`: DATEV-Kontenrahmen SKR04 2026, 1400 „Abziehbare Vorsteuer“ (#696). 16 % und 5 %: input-tax-2020.ts */
     vorsteuer: { 1900: "1406", 700: "1401", ...INPUT_TAX_2020_ACCOUNTS.SKR04 },
     /** Zwischenkonto wie SKR03 1548; DATEV-Kontenrahmen 2026, SKR04 1434 „Vorsteuer in Folgeperiode/im Folgejahr abziehbar“ */
     vorsteuerNochNichtAbziehbar: "1434",

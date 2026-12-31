@@ -26,8 +26,24 @@ export const istErwerbSchluesselAndere = (taxCode: string | null | undefined): b
 export const satzZumErloesSchluessel = (taxCode: string | null | undefined): BasisPoints =>
   taxCode === "USt19" ? 1900 : taxCode === "USt7" ? 700 : taxCode === "USt16" ? 1600 : taxCode === "USt5" ? 500 : 0;
 
+/**
+ * Alle Konten der noch nicht fälligen Umsatzsteuer, zu 19 %, 7 % und den Sätzen von 2020. Je Buchung nach ihrem Kontenrahmen:
+ * Nach einem Wechsel bucht die Zahlung im neuen.
+ */
+export const nichtFaelligeUstKonten = (kontenrahmen: Kontenrahmen): Set<string> => {
+  const { ustNichtFaellig, andererSatz } = ACCOUNTS[kontenrahmen];
+  return new Set([...Object.values<string>(ustNichtFaellig), andererSatz.ustNichtFaellig]);
+};
+
 /** Umsatzsteuerkonten ohne Satz, die Haben nur für 16 % und 5 % bebucht; auch ein übernommenes Journal nutzt sie */
 export const ustKontenAndererSatz = (kontenrahmen: Kontenrahmen): string[] => {
   const { ust, ustNichtFaellig } = ACCOUNTS[kontenrahmen].andererSatz;
   return [ust, ustNichtFaellig];
 };
+
+/** Ob eine Zeile Erlös oder Steuer zu 16 % oder 5 % ist: Ihre Konten nennen keinen Satz, der Schlüssel entscheidet */
+export function umsatzAndererSatz(kontenrahmen: Kontenrahmen, zeile: { account: string; taxCode?: string | null | undefined }): "erloes" | "ust" | null {
+  if (!istErloesSchluesselAndere(zeile.taxCode)) return null;
+  if (ustKontenAndererSatz(kontenrahmen).includes(zeile.account)) return "ust";
+  return zeile.account === ACCOUNTS[kontenrahmen].andererSatz.erloese ? "erloes" : null;
+}
