@@ -24,7 +24,6 @@ test("der Programmname wird ersetzt, das Haben der Buchführung bleibt", () => {
     "Unter „Haben“ steht ",
     " noch Eingang (etwa CRDT, H, Haben).",
     "Umsatz im Haben",
-    "Haben Zeile ",
     "Guthaben",
     "X-Haben-Hinweis",
     "\n  Haben\n",
@@ -39,11 +38,13 @@ test("nur Text wird geändert, keine Namen, Importe und Kommentare", () => {
 // Haben
 const Haben = \`Haben zeigt \${x} in Haben\`;
 export const a = <p title="Haben prüft">Haben {Haben} fertig in Haben.</p>;
+export const zelle = \`Haben Zeile \${x}\`;
 `;
   expect(quelltextUmbenennen(code, "/x.tsx", parse)).toBe(`import { x } from "./Haben.ts";
 // Haben
 const Haben = \`OpenBuch zeigt \${x} in OpenBuch\`;
 export const a = <p title="OpenBuch prüft">OpenBuch {Haben} fertig in OpenBuch.</p>;
+export const zelle = \`Haben Zeile \${x}\`;
 `);
 });
 
