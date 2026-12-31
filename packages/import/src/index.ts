@@ -59,7 +59,7 @@ export * from "./ebay-api/index.ts";
 export * from "./lohnbuero/index.ts";
 export * from "./openbuch/kassenabschluss.ts";
 export { gocardlessBewegungen, gocardlessClient, type GocardlessClient } from "./openbuch/gocardless.ts";
-export { type KlarnaAuszahlung, klarnaBewegungen, klarnaClient, type KlarnaClient } from "./openbuch/klarna.ts";
+export { KLARNA_KENNUNG, type KlarnaAuszahlung, klarnaBewegungen, klarnaClient, type KlarnaClient, type KlarnaZeile } from "./openbuch/klarna.ts";
 export { mollieBewegungen, mollieClient, type MollieClient } from "./openbuch/mollie.ts";
 export { PspApiError, type PspOptionen } from "./openbuch/psp-abfrage.ts";
 export { type PspBewegung, pspLieferung } from "./openbuch/psp-lieferung.ts";

@@ -73,16 +73,24 @@ export const klarnaAdapter: PspAdapter<Zugang, Config> = {
     return { dateFrom: [fetchFrom, dateTo].sort()[0]!, dateTo };
   },
   async holen(zugang, config, { accountId, dateFrom, dateTo, now }) {
-    const { bewegungen, unklar, hinweise } = klarnaBewegungen(await klarnaZugriff.client(zugang, config).auszahlungen(dateFrom, dateTo));
+    const alle = await klarnaZugriff.client(zugang, config).auszahlungen(dateFrom, dateTo);
+    const andere = [...new Set(alle.map((a) => a.haendler).filter((h) => h !== accountId))];
+    const { bewegungen, unklar, hinweise } = klarnaBewegungen(alle.filter((a) => a.haendler === accountId));
     const { batch, statement, eventOf } = pspLieferung({
       ...{ provider: "klarna", name: "Klarna", accountId, dateFrom, dateTo, fetchedAt: now.toISOString(), bewegungen, unklar },
     });
     return {
-      input: { batch, statement, eventOf },
+      input: { batch, statement: { ...statement, haendler: accountId }, eventOf },
       inhalt: statement.transactions,
       eintraege: bewegungen.length + unklar.length,
       hinweise: [],
-      meldungen: [...new Set([...unklar.map((u) => u.reason), ...hinweise])],
+      meldungen: [
+        ...new Set([
+          ...unklar.map((u) => u.reason),
+          ...hinweise,
+          ...andere.map((h) => `Klarna nennt auch Auszahlungen des Händlers ${h}. Diese Verbindung holt nur ${accountId}, für ${h} brauchst du eine zweite.`),
+        ]),
+      ],
       leer: batch.movements.length === 0 && unklar.length === 0,
     };
   },

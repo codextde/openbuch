@@ -173,6 +173,8 @@ export interface ParsedStatement {
   periodTo?: string;
   /** Marktplatz der Datei, falls sie einen nennt (Amazon: `marketplace-name`, z. B. „Amazon.de“); dient dem Abgleich mit dem Konto */
   marketplace?: string;
+  /** Nur Klarna: Händlernummer (`merchant_id`), falls die Datei sie nennt; ein Konto gehört zu einem Händler */
+  haendler?: string;
   /** Nur Amazon: settlement-id der Abrechnung, für das Protokoll der Abrechnungen (#1947) */
   settlementId?: string;
   /** Saldo vor dem ersten bzw. nach dem letzten Umsatz, falls die Datei ihn nennt */

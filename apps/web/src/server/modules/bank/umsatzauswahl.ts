@@ -190,6 +190,8 @@ async function ohneKartenausgleich(umsatze: Umsatz[], own: Awaited<ReturnType<ty
   return ids;
 }
 
+const OHNE_VORSCHLAG = { suggestion: null, buchungsart: null, bestaetigung: null };
+
 /**
  * Hinweis je Umsatz; Vorschläge für direkte Buchungen hängen am Konto des Umsatzes, auch in „Alle Konten“. Wer mehrmals
  * mit denselben Posten fragt, gibt seine `verteilung` mit.
@@ -227,15 +229,11 @@ export async function mitHinweisen(
     if (row.duplicatePending) return { ...row, suggestion: null, buchungsart: null, bestaetigung: null, hint: "dublette" as const };
     if (row.neutralized) return { ...row, suggestion: null, buchungsart: null, bestaetigung: null, hint: "verrechnet" as const };
     // Gekennzeichnete Umsätze auf privaten Konten sind erledigt, ohne gebucht zu sein (#1088): nicht „Offen"
-    if (row.privat || row.ausgeblendet) {
-      const hint = row.privat ? ("privat" as const) : ("ausgeblendet" as const);
-      return { ...row, suggestion: null, buchungsart: null, bestaetigung: null, hint };
-    }
+    if (row.privat || row.ausgeblendet) return { ...row, ...OHNE_VORSCHLAG, hint: row.privat ? ("privat" as const) : ("ausgeblendet" as const) };
     if (row.open === 0) return { ...row, suggestion: null, buchungsart: null, bestaetigung: null, hint: "zugeordnet" as const };
     // Bezahlt einen Beleg, der noch nicht gebucht ist: Bis dahin gibt es keinen Vorschlag, auch nicht nach einer Regel
     const wartet = wartende.get(row.id);
-    if (wartet && !wartet.freigegeben)
-      return { ...row, suggestion: null, buchungsart: null, bestaetigung: null, hint: "wartet" as const, wartetAufBeleg: wartet };
+    if (wartet && !wartet.freigegeben) return { ...row, ...OHNE_VORSCHLAG, hint: "wartet" as const, wartetAufBeleg: wartet };
     // Dieselbe Referenz auf der Bank und beim Dienstleister (#1949): Ein Beleg oder eine gelernte Kategorie gehört zur Zahlung im
     // Konto des Dienstleisters und buchte den Aufwand hier ein zweites Mal. Ein Privatkonto gegenüber bleibt in der Detailansicht
     const gegen = ueberReferenz.get(row.id);

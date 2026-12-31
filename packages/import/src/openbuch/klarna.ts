@@ -29,6 +29,8 @@ export interface KlarnaZeile {
 
 export interface KlarnaAuszahlung {
   referenz: string;
+  /** Händlernummer bei Klarna; leer, wenn der Bericht sie nicht nennt */
+  haendler: string;
   zeit: string;
   waehrung: string;
   /** NET, GROSS, GROSS_FEE oder DEBT_STATEMENT */
@@ -40,7 +42,26 @@ export interface KlarnaAuszahlung {
   freigegeben: Cents;
   /** Mit offenen Beträgen früherer Abrechnungen verrechnet */
   verrechnet: Cents;
+  /** Was die Zusammenfassung insgesamt ergibt, im Minus bei einer neuen Schuld; null, wenn sie keine Summen nennt */
+  kopfsumme: Cents | null;
   zeilen: KlarnaZeile[];
+}
+
+const KOPF_PLUS = ["sale", "commission", "credit", "release", "fee_correction", "fee_refund", "tax_refund"];
+const KOPF_MINUS = ["return", "reversal", "commission_reversal", "fee", "tax", "charge", "repay", "holdback"];
+/** Stehen bei GROSS auf einer eigenen Rechnung */
+const KOPF_GEBUEHREN = ["fee_correction", "fee_refund", "tax_refund", "fee", "tax"];
+
+/**
+ * Ergebnis der Zusammenfassung nach „Calculation of settlement amount“. Reicht es nicht für die Abzüge, nennt Klarna den Rest als
+ * `deposit_amount` („increase of your debt balance“). Der Bericht setzt vor jeden Namen „total_“, die API nicht.
+ */
+export function klarnaKopfsumme(abrechnung: string, wert: (name: string) => Cents | null): Cents | null {
+  const schuld = wert("deposit");
+  if (schuld) return -schuld;
+  if (wert("sale") === null && wert("return") === null) return null;
+  const teile = (namen: string[]) => summe(namen.map((n) => (abrechnung === "GROSS" && KOPF_GEBUEHREN.includes(n) ? 0 : (wert(n) ?? 0))));
+  return teile(KOPF_PLUS) - teile(KOPF_MINUS);
 }
 
 const ARTEN: Record<string, { kind: MovementKind; wort: string; plus: boolean }> = {
@@ -73,6 +94,9 @@ const EINZELARTEN: Record<string, string> = {
   SERVICING_FEE: "Service",
 };
 
+/** So beginnt die Kennung jeder Zeile von Klarna; danach stehen Händler und Referenz der Auszahlung */
+export const KLARNA_KENNUNG = "klarna|";
+
 /** Eine zurückgenommene Provision geht an Klarna („− commission“ in der Rechnung des Auszahlungsbetrags) */
 const abgang = (z: KlarnaZeile) => !ARTEN[z.art]!.plus || (z.art === "COMMISSION" && z.einzelart.includes("RETURN"));
 const mitVorzeichen = (z: KlarnaZeile) => (abgang(z) ? -1 : 1) * (z.betrag + (z.steuer ?? 0));
@@ -98,14 +122,21 @@ export function klarnaAuszahlung(a: KlarnaAuszahlung): Gelesen {
   const korrekturen = summe(zeilen.filter((z) => z.art === "CORRECTION").map(mitVorzeichen));
   const ergibt = (korrektur: number) => {
     const betrag = summe(feste.map(mitVorzeichen)) + korrektur + steuer - a.einbehalten + a.freigegeben - a.verrechnet;
-    // Reicht es nicht für die Abzüge, zahlt Klarna nichts aus und verrechnet den Rest mit der nächsten Abrechnung
-    return betrag === a.auszahlung || (betrag < 0 && a.auszahlung === 0);
+    // Reicht es nicht für die Abzüge, zahlt Klarna nichts aus und verrechnet den Rest mit der nächsten Abrechnung. Dann sagt die
+    // Auszahlung nichts darüber, ob alle Bewegungen da sind: Es zählt die Zusammenfassung
+    return betrag === (a.auszahlung === 0 ? (a.kopfsumme ?? 0) : a.auszahlung);
   };
   // Eine Korrektur geht laut Klarna in beide Richtungen, der Bericht nennt sie ohne Vorzeichen: Die Summe entscheidet
   const richtung = ergibt(korrekturen) ? 1 : korrekturen !== 0 && ergibt(-korrekturen) ? -1 : null;
-  if (richtung === null)
-    return { grund: `Die Bewegungen der Klarna-Auszahlung ${a.referenz} ergeben nicht den ausgezahlten Betrag von ${formatEuro(a.auszahlung)}.` };
+  if (richtung === null) return { grund: gehtNichtAuf(a) };
   return { bewegungen: bewegungenAus(a, zeilen, steuer, richtung), hinweis: einbehaltHinweis(a) };
+}
+
+function gehtNichtAuf({ referenz, auszahlung, kopfsumme }: KlarnaAuszahlung): string {
+  if (auszahlung !== 0 || kopfsumme === 0)
+    return `Die Bewegungen der Klarna-Auszahlung ${referenz} ergeben nicht den ausgezahlten Betrag von ${formatEuro(auszahlung)}.`;
+  if (kopfsumme !== null) return `Die Bewegungen der Klarna-Abrechnung ${referenz} ergeben nicht die ${formatEuro(kopfsumme)} aus ihrer Zusammenfassung.`;
+  return `Klarna zahlt mit ${referenz} nichts aus, und die Zusammenfassung nennt keine Summen. So lässt sich nicht prüfen, ob alle Bewegungen da sind.`;
 }
 
 function einbehaltHinweis({ referenz, einbehalten, freigegeben }: KlarnaAuszahlung): string | null {
@@ -113,30 +144,36 @@ function einbehaltHinweis({ referenz, einbehalten, freigegeben }: KlarnaAuszahlu
   return freigegeben > 0 ? `Klarna zahlt mit ${referenz} ${formatEuro(freigegeben)} aus, die vorher einbehalten waren.` : null;
 }
 
+/** Am Merkmal erkennt der Import die Zeile wieder, ob aus Datei oder Schnittstelle; am Händler sieht er, wessen Konto es ist */
+const kennung = (a: KlarnaAuszahlung, merkmal: string) => ({ id: `${KLARNA_KENNUNG}${a.haendler}|${merkmal}`, merkmal });
+
 function bewegungenAus(a: KlarnaAuszahlung, zeilen: readonly KlarnaZeile[], steuer: Cents, richtung: 1 | -1): PspBewegung[] {
   const tag = germanDay(new Date(a.zeit));
   const vorgang = (z: KlarnaZeile) => `${z.bestellung}|${z.zeit}`;
   const verkaeufe = new Set(zeilen.filter((z) => z.art === "SALE" && z.bestellung).map(vorgang));
   // Die Gebühren eines Verkaufs (fest und in Prozent, je mit Umsatzsteuer) stehen als eine Zeile an ihm
   const amVerkauf = (z: KlarnaZeile) => z.art === "FEE" && verkaeufe.has(vorgang(z));
-  const vergeben = new Set<string>();
+  const gebuehren = new Map<string, number>();
+  for (const g of zeilen) if (amVerkauf(g)) gebuehren.set(vorgang(g), (gebuehren.get(vorgang(g)) ?? 0) + mitVorzeichen(g));
   const gezaehlt = new Map<string, number>();
   const einzeln = zeilen
     .filter((z) => !amVerkauf(z))
     .map((z): PspBewegung => {
       const { kind, wort } = ARTEN[z.art]!;
-      const merkmal = [a.referenz, z.art, z.einzelart, z.bestellung, z.zeit, z.betrag].join("|");
-      const nummer = (gezaehlt.get(merkmal) ?? 0) + 1;
-      gezaehlt.set(merkmal, nummer);
-      const erster = z.art === "SALE" && !vergeben.has(vorgang(z));
-      if (z.art === "SALE") vergeben.add(vorgang(z));
+      // Ohne die einzelne Art: Sie fehlt in manchem Bericht, und die Schnittstelle nennt dieselbe Zeile dann mit ihr
+      const gleiche = [a.referenz, z.art, z.bestellung, z.zeit, z.betrag, z.steuer ?? 0].join("|");
+      const nummer = (gezaehlt.get(gleiche) ?? 0) + 1;
+      gezaehlt.set(gleiche, nummer);
+      // Mehrere Verkäufe mit demselben Vorgang: Die Gebühr steht am ersten
+      const gebuehr = z.art === "SALE" ? (gebuehren.get(vorgang(z)) ?? 0) : 0;
+      if (z.art === "SALE") gebuehren.delete(vorgang(z));
       return {
-        id: `klarna|${merkmal}${nummer > 1 ? `|${nummer}` : ""}`,
+        ...kennung(a, `${gleiche}${nummer > 1 ? `|${nummer}` : ""}`),
         kind,
         tag,
         zeit: a.zeit,
         betrag: mitVorzeichen(z) * (z.art === "CORRECTION" ? richtung : 1),
-        gebuehr: erster ? summe(zeilen.filter((g) => amVerkauf(g) && vorgang(g) === vorgang(z)).map(mitVorzeichen)) : 0,
+        gebuehr,
         text: [wort, EINZELARTEN[z.einzelart], z.nummer && `Bestellung ${z.nummer}`].filter(Boolean).join(" · "),
         referenzen: { eventCode: z.einzelart || z.art, ...(z.bestellung && { orderId: z.bestellung }), payoutId: a.referenz },
       };
@@ -144,7 +181,7 @@ function bewegungenAus(a: KlarnaAuszahlung, zeilen: readonly KlarnaZeile[], steu
   const ganze = (art: string, kind: MovementKind, betrag: Cents, text: string): PspBewegung[] =>
     betrag === 0
       ? []
-      : [{ id: `klarna|${a.referenz}|${art}`, kind, tag, zeit: a.zeit, betrag, gebuehr: 0, text, referenzen: { eventCode: art, payoutId: a.referenz } }];
+      : [{ ...kennung(a, `${a.referenz}|${art}`), kind, tag, zeit: a.zeit, betrag, gebuehr: 0, text, referenzen: { eventCode: art, payoutId: a.referenz } }];
   return [
     ...einzeln,
     ...ganze("STEUER", "fee", steuer, `Umsatzsteuer auf Gebühren · ${a.referenz}`),
@@ -171,12 +208,8 @@ export function klarnaBewegungen(auszahlungen: readonly KlarnaAuszahlung[]): {
 
 const cent = z.number().int();
 const summen = z.object({
+  ...Object.fromEntries(["deposit", ...KOPF_PLUS, ...KOPF_MINUS].map((name) => [`${name}_amount`, cent.nullish()])),
   settlement_amount: cent,
-  tax_amount: cent.nullish(),
-  tax_refund_amount: cent.nullish(),
-  holdback_amount: cent.nullish(),
-  release_amount: cent.nullish(),
-  repay_amount: cent.nullish(),
 });
 const seitenangabe = z.object({ next: z.string().nullish() });
 const auszahlungSchema = z.object({
@@ -256,18 +289,21 @@ export function klarnaClient({ zugang, benutzer, ...optionen }: PspOptionen & { 
     async auszahlungen(dateFrom: string, dateTo: string): Promise<KlarnaAuszahlung[]> {
       const fertig: KlarnaAuszahlung[] = [];
       for (const p of await liste(dateFrom, dateTo)) {
+        const total = (name: string): Cents | null => (p.totals as Record<string, Cents | null | undefined>)[`${name}_amount`] ?? null;
         const zeilen = await alleSeiten("/transactions", { payment_reference: p.payment_reference }, bewegungen, (s) => s.transactions);
         fertig.push({
           referenz: p.payment_reference,
+          haendler: p.merchant_id,
           zeit: klarnaZeit(p.payout_date),
           waehrung: p.currency_code,
           abrechnung: p.merchant_settlement_type,
           auszahlung: p.totals.settlement_amount,
-          steuer: p.totals.tax_amount ?? 0,
-          steuerErstattung: p.totals.tax_refund_amount ?? 0,
-          einbehalten: p.totals.holdback_amount ?? 0,
-          freigegeben: p.totals.release_amount ?? 0,
-          verrechnet: p.totals.repay_amount ?? 0,
+          steuer: total("tax") ?? 0,
+          steuerErstattung: total("tax_refund") ?? 0,
+          einbehalten: total("holdback") ?? 0,
+          freigegeben: total("release") ?? 0,
+          verrechnet: total("repay") ?? 0,
+          kopfsumme: klarnaKopfsumme(p.merchant_settlement_type, total),
           zeilen: zeilen.map((t) => ({
             art: t.type,
             einzelart: t.detailed_type ?? "",

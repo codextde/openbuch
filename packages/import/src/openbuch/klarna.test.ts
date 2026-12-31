@@ -14,8 +14,8 @@ const zeile = (art: string, betrag: number, mehr: Partial<KlarnaZeile> = {}): Kl
   ...mehr,
 });
 const auszahlung = (betrag: number, zeilen: KlarnaZeile[], mehr: Partial<KlarnaAuszahlung> = {}): KlarnaAuszahlung => ({
-  ...{ referenz: "R1", zeit: TAG, waehrung: "EUR", abrechnung: "NET", auszahlung: betrag, steuer: 0, steuerErstattung: 0 },
-  ...{ einbehalten: 0, freigegeben: 0, verrechnet: 0, zeilen },
+  ...{ referenz: "R1", haendler: "K1", zeit: TAG, waehrung: "EUR", abrechnung: "NET", auszahlung: betrag, steuer: 0, steuerErstattung: 0 },
+  ...{ einbehalten: 0, freigegeben: 0, verrechnet: 0, kopfsumme: null, zeilen },
   ...mehr,
 });
 const betraege = (a: KlarnaAuszahlung) => {
@@ -83,10 +83,30 @@ describe("Auszahlung von Klarna", () => {
   });
 
   it("lässt ein Minus stehen, bis Klarna es mit der nächsten Auszahlung verrechnet", () => {
-    const minus = auszahlung(0, [zeile("RETURN", 1_500, verkauf)]);
+    const minus = auszahlung(0, [zeile("RETURN", 1_500, verkauf)], { kopfsumme: -1_500 });
     const danach = auszahlung(2_500, [zeile("SALE", 4_000, { bestellung: "o3" })], { referenz: "R2", verrechnet: 1_500 });
     expect(betraege(minus)).toEqual([["refund", -1_500, 0]]);
     expect(summe(minus)! + summe(danach)!).toBe(0);
+  });
+
+  it("nimmt eine Abrechnung ohne Auszahlung nur, wenn die Bewegungen die Zusammenfassung ergeben", () => {
+    const zeilen = [zeile("RETURN", 5_000, verkauf), zeile("CORRECTION", 1_000)];
+    // Die Korrektur mindert hier die Schuld nicht, sie erhöht sie
+    expect(betraege(auszahlung(0, zeilen, { kopfsumme: -6_000 }))).toContainEqual(["adjustment", -1_000, 0]);
+    expect(betraege(auszahlung(0, zeilen, { kopfsumme: -5_000 }))).toHaveProperty("grund");
+    expect(betraege(auszahlung(0, zeilen))).toHaveProperty("grund", expect.stringContaining("nennt keine Summen"));
+  });
+
+  it("liest 12.000 Verkäufe mit Gebühr ohne Warten", () => {
+    const zeilen = Array.from({ length: 12_000 }, (_, i) => ({ bestellung: `o${i}`, nummer: `B-${i}` })).flatMap((b) => [
+      zeile("SALE", 1_000, b),
+      zeile("FEE", 30, b),
+    ]);
+    const start = performance.now();
+    const gelesen = betraege(auszahlung(12_000 * 970, zeilen));
+    expect(performance.now() - start).toBeLessThan(2_000);
+    expect(gelesen).toHaveLength(12_001);
+    expect(gelesen).toContainEqual(["payment", 1_000, -30]);
   });
 
   it("entscheidet die Richtung einer Korrektur nach der Summe", () => {
@@ -185,6 +205,35 @@ describe("Klarna: Bericht und Abruf", () => {
     expect(() => parseStatement(csv(BERICHT.map((z) => z.replace("96.43", "96.44"))), "bericht.csv")).toThrow("ergeben nicht den ausgezahlten Betrag");
   });
 
+  it("nimmt keinen Bericht ohne Auszahlung, dem laut Zusammenfassung Bewegungen fehlen", () => {
+    // Zusammenfassung: Verkauf 119,00 €, Erstattung 50,00 €; in der Liste steht nur die Erstattung
+    const ohneVerkauf = [
+      KOPF,
+      '"119.00";"0.00";"50.00";"0.00";"0.00";"0.00";"0.00";"0.00";"900002";"EUR";"2026-05-12T00:00:00.000Z";"K900001";"NET"',
+      LISTE,
+      '"RETURN";"2026-05-06T08:00:00.000Z";"";"o1";"SHORT1";"B-1001";"";"50.00";"EUR";"";"PURCHASE_RETURN";"900002"',
+    ];
+    expect(() => parseStatement(csv(ohneVerkauf), "bericht.csv")).toThrow("69,00");
+    const schuld = ohneVerkauf.map((z) => z.replace('"119.00"', '"0.00"'));
+    expect(parseStatement(csv(schuld), "bericht.csv").transactions.map((t) => t.amount)).toEqual([-5_000]);
+    // `total_deposit_amount` nennt die neue Schuld selbst
+    const mitSchuld = (betrag: string) => [`${KOPF};total_deposit_amount`, `${schuld[1]};"${betrag}"`, ...schuld.slice(2)];
+    expect(parseStatement(csv(mitSchuld("50.00")), "bericht.csv").transactions).toHaveLength(1);
+    expect(() => parseStatement(csv(mitSchuld("60.00")), "bericht.csv")).toThrow("60,00");
+  });
+
+  it("nennt die Spalten, ohne die eine Zeile später doppelt käme, und eine Grenze für die Größe", () => {
+    const ohne = (...weg: string[]) => {
+      const behalten = LISTE.split(";").flatMap((s, i) => (weg.includes(s) ? [] : [i]));
+      return csv(BERICHT.map((z, i) => (i < 2 ? z : behalten.map((n) => z.split(";")[n]).join(";"))));
+    };
+    expect(() => parseStatement(ohne("order_id"), "bericht.csv")).toThrow("fehlt die Spalte „order_id“");
+    expect(() => parseStatement(ohne("tax_amount", "capture_date"), "bericht.csv")).toThrow("fehlen die Spalten „capture_date“ und „tax_amount“");
+    expect(parseStatement(ohne("detailed_type"), "bericht.csv").transactions).toHaveLength(4);
+    const zuViele = [...BERICHT, ...Array.from({ length: 100_000 }, () => BERICHT[3]!)];
+    expect(() => parseStatement(csv(zuViele), "bericht.csv")).toThrow("100.003 Zeilen, OpenBuch liest höchstens 100.000");
+  });
+
   it("holt über die Schnittstelle dieselben Zeilen wie aus der Datei", async () => {
     const { aufrufe, optionen } = api((url) => {
       if (url.pathname.endsWith("/payouts")) return { body: { payouts: [PAYOUT], pagination: { count: 1, total: 1 } } };
@@ -206,7 +255,9 @@ describe("Klarna: Bericht und Abruf", () => {
     const { statement } = pspLieferung({
       ...{ provider: "klarna", name: "Klarna", accountId: "K900001", dateFrom: "2026-05-01", dateTo: "2026-05-31", fetchedAt: TAG, bewegungen, unklar },
     });
-    expect(statement.transactions).toEqual(parseStatement(csv(BERICHT), "bericht.csv").transactions);
+    const datei = parseStatement(csv(BERICHT), "bericht.csv");
+    expect(statement.transactions).toEqual(datei.transactions);
+    expect(datei.haendler).toBe("K900001");
   });
 
   it("meldet sich mit älteren Zugangsdaten als HTTP Basic an und zeigt den Zugang nie in einer Meldung", async () => {

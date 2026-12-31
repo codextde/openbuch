@@ -15,7 +15,9 @@ Jede Zahlung steht mit vollem Betrag und Bestellnummer da, die Gebühr als eigen
 1. Im [Klarna-Portal](https://portal.klarna.com) unter **Abrechnungen** eine Auszahlung wählen und den Bericht als **CSV** herunterladen.
 2. In OpenBuch die Datei beim Klarna-Konto über **Datei importieren** ablegen, mehrere auf einmal sind möglich.
 
-Der Bericht braucht oben die Zusammenfassung mit dem ausgezahlten Betrag. Hast du im Klarna-Portal eigene Spalten eingestellt, lass Art (`type`), Betrag, Bestellung und Buchungsdatum (`capture_date`, ISO 8601) dabei.
+Der Bericht braucht oben die Zusammenfassung mit dem ausgezahlten Betrag. Hast du im Klarna-Portal eigene Spalten eingestellt, lass Art (`type`), Betrag, Bestellung (`order_id`), Buchungsdatum (`capture_date`, ISO 8601) und die Umsatzsteuer (`tax_amount`) dabei. Fehlt eine davon, nennt der Import sie.
+
+Ein Bericht darf bis zu 100.000 Zeilen und 20 MB groß sein. Eine größere Auszahlung holst du über die Schnittstelle.
 
 ## Schnittstelle: automatisch abrufen
 
@@ -24,7 +26,11 @@ Der Bericht braucht oben die Zusammenfassung mit dem ausgezahlten Betrag. Hast d
 
 Ältere Zugangsdaten bestehen aus Benutzername und Passwort, etwa die deines Webshops. Trag dann beides ein. OpenBuch liest nur die Auszahlungen und löst bei Klarna nichts aus. Dafür muss dort mindestens eine Auszahlung aus dem letzten Jahr stehen.
 
-Kommt eine Auszahlung über Datei und Abruf, erkennt OpenBuch ihre Zeilen wieder und legt sie nicht doppelt an.
+Kommt eine Auszahlung über Datei und Abruf, erkennt OpenBuch ihre Zeilen wieder und legt sie nicht doppelt an. Dafür zählen Referenz der Auszahlung, Art, Bestellung, Zeitpunkt und Betrag.
+
+## Mehrere Händler
+
+Verkaufst du bei Klarna unter mehreren Händlernummern, leg für jede ein eigenes Konto an. Ein Konto nimmt nur Auszahlungen einer Händlernummer an, aus der Datei wie aus dem Abruf.
 
 ## Einbehaltene und verrechnete Beträge
 
@@ -45,7 +51,7 @@ Schickt dir Klarna die Gebühren als getrennte Rechnung, enthält die Auszahlung
 ## Grenzen
 
 - Nur Euro. Auszahlungen in anderen Währungen bleiben draußen und stehen in den Meldungen.
-- Ergeben die Bewegungen nicht genau den ausgezahlten Betrag, übernimmt OpenBuch nichts aus dieser Auszahlung und meldet sie.
+- Ergeben die Bewegungen nicht genau den ausgezahlten Betrag, übernimmt OpenBuch nichts aus dieser Auszahlung und meldet sie. Zahlt Klarna nichts aus, müssen sie die Summen der Zusammenfassung ergeben.
 - Die Testumgebung von Klarna lässt sich nicht verbinden.
 
 Den Aufbau des Berichts beschreibt Klarna unter [Settlement files](https://docs.klarna.com/acquirer/klarna/after-payments/settlements/settlement-files/), die Schnittstelle unter [Settlements API](https://docs.klarna.com/api/settlements/).

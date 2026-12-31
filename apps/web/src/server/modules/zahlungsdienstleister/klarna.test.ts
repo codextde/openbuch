@@ -14,8 +14,8 @@ const SCHLUESSEL = "klarna_live_api_abcdefghijkl";
 const auszahlung = (referenz: string, zeit: string, betrag: number, gebuehr: number, mehr: Partial<KlarnaAuszahlung> = {}): KlarnaAuszahlung => {
   const zeile = { einzelart: "", steuer: 0, bestellung: `o-${referenz}`, nummer: `B-${referenz}`, zeit };
   return {
-    ...{ referenz, zeit, waehrung: "EUR", abrechnung: "NET", auszahlung: betrag - gebuehr, steuer: 0, steuerErstattung: 0 },
-    ...{ einbehalten: 0, freigegeben: 0, verrechnet: 0 },
+    ...{ referenz, haendler: "K900001", zeit, waehrung: "EUR", abrechnung: "NET", auszahlung: betrag - gebuehr, steuer: 0, steuerErstattung: 0 },
+    ...{ einbehalten: 0, freigegeben: 0, verrechnet: 0, kopfsumme: null },
     zeilen: [
       { ...zeile, art: "SALE", betrag },
       { ...zeile, art: "FEE", betrag: gebuehr },
