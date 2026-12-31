@@ -26,6 +26,7 @@
   "bank/callback": "inhaber",
   "bank/wechsel-brief": "inhaber",
   "bankauszug/$id": "bank",
+  "bankschreiben/$id": "bank",
   "bankbeleg/$id": "bank",
   "beleg-upload": "oeffentlich",
   "beleg/$id": "belege",

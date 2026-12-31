@@ -531,6 +531,7 @@ export const nav: Nav = [
           ["bank-dauerbelege", "Dauerbelege und Abos"],
           ["bank-lastschriften", "Lastschriften"],
           ["bank-aufheben", "Aufheben und verrechnen"],
+          ["bank-klaeren", "Nachweis, Rückruf, Rückgabe"],
         ],
       },
       {

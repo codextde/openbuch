@@ -180,6 +180,7 @@ import { Route as ApiBankCallbackRouteImport } from './routes/api/bank/callback'
 import { Route as ApiBankWechselBriefRouteImport } from './routes/api/bank/wechsel-brief'
 import { Route as ApiBankauszugIdRouteImport } from './routes/api/bankauszug/$id'
 import { Route as ApiBankbelegIdRouteImport } from './routes/api/bankbeleg/$id'
+import { Route as ApiBankschreibenIdRouteImport } from './routes/api/bankschreiben/$id'
 import { Route as ApiBelegIdRouteImport } from './routes/api/beleg/$id'
 import { Route as ApiBelegdateiIdRouteImport } from './routes/api/belegdatei/$id'
 import { Route as ApiBelegeScanRouteImport } from './routes/api/belege/scan'
@@ -1206,6 +1207,11 @@ const ApiBankbelegIdRoute = ApiBankbelegIdRouteImport.update({
   path: '/api/bankbeleg/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiBankschreibenIdRoute = ApiBankschreibenIdRouteImport.update({
+  id: '/api/bankschreiben/$id',
+  path: '/api/bankschreiben/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiBelegIdRoute = ApiBelegIdRouteImport.update({
   id: '/api/beleg/$id',
   path: '/api/beleg/$id',
@@ -2135,6 +2141,7 @@ export interface FileRoutesByFullPath {
   '/api/bank/wechsel-brief': typeof ApiBankWechselBriefRoute
   '/api/bankauszug/$id': typeof ApiBankauszugIdRoute
   '/api/bankbeleg/$id': typeof ApiBankbelegIdRoute
+  '/api/bankschreiben/$id': typeof ApiBankschreibenIdRoute
   '/api/beleg/$id': typeof ApiBelegIdRoute
   '/api/belegdatei/$id': typeof ApiBelegdateiIdRoute
   '/api/belege/scan': typeof ApiBelegeScanRoute
@@ -2453,6 +2460,7 @@ export interface FileRoutesByTo {
   '/api/bank/wechsel-brief': typeof ApiBankWechselBriefRoute
   '/api/bankauszug/$id': typeof ApiBankauszugIdRoute
   '/api/bankbeleg/$id': typeof ApiBankbelegIdRoute
+  '/api/bankschreiben/$id': typeof ApiBankschreibenIdRoute
   '/api/beleg/$id': typeof ApiBelegIdRoute
   '/api/belegdatei/$id': typeof ApiBelegdateiIdRoute
   '/api/belege/scan': typeof ApiBelegeScanRoute
@@ -2773,6 +2781,7 @@ export interface FileRoutesById {
   '/api/bank/wechsel-brief': typeof ApiBankWechselBriefRoute
   '/api/bankauszug/$id': typeof ApiBankauszugIdRoute
   '/api/bankbeleg/$id': typeof ApiBankbelegIdRoute
+  '/api/bankschreiben/$id': typeof ApiBankschreibenIdRoute
   '/api/beleg/$id': typeof ApiBelegIdRoute
   '/api/belegdatei/$id': typeof ApiBelegdateiIdRoute
   '/api/belege/scan': typeof ApiBelegeScanRoute
@@ -3093,6 +3102,7 @@ export interface FileRouteTypes {
     | '/api/bank/wechsel-brief'
     | '/api/bankauszug/$id'
     | '/api/bankbeleg/$id'
+    | '/api/bankschreiben/$id'
     | '/api/beleg/$id'
     | '/api/belegdatei/$id'
     | '/api/belege/scan'
@@ -3411,6 +3421,7 @@ export interface FileRouteTypes {
     | '/api/bank/wechsel-brief'
     | '/api/bankauszug/$id'
     | '/api/bankbeleg/$id'
+    | '/api/bankschreiben/$id'
     | '/api/beleg/$id'
     | '/api/belegdatei/$id'
     | '/api/belege/scan'
@@ -3730,6 +3741,7 @@ export interface FileRouteTypes {
     | '/api/bank/wechsel-brief'
     | '/api/bankauszug/$id'
     | '/api/bankbeleg/$id'
+    | '/api/bankschreiben/$id'
     | '/api/beleg/$id'
     | '/api/belegdatei/$id'
     | '/api/belege/scan'
@@ -3951,6 +3963,7 @@ export interface RootRouteChildren {
   ApiBankWechselBriefRoute: typeof ApiBankWechselBriefRoute
   ApiBankauszugIdRoute: typeof ApiBankauszugIdRoute
   ApiBankbelegIdRoute: typeof ApiBankbelegIdRoute
+  ApiBankschreibenIdRoute: typeof ApiBankschreibenIdRoute
   ApiBelegIdRoute: typeof ApiBelegIdRoute
   ApiBelegdateiIdRoute: typeof ApiBelegdateiIdRoute
   ApiBelegeScanRoute: typeof ApiBelegeScanRoute
@@ -5258,6 +5271,13 @@ declare module '@tanstack/react-router' {
       path: '/api/bankbeleg/$id'
       fullPath: '/api/bankbeleg/$id'
       preLoaderRoute: typeof ApiBankbelegIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/bankschreiben/$id': {
+      id: '/api/bankschreiben/$id'
+      path: '/api/bankschreiben/$id'
+      fullPath: '/api/bankschreiben/$id'
+      preLoaderRoute: typeof ApiBankschreibenIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/beleg/$id': {
@@ -6676,6 +6696,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiBankWechselBriefRoute: ApiBankWechselBriefRoute,
   ApiBankauszugIdRoute: ApiBankauszugIdRoute,
   ApiBankbelegIdRoute: ApiBankbelegIdRoute,
+  ApiBankschreibenIdRoute: ApiBankschreibenIdRoute,
   ApiBelegIdRoute: ApiBelegIdRoute,
   ApiBelegdateiIdRoute: ApiBelegdateiIdRoute,
   ApiBelegeScanRoute: ApiBelegeScanRoute,

@@ -120,6 +120,7 @@
   "backup:getBackupStatus": "inhaber",
   "bank:getBankOverview": "bank",
   "bank:getBankTransaction": "bank",
+  "bankschreiben:getBankschreiben": "bank",
   "bank:getRueckleitungMeldung": "bank",
   "bank:addBankAccount": "inhaber",
   "bank:addProviderAccount": "inhaber",

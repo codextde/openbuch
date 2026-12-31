@@ -132,7 +132,7 @@ export function AllocationPanel({
           </HauptAktion>
         )}
         {vonHand.bereich}
-        <UmsatzFuss id={tx.id} reihe={detail.abbuchungsreihe} />
+        <UmsatzFuss id={tx.id} abgang={tx.amount < 0} reihe={detail.abbuchungsreihe} />
       </div>
       {(beleg || belegPlatz) && <DocumentThumbnail key={beleg?.ziel.id} preview={beleg} />}
     </aside>
