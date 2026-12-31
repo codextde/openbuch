@@ -14,12 +14,12 @@ interface Props {
 }
 
 /** Beispielrechnung mit den Einstellungen dieser Karte, schon vor dem Speichern; gesetzt wird sie erst nach dem Aufklappen */
-export function GestaltungVorschau({ offen = false, ...props }: Props & { offen?: boolean }) {
+export function GestaltungVorschau({ karte, offen = false, ...props }: Props & { karte: string; offen?: boolean }) {
   const [auf, setAuf] = useState(offen);
   const id = useId();
   return (
     <div className="gestaltung-vorschau">
-      <EinklappAbschnitt id={id} titel="Vorschau" offen={auf} onOffen={setAuf}>
+      <EinklappAbschnitt id={id} titel="Vorschau" name={`Vorschau: ${karte}`} offen={auf} onOffen={setAuf}>
         {auf && <Blaetter {...props} />}
       </EinklappAbschnitt>
     </div>

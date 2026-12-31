@@ -57,7 +57,7 @@ export function LetterheadOptionsCard({ design, logo, hints }: { design: Letterh
       <p className="small muted" style={{ margin: 0 }}>
         Logo als PNG (gern mit transparentem Hintergrund) oder JPEG, bis 2 MB. Schon festgeschriebene Belege behalten ihr PDF.
       </p>
-      <GestaltungVorschau design={draft.design} aenderungen={draft.changes} stand={logo} />
+      <GestaltungVorschau karte="Logo und Blatt" design={draft.design} aenderungen={draft.changes} stand={logo} />
       <DesignOptionFields
         design={draft.design}
         onChange={draft.set}
@@ -177,7 +177,7 @@ export function LetterheadBackgroundCard({
         />
         Fußzeile steht auf dem Briefpapier
       </label>
-      <GestaltungVorschau design={draft.design} aenderungen={draft.changes} stand={background} />
+      <GestaltungVorschau karte="Briefpapier und Ränder" design={draft.design} aenderungen={draft.changes} stand={background} />
       <RaenderGruppe design={draft.design} onChange={draft.set} randFehler={raender.error} blattFehler={blatt.error} hints={hints} disabled={busy} />
       <div className="actions">
         <button ref={knopf} type="button" className="btn" disabled={busy || !draft.dirty} onClick={onSave}>

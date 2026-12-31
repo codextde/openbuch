@@ -15,7 +15,7 @@ export function BlattKarte({ design, hints }: { design: LetterheadDesign; hints?
   return (
     <section ref={pruefung.form} className="card design-card" aria-labelledby="feinheiten-heading">
       <h2 id="feinheiten-heading">Folgeseiten, Spalten und Schriftgrößen</h2>
-      <GestaltungVorschau design={draft.design} aenderungen={draft.changes} offen />
+      <GestaltungVorschau karte="Folgeseiten, Spalten und Schriftgrößen" design={draft.design} aenderungen={draft.changes} offen />
       <BlattAbschnitte draft={draft} error={pruefung.error} disabled={busy} hints={hints} />
       <div className="actions">
         <button
