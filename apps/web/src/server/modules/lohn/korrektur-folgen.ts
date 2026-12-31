@@ -18,6 +18,7 @@ import { type Db, schema, type Tx } from "../../db/index.ts";
 import type { KorrekturDifferenz } from "../../db/openbuch/lohn-steuer.ts";
 import { kleinunternehmerStand } from "../stammdaten/index.ts";
 import { turnusDesJahres } from "./anmeldung-turnus.ts";
+import { anDritteBezahlt, anDritteIn, gegenstandDritter } from "./dritte-bezahlt.ts";
 import type { Payslip } from "./payroll.ts";
 
 /* Welche Meldungen, Anmeldungen und Bescheinigungen eine Lohnkorrektur ändert und wann das Finanzamt sie nicht mehr zulässt */
@@ -145,6 +146,31 @@ async function umsatzsteuer(q: Db | Tx, alt: Payslip, neu: Payslip): Promise<Kor
   ];
 }
 
+/** Was sich je Empfänger bei Betriebsrente, vermögenswirksamen Leistungen, Versorgungswerk und Pfändung ändert */
+async function anDritte(q: Db | Tx, alt: Payslip, neu: Payslip): Promise<KorrekturFolge[]> {
+  const [vorher, nachher] = [anDritteIn(alt.bestandteile), anDritteIn(neu.bestandteile)];
+  const geaendert = [...new Map([...vorher, ...nachher])].flatMap(([id, { name, art }]) => {
+    const betrag = nachher.get(id)?.betrag ?? 0;
+    const unterschied = betrag - (vorher.get(id)?.betrag ?? 0);
+    return unterschied === 0 ? [] : [{ name, art, betrag, unterschied, gegenstand: gegenstandDritter(id, alt.employeeId, alt.year, alt.month) }];
+  });
+  if (geaendert.length === 0) return [];
+  const bezahlt = await anDritteBezahlt(
+    q,
+    geaendert.map((d) => d.gegenstand),
+  );
+  const monat = monatsname(alt.year, alt.month);
+  return geaendert.map(({ name, art, betrag, unterschied, gegenstand }) => {
+    const zuViel = (bezahlt.get(gegenstand) ?? 0) - betrag;
+    const angerechnet = art === "pfaendung" ? "Auf die Forderung zählt es mit." : "Fordere es zurück, oder verrechne es mit dem Empfänger.";
+    const text =
+      zuViel > 0
+        ? `Schon überwiesen sind ${formatEuro(zuViel)} zu viel. ${angerechnet} Im ${monat} steht es als Guthaben.`
+        : `Zu überweisen ist im ${monat} nur noch, was fehlt. Hast du ohne eine Datei aus OpenBuch gezahlt, gleich den Unterschied selbst aus.`;
+    return { titel: `${name}: ${mitVorzeichen(unterschied)}`, text, link: `/lohn?jahr=${alt.year}&monat=${alt.month}` };
+  });
+}
+
 export async function folgenDer(q: Db | Tx, alt: Payslip, neu: Payslip, d: KorrekturDifferenz, heute: string): Promise<KorrekturFolge[]> {
   const monat = monatsname(alt.year, alt.month);
   const beitraege = d.svArbeitnehmer + d.svArbeitgeber;
@@ -162,6 +188,7 @@ export async function folgenDer(q: Db | Tx, alt: Payslip, neu: Payslip, d: Korre
             link: `/sv-meldeportal?jahr=${alt.year}&monat=${alt.month}`,
           },
         ]),
+    ...(await anDritte(q, alt, neu)),
     ...(await nachholen(q, alt, d)),
     ...(entgelt === 0
       ? []

@@ -78,6 +78,19 @@ describe.skipIf(!testDatabaseUrl)("Betriebsrente, VWL und Pfändung im Lohn (Pos
   const posten = (p: Record<string, unknown>, lohnart: string) =>
     (p.bestandteile as { lohnart?: string; betrag: number }[]).filter((b) => b.lohnart === lohnart);
   const dritte = async (month: number) => (await sv.lohnAbgaben(2026, month, HEUTE)).filter((a) => a.art === "dritte");
+  const ueberweisen = async (month: number) => {
+    const [k] = await sql<{ id: string }[]>`insert into bank_accounts (name, iban) values (${`Geschäftskonto ${month}`}, ${KONTO})
+      on conflict do nothing returning id`;
+    const abgaben = (await dritte(month)).map(({ gegenstand, iban, offen }) => ({ gegenstand, iban, betrag: offen }));
+    const bankAccountId = k?.id ?? (await sql<{ id: string }[]>`select id from bank_accounts limit 1`)[0]!.id;
+    return sv.createAbgabenTransfer(actor, { bankAccountId, executionDate: "2026-12-30", year: 2026, month, abgaben }, HEUTE, new Date("2026-12-29T08:00:00Z"));
+  };
+  const korrigieren = async (employeeId: string, month: number, mehr: { entgelt?: number }) => {
+    const { id } = await abrechnung(employeeId, month);
+    const { folgen } = await lohn.korrekturVorschau(actor, { id, ...mehr }, HEUTE);
+    await lohn.korrigieren(actor, { id, ...mehr, grund: "Test", verrechnung: "getrennt", gegengeprueft: true, altBezahlt: true }, HEUTE);
+    return folgen;
+  };
 
   it("bringt Beitrag, Förderbetrag und vermögenswirksame Leistungen in Buchung, Anmeldung und Überweisung", async () => {
     const id = await lohn.saveEmployee(actor, null, { ...PERSON, vorsorge: [VORSORGE], vwl: [VWL] });
@@ -178,6 +191,91 @@ describe.skipIf(!testDatabaseUrl)("Betriebsrente, VWL und Pfändung im Lohn (Pos
     await lohn.stornieren(actor, { id: november.id, grund: "Falscher Monat" }, HEUTE);
     expect(await stand()).toMatchObject([{ einbehalten: pfaendbar, abrechnungen: 1 }]);
     await expect(sql`truncate openbuch_pfaendungen`).rejects.toThrow();
+  });
+
+  it("behält nach einer Korrektur, was der Gläubiger schon hat, als Guthaben und auf der Forderung", async () => {
+    const id = await lohn.saveEmployee(actor, null, PERSON);
+    const pfaendung = {
+      ...{ employeeId: id, art: "pfaendung" as const, glaeubiger: "Muster Inkasso", aktenzeichen: "12 M 34/26", zugestelltAm: "2026-10-05" },
+      ...{ ab: "2026-10", forderung: 200_00, iban: VERSICHERUNG },
+    };
+    const pid = await lohn.savePfaendung(actor, pfaendung);
+    const gepfaendet = async (month: number) => posten(await abrechnung(id, month), "pfaendung").reduce((s, b) => s - b.betrag, 0);
+    const stand = async () => (await lohn.mitarbeiterSeite(id))!.pfaendungen[0]!;
+    await festschreiben(id, 10);
+    const alt = await gepfaendet(10);
+    expect((await ueberweisen(10)).summe).toBe(alt);
+
+    // 100 € weniger Lohn: weniger pfändbar, überwiesen ist schon der alte Betrag
+    const folgen = await korrigieren(id, 10, { entgelt: 2400_00 });
+    const neu = await gepfaendet(10);
+    expect(neu).toBeLessThan(alt);
+    expect(folgen.find((f) => f.titel.startsWith("Pfändung Muster Inkasso: -"))).toMatchObject({
+      text: expect.stringContaining("Auf die Forderung zählt es mit"),
+      link: "/lohn?jahr=2026&monat=10",
+    });
+    expect(await dritte(10)).toMatchObject([
+      { empfaenger: "Muster Inkasso", betrag: neu, offen: neu - alt, guthaben: true, problem: "Guthaben: Hier ist nichts zu zahlen" },
+    ]);
+    await expect(ueberweisen(10)).rejects.toThrow("Guthaben");
+    expect(await stand()).toMatchObject({ einbehalten: neu, angerechnet: alt });
+    // Im November geht nur noch der Rest der Forderung an den Gläubiger
+    await festschreiben(id, 11);
+    expect(await gepfaendet(11)).toBe(200_00 - alt);
+
+    // Fällt die Pfändung im Oktober ganz weg, steht das Geld weiter da
+    await korrigieren(id, 10, { entgelt: 1500_00 });
+    expect(await gepfaendet(10)).toBe(0);
+    expect(await dritte(10)).toMatchObject([{ empfaenger: "Muster Inkasso", iban: VERSICHERUNG, betrag: 0, offen: -alt, guthaben: true, person: id }]);
+    expect((await sv.zahlungslisteDatei(2026, 10, "csv", HEUTE)).csv).toContain("zu viel überwiesen");
+    expect(await stand()).toMatchObject({ abrechnungen: 1, einbehalten: 200_00 - alt, angerechnet: 200_00 });
+
+    // Hat die Bank die Überweisung nicht ausgeführt, hat der Gläubiger nichts zu viel
+    await sql`insert into openbuch_ueberweisung_vermerke (end_to_end_id, nicht_ausgefuehrt, created_by) select end_to_end_id, true, ${actor} from openbuch_sepa_abgaben`;
+    expect(await dritte(10)).toEqual([]);
+    expect(await stand()).toMatchObject({ id: pid, angerechnet: 200_00 - alt });
+  });
+
+  it("rechnet überwiesenes Geld auf die Forderung an, wenn eine Unterhaltspflicht dazukommt", async () => {
+    const id = await lohn.saveEmployee(actor, null, PERSON);
+    const pfaendung = {
+      ...{ employeeId: id, art: "pfaendung" as const, glaeubiger: "Muster Inkasso", zugestelltAm: "2026-10-05", ab: "2026-10" },
+      ...{ forderung: 300_00, iban: VERSICHERUNG },
+    };
+    const pid = await lohn.savePfaendung(actor, pfaendung);
+    await festschreiben(id, 10);
+    expect((await ueberweisen(10)).summe).toBe(120_82);
+    await lohn.savePfaendung(actor, { ...pfaendung, id: pid, unterhaltspflichten: 1 });
+    const folgen = await korrigieren(id, 10, {});
+    expect(folgen.map((f) => f.titel.replaceAll("\u00a0", " "))).toContain("Pfändung Muster Inkasso: -120,82 €");
+    expect(await dritte(10)).toMatchObject([{ empfaenger: "Muster Inkasso", betrag: 0, offen: -120_82, guthaben: true }]);
+    expect((await lohn.mitarbeiterSeite(id))!.pfaendungen).toMatchObject([{ einbehalten: 0, angerechnet: 120_82 }]);
+    await abrechnen(11);
+    expect((await abrechnung(id, 11)).hinweise.join(" ").replaceAll("\u00a0", " ")).toContain("offen bleiben 179,18 €");
+  });
+
+  it("nennt nach einer Korrektur den Unterschied bei Betriebsrente, vermögenswirksamen Leistungen und Versorgungswerk", async () => {
+    const versorgungswerk = { name: "Versorgungswerk der Architekten", mitgliedsnummer: "A 12", firmenzahler: true, iban: KONTO };
+    const person = { ...PERSON, versorgungswerk };
+    const id = await lohn.saveEmployee(actor, null, { ...person, vorsorge: [VORSORGE], vwl: [VWL] });
+    await festschreiben(id, 10);
+    const vorher = await dritte(10);
+    const werk = vorher.find((d) => d.empfaenger.startsWith("Versorgungswerk"))!;
+    await ueberweisen(10);
+    // 50 € weniger Umwandlung, das sind mit dem Zuschuss 57,50 €; die vermögenswirksamen Leistungen fallen weg
+    await lohn.saveEmployee(actor, id, { ...person, vorsorge: [{ ...VORSORGE, umwandlung: 50_00 }], vwl: [] });
+    const folgen = await korrigieren(id, 10, {});
+    const titel = folgen.map((f) => f.titel.replaceAll("\u00a0", " "));
+    expect(titel.filter((t) => t.includes("Muster"))).toEqual([
+      "Beitrag Direktversicherung Muster Leben: -57,50 €",
+      "Vermögenswirksame Leistungen an Muster Fonds: -40,00 €",
+    ]);
+    const nachher = await dritte(10);
+    expect(nachher.find((d) => d.empfaenger === "Muster Leben")).toMatchObject({ betrag: 157_50, offen: -57_50, guthaben: true });
+    expect(nachher.find((d) => d.empfaenger === "Muster Fonds")).toMatchObject({ betrag: 0, offen: -40_00, guthaben: true, iban: FONDS });
+    const mehr = nachher.find((d) => d.gegenstand === werk.gegenstand)!;
+    expect(mehr).toMatchObject({ guthaben: false, offen: mehr.betrag - werk.betrag, problem: null });
+    expect(titel.some((t) => t.includes("Versorgungswerk der Architekten: +"))).toBe(mehr.betrag > werk.betrag);
   });
 
   it("teilt nach der Uhrzeit der Zustellung und lässt gekennzeichnete Bezüge außen vor", async () => {

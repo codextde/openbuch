@@ -22,12 +22,12 @@ type Accounts = Awaited<ReturnType<typeof getLohnTransfer>>["accounts"];
 const waehlbar = (a: Abgabe) => a.problem === null && !a.lastschrift;
 
 function Konto({ abgabe: a }: { abgabe: Abgabe }) {
-  if (a.lastschrift) return <span>Lastschrift, wird abgebucht</span>;
+  if (a.lastschrift && !a.guthaben) return <span>Lastschrift, wird abgebucht</span>;
   if (!a.problem) return <span className="mono">{groupedIban(a.iban)}</span>;
   return (
-    <span style={{ color: a.betrag < 0 ? "var(--muted)" : "var(--danger-ink)" }}>
+    <span style={{ color: a.guthaben ? "var(--muted)" : "var(--danger-ink)" }}>
       {a.problem}
-      {a.betrag >= 0 && (
+      {!a.guthaben && (
         <>
           {" "}
           {a.person ? (
@@ -79,7 +79,7 @@ function Zeile(props: { abgabe: Abgabe; mitKonto: boolean; selected: boolean; on
           <>
             <span className="small" style={{ color: "var(--warn-ink)" }}>
               Überweisung erzeugt am {formatDateTime(letzte.createdAt)} ({formatEuro(letzte.amount)})
-              {a.vorbereitet ? "" : `; offen sind noch ${formatEuro(a.offen)}`}
+              {a.vorbereitet || a.guthaben ? "" : `; offen sind noch ${formatEuro(a.offen)}`}
             </span>
             <a
               className="small"

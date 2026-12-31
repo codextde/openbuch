@@ -68,9 +68,9 @@ const FELDER = ["brutto", "lohnsteuer", "soli", "kirchensteuer", "svArbeitnehmer
 export const differenz = (alt: Record<(typeof FELDER)[number], Cents>, neu: Record<(typeof FELDER)[number], Cents>): KorrekturDifferenz =>
   Object.fromEntries(FELDER.map((f) => [f, neu[f] - alt[f]])) as unknown as KorrekturDifferenz;
 
-/** Je Lohnart, was nach dem Netto dazukommt oder abgeht */
+/** Je Lohnart und Gläubiger, was nach dem Netto dazukommt oder abgeht */
 const nachNetto = (p: Payslip): Record<string, Cents> => {
-  const posten = p.bestandteile.filter((b) => b.wirkung === "netto").map((b) => [b.lohnart ?? "", b.betrag] as const);
+  const posten = p.bestandteile.filter((b) => b.wirkung === "netto").map((b) => [`${b.lohnart ?? ""} ${b.dritte?.id ?? ""}`, b.betrag] as const);
   return Object.fromEntries([...new Set(posten.map(([art]) => art))].map((art) => [art, posten.reduce((s, [a, betrag]) => s + (a === art ? betrag : 0), 0)]));
 };
 

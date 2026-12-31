@@ -156,7 +156,7 @@ export function PfaendungDialog({
         </EinklappAbschnitt>
         <NoticeBanner notice={notice} />
         <div className="actions">
-          {pfaendung && pfaendung.abrechnungen === 0 && (
+          {pfaendung && pfaendung.angerechnet === 0 && (
             <button
               type="button"
               className="btn btn-danger"

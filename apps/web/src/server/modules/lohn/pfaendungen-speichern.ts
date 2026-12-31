@@ -100,7 +100,7 @@ export async function loeschePfaendung(actor: string, { id, employeeId }: { id: 
     await sperrePerson(tx, employeeId);
     const vorher = await gesperrt(tx, employeeId, id);
     const stand = (await pfaendungenDerPerson(tx, employeeId)).find((p) => p.id === id);
-    if (stand && stand.abrechnungen > 0) throw new LohnError("Für diese Pfändung ist schon Lohn einbehalten. Trag stattdessen den letzten Lohn ein.");
+    if (stand && stand.angerechnet > 0) throw new LohnError("Für diese Pfändung ist schon Lohn einbehalten. Trag stattdessen den letzten Lohn ein.");
     await tx.delete(pfaendungen).where(eq(pfaendungen.id, id));
     await entwuerfeNeuRechnen(tx, employeeId, vorher.ab);
   });

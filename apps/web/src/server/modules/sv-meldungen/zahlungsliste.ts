@@ -1,4 +1,4 @@
-import { type Bericht, berichtCsv, type BerichtSpalte, type BerichtZeile, monatsname } from "@haben/core";
+import { type Bericht, berichtCsv, type BerichtSpalte, type BerichtZeile, formatEuro, monatsname } from "@haben/core";
 import { buildBerichtPdf, companyFilename } from "@haben/dokumente";
 import { formatDate } from "../../../lib/format.ts";
 import { type LohnZahlung, lohnZahlungen } from "../bank/index.ts";
@@ -27,14 +27,13 @@ const lohnZeile = (z: LohnZahlung): BerichtZeile => ({
   zellen: [z.name, z.bar ? "" : iban(z.iban), formatDate(z.zahltag), lohnStand(z), z.amount],
 });
 
+function zahlungText(a: Abgabe): string {
+  if (a.guthaben) return a.betrag < 0 ? "Guthaben" : `${formatEuro(-a.offen)} zu viel überwiesen`;
+  return a.lastschrift ? "Lastschrift" : (dateiText(a.ueberweisungen[0]) ?? "Offen");
+}
+
 const abgabeZeile = (a: Abgabe): BerichtZeile => ({
-  zellen: [
-    `${a.empfaenger}, ${a.wofuer}`,
-    a.lastschrift ? "" : iban(a.iban),
-    formatDate(a.faellig),
-    a.lastschrift ? "Lastschrift" : a.betrag < 0 ? "Guthaben" : (dateiText(a.ueberweisungen[0]) ?? "Offen"),
-    a.betrag,
-  ],
+  zellen: [`${a.empfaenger}, ${a.wofuer}`, a.lastschrift ? "" : iban(a.iban), formatDate(a.faellig), zahlungText(a), a.betrag],
 });
 
 const mitSumme = (zeilen: BerichtZeile[]): BerichtZeile[] =>

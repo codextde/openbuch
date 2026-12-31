@@ -97,7 +97,9 @@ export const pfaendungTitel = (p: Pick<PfaendungStand, "art" | "glaeubiger">): s
 /** „Zugestellt am 5.1.2027, ab Januar 2027. Einbehalten 320,00 € von 1.500,00 €.“ */
 export function pfaendungText(p: PfaendungStand): string {
   const zeit = `ab ${formatMonthLabel(p.ab.slice(0, 7))}${p.bis ? ` bis ${formatMonthLabel(p.bis.slice(0, 7))}` : ""}`;
-  const offen = p.forderung === null ? "" : p.einbehalten >= p.forderung ? ", erledigt" : `, offen ${formatEuro(p.forderung - p.einbehalten)}`;
-  const stand = `Einbehalten ${formatEuro(p.einbehalten)}${p.forderung === null ? "" : ` von ${formatEuro(p.forderung)}`}${offen}.`;
-  return `${ZUGESTELLT[p.art]} ${formatDate(p.zugestelltAm)}, ${zeit}. ${stand}`;
+  const offen = p.forderung === null ? "" : p.angerechnet >= p.forderung ? ", erledigt" : `, offen ${formatEuro(p.forderung - p.angerechnet)}`;
+  // Nach einer Korrektur kann der Gläubiger schon mehr haben, als die Abrechnungen einbehalten
+  const mehr = p.angerechnet > p.einbehalten ? `, ${formatEuro(p.angerechnet - p.einbehalten)} zu viel überwiesen` : "";
+  const stand = `Einbehalten ${formatEuro(p.einbehalten)}${p.forderung === null ? "" : ` von ${formatEuro(p.forderung)}`}${mehr}${offen}.`;
+  return `${ZUGESTELLT[p.art]} ${formatDate(p.zugestelltAm)}${p.zugestelltUm ? ` um ${p.zugestelltUm} Uhr` : ""}, ${zeit}. ${stand}`;
 }
