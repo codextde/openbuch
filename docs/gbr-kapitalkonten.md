@@ -68,7 +68,7 @@ Ist die Anlage EÜR des Jahres als abgegeben vermerkt, warnt der Abschnitt vor d
 
 ## Kapitalkonten und Privatkonten
 
-Unter der Feststellung steht unter **Kapital- und Privatkonten** je Gesellschafter sein Kapitalkonto: **Anfangsstand** am 1. Januar, **Gewinnanteil** laut Feststellung, **Einlagen** und **Entnahmen**, die ihm zugeordnet sind, **Endstand** am 31. Dezember. Der Endstand ist der Anfangsstand des nächsten Jahres.
+Unter der Feststellung steht unter **Kapital- und Privatkonten** je Gesellschafter sein Kapitalkonto: **Anfangsstand** am 1. Januar, **Gewinnanteil** laut Feststellung, **Einlagen** und **Entnahmen**, die ihm zugeordnet sind, **Endstand** am 31. Dezember. Der Endstand ist der Anfangsstand des nächsten Jahres. Eine steuerfreie [Zulage](bank-kategorie.md#förderung-einer-anschaffung) zählt im Kapitalkonto mit, in der Feststellung nicht.
 
 Mit EÜR ist das Kapitalkonto eine Rechengröße, kein Bestand einer Bilanz ([§ 4 Abs. 3 EStG](https://www.gesetze-im-internet.de/estg/__4.html)): Es zeigt, wer mehr oder weniger entnommen hat, als sein Gewinnanteil und seine Einlagen hergeben.
 
