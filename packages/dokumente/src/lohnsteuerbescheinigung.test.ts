@@ -85,6 +85,19 @@ describe("lstbAusdruckPdfData", () => {
     expect(zeile("28.")?.text).toBe("unbesetzt");
   });
 
+  it("Aktivrente 2026 in einer freien Zeile, ab 2027 in Zeile 16 c; Versorgungswerk in 22 b und 23 b", () => {
+    const mit = { ...werte, aktivrente: 12_000_00, werkArbeitgeber: 1_116_00, werkArbeitnehmer: 1_116_00 };
+    const zeilen = (jahr: number) => lstbAusdruckPdfData({ ...doc, werte: { ...mit, jahr } }).zeilen;
+    expect(zeilen(2026).at(-1)).toEqual({ nr: "", text: "SteuerfreibetragAktivrente", wert: "12.000,00" });
+    expect(zeilen(2026).find((z) => z.nr === "16. c)")).toBeUndefined();
+    expect(zeilen(2027).find((z) => z.nr === "16. c)")?.wert).toBe("12.000,00");
+    expect(
+      zeilen(2026)
+        .filter((z) => ["22. b)", "23. b)"].includes(z.nr))
+        .map((z) => z.wert),
+    ).toEqual(["1.116,00", "1.116,00"]);
+  });
+
   it("Merkmale des letzten Lohnzahlungszeitraums, Änderungen im Jahr als Hinweis", () => {
     expect(d.merkmale.slice(0, 2)).toEqual([
       { label: "Steuerklasse/Faktor", value: "3" },

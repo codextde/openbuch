@@ -1,17 +1,17 @@
-import { type Bestandteil, type Cents, monatsname, PFAENDUNG_ARTEN, PFAENDUNG_LOHNART, VORSORGE_LOHNART } from "@haben/core";
+import { type Bestandteil, type Cents, monatsname, PFAENDUNG_ARTEN, PFAENDUNG_LOHNART, VERSORGUNGSWERK_ABZUG, VORSORGE_LOHNART } from "@haben/core";
 import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import { pfaendungen } from "../../db/openbuch/lohn-vertraege.ts";
 import { ladeLohndaten } from "../lohn/index.ts";
 
 /*
- * Was ein festgeschriebener Monat an Dritte bringt: Beiträge zur Betriebsrente, vermögenswirksame Leistungen und gepfändeter Lohn, je
- * Vertrag oder Pfändung ein Betrag (docs/lohn-betriebsrente.md, docs/lohn-pfaendung.md). Den Betrag hält die Abrechnung fest, Empfänger
+ * Was ein festgeschriebener Monat an Dritte bringt: Beiträge zur Betriebsrente und zu Versorgungswerken, vermögenswirksame Leistungen
+ * und gepfändeter Lohn, je Vertrag oder Pfändung ein Betrag (docs/lohn-betriebsrente.md, docs/lohn-pfaendung.md, docs/lohn-besondere-gruppen.md). Den Betrag hält die Abrechnung fest, Empfänger
  * und Bankverbindung kommen aus dem, was heute eingetragen ist.
  */
 
 export interface ZahlungAnDritte {
-  /** „dritte:<id>:2026-12“ */
+  /** „dritte:<id>:2026-12“; beim Versorgungswerk die Person */
   gegenstand: string;
   /** Mitarbeiter, bei dem Vertrag oder Pfändung steht */
   person: string;
@@ -33,7 +33,8 @@ interface Empfaenger {
   nummer: string;
 }
 
-const artVon = (b: Bestandteil): string => (b.lohnart === VORSORGE_LOHNART ? "Betriebsrente" : "Vermögenswirksame Leistungen");
+const artVon = (b: Bestandteil): string =>
+  b.lohnart === VORSORGE_LOHNART ? "Betriebsrente" : b.dritte?.id === VERSORGUNGSWERK_ABZUG ? "Versorgungswerk" : "Vermögenswirksame Leistungen";
 
 export async function zahlungenAnDritte(year: number, month: number, heute: string): Promise<ZahlungAnDritte[]> {
   const p = schema.payslips;
@@ -50,8 +51,14 @@ export async function zahlungenAnDritte(year: number, month: number, heute: stri
   const gepfaendet = ids.length === 0 ? [] : await db.select().from(pfaendungen).where(inArray(pfaendungen.id, ids));
   const [jahr, monat] = heute.split("-").map(Number) as [number, number];
 
-  function vertrag({ person, id }: (typeof posten)[number]): Empfaenger | undefined {
-    for (const e of [lohndaten.imMonat(person, jahr, monat), lohndaten.imMonat(person, year, month)]) {
+  function vertrag({ person, id, b }: (typeof posten)[number]): Empfaenger | undefined {
+    const staende = [lohndaten.imMonat(person, jahr, monat), lohndaten.imMonat(person, year, month)];
+    if (id === VERSORGUNGSWERK_ABZUG) {
+      // Nach einem Wechsel geht der Beitrag alter Monate weiter an das frühere Versorgungswerk
+      const werk = (staende.find((e) => e.versorgungswerk && b.bezeichnung.endsWith(e.versorgungswerk.name)) ?? staende[1])?.versorgungswerk;
+      return werk ? { empfaenger: werk.name, iban: werk.iban, lastschrift: false, zweck: "", nummer: werk.mitgliedsnummer } : undefined;
+    }
+    for (const e of staende) {
       const v = e.vorsorge.find((x) => x.id === id) ?? e.vwl.find((x) => x.id === id);
       if (v) return { ...v, empfaenger: "anbieter" in v ? v.anbieter : v.institut, nummer: v.vertragsnummer };
     }
@@ -66,7 +73,7 @@ export async function zahlungenAnDritte(year: number, month: number, heute: stri
     const name = `${z.person.vorname} ${z.person.nachname}`;
     const zeit = `${String(month).padStart(2, "0")}/${year}`;
     return {
-      gegenstand: `dritte:${z.id}:${year}-${String(month).padStart(2, "0")}`,
+      gegenstand: `dritte:${z.id === VERSORGUNGSWERK_ABZUG ? z.person.id : z.id}:${year}-${String(month).padStart(2, "0")}`,
       person: z.person.id,
       empfaenger: ziel?.empfaenger ?? z.b.bezeichnung,
       wofuer: `${pfaendung ? PFAENDUNG_ARTEN[pfaendung.art] : artVon(z.b)} ${name}, ${monatsname(year, month)}`,

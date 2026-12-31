@@ -15,7 +15,7 @@ Die Konten stehen so im DATEV-Kontenrahmen 2026 (SKR03 Art.-Nr. 11174, SKR04 Art
 
 | Konto SKR03 | Konto SKR04 | Soll | Haben |
 | --- | --- | --- | --- |
-| 4120 Gehälter, 4124 Geschäftsführergehälter der GmbH-Gesellschafter bzw. 4195 Löhne für Minijobs | 6020, 6024 bzw. 6035 | Brutto | |
+| 4120 Gehälter, 4124 Geschäftsführergehälter der GmbH-Gesellschafter, 4127 Geschäftsführergehälter bzw. 4195 Löhne für Minijobs | 6020, 6024, 6027 bzw. 6035 | Brutto | |
 | 4110 Löhne beim Stundenlohn, 4129 Tantiemen Arbeitnehmer | 6010, 6029 | Brutto | |
 | 4145 und 4140 Freiwillige soziale Aufwendungen, lohnsteuerpflichtig und lohnsteuerfrei | 6060 und 6130 | Erholungsbeihilfe und eigene steuerfreie Lohnarten | |
 | 4198 Pauschale Steuer für Arbeitnehmer | 6039 | Pauschale Lohnsteuer, Soli und Kirchensteuer | |

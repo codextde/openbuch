@@ -3,6 +3,8 @@ import type {
   Cents,
   Kurzfristig,
   LohnFahrrad,
+  LohnRente,
+  LohnVersorgungswerk,
   LohnVorsorge,
   LohnVwl,
   OertlicherFeiertag,
@@ -51,6 +53,12 @@ export interface LohnZusatz {
   pauschal: 0 | 20 | 25;
   /** Die Person trägt die pauschale Lohnsteuer selbst */
   pauschsteuerSelbst: boolean;
+  /** Rente der Person mit einem Verzicht auf die Versicherungsfreiheit */
+  rente: LohnRente;
+  /** Mitglied einer berufsständischen Versorgung und dafür von der gesetzlichen Rentenversicherung befreit */
+  versorgungswerk: LohnVersorgungswerk | null;
+  /** Die Person bestätigt, dass kein anderer Arbeitgeber die Aktivrente berücksichtigt (§ 39b Abs. 2 EStG) */
+  aktivrenteBestaetigt: boolean;
   /** Betriebliche Fahrräder zur privaten Nutzung */
   fahrraeder: LohnFahrrad[];
   /** Verträge zur Betriebsrente und zu vermögenswirksamen Leistungen */

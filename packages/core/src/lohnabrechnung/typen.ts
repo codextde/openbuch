@@ -6,6 +6,7 @@ import type { DienstwagenFahrten, DienstwagenZusatz, SachbezugUmsatz } from "../
 import type { LohnFahrrad } from "../openbuch/lohn-fahrrad.ts";
 import type { LohnPfaendung } from "../openbuch/lohn-pfaendung.ts";
 import type { VorsorgeAnteil, VorsorgeVertrag } from "../openbuch/lohn-vorsorge.ts";
+import type { Versicherung } from "../openbuch/lohn-versicherung.ts";
 import type { VwlVertrag } from "../openbuch/lohn-vwl.ts";
 import type { CarDrive } from "../private-use.ts";
 import type { SvBeitraege, Ueberschreitung } from "../sozialversicherung/index.ts";
@@ -124,6 +125,12 @@ export interface LohnStammdaten {
   pauschsteuerSelbst?: true;
   /** Weitere Beschäftigungen im Monat und was aus ihnen folgt */
   mehrfach?: Mehrfach;
+  /** Abweichungen von der Versicherung in allen Zweigen, etwa Ausbildung, Studium oder Rente */
+  versicherung?: Versicherung;
+  /** Beitrag an ein Versorgungswerk statt an die Rentenversicherung */
+  versorgungswerk?: { name: string; firmenzahler: boolean };
+  /** Die Person hat bestätigt, dass sie die Aktivrente nirgends sonst nutzt */
+  aktivrenteBestaetigt?: true;
 }
 
 /** Bezüge, die wiederkehren und deshalb zum regelmäßigen Entgelt zählen, aus `regelmaessigeBezuege` */
@@ -213,6 +220,8 @@ export type TeilmonatMethode = "kalendertage" | "dreissigstel" | "arbeitstage";
 export interface Jahresstand {
   /** Sozialversicherungstage der abgerechneten Monate, je Monat höchstens 30 */
   svTage: number;
+  /** Davon mit Beiträgen zur Kranken- und Pflegeversicherung; nur, wenn es weniger sind */
+  svTageKv?: number;
   /** Steuerpflichtiger Arbeitslohn mit sonstigen Bezügen */
   arbeitslohn: Cents;
   /** Summen der monatlichen Beträge aus den ELStAM */
@@ -267,6 +276,8 @@ export interface Bestandteil {
   umsatz?: SachbezugUmsatz;
   /** Betriebliche Altersversorgung: was von den Grenzen des Jahres genutzt ist */
   vorsorge?: VorsorgeAnteil;
+  /** Davon als Aktivrente steuerfrei (§ 3 Nr. 21 EStG) */
+  aktivrente?: Cents;
   /** Zahlung an einen Dritten: Vertrag oder Pfändung und der Betrag */
   dritte?: { id: string; betrag: Cents };
   /** Im Lohnsteuer-Jahresausgleich erstattet (§ 42b EStG); der Betrag ist die Summe */

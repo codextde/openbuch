@@ -17,7 +17,7 @@ function unpassend(s: LohnStammdaten, vorsorge: boolean, vwl: boolean): string |
   if (s.kurzfristig || s.pauschal) return "Betriebsrente und vermögenswirksame Leistungen rechnet OpenBuch bei pauschal besteuerten Aushilfen nicht.";
   if (vorsorge && s.steuerklasse === 6 && !pauschalBesteuert(s))
     return "Mit Steuerklasse VI ist es nicht das erste Dienstverhältnis; Beiträge zur Betriebsrente sind dann nicht steuerfrei (§ 3 Nr. 63 EStG). Das rechnet OpenBuch nicht.";
-  if (vwl && s.art === "ggf")
+  if (vwl && (s.art === "ggf" || s.versicherung?.gruppe === "geschaeftsfuehrung"))
     return "Vermögenswirksame Leistungen gibt es nicht für Geschäftsführer einer GmbH oder UG (§ 1 Abs. 3 Nr. 1 des 5. VermBG). Nimm den Vertrag heraus.";
   return null;
 }
@@ -52,6 +52,11 @@ const summeVon = (bestandteile: readonly Bestandteil[], zaehlt: (b: Bestandteil)
 export function pfaendungenAbziehen(e: LohnabrechnungEingabe, bar: Cents, rechne: (e: LohnabrechnungEingabe) => LohnabrechnungErgebnis): Ergebnis<Bestandteil> {
   const { pfaendungen, jahresausgleich: _, korrekturen: __, vorschussOffen: ___, regelmaessig, stammdaten, ...rest } = e;
   if (!pfaendungen?.length) return { ok: true, posten: [], hinweise: [] };
+  if (stammdaten.versorgungswerk) {
+    const meldung =
+      "Eine Pfändung neben Beiträgen zu einem Versorgungswerk rechnet OpenBuch nicht: Ob sie das pfändbare Netto mindern, sagt § 850e ZPO nicht. Lass die Person extern abrechnen.";
+    return { ok: false, meldung };
+  }
   const { vwl, ...s } = stammdaten;
   const vertraege = vwlPosten(vwl, e.jahr, e.monat);
   const vomBetrieb = vertraege.filter((p) => p.wirkung === "geld").reduce((n, p) => n + p.betrag, 0);

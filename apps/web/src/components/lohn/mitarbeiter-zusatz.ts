@@ -1,25 +1,30 @@
 import {
+  beitragsgruppen,
   currentMonth,
   dienstwagenSachbezug,
   formatDecimal,
   formatEuro,
   formatHundredths,
   germanDay,
+  gruppeNebenAnderen,
   type Mehrfach,
   mitFahrraedern,
   mitVorsorge,
   mitVwl,
+  personengruppe,
   monatsgrenzen,
   regelmaessigesEntgelt,
+  type Schluesselangaben,
   sozialversicherungJahr,
   svBeschaeftigtJahr,
+  type Versicherung,
 } from "@haben/core";
 import type { Kind, LohnZusatz, PersonAngaben } from "../../server/db/openbuch/lohn.ts";
 import type { FieldErrors } from "../../lib/use-submit-check.ts";
 import type { MitarbeiterWerte } from "../mitarbeiter-pruefung.ts";
 import { type FahrradFeld, fahrraederPruefen, wagenMonatswert } from "./fahrzeuge.ts";
 import { type VertragFeld, vertraegeLesen, vertraegePruefen } from "./vertraege.ts";
-import { mehrfachEinordnung, type SonderfallFeld, sonderfallLesen, sonderfallPruefen } from "./sonderfaelle.ts";
+import { mehrfachEinordnung, type SonderfallFeld, sonderfallLesen, sonderfallPruefen, versicherungJetzt } from "./sonderfaelle.ts";
 
 /*
  * Felder des Mitarbeiterformulars, die es in Habens Tabelle nicht gibt: Werte, Texte und Prüfung neben
@@ -49,6 +54,9 @@ export const NEUER_ZUSATZ: LohnZusatz = {
   kurzfristig: { berufsmaessig: "", landwirtschaft: false, sofort: false },
   pauschal: 0,
   pauschsteuerSelbst: false,
+  rente: { art: "", verzichtAb: null },
+  versorgungswerk: null,
+  aktivrenteBestaetigt: false,
   fahrraeder: [],
   vorsorge: [],
   vwl: [],
@@ -173,9 +181,42 @@ export function zusatzLesen(w: MitarbeiterWerte, t: ZusatzTexte, betragLesen: Be
   };
 }
 
+const ABWEICHUNG = {
+  kv: { voll: null, ermaessigt: "ermäßigter Beitrag zur Krankenversicherung", frei: "frei in Kranken- und Pflegeversicherung" },
+  rv: {
+    voll: null,
+    arbeitgeber: "zur Rentenversicherung zahlt nur der Betrieb",
+    befreit: "für ein Versorgungswerk von der Rentenversicherung befreit",
+    frei: "frei in der Rentenversicherung",
+  },
+  av: { voll: null, arbeitgeber: "zur Arbeitslosenversicherung zahlt nur der Betrieb", frei: "frei in der Arbeitslosenversicherung" },
+} as const;
+
+/** Schlüssel bei besonderen Beschäftigungen, Rente und Versorgungswerk, wie sie auch die Abrechnung festhält */
+function besondereSchluessel(
+  w: Pick<MitarbeiterWerte, "art" | "monatsgehalt" | "krankenversicherung" | "kvFreiwillig">,
+  v: Versicherung,
+  mehrfach: Mehrfach | null,
+) {
+  const privat = w.krankenversicherung === "privat";
+  const angaben: Schluesselangaben = {
+    ...{ art: w.art, monatsgehalt: w.monatsgehalt, versicherung: v, minijob: { rvBefreit: false, pauschsteuer: false } },
+    kv: privat ? { art: "privat", basisbeitrag: 0, arbeitgeberzuschuss: 0 } : { art: "gesetzlich", zusatzbeitrag: 0, freiwillig: w.kvFreiwillig },
+    ...(mehrfach ? { mehrfach } : {}),
+  };
+  const anders = [privat && v.kv !== "frei" && "privat krankenversichert", ABWEICHUNG.kv[v.kv], ABWEICHUNG.rv[v.rv], ABWEICHUNG.av[v.av]].filter(Boolean);
+  const schluessel = personengruppe(angaben)!;
+  const grund =
+    schluessel === "121" ? "der Betrieb trägt die Beiträge bis 325 € im Monat allein" : anders.join(", ") || "in allen Zweigen versicherungspflichtig";
+  return { personengruppe: schluessel, beitragsgruppen: beitragsgruppen(angaben)!, grund };
+}
+
 /** Schlüssel, mit denen gerechnet wird, und in Worten warum; null ohne Sozialversicherung */
 export function abgeleiteteSchluessel(
-  w: Pick<MitarbeiterWerte, "art" | "gruppe" | "krankenversicherung" | "kvFreiwillig" | "rvBefreit">,
+  w: Pick<
+    MitarbeiterWerte,
+    "art" | "gruppe" | "monatsgehalt" | "krankenversicherung" | "kvFreiwillig" | "rvBefreit" | "rente" | "versorgungswerk" | "geburtsdatum" | "eintritt"
+  >,
   mehrfach: Mehrfach | null = null,
 ): { personengruppe: string; beitragsgruppen: string; grund: string } | null {
   if (w.art === "ggf") return null;
@@ -183,13 +224,16 @@ export function abgeleiteteSchluessel(
   if (w.gruppe === "kurzfristig") {
     return { personengruppe: "110", beitragsgruppen: "0000", grund: "kurzfristig, in allen Zweigen versicherungsfrei" };
   }
+  const v = versicherungJetzt(w);
   if (w.art === "minijob") {
+    const rente = w.rvBefreit ? "von der Rentenversicherung befreit" : v ? "frei in der Rentenversicherung" : "mit Rentenversicherung";
     return {
       personengruppe: "109",
-      beitragsgruppen: `${gesetzlich ? 6 : 0}${w.rvBefreit ? 5 : 1}00`,
-      grund: `Minijob, ${gesetzlich ? "gesetzlich" : "privat"} krankenversichert, ${w.rvBefreit ? "von der Rentenversicherung befreit" : "mit Rentenversicherung"}`,
+      beitragsgruppen: `${gesetzlich ? 6 : 0}${w.rvBefreit || v ? 5 : 1}00`,
+      grund: `Minijob, ${gesetzlich ? "gesetzlich" : "privat"} krankenversichert, ${rente}`,
     };
   }
+  if (v) return besondereSchluessel(w, v, mehrfach);
   if (mehrfach?.ohneAv) {
     return {
       personengruppe: "101",
@@ -239,6 +283,9 @@ export function einordnung(
   const grenze = sozialversicherungJahr(jahr)?.werte.geringfuegigkeitsgrenze;
   const oben = svBeschaeftigtJahr(jahr)?.werte.uebergangsbereichBis;
   if (w.art === "ggf" || w.gruppe === "kurzfristig" || w.monatsgehalt <= 0 || grenze === undefined || oben === undefined) return null;
+  // In der Ausbildung gibt es weder Minijob noch Übergangsbereich (§ 20 Abs. 2a Satz 9 SGB IV)
+  if (gruppeNebenAnderen(w.gruppe).ausbildung)
+    return mehrfach?.nichtRechenbar ? { ton: "warn", uebergangsbereich: false, text: mehrfach.nichtRechenbar } : null;
   if (mehrfach) return mehrfachEinordnung(w, mehrfach, { grenze, oben });
   const wagen = wagenImMonat(w);
   const { month } = currentMonth();

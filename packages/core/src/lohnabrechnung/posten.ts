@@ -1,5 +1,6 @@
 import { istPauschal, type Lohnposten, PAUSCHALSATZ, VERRECHNUNG } from "../lohnarten.ts";
 import type { Cents } from "../money.ts";
+import { aktivrenteAus } from "../openbuch/lohn-aktivrente.ts";
 import { FAHRRAD_LOHNART } from "../openbuch/lohn-fahrrad.ts";
 import { VORSORGE_LOHNART } from "../openbuch/lohn-vorsorge.ts";
 import type { Bundesland } from "../steuernummer.ts";
@@ -27,6 +28,13 @@ export function postenSummen(posten: readonly Lohnposten[]) {
 const pauschalsteuer = (p: Lohnposten, s: LohnStammdaten, land: Bundesland, vereinfacht: boolean): Bestandteil["pauschal"] =>
   istPauschal(p.steuer) ? pauschaleSteuer(p.betrag, PAUSCHALSATZ[p.steuer], s, land, vereinfacht) : undefined;
 
+/** Ob aus dem Lohn Beiträge fällig sind; kurzfristig und im vorgeschriebenen Praktikum im Studium nur Umlagen */
+export const beitragspflichtig = (s: LohnStammdaten): boolean => s.art !== "ggf" && !s.kurzfristig && s.versicherung?.rv !== "frei";
+
+/** Laufender Lohn für Erstattung und Mutterschaftsgeld, auch wo aus ihm keine Beiträge fällig sind */
+export const laufenderLohn = (bestandteile: readonly Bestandteil[], s: LohnStammdaten): Bestandteil[] =>
+  bestandteile.filter((b) => b.laufend && b.gesamtbrutto && (b.svPflichtig || b.pauschalBesteuert || (b.steuerpflichtig && !beitragspflichtig(s))));
+
 /** Bestandteile der Abrechnung aus den Posten; die Steuern auf alles Einmalige stehen am ersten einmaligen Posten */
 export function postenBestandteile(
   posten: readonly Lohnposten[],
@@ -48,7 +56,7 @@ export function postenBestandteile(
       laufend: p.steuer !== "einmalig" && p.steuer !== "abfindung" && p.sv !== "einmalig",
       steuerpflichtig: steuerpflichtig && !mitPauschsteuer,
       pauschalBesteuert: steuerpflichtig && mitPauschsteuer,
-      svPflichtig: p.sv !== "frei" && s.art !== "ggf" && !s.kurzfristig,
+      svPflichtig: p.sv !== "frei" && beitragspflichtig(s),
       gesamtbrutto: p.wirkung === "geld" || p.wirkung === "sachbezug",
       lohnart: p.lohnart,
       ...(p.wirkung === "geld" ? {} : { wirkung: p.wirkung }),
@@ -121,7 +129,7 @@ export function pauschaleSteuern(bestandteile: readonly Bestandteil[]): { p25: S
 export const steuerfreieBezuege = (bestandteile: readonly Bestandteil[]): Cents =>
   bestandteile
     .filter((b) => !b.steuerpflichtig && !b.pauschalBesteuert && !b.pauschal && b.wirkung !== "netto" && b.lohnart !== FAHRRAD_LOHNART)
-    .reduce((s, b) => s + b.betrag, 0);
+    .reduce((s, b) => s + b.betrag, aktivrenteAus(bestandteile));
 
 /** Wie eine Abrechnung den offenen Vorschuss der Person ändert */
 export const vorschussWirkung = (bestandteile: readonly Bestandteil[]): Cents =>

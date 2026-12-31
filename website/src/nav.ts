@@ -713,6 +713,7 @@ export const nav: Nav = [
           ["lohn-mitarbeiter", "Mitarbeiter anlegen"],
           ["lohn-angestellte", "Angestellte"],
           ["lohn-minijob", "Minijob und Aushilfen"],
+          ["lohn-besondere-gruppen", "Besondere Gruppen"],
           ["lohn-dienstwagen", "Dienstwagen"],
           ["lohn-bezuege", "Bezüge und Abzüge"],
           ["lohn-betriebsrente", "Betriebsrente"],

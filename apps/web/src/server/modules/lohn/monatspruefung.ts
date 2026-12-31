@@ -4,6 +4,7 @@ import {
   type Cents,
   formatEuro,
   formatHundredths,
+  kalenderjahr,
   mindestlohn,
   mindestlohnImMonat,
   monatsgrenzen,
@@ -49,9 +50,15 @@ interface Betraege {
 
 const abweichung = (jetzt: Cents, vorher: Cents) => (vorher === 0 ? 0 : (Math.abs(jetzt - vorher) * 100) / vorher);
 
+/** Ausbildung, vorgeschriebene Praktika und Geschäftsführung haben keinen Mindestlohn (§ 22 Abs. 1 und 3 MiLoG), Jugendliche ohne Berufsabschluss auch nicht (Abs. 2) */
+function ohneMindestlohn(e: Pick<Employee, "art" | "gruppe" | "geburtsdatum">, jahr: number): boolean {
+  if (e.art === "ggf" || ["azubi", "dual", "praktikum", "zwischenpraktikum", "geschaeftsfuehrung"].includes(e.gruppe)) return true;
+  return e.gruppe === "schueler" && kalenderjahr(e.geburtsdatum) + 18 > jahr;
+}
+
 /** Lohn unter dem Mindestlohn für die vereinbarte Arbeitszeit (§ 1 MiLoG) */
-export function mindestlohnPunkt(e: Pick<Employee, "art" | "arbeitszeit">, brutto: Cents, jahr: number): string | null {
-  if (e.art === "ggf") return null;
+export function mindestlohnPunkt(e: Pick<Employee, "art" | "gruppe" | "geburtsdatum" | "arbeitszeit">, brutto: Cents, jahr: number): string | null {
+  if (ohneMindestlohn(e, jahr)) return null;
   const woche = e.arbeitszeit.reduce((s, n) => s + n, 0);
   const noetig = mindestlohnImMonat(jahr, woche);
   if (noetig === null || brutto >= noetig) return null;

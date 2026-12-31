@@ -10,6 +10,7 @@ import {
   type ErstattungArt,
   type ErstattungBasis,
   erstattungRechnen,
+  laufenderLohn,
   type ErstattungVorgabe,
   type Fortzahlung,
   fortzahlungBis,
@@ -69,8 +70,7 @@ export interface ErstattungStand {
   antrag: Antrag | null;
 }
 
-const lohnZeilen = (p: Pick<Payslip, "bestandteile">): Bestandteil[] =>
-  p.bestandteile.filter((b) => b.laufend && b.gesamtbrutto && (b.svPflichtig || b.pauschalBesteuert));
+const lohnZeilen = (p: Pick<Payslip, "bestandteile" | "mitarbeiter">): Bestandteil[] => laufenderLohn(p.bestandteile, p.mitarbeiter.lohn);
 const summe = (zeilen: readonly Bestandteil[]) => zeilen.reduce((s, b) => s + b.betrag, 0);
 
 /** Teil der Abwesenheit im Monat, für den die Firma gezahlt hat; null, wenn keiner */
@@ -169,7 +169,7 @@ function vorgabe(g: Geladen, umlage: "u1" | "u2", betriebsnummer: string, tag: s
 }
 
 function standVon(g: Geladen, { p, e, storno }: Zeile, a: AbwesenheitZeile): (ErstattungStand & { ausfall: ErstattungBasis["ausfall"] }) | null {
-  if (!istErstattungArt(a.art) || e.art === "ggf") return null;
+  if (!istErstattungArt(a.art) || e.art === "ggf" || p.mitarbeiter.lohn.versicherung?.umlagen === "ohneU1U2") return null;
   const { umlage } = ERSTATTUNG_ARTEN[a.art];
   const antrag = g.antraege.find((x) => x.abwesenheitId === a.id && x.monat === ersterTag(p) && x.zurueckgenommenAm === null) ?? null;
   if (!antrag && (storno !== null || (umlage === "u1" && p.sv.umlagen.u1 === 0))) return null;

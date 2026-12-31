@@ -152,7 +152,7 @@ export function AbgabenZahlungen(props: { monat: { year: number; month: number; 
         Beiträge müssen am Fälligkeitstag bei der Krankenkasse sein, deshalb geht die Überweisung einen Bankarbeitstag vorher raus. Abbuchungen ordnest du im{" "}
         <Link to="/bank">Bankabgleich</Link> als „SV-Beiträge“ oder „Lohnsteuer an das Finanzamt“ zu.
         {mitDritten &&
-          " Betriebsrente und gepfändeter Lohn gehören zu „Einbehalte vom Lohn an Dritte“, vermögenswirksame Leistungen zu „Vermögensbildung für Mitarbeiter“."}
+          " Betriebsrente, Versorgungswerk und gepfändeter Lohn gehören zu „Einbehalte vom Lohn an Dritte“, vermögenswirksame Leistungen zu „Vermögensbildung für Mitarbeiter“."}
       </p>
       {mitKonto && frei.length > 0 && <KontoUndDatum accounts={accounts} today={today} executionDate={executionDate} onExecutionDate={setDatum} />}
       {zuSpaet && (

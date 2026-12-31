@@ -89,8 +89,8 @@ export async function abrechnungDokument(p: Payslip, options: { entwurf: boolean
     betraege: {
       brutto: p.brutto,
       steuerBrutto: p.steuerBrutto,
-      // Kurzfristig ist der Lohn beitragsfrei; die Abrechnung hält ihn für Umlagen und Unfallversicherung fest
-      svBrutto: lohn.kurzfristig ? 0 : p.svBrutto,
+      // Kurzfristig und im Praktikum ohne Beiträge ist der Lohn beitragsfrei; die Abrechnung hält ihn für Umlagen und Unfallversicherung fest
+      svBrutto: lohn.kurzfristig || lohn.versicherung?.rv === "frei" ? 0 : p.svBrutto,
       pauschalBrutto: p.pauschalBrutto,
       lohnsteuer: p.lohnsteuer,
       soli: p.soli,

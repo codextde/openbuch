@@ -327,7 +327,7 @@ export function auswerten(w: MitarbeiterWerte, t: Texte): { werte: MitarbeiterWe
   const werte = Object.fromEntries(Object.entries(zahlen).map(([key, g]) => [key, g.wert])) as Pick<MitarbeiterWerte, ZahlFeld>;
   const zahlenFehler = Object.fromEntries(Object.entries(zahlen).map(([key, g]) => [key, g.fehler])) as FieldErrors<ZahlFeld>;
   const wagen = dienstwagenLesen(w.dienstwagen, t);
-  const zusatz = zusatzLesen(w, t, beitragLesen);
+  const zusatz = zusatzLesen({ ...w, monatsgehalt: werte.monatsgehalt }, t, beitragLesen);
   const { stundenlohn, arbeitszeit } = zusatz.werte;
   // Beim Stundenlohn ist das Monatsgehalt der Lohn eines üblichen Monats, kein eigenes Feld
   if (stundenlohn !== null) {

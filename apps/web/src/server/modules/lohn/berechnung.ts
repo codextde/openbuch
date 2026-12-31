@@ -34,14 +34,14 @@ import { ueberschreitung } from "./ueberschreitung.ts";
  * einer festgeschriebenen Abrechnung und nach einem Storno. Was sich nicht sicher rechnen lässt, kommt mit dem Grund zurück.
  */
 
-/** Eigene Schlüssel, mit denen OpenBuch nicht rechnet: Auszubildende, Werkstudenten, Rentner und andere haben andere Beiträge */
+/** Eigene Schlüssel, die nicht zu dem passen, was die Stammdaten ergeben */
 function andereSchluessel(m: PayslipMitarbeiter): string | null {
   const [gruppe, beitraege] = [gerechnetePersonengruppe(m), gerechneteBeitragsgruppen(m)];
   if (!gruppe || !beitraege || (m.personengruppe === gruppe && m.beitragsgruppen === beitraege)) return null;
   const rat =
     m.lohn.art === "minijob"
       ? "Prüfe Krankenversicherung und Befreiung von der Rentenversicherung in den Stammdaten oder leere die Schlüssel."
-      : "Auszubildende, Werkstudenten und Rentner zahlen andere Beiträge; lass sie extern abrechnen. Sonst leere die Schlüssel in den Stammdaten.";
+      : "Wähle in den Stammdaten die besondere Beschäftigung, etwa „Auszubildende“ oder „Werkstudent“, oder trag die Rente ein; die Schlüssel folgen daraus. Gibt es dort nichts Passendes, lass die Person extern abrechnen.";
   return `Mit Personengruppe ${m.personengruppe} und Beitragsgruppe ${m.beitragsgruppen} rechnet OpenBuch hier nicht, nur mit ${gruppe} und ${beitraege}. ${rat}`;
 }
 
@@ -80,7 +80,7 @@ export async function berechneMonat(q: Db | Tx, e: Employee, year: number, month
 /** Rechnet den Monat für einen Mitarbeiter mit den genannten Angaben, ohne zu speichern */
 export function berechne(e: Employee, year: number, month: number, land: Bundesland, angaben: Monatsangaben): Rechnung {
   const mitarbeiter = payslipMitarbeiter(e);
-  if (e.kinderUngeklaert && e.art === "beschaeftigt" && e.krankenversicherung === "gesetzlich") {
+  if (e.kinderUngeklaert && e.art === "beschaeftigt" && e.krankenversicherung === "gesetzlich" && e.versicherung?.kv !== "frei") {
     return { ok: false, grund: "ungueltig", meldung: KINDER_UNGEKLAERT, mitarbeiter };
   }
   return berechneStand(mitarbeiter, year, month, land, angaben);

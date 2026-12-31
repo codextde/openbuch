@@ -1,5 +1,6 @@
 import {
   type Cents,
+  gruppeVon,
   kleinunternehmerImZeitraum,
   type Kontenrahmen,
   lohnBuchung,
@@ -37,13 +38,14 @@ const deutsch = (iso: string) => iso.split("-").reverse().join(".");
 export async function bucheAbrechnung(tx: Tx, p: Abrechnung): Promise<string> {
   const books = await openBooks(tx);
   const date = monatsgrenzen(p.year, p.month).letzter;
+  const { lohn } = p.mitarbeiter;
   const sachbezugKfz = sachbezugKfzAus(p.bestandteile);
   // Als Kleinunternehmer ohne Umsatzsteuer auf den Sachbezug (§ 19 Abs. 1 UStG). Es zählt der Monatsletzte; eingeschaltet gilt
   // der Status ab dem 1. Januar, auch wenn er erst nach dem abgerechneten Monat gespeichert ist (kleinunternehmerImZeitraum)
   const kleinunternehmer =
     sachbezugBrutto(p.bestandteile) > 0 && kleinunternehmerImZeitraum(await kleinunternehmerStand(tx), { von: date, bis: date }) === "ganz";
   const r = lohnBuchung(
-    { ...p, art: p.mitarbeiter.lohn.art, kurzfristig: p.mitarbeiter.lohn.kurzfristig !== undefined },
+    { ...p, art: lohn.art, kurzfristig: lohn.kurzfristig !== undefined, geschaeftsfuehrung: gruppeVon(lohn) === "geschaeftsfuehrung" },
     books.kontenrahmen,
     books.rechtsform,
     {

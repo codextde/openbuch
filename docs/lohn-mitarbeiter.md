@@ -25,7 +25,7 @@ description: >-
     Bei Mitarbeitern aus der Zeit vor dieser Erfassung fragt das Formular, ob es Kinder gibt. Solange die Antwort fehlt, rechnet Haben sie nicht als Angestellte ab, denn davon hängt der Zuschlag für Kinderlose ab.
 
     Kommt der Nachweis mehr als sechs Monate nach der Geburt oder dem Eintritt, zählt das Kind erst ab dem Monat danach, bei digitalem Nachweis immer ab der Geburt (§ 55 Abs. 3a SGB XI).
-- **Meldedaten der Sozialversicherung** (Stufe B und C): Versicherungsnummer und Tätigkeitsschlüssel. Personengruppe und Beitragsgruppenschlüssel leitet Haben ab und zeigt sie an; eigene trägst du nur in Sonderfällen ein, mit einem Grund. Mit ihnen rechnet Haben den Lohn nicht, denn Auszubildende, Werkstudenten und Rentner zahlen andere Beiträge.
+- **Meldedaten der Sozialversicherung** (Stufe B und C): Versicherungsnummer und Tätigkeitsschlüssel. Personengruppe und Beitragsgruppenschlüssel leitet Haben ab und zeigt sie an; eigene trägst du nur in Sonderfällen ein, mit einem Grund. Mit ihnen rechnet Haben den Lohn nicht. Für [Auszubildende, Studierende, Rentner und Mitglieder eines Versorgungswerks](lohn-besondere-gruppen.md) wählst du die Art der Beschäftigung und die Rente, dann stimmen die Schlüssel.
 
     Im [Minijob](lohn-minijob.md) zusätzlich die Befreiung von der Rentenversicherung und die Teilnahme am U1-Verfahren; die Sätze sind die der Minijob-Zentrale. Dort steht auch, wann du weitere Beschäftigungen einträgst und wie du Aushilfen kurzfristig beschäftigst.
 

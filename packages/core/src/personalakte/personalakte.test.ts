@@ -69,6 +69,7 @@ describe("Checkliste", () => {
     expect(arten({ elternteil: true, privatVersichert: true })).toEqual(["arbeitsvertrag", "personalbogen", "elternschaft", "pkv"]);
     expect(arten({ elternteil: true, kinderDigital: true })).not.toContain("elternschaft");
     expect(arten({ art: "ggf" })).toEqual(["arbeitsvertrag", "statusfeststellung"]);
+    for (const personengruppe of ["106", "190"]) expect(arten({ personengruppe })).toContain("studium");
   });
   it("fragt den Aufenthaltstitel nur außerhalb des EWR", () => {
     expect(arten({ staatsangehoerigkeit: "Ukraine" })).toContain("aufenthalt");

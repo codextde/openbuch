@@ -54,6 +54,48 @@ describe("Zusatzfelder des Mitarbeiterformulars", () => {
     expect(pruefen({ beitragsgruppen: "0111", schluesselNotiz: "Mit der Kasse geklärt" }).fehler.schluesselNotiz).toBeNull();
   });
 
+  it("leitet die Schlüssel besonderer Beschäftigungen und bei Rente ab", () => {
+    const schluessel = (w: Partial<MitarbeiterWerte>) => {
+      const s = abgeleiteteSchluessel({ ...gut, ...w })!;
+      return `${s.personengruppe} ${s.beitragsgruppen}`;
+    };
+    expect(schluessel({ gruppe: "azubi", monatsgehalt: 1000_00 })).toBe("102 1111");
+    expect(schluessel({ gruppe: "azubi", monatsgehalt: 325_00 })).toBe("121 1111");
+    expect(schluessel({ gruppe: "werkstudent" })).toBe("106 0100");
+    expect(schluessel({ gruppe: "zwischenpraktikum" })).toBe("190 0000");
+    expect(schluessel({ gruppe: "schueler" })).toBe("101 1101");
+    const rentner = { geburtsdatum: "1955-01-10", rente: { art: "altersvollrente" as const, verzichtAb: null } };
+    expect(schluessel(rentner)).toBe("119 3321");
+    expect(schluessel({ ...rentner, art: "minijob" })).toBe("109 6500");
+    const werk = { name: "Versorgungswerk", mitgliedsnummer: "", firmenzahler: true, iban: "" };
+    expect(schluessel({ versorgungswerk: werk, krankenversicherung: "privat" })).toBe("101 0010");
+    expect(abgeleiteteSchluessel({ ...gut, gruppe: "werkstudent" })?.grund).toBe(
+      "frei in Kranken- und Pflegeversicherung, frei in der Arbeitslosenversicherung",
+    );
+  });
+
+  it("meldet Rente und Versorgungswerk am Feld und vergisst, was nicht zur Art gehört", () => {
+    const werk = { name: "Ärzteversorgung", mitgliedsnummer: "", firmenzahler: true, iban: "" };
+    expect(pruefen({ versorgungswerk: werk }).fehler).toMatchObject({ versorgungswerk: null, versorgungswerkIban: expect.stringContaining("fehlt die IBAN") });
+    expect(pruefen({ versorgungswerk: { ...werk, name: "" } }).fehler).toMatchObject({
+      versorgungswerk: expect.stringContaining("Name"),
+      versorgungswerkIban: null,
+    });
+    expect(pruefen({ versorgungswerk: { ...werk, iban: "DE00" } }).fehler.versorgungswerkIban).toBe("Trag eine gültige IBAN ein.");
+    expect(pruefen({ gruppe: "azubi", rente: { art: "altersvollrente", verzichtAb: null } }).fehler.rente).toContain("rechnet OpenBuch nicht");
+    const minijob = pruefen({ art: "minijob", versorgungswerk: werk, aktivrenteBestaetigt: true });
+    expect(minijob.werte).toMatchObject({ versorgungswerk: null, aktivrenteBestaetigt: false });
+    expect(minijob.fehler.versorgungswerkIban).toBeNull();
+    // Die Gruppe bleibt nur, wenn sie zur Art passt
+    expect(pruefen({ gruppe: "azubi" }).werte.gruppe).toBe("azubi");
+    expect(pruefen({ art: "minijob", gruppe: "azubi" }).werte.gruppe).toBe("");
+  });
+
+  it("nennt in der Ausbildung weder Minijob noch Übergangsbereich", () => {
+    for (const monatsgehalt of [400_00, 1200_00]) expect(einordnung({ ...gut, gruppe: "azubi", monatsgehalt }, 2027)).toBeNull();
+    expect(einordnung({ ...gut, gruppe: "werkstudent", monatsgehalt: 400_00 }, 2027)?.text).toContain("Minijob");
+  });
+
   it("ordnet das Entgelt mit Sonderzahlungen ein: Minijob, Übergangsbereich, darüber", () => {
     const lage = (art: "minijob" | "beschaeftigt", monatsgehalt: number, sonderzahlungen = 0, dienstwagen: MitarbeiterWerte["dienstwagen"] = null) =>
       einordnung({ art, gruppe: "", monatsgehalt, sonderzahlungen, dienstwagen }, 2027);

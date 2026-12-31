@@ -269,7 +269,6 @@ describe("nicht unterstützte und ungültige Eingaben", () => {
   it.each([
     ["mehrfachbeschaeftigung", { mehrfachbeschaeftigung: true }, "Mehrfachbeschäftigung"],
     ["kurzfristig", { kurzfristig: true }, "kurzfristige Beschäftigung"],
-    ["auszubildend", { auszubildend: true }, "Auszubildende"],
     ["privathaushalt", { privathaushalt: true }, "Minijob im Privathaushalt"],
   ] as const)("lehnt %s ab, statt zu rechnen", (_, zusatz, text) => {
     expect(sozialversicherung(2026, { ...ANGESTELLT, ...zusatz })).toEqual({

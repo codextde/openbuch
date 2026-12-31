@@ -1,4 +1,13 @@
-import { BESCHAEFTIGUNGSARTEN, BESCHAEFTIGUNGSGRUPPEN, datumDeutsch, formatEuro, formatHundredths, formatPercent, KONFESSIONEN } from "@haben/core";
+import {
+  BESCHAEFTIGUNGSARTEN,
+  BESCHAEFTIGUNGSGRUPPEN,
+  datumDeutsch,
+  formatEuro,
+  formatHundredths,
+  formatPercent,
+  KONFESSIONEN,
+  RENTENARTEN,
+} from "@haben/core";
 import type { LohnWerte } from "../../server/db/openbuch/lohn.ts";
 import { wagenZusatzText } from "./fahrzeuge.ts";
 import { wochenstunden } from "./mitarbeiter-zusatz.ts";
@@ -78,6 +87,25 @@ const FELDER: Feld = {
   ],
   pauschal: ["Pauschale Lohnsteuer", (w) => (w === 0 ? "nein" : `${w} %`)],
   pauschsteuerSelbst: ["Pauschale Lohnsteuer selbst getragen", jaNein],
+  rente: [
+    "Rente",
+    (w) =>
+      `${w.art === "" ? "keine Angabe" : RENTENARTEN[w.art]}${w.verzichtAb ? `, Verzicht auf die Versicherungsfreiheit ab ${datumDeutsch(w.verzichtAb)}` : ""}`,
+  ],
+  versorgungswerk: [
+    "Versorgungswerk",
+    (w) =>
+      w
+        ? [
+            w.name,
+            w.mitgliedsnummer && `Mitglied ${w.mitgliedsnummer}`,
+            w.firmenzahler ? `der Betrieb überweist${w.iban && ` an ${w.iban}`}` : "die Person überweist selbst",
+          ]
+            .filter(Boolean)
+            .join(", ")
+        : "keins",
+  ],
+  aktivrenteBestaetigt: ["Aktivrente bestätigt", jaNein],
   fahrraeder: [
     "Fahrräder",
     (w) =>

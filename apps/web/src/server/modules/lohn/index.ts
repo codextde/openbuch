@@ -18,6 +18,7 @@ export {
   saveOptionenSchema,
   type Employee,
   type EmployeeInput,
+  payslipMitarbeiter,
 } from "./employees.ts";
 export {
   beendeBeschaeftigung,

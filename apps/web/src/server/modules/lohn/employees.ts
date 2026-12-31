@@ -3,7 +3,6 @@ import {
   currentMonth,
   gerechneteBeitragsgruppen,
   gerechnetePersonengruppe,
-  isGmbhOderUg,
   KONFESSIONEN,
   monatsgrenzen,
   monatsname,
@@ -27,7 +26,7 @@ import { anlaesseNachStammdaten } from "./abwesenheit-anlaesse.ts";
 import { dienstwagenSchema } from "./dienstwagen-schema.ts";
 import { type Kassendaten, kasseAusLohndaten, ladeKassen } from "./krankenkassen.ts";
 import { steuerIdEntbehrlich } from "./ersatzverfahren.ts";
-import { sonderfallRegeln, sonderfallStammdaten } from "./sonderfaelle.ts";
+import { geschaeftsfuehrungFehler, sonderfallRegeln, sonderfallStammdaten } from "./sonderfaelle.ts";
 import {
   type Employee,
   imLaufendenMonat,
@@ -187,11 +186,8 @@ export async function saveEmployee(actor: string, id: string | null, input: Empl
   // Kasse mit hinterlegten Sätzen: Die gelten, nicht was im Formular steht
   const kassen = await ladeKassen();
   const data = { ...eingabe, ...(eingabe.art === "beschaeftigt" ? kassen.saetzeAm(eingabe.krankenkasseBetriebsnummer, beginn) : {}) };
-  // Wie die Buchung (lohnBuchung in @haben/core): im Einzelunternehmen ist der Lohn des Inhabers eine Entnahme. Ein
-  // Bestand aus der Zeit vor der Rechtsform bleibt änderbar, etwa für den Austritt; das Formular bietet seine Art weiter an.
-  if (data.art === "ggf" && !isGmbhOderUg((await loadCompany()).rechtsform) && (!id || (await getEmployee(id))?.art !== "ggf")) {
-    throw new LohnError("Einen Gesellschafter-Geschäftsführer gibt es nur in GmbH und UG; im Einzelunternehmen ist der Lohn des Inhabers eine Entnahme.");
-  }
+  const fehler = geschaeftsfuehrungFehler(data, id ? await getEmployee(id) : null, (await loadCompany()).rechtsform);
+  if (fehler) throw new LohnError(fehler);
   return withActor(actor, async (tx) => {
     if (id) {
       const [vorher] = await tx.select().from(schema.employees).where(eq(schema.employees.id, id)).for("update");

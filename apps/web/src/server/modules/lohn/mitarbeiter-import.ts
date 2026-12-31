@@ -1,4 +1,4 @@
-import { isKapitalgesellschaft } from "@haben/core";
+import { type Beschaeftigungsgruppe, isKapitalgesellschaft } from "@haben/core";
 import { type ColumnMapping, type CsvTable, employeeCandidates, type EmployeeImportRow, employeeKeys, type PlannedRow, planRows } from "@haben/import";
 import type { z } from "zod";
 import { type Db, schema, type Tx } from "../../db/index.ts";
@@ -25,11 +25,24 @@ interface Kontext {
   gesellschaft: boolean;
 }
 
-/** Gesetzlich pflichtversichert, freiwillig oder privat, abgelesen an der Beitragsgruppe zur Krankenversicherung */
-const versicherung = (r: EmployeeImportRow) => ({
-  krankenversicherung: r.art === "beschaeftigt" && r.beitragsgruppen.startsWith("0") ? ("privat" as const) : ("gesetzlich" as const),
-  kvFreiwillig: r.beitragsgruppen.startsWith("9"),
-});
+/** Besondere Beschäftigungen, die an der Personengruppe abzulesen sind (Gemeinsames Rundschreiben „Gemeinsames Meldeverfahren“, Anlage 2) */
+const GRUPPEN: Record<string, Beschaeftigungsgruppe> = { "102": "azubi", "121": "azubi", "105": "praktikum", "106": "werkstudent", "190": "zwischenpraktikum" };
+
+/**
+ * Gesetzlich pflichtversichert, freiwillig oder privat, abgelesen an der Beitragsgruppe zur Krankenversicherung; im Studium steht dort
+ * immer 0. Eine Altersrente mit ermäßigtem Beitrag kommt aus der Rentenversicherung, sonst aus einem Versorgungswerk.
+ */
+function versicherung(r: EmployeeImportRow) {
+  const gruppe = r.art === "beschaeftigt" ? (GRUPPEN[r.personengruppe] ?? "") : "";
+  const altersrente = r.art === "beschaeftigt" && ["119", "120"].includes(r.personengruppe) && r.beitragsgruppen !== "";
+  const studium = gruppe === "werkstudent" || gruppe === "zwischenpraktikum";
+  return {
+    ...(gruppe ? { gruppe } : {}),
+    ...(altersrente ? { rente: { art: r.beitragsgruppen.startsWith("1") ? ("versorgungswerk" as const) : ("altersvollrente" as const) } } : {}),
+    krankenversicherung: r.art === "beschaeftigt" && r.beitragsgruppen.startsWith("0") && !studium ? ("privat" as const) : ("gesetzlich" as const),
+    kvFreiwillig: r.beitragsgruppen.startsWith("9"),
+  };
+}
 
 function kasseZu(r: EmployeeImportRow, { kassen }: Kontext) {
   if (r.krankenkasseBetriebsnummer) return kassen.find((k) => k.betriebsnummer === r.krankenkasseBetriebsnummer) ?? null;

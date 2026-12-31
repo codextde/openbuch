@@ -42,7 +42,7 @@ export function rvGrenze(jahr: number, svTage: number): Cents | null {
 /** Teil eines Betrags nach dem Verhältnis `teil` zu `ganzes` */
 export const nachVerhaeltnis = (betrag: Cents, teil: number, ganzes: number): Cents => (ganzes === 0 ? 0 : Math.round((betrag * teil) / ganzes));
 
-/** Arbeitgeberanteile des Monats aus dem laufenden Lohn, mit den Zuschüssen zur privaten Versicherung; ohne Umlagen und Pauschsteuer (Abschnitt 1.6.9) */
+/** Arbeitgeberanteile des Monats aus dem laufenden Lohn, mit den Zuschüssen zur privaten Versicherung und zum Versorgungswerk; ohne Umlagen und Pauschsteuer (Abschnitt 1.6.9) */
 export function laufenderArbeitgeberanteil(sv: SvBeitraege): Cents {
   const { bemessung: b, einmalig: x } = sv;
   const ohneEinmal = (ag: Cents, basis: Cents, einmal: Cents) => (einmal > 0 ? nachVerhaeltnis(ag, basis - einmal, basis) : ag);
@@ -50,7 +50,7 @@ export function laufenderArbeitgeberanteil(sv: SvBeitraege): Cents {
   return (
     ohneEinmal(sv.kv.ag + sv.kvZusatz.ag, b.kvPv, kvPv) +
     ohneEinmal(sv.pv.ag, b.kvPv, kvPv) +
-    ohneEinmal(sv.rv.ag + sv.av.ag, b.rvAv, rvAv) +
+    ohneEinmal(sv.rv.ag + sv.av.ag + (sv.zuschuss?.rv ?? 0), b.rvAv, rvAv) +
     (sv.zuschuss ? sv.zuschuss.kv + sv.zuschuss.pv : 0)
   );
 }

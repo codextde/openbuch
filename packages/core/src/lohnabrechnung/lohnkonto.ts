@@ -63,13 +63,15 @@ export interface LohnkontoZeile {
   netto: Cents;
   /** Einmalzahlung im Brutto (§ 41 Abs. 1 Satz 3 EStG: Art des Arbeitslohns) */
   einmalig?: { bezeichnung: string; betrag: Cents };
+  /** Als Aktivrente steuerfrei, in `steuerfrei` enthalten (§ 3 Nr. 21 EStG) */
+  aktivrente?: Cents;
   /** Zu den Sachbezügen gehört ein Dienstwagen */
   dienstwagen?: boolean;
   /** Entgelt der Person für den Dienstwagen, um das der Sachbezug gemindert ist (§ 4 Abs. 2 Nr. 3 Satz 2 LStDV) */
   nutzungsentgelt?: Cents;
 }
 
-type Betraege = Omit<LohnkontoZeile, "zahltag" | "monat" | "storno" | "art" | "merkmale" | "einmalig" | "dienstwagen" | "nutzungsentgelt">;
+type Betraege = Omit<LohnkontoZeile, "zahltag" | "monat" | "storno" | "art" | "merkmale" | "einmalig" | "aktivrente" | "dienstwagen" | "nutzungsentgelt">;
 
 export interface Lohnkonto {
   jahr: number;
@@ -134,7 +136,7 @@ const SPALTEN = [
 ];
 
 export const lohnkontoArt = (z: LohnkontoZeile): string =>
-  `${z.storno ? "Storno" : (z.art ?? "Abrechnung")}${z.storno && z.art ? ` ${z.art}` : ""}${z.einmalig ? `, darin ${z.einmalig.bezeichnung} ${formatDecimal(z.einmalig.betrag)}` : ""}`;
+  `${z.storno ? "Storno" : (z.art ?? "Abrechnung")}${z.storno && z.art ? ` ${z.art}` : ""}${z.einmalig ? `, darin ${z.einmalig.bezeichnung} ${formatDecimal(z.einmalig.betrag)}` : ""}${z.aktivrente ? `, Aktivrente ${formatDecimal(z.aktivrente)} steuerfrei` : ""}`;
 
 /** „2: 02.03.2026 – 20.03.2026, …“; leer ohne Unterbrechung */
 export const grossbuchstabenText = (u: LohnkontoMitarbeiter["unterbrechungen"]): string =>

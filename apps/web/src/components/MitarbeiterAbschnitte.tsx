@@ -15,6 +15,8 @@ import { ibanAnzeige, IbanInput } from "./IbanInput.tsx";
 import { Arbeitszeit, Entgelt, Freibetraege, FreiwilligVersichert, Kinder, OhneSteuerId, PrivateBeitraege, Schluessel } from "./lohn/MitarbeiterZusatz.tsx";
 import { KasseWahl } from "./lohn/KasseWahl.tsx";
 import { ArtWahl, BesteuerungFelder, KurzfristigFelder, RvBefreiung, WeitereBeschaeftigungen } from "./lohn/Sonderfaelle.tsx";
+import { AktivrenteFeld, RenteFelder } from "./lohn/RenteFelder.tsx";
+import { GRUPPEN_HINWEIS } from "./lohn/sonderfaelle.ts";
 import { wochenstunden } from "./lohn/mitarbeiter-zusatz.ts";
 import type { MitarbeiterFeld, MitarbeiterWerte, Texte } from "./mitarbeiter-pruefung.ts";
 import type { getKassenAuswahl } from "../server/functions/krankenkassen.ts";
@@ -134,6 +136,7 @@ export function Beschaeftigung({ arten, ...props }: AbschnittProps & { arten: re
         </Field>
       </div>
       <div id={hinweisId} className="field-hint" aria-live="polite">
+        {w.gruppe && GRUPPEN_HINWEIS[w.gruppe]}{" "}
         {mitSozialversicherung &&
           "Abrechnungen mit Sozialversicherung sind ein Entwurf zum Gegenprüfen, bis ein echter Fall gegen ein Lohnprogramm gerechnet ist."}
       </div>
@@ -210,6 +213,7 @@ export function Lohnsteuermerkmale(props: AbschnittProps) {
         </Field>
         <Freibetraege {...props} />
       </div>
+      <AktivrenteFeld {...props} />
     </Abschnitt>
   );
 }
@@ -269,6 +273,7 @@ export function Meldedaten(props: AbschnittProps) {
           {(control) => <input {...control} {...feld("taetigkeitsschluessel")} inputMode="numeric" className="mono" />}
         </Field>
       </div>
+      <RenteFelder {...props} />
       <Schluessel {...props} />
       {minijob && (
         <>

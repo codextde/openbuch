@@ -133,6 +133,8 @@ export interface LohnBuchungsAbrechnung {
   art: Beschaeftigungsart;
   /** Kurzfristig beschäftigt (Art `minijob`) */
   kurzfristig?: boolean;
+  /** Geschäftsführung einer Kapitalgesellschaft ohne Beteiligung (Art `beschaeftigt`) */
+  geschaeftsfuehrung?: boolean;
   /** Bezüge und Abzüge; ohne Angabe ein Gehalt in Höhe des Bruttos */
   bestandteile?: readonly Bestandteil[];
   brutto: Cents;
@@ -241,7 +243,7 @@ function nichtBuchbar(a: LohnBuchungsAbrechnung, rechtsform: Rechtsform, sb: Loh
   if (zuschuss < 0 || (zuschuss > 0 && a.art !== "beschaeftigt")) {
     return sb.sachbezugKfz > 0 || zuschuss < 0
       ? "Die Auszahlung muss das Netto abzüglich des Sachbezugs Dienstwagen sein."
-      : "Eine Auszahlung über das Netto hinaus gibt es nur mit Zuschuss zur privaten Krankenversicherung Beschäftigter.";
+      : "Eine Auszahlung über das Netto hinaus gibt es nur mit Zuschuss zur privaten Krankenversicherung oder zum Versorgungswerk Beschäftigter.";
   }
   return null;
 }
@@ -273,6 +275,9 @@ function aufwandskonto(b: Bestandteil, a: LohnBuchungsAbrechnung, stundenlohn: b
   if (b.lohnart === "tantieme") return "tantieme";
   return stundenlohn ? "loehne" : "gehaelter";
 }
+
+/** Gehalt einer Geschäftsführung ohne Beteiligung, dasselbe Konto wie in der Lohnbuchung aus dem Lohnbüro (LOHNBUERO_ARTEN) */
+const GESCHAEFTSFUEHRERGEHAELTER = { SKR03: "4127", SKR04: "6027" };
 
 /** Konto der pauschalen Steuer auf den Lohn selbst */
 const lohnpauschsteuer = (a: LohnBuchungsAbrechnung): LohnKonto =>
@@ -338,9 +343,13 @@ export function lohnBuchung(
   const minijob = a.art === "minijob";
   const [vorsorge, foerderbetrag] = [vorsorgeBeitrag(bestandteile), foerderbetragAus(bestandteile)];
   const barlohn = a.brutto - sb.sachbezugKfz - sb.fahrtkostenzuschuss;
+  const lohnkonto = (b: Bestandteil) => {
+    const konto = aufwandskonto(b, a, stundenlohn);
+    return a.geschaeftsfuehrung && (konto === "gehaelter" || konto === "loehne") ? GESCHAEFTSFUEHRERGEHAELTER[kontenrahmen] : k[konto];
+  };
   const bewegungen: [string, Cents][] = [
     ...(bestandteile.length > 0
-      ? geld.map((b): [string, Cents] => [zuschusskonto(b, kontenrahmen) ?? k[aufwandskonto(b, a, stundenlohn)], b.betrag])
+      ? geld.map((b): [string, Cents] => [zuschusskonto(b, kontenrahmen) ?? lohnkonto(b), b.betrag])
       : [[k[a.art === "ggf" ? "ggf" : minijob ? (a.kurzfristig ? "aushilfen" : "minijob") : "gehaelter"], barlohn] satisfies [string, Cents]]),
     [sachkonto, umsatz ? umsatzBrutto(umsatz) : sb.sachbezugKfz],
     [s.fahrtkosten, bestandteile.length > 0 ? 0 : sb.fahrtkostenzuschuss],

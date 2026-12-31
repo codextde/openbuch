@@ -59,6 +59,9 @@ export interface LstbAbrechnung {
   mehrjaehrig?: Cents;
   /** Steuerfreies und pauschal Besteuertes mit eigener Zeile, aus `bescheinigungZeilen` */
   weitere?: Partial<Record<BescheinigungZeile, Cents>>;
+  /** Als Aktivrente steuerfreier Lohn und der eigene Beitrag zum Versorgungswerk, den der Betrieb überweist */
+  aktivrente?: Cents;
+  versorgungswerk?: Cents;
   /** Einmaliges nach dem Austritt; laufender Lohn kann es dort nicht geben */
   nachAustritt?: boolean;
   lohnsteuer: Cents;
@@ -130,6 +133,11 @@ export interface LstbWerte {
   /** Zeilen 22a und 23a: gesetzliche Rentenversicherung */
   rvArbeitgeber: Cents;
   rvArbeitnehmer: Cents;
+  /** Zeile 16c, 2026 eine freie Zeile: steuerfreie Aktivrente (§ 3 Nr. 21 EStG); fehlt ohne */
+  aktivrente?: Cents;
+  /** Zeilen 22b und 23b: Versorgungswerk; 23b nur, wenn der Betrieb den Beitrag überweist. Fehlen ohne */
+  werkArbeitgeber?: Cents;
+  werkArbeitnehmer?: Cents;
   /** Zeilen 24a bis 24c: steuerfreie Zuschüsse zur freiwilligen gesetzlichen, zur privaten Kranken- und zur Pflegeversicherung; fehlen ohne */
   zuschussGkv?: Cents;
   zuschussPkv?: Cents;

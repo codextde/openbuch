@@ -10,6 +10,8 @@ import {
   methodenwechsel,
   pflegemerkmale,
   type Pflegemerkmale,
+  type Versicherung,
+  versicherungImMonat,
   WEITERE_ARTEN,
   type WeitereBeschaeftigung,
 } from "@haben/core";
@@ -23,6 +25,7 @@ import { ladeFehlzeiten, schutzfristenMitZuschuss } from "./fehlzeiten.ts";
 import { UserError } from "../../errors.ts";
 import { ladeKassen } from "./krankenkassen.ts";
 import { mehrfachVon, rvBefreitImMonat } from "./mehrfach.ts";
+import { renteFelder } from "./rente-schema.ts";
 import { vorsorgeSchema, vwlSchema } from "./vertrag-schema.ts";
 
 /*
@@ -39,6 +42,8 @@ export type Employee = EmployeeRow &
     kinderUngeklaert?: boolean;
     /** Weitere Beschäftigungen im Monat und was sie bedeuten; fehlt ohne solche */
     mehrfach?: Mehrfach;
+    /** Versicherung im Monat, wenn sie vom Üblichen abweicht */
+    versicherung?: Versicherung;
     /** Zeiten ohne Lohn aus den Anlässen im SV-Meldeportal */
     fehlzeiten?: readonly Fehlzeit[];
     /** Erste Tage der Schutzfristen mit Zuschuss zum Mutterschaftsgeld; für sie steht kein Großbuchstabe U (R 41.2 Satz 3 LStR) */
@@ -82,6 +87,7 @@ export const lohnZusatzFelder = {
     .default({ berufsmaessig: "", landwirtschaft: false, sofort: false }),
   pauschal: z.union([z.literal(0), z.literal(20), z.literal(25)]).default(0),
   pauschsteuerSelbst: z.boolean().default(false),
+  ...renteFelder,
   fahrraeder: fahrraederSchema.default([]),
   vorsorge: vorsorgeSchema.default([]),
   vwl: vwlSchema.default([]),
@@ -205,10 +211,12 @@ export async function ladeLohndaten(q: Db | Tx, ids: readonly string[]): Promise
       const person = angaben.get(e.id) ?? null;
       const zusammen = kassen.mitSaetzen({ ...e, ...werte, ...pflegeImMonat(e, person, jahr, monat) }, jahr, monat);
       const mehrfach = mehrfachVon(zusammen, person?.weitere, jahr, monat);
+      const versicherung = versicherungImMonat(zusammen, jahr, monat);
       return {
         ...zusammen,
         rvBefreit: rvBefreitImMonat(zusammen.rvBefreit, person, jahr, monat),
         ...(mehrfach ? { mehrfach } : {}),
+        ...(versicherung ? { versicherung } : {}),
         kinderUngeklaert: !person?.kinder && !zusammen.kinderlosenzuschlag && zusammen.kinderUnter25 === 0,
         fehlzeiten: fehlzeiten.get(e.id) ?? [],
         ...(mitZuschuss.has(e.id) ? { mitZuschuss: mitZuschuss.get(e.id)! } : {}),

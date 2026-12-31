@@ -35,6 +35,16 @@ export function werteAus(e: LstbEingabe, abrechnungen: readonly LstbAbrechnung[]
   const beitraege = (f: (sv: LstbAbrechnung["sv"]) => Cents) => summe((a) => (pauschalBesteuert(a.stammdaten) ? 0 : f(a.sv)));
   const freiwillig = (f: (sv: LstbAbrechnung["sv"]) => Cents) =>
     summe((a) => (!istMinijob(a) && a.stammdaten.kv.art === "gesetzlich" && a.stammdaten.kv.freiwillig ? f(a.sv) : 0));
+  // Auf steuerfreien Lohn entfallende Beiträge gehören nicht hinein; geteilt wird nach dem Verhältnis im ganzen Zeitraum. Freiwillig
+  // und privat Versicherte stehen mit den vollen Beträgen da (LStH 2026, Anhang 23 I, „Bescheinigung bei steuerfreiem … Arbeitslohn“)
+  const aktivrente = summe((a) => a.aktivrente ?? 0);
+  const svBrutto = summe((a) => a.svBrutto);
+  const anteil = (n: Cents) => (aktivrente > 0 ? Math.round((n * (svBrutto - aktivrente)) / svBrutto) : n);
+  const pflicht = (f: (sv: LstbAbrechnung["sv"]) => Cents) => anteil(beitraege(f) - freiwillig(f)) + freiwillig(f);
+  // Der Anteil des Betriebs für versicherungsfreie Rentner (§ 172 SGB VI) ist kein Arbeitslohn und nicht zu bescheinigen
+  const rvArbeitgeber = summe((a) => (pauschalBesteuert(a.stammdaten) || a.stammdaten.versicherung?.rv === "arbeitgeber" ? 0 : a.sv.rv.ag));
+  const werkArbeitgeber = anteil(beitraege((sv) => sv.zuschuss?.rv ?? 0));
+  const werkArbeitnehmer = anteil(summe((a) => a.versorgungswerk ?? 0));
   const zuschussGkv = freiwillig((sv) => sv.kv.ag + sv.kvZusatz.ag);
   const pvFreiwillig = freiwillig((sv) => sv.pv.ag);
   const zuschussPkv = beitraege((sv) => sv.zuschuss?.kv ?? 0);
@@ -68,14 +78,17 @@ export function werteAus(e: LstbEingabe, abrechnungen: readonly LstbAbrechnung[]
     kirchensteuer: summe((a) => a.kirchensteuer) + davor("kirchensteuer"),
     ...(mehrjaehrig > 0 ? { mehrjaehrig } : {}),
     ...(zeilen.length > 0 ? { weitere } : {}),
-    rvArbeitgeber: beitraege((sv) => sv.rv.ag) + davor("rvArbeitgeber"),
-    rvArbeitnehmer: beitraege((sv) => sv.rv.an) + davor("rvArbeitnehmer"),
+    ...(aktivrente > 0 ? { aktivrente } : {}),
+    rvArbeitgeber: anteil(rvArbeitgeber) + davor("rvArbeitgeber"),
+    rvArbeitnehmer: anteil(beitraege((sv) => sv.rv.an)) + davor("rvArbeitnehmer"),
+    ...(werkArbeitgeber > 0 ? { werkArbeitgeber } : {}),
+    ...(werkArbeitnehmer > 0 ? { werkArbeitnehmer } : {}),
     ...(zuschussGkv > 0 ? { zuschussGkv } : {}),
     ...(zuschussPkv > 0 ? { zuschussPkv } : {}),
     ...(zuschussPv > 0 ? { zuschussPv } : {}),
-    kvArbeitnehmer: beitraege((sv) => sv.kv.an + sv.kvZusatz.an) + zuschussGkv + davor("kvArbeitnehmer"),
-    pvArbeitnehmer: beitraege((sv) => sv.pv.an) + pvFreiwillig + davor("pvArbeitnehmer"),
-    avArbeitnehmer: beitraege((sv) => sv.av.an) + davor("avArbeitnehmer"),
+    kvArbeitnehmer: pflicht((sv) => sv.kv.an + sv.kvZusatz.an) + zuschussGkv + davor("kvArbeitnehmer"),
+    pvArbeitnehmer: pflicht((sv) => sv.pv.an) + pvFreiwillig + davor("pvArbeitnehmer"),
+    avArbeitnehmer: anteil(beitraege((sv) => sv.av.an)) + davor("avArbeitnehmer"),
     pkvBasis:
       pkv.some((b) => b > 0) || pkvDavor > 0
         ? { letzterMonat: letzteKv.art === "privat" ? letzteKv.basisbeitrag : 0, jahr: pkv.reduce((s, b) => s + b, pkvDavor) }

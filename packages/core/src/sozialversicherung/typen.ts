@@ -1,4 +1,5 @@
 import type { BasisPoints, Cents } from "../money.ts";
+import type { SvVersicherung } from "./versicherung.ts";
 
 /** Beitragsanteile von Beschäftigtem (`an`) und Arbeitgeber (`ag`) in Cent */
 export interface Anteile {
@@ -39,8 +40,6 @@ export interface NichtUnterstuetzteMerkmale {
   mehrfachbeschaeftigung?: boolean;
   /** Kurzfristige Beschäftigung (§ 8 Abs. 1 Nr. 2 SGB IV), auch Saisonarbeit: keine Beiträge, aber eigene Umlageregeln */
   kurzfristig?: boolean;
-  /** Auszubildende: kein Übergangsbereich, bis 325 € trägt der Arbeitgeber allein (§ 20 Abs. 3 SGB IV) */
-  auszubildend?: boolean;
   /** Minijob im Privathaushalt: andere Pauschalen, Haushaltsscheckverfahren */
   privathaushalt?: boolean;
 }
@@ -50,6 +49,8 @@ export interface Einmalzahlung {
   betrag: Cents;
   /** SV-Tage des Jahres bis zum Ende dieses Monats: So viel der Jahresgrenze steht zur Verfügung */
   svTage: number;
+  /** Davon mit Beiträgen zur Kranken- und Pflegeversicherung, wenn es weniger sind, etwa nach Monaten als Werkstudent */
+  svTageKv?: number;
   /** In den Monaten davor beitragspflichtiges Entgelt, laufend und einmalig, je Bemessungsgrenze */
   bisher: { kv: Cents; pv: Cents; rvAv: Cents };
   /** Von Januar bis März gezahlt, und der Beschäftigte war im Vorjahr schon hier: Die Märzklausel ist zu prüfen (Abs. 4) */
@@ -86,6 +87,8 @@ export interface Beschaeftigt extends Gemeinsam {
   uebergangsbereich?: boolean;
   /** Weitere versicherungspflichtige Beschäftigungen, deren Entgelte mit diesem zusammenzählen (§ 20 Abs. 2a, § 22 Abs. 2 SGB IV) */
   mehrfach?: WeitereEntgelte;
+  /** Fehlt, wenn alle Zweige wie üblich zählen */
+  versicherung?: SvVersicherung;
 }
 
 export interface WeitereEntgelte {
@@ -189,7 +192,14 @@ export interface SvBeitraege {
   /** Pauschale Lohnsteuer im Minijob, trägt hier der Arbeitgeber */
   pauschsteuer: Cents;
   /** Zuschuss des Arbeitgebers zur privaten Kranken- und Pflegeversicherung; zahlt er mit dem Netto aus, nicht an eine Kasse */
-  zuschuss?: { kv: Cents; pv: Cents };
+  zuschuss?: {
+    kv: Cents;
+    pv: Cents;
+    /** Zum Beitrag an ein Versorgungswerk (§ 172a SGB VI) */
+    rv?: Cents;
+    /** Der ganze Beitrag dorthin, so hoch wie an die Rentenversicherung */
+    rvBeitrag?: Cents;
+  };
   /** Minijob über der Grenze: Grund und Zahl der Monate, wie sie beim Rechnen galten */
   ueberschreitung?: Ueberschreitung;
   /** Fassung der Rechengrößen und was daran vorläufig ist; setzt `lohnabrechnung`, fehlt für Jahre, die feststanden */

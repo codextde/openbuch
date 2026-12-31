@@ -2,15 +2,16 @@ import { lohnkirchensteuer, lohnsteuer, lohnsteuerSonstigerBezug } from "../lohn
 import { istStundenlohn, type Lohnposten, mitFreigrenzen } from "../lohnarten.ts";
 import { type Cents, formatEuro } from "../money.ts";
 import { type SvBeitraege, sozialversicherung, sozialversicherungJahr } from "../sozialversicherung/index.ts";
-import { regelaltersgrenze } from "./alter.ts";
+import { aktivrente, aktivrenteGilt, AKTIVRENTE_JE_MONAT, mitAktivrente } from "../openbuch/lohn-aktivrente.ts";
 import { wagenImMonat } from "../openbuch/lohn-dienstwagen.ts";
 import { fahrradPosten } from "../openbuch/lohn-fahrrad.ts";
+import { renteOffen, VERSORGUNGSWERK_ABZUG, versorgungswerkAbzug } from "../openbuch/lohn-versicherung.ts";
 import { dienstwagenPosten, mitDienstwagen } from "./dienstwagen-bezug.ts";
 import { dienstwagenImMonat, dienstwagenUngueltig, sachbezugKfzAus } from "./dienstwagen.ts";
 import { type AusgleichMonat, ausgleichZeile, jahresausgleich } from "./jahresausgleich.ts";
 import { monatsgrenzen, monatsname } from "./kalender.ts";
 import { pauschalBesteuert } from "./pauschal.ts";
-import { postenBestandteile, postenSummen } from "./posten.ts";
+import { beitragspflichtig, nettoposten, postenBestandteile, postenSummen } from "./posten.ts";
 import { mitPauschalerSteuer, selbstGetragen, sonderfallFehler } from "./sonderfaelle.ts";
 import {
   type Bestandteil,
@@ -30,7 +31,7 @@ import { werteStand } from "./werte-stand.ts";
 import { type Abrechnungszeitraum, abrechnungszeitraum, anteiligesGehalt, tagesfreibetrag } from "./zeitraum.ts";
 
 export { arbeitstageImZeitraum, monatsgrenzen, monatsname } from "./kalender.ts";
-export { nachDemNetto, pauschaleSteuern, steuerfreieBezuege, vorschussWirkung } from "./posten.ts";
+export { laufenderLohn, nachDemNetto, pauschaleSteuern, steuerfreieBezuege, vorschussWirkung } from "./posten.ts";
 export { mehrfachImMonat, type Mehrfach, WEITERE_ARTEN, type WeitereBeschaeftigung } from "./mehrfach.ts";
 export {
   type Kurzfristig,
@@ -177,12 +178,7 @@ function nichtUnterstuetzt(e: LohnabrechnungEingabe, wagen: LohnDienstwagen | nu
   ];
   const offen = pruefungen.find(([gilt]) => gilt)?.[1];
   if (offen) return `Die Abrechnung mit ${offen} ist nicht unterstützt.`;
-  // Ab dem Monat nach der Regelaltersgrenze sind Rentner in der Arbeitslosen- und meist in der Rentenversicherung frei (§ 28
-  // Abs. 1 Nr. 1 SGB III, § 5 Abs. 4 SGB VI); der Arbeitgeber zahlt seinen Anteil weiter
-  if (s.art === "beschaeftigt" && e.geburtsdatum && regelaltersgrenze(e.geburtsdatum) < monatsgrenzen(e.jahr, e.monat).erster) {
-    return "Nach der Regelaltersgrenze gelten andere Beitragsgruppen, je nach Rente. Das rechnet OpenBuch nicht; lass die Person extern abrechnen.";
-  }
-  return null;
+  return s.art === "beschaeftigt" ? renteOffen(s.versicherung, e.geburtsdatum, e.jahr, e.monat) : null;
 }
 
 function pruefeBetraege(s: LohnStammdaten, entgelt: Cents): string | null {
@@ -207,7 +203,7 @@ function bestandteil(s: LohnStammdaten, entgelt: Cents): Bestandteil {
     laufend: true,
     steuerpflichtig: !pauschal,
     pauschalBesteuert: pauschal,
-    svPflichtig: s.art !== "ggf" && !s.kurzfristig,
+    svPflichtig: beitragspflichtig(s),
     gesamtbrutto: true,
   };
 }
@@ -240,11 +236,16 @@ function steuernEinmalig(e: LohnabrechnungEingabe, betrag: { laufend: Cents; ein
   const jahr = e.jahresstand;
   if (!jahr) return OHNE_STEUERN;
   const beendet = s.austritt !== null && s.austritt < monatsgrenzen(e.jahr, e.monat).erster;
+  const steuerfrei = aktivrenteGilt(e) ? AKTIVRENTE_JE_MONAT : 0;
   const restmonate = beendet || pauschalBesteuert(s) ? 0 : 12 - e.monat;
   const lst = lohnsteuerSonstigerBezug(e.jahr, lohnsteuerEingabe(e, betrag.laufend, zuschuss), {
     SONSTB: betrag.einmalig,
     SONSTENT: betrag.abfindung,
-    JRE4: jahr.arbeitslohn + (e.vorarbeitgeber ?? 0) + betrag.laufend + restmonate * (s.monatsgehalt + (e.regelmaessig?.steuerMonatlich ?? 0)),
+    JRE4:
+      jahr.arbeitslohn +
+      (e.vorarbeitgeber ?? 0) +
+      betrag.laufend +
+      restmonate * Math.max(s.monatsgehalt + (e.regelmaessig?.steuerMonatlich ?? 0) - steuerfrei, 0),
     JFREIB: jahr.freibetrag + (13 - e.monat) * (s.freibetrag ?? 0),
     JHINZU: jahr.hinzurechnung + (13 - e.monat) * (s.hinzurechnung ?? 0),
   });
@@ -327,10 +328,14 @@ export function lohnabrechnung(eingabe: LohnabrechnungEingabe): LohnabrechnungEr
   const imMonat = b.svLaufend + summen.svEinmalig;
   const schwankung = schwankungHinweis(e.jahr, imMonat, beitraege, e.minijobJahr ? jahresprognose(e, e.minijobJahr, b.svLaufend, summen.svEinmalig) : null);
   const zuschuss = beitraege.zuschuss ? beitraege.zuschuss.kv + beitraege.zuschuss.pv : s.kv.art === "privat" ? s.kv.arbeitgeberzuschuss : 0;
-  const st = steuern(e, b.laufend, zuschuss, z);
+  const frei = aktivrente(e, { laufend: b.laufend, einmalig: summen.steuerEinmalig - summen.abfindung }, z);
+  const steuerLaufend = b.laufend - frei.laufend;
+  const st = steuern(e, steuerLaufend, zuschuss, z);
   if ("ok" in st) return st;
   // Die Pauschsteuer im Minijob erfasst nur beitragspflichtiges Entgelt, eine Abfindung folgt den ELStAM (R 40a.2 Satz 3 und 4 LStR)
-  const nachElstam = pauschalBesteuert(s) ? { laufend: 0, einmalig: summen.abfindung } : { laufend: b.laufend, einmalig: summen.steuerEinmalig };
+  const nachElstam = pauschalBesteuert(s)
+    ? { laufend: 0, einmalig: summen.abfindung }
+    : { laufend: steuerLaufend, einmalig: summen.steuerEinmalig - frei.einmalig };
   const stEinmal = nachElstam.einmalig > 0 ? steuernEinmalig(e, { ...nachElstam, abfindung: summen.abfindung }, zuschuss) : null;
   if (stEinmal && "ok" in stEinmal) return stEinmal;
   const brutto = b.entgelt + summen.brutto;
@@ -341,14 +346,20 @@ export function lohnabrechnung(eingabe: LohnabrechnungEingabe): LohnabrechnungEr
   };
   const netto = brutto - steuersumme(summe) - beitraege.arbeitnehmer;
   const steuerBrutto = nachElstam.laufend + nachElstam.einmalig;
-  const einzeln = mitPauschalerSteuer(e, [
+  const mitSteuer = mitPauschalerSteuer(e, [
     ...(b.entgelt > 0 ? [bestandteil(s, b.entgelt)] : []),
     ...postenBestandteile(b.posten, s, e.bundesland, { steuern: stEinmal, vorarbeitgeber: e.vorarbeitgeber }, e.kirchePauschal === "vereinfacht"),
   ]);
-  const selbst = selbstGetragen(e, beitraege.pauschsteuer, einzeln);
+  const einzeln = mitAktivrente(mitSteuer, frei);
+  const anWerk = versorgungswerkAbzug(s.versorgungswerk, beitraege.zuschuss?.rvBeitrag);
+  const selbst = [
+    ...selbstGetragen(e, beitraege.pauschsteuer, einzeln),
+    ...(anWerk ? [{ ...nettoposten(VERSORGUNGSWERK_ABZUG, anWerk.bezeichnung, anWerk.betrag), dritte: anWerk.dritte }] : []),
+  ];
   const ausgleich = ausgleichDezember(e, { ...summe, steuerBrutto, zuschuss, bestandteile: einzeln });
   if ("ok" in ausgleich) return ausgleich;
-  const nachNetto = netto - summen.sachbezug + summen.netto + zuschuss + ausgleich.betrag + selbst.reduce((n, p) => n + p.betrag, 0);
+  const nachNetto =
+    netto - summen.sachbezug + summen.netto + zuschuss + (beitraege.zuschuss?.rv ?? 0) + ausgleich.betrag + selbst.reduce((n, p) => n + p.betrag, 0);
   const pfaendung = pfaendungenAbziehen(eingabe, nachNetto, lohnabrechnung);
   if (!pfaendung.ok) return fehler("ungueltig", pfaendung.meldung);
   const nachPfaendung = nachNetto + pfaendung.posten.reduce((n, p) => n + p.betrag, 0);
@@ -364,7 +375,7 @@ export function lohnabrechnung(eingabe: LohnabrechnungEingabe): LohnabrechnungEr
     brutto,
     steuerBrutto,
     svBrutto,
-    pauschalBrutto: b.laufend + summen.steuerEinmalig - steuerBrutto,
+    pauschalBrutto: b.laufend + summen.steuerEinmalig - steuerBrutto - frei.laufend - frei.einmalig,
     sachbezugKfz: sachbezugKfzAus(einzeln),
     ...summe,
     sv: mitStand,
@@ -376,6 +387,7 @@ export function lohnabrechnung(eingabe: LohnabrechnungEingabe): LohnabrechnungEr
       ...hinweise(s, mitStand, summen.svEinmalig),
       ...fehlzeitHinweis(z),
       ...schwankung,
+      ...frei.hinweise,
       ...b.hinweise,
       ...postenHinweise(b.posten, s, verrechnung, e.kirchePauschal === "vereinfacht"),
       ...ausgleich.hinweise,
