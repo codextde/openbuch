@@ -6,6 +6,7 @@ import { amazonEinkauf } from "../../db/openbuch/amazon-einkauf.ts";
 import { dauereinnahmen } from "../../db/openbuch/belege.ts";
 import { belegKontakte, kontaktangaben } from "../../db/openbuch/kontakte.ts";
 import { aufgaben } from "../../db/openbuch/kontaktpflege.ts";
+import { posten } from "../../db/openbuch/posten.ts";
 import { ContactError } from "./contact-feldpruefung.ts";
 
 /*
@@ -36,6 +37,7 @@ export const CONTACT_REFERENCES: { label: string; columns: PgColumn[] }[] = [
   { label: "Altbestand", columns: [schema.legacyOrderDocuments.contactId, schema.legacyDunnings.contactId, schema.lexofficeVouchers.contactId] },
   { label: "Belege an die Laufkundschaft", columns: [belegKontakte.contactId] },
   { label: "Amazon Business", columns: [amazonEinkauf.contactId] },
+  { label: "sonstige Posten", columns: [posten.contactId] },
   { label: "zusammengeführte Kontakte", columns: [kontaktangaben.zusammengefuehrtIn, kontaktangaben.datevKontakt] },
 ];
 
