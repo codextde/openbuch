@@ -12,7 +12,7 @@ import { startInstance } from "./start.ts";
 describe("Einbindung der Schutzschichten in start.ts", () => {
   it("die Größenprüfung läuft als erste Request-Middleware, vor CSRF-Prüfung und Antwort-Headern", async () => {
     const { requestMiddleware } = await startInstance.getOptions();
-    expect(requestMiddleware).toHaveLength(4);
+    expect(requestMiddleware).toHaveLength(5);
     // Vor allem anderen: Danach liest der Server den Body der Server Function
     expect(requestMiddleware![0]).toBe(bodyLimitMiddleware);
   });

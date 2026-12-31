@@ -28,15 +28,16 @@ describe.skipIf(!testDatabaseUrl)("Texte der Folgebelege (Postgres)", () => {
     await sql?.end();
   });
 
-  async function angebot() {
+  const EIGENE = { intro: "Gern biete ich an.", note: "Möchten Sie annehmen?" };
+
+  async function angebot(texte = EIGENE) {
     const draft = await rechnungen.createQuoteDraft(actor, {
       contactId,
       issueDate: "2029-05-01",
       validUntil: "2029-05-31",
       serviceFrom: null,
       serviceTo: null,
-      intro: "Gern biete ich an.",
-      note: "Möchten Sie annehmen?",
+      ...texte,
       lines: [line],
     });
     const quote = await rechnungen.finalizeQuote(actor, draft.id);
@@ -64,22 +65,22 @@ describe.skipIf(!testDatabaseUrl)("Texte der Folgebelege (Postgres)", () => {
     expect(invoice).toMatchObject({ intro: "Gern biete ich an.", note: `Gemäß unserem Angebot ${quote.number} vom 01.05.2029.` });
   });
 
-  it("nimmt die Standardtexte der Belegart, in der Rechnung mit dem Bezug davor", async () => {
+  it("nimmt die Standardtexte der Belegart, in der Rechnung mit dem Bezug davor; selbst Geschriebenes bleibt", async () => {
     await standard("auftragsbestaetigung", "kopf", "Danke für den Auftrag.");
     await standard("auftragsbestaetigung", "fuss", "Gruß zur Bestätigung");
     await standard("rechnung", "kopf", "Ich berechne.");
     await standard("rechnung", "fuss", "Gruß zur Rechnung");
     await stammdaten.saveBelegtext(actor, { slug: "auftragsbestaetigung.schlusssatz", sprache: "de", text: "Ich bestätige {betrag}." }, null);
 
-    const quote = await angebot();
-    const confirmation = await bestaetigung(quote.id);
+    const ohneEigene = { intro: "", note: "" };
+    const confirmation = await bestaetigung((await angebot(ohneEigene)).id);
     expect(confirmation.document).toMatchObject({
       intro: "Danke für den Auftrag.",
       note: "Gruß zur Bestätigung",
       closingText: "Ich bestätige 59,50\u00a0€.",
     });
 
-    const fromQuote = await rechnungen.quoteToInvoice(actor, (await angebot()).id, heute);
+    const fromQuote = await rechnungen.quoteToInvoice(actor, (await angebot(ohneEigene)).id, heute);
     expect(fromQuote.intro).toBe("Ich berechne.");
     expect(fromQuote.note).toMatch(/^Gemäß unserem Angebot .+ vom 01\.05\.2029\.\n\nGruß zur Rechnung$/);
 
@@ -88,6 +89,11 @@ describe.skipIf(!testDatabaseUrl)("Texte der Folgebelege (Postgres)", () => {
       intro: "Ich berechne.",
       note: `Gemäß unserer Auftragsbestätigung ${confirmation.number} vom 02.05.2029.\n\nGruß zur Rechnung`,
     });
+
+    expect((await bestaetigung((await angebot()).id)).document).toMatchObject({ ...EIGENE, closingText: "Ich bestätige 59,50\u00a0€." });
+    const mitEigenen = await rechnungen.quoteToInvoice(actor, (await angebot()).id, heute);
+    expect(mitEigenen.intro).toBe(EIGENE.intro);
+    expect(mitEigenen.note).toMatch(/\n\nGruß zur Rechnung$/);
   });
 
   it("lässt den Bezug weg, wenn er mit dem Fußtext nicht mehr in den Hinweis passt", async () => {
