@@ -221,6 +221,8 @@ export const DURCHLAEUFE = {
   arbeitsweg: 156,
   // Krankmeldung, Personalakte, Korrektur und Arbeitsbescheinigung: eigene Firma mit einer einzigen Angestellten
   "openbuch-lohn": 176,
+  // Kurzarbeit und Bezug zum Ausland: gekürzter Lohn verschöbe die Zahlen von „openbuch-lohn“
+  "openbuch-lohn-kurzarbeit": 178,
   // Rechnungen am Bau: Freistellungsbescheinigung gilt für die ganze Firma, Abschläge und Einbehalt brauchen festgeschriebene Rechnungen
   bau: 172,
   // SumUp und Qonto verbinden: ihre Umsätze verschöben die Zahlen von „mit-daten“; 160 gehört KONTO_APPS_PORT
@@ -233,6 +235,8 @@ export const DURCHLAEUFE = {
   mailversand: 182,
   // KG vom Kapital bis zur Feststellung: Die Rechtsform steht vor der ersten Buchung fest, deshalb eigene Firma
   gesellschaften: 173,
+  // Limited mit stillem Gesellschafter: Auch ihre Rechtsform steht vor der ersten Buchung fest
+  limited: 188,
   // Beleggestaltung: Folgeseiten, Spalten, Schriftgrößen und Anschrift; ändert das Standardprofil wie gestaltung-*
   "gestaltung-blatt": 190,
   // Kassenabschlüsse, Belegversand an die Kanzlei und Schreiben an die Bank: Bargeld und Umsatz verschöben die Zahlen von „mit-daten“

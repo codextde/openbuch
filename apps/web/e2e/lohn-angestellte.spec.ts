@@ -241,7 +241,7 @@ test("Meine Unterlagen: per Link eingeladen sieht Lena nur ihre fertige Abrechnu
   await go("/lohn");
   await page.getByRole("link", { name: "Lena Sommer", exact: true }).first().click();
   const karte = page.getByRole("region", { name: "Meine Unterlagen" });
-  await sitzungAuffrischen();
+  await sitzungAuffrischen("lohn-angestellte");
   const bis = karte.getByLabel("Zugriff bis (optional)");
   await bis.fill("31.2.2031");
   await karte.getByRole("button", { name: "Einladungslink erzeugen" }).click();
@@ -267,7 +267,7 @@ test("Meine Unterlagen: per Link eingeladen sieht Lena nur ihre fertige Abrechnu
     .getByRole("navigation", { name: "Hauptnavigation" })
     .locator("a[href^='/']")
     .evaluateAll((alle) => [...new Set(alle.map((a) => new URL((a as HTMLAnchorElement).href).pathname))].sort());
-  expect(menue).toEqual(["/benachrichtigungen", "/hilfe/meine-unterlagen.html", "/meine-unterlagen", "/zugang"]);
+  expect(menue).toEqual(["/benachrichtigungen", "/handy", "/hilfe/meine-unterlagen.html", "/meine-unterlagen", "/zugang"]);
   for (const seite of ["/lohn", "/rechnungen", "/kontakte", "/einstellungen"]) {
     await lena.goto(seite);
     expect(new URL(lena.url()).pathname, seite).toBe("/meine-unterlagen");

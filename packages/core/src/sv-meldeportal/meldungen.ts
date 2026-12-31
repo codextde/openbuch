@@ -1,5 +1,6 @@
 import { addDays } from "../holidays.ts";
 import { monatsgrenzen } from "../lohnabrechnung/kalender.ts";
+import { formatEuro } from "../money.ts";
 import {
   type DeuevMeldung,
   empfaengerAbschnitt,
@@ -34,7 +35,12 @@ import { personAm, WECHSEL, zeitraeume, type Zeitraum } from "./zeitraeume.ts";
  * Sinne von § 7 Abs. 1 SGB IV.
  */
 
-const FORTSETZUNG = { "4": "nach unbezahlter Freistellung", "6": "Wechsel des Abrechnungsprogramms" };
+const FORTSETZUNG = {
+  "4": "nach unbezahlter Freistellung",
+  "6": "Wechsel des Abrechnungsprogramms",
+  insolvenz: "beim Insolvenzverwalter weiterbeschäftigt",
+  frei: "in der Insolvenz freigestellt",
+};
 
 const ohneVersicherungsnummer = (p: SvPerson) =>
   p.svNummer
@@ -110,7 +116,51 @@ export const meldebeginn = (e: MeldungenEingabe, von: string, bis: string): stri
     .sort()
     .at(-1)!;
 
-const TEXT_ENDE = { ...WECHSEL, "4": "länger als einen Monat unbezahlt frei", "6": "ein anderes Programm rechnet ab" };
+const TEXT_ENDE = {
+  ...WECHSEL,
+  "4": "länger als einen Monat unbezahlt frei",
+  "6": "ein anderes Programm rechnet ab",
+  insolvenz: "Tag vor der Insolvenz",
+  frei: "Tag vor Insolvenz oder Freistellung",
+};
+
+/** Grund der Abmeldung: in der Insolvenz 33 bei Weiterbeschäftigung, 71 und 72 bei Freistellung (§ 8a DEÜV, Anlage 1 des Rundschreibens) */
+function abmeldegrund({ ende, fortsetzung }: Zeitraum): Grund {
+  if (ende === "insolvenz") return "33";
+  if (ende === "frei") return "71";
+  if (ende === null) return fortsetzung === "frei" ? "72" : "30";
+  return `3${ende}`;
+}
+
+/** Monate, die der Beschluss oder die Freistellung mitten durchtrennt: Eine Abrechnung gibt es nur für den ganzen Monat */
+function geteilteMonate(z: Zeitraum, bis: string): string[] {
+  const inInsolvenz = (art: Zeitraum["ende"] | Zeitraum["fortsetzung"]) => art === "insolvenz" || art === "frei";
+  const monatsende = monatsgrenzen(Number(bis.slice(0, 4)), Number(bis.slice(5, 7))).letzter;
+  return [
+    ...(inInsolvenz(z.fortsetzung) && !z.von.endsWith("-01") && z.von.slice(0, 4) === bis.slice(0, 4) ? [z.von.slice(0, 7)] : []),
+    ...(inInsolvenz(z.ende) && z.bis === bis && bis !== monatsende ? [bis.slice(0, 7)] : []),
+  ];
+}
+
+/** Entgelt des Meldezeitraums; einen geteilten Monat trägt der Nutzer selbst auf */
+function entgeltImZeitraum(e: MeldungenEingabe, p: SvPerson, z: Zeitraum, von: string, bis: string): ReturnType<typeof entgeltAbschnitt> {
+  const geteilt = geteilteMonate(z, bis);
+  const ganz = entgeltAbschnitt(e, p, von, bis);
+  if (geteilt.length === 0) return ganz;
+  const im = (monat: string) => e.abrechnungen.find((a) => a.jahr === Number(monat.slice(0, 4)) && a.monat === Number(monat.slice(5)))?.sv.bemessung.rvAv;
+  return {
+    von: ganz.von,
+    abschnitt: { titel: "Entgelt", felder: [pflicht("Beitragspflichtiges Bruttoarbeitsentgelt in Euro", "", "siehe Hinweise")] },
+    hinweise: [
+      ...ganz.hinweise,
+      ...geteilt.map((monat) => {
+        const betrag = im(monat);
+        const text = `${monat.slice(5)}/${monat.slice(0, 4)}`;
+        return `Im Monat ${text} liegt der Schnitt mitten im Monat${betrag === undefined ? "" : `; abgerechnet sind ${formatEuro(betrag)}`}. Teil das Entgelt auf die Tage davor und danach auf und trag zu diesem Zeitraum nur seinen Teil ein.`;
+      }),
+    ],
+  };
+}
 
 /** Ob An- und Abmeldung zusammen gehen (§ 8 Abs. 2 DEÜV): Ende vor der Frist der Anmeldung, und die ist noch nicht abgegeben */
 function gehenZusammen(e: MeldungenEingabe, z: Zeitraum): boolean {
@@ -124,10 +174,10 @@ export function abmeldung(e: MeldungenEingabe, zeitraum: Zeitraum | undefined = 
   const anlass = zeitraum.ende;
   const zusammen = gehenZusammen(e, zeitraum);
   const offeneUnterbrechung = laufende(e, ende);
-  const grund: Grund = zusammen ? "40" : anlass ? `3${anlass}` : "30";
+  const grund: Grund = zusammen ? "40" : abmeldegrund(zeitraum);
   const p = personAm(e, ende);
   const von = meldebeginn(e, zeitraum.von, ende);
-  const entgelt = offeneUnterbrechung ? inUnterbrechung(offeneUnterbrechung) : entgeltAbschnitt(e, p, von, ende);
+  const entgelt = offeneUnterbrechung ? inUnterbrechung(offeneUnterbrechung) : entgeltImZeitraum(e, p, zeitraum, von, ende);
   return fertig(
     {
       gegenstand: meldungGegenstand("abmeldung", e.employeeId, ende),
@@ -150,6 +200,11 @@ export function abmeldung(e: MeldungenEingabe, zeitraum: Zeitraum | undefined = 
       ...entgelt.hinweise,
       ...schluesselHinweise(p),
       ...(anlass === "6" ? ["Die Abmeldung beim Wechsel des Programms ist freiwillig; das neue Programm meldet dann mit Grund 13 an."] : []),
+      ...(grund === "71"
+        ? ["Steht das rechtliche Ende schon fest, kannst du die Meldung 72 gleich mit abgeben. Gemeldet wird auch Lohn, der noch nicht gezahlt ist."]
+        : []),
+      ...(grund === "72" ? ["Hier steht das Entgelt seit der Freistellung, auf das die Person Anspruch hat, auch wenn es nicht gezahlt ist."] : []),
+      ...(anlass === "insolvenz" ? ["Mit einer neuen Betriebsnummer des Insolvenzverwalters gelten statt 33 und 13 die Gründe 30 und 10."] : []),
     ],
   );
 }
@@ -169,17 +224,18 @@ export function jahresmeldung(e: MeldungenEingabe, jahr: number, zeitraum: Zeitr
   const bis = `${jahr}-12-31`;
   const p = personAm(e, bis);
   const von = meldebeginn(e, zeitraum?.von ?? p.lohn.eintritt, bis);
-  const entgelt = entgeltAbschnitt(e, p, von, bis);
+  const entgelt = zeitraum ? entgeltImZeitraum(e, p, zeitraum, von, bis) : entgeltAbschnitt(e, p, von, bis);
+  const grund: Grund = zeitraum?.fortsetzung === "frei" ? "70" : "50";
   return fertig(
     {
       gegenstand: meldungGegenstand("jahresmeldung", e.employeeId, String(jahr)),
       art: "jahresmeldung",
-      grund: "50",
+      grund,
       titel: `Jahresmeldung ${jahr} ${nameVon(p)}`,
-      formular: FORMULAR["50"],
+      formular: FORMULAR[grund],
       anlass: bis,
       frist: jahresmeldungFrist(jahr, e.zahltage),
-      abschnitte: [empfaengerAbschnitt(p), personAbschnitt(p), meldesachverhalt("50", p, entgelt.von, bis), entgelt.abschnitt, ...steuerAbschnitt(e, p)],
+      abschnitte: [empfaengerAbschnitt(p), personAbschnitt(p), meldesachverhalt(grund, p, entgelt.von, bis), entgelt.abschnitt, ...steuerAbschnitt(e, p)],
     },
     [...entgelt.hinweise, ...schluesselHinweise(p)],
   );
@@ -200,7 +256,8 @@ export function meldungen(e: MeldungenEingabe, bisJahr: number): DeuevMeldung[] 
   return zeitraeume(e, `${bisJahr}-12-31`).flatMap((z) => {
     const ab = abmeldung(e, z);
     return [
-      ...(ab?.grund === "40" ? [] : [anmeldung(e, z)]),
+      // Eine Freistellung in der Insolvenz ist kein neuer Beginn: Es folgen nur Jahresmeldung und Entgeltmeldung
+      ...(ab?.grund === "40" || z.fortsetzung === "frei" ? [] : [anmeldung(e, z)]),
       ...(z.von === eintritt && e.sofortmeldung !== false ? [sofortmeldung(e)] : []),
       // Was vor einer laufenden Unterbrechung lag, ist mit ihr gemeldet
       ...jahreMitJahresmeldung(z, bisJahr)

@@ -33,6 +33,10 @@ export function Anlaesse({ data }: { data: Awaited<ReturnType<typeof getSvMeldep
                 <Link to="/lohn/abwesenheiten/$id" params={{ id: a.employeeId }} className="btn btn-ghost btn-sm">
                   Abwesenheit<span className="visually-hidden">: {name(a.employeeId)}</span>
                 </Link>
+              ) : a.endeId ? (
+                <Link to="/lohn/ende" className="btn btn-ghost btn-sm">
+                  Lohn beenden<span className="visually-hidden">: {name(a.employeeId)}</span>
+                </Link>
               ) : (
                 <button type="button" className="btn btn-ghost btn-sm" onClick={() => setOffen({ anlass: a })}>
                   Ändern<span className="visually-hidden">: {name(a.employeeId)}</span>

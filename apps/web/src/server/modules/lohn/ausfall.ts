@@ -1,8 +1,9 @@
-import { type Ausfallstunden, formatHundredths, LOHNARTEN } from "@haben/core";
-import { eq } from "drizzle-orm";
+import { ausfallInKrankheit, type Ausfallstunden, formatHundredths, LOHNARTEN, monatsgrenzen } from "@haben/core";
+import { and, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { db, type Db, schema, type Tx } from "../../db/index.ts";
+import { kurzarbeitMonate } from "../../db/openbuch/lohn-kurzarbeit.ts";
 import { ausfallImMonat } from "./abwesenheit-daten.ts";
 import { ersetzeImMonat } from "./bezuege-speichern.ts";
 import { angabenVon, gilt, monatText } from "./bezuege.ts";
@@ -24,6 +25,29 @@ export interface Ausfall {
   /** Hundertstelstunden laut Arbeitszeit */
   stunden: number;
   eingetragen: number;
+  /** Um die Stunden gekürzt, die bei Kurzarbeit auch an den kranken Tagen ausfallen */
+  kurzarbeit?: true;
+}
+
+type Kurzarbeit = Pick<typeof kurzarbeitMonate.$inferSelect, "employeeId" | "sollStunden" | "ausfall" | "krank">;
+
+async function kurzarbeitIm(q: Db | Tx, ids: readonly string[], jahr: number, monat: number): Promise<Kurzarbeit[]> {
+  return q
+    .select()
+    .from(kurzarbeitMonate)
+    .where(and(eq(kurzarbeitMonate.monat, monatsgrenzen(jahr, monat).erster), inArray(kurzarbeitMonate.employeeId, [...ids])));
+}
+
+/**
+ * Lohnfortzahlung bei Kurzarbeit nur für Stunden, die nicht ausfallen (§ 4 Abs. 3 EFZG). Wie viele das sind, weiß die
+ * Arbeitszeiterfassung: Was möglich ist, bleibt stehen, sonst schlägt OpenBuch den Anteil vor.
+ */
+function krankenlohn(a: Ausfall, stunden: Ausfallstunden, k: Kurzarbeit | undefined): Ausfall[] {
+  if (!k || a.stunden === 0) return a.stunden === a.eingetragen ? [] : [a];
+  if (a.eingetragen > 0 && a.eingetragen <= a.stunden && a.eingetragen >= a.stunden - k.ausfall - k.krank) return [];
+  const { feiertagslohn = 0, urlaubslohn = 0, freistellung = 0 } = stunden;
+  const bleibt = a.stunden - ausfallInKrankheit(k, { krank: a.stunden, voll: feiertagslohn + urlaubslohn + freistellung });
+  return bleibt === a.eingetragen ? [] : [{ ...a, stunden: bleibt, kurzarbeit: true }];
 }
 
 /** Für die Seite Lohn: die Abweichungen aller, deren Monat noch nicht festgeschrieben ist */
@@ -37,6 +61,7 @@ export async function ausfallDesMonats(jahr: number, monat: number): Promise<{ e
 export async function ausfallOffen(q: Db | Tx, personen: readonly Employee[], jahr: number, monat: number): Promise<Map<string, Ausfall[]>> {
   const soll = await ausfallImMonat(q, personen, jahr, monat);
   if (soll.size === 0) return new Map();
+  const kurz = await kurzarbeitIm(q, [...soll.keys()], jahr, monat);
   const angaben = (await angabenVon(q, [...soll.keys()])).filter((a) => gilt(a, monatText(jahr, monat)));
   return new Map(
     [...soll].map(([id, stunden]) => [
@@ -45,13 +70,25 @@ export async function ausfallOffen(q: Db | Tx, personen: readonly Employee[], ja
         lohnart,
         stunden: stunden[lohnart] ?? 0,
         eingetragen: angaben.filter((a) => a.employeeId === id && a.lohnart === lohnart).reduce((s, a) => s + (a.menge ?? 0), 0),
-      })).filter((a) => a.stunden !== a.eingetragen),
+      })).flatMap((a) =>
+        a.lohnart === "krankenlohn"
+          ? krankenlohn(
+              a,
+              stunden,
+              kurz.find((k) => k.employeeId === id),
+            )
+          : a.stunden === a.eingetragen
+            ? []
+            : [a],
+      ),
     ]),
   );
 }
 
+const KURZARBEIT = " Bei Kurzarbeit nur für den Anteil der Stunden, der an den kranken Tagen nicht ausfällt; kennst du ihn genau, trag ihn selbst ein.";
+
 export const ausfallText = (liste: readonly Ausfall[]): string =>
-  `Laut Arbeitszeit und Abwesenheiten bezahlt: ${liste.map((a) => `${LOHNARTEN[a.lohnart].name} ${formatHundredths(a.stunden)} Std. (eingetragen ${formatHundredths(a.eingetragen)})`).join(", ")}.`;
+  `Laut Arbeitszeit und Abwesenheiten bezahlt: ${liste.map((a) => `${LOHNARTEN[a.lohnart].name} ${formatHundredths(a.stunden)} Std. (eingetragen ${formatHundredths(a.eingetragen)})`).join(", ")}.${liste.some((a) => a.kurzarbeit) ? KURZARBEIT : ""}`;
 
 export const ausfallSchema = z.object({ employeeId: z.uuid(), jahr: z.number().int().min(2000).max(2100), monat: z.number().int().min(1).max(12) });
 

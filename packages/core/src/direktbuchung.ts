@@ -49,6 +49,7 @@ export const DIRECT_BOOKINGS = {
   lohnEinbehalt: "Einbehalte vom Lohn an Dritte (etwa Pfändung)",
   lohnVorschuss: "Vorschuss an Mitarbeiter (Auszahlung oder Rückzahlung)",
   aagErstattung: "Erstattung der Krankenkasse (U1, U2)",
+  kugErstattung: "Kurzarbeitergeld von der Agentur für Arbeit",
   // Geparkt, bis feststeht, was es war: durchlaufende Posten, ohne Wirkung auf Gewinn (§ 4 Abs. 3 Satz 2 EStG) und Umsatzsteuer
   zuKlaeren: "Zu klären (vorerst ohne Gewinn und Umsatzsteuer)",
 } as const;
@@ -62,6 +63,7 @@ export const LOHN_ZAHLUNGEN = [
   "lohnEinbehalt",
   "lohnVorschuss",
   "aagErstattung",
+  "kugErstattung",
 ] as const satisfies readonly (keyof typeof DIRECT_BOOKINGS)[];
 
 export type LohnZahlung = (typeof LOHN_ZAHLUNGEN)[number];
@@ -76,6 +78,7 @@ const LOHN_ZAHLUNG_ART = {
   lohnEinbehalt: "einbehalt",
   lohnVorschuss: "vorschuss",
   aagErstattung: "aagForderung",
+  kugErstattung: "kugForderung",
 } as const satisfies Record<LohnZahlung, LohnbueroArt>;
 
 /** Verbindlichkeit oder Forderung, die eine Lohnzahlung tilgt */
@@ -118,6 +121,7 @@ export const DIRECT_BOOKING_TEXT = {
   lohnEinbehalt: "Einbehalt vom Lohn",
   lohnVorschuss: "Lohnvorschuss",
   aagErstattung: "Erstattung der Krankenkasse",
+  kugErstattung: "Kurzarbeitergeld",
   zuKlaeren: "Zu klären",
 } as const satisfies Record<DirectBooking, string>;
 

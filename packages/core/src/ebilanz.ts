@@ -178,6 +178,8 @@ function lohnKonten(kontenrahmen: Kontenrahmen): [string, EbilanzZiel][] {
     [k.pauschsteuer, [`${STAFF}.salaries.misc`]],
     [k.auslagen, ["is.netIncome.regular.operatingTC.otherCost.employee"]],
     [k.vorschuss, ["bs.ass.currAss.receiv.other.employees"]],
+    [k.kurzarbeit, ["bs.ass.currAss.receiv.other.socInsur", "bs.eqLiab.liab.other.thereoffSocSec"]],
+    [k.krankengeldKug, ["bs.ass.currAss.receiv.other.socInsur", "bs.eqLiab.liab.other.thereoffSocSec"]],
     [k.einbehalt, ["bs.ass.currAss.receiv.other.employees", "bs.eqLiab.liab.other.employees"]],
     [k.verbLohn, ["bs.ass.currAss.receiv.other.employees", "bs.eqLiab.liab.other.employees"]],
     [k.verbLohnsteuer, [EB_KAPEST_FORDERUNG, EB_KAPEST_SCHULD]],

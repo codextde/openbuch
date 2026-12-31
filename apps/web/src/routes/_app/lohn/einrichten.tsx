@@ -59,8 +59,8 @@ function Nummern({ stand }: { stand: Awaited<ReturnType<typeof getLohnEinrichtun
         </Schritt>
         <Schritt titel="Berufsgenossenschaft" fertig={stand.unfallversicherung}>
           Die Unfallversicherung ist Pflicht, die Firma meldet sich in der ersten Woche an (§ 192 SGB VII). Welche zuständig ist, findest du bei der{" "}
-          <NewTabLink href="https://www.dguv.de/de/versicherung/zustaendigkeit/index.jsp">DGUV</NewTabLink>. Unternehmensnummer (15 Ziffern), Betriebsnummer und
-          Gefahrtarifstelle stehen im Bescheid und gehören in die <Einstellungen />.
+          <NewTabLink href="https://www.dguv.de/de/versicherung/zustaendigkeit/index.jsp">DGUV</NewTabLink>. Unternehmensnummer (15 Ziffern) und Betriebsnummer
+          stehen im Bescheid und gehören in die <Einstellungen />, die Gefahrtarifstellen unter <Link to="/lohn/unfallversicherung">Unfallversicherung</Link>.
         </Schritt>
         <Schritt titel="Wirtschaftszweig" fertig={stand.branche}>
           Am Bau, in der Gastronomie und einigen anderen Branchen meldest du neue Beschäftigte vor der ersten Arbeitsstunde. OpenBuch erinnert daran, wenn der
