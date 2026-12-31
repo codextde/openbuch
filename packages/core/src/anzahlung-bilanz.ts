@@ -104,7 +104,7 @@ export function advanceReportingPosting(shares: readonly TaxShare[], frame: Kont
  * KOST1, darum je Konto eine Zeile ohne sie. Mit KOST1 bliebe je Kostenstelle stehen, was sich nur zusammen aufhebt (#4242).
  */
 export function nichtFaelligOhneKost1(lines: readonly PostingLine[], kontenrahmen: Kontenrahmen): PostingLine[] {
-  const konten = new Set<string>(Object.values(ACCOUNTS[kontenrahmen].ustNichtFaellig));
+  const konten = new Set<string>([...Object.values(ACCOUNTS[kontenrahmen].ustNichtFaellig), ACCOUNTS[kontenrahmen].andererSatz.ustNichtFaellig]);
   return lines.flatMap((line) => {
     if (!konten.has(line.account)) return [line];
     const gleiche = lines.filter(({ account }) => account === line.account);

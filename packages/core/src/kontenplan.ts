@@ -32,6 +32,12 @@ export const ACCOUNTS = {
     },
     ust: { 1900: "1776", 700: "1771" },
     ustNichtFaellig: { 1900: "1766", 700: "1761" },
+    /**
+     * Umsätze zu 16 % und 5 % (Leistung 1.7.–31.12.2020, § 28 UStG) nach heutigem DATEV-Kontenrahmen: 8200 „Erlöse“, 1770
+     * „Umsatzsteuer“ und 1760 „Umsatzsteuer nicht fällig“, alle ohne Satz und ohne Automatik. Die Steuerkonten der beiden Sätze
+     * (1775, 1765 …) sind im Kontenrahmen 2026 reserviert. Der Schlüssel USt16 bzw. USt5 nennt den Satz (andere-saetze.ts).
+     */
+    andererSatz: { erloese: "8200", ust: "1770", ustNichtFaellig: "1760" },
     ...OSS_STEUERKONTEN.SKR03,
     /**
      * Vorsteuer je Satz; `custom` für einen eigenen Satz am Eingangsbeleg (#696), etwa den Durchschnittssatz eines Land- oder
@@ -142,6 +148,8 @@ export const ACCOUNTS = {
     },
     ust: { 1900: "3806", 700: "3801" },
     ustNichtFaellig: { 1900: "3816", 700: "3811" },
+    /** Wie SKR03: 4200 „Erlöse“, 3800 „Umsatzsteuer“, 3810 „Umsatzsteuer nicht fällig“ */
+    andererSatz: { erloese: "4200", ust: "3800", ustNichtFaellig: "3810" },
     ...OSS_STEUERKONTEN.SKR04,
     /**
      * Wie SKR03; `custom`: DATEV-Kontenrahmen SKR04 2026, 1400 „Abziehbare Vorsteuer“ (#696). 16 % und 5 %: bis

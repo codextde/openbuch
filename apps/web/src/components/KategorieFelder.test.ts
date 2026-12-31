@@ -50,7 +50,7 @@ describe("KategorieFelder", () => {
     expect(zuschuss).toContain('value="Investitionszuschuss (steuerpflichtig)"');
     expect(zuschuss).toContain("Rückzahlbare Mittel sind ein Darlehen");
     expect(zuschuss).not.toContain("Steuersatz");
-    expect(render(false, { kategorie: "investitionszulage", steuersatz: 0 })).toContain("Nur mit Bilanz");
+    expect(render(false, { kategorie: "investitionszulage", steuersatz: 0 })).toContain("wieder vom Gewinn ab");
   });
 
   it.each([

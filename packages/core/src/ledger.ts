@@ -97,6 +97,7 @@ function umsatzsteuerKonten(kontenrahmen: Kontenrahmen, mitVortrag: boolean): Re
   const a = ACCOUNTS[kontenrahmen];
   return new Set([
     ...Object.values(a.ust),
+    a.andererSatz.ust,
     ...Object.values(a.vorsteuer),
     a.ustRc,
     a.vorsteuerRc,

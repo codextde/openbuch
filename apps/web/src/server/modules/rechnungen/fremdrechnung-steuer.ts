@@ -1,4 +1,4 @@
-import { type Belegart, belegartWorte, formatEuro, TAX_RATES } from "@haben/core";
+import { type Belegart, belegartWorte, formatEuro } from "@haben/core";
 import { InvoiceError } from "./invoice-error.ts";
 import { rebuildInvoiceLines } from "./positionen-nachbilden.ts";
 
@@ -6,9 +6,6 @@ import { rebuildInvoiceLines } from "./positionen-nachbilden.ts";
  * Steuer je Satz einer übernommenen Rechnung (#660): E-Rechnung und Formular nennen Netto und Steuer je Satz, gebucht wird
  * je Satz. Eigene Datei, weil fremdrechnung.ts an der Zeilengrenze steht.
  */
-
-/** Haben kennt für Ausgangsrechnungen nur 0 %, 7 % und 19 % */
-export const RATES = new Set<number>(TAX_RATES);
 
 /** Zeilen mit demselben Satz zählen als einer: Eine E-Rechnung kann zwei 0-%-Kategorien (etwa E und Z) nennen, gebucht wird je Satz */
 export function groupByRate(taxes: { rate: number; net: number; tax: number }[]): { rate: number; net: number; tax: number }[] {

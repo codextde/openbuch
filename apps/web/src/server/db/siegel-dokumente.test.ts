@@ -79,7 +79,7 @@ describe.skipIf(!testDatabaseUrl).each<Kontenrahmen>(["SKR03", "SKR04"])("Siegel
     // Format 6 mit extraction_attempt/extraction_retry_at (0556, #3627),
     // Format 7 mit further_assets und document_splits.asset_number (0585, #1469); assets Format 2 mit document_asset_number (0585, #1469);
     // asset_depreciations und leased_vehicle_years Format 2 mit haben_wirtschaftsjahr (0491, #2880);
-    // vat_returns Format 2 mit Kz 64 (0495, #3144), Format 3 mit Kz 87 (0535, #3407);
+    // vat_returns Format 2 mit Kz 64 (0495, #3144), Format 3 mit Kz 87 (0535, #3407), Format 4 mit Kz 35, 36, 95 und 98 (OpenBuch);
     // quotes Format 2 mit revision/replaces_quote_id (0543, #1570), Format 3 mit Textzeilen (0571, #1210),
     // Format 4 mit dem Markenprofil des Entwurfs (0574, #245), Format 5 mit dem Arbeitsanteil (0617, #3620), Format 6 mit Bildern (0662, #3342),
     // Format 7 mit den Referenzen BT-11 bis BT-19 (0688, #688), Format 8 mit laufenden Positionen (0691, #4218)
@@ -90,7 +90,7 @@ describe.skipIf(!testDatabaseUrl).each<Kontenrahmen>(["SKR03", "SKR04"])("Siegel
       { table_name: "invoices", format: 15 },
       { table_name: "leased_vehicle_years", format: 2 },
       { table_name: "quotes", format: 8 },
-      { table_name: "vat_returns", format: 3 },
+      { table_name: "vat_returns", format: 4 },
     ]);
     for (const { table_name: art, format: neuestes } of arten) {
       const { format, digest, hash } = await dokument(art);

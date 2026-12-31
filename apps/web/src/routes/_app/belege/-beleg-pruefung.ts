@@ -172,7 +172,7 @@ function steuerDerSaetze(positionen: readonly PositionState[], steuerLautBeleg: 
 
 /** Ein eigener Satz (#696), der nach einem Wechsel zu § 13b, Erwerb oder Fremdwährung stehen blieb */
 function customRateError(rate: number, reverseCharge: string | null, foreign: boolean, date: string): string | null {
-  if (!isCustomRate(rate, date, Boolean(reverseCharge))) return null;
+  if (!isCustomRate(rate, date, reverseCharge)) return null;
   if (reverseCharge) return "Bei § 13b und innergemeinschaftlichem Erwerb gelten nur der Regelsatz und der ermäßigte Satz.";
   return foreign ? "Einen eigenen Satz gibt es nur bei Belegen in Euro." : null;
 }

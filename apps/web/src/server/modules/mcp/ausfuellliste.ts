@@ -23,6 +23,13 @@ const FELDER: { kz: Feld; abschnitt: string; bezeichnung: string; volleEuro: boo
     volleEuro: true,
   },
   {
+    kz: "kz35",
+    abschnitt: "Lieferungen und sonstige Leistungen",
+    bezeichnung: "Steuerpflichtige Umsätze zu anderen Steuersätzen, Bemessungsgrundlage",
+    volleEuro: true,
+  },
+  { kz: "kz36", abschnitt: "Lieferungen und sonstige Leistungen", bezeichnung: "Steuer zu Kz 35", volleEuro: false },
+  {
     kz: "kz87",
     abschnitt: "Lieferungen und sonstige Leistungen",
     bezeichnung: "Steuerpflichtige Umsätze zum Steuersatz von 0 Prozent (§ 12 Abs. 3 UStG), Bemessungsgrundlage",
@@ -58,6 +65,13 @@ const FELDER: { kz: Feld; abschnitt: string; bezeichnung: string; volleEuro: boo
     bezeichnung: "Steuerpflichtige innergemeinschaftliche Erwerbe zum Steuersatz von 7 Prozent, Bemessungsgrundlage",
     volleEuro: true,
   },
+  {
+    kz: "kz95",
+    abschnitt: "Innergemeinschaftliche Erwerbe",
+    bezeichnung: "Steuerpflichtige innergemeinschaftliche Erwerbe zu anderen Steuersätzen, Bemessungsgrundlage",
+    volleEuro: true,
+  },
+  { kz: "kz98", abschnitt: "Innergemeinschaftliche Erwerbe", bezeichnung: "Steuer zu Kz 95", volleEuro: false },
   {
     kz: "kz46",
     abschnitt: "Leistungsempfänger als Steuerschuldner (§ 13b UStG)",

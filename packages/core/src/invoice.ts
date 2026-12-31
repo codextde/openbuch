@@ -1,3 +1,4 @@
+import { ANDERE_SAETZE } from "./openbuch/andere-saetze.ts";
 import { z } from "zod/mini";
 import type { Einheit } from "./einheit.ts";
 import { EU_STEUERSAETZE } from "./eu-steuersaetze.ts";
@@ -39,7 +40,7 @@ export const invoiceLineInputSchema = z.object({
   // Mehr als zwei Nachkommastellen (exact-price.ts); unitPrice ist dann der gerundete Preis
   unitPriceExact: z.optional(z.nullable(inExactPrice(z.int()))),
   // Die Sätze der übrigen Mitgliedstaaten nur mit einer OSS-Behandlung (ossSatzProblem)
-  taxRate: inBasisPoints(z.literal([...new Set<number>([...TAX_RATES, ...EU_STEUERSAETZE.map((s) => s.satz)])])),
+  taxRate: inBasisPoints(z.literal([...new Set<number>([...TAX_RATES, ...ANDERE_SAETZE, ...EU_STEUERSAETZE.map((s) => s.satz)])])),
 });
 
 export type InvoiceLineInput = z.infer<typeof invoiceLineInputSchema>;

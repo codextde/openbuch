@@ -1,7 +1,8 @@
 import type { Cents } from "./money.ts";
 import type { InvoiceTotals } from "./invoice.ts";
 import { ACCOUNTS, type Kontenrahmen, type Versteuerung } from "./kontenplan.ts";
-import { revenueTaxCode, side, vatRate, type PostingLine } from "./posting.ts";
+import { istAndererSatz } from "./openbuch/andere-saetze.ts";
+import { revenueTaxCode, side, ustKonto, type PostingLine } from "./posting.ts";
 
 /* Buchungen für Rechnungen und Belege aus der Vorgänger-Buchhaltung. Teil von posting.ts. */
 
@@ -15,7 +16,8 @@ export function openingInvoicePosting(totals: InvoiceTotals, kontenrahmen: Konte
   const lines: PostingLine[] = [side(accounts.forderungen, totals.gross, true, null)];
   if (versteuerung === "ist") {
     for (const { rate, tax } of totals.taxes) {
-      if (tax !== 0) lines.push(side(accounts.ustNichtFaellig[vatRate(rate)], tax, false, null));
+      // Das Konto für 16 % und 5 % nennt keinen Satz; dort trägt ihn der Schlüssel
+      if (tax !== 0) lines.push(side(ustKonto(kontenrahmen, rate, "ustNichtFaellig"), tax, false, istAndererSatz(rate) ? revenueTaxCode(rate) : null));
     }
     lines.push(side(accounts.saldenvortrag, totals.net, false, null));
   } else {
@@ -43,8 +45,9 @@ export function legacyCorrectionPosting(totals: InvoiceTotals, kontenrahmen: Kon
   const lines: PostingLine[] = [side(accounts.forderungen, totals.gross, true, null)];
   for (const { rate, tax } of totals.taxes) {
     if (tax === 0) continue;
-    if (versteuerung === "ist") lines.push(side(accounts.ustNichtFaellig[vatRate(rate)], tax, false, null));
-    else lines.push(side(accounts.ust[vatRate(rate)], tax, false, revenueTaxCode(rate)));
+    if (versteuerung === "ist")
+      lines.push(side(ustKonto(kontenrahmen, rate, "ustNichtFaellig"), tax, false, istAndererSatz(rate) ? revenueTaxCode(rate) : null));
+    else lines.push(side(ustKonto(kontenrahmen, rate), tax, false, revenueTaxCode(rate)));
   }
   if (versteuerung === "ist") {
     lines.push(side(accounts.saldenvortrag, totals.net, false, null));

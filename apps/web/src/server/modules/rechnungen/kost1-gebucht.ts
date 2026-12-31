@@ -9,13 +9,11 @@ import {
   type Kost1JeSatz,
   type Kost1Teil,
   kost1Summe,
+  satzZumErloesSchluessel,
 } from "@haben/core";
 import { sql, type SQL } from "drizzle-orm";
 import type { Db, Tx } from "../../db/index.ts";
 import { UMBUCHUNGSTEXTE } from "./advance-vat-gebucht.ts";
-
-/** Satz zum Steuerschlüssel einer Erlöszeile; was keinen Satz hat, zählt als 0 % */
-export const satzZumErloesSchluessel = (taxCode: string): BasisPoints => (taxCode === "USt19" ? 1900 : taxCode === "USt7" ? 700 : 0);
 
 type Buchungszeile = JournalZeile & { kontenrahmen: Kontenrahmen; gebucht: string };
 
@@ -105,13 +103,13 @@ export async function gebuchteBelegsteuer(q: Db | Tx, invoiceId: string): Promis
 }
 
 /**
- * Was Skonto und Forderungsausfall gemindert haben, zu 19 % und 7 %. Die Erlösschmälerung trägt keine KOST1; ihr Entgelt folgt
+ * Was Skonto und Forderungsausfall gemindert haben, je Steuersatz. Die Erlösschmälerung trägt keine KOST1; ihr Entgelt folgt
  * der Steuer derselben Buchung, wie im Bericht je Betrieb. `writeOffs`: Bedingung an die Zeilen von write_offs.
  */
 export async function gebuchteAusbuchungen(q: Db | Tx, writeOffs: SQL): Promise<Kost1JeSatz> {
   const alle = await buchungen(
     q,
-    sql`e.source_type = 'ausbuchung' and l.tax_code in ('USt19', 'USt7')
+    sql`e.source_type = 'ausbuchung' and l.tax_code in ('USt19', 'USt7', 'USt16', 'USt5')
       and e.source_id in (select id from write_offs where kind <> 'kursdifferenz' and ${writeOffs})`,
   );
   return kost1Summe(

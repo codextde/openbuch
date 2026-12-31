@@ -121,11 +121,31 @@ describe.skipIf(!testDatabaseUrl)("Weitere Kategorien (Postgres)", () => {
     ["SKR04", "ist", true, "4975", "kleinunternehmer"],
   ] as const)("%s, %s, Kleinunternehmer %s: Investitionszuschuss auf %s, in der EÜR ohne Umsatzsteuer", async (kr, versteuerung, ku, konto, feld) => {
     await firma(kr, versteuerung, "einzelunternehmen", ku);
-    await expect(foerderung("investitionszulage")).rejects.toThrow(/noch nicht vom Gewinn abziehen/);
     await foerderung("investitionszuschuss");
     expect((await salden())[konto]).toBe(-5_000_00);
     expect(await figures.computeVatFigures({ year: 2026, month: 6 })).toMatchObject({ kz81: 0, kz45: 0, kz48: 0, kz48Kleinunternehmer: 0 });
     expect((await jahr.euerYear(2026)).figures[feld]).toBe(5_000_00);
+  });
+
+  // Vordruck Anlage EÜR 2025: in den Betriebseinnahmen „einschließlich steuerfreier Betriebseinnahmen“, Zeile 79 (Kz 241) zieht sie ab
+  it.each([
+    ["SKR03", "soll", false, "2744", "steuerfrei"],
+    ["SKR04", "ist", true, "4980", "kleinunternehmer"],
+    ["SKR04", "soll", false, "4980", "steuerfrei"],
+    ["SKR03", "ist", true, "2744", "kleinunternehmer"],
+  ] as const)("%s, %s, Kleinunternehmer %s: Investitionszulage auf %s, Einnahme der EÜR und wieder abgezogen", async (kr, versteuerung, ku, konto, feld) => {
+    await firma(kr, versteuerung, "einzelunternehmen", ku);
+    await foerderung("investitionszulage");
+    expect((await salden())[konto]).toBe(-5_000_00);
+    expect(await figures.computeVatFigures({ year: 2026, month: 6 })).toMatchObject({ kz81: 0, kz45: 0, kz48: 0, kz48Kleinunternehmer: 0 });
+    // Der Überschuss zählt das Geld, der steuerliche Gewinn nicht
+    const euer = await reports.euerForYear(2026);
+    expect(euer.gewinn).toBe(5_000_00);
+    expect(euer.einnahmen).toContainEqual(expect.objectContaining({ key: "investitionszulage", amount: 5_000_00, note: expect.stringContaining("wieder ab") }));
+    const anlage = await jahr.euerYear(2026);
+    expect(anlage.figures[feld]).toBe(5_000_00);
+    expect(anlage).toMatchObject({ einnahmen: 5_000_00, gewinn: 0, figures: { steuerfreieEinnahmen: 5_000_00 } });
+    expect(abgleich.abweichungen((await abgleich.euerAbgleich(2026)).zeilen)).toEqual([]);
   });
 
   it("GmbH: Investitionszulage auf 4980; Körperschaft- und Gewerbesteuererklärung sind gesperrt", async () => {

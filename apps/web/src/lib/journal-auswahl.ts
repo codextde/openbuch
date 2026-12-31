@@ -17,9 +17,9 @@ export const KONTO_STELLEN = 8;
 export const JOURNAL_STEUER = {
   "19": { label: "19 %", codes: ["USt19", "VSt19", "IGE19"] },
   "7": { label: "7 %", codes: ["USt7", "VSt7", "IGE7"] },
-  andere: { label: "Anderer Satz", codes: ["VSt16", "VSt5", "VStAndere", "EUSt"] },
+  andere: { label: "Anderer Satz", codes: ["USt16", "USt5", "VSt16", "VSt5", "VStAndere", "IGE16", "IGE5", "EUSt"] },
   "13b": { label: "§ 13b UStG", codes: ["RC", "RC13bBau", "RC13bEU", "RC13bDrittland", "RC13bInland", "VSt13b"] },
-  eu: { label: "EU-Erwerb", codes: ["IGE19", "IGE7", "VStIGE"] },
+  eu: { label: "EU-Erwerb", codes: ["IGE19", "IGE7", "IGE16", "IGE5", "VStIGE"] },
   frei: {
     label: "0 % und steuerfrei",
     codes: ["USt0", "frei", "Drittland", "NichtSteuerbar", "Steuerfrei", "KU", "IGL", "Ausfuhr", "SteuerfreiVSt", "keineVSt"],

@@ -4,7 +4,7 @@ import { ACCOUNTS, type Kontenrahmen, type Versteuerung } from "./kontenplan.ts"
 import { paidTaxShares, type TaxShare } from "./steueranteile.ts";
 import { istOss } from "./oss-behandlungen.ts";
 import { STEUERFREI_NACH_LEISTUNG, type TaxTreatment } from "./treatment.ts";
-import { revenueTaxCode, side, vatRate, type PostingLine } from "./posting.ts";
+import { revenueTaxCode, side, ustKonto, type PostingLine } from "./posting.ts";
 import { kost1Kennung, kost1Teile, type Kost1JeSatz } from "./steuer-kost1.ts";
 
 /** Zeilen ohne Betrag fallen weg, außer sie tragen eine Bemessungsgrundlage (Anteil ohne Steuer bei Ist) */
@@ -40,10 +40,10 @@ export function istZahlungsanteil(lines: PostingLine[], shares: TaxShare[], kont
     const code = revenueTaxCode(rate);
     for (const teil of teile) {
       const kennung = kost1Kennung(teil, teile.length, index);
-      if (teil.tax !== 0) lines.push({ ...side(accounts.ustNichtFaellig[vatRate(rate)], teil.tax, true, code), ...kennung });
+      if (teil.tax !== 0) lines.push({ ...side(ustKonto(kontenrahmen, rate, "ustNichtFaellig"), teil.tax, true, code), ...kennung });
       // Gerundet ohne Steuer: eine Umsatzsteuerzeile ohne Betrag, nur mit Steuerschlüssel und Bemessungsgrundlage
       if (teil.tax !== 0 || (meldet && teil.base !== 0)) {
-        lines.push({ ...side(accounts.ust[vatRate(rate)], teil.tax, false, code), ...(meldet ? { basis: teil.base } : {}), ...kennung });
+        lines.push({ ...side(ustKonto(kontenrahmen, rate), teil.tax, false, code), ...(meldet ? { basis: teil.base } : {}), ...kennung });
       }
     }
   }

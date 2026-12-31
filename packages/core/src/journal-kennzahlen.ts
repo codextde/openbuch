@@ -1,5 +1,6 @@
 import type { Cents } from "./money.ts";
 import { ACCOUNTS, REVERSE_CHARGE_IN, type Kontenrahmen, type Versteuerung } from "./posting.ts";
+import { istErloesSchluesselAndere, istErwerbSchluesselAndere } from "./openbuch/andere-saetze.ts";
 import { isLegacyLineOnNewInputTaxAccount } from "./legacy-input-tax-lines.ts";
 import { istForderungskonto } from "./personenkonten.ts";
 import { nachKost1, type Kost1Betrag } from "./steuer-kost1.ts";
@@ -20,6 +21,9 @@ export const JOURNAL_KENNZAHLEN = [
   "tax86",
   /** Umsätze zum Steuersatz von 0 % nach § 12 Abs. 3 UStG (Photovoltaik, Zeile 15, #3407) */
   "kz87",
+  /** Umsätze zu 16 % und 5 % von 2020 (Zeile 16) mit der gebuchten Steuer, ebenso Erwerbe (Zeile 28, Kz 95/98); openbuch/andere-saetze.ts */
+  "kz35",
+  "kz36",
   "kz21",
   /** Steuerpflichtige Umsätze, für die der Leistungsempfänger die Steuer nach § 13b Abs. 5 UStG schuldet (Zeile 34) */
   "kz60",
@@ -37,6 +41,8 @@ export const JOURNAL_KENNZAHLEN = [
   "tax89",
   "kz93",
   "tax93",
+  "kz95",
+  "kz98",
   "kz61",
   "kz62",
   /**
@@ -79,6 +85,8 @@ const BEMESSUNG: Record<string, Ziel> = {
   USt19: { feld: "kz81", seite: "haben" },
   USt7: { feld: "kz86", seite: "haben" },
   USt0: { feld: "kz87", seite: "haben" },
+  USt16: { feld: "kz35", seite: "haben" },
+  USt5: { feld: "kz35", seite: "haben" },
   RC: { feld: "kz21", seite: "haben" },
   RC13bBau: { feld: "kz60", seite: "haben" },
   Drittland: { feld: "kz45", seite: "haben" },
@@ -95,6 +103,8 @@ const BEMESSUNG: Record<string, Ziel> = {
   RC13bInland: { feld: "kz84", seite: "soll" },
   IGE19: { feld: "kz89", seite: "soll" },
   IGE7: { feld: "kz93", seite: "soll" },
+  IGE16: { feld: "kz95", seite: "soll" },
+  IGE5: { feld: "kz95", seite: "soll" },
   EUSt: { feld: "kz62", seite: "soll" },
 };
 
@@ -104,6 +114,12 @@ function steuerkonto(
   zeile: JournalZeile,
 ): { steuer: JournalKennzahl; seite: Seite; bemessung?: JournalKennzahl } | null | undefined {
   const a = ACCOUNTS[kontenrahmen];
+  // Konten ohne Satz: Nur mit dem Schlüssel zählt die Steuer hier, ein übernommenes Journal bleibt, wie es ist
+  if (istErloesSchluesselAndere(zeile.taxCode)) {
+    if (zeile.account === a.andererSatz.ust) return { steuer: "kz36", seite: "haben", bemessung: "kz35" };
+    if (zeile.account === a.andererSatz.ustNichtFaellig) return null;
+  }
+  if (istErwerbSchluesselAndere(zeile.taxCode) && zeile.account === a.ustIge[700]) return { steuer: "kz98", seite: "haben" };
   switch (zeile.account) {
     case a.ust[1900]:
       return { steuer: "tax81", seite: "haben", bemessung: "kz81" };
@@ -171,7 +187,7 @@ export function kennzahlenDerZeile(kontenrahmen: Kontenrahmen, zeile: JournalZei
   const bemessung = zeile.taxCode === null ? undefined : BEMESSUNG[zeile.taxCode];
   if (!bemessung) return [];
   const treffer = [{ feld: bemessung.feld, betrag: zeile.basis ?? betrag(bemessung.seite) }];
-  // Forderungsausfall auf einen steuerpflichtigen Umsatz (Kz 81, 86, 87; Vordruck 2026 Zeile 51: „in den Zeilen 13 bis 18
+  // Forderungsausfall auf einen steuerpflichtigen Umsatz (Kz 81, 86, 87, 35; Vordruck 2026 Zeile 51: „in den Zeilen 13 bis 18
   // enthalten“): zusätzlich Kz 50, mit umgekehrtem Vorzeichen
   if (zeile.account === ACCOUNTS[kontenrahmen].forderungsverluste && STEUERPFLICHTIG.has(bemessung.feld))
     treffer.push({ feld: "kz50", betrag: -treffer[0]!.betrag });
@@ -218,7 +234,7 @@ export function bemessungNachSteuerteilen(kontenrahmen: Kontenrahmen, zeilen: re
   });
 }
 
-const STEUERPFLICHTIG: ReadonlySet<JournalKennzahl> = new Set(["kz81", "kz86", "kz87"]);
+const STEUERPFLICHTIG: ReadonlySet<JournalKennzahl> = new Set(["kz81", "kz86", "kz87", "kz35"]);
 
 export function leereJournalKennzahlen(): JournalKennzahlen {
   return Object.fromEntries(JOURNAL_KENNZAHLEN.map((feld) => [feld, 0])) as JournalKennzahlen;
@@ -231,7 +247,7 @@ export function leereJournalKennzahlen(): JournalKennzahlen {
  * AUCH_BEI_IST_NACH_RECHNUNG in umsatz-quellen-kontext.ts). Kz 43 und 48 meldet die Voranmeldung trotzdem im Zeitraum der Leistung
  * (IST_NACH_LEISTUNG).
  */
-export const IST_NACH_ZAHLUNG: ReadonlySet<JournalKennzahl> = new Set(["kz81", "kz86", "kz87", "kz43", "kz48", "kz50", "steuerfrei"]);
+export const IST_NACH_ZAHLUNG: ReadonlySet<JournalKennzahl> = new Set(["kz81", "kz86", "kz87", "kz35", "kz43", "kz48", "kz50", "steuerfrei"]);
 
 /**
  * Steuerfreie Umsätze, die die Voranmeldung auch bei Ist-Versteuerung im Zeitraum der Leistung meldet, nicht mit der

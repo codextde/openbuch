@@ -1,4 +1,4 @@
-import { belegartWorte, TAX_RATES } from "@haben/core";
+import { belegartWorte, TAX_RATES, ANDERE_SAETZE } from "@haben/core";
 import { eq } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema } from "../../db/index.ts";
@@ -22,7 +22,7 @@ import { empfaengerDerEigenen, vorhandeneRechnung } from "./eigene-rechnung.ts";
  * Gebucht wird erst dort nach der Prüfung; danach gilt der Beleg als abgelegt (rechnung-uebernommen.ts).
  */
 
-const RATES = new Set<number>(TAX_RATES);
+const RATES = new Set<number>([...TAX_RATES, ...ANDERE_SAETZE]);
 
 const ARTEN = {
   gutschrift: { erkannt: "gutschrift", wort: "Gutschrift", grund: GUTSCHRIFT_GRUND },

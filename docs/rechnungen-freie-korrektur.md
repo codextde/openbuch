@@ -9,7 +9,7 @@ description: >-
 
 Eine Rechnung aus OpenBuch korrigierst du [an der Rechnung selbst](rechnungen-korrigieren.md). Für alles andere gibt es unter **Rechnungen** die **Freie Korrektur**: Jahresbonus, nachträglicher Rabatt über mehrere Rechnungen oder eine Rechnung aus deinem früheren Programm.
 
-1. Wähle den Kunden und trag die Beträge ohne Minus ein, je Steuersatz eine Zeile.
+1. Wähle den Kunden und trag die Beträge ohne Minus ein, je Steuersatz eine Zeile. Liegen die Leistungen im 2. Halbjahr 2020, stehen auch [16 % und 5 %](umsatzsteuer-kennzahlen.md#umsätze-zu-16--und-5--kz-35-und-36) zur Wahl.
 2. Nenne unter **Betrifft die Rechnungen** Nummer und Datum oder trag den Zeitraum der Leistungen ein. Eines von beiden ist Pflicht.
 
     Steht eine der Rechnungen in OpenBuch, lehnt das Formular sie ab und verlinkt sie: Dort kennt OpenBuch Betrag und Steuersatz und korrigiert nie mehr als berechnet.

@@ -65,6 +65,12 @@ const ROLLEN: Record<string, Text> = {
   "ust.1900": { wofuer: "Umsatzsteuer, die du dem Finanzamt schuldest", steuer: "19 %" },
   "ust.700": { wofuer: "Umsatzsteuer, die du dem Finanzamt schuldest", steuer: "7 %" },
   "ustNichtFaellig.1900": { wofuer: "Umsatzsteuer offener Rechnungen bei Ist-Versteuerung; fällig wird sie mit der Zahlung", steuer: "19 %" },
+  "andererSatz.erloese": { wofuer: "Umsätze zu 16 % und 5 % aus dem 2. Halbjahr 2020", steuer: "16 % und 5 %" },
+  "andererSatz.ust": { wofuer: "Umsatzsteuer aus Umsätzen zu 16 % und 5 % aus dem 2. Halbjahr 2020", steuer: "16 % und 5 %" },
+  "andererSatz.ustNichtFaellig": {
+    wofuer: "Umsatzsteuer offener Rechnungen zu 16 % und 5 % bei Ist-Versteuerung; fällig wird sie mit der Zahlung",
+    steuer: "16 % und 5 %",
+  },
   "ustNichtFaellig.700": { wofuer: "Umsatzsteuer offener Rechnungen bei Ist-Versteuerung; fällig wird sie mit der Zahlung", steuer: "7 %" },
   "ustOss.oss_ware": { wofuer: "Umsatzsteuer anderer EU-Länder auf Ware, gemeldet über den One-Stop-Shop", steuer: "Satz des Ziellands" },
   "ustOss.oss_digital": { wofuer: "Umsatzsteuer anderer EU-Länder auf digitale Leistungen, gemeldet über den One-Stop-Shop", steuer: "Satz des Ziellands" },

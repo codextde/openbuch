@@ -13,7 +13,7 @@ export interface ConfirmationState {
   reverseCharge: string | null;
 }
 
-const customRate = (state: ConfirmationState) => state.rates.find((rate) => isCustomRate(rate, state.date, Boolean(state.reverseCharge))) ?? null;
+const customRate = (state: ConfirmationState) => state.rates.find((rate) => isCustomRate(rate, state.date, state.reverseCharge)) ?? null;
 
 /**
  * Der Haken nach einer Änderung. Nennt die Eingabe den bestätigten Satz (`forRate`, das Formular), gilt er nur für ihn.

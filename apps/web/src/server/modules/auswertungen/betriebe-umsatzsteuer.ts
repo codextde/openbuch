@@ -76,7 +76,8 @@ export interface BetriebeUmsatzsteuer {
 }
 
 function zeile(kennzahlen: JournalKennzahlen) {
-  const umsatzsteuer = kennzahlen.tax81 + kennzahlen.tax86 + kennzahlen.tax89 + kennzahlen.tax93 + kennzahlen.kz47 + kennzahlen.kz85;
+  const umsatzsteuer =
+    kennzahlen.tax81 + kennzahlen.tax86 + kennzahlen.tax89 + kennzahlen.tax93 + kennzahlen.kz36 + kennzahlen.kz98 + kennzahlen.kz47 + kennzahlen.kz85;
   const vorsteuer = kennzahlen.kz66 + kennzahlen.kz67 + kennzahlen.kz61 + kennzahlen.kz62;
   return { kennzahlen, umsatzsteuer, vorsteuer, zahllast: kz83WieGebucht({ ...kennzahlen, kz39: 0 }) };
 }

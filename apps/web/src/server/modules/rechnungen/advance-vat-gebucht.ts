@@ -9,6 +9,7 @@ import {
   type BasisPoints,
   type Kontenrahmen,
   type PostingLine,
+  satzZumErloesSchluessel,
   type TaxShare,
 } from "@haben/core";
 import { and, asc, eq, or, sql } from "drizzle-orm";
@@ -41,6 +42,7 @@ async function umbuchungen(original: Pick<Original, "id">, texte: Record<string,
       debit: l.debit,
       credit: l.credit,
       basis: l.basis,
+      taxCode: l.taxCode,
       kost1: l.kost1,
       kost2: l.kost2,
     })
@@ -78,11 +80,12 @@ export async function hatVerrechnung(original: Original, q: Db | Tx): Promise<bo
 
 /** Die gebuchten Anteile je Tag, wie postingChanges: Umsatzsteuerkonto nennt den Satz, die Forderung trägt den Anteil zu 0 %. */
 export async function gebuchteSteueranteile(original: Original, q: Db | Tx): Promise<AdvanceVatChange[]> {
-  return (await umbuchungen(original, UMBUCHUNGSTEXTE.steuer, q)).flatMap(({ date, kontenrahmen, account, debit, credit, basis }) => {
+  return (await umbuchungen(original, UMBUCHUNGSTEXTE.steuer, q)).flatMap(({ date, kontenrahmen, account, debit, credit, basis, taxCode }) => {
     const konto = heutigesKonto(kontenrahmen, account, "invoice");
-    const { ust, ustNichtFaellig } = ACCOUNTS[kontenrahmen];
-    if (Object.values<string>(ustNichtFaellig).includes(konto)) return [];
-    const rate: BasisPoints = konto === ust[1900] ? 1900 : konto === ust[700] ? 700 : 0;
+    const { ust, ustNichtFaellig, andererSatz } = ACCOUNTS[kontenrahmen];
+    if ([...Object.values<string>(ustNichtFaellig), andererSatz.ustNichtFaellig].includes(konto)) return [];
+    // Das Konto für 16 % und 5 % nennt keinen Satz, dort sagt ihn der Schlüssel
+    const rate: BasisPoints = konto === ust[1900] ? 1900 : konto === ust[700] ? 700 : konto === andererSatz.ust ? satzZumErloesSchluessel(taxCode) : 0;
     const share: TaxShare = { rate, base: basis ?? 0, tax: rate === 0 ? 0 : credit - debit };
     return [{ date, shares: [share] }];
   });

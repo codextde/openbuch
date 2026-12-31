@@ -44,6 +44,11 @@ export interface UstvaValues {
   kz43?: Cents;
   kz89?: Cents;
   kz93?: Cents;
+  /** Umsätze (35/36) und Erwerbe (95/98) zu 16 % und 5 % von 2020: Bemessung und Steuer; leer an Anmeldungen von vor dieser Fassung */
+  kz35?: Cents | null;
+  kz36?: Cents | null;
+  kz95?: Cents | null;
+  kz98?: Cents | null;
   kz61?: Cents;
   /** Entstandene Einfuhrumsatzsteuer, als Vorsteuer abziehbar */
   kz62?: Cents;
@@ -84,6 +89,11 @@ export interface UstvaFigures {
   tax89: Cents;
   kz93: Cents;
   tax93: Cents;
+  /** Umsätze und Erwerbe zu anderen Steuersätzen: Bemessungsgrundlage in vollen Euro (35, 95), selbst gerechnete Steuer in Cent (36, 98) */
+  kz35: Cents;
+  kz36: Cents;
+  kz95: Cents;
+  kz98: Cents;
   kz61: Cents;
   /** Einfuhrumsatzsteuer in Cent */
   kz62: Cents;
@@ -117,6 +127,7 @@ export function computeUstva(input: UstvaValues): UstvaFigures {
   const kz61 = input.kz61 ?? 0;
   const kz62 = input.kz62 ?? 0;
   const kz64 = input.kz64 ?? 0;
+  const [kz36, kz98] = [input.kz36 ?? 0, input.kz98 ?? 0];
   return {
     kz81,
     tax81,
@@ -139,12 +150,30 @@ export function computeUstva(input: UstvaValues): UstvaFigures {
     tax89,
     kz93,
     tax93,
+    kz35: toWholeEuros(input.kz35 ?? 0),
+    kz36,
+    kz95: toWholeEuros(input.kz95 ?? 0),
+    kz98,
     kz61,
     kz62,
     kz50: Math.max(0, toWholeEuros(input.kz50 ?? 0)),
     kz39: input.kz39 ?? 0,
     kz64,
-    kz83: tax81 + tax86 + tax89 + tax93 + (input.kz47 ?? 0) + (input.kz85 ?? 0) - input.kz66 - (input.kz67 ?? 0) - kz61 - kz62 - kz64 - (input.kz39 ?? 0),
+    kz83:
+      tax81 +
+      tax86 +
+      tax89 +
+      tax93 +
+      kz36 +
+      kz98 +
+      (input.kz47 ?? 0) +
+      (input.kz85 ?? 0) -
+      input.kz66 -
+      (input.kz67 ?? 0) -
+      kz61 -
+      kz62 -
+      kz64 -
+      (input.kz39 ?? 0),
   };
 }
 
@@ -164,7 +193,8 @@ export type GebuchteSteuer = UstvaValues & { tax81: Cents; tax86: Cents; tax89?:
 
 /** Kz 83 aus der gebuchten Steuer statt aus den Bemessungsgrundlagen in vollen Euro, sonst wie `computeUstva` */
 export function kz83WieGebucht(input: GebuchteSteuer): Cents {
-  const steuer = input.tax81 + input.tax86 + (input.tax89 ?? 0) + (input.tax93 ?? 0) + (input.kz47 ?? 0) + (input.kz85 ?? 0);
+  const steuer =
+    input.tax81 + input.tax86 + (input.tax89 ?? 0) + (input.tax93 ?? 0) + (input.kz36 ?? 0) + (input.kz98 ?? 0) + (input.kz47 ?? 0) + (input.kz85 ?? 0);
   return steuer - input.kz66 - (input.kz67 ?? 0) - (input.kz61 ?? 0) - (input.kz62 ?? 0) - (input.kz64 ?? 0) - (input.kz39 ?? 0);
 }
 

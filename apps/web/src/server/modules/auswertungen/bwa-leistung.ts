@@ -72,8 +72,8 @@ function seite(erfolg: readonly BuchungsErfolg[], alle: readonly Form43Anteil[],
 
 const UST_KONTEN = (["SKR03", "SKR04"] as const).map((kr) => ({
   kr,
-  faellig: Object.values<string>(ACCOUNTS[kr].ust),
-  nichtFaellig: Object.values<string>(ACCOUNTS[kr].ustNichtFaellig),
+  faellig: [...Object.values<string>(ACCOUNTS[kr].ust), ACCOUNTS[kr].andererSatz.ust],
+  nichtFaellig: [...Object.values<string>(ACCOUNTS[kr].ustNichtFaellig), ACCOUNTS[kr].andererSatz.ustNichtFaellig],
 }));
 
 /** Umsatzsteuer aus dem Journal: im Zeitraum fällig geworden und am Ende noch nicht fällig (§ 13 Abs. 1 Nr. 1 b, § 20 UStG) */

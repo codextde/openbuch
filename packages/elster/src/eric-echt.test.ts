@@ -94,6 +94,11 @@ const alleKennzahlen: Omit<UstvaXmlInput["figures"], "kz83"> = {
   kz50: 200_000,
   // Bauleistungen nach § 13b Abs. 5 UStG als Leistender (#1934)
   kz60: 150_000,
+  // Umsätze und Erwerbe zu 16 % und 5 % aus dem 2. Halbjahr 2020
+  kz35: 120_000,
+  kz36: 17_000,
+  kz95: 50_000,
+  kz98: 8_000,
 };
 
 // ---------------------------------------------------------------------------
@@ -286,6 +291,10 @@ const faelle: [string, () => string][] = [
         },
         anlagen: [],
       }),
+  ]),
+  ...jahre.map((year): [string, () => string] => [
+    `Anlage EÜR ${year} mit steuerfreier Zulage`,
+    () => buildEuerXml({ ...envelope(year), allgemein, figures: { steuerfrei: 1_500_000, steuerfreieEinnahmen: 500_000 }, anlagen: [] }),
   ]),
   // Voranmeldung
   ["UStVA 2027 einfach (ERiC 45)", ustva(2027, { kz81: 100_000, kz86: 50_000, kz66: 1_745 })],
@@ -537,6 +546,10 @@ const faelle: [string, () => string][] = [
             tax89: -13_300,
             kz93: 190_000,
             tax93: 13_300,
+            kz35: 120_000,
+            kz36: 17_000,
+            kz95: 50_000,
+            kz98: 8_000,
             kz46: 50_000,
             kz47: 9_500,
             kz84: -50_000,

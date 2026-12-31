@@ -100,7 +100,7 @@ Hintergrund: [Entscheidung zum Kontenrahmen je Jahr](adr/kontenrahmen-ausgaben.m
 | Erlöse 19 % USt | 8400 | 4400 |
 | Erlöse 7 % USt | 8300 | 4300 |
 | Erlöse 0 % USt (Photovoltaik, § 12 Abs. 3 UStG) | 8290 | 4290 |
-| Erlöse (ohne USt) | 8200 | 4200 |
+| Erlöse (ohne USt), auch Umsätze zu 16 % und 5 % aus dem 2. Halbjahr 2020 | 8200 | 4200 |
 | Erlöse aus im anderen EU-Land steuerpflichtigen sonstigen Leistungen (Reverse Charge) | 8336 | 4336 |
 | Erlöse aus Leistungen, für die der Leistungsempfänger die Steuer nach § 13b UStG schuldet (Bauleistung im Inland) | 8337 | 4337 |
 | Erlöse aus im Drittland steuerbaren Leistungen | 8338 | 4338 |
@@ -112,6 +112,7 @@ Hintergrund: [Entscheidung zum Kontenrahmen je Jahr](adr/kontenrahmen-ausgaben.m
 | Erlöse aus Verkäufen Sachanlagevermögen (bei Buchgewinn): 19 %, Ausfuhr, innergemeinschaftliche Lieferung, Kleinunternehmer ([Verkauf einer Anlage](anlagen-abgang.md#verkauf)) | 8820, 8827, 8828, 8829 | 4845, 4844, 4848, 4849 |
 | Umsatzsteuer 19 % | 1776 | 3806 |
 | Umsatzsteuer 7 % | 1771 | 3801 |
+| Umsatzsteuer aus Umsätzen zu 16 % und 5 %, fällig / nicht fällig | 1770 / 1760 | 3800 / 3810 |
 | Umsatzsteuer nicht fällig 19 % | 1766 | 3816 |
 | Umsatzsteuer nicht fällig 7 % | 1761 | 3811 |
 | Vorsteuer 19 % | 1576 | 1406 |
@@ -119,7 +120,7 @@ Hintergrund: [Entscheidung zum Kontenrahmen je Jahr](adr/kontenrahmen-ausgaben.m
 | Abziehbare Vorsteuer: [eigener Steuersatz](belege-betraege.md#eigener-steuersatz), ab Buchungsjahr 2024 auch 16 % und 5 % | 1570 | 1400 |
 | Vorsteuer 16 % / 5 % (2. Halbjahr 2020), bis Buchungsjahr 2023 | 1575 / 1568 | 1405 / 1403 |
 | Umsatzsteuer nach § 13b UStG bzw. Vorsteuer daraus (Leistungsempfänger) | 1787 bzw. 1577 | 3837 bzw. 1407 |
-| Umsatzsteuer aus innergemeinschaftlichem Erwerb 19 % / 7 % | 1774 / 1772 | 3804 / 3802 |
+| Umsatzsteuer aus innergemeinschaftlichem Erwerb 19 % / 7 % (dort auch 16 % und 5 %) | 1774 / 1772 | 3804 / 3802 |
 | Abziehbare Vorsteuer aus innergemeinschaftlichem Erwerb 19 % / 7 % | 1574 / 1572 | 1404 / 1402 |
 | Umsatzsteuer-Vorauszahlungen | 1780 | 3820 |
 | Sondervorauszahlung bei [Dauerfristverlängerung](umsatzsteuer-dauerfrist.md#dauerfristverlängerung) (Umsatzsteuer-Vorauszahlung 1/11) | 1781 | 3830 |

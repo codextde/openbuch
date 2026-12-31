@@ -1,5 +1,5 @@
 import type { Cents } from "@haben/core";
-import { EUER_AUSGABEN, EUER_EINNAHMEN, EUER_FIELDS, EUER_IAB_KORREKTUREN, euerFigurenFuerXml, type EuerFigures } from "@haben/elster";
+import { EUER_AUSGABEN, EUER_EINNAHMEN, EUER_FIELDS, EUER_KORREKTUREN, euerFigurenFuerXml, type EuerFigures } from "@haben/elster";
 
 /** Eine Zeile der Anlage EÜR für die Anzeige: Schlüssel, Feldkennung, amtlicher Text und Betrag */
 export interface EuerZeile {
@@ -48,7 +48,7 @@ export function euerZeilenFuerListe(quelle: EuerZeilenQuelle): EuerZeilenListe {
   return {
     einnahmen: euerZeilen(quelle, EUER_EINNAHMEN),
     ausgaben: euerZeilen(quelle, EUER_AUSGABEN),
-    korrekturen: euerZeilen(quelle, EUER_IAB_KORREKTUREN),
+    korrekturen: euerZeilen(quelle, EUER_KORREKTUREN),
     privat: [
       ...euerZeilen(quelle, [
         "kleinunternehmerAbzuege",

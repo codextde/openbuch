@@ -4,8 +4,6 @@ import {
   aufladungPosting,
   direktElternkategorie,
   istOss,
-  foerderungFehler,
-  gewinnermittlungAmTag,
   istSphaerenEinnahme,
   kategorieFehler,
   nullsatzTagFehler,
@@ -115,8 +113,6 @@ export async function kategoriebuchung(
 ): Promise<Kategoriebuchung> {
   const ohneSphaeren = sphaerenEinnahmeFehler(eingabe.kategorie, sphaerenAktiv(company));
   if (ohneSphaeren) throw new KategorieError(ohneSphaeren);
-  const foerderung = foerderungFehler(eingabe.kategorie, gewinnermittlungAmTag(company, bank.bookingDate));
-  if (foerderung) throw new KategorieError(foerderung);
   const direktlohn = eingabe.kategorie === "loehneDirekt" ? await direktlohnFehler(tx, company, bank.bookingDate) : null;
   if (direktlohn) throw new KategorieError(direktlohn);
   // Eigenes Konto (#270, #1281): geprüft an einer Stelle (Kontenrahmen, Elternkategorie, Archivstand), dann aufgelöst —

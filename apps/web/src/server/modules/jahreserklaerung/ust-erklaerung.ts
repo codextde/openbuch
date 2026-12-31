@@ -116,6 +116,11 @@ export async function ustYear(year: number): Promise<UstYear> {
     tax89: taxOf(base89, 1900),
     kz93: base93,
     tax93: taxOf(base93, 700),
+    // 16 % und 5 % von 2020: Bemessungsgrundlage in vollen Euro, die Steuer wie gebucht, denn die Zeile nennt keinen Satz
+    kz35: toWholeEuros(total("kz35")),
+    kz36: total("kz36"),
+    kz95: toWholeEuros(total("kz95")),
+    kz98: total("kz98"),
     kz46: toWholeEuros(total("kz46")),
     kz47: total("kz47"),
     kz84: toWholeEuros(total("kz84")),

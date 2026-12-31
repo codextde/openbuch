@@ -316,6 +316,7 @@ export * from "./posten-suche.ts";
 export * from "./bank-regeln.ts";
 export * from "./fremdbeleg.ts";
 export { BARZAHLUNG_KONTO } from "./openbuch/barzahlung-konto.ts";
+export * from "./openbuch/andere-saetze.ts";
 export * from "./openbuch/barzahlung.ts";
 export * from "./openbuch/basiszins.ts";
 export * from "./openbuch/blatt.ts";

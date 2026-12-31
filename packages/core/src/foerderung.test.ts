@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { kategorieFehler, kategoriePosting, kategorieText } from "./direkt-kategorie.ts";
 import { ebilanzPosition } from "./ebilanz.ts";
-import { foerderungFehler } from "./foerderung.ts";
 import { postenForSaldo } from "./hgb.ts";
 import { euerZuordnung } from "./journal-euer.ts";
 
@@ -23,13 +22,11 @@ describe.each([
     expect(kategorieText({ kategorie: "investitionszuschuss", steuersatz: 0 })).toBe("Investitionszuschuss (steuerpflichtig)");
   });
 
-  it("EÜR: Zuschuss in Zeile 16, bei Kleinunternehmern Zeile 12; die Zulage hat keine Zeile und ist gesperrt", () => {
+  it("EÜR: Zuschuss in Zeile 16, bei Kleinunternehmern Zeile 12; die Zulage in einer eigenen Zeile, damit die Anlage EÜR sie abziehen kann", () => {
     expect(euerZuordnung(kr, zuschuss)).toBe("einnahmenSteuerfrei");
     expect(euerZuordnung(kr, zuschuss, "sonst", true)).toBe("einnahmenKleinunternehmer");
-    expect(euerZuordnung(kr, zulage)).toBeNull();
-    expect(foerderungFehler("investitionszulage", "euer")).toMatch(/Zeile 79/);
-    expect(foerderungFehler("investitionszulage", "bilanz")).toBeNull();
-    expect(foerderungFehler("investitionszuschuss", "euer")).toBeNull();
+    expect(euerZuordnung(kr, zulage)).toBe("investitionszulage");
+    expect(euerZuordnung(kr, zulage, "sonst", true)).toBe("investitionszulage");
   });
 
   it("GuV: sonstige betriebliche Erträge; E-Bilanz: Zuschüsse und Zulagen", () => {

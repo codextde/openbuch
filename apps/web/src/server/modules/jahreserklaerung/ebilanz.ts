@@ -6,6 +6,7 @@ import {
   depreciationAccount,
   ebilanzPosition,
   ebilanzZuordnung,
+  formatEuro,
   einzelKapitalZuordnung,
   gewinnermittlungImJahr,
   isEinzelunternehmen,
@@ -170,7 +171,13 @@ export async function ebilanzDaten(year: number, company: Company): Promise<{ da
   if (fehler.length > 0) issues.push({ tone: "fehler", text: afaPlanFehlerText(fehler) });
   const davon = gesellschaft?.davon ?? (await ebilanzDavon(year, kontenrahmen)) ?? {};
   const art = ebilanzArt(company.rechtsform);
-  const werte = { ...ebilanzWerte(zuordnung, taxonomie, art), ...davon, ...(art ? (await einzelBilanzgewinn(year)).fpl : {}) };
+  const einzel = art ? await einzelBilanzgewinn(year) : null;
+  if (einzel?.zulagen)
+    issues.push({
+      tone: "fehler",
+      text: `Im Jahresergebnis stehen steuerfreie Zulagen über ${formatEuro(einzel.zulagen)}. Die Zeile für ihren Abzug in der steuerlichen Gewinnermittlung kennt OpenBuch noch nicht; sende die E-Bilanz über deine Steuerberatung.`,
+    });
+  const werte = { ...ebilanzWerte(zuordnung, taxonomie, art), ...davon, ...einzel?.fpl };
   const bvv = gesellschaft?.bvv ?? betriebsvermoegen(kontenrahmen, rows, einzelunternehmen);
   const aendern = (position: string, betrag: Cents) => {
     if (betrag !== 0) werte[position] = (werte[position] ?? 0) + betrag;

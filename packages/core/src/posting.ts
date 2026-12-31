@@ -10,6 +10,7 @@ import { ACCOUNTS, type Kontenrahmen, type Versteuerung } from "./kontenplan.ts"
 import { paidTaxShares, type TaxShare } from "./steueranteile.ts";
 import { CUSTOM_RATE_MAX, CUSTOM_RATE_MIN } from "./tax-rate.ts";
 import type { TaxCode } from "./posting-tax-code.ts";
+import { type AndererSatz, ERLOES_SCHLUESSEL_ANDERE, ERWERB_SCHLUESSEL_ANDERE, istAndererSatz } from "./openbuch/andere-saetze.ts";
 import { istZahlungsanteil, mitBetragOderBasis } from "./ist-zahlung.ts";
 import {
   korrekturNachKost1,
@@ -50,8 +51,8 @@ export const SELF_ASSESSED_TAX_KEYS = ["eu", "drittland", "bau", "ig_erwerb"] as
 
 export const IG_ERWERB = {
   label: "Innergemeinschaftlicher Erwerb (§ 1a UStG): Ware von einem Unternehmer aus dem EU-Ausland",
-  code: { 1900: "IGE19", 700: "IGE7" },
-  kz: { 1900: "89", 700: "93" },
+  code: { 1900: "IGE19", 700: "IGE7", ...ERWERB_SCHLUESSEL_ANDERE },
+  kz: { 1900: "89", 700: "93", 1600: "95", 500: "95" },
   taxKz: "61",
 } as const;
 
@@ -81,6 +82,7 @@ export function revenueTaxCode(rate: BasisPoints, treatment: TaxTreatment = "reg
   }
   if (rate === 1900) return "USt19";
   if (rate === 700) return "USt7";
+  if (istAndererSatz(rate)) return ERLOES_SCHLUESSEL_ANDERE[rate];
   // Regulär zu 0 % ist der Nullsatz für Photovoltaik nach § 12 Abs. 3 UStG, Kz 87 (#3407)
   if (rate === 0) return "USt0";
   throw new RangeError(`Steuersatz ${rate} wird nicht unterstützt`);
@@ -91,6 +93,18 @@ export function vatRate(rate: BasisPoints): Exclude<TaxRate, 0> {
   if (rate === 1900) return 1900;
   if (rate === 700) return 700;
   throw new RangeError(`Steuersatz ${rate} wird nicht unterstützt`);
+}
+
+/** Satz mit eigenem Schlüssel für Umsatz und Erwerb: dazu 16 % und 5 % aus dem 2. Halbjahr 2020 */
+export const schluesselSatz = (rate: BasisPoints): Exclude<TaxRate, 0> | AndererSatz => (istAndererSatz(rate) ? rate : vatRate(rate));
+
+/** Satz, dessen Erwerbsteuerkonten gelten: Die zu 7 % heißen im Kontenrahmen ohne Satz und nehmen auch 16 % und 5 % (Schlüssel IGE16, IGE5) */
+export const erwerbKontoSatz = (rate: BasisPoints): Exclude<TaxRate, 0> => (istAndererSatz(rate) ? 700 : vatRate(rate));
+
+/** Konto der Umsatzsteuer aus Umsätzen: fällig oder bei Ist-Versteuerung vor der Zahlung „nicht fällig“ */
+export function ustKonto(kontenrahmen: Kontenrahmen, rate: BasisPoints, art: "ust" | "ustNichtFaellig" = "ust"): string {
+  const accounts = ACCOUNTS[kontenrahmen];
+  return istAndererSatz(rate) ? accounts.andererSatz[art] : accounts[art][vatRate(rate)];
 }
 
 export interface PostingLine {
@@ -123,6 +137,7 @@ function revenueAccount(kontenrahmen: Kontenrahmen, treatment: TaxTreatment, rat
   const accounts = ACCOUNTS[kontenrahmen];
   if (treatment === "nicht_steuerbar") return accounts.schadenersatz;
   if (treatment !== "regulaer") return accounts.erloeseSonder[treatment];
+  if (istAndererSatz(rate)) return accounts.andererSatz.erloese;
   return rate === 0 ? accounts.erloeseNullsatz : accounts.erloese[vatRate(rate)];
 }
 
@@ -130,7 +145,7 @@ function revenueAccount(kontenrahmen: Kontenrahmen, treatment: TaxTreatment, rat
 function umsatzsteuerkonto(kontenrahmen: Kontenrahmen, versteuerung: Versteuerung, treatment: TaxTreatment, rate: BasisPoints): string {
   const accounts = ACCOUNTS[kontenrahmen];
   if (istOss(treatment)) return accounts.ustOss[treatment];
-  return (versteuerung === "ist" ? accounts.ustNichtFaellig : accounts.ust)[vatRate(rate)];
+  return ustKonto(kontenrahmen, rate, versteuerung === "ist" ? "ustNichtFaellig" : "ust");
 }
 
 /**

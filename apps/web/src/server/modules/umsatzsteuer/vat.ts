@@ -74,6 +74,11 @@ export interface FiguresInput {
   kz43?: Cents;
   kz89?: Cents;
   kz93?: Cents;
+  /** Umsätze und Erwerbe zu 16 % und 5 % von 2020: Bemessungsgrundlage und Steuer */
+  kz35?: Cents;
+  kz36?: Cents;
+  kz95?: Cents;
+  kz98?: Cents;
   kz61?: Cents;
   kz62?: Cents;
   /** Minderung der Bemessungsgrundlage bei Uneinbringlichkeit */
@@ -104,6 +109,10 @@ function stored(ustva: ReturnType<typeof computeUstva>) {
     kz43: ustva.kz43,
     kz89: ustva.kz89,
     kz93: ustva.kz93,
+    kz35: ustva.kz35,
+    kz36: ustva.kz36,
+    kz95: ustva.kz95,
+    kz98: ustva.kz98,
     kz61: ustva.kz61,
     kz62: ustva.kz62,
     kz50: ustva.kz50,
@@ -227,6 +236,10 @@ export async function createCorrection(actor: string, period: VatPeriod): Promis
         kz43: latest.kz43,
         kz89: latest.kz89,
         kz93: latest.kz93,
+        kz35: latest.kz35,
+        kz36: latest.kz36,
+        kz95: latest.kz95,
+        kz98: latest.kz98,
         kz61: latest.kz61,
         kz62: latest.kz62,
         kz50: latest.kz50,

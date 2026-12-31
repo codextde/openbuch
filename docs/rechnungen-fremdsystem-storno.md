@@ -82,7 +82,7 @@ Haben lehnt ab und nennt den Grund statt der Frage, wenn
 
 - die Nummer in Haben schon vergeben ist oder in Haben noch nichts gebucht ist,
 - die E-Rechnung mehr als eine Rechnung nennt, den Betrag erhöht (eine Nachberechnung ist eine neue Rechnung) oder nicht auf Euro lautet,
-- sie andere Sätze als 0, 7 und 19 % oder andere Kategorien als S, Z und E trägt,
+- sie andere Sätze als 0, 7 und 19 % (für Leistungen aus dem 2. Halbjahr 2020 auch 16 und 5 %) oder andere Kategorien als S, Z und E trägt,
 - Kategorie und Satz nicht zusammenpassen (S mit Steuersatz, Z und E mit 0 %),
 - die Beträge je Satz nicht den Gesamtbetrag ergeben,
 - Firmendaten oder Steuer dagegen sprechen, etwa § 19 für eine Leistung nach dem Wechsel zur Regelbesteuerung.

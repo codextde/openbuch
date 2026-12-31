@@ -90,7 +90,9 @@ describe("Korrektur zu einer Rechnung vor dem Start prüfen", () => {
       ),
     ).toMatch(/nur Minderungen/);
     expect(korrekturVorStartProblem(xml({ currency: "USD" }), start)).toMatch(/USD/);
-    expect(korrekturVorStartProblem(xml({ taxes: [{ rate: 1600, category: "S", base: -2513, tax: -402 }], gross: -2915 }), start)).toMatch(/Steuersätze/);
+    expect(korrekturVorStartProblem(xml({ taxes: [{ rate: 1600, category: "S", base: -2513, tax: -402 }], gross: -2915 }), start)).toMatch(
+      /nur für Leistungen vom 1\. Juli/,
+    );
     expect(korrekturVorStartProblem(xml({ taxes: [{ rate: 0, category: "AE", base: -2513, tax: 0 }], gross: -2513 }), start)).toMatch(/Steuerkategorie AE/);
     expect(
       korrekturVorStartProblem(

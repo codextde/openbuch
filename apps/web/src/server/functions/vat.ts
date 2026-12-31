@@ -254,6 +254,10 @@ export const saveVatDraft = createServerFn({ method: "POST" })
         kz43: centsSchema.default(0),
         kz89: centsSchema.default(0),
         kz93: centsSchema.default(0),
+        kz35: centsSchema.default(0),
+        kz36: centsSchema.default(0),
+        kz95: centsSchema.default(0),
+        kz98: centsSchema.default(0),
         kz61: centsSchema.default(0),
         kz62: centsSchema.default(0),
         // Im ERiC-Schema nie negativ (GanzzahlNichtNeg)

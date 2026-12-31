@@ -96,7 +96,9 @@ Bei einer Aufhebung übernimmt die Gegenzeile diese Angaben. Direkt auf Erlöse 
 Geld vom Staat oder einer Förderbank für eine Maschine, ein Fahrzeug oder einen Umbau, ohne dass du dafür etwas leistest. Es ist kein Umsatz und steht nicht in der Voranmeldung ([UStAE 10.2 Abs. 7](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/Umsatzsteuer-Anwendungserlass/Umsatzsteuer-Anwendungserlass-aktuell.pdf?__blob=publicationFile&v=57#page=445)).
 
 - **Investitionszuschuss:** zählt als Betriebseinnahme im Jahr der Zahlung. Du darfst ihn stattdessen von den Anschaffungskosten abziehen, dann schreibst du weniger ab ([R 6.5 Abs. 2 EStR](https://esth.bundesfinanzministerium.de/esth/2025/A-Einkommensteuergesetz/II-Einkommen-2-24b/3-Gewinn-4-7i/Paragraf-6/r-6-5.html)). Diese Wahl bucht OpenBuch nicht; sprich sie vorher mit der Steuerberatung ab.
-- **Investitionszulage:** ist steuerfrei. OpenBuch bucht sie nur bei Bilanzierung, denn in der EÜR müsste es sie in einer eigenen Zeile wieder vom Gewinn abziehen. Auch die Körperschaft- und die Gewerbesteuererklärung sendet es mit einer gebuchten Zulage nicht: Kläre die Kürzung mit der Steuerberatung.
+- **Investitionszulage:** gehört nicht zum steuerpflichtigen Gewinn. In der EÜR steht sie als eigene Einnahme, und die Anlage EÜR zieht sie unter „Ermittlung des Gewinns“ wieder ab ([Vordruck 2025](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Einkommensteuer/2025-08-29-anlage-EUER-2025.pdf?__blob=publicationFile&v=3), Zeile 79). Dieser Gewinn gilt auch für Einkommen- und Gewerbesteuer.
+
+    Mit Bilanz zählt sie zum Jahresergebnis. Beim steuerlichen Gewinn im Einzelunternehmen zieht OpenBuch sie ab. Die E-Bilanz des Einzelunternehmens, die Körperschaft- und die Gewerbesteuererklärung einer GmbH sendet es mit einer gebuchten Zulage nicht: Kläre die Kürzung mit der Steuerberatung.
 
 ## Spende und Zuschuss
 

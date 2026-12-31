@@ -3493,6 +3493,14 @@
         "definitionHash": "a7c559dc52e7d2cac8d18b30ac5b23b86bb1f01f78756cc571adf38190f4b5c3"
       },
       {
+        "name": "public.haben_openbuch_doc_vat_returns_andere_saetze(rid uuid)",
+        "config": [],
+        "language": "sql",
+        "securityDefiner": false,
+        "sourceHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "definitionHash": "17d039a492d1ddb24de961968428537369dadaae9e98e58fd622af2b12444268"
+      },
+      {
         "name": "public.haben_openbuch_document_link_fixed()",
         "config": ["search_path=public, pg_temp"],
         "language": "plpgsql",

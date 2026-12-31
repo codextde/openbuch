@@ -15,6 +15,7 @@ const FESTE_ZEILEN: Record<FesteZeile, PlanKostenart | null> = {
   einnahmenKleinunternehmer: "erloese",
   einnahmenSteuerpflichtig: "erloese",
   einnahmenSteuerfrei: "erloese",
+  investitionszulage: "neutralErtrag",
   anlagenabgang: "neutralErtrag",
   privateKfz: "sonstigeErloese",
   sachentnahmen: "sonstigeErloese",

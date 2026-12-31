@@ -15,7 +15,7 @@ import type { VorgangZeile } from "./abgleich-vorgang.ts";
 /** Zeile einer Rechnung mit Verrechnung; `hinweis`, wenn ein späteres Jahr den Fehler ausgleicht */
 export type VerrechnungsZeile = VorgangZeile & { hinweis?: string };
 
-const SAETZE = [1900, 700] as const;
+const SAETZE = [1900, 700, 1600, 500] as const;
 
 const jeMonat = (changes: readonly AdvanceVatChange[], satz: number) => {
   const monate = new Map<string, number>();

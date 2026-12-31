@@ -24,6 +24,7 @@ import {
   paidTaxShares,
   type SteuerDerKorrektur,
   type TaxShare,
+  satzZumErloesSchluessel,
 } from "@haben/core";
 import { eq, sql } from "drizzle-orm";
 import { schema, type Db, type Tx } from "../../db/index.ts";
@@ -31,7 +32,7 @@ import { invoicePaymentGroup } from "./advance-payment-group.ts";
 import { family } from "./advance-vat-kette.ts";
 import { abgegrenzteErloese } from "./bilanz-kost1.ts";
 import { invoiceTotalsById } from "./invoice-taxes.ts";
-import { gebuchteAusbuchungen, gebuchteBelegsteuer, gebuchteUmbuchungen, gebuchteZahlungen, satzZumErloesSchluessel } from "./kost1-gebucht.ts";
+import { gebuchteAusbuchungen, gebuchteBelegsteuer, gebuchteUmbuchungen, gebuchteZahlungen } from "./kost1-gebucht.ts";
 import { korrekturenVon } from "./offene-korrekturen.ts";
 import { anzahlungenNachLeistung, korrekturNachLeistung } from "./schluss-verteilung.ts";
 import { verrechnetJeGegenrechnung, verrechnungsZeilen } from "./verrechnung-steuermix.ts";

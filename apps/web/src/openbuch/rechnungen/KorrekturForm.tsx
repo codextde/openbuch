@@ -1,4 +1,14 @@
-import { amountError, computeInvoiceTotals, formatEuro, parseEuro, type PriceMode, TAX_TREATMENTS } from "@haben/core";
+import {
+  amountError,
+  computeInvoiceTotals,
+  formatEuro,
+  parseEuro,
+  type PriceMode,
+  TAX_TREATMENTS,
+  formatTaxRate,
+  leistungsdatum,
+  umsatzSaetzeAm,
+} from "@haben/core";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, useState } from "react";
@@ -20,7 +30,7 @@ import { KORREKTUR_STEUERFAELLE } from "./korrektur-steuerfaelle.ts";
 
 type Vorgaben = Awaited<ReturnType<typeof getKorrekturVorgaben>>;
 type Steuerfall = (typeof KORREKTUR_STEUERFAELLE)[number];
-type Satz = 1900 | 700 | 0;
+type Satz = 1900 | 1600 | 700 | 500 | 0;
 type Zeile = { key: number; bezeichnung: string; betrag: string; satz: Satz };
 
 const leereZeile = (key: number): Zeile => ({ key, bezeichnung: "", betrag: "", satz: 1900 });
@@ -39,6 +49,16 @@ function useKorrektur({ kunden: anfang, kleinunternehmer, priceMode }: Vorgaben)
   const [grund, setGrund] = useState("");
   const [drucken, setDrucken] = useState(false);
   const mitSteuer = TAX_TREATMENTS[steuerfall].showsVat;
+  /** Danach richten sich die Steuersätze: 16 % und 5 % nur im 2. Halbjahr 2020 (wie freieKorrekturIssues) */
+  const leistungstag = leistungsdatum({
+    belegdatum:
+      rechnungen
+        .map((r) => r.issueDate)
+        .sort()
+        .at(-1) || datum,
+    leistungVon: von || null,
+    leistungBis: bis || null,
+  });
   const cents = (z: Zeile) => parseEuro(z.betrag) ?? 0;
   const fehler: Record<string, string | null> = {
     kunde: kontaktId ? null : "Wähle den Kunden.",
@@ -70,7 +90,7 @@ function useKorrektur({ kunden: anfang, kleinunternehmer, priceMode }: Vorgaben)
   const setzeZeile = (key: number, teil: Partial<Zeile>) => setZeilen((alle) => alle.map((z) => (z.key === key ? { ...z, ...teil } : z)));
   const kopf = { kunden, setKunden, kontaktId, setKontaktId, datum, setDatum, von, setVon, bis, setBis, steuerfall, setSteuerfall, preisart, setPreisart };
   const inhalt = { zeilen, setZeilen, setzeZeile, rechnungen, setRechnungen, grund, setGrund, drucken, setDrucken };
-  return { ...kopf, ...inhalt, mitSteuer, summen, pruefung, eingabe, geaendert };
+  return { ...kopf, ...inhalt, leistungstag, mitSteuer, summen, pruefung, eingabe, geaendert };
 }
 
 type Zustand = ReturnType<typeof useKorrektur>;
@@ -252,9 +272,11 @@ function Zeilen({ z }: { z: Zustand }) {
               <Field label={`Steuersatz${nr(index)}`}>
                 {(control) => (
                   <select {...control} value={zeile.satz} onChange={(e) => z.setzeZeile(zeile.key, { satz: Number(e.target.value) as Satz })}>
-                    <option value={1900}>19 %</option>
-                    <option value={700}>7 %</option>
-                    <option value={0}>0 %</option>
+                    {[...new Set([...umsatzSaetzeAm(z.leistungstag), zeile.satz])].map((satz) => (
+                      <option key={satz} value={satz}>
+                        {formatTaxRate(satz)}
+                      </option>
+                    ))}
                   </select>
                 )}
               </Field>

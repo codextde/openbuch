@@ -58,9 +58,11 @@ export async function ladeSelbstGeschuldet(q: Db | Tx = db): Promise<SelbstGesch
   );
   const schuldet = (von: string, vor: string) => {
     const imZeitraum = buchungen.filter((b) => b.tag >= von && b.tag < vor);
-    const summe = (kz: "kz47" | "kz85" | "kz89" | "kz93") => imZeitraum.reduce((s, b) => s + b.kennzahlen[kz], 0);
+    const summe = (kz: "kz47" | "kz85" | "kz89" | "kz93" | "kz98") => imZeitraum.reduce((s, b) => s + b.kennzahlen[kz], 0);
     // Wie in der Voranmeldung: Bemessungsgrundlage in vollen Euro, Steuer daraus
-    return schuldetSelbst(computeUstva({ kz81: 0, kz86: 0, kz66: 0, kz47: summe("kz47"), kz85: summe("kz85"), kz89: summe("kz89"), kz93: summe("kz93") }));
+    return schuldetSelbst(
+      computeUstva({ kz81: 0, kz86: 0, kz66: 0, kz47: summe("kz47"), kz85: summe("kz85"), kz89: summe("kz89"), kz93: summe("kz93"), kz98: summe("kz98") }),
+    );
   };
   return {
     imZeitraum: (zeitraum) => {

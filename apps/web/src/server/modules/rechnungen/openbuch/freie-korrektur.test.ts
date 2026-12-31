@@ -105,6 +105,26 @@ describe.skipIf(!testDatabaseUrl)("Freie Rechnungskorrektur und Grund (Postgres)
     { rechtsform: "einzelunternehmen", kontenrahmen: "SKR04", versteuerung: "soll" },
   ] as const;
 
+  // Vordruck USt 1 A 2026 Zeile 16: Berichtigungen nach § 17 UStG zu Umsätzen des 2. Halbjahrs 2020 stehen in Kz 35 und 36
+  it.each(VERFAHREN)("$rechtsform, $kontenrahmen, $versteuerung: Nachlass auf eine Leistung von 2020 mindert Kz 35 und 36", async (verfahren) => {
+    await sql`update company set ${sql(verfahren)}`;
+    const lines = [
+      { description: "Nachlass zu 16 %", amount: 200_00, taxRate: 1600 as const },
+      { description: "Nachlass zu 5 %", amount: 100_00, taxRate: 500 as const },
+    ];
+    // Ohne Zeitraum zählt das Datum der genannten Rechnung
+    const korrektur = await festgeschrieben({ serviceFrom: null, serviceTo: null, concerns: [{ number: "ALT-20", issueDate: "2020-11-03" }], lines });
+    expect(korrektur).toMatchObject({ net: -300_00, tax: -37_00, gross: -337_00 });
+    await erstatten(korrektur.id, "2026-12-05", 337_00);
+    const f = await vat.computeVatFigures({ year: 2026, month: 12 });
+    expect({ kz35: f.kz35, kz36: f.kz36, kz81: f.kz81, kz86: f.kz86 }).toEqual({ kz35: -300_00, kz36: -37_00, kz81: 0, kz86: 0 });
+    await stimmig();
+  });
+
+  it("lehnt 16 % für eine Leistung von heute ab", async () => {
+    await expect(festgeschrieben({ lines: [{ description: "Nachlass", amount: 100_00, taxRate: 1600 }] })).rejects.toThrow("31. Dezember 2020");
+  });
+
   it.each(VERFAHREN)("$rechtsform, $kontenrahmen, $versteuerung: Guthaben bis zur Auszahlung, dann weniger Umsatzsteuer", async (verfahren) => {
     await sql`update company set ${sql(verfahren)}`;
     const korrektur = await festgeschrieben();

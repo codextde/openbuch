@@ -358,7 +358,15 @@ async function erledigteIstRechnungen(year: number, q: Db | Tx): Promise<Vorgang
     const eigene = [...buchungen].filter((b) => b.invoice_id === invoice.id);
     const posten = `Rechnung ${invoice.number ?? "ohne Nummer"} (Ist, ganz erledigt)`;
     // Je Buchung die Konten ihres Kontenrahmens: Nach einem Wechsel zum Jahresbeginn bucht die Zahlung im neuen Rahmen
-    const rest = eigene.reduce((s, b) => s + saldo(zeilen.get(b.entry_id) ?? [], new Set(Object.values(ACCOUNTS[b.kontenrahmen].ustNichtFaellig))), 0);
+    const rest = eigene.reduce(
+      (s, b) =>
+        s +
+        saldo(
+          zeilen.get(b.entry_id) ?? [],
+          new Set([...Object.values<string>(ACCOUNTS[b.kontenrahmen].ustNichtFaellig), ACCOUNTS[b.kontenrahmen].andererSatz.ustNichtFaellig]),
+        ),
+      0,
+    );
     if (rest !== 0)
       result.push({
         zeitraum: invoice.issueDate.slice(0, 7),

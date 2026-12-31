@@ -1,5 +1,14 @@
 import { sniff } from "../../storage.ts";
-import { addDays, belegartWorte, type EuConsumerDetails, leistungsdatum, SELF_BILLED_INVOICE, TAX_TREATMENT_KEYS, type TaxTreatment } from "@haben/core";
+import {
+  addDays,
+  belegartWorte,
+  type EuConsumerDetails,
+  leistungsdatum,
+  SELF_BILLED_INVOICE,
+  TAX_TREATMENT_KEYS,
+  type TaxTreatment,
+  umsatzSatzProblem,
+} from "@haben/core";
 import { parseEInvoiceXml, readEInvoice } from "@haben/dokumente";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
@@ -24,7 +33,7 @@ import { isCancellation } from "./fremdstorno-pruefung.ts";
 import { foreignInvoiceAngabenSchema, mitAngaben, type FremderKunde } from "./fremdrechnung-angaben.ts";
 import { fremdReferenzFelder, KEINE_REFERENZEN, referenzenDerDatei, weitereReferenzenDerDatei, type FremdReferenzen } from "./fremdrechnung-referenzen.ts";
 import { buchungsName, empfaengerSchema } from "./sammelkontakt-empfaenger.ts";
-import { groupByRate, RATES, rebuild } from "./fremdrechnung-steuer.ts";
+import { groupByRate, rebuild } from "./fremdrechnung-steuer.ts";
 import { xmlMismatch } from "./fremdrechnung-xml.ts";
 
 /*
@@ -95,7 +104,11 @@ export function rechnungsAngaben(raw: ForeignInvoiceInput, original: Uint8Array)
   if (!dueDate) throw new InvoiceError("Das Fälligkeitsdatum fehlt.");
   if (dueDate < input.issueDate) throw new InvoiceError(`Das Fälligkeitsdatum liegt vor dem ${worte.datum}.`);
   if (Date.parse(dueDate) - Date.parse(input.issueDate) > 365 * 86_400_000) throw new InvoiceError("Das Zahlungsziel darf höchstens 365 Tage betragen.");
-  if (input.taxes.some((t) => !RATES.has(t.rate))) throw new InvoiceError("Haben kennt für Rechnungen nur die Steuersätze 0 %, 7 % und 19 %.");
+  const satzProblem = umsatzSatzProblem(
+    input.taxes.map((t) => t.rate),
+    leistungsdatum({ belegdatum: input.issueDate, leistungVon: input.serviceFrom, leistungBis: input.serviceTo }),
+  );
+  if (satzProblem) throw new InvoiceError(`${satzProblem}.`);
   if (input.serviceFrom && input.serviceTo && input.serviceFrom > input.serviceTo) throw new InvoiceError("Der Leistungszeitraum endet vor seinem Beginn.");
   if (new Set(input.taxes.map((t) => t.rate)).size !== input.taxes.length)
     throw new InvoiceError("Jeder Steuersatz darf nur einmal vorkommen; Zeilen mit demselben Satz bitte zusammenrechnen.");

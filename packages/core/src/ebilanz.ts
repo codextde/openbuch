@@ -259,6 +259,7 @@ function kontenOf(kontenrahmen: Kontenrahmen): Record<string, EbilanzZiel> {
       a.vorsteuerRc,
       ...Object.values(a.vorsteuerIge),
       ...Object.values(a.ust),
+      a.andererSatz.ust,
       a.ustRc,
       ...Object.values(a.ustIge),
       // Zwischenkonto einer Gutschrift „erstattet bereits Bezahltes“: sonstige Vermögensgegenstände aus Umsatzsteuer,
@@ -273,7 +274,10 @@ function kontenOf(kontenrahmen: Kontenrahmen): Record<string, EbilanzZiel> {
     // One-Stop-Shop: auch im Soll Verbindlichkeit (hgb.ts), so mindert die Zahlung an das BZSt die Steuer der Länder
     ...[...Object.values(a.ustOss), a.ossZahlung].map((k): [string, EbilanzZiel] => [k, [TAX_LIABILITY]]),
     // Umsatzsteuer nicht fällig (Ist-Versteuerung): im DATEV-Kontenrahmen unter den Rückstellungen
-    ...Object.values(a.ustNichtFaellig).map((k): [string, EbilanzZiel] => [k, [VAT_RECEIVABLE, "bs.eqLiab.accruals.tax.other"]]),
+    ...[...Object.values(a.ustNichtFaellig), a.andererSatz.ustNichtFaellig].map((k): [string, EbilanzZiel] => [
+      k,
+      [VAT_RECEIVABLE, "bs.eqLiab.accruals.tax.other"],
+    ]),
     [a.gesellschafter, GESELLSCHAFTER],
     ...erloesZiele(a, GS),
     [EXPENSE_CATEGORIES.geleisteteAnzahlung[kontenrahmen], ["bs.ass.currAss.inventory.advPaymPaid"]],

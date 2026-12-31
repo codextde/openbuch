@@ -2,6 +2,7 @@
 export const KZ_TEXT = {
   "81": "Steuerpflichtige Umsätze 19 %",
   "86": "Steuerpflichtige Umsätze 7 %",
+  "35": "Steuerpflichtige Umsätze zu anderen Steuersätzen (16 % und 5 % von 2020)",
   "87": "Steuerpflichtige Umsätze 0 % (Photovoltaik, § 12 Abs. 3 UStG)",
   "21": "Nicht steuerbare sonstige Leistungen im EU-Ausland (Reverse Charge)",
   "60": "Bauleistungen, für die der Kunde die Steuer schuldet (§ 13b UStG)",
@@ -14,6 +15,7 @@ export const KZ_TEXT = {
   "84": "Andere Leistungen, für die du die Steuer schuldest (§ 13b Abs. 2 UStG)",
   "89": "Steuerpflichtige innergemeinschaftliche Erwerbe 19 %",
   "93": "Steuerpflichtige innergemeinschaftliche Erwerbe 7 %",
+  "95": "Steuerpflichtige innergemeinschaftliche Erwerbe zu anderen Steuersätzen (16 % und 5 % von 2020)",
   "66": "Vorsteuer aus Rechnungen anderer Unternehmer",
   "67": "Vorsteuer aus Leistungen nach § 13b UStG",
   "61": "Vorsteuer aus dem innergemeinschaftlichen Erwerb von Gegenständen",
