@@ -82,19 +82,20 @@ test("Aufgabe am Kontakt anlegen, kommentieren, taggen, abhaken und filtern", as
 });
 
 test("Karte Aufgaben auf der Übersicht: anlegen und abhaken", async ({ page }) => {
-  await gehe(page, "/");
-  const karte = page.getByRole("region", { name: "Aufgaben", exact: true });
-  await karte.getByRole("button", { name: "Aufgabe", exact: true }).click();
+  await gehe(page, "/aufgaben");
+  await page.getByRole("button", { name: "Neue Aufgabe" }).click();
   const neu = page.getByRole("dialog", { name: "Neue Aufgabe" });
   await neu.getByLabel("Aufgabe", { exact: true }).fill("ZZZ Drucker bestellen");
   await neu.getByLabel("Fällig am").fill("02.01.2020");
   await neu.getByRole("button", { name: "Aufgabe anlegen" }).click();
-  const haken = karte.getByRole("checkbox", { name: "ZZZ Drucker bestellen erledigt" });
-  await expect(haken).toBeVisible();
+  await expect(neu).toBeHidden();
+  // Die Karte steht nur da, solange etwas offen ist
+  await gehe(page, "/");
+  const haken = page.getByRole("region", { name: "Aufgaben", exact: true }).getByRole("checkbox", { name: "ZZZ Drucker bestellen erledigt" });
   await haken.click();
   await expect(haken).toBeHidden();
-  await karte.getByRole("button", { name: "Erledigt", exact: true }).click();
-  await expect(karte.getByRole("checkbox", { name: "ZZZ Drucker bestellen erledigt" })).toBeChecked();
+  await gehe(page, "/aufgaben?stand=erledigt");
+  await expect(page.getByRole("checkbox", { name: "ZZZ Drucker bestellen erledigt" })).toBeChecked();
 });
 
 test("Mehrere Dateien am Kontakt ablegen und aus einer anderen App teilen", async ({ page }) => {

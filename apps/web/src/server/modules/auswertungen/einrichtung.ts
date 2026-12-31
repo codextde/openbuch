@@ -1,7 +1,7 @@
 import { frequencyAt, inCents, privatZulaessig, monthOfDate } from "@haben/core";
 import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
-import { ausblendungLesen, ausblendungNachAntworten, BEREICH_IDS } from "../../../lib/bereiche.ts";
+import { AUSBLENDBAR, ausblendungLesen, ausblendungNachAntworten, BEREICH_IDS } from "../../../lib/bereiche.ts";
 import { type Antworten, offeneFragen, SELBSTAENDIG, type Selbstaendig, type Stand, type Steuerangaben, steuerangabenNach } from "../../../lib/einrichtung.ts";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
@@ -10,6 +10,7 @@ import { bucheBargruendung, hatBuchungen } from "../buchhaltung/index.ts";
 import { hasEmployees } from "../lohn/index.ts";
 import { type Company, loadCompany, loadEinrichtung, setEinrichtung } from "../stammdaten/index.ts";
 import { loadFrequencies, saveFrequencyIn } from "../umsatzsteuer/index.ts";
+import { type FirmaErsteAngaben, firmaErgaenzen, firmaErsteAngaben, firmaErsteAngabenSchema } from "./openbuch/ersteinrichtung.ts";
 import { regelbesteuerungAbProblem } from "./regelbesteuerung-ab.ts";
 import { lockedChange, settingsLocks, type SettingsLocks, wirtschaftsjahrBeginnNach } from "./settings-guard.ts";
 
@@ -34,7 +35,9 @@ export const einrichtungSchema = z.object({
   kontenrahmen: z.enum(["SKR03", "SKR04"]).nullable(),
   bereiche: z.partialRecord(z.enum(BEREICH_IDS), z.boolean()),
   gruendung: z.object({ stammkapital: cents, eingefordert: cents, tag: datum }).optional(),
-}) satisfies z.ZodType<Antworten>;
+  ausgeblendet: z.array(z.enum(AUSBLENDBAR)).max(AUSBLENDBAR.length).optional(),
+  firma: firmaErsteAngabenSchema.optional(),
+}) satisfies z.ZodType<Antworten & { firma?: FirmaErsteAngaben | undefined }>;
 
 const monat = (today: string) => monthOfDate(today);
 
@@ -62,13 +65,25 @@ async function standIn(today: string, q: Db | Tx): Promise<Stand> {
  * Stand zum Vorausfüllen und warum sich etwas gerade nicht ändern lässt. `gruendung` mit dem Gründungsdatum der
  * Firmendaten, solange es keine Buchung gibt; danach null, dann fragt Haben nicht nach dem Stammkapital (#4172)
  */
-export async function einrichtungStand(today: string): Promise<{ stand: Stand; locks: SettingsLocks; gruendung: { foundedOn: string | null } | null }> {
-  const { foundedOn } = await loadCompany();
-  return { stand: await standIn(today, db), locks: await settingsLocks(today), gruendung: (await hatBuchungen()) ? null : { foundedOn } };
+export async function einrichtungStand(
+  today: string,
+): Promise<{ stand: Stand; locks: SettingsLocks; gruendung: { foundedOn: string | null } | null; firma: FirmaErsteAngaben }> {
+  const company = await loadCompany();
+  const { foundedOn } = company;
+  return {
+    stand: await standIn(today, db),
+    locks: await settingsLocks(today),
+    gruendung: (await hatBuchungen()) ? null : { foundedOn },
+    firma: firmaErsteAngaben(company),
+  };
 }
 
 /** `orphanedDrafts`: ungesendete Voranmeldungen, die nach einem Wechsel des Zeitraums nicht mehr passen (zeitraum.ts) */
-export async function einrichtungSpeichern(actor: string, antworten: Antworten, today: string): Promise<{ orphanedDrafts: string[] }> {
+export async function einrichtungSpeichern(
+  actor: string,
+  { firma: ersteAngaben, ...antworten }: Antworten & { firma?: FirmaErsteAngaben | undefined },
+  today: string,
+): Promise<{ orphanedDrafts: string[] }> {
   return withActor(actor, async (tx) => {
     await loadCompany(tx);
     // Firmenzeile sperren wie beim Speichern der Firmendaten: Eine gleichzeitige Änderung wartet
@@ -100,10 +115,11 @@ export async function einrichtungSpeichern(actor: string, antworten: Antworten, 
         .where(eq(schema.company.id, 1));
     }
     await setEinrichtung(tx, {
-      ausgeblendeteBereiche: ausblendungNachAntworten(stand.ausgeblendet, antworten.bereiche),
+      ausgeblendeteBereiche: ausblendungNachAntworten(antworten.ausgeblendet ?? stand.ausgeblendet, antworten.bereiche),
       fragenAt: new Date(),
       offen: offeneFragen(antworten),
     });
+    if (ersteAngaben) await firmaErgaenzen(tx, ersteAngaben, today);
     if (antworten.gruendung) await bucheBargruendung(tx, antworten.gruendung, today);
     // Ab Januar wie auf der Seite der Voranmeldung; passt eine gesendete nicht mehr, lehnt saveFrequencyIn ab
     if (voranmeldung === stand.voranmeldung) return { orphanedDrafts: [] };

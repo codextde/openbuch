@@ -115,6 +115,8 @@ function fixture() {
   };
 }
 
+/** Mit Zertifikat ist direktes Senden gewollt: Dann fehlt nur noch ERiC, und die Übersicht sagt es */
+const ZERTIFIKAT = { filename: "max.pfx", validUntil: "2099-06-30" };
 const hinweis = renderToStaticMarkup(createElement(EricHinweis));
 const render = () => renderToStaticMarkup(createElement(Route.options.component as ComponentType));
 /** Was in „Zu erledigen“ ohne Klick zu sehen ist, und was hinter „n weitere“ steht (TrimmedList) */
@@ -141,6 +143,7 @@ describe("Übersicht: relevante Voranmeldungshinweise (#691)", () => {
     state.data.schuldetSelbst = true;
     state.data.computedKz83 = 19_000;
     state.data.dueDate = "2099-01-10";
+    state.data.certificate = ZERTIFIKAT;
     const html = render();
     expect(html).toContain("Voranmeldung Oktober 2026 senden");
     expect(html).toContain("Voranmeldung fällig 10.01.2099");
@@ -152,6 +155,7 @@ describe("Übersicht: relevante Voranmeldungshinweise (#691)", () => {
     state.data.fristenUeberfaellig = [
       { id: "ustva-2026-Q2", titel: "Umsatzsteuer-Voranmeldung 2. Quartal 2026", datum: "2026-07-10", link: "/umsatzsteuer/2026-Q2", grund: "nötig" },
     ];
+    state.data.certificate = ZERTIFIKAT;
     const html = render();
     expect(html).toContain(hinweis);
     expect(html).not.toContain("Voranmeldung Oktober 2026 senden");
@@ -162,6 +166,7 @@ describe("Übersicht: relevante Voranmeldungshinweise (#691)", () => {
     (state.data.invoices as { revenuePreviousMonth: number }).revenuePreviousMonth = 100000;
     // Frist in der Zukunft, sonst stünde „überfällig“ da
     state.data.dueDate = "2099-01-10";
+    state.data.certificate = ZERTIFIKAT;
     const html = render();
     expect(html).toContain("Voranmeldung Oktober 2026 senden");
     expect(html).toContain("Voranmeldung fällig 10.01.2099");
@@ -289,26 +294,36 @@ describe("Übersicht: ELSTER-Hinweise bei Abgabe durch die Steuerberatung", () =
     state.data = fixture();
     state.data.kleinunternehmer = false;
     state.data.dueDate = "2099-01-10";
+    (state.data.invoices as { openCount: number }).openCount = 1;
     state.ausgeblendet = [];
   });
   afterEach(() => {
     state.ausgeblendet = [];
   });
 
-  it("zeigt ohne die Auswahl ERiC-Hinweis, Aufgabe und Zeile zum Zertifikat wie bisher", () => {
+  it("zeigt ohne die Auswahl die Zeile zum Zertifikat und mit eingerichtetem ERiC die Aufgabe dazu", () => {
     const html = render();
-    expect(html).toContain(hinweis);
-    expect(html).toContain("ELSTER-Zertifikat hinterlegen");
     expect(html).toContain("ELSTER-Zertifikat: nicht hinterlegt");
+    expect(html).not.toContain("ELSTER-Zertifikat hinterlegen");
+    state.data.mode = "echt";
+    expect(render()).toContain("ELSTER-Zertifikat hinterlegen");
+  });
+
+  it("ohne ERiC und ohne Zertifikat steht der Weg über Mein ELSTER auf der Seite der Voranmeldung, nicht hier", () => {
+    expect(render()).not.toContain(hinweis);
+    state.data.certificate = ZERTIFIKAT;
+    expect(render()).toContain(hinweis);
   });
 
   it("blendet mit der Auswahl den ERiC-Hinweis aus", () => {
     state.ausgeblendet = ["elsterhinweise"];
+    state.data.certificate = ZERTIFIKAT;
     expect(render()).not.toContain(hinweis);
   });
 
   it("blendet mit der Auswahl die Aufgabe „ELSTER-Zertifikat hinterlegen“ aus", () => {
     state.ausgeblendet = ["elsterhinweise"];
+    state.data.mode = "echt";
     expect(render()).not.toContain("ELSTER-Zertifikat hinterlegen");
   });
 
@@ -412,6 +427,8 @@ describe("Übersicht: Hinweise in Klartext", () => {
 describe("Übersicht: Aufbau", () => {
   beforeEach(() => {
     state.data = fixture();
+    // Mit ERiC, damit die Aufgabe zum Zertifikat dabei ist
+    state.data.mode = "echt";
     state.einrichtung = null;
   });
 

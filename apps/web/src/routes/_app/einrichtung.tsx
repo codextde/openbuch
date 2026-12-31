@@ -5,15 +5,16 @@ import { createFileRoute, Link, redirect, useRouter, type LinkProps } from "@tan
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, useRef, useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
-import { BereichFragen, StartFrage, UnternehmenFragen } from "../../components/EinrichtungFragen.tsx";
+import { StartFrage, UnternehmenFragen } from "../../components/EinrichtungFragen.tsx";
 import { GruendungFrage } from "../../components/GruendungFrage.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
-import { BEREICH_SCHRITTE, nurGefragteAntworten } from "../../lib/bereiche.ts";
-import { type Antworten, antwortenAus, erneutDurchgehen, mitBereich, rueckfrageAenderungen, steuerangabenNach } from "../../lib/einrichtung.ts";
+import { type Antworten, antwortenAus, erneutDurchgehen, rueckfrageAenderungen, steuerangabenNach } from "../../lib/einrichtung.ts";
 import { type GruendungEingabe, gruendungAus, gruendungBuchung } from "../../lib/gruendung.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { useHeute } from "../../lib/heute.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
+import { FirmaSchritt, useFirma } from "../../openbuch/einrichtung/FirmaSchritt.tsx";
+import { MenueSchritt, useMenue } from "../../openbuch/einrichtung/MenueSchritt.tsx";
 import { getEinrichtung, saveEinrichtung } from "../../server/functions/einrichtung.ts";
 
 export const Route = createFileRoute("/_app/einrichtung")({
@@ -26,30 +27,39 @@ export const Route = createFileRoute("/_app/einrichtung")({
   component: EinrichtungPage,
 });
 
-const SCHRITTE = ["Dein Unternehmen", ...BEREICH_SCHRITTE.map((schritt) => schritt.titel)];
+const TITEL = { firma: "Deine Firma", unternehmen: "Dein Unternehmen", menue: "Dein Menü" };
+const HINWEIS = {
+  firma: "Das braucht jede Rechnung. Was gerade fehlt, lässt du leer und ergänzt es später unter Einstellungen › Firma.",
+  unternehmen: "Jede Frage lässt sich überspringen; bei „Weiß ich nicht“ bleibt die bisherige Angabe, die Übersicht fragt später nach.",
+  menue: "Ohne Haken fehlt der Menüpunkt, sonst nichts. Unter Einstellungen › Bereiche schaltest du jeden wieder ein.",
+};
 
 /** Stammkapital (#4172) für eine neue GmbH oder UG ohne Buchung (`neu`); sonst ist `frage` null, und nichts ist zu prüfen */
-function useGruendung(neu: { foundedOn: string | null } | null, rechtsform: Rechtsform) {
+function useGruendung(neu: { foundedOn: string | null } | null, rechtsform: Rechtsform, weitereFehler: ReturnType<typeof useFirma>["fehler"]) {
   const [eingabe, setzen] = useState<GruendungEingabe>({ stammkapital: "", eingefordert: "", tag: neu?.foundedOn ?? "" });
   const heute = useHeute();
   const gesellschaft = neu && (rechtsform === "gmbh" || rechtsform === "ug") ? rechtsform : null;
   const { gruendung, fehler } = gruendungAus(gesellschaft ? eingabe : { ...eingabe, stammkapital: "" }, gesellschaft ?? "gmbh", heute);
-  const { form, error, check } = useSubmitCheck(fehler);
-  return { frage: gesellschaft && { eingabe, setzen, rechtsform: gesellschaft, heute, error }, gruendung, form, check };
+  const { form, error, check } = useSubmitCheck({ ...fehler, ...weitereFehler });
+  return { frage: gesellschaft && { eingabe, setzen, rechtsform: gesellschaft, heute, error }, gruendung, form, check, error };
 }
 
 function EinrichtungPage() {
-  const { stand, locks, gruendung: neu } = Route.useLoaderData();
+  const { stand, locks, gruendung: neu, firma: gespeicherteFirma } = Route.useLoaderData();
+  const { user } = Route.useRouteContext();
   // Schon einmal eingerichtet oder Firmendaten gespeichert: aus den Einstellungen gekommen, zurück dorthin
   // Nur beim Öffnen bestimmt: Nach dem Speichern gilt sonst auch die erste Einrichtung als erneut
   const [erneut] = useState(() => erneutDurchgehen(stand));
   const ziel = erneut ? ({ to: "/einstellungen", search: { bereich: "bereiche" } } as const) : ({ to: "/" } as const);
+  const schritte = erneut ? (["unternehmen", "menue"] as const) : (["firma", "unternehmen", "menue"] as const);
+  const firma = useFirma(erneut ? null : gespeicherteFirma, user.email);
   const router = useRouter();
   const save = useServerFn(saveEinrichtung);
   const { busy, notice, setNotice, run } = useAction();
   // Nach dem Buchen des Stammkapitals oder mit Entwürfen, die nicht mehr zum Voranmeldungszeitraum passen: Hinweis lesen, dann „Weiter“
   const [gespeichert, setGespeichert] = useState<{ entwuerfe: boolean } | null>(null);
   const [schritt, setSchritt] = useState(0);
+  const teil = schritte[schritt]!;
   const [antworten, setAntworten] = useState<Antworten>(() => antwortenAus(stand));
   // Steuerberatung und Umzug stehen nirgends gespeichert; sie öffnen nur weitere Angaben und Hinweise. Mit SKR04 oder
   // „Meldungen gibt die Steuerberatung ab“ (#3248) gibt es eine Steuerberatung; die Auswahl gilt auch beim ersten Mal,
@@ -72,12 +82,20 @@ function EinrichtungPage() {
   const nachher = steuerangabenNach(stand, antworten);
   const geaendert = rueckfrageAenderungen(stand, antworten);
   // Wer umzieht, übernimmt das Stammkapital mit der Eröffnung
-  const { frage, gruendung, form, check } = useGruendung(wechsel === false ? neu : null, nachher.rechtsform);
-  const letzter = schritt === SCHRITTE.length - 1;
+  const { frage, gruendung, form, check, error } = useGruendung(wechsel === false ? neu : null, nachher.rechtsform, firma.fehler);
+  const letzter = schritt === schritte.length - 1;
+  const menue = useMenue({ erneut, stand, antworten, rechtsform: nachher.rechtsform, wechsel });
 
   function speichern() {
     void run(async () => {
-      const { orphanedDrafts } = await save({ data: { ...antworten, bereiche: nurGefragteAntworten(antworten.bereiche, nachher.rechtsform), gruendung } });
+      const { orphanedDrafts } = await save({
+        data: {
+          ...antworten,
+          ...menue.antwort,
+          firma: firma.angaben(),
+          gruendung,
+        },
+      });
       await router.invalidate();
       const entwuerfe = orphanedDrafts.length > 0;
       if (!entwuerfe && !gruendung) return router.navigate(ziel);
@@ -110,24 +128,15 @@ function EinrichtungPage() {
       <form ref={form} className="card form-card einrichtung" onSubmit={onSubmit} aria-labelledby="einrichtung-schritt" noValidate>
         <div className="form-card-head">
           <div className="small muted">
-            Schritt {schritt + 1} von {SCHRITTE.length}
+            Schritt {schritt + 1} von {schritte.length}
           </div>
           <h2 id="einrichtung-schritt" ref={titel} tabIndex={-1}>
-            {SCHRITTE[schritt]}
+            {TITEL[teil]}
           </h2>
-          {schritt === 0 && (
-            <p className="small muted">
-              Jede Frage lässt sich überspringen; bei „Weiß ich nicht“ bleibt die bisherige Angabe, die Übersicht fragt später nach.
-            </p>
-          )}
-          {schritt > 0 && (
-            <p className="small muted">
-              Was du mit „Nein“ beantwortest, verschwindet nur aus dem Menü; bei „Weiß ich noch nicht“ bleibt es, wie es ist. Daten und Links bleiben, und unter
-              Einstellungen › Bereiche schaltest du jeden Menüpunkt einzeln wieder ein.
-            </p>
-          )}
+          <p className="small muted">{HINWEIS[teil]}</p>
         </div>
-        {schritt === 0 && (
+        {teil === "firma" && <FirmaSchritt firma={firma} error={error} />}
+        {teil === "unternehmen" && (
           <section className="form-section einrichtung-fragen" aria-labelledby="einrichtung-schritt">
             <UnternehmenFragen
               antworten={antworten}
@@ -141,14 +150,7 @@ function EinrichtungPage() {
             {frage && <GruendungFrage {...frage} />}
           </section>
         )}
-        {schritt > 0 && (
-          <BereichFragen
-            gruppen={BEREICH_SCHRITTE[schritt - 1]!.gruppen}
-            bereiche={antworten.bereiche}
-            setzen={(id, wert) => setzen("bereiche", mitBereich(antworten.bereiche, id, wert))}
-            rechtsform={nachher.rechtsform}
-          />
-        )}
+        {teil === "menue" && <MenueSchritt rechtsform={nachher.rechtsform} {...menue} />}
         <NoticeBanner notice={notice} />
         {gespeichert ? (
           <GespeichertFuss entwuerfe={gespeichert.entwuerfe} ziel={ziel} />

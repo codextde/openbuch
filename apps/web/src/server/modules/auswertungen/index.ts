@@ -73,6 +73,7 @@ export { kontenrahmenVorschau, wechsleKontenrahmen } from "./kontenrahmen-wechse
 export { saveCompany, settingsLocks, type SettingsLocks } from "./settings-guard.ts";
 export { firmendatenUebernehmen } from "./uebernahme.ts";
 export { einrichtungSchema, einrichtungSpeichern, einrichtungStand } from "./einrichtung.ts";
+export type { FirmaErsteAngaben } from "./openbuch/ersteinrichtung.ts";
 export {
   effectivePayDate,
   effectivePayment,

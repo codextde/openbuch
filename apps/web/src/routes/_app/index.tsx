@@ -51,6 +51,7 @@ import { Zahlungshinweise } from "../../components/Zahlungshinweise.tsx";
 import { einrichtungsAufgaben } from "../../lib/einrichtung.ts";
 import { offeneAfaText } from "../../lib/offene-afa.ts";
 import { AufgabenKarte } from "../../openbuch/aufgaben/AufgabenKarte.tsx";
+import { ErsteSchritte } from "../../openbuch/einrichtung/ErsteSchritte.tsx";
 import { holeAufgabenKarte } from "../../server/functions/kontaktpflege.ts";
 import { Sicherheitsmeldungen } from "../../openbuch/zahlungen/Sicherheitsmeldungen.tsx";
 import { ermutigung, gruss } from "../../lib/begruessung.ts";
@@ -191,7 +192,8 @@ function einstellungsAufgaben(data: UebersichtDaten, backup: Awaited<ReturnType<
     todos.push({ title: "Firmendaten vervollständigen", detail, action: "Ergänzen", tone: "warn", to: "/einstellungen", bereich: "firma" });
   }
   if (!data.certificate) {
-    if (meldet && elsterHinweise)
+    // Ohne ERiC geht der Weg über Mein ELSTER, dafür braucht OpenBuch kein Zertifikat; die Seite der Meldung erklärt beides
+    if (meldet && elsterHinweise && data.mode !== "simuliert")
       todos.push({
         title: "ELSTER-Zertifikat hinterlegen",
         detail: "Die .pfx-Datei aus Mein ELSTER wird zum Senden gebraucht",
@@ -318,24 +320,31 @@ function OverviewPage() {
       to: "/rechnungen",
     });
   }
-  todos.push(...belegeAufgaben(data.belegeOffen), ...einstellungsAufgaben(data, data.backup, elsterHinweise));
+  const leer = ohneKennzahlen(data, stand.vorStart);
+  todos.push(...belegeAufgaben(data.belegeOffen));
+  // Vor den Fragen zur Einrichtung zählt nur sie; sie fragt auch nach den Firmendaten
+  if (!einrichtung?.fehlt) todos.push(...einstellungsAufgaben(data, data.backup, elsterHinweise));
 
   const geordnet = ordneAufgaben(todos);
   const satz = ermutigung(jetzt, geordnet.length === 0);
   // Steht die Voranmeldung nicht unter den sichtbaren Aufgaben (gesendet, keine Pflicht oder hinter „n weitere“), bleibt der Weg hier
   const voranmeldungOffen = geordnet.slice(0, shownAtFirst(geordnet.length)).some((todo) => todo.to === "/umsatzsteuer/$zeitraum");
-  const leer = ohneKennzahlen(data, stand.vorStart);
   const kontenSichtbar = data.karten.some(({ id, sichtbar }) => id === "konten" && sichtbar);
   const inhalt: KartenInhalt = {
     geschaeftsentwicklung: leer ? null : <Geschaeftsentwicklung gespeichert={data.karten.find(({ id }) => id === "geschaeftsentwicklung")?.ansicht ?? "bwa"} />,
     kennzahlen: leer ? null : <UebersichtKennzahlen data={data} stand={stand} mitKonto={!kontenSichtbar} />,
-    aufgaben: <AufgabenKarte stand={data.aufgaben} />,
+    aufgaben: data.aufgaben.aufgaben.length === 0 ? null : <AufgabenKarte stand={data.aufgaben} />,
     konten: ohneKonten(data.invoices) ? null : (
       <KontenKarte bank={data.invoices.bank} kasse={data.invoices.kasse} abrufbar={data.invoices.abrufbar} frei={data.frei} />
     ),
     arbeit: nichtsOffen(data.invoices.arbeit, angebote) ? null : <OffeneArbeitKarte arbeit={data.invoices.arbeit} angebote={angebote} mahnwesen={mahnwesen} />,
-    voranmeldungen: vatRequired || data.recent.length > 0 ? <LetzteVoranmeldungen data={data} elsterHinweise={elsterHinweise} laufend={data.laufend} /> : null,
-    rechnungen: <LetzteRechnungen recent={data.invoices.recent} schreiben={schreiben} />,
+    voranmeldungen:
+      (vatRequired && !leer) || data.recent.length > 0 ? <LetzteVoranmeldungen data={data} elsterHinweise={elsterHinweise} laufend={data.laufend} /> : null,
+    rechnungen: leer ? (
+      <ErsteSchritte mitKonto={data.invoices.bank.length > 0} schreiben={schreiben} mitBeleg={data.belegeOffen > 0} />
+    ) : (
+      <LetzteRechnungen recent={data.invoices.recent} schreiben={schreiben} />
+    ),
   };
 
   return (
@@ -375,7 +384,9 @@ function OverviewPage() {
 
       <Sicherheitsmeldungen {...data.sicherheit} />
 
-      {data.mode === "simuliert" && (vatRequired || (data.kleinunternehmer && sendetVoranmeldung(data))) && elsterHinweise && <EricHinweis />}
+      {data.mode === "simuliert" && data.certificate && (vatRequired || (data.kleinunternehmer && sendetVoranmeldung(data))) && elsterHinweise && (
+        <EricHinweis />
+      )}
 
       {data.kleinunternehmerStand && <KleinunternehmerHinweise stand={data.kleinunternehmerStand} />}
 

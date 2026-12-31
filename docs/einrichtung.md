@@ -14,8 +14,8 @@ Wie du Haben auf dem Server installierst, steht im [Schnellstart](schnellstart.m
 In dieser Reihenfolge kommst du am schnellsten zu einer vollständigen Buchhaltung:
 
 1. **Konto anlegen** und einen Passkey hinzufügen ([Konto anlegen](einrichtung-konto.md#konto-anlegen)).
-2. **Fragen beantworten:** Rechtsform, Kleinunternehmer, Versteuerung, Voranmeldungszeitraum, Kontenrahmen und welche Bereiche du brauchst ([Fragen zur Einrichtung](einrichtung-fragen.md#fragen-zur-einrichtung)).
-3. **Firmendaten vervollständigen:** Name, Anschrift, Steuernummer, Bank ([Firmendaten](einrichtung-firmendaten.md#firmendaten)).
+2. **Fragen beantworten:** Name, Anschrift, Steuernummer und IBAN, dann Rechtsform und Umsatzsteuer, dann was im Menü steht ([Fragen zur Einrichtung](einrichtung-fragen.md#fragen-zur-einrichtung)).
+3. **Firmendaten prüfen:** Art des Betriebs, Telefon, Logo und was du bei den Fragen leer gelassen hast ([Firmendaten](einrichtung-firmendaten.md#firmendaten)).
 4. **Umziehen,** wenn du aus Lexoffice kommst ([Umzug aus Lexoffice](lexoffice.md)). Der Abgleich zeigt dir die letzte Rechnungsnummer.
 5. **Nächste Rechnungsnummer setzen** ([Rechnungsnummern](einrichtung-nummern.md#rechnungsnummern)).
 6. **Hersteller-ID und ELSTER-Zertifikat gleich jetzt beantragen:** Beides dauert Tage bis Wochen ([Was du brauchst](einrichtung-elster.md#was-du-brauchst)).

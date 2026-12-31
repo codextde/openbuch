@@ -127,7 +127,8 @@ async function hinweise(tx: Tx, eintrag: Eintrag): Promise<Hinweis[]> {
         ),
       ];
     case "company":
-      return aktion === "UPDATE" && anders(eintrag, "iban")
+      // Die erste IBAN ist keine Änderung: Vorher stand auf keiner Rechnung eine
+      return aktion === "UPDATE" && anders(eintrag, "iban") && text(alt?.iban)
         ? [bankverbindung(`Neue Rechnungen nennen jetzt ${ibanEnde(neu?.iban)}, bisher ${ibanEnde(alt?.iban)}.`)]
         : [];
     case "token_events":

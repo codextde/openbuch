@@ -46,7 +46,7 @@ Der Bereich zeigt nur, was mit deiner Einrichtung geht:
 
 ## Simulierter Modus
 
-Ohne eingerichtetes ERiC zeigen alle Seiten, die an ELSTER senden, den Hinweis „Senden ist noch nicht eingerichtet: Prüfen und Senden laufen nur simuliert, nichts geht an das Finanzamt.“ (bei der Zusammenfassenden Meldung: an das Bundeszentralamt für Steuern).
+Ohne eingerichtetes ERiC zeigen alle Seiten, die an ELSTER senden, den Hinweis „Senden ist noch nicht eingerichtet: Prüfen und Senden laufen nur simuliert, nichts geht an das Finanzamt.“ (bei der Zusammenfassenden Meldung: an das Bundeszentralamt für Steuern). Auf der Übersicht steht er nur, wenn schon ein Zertifikat hinterlegt ist.
 
 Der Hinweis trägt den Link **ERiC einrichten**; bei Umsatzsteuererklärung und Anlage EÜR steht er im Dialog **Über ERiC senden**.
 
