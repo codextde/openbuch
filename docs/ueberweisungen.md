@@ -21,12 +21,26 @@ Wie Belege in die Liste kommen, welche IBAN gilt und wie Skonto abgezogen wird, 
 
 ## Vorbereiten
 
-**Überweisung vorbereiten** bietet zwei Wege:
+**Überweisung vorbereiten** bietet drei Wege:
 
+- **Aus Foto oder Datei:** eine Rechnung, die noch nicht gebucht ist, siehe [Vor dem Buchen überweisen](#vor-dem-buchen-überweisen).
 - **An einen Empfänger:** Kontakt suchen oder einen Namen eintippen. Der Kontakt bringt seine bevorzugte IBAN mit; eine neue speicherst du mit **IBAN im Kontakt speichern** gleich dort. Der Verwendungszweck hat höchstens 140 Zeichen, die Notiz steht nur in OpenBuch. Für eine Nachzahlung an jemanden im Betrieb setzt du den Haken [**Gehört zum Lohn**](#wer-darf-was).
 - **Zwischen eigenen Konten:** Konten, Betrag und Termin wählen. Stehen beide Seiten in den Kontoauszügen, schlägt der Bankabgleich sie über die Referenz als [Geldtransit](bank-vorschlaege-ohne-rechnung.md) vor, auch wenn erst eine Seite da ist.
 
 Bis sie in einer Datei stehen, änderst oder löschst du sie über das Menü an der Zeile. Danach sind sie unveränderlich.
+
+### Direkt vom Beleg
+
+Am gebuchten, offenen Beleg steht der Betrag mit **Jetzt überweisen**, nach **Buchen und weiter** auch über dem nächsten Beleg. Der Knopf öffnet die Liste nur mit dieser Überweisung, schon ausgewählt.
+
+### Vor dem Buchen überweisen
+
+Eine eilige Rechnung überweist du, bevor sie gebucht ist: am Beleg mit **Jetzt überweisen** oder unter **Überweisungen › Überweisung vorbereiten › Aus Foto oder Datei**. OpenBuch legt die Rechnung ab, liest sie aus und füllt Empfänger, IBAN, Betrag, Verwendungszweck, Fälligkeit und Skonto aus. Prüfe die Angaben, vor allem eine vom Beleg gelesene IBAN.
+
+- Kennt der Kontakt eine andere IBAN, geht nichts hinaus, bis du am Beleg [entschieden hast, welche gilt](belege-iban.md).
+- Ändert sich danach der Betrag am Beleg, fragt die Liste nach, bevor sie überweist. Ist das Geld schon unterwegs, steht am Beleg der Rest oder was zu viel überwiesen ist.
+- Buchst du den Beleg, gilt die Überweisung als unterwegs. Die Abbuchung mit ihrer Referenz ordnet OpenBuch von selbst zu, wenn der Betrag genau stimmt und der Monat noch nicht gemeldet ist; sonst bestätigst du den Vorschlag im Bankabgleich.
+- Einen überwiesenen Beleg kannst du nicht mehr löschen, eine nur vorbereitete Überweisung geht mit dem Beleg.
 
 ### Teilbeträge
 

@@ -15,13 +15,14 @@ import {
   type SepaTransaction,
   type SkontoTerm,
 } from "@haben/core";
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { documentNotCancelled } from "../../db/document-cancelled.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
 import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 import { sepaAbgaben } from "../../db/openbuch/lohn-zahlungen.ts";
 import { ueberweisungPosten } from "../../db/openbuch/zahlungen.ts";
+import { VORAB_BEZAHLT, vorabBetrag, vorabEmpfaenger } from "./openbuch/vorab.ts";
 import { lockContacts, loadCompany } from "../stammdaten/index.ts";
 import { BankError } from "./bank-error.ts";
 import { type Belegauswahl, type GeplanteBelegzahlung, IBAN_UNGEPRUEFT } from "./openbuch/belegzahlung.ts";
@@ -39,6 +40,8 @@ export { auftraggeber, newId, schreibeUeberweisungsdatei };
 /** Ein offener Beleg, der sich überweisen lässt, oder warum nicht */
 export interface TransferCandidate {
   documentId: string;
+  /** Falsch bei einem Beleg, der bezahlt werden soll, bevor er gebucht ist (nur mit `vorab`) */
+  gebucht: boolean;
   supplierName: string;
   invoiceNumber: string;
   documentDate: string | null;
@@ -117,16 +120,20 @@ function payeeAccount(
   };
 }
 
-/** Offene Belege, die per Bank bezahlt werden, mit Konto des Lieferanten; älteste Fälligkeit zuerst. Mit ids nur diese Belege (GiroCode am Beleg, #1967) */
-export async function transferCandidates(ids?: string[]): Promise<TransferCandidate[]> {
+/**
+ * Offene Belege, die per Bank bezahlt werden, mit Konto des Lieferanten; älteste Fälligkeit zuerst. Mit ids nur diese Belege
+ * (GiroCode am Beleg, #1967). `vorab`: auch noch nicht gebuchte, zu denen jemand eine Überweisung vorbereitet hat.
+ */
+export async function transferCandidates(ids?: string[], { vorab = false }: { vorab?: boolean } = {}): Promise<TransferCandidate[]> {
   const documents = await db
     .select({
       id: schema.documents.id,
-      supplierName: schema.documents.supplierName,
+      status: schema.documents.status,
+      supplierName: vorabEmpfaenger,
       invoiceNumber: schema.documents.invoiceNumber,
       documentDate: schema.documents.documentDate,
       dueDate: schema.documents.dueDate,
-      gross: schema.documents.gross,
+      gross: vorabBetrag,
       currency: schema.documents.currency,
       reverseCharge: schema.documents.reverseCharge,
       privateShare: schema.documents.privateShare,
@@ -135,7 +142,7 @@ export async function transferCandidates(ids?: string[]): Promise<TransferCandid
     .from(schema.documents)
     .where(
       and(
-        eq(schema.documents.status, "gebucht"),
+        vorab ? or(eq(schema.documents.status, "gebucht"), VORAB_BEZAHLT) : eq(schema.documents.status, "gebucht"),
         eq(schema.documents.payment, "bank"),
         documentNotCancelled(),
         ids ? inArray(schema.documents.id, ids) : undefined,
@@ -179,6 +186,7 @@ export async function transferCandidates(ids?: string[]): Promise<TransferCandid
         }).moeglich;
       return {
         documentId: doc.id,
+        gebucht: doc.status === "gebucht",
         supplierName: doc.supplierName,
         invoiceNumber: doc.invoiceNumber,
         documentDate: doc.documentDate,
@@ -241,7 +249,7 @@ export const sepaTransferSchema = z.object({
 export type SepaTransferInput = z.infer<typeof sepaTransferSchema>;
 
 /** Verwendungszweck: Rechnungsnummer des Lieferanten, sonst das Datum; mit Skonto der Abzug, damit der Lieferant ihn sieht */
-function remittanceFor(c: TransferCandidate, skonto: { percent: number; amount: Cents } | null): string {
+export function remittanceFor(c: Pick<TransferCandidate, "documentDate" | "invoiceNumber">, skonto: { percent: number; amount: Cents } | null): string {
   const [year, month, day] = (c.documentDate ?? "").split("-");
   const reference = c.invoiceNumber.trim() || (c.documentDate ? `Rechnung vom ${day}.${month}.${year}` : "Rechnung");
   if (!skonto) return reference;
@@ -278,7 +286,14 @@ export async function assertZieleGelten(tx: Tx, geplant: readonly GeplanteBelegz
 
 /** Die Überweisungen zu den gewählten Belegen oder warum es nicht geht */
 export async function belegzahlungenPlanen(items: readonly Belegauswahl[], executionDate: string): Promise<GeplanteBelegzahlung[]> {
-  const candidates = new Map((await transferCandidates(items.map((i) => i.documentId))).map((c) => [c.documentId, c]));
+  const candidates = new Map(
+    (
+      await transferCandidates(
+        items.map((i) => i.documentId),
+        { vorab: true },
+      )
+    ).map((c) => [c.documentId, c]),
+  );
   const problems: string[] = [];
   const planned = items.flatMap((item) => {
     const c = candidates.get(item.documentId);

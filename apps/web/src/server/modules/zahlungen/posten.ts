@@ -324,6 +324,8 @@ export async function belegZahlstand(documentId: string, gesamt: Cents, offen: C
     unterwegs: aufDemWeg - skonto,
     skonto,
     rest: offen - aufDemWeg,
+    /** Mehr überwiesen, als der Beleg noch offen lässt: Er wurde vor dem Buchen bezahlt und lautet auf weniger */
+    zuViel: unterwegs(posten) - aufDemWeg,
     nichtAusgefuehrt: posten.filter(ohneZahlung).length,
   };
 }

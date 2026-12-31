@@ -19,7 +19,7 @@ import { db, schema } from "../../db/index.ts";
 import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 import { sichtDerAnfrage } from "../../rechte/sicht.ts";
 import { today } from "../../today.ts";
-import { IBAN_UNGEPRUEFT, lohnZahlungen, transferCandidates, type TransferCandidate } from "../bank/index.ts";
+import { IBAN_UNGEPRUEFT, lohnZahlungen, transferCandidates, type TransferCandidate, ueberweisung, vorabBetrag } from "../bank/index.ts";
 import { getrennteKorrekturmonate } from "../lohn/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { erledigteSchluessel } from "./erledigt.ts";
@@ -48,6 +48,8 @@ export function terminFuer(faellig: string | null, heute: string): string | null
 
 export const SCHON_BEAUFTRAGT = "Dazu gibt es schon einen Auftrag an die Bank. Hat sie ihn nicht ausgeführt, vermerke das unter „An die Bank“ oder „Erzeugt“.";
 
+const geaendertText = (vorher: number, jetzt: number): string => `Beim Vorbereiten lautete der Beleg auf ${formatEuro(vorher)}, jetzt auf ${formatEuro(jetzt)}`;
+
 const aufstellungText = ({ gesamt, gezahlt, rest }: NonNullable<TransferCandidate["aufstellung"]>): string =>
   `Die E-Rechnung fordert von ${formatEuro(gesamt)} noch ${formatEuro(rest)}${gezahlt === null ? "" : `, ${formatEuro(gezahlt)} sind bereits gezahlt`}`;
 
@@ -62,7 +64,9 @@ function belegzeile(c: TransferCandidate, gesamt: number, posten: UeberweisungPo
   const beimAuftrag = aufDemWeg + betrag > offen && auftragLaeuft(posten);
   const [letzte] = posten;
   const schon = rest > 0 ? `Davon ${formatEuro(aufDemWeg)} schon unterwegs` : "Der offene Betrag ist schon unterwegs";
+  const geaendert = eigene?.belegBetrag && eigene.belegBetrag !== gesamt ? geaendertText(eigene.belegBetrag, gesamt) : null;
   const hinweise = [
+    ...(geaendert ? [{ text: geaendert, ernst: true }] : []),
     ...(c.aufstellung ? [{ text: aufstellungText(c.aufstellung), ernst: false }] : []),
     ...(c.warning ? [{ text: c.warning, ernst: false }] : []),
     ...(aufDemWeg > 0 ? [{ text: schon, ernst: rest === 0 }] : []),
@@ -83,7 +87,7 @@ function belegzeile(c: TransferCandidate, gesamt: number, posten: UeberweisungPo
     betrag,
     problem: c.problem ?? (beimAuftrag ? SCHON_BEAUFTRAGT : null),
     hinweise,
-    rueckfragen: aufDemWeg + betrag > offen ? [schon] : [],
+    rueckfragen: [...(geaendert ? [geaendert] : []), ...(aufDemWeg + betrag > offen ? [schon] : [])],
     lohn: false,
     seit: c.documentDate ?? addDays(heute, -90),
     vonKonto: null,
@@ -91,6 +95,8 @@ function belegzeile(c: TransferCandidate, gesamt: number, posten: UeberweisungPo
     contactId: null,
     beleg: {
       documentId: c.documentId,
+      gebucht: c.gebucht,
+      standardzweck: ueberweisung(c, null).remittance,
       gesamt,
       bezahlt: gesamt - offen,
       offen,
@@ -108,17 +114,20 @@ function belegzeile(c: TransferCandidate, gesamt: number, posten: UeberweisungPo
   };
 }
 
-type Belegwunsch = Pick<Vorbereitete, "documentId" | "betrag" | "zweck" | "notiz" | "faellig"> & { id: string | null };
+type Belegwunsch = Pick<Vorbereitete, "documentId" | "betrag" | "zweck" | "notiz" | "faellig" | "belegBetrag"> & { id: string | null };
 
 /** Ein Beleg im Auftrag steht mit dem Betrag da, auf den der Auftrag lautet */
 const ausAuftrag = ({ posten }: Auftragsinhalt): Belegwunsch[] =>
-  posten.filter((p) => p.art === "beleg").map(({ documentId, betrag, zweck }) => ({ id: null, documentId, betrag, zweck, notiz: "", faellig: null }));
+  posten
+    .filter((p) => p.art === "beleg")
+    .map(({ documentId, betrag, zweck }) => ({ id: null, documentId, betrag, zweck, notiz: "", faellig: null, belegBetrag: null }));
 
 async function belegzeilen(eigene: readonly Belegwunsch[], heute: string, ohne: string | undefined): Promise<Zahlungszeile[]> {
-  const candidates = await transferCandidates();
+  // Ein noch nicht gebuchter Beleg steht nur da, solange seine Überweisung vorbereitet ist
+  const candidates = (await transferCandidates(undefined, { vorab: true })).filter((c) => c.gebucht || eigene.some((e) => e.documentId === c.documentId));
   const ids = candidates.map((c) => c.documentId);
   const brutto = ids.length
-    ? await db.select({ id: schema.documents.id, gross: schema.documents.gross }).from(schema.documents).where(inArray(schema.documents.id, ids))
+    ? await db.select({ id: schema.documents.id, gross: vorabBetrag }).from(schema.documents).where(inArray(schema.documents.id, ids))
     : [];
   const gesamt = new Map(brutto.map((d) => [d.id, d.gross]));
   const posten = await ueberweisungenJeBeleg(

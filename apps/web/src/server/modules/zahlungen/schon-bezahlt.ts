@@ -164,7 +164,11 @@ async function gleicheBelege(zeilen: readonly Gesucht[], ohne: string | undefine
       select d.id, d.gross, d.document_date, d.payment, d.supplier_contact_id, d.invoice_number, ${nameZumVergleich(sql`d.supplier_name`)} as name,
              ${belegnummer} as nummer,
              exists (select 1 from document_cancellations c where c.document_id = d.id) as storniert
-        from documents d where d.status = 'gebucht' and d.gross > 0),
+        from (select x.id, case when x.status = 'gebucht' then x.gross else coalesce(nullif(x.gross, 0), x.stated_gross, 0) end as gross, x.document_date, x.payment,
+                     x.supplier_contact_id, x.invoice_number, x.supplier_name, x.status
+                from documents x
+               where x.status = 'gebucht' or exists (select 1 from openbuch_ueberweisungen u where u.document_id = x.id and u.art = 'beleg')) d
+       where d.gross > 0),
     paar as (
       select z.key, z.iban, n.id as neu, n.name as neuer_name, n.supplier_contact_id as neuer_kontakt, x.*
         from jsonb_to_recordset(${ziele}::text::jsonb) as z(key text, id uuid, iban text)

@@ -6,6 +6,7 @@ import { schema, type Tx } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
 import { DocumentError } from "./document-error.ts";
 import { dateienDesBelegs } from "./openbuch/weitere-dateien.ts";
+import { vorbereitungLoeschen } from "./openbuch/ueberwiesen.ts";
 import type { Document } from "./documents.ts";
 import { lockOpen } from "./beleg-speichern.ts";
 import { rechnungZurDatei } from "./rechnung-zur-datei.ts";
@@ -22,6 +23,7 @@ export async function deleteDocument(actor: string, id: string): Promise<void> {
     const doc = await lockOpen(tx, id);
     await pruefeLoeschbar(tx, doc);
     const weitere = await dateienDesBelegs(tx, id);
+    await vorbereitungLoeschen(tx, id);
     await tx.delete(schema.documents).where(eq(schema.documents.id, id));
     return { sha256: doc.sha256, shared: await fileInUse(tx, doc.sha256), weitere };
   });

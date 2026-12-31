@@ -10,6 +10,7 @@ import { istERechnung } from "../auslesung-merker.ts";
 import { belegDateiname } from "../belegdatei.ts";
 import { lockOpen } from "../beleg-speichern.ts";
 import { DocumentError } from "../document-error.ts";
+import { pruefeOhneUeberweisung } from "./ueberwiesen.ts";
 import { alsBelegdatei, type Original as TiffOriginal } from "./tiff.ts";
 
 /*
@@ -136,6 +137,7 @@ export async function belegeZusammenlegen(actor: string, zielId: string, andere:
       const [vorlage] = await vorlagenZumSha(doc.sha256, tx);
       if (vorlage) throw new DocumentError(`${doc.filename} gehört zur Vorlage „${vorlage.name}“ und bleibt ein eigener Beleg.`);
     }
+    await pruefeOhneUeberweisung(tx, weg);
     const mit = await tx.select().from(dateien).where(inArray(dateien.documentId, quellen)).orderBy(asc(dateien.hinzugefuegtAt));
     await eintragen(
       tx,

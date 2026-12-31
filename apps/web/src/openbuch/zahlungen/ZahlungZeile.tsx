@@ -45,6 +45,7 @@ export function ZahlungZeile(props: {
         {z.vonKonto && <span className="small muted">vom Konto {z.vonKonto.name}</span>}
         {z.notiz && <span className="small muted">Notiz: {z.notiz}</span>}
         {z.lohn && z.art === "frei" && <span className="small muted">Gehört zum Lohn, nur mit diesem Recht zu sehen</span>}
+        {z.beleg && !z.beleg.gebucht && <span className="small muted">Beleg noch nicht gebucht</span>}
         {z.beleg?.letzte && (
           <span className="small muted">
             Überweisung erzeugt am {formatDateTime(z.beleg.letzte.erzeugtAm)} ({formatEuro(z.beleg.letzte.betrag)})
@@ -144,9 +145,11 @@ function Zeilenmenue({
   const punkte: Record<Zahlungszeile["art"], ActionMenuItem[]> = {
     beleg: [
       { key: "betrag", label: "Betrag, Termin und Zweck ändern …", onSelect: onBearbeiten },
+      ...(z.beleg && !z.beleg.gebucht ? [code] : []),
       ...(siehtBelege
         ? [{ key: "oeffnen", label: "Beleg öffnen", onSelect: () => void navigate({ to: "/belege/$id", params: { id: z.beleg?.documentId ?? "" } }) }]
         : []),
+      ...(z.beleg && !z.beleg.gebucht ? [{ key: "loeschen", label: "Löschen …", danger: true, trenner: true, onSelect: onLoeschen }] : []),
     ],
     frei: [
       { key: "aendern", label: "Ändern …", onSelect: onBearbeiten },

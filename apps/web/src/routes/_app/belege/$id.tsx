@@ -19,6 +19,7 @@ import { KiIbanAnsage, KiIbanHinweis } from "../../../components/KiIbanHinweis.t
 import { formatDate, formatDateTime } from "../../../lib/format.ts";
 import { rolltWaagrecht } from "../../../lib/rollbereich.ts";
 import { FILE_PREVIEW } from "../../../lib/vorschau.ts";
+import { BelegUeberweisen, BelegVorabUeberweisen, GeradeGebucht } from "../../../openbuch/zahlungen/BelegBezahlen.tsx";
 import { BelegZahlstand } from "../../../openbuch/zahlungen/BelegZahlstand.tsx";
 import { getBelegFundstellen } from "../../../server/functions/belegseiten.ts";
 import { getDocumentDetail } from "../../../server/functions/documents.ts";
@@ -41,8 +42,14 @@ import { BelegWortVorschau } from "./-beleg-wort-vorschau.tsx";
 const ladeFundstellen = (id: string) => getBelegFundstellen({ data: id });
 
 export const Route = createFileRoute("/_app/belege/$id")({
-  /** geprueft: nach dem Buchen war kein Beleg mehr „Zu prüfen“; dupliziert und vorhanden: nach „Beleg duplizieren“ */
-  validateSearch: z.object({ geprueft: z.optional(z.boolean()), dupliziert: z.optional(z.string()), vorhanden: z.optional(z.boolean()) }),
+  /** geprueft: nach dem Buchen war kein Beleg mehr „Zu prüfen“; dupliziert und vorhanden: nach „Beleg duplizieren“; gebucht: der Beleg davor; ueberweisen: von „Aus Foto oder Datei“ */
+  validateSearch: z.object({
+    geprueft: z.optional(z.boolean()),
+    dupliziert: z.optional(z.string()),
+    vorhanden: z.optional(z.boolean()),
+    gebucht: z.optional(z.uuid()),
+    ueberweisen: z.optional(z.boolean()),
+  }),
   // Nicht erst der Stand vom letzten Besuch: „Löschen“ und „Buchen und weiter“ gingen damit zu einem schon gelöschten Beleg
   loader: { handler: ({ params }) => getDocumentDetail({ data: params.id }), staleReloadMode: "blocking" },
   head: ({ loaderData }) => ({
@@ -56,7 +63,7 @@ function DocumentPage() {
   const data = Route.useLoaderData();
   const router = useRouter();
   const navigate = useNavigate();
-  const { geprueft, ...duplikat } = Route.useSearch();
+  const { geprueft, gebucht, ueberweisen, ...duplikat } = Route.useSearch();
   const rolle = Route.useRouteContext().user.role;
   const inhaber = rolle === "inhaber";
   const bucht = useRecht("buchen");
@@ -122,7 +129,18 @@ function DocumentPage() {
       <BelegHead data={data} headState={headState} preview={preview} go={go} />
       {duplizieren.hinweise}
       <WechselRueckfrage id={pendingId} wechseln={leaveTo} abbrechen={() => setPendingId(null)} />
+      {gebucht && gebucht !== doc.id && <GeradeGebucht documentId={gebucht} />}
       <BelegMeldungen data={data} inhaber={inhaber} geprueft={Boolean(geprueft)} />
+      {data.vorab && (
+        <BelegVorabUeberweisen
+          key={`vorab-${doc.id}`}
+          documentId={doc.id}
+          stand={data.vorab}
+          liest={running}
+          ungespeichert={dirty}
+          geoeffnet={Boolean(ueberweisen)}
+        />
+      )}
       {erweiterung.hinweise}
       {/* Fundstellen der gespeicherten Werte im PDF (#2028); nach dem Speichern oder Auslesen neu gesucht */}
       <FundstellenAnbieter
@@ -227,7 +245,10 @@ function BelegMeldungen({ data, inhaber, geprueft }: { data: Detail; inhaber: bo
           </span>
         </div>
       ))}
-      <BelegZahlstand stand={data.zahlstand} />
+      <BelegZahlstand documentId={doc.id} stand={data.zahlstand} />
+      {!data.zahlstand && data.girocode?.varianten[0] && (
+        <BelegUeberweisen documentId={doc.id} betrag={data.girocode.varianten[0].amount} faellig={doc.dueDate} />
+      )}
       {/* key: Die Meldung nach „Im Kontakt speichern“ gehört nur zu diesem Beleg */}
       <IbanCheck
         key={`iban-${doc.id}`}

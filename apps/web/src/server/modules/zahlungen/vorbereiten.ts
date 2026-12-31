@@ -5,6 +5,7 @@ import { withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
 import { ueberweisungen, ueberweisungPosten } from "../../db/openbuch/zahlungen.ts";
 import { sichtDerAnfrage } from "../../rechte/sicht.ts";
+import { belegGesamt } from "../bank/index.ts";
 import { addKontaktBankverbindung } from "../stammdaten/index.ts";
 import { betragSchema, zahlungszielSchema, zweckSchema } from "./eingabe.ts";
 import { siehtNachLohnAus } from "./lohn-erkennen.ts";
@@ -102,17 +103,27 @@ export async function umbuchungSpeichern(actor: string, { id, ...werte }: z.outp
 
 /** Eigener Betrag, Termin oder Text zu einem Beleg; es gibt je Beleg höchstens eine vorbereitete Angabe */
 export async function belegzahlungSpeichern(actor: string, eingabe: z.output<typeof belegzahlungSchema>): Promise<void> {
-  const { documentId, betrag, zweck, faellig, notiz } = eingabe;
-  await withActor(actor, (tx) =>
-    tx
-      .insert(ueberweisungen)
-      .values({ art: "beleg", documentId, betrag, zweck, faellig, notiz, createdBy: actor })
-      .onConflictDoUpdate({
-        target: ueberweisungen.documentId,
-        targetWhere: sql`art = 'beleg' and status = 'vorbereitet'`,
-        set: { betrag, zweck, faellig, notiz, updatedAt: new Date() },
-      }),
-  );
+  await withActor(actor, (tx) => belegzahlungSpeichernIn(tx, actor, eingabe));
+}
+
+/** `empfaenger`: nur zu einem noch nicht gebuchten Beleg (vorab.ts) */
+export async function belegzahlungSpeichernIn(
+  tx: Tx,
+  actor: string,
+  { documentId, betrag, zweck, faellig, notiz, empfaenger }: z.output<typeof belegzahlungSchema> & { empfaenger?: string },
+): Promise<void> {
+  const d = schema.documents;
+  const [beleg] = await tx.select({ betrag: belegGesamt }).from(d).where(eq(d.id, documentId));
+  if (!beleg) throw new ZahlungError("Beleg nicht gefunden.");
+  const werte = { betrag, zweck, faellig, notiz, belegBetrag: beleg.betrag && beleg.betrag > 0 ? beleg.betrag : null, ...(empfaenger && { empfaenger }) };
+  await tx
+    .insert(ueberweisungen)
+    .values({ art: "beleg", documentId, ...werte, createdBy: actor })
+    .onConflictDoUpdate({
+      target: ueberweisungen.documentId,
+      targetWhere: sql`art = 'beleg' and status = 'vorbereitet'`,
+      set: { ...werte, updatedAt: new Date() },
+    });
 }
 
 export async function vorbereiteteLoeschen(actor: string, ids: readonly string[]): Promise<void> {

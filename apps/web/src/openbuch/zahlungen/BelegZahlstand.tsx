@@ -1,9 +1,10 @@
 import { formatEuro } from "@haben/core";
 import { Link } from "@tanstack/react-router";
+import { zurZahlung } from "./BelegBezahlen.tsx";
 import type { belegZahlstand } from "../../server/modules/zahlungen/index.ts";
 
 /** Was von einem Beleg bezahlt, unterwegs und noch zu überweisen ist, sobald es Überweisungen dazu gibt */
-export function BelegZahlstand({ stand }: { stand: Awaited<ReturnType<typeof belegZahlstand>> }) {
+export function BelegZahlstand({ documentId, stand }: { documentId: string; stand: Awaited<ReturnType<typeof belegZahlstand>> }) {
   if (!stand) return null;
   const teile = [
     `Rechnungsbetrag ${formatEuro(stand.gesamt)}`,
@@ -19,8 +20,14 @@ export function BelegZahlstand({ stand }: { stand: Awaited<ReturnType<typeof bel
       {stand.rest > 0 && (
         <>
           {" "}
-          <Link to="/ueberweisungen">Rest überweisen</Link>
+          <Link {...zurZahlung(documentId)}>Rest überweisen</Link>
         </>
+      )}
+      {stand.zuViel > 0 && (
+        <strong className="beleg-zuviel">
+          {" "}
+          {formatEuro(stand.zuViel)} mehr überwiesen, als der Beleg fordert. Prüfe den Betrag am Beleg oder fordere das Geld zurück.
+        </strong>
       )}
     </p>
   );

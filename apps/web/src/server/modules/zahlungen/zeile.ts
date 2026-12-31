@@ -39,6 +39,10 @@ export interface Zahlungszeile {
 
 export interface Belegangaben {
   documentId: string;
+  /** Falsch, wenn er bezahlt wird, bevor er gebucht ist */
+  gebucht: boolean;
+  /** Verwendungszweck ohne eigene Angabe */
+  standardzweck: string;
   /** Rechnungsbetrag, schon bezahlt (auch laut E-Rechnung), noch zu zahlen und davon unterwegs */
   gesamt: Cents;
   bezahlt: Cents;

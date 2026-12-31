@@ -35,6 +35,10 @@ import {
   vorbereiteteLoeschen,
   vorbereiteteZahlungen,
   vorlageLoeschen,
+  offenZuZahlen,
+  vorabFormular,
+  vorabSchema,
+  vorabSpeichern,
   vorlagenFuer,
   vorlageSchema,
   vorlageSpeichern,
@@ -128,6 +132,26 @@ export const speichereBelegzahlungFn = createServerFn({ method: "POST" })
   .validator(belegzahlungSchema)
   .handler(async ({ data, context }) => {
     await belegzahlungSpeichern(context.user.id, data);
+    return { ok: true };
+  });
+
+/** Einen Beleg überweisen, bevor er gebucht ist: das Formular, aus Kontakt und Auslesung ausgefüllt */
+export const getVorabFormular = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .validator(z.object({ documentId: z.uuid() }))
+  .handler(({ data }) => vorabFormular(data.documentId));
+
+/** Offener Rest eines gerade gebuchten Belegs, null, wenn es nichts zu überweisen gibt */
+export const getOffenZuZahlen = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .validator(z.object({ documentId: z.uuid() }))
+  .handler(({ data }) => offenZuZahlen(data.documentId));
+
+export const speichereVorabFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(vorabSchema)
+  .handler(async ({ data, context }) => {
+    await vorabSpeichern(context.user.id, data);
     return { ok: true };
   });
 

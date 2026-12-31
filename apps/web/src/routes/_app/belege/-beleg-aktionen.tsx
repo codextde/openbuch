@@ -60,7 +60,7 @@ export function useBelegAktionen(f: DocumentFormState, data: Detail) {
       });
       // Weiter zum nächsten Beleg „Zu prüfen“; der gebuchte rückt in der Liste zu den gebuchten nach hinten
       if (weiter && navigation.nextOpenId) {
-        await navigate({ to: "/belege/$id", params: { id: navigation.nextOpenId }, ignoreBlocker: true });
+        await navigate({ to: "/belege/$id", params: { id: navigation.nextOpenId }, search: { gebucht: doc.id }, ignoreBlocker: true });
         return;
       }
       // Bis zum Ende neu laden: Die Felder bleiben bis zum Neuaufbau als gebuchter Beleg gesperrt (#1824)

@@ -329,7 +329,7 @@ export function Zweckfeld({ wert, onChange, error, hint }: { wert: string; onCha
 }
 
 /** Sperrliste, frisch geänderte IBAN und ein bekannter Name mit fremder IBAN, sobald eine gültige IBAN dasteht */
-function useZielwarnung({ iban, contactId, empfaenger }: UeberweisungEingabe): string | null {
+export function useZielwarnung({ iban, contactId, empfaenger }: Pick<UeberweisungEingabe, "iban" | "contactId" | "empfaenger">): string | null {
   const pruefen = useServerFn(pruefeZahlungszielFn);
   const [warnung, setWarnung] = useState<{ zu: string; text: string | null }>({ zu: "", text: null });
   const zu = ibanProblem(iban) === null && iban.trim() !== "" ? `${compactIban(iban)} ${contactId} ${empfaenger.trim()}` : "";

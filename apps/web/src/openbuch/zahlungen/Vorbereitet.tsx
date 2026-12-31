@@ -24,6 +24,8 @@ import { UeberweisungenKopf } from "./Kopf.tsx";
 import { SendenDialog, type Sendeauswahl } from "./SendenDialog.tsx";
 import { LEERE_UEBERWEISUNG, UeberweisungDialog, type UeberweisungEingabe } from "./UeberweisungDialog.tsx";
 import { UmbuchungDialog, type UmbuchungEingabe } from "./UmbuchungDialog.tsx";
+import { useRecht } from "../rechte/use-recht.tsx";
+import { useRechnungAufnehmen } from "./use-rechnung-aufnehmen.tsx";
 import { VorbereitetFilter, type VorbereitetSuche, gefiltert } from "./VorbereitetFilter.tsx";
 import { VorlageDialog, vorlageAus } from "./VorlageDialog.tsx";
 import { ZahlungZeile } from "./ZahlungZeile.tsx";
@@ -47,7 +49,9 @@ export function Vorbereitet({ data, filter }: { data: Data; filter: VorbereitetS
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const loeschen = useServerFn(loescheVorbereiteteFn);
   const vermerken = useServerFn(vermerkeUeberwiesenFn);
-  const { run, notice: fehler } = useAction();
+  const { run, notice: fehler, setNotice: setFehler, busy } = useAction();
+  const aufnehmen = useRechnungAufnehmen({ run, setNotice: setFehler });
+  const legtBelegeAb = useRecht("belege");
 
   async function fertig(meldung: string) {
     await router.invalidate({ sync: true });
@@ -63,6 +67,17 @@ export function Vorbereitet({ data, filter }: { data: Data; filter: VorbereitetS
           <MoreActionsMenu
             text="Überweisung vorbereiten"
             items={[
+              ...(legtBelegeAb
+                ? [
+                    {
+                      key: "foto",
+                      label: "Aus Foto oder Datei",
+                      hinweis: "Rechnung aufnehmen, OpenBuch füllt das Formular aus",
+                      disabled: busy,
+                      onSelect: aufnehmen.waehlen,
+                    },
+                  ]
+                : []),
               { key: "frei", label: "An einen Empfänger", onSelect: neu },
               {
                 key: "eigen",
@@ -89,6 +104,8 @@ export function Vorbereitet({ data, filter }: { data: Data; filter: VorbereitetS
           Überweisung hilft ihm dabei.
         </p>
       </div>
+      {aufnehmen.feld}
+      {busy && <p className="small muted">Einen Moment …</p>}
       <NoticeBanner notice={fehler ?? notice} />
       {data.senden.offen > 0 && (
         <div className="banner banner-warn">
@@ -178,8 +195,10 @@ function Auswahlformular({ data, filter, onDialog }: { data: Data; filter: Vorbe
   const erzeugen = useServerFn(erzeugeUeberweisungenFn);
   const girocode = useServerFn(getGirocode);
   const { busy, notice, setNotice, run } = useAction();
-  const [gewaehlt, setGewaehlt] = useState<Set<string>>(new Set());
-  const [skonto, setSkonto] = useState<Set<string>>(new Set());
+  // Vom Beleg her ist seine Überweisung schon gewählt
+  const eine = data.zeilen.find((z) => z.key === filter.zahlung);
+  const [gewaehlt, setGewaehlt] = useState<Set<string>>(new Set(eine ? [eine.key] : []));
+  const [skonto, setSkonto] = useState<Set<string>>(new Set(eine && filter.skonto ? [eine.key] : []));
   const [konto, setKonto] = useState(data.accounts.find((a) => a.purpose === "geschaeft")?.id ?? data.accounts[0]?.id ?? "");
   const [datum, setDatum] = useState(data.today);
   const [jeTermin, setJeTermin] = useState(false);
@@ -288,6 +307,14 @@ function Auswahlformular({ data, filter, onDialog }: { data: Data; filter: Vorbe
         </p>
       ) : (
         <>
+          {filter.zahlung && (
+            <p className="banner banner-info" role="status" style={{ margin: 0 }}>
+              {eine ? `Hier steht nur ${eine.titel}, schon ausgewählt.` : "Diese Überweisung steht nicht mehr in der Liste: Sie ist erzeugt oder bezahlt."}{" "}
+              <Link to="/ueberweisungen" search={{}}>
+                Alle zeigen
+              </Link>
+            </p>
+          )}
           <VorbereitetFilter filter={filter} zeilen={data.zeilen} gezeigt={gezeigt.length} />
           <div className="table">
             <div className="table-row head transfer-cols zahlung-cols">

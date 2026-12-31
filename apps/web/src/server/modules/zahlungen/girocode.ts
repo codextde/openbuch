@@ -27,7 +27,7 @@ function girocode(z: Zahlungszeile): Zahlungsgirocode | null {
   if (z.problem !== null || z.iban === null) return null;
   // Längen im GiroCode (EPC069-12): Name 70, Verwendungszweck 140 Zeichen
   const name = sepaText(z.empfaenger, 70);
-  const zweck = sepaText(z.zweck, 140);
+  const zweck = sepaText(z.zweck || (z.beleg?.standardzweck ?? ""), 140);
   const svg = girocodeSvg({ name, iban: z.iban, bic: z.bic, amount: z.betrag, text: zweck });
   return svg ? { name, iban: z.iban, betrag: z.betrag, zweck, svg, warnung: z.rueckfragen.join(". ") || null } : null;
 }
