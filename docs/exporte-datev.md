@@ -9,6 +9,8 @@ description: >-
 
 Unter **Einstellungen › Export › DATEV-Export** wählst du ein Jahr, ein Quartal oder einen Monat und für diesen Download die **Umsatzsteuer im Buchungsstapel**.
 
+Bei [abweichendem Wirtschaftsjahr](einrichtung-rechtsform.md#wirtschaftsjahr) gelten Jahr und Quartale ab dessen Beginn: „2026/27“ läuft etwa von Juli 2026 bis Juni 2027, das 1. Quartal von Juli bis September 2026.
+
 Dazu gibt es [Belegbilder, einen Stapel nur mit Nachbuchungen und Anpassungen an die Kanzlei](exporte-datev-belegbilder.md).
 
 Beginnt die Kanzlei neu oder will sie abstimmen, gibt es bei EÜR die **Bestände zum Beginn** des Jahres als eigenen Stapel gegen 9000, nicht festgeschrieben: Bank, Forderungen, Verbindlichkeiten, Darlehen und Anlagen, wie sie unter [Konten](buchhaltung-konten.md#bei-eür) als Eröffnung stehen. Forderungen und Verbindlichkeiten stehen darin auf den Sammelkonten.

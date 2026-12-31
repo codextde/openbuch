@@ -1,15 +1,24 @@
 import { type VatFrequencySetting, type VatPeriod, zeitraumZaehlt } from "@haben/core";
 import { meldetSteuerberatung } from "../modules/finanzamt/index.ts";
 import {
+  aeltesterOffenerZeitraum,
   aenderungenNachMeldung,
   ersetzteZeitraeume,
   ersterVoranmeldungszeitraum,
   freieQuellen,
+  monatswechselHinweis,
   saveFrequency,
   unpassendeVoranmeldungen,
 } from "../modules/umsatzsteuer/index.ts";
 import { today } from "../today.ts";
 import { voranmeldungenUeberweisen } from "../modules/zahlungen/index.ts";
+
+/** Gibt die Steuerberatung die Meldungen ab, ist „nicht abgegeben“ keine Auskunft: Dann gilt der zuletzt abgelaufene Zeitraum */
+export const offenerZeitraum = async (heute: string) => ((await meldetSteuerberatung()) ? null : aeltesterOffenerZeitraum(heute));
+
+/** Aufgabe zum Jahreswechsel (#4344); entfällt, wenn die Steuerberatung die Meldungen abgibt */
+export const monatswechselAufgabe = async (...angaben: Parameters<typeof monatswechselHinweis>) =>
+  (await meldetSteuerberatung()) ? null : monatswechselHinweis(...angaben);
 
 interface Meldung {
   id: string;

@@ -43,6 +43,7 @@ import {
   type SheetTextPart,
   templateInputs,
   texts,
+  belegAnEmpfaenger,
 } from "@haben/dokumente";
 import { z } from "zod";
 import { db } from "../../db/index.ts";
@@ -321,7 +322,9 @@ export async function documentPreview(input: PreviewInput, { vertrieb = false } 
   const angebot = input.kind === "angebot" ? await quotePreviewDocument(input, seller, buyer, letterhead) : null;
   const data = angebot
     ? quotePdfData(angebotMitPlatzhaltern(angebot, saetze, angaben))
-    : pdfData(rechnungMitPlatzhaltern(invoiceDocument(mitLieferscheinen, seller, buyer, letterhead, directDebit, deducted), saetze, angaben));
+    : pdfData(
+        rechnungMitPlatzhaltern(belegAnEmpfaenger(invoiceDocument(mitLieferscheinen, seller, buyer, letterhead, directDebit, deducted)), saetze, angaben),
+      );
   const { draft: _noMark, ...sheet } = asDraft(data, t);
   return renderPreview(
     input.kind === "angebot" ? "angebot" : "rechnung",

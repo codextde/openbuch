@@ -11,10 +11,11 @@ import { invoiceTotalsById } from "../invoice-taxes.ts";
 import { cancellationsAndReplacements } from "../delivery-notes-list.ts";
 import { deliveryNoteFile } from "../delivery-notes-read.ts";
 import { invoiceDraftPdf, quoteDraftPdf } from "../draft-pdf.ts";
+import { nachfolgeKaeufer } from "../beleg-kaeufer.ts";
 import { buyerFrom } from "../invoice-document.ts";
 import { getInvoice } from "../invoices.ts";
 import { blindCopy, type InvoiceMail, invoiceMailSchema, pflichtangaben, signaturVorschau } from "../invoice-mail.ts";
-import { ansprechpartnerEmailOf, empfaengerMitQuelle } from "../mail-empfaenger.ts";
+import { adresseVomBeleg, ansprechpartnerEmailOf, empfaengerMitQuelle } from "../mail-empfaenger.ts";
 import { belegVersand, mailChoices, markenAbsender } from "../mail-vorlagen.ts";
 import { quoteValues } from "../mail-werte.ts";
 import { loadOrderConfirmationPdf } from "../order-confirmations.ts";
@@ -85,7 +86,8 @@ async function rechnungsentwurf(id: string): Promise<Sendbar> {
   const data = await getInvoice(id);
   if (data?.invoice.status !== "draft") throw new MailError(FEHLT);
   const { invoice, contact, corrects } = data;
-  const buyer = contact ? buyerFrom(contact, await ansprechpartnerSnapshot(db, invoice.contactPersonId)) : corrects?.buyer;
+  const { kaeufer } = await nachfolgeKaeufer(invoice);
+  const buyer = kaeufer ?? (contact ? buyerFrom(contact, await ansprechpartnerSnapshot(db, invoice.contactPersonId)) : corrects?.buyer);
   if (!buyer) throw new MailError("Wähle zuerst den Kunden und speichere den Entwurf.");
   const { language, currency } = invoice;
   const w = texts(language, currency);
@@ -122,6 +124,11 @@ export const ladeBelegMail = (art: BelegMailArt, id: string) => LADEN[art](id);
 
 /** Nie das Postfach für E-Rechnungen: Dort liest niemand einen Entwurf oder Lieferschein */
 async function empfaenger({ buyer, contactId }: Sendbar) {
+  // Korrektur oder Ersatz einer Rechnung hinter einem Sammelkontakt (#4486): nur die Adresse des Empfängers
+  if (buyer.empfaenger && buyer.empfaenger.name === buyer.name) {
+    const to = adresseVomBeleg(buyer);
+    return { to, quelle: to ? "vom Beleg" : "" };
+  }
   const person = ansprechpartnerEmailOf(buyer);
   return person ? { to: person, quelle: "vom Ansprechpartner am Beleg" } : empfaengerMitQuelle({ buyer, contactId }, "angebot");
 }

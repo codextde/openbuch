@@ -1,6 +1,9 @@
 import { addDays, empfaengerFuerBeleg, germanDay, kontaktwege } from "@haben/core";
+import { type Buyer, kaeuferAusEmpfaenger } from "@haben/dokumente";
 import { and, eq, max } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
+import { z } from "zod";
+import { land } from "../../../lib/land.ts";
 import { schema, type Db, type Tx } from "../../db/index.ts";
 import { documentLinks, type LinkKind, quoteAnswers } from "../../db/openbuch/kundenportal.ts";
 import { PortalError } from "./einstellungen.ts";
@@ -12,7 +15,10 @@ export interface LinkBeleg {
   id: string;
 }
 
-type Anschrift = { name?: string; plz?: string; email?: string } | null | undefined;
+type Anschrift =
+  | { name?: string; plz?: string; email?: string; empfaenger?: { name?: string | undefined; email?: string | undefined } | undefined }
+  | null
+  | undefined;
 
 export interface BelegFakten {
   number: string;
@@ -52,23 +58,31 @@ export async function widerrufBis(q: Db | Tx, quoteId: string): Promise<string |
   return r?.am ? addDays(germanDay(r.am), WIDERRUF_TAGE) : null;
 }
 
-const rechnung = async (q: Db | Tx, id: string): Promise<BelegFakten | null> => {
+/** Wen eine Rechnung als Käufer nennt: stellt OpenBuch sie aus, auch den Empfänger hinter einem Sammelkontakt (#4486) */
+export function genannterKaeufer(
+  r: Pick<
+    typeof schema.invoices.$inferSelect,
+    "buyer" | "externalSource" | "lexofficeVoucherId" | "format" | "currency" | "variant" | "gross" | "taxTreatment"
+  >,
+): Buyer | null {
+  const uebernommen = r.externalSource === schema.FREMDSYSTEM || r.lexofficeVoucherId !== null;
+  return (!uebernommen && r.buyer && kaeuferAusEmpfaenger(r.buyer, r, land.inland)) || r.buyer;
+}
+
+/** `anSchuldner`: Eine Mahnung geht an den Kontakt der Rechnung, am Sammelkontakt also an diesen */
+const rechnung = async (q: Db | Tx, id: string, anSchuldner = false): Promise<BelegFakten | null> => {
+  const { status, number, buyer, contactId, dueDate, externalSource, lexofficeVoucherId, format, currency, variant, gross, taxTreatment } = schema.invoices;
   const [r] = await q
-    .select({
-      status: schema.invoices.status,
-      number: schema.invoices.number,
-      buyer: schema.invoices.buyer,
-      contactId: schema.invoices.contactId,
-      dueDate: schema.invoices.dueDate,
-    })
+    .select({ status, number, buyer, contactId, dueDate, externalSource, lexofficeVoucherId, format, currency, variant, gross, taxTreatment })
     .from(schema.invoices)
     .where(eq(schema.invoices.id, id));
-  return r?.status === "final" && r.number ? { number: r.number, buyer: r.buyer, contactId: r.contactId, noetigBis: r.dueDate } : null;
+  if (r?.status !== "final" || !r.number) return null;
+  return { number: r.number, buyer: anSchuldner ? r.buyer : genannterKaeufer(r), contactId: r.contactId, noetigBis: r.dueDate };
 };
 
 const LADEN: Record<LinkKind, (q: Db | Tx, id: string) => Promise<BelegFakten | null>> = {
   angebot,
-  rechnung,
+  rechnung: (q, id) => rechnung(q, id),
   auftragsbestaetigung: async (q, id) => {
     const t = schema.orderConfirmations;
     const [r] = await q.select({ number: t.number, document: t.document, contactId: t.contactId }).from(t).where(eq(t.id, id));
@@ -82,7 +96,7 @@ const LADEN: Record<LinkKind, (q: Db | Tx, id: string) => Promise<BelegFakten | 
   mahnung: async (q, id) => {
     const t = schema.dunnings;
     const [r] = await q.select({ invoiceId: t.invoiceId, dueDate: t.dueDate }).from(t).where(eq(t.id, id));
-    const beleg = r ? await rechnung(q, r.invoiceId) : null;
+    const beleg = r ? await rechnung(q, r.invoiceId, true) : null;
     return beleg && r ? { ...beleg, noetigBis: r.dueDate } : null;
   },
 };
@@ -91,6 +105,12 @@ export const belegFakten = ({ kind, id }: LinkBeleg, q: Db | Tx) => LADEN[kind](
 
 /** Adressen, an die ein Einmalcode gehen kann: die Kontaktwege des Kunden, sonst die Adresse auf dem Beleg */
 export async function codeAdressen(fakten: Pick<BelegFakten, "buyer" | "contactId">, q: Db | Tx): Promise<string[]> {
+  const { name, empfaenger } = fakten.buyer ?? {};
+  // Den Empfänger hinter dem Sammelkontakt bestimmt sein Beleg, der Kontakt ist nicht seiner
+  if (empfaenger && empfaenger.name === name) {
+    const adresse = z.email().safeParse(empfaenger.email?.trim());
+    return adresse.success ? [adresse.data] : [];
+  }
   const t = schema.contacts;
   const [contact] = fakten.contactId
     ? await q.select({ kommunikation: t.kommunikation, email: t.email, telefon: t.telefon }).from(t).where(eq(t.id, fakten.contactId))

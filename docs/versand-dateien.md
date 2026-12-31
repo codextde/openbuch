@@ -66,7 +66,7 @@ Beide sendest du auf ihrer Seite unter **Per E-Mail**, mit eigener Vorlage und e
 
 ## Gesendete E-Mails ansehen
 
-**Ansehen** im Verlauf unter **Per E-Mail** zeigt den Text und die Dateien so, wie sie hinausgingen. OpenBuch hebt beides unveränderbar auf: Eine E-Mail an Kunden ist ein Handels- oder Geschäftsbrief und sechs Jahre aufzubewahren ([§ 147 Abs. 1 Nr. 3, Abs. 3 AO](https://www.gesetze-im-internet.de/ao_1977/__147.html), [§ 257 Abs. 1 Nr. 3, Abs. 4 HGB](https://www.gesetze-im-internet.de/hgb/__257.html)).
+**Ansehen** im Verlauf unter **Versand** oder **Per E-Mail** zeigt den Text und die Dateien so, wie sie hinausgingen. OpenBuch hebt beides unveränderbar auf: Eine E-Mail an Kunden ist ein Handels- oder Geschäftsbrief und sechs Jahre aufzubewahren ([§ 147 Abs. 1 Nr. 3, Abs. 3 AO](https://www.gesetze-im-internet.de/ao_1977/__147.html), [§ 257 Abs. 1 Nr. 3, Abs. 4 HGB](https://www.gesetze-im-internet.de/hgb/__257.html)).
 
 - Im [Verlauf des Kunden](kontakte-verlauf.md) stehen die Dateien an der E-Mail, mit Link zur gespeicherten Kopie.
 - Links ins [Kundenportal](kundenportal.md#links) stehen dort gekürzt; sie öffnen den Beleg ohne Anmeldung.

@@ -98,7 +98,7 @@ export const TOKEN_SCOPE_LABELS: Record<TokenScope, string> = {
   "rechnungen:stornieren":
     "API: Festgeschriebene Rechnungen einer externen Quelle stornieren und Korrekturen dazu anlegen oder gleich festschreiben; bucht die Gegenbuchung",
   "rechnungen:extern":
-    "API: Ausgangsrechnungen und Stornos aus einem Fremdsystem einliefern und den Nummernkreis der Rechnungen lesen; übernommen und gebucht wird in Haben",
+    "API: Ausgangsrechnungen und Stornos aus einem Fremdsystem einliefern, alle Einträge zum Übernehmen mit Stand und den Nummernkreis der Rechnungen lesen; übernommen und gebucht wird in Haben",
   "rechnungen:vorlagen-anlegen": "API: Vorlagen für wiederkehrende Rechnungen anlegen",
   "rechnungen:vorlagen-bearbeiten": "API: Pausierte Vorlagen ändern und Vorlagen ohne erzeugte Rechnungen löschen",
   "angebote:lesen": "API: Angebote und Entwürfe lesen",

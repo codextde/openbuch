@@ -12,12 +12,14 @@ export function DatevKarten({
   ...stapel
 }: ComponentProps<typeof DatevCard> & ComponentProps<typeof DatevAnpassungCard> & { archivJahre: number[] }) {
   const richtetEin = useRecht("einstellungen");
+  // Auch das laufende Wirtschaftsjahr, das nach seinem Ende heißt und im Archiv noch fehlt (#4421)
+  const jahre = [...new Set([...stapel.years, ...archivJahre])].sort((a, b) => b - a);
   return (
     <>
       <ExporteHinweis />
       <DatevCard {...stapel} />
       {richtetEin && <DatevAnpassungCard anpassung={anpassung} />}
-      <DatevVorschlagCard years={archivJahre} aktuellesJahr={stapel.numbers.aktuellesJahr} />
+      <DatevVorschlagCard years={jahre} aktuellesJahr={stapel.numbers.aktuellesJahr} />
     </>
   );
 }

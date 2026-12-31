@@ -6,6 +6,7 @@ import * as schema from "../../db/schema.ts";
 import { listMarkenprofile } from "../stammdaten/index.ts";
 import { invoicesSentByMail } from "./invoice-mail.ts";
 import { listInvoices } from "./invoices.ts";
+import { type ManualDispatch, manualDispatchesFor } from "./manual-dispatch.ts";
 import { archivierteBelege } from "./openbuch/belegarchiv.ts";
 import { invoiceIdsByText } from "./search-volltext.ts";
 
@@ -48,7 +49,7 @@ export async function rechnungstreffer(auswahl: RechnungenAuswahl, heute: string
 }
 
 /** Nur was die Liste zeigt und worin der Browser sucht: Bei 500 Zeilen macht jede weitere Angabe die Antwort um gut 10 KB größer */
-const zeile = (r: Rechnung, mailed: boolean) => ({
+const zeile = (r: Rechnung, mailed: boolean, dispatch: ManualDispatch | undefined) => ({
   id: r.id,
   number: r.number,
   kind: r.kind,
@@ -73,6 +74,8 @@ const zeile = (r: Rechnung, mailed: boolean) => ({
   cancelledBy: r.cancelledBy,
   correctsNumber: r.correctsNumber,
   mailed,
+  /** Von Hand als versendet markiert (#4488) */
+  manualDispatch: dispatch && { sentOn: dispatch.sentOn, channel: dispatch.channel },
   format: r.format,
   /** Aus einem Fremdsystem übernommen: Die Vorschau zeigt dann die E-Rechnung (#3902) */
   uebernommen: r.externalSource === schema.FREMDSYSTEM,
@@ -93,8 +96,10 @@ export async function rechnungsliste(auswahl: RechnungenAuswahl, rolle: string, 
   const vollstaendig = sichtbar.length <= RECHNUNGSLISTE_GRENZE;
   const { treffer: gewaehlt, ueberfaellig } = await auswaehlen(sichtbar, vollstaendig ? {} : auswahl, rolle);
   const treffer = vollstaendig ? sichtbar : gewaehlt;
+  const gezeigt = treffer.slice(0, RECHNUNGSLISTE_GRENZE);
+  const dispatches = await manualDispatchesFor(gezeigt.map((r) => r.id));
   return {
-    invoices: treffer.slice(0, RECHNUNGSLISTE_GRENZE).map((r) => zeile(r, mailed.has(r.id))),
+    invoices: gezeigt.map((r) => zeile(r, mailed.has(r.id), dispatches.get(r.id))),
     /** Wonach der Server ausgewählt hat; null, wenn er alle Rechnungen schickt */
     auswahl: vollstaendig ? null : auswahl,
     /** Markenprofile, die an den Rechnungen vorkommen, für den Filter; null steht für Rechnungen ohne Profil */

@@ -2,7 +2,7 @@
  * Kundenlinks: geheime Links auf festgeschriebene Belege, ihre Einstellungen und Grenzen. Was die öffentliche Seite zeigt und
  * annimmt, liegt in kundenportal.
  */
-export { belegFakten, codeAdressen, type LinkBeleg, linkBis, WIDERRUF_TAGE } from "./beleg.ts";
+export { belegFakten, codeAdressen, genannterKaeufer, type LinkBeleg, linkBis, WIDERRUF_TAGE } from "./beleg.ts";
 export {
   laufendeOnlineZahlungen,
   loadPaymentSettings,
