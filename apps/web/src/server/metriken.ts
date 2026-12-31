@@ -46,6 +46,7 @@ export const JOBS = [
   "file_check",
   "audit_checksum_mail",
   "exchange_mails",
+  "tax_office_mails",
   "login_addresses",
   "security_mails",
   "api_key_cleanup",

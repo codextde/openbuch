@@ -42,7 +42,7 @@ Ist der [E-Mail-Versand](einrichtung-email.md) eingerichtet, bekommt die andere 
 
 ## Meine Steuerberatung
 
-Unter **Einstellungen › Meine Steuerberatung** trägst du ein, wie ihr zusammenarbeitet, und die Kontaktdaten der Kanzlei. Darunter stehen ihre Zugänge und die Berater- und Mandantennummer für den [DATEV-Export](exporte-datev.md).
+Unter **Einstellungen › Meine Steuerberatung** trägst du ein, wie ihr zusammenarbeitet, und die Kontaktdaten der Kanzlei. Darunter stehen ihre Zugänge und die Berater- und Mandantennummer für den [DATEV-Export](exporte-datev.md). Auf Wunsch gibt OpenBuch dort auch [jeden Beleg von selbst per E-Mail weiter](kanzlei-belegversand.md).
 
 Hast du noch keine, führt der Link in das amtliche Steuerberaterverzeichnis der Bundessteuerberaterkammer.
 

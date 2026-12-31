@@ -661,6 +661,7 @@ export const nav: Nav = [
           ["exporte-zeitraum", "Seite Exporte"],
           ["exporte-datev", "DATEV-Export"],
           ["exporte-datev-belegbilder", "Belegbilder"],
+          ["kanzlei-belegversand", "Belege weitergeben"],
           ["exporte-datev-aufbau", "Aufbau des Stapels"],
           ["exporte-datev-kostenstellen", "Kostenstellen"],
           ["exporte-personenkonten", "Personenkonten"],

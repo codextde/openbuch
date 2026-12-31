@@ -14,6 +14,7 @@ import { erinnereAnAufgaben } from "./modules/kontaktpflege/index.ts";
 import { schluesselAufraeumen } from "./modules/api/index.ts";
 import { abgelaufeneUploadsEntfernen } from "./teil-upload.ts";
 import { applyPublishedRates, belegBezahltMelden, runDueDauerbelege, runDueDauereinnahmen, runDueInboxFetch, runDueQonto } from "./modules/belege/index.ts";
+import { runDueKanzleiversand } from "./modules/kanzleiversand/index.ts";
 import { runDueTextebene, runDueTexterkennung } from "./modules/textebene/index.ts";
 import { runDueExchangeRates } from "./modules/stammdaten/index.ts";
 import { runDueFristenMails, runDuePostfachFetch } from "./modules/finanzamt/index.ts";
@@ -324,6 +325,7 @@ const JOBS: ScheduledJob[] = [
     meldeBetrieb,
     runDueMonatsAfa: () => runDueMonatsAfa(today()),
     runDueTexterkennung,
+    runDueKanzleiversand,
   }),
 ];
 

@@ -222,10 +222,13 @@ export interface PaketAuswahl {
   /** `stapel`: Bilder zu den Buchungen, `vorschlag`: alle Belege mit Rechnungsdaten, ohne Stapel */
   modus: "stapel" | "vorschlag";
   nachbuchungen?: boolean | undefined;
+  /** Lässt alles andere weg, bevor Dateien und Größen gelesen werden */
+  nur?: (quelle: BelegbildQuelle) => boolean;
 }
 
-export async function paketBelege({ year, zeitraum, modus, nachbuchungen = false }: PaketAuswahl): Promise<PaketBeleg[]> {
-  const quellen = modus === "stapel" ? await zumStapel(year, zeitraum, nachbuchungen) : await ohneStapel(year, zeitraum);
+export async function paketBelege({ year, zeitraum, modus, nachbuchungen = false, nur }: PaketAuswahl): Promise<PaketBeleg[]> {
+  const alle = modus === "stapel" ? await zumStapel(year, zeitraum, nachbuchungen) : await ohneStapel(year, zeitraum);
+  const quellen = nur ? alle.filter(nur) : alle;
   const gelesen = await Promise.all([
     rechnungen(nachArt(quellen, "rechnung")).then((z) => z.map((b): PaketBeleg => ({ ...b, art: "rechnung" }))),
     belege(nachArt(quellen, "beleg")).then((z) => z.map((b): PaketBeleg => ({ ...b, art: "beleg" }))),

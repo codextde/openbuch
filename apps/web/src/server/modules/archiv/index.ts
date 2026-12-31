@@ -22,6 +22,8 @@ export { datevAbschluss, type DatevAbschluss, type DatevVortrag } from "./datev-
 export { archivSearchParts, searchArchive, type ArchiveHit } from "./search.ts";
 export { backupArchive, exportFilename, exportYear, exportYears } from "./export.ts";
 export { type ArchiveFile, toReadableStream, zipArchive } from "./export-zip.ts";
+export { type PaketBeleg, paketBelege } from "./datev-belegpaket-quellen.ts";
+export { safeName } from "./export-paths.ts";
 export { datevPaket, type DatevPaketPlan, datevPaketPlan } from "./datev-belegpaket.ts";
 export { belegeZip } from "./belege-zip.ts";
 export { dlsAngaben, dlsAngabenSchema, dlsFahrtenbuchZip, speichereDlsAngaben } from "./dls-fahrtenbuch.ts";
