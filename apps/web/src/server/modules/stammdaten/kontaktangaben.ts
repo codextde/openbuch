@@ -78,12 +78,6 @@ export async function heutigeKontaktId<I extends string | null>(contactId: I, q:
   return ((await kontaktangaben(contactId, q)).zusammengefuehrtIn ?? contactId) as I;
 }
 
-/** Der Kontakt und alle, die in ihm aufgegangen sind: Was an ihnen geändert oder geleert wurde, gilt auch für ihn */
-export async function mitAufgegangenen(contactId: string, q: Db | Tx = db): Promise<string[]> {
-  const aufgegangen = await q.select({ id: tabelle.id }).from(tabelle).where(eq(tabelle.zusammengefuehrtIn, contactId));
-  return [contactId, ...aufgegangen.map(({ id }) => id)];
-}
-
 /** Zusammengeführte Kontakte zählen als einer */
 export async function gleicherKontakt(a: string | null, b: string | null, q: Db | Tx = db): Promise<boolean> {
   return a === b || (a !== null && b !== null && (await heutigeKontaktId(a, q)) === (await heutigeKontaktId(b, q)));

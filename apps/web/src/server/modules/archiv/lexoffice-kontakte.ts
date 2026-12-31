@@ -6,14 +6,8 @@ import { db, schema, type Tx } from "../../db/index.ts";
 import { kontaktangaben } from "../../db/openbuch/kontakte.ts";
 import type { LexofficeImportProgress } from "../../db/schema.ts";
 import { MAX_LIEFERANSCHRIFTEN, vorgewaehlterAnsprechpartner } from "../../../lib/invoice.ts";
-import {
-  contactPersonInputSchema,
-  deliveryAddressSchema,
-  heutigeKontaktId,
-  importLegacyContactNotes,
-  insertContactPerson,
-  mitAufgegangenen,
-} from "../stammdaten/index.ts";
+import { contactPersonInputSchema, deliveryAddressSchema, heutigeKontaktId, importLegacyContactNotes, insertContactPerson } from "../stammdaten/index.ts";
+import { mitAufgegangenen } from "./openbuch/aufgegangene-kontakte.ts";
 import { steuernummerUebernehmen } from "./openbuch/lexoffice-steuernummer.ts";
 import { storableText } from "./umzug-gemeinsam.ts";
 import { addContactWays, contactHistory } from "./umzug-kontaktwege.ts";
@@ -167,7 +161,7 @@ async function supplement(tx: Tx, actor: string, contactId: string, details: Lex
   const { contacts: c, contactPersons: p } = schema;
   const history = await contactHistory(tx, contactId);
   const before = await offerPersonEmail(tx, contactId);
-  const kontakte = await mitAufgegangenen(contactId, tx);
+  const kontakte = await mitAufgegangenen(tx, contactId);
   const persons = await addPersons(tx, actor, contactId, details.persons, (_, person, field) => kontakte.some((id) => isKnownPerson(id, person, field)));
   const offerRecipient = { before, after: await offerPersonEmail(tx, contactId) };
   const { problems, hint, overflow } = await addContactWays(tx, contactId, details.ways, history, { offerRecipient, onlyEmpty: true });

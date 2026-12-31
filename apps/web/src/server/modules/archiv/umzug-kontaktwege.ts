@@ -11,7 +11,8 @@ import {
 } from "@haben/core";
 import { eq, inArray } from "drizzle-orm";
 import { schema, type Tx } from "../../db/index.ts";
-import { kommunikationSchema, mitAufgegangenen } from "../stammdaten/index.ts";
+import { kommunikationSchema } from "../stammdaten/index.ts";
+import { mitAufgegangenen } from "./openbuch/aufgegangene-kontakte.ts";
 
 /*
  * E-Mail-Adressen, Telefonnummern und Webseiten der Kontakte aus sevDesk (#916) und Lexware Office (#4517), Zuordnung in
@@ -29,7 +30,7 @@ export async function contactHistory(tx: Tx, contactId: string): Promise<Record<
     await tx
       .select({ data: v.data })
       .from(v)
-      .where(inArray(v.contactId, await mitAufgegangenen(contactId, tx)))
+      .where(inArray(v.contactId, await mitAufgegangenen(tx, contactId)))
   ).map((row) => row.data);
 }
 
