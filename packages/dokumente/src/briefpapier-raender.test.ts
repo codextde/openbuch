@@ -226,8 +226,9 @@ describe.skipIf(!vorhanden)("Eigene Ränder neben dem Briefpapier in den eingeba
         const beschreibung = texte.find((w) => w.wort === "Beschreibung")!;
         return texte.find((w) => w.wort === "ART-2026-0")!.links - beschreibung.links;
       };
-      expect(await nummer(40), "eigene Spalte vor der Beschreibung").toBeLessThan(-5);
-      expect(await nummer(45), "in der Spalte der Beschreibung").toBeGreaterThanOrEqual(-0.5);
+      // Neben sechsstelligen Beträgen bleiben der Beschreibung bei 165 mm Satz ihre 45 mm, bei 145 mm wären es keine 31 (blatt.typ)
+      expect(await nummer(20), "eigene Spalte vor der Beschreibung").toBeLessThan(-5);
+      expect(await nummer(40), "in der Spalte der Beschreibung").toBeGreaterThanOrEqual(-0.5);
     }
   });
 
