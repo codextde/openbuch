@@ -6,7 +6,7 @@ import { db, schema } from "../../db/index.ts";
 import { rechnungsspalten } from "../../db/openbuch/belegangaben.ts";
 import { generatedPdf, invoiceXml } from "../../erzeugtes-pdf.ts";
 import { today } from "../../today.ts";
-import type { LinkBeleg } from "../kundenlinks/index.ts";
+import { genannterKaeufer, type LinkBeleg } from "../kundenlinks/index.ts";
 import { rechnungsstand, type Rechnungsstand } from "../online-zahlung/index.ts";
 import {
   deliveryNoteFile,
@@ -119,6 +119,7 @@ async function rechnung(id: string): Promise<GeladenerBeleg | null> {
     loadCompany(),
   ]);
   const t = texts(row.language);
+  const kaeufer = genannterKaeufer(row);
   const zahlbar = row.kind === "rechnung" && row.paymentMethod === "ueberweisung" && !row.factoring;
   const einbehalt = stand?.raten?.einbehalt ? einbehaltTeile(ratenStand(planAus(stand.raten), stand.offen), today()) : null;
   const jetzt = einbehalt?.jetzt ?? stand?.offen ?? 0;
@@ -145,10 +146,10 @@ async function rechnung(id: string): Promise<GeladenerBeleg | null> {
               .filter((s) => s.paidBy >= heute)
               .map((s) => ({ bis: s.until, satz: s.percent, abzug: s.amount, betrag: s.payable }))
           : [],
-      kunde: row.buyer?.name ?? "",
+      kunde: kaeufer?.name ?? "",
     },
     seller: row.seller,
-    buyer: row.buyer,
+    buyer: kaeufer,
     contactId: row.contactId,
     rechnungId: id,
     dateien: [

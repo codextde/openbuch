@@ -405,6 +405,7 @@ describe.skipIf(!testDatabaseUrl)("REST-API Nummernkreise (Postgres, #3689)", ()
       // Dazu, was jedes Token nachschlägt: sich selbst und öffentliche Listen
       const jedes = ["GET /kategorien", "GET /laender", "GET /steuersaetze", "GET /token"];
       expect(erlaubt.filter((pfad) => !jedes.includes(pfad)).sort()).toEqual([
+        "GET /rechnungen/extern",
         "GET /rechnungen/extern/{id}",
         "GET /rechnungen/nummernkreis",
         "POST /rechnungen/extern",

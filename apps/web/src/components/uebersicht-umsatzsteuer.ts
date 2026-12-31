@@ -91,6 +91,10 @@ export function umsatzsteuerAufgaben(
   { beratung, sent, vatRequired, vorStart, ueberfaellig, unbezahlt, ohneAbgabeOffen, steuerkontoNoetig, taxAccount, taxShortfall }: VoranmeldungStand,
 ): Todo[] {
   const todos: Todo[] = [];
+  if (data.monatswechsel) {
+    const { titel, detail, datum, link } = data.monatswechsel;
+    todos.push({ title: titel, detail, frist: datum, action: "Prüfen", tone: "warn", to: "/fristen", href: link });
+  }
   if (!beratung && !sent && vatRequired && !vorStart) {
     todos.push({
       title: `Voranmeldung ${periodLabel(data.period)} senden`,

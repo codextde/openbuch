@@ -40,8 +40,9 @@ describe("DTD des Beschreibungsstandards", () => {
         }),
       );
       const { stderr } = spawnSync("xmllint", ["--noout", "--nonet", "--valid", join(ordner, "index.xml")], { encoding: "utf8" });
-      // libxml 2.15 bemängelt die amtliche DTD selbst (Media nicht eindeutig); die DTD bleibt Byte für Byte, wie sie veröffentlicht ist
-      const meldungen = stderr.split("\n").filter((zeile) => /error/.test(zeile) && !/Content model of Media is not deterministic/.test(zeile));
+      // libxml bemängelt die amtliche DTD selbst (Media nicht eindeutig, je nach Version „determinist“ oder „deterministic“);
+      // die DTD bleibt Byte für Byte, wie sie veröffentlicht ist
+      const meldungen = stderr.split("\n").filter((zeile) => /error/.test(zeile) && !/Content model of Media is not determinist/.test(zeile));
       expect(meldungen).toEqual([]);
     } finally {
       rmSync(ordner, { recursive: true });

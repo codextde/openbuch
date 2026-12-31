@@ -13,6 +13,8 @@ import {
 } from "@haben/core";
 import { invoiceKindTitle, type Language, texts } from "@haben/dokumente";
 import type { schema } from "../../db/index.ts";
+import { kundenNamen } from "./beleg-platzhalter.ts";
+import { kaeuferLautBeleg } from "./sammelkontakt-empfaenger.ts";
 import type { Rechnungsangaben } from "./belegangaben.ts";
 import { invoiceTitle } from "./invoice-document.ts";
 import { invoiceDocumentTotals } from "./invoice-taxes.ts";
@@ -53,7 +55,13 @@ export type Rechnungskopf = Pick<
   | "paymentMethod"
   | "factoring"
   | "buyer"
-> & { title?: string | null };
+> &
+  Partial<Pick<typeof schema.invoices.$inferSelect, "format" | "taxTreatment" | "externalSource" | "lexofficeVoucherId">> & { title?: string | null };
+
+/** Wen die Mail zur Rechnung nennt: auch den Empfänger hinter einem Sammelkontakt (#4486), wenn der Beleg es tut; Vorlagen und Mahnschritte kennen keinen */
+function genannterKaeufer({ format, taxTreatment, externalSource = null, lexofficeVoucherId = null, ...kopf }: Rechnungskopf) {
+  return (format && taxTreatment && kaeuferLautBeleg({ ...kopf, format, taxTreatment, externalSource, lexofficeVoucherId })) || kopf.buyer;
+}
 
 /** `gross` in der Währung der Rechnung (documentGross), `linkVorlage` ist der Zahlungslink aus den Firmendaten (#1912) */
 export function invoiceValues(
@@ -89,7 +97,7 @@ export function invoiceValues(
           ? `, ${einbehalt ? `of which ${money(jetzt)} is ` : ""}payable by ${t.date(invoice.dueDate)}${discounts ? ` without deduction${discounts}` : ""}`
           : "",
       zahlungslink,
-      ...mailNamen(invoice.buyer, language),
+      ...mailNamen(genannterKaeufer(invoice), language),
     };
   }
   return {
@@ -104,7 +112,7 @@ export function invoiceValues(
         ? `, ${einbehalt ? `davon ${money(jetzt)} ` : ""}zahlbar bis zum ${datumDeutsch(invoice.dueDate)}${skonto.length > 0 ? ` ohne Abzug${germanDiscounts(skonto)}` : ""}`
         : "",
     zahlungslink,
-    ...mailNamen(invoice.buyer, language),
+    ...mailNamen(genannterKaeufer(invoice), language),
   };
 }
 
@@ -127,6 +135,8 @@ export function dunningValues(
 ): MailValues<"mahnung"> {
   return {
     ...invoiceValues({ ...invoice, dueDate: faellig }, dunning.total, "", "de"),
+    // Mahnungen gehen an den Schuldner, am Sammelkontakt also an diesen
+    ...kundenNamen(invoice.buyer),
     // Wie auf dem Blatt der Mahnung unabhängig von der Zahlungsart: Auch eine geplatzte Lastschrift soll der Kunde jetzt selbst zahlen
     zahlungslink: linkAdresse(linkVorlage, invoice, dunning.total) ?? "",
     stufe: DUNNING_LEVELS[dunning.level as DunningLevel].label,
@@ -185,7 +195,9 @@ export function ratenzahlungValues(raten: readonly Rate[], invoice: typeof schem
   const t = texts(invoice.language);
   const { art, nummer, datum } = invoiceValues(invoice, 0, "");
   return {
-    ...{ art, nummer, datum, ...mailNamen(invoice.buyer, invoice.language) },
+    ...{ art, nummer, datum },
+    // Wie die Mahnung an den Schuldner, am Sammelkontakt also an diesen; so nennt ihn auch das Schreiben
+    ...mailNamen(invoice.buyer, invoice.language),
     betrag: t.money(raten.reduce((s, r) => s + r.amount, 0)),
     anzahl: String(raten.length),
     termin: t.date(raten[0]!.dueDate),

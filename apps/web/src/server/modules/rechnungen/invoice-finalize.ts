@@ -134,7 +134,7 @@ export async function finalizeIssues(id: string, q: Db | Tx = db): Promise<strin
         await invoiceDocumentTotals(id, q),
         (await invoiceTotalsById([id], q)).get(id)!,
         await draftSeller(q, company, invoice),
-        await belegKaeufer(q, company, { original: data.corrects, contact, contactPersonId: invoice.contactPersonId }),
+        await belegKaeufer(q, company, { original: data.corrects, ersetzt: replacement, contact, contactPersonId: invoice.contactPersonId }),
         "VORSCHAU",
         documentReference(data.corrects ?? replacement),
         await deductedRefs(lines, q),
@@ -243,7 +243,7 @@ export async function finalizeDraft(tx: Tx, id: string, umsatzStand: UmsatzStand
   const kreis = await rechnungskreis(tx, invoice, company);
   const { circle, numberContactId } = kreis;
   const seller = await draftSeller(tx, company, invoice);
-  const buyer = await buyerForFinalization(tx, company, invoice, corrects, contact!, numberContactId);
+  const buyer = await buyerForFinalization(tx, company, invoice, { corrects, replacement }, contact!, numberContactId);
   const counter = await peekNumber(tx, "rechnung", circle, numberContactId);
   const number = await documentNumber(tx, "rechnung", kreis.format, invoice.issueDate, counter, buyer.kundennummer);
   const totals = recalculated?.totals ?? (await invoiceTotalsById([id], tx)).get(id)!;
@@ -334,11 +334,11 @@ async function buyerForFinalization(
   tx: Tx,
   company: Company,
   invoice: Invoice,
-  corrects: Invoice | undefined,
+  { corrects, replacement }: { corrects: Invoice | undefined; replacement: Invoice | undefined },
   contact: Contact,
   numberContactId: string | null,
 ): Promise<Buyer> {
-  const buyer = await belegKaeufer(tx, company, { original: corrects, contact, contactPersonId: invoice.contactPersonId });
+  const buyer = await belegKaeufer(tx, company, { original: corrects, ersetzt: replacement, contact, contactPersonId: invoice.contactPersonId });
   // Storno und Korrektur bleiben immer möglich (GoBD), auch wenn die Kundennummer inzwischen zweimal vorkommt;
   // die Eindeutigkeit zählt nur für neue Belege im Kundenkreis
   if (!corrects && numberContactId !== null) {

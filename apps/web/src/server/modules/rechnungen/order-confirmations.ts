@@ -39,6 +39,7 @@ import {
   heutigeKontaktId,
 } from "../stammdaten/index.ts";
 import { angebotsangaben, bestaetigungsangaben } from "./belegangaben.ts";
+import { melden } from "../webhooks/index.ts";
 import { bestaetigungMitPlatzhaltern } from "./beleg-platzhalter.ts";
 import { invoiceDraftLineSchema } from "./draft-line.ts";
 import { effectivePriceMode } from "./draft-schema.ts";
@@ -213,7 +214,6 @@ async function quoteContent(tx: Tx, company: Company, input: FromQuoteInput, iss
   };
 }
 
-/** `paymentTerm` nennt das Formular ohne Angebot; fehlt = Vorgabe des Kunden */
 type Schluessel = { reference: ExternalReference } | { id: string; selection?: number[]; paymentTerm?: Belegbedingung | null | undefined };
 
 const table = schema.orderConfirmations;
@@ -305,6 +305,7 @@ export async function createOrderConfirmationInTransaction(
       pdfSha256,
     })
     .returning(summaryColumns);
+  await melden(tx, "auftragsbestaetigung.festgeschrieben", confirmation!.id);
   return { confirmation: confirmation!, created: true };
 }
 

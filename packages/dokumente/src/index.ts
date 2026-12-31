@@ -1,5 +1,6 @@
 export * from "./types.ts";
 export { type AnlagenEtikett, buildAnlagenEtikettenPdf } from "./anlagen-etiketten.ts";
+export { belegAnEmpfaenger, kaeuferAusEmpfaenger } from "./empfaenger.ts";
 export { perLastschrift } from "./zahlungsart-lesen.ts";
 export {
   COUNTRY_CODES as LAENDERCODES,
