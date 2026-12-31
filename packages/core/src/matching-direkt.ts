@@ -22,6 +22,8 @@ export const PAYMENT_PROVIDERS = {
   stripe: { label: "Stripe", pattern: /stripe/i },
   shopify: { label: "Shopify Payments", pattern: /shopify/i },
   woocommerce: { label: "WooCommerce", pattern: /woo\s?(commerce|pay)/i },
+  shopware: { label: "Shopware", pattern: /shopware/i },
+  epages: { label: "ePages", pattern: /epages/i },
   etsy: { label: "Etsy Payments", pattern: /etsy/i },
   ebay: { label: "eBay", pattern: /ebay/i },
   amazon: { label: "Amazon", pattern: /amazon/i },

@@ -89,7 +89,7 @@ export async function sammelbelegBuchen(shop: Shop, gruppe: Tagesgruppe, umsatzS
       await blatt(shop, gruppe),
       umsatzStand,
       async (tx, invoiceId) => {
-        for (const id of vorgaenge) await vorgangSetzen(tx, id, { status: "gebucht", grund: "", invoiceId });
+        for (const p of posten) await vorgangSetzen(tx, p.vorgangId, { status: "gebucht", grund: p.bestellung.hinweis ?? "", invoiceId });
       },
       {
         hinweis: `Sammelbeleg über ${anzahl} im Shop ${shop.name}, aus dem Shop übernommen. Die einzelnen Bestellungen stehen im PDF.`,

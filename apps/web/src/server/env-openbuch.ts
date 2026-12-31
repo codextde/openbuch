@@ -8,6 +8,7 @@ const testEinstellungen = <A, S>(adresse: A, schalter: S) => ({
   KLARNA_API_URL: adresse,
   QONTO_API_URL: adresse,
   MAILPOSTFACH_URL: adresse,
+  BELEGORDNER_CLOUD_URL: adresse,
   SHOP_API_URL: adresse,
   AMAZON_BUSINESS_API_URL: adresse,
   FINTS_LOKALE_TESTBANK: schalter,
@@ -23,6 +24,6 @@ export const openbuchEinstellungen = <A, S>(testAdresse: A, testSchalter: S) => 
     .meta({ ebene: "instanz", description: "Adresse des eigenen Dienstes für die Texterkennung in Scans und Fotos. Ohne Angabe bleibt sie aus." }),
   OPENBUCH_BELEGORDNER: z.string().startsWith("/", "ein absoluter Pfad im Container, etwa /belegordner").optional().meta({
     ebene: "instanz",
-    description: "Ordner im Container, unter dem OpenBuch überwachte Belegordner anbietet. Ohne Angabe gibt es nur WebDAV.",
+    description: "Ordner im Container, unter dem OpenBuch überwachte Belegordner anbietet. Ohne Angabe gibt es nur WebDAV und die Cloud.",
   }),
 });

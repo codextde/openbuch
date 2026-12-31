@@ -52,6 +52,7 @@ describe("Umgebung je Firma", () => {
         "AMAZON_SP_API_URL",
         "ANTHROPIC_API_KEY",
         "APP_STORE_CONNECT_URL",
+        "BELEGORDNER_CLOUD_URL",
         "BETTER_AUTH_SECRET",
         "BRIEFPAPIER_PDF_WORKER_PATH",
         "EBAY_API_URL",

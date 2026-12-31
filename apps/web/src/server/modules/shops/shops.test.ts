@@ -22,7 +22,10 @@ describe.skipIf(!testDatabaseUrl)("Webshops (Postgres)", { timeout: 120_000 }, (
 
   const klaeren = async () => (await s.shops.shopUebersicht()).klaeren;
 
-  describe.each<Anbieter>(["woocommerce", "shopify"])("%s", (anbieter) => {
+  describe.each<Anbieter>(["woocommerce", "shopify", "shopware", "epages"])("%s", (anbieter) => {
+    /** Shopware und ePages nennen keine Gebühren */
+    const gebuehren = (anzahl: number) => (anbieter === "woocommerce" || anbieter === "shopify" ? Array.from({ length: anzahl }, () => -85) : []);
+
     it("macht aus einer Bestellung eine bezahlte Rechnung und ordnet die Zahlung zu; ein zweiter Lauf ändert nichts", async () => {
       const { id, hinweise } = await s.verbinden(anbieter);
       expect(hinweise).toEqual([]);
@@ -32,9 +35,9 @@ describe.skipIf(!testDatabaseUrl)("Webshops (Postgres)", { timeout: 120_000 }, (
       ]);
       const [rechnung] = await sql`select buyer_order_reference, paid_via, service_date::text, issue_date::text, status from invoices`;
       expect(rechnung).toMatchObject({ buyer_order_reference: "B-1001", service_date: addDays(today(), -10), issue_date: today(), status: "final" });
-      // Forderung ausgeglichen, Erlöse je Satz, und nur die Gebühr ist noch zu buchen
+      // Forderung ausgeglichen, Erlöse je Satz, und höchstens die Gebühr ist noch zu buchen
       expect([await s.konto("1400"), await s.konto("8300"), await s.konto("8400")]).toEqual([0, -1868, -1664]);
-      expect((await s.offeneUmsaetze()).map((u) => u.betrag)).toEqual([-85]);
+      expect((await s.offeneUmsaetze()).map((u) => u.betrag)).toEqual(gebuehren(1));
       expect(await sql`select 1 from openbuch_shop_daten`).toHaveLength(0);
       expect(await s.lauf(id, [s.bestellung({ geaendert: vor(1) })])).toEqual({ fehler: [] });
       expect(await sql`select 1 from invoices`).toHaveLength(1);
@@ -52,7 +55,7 @@ describe.skipIf(!testDatabaseUrl)("Webshops (Postgres)", { timeout: 120_000 }, (
         { nummer: "B-1002", status: "gebucht", kind: "storno", gross: -3979, bezahlt: true, zahlung_fehler: "" },
       ]);
       expect(await s.konto("1400")).toBe(0);
-      expect((await s.offeneUmsaetze()).map((u) => u.betrag)).toEqual([-85, -85]);
+      expect((await s.offeneUmsaetze()).map((u) => u.betrag)).toEqual(gebuehren(2));
       expect(await s.lauf(id, [{ ...teil, geaendert: vor(1) }])).toEqual({ fehler: [] });
       expect(await sql`select 1 from invoices`).toHaveLength(4);
     });

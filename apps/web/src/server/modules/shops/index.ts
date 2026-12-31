@@ -1,5 +1,5 @@
 /*
- * Webshops: Bestellungen und Erstattungen aus WooCommerce und Shopify werden Rechnungen, Korrekturen oder Sammelbelege; ihre Zahlungen
+ * Webshops: Bestellungen und Erstattungen aus WooCommerce, Shopify, Shopware und ePages werden Rechnungen, Korrekturen oder Sammelbelege; ihre Zahlungen
  * auf dem Verrechnungskonto ordnet das Modul zu. Den Abruf des Kontos selbst macht zahlungsdienstleister.
  *
  * Öffentliche Schnittstelle des Moduls: Andere Module, Server Functions und Routen importieren nur von hier

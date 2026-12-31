@@ -1,15 +1,15 @@
 ---
-title: "WooCommerce und Shopify verbinden"
+title: "WooCommerce, Shopify, Shopware und ePages verbinden"
 description: >-
-  OpenBuch holt Bestellungen und Erstattungen aus WooCommerce und Shopify, schreibt Rechnungen oder Sammelbelege mit der
-  richtigen Umsatzsteuer und ordnet die Zahlungen zu.
+  OpenBuch holt Bestellungen und Erstattungen aus WooCommerce, Shopify, Shopware 6 und ePages, schreibt Rechnungen oder
+  Sammelbelege mit der richtigen Umsatzsteuer und ordnet die Zahlungen zu.
 ---
 
 # Webshops
 
-OpenBuch verbindet sich mit WooCommerce und Shopify über deinen eigenen Schlüssel, ohne Dienst dazwischen. Bezahlte Bestellungen werden Rechnungen oder Sammelbelege, Erstattungen Korrekturen, und die Zahlungen stehen auf einem eigenen Verrechnungskonto. OpenBuch liest nur; am Shop ändert es nichts.
+OpenBuch verbindet sich mit WooCommerce, Shopify, Shopware 6 und ePages über deinen eigenen Schlüssel, ohne Dienst dazwischen. Bezahlte Bestellungen werden Rechnungen oder Sammelbelege, Erstattungen Korrekturen, und die Zahlungen stehen auf einem eigenen Verrechnungskonto. OpenBuch liest nur; am Shop ändert es nichts.
 
-Du findest alles unter **Einstellungen › Erweiterungen › WooCommerce** oder **Shopify**.
+Du findest alles unter **Einstellungen › Erweiterungen**, dort **WooCommerce**, **Shopify**, **Shopware** oder **ePages**.
 
 ## WooCommerce verbinden
 
@@ -24,6 +24,35 @@ Der Shop muss über HTTPS erreichbar sein. Ohne geht es nur im eigenen Netz.
 2. In OpenBuch die Adresse auf `.myshopify.com`, **Client-ID** und **Client-Secret** eintragen.
 
 Ohne `read_all_orders` gibt Shopify nur Bestellungen der letzten 60 Tage heraus. Ohne Freigabe für Kundendaten nennt es weder Namen noch Land; Bestellungen ohne Land stehen dann unter [Zu klären](#zu-klären).
+
+## Shopware verbinden
+
+Für Shopware 6 ab Version 6.5.7, selbst betrieben oder in der Cloud. Eine ältere lehnt OpenBuch beim Verbinden ab: Sie nennt die Zahlungsart nicht eindeutig, und eine Überweisung stünde dann doppelt da, auf dem Verrechnungskonto und auf der Bank.
+
+1. In Shopware unter **Einstellungen › System › Benutzer & Rechte** eine Rolle erstellen, mit **Ansehen** bei **Bestellungen** und bei **Rückerstattungen**.
+2. In derselben Rolle unter **Detaillierte Privilegien** bei `order_transaction_capture` und `order_transaction_capture_refund_position` **Lesen** wählen.
+3. Unter **Einstellungen › System › [Integrationen](https://docs.shopware.com/de/shopware-6/konfiguration/einstellungen/system/integrationen/)** eine Integration mit dieser Rolle anlegen, ohne **Administrator**.
+4. In OpenBuch die Adresse des Shops, **Zugangs-ID** und **Sicherheitsschlüssel** eintragen.
+
+Ohne Schritt 2 geht alles außer Teilerstattungen: Shopware nennt ihren Betrag dann nicht.
+
+**Erstattungen** liest OpenBuch aus drei Stellen: aus den Rückzahlungen der Zahlung, aus einer Gutschrift, die du nach der Zahlung in die Bestellung setzt, und aus dem Zustand **Erstattet**. Viele Zahlungs-Plug-ins setzen nur den Zustand. Bei **Erstattet** ist dann alles erstattet, bei **Teilweise erstattet** fehlt der Betrag, und die Bestellung steht unter [Zu klären](#zu-klären).
+
+Nennt Shopware eine Erstattung an zwei Stellen, etwa erst als Gutschrift und später als Rückzahlung, zählt sie bei gleichem Betrag einmal. Sind die Beträge verschieden, bucht OpenBuch die Rückzahlung und fragt unter [Zu klären](#zu-klären), ob der Kunde den anderen Betrag zusätzlich bekommen hat.
+
+## ePages verbinden
+
+Für Shops mit ePages, auch unter dem Namen eines Anbieters wie Strato, IONOS oder Telekom.
+
+1. In der Verwaltung des Shops **Apps** öffnen, dort **Private Apps**, und [eine App hinzufügen](https://developer.epages.com/apps/create-custom-app.html) mit dem Recht `orders_read`.
+2. In OpenBuch die Adresse der Verwaltung (`…/epages/meinshop.admin`) oder der Schnittstelle (`…/rs/shops/meinshop`) und das **Access token** eintragen.
+
+> [!NOTE]
+> ePages beschreibt private Apps nur für **ePages Now**. Fehlt der Reiter bei dir, frag deinen Anbieter, ob dein Tarif ihn enthält.
+
+**Erstattungen** kennt ePages nur als Gutschrift: Erstattest du ohne Gutschrift, sieht OpenBuch es nicht. Kommt eine Bestellung als zurückgesendet, aber ohne Gutschrift, steht sie unter [Zu klären](#zu-klären). OpenBuch sieht bei jedem Abgleich die Bestellungen des letzten Jahres durch, weil ePages nicht sagt, welche seither bezahlt wurden.
+
+**Zahlungen** eines großen Shops holt OpenBuch beim ersten Mal in Teilen von 1.000 Bestellungen je Abruf, denn ePages [begrenzt die Abrufe je Stunde](https://developer.epages.com/apps/api-call-limit.html). Der nächste Abruf macht dort weiter, wo der letzte aufgehört hat.
 
 ## Belege wählen
 
@@ -65,7 +94,9 @@ Auch das meldet OpenBuch hier:
 
 - **Storniert:** Eine stornierte Bestellung bucht OpenBuch nicht, solange sie nicht ganz erstattet ist. War sie schon gebucht, steht sie hier, bis du sie im Shop erstattest oder den Beleg berichtigst und **Erledigt** wählst.
 - **Vor dem Versand erstattet:** Bei **Sobald verschickt** entsteht dafür kein Beleg. Zahlung und Erstattung verrechnest du in der Bank.
-- **Gutschein eingelöst:** Shopify nennt, was mit Gutschein oder Guthaben bezahlt ist. Dieses Geld kam schon mit dem Verkauf des Gutscheins, deshalb schreibst du die Rechnung von Hand. WooCommerce nennt es nicht.
+- **Gutschein eingelöst:** Shopify nennt, was mit Gutschein oder Guthaben bezahlt ist. Dieses Geld kam schon mit dem Verkauf des Gutscheins, deshalb schreibst du die Rechnung von Hand. Shopware und ePages nennen einen Gutschein nur als Rabatt, WooCommerce nennt ihn nicht.
+- **Weitere Erstattung:** Nennt der Shop zu einer Bestellung Erstattungen über verschiedene Beträge und ist nicht klar, ob die eine in der anderen steckt, wählst du **Zusätzlich übernehmen** oder **Nicht übernehmen**.
+- **Sehr große Bestellung:** Eine Bestellung mit mehr als 1.000 Zeilen übernimmt OpenBuch nicht. Ihre Rechnung schreibst du von Hand.
 - **Entwurf:** Ändert sich die Bestellung, solange ihr Entwurf wartet, bringt OpenBuch ihn auf den neuen Stand. Einen Entwurf, den du geändert hast, lässt es liegen; den schreibst du selbst fest.
 
 ## Zahlungen, Gebühren und Auszahlungen
@@ -73,10 +104,19 @@ Auch das meldet OpenBuch hier:
 Mit **Zahlungen, Gebühren und Auszahlungen abrufen** legt OpenBuch je Shop ein eigenes [Verrechnungskonto](bank-zahlungsdienstleister.md#verrechnungskonto) an und ordnet jede Zahlung ihrer Rechnung zu. Die [Auszahlung](bank-auszahlungen.md) verbindest du wie bei jedem Zahlungsdienstleister mit dem Eingang auf der Bank.
 
 - **Shopify:** nur Shopify Payments. Zahlen Kunden auch mit PayPal, verbinde [PayPal](bank-paypal.md) zusätzlich.
-- **WooCommerce:** Zahlungen über Überweisung, PayPal und Stripe lässt OpenBuch aus. Die kommen über die Bank, [PayPal](bank-paypal.md) und [Stripe](bank-stripe.md) selbst.
+- **WooCommerce, Shopware und ePages:** Zahlungen über Überweisung, PayPal und Stripe lässt OpenBuch aus. Die kommen über die Bank, [PayPal](bank-paypal.md) und [Stripe](bank-stripe.md) selbst. Gebühren und Auszahlungen nennen diese Shops nicht.
 
 ## Abgleich
 
-OpenBuch gleicht jede Stunde ab, **Jetzt abgleichen** sofort. Einen großen Bestand holt es über mehrere Läufe. Ändert der Shop eine Bestellung nachträglich, meldet OpenBuch das, ändert aber keine festgeschriebene Rechnung.
+OpenBuch gleicht jede Stunde ab, **Jetzt abgleichen** sofort. Einen großen Bestand holt es über mehrere Läufe. Schickt der Shop auf einmal mehr als 200 MB, bricht OpenBuch ab und nennt den Grund am Shop. Ändert der Shop eine Bestellung nachträglich, meldet OpenBuch das, ändert aber keine festgeschriebene Rechnung.
 
 **Trennen** löscht den Schlüssel in OpenBuch. Belege, Umsätze und die Liste der übernommenen Bestellungen bleiben. Verbindest du denselben Shop wieder, kommt nichts doppelt.
+
+## Verwendete Schnittstellen
+
+| Shop | Beschreibung des Herstellers |
+| --- | --- |
+| WooCommerce | [REST API](https://woocommerce.github.io/woocommerce-rest-api-docs/) |
+| Shopify | [GraphQL Admin API](https://shopify.dev/docs/api/admin-graphql) |
+| Shopware | [Admin API](https://shopware.stoplight.io/docs/admin-api/twpxvnspkg3yu-quick-start-guide), [Anmeldung einer Integration](https://developer.shopware.com/docs/guides/development/integrations-api/), [Suche](https://developer.shopware.com/docs/guides/development/integrations-api/search-criteria.html) |
+| ePages | [Bestellungen](https://developer.epages.com/apps/api-reference/get-shopid-orders.html), [Dokumente einer Bestellung](https://developer.epages.com/apps/api-reference/get-shopid-orders-orderid-documents.html), [Grenzen der Abrufe](https://developer.epages.com/apps/api-call-limit.html) |

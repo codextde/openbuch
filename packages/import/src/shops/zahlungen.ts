@@ -2,6 +2,7 @@ import type { Cents } from "@haben/core";
 import { type Tx, finish, indexed } from "../common.ts";
 import { IMPORT_CONTRACT_VERSION, type ImportBatch, type ImportMovement, type MovementKind } from "../importvertrag/types.ts";
 import type { ParsedStatement, StatementFormat } from "../types.ts";
+import type { ShopAnbieter } from "./types.ts";
 
 /*
  * Bewegungen auf dem Guthaben eines Shops als Auszug des Verrechnungskontos und zugleich als Lieferung des Importvertrags (#306):
@@ -26,7 +27,7 @@ export interface ShopBewegung {
 }
 
 export interface ShopLieferung {
-  provider: "shopify" | "woocommerce";
+  provider: ShopAnbieter;
   format: StatementFormat;
   name: string;
   konto: string;

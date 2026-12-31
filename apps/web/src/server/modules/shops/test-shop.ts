@@ -8,13 +8,24 @@ import type { ShopEingabe } from "./verbindung.ts";
 /* Firma mit nachgebautem Webshop für die Tests mit Postgres */
 
 export const ACTOR = "inhaber";
-export const ADRESSE = { woocommerce: "https://shop.example", shopify: "test.myshopify.com" } as const;
+export const ADRESSE = {
+  woocommerce: "https://shop.example",
+  shopify: "test.myshopify.com",
+  shopware: "https://shop.example/admin#/sw/dashboard",
+  epages: "https://shop.example/epages/Kaffeeladen.admin/?ObjectID=1",
+} as const;
 export type Anbieter = keyof typeof ADRESSE;
 
 /** Tag vor `n` Tagen, mittags */
 export const vor = (n: number): string => `${addDays(today(), -n)}T12:00:00Z`;
 
-const { schluessel, geheimnis, clientId, clientSecret } = TESTSCHLUESSEL;
+const { schluessel, geheimnis, clientId, clientSecret, zugangsId, schluesselSicher, epages } = TESTSCHLUESSEL;
+const EINGABE: Record<Anbieter, Record<string, string>> = {
+  woocommerce: { schluessel, geheimnis },
+  shopify: { clientId, clientSecret },
+  shopware: { zugangsId, sicherheitsschluessel: schluesselSicher },
+  epages: { token: epages },
+};
 
 export async function shopAufbau(sql: postgres.Sql) {
   const shops = await import("./index.ts");
@@ -34,6 +45,8 @@ export async function shopAufbau(sql: postgres.Sql) {
     falsch.bestellungen = [];
     falsch.guthaben = [];
     falsch.kundendaten = true;
+    delete falsch.stoerung;
+    delete falsch.fehlendeRechte;
   }
 
   const verbinden = (anbieter: Anbieter, mehr: Partial<ShopEingabe> = {}) =>
@@ -41,7 +54,7 @@ export async function shopAufbau(sql: postgres.Sql) {
       anbieter,
       name: "Kaffeeladen",
       adresse: ADRESSE[anbieter],
-      eingabe: anbieter === "woocommerce" ? { schluessel, geheimnis } : { clientId, clientSecret },
+      eingabe: EINGABE[anbieter],
       ab: addDays(today(), -40),
       belegart: "rechnung",
       zahlungen: true,

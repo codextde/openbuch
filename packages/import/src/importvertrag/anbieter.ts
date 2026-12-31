@@ -15,6 +15,8 @@ export const INTERNAL_PROVIDERS = [
   "ebay",
   "shopify",
   "woocommerce",
+  "shopware",
+  "epages",
   "mollie",
   "sumup",
   "gocardless",

@@ -5,7 +5,7 @@ import type { BasisPoints, Cents } from "@haben/core";
  * der Währung der Bestellung, nach allen Rabatten; die Steuer rechnet erst die Rechnung aus Brutto und Satz.
  */
 
-export type ShopAnbieter = "woocommerce" | "shopify";
+export type ShopAnbieter = "woocommerce" | "shopify" | "shopware" | "epages";
 
 export interface ShopPosition {
   id: string;
@@ -44,6 +44,8 @@ export interface ShopErstattung {
   grund: string;
   /** null, wenn der Shop nicht sagt, wofür erstattet wurde, und mehrere Sätze in Frage kommen */
   teile: ShopErstattungTeil[] | null;
+  /** Steht nur als Gutschrift an der Bestellung, neben einer Rückzahlung über einen anderen Betrag: Der Shop sagt nicht, ob beide dasselbe Geld meinen */
+  unklar?: true;
 }
 
 export interface ShopBestellung {
@@ -71,6 +73,10 @@ export interface ShopBestellung {
   lieferung: ShopAnschrift | null;
   positionen: ShopPosition[];
   erstattungen: ShopErstattung[];
+  /** Was im Shop geschehen ist, ohne dass er den Betrag nennt; steht als Hinweis am gebuchten Vorgang */
+  hinweis?: string;
+  /** Warum OpenBuch sie nicht übernehmen kann; damit steht sie unter „Zu klären“ */
+  problem?: string;
   geaendertAm: string;
 }
 
@@ -79,6 +85,8 @@ export interface ShopSeite {
   /** Stand für den nächsten Abruf: Zeitpunkt der letzten Änderung auf dieser Seite */
   bis: string | null;
   weitere: boolean;
+  /** Nur ePages: Abdruck je gelesener Bestellung. Wer ihn speichert, gibt ihn dem nächsten Client mit, und der holt nur, was anders ist */
+  gesehen?: ReadonlyMap<string, string>;
 }
 
 export interface ShopKonto {

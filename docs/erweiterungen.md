@@ -17,8 +17,8 @@ Unter **Einstellungen › Erweiterungen** steht alles, womit sich OpenBuch verbi
 | Bereich | Erweiterungen |
 | --- | --- |
 | Bank und Zahlungen | [Enable Banking](bank-abruf.md), [FinTS](bank-fints.md), [Vivid](bank-vivid.md), [Qonto](bank-qonto.md), [PayPal](bank-paypal.md), [Stripe](bank-stripe.md), [Mollie, SumUp und GoCardless](bank-mollie-sumup-gocardless.md), [Klarna](bank-klarna.md) |
-| Shops und Marktplätze | [WooCommerce und Shopify](webshops.md), [Etsy](bank-etsy.md), [eBay](bank-ebay.md), [Amazon](bank-amazon.md), [Google Play und App Store](bank-app-stores.md) |
-| Belege | [Postfach](belege-email.md), [Ordner, Nextcloud und WebDAV](belegordner.md), [Amazon Business](amazon-business.md), [Paperless-ngx](dokumentenarchiv.md) |
+| Shops und Marktplätze | [WooCommerce, Shopify, Shopware und ePages](webshops.md), [Etsy](bank-etsy.md), [eBay](bank-ebay.md), [Amazon](bank-amazon.md), [Google Play und App Store](bank-app-stores.md) |
+| Belege | [Postfach](belege-email.md), [Ordner, Nextcloud und WebDAV](belegordner.md), [OneDrive, Google Drive und Dropbox](belegordner.md#cloud), [Lieferantenportale](belegordner.md#lieferantenportale), [Amazon Business](amazon-business.md), [Paperless-ngx](dokumentenarchiv.md) |
 | Automatisierung | [n8n](webhooks.md), [KI-Assistenten](ki-assistenten.md), [REST-API](api.md), [Kimai](api-leistungen.md#zeitbuchungen-aus-kimai-holen) |
 | Kontakte und E-Mail | [Adressbuch über CardDAV](adressbuch.md), [Versand über Google oder Microsoft](einrichtung-email-konto.md) |
 

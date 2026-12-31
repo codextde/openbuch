@@ -56,6 +56,7 @@ const laufend = jeFirma(() => new Map<string, Promise<AbrufErgebnis>>());
 /** Anbieter des Protokolls; die Adapter heißen wie ihre Werte */
 function anbieterVon(provider: string): AbrufAnbieter {
   if (provider === "stripe" || provider === "paypal" || provider === "ebay" || provider === "shopify" || provider === "woocommerce") return provider;
+  if (provider === "shopware" || provider === "epages") return provider;
   if (provider === "mollie" || provider === "sumup" || provider === "gocardless" || provider === "klarna") return provider;
   throw new ZahlungsdienstleisterError(`Für „${provider}“ gibt es keinen Abruf.`);
 }
@@ -187,8 +188,10 @@ async function uebernehmen(actor: string, verbindung: Verbindung, lieferung: Lie
   result.messages.push(...lieferung.meldungen);
   const stand = await standVorAbruf(row);
   const abgerufen = lieferung.leer ? leerAbgerufen(stand, fenster) : await speichern(actor, verbindung, konto.id, mitStand(lieferung, stand.bis), now, result);
+  await lieferung.gespeichert?.();
   return {
     ...nachAbruf(stand, abgerufen, fenster, now),
+    ...(lieferung.unfertig ? { lastSyncAt: row.lastSyncAt } : {}),
     fetchFrom: adapter.naechsterStart({ ...fenster, fetchFrom: row.fetchFrom }, now, lieferung),
   };
 }

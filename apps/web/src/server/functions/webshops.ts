@@ -4,7 +4,7 @@ import { authMiddleware } from "../middleware.ts";
 import { kleinunternehmerStand } from "../modules/auswertungen/index.ts";
 import { entscheidungSchema, shopAbgleichen, shopSchema, shopSpeichern, shopTrennen, shopUebersicht, vorgangEntscheiden } from "../modules/shops/index.ts";
 
-/** Webshops unter Einstellungen › Webshops: WooCommerce und Shopify */
+/** Webshops unter Einstellungen › Webshops: WooCommerce, Shopify, Shopware und ePages */
 
 const idSchema = z.object({ id: z.uuid() });
 

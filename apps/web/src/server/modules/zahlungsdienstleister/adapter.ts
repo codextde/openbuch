@@ -60,6 +60,10 @@ export interface Lieferung {
   leer: boolean;
   /** Adapter-eigener Stand für den nächsten Start, etwa der Tag einer ausstehenden Zahlung */
   offenSeit?: string | null;
+  /** Nur ein Teil des Fensters: Der Abruf gilt noch nicht als gelungen, und der Zeitplan macht in der nächsten Stunde weiter */
+  unfertig?: boolean;
+  /** Läuft, sobald die Umsätze im Konto stehen: Der Adapter merkt sich, was er nicht noch einmal lesen muss */
+  gespeichert?: () => Promise<void>;
 }
 
 export interface Fenster {

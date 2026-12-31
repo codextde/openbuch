@@ -57,6 +57,6 @@ Der Anbieter kann den Zugriff beenden, etwa wenn
 
 Dann geht keine E-Mail mehr hinaus. Jeder Versand meldet, dass der Zugriff beendet ist, und die Karte zeigt es rot. Wähle dort noch einmal **Mit Google verbinden** oder **Mit Microsoft verbinden**. Ist nur der Clientschlüssel bei Microsoft abgelaufen, trägst du dabei den neuen ein.
 
-**Verbindung trennen** löscht den Zugriff in OpenBuch. Bei Google endet er damit auch dort. Bei Microsoft entfernst du die App zusätzlich in deinem Konto, geschäftlich unter [Meine Apps](https://myapplications.microsoft.com), privat unter [Datenschutz](https://account.live.com/consent/Manage).
+**Verbindung trennen** löscht den Zugriff in OpenBuch. Bei Google endet er damit auch dort, außer ein [Belegordner in Google Drive](belegordner.md#cloud) nutzt dieselbe App mit demselben Konto. Gelingt es bei Google nicht, sagt OpenBuch es dir. Bei Microsoft entfernst du die App zusätzlich in deinem Konto, geschäftlich unter [Meine Apps](https://myapplications.microsoft.com), privat unter [Datenschutz](https://account.live.com/consent/Manage).
 
 Beim [Wechsel in eine andere Instanz](einrichtung-echtbetrieb.md) zieht die Verbindung nicht mit um. Trag dort die neue Weiterleitungsadresse in deiner App ein und verbinde neu.

@@ -3,15 +3,25 @@ import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, useState } from "react";
 import { Field } from "../../components/Field.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
-import { Optionsfelder } from "../../components/Optionsfelder.tsx";
+import { Select } from "../../components/Select.tsx";
 import { fehlerFelder } from "../../lib/format.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
 import { type getBelegordner, saveBelegordner } from "../../server/functions/belegordner.ts";
+import { CloudAnmeldung, CloudOrdnerwahl, istCloud } from "./CloudFelder.tsx";
 
 export type OrdnerDaten = Awaited<ReturnType<typeof getBelegordner>>;
 export type Ordner = OrdnerDaten["ordner"][number];
-type Werte = Pick<Ordner, "art" | "name" | "adresse" | "benutzer" | "ziel" | "aktiv">;
+type Werte = Pick<Ordner, "art" | "name" | "adresse" | "pfad" | "benutzer" | "ziel" | "aktiv">;
+
+/** Wo ein Ordner liegen kann, in der Reihenfolge der Auswahl */
+const ORTE: { value: Ordner["art"]; label: string }[] = [
+  { value: "ordner", label: "Auf dem Server" },
+  { value: "webdav", label: "Nextcloud oder WebDAV" },
+  { value: "onedrive", label: "OneDrive" },
+  { value: "googledrive", label: "Google Drive" },
+  { value: "dropbox", label: "Dropbox" },
+];
 
 const HAUPTORDNER = "Der freigegebene Ordner selbst";
 
@@ -105,20 +115,30 @@ function WebdavFelder({
 }
 
 /** Belegordner anlegen oder ändern; der Server prüft den Zugang vor dem Speichern */
-export function OrdnerFormular({ lokal, ordner, onFertig }: { lokal: OrdnerDaten["lokal"]; ordner?: Ordner; onFertig: () => void }) {
+export function OrdnerFormular({ daten, ordner, art, onFertig }: { daten: OrdnerDaten; ordner?: Ordner; art?: Ordner["art"]; onFertig: () => void }) {
+  const { lokal, clouds } = daten;
   const router = useRouter();
   const speichern = useServerFn(saveBelegordner);
   const { busy, notice, run } = useAction();
   const [werte, setWerte] = useState<Werte>(
-    ordner ?? { art: lokal ? "ordner" : "webdav", name: "", adresse: "", benutzer: "", ziel: "Übernommen", aktiv: true },
+    ordner ?? { art: art ?? (lokal ? "ordner" : "webdav"), name: "", adresse: "", pfad: "", benutzer: "", ziel: "Übernommen", aktiv: true },
   );
+  const [abgemeldet, setAbgemeldet] = useState("");
   const [vomServer, setVomServer] = useState<{ felder: readonly string[]; text: string }>({ felder: [], text: "" });
   const setze = (teil: Partial<Werte>) => setWerte((alt) => ({ ...alt, ...teil }));
   const webdav = werte.art === "webdav";
-  const ohneOrdner = !webdav && !lokal;
+  const cloud = istCloud(werte.art) ? werte.art : null;
+  const anmelden = cloud !== null && (!clouds[cloud].konto || clouds[cloud].entzogen);
+  // Ohne freigegebenen Ordner oder Anmeldung gibt es noch nichts zu speichern
+  const nochNicht = werte.art === "ordner" ? !lokal : anmelden;
   const { form, error, check } = useSubmitCheck({
     name: werte.name.trim() ? null : "Gib dem Belegordner einen Namen.",
-    adresse: !webdav || werte.adresse.trim() ? null : "Trag die WebDAV-Adresse des Ordners ein.",
+    adresse:
+      werte.adresse.trim() || werte.art === "ordner" || werte.art === "dropbox"
+        ? null
+        : webdav
+          ? "Trag die WebDAV-Adresse des Ordners ein."
+          : "Öffne den Ordner, den OpenBuch überwachen soll.",
     ziel: werte.ziel.trim() ? null : "Nenn den Unterordner für übernommene Dateien.",
   });
   const fehler = (feld: string): string | undefined =>
@@ -145,17 +165,22 @@ export function OrdnerFormular({ lokal, ordner, onFertig }: { lokal: OrdnerDaten
   return (
     <form ref={form} onSubmit={onSubmit} noValidate aria-label={ordner ? `${ordner.name} bearbeiten` : "Belegordner hinzufügen"}>
       {!ordner && (
-        <Optionsfelder
-          label="Wo liegt der Ordner?"
-          value={werte.art}
-          onChange={(art) => setze({ art, adresse: "" })}
-          options={[
-            { value: "ordner", label: "Auf dem Server" },
-            { value: "webdav", label: "Nextcloud oder WebDAV" },
-          ]}
-        />
+        <Field label="Wo liegt der Ordner?">
+          {(control) => (
+            <Select
+              {...control}
+              name="art"
+              value={werte.art}
+              options={ORTE}
+              onChange={(wert) => {
+                setAbgemeldet("");
+                setze({ art: wert as Ordner["art"], adresse: "", pfad: "" });
+              }}
+            />
+          )}
+        </Field>
       )}
-      {!ohneOrdner && (
+      {!nochNicht && (
         <Field label="Name" hint="Etwa Scanner oder Nextcloud" error={fehler("name")}>
           {(control) => (
             <input
@@ -170,12 +195,24 @@ export function OrdnerFormular({ lokal, ordner, onFertig }: { lokal: OrdnerDaten
           )}
         </Field>
       )}
-      {webdav ? (
-        <WebdavFelder werte={werte} setze={setze} mitPasswort={ordner?.mitPasswort ?? false} fehler={fehler} />
-      ) : (
-        <LokalerOrdner lokal={lokal} wert={werte.adresse} onChange={(adresse) => setze({ adresse })} fehler={fehler("adresse")} />
+      {webdav && <WebdavFelder werte={werte} setze={setze} mitPasswort={ordner?.mitPasswort ?? false} fehler={fehler} />}
+      {cloud && anmelden && abgemeldet && <NoticeBanner notice={{ tone: "ok", text: abgemeldet }} />}
+      {cloud && anmelden && <CloudAnmeldung key={cloud} art={cloud} clouds={clouds} />}
+      {cloud && !anmelden && (
+        <CloudOrdnerwahl
+          key={cloud}
+          art={cloud}
+          clouds={clouds}
+          adresse={werte.adresse}
+          pfad={werte.pfad}
+          onChange={setze}
+          abmelden={daten.ordner.every((o) => o.art !== cloud)}
+          onAbgemeldet={setAbgemeldet}
+          fehler={fehler("adresse")}
+        />
       )}
-      {!ohneOrdner && (
+      {werte.art === "ordner" && <LokalerOrdner lokal={lokal} wert={werte.adresse} onChange={(adresse) => setze({ adresse })} fehler={fehler("adresse")} />}
+      {!nochNicht && (
         <>
           <Field label="Unterordner für übernommene Dateien" hint="OpenBuch legt ihn an und verschiebt jede übernommene Datei dorthin" error={fehler("ziel")}>
             {(control) => (
@@ -201,7 +238,7 @@ export function OrdnerFormular({ lokal, ordner, onFertig }: { lokal: OrdnerDaten
         <button type="button" className="btn" disabled={busy} onClick={onFertig}>
           Abbrechen
         </button>
-        {!ohneOrdner && (
+        {!nochNicht && (
           <button type="submit" className="btn btn-primary" disabled={busy}>
             {busy ? "Prüfe …" : "Prüfen und speichern"}
           </button>
