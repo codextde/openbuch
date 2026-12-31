@@ -25,6 +25,7 @@ export { afaMonatlichAb, afaMonatlichStellen, runDueMonatsAfa } from "./afa-mona
 export { anlagenAngabenSchema, anlagenAngabenSpeichern } from "./anlagen-angaben.ts";
 export { anlageKartePdf, anlagenEtikettenPdf, anlagenverzeichnisDatei } from "./anlagen-druck.ts";
 export { afaJahrZuruecknehmen, anlageNeuErfassen, anlageStornieren, stornierteAnlagen } from "./anlagen-storno.ts";
+export { type DoppelteAfa, doppelteAfaStornieren, doppelteMonatsAfa } from "./openbuch/afa-doppelt.ts";
 export { imBestand } from "./openbuch/anlagen-bestand.ts";
 export { anlagenangabenUebernehmen } from "./openbuch/anlagen-nachfolge.ts";
 export { anlagenStornieren, anlagenStornoIssues } from "./openbuch/anlagen-storno.ts";

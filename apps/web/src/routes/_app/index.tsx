@@ -245,6 +245,15 @@ function einstellungsAufgaben(data: UebersichtDaten, backup: Awaited<ReturnType<
 }
 
 /** Abschreibung und Privatnutzung abgeschlossener Jahre, je Jahr eine Aufgabe */
+const AFA_DOPPELT: Todo = {
+  id: "afa-doppelt",
+  title: "Doppelt gebuchte AfA stornieren",
+  detail: "Der Monat steht mehrfach im Journal",
+  action: "Ansehen",
+  tone: "warn",
+  to: "/anlagen",
+};
+
 function afaAufgaben(offen: { year: number; count: number; vehicles: number }[]): Todo[] {
   return offen.map((afa) => ({
     id: `afa-${afa.year}`,
@@ -308,7 +317,7 @@ function OverviewPage() {
       erledigen: { id: appeal.id },
     });
   }
-  todos.push(...afaAufgaben(data.afaPending));
+  todos.push(...(data.afaDoppelt ? [AFA_DOPPELT] : []), ...afaAufgaben(data.afaPending));
   if (data.invoices.drafts > 0) {
     todos.push({
       title: `${data.invoices.drafts} ${data.invoices.drafts === 1 ? "Rechnungsentwurf" : "Rechnungsentwürfe"}`,

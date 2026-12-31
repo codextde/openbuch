@@ -19,7 +19,7 @@ Haben bucht nach SKR03 oder SKR04. Die Aufwandskonten stehen unter [Aufwandskont
 - Bei EÜR geht es zum Jahreswechsel, solange im neuen Jahr nichts gebucht und im alten nichts offen ist: keine AfA, kein Beleg und kein Bankumsatz ohne Zuordnung. Umsätze, die nicht in die Buchhaltung gehören, [blendest du aus](bank-abgleich.md#umsätze-ausblenden), oder du stellst am Konto den [Beginn der Buchhaltung](bank-abgleich.md#beginn-der-buchhaltung) ein.
 - Mit Bilanz geht es zu Beginn eines Wirtschaftsjahres, siehe [Wechsel mit Bilanz](#wechsel-mit-bilanz).
 - Gebuchte Jahre bleiben, wie sie sind: Festgeschriebene Buchungen darf OpenBuch nicht umnummerieren. **Konten** zeigt ein altes Jahr auf Wunsch in den **Nummern des** neuen Kontenrahmens, auch als CSV und PDF.
-- Bestände wie Bank, Forderungen und Darlehen stehen im neuen Jahr als Eröffnung auf dem neuen Konto ([Vortrag bei EÜR](buchhaltung-konten.md#bei-eür)). Anlagen schreibt OpenBuch dort weiter ab.
+- Bestände wie Bank, Forderungen und Darlehen stehen im neuen Jahr als Eröffnung auf dem neuen Konto ([Vortrag bei EÜR](buchhaltung-konten.md#bei-eür)). Anlagen schreibt OpenBuch dort weiter ab, auch monatlich, und bucht nachträgliche Kosten auf das neue Anlagekonto. In einer früheren Version kam die monatliche AfA nach einem Wechsel mehrfach ins Journal: [So stornierst du sie](anlagen-buchen.md#monatliche-afa-mehrfach-gebucht).
 
 Ein Wechsel gilt nur für künftige Buchungen. Bei EÜR zieht ein noch offenes Zwischenkonto nicht mit:
 

@@ -52,7 +52,7 @@ import { elsterClient, elsterMode, loadActiveCertificate, SPERRE, starteAuftrag,
 import { env } from "../env.ts";
 import { authMiddleware } from "../middleware.ts";
 import { naheVertragsfristen, openAppealDeadlines, ueberfaelligeFristen } from "../modules/finanzamt/index.ts";
-import { pendingDepreciation } from "../modules/buchhaltung/index.ts";
+import { doppelteMonatsAfa, pendingDepreciation } from "../modules/buchhaltung/index.ts";
 import { today } from "../today.ts";
 import { monatswechselAufgabe, offenerZeitraum, rhythmusSpeichern, vatPeriodZusatz, zeitraumPflichtig } from "./vat-zusatz.ts";
 import {
@@ -197,6 +197,7 @@ export const getOverview = createServerFn({ method: "GET" })
       // Stand am Ende des Zeitraums: nach der Umstellung zum Jahreswechsel ist der Dezember noch fällig
       kleinunternehmer: await kleinunternehmerForMonth(last.year, last.month),
       afaPending: await pendingDepreciation(today()),
+      afaDoppelt: (await doppelteMonatsAfa()).length > 0,
       /** Offene Belege für „N Belege zu prüfen“: dieselbe Auswahl wie die Liste unter „Zu prüfen“ (neu, ohne Vorlagegrundlagen) */
       belegeOffen: await countDocuments({ status: "neu" }),
       appeals: (await openAppealDeadlines(today())).map((d) => ({
