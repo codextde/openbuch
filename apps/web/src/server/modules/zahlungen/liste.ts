@@ -23,7 +23,7 @@ import { IBAN_UNGEPRUEFT, lohnZahlungen, transferCandidates, type TransferCandid
 import { getrennteKorrekturmonate } from "../lohn/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { erledigteSchluessel } from "./erledigt.ts";
-import { auftragLaeuft, ueberweisungenJeBeleg, unterwegs, type UeberweisungPosten } from "./posten.ts";
+import { andersZugeordnetText, auftragLaeuft, ueberweisungenJeBeleg, unterwegs, type UeberweisungPosten } from "./posten.ts";
 import { schonBezahlt } from "./schon-bezahlt.ts";
 import { reiseerstattungen } from "./reiseerstattung.ts";
 import { gesperrteIbans, sperrText } from "./sperrliste.ts";
@@ -65,7 +65,9 @@ function belegzeile(c: TransferCandidate, gesamt: number, posten: UeberweisungPo
   const [letzte] = posten;
   const schon = rest > 0 ? `Davon ${formatEuro(aufDemWeg)} schon unterwegs` : "Der offene Betrag ist schon unterwegs";
   const geaendert = eigene?.belegBetrag && eigene.belegBetrag !== gesamt ? geaendertText(eigene.belegBetrag, gesamt) : null;
+  const anders = andersZugeordnetText(posten);
   const hinweise = [
+    ...(anders ? [{ text: anders, ernst: true }] : []),
     ...(geaendert ? [{ text: geaendert, ernst: true }] : []),
     ...(c.aufstellung ? [{ text: aufstellungText(c.aufstellung), ernst: false }] : []),
     ...(c.warning ? [{ text: c.warning, ernst: false }] : []),
@@ -96,6 +98,7 @@ function belegzeile(c: TransferCandidate, gesamt: number, posten: UeberweisungPo
     beleg: {
       documentId: c.documentId,
       gebucht: c.gebucht,
+      nummer: c.invoiceNumber,
       standardzweck: ueberweisung(c, null).remittance,
       gesamt,
       bezahlt: gesamt - offen,
@@ -283,11 +286,7 @@ export async function mitWarnungen(zeilen: Zahlungszeile[], now: Date, ohne?: st
   const kontaktZu = new Map(lieferanten.map((l) => [l.id, l.contactId]));
   const [gesperrt, spuren, hinweise] = await Promise.all([
     gesperrteIbans(zeilen.flatMap((z) => z.iban ?? [])),
-    schonBezahlt(
-      zeilen.map((z) => ({ ...z, ...(z.beleg && { nummer: z.untertitel }) })),
-      now,
-      ohne,
-    ),
+    schonBezahlt(zeilen, now, ohne),
     zielhinweise(
       zeilen.map((z) => ({ ...z, contactId: z.contactId ?? (z.beleg ? (kontaktZu.get(z.beleg.documentId) ?? null) : null) })),
       now,

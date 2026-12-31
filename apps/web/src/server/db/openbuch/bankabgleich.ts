@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { bigint, boolean, integer, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { bigint, boolean, integer, pgTable, primaryKey, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 import { bankAccounts, bankImports, bankTransactions, costCenters, documents, ownAccounts } from "../schema.ts";
 
 /* Tabellen von OpenBuch zum Bankabgleich; angelegt in drizzle-openbuch/bankabgleich_*.sql */
@@ -99,3 +99,19 @@ export const automatikAngebote = pgTable("openbuch_bank_automatik_angebote", {
   createdBy: text("created_by").notNull(),
   createdAt: zeitpunkt("created_at"),
 });
+
+/** Abbuchungen, die auf einen ungebuchten Beleg warteten und die jemand ausdrücklich anders zuordnet, nur anhängen */
+export const umsatzOhneBeleg = pgTable(
+  "openbuch_umsatz_ohne_beleg",
+  {
+    transactionId: uuid("transaction_id")
+      .notNull()
+      .references(() => bankTransactions.id, { onDelete: "cascade" }),
+    documentId: uuid("document_id")
+      .notNull()
+      .references(() => documents.id, { onDelete: "cascade" }),
+    createdBy: text("created_by").notNull(),
+    createdAt: zeitpunkt("created_at"),
+  },
+  (t) => [primaryKey({ columns: [t.transactionId, t.documentId] })],
+);

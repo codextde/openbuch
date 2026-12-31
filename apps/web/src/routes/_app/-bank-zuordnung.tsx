@@ -16,7 +16,7 @@ import { DirektKategorieFelder, kategorieAngabe } from "../../components/Kategor
 import { LastschriftVorschlag } from "../../components/LastschriftVorschlag.tsx";
 import type { ActionMenuItem } from "../../components/MoreActionsMenu.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
-import { PrivatKennzeichnen, PrivatUmsatz } from "../../components/BankPrivat.tsx";
+import { PrivatKennzeichnen } from "../../components/BankPrivat.tsx";
 import { SteuerFelder } from "../../components/SteuerFelder.tsx";
 import { StorePayoutBox } from "../../components/StorePayoutBox.tsx";
 import { VerrechnungAnzeige } from "../../components/Verrechnung.tsx";
@@ -30,6 +30,7 @@ import { Kartenauszahlung } from "./-bank-karten.tsx";
 import { BelegDazu } from "./-bank-beleg-dazu.tsx";
 import { RegelAngebot } from "./-bank-regel-angebot.tsx";
 import { AutomatikAngebot } from "../../openbuch/bank/AutomatikAngebot.tsx";
+import { OhneZuordnung } from "../../openbuch/bank/OhneZuordnung.tsx";
 import { WischTreffer } from "../../openbuch/bank/WischTreffer.tsx";
 import { PostenAuswahl } from "./-bank-posten-wahl.tsx";
 import { istStorno, useVonHandAktionen } from "./-bank-von-hand.tsx";
@@ -60,7 +61,7 @@ export function AllocationPanel({
   const { accounts, kostenstellen, allAccounts } = bankRoute.useLoaderData();
   const konto = accounts.find((a) => a.id === detail.transaction.bankAccountId);
   const z = useZuordnung(detail, { ...optionen, kostenstellen, kostenVorgabe: aktiveKontovorgabe(kostenstellen, konto) }, nextOpenId, gebuehr, laedt);
-  const { tx, busy, notice, run, aufrufe } = z;
+  const { tx, busy, run, aufrufe } = z;
   // Ist ein Konto gewählt, nennt es schon die Kachel
   const kontoName = allAccounts ? konto?.name : undefined;
   const duplicateNotice = (
@@ -73,20 +74,7 @@ export function AllocationPanel({
   // Ein Vorschlag mit eigenem Knopf steht allein da; die übrigen Wege stehen an dessen Pfeil
   const vorschlag = Boolean(detail.lastschrift || detail.dauerbelege.some((d) => !d.selfAssessed) || ueberReferenz);
   const wege = useWege(z, vorschlag, fokusNach);
-  // Auf einem privaten Konto ohne Buchungsart bleibt nur die Kennzeichnung: „Zuordnen", „Direkt buchen" und „Aufteilen"
-  // wären beim selben Umsatz eine zweite Aussage zum selben Vorgang — sie gelten erst, wenn die Kennzeichnung aufgehoben
-  // ist (#1088)
-  if (detail.privat)
-    return (
-      <aside ref={z.panel} className="card" aria-label="Umsatz" aria-busy={laedt || undefined}>
-        <UmsatzKopf tx={tx} konto={kontoName} auszug={detail.auszug} />
-        <div className="tx-handeln">
-          <PrivatUmsatz busy={busy} notice={notice} onAufheben={() => void run(() => aufrufe.unmarkPrivatFn({ data: { transactionId: tx.id } }))} />
-          {duplicateNotice}
-        </div>
-        {naechster && <NaechsterKnopf onClick={naechster} />}
-      </aside>
-    );
+  if (detail.privat || detail.wartetAufBeleg) return <OhneZuordnung z={z} konto={kontoName} laedt={laedt} dublette={duplicateNotice} naechster={naechster} />;
 
   const { mode } = z.wahl;
   // Ein Formular mit eigenem Hauptknopf steht allein da

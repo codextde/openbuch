@@ -1,4 +1,4 @@
-import { type Cents, formatEuro } from "@haben/core";
+import { type Cents, datumText, formatEuro } from "@haben/core";
 import { type SQL, sql } from "drizzle-orm";
 import { alsLohnZugeordnet, ZURUECKGEGEBEN } from "../../db/bank-rueckgabe.ts";
 import { db, type Db, type Tx } from "../../db/index.ts";
@@ -63,8 +63,10 @@ export interface UeberweisungPosten {
   gebuchtAm: string | null;
   /** Der Umsatz, der sie zeigt */
   transactionId: string | null;
-  /** Der Umsatz ist im Bankabgleich zugeordnet; dann zählt die Zahlung schon beim Beleg */
+  /** Der Umsatz ist im Bankabgleich zugeordnet, bei einem Beleg diesem; dann zählt die Zahlung dort schon */
   zugeordnet: boolean;
+  /** Belege, denen er zugeordnet ist; leerer Text für jede andere Zuordnung */
+  zugeordnetZu: readonly string[];
   /** Letzter Stand des Auftrags, mit dem OpenBuch sie an die Bank gesendet hat; null bei einer Datei zum Hochladen */
   auftrag: AuftragStand | null;
   /** Ein Lohn, Beiträge dazu oder eine freie Überweisung, die zum Lohn gehört: nur mit dem Recht „Lohn“ */
@@ -104,8 +106,8 @@ export async function ueberweisungPosten(bedingung: SQL, { limit = 1000, q = db 
   const zeilen = await q.execute<Zeile>(sql`
     select u.*, u.lohn::text as lohn, coalesce(g.ausfuehrung, u.ausfuehrung) as ausfuehrung, t.message_id, t.created_at as erzeugt_am, t.bank_account_id, a.name as konto_name,
            b.id as transaction_id, b.booking_date as gebucht_am,
-           (exists (select 1 from allocations z where z.transaction_id = b.id and z.reverses_id is null
-              and not exists (select 1 from allocations r where r.reverses_id = z.id)))::text as zugeordnet,
+           (select string_agg(distinct coalesce(z.document_id::text, ''), ',') from allocations z where z.transaction_id = b.id and z.reverses_id is null
+              and not exists (select 1 from allocations r where r.reverses_id = z.id)) as zugeordnet_zu,
            v.nicht_ausgefuehrt::text, v.ausgefuehrt::text,
            (coalesce(b.zurueck, false) or (u.payslip_id is not null and ${alsLohnZugeordnet(sql`u.end_to_end_id`, 1)} >= u.betrag))::text as zurueck,
            coalesce((select i.skonto from sepa_transfer_items i where i.end_to_end_id = u.end_to_end_id), 0) as skonto,
@@ -132,35 +134,40 @@ export async function ueberweisungPosten(bedingung: SQL, { limit = 1000, q = db 
      where ${bedingung}
      order by t.created_at desc, u.ausfuehrung, u.empfaenger
      limit ${limit}`);
-  return zeilen.map((z) => ({
-    endToEndId: z.end_to_end_id!,
-    transferId: z.transfer_id!,
-    messageId: z.message_id!,
-    art: z.art as UeberweisungArt,
-    erzeugtAm: new Date(z.erzeugt_am),
-    ausfuehrung: z.ausfuehrung!,
-    betrag: Number(z.betrag),
-    skonto: Number(z.skonto),
-    empfaenger: z.empfaenger!,
-    iban: z.iban!,
-    bic: z.bic!,
-    zweck: z.zweck!,
-    notiz: z.notiz!,
-    documentId: z.document_id!,
-    payslipId: z.payslip_id!,
-    steuer: z.steuer!,
-    nachKontoId: z.nach_konto_id!,
-    contactId: z.contact_id!,
-    reiseId: z.reise_id!,
-    kontoId: z.bank_account_id!,
-    kontoName: z.konto_name!,
-    stand: standVon(z),
-    gebuchtAm: z.gebucht_am!,
-    transactionId: z.transaction_id!,
-    zugeordnet: z.zugeordnet === "true",
-    auftrag: z.auftrag as AuftragStand | null,
-    lohn: z.lohn === "true",
-  }));
+  return zeilen.map((z) => {
+    const zugeordnetZu = z.zugeordnet_zu?.split(",") ?? [];
+    return {
+      endToEndId: z.end_to_end_id!,
+      transferId: z.transfer_id!,
+      messageId: z.message_id!,
+      art: z.art as UeberweisungArt,
+      erzeugtAm: new Date(z.erzeugt_am),
+      ausfuehrung: z.ausfuehrung!,
+      betrag: Number(z.betrag),
+      skonto: Number(z.skonto),
+      empfaenger: z.empfaenger!,
+      iban: z.iban!,
+      bic: z.bic!,
+      zweck: z.zweck!,
+      notiz: z.notiz!,
+      documentId: z.document_id!,
+      payslipId: z.payslip_id!,
+      steuer: z.steuer!,
+      nachKontoId: z.nach_konto_id!,
+      contactId: z.contact_id!,
+      reiseId: z.reise_id!,
+      kontoId: z.bank_account_id!,
+      kontoName: z.konto_name!,
+      stand: standVon(z),
+      gebuchtAm: z.gebucht_am!,
+      transactionId: z.transaction_id!,
+      // Eine Buchung ohne Beleg oder auf einen anderen bezahlt diesen nicht
+      zugeordnet: z.document_id ? zugeordnetZu.includes(z.document_id) : zugeordnetZu.length > 0,
+      zugeordnetZu,
+      auftrag: z.auftrag as AuftragStand | null,
+      lohn: z.lohn === "true",
+    };
+  });
 }
 
 interface Belegzuordnung {
@@ -261,7 +268,8 @@ export async function ueberweisungenJeBeleg(belege: readonly Belegziel[], q: Db 
   return new Map(
     belege.flatMap(({ id }) => {
       const ids = new Set(kette.filter((k) => k.id === id).map((k) => k.davor));
-      const eigene = posten.filter((p) => ids.has(p.documentId!));
+      // Die Abbuchung des stornierten Belegs steht im Bankabgleich beim neuen
+      const eigene = posten.filter((p) => ids.has(p.documentId!)).map((p) => ({ ...p, zugeordnet: p.zugeordnetZu.some((x) => ids.has(x)) }));
       return eigene.length === 0
         ? []
         : [
@@ -301,6 +309,12 @@ const laeuft = (p: UeberweisungPosten) => p.stand === "erzeugt" || (p.stand === 
  * Bankabgleich noch nicht zugeordnet
  */
 export const unterwegs = (posten: readonly UeberweisungPosten[]): Cents => posten.filter(laeuft).reduce((summe, p) => summe + p.betrag + p.skonto, 0);
+
+/** Die Abbuchung steht im Kontoauszug und ist zugeordnet, aber nicht diesem Beleg: Er bleibt offen, obwohl das Geld weg ist */
+export function andersZugeordnetText(posten: readonly UeberweisungPosten[]): string | null {
+  const p = posten.find((x) => x.stand === "gefunden" && !x.zugeordnet && x.zugeordnetZu.length > 0);
+  return p ? `Die Abbuchung vom ${datumText(p.gebuchtAm!)} ist im Bankabgleich anders zugeordnet. Hebe das auf, dann zählt sie für diesen Beleg` : null;
+}
 
 /** Was davon Aufträge an die Bank überweisen, die noch nicht abgeschlossen sind; bei einer Datei weiß nur die Person, ob sie hochgeladen ist */
 export const beauftragterBetrag = (posten: readonly UeberweisungPosten[]): Cents => unterwegs(posten.filter((p) => p.auftrag !== null));

@@ -42,7 +42,7 @@ Eine vorgeschlagene Rechnung, einen Beleg oder eine Voranmeldung nimmst du am Ha
 
 Unter **Bank › ⋯ › Regeln für Umsätze** legst du fest, wie Umsätze ohne Rechnung gebucht werden: Name oder Verwendungszweck enthält einen Text, auf Wunsch mit Betrag von und bis und nur für ein Konto. Beim Schreiben siehst du, welche offenen Umsätze die Regel trifft. **Vorlagen** gibt es für Kontoführung, Kartenentgelte, Cashback, Software, Hosting, Telefon und Beiträge; sie gelten erst, wenn du sie übernimmst.
 
-- Eine passende Rechnung oder ein passender Beleg geht jeder Regel vor.
+- Eine passende Rechnung oder ein passender Beleg geht jeder Regel vor. Bezahlt die Abbuchung einen Beleg, der [noch nicht gebucht ist](ueberweisungen.md#vor-dem-buchen-überweisen), wartet sie auf ihn.
 - Passen mehrere Regeln, gilt die mit den meisten Merkmalen.
 - Ausgaben bucht eine Regel **ohne Vorsteuer**. Die gibt es nur mit der Rechnung (§ 15 Abs. 1 Satz 1 Nr. 1 UStG).
 - **Neue Umsätze ohne Klick buchen** gilt nach jedem Abruf und Import für Umsätze, die nach dem Speichern der Regel dazukommen. Was schon offen steht, schlägt sie nur vor. Nicht von selbst bucht OpenBuch Umsätze in schon gemeldeten oder geschlossenen Monaten, Umsätze, die schon einmal zugeordnet waren, und solche einer [externen Quelle](bank-verbinden.md#externe-quelle).

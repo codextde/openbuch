@@ -43,6 +43,7 @@ const DRINGLICHKEIT = {
   belegFehlt: 5,
   vorschlag: 4,
   offen: 3,
+  wartet: 2,
   teilweise: 2,
   zugeordnet: 1,
   privat: -1,

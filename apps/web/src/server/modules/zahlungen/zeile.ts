@@ -41,6 +41,8 @@ export interface Belegangaben {
   documentId: string;
   /** Falsch, wenn er bezahlt wird, bevor er gebucht ist */
   gebucht: boolean;
+  /** Rechnungsnummer des Lieferanten, leer ohne */
+  nummer: string;
   /** Verwendungszweck ohne eigene Angabe */
   standardzweck: string;
   /** Rechnungsbetrag, schon bezahlt (auch laut E-Rechnung), noch zu zahlen und davon unterwegs */

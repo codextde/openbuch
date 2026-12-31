@@ -186,6 +186,7 @@ export {
 } from "./sepa-transfers.ts";
 export { belegGesamt, remittanceFor, vorabBetrag, vorabEmpfaenger } from "./openbuch/vorab.ts";
 export { vorabZahlungZuordnen } from "./auto-ueberweisungen.ts";
+export { andersZuordnen, andersZuordnenSchema, type WartetAufBeleg } from "./openbuch/wartet-auf-beleg.ts";
 export { type GeplanteBelegzahlung, IBAN_UNGEPRUEFT } from "./openbuch/belegzahlung.ts";
 export { faelligeZahlungen, type FaelligeZahlung } from "./faellige-zahlungen.ts";
 export { belegGirocode, belegGirocodeFuer, type BelegGirocode, type GirocodeVariante } from "./beleg-girocode.ts";

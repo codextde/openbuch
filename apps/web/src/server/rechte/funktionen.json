@@ -152,6 +152,7 @@
   "bank:allocateDirectDebitReturnFn": "bank",
   "bank-abgleich:suchePostenFn": "bank",
   "bank-abgleich:ordneMehrereZuFn": "bank",
+  "bank-abgleich:andersZuordnenFn": "bank",
   "bank-abgleich:kategorisiereUmsaetzeFn": "bank",
   "bank-abgleich:privatSammelFn": "bank",
   "bank-abgleich:lehneVorschlagAbFn": "bank",

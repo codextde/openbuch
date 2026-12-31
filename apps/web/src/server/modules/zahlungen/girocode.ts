@@ -45,7 +45,7 @@ async function spurenZum(documentId: string, iban: string, offen: Cents, erzeugt
   const d = schema.documents;
   const [beleg] = await db.select({ nummer: d.invoiceNumber, vom: d.documentDate }).from(d).where(eq(d.id, documentId));
   const zeile = { key: documentId, art: "beleg" as const, iban, betrag: offen, zweck: "", seit: beleg?.vom ?? addDays(datum, -90) };
-  const spuren = await schonBezahlt([{ ...zeile, nummer: beleg?.nummer ?? "", beleg: { documentId, offen, unterwegs: erzeugt } }], new Date());
+  const spuren = await schonBezahlt([{ ...zeile, beleg: { documentId, nummer: beleg?.nummer ?? "", offen, unterwegs: erzeugt } }], new Date());
   return (spuren.get(documentId) ?? []).map((s) => s.text);
 }
 

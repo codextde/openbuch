@@ -39,6 +39,7 @@ Eine eilige Rechnung überweist du, bevor sie gebucht ist: am Beleg mit **Jetzt 
 
 - Kennt der Kontakt eine andere IBAN, geht nichts hinaus, bis du am Beleg [entschieden hast, welche gilt](belege-iban.md).
 - Ändert sich danach der Betrag am Beleg, fragt die Liste nach, bevor sie überweist. Ist das Geld schon unterwegs, steht am Beleg der Rest oder was zu viel überwiesen ist.
+- Kommt die Abbuchung, bevor der Beleg gebucht ist, steht sie im Bankabgleich auf **Wartet auf Beleg**. Keine [Regel](bank-abgleich.md#eigene-regeln) bucht sie, und von Hand geht es nur mit **Trotzdem anders zuordnen** und einer Rückfrage: Die Ausgabe stünde sonst zweimal in der Buchhaltung.
 - Buchst du den Beleg, gilt die Überweisung als unterwegs. Die Abbuchung mit ihrer Referenz ordnet OpenBuch von selbst zu, wenn der Betrag genau stimmt und der Monat noch nicht gemeldet ist; sonst bestätigst du den Vorschlag im Bankabgleich.
 - Einen überwiesenen Beleg kannst du nicht mehr löschen, eine nur vorbereitete Überweisung geht mit dem Beleg.
 
@@ -83,7 +84,9 @@ Die Datei enthält je Datum einen Block. Manche Banken nehmen nur einen Termin j
 | Einen [Auftrag an die Bank](ueberweisungen-senden.md), der läuft, unklar oder angenommen ist | Sie geht auf keinem Weg noch einmal hinaus: nicht als Datei oder Auftrag, und bei einem Beleg auch nicht mit dem GiroCode, bar oder privat |
 | Eine SEPA-Datei | OpenBuch fragt nach. Nur du weißt, ob du sie hochgeladen hast; wenn nicht, vermerke **Nicht ausgeführt** |
 | Eine Abbuchung an dieselbe IBAN über denselben Betrag, gebucht oder vorgemerkt und noch nicht zugeordnet | OpenBuch fragt nach |
+| Einen zweiten Beleg über dieselbe Rechnung, gebucht oder nicht: dieselbe Rechnungsnummer beim selben Lieferanten oder an dieselbe IBAN. Fehlt einem die Nummer, genügen dieselbe IBAN und derselbe Betrag, wenn die Belege höchstens zehn Tage auseinanderliegen | OpenBuch fragt nach und nennt die erste Zahlung mit Betrag und Tag, auch wenn beide in derselben Datei stehen sollen |
 | Einen stornierten Beleg, der so aussieht: derselbe Lieferant oder dieselbe IBAN, gleicher Betrag und gleiches Datum | Mit derselben Rechnungsnummer ist es dieselbe Rechnung, und ihre Überweisung zählt für den neuen Beleg. Mit einer anderen Nummer fragt OpenBuch nach |
+| Eine Abbuchung mit der Referenz der Überweisung, die im Bankabgleich anders zugeordnet ist | Der Beleg gilt weiter als unterwegs, und die Zeile sagt, was aufzuheben ist |
 | Dieselbe Überweisung ohne Beleg in den letzten zehn Tagen, auch als überwiesen vermerkt, oder zweimal in der Liste | OpenBuch fragt nach |
 | Eine zugeordnete Lohnzahlung, die [zu niemandem sicher passt](lohn-korrektur.md#was-noch-zu-zahlen-ist) | OpenBuch fragt bei jedem Lohn nach, der es gewesen sein kann |
 | Eine [Reise](reisekosten.md), an der weniger offen ist, als die vorbereitete Erstattung überweist | Sie geht nicht hinaus, bis der Betrag stimmt |

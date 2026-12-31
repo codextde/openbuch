@@ -4,6 +4,8 @@ import { isEinzelunternehmen } from "@haben/core";
 import { authMiddleware } from "../middleware.ts";
 import {
   ablehnenSchema,
+  andersZuordnen,
+  andersZuordnenSchema,
   kategorisiereUmsaetze,
   lehneVorschlagAb,
   listAccounts,
@@ -40,6 +42,15 @@ export const ordneMehrereZuFn = createServerFn({ method: "POST" })
   .validator(mehrfachSchema)
   .handler(async ({ data, context }) => {
     await ordneMehrereZu(context.user.id, data);
+    return { ok: true };
+  });
+
+/** Die Abbuchung eines noch nicht gebuchten Belegs für eine andere Zuordnung freigeben */
+export const andersZuordnenFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(andersZuordnenSchema)
+  .handler(async ({ data, context }) => {
+    await andersZuordnen(context.user.id, data);
     return { ok: true };
   });
 
