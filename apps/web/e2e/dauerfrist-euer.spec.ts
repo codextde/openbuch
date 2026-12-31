@@ -98,7 +98,7 @@ test("nach Eintragen die betroffene übermittelte EÜR nennen, ohne Speichern zu
 });
 
 test("unveränderter Stand speichert ohne Berichtigungshinweis", async () => {
-  await page.goto("/umsatzsteuer/2026-12");
+  await gehe(page, "/umsatzsteuer/2026-12");
   await fristenOeffnen(page);
   const card = page.getByRole("region", { name: "Dauerfristverlängerung 2026", exact: true });
   await card.getByRole("button", { name: "Stand speichern", exact: true }).click();
