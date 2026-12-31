@@ -3,7 +3,7 @@ import { BankError } from "./bank-error.ts";
 
 const OFFEN_ERST: Partial<Record<LohnZahlung, string>> = {
   lohnVorschuss: "Ein Vorschuss kommt nur zurück, wenn er vorher ausgezahlt wurde.",
-  aagErstattung: "Die Erstattung steht erst dort, wenn die Lohnbuchung sie als offen enthält (Personal › Lohnbuchungen).",
+  aagErstattung: "Sie steht dort, sobald du den Antrag unter Lohn › Erstattungen vermerkst oder eine Lohnbuchung sie enthält.",
 };
 
 /**

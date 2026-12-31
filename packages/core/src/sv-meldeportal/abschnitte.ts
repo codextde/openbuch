@@ -1,6 +1,6 @@
 import { monatsgrenzen } from "../lohnabrechnung/kalender.ts";
 import type { Cents } from "../money.ts";
-import { einzugsstelle } from "./beitragsnachweis.ts";
+import { einzugsstelle, gerechnetePersonengruppe } from "./beitragsnachweis.ts";
 import { type Abschnitt, datumText, type Feld, type SvAbrechnung, type SvAnlass, type SvPerson } from "./typen.ts";
 import { merkmale, monate } from "./zeitraeume.ts";
 
@@ -224,7 +224,9 @@ export function steuerAbschnitt(e: MeldungenEingabe, p: SvPerson): Abschnitt[] {
       felder: [
         pflicht("Steuernummer des Arbeitgebers", e.steuernummer, "fehlt in den Firmendaten"),
         pflicht("Steuer-ID des Beschäftigten", e.person.steuerId),
-        feld("Art der Besteuerung", "Pauschsteuer 2 %", { hinweis: "einheitliche Pauschsteuer nach § 40a Abs. 2 EStG" }),
+        p.lohn.minijob.pauschsteuer && !p.lohn.kurzfristig
+          ? feld("Art der Besteuerung", "Pauschsteuer 2 %", { hinweis: "Kennzeichen 1: einheitliche Pauschsteuer nach § 40a Abs. 2 EStG" })
+          : feld("Art der Besteuerung", "keine Pauschsteuer", { hinweis: "Kennzeichen 0: Die Lohnsteuer geht ans Finanzamt" }),
       ],
     },
   ];
@@ -238,7 +240,9 @@ export function meldesachverhalt(grund: Grund, p: SvPerson, von: string | null, 
     pflicht("Personengruppe", p.personengruppe),
     pflicht("Beitragsgruppe", p.beitragsgruppen),
     pflicht("Tätigkeitsschlüssel", p.taetigkeitsschluessel),
-    feld("Mehrfachbeschäftigung", "nein", { hinweis: "Haben rechnet keine Mehrfachbeschäftigung" }),
+    p.lohn.mehrfach
+      ? feld("Mehrfachbeschäftigung", "ja", { hinweis: `auch bei ${p.lohn.mehrfach.arbeitgeber.join(", ")}` })
+      : feld("Mehrfachbeschäftigung", "nein", { hinweis: "In den Stammdaten steht keine weitere Beschäftigung" }),
   ];
   if (grund.startsWith("1") || grund === "40") {
     felder.push(
@@ -252,10 +256,16 @@ export function meldesachverhalt(grund: Grund, p: SvPerson, von: string | null, 
         }),
       );
     }
-    if (p.lohn.art === "minijob") {
+    if (gerechnetePersonengruppe(p) === "110") {
+      felder.push(
+        feld("Art der Krankenversicherung", p.lohn.kv.art === "gesetzlich" ? "gesetzlich" : "privat oder anderweitig", {
+          hinweis: `Kennzeichen ${p.lohn.kv.art === "gesetzlich" ? 1 : 2} (§ 28a Abs. 9a SGB IV); den Nachweis legst du zu den Lohnunterlagen`,
+        }),
+      );
+    } else if (p.lohn.art === "minijob") {
       felder.push(
         feld("Befreiung von der Rentenversicherungspflicht", p.lohn.minijob.rvBefreit ? "ja" : "nein", {
-          hinweis: "Antrag nach § 6 Abs. 1b SGB VI, gesondert zu kennzeichnen (§ 5 Abs. 12 DEÜV); den Tag des Eingangs kennt Haben nicht",
+          hinweis: `Antrag nach § 6 Abs. 1b SGB VI, gesondert zu kennzeichnen (§ 5 Abs. 12 DEÜV)${p.rvAntragAm ? `; eingegangen am ${datumText(p.rvAntragAm)}` : p.lohn.minijob.rvBefreit ? "; den Tag des Eingangs trägst du in den Stammdaten ein" : ""}`,
         }),
       );
     }

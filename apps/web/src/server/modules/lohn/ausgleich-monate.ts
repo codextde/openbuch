@@ -2,6 +2,7 @@ import { type AusgleichMonat, type Bundesland, grossbuchstabenU, type Lohnabrech
 import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import { type Db, schema, type Tx } from "../../db/index.ts";
 import { jahresausgleiche } from "../../db/openbuch/lohn-steuer.ts";
+import { zeitenMitU } from "./fehlzeiten.ts";
 import type { Employee } from "./lohndaten.ts";
 
 /* Was die Abrechnung für Dezember zum Lohnsteuer-Jahresausgleich braucht (jahresausgleich.ts): Wahl, übrige Monate, Unterbrechungen */
@@ -37,8 +38,8 @@ export async function monateVorDezember(q: Db | Tx, employeeId: string, jahr: nu
 }
 
 /** Zahl der Großbuchstaben U im Jahr */
-export const unterbrechungen = (e: Pick<Employee, "fehlzeiten" | "arbeitszeit" | "austritt">, jahr: number, land: Bundesland | null) =>
-  grossbuchstabenU(jahr, e.fehlzeiten ?? [], e.arbeitszeit, land, e.austritt).length;
+export const unterbrechungen = (e: Pick<Employee, "fehlzeiten" | "mitZuschuss" | "arbeitszeit" | "austritt">, jahr: number, land: Bundesland | null) =>
+  grossbuchstabenU(jahr, zeitenMitU(e), e.arbeitszeit, land, e.austritt).length;
 
 /** Eingabe der Abrechnung für Dezember, wenn die Person den Ausgleich bekommen soll */
 export async function ausgleichImDezember(

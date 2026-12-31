@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { LOHNARTEN, type LohnartKey, type LohnIntervall, lohnposten, regelmaessigeBezuege } from "../lohnarten.ts";
+import { LOHNARTEN, type LohnartKey, lohnposten } from "../lohnarten.ts";
+import { type LohnIntervall, regelmaessigeBezuege } from "../lohnintervalle.ts";
 import { lohnabrechnung, type LohnabrechnungEingabe, type LohnStammdaten } from "./index.ts";
 
 /* Regelmäßiges Entgelt für Midijob und Minijob und das Kalenderjahr eines Minijobs (Geringfügigkeits-Richtlinien 2.2.1) */

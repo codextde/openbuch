@@ -52,7 +52,7 @@ export function abrechnungszeitraum(
 /** Gehalt für die Zeiten mit Lohn; null, wenn für die Arbeitstage die Arbeitszeit je Wochentag fehlt */
 export function anteiligesGehalt(
   gehalt: Cents,
-  z: Abrechnungszeitraum,
+  z: Pick<Abrechnungszeitraum, "lohnzeiten">,
   jahr: number,
   monat: number,
   methode: TeilmonatMethode,

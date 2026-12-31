@@ -20,6 +20,7 @@ export function LohnBereiche({ jahr }: { jahr: number }) {
       </Gruppe>
       <Gruppe titel="Personal">
         <Seite to="/lohn/abwesenheiten">Abwesenheiten und Urlaub</Seite>
+        <Seite to="/lohn/erstattungen">Erstattungen der Krankenkasse</Seite>
         <Seite to="/lohn/personalakte">Personalakte</Seite>
       </Gruppe>
       <Gruppe titel="Einrichtung">

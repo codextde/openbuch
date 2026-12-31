@@ -4,7 +4,7 @@ import { and, asc, eq, gt, inArray, sql } from "drizzle-orm";
 import { type Db, schema, type Tx } from "../../db/index.ts";
 import { lohnGrundlagen } from "../../db/openbuch/lohn-steuer.ts";
 import { svAnlaesse } from "../../db/openbuch/sv-meldungen.ts";
-import { alsFehlzeit } from "./lohndaten.ts";
+import { alsFehlzeit } from "./fehlzeiten.ts";
 import type { Payslip } from "./payroll.ts";
 
 /*

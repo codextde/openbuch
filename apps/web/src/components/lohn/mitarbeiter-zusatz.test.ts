@@ -56,7 +56,7 @@ describe("Zusatzfelder des Mitarbeiterformulars", () => {
 
   it("ordnet das Entgelt mit Sonderzahlungen ein: Minijob, Übergangsbereich, darüber", () => {
     const lage = (art: "minijob" | "beschaeftigt", monatsgehalt: number, sonderzahlungen = 0, dienstwagen: MitarbeiterWerte["dienstwagen"] = null) =>
-      einordnung({ art, monatsgehalt, sonderzahlungen, dienstwagen }, 2027);
+      einordnung({ art, gruppe: "", monatsgehalt, sonderzahlungen, dienstwagen }, 2027);
     expect(lage("minijob", 63300)).toBeNull();
     // 600 € und 600 € im Dezember sind 650 € im Monat
     expect(lage("minijob", 60000, 60000)).toMatchObject({ ton: "warn", uebergangsbereich: false });

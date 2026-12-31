@@ -84,6 +84,29 @@ export interface Beschaeftigt extends Gemeinsam {
   regelmaessigesEntgelt?: Cents;
   /** false: Übergangsbereich nicht anwenden, etwa wenn das Entgelt mehrerer Beschäftigungen zusammen darüber liegt */
   uebergangsbereich?: boolean;
+  /** Weitere versicherungspflichtige Beschäftigungen, deren Entgelte mit diesem zusammenzählen (§ 20 Abs. 2a, § 22 Abs. 2 SGB IV) */
+  mehrfach?: WeitereEntgelte;
+}
+
+export interface WeitereEntgelte {
+  /** Regelmäßiges Entgelt je Monat und das in diesem Monat */
+  regelmaessig: readonly Cents[];
+  imMonat: readonly Cents[];
+  /** Eine davon dauert den ganzen Monat */
+  ganzerMonat: boolean;
+  /** Frei in der Arbeitslosenversicherung (§ 27 Abs. 2 Satz 1 SGB III) */
+  ohneAv: boolean;
+  /** In der Arbeitslosenversicherung zählen andere Entgelte zusammen */
+  avAnders: boolean;
+  /** In der Kranken- und Pflegeversicherung zählt keine davon mit, weil die Beschäftigung darin frei ist */
+  kvAllein?: true;
+}
+
+/** Kurzfristige Beschäftigung (§ 8 Abs. 1 Nr. 2 SGB IV, Personengruppe 110): keine Beiträge, nur Umlagen */
+export interface Kurzfristig extends Gemeinsam {
+  personengruppe: "kurzfristig";
+  /** Arbeitgeber nimmt am U1-Verfahren teil und die Beschäftigung dauert länger als vier Wochen */
+  u1: boolean;
 }
 
 /** Unvorhersehbares Überschreiten der Geringfügigkeitsgrenze in einem Monat (§ 8 Abs. 1b SGB IV) */
@@ -108,6 +131,10 @@ export interface Minijob extends Gemeinsam {
   pauschsteuer: boolean;
   /** Arbeitgeber nimmt am U1-Verfahren teil */
   u1: boolean;
+  /** Regelmäßiges Entgelt weiterer Minijobs, die mit diesem zusammen in der Grenze bleiben */
+  weitere?: Cents;
+  /** false: Die Mindestbemessung der Rentenversicherung ist ohnehin erreicht, etwa neben einer Hauptbeschäftigung */
+  mindestbemessung?: boolean;
 }
 
 /**
@@ -119,7 +146,7 @@ export interface GesellschafterGeschaeftsfuehrer extends Gemeinsam {
   personengruppe: "ggf";
 }
 
-export type SvEingabe = Beschaeftigt | Minijob | GesellschafterGeschaeftsfuehrer;
+export type SvEingabe = Beschaeftigt | Minijob | Kurzfristig | GesellschafterGeschaeftsfuehrer;
 
 /** Womit eine Abrechnung gerechnet ist: Fassung der Jahreswerte und die Texte ihrer vorläufigen Werte */
 export interface WerteStand {

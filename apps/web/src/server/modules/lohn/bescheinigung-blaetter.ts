@@ -76,19 +76,19 @@ async function verdienstMonate(q: Db | Tx, e: EmployeeRow): Promise<VerdienstMon
   });
 }
 
+export async function bescheinigungBetrieb(): Promise<BescheinigungBetrieb> {
+  const { betriebsnummer, ansprechpartner, telefon } = await loadLohnbetrieb();
+  return { ...(await loadCompany()), betriebsnummer, ansprechpartner, telefon };
+}
+
 async function grundlage(e: EmployeeRow, tag: string) {
-  const [company, betrieb, daten] = [await loadCompany(), await loadLohnbetrieb(), await ladeLohndaten(db, [e.id])];
+  const [betrieb, daten] = [await loadLohnbetrieb(), await ladeLohndaten(db, [e.id])];
   const stand = daten.imMonat(e, kalenderjahr(tag), Number(tag.slice(5, 7)));
   const person: SvPerson = payslipMitarbeiter(stand);
   return {
     person,
     stand,
-    betrieb: {
-      ...company,
-      betriebsnummer: betrieb.betriebsnummer,
-      ansprechpartner: betrieb.ansprechpartner,
-      telefon: betrieb.telefon,
-    } satisfies BescheinigungBetrieb,
+    betrieb: await bescheinigungBetrieb(),
     attestAbTag: betrieb.attestAbTag,
     wochenstunden: stand.arbeitszeit.reduce((s, n) => s + n, 0),
   };
@@ -162,7 +162,7 @@ const TITEL: Record<Exclude<KrankheitBlatt, "verdienst">, string> = {
 };
 const HINWEIS = "Werte zum Eintragen im SV-Meldeportal. OpenBuch hat nichts übermittelt.";
 
-async function blatt(titel: string, name: string, abschnitte: Abschnitt[], heute: string) {
+export async function werteblatt(titel: string, name: string, abschnitte: Abschnitt[], heute: string) {
   const company = await loadCompany();
   const pdf = blattPdf({
     titel,
@@ -182,7 +182,10 @@ async function blatt(titel: string, name: string, abschnitte: Abschnitt[], heute
 export async function krankheitPdf(id: string, art: KrankheitBlatt, heute: string) {
   const s = await krankheitSeite(id, heute);
   if (!s || (art !== "verdienst" && s.anlass !== "krank")) return null;
-  return { ...(await blatt(art === "verdienst" ? s.titel : TITEL[art], s.person.name, [...s.gemeinsam, ...s.blaetter[art]], heute)), employeeId: s.person.id };
+  return {
+    ...(await werteblatt(art === "verdienst" ? s.titel : TITEL[art], s.person.name, [...s.gemeinsam, ...s.blaetter[art]], heute)),
+    employeeId: s.person.id,
+  };
 }
 
 const ANLASS_OHNE_LOHN: Partial<Record<AnlassArt, string>> = {
@@ -253,5 +256,5 @@ export async function arbeitsbescheinigungPdf(id: string, heute: string) {
       wert: `${formatEuro(m.beitragspflichtig)}${m.einmalig > 0 ? `, dazu einmalig ${formatEuro(m.einmalig)}` : ""}, ${m.svTage} Tage, Steuerklasse ${m.steuerklasse}`,
     })),
   };
-  return blatt("Arbeitsbescheinigung", s.person.name, [...s.abschnitte, monate], heute);
+  return werteblatt("Arbeitsbescheinigung", s.person.name, [...s.abschnitte, monate], heute);
 }

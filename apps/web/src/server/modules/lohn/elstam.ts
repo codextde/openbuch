@@ -8,6 +8,7 @@ import { elstamVorgaenge, type ElstamWerte } from "../../db/openbuch/lohn-steuer
 import type { LohnWerte } from "../../db/openbuch/lohn.ts";
 import { PRODUKT_VERSION } from "../elster/index.ts";
 import { getEmployee, listEmployees, LohnError } from "./employees.ts";
+import { nachElstam } from "./sonderfaelle.ts";
 import { type Employee, speichereLohndaten } from "./lohndaten.ts";
 import { lohnsteuerFirma } from "./lohnbetrieb.ts";
 import { entwuerfeNeuRechnen } from "./payroll.ts";
@@ -77,8 +78,8 @@ type Vorgang = typeof elstamVorgaenge.$inferSelect;
 
 export type ElstamStatus = "nicht-noetig" | "ohne-id" | "offen" | "angemeldet" | "abzumelden" | "abgemeldet";
 
-/** Lohn nach den Merkmalen; im Minijob mit Pauschsteuer braucht es keine */
-const brauchtElstam = (e: Pick<Employee, "art" | "pauschsteuer">) => e.art !== "minijob" || !e.pauschsteuer;
+/** Lohn nach den Merkmalen; bei pauschaler Besteuerung braucht es keine */
+const brauchtElstam = nachElstam;
 
 function status(e: Employee, vorgaenge: readonly Vorgang[], heute: string): ElstamStatus {
   const letzte = vorgaenge.findLast((v) => v.art === "anmeldung" || v.art === "abmeldung");

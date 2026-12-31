@@ -10,6 +10,7 @@ import {
   entwurfLoeschen,
   entwurfNeuBerechnen,
   entwurfSchema,
+  erstattungHinweis,
   fassungLoeschenSchema,
   festschreiben,
   festschreibenSchema,
@@ -37,6 +38,7 @@ import {
   stornoSchema,
   wiedereinstellen,
   wiedereinstellenSchema,
+  zuschuesseDesMonats,
 } from "../modules/lohn/index.ts";
 import { monatsfolgen } from "../modules/sv-meldungen/index.ts";
 import { today } from "../today.ts";
@@ -50,7 +52,7 @@ export const getLohn = createServerFn({ method: "GET" })
   .validator(monatSchema)
   .handler(async ({ data }) => {
     const { year, month } = data;
-    const [monat, employees, pruefung, folgen, wechsel, arten, ausfall] = await Promise.all([
+    const [monat, employees, pruefung, folgen, wechsel, arten, ausfall, zuschuesse, erstattung] = await Promise.all([
       monatsuebersicht(year, month),
       listEmployees(),
       monatspruefung(year, month),
@@ -59,10 +61,14 @@ export const getLohn = createServerFn({ method: "GET" })
       month === 12 || month === 1 ? jahreswechsel(month === 12 ? year + 1 : year) : [],
       ladeLohnarten(),
       ausfallDesMonats(year, month),
+      zuschuesseDesMonats(year, month),
+      erstattungHinweis(today()),
     ]);
     return {
       monat,
       ausfall,
+      zuschuesse,
+      erstattung,
       pruefung,
       folgen,
       wechsel,
@@ -72,6 +78,7 @@ export const getLohn = createServerFn({ method: "GET" })
         personalnummer: e.personalnummer,
         name: `${e.vorname} ${e.nachname}`,
         art: e.art,
+        gruppe: e.gruppe,
         monatsgehalt: e.monatsgehalt,
         stundenlohn: e.stundenlohn,
         eintritt: e.eintritt,

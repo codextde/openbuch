@@ -1,4 +1,4 @@
-import { BESCHAEFTIGUNGSARTEN, KONFESSIONEN, legalInfo, monatsgrenzen, nachDemNetto } from "@haben/core";
+import { beschaeftigungText, gruppeVon, KONFESSIONEN, legalInfo, monatsgrenzen, nachDemNetto } from "@haben/core";
 import { buildLohnabrechnungPdf, type LohnabrechnungDocument } from "@haben/dokumente";
 import { eq } from "drizzle-orm";
 import { db, type Db, schema, type Tx } from "../../db/index.ts";
@@ -65,7 +65,8 @@ export async function abrechnungDokument(p: Payslip, options: { entwurf: boolean
     steuertage: p.steuertage,
     svTage: p.svTage,
     urlaub: urlaub && urlaubText(urlaub),
-    beschaeftigung: BESCHAEFTIGUNGSARTEN[lohn.art],
+    beschaeftigung: beschaeftigungText({ art: lohn.art, gruppe: gruppeVon(lohn) }),
+    mehrfach: lohn.mehrfach !== undefined,
     steuer: {
       steuerklasse: lohn.steuerklasse,
       faktor: lohn.faktor,
@@ -88,7 +89,8 @@ export async function abrechnungDokument(p: Payslip, options: { entwurf: boolean
     betraege: {
       brutto: p.brutto,
       steuerBrutto: p.steuerBrutto,
-      svBrutto: p.svBrutto,
+      // Kurzfristig ist der Lohn beitragsfrei; die Abrechnung hält ihn für Umlagen und Unfallversicherung fest
+      svBrutto: lohn.kurzfristig ? 0 : p.svBrutto,
       pauschalBrutto: p.pauschalBrutto,
       lohnsteuer: p.lohnsteuer,
       soli: p.soli,
