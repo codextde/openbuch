@@ -22,7 +22,7 @@ function Rente({ w, set, error }: AbschnittProps) {
         error={error("rente")}
         hint={
           alt && w.rente.art === ""
-            ? "Nach der Regelaltersgrenze hängen die Beiträge davon ab. Trag ein, was die Person bezieht."
+            ? "Nach der Regelaltersgrenze hängen die Beiträge davon ab. Trag ein, was die Person bezieht. Mit einer Beamtenpension rechnest du sie extern ab."
             : "Sie bestimmt Beitragssatz und Beitragsgruppen"
         }
       >

@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { currentDay } from "./daten.ts";
-import { axeVerstoesse, bestaetigen, durchlaufSeite, einrichten } from "./einrichtung.ts";
+import { axeVerstoesse, bestaetigen, durchlaufSeite, einrichten, ohneAxeVerstoesse } from "./einrichtung.ts";
 import { gehe } from "./warten.ts";
 
 /*
@@ -147,5 +147,5 @@ test("Monat abrechnen, festschreiben und die Zahlungen an Dritte sehen", async (
   await expect(zahlungen).toContainText("Versorgungswerk Clara Wolff");
   await expect(zahlungen).toContainText("Betriebsrente Clara Wolff");
   await expect(zahlungen).toContainText("Muster Inkasso");
-  expect(await axeVerstoesse(page)).toEqual([]);
+  await ohneAxeVerstoesse(page, [vormonatSeite], { unten: true });
 });

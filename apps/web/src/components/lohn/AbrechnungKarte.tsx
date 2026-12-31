@@ -275,7 +275,7 @@ export function AbrechnungKarte({ p, nummer, name }: { p: Abrechnung; nummer: nu
   // Die Aufforderung zum Gegenprüfen gilt nur bis zum Festschreiben
   const hinweise = p.lockedAt ? p.hinweise.filter((h) => !h.startsWith("Gegenprüfen:")) : p.hinweise;
   return (
-    <section className="stack" style={{ gap: 10 }} aria-label={`${titel}, ${[s.text, s.detail].filter(Boolean).join(" ")}`}>
+    <section className="stack" style={{ gap: 10 }} aria-label={`${titel}, ${[s.text, s.detail].filter(Boolean).join(" ")}, ${name}`}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
         <h3 style={{ margin: 0 }}>{titel}</h3>
         <Status tone={s.tone} emphasis={s.emphasis} draft={s.draft} inline edge detail={s.detail}>
