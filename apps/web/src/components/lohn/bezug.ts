@@ -65,7 +65,7 @@ export function bezugTexte(b: Bezug | null, monat: string, lohnart: string): Bez
 }
 
 /** Stunden mit höchstens zwei Nachkommastellen in Hundertsteln */
-function stundenLesen(text: string): number | null {
+export function stundenLesen(text: string): number | null {
   const m = /^(\d{1,3})(?:,(\d{1,2}))?$/.exec(text.trim());
   const n = m ? Number(m[1]) * 100 + Number((m[2] ?? "").padEnd(2, "0")) : 0;
   return n > 0 ? n : null;

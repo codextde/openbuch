@@ -1,17 +1,17 @@
 import type { Cents } from "../money.ts";
 import type { TripKind } from "../trip-log.ts";
+import { dlsCsv, dlsFeldliste, type DlsWerte } from "./dls-format.ts";
 
 /*
  * Fahrtenbuch für die Lohnsteuer-Außenprüfung: Digitale LohnSchnittstelle (DLS), Teil Fahrtenbuch, Datensatzbeschreibung 2027.1 des
  * BZSt. Aufzeichnungen ab dem 1.1.2027 aus Vor- und Nebensystemen des Lohns sind so bereitzustellen (§ 4 Abs. 2a, § 8 Abs. 3 LStDV).
- * Reihenfolge und Namen der Felder sind vorgegeben, auch „FB_Bermerkung“ und „FB_Kontakt_E-Mail“. Leere Datumsfelder heißen
- * „00.00.0000“, alle anderen bleiben leer (Fragen und Antworten 2027.1, Nr. 1, 2 und 7).
+ * Reihenfolge und Namen der Felder sind vorgegeben, auch „FB_Bermerkung“ und „FB_Kontakt_E-Mail“ (Fragen und Antworten 2027.1,
+ * Nr. 1 und 2); das Format steht in dls-format.ts.
  */
 
 export const DLS_FAHRTENBUCH_VERSION = "2027.1";
 export const DLS_FAHRTENBUCH_AB = 2027;
 
-/** Feld:Typ mit t Text, d Datum, z Zeit und bei Zahlen die Nachkommastellen */
 const FELDER = {
   FB_Programminfo: `
     FB_Softwarehersteller:t FB_Softwarebezeichnung:t FB_Version:t FB_Strasse_Nr:t FB_PLZ:t FB_Ort:t FB_Kontakt_Tel:t
@@ -42,17 +42,8 @@ const FELDER = {
 } as const;
 
 export type DlsDatei = keyof typeof FELDER;
-type FeldTyp = "t" | "d" | "z" | "0" | "2" | "3";
-type Werte = Record<string, string | number | null>;
 
-export const dlsFelder = (datei: DlsDatei): { name: string; typ: FeldTyp }[] =>
-  FELDER[datei]
-    .trim()
-    .split(/\s+/)
-    .map((feld) => {
-      const ende = feld.lastIndexOf(":");
-      return { name: feld.slice(0, ende), typ: feld.slice(ende + 1) as FeldTyp };
-    });
+export const dlsFelder = (datei: DlsDatei) => dlsFeldliste(FELDER[datei]);
 
 export interface DlsFahrer {
   personalnummer: string;
@@ -115,33 +106,13 @@ export interface DlsFahrtenbuch {
 /** FB_Art_Fahrt; die Familienheimfahrt steht im Fahrtenbuch zusammen mit den Wegen zur Betriebsstätte, der bloße Kilometerstand ist keine Fahrt */
 const ART: Record<TripKind, number | null> = { betrieblich: 1, privat: 2, betriebsstaette: 3, stand: null };
 
-const deutschesDatum = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
-
-function feldText(typ: FeldTyp, wert: string | number | null | undefined): string {
-  if (typ === "d") return wert ? deutschesDatum(String(wert)) : "00.00.0000";
-  if (wert === null || wert === undefined) return "";
-  return typ === "2" || typ === "3" ? Number(wert).toFixed(Number(typ)).replace(".", ",") : String(wert);
-}
-
-/** Text nach RFC 4180 mit Semikolon und Formelschutz wie `toCsv`; Zeilenumbrüche werden Leerzeichen, weil jede Zeile ein Datensatz ist */
-const csvFeld = (text: string) => {
-  const flach = text.replace(/[\r\n\t]+/g, " ").replace(/^(?=[=+\-@])/, "'");
-  return /[;"]/.test(flach) ? `"${flach.replaceAll('"', '""')}"` : flach;
-};
-
-function csv(datei: DlsDatei, zeilen: readonly Werte[]): string {
-  const felder = dlsFelder(datei);
-  const inhalt = zeilen.map((werte) => felder.map(({ name, typ }) => csvFeld(feldText(typ, werte[name]))).join(";"));
-  return `${[felder.map((f) => f.name).join(";"), ...inhalt].join("\r\n")}\r\n`;
-}
-
 const fahrerId = ({ personalnummer }: DlsFahrer) => ({ FB_Fahrer_ID: personalnummer, FB_Pers_Nr: personalnummer });
 
 /**
  * Eine Fahrt oder ihr Storno. Der stornierte Datensatz bleibt stehen, das Storno ist ein neuer, vollständiger mit derselben Kennung, null
  * gefahrenen Kilometern und Zeitstempel (Fragen und Antworten, Nr. 11).
  */
-function bewegung(f: DlsFahrzeug, t: DlsFahrt): Werte {
+function bewegung(f: DlsFahrzeug, t: DlsFahrt): DlsWerte {
   const stand = t.kind === "stand";
   const bemerkung = [t.detour && `Umweg: ${t.detour}`, stand && "Kilometerstand, keine Fahrt", t.storniert && "Storniert, zählt nicht mit"];
   return {
@@ -173,7 +144,7 @@ export function dlsFahrtenbuch(d: DlsFahrtenbuch): { datei: DlsDatei; csv: strin
   const { firma, software, jahr } = d;
   const fahrer = [...new Map(d.fahrzeuge.map((f) => [f.fahrer.personalnummer, f.fahrer])).values()];
   const beginn = `${jahr}-01-01`;
-  const zeilen: Record<DlsDatei, Werte[]> = {
+  const zeilen: Record<DlsDatei, DlsWerte[]> = {
     FB_Programminfo: [
       {
         FB_Softwarehersteller: software.hersteller,
@@ -229,5 +200,5 @@ export function dlsFahrtenbuch(d: DlsFahrtenbuch): { datei: DlsDatei; csv: strin
     FB_Fahrzeugkosten: [],
     FB_Tankdaten: [],
   };
-  return (Object.keys(FELDER) as DlsDatei[]).map((datei) => ({ datei, csv: csv(datei, zeilen[datei]) }));
+  return (Object.keys(FELDER) as DlsDatei[]).map((datei) => ({ datei, csv: dlsCsv(dlsFelder(datei), zeilen[datei]) }));
 }

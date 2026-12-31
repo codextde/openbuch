@@ -121,7 +121,7 @@ function svZeilen(d: LohnabrechnungDocument) {
 }
 
 const mitStunden = (b: Bestandteil) =>
-  b.menge === undefined || b.satz === undefined ? b.bezeichnung : `${b.bezeichnung} (${formatDecimal(b.menge)} Std. × ${formatEuro(b.satz)})`;
+  b.menge === undefined ? b.bezeichnung : `${b.bezeichnung} (${formatDecimal(b.menge)} Std.${b.satz === undefined ? "" : ` × ${formatEuro(b.satz)}`})`;
 
 /** Abzüge und Zahlungen nach dem Netto (§ 1 Abs. 2 Nr. 5 bis 7 EntgBV) */
 function nachNetto(d: LohnabrechnungDocument) {
@@ -131,7 +131,7 @@ function nachNetto(d: LohnabrechnungDocument) {
     ...(sachbezug > 0 ? [row("Sachbezüge, nicht ausgezahlt", minus(sachbezug))] : []),
     ...(vorsorge > 0 ? [row("Betriebsrente, an den Anbieter gezahlt", minus(vorsorge))] : []),
     ...(werk > 0 ? [row("Zuschuss zum Versorgungswerk (§ 172a SGB VI)", formatEuro(werk))] : []),
-    ...posten.map((b) => row(b.bezeichnung, b.betrag < 0 ? minus(-b.betrag) : formatEuro(b.betrag))),
+    ...posten.map((b) => row(mitStunden(b), b.betrag < 0 ? minus(-b.betrag) : formatEuro(b.betrag))),
   ];
 }
 

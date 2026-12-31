@@ -13,7 +13,7 @@ import { artGruppen, centsAus, type FormFeld, type FormZeile } from "./zeilen.ts
  */
 
 const OHNE_KOSTENSTELLE: readonly string[] = ["auszahlung", "abzug"];
-const mitKostenstelle = (art: LohnbueroArt) => !OHNE_KOSTENSTELLE.includes(lohnbueroArt(art).gruppe) && art !== "aagForderung";
+const mitKostenstelle = (art: LohnbueroArt) => !OHNE_KOSTENSTELLE.includes(lohnbueroArt(art).gruppe) && art !== "aagForderung" && art !== "kugForderung";
 
 type Aendern = (key: number, patch: Partial<FormZeile>) => void;
 type Meldung = (schluessel: string) => string | undefined;

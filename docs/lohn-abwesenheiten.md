@@ -72,5 +72,5 @@ OpenBuch kennt die Feiertage deines Bundeslands. Gilt in deiner Gemeinde einer, 
 ## Was OpenBuch nicht rechnet
 
 - die Lohnfortzahlung nach dem Austritt, wenn du wegen der Krankheit gekündigt hast (§ 8 EFZG),
-- die Quarantäne nach dem Infektionsschutzgesetz und Kurzarbeit,
+- die Quarantäne nach dem Infektionsschutzgesetz,
 - den Durchschnitt aus wechselnden Zulagen und Provisionen für Urlaub und Krankheit.

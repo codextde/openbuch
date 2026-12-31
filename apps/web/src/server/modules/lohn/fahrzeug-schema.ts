@@ -1,5 +1,7 @@
-import { type DienstwagenZusatz, fahrradFehler, inCents, type LohnFahrrad } from "@haben/core";
+import { type DienstwagenZusatz, fahrradFehler, inCents, type LohnFahrrad, methodenwechsel } from "@haben/core";
 import { z } from "zod";
+import type { LohnWerte } from "../../db/openbuch/lohn.ts";
+import { UserError } from "../../errors.ts";
 
 /* Eigene Angaben zu Dienstwagen und Fahrrädern; was sich widerspricht, melden `wagenZusatzFehler` und `fahrradFehler` in @haben/core */
 
@@ -40,3 +42,12 @@ export const fahrraederSchema = z
       }),
   )
   .max(5, "Höchstens fünf Fahrräder je Person") satisfies z.ZodType<LohnFahrrad[], unknown>;
+
+/** Die Bewertung gilt für das ganze Jahr, auch über mehrere Fassungen der Lohndaten hinweg */
+export function pruefeMethode(fassungen: readonly { gueltigAb: string; werte: Pick<LohnWerte, "dienstwagen"> }[]): void {
+  const jahr = methodenwechsel(fassungen.map((v) => ({ gueltigAb: v.gueltigAb, dienstwagen: v.werte.dienstwagen })));
+  if (jahr === null) return;
+  throw new UserError(
+    `Wie der Dienstwagen bewertet wird, gilt für das ganze Jahr ${jahr} (BMF-Schreiben vom 3. März 2022, Rn. 13 und 41). Lass die Änderung ab Januar gelten.`,
+  );
+}

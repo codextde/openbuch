@@ -16,6 +16,8 @@ Mit **Mit Belegbildern** lädst du zum Buchungsstapel ein ZIP mit den Originalda
 
 **Nur Belege für DATEV** ist der Weg, wenn die Kanzlei selbst bucht. Das ZIP enthält dann alle Rechnungen und Belege mit Datum im Zeitraum, auch noch nicht gebuchte, je Beleg mit Datum, Nummer, Geschäftspartner, Bruttobetrag je Steuersatz und einem Vorschlag für das Konto. Berater- und Mandantennummer braucht es nicht. Nutz für einen Zeitraum nur einen der beiden Wege, sonst liegen der Kanzlei Buchung und Vorschlag doppelt vor.
 
+Belege lassen sich auch laufend [von selbst per E-Mail weitergeben](kanzlei-belegversand.md), ohne Paket.
+
 ## Offene Punkte und Nachbuchungen
 
 Vor dem Download steht, was im Zeitraum noch fehlt: Bankumsätze ohne Zuordnung, nicht gebuchte Belege, Rechnungsentwürfe und ob es überhaupt Buchungen gibt. Der Download geht trotzdem.

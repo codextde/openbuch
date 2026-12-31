@@ -6,8 +6,8 @@ import {
   germanDay,
   gruppeVon,
   inCents,
+  type LohnAusland,
   type Mehrfach,
-  methodenwechsel,
   pflegemerkmale,
   type Pflegemerkmale,
   type Versicherung,
@@ -20,10 +20,10 @@ import { z } from "zod";
 import { schema, type Db, type Tx } from "../../db/index.ts";
 import type { PayslipMitarbeiter } from "../../db/schema.ts";
 import { LOHN_SPALTEN, type LohnWerte, type LohnZusatz, mitarbeiterAngaben, mitarbeiterVersionen, type PersonAngaben } from "../../db/openbuch/lohn.ts";
-import { fahrraederSchema } from "./fahrzeug-schema.ts";
+import { fahrraederSchema, pruefeMethode } from "./fahrzeug-schema.ts";
 import { ladeFehlzeiten, schutzfristenMitZuschuss } from "./fehlzeiten.ts";
-import { UserError } from "../../errors.ts";
 import { ladeKassen } from "./krankenkassen.ts";
+import { ladeAusland } from "./ausland-daten.ts";
 import { mehrfachVon, rvBefreitImMonat } from "./mehrfach.ts";
 import { renteFelder } from "./rente-schema.ts";
 import { vorsorgeSchema, vwlSchema } from "./vertrag-schema.ts";
@@ -44,6 +44,8 @@ export type Employee = EmployeeRow &
     mehrfach?: Mehrfach;
     /** Versicherung im Monat, wenn sie vom Üblichen abweicht */
     versicherung?: Versicherung;
+    /** Wohnsitz im Ausland, Freistellung oder Grenzgänger aus der Schweiz im Monat */
+    ausland?: LohnAusland;
     /** Zeiten ohne Lohn aus den Anlässen im SV-Meldeportal */
     fehlzeiten?: readonly Fehlzeit[];
     /** Erste Tage der Schutzfristen mit Zuschuss zum Mutterschaftsgeld; für sie steht kein Großbuchstabe U (R 41.2 Satz 3 LStR) */
@@ -197,6 +199,7 @@ export async function ladeLohndaten(q: Db | Tx, ids: readonly string[]): Promise
   const kassen = await ladeKassen(q);
   const fehlzeiten = await ladeFehlzeiten(q, ids);
   const mitZuschuss = await schutzfristenMitZuschuss(q, ids);
+  const auslandVon = await ladeAusland(q, ids);
   return {
     angaben: (id) => angaben.get(id) ?? null,
     geaendertAm(id, jahr, monat) {
@@ -212,11 +215,13 @@ export async function ladeLohndaten(q: Db | Tx, ids: readonly string[]): Promise
       const zusammen = kassen.mitSaetzen({ ...e, ...werte, ...pflegeImMonat(e, person, jahr, monat) }, jahr, monat);
       const mehrfach = mehrfachVon(zusammen, person?.weitere, jahr, monat);
       const versicherung = versicherungImMonat(zusammen, jahr, monat);
+      const ausland = auslandVon(e, jahr, monat);
       return {
         ...zusammen,
         rvBefreit: rvBefreitImMonat(zusammen.rvBefreit, person, jahr, monat),
         ...(mehrfach ? { mehrfach } : {}),
         ...(versicherung ? { versicherung } : {}),
+        ...(ausland ? { ausland } : {}),
         kinderUngeklaert: !person?.kinder && !zusammen.kinderlosenzuschlag && zusammen.kinderUnter25 === 0,
         fehlzeiten: fehlzeiten.get(e.id) ?? [],
         ...(mitZuschuss.has(e.id) ? { mitZuschuss: mitZuschuss.get(e.id)! } : {}),
@@ -359,14 +364,6 @@ export async function speichereLohndaten(
   }
   if (geaendert.includes("dienstwagen")) pruefeMethode(fassungen);
   return fassungAm(fassungen, heute)!.werte;
-}
-
-function pruefeMethode(fassungen: readonly { gueltigAb: string; werte: LohnWerte }[]): void {
-  const jahr = methodenwechsel(fassungen.map((v) => ({ gueltigAb: v.gueltigAb, dienstwagen: v.werte.dienstwagen })));
-  if (jahr === null) return;
-  throw new UserError(
-    `Wie der Dienstwagen bewertet wird, gilt für das ganze Jahr ${jahr} (BMF-Schreiben vom 3. März 2022, Rn. 13 und 41). Lass die Änderung ab Januar gelten.`,
-  );
 }
 
 export async function speichereAngaben(tx: Tx, id: string, angaben: PersonAngaben): Promise<void> {

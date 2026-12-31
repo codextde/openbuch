@@ -39,6 +39,10 @@ Zuschüsse zur Fahrkarte, zum Weg zur Arbeit und zum Kindergarten zählen voll m
 
 Hältst du einen Bezug für geschützt, setz beim [Eintragen](lohn-bezuege.md) den Haken **Unpfändbar**; dann bleibt er ganz außen vor, auch bei Unterhalt. Das Feld erscheint bei Personen mit einer Pfändung. Es passt auch für Gefahren-, Schmutz- und Erschwerniszulagen, für Beihilfen zu Geburt und Heirat (§ 850a Nr. 5 ZPO) und für eigene Lohnarten. Kläre einen Zweifel mit dem Gläubiger oder dem Vollstreckungsgericht: Zahlst du zu wenig an ihn, haftest du für den Rest.
 
+### Kurzarbeitergeld
+
+In der [Kurzarbeit](lohn-kurzarbeit.md) rechnet OpenBuch den pfändbaren Teil nur aus dem gekürzten Lohn. Das Kurzarbeitergeld ist eine Sozialleistung und bleibt außen vor. Es gehört dazu, wenn der Beschluss es nennt (§ 54 Abs. 4 SGB I, § 108 Abs. 2 SGB III). Mit dem Lohn zusammengerechnet wird es nur, wenn das Gericht das anordnet (§ 850e Nr. 2a ZPO). In beiden Fällen trägst du für den Monat den festen Betrag ein. Die Abrechnung weist darauf hin.
+
 ## Nach einer Korrektur
 
 [Korrigierst](lohn-korrektur.md) du einen Monat, dessen Überweisung schon draußen ist, geht das Geld nicht verloren:

@@ -53,6 +53,7 @@ Wer regelmäßig nachts, sonntags oder an Feiertagen arbeitet, bekommt die Zusch
 - OpenBuch teilt die Zuschläge der drei Monate durch die geleisteten Stunden und nimmt das Ergebnis mal die ausgefallenen. Eine Lohnerhöhung seitdem zählt mit. Gibt es davor noch keine Abrechnung, zählt der Monat selbst.
 - **Diese Beträge sind steuer- und beitragspflichtig.** Frei sind Zuschläge nur für Stunden, in denen wirklich gearbeitet wurde (§ 3b Abs. 1 EStG).
 - Bei Krankheit und am Feiertag steht der Person zu, was sie ohne den Ausfall verdient hätte. Gibt es einen Dienstplan, rechnest du damit und trägst den Betrag selbst ein.
+- **In der [Kurzarbeit](lohn-kurzarbeit.md)** zählen für den Durchschnitt nur die Stunden, die nicht ausgefallen sind. Für kranke Tage und Feiertage in einem Monat mit Kurzarbeit schlägt OpenBuch nichts vor: Zuschläge gibt es dort nur für Stunden, in denen gearbeitet worden wäre. Diese trägst du selbst ein.
 - Der Betrag geht in den Antrag auf [Erstattung](lohn-erstattung.md) ein. Bei einem Beschäftigungsverbot nur für einen Teil der Stunden trägst du ihn selbst ein.
 
 ## Zuschüsse und Fahrten

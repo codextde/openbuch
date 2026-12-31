@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { lohnabrechnung, type LohnDienstwagen, type LohnStammdaten } from "../lohnabrechnung/index.ts";
-import { bescheinigungZeilen } from "../lohnarten.ts";
+import { bescheinigungZeilen } from "./bescheinigung-zeilen.ts";
 import { lohnBuchung } from "../lohn-buchung.ts";
 import { type DienstwagenZusatz, methodenwechsel, OHNE_WAGENZUSATZ, umsatzDerSachbezuege, wagenImMonat, wagenZusatzFehler } from "./lohn-dienstwagen.ts";
 

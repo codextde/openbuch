@@ -25,7 +25,13 @@ export { maerzklauselTeile } from "./maerzklausel.ts";
 export { abmeldung, anmeldung, jahresmeldung, meldungen, sofortmeldung } from "./meldungen.ts";
 export { abmeldungFrist, anmeldungFrist, bankarbeitstagVor, beitragstermine, istBankarbeitstag, jahresmeldungFrist, type Beitragstermine } from "./termine.ts";
 export { endeErsterVollerMonat, vollerKalendermonat } from "./unterbrechungen.ts";
-export type { UvAngaben } from "./uv.ts";
+export { LOHNNACHWEIS_FORMULAR, lohnnachweise, lohnnachweisGegenstand, lohnnachweisPersonen, type LohnnachweisPerson } from "./lohnnachweis.ts";
+export { LOHN_ENDE, type LohnEnde, type LohnEndeArt, letzterTag as letzterTagVorEnde, UV_GRUND, uvTeile } from "./lohn-ende.ts";
+export { beitragsabrechnungBericht } from "./beitragsabrechnung.ts";
+export { type PruefAbrechnung, type Pruefdaten, pruefdaten } from "./pruefdaten.ts";
+export { UV_ENDE, uvBezeichnung, uvStand, type UvAngaben, type UvEnde, type UvTeil, uvTeileVon, teilText as uvTeilText, type WeitereEingabe } from "./uv.ts";
+export { UV_TRAEGER, uvHoechstbetrag, type UvTraeger } from "./uv-traeger.ts";
+export { uvTarifstellenImJahr, type UvTarifstelle, type UvZuordnung } from "./uv-verteilung.ts";
 export { weitereMeldungen } from "./weitere.ts";
 export {
   betragText,

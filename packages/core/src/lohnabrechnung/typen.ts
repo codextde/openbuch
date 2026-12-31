@@ -1,6 +1,7 @@
 import type { Fehlzeit } from "./fehlzeiten.ts";
 import type { AusgleichMonat } from "./jahresausgleich.ts";
 import type { Lohnposten, PostenWirkung } from "../lohnarten.ts";
+import type { KurzarbeitMonat } from "../kurzarbeit/betrag.ts";
 import type { BasisPoints, Cents } from "../money.ts";
 import type { DienstwagenFahrten, DienstwagenZusatz, SachbezugUmsatz } from "../openbuch/lohn-dienstwagen.ts";
 import type { LohnFahrrad } from "../openbuch/lohn-fahrrad.ts";
@@ -13,6 +14,7 @@ import type { SvBeitraege, Ueberschreitung } from "../sozialversicherung/index.t
 import type { Bundesland } from "../steuernummer.ts";
 import type { Kurzfristig, KurzfristigeZeit, KurzfristigMonat } from "./kurzfristig.ts";
 import type { Mehrfach } from "./mehrfach.ts";
+import type { LohnAusland } from "./ausland.ts";
 
 /**
  * Beschäftigungsarten, die Haben abrechnet, in Stufen nach Risiko (docs/lohn.md):
@@ -131,6 +133,8 @@ export interface LohnStammdaten {
   versorgungswerk?: { name: string; firmenzahler: boolean };
   /** Die Person hat bestätigt, dass sie die Aktivrente nirgends sonst nutzt */
   aktivrenteBestaetigt?: true;
+  /** Wohnsitz im Ausland, Freistellung oder Grenzgänger aus der Schweiz */
+  ausland?: LohnAusland;
 }
 
 /** Bezüge, die wiederkehren und deshalb zum regelmäßigen Entgelt zählen, aus `regelmaessigeBezuege` */
@@ -196,6 +200,8 @@ export interface LohnabrechnungEingabe {
   vorjahr?: Vorjahresstand;
   /** Arbeitslohn früherer Arbeitgeber dieses Jahres nach der Lohnsteuerbescheinigung (§ 39b Abs. 3 Satz 2 EStG) */
   vorarbeitgeber?: Cents;
+  /** Spätere Monate des Jahres mit schon eingetragener Freistellung im Ausland; sie zählen nicht zum voraussichtlichen Jahresarbeitslohn */
+  spaeterFreigestellt?: number;
   /** Offener Vorschuss vor dem Monat */
   vorschussOffen?: Cents;
   /** Unterschiede aus korrigierten Monaten, die mit diesem Lohn zu verrechnen sind */
@@ -212,6 +218,8 @@ export interface LohnabrechnungEingabe {
   kirchePauschal?: "vereinfacht";
   /** Lohnsteuer-Jahresausgleich mit der Abrechnung für Dezember: die übrigen Monate des Jahres */
   jahresausgleich?: { monate: readonly AusgleichMonat[]; unterbrechungen: number };
+  /** Kurzarbeit in diesem Monat; der gezahlte Lohn steht in `entgelt` und den Posten */
+  kurzarbeit?: KurzarbeitMonat;
 }
 
 export type TeilmonatMethode = "kalendertage" | "dreissigstel" | "arbeitstage";
@@ -280,6 +288,8 @@ export interface Bestandteil {
   aktivrente?: Cents;
   /** Zahlung an einen Dritten: Vertrag oder Pfändung und der Betrag */
   dritte?: { id: string; betrag: Cents };
+  /** Wegen einer Freistellung steuerfrei, mit der Zeile der Lohnsteuerbescheinigung */
+  freistellung?: "16a" | "16b";
   /** Im Lohnsteuer-Jahresausgleich erstattet (§ 42b EStG); der Betrag ist die Summe */
   erstattung?: Steuern;
   /** Korrektur eines früheren Monats, die diese Zeile verrechnet */

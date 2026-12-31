@@ -1,4 +1,5 @@
 import { nachRegelaltersgrenze, regelaltersgrenze } from "../lohnabrechnung/alter.ts";
+import { freigestellt } from "../lohnabrechnung/ausland.ts";
 import { monatsgrenzen } from "../lohnabrechnung/kalender.ts";
 import { pauschalBesteuert } from "../lohnabrechnung/pauschal.ts";
 import type { Bestandteil, LohnabrechnungEingabe } from "../lohnabrechnung/typen.ts";
@@ -21,6 +22,7 @@ const berechtigt = ({ jahr, monat, stammdaten: s, geburtsdatum }: Eingabe): bool
   jahr >= AB_JAHR &&
   s.art === "beschaeftigt" &&
   !pauschalBesteuert(s) &&
+  !freigestellt(s) &&
   s.versicherung?.rv !== "frei" &&
   geburtsdatum !== undefined &&
   nachRegelaltersgrenze(geburtsdatum, jahr, monat);

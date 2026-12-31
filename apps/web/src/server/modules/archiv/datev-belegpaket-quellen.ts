@@ -1,6 +1,7 @@
 import { kaeuferAnzeige } from "@haben/core";
 import { xmlBytes } from "@haben/dokumente";
 import { and, asc, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
+import type { PgColumn } from "drizzle-orm/pg-core";
 import { db, schema } from "../../db/index.ts";
 import { documentNotCancelled } from "../../db/document-cancelled.ts";
 import { inVorlageSql } from "../../db/vorlagegrundlage.ts";
@@ -180,14 +181,17 @@ async function zumStapel(year: number, zeitraum: string | undefined, nachbuchung
 }
 
 /** Ohne Stapel: alles mit Datum im Zeitraum außer Entwürfen, Abgelegtem, Verträgen und Storniertem */
-async function ohneStapel(year: number, zeitraum: string | undefined): Promise<BelegbildQuelle[]> {
-  const { from, to } = await ledgerRangeDerFirma(year, zeitraum);
+const ohneStapel = async (year: number, zeitraum: string | undefined) => belegquellen(await ledgerRangeDerFirma(year, zeitraum));
+
+/** `erfasstAb`: nur, was seit diesem Tag nach OpenBuch kam; bei Rechnungen zählt, wann der Entwurf entstand */
+export async function belegquellen({ from, to, erfasstAb }: { from: string; to: string; erfasstAb?: string }): Promise<BelegbildQuelle[]> {
+  const seit = (spalte: PgColumn) => (erfasstAb ? sql`(${spalte} at time zone 'Europe/Berlin')::date >= ${erfasstAb}::date` : undefined);
   const { invoices, documents, allocations, allocationFiles, bankTransactions, cashEntries, cashEntryFiles } = schema;
   const [r, b, d, k] = await Promise.all([
     db
       .select({ id: invoices.id })
       .from(invoices)
-      .where(and(eq(invoices.status, "final"), gte(invoices.issueDate, from), lt(invoices.issueDate, to))),
+      .where(and(eq(invoices.status, "final"), gte(invoices.issueDate, from), lt(invoices.issueDate, to), seit(invoices.createdAt))),
     db
       .select({ id: documents.id })
       .from(documents)
@@ -197,6 +201,7 @@ async function ohneStapel(year: number, zeitraum: string | undefined): Promise<B
           isNull(documents.abgelegtAm),
           documentNotCancelled(),
           sql`not ${inVorlageSql(documents)}`,
+          seit(documents.uploadedAt),
         ),
       ),
     db
@@ -204,12 +209,12 @@ async function ohneStapel(year: number, zeitraum: string | undefined): Promise<B
       .from(allocationFiles)
       .innerJoin(allocations, eq(allocations.id, allocationFiles.allocationId))
       .innerJoin(bankTransactions, eq(bankTransactions.id, allocations.transactionId))
-      .where(and(gte(bankTransactions.bookingDate, from), lt(bankTransactions.bookingDate, to))),
+      .where(and(gte(bankTransactions.bookingDate, from), lt(bankTransactions.bookingDate, to), seit(allocationFiles.createdAt))),
     db
       .selectDistinct({ id: cashEntries.id })
       .from(cashEntryFiles)
       .innerJoin(cashEntries, eq(cashEntries.id, cashEntryFiles.cashEntryId))
-      .where(and(gte(cashEntries.date, from), lt(cashEntries.date, to))),
+      .where(and(gte(cashEntries.date, from), lt(cashEntries.date, to), seit(cashEntryFiles.createdAt))),
   ]);
   const quellen = (zeilen: { id: string }[], art: BelegbildQuelle["art"]) => zeilen.map(({ id }) => ({ id, art }));
   return [...quellen(r, "rechnung"), ...quellen(b, "beleg"), ...quellen(d, "direktbuchung"), ...quellen(k, "kasse")];
@@ -222,10 +227,13 @@ export interface PaketAuswahl {
   /** `stapel`: Bilder zu den Buchungen, `vorschlag`: alle Belege mit Rechnungsdaten, ohne Stapel */
   modus: "stapel" | "vorschlag";
   nachbuchungen?: boolean | undefined;
+  /** Lässt alles andere weg, bevor Dateien und Größen gelesen werden */
+  nur?: (quelle: BelegbildQuelle) => boolean;
 }
 
-export async function paketBelege({ year, zeitraum, modus, nachbuchungen = false }: PaketAuswahl): Promise<PaketBeleg[]> {
-  const quellen = modus === "stapel" ? await zumStapel(year, zeitraum, nachbuchungen) : await ohneStapel(year, zeitraum);
+export async function paketBelege({ year, zeitraum, modus, nachbuchungen = false, nur }: PaketAuswahl): Promise<PaketBeleg[]> {
+  const alle = modus === "stapel" ? await zumStapel(year, zeitraum, nachbuchungen) : await ohneStapel(year, zeitraum);
+  const quellen = nur ? alle.filter(nur) : alle;
   const gelesen = await Promise.all([
     rechnungen(nachArt(quellen, "rechnung")).then((z) => z.map((b): PaketBeleg => ({ ...b, art: "rechnung" }))),
     belege(nachArt(quellen, "beleg")).then((z) => z.map((b): PaketBeleg => ({ ...b, art: "beleg" }))),

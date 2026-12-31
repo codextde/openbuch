@@ -9,6 +9,7 @@ export const nav: Nav = [
   ["index", "Start"],
   ["ueberblick", "Übersicht"],
   ["gehostet", "Ohne eigenen Server"],
+  ["was-openbuch-nicht-kann", "Was OpenBuch nicht kann"],
   {
     label: "Installation",
     items: [
@@ -446,6 +447,7 @@ export const nav: Nav = [
         items: [
           ["kasse", "Überblick"],
           ["kasse-laden", "Kasse im Laden"],
+          ["kasse-registrierkasse", "Registrierkasse"],
           ["kasse-rechnung", "Rechnung bar bezahlt"],
           ["kasse-bareinnahme", "Ohne Rechnung"],
           ["kasse-belege", "Belege"],
@@ -533,6 +535,7 @@ export const nav: Nav = [
           ["bank-dauerbelege", "Dauerbelege und Abos"],
           ["bank-lastschriften", "Lastschriften"],
           ["bank-aufheben", "Aufheben und verrechnen"],
+          ["bank-klaeren", "Nachweis, Rückruf, Rückgabe"],
         ],
       },
       {
@@ -664,6 +667,7 @@ export const nav: Nav = [
           ["exporte-zeitraum", "Seite Exporte"],
           ["exporte-datev", "DATEV-Export"],
           ["exporte-datev-belegbilder", "Belegbilder"],
+          ["kanzlei-belegversand", "Belege weitergeben"],
           ["exporte-datev-aufbau", "Aufbau des Stapels"],
           ["exporte-datev-kostenstellen", "Kostenstellen"],
           ["exporte-personenkonten", "Personenkonten"],
@@ -734,6 +738,11 @@ export const nav: Nav = [
           ["lohn-abwesenheiten", "Abwesenheiten und Urlaub"],
           ["lohn-krankmeldung", "Krankmeldung und Bescheinigungen"],
           ["lohn-erstattung", "Mutterschutz und Erstattungen"],
+          ["lohn-unfallversicherung", "Unfallversicherung"],
+          ["lohn-pruefung", "Prüfungen"],
+          ["lohn-ausland", "Ausland"],
+          ["lohn-kurzarbeit", "Kurzarbeit"],
+          ["lohn-ende", "Lohn beenden oder umziehen"],
           ["lohn-abrechnung", "Monat abrechnen"],
           ["meine-unterlagen", "Meine Unterlagen"],
           ["lohn-buchung", "Buchung und Zahlung"],

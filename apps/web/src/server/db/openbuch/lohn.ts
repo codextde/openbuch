@@ -165,11 +165,10 @@ export interface Lohnbetrieb {
   erinnerungstag: number | null;
   /** Wie das Gehalt bei Eintritt oder Austritt im Monat anteilig wird */
   teilmonat: TeilmonatMethode;
-  /** Unfallversicherung: Betriebsnummer der Berufsgenossenschaft, Unternehmensnummer mit 15 Ziffern und Gefahrtarifstelle */
+  /** Unfallversicherung: Betriebsnummer der Berufsgenossenschaft und Unternehmensnummer mit 15 Ziffern */
   uvBetriebsnummer: string;
   uvUnternehmensnummer: string;
-  uvTarifstelle: string;
-  /** Höchstes Entgelt je Person und Jahr nach der Satzung der Berufsgenossenschaft */
+  /** Höchstes Entgelt je Person und Jahr, wo `UV_TRAEGER` den Träger oder das Jahr nicht kennt */
   uvHoechstbetrag: Cents | null;
   /** Konto des Finanzamts für die Lohnsteuer; mit Lastschrift bucht es selbst ab */
   finanzamtIban: string;

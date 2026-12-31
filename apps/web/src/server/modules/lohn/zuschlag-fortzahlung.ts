@@ -1,6 +1,7 @@
 import {
   type Abwesenheit,
   type Ausfalltag,
+  ausfallInKrankheit,
   ausfalltage,
   type Bestandteil,
   type Cents,
@@ -8,6 +9,7 @@ import {
   formatHundredths,
   istStundenlohn,
   istZuschlag,
+  type KurzarbeitMonat,
   LOHNARTEN,
   monatsgrenzen,
   monatsname,
@@ -31,6 +33,7 @@ import { vermerkImMonat } from "./berechnung.ts";
 import { ersetzeImMonat } from "./bezuege-speichern.ts";
 import { angabenVon, gilt, grundlohnsatzVon, type Lohnangabe, monatText, postenVon } from "./bezuege.ts";
 import { LohnError } from "./employees.ts";
+import { kurzarbeitVon } from "./kurzarbeit-daten.ts";
 import { type Employee, type EmployeeRow, imMonat, ladeLohndaten, type Lohndaten } from "./lohndaten.ts";
 import { ladeFeiertage } from "./lohnbetrieb.ts";
 import { beschaeftigteImMonat, payslipsImMonat } from "./payroll.ts";
@@ -65,10 +68,24 @@ const ausfallVon = (g: Quellen, e: EmployeeRow, s: Stand, jahr: number, monat: n
   });
 };
 
-/** Geleistete Stunden: beim Stundenlohn die eingetragenen, sonst die vereinbarten ohne Fehlzeiten und Feiertage */
-function geleistet(bestandteile: readonly Pick<Bestandteil, "lohnart" | "menge">[], ausfall: ReturnType<typeof ausfalltage>): number {
+type Kurzarbeit = Pick<KurzarbeitMonat, "ausfall" | "krank" | "sollStunden">;
+
+/** Wegen Kurzarbeit ausgefallene Stunden außerhalb von Krankheit; die an kranken Tagen stecken schon in den Fehlzeiten */
+function kurzarbeitStunden(k: Kurzarbeit | undefined, { tage }: ReturnType<typeof ausfalltage>): number {
+  if (!k) return 0;
+  const stunden = (gilt: (t: Ausfalltag) => boolean) => Math.round(tage.filter(gilt).reduce((s, t) => s + t.stunden, 0));
+  const krank = stunden((t) => t.art === "krankenlohn");
+  return k.ausfall + k.krank - ausfallInKrankheit(k, { krank, voll: stunden((t) => t.art !== null) - krank });
+}
+
+/** Geleistete Stunden: beim Stundenlohn die eingetragenen, sonst die vereinbarten ohne Fehlzeiten, Feiertage und Kurzarbeit */
+function geleistet(
+  bestandteile: readonly Pick<Bestandteil, "lohnart" | "menge">[],
+  ausfall: ReturnType<typeof ausfalltage>,
+  k: Kurzarbeit | undefined,
+): number {
   if (bestandteile.some((b) => istStundenlohn(b.lohnart))) return bestandteile.filter((b) => b.lohnart === "stunden").reduce((s, b) => s + (b.menge ?? 0), 0);
-  return Math.round(ausfall.tage.reduce((s, t) => s - t.stunden, ausfall.vereinbart));
+  return Math.max(Math.round(ausfall.tage.reduce((s, t) => s - t.stunden, ausfall.vereinbart)) - kurzarbeitStunden(k, ausfall), 0);
 }
 
 const summeZuschlaege = (posten: readonly { lohnart?: string; betrag: Cents }[]): Cents =>
@@ -98,7 +115,7 @@ function gruppen(tage: readonly Ausfalltag[]) {
 async function abrechnungenVon(q: Db | Tx, ids: readonly string[], jahr: number) {
   const p = schema.payslips;
   return q
-    .select({ employeeId: p.employeeId, jahr: p.year, monat: p.month, bestandteile: p.bestandteile })
+    .select({ employeeId: p.employeeId, jahr: p.year, monat: p.month, bestandteile: p.bestandteile, sv: p.sv })
     .from(p)
     .leftJoin(schema.payslipCancellations, eq(schema.payslipCancellations.payslipId, p.id))
     .where(and(inArray(p.employeeId, [...ids]), gte(p.year, jahr - 2), isNotNull(p.lockedAt), isNull(schema.payslipCancellations.id)));
@@ -107,7 +124,10 @@ async function abrechnungenVon(q: Db | Tx, ids: readonly string[], jahr: number)
 type Gruppe = ReturnType<typeof gruppen>[number];
 
 /** Warum es keinen Vorschlag gibt, obwohl Zuschläge weiterzuzahlen sind; null, wenn sich der Betrag rechnen lässt */
-function ohneVorschlag(g: Gruppe, vor: string | null, d: ZuschlagDurchschnitt | null): string | null {
+function ohneVorschlag(g: Gruppe, vor: string | null, d: ZuschlagDurchschnitt | null, kurzarbeit: boolean): string | null {
+  // Für ausgefallene Stunden gibt es an kranken Tagen keinen Lohn und an Feiertagen höchstens so viel wie das Kurzarbeitergeld
+  if (kurzarbeit && (g.art === "zuschlag_krank" || g.art === "zuschlag_feiertag"))
+    return "In diesem Monat ist Kurzarbeit: Für kranke Tage und Feiertage stehen Zuschläge nur für die Stunden zu, die nicht ausgefallen wären (§ 2 Abs. 2, § 4 Abs. 3 EFZG). Trag sie selbst ein.";
   if (g.abwesenheit?.angaben?.teilweise) return "Das Verbot gilt nur für einen Teil der Stunden: Trag die fehlenden Zuschläge selbst ein.";
   if (vor === null) return "Für den Durchschnitt fehlt der voraussichtliche Geburtstermin an der Abwesenheit.";
   if (g.art === "zuschlag_verbot" && !d) return "Aus den drei Monaten vor der Schwangerschaft gibt es keine Abrechnung: Trag die Zuschläge selbst ein.";
@@ -155,18 +175,19 @@ interface Kontext {
 async function offeneVon(q: Db | Tx, e: Employee, angaben: readonly Lohnangabe[], k: Kontext): Promise<ZuschlagOffen[]> {
   const jetzt = ausfallVon(k.quellen, e, e, k.jahr, k.monat);
   const satz = grundlohnsatzVon(e);
+  const { kurzarbeit } = await kurzarbeitVon(q, e, k.jahr, k.monat);
   const festgeschrieben = (n: number): Monat[] => {
     const a = k.abrechnungen.find((x) => x.jahr * 12 + x.monat - 1 === n);
     if (!a) return [];
     const stand = k.daten.imMonat(e, a.jahr, a.monat);
-    const stunden = geleistet(a.bestandteile, ausfallVon(k.quellen, e, stand, a.jahr, a.monat));
+    const stunden = geleistet(a.bestandteile, ausfallVon(k.quellen, e, stand, a.jahr, a.monat), a.sv.kurzarbeit);
     return [{ n, zuschlaege: summeZuschlaege(a.bestandteile), stunden, grundlohn: grundlohnsatzVon(stand) }];
   };
   /** Ohne Abrechnung davor, etwa im ersten Monat, zählt der Monat selbst */
   const laufend = async (): Promise<Monat[]> => {
     const posten = await Promise.all(angaben.filter((a) => istZuschlag(a.lohnart)).map((a) => postenVon(q, e, a)));
     const eingetragen = angaben.map(({ lohnart, menge }) => ({ lohnart, menge: menge ?? 0 }));
-    return [{ n: k.jahr * 12 + k.monat - 1, zuschlaege: summeZuschlaege(posten), stunden: geleistet(eingetragen, jetzt), grundlohn: satz }];
+    return [{ n: k.jahr * 12 + k.monat - 1, zuschlaege: summeZuschlaege(posten), stunden: geleistet(eingetragen, jetzt, kurzarbeit), grundlohn: satz }];
   };
   const zeilen = new Map<ZuschlagFortzahlung, ZuschlagOffen>();
   for (const g of gruppen(jetzt.tage)) {
@@ -174,7 +195,7 @@ async function offeneVon(q: Db | Tx, e: Employee, angaben: readonly Lohnangabe[]
     const davor = vor === null ? [] : zuschlagMonate(vor).flatMap(festgeschrieben);
     const monate = davor.length > 0 || g.art === "zuschlag_verbot" ? davor : await laufend();
     const d = zuschlagDurchschnitt(g.art, monate, satz);
-    const grund = ohneVorschlag(g, vor, d);
+    const grund = ohneVorschlag(g, vor, d, kurzarbeit !== undefined);
     if (grund === null && (d === null || d.jeStunde === 0)) continue;
     const betrag = grund === null && d ? zuschlagBetrag(g.stunden, d) : null;
     const bisher = zeilen.get(g.art) ?? {

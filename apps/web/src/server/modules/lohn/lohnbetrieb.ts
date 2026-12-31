@@ -62,7 +62,6 @@ export const lohnbetriebSchema = z.object({
     .trim()
     .regex(/^(\d{15})?$/, "Unternehmensnummer mit 15 Ziffern")
     .default(""),
-  uvTarifstelle: z.string().trim().max(20).default(""),
   uvHoechstbetrag: inCents(z.number().int().min(1).max(1_000_000_00)).nullable().default(null),
   finanzamtIban: z
     .string()

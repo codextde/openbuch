@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { datevZeitraumZuArt } from "../../lib/datev-zeitraum.ts";
 import { errorMessage } from "../../lib/format.ts";
 import { getDatevPaketPlan } from "../../server/functions/datev-paket.ts";
+import { KanzleiversandHinweis } from "../../openbuch/kanzleiversand/KanzleiversandHinweis.tsx";
 import { NoticeBanner } from "../NoticeBanner.tsx";
 import { TrimmedList } from "../TrimmedList.tsx";
 
@@ -77,6 +78,7 @@ export function DatevBelegpaket(auswahl: Auswahl) {
           />
         </div>
       )}
+      <KanzleiversandHinweis />
     </>
   );
 }

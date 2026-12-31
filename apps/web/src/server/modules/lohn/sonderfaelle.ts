@@ -27,6 +27,7 @@ type Sonderfall = Pick<
   | "pauschal"
   | "pauschsteuerSelbst"
   | "mehrfach"
+  | "ausland"
   | "uebergangsbereich"
   | "freibetragJahr"
   | "hinzurechnungJahr"
@@ -92,6 +93,7 @@ export function sonderfallStammdaten(e: Employee): Sonderfall {
     ...(v ? { versicherung: v } : {}),
     ...(v?.rv === "befreit" && e.versorgungswerk ? { versorgungswerk: { name: e.versorgungswerk.name, firmenzahler: e.versorgungswerk.firmenzahler } } : {}),
     ...(v?.av === "arbeitgeber" && e.aktivrenteBestaetigt ? { aktivrenteBestaetigt: true } : {}),
+    ...(e.ausland ? { ausland: e.ausland } : {}),
     ...(e.uebergangsbereich ? {} : { uebergangsbereich: false }),
     ...(e.freibetragJahr ? { freibetragJahr: e.freibetragJahr } : {}),
     ...(e.hinzurechnungJahr ? { hinzurechnungJahr: e.hinzurechnungJahr } : {}),

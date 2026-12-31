@@ -26,6 +26,7 @@
   "bank/callback": "inhaber",
   "bank/wechsel-brief": "inhaber",
   "bankauszug/$id": "bank",
+  "bankschreiben/$id": "bank",
   "bankbeleg/$id": "bank",
   "beleg-upload": "oeffentlich",
   "beleg/$id": "belege",
@@ -66,6 +67,7 @@
   "gesellschafterbeschluss/$id": "inhaber",
   "health": "oeffentlich",
   "gesendet/$id/$position": "verkauf",
+  "ebilanz/$jahr": "buchhaltung",
   "hinterlegung/$jahr": "buchhaltung",
   "hilfe/$": "oeffentlich",
   "hochladen": "belege buchen kontakte verkauf festschreiben bank kasse zahlungen anlagen buchhaltung steuern lohn austausch einstellungen",
@@ -92,6 +94,9 @@
   "lohn/arbeitsbescheinigung/$id": "lohn",
   "lohn/bescheinigung/$id/$jahr": "lohn",
   "lohn/erstattung/$id/$monat": "lohn",
+  "lohn/unfallversicherung/$jahr/$format": "lohn",
+  "lohn/pruefung/$jahr/$datei": "lohn",
+  "lohn/kurzarbeit/$id/$monat/$liste/$format": "lohn",
   "lohn/krankmeldung/$id/$blatt": "lohn",
   "lohn/lohnkonto/$id/$jahr/$format": "lohn",
   "lohn/quittung/$id": "lohn",
@@ -141,5 +146,6 @@
   "vorschaubild/beleg/$id": "belege",
   "vorschaubild/rechnung/$id": "verkauf",
   "zaehlprotokoll/$id": "kasse",
-  "zahlungsdienstleister/callback": "inhaber"
+  "zahlungsdienstleister/callback": "inhaber",
+  "zm/$zeitraum": "steuern"
 }

@@ -1,6 +1,6 @@
 import { type Cents, formatEuro } from "../money.ts";
 import { anteilig, beitrag } from "./rechnen.ts";
-import { type Anteile, type Beschaeftigt, KEINE } from "./typen.ts";
+import { type Anteile, type Beschaeftigt, KEINE, type SvBeitraege } from "./typen.ts";
 
 /*
  * Abweichungen von der Versicherung in allen Zweigen: Ausbildung, Studium, Rente, Befreiung für ein Versorgungswerk
@@ -62,4 +62,23 @@ export function versicherungNichtRechenbar(e: Beschaeftigt): string | null {
   if (e.entgelt > 0 && aufMonat(e.entgelt, e.svTage ?? 30) < VERGUETUNG_MINDESTENS)
     return `Eine Vergütung unter ${formatEuro(VERGUETUNG_MINDESTENS)} im Monat rechnet OpenBuch in der Ausbildung nicht: Beiträge fallen dann aus einem Mindestbetrag an (§ 162 Nr. 1 SGB VI, § 342 SGB III).`;
   return null;
+}
+
+export type Zweige = Pick<SvBeitraege, "kv" | "kvZusatz" | "pv" | "rv" | "av">;
+
+export const plus = (a: Anteile, b: Anteile): Anteile => ({ an: a.an + b.an, ag: a.ag + b.ag });
+export const plusZweige = (a: Zweige, b: Zweige): Zweige => ({
+  kv: plus(a.kv, b.kv),
+  kvZusatz: plus(a.kvZusatz, b.kvZusatz),
+  pv: plus(a.pv, b.pv),
+  rv: plus(a.rv, b.rv),
+  av: plus(a.av, b.av),
+});
+
+/** Zweige ohne Beiträge haben keine Bemessung; die Umlagen sind davor aus dem Entgelt gerechnet, das bei Versicherungspflicht zählte */
+export function ohneFreie(b: SvBeitraege, v: SvVersicherung): SvBeitraege {
+  if (v.kv !== "frei") return b;
+  const { pv: _, ...bemessung } = b.bemessung;
+  const rvAv = v.rv === "frei" ? { rvAv: 0 } : {};
+  return { ...b, bemessung: { ...bemessung, kvPv: 0, ...rvAv }, ...(b.einmalig ? { einmalig: { ...b.einmalig, kvPv: 0, ...rvAv } } : {}) };
 }

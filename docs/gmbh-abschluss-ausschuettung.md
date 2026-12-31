@@ -59,6 +59,16 @@ Sie geht über ERiC wie unter [Abgabe an ELSTER](elster-direkt.md#direkt-aus-hab
 - der Gewinnverteilungsbeschluss mit Datum, Betrag und Zufluss;
 - die Kirchensteuer je Religionsschlüssel aus dem Kirchensteuerabzugsmerkmal.
 
+### Ohne Hersteller-ID: Mein ELSTER
+
+Ohne eigene Hersteller-ID zeigt die Ausschüttung eine **Ausfüllliste** für Zuflüsse ab 2025: jedes Feld der Kapitalertragsteuer-Anmeldung mit dem Wert, den OpenBuch senden würde, auch die Kirchensteuer je Religionsschlüssel. Ein Klick kopiert den Wert. Zeilennummern stehen nicht dabei, weil sie sich an keinem öffentlichen Vordruck prüfen ließen.
+
+1. In Mein ELSTER das Formular „Kapitalertragsteuer-Anmeldung“ öffnen und die Werte eintragen.
+2. Prüfen, absenden, das Übertragungsprotokoll speichern.
+3. In OpenBuch **Abgabe vermerken …** mit dem Tag und, wenn du magst, dem Transferticket. Die Frist ist damit erledigt.
+
+Solange der Vermerk steht, lässt sich die Ausschüttung nicht stornieren. War er ein Irrtum, nimmst du ihn mit **Vermerk zurücknehmen** weg.
+
 ### Körperschaftsteuererklärung
 
 In ihr stehen die Ausschüttungen des Jahres in der Anlage KSt 1 F, dazu der ausschüttbare Gewinn und der Abzug vom Einlagekonto.

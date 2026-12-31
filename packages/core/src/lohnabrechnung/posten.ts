@@ -125,10 +125,20 @@ export function pauschaleSteuern(bestandteile: readonly Bestandteil[]): { p25: S
   return { p25: summe(false), p30: summe(true), vereinfacht: bestandteile.reduce((s, { pauschal: p }) => s + (p?.vereinfacht ? p.kirchensteuer : 0), 0) };
 }
 
-/** Steuerfreie Bezüge im Lohnkonto ohne das Fahrrad nach § 3 Nr. 37 EStG (§ 4 Abs. 2 Nr. 4 LStDV); Auslagenersatz und Vorschüsse sind kein Arbeitslohn */
+/**
+ * Steuerfreie Bezüge im Lohnkonto (§ 4 Abs. 2 Nr. 4 LStDV), auch das Kurzarbeitergeld (§ 41 Abs. 1 Satz 4 EStG), ohne das Fahrrad nach
+ * § 3 Nr. 37 EStG; Auslagenersatz und Vorschüsse sind kein Arbeitslohn
+ */
 export const steuerfreieBezuege = (bestandteile: readonly Bestandteil[]): Cents =>
   bestandteile
-    .filter((b) => !b.steuerpflichtig && !b.pauschalBesteuert && !b.pauschal && b.wirkung !== "netto" && b.lohnart !== FAHRRAD_LOHNART)
+    .filter(
+      (b) =>
+        !b.steuerpflichtig &&
+        !b.pauschalBesteuert &&
+        !b.pauschal &&
+        (b.wirkung !== "netto" || b.lohnart === "kurzarbeitergeld") &&
+        b.lohnart !== FAHRRAD_LOHNART,
+    )
     .reduce((s, b) => s + b.betrag, aktivrenteAus(bestandteile));
 
 /** Wie eine Abrechnung den offenen Vorschuss der Person ändert */

@@ -17,7 +17,7 @@ Arbeitet sie auf eigenen Wunsch in die Frist hinein weiter, änderst du den erst
 
 ### Zuschuss zum Mutterschaftsgeld
 
-Die Krankenkasse zahlt höchstens 13 € am Tag, du den Rest bis zum bisherigen Netto (§ 20 MuSchG). OpenBuch rechnet das Netto je Kalendertag aus den letzten drei abgerechneten Monaten vor der Schutzfrist, ohne Einmalzahlungen. Eine dauerhafte Lohnerhöhung zählt ab ihrem Tag.
+Die Krankenkasse zahlt höchstens 13 € am Tag, du den Rest bis zum bisherigen Netto (§ 20 MuSchG). OpenBuch rechnet das Netto je Kalendertag aus den letzten drei abgerechneten Monaten vor der Schutzfrist, ohne Einmalzahlungen. Lohn, der in diesen Monaten wegen Kurzarbeit fehlt, zählt mit (§ 21 MuSchG). Eine dauerhafte Lohnerhöhung zählt ab ihrem Tag.
 
 | Lohn | Netto je Kalendertag |
 | --- | --- |
@@ -46,7 +46,7 @@ Ohne Lohn zahlt die Krankenkasse Kinderkrankengeld: 2026 für 15 Arbeitstage je 
 Sobald ein Monat festgeschrieben ist, steht unter **Lohn › Erstattungen** jede Krankheit, jedes Beschäftigungsverbot und jeder Mutterschutz mit dem Betrag, den du zurückbekommst.
 
 1. **Betrag prüfen.** Bei Krankheit nimmt OpenBuch den Erstattungssatz deines [Tarifs](lohn-krankenkassen.md). Ob die Kasse auch deine Beiträge erstattet, steht in ihrer Satzung; deine Wahl merkt sich OpenBuch für diese Kasse. Liegt der Lohn des Monats über der Beitragsbemessungsgrenze, wählst du ebenso, ob die Kasse nur bis dahin erstattet.
-2. **Werte übertragen.** Der Antrag geht nur elektronisch (§ 2 Abs. 3 AAG). Alle Werte stehen zum Kopieren für das SV-Meldeportal bereit; OpenBuch übermittelt nichts.
+2. **Werte übertragen.** Der Antrag geht nur elektronisch (§ 2 Abs. 3 AAG). Mehr als den gezahlten Lohn nimmt OpenBuch nicht an. Alle Werte stehen zum Kopieren für das SV-Meldeportal bereit; OpenBuch übermittelt nichts.
 3. **Antrag vermerken.** OpenBuch bucht die Forderung an die Krankenkasse. Kommt das Geld, schlägt der [Bankabgleich](bank-abgleich.md) die Zuordnung vor. Verrechnet die Kasse mit den Beiträgen, buchst du das mit **Mit Beiträgen verrechnet**.
 
 Zahlt die Kasse etwas anderes, nimmst du den Antrag zurück und vermerkst ihn mit dem Betrag neu. So auch, wenn sich die Tage der Abwesenheit ändern: Solange der Antrag gilt, bleiben seine Tage stehen. Beantragen kannst du bis zum Ende des vierten Jahres nach dem, in dem du gezahlt hast (§ 6 AAG).
@@ -55,6 +55,7 @@ Zahlt die Kasse etwas anderes, nimmst du den Antrag zurück und vermerkst ihn mi
 | --- | --- |
 | Monatslohn | der Teil des Gehalts und der festen Zulagen, der auf die Tage entfällt, nach der Methode unter **Einstellungen › Lohn**, und ihr Anteil an den [weitergezahlten Zuschlägen](lohn-bezuege.md#zuschläge-ohne-arbeit) |
 | Stundenlohn | ausgefallene Stunden mal Stundenlohn, mit Feiertagen, und die weitergezahlten Zuschläge dieser Zeit |
+| Krank in [Kurzarbeit](lohn-kurzarbeit.md) | nur den Teil für Stunden, die nicht ausgefallen wären |
 | Nur zum Teil verboten | nichts; du trägst den Betrag ein |
 | Minijob | wie sonst, die Kasse ist die Minijob-Zentrale |
 

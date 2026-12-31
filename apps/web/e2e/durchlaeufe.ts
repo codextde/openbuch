@@ -223,6 +223,8 @@ export const DURCHLAEUFE = {
   "openbuch-lohn": 176,
   // Betriebsrente, Versorgungswerk, Ausbildung und Pfändung: eigene Firma, damit Monat und Zahlungen nur ihre Personen zeigen
   "openbuch-lohn-vertraege": 188,
+  // Kurzarbeit und Bezug zum Ausland: gekürzter Lohn verschöbe die Zahlen von „openbuch-lohn“
+  "openbuch-lohn-kurzarbeit": 178,
   // Rechnungen am Bau: Freistellungsbescheinigung gilt für die ganze Firma, Abschläge und Einbehalt brauchen festgeschriebene Rechnungen
   bau: 172,
   // SumUp und Qonto verbinden: ihre Umsätze verschöben die Zahlen von „mit-daten“; 160 gehört KONTO_APPS_PORT
@@ -237,6 +239,8 @@ export const DURCHLAEUFE = {
   gesellschaften: 173,
   // Beleggestaltung: Folgeseiten, Spalten, Schriftgrößen und Anschrift; ändert das Standardprofil wie gestaltung-*
   "gestaltung-blatt": 190,
+  // Kassenabschlüsse, Belegversand an die Kanzlei und Schreiben an die Bank: Bargeld und Umsatz verschöben die Zahlen von „mit-daten“
+  ersatzwege: 187,
 } as const;
 export type Durchlauf = keyof typeof DURCHLAEUFE;
 

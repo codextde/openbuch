@@ -3,6 +3,7 @@ import type { Cents } from "../money.ts";
 import { ohneUnpfaendbares, pfaendungenImMonat, type PfaendbarerLohn } from "../openbuch/lohn-pfaendung.ts";
 import { VORSORGE_LOHNART, vorsorgeImMonat } from "../openbuch/lohn-vorsorge.ts";
 import { mitVwl, vwlPosten } from "../openbuch/lohn-vwl.ts";
+import { freigestellt } from "./ausland.ts";
 import { pauschalBesteuert } from "./pauschal.ts";
 import { PAUSCHSTEUER_SELBST } from "./sonderfaelle.ts";
 import type { Bestandteil, Lohnabrechnung, LohnabrechnungEingabe, LohnabrechnungErgebnis, LohnStammdaten } from "./typen.ts";
@@ -17,6 +18,8 @@ function unpassend(s: LohnStammdaten, vorsorge: boolean, vwl: boolean): string |
   if (s.kurzfristig || s.pauschal) return "Betriebsrente und vermögenswirksame Leistungen rechnet OpenBuch bei pauschal besteuerten Aushilfen nicht.";
   if (vorsorge && s.steuerklasse === 6 && !pauschalBesteuert(s))
     return "Mit Steuerklasse VI ist es nicht das erste Dienstverhältnis; Beiträge zur Betriebsrente sind dann nicht steuerfrei (§ 3 Nr. 63 EStG). Das rechnet OpenBuch nicht.";
+  if (freigestellt(s) && s.vorsorge?.some((v) => v.foerderung))
+    return "Einen Förderbetrag gibt es nur, wenn der Lohn im Inland der Lohnsteuer unterliegt (§ 100 Abs. 3 Nr. 1 EStG), nicht mit einer Freistellung. Nimm ihn beim Vertrag für diese Zeit heraus.";
   if (vwl && (s.art === "ggf" || s.versicherung?.gruppe === "geschaeftsfuehrung"))
     return "Vermögenswirksame Leistungen gibt es nicht für Geschäftsführer einer GmbH oder UG (§ 1 Abs. 3 Nr. 1 des 5. VermBG). Nimm den Vertrag heraus.";
   return null;
@@ -77,6 +80,10 @@ function nichtRechenbar({ versorgungswerk, art, kv }: LohnStammdaten): string | 
 const ABSCHLAG_HINWEIS =
   "Der Abschlag mindert nicht, was an die Gläubiger geht: Er zählt zum unpfändbaren Teil (BAG, 4 AZR 144/86). Reicht der Rest dafür nicht, wird der fehlende Betrag zum Vorschuss.";
 
+/** Sozialleistung, die der Betrieb nur auszahlt; vorherrschend ist, dass zusammengerechnet wird, wenn das Gericht es anordnet */
+const KURZARBEIT_HINWEIS =
+  "Gepfändet ist nur aus dem Lohn. Das Kurzarbeitergeld ist eine Sozialleistung: Es gehört dazu, wenn der Beschluss es nennt (§ 54 Abs. 4 SGB I, § 108 Abs. 2 SGB III), und wird nur auf Beschluss des Gerichts mit dem Lohn zusammengerechnet (§ 850e Nr. 2a ZPO). Dann trägst du den Betrag im Monat selbst ein.";
+
 const eigeneKasse = ({ kv }: LohnStammdaten, r: Lohnabrechnung): string[] =>
   kv.art === "gesetzlich" && r.sv.kv.an === 0
     ? [
@@ -94,8 +101,8 @@ export function pfaendungenAbziehen(
   if (!pfaendungen?.length) return { ok: true, posten: [], hinweise: [] };
   const verteilt = (lohn: Omit<PfaendbarerLohn, "bar">, hinweise: readonly string[]): Ergebnis<Bestandteil> => {
     const r = pfaendungenImMonat(pfaendungen, { ...lohn, bar: g.bar }, e.jahr, e.monat);
-    if (!r.ok || r.posten.length === 0) return r;
-    const abschlag = e.posten?.some((p) => p.lohnart === "abschlag") ? [ABSCHLAG_HINWEIS] : [];
+    if (!r.ok) return r;
+    const abschlag = r.posten.length > 0 && e.posten?.some((p) => p.lohnart === "abschlag") ? [ABSCHLAG_HINWEIS] : [];
     return { ...r, hinweise: [...r.hinweise, ...hinweise, ...abschlag] };
   };
   if (pfaendungen.every((p) => p.betrag !== null)) return verteilt({ netto: null, nettoUnterhalt: 0, sachbezug: 0, unpfaendbar: 0 }, []);
@@ -128,5 +135,5 @@ export function pfaendungenAbziehen(
   const unterhalt = pfaendungen.some((p) => p.art === "unterhalt" && p.freibetrag !== null) ? netto(true) : nachTabelle;
   if (!unterhalt.ok) return unterhalt;
   const { ok: ____, hinweise, ...lohn } = nachTabelle;
-  return verteilt({ ...lohn, nettoUnterhalt: unterhalt.netto }, hinweise);
+  return verteilt({ ...lohn, nettoUnterhalt: unterhalt.netto }, [...hinweise, ...(e.kurzarbeit ? [KURZARBEIT_HINWEIS] : [])]);
 }

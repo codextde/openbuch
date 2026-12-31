@@ -1,3 +1,5 @@
+import { LOHN_TABELLEN } from "./begriffe-lohn.ts";
+
 /* Namen der Tabellen und Felder im Änderungsprotokoll, für Anzeige und CSV. Was hier fehlt, erscheint mit seinem technischen Namen */
 
 export const PROTOKOLL_BEREICHE = {
@@ -111,33 +113,7 @@ export const PROTOKOLL_BEREICHE = {
   },
   lohn: {
     label: "Lohn",
-    tabellen: {
-      employees: "Mitarbeiter",
-      payslips: "Lohnabrechnung",
-      payslip_cancellations: "Storno einer Lohnabrechnung",
-      payroll_runs: "Lohnlauf",
-      lsta_submissions: "Lohnsteuer-Anmeldung",
-      lstb_submissions: "Lohnsteuerbescheinigung",
-      sv_portal_filings: "SV-Meldung",
-      openbuch_lohn_grundlagen: "Grundlage einer Lohnabrechnung",
-      openbuch_lohn_korrekturen: "Lohnkorrektur",
-      openbuch_abwesenheiten: "Abwesenheit",
-      openbuch_dienstwagen_fahrten: "Fahrten mit dem Dienstwagen",
-      openbuch_pfaendungen: "Pfändung",
-      openbuch_erstattungsantraege: "Erstattungsantrag (U1, U2)",
-      openbuch_urlaub_buchungen: "Urlaubskonto",
-      openbuch_krankmeldungen: "Krankmeldung",
-      openbuch_personalakte: "Dokument der Personalakte",
-      openbuch_personalakte_vermerke: "Vermerk in der Personalakte",
-      openbuch_personalakte_zugriffe: "Zugriff auf die Personalakte",
-      openbuch_elstam: "Steuermerkmale (ELStAM)",
-      openbuch_jahresausgleich: "Lohnsteuer-Jahresausgleich",
-      openbuch_reisen: "Reisekosten",
-      openbuch_reise_belege: "Beleg einer Reise",
-      openbuch_reise_stornos: "Storno von Reisekosten",
-      openbuch_reise_auslagen: "Ausgelegter Beleg einer Reise",
-      openbuch_reise_ueberweisungen: "Überweisung zu einer Reise",
-    },
+    tabellen: LOHN_TABELLEN,
   },
   kontakte: {
     label: "Kontakte und Artikel",

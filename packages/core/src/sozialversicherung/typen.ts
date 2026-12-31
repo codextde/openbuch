@@ -1,3 +1,4 @@
+import type { FiktivesEntgelt, KurzarbeitErgebnis } from "../kurzarbeit/typen.ts";
 import type { BasisPoints, Cents } from "../money.ts";
 import type { SvVersicherung } from "./versicherung.ts";
 
@@ -89,6 +90,8 @@ export interface Beschaeftigt extends Gemeinsam {
   mehrfach?: WeitereEntgelte;
   /** Fehlt, wenn alle Zweige wie üblich zählen */
   versicherung?: SvVersicherung;
+  /** Kurzarbeit: 80 % des ausgefallenen Entgelts, daraus trägt der Arbeitgeber die Beiträge außer zur Arbeitslosenversicherung allein */
+  fiktiv?: Cents;
 }
 
 export interface WeitereEntgelte {
@@ -187,6 +190,9 @@ export interface SvBeitraege {
   pv: Anteile;
   rv: Anteile;
   av: Anteile;
+  /** Nur bei Kurzarbeit: das fiktive Entgelt, schon in `bemessung` und den Anteilen enthalten, und die Leistung des Monats */
+  fiktiv?: FiktivesEntgelt;
+  kurzarbeit?: KurzarbeitErgebnis;
   /** Umlagen trägt der Arbeitgeber allein */
   umlagen: { u1: Cents; u2: Cents; insolvenzgeld: Cents };
   /** Pauschale Lohnsteuer im Minijob, trägt hier der Arbeitgeber */

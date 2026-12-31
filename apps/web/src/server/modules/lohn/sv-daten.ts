@@ -1,4 +1,13 @@
-import { type Bestandteil, currentMonth, istZuschlag, type SvAbrechnung, type SvPerson, type SvVortrag } from "@haben/core";
+import {
+  type Bestandteil,
+  currentMonth,
+  istZuschlag,
+  type SvAbrechnung,
+  type SvPerson,
+  type SvVortrag,
+  type UvTarifstelle,
+  type UvZuordnung,
+} from "@haben/core";
 import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import type { LohnVermerk } from "../../db/schema.ts";
@@ -7,6 +16,7 @@ import { vermerkImMonat } from "./berechnung.ts";
 import { payslipMitarbeiter } from "./employees.ts";
 import { type EmployeeRow, ladeLohndaten } from "./lohndaten.ts";
 import { ladeFeiertage } from "./lohnbetrieb.ts";
+import { ladeUv } from "./unfallversicherung.ts";
 import { ladeVortraege } from "./vortraege.ts";
 
 /*
@@ -24,8 +34,11 @@ export interface SvMitarbeiter {
   ohneLohn: (jahr: number, monat: number) => LohnVermerk["grund"] | null;
   /** Was das bisherige Programm im Jahr abgerechnet hat */
   vortrag: (jahr: number) => SvVortrag | null;
-  /** Arbeitsstunden aus den festgeschriebenen Abrechnungen des Jahres in Hundertsteln; null ohne Arbeitszeit */
-  stunden: (jahr: number) => number | null;
+  /** Arbeitsstunden aus der festgeschriebenen Abrechnung des Monats in Hundertsteln; null ohne Arbeitszeit */
+  stunden: (jahr: number, monat: number) => number | null;
+  /** Aufgezeichnete Stunden des Jahres in Hundertsteln */
+  stundenJahr: (jahr: number) => number | null;
+  uvZuordnungen: UvZuordnung[];
 }
 
 export interface SvLohnDaten {
@@ -34,6 +47,7 @@ export interface SvLohnDaten {
   zahltage: string[];
   /** Monat des ersten Lohnlaufs in Haben, JJJJ-MM; null ohne Lohnlauf */
   ersterLohnlauf: string | null;
+  tarifstellen: UvTarifstelle[];
 }
 
 const freieZuschlaege = (bestandteile: readonly Bestandteil[]) =>
@@ -67,7 +81,7 @@ export async function svLohnDaten(q: Db | Tx = db): Promise<SvLohnDaten> {
     q,
     employees.map((e) => e.id),
   );
-  const feiertage = await ladeFeiertage(q);
+  const [feiertage, uv] = await Promise.all([ladeFeiertage(q), ladeUv(q)]);
   const { year, month } = currentMonth();
   const person =
     (e: EmployeeRow) =>
@@ -75,11 +89,9 @@ export async function svLohnDaten(q: Db | Tx = db): Promise<SvLohnDaten> {
       const angaben = daten.angaben(e.id);
       return { ...payslipMitarbeiter(daten.imMonat(e, jahr, monat)), ...(angaben ? { angaben, kinder: angaben.kinder, rvAntragAm: angaben.rvAntragAm } : {}) };
     };
-  const stunden = (e: EmployeeRow) => (jahr: number) => {
-    const monate = payslips
-      .filter((p) => p.employeeId === e.id && p.year === jahr)
-      .map((p) => stundenImMonat({ jahr, monat: p.month, bestandteile: p.bestandteile, e: daten.imMonat(e, jahr, p.month) }, feiertage));
-    return monate.reduce<number | null>((s, m) => (s === null || m === null ? null : s + m), 0);
+  const stunden = (e: EmployeeRow) => (jahr: number, monat: number) => {
+    const p = payslips.find((x) => x.employeeId === e.id && x.year === jahr && x.month === monat);
+    return p ? stundenImMonat({ jahr, monat, bestandteile: p.bestandteile, e: daten.imMonat(e, jahr, monat) }, feiertage) : 0;
   };
   return {
     mitarbeiter: employees.map((e) => ({
@@ -88,6 +100,8 @@ export async function svLohnDaten(q: Db | Tx = db): Promise<SvLohnDaten> {
       imMonat: person(e),
       ohneLohn: (jahr, monat) => vermerkImMonat(e, jahr, monat)?.grund ?? null,
       stunden: stunden(e),
+      stundenJahr: (jahr) => uv.stunden.find((s) => s.employeeId === e.id && s.jahr === jahr)?.stunden ?? null,
+      uvZuordnungen: uv.zuordnungen.filter((z) => z.employeeId === e.id),
       vortrag: (jahr) => {
         const v = vortraege.find((x) => x.employeeId === e.id && x.jahr === jahr && x.art === "system");
         const { svRvAv, uvEntgelt, uvStunden } = v?.werte ?? {};
@@ -105,5 +119,6 @@ export async function svLohnDaten(q: Db | Tx = db): Promise<SvLohnDaten> {
     })),
     zahltage: runs.map((r) => r.zahltag),
     ersterLohnlauf: runs.map((r) => `${r.year}-${String(r.month).padStart(2, "0")}`).sort()[0] ?? null,
+    tarifstellen: uv.tarifstellen,
   };
 }
