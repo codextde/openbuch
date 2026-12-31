@@ -52,6 +52,7 @@ describe("FinTS-Sitzung gegen die nachgebaute Bank", () => {
       appTanEintippen: false,
       umsatzTanVerschwiegen: false,
       nichtErreichbar: false,
+      flickercode: null,
       mt940Unlesbar: false,
       camt: false,
       camtXml: {},
@@ -104,6 +105,18 @@ describe("FinTS-Sitzung gegen die nachgebaute Bank", () => {
       [-49.99, "Telefon 10/2026"],
     ]);
     expect(bank.zustand.anfragen.at(-2)).toMatchObject({ iban: IBAN, von: "2026-10-01", bis: "2026-10-31" });
+  });
+
+  it("reicht die Flickergrafik der Bank bei chipTAN optisch weiter, sonst keine", async () => {
+    const client = fintsClient(PRODUKT, zugang);
+    await fintsSynchronisieren(client);
+    client.selectTanMethod(912);
+    Object.assign(bank.zustand, { scaBeiAnmeldung: true, flickercode: "0248A0120452019980812345678" });
+    const optisch = await fintsSynchronisieren(client);
+    expect(optisch).toMatchObject({ art: "tan", anfrage: { text: "Bitte geben Sie die TAN ein.", flicker: "0D85012045201998041234567855" } });
+    bank.zustand.flickercode = null;
+    const manuell = await fintsSynchronisieren(client);
+    expect(manuell.art === "tan" && manuell.anfrage.flicker).toBe(undefined);
   });
 
   it("wartet bei pushTAN auf die Freigabe in der App", async () => {

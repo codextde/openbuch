@@ -82,6 +82,21 @@ Was an die Bank geht: Produktnummer und Version von Haben, Anmeldename und PIN u
 
 Die PIN speichert Haben verschlüsselt in der Datenbank wie das SMTP-Passwort, damit der tägliche Abruf ohne dich läuft; im Audit-Log steht sie nicht. Eine TAN speichert Haben nie. Zahlungen sendet OpenBuch über FinTS nur, wenn du es [einschaltest](ueberweisungen-senden.md) und jeden Auftrag freigibst.
 
+### Flickergrafik für chipTAN optisch
+
+Schickt deine Bank für die Freigabe eine Flickergrafik, zeigt OpenBuch sie beim Abruf und beim [Überweisen](ueberweisungen-senden.md) neben dem Feld für die TAN.
+
+1. Halte den TAN-Generator an die beiden weißen Marken über der Grafik.
+2. Stelle mit **Schmaler** und **Breiter** ein, dass die Marken zu denen am Generator passen.
+3. Liest er nichts, hilft oft **Langsamer** oder ein hellerer Bildschirm.
+4. Vergleiche Betrag und IBAN in der Anzeige des Generators und tippe die TAN ein.
+
+Tempo (2 bis 20 Wechsel je Sekunde, am Anfang 10) und Breite merkt sich der Browser für die nächste Freigabe.
+
+- **Die Grafik flackert schnell.** Hast du im System weniger Bewegung eingestellt, startet sie erst mit **Starten**; **Anhalten** geht jederzeit.
+- **Ohne Grafik** wählst du beim Verbinden chipTAN manuell oder tippst die Zahlen aus der Nachricht der Bank in den Generator.
+- Aufbau und Takt folgen der [Spezifikation der Deutschen Kreditwirtschaft (HHD-Erweiterung für unidirektionale Kopplung, 1.4)](https://sources.debian.org/data/main/h/hbci4java/3.1.29%2Bdfsg-1%2Bdeb10u1/docs/tan_hhd_uc_v14.pdf); auch Grafiken nach HHD 1.3 gehen. Geprüft ist das gegen veröffentlichte Testfälle, nicht mit jedem Generator.
+
 ### PIN nicht speichern und eigener Zugang
 
 - **PIN nicht speichern:** Ohne den Haken bei **Für den täglichen Abruf speichern** vergisst OpenBuch die PIN nach dem Abruf. Der tägliche Abruf entfällt, **Jetzt abrufen** fragt nach ihr.

@@ -84,4 +84,4 @@ Unter **An die Bank › Daueraufträge** holst du die Daueraufträge eines Konto
 
 - Nur über FinTS mit pain.001.001.09. Senden über Enable Banking gibt es nicht.
 - Über FinTS lässt sich eine gesendete Überweisung nicht zurückrufen. Das geht nur bei deiner Bank.
-- chipTAN optisch (Flickergrafik) zeigt OpenBuch nicht; wähle chipTAN manuell, photoTAN oder die App deiner Bank.
+- chipTAN geht optisch mit der [Flickergrafik](installation-fints.md#flickergrafik-für-chiptan-optisch), mit QR-Code oder von Hand; chipTAN USB und Bluetooth nicht.

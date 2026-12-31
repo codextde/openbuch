@@ -126,6 +126,14 @@ describe("FinTS: Zahlungsaufträge", () => {
     expect(ausgefuehrt()).toEqual([]);
   });
 
+  it("reicht am Auftrag die Flickergrafik für chipTAN optisch weiter", async () => {
+    const s = await angemeldet({}, CHIPTAN);
+    bank!.zustand.flickercode = "0248A0120452019980812345678";
+    const { anfrage } = tan(await zahlungEinreichen(s, auftrag("ueberweisung", [zahlung(ANNA)])));
+    expect(anfrage).toMatchObject({ text: "Bitte geben Sie die TAN ein.", flicker: "0D85012045201998041234567855" });
+    expect(anfrage.bild).toBe(undefined);
+  });
+
   it("nimmt die PIN aus dem Text der Bank, auch aus den Rückmeldungen am Auftrag", async () => {
     const s = await angemeldet({}, CHIPTAN);
     bank!.zustand.pinImText = true;

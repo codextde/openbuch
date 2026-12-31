@@ -99,5 +99,5 @@ export function tanSchritt(
     return weiter(anfrage.entkoppelt ? undefined : eingabe);
   };
   const vorgang = fintsVorgangMerken(l.actor, "tan", antworten, undefined, l.zugang.verbindungId, l.getrennt ?? ohneAuftrag);
-  return { art: "tan", vorgang, text: anfrage.text, entkoppelt: anfrage.entkoppelt, bild: anfrage.bild ?? null, hinweis, abgleich };
+  return { art: "tan", vorgang, text: anfrage.text, entkoppelt: anfrage.entkoppelt, bild: anfrage.bild ?? null, flicker: anfrage.flicker ?? null, hinweis, abgleich };
 }
