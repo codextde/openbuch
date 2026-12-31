@@ -287,7 +287,7 @@ describe("Digitale LohnSchnittstelle, Lohn", () => {
   it("nennt Grenzgänger aus Frankreich im Feld GB, GB_FR gab es nur bis 2022 (DLS 2027.1)", () => {
     const frei = { ...stammdaten, ausland: { art: "dba", staat: "FR", grenzgaenger: true, fr: "FR1" } } as const;
     const felder = (jahr: number) => saetze(export_(jahr, [abrechnung(2, 1_000_00, { jahr, stammdaten: frei })]), "Lohnkontendaten", ["GB", "GB_FR"]);
-    expect([felder(2026), felder(2027)]).toEqual([["FR1 "], ["FR1 "]]);
+    expect([felder(2022), felder(2026), felder(2027)]).toEqual([[" FR1"], ["FR1 "], ["FR1 "]]);
   });
 
   it("zählt den Großbuchstaben U im Monat, in dem die Unterbrechung beginnt, sonst im nächsten mit Lohn", () => {

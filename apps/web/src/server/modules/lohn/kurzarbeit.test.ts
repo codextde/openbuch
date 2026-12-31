@@ -39,6 +39,7 @@ const TOM: EmployeeInput = {
 describe.skipIf(!testDatabaseUrl)("Kurzarbeit (Postgres)", () => {
   let lohn: typeof import("./index.ts");
   let bank: typeof import("../bank/index.ts");
+  let sv: typeof import("../sv-meldungen/index.ts");
   let sql: postgres.Sql;
   const actor = "test-user";
   const HEUTE = "2026-12-31";
@@ -55,6 +56,7 @@ describe.skipIf(!testDatabaseUrl)("Kurzarbeit (Postgres)", () => {
     sql = await setupTestDb();
     lohn = await import("./index.ts");
     bank = await import("../bank/index.ts");
+    sv = await import("../sv-meldungen/index.ts");
   }, 60_000);
   afterAll(async () => {
     await sql?.end();
@@ -266,6 +268,23 @@ describe.skipIf(!testDatabaseUrl)("Kurzarbeit (Postgres)", () => {
     const blatt = JSON.stringify(await lohn.krankheitSeite(id, HEUTE));
     for (const wert of ['"1600,00"', '"3200,00"', '"1280,00"']) expect(blatt).toContain(wert);
     expect(blatt).not.toContain('"2880,00"');
+  });
+
+  it("meldet der Rente das fiktive Entgelt mit, der Unfallversicherung nur den gezahlten Lohn, und Urlaub bleibt voll bezahlt", async () => {
+    const angaben = { ...TOM, eintritt: "2026-10-01", austritt: "2026-12-31", urlaubstage: 300 };
+    const ids = { employeeId: await lohn.saveEmployee(actor, null, angaben), kurzarbeitId: await lohn.saveKurzarbeit(actor, zeitraum) };
+    await lohn.saveLohnbetrieb(actor, { uvBetriebsnummer: "37916971", uvUnternehmensnummer: "029573442933001", betriebsnummer: "13245768" });
+    await lohn.saveTarifstelle(actor, { nummer: "1311", name: "", abJahr: 2026, bisJahr: null });
+    await lohn.saveKurzarbeitMonat(actor, { ...ids, ...halb });
+    for (const month of [10, 11, 12]) await abrechnenFuer(ids.employeeId, month);
+    const wert = (m: { abschnitte: { felder: { name: string; wert: string }[] }[] }, name: string) =>
+      m.abschnitte.flatMap((x) => x.felder).find((f) => f.name.startsWith(name))?.wert;
+    // Oktober mit 1.600 € gezahlt und 1.280 € fiktiv (§ 163 Abs. 6 SGB VI), danach zweimal 3.200 €
+    const abmeldung = (await sv.ausfuellliste(2026, 12, HEUTE)).meldungen.find((m) => m.grund === "30")!;
+    expect(wert(abmeldung, "Beitragspflichtiges Bruttoarbeitsentgelt")).toBe("9280");
+    expect((await sv.unfallversicherungSeite(2026, HEUTE)).nachweise.map((n) => wert(n, "Summe der beitragspflichtigen"))).toEqual(["8000"]);
+    // Drei volle Gehälter durch 65 Arbeitstage (§ 11 Abs. 1 Satz 3 BUrlG)
+    expect((await lohn.abwesenheitenDerPerson(ids.employeeId, HEUTE))!.abgeltung).toMatchObject({ jeTag: 147_69 });
   });
 
   it("sperrt den Monat ohne Anzeige und meldet Personen ohne Ausfall", async () => {
