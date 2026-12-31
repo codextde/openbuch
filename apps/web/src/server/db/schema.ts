@@ -1332,6 +1332,7 @@ export const mailLog = pgTable("mail_log", {
       "kundenportal",
       "belegkorrektur",
       "benachrichtigung",
+      "postfach",
       "ruecknahme",
       "bestaetigung",
       "lieferschein",

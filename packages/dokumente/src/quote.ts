@@ -158,12 +158,13 @@ export function pricedOrderPdfData(doc: PricedOrderDocument) {
   const counted = doc.lines.filter(counts);
   const { totalRows, included, grossLabel, ...body } = documentPdfData({ ...doc, lines: counted }, t);
   // Zwischensummen zählen wie die Angebotssumme nur die Hauptpositionen (#2084)
-  const { lines: all, hideVatColumn } = documentPdfData(doc, t, true, counts);
+  const { lines: all, hideVatColumn, tableColumns, labels } = documentPdfData(doc, t, true, counts);
   const marks = quoteLineMarks(doc, t);
   return {
     ...body,
-    labels: { ...body.labels, notInTotal: t.notInTotal },
+    labels: { ...labels, notInTotal: t.notInTotal },
     hideVatColumn,
+    tableColumns,
     lines: all.map((line, i) => ({ ...line, ...marks[i] })),
     plan: planPdfData(doc, t),
     reference: null,

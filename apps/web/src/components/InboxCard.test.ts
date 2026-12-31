@@ -29,7 +29,13 @@ const settings: NonNullable<Data["settings"]> = {
   lastWithoutReceipt: 3,
   lastError: null,
 };
-const data: Data = { settings, log: { mails: [], hasMore: false, total: 0 }, presets: {} as Data["presets"], graphBereit: false };
+const data: Data = {
+  settings,
+  log: { mails: [], hasMore: false, total: 0 },
+  presets: {} as Data["presets"],
+  graphBereit: false,
+  openbuch: {} as Data["openbuch"],
+};
 
 describe("Belege per E-Mail in den Einstellungen (#4424)", () => {
   it("nennt nach dem letzten Abruf beide Zahlen der ungelesen gelassenen Mails", () => {

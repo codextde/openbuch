@@ -21,6 +21,7 @@ export {
 export { klaereAbgabe } from "./klaerung.ts";
 export {
   fristenToIcs,
+  istSteuerfrist,
   listFristen,
   ueberfaelligeFristen,
   type Frist,

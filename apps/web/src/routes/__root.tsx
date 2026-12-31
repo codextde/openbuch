@@ -8,6 +8,7 @@ import { firmenPfad, mitFirmenpfad } from "../openbuch/firmen/pfad.ts";
 import { syncThemeColor, THEME_SCRIPT } from "../lib/theme.ts";
 import { NAV_SCRIPT } from "../lib/nav-rail.ts";
 import { PRIVAT_SCRIPT } from "../lib/privatmodus.ts";
+import { workerAdresse } from "../openbuch/scanner/einstellung.ts";
 import pdfViewerStyles from "@speicherstadt/pdf/viewer.css?url";
 import firmaStile from "../styles/firma-wechseln.css?url";
 import markenStile from "../styles/marke.css?url";
@@ -66,7 +67,7 @@ function Document({ children }: { children: ReactNode }) {
     document.documentElement.dataset.bereit = "1";
     // Kunden im Portal installieren nichts und bekommen keinen Service Worker
     if ("serviceWorker" in navigator && !istPortalPfad(location.pathname.slice(firmenPfad().length)))
-      void navigator.serviceWorker.register("/sw.js").catch(() => {});
+      void navigator.serviceWorker.register(workerAdresse()).catch(() => {});
   }, []);
   useEffect(syncThemeColor, []);
   return (

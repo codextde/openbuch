@@ -15,7 +15,7 @@ search:
 Die Versionen von OpenBuch beginnen bei 1.0.0, weil es die Tags bis `v0.19.1` im Original schon gibt. Ein Tag `vX.Y.Z` oder `vX.Y.Z-rc.N` auf `main` veröffentlicht eine Version über `.github/workflows/veroeffentlichen.yml`:
 
 1. Der Tag muss zu `version` in der `package.json` im Wurzelverzeichnis passen; Lint und Typecheck laufen.
-2. Die Images `openbuch`, `openbuch-db`, `openbuch-backup` und `openbuch-firmenportal` werden für amd64 und arm64 gebaut und gehen als `:x.y.z-amd64` und `:x.y.z-arm64` nach `ghcr.io/codextde`.
+2. Die Images `openbuch`, `openbuch-db`, `openbuch-backup`, `openbuch-firmenportal` und `openbuch-texterkennung` werden für amd64 und arm64 gebaut und gehen als `:x.y.z-amd64` und `:x.y.z-arm64` nach `ghcr.io/codextde`.
 3. Auf beiden Architekturen richtet `deploy/tests/einrichten.sh` damit eine echte Installation ein, aktualisiert sie, lässt ein Update scheitern und holt ein Backup zurück.
 4. Erst danach zeigen `:x.y.z`, `:x.y` und `:latest` auf die neuen Images (ein Release Candidate nur auf `:next`), und das GitHub-Release entsteht. Daran hängen die [Erweiterung](elster-mit-erweiterung.md#ohne-store) für Chrome und Firefox, der [Sollbestand der Sperren](buchhaltung-siegel.md) als `openbuch-sollbestand-X.Y.Z.json`, die [Beschreibung der API](api.md) als `openbuch-openapi-X.Y.Z.json` und `manifest.json`. Der [Schnellstart](schnellstart.md) und `openbuch.sh update` nehmen das neueste Release.
 
@@ -23,7 +23,7 @@ Vor dem ersten Release:
 
 - Ein Ruleset für Tags `v*` anlegen (*Settings › Rules › Rulesets*), nach dem nur Maintainer sie anlegen, verschieben und löschen: Jeder solche Tag veröffentlicht Images, die Installationen beim nächsten Update laden. In einem privaten Repository braucht das GitHub Pro oder Team.
 - GitHub Actions einschalten. Sie sind im Repository zurzeit abgeschaltet; ohne sie veröffentlicht ein Tag nichts.
-- Nach dem ersten Lauf die vier Pakete unter *Packages › Package settings* auf öffentlich stellen, sonst kann sie niemand laden.
+- Nach dem ersten Lauf die fünf Pakete unter *Packages › Package settings* auf öffentlich stellen, sonst kann sie niemand laden.
 
 Ein eigenes Secret braucht es nicht. Optional ist `FINTS_PRODUKT_ID`, sobald OpenBuch eine eigene [Registrierungsnummer](installation-fints.md#registrierungsnummer) hat.
 

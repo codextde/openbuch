@@ -37,6 +37,7 @@ import { Route as AppFahrtenbuchRouteImport } from './routes/_app/fahrtenbuch'
 import { Route as AppFinanzamtRouteImport } from './routes/_app/finanzamt'
 import { Route as AppFristenRouteImport } from './routes/_app/fristen'
 import { Route as AppGesellschafterRouteImport } from './routes/_app/gesellschafter'
+import { Route as AppHandyRouteImport } from './routes/_app/handy'
 import { Route as AppKasseRouteImport } from './routes/_app/kasse'
 import { Route as AppKontenplanRouteImport } from './routes/_app/kontenplan'
 import { Route as AppLastschriftenRouteImport } from './routes/_app/lastschriften'
@@ -62,6 +63,7 @@ import { Route as ApiMetricsRouteImport } from './routes/api/metrics'
 import { Route as ApiPersonalakteZipRouteImport } from './routes/api/personalakte-zip'
 import { Route as ApiRechnungenZipRouteImport } from './routes/api/rechnungen-zip'
 import { Route as ApiTeilenRouteImport } from './routes/api/teilen'
+import { Route as BelegeScannenRouteImport } from './routes/belege.scannen'
 import { Route as EinladungTokenRouteImport } from './routes/einladung.$token'
 import { Route as FirmenNeuRouteImport } from './routes/firmen_.neu'
 import { Route as HilfeSplatRouteImport } from './routes/hilfe.$'
@@ -125,6 +127,7 @@ import { Route as AppKasseZaehlenRouteImport } from './routes/_app/kasse_.zaehle
 import { Route as AppKontakteIndexRouteImport } from './routes/_app/kontakte/index'
 import { Route as AppKontakteIdRouteImport } from './routes/_app/kontakte/$id'
 import { Route as AppKontakteNeuRouteImport } from './routes/_app/kontakte/neu'
+import { Route as AppKontakteTelefonbuchRouteImport } from './routes/_app/kontakte/telefonbuch'
 import { Route as AppKontakteZusammenfuehrenRouteImport } from './routes/_app/kontakte/zusammenfuehren'
 import { Route as AppKontenIndexRouteImport } from './routes/_app/konten/index'
 import { Route as AppKontenKontoRouteImport } from './routes/_app/konten/$konto'
@@ -178,6 +181,7 @@ import { Route as ApiBankauszugIdRouteImport } from './routes/api/bankauszug/$id
 import { Route as ApiBankbelegIdRouteImport } from './routes/api/bankbeleg/$id'
 import { Route as ApiBelegIdRouteImport } from './routes/api/beleg/$id'
 import { Route as ApiBelegdateiIdRouteImport } from './routes/api/belegdatei/$id'
+import { Route as ApiBelegeScanRouteImport } from './routes/api/belege/scan'
 import { Route as ApiBelegeTeilenRouteImport } from './routes/api/belege/teilen'
 import { Route as ApiBetreiberDateiRouteImport } from './routes/api/betreiber.$datei'
 import { Route as ApiBewirtungsbelegIdRouteImport } from './routes/api/bewirtungsbeleg/$id'
@@ -461,6 +465,11 @@ const AppGesellschafterRoute = AppGesellschafterRouteImport.update({
   path: '/gesellschafter',
   getParentRoute: () => AppRoute,
 } as any)
+const AppHandyRoute = AppHandyRouteImport.update({
+  id: '/handy',
+  path: '/handy',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppKasseRoute = AppKasseRouteImport.update({
   id: '/kasse',
   path: '/kasse',
@@ -584,6 +593,11 @@ const ApiRechnungenZipRoute = ApiRechnungenZipRouteImport.update({
 const ApiTeilenRoute = ApiTeilenRouteImport.update({
   id: '/api/teilen',
   path: '/api/teilen',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BelegeScannenRoute = BelegeScannenRouteImport.update({
+  id: '/belege/scannen',
+  path: '/belege/scannen',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EinladungTokenRoute = EinladungTokenRouteImport.update({
@@ -918,6 +932,11 @@ const AppKontakteNeuRoute = AppKontakteNeuRouteImport.update({
   path: '/kontakte/neu',
   getParentRoute: () => AppRoute,
 } as any)
+const AppKontakteTelefonbuchRoute = AppKontakteTelefonbuchRouteImport.update({
+  id: '/kontakte/telefonbuch',
+  path: '/kontakte/telefonbuch',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppKontakteZusammenfuehrenRoute =
   AppKontakteZusammenfuehrenRouteImport.update({
     id: '/kontakte/zusammenfuehren',
@@ -1187,6 +1206,11 @@ const ApiBelegIdRoute = ApiBelegIdRouteImport.update({
 const ApiBelegdateiIdRoute = ApiBelegdateiIdRouteImport.update({
   id: '/api/belegdatei/$id',
   path: '/api/belegdatei/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiBelegeScanRoute = ApiBelegeScanRouteImport.update({
+  id: '/api/belege/scan',
+  path: '/api/belege/scan',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiBelegeTeilenRoute = ApiBelegeTeilenRouteImport.update({
@@ -1969,6 +1993,7 @@ export interface FileRoutesByFullPath {
   '/finanzamt': typeof AppFinanzamtRoute
   '/fristen': typeof AppFristenRoute
   '/gesellschafter': typeof AppGesellschafterRoute
+  '/handy': typeof AppHandyRoute
   '/kasse': typeof AppKasseRoute
   '/kontenplan': typeof AppKontenplanRoute
   '/lastschriften': typeof AppLastschriftenRoute
@@ -1994,6 +2019,7 @@ export interface FileRoutesByFullPath {
   '/api/personalakte-zip': typeof ApiPersonalakteZipRoute
   '/api/rechnungen-zip': typeof ApiRechnungenZipRoute
   '/api/teilen': typeof ApiTeilenRoute
+  '/belege/scannen': typeof BelegeScannenRoute
   '/einladung/$token': typeof EinladungTokenRoute
   '/firmen/neu': typeof FirmenNeuRoute
   '/hilfe/$': typeof HilfeSplatRoute
@@ -2046,6 +2072,7 @@ export interface FileRoutesByFullPath {
   '/kasse/zaehlen': typeof AppKasseZaehlenRoute
   '/kontakte/$id': typeof AppKontakteIdRoute
   '/kontakte/neu': typeof AppKontakteNeuRoute
+  '/kontakte/telefonbuch': typeof AppKontakteTelefonbuchRoute
   '/kontakte/zusammenfuehren': typeof AppKontakteZusammenfuehrenRoute
   '/konten/$konto': typeof AppKontenKontoRoute
   '/konten/kontakte': typeof AppKontenKontakteRoute
@@ -2091,6 +2118,7 @@ export interface FileRoutesByFullPath {
   '/api/bankbeleg/$id': typeof ApiBankbelegIdRoute
   '/api/beleg/$id': typeof ApiBelegIdRoute
   '/api/belegdatei/$id': typeof ApiBelegdateiIdRoute
+  '/api/belege/scan': typeof ApiBelegeScanRoute
   '/api/belege/teilen': typeof ApiBelegeTeilenRoute
   '/api/betreiber/$datei': typeof ApiBetreiberDateiRoute
   '/api/bewirtungsbeleg/$id': typeof ApiBewirtungsbelegIdRoute
@@ -2279,6 +2307,7 @@ export interface FileRoutesByTo {
   '/finanzamt': typeof AppFinanzamtRoute
   '/fristen': typeof AppFristenRoute
   '/gesellschafter': typeof AppGesellschafterRoute
+  '/handy': typeof AppHandyRoute
   '/kasse': typeof AppKasseRoute
   '/kontenplan': typeof AppKontenplanRoute
   '/lastschriften': typeof AppLastschriftenRoute
@@ -2304,6 +2333,7 @@ export interface FileRoutesByTo {
   '/api/personalakte-zip': typeof ApiPersonalakteZipRoute
   '/api/rechnungen-zip': typeof ApiRechnungenZipRoute
   '/api/teilen': typeof ApiTeilenRoute
+  '/belege/scannen': typeof BelegeScannenRoute
   '/einladung/$token': typeof EinladungTokenRoute
   '/firmen/neu': typeof FirmenNeuRoute
   '/hilfe/$': typeof HilfeSplatRoute
@@ -2357,6 +2387,7 @@ export interface FileRoutesByTo {
   '/kasse/zaehlen': typeof AppKasseZaehlenRoute
   '/kontakte/$id': typeof AppKontakteIdRoute
   '/kontakte/neu': typeof AppKontakteNeuRoute
+  '/kontakte/telefonbuch': typeof AppKontakteTelefonbuchRoute
   '/kontakte/zusammenfuehren': typeof AppKontakteZusammenfuehrenRoute
   '/konten/$konto': typeof AppKontenKontoRoute
   '/konten/kontakte': typeof AppKontenKontakteRoute
@@ -2402,6 +2433,7 @@ export interface FileRoutesByTo {
   '/api/bankbeleg/$id': typeof ApiBankbelegIdRoute
   '/api/beleg/$id': typeof ApiBelegIdRoute
   '/api/belegdatei/$id': typeof ApiBelegdateiIdRoute
+  '/api/belege/scan': typeof ApiBelegeScanRoute
   '/api/belege/teilen': typeof ApiBelegeTeilenRoute
   '/api/betreiber/$datei': typeof ApiBetreiberDateiRoute
   '/api/bewirtungsbeleg/$id': typeof ApiBewirtungsbelegIdRoute
@@ -2592,6 +2624,7 @@ export interface FileRoutesById {
   '/_app/finanzamt': typeof AppFinanzamtRoute
   '/_app/fristen': typeof AppFristenRoute
   '/_app/gesellschafter': typeof AppGesellschafterRoute
+  '/_app/handy': typeof AppHandyRoute
   '/_app/kasse': typeof AppKasseRoute
   '/_app/kontenplan': typeof AppKontenplanRoute
   '/_app/lastschriften': typeof AppLastschriftenRoute
@@ -2617,6 +2650,7 @@ export interface FileRoutesById {
   '/api/personalakte-zip': typeof ApiPersonalakteZipRoute
   '/api/rechnungen-zip': typeof ApiRechnungenZipRoute
   '/api/teilen': typeof ApiTeilenRoute
+  '/belege/scannen': typeof BelegeScannenRoute
   '/einladung/$token': typeof EinladungTokenRoute
   '/firmen_/neu': typeof FirmenNeuRoute
   '/hilfe/$': typeof HilfeSplatRoute
@@ -2670,6 +2704,7 @@ export interface FileRoutesById {
   '/_app/kasse_/zaehlen': typeof AppKasseZaehlenRoute
   '/_app/kontakte/$id': typeof AppKontakteIdRoute
   '/_app/kontakte/neu': typeof AppKontakteNeuRoute
+  '/_app/kontakte/telefonbuch': typeof AppKontakteTelefonbuchRoute
   '/_app/kontakte/zusammenfuehren': typeof AppKontakteZusammenfuehrenRoute
   '/_app/konten/$konto': typeof AppKontenKontoRoute
   '/_app/konten/kontakte': typeof AppKontenKontakteRoute
@@ -2715,6 +2750,7 @@ export interface FileRoutesById {
   '/api/bankbeleg/$id': typeof ApiBankbelegIdRoute
   '/api/beleg/$id': typeof ApiBelegIdRoute
   '/api/belegdatei/$id': typeof ApiBelegdateiIdRoute
+  '/api/belege/scan': typeof ApiBelegeScanRoute
   '/api/belege/teilen': typeof ApiBelegeTeilenRoute
   '/api/betreiber/$datei': typeof ApiBetreiberDateiRoute
   '/api/bewirtungsbeleg/$id': typeof ApiBewirtungsbelegIdRoute
@@ -2906,6 +2942,7 @@ export interface FileRouteTypes {
     | '/finanzamt'
     | '/fristen'
     | '/gesellschafter'
+    | '/handy'
     | '/kasse'
     | '/kontenplan'
     | '/lastschriften'
@@ -2931,6 +2968,7 @@ export interface FileRouteTypes {
     | '/api/personalakte-zip'
     | '/api/rechnungen-zip'
     | '/api/teilen'
+    | '/belege/scannen'
     | '/einladung/$token'
     | '/firmen/neu'
     | '/hilfe/$'
@@ -2983,6 +3021,7 @@ export interface FileRouteTypes {
     | '/kasse/zaehlen'
     | '/kontakte/$id'
     | '/kontakte/neu'
+    | '/kontakte/telefonbuch'
     | '/kontakte/zusammenfuehren'
     | '/konten/$konto'
     | '/konten/kontakte'
@@ -3028,6 +3067,7 @@ export interface FileRouteTypes {
     | '/api/bankbeleg/$id'
     | '/api/beleg/$id'
     | '/api/belegdatei/$id'
+    | '/api/belege/scan'
     | '/api/belege/teilen'
     | '/api/betreiber/$datei'
     | '/api/bewirtungsbeleg/$id'
@@ -3216,6 +3256,7 @@ export interface FileRouteTypes {
     | '/finanzamt'
     | '/fristen'
     | '/gesellschafter'
+    | '/handy'
     | '/kasse'
     | '/kontenplan'
     | '/lastschriften'
@@ -3241,6 +3282,7 @@ export interface FileRouteTypes {
     | '/api/personalakte-zip'
     | '/api/rechnungen-zip'
     | '/api/teilen'
+    | '/belege/scannen'
     | '/einladung/$token'
     | '/firmen/neu'
     | '/hilfe/$'
@@ -3294,6 +3336,7 @@ export interface FileRouteTypes {
     | '/kasse/zaehlen'
     | '/kontakte/$id'
     | '/kontakte/neu'
+    | '/kontakte/telefonbuch'
     | '/kontakte/zusammenfuehren'
     | '/konten/$konto'
     | '/konten/kontakte'
@@ -3339,6 +3382,7 @@ export interface FileRouteTypes {
     | '/api/bankbeleg/$id'
     | '/api/beleg/$id'
     | '/api/belegdatei/$id'
+    | '/api/belege/scan'
     | '/api/belege/teilen'
     | '/api/betreiber/$datei'
     | '/api/bewirtungsbeleg/$id'
@@ -3528,6 +3572,7 @@ export interface FileRouteTypes {
     | '/_app/finanzamt'
     | '/_app/fristen'
     | '/_app/gesellschafter'
+    | '/_app/handy'
     | '/_app/kasse'
     | '/_app/kontenplan'
     | '/_app/lastschriften'
@@ -3553,6 +3598,7 @@ export interface FileRouteTypes {
     | '/api/personalakte-zip'
     | '/api/rechnungen-zip'
     | '/api/teilen'
+    | '/belege/scannen'
     | '/einladung/$token'
     | '/firmen_/neu'
     | '/hilfe/$'
@@ -3606,6 +3652,7 @@ export interface FileRouteTypes {
     | '/_app/kasse_/zaehlen'
     | '/_app/kontakte/$id'
     | '/_app/kontakte/neu'
+    | '/_app/kontakte/telefonbuch'
     | '/_app/kontakte/zusammenfuehren'
     | '/_app/konten/$konto'
     | '/_app/konten/kontakte'
@@ -3651,6 +3698,7 @@ export interface FileRouteTypes {
     | '/api/bankbeleg/$id'
     | '/api/beleg/$id'
     | '/api/belegdatei/$id'
+    | '/api/belege/scan'
     | '/api/belege/teilen'
     | '/api/betreiber/$datei'
     | '/api/bewirtungsbeleg/$id'
@@ -3840,6 +3888,7 @@ export interface RootRouteChildren {
   ApiPersonalakteZipRoute: typeof ApiPersonalakteZipRoute
   ApiRechnungenZipRoute: typeof ApiRechnungenZipRoute
   ApiTeilenRoute: typeof ApiTeilenRoute
+  BelegeScannenRoute: typeof BelegeScannenRoute
   EinladungTokenRoute: typeof EinladungTokenRoute
   FirmenNeuRoute: typeof FirmenNeuRoute
   HilfeSplatRoute: typeof HilfeSplatRoute
@@ -3868,6 +3917,7 @@ export interface RootRouteChildren {
   ApiBankbelegIdRoute: typeof ApiBankbelegIdRoute
   ApiBelegIdRoute: typeof ApiBelegIdRoute
   ApiBelegdateiIdRoute: typeof ApiBelegdateiIdRoute
+  ApiBelegeScanRoute: typeof ApiBelegeScanRoute
   ApiBelegeTeilenRoute: typeof ApiBelegeTeilenRoute
   ApiBetreiberDateiRoute: typeof ApiBetreiberDateiRoute
   ApiBewirtungsbelegIdRoute: typeof ApiBewirtungsbelegIdRoute
@@ -4171,6 +4221,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppGesellschafterRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/handy': {
+      id: '/_app/handy'
+      path: '/handy'
+      fullPath: '/handy'
+      preLoaderRoute: typeof AppHandyRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/kasse': {
       id: '/_app/kasse'
       path: '/kasse'
@@ -4344,6 +4401,13 @@ declare module '@tanstack/react-router' {
       path: '/api/teilen'
       fullPath: '/api/teilen'
       preLoaderRoute: typeof ApiTeilenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/belege/scannen': {
+      id: '/belege/scannen'
+      path: '/belege/scannen'
+      fullPath: '/belege/scannen'
+      preLoaderRoute: typeof BelegeScannenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/einladung/$token': {
@@ -4787,6 +4851,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppKontakteNeuRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/kontakte/telefonbuch': {
+      id: '/_app/kontakte/telefonbuch'
+      path: '/kontakte/telefonbuch'
+      fullPath: '/kontakte/telefonbuch'
+      preLoaderRoute: typeof AppKontakteTelefonbuchRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/kontakte/zusammenfuehren': {
       id: '/_app/kontakte/zusammenfuehren'
       path: '/kontakte/zusammenfuehren'
@@ -5156,6 +5227,13 @@ declare module '@tanstack/react-router' {
       path: '/api/belegdatei/$id'
       fullPath: '/api/belegdatei/$id'
       preLoaderRoute: typeof ApiBelegdateiIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/belege/scan': {
+      id: '/api/belege/scan'
+      path: '/api/belege/scan'
+      fullPath: '/api/belege/scan'
+      preLoaderRoute: typeof ApiBelegeScanRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/belege/teilen': {
@@ -6165,6 +6243,7 @@ interface AppRouteChildren {
   AppFinanzamtRoute: typeof AppFinanzamtRoute
   AppFristenRoute: typeof AppFristenRoute
   AppGesellschafterRoute: typeof AppGesellschafterRoute
+  AppHandyRoute: typeof AppHandyRoute
   AppKasseRoute: typeof AppKasseRoute
   AppKontenplanRoute: typeof AppKontenplanRoute
   AppLastschriftenRoute: typeof AppLastschriftenRoute
@@ -6217,6 +6296,7 @@ interface AppRouteChildren {
   AppKasseZaehlenRoute: typeof AppKasseZaehlenRoute
   AppKontakteIdRoute: typeof AppKontakteIdRoute
   AppKontakteNeuRoute: typeof AppKontakteNeuRoute
+  AppKontakteTelefonbuchRoute: typeof AppKontakteTelefonbuchRoute
   AppKontakteZusammenfuehrenRoute: typeof AppKontakteZusammenfuehrenRoute
   AppKontenKontoRoute: typeof AppKontenKontoRoute
   AppKontenKontakteRoute: typeof AppKontenKontakteRoute
@@ -6320,6 +6400,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppFinanzamtRoute: AppFinanzamtRoute,
   AppFristenRoute: AppFristenRoute,
   AppGesellschafterRoute: AppGesellschafterRoute,
+  AppHandyRoute: AppHandyRoute,
   AppKasseRoute: AppKasseRoute,
   AppKontenplanRoute: AppKontenplanRoute,
   AppLastschriftenRoute: AppLastschriftenRoute,
@@ -6373,6 +6454,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppKasseZaehlenRoute: AppKasseZaehlenRoute,
   AppKontakteIdRoute: AppKontakteIdRoute,
   AppKontakteNeuRoute: AppKontakteNeuRoute,
+  AppKontakteTelefonbuchRoute: AppKontakteTelefonbuchRoute,
   AppKontakteZusammenfuehrenRoute: AppKontakteZusammenfuehrenRoute,
   AppKontenKontoRoute: AppKontenKontoRoute,
   AppKontenKontakteRoute: AppKontenKontakteRoute,
@@ -6506,6 +6588,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPersonalakteZipRoute: ApiPersonalakteZipRoute,
   ApiRechnungenZipRoute: ApiRechnungenZipRoute,
   ApiTeilenRoute: ApiTeilenRoute,
+  BelegeScannenRoute: BelegeScannenRoute,
   EinladungTokenRoute: EinladungTokenRoute,
   FirmenNeuRoute: FirmenNeuRoute,
   HilfeSplatRoute: HilfeSplatRoute,
@@ -6534,6 +6617,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiBankbelegIdRoute: ApiBankbelegIdRoute,
   ApiBelegIdRoute: ApiBelegIdRoute,
   ApiBelegdateiIdRoute: ApiBelegdateiIdRoute,
+  ApiBelegeScanRoute: ApiBelegeScanRoute,
   ApiBelegeTeilenRoute: ApiBelegeTeilenRoute,
   ApiBetreiberDateiRoute: ApiBetreiberDateiRoute,
   ApiBewirtungsbelegIdRoute: ApiBewirtungsbelegIdRoute,

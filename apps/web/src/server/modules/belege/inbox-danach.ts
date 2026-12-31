@@ -1,9 +1,11 @@
 import { simpleParser, type Attachment } from "mailparser";
 import { inArray } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
+import { belegSeiten } from "../../db/openbuch/belege.ts";
 import { loadFile, sha256Of } from "../../storage.ts";
 import { errorCause } from "../mail/index.ts";
 import { type InboxConnection, isAccompanyingType, isEmbedded } from "./inbox-imap.ts";
+import { mailDateien } from "./openbuch/mail-anhaenge.ts";
 
 /** Der Abruf aus dem Postfach: was nach dem Ablegen mit einer Mail im Postfach geschieht, und die Hilfen dafür */
 
@@ -37,12 +39,15 @@ export const errorText = (e: unknown) => clean(e instanceof Error ? (e.cause ins
 export async function attachmentsStored(source: { bytes: Buffer; tooLarge: boolean }): Promise<boolean> {
   if (source.tooLarge) return false;
   const mail = await simpleParser(source.bytes);
-  const hashes = [...new Set(mail.attachments.filter(isBeleg).map((attachment) => sha256Of(new Uint8Array(attachment.content))))];
-  if (hashes.length === 0) return false;
+  const { dateien, probleme } = mailDateien(mail.attachments.filter(isBeleg));
+  const hashes = [...new Set(dateien.map((datei) => sha256Of(datei.bytes)))];
+  if (hashes.length === 0 || probleme.length > 0) return false;
   const rows = await db.select({ sha256: schema.documents.sha256 }).from(schema.documents).where(inArray(schema.documents.sha256, hashes));
   // Anhänge aus dem Ausgangsordner liegen nicht als Beleg, sondern als wartende Ausgangsrechnung vor
   const waiting = await db.select({ sha256: schema.inboxOutgoing.sha256 }).from(schema.inboxOutgoing).where(inArray(schema.inboxOutgoing.sha256, hashes));
-  const present = new Set([...rows, ...waiting].map((row) => row.sha256));
+  // Von einem TIFF steht das PDF am Beleg, die Datei aus der Mail ist sein Original
+  const originale = await db.select({ sha256: belegSeiten.quelleSha256 }).from(belegSeiten).where(inArray(belegSeiten.quelleSha256, hashes));
+  const present = new Set([...rows, ...waiting, ...originale].map((row) => row.sha256));
   for (const hash of hashes) {
     if (!present.has(hash)) return false;
     try {

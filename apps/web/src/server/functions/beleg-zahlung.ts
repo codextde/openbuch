@@ -1,9 +1,11 @@
-import { skontoAusText } from "@haben/core";
+import { compactIban, skontoAusText } from "@haben/core";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { ibansImText } from "../../openbuch/belege/wortwert.ts";
 import { authMiddleware } from "../middleware.ts";
 import {
   belegzahlungSchema,
+  listAccounts,
   bucheBarzahlungUm,
   hebeBarzahlungUmbuchungAuf,
   setzeAbbuchung,
@@ -13,6 +15,7 @@ import {
   zahlungshinweise,
 } from "../modules/bank/index.ts";
 import { belegText } from "../modules/belege/index.ts";
+import { loadCompany } from "../modules/stammdaten/index.ts";
 import { belegzahlungErfassen } from "../modules/zahlungen/index.ts";
 import { today } from "../today.ts";
 import { detailId } from "./schemas.ts";
@@ -39,6 +42,15 @@ export const getSkontoVorschlag = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator(detailId)
   .handler(async ({ data }) => skontoAusText(await belegText(data)));
+
+/** IBAN im Text des Belegs, ohne die eigenen: Bei einer Abbuchung nennt die Rechnung oft das Konto, von dem sie abgeht */
+export const getIbanVorschlaege = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .validator(detailId)
+  .handler(async ({ data }) => {
+    const eigene = new Set([...(await listAccounts()).map((konto) => konto.iban), (await loadCompany()).iban].map((iban) => compactIban(iban ?? "")));
+    return ibansImText(await belegText(data)).filter((iban) => !eigene.has(iban));
+  });
 
 export const erfasseBelegzahlungFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])

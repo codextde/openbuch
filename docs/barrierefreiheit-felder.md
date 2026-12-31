@@ -16,7 +16,7 @@ description: >-
 
     Der Fokus bleibt, wo er ist. Die Erklärung zur degressiven Abschreibung hörst du am Feld für den Abschreibungssatz. Hinweise, die beim Tippen im selben Feld mitlaufen, hörst du mit dem Feld.
 - **Fehler beim Verlassen eines Felds**, etwa beim Datum oder beim Privatanteil, stehen als Text am Feld. Der Screenreader liest sie beim Zurückkehren ins Feld oder wenn das Formular beim Absenden den Fokus dorthin setzt.
-- **Dateien hochladen:** Statt Drag-and-drop öffnen **Dateien auswählen** und **Foto aufnehmen** den Dateidialog des Systems.
+- **Dateien hochladen:** Statt Drag-and-drop öffnet **Dateien auswählen** den Dateidialog des Systems.
 
 ## Listen, Positionen und Textfelder
 

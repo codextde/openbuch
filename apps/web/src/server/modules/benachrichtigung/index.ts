@@ -4,6 +4,7 @@
  * Öffentliche Schnittstelle des Moduls: Andere Module, Server Functions und Routen importieren nur von hier
  * (Modulgrenzen, scripts/modulgrenzen/regel.ts).
  */
+export { meldeBetrieb } from "./betrieb.ts";
 export { meldeGeld } from "./geld.ts";
 export { benachrichtige, erledigeMeldungen, ladeBenachrichtigungen, type Meldung, nimmZurueck, setzeGelesen, ungelesen } from "./melden.ts";
 export { type Person, personen, type Zugang } from "./personen.ts";

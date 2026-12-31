@@ -137,7 +137,7 @@ export async function ruhigesBlatt(p: Page): Promise<string> {
 }
 export const fuss = (p: Page) => blatt(p).locator('[data-teil="fuss"]');
 /** Die Auswahl „Schrift“ in der Spalte Gestaltung */
-export const fontSelect = (p: Page) => panel(p).getByRole("combobox", { name: "Schrift" });
+export const fontSelect = (p: Page) => panel(p).getByRole("combobox", { name: "Schrift", exact: true });
 
 /** Eine Schrift wählen; die Liste bleibt danach offen (zum Weiterprobieren), Esc schließt sie */
 export async function pickFont(p: Page, name: string): Promise<void> {

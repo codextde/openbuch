@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { type ComponentProps, useEffect, useState } from "react";
 import { Belegansicht } from "../../components/Belegansicht.tsx";
 import { NewTabLink } from "../../components/NewTabLink.tsx";
 
@@ -17,7 +17,13 @@ async function zeigbar(adressen: string[]): Promise<string | null> {
 }
 
 /** HEIC-Foto vom iPhone: Safari zeigt es selbst, für andere Browser wandelt der Server es in ein JPEG um */
-export function HeicVorschau({ beleg }: { beleg: { id: string; filename: string } }) {
+export function HeicVorschau({
+  beleg,
+  wort,
+}: {
+  beleg: { id: string; filename: string };
+  wort?: Omit<ComponentProps<typeof Belegansicht>, "quelle" | "oeffnen">;
+}) {
   const datei = `/api/beleg/${beleg.id}`;
   const [src, setSrc] = useState<string | null | undefined>(undefined);
   useEffect(() => {
@@ -25,7 +31,7 @@ export function HeicVorschau({ beleg }: { beleg: { id: string; filename: string 
     void zeigbar([`/api/beleg/${beleg.id}`, `/api/belegdatei/${beleg.id}?art=beleg&bild`]).then((adresse) => abbruch.signal.aborted || setSrc(adresse));
     return () => abbruch.abort();
   }, [beleg.id]);
-  if (src) return <Belegansicht quelle={{ art: "bild", src, alt: `Beleg ${beleg.filename}` }} oeffnen={datei} />;
+  if (src) return <Belegansicht quelle={{ art: "bild", src, alt: `Beleg ${beleg.filename}`, belegId: beleg.id }} oeffnen={datei} {...wort} />;
   return (
     <section className="card" aria-busy={src === undefined}>
       <p className="muted" style={{ margin: 0 }}>

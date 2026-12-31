@@ -17,7 +17,7 @@ import { formatDate, formatDateTime, mitPunkt } from "../../../lib/format.ts";
 import { checkSameInvoiceNumber } from "../../../server/functions/documents.ts";
 import { type BelegFormApi, uebernehmenText, useBelegAktionen, useBelegFormApi } from "./-beleg-aktionen.tsx";
 import { AusleseHinweis } from "./-beleg-auslese-hinweis.tsx";
-import { steuerSaetze } from "./-beleg-wort.ts";
+import { useWortziele } from "../../../openbuch/belege/use-wortziele.ts";
 import { Belegdaten } from "./-beleg-belegdaten.tsx";
 import { Bewirtung, BewirtungVorBuchen } from "./-beleg-bewirtung-abschnitt.tsx";
 import { VorlageHinweise, VorlagePositionen } from "./-beleg-vorlagegrundlage.tsx";
@@ -38,6 +38,7 @@ export function DocumentForm({
   onDirtyChange,
   onBusyChange,
   onSaetzeChange,
+  onPositionenChange,
   soWirdGebucht,
 }: {
   data: Detail;
@@ -45,17 +46,16 @@ export function DocumentForm({
   api?: Ref<BelegFormApi>;
   onDirtyChange: (dirty: boolean) => void;
   onBusyChange: (busy: boolean) => void;
-  /** Die Steuersätze, für die das Formular „Umsatzsteuer laut Beleg“ hat (#2289) */
+  /** Die Steuersätze, für die das Formular „Umsatzsteuer laut Beleg“ hat (#2289), und die Schlüssel der Positionen */
   onSaetzeChange: (saetze: number[]) => void;
+  onPositionenChange?: (schluessel: number[]) => void;
   soWirdGebucht: Aufgeklappt;
 }) {
   const f = useDocumentForm({ data, inhaber, onDirtyChange });
   const aktionen = useBelegAktionen(f, data);
   useBelegFormApi(api, f, aktionen);
   useEffect(() => onBusyChange(f.busy), [f.busy, onBusyChange]);
-  // Als Text, damit der Effekt nur bei einer echten Änderung läuft: die Liste wird bei jedem Rendern neu gebaut
-  const satzSchluessel = steuerSaetze(f).join(",");
-  useEffect(() => onSaetzeChange(satzSchluessel ? satzSchluessel.split(",").map(Number) : []), [satzSchluessel, onSaetzeChange]);
+  useWortziele(f, onSaetzeChange, onPositionenChange);
   const { readOnly, dirty, form, onSave } = f;
   const { kleinunternehmer } = f.vorsteuerBeleg.company;
   const { issues } = data;

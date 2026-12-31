@@ -9,12 +9,12 @@ import { automatischZuordnen, mahnBankstand, runDueBankSyncs, runDueFintsSyncs, 
 import { runDueMonatsAfa } from "./modules/buchhaltung/index.ts";
 import { elsterClient, elsterMode } from "./modules/elster/index.ts";
 import { env } from "./env.ts";
-import { meldeGeld, raeumeAuf, versendeMails, versendePush } from "./modules/benachrichtigung/index.ts";
+import { meldeBetrieb, meldeGeld, raeumeAuf, versendeMails, versendePush } from "./modules/benachrichtigung/index.ts";
 import { erinnereAnAufgaben } from "./modules/kontaktpflege/index.ts";
 import { schluesselAufraeumen } from "./modules/api/index.ts";
 import { abgelaufeneUploadsEntfernen } from "./teil-upload.ts";
 import { applyPublishedRates, belegBezahltMelden, runDueDauerbelege, runDueDauereinnahmen, runDueInboxFetch, runDueQonto } from "./modules/belege/index.ts";
-import { runDueTextebene } from "./modules/textebene/index.ts";
+import { runDueTextebene, runDueTexterkennung } from "./modules/textebene/index.ts";
 import { runDueExchangeRates } from "./modules/stammdaten/index.ts";
 import { runDueFristenMails, runDuePostfachFetch } from "./modules/finanzamt/index.ts";
 import { runDueAmazonAbruf } from "./modules/amazon/index.ts";
@@ -321,7 +321,9 @@ const JOBS: ScheduledJob[] = [
     raeumeAuf,
     schluesselAufraeumen,
     meldeGeld: () => meldeGeld(today()),
+    meldeBetrieb,
     runDueMonatsAfa: () => runDueMonatsAfa(today()),
+    runDueTexterkennung,
   }),
 ];
 

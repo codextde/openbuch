@@ -35,6 +35,7 @@ describe("Belege auf Englisch", () => {
     expect(data.labels).toEqual({
       columns: { pos: "No.", itemNumber: "Item no.", description: "Description", quantity: "Qty", unitPrice: "Unit price", vat: "VAT", net: "Net" },
       page: ["Page", "of", ""],
+      carry: "Carried forward",
     });
     expect(data.footer[0]).toContain("Phone +49 30 1234567");
     expect(data.footer[2]).toEqual(["Tax number 13/345/67890", "VAT ID DE123456789"]);

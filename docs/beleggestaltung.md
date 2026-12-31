@@ -17,6 +17,10 @@ Wie Rechnungen, Angebote, Auftragsbestätigungen, Lieferscheine und Mahnungen au
 
     Schrift, Falzmarken, GiroCode.
 
+- :material-table-column: **[Folgeseiten, Spalten und Schriftgrößen](beleggestaltung-blatt.md)**
+
+    Übertrag, Seitenzahl, Spaltennamen, Anschrift.
+
 - :material-receipt-text-outline: **[Briefpapier](beleggestaltung-briefpapier.md)**
 
     Briefbogen und Ränder.

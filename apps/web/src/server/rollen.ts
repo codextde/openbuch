@@ -2,6 +2,7 @@ import { schreibsperre } from "./nur-lesen.ts";
 import { isAPIError } from "better-auth/api";
 import { darf, type Rolle, type Zugriff } from "../lib/rollen.ts";
 import { sitzungMitPasskey } from "./anmeldung.ts";
+import { sperrstand } from "./app-sperre.ts";
 import { auth, authContextReady } from "./auth.ts";
 import { inZentrale } from "./firmen/kontext.ts";
 import { kontoInFirma } from "./firmen/zugang.ts";
@@ -27,6 +28,8 @@ export interface SessionUser extends KontoRechte {
   nurPasskey: boolean;
   /** Die Sitzung wurde per Passkey eröffnet; Voraussetzung für „Nur mit Passkey anmelden“ */
   mitPasskey: boolean;
+  /** App-Sperre in diesem Browser eingeschaltet (app-sperre.ts); eine gesperrte Sitzung kommt gar nicht erst hierher */
+  appSperre?: boolean;
   /** Feste SSO-Berechtigungsfrist in Millisekunden seit Epoch; im Standardmodus null */
   ssoExpiresAt: number | null;
   /** Adressen der Firmen aus HABEN_FIRMEN, die die letzte SSO-Prüfung freigegeben hat (#3918); im Standardmodus leer */
@@ -45,10 +48,15 @@ async function sitzung(headers: Headers) {
   }
 }
 
+/** App-Sperre dieses Browsers; sie steht neben den Sitzungen */
+const sperreDer = ({ session }: { session: { id: string } }) => inZentrale(() => sperrstand(session.id));
+
 /** Wer angemeldet ist, ohne Firma: Seiten unter /firmen und Einladungen. Was die Person wo darf, sagt nur `sessionUser` */
 export async function angemeldetePerson(headers: Headers): Promise<{ id: string; name: string; email: string } | null> {
-  const { id, name, email } = (await sitzung(headers))?.user ?? {};
-  return id && name !== undefined && email ? { id, name, email } : null;
+  const session = await sitzung(headers);
+  const { id, name, email } = session?.user ?? {};
+  if (!session || !id || name === undefined || !email) return null;
+  return (await sperreDer(session)) === "gesperrt" ? null : { id, name, email };
 }
 
 /**
@@ -63,6 +71,8 @@ export async function sessionUser(headers: Headers): Promise<SessionUser | null>
   const proof = session.session as SessionProof;
   const role = effectiveRole(proof, konto as { role?: unknown; lockedAt?: unknown; twoFactorEnabled?: unknown });
   if (!role) return null;
+  const sperre = await sperreDer(session);
+  if (sperre === "gesperrt") return null;
   const { id, name, email } = session.user;
   const nurPasskey = !ssoOnly() && (session.user as { passwordLoginDisabledAt?: unknown }).passwordLoginDisabledAt != null;
   const mitPasskey = sitzungMitPasskey(session.session);
@@ -76,9 +86,17 @@ export async function sessionUser(headers: Headers): Promise<SessionUser | null>
     signedInAt: new Date(session.session.createdAt),
     nurPasskey,
     mitPasskey,
+    appSperre: sperre === "offen",
     ssoExpiresAt: ssoOnly() && proof.ssoExpiresAt ? new Date(proof.ssoExpiresAt).getTime() : null,
     ssoCompanies: (ssoOnly() && proof.ssoCompanies) || [],
   };
+}
+
+/** Ob die Anfrage nur an der App-Sperre dieses Browsers scheitert */
+export async function sitzungGesperrt(headers: Headers): Promise<boolean> {
+  if (ssoOnly() || !headers.has("cookie")) return false;
+  const session = await inZentrale(() => auth().api.getSession({ headers, query: { disableRefresh: true } })).catch(() => null);
+  return session !== null && (await sperreDer(session)) === "gesperrt";
 }
 
 /**

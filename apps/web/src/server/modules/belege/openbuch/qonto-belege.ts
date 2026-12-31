@@ -23,6 +23,7 @@ import {
 import type { UploadOptions } from "../beleg-anlegen.ts";
 import { uploadDocument } from "../documents.ts";
 import { ladeBelegZumUmsatz } from "../umsatz-beleg.ts";
+import { VoruebergehenderFehler } from "./voruebergehend.ts";
 
 /*
  * Abruf bei Qonto: erst die Umsätze (bank/openbuch/qonto.ts), dann die Dateien daran als Belege zum Prüfen, mit ihrem Umsatz
@@ -70,7 +71,7 @@ async function alsBeleg(
     return { documentId: beleg.id, duplicate: beleg.duplicate };
   } catch (error) {
     if (error instanceof QontoDateiZuGross) return { hinweis: "Die Datei ist größer als 20 MB." };
-    if (error instanceof UserError) return { hinweis: fehlertext(error) };
+    if (error instanceof UserError && !(error instanceof VoruebergehenderFehler)) return { hinweis: fehlertext(error) };
     throw error;
   }
 }

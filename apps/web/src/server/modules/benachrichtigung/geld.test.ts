@@ -197,9 +197,20 @@ describe.skipIf(!testDatabaseUrl)("Meldungen zu den Konten (Postgres)", () => {
     await b.meldeGeld(HEUTE);
     expect(await sql`select titel from openbuch_benachrichtigungen where user_id = ${jan}`).toMatchObject([{ titel: expect.stringContaining("238,00") }]);
     const arten = (rechte: Rechte) => b.artenFuer(betrachter({ id: jan, role: "mitarbeiter", rechte }));
-    expect(arten({ bank: "bearbeiten" })).toEqual(["aufgabe", "erinnerung", "kommentar", "eingang", "ausgang", "karte", "ruecklastschrift", "stand"]);
+    expect(arten({ bank: "bearbeiten" })).toEqual([
+      "aufgabe",
+      "erinnerung",
+      "kommentar",
+      "eingang",
+      "ausgang",
+      "karte",
+      "ruecklastschrift",
+      "stand",
+      "morgens",
+      "montags",
+    ]);
     // Wer nirgends bearbeitet, bekommt keine Aufgaben
-    expect(arten({ belege: "lesen" })).toEqual(["kommentar"]);
+    expect(arten({ belege: "lesen" })).toEqual(["kommentar", "beleg", "postfach", "morgens", "montags"]);
   });
 
   it("nimmt als Grenze nur ganze Cent", async () => {

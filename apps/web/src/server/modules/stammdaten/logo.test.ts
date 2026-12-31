@@ -35,7 +35,7 @@ describe.skipIf(!testDatabaseUrl)("Firmenlogo (Postgres)", () => {
   it("speichert PNG, lehnt anderes ab und hält Binärdaten aus dem Protokoll", async () => {
     expect(await logo.loadLogo()).toBeUndefined();
     await expect(logo.saveLogo(actor, new TextEncoder().encode("GIF89a……"))).rejects.toThrow(/PNG und JPEG/);
-    await expect(logo.saveLogo(actor, new Uint8Array(logo.MAX_LOGO_BYTES + 1))).rejects.toThrow(/1 MB/);
+    await expect(logo.saveLogo(actor, new Uint8Array(logo.MAX_LOGO_BYTES + 1))).rejects.toThrow(/2 MB/);
     await logo.saveLogo(actor, png);
     await logo.saveLogo(actor, png);
     expect((await logo.loadLogo())?.format).toBe("png");

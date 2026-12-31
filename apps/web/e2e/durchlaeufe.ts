@@ -229,6 +229,8 @@ export const DURCHLAEUFE = {
   mailversand: 182,
   // KG vom Kapital bis zur Feststellung: Die Rechtsform steht vor der ersten Buchung fest, deshalb eigene Firma
   gesellschaften: 173,
+  // Beleggestaltung: Folgeseiten, Spalten, Schriftgrößen und Anschrift; ändert das Standardprofil wie gestaltung-*
+  "gestaltung-blatt": 190,
 } as const;
 export type Durchlauf = keyof typeof DURCHLAEUFE;
 
@@ -312,6 +314,7 @@ export const MIT_DATEN_DATEIEN = [
   "basiszinssatz.spec.ts",
   "befehlspalette.spec.ts",
   "beleg-erechnung.spec.ts",
+  "beleg-rahmen.spec.ts",
   "beleg-wort.spec.ts",
   "belegliste-schnellaktionen.spec.ts",
   "belegvorschau.spec.ts",
@@ -333,6 +336,7 @@ export const MIT_DATEN_DATEIEN = [
   "formularhinweise.spec.ts",
   "fundstellen.spec.ts",
   "handy-felder.spec.ts",
+  "handy.spec.ts",
   "hilfe.spec.ts",
   "karten-handy.spec.ts",
   "knopfreihenfolge.spec.ts",
@@ -373,6 +377,7 @@ export const MIT_DATEN_DATEIEN = [
   "rechtsform.spec.ts",
   "referenzen.spec.ts",
   "rollposition.spec.ts",
+  "scanner.spec.ts",
   "seiten.spec.ts",
   "seitenansicht.spec.ts",
   "seitenwechsel.spec.ts",

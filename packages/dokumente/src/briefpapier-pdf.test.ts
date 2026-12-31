@@ -252,4 +252,26 @@ describe("PDF-Briefpapier", () => {
       expect(forms?.length, `Briefpapier auf Seite ${index + 1}`).toBe(1);
     }
   });
+
+  it("legt Seite 2 der Datei unter die Folgeseiten; hat sie nur eine, gilt die Wahl der Seiten", async () => {
+    const seiten = async (texte: string[]) => {
+      const pdf = await PDFDocument.create();
+      const font = await pdf.embedFont(StandardFonts.Helvetica);
+      for (const text of texte) pdf.addPage().drawText(text, { font });
+      return pdf.save();
+    };
+    const lage = async (briefpapier: string[]) => {
+      const optionen = { backgroundPages: "erste", zweiteSeite: true } as const;
+      const pdf = await PDFDocument.load(await briefpapierUnterlegen(await seiten(["Beleg 1", "Beleg 2", "Beleg 3"]), await seiten(briefpapier), optionen));
+      return pdf.getPages().map((page) =>
+        (page.node.Resources()?.lookup(PDFName.of("XObject"), PDFDict).entries() ?? []).map(([, reference]) => {
+          const form = pdf.context.lookup(reference);
+          const text = form instanceof PDFRawStream ? new TextDecoder().decode(decodePDFRawStream(form).decode()) : "";
+          return briefpapier.find((wort) => text.includes(PDFHexString.of(Buffer.from(wort).toString("hex").toUpperCase()).toString()));
+        }),
+      );
+    };
+    expect(await lage(["Kopfbogen", "Folgebogen"])).toEqual([["Kopfbogen"], ["Folgebogen"], ["Folgebogen"]]);
+    expect(await lage(["Kopfbogen"])).toEqual([["Kopfbogen"], [], []]);
+  });
 });

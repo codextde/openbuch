@@ -3,11 +3,10 @@ import { z } from "zod";
 import { bezeichnungAus } from "../../openbuch/unterlagen/dateitypen.ts";
 import { UserError } from "../errors.ts";
 import { authMiddleware } from "../middleware.ts";
-import { uploadDocument } from "../modules/belege/index.ts";
+import { documentFileProblem, uploadDocument } from "../modules/belege/index.ts";
 import { addContactFile, listContactChoices } from "../modules/stammdaten/index.ts";
 import { unterlagePruefen } from "../office-dateien.ts";
 import { hatRecht, verlangeRecht } from "../rechte/konto.ts";
-import { sniff } from "../storage.ts";
 import { fertigerUpload, uploadsEntfernen } from "../teil-upload.ts";
 import { today } from "../today.ts";
 
@@ -49,7 +48,7 @@ export const holeGeteilte = createServerFn({ method: "GET" })
         id: datei.id,
         name: datei.filename,
         size: datei.bytes.byteLength,
-        beleg: sniff(datei.bytes) !== null,
+        beleg: documentFileProblem(datei, true) === null,
         unterlage: kannUnterlageSein(datei),
       })),
       // Eine Unterlage gibt es zu jedem Kontakt; die Auswahl zeigte sonst nur Kunden

@@ -162,7 +162,7 @@ describe.skipIf(!testDatabaseUrl)("Belege per E-Mail (Postgres)", () => {
     const log = await sql`select message_id, cardinality(document_ids) as docs, duplicates, skipped from inbox_messages order by created_at, message_id`;
     expect(log.map((r) => [r.message_id, r.docs, r.duplicates, r.skipped])).toEqual(
       expect.arrayContaining([
-        ["<mf-0815@funknetz.example>", 1, 0, ["AGB.docx: Erlaubt sind PDF, JPEG, PNG, WebP, HEIC und E-Rechnungs-XML."]],
+        ["<mf-0815@funknetz.example>", 1, 0, ["AGB.docx: Erlaubt sind PDF, JPEG, PNG, WebP, HEIC, TIFF und E-Rechnungs-XML."]],
         ["<fwd@mustermann.example>", 0, 1, []],
       ]),
     );

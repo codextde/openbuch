@@ -7,7 +7,7 @@ description: >-
 
 # Karten der Übersicht
 
-Oben auf der Seite legst du Belege ab (**Beleg hochladen**, mehrere auf einmal, am Handy auch **Beleg fotografieren**) und beginnst Angebot oder Rechnung. Die Reihenfolge der Karten [änderst du](einrichtung-oberflaeche.md#die-übersicht) mit **Anpassen**.
+Oben auf der Seite legst du Belege ab (**Beleg hochladen**, mehrere auf einmal, am Handy auch **[Beleg scannen](belege-scannen.md)**) und beginnst Angebot oder Rechnung. Die Reihenfolge der Karten [änderst du](einrichtung-oberflaeche.md#die-übersicht) mit **Anpassen**.
 
 - **Geschäftsentwicklung:** Einnahmen, Ausgaben und Überschuss des laufenden oder letzten Jahres mit einem Diagramm je Monat, bis heute. Ab Werk rechnet sie wie die [BWA](bwa.md): in der EÜR nach Zahlungsdatum mit Umsatzsteuer, bei Bilanzierung nach Buchungsdatum netto. Unter **Berechnung** wählst du stattdessen Zahlungsdatum netto oder, ob bezahlt oder nicht, Leistungs- oder Belegdatum, netto oder brutto. Fehlt das Leistungsdatum, zählt das Belegdatum. Haben merkt sich die Wahl für deinen Zugang.
 - **Aufgaben:** die nächsten [Aufgaben](aufgaben.md) aller oder nur deine, zum Anlegen und Abhaken; **Erledigt** zeigt die zuletzt erledigten.

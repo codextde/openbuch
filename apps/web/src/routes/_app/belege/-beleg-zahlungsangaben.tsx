@@ -11,6 +11,7 @@ import { Status } from "../../../components/Status.tsx";
 import { formatDate } from "../../../lib/format.ts";
 import { useAction } from "../../../lib/use-action.ts";
 import { useSubmitCheck } from "../../../lib/use-submit-check.ts";
+import { IbanVorschlag } from "../../../openbuch/belege/IbanVorschlag.tsx";
 import { getSkontoVorschlag, setzeZahlungsangabenFn } from "../../../server/functions/beleg-zahlung.ts";
 import type { Detail } from "./-beleg-vorschau.tsx";
 
@@ -50,14 +51,25 @@ export function ZahlungsangabenZeile({ documentId, weg, inhaber }: { documentId:
   );
 }
 
-function ZahlungsangabenDialog({ documentId, weg: { angaben }, onClose }: { documentId: string; weg: Zahlungsweg; onClose: () => void }) {
+/** `iban`: aus der Vorschau des Belegs übernommen, gespeichert wird sie erst hier */
+export function ZahlungsangabenDialog({
+  documentId,
+  weg: { angaben },
+  iban: ausVorschau,
+  onClose,
+}: {
+  documentId: string;
+  weg: Zahlungsweg;
+  iban?: string;
+  onClose: () => void;
+}) {
   const speichern = useServerFn(setzeZahlungsangabenFn);
   const router = useRouter();
   const { busy, notice, run } = useAction();
   const [abbuchung, setAbbuchung] = useState(angaben.abbuchung);
   const [abbuchungAm, setAbbuchungAm] = useState(angaben.abbuchungAm ?? "");
   const [mandat, setMandat] = useState(angaben.mandat);
-  const [iban, setIban] = useState(ibanAnzeige(angaben.iban));
+  const [iban, setIban] = useState(ibanAnzeige(ausVorschau ?? angaben.iban));
   const [prozent, setProzent] = useState(angaben.skonto ? satzText(angaben.skonto.percent) : "");
   const [tage, setTage] = useState(angaben.skonto ? String(angaben.skonto.days) : "");
   const [basis, setBasis] = useState(angaben.skonto?.base ? formatDecimal(angaben.skonto.base) : "");
@@ -122,6 +134,7 @@ function ZahlungsangabenDialog({ documentId, weg: { angaben }, onClose }: { docu
             {(control) => <IbanInput {...control} value={iban} onChange={setIban} autoCapitalize="off" spellCheck={false} />}
           </Field>
         )}
+        {!abbuchung && <IbanVorschlag documentId={documentId} iban={iban} onWaehlen={setIban} />}
         <div className="form-row">
           <Field label="Skonto in Prozent (optional)" error={error("prozent")}>
             {(control) => <input {...control} inputMode="decimal" value={prozent} onChange={(e) => setProzent(e.target.value)} />}

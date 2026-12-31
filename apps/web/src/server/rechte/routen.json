@@ -32,6 +32,7 @@
   "belegdatei/$id": "belege",
   "beleganhang/$id/$nr": "belege",
   "belege-zip": "belege",
+  "belege/scan": "belege",
   "belege/teilen": "belege",
   "belegseite/$id/$nr": "belege buchhaltung",
   "belegvorlagen": "einstellungen",

@@ -29,6 +29,8 @@ const SEITE_MIT_TOKEN = /^\/(k|einladung|oauth|hochladen)(\/|$)/;
 const MIT_TOKEN = /^\/api\/(k|v1|mcp|carddav|eingang|oauth|fristen\/kalender|beleg-upload)(\/|$)|^\/\.well-known(\/|$)/;
 /** Die App von vor der zweiten Firma teilt ohne Firma; die je Firma installierte nennt sie selbst (server/manifest.ts) */
 const TEILEN = /^\/api\/(hochladen|teilen|belege\/teilen)$/;
+/** Ein Scan vom Gerät trägt die Adresse seiner Firma (openbuch/scanner); ohne Anfang ist er älter als die zweite */
+const SCAN = /^\/api\/belege\/scan$/;
 const KENNUNG = /^[a-z0-9-]{1,40}$/;
 /** RFC 8414 und 9728: /.well-known/<dienst>/f/<kennung>/… */
 const WELL_KNOWN = /^(\/\.well-known\/[a-z-]+)\/f\/([^/]+)(\/.*)?$/;
@@ -169,7 +171,8 @@ function ohneFirma(request: Request, url: URL, weiter: Weiter): Response | Promi
   const { pathname } = url;
   // Auf den Seiten der ersten Firma ohne Anfang rufen auch die Server Functions ohne ihn auf
   const vonTokenSeite = pathname.startsWith("/_serverFn/") && SEITE_MIT_TOKEN.test(pfadDerSeite(request));
-  if (vonTokenSeite || SEITE_MIT_TOKEN.test(pathname) || MIT_TOKEN.test(pathname)) return beantworten(erste(), () => weiter(request), "");
+  if (vonTokenSeite || SEITE_MIT_TOKEN.test(pathname) || MIT_TOKEN.test(pathname) || SCAN.test(pathname))
+    return beantworten(erste(), () => weiter(request), "");
   if (OHNE_FIRMA.test(pathname)) return beantworten(ZENTRALE, () => weiter(request), "");
   if (TEILEN.test(pathname)) return teilen(request, url, weiter);
   if (pathname.startsWith("/api/")) {

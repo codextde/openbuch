@@ -25,6 +25,11 @@ import { useMenuepunktImBild } from "../openbuch/use-menuepunkt-im-bild.ts";
 import { seitenAnsicht, startseiteFuer } from "../openbuch/rechte/seiten.ts";
 import { ALLE_FIRMEN } from "../openbuch/firmen/pfad.ts";
 import { KontoKontext } from "../openbuch/rechte/use-recht.tsx";
+import { AppSperre } from "../openbuch/handy/AppSperre.tsx";
+import { PlusKnopf } from "../openbuch/handy/PlusKnopf.tsx";
+import { besitzerAus } from "../openbuch/scanner/besitzer.ts";
+import { ScanVersand } from "../openbuch/scanner/ScanVersand.tsx";
+import { vergissZugang } from "../openbuch/scanner/zugang.ts";
 import type { Rolle } from "../lib/rollen.ts";
 import { modeForRedirect } from "../lib/theme.ts";
 import { anzeigeStand } from "../lib/anmeldestatus.ts";
@@ -58,6 +63,8 @@ function appKontext(state: AuthState, user: SeitenUser) {
     ausgeblendet: state.ausgeblendet,
     einrichtung: state.einrichtung,
     firma: state.firma,
+    // Wem gehört, was der Scanner auf diesem Gerät aufbewahrt
+    scans: besitzerAus(state, user.id),
     zeichen: state.zeichen,
     firmen: state.firmen,
     firmenportal: state.firmenportal,
@@ -76,6 +83,8 @@ async function anmeldestatusPruefen(location: ParsedLocation): Promise<AppKontex
   if (state.ohneFirma) throw redirect({ href: ALLE_FIRMEN, reloadDocument: true });
   // Nach Ablauf der SSO-Frist von selbst neu anmelden und hierher zurück (#2048), sonst zur Anmeldeseite
   if (!state.user && state.sitzungAbgelaufen) throw redirect({ href: `/login?anmelden=erneut&weiter=${encodeURIComponent(location.href)}` });
+  // App-Sperre: nach der Anmeldung zurück hierher
+  if (!state.user && state.gesperrt) throw redirect({ href: `/login?hinweis=gesperrt&weiter=${encodeURIComponent(location.href)}` });
   // Ein übergebener Modus geht mit, die Zielseite übernimmt ihn (#3394)
   if (!state.user) throw redirect({ href: `/login${modeForRedirect(location.searchStr)}` });
   // Steuerberatung und „vertrieb“ sehen nur ihre Seiten; die Server Functions prüfen das unabhängig davon selbst
@@ -212,7 +221,7 @@ function useSsoKonto(user: AppKontext["user"]) {
 }
 
 function AppLayout() {
-  const { user, rechtsform, bilanzAbJahr, bilanzEinstieg, eigeneSeiten, hatMitarbeiter, ausgeblendet, oidc } = Route.useRouteContext();
+  const { user, rechtsform, bilanzAbJahr, bilanzEinstieg, eigeneSeiten, hatMitarbeiter, ausgeblendet, oidc, scans } = Route.useRouteContext();
   const { gesellschaft, bilanz, gbr, eg } = navRechtsform({ rechtsform, bilanzAbJahr, bilanzEinstieg }, currentYear());
   const einzeln = hatEinzelrechte(user);
   const inhaber = user.konto === "inhaber" || einzeln;
@@ -255,6 +264,8 @@ function AppLayout() {
   useMobileMenuEscape(menuOpen, paletteOpen, () => setMenuOpen(false), toggle);
 
   async function signOut() {
+    // Vor allem anderen: Ohne Netz kommt das Abmelden nicht weiter, der Scanner auf diesem Gerät geht trotzdem zu
+    vergissZugang();
     // Erst beim Abmelden laden: der Auth-Client bringt den Passkey-Code mit, den nur Anmeldung und Einstellungen brauchen
     const { authClient } = await import("../lib/auth-client.ts");
     await meldeGeraetAb();
@@ -305,6 +316,7 @@ function AppLayout() {
           <NurLeseHinweis />
           <NurLesenHinweis user={user} />
           <SsoErneuerungStatus />
+          <ScanVersand wer={scans} sperre={user.appSperre} />
           <ImAppLayout.Provider value>{wechseltSeite ? <SeitenLaden /> : <Outlet />}</ImAppLayout.Provider>
         </main>
         {suche && (
@@ -326,6 +338,8 @@ function AppLayout() {
           />
         )}
         <TastenkuerzelDialog />
+        <PlusKnopf pfad={navPathname} />
+        {user.appSperre && <AppSperre konto={user.id} />}
       </div>
     </KontoKontext>
   );

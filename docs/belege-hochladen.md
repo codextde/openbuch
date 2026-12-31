@@ -11,9 +11,9 @@ description: >-
 | --- | --- |
 | Ziehen und Ablegen | Dateien auf die Fläche „Belege hierher ziehen“ ziehen. |
 | Dateiauswahl | **Dateien auswählen**, auch mehrere auf einmal (bis 50 je Vorgang). |
-| Kamera | Auf dem Handy **Foto aufnehmen**; öffnet direkt die Rückkamera. |
+| Scanner | Am Handy **Beleg scannen**: zuschneiden, mehrere Seiten, auch ohne Netz ([Belege scannen](belege-scannen.md)). |
 | Teilen-Menü | Als App installiert (PWA), steht Haben unter Android im Teilen-Menü des Telefons (bis 20 Dateien). |
-| Übersicht | **Beleg hochladen**, am Handy auch **Beleg fotografieren**. |
+| Übersicht | **Beleg hochladen**, am Handy auch **Beleg scannen**. |
 | Bankumsatz | **Beleg hochladen** an einer offenen Abbuchung, siehe [Beleg zur Abbuchung](bank-abgleich.md#beleg-zur-abbuchung). |
 | E-Mail | Anhänge aus einem eigenen Postfach, siehe [Belege per E-Mail](belege-email.md). |
 | REST-API | Eigene Werkzeuge, Dokumentenarchive und Skripte, siehe [Belege aus der REST-API](#belege-aus-der-rest-api). |
@@ -24,7 +24,9 @@ Nach dem Teilen fragt Haben, ob die Dateien Belege sind oder als [Unterlage](kon
 
 ## Formate und doppelte Dateien
 
-Erlaubt sind PDF, JPEG, PNG, WebP, HEIC und E-Rechnungs-XML bis 20 MB je Datei. Endet ein Dateiname auf nichts davon, hängt Haben die Endung des erkannten Formats an (`Scan.dat` wird `Scan.dat.pdf`). HEIC-Fotos vom iPhone zeigt der Beleg an, wenn dein Browser oder der Server das Format lesen kann; die KI liest sie nicht.
+Erlaubt sind PDF, JPEG, PNG, WebP, HEIC, TIFF und E-Rechnungs-XML bis 20 MB je Datei. Endet ein Dateiname auf nichts davon, hängt Haben die Endung des erkannten Formats an (`Scan.dat` wird `Scan.dat.pdf`). HEIC-Fotos vom iPhone zeigt der Beleg an, wenn dein Browser oder der Server das Format lesen kann; die KI liest sie nicht.
+
+Aus einem **TIFF**, wie es manche Scanner und Faxgeräte schreiben, macht OpenBuch ein PDF mit allen Seiten, bis zu 200. Die TIFF-Datei bleibt gespeichert und steht am Beleg in der Karte **Dateien**. Lässt sich ein seltenes Format nicht umwandeln, sagt es die Meldung; speichere die Datei dann als PDF.
 
 - **Meldung je Datei:** „abgelegt“, „liegt schon in Haben, nicht doppelt abgelegt“ oder der Grund der Ablehnung.
 - **Nie doppelt:** Dieselbe Datei legt Haben nie zweimal ab, auf welchem Weg sie auch kommt; du landest beim vorhandenen Beleg.

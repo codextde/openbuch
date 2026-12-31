@@ -50,7 +50,7 @@ Erkannt werden nur Kontakte mit der Rolle **Lieferant**, keine archivierten. Son
 
 Kann Haben die gespeicherten Lieferantenangaben nicht lesen, kannst du den neuen Kontakt von Hand ausfüllen. Einen bestehenden Kontakt ändert der Beleg nie.
 
-Eine IBAN vom Beleg (aus der E-Rechnung, der KI-Auslesung oder dem GiroCode) steht nur als **Vorschlag** unter dem Feld IBAN, mit Herkunft und ob die Prüfziffer stimmt. Ins Feld kommt sie erst mit **IBAN übernehmen**.
+Beim Anlegen steht eine IBAN vom Beleg (aus der E-Rechnung, der KI-Auslesung oder dem GiroCode) nur als **Vorschlag** unter dem Feld IBAN, mit Herkunft und ob die Prüfziffer stimmt. Ins Feld kommt sie erst mit **IBAN übernehmen**.
 
 ## Vorschau und Ansicht
 
@@ -61,13 +61,21 @@ Eine IBAN vom Beleg (aus der E-Rechnung, der KI-Auslesung oder dem GiroCode) ste
     - Ist die Leiste zu schmal, etwa am Handy, stehen die letzten Knöpfe hinter **Mehr** am Ende.
 - **Original:** **Öffnen** rechts in der Leiste zeigt es im eigenen Tab, herunterladen kannst du es im Menü **⋯**.
 - **Seite oder Datei fehlt:** Lädt eine PDF-Seite nicht, kannst du sie auf dem Blatt mit **Erneut versuchen** neu laden. Zeigt Haben eine Datei gar nicht an, etwa ein PDF mit Passwort, nennt es den Grund und bietet **Datei herunterladen** an.
-- **Text:** In einem PDF lässt er sich markieren und kopieren; ein Scan oder Foto hat keinen Text, Haben erkennt dort keinen (keine OCR).
+- **Text:** In einem PDF lässt er sich markieren und kopieren, in einem Scan oder Foto mit der [Texterkennung](belege-texterkennung.md).
 
 ## Wort aus dem Beleg übernehmen
 
-Ein angeklicktes Wort trägt Haben in ein Feld des Formulars.
+Ein angeklicktes Wort oder den Text in einem Rahmen trägt OpenBuch in ein Feld des Formulars.
 
-- **Feld wählen:** unter der Leiste über den Seiten in **Wort übernehmen in** (**Rechnungssteller**, Nummer, Datum, Gesamt oder die Steuer eines Satzes). Eine Zeile darunter sagt, ob es gepasst hat.
+1. **Feld wählen:** Klick das Feld im Formular an, oder wähl es über den Seiten in **Wort übernehmen in**. Das geht für die Belegdaten samt Fälligkeit, Leistung, USt-IdNr. und Notiz, für die Beträge und für Beschreibung und Betrag jeder Position.
+2. **Wort anklicken,** oder **Rahmen ziehen** einschalten und ein Rechteck um mehrere Wörter ziehen. Im Rahmen darf die Beschriftung mit drin sein: Aus „Gesamtbetrag 1.601,15 €“ wird 1.601,15, aus „14. Dezember 2026“ der Tag.
+3. Eine Zeile darunter sagt, was im Feld steht oder dass es nicht gepasst hat, etwa bei zwei Beträgen im Rahmen.
+
+- **IBAN:** OpenBuch prüft die Prüfziffer und öffnet die **Zahlungsangaben** mit ihr. Gespeichert ist sie erst dort.
+- **Leistung:** Ein Rahmen um „01.12.2026 – 10.12.2026“ füllt von und bis.
+- **Notiz:** Jeder Rahmen kommt als neue Zeile dazu.
+- **Am Handy** zieht der Finger bei eingeschaltetem Rahmen das Rechteck, statt zu rollen; zwei Finger zoomen weiter. Der Browser merkt sich den Schalter.
+- **Scans und Fotos** brauchen die [Texterkennung](belege-texterkennung.md).
 - **Wann:** solange der Beleg bearbeitet werden darf; die Steuerberatung und gebuchte Belege sehen keine Wahl.
 - **Tastatur:** Von der Wahl mit zweimal `Tab` auf ein Wort der gezeigten Seite, mit den Pfeiltasten zu den anderen, auch auf den nächsten Seiten, mit `Enter` übernehmen.
 
