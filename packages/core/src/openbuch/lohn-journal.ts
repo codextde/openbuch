@@ -3,7 +3,7 @@ import { type Bestandteil, JAHRESAUSGLEICH, monatsname, nachDemNetto, pauschaleS
 import { VERRECHNUNG } from "../lohnarten.ts";
 import type { Cents } from "../money.ts";
 import type { SvBeitraege } from "../sozialversicherung/index.ts";
-import { foerderbetragAus } from "./lohn-vorsorge.ts";
+import { foerderbetragAus, vorsorgeBeitrag } from "./lohn-vorsorge.ts";
 
 /*
  * Lohnjournal (docs/lohn-journal.md): alle gültigen Abrechnungen eines Monats oder Jahres nebeneinander, vom Brutto zur
@@ -61,6 +61,7 @@ export const JOURNAL_BETRIEB = {
   umlagen: "Umlagen",
   pauschsteuer: "Pauschale Steuer",
   zuschuss: "Zuschüsse",
+  vorsorge: "Betriebsrente",
   kosten: "Kosten gesamt",
 } as const;
 
@@ -82,6 +83,8 @@ export function journalWerte(a: JournalAbrechnung): JournalWerte {
   const pauschsteuer = a.pauschsteuer + pauschal(a.bestandteile);
   // Zuschuss zur privaten Kranken- und Pflegeversicherung und zum Versorgungswerk, ausgezahlt mit dem Netto
   const { zuschuss } = nachDemNetto(a);
+  // Das Brutto steht nach der Umwandlung da, der Förderbetrag kommt vom Finanzamt zurück
+  const vorsorge = vorsorgeBeitrag(a.bestandteile) - foerderbetragAus(a.bestandteile);
   return {
     brutto: a.brutto,
     steuerBrutto: a.steuerBrutto,
@@ -103,7 +106,8 @@ export function journalWerte(a: JournalAbrechnung): JournalWerte {
     umlagen,
     pauschsteuer,
     zuschuss,
-    kosten: a.brutto + (a.svArbeitgeber - a.pauschsteuer) + pauschsteuer + zuschuss,
+    vorsorge,
+    kosten: a.brutto + (a.svArbeitgeber - a.pauschsteuer) + pauschsteuer + zuschuss + vorsorge,
   };
 }
 
