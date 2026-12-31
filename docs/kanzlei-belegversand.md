@@ -41,6 +41,8 @@ Unter **Warum nicht übergeben** steht jeder Beleg, der nicht hinausging. **Erne
 
 > [!NOTE]
 > Grenzen und Formate legt der Anbieter der Kanzlei fest und ändert sie auch. OpenBuch hält sich an 20 MB je E-Mail, zehn Anhänge und PDF. Verlangt die Kanzlei zusätzlich die XML-Dateien der E-Rechnungen, schaltest du sie ein.
+>
+> Die Belege gehen wie jede andere E-Mail über dein Postfach: auf dem Weg zwischen den Servern verschlüsselt, nicht Ende zu Ende. Willst du das nicht, nimm das Paket oder den Austausch in OpenBuch.
 
 ## Als Paket, einmal im Monat
 
