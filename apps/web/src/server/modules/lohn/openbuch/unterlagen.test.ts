@@ -3,6 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { Rechte } from "../../../../openbuch/rechte/bereiche.ts";
 import type { LeseAnfrage } from "../../../lese-route.ts";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../../test-db.ts";
+import { pdfText } from "../../rechnungen/test-pdf-text.ts";
 import type { EmployeeInput } from "../employees.ts";
 
 /*
@@ -76,7 +77,7 @@ describe.skipIf(!testDatabaseUrl)("Meine Unterlagen (Postgres)", { timeout: 60_0
   beforeEach(async () => {
     await leeren(
       sql,
-    )`truncate lstb_submissions, journal_lines, journal_entries, year_closings, payslip_cancellations, payslips, payroll_runs, employees, "user", invitations,
+    )`truncate lstb_submissions, journal_lines, journal_entries, year_closings, payslip_cancellations, payslips, payroll_runs, sv_portal_filings, employees, "user", invitations,
       password_reset_links, company, openbuch_einstellungen cascade`;
     erika = await signUp("Erika", { "x-haben-setup-code": setupCode });
     await sql`insert into company (id, name, strasse, plz, ort, email, steuernummer, bundesland, finanzamt, kontenrahmen, versteuerung, rechtsform)
@@ -88,6 +89,39 @@ describe.skipIf(!testDatabaseUrl)("Meine Unterlagen (Postgres)", { timeout: 60_0
     for (const { id } of await sql<{ id: string }[]>`select id from payslips`) await lohn.festschreiben(erika.id, { id, gegengeprueft: true }, "2026-01-28");
     await lohn.abrechnen(erika.id, { year: 2026, month: 2, zahltag: "2026-02-28" });
   }, 60_000);
+
+  it("zeigt Meldungen zur Sozialversicherung nach dem Vermerk „abgegeben“, nur die eigenen und mit dem Inhalt von damals (§ 28a Abs. 5 SGB IV)", async () => {
+    const sv = await import("../../sv-meldungen/index.ts");
+    const { ladeDokumente } = await import("../../personalakte/dokumente.ts");
+    const konto = await nehmeAn("Max", await einladen(max));
+    const anmeldung = (employeeId: string) => ({ gegenstand: `anmeldung:${employeeId}:2024-01-01`, datum: "2026-02-02" });
+    const id = await sv.vermerken(erika.id, anmeldung(max), HEUTE, {
+      bytes: new TextEncoder().encode("%PDF-1.4\n% Protokoll\n%%EOF\n"),
+      filename: "protokoll.pdf",
+    });
+    const fremde = await sv.vermerken(erika.id, anmeldung(mia), HEUTE);
+    // Zur Unfallversicherung bekommt die Person nichts
+    await sv.vermerken(erika.id, { gegenstand: `uv:${max}:2026`, datum: HEUTE }, HEUTE);
+    // Eine spätere Änderung der Stammdaten ändert den Inhalt der Meldung nicht
+    await lohn.saveEmployee(erika.id, max, { ...MAX, nachname: "Neuer-Name" });
+    const meldungen = async () => (await lohn.meineUnterlagen(konto.id, HEUTE))!.meldungen;
+    expect(await meldungen()).toEqual([{ id, titel: "Anmeldung Max Beispiel (Beginn 01.01.2024)", datum: "2026-02-02" }]);
+    const text = pdfText((await lohn.meineMeldung(konto.id, id, HEUTE))!.pdf);
+    for (const erwartet of ["10 Beginn der Beschäftigung", "12120480M123", "15027365", "Beispiel", "431143111", "02.02.2026"]) expect(text).toContain(erwartet);
+    expect(text).not.toContain("Neuer-Name");
+    expect(await lohn.meineMeldung(konto.id, fremde, HEUTE)).toBeNull();
+    expect((await ladeDokumente(undefined, max)).filter((d) => d.schluessel.endsWith(id)).map((d) => [d.art, d.adresse])).toEqual([
+      ["meldebescheinigung", `/api/lohn/meldebescheinigung/${id}`],
+      ["svprotokoll", `/api/sv-protokoll/${id}`],
+    ]);
+
+    const neu = await sv.vermerken(erika.id, anmeldung(max), HEUTE);
+    expect((await meldungen()).map((m) => m.id)).toEqual([neu]);
+    expect(pdfText((await lohn.meldebescheinigungPdf(id, HEUTE))!.pdf)).toContain("Ersetzt");
+    await sv.zuruecknehmen(erika.id, { id: neu, grund: "versehentlich" }, HEUTE);
+    expect((await meldungen()).map((m) => m.id)).toEqual([id]);
+    expect(await lohn.meldebescheinigungPdf(neu, HEUTE)).toBeNull();
+  });
 
   it("die Einladung öffnet nur die eigenen fertigen Abrechnungen, sonst nichts", async () => {
     const konto = await nehmeAn("Max", await einladen(max));

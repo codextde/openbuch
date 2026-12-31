@@ -320,11 +320,14 @@ import { Route as ApiKTokenWiderrufenRouteImport } from './routes/api/k/$token.w
 import { Route as ApiKontaktkontoIdFormatRouteImport } from './routes/api/kontaktkonto/$id.$format'
 import { Route as ApiLohnAbrechnungIdRouteImport } from './routes/api/lohn/abrechnung.$id'
 import { Route as ApiLohnArbeitsbescheinigungIdRouteImport } from './routes/api/lohn/arbeitsbescheinigung.$id'
+import { Route as ApiLohnBescheinigungenJahrRouteImport } from './routes/api/lohn/bescheinigungen.$jahr'
+import { Route as ApiLohnMeldebescheinigungIdRouteImport } from './routes/api/lohn/meldebescheinigung.$id'
 import { Route as ApiLohnQuittungIdRouteImport } from './routes/api/lohn/quittung.$id'
 import { Route as ApiLohnVorlageArtRouteImport } from './routes/api/lohn/vorlage.$art'
 import { Route as ApiLohnbuchungIdDateiRouteImport } from './routes/api/lohnbuchung/$id.$datei'
 import { Route as ApiMeineUnterlagenAbrechnungIdRouteImport } from './routes/api/meine-unterlagen/abrechnung.$id'
 import { Route as ApiMeineUnterlagenBescheinigungJahrRouteImport } from './routes/api/meine-unterlagen/bescheinigung.$jahr'
+import { Route as ApiMeineUnterlagenMeldungIdRouteImport } from './routes/api/meine-unterlagen/meldung.$id'
 import { Route as ApiOssQuartalFormatRouteImport } from './routes/api/oss/$quartal.$format'
 import { Route as ApiOssAufzeichnungenJahrRouteImport } from './routes/api/oss/aufzeichnungen.$jahr'
 import { Route as ApiRechnungIdDateiRouteImport } from './routes/api/rechnung/$id.$datei'
@@ -1962,6 +1965,18 @@ const ApiLohnArbeitsbescheinigungIdRoute =
     path: '/api/lohn/arbeitsbescheinigung/$id',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiLohnBescheinigungenJahrRoute =
+  ApiLohnBescheinigungenJahrRouteImport.update({
+    id: '/api/lohn/bescheinigungen/$jahr',
+    path: '/api/lohn/bescheinigungen/$jahr',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiLohnMeldebescheinigungIdRoute =
+  ApiLohnMeldebescheinigungIdRouteImport.update({
+    id: '/api/lohn/meldebescheinigung/$id',
+    path: '/api/lohn/meldebescheinigung/$id',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiLohnQuittungIdRoute = ApiLohnQuittungIdRouteImport.update({
   id: '/api/lohn/quittung/$id',
   path: '/api/lohn/quittung/$id',
@@ -1987,6 +2002,12 @@ const ApiMeineUnterlagenBescheinigungJahrRoute =
   ApiMeineUnterlagenBescheinigungJahrRouteImport.update({
     id: '/api/meine-unterlagen/bescheinigung/$jahr',
     path: '/api/meine-unterlagen/bescheinigung/$jahr',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiMeineUnterlagenMeldungIdRoute =
+  ApiMeineUnterlagenMeldungIdRouteImport.update({
+    id: '/api/meine-unterlagen/meldung/$id',
+    path: '/api/meine-unterlagen/meldung/$id',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiOssQuartalFormatRoute = ApiOssQuartalFormatRouteImport.update({
@@ -2385,11 +2406,14 @@ export interface FileRoutesByFullPath {
   '/api/kontaktkonto/$id/$format': typeof ApiKontaktkontoIdFormatRoute
   '/api/lohn/abrechnung/$id': typeof ApiLohnAbrechnungIdRoute
   '/api/lohn/arbeitsbescheinigung/$id': typeof ApiLohnArbeitsbescheinigungIdRoute
+  '/api/lohn/bescheinigungen/$jahr': typeof ApiLohnBescheinigungenJahrRoute
+  '/api/lohn/meldebescheinigung/$id': typeof ApiLohnMeldebescheinigungIdRoute
   '/api/lohn/quittung/$id': typeof ApiLohnQuittungIdRoute
   '/api/lohn/vorlage/$art': typeof ApiLohnVorlageArtRoute
   '/api/lohnbuchung/$id/$datei': typeof ApiLohnbuchungIdDateiRoute
   '/api/meine-unterlagen/abrechnung/$id': typeof ApiMeineUnterlagenAbrechnungIdRoute
   '/api/meine-unterlagen/bescheinigung/$jahr': typeof ApiMeineUnterlagenBescheinigungJahrRoute
+  '/api/meine-unterlagen/meldung/$id': typeof ApiMeineUnterlagenMeldungIdRoute
   '/api/oss/$quartal/$format': typeof ApiOssQuartalFormatRoute
   '/api/oss/aufzeichnungen/$jahr': typeof ApiOssAufzeichnungenJahrRoute
   '/api/rechnung/$id/$datei': typeof ApiRechnungIdDateiRoute
@@ -2718,11 +2742,14 @@ export interface FileRoutesByTo {
   '/api/kontaktkonto/$id/$format': typeof ApiKontaktkontoIdFormatRoute
   '/api/lohn/abrechnung/$id': typeof ApiLohnAbrechnungIdRoute
   '/api/lohn/arbeitsbescheinigung/$id': typeof ApiLohnArbeitsbescheinigungIdRoute
+  '/api/lohn/bescheinigungen/$jahr': typeof ApiLohnBescheinigungenJahrRoute
+  '/api/lohn/meldebescheinigung/$id': typeof ApiLohnMeldebescheinigungIdRoute
   '/api/lohn/quittung/$id': typeof ApiLohnQuittungIdRoute
   '/api/lohn/vorlage/$art': typeof ApiLohnVorlageArtRoute
   '/api/lohnbuchung/$id/$datei': typeof ApiLohnbuchungIdDateiRoute
   '/api/meine-unterlagen/abrechnung/$id': typeof ApiMeineUnterlagenAbrechnungIdRoute
   '/api/meine-unterlagen/bescheinigung/$jahr': typeof ApiMeineUnterlagenBescheinigungJahrRoute
+  '/api/meine-unterlagen/meldung/$id': typeof ApiMeineUnterlagenMeldungIdRoute
   '/api/oss/$quartal/$format': typeof ApiOssQuartalFormatRoute
   '/api/oss/aufzeichnungen/$jahr': typeof ApiOssAufzeichnungenJahrRoute
   '/api/rechnung/$id/$datei': typeof ApiRechnungIdDateiRoute
@@ -3053,11 +3080,14 @@ export interface FileRoutesById {
   '/api/kontaktkonto/$id/$format': typeof ApiKontaktkontoIdFormatRoute
   '/api/lohn/abrechnung/$id': typeof ApiLohnAbrechnungIdRoute
   '/api/lohn/arbeitsbescheinigung/$id': typeof ApiLohnArbeitsbescheinigungIdRoute
+  '/api/lohn/bescheinigungen/$jahr': typeof ApiLohnBescheinigungenJahrRoute
+  '/api/lohn/meldebescheinigung/$id': typeof ApiLohnMeldebescheinigungIdRoute
   '/api/lohn/quittung/$id': typeof ApiLohnQuittungIdRoute
   '/api/lohn/vorlage/$art': typeof ApiLohnVorlageArtRoute
   '/api/lohnbuchung/$id/$datei': typeof ApiLohnbuchungIdDateiRoute
   '/api/meine-unterlagen/abrechnung/$id': typeof ApiMeineUnterlagenAbrechnungIdRoute
   '/api/meine-unterlagen/bescheinigung/$jahr': typeof ApiMeineUnterlagenBescheinigungJahrRoute
+  '/api/meine-unterlagen/meldung/$id': typeof ApiMeineUnterlagenMeldungIdRoute
   '/api/oss/$quartal/$format': typeof ApiOssQuartalFormatRoute
   '/api/oss/aufzeichnungen/$jahr': typeof ApiOssAufzeichnungenJahrRoute
   '/api/rechnung/$id/$datei': typeof ApiRechnungIdDateiRoute
@@ -3388,11 +3418,14 @@ export interface FileRouteTypes {
     | '/api/kontaktkonto/$id/$format'
     | '/api/lohn/abrechnung/$id'
     | '/api/lohn/arbeitsbescheinigung/$id'
+    | '/api/lohn/bescheinigungen/$jahr'
+    | '/api/lohn/meldebescheinigung/$id'
     | '/api/lohn/quittung/$id'
     | '/api/lohn/vorlage/$art'
     | '/api/lohnbuchung/$id/$datei'
     | '/api/meine-unterlagen/abrechnung/$id'
     | '/api/meine-unterlagen/bescheinigung/$jahr'
+    | '/api/meine-unterlagen/meldung/$id'
     | '/api/oss/$quartal/$format'
     | '/api/oss/aufzeichnungen/$jahr'
     | '/api/rechnung/$id/$datei'
@@ -3721,11 +3754,14 @@ export interface FileRouteTypes {
     | '/api/kontaktkonto/$id/$format'
     | '/api/lohn/abrechnung/$id'
     | '/api/lohn/arbeitsbescheinigung/$id'
+    | '/api/lohn/bescheinigungen/$jahr'
+    | '/api/lohn/meldebescheinigung/$id'
     | '/api/lohn/quittung/$id'
     | '/api/lohn/vorlage/$art'
     | '/api/lohnbuchung/$id/$datei'
     | '/api/meine-unterlagen/abrechnung/$id'
     | '/api/meine-unterlagen/bescheinigung/$jahr'
+    | '/api/meine-unterlagen/meldung/$id'
     | '/api/oss/$quartal/$format'
     | '/api/oss/aufzeichnungen/$jahr'
     | '/api/rechnung/$id/$datei'
@@ -4055,11 +4091,14 @@ export interface FileRouteTypes {
     | '/api/kontaktkonto/$id/$format'
     | '/api/lohn/abrechnung/$id'
     | '/api/lohn/arbeitsbescheinigung/$id'
+    | '/api/lohn/bescheinigungen/$jahr'
+    | '/api/lohn/meldebescheinigung/$id'
     | '/api/lohn/quittung/$id'
     | '/api/lohn/vorlage/$art'
     | '/api/lohnbuchung/$id/$datei'
     | '/api/meine-unterlagen/abrechnung/$id'
     | '/api/meine-unterlagen/bescheinigung/$jahr'
+    | '/api/meine-unterlagen/meldung/$id'
     | '/api/oss/$quartal/$format'
     | '/api/oss/aufzeichnungen/$jahr'
     | '/api/rechnung/$id/$datei'
@@ -4233,11 +4272,14 @@ export interface RootRouteChildren {
   ApiKontaktkontoIdFormatRoute: typeof ApiKontaktkontoIdFormatRoute
   ApiLohnAbrechnungIdRoute: typeof ApiLohnAbrechnungIdRoute
   ApiLohnArbeitsbescheinigungIdRoute: typeof ApiLohnArbeitsbescheinigungIdRoute
+  ApiLohnBescheinigungenJahrRoute: typeof ApiLohnBescheinigungenJahrRoute
+  ApiLohnMeldebescheinigungIdRoute: typeof ApiLohnMeldebescheinigungIdRoute
   ApiLohnQuittungIdRoute: typeof ApiLohnQuittungIdRoute
   ApiLohnVorlageArtRoute: typeof ApiLohnVorlageArtRoute
   ApiLohnbuchungIdDateiRoute: typeof ApiLohnbuchungIdDateiRoute
   ApiMeineUnterlagenAbrechnungIdRoute: typeof ApiMeineUnterlagenAbrechnungIdRoute
   ApiMeineUnterlagenBescheinigungJahrRoute: typeof ApiMeineUnterlagenBescheinigungJahrRoute
+  ApiMeineUnterlagenMeldungIdRoute: typeof ApiMeineUnterlagenMeldungIdRoute
   ApiOssQuartalFormatRoute: typeof ApiOssQuartalFormatRoute
   ApiOssAufzeichnungenJahrRoute: typeof ApiOssAufzeichnungenJahrRoute
   ApiRechnungIdDateiRoute: typeof ApiRechnungIdDateiRoute
@@ -6435,6 +6477,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiLohnArbeitsbescheinigungIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/lohn/bescheinigungen/$jahr': {
+      id: '/api/lohn/bescheinigungen/$jahr'
+      path: '/api/lohn/bescheinigungen/$jahr'
+      fullPath: '/api/lohn/bescheinigungen/$jahr'
+      preLoaderRoute: typeof ApiLohnBescheinigungenJahrRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/lohn/meldebescheinigung/$id': {
+      id: '/api/lohn/meldebescheinigung/$id'
+      path: '/api/lohn/meldebescheinigung/$id'
+      fullPath: '/api/lohn/meldebescheinigung/$id'
+      preLoaderRoute: typeof ApiLohnMeldebescheinigungIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/lohn/quittung/$id': {
       id: '/api/lohn/quittung/$id'
       path: '/api/lohn/quittung/$id'
@@ -6468,6 +6524,13 @@ declare module '@tanstack/react-router' {
       path: '/api/meine-unterlagen/bescheinigung/$jahr'
       fullPath: '/api/meine-unterlagen/bescheinigung/$jahr'
       preLoaderRoute: typeof ApiMeineUnterlagenBescheinigungJahrRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/meine-unterlagen/meldung/$id': {
+      id: '/api/meine-unterlagen/meldung/$id'
+      path: '/api/meine-unterlagen/meldung/$id'
+      fullPath: '/api/meine-unterlagen/meldung/$id'
+      preLoaderRoute: typeof ApiMeineUnterlagenMeldungIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/oss/$quartal/$format': {
@@ -7091,12 +7154,15 @@ const rootRouteChildren: RootRouteChildren = {
   ApiKontaktkontoIdFormatRoute: ApiKontaktkontoIdFormatRoute,
   ApiLohnAbrechnungIdRoute: ApiLohnAbrechnungIdRoute,
   ApiLohnArbeitsbescheinigungIdRoute: ApiLohnArbeitsbescheinigungIdRoute,
+  ApiLohnBescheinigungenJahrRoute: ApiLohnBescheinigungenJahrRoute,
+  ApiLohnMeldebescheinigungIdRoute: ApiLohnMeldebescheinigungIdRoute,
   ApiLohnQuittungIdRoute: ApiLohnQuittungIdRoute,
   ApiLohnVorlageArtRoute: ApiLohnVorlageArtRoute,
   ApiLohnbuchungIdDateiRoute: ApiLohnbuchungIdDateiRoute,
   ApiMeineUnterlagenAbrechnungIdRoute: ApiMeineUnterlagenAbrechnungIdRoute,
   ApiMeineUnterlagenBescheinigungJahrRoute:
     ApiMeineUnterlagenBescheinigungJahrRoute,
+  ApiMeineUnterlagenMeldungIdRoute: ApiMeineUnterlagenMeldungIdRoute,
   ApiOssQuartalFormatRoute: ApiOssQuartalFormatRoute,
   ApiOssAufzeichnungenJahrRoute: ApiOssAufzeichnungenJahrRoute,
   ApiRechnungIdDateiRoute: ApiRechnungIdDateiRoute,

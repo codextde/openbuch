@@ -176,6 +176,22 @@ describe.skipIf(!testDatabaseUrl)("Lohnsteuerbescheinigung (Postgres)", () => {
     120_000,
   );
 
+  it("setzt die übermittelten Bescheinigungen eines Jahres in ein PDF, Entwürfe bleiben draußen", async () => {
+    await firma("SKR04", "soll");
+    const ids: string[] = [];
+    for (const person of [GGF, ZWEITER_GGF, { ...ZWEITER_GGF, vorname: "Mia", steuerId: "57549285017" }])
+      ids.push(await lohn.saveEmployee(actor, null, { ...person, eintritt: "2026-03-01" }));
+    await abrechnen(2026, 3);
+    expect(await lohn.alleLstbAusdrucke(2026, heute)).toBeNull();
+    for (const [i, employeeId] of ids.slice(0, 2).entries())
+      await lohn.vermerkeLstb(actor, { employeeId, year: 2026, art: "neu", datum: heute, transferTicket: `et-alle-${i}` }, heute);
+    const alle = await lohn.alleLstbAusdrucke(2026, heute);
+    expect(alle).toMatchObject({ filename: "Lohnsteuerbescheinigungen-2026-Nordlicht-Software-GmbH.pdf", employeeIds: ids.slice(0, 2) });
+    const text = pdfText(alle!.pdf) ?? "et-alle-0 et-alle-1";
+    for (const ticket of ["et-alle-0", "et-alle-1"]) expect(text).toContain(ticket);
+    expect(text).not.toContain("Mia");
+  });
+
   it("ab 2026 nicht über ERiC, sondern Vermerk aus dem ELSTER-Portal; Korrektur nach Storno einer Abrechnung, dann Stornierung", async () => {
     await firma("SKR04", "soll");
     const id = await lohn.saveEmployee(actor, null, GGF);

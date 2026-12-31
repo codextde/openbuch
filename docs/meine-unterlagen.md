@@ -7,7 +7,7 @@ description: >-
 
 # Meine Unterlagen
 
-Statt jede Abrechnung zu mailen oder zu drucken, gibst du dem Mitarbeiter einen eigenen Zugang. Er sieht dort nur seine Abrechnungen und Lohnsteuerbescheinigungen und sonst nichts von der Firma.
+Statt jede Abrechnung zu mailen oder zu drucken, gibst du dem Mitarbeiter einen eigenen Zugang. Er sieht dort nur seine Abrechnungen, Lohnsteuerbescheinigungen und Meldungen zur Sozialversicherung, sonst nichts von der Firma.
 
 ## Zugang geben
 
@@ -24,6 +24,7 @@ Einladen und Verbinden gehen nur in den ersten Minuten nach der Anmeldung. Mit [
 
 - **Abrechnungen:** sobald du sie [festgeschrieben](lohn-abrechnung.md#prüfen-und-festschreiben) hast, als PDF je Monat. Entwürfe erscheinen nie. Eine stornierte Abrechnung bleibt mit einem Hinweis stehen.
 - **Lohnsteuerbescheinigungen:** sobald sie [übermittelt](lohn-bescheinigung.md#übermitteln) sind.
+- **Meldungen zur Sozialversicherung:** sobald du sie als [abgegeben vermerkt](lohn-sv.md#bescheinigung-für-die-person) hast.
 
 Hat der Zugang weitere [Rechte](rechte.md), etwa „Belege einreichen“, sieht er auch diese Seiten.
 

@@ -7,7 +7,7 @@ import { tabTitel } from "../../lib/tab-titel.ts";
 import { getMeineUnterlagen } from "../../server/functions/meine-unterlagen.ts";
 import reportStyles from "../../styles/auswertungen.css?url";
 
-/** Eigene Entgeltabrechnungen und Lohnsteuerbescheinigungen; welcher Mitarbeiter das ist, legt die Karte am Mitarbeiter fest */
+/** Eigene Entgeltabrechnungen, Lohnsteuerbescheinigungen und Meldungen zur Sozialversicherung; welcher Mitarbeiter das ist, legt die Karte am Mitarbeiter fest */
 export const Route = createFileRoute("/_app/meine-unterlagen")({
   loader: () => getMeineUnterlagen(),
   head: () => ({ meta: [{ title: tabTitel("Meine Unterlagen") }], links: [{ rel: "stylesheet", href: reportStyles }] }),
@@ -31,7 +31,7 @@ function MeineUnterlagenPage() {
 
 type Stand = NonNullable<Awaited<ReturnType<typeof getMeineUnterlagen>>>;
 
-function Unterlagen({ abrechnungen, bescheinigungen, bis }: Stand) {
+function Unterlagen({ abrechnungen, bescheinigungen, meldungen, bis }: Stand) {
   const jahre = [...new Set(abrechnungen.map(({ year }) => year))];
   return (
     <div className="stack">
@@ -44,6 +44,23 @@ function Unterlagen({ abrechnungen, bescheinigungen, bis }: Stand) {
               <li key={jahr}>
                 <span>{jahr}</span>
                 <a href={`/api/meine-unterlagen/bescheinigung/${jahr}`} aria-label={`Lohnsteuerbescheinigung ${jahr} herunterladen`}>
+                  Herunterladen
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {meldungen.length > 0 && (
+        <section className="card stack" aria-labelledby="meldungen-heading">
+          <h2 id="meldungen-heading">Meldungen zur Sozialversicherung</h2>
+          <ul className="mail-dateien">
+            {meldungen.map(({ id, titel, datum }) => (
+              <li key={id}>
+                <span>
+                  {titel} <span className="small muted">· gemeldet am {formatDate(datum)}</span>
+                </span>
+                <a href={`/api/meine-unterlagen/meldung/${id}`} aria-label={`${titel} herunterladen`}>
                   Herunterladen
                 </a>
               </li>
@@ -91,7 +108,9 @@ function Unterlagen({ abrechnungen, bescheinigungen, bis }: Stand) {
           </ScrollTable>
         </section>
       ))}
-      {jahre.length === 0 && bescheinigungen.length === 0 && <p className="muted">Noch keine Abrechnung. Sobald eine fertig ist, steht sie hier.</p>}
+      {jahre.length === 0 && bescheinigungen.length === 0 && meldungen.length === 0 && (
+        <p className="muted">Noch keine Abrechnung. Sobald eine fertig ist, steht sie hier.</p>
+      )}
     </div>
   );
 }

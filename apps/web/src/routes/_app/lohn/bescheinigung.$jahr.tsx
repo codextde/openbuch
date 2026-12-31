@@ -113,6 +113,11 @@ function LstbPage() {
             </span>
           </div>
         )}
+        {data.mitarbeiter.filter((m) => m.ausdruck === "uebermittelt").length > 1 && (
+          <p style={{ margin: 0 }}>
+            <a href={`/api/lohn/bescheinigungen/${data.year}`}>Alle Ausdrucke {data.year} in einer Datei (PDF)</a>
+          </p>
+        )}
         {data.mitarbeiter.length === 0 ? (
           <section className="card">
             <p style={{ margin: 0 }}>Für {data.year} gibt es keine Abrechnung.</p>

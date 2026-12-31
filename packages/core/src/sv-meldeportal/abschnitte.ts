@@ -72,6 +72,20 @@ export const FORMULAR: Record<Grund, string> = {
   "92": "SV-Meldungen › Jahresmeldung › 92 UV-Jahresmeldung",
 };
 
+/** Meldungen, deren Inhalt die Person in Textform bekommt; die zur Unfallversicherung nicht (§ 28a Abs. 5 SGB IV) */
+export const BESCHEINIGTE_MELDUNGEN: readonly MeldungArt[] = [
+  "anmeldung",
+  "sofortmeldung",
+  "abmeldung",
+  "jahresmeldung",
+  "unterbrechung",
+  "sondermeldung",
+  "elternzeit",
+];
+
+/** „50 Jahresmeldung“; ein unbekannter Grund bleibt, wie er ist */
+export const meldegrundText = (grund: string): string => FORMULAR[grund as Grund]?.split(" › ").at(-1) ?? grund;
+
 export interface DeuevMeldung {
   /** Schlüssel des Vermerks „im Portal abgegeben“ */
   gegenstand: string;

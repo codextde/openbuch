@@ -7,7 +7,7 @@ description: >-
 
 # Personalakte
 
-Unter **Lohn › Personalakte** liegen die Unterlagen aller Beschäftigten: was du hochlädst und was OpenBuch erzeugt, also Entgeltabrechnungen, Lohnkonto, Lohnsteuerbescheinigung und die Protokolle aus dem SV-Meldeportal. Entgeltunterlagen musst du elektronisch führen (§ 8 Abs. 2 BVV).
+Unter **Lohn › Personalakte** liegen die Unterlagen aller Beschäftigten: was du hochlädst und was OpenBuch erzeugt, also Entgeltabrechnungen, Lohnkonto, Lohnsteuerbescheinigung, die [Bescheinigungen über Meldungen zur Sozialversicherung](lohn-sv.md#bescheinigung-für-die-person) und die Protokolle aus dem SV-Meldeportal. Entgeltunterlagen musst du elektronisch führen (§ 8 Abs. 2 BVV).
 
 Sehen können die Akte nur du und wem du das [Recht für den Bereich Lohn](rechte.md) gibst.
 

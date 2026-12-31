@@ -1,5 +1,5 @@
 import { tabTitel } from "../../lib/tab-titel.ts";
-import { currentYear, currentMonth, datumText, formatDecimal, formatEuro, kalenderjahr } from "@haben/core";
+import { BESCHEINIGTE_MELDUNGEN, currentYear, currentMonth, datumText, formatDecimal, formatEuro, kalenderjahr } from "@haben/core";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useId } from "react";
 import { z } from "zod/mini";
@@ -134,6 +134,16 @@ function NachweisKarte({ b, heute }: { b: Nachweis; heute: string }) {
   );
 }
 
+/** Bis wann die Person den Inhalt der Meldung bekommt (§ 28a Abs. 5 SGB IV) */
+const bescheinigungBis = (m: Meldung): string | undefined =>
+  !BESCHEINIGTE_MELDUNGEN.includes(m.art)
+    ? undefined
+    : m.art === "jahresmeldung"
+      ? `bis 30.04.${kalenderjahr(m.anlass) + 1} geben`
+      : m.art === "abmeldung"
+        ? "gleich geben"
+        : "mit der nächsten Abrechnung geben";
+
 function MeldungKarte({ m, heute }: { m: Meldung; heute: string }) {
   const headingId = useId();
   const worte = WORTE[m.art];
@@ -152,7 +162,7 @@ function MeldungKarte({ m, heute }: { m: Meldung; heute: string }) {
       </p>
       <Hinweise hinweise={m.hinweise} />
       <Formular abschnitte={m.abschnitte} />
-      <Vermerk gegenstand={m.gegenstand} titel={m.titel} stand={m.stand} heute={heute} worte={worte} />
+      <Vermerk gegenstand={m.gegenstand} titel={m.titel} stand={m.stand} heute={heute} worte={worte} bescheinigung={bescheinigungBis(m)} />
     </section>
   );
 }

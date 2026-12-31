@@ -108,6 +108,18 @@ Mit dem Vermerk ist die Frist unter [Fristen](fristen.md) erledigt.
 - Vermerke lassen sich nicht ändern oder löschen, nur mit **Vermerk zurücknehmen** und einem Grund; der alte bleibt sichtbar und steht im Änderungsprotokoll.
 - Fristen nennt Haben ab dem ersten Lohnlauf in Haben; was davor liegt, hat die bisherige Lohnabrechnung gemeldet.
 
+## Bescheinigung für die Person
+
+Was du gemeldet hast, bekommt auch die Person schriftlich (§ 28a Abs. 5 SGB IV, früher § 25 DEÜV). Nach dem Vermerk steht an der Meldung **Bescheinigung für die Person**: ein PDF mit genau den Werten, die der Vermerk festhält.
+
+| Meldung | Wann |
+| --- | --- |
+| Jahresmeldung | bis 30. April |
+| Abmeldung am Ende der Beschäftigung | gleich nach der Meldung |
+| alle anderen, etwa Anmeldung, Unterbrechung, Elternzeit | mit der nächsten Abrechnung |
+
+Für die UV-Jahresmeldung und den Lohnnachweis gibt es keine. Mit einem Zugang zu [Meine Unterlagen](meine-unterlagen.md) findet die Person das PDF dort, sonst druckst du es aus. Es liegt auch in der [Personalakte](lohn-personalakte.md). Vermerkst du eine Meldung **erneut**, gilt die neue Bescheinigung; die alte bleibt in der Akte und nennt sich ersetzt.
+
 ## Warum Haben nicht selbst meldet und was das Portal kostet
 
 Haben meldet nicht selbst: Die Systemprüfung durch die ITSG mit Pilotphase, laufender Kontrolle und befristetem Zertifikat ist für ein Open-Source-Projekt nicht realistisch ([Nicht machbar](roadmap.md#nicht-machbar-ohne-zertifizierung-oder-lizenz)).

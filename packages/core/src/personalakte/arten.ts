@@ -70,6 +70,7 @@ export const AKTE_ARTEN = {
   lstb: art("Lohnsteuerbescheinigung", "LStB", "person", "entgelt", "jahr"),
   meldebescheinigung: art("Meldung zur Sozialversicherung", "SV-Meldung", "person", "entgelt"),
   lohnkonto: art("Lohnkonto", "Lohnkonto", "betrieb", "entgelt", "jahr"),
+  svprotokoll: art("Protokoll aus dem SV-Meldeportal", "SV-Protokoll", "betrieb", "entgelt"),
   krankmeldung: art("Krankmeldung, Abfrage bei der Krankenkasse", "eAU", "ersatz", "jahre4"),
   entgeltbescheinigung: art("Verdienstbescheinigung für Krankengeld und andere Leistungen", "Entgeltbesch", "ersatz", "entgelt"),
   erstattung: art("Erstattung U1 und U2", "Erstattung", "ersatz", "entgelt", "monat"),
@@ -82,7 +83,7 @@ export const AKTE_ARTEN = {
 export type AkteArt = keyof typeof AKTE_ARTEN;
 export const AKTE_ART_KEYS = Object.keys(AKTE_ARTEN) as AkteArt[];
 /** Entstehen in OpenBuch; hochladen lassen sie sich trotzdem, etwa aus der Zeit vor dem Umstieg */
-export const AKTE_ERZEUGT: readonly AkteArt[] = ["entgeltabrechnung", "lohnkonto", "lstb", "meldebescheinigung"];
+export const AKTE_ERZEUGT: readonly AkteArt[] = ["entgeltabrechnung", "lohnkonto", "lstb", "meldebescheinigung", "svprotokoll"];
 
 const UMLAUTE: Record<string, string> = { ä: "ae", ö: "oe", ü: "ue", Ä: "Ae", Ö: "Oe", Ü: "Ue", ß: "ss" };
 

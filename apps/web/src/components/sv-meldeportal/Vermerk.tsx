@@ -53,6 +53,7 @@ export function Vermerk({
   heute,
   geaendertText,
   worte = ABGABE,
+  bescheinigung,
 }: {
   gegenstand: string;
   titel: string;
@@ -61,6 +62,8 @@ export function Vermerk({
   /** Was ein geänderter Stand bedeutet, wo er keine Berichtigung verlangt */
   geaendertText?: string;
   worte?: VermerkWorte;
+  /** Bis wann die Person den Inhalt bekommt; ohne Angabe gibt es keine Bescheinigung */
+  bescheinigung?: string | undefined;
 }) {
   const router = useRouter();
   const vermerken = useServerFn(vermerkenFn);
@@ -94,7 +97,7 @@ export function Vermerk({
   return (
     <div className="stack" style={{ gap: 8 }}>
       {stand.vermerke.map((v) => (
-        <VermerkZeile key={v.id} v={v} titel={titel} erledigt={worte.erledigt} melden={setNotice} />
+        <VermerkZeile key={v.id} v={v} titel={titel} erledigt={worte.erledigt} bescheinigung={bescheinigung} melden={setNotice} />
       ))}
       {stand.zurueckgenommen.map((z) => (
         <p key={z.id} className="small muted" style={{ margin: 0 }}>
@@ -134,11 +137,13 @@ function VermerkZeile({
   v,
   titel,
   erledigt,
+  bescheinigung,
   melden,
 }: {
   v: VermerkStandDaten["vermerke"][number];
   titel: string;
   erledigt: string;
+  bescheinigung: string | undefined;
   /** Mit dem Vermerk verschwindet die Zeile, die Meldung steht unter dem Formular */
   melden: (meldung: Notice) => void;
 }) {
@@ -174,6 +179,12 @@ function VermerkZeile({
           </>
         )}
       </p>
+      {bescheinigung && (
+        <p style={{ margin: 0 }}>
+          <NewTabLink href={`/api/lohn/meldebescheinigung/${v.id}`}>Bescheinigung für die Person</NewTabLink>
+          <span className="small muted"> · {bescheinigung}</span>
+        </p>
+      )}
       {/* Knopf und Dialog statt eines Formulars zum Aufklappen (#355), rot wie die Rücknahme in AbschlussVermerk */}
       <div className="actions">
         <button type="button" className="btn btn-danger" onClick={() => setFragen(true)}>

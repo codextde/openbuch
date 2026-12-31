@@ -13,7 +13,7 @@ import { and, asc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { db, type Db, schema, type Tx } from "../../db/index.ts";
 import { personalakte } from "../../db/openbuch/personalakte.ts";
 import { firmenPfad } from "../../firmen/kontext.ts";
-import { type Lohnbetrieb, loadLohnbetrieb } from "../lohn/index.ts";
+import { type Lohnbetrieb, loadLohnbetrieb, meldebescheinigungen } from "../lohn/index.ts";
 
 /*
  * Die Dokumente der Personalakte: hochgeladene aus `openbuch_personalakte` und die, die OpenBuch selbst erzeugt. Erzeugte
@@ -99,7 +99,8 @@ async function erzeugte(q: Db | Tx, ids: readonly string[]): Promise<Map<string,
     .from(l)
     .where(and(inArray(l.employeeId, [...ids]), eq(l.ok, true), inArray(l.kind, ["send", "portal"])));
   const f = schema.svPortalFilings;
-  const meldungen = await q
+  const bescheinigteMeldungen = await meldebescheinigungen(ids, q);
+  const protokolle = await q
     .select({ id: f.id, employeeId: f.employeeId, titel: f.titel, datum: f.datum, mimeType: f.protokollMimeType, size: f.protokollGroesse })
     .from(f)
     .where(and(inArray(f.employeeId, [...ids]), isNotNull(f.protokollSha256)));
@@ -125,12 +126,24 @@ async function erzeugte(q: Db | Tx, ids: readonly string[]): Promise<Map<string,
           ...bescheinigungen
             .filter((b) => b.employeeId === id)
             .map((b): Kopf => ({ schluessel: `lstb:${id}:${b.year}`, art: "lstb", zeit: String(b.year), adresse: `/api/lohn/bescheinigung/${id}/${b.year}` })),
-          ...meldungen
+          ...bescheinigteMeldungen
             .filter((m) => m.employeeId === id)
             .map(
               (m): Kopf => ({
                 schluessel: `meldebescheinigung:${m.id}`,
                 art: "meldebescheinigung",
+                bezeichnung: m.titel,
+                zeit: m.datum,
+                adresse: `/api/lohn/meldebescheinigung/${m.id}`,
+                stand: m.ersetzt ? "ersetzt" : "",
+              }),
+            ),
+          ...protokolle
+            .filter((m) => m.employeeId === id)
+            .map(
+              (m): Kopf => ({
+                schluessel: `svprotokoll:${m.id}`,
+                art: "svprotokoll",
                 bezeichnung: m.titel,
                 zeit: m.datum,
                 adresse: `/api/sv-protokoll/${m.id}`,

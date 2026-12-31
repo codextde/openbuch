@@ -19,7 +19,16 @@ export {
   type GeschaetzteAbrechnung,
   type Zeilenbetraege,
 } from "./beitragsnachweis.ts";
-export { meldungGegenstand, vollerEuro, type DeuevMeldung, type MeldungArt, type MeldungenEingabe, type SvVortrag } from "./abschnitte.ts";
+export {
+  BESCHEINIGTE_MELDUNGEN,
+  meldegrundText,
+  meldungGegenstand,
+  vollerEuro,
+  type DeuevMeldung,
+  type MeldungArt,
+  type MeldungenEingabe,
+  type SvVortrag,
+} from "./abschnitte.ts";
 export { BETRIEBSDATEN_GEGENSTAND, betriebsdatenAbschnitte, type Betriebsdaten } from "./betriebsdaten.ts";
 export { maerzklauselTeile } from "./maerzklausel.ts";
 export { abmeldung, anmeldung, jahresmeldung, meldungen, sofortmeldung } from "./meldungen.ts";
