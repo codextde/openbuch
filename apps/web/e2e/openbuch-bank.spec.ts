@@ -1,21 +1,44 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { mitKontierung } from "../src/server/modules/belege/test-kontierung.ts";
 import { dkbCsv } from "./bank-bestaetigen-schritte.ts";
-import { umsatzWaehlen } from "./bank-panel.ts";
+import { direktBuchen, umsatzWaehlen } from "./bank-panel.ts";
 import { currentDay, vorschauAnheften } from "./daten.ts";
 import { databaseUrlFuer, portFuer } from "./durchlaeufe.ts";
 import { axeVerstoesse, dkb, einrichten } from "./einrichtung.ts";
+import { waehleKategorie } from "./kategorie.ts";
 import { HANDY, LAPTOP } from "./kopfzeile.ts";
 import { gehe } from "./warten.ts";
 
 /**
  * Bank am Handy: einen Beleg überweisen, bevor er gebucht ist, und einen Vorschlag wischen. Nach rechts ordnet zu, nach links
- * lehnt ab, „Rückgängig“ nimmt es zurück. Der Finger ist echt (CDP), weil es auf touch-action und die Zeiger des Browsers ankommt.
+ * lehnt ab, „Rückgängig“ nimmt es zurück. Dazu eine Zahlung, deren Beleg später gebucht wird: Sie zählt nur einmal. Der Finger ist echt (CDP), weil es auf touch-action und die Zeiger des Browsers ankommt.
  */
 
 const DURCHLAUF = "openbuch-bank";
 const ACTOR = "system:openbuch-bank-e2e";
 const heute = currentDay();
+
+/** Beleg 1 über 119 €, 2 über 238 € und so weiter */
+async function beleg(nr: number, buchen: boolean): Promise<string> {
+  const belege = await import("../src/server/modules/belege/index.ts");
+  const { id } = await belege.uploadDocument(ACTOR, { bytes: new Uint8Array([0xff, 0xd8, 0xff, 0xe0, nr]), filename: `beleg-${nr}.jpg` });
+  await belege.updateDocument(
+    ACTOR,
+    id,
+    mitKontierung({
+      ...{ supplierName: `Kontor ${nr} GmbH`, supplierUstId: "", supplierContactId: null, invoiceNumber: `KN-100${nr}`, documentDate: heute, dueDate: null },
+      ...{ category: "buero", payment: "bank", note: "", currency: "EUR", exchangeRate: null },
+      amounts: [{ taxRate: 1900, net: nr * 100_00, tax: nr * 19_00 }],
+    }),
+  );
+  if (buchen) await belege.bookDocument(ACTOR, id);
+  return id;
+}
+
+async function abbuchungen(zeilen: readonly (readonly [nr: number, zweck: string, betrag: string])[]) {
+  const bank = await import("../src/server/modules/bank/index.ts");
+  await bank.importStatement(ACTOR, dkbCsv(zeilen.map(([nr, zweck, betrag]) => [dkb(heute), `Kontor ${nr} GmbH`, zweck, betrag])), null);
+}
 
 /** Drei Belege über 119, 238 und 357 €; die ersten beiden sind gebucht und haben eine Abbuchung, die passt */
 async function anlegen(): Promise<string> {
@@ -28,28 +51,52 @@ async function anlegen(): Promise<string> {
     HABEN_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64"),
     DOCUMENTS_DIR: `${process.env.E2E_DOCUMENTS_DIR ?? "test-results/e2e-belege"}-${DURCHLAUF}`,
   });
-  const belege = await import("../src/server/modules/belege/index.ts");
-  const bank = await import("../src/server/modules/bank/index.ts");
-  const beleg = async (nr: number, buchen: boolean) => {
-    const { id } = await belege.uploadDocument(ACTOR, { bytes: new Uint8Array([0xff, 0xd8, 0xff, 0xe0, nr]), filename: `beleg-${nr}.jpg` });
-    await belege.updateDocument(
-      ACTOR,
-      id,
-      mitKontierung({
-        ...{ supplierName: `Kontor ${nr} GmbH`, supplierUstId: "", supplierContactId: null, invoiceNumber: `KN-100${nr}`, documentDate: heute, dueDate: null },
-        ...{ category: "buero", payment: "bank", note: "", currency: "EUR", exchangeRate: null },
-        amounts: [{ taxRate: 1900, net: nr * 100_00, tax: nr * 19_00 }],
-      }),
-    );
-    if (buchen) await belege.bookDocument(ACTOR, id);
-    return id;
-  };
   await beleg(1, true);
   await beleg(2, true);
   const ungebucht = await beleg(3, false);
-  const zeile = (nr: number, betrag: string) => [dkb(heute), `Kontor ${nr} GmbH`, `Rechnung KN-100${nr}`, betrag] as const;
-  await bank.importStatement(ACTOR, dkbCsv([[...zeile(1, "-119,00")], [...zeile(2, "-238,00")]]), null);
+  await abbuchungen([
+    [1, "Rechnung KN-1001", "-119,00"],
+    [2, "Rechnung KN-1002", "-238,00"],
+  ]);
   return ungebucht;
+}
+
+/** Der Beleg 4 ist noch nicht gebucht, die Abbuchung 5 ist schon als Kategorie gebucht, bevor es ihren Beleg gibt */
+async function zahlungVorDemBeleg(page: Page) {
+  const zeile = (nr: number) => page.locator(".tx-wrap").filter({ hasText: `Kontor ${nr} GmbH` });
+  const panel = page.getByRole("complementary", { name: "Zuordnung" });
+  const alsKategorie = async (nr: number) => {
+    await umsatzWaehlen(zeile(nr).locator(".tx-row"));
+    await direktBuchen(panel);
+    await panel.getByLabel("Buchen als").selectOption("kategorie");
+    await waehleKategorie(panel.getByRole("combobox", { name: "Kategorie" }), "buero");
+    await panel.getByRole("button", { name: "Buchen", exact: true }).click();
+  };
+  await beleg(4, false);
+  await abbuchungen([
+    [4, "Danke", "-476,00"],
+    [5, "Danke", "-595,00"],
+  ]);
+
+  await gehe(page, "/bank?filter=alle");
+  await alsKategorie(5);
+  await expect(zeile(5)).toContainText("Zugeordnet");
+  await expect(zeile(4)).toContainText("Zu diesem Beleg?");
+  await alsKategorie(4);
+  const frage = page.getByRole("dialog", { name: "Gehört das zu Beleg KN-1004 von Kontor 4 GmbH?" });
+  await expect(frage).toBeVisible();
+  expect(await axeVerstoesse(page), "Frage vor dem Buchen").toEqual([]);
+  await frage.getByRole("button", { name: "Ja, gehört dazu" }).click();
+  await expect(zeile(4)).toContainText("Wartet auf Beleg");
+
+  await gehe(page, `/belege/${await beleg(5, false)}`);
+  const hinweis = page.getByRole("region", { name: "Zahlung schon gebucht" });
+  await expect(hinweis).toContainText("schon bezahlt und als");
+  expect(await axeVerstoesse(page), "Zahlung schon gebucht").toEqual([]);
+  await hinweis.getByRole("button", { name: "Zahlung zu diesem Beleg umhängen" }).click();
+  await expect(hinweis).toHaveCount(0);
+  await gehe(page, "/bank?filter=alle");
+  await expect(zeile(5)).toContainText("Wartet auf Beleg");
 }
 
 /** Mit einem Finger waagrecht über das Element ziehen */
@@ -112,5 +159,8 @@ test("überweist einen Beleg vor dem Buchen und nimmt Vorschläge mit einem Wisc
   await gehe(page, "/bank?filter=alle");
   await expect(page.locator(".tx-wrap").filter({ hasText: "Kontor 1 GmbH" })).toContainText("Zugeordnet");
   await expect(page.locator(".tx-wrap").filter({ hasText: "Kontor 2 GmbH" })).toContainText("Beleg fehlt");
+
+  await page.setViewportSize(LAPTOP);
+  await zahlungVorDemBeleg(page);
   await context.close();
 });

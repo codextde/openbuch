@@ -83,7 +83,7 @@ function Fragt({ z, zahlung }: { z: Zuordnung; zahlung: Zahlung }) {
         <p className="small muted" style={{ margin: 0 }}>
           {gebucht
             ? "Empfänger und Betrag passen. Bei „Ja“ ordnet OpenBuch die Zahlung gleich zu."
-            : "Empfänger und Betrag passen, gebucht ist noch nicht alles. Bei „Ja“ bleibt die Zahlung dafür liegen, bis du gebucht hast."}{" "}
+            : `Empfänger und Betrag passen, ${belege.length === 1 ? "der Beleg ist noch nicht gebucht" : "gebucht sind noch nicht alle"}. Bei „Ja“ bleibt die Zahlung dafür liegen, bis du gebucht hast.`}{" "}
           Bei „Nein“ buchst du sie wie jede andere, und OpenBuch fragt nicht noch einmal.
         </p>
       </div>
