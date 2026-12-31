@@ -1,4 +1,4 @@
-import { type Mehrfach, mehrfachImMonat, sozialversicherungJahr, type WeitereBeschaeftigung } from "@haben/core";
+import { gruppeNebenAnderen, type Mehrfach, mehrfachImMonat, sozialversicherungJahr, type WeitereBeschaeftigung } from "@haben/core";
 import type { PersonAngaben } from "../../db/openbuch/lohn.ts";
 import type { Employee } from "./lohndaten.ts";
 
@@ -10,9 +10,11 @@ type Eigene = Pick<Employee, "art" | "gruppe" | "monatsgehalt" | "sonderzahlunge
 export function mehrfachVon(e: Eigene, weitere: readonly WeitereBeschaeftigung[] | undefined, jahr: number, monat: number): Mehrfach | null {
   const grenze = sozialversicherungJahr(jahr)?.werte.geringfuegigkeitsgrenze;
   if (!weitere?.length || grenze === undefined || e.art === "ggf" || e.gruppe === "kurzfristig") return null;
+  const { ausbildung, kvFrei } = gruppeNebenAnderen(e.gruppe);
   const eigene = {
+    ausbildung,
     ...{ entgelt: e.monatsgehalt + Math.round(e.sonderzahlungen / 12), eintritt: e.eintritt, austritt: e.austritt },
-    kvFrei: e.krankenversicherung === "privat" || e.kvFreiwillig,
+    kvFrei: kvFrei || e.krankenversicherung === "privat" || e.kvFreiwillig,
   };
   return mehrfachImMonat(eigene, weitere, jahr, monat, grenze);
 }

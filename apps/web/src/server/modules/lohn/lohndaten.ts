@@ -10,6 +10,8 @@ import {
   type Mehrfach,
   pflegemerkmale,
   type Pflegemerkmale,
+  type Versicherung,
+  versicherungImMonat,
   WEITERE_ARTEN,
   type WeitereBeschaeftigung,
 } from "@haben/core";
@@ -18,10 +20,13 @@ import { z } from "zod";
 import { schema, type Db, type Tx } from "../../db/index.ts";
 import type { PayslipMitarbeiter } from "../../db/schema.ts";
 import { LOHN_SPALTEN, type LohnWerte, type LohnZusatz, mitarbeiterAngaben, mitarbeiterVersionen, type PersonAngaben } from "../../db/openbuch/lohn.ts";
+import { fahrraederSchema, pruefeMethode } from "./fahrzeug-schema.ts";
 import { ladeFehlzeiten, schutzfristenMitZuschuss } from "./fehlzeiten.ts";
 import { ladeKassen } from "./krankenkassen.ts";
 import { ladeAusland } from "./ausland-daten.ts";
 import { mehrfachVon, rvBefreitImMonat } from "./mehrfach.ts";
+import { renteFelder } from "./rente-schema.ts";
+import { vorsorgeSchema, vwlSchema } from "./vertrag-schema.ts";
 
 /*
  * Lohndaten mit Beginn: Gehalt, Steuer- und Versicherungsmerkmale gelten ab einem Monat (`openbuch_mitarbeiter_versionen`),
@@ -37,6 +42,8 @@ export type Employee = EmployeeRow &
     kinderUngeklaert?: boolean;
     /** Weitere Beschäftigungen im Monat und was sie bedeuten; fehlt ohne solche */
     mehrfach?: Mehrfach;
+    /** Versicherung im Monat, wenn sie vom Üblichen abweicht */
+    versicherung?: Versicherung;
     /** Wohnsitz im Ausland, Freistellung oder Grenzgänger aus der Schweiz im Monat */
     ausland?: LohnAusland;
     /** Zeiten ohne Lohn aus den Anlässen im SV-Meldeportal */
@@ -82,6 +89,10 @@ export const lohnZusatzFelder = {
     .default({ berufsmaessig: "", landwirtschaft: false, sofort: false }),
   pauschal: z.union([z.literal(0), z.literal(20), z.literal(25)]).default(0),
   pauschsteuerSelbst: z.boolean().default(false),
+  ...renteFelder,
+  fahrraeder: fahrraederSchema.default([]),
+  vorsorge: vorsorgeSchema.default([]),
+  vwl: vwlSchema.default([]),
 };
 const zusatzSchema = z.object(lohnZusatzFelder) satisfies z.ZodType<LohnZusatz, unknown>;
 const OHNE_ZUSATZ: LohnZusatz = zusatzSchema.parse({});
@@ -203,11 +214,13 @@ export async function ladeLohndaten(q: Db | Tx, ids: readonly string[]): Promise
       const person = angaben.get(e.id) ?? null;
       const zusammen = kassen.mitSaetzen({ ...e, ...werte, ...pflegeImMonat(e, person, jahr, monat) }, jahr, monat);
       const mehrfach = mehrfachVon(zusammen, person?.weitere, jahr, monat);
+      const versicherung = versicherungImMonat(zusammen, jahr, monat);
       const ausland = auslandVon(e, jahr, monat);
       return {
         ...zusammen,
         rvBefreit: rvBefreitImMonat(zusammen.rvBefreit, person, jahr, monat),
         ...(mehrfach ? { mehrfach } : {}),
+        ...(versicherung ? { versicherung } : {}),
         ...(ausland ? { ausland } : {}),
         kinderUngeklaert: !person?.kinder && !zusammen.kinderlosenzuschlag && zusammen.kinderUnter25 === 0,
         fehlzeiten: fehlzeiten.get(e.id) ?? [],
@@ -258,6 +271,7 @@ function ausAbrechnung(e: EmployeeRow, m: PayslipMitarbeiter): LohnWerte {
     ...(lohn.kurzfristig ? { kurzfristig: lohn.kurzfristig } : {}),
     pauschal: lohn.pauschal ?? 0,
     pauschsteuerSelbst: lohn.pauschsteuerSelbst ?? false,
+    fahrraeder: [...(lohn.fahrraeder ?? [])],
     personengruppe: m.personengruppe,
     beitragsgruppen: m.beitragsgruppen,
     taetigkeitsschluessel: m.taetigkeitsschluessel,
@@ -348,6 +362,7 @@ export async function speichereLohndaten(
     fassungen.push(angelegt!);
     fassungen.sort((a, b) => a.gueltigAb.localeCompare(b.gueltigAb));
   }
+  if (geaendert.includes("dienstwagen")) pruefeMethode(fassungen);
   return fassungAm(fassungen, heute)!.werte;
 }
 

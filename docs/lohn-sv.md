@@ -28,7 +28,7 @@ Unter **Weitere Abgaben** findest du im Monat der Abgabe auch frühere Vermerke 
 
 Für bereits abgerechnete Monate zählt die Beschäftigungsart der Festschreibung.
 
-Je **Krankenkasse** entsteht ein Beitragsnachweis mit den Gruppen 1000, 3000, 0100, 0010 und 0001, den Umlagen und der Insolvenzgeldumlage. Beiträge freiwilliger Mitglieder stehen in eigenen Feldern.
+Je **Krankenkasse** entsteht ein Beitragsnachweis mit den Gruppen 1000, 3000, 0100, 0010 und 0001, den Umlagen und der Insolvenzgeldumlage. Zahlt bei [Rentnern](lohn-besondere-gruppen.md#rente) nur der Betrieb, stehen 0300 und 0020 dabei. Beiträge freiwilliger Mitglieder stehen in eigenen Feldern.
 
 Der Beitragsnachweis für die **Minijob-Zentrale** (Betriebsnummer 98000006, Formular „Beitragsnachweis geringfügig Beschäftigte“) summiert die Minijob-Abrechnungen des Monats.
 
@@ -41,7 +41,7 @@ Dazu die Gesamtsumme, den Zeitraum und die Termine. Hinweise am Nachweis:
 
 - Solange jemand noch keine festgeschriebene Abrechnung hat, stehen die [voraussichtlichen Beiträge](lohn-krankenkassen.md#beitragsnachweis-vor-der-abrechnung) im Nachweis. Lassen sie sich nicht schätzen, fehlt die Person in der Summe und der Hinweis nennt sie.
 - Ein Unterschied aus früheren Monaten steckt in den Beträgen und steht daneben.
-- Beitragsgruppen- oder Personengruppenschlüssel in den Stammdaten passen nicht zu dem, womit Haben gerechnet hat (6100, 6500, 0100 oder 0500 und 109 im Minijob, 0000 und 110 bei kurzfristiger Beschäftigung, 1111, 9111 oder 0110 und 101 in [Stufe C](lohn.md#was-haben-abrechnet)). Haben ändert die Schlüssel nicht selbst.
+- Beitragsgruppen- oder Personengruppenschlüssel in den Stammdaten passen nicht zu dem, womit Haben gerechnet hat (6100, 6500, 0100 oder 0500 und 109 im Minijob, 0000 und 110 bei kurzfristiger Beschäftigung, 1111, 9111 oder 0110 und 101 in [Stufe C](lohn.md#was-haben-abrechnet), bei [besonderen Gruppen](lohn-besondere-gruppen.md) die dort genannten). Haben ändert die Schlüssel nicht selbst.
 
 **Termine:** Fälligkeit der Beiträge und Frist des Nachweises stehen unter [Fristen](fristen.md#welche-fristen).
 

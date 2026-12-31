@@ -19,6 +19,8 @@ export interface SvBeschaeftigtWerte {
   jaegPrivatVor2027: Cents | null;
   /** Allgemeiner Beitragssatz der Krankenversicherung ohne Zusatzbeitrag */
   kv: BasisPoints;
+  /** Ermäßigter Beitragssatz ohne Anspruch auf Krankengeld, etwa bei voller Altersrente */
+  kvErmaessigt: BasisPoints;
   /** Durchschnittlicher Zusatzbeitragssatz: Zuschuss zur privaten Krankenversicherung und Faktor F */
   kvZusatzDurchschnitt: BasisPoints;
   pv: BasisPoints;
@@ -69,6 +71,7 @@ const SV_BESCHAEFTIGT: Readonly<Record<number, SvBeschaeftigtJahr>> = {
       jaeg: 6450_00,
       jaegPrivatVor2027: null,
       kv: 1460,
+      kvErmaessigt: 1400,
       kvZusatzDurchschnitt: 290,
       pv: 360,
       pvAnSachsen: 230,
@@ -88,6 +91,7 @@ const SV_BESCHAEFTIGT: Readonly<Record<number, SvBeschaeftigtJahr>> = {
       jaeg: `${RECHENGROESSEN_2026}, § 2 Abs. 1: 77.400 € im Jahr (§ 6 Abs. 6 SGB V)`,
       jaegPrivatVor2027: `gilt erst ab 2027 (§ 6 Abs. 8 SGB V, ${GII}/sgb_5/__6.html)`,
       kv: `§ 241 SGB V: 14,6 % (${GII}/sgb_5/__241.html)`,
+      kvErmaessigt: `§ 243 SGB V: 14,0 % (${GII}/sgb_5/__243.html)`,
       kvZusatzDurchschnitt: `Bekanntmachung des BMG nach § 242a Abs. 2 SGB V vom 7.11.2025, BAnz AT 10.11.2025 B7: 2,9 % (${BANZ}/oUJYVk8GYRXybnb9Y4h/content/oUJYVk8GYRXybnb9Y4h/BAnz%20AT%2010.11.2025%20B7.pdf)`,
       pv: `§ 1 Abs. 1 Pflege-Beitragssatz-Anpassungsverordnung 2025: 3,6 % ab 1.1.2025 (${GII}/pbav_2025/__1.html)`,
       pvAnSachsen: `§ 58 Abs. 3 SGB XI (${GII}/sgb_11/__58.html): 1 % trägt der Beschäftigte allein, (3,6 % − 1 %) / 2 + 1 % = 2,3 %`,
@@ -109,6 +113,7 @@ const SV_BESCHAEFTIGT: Readonly<Record<number, SvBeschaeftigtJahr>> = {
       jaeg: 7012_50,
       jaegPrivatVor2027: 6712_50,
       kv: 1460,
+      kvErmaessigt: 1400,
       kvZusatzDurchschnitt: 290,
       pv: 360,
       pvAnSachsen: 230,
@@ -128,6 +133,7 @@ const SV_BESCHAEFTIGT: Readonly<Record<number, SvBeschaeftigtJahr>> = {
       jaeg: `${RECHENGROESSEN_2027}: 84.150 € im Jahr (§ 6 Abs. 6 SGB V, ${GII}/sgb_5/__6.html)`,
       jaegPrivatVor2027: `${RECHENGROESSEN_2027}, § 2 Abs. 3: 80.550 € im Jahr (§ 6 Abs. 8 SGB V)`,
       kv: `§ 241 SGB V: 14,6 % (${GII}/sgb_5/__241.html)`,
+      kvErmaessigt: `§ 243 SGB V: 14,0 % (${GII}/sgb_5/__243.html)`,
       kvZusatzDurchschnitt:
         "BMG, „Zusatzbeitragssatz für 2027 festgelegt“: 2,9 % (https://www.bundesgesundheitsministerium.de/presse/pressemitteilungen/zusatzbeitragssatz-gkv-2027-festgelegt)",
       pv: `§ 55 Abs. 1 Satz 1 SGB XI, ${PNOG}, Art. 1 Nr. 47: weiter 3,6 %`,

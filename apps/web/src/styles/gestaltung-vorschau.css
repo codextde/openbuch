@@ -1,0 +1,11 @@
+/* Vorschau in den Karten unter Einstellungen › Beleggestaltung (openbuch/gestaltung/GestaltungVorschau.tsx) */
+.gestaltung-vorschau .form-section-zu > details > summary, .gestaltung-vorschau .form-section-inhalt { padding-inline: 0; }
+.gestaltung-vorschau .form-section-zu > details > summary > h3 { color: var(--ink); font-size: 14px; font-weight: 600; }
+.gestaltung-blaetter { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; max-width: 760px; }
+/* Neben den Feldern bleibt die Vorschau beim Einstellen im Blick; die Mindesthöhe fasst zwei Blätter mit dem Satz darunter */
+@media (min-width: 1280px) {
+  .design-card:has(> .gestaltung-vorschau details[open]) { position: relative; min-height: 900px; padding-right: calc(var(--card-pad) + 284px); }
+  .design-card > .gestaltung-vorschau:has(details[open]) { position: absolute; inset: var(--card-pad) var(--card-pad) var(--card-pad) auto; width: 260px; }
+  .design-card > .gestaltung-vorschau:has(details[open]) .form-section-zu { position: sticky; top: var(--below-head); }
+  .design-card > .gestaltung-vorschau:has(details[open]) .gestaltung-blaetter { grid-template-columns: 1fr; }
+}

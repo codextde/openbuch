@@ -6,6 +6,7 @@ import { useState } from "react";
 import { aenderungen } from "../../../../components/lohn/lohnwerte-text.ts";
 import { GiltAb, LohndatenVerlauf, MitarbeiterAktionen, vorgeschlageneGeltung } from "../../../../components/lohn/MitarbeiterVerlauf.tsx";
 import { Bezuege } from "../../../../components/lohn/Bezuege.tsx";
+import { Pfaendungen } from "../../../../components/lohn/Pfaendungen.tsx";
 import { Vortraege } from "../../../../components/lohn/Vortraege.tsx";
 import { LohnVermerke } from "../../../../components/LohnVermerke.tsx";
 import { beschaeftigungsartenFor, MitarbeiterForm } from "../../../../components/MitarbeiterForm.tsx";
@@ -124,7 +125,20 @@ function MitarbeiterPage() {
           />
         </section>
         <LohndatenVerlauf m={m} aktion={aktion} neuLaden={neuLaden} />
-        <Vortraege person={{ ...m, name: `${m.vorname} ${m.nachname}`, privat: m.krankenversicherung === "privat" }} vortraege={m.vortraege} />
+        <Pfaendungen
+          person={{ id: m.id, name: `${m.vorname} ${m.nachname}` }}
+          pfaendungen={m.pfaendungen}
+          monat={vorgeschlageneGeltung(m.letzteAbrechnung).monat}
+        />
+        <Vortraege
+          person={{
+            ...m,
+            name: `${m.vorname} ${m.nachname}`,
+            privat: m.krankenversicherung === "privat",
+            betriebsrente: m.vorsorge.length > 0,
+          }}
+          vortraege={m.vortraege}
+        />
         <LohnVermerke id={m.id} vermerke={m.lohnVermerke} />
         <UnterlagenZugang person={m} />
       </div>

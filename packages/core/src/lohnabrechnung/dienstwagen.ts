@@ -10,10 +10,8 @@ import type { Bestandteil, LohnDienstwagen } from "./typen.ts";
  * R 8.1 Abs. 9 Nr. 1 LStR (Lohnsteuer-Handbuch 2026, https://lsth.bundesfinanzministerium.de, § 8 EStG): Listenpreis ist
  * die auf volle 100 € abgerundete Preisempfehlung mit Sonderausstattung und Umsatzsteuer (Satz 6); die Monatswerte gelten
  * auch, wenn der Wagen im Kalendermonat nur zeitweise zur Verfügung steht (Satz 4).
- * Nicht gerechnet: der geminderte Listenpreis für Elektro- und Hybridfahrzeuge (§ 6 Abs. 1 Nr. 4 Satz 2 Nr. 1 bis 5 EStG),
- * die Pauschalierung der Fahrten mit 15 % (§ 40 Abs. 2 Satz 2 Nr. 1 EStG), die Bewertung einzelner Fahrten,
- * Familienheimfahrten, das Fahrtenbuch und ein Nutzungsentgelt oder eine Zuzahlung des Arbeitnehmers, die den Wert
- * mindern (R 8.1 Abs. 9 Nr. 4 und 4a LStR).
+ * Der geminderte Listenpreis, 15 % Pauschalsteuer, einzelne Fahrten, Fahrtenbuch und Nutzungsentgelt stehen in
+ * openbuch/lohn-dienstwagen.ts. Nicht gerechnet: Familienheimfahrten und die Zuzahlung zu den Anschaffungskosten.
  */
 
 const ganz = (n: number) => Number.isSafeInteger(n) && n >= 0;

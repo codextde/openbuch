@@ -38,6 +38,10 @@ const werteSchema = z.object({
   zusatzbeitrag: inBasisPoints(z.number().int().min(0).max(2000)).optional(),
   uvEntgelt: cents.optional(),
   uvStunden: z.number().int().min(0).max(1_000_000).optional(),
+  bavNr63: cents.optional(),
+  bavGefoerdert: cents.optional(),
+  bavFoerderbetrag: cents.optional(),
+  bavSvFrei: cents.optional(),
   urlaubGenommen: zehntel.optional(),
   resturlaub: zehntel.optional(),
 }) satisfies z.ZodType<VortragWerte, unknown>;

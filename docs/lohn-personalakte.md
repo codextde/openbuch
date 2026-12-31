@@ -31,7 +31,7 @@ Für jede Person nennt OpenBuch, was nach ihren Stammdaten nötig ist, mit dem G
 | Antrag auf Befreiung von der Rentenversicherung | Minijob, wenn befreit |
 | Nachweis der Krankenversicherung | kurzfristige Beschäftigung |
 | Nachweis der Elternschaft | Eltern, wenn die Kinder nicht digital bestätigt sind |
-| Studienbescheinigung | Werkstudenten |
+| Studienbescheinigung | Werkstudenten und vorgeschriebenes Praktikum im Studium |
 | Bescheinigung der privaten Krankenversicherung | privat Versicherte |
 | Aufenthaltstitel | Staatsangehörigkeit außerhalb des EWR und der Schweiz |
 | Sofortmeldung | Branchen nach § 28a Abs. 4 SGB IV |

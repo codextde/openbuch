@@ -17,7 +17,7 @@ import { type Abschnitt, betragText, datumText, type Einzugsstelle, type Feld, m
  * Schlüssel der Beitragsgruppen (Gemeinsames Rundschreiben zum gemeinsamen Meldeverfahren, Beitragsgruppenschlüssel):
  * 1000 KV allgemeiner Beitrag, 6000 KV Pauschalbeitrag für geringfügig Beschäftigte, 0100 RV voller Beitrag, 0500 RV
  * Pauschalbeitrag für geringfügig Beschäftigte, 0010 AV voller Beitrag, 0001 PV voller Beitrag, 0050
- * Insolvenzgeldumlage. Andere Gruppen (ermäßigter KV-Beitrag, halbe Beiträge) rechnet Haben nicht.
+ * Insolvenzgeldumlage; dazu 3000 KV ermäßigter Beitrag, 0300 RV und 0020 AV halber Beitrag, wenn nur der Arbeitgeber zahlt.
  */
 
 /** Betriebsnummer der Minijob-Zentrale (Deutsche Rentenversicherung Knappschaft-Bahn-See) */
@@ -70,7 +70,30 @@ function alsFeld({ schluessel, name, betrag, hinweis }: Beitragszeile): Feld {
   return { name, wert: betragText(betrag), ...(schluessel ? { schluessel } : {}), ...(hinweis ? { hinweis } : {}) };
 }
 
+const ermaessigt = (a: SvAbrechnung) => a.person.lohn.versicherung?.kv === "ermaessigt";
 const freiwillig = (a: SvAbrechnung) => a.person.lohn.kv.art === "gesetzlich" && a.person.lohn.kv.freiwillig === true;
+const nurBetrieb = (a: SvAbrechnung, zweig: "rv" | "av") => a.person.lohn.versicherung?.[zweig] === "arbeitgeber";
+
+/** Zeilen, die es nur mit Altersrente, voller Erwerbsminderung oder nach der Regelaltersgrenze gibt */
+function beitraegeMitRente(a: SvAbrechnung[], pflicht: SvAbrechnung[]): Beitragszeile[] {
+  const zeile = (schluessel: string, name: string, wer: SvAbrechnung[], betrag: (x: SvAbrechnung) => Cents) =>
+    wer.length > 0 ? [beitragsfeld(schluessel, name, summeVon(wer, betrag))] : [];
+  return [
+    ...zeile("3000", "Beiträge zur Krankenversicherung, ermäßigter Beitrag", pflicht.filter(ermaessigt), (x) => summe(x.sv.kv)),
+    ...zeile(
+      "0300",
+      "Beiträge zur Rentenversicherung, halber Beitrag",
+      a.filter((x) => nurBetrieb(x, "rv")),
+      (x) => summe(x.sv.rv),
+    ),
+    ...zeile(
+      "0020",
+      "Beiträge zur Arbeitsförderung, halber Beitrag",
+      a.filter((x) => nurBetrieb(x, "av")),
+      (x) => summe(x.sv.av),
+    ),
+  ];
+}
 
 /** Beiträge freiwilliger Mitglieder stehen im Nachweis in eigenen Feldern neben denen der Pflichtversicherten */
 function beitraegeFreiwilliger(a: SvAbrechnung[]): Beitragszeile[] {
@@ -102,7 +125,7 @@ function beitraegeAllgemein(a: SvAbrechnung[]): Beitragszeile[] {
     beitragsfeld(
       "1000",
       "Beiträge zur Krankenversicherung, allgemeiner Beitrag",
-      summeVon(pflicht, (x) => summe(x.sv.kv)),
+      summeVon(pflicht, (x) => (ermaessigt(x) ? 0 : summe(x.sv.kv))),
     ),
     beitragsfeld(
       undefined,
@@ -113,12 +136,12 @@ function beitraegeAllgemein(a: SvAbrechnung[]): Beitragszeile[] {
     beitragsfeld(
       "0100",
       "Beiträge zur Rentenversicherung, voller Beitrag",
-      summeVon(a, (x) => summe(x.sv.rv)),
+      summeVon(a, (x) => (nurBetrieb(x, "rv") ? 0 : summe(x.sv.rv))),
     ),
     beitragsfeld(
       "0010",
       "Beiträge zur Arbeitsförderung, voller Beitrag",
-      summeVon(a, (x) => summe(x.sv.av)),
+      summeVon(a, (x) => (nurBetrieb(x, "av") ? 0 : summe(x.sv.av))),
     ),
     beitragsfeld(
       "0001",
@@ -126,6 +149,7 @@ function beitraegeAllgemein(a: SvAbrechnung[]): Beitragszeile[] {
       summeVon(pflicht, (x) => summe(x.sv.pv)),
       "mit Zuschlag für Kinderlose",
     ),
+    ...beitraegeMitRente(a, pflicht),
     ...beitraegeFreiwilliger(a),
     beitragsfeld(
       undefined,

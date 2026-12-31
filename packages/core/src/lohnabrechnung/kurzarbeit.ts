@@ -4,7 +4,7 @@ import { istStundenlohn, type Lohnposten } from "../lohnarten.ts";
 import type { KurzarbeitErgebnis } from "../kurzarbeit/typen.ts";
 import { svBeschaeftigtJahr } from "../sozialversicherung/index.ts";
 import { nettoposten } from "./posten.ts";
-import { type Bestandteil, type LohnabrechnungEingabe, regelmaessigesEntgelt } from "./typen.ts";
+import { type Bestandteil, type LohnabrechnungEingabe, type LohnStammdaten, regelmaessigesEntgelt } from "./typen.ts";
 import type { Abrechnungszeitraum } from "./zeitraum.ts";
 
 /** Vom Rechenkern gebildet; beide zahlt der Betrieb für die Agentur für Arbeit und die Krankenkasse aus */
@@ -30,6 +30,20 @@ function sollEntgelt(e: LohnabrechnungEingabe, k: KurzarbeitMonat, { gezahlt, gr
   return gezahlt - mehrarbeitIn(posten) + ausgefallen;
 }
 
+/**
+ * Warum es nach der Versicherung der Person kein Kurzarbeitergeld gibt oder OpenBuch es nicht rechnet: Es setzt Pflicht in der
+ * Arbeitslosenversicherung voraus (§ 98 Abs. 1 Nr. 1 SGB III) und ruht mit voller Altersrente (§ 107 Abs. 2 SGB III)
+ */
+export function ohneKurzarbeitergeld(v: LohnStammdaten["versicherung"]): string | null {
+  if (v?.ausbildung)
+    return "Fällt die Ausbildung aus, zahlst du die Vergütung bis zu sechs Wochen weiter (§ 19 Abs. 1 Nr. 2 BBiG). Kurzarbeit rechnet OpenBuch in der Ausbildung nicht; lass den Monat danach extern abrechnen.";
+  if (v && v.av !== "voll")
+    return "Kurzarbeitergeld gibt es nur mit Pflicht in der Arbeitslosenversicherung (§ 98 Abs. 1 SGB III). Im Studium, neben der Schule, nach der Regelaltersgrenze und mit voller Erwerbsminderung ist man dort frei (§§ 27 und 28 SGB III).";
+  if (v?.personengruppe === "120") return "Mit einer vollen Altersrente ruht das Kurzarbeitergeld (§ 107 Abs. 2 mit § 156 SGB III).";
+  if (v?.rv === "befreit") return "Kurzarbeit bei Beiträgen zu einem Versorgungswerk rechnet OpenBuch nicht. Lass den Monat extern abrechnen.";
+  return null;
+}
+
 interface Gezahlt {
   /** Laufendes beitragspflichtiges Entgelt */
   gezahlt: Cents;
@@ -46,6 +60,8 @@ function ausschluss(
   { soll, ist, bezahlt }: { soll: Cents; ist: Cents; bezahlt: number },
 ): string | null {
   const s = e.stammdaten;
+  const ohneAnspruch = ohneKurzarbeitergeld(s.versicherung);
+  if (ohneAnspruch) return ohneAnspruch;
   const w = svBeschaeftigtJahr(e.jahr)?.werte;
   const pruefungen: [boolean, string][] = [
     [

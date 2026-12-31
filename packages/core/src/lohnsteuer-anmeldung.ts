@@ -206,6 +206,8 @@ export interface LstaAbrechnung {
   kz44?: Cents;
   /** Kirchensteuer auf pauschale Lohnsteuer im vereinfachten Verfahren; nicht in `kirchensteuer` */
   kz47?: Cents;
+  /** Förderbetrag zur betrieblichen Altersversorgung (§ 100 EStG) */
+  foerderbetrag?: Cents;
   /** Im Lohnsteuer-Jahresausgleich erstattet, schon von den Steuern abgezogen */
   ausgleich?: Cents;
 }
@@ -243,7 +245,10 @@ export interface LstaKennzahlen {
   kz44?: Cents;
   /** Pauschale Kirchensteuer im vereinfachten Verfahren; fehlt ohne */
   kz47?: Cents;
-  /** Verbleiben: Kz 41 + 42 + 44 − 33 − 45; Haben kennt Kz 33 und 45 nicht */
+  /** Förderbetrag zur betrieblichen Altersversorgung nach § 100 EStG und Zahl der Arbeitnehmer mit ihm; fehlen ohne */
+  kz45?: Cents;
+  kz90?: number;
+  /** Verbleiben: Kz 41 + 42 + 44 − 33 − 45; Haben kennt Kz 33 nicht */
   kz48: Cents;
   /** Gesamtbetrag: Kz 47 + 48 + 49 + Kirchensteuer */
   kz83: Cents;
@@ -306,7 +311,9 @@ export function lstaKennzahlen(input: { zeitraum: LstaZeitraum; bundesland: Bund
   if (probleme.size > 0) return { ok: false, probleme: [...probleme] };
   const pauschal = (kz: "kz41" | "kz44" | "kz47") => input.abrechnungen.reduce((s, a) => s + (a[kz] ?? 0), 0);
   const [kz41, kz44, kz47] = [pauschal("kz41"), pauschal("kz44"), pauschal("kz47")];
-  const kz48 = summeJahresteile(kz42) + kz41 + kz44;
+  const gefoerdert = input.abrechnungen.filter((a) => a.foerderbetrag);
+  const kz45 = gefoerdert.reduce((s, a) => s + a.foerderbetrag!, 0);
+  const kz48 = summeJahresteile(kz42) + kz41 + kz44 - kz45;
   const kirchensteuer = Object.values(kirche).reduce((s, t) => s + summeJahresteile(t), 0);
   const kz83 = kz47 + kz48 + summeJahresteile(kz49) + kirchensteuer;
   return {
@@ -318,6 +325,7 @@ export function lstaKennzahlen(input: { zeitraum: LstaZeitraum; bundesland: Bund
       ...(kz41 > 0 ? { kz41 } : {}),
       ...(kz44 > 0 ? { kz44 } : {}),
       ...(kz47 > 0 ? { kz47 } : {}),
+      ...(kz45 > 0 ? { kz45, kz90: new Set(gefoerdert.map((a) => a.mitarbeiter)).size } : {}),
       kz48,
       kz83,
       kz86: new Set(input.abrechnungen.map((a) => a.mitarbeiter)).size,
@@ -337,6 +345,8 @@ export function lstaKennzahlenGleich(a: LstaKennzahlen, b: LstaKennzahlen): bool
     (a.kz41 ?? 0) === (b.kz41 ?? 0) &&
     (a.kz44 ?? 0) === (b.kz44 ?? 0) &&
     (a.kz47 ?? 0) === (b.kz47 ?? 0) &&
+    (a.kz45 ?? 0) === (b.kz45 ?? 0) &&
+    (a.kz90 ?? 0) === (b.kz90 ?? 0) &&
     a.kz48 === b.kz48 &&
     a.kz83 === b.kz83 &&
     a.kz86 === b.kz86 &&

@@ -18,6 +18,7 @@ import { type Db, db, type Tx } from "../../db/index.ts";
 import type { LohnVermerk, PayslipMitarbeiter } from "../../db/schema.ts";
 import { ausgleichImDezember } from "./ausgleich-monate.ts";
 import { offenerVorschuss, postenImMonat } from "./bezuege.ts";
+import { fahrtenImMonat } from "./dienstwagen-fahrten.ts";
 import { offeneKorrekturen } from "./korrektur-offen.ts";
 import { andereFehlzeiten, type Grundlage, imZeitraum, ladeGrundlagen, mitAusgleich } from "./grundlage.ts";
 import { type Employee, hinweiseZuStammdaten, LohnError, payslipMitarbeiter } from "./employees.ts";
@@ -27,6 +28,7 @@ import { kurzarbeitVon } from "./kurzarbeit-daten.ts";
 import { loadLohnbetrieb } from "./lohnbetrieb.ts";
 import type { Payslip, PayslipMitStorno } from "./payroll.ts";
 import { abgerechneteMonate, fruehereKurzfristige } from "./sonderfaelle.ts";
+import { pfaendungenVon, vorsorgeStandVor } from "./pfaendungen.ts";
 import { minijobJahr, regelmaessigeVon } from "./regelmaessig.ts";
 import { ueberschreitung } from "./ueberschreitung.ts";
 
@@ -35,14 +37,14 @@ import { ueberschreitung } from "./ueberschreitung.ts";
  * einer festgeschriebenen Abrechnung und nach einem Storno. Was sich nicht sicher rechnen lässt, kommt mit dem Grund zurück.
  */
 
-/** Eigene Schlüssel, mit denen OpenBuch nicht rechnet: Auszubildende, Werkstudenten, Rentner und andere haben andere Beiträge */
+/** Eigene Schlüssel, die nicht zu dem passen, was die Stammdaten ergeben */
 function andereSchluessel(m: PayslipMitarbeiter): string | null {
   const [gruppe, beitraege] = [gerechnetePersonengruppe(m), gerechneteBeitragsgruppen(m)];
   if (!gruppe || !beitraege || (m.personengruppe === gruppe && m.beitragsgruppen === beitraege)) return null;
   const rat =
     m.lohn.art === "minijob"
       ? "Prüfe Krankenversicherung und Befreiung von der Rentenversicherung in den Stammdaten oder leere die Schlüssel."
-      : "Auszubildende, Werkstudenten und Rentner zahlen andere Beiträge; lass sie extern abrechnen. Sonst leere die Schlüssel in den Stammdaten.";
+      : "Wähle in den Stammdaten die besondere Beschäftigung, etwa „Auszubildende“ oder „Werkstudent“, oder trag die Rente ein; die Schlüssel folgen daraus. Gibt es dort nichts Passendes, lass die Person extern abrechnen.";
   return `Mit Personengruppe ${m.personengruppe} und Beitragsgruppe ${m.beitragsgruppen} rechnet OpenBuch hier nicht, nur mit ${gruppe} und ${beitraege}. ${rat}`;
 }
 
@@ -81,7 +83,7 @@ export async function berechneMonat(q: Db | Tx, e: Employee, year: number, month
 /** Rechnet den Monat für einen Mitarbeiter mit den genannten Angaben, ohne zu speichern */
 export function berechne(e: Employee, year: number, month: number, land: Bundesland, angaben: Monatsangaben): Rechnung {
   const mitarbeiter = payslipMitarbeiter(e);
-  if (e.kinderUngeklaert && e.art === "beschaeftigt" && e.krankenversicherung === "gesetzlich") {
+  if (e.kinderUngeklaert && e.art === "beschaeftigt" && e.krankenversicherung === "gesetzlich" && e.versicherung?.kv !== "frei") {
     return { ok: false, grund: "ungueltig", meldung: KINDER_UNGEKLAERT, mitarbeiter };
   }
   return berechneStand(mitarbeiter, year, month, land, angaben);
@@ -212,8 +214,13 @@ async function angabenDesMonats(
   const vermerk = (jahr: number, monat: number) => vermerkImMonat(e, jahr, monat);
   const regelmaessig = await regelmaessigeVon(q, e, year, month);
   const betrieb = await loadLohnbetrieb(q);
+  const fahrten = await fahrtenImMonat(q, e, year, month);
+  const vorsorgeStand = await vorsorgeStandVor(q, e, year, month);
   return {
     fehlzeiten: e.fehlzeiten ?? [],
+    ...(fahrten ? { dienstwagenFahrten: fahrten } : {}),
+    ...(vorsorgeStand ? { vorsorgeStand } : {}),
+    pfaendungen: await pfaendungenVon(q, e.id, year, month),
     ...(regelmaessig ? { regelmaessig } : {}),
     ...(e.art === "minijob" && e.gruppe !== "kurzfristig" ? { minijobJahr: await minijobJahr(q, e, year, month, vermerk, regelmaessig) } : {}),
     ...(entgelt ? { entgelt } : {}),

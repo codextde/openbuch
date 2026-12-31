@@ -4,13 +4,14 @@ import { DRIVE_OPTIONS } from "./AssetFormTeile.tsx";
 import { DatumFeld } from "./DatumFeld.tsx";
 import { Field } from "./Field.tsx";
 import { Abschnitt, type AbschnittProps } from "./MitarbeiterAbschnitte.tsx";
+import { WagenVorschau, WagenZusatz } from "./lohn/WagenZusatz.tsx";
 import { neuerDienstwagen } from "./mitarbeiter-pruefung.ts";
 import { Select } from "./Select.tsx";
 
 /*
  * Dienstwagen im Mitarbeiterformular (#2293): die Angaben für den Sachbezug nach der Listenpreismethode (§ 8 Abs. 2
- * Sätze 2 und 3 EStG). Abgerechnet wird er außerhalb des Minijobs und nur für Verbrenner (`dienstwagen-bezug.ts` in
- * @haben/core); was Haben nicht rechnet, lässt sich speichern, und der Hinweis sagt, dass dann keine Abrechnung entsteht.
+ * Sätze 2 und 3 EStG). Abgerechnet wird er außerhalb des Minijobs (`dienstwagen-bezug.ts` in @haben/core); im Minijob lässt er sich
+ * speichern, und der Hinweis sagt, dass dann keine Abrechnung entsteht. Elektro, Fahrtenbuch und Nutzungsentgelt: lohn/WagenZusatz.tsx.
  */
 
 /** Je Monat, sobald Listenpreis, Entfernung und Zeitraum stimmen; angesagt wird nur der gerechnete Satz */
@@ -42,7 +43,7 @@ export function MitarbeiterDienstwagen({ w, set, text, error, gelesen }: Omit<Ab
   // Wer das Kästchen ab- und wieder ankreuzt, bekommt Antrieb und Zeitraum von vorher zurück
   const abgewaehlt = useRef<LohnDienstwagen | null>(null);
   const aendern = (teil: Partial<LohnDienstwagen>) => d && set("dienstwagen", { ...d, ...teil });
-  const gerechnet = d?.antrieb === "verbrenner" && w.art !== "minijob";
+  const gerechnet = w.art !== "minijob";
   return (
     <Abschnitt titel="Dienstwagen">
       <label className="checkbox">
@@ -71,15 +72,7 @@ export function MitarbeiterDienstwagen({ w, set, text, error, gelesen }: Omit<Ab
             >
               {(control) => <input {...control} {...text("dienstwagenListenpreis")} inputMode="decimal" placeholder="0,00" required />}
             </Field>
-            <Field
-              label="Antrieb"
-              hint={
-                d.antrieb === "verbrenner"
-                  ? undefined
-                  : "Für Elektro- und Plug-in-Hybridfahrzeuge rechnet Haben den Sachbezug noch nicht. Solange dieser Antrieb eingetragen ist, entsteht für diese Monate keine Abrechnung."
-              }
-              announceHint
-            >
+            <Field label="Antrieb">
               {(control) => <Select {...control} value={d.antrieb} options={DRIVE_OPTIONS} onChange={(antrieb) => aendern({ antrieb: antrieb as CarDrive })} />}
             </Field>
             <Field
@@ -99,7 +92,15 @@ export function MitarbeiterDienstwagen({ w, set, text, error, gelesen }: Omit<Ab
               {(control) => <DatumFeld {...control} value={d.bis ?? ""} onChange={(wert) => aendern({ bis: wert || null })} />}
             </Field>
           </div>
-          {gerechnet && gelesen && gelesen.listenpreis > 0 && <Vorschau d={gelesen} mitBeitraegen={w.art === "beschaeftigt"} />}
+          {gerechnet && <WagenZusatz d={d} gelesen={gelesen} setze={(neu) => set("dienstwagen", neu)} error={error} />}
+          {gerechnet &&
+            gelesen &&
+            gelesen.listenpreis > 0 &&
+            (gelesen.zusatz ? (
+              <WagenVorschau d={gelesen} mitBeitraegen={w.art === "beschaeftigt"} />
+            ) : (
+              <Vorschau d={gelesen} mitBeitraegen={w.art === "beschaeftigt"} />
+            ))}
         </>
       )}
     </Abschnitt>

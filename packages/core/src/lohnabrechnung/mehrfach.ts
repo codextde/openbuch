@@ -63,8 +63,10 @@ interface Eigene {
   entgelt: Cents;
   eintritt: string;
   austritt: string | null;
-  /** Frei in der Krankenversicherung: freiwillig oder privat versichert */
+  /** Frei in der Krankenversicherung: freiwillig oder privat versichert, im Studium */
   kvFrei?: boolean;
+  /** Ausbildung: auch unter der Grenze kein Minijob (§ 7 Abs. 1 Satz 1 Nr. 1 SGB V, § 5 Abs. 2 Satz 4 SGB VI, § 27 Abs. 2 Satz 2 Nr. 1 SGB III) */
+  ausbildung?: boolean;
 }
 
 interface Lage extends Pick<Mehrfach, "pflicht" | "ohneAv" | "avAnders" | "kvAllein" | "text" | "nichtRechenbar"> {
@@ -134,7 +136,7 @@ function lage(eigene: Eigene, aktive: readonly WeitereBeschaeftigung[], grenzen:
   const grenze = grenzen.minijob;
   const haupt = aktive.filter((w) => w.art === "haupt" || (w.art === "minijob" && w.entgelt > grenze));
   const minijobs = aktive.filter((w) => w.art === "minijob" && w.entgelt <= grenze).toSorted((a, b) => a.von.localeCompare(b.von));
-  const geringfuegig = eigene.entgelt <= grenze;
+  const geringfuegig = !eigene.ausbildung && eigene.entgelt <= grenze;
   if (geringfuegig && haupt.length > 0) {
     // Beginnen zwei am selben Tag, gilt dieser hier als der erste
     const erster = minijobs.find((w) => w.von < eigene.eintritt);

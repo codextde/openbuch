@@ -84,7 +84,10 @@ export function ausgleichAusschluss(e: AusgleichEingabe): string[] {
     [einer(monate, (s) => s.ausland !== undefined && !freigestellt(s)), "Wohnsitz im Ausland (§ 42b Abs. 1 Satz 1 EStG)"],
     [e.unterbrechungen > 0, `mindestens fünf Arbeitstage hintereinander ohne Lohn, Großbuchstabe U${nr("4a")}`],
     [
-      verschieden(monate, (s) => s.art) || verschieden(monate, (s) => s.kv.art) || verschieden(monate, (s) => s.pflege.kinderlosenzuschlag),
+      verschieden(monate, (s) => s.art) ||
+        verschieden(monate, (s) => s.kv.art) ||
+        verschieden(monate, (s) => s.pflege.kinderlosenzuschlag) ||
+        verschieden(monate, (s) => `${s.versicherung?.kv ?? "voll"} ${s.versicherung?.rv ?? "voll"} ${s.versicherung?.av ?? "voll"}`),
       `Beiträge für Renten-, Kranken- oder Pflegeversicherung oder der Zuschlag für Kinderlose nur in einem Teil des Jahres${nr("5")}`,
     ],
     [verschieden(monate, (s) => (s.kv.art === "gesetzlich" ? s.kv.zusatzbeitrag : 0)), `geänderter Zusatzbeitrag der Krankenkasse${nr("5")}`],

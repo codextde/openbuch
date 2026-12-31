@@ -51,6 +51,7 @@ import { LohnbetriebCard } from "../../components/lohn/LohnbetriebCard.tsx";
 import { SETTINGS_AREAS, type SettingsArea } from "../../lib/settings-areas.ts";
 import { getCompany, getExchangeRates } from "../../server/functions/company.ts";
 import reportStyles from "../../styles/auswertungen.css?url";
+import vorschauStyles from "../../styles/gestaltung-vorschau.css?url";
 import { getEricStatus } from "../../server/functions/eric.ts";
 import { getExportArea } from "../../server/functions/export.ts";
 import { getNumbering } from "../../server/functions/invoices.ts";
@@ -198,7 +199,7 @@ export const Route = createFileRoute("/_app/einstellungen")({
   },
   head: () => ({
     meta: [{ title: tabTitel("Einstellungen") }],
-    links: [reportStyles, archiveStyles, ...verbindungenStyles].map((href) => ({ rel: "stylesheet", href })),
+    links: [reportStyles, archiveStyles, vorschauStyles, ...verbindungenStyles].map((href) => ({ rel: "stylesheet", href })),
   }),
   // feld: In dieses Feld der Firmendaten geht der Fokus beim Laden, etwa vom Hinweis „In den Firmendaten fehlen …“
   validateSearch: (

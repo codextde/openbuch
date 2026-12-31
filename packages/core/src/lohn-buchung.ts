@@ -9,6 +9,9 @@ import {
 } from "./lohnabrechnung/index.ts";
 import { istStundenlohn, istZuschlag, VERRECHNUNG } from "./lohnarten.ts";
 import { type Cents, roundHalfAwayFromZero } from "./money.ts";
+import { NUTZUNGSENTGELT, type SachbezugUmsatz, umsatzBrutto, umsatzDerSachbezuege } from "./openbuch/lohn-dienstwagen.ts";
+import { foerderbetragAus, vorsorgeBeitrag } from "./openbuch/lohn-vorsorge.ts";
+import { VWL_ABZUG, VWL_ZUSCHUSS } from "./openbuch/lohn-vwl.ts";
 import { ACCOUNTS } from "./kontenplan.ts";
 import type { Kontenrahmen, PostingLine } from "./posting.ts";
 import { isGmbhOderUg, type Rechtsform } from "./rechtsform.ts";
@@ -150,6 +153,8 @@ export interface LohnBuchungsAbrechnung {
   art: Beschaeftigungsart;
   /** Kurzfristig beschäftigt (Art `minijob`) */
   kurzfristig?: boolean;
+  /** Geschäftsführung einer Kapitalgesellschaft ohne Beteiligung (Art `beschaeftigt`) */
+  geschaeftsfuehrung?: boolean;
   /** Bezüge und Abzüge; ohne Angabe ein Gehalt in Höhe des Bruttos */
   bestandteile?: readonly Bestandteil[];
   brutto: Cents;
@@ -180,9 +185,9 @@ export interface LohnBuchungsAbrechnung {
  * Werten (1 % des Listenpreises, 0,03 % je Entfernungskilometer) gelten diese als Bruttowerte, aus denen die Umsatzsteuer
  * herauszurechnen ist, ohne den Abschlag von 20 % für Kosten ohne Vorsteuer, den es nur für die Privatnutzung durch den
  * Unternehmer gibt (UStAE 15.23 Abs. 11 Satz 2 Nr. 1; so rechnet auch das Umsatzsteuer-Handbuch 2022 des BMF:
- * 6.480 € → 1.034,62 € Steuer). Nicht abgebildet: Für Elektro- und Hybridfahrzeuge gilt in der Umsatzsteuer der volle
- * Listenpreis (UStAE 15.23 Abs. 11 Satz 2 Nr. 1 Satz 1: keine Kürzung des Listenpreises; BMF-Schreiben vom 7. Februar 2022,
- * BStBl I S. 197), der Sachbezug der Abrechnung ist dann zu niedrig.
+ * 6.480 € → 1.034,62 € Steuer). Weicht die Bemessung vom Sachbezug ab, etwa beim Elektroauto mit dem vollen Listenpreis (UStAE
+ * 15.23 Abs. 11 Satz 2 Nr. 1 Satz 1), steht sie an den Bezügen (`umsatz`): Aufwand und Erlös folgen dann ihr. Der Aufwand ist
+ * der Wert der Arbeitsleistung für das Fahrzeug; ein Nutzungsentgelt aus dem Netto mindert ihn.
  */
 export const LOHN_SACHBEZUG_KONTEN = {
   SKR03: { sachzuwendungen: "4152", sachzuwendungenGgf: "4153", fahrtkosten: "4175", kfz: "8611", kfzOhneUst: "8614" },
@@ -205,6 +210,17 @@ export const LOHN_SACHBEZUG_KONTO_NAMEN: Record<Kontenrahmen, Record<string, str
     "4949": "Verrechnete sonstige Sachbezüge ohne Umsatzsteuer",
   },
 };
+
+/**
+ * Verträge der Beschäftigten, dieselben Konten wie in der Lohnbuchung aus dem Lohnbüro (LOHNBUERO_ARTEN): „Aufwendungen für
+ * Altersversorgung“, „Vermögenswirksame Leistungen“ und „Verbindlichkeiten aus Vermögensbildung“. Beiträge zur Betriebsrente gehen
+ * wie eine Pfändung über „Verbindlichkeiten für Einbehaltungen von Arbeitnehmern“ an den Anbieter; ein Förderbetrag (§ 100 EStG)
+ * mindert die Lohnsteuer an das Finanzamt und den Aufwand.
+ */
+const VERTRAG_KONTEN = {
+  SKR03: { altersversorgung: "4165", vwl: "4170", vermoegensbildung: "1750" },
+  SKR04: { altersversorgung: "6140", vwl: "6080", vermoegensbildung: "3770" },
+} as const satisfies Record<Kontenrahmen, Record<string, string>>;
 
 /** Sachbezug Dienstwagen und steuerfreier Fahrtkostenzuschuss einer Abrechnung, beide im Brutto enthalten (#3052) */
 export interface LohnSachbezug {
@@ -247,7 +263,7 @@ function nichtBuchbar(a: LohnBuchungsAbrechnung, rechtsform: Rechtsform, sb: Loh
   if (zuschuss < 0 || (zuschuss > 0 && a.art !== "beschaeftigt")) {
     return sb.sachbezugKfz > 0 || zuschuss < 0
       ? "Die Auszahlung muss das Netto abzüglich des Sachbezugs Dienstwagen sein."
-      : "Eine Auszahlung über das Netto hinaus gibt es nur mit Zuschuss zur privaten Krankenversicherung Beschäftigter.";
+      : "Eine Auszahlung über das Netto hinaus gibt es nur mit Zuschuss zur privaten Krankenversicherung oder zum Versorgungswerk Beschäftigter.";
   }
   return null;
 }
@@ -264,7 +280,11 @@ const ZUSCHUSS_KONTEN: Record<string, Record<Kontenrahmen, string>> = {
   fahrtkosten: FAHRTKOSTEN,
   kilometergeld: { SKR03: "4668", SKR04: "6668" },
 };
-const zuschusskonto = (b: Bestandteil, kontenrahmen: Kontenrahmen): string | undefined => ZUSCHUSS_KONTEN[b.lohnart ?? ""]?.[kontenrahmen];
+function zuschusskonto(b: Bestandteil, kontenrahmen: Kontenrahmen): string | undefined {
+  if (b.lohnart === VWL_ZUSCHUSS) return VERTRAG_KONTEN[kontenrahmen].vwl;
+  if (b.lohnart === VWL_ABZUG) return VERTRAG_KONTEN[kontenrahmen].vermoegensbildung;
+  return ZUSCHUSS_KONTEN[b.lohnart ?? ""]?.[kontenrahmen];
+}
 
 /** Aufwandskonto eines Bezugs neben dem Konto der Beschäftigungsart */
 function aufwandskonto(b: Bestandteil, a: LohnBuchungsAbrechnung, stundenlohn: boolean): LohnKonto {
@@ -275,6 +295,9 @@ function aufwandskonto(b: Bestandteil, a: LohnBuchungsAbrechnung, stundenlohn: b
   if (b.lohnart === "tantieme") return "tantieme";
   return stundenlohn ? "loehne" : "gehaelter";
 }
+
+/** Gehalt einer Geschäftsführung ohne Beteiligung, dasselbe Konto wie in der Lohnbuchung aus dem Lohnbüro (LOHNBUERO_ARTEN) */
+const GESCHAEFTSFUEHRERGEHAELTER = { SKR03: "4127", SKR04: "6027" };
 
 /** Konto der pauschalen Steuer auf den Lohn selbst */
 const lohnpauschsteuer = (a: LohnBuchungsAbrechnung): LohnKonto =>
@@ -299,12 +322,14 @@ function nettokonto({ lohnart, betrag }: Bestandteil, a: LohnBuchungsAbrechnung)
  * (freieBuchungPosting); Netto und Steuer tragen den Steuerschlüssel, damit die Voranmeldung sie in Kz 81 zählt. Als
  * Kleinunternehmer der ganze Wert ohne Steuer.
  */
-function sachbezugErloes(sb: LohnSachbezug, kontenrahmen: Kontenrahmen): PostingLine[] {
+function sachbezugErloes(sb: LohnSachbezug, umsatz: SachbezugUmsatz | null, kontenrahmen: Kontenrahmen): PostingLine[] {
   const k = LOHN_SACHBEZUG_KONTEN[kontenrahmen];
-  if (sb.kleinunternehmer) return [haben(k.kfzOhneUst, sb.sachbezugKfz)];
-  const steuer = roundHalfAwayFromZero((sb.sachbezugKfz * 1900) / 11_900);
+  const brutto = umsatz ? umsatzBrutto(umsatz) : sb.sachbezugKfz;
+  if (brutto === 0) return [];
+  if (sb.kleinunternehmer) return [haben(k.kfzOhneUst, brutto)];
+  const steuer = umsatz?.steuer ?? roundHalfAwayFromZero((brutto * 1900) / 11_900);
   return [
-    { ...haben(k.kfz, sb.sachbezugKfz - steuer), taxCode: "USt19" },
+    { ...haben(k.kfz, brutto - steuer), taxCode: "USt19" },
     { ...haben(ACCOUNTS[kontenrahmen].ust[1900], steuer), taxCode: "USt19" },
   ];
 }
@@ -327,6 +352,8 @@ export function lohnBuchung(
   const s = LOHN_SACHBEZUG_KONTEN[kontenrahmen];
   const bestandteile = a.bestandteile ?? [];
   const { posten, zuschuss } = nachNetto(a, sb);
+  const umsatz = umsatzDerSachbezuege(bestandteile);
+  const sachkonto = a.art === "ggf" ? s.sachzuwendungenGgf : s.sachzuwendungen;
   const geld = bestandteile.filter((b) => b.gesamtbrutto && b.wirkung === undefined && !b.sachbezug);
   const stundenlohn = geld.some((b) => istStundenlohn(b.lohnart));
   const pauschaleSumme = (b: readonly Bestandteil[]) => {
@@ -336,26 +363,33 @@ export function lohnBuchung(
   const pauschal = pauschaleSumme(bestandteile);
   const aufLohn = pauschaleSumme(bestandteile.filter((b) => b.pauschalBesteuert));
   const minijob = a.art === "minijob";
+  const [vorsorge, foerderbetrag] = [vorsorgeBeitrag(bestandteile), foerderbetragAus(bestandteile)];
   const barlohn = a.brutto - sb.sachbezugKfz - sb.fahrtkostenzuschuss;
+  const lohnkonto = (b: Bestandteil) => {
+    const konto = aufwandskonto(b, a, stundenlohn);
+    return a.geschaeftsfuehrung && (konto === "gehaelter" || konto === "loehne") ? GESCHAEFTSFUEHRERGEHAELTER[kontenrahmen] : k[konto];
+  };
   const bewegungen: [string, Cents][] = [
     ...(bestandteile.length > 0
-      ? geld.map((b): [string, Cents] => [zuschusskonto(b, kontenrahmen) ?? k[aufwandskonto(b, a, stundenlohn)], b.betrag])
+      ? geld.map((b): [string, Cents] => [zuschusskonto(b, kontenrahmen) ?? lohnkonto(b), b.betrag])
       : [[k[a.art === "ggf" ? "ggf" : minijob ? (a.kurzfristig ? "aushilfen" : "minijob") : "gehaelter"], barlohn] satisfies [string, Cents]]),
-    [a.art === "ggf" ? s.sachzuwendungenGgf : s.sachzuwendungen, sb.sachbezugKfz],
+    [sachkonto, umsatz ? umsatzBrutto(umsatz) : sb.sachbezugKfz],
     [s.fahrtkosten, bestandteile.length > 0 ? 0 : sb.fahrtkostenzuschuss],
     [minijob && !a.kurzfristig ? k.minijobSozial : k.sozial, a.svArbeitgeber - a.pauschsteuer + zuschuss],
     [k.minijobPauschsteuer, a.pauschsteuer],
     [k.pauschsteuer, pauschal - aufLohn],
     [k[lohnpauschsteuer(a)], aufLohn],
-    ...posten.map((b): [string, Cents] => [zuschusskonto(b, kontenrahmen) ?? k[nettokonto(b, a)], b.betrag]),
+    ...posten.map((b): [string, Cents] => [b.lohnart === NUTZUNGSENTGELT ? sachkonto : (zuschusskonto(b, kontenrahmen) ?? k[nettokonto(b, a)]), b.betrag]),
+    [VERTRAG_KONTEN[kontenrahmen].altersversorgung, vorsorge - foerderbetrag],
+    [k.einbehalt, -vorsorge],
     [k.verbLohn, -a.auszahlung],
-    [k.verbLohnsteuer, -(a.lohnsteuer + a.soli + a.kirchensteuer + pauschal)],
+    [k.verbLohnsteuer, foerderbetrag - (a.lohnsteuer + a.soli + a.kirchensteuer + pauschal)],
     [k.verbSv, -(a.svArbeitnehmer + a.svArbeitgeber)],
   ];
   const summen = new Map<string, Cents>();
   for (const [konto, wert] of bewegungen) summen.set(konto, (summen.get(konto) ?? 0) + wert);
   const lines = [...summen].filter(([, wert]) => wert !== 0).map(([konto, wert]) => (wert > 0 ? soll(konto, wert) : haben(konto, -wert)));
-  return { ok: true, lines: [...lines, ...(sb.sachbezugKfz > 0 ? sachbezugErloes(sb, kontenrahmen) : [])] };
+  return { ok: true, lines: [...lines, ...sachbezugErloes(sb, umsatz, kontenrahmen)] };
 }
 
 /** Gegenbuchung beim Storno einer Abrechnung: dieselben Zeilen, Soll und Haben getauscht, mit Steuerschlüssel (#3052) */

@@ -72,6 +72,7 @@
 .lohn-verlauf > li:first-child { border-top: 0; padding-top: 0; }
 .lohn-verlauf > li > :not(:first-child) { flex: none; }
 .lohn-verlauf:empty { display: none; }
+.tage-wahl { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px 12px; }
 .lohn-verlauf p { margin: 0; }
 .lohn-verlauf li li { color: var(--ink-2); overflow-wrap: anywhere; }
 @media (max-width: 480px) {
@@ -373,16 +374,6 @@
 .spalten-liste label { font-size: 13px; overflow-wrap: anywhere; }
 .gestaltung-gruppe { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; min-height: 32px; margin-bottom: 8px; }
 .gestaltung-gruppe > h3 { margin: 0; }
-.gestaltung-vorschau .form-section-zu > details > summary, .gestaltung-vorschau .form-section-inhalt { padding-inline: 0; }
-.gestaltung-vorschau .form-section-zu > details > summary > h3 { color: var(--ink); font-size: 14px; font-weight: 600; }
-.gestaltung-blaetter { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; max-width: 760px; }
-/* Neben den Feldern bleibt die Vorschau beim Einstellen im Blick; die Mindesthöhe fasst zwei Blätter mit dem Satz darunter */
-@media (min-width: 1280px) {
-  .design-card:has(> .gestaltung-vorschau details[open]) { position: relative; min-height: 900px; padding-right: calc(var(--card-pad) + 284px); }
-  .design-card > .gestaltung-vorschau:has(details[open]) { position: absolute; inset: var(--card-pad) var(--card-pad) var(--card-pad) auto; width: 260px; }
-  .design-card > .gestaltung-vorschau:has(details[open]) .form-section-zu { position: sticky; top: var(--below-head); }
-  .design-card > .gestaltung-vorschau:has(details[open]) .gestaltung-blaetter { grid-template-columns: 1fr; }
-}
 .schrift-bereiche { display: grid; gap: 8px; max-width: 480px; }
 .schrift-bereiche > div { display: grid; grid-template-columns: 116px minmax(0, 1fr); align-items: center; gap: 4px 8px; font-size: 13px; }
 .schrift-bereiche > div > span { grid-column: 1 / -1; }

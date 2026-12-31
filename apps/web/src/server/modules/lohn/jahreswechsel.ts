@@ -2,6 +2,7 @@ import {
   datumDeutsch,
   formatEuro,
   formatPercent,
+  gruppeNebenAnderen,
   jahresmeldungFrist,
   lohnsteuerVorlaeufig,
   lstbFrist,
@@ -44,14 +45,16 @@ export function grenzenPunkte(
   bezuege: { dezember?: RegelmaessigeBezuege | undefined; januar?: RegelmaessigeBezuege | undefined } = {},
 ): string[] {
   if (januar.art !== "beschaeftigt") return [];
+  // Ausbildung und vorgeschriebenes Praktikum sind nie ein Minijob (§ 7 Abs. 1 S. 2 SGB V)
+  const { ausbildung, kvFrei } = gruppeNebenAnderen(januar.gruppe);
   const alt = svBeschaeftigtJahr(neu - 1)?.werte.jaeg;
   const jaeg = svBeschaeftigtJahr(neu)?.werte.jaeg;
   const minijob = sozialversicherungJahr(neu)?.werte.geringfuegigkeitsgrenze;
   const entgelt = regelmaessigesEntgelt(januar, bezuege.januar);
-  if (minijob !== undefined && entgelt <= minijob) {
+  if (minijob !== undefined && entgelt <= minijob && !ausbildung) {
     return [`${formatEuro(entgelt)} im Monat sind ab Januar ${neu} ein Minijob (Grenze ${formatEuro(minijob)}). Trag die neue Art ab Januar ein.`];
   }
-  if (jaeg === undefined || alt === undefined) return [];
+  if (jaeg === undefined || alt === undefined || kvFrei) return [];
   const pflichtig = januar.krankenversicherung === "gesetzlich" && !januar.kvFreiwillig;
   if (pflichtig && entgelt > jaeg && dezember?.art === "beschaeftigt" && regelmaessigesEntgelt(dezember, bezuege.dezember) > alt) {
     return [

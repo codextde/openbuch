@@ -82,7 +82,7 @@ function Monatsangaben(props: { data: Data; aenderungen: Aenderungen; busy: bool
   const [entgelt, setEntgelt] = useState("");
   const betrag = entgelt.trim() ? parseEuro(entgelt) : null;
   const pruefung = useSubmitCheck({ entgelt: entgelt.trim() && !(betrag && betrag > 0) ? amountError("das Entgelt") : null });
-  const saetze = { stundensatz: null, grundlohnsatz: null, stundenlohn: lohn.stundenlohn ?? null };
+  const saetze = { stundensatz: null, grundlohnsatz: null, stundenlohn: lohn.stundenlohn ?? null, gepfaendet: data.gepfaendet };
   const artVon = (key: string): Lohnart | undefined => data.arten.find((a) => a.key === key);
   const zeile = (b: NeuerBezug) => bezugText({ ...b, id: "", von: "", bis: null, intervall: "einmal" }, artVon(b.lohnart), saetze);
   function entgeltAnwenden(event: FormEvent) {

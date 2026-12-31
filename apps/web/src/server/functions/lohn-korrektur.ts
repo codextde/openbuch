@@ -12,6 +12,7 @@ import {
   ladeLohnarten,
   mehrereKorrigieren,
   mehrereSchema,
+  mitPfaendung,
   neuZuRechnen,
   wegAendern,
   wegSchema,
@@ -25,8 +26,8 @@ export const getKorrektur = createServerFn({ method: "GET" })
   .validator(detailId)
   .handler(async ({ data, context }) => {
     const vorschau = await korrekturVorschau(context.user.id, { id: data }, today());
-    const [bezuege, arten] = await Promise.all([bezuegeDesMonats(vorschau.alt), ladeLohnarten()]);
-    return { vorschau, bezuege, arten };
+    const [bezuege, arten, gepfaendet] = await Promise.all([bezuegeDesMonats(vorschau.alt), ladeLohnarten(), mitPfaendung()]);
+    return { vorschau, bezuege, arten, gepfaendet: gepfaendet.has(vorschau.alt.employeeId) };
   });
 
 /** POST, weil die Rechnung in einer Transaktion läuft, die danach zurückgenommen wird */

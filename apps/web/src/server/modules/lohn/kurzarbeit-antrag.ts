@@ -18,8 +18,8 @@ import { beschaeftigteImMonat } from "./payroll.ts";
  */
 
 /** Beschäftigte ohne Auszubildende, ohne beteiligte Geschäftsführer; für eine Abteilung die eingetragene Zahl (§ 96 Abs. 1 Nr. 4 SGB III) */
-export const zahlDerBeschaeftigten = (k: Pick<KurzarbeitZeitraum, "beschaeftigte">, imMonat: readonly { art: string }[]): number =>
-  k.beschaeftigte ?? imMonat.filter((e) => e.art !== "ggf").length;
+export const zahlDerBeschaeftigten = (k: Pick<KurzarbeitZeitraum, "beschaeftigte">, imMonat: readonly { art: string; gruppe: string }[]): number =>
+  k.beschaeftigte ?? imMonat.filter((e) => e.art !== "ggf" && e.gruppe !== "azubi" && e.gruppe !== "dual").length;
 
 interface Abgerechnet {
   id: string;

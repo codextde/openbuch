@@ -41,6 +41,10 @@ Was Haben nicht sicher kann, meldet es als „nicht unterstützt“ und rechnet 
 
     Besteuerung, Befreiung, mehrere Jobs, kurzfristig.
 
+- :material-school-outline: **[Besondere Gruppen](lohn-besondere-gruppen.md)**
+
+    Ausbildung, Studium, Rente, Versorgungswerk.
+
 - :material-truck-outline: **[Dienstwagen](lohn-dienstwagen.md)**
 
     Sachbezug nach dem Listenpreis.
@@ -105,6 +109,14 @@ Was Haben nicht sicher kann, meldet es als „nicht unterstützt“ und rechnet 
 
     Stundenlohn, Überstunden, Weihnachtsgeld, Vorschuss.
 
+- :material-piggy-bank-outline: **[Betriebsrente und vermögenswirksame Leistungen](lohn-betriebsrente.md)**
+
+    Umwandlung, Zuschuss, freie Beträge, Förderbetrag.
+
+- :material-scale-balance: **[Lohnpfändung](lohn-pfaendung.md)**
+
+    Pfändbarer Teil, mehrere Gläubiger, Frist für die Erklärung.
+
 - :material-swap-horizontal: **[Umstieg](lohn-umstieg.md)**
 
     Schritte beim Wechsel, Mitarbeiter per CSV, Werte seit Jahresbeginn.
@@ -143,10 +155,10 @@ Was Haben nicht sicher kann, meldet es als „nicht unterstützt“ und rechnet 
 
 Nicht unterstützt sind:
 
-- Betriebsrente und Dienstrad, beim [Dienstwagen](lohn-dienstwagen.md#was-haben-nicht-rechnet) alles außer Verbrennern nach der Listenpreismethode; [Einmalzahlungen](lohn-abrechnung.md#einmalzahlungen) nur mit den dort genannten Grenzen,
-- Pfändungen und einzelne Fälle [mehrerer Beschäftigungen](lohn-minijob.md#weitere-beschäftigungen),
+- einzelne Formen der [Betriebsrente](lohn-betriebsrente.md#wann-openbuch-nicht-rechnet), etwa Direktzusage oder Unterstützungskasse, und einzelne Fälle beim [Dienstwagen](lohn-dienstwagen.md#was-haben-nicht-rechnet), etwa im Minijob oder mit mehreren Wagen; [Einmalzahlungen](lohn-abrechnung.md#einmalzahlungen) nur mit den dort genannten Grenzen,
+- einzelne Fälle der [Lohnpfändung](lohn-pfaendung.md#was-openbuch-nicht-rechnet) und [mehrerer Beschäftigungen](lohn-minijob.md#weitere-beschäftigungen),
 - Saison- und Transfer-Kurzarbeitergeld und einzelne Fälle der [Kurzarbeit](lohn-kurzarbeit.md#was-openbuch-nicht-rechnet),
-- Auszubildende, Werkstudenten, Beschäftigte mit Altersrente oder nach der Regelaltersgrenze,
+- einzelne Fälle bei [Ausbildung, Rente und Versorgungswerk](lohn-besondere-gruppen.md#was-openbuch-nicht-rechnet), etwa ohne Vergütung oder mit Beamtenpension,
 - eigene [Personengruppen- oder Beitragsgruppenschlüssel](lohn-mitarbeiter.md), die von den abgeleiteten abweichen,
 - ein Zuschuss zur privaten Krankenversicherung des Geschäftsführers,
 - Minijobs im Privathaushalt.

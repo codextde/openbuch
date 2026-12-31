@@ -57,7 +57,8 @@ function U1Karte({ data }: { data: Data }) {
         {hoechste === 0
           ? `Für ${vorjahr} ist niemand angelegt. Bei einem neuen Betrieb zählt, wie viele du voraussichtlich beschäftigst. `
           : `${vorjahr} waren es an den Monatsersten höchstens ${prozent(hoechste)} Beschäftigte, in ${kleineMonate} Monaten höchstens 30. Danach: ${empfehlung ? "ja" : "nein"}. `}
-        Teilzeit bis 10, 20 und 30 Stunden zählt 0,25, 0,5 und 0,75; Auszubildende und schwerbehinderte Beschäftigte zählst du nicht mit (§ 1 und § 3 AAG).
+        Teilzeit bis 10, 20 und 30 Stunden zählt 0,25, 0,5 und 0,75; Auszubildende zählen nicht (§ 1 AAG), schwerbehinderte Beschäftigte ziehst du selbst ab (§
+        3 AAG).
         {ohneArbeitszeit > 0 && ` Bei ${ohneArbeitszeit} fehlt die Arbeitszeit, sie zählen voll.`}
       </p>
       <NoticeBanner notice={notice} />

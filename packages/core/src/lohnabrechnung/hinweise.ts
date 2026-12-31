@@ -2,6 +2,7 @@ import { type Lohnposten, VERRECHNUNG } from "../lohnarten.ts";
 import { type Cents, formatEuro } from "../money.ts";
 import { type SvBeitraege, sozialversicherungJahr } from "../sozialversicherung/index.ts";
 import type { Bestandteil, LohnStammdaten } from "./typen.ts";
+import { versicherungHinweise } from "../openbuch/lohn-versicherung.ts";
 import { vorlaeufigText } from "./werte-stand.ts";
 import type { Abrechnungszeitraum } from "./zeitraum.ts";
 
@@ -26,13 +27,18 @@ export function hinweise(s: LohnStammdaten, sv: SvBeitraege, einmal: Cents): str
           "Steuerklasse VI: Mit einer zweiten versicherungspflichtigen Beschäftigung zählen die Entgelte zusammen (§ 22 Abs. 2 SGB IV). Liegen sie über einer Beitragsbemessungsgrenze oder im Übergangsbereich, meldet die Krankenkasse die Anteile; OpenBuch rechnet nur die eigene.",
         ]
       : []),
+    ...versicherungHinweise(s, { an: sv.rv.an - (sv.einmalig?.rv ?? 0), ag: sv.rv.ag }),
     ...(vorlaeufig ? [vorlaeufig] : []),
     ...(sv.einmalig?.vorjahr
       ? [
           `Die Einmalzahlung zählt in der Sozialversicherung zum Dezember ${sv.einmalig.vorjahr} (Märzklausel, § 23a Abs. 4 SGB IV), mit dessen Sätzen und Grenzen. Melde sie gesondert mit Grund 54.`,
         ]
       : []),
-    ...(s.art === "beschaeftigt" && sv.einmalig && sv.bemessung.arbeitnehmer === null && (sv.einmalig.kvPv < einmal || sv.einmalig.rvAv < einmal)
+    ...(s.art === "beschaeftigt" &&
+    s.versicherung?.kv !== "frei" &&
+    sv.einmalig &&
+    sv.bemessung.arbeitnehmer === null &&
+    (sv.einmalig.kvPv < einmal || sv.einmalig.rvAv < einmal)
       ? [
           `Die Einmalzahlung liegt teilweise über den anteiligen Jahresgrenzen (§ 23a Abs. 3 SGB IV): beitragspflichtig sind ${formatEuro(sv.einmalig.kvPv)} in der Kranken- und Pflegeversicherung, ${formatEuro(sv.einmalig.rvAv)} in der Renten- und Arbeitslosenversicherung.`,
         ]

@@ -1,18 +1,30 @@
 import {
+  beitragsgruppen,
+  currentMonth,
   dienstwagenSachbezug,
   formatDecimal,
   formatEuro,
   formatHundredths,
   germanDay,
+  gruppeNebenAnderen,
   type Mehrfach,
+  mitFahrraedern,
+  mitVorsorge,
+  mitVwl,
+  personengruppe,
+  monatsgrenzen,
   regelmaessigesEntgelt,
+  type Schluesselangaben,
   sozialversicherungJahr,
   svBeschaeftigtJahr,
+  type Versicherung,
 } from "@haben/core";
 import type { Kind, LohnZusatz, PersonAngaben } from "../../server/db/openbuch/lohn.ts";
 import type { FieldErrors } from "../../lib/use-submit-check.ts";
 import type { MitarbeiterWerte } from "../mitarbeiter-pruefung.ts";
-import { mehrfachEinordnung, type SonderfallFeld, sonderfallLesen, sonderfallPruefen } from "./sonderfaelle.ts";
+import { type FahrradFeld, fahrraederPruefen, wagenMonatswert } from "./fahrzeuge.ts";
+import { type VertragFeld, vertraegeLesen, vertraegePruefen } from "./vertraege.ts";
+import { mehrfachEinordnung, type SonderfallFeld, sonderfallLesen, sonderfallPruefen, versicherungJetzt } from "./sonderfaelle.ts";
 
 /*
  * Felder des Mitarbeiterformulars, die es in Habens Tabelle nicht gibt: Werte, Texte und Prüfung neben
@@ -42,6 +54,12 @@ export const NEUER_ZUSATZ: LohnZusatz = {
   kurzfristig: { berufsmaessig: "", landwirtschaft: false, sofort: false },
   pauschal: 0,
   pauschsteuerSelbst: false,
+  rente: { art: "", verzichtAb: null },
+  versorgungswerk: null,
+  aktivrenteBestaetigt: false,
+  fahrraeder: [],
+  vorsorge: [],
+  vwl: [],
 };
 
 export const LEERE_ANGABEN: PersonAngaben = {
@@ -68,7 +86,7 @@ export type ZusatzTexte = Record<
   "pkvBeitragKv" | "pkvBeitragPv" | "freibetrag" | "hinzurechnung" | "sonderzahlungen" | "stundenlohn" | "urlaubstage" | Tag,
   string
 >;
-export type ZusatzFeld = keyof ZusatzTexte | "schluesselNotiz" | `kind${number}` | `nachweis${number}` | SonderfallFeld;
+export type ZusatzFeld = keyof ZusatzTexte | "schluesselNotiz" | `kind${number}` | `nachweis${number}` | SonderfallFeld | FahrradFeld | VertragFeld;
 
 const tagSchluessel = WOCHENTAGE.map((_, i) => `tag${i}` as Tag);
 /** 800 → „8“, 750 → „7,5“ */
@@ -135,7 +153,7 @@ export function zusatzLesen(w: MitarbeiterWerte, t: ZusatzTexte, betragLesen: Be
     fehler[`kind${i}`] = !k.geburtsdatum ? "Wähle das Geburtsdatum." : k.geburtsdatum > germanDay(new Date()) ? "Das Geburtsdatum liegt in der Zukunft." : null;
     fehler[`nachweis${i}`] = k.nachweisAm && k.nachweisAm < k.geburtsdatum ? "Der Nachweis liegt vor der Geburt." : null;
   }
-  Object.assign(fehler, sonderfallPruefen(w));
+  Object.assign(fehler, sonderfallPruefen(w), fahrraederPruefen(w.fahrraeder), vertraegePruefen(w));
   const zeit = tage.map((n) => n ?? 0);
   if (w.stundenlohn !== null && !tage.includes(null) && wochenstunden(zeit) === 0) {
     fehler.tag0 = "Trag die vereinbarte Arbeitszeit ein. Aus ihr folgt der übliche Monatslohn, nach dem sich Minijob und Midijob richten.";
@@ -156,14 +174,49 @@ export function zusatzLesen(w: MitarbeiterWerte, t: ZusatzTexte, betragLesen: Be
       // Ohne Abweichung braucht es keine Begründung
       schluesselNotiz: eigeneSchluessel(w) ? w.schluesselNotiz.trim() : "",
       ...sonderfallLesen(w),
+      fahrraeder: w.fahrraeder,
+      ...vertraegeLesen(w),
     },
     fehler: fehler as FieldErrors<ZusatzFeld>,
   };
 }
 
+const ABWEICHUNG = {
+  kv: { voll: null, ermaessigt: "ermäßigter Beitrag zur Krankenversicherung", frei: "frei in Kranken- und Pflegeversicherung" },
+  rv: {
+    voll: null,
+    arbeitgeber: "zur Rentenversicherung zahlt nur der Betrieb",
+    befreit: "für ein Versorgungswerk von der Rentenversicherung befreit",
+    frei: "frei in der Rentenversicherung",
+  },
+  av: { voll: null, arbeitgeber: "zur Arbeitslosenversicherung zahlt nur der Betrieb", frei: "frei in der Arbeitslosenversicherung" },
+} as const;
+
+/** Schlüssel bei besonderen Beschäftigungen, Rente und Versorgungswerk, wie sie auch die Abrechnung festhält */
+function besondereSchluessel(
+  w: Pick<MitarbeiterWerte, "art" | "monatsgehalt" | "krankenversicherung" | "kvFreiwillig">,
+  v: Versicherung,
+  mehrfach: Mehrfach | null,
+) {
+  const privat = w.krankenversicherung === "privat";
+  const angaben: Schluesselangaben = {
+    ...{ art: w.art, monatsgehalt: w.monatsgehalt, versicherung: v, minijob: { rvBefreit: false, pauschsteuer: false } },
+    kv: privat ? { art: "privat", basisbeitrag: 0, arbeitgeberzuschuss: 0 } : { art: "gesetzlich", zusatzbeitrag: 0, freiwillig: w.kvFreiwillig },
+    ...(mehrfach ? { mehrfach } : {}),
+  };
+  const anders = [privat && v.kv !== "frei" && "privat krankenversichert", ABWEICHUNG.kv[v.kv], ABWEICHUNG.rv[v.rv], ABWEICHUNG.av[v.av]].filter(Boolean);
+  const schluessel = personengruppe(angaben)!;
+  const grund =
+    schluessel === "121" ? "der Betrieb trägt die Beiträge bis 325 € im Monat allein" : anders.join(", ") || "in allen Zweigen versicherungspflichtig";
+  return { personengruppe: schluessel, beitragsgruppen: beitragsgruppen(angaben)!, grund };
+}
+
 /** Schlüssel, mit denen gerechnet wird, und in Worten warum; null ohne Sozialversicherung */
 export function abgeleiteteSchluessel(
-  w: Pick<MitarbeiterWerte, "art" | "gruppe" | "krankenversicherung" | "kvFreiwillig" | "rvBefreit">,
+  w: Pick<
+    MitarbeiterWerte,
+    "art" | "gruppe" | "monatsgehalt" | "krankenversicherung" | "kvFreiwillig" | "rvBefreit" | "rente" | "versorgungswerk" | "geburtsdatum" | "eintritt"
+  >,
   mehrfach: Mehrfach | null = null,
 ): { personengruppe: string; beitragsgruppen: string; grund: string } | null {
   if (w.art === "ggf") return null;
@@ -171,13 +224,16 @@ export function abgeleiteteSchluessel(
   if (w.gruppe === "kurzfristig") {
     return { personengruppe: "110", beitragsgruppen: "0000", grund: "kurzfristig, in allen Zweigen versicherungsfrei" };
   }
+  const v = versicherungJetzt(w);
   if (w.art === "minijob") {
+    const rente = w.rvBefreit ? "von der Rentenversicherung befreit" : v ? "frei in der Rentenversicherung" : "mit Rentenversicherung";
     return {
       personengruppe: "109",
-      beitragsgruppen: `${gesetzlich ? 6 : 0}${w.rvBefreit ? 5 : 1}00`,
-      grund: `Minijob, ${gesetzlich ? "gesetzlich" : "privat"} krankenversichert, ${w.rvBefreit ? "von der Rentenversicherung befreit" : "mit Rentenversicherung"}`,
+      beitragsgruppen: `${gesetzlich ? 6 : 0}${w.rvBefreit || v ? 5 : 1}00`,
+      grund: `Minijob, ${gesetzlich ? "gesetzlich" : "privat"} krankenversichert, ${rente}`,
     };
   }
+  if (v) return besondereSchluessel(w, v, mehrfach);
   if (mehrfach?.ohneAv) {
     return {
       personengruppe: "101",
@@ -208,7 +264,8 @@ export interface Einordnung {
 
 /** Monatlicher Sachbezug des Dienstwagens, soweit die Abrechnung ihn rechnet */
 function wagenImMonat({ art, dienstwagen: d }: Pick<MitarbeiterWerte, "art" | "dienstwagen">): number {
-  if (art !== "beschaeftigt" || d?.antrieb !== "verbrenner") return 0;
+  if (art !== "beschaeftigt" || !d) return 0;
+  if (d.zusatz) return wagenMonatswert(d);
   const { privat, fahrten } = dienstwagenSachbezug(d);
   return privat + fahrten;
 }
@@ -218,17 +275,26 @@ function wagenImMonat({ art, dienstwagen: d }: Pick<MitarbeiterWerte, "art" | "d
  * darüber (§ 8 Abs. 1 und § 20 Abs. 2 SGB IV). Die Grenzen sind die des Jahres, für die späteren fehlen noch Werte.
  */
 export function einordnung(
-  w: Pick<MitarbeiterWerte, "art" | "gruppe" | "monatsgehalt" | "sonderzahlungen" | "dienstwagen">,
+  w: Pick<MitarbeiterWerte, "art" | "gruppe" | "monatsgehalt" | "sonderzahlungen" | "dienstwagen"> &
+    Partial<Pick<MitarbeiterWerte, "fahrraeder" | "vorsorge" | "vwl">>,
   jahr: number,
   mehrfach: Mehrfach | null = null,
 ): Einordnung | null {
   const grenze = sozialversicherungJahr(jahr)?.werte.geringfuegigkeitsgrenze;
   const oben = svBeschaeftigtJahr(jahr)?.werte.uebergangsbereichBis;
   if (w.art === "ggf" || w.gruppe === "kurzfristig" || w.monatsgehalt <= 0 || grenze === undefined || oben === undefined) return null;
+  // In der Ausbildung gibt es weder Minijob noch Übergangsbereich (§ 20 Abs. 2a Satz 9 SGB IV)
+  if (gruppeNebenAnderen(w.gruppe).ausbildung)
+    return mehrfach?.nichtRechenbar ? { ton: "warn", uebergangsbereich: false, text: mehrfach.nichtRechenbar } : null;
   if (mehrfach) return mehrfachEinordnung(w, mehrfach, { grenze, oben });
   const wagen = wagenImMonat(w);
-  const regelmaessig = regelmaessigesEntgelt(w) + wagen;
-  const mit = [wagen > 0 && "Dienstwagen", w.sonderzahlungen > 0 && "Sonderzahlungen"].filter(Boolean).join(" und ");
+  const { month } = currentMonth();
+  const rad = mitFahrraedern(undefined, w.fahrraeder, monatsgrenzen(jahr, month))?.monatlich ?? 0;
+  const vorsorge = mitVwl(mitVorsorge(undefined, w.vorsorge, jahr, month), w.vwl, jahr, month)?.monatlich ?? 0;
+  const regelmaessig = regelmaessigesEntgelt(w) + wagen + rad + vorsorge;
+  const mit = [wagen > 0 && "Dienstwagen", rad !== 0 && "Fahrrad", vorsorge !== 0 && "Vorsorge", w.sonderzahlungen > 0 && "Sonderzahlungen"]
+    .filter(Boolean)
+    .join(" und ");
   const betrag = `${formatEuro(regelmaessig)} im Monat${mit && ` mit ${mit}`}`;
   if (w.art === "minijob") {
     if (regelmaessig <= grenze) return null;

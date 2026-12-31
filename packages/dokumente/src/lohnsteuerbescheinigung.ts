@@ -108,6 +108,7 @@ export function lstbAusdruckPdfData({ werte: w, angaben: { arbeitnehmer: n, arbe
       weitere("15a"),
       zeile("16. a)", "Steuerfreier Arbeitslohn nach Doppelbesteuerungsabkommen (DBA)", betrag(w.weitere?.["16a"] ?? 0)),
       zeile("16. b)", "Steuerfreier Arbeitslohn nach Auslandstätigkeitserlass", betrag(w.weitere?.["16b"] ?? 0)),
+      ...(w.jahr >= 2027 ? [zeile("16. c)", "Steuerfreier Arbeitslohn nach Aktivrentengesetz", betrag(w.aktivrente ?? 0))] : []),
       weitere(17),
       weitere(18),
       ab2026 || !w.mehrjaehrig
@@ -116,9 +117,9 @@ export function lstbAusdruckPdfData({ werte: w, angaben: { arbeitnehmer: n, arbe
       weitere(20),
       weitere(21),
       zeile("22. a)", "Arbeitgeberanteil/-zuschuss zur gesetzlichen Rentenversicherung", betrag(w.rvArbeitgeber)),
-      zeile("22. b)", "Arbeitgeberanteil/-zuschuss an berufsständische Versorgungseinrichtungen"),
+      zeile("22. b)", "Arbeitgeberanteil/-zuschuss an berufsständische Versorgungseinrichtungen", betrag(w.werkArbeitgeber ?? 0)),
       zeile("23. a)", "Arbeitnehmeranteil zur gesetzlichen Rentenversicherung", betrag(w.rvArbeitnehmer)),
-      zeile("23. b)", "Arbeitnehmeranteil an berufsständische Versorgungseinrichtungen"),
+      zeile("23. b)", "Arbeitnehmeranteil an berufsständische Versorgungseinrichtungen", betrag(w.werkArbeitnehmer ?? 0)),
       zeile("24. a)", "Steuerfreie Arbeitgeberzuschüsse zur gesetzlichen Krankenversicherung", betrag(w.zuschussGkv ?? 0)),
       zeile("24. b)", "Steuerfreie Arbeitgeberzuschüsse zur privaten Krankenversicherung", betrag(w.zuschussPkv ?? 0)),
       zeile("24. c)", "Steuerfreie Arbeitgeberzuschüsse zur gesetzlichen Pflegeversicherung", betrag(w.zuschussPv ?? 0)),
@@ -132,6 +133,8 @@ export function lstbAusdruckPdfData({ werte: w, angaben: { arbeitnehmer: n, arbe
       zeile("32.", "Sterbegeld; Kapitalauszahlungen/Abfindungen und Nachzahlungen von Versorgungsbezügen – in 3. und 8. enthalten"),
       zeile("33.", "unbesetzt"),
       zeile("34.", "Freibetrag DBA Türkei"),
+      // Freie Zeile mit genau dieser Bezeichnung (FAQ des BMF zur Aktivrente, III 2)
+      ...(w.jahr === 2026 && w.aktivrente ? [zeile("", "SteuerfreibetragAktivrente", betrag(w.aktivrente))] : []),
     ],
     finanzamt: `${a.finanzamt} (${fa})`,
     erstellt: `Erstellt am ${formatDate(heute)} mit Haben`,

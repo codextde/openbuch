@@ -38,6 +38,7 @@ import {
   stornoSchema,
   wiedereinstellen,
   wiedereinstellenSchema,
+  zuschlaegeDesMonats,
   zuschuesseDesMonats,
 } from "../modules/lohn/index.ts";
 import { monatsfolgen } from "../modules/sv-meldungen/index.ts";
@@ -52,7 +53,7 @@ export const getLohn = createServerFn({ method: "GET" })
   .validator(monatSchema)
   .handler(async ({ data }) => {
     const { year, month } = data;
-    const [monat, employees, pruefung, folgen, wechsel, arten, ausfall, zuschuesse, erstattung] = await Promise.all([
+    const [monat, employees, pruefung, folgen, wechsel, arten, ausfall, zuschuesse, zuschlaege, erstattung] = await Promise.all([
       monatsuebersicht(year, month),
       listEmployees(),
       monatspruefung(year, month),
@@ -62,12 +63,14 @@ export const getLohn = createServerFn({ method: "GET" })
       ladeLohnarten(),
       ausfallDesMonats(year, month),
       zuschuesseDesMonats(year, month),
+      zuschlaegeDesMonats(year, month),
       erstattungHinweis(today()),
     ]);
     return {
       monat,
       ausfall,
       zuschuesse,
+      zuschlaege,
       erstattung,
       pruefung,
       folgen,
