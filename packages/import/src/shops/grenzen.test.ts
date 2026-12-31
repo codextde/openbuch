@@ -42,6 +42,26 @@ describe("Grenzen beim Abruf eines Webshops", () => {
     await expect(markup("https://shop.example", {}, z.unknown())).rejects.toThrow("HTTP 400: Nein, so nicht");
   });
 
+  it("fragt noch einmal, wenn die Verbindung mitten in der Antwort abbricht, bei einer zu großen nicht", async () => {
+    const abgerissen = (status = 200) => new Response(new ReadableStream({ pull: (c) => c.error(new TypeError("terminated")) }), { status });
+    const abruf = (...antworten: Response[]) => {
+      const pausen: number[] = [];
+      const json = shopHttp({ fetch: (async () => antworten.shift()!) as unknown as typeof fetch, sleep: async (ms) => void pausen.push(ms) });
+      return { pausen, daten: json("https://shop.example", {}, z.unknown()) };
+    };
+    const zweimal = abruf(abgerissen(), Response.json({ da: true }));
+    expect((await zweimal.daten).daten).toEqual({ da: true });
+    expect(zweimal.pausen).toEqual([1000]);
+    await expect(abruf(...Array.from({ length: 4 }, () => abgerissen())).daten).rejects.toMatchObject({
+      name: "ShopApiError",
+      message: expect.stringContaining("Der Shop ist nicht erreichbar"),
+    });
+    await expect(abruf(abgerissen(401)).daten).rejects.toMatchObject({ status: 401, message: "Der Shop lehnt den Zugang ab." });
+    const gross = abruf(new Response(new Uint8Array(33 * 1024 * 1024)), Response.json({ da: true }));
+    await expect(gross.daten).rejects.toThrow("zu groß");
+    expect(gross.pausen).toEqual([]);
+  });
+
   it("hört bei WooCommerce auf, wenn der Shop immer dieselbe Seite schickt", async () => {
     const { stand, optionen } = zaehlend(() => wooSeite(1, "2026-12-01T00:00:00"));
     await expect(woo(optionen).seite("2026-12-01T00:00:00.000Z")).rejects.toThrow("immer wieder dieselben");

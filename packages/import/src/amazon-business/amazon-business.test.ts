@@ -60,6 +60,22 @@ describe("Amazon Business: Einkäufe", () => {
     expect(await client.reportStand(await client.anfordern(zweite!))).toEqual({ stand: "leer" });
   });
 
+  it("fragt noch einmal, wenn die Verbindung mitten in der Antwort abbricht: beim Anmelden, beim Abruf und bei der Datei", async () => {
+    const amazon = testeinkauf({ einkaeufe: [einkauf()] });
+    const anfragen: string[] = [];
+    const holen = async (url: string, init: RequestInit) => {
+      const anfrage = `${init.method} ${url}`;
+      const erste = !anfragen.includes(anfrage);
+      anfragen.push(anfrage);
+      return erste ? new Response(new ReadableStream({ pull: (c) => c.error(new TypeError("terminated")) })) : amazon(url, init);
+    };
+    const client = amazonBusinessClient(TESTZUGANG, { fetch: holen as unknown as typeof fetch, sleep: async () => {} });
+    const [eine] = await client.einkaeufe(VON, BIS);
+    const fertig = await client.reportStand(await client.anfordern(eine!));
+    expect((await client.laden((fertig as { dokument: string }).dokument)).map((d) => d.name)).toEqual(["invoice-1.pdf"]);
+    expect(anfragen).toHaveLength(2 * new Set(anfragen).size);
+  });
+
   it("nennt einen falschen oder widerrufenen Zugang ohne Geheimnis", async () => {
     const falsch = { ...TESTZUGANG, clientSecret: "geheim-falsch" };
     for (const client of [clientZu({ einkaeufe: [] }, falsch), clientZu({ einkaeufe: [], gesperrt: true })]) {
