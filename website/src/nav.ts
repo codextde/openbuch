@@ -563,6 +563,7 @@ export const nav: Nav = [
           ["bank-ebay-kontoloeschungen", "eBay-Kontolöschungen"],
           ["bank-etsy", "Etsy"],
           ["bank-mollie-sumup-gocardless", "Mollie, SumUp, GoCardless"],
+          ["bank-klarna", "Klarna"],
           ["bank-amazon", "Amazon"],
           ["bank-app-stores", "Google Play und App Store"],
         ],

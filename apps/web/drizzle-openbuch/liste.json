@@ -105,5 +105,6 @@
   "steuer-rest_0002_kassenabschluesse",
   "steuer-rest_0003_kanzleiversand",
   "reste-bank_0001_vorab_ueberweisen",
-  "reste-bank_0002_topf_ueberweisung"
+  "reste-bank_0002_topf_ueberweisung",
+  "reste-bank_0003_klarna"
 ]

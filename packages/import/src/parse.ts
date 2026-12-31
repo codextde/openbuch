@@ -16,6 +16,7 @@ import { isBwBankHeader, parseBwBank } from "./bw-bank.ts";
 import { isN26Header, parseN26 } from "./n26.ts";
 import { isVolksbankHeader, parseVolksbank } from "./volksbank.ts";
 import { isSwanHeader, parseSwan } from "./swan.ts";
+import { isKlarnaHeader, parseKlarna } from "./openbuch/klarna-csv.ts";
 import { isPayPalHeader, isShopifyHeader, isStripeHeader, parsePayPal, parseShopify, parseStripe } from "./psp.ts";
 import { findHeaderRow } from "./table.ts";
 import type { ParsedStatement, StatementFormat } from "./types.ts";
@@ -82,6 +83,8 @@ function detect(text: string, label: string): Detected {
   if (consorsbank >= 0) return { format: "consorsbank-csv", rows: parseCsv(text, ";"), headerRow: consorsbank };
   const volksbank = findHeaderRow(semicolon, isVolksbankHeader);
   if (volksbank >= 0) return { format: "volksbank-csv", rows: parseCsv(text, ";"), headerRow: volksbank };
+  const klarna = findHeaderRow(semicolon, isKlarnaHeader);
+  if (klarna >= 0) return { format: "klarna-csv", rows: parseCsv(text, ";"), headerRow: klarna };
   const ebaySemicolon = findHeaderRow(semicolon, isEbayHeader);
   if (ebaySemicolon >= 0) return { format: "ebay-csv", rows: parseCsv(text, ";"), headerRow: ebaySemicolon };
 
@@ -103,11 +106,13 @@ function detect(text: string, label: string): Detected {
   if (stripe >= 0) return { format: "stripe-csv", rows: parseCsv(text, ","), headerRow: stripe };
   const shopify = findHeaderRow(comma, isShopifyHeader);
   if (shopify >= 0) return { format: "shopify-payments-csv", rows: parseCsv(text, ","), headerRow: shopify };
+  const klarnaKomma = findHeaderRow(comma, isKlarnaHeader);
+  if (klarnaKomma >= 0) return { format: "klarna-csv", rows: parseCsv(text, ","), headerRow: klarnaKomma };
   const etsy = findHeaderRow(comma, isEtsyHeader);
   if (etsy >= 0) return { format: "etsy-csv", rows: parseCsv(text, ","), headerRow: etsy };
 
   throw new StatementParseError(
-    `${label} wurde nicht erkannt. Unterstützt werden CSV-Exporte von DKB, Commerzbank, BW-Bank, Deutscher Bank, Norisbank, Postbank, ING, C24, Consorsbank, Volks- und Raiffeisenbanken, N26 und Swan, CAMT.053 (XML), die Excel-Datei der easybank-Kreditkarte sowie die Exporte von PayPal, Stripe, Shopify Payments, der Transaktionsbericht von eBay, die Abrechnung von Amazon und die Monatsabrechnung von Etsy.`,
+    `${label} wurde nicht erkannt. Unterstützt werden CSV-Exporte von DKB, Commerzbank, BW-Bank, Deutscher Bank, Norisbank, Postbank, ING, C24, Consorsbank, Volks- und Raiffeisenbanken, N26 und Swan, CAMT.053 (XML), die Excel-Datei der easybank-Kreditkarte sowie die Exporte von PayPal, Stripe, Shopify Payments und Klarna, der Transaktionsbericht von eBay, die Abrechnung von Amazon und die Monatsabrechnung von Etsy.`,
   );
 }
 
@@ -163,6 +168,8 @@ export function parseStatement(bytes: Uint8Array, filename?: string, options: { 
       return parseAmazonSettlement(detected.rows, detected.headerRow, options);
     case "etsy-csv":
       return parseEtsy(detected.rows, detected.headerRow);
+    case "klarna-csv":
+      return parseKlarna(detected.rows, detected.headerRow);
     // Der Abruf der Transaction Search von PayPal kommt über die API (paypal/statement.ts), nicht als Datei
     case "paypal-api":
       throw new StatementParseError("Der Abruf von PayPal kommt über die API, nicht als Datei.");
@@ -173,6 +180,7 @@ export function parseStatement(bytes: Uint8Array, filename?: string, options: { 
     case "mollie-api":
     case "sumup-api":
     case "gocardless-api":
+    case "klarna-api":
       throw new StatementParseError("Diese Umsätze kommen über die API, nicht als Datei.");
     case "ebay-api":
     case "stripe-api":

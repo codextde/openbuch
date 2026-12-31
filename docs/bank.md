@@ -97,5 +97,5 @@ Statt der Bank steht dort ein eigenes [Sachkonto](bank-konto-einstellungen.md#sa
 - **Nur Euro:** Bankkonten, Zahlungsdienstleister und Kursdifferenzen nur in Euro; Zeilen in anderen Währungen übernimmt Haben nicht und meldet sie.
     - Ausnahmen sind der App Store ([Google Play und App Store](bank-app-stores.md)) und Amazon.co.uk, .pl und .se.
     - Haben rechnet sie mit dem Umsatzsteuer-Umrechnungskurs in Euro um ([Amazon.co.uk, .pl und .se](bank-amazon.md#amazoncouk-pl-und-se)).
-- **Andere Zahlungsdienstleister**, etwa Klarna, lassen sich anlegen, aber nicht abrufen.
+- **Andere Zahlungsdienstleister** ohne eigenen Eintrag in der Liste lassen sich anlegen, aber nicht abrufen.
 - **Sachkonto:** Umbuchen kann Haben es nicht, wenn das Konto schon gebucht hat.

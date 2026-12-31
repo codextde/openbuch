@@ -45,7 +45,12 @@ export const topfBewegungSchema = z.object({
 });
 
 type Zeile = typeof toepfe.$inferSelect;
-type Stand = Topf & Pick<Zeile, "name" | "kontoId"> & { regel: TopfRegel; bewegungsListe: { id: string; datum: string; betrag: Cents; notiz: string; vonHand: boolean }[]; unterwegs: TopfUeberweisung[] };
+type Stand = Topf &
+  Pick<Zeile, "name" | "kontoId"> & {
+    regel: TopfRegel;
+    bewegungsListe: { id: string; datum: string; betrag: Cents; notiz: string; vonHand: boolean }[];
+    unterwegs: TopfUeberweisung[];
+  };
 
 async function ladeToepfe(q: Tx | typeof db = db): Promise<Stand[]> {
   const [zeilen, regeln, bewegungen] = [
@@ -244,7 +249,10 @@ export async function topfUeberweisung(
   const svg = girocodeSvg({ name, iban: konto.iban, amount: betrag, text: zweck });
   if (!svg) throw new TopfError("Aus diesen Angaben lässt sich kein GiroCode erzeugen.");
   // Von hier kann das Geld kommen, das Geschäftskonto zuerst
-  const konten = await db.select().from(b).where(sql`${b.iban} is not null and ${b.excludedAt} is null and ${b.closedOn} is null and ${b.id} <> ${topf.kontoId}`);
+  const konten = await db
+    .select()
+    .from(b)
+    .where(sql`${b.iban} is not null and ${b.excludedAt} is null and ${b.closedOn} is null and ${b.id} <> ${topf.kontoId}`);
   const vonKonten = konten
     .sort((x, y) => Number(y.purpose === "geschaeft") - Number(x.purpose === "geschaeft") || x.name.localeCompare(y.name, "de"))
     .map((k) => ({ id: k.id, name: k.name }));

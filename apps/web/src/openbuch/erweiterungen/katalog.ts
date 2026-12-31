@@ -119,6 +119,15 @@ export const KATALOG = [
     danach: UMSAETZE_BLEIBEN,
   },
   {
+    id: "klarna",
+    name: "Klarna",
+    kategorie: "bank",
+    text: "Auszahlungen mit Zahlungen, Gebühren und Erstattungen abrufen oder als Datei importieren.",
+    stichworte: "Zahlungsdienstleister Rechnungskauf Ratenkauf Sofort",
+    ziel: dienstleister("klarna"),
+    danach: UMSAETZE_BLEIBEN,
+  },
+  {
     id: "woocommerce",
     name: "WooCommerce",
     kategorie: "verkauf",

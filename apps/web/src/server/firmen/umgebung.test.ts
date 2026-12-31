@@ -88,6 +88,7 @@ describe("Umgebung je Firma", () => {
         "FINTS_PRODUKT_ID",
         "GIROCODE_WORKER_PATH",
         "GOCARDLESS_API_URL",
+        "KLARNA_API_URL",
         "GOOGLE_PLAY_STORAGE_URL",
         "GOOGLE_PLAY_TOKEN_URL",
         "HABEN_BETREIBER_DATENSCHUTZ_URL",

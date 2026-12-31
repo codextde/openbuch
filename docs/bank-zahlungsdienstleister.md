@@ -23,7 +23,8 @@ Eine Auszahlung auf der Bank entspricht dann vielen Rechnungen abzüglich vieler
 | [Amazon](bank-amazon.md) | Settlement Report im Format V2 im Seller Central oder [über die SP-API](bank-amazon.md#amazon-abrechnungen-über-die-sp-api) |
 | [Google Play, App Store](bank-app-stores.md) | [Finanzberichte](bank-app-stores.md), kein Dateiimport |
 | [Mollie, SumUp, GoCardless](bank-mollie-sumup-gocardless.md) | [über die API](bank-mollie-sumup-gocardless.md) |
-| **Anderer Zahlungsdienstleister**, etwa Klarna | [von Hand](bank-von-hand.md); die Einrichtung legt nur das Konto an |
+| [Klarna](bank-klarna.md) | CSV-Bericht je Auszahlung oder [über die API](bank-klarna.md#schnittstelle-automatisch-abrufen) |
+| **Anderer Zahlungsdienstleister** | [von Hand](bank-von-hand.md); die Einrichtung legt nur das Konto an |
 
 ## Konto anlegen und importieren
 

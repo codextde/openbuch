@@ -3,6 +3,7 @@ import { paypalAdapter } from "./paypal.ts";
 import { stripeAdapter } from "./stripe.ts";
 import { ebayAdapter } from "./ebay.ts";
 import { gocardlessAdapter, mollieAdapter, sumupAdapter } from "./mollie-sumup-gocardless.ts";
+import { klarnaAdapter } from "./klarna.ts";
 import { shopifyAdapter } from "./shopify.ts";
 import { woocommerceAdapter } from "./woocommerce.ts";
 
@@ -19,6 +20,7 @@ export const ANBIETER = [
   mollieAdapter,
   sumupAdapter,
   gocardlessAdapter,
+  klarnaAdapter,
 ] as unknown as readonly PspAdapter[];
 
 export function adapterFuer(provider: string): PspAdapter | null {

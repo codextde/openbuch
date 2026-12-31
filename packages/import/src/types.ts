@@ -49,6 +49,9 @@ export type StatementFormat =
   | "mollie-api"
   | "sumup-api"
   | "gocardless-api"
+  /** Bericht zu einer Auszahlung aus dem Klarna-Portal, sonst Settlements API */
+  | "klarna-csv"
+  | "klarna-api"
   /** Abrechnung (Settlement Report) eines Amazon-Marktplatzes, Tab-getrennt (Seller Central › Berichte › Zahlungen) */
   | "amazon-settlement"
   | "etsy-csv"
@@ -75,6 +78,8 @@ export const PSP_FORMATS: StatementFormat[] = [
   "mollie-api",
   "sumup-api",
   "gocardless-api",
+  "klarna-csv",
+  "klarna-api",
   "amazon-settlement",
   "etsy-csv",
   "etsy-ledger",
@@ -102,6 +107,8 @@ export const PSP_FORMAT_PROVIDER: Partial<Record<StatementFormat, PaymentProvide
   "mollie-api": "mollie",
   "sumup-api": "sumup",
   "gocardless-api": "gocardless",
+  "klarna-csv": "klarna",
+  "klarna-api": "klarna",
   "etsy-csv": "etsy",
   "etsy-ledger": "etsy",
   "googleplay-earnings": "googleplay",
