@@ -72,7 +72,7 @@ test("Kurzarbeit einrichten und den Ausfall des Vormonats eintragen", async () =
   await expect(dialog).toBeHidden();
 
   await go(`/lohn/kurzarbeit?monat=${vormonat.slice(0, 7)}`);
-  await page.getByRole("button", { name: "Ausfall eintragen: Lena Sommer" }).click();
+  await page.getByRole("button", { name: /^Ausfall eintragen/ }).click();
   const ausfall = page.getByRole("dialog", { name: `Kurzarbeit ${name}: Lena Sommer` });
   await ausfall.getByRole("button", { name: "Speichern" }).click();
   await expect(ausfall.getByText("Trag die ausgefallenen Stunden ein")).toBeVisible();
