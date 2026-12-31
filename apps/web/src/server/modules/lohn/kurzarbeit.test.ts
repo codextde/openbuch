@@ -78,7 +78,7 @@ describe.skipIf(!testDatabaseUrl)("Kurzarbeit (Postgres)", () => {
     return p!.id;
   }
   async function umsatz(betrag: number) {
-    await bank.importStatement(actor, { bytes: dkbCsv([["15.12.26", "Erstattung", "Oktober 2026", formatDecimal(betrag)]]), filename: "auszug.csv" }, null);
+    await bank.importStatement(actor, dkbCsv([["15.12.26", "Erstattung", "Oktober 2026", formatDecimal(betrag)]]), null);
     return (await sql`select id from bank_transactions where amount = ${betrag}`)[0]!.id as string;
   }
   const slip = async (id: string) => (await sql`select * from payslips where id = ${id}`)[0]!;

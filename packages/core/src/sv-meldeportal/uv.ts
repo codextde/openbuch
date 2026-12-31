@@ -60,11 +60,15 @@ export interface WeitereEingabe extends MeldungenEingabe {
 export interface UvStand {
   /** null, solange die Aufteilung auf Gefahrtarifstellen fehlt */
   verteilung: UvVerteilung | null;
+  /** Das ganze Jahr ohne Aufteilung */
+  gesamt: UvSumme[];
   /** Monate ohne festgeschriebene Abrechnung */
   offen: number[];
   /** Letzter Monat des bisherigen Programms, 0 ohne */
   vorgetragenBis: number;
 }
+
+const OHNE_STELLE: UvTarifstelle = { id: "", nummer: "", name: "", abJahr: 0, bisJahr: null };
 
 /** Entgelt und Stunden einer Person im Jahr; null, wenn sie hier nichts Versichertes abgerechnet hat */
 export function uvStand(e: WeitereEingabe, jahr: number): UvStand | null {
@@ -87,8 +91,11 @@ export function uvStand(e: WeitereEingabe, jahr: number): UvStand | null {
     ...abrechnungen.map((a) => ({ monat: a.monat, entgelt: a.svBrutto + (a.zuschlaegeFrei ?? 0), stunden: e.stunden(jahr, a.monat) })),
   ];
   const anteile = (monat: number) => uvAnteile(e.uv.tarifstellen, e.uvZuordnungen, jahr, monat);
+  const verteilen = (stellen: readonly UvTarifstelle[], je: typeof anteile) =>
+    uvVerteilung(monate, e.uv.hoechstbetrag(jahr), stellen, je, e.stundenJahr?.(jahr) ?? null);
   return {
-    verteilung: uvVerteilung(monate, e.uv.hoechstbetrag(jahr), e.uv.tarifstellen, anteile, e.stundenJahr?.(jahr) ?? null),
+    verteilung: verteilen(e.uv.tarifstellen, anteile),
+    gesamt: verteilen([OHNE_STELLE], () => [{ tarifstelle: OHNE_STELLE.id, anteil: 10_000 }])?.jahr ?? [],
     offen: [...new Set(offen)],
     vorgetragenBis,
   };
@@ -105,7 +112,7 @@ const traegerFelder = (uv: UvAngaben) => [
   pflicht("Unternehmensnummer", uv.unternehmensnummer, EINSTELLUNG),
 ];
 
-function uvAbschnitte(e: WeitereEingabe, { verteilung, offen }: UvStand): Abschnitt[] {
+function uvAbschnitte(e: WeitereEingabe, { verteilung, gesamt, offen }: UvStand): Abschnitt[] {
   if (UV_TRAEGER[e.uv.betriebsnummer]?.ohneLohnnachweis === "landwirtschaft") {
     return [
       {
@@ -120,11 +127,8 @@ function uvAbschnitte(e: WeitereEingabe, { verteilung, offen }: UvStand): Abschn
       },
     ];
   }
-  if (!verteilung) {
-    return [{ titel: "Unfallversicherung", felder: [...traegerFelder(e.uv), pflicht("Gefahrtarifstelle", "", TARIFSTELLE_FEHLT)] }];
-  }
   const werte = (s: UvSumme) => [
-    feld("Gefahrtarifstelle", s.tarifstelle.nummer),
+    pflicht("Gefahrtarifstelle", s.tarifstelle.nummer, TARIFSTELLE_FEHLT),
     offen.length > 0
       ? pflicht("Beitragspflichtiges Entgelt zur Unfallversicherung in Euro", "", "siehe Hinweise")
       : feld("Beitragspflichtiges Entgelt zur Unfallversicherung in Euro", vollerEuro(s.entgelt), { hinweis: "volle Euro" }),
@@ -134,7 +138,7 @@ function uvAbschnitte(e: WeitereEingabe, { verteilung, offen }: UvStand): Abschn
           hinweis: "geleistete Stunden: aus der vereinbarten Arbeitszeit ohne Feiertage und Urlaub oder aus deinen Aufzeichnungen",
         }),
   ];
-  const [erste, ...weitere] = verteilung.jahr;
+  const [erste, ...weitere] = verteilung?.jahr ?? gesamt;
   return [
     { titel: "Unfallversicherung", felder: [...traegerFelder(e.uv), ...werte(erste!)] },
     ...weitere.map((s) => ({ titel: `Unfallversicherung, Tarifstelle ${uvBezeichnung(s.tarifstelle)}`, felder: werte(s) })),
