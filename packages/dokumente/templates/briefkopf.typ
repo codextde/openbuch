@@ -54,5 +54,5 @@
 // Betreff beginnt darunter
 #let info-marke = <openbuch-info-hoehe>
 #let info-waechst(d, look, spiegel) = "meta" in look.at("type", default: (:)) or logo-platz(d, look, spiegel) == "neben"
-#let info-melden(d, look, spiegel, inhalt) = if info-waechst(d, look, spiegel) { context [#metadata(measure(inhalt).height)#info-marke] }
+#let info-melden(d, look, spiegel, inhalt) = if info-waechst(d, look, spiegel) { context { let hoehe = metadata(measure(inhalt).height); [#hoehe#info-marke] } }
 #let info-gemeldet() = query(info-marke).fold(0pt, (hoehe, m) => calc.max(hoehe, m.value))
