@@ -5,6 +5,8 @@
  * playwright.config.ts startet die Server, die Tests greifen über databaseUrlFuer direkt auf ihre Datenbank zu, wo sie
  * Daten von außen nachstellen.
  */
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 export const PORT = Number(process.env.E2E_PORT ?? 3100);
 const databaseUrl = process.env.E2E_DATABASE_URL ?? "";
@@ -201,6 +203,8 @@ export const DURCHLAEUFE = {
   kundenportal: 170,
   // Mehrere Firmen in einer Installation: Ab der zweiten haben alle Adressen einen Anfang, und es entstehen weitere Datenbanken
   "mehrere-firmen": 150,
+  // Webshop, Belegordner und die Seite Erweiterungen: nur dieser Server fragt den nachgebauten Shop auf SHOP_PORT und hat einen Belegordner
+  erweiterungen: 191,
   // Kontakte in OpenBuch: Einmalkunde, weitere Anschriften, Sammelaktionen, Zusammenführen, Kundenkonto und Import
   "openbuch-kontakte": 111,
   // Angestellte vom Einstellen bis zur gebuchten Entgeltabrechnung für Januar 2027: eigene Firma ohne weitere Mitarbeiter
@@ -209,6 +213,12 @@ export const DURCHLAEUFE = {
   "one-stop-shop": 141,
   // Lohn aus der Abrechnung eines Lohnbüros: buchen, zahlen, korrigieren; der Lohn verschöbe die Zahlen der übrigen Durchläufe
   lohnbuero: 148,
+  // Reisekosten: die beschäftigte Person und ihre Auszahlung verschöben die Zahlen der übrigen Durchläufe
+  reisekosten: 149,
+  // Kaution mit Eingang, Schaden und Rückzahlung: ihre Umsätze verschöben die Zahlen der übrigen Durchläufe
+  "sonstige-posten": 155,
+  // Wege mit dem Firmenwagen: Die Anlage verschöbe Ergebnis und Hinweise von „mit-daten“
+  arbeitsweg: 156,
   // Krankmeldung, Personalakte, Korrektur und Arbeitsbescheinigung: eigene Firma mit einer einzigen Angestellten
   "openbuch-lohn": 176,
   // Betriebsrente, Versorgungswerk, Ausbildung und Pfändung: eigene Firma, damit Monat und Zahlungen nur ihre Personen zeigen
@@ -225,6 +235,8 @@ export const DURCHLAEUFE = {
   mailversand: 182,
   // KG vom Kapital bis zur Feststellung: Die Rechtsform steht vor der ersten Buchung fest, deshalb eigene Firma
   gesellschaften: 173,
+  // Beleggestaltung: Folgeseiten, Spalten, Schriftgrößen und Anschrift; ändert das Standardprofil wie gestaltung-*
+  "gestaltung-blatt": 190,
 } as const;
 export type Durchlauf = keyof typeof DURCHLAEUFE;
 
@@ -308,6 +320,7 @@ export const MIT_DATEN_DATEIEN = [
   "basiszinssatz.spec.ts",
   "befehlspalette.spec.ts",
   "beleg-erechnung.spec.ts",
+  "beleg-rahmen.spec.ts",
   "beleg-wort.spec.ts",
   "belegliste-schnellaktionen.spec.ts",
   "belegvorschau.spec.ts",
@@ -329,6 +342,7 @@ export const MIT_DATEN_DATEIEN = [
   "formularhinweise.spec.ts",
   "fundstellen.spec.ts",
   "handy-felder.spec.ts",
+  "handy.spec.ts",
   "hilfe.spec.ts",
   "karten-handy.spec.ts",
   "knopfreihenfolge.spec.ts",
@@ -369,6 +383,7 @@ export const MIT_DATEN_DATEIEN = [
   "rechtsform.spec.ts",
   "referenzen.spec.ts",
   "rollposition.spec.ts",
+  "scanner.spec.ts",
   "seiten.spec.ts",
   "seitenansicht.spec.ts",
   "seitenwechsel.spec.ts",
@@ -481,6 +496,12 @@ export const EVATR_PORT = PORT + 34;
 
 /** Nachgebaute Transaction Search von PayPal in paypal-abruf.spec.ts (PAYPAL_API_URL) */
 export const PAYPAL_PORT = PORT + 39;
+
+/** Nachgebauter Webshop in erweiterungen.spec.ts (SHOP_API_URL) */
+export const SHOP_PORT = PORT + 192;
+
+/** Freigegebener Belegordner in erweiterungen.spec.ts (OPENBUCH_BELEGORDNER) */
+export const BELEGORDNER = join(tmpdir(), `openbuch-e2e-belegordner-${PORT}`);
 
 /** Nachgebaute Vivid-API in vivid-abruf.spec.ts (VIVID_API_URL) */
 export const VIVID_PORT = PORT + 57;

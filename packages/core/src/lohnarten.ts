@@ -207,14 +207,16 @@ export const LOHNARTEN = {
   }),
   verpflegung: lohnart("zuschuss", "Verpflegung auf Dienstreisen", "zahlung", {
     zeile: 20,
-    hilfe: "Steuerfrei im Inland 14 € ab mehr als 8 Stunden und für An- und Abreisetage, 28 € für volle Tage (§ 3 Nr. 16 EStG)",
+    hilfe:
+      "Steuerfrei im Inland 14 € ab mehr als 8 Stunden und für An- und Abreisetage, 28 € für volle Tage (§ 3 Nr. 16 EStG). Nur, was nicht schon unter Reisekosten abgerechnet ist",
   }),
   verpflegung25: lohnart("zuschuss", "Verpflegung über der Pauschale", "pauschal25", {
     hilfe: "Noch einmal bis zur Höhe der steuerfreien Pauschale, mit 25 % Steuer für den Betrieb (§ 40 Abs. 2 Satz 1 Nr. 4 EStG)",
   }),
   kilometergeld: lohnart("zuschuss", "Kilometergeld für Dienstfahrten", "zahlung", {
     rechner: "kilometer",
-    hilfe: "Fahrten für den Betrieb mit dem eigenen Fahrzeug, steuerfrei 0,30 € je Kilometer (§ 3 Nr. 16 EStG)",
+    hilfe:
+      "Fahrten für den Betrieb mit dem eigenen Fahrzeug, steuerfrei 0,30 € je Kilometer (§ 3 Nr. 16 EStG). Nur, was nicht schon unter Reisekosten abgerechnet ist",
   }),
   doppelter_haushalt: lohnart("zuschuss", "Doppelte Haushaltsführung", "zahlung", {
     zeile: 21,

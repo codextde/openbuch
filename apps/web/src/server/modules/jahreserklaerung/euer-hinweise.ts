@@ -48,3 +48,15 @@ export function euerIssues(data: EuerYear, { vermerkt = false, gewstMitWerten = 
   issues.push(...arbeitszimmerIssues(data));
   return issues;
 }
+
+/** Wege mit dem Firmenwagen, die eingetragen, aber nicht gebucht sind (openbuch: modules/arbeitsweg) */
+export const wegeHinweis = (fahrzeuge: readonly string[], year: number): Issue[] =>
+  fahrzeuge.length === 0
+    ? []
+    : [
+        {
+          tone: "hinweis",
+          text: `Die Wege zur Betriebsstätte ${year} mit ${fahrzeuge.map((name) => `„${name}“`).join(" und ")} sind eingetragen, aber nicht gebucht. Bis dahin zählen ihre Kfz-Kosten ganz als Ausgabe.`,
+          link: "/arbeitsweg",
+        },
+      ];

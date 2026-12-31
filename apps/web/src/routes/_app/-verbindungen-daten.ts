@@ -10,6 +10,7 @@ import { getBankzugang } from "../../server/functions/bankzugang.ts";
 import bankzugangStyles from "../../styles/bankzugang.css?url";
 import ebayLoeschStyles from "../../styles/ebay-loeschmeldungen.css?url";
 import bankStyles from "../../styles/bank.css?url";
+import erweiterungenStyles from "../../styles/erweiterungen.css?url";
 import type { AbrufAnbieter, AbrufErgebnis } from "../../lib/abrufprotokoll.ts";
 
 /** Erste Seite für den Loader; „Mehr anzeigen“ lädt ältere Läufe über `before` nach */
@@ -31,7 +32,7 @@ export async function ladeVerbindungen(filter: VerbindungenSuche = {}) {
   return { ...seite, ...quellen, stores, etsy, amazon, ebayLoeschungen, qonto, protokoll, bankzugang };
 }
 
-export const verbindungenStyles = [bankStyles, ebayLoeschStyles, bankzugangStyles];
+export const verbindungenStyles = [bankStyles, ebayLoeschStyles, bankzugangStyles, erweiterungenStyles];
 
 export type VerbindungenDaten = Awaited<ReturnType<typeof ladeVerbindungen>>;
 /** Rückleitung der Bank (#2168) in der Adresse der Einstellungen */

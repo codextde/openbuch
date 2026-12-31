@@ -102,7 +102,8 @@ export async function privateMovementsJeBetrieb(year: number, zuordnung: EuerBet
       // (sie folgen ihren Nettozeilen); ohne KOST1 gehören sie zum Rückfall-Betrieb.
       // Die Konten der Tages-, Verpflegungs- und Entfernungspauschale haben nur mit der Herkunft der Pauschale eine Zeile.
       const uebrig =
-        euerZuordnung(r.kontenrahmen, r.account, r.sourceType === "pauschale" ? "pauschale" : "sonst") !== null || istAnlagekonto(r.kontenrahmen, r.account);
+        euerZuordnung(r.kontenrahmen, r.account, r.sourceType === "pauschale" || r.sourceType === "reise" ? "pauschale" : "sonst") !== null ||
+        istAnlagekonto(r.kontenrahmen, r.account);
       if (!uebrig || istEuerSteueranteil(r.kontenrahmen, r, "sonst")) continue;
       kost1JeBuchung.set(r.entryId, [...(kost1JeBuchung.get(r.entryId) ?? []), r.kost1]);
     }

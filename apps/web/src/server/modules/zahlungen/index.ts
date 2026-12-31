@@ -5,7 +5,15 @@
  * Öffentliche Schnittstelle des Moduls: Andere Module, Server Functions und Routen importieren nur von hier
  * (Modulgrenzen, scripts/modulgrenzen/regel.ts).
  */
-export { abgabendateiErzeugen, belegzahlungErfassen, lohnBarAuszahlen, lohndateiErzeugen, ueberweisungsdateiErzeugen } from "./datei.ts";
+export {
+  abgabendateiErzeugen,
+  auslageErfassenIn,
+  belegUeberErfassen,
+  belegzahlungErfassen,
+  lohnBarAuszahlen,
+  lohndateiErzeugen,
+  ueberweisungsdateiErzeugen,
+} from "./datei.ts";
 export { auswahlSchema } from "./plan.ts";
 export { faelligeZahlungen } from "./faellig.ts";
 export { vorbereiteteZahlungen, type Zahlungszeile } from "./liste.ts";
@@ -16,9 +24,11 @@ export {
   freieUeberweisungSchema,
   freieUeberweisungSpeichern,
   umbuchungSchema,
+  ueberweisungVorbereitenIn,
   umbuchungSpeichern,
   vorbereiteteLoeschen,
 } from "./vorbereiten.ts";
+export { zahlungszielSchema } from "./eingabe.ts";
 export {
   alsUeberwiesenVermerken,
   ausfuehrungVermerken,
@@ -29,7 +39,8 @@ export {
   vermerkSchema,
   zahlungskontenListe,
 } from "./erzeugt.ts";
-export { belegZahlstand, ueberweisungenZu, type UeberweisungPosten } from "./posten.ts";
+export { reiseerstattungen } from "./reiseerstattung.ts";
+export { belegZahlstand, nurEineErzeugung, ueberweisungenZu, ueberweisungPosten, type UeberweisungPosten } from "./posten.ts";
 export { steuerwegeListe, steuerwegSchema, steuerwegSpeichern, type SteuerwegZeile } from "./steuerwege.ts";
 export { belegGirocodeZuZahlen, voranmeldungenUeberweisen, type VoranmeldungUeberweisen, zahlungGirocode, type Zahlungsgirocode } from "./girocode.ts";
 export { listVorlagen, vorlageLoeschen, vorlagenFuer, vorlageSchema, vorlageSpeichern, type Vorlage } from "./vorlagen.ts";

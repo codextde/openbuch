@@ -103,6 +103,7 @@ function DocumentPage() {
   const api = useRef<BelegFormApi>(null);
   // Die Steuersätze des Formulars, für die Feldwahl der Vorschau (#2289)
   const [saetze, setSaetze] = useState<number[]>([]);
+  const [positionen, setPositionen] = useState<number[]>([]);
   const erweiterung = useBelegErweiterung(data, { inhaber, dirty });
   const headState: BelegHeadState = {
     inhaber,
@@ -136,7 +137,13 @@ function DocumentPage() {
           file
           label="Beleg"
           caption={doc.filename}
-          sheet={editierbar ? <BelegWortVorschau key={doc.id} beleg={vorschau} saetze={saetze} api={api} /> : <BelegVorschau beleg={vorschau} />}
+          sheet={
+            editierbar ? (
+              <BelegWortVorschau key={doc.id} beleg={vorschau} saetze={saetze} positionen={positionen} weg={data.zahlungsweg} api={api} />
+            ) : (
+              <BelegVorschau beleg={vorschau} />
+            )
+          }
         >
           <FundFormular className="stack">
             {/* Offener Beleg über die Bank: GiroCode zum Überweisen, oben, damit er auf dem Handy ohne Scrollen erreichbar ist (#1967) */}
@@ -158,6 +165,7 @@ function DocumentPage() {
               onDirtyChange={setDirty}
               onBusyChange={setBusy}
               onSaetzeChange={setSaetze}
+              onPositionenChange={setPositionen}
               soWirdGebucht={soWirdGebucht}
             />
             {erweiterung.karten}

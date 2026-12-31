@@ -12,6 +12,7 @@ description: >-
 Zur Rechnung gehören oft noch ein Lieferschein, eine Bestellung oder die zweite Seite aus dem Scanner. Mit **Weitere Datei anhängen** im Menü **⋯** des Belegs kommen sie dazu. Alle Dateien stehen dann in der Karte **Dateien**.
 
 - **Gebucht wird die erste Datei.** Aus weiteren Dateien liest OpenBuch keine Beträge.
+- **Formate** wie beim [Hochladen](belege-hochladen.md#formate-und-doppelte-dateien); auch hier wird aus einem TIFF ein PDF, und das TIFF bleibt als Original dabei.
 - **Auch nach dem Buchen** kannst du Dateien anhängen. Sie tragen dann den Vermerk „Nach dem Buchen angehängt“ und lassen sich nicht mehr entfernen.
 - **Nie doppelt:** Lädst du eine angehängte Datei noch einmal hoch, landest du beim Beleg, an dem sie hängt.
 - **Doch eine eigene Rechnung?** Klick in der Karte neben der Datei auf **Als eigenen Beleg anlegen**. Sie steht dann unter „Zu prüfen“. Ist der alte Beleg gebucht, bleibt sie auch an ihm.

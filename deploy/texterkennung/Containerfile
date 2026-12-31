@@ -1,0 +1,17 @@
+# OpenBuch – Texterkennung für Scans und Fotos: Tesseract mit Deutsch und Englisch hinter einem kleinen HTTP-Dienst.
+# Der Dienst ist wahlweise (docs/belege-texterkennung.md) und bekommt von der App nur Bilder einzelner Seiten; er
+# speichert nichts und braucht kein Internet. Gebaut wird aus deploy/texterkennung.
+FROM docker.io/oven/bun:1.5.0-slim
+RUN set -eux; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-deu tesseract-ocr-eng; \
+    rm -rf /var/lib/apt/lists/*; \
+    tesseract --list-langs | grep -qx deu
+COPY dienst.ts /opt/texterkennung/dienst.ts
+COPY LICENSE NOTICE /usr/share/licenses/openbuch/
+# Ein Kern je Seite: Tesseract rechnet mit mehreren Threads kaum schneller, belegt aber den ganzen Rechner
+ENV OMP_THREAD_LIMIT=1
+USER bun
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s CMD ["bun", "-e", "process.exit((await fetch('http://127.0.0.1:8080/gesund')).ok ? 0 : 1)"]
+ENTRYPOINT ["bun", "/opt/texterkennung/dienst.ts"]

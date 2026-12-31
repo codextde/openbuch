@@ -20,7 +20,7 @@ const ohne = (...ausgenommen: ExpenseCategory[]) => EXPENSE_CATEGORY_KEYS.filter
 
 describe("Steckbrief der Ausgabenkategorien", () => {
   it("zählt Anlagegut und Einfuhrumsatzsteuer nicht als Aufwand (bisher journal-euer.ts und sevdesk/kategorie.ts)", () => {
-    expect(kategorienMit("aufwand")).toEqual(ohne("anlage", "einfuhrumsatzsteuer", "privatentnahme"));
+    expect(kategorienMit("aufwand")).toEqual(ohne("anlage", "einfuhrumsatzsteuer", "geleisteteAnzahlung", "eigeneVerpflegung", "privatentnahme"));
   });
 
   it("lässt unter „Direkt buchen“ dieselben Kategorien zu wie bisher (NUR_MIT_BELEG und SCHON_DIREKT)", () => {
@@ -34,6 +34,8 @@ describe("Steckbrief der Ausgabenkategorien", () => {
       "geschenke",
       "geschenkeNichtAbziehbar",
       "geldverkehr",
+      "geleisteteAnzahlung",
+      "eigeneVerpflegung",
       "privatentnahme",
       "arbeitszimmer",
     );
@@ -52,6 +54,8 @@ describe("Steckbrief der Ausgabenkategorien", () => {
       "zoelle", // #3601
       "fremdleistung",
       "kfzSteuer",
+      "geleisteteAnzahlung",
+      "eigeneVerpflegung",
       "privatentnahme",
       "geschenkeNichtAbziehbar",
       "arbeitszimmer",
@@ -68,7 +72,9 @@ describe("Steckbrief der Ausgabenkategorien", () => {
   });
 
   it("bietet für Dauerbelege alle Kategorien außer dem Anlagegut an wie bisher, nicht abziehbare Geschenke auch nicht (#2474)", () => {
-    expect(kategorienMit("dauerbeleg")).toEqual(ohne("anlage", "privatentnahme", "geschenkeNichtAbziehbar", "loehneDirekt"));
+    expect(kategorienMit("dauerbeleg")).toEqual(
+      ohne("anlage", "geleisteteAnzahlung", "eigeneVerpflegung", "privatentnahme", "geschenkeNichtAbziehbar", "loehneDirekt"),
+    );
   });
 
   it("kennt für eine unbekannte Kategorie keine Eigenschaft", () => {
@@ -91,7 +97,7 @@ describe("Steckbrief der Ausgabenkategorien", () => {
   });
 
   it("lässt die Privatentnahme nicht als Kategorie eines Belegs zu (#1975)", () => {
-    expect(BELEGKATEGORIEN).toEqual(EXPENSE_CATEGORY_KEYS.filter((k) => k !== PRIVATENTNAHME));
+    expect(BELEGKATEGORIEN).toEqual(EXPENSE_CATEGORY_KEYS.filter((k) => k !== PRIVATENTNAHME && k !== "geleisteteAnzahlung" && k !== "eigeneVerpflegung"));
     expect(BELEGKATEGORIEN).not.toContain(PRIVATENTNAHME);
     expect(BELEGKATEGORIEN).toContain("anlage");
   });

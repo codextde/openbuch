@@ -1,14 +1,24 @@
 import { direktMitKostenstelle, formatDecimal, NOTIZ_MAX_ZEICHEN, kontaktMitEmpfaenger } from "@haben/core";
-import { DarlehenFelder, type DarlehenOptionen } from "../../components/DarlehenFelder.tsx";
+import { DarlehenFelder, type DarlehenOptionen, darlehenWahlFuer } from "../../components/DarlehenFelder.tsx";
 import { Field } from "../../components/Field.tsx";
-import { KategorieFelder, type KategorieOptionen } from "../../components/KategorieFelder.tsx";
-import { SteuerFelder, type SteuerOptionen } from "../../components/SteuerFelder.tsx";
-import { DARLEHEN_OPTION, type Data, KATEGORIE_OPTION, STEUER_OPTION, itemLabel } from "./-bank-daten.ts";
+import { KategorieFelder, type KategorieOptionen, kategorieWahlFuer } from "../../components/KategorieFelder.tsx";
+import { SteuerFelder, type SteuerOptionen, steuerWahlFuer } from "../../components/SteuerFelder.tsx";
+import { PostenFelder, postenWahlFuer } from "../../openbuch/posten/PostenFelder.tsx";
+import { DARLEHEN_OPTION, type Data, type Detail, KATEGORIE_OPTION, STEUER_OPTION, itemLabel } from "./-bank-daten.ts";
 import { direktkonto, type SplitRow, type SplitTarget } from "./-bank-aufteilen.tsx";
 import { type Direktkonto, DirektkontoWahl } from "./-bank-eigenes-konto.tsx";
 import { BankKostenstellenWahl, darlehenVorgabe, type BankKostenwahl } from "./-bank-kostenstellen.tsx";
 
 export const signed = (cents: number) => `${cents < 0 ? "-" : ""}${formatDecimal(Math.abs(cents))}`;
+
+export function startWahl(tx: Detail["transaction"], steuer: SteuerOptionen, darlehen: DarlehenOptionen, kategorie: KategorieOptionen, posten: Data["posten"]) {
+  return {
+    steuer: steuerWahlFuer(steuer, tx.bookingDate),
+    darlehen: darlehenWahlFuer(darlehen, tx.amount),
+    posten: postenWahlFuer(posten, tx),
+    kategorie: kategorieWahlFuer(kategorie, tx.amount),
+  };
+}
 
 export function SplitTargetField({
   index,
@@ -21,7 +31,7 @@ export function SplitTargetField({
   index: number;
   target: string;
   candidates: SplitTarget[];
-  directKinds: Data["directKinds"];
+  directKinds: readonly { value: string; label: string }[];
   error: string | undefined;
   onChange: (value: string, item?: SplitTarget) => void;
 }) {
@@ -95,6 +105,7 @@ export function ZielFelder({
   optionen: {
     steuer: SteuerOptionen;
     darlehen: DarlehenOptionen;
+    posten: Data["posten"];
     kategorie: KategorieOptionen;
     kostenstellen: Data["kostenstellen"];
     kostenVorgabe: BankKostenwahl;
@@ -108,6 +119,12 @@ export function ZielFelder({
     return (
       <div style={{ gridColumn: "1 / -1" }}>
         <SteuerFelder options={optionen.steuer} value={row.steuer} onChange={(steuer) => update({ steuer })} jahrFehler={error("jahr")} />
+      </div>
+    );
+  if (row.target === "posten")
+    return (
+      <div style={{ gridColumn: "1 / -1" }}>
+        <PostenFelder posten={optionen.posten} value={row.posten} onChange={(posten) => update({ posten })} />
       </div>
     );
   if (row.target === "darlehen")

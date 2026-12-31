@@ -4,6 +4,7 @@ import { GbrPartnerSelect } from "../../components/GbrPartnerSelect.tsx";
 import { AUFLADUNG_OPTION } from "../../components/KategorieFelder.tsx";
 import { ueberzahlungOption } from "../../components/UeberzahlungFelder.tsx";
 import { DARLEHEN_OPTION, DIRECT_HINT, type Data, type DirectChoice, KATEGORIE_OPTION, STEUER_OPTION, UST_VORANMELDUNG_HINT } from "./-bank-daten.ts";
+import { postenOption } from "../../openbuch/posten/PostenFelder.tsx";
 import type { Zuordnung } from "./-bank-zuordnung-zustand.ts";
 
 /** Buchungsart für die Direktbuchung eines Umsatzes ohne Rechnung */
@@ -12,6 +13,7 @@ export function BuchungsartWahl({
   gesellschaft,
   ueberzahlung,
   ausgabe,
+  posten = [],
   value,
   onChange,
 }: {
@@ -20,6 +22,8 @@ export function BuchungsartWahl({
   /** Überzahlung eines Kunden bzw. ihre Rückzahlung (#2333); nicht auf einem privaten Konto */
   ueberzahlung: boolean;
   ausgabe: boolean;
+  /** Offene sonstige Posten; ohne sie fehlt die Buchungsart */
+  posten?: Data["posten"];
   value: DirectChoice;
   onChange: (value: DirectChoice) => void;
 }) {
@@ -61,6 +65,7 @@ export function BuchungsartWahl({
             ...(gesellschaft ? [] : [AUFLADUNG_OPTION]),
             STEUER_OPTION,
             DARLEHEN_OPTION,
+            ...postenOption(posten),
             ...(ueberzahlung ? [ueberzahlungOption(ausgabe)] : []),
           ].map((k) => (
             <option key={k.value} value={k.value}>

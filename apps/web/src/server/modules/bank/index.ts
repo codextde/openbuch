@@ -105,7 +105,7 @@ export { eingangZurRechnungOffen } from "./eingang-zur-rechnung.ts";
 export { mahnBankstand } from "./mahn-bankstand.ts";
 export { learnedDirectSuggestions } from "./learned-suggestions.ts";
 export { allocateTransfer, allocateTransferIn, freieGegenbuchungen, transferSchema, type FreieGegenbuchung } from "./transfers.ts";
-export { allocate, allocateExchangeDifferenceIn, allocateIn, allocateSplit, allocationSchema, splitSchema } from "./allocation.ts";
+export { allocate, allocateExchangeDifferenceIn, allocateIn, allocateSplit, allocateSplitIn, allocationSchema, splitSchema } from "./allocation.ts";
 export { gemeldeteVoranmeldungen, lockAllocatedTransactions, reverseAllocation, reverseAllocationIn, reverseAllocationSchema } from "./allocation-reversal.ts";
 export { allocateWithRest, allocateWithRestIn, restSchema } from "./allocation-rest.ts";
 export { bookWriteOff, listWriteOffs, reverseWriteOff, writeOff, writeOffSchema } from "./write-offs.ts";
@@ -327,11 +327,17 @@ export { barzahlungAmBeleg, barzahlungUmbuchungAufheben, belegeZuUmbuchungen, bu
 export {
   barBezahlbareBelege,
   type BelegzahlungInput,
+  belegzahlungMoeglich,
   belegzahlungSchema,
   belegzahlungZurKassenzeile,
   erfasseBelegzahlung,
+  erfasseBelegzahlungIn,
   storniereBelegzahlung,
+  storniereBelegzahlungIn,
 } from "./beleg-bezahlen.ts";
+export { buchePostenBarIn, postenBarSchema } from "./posten-bar.ts";
+export { belegUeber, belegUeberSchema, type Direktauszahlung, direktauszahlungen } from "./posten-beleg.ts";
+export { kautionenAusRechnungen, kautionUebernehmen } from "./posten-rechnung.ts";
 export { setzeAbbuchung, setzeZahlungsangaben, uebernimmAbbuchung, zahlungsangabenSchema } from "./zahlungsangaben.ts";
 export { abbuchungstage, type SpaetereZahlung, zahlungshinweise, type Zahlungshinweise, type Zahlungsweg, zahlungswegAmBeleg } from "./zahlungsweg.ts";
 export { transferCandidates } from "./ueberweisbar.ts";

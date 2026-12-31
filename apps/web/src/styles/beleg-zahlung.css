@@ -4,3 +4,16 @@
 
 /* Unter dem GiroCode: kopieren und teilen */
 .girocode-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Wort oder Rahmen aus der Vorschau in ein Feld: der Schalter neben der Feldwahl, eng nur mit seinem Symbol */
+.beleg-wort-wahl { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: 0 12px; }
+.beleg-wort-wahl > p { grid-column: 1 / -1; }
+.rahmen-knopf { min-height: 40px; }
+.rahmen-knopf.an { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-ink); }
+.beleg-ansicht-eng .rahmen-knopf > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 860px), (pointer: coarse) { .rahmen-knopf { min-height: 44px; min-width: 44px; justify-content: center; } }
+/* Über Text und Fundstellen, damit der Zeiger überall ansetzen kann; das Papier ist immer hell, darum feste Farben (--finding) */
+.rahmen-ebene { position: absolute; inset: 0; z-index: 4; cursor: crosshair; pointer-events: auto; touch-action: none; user-select: none; -webkit-touch-callout: none; }
+.rahmen-ausschnitt { position: absolute; border-radius: 2px; background: color-mix(in srgb, var(--finding) 12%, transparent); outline: 2px dashed var(--finding); pointer-events: none; }
+.rahmen-ausschnitt.gelesen { outline-style: solid; outline-offset: 2px; }
+@media (forced-colors: active) { .rahmen-ausschnitt { outline-color: Highlight; } }

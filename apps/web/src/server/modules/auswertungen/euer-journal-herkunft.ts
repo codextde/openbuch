@@ -25,6 +25,8 @@ export const herkunftVon = (b: Buchung, ziel: Ziel | undefined, anlageDarlehen: 
   const kategorie = b.sourceType === "allocation" || b.sourceType === "kasse" ? ziel?.kategorie : null;
   if (istSphaerenEinnahme(kategorie)) return kategorie;
   if (b.sourceType === "pauschaleArbeitszimmer" || b.sourceType === "pauschale") return b.sourceType;
+  // Reise des Inhabers: Kilometer und Verpflegung auf den Konten der Pauschalen, der Rest auf denen seiner Kategorie
+  if (b.sourceType === "reise") return "pauschale";
   if (b.sourceType === "asset" || b.sourceType === "fahrzeug" || b.sourceType === "fahrtenbuch") return "asset";
   if (b.sourceType === "document" && anlagen.has(b.sourceId)) return "anlage";
   return ziel?.loanId && anlageDarlehen.has(ziel.loanId) ? "darlehenAnlagevermoegen" : "sonst";

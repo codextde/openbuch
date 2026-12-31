@@ -2,6 +2,7 @@ import { and, eq, inArray, type SQL, sql } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import { withActor } from "../../db/actor.ts";
 import { db, type Db, schema, type Tx } from "../../db/index.ts";
+import { amazonEinkauf } from "../../db/openbuch/amazon-einkauf.ts";
 import { dauereinnahmen } from "../../db/openbuch/belege.ts";
 import { belegKontakte, kontaktangaben } from "../../db/openbuch/kontakte.ts";
 import { aufgaben } from "../../db/openbuch/kontaktpflege.ts";
@@ -34,6 +35,7 @@ export const CONTACT_REFERENCES: { label: string; columns: PgColumn[] }[] = [
   { label: "E-Mails", columns: [schema.mailLog.contactId] },
   { label: "Altbestand", columns: [schema.legacyOrderDocuments.contactId, schema.legacyDunnings.contactId, schema.lexofficeVouchers.contactId] },
   { label: "Belege an die Laufkundschaft", columns: [belegKontakte.contactId] },
+  { label: "Amazon Business", columns: [amazonEinkauf.contactId] },
   { label: "zusammengeführte Kontakte", columns: [kontaktangaben.zusammengefuehrtIn, kontaktangaben.datevKontakt] },
 ];
 

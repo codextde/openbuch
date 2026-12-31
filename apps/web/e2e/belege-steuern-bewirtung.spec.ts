@@ -54,11 +54,11 @@ async function buchen(): Promise<void> {
   await handy.locator(".action-bar").getByRole("button", { name: "Buchen", exact: true }).click();
 }
 
-/** Fotografiert einen Beleg wie am Handy („Foto aufnehmen“), öffnet ihn und trägt den Kopf ein */
+/** Legt ein Foto vom Beleg wie am Handy ab, öffnet ihn und trägt den Kopf ein */
 async function fotografieren(browser: Browser, datei: string): Promise<void> {
   await gehe(handy, "/belege");
   const foto = { name: datei, mimeType: "image/jpeg", buffer: await receiptJpeg(browser, "Gasthaus Zur Linde") };
-  await handy.getByLabel("Foto aufnehmen").setInputFiles(foto);
+  await handy.getByLabel("Dateien auswählen").setInputFiles(foto);
   await expect(handy.getByText(`${datei}: abgelegt.`)).toBeVisible();
   await handy.goto(`/belege/${(await sql`select id from documents where filename = ${datei}`)[0]!.id}`);
   await warteAufHydrierung(handy);

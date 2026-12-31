@@ -1,4 +1,5 @@
 import { useRouter } from "@tanstack/react-router";
+import { MAX_BELEGLOGO_BYTES } from "@haben/core";
 import { useServerFn } from "@tanstack/react-start";
 import { deleteLogo, getLogo, uploadLogo } from "../server/functions/logo.ts";
 import { ImageUpload } from "./ImageUpload.tsx";
@@ -15,7 +16,7 @@ const TEXTS = {
   removed: "Logo entfernt.",
   removeConsequence:
     "Was ab jetzt erzeugt wird, hat kein Logo mehr; schon festgeschriebene Belege behalten ihr PDF. Zurück kommt es nur, indem du es neu hochlädst.",
-  tooBig: "Das Logo darf höchstens 1 MB groß sein.",
+  tooBig: "Das Logo darf höchstens 2 MB groß sein.",
 };
 
 /** Logo hochladen oder entfernen, in den Einstellungen und im Panel der Vorschau */
@@ -45,7 +46,7 @@ export function LogoUpload({
     <ImageUpload
       sha256={sha256}
       url={profilAdresse("/api/logo", profil)}
-      maxBytes={1024 * 1024}
+      maxBytes={MAX_BELEGLOGO_BYTES}
       texts={TEXTS}
       upload={({ data }) => upload({ data: { ...data, profil } })}
       remove={() => remove({ data: { profil } })}

@@ -71,6 +71,7 @@ export {
   stornieren,
   stornoSchema,
 } from "./payroll.ts";
+export { hatEigeneUnterlagen, meineAbrechnung, meineBescheinigung, meineUnterlagen } from "./openbuch/unterlagen.ts";
 export { abrechnungDatei, lohnkontoDatei, lohnkontoDesJahres } from "./lohnkonto.ts";
 export { gebuchteAbrechnungen, lohnverbindlichkeitSaldo, nachbuchen, offeneLohnverbindlichkeit, sperreLohnzahlung } from "./buchung.ts";
 export {

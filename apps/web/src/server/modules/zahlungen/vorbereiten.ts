@@ -79,6 +79,13 @@ export async function freieUeberweisungSpeichern(actor: string, eingabe: z.outpu
   });
 }
 
+/** Freie Überweisung aus einem anderen Bereich, etwa die Erstattung einer Reise; in dessen Transaktion */
+export const ueberweisungVorbereitenIn = (
+  tx: Tx,
+  actor: string,
+  werte: z.output<typeof zahlungszielSchema> & { betrag: number; notiz: string; lohn: boolean },
+): Promise<string> => speichern(tx, actor, null, { art: "frei", ...werte });
+
 export async function umbuchungSpeichern(actor: string, { id, ...werte }: z.output<typeof umbuchungSchema>): Promise<string> {
   const a = schema.bankAccounts;
   const konten = await db

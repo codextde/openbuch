@@ -21,6 +21,7 @@ import { Route as DotwellKnownCarddavRouteImport } from './routes/[.]well-known/
 import { Route as DotwellKnownOauthAuthorizationServerRouteImport } from './routes/[.]well-known/oauth-authorization-server'
 import { Route as DotwellKnownOauthProtectedResourceRouteImport } from './routes/[.]well-known/oauth-protected-resource'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppArbeitswegRouteImport } from './routes/_app/arbeitsweg'
 import { Route as AppAufgabenRouteImport } from './routes/_app/aufgaben'
 import { Route as AppAusschuettungenRouteImport } from './routes/_app/ausschuettungen'
 import { Route as AppAustauschRouteImport } from './routes/_app/austausch'
@@ -36,10 +37,12 @@ import { Route as AppFahrtenbuchRouteImport } from './routes/_app/fahrtenbuch'
 import { Route as AppFinanzamtRouteImport } from './routes/_app/finanzamt'
 import { Route as AppFristenRouteImport } from './routes/_app/fristen'
 import { Route as AppGesellschafterRouteImport } from './routes/_app/gesellschafter'
+import { Route as AppHandyRouteImport } from './routes/_app/handy'
 import { Route as AppKasseRouteImport } from './routes/_app/kasse'
 import { Route as AppKontenplanRouteImport } from './routes/_app/kontenplan'
 import { Route as AppLastschriftenRouteImport } from './routes/_app/lastschriften'
 import { Route as AppLeistungenRouteImport } from './routes/_app/leistungen'
+import { Route as AppMeineUnterlagenRouteImport } from './routes/_app/meine-unterlagen'
 import { Route as AppPauschalenRouteImport } from './routes/_app/pauschalen'
 import { Route as AppSteuerberatungRouteImport } from './routes/_app/steuerberatung'
 import { Route as AppSvMeldeportalRouteImport } from './routes/_app/sv-meldeportal'
@@ -61,6 +64,7 @@ import { Route as ApiMetricsRouteImport } from './routes/api/metrics'
 import { Route as ApiPersonalakteZipRouteImport } from './routes/api/personalakte-zip'
 import { Route as ApiRechnungenZipRouteImport } from './routes/api/rechnungen-zip'
 import { Route as ApiTeilenRouteImport } from './routes/api/teilen'
+import { Route as BelegeScannenRouteImport } from './routes/belege.scannen'
 import { Route as EinladungTokenRouteImport } from './routes/einladung.$token'
 import { Route as FirmenNeuRouteImport } from './routes/firmen_.neu'
 import { Route as HilfeSplatRouteImport } from './routes/hilfe.$'
@@ -108,12 +112,15 @@ import { Route as AppDarlehenIdRouteImport } from './routes/_app/darlehen_.$id'
 import { Route as AppDauerbelegeIndexRouteImport } from './routes/_app/dauerbelege/index'
 import { Route as AppDauerbelegeIdRouteImport } from './routes/_app/dauerbelege/$id'
 import { Route as AppDauerbelegeNeuRouteImport } from './routes/_app/dauerbelege/neu'
+import { Route as AppEinstellungenAmazonBusinessRouteImport } from './routes/_app/einstellungen_.amazon-business'
+import { Route as AppEinstellungenBelegordnerRouteImport } from './routes/_app/einstellungen_.belegordner'
 import { Route as AppEinstellungenGewinnermittlungRouteImport } from './routes/_app/einstellungen_.gewinnermittlung'
 import { Route as AppEinstellungenKundenportalRouteImport } from './routes/_app/einstellungen_.kundenportal'
 import { Route as AppEinstellungenOnlineZahlungRouteImport } from './routes/_app/einstellungen_.online-zahlung'
 import { Route as AppEinstellungenProtokollRouteImport } from './routes/_app/einstellungen_.protokoll'
 import { Route as AppEinstellungenUmzugRouteImport } from './routes/_app/einstellungen_.umzug'
 import { Route as AppEinstellungenVerfahrensdokumentationRouteImport } from './routes/_app/einstellungen_.verfahrensdokumentation'
+import { Route as AppEinstellungenWebshopsRouteImport } from './routes/_app/einstellungen_.webshops'
 import { Route as AppGesellschafterKapitalRouteImport } from './routes/_app/gesellschafter_.kapital'
 import { Route as AppGesellschafterSteuernRouteImport } from './routes/_app/gesellschafter_.steuern'
 import { Route as AppGesellschafterVerteilungRouteImport } from './routes/_app/gesellschafter_.verteilung'
@@ -124,6 +131,7 @@ import { Route as AppKasseZaehlenRouteImport } from './routes/_app/kasse_.zaehle
 import { Route as AppKontakteIndexRouteImport } from './routes/_app/kontakte/index'
 import { Route as AppKontakteIdRouteImport } from './routes/_app/kontakte/$id'
 import { Route as AppKontakteNeuRouteImport } from './routes/_app/kontakte/neu'
+import { Route as AppKontakteTelefonbuchRouteImport } from './routes/_app/kontakte/telefonbuch'
 import { Route as AppKontakteZusammenfuehrenRouteImport } from './routes/_app/kontakte/zusammenfuehren'
 import { Route as AppKontenIndexRouteImport } from './routes/_app/konten/index'
 import { Route as AppKontenKontoRouteImport } from './routes/_app/konten/$konto'
@@ -145,7 +153,12 @@ import { Route as AppRechnungenFreigebenRouteImport } from './routes/_app/rechnu
 import { Route as AppRechnungenGutschriftRouteImport } from './routes/_app/rechnungen/gutschrift'
 import { Route as AppRechnungenKorrekturRouteImport } from './routes/_app/rechnungen/korrektur'
 import { Route as AppRechnungenNeuRouteImport } from './routes/_app/rechnungen/neu'
+import { Route as AppReisekostenIndexRouteImport } from './routes/_app/reisekosten/index'
+import { Route as AppReisekostenIdRouteImport } from './routes/_app/reisekosten/$id'
+import { Route as AppReisekostenNeuRouteImport } from './routes/_app/reisekosten/neu'
 import { Route as AppSeitenIdRouteImport } from './routes/_app/seiten/$id'
+import { Route as AppSonstigePostenIndexRouteImport } from './routes/_app/sonstige-posten/index'
+import { Route as AppSonstigePostenIdRouteImport } from './routes/_app/sonstige-posten/$id'
 import { Route as AppTextbausteineIndexRouteImport } from './routes/_app/textbausteine/index'
 import { Route as AppUeberweisungenBankRouteImport } from './routes/_app/ueberweisungen_.bank'
 import { Route as AppUeberweisungenEinstellungenRouteImport } from './routes/_app/ueberweisungen_.einstellungen'
@@ -172,6 +185,7 @@ import { Route as ApiBankauszugIdRouteImport } from './routes/api/bankauszug/$id
 import { Route as ApiBankbelegIdRouteImport } from './routes/api/bankbeleg/$id'
 import { Route as ApiBelegIdRouteImport } from './routes/api/beleg/$id'
 import { Route as ApiBelegdateiIdRouteImport } from './routes/api/belegdatei/$id'
+import { Route as ApiBelegeScanRouteImport } from './routes/api/belege/scan'
 import { Route as ApiBelegeTeilenRouteImport } from './routes/api/belege/teilen'
 import { Route as ApiBetreiberDateiRouteImport } from './routes/api/betreiber.$datei'
 import { Route as ApiBewirtungsbelegIdRouteImport } from './routes/api/bewirtungsbeleg/$id'
@@ -209,11 +223,13 @@ import { Route as ApiOauthRevokeRouteImport } from './routes/api/oauth/revoke'
 import { Route as ApiOauthTokenRouteImport } from './routes/api/oauth/token'
 import { Route as ApiOffeneRechnungenIdRouteImport } from './routes/api/offene-rechnungen/$id'
 import { Route as ApiPersonalakteIdRouteImport } from './routes/api/personalakte/$id'
+import { Route as ApiPostenUnterlageIdRouteImport } from './routes/api/posten-unterlage/$id'
 import { Route as ApiPostfachIdRouteImport } from './routes/api/postfach/$id'
 import { Route as ApiProtokollIdRouteImport } from './routes/api/protokoll/$id'
 import { Route as ApiRatenzahlungIdRouteImport } from './routes/api/ratenzahlung/$id'
 import { Route as ApiRechnungsanhangIdRouteImport } from './routes/api/rechnungsanhang/$id'
 import { Route as ApiRechtstextIdRouteImport } from './routes/api/rechtstext/$id'
+import { Route as ApiReisekostenIdRouteImport } from './routes/api/reisekosten/$id'
 import { Route as ApiStandardanhangIdRouteImport } from './routes/api/standardanhang/$id'
 import { Route as ApiSvProtokollIdRouteImport } from './routes/api/sv-protokoll/$id'
 import { Route as ApiUeberweisungIdRouteImport } from './routes/api/ueberweisung/$id'
@@ -298,6 +314,8 @@ import { Route as ApiLohnArbeitsbescheinigungIdRouteImport } from './routes/api/
 import { Route as ApiLohnQuittungIdRouteImport } from './routes/api/lohn/quittung.$id'
 import { Route as ApiLohnVorlageArtRouteImport } from './routes/api/lohn/vorlage.$art'
 import { Route as ApiLohnbuchungIdDateiRouteImport } from './routes/api/lohnbuchung/$id.$datei'
+import { Route as ApiMeineUnterlagenAbrechnungIdRouteImport } from './routes/api/meine-unterlagen/abrechnung.$id'
+import { Route as ApiMeineUnterlagenBescheinigungJahrRouteImport } from './routes/api/meine-unterlagen/bescheinigung.$jahr'
 import { Route as ApiOssQuartalFormatRouteImport } from './routes/api/oss/$quartal.$format'
 import { Route as ApiOssAufzeichnungenJahrRouteImport } from './routes/api/oss/aufzeichnungen.$jahr'
 import { Route as ApiRechnungIdDateiRouteImport } from './routes/api/rechnung/$id.$datei'
@@ -371,6 +389,11 @@ const DotwellKnownOauthProtectedResourceRoute =
 const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppArbeitswegRoute = AppArbeitswegRouteImport.update({
+  id: '/arbeitsweg',
+  path: '/arbeitsweg',
   getParentRoute: () => AppRoute,
 } as any)
 const AppAufgabenRoute = AppAufgabenRouteImport.update({
@@ -448,6 +471,11 @@ const AppGesellschafterRoute = AppGesellschafterRouteImport.update({
   path: '/gesellschafter',
   getParentRoute: () => AppRoute,
 } as any)
+const AppHandyRoute = AppHandyRouteImport.update({
+  id: '/handy',
+  path: '/handy',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppKasseRoute = AppKasseRouteImport.update({
   id: '/kasse',
   path: '/kasse',
@@ -466,6 +494,11 @@ const AppLastschriftenRoute = AppLastschriftenRouteImport.update({
 const AppLeistungenRoute = AppLeistungenRouteImport.update({
   id: '/leistungen',
   path: '/leistungen',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMeineUnterlagenRoute = AppMeineUnterlagenRouteImport.update({
+  id: '/meine-unterlagen',
+  path: '/meine-unterlagen',
   getParentRoute: () => AppRoute,
 } as any)
 const AppPauschalenRoute = AppPauschalenRouteImport.update({
@@ -571,6 +604,11 @@ const ApiRechnungenZipRoute = ApiRechnungenZipRouteImport.update({
 const ApiTeilenRoute = ApiTeilenRouteImport.update({
   id: '/api/teilen',
   path: '/api/teilen',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BelegeScannenRoute = BelegeScannenRouteImport.update({
+  id: '/belege/scannen',
+  path: '/belege/scannen',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EinladungTokenRoute = EinladungTokenRouteImport.update({
@@ -816,6 +854,18 @@ const AppDauerbelegeNeuRoute = AppDauerbelegeNeuRouteImport.update({
   path: '/dauerbelege/neu',
   getParentRoute: () => AppRoute,
 } as any)
+const AppEinstellungenAmazonBusinessRoute =
+  AppEinstellungenAmazonBusinessRouteImport.update({
+    id: '/einstellungen_/amazon-business',
+    path: '/einstellungen/amazon-business',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppEinstellungenBelegordnerRoute =
+  AppEinstellungenBelegordnerRouteImport.update({
+    id: '/einstellungen_/belegordner',
+    path: '/einstellungen/belegordner',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppEinstellungenGewinnermittlungRoute =
   AppEinstellungenGewinnermittlungRouteImport.update({
     id: '/einstellungen_/gewinnermittlung',
@@ -849,6 +899,12 @@ const AppEinstellungenVerfahrensdokumentationRoute =
   AppEinstellungenVerfahrensdokumentationRouteImport.update({
     id: '/einstellungen_/verfahrensdokumentation',
     path: '/einstellungen/verfahrensdokumentation',
+    getParentRoute: () => AppRoute,
+  } as any)
+const AppEinstellungenWebshopsRoute =
+  AppEinstellungenWebshopsRouteImport.update({
+    id: '/einstellungen_/webshops',
+    path: '/einstellungen/webshops',
     getParentRoute: () => AppRoute,
   } as any)
 const AppGesellschafterKapitalRoute =
@@ -903,6 +959,11 @@ const AppKontakteIdRoute = AppKontakteIdRouteImport.update({
 const AppKontakteNeuRoute = AppKontakteNeuRouteImport.update({
   id: '/kontakte/neu',
   path: '/kontakte/neu',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppKontakteTelefonbuchRoute = AppKontakteTelefonbuchRouteImport.update({
+  id: '/kontakte/telefonbuch',
+  path: '/kontakte/telefonbuch',
   getParentRoute: () => AppRoute,
 } as any)
 const AppKontakteZusammenfuehrenRoute =
@@ -1011,9 +1072,34 @@ const AppRechnungenNeuRoute = AppRechnungenNeuRouteImport.update({
   path: '/rechnungen/neu',
   getParentRoute: () => AppRoute,
 } as any)
+const AppReisekostenIndexRoute = AppReisekostenIndexRouteImport.update({
+  id: '/reisekosten/',
+  path: '/reisekosten/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppReisekostenIdRoute = AppReisekostenIdRouteImport.update({
+  id: '/reisekosten/$id',
+  path: '/reisekosten/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppReisekostenNeuRoute = AppReisekostenNeuRouteImport.update({
+  id: '/reisekosten/neu',
+  path: '/reisekosten/neu',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSeitenIdRoute = AppSeitenIdRouteImport.update({
   id: '/seiten/$id',
   path: '/seiten/$id',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSonstigePostenIndexRoute = AppSonstigePostenIndexRouteImport.update({
+  id: '/sonstige-posten/',
+  path: '/sonstige-posten/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSonstigePostenIdRoute = AppSonstigePostenIdRouteImport.update({
+  id: '/sonstige-posten/$id',
+  path: '/sonstige-posten/$id',
   getParentRoute: () => AppRoute,
 } as any)
 const AppTextbausteineIndexRoute = AppTextbausteineIndexRouteImport.update({
@@ -1149,6 +1235,11 @@ const ApiBelegIdRoute = ApiBelegIdRouteImport.update({
 const ApiBelegdateiIdRoute = ApiBelegdateiIdRouteImport.update({
   id: '/api/belegdatei/$id',
   path: '/api/belegdatei/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiBelegeScanRoute = ApiBelegeScanRouteImport.update({
+  id: '/api/belege/scan',
+  path: '/api/belege/scan',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiBelegeTeilenRoute = ApiBelegeTeilenRouteImport.update({
@@ -1338,6 +1429,11 @@ const ApiPersonalakteIdRoute = ApiPersonalakteIdRouteImport.update({
   path: '/api/personalakte/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPostenUnterlageIdRoute = ApiPostenUnterlageIdRouteImport.update({
+  id: '/api/posten-unterlage/$id',
+  path: '/api/posten-unterlage/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPostfachIdRoute = ApiPostfachIdRouteImport.update({
   id: '/api/postfach/$id',
   path: '/api/postfach/$id',
@@ -1361,6 +1457,11 @@ const ApiRechnungsanhangIdRoute = ApiRechnungsanhangIdRouteImport.update({
 const ApiRechtstextIdRoute = ApiRechtstextIdRouteImport.update({
   id: '/api/rechtstext/$id',
   path: '/api/rechtstext/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiReisekostenIdRoute = ApiReisekostenIdRouteImport.update({
+  id: '/api/reisekosten/$id',
+  path: '/api/reisekosten/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiStandardanhangIdRoute = ApiStandardanhangIdRouteImport.update({
@@ -1818,6 +1919,18 @@ const ApiLohnbuchungIdDateiRoute = ApiLohnbuchungIdDateiRouteImport.update({
   path: '/api/lohnbuchung/$id/$datei',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiMeineUnterlagenAbrechnungIdRoute =
+  ApiMeineUnterlagenAbrechnungIdRouteImport.update({
+    id: '/api/meine-unterlagen/abrechnung/$id',
+    path: '/api/meine-unterlagen/abrechnung/$id',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiMeineUnterlagenBescheinigungJahrRoute =
+  ApiMeineUnterlagenBescheinigungJahrRouteImport.update({
+    id: '/api/meine-unterlagen/bescheinigung/$jahr',
+    path: '/api/meine-unterlagen/bescheinigung/$jahr',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiOssQuartalFormatRoute = ApiOssQuartalFormatRouteImport.update({
   id: '/api/oss/$quartal/$format',
   path: '/api/oss/$quartal/$format',
@@ -1905,6 +2018,7 @@ export interface FileRoutesByFullPath {
   '/.well-known/carddav': typeof DotwellKnownCarddavRoute
   '/.well-known/oauth-authorization-server': typeof DotwellKnownOauthAuthorizationServerRoute
   '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRouteWithChildren
+  '/arbeitsweg': typeof AppArbeitswegRoute
   '/aufgaben': typeof AppAufgabenRoute
   '/ausschuettungen': typeof AppAusschuettungenRoute
   '/austausch': typeof AppAustauschRoute
@@ -1920,10 +2034,12 @@ export interface FileRoutesByFullPath {
   '/finanzamt': typeof AppFinanzamtRoute
   '/fristen': typeof AppFristenRoute
   '/gesellschafter': typeof AppGesellschafterRoute
+  '/handy': typeof AppHandyRoute
   '/kasse': typeof AppKasseRoute
   '/kontenplan': typeof AppKontenplanRoute
   '/lastschriften': typeof AppLastschriftenRoute
   '/leistungen': typeof AppLeistungenRoute
+  '/meine-unterlagen': typeof AppMeineUnterlagenRoute
   '/pauschalen': typeof AppPauschalenRoute
   '/steuerberatung': typeof AppSteuerberatungRoute
   '/sv-meldeportal': typeof AppSvMeldeportalRoute
@@ -1945,6 +2061,7 @@ export interface FileRoutesByFullPath {
   '/api/personalakte-zip': typeof ApiPersonalakteZipRoute
   '/api/rechnungen-zip': typeof ApiRechnungenZipRoute
   '/api/teilen': typeof ApiTeilenRoute
+  '/belege/scannen': typeof BelegeScannenRoute
   '/einladung/$token': typeof EinladungTokenRoute
   '/firmen/neu': typeof FirmenNeuRoute
   '/hilfe/$': typeof HilfeSplatRoute
@@ -1983,12 +2100,15 @@ export interface FileRoutesByFullPath {
   '/darlehen/$id': typeof AppDarlehenIdRoute
   '/dauerbelege/$id': typeof AppDauerbelegeIdRoute
   '/dauerbelege/neu': typeof AppDauerbelegeNeuRoute
+  '/einstellungen/amazon-business': typeof AppEinstellungenAmazonBusinessRoute
+  '/einstellungen/belegordner': typeof AppEinstellungenBelegordnerRoute
   '/einstellungen/gewinnermittlung': typeof AppEinstellungenGewinnermittlungRoute
   '/einstellungen/kundenportal': typeof AppEinstellungenKundenportalRoute
   '/einstellungen/online-zahlung': typeof AppEinstellungenOnlineZahlungRoute
   '/einstellungen/protokoll': typeof AppEinstellungenProtokollRoute
   '/einstellungen/umzug': typeof AppEinstellungenUmzugRoute
   '/einstellungen/verfahrensdokumentation': typeof AppEinstellungenVerfahrensdokumentationRoute
+  '/einstellungen/webshops': typeof AppEinstellungenWebshopsRoute
   '/gesellschafter/kapital': typeof AppGesellschafterKapitalRoute
   '/gesellschafter/steuern': typeof AppGesellschafterSteuernRoute
   '/gesellschafter/verteilung': typeof AppGesellschafterVerteilungRoute
@@ -1997,6 +2117,7 @@ export interface FileRoutesByFullPath {
   '/kasse/zaehlen': typeof AppKasseZaehlenRoute
   '/kontakte/$id': typeof AppKontakteIdRoute
   '/kontakte/neu': typeof AppKontakteNeuRoute
+  '/kontakte/telefonbuch': typeof AppKontakteTelefonbuchRoute
   '/kontakte/zusammenfuehren': typeof AppKontakteZusammenfuehrenRoute
   '/konten/$konto': typeof AppKontenKontoRoute
   '/konten/kontakte': typeof AppKontenKontakteRoute
@@ -2014,7 +2135,10 @@ export interface FileRoutesByFullPath {
   '/rechnungen/gutschrift': typeof AppRechnungenGutschriftRoute
   '/rechnungen/korrektur': typeof AppRechnungenKorrekturRoute
   '/rechnungen/neu': typeof AppRechnungenNeuRoute
+  '/reisekosten/$id': typeof AppReisekostenIdRoute
+  '/reisekosten/neu': typeof AppReisekostenNeuRoute
   '/seiten/$id': typeof AppSeitenIdRoute
+  '/sonstige-posten/$id': typeof AppSonstigePostenIdRoute
   '/ueberweisungen/bank': typeof AppUeberweisungenBankRoute
   '/ueberweisungen/einstellungen': typeof AppUeberweisungenEinstellungenRoute
   '/ueberweisungen/erzeugt': typeof AppUeberweisungenErzeugtRoute
@@ -2039,6 +2163,7 @@ export interface FileRoutesByFullPath {
   '/api/bankbeleg/$id': typeof ApiBankbelegIdRoute
   '/api/beleg/$id': typeof ApiBelegIdRoute
   '/api/belegdatei/$id': typeof ApiBelegdateiIdRoute
+  '/api/belege/scan': typeof ApiBelegeScanRoute
   '/api/belege/teilen': typeof ApiBelegeTeilenRoute
   '/api/betreiber/$datei': typeof ApiBetreiberDateiRoute
   '/api/bewirtungsbeleg/$id': typeof ApiBewirtungsbelegIdRoute
@@ -2076,11 +2201,13 @@ export interface FileRoutesByFullPath {
   '/api/oauth/token': typeof ApiOauthTokenRoute
   '/api/offene-rechnungen/$id': typeof ApiOffeneRechnungenIdRoute
   '/api/personalakte/$id': typeof ApiPersonalakteIdRoute
+  '/api/posten-unterlage/$id': typeof ApiPostenUnterlageIdRoute
   '/api/postfach/$id': typeof ApiPostfachIdRoute
   '/api/protokoll/$id': typeof ApiProtokollIdRoute
   '/api/ratenzahlung/$id': typeof ApiRatenzahlungIdRoute
   '/api/rechnungsanhang/$id': typeof ApiRechnungsanhangIdRoute
   '/api/rechtstext/$id': typeof ApiRechtstextIdRoute
+  '/api/reisekosten/$id': typeof ApiReisekostenIdRoute
   '/api/standardanhang/$id': typeof ApiStandardanhangIdRoute
   '/api/sv-protokoll/$id': typeof ApiSvProtokollIdRoute
   '/api/ueberweisung/$id': typeof ApiUeberweisungIdRoute
@@ -2108,6 +2235,8 @@ export interface FileRoutesByFullPath {
   '/lieferscheine/': typeof AppLieferscheineIndexRoute
   '/lohn/': typeof AppLohnIndexRoute
   '/rechnungen/': typeof AppRechnungenIndexRoute
+  '/reisekosten/': typeof AppReisekostenIndexRoute
+  '/sonstige-posten/': typeof AppSonstigePostenIndexRoute
   '/textbausteine/': typeof AppTextbausteineIndexRoute
   '/umsatzsteuer/': typeof AppUmsatzsteuerIndexRoute
   '/anlagen/fahrzeuge/$id': typeof AppAnlagenFahrzeugeIdRoute
@@ -2174,6 +2303,8 @@ export interface FileRoutesByFullPath {
   '/api/lohn/quittung/$id': typeof ApiLohnQuittungIdRoute
   '/api/lohn/vorlage/$art': typeof ApiLohnVorlageArtRoute
   '/api/lohnbuchung/$id/$datei': typeof ApiLohnbuchungIdDateiRoute
+  '/api/meine-unterlagen/abrechnung/$id': typeof ApiMeineUnterlagenAbrechnungIdRoute
+  '/api/meine-unterlagen/bescheinigung/$jahr': typeof ApiMeineUnterlagenBescheinigungJahrRoute
   '/api/oss/$quartal/$format': typeof ApiOssQuartalFormatRoute
   '/api/oss/aufzeichnungen/$jahr': typeof ApiOssAufzeichnungenJahrRoute
   '/api/rechnung/$id/$datei': typeof ApiRechnungIdDateiRoute
@@ -2207,6 +2338,7 @@ export interface FileRoutesByTo {
   '/.well-known/carddav': typeof DotwellKnownCarddavRoute
   '/.well-known/oauth-authorization-server': typeof DotwellKnownOauthAuthorizationServerRoute
   '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRouteWithChildren
+  '/arbeitsweg': typeof AppArbeitswegRoute
   '/aufgaben': typeof AppAufgabenRoute
   '/ausschuettungen': typeof AppAusschuettungenRoute
   '/austausch': typeof AppAustauschRoute
@@ -2222,10 +2354,12 @@ export interface FileRoutesByTo {
   '/finanzamt': typeof AppFinanzamtRoute
   '/fristen': typeof AppFristenRoute
   '/gesellschafter': typeof AppGesellschafterRoute
+  '/handy': typeof AppHandyRoute
   '/kasse': typeof AppKasseRoute
   '/kontenplan': typeof AppKontenplanRoute
   '/lastschriften': typeof AppLastschriftenRoute
   '/leistungen': typeof AppLeistungenRoute
+  '/meine-unterlagen': typeof AppMeineUnterlagenRoute
   '/pauschalen': typeof AppPauschalenRoute
   '/steuerberatung': typeof AppSteuerberatungRoute
   '/sv-meldeportal': typeof AppSvMeldeportalRoute
@@ -2247,6 +2381,7 @@ export interface FileRoutesByTo {
   '/api/personalakte-zip': typeof ApiPersonalakteZipRoute
   '/api/rechnungen-zip': typeof ApiRechnungenZipRoute
   '/api/teilen': typeof ApiTeilenRoute
+  '/belege/scannen': typeof BelegeScannenRoute
   '/einladung/$token': typeof EinladungTokenRoute
   '/firmen/neu': typeof FirmenNeuRoute
   '/hilfe/$': typeof HilfeSplatRoute
@@ -2286,12 +2421,15 @@ export interface FileRoutesByTo {
   '/darlehen/$id': typeof AppDarlehenIdRoute
   '/dauerbelege/$id': typeof AppDauerbelegeIdRoute
   '/dauerbelege/neu': typeof AppDauerbelegeNeuRoute
+  '/einstellungen/amazon-business': typeof AppEinstellungenAmazonBusinessRoute
+  '/einstellungen/belegordner': typeof AppEinstellungenBelegordnerRoute
   '/einstellungen/gewinnermittlung': typeof AppEinstellungenGewinnermittlungRoute
   '/einstellungen/kundenportal': typeof AppEinstellungenKundenportalRoute
   '/einstellungen/online-zahlung': typeof AppEinstellungenOnlineZahlungRoute
   '/einstellungen/protokoll': typeof AppEinstellungenProtokollRoute
   '/einstellungen/umzug': typeof AppEinstellungenUmzugRoute
   '/einstellungen/verfahrensdokumentation': typeof AppEinstellungenVerfahrensdokumentationRoute
+  '/einstellungen/webshops': typeof AppEinstellungenWebshopsRoute
   '/gesellschafter/kapital': typeof AppGesellschafterKapitalRoute
   '/gesellschafter/steuern': typeof AppGesellschafterSteuernRoute
   '/gesellschafter/verteilung': typeof AppGesellschafterVerteilungRoute
@@ -2300,6 +2438,7 @@ export interface FileRoutesByTo {
   '/kasse/zaehlen': typeof AppKasseZaehlenRoute
   '/kontakte/$id': typeof AppKontakteIdRoute
   '/kontakte/neu': typeof AppKontakteNeuRoute
+  '/kontakte/telefonbuch': typeof AppKontakteTelefonbuchRoute
   '/kontakte/zusammenfuehren': typeof AppKontakteZusammenfuehrenRoute
   '/konten/$konto': typeof AppKontenKontoRoute
   '/konten/kontakte': typeof AppKontenKontakteRoute
@@ -2317,7 +2456,10 @@ export interface FileRoutesByTo {
   '/rechnungen/gutschrift': typeof AppRechnungenGutschriftRoute
   '/rechnungen/korrektur': typeof AppRechnungenKorrekturRoute
   '/rechnungen/neu': typeof AppRechnungenNeuRoute
+  '/reisekosten/$id': typeof AppReisekostenIdRoute
+  '/reisekosten/neu': typeof AppReisekostenNeuRoute
   '/seiten/$id': typeof AppSeitenIdRoute
+  '/sonstige-posten/$id': typeof AppSonstigePostenIdRoute
   '/ueberweisungen/bank': typeof AppUeberweisungenBankRoute
   '/ueberweisungen/einstellungen': typeof AppUeberweisungenEinstellungenRoute
   '/ueberweisungen/erzeugt': typeof AppUeberweisungenErzeugtRoute
@@ -2342,6 +2484,7 @@ export interface FileRoutesByTo {
   '/api/bankbeleg/$id': typeof ApiBankbelegIdRoute
   '/api/beleg/$id': typeof ApiBelegIdRoute
   '/api/belegdatei/$id': typeof ApiBelegdateiIdRoute
+  '/api/belege/scan': typeof ApiBelegeScanRoute
   '/api/belege/teilen': typeof ApiBelegeTeilenRoute
   '/api/betreiber/$datei': typeof ApiBetreiberDateiRoute
   '/api/bewirtungsbeleg/$id': typeof ApiBewirtungsbelegIdRoute
@@ -2379,11 +2522,13 @@ export interface FileRoutesByTo {
   '/api/oauth/token': typeof ApiOauthTokenRoute
   '/api/offene-rechnungen/$id': typeof ApiOffeneRechnungenIdRoute
   '/api/personalakte/$id': typeof ApiPersonalakteIdRoute
+  '/api/posten-unterlage/$id': typeof ApiPostenUnterlageIdRoute
   '/api/postfach/$id': typeof ApiPostfachIdRoute
   '/api/protokoll/$id': typeof ApiProtokollIdRoute
   '/api/ratenzahlung/$id': typeof ApiRatenzahlungIdRoute
   '/api/rechnungsanhang/$id': typeof ApiRechnungsanhangIdRoute
   '/api/rechtstext/$id': typeof ApiRechtstextIdRoute
+  '/api/reisekosten/$id': typeof ApiReisekostenIdRoute
   '/api/standardanhang/$id': typeof ApiStandardanhangIdRoute
   '/api/sv-protokoll/$id': typeof ApiSvProtokollIdRoute
   '/api/ueberweisung/$id': typeof ApiUeberweisungIdRoute
@@ -2411,6 +2556,8 @@ export interface FileRoutesByTo {
   '/lieferscheine': typeof AppLieferscheineIndexRoute
   '/lohn': typeof AppLohnIndexRoute
   '/rechnungen': typeof AppRechnungenIndexRoute
+  '/reisekosten': typeof AppReisekostenIndexRoute
+  '/sonstige-posten': typeof AppSonstigePostenIndexRoute
   '/textbausteine': typeof AppTextbausteineIndexRoute
   '/umsatzsteuer': typeof AppUmsatzsteuerIndexRoute
   '/anlagen/fahrzeuge/$id': typeof AppAnlagenFahrzeugeIdRoute
@@ -2477,6 +2624,8 @@ export interface FileRoutesByTo {
   '/api/lohn/quittung/$id': typeof ApiLohnQuittungIdRoute
   '/api/lohn/vorlage/$art': typeof ApiLohnVorlageArtRoute
   '/api/lohnbuchung/$id/$datei': typeof ApiLohnbuchungIdDateiRoute
+  '/api/meine-unterlagen/abrechnung/$id': typeof ApiMeineUnterlagenAbrechnungIdRoute
+  '/api/meine-unterlagen/bescheinigung/$jahr': typeof ApiMeineUnterlagenBescheinigungJahrRoute
   '/api/oss/$quartal/$format': typeof ApiOssQuartalFormatRoute
   '/api/oss/aufzeichnungen/$jahr': typeof ApiOssAufzeichnungenJahrRoute
   '/api/rechnung/$id/$datei': typeof ApiRechnungIdDateiRoute
@@ -2512,6 +2661,7 @@ export interface FileRoutesById {
   '/.well-known/carddav': typeof DotwellKnownCarddavRoute
   '/.well-known/oauth-authorization-server': typeof DotwellKnownOauthAuthorizationServerRoute
   '/.well-known/oauth-protected-resource': typeof DotwellKnownOauthProtectedResourceRouteWithChildren
+  '/_app/arbeitsweg': typeof AppArbeitswegRoute
   '/_app/aufgaben': typeof AppAufgabenRoute
   '/_app/ausschuettungen': typeof AppAusschuettungenRoute
   '/_app/austausch': typeof AppAustauschRoute
@@ -2527,10 +2677,12 @@ export interface FileRoutesById {
   '/_app/finanzamt': typeof AppFinanzamtRoute
   '/_app/fristen': typeof AppFristenRoute
   '/_app/gesellschafter': typeof AppGesellschafterRoute
+  '/_app/handy': typeof AppHandyRoute
   '/_app/kasse': typeof AppKasseRoute
   '/_app/kontenplan': typeof AppKontenplanRoute
   '/_app/lastschriften': typeof AppLastschriftenRoute
   '/_app/leistungen': typeof AppLeistungenRoute
+  '/_app/meine-unterlagen': typeof AppMeineUnterlagenRoute
   '/_app/pauschalen': typeof AppPauschalenRoute
   '/_app/steuerberatung': typeof AppSteuerberatungRoute
   '/_app/sv-meldeportal': typeof AppSvMeldeportalRoute
@@ -2552,6 +2704,7 @@ export interface FileRoutesById {
   '/api/personalakte-zip': typeof ApiPersonalakteZipRoute
   '/api/rechnungen-zip': typeof ApiRechnungenZipRoute
   '/api/teilen': typeof ApiTeilenRoute
+  '/belege/scannen': typeof BelegeScannenRoute
   '/einladung/$token': typeof EinladungTokenRoute
   '/firmen_/neu': typeof FirmenNeuRoute
   '/hilfe/$': typeof HilfeSplatRoute
@@ -2591,12 +2744,15 @@ export interface FileRoutesById {
   '/_app/darlehen_/$id': typeof AppDarlehenIdRoute
   '/_app/dauerbelege/$id': typeof AppDauerbelegeIdRoute
   '/_app/dauerbelege/neu': typeof AppDauerbelegeNeuRoute
+  '/_app/einstellungen_/amazon-business': typeof AppEinstellungenAmazonBusinessRoute
+  '/_app/einstellungen_/belegordner': typeof AppEinstellungenBelegordnerRoute
   '/_app/einstellungen_/gewinnermittlung': typeof AppEinstellungenGewinnermittlungRoute
   '/_app/einstellungen_/kundenportal': typeof AppEinstellungenKundenportalRoute
   '/_app/einstellungen_/online-zahlung': typeof AppEinstellungenOnlineZahlungRoute
   '/_app/einstellungen_/protokoll': typeof AppEinstellungenProtokollRoute
   '/_app/einstellungen_/umzug': typeof AppEinstellungenUmzugRoute
   '/_app/einstellungen_/verfahrensdokumentation': typeof AppEinstellungenVerfahrensdokumentationRoute
+  '/_app/einstellungen_/webshops': typeof AppEinstellungenWebshopsRoute
   '/_app/gesellschafter_/kapital': typeof AppGesellschafterKapitalRoute
   '/_app/gesellschafter_/steuern': typeof AppGesellschafterSteuernRoute
   '/_app/gesellschafter_/verteilung': typeof AppGesellschafterVerteilungRoute
@@ -2605,6 +2761,7 @@ export interface FileRoutesById {
   '/_app/kasse_/zaehlen': typeof AppKasseZaehlenRoute
   '/_app/kontakte/$id': typeof AppKontakteIdRoute
   '/_app/kontakte/neu': typeof AppKontakteNeuRoute
+  '/_app/kontakte/telefonbuch': typeof AppKontakteTelefonbuchRoute
   '/_app/kontakte/zusammenfuehren': typeof AppKontakteZusammenfuehrenRoute
   '/_app/konten/$konto': typeof AppKontenKontoRoute
   '/_app/konten/kontakte': typeof AppKontenKontakteRoute
@@ -2622,7 +2779,10 @@ export interface FileRoutesById {
   '/_app/rechnungen/gutschrift': typeof AppRechnungenGutschriftRoute
   '/_app/rechnungen/korrektur': typeof AppRechnungenKorrekturRoute
   '/_app/rechnungen/neu': typeof AppRechnungenNeuRoute
+  '/_app/reisekosten/$id': typeof AppReisekostenIdRoute
+  '/_app/reisekosten/neu': typeof AppReisekostenNeuRoute
   '/_app/seiten/$id': typeof AppSeitenIdRoute
+  '/_app/sonstige-posten/$id': typeof AppSonstigePostenIdRoute
   '/_app/ueberweisungen_/bank': typeof AppUeberweisungenBankRoute
   '/_app/ueberweisungen_/einstellungen': typeof AppUeberweisungenEinstellungenRoute
   '/_app/ueberweisungen_/erzeugt': typeof AppUeberweisungenErzeugtRoute
@@ -2647,6 +2807,7 @@ export interface FileRoutesById {
   '/api/bankbeleg/$id': typeof ApiBankbelegIdRoute
   '/api/beleg/$id': typeof ApiBelegIdRoute
   '/api/belegdatei/$id': typeof ApiBelegdateiIdRoute
+  '/api/belege/scan': typeof ApiBelegeScanRoute
   '/api/belege/teilen': typeof ApiBelegeTeilenRoute
   '/api/betreiber/$datei': typeof ApiBetreiberDateiRoute
   '/api/bewirtungsbeleg/$id': typeof ApiBewirtungsbelegIdRoute
@@ -2684,11 +2845,13 @@ export interface FileRoutesById {
   '/api/oauth/token': typeof ApiOauthTokenRoute
   '/api/offene-rechnungen/$id': typeof ApiOffeneRechnungenIdRoute
   '/api/personalakte/$id': typeof ApiPersonalakteIdRoute
+  '/api/posten-unterlage/$id': typeof ApiPostenUnterlageIdRoute
   '/api/postfach/$id': typeof ApiPostfachIdRoute
   '/api/protokoll/$id': typeof ApiProtokollIdRoute
   '/api/ratenzahlung/$id': typeof ApiRatenzahlungIdRoute
   '/api/rechnungsanhang/$id': typeof ApiRechnungsanhangIdRoute
   '/api/rechtstext/$id': typeof ApiRechtstextIdRoute
+  '/api/reisekosten/$id': typeof ApiReisekostenIdRoute
   '/api/standardanhang/$id': typeof ApiStandardanhangIdRoute
   '/api/sv-protokoll/$id': typeof ApiSvProtokollIdRoute
   '/api/ueberweisung/$id': typeof ApiUeberweisungIdRoute
@@ -2716,6 +2879,8 @@ export interface FileRoutesById {
   '/_app/lieferscheine/': typeof AppLieferscheineIndexRoute
   '/_app/lohn/': typeof AppLohnIndexRoute
   '/_app/rechnungen/': typeof AppRechnungenIndexRoute
+  '/_app/reisekosten/': typeof AppReisekostenIndexRoute
+  '/_app/sonstige-posten/': typeof AppSonstigePostenIndexRoute
   '/_app/textbausteine/': typeof AppTextbausteineIndexRoute
   '/_app/umsatzsteuer/': typeof AppUmsatzsteuerIndexRoute
   '/_app/anlagen/fahrzeuge/$id': typeof AppAnlagenFahrzeugeIdRoute
@@ -2782,6 +2947,8 @@ export interface FileRoutesById {
   '/api/lohn/quittung/$id': typeof ApiLohnQuittungIdRoute
   '/api/lohn/vorlage/$art': typeof ApiLohnVorlageArtRoute
   '/api/lohnbuchung/$id/$datei': typeof ApiLohnbuchungIdDateiRoute
+  '/api/meine-unterlagen/abrechnung/$id': typeof ApiMeineUnterlagenAbrechnungIdRoute
+  '/api/meine-unterlagen/bescheinigung/$jahr': typeof ApiMeineUnterlagenBescheinigungJahrRoute
   '/api/oss/$quartal/$format': typeof ApiOssQuartalFormatRoute
   '/api/oss/aufzeichnungen/$jahr': typeof ApiOssAufzeichnungenJahrRoute
   '/api/rechnung/$id/$datei': typeof ApiRechnungIdDateiRoute
@@ -2818,6 +2985,7 @@ export interface FileRouteTypes {
     | '/.well-known/carddav'
     | '/.well-known/oauth-authorization-server'
     | '/.well-known/oauth-protected-resource'
+    | '/arbeitsweg'
     | '/aufgaben'
     | '/ausschuettungen'
     | '/austausch'
@@ -2833,10 +3001,12 @@ export interface FileRouteTypes {
     | '/finanzamt'
     | '/fristen'
     | '/gesellschafter'
+    | '/handy'
     | '/kasse'
     | '/kontenplan'
     | '/lastschriften'
     | '/leistungen'
+    | '/meine-unterlagen'
     | '/pauschalen'
     | '/steuerberatung'
     | '/sv-meldeportal'
@@ -2858,6 +3028,7 @@ export interface FileRouteTypes {
     | '/api/personalakte-zip'
     | '/api/rechnungen-zip'
     | '/api/teilen'
+    | '/belege/scannen'
     | '/einladung/$token'
     | '/firmen/neu'
     | '/hilfe/$'
@@ -2896,12 +3067,15 @@ export interface FileRouteTypes {
     | '/darlehen/$id'
     | '/dauerbelege/$id'
     | '/dauerbelege/neu'
+    | '/einstellungen/amazon-business'
+    | '/einstellungen/belegordner'
     | '/einstellungen/gewinnermittlung'
     | '/einstellungen/kundenportal'
     | '/einstellungen/online-zahlung'
     | '/einstellungen/protokoll'
     | '/einstellungen/umzug'
     | '/einstellungen/verfahrensdokumentation'
+    | '/einstellungen/webshops'
     | '/gesellschafter/kapital'
     | '/gesellschafter/steuern'
     | '/gesellschafter/verteilung'
@@ -2910,6 +3084,7 @@ export interface FileRouteTypes {
     | '/kasse/zaehlen'
     | '/kontakte/$id'
     | '/kontakte/neu'
+    | '/kontakte/telefonbuch'
     | '/kontakte/zusammenfuehren'
     | '/konten/$konto'
     | '/konten/kontakte'
@@ -2927,7 +3102,10 @@ export interface FileRouteTypes {
     | '/rechnungen/gutschrift'
     | '/rechnungen/korrektur'
     | '/rechnungen/neu'
+    | '/reisekosten/$id'
+    | '/reisekosten/neu'
     | '/seiten/$id'
+    | '/sonstige-posten/$id'
     | '/ueberweisungen/bank'
     | '/ueberweisungen/einstellungen'
     | '/ueberweisungen/erzeugt'
@@ -2952,6 +3130,7 @@ export interface FileRouteTypes {
     | '/api/bankbeleg/$id'
     | '/api/beleg/$id'
     | '/api/belegdatei/$id'
+    | '/api/belege/scan'
     | '/api/belege/teilen'
     | '/api/betreiber/$datei'
     | '/api/bewirtungsbeleg/$id'
@@ -2989,11 +3168,13 @@ export interface FileRouteTypes {
     | '/api/oauth/token'
     | '/api/offene-rechnungen/$id'
     | '/api/personalakte/$id'
+    | '/api/posten-unterlage/$id'
     | '/api/postfach/$id'
     | '/api/protokoll/$id'
     | '/api/ratenzahlung/$id'
     | '/api/rechnungsanhang/$id'
     | '/api/rechtstext/$id'
+    | '/api/reisekosten/$id'
     | '/api/standardanhang/$id'
     | '/api/sv-protokoll/$id'
     | '/api/ueberweisung/$id'
@@ -3021,6 +3202,8 @@ export interface FileRouteTypes {
     | '/lieferscheine/'
     | '/lohn/'
     | '/rechnungen/'
+    | '/reisekosten/'
+    | '/sonstige-posten/'
     | '/textbausteine/'
     | '/umsatzsteuer/'
     | '/anlagen/fahrzeuge/$id'
@@ -3087,6 +3270,8 @@ export interface FileRouteTypes {
     | '/api/lohn/quittung/$id'
     | '/api/lohn/vorlage/$art'
     | '/api/lohnbuchung/$id/$datei'
+    | '/api/meine-unterlagen/abrechnung/$id'
+    | '/api/meine-unterlagen/bescheinigung/$jahr'
     | '/api/oss/$quartal/$format'
     | '/api/oss/aufzeichnungen/$jahr'
     | '/api/rechnung/$id/$datei'
@@ -3120,6 +3305,7 @@ export interface FileRouteTypes {
     | '/.well-known/carddav'
     | '/.well-known/oauth-authorization-server'
     | '/.well-known/oauth-protected-resource'
+    | '/arbeitsweg'
     | '/aufgaben'
     | '/ausschuettungen'
     | '/austausch'
@@ -3135,10 +3321,12 @@ export interface FileRouteTypes {
     | '/finanzamt'
     | '/fristen'
     | '/gesellschafter'
+    | '/handy'
     | '/kasse'
     | '/kontenplan'
     | '/lastschriften'
     | '/leistungen'
+    | '/meine-unterlagen'
     | '/pauschalen'
     | '/steuerberatung'
     | '/sv-meldeportal'
@@ -3160,6 +3348,7 @@ export interface FileRouteTypes {
     | '/api/personalakte-zip'
     | '/api/rechnungen-zip'
     | '/api/teilen'
+    | '/belege/scannen'
     | '/einladung/$token'
     | '/firmen/neu'
     | '/hilfe/$'
@@ -3199,12 +3388,15 @@ export interface FileRouteTypes {
     | '/darlehen/$id'
     | '/dauerbelege/$id'
     | '/dauerbelege/neu'
+    | '/einstellungen/amazon-business'
+    | '/einstellungen/belegordner'
     | '/einstellungen/gewinnermittlung'
     | '/einstellungen/kundenportal'
     | '/einstellungen/online-zahlung'
     | '/einstellungen/protokoll'
     | '/einstellungen/umzug'
     | '/einstellungen/verfahrensdokumentation'
+    | '/einstellungen/webshops'
     | '/gesellschafter/kapital'
     | '/gesellschafter/steuern'
     | '/gesellschafter/verteilung'
@@ -3213,6 +3405,7 @@ export interface FileRouteTypes {
     | '/kasse/zaehlen'
     | '/kontakte/$id'
     | '/kontakte/neu'
+    | '/kontakte/telefonbuch'
     | '/kontakte/zusammenfuehren'
     | '/konten/$konto'
     | '/konten/kontakte'
@@ -3230,7 +3423,10 @@ export interface FileRouteTypes {
     | '/rechnungen/gutschrift'
     | '/rechnungen/korrektur'
     | '/rechnungen/neu'
+    | '/reisekosten/$id'
+    | '/reisekosten/neu'
     | '/seiten/$id'
+    | '/sonstige-posten/$id'
     | '/ueberweisungen/bank'
     | '/ueberweisungen/einstellungen'
     | '/ueberweisungen/erzeugt'
@@ -3255,6 +3451,7 @@ export interface FileRouteTypes {
     | '/api/bankbeleg/$id'
     | '/api/beleg/$id'
     | '/api/belegdatei/$id'
+    | '/api/belege/scan'
     | '/api/belege/teilen'
     | '/api/betreiber/$datei'
     | '/api/bewirtungsbeleg/$id'
@@ -3292,11 +3489,13 @@ export interface FileRouteTypes {
     | '/api/oauth/token'
     | '/api/offene-rechnungen/$id'
     | '/api/personalakte/$id'
+    | '/api/posten-unterlage/$id'
     | '/api/postfach/$id'
     | '/api/protokoll/$id'
     | '/api/ratenzahlung/$id'
     | '/api/rechnungsanhang/$id'
     | '/api/rechtstext/$id'
+    | '/api/reisekosten/$id'
     | '/api/standardanhang/$id'
     | '/api/sv-protokoll/$id'
     | '/api/ueberweisung/$id'
@@ -3324,6 +3523,8 @@ export interface FileRouteTypes {
     | '/lieferscheine'
     | '/lohn'
     | '/rechnungen'
+    | '/reisekosten'
+    | '/sonstige-posten'
     | '/textbausteine'
     | '/umsatzsteuer'
     | '/anlagen/fahrzeuge/$id'
@@ -3390,6 +3591,8 @@ export interface FileRouteTypes {
     | '/api/lohn/quittung/$id'
     | '/api/lohn/vorlage/$art'
     | '/api/lohnbuchung/$id/$datei'
+    | '/api/meine-unterlagen/abrechnung/$id'
+    | '/api/meine-unterlagen/bescheinigung/$jahr'
     | '/api/oss/$quartal/$format'
     | '/api/oss/aufzeichnungen/$jahr'
     | '/api/rechnung/$id/$datei'
@@ -3424,6 +3627,7 @@ export interface FileRouteTypes {
     | '/.well-known/carddav'
     | '/.well-known/oauth-authorization-server'
     | '/.well-known/oauth-protected-resource'
+    | '/_app/arbeitsweg'
     | '/_app/aufgaben'
     | '/_app/ausschuettungen'
     | '/_app/austausch'
@@ -3439,10 +3643,12 @@ export interface FileRouteTypes {
     | '/_app/finanzamt'
     | '/_app/fristen'
     | '/_app/gesellschafter'
+    | '/_app/handy'
     | '/_app/kasse'
     | '/_app/kontenplan'
     | '/_app/lastschriften'
     | '/_app/leistungen'
+    | '/_app/meine-unterlagen'
     | '/_app/pauschalen'
     | '/_app/steuerberatung'
     | '/_app/sv-meldeportal'
@@ -3464,6 +3670,7 @@ export interface FileRouteTypes {
     | '/api/personalakte-zip'
     | '/api/rechnungen-zip'
     | '/api/teilen'
+    | '/belege/scannen'
     | '/einladung/$token'
     | '/firmen_/neu'
     | '/hilfe/$'
@@ -3503,12 +3710,15 @@ export interface FileRouteTypes {
     | '/_app/darlehen_/$id'
     | '/_app/dauerbelege/$id'
     | '/_app/dauerbelege/neu'
+    | '/_app/einstellungen_/amazon-business'
+    | '/_app/einstellungen_/belegordner'
     | '/_app/einstellungen_/gewinnermittlung'
     | '/_app/einstellungen_/kundenportal'
     | '/_app/einstellungen_/online-zahlung'
     | '/_app/einstellungen_/protokoll'
     | '/_app/einstellungen_/umzug'
     | '/_app/einstellungen_/verfahrensdokumentation'
+    | '/_app/einstellungen_/webshops'
     | '/_app/gesellschafter_/kapital'
     | '/_app/gesellschafter_/steuern'
     | '/_app/gesellschafter_/verteilung'
@@ -3517,6 +3727,7 @@ export interface FileRouteTypes {
     | '/_app/kasse_/zaehlen'
     | '/_app/kontakte/$id'
     | '/_app/kontakte/neu'
+    | '/_app/kontakte/telefonbuch'
     | '/_app/kontakte/zusammenfuehren'
     | '/_app/konten/$konto'
     | '/_app/konten/kontakte'
@@ -3534,7 +3745,10 @@ export interface FileRouteTypes {
     | '/_app/rechnungen/gutschrift'
     | '/_app/rechnungen/korrektur'
     | '/_app/rechnungen/neu'
+    | '/_app/reisekosten/$id'
+    | '/_app/reisekosten/neu'
     | '/_app/seiten/$id'
+    | '/_app/sonstige-posten/$id'
     | '/_app/ueberweisungen_/bank'
     | '/_app/ueberweisungen_/einstellungen'
     | '/_app/ueberweisungen_/erzeugt'
@@ -3559,6 +3773,7 @@ export interface FileRouteTypes {
     | '/api/bankbeleg/$id'
     | '/api/beleg/$id'
     | '/api/belegdatei/$id'
+    | '/api/belege/scan'
     | '/api/belege/teilen'
     | '/api/betreiber/$datei'
     | '/api/bewirtungsbeleg/$id'
@@ -3596,11 +3811,13 @@ export interface FileRouteTypes {
     | '/api/oauth/token'
     | '/api/offene-rechnungen/$id'
     | '/api/personalakte/$id'
+    | '/api/posten-unterlage/$id'
     | '/api/postfach/$id'
     | '/api/protokoll/$id'
     | '/api/ratenzahlung/$id'
     | '/api/rechnungsanhang/$id'
     | '/api/rechtstext/$id'
+    | '/api/reisekosten/$id'
     | '/api/standardanhang/$id'
     | '/api/sv-protokoll/$id'
     | '/api/ueberweisung/$id'
@@ -3628,6 +3845,8 @@ export interface FileRouteTypes {
     | '/_app/lieferscheine/'
     | '/_app/lohn/'
     | '/_app/rechnungen/'
+    | '/_app/reisekosten/'
+    | '/_app/sonstige-posten/'
     | '/_app/textbausteine/'
     | '/_app/umsatzsteuer/'
     | '/_app/anlagen/fahrzeuge/$id'
@@ -3694,6 +3913,8 @@ export interface FileRouteTypes {
     | '/api/lohn/quittung/$id'
     | '/api/lohn/vorlage/$art'
     | '/api/lohnbuchung/$id/$datei'
+    | '/api/meine-unterlagen/abrechnung/$id'
+    | '/api/meine-unterlagen/bescheinigung/$jahr'
     | '/api/oss/$quartal/$format'
     | '/api/oss/aufzeichnungen/$jahr'
     | '/api/rechnung/$id/$datei'
@@ -3744,6 +3965,7 @@ export interface RootRouteChildren {
   ApiPersonalakteZipRoute: typeof ApiPersonalakteZipRoute
   ApiRechnungenZipRoute: typeof ApiRechnungenZipRoute
   ApiTeilenRoute: typeof ApiTeilenRoute
+  BelegeScannenRoute: typeof BelegeScannenRoute
   EinladungTokenRoute: typeof EinladungTokenRoute
   FirmenNeuRoute: typeof FirmenNeuRoute
   HilfeSplatRoute: typeof HilfeSplatRoute
@@ -3772,6 +3994,7 @@ export interface RootRouteChildren {
   ApiBankbelegIdRoute: typeof ApiBankbelegIdRoute
   ApiBelegIdRoute: typeof ApiBelegIdRoute
   ApiBelegdateiIdRoute: typeof ApiBelegdateiIdRoute
+  ApiBelegeScanRoute: typeof ApiBelegeScanRoute
   ApiBelegeTeilenRoute: typeof ApiBelegeTeilenRoute
   ApiBetreiberDateiRoute: typeof ApiBetreiberDateiRoute
   ApiBewirtungsbelegIdRoute: typeof ApiBewirtungsbelegIdRoute
@@ -3809,11 +4032,13 @@ export interface RootRouteChildren {
   ApiOauthTokenRoute: typeof ApiOauthTokenRoute
   ApiOffeneRechnungenIdRoute: typeof ApiOffeneRechnungenIdRoute
   ApiPersonalakteIdRoute: typeof ApiPersonalakteIdRoute
+  ApiPostenUnterlageIdRoute: typeof ApiPostenUnterlageIdRoute
   ApiPostfachIdRoute: typeof ApiPostfachIdRoute
   ApiProtokollIdRoute: typeof ApiProtokollIdRoute
   ApiRatenzahlungIdRoute: typeof ApiRatenzahlungIdRoute
   ApiRechnungsanhangIdRoute: typeof ApiRechnungsanhangIdRoute
   ApiRechtstextIdRoute: typeof ApiRechtstextIdRoute
+  ApiReisekostenIdRoute: typeof ApiReisekostenIdRoute
   ApiStandardanhangIdRoute: typeof ApiStandardanhangIdRoute
   ApiSvProtokollIdRoute: typeof ApiSvProtokollIdRoute
   ApiUeberweisungIdRoute: typeof ApiUeberweisungIdRoute
@@ -3860,6 +4085,8 @@ export interface RootRouteChildren {
   ApiLohnQuittungIdRoute: typeof ApiLohnQuittungIdRoute
   ApiLohnVorlageArtRoute: typeof ApiLohnVorlageArtRoute
   ApiLohnbuchungIdDateiRoute: typeof ApiLohnbuchungIdDateiRoute
+  ApiMeineUnterlagenAbrechnungIdRoute: typeof ApiMeineUnterlagenAbrechnungIdRoute
+  ApiMeineUnterlagenBescheinigungJahrRoute: typeof ApiMeineUnterlagenBescheinigungJahrRoute
   ApiOssQuartalFormatRoute: typeof ApiOssQuartalFormatRoute
   ApiOssAufzeichnungenJahrRoute: typeof ApiOssAufzeichnungenJahrRoute
   ApiRechnungIdDateiRoute: typeof ApiRechnungIdDateiRoute
@@ -3959,6 +4186,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/arbeitsweg': {
+      id: '/_app/arbeitsweg'
+      path: '/arbeitsweg'
+      fullPath: '/arbeitsweg'
+      preLoaderRoute: typeof AppArbeitswegRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/aufgaben': {
@@ -4066,6 +4300,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppGesellschafterRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/handy': {
+      id: '/_app/handy'
+      path: '/handy'
+      fullPath: '/handy'
+      preLoaderRoute: typeof AppHandyRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/kasse': {
       id: '/_app/kasse'
       path: '/kasse'
@@ -4092,6 +4333,13 @@ declare module '@tanstack/react-router' {
       path: '/leistungen'
       fullPath: '/leistungen'
       preLoaderRoute: typeof AppLeistungenRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/meine-unterlagen': {
+      id: '/_app/meine-unterlagen'
+      path: '/meine-unterlagen'
+      fullPath: '/meine-unterlagen'
+      preLoaderRoute: typeof AppMeineUnterlagenRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/pauschalen': {
@@ -4239,6 +4487,13 @@ declare module '@tanstack/react-router' {
       path: '/api/teilen'
       fullPath: '/api/teilen'
       preLoaderRoute: typeof ApiTeilenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/belege/scannen': {
+      id: '/belege/scannen'
+      path: '/belege/scannen'
+      fullPath: '/belege/scannen'
+      preLoaderRoute: typeof BelegeScannenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/einladung/$token': {
@@ -4570,6 +4825,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDauerbelegeNeuRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/einstellungen_/amazon-business': {
+      id: '/_app/einstellungen_/amazon-business'
+      path: '/einstellungen/amazon-business'
+      fullPath: '/einstellungen/amazon-business'
+      preLoaderRoute: typeof AppEinstellungenAmazonBusinessRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/einstellungen_/belegordner': {
+      id: '/_app/einstellungen_/belegordner'
+      path: '/einstellungen/belegordner'
+      fullPath: '/einstellungen/belegordner'
+      preLoaderRoute: typeof AppEinstellungenBelegordnerRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/einstellungen_/gewinnermittlung': {
       id: '/_app/einstellungen_/gewinnermittlung'
       path: '/einstellungen/gewinnermittlung'
@@ -4610,6 +4879,13 @@ declare module '@tanstack/react-router' {
       path: '/einstellungen/verfahrensdokumentation'
       fullPath: '/einstellungen/verfahrensdokumentation'
       preLoaderRoute: typeof AppEinstellungenVerfahrensdokumentationRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/einstellungen_/webshops': {
+      id: '/_app/einstellungen_/webshops'
+      path: '/einstellungen/webshops'
+      fullPath: '/einstellungen/webshops'
+      preLoaderRoute: typeof AppEinstellungenWebshopsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/gesellschafter_/kapital': {
@@ -4680,6 +4956,13 @@ declare module '@tanstack/react-router' {
       path: '/kontakte/neu'
       fullPath: '/kontakte/neu'
       preLoaderRoute: typeof AppKontakteNeuRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/kontakte/telefonbuch': {
+      id: '/_app/kontakte/telefonbuch'
+      path: '/kontakte/telefonbuch'
+      fullPath: '/kontakte/telefonbuch'
+      preLoaderRoute: typeof AppKontakteTelefonbuchRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/kontakte/zusammenfuehren': {
@@ -4829,11 +5112,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppRechnungenNeuRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/reisekosten/': {
+      id: '/_app/reisekosten/'
+      path: '/reisekosten'
+      fullPath: '/reisekosten/'
+      preLoaderRoute: typeof AppReisekostenIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/reisekosten/$id': {
+      id: '/_app/reisekosten/$id'
+      path: '/reisekosten/$id'
+      fullPath: '/reisekosten/$id'
+      preLoaderRoute: typeof AppReisekostenIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/reisekosten/neu': {
+      id: '/_app/reisekosten/neu'
+      path: '/reisekosten/neu'
+      fullPath: '/reisekosten/neu'
+      preLoaderRoute: typeof AppReisekostenNeuRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/seiten/$id': {
       id: '/_app/seiten/$id'
       path: '/seiten/$id'
       fullPath: '/seiten/$id'
       preLoaderRoute: typeof AppSeitenIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/sonstige-posten/': {
+      id: '/_app/sonstige-posten/'
+      path: '/sonstige-posten'
+      fullPath: '/sonstige-posten/'
+      preLoaderRoute: typeof AppSonstigePostenIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/sonstige-posten/$id': {
+      id: '/_app/sonstige-posten/$id'
+      path: '/sonstige-posten/$id'
+      fullPath: '/sonstige-posten/$id'
+      preLoaderRoute: typeof AppSonstigePostenIdRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/textbausteine/': {
@@ -5016,6 +5334,13 @@ declare module '@tanstack/react-router' {
       path: '/api/belegdatei/$id'
       fullPath: '/api/belegdatei/$id'
       preLoaderRoute: typeof ApiBelegdateiIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/belege/scan': {
+      id: '/api/belege/scan'
+      path: '/api/belege/scan'
+      fullPath: '/api/belege/scan'
+      preLoaderRoute: typeof ApiBelegeScanRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/belege/teilen': {
@@ -5277,6 +5602,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPersonalakteIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/posten-unterlage/$id': {
+      id: '/api/posten-unterlage/$id'
+      path: '/api/posten-unterlage/$id'
+      fullPath: '/api/posten-unterlage/$id'
+      preLoaderRoute: typeof ApiPostenUnterlageIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/postfach/$id': {
       id: '/api/postfach/$id'
       path: '/api/postfach/$id'
@@ -5310,6 +5642,13 @@ declare module '@tanstack/react-router' {
       path: '/api/rechtstext/$id'
       fullPath: '/api/rechtstext/$id'
       preLoaderRoute: typeof ApiRechtstextIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/reisekosten/$id': {
+      id: '/api/reisekosten/$id'
+      path: '/api/reisekosten/$id'
+      fullPath: '/api/reisekosten/$id'
+      preLoaderRoute: typeof ApiReisekostenIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/standardanhang/$id': {
@@ -5900,6 +6239,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiLohnbuchungIdDateiRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/meine-unterlagen/abrechnung/$id': {
+      id: '/api/meine-unterlagen/abrechnung/$id'
+      path: '/api/meine-unterlagen/abrechnung/$id'
+      fullPath: '/api/meine-unterlagen/abrechnung/$id'
+      preLoaderRoute: typeof ApiMeineUnterlagenAbrechnungIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/meine-unterlagen/bescheinigung/$jahr': {
+      id: '/api/meine-unterlagen/bescheinigung/$jahr'
+      path: '/api/meine-unterlagen/bescheinigung/$jahr'
+      fullPath: '/api/meine-unterlagen/bescheinigung/$jahr'
+      preLoaderRoute: typeof ApiMeineUnterlagenBescheinigungJahrRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/oss/$quartal/$format': {
       id: '/api/oss/$quartal/$format'
       path: '/api/oss/$quartal/$format'
@@ -5995,6 +6348,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
+  AppArbeitswegRoute: typeof AppArbeitswegRoute
   AppAufgabenRoute: typeof AppAufgabenRoute
   AppAusschuettungenRoute: typeof AppAusschuettungenRoute
   AppAustauschRoute: typeof AppAustauschRoute
@@ -6010,10 +6364,12 @@ interface AppRouteChildren {
   AppFinanzamtRoute: typeof AppFinanzamtRoute
   AppFristenRoute: typeof AppFristenRoute
   AppGesellschafterRoute: typeof AppGesellschafterRoute
+  AppHandyRoute: typeof AppHandyRoute
   AppKasseRoute: typeof AppKasseRoute
   AppKontenplanRoute: typeof AppKontenplanRoute
   AppLastschriftenRoute: typeof AppLastschriftenRoute
   AppLeistungenRoute: typeof AppLeistungenRoute
+  AppMeineUnterlagenRoute: typeof AppMeineUnterlagenRoute
   AppPauschalenRoute: typeof AppPauschalenRoute
   AppSteuerberatungRoute: typeof AppSteuerberatungRoute
   AppSvMeldeportalRoute: typeof AppSvMeldeportalRoute
@@ -6048,12 +6404,15 @@ interface AppRouteChildren {
   AppDarlehenIdRoute: typeof AppDarlehenIdRoute
   AppDauerbelegeIdRoute: typeof AppDauerbelegeIdRoute
   AppDauerbelegeNeuRoute: typeof AppDauerbelegeNeuRoute
+  AppEinstellungenAmazonBusinessRoute: typeof AppEinstellungenAmazonBusinessRoute
+  AppEinstellungenBelegordnerRoute: typeof AppEinstellungenBelegordnerRoute
   AppEinstellungenGewinnermittlungRoute: typeof AppEinstellungenGewinnermittlungRoute
   AppEinstellungenKundenportalRoute: typeof AppEinstellungenKundenportalRoute
   AppEinstellungenOnlineZahlungRoute: typeof AppEinstellungenOnlineZahlungRoute
   AppEinstellungenProtokollRoute: typeof AppEinstellungenProtokollRoute
   AppEinstellungenUmzugRoute: typeof AppEinstellungenUmzugRoute
   AppEinstellungenVerfahrensdokumentationRoute: typeof AppEinstellungenVerfahrensdokumentationRoute
+  AppEinstellungenWebshopsRoute: typeof AppEinstellungenWebshopsRoute
   AppGesellschafterKapitalRoute: typeof AppGesellschafterKapitalRoute
   AppGesellschafterSteuernRoute: typeof AppGesellschafterSteuernRoute
   AppGesellschafterVerteilungRoute: typeof AppGesellschafterVerteilungRoute
@@ -6062,6 +6421,7 @@ interface AppRouteChildren {
   AppKasseZaehlenRoute: typeof AppKasseZaehlenRoute
   AppKontakteIdRoute: typeof AppKontakteIdRoute
   AppKontakteNeuRoute: typeof AppKontakteNeuRoute
+  AppKontakteTelefonbuchRoute: typeof AppKontakteTelefonbuchRoute
   AppKontakteZusammenfuehrenRoute: typeof AppKontakteZusammenfuehrenRoute
   AppKontenKontoRoute: typeof AppKontenKontoRoute
   AppKontenKontakteRoute: typeof AppKontenKontakteRoute
@@ -6079,7 +6439,10 @@ interface AppRouteChildren {
   AppRechnungenGutschriftRoute: typeof AppRechnungenGutschriftRoute
   AppRechnungenKorrekturRoute: typeof AppRechnungenKorrekturRoute
   AppRechnungenNeuRoute: typeof AppRechnungenNeuRoute
+  AppReisekostenIdRoute: typeof AppReisekostenIdRoute
+  AppReisekostenNeuRoute: typeof AppReisekostenNeuRoute
   AppSeitenIdRoute: typeof AppSeitenIdRoute
+  AppSonstigePostenIdRoute: typeof AppSonstigePostenIdRoute
   AppUeberweisungenBankRoute: typeof AppUeberweisungenBankRoute
   AppUeberweisungenEinstellungenRoute: typeof AppUeberweisungenEinstellungenRoute
   AppUeberweisungenErzeugtRoute: typeof AppUeberweisungenErzeugtRoute
@@ -6101,6 +6464,8 @@ interface AppRouteChildren {
   AppLieferscheineIndexRoute: typeof AppLieferscheineIndexRoute
   AppLohnIndexRoute: typeof AppLohnIndexRoute
   AppRechnungenIndexRoute: typeof AppRechnungenIndexRoute
+  AppReisekostenIndexRoute: typeof AppReisekostenIndexRoute
+  AppSonstigePostenIndexRoute: typeof AppSonstigePostenIndexRoute
   AppTextbausteineIndexRoute: typeof AppTextbausteineIndexRoute
   AppUmsatzsteuerIndexRoute: typeof AppUmsatzsteuerIndexRoute
   AppAnlagenFahrzeugeIdRoute: typeof AppAnlagenFahrzeugeIdRoute
@@ -6144,6 +6509,7 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppArbeitswegRoute: AppArbeitswegRoute,
   AppAufgabenRoute: AppAufgabenRoute,
   AppAusschuettungenRoute: AppAusschuettungenRoute,
   AppAustauschRoute: AppAustauschRoute,
@@ -6159,10 +6525,12 @@ const AppRouteChildren: AppRouteChildren = {
   AppFinanzamtRoute: AppFinanzamtRoute,
   AppFristenRoute: AppFristenRoute,
   AppGesellschafterRoute: AppGesellschafterRoute,
+  AppHandyRoute: AppHandyRoute,
   AppKasseRoute: AppKasseRoute,
   AppKontenplanRoute: AppKontenplanRoute,
   AppLastschriftenRoute: AppLastschriftenRoute,
   AppLeistungenRoute: AppLeistungenRoute,
+  AppMeineUnterlagenRoute: AppMeineUnterlagenRoute,
   AppPauschalenRoute: AppPauschalenRoute,
   AppSteuerberatungRoute: AppSteuerberatungRoute,
   AppSvMeldeportalRoute: AppSvMeldeportalRoute,
@@ -6197,6 +6565,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppDarlehenIdRoute: AppDarlehenIdRoute,
   AppDauerbelegeIdRoute: AppDauerbelegeIdRoute,
   AppDauerbelegeNeuRoute: AppDauerbelegeNeuRoute,
+  AppEinstellungenAmazonBusinessRoute: AppEinstellungenAmazonBusinessRoute,
+  AppEinstellungenBelegordnerRoute: AppEinstellungenBelegordnerRoute,
   AppEinstellungenGewinnermittlungRoute: AppEinstellungenGewinnermittlungRoute,
   AppEinstellungenKundenportalRoute: AppEinstellungenKundenportalRoute,
   AppEinstellungenOnlineZahlungRoute: AppEinstellungenOnlineZahlungRoute,
@@ -6204,6 +6574,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppEinstellungenUmzugRoute: AppEinstellungenUmzugRoute,
   AppEinstellungenVerfahrensdokumentationRoute:
     AppEinstellungenVerfahrensdokumentationRoute,
+  AppEinstellungenWebshopsRoute: AppEinstellungenWebshopsRoute,
   AppGesellschafterKapitalRoute: AppGesellschafterKapitalRoute,
   AppGesellschafterSteuernRoute: AppGesellschafterSteuernRoute,
   AppGesellschafterVerteilungRoute: AppGesellschafterVerteilungRoute,
@@ -6212,6 +6583,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppKasseZaehlenRoute: AppKasseZaehlenRoute,
   AppKontakteIdRoute: AppKontakteIdRoute,
   AppKontakteNeuRoute: AppKontakteNeuRoute,
+  AppKontakteTelefonbuchRoute: AppKontakteTelefonbuchRoute,
   AppKontakteZusammenfuehrenRoute: AppKontakteZusammenfuehrenRoute,
   AppKontenKontoRoute: AppKontenKontoRoute,
   AppKontenKontakteRoute: AppKontenKontakteRoute,
@@ -6229,7 +6601,10 @@ const AppRouteChildren: AppRouteChildren = {
   AppRechnungenGutschriftRoute: AppRechnungenGutschriftRoute,
   AppRechnungenKorrekturRoute: AppRechnungenKorrekturRoute,
   AppRechnungenNeuRoute: AppRechnungenNeuRoute,
+  AppReisekostenIdRoute: AppReisekostenIdRoute,
+  AppReisekostenNeuRoute: AppReisekostenNeuRoute,
   AppSeitenIdRoute: AppSeitenIdRoute,
+  AppSonstigePostenIdRoute: AppSonstigePostenIdRoute,
   AppUeberweisungenBankRoute: AppUeberweisungenBankRoute,
   AppUeberweisungenEinstellungenRoute: AppUeberweisungenEinstellungenRoute,
   AppUeberweisungenErzeugtRoute: AppUeberweisungenErzeugtRoute,
@@ -6251,6 +6626,8 @@ const AppRouteChildren: AppRouteChildren = {
   AppLieferscheineIndexRoute: AppLieferscheineIndexRoute,
   AppLohnIndexRoute: AppLohnIndexRoute,
   AppRechnungenIndexRoute: AppRechnungenIndexRoute,
+  AppReisekostenIndexRoute: AppReisekostenIndexRoute,
+  AppSonstigePostenIndexRoute: AppSonstigePostenIndexRoute,
   AppTextbausteineIndexRoute: AppTextbausteineIndexRoute,
   AppUmsatzsteuerIndexRoute: AppUmsatzsteuerIndexRoute,
   AppAnlagenFahrzeugeIdRoute: AppAnlagenFahrzeugeIdRoute,
@@ -6340,6 +6717,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPersonalakteZipRoute: ApiPersonalakteZipRoute,
   ApiRechnungenZipRoute: ApiRechnungenZipRoute,
   ApiTeilenRoute: ApiTeilenRoute,
+  BelegeScannenRoute: BelegeScannenRoute,
   EinladungTokenRoute: EinladungTokenRoute,
   FirmenNeuRoute: FirmenNeuRoute,
   HilfeSplatRoute: HilfeSplatRoute,
@@ -6368,6 +6746,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiBankbelegIdRoute: ApiBankbelegIdRoute,
   ApiBelegIdRoute: ApiBelegIdRoute,
   ApiBelegdateiIdRoute: ApiBelegdateiIdRoute,
+  ApiBelegeScanRoute: ApiBelegeScanRoute,
   ApiBelegeTeilenRoute: ApiBelegeTeilenRoute,
   ApiBetreiberDateiRoute: ApiBetreiberDateiRoute,
   ApiBewirtungsbelegIdRoute: ApiBewirtungsbelegIdRoute,
@@ -6405,11 +6784,13 @@ const rootRouteChildren: RootRouteChildren = {
   ApiOauthTokenRoute: ApiOauthTokenRoute,
   ApiOffeneRechnungenIdRoute: ApiOffeneRechnungenIdRoute,
   ApiPersonalakteIdRoute: ApiPersonalakteIdRoute,
+  ApiPostenUnterlageIdRoute: ApiPostenUnterlageIdRoute,
   ApiPostfachIdRoute: ApiPostfachIdRoute,
   ApiProtokollIdRoute: ApiProtokollIdRoute,
   ApiRatenzahlungIdRoute: ApiRatenzahlungIdRoute,
   ApiRechnungsanhangIdRoute: ApiRechnungsanhangIdRoute,
   ApiRechtstextIdRoute: ApiRechtstextIdRoute,
+  ApiReisekostenIdRoute: ApiReisekostenIdRoute,
   ApiStandardanhangIdRoute: ApiStandardanhangIdRoute,
   ApiSvProtokollIdRoute: ApiSvProtokollIdRoute,
   ApiUeberweisungIdRoute: ApiUeberweisungIdRoute,
@@ -6460,6 +6841,9 @@ const rootRouteChildren: RootRouteChildren = {
   ApiLohnQuittungIdRoute: ApiLohnQuittungIdRoute,
   ApiLohnVorlageArtRoute: ApiLohnVorlageArtRoute,
   ApiLohnbuchungIdDateiRoute: ApiLohnbuchungIdDateiRoute,
+  ApiMeineUnterlagenAbrechnungIdRoute: ApiMeineUnterlagenAbrechnungIdRoute,
+  ApiMeineUnterlagenBescheinigungJahrRoute:
+    ApiMeineUnterlagenBescheinigungJahrRoute,
   ApiOssQuartalFormatRoute: ApiOssQuartalFormatRoute,
   ApiOssAufzeichnungenJahrRoute: ApiOssAufzeichnungenJahrRoute,
   ApiRechnungIdDateiRoute: ApiRechnungIdDateiRoute,

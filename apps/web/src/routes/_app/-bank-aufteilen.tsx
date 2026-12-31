@@ -1,14 +1,15 @@
 import { amountError, formatDecimal, parseEuro, type DirectBooking } from "@haben/core";
 import { useState } from "react";
-import { BEZUGSJAHR_FEHLER, steuerangabe, steuerWahlFuer, type SteuerOptionen, type SteuerWahl } from "../../components/SteuerFelder.tsx";
-import { darlehenWahlFuer, type DarlehenOptionen, type DarlehenWahl } from "../../components/DarlehenFelder.tsx";
-import { kategorieWahlFuer, steuerfreieKategorieFehler, type KategorieOptionen, type KategorieWahl } from "../../components/KategorieFelder.tsx";
+import { BEZUGSJAHR_FEHLER, steuerangabe, type SteuerOptionen, type SteuerWahl } from "../../components/SteuerFelder.tsx";
+import type { DarlehenOptionen, DarlehenWahl } from "../../components/DarlehenFelder.tsx";
+import { steuerfreieKategorieFehler, type KategorieOptionen, type KategorieWahl } from "../../components/KategorieFelder.tsx";
+import { postenOption, type PostenWahl } from "../../openbuch/posten/PostenFelder.tsx";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
 import { Field } from "../../components/Field.tsx";
 import { GbrPartnerSelect } from "../../components/GbrPartnerSelect.tsx";
 import { Icon } from "../../components/Icon.tsx";
 import { type Data, type Detail, itemTarget } from "./-bank-daten.ts";
-import { SplitTargetField, TeilNotiz, ZielFelder, signed } from "./-bank-aufteilen-felder.tsx";
+import { SplitTargetField, startWahl, TeilNotiz, ZielFelder, signed } from "./-bank-aufteilen-felder.tsx";
 import { type Direktkonto, direktkontoZumBuchen } from "./-bank-eigenes-konto.tsx";
 import { ReassignmentField, reassignmentError, reassignmentId } from "./-bank-wiederzuordnung.tsx";
 import { darlehenVorgabe, mitKostenstellenWahl, sichtbareKostenwahl, type BankKostenwahl } from "./-bank-kostenstellen.tsx";
@@ -28,6 +29,7 @@ type SplitTargetPart =
   | { kind: "ustva"; vatReturnId: string; amount: number }
   | { kind: "steuer"; amount: number; steuer: NonNullable<ReturnType<typeof steuerangabe>> }
   | { kind: "darlehen"; amount: number; darlehen: DarlehenWahl }
+  | { kind: "posten"; amount: number; posten: PostenWahl }
   | { kind: "kategorie"; amount: number; kategorie: KategorieWahl }
   | { kind: DirectBooking; amount: number; ownAccountId?: string };
 
@@ -44,6 +46,7 @@ export interface SplitRow {
   steuer: SteuerWahl;
   /** Nur bei "darlehen": Darlehen und Teil der Rate */
   darlehen: DarlehenWahl;
+  posten: PostenWahl;
   /** Nur bei "kategorie": Kategorie und Steuersatz */
   kategorie: KategorieWahl;
   kostenwahl?: BankKostenwahl;
@@ -62,19 +65,11 @@ type Gegenposten = Pick<SplitTarget, "type" | "id" | "open">;
  * Startzeilen: der gewählte Posten und der Rest, sonst der ganze offene Betrag und eine leere zweite Zeile. Mit
  * Gegenposten (Korrekturen der Rechnung, #1398) steht statt des Rests je Gegenposten eine Zeile über seinen offenen Betrag.
  */
-function startWahl(tx: Detail["transaction"], steuer: SteuerOptionen, darlehen: DarlehenOptionen, kategorie: KategorieOptionen) {
-  return {
-    steuer: steuerWahlFuer(steuer, tx.bookingDate),
-    darlehen: darlehenWahlFuer(darlehen, tx.amount),
-    kategorie: kategorieWahlFuer(kategorie, tx.amount),
-  };
-}
-
 function startZeilen(
   tx: Detail["transaction"],
   initial: SplitTarget | undefined,
   zweiteZeile: string,
-  start: Pick<SplitRow, "steuer" | "darlehen" | "kategorie">,
+  start: Pick<SplitRow, "steuer" | "darlehen" | "posten" | "kategorie">,
   gegenposten: readonly Gegenposten[],
   auswahl: ReturnType<Zuordnung["posten"]["alsZeilen"]> = [],
 ): SplitRow[] {
@@ -157,6 +152,7 @@ function toPart(row: SplitRow, amount: number, vorgabe: BankKostenwahl, konten: 
   const angabe = steuerangabe(row.steuer);
   if (row.target === "steuer" && angabe) return { kind: "steuer", amount, steuer: angabe };
   const kostenwahl = mitKostenstellenWahl(row.target) ? sichtbareKostenwahl(row.kostenwahl ?? {}, vorgabe) : undefined;
+  if (row.target === "posten") return { kind: "posten", amount, posten: row.posten };
   if (row.target === "darlehen") return { kind: "darlehen", amount, darlehen: row.darlehen, ...kostenwahl };
   if (row.target === "kategorie") return { kind: "kategorie", amount, kategorie: row.kategorie, ...kostenwahl };
   return { kind: row.target as DirectBooking, amount, ownAccountId: direktkontoZumBuchen(direktkonto(row, amount, konten)), ...kostenwahl };
@@ -234,6 +230,7 @@ function SplitForm({
   directKinds,
   steuerOptionen,
   darlehenOptionen,
+  sonstigePosten: posten = [],
   kategorieOptionen,
   kostenstellen,
   kostenVorgabe,
@@ -255,6 +252,7 @@ function SplitForm({
   directKinds: Data["directKinds"];
   steuerOptionen: SteuerOptionen;
   darlehenOptionen: DarlehenOptionen;
+  sonstigePosten?: Data["posten"];
   kategorieOptionen: KategorieOptionen;
   kostenstellen: Data["kostenstellen"];
   kostenVorgabe: BankKostenwahl;
@@ -262,7 +260,7 @@ function SplitForm({
   onCancel: () => void;
   onSubmit: (parts: SplitPart[]) => void;
 }) {
-  const start = startWahl(tx, steuerOptionen, darlehenOptionen, kategorieOptionen);
+  const start = startWahl(tx, steuerOptionen, darlehenOptionen, kategorieOptionen, posten);
   // Fehlen die Bankgebühren im Angebot (privates Konto), startet die zweite Zeile leer (#873)
   const zweiteZeile = directKinds.some((k) => k.value === "gebuehren") ? "gebuehren" : "";
   const [rows, setRows] = useState<SplitRow[]>(() => startZeilen(tx, initial, zweiteZeile, start, gegenposten ?? [], auswahl));
@@ -305,7 +303,7 @@ function SplitForm({
             index={index}
             target={row.target}
             candidates={splitCandidates}
-            directKinds={directKinds}
+            directKinds={[...directKinds, ...postenOption(posten)]}
             error={error(`ziel-${row.key}`)}
             onChange={(target, item) => update(row.key, item ? { target, amount: signed(item.open) } : { target })}
           />
@@ -358,7 +356,7 @@ function SplitForm({
           <ZielFelder
             row={row}
             amount={parsed[index] ?? null}
-            optionen={{ steuer: steuerOptionen, darlehen: darlehenOptionen, kategorie: kategorieOptionen, kostenstellen, kostenVorgabe, konten }}
+            optionen={{ steuer: steuerOptionen, darlehen: darlehenOptionen, posten, kategorie: kategorieOptionen, kostenstellen, kostenVorgabe, konten }}
             buchungstag={tx.bookingDate}
             error={(feld) => error(`${feld}-${row.key}`)}
             update={(patch) => update(row.key, patch)}

@@ -56,6 +56,7 @@ export const FILE_REFERENCES: readonly FileReference[] = [
   { table: "openbuch_beleg_dateien", column: "sha256", nameColumn: "filename", label: "Weitere Datei eines Belegs" },
   { table: "openbuch_beleg_seiten", column: "quelle_sha256", nameColumn: "quelle_filename", label: "Original eines bearbeiteten Belegs" },
   { table: "openbuch_buchung_dateien", column: "sha256", nameColumn: "filename", label: "Datei einer Buchung von Hand" },
+  { table: "openbuch_posten_dateien", column: "sha256", nameColumn: "filename", label: "Unterlage am sonstigen Posten" },
   { table: "openbuch_mail_files", column: "sha256", nameColumn: "filename", label: "Datei für den Versand" },
   { table: "openbuch_mail_contents", column: "body_sha256", nameColumn: "id", label: "Text einer gesendeten E-Mail" },
   { table: "openbuch_mail_content_files", column: "sha256", nameColumn: "filename", label: "Anhang einer gesendeten E-Mail" },
@@ -85,6 +86,7 @@ export const HASHES_WITHOUT_FILE: Record<string, string> = {
   "invoices.xml_sha256": "XML steht in der Tabelle",
   "letterhead_profiles.background_sha256": "Briefpapier steht in der Tabelle (bytea, #245)",
   "letterhead_profiles.logo_sha256": "Logo steht in der Tabelle (bytea, #245)",
+  "openbuch_belegordner_dateien.sha256": "Vermerk zu einer Datei aus einem Belegordner; gespeichert ist sie am Beleg (document_id)",
   "seal_contents.sha256": "Inhalt eines Siegels steht in der Tabelle (bytea, #2780)",
   "store_reports.sha256": "dieselbe Datei steht in archive_files (archive_file_id)",
 };

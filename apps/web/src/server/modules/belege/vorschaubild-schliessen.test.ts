@@ -9,6 +9,8 @@ import { ersteSeite } from "./vorschaubild.ts";
 vi.mock("../../db/index.ts", () => ({ db: {}, schema: {} }));
 vi.mock("../../env.ts", () => ({ env: () => ({}) }));
 vi.mock("../../storage.ts", () => ({}));
+// Texterkennung: braucht die Datenbank
+vi.mock("../textebene/index.ts", () => ({}));
 
 it("nutzt auch nach einem Neustart denselben Leser wie Textebene und Briefpapier", () => {
   try {

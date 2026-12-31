@@ -1,6 +1,7 @@
 import { APIError, BASE_ERROR_CODES, type BetterAuthOptions } from "better-auth";
 import { eq } from "drizzle-orm";
 import { accountState, loginMethod, recordLogin } from "./anmeldung.ts";
+import { uebernimmSperre } from "./app-sperre.ts";
 import { authDatabase, authTransaction } from "./auth-transaction.ts";
 import { schema } from "./db/index.ts";
 import { isRolle } from "../lib/rollen.ts";
@@ -48,6 +49,7 @@ export function sessionHooks(sso: boolean): SessionHooks {
       },
       // Jede Anmeldung steht im Audit-Log, mit der wirksamen Rolle und Art
       after: async (session, ctx) => {
+        await uebernimmSperre(ctx, session);
         if (ctx?.path === "/change-password") return;
         if (ctx?.path?.startsWith("/two-factor/") && ctx.context.session) return;
         if (!sso) {

@@ -91,7 +91,8 @@ async function barzahlungen(q: Db | Tx, doc: Beleg): Promise<Barzahlung[]> {
     .from(b)
     .where(and(eq(b.documentId, doc.id), isNull(b.reversesId), gte(b.date, BARGELD_GRENZE_AB), zahlungGilt))
     .orderBy(asc(b.date), asc(b.createdAt));
-  return zeilen.map(({ amount, ...z }) => ({ ...z, betrag: -amount }));
+  // Vom Darlehen oder über einen Posten bezahlt ist nicht bar
+  return zeilen.flatMap(({ amount, weg, ...z }) => (weg === "kasse" || weg === "privat" ? [{ ...z, weg, betrag: -amount }] : []));
 }
 
 async function zeilenVon(q: Db | Tx, entryId: string): Promise<PostingLine[]> {

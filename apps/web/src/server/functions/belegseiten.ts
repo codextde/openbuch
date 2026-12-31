@@ -4,6 +4,7 @@ import { z } from "zod";
 import { ARCHIV_SEITENQUELLEN, SEITEN_HOECHSTENS, SUCHE_HOECHSTENS } from "../../lib/belegseiten.ts";
 import { readMiddleware } from "../middleware.ts";
 import { belegFundstellen, belegSeitenAngaben, belegSeitentext, belegSuche } from "../modules/belege/index.ts";
+import { mitErkanntemText } from "../modules/textebene/index.ts";
 import { archivZugriff } from "../rechte/archiv-zugriff.ts";
 
 const datei = z.object({ id: z.uuid(), archiv: z.enum(ARCHIV_SEITENQUELLEN).optional() });
@@ -19,13 +20,14 @@ export const getBelegSeiten = createServerFn({ method: "GET" })
     return angaben;
   });
 
-/** Wörter einer Seite mit ihrer Lage, für die Textebene über dem Seitenbild; null, wenn sich die Seite nicht lesen lässt */
+/** Wörter einer Seite mit ihrer Lage, für die Textebene über dem Seitenbild, bei Scans und Fotos die erkannten; null, wenn sich die Seite nicht lesen lässt */
 export const getBelegSeitentext = createServerFn({ method: "GET" })
   .middleware([readMiddleware])
   .validator(datei.extend({ seite: z.number().int().min(1).max(SEITEN_HOECHSTENS) }))
-  .handler(({ data, context }) => {
+  .handler(async ({ data, context }) => {
     const archiv = archivZugriff(context.user, data.archiv);
-    return belegSeitentext(context.user.id, data.id, data.seite, archiv);
+    const text = await belegSeitentext(context.user.id, data.id, data.seite, archiv);
+    return archiv ? text : mitErkanntemText(data.id, data.seite, text);
   });
 
 /**

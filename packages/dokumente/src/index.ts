@@ -23,7 +23,7 @@ export { companyFilename, invoiceFilename, namePart, type InvoiceFileFacts } fro
 export { xmlBytes } from "./xml-bytes.ts";
 export { embedsInPdf } from "./typst-compiler.ts";
 export { isPrintable } from "./printable-text.ts";
-export { briefpapierUnterlegen, pruefeBriefpapierPdf, type BriefpapierPruefung } from "./briefpapier-pdf.ts";
+export { briefpapierUnterlegen, pruefeBriefpapierPdf, type BriefpapierPruefung, type BriefpapierSeiten } from "./briefpapier-pdf.ts";
 export {
   asDraft,
   footerColumns,
@@ -145,4 +145,5 @@ export { angebotMitAnnahme, type Annahme, annahmePdfData, buildAnnahmePdf, build
 export { type Befund, type ERechnungGelesen, eRechnungLesen, PRUEFUNG_FASSUNG, pruefeERechnung } from "./openbuch/e-rechnung-pruefung.ts";
 export { type Blatt, blattPdf } from "./openbuch/blatt.ts";
 export { LOHN_VORLAGEN, type LohnVorlage, type VorlageBetrieb, type VorlagePerson } from "./openbuch/lohn-vorlagen.ts";
+export { istTiff, tiffAlsPdf, TiffFehler, tiffSeitenzahl } from "./openbuch/tiff.ts";
 export { dateienAnhaengen, SeitenFehler, type SeiteAusQuelle, type Seitenquelle, seitenZusammenstellen } from "./openbuch/seiten.ts";

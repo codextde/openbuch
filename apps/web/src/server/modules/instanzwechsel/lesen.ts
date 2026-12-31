@@ -1,4 +1,4 @@
-import { MAX_LOGO_BYTES } from "@haben/core";
+import { MAX_BELEGLOGO_BYTES } from "@haben/core";
 import { strFromU8 } from "fflate";
 import { z } from "zod";
 import { geprueft } from "../../errors.ts";
@@ -17,7 +17,10 @@ import { SETTINGS_JSON, SettingsFileError, unzipSettings, type ZipLimits } from 
 
 /** Logo und Briefpapier je Markenprofil, alle Standardanhänge und eigenen Schriften an ihrer Grenze, dazu reichlich Platz für die Stammdaten */
 export const MAX_SETTINGS_FILE_BYTES =
-  MAX_MARKENPROFILE * (MAX_LOGO_BYTES + MAX_BACKGROUND_BYTES) + MAX_INVOICE_ATTACHMENTS * MAX_DOCUMENT_SIZE + MAX_FONTS * MAX_FONT_BYTES + 50 * 1024 * 1024;
+  MAX_MARKENPROFILE * (MAX_BELEGLOGO_BYTES + MAX_BACKGROUND_BYTES) +
+  MAX_INVOICE_ATTACHMENTS * MAX_DOCUMENT_SIZE +
+  MAX_FONTS * MAX_FONT_BYTES +
+  50 * 1024 * 1024;
 
 /** Die JSON, Logo und Briefpapier je Profil, Standardanhänge und Schriften, dazu Ordner; doppelt, weil der Finder beim Packen je Eintrag einen unter __MACOSX/ anlegt */
 const ZIP_LIMITS: ZipLimits = {
@@ -62,6 +65,7 @@ const aufbauSchema = z.object({
   zahlungsbedingungen: zeilen.default([]),
   kontaktvorgaben: zeilen.default([]),
   mahnplan: z.unknown().optional(),
+  korrekturformat: z.string().nullable().optional(),
   kundenmahnplaene: zeilen.default([]),
   textBlocks: zeilen,
   ownAccounts: zeilen,

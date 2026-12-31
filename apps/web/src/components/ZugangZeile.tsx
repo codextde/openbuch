@@ -73,10 +73,13 @@ export function ZugangZeile({
   onLock,
   onRemove,
   rechte,
+  unterlagen = false,
   onRechte,
 }: {
   account: Account;
   rechte?: Rechte | undefined;
+  /** Sieht die eigenen Abrechnungen (openbuch/lohn/UnterlagenZugang.tsx) */
+  unterlagen?: boolean;
   onRechte?: () => void;
   /** Der Zugang, mit dem man gerade angemeldet ist */
   eigener: boolean;
@@ -101,7 +104,7 @@ export function ZugangZeile({
 
   return (
     <div className="history-row">
-      <Angaben account={account} rechte={rechte} zulassenId={zulassenId} />
+      <Angaben account={account} rechte={rechte} unterlagen={unterlagen} zulassenId={zulassenId} />
       {!eigener && (
         <Aktionen
           account={account}
@@ -135,11 +138,12 @@ export function ZugangZeile({
 }
 
 /** Name, Rolle, Merkmale und letzte Anmeldung; bei „nur Passkey“ der Satz, wann welcher Punkt hilft. Schrumpft, damit `⋯` auch am Handy daneben bleibt */
-function Angaben({ account, rechte, zulassenId }: { account: Account; rechte: Rechte | undefined; zulassenId: string }) {
+function Angaben({ account, rechte, unterlagen, zulassenId }: { account: Account; rechte: Rechte | undefined; unterlagen: boolean; zulassenId: string }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0, flex: "1 1 0" }}>
       <span style={{ fontWeight: 500, overflowWrap: "anywhere" }}>
-        {account.name} {account.role && <Trait>{zugangLabel(account.role, rechte)}</Trait>} {account.passwordLoginDisabledAt && <Trait>nur Passkey</Trait>}{" "}
+        {account.name} {account.role && <Trait>{zugangLabel(account.role, rechte)}</Trait>} {unterlagen && <Trait>eigene Unterlagen</Trait>}{" "}
+        {account.passwordLoginDisabledAt && <Trait>nur Passkey</Trait>}{" "}
         {account.lockedAt && (
           <Status tone="warn" emphasis="notice" inline>
             Gesperrt

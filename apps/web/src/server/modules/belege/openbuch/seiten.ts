@@ -1,12 +1,14 @@
+import { istTiff } from "@haben/dokumente";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { SEITEN_HOECHSTENS } from "../../../../lib/belegseiten.ts";
 import { withActor } from "../../../db/actor.ts";
 import { db, schema, type Tx } from "../../../db/index.ts";
 import { belegDateien as dateien, type Belegseite, belegSeiten as originale } from "../../../db/openbuch/belege.ts";
+import { texterkennung } from "../../../db/openbuch/texterkennung.ts";
 import { klartextPfad, loadFile, sha256Of, sniff, storeFile } from "../../../storage.ts";
 import { lockFilesFirst, removeFiles } from "../../../datei-entfernen.ts";
-import { textebeneNachUpload } from "../../textebene/index.ts";
+import { texterkennungAnstossen, textebeneNachUpload } from "../../textebene/index.ts";
 import { istERechnung } from "../auslesung-merker.ts";
 import { belegVersion } from "../beleg-version.ts";
 import { lockOpen } from "../beleg-speichern.ts";
@@ -162,6 +164,7 @@ export async function seitenSpeichern(actor: string, raw: SeitenSpeichern, optio
   });
   await removeFiles(zwischenstand);
   await textebeneNachUpload({ quelle: "beleg", id }, eigener!.bytes);
+  texterkennungAnstossen();
   for (const { neu, teil } of neue) await nachAnlegen(actor, neu, teil, optionen);
   if (neue.length > 0) deliverSoon();
   return neue.map(({ neu }) => neu.id);
@@ -215,8 +218,9 @@ async function belegdateiErsetzen(
     .update(schema.documents)
     .set({ sha256: sha256Of(teil.bytes), filename: teil.filename, mimeType: "application/pdf", size: teil.bytes.byteLength, updatedAt: new Date() })
     .where(eq(schema.documents.id, id));
-  // Gehört zur alten Datei; die neue liest textebeneNachUpload
+  // Gehört zur alten Datei; die neue lesen textebeneNachUpload und die Texterkennung, mit deren Eintrag auch die erkannten Seiten gehen
   await tx.delete(schema.fileTexts).where(eq(schema.fileTexts.documentId, id));
+  await tx.delete(texterkennung).where(eq(texterkennung.documentId, id));
 }
 
 /** Dateien, aus denen ein Beleg zusammengestellt wurde */
@@ -231,5 +235,5 @@ export async function belegOriginalLaden(id: string): Promise<{ bytes: Uint8Arra
   const [zeile] = await db.select().from(originale).where(eq(originale.id, id));
   if (!zeile) return null;
   const bytes = await loadFile(zeile.quelleSha256);
-  return { bytes, filename: zeile.quelleFilename, mimeType: sniff(bytes)?.mimeType ?? "application/octet-stream" };
+  return { bytes, filename: zeile.quelleFilename, mimeType: sniff(bytes)?.mimeType ?? (istTiff(bytes) ? "image/tiff" : "application/octet-stream") };
 }

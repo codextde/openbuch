@@ -9,6 +9,7 @@ import { ueberzahlungFuer } from "../../components/UeberzahlungFelder.tsx";
 import type { OffeneUeberzahlung } from "../../server/modules/bank/index.ts";
 import { BEZUGSJAHR_FEHLER, type SteuerOptionen, type SteuerWahl, steuerangabe, steuerWahlFuer } from "../../components/SteuerFelder.tsx";
 import type { AufzuhebendeZuordnung } from "../../components/ZuordnungAufheben.tsx";
+import { genannterPosten, type PostenWahl, postenWahlFuer } from "../../openbuch/posten/PostenFelder.tsx";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
 import { gebuehrMoeglich, gebuehrPaar, useGebuehrWahl } from "../../components/BankGebuehr.tsx";
 import { type Data, type Detail, type DirectChoice, itemTarget, type Korrektur, passendeKorrektur, type RestArt, restAngebot } from "./-bank-daten.ts";
@@ -30,6 +31,8 @@ export type Optionen = {
   directKinds: Data["directKinds"];
   steuerOptionen: SteuerOptionen;
   darlehenOptionen: DarlehenOptionen;
+  /** Kautionen, Darlehen von Gesellschaftern, Reisekosten; ohne sie fehlt die Buchungsart */
+  sonstigePosten?: Data["posten"];
   kategorieOptionen: KategorieOptionen;
   /** Überzahlung eines Kunden und ihre Rückzahlung (#2333); auf einem privaten Konto nicht angeboten */
   ueberzahlungOptionen: { angeboten: boolean; offen: OffeneUeberzahlung[] };
@@ -42,20 +45,24 @@ type Modus = "best" | "other" | "direct" | "split";
 /** Was gewählt ist: Art der Zuordnung, Rechnung oder Beleg, Buchungsart mit ihren Angaben und Betrag */
 function useWahl(
   detail: Detail,
-  { directKinds, steuerOptionen, darlehenOptionen, kategorieOptionen, ueberzahlungOptionen, kostenVorgabe, kostenstellen }: Optionen,
+  { directKinds, steuerOptionen, darlehenOptionen, sonstigePosten = [], kategorieOptionen, ueberzahlungOptionen, kostenVorgabe, kostenstellen }: Optionen,
   rechtsform: Rechtsform,
 ) {
   const { transaction: tx, suggestions, candidates, direct } = detail;
   const best = suggestions[0];
   // Ein Rechnungstreffer geht vor; sonst beginnt die Rechnungsauswahl, auch ohne offene Posten. Direktbuchungen sind eine bewusste Wahl.
-  const [mode, setMode] = useState<Modus>(best ? "best" : "other");
+  const genannt = genannterPosten(sonstigePosten, tx);
+  const [mode, setMode] = useState<Modus>(best ? "best" : genannt ? "direct" : "other");
   const [candidate, setCandidate] = useState(best ? `${best.item.type}:${best.item.id}` : "");
   // Startwert aus dem Angebot des Kontos (#873): Auf einem privaten Konto fehlen die gesperrten Arten, ein fester
   // Startwert würde dort vom Server abgelehnt. Eine gelernte Kategorie steht nicht im Angebot und bleibt stehen (#295)
   const angeboteneArten = directKinds.map((k) => k.value);
-  const [directKind, setDirectKind] = useState<DirectChoice>(() => startwertFuerBuchungsart(direct?.kind, angeboteneArten) as DirectChoice);
+  const [directKind, setDirectKind] = useState<DirectChoice>(() =>
+    genannt ? "posten" : (startwertFuerBuchungsart(direct?.kind, angeboteneArten) as DirectChoice),
+  );
   const [partnerNumber, setPartnerNumber] = useState<number>();
   const [steuer, setSteuer] = useState<SteuerWahl>(() => steuerWahlFuer(steuerOptionen, tx.bookingDate));
+  const [postenWahl, setPostenWahl] = useState<PostenWahl>(() => postenWahlFuer(sonstigePosten, tx));
   const [darlehen, setDarlehenWahl] = useState<DarlehenWahl>(() => darlehenWahlFuer(darlehenOptionen, tx.amount));
   // Eigene Wahl: Aus früheren Direktbuchungen Gelerntes überschreibt die Vorgabe des Darlehens nicht (#3672)
   const [darlehenKosten, setDarlehenKosten] = useState<BankKostenwahl>({});
@@ -103,6 +110,8 @@ function useWahl(
     setSteuer,
     darlehen,
     setDarlehen,
+    postenWahl,
+    setPostenWahl,
     overpaymentId,
     setOverpaymentId,
     kategorie,

@@ -1,10 +1,11 @@
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import { nitro } from "nitro/vite";
+import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { build, defineConfig, type Plugin } from "vite";
+import { build, defineConfig, type Plugin, type UserConfig } from "vite";
 import { redact } from "@tanstack/redact/vite";
 import { openbuchFirmenpfad } from "./openbuch/vite-firmenpfad.ts";
 import { openbuchHilfe } from "./openbuch/vite-hilfe.ts";
@@ -19,6 +20,7 @@ const VERSION = (JSON.parse(readFileSync(new URL("../../package.json", import.me
  * eines CDN zu nehmen. Je Datei eine Regel, damit sie sich nicht mit `/assets/**` (immutable, von Nitro) oder den
  * Seiten überschneidet; die bekommen ihren Cache-Control in src/start.ts.
  */
+const SCANNER_SKRIPT = "/scannen-offline.js";
 const PUBLIC_DIR = fileURLToPath(new URL("public/", import.meta.url));
 const publicRouteRules = Object.fromEntries(
   [
@@ -27,19 +29,28 @@ const publicRouteRules = Object.fromEntries(
       .map((entry) => `/${relative(PUBLIC_DIR, join(entry.parentPath, entry.name)).replaceAll("\\", "/")}`),
     "/sw.js",
     "/sevdesk-sicherung.js",
+    SCANNER_SKRIPT,
   ].map((pfad) => [pfad, { headers: { "cache-control": "no-cache" } }]),
 );
 
 const SW_EINSTIEG = fileURLToPath(new URL("src/share-worker.ts", import.meta.url));
+const SCANNER_EINSTIEG = fileURLToPath(new URL("src/openbuch/scanner/offline.tsx", import.meta.url));
 const SEVDESK_EINSTIEG = fileURLToPath(new URL("../../packages/import/src/sevdesk/web-sicherung/skript.ts", import.meta.url));
 
 /** Bündelt einen Einstieg zu einem klassischen Skript (IIFE) unter festem Namen */
-async function skriptBauen(einstieg: string, name: string, minify: boolean, banner = ""): Promise<string> {
+async function skriptBauen(
+  einstieg: string,
+  name: string,
+  minify: boolean,
+  banner = "",
+  weiteres: Pick<UserConfig, "plugins" | "define"> = {},
+): Promise<string> {
   const ergebnis = await build({
     configFile: false,
     root: fileURLToPath(new URL(".", import.meta.url)),
     publicDir: false,
     logLevel: "warn",
+    ...weiteres,
     build: { write: false, minify, rolldownOptions: { input: einstieg, output: { format: "iife", entryFileNames: name, banner } } },
   });
   const ausgaben = (Array.isArray(ergebnis) ? ergebnis : [ergebnis]) as { output: { type: string; fileName: string; code?: string }[] }[];
@@ -70,15 +81,45 @@ const SEVDESK_KOPF = `/*
  * Gebündelt aus packages/import/src/sevdesk/web-sicherung/ samt dem sevDesk-Client von Haben (AGPL-3.0).
  */`;
 
+/** Was der Service Worker für „Ohne Netz scannen“ vorhält (src/openbuch/scanner/worker.ts) */
+interface ScannerVorrat {
+  /** Ändert sich mit jeder Datei; so bemerkt der Browser an /sw.js, dass es einen neuen Vorrat gibt */
+  stand: string;
+  skript: string;
+  stile: string[];
+  dateien: string[];
+}
+const OHNE_SCANNER: ScannerVorrat = { stand: "", skript: SCANNER_SKRIPT, stile: [], dateien: [] };
+
+/** Stile und Schrift des Scanners sind dieselben Dateien wie in der App, zu finden an ihrem Namen vor dem Hash */
+function scannerVorrat(skript: string, namen: string[]): ScannerVorrat {
+  const suche = (muster: RegExp) => {
+    const treffer = namen.filter((name) => muster.test(name));
+    if (treffer.length !== 1) throw new Error(`${muster}: ${treffer.length} Dateien im Build statt einer (Scanner ohne Netz)`);
+    return `/${treffer[0]}`;
+  };
+  const stile = ["styles", "openbuch", "scanner"].map((name) => suche(new RegExp(`/${name}-[\\w-]{8}\\.css$`)));
+  const dateien = [400, 500, 600].map((staerke) => suche(new RegExp(`/ibm-plex-sans-latin-${staerke}-normal-[\\w-]{8}\\.woff2$`)));
+  const stand = createHash("sha256")
+    .update([skript, ...stile, ...dateien].join("\n"))
+    .digest("hex")
+    .slice(0, 12);
+  return { stand, skript: SCANNER_SKRIPT, stile, dateien };
+}
+
 /**
  * Skripte unter festem Namen, ohne Hash: der Service Worker /sw.js (installierte Apps registrieren ihn dort, der Browser
  * erkennt ein Update am geänderten Inhalt) und das Sicherungsskript /sevdesk-sicherung.js, das denselben sevDesk-Client
- * bündelt wie der Abruf mit Token. Im Build liegen sie neben den Dateien aus public/, im Entwicklungsserver werden sie je
+ * bündelt wie der Abruf mit Token. Dazu im Build die Seite des Scanners ohne Netz (/scannen-offline.js). Im Build liegen sie neben den Dateien aus public/, im Entwicklungsserver werden sie je
  * Abruf gebaut.
  */
 function festeSkripte(): Plugin {
   const skripte = [
-    { pfad: "/sw.js", bauen: (minify: boolean) => skriptBauen(SW_EINSTIEG, "sw.js", minify) },
+    {
+      pfad: "/sw.js",
+      bauen: (minify: boolean, vorrat: ScannerVorrat = OHNE_SCANNER) =>
+        skriptBauen(SW_EINSTIEG, "sw.js", minify, "", { define: { __SCANNER__: JSON.stringify(vorrat) } }),
+    },
     { pfad: "/sevdesk-sicherung.js", bauen: () => skriptBauen(SEVDESK_EINSTIEG, "sevdesk-sicherung.js", false, SEVDESK_KOPF) },
   ];
   return {
@@ -93,9 +134,12 @@ function festeSkripte(): Plugin {
           }, next);
         });
     },
-    async generateBundle() {
+    async generateBundle(_optionen, buendel) {
       if (this.environment.name !== "client") return;
-      for (const { pfad, bauen } of skripte) this.emitFile({ type: "asset", fileName: pfad.slice(1), source: await bauen(true) });
+      const scanner = await skriptBauen(SCANNER_EINSTIEG, SCANNER_SKRIPT.slice(1), true, "", { plugins: [openbuchMarke(), viteReact(), redact()] });
+      this.emitFile({ type: "asset", fileName: SCANNER_SKRIPT.slice(1), source: scanner });
+      const vorrat = scannerVorrat(scanner, Object.keys(buendel));
+      for (const { pfad, bauen } of skripte) this.emitFile({ type: "asset", fileName: pfad.slice(1), source: await bauen(true, vorrat) });
     },
   };
 }

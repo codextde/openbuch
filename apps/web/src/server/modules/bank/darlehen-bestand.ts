@@ -37,6 +37,9 @@ const ZAEHLTAG = {
   zahlung: sql`t.booking_date`,
 } as const;
 
+/** Auszahlungen gleich an den Lieferanten eines Belegs (beleg-geldgeber.ts); aufgehoben zählt die Gegenzeile mit */
+const DIREKT = sql`openbuch_darlehen_auszahlungen d join openbuch_belegzahlungen z on coalesce(z.reverses_id, z.id) = d.belegzahlung_id`;
+
 /** Auszahlungen und Tilgungen je Darlehen und Tag */
 export async function darlehenBewegungen(
   ids: readonly string[],
@@ -46,9 +49,12 @@ export async function darlehenBewegungen(
   const bewegungen = new Map<string, Darlehensbewegung[]>(ids.map((id) => [id, []]));
   if (ids.length === 0) return bewegungen;
   const rows = await q.execute<{ loan_id: string; datum: string; betrag: string }>(sql`
-    select a.loan_id, ${ZAEHLTAG[nach]}::text as datum, sum(a.amount)::text as betrag
-      from allocations a join bank_transactions t on t.id = a.transaction_id
-     where a.loan_id in ${ids} and a.loan_part in ('auszahlung', 'tilgung')
+    select loan_id, datum::text as datum, sum(betrag)::text as betrag from (
+      select a.loan_id, ${ZAEHLTAG[nach]} as datum, a.amount as betrag
+        from allocations a join bank_transactions t on t.id = a.transaction_id
+       where a.loan_id in ${ids} and a.loan_part in ('auszahlung', 'tilgung')
+      union all
+      select d.loan_id, z.date, -z.amount from ${DIREKT} where d.loan_id in ${ids}) x
      group by 1, 2 order by 2`);
   for (const r of rows) bewegungen.get(r.loan_id)!.push({ datum: r.datum, betrag: Number(r.betrag) });
   return bewegungen;

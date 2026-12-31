@@ -40,7 +40,7 @@ Mit nur einer Firma gibt es die beiden unteren nicht, und die Tabellen des Verze
 - **Dateien** über den Dateispeicher oder unter `env().DOCUMENTS_DIR`, das je Firma ein eigenes Verzeichnis ist.
 - **Umgebungsvariablen:** `server/firmen/umgebung.test.ts` verlangt für jede neue eine Entscheidung, ob sie für alle Firmen gilt. Zugangsdaten gelten nur für die erste.
 - **Adressen in Mails und an Dritte** aus `env().BETTER_AUTH_URL`, das den Anfang der Firma schon trägt.
-- **Im Browser** teilen sich alle Firmen `localStorage` und Service Worker: Was je Firma gilt, trägt `firmenPfad()` im Schlüssel (Beispiel: `openbuch/benachrichtigung/geraet.ts`).
+- **Im Browser** teilen sich alle Firmen `localStorage` und Service Worker: Was je Firma gilt, trägt `firmenPfad()` im Schlüssel (Beispiel: `openbuch/benachrichtigung/geraet.ts`). Wartende Scans (`openbuch/scanner`) tragen Zugang, Nummer und Adresse ihrer Firma selbst; `POST /api/belege/scan` vergleicht die Nummer mit der Firma der Adresse und lehnt sonst ab.
 - **Anmeldung und Konto** über `inZentrale`, Rolle und Rechte aus der Datenbank der Firma (`kontoInFirma`).
 
 ## Anlegen und Umzug der Zugänge

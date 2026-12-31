@@ -4,6 +4,7 @@ import { createContext, type ReactNode, useContext, useState } from "react";
 import { errorMessage } from "../../lib/format.ts";
 import { uploadDocuments } from "../../server/functions/documents-upload.ts";
 import { BELEG_DATEITYPEN } from "../DocumentUpload.tsx";
+import { ScanKnopf } from "../../openbuch/scanner/ScanKnopf.tsx";
 import { UploadButton } from "../UploadButton.tsx";
 
 interface Stand {
@@ -48,9 +49,7 @@ export function BelegUploadKnoepfe() {
   const { busy, sende } = useContext(Upload)!;
   return (
     <>
-      <UploadButton className="btn camera-only" accept="image/*" capture="environment" disabled={busy} inputLabel="Beleg fotografieren" onFiles={sende}>
-        Beleg fotografieren
-      </UploadButton>
+      <ScanKnopf />
       <UploadButton className="btn" multiple accept={BELEG_DATEITYPEN} disabled={busy} inputLabel="Belege hochladen" onFiles={sende}>
         {busy ? "Wird abgelegt …" : "Beleg hochladen"}
       </UploadButton>

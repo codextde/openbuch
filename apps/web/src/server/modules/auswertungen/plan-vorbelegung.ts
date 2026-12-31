@@ -138,7 +138,7 @@ async function beginnDerBuchungen(q: Db | Tx): Promise<string | null> {
   const [erste] = await q
     .select({ datum: sql<string | null>`min(${e.date})::text` })
     .from(e)
-    .where(notInArray(e.sourceType, ["eroeffnung", "asset", "fahrzeug", "fahrtenbuch"]));
+    .where(notInArray(e.sourceType, ["eroeffnung", "asset", "fahrzeug", "fahrtenbuch", "arbeitsweg"]));
   return erste?.datum ?? null;
 }
 

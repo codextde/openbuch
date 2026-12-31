@@ -23,6 +23,7 @@
       "website/{dist-hilfe,quelle}/**",
       "**/*.gen.ts",
       "**/{e2e,test-fixtures}/**",
+      "apps/web/src/openbuch/scanner/{bild,kanten,test-foto}.ts",
       "**/{test,vitest,playwright}*",
       "**/*.{test,spec,testdaten}.*",
       "**/*-{fixtures,testhilfe}.*"

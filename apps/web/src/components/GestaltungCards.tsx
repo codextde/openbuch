@@ -1,28 +1,28 @@
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useRef, useState } from "react";
-import { type BackgroundPages, type LetterheadDesign, OHNE_BRIEFPAPIER } from "@haben/core";
+import { BLATT_OHNE_BRIEFPAPIER, type LetterheadDesign, OHNE_BRIEFPAPIER } from "@haben/core";
 import { meldungMitFokus } from "../lib/fokus-woanders.ts";
 import { useAction } from "../lib/use-action.ts";
 import { useFokusNachSperre } from "../lib/use-fokus-nach-sperre.ts";
+import { BriefpapierRaender, BriefpapierSeiten } from "../openbuch/gestaltung/BriefpapierFelder.tsx";
+import { FREIE_ZAHLEN, RAND_ZAHLEN, useBlattPruefung } from "../openbuch/gestaltung/use-blatt-pruefung.ts";
 import { useIstInhaber } from "../openbuch/rechte/use-recht.tsx";
 import { deleteBackground, getBackground, inspectBackground, saveLetterheadDesign, uploadBackground } from "../server/functions/logo.ts";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
 import { DesignOptionFields, useDesignDraft } from "./DesignPanel.tsx";
-import { Segmented } from "./Segmented.tsx";
 import { ImageUpload } from "./ImageUpload.tsx";
 import { layoutHint, LayoutHintText, layoutHintId, type LayoutHints } from "./LayoutHint.tsx";
 import { LogoUpload } from "./LogoUpload.tsx";
 import { profilAdresse, useMarkenprofil } from "./markenprofil-kontext.ts";
 import { NoticeBanner } from "./NoticeBanner.tsx";
-import { FieldGroup } from "./FieldGroup.tsx";
 import { RandFelder, useRaenderPruefung } from "./RandFelder.tsx";
 
 /**
  * Speichert den Entwurf einer Karte. „Speichern“ (`knopf`) ist danach gesperrt, weil nichts mehr zu speichern ist: Der Fokus
  * geht auf die Meldung, nach einem Fehler zurück auf den Knopf
  */
-function useDesignSpeichern(draft: ReturnType<typeof useDesignDraft>) {
+export function useDesignSpeichern(draft: ReturnType<typeof useDesignDraft>) {
   const router = useRouter();
   const save = useServerFn(saveLetterheadDesign);
   const profil = useMarkenprofil();
@@ -47,17 +47,19 @@ export function LetterheadOptionsCard({ design, logo, hints }: { design: Letterh
   const draft = useDesignDraft(design);
   const router = useRouter();
   const { busy, notice, knopf, speichern } = useDesignSpeichern(draft);
+  const blatt = useBlattPruefung(draft.design.blatt, FREIE_ZAHLEN);
 
   return (
-    <section className="card design-card" aria-labelledby="blatt-heading">
+    <section ref={blatt.form} className="card design-card" aria-labelledby="blatt-heading">
       <h2 id="blatt-heading">Logo und Blatt</h2>
       <p className="small muted" style={{ margin: 0 }}>
-        Logo als PNG (gern mit transparentem Hintergrund) oder JPEG, bis 1 MB. Schon festgeschriebene Belege behalten ihr PDF.
+        Logo als PNG (gern mit transparentem Hintergrund) oder JPEG, bis 2 MB. Schon festgeschriebene Belege behalten ihr PDF.
       </p>
       <DesignOptionFields
         design={draft.design}
         onChange={draft.set}
         hints={hints}
+        blattFehler={blatt.error}
         logoUpload={
           <LogoUpload
             sha256={logo}
@@ -68,7 +70,7 @@ export function LetterheadOptionsCard({ design, logo, hints }: { design: Letterh
         }
       />
       <div className="actions">
-        <button ref={knopf} type="button" className="btn" disabled={busy || !draft.dirty} onClick={() => void speichern()}>
+        <button ref={knopf} type="button" className="btn" disabled={busy || !draft.dirty} onClick={() => blatt.check() && void speichern()}>
           Speichern
         </button>
       </div>
@@ -91,19 +93,17 @@ const BACKGROUND_TEXTS = {
   tooBig: "Das Briefpapier darf höchstens 2 MB groß sein.",
 };
 
-const BACKGROUND_PAGE_OPTIONS: { value: BackgroundPages; label: string; name: string }[] = [
-  { value: "erste", label: "Erste Seite", name: "Nur auf der ersten Seite" },
-  { value: "alle", label: "Alle Seiten", name: "Auf allen Seiten" },
-];
-
 /** Bild hinter dem Beleg, etwa der gedruckte Briefbogen als Scan */
 export function LetterheadBackgroundCard({
   design,
   background,
+  seiten,
   hints,
 }: {
   design: LetterheadDesign;
   background: string | null;
+  /** Seiten der Datei: Ein PDF mit zwei kann die zweite für die Folgeseiten nehmen */
+  seiten: number;
   hints?: LayoutHints | undefined;
 }) {
   const inhaber = useIstInhaber();
@@ -119,14 +119,19 @@ export function LetterheadBackgroundCard({
   const profil = useMarkenprofil();
   const { busy, notice, setNotice, knopf, speichern } = useDesignSpeichern(draft);
   const raender = useRaenderPruefung(draft.design, background);
+  const blatt = useBlattPruefung(draft.design.blatt, background ? RAND_ZAHLEN : []);
+  const felder = (element: HTMLElement | null) => {
+    raender.form(element);
+    blatt.form(element);
+  };
 
   const onSave = () => {
-    if (!raender.check()) return setNotice(null);
+    if (!raender.check() || !blatt.check()) return setNotice(null);
     void speichern();
   };
 
   return (
-    <section ref={raender.form} className="card design-card" aria-labelledby="briefpapier-heading">
+    <section ref={felder} className="card design-card" aria-labelledby="briefpapier-heading">
       <h2 id="briefpapier-heading">Briefpapier</h2>
       <p className="small muted" style={{ margin: 0 }}>
         Briefpapier im Format A4 hochkant (mindestens 1240 × 1754 Pixel), als PNG, JPEG oder PDF bis 2 MB. Geeignete PDF-Dateien behalten Text, Links und
@@ -146,24 +151,22 @@ export function LetterheadBackgroundCard({
         disabled={backgroundHint?.aus || !inhaber}
         describedBy={layoutHintId("background", backgroundHint)}
         onChanged={async (sha256) => {
-          if (sha256 === null) draft.set(OHNE_BRIEFPAPIER);
+          if (sha256 === null) draft.set({ ...OHNE_BRIEFPAPIER, blatt: BLATT_OHNE_BRIEFPAPIER });
           await router.invalidate({ sync: true });
         }}
       />
       {!inhaber && <p className="small muted">Neues Briefpapier lädt nur ein Inhaber hoch, weil darauf die Bankverbindung stehen kann.</p>}
       <LayoutHintText option="background" hint={backgroundHint} />
-      <FieldGroup label="Seiten mit Briefpapier">
-        <Segmented
-          label="Seiten mit Briefpapier"
-          options={BACKGROUND_PAGE_OPTIONS}
-          value={draft.design.backgroundPages}
-          onChange={(backgroundPages) => draft.set({ backgroundPages })}
-          disabled={pagesHint?.aus}
-          describedBy={layoutHintId("backgroundPages", pagesHint)}
-        />
-      </FieldGroup>
+      <BriefpapierSeiten
+        design={draft.design}
+        onChange={draft.set}
+        seiten={seiten}
+        disabled={pagesHint?.aus}
+        describedBy={layoutHintId("backgroundPages", pagesHint)}
+      />
       <LayoutHintText option="backgroundPages" hint={pagesHint} />
       {background && <RandFelder design={draft.design} onChange={draft.set} error={raender.error} hints={hints} disabled={busy} />}
+      {background && <BriefpapierRaender blatt={draft.design.blatt} onChange={(teil) => draft.set({ blatt: teil })} error={blatt.error} disabled={busy} />}
       <label className="checkbox">
         <input
           type="checkbox"

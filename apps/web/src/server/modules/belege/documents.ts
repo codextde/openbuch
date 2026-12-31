@@ -26,13 +26,14 @@ import {
   SYSTEM_ACTOR,
 } from "./extraction-queue.ts";
 import { loadFile, sniff } from "../../storage.ts";
-import { belegDateiname, documentFileProblem } from "./belegdatei.ts";
+import { belegDateiname } from "./belegdatei.ts";
 import { belegHinweis, detectBeleg, partiesOfEInvoice, partiesOfExtraction } from "./own-invoice.ts";
 import { pdfTextLines, pdfTextMitSeitenzahl } from "./pdf-text.ts";
-import { ocrTextZuDatei, textebeneNachUpload } from "../textebene/index.ts";
+import { ocrTextZuDatei, textebeneNachUpload, texterkennungAnstossen } from "../textebene/index.ts";
 import { mitPositionsvorschlag, vorschlaege } from "./vorschlaege.ts";
 import { euroAmounts } from "./belegbetraege.ts";
 import { totalsOf } from "./belegbuchung.ts";
+import { alsBelegdatei } from "./openbuch/tiff.ts";
 import { confirmationOnSave } from "./average-rate-confirmation-save.ts";
 import { ladeVorgabe, schreibePositionenMitVorgabe } from "./kostenstellen-vorgabe.ts";
 import { loadPositionen } from "./positionen.ts";
@@ -258,24 +259,24 @@ export async function uploadDocument(actor: string, file: { bytes: Uint8Array; f
 }
 
 async function aufnehmen(actor: string, file: { bytes: Uint8Array; filename: string }, options: UploadOptions): Promise<UploadResult> {
-  const problem = documentFileProblem(file);
-  if (problem) throw new DocumentError(problem.message);
-  const type = sniff(file.bytes)!;
+  const datei = await alsBelegdatei(file);
+  const type = sniff(datei.bytes)!;
   const result = await insertDocument(
     actor,
     {
-      bytes: file.bytes,
-      filename: belegDateiname(file.filename, type.kind),
+      bytes: datei.bytes,
+      filename: belegDateiname(datei.filename, type.kind),
       mimeType: type.mimeType,
       note: options.note ?? "",
       reference: options.reference ?? null,
       // Eine XML-Datei ist selbst Text und geht nie an die KI
       ocrText: type.kind === "xml" ? undefined : options.ocrText,
+      original: datei.original,
     },
     options.fields ?? null,
     options.kostenstellen,
   );
-  return result.duplicate ? result : nachAnlegen(actor, result, file, options);
+  return result.duplicate ? result : nachAnlegen(actor, result, datei, options);
 }
 
 /** Was nach dem Anlegen eines Belegs mit seiner Datei geschieht: Textebene, E-Rechnung lesen und Auslesung */
@@ -289,9 +290,9 @@ export async function nachAnlegen(
   // Textebene für die Suche (#2160), neben Auslesung und Erkennung; was hier ausfällt, holt der Nachlauf nach.
   // Mitgespeicherter OCR-Text (#1685) bleibt immer stehen, deshalb spart ein gespeicherter OCR-Text den MuPDF-Lauf.
   if (type.kind === "pdf" && !hatOcrText) {
-    const text = textebeneNachUpload({ quelle: "beleg", id }, file.bytes);
+    const text = textebeneNachUpload({ quelle: "beleg", id }, file.bytes).then(texterkennungAnstossen);
     await (options.background ? options.background(text) : text);
-  }
+  } else texterkennungAnstossen();
   if (options.fields) {
     await merkeERechnung(actor, id, { ...file, mimeType: type.mimeType });
     return { id, duplicate: false };

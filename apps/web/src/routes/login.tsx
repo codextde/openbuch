@@ -16,6 +16,7 @@ import { emailFehler, useSubmitCheck } from "../lib/use-submit-check.ts";
 import { modeForRedirect } from "../lib/theme.ts";
 import { weiterNachAnmeldung } from "../lib/weiter.ts";
 import { ALLE_FIRMEN } from "../openbuch/firmen/pfad.ts";
+import { vergissZugang } from "../openbuch/scanner/zugang.ts";
 import { PasswortEingabe } from "../openbuch/zugang/PasswortEingabe.tsx";
 
 export const Route = createFileRoute("/login")({
@@ -33,6 +34,7 @@ export const Route = createFileRoute("/login")({
       oidc: state.oidc,
       betreiber: state.betreiber,
       nurPasskeyHinweis: suche.get("hinweis") === "nur-passkey",
+      gesperrtHinweis: suche.get("hinweis") === "gesperrt",
       passwortVergessen: !state.oidc.only && (await canResetPassword()),
     };
   },
@@ -42,7 +44,7 @@ export const Route = createFileRoute("/login")({
 
 function LoginPage() {
   const router = useRouter();
-  const { oidc, betreiber, nurPasskeyHinweis, passwortVergessen } = Route.useRouteContext();
+  const { oidc, betreiber, nurPasskeyHinweis, gesperrtHinweis, passwortVergessen } = Route.useRouteContext();
   const [error, setError] = useState<string | null>(null);
   const [challenge, setChallenge] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -57,6 +59,8 @@ function LoginPage() {
     email: email.trim() === "" ? "Gib deine E-Mail-Adresse ein." : emailFehler(email),
     password: password === "" ? "Gib dein Passwort ein." : null,
   });
+
+  useEffect(vergissZugang, []);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: Autofill nur einmal beim Öffnen des Formulars anbieten
   useEffect(() => {
@@ -138,6 +142,11 @@ function LoginPage() {
           {nurPasskeyHinweis && (
             <div className="banner banner-info" role="status">
               Die Anmeldung mit Passwort ist für deinen Zugang abgeschaltet, du bist überall abgemeldet. Melde dich mit einem Passkey wieder an.
+            </div>
+          )}
+          {gesperrtHinweis && (
+            <div className="banner banner-info" role="status">
+              Die App-Sperre ist an, und du hast OpenBuch eine Weile nicht benutzt. Nach der Anmeldung geht es auf derselben Seite weiter.
             </div>
           )}
           <button type="button" className="btn btn-primary" onClick={withPasskey} disabled={busy}>

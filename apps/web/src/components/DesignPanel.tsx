@@ -1,6 +1,7 @@
 import { useServerFn } from "@tanstack/react-start";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
+  blattMitVorgaben,
   DEFAULT_DESIGN,
   eingebautesLayout,
   LETTERHEAD_FONTS,
@@ -21,6 +22,9 @@ import { fontFamilyOf, fontGroups, fontOfItem, isLetterheadFontChoice } from "..
 import { useAction } from "../lib/use-action.ts";
 import { useLoadedState } from "../lib/use-loaded-state.ts";
 import { useMarkenprofil } from "./markenprofil-kontext.ts";
+import { BlattAbschnitte, blattGeaendert, LogoGroesse } from "../openbuch/gestaltung/BlattAbschnitte.tsx";
+import { BriefpapierRaender } from "../openbuch/gestaltung/BriefpapierFelder.tsx";
+import { FREIE_ZAHLEN, RAND_ZAHLEN, useBlattPruefung } from "../openbuch/gestaltung/use-blatt-pruefung.ts";
 import { saveLetterheadDesign } from "../server/functions/logo.ts";
 import { AccentField } from "./AccentField.tsx";
 import { Select } from "./Select.tsx";
@@ -38,7 +42,7 @@ export function useDesignDraft(initial: LetterheadDesign = DEFAULT_DESIGN) {
   const [saved, setSaved] = useLoadedState(initial);
   const [changes, setChanges] = useState<LetterheadDesignInput>({});
   const [preview, setPreview] = useState<LetterheadDesignInput | null>(null);
-  const design = { ...saved, ...changes };
+  const design: LetterheadDesign = { ...saved, ...changes, blatt: blattMitVorgaben({ ...saved.blatt, ...changes.blatt }) };
   return {
     design,
     changes,
@@ -46,15 +50,18 @@ export function useDesignDraft(initial: LetterheadDesign = DEFAULT_DESIGN) {
     sheetInput: preview ? { ...changes, ...preview } : changes,
     preview,
     setPreview,
-    dirty: (Object.keys(changes) as (keyof LetterheadDesignInput)[]).some((key) => changes[key] !== saved[key]),
-    set: (input: LetterheadDesignInput) => setChanges((current) => ({ ...current, ...input })),
+    dirty: (Object.keys(changes) as (keyof LetterheadDesignInput)[]).some((key) =>
+      key === "blatt" ? blattGeaendert(saved.blatt, changes.blatt) : changes[key] !== saved[key],
+    ),
+    set: (input: LetterheadDesignInput) =>
+      setChanges((current) => ({ ...current, ...input, ...(input.blatt ? { blatt: { ...current.blatt, ...input.blatt } } : {}) })),
     discard: () => {
       setChanges({});
       setPreview(null);
     },
     /** Nach dem Speichern: Der Editor lädt nicht neu, damit getippte Eingaben im Formular bleiben. Was sich seit dem Klick geändert hat, bleibt ungespeichert stehen */
     commit: (sent: LetterheadDesignInput) => {
-      setSaved((current) => ({ ...current, ...sent }));
+      setSaved((current) => ({ ...current, ...sent, blatt: blattMitVorgaben({ ...current.blatt, ...sent.blatt }) }));
       setChanges(
         (current) =>
           Object.fromEntries(Object.entries(current).filter(([key, value]) => value !== sent[key as keyof LetterheadDesignInput])) as LetterheadDesignInput,
@@ -83,7 +90,7 @@ export function FontPreviewNote({ draft }: { draft: DesignDraft }) {
   );
 }
 
-const LOGO_SIZE_OPTIONS: { value: LogoSize; label: string; name: string }[] = [
+const LOGO_SIZE_OPTIONS: { value: LogoSize | "eigen"; label: string; name: string }[] = [
   { value: "s", label: "S", name: "Klein" },
   { value: "m", label: "M", name: "Mittel" },
   { value: "l", label: "L", name: "Groß" },
@@ -130,6 +137,7 @@ export function DesignOptionFields({
   vorgaben,
   logoStellen,
   onPreview,
+  blattFehler = () => undefined,
 }: {
   design: LetterheadDesign;
   onChange: (input: LetterheadDesignInput) => void;
@@ -147,6 +155,8 @@ export function DesignOptionFields({
   vorgaben?: LayoutVorgaben | undefined;
   /** Stellen, die das Layout der Vorschau erlaubt; die anderen sind aus */
   logoStellen?: readonly LogoPosition[] | undefined;
+  /** Fehler der eigenen Größe des Logos, nach dem Druck auf „Speichern“ */
+  blattFehler?: ReturnType<typeof useBlattPruefung>["error"];
 }) {
   const hint = (option: string) => layoutHint(hints, option);
   // Hängt die Liste mit einer Probe aus, ohne zuzuklappen (Layout gewechselt, Spalte geschlossen), gilt wieder das Gewählte
@@ -190,8 +200,8 @@ export function DesignOptionFields({
             <Segmented
               label="Größe des Logos"
               options={LOGO_SIZE_OPTIONS}
-              value={design.logoSize}
-              onChange={(logoSize) => onChange({ logoSize })}
+              value={design.blatt.logoProzent === null ? design.logoSize : "eigen"}
+              onChange={(logoSize) => logoSize !== "eigen" && onChange({ logoSize, blatt: { logoProzent: null } })}
               disabled={hint("logoSize")?.aus}
               describedBy={layoutHintId("logoSize", hint("logoSize"))}
             />
@@ -213,6 +223,7 @@ export function DesignOptionFields({
             />
           </FieldGroup>
         </div>
+        <LogoGroesse design={design} onChange={onChange} error={blattFehler} disabled={hint("logoSize")?.aus} />
         <LayoutHintText option="logoSize" hint={hint("logoSize")} />
         <LayoutHintText option="logoPosition" hint={hint("logoPosition")} />
         <LayoutHintText option="logoMitte" hint={hint("logoMitte")} />
@@ -284,9 +295,14 @@ export function DesignPanel({
   const profil = useMarkenprofil();
   const { busy, notice, setNotice, run } = useAction();
   const raender = useRaenderPruefung(draft.design, background);
+  const blatt = useBlattPruefung(draft.design.blatt, background ? [...FREIE_ZAHLEN, ...RAND_ZAHLEN] : FREIE_ZAHLEN);
+  const felder = (element: HTMLElement | null) => {
+    raender.form(element);
+    blatt.form(element);
+  };
 
   const onSave = () => {
-    if (!raender.check()) return setNotice(null);
+    if (!raender.check() || !blatt.check()) return setNotice(null);
     void run(async () => {
       const sent = draft.changes;
       await save({ data: { ...sent, profil } });
@@ -305,7 +321,7 @@ export function DesignPanel({
   const stellenText = !eingebaut && layout && logoStellen ? logoStellenHinweis(layout.name, logoStellen) : null;
 
   return (
-    <aside ref={raender.form} className="design-panel" aria-label="Gestaltung">
+    <aside ref={felder} className="design-panel" aria-label="Gestaltung">
       <div className="design-panel-body">
         <section className="layout-options">
           <h3 ref={titel} tabIndex={-1}>
@@ -348,11 +364,14 @@ export function DesignPanel({
           vatRates={vatRates}
           positions={positions}
           logoUpload={<LogoUpload sha256={logo} onChanged={onLogoChanged} />}
+          blattFehler={blatt.error}
         />
+        <BlattAbschnitte draft={draft} error={blatt.error} disabled={busy} positions={positions} />
         {background && (
           <section>
             <h3>Briefpapier</h3>
             <RandFelder design={draft.design} onChange={draft.set} error={raender.error} disabled={busy} art={layoutType} />
+            <BriefpapierRaender blatt={draft.design.blatt} onChange={(teil) => draft.set({ blatt: teil })} error={blatt.error} disabled={busy} />
           </section>
         )}
       </div>

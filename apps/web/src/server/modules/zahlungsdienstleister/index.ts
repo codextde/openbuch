@@ -25,3 +25,16 @@ export { EbayError, setEbayClientFactory } from "./ebay.ts";
 export { empfangeEbayLoeschung, ebayLoeschmeldungen } from "./ebay-loeschung.ts";
 export { waehleEbayEmpfangsverbindung } from "./ebay-loeschung-einrichtung.ts";
 export { pspClients, PspZugangError } from "./mollie-sumup-gocardless.ts";
+export {
+  setShopAbruf,
+  SHOP_FELDER,
+  shopAdresse,
+  shopClientVon,
+  shopFehler,
+  shopHinweis,
+  type ShopZugang,
+  ShopZugangError,
+  shopZugangAusEingabe,
+  shopZugangLesen,
+} from "./shop-zugang.ts";
+export { kommtAufsShopkonto } from "./woocommerce.ts";

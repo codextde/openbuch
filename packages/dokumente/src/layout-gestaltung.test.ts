@@ -50,8 +50,9 @@ describe("Einstellungen, die ein eigenes Layout nicht verwendet", () => {
     expect(
       ungenutzteGestaltung("d.palette.ink d.font d.logo d.look.logoWidth d.look.logoLeft d.look.foldMarks d.qr d.background d.look.backgroundPages", "mahnung"),
       // Ohne look.legalPosition wirkt auch die Stelle der Pflichtangaben nicht (#1651), ohne look.footerAlign die Ausrichtung (#2046),
-      // ohne look.marginLeft und look.marginRight die Ränder (#665), ohne paymentLink der Zahlungslink (#1912)
-    ).toEqual(["logoMitte", "paymentLink", "backgroundMargins", "legalPosition", "footerAlign", "footerAlignValues"]);
+      // ohne look.marginLeft und look.marginRight die Ränder (#665), ohne paymentLink der Zahlungslink (#1912),
+      // ohne followHeader, look.pageNumber und look.type die Folgeseiten und Schriftgrößen
+    ).toEqual(["logoMitte", "paymentLink", "backgroundMargins", "legalPosition", "footerAlign", "footerAlignValues", "blatt"]);
     // qrPlaceholder ist nicht qr, itemNumber nicht itemNumbers
     const nur = ungenutzteGestaltung("d.qrPlaceholder l.itemNumber", "beleg");
     expect(nur).toContain("giroCode");
@@ -112,7 +113,7 @@ describe("Hinweise in der Beleggestaltung", () => {
     const ohneSpalte = { name: "Ohne Spalte", ungenutzt: ["vatColumn"] as const };
     const hinweise = gestaltungsHinweise({ ...eingebaut, rechnung: ohneSpalte, angebot: ohneSpalte, auftragsbestaetigung: ohneSpalte });
     expect(hinweise.vatColumn?.aus).toBe(true);
-    expect(hinweise.vatColumn?.text).toBe("Das Layout „Ohne Spalte“ verwendet hideVatColumn nicht.");
+    expect(hinweise.vatColumn?.text).toBe("Das Layout „Ohne Spalte“ verwendet weder hideVatColumn noch tableColumns.");
   });
 
   it("Akzentfarbe und Logo bleiben an, auch wenn alle fünf Belegarten ein eigenes Layout ohne sie haben: Entgeltabrechnung und Steuerbescheinigung verwenden sie", () => {

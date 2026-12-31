@@ -28,6 +28,9 @@ const INVITATION_STATUS: Record<"offen" | "eingeloest" | "zurueckgezogen" | "abg
   abgelaufen: { text: "Abgelaufen", tone: "warn" },
 };
 
+/** Eingeladen von der Karte am Mitarbeiter; dort wird die Einladung auch erneuert */
+const NUR_UNTERLAGEN = "sieht nur die eigenen Unterlagen";
+
 /** Was der Zugang je Rolle darf, am Feld, an dem die Wahl fällt */
 const ROLLEN_HINWEIS: Record<EinladbareRolle, string> = {
   mitarbeiter: "Ein Mitarbeiter sieht und ändert nur, was du ihm unter Rechte gibst.",
@@ -82,6 +85,7 @@ export function ZugaengeCard({ data }: { data: Data }) {
           onLock={() => (account.role === "inhaber" ? setQuestion({ account, action: "sperren" }) : lock(account))}
           onRemove={() => setQuestion({ account, action: "entfernen" })}
           rechte={data.rechte.konten[account.id]}
+          unterlagen={account.id in data.unterlagen}
           onRechte={() => setRechteVon(account)}
         />
       ))}
@@ -133,10 +137,19 @@ const InhaberFolgen = () => (
   </p>
 );
 
-type NeuerLink = { label: string; role: EinladbareRolle; rechte: Rechte; url: string; expiresAt: Date; gesendetAn: string | null; fehler: string | null };
+type NeuerLink = {
+  label: string;
+  unterlagen?: true;
+  role: EinladbareRolle;
+  rechte: Rechte;
+  url: string;
+  expiresAt: Date;
+  gesendetAn: string | null;
+  fehler: string | null;
+};
 
 /** Der eben erzeugte Einladungslink mit seiner Rolle; Haben zeigt ihn nur jetzt */
-function ErzeugterLink({ link, gueltigStunden }: { link: NeuerLink; gueltigStunden: number }) {
+export function ErzeugterLink({ link, gueltigStunden }: { link: NeuerLink; gueltigStunden: number }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="stack" style={{ gap: 8 }}>
@@ -144,7 +157,8 @@ function ErzeugterLink({ link, gueltigStunden }: { link: NeuerLink; gueltigStund
       <Field
         label={
           <>
-            Einladungslink für „{link.label}“ · {zugangLabel(link.role, link.rechte)} (wird nur jetzt angezeigt, gültig bis {formatDateTime(link.expiresAt)})
+            Einladungslink für „{link.label}“ · {link.unterlagen ? NUR_UNTERLAGEN : zugangLabel(link.role, link.rechte)} (wird nur jetzt angezeigt, gültig bis{" "}
+            {formatDateTime(link.expiresAt)})
           </>
         }
       >
@@ -219,7 +233,9 @@ function Einladungen({ data, grenze, busy, run }: { data: Data; grenze: Grenze; 
       {open.map((invitation) => (
         <div key={invitation.id} className="history-row">
           <span className="small" style={{ overflowWrap: "anywhere" }}>
-            {invitation.label} · {zugangLabel(invitation.role, data.rechte.einladungen[invitation.id]?.rechte)}{" "}
+            {data.unterlagen[invitation.id]
+              ? `${data.unterlagen[invitation.id]} · ${NUR_UNTERLAGEN}`
+              : `${invitation.label} · ${zugangLabel(invitation.role, data.rechte.einladungen[invitation.id]?.rechte)}`}{" "}
             <Status tone={INVITATION_STATUS.offen.tone} inline>
               {INVITATION_STATUS.offen.text}
             </Status>
@@ -229,15 +245,17 @@ function Einladungen({ data, grenze, busy, run }: { data: Data; grenze: Grenze; 
             </span>
           </span>
           <div className="actions">
-            <button
-              type="button"
-              className="btn"
-              disabled={busy}
-              onClick={() => beginne(invitation)}
-              aria-label={`Einladung „${invitation.label}“ ändern oder neu senden`}
-            >
-              Ändern
-            </button>
+            {!data.unterlagen[invitation.id] && (
+              <button
+                type="button"
+                className="btn"
+                disabled={busy}
+                onClick={() => beginne(invitation)}
+                aria-label={`Einladung „${invitation.label}“ ändern oder neu senden`}
+              >
+                Ändern
+              </button>
+            )}
             <button
               type="button"
               className="btn"

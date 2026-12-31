@@ -11,7 +11,9 @@
     "./format-namen": "./src/format-namen.ts",
     "./entpack-grenze": "./src/entpack-grenze.ts",
     "./fints-testbank": "./src/fints/testbank.ts",
-    "./easybank-testdatei": "./src/easybank-testdatei.ts"
+    "./easybank-testdatei": "./src/easybank-testdatei.ts",
+    "./testshop": "./src/shops/testshop.ts",
+    "./testeinkauf": "./src/amazon-business/testeinkauf.ts"
   },
   "scripts": {
     "typecheck": "bun check --no-script -p ."

@@ -20,6 +20,7 @@ import {
   rechnungsReferenzen,
   umsatzZurReferenz,
   uploadDocument,
+  VoruebergehenderFehler,
   type DocumentReference,
   type RechnungsReferenzen,
 } from "../belege/index.ts";
@@ -261,7 +262,7 @@ export async function createDocumentHandler(request: ApiRequest): Promise<ApiRes
   const datei = (input.data.datei ?? input.data.file)!;
   const original = datei.name || "beleg";
   const bytes = new Uint8Array(await datei.arrayBuffer());
-  const problem = documentFileProblem({ bytes, filename: original });
+  const problem = documentFileProblem({ bytes, filename: original }, true);
   if (problem) return fileProblemFailure(problem, field);
 
   const filename = anzeigename(input.data.dateiname ?? "", original);
@@ -275,6 +276,7 @@ export async function createDocumentHandler(request: ApiRequest): Promise<ApiRes
     if (umsatz) await merkeUmsatz(request.actor, id, umsatz.id);
     return await respondWith(id, request, 201, { Location: location(id) });
   } catch (error) {
+    if (error instanceof VoruebergehenderFehler) return fail("rate_limited", error.message, { headers: { "Retry-After": "60" } });
     if (!(error instanceof CostCenterCodeError)) throw error;
     return fail("unprocessable", error.message, { issues: [...error.issues] });
   }

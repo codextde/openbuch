@@ -132,8 +132,8 @@ describe("Seiten", () => {
   it("ohne einzelne Rechte sehen Steuerberatung und „vertrieb“ genau ihre bisherigen Seiten", () => {
     for (const seite of Object.keys(SEITEN)) {
       const pfad = seite.replace(/\$konto/, "1400").replaceAll(/\$\w+/g, "0b8f6a52-6d3e-4d43-9a43-3b0c5d1e2f10");
-      // Neu sind nur „Mein Zugang“ mit dem eigenen Konto und die Fragen
-      if (seite !== "/zugang" && seite !== "/austausch")
+      // Neu sind nur „Mein Zugang“ und „Am Handy“ mit dem eigenen Konto und die Fragen
+      if (seite !== "/zugang" && seite !== "/handy" && seite !== "/austausch")
         expect(seitenAnsicht({ role: "steuerberatung", rechte: {} }, pfad) !== null, pfad).toBe(steuerberatungSieht(pfad));
       expect(seitenAnsicht({ role: "vertrieb", rechte: {} }, pfad) !== null, pfad).toBe(vertriebSieht(pfad));
     }
@@ -145,6 +145,10 @@ describe("Seiten", () => {
     expect(startseiteFuer({ role: "mitarbeiter", rechte: { lohn: "bearbeiten" } })).toBe("/lohn");
     expect(startseiteFuer({ role: "mitarbeiter", rechte: { zugaenge: "bearbeiten" } })).toBe("/einstellungen");
     expect(startseiteFuer({ role: "mitarbeiter", rechte: {} })).toBe("/zugang");
+    // Wer nur die eigenen Abrechnungen sieht, landet dort; mit Rechten bleibt es bei der Arbeit
+    expect(startseiteFuer({ role: "mitarbeiter", rechte: {}, unterlagen: true })).toBe("/meine-unterlagen");
+    expect(startseiteFuer({ role: "mitarbeiter", rechte: { belege: "bearbeiten" }, unterlagen: true })).toBe("/belege");
+    expect(seitenAnsicht({ role: "vertrieb", unterlagen: true }, "/meine-unterlagen")).not.toBeNull();
     for (const { rechte, key } of VORLAGEN)
       expect(seitenAnsicht({ role: "mitarbeiter", rechte }, startseiteFuer({ role: "mitarbeiter", rechte })), key).not.toBeNull();
   });

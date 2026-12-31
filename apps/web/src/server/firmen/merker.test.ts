@@ -46,6 +46,8 @@ const OHNE_FIRMA: Readonly<Record<string, string>> = {
   "modules/bank/faellige-zahlungen.ts:einzugJeDatei": "Schlüssel ist der SHA-256 des Inhalts",
   "modules/bank/fints-vorgang.ts:store": "Der Inhalt ist jeFirma",
   "modules/bank/vivid-abruf.ts:clientFactory": "Austauschbar im Test",
+  "modules/amazon-einkauf/zugang.ts:abruf": "Austauschbar im Test",
+  "modules/belegordner/verwaltung.ts:abruf": "Austauschbar im Test",
   "modules/belege/extraction-anthropic.ts:clients": "Schlüssel ist der API-Schlüssel der Firma",
   "modules/belege/openbuch/e-rechnung.ts:gemerkt": "Schlüssel ist der SHA-256 des Inhalts",
   "modules/belege/pdf-dienst.ts:prozessweit": "Schlüssel ist der SHA-256 des Inhalts",
@@ -66,12 +68,14 @@ const OHNE_FIRMA: Readonly<Record<string, string>> = {
   "modules/stammdaten/schriften.ts:fontCache": "Schlüssel ist der Hash der Schriften",
   "modules/stores/connections.ts:appStoreFactory": "Austauschbar im Test",
   "modules/stores/connections.ts:googlePlayFactory": "Austauschbar im Test",
+  "modules/textebene/openbuch/texterkennung.ts:prozessweit": "Der Inhalt ist jeFirma",
   "modules/umstellung/cli.ts:code": "Exit-Code eines Befehls",
   "modules/webhooks/ereignisse.ts:zuletzt": "Bremse des Aufräumens",
   "modules/webhooks/zustellen.ts:anstossAn": "Austauschbar im Test",
   "modules/zahlungsdienstleister/ebay-loeschung.ts:schluesselClients": "Öffentliche Schlüssel von eBay je Zugang",
   "modules/zahlungsdienstleister/ebay.ts:clientFactory": "Austauschbar im Test",
   "modules/zahlungsdienstleister/paypal.ts:clientFactory": "Austauschbar im Test",
+  "modules/zahlungsdienstleister/shop-zugang.ts:abruf": "Austauschbar im Test",
   "modules/zahlungsdienstleister/stripe.ts:clientFactory": "Austauschbar im Test",
 };
 

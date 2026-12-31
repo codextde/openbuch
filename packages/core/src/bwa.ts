@@ -7,6 +7,7 @@ import { istImportGeldkonto } from "./external-settlements.ts";
 import { euerZuordnung, type EuerKontoBetrag, type EuerKontoZeile } from "./journal-euer.ts";
 import type { BasisPoints, Cents } from "./money.ts";
 import { roundHalfAwayFromZero } from "./money.ts";
+import { openbuchKonto } from "./openbuch/konten.ts";
 import { PAUSCHALE_KONTEN, PAUSCHALE_LABEL, type PauschaleArt } from "./pauschalen.ts";
 import { ACCOUNTS, EXPENSE_CATEGORIES, type ExpenseCategory, type Kontenrahmen } from "./posting.ts";
 import { istEuUstKonto } from "./ust-verrechnung.ts";
@@ -170,6 +171,7 @@ const FESTE_ZEILEN: Partial<Record<EuerLineKey, Form43Zeile>> = {
 export function euerZeilenKonto(kontenrahmen: Kontenrahmen, key: EuerLineKey): string | null {
   if (key.startsWith("ausgabe:")) return EXPENSE_CATEGORIES[key.slice(8) as ExpenseCategory][kontenrahmen];
   if (key.startsWith("pauschale:")) return PAUSCHALE_KONTEN[key.slice(10) as PauschaleArt][kontenrahmen].konto;
+  if (key === "fahrtenArbeitsweg") return openbuchKonto("wegeKuerzung", kontenrahmen);
   return null;
 }
 
@@ -226,7 +228,7 @@ export interface BwaQuelle {
 export function kontenblattKonto(kontenrahmen: Kontenrahmen, zeilen: readonly { account: string }[], herkunft?: string): string | null {
   // Eine Pauschale steht im Kontenblatt ihres Aufwandskontos, nicht im Gegenkonto der Privateinlage. An der Wirkung in der EÜR
   // ist es nicht zu erkennen: Das Konto des Arbeitszimmers hat eine (#2391), das der Homeoffice-Pauschale keine
-  if (herkunft === "pauschale" || herkunft === "pauschaleArbeitszimmer") {
+  if (herkunft === "pauschale" || herkunft === "pauschaleArbeitszimmer" || herkunft === "reise") {
     return zeilen.find((z) => z.account !== ACCOUNTS[kontenrahmen].privateinlagen)?.account ?? null;
   }
   const zahlung = zeilen.find((z) => {
@@ -291,6 +293,9 @@ export function form43Anteile(p: BwaEuerPosten): Form43Anteil[] {
   // Nicht abziehbar: bei der Kostenart, zu der die Ausgabe gehört, und gleich hoch in der Überleitung
   add(form43Zeile(p.kontenrahmen, "ausgabe:bewirtung"), "nichtAbziehbar", p.bewirtungNichtAbziehbar, kontenVon("bewirtungNichtAbziehbar"));
   add(form43Zeile(p.kontenrahmen, "ausgabe:geschenkeNichtAbziehbar"), "nichtAbziehbar", p.geschenkeNichtAbziehbar, kontenVon("geschenkeNichtAbziehbar"));
+  // Wege mit dem Firmenwagen: Was über der Entfernungspauschale liegt, bleibt Kfz-Aufwand (openbuch/arbeitsweg.ts)
+  const wege = p.zeilen.fahrtenArbeitsweg ?? 0;
+  add(form43Zeile(p.kontenrahmen, "fahrtenArbeitsweg"), "nichtAbziehbar", wege === 0 ? 0 : -wege - (p.zeilen["pauschale:entfernung"] ?? 0));
   const barzahlung = kostenartOf(p.kontenrahmen, BARZAHLUNG_KONTO[p.kontenrahmen]);
   add(
     barzahlung ? form43KostenartZeile(barzahlung) : "verschiedeneKosten",

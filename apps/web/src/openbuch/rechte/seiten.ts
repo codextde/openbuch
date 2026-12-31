@@ -23,6 +23,7 @@ export const SEITEN: Readonly<Record<string, string>> = {
   "/anlagen/$id": "anlagen",
   "/anlagen/fahrzeuge/neu": "anlagen:bearbeiten",
   "/anlagen/fahrzeuge/$id": "anlagen",
+  "/arbeitsweg": "anlagen",
   "/archiv": "buchhaltung",
   "/archiv/auftrag/$id": "buchhaltung",
   "/archiv/beleg/$id": "buchhaltung",
@@ -67,12 +68,15 @@ export const SEITEN: Readonly<Record<string, string>> = {
   "/dauerbelege/$id": "belege",
   "/einrichtung": "inhaber",
   "/einstellungen": "einstellungen zugaenge exporte lohn",
+  "/einstellungen/amazon-business": "inhaber",
+  "/einstellungen/belegordner": "inhaber",
   "/einstellungen/gewinnermittlung": "inhaber",
   "/einstellungen/kundenportal": "einstellungen",
   "/einstellungen/online-zahlung": "inhaber",
   "/einstellungen/protokoll": "inhaber",
   "/einstellungen/umzug": "inhaber",
   "/einstellungen/verfahrensdokumentation": "inhaber",
+  "/einstellungen/webshops": "inhaber",
   "/exporte": "exporte",
   "/fahrtenbuch": "anlagen",
   "/finanzamt": "steuern",
@@ -81,6 +85,7 @@ export const SEITEN: Readonly<Record<string, string>> = {
   "/gesellschafter/kapital": "inhaber",
   "/gesellschafter/verteilung": "inhaber",
   "/gesellschafter/steuern": "inhaber",
+  "/handy": "konto",
   "/jahreserklaerung": "steuern",
   "/jahreserklaerung/$jahr": "steuern",
   "/kasse": "kasse",
@@ -88,6 +93,7 @@ export const SEITEN: Readonly<Record<string, string>> = {
   "/kasse/zaehlen": "kasse:bearbeiten",
   "/kontakte": "kontakte",
   "/kontakte/neu": "kontakte:bearbeiten",
+  "/kontakte/telefonbuch": "kontakte:bearbeiten",
   "/kontakte/zusammenfuehren": "kontakte:bearbeiten",
   "/kontakte/$id": "kontakte",
   "/kontakte/$id/konto": "kontakte",
@@ -126,6 +132,7 @@ export const SEITEN: Readonly<Record<string, string>> = {
   "/lohn/mitarbeiter/$id": "lohn",
   "/lohn/personalakte": "lohn",
   "/lohn/umstieg": "lohn",
+  "/meine-unterlagen": "konto",
   "/pauschalen": "buchhaltung",
   "/rechnungen": "verkauf",
   "/rechnungen/neu": "verkauf:bearbeiten",
@@ -141,7 +148,12 @@ export const SEITEN: Readonly<Record<string, string>> = {
   "/rechnungen/wiederkehrend": "verkauf",
   "/rechnungen/wiederkehrend/neu": "festschreiben+verkauf",
   "/rechnungen/wiederkehrend/$id": "verkauf",
+  "/reisekosten": "buchhaltung lohn",
+  "/reisekosten/neu": "buchhaltung:bearbeiten lohn:bearbeiten",
+  "/reisekosten/$id": "buchhaltung lohn",
   "/seiten/$id": "inhaber",
+  "/sonstige-posten": "buchhaltung",
+  "/sonstige-posten/$id": "buchhaltung",
   "/steuerberatung": "inhaber",
   "/sv-meldeportal": "lohn",
   "/teilen": "belege:bearbeiten kontakte:bearbeiten",
@@ -169,6 +181,8 @@ export const BEARBEITEN: Readonly<Record<string, Bereich>> = {
 export interface SeitenKonto {
   role: Rolle;
   rechte?: Rechte;
+  /** Mit einem Mitarbeiter verbunden: sieht die eigenen Abrechnungen */
+  unterlagen?: boolean;
 }
 
 const teile = (pfad: string) => pfad.split("/").filter(Boolean);
@@ -189,7 +203,8 @@ export function bereichDerSeite(pathname: string): string | undefined {
 }
 
 /** Intern, auch für eine Steuerberatung mit Rechten; mit ihr spricht die Firma im Austausch */
-const INTERN: readonly string[] = ["/aufgaben", "/benachrichtigungen"];
+const EIGENE_UNTERLAGEN = "/meine-unterlagen";
+const INTERN: readonly string[] = ["/aufgaben", "/benachrichtigungen", EIGENE_UNTERLAGEN];
 
 /** Links des Betreibers sieht jeder Zugang */
 const BETREIBER_SEITE = /^\/seiten\/betreiber-[1-9]\d*$/;
@@ -199,6 +214,7 @@ const BETREIBER_SEITE = /^\/seiten\/betreiber-[1-9]\d*$/;
  * sieht sie wie der Inhaber. Seiten mit eigener Leseansicht zeigen Lesenden die der Steuerberatung.
  */
 export function seitenAnsicht(konto: SeitenKonto, pathname: string): Freigabe | null {
+  if (konto.unterlagen && seiteZu(pathname) === EIGENE_UNTERLAGEN) return { ansicht: konto.role, nurLesen: false };
   if (konto.role === "vertrieb") return siehtSeite(konto.role, pathname) ? { ansicht: konto.role, nurLesen: false } : null;
   if (konto.role === "mitarbeiter" && BETREIBER_SEITE.test(pathname)) return { ansicht: konto.role, nurLesen: false };
   if (konto.role === "steuerberatung" && INTERN.includes(seiteZu(pathname) ?? "")) return null;
@@ -224,9 +240,11 @@ const REIHENFOLGE = [
 ] as const;
 
 /** Startseite eines Zugangs: bei Mitarbeitern die erste Seite, die sie öffnen dürfen */
-export function startseiteFuer(konto: SeitenKonto): "/" | "/zugang" | typeof STEUERBERATUNG_START | typeof VERTRIEB_START | (typeof REIHENFOLGE)[number] {
+export function startseiteFuer(
+  konto: SeitenKonto,
+): "/" | "/zugang" | typeof EIGENE_UNTERLAGEN | typeof STEUERBERATUNG_START | typeof VERTRIEB_START | (typeof REIHENFOLGE)[number] {
   if (konto.role === "inhaber") return "/";
   if (konto.role === "steuerberatung") return STEUERBERATUNG_START;
   if (konto.role === "vertrieb") return VERTRIEB_START;
-  return REIHENFOLGE.find((seite) => seitenAnsicht(konto, seite)) ?? "/zugang";
+  return REIHENFOLGE.find((seite) => seitenAnsicht(konto, seite)) ?? (konto.unterlagen ? EIGENE_UNTERLAGEN : "/zugang");
 }

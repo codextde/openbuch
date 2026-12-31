@@ -12,6 +12,7 @@ export type TaxReturnIssue = Omit<Issue, "link"> & { link?: Issue["link"] | "/ab
 const LINK_LABEL = {
   "/einstellungen": "Zu den Einstellungen",
   "/anlagen": "Zu den Anlagen",
+  "/arbeitsweg": "Zu den Wegen",
   "/umsatzsteuer": "Zur Umsatzsteuer",
   "/bank": "Zur Bank",
   "/pauschalen": "Zu den Pauschalen",

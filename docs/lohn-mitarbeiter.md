@@ -50,6 +50,8 @@ Im Menü `⋯` auf der Seite der Person:
 - **Wieder einstellen** legt eine neue Beschäftigung mit eigener Personalnummer an und übernimmt die Angaben.
 - **Mitarbeiter löschen** geht nur, solange es keine Abrechnung und keine Meldung gibt.
 
+Ein Zugang zu [Meine Unterlagen](meine-unterlagen.md) bleibt offen, bis du ihm unter **Zugriff bis** ein Ende gibst.
+
 Wer ausgeschieden ist, steht in der Liste unter **Frühere Mitarbeiter**.
 
 ## Kein Lohn in Haben

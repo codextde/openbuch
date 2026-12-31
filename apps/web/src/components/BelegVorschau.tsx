@@ -1,9 +1,11 @@
-import type { ReactNode } from "react";
+import type { ComponentProps } from "react";
 import { HeicVorschau } from "../openbuch/belege/HeicVorschau.tsx";
 import { getBelegERechnung } from "../server/functions/e-rechnung.ts";
-import { Belegansicht, type WortKlick } from "./Belegansicht.tsx";
+import { Belegansicht } from "./Belegansicht.tsx";
 import { ERechnungVorschau, type OhneDarstellung } from "./ERechnungVorschau.tsx";
 import { NewTabLink } from "./NewTabLink.tsx";
+
+type Vorschau = { beleg: Beleg } & Pick<ComponentProps<typeof Belegansicht>, "onWort" | "wahl" | "rahmen" | "onText">;
 
 /** `extractedBy` und `eRechnung` fehlen, wo der Aufrufer sie nicht kennt */
 type Beleg = { id: string; mimeType: string; filename: string; extractedBy?: string | null; eRechnung?: boolean | null };
@@ -14,16 +16,17 @@ const ladeERechnung = (id: string) => getBelegERechnung({ data: id });
  * Vorschau eines Belegs: bei einer E-Rechnung ihre Darstellung aus dem XML (#3902), bei ZUGFeRD umschaltbar auf das PDF;
  * sonst PDF und Bild in der Belegansicht (#2155), HEIC als JPEG, anderes als Weg zur Datei. Auf der Belegseite neben dem Formular, im
  * Fenster der Belegliste und auf der Bankseite in der Vorschau unter „Zugeordnet“ (#2187). `onWort` meldet ein
- * angeklicktes oder mit Enter gewähltes Wort eines PDF mit Textebene samt Lage und Seite; `wahl` steht über den Seiten (#2289).
+ * angeklicktes oder mit Enter gewähltes Wort eines PDF mit Textebene oder eines erkannten Scans oder Fotos samt Lage und Seite,
+ * mit `rahmen` den Text im aufgezogenen Rahmen; `wahl` steht über den Seiten (#2289).
  */
-export function BelegVorschau(props: { beleg: Beleg; onWort?: WortKlick; wahl?: ReactNode }) {
+export function BelegVorschau(props: Vorschau) {
   const { mimeType, id } = props.beleg;
   // key: Die Wahl E-Rechnung oder PDF gehört zu einem Beleg
   if (mimeType === "application/pdf" || mimeType === "application/xml") return <MitERechnung key={id} {...props} />;
   return <Datei {...props} />;
 }
 
-function MitERechnung(props: { beleg: Beleg; onWort?: WortKlick; wahl?: ReactNode }) {
+function MitERechnung(props: Vorschau) {
   const { beleg } = props;
   const pdf = beleg.mimeType === "application/pdf";
   // Ein PDF, das nicht als E-Rechnung ausgelesen wurde, wartet nicht auf die Antwort: Es steht sofort da
@@ -50,16 +53,16 @@ const OHNE_DARSTELLUNG = {
   keine: null,
 };
 
-function Datei({ beleg, onWort, wahl, grund }: { beleg: Beleg; onWort?: WortKlick; wahl?: ReactNode; grund?: OhneDarstellung | undefined }) {
+function Datei({ beleg, grund, ...wort }: Vorschau & { grund?: OhneDarstellung | undefined }) {
   const datei = `/api/beleg/${beleg.id}`;
   // key: Zoom, Drehung und geladene Seiten gehören zu einem Beleg, der nächste beginnt neu
   if (beleg.mimeType === "application/pdf") {
-    return <Belegansicht key={beleg.id} quelle={{ art: "pdf", belegId: beleg.id }} oeffnen={datei} onWort={onWort} wahl={wahl} />;
+    return <Belegansicht key={beleg.id} quelle={{ art: "pdf", belegId: beleg.id }} oeffnen={datei} {...wort} />;
   }
   if (beleg.mimeType.startsWith("image/") && beleg.mimeType !== "image/heic") {
-    return <Belegansicht key={beleg.id} quelle={{ art: "bild", src: datei, alt: `Beleg ${beleg.filename}` }} oeffnen={datei} />;
+    return <Belegansicht key={beleg.id} quelle={{ art: "bild", src: datei, alt: `Beleg ${beleg.filename}`, belegId: beleg.id }} oeffnen={datei} {...wort} />;
   }
-  if (beleg.mimeType === "image/heic") return <HeicVorschau key={beleg.id} beleg={beleg} />;
+  if (beleg.mimeType === "image/heic") return <HeicVorschau key={beleg.id} beleg={beleg} wort={wort} />;
   return (
     <section className="card">
       <p className="muted" style={{ margin: 0 }}>

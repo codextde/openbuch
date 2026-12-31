@@ -33,8 +33,8 @@
   margin: (top: oben, bottom: 22mm, left: links, right: rechts-rand),
   foreground: entwurf-vermerk(d.at("draft", default: none)),
   background: context {
-    let bild = d.at("background", default: none)
-    if bild != none and (look.backgroundPages == "alle" or counter(page).get().first() == 1) {
+    let bild = briefbogen(d, look)
+    if bild != none {
       place(top + left, image(bild, width: 100%, height: 100%, fit: "cover"))
     }
     if look.foldMarks {
@@ -47,6 +47,8 @@
     // Absender, Kontakt, Bank und Steuerdaten unten in der Randspalte, auf jeder Seite
     place(bottom + left, dx: spalte-x, dy: -16mm, sidebar-footer(spalte-breite, fuss-spalte, randdaten, 98.46mm))
   },
+  header-ascent: 3mm,
+  header: folgekopf(d, muted),
   footer: seitenzahl(),
 )
 
@@ -54,7 +56,7 @@
 #if d.at("logo", default: none) != none {
   place(top + if look.logoLeft { left } else { right }, dx: if look.logoLeft { 0mm } else { 200mm - (210mm - rechts-rand) }, logo-bild(d.logo, d.author, look.logoHeight * 1mm, look.logoWidth * 1mm))
 }
-#place(top + left, dx: spiegel.anschrift, dy: 45mm - oben, box(width: 80mm, height: 45mm, context {
+#place(top + left, dx: spiegel.anschrift, dy: spiegel.anschrift-oben - oben, box(width: 80mm, height: 45mm, context {
   set block(spacing: 0pt)
   box(height: 17.7mm - anschrift-hub(d.recipient), width: 80mm, align(bottom, pad(bottom: 2mm, text(size: 7pt, fill: muted, d.senderLine))))
   set par(leading: 0.5em)
@@ -68,7 +70,7 @@
 #grid(
   columns: (1fr, auto),
   align: (left + bottom, right + bottom),
-  titel-h1(groesse: 11pt, semibold(d.title + if d.meta.len() > 0 { " " + d.meta.at(0).value })),
+  bereich("heading", titel-h1(groesse: 11pt, semibold(d.title + if d.meta.len() > 0 { " " + d.meta.at(0).value }))),
   if d.meta.len() > 1 { nummernfeld(d.meta.at(1).value, 35mm) },
 )
 #if d.reference != none { v(0mm); text(fill: muted, zellentext(d.reference)) }

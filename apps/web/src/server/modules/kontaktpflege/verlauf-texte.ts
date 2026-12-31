@@ -95,6 +95,7 @@ const MAIL: Record<string, string> = {
   ratenzahlung: "Ratenzahlung per E-Mail",
   kundenportal: "E-Mail des Kundenportals",
   belegkorrektur: "Bitte um Korrektur",
+  postfach: "Rückmeldung zu einer Datei",
   ruecknahme: "Rücknahme der Mahnung per E-Mail",
   bestaetigung: "Auftragsbestätigung per E-Mail",
   lieferschein: "Lieferschein per E-Mail",
