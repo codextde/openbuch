@@ -176,6 +176,7 @@ describe("Struktur der Module", () => {
     const top = readdirSync(server).filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts"));
     expect(top.sort()).toEqual(
       [
+        "anbieter-anmeldung.ts",
         "anmeldung.ts",
         "anmeldung-geraet.ts",
         "app-lock-middleware.ts",

@@ -501,7 +501,7 @@ export const PAYPAL_PORT = PORT + 39;
 export const SHOP_PORT = PORT + 192;
 
 /** Nachgebaute Anmeldung und Dateien von OneDrive, Google Drive und Dropbox in erweiterungen.spec.ts (BELEGORDNER_CLOUD_URL) */
-export const CLOUD_PORT = PORT + 193;
+export const CLOUD_PORT = PORT + 189;
 
 /** Freigegebener Belegordner in erweiterungen.spec.ts (OPENBUCH_BELEGORDNER) */
 export const BELEGORDNER = join(tmpdir(), `openbuch-e2e-belegordner-${PORT}`);
