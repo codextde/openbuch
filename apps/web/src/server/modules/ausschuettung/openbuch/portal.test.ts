@@ -42,9 +42,9 @@ describe.skipIf(!testDatabaseUrl)("GmbH ohne Hersteller-ID (Postgres)", () => {
     const { [id]: portal } = await a.kapestPortal(2026);
     expect(portal?.vermerk).toBeNull();
     const werte = Object.fromEntries(portal!.liste![0]!.felder.map((f) => [f.name, f.wert]));
-    expect(werte["Zeile 8: Zeitpunkt der Anmeldung (Zufluss)"]).toBe("30.06.2026");
-    expect(werte["Zeile 22: Kapitalertragsteuer"]).toBe("2500,00");
-    expect(werte["Zeile 34: Solidaritätszuschlag gesamt"]).toBe("137,50");
+    expect(werte["Zeitpunkt der Anmeldung (Zufluss)"]).toBe("30.06.2026");
+    expect(werte["Kapitalertragsteuer"]).toBe("2500,00");
+    expect(werte["Solidaritätszuschlag gesamt"]).toBe("137,50");
   });
 
   it("Vermerk erledigt die Frist, sperrt Storno und zweiten Vermerk, und lässt sich zurücknehmen", async () => {

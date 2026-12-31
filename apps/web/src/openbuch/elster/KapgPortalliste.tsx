@@ -10,7 +10,7 @@ import { MEIN_ELSTER } from "./mein-elster.ts";
 
 const NAME = { kst: "Körperschaftsteuererklärung", gewst: "Gewerbesteuererklärung" } as const;
 
-/** Ohne eigene Hersteller-ID: jedes Feld der Erklärung mit Zeile und Wert zum Eintragen in Mein ELSTER, auf Klick geladen */
+/** Ohne eigene Hersteller-ID: jedes Feld der Erklärung mit Namen und Wert zum Eintragen in Mein ELSTER, auf Klick geladen */
 export function KapgPortalliste({ form, year }: { form: "kst" | "gewst"; year: number }) {
   const laden = useServerFn(getKapgPortalliste);
   const { busy, notice, run, setNotice } = useAction();
@@ -20,7 +20,8 @@ export function KapgPortalliste({ form, year }: { form: "kst" | "gewst"; year: n
       <h3 style={{ margin: 0 }}>In Mein ELSTER eintragen</h3>
       <p className="small muted" style={{ margin: 0 }}>
         Ohne eigene Hersteller-ID gibst du in <NewTabLink href={MEIN_ELSTER}>Mein ELSTER</NewTabLink> ab: Formular „{NAME[form]} {year}“ öffnen, die Werte
-        übertragen, prüfen und absenden. Summen, die das Formular selbst rechnet, vergleichst du nur.
+        übertragen, prüfen und absenden. Summen, die das Formular selbst rechnet, vergleichst du nur. Die Liste nennt Anlage und Feld, aber keine Zeilennummern:
+        Einen amtlichen Vordruck zum Abgleich gibt es für dieses Jahr nicht.
       </p>
       {liste ? (
         <Formular abschnitte={liste} />

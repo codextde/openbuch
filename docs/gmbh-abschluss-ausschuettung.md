@@ -61,7 +61,7 @@ Sie geht über ERiC wie unter [Abgabe an ELSTER](elster-direkt.md#direkt-aus-hab
 
 ### Ohne Hersteller-ID: Mein ELSTER
 
-Ohne eigene Hersteller-ID zeigt die Ausschüttung eine **Ausfüllliste**: jede Zeile der Kapitalertragsteuer-Anmeldung mit dem Wert, den OpenBuch senden würde, auch die Kirchensteuer je Religionsschlüssel. Ein Klick kopiert den Wert.
+Ohne eigene Hersteller-ID zeigt die Ausschüttung eine **Ausfüllliste** für Zuflüsse ab 2025: jedes Feld der Kapitalertragsteuer-Anmeldung mit dem Wert, den OpenBuch senden würde, auch die Kirchensteuer je Religionsschlüssel. Ein Klick kopiert den Wert. Zeilennummern stehen nicht dabei, weil sie sich an keinem öffentlichen Vordruck prüfen ließen.
 
 1. In Mein ELSTER das Formular „Kapitalertragsteuer-Anmeldung“ öffnen und die Werte eintragen.
 2. Prüfen, absenden, das Übertragungsprotokoll speichern.
