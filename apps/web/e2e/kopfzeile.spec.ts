@@ -318,6 +318,8 @@ for (const [geraet, viewport] of kombinationen(
     const dialog = page.getByRole("dialog", { name: "Neuen Kunden anlegen" });
     await dialog.getByLabel("Name").first().fill("Prüfkunde");
     await dialog.getByText("Rolle, Nummern und Sprache").click();
+    // Der Abschnitt klappt mit Bewegung auf; erst danach steht fest, wo das Formular endet
+    await dialog.getByText("Weitere Angaben").scrollIntoViewIfNeeded();
     // Beide Rollen abwählen, dann den stehenden Knopf klicken: die Meldung steht am Ende des
     // Formulars und muss ins Bild kommen; gespeichert wird nichts
     for (const box of await dialog.getByRole("checkbox").all()) if (await box.isChecked()) await box.uncheck();

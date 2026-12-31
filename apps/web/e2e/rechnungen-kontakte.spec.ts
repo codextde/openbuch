@@ -120,7 +120,8 @@ test("DATEV-Personenkonten: Schalter mit Bestätigung, fehlender Debitor wird ve
   await expect(bestaetigung).toHaveAccessibleDescription("Bestätigung fehlt.");
   await bestaetigung.check();
   await card.getByRole("button", { name: "Speichern" }).click();
-  await expect(card.getByRole("status")).toHaveText("Gespeichert.");
+  // Im Januar steht daneben, dass es im neuen Jahr noch keine Buchungen gibt
+  await expect(card.getByRole("status").filter({ hasText: "Gespeichert." })).toBeVisible();
   await expect(bestaetigung).toBeHidden();
 
   // Nordwerk hat noch keinen Debitor: Der Export vergibt den ersten freien
@@ -158,7 +159,7 @@ test("DATEV-Export: Sammelkreditor für Belege ohne Lieferant nur aus dem Kredit
   await expect(sammelkreditor).toHaveAccessibleDescription(/^Kreditor: 70000 bis 99999/);
   await sammelkreditor.fill("99990");
   await card.getByRole("button", { name: "Speichern" }).click();
-  await expect(card.getByRole("status")).toHaveText("Gespeichert.");
+  await expect(card.getByRole("status").filter({ hasText: "Gespeichert." })).toBeVisible();
   await page.reload();
   await expect(sammelkreditor).toHaveValue("99990");
 
@@ -496,7 +497,7 @@ test("Kontakt: Mit dem Schalter beim DATEV-Export kommt der Debitor aus der Kund
     await card.getByLabel("Mandantennummer").fill("55003");
     await schalter.setChecked(an);
     await card.getByRole("button", { name: "Speichern" }).click();
-    await expect(card.getByRole("status")).toHaveText("Gespeichert.");
+    await expect(card.getByRole("status").filter({ hasText: "Gespeichert." })).toBeVisible();
   };
   await schalten(true);
 
