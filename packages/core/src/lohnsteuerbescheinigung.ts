@@ -6,6 +6,7 @@ import type { Konfession, LohnStammdaten } from "./lohnabrechnung/typen.ts";
 import { werteAus } from "./lohnsteuerbescheinigung-werte.ts";
 import type { BescheinigungZeile } from "./lohnarten.ts";
 import type { Cents } from "./money.ts";
+import { jahrNachAustritt } from "./openbuch/lohn-nach-austritt.ts";
 import { svBeschaeftigtJahr, type SvBeitraege } from "./sozialversicherung/index.ts";
 import type { Bundesland } from "./steuernummer.ts";
 
@@ -63,6 +64,8 @@ export interface LstbAbrechnung {
   /** Als Aktivrente steuerfreier Lohn und der eigene Beitrag zum Versorgungswerk, den der Betrieb überweist */
   aktivrente?: Cents;
   versorgungswerk?: Cents;
+  /** Sonst steuerfreier Lohn, aus dem Beiträge fällig waren, aus `steuerfreiMitBeitraegen` */
+  steuerfrei?: Cents;
   /** Einmaliges nach dem Austritt; laufender Lohn kann es dort nicht geben */
   nachAustritt?: boolean;
   lohnsteuer: Cents;
@@ -221,6 +224,8 @@ function nichtUnterstuetzt(a: LstbAbrechnung, jahr: number): string | null {
 function zeitraum(e: LstbEingabe, abrechnungen: readonly LstbAbrechnung[]): { von: string; bis: string } | null {
   const { jahr, vortrag } = e;
   const elstam = abrechnungen.filter((a) => !pauschal(a)).map((a) => a.monat);
+  // Im Jahr nach dem Austritt steht der Monat der Zahlung da (BMF vom 05.09.2024, BStBl I S. 1255, Abschnitt III)
+  if (jahrNachAustritt(e.austritt, jahr)) return { von: `${jahr}-${pad(elstam[0]!)}-01`, bis: letzterTag(jahr, elstam[0]!) };
   // Wechselt die Besteuerung im Jahr, gehört nur die Zeit nach den ELStAM hinein; ist aller Lohn pauschal besteuert, bleibt es bei der Dauer
   const wechsel = abrechnungen.some(pauschal) && !abrechnungen.every((a) => pauschalBesteuert(a.stammdaten));
   const [erster, letzter] = [Math.min(...elstam), Math.max(...elstam)];
@@ -253,6 +258,13 @@ function einwand(e: LstbEingabe, abrechnungen: readonly LstbAbrechnung[]): LstbE
   }
   if (new Set(abrechnungen.map((a) => a.monat)).size !== abrechnungen.length) {
     return { status: "nicht-unterstuetzt", meldung: "Für einen Monat gibt es mehr als eine gültige Abrechnung." };
+  }
+  const nachAustritt = jahrNachAustritt(e.austritt, e.jahr) ? abrechnungen.filter((a) => !pauschal(a)).map((a) => a.monat) : [];
+  if (nachAustritt.length > 1) {
+    return {
+      status: "nicht-unterstuetzt",
+      meldung: `Nach dem Austritt gibt es ${e.jahr} Zahlungen in mehreren Monaten (${namen(nachAustritt)}). Jede braucht eine eigene Bescheinigung mit ihrem Monat; gib sie in Mein ELSTER ab.`,
+    };
   }
   const doppelt = abrechnungen.find((a) => a.monat <= (e.vortrag?.bisMonat ?? 0));
   if (doppelt) {

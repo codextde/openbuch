@@ -40,7 +40,7 @@ export function postenBestandteile(
   posten: readonly Lohnposten[],
   s: LohnStammdaten,
   land: Bundesland,
-  einmalig: { steuern: Steuern | null; vorarbeitgeber: Cents | undefined },
+  einmalig: { steuern: Steuern | null; vorarbeitgeber: Cents | undefined; nachAustritt: Cents | undefined },
   vereinfacht = false,
 ): Bestandteil[] {
   const allesPauschal = pauschalBesteuert(s);
@@ -69,6 +69,7 @@ export function postenBestandteile(
       ...(pauschal ? { pauschal } : {}),
       ...(i === erster && einmalig.steuern ? { steuern: einmalig.steuern } : {}),
       ...(i === erster && einmalig.vorarbeitgeber !== undefined ? { vorarbeitgeber: einmalig.vorarbeitgeber } : {}),
+      ...(i === erster && einmalig.nachAustritt !== undefined ? { nachAustritt: einmalig.nachAustritt } : {}),
     };
   });
 }
@@ -140,6 +141,15 @@ export const steuerfreieBezuege = (bestandteile: readonly Bestandteil[]): Cents 
         b.lohnart !== FAHRRAD_LOHNART,
     )
     .reduce((s, b) => s + b.betrag, aktivrenteAus(bestandteile));
+
+/**
+ * Beitragspflichtiger Lohn, der weder nach den ELStAM noch pauschal besteuert ist, ohne die Aktivrente und eine Freistellung: Beiträge zur
+ * Betriebsrente über 4 % der Beitragsbemessungsgrenze (§ 3 Nr. 63 EStG), Zuschläge über 25 € Grundlohn (§ 3b EStG, § 1 Abs. 1 Nr. 1 SvEV)
+ */
+export const steuerfreiMitBeitraegen = (bestandteile: readonly Bestandteil[]): Cents =>
+  bestandteile
+    .filter((b) => b.gesamtbrutto && b.svPflichtig && !b.steuerpflichtig && !b.pauschalBesteuert && !b.pauschal && !b.freistellung)
+    .reduce((s, b) => s + b.betrag, 0);
 
 /** Wie eine Abrechnung den offenen Vorschuss der Person ändert */
 export const vorschussWirkung = (bestandteile: readonly Bestandteil[]): Cents =>

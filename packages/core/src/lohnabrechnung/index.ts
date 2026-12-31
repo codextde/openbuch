@@ -5,6 +5,7 @@ import { type SvBeitraege, sozialversicherung } from "../sozialversicherung/inde
 import { aktivrente, aktivrenteGilt, AKTIVRENTE_JE_MONAT, mitAktivrente } from "../openbuch/lohn-aktivrente.ts";
 import { wagenImMonat } from "../openbuch/lohn-dienstwagen.ts";
 import { fahrradPosten } from "../openbuch/lohn-fahrrad.ts";
+import { jahrNachAustritt, lohnNachAustritt, nachAustrittHinweise, steuerNachAustritt, svNachAustritt } from "../openbuch/lohn-nach-austritt.ts";
 import { VERSORGUNGSWERK_ABZUG, versorgungswerkAbzug } from "../openbuch/lohn-versicherung.ts";
 import { auslandFehler, begrenzteSteuer, freigestellt, mitFreistellung } from "./ausland.ts";
 import { dienstwagenPosten, mitDienstwagen } from "./dienstwagen-bezug.ts";
@@ -28,7 +29,7 @@ import { type Abrechnungszeitraum, abrechnungszeitraum, anteiligesGehalt, tagesf
 export { arbeitstageImZeitraum, monatsgrenzen, monatsname } from "./kalender.ts";
 export { AUSLAND_ARTEN, type AuslandArt, begrenzteSteuer, FR_LAENDER, freigestellt, type LohnAusland, nichtrueckkehrGrenze } from "./ausland.ts";
 export { istKurzarbeit, KURZARBEIT_LOHNART, kurzlohn, ohneKurzarbeitergeld } from "./kurzarbeit.ts";
-export { laufenderLohn, nachDemNetto, pauschaleSteuern, steuerfreieBezuege, vorschussWirkung } from "./posten.ts";
+export { laufenderLohn, nachDemNetto, pauschaleSteuern, steuerfreieBezuege, steuerfreiMitBeitraegen, vorschussWirkung } from "./posten.ts";
 export { mehrfachImMonat, type Mehrfach, WEITERE_ARTEN, type WeitereBeschaeftigung } from "./mehrfach.ts";
 export {
   type Kurzfristig,
@@ -111,10 +112,14 @@ export {
 type Fehler = Extract<LohnabrechnungErgebnis, { ok: false }>;
 const fehler = (grund: Fehler["grund"], meldung: string): Fehler => ({ ok: false, grund, meldung });
 
-/** Einmaliges nach dem Austritt gehört zum letzten Monat desselben Jahres (§ 23a Abs. 2 SGB IV); laufender Lohn in seinen Monat */
+/** Der Monat liegt ganz nach dem Austritt */
+const istBeendet = ({ jahr, monat, stammdaten: { austritt } }: LohnabrechnungEingabe): boolean =>
+  austritt !== null && austritt < monatsgrenzen(jahr, monat).erster;
+
+/** Einmaliges nach dem Austritt, in einem späteren Jahr siehe openbuch/lohn-nach-austritt.ts; laufender Lohn gehört in seinen Monat (§ 23a Abs. 2 SGB IV) */
 function nachAustritt(e: LohnabrechnungEingabe): Abrechnungszeitraum | null {
   const { austritt } = e.stammdaten;
-  if (austritt === null || austritt >= monatsgrenzen(e.jahr, e.monat).erster || !e.posten?.length) return null;
+  if (austritt === null || !istBeendet(e) || !e.posten?.length) return null;
   return { tage: 0, svTage: 0, lohntage: 0, lohnzeiten: [], teilmonat: false, von: austritt, bis: austritt };
 }
 
@@ -133,12 +138,6 @@ function zeitraumDes(e: LohnabrechnungEingabe): Fehler | { z: Abrechnungszeitrau
   }
   const z = nachAustritt(e);
   if (!z) return fehler("ungueltig", `Im ${monatsname(e.jahr, e.monat)} besteht keine Beschäftigung.`);
-  if (!e.stammdaten.austritt?.startsWith(String(e.jahr))) {
-    return fehler(
-      "nicht-unterstuetzt",
-      "Eine Zahlung im Jahr nach dem Austritt rechnet OpenBuch nicht (§ 23a Abs. 2 und 4 SGB IV). Lass sie extern abrechnen.",
-    );
-  }
   if (!ohneLaufenden) {
     return fehler(
       "ungueltig",
@@ -199,14 +198,14 @@ function steuern(e: LohnabrechnungEingabe, entgelt: Cents, zuschuss: Cents, z: A
 
 /**
  * Steuern auf Einmaliges neben dem laufenden Lohn (§ 39b Abs. 3 EStG). Zum voraussichtlichen Jahresarbeitslohn zählt bis
- * Dezember auch der Rest des Jahres, selbst wenn die Beschäftigung vorher endet (R 39b.6 Abs. 2 LStR); nach dem Austritt nicht.
+ * Dezember auch der Rest des Jahres, selbst wenn die Beschäftigung vorher endet (R 39b.6 Abs. 2 LStR); nach dem Austritt zählt, was `lohnNachAustritt` nennt.
  * Pauschal besteuerter Lohn bleibt außer Ansatz (§ 40a Abs. 5 mit § 40 Abs. 3 Satz 3 EStG).
  */
 function steuernEinmalig(e: LohnabrechnungEingabe, betrag: { laufend: Cents; einmalig: Cents; abfindung: Cents }, zuschuss: Cents): Fehler | Steuern {
   const s = e.stammdaten;
   const jahr = e.jahresstand;
   if (!jahr) return OHNE_STEUERN;
-  const beendet = s.austritt !== null && s.austritt < monatsgrenzen(e.jahr, e.monat).erster;
+  const beendet = istBeendet(e);
   const steuerfrei = aktivrenteGilt(e) ? AKTIVRENTE_JE_MONAT : 0;
   const restmonate = beendet || pauschalBesteuert(s) ? 0 : 12 - e.monat - (e.spaeterFreigestellt ?? 0);
   const lst = lohnsteuerSonstigerBezug(e.jahr, lohnsteuerEingabe(e, betrag.laufend, zuschuss), {
@@ -216,9 +215,11 @@ function steuernEinmalig(e: LohnabrechnungEingabe, betrag: { laufend: Cents; ein
       jahr.arbeitslohn +
       (e.vorarbeitgeber ?? 0) +
       betrag.laufend +
+      (beendet ? lohnNachAustritt(e) : 0) +
       restmonate * Math.max(s.monatsgehalt + (e.regelmaessig?.steuerMonatlich ?? 0) - steuerfrei, 0),
-    JFREIB: jahr.freibetrag + (13 - e.monat) * (s.freibetrag ?? 0),
-    JHINZU: jahr.hinzurechnung + (13 - e.monat) * (s.hinzurechnung ?? 0),
+    // Nach dem Austritt fehlen Monate dazwischen: Dann gilt der Betrag des Jahres aus den ELStAM (§ 39b Abs. 3 Satz 3 EStG)
+    JFREIB: (beendet ? s.freibetragJahr : undefined) ?? jahr.freibetrag + (13 - e.monat) * (s.freibetrag ?? 0),
+    JHINZU: (beendet ? s.hinzurechnungJahr : undefined) ?? jahr.hinzurechnung + (13 - e.monat) * (s.hinzurechnung ?? 0),
   });
   if (!lst.ok) return lst;
   return { lohnsteuer: lst.STS, soli: lst.SOLZS, kirchensteuer: s.konfession ? lohnkirchensteuer(lst.BKS, e.bundesland) : 0 };
@@ -263,7 +264,7 @@ function bezuege(e: LohnabrechnungEingabe, z: Abrechnungszeitraum, wagen: readon
  * ihre eigenen Fälle selbst ab.
  */
 export function lohnabrechnung(eingabe: LohnabrechnungEingabe): LohnabrechnungErgebnis {
-  const s = eingabe.stammdaten;
+  const s = steuerNachAustritt(eingabe.stammdaten, eingabe.jahr, eingabe.monat);
   const zeitraum = zeitraumDes(eingabe);
   if ("ok" in zeitraum) return zeitraum;
   const { z } = zeitraum;
@@ -272,7 +273,7 @@ export function lohnabrechnung(eingabe: LohnabrechnungEingabe): LohnabrechnungEr
   if (kfz && !kfz.ok) return fehler("ungueltig", kfz.meldung);
   const ausStammdaten = wagen !== null || (z.tage > 0 && (s.fahrraeder?.length || s.vorsorge?.length || s.vwl?.length));
   const regelmaessig = ausStammdaten ? mitDienstwagen(eingabe.regelmaessig, s, eingabe.jahr, eingabe.monat, eingabe.dienstwagenFahrten) : eingabe.regelmaessig;
-  const e: LohnabrechnungEingabe = { ...eingabe, ...(regelmaessig ? { regelmaessig } : {}) };
+  const e: LohnabrechnungEingabe = { ...eingabe, stammdaten: s, ...(regelmaessig ? { regelmaessig } : {}) };
   const b = bezuege(e, z, kfz && wagen ? dienstwagenPosten(wagen, kfz.monat) : []);
   if ("ok" in b) return b;
   const { summen } = b;
@@ -284,7 +285,9 @@ export function lohnabrechnung(eingabe: LohnabrechnungEingabe): LohnabrechnungEr
   if (ausland) return fehler("nicht-unterstuetzt", ausland);
   const kurzarbeit = kurzarbeitImMonat(e, z, { gezahlt: b.svLaufend, grundlohn: b.entgelt, posten: b.posten });
   if (typeof kurzarbeit === "string") return fehler("nicht-unterstuetzt", kurzarbeit);
-  const sv = sozialversicherung(e.jahr, svEingabe(e, b.svLaufend, summen.svEinmalig, z, kurzarbeit?.fiktiv));
+  const sv = jahrNachAustritt(s.austritt, e.jahr)
+    ? svNachAustritt(e, summen.svEinmalig, z)
+    : sozialversicherung(e.jahr, svEingabe(e, b.svLaufend, summen.svEinmalig, z, kurzarbeit?.fiktiv));
   if (!sv.ok) return sv;
   const keinMinijob = regelmaessigUeberMinijob(e);
   if (keinMinijob) return fehler("ungueltig", keinMinijob);
@@ -315,12 +318,13 @@ export function lohnabrechnung(eingabe: LohnabrechnungEingabe): LohnabrechnungEr
   };
   const summe = s.ausland?.art === "schweiz" ? begrenzteSteuer(ungekuerzt, steuerBrutto) : ungekuerzt;
   const netto = brutto - steuersumme(summe) - beitraege.arbeitnehmer;
+  const einmalig = { steuern: stEinmal, vorarbeitgeber: e.vorarbeitgeber, nachAustritt: istBeendet(e) ? lohnNachAustritt(e) : undefined };
   const einzeln = mitFreistellung(
     s,
     mitAktivrente(
       mitPauschalerSteuer(e, [
         ...(b.entgelt > 0 ? [bestandteil(s, b.entgelt)] : []),
-        ...postenBestandteile(b.posten, s, e.bundesland, { steuern: stEinmal, vorarbeitgeber: e.vorarbeitgeber }, e.kirchePauschal === "vereinfacht"),
+        ...postenBestandteile(b.posten, s, e.bundesland, einmalig, e.kirchePauschal === "vereinfacht"),
       ]),
       frei,
     ),
@@ -367,6 +371,7 @@ export function lohnabrechnung(eingabe: LohnabrechnungEingabe): LohnabrechnungEr
     svTage: s.art === "ggf" ? 0 : z.svTage,
     hinweise: [
       ...hinweise(s, mitStand, summen.svEinmalig),
+      ...nachAustrittHinweise(e, z),
       ...(kurzarbeit?.hinweise ?? []),
       ...fehlzeitHinweis(z),
       ...schwankung,

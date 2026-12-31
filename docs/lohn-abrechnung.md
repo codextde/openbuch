@@ -42,17 +42,33 @@ Weihnachtsgeld, Urlaubsgeld, Prämie, Tantieme oder Abfindung trägst du als [Be
 - **Lohnsteuer** als sonstiger Bezug aus dem voraussichtlichen Jahresarbeitslohn (§ 39b Abs. 3 EStG).
 - **Beiträge** bis zu den anteiligen Jahresgrenzen (§ 23a SGB IV), ohne die Umlagen U1 und U2.
 - **Märzklausel:** Geht eine Zahlung von Januar bis März über die anteilige Grenze, gehört sie mit Grenzen und Sätzen des Vorjahres zum Dezember (§ 23a Abs. 4 SGB IV). Dafür braucht OpenBuch das ganze Vorjahr: als Abrechnungen oder als [Werte aus dem bisherigen Programm](lohn-umstieg.md). Hat die Person seitdem die Kasse gewechselt, stehen diese Beiträge im Nachweis und in der Überweisung der Kasse vom Dezember.
-- **Nach dem Austritt** geht im selben Jahr nur noch Einmaliges.
+- **[Nach dem Austritt](#nach-dem-austritt)** geht nur noch Einmaliges.
 - Eine **Abfindung** für den Verlust des Arbeitsplatzes ist beitragsfrei. Die Fünftelregelung gibt es seit 2025 nur noch in der Steuererklärung. Im Minijob versteuert OpenBuch sie nach den Steuermerkmalen aus den Stammdaten, denn die Pauschsteuer gilt nur für beitragspflichtigen Lohn (R 40a.2 LStR); eine [Lohnsteuerbescheinigung](lohn-bescheinigung.md) gibt es dann auch.
 
 Dafür müssen alle Monate seit Januar oder dem Eintritt festgeschrieben sein; für Monate aus einem anderen Programm trägst du die [Werte seit Jahresbeginn](lohn-umstieg.md#werte-seit-jahresbeginn) ein. Begann die Beschäftigung im laufenden Jahr, trägst du den Lohn früherer Arbeitgeber aus der Lohnsteuerbescheinigung ein, ohne früheren Arbeitgeber 0.
 
 Nicht rechnet OpenBuch eine Einmalzahlung, die
 
-- im Jahr nach dem Austritt gezahlt wird,
 - im Übergangsbereich unter die Märzklausel fällt,
 - auf einen Wechsel der Beschäftigungsart oder einen Wiedereintritt im selben Jahr folgt,
-- eine privat versicherte Person bekommt, deren Entgelt unter der Beitragsbemessungsgrenze der Krankenversicherung liegt.
+- eine privat versicherte Person bekommt, deren Entgelt unter der Beitragsbemessungsgrenze der Krankenversicherung liegt,
+- bis März nach einer kurzfristigen Beschäftigung gezahlt wird, die im Vorjahr endete.
+
+In Elternzeit rechnet OpenBuch die Steuer auf Weihnachtsgeld mit dem vollen Gehalt für den Rest des Jahres; R 39b.6 Abs. 2 LStR ließe auch den tatsächlich erwarteten Lohn zu. Den Unterschied gleicht die Steuererklärung aus.
+
+### Nach dem Austritt
+
+Eine Prämie oder Urlaubsabgeltung nach dem letzten Arbeitstag trägst du als Bezug im Monat der Zahlung ein.
+
+**Lohnsteuer:** Es gelten die [Steuermerkmale](lohn-elstam.md) am Ende des Monats der Zahlung. Dafür meldest du die Person noch einmal an; arbeitet sie schon woanders, ist es Klasse VI. Der Bezug fragt, was sie bis Dezember bei anderen verdient. Ohne Antwort rechnet OpenBuch im Jahr des Austritts ihren bisherigen Lohn aufs Jahr hoch (R 39b.6 Abs. 3 LStR). Trag 0 ein, wenn kein Lohn mehr kommt, etwa in der Rente. In einem späteren Jahr braucht es die Antwort.
+
+| Zahlung | Beiträge |
+| --- | --- |
+| im Jahr des Austritts | bis zur anteiligen Jahresgrenze der Beschäftigung |
+| im Jahr danach bis März | gehören zum letzten Monat der Beschäftigung, mit Sätzen und Grenzen des Vorjahres (§ 23a Abs. 4 SGB IV); du meldest sie mit Grund 54 |
+| ab April oder noch später | keine: In dem Jahr gibt es keinen Abrechnungszeitraum mehr, dem die Zahlung gehört |
+
+Wurde die Person inzwischen wieder eingestellt, gehört die Zahlung zur neuen Beschäftigung.
 
 ## Prüfen und festschreiben
 

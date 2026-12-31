@@ -3,7 +3,7 @@ import { and, asc, eq, inArray, isNull, lte } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { type Db, schema, type Tx } from "../../db/index.ts";
-import { lohnVortraege, type VortragWerte } from "../../db/openbuch/lohnbezuege.ts";
+import { lohnVortraege, VORTRAG_ARTEN, type VortragWerte } from "../../db/openbuch/lohnbezuege.ts";
 import type { LohnVermerk } from "../../db/schema.ts";
 import { LohnError } from "./employees.ts";
 
@@ -50,7 +50,7 @@ export const vortragSchema = z
   .object({
     employeeId: z.uuid(),
     jahr: z.number().int().min(2020).max(2100),
-    art: z.enum(["system", "vorarbeitgeber"]),
+    art: z.enum(VORTRAG_ARTEN),
     /** Letzter Monat aus dem bisherigen Programm */
     bisMonat: z.number().int().min(1).max(12).nullable().default(null),
     bescheinigung: z.enum(["gemeinsam", "getrennt"]).default("gemeinsam"),

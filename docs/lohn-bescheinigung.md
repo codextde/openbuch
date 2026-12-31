@@ -17,7 +17,7 @@ Nach dem Abschluss des Lohnkontos, am Ende des Jahres oder mit dem Austritt, üb
 
 | Zeile | Inhalt | Aus den Abrechnungen |
 | --- | --- | --- |
-| 1 | Bescheinigungszeitraum | Eintritt bzw. 1. Januar bis Austritt bzw. 31. Dezember |
+| 1 | Bescheinigungszeitraum | Eintritt bzw. 1. Januar bis Austritt bzw. 31. Dezember; bei einer Zahlung in einem Jahr nach dem Austritt der Monat der Zahlung |
 | 2 | Anzahl der Großbuchstaben U | mindestens fünf Arbeitstage hintereinander ohne Lohn, etwa Krankengeld, Elternzeit oder unbezahlter Urlaub (§ 41 Abs. 1 Satz 5 EStG) |
 | 3 | Bruttoarbeitslohn | steuerpflichtiger Arbeitslohn mit Einmalzahlungen |
 | 4 bis 6 | Lohnsteuer, Soli, Kirchensteuer des Arbeitnehmers | einbehaltene Beträge abzüglich der Erstattung im [Jahresausgleich](lohn-jahresausgleich.md) |
@@ -33,7 +33,11 @@ Nach dem Abschluss des Lohnkontos, am Ende des Jahres oder mit dem Austritt, üb
 | links | Steuerklasse mit Faktor, Kinderfreibeträge, Kirchensteuermerkmal, Freibetrag und Hinzurechnungsbetrag im Jahr | Stand der letzten Abrechnung, Änderungen im Jahr mit Datum |
 | links (ab 2026) | Privater Basisbeitrag im Monat | Betrag der letzten Abrechnung |
 
-Mit Aktivrente stehen die Beiträge in den Zeilen 22 bis 27 nur zu dem Teil da, der auf den steuerpflichtigen Lohn entfällt; bei freiwillig und privat Versicherten bleiben Kranken- und Pflegeversicherung ganz.
+Beiträge auf steuerfreien Lohn gehören nicht in die Zeilen 22 bis 27 (Lohnsteuer-Handbuch 2026, Anhang 23 I). Das betrifft die Aktivrente, Beiträge zur [Betriebsrente](lohn-betriebsrente.md) über 4 % der Beitragsbemessungsgrenze und Zuschläge über 25 € Grundlohn. OpenBuch teilt die Beiträge des Zeitraums nach dem Verhältnis von steuerpflichtigem zu beitragspflichtigem Lohn; bei freiwillig und privat Versicherten bleiben Kranken- und Pflegeversicherung ganz. Ist [freigestellter Lohn](lohn-ausland.md) auf einzelne Monate beschränkt, bleiben stattdessen die Beiträge dieser Monate weg, weil sie sich ihm unmittelbar zuordnen lassen.
+
+Wer vor dieser Aufteilung schon eine Bescheinigung übermittelt hat, sieht sie als **abweichend** und übermittelt eine Korrektur.
+
+Zahlst du in einem Jahr nach dem Austritt in mehreren Monaten, braucht jede Zahlung eine eigene Bescheinigung (BMF-Schreiben vom 5. September 2024). Das lehnt OpenBuch ab; gib sie in Mein ELSTER ab.
 
 Der Gesellschafter-Geschäftsführer ohne Sozialversicherung hat keine Beiträge in den Zeilen 22 bis 27: Seine Kranken- und Pflegeversicherung zahlt er selbst, einen Zuschuss rechnet Haben nicht.
 

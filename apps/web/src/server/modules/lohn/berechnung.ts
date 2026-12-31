@@ -116,8 +116,14 @@ const andereBetraege = (p: Payslip, r: Rechnung) =>
 /** Seit dem Festschreiben kam eine Bescheinigung zum Ausland dazu oder fiel weg */
 export const anderesAusland = (p: Pick<Payslip, "mitarbeiter">, e: Employee): boolean => !isDeepStrictEqual(p.mitarbeiter.lohn.ausland, e.ausland);
 
-/** Warum ein festgeschriebener Monat heute anders herauskäme: Fehlzeit, geänderte Lohndaten oder ein endgültiger Jahreswert */
-export type Ursache = "fehlzeit" | "daten" | "werte";
+/** Lohn bei anderen, mit dem die Steuer auf Einmaliges nach dem Austritt gerechnet ist; fehlt ohne und in älteren Abrechnungen */
+const lohnBeiAnderen = (p: Pick<Payslip, "bestandteile">) => p.bestandteile.find((b) => b.nachAustritt !== undefined)?.nachAustritt;
+
+/**
+ * Warum ein festgeschriebener Monat heute anders herauskäme: Fehlzeit, geänderte Lohndaten, ein endgültiger Jahreswert, ein anderer
+ * Jahreslohn für die Steuer nach dem Austritt oder ein Jahresausgleich, der nicht erlaubt war
+ */
+export type Ursache = "fehlzeit" | "daten" | "werte" | "jahreslohn" | "ausgleich";
 
 /**
  * Festgeschriebene Abrechnungen, die heute andere Beträge ergäben: Lohndaten oder Zeiten ohne Lohn des Monats sind nach dem
@@ -152,7 +158,8 @@ export async function ueberholte(
     if (tageNeu || (zeitenNeu && (andereBetraege(p, mitWertenVonHeute) || unklaresEntgelt(p, e, grundlage) !== null))) ids.set(p.id, "fehlzeit");
     else if (datenNeu && andereBetraege(p, heutige)) ids.set(p.id, "daten");
     else if (werteNeu && andereBetraege(p, mitWertenVonHeute)) ids.set(p.id, "werte");
-    else if (!heutige.ok && mitAusgleich(p)) ids.set(p.id, zeitenNeu ? "fehlzeit" : "daten");
+    else if (heutige.ok && lohnBeiAnderen(p) !== lohnBeiAnderen(heutige) && andereBetraege(p, heutige)) ids.set(p.id, "jahreslohn");
+    else if (!heutige.ok && mitAusgleich(p)) ids.set(p.id, zeitenNeu ? "fehlzeit" : datenNeu ? "daten" : "ausgleich");
   }
   return ids;
 }

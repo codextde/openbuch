@@ -200,6 +200,8 @@ export interface LohnabrechnungEingabe {
   vorjahr?: Vorjahresstand;
   /** Arbeitslohn früherer Arbeitgeber dieses Jahres nach der Lohnsteuerbescheinigung (§ 39b Abs. 3 Satz 2 EStG) */
   vorarbeitgeber?: Cents;
+  /** Lohn, den die Person im Jahr nach dem Austritt nach ihrer Angabe bei anderen bekommt; ohne Angabe hochgerechnet (R 39b.6 Abs. 3 LStR) */
+  nachAustritt?: Cents;
   /** Spätere Monate des Jahres mit schon eingetragener Freistellung im Ausland; sie zählen nicht zum voraussichtlichen Jahresarbeitslohn */
   spaeterFreigestellt?: number;
   /** Offener Vorschuss vor dem Monat */
@@ -232,6 +234,8 @@ export interface Jahresstand {
   svTageKv?: number;
   /** Steuerpflichtiger Arbeitslohn mit sonstigen Bezügen */
   arbeitslohn: Cents;
+  /** Davon sonstige Bezüge */
+  sonstige?: Cents;
   /** Summen der monatlichen Beträge aus den ELStAM */
   freibetrag: Cents;
   hinzurechnung: Cents;
@@ -266,6 +270,8 @@ export interface Bestandteil {
   steuern?: Steuern;
   /** Angabe zur Einmalzahlung, mit der die Steuer gerechnet ist */
   vorarbeitgeber?: Cents;
+  /** Nach dem Austritt: Lohn bei anderen, angegeben oder hochgerechnet; fehlt in Abrechnungen, die ohne ihn gerechnet sind */
+  nachAustritt?: Cents;
   /** Lohnart (lohnarten.ts); fehlt in Abrechnungen aus der Zeit davor und beim Grundlohn */
   lohnart?: string;
   /** Hundertstelstunden und Satz je Stunde */

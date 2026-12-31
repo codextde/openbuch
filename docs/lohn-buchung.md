@@ -27,6 +27,8 @@ Die Zuordnung bucht die Verbindlichkeit an Bank. Das geht erst, wenn es eine fes
 
 Was offen ist und an den nächsten Zahltagen kommt, zeigt die [Liquiditätsvorschau](liquiditaet.md#liquiditätsvorschau).
 
+**Entsandte:** Nach einem Abkommen oder dem Auslandstätigkeitserlass [freigestellter Lohn](lohn-ausland.md) steht auf dem Konto für Gehälter (4120, SKR04: 6020). Monate, die OpenBuch früher auf „Freiwillige soziale Aufwendungen, lohnsteuerfrei“ gebucht hat, bleiben so; Personalkosten und Verbindlichkeiten stimmen dort trotzdem.
+
 **Nebenbuch:** Die Lohnkonten (Aufwand und Verbindlichkeiten) bebucht nur die Lohnabrechnung; eine [manuelle Buchung](buchhaltung-manuell.md) darauf lehnt Haben ab. Die Konten für den Sachbezug bleiben frei bebuchbar.
 
 Ausnahme ist die Eröffnung: Offene Lohnverbindlichkeiten aus der bisherigen Buchhaltung, etwa die Lohnsteuer für Dezember, übernimmst du dort und bezahlst sie im neuen Jahr über die Bank.

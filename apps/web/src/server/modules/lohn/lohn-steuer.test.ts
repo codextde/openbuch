@@ -1,6 +1,6 @@
 import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
+import { leeren, ohneTrigger, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 import type { EmployeeInput } from "./employees.ts";
 
 /*
@@ -216,5 +216,35 @@ describe.skipIf(!testDatabaseUrl)("Lohnsteuer: ELStAM und Jahresausgleich (Postg
     expect((await lohn.neuZuRechnen(heute)).map((o) => o.month)).toEqual([3]);
     const wieder = { id: (await zeile(12)).id, jahresausgleich: true, grund: "doch", verrechnung: "getrennt" as const, gegengeprueft: true };
     await expect(lohn.korrigieren(actor, wieder, heute)).rejects.toThrow("Bestätige");
+  }, 300_000);
+
+  it("nennt einen festgeschriebenen Dezember mit Jahresausgleich neben der Aktivrente zum Neurechnen (§ 42b Abs. 1 Satz 3 Nr. 4 EStG)", async () => {
+    // Geboren am 3.3.1955, volle Rente: 4.500 € bis Juni, danach 3.000 €; 606,98 € wären zu Unrecht erstattet
+    const rente = { art: "altersvollrente" as const, verzichtAb: null };
+    const daten = { ...PERSON, geburtsdatum: "1955-03-03", konfession: null, monatsgehalt: 4500_00, rente, personengruppe: "119", beitragsgruppen: "3321" };
+    const id = await lohn.saveEmployee(actor, null, daten);
+    for (const m of [1, 2, 3, 4, 5, 6]) await fest((await monat(m)).id);
+    await lohn.saveEmployee(actor, id, { ...daten, monatsgehalt: 3000_00 }, { gueltigAb: "2026-07" });
+    for (const m of [7, 8, 9, 10, 11, 12]) await fest((await monat(m)).id);
+    const dezember = await zeile(12);
+    expect(dezember.bestandteile.some((b: { aktivrente?: number }) => b.aktivrente === 2000_00)).toBe(true);
+    await lohn.saveAusgleich(actor, { employeeId: id, jahr: 2026, durchfuehren: true, bestaetigt: true }).catch(() => undefined);
+    expect(await lohn.neuZuRechnen(heute)).toEqual([]);
+
+    // Festgeschrieben, bevor OpenBuch die Aktivrente als Grund kannte
+    const erstattung = { lohnsteuer: 606_98, soli: 0, kirchensteuer: 0 };
+    const zeileAusgleich = {
+      ...{ bezeichnung: "Lohnsteuer-Jahresausgleich 2026", betrag: 606_98, laufend: true, steuerpflichtig: false, pauschalBesteuert: false },
+      ...{ svPflichtig: false, gesamtbrutto: false, lohnart: "jahresausgleich", wirkung: "netto", erstattung },
+    };
+    await ohneTrigger(sql, async (tx) => {
+      await tx`insert into openbuch_jahresausgleich (employee_id, jahr, durchfuehren) values (${id}, 2026, true) on conflict do nothing`;
+      await tx`update payslips set auszahlung = auszahlung + 60698, bestandteile = bestandteile || ${JSON.stringify([zeileAusgleich])}::text::jsonb where id = ${dezember.id}`;
+    });
+    const [offen, ...weitere] = await lohn.neuZuRechnen(heute);
+    expect(weitere).toEqual([]);
+    expect(offen).toMatchObject({ month: 12, ursache: "ausgleich", meldung: expect.stringContaining("Aktivrente") });
+    const ohne = await lohn.korrekturVorschau(actor, { id: dezember.id, jahresausgleich: false }, heute);
+    expect(ohne).toMatchObject({ fehler: null, differenz: { auszahlung: -606_98 } });
   }, 300_000);
 });

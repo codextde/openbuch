@@ -1,8 +1,10 @@
 import {
+  beitragsfreiNachAustritt,
   type Cents,
   formatDecimal,
   formatEuro,
   istStundenlohn,
+  jahrNachAustritt,
   kalenderjahr,
   LOHN_INTERVALLE,
   LOHNART_GRUPPEN,
@@ -22,7 +24,7 @@ import { MonthPicker } from "../MonthPicker.tsx";
 import { NoticeBanner } from "../NoticeBanner.tsx";
 import { Select } from "../Select.tsx";
 import { Betragsrechner } from "./Betragsrechner.tsx";
-import { type Bezug, bezugLesen, bezugTexte, type Lohnart, satzVorgabe, type Stundensaetze } from "./bezug.ts";
+import { type Bezug, type BezugFragen, bezugLesen, bezugTexte, type Lohnart, satzVorgabe, type Stundensaetze } from "./bezug.ts";
 import { UnpfaendbarFeld } from "./UnpfaendbarFeld.tsx";
 
 export interface BezugPerson extends Stundensaetze {
@@ -33,6 +35,7 @@ export interface BezugPerson extends Stundensaetze {
   /** Hat eine Pfändung: Dann lässt sich ein Bezug als unpfändbar kennzeichnen */
   gepfaendet: boolean;
   eintritt: string;
+  austritt: string | null;
   stundenlohn: Cents | null;
 }
 
@@ -70,11 +73,16 @@ export function BezugDialog({
   const [t, setT] = useState(() => bezugTexte(bezug, monat, lohnart));
   const set = (teil: Partial<typeof t>) => setT((alt) => ({ ...alt, ...teil }));
   const art = arten.find((a) => a.key === t.lohnart);
-  // Nach einem Eintritt im laufenden Jahr hängt die Steuer auf Einmaliges am Lohn davor (§ 39b Abs. 3 EStG)
+  // Die Steuer auf Einmaliges hängt am Lohn davor im Jahr des Eintritts (§ 39b Abs. 3 EStG) und am Lohn nach dem Austritt (R 39b.6 Abs. 3 LStR)
   const jahr = kalenderjahr(`${t.von}-01`);
-  const fragtVorarbeitgeber =
-    art !== undefined && (art.basis === "einmalig" || art.basis === "pauschal30") && person.nachElstam && person.eintritt >= `${jahr}-02-01`;
-  const { werte, fehler } = bezugLesen(t, art, fragtVorarbeitgeber);
+  const jahrDanach = jahrNachAustritt(person.austritt, jahr);
+  const nachMerkmalen = person.nachElstam || beitragsfreiNachAustritt(person.austritt, jahr, Number(t.von.slice(5, 7)));
+  const einmalig = nachMerkmalen && (art?.basis === "einmalig" || art?.basis === "pauschal30");
+  const fragen: BezugFragen = {
+    vorarbeitgeber: einmalig && person.eintritt >= `${jahr}-02-01` && !jahrDanach,
+    nachAustritt: einmalig && person.austritt !== null && person.austritt < `${t.von}-01`,
+  };
+  const { werte, fehler } = bezugLesen(t, art, fragen);
   const pruefung = useSubmitCheck(fehler);
   const error = pruefung.error;
   const satz = satzVorgabe(art, person);
@@ -139,13 +147,22 @@ export function BezugDialog({
             />
           )}
         </Field>
-        {fragtVorarbeitgeber && (
+        {fragen.vorarbeitgeber && (
           <Field
             label={`Lohn früherer Arbeitgeber ${jahr} in Euro`}
             hint="Aus der Lohnsteuerbescheinigung, 0 ohne früheren Arbeitgeber. Leer lassen, wenn schon eingetragen"
             error={error("vorarbeitgeber")}
           >
             {(control) => <input {...control} value={t.vorarbeitgeber} onChange={(e) => set({ vorarbeitgeber: e.target.value })} inputMode="decimal" />}
+          </Field>
+        )}
+        {fragen.nachAustritt && (
+          <Field
+            label={`Lohn bei anderen Arbeitgebern ${jahr}${jahrDanach ? "" : " nach dem Austritt"} in Euro`}
+            hint={`Was die Person voraussichtlich bis Dezember verdient, nach ihrer Angabe; 0 ohne weiteren Lohn, etwa in der Rente. ${jahrDanach ? "Leer lassen, wenn schon eingetragen" : "Leer: OpenBuch rechnet den bisherigen Lohn aufs Jahr hoch"}`}
+            error={error("nachAustritt")}
+          >
+            {(control) => <input {...control} value={t.nachAustritt} onChange={(e) => set({ nachAustritt: e.target.value })} inputMode="decimal" />}
           </Field>
         )}
         <div className="form-row cols-2">

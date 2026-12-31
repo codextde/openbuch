@@ -208,4 +208,18 @@ describe("Steuerklasse VI und Abfindung im Minijob", () => {
     expect(rechne(1, 20_000_00).lohnsteuer).toBe(1260_00);
     expect(r.bestandteile.at(-1)).toMatchObject({ steuerpflichtig: true, pauschalBesteuert: false, steuern: { lohnsteuer: 700_00 } });
   });
+
+  it("ist mit der Aktivrente nicht erlaubt (§ 42b Abs. 1 Satz 3 Nr. 4, § 3 Nr. 21 EStG)", () => {
+    // Geboren am 3.3.1955, volle Rente, 4.500 € bis Juni, danach 3.000 €: einbehalten sind 1.387,98 €, für das Jahr wären es 781 €
+    const versicherung = { personengruppe: "119", kv: "ermaessigt", rv: "arbeitgeber", av: "arbeitgeber" } as const;
+    const rentnerin: LohnStammdaten = { ...LENA, konfession: null, versicherung };
+    const liste = Array.from({ length: 12 }, (_, i): AusgleichMonat => {
+      const stammdaten = { ...rentnerin, monatsgehalt: i < 6 ? 4500_00 : 3000_00 };
+      const r = lohnabrechnung({ jahr: 2026, monat: i + 1, stammdaten, bundesland: "HB", geburtsdatum: "1955-03-03" });
+      if (!r.ok) throw new Error(r.meldung);
+      return { ...r, monat: i + 1, stammdaten, zuschuss: 0 };
+    });
+    expect(liste.reduce((s, m) => s + m.lohnsteuer, 0)).toBe(1387_98);
+    expect(gruende(liste, { geburtsdatum: "1955-03-03" })).toEqual(["als Aktivrente steuerfreier Lohn (§ 3 Nr. 21 EStG) (§ 42b Abs. 1 Satz 3 Nr. 4 EStG)"]);
+  });
 });

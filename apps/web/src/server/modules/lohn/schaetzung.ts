@@ -1,4 +1,4 @@
-import { einzugsstelle, type GeschaetzteAbrechnung } from "@haben/core";
+import { abrechnungszeitraum, einzugsstelle, type GeschaetzteAbrechnung } from "@haben/core";
 import { db, type Db, type Tx } from "../../db/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { berechneMonat, vermerkImMonat } from "./berechnung.ts";
@@ -8,12 +8,16 @@ import { beschaeftigteImMonat, type PayslipMitStorno, payslipsImMonat } from "./
 
 /*
  * Voraussichtliche Beiträge eines Monats, solange er nicht festgeschrieben ist (§ 23 Abs. 1 Satz 2 und 3 SGB IV): der Entwurf,
- * sonst die Rechnung aus den Lohndaten, sonst der letzte Monat ohne Einmalzahlung (Satz 4 lässt sie weg).
+ * sonst die Rechnung aus den Lohndaten, sonst der letzte Monat ohne Einmalzahlung (Satz 4 lässt sie weg). Wer den ganzen Monat ohne
+ * Lohn fehlt, etwa in Elternzeit, ist nicht dabei: Beiträge sind nur aus dem Lohn der Arbeit zu erwarten, die geleistet wird.
  */
 
 export type Beitragsschaetzung = { employeeId: string; name: string } & ({ abrechnung: GeschaetzteAbrechnung } | { abrechnung: null });
 
 const VORMONATE = 6;
+
+const ohneLohn = (e: Employee, jahr: number, monat: number): boolean =>
+  abrechnungszeitraum(jahr, monat, e.eintritt, e.austritt, e.fehlzeiten)?.lohnzeiten.length === 0;
 
 /** Letzte festgeschriebene Abrechnung vor dem Monat ohne Einmalzahlung, bei derselben Einzugsstelle */
 function letzte(e: Employee, frueher: PayslipMitStorno[]): PayslipMitStorno | undefined {
@@ -41,7 +45,7 @@ export async function beitragsschaetzung(jahr: number, monat: number, q: Db | Tx
     sv: p.sv,
     grundlage,
   });
-  const ausMonat = await Promise.all(
+  const alle = await Promise.all(
     offen.map(async (e) => {
       const entwurf = aktiv(e);
       if (entwurf) return { e, abrechnung: quelle(entwurf, "entwurf") };
@@ -49,6 +53,7 @@ export async function beitragsschaetzung(jahr: number, monat: number, q: Db | Tx
       return { e, abrechnung: r?.ok ? quelle(r, "lohndaten") : null };
     }),
   );
+  const ausMonat = alle.filter((x) => x.abrechnung || !ohneLohn(x.e, jahr, monat));
   const frueher = ausMonat.some((x) => !x.abrechnung) ? await vormonate(jahr, monat, q) : [];
   return ausMonat.map(({ e, abrechnung }) => {
     const p = abrechnung ? undefined : letzte(e, frueher);

@@ -194,6 +194,7 @@ function MitarbeiterMonat({ zeile, data }: { zeile: Zeile; data: Data }) {
           person={{
             ...employee,
             eintritt: zeile.eintritt,
+            austritt: zeile.austritt,
             nachElstam: zeile.nachElstam,
             gepfaendet: zeile.gepfaendet,
             stundenlohn: zeile.stundenlohn,

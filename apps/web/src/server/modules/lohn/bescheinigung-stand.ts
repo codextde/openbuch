@@ -8,6 +8,7 @@ import {
   lstbWerteGleich,
   type LstbAbrechnung,
   type LstbErgebnis,
+  steuerfreiMitBeitraegen,
   versorgungswerkEigenanteil,
 } from "@haben/core";
 import { lstbOhneSchnittstelle } from "@haben/elster";
@@ -125,6 +126,7 @@ export async function lstbMitarbeiter(year: number, heute: string, q: Db | Tx = 
             mehrjaehrig: a.bestandteile.filter((b) => b.lohnart === "abfindung" || b.lohnart === "jubilaeum").reduce((s, b) => s + b.betrag, 0),
             weitere: bescheinigungZeilen(a.bestandteile),
             aktivrente: aktivrenteAus(a.bestandteile),
+            steuerfrei: steuerfreiMitBeitraegen(a.bestandteile),
             versorgungswerk: versorgungswerkEigenanteil(a.bestandteile, a.sv.zuschuss?.rv ?? 0),
             nachAustritt: a.steuertage === 0,
             lohnsteuer: a.lohnsteuer - erstattet.lohnsteuer,

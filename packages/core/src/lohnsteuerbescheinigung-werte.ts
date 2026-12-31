@@ -45,11 +45,13 @@ export function werteAus(e: LstbEingabe, abrechnungen: readonly LstbAbrechnung[]
     });
   const freiwillig = (f: (sv: LstbAbrechnung["sv"]) => Cents) =>
     summe((a) => (!istMinijob(a) && a.stammdaten.kv.art === "gesetzlich" && a.stammdaten.kv.freiwillig ? f(a.sv) : 0));
-  // Auf steuerfreien Lohn entfallende Beiträge gehören nicht hinein; geteilt wird nach dem Verhältnis im ganzen Zeitraum. Freiwillig
-  // und privat Versicherte stehen mit den vollen Beträgen da (LStH 2026, Anhang 23 I, „Bescheinigung bei steuerfreiem … Arbeitslohn“)
+  // Auf steuerfreien Lohn entfallende Beiträge gehören nicht hinein; geteilt wird nach dem Verhältnis des steuerpflichtigen zum ganzen
+  // beitragspflichtigen Lohn des Zeitraums, auch über der Beitragsbemessungsgrenze und ohne Abfindungen. Freiwillig und privat Versicherte
+  // stehen mit den vollen Beträgen da (LStH 2026, Anhang 23 I, „Bescheinigung bei steuerfreiem … Arbeitslohn“)
   const aktivrente = summe((a) => a.aktivrente ?? 0);
+  const steuerfrei = aktivrente + summe((a) => (freigestellt(a.stammdaten) ? 0 : (a.steuerfrei ?? 0)));
   const svBrutto = summe((a) => (freigestellt(a.stammdaten) ? 0 : a.svBrutto));
-  const anteil = (n: Cents) => (aktivrente > 0 ? Math.round((n * (svBrutto - aktivrente)) / svBrutto) : n);
+  const anteil = (n: Cents) => (steuerfrei > 0 ? Math.round((n * (svBrutto - steuerfrei)) / svBrutto) : n);
   const pflicht = (f: (sv: LstbAbrechnung["sv"]) => Cents) => anteil(krankPflege(f) - freiwillig(f)) + freiwillig(f);
   // Der Anteil des Betriebs für versicherungsfreie Rentner (§ 172 SGB VI) ist kein Arbeitslohn und nicht zu bescheinigen
   const rentner = summe((a) =>

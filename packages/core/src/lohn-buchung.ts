@@ -291,7 +291,9 @@ function aufwandskonto(b: Bestandteil, a: LohnBuchungsAbrechnung, stundenlohn: b
   if (a.art === "ggf") return "ggf";
   if (a.art === "minijob") return a.kurzfristig ? "aushilfen" : "minijob";
   if (b.pauschal && !b.pauschalBesteuert) return "freiwilligPflichtig";
-  if (!b.steuerpflichtig && !b.pauschalBesteuert && !istZuschlag(b.lohnart) && b.lohnart !== "mutterschaftszuschuss") return "freiwilligFrei";
+  // Nach einem Abkommen oder dem Auslandstätigkeitserlass freigestellter Lohn bleibt Gehalt (§ 275 Abs. 2 Nr. 6 Buchst. a HGB)
+  if (!b.steuerpflichtig && !b.freistellung && !b.pauschalBesteuert && !istZuschlag(b.lohnart) && b.lohnart !== "mutterschaftszuschuss")
+    return "freiwilligFrei";
   if (b.lohnart === "tantieme") return "tantieme";
   return stundenlohn ? "loehne" : "gehaelter";
 }
@@ -394,12 +396,5 @@ export function lohnBuchung(
 
 /** Gegenbuchung beim Storno einer Abrechnung: dieselben Zeilen, Soll und Haben getauscht, mit Steuerschlüssel (#3052) */
 export function lohnStornoBuchung(lines: readonly PostingLine[]): PostingLine[] {
-  return lines.map((l) => ({
-    account: l.account,
-    debit: l.credit,
-    credit: l.debit,
-    taxCode: l.taxCode,
-    ...(l.basis != null ? { basis: -l.basis } : {}),
-    ...(l.kost1 ? { kost1: l.kost1 } : {}),
-  }));
+  return lines.map(({ debit, credit, basis, ...l }) => ({ ...l, debit: credit, credit: debit, ...(basis != null ? { basis: -basis } : {}) }));
 }

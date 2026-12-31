@@ -372,7 +372,7 @@ function mehrfachNichtRechenbar(e: Beschaeftigt, regelmaessig: Cents, w: SvWerte
 function einmalzahlungNichtRechenbar(e: Beschaeftigt, einmal: Einmalzahlung, w: SvWerteVoll, vorjahrHinterlegt: boolean): string | null {
   const midijob = giltUebergang(e, regelmaessigInsgesamt(e), w);
   if (maerzklausel(e, einmal, w) && (!einmal.vorjahr || !vorjahrHinterlegt || midijob || geringverdiener(e))) {
-    return `Die Einmalzahlung gehört nach der Märzklausel zum Dezember des Vorjahres (§ 23a Abs. 4 SGB IV), mit dessen Beiträgen und einer eigenen Meldung. ${midijob || geringverdiener(e) ? "Das rechnet OpenBuch im Übergangsbereich und bei kleinen Ausbildungsvergütungen nicht." : "Dafür fehlt der vollständige Stand des Vorjahres: festgeschriebene Abrechnungen oder ein Vortrag mit Sozialversicherungstagen, beitragspflichtigem Entgelt und Zusatzbeitrag."} Zahl sie ab April aus oder lass den Monat extern abrechnen.`;
+    return `Die Einmalzahlung gehört nach der Märzklausel zum Dezember des Vorjahres (§ 23a Abs. 4 SGB IV), mit dessen Beiträgen und einer eigenen Meldung. ${midijob || geringverdiener(e) ? "Das rechnet OpenBuch im Übergangsbereich und bei kleinen Ausbildungsvergütungen nicht." : "Dafür fehlt der vollständige Stand des Vorjahres: festgeschriebene Abrechnungen oder ein Vortrag mit Sozialversicherungstagen, beitragspflichtigem Entgelt und Zusatzbeitrag."} ${einmal.svTage === 0 ? "Lass" : "Zahl sie ab April aus oder lass"} den Monat extern abrechnen.`;
   }
   if (midijob && (e.svTage ?? 30) !== 30) {
     return "Eine Einmalzahlung in einem Teilmonat des Übergangsbereichs (Midijob) rechnet OpenBuch nicht. Zahl sie in einem ganzen Monat aus.";

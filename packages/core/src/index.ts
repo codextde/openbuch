@@ -338,6 +338,7 @@ export * from "./openbuch/lohn-fahrrad.ts";
 export * from "./openbuch/lohn-grundlohn.ts";
 export * from "./openbuch/lohn-journal.ts";
 export * from "./openbuch/lohn-kostenstelle.ts";
+export { beitragsfreiNachAustritt, jahrNachAustritt } from "./openbuch/lohn-nach-austritt.ts";
 export * from "./openbuch/lohn-pfaendung.ts";
 export { nachRegelaltersgrenze } from "./lohnabrechnung/alter.ts";
 export { beitragsgruppen, personengruppe, type Schluesselangaben } from "./lohnabrechnung/gruppen.ts";

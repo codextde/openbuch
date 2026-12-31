@@ -44,7 +44,7 @@ Ist ein Monat festgeschrieben, ändern sich seine Stunden nicht mehr. Storniere 
 
 **67 %** gelten mit Kinderfreibetrag in den Steuermerkmalen. In Steuerklasse V und VI steht dort oft keiner. Dann braucht die Person eine Bescheinigung der Agentur für Arbeit, die du beim Ausfall ankreuzt.
 
-**Beiträge:** Vom gekürzten Lohn gehen Beiträge ab wie sonst. Dazu zahlst du allein Kranken-, Pflege- und Rentenversicherung auf 80 % des ausgefallenen Lohns, höchstens bis zu den Beitragsbemessungsgrenzen. Arbeitslosenversicherung und Umlagen fallen darauf nicht an. Sinkt der Lohn nur wegen der Kurzarbeit unter 2.000 €, gilt trotzdem kein Übergangsbereich.
+**Beiträge:** Vom gekürzten Lohn gehen Beiträge ab wie sonst. Dazu zahlst du allein Kranken-, Pflege- und Rentenversicherung auf 80 % des ausgefallenen Lohns, höchstens bis zu den Beitragsbemessungsgrenzen. Arbeitslosenversicherung und Umlagen fallen darauf nicht an. Den Zusatzbeitrag rundet OpenBuch für sich; Rechner, die einen Satz aus Kranken- und Zusatzbeitrag bilden, weichen ein bis zwei Cent ab. Sinkt der Lohn nur wegen der Kurzarbeit unter 2.000 €, gilt trotzdem kein Übergangsbereich.
 
 **Steuer:** Kurzarbeitergeld ist steuerfrei, erhöht aber den Steuersatz der Person. Ab 410 € im Jahr muss sie eine Steuererklärung abgeben. Es steht im Lohnkonto und in Zeile 15 und 15a der Lohnsteuerbescheinigung. Einen Jahresausgleich machst du für diese Person nicht.
 

@@ -1,4 +1,4 @@
-import { germanDay, kalenderjahr, type Kassensatz, MINIJOB_ZENTRALE, u1Satz } from "@haben/core";
+import { germanDay, kalenderjahr, kalenderjahrZeitraum, type Kassensatz, MINIJOB_ZENTRALE, u1Satz } from "@haben/core";
 import { leseStammdatendatei, type StammSatz, StammdatendateiError } from "@haben/import/stammdatendatei";
 import { z } from "zod";
 import { withActor } from "../../../db/actor.ts";
@@ -66,8 +66,8 @@ const am = <T extends { gueltigAb: string }>(saetze: readonly T[], tag: string):
  */
 function vorschlagFuer(kasse: EigeneKasse, datei: readonly StammSatz[], heute: string, u1Teilnahme: boolean | null): KassenVorschlag {
   const eigene = [...kasse.saetze].sort((a, b) => a.gueltigAb.localeCompare(b.gueltigAb));
-  const jahresanfang = `${heute.slice(0, 4)}-01-01`;
-  const start = eigene[0]!.gueltigAb > jahresanfang ? eigene[0]!.gueltigAb : jahresanfang;
+  const jahresanfang = kalenderjahrZeitraum(kalenderjahr(heute)).von;
+  const start = [eigene[0]!.gueltigAb, jahresanfang].sort().at(-1)!;
   const tage = [...new Set([start, ...[...datei, ...eigene].map((s) => s.gueltigAb).filter((ab) => ab > start)])].sort();
   const tarifEntfallen: number[] = [];
   // Der Tarif gilt ein ganzes Kalenderjahr

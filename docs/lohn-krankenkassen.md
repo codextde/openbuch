@@ -48,6 +48,6 @@ Beiträge sind am drittletzten Bankarbeitstag in voraussichtlicher Höhe fällig
 2. sonst den Lohndaten des Monats,
 3. sonst der letzten Abrechnung ohne Einmalzahlung, höchstens sechs Monate alt.
 
-Der Nachweis sagt, für wen geschätzt ist und woraus.
+Wer den ganzen Monat ohne Lohn fehlt, etwa in Elternzeit, zählt nicht mit. Der Nachweis sagt, für wen geschätzt ist und woraus.
 
 Weicht die festgeschriebene Abrechnung vom abgegebenen Nachweis ab, steckt der **Unterschied** im nächsten Nachweis, je Beitragsgruppe. Überzahltes zieht OpenBuch dort ab. Voraussetzung ist, dass du die Abgabe [vermerkt](lohn-sv.md#abgabe-vermerken) hast und alle Personen der abgegebenen Monate festgeschrieben sind; so lange nennt der Nachweis die offenen Monate und enthält keinen Unterschied. Du kannst stattdessen den alten Nachweis stornieren und neu abgeben.

@@ -19,6 +19,7 @@ import {
   type VortragPerson,
   type VortragTexte,
   vortragTexte,
+  vortragTitel,
   vorschlagTage,
   VORSORGE_KEYS,
 } from "./vortrag.ts";
@@ -115,13 +116,15 @@ export function VortragDialog({ person, vortrag, monat, onClose }: { person: Vor
   );
 }
 
-/** Arbeitslohn früherer Arbeitgeber im Jahr des Eintritts, für die Steuer auf Einmalzahlungen */
-export function VorarbeitgeberDialog({
+/** Arbeitslohn früherer Arbeitgeber im Jahr des Eintritts oder bei anderen nach dem Austritt, für die Steuer auf Einmalzahlungen */
+export function LohnBeiAnderenDialog({
+  art,
   person,
   vortrag,
   jahr,
   onClose,
 }: {
+  art: Exclude<Vortrag["art"], "system">;
   person: VortragPerson;
   vortrag: Vortrag | null;
   jahr: number;
@@ -139,16 +142,24 @@ export function VorarbeitgeberDialog({
   function absenden(event: FormEvent) {
     event.preventDefault();
     if (!pruefung.check()) return;
-    dialog.speichern({ vortrag: { employeeId: person.id, jahr, art: "vorarbeitgeber", werte } });
+    dialog.speichern({ vortrag: { employeeId: person.id, jahr, art, werte } });
   }
 
   return (
-    <FormDialog open title={`Früherer Arbeitgeber ${jahr}`} onClose={onClose} gesperrt={dialog.busy}>
+    <FormDialog open title={vortragTitel({ art, jahr, bisMonat: null })} onClose={onClose} gesperrt={dialog.busy}>
       <form ref={pruefung.form} noValidate onSubmit={absenden} className="stack">
         <p className="small muted" style={{ margin: 0 }}>
           {person.name}. Davon hängt die Steuer auf Einmalzahlungen ab, etwa Weihnachtsgeld.
         </p>
-        <Field label="Bruttoarbeitslohn in Euro" hint="Zeile 3 der Lohnsteuerbescheinigung, 0 ohne früheren Arbeitgeber" error={pruefung.error("arbeitslohn")}>
+        <Field
+          label="Bruttoarbeitslohn in Euro"
+          hint={
+            art === "vorarbeitgeber"
+              ? "Zeile 3 der Lohnsteuerbescheinigung, 0 ohne früheren Arbeitgeber"
+              : "Voraussichtlich bis Dezember, nach Angabe der Person, 0 ohne weiteren Lohn"
+          }
+          error={pruefung.error("arbeitslohn")}
+        >
           {(control) => (
             <input
               {...control}

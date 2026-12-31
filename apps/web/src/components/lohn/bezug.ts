@@ -41,9 +41,14 @@ export interface BezugTexte {
   betrag: string;
   unpfaendbar: boolean;
   vorarbeitgeber: string;
+  nachAustritt: string;
 }
 
-export type BezugFeld = "lohnart" | "menge" | "satz" | "betrag" | "bis" | "vorarbeitgeber";
+export type BezugFeld = "lohnart" | "menge" | "satz" | "betrag" | "bis" | "vorarbeitgeber" | "nachAustritt";
+
+/** Was die Steuer auf Einmaliges über den Lohn bei anderen wissen will: im Jahr des Eintritts und nach dem Austritt */
+export type BezugFragen = Record<"vorarbeitgeber" | "nachAustritt", boolean>;
+export const KEINE_FRAGEN: BezugFragen = { vorarbeitgeber: false, nachAustritt: false };
 
 const ohneNullen = (text: string) => text.replace(/,00$/, "").replace(/(,\d)0$/, "$1");
 export const stundenText = (menge: number) => ohneNullen(formatHundredths(menge));
@@ -61,6 +66,7 @@ export function bezugTexte(b: Bezug | null, monat: string, lohnart: string): Bez
     betrag: betrag(b?.betrag ?? null),
     unpfaendbar: b?.unpfaendbar ?? false,
     vorarbeitgeber: "",
+    nachAustritt: "",
   };
 }
 
@@ -71,20 +77,23 @@ export function stundenLesen(text: string): number | null {
   return n > 0 ? n : null;
 }
 
-/** Werte für den Server und je Feld die Meldung; `fragtVorarbeitgeber`: Einmaliges im Jahr des Eintritts */
-export function bezugLesen(t: BezugTexte, art: Lohnart | undefined, fragtVorarbeitgeber: boolean) {
+/** Werte für den Server und je Feld die Meldung */
+export function bezugLesen(t: BezugTexte, art: Lohnart | undefined, fragen: BezugFragen) {
   const stunden = art?.stunden !== undefined;
   const menge = stunden ? stundenLesen(t.menge) : null;
   const satz = stunden && t.satz.trim() ? parseEuro(t.satz) : null;
   const betrag = stunden ? null : parseEuro(t.betrag);
-  const vorarbeitgeber = fragtVorarbeitgeber && t.vorarbeitgeber.trim() ? parseEuro(t.vorarbeitgeber) : null;
+  const eingetragen = (feld: keyof BezugFragen) => fragen[feld] && t[feld].trim() !== "";
+  const lohn = (feld: keyof BezugFragen) => (eingetragen(feld) ? parseEuro(t[feld]) : null);
+  const lohnFehler = (feld: keyof BezugFragen) => (eingetragen(feld) && lohn(feld) === null ? amountError("den Lohn", undefined, { optional: true }) : null);
   const fehler: FieldErrors<BezugFeld> = {
     lohnart: art ? null : "Wähl eine Lohnart.",
     menge: stunden && menge === null ? "Trag die Stunden ein, etwa 7,5." : null,
     satz: stunden && t.satz.trim() && !(satz && satz > 0) ? amountError("den Satz je Stunde", undefined, { optional: true }) : null,
     betrag: !stunden && !(betrag && betrag > 0) ? amountError() : null,
     bis: t.bis && t.bis < t.von ? "Das Ende liegt vor dem Beginn." : null,
-    vorarbeitgeber: fragtVorarbeitgeber && t.vorarbeitgeber.trim() && vorarbeitgeber === null ? amountError("den Lohn", undefined, { optional: true }) : null,
+    vorarbeitgeber: lohnFehler("vorarbeitgeber"),
+    nachAustritt: lohnFehler("nachAustritt"),
   };
   const werte = {
     lohnart: t.lohnart,
@@ -96,7 +105,8 @@ export function bezugLesen(t: BezugTexte, art: Lohnart | undefined, fragtVorarbe
     satz,
     betrag,
     unpfaendbar: t.unpfaendbar && art !== undefined && unpfaendbarMoeglich(art.key, art),
-    vorarbeitgeber,
+    vorarbeitgeber: lohn("vorarbeitgeber"),
+    nachAustritt: lohn("nachAustritt"),
   };
   return { werte, fehler };
 }
