@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import { PrivatUmsatz } from "../../components/BankPrivat.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
+import type { useAusblenden } from "../../routes/_app/-bank-ausblenden.tsx";
 import { NaechsterKnopf, UmsatzKopf } from "../../routes/_app/-bank-zuordnung-teile.tsx";
+import { HauptAktion } from "../../routes/_app/-bank-zuordnung-wege.tsx";
 import type { Zuordnung } from "../../routes/_app/-bank-zuordnung-zustand.ts";
 import { ZahlungFuer } from "./ZahlungFuer.tsx";
 
@@ -14,17 +16,19 @@ export function OhneZuordnung({
   konto,
   laedt,
   dublette,
+  ausblenden,
   naechster,
 }: {
   z: Zuordnung;
   konto: string | undefined;
   laedt: boolean;
   dublette: ReactNode;
+  ausblenden: ReturnType<typeof useAusblenden>;
   naechster: (() => void) | null;
 }) {
   const { detail, tx, busy, notice, run, aufrufe } = z;
   return (
-    <aside ref={z.panel} className="card" aria-label="Umsatz" aria-busy={laedt || undefined}>
+    <aside ref={z.panel} className="card" aria-label={detail.privat ? "Umsatz" : "Zuordnung"} aria-busy={laedt || undefined}>
       <UmsatzKopf tx={tx} konto={konto} auszug={detail.auszug} />
       <div className="tx-handeln">
         {detail.privat ? (
@@ -32,6 +36,8 @@ export function OhneZuordnung({
         ) : (
           <>
             <ZahlungFuer key={tx.id} z={z} />
+            <HauptAktion punkte={ausblenden.punkte} />
+            {ausblenden.bereich}
             <NoticeBanner notice={notice} />
           </>
         )}

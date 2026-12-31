@@ -79,7 +79,7 @@ export function AllocationPanel({
   const wege = useWege(z, vorschlag, fokusNach);
   // Wartet er auf einen Beleg, bucht ihn hier nur dessen eigener Vorschlag aus einem Dauerbeleg
   if (detail.privat || (detail.zahlungFuer?.stand === "wartet" && detail.dauerbelege.length === 0))
-    return <OhneZuordnung z={z} konto={kontoName} laedt={laedt} dublette={duplicateNotice} naechster={naechster} />;
+    return <OhneZuordnung z={z} konto={kontoName} laedt={laedt} dublette={duplicateNotice} ausblenden={ausblenden} naechster={naechster} />;
 
   const { mode } = z.wahl;
   // Ein Formular mit eigenem Hauptknopf steht allein da
