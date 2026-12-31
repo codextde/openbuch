@@ -40,6 +40,19 @@ describe("legalLine", () => {
     expect(legalLine(info)).toBe(`Rechtsform: GmbH · ${FUSS} · Vorsitz des Aufsichtsrats: Hans Schulze`);
   });
 
+  it("nennt bei einer Limited das Register im Gründungsstaat und die deutsche Zweigniederlassung (§ 35a Abs. 4 GmbHG)", () => {
+    const info = {
+      seat: "Dublin, Irland",
+      registerCourt: "Companies Registration Office",
+      registerNumber: "123456",
+      managingDirectors: ["Erika Mustermann"],
+      branch: { seat: "Bremen", registerCourt: "Amtsgericht Bremen", registerNumber: "HRB 12345" },
+    };
+    expect(legalLine(info)).toBe(
+      "Sitz der Gesellschaft: Dublin, Irland · Register: Companies Registration Office, 123456 · Zweigniederlassung: Bremen, Amtsgericht Bremen, HRB 12345 · Geschäftsführung: Erika Mustermann",
+    );
+  });
+
   it("lässt Fehlendes weg; die Nummer steht ohne Gericht für sich", () => {
     expect(legalLine({ seat: "Berlin", registerCourt: "", registerNumber: "HRB 1 B", managingDirectors: [] })).toBe("Sitz der Gesellschaft: Berlin · HRB 1 B");
     expect(legalLine({ seat: "", registerCourt: "", registerNumber: "", managingDirectors: [] })).toBeNull();

@@ -41,6 +41,7 @@ import {
   documentAllowances,
   distinctVatRates,
   showsVatColumn,
+  branchText,
   generalPartnerText,
   type LegalInfo,
 } from "@haben/core";
@@ -320,7 +321,8 @@ export function legalLines(info: LegalInfo | undefined, t: Texts = TEXTS.de): st
     info.legalForm ? `${legal.legalForm}: ${info.legalForm}` : "",
     info.seat ? `${info.soleTrader ? legal.establishment : legal.seat}: ${info.seat}` : "",
     // Ohne Gericht steht die Nummer für sich, z. B. „HRB 12345 HB“
-    info.registerCourt ? `${legal.registerCourt}: ${register}` : register,
+    info.registerCourt ? `${info.branch ? legal.register : legal.registerCourt}: ${register}` : register,
+    info.branch ? `${legal.branch}: ${branchText(info)}` : "",
     info.generalPartner ? `${legal.generalPartner}: ${generalPartnerText(info)}` : "",
     info.managingDirectors.length > 0 ? `${info.board ? legal.board : legal.managingDirectors}: ${info.managingDirectors.join(", ")}` : "",
     info.supervisoryBoardChair ? `${legal.supervisoryBoardChair}: ${info.supervisoryBoardChair}` : "",

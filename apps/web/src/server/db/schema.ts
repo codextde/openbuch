@@ -215,6 +215,10 @@ export const company = pgTable(
     komplementaerinSitz: text("openbuch_komplementaerin_sitz").notNull().default(""),
     komplementaerinRegistergericht: text("openbuch_komplementaerin_registergericht").notNull().default(""),
     komplementaerinRegisternummer: text("openbuch_komplementaerin_registernummer").notNull().default(""),
+    /** Limited: Ort und Register der deutschen Zweigniederlassung (§ 35a Abs. 4 GmbHG); sitz und registergericht nennen den Gründungsstaat */
+    zweigniederlassung: text("openbuch_zweigniederlassung").notNull().default(""),
+    zweigniederlassungRegistergericht: text("openbuch_zweigniederlassung_registergericht").notNull().default(""),
+    zweigniederlassungRegisternummer: text("openbuch_zweigniederlassung_registernummer").notNull().default(""),
     paymentTermDays: smallint("payment_term_days").notNull().default(14),
     /**
      * Eigener Satz unter der Summe (#1211), mit den Belegplatzhaltern (packages/core/src/beleg-platzhalter.ts): Zahlungssatz
@@ -377,10 +381,10 @@ export const company = pgTable(
   },
   (t) => [
     check("company_single_row", sql`${t.id} = 1`),
-    check("company_rechtsform", sql`${t.rechtsform} in ('einzelunternehmen', 'ek', 'gbr', 'partg', 'ohg', 'kg', 'gmbh_co_kg', 'gmbh', 'ug', 'eg')`),
+    check("company_rechtsform", sql`${t.rechtsform} in ('einzelunternehmen', 'ek', 'gbr', 'partg', 'ohg', 'kg', 'gmbh_co_kg', 'gmbh', 'ug', 'eg', 'ltd')`),
     check(
       "company_bilanz_ab_jahr",
-      sql`(${t.bilanzAbJahr} is null and ${t.bilanzEinstieg} is null) or (${t.rechtsform} not in ('gmbh', 'ug', 'eg') and ${t.bilanzAbJahr} is not null and ${t.bilanzAbJahr} between 2000 and 2100 and ${t.bilanzEinstieg} is not null and ${t.bilanzEinstieg} in ('wechsel', 'direkt'))`,
+      sql`(${t.bilanzAbJahr} is null and ${t.bilanzEinstieg} is null) or (${t.rechtsform} not in ('gmbh', 'ug', 'eg', 'ltd') and ${t.bilanzAbJahr} is not null and ${t.bilanzAbJahr} between 2000 and 2100 and ${t.bilanzEinstieg} is not null and ${t.bilanzEinstieg} in ('wechsel', 'direkt'))`,
     ),
     check("company_nav_color", sql`${t.navColor} ~ '^#[0-9A-F]{6}$'`),
     // Abweichende Postanschrift (#923) ganz oder gar nicht, auch an Zod vorbei (Instanzwechsel, künftige Schreibwege)

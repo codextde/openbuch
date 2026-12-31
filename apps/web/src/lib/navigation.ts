@@ -29,7 +29,7 @@ export interface NavKontext {
   bilanz: boolean;
   /** GbR (#639) und andere Personengesellschaften: Einlagen und Entnahmen je Gesellschafter, ohne Pauschalen */
   gbr?: boolean;
-  /** Eingetragene Genossenschaft: Körperschaft ohne Ausschüttung nach GmbHG */
+  /** Eingetragene Genossenschaft oder Limited: Körperschaft ohne Ausschüttung nach GmbHG */
   eg?: boolean;
   hatMitarbeiter: boolean;
   /** Ausgeblendete Menüpunkte und Funktionen (#266, lib/bereiche.ts); fehlt = alle sichtbar */
@@ -42,7 +42,7 @@ export function navRechtsform(firma: Gewinnermittlungsbeginn, jahr: number): Pic
     gesellschaft: isKapitalgesellschaft(firma.rechtsform),
     bilanz: gewinnermittlungImJahr(firma, jahr) === "bilanz",
     gbr: isPersonengesellschaft(firma.rechtsform),
-    eg: firma.rechtsform === "eg",
+    eg: firma.rechtsform === "eg" || firma.rechtsform === "ltd",
   };
 }
 

@@ -45,6 +45,7 @@ const EIGENE_KONTEN: ReadonlySet<PostenArt> = new Set([
   "darlehenGegeben",
   "gesellschafterdarlehen",
   "gesellschafterforderung",
+  "stilleBeteiligung",
 ]);
 
 /** Wo die Posten nicht zu den Salden ihrer Konten passen (Soll positiv), je Konto ein Satz */
@@ -80,6 +81,14 @@ const HINWEISE: Partial<Record<PostenArt, readonly string[]>> = {
   gesellschafterforderung: [
     "Verlangt die Gesellschaft keinen oder zu wenig Zins, ist der fehlende Teil eine verdeckte Gewinnausschüttung (§ 8 Abs. 3 Satz 2 KStG).",
     "Halte Vertrag, Rückzahlung und Sicherheiten schriftlich fest, bevor Geld fließt.",
+  ],
+  stilleBeteiligung: [
+    "Deine Rechtsform ändert sich nicht: Die Einlage geht in dein Vermögen über, und nur du haftest und wirst Vertragspartner (§ 230 HGB). Für OpenBuch ist sie eine Schuld.",
+    "Der Gewinnanteil ist Betriebsausgabe. Er erhöht den Gewerbeertrag zu einem Viertel, soweit alle Hinzurechnungen zusammen über 200.000 € liegen (§ 8 Nr. 1 Buchst. c GewStG); OpenBuch rechnet das in der Steuerberechnung ein.",
+    "Von jedem Gewinnanteil behältst du 25 % Kapitalertragsteuer und darauf 5,5 % Solidaritätszuschlag ein, dazu Kirchensteuer, wenn der stille Gesellschafter in der Kirche ist (§ 43 Abs. 1 Satz 1 Nr. 3, § 43a Abs. 1, § 51a EStG).",
+    "Ohne Regel im Vertrag gilt der Anteil am Tag nach Aufstellung der Bilanz als zugeflossen, spätestens sechs Monate nach Ende des Geschäftsjahres. Bis zum 10. des Folgemonats meldest und zahlst du die Steuer (§ 44 Abs. 1 Satz 5, Abs. 3 EStG).",
+    "Kapitalertragsteuer-Anmeldung und Steuerbescheinigung erstellst du in Mein ELSTER oder mit der Steuerberatung, OpenBuch macht sie hier nicht. Auch die Beteiligung an einem Verlust bucht es nicht.",
+    "Ist der stille Gesellschafter auch an Firmenwert und stillen Reserven beteiligt oder redet er wie ein Mitunternehmer mit, gilt das alles nicht (atypisch still, § 15 Abs. 1 Satz 1 Nr. 2 EStG). Das bildet OpenBuch nicht ab.",
   ],
   durchlaufend: [
     "Durchlaufend ist nur Geld, das du im Namen und für Rechnung eines anderen einnimmst und ausgibst (§ 10 Abs. 1 Satz 4 UStG, § 4 Abs. 3 Satz 2 EStG). Legst du Kosten im eigenen Namen aus, sind sie Ausgabe und mit der Weiterberechnung Einnahme.",

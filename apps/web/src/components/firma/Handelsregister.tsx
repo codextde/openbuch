@@ -32,6 +32,11 @@ const REGISTER: Partial<Record<Rechtsform, { titel: string; nummer: string; text
     nummer: "z. B. GnR 123",
     text: "Pflichtangaben nach § 25a GenG: Sitz, Registergericht, Nummer und alle Vorstandsmitglieder stehen im Fuß der Belege und unter E-Mails.",
   },
+  ltd: {
+    titel: "Register und Zweigniederlassung",
+    nummer: "z. B. 123456",
+    text: "Pflichtangaben nach § 35a Abs. 4 GmbHG: Auf jeden Geschäftsbrief gehören Sitz und Register im Gründungsstaat, das Handelsregister der deutschen Zweigniederlassung und alle Geschäftsführer (directors).",
+  },
 };
 const KAPG = {
   titel: "Handelsregister und Geschäftsführung",
@@ -56,7 +61,7 @@ export function Handelsregister({
   const [registernummer, setRegisternummer] = useState(company.registernummer);
   const [inGruendung, setInGruendung] = useState(company.inGruendung);
   const einzelkaufmann = rechtsform === "ek";
-  const { grundlage, leitung, komplementaerin } = PFLICHTANGABEN[rechtsform]!;
+  const { grundlage, leitung, komplementaerin, zweigniederlassung } = PFLICHTANGABEN[rechtsform]!;
   const { titel, nummer, text } = REGISTER[rechtsform] ?? KAPG;
   return (
     <EinklappAbschnitt id="company-register" titel={titel} kurz={handelsregisterKurz(registernummer, letterIssues.length > 0)} offen={offen} onOffen={onOffen}>
@@ -71,13 +76,33 @@ export function Handelsregister({
       <div className="form-row cols-2">
         <Field
           label={einzelkaufmann ? "Ort der Handelsniederlassung" : "Sitz"}
-          hint={einzelkaufmann ? "Wie im Register; leer = Ort der Anschrift." : "Laut Gesellschaftsvertrag; leer = Ort der Anschrift."}
+          hint={
+            einzelkaufmann
+              ? "Wie im Register; leer = Ort der Anschrift."
+              : zweigniederlassung
+                ? "Im Gründungsstaat, wie im Register dort"
+                : "Laut Gesellschaftsvertrag; leer = Ort der Anschrift."
+          }
         >
-          {(control) => <input {...control} name="sitz" defaultValue={company.sitz} maxLength={100} placeholder={company.ort} />}
-        </Field>
-        <Field label="Registergericht">
           {(control) => (
-            <input {...control} name="registergericht" defaultValue={company.registergericht} maxLength={100} placeholder="z. B. Amtsgericht Bremen" />
+            <input
+              {...control}
+              name="sitz"
+              defaultValue={company.sitz}
+              maxLength={100}
+              placeholder={zweigniederlassung ? "z. B. Dublin, Irland" : company.ort}
+            />
+          )}
+        </Field>
+        <Field label={zweigniederlassung ? "Register im Gründungsstaat" : "Registergericht"}>
+          {(control) => (
+            <input
+              {...control}
+              name="registergericht"
+              defaultValue={company.registergericht}
+              maxLength={100}
+              placeholder={zweigniederlassung ? "z. B. Companies Registration Office" : "z. B. Amtsgericht Bremen"}
+            />
           )}
         </Field>
         <Field label="Registernummer" hint={inGruendung ? "Kommt mit der Eintragung" : undefined}>
@@ -115,6 +140,7 @@ export function Handelsregister({
         </div>
       )}
       {komplementaerin && <Komplementaerin company={company} />}
+      {zweigniederlassung && <Zweigniederlassung company={company} />}
       {leitung && (
         <div className="form-row cols-2">
           <Field
@@ -138,6 +164,40 @@ export function Handelsregister({
         </div>
       )}
     </EinklappAbschnitt>
+  );
+}
+
+/** Deutsche Zweigniederlassung einer ausländischen Gesellschaft (§ 13d HGB) */
+function Zweigniederlassung({ company }: { company: Firma }) {
+  return (
+    <div className="form-row cols-2">
+      <Field label="Ort der Zweigniederlassung" hint="Leer = Ort der Anschrift">
+        {(control) => <input {...control} name="zweigniederlassung" defaultValue={company.zweigniederlassung} maxLength={100} placeholder={company.ort} />}
+      </Field>
+      <Field label="Registergericht der Zweigniederlassung">
+        {(control) => (
+          <input
+            {...control}
+            name="zweigniederlassungRegistergericht"
+            defaultValue={company.zweigniederlassungRegistergericht}
+            maxLength={100}
+            placeholder="z. B. Amtsgericht Bremen"
+          />
+        )}
+      </Field>
+      <Field label="Registernummer der Zweigniederlassung">
+        {(control) => (
+          <input
+            {...control}
+            name="zweigniederlassungRegisternummer"
+            defaultValue={company.zweigniederlassungRegisternummer}
+            maxLength={40}
+            placeholder="z. B. HRB 12345"
+            className="mono"
+          />
+        )}
+      </Field>
+    </div>
   );
 }
 

@@ -1,4 +1,13 @@
-import { type Cents, type Kontenrahmen, POSTEN_TEILE, postenBankPosting, postenBewegungFehler, type PostenTeil, type PostingLine } from "@haben/core";
+import {
+  type Cents,
+  entgeltName,
+  type Kontenrahmen,
+  POSTEN_TEILE,
+  postenBankPosting,
+  postenBewegungFehler,
+  type PostenTeil,
+  type PostingLine,
+} from "@haben/core";
 import { asc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import type { Tx } from "../../db/index.ts";
@@ -55,8 +64,8 @@ export async function postenBuchung(
 }
 
 /** „Mietkaution Büro · Zinsen“, ohne Namen einer beschäftigten Person */
-export const postenText = ({ bezeichnung }: Pick<Posten, "bezeichnung">, teil: PostenTeil = "kapital"): string =>
-  teil === "zins" ? `${bezeichnung} · Zinsen` : bezeichnung;
+export const postenText = ({ bezeichnung, art }: Pick<Posten, "bezeichnung" | "art">, teil: PostenTeil = "kapital"): string =>
+  teil === "zins" ? `${bezeichnung} · ${entgeltName(art)}` : bezeichnung;
 
 type Quelle =
   | { allocationId: string }
