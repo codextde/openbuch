@@ -64,9 +64,9 @@ Jeder Blick in ein Dokument und jeder Download steht im [Änderungsprotokoll](ae
 
 ## Vorlagen
 
-Als PDF gibt es Personalfragebogen, Personalfragebogen Minijob, Erklärung zu Kindern, Antrag auf Befreiung von der Rentenversicherung, ein Muster für einen Arbeitsvertrag und ein [Merkblatt zur Krankmeldung](lohn-krankmeldung.md#merkblatt-für-alle). Leer stehen sie unter **Lohn › Lohn einrichten**, in der Akte einer Person sind ihre Angaben schon eingetragen.
+Als PDF gibt es Personalfragebogen, Personalfragebogen Minijob, Erklärung zu Kindern, Antrag auf Befreiung von der Rentenversicherung, ein Muster für einen Arbeitsvertrag, ein Muster für die Vereinbarung über [Kurzarbeit](lohn-kurzarbeit.md) und ein [Merkblatt zur Krankmeldung](lohn-krankmeldung.md#merkblatt-für-alle). Leer stehen sie unter **Lohn › Lohn einrichten**, in der Akte einer Person sind ihre Angaben schon eingetragen. Dort liegt auch das [Schreiben an das Finanzamt](lohn-elstam.md#arbeitgebersignal), mit dem es dich als Arbeitgeber speichert.
 
 > [!WARNING]
-> Der Arbeitsvertrag ist ein Muster für eine unbefristete Stelle ohne Tarifvertrag und ersetzt keine Rechtsberatung. Lass ihn prüfen, bevor du ihn verwendest.
+> Arbeitsvertrag und Vereinbarung über Kurzarbeit sind Muster ohne Tarifvertrag und Betriebsrat und ersetzen keine Rechtsberatung. Lass sie prüfen, bevor du sie verwendest.
 
-Auf derselben Seite steht, welche Nummern und Zugänge du vor der ersten Abrechnung brauchst, wo du sie bekommst und was davon schon eingetragen ist: Betriebsnummer, Steuernummer, ELSTER-Zertifikat, Berufsgenossenschaft und SV-Meldeportal.
+Auf derselben Seite steht, welche Nummern und Zugänge du vor der ersten Abrechnung brauchst, wo du sie bekommst und was davon schon eingetragen ist: Betriebsnummer, Steuernummer, ELSTER-Zertifikat, Arbeitgebersignal, Berufsgenossenschaft und SV-Meldeportal.

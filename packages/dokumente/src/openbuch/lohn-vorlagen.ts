@@ -1,6 +1,7 @@
 import { type Cents, formatDecimal, formatEuro, tageText } from "@haben/core";
 import { formatDate } from "../format.ts";
 import type { Blatt } from "./blatt.ts";
+import { arbeitgebersignal, kurzarbeitVereinbarung } from "./lohn-schreiben.ts";
 
 /*
  * Vorlagen zur Einstellung als PDF zum Ausdrucken oder Verschicken (docs/lohn-personalakte.md): Fragebogen, Erklärung zu
@@ -35,14 +36,17 @@ export interface VorlagePerson {
 
 type Feld = NonNullable<NonNullable<Blatt["abschnitte"]>[number]["felder"]>[number];
 type Abschnitt = NonNullable<Blatt["abschnitte"]>[number];
-/** Angaben aus Einstellungen › Lohn für das Merkblatt */
+/** Angaben aus Einstellungen › Lohn für das Merkblatt und das Finanzamt */
 export interface VorlageBetrieb {
   /** Tag der Krankheit, an dem das Attest vorliegen muss */
   attestAbTag: number;
   ansprechpartner: string;
   telefon: string;
+  /** Unter dieser Nummer meldet die Firma Lohnsteuer an, bei diesem Finanzamt */
+  steuernummer: string;
+  finanzamt: string;
 }
-type Grundlage = { firma: Blatt["firma"]; betrieb: VorlageBetrieb; person: VorlagePerson | null; heute: string };
+export type Grundlage = { firma: Blatt["firma"]; betrieb: VorlageBetrieb; person: VorlagePerson | null; heute: string };
 
 const feld = (name: string, wert?: string): Feld => ({ name, ...(wert ? { wert } : {}) });
 const wahl = (name: string, ...auswahl: string[]): Feld => ({ name, auswahl });
@@ -344,5 +348,16 @@ export const LOHN_VORLAGEN = {
   "rv-befreiung": { name: "Antrag auf Befreiung von der Rentenversicherung", hilfe: "Im Minijob, mit den Folgen und dem Eingangsvermerk", blatt: rvBefreiung },
   arbeitsvertrag: { name: "Arbeitsvertrag, Muster", hilfe: "Unbefristet, mit allem, was das Nachweisgesetz verlangt", blatt: arbeitsvertrag },
   krankmelden: { name: "Merkblatt zur Krankmeldung", hilfe: "Für alle Beschäftigten: wen anrufen, wann zum Arzt, was wir brauchen", blatt: krankmelden },
-} as const satisfies Record<string, { name: string; hilfe: string; blatt: (g: Grundlage) => Blatt }>;
+  kurzarbeit: {
+    name: "Vereinbarung über Kurzarbeit, Muster",
+    hilfe: "Zusatz zum Arbeitsvertrag, wenn kein Betriebsrat oder Tarifvertrag sie regelt",
+    blatt: kurzarbeitVereinbarung,
+  },
+  arbeitgebersignal: {
+    name: "Schreiben ans Finanzamt, Arbeitgebersignal",
+    hilfe: "Damit du Beschäftigte zu ELStAM anmelden kannst, mit deiner Steuernummer",
+    nurFirma: true,
+    blatt: arbeitgebersignal,
+  },
+} as const satisfies Record<string, { name: string; hilfe: string; nurFirma?: true; blatt: (g: Grundlage) => Blatt }>;
 export type LohnVorlage = keyof typeof LOHN_VORLAGEN;

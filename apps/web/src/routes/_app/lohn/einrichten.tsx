@@ -57,6 +57,14 @@ function Nummern({ stand }: { stand: Awaited<ReturnType<typeof getLohnEinrichtun
           </Link>
           .
         </Schritt>
+        <Schritt titel="Arbeitgebersignal beim Finanzamt" fertig={stand.merkmale ? true : null}>
+          Das Finanzamt muss zu deiner Steuernummer speichern, dass du Arbeitgeber bist. Sonst weist es zurück, wenn du Beschäftigte zu{" "}
+          <Link to="/lohn/elstam">ELStAM</Link> anmeldest. Schick ihm das{" "}
+          <a href="/api/lohn/vorlage/arbeitgebersignal" download>
+            Schreiben mit deiner Steuernummer
+          </a>
+          . Lohnsteuer-Anmeldung und Lohnsteuerbescheinigung gehen auch ohne.
+        </Schritt>
         <Schritt titel="Berufsgenossenschaft" fertig={stand.unfallversicherung}>
           Die Unfallversicherung ist Pflicht, die Firma meldet sich in der ersten Woche an (§ 192 SGB VII). Welche zuständig ist, findest du bei der{" "}
           <NewTabLink href="https://www.dguv.de/de/versicherung/zustaendigkeit/index.jsp">DGUV</NewTabLink>. Unternehmensnummer (15 Ziffern) und Betriebsnummer

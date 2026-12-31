@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import { krankenkassen } from "../../db/openbuch/krankenkassen.ts";
+import { elstamVorgaenge } from "../../db/openbuch/lohn-steuer.ts";
 import { loadActiveCertificate } from "../elster/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { loadLohnbetrieb } from "./lohnbetrieb.ts";
@@ -12,10 +13,11 @@ export async function lohnEinrichtung() {
     loadCompany(),
     loadLohnbetrieb(),
     loadActiveCertificate(),
-    db.execute<{ personen: number; kassen: number; portal: number }>(sql`select
+    db.execute<{ personen: number; kassen: number; portal: number; merkmale: number }>(sql`select
       (select count(*)::int from ${schema.employees}) as personen,
       (select count(*)::int from ${krankenkassen}) as kassen,
-      (select count(*)::int from ${schema.svPortalFilings}) as portal`),
+      (select count(*)::int from ${schema.svPortalFilings}) as portal,
+      (select count(*)::int from ${elstamVorgaenge} where art = 'abruf') as merkmale`),
   ]);
   return {
     steuernummer: (betrieb.lohnsteuernummer || company.steuernummer).trim() !== "" && company.bundesland !== null,
@@ -26,5 +28,7 @@ export async function lohnEinrichtung() {
     kassen: zahlen!.kassen > 0,
     personen: zahlen!.personen,
     portal: zahlen!.portal > 0,
+    /** Kamen Merkmale, führt das Finanzamt die Firma als Arbeitgeber */
+    merkmale: zahlen!.merkmale > 0,
   };
 }

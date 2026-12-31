@@ -16,6 +16,10 @@ Dafür gibt es zwei Wege:
 | [Mein ELSTER](https://www.elster.de/eportal/formulare-leistungen/alleformulare/elstamag) | ELSTER-Zertifikat der Firma | Du. OpenBuch zeigt die Werte zum Eintragen und hält fest, wann du was erledigt hast |
 | [Über ERiC](#über-eric-melden-und-abholen) | dazu ERiC und eine [eigene Hersteller-ID](einrichtung-elster.md#hersteller-id-beantragen) | OpenBuch auf deinen Knopfdruck |
 
+## Arbeitgebersignal
+
+Bevor du die erste Person anmeldest, muss das Finanzamt zu deiner Steuernummer speichern, dass du Arbeitgeber bist. Fehlt dieses Signal, weist die Datenbank jede Anmeldung zurück. Es kommt nicht von selbst: Unter **Lohn › Lohn einrichten** liegt dafür ein Schreiben mit deiner Steuernummer. Schick es über Mein ELSTER (**Sonstige Nachricht an das Finanzamt**) oder mit der Post. Lohnsteuer-Anmeldung und Lohnsteuerbescheinigung brauchen das Signal nicht.
+
 ## Anmelden
 
 So geht es in Mein ELSTER:

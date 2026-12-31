@@ -25,7 +25,7 @@ const lena: VorlagePerson = {
   arbeitstage: 5,
   urlaubstage: 300,
 };
-const betrieb = { attestAbTag: 4, ansprechpartner: "Mia Muster", telefon: "0421 123456" };
+const betrieb = { attestAbTag: 4, ansprechpartner: "Mia Muster", telefon: "0421 123456", steuernummer: "60 145 12345", finanzamt: "Finanzamt Bremen" };
 const texte = (art: LohnVorlage, person: VorlagePerson | null, attestAbTag = 4) =>
   JSON.stringify(blattDaten(LOHN_VORLAGEN[art].blatt({ firma, betrieb: { ...betrieb, attestAbTag }, person, heute: "2026-07-01" })));
 
@@ -59,5 +59,14 @@ describe("Vorlagen zur Einstellung", () => {
     expect(mini).toContain("Kurzfristige Beschäftigungen in diesem Jahr");
     expect(mini).toContain("Befreiung beantragt");
     expect(normal).not.toContain("Befreiung beantragt");
+  });
+
+  it("vereinbart Kurzarbeit mit der Arbeitszeit der Person und bittet das Finanzamt um das Arbeitgebersignal", () => {
+    expect(texte("kurzarbeit", lena)).toContain("sinkt von 40,00 auf");
+    expect(texte("kurzarbeit", lena)).toContain("Lena Beispiel, Lindenweg 1");
+    const brief = texte("arbeitgebersignal", null);
+    expect(brief).toContain("Finanzamt Bremen");
+    expect(brief).toContain("60 145 12345");
+    expect(brief).toContain("§ 39e Abs. 4 EStG");
   });
 });

@@ -10,7 +10,7 @@ Fehlt vorübergehend Arbeit, zahlst du nur die gearbeiteten Stunden. Für den Au
 ## So läuft es ab
 
 1. **Voraussetzungen prüfen.** Mindestens ein Drittel der Beschäftigten muss im Monat mehr als 10 % des Bruttolohns verlieren, Auszubildende nicht mitgezählt. Der Ausfall muss vorübergehen und darf nicht vermeidbar sein: Überstunden und übriger Urlaub gehen vor (§ 96 SGB III).
-2. **Kurzarbeit vereinbaren,** durch Tarifvertrag, mit dem Betriebsrat oder mit jeder Person einzeln, und schriftlich festhalten.
+2. **Kurzarbeit vereinbaren,** durch Tarifvertrag, mit dem Betriebsrat oder mit jeder Person einzeln, und schriftlich festhalten. Ein Muster für die Vereinbarung mit einer Person liegt bei den [Vorlagen](lohn-personalakte.md#vorlagen). Beginn, Dauer, Umfang und Verteilung der Arbeitszeit müssen darin feststehen. Die Agentur für Arbeit verlangt sie mit der Anzeige.
 3. **Ausfall anzeigen.** Die Anzeige muss bei der Agentur für Arbeit eingehen, solange der erste Monat noch läuft. Für frühere Monate gibt es nichts (§ 99 SGB III). OpenBuch sendet sie nicht; nutz den eService der Agentur oder ihren Vordruck.
 4. **Kurzarbeit einrichten.** Trag Beginn, Anzeige und später den Bescheid mit Kug-Nummer und Arbeitsausfall-Nummer ein. Gilt sie nur für eine Abteilung, legst du sie für diese an, mit der Zahl ihrer Beschäftigten.
 5. **Ausfallstunden eintragen,** für jede Person und jeden Monat, und den Lohn wie sonst abrechnen.

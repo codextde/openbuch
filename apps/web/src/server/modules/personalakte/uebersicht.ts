@@ -4,7 +4,7 @@ import { db, schema } from "../../db/index.ts";
 import { personalakteVermerke } from "../../db/openbuch/personalakte.ts";
 import { type Employee, imLaufendenMonat, ladeLohndaten, loadLohnbetrieb, payslipMitarbeiter, sofortmeldungPflicht } from "../lohn/index.ts";
 import { abgelaufen, type AkteDokument, type AkteFilter, gefiltert, ladeDokumente, zeitAlsTag } from "./dokumente.ts";
-import { VORLAGEN } from "./vorlagen.ts";
+import { VORLAGEN_PERSON } from "./vorlagen.ts";
 import { letzteZugriffe } from "./zugriff.ts";
 
 /* Seite Lohn › Personalakte: gefilterte Dokumente, was je Person fehlt und was gelöscht werden kann */
@@ -70,7 +70,7 @@ export async function akteUebersicht(filter: AkteFilter, heute: string) {
     jahre: [...new Set(alle.map((d) => String(kalenderjahr(zeitAlsTag(d.zeit)))))].sort().reverse(),
     /** Aufbewahrung vorbei: Vorschlag, gelöscht wird nur auf Klick */
     abgelaufen: offen.filter((d) => !filter.person || d.employeeId === filter.person),
-    vorlagen: VORLAGEN,
+    vorlagen: VORLAGEN_PERSON,
     zugriffe: filter.person ? await letzteZugriffe(filter.person) : [],
   };
 }
