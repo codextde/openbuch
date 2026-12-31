@@ -73,6 +73,21 @@ export interface UvVerteilung {
   jahr: UvSumme[];
 }
 
+type MonatsTeil = UvSumme & { vortrag: boolean };
+
+function monatsTeile(m: UvMonat, entgelt: Cents, anteile: UvZuordnung["anteile"] | null, tarifstellen: readonly UvTarifstelle[]): MonatsTeil[] | null {
+  if (!anteile) return null;
+  const gewichte = anteile.map((a) => a.anteil);
+  const betraege = nachGewicht(entgelt, gewichte);
+  const stunden = m.stunden === null ? null : nachGewicht(m.stunden, gewichte);
+  return anteile.map((a, i) => ({
+    tarifstelle: tarifstellen.find((t) => t.id === a.tarifstelle)!,
+    entgelt: betraege[i]!,
+    stunden: stunden?.[i] ?? null,
+    vortrag: m.vortrag ?? false,
+  }));
+}
+
 /** Verteilung des Jahres; null, wenn für einen Monat mit Entgelt die Zuordnung fehlt. `aufgezeichnet` ersetzt die gerechneten Stunden */
 export function uvVerteilung(
   monate: readonly UvMonat[],
@@ -81,25 +96,16 @@ export function uvVerteilung(
   anteile: (monat: number) => UvZuordnung["anteile"] | null,
   aufgezeichnet: number | null = null,
 ): UvVerteilung | null {
-  let rest = hoechstbetrag ?? Number.POSITIVE_INFINITY;
-  const teile: (UvSumme & { vortrag: boolean })[] = [];
-  for (const m of [...monate].sort((a, b) => a.monat - b.monat)) {
-    const imMonat = anteile(m.monat);
-    if (!imMonat) return null;
-    const entgelt = Math.min(m.entgelt, rest);
-    rest -= entgelt;
-    const gewichte = imMonat.map((a) => a.anteil);
-    const betraege = nachGewicht(entgelt, gewichte);
-    const stunden = m.stunden === null ? null : nachGewicht(m.stunden, gewichte);
-    imMonat.forEach((a, i) => {
-      teile.push({
-        tarifstelle: tarifstellen.find((t) => t.id === a.tarifstelle)!,
-        entgelt: betraege[i]!,
-        stunden: stunden?.[i] ?? null,
-        vortrag: m.vortrag ?? false,
-      });
-    });
-  }
+  const grenze = hoechstbetrag ?? Number.POSITIVE_INFINITY;
+  const sortiert = [...monate].sort((a, b) => a.monat - b.monat);
+  const bis = (i: number) =>
+    Math.min(
+      sortiert.slice(0, i).reduce((s, m) => s + m.entgelt, 0),
+      grenze,
+    );
+  const jeMonat = sortiert.map((m, i) => monatsTeile(m, bis(i + 1) - bis(i), anteile(m.monat), tarifstellen));
+  if (jeMonat.includes(null)) return null;
+  const teile = jeMonat.flatMap((t) => t ?? []);
   const eigene = mitAufzeichnung(summen(teile.filter((t) => !t.vortrag)), aufgezeichnet);
   return { eigene, jahr: summen([...eigene, ...teile.filter((t) => t.vortrag)]) };
 }
