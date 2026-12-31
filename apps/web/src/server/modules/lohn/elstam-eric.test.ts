@@ -292,7 +292,7 @@ describe.skipIf(!testDatabaseUrl)("ELStAM über ERiC (Postgres)", () => {
             + (select count(*) from audit_log a where a::text like ${`%${FREMD}%`} or a::text like ${`%${FREMDE}%`}) as zahl`
         )[0]!.zahl,
       );
-    const HINWEIS = ["Die Liste enthält Angaben zu einer anderen Steuernummer. OpenBuch hat sie verworfen."];
+    const HINWEIS = ["Angaben zu einer anderen Steuernummer in dieser Liste hat OpenBuch verworfen."];
 
     it("verwirft, was zu einer anderen Steuernummer gehört, und bestätigt die Liste trotzdem", async () => {
       const id = await lohn.saveEmployee(actor, null, PERSON);

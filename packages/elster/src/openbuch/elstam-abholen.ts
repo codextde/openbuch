@@ -23,7 +23,7 @@ export function listenmonat(liste: Pick<ElstamListe, "laufendeNummer">): { monat
 /** Steht an einer Liste, die auch oder nur einen anderen Arbeitgeber nennt */
 export const ANDERE_STEUERNUMMER: ElstamHinweis = {
   code: "andere-steuernummer",
-  text: "Die Liste enthält Angaben zu einer anderen Steuernummer. OpenBuch hat sie verworfen.",
+  text: "Angaben zu einer anderen Steuernummer in dieser Liste hat OpenBuch verworfen.",
   typ: "INFORMATION",
 };
 

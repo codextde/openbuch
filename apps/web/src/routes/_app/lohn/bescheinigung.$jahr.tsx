@@ -242,7 +242,9 @@ function Werte({ werte: w, name }: { werte: LstbWerte; name: string }) {
         {zeilen.map(([label, wert]) => (
           <tr key={label}>
             <th scope="row">{label}</th>
-            <td className="num">{wert}</td>
+            <td className="num" style={{ whiteSpace: "normal" }}>
+              {wert}
+            </td>
           </tr>
         ))}
       </tbody>
