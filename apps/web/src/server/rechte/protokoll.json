@@ -152,6 +152,7 @@
   "mail_bounces": "inhaber",
   "mail_log": "inhaber",
   "mail_settings": "inhaber",
+  "manual_dispatches": "exporte",
   "moco_connection": "inhaber",
   "moco_recurring_templates": "exporte",
   "openbuch_afa_einstellung": "exporte",

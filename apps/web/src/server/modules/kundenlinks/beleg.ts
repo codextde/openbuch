@@ -1,5 +1,5 @@
 import { addDays, empfaengerFuerBeleg, germanDay, kontaktwege } from "@haben/core";
-import { type Buyer, kaeuferAusEmpfaenger } from "@haben/dokumente";
+import { type Buyer, kaeuferAusEmpfaenger, parseEInvoiceXml } from "@haben/dokumente";
 import { and, eq, max } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import { z } from "zod";
@@ -23,6 +23,8 @@ type Anschrift =
 export interface BelegFakten {
   number: string;
   buyer: Anschrift;
+  /** Öffnet den Link neben der von `buyer` */
+  auchPlz?: string | undefined;
   contactId: string | null;
   /** Bis dahin braucht der Kunde den Link mindestens: Gültigkeit des Angebots, Frist der Zahlung */
   noetigBis: string | null;
@@ -58,26 +60,45 @@ export async function widerrufBis(q: Db | Tx, quoteId: string): Promise<string |
   return r?.am ? addDays(germanDay(r.am), WIDERRUF_TAGE) : null;
 }
 
-/** Wen eine Rechnung als Käufer nennt: stellt OpenBuch sie aus, auch den Empfänger hinter einem Sammelkontakt (#4486) */
-export function genannterKaeufer(
-  r: Pick<
-    typeof schema.invoices.$inferSelect,
-    "buyer" | "externalSource" | "lexofficeVoucherId" | "format" | "currency" | "variant" | "gross" | "taxTreatment"
-  >,
-): Buyer | null {
+type Rechnungskopf = Pick<
+  typeof schema.invoices.$inferSelect,
+  "buyer" | "externalSource" | "lexofficeVoucherId" | "format" | "currency" | "variant" | "gross" | "taxTreatment" | "xml"
+>;
+
+/** Der Empfänger hinter dem Sammelkontakt, wie ihn Belege aus OpenBuch seit #4486 nennen; sonst null */
+function empfaengerDahinter(r: Rechnungskopf): Buyer | null {
   const uebernommen = r.externalSource === schema.FREMDSYSTEM || r.lexofficeVoucherId !== null;
-  return (!uebernommen && r.buyer && kaeuferAusEmpfaenger(r.buyer, r, land.inland)) || r.buyer;
+  return !uebernommen && r.buyer ? kaeuferAusEmpfaenger(r.buyer, r, land.inland) : null;
+}
+
+/** Vor #4486 kannten Storno und Korrektur den Empfänger schon (#4484), das Blatt nennt aber den Sammelkontakt */
+function blattNenntKontakt({ xml, buyer }: Rechnungskopf): boolean {
+  try {
+    return xml !== null && parseEInvoiceXml(xml).buyer?.name === buyer?.name;
+  } catch {
+    return false;
+  }
+}
+
+/** Wen eine Rechnung als Käufer nennt: stellt OpenBuch sie aus, auch den Empfänger hinter einem Sammelkontakt (#4486) */
+export function genannterKaeufer(r: Rechnungskopf): Buyer | null {
+  const empfaenger = empfaengerDahinter(r);
+  return empfaenger && !blattNenntKontakt(r) ? empfaenger : r.buyer;
 }
 
 /** `anSchuldner`: Eine Mahnung geht an den Kontakt der Rechnung, am Sammelkontakt also an diesen */
 const rechnung = async (q: Db | Tx, id: string, anSchuldner = false): Promise<BelegFakten | null> => {
-  const { status, number, buyer, contactId, dueDate, externalSource, lexofficeVoucherId, format, currency, variant, gross, taxTreatment } = schema.invoices;
+  const { status, number, buyer, contactId, dueDate, externalSource, lexofficeVoucherId, format, currency, variant, gross, taxTreatment, xml } =
+    schema.invoices;
   const [r] = await q
-    .select({ status, number, buyer, contactId, dueDate, externalSource, lexofficeVoucherId, format, currency, variant, gross, taxTreatment })
+    .select({ status, number, buyer, contactId, dueDate, externalSource, lexofficeVoucherId, format, currency, variant, gross, taxTreatment, xml })
     .from(schema.invoices)
     .where(eq(schema.invoices.id, id));
   if (r?.status !== "final" || !r.number) return null;
-  return { number: r.number, buyer: anSchuldner ? r.buyer : genannterKaeufer(r), contactId: r.contactId, noetigBis: r.dueDate };
+  const fakten = { number: r.number, contactId: r.contactId, noetigBis: r.dueDate };
+  if (anSchuldner) return { ...fakten, buyer: r.buyer };
+  // Die E-Mail zu einem Storno von damals geht heute an den Empfänger: Auch er öffnet den Link mit seiner Postleitzahl
+  return { ...fakten, buyer: genannterKaeufer(r), auchPlz: empfaengerDahinter(r)?.plz };
 };
 
 const LADEN: Record<LinkKind, (q: Db | Tx, id: string) => Promise<BelegFakten | null>> = {
