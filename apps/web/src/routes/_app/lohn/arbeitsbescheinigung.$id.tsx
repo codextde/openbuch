@@ -25,6 +25,7 @@ export const Route = createFileRoute("/_app/lohn/arbeitsbescheinigung/$id")({
 type Monate = NonNullable<Awaited<ReturnType<typeof getArbeitsbescheinigung>>>["monate"];
 
 function MonateKarte({ monate, name }: { monate: Monate; name: string }) {
+  const kurzarbeit = monate.some((m) => m.kurzarbeit);
   return (
     <section className="card stack" aria-labelledby="monate-heading">
       <h2 id="monate-heading" style={{ margin: 0 }}>
@@ -39,12 +40,14 @@ function MonateKarte({ monate, name }: { monate: Monate; name: string }) {
           <p className="small muted" style={{ margin: 0 }}>
             Gefragt sind die letzten zwölf Monate, bei weniger als 150 Tagen mit Lohn zwei Jahre (§ 150 SGB III). Monate, die ein anderes Programm abgerechnet
             hat, ergänzt du von dort.
+            {kurzarbeit && " Für Monate mit Kurzarbeit zählt der Lohn ohne den Ausfall (§ 151 Abs. 3 SGB III)."}
           </p>
           <table className="report-table stack-table">
             <thead>
               <tr>
                 <th scope="col">Monat</th>
                 <th scope="col">Beitragspflichtiges Brutto</th>
+                {kurzarbeit && <th scope="col">Ohne Kurzarbeit</th>}
                 <th scope="col">Einmalzahlung</th>
                 <th scope="col">Tage</th>
                 <th scope="col">Steuerklasse</th>
@@ -59,6 +62,11 @@ function MonateKarte({ monate, name }: { monate: Monate; name: string }) {
                   <td data-label="Brutto">
                     <KopierWert name={`Brutto ${m.name}`} wert={betragText(m.beitragspflichtig)} />
                   </td>
+                  {kurzarbeit && (
+                    <td data-label="Ohne Kurzarbeit">
+                      {m.kurzarbeit ? <KopierWert name={`Brutto ohne Kurzarbeit ${m.name}`} wert={betragText(m.kurzarbeit.ohneAusfall)} /> : "–"}
+                    </td>
+                  )}
                   <td data-label="Einmalig">{m.einmalig > 0 ? <KopierWert name={`Einmalzahlung ${m.name}`} wert={betragText(m.einmalig)} /> : "–"}</td>
                   <td data-label="Tage">{m.svTage}</td>
                   <td data-label="Steuerklasse">{m.steuerklasse}</td>

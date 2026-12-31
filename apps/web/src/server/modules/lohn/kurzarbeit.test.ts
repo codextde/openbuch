@@ -112,7 +112,7 @@ describe.skipIf(!testDatabaseUrl)("Kurzarbeit (Postgres)", () => {
     });
     const wahl = { id: ids.kurzarbeitId, monat: "2026-10", liste: "agentur" };
     const datei = await lohn.kurzarbeitDatei({ ...wahl, format: "csv" }, HEUTE);
-    expect(datei.format === "csv" && datei.csv).toMatch(/K12345678[\s\S]*Werk, Tom, 12120485M123;88,00;3200,00;1600,00/);
+    expect(datei.format === "csv" && datei.csv).toMatch(/K12345678[\s\S]*Werk, Tom, 12120485M123;88,00;0,00;88,00;3200,00;1600,00/);
     await lohn.vermerkeKurzarbeitAntrag(actor, { id: ids.kurzarbeitId, monat: "2026-10", gestelltAm: "2026-11-10" }, HEUTE);
     expect((await lohn.kurzarbeitSeite("2026-10", HEUTE)).monate[0]!.antrag).toMatchObject({ betrag: kug, geaendert: false });
 
@@ -195,7 +195,7 @@ describe.skipIf(!testDatabaseUrl)("Kurzarbeit (Postgres)", () => {
 
   it("lässt nur den Lohn für nicht ausgefallene Stunden erstatten (§ 4 Abs. 3 EFZG)", async () => {
     const ids = await einrichten();
-    const mia = await lohn.saveEmployee(actor, null, { ...TOM, vorname: "Mia", steuerId: "" });
+    const mia = await lohn.saveEmployee(actor, null, { ...TOM, vorname: "Mia", steuerId: "86095742719" });
     const [ganz, zwoelf] = [await krank(ids.employeeId, "2026-10-01", "2026-10-31"), await krank(mia, "2026-10-05", "2026-10-16")];
     for (const employeeId of [ids.employeeId, mia]) await lohn.saveKurzarbeitMonat(actor, { ...ids, employeeId, ...halb });
     await lohn.abrechnen(actor, { year: 2026, month: 10, zahltag: "2026-10-28" });
@@ -220,7 +220,7 @@ describe.skipIf(!testDatabaseUrl)("Kurzarbeit (Postgres)", () => {
     await lohn.saveLohnangabe(actor, { employeeId, lohnart: "stunden", von: "2026-10", menge: 48_00 });
     // Die vollen 80 Stunden wären Lohn und Kurzarbeitergeld für dieselbe Zeit
     const { id: zuViel } = await lohn.saveLohnangabe(actor, { employeeId, lohnart: "krankenlohn", von: "2026-10", menge: 80_00 });
-    expect((await lohn.abrechnen(actor, { year: 2026, month: 10, zahltag: "2026-10-28" })).fehler.join()).toMatch(/sind zusammen mehr als die 176,00/);
+    expect(JSON.stringify((await lohn.abrechnen(actor, { year: 2026, month: 10, zahltag: "2026-10-28" })).fehler)).toMatch(/sind zusammen mehr als die 176,00/);
     await sql`delete from openbuch_lohnangaben where id = ${zuViel}`;
     await lohn.ausfallUebernehmen(actor, { employeeId, jahr: 2026, monat: 10 });
     expect(await offen()).toBeUndefined();
@@ -230,8 +230,8 @@ describe.skipIf(!testDatabaseUrl)("Kurzarbeit (Postgres)", () => {
   });
 
   it("rechnet den Zuschuss zum Mutterschaftsgeld ohne die Kürzung (§ 21 Abs. 2 Nr. 2 MuSchG)", async () => {
-    const zuschuss = async (kurz: boolean, stundenlohn?: number) => {
-      const employeeId = await lohn.saveEmployee(actor, null, { ...lena, stundenlohn, monatsgehalt: 4000_00, steuerId: "" });
+    const zuschuss = async (kurz: boolean, steuerId: string, stundenlohn?: number) => {
+      const employeeId = await lohn.saveEmployee(actor, null, { ...lena, stundenlohn, monatsgehalt: 4000_00, steuerId });
       const angabe = (monat: string, menge: number) => lohn.saveLohnangabe(actor, { employeeId, lohnart: "stunden", von: monat, menge });
       if (stundenlohn) for (const m of ["09", "10", "11"]) await angabe(`2026-${m}`, kurz && m === "10" ? 88_00 : 176_00);
       if (kurz) {
@@ -239,7 +239,7 @@ describe.skipIf(!testDatabaseUrl)("Kurzarbeit (Postgres)", () => {
         await lohn.saveKurzarbeitMonat(actor, { employeeId, kurzarbeitId: id ?? (await lohn.saveKurzarbeit(actor, zeitraum)), ...halb });
       }
       for (const month of [9, 10, 11]) {
-        await lohn.abrechnen(actor, { year: 2026, month, zahltag: `2026-${month}-28` });
+        await lohn.abrechnen(actor, { year: 2026, month, zahltag: `2026-${String(month).padStart(2, "0")}-28` });
         const [p] = await sql`select id from payslips where month = ${month} and employee_id = ${employeeId}`;
         await lohn.festschreiben(actor, { id: p!.id as string, gegengeprueft: true }, HEUTE);
       }
@@ -248,9 +248,23 @@ describe.skipIf(!testDatabaseUrl)("Kurzarbeit (Postgres)", () => {
       const { zuschuesse } = (await lohn.abwesenheitenDerPerson(employeeId, HEUTE))!;
       return zuschuesse[0]!.jeTag;
     };
-    expect([await zuschuss(false), await zuschuss(true)]).toEqual([73_85, 73_85]);
-    const nachStunden = await zuschuss(false, 25_00);
-    expect(await zuschuss(true, 25_00)).toBe(nachStunden);
+    expect([await zuschuss(false, "47291830467"), await zuschuss(true, "86095742719")]).toEqual([73_85, 73_85]);
+    expect(await zuschuss(true, "65929970489", 25_00)).toBe(await zuschuss(false, "57549285017", 25_00));
+  });
+
+  it("bescheinigt den gezahlten Lohn und daneben den ohne Ausfall und das fiktive Entgelt", async () => {
+    const ids = await einrichten();
+    await lohn.saveKurzarbeitMonat(actor, { ...ids, ...halb });
+    await abrechnen(10);
+    await lohn.saveEmployee(actor, ids.employeeId, { ...TOM, austritt: "2026-12-31" });
+    const { monate } = (await lohn.arbeitsbescheinigungSeite(ids.employeeId, HEUTE))!;
+    // § 151 Abs. 3 Nr. 1 SGB III: Fürs Arbeitslosengeld zählt der Lohn ohne den Ausfall; 80 % des Ausfalls sind 1.280 €
+    expect(monate).toMatchObject([{ laufend: 1600_00, beitragspflichtig: 1600_00, kurzarbeit: { ohneAusfall: 3200_00, fiktiv: 1280_00 } }]);
+    expect((await lohn.arbeitsbescheinigungPdf(ids.employeeId, HEUTE))!.pdf.length).toBeGreaterThan(1000);
+    const id = await krank(ids.employeeId, "2026-11-02", "2026-12-31");
+    const blatt = JSON.stringify(await lohn.krankheitSeite(id, HEUTE));
+    for (const wert of ['"1600,00"', '"3200,00"', '"1280,00"']) expect(blatt).toContain(wert);
+    expect(blatt).not.toContain('"2880,00"');
   });
 
   it("sperrt den Monat ohne Anzeige und meldet Personen ohne Ausfall", async () => {
