@@ -51,7 +51,10 @@ export function ContactAddressFields({
   onOrt,
   plzFehler,
   bestaetigungsFehler,
+  kurz = false,
 }: {
+  /** Im Dialog eines anderen Formulars: Sondergebiet nur, wenn die PLZ darauf hindeutet */
+  kurz?: boolean;
   initial: { adresszusatz?: string; strasse: string; ort: string };
   address: ReturnType<typeof useContactAddress>;
   onOrt: (ort: string) => void;
@@ -107,7 +110,7 @@ export function ContactAddressFields({
         </Field>
       </div>
       <VatTerritoryHint id={hintId} country={land} postalCode={plz} confirmed={confirmed} />
-      <VatTerritoryField country={land} value={gebiet} onChange={waehleGebiet} />
+      {(!kurz || gebiet || vatTerritory(land, plz, null)) && <VatTerritoryField country={land} value={gebiet} onChange={waehleGebiet} />}
       {gebiet && (
         <Field label="Sondergebiet bestätigen" error={bestaetigungsFehler}>
           {(control) => (
