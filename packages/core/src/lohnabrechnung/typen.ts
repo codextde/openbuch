@@ -326,7 +326,7 @@ export interface Lohnabrechnung {
   brutto: Cents;
   /** Steuerpflichtiger Arbeitslohn, laufend (RE4 im PAP) und einmalig (SONSTB) */
   steuerBrutto: Cents;
-  /** Sozialversicherungsbruttoentgelt */
+  /** Sozialversicherungsbruttoentgelt; auch beitragsfreier Lohn für Umlagen und Unfallversicherung, Unterlagen nennen `ausgewiesenesSvBrutto` */
   svBrutto: Cents;
   /** Pauschal besteuerte Bezüge nach § 40a Abs. 2 EStG */
   pauschalBrutto: Cents;

@@ -185,5 +185,8 @@ describe.skipIf(!testDatabaseUrl)("Lohn nach dem Austritt (Postgres)", () => {
       [2026, 3500_00, 0],
       [2027, 0, 1200_00],
     ]);
+    const vorschau = await lohn.korrekturVorschau(actor, { id: april.id, neu: [{ lohnart: "praemie", betrag: 100_00 }] }, "2027-04-30");
+    expect(vorschau.folgen.map((f) => f.titel)).toContain("Entgelt in der Unfallversicherung: +100,00\u00a0€");
+    expect(vorschau.folgen.map((f) => f.titel).join(" ")).not.toContain("Beitragspflichtiges Entgelt");
   }, 240_000);
 });

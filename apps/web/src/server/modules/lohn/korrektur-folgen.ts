@@ -1,4 +1,5 @@
 import {
+  beitragsfreiNachAustritt,
   FAHRRAD_LOHNART,
   type Cents,
   datumText,
@@ -176,6 +177,7 @@ export async function folgenDer(q: Db | Tx, alt: Payslip, neu: Payslip, d: Korre
   const beitraege = d.svArbeitnehmer + d.svArbeitgeber;
   const kasse = alt.mitarbeiter.lohn.art === "minijob" ? "Minijob-Zentrale" : alt.mitarbeiter.krankenkasse;
   const entgelt = neu.svBrutto - alt.svBrutto;
+  const nurUnfall = beitragsfreiNachAustritt(neu.mitarbeiter.lohn.austritt, neu.year, neu.month);
   return [
     ...(await anmeldung(q, alt, neu)),
     ...(await umsatzsteuer(q, alt, neu)),
@@ -194,8 +196,10 @@ export async function folgenDer(q: Db | Tx, alt: Payslip, neu: Payslip, d: Korre
       ? []
       : [
           {
-            titel: `Beitragspflichtiges Entgelt: ${mitVorzeichen(entgelt)}`,
-            text: "Ist für diese Zeit schon eine Jahresmeldung, Abmeldung oder Unterbrechung abgegeben, storniere sie und melde neu. Dasselbe gilt für den Lohnnachweis an die Unfallversicherung.",
+            titel: `${nurUnfall ? "Entgelt in der Unfallversicherung" : "Beitragspflichtiges Entgelt"}: ${mitVorzeichen(entgelt)}`,
+            text: nurUnfall
+              ? "Ist der Lohnnachweis an die Unfallversicherung schon abgegeben, storniere ihn und melde neu."
+              : "Ist für diese Zeit schon eine Jahresmeldung, Abmeldung oder Unterbrechung abgegeben, storniere sie und melde neu. Dasselbe gilt für den Lohnnachweis an die Unfallversicherung.",
             link: `/sv-meldeportal?jahr=${kalenderjahr(heute)}&monat=${Number(heute.slice(5, 7))}`,
           },
         ]),
