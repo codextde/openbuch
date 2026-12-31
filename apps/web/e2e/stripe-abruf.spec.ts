@@ -145,7 +145,7 @@ test("„Konto verbinden › Zahlungsdienstleister hinzufügen“: jeder Anbiete
   await expect(dialog.getByRole("option", { name: "Amazon" })).toHaveAccessibleDescription(
     "Settlement Report (Flatfile V2) als Datei oder Abruf über die SP-API · noch kein Konto",
   );
-  await expect(dialog.getByRole("option", { name: "SumUp" })).toHaveAccessibleDescription("nur Konto, Umsätze per Hand · noch kein Konto");
+  await expect(dialog.getByRole("option", { name: "SumUp" })).toHaveAccessibleDescription("Abruf mit API-Schlüssel · noch nicht verbunden");
   expect(await axeVerstoesse(page), "Dialog „Zahlungsdienstleister hinzufügen“").toEqual([]);
   // Suchen übernimmt den Treffer und führt direkt zur Einrichtung
   await wahl.fill("Stripe");
