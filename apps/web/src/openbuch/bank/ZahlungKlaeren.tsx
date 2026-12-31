@@ -1,6 +1,7 @@
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Field } from "../../components/Field.tsx";
+import type { ActionMenuItem } from "../../components/MoreActionsMenu.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { formatDate } from "../../lib/format.ts";
 import { useAction } from "../../lib/use-action.ts";
@@ -17,11 +18,36 @@ const ARTEN = {
 type Art = keyof typeof ARTEN;
 type Schreiben = Awaited<ReturnType<typeof getBankschreiben>>;
 
-/** Zahlungsnachweis und das, was nur die Bank kann: der Text dafür mit allen Angaben des Umsatzes, die Frist und die nächsten Schritte */
-export function ZahlungKlaeren({ id, abgang, laedt }: { id: string; abgang: boolean; laedt: boolean }) {
+interface Umsatz {
+  transaction: { id: string; amount: number };
+  vonHand: { storniert: unknown; stornoVon: unknown } | null;
+  zurueckgenommen: unknown;
+}
+
+/**
+ * Zahlungsnachweis und Schreiben an die Bank: ein Punkt am Pfeil des Hauptknopfs wie die übrigen selteneren Wege, das Formular unten im
+ * Panel. Ein Eingang lässt sich nur nachweisen, da gibt es nichts zu wählen
+ */
+export function useZahlungKlaeren(
+  { transaction: { id, amount }, vonHand, zurueckgenommen }: Umsatz,
+  laedt: boolean,
+): { punkte: ActionMenuItem[]; bereich: ReactNode } {
+  const [offen, setOffen] = useState(false);
+  // Ein stornierter Umsatz ist nie geflossen
+  if (zurueckgenommen || vonHand?.storniert || vonHand?.stornoVon) return { punkte: [], bereich: null };
+  const punkt = { key: "klaeren", icon: "mail", disabled: laedt } as const;
+  if (amount >= 0) return { punkte: [{ ...punkt, label: ARTEN.nachweis, href: `/api/bankschreiben/${id}?art=nachweis` }], bereich: null };
+  return {
+    punkte: offen ? [] : [{ ...punkt, label: "Nachweisen oder reklamieren", onSelect: () => setOffen(true) }],
+    // Lädt schon ein anderer Umsatz, gälte das Schreiben dem alten
+    bereich: offen && !laedt && <Klaeren id={id} />,
+  };
+}
+
+/** Was nur die Bank kann: der Text dafür mit allen Angaben des Umsatzes, die Frist und die nächsten Schritte */
+function Klaeren({ id }: { id: string }) {
   const laden = useServerFn(getBankschreiben);
   const { busy, notice, setNotice, run } = useAction();
-  const [offen, setOffen] = useState(false);
   const [art, setArt] = useState<Art | "">("");
   const [schreiben, setSchreiben] = useState<Schreiben | null>(null);
   function onArt(neu: Art | "") {
@@ -31,21 +57,6 @@ export function ZahlungKlaeren({ id, abgang, laedt }: { id: string; abgang: bool
     if (neu) void run(async () => setSchreiben(await laden({ data: { id, art: neu } })));
   }
 
-  // Ein Eingang lässt sich nur nachweisen, da gibt es nichts zu wählen. Lädt schon ein anderer Umsatz, gälte das Schreiben dem alten
-  if (!abgang || !offen || laedt)
-    return (
-      <div className="rueckfragen-panel">
-        {abgang || laedt ? (
-          <button type="button" className="btn btn-sm" disabled={laedt} onClick={() => setOffen(true)}>
-            {abgang ? "Nachweisen oder reklamieren" : ARTEN.nachweis}
-          </button>
-        ) : (
-          <a className="btn btn-sm" href={`/api/bankschreiben/${id}?art=nachweis`} download>
-            {ARTEN.nachweis}
-          </a>
-        )}
-      </div>
-    );
   return (
     <section className="stack rueckfragen-panel" aria-label="Nachweis und Schreiben an die Bank" style={{ gap: 12 }}>
       <Field label="Nachweis oder Schreiben an die Bank">
