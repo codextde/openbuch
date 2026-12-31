@@ -33,6 +33,7 @@ import { Ratenzahlung } from "./-rechnung-raten.tsx";
 import { EinbehaltKarte } from "./-rechnung-einbehalt.tsx";
 import { invoiceTitle } from "../../../lib/invoice.ts";
 import { Belegpflege } from "../../../openbuch/verlauf/Belegpflege.tsx";
+import { BehoerdeHinweis } from "../../../openbuch/rechnungen/BehoerdeHinweis.tsx";
 
 const route = getRouteApi("/_app/rechnungen/$id");
 
@@ -187,6 +188,7 @@ function MailKarte({
   return (
     <section className="card" aria-labelledby="mail-heading">
       <h2 id="mail-heading">Per E-Mail</h2>
+      <BehoerdeHinweis format={invoice.format} buyer={invoice.buyer} />
       <UndeliveredMails kind="rechnung" id={invoice.id} mails={data.undelivered} titel={titel} readOnly={!inhaber} onDismissed={onNotice} />
       <MailVerlauf mails={data.mails} titel={titel} />
       <NoticeBanner notice={notice} />
