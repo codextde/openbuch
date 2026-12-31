@@ -1,19 +1,29 @@
-import { type Cents, kleinunternehmerImMonat, type Tageseinnahme, tageseinnahmeFehler } from "@haben/core";
+import {
+  type Cents,
+  type GebuchterTag,
+  isPersonengesellschaft,
+  kassentagStand,
+  kleinunternehmerImMonat,
+  sphaerenAktiv,
+  type Tageseinnahme,
+  tageseinnahmeFehler,
+} from "@haben/core";
 import { type Kassenabschluss, KassendateiError, type Kassengeraet, leseKassendatei } from "@haben/import";
-import { and, eq, sql } from "drizzle-orm";
+import { and, between, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../../db/actor.ts";
-import { db } from "../../../db/index.ts";
-import { kassenNamen, tageseinnahmen } from "../../../db/openbuch/kasse.ts";
+import { db, schema, type Tx } from "../../../db/index.ts";
+import { kassenNamen, tageseinnahmen, tageseinnahmeZeilen } from "../../../db/openbuch/kasse.ts";
 import { UserError } from "../../../errors.ts";
-import { CashError } from "../cash.ts";
-import { bucheTageseinnahme } from "../tageseinnahme.ts";
-import { tageseinnahmeGilt, tagMitNummer } from "../tageseinnahme-lesen.ts";
+import { datumGesperrt, openBooks, periodReported } from "../../buchhaltung/index.ts";
+import { lockCash } from "../cash-lock.ts";
+import { bucheTageseinnahmeIn, tageseinnahmeSchema } from "../tageseinnahme.ts";
+import { tageseinnahmeGilt } from "../tageseinnahme-lesen.ts";
 
 /*
  * Kassenabschlüsse einer Registrierkasse einlesen (DSFinV-K oder CSV): erst zeigen, was die Datei enthält, dann die gewählten
- * Tage nacheinander wie von Hand eingetragene Tageseinnahmen buchen. Beide Schritte lesen dieselbe Datei neu; dem Browser
- * glaubt der Server nur die Auswahl und die Namen.
+ * Tage wie von Hand eingetragene Tageseinnahmen buchen, alle oder keinen. Beide Schritte lesen dieselbe Datei neu und prüfen
+ * dasselbe; dem Browser glaubt der Server nur die Auswahl und die Namen.
  */
 
 const name = z.string().trim().max(60);
@@ -38,8 +48,10 @@ export interface ImportTag {
   /** Warum der Tag nicht geht; leer = lässt sich buchen */
   probleme: string[];
   hinweise: string[];
-  /** Die Z-Nummer steht schon im Kassenbuch */
-  schonDa: boolean;
+  /** Was zu diesem Tag oder dieser Z-Nummer im Kassenbuch steht; ob es derselbe Abschluss ist, sagt kassentagStand */
+  gebuchte: GebuchterTag[];
+  /** Voranmeldung oder Jahreserklärung für diesen Tag sind schon abgegeben */
+  gemeldet: boolean;
 }
 
 export interface Importvorschau {
@@ -85,18 +97,108 @@ const einnahme = (a: Kassenabschluss, kasse: string, anbieter: (zahlart: string)
   };
 };
 
+/** Geltende Tageseinnahmen und einzelne Bareinnahmen zu den Tagen und Z-Nummern der Datei */
+async function gebuchteTage(tx: Tx, abschluesse: readonly Kassenabschluss[]): Promise<GebuchterTag[]> {
+  const tage = abschluesse
+    .map((a) => a.datum)
+    .filter((tag) => tag !== "")
+    .sort();
+  if (tage.length === 0) return [];
+  const [von, bis] = [tage[0]!, tage.at(-1)!];
+  const nummern = abschluesse.flatMap((a) => (a.zNummer === null ? [] : [a.zNummer]));
+  const [t, zeile, kasse] = [tageseinnahmen, tageseinnahmeZeilen, schema.cashEntries];
+  const eingetragen = await tx
+    .select({
+      datum: t.date,
+      zNummer: t.zNummer,
+      kasse: t.kasse,
+      kassenId: t.kassenId,
+      umsatz: sql<Cents>`(select coalesce(sum(c.amount), 0) from openbuch_tageseinnahme_zeilen z join cash_entries c on c.id = z.cash_entry_id
+        where z.tageseinnahme_id = ${t}.id and c.kind = 'einnahme')`.mapWith(Number),
+    })
+    .from(t)
+    .where(and(tageseinnahmeGilt, or(between(t.date, von, bis), inArray(t.zNummer, nummern))));
+  const einzeln = await tx
+    .select({ datum: kasse.date, umsatz: kasse.amount })
+    .from(kasse)
+    .leftJoin(zeile, eq(zeile.cashEntryId, kasse.id))
+    .where(
+      and(
+        between(kasse.date, von, bis),
+        eq(kasse.kind, "einnahme"),
+        isNull(zeile.cashEntryId),
+        isNull(kasse.reversesId),
+        sql`not exists (select 1 from cash_entries r where r.reverses_id = ${kasse}.id)`,
+      ),
+    );
+  return [...eingetragen, ...einzeln.map((e) => ({ ...e, zNummer: null, kasse: null, kassenId: null }))];
+}
+
+interface GeprueftTag {
+  abschluss: Kassenabschluss;
+  probleme: string[];
+  gebuchte: GebuchterTag[];
+  gemeldet: boolean;
+}
+
+/** Was sich an einem Tag nicht buchen lässt oder eine Entscheidung braucht, vor dem Buchen und in der Vorschau gleich */
+async function pruefeTage(tx: Tx, abschluesse: readonly Kassenabschluss[], today: string, anbieter: (zahlart: string) => string): Promise<GeprueftTag[]> {
+  const books = await openBooks(tx);
+  const gebuchte = await gebuchteTage(tx, abschluesse);
+  const tage = [...new Set(abschluesse.map((a) => a.datum))].filter((tag) => tag !== "");
+  const gesperrt = new Map<string, string | null>();
+  for (const tag of tage) gesperrt.set(tag, await datumGesperrt(tx, books, tag));
+  const gemeldet = new Map<string, boolean>();
+  for (const monat of new Set(tage.map((tag) => tag.slice(0, 7)))) gemeldet.set(monat, await periodReported(tx, `${monat}-01`));
+  const grund = (a: Kassenabschluss): string | null => {
+    if (a.datum > today) return "Der Tag liegt in der Zukunft.";
+    const sperre = gesperrt.get(a.datum);
+    if (sperre) return sperre;
+    if (a.privatentnahme > 0 && isPersonengesellschaft(books.rechtsform)) return "Die Entnahme braucht einen Gesellschafter; trag den Tag von Hand ein.";
+    if (a.umsaetze.length > 0 && sphaerenAktiv(books)) return "Die Einnahme braucht eine Kostenstelle mit Sphäre; trag den Tag von Hand ein.";
+    const t = einnahme(a, "", anbieter);
+    return tageseinnahmeFehler(t) ?? tageseinnahmeSchema.safeParse(t).error?.issues[0]?.message ?? null;
+  };
+  return abschluesse.map((abschluss) => {
+    const fehler = abschluss.probleme.length > 0 ? null : grund(abschluss);
+    return {
+      abschluss,
+      probleme: fehler ? [fehler] : abschluss.probleme,
+      gebuchte: gebuchte.filter((g) => g.datum === abschluss.datum || (g.zNummer !== null && g.zNummer === abschluss.zNummer)),
+      gemeldet: gemeldet.get(abschluss.datum.slice(0, 7)) ?? false,
+    };
+  });
+}
+
+/** Steht im Kassenbuch schon eine andere Kasse als diese? Dann braucht sie einen eigenen Namen, sonst stoßen die Z-Nummern zusammen */
+async function andereKasse(id: string, namen: ReadonlyMap<string, string>): Promise<boolean> {
+  if ([...namen.keys()].some((bekannt) => bekannt !== "" && bekannt !== id)) return true;
+  const t = tageseinnahmen;
+  const [row] = await db
+    .select({ id: t.id })
+    .from(t)
+    .where(and(tageseinnahmeGilt, sql`coalesce(nullif(${t.kassenId}, ''), ${t.kasse}) not in ('', ${id})`))
+    .limit(1);
+  return row !== undefined;
+}
+
 /** `bekannteAnbieter`: Kartenanbieter aus dem Kassenbuch; steht dort genau einer, ist er der Vorschlag */
 export async function zeigeKassenimport(bytes: Uint8Array, klein: KleinStand, today: string, bekannteAnbieter: readonly string[]): Promise<Importvorschau> {
   const datei = lies(bytes, klein);
   const namen = await gemerkteNamen();
   const ids = [...new Set(datei.abschluesse.map((a) => a.kasse))];
-  // Bei einer einzigen Kasse bleibt der Name leer wie im Formular; mehrere brauchen einen, sonst stoßen ihre Z-Nummern zusammen
-  const nameDer = (id: string) => namen.kasse.get(id) ?? (ids.length === 1 ? "" : id.slice(0, 60));
-  const tage = await Promise.all(
-    datei.abschluesse.map(async (a): Promise<ImportTag> => {
-      const t = einnahme(a, nameDer(a.kasse), (zahlart) => zahlart);
-      const fehler = a.probleme.length > 0 ? null : a.datum > today ? "Der Tag liegt in der Zukunft." : tageseinnahmeFehler(t);
-      const schon = a.zNummer === null ? undefined : await tagMitNummer(db, t.kasse, a.zNummer);
+  // Bei einer einzigen Kasse bleibt der Name leer wie im Formular
+  const kassen: Importvorschau["kassen"] = [];
+  for (const id of ids) {
+    const mehrere = ids.length > 1 || (await andereKasse(id, namen.kasse));
+    kassen.push({ id, name: namen.kasse.get(id) ?? (mehrere ? id.slice(0, 60) : "") });
+  }
+  const zahlarten = [...new Set(datei.abschluesse.flatMap((a) => a.karten.map((k) => k.zahlart)))].sort((a, b) => a.localeCompare(b));
+  const vorschlag = bekannteAnbieter.length === 1 ? bekannteAnbieter[0]! : null;
+  const anbieter = new Map(zahlarten.map((zahlart) => [zahlart, namen.zahlart.get(zahlart) ?? vorschlag ?? zahlart.slice(0, 60)]));
+  const geprueft = await db.transaction((tx) => pruefeTage(tx, datei.abschluesse, today, (zahlart) => anbieter.get(zahlart)!));
+  return {
+    tage: geprueft.map(({ abschluss: a, ...pruefung }) => {
       const umsatz = summe(a.umsaetze);
       const karten = summe(a.karten);
       return {
@@ -107,71 +209,54 @@ export async function zeigeKassenimport(bytes: Uint8Array, klein: KleinStand, to
         umsatz,
         karten,
         bar: umsatz + a.trinkgeld - karten - (a.trinkgeldAusgezahlt ? a.trinkgeld : 0),
-        probleme: fehler ? [fehler] : a.probleme,
         hinweise: a.hinweise,
-        schonDa: schon !== undefined,
+        ...pruefung,
       };
     }),
-  );
-  const zahlarten = [...new Set(datei.abschluesse.flatMap((a) => a.karten.map((k) => k.zahlart)))].sort((a, b) => a.localeCompare(b));
-  const vorschlag = bekannteAnbieter.length === 1 ? bekannteAnbieter[0]! : null;
-  return {
-    tage,
-    kassen: ids.map((id) => ({ id, name: nameDer(id) })),
-    zahlarten: zahlarten.map((zahlart) => ({ name: zahlart, anbieter: namen.zahlart.get(zahlart) ?? vorschlag ?? zahlart.slice(0, 60) })),
+    kassen,
+    zahlarten: [...anbieter].map(([name, wer]) => ({ name, anbieter: wer })),
     geraete: datei.geraete,
   };
 }
 
-async function merke(actor: string, art: "kasse" | "zahlart", namen: Record<string, string>): Promise<void> {
+async function merke(tx: Tx, art: "kasse" | "zahlart", namen: Record<string, string>): Promise<void> {
   const zeilen = Object.entries(namen).map(([schluessel, wert]) => ({ art, schluessel, name: wert }));
   if (zeilen.length === 0) return;
-  await withActor(actor, (tx) =>
-    tx
-      .insert(kassenNamen)
-      .values(zeilen)
-      .onConflictDoUpdate({
-        target: [kassenNamen.art, kassenNamen.schluessel],
-        set: { name: sql`excluded.name`, updatedAt: sql`now()` },
-        setWhere: sql`${kassenNamen.name} <> excluded.name`,
-      }),
-  );
+  await tx
+    .insert(kassenNamen)
+    .values(zeilen)
+    .onConflictDoUpdate({
+      target: [kassenNamen.art, kassenNamen.schluessel],
+      set: { name: sql`excluded.name`, updatedAt: sql`now()` },
+      setWhere: sql`${kassenNamen.name} <> excluded.name`,
+    });
 }
 
-/**
- * Bucht die gewählten Tage der Reihe nach, jeden für sich. Scheitert einer, bleibt gebucht, was davor steht: Der nächste Lauf
- * erkennt es an der Z-Nummer. Ohne Z-Nummer lässt sich ein Tag nicht wiedererkennen; dann gilt er nur, wenn der Tag noch leer ist.
- */
-export async function bucheKassenimport(actor: string, bytes: Uint8Array, input: Kassenimport, klein: KleinStand, today: string) {
+/** Bucht die gewählten Tage der Reihe nach in einer Transaktion: Geht einer nicht, bleibt das Kassenbuch, wie es war */
+export async function bucheKassenimport(actor: string, bytes: Uint8Array, input: Kassenimport, klein: KleinStand, today: string): Promise<{ gebucht: number }> {
   const wahl = kassenimportSchema.parse(input);
-  const datei = lies(bytes, klein);
   const gewaehlt = new Set(wahl.tage);
-  await merke(actor, "kasse", wahl.kassen);
-  await merke(actor, "zahlart", wahl.anbieter);
-  const gebucht: string[] = [];
-  for (const a of datei.abschluesse) {
-    if (!gewaehlt.has(kennung(a))) continue;
-    const wo = `${a.datum.split("-").reverse().join(".")}${a.zNummer === null ? "" : ` · Z ${a.zNummer}`}`;
-    if (a.probleme.length > 0) return { gebucht: gebucht.length, fehler: `${wo}: ${a.probleme[0]}` };
-    const tag = einnahme(a, wahl.kassen[a.kasse] ?? "", (zahlart) => wahl.anbieter[zahlart] ?? zahlart.slice(0, 60));
-    if (a.zNummer === null && (await tagOhneNummerDa(tag)))
-      return { gebucht: gebucht.length, fehler: `${wo}: Für diesen Tag steht schon eine Tageseinnahme im Kassenbuch.` };
-    try {
-      await bucheTageseinnahme(actor, { ...tag, umsaetze: [...tag.umsaetze], karten: [...tag.karten] }, today);
-      gebucht.push(kennung(a));
-    } catch (error) {
-      if (error instanceof CashError || error instanceof UserError) return { gebucht: gebucht.length, fehler: `${wo}: ${error.message}` };
-      throw error;
+  const abschluesse = lies(bytes, klein).abschluesse.filter((a) => gewaehlt.has(kennung(a)));
+  if (abschluesse.length !== gewaehlt.size) throw new UserError("Die Auswahl passt nicht zur Datei. Wähle die Datei noch einmal.");
+  const anbieter = (zahlart: string) => wahl.anbieter[zahlart] ?? zahlart.slice(0, 60);
+  await withActor(actor, async (tx) => {
+    await lockCash(tx);
+    for (const { abschluss: a, probleme, gebuchte } of await pruefeTage(tx, abschluesse, today, anbieter)) {
+      const kasse = wahl.kassen[a.kasse] ?? "";
+      const stand = kassentagStand({ ...a, kasse, kassenId: a.kasse, umsatz: summe(a.umsaetze) }, gebuchte);
+      const grund = probleme[0] ?? (stand.art === "da" ? "Der Abschluss steht schon im Kassenbuch." : stand.art === "konflikt" ? stand.text : null);
+      const wo = `${a.datum.split("-").reverse().join(".")}${a.zNummer === null ? "" : ` · Z ${a.zNummer}`}`;
+      const nichts = (text: string) => new UserError(`${wo}: ${text} Gebucht ist deshalb keiner der Tage.`);
+      if (grund) throw nichts(grund);
+      const { umsaetze, karten, ...tag } = einnahme(a, kasse, anbieter);
+      try {
+        await bucheTageseinnahmeIn(tx, actor, { ...tag, umsaetze: [...umsaetze], karten: [...karten] }, today, { kassenId: a.kasse });
+      } catch (error) {
+        throw error instanceof UserError ? nichts(error.message) : error;
+      }
     }
-  }
-  return { gebucht: gebucht.length, fehler: null };
-}
-
-async function tagOhneNummerDa({ datum, kasse }: Tageseinnahme): Promise<boolean> {
-  const [row] = await db
-    .select({ id: tageseinnahmen.id })
-    .from(tageseinnahmen)
-    .where(and(eq(tageseinnahmen.date, datum), sql`lower(${tageseinnahmen.kasse}) = lower(${kasse})`, tageseinnahmeGilt))
-    .limit(1);
-  return row !== undefined;
+    await merke(tx, "kasse", wahl.kassen);
+    await merke(tx, "zahlart", wahl.anbieter);
+  });
+  return { gebucht: abschluesse.length };
 }

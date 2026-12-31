@@ -1,4 +1,4 @@
-import { formatEuro } from "@haben/core";
+import { formatEuro, kassentagStand, type Tagesstand } from "@haben/core";
 import { Link, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
@@ -16,7 +16,11 @@ type Vorschau = Awaited<ReturnType<typeof zeigeKassenimportFn>>;
 type Tag = Vorschau["tage"][number];
 
 const tageText = (n: number) => (n === 1 ? "1 Tag" : `${n} Tage`);
-const geht = (tag: Tag) => !tag.schonDa && tag.probleme.length === 0;
+const standVon = (tag: Tag, kassen: Record<string, string>): Tagesstand =>
+  kassentagStand({ ...tag, kasse: kassen[tag.kasse] ?? "", kassenId: tag.kasse }, tag.gebuchte);
+const geht = (tag: Tag, kassen: Record<string, string>) => tag.probleme.length === 0 && ["neu", "warnung"].includes(standVon(tag, kassen).art);
+/** Was ohne Frage neu ist, ist angekreuzt; bei schon gemeldeten Monaten und Tagen mit Einnahmen entscheidet der Mensch */
+const vorgewaehlt = (tag: Tag, kassen: Record<string, string>) => geht(tag, kassen) && !tag.gemeldet && standVon(tag, kassen).art === "neu";
 const tagName = (tag: Tag) => `${formatDate(tag.datum)}${tag.zNummer === null ? "" : `, Z ${tag.zNummer}`}`;
 
 /** Export der Registrierkasse wählen, die Tage ansehen und wie von Hand eingetragene Tageseinnahmen buchen */
@@ -36,8 +40,9 @@ export function KasseEinlesen() {
     form.set("file", datei);
     const daten = await zeige({ data: form });
     setVorschau(daten);
-    setGewaehlt(new Set(daten.tage.filter(geht).map((t) => t.id)));
-    setKassen(Object.fromEntries(daten.kassen.map((k) => [k.id, k.name])));
+    const namen = Object.fromEntries(daten.kassen.map((k) => [k.id, k.name]));
+    setGewaehlt(new Set(daten.tage.filter((tag) => vorgewaehlt(tag, namen)).map((t) => t.id)));
+    setKassen(namen);
     setAnbieter(Object.fromEntries(daten.zahlarten.map((z) => [z.name, z.anbieter])));
   }
 
@@ -47,16 +52,24 @@ export function KasseEinlesen() {
     if (datei) run(() => lade(datei));
   }
 
+  /** Mit dem Namen ändert sich, welche Tage schon da sind: Neu buchbare kommen dazu, gesperrte fallen weg */
+  function onKassen(neu: Record<string, string>) {
+    setKassen(neu);
+    setGewaehlt(
+      (alt) =>
+        new Set((vorschau?.tage ?? []).filter((tag) => (geht(tag, kassen) ? alt.has(tag.id) && geht(tag, neu) : vorgewaehlt(tag, neu))).map((t) => t.id)),
+    );
+  }
+
   function onBuchen() {
     if (!file) return;
     run(async () => {
       const form = new FormData();
       form.set("file", file);
       form.set("wahl", JSON.stringify({ kassen, anbieter, tage: [...gewaehlt] }));
-      const { gebucht, fehler } = await buche({ data: form });
+      const { gebucht } = await buche({ data: form });
       await Promise.all([lade(file), router.invalidate()]);
-      const text = `${tageText(gebucht)} gebucht.`;
-      setNotice(fehler ? { tone: "danger", text: `${gebucht > 0 ? `${text} ` : ""}${fehler}` } : { tone: "ok", text, fokus: true });
+      setNotice({ tone: "ok", text: `${tageText(gebucht)} gebucht.`, fokus: true });
     });
   }
 
@@ -86,12 +99,12 @@ export function KasseEinlesen() {
       <NoticeBanner notice={notice} />
       {vorschau && (
         <>
-          <Namen vorschau={vorschau} kassen={kassen} anbieter={anbieter} busy={busy} onKassen={setKassen} onAnbieter={setAnbieter} />
+          <Namen vorschau={vorschau} kassen={kassen} anbieter={anbieter} busy={busy} onKassen={onKassen} onAnbieter={setAnbieter} />
           <section className="card stack" aria-labelledby="einlesen-tage" style={{ gap: 12 }}>
             <h2 id="einlesen-tage" style={{ margin: 0 }}>
               {tageText(vorschau.tage.length)} in der Datei
             </h2>
-            <Tage tage={vorschau.tage} mehrereKassen={vorschau.kassen.length > 1} gewaehlt={gewaehlt} busy={busy} onWahl={waehle} />
+            <Tage tage={vorschau.tage} kassen={kassen} mehrereKassen={vorschau.kassen.length > 1} gewaehlt={gewaehlt} busy={busy} onWahl={waehle} />
             <div className="actions">
               <Link to="/kasse" className="btn">
                 Zur Kasse
@@ -117,7 +130,6 @@ function Namen(props: {
   onAnbieter: (neu: Record<string, string>) => void;
 }) {
   const { vorschau, kassen, anbieter, busy, onKassen, onAnbieter } = props;
-  if (vorschau.kassen.length < 2 && vorschau.zahlarten.length === 0) return null;
   return (
     <section className="card stack" aria-labelledby="einlesen-namen" style={{ gap: 12 }}>
       <h2 id="einlesen-namen" style={{ margin: 0 }}>
@@ -137,21 +149,40 @@ function Namen(props: {
             )}
           </Field>
         ))}
-        {vorschau.kassen.length > 1 &&
-          vorschau.kassen.map(({ id }) => (
-            <Field key={id} label={`Name der Kasse ${id || "ohne Kennung"}`}>
-              {(control) => (
-                <input {...control} maxLength={60} disabled={busy} value={kassen[id] ?? ""} onChange={(e) => onKassen({ ...kassen, [id]: e.target.value })} />
-              )}
-            </Field>
-          ))}
+        {vorschau.kassen.map(({ id }) => (
+          <Field
+            key={id}
+            label={id ? `Name der Kasse ${id}` : "Name der Kasse"}
+            hint="Bei nur einer Kasse kann das Feld leer bleiben. Jede weitere braucht einen eigenen Namen."
+          >
+            {(control) => (
+              <input {...control} maxLength={60} disabled={busy} value={kassen[id] ?? ""} onChange={(e) => onKassen({ ...kassen, [id]: e.target.value })} />
+            )}
+          </Field>
+        ))}
       </div>
     </section>
   );
 }
 
-function Tage(props: { tage: Tag[]; mehrereKassen: boolean; gewaehlt: ReadonlySet<string>; busy: boolean; onWahl: (id: string, an: boolean) => void }) {
-  const { tage, mehrereKassen, gewaehlt, busy, onWahl } = props;
+const GEMELDET = "Dieser Zeitraum ist beim Finanzamt schon gemeldet. Buchst du den Tag, gib danach eine berichtigte Meldung ab.";
+
+function standText(tag: Tag, kassen: Record<string, string>): string {
+  const stand = standVon(tag, kassen);
+  if (stand.art === "da") return "Schon im Kassenbuch";
+  if (tag.probleme.length > 0) return tag.probleme.join(" ");
+  return stand.art === "neu" ? "Neu" : stand.text;
+}
+
+function Tage(props: {
+  tage: Tag[];
+  kassen: Record<string, string>;
+  mehrereKassen: boolean;
+  gewaehlt: ReadonlySet<string>;
+  busy: boolean;
+  onWahl: (id: string, an: boolean) => void;
+}) {
+  const { tage, kassen, mehrereKassen, gewaehlt, busy, onWahl } = props;
   return (
     <table className="report-table stack-table">
       <thead>
@@ -174,7 +205,12 @@ function Tage(props: { tage: Tag[]; mehrereKassen: boolean; gewaehlt: ReadonlySe
           <tr key={tag.id}>
             <th scope="row" data-label="Tag">
               <label className="checkbox">
-                <input type="checkbox" checked={gewaehlt.has(tag.id)} disabled={busy || !geht(tag)} onChange={(e) => onWahl(tag.id, e.target.checked)} />
+                <input
+                  type="checkbox"
+                  checked={gewaehlt.has(tag.id)}
+                  disabled={busy || !geht(tag, kassen)}
+                  onChange={(e) => onWahl(tag.id, e.target.checked)}
+                />
                 <span>{tagName(tag)}</span>
               </label>
               {mehrereKassen && <span className="small muted">{tag.kasse}</span>}
@@ -189,8 +225,8 @@ function Tage(props: { tage: Tag[]; mehrereKassen: boolean; gewaehlt: ReadonlySe
               {formatEuro(tag.bar)}
             </td>
             <td data-label="Stand">
-              {tag.schonDa ? "Schon im Kassenbuch" : tag.probleme.length > 0 ? tag.probleme.join(" ") : "Neu"}
-              {tag.hinweise.map((h) => (
+              {standText(tag, kassen)}
+              {[...(tag.gemeldet && geht(tag, kassen) ? [GEMELDET] : []), ...tag.hinweise].map((h) => (
                 <span key={h} className="small muted" style={{ display: "block" }}>
                   {h}
                 </span>

@@ -10,6 +10,8 @@ export const tageseinnahmen = pgTable("openbuch_tageseinnahmen", {
   date: date("date", { mode: "string" }).notNull(),
   zNummer: integer("z_nummer"),
   kasse: text("kasse").notNull().default(""),
+  /** ID der Kasse aus dem Export (steuer-rest_0002_kassenabschluesse.sql); null = von Hand eingetragen */
+  kassenId: text("kassen_id"),
   gezaehlt: bigint("gezaehlt", { mode: "number" }).$type<Cents>(),
   bestand: bigint("bestand", { mode: "number" }).$type<Cents>().notNull(),
   reversesId: uuid("reverses_id").unique(),
