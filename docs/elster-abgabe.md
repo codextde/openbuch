@@ -34,6 +34,18 @@ Die [Anlage EÜR einer GbR](gbr-kapitalkonten.md#feststellung-für-die-gbr) fül
     - **Jahreserklärungen:** die Erweiterung. Sie trägt Seite für Seite ein, was Haben gerechnet hat.
     - Der **KI-Assistent** ist für das, was beide nicht abdecken, oder wenn du die Erweiterung nicht installieren willst.
 
+Auch die übrigen Meldungen gehen ohne Hersteller-ID:
+
+| Meldung | Weg ohne Hersteller-ID |
+| --- | --- |
+| Zusammenfassende Meldung | [Datei für den Import](umsatzsteuer-zm.md#ohne-hersteller-id-datei-für-den-import) in Mein ELSTER |
+| Dauerfristverlängerung | in Mein ELSTER beantragen, dann [von Hand eintragen](umsatzsteuer-dauerfrist.md#antrag-senden) |
+| Lohnsteuer-Anmeldung | [Ausfüllliste](lohn-steueranmeldung.md#ohne-hersteller-id-mein-elster) |
+| Körperschaft- und Gewerbesteuer der GmbH | [Ausfüllliste](jahreserklaerung-gmbh.md#ohne-hersteller-id-mein-elster) |
+| Kapitalertragsteuer-Anmeldung | [Ausfüllliste](gmbh-abschluss-ausschuettung.md#ohne-hersteller-id-mein-elster) |
+| E-Bilanz | [Datei für ein anderes Programm](gmbh-abschluss-ebilanz.md#ohne-hersteller-id); Mein ELSTER hat dafür kein Formular |
+| Bescheide, Nachrichten ans Finanzamt | Postfach und „Sonstige Nachricht an das Finanzamt“ in Mein ELSTER |
+
 Auf jedem Weg über Mein ELSTER [vermerkst](elster-vermerken.md#abgabe-außerhalb-von-haben-vermerken) du die Abgabe danach in Haben; das erledigt die Frist wie ein Senden aus Haben.
 
 ## Wobei brauchst du Hilfe?
