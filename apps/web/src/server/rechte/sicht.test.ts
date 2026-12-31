@@ -138,7 +138,10 @@ describe.skipIf(!testDatabaseUrl)("Sicht in Journal, Suche und Exporten (Postgre
       join pg_class a on a.oid = k.conrelid join pg_class b on b.oid = k.confrelid
       where k.contype = 'f' and b.relname in ('employees', 'payslips', 'payroll_runs', 'openbuch_lohnbuchungen', 'user', 'invitations')`;
     const austausch = ["openbuch_austausch_dateien", "openbuch_rueckfragen", "openbuch_rueckfrage_nachrichten"];
-    for (const { von, auf } of verweise) {
+    // „Meine Unterlagen“ verbindet beides; dann gilt der strengere Kreis, also nur der Inhaber
+    const beides = ["openbuch_mitarbeiter_zugang", "openbuch_mitarbeiter_einladungen"];
+    for (const name of beides) expect((protokoll as Record<string, string>)[name]).toBe("inhaber");
+    for (const { von, auf } of verweise.filter((verweis) => !beides.includes(verweis.von))) {
       const wer = (protokoll as Record<string, string>)[von];
       if (wer)
         expect(wer, `${von} verweist auf ${auf}`).toBe(["user", "invitations"].includes(auf) ? (austausch.includes(von) ? "austausch" : "inhaber") : "lohn");

@@ -13,6 +13,7 @@ import { NoticeBanner } from "../../../../components/NoticeBanner.tsx";
 import { formatDate } from "../../../../lib/format.ts";
 import { formatMonthLabel, formatMonthValue } from "../../../../lib/month-picker.ts";
 import { useAction } from "../../../../lib/use-action.ts";
+import { UnterlagenZugang } from "../../../../openbuch/lohn/UnterlagenZugang.tsx";
 import { getKassenAuswahl } from "../../../../server/functions/krankenkassen.ts";
 import { getMitarbeiter, saveMitarbeiterFn } from "../../../../server/functions/lohn.ts";
 
@@ -125,6 +126,7 @@ function MitarbeiterPage() {
         <LohndatenVerlauf m={m} aktion={aktion} neuLaden={neuLaden} />
         <Vortraege person={{ ...m, name: `${m.vorname} ${m.nachname}`, privat: m.krankenversicherung === "privat" }} vortraege={m.vortraege} />
         <LohnVermerke id={m.id} vermerke={m.lohnVermerke} />
+        <UnterlagenZugang person={m} />
       </div>
     </>
   );

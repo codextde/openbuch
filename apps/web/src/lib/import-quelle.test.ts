@@ -9,7 +9,8 @@ describe("Quelle eines Konflikts", () => {
     expect(quelleZuAnbieter("etsy")).toBe("etsy");
     expect(quelleZuAnbieter("enablebanking")).toBe("bank");
     // Über den REST-Import, auch wenn der Name nach einem Zahlungsdienstleister klingt
-    expect(quelleZuAnbieter("shopify")).toBe("extern");
+    expect(quelleZuAnbieter("klarna")).toBe("extern");
+    expect(quelleZuAnbieter("shopify")).toBe("shopify");
     expect(quelleZuAnbieter("toString")).toBe("extern");
   });
 

@@ -134,7 +134,7 @@ test("„Konto verbinden › Zahlungsdienstleister hinzufügen“: jeder Anbiete
   // Ein Klick öffnet die Liste; jeder Anbieter steht darin, mit seinem Weg als Beschreibung unter dem Namen
   await wahl.click();
   const zeilen = dialog.getByRole("option");
-  await expect(zeilen).toHaveCount(10);
+  await expect(zeilen).toHaveCount(13);
   for (const zeile of await zeilen.all()) await expect(zeile).toBeEnabled();
   await expect(dialog.getByRole("option", { name: "Stripe" })).toHaveAccessibleDescription(
     "Abruf mit API-Schlüssel oder Saldenverlauf (CSV) als Datei · noch nicht verbunden",
@@ -145,7 +145,7 @@ test("„Konto verbinden › Zahlungsdienstleister hinzufügen“: jeder Anbiete
   await expect(dialog.getByRole("option", { name: "Amazon" })).toHaveAccessibleDescription(
     "Settlement Report (Flatfile V2) als Datei oder Abruf über die SP-API · noch kein Konto",
   );
-  await expect(dialog.getByRole("option", { name: "SumUp" })).toHaveAccessibleDescription("nur Konto, Umsätze per Hand · noch kein Konto");
+  await expect(dialog.getByRole("option", { name: "SumUp" })).toHaveAccessibleDescription("Abruf mit API-Schlüssel · noch nicht verbunden");
   expect(await axeVerstoesse(page), "Dialog „Zahlungsdienstleister hinzufügen“").toEqual([]);
   // Suchen übernimmt den Treffer und führt direkt zur Einrichtung
   await wahl.fill("Stripe");
@@ -290,12 +290,15 @@ test("Jetzt abrufen im Seitenkopf legt nichts doppelt an (#1951)", async () => {
     "Importierte Dateien …",
     "Beginn der Buchhaltung …",
     "Regeln für Umsätze",
+    "Töpfe für Steuern und Rücklagen",
     "Name und Zweck …",
     "Verbindung bearbeiten",
     "Alle Verbindungen",
+    "Gezeigte Umsätze als CSV",
+    "Gezeigte Umsätze für Excel",
   ]);
   // Das Menü liegt über den Kacheln: auch sein letzter Punkt ist erreichbar
-  const letzter = menue.getByRole("menuitem", { name: "Alle Verbindungen" });
+  const letzter = menue.getByRole("menuitem", { name: "Gezeigte Umsätze für Excel" });
   await expect(letzter).toBeInViewport({ ratio: 1 });
   expect(
     await letzter.evaluate((el) => {

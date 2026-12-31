@@ -3,9 +3,11 @@ import { eq } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { schema, type Tx } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
+import { today } from "../../today.ts";
 import { loadCompany, type Company } from "../stammdaten/index.ts";
 import { seedCustomerCirclesFromForeign } from "./fremdnummer-kreis.ts";
 import { lockMonthlyCounterCircles, lockYearlyCounterCircles, seedYearlyCounters, startMonthlyCounter } from "./number-counter-seeds.ts";
+import { verlangeGetrennteNummern } from "./openbuch/korrektur-nummern.ts";
 import { counterContacts, lockNumbering, seedCustomerCircles, startRunning, type NumberKind } from "./number-counter.ts";
 
 /** Nummernformate für Rechnungen, Angebote, Auftragsbestätigungen und Lieferscheine; sie gelten für alles, was ab dann festgeschrieben wird */
@@ -207,6 +209,7 @@ export async function putNumberFormats(tx: Tx, formats: NumberFormats, current: 
     },
     { label: "Lieferscheine", format: deliveryNote, monthly: deliveryNoteMonthly, running: requestedDeliveryNoteRunning, perCustomer: false },
   ]);
+  await verlangeGetrennteNummern(tx, invoice, today());
   await synchronizeCounters(tx, {
     invoice,
     quote,

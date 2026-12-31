@@ -4,6 +4,7 @@ import { isRolle } from "../../lib/rollen.ts";
 import { invitationHash } from "../anmeldung.ts";
 import { withActor } from "../db/actor.ts";
 import { db, schema, type Tx } from "../db/index.ts";
+import { mitarbeiterEinladungen, mitarbeiterZugang } from "../db/openbuch/mitarbeiter-zugang.ts";
 import { openbuchEinladungen, openbuchRechte } from "../db/openbuch/rechte.ts";
 import { gespeicherteRechte } from "./sitzung.ts";
 
@@ -26,11 +27,25 @@ export async function schreibeRechte(tx: Tx, userId: string, alt: Rechte, neu: R
 
 /** Überträgt die Rechte der eingelösten Einladung auf das neue Konto. Schlägt es fehl, hat das Konto nur, was seine Rolle gibt */
 export async function uebernehmeEinladungsrechte(token: string, userId: string): Promise<void> {
+  const eingeloest = and(eq(schema.invitations.tokenHash, invitationHash(token)), eq(schema.invitations.userId, userId));
+  const [unterlagen] = await db
+    .select({ employeeId: mitarbeiterEinladungen.employeeId, bis: mitarbeiterEinladungen.bis })
+    .from(schema.invitations)
+    .innerJoin(mitarbeiterEinladungen, eq(mitarbeiterEinladungen.id, schema.invitations.id))
+    .where(eingeloest);
+  // Hat der Mitarbeiter inzwischen einen anderen Zugang, sieht dieser nichts
+  if (unterlagen)
+    await withActor("system:einladung", (tx) =>
+      tx
+        .insert(mitarbeiterZugang)
+        .values({ id: userId, ...unterlagen })
+        .onConflictDoNothing(),
+    );
   const [einladung] = await db
     .select({ role: schema.invitations.role, rechte: openbuchEinladungen.rechte })
     .from(schema.invitations)
     .innerJoin(openbuchEinladungen, eq(openbuchEinladungen.id, schema.invitations.id))
-    .where(and(eq(schema.invitations.tokenHash, invitationHash(token)), eq(schema.invitations.userId, userId)));
+    .where(eingeloest);
   if (!einladung) return;
   const rechte = rechteLesen(einladung.role, einladung.rechte);
   if (Object.keys(rechte).length > 0) await withActor("system:einladung", (tx) => schreibeRechte(tx, userId, {}, rechte));

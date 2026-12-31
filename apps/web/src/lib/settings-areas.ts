@@ -57,6 +57,13 @@ export const SETTINGS_AREAS = [
     hint: "Zugang, Schlüssel, Belegauslesung",
     keywords: "Assistenten MCP API-Tokens Belege auslesen Grenzen Tokens Rate Limit Warteschlange",
   },
+  {
+    id: "erweiterungen",
+    gruppe: "erweitert",
+    label: "Erweiterungen",
+    hint: "Shops, Zahlungsdienste, Ordner, Assistenten",
+    keywords: "WooCommerce Shopify Etsy eBay Amazon PayPal Stripe Google Play App Store Nextcloud WebDAV Belegordner Webshop Paperless n8n Kimai CardDAV",
+  },
   { id: "seiten", gruppe: "erweitert", label: "Eigene Seiten", hint: "Eigene Werkzeuge im Menü" },
   {
     id: "import",

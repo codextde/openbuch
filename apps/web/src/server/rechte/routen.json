@@ -100,6 +100,8 @@
   "lohnbuchung/$id/$datei": "lohn",
   "mahnung/$id": "verkauf",
   "mail/callback": "inhaber",
+  "meine-unterlagen/abrechnung/$id": "konto",
+  "meine-unterlagen/bescheinigung/$jahr": "konto",
   "mandat/$id": "zahlungen kontakte",
   "manifest.webmanifest": "oeffentlich",
   "mcp": "oeffentlich",

@@ -75,6 +75,9 @@ vi.mock("./modules/benachrichtigung/index.ts", () => ({
   versendePush: vi.fn(async () => 0),
 }));
 vi.mock("./modules/kontaktpflege/index.ts", () => ({ erinnereAnAufgaben: vi.fn(async () => {}) }));
+vi.mock("./modules/amazon-einkauf/index.ts", () => ({ runDueAmazonEinkaeufe: vi.fn(async () => ({ neu: 0, fehler: [] })) }));
+vi.mock("./modules/belegordner/index.ts", () => ({ runDueBelegordner: vi.fn(async () => ({ neu: 0, fehler: [] })) }));
+vi.mock("./modules/shops/index.ts", () => ({ runDueShops: vi.fn(async () => ({ shops: 0, fehler: [] })) }));
 vi.mock("./modules/zahlungen/index.ts", () => ({ faelligeZahlungen: vi.fn(async () => []) }));
 vi.mock("./modules/zahlungsdienstleister/index.ts", () => ({ runDuePspSyncs: vi.fn(async () => ({ added: 0, messages: [], errors: [] })) }));
 vi.mock("./modules/amazon/index.ts", () => ({ runDueAmazonAbruf: jobs.runDueAmazonAbruf }));
@@ -179,8 +182,8 @@ describe("Scheduler", () => {
     }
     const ende = debug.lines.filter((z) => z.level === "debug" && typeof z.durationMs === "number");
     const { JOBS } = await import("./metriken.ts");
-    // Geplanter Versand, Sicherheitshinweise und Benachrichtigungen laufen im eigenen Minutentakt
-    const minuetlich = ["scheduled_mails", "security_mails", "notifications"];
+    // Geplanter Versand, Sicherheitshinweise, Benachrichtigungen, Belegordner und Amazon-Einkäufe laufen im eigenen Minutentakt
+    const minuetlich = ["scheduled_mails", "security_mails", "notifications", "receipt_folders", "amazon_purchases"];
     expect(new Set(ende.map((z) => z.component))).toEqual(new Set(JOBS.filter((task) => !minuetlich.includes(task))));
     // Der Kontoabruf ohne fällige Verbindung hat nichts zu melden, läuft aber sichtbar
     expect(ende.find((z) => z.component === "bank_sync")).toMatchObject({ msg: "Kontoabruf: fertig", ok: true });

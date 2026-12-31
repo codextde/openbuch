@@ -161,7 +161,7 @@ export {
 export { advanceReceivablesAt } from "./advance-receivables.ts";
 export { unbilledAdvanceRequest } from "./advance-invoice.ts";
 export { InvoiceError } from "./invoice-error.ts";
-export { UmsatzgrenzeError, type UmsatzStand } from "./umsatzgrenze.ts";
+export { OHNE_UMSATZSTAND, UmsatzgrenzeError, type UmsatzStand } from "./umsatzgrenze.ts";
 export { NullsatzError } from "./nullsatz.ts";
 export { type OssUnpassend, ossUnpassend, uebernehmeOss } from "./oss-vorlagen.ts";
 export { type OssEinnahme, ossEinnahmenOhneRechnung } from "./oss-einnahmen.ts";
@@ -383,6 +383,7 @@ export { foreignDeliveryCheck, type ForeignDeliveryKind } from "./fremdrechnung-
 export { nummernformateUebernehmen, standardanhaengeUebernehmen } from "./uebernahme.ts";
 
 export { legacyAdvanceOpening } from "./advance-transition-opening.ts";
+export { korrekturNummern, korrekturNummernSchema, setzeKorrekturFormat, speichereKorrekturNummern } from "./openbuch/korrektur-nummern.ts";
 export { dunningWithdrawalSchema, ruecknahmeMailDraft, sendRuecknahmeMail, withdrawDunning } from "./openbuch/mahnung-zuruecknehmen.ts";
 export { mahnlaufVorschau, runDueMahnlauf } from "./openbuch/mahnlauf.ts";
 export { belegMailDraft, sendBelegMail } from "./openbuch/beleg-mail.ts";
@@ -394,4 +395,4 @@ export { rechnungsTemplate } from "./openbuch/serie-aus-rechnung.ts";
 export { type Serienmail, serienmailVorschau, serienmailVorschauSchema } from "./openbuch/serien-mail.ts";
 export { serienmailVon, serienmailVorlagen } from "./openbuch/serien-mail-ablage.ts";
 export { passendeVorlagen } from "./openbuch/serien-suche.ts";
-export { einnahmeErfassen, type EinnahmeInput, einnahmeSchema, minderbareEinnahmen } from "./openbuch/einnahme.ts";
+export { einnahmeErfassen, type EinnahmeInput, einnahmeSchema, minderbareEinnahmen, sammelkontakt } from "./openbuch/einnahme.ts";

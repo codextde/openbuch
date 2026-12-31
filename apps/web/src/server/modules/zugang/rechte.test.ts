@@ -97,7 +97,7 @@ describe.skipIf(!testDatabaseUrl)("Rechte je Person (Postgres)", () => {
     await sql?.end();
   });
   beforeEach(async () => {
-    await leeren(sql)`truncate "user", invitations, password_reset_links, company cascade`;
+    await leeren(sql)`truncate "user", invitations, password_reset_links, company, employees cascade`;
     erika = await signUp("Erika", { "x-haben-setup-code": setupCode });
   });
 
@@ -223,6 +223,19 @@ describe.skipIf(!testDatabaseUrl)("Rechte je Person (Postgres)", () => {
     await zugang.aendereRechte(erika, { userId: petra.id, role: "mitarbeiter", rechte: { belege: "bearbeiten" } });
     await expect(zugang.unlockAccount(petra.id, tom.id)).rejects.toThrow(/nur ein aktiver Inhaber/);
     await expect(signUp("Offen", { "x-haben-einladung": token })).rejects.toThrow(/Einladung ist ungültig/);
+  });
+
+  it("wer den Lohn nicht sieht, erfährt nicht, an wen die Einladung eines Mitarbeiters ging", async () => {
+    const [mitarbeiter] = await sql`insert into employees (personalnummer, vorname, nachname, geburtsdatum, art, monatsgehalt, eintritt)
+      values (1, 'Max', 'Beispiel', '1980-04-12', 'beschaeftigt', 400000, '2024-01-01') returning id`;
+    const eigene = await zugang.createInvitation(erika.id, { label: "Büro", role: "mitarbeiter", rechte: { belege: "lesen" } });
+    const unterlagen = { employeeId: mitarbeiter!.id as string, bis: null };
+    const max = await zugang.createInvitation(erika.id, { label: "Meine Unterlagen", role: "mitarbeiter" }, new Date(), undefined, unterlagen);
+    for (const { id } of [eigene, max])
+      await sql`insert into openbuch_einladungen (id, email, versandt_at) values (${id}, 'max@example.de', now()) on conflict (id) do update set email = excluded.email, versandt_at = excluded.versandt_at`;
+    const versand = { email: "max@example.de", versandtAt: expect.any(Date) };
+    expect((await zugang.rechteUebersicht(true)).einladungen).toMatchObject({ [eigene.id]: versand, [max.id]: versand });
+    expect((await zugang.rechteUebersicht(false)).einladungen).toMatchObject({ [eigene.id]: versand, [max.id]: { email: null, versandtAt: null } });
   });
 
   it("ein alter Link für das Passwort gilt nach jeder Änderung der Rechte nicht mehr", async () => {

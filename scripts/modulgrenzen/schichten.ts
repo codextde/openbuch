@@ -37,6 +37,8 @@ export const SCHICHTEN = [
   "posten",
   "bank",
   "belege",
+  "belegordner",
+  "amazon-einkauf",
   "sv-meldungen",
   "auswertungen",
   "gewinnermittlung",
@@ -60,12 +62,14 @@ export const SCHICHTEN = [
   "zahlungsdienstleister",
   "benachrichtigung",
   "online-zahlung",
+  "shops",
   "kundenportal",
   "kontaktpflege",
   "firmen",
   "mcp",
   "api",
   "carddav",
+  "erweiterungen",
 ] as const;
 
 /**

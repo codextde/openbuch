@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { schema, type Tx } from "../../db/index.ts";
 import { geprueft } from "../../errors.ts";
+import { today } from "../../today.ts";
 import { artikelUebernehmen, belegtexteSchema, einheitenUebernehmen, gestaltungUebernehmen, textbausteineUebernehmen } from "../stammdaten/index.ts";
 import { exportSettings } from "./export.ts";
 import { type ProfilAusDatei, readSettingsZip, type SettingsFile } from "./lesen.ts";
@@ -71,12 +72,8 @@ export async function vorlageUebernehmen(tx: Tx, vorlage: Vorlage): Promise<void
   const profile = await gestaltungUebernehmen(tx, { profiles: vorlage.profile, logo: null, background: null, fonts: vorlage.fonts, layouts: vorlage.layouts });
   await einheitenUebernehmen(tx, vorlage.units);
   await artikelUebernehmen(tx, vorlage.articles);
-  await zahlungsvorgabenUebernehmen(tx, {
-    preisart: vorlage.preisart,
-    zahlungsbedingungen: vorlage.zahlungsbedingungen,
-    kontaktvorgaben: [],
-    kundenmahnplaene: [],
-  });
+  const { preisart, zahlungsbedingungen } = vorlage;
+  await zahlungsvorgabenUebernehmen(tx, { preisart, zahlungsbedingungen, kontaktvorgaben: [], kundenmahnplaene: [] }, today());
   await textbausteineUebernehmen(tx, vorlage.textBlocks, vorlage.version, profile);
   const belegtexte = geprueft(belegtexteSchema, vorlage.belegtexte, "Belegtexte");
   await tx.update(schema.company).set({ belegtexte }).where(eq(schema.company.id, 1));

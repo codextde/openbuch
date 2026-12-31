@@ -86,6 +86,7 @@ export const HASHES_WITHOUT_FILE: Record<string, string> = {
   "invoices.xml_sha256": "XML steht in der Tabelle",
   "letterhead_profiles.background_sha256": "Briefpapier steht in der Tabelle (bytea, #245)",
   "letterhead_profiles.logo_sha256": "Logo steht in der Tabelle (bytea, #245)",
+  "openbuch_belegordner_dateien.sha256": "Vermerk zu einer Datei aus einem Belegordner; gespeichert ist sie am Beleg (document_id)",
   "seal_contents.sha256": "Inhalt eines Siegels steht in der Tabelle (bytea, #2780)",
   "store_reports.sha256": "dieselbe Datei steht in archive_files (archive_file_id)",
 };

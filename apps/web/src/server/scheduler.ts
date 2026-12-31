@@ -14,6 +14,8 @@ import { erinnereAnAufgaben } from "./modules/kontaktpflege/index.ts";
 import { schluesselAufraeumen } from "./modules/api/index.ts";
 import { abgelaufeneUploadsEntfernen } from "./teil-upload.ts";
 import { applyPublishedRates, belegBezahltMelden, runDueDauerbelege, runDueDauereinnahmen, runDueInboxFetch, runDueQonto } from "./modules/belege/index.ts";
+import { runDueAmazonEinkaeufe } from "./modules/amazon-einkauf/index.ts";
+import { runDueBelegordner } from "./modules/belegordner/index.ts";
 import { runDueTextebene, runDueTexterkennung } from "./modules/textebene/index.ts";
 import { runDueExchangeRates } from "./modules/stammdaten/index.ts";
 import { runDueFristenMails, runDuePostfachFetch } from "./modules/finanzamt/index.ts";
@@ -33,6 +35,7 @@ import { aufraeumen, tokenAblaufMelden, zustellerStarten } from "./modules/webho
 import { runDueEtsySyncs } from "./modules/etsy/index.ts";
 import { runDueBounceCheck } from "./modules/mail/index.ts";
 import { onlineZahlungenAufraeumen, runDueOnlineZahlungen } from "./modules/online-zahlung/index.ts";
+import { runDueShops } from "./modules/shops/index.ts";
 import { runDueStoreSyncs } from "./modules/stores/index.ts";
 import { runDueFreigaben, runDueUstIdPruefung } from "./modules/umsatzsteuer/index.ts";
 import { faelligeZahlungen } from "./modules/zahlungen/index.ts";
@@ -316,6 +319,7 @@ const JOBS: ScheduledJob[] = [
   ...openbuchJobs({
     versendeAusstehende,
     runDueOnlineZahlungen,
+    runDueShops: () => runDueShops(kleinunternehmerStand),
     runDueQonto,
     mahnlauf: () => runDueMahnlauf(mahnBankstand),
     raeumeAuf,
@@ -389,9 +393,8 @@ export function startScheduler(): void {
   state.__habenScheduler = true;
   setTimeout(() => void runScheduledJobs(), 30_000).unref();
   setInterval(() => void runScheduledJobs(), HOUR).unref();
-  everyMinute(SCHEDULED_MAILS);
-  everyMinute(benachrichtigungsJob({ erinnereAnAufgaben, versendeMails, versendePush }));
-  for (const job of openbuchMinutenjobs({ sicherheitshinweise })) everyMinute(job);
+  for (const job of [SCHEDULED_MAILS, benachrichtigungsJob({ erinnereAnAufgaben, versendeMails, versendePush })]) everyMinute(job);
+  for (const job of openbuchMinutenjobs({ sicherheitshinweise, runDueBelegordner, runDueAmazonEinkaeufe })) everyMinute(job);
   // Webhooks in eigenem Takt (15 Sekunden), damit ein langsamer Empfänger die Buchhaltungsjobs nicht aufhält
   zustellerStarten(() => Promise.all([bezahltMelden(), zahlungMelden(), belegBezahltMelden(), onlineZahlungenAufraeumen()]));
 }

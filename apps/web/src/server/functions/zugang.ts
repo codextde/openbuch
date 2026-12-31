@@ -28,9 +28,11 @@ import {
   requireFreshForOwner,
   revokeInvitation,
   unlockAccount,
+  unterlagenJeZugang,
   zugaengeMitLinks,
 } from "../modules/zugang/index.ts";
 import { authMiddleware, readMiddleware } from "../middleware.ts";
+import { hatRecht } from "../rechte/konto.ts";
 import { ssoOnly } from "../sso-policy.ts";
 
 /**
@@ -39,14 +41,16 @@ import { ssoOnly } from "../sso-policy.ts";
  */
 export const getZugaenge = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
-  .handler(async () => {
-    if (ssoOnly()) return { mode: "sso" as const, ssoAccounts: await listSsoAccounts(env().OIDC_ISSUER!), rechte: await rechteUebersicht() };
-    const [{ accounts, passwordLinks }, invitations, rechte, post, passwortOnline] = await Promise.all([
+  .handler(async ({ context }) => {
+    const mitLohn = hatRecht(context.user, "lohn", "lesen");
+    if (ssoOnly()) return { mode: "sso" as const, ssoAccounts: await listSsoAccounts(env().OIDC_ISSUER!), rechte: await rechteUebersicht(mitLohn) };
+    const [{ accounts, passwordLinks }, invitations, rechte, post, passwortOnline, unterlagen] = await Promise.all([
       zugaengeMitLinks(),
       listInvitations(),
-      rechteUebersicht(),
+      rechteUebersicht(mitLohn),
       postBereit(),
       inZentrale(prueftOnline),
+      mitLohn ? unterlagenJeZugang() : {},
     ]);
     return {
       mode: "lokal" as const,
@@ -54,6 +58,8 @@ export const getZugaenge = createServerFn({ method: "GET" })
       invitations,
       passwordLinks,
       rechte,
+      /** Zugang oder Einladung zu „Meine Unterlagen“ mit dem Namen des Mitarbeiters */
+      unterlagen: unterlagen as Record<string, string>,
       gueltigStunden: EINLADUNG_GUELTIG_STUNDEN,
       linkGueltigStunden: PASSWORT_LINK_GUELTIG_STUNDEN,
       /** Einladungen lassen sich per E-Mail senden */
