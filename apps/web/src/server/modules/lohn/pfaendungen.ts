@@ -1,6 +1,6 @@
 import { type Bestandteil, type Cents, type LohnPfaendung, monatsgrenzen, type VorsorgeAnteil, vorsorgeStand } from "@haben/core";
 import { and, asc, eq, gte, isNotNull, isNull, lte, or } from "drizzle-orm";
-import { type Db, schema, type Tx } from "../../db/index.ts";
+import { type Db, db, schema, type Tx } from "../../db/index.ts";
 import { lohnVortraege } from "../../db/openbuch/lohnbezuege.ts";
 import { pfaendungen } from "../../db/openbuch/lohn-vertraege.ts";
 import type { Employee } from "./lohndaten.ts";
@@ -50,16 +50,21 @@ export async function pfaendungenVon(q: Db | Tx, employeeId: string, year: numbe
     .select()
     .from(p)
     .where(and(eq(p.employeeId, employeeId), lte(p.ab, erster), or(isNull(p.bis), gte(p.bis, erster))))
-    .orderBy(asc(p.zugestelltAm), asc(p.createdAt));
+    .orderBy(asc(p.zugestelltAm), asc(p.zugestelltUm), asc(p.createdAt));
   if (zeilen.length === 0) return [];
   const andere = (await festgeschrieben(q, employeeId)).filter((a) => a.year !== year || a.month !== month).flatMap((a) => a.bestandteile);
   return zeilen
     .map((z) => ({
-      ...{ id: z.id, art: z.art, glaeubiger: z.glaeubiger, zugestelltAm: z.zugestelltAm, unterhaltspflichten: z.unterhaltspflichten },
-      ...{ freibetrag: z.freibetrag, betrag: z.betrag },
+      ...{ id: z.id, art: z.art, glaeubiger: z.glaeubiger, unterhaltspflichten: z.unterhaltspflichten },
+      ...{ zugestelltAm: z.zugestelltAm, zugestelltUm: z.zugestelltUm, freibetrag: z.freibetrag, betrag: z.betrag },
       offen: z.forderung === null ? null : Math.max(z.forderung - anGlaeubiger(andere, z.id), 0),
     }))
     .filter((z) => z.offen !== 0);
+}
+
+/** Wer eine Pfändung hat, auch eine abgelaufene; bei ihnen fragt der Dialog für Bezüge nach Unpfändbarem */
+export async function mitPfaendung(q: Db | Tx = db): Promise<ReadonlySet<string>> {
+  return new Set((await q.selectDistinct({ id: pfaendungen.employeeId }).from(pfaendungen)).map((z) => z.id));
 }
 
 export type PfaendungStand = Omit<typeof pfaendungen.$inferSelect, "createdAt" | "updatedAt" | "employeeId"> & {
@@ -71,7 +76,7 @@ export type PfaendungStand = Omit<typeof pfaendungen.$inferSelect, "createdAt" |
 /** Pfändungen einer Person mit dem Stand, in der Reihenfolge ihres Rangs */
 export async function pfaendungenDerPerson(q: Db | Tx, employeeId: string): Promise<PfaendungStand[]> {
   const p = pfaendungen;
-  const zeilen = await q.select().from(p).where(eq(p.employeeId, employeeId)).orderBy(asc(p.zugestelltAm), asc(p.createdAt));
+  const zeilen = await q.select().from(p).where(eq(p.employeeId, employeeId)).orderBy(asc(p.zugestelltAm), asc(p.zugestelltUm), asc(p.createdAt));
   if (zeilen.length === 0) return [];
   const feste = await festgeschrieben(q, employeeId);
   return zeilen.map(({ createdAt: _, updatedAt: __, employeeId: ___, ...z }) => ({

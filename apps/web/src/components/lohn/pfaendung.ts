@@ -23,6 +23,7 @@ export interface PfaendungTexte {
   glaeubiger: string;
   aktenzeichen: string;
   zugestelltAm: string;
+  zugestelltUm: string;
   ab: string;
   bis: string;
   forderung: string;
@@ -39,13 +40,13 @@ const betragText = (n: Cents | null) => (n === null ? "" : formatDecimal(n));
 export const pfaendungTexte = (p: PfaendungStand | null, monat: string): PfaendungTexte =>
   p
     ? {
-        ...{ art: p.art, glaeubiger: p.glaeubiger, aktenzeichen: p.aktenzeichen, zugestelltAm: p.zugestelltAm },
+        ...{ art: p.art, glaeubiger: p.glaeubiger, aktenzeichen: p.aktenzeichen, zugestelltAm: p.zugestelltAm, zugestelltUm: p.zugestelltUm },
         ...{ ab: p.ab.slice(0, 7), bis: p.bis?.slice(0, 7) ?? "", unterhaltspflichten: p.unterhaltspflichten },
         ...{ forderung: betragText(p.forderung), freibetrag: betragText(p.freibetrag), betrag: betragText(p.betrag) },
         ...{ iban: p.iban, zweck: p.zweck, erklaertAm: p.erklaertAm ?? "" },
       }
     : {
-        ...{ art: "pfaendung", glaeubiger: "", aktenzeichen: "", zugestelltAm: "", ab: monat, bis: "", unterhaltspflichten: 0 },
+        ...{ art: "pfaendung", glaeubiger: "", aktenzeichen: "", zugestelltAm: "", zugestelltUm: "", ab: monat, bis: "", unterhaltspflichten: 0 },
         ...{ forderung: "", freibetrag: "", betrag: "", iban: "", zweck: "", erklaertAm: "" },
       };
 
@@ -79,7 +80,8 @@ export function pfaendungLesen(t: PfaendungTexte) {
     erklaertAm: t.erklaertAm && t.zugestelltAm && t.erklaertAm < t.zugestelltAm ? "Wähle einen Tag ab der Zustellung." : null,
   };
   const werte = {
-    ...{ art: t.art, glaeubiger: t.glaeubiger.trim(), aktenzeichen: t.aktenzeichen.trim(), zugestelltAm: t.zugestelltAm },
+    ...{ art: t.art, glaeubiger: t.glaeubiger.trim(), aktenzeichen: t.aktenzeichen.trim() },
+    ...{ zugestelltAm: t.zugestelltAm, zugestelltUm: t.zugestelltUm },
     ...{ ab: t.ab, bis: t.bis || null, unterhaltspflichten: t.unterhaltspflichten, forderung, freibetrag, betrag },
     ...{ iban: t.iban, zweck: t.zweck.trim(), erklaertAm: mitErklaerung(t.art) ? t.erklaertAm || null : null },
   };

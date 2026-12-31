@@ -1,4 +1,14 @@
-import { amountError, type Cents, formatDecimal, formatEuro, formatHundredths, LOHN_INTERVALLE, type LohnIntervall, parseEuro } from "@haben/core";
+import {
+  amountError,
+  type Cents,
+  formatDecimal,
+  formatEuro,
+  formatHundredths,
+  LOHN_INTERVALLE,
+  type LohnIntervall,
+  parseEuro,
+  unpfaendbarMoeglich,
+} from "@haben/core";
 import { formatMonthLabel } from "../../lib/month-picker.ts";
 import type { FieldErrors } from "../../lib/use-submit-check.ts";
 import type { getLohnarten } from "../../server/functions/lohnbezuege.ts";
@@ -17,6 +27,7 @@ export interface Bezug {
   menge: number | null;
   satz: Cents | null;
   betrag: Cents | null;
+  unpfaendbar: boolean;
 }
 
 export interface BezugTexte {
@@ -28,6 +39,7 @@ export interface BezugTexte {
   menge: string;
   satz: string;
   betrag: string;
+  unpfaendbar: boolean;
   vorarbeitgeber: string;
 }
 
@@ -47,6 +59,7 @@ export function bezugTexte(b: Bezug | null, monat: string, lohnart: string): Bez
     menge: b?.menge ? stundenText(b.menge) : "",
     satz: betrag(b?.satz ?? null),
     betrag: betrag(b?.betrag ?? null),
+    unpfaendbar: b?.unpfaendbar ?? false,
     vorarbeitgeber: "",
   };
 }
@@ -82,6 +95,7 @@ export function bezugLesen(t: BezugTexte, art: Lohnart | undefined, fragtVorarbe
     menge,
     satz,
     betrag,
+    unpfaendbar: t.unpfaendbar && art !== undefined && unpfaendbarMoeglich(art.key, art),
     vorarbeitgeber,
   };
   return { werte, fehler };
@@ -102,7 +116,8 @@ export function satzVorgabe(art: Lohnart | undefined, s: Stundensaetze): Cents |
 /** „10,5 Stunden × 20,00 €“, „150,00 €, jeden Monat bis Dezember 2027“ */
 export function bezugText(b: Bezug, art: Lohnart | undefined, saetze: Stundensaetze): string {
   const satz = b.satz ?? satzVorgabe(art, saetze);
-  const wert = b.menge ? `${stundenText(b.menge)} Stunden${satz === null ? "" : ` × ${formatEuro(satz)}`}` : formatEuro(b.betrag ?? 0);
+  const betrag = b.menge ? `${stundenText(b.menge)} Stunden${satz === null ? "" : ` × ${formatEuro(satz)}`}` : formatEuro(b.betrag ?? 0);
+  const wert = b.unpfaendbar ? `${betrag}, unpfändbar` : betrag;
   if (b.intervall === "einmal") return wert;
   const label = LOHN_INTERVALLE[b.intervall].label;
   return `${wert}, ${label.charAt(0).toLowerCase()}${label.slice(1)}${b.bis ? ` bis ${formatMonthLabel(b.bis.slice(0, 7))}` : ""}`;

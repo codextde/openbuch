@@ -36,6 +36,7 @@ export async function mitarbeiterSeite(id: string) {
   if (!e) return null;
   const daten = await ladeLohndaten(db, [id]);
   const letzte = await letzteFestgeschriebene(db, id);
+  const pfaendungen = await pfaendungenDerPerson(db, id);
   return {
     ...e,
     lohnwerte: werteVon(e),
@@ -55,7 +56,8 @@ export async function mitarbeiterSeite(id: string) {
     /** Nach dem Austritt ist auch der letzte Monat abgerechnet: Es kommt kein Lohn mehr, der etwas verrechnen könnte */
     ohneLohn: (await verrechnenAb(db, id)) === null,
     vortraege: await ladeVortraege(db, [id]),
-    pfaendungen: await pfaendungenDerPerson(db, id),
+    pfaendungen,
+    gepfaendet: pfaendungen.length > 0,
   };
 }
 

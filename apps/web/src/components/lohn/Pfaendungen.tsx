@@ -48,7 +48,16 @@ export function Pfaendungen({ person, pfaendungen, monat }: { person: { id: stri
           Pfändung eintragen
         </AddButton>
       </div>
-      {offen && <PfaendungDialog key={offen.pfaendung?.id ?? "neu"} person={person} pfaendung={offen.pfaendung} monat={monat} onClose={() => setOffen(null)} />}
+      {offen && (
+        <PfaendungDialog
+          key={offen.pfaendung?.id ?? "neu"}
+          person={person}
+          pfaendung={offen.pfaendung}
+          andere={pfaendungen.filter((p) => p.id !== offen.pfaendung?.id)}
+          monat={monat}
+          onClose={() => setOffen(null)}
+        />
+      )}
     </section>
   );
 }

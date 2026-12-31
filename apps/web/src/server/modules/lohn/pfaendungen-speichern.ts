@@ -26,6 +26,11 @@ export const pfaendungSchema = z
     glaeubiger: z.string().trim().min(1, "Der Gläubiger fehlt").max(70),
     aktenzeichen: text(60),
     zugestelltAm: z.iso.date("Der Tag der Zustellung fehlt"),
+    /** Entscheidet den Rang, wenn am selben Tag mehrere kamen */
+    zugestelltUm: z
+      .string()
+      .regex(/^(([01]\d|2[0-3]):[0-5]\d)?$/, "Uhrzeit im Format HH:MM")
+      .default(""),
     /** Erster und letzter betroffener Lohn */
     ab: monat,
     bis: monat.nullable().default(null),

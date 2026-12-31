@@ -13,6 +13,7 @@ import {
   lohnposten,
   type Lohnposten,
   stundensatz,
+  unpfaendbarMoeglich,
   zaehltIm,
 } from "@haben/core";
 import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
@@ -110,7 +111,7 @@ export function grundlohnImMonat(e: Employee, angaben: readonly Lohnangabe[], ar
 export async function postenVon(
   q: Db | Tx,
   e: Employee,
-  a: Pick<Lohnangabe, "lohnart" | "bezeichnung" | "betrag" | "menge" | "satz">,
+  a: Pick<Lohnangabe, "lohnart" | "bezeichnung" | "betrag" | "menge" | "satz" | "unpfaendbar">,
   grundlohn = grundlohnsatzVon(e),
 ): Promise<Lohnposten> {
   const art = await findeLohnart(q, a.lohnart);
@@ -123,7 +124,9 @@ export async function postenVon(
   }
   const r = lohnposten(a.lohnart, art, a, art.zuschlag ? grundlohnsatzVon(e) : stundensatzVon(e), grundlohn);
   if (!r.ok) throw new LohnError(r.meldung);
-  return r.posten;
+  if (!a.unpfaendbar) return r.posten;
+  if (!unpfaendbarMoeglich(a.lohnart, art)) throw new LohnError(`${art.name} lässt sich nicht als unpfändbar kennzeichnen.`);
+  return { ...r.posten, unpfaendbar: true };
 }
 
 /** Posten des Monats aus den Eingaben */

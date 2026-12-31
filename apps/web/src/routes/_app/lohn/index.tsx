@@ -195,6 +195,7 @@ function MitarbeiterMonat({ zeile, data }: { zeile: Zeile; data: Data }) {
             ...employee,
             eintritt: zeile.eintritt,
             nachElstam: zeile.nachElstam,
+            gepfaendet: zeile.gepfaendet,
             stundenlohn: zeile.stundenlohn,
             stundensatz: zeile.stundensatz,
             grundlohnsatz: zeile.grundlohnsatz,

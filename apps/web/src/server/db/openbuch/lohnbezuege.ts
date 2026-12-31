@@ -32,6 +32,8 @@ export const lohnangaben = pgTable("openbuch_lohnangaben", {
   menge: bigint("menge", { mode: "number" }),
   satz: bigint("satz", { mode: "number" }).$type<Cents>(),
   betrag: bigint("betrag", { mode: "number" }).$type<Cents>(),
+  /** Von Hand als unpfändbar gekennzeichnet (§§ 850a, 851 ZPO) */
+  unpfaendbar: boolean("unpfaendbar").notNull().default(false),
   ...zeiten,
 });
 

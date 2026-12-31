@@ -17,7 +17,7 @@ import { mitErklaerung, pfaendungLesen, type PfaendungTexte, pfaendungTexte, ZUG
 
 const HINWEIS: Record<PfaendungArt, string> = {
   pfaendung: "Der pfändbare Teil folgt aus der Tabelle zu § 850c ZPO.",
-  unterhalt: "Unterhalt geht über die Tabelle hinaus; der Person bleibt, was im Beschluss steht (§ 850d ZPO).",
+  unterhalt: "Unterhalt geht über die Tabelle hinaus; der Person bleibt, was im Beschluss steht, aber nie mehr als nach der Tabelle (§ 850d ZPO).",
   abtretung: "Es gelten dieselben Grenzen wie bei einer Pfändung (§ 400 BGB). Prüf, ob der Arbeitsvertrag die Abtretung ausschließt.",
   insolvenz:
     "Der pfändbare Teil geht an die Insolvenzverwaltung. Frühere Pfändungen greifen dann in der Regel nicht mehr (§§ 88, 89 und 91 InsO); bei ihnen trägst du den letzten Lohn ein.",
@@ -26,11 +26,14 @@ const HINWEIS: Record<PfaendungArt, string> = {
 export function PfaendungDialog({
   person,
   pfaendung,
+  andere,
   monat,
   onClose,
 }: {
   person: { id: string; name: string };
   pfaendung: PfaendungStand | null;
+  /** Übrige Pfändungen der Person; kam eine am selben Tag, entscheidet die Uhrzeit */
+  andere: readonly PfaendungStand[];
   monat: string;
   onClose: () => void;
 }) {
@@ -45,6 +48,7 @@ export function PfaendungDialog({
   const [offen, setOffen] = useState(t.betrag !== "" || t.iban !== "" || t.zweck !== "" || (t.art !== "unterhalt" && t.freibetrag !== ""));
   const error = pruefung.error;
   const heute = germanDay(new Date());
+  const gleicherTag = andere.filter((p) => p.zugestelltAm === t.zugestelltAm).map((p) => p.glaeubiger);
   const danach = (aktion: () => Promise<unknown>) =>
     void run(async () => {
       await aktion();
@@ -87,6 +91,18 @@ export function PfaendungDialog({
           <Field label={ZUGESTELLT[t.art]} hint="Bei mehreren zählt, was früher da war" error={error("zugestelltAm")}>
             {(control) => <DatumFeld {...control} value={t.zugestelltAm} max={heute} onChange={(zugestelltAm) => set({ zugestelltAm })} required />}
           </Field>
+          {(gleicherTag.length > 0 || t.zugestelltUm !== "") && (
+            <Field
+              label="Uhrzeit (optional)"
+              hint={
+                gleicherTag.length > 0
+                  ? `Am selben Tag: ${gleicherTag.join(", ")}. Trag sie bei allen ein; sonst gelten sie als gleichzeitig und teilen nach der Höhe ihrer Forderungen (§ 804 Abs. 3 ZPO)`
+                  : undefined
+              }
+            >
+              {(control) => <input {...control} type="time" value={t.zugestelltUm} onChange={(e) => set({ zugestelltUm: e.target.value })} />}
+            </Field>
+          )}
           {mitErklaerung(t.art) && (
             <Field label="Erklärung abgegeben am (optional)" hint="Auf Verlangen binnen zwei Wochen (§ 840 ZPO)" error={error("erklaertAm")}>
               {(control) => <DatumFeld {...control} value={t.erklaertAm} max={heute} onChange={(erklaertAm) => set({ erklaertAm })} />}
@@ -99,13 +115,16 @@ export function PfaendungDialog({
           <Field label="Forderung in Euro (optional)" hint="Mit Zinsen und Kosten. Ist sie bezahlt, endet der Einbehalt" error={error("forderung")}>
             {(control) => <input {...control} {...text("forderung")} inputMode="decimal" />}
           </Field>
-          {t.art === "unterhalt" ? (
-            <Field label="Freibetrag laut Beschluss in Euro" hint="Was der Person im Monat bleibt" error={error("freibetrag")}>
+          {t.art === "unterhalt" && (
+            <Field
+              label="Freibetrag laut Beschluss in Euro"
+              hint="Was der Person im Monat bleibt, höchstens so viel wie nach der Tabelle"
+              error={error("freibetrag")}
+            >
               {(control) => <input {...control} {...text("freibetrag")} inputMode="decimal" required={t.betrag.trim() === ""} />}
             </Field>
-          ) : (
-            <Unterhaltspflichten wert={t.unterhaltspflichten} onChange={(unterhaltspflichten) => set({ unterhaltspflichten })} />
           )}
+          <Unterhaltspflichten wert={t.unterhaltspflichten} onChange={(unterhaltspflichten) => set({ unterhaltspflichten })} />
         </div>
         <EinklappAbschnitt id="pfaendung-sonderfaelle" titel="Zahlung und Sonderfälle" offen={offen} onOffen={setOffen}>
           <div className="form-row cols-2">
@@ -125,9 +144,7 @@ export function PfaendungDialog({
             <Field label="Verwendungszweck (optional)" hint="Leer lassen für Aktenzeichen, Name und Monat">
               {(control) => <input {...control} {...text("zweck")} maxLength={140} />}
             </Field>
-            {t.art === "unterhalt" ? (
-              <Unterhaltspflichten wert={t.unterhaltspflichten} onChange={(unterhaltspflichten) => set({ unterhaltspflichten })} />
-            ) : (
+            {t.art !== "unterhalt" && (
               <Field label="Freibetrag laut Gericht in Euro (optional)" hint="Statt der Tabelle (§ 850f ZPO)" error={error("freibetrag")}>
                 {(control) => <input {...control} {...text("freibetrag")} inputMode="decimal" />}
               </Field>

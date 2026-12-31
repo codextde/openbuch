@@ -33,7 +33,16 @@ export const aenderungenSchema = z.object({
   /** Bezüge und Abzüge, die in diesem Monat nicht zählen sollen */
   entfernen: z.array(z.uuid()).max(50).default([]),
   neu: z
-    .array(z.object({ lohnart: bezug.lohnart, bezeichnung: bezug.bezeichnung, menge: bezug.menge, satz: bezug.satz, betrag: bezug.betrag }))
+    .array(
+      z.object({
+        lohnart: bezug.lohnart,
+        bezeichnung: bezug.bezeichnung,
+        menge: bezug.menge,
+        satz: bezug.satz,
+        betrag: bezug.betrag,
+        unpfaendbar: bezug.unpfaendbar,
+      }),
+    )
     .max(20)
     .default([]),
   /** Lohnsteuer-Jahresausgleich mit dem Dezember; ohne Angabe bleibt die bisherige Entscheidung */

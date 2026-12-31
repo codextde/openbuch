@@ -57,7 +57,7 @@ describe.skipIf(!testDatabaseUrl)("Betriebsrente, VWL und Pfändung im Lohn (Pos
   beforeEach(async () => {
     await leeren(
       sql,
-    )`truncate openbuch_pfaendungen, openbuch_sepa_abgaben, sepa_transfers, bank_accounts, payslip_cancellations, payslips, payroll_runs, employees,
+    )`truncate openbuch_pfaendungen, openbuch_lohn_korrekturen, openbuch_lohnangaben, openbuch_ueberweisung_vermerke, openbuch_sepa_abgaben, sepa_transfers, bank_accounts, payslip_cancellations, payslips, payroll_runs, employees,
       journal_lines, journal_entries, company cascade`;
     await sql`insert into company (id, name, strasse, plz, ort, email, steuernummer, bundesland, kontenrahmen, versteuerung, rechtsform)
       values (1, 'Nordlicht Software GmbH', 'Hafenallee 3', '28217', 'Bremen', 'rechnung@example.com', '60/145/12345', 'HB', 'SKR04', 'soll', 'gmbh')`;
@@ -178,5 +178,32 @@ describe.skipIf(!testDatabaseUrl)("Betriebsrente, VWL und Pfändung im Lohn (Pos
     await lohn.stornieren(actor, { id: november.id, grund: "Falscher Monat" }, HEUTE);
     expect(await stand()).toMatchObject([{ einbehalten: pfaendbar, abrechnungen: 1 }]);
     await expect(sql`truncate openbuch_pfaendungen`).rejects.toThrow();
+  });
+
+  it("teilt nach der Uhrzeit der Zustellung und lässt gekennzeichnete Bezüge außen vor", async () => {
+    const id = await lohn.saveEmployee(actor, null, PERSON);
+    const basis = { employeeId: id, art: "pfaendung" as const, zugestelltAm: "2026-10-05", ab: "2026-10" };
+    await lohn.savePfaendung(actor, { ...basis, glaeubiger: "Erste GmbH", forderung: 1000_00 });
+    const zweite = { ...basis, glaeubiger: "Zweite GmbH", forderung: 3000_00 };
+    const zid = await lohn.savePfaendung(actor, zweite);
+    await abrechnen(10);
+    const betraege = async () => posten(await abrechnung(id, 10), "pfaendung").map((b) => -b.betrag);
+    const [erster, zweiter] = (await betraege()) as [number, number];
+    const gesamt = erster + zweiter;
+    expect(erster).toBe(Math.round(gesamt / 4));
+    // Ohne Uhrzeit bei der ersten bleibt es beim Verhältnis, mit beiden kommt die frühere zuerst
+    await lohn.savePfaendung(actor, { ...zweite, id: zid, zugestelltUm: "09:30" });
+    expect(await betraege()).toEqual([erster, zweiter]);
+    const [erste] = (await lohn.mitarbeiterSeite(id))!.pfaendungen;
+    await lohn.savePfaendung(actor, { ...basis, glaeubiger: "Erste GmbH", forderung: 1000_00, id: erste!.id, zugestelltUm: "14:00" });
+    expect(await betraege()).toEqual([gesamt]);
+    await expect(lohn.savePfaendung(actor, { ...zweite, id: zid, zugestelltUm: "9 Uhr" })).rejects.toThrow("Uhrzeit");
+
+    const zulage = { employeeId: id, lohnart: "zulage", von: "2026-10", betrag: 200_00 };
+    const bezug = await lohn.saveLohnangabe(actor, zulage);
+    expect((await betraege())[0]).toBeGreaterThan(gesamt);
+    await lohn.saveLohnangabe(actor, { ...zulage, id: bezug, unpfaendbar: true });
+    expect(await betraege()).toEqual([gesamt]);
+    await expect(lohn.saveLohnangabe(actor, { ...zulage, lohnart: "abschlag", unpfaendbar: true })).rejects.toThrow("nicht als unpfändbar");
   });
 });
