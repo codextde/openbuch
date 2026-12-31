@@ -262,12 +262,12 @@ test("Meine Unterlagen: per Link eingeladen sieht Lena nur ihre fertige Abrechnu
   const pfad = await januar.getByRole("link", { name: "Abrechnung Januar 2027 herunterladen" }).getAttribute("href");
   expect((await lena.request.get(pfad!)).headers()["content-disposition"]).toContain("Entgeltabrechnung-2027-01-Sommer-Lena");
 
-  // Im Menü nur das, und alles andere bleibt zu
+  // Im Menü nur das und „Am Handy“, das zum eigenen Zugang gehört; alles andere bleibt zu
   const menue = await lena
     .getByRole("navigation", { name: "Hauptnavigation" })
     .locator("a[href^='/']")
     .evaluateAll((alle) => [...new Set(alle.map((a) => new URL((a as HTMLAnchorElement).href).pathname))].sort());
-  expect(menue).toEqual(["/benachrichtigungen", "/hilfe/meine-unterlagen.html", "/meine-unterlagen", "/zugang"]);
+  expect(menue).toEqual(["/benachrichtigungen", "/handy", "/hilfe/meine-unterlagen.html", "/meine-unterlagen", "/zugang"]);
   for (const seite of ["/lohn", "/rechnungen", "/kontakte", "/einstellungen"]) {
     await lena.goto(seite);
     expect(new URL(lena.url()).pathname, seite).toBe("/meine-unterlagen");
