@@ -5,11 +5,11 @@
 #import "entwurf.typ": entwurf-vermerk, zahlung-mit-codes
 #import "footer-format.typ": footer-wrap, fussspalten, umbrechbar, zellentext, nummernfeld
 #import "text-bloecke.typ": zellenbloecke
-#import "angebot-zeile.typ": angebots-zeile, laufend-block, plan-tabelle
+#import "angebot-zeile.typ": laufend-block, plan-tabelle
 #import "flaechen.typ": doppelt-unterstrichen, jede-zweite, kachel, neben-ueberschrift, schrift-auf, streifen
 #import "barrierefreiheit.typ": logo-bild, mit-bild, titel-h1
 #import "raender.typ": anschrift-hub, satzspiegel, schluss-zusammen
-#import "blatt.typ": briefbogen, folgekopf, fuss-abstand, fuss-ganz, mit-marke, mit-rabatt-spalte, nummern-zeilen, platzhalter-unten, positions-zellen, rand-unten, schrift, seitenzahl-zeile, spalten-ausrichtung, spalten-breiten, spalten-stelle, tabellen-spalten, uebertrag-unten, ungeteilt
+#import "blatt.typ": briefbogen, folgekopf, fuss-abstand, fuss-ganz, mit-marke, mit-rabatt-spalte, nummern-zeilen, platzhalter-unten, positions-zeile, rand-unten, schrift, seitenzahl-zeile, spalten-ausrichtung, tabellen-plan, uebertrag-unten, ungeteilt
 
 #let d = json(bytes(sys.inputs.data))
 #let legal = d.at("legal", default: none)
@@ -341,12 +341,12 @@
 // Tabellen bündig mit dem Text: Ohne Flächen hat die erste Spalte links und die letzte rechts keinen Innenabstand, so stehen
 // „Pos.“ und die Beträge genau an den Kanten der Überschrift. Mit Flächen (Kopf als Fläche, Streifen, Gitter) bleibt der Text
 // ebenso bündig, und die Fläche ragt um den Innenabstand in den Rand.
+#let innen-buendig(inset, n) = (x, y) => (left: if x == 0 { 0pt } else { inset.x }, right: if x == n - 1 { 0pt } else { inset.x }, top: inset.y, bottom: inset.y)
 #let satz-tabelle(columns: (), inset: (x: 1.6mm, y: 2.2mm), haengend: false, ..args) = {
-  let n = columns.len()
   if haengend {
     pad(x: -ueberstand(inset.x), table(columns: columns, inset: inset, ..args))
   } else {
-    table(columns: columns, inset: (x, y) => (left: if x == 0 { 0pt } else { inset.x }, right: if x == n - 1 { 0pt } else { inset.x }, top: inset.y, bottom: inset.y), ..args)
+    table(columns: columns, inset: innen-buendig(inset, columns.len()), ..args)
   }
 }
 
@@ -374,13 +374,15 @@
   fill: none,
   inset: (x: 1.6mm, y: 2.2mm),
   haengend: auto,
-) = context bereich("table", {
+) = bereich("table", context {
+  let haengt = if haengend == auto { fill != none } else { haengend }
   // Neben breiten Rändern stehen die Nummern klein über der Beschreibung (raender.typ)
-  let spalten = tabellen-spalten(d, ohne: if spiegel.schmal { ("itemNumber", "gtin") } else { () })
+  let plan = tabellen-plan(d, kopf, n => if haengt { inset } else { innen-buendig(inset, n) }, ohne: if spiegel.schmal { ("itemNumber", "gtin") } else { () }, ueber: if haengt { ueberstand(inset.x) } else { 0mm })
+  let spalten = plan.spalten
   let n = spalten.len()
   satz-tabelle(
-    haengend: if haengend == auto { fill != none } else { haengend },
-    columns: spalten-breiten(spalten),
+    haengend: haengt,
+    columns: plan.breiten,
     align: spalten-ausrichtung(spalten),
     stroke: stroke,
     fill: fill,
@@ -389,8 +391,8 @@
     ..d.lines.map(l => {
       let detail = l.at("detail", default: none)
       let tag = l.at("kindLabel", default: none)
-      let discount = if mit-rabatt-spalte(d) { none } else { l.at("discount", default: none) }
-      let nummern = if spiegel.schmal { nummern-zeilen(d, l) } else { () }
+      let discount = if mit-rabatt-spalte(spalten) { none } else { l.at("discount", default: none) }
+      let nummern = nummern-zeilen(d, l, spalten)
       let desc = if (detail, tag, discount, l.at("image", default: none)).all(x => x == none) and nummern.len() == 0 { zellentext(l.description) } else {
         let parts = nummern.map(nummer => text(size: 8pt, fill: muted, zellentext(nummer)))
         if tag != none { parts.push(medium(text(size: 8pt, fill: muted, zellentext(tag)))) }
@@ -400,10 +402,10 @@
         if discount != none { parts.push(text(size: 0.9em, fill: muted, zellentext(discount))) }
         stack(spacing: 1.4mm, ..parts)
       }
-      let zeile = angebots-zeile(l, positions-zellen(l, spalten, desc), muted, d.labels.at("notInTotal", default: none), beschreibung: spalten-stelle(spalten, "description"), betrag: if noPrices { none } else { auto })
+      let zeile = positions-zeile(d, l, spalten, desc, muted)
       zeile.at(0) = mit-marke(l, zeile.at(0))
       // Die Zwischensumme beginnt unter der Beschreibung, die Spalte Pos. bleibt frei
-      gegliedert(l, ungeteilt(look, desc, zeile), n, vor: ("",))
+      gegliedert(l, ungeteilt(look, plan, zeile), n, vor: ("",))
     }).flatten()
   )
   v(3mm)

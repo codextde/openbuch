@@ -2,6 +2,7 @@
 // Positionen, Schriftgrößen und Ränder oben und unten. Ohne die Felder bleibt alles wie im Layout. Auch hier wird nichts
 // berechnet: Der Übertrag steht fertig an jeder Position (lines[].carry), gewählt wird nur, welcher auf die Seite gehört.
 #import "footer-format.typ": nummernfeld
+#import "angebot-zeile.typ": angebots-zeile
 
 #let positions-marke = <openbuch-position>
 #let marken-auf(passt) = query(positions-marke).filter(m => passt(m.location().page()))
@@ -99,15 +100,57 @@
   spalten.map(s => zellen.at(s.key))
 }
 
-// Nummern über der Bezeichnung, wo ihre Spalten keinen Platz haben
-#let nummern-zeilen(d, l) = d.tableColumns.filter(s => ("itemNumber", "gtin").contains(s.key)).map(s => (s.label, l.at(s.key, default: ""))).filter(((label, wert)) => wert != "").map(((label, wert)) => label + " " + wert)
-#let mit-rabatt-spalte(d) = d.tableColumns.any(s => s.key == "discount")
+// Zellen einer Position, im Angebot mit den Kennzeichen optionaler und alternativer Positionen
+#let positions-zeile(d, l, spalten, desc, farbe) = angebots-zeile(
+  l,
+  positions-zellen(l, spalten, desc),
+  farbe,
+  d.labels.at("notInTotal", default: none),
+  beschreibung: spalten-stelle(spalten, "description"),
+  betrag: if d.at("noPrices", default: false) { none } else { auto },
+)
 
-// Eine Position bleibt auf einer Seite (look.keepRows), außer sie ist selbst fast so hoch wie eine: Dann liefe sie unten aus dem
-// Blatt. Gemessen wird in einer schmalen Spalte, also eher zu hoch
-#let ungeteilt(look, desc, zellen) = {
-  if not look.at("keepRows", default: false) or measure(block(width: 60mm, desc)).height > 120mm { return zellen }
-  zellen.map(zelle => table.cell(breakable: false, zelle))
+// Nummern über der Bezeichnung, wo ihre Spalten keinen Platz haben
+#let nummern-zeilen(d, l, spalten) = d.tableColumns.filter(s => ("itemNumber", "gtin").contains(s.key) and not spalten.contains(s)).map(s => (s.label, l.at(s.key, default: ""))).filter(((label, wert)) => wert != "").map(((label, wert)) => label + " " + wert)
+#let mit-rabatt-spalte(spalten) = spalten.any(s => s.key == "discount")
+
+// Schmaler wird die Beschreibung nicht: Sonst stünde dort neben breiten Spalten ein Buchstabe je Zeile
+#let beschreibung-mindestens = 45mm
+
+// Spalten der Tabelle, ihre Breiten und die Textbreite der Beschreibung, gemessen in der Schrift der Tabelle: nur in context darin.
+// Lassen die übrigen der Beschreibung zu wenig Platz, stehen erst die GTIN und dann die Artikelnummer über der Bezeichnung und
+// zuletzt der Rabatt als Satz darunter. Reicht auch das nicht, brechen die übrigen Spalten um, und `beschreibung` ist none.
+// kopf: Schrift der Spaltenköpfe; innen: Innenabstände für n Spalten; ueber: wie weit die Tabelle über den Satzspiegel ragt
+#let tabellen-plan(d, kopf, innen, ohne: (), ueber: 0mm) = {
+  let platz = page.width - page.margin.left.length.to-absolute() - page.margin.right.length.to-absolute() + 2 * ueber.to-absolute()
+  let breite(spalten) = measure(table(
+    columns: spalten.len(),
+    inset: innen(spalten.len()),
+    ..spalten.map(s => if s.key == "description" { box(width: beschreibung-mindestens) } else { kopf(s.label) }),
+    ..d.lines.map(l => positions-zeile(d, l, spalten, [], black) + {
+      let zwischen = l.at("subtotal", default: none)
+      if zwischen == none { () } else { ([],) * (spalten.len() - 1) + (text(font: d.font.semibold, weight: 600, zwischen.value),) }
+    }).flatten(),
+  )).width
+  let weicht = ("gtin", "itemNumber", "discount").filter(key => not ohne.contains(key) and d.tableColumns.any(s => s.key == key))
+  for anzahl in range(weicht.len() + 1) {
+    let spalten = tabellen-spalten(d, ohne: ohne + weicht.slice(0, anzahl))
+    let frei = platz - breite(spalten)
+    if frei >= -0.1pt { return (spalten: spalten, breiten: spalten-breiten(spalten), beschreibung: beschreibung-mindestens + frei) }
+  }
+  let spalten = tabellen-spalten(d, ohne: ohne + weicht)
+  (spalten: spalten, breiten: spalten.map(s => if s.key == "description" { beschreibung-mindestens } else { auto }), beschreibung: none)
+}
+
+// Eine Position bleibt auf einer Seite (look.keepRows), solange sie neben dem Tabellenkopf auf eine passt: Eine höhere liefe unten aus
+// dem Blatt. Ab 120 mm bricht sie auch sonst um, sonst bliebe davor eine halbe Seite leer. Gemessen in der Breite und Schrift ihrer
+// Spalte (tabellen-plan), nur in context
+#let ungeteilt(look, plan, zeile) = {
+  if not look.at("keepRows", default: false) or plan.beschreibung == none { return zeile }
+  // 20 mm für den Tabellenkopf und die Innenabstände, auch in der größten Schrift
+  let platz = page.height - page.margin.top.length.to-absolute() - page.margin.bottom.length.to-absolute() - 20mm.to-absolute()
+  let desc = zeile.at(spalten-stelle(plan.spalten, "description"))
+  if measure(block(width: plan.beschreibung, desc)).height > calc.min(platz, 120mm.to-absolute()) { zeile } else { zeile.map(zelle => table.cell(breakable: false, zelle)) }
 }
 
 // Ränder neben dem Briefpapier. Typst kennt nur einen Rand für alle Seiten: Es gilt der untere Rand der Folgeseiten, und auf der

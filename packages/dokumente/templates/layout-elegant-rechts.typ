@@ -79,35 +79,36 @@
 #let linien(x, y) = if y == 0 { (bottom: 0.6pt + ink) } else { (bottom: 0.4pt + rule) }
 #einleitung()
 // Positionen ohne Spalte „Pos.“, die Artikelnummer klein über der Beschreibung: so passt die Tabelle in die Briefspalte
-#context bereich("table", {
-  set text(size: 9pt)
-  let spalten = tabellen-spalten(d, ohne: ("pos", "itemNumber", "gtin"))
+#bereich("table", { set text(size: 9pt); context {
+  let innen = innen-buendig.with((x: 1.6mm, y: 2.4mm))
+  let plan = tabellen-plan(d, kopf, innen, ohne: ("pos", "itemNumber", "gtin"))
+  let spalten = plan.spalten
   let n = spalten.len()
   table(
-    columns: spalten-breiten(spalten),
+    columns: plan.breiten,
     align: spalten-ausrichtung(spalten),
     stroke: linien,
-    inset: (x, y) => (left: if x == 0 { 0pt } else { 1.6mm }, right: if x == n - 1 { 0pt } else { 1.6mm }, top: 2.4mm, bottom: 2.4mm),
+    inset: innen(n),
     table.header(..spalten.map(s => kopf(s.label))),
     ..d.lines.map(l => {
       let parts = ()
       let tag = l.at("kindLabel", default: none)
       if tag != none { parts.push(text(size: 7.8pt, fill: muted, emph(zellentext(tag)))) }
-      parts += nummern-zeilen(d, l).map(nummer => text(size: 7.8pt, fill: muted, zellentext(nummer)))
+      parts += nummern-zeilen(d, l, spalten).map(nummer => text(size: 7.8pt, fill: muted, zellentext(nummer)))
       parts.push(zellentext(l.description))
       parts = mit-bild(l, parts, 1.2mm)
       let detail = l.at("detail", default: none)
       if detail != none { parts.push(text(size: 8.3pt, fill: muted, zellenbloecke(l.detailBlocks, footer-wrap, run-style))) }
-      let discount = if mit-rabatt-spalte(d) { none } else { l.at("discount", default: none) }
+      let discount = if mit-rabatt-spalte(spalten) { none } else { l.at("discount", default: none) }
       if discount != none { parts.push(text(size: 8.3pt, fill: muted, zellentext(discount))) }
       let desc = stack(spacing: 1.2mm, ..parts)
-      let zeile = angebots-zeile(l, positions-zellen(l, spalten, desc), muted, d.labels.at("notInTotal", default: none), beschreibung: spalten-stelle(spalten, "description"), betrag: if noPrices { none } else { auto })
+      let zeile = positions-zeile(d, l, spalten, desc, muted)
       zeile.at(0) = mit-marke(l, zeile.at(0))
-      gegliedert(l, ungeteilt(look, desc, zeile), n, ueber: semibold, summe: semibold)
+      gegliedert(l, ungeteilt(look, plan, zeile), n, ueber: semibold, summe: semibold)
     }).flatten()
   )
   v(3mm)
-})
+} })
 // Summen als volle Zeilen wie die Positionen, der Gesamtbetrag kräftig
 // Option „Gesamtbetrag“: schlicht oder doppelt unterstrichen, dann ohne die Linie der Zeile darunter
 #if d.totals != none { bereich("totals", {

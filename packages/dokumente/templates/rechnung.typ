@@ -5,10 +5,10 @@
 #import "entwurf.typ": entwurf-vermerk, zahlung-mit-codes
 #import "footer-format.typ": footer-wrap, fussspalten, umbrechbar, zellentext, nummernfeld
 #import "text-bloecke.typ": zellenbloecke
-#import "angebot-zeile.typ": angebots-zeile, laufend-block, plan-tabelle
+#import "angebot-zeile.typ": laufend-block, plan-tabelle
 #import "barrierefreiheit.typ": logo-bild, mit-bild, titel-h1
 #import "raender.typ": anschrift-hub, satzspiegel
-#import "blatt.typ": briefbogen, folgekopf, fuss-abstand, fuss-ganz, platzhalter-unten, rand-unten, schrift, mit-marke, mit-rabatt-spalte, nummern-zeilen, positions-zellen, spalten-ausrichtung, spalten-breiten, spalten-stelle, tabellen-spalten, ungeteilt
+#import "blatt.typ": briefbogen, folgekopf, fuss-abstand, fuss-ganz, platzhalter-unten, rand-unten, schrift, mit-marke, mit-rabatt-spalte, nummern-zeilen, positions-zeile, spalten-ausrichtung, tabellen-plan, ungeteilt
 // Pflichtangaben einer GmbH oder UG (§ 35a GmbHG); ohne sie bleibt der Fuß wie bisher. Hier ab Werk als Zeile unter den
 // Spalten, mit look.legalPosition „spalte“ als eigene Spalte daneben, je Angabe eine Zeile
 #let legal = d.at("legal", default: none)
@@ -174,23 +174,25 @@
 }
 
 #let head(body) = medium(text(size: 8pt, fill: accent, body))
-// Lieferschein: nur Position, Beschreibung und Menge
-#let noPrices = d.at("noPrices", default: false)
-// Spalten aus der Gestaltung (blatt.typ); neben breiten Rändern stehen die Nummern klein über der Beschreibung (raender.typ)
-#let spalten = tabellen-spalten(d, ohne: if spiegel.schmal { ("itemNumber", "gtin") } else { () })
-#context bereich("table", table(
-  columns: spalten-breiten(spalten),
+// Spalten aus der Gestaltung (blatt.typ), auf dem Lieferschein nur Position, Beschreibung und Menge; neben breiten Rändern stehen
+// die Nummern klein über der Beschreibung (raender.typ)
+#let innen = (x: 1.6mm, y: 2.2mm)
+#bereich("table", context {
+  let plan = tabellen-plan(d, head, n => innen, ohne: if spiegel.schmal { ("itemNumber", "gtin") } else { () })
+  let spalten = plan.spalten
+  table(
+  columns: plan.breiten,
   align: spalten-ausrichtung(spalten),
   stroke: (x, y) => if y == 0 { (bottom: 0.6pt + accent) } else { (bottom: 0.4pt + rule) },
-  inset: (x: 1.6mm, y: 2.2mm),
+  inset: innen,
   table.header(..spalten.map(s => head(s.label))),
   ..d.lines.map(l => {
     // Bezeichnung, darunter die mehrzeilige Beschreibung der Position
     let detail = l.at("detail", default: none)
     // Kennzeichen optionaler und alternativer Positionen im Angebot, Positionsrabatt unter dem Text
     let tag = l.at("kindLabel", default: none)
-    let discount = if mit-rabatt-spalte(d) { none } else { l.at("discount", default: none) }
-    let nummern = if spiegel.schmal { nummern-zeilen(d, l) } else { () }
+    let discount = if mit-rabatt-spalte(spalten) { none } else { l.at("discount", default: none) }
+    let nummern = nummern-zeilen(d, l, spalten)
     let desc = if (detail, tag, discount, l.at("image", default: none)).all(x => x == none) and nummern.len() == 0 { zellentext(l.description) } else {
       let parts = nummern.map(nummer => text(size: 8pt, fill: muted, zellentext(nummer)))
       if tag != none { parts.push(medium(text(size: 8pt, fill: muted, zellentext(tag)))) }
@@ -200,9 +202,9 @@
       if discount != none { parts.push(text(size: 8.5pt, fill: muted, zellentext(discount))) }
       stack(spacing: 1.4mm, ..parts)
     }
-    let zeile = angebots-zeile(l, positions-zellen(l, spalten, desc), muted, d.labels.at("notInTotal", default: none), beschreibung: spalten-stelle(spalten, "description"), betrag: if noPrices { none } else { auto })
+    let zeile = positions-zeile(d, l, spalten, desc, muted)
     zeile.at(0) = mit-marke(l, zeile.at(0))
-    zeile = ungeteilt(look, desc, zeile)
+    zeile = ungeteilt(look, plan, zeile)
     // Überschrift als eigene Zeile über die ganze Breite, Zwischensumme als eigene Zeile unter der Beschreibung mit dem
     // Betrag in der letzten Spalte (#2084), dazwischen die Textzeile (#1210); ohne die Felder bleibt eine Position eine Zeile
     let n = zeile.len()
@@ -216,7 +218,8 @@
       if zwischen != none { ("", table.cell(colspan: n - 2, align: left, medium(zwischen.label)), medium(zwischen.value)) } else { () }
     )
   }).flatten()
-))
+  )
+})
 
 #v(3mm)
 

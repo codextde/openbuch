@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { type Blatt, blattMitVorgaben, DEFAULT_OPTIONS, EINGEBAUTE_LAYOUTS, layoutVarianten, type LetterheadOptions } from "@haben/core";
+import { type Blatt, blattMitVorgaben, DEFAULT_BLATT, DEFAULT_OPTIONS, EINGEBAUTE_LAYOUTS, layoutVarianten, type LetterheadOptions } from "@haben/core";
 import { PDFDict, PDFDocument, PDFName } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 import { BEISPIEL_PNG } from "../layout-beispiele.ts";
@@ -150,6 +150,48 @@ describe.skipIf(spawnSync("pdftotext", ["-v"]).status !== 0)("Folgeseiten", () =
 });
 
 describe.skipIf(spawnSync("pdftotext", ["-v"]).status !== 0)("Spalten, Schriftgröße und Ränder", () => {
+  /** Alle zusätzlichen Spalten in der größten Schrift, daneben Beschreibungen mit `saetze` nummerierten Sätzen */
+  function eng(saetze: readonly number[], layout: NonNullable<Letterhead["layout"]>, mehr: Letterhead = {}): InvoiceDocument {
+    const groesse = { groesse: 130, schnitt: "layout" as const };
+    const gestaltung = mitBlatt({ gtin: true, rabattSpalte: true, zusammenhalten: true, schrift: { ...DEFAULT_BLATT.schrift, table: groesse } });
+    const doc = lang({ ...gestaltung, ...mehr, layout });
+    const text = (zeile: number, anzahl: number) =>
+      Array.from({ length: anzahl }, (_, i) => `Z${zeile}S${i + 1}x Lieferung und Montage der Regale im Lager nach Absprache.`).join(" ");
+    const lines = saetze.map((anzahl, i) => ({
+      ...doc.lines[i * 5]!,
+      unitPrice: 123_456_78,
+      net: 111_111_10,
+      itemNumber: "ART-2026-0815-XL",
+      gtin: "4006381333931",
+      detail: text(i, anzahl),
+    }));
+    return { ...doc, lines };
+  }
+
+  it.each(LAYOUTS)("%s: Neben Artikelnummer, GTIN und Rabatt bleibt die Beschreibung lesbar breit, und kein Satz fehlt", (_name, layout) => {
+    const saetze = [24, 29, 1, 60];
+    for (const mehr of [{}, { ...briefpapier }]) {
+      const pdf = renderInvoicePdf(eng(saetze, layout, mehr));
+      const blaetter = seiten(pdf).map((_, i) => woerter(pdf, i + 1));
+      const zaehler = blaetter.flat().filter((wort) => /^Z\dS\d+x$/.test(wort.text));
+      // Typst setzt eine zu hohe Zeile über das Blatt hinaus, und pdftotext zeigt sie dann nicht mehr
+      expect(zaehler.map((wort) => wort.text)).toEqual(saetze.flatMap((anzahl, zeile) => Array.from({ length: anzahl }, (_, i) => `Z${zeile}S${i + 1}x`)));
+      expect(Math.max(...zaehler.map((wort) => wort.unten))).toBeLessThan(297 - 20);
+      const zelle = blaetter.flat().filter((wort) => /^(Lieferung|Montage|Regale|Absprache\.)$/.test(wort.text));
+      expect(Math.max(...zelle.map((wort) => wort.rechts)) - Math.min(...zelle.map((wort) => wort.links))).toBeGreaterThan(36);
+    }
+  });
+
+  it("was neben der Beschreibung keinen Platz hat, steht an ihr: die Nummern darüber, der Rabatt als Satz darunter", () => {
+    const [erste] = seiten(renderInvoicePdf(eng([1], LAYOUTS[0]![1])));
+    expect(erste).toMatch(/ART-2026-0815-XL\n\s+GTIN 4006381333931/);
+    expect(erste).toMatch(/Pos\.\s+Beschreibung\s+Menge/);
+    // In üblicher Schrift passt die Artikelnummer, nur die GTIN nicht mehr
+    expect(seiten(renderInvoicePdf(lang(mitBlatt({ gtin: true, rabattSpalte: true }))))[0]).toMatch(
+      /Pos\.\s+Art\.-Nr\.\s+Beschreibung.*\n[\s\S]*GTIN 4006381333931/,
+    );
+  });
+
   it("Spalten in eigener Reihenfolge mit eigenen Namen, GTIN und Rabatt in eigener Spalte", () => {
     const blatt: Partial<Blatt> = {
       spaltenFolge: ["description", "quantity", "itemNumber", "unitPrice", "discount", "vat", "gtin"],
@@ -157,10 +199,14 @@ describe.skipIf(spawnSync("pdftotext", ["-v"]).status !== 0)("Spalten, Schriftgr
       gtin: true,
       rabattSpalte: true,
     };
-    const [erste] = seiten(renderInvoicePdf(lang(mitBlatt(blatt))));
-    expect(erste).toMatch(/Pos\.\s+Beschreibung\s+Aufwand\s+Art\.-Nr\.\s+Einzelpreis\s+Rabatt\s+USt\s+GTIN\s+Betrag/);
-    expect(erste).toMatch(/\b1\s+Leistung1\s+1 Std\.\s+L-1\s+10,00 €\s+10 %\s+19 %\s+4006381333931\s+9,00 €/);
-    expect(erste).not.toContain("abzüglich");
+    const erste = (mehr: Partial<Blatt>) => seiten(renderInvoicePdf(lang(mitBlatt({ ...blatt, ...mehr }))))[0]!;
+    const ohneGtin = erste({ gtin: false });
+    expect(ohneGtin).toMatch(/Pos\.\s+Beschreibung\s+Aufwand\s+Art\.-Nr\.\s+Einzelpreis\s+Rabatt\s+USt\s+Betrag/);
+    expect(ohneGtin).toMatch(/\b1\s+Leistung1\s+1 Std\.\s+L-1\s+10,00 €\s+10 %\s+19 %\s+9,00 €/);
+    expect(ohneGtin).not.toContain("abzüglich");
+    const ohnePreis = erste({ einzelpreis: false });
+    expect(ohnePreis).toMatch(/Pos\.\s+Beschreibung\s+Aufwand\s+Art\.-Nr\.\s+Rabatt\s+USt\s+GTIN\s+Betrag/);
+    expect(ohnePreis).toMatch(/\b1\s+Leistung1\s+1 Std\.\s+L-1\s+10 %\s+19 %\s+4006381333931\s+9,00 €/);
   });
 
   it("ohne GTIN und Rabatt an den Positionen fehlen die Spalten, bei Bruttopreisen und auf Englisch gelten die üblichen Namen", () => {
