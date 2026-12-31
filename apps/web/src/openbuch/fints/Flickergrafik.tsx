@@ -89,7 +89,7 @@ export function Flickergrafik({ code }: { code: string }) {
     </button>
   );
   return (
-    <div className="stack" style={{ gap: "var(--space-2)" }}>
+    <div className="stack" style={{ gap: 8 }}>
       <canvas
         ref={flaeche}
         width={FLAECHE.breite}
@@ -98,7 +98,7 @@ export function Flickergrafik({ code }: { code: string }) {
         aria-label="Flickergrafik für den TAN-Generator"
         style={{ width: mass.breite, maxWidth: "100%", height: "auto", display: "block" }}
       />
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-2)" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
         <button type="button" className="btn btn-sm" onClick={() => setLaeuft(!laeuft)}>
           {laeuft ? "Anhalten" : "Starten"}
         </button>
