@@ -1,4 +1,4 @@
-import type { OutgoingTaxDetails } from "@haben/core";
+import { nenntLeistung, type OutgoingTaxDetails } from "@haben/core";
 import { texts, type Language } from "./i18n.ts";
 import { authorData, deliveryAddressData, recipientLines, senderData, senderLine } from "./anschrift.ts";
 import {
@@ -68,8 +68,10 @@ export function buildNumberedConfirmationPdf(doc: NumberedConfirmationDocument):
 export interface DeliveryNoteDocument extends Letterhead {
   /** Eigene Nummer des Lieferscheins (#2479); fehlt beim Lieferschein zur Rechnung, der auf Abruf entsteht */
   number?: string;
-  /** Auftragsbestätigung (#2479), Angebot oder Rechnung, auf die sich der Lieferschein bezieht; fehlt beim freien (#390) */
-  reference?: { kind: "auftragsbestaetigung" | "angebot" | "rechnung"; number: string; issueDate: string };
+  /** Eigener Titel, etwa „Leistungsnachweis“; fehlt = „Lieferschein“ */
+  title?: string;
+  /** Auftragsbestätigung (#2479), Angebot oder Rechnung, auf die sich der Lieferschein bezieht, mit eigenem Titel; fehlt beim freien (#390) */
+  reference?: { kind: "auftragsbestaetigung" | "angebot" | "rechnung"; number: string; issueDate: string; title?: string };
   /** ISO-Datum der Lieferung bzw. Leistung */
   deliveryDate: string;
   /** ISO-Datum des Beginns, wenn die Leistung über mehrere Tage geht (das Ende ist `deliveryDate`) */
@@ -94,7 +96,7 @@ export interface DeliveryNoteDocument extends Letterhead {
   /** Abweichende Lieferanschrift aus Rechnung bzw. Angebot (#913); fehlt = die des Käufers */
   deliveryAddress?: DeliveryAddress;
   /** Korrektur eines festgeschriebenen Lieferscheins (#2711): Nummer und Datum des ersetzten */
-  replaces?: { number: string; date: string };
+  replaces?: { number: string; date: string; title?: string };
 }
 
 /** Lieferschein: Positionen mit Menge, ohne Preise, mit Feld für die Empfangsbestätigung */
@@ -102,24 +104,33 @@ export function deliveryNotePdfData(doc: DeliveryNoteDocument) {
   const { seller, buyer } = doc;
   const t = texts(doc.language);
   const numbers = lineNumbers(doc.lines, doc.groupedNumbering);
+  const title = doc.title ?? t.deliveryNote;
   const meta: MetaZeile[] = [
     ...(doc.number ? [{ label: t.deliveryNoteNumber, value: doc.number }] : []),
     { label: t.date_, value: t.date(doc.date) },
     // Wie auf Rechnung und Angebot: bei mehreren Tagen der Zeitraum, sonst der eine Tag
     doc.serviceFrom && doc.serviceFrom < doc.deliveryDate
       ? { label: t.servicePeriod, value: t.period(doc.serviceFrom, doc.deliveryDate) }
-      : { label: t.deliveryDate, value: t.date(doc.deliveryDate) },
+      : { label: nenntLeistung(doc.title) ? t.serviceDate : t.deliveryDate, value: t.date(doc.deliveryDate) },
     ...(doc.reference
       ? [
           {
-            label: { auftragsbestaetigung: t.confirmationRef, angebot: t.quoteRef, rechnung: t.invoiceRef }[doc.reference.kind],
+            label: doc.reference.title
+              ? t.titleRef(doc.reference.title)
+              : { auftragsbestaetigung: t.confirmationRef, angebot: t.quoteRef, rechnung: t.invoiceRef }[doc.reference.kind],
             value: `${doc.reference.number} (${t.date(doc.reference.issueDate)})`,
           },
         ]
       : []),
     // Korrektur: Sie ersetzt einen früheren Lieferschein; der Bezug steht wie die übrigen Referenzen im Infoblock (#2711)
     ...(doc.replaces
-      ? [{ label: t.correctionRef, value: `${t.deliveryNote} ${doc.replaces.number} (${t.date(doc.replaces.date)})`, group: "referenz" as const }]
+      ? [
+          {
+            label: t.correctionRef,
+            value: `${doc.replaces.title ?? t.deliveryNote} ${doc.replaces.number} (${t.date(doc.replaces.date)})`,
+            group: "referenz" as const,
+          },
+        ]
       : []),
   ];
   if (showsCustomerNumber(doc)) meta.push({ label: t.customerNumber, value: buyer.kundennummer! });
@@ -127,9 +138,9 @@ export function deliveryNotePdfData(doc: DeliveryNoteDocument) {
   const delivery = deliveryAddressData(doc.deliveryAddress, seller.land, t);
   meta.push(...delivery.meta);
   const body = {
-    docTitle: [t.deliveryNote, doc.number ?? doc.reference?.number].filter(Boolean).join(" "),
+    docTitle: [title, doc.number ?? doc.reference?.number].filter(Boolean).join(" "),
     ...authorData(seller),
-    title: t.deliveryNote,
+    title,
     labels: templateLabels(t),
     reference: null,
     senderLine: senderLine(seller),

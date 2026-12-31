@@ -47,6 +47,7 @@ function body(note: Note, baseUrl: string): z.output<typeof deliveryNoteSchema> 
     id: note.id,
     status: note.status,
     number: note.number,
+    title: note.title,
     orderConfirmationId: note.confirmation?.id ?? null,
     orderConfirmationNumber: note.confirmation?.number ?? null,
     invoiceId: note.invoice?.id ?? null,
@@ -237,6 +238,7 @@ async function update(request: ApiRequest): Promise<ApiResult | null> {
     issueDate: fields.issueDate ?? current.issueDate,
     deliveryDate: fields.deliveryDate ?? current.deliveryDate,
     note: fields.note ?? current.note,
+    title: fields.title,
     ...(fields.deliveryAddress === undefined ? {} : { deliveryAddress: fields.deliveryAddress }),
     lines:
       zeilen?.data ??
@@ -261,6 +263,7 @@ async function updateFree(request: ApiRequest, current: Note, version: string, p
     issueDate: patch.issueDate ?? current.issueDate,
     deliveryDate: patch.deliveryDate ?? current.deliveryDate,
     note: patch.note ?? current.note,
+    title: patch.title,
     deliveryAddress: patch.deliveryAddress === undefined ? current.deliveryAddress : patch.deliveryAddress,
     ...empfaenger,
     lines:

@@ -43,7 +43,6 @@ import {
 } from "../modules/stammdaten/index.ts";
 import { LIEFERSCHEINE_JE_RECHNUNG } from "../../lib/lieferscheine-abrechnen.ts";
 import { db } from "../db/index.ts";
-import { lieferscheinEinleitung } from "../db/openbuch/lieferscheine.ts";
 import { today } from "../today.ts";
 import { detailId, draftVersionSchema } from "./schemas.ts";
 
@@ -80,7 +79,6 @@ export const getDeliveryNoteDetail = createServerFn({ method: "GET" })
     const contact = contactId ? await getContact(contactId) : null;
     return {
       ...note,
-      intro: note.status === "draft" ? await lieferscheinEinleitung(db, data) : "",
       /** Stand des Entwurfs fürs Festschreiben (draft-version.ts) */
       version: note.status === "draft" ? version : null,
       lieferanschriften: contact?.contact.lieferanschriften ?? [],

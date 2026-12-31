@@ -1,5 +1,5 @@
 import { tabTitel } from "../../../lib/tab-titel.ts";
-import { formatQuantity, formatQuantityWithUnit, LINE_QUANTITY_MAX, parseQuantity } from "@haben/core";
+import { formatQuantity, formatQuantityWithUnit, LINE_QUANTITY_MAX, nenntLeistung, parseQuantity } from "@haben/core";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
@@ -122,9 +122,15 @@ function Angaben({ data }: { data: FinalDeliveryNote }) {
         {/* Ohne Bestätigung und Kontakt eingetippt (#390) */}
         <dt>{data.confirmation || data.contactId ? "Kunde" : "Empfänger"}</dt>
         <dd>{data.customer}</dd>
+        {data.title && (
+          <>
+            <dt>Titel</dt>
+            <dd>{data.title}</dd>
+          </>
+        )}
         <dt>Datum</dt>
         <dd>{formatDate(data.issueDate)}</dd>
-        <dt>Lieferdatum</dt>
+        <dt>{nenntLeistung(data.title) ? "Leistungsdatum" : "Lieferdatum"}</dt>
         <dd>{formatDate(data.deliveryDate)}</dd>
         {data.billedOn && (
           <>
@@ -164,7 +170,7 @@ function Angaben({ data }: { data: FinalDeliveryNote }) {
   );
 }
 
-type FieldKey = "issueDate" | "deliveryDate" | `q${number}` | `z${number}` | keyof DeliveryErrors;
+type FieldKey = "issueDate" | "deliveryDate" | "title" | `q${number}` | `z${number}` | keyof DeliveryErrors;
 
 /** Menge je Position wie der Server (deliveryNoteDraftSchema): eine Zahl, 0 erlaubt, höchstens LINE_QUANTITY_MAX */
 const quantityError = (q: number | null) =>
@@ -177,7 +183,7 @@ function draftErrors(values: { lines: Detail["lines"]; parsed: (number | null)[]
     // Wie der Server: Beschreibung und Ergänzung zusammen höchstens LINE_DETAIL_MAX Zeichen
     ...values.lines.map((line, i) => [`z${i}`, zusatzFehler(line, values.addedDetails[i] ?? "")]),
     ...Object.entries(deliveryErrors(values.delivery)),
-  ]) as Record<Exclude<FieldKey, "issueDate" | "deliveryDate">, string | null>;
+  ]) as Record<Exclude<FieldKey, "issueDate" | "deliveryDate" | "title">, string | null>;
 }
 
 /** Entwurf zur Auftragsbestätigung: Mengen je Position der Bestätigung */

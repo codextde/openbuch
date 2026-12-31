@@ -62,7 +62,12 @@ export async function attachDeliveryNoteToInvoice(
   basis?: string,
 ): Promise<{ id: string; duplicate: boolean; version?: string | null; number: string; filename: string }> {
   const [note] = await db
-    .select({ number: finals.number, contactId: heutigerKontakt(finals.id, finals.contactId), language: sql<string>`${finals.document} ->> 'language'` })
+    .select({
+      number: finals.number,
+      contactId: heutigerKontakt(finals.id, finals.contactId),
+      language: sql<string>`${finals.document} ->> 'language'`,
+      title: sql<string | null>`${finals.document} ->> 'title'`,
+    })
     .from(finals)
     .where(eq(finals.id, deliveryNoteId));
   if (!note) throw new InvoiceError("Lieferschein nicht gefunden. Anhängen lassen sich nur festgeschriebene Lieferscheine.");

@@ -20,6 +20,6 @@ export async function withDeliveryNoteText<L extends { detail: string; deliveryN
   const t = texts(language);
   return lines.map((line) => {
     const ref = line.deliveryNoteId ? refs.get(line.deliveryNoteId) : undefined;
-    return ref ? { ...line, detail: withDetail(line.detail, t.lineDeliveryNote(ref.number, t.date(ref.deliveryDate))) } : line;
+    return ref ? { ...line, detail: withDetail(line.detail, t.lineDeliveryNote(ref.number, t.date(ref.deliveryDate), ref.title)) } : line;
   });
 }

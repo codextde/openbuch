@@ -73,6 +73,7 @@ Wenn Haben die bestätigte Auswahl eines angenommenen Angebots übernehmen soll,
 
 - `lines`: je Position `{ "position": 1, "quantity": 5000 }`, `position` wie bei `GET /angebote/{id}`, `quantity` in Tausendsteln. Fehlende Positionen kommen nicht auf die Bestätigung; ohne `lines` alle gewählten in voller Menge.
 - `buyerOrderReference`: die Bestellnummer dieser Bestätigung; ohne Angabe die des Angebots. Die übrigen Referenznummern kommen aus dem Angebot.
+- `title`: [eigener Titel](belegtitel.md) wie „Bestellbestätigung“, auch ohne Angebot.
 
 Ein unbekanntes Feld, etwa `deliveryAddress` oder eine Kostenstelle an einer Position, lehnt Haben mit `400` ab. Mit `422` antwortet es, wenn das Angebot nicht angenommen ist, `issueDate` vor dem Tag der Annahme liegt, `lines` eine unbekannte, nicht gewählte oder doppelte Position nennt, ein fester Rabatt nicht zur Teilmenge passt oder in den Firmendaten eine Angabe für den Beleg fehlt.
 

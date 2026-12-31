@@ -5,6 +5,8 @@
 export const TITEL_VORSCHLAEGE = {
   rechnung: ["Honorarrechnung", "Honorarnote", "Liquidation", "Beitragsrechnung"],
   angebot: ["Kostenvoranschlag", "Kostenschätzung", "Proforma-Rechnung", "Leistungsverzeichnis"],
+  auftragsbestaetigung: ["Bestellbestätigung", "Buchungsbestätigung", "Vertragsbestätigung"],
+  lieferschein: ["Leistungsnachweis", "Arbeitsnachweis", "Tätigkeitsnachweis", "Übergabeprotokoll"],
 } as const;
 
 const PROFORMA = /pro[\s-]?forma/i;
@@ -13,8 +15,13 @@ const RECHNUNG = /rechnung|invoice/i;
 const GUTSCHRIFT = /gutschrift|credit\s?note|self[\s-]?bill/i;
 
 /** Was gegen den Titel spricht, sonst null */
-export function titelProblem(art: "rechnung" | "angebot", titel: string | null | undefined): string | null {
+export function titelProblem(art: keyof typeof TITEL_VORSCHLAEGE, titel: string | null | undefined): string | null {
   if (!titel) return null;
+  if (art === "lieferschein" || art === "auftragsbestaetigung") {
+    // Mit einem solchen Titel hielte der Kunde sie für eine Abrechnung; eine Auftragsbestätigung weist auch noch Umsatzsteuer aus (§ 14c Abs. 2 UStG)
+    const name = art === "lieferschein" ? "Ein Lieferschein" : "Eine Auftragsbestätigung";
+    return RECHNUNG.test(titel) || GUTSCHRIFT.test(titel) ? `${name} darf nicht wie eine Rechnung oder Gutschrift heißen (§ 14c UStG).` : null;
+  }
   if (art === "angebot") {
     // Wer Umsatzsteuer in einem Papier ausweist, das über eine Leistung abrechnet, schuldet sie (§ 14c Abs. 2 UStG). „Proforma“
     // sagt, dass nichts abgerechnet wird; darunter steht wie auf jedem Angebot, bis wann es gilt.

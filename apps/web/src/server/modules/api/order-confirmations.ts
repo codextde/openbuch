@@ -43,6 +43,7 @@ const confirmationSchema = z
   .object({
     id: z.uuid(),
     number: z.string().describe("Eigene Bestätigungsnummer"),
+    title: z.string().nullable().describe("Eigener Titel; null = „Auftragsbestätigung“"),
     issueDate: isoDate,
     contactId: z.uuid().nullable(),
     quoteId: z.uuid().nullable().describe("Angenommenes Angebot, wenn die Positionen daraus übernommen wurden"),

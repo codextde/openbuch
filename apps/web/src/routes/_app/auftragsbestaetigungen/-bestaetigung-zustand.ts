@@ -7,6 +7,7 @@ import { newLine } from "../../../components/RecurringLines.tsx";
 import { useAbschnitte } from "../../../components/use-abschnitte.ts";
 import { ohnePreise, parseLine, positionenFehler, toLineState } from "../../../lib/editor-lines.ts";
 import { ERSTES_DATUM, LETZTES_DATUM } from "../../../lib/jahre.ts";
+import { titelProblem } from "../../../lib/belegtitel.ts";
 import { newRequestId } from "../../../lib/request-id.ts";
 import { useAction } from "../../../lib/use-action.ts";
 import { datumFehler, useSubmitCheck } from "../../../lib/use-submit-check.ts";
@@ -135,16 +136,18 @@ export function useConfirmation(data: NewConfirmation) {
   const fields = useDirectFields(data);
   const selection = useQuoteSelection(quote);
   const [issueDate, setIssueDate] = useState(data.vorschlag?.eingabe.issueDate ?? data.issueDate);
+  const [title, setTitle] = useState(data.vorschlag?.eingabe.title ?? data.kopie?.title ?? "");
   const [confirming, setConfirming] = useState(false);
   // Nur die Eingaben: Was der Server liefert, etwa die Kundenauswahl, ändert sich auch ohne Zutun
   const { contactId, serviceFrom, serviceTo, orderNumber, priceMode, intro, note, lines, discountText } = fields;
   const direkt = [contactId, serviceFrom, serviceTo, orderNumber, priceMode, intro, note, lines, discountText];
-  const { changed } = useUnsaved([issueDate, direkt, selection.quantities, selection.orderNumber], busy);
+  const { changed } = useUnsaved([issueDate, title, direkt, selection.quantities, selection.orderNumber], busy);
   // Aus dem Angebot frühestens am Tag der Annahme, wie der Server prüft
   const minDate = quote?.decidedOn ?? ERSTES_DATUM;
   const fehler: Record<string, string | null> = {
     contact: direct && !contactId ? "Kunde fehlt." : null,
     date: datumFehler(issueDate, minDate, LETZTES_DATUM),
+    title: titelProblem("auftragsbestaetigung", title),
     serviceTo: serviceFrom && serviceTo && serviceFrom > serviceTo ? "Leistung bis darf nicht vor Leistung von liegen." : null,
     ...(direct ? { ...positionenFehler(lines), discount: fields.discountIssue } : selection.errors),
   };
@@ -158,7 +161,7 @@ export function useConfirmation(data: NewConfirmation) {
   }
 
   function save() {
-    const input = quote ? { quoteId: quote.id, issueDate, ...selection.input() } : directInput(fields, issueDate);
+    const input = { ...(quote ? { quoteId: quote.id, issueDate, ...selection.input() } : directInput(fields, issueDate)), title };
     void abschnitte.run(async () => {
       requestId.current ??= newRequestId();
       const confirmation = await finalize({
@@ -180,6 +183,8 @@ export function useConfirmation(data: NewConfirmation) {
     kopie: data.kopie ?? null,
     issueDate,
     setIssueDate,
+    title,
+    setTitle,
     minDate,
     check,
     submit,

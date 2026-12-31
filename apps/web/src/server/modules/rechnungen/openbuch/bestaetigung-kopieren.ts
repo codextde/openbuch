@@ -24,6 +24,7 @@ export async function bestaetigungsvorlage(id: string) {
     priceMode = "netto",
     discount = null,
     paymentTerm,
+    title = null,
     lines,
   } = row.document;
   if (currency !== "EUR") throw new OrderConfirmationError("Eine Auftragsbestätigung in fremder Währung entsteht aus dem Angebot. Kopiere das Angebot.");
@@ -35,6 +36,7 @@ export async function bestaetigungsvorlage(id: string) {
     priceMode,
     discount,
     paymentTerm,
+    title,
     // Regulär oder Kleinunternehmer richtet sich nach der Firma heute
     steuer: taxTreatment === "regulaer" || taxTreatment === "kleinunternehmer" ? null : { taxTreatment, taxDetails, exemptionReason },
     lines: lines.map((line) => ({

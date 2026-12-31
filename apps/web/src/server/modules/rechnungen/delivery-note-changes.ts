@@ -3,7 +3,7 @@ import { withActor } from "../../db/actor.ts";
 import { schema, type Tx } from "../../db/index.ts";
 import { melden } from "../webhooks/index.ts";
 import { invoicesOfNotes, lockDeliveryNotes, onInvoice } from "./delivery-note-billed.ts";
-import { angebotZumLieferschein, setzeLieferscheinAngebot, setzeLieferscheinEinleitung } from "../../db/openbuch/lieferscheine.ts";
+import { angebotZumLieferschein, setzeLieferscheinAngebot, setzeLieferscheinangaben } from "../../db/openbuch/lieferscheine.ts";
 import { DeliveryNoteError } from "./delivery-note-error.ts";
 import { recipientFrom, freeLine } from "./delivery-notes-free.ts";
 
@@ -86,7 +86,7 @@ export async function correctDeliveryNote(actor: string, id: string, today: stri
         ),
       })
       .returning({ id: drafts.id });
-    await setzeLieferscheinEinleitung(tx, row!.id, note.document.intro);
+    await setzeLieferscheinangaben(tx, row!.id, { intro: note.document.intro, title: note.document.title });
     await setzeLieferscheinAngebot(tx, row!.id, await angebotZumLieferschein(tx, id));
     return row!;
   });

@@ -15,11 +15,12 @@ import { withActor } from "../../db/actor.ts";
 import { schema, type Db, type Tx } from "../../db/index.ts";
 import type { DeliveryNoteLineRef } from "../../db/schema.ts";
 import { assertKnownUnit, deliveryAddressSchema, gleicherKontakt, heutigerKontaktVon, loadCompany, standardTexte, UnitError } from "../stammdaten/index.ts";
-import { setzeLieferscheinEinleitung } from "../../db/openbuch/lieferscheine.ts";
+import { setzeLieferscheinangaben } from "../../db/openbuch/lieferscheine.ts";
 import { kontaktIdZumBeleg } from "./beleg-zuordnen.ts";
 import { DeliveryNoteError } from "./delivery-note-error.ts";
 import { vorhandenZurReferenz } from "./delivery-note-reference.ts";
 import type { ExternalReference } from "./external-reference.ts";
+import { lieferscheintitelSchema } from "./belegangaben-schema.ts";
 import { buyerFrom, draftSeller } from "./invoice-document.ts";
 import { angebotsbezug } from "./openbuch/lieferschein-angebot.ts";
 import { deliveryNoteContent, orderReferencesOf } from "./order-documents.ts";
@@ -60,6 +61,8 @@ export const freeDeliveryNoteDraftSchema = z
     note: z.string().max(DELIVERY_NOTE_FOOTER_MAX),
     /** Einleitung über den Positionen; fehlt = bleibt */
     intro: z.string().max(DELIVERY_NOTE_FOOTER_MAX).optional(),
+    /** null oder leer = „Lieferschein“; fehlt = bleibt */
+    title: lieferscheintitelSchema,
     /** null = die des Empfängers */
     deliveryAddress: deliveryAddressSchema.nullable(),
     /** Kunde aus den Kontakten oder `recipient`; beide null, solange noch keiner gewählt ist */
@@ -136,6 +139,7 @@ export interface NewInvoiceDeliveryNote {
   issueDate?: string;
   deliveryDate?: string;
   note?: string;
+  title?: string | null;
   /** fehlt = die der Rechnung, null = die des Kunden */
   deliveryAddress?: z.output<typeof deliveryAddressSchema> | null;
   lines?: z.output<typeof freeLineSchema>[];
@@ -176,7 +180,7 @@ export async function createInvoiceDeliveryNoteDraft(
         ...(reference ?? {}),
       })
       .returning({ id: schema.deliveryNoteDrafts.id });
-    await setzeLieferscheinEinleitung(tx, row!.id, kopf);
+    await setzeLieferscheinangaben(tx, row!.id, { intro: kopf, title: input.title });
     return { id: row!.id, created: true };
   });
 }

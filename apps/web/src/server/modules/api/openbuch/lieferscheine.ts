@@ -1,6 +1,13 @@
 import { chosenLines } from "@haben/core";
 import { z } from "zod";
-import { createDeliveryNoteDraft, createFreeDeliveryNoteDraft, externalReferenceSchema, getQuote, orderConfirmationsForQuote } from "../../rechnungen/index.ts";
+import {
+  deliveryNoteDraftSchema,
+  createDeliveryNoteDraft,
+  createFreeDeliveryNoteDraft,
+  externalReferenceSchema,
+  getQuote,
+  orderConfirmationsForQuote,
+} from "../../rechnungen/index.ts";
 import { hasScope } from "../../mcp/index.ts";
 import { abfangen, created } from "../delivery-notes.ts";
 import { fail, notFound, validate, type ApiRequest, type ApiResult } from "../http.ts";
@@ -18,6 +25,7 @@ const fromQuoteSchema = z
     issueDate: z.iso.date().optional().describe("Datum des Lieferscheins, ohne Angabe heute"),
     deliveryDate: z.iso.date().optional().describe("Lieferdatum, ohne Angabe das Leistungsdatum des Angebots, sonst das Datum des Lieferscheins"),
     note: z.string().max(2000).optional().describe("Schlusstext, ohne Angabe der Standardtext"),
+    title: deliveryNoteDraftSchema.shape.title.describe("Eigener Titel statt „Lieferschein“, etwa Leistungsnachweis"),
     externalSource: externalReferenceSchema.shape.externalSource.optional(),
     externalId: externalReferenceSchema.shape.externalId.optional(),
   })
@@ -43,13 +51,13 @@ async function fromQuote(request: ApiRequest): Promise<ApiResult> {
   const { quote, lines, choices } = found;
   const absage = problem(quote);
   if (absage) return fail("conflict", absage);
-  const { externalSource, externalId, issueDate, deliveryDate, note } = input.data;
+  const { externalSource, externalId, issueDate, deliveryDate, note, title } = input.data;
   const reference = externalSource && externalId ? { externalSource, externalId } : undefined;
   const confirmations = await orderConfirmationsForQuote(quote.id);
   if (confirmations.length > 1) {
     return fail("conflict", `Zum Angebot gibt es ${confirmations.length} Auftragsbestätigungen. Leg den Lieferschein mit orderConfirmationId an.`);
   }
-  const angaben = { issueDate, deliveryDate, note };
+  const angaben = { issueDate, deliveryDate, note, title };
   const [confirmation] = confirmations;
   // Laufende Leistungen werden nicht geliefert, sie stehen auf der wiederkehrenden Rechnung
   const positionen = chosenLines(lines, choices).filter((line) => !line.recurring);
@@ -63,6 +71,7 @@ async function fromQuote(request: ApiRequest): Promise<ApiResult> {
           {
             ...(issueDate ? { issueDate } : {}),
             ...(note === undefined ? {} : { note }),
+            title,
             deliveryDate: deliveryDate ?? quote.serviceTo ?? quote.serviceFrom ?? issueDate ?? request.today,
             contactId: quote.contactId,
             deliveryAddress: quote.deliveryAddress,

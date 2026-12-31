@@ -9,7 +9,7 @@ const titel = z.string().trim().max(60, "Der Titel hat höchstens 60 Zeichen").n
 
 const datumsart = z.enum(["lieferung", "rechnungsdatum"]).nullable();
 
-const mitTitelpruefung = (art: "rechnung" | "angebot") => (wert: string | null, ctx: z.RefinementCtx) => {
+const mitTitelpruefung = (art: Parameters<typeof titelProblem>[0]) => (wert: string | null, ctx: z.RefinementCtx) => {
   const problem = titelProblem(art, wert);
   if (problem) ctx.addIssue({ code: "custom", message: problem });
 };
@@ -37,6 +37,10 @@ export const rechnungsangabenSchema = z
       .nullable(),
   })
   .partial();
+
+/** Titel eines Lieferscheins und einer Auftragsbestätigung; ohne Angabe bleibt er */
+export const lieferscheintitelSchema = titel.superRefine(mitTitelpruefung("lieferschein")).optional();
+export const bestaetigungstitelSchema = titel.superRefine(mitTitelpruefung("auftragsbestaetigung")).optional();
 
 /** Vorschau beim Tippen: Ob der Titel zur Belegart passt, sagt das Feld und prüft das Speichern */
 export const vorschauangabenSchema = rechnungsangabenSchema.extend({ title: titel.optional() });

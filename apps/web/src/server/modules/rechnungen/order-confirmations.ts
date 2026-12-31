@@ -39,6 +39,7 @@ import {
   heutigeKontaktId,
 } from "../stammdaten/index.ts";
 import { angebotsangaben, bestaetigungsangaben } from "./belegangaben.ts";
+import { bestaetigungstitelSchema } from "./belegangaben-schema.ts";
 import { melden } from "../webhooks/index.ts";
 import { bestaetigungMitPlatzhaltern } from "./beleg-platzhalter.ts";
 import { invoiceDraftLineSchema } from "./draft-line.ts";
@@ -57,9 +58,11 @@ import { generatedPdf, storeGeneratedPdf } from "../../erzeugtes-pdf.ts";
 import { type ArchivAuswahl, archivBedingung } from "./openbuch/belegarchiv.ts";
 
 const issueDate = datumImBereich("Das Belegdatum");
+const title = bestaetigungstitelSchema.describe("Eigener Titel statt „Auftragsbestätigung“, höchstens 60 Zeichen; null oder leer = der übliche");
 const fields = quoteDraftSchema.shape;
 export const directConfirmationSchema = z.strictObject({
   issueDate: issueDate.optional(),
+  title,
   contactId: z.uuid(),
   // Kostenstellen trägt erst die Rechnung; das strenge Schema lehnt sie ab, statt sie zu verwerfen
   lines: z
@@ -86,6 +89,7 @@ const selectedQuantitySchema = z.strictObject({
 });
 export const confirmationFromQuoteSchema = z.strictObject({
   issueDate: issueDate.optional(),
+  title,
   quoteId: z.uuid(),
   lines: z
     .array(selectedQuantitySchema)
@@ -226,6 +230,7 @@ export const summaryColumns = {
   externalSource: table.externalSource,
   externalId: table.externalId,
   createdAt: table.createdAt,
+  title: sql<string | null>`${table.document} ->> 'title'`,
   customer: sql<string>`${table.document} #>> '{buyer,name}'`,
   // Beträge stehen in der Währung des Belegs; alte Bestätigungen ohne Feld sind in Euro (#516)
   currency: sql<string>`coalesce(${table.document} #>> '{currency}', 'EUR')`,
@@ -277,7 +282,13 @@ export async function createOrderConfirmationInTransaction(
 
   const numbered = await peekDocumentNumber(tx, "auftragsbestaetigung", issueDate, content.buyer.kundennummer);
   const { number, numberYear, numberCounter } = numbered;
-  const document = bestaetigungMitPlatzhaltern({ ...content, ...(archivedQuote ? { quoteReference: archivedQuote } : {}), issueDate, number });
+  const document = bestaetigungMitPlatzhaltern({
+    ...content,
+    ...(input.title ? { title: input.title } : {}),
+    ...(archivedQuote ? { quoteReference: archivedQuote } : {}),
+    issueDate,
+    number,
+  });
   const pdf = await withCustomLayout(
     "auftragsbestaetigung",
     await loadLetterhead(tx, content.seller.profil?.id),
@@ -390,11 +401,15 @@ export async function loadOrderConfirmationPdf(id: string) {
       sha256: table.pdfSha256,
       number: table.number,
       language: sql<string>`${table.document} ->> 'language'`,
+      title: sql<string | null>`${table.document} ->> 'title'`,
       company: sql<string | null>`${table.document} #>> '{seller,name}'`,
     })
     .from(table)
     .where(eq(table.id, id));
   const pdf = row && (await generatedPdf(row.pdf, row.sha256));
   if (!pdf) return null;
-  return { pdf, filename: companyFilename(`${row.language === "en" ? "Order-confirmation" : "Auftragsbestaetigung"}-${row.number}`, row.company, "pdf") };
+  return {
+    pdf,
+    filename: companyFilename(`${row.title || (row.language === "en" ? "Order-confirmation" : "Auftragsbestaetigung")}-${row.number}`, row.company, "pdf"),
+  };
 }

@@ -1,3 +1,4 @@
+import { nenntLeistung } from "@haben/core";
 import { useId } from "react";
 import { Field } from "../../components/Field.tsx";
 import { Select } from "../../components/Select.tsx";
@@ -32,7 +33,9 @@ export function TitelFeld({
       hint={
         ohneArt
           ? `Darunter steht zusätzlich „${standard}“, damit der Beleg als Rechnung erkennbar bleibt.`
-          : `Leer steht „${standard}“ auf dem Beleg. Nummernkreis und Belegart ändert ein Titel nicht.`
+          : art === "lieferschein" && nenntLeistung(value)
+            ? "Das Lieferdatum heißt auf dem Beleg damit „Leistungsdatum“. Nummernkreis und Belegart ändert ein Titel nicht."
+            : `Leer steht „${standard}“ auf dem Beleg. Nummernkreis und Belegart ändert ein Titel nicht.`
       }
       style={{ gridColumn: "1 / -1" }}
     >

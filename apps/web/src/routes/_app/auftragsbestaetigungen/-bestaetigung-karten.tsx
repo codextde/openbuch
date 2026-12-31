@@ -11,6 +11,7 @@ import { LinesCard } from "../../../components/LinesCard.tsx";
 import { BELEG_NAMEN, BESTAETIGUNG_PLATZHALTER } from "../../../components/beleg-platzhalter-werte.ts";
 import { LETZTES_DATUM } from "../../../lib/jahre.ts";
 import { referenzWerte } from "../../../lib/referenzen.ts";
+import { TitelFeld } from "../../../openbuch/belegangaben/Kopffelder.tsx";
 import { BedingungFeld } from "../../../openbuch/belegangaben/BedingungFeld.tsx";
 import type { ConfirmationFormState, NewConfirmation } from "./-bestaetigung-zustand.ts";
 
@@ -20,8 +21,12 @@ import type { ConfirmationFormState, NewConfirmation } from "./-bestaetigung-zus
 export const CONFIRMATION_FORM_ID = "confirmation-form";
 
 /** Anker-ID der Überschrift je eingeklapptem Abschnitt und die Felder darin (useAbschnitte) */
-export const CONFIRMATION_ABSCHNITT_ID = { zahlung: "bestaetigung-zahlung", bestellung: "bestaetigung-bestellung" } as const;
-export const CONFIRMATION_FELDER = { zahlung: /^paymentTerm$/, bestellung: /^buyerOrderReference$/ };
+export const CONFIRMATION_ABSCHNITT_ID = {
+  zahlung: "bestaetigung-zahlung",
+  bestellung: "bestaetigung-bestellung",
+  dokument: "bestaetigung-dokument",
+} as const;
+export const CONFIRMATION_FELDER = { zahlung: /^paymentTerm$/, bestellung: /^buyerOrderReference$/, dokument: /^title$/ };
 
 /** Wer und wann: Kunde oder das Angebot, Belegdatum, bei der direkten Bestätigung die Leistung */
 export function ConfirmationDetails({ form }: { form: ConfirmationFormState }) {
@@ -118,7 +123,7 @@ export function ConfirmationLines({ form, direct }: { form: ConfirmationFormStat
   );
 }
 
-/** Was selten gebraucht wird, eingeklappt: Zahlungsbedingung ohne Angebot (sonst gilt dessen) und die Bestellnummer des Kunden */
+/** Was selten gebraucht wird, eingeklappt: Zahlungsbedingung ohne Angebot (sonst gilt dessen), Bestellnummer des Kunden und eigener Titel */
 export function ConfirmationAbschnitte({ form }: { form: ConfirmationFormState }) {
   const { abschnitt, nachlauf } = useAbschnitteHalten(form.abschnitt, CONFIRMATION_ABSCHNITT_ID);
   // Aus dem Angebot mit dessen Bestellnummer vorbelegt, je Bestätigung änderbar (#3182)
@@ -145,6 +150,9 @@ export function ConfirmationAbschnitte({ form }: { form: ConfirmationFormState }
         <Field label="Bestellnummer (optional)">
           {(control) => <input {...control} name="buyerOrderReference" value={orderNumber} onChange={(e) => setOrderNumber(e.target.value)} maxLength={100} />}
         </Field>
+      </EinklappAbschnitt>
+      <EinklappAbschnitt titel="Dokument" kurz={form.title} ebene={2} {...abschnitt("dokument")}>
+        <TitelFeld art="auftragsbestaetigung" standard="Auftragsbestätigung" value={form.title} error={form.check.error("title")} onChange={form.setTitle} />
       </EinklappAbschnitt>
     </Accordion>
   );

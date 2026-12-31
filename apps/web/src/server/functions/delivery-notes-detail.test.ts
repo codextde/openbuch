@@ -8,7 +8,6 @@ vi.mock("@tanstack/react-start", () => {
   const chain = { middleware: () => chain, validator: () => chain, handler: (h: unknown) => h };
   return { createServerFn: () => chain };
 });
-vi.mock("../db/openbuch/lieferscheine.ts", () => ({ lieferscheinEinleitung: vi.fn(async () => "Wir liefern:") }));
 vi.mock("../middleware.ts", () => ({ authMiddleware: {} }));
 vi.mock("../modules/rechnungen/index.ts", () => ({
   getDeliveryNote: vi.fn(),
@@ -43,7 +42,7 @@ const id = "31190000-0000-4000-8000-000000000001";
 beforeEach(() => vi.clearAllMocks());
 
 it("liefert im Entwurf zur Auftragsbestätigung deren Kunden, die Einleitung und Bausteine für Kopf- und Fußtext", async () => {
-  vi.mocked(getDeliveryNote).mockResolvedValue({ status: "draft", confirmation: { id: "ab-1" }, contactId: null } as never);
+  vi.mocked(getDeliveryNote).mockResolvedValue({ status: "draft", confirmation: { id: "ab-1" }, contactId: null, intro: "Wir liefern:" } as never);
   vi.mocked(getOrderConfirmation).mockResolvedValue({ contactId: "k-77" } as never);
   const r = await detail({ data: { id } });
   expect(r.customerContactId).toBe("k-77");

@@ -7,6 +7,7 @@ import { BETEILIGTE_PLATZHALTER } from "./mail-anrede.ts";
 const BELEG = "Beleg";
 export const VERSAND_PLATZHALTER = {
   bestaetigung: {
+    art: { label: "Art des Belegs", group: BELEG, description: "Auftragsbestätigung oder dein eigener Titel" },
     nummer: { label: "Nummer", group: BELEG },
     datum: { label: "Datum der Auftragsbestätigung", group: BELEG },
     betrag: { label: "Gesamtbetrag", group: BELEG },
@@ -14,6 +15,7 @@ export const VERSAND_PLATZHALTER = {
     ...BETEILIGTE_PLATZHALTER,
   },
   lieferschein: {
+    art: { label: "Art des Belegs", group: BELEG, description: "Lieferschein oder dein eigener Titel, etwa Leistungsnachweis" },
     nummer: { label: "Nummer", group: BELEG },
     datum: { label: "Datum des Lieferscheins", group: BELEG },
     lieferdatum: { label: "Lieferdatum", group: BELEG },
@@ -37,19 +39,19 @@ export const VERSAND_ARTEN = {
 export const VERSAND_VORLAGEN = {
   bestaetigung: {
     de: {
-      subject: "Auftragsbestätigung {nummer} von {firma}",
+      subject: "{art} {nummer} von {firma}",
       body: `{anrede},
 
-vielen Dank für Ihren Auftrag. Anbei erhalten Sie unsere Auftragsbestätigung {nummer} vom {datum} über {betrag}.
+vielen Dank für Ihren Auftrag. Anbei erhalten Sie {art} {nummer} vom {datum} über {betrag}.
 
 Mit freundlichen Grüßen
 {firma}`,
     },
     en: {
-      subject: "Order confirmation {nummer} from {firma}",
+      subject: "{art} {nummer} from {firma}",
       body: `{anrede},
 
-thank you for your order. Please find attached our order confirmation {nummer} dated {datum} for {betrag}.
+thank you for your order. Please find attached {art} {nummer} dated {datum} for {betrag}.
 
 Kind regards
 {firma}`,
@@ -57,19 +59,19 @@ Kind regards
   },
   lieferschein: {
     de: {
-      subject: "Lieferschein {nummer} von {firma}",
+      subject: "{art} {nummer} von {firma}",
       body: `{anrede},
 
-anbei erhalten Sie den Lieferschein {nummer} zur Lieferung vom {lieferdatum}.
+anbei erhalten Sie {art} {nummer} zur Lieferung oder Leistung vom {lieferdatum}.
 
 Mit freundlichen Grüßen
 {firma}`,
     },
     en: {
-      subject: "Delivery note {nummer} from {firma}",
+      subject: "{art} {nummer} from {firma}",
       body: `{anrede},
 
-please find attached delivery note {nummer} for the delivery of {lieferdatum}.
+please find attached {art} {nummer} for the delivery or service of {lieferdatum}.
 
 Kind regards
 {firma}`,

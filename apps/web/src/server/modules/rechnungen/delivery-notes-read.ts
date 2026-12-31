@@ -1,5 +1,5 @@
 import { deliveryRemainder, overDeliveries } from "@haben/core";
-import { buildDeliveryNoteDraftPdf, companyFilename } from "@haben/dokumente";
+import { buildDeliveryNoteDraftPdf, companyFilename, namePart } from "@haben/dokumente";
 import { and, count, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import { loadLetterhead, withCustomLayout } from "../stammdaten/index.ts";
@@ -14,6 +14,7 @@ import { invoicedByPosition } from "./confirmation-invoiced.ts";
 import type { ExternalReference } from "./external-reference.ts";
 import { generatedPdf } from "../../erzeugtes-pdf.ts";
 import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
+import { lieferscheinangabenJe } from "../../db/openbuch/lieferscheine.ts";
 
 /*
  * Lieferscheine lesen (#2479, #2433): einzeln mit Mengen, als Listen und als PDF, dazu der Lieferstand je Position einer
@@ -132,6 +133,9 @@ function finalNote(row: FinalRow, cancelled: string | null, replacedBy: NoteRef 
     customer: document.buyer.name,
     contactId: row.contactId,
     recipient: null,
+    title: document.title ?? null,
+    intro: document.intro ?? "",
+    letterheadProfileId: document.seller.profil?.id ?? null,
     lines: document.lines.map(({ addedDetail, ...line }) => ({
       ...line,
       detail: line.detail ?? "",
@@ -184,6 +188,10 @@ export async function getDeliveryNotes(ids: string[]) {
       : [],
     invoiceRefs(invoiceIds),
   ]);
+  const angaben = await lieferscheinangabenJe(
+    db,
+    draftRows.map((d) => d.id),
+  );
   const contactName = new Map(contactRows.map((k) => [k.id, k.name]));
   const confirmationOf = new Map(confirmationRows.map((c) => [c.id, c]));
   const predecessorNumber = new Map(predecessors.map((row) => [row.id, row.number]));
@@ -206,7 +214,10 @@ export async function getDeliveryNotes(ids: string[]) {
     ),
     ...finalRows.map((f) => [f.id, finalNote(f, cancelled(f.id), replacedBy(f.id), ref(f.replacesId))] as const),
   ]);
-  return ids.flatMap((id) => notes.get(id) ?? []);
+  return ids.flatMap((id) => {
+    const note = notes.get(id);
+    return note ? [note.status === "draft" ? { ...note, ...angaben(id) } : { ...note, quoteId: null }] : [];
+  });
 }
 
 /** Entwurf mit Mengen je Position der Bestätigung oder festgeschriebener Lieferschein; null, wenn es ihn nicht gibt */
@@ -371,8 +382,9 @@ export async function confirmationDeliveryState(confirmationId: string) {
   };
 }
 
-/** Anfang des Dateinamens eines festgeschriebenen Lieferscheins, ohne Betrieb: „Lieferschein-LS-2026-001“ */
-export const deliveryNoteStem = (note: { number: string; language: string }) => `${note.language === "en" ? "Delivery-note" : "Lieferschein"}-${note.number}`;
+/** Anfang des Dateinamens eines festgeschriebenen Lieferscheins, ohne Betrieb: „Lieferschein-LS-2026-001“, mit eigenem Titel dieser */
+export const deliveryNoteStem = (note: { number: string; language: string; title?: string | null }) =>
+  `${note.title ? namePart(note.title) : note.language === "en" ? "Delivery-note" : "Lieferschein"}-${note.number}`;
 
 /** PDF: gespeichert, beim Entwurf frisch gesetzt mit „ENTWURF“ */
 export async function deliveryNoteFile(id: string): Promise<{ pdf: Uint8Array; filename: string }> {
@@ -382,6 +394,7 @@ export async function deliveryNoteFile(id: string): Promise<{ pdf: Uint8Array; f
       sha256: finals.pdfSha256,
       number: finals.number,
       language: sql<string>`${finals.document} ->> 'language'`,
+      title: sql<string | null>`${finals.document} ->> 'title'`,
       company: sql<string | null>`${finals.document} #>> '{seller,name}'`,
     })
     .from(finals)

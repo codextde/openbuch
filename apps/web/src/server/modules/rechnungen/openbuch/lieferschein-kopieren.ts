@@ -20,10 +20,11 @@ export async function lieferscheinKopieren(actor: string, id: string, today: str
     .from(table)
     .where(eq(table.id, id));
   if (!note) throw new DeliveryNoteError("Lieferschein nicht gefunden.");
-  const { buyer, deliveryAddress = null, lines } = note.document;
+  const { buyer, deliveryAddress = null, lines, title = null } = note.document;
   const { id: kopie } = await createFreeDeliveryNoteDraft(actor, today, {
     ...(note.contactId ? { contactId: note.contactId } : { recipient: recipientFrom(buyer) }),
     deliveryAddress,
+    title,
     lines: await ohneWertePflichtfelder(
       db,
       lines.map((line) => ({
