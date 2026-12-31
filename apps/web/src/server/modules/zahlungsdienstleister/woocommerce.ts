@@ -1,5 +1,6 @@
-import { type ShopBestellung, type ShopBewegung, shopLieferung } from "@haben/import";
+import { ShopApiError, type ShopBestellung, type ShopBewegung, shopLieferung, type ShopSeite, shopSeiten } from "@haben/import";
 import { z } from "zod";
+import { formatDate } from "../../../lib/format.ts";
 import type { PspAdapter } from "./adapter.ts";
 import { minusDays, utcDay } from "./regeln.ts";
 import { SHOP_FELDER, shopAdresse, shopClientVon, shopFehler, type ShopZugang, shopHinweis, shopZugangAusEingabe, shopZugangLesen } from "./shop-zugang.ts";
@@ -12,6 +13,12 @@ import { SHOP_FELDER, shopAdresse, shopClientVon, shopFehler, type ShopZugang, s
 
 const OHNE = "bacs, cheque, cod, paypal, ppcp-gateway, stripe";
 const liste = (text: string) => [...new Set(text.split(/[\s,;]+/).filter(Boolean))];
+
+/** Ob OpenBuch eine Zahlung dieser Art auf das Verrechnungskonto des Shops holt; Shopify nennt seine eigene „shopify_payments“ */
+export function kommtAufsShopkonto({ provider, config }: { provider: string; config: Record<string, unknown> }, zahlungsart: string): boolean {
+  if (provider === "shopify") return zahlungsart === "" || /^shop/i.test(zahlungsart);
+  return !liste(String(config.ausgenommen ?? OHNE)).includes(zahlungsart);
+}
 
 const configSchema = z
   .object({
@@ -58,17 +65,19 @@ export function wooBewegungen(b: ShopBestellung, ausgenommen: ReadonlySet<string
   return [zahlung, ...erstattungen].filter((u) => u.brutto !== 0 && u.datum >= von && u.datum <= bis);
 }
 
+/** Je Seite 50 Bestellungen. Nur die ganze Liste zeigt alle Zahlungen eines Zeitraums, deshalb ist hier mehr erlaubt als je Lauf im Modul shops */
+const MAX_SEITEN = 500;
+
 async function alleSeit(zugang: ShopZugang, von: string): Promise<ShopBestellung[]> {
-  const client = shopClientVon(zugang);
   const gefunden = new Map<string, ShopBestellung>();
-  // let: Stand der nächsten Seite; jede beginnt, wo die vorige aufhörte
-  let seit = `${minusDays(von, 1)}T00:00:00.000Z`;
-  for (;;) {
-    const seite = await client.seite(seit);
+  // let: Ob nach der letzten erlaubten Seite noch welche kämen
+  let letzte: ShopSeite | null = null;
+  for await (const seite of shopSeiten(shopClientVon(zugang), `${minusDays(von, 1)}T00:00:00.000Z`, MAX_SEITEN)) {
     for (const b of seite.bestellungen) gefunden.set(b.id, b);
-    if (!seite.weitere || seite.bis === null) return [...gefunden.values()];
-    seit = seite.bis;
+    letzte = seite;
   }
+  if (letzte?.weitere) throw new ShopApiError(`Seit dem ${formatDate(von)} sind mehr als 25.000 Bestellungen geändert. Setz den Start des Abrufs später.`, 200);
+  return [...gefunden.values()];
 }
 
 export const woocommerceAdapter: PspAdapter<ShopZugang, Config> = {

@@ -1,11 +1,20 @@
 import { TAX_TREATMENTS } from "@haben/core";
 import type { ShopBestellung, ShopPosition } from "@haben/import";
 import { formatDate } from "../../../lib/format.ts";
+import { userMessage } from "../../errors.ts";
 import { today } from "../../today.ts";
-import { createDraftForReference, type DraftInput, finalizeExternalDraft, type UmsatzStand } from "../rechnungen/index.ts";
+import {
+  activeInvoiceByReference,
+  createDraftForReference,
+  type DraftInput,
+  finalizeExternalDraft,
+  type Invoice,
+  type UmsatzStand,
+  updateDraft,
+} from "../rechnungen/index.ts";
 import type { Urteil } from "./einordnung.ts";
 import { kundeDerBestellung, lieferanschrift } from "./kunde.ts";
-import { quelleVon, type Shop, SHOP_ACTOR, VorgangProblem } from "./vorgang.ts";
+import { nurEigenerEntwurf, quelleVon, type Shop, SHOP_ACTOR, VorgangProblem } from "./vorgang.ts";
 
 /*
  * Rechnung zu einer Bestellung: bezahlt, mit der Steuer, die der Kunde bezahlt hat. Die Bestellnummer steht als Referenz darauf, daran
@@ -60,19 +69,33 @@ export interface Gebucht {
   pruefen: string | null;
 }
 
+/** Die Rechnung, die es zu der Bestellung schon gibt, auch aus einem abgebrochenen Lauf */
+export const rechnungDerBestellung = (shop: Shop, b: ShopBestellung): Promise<Invoice | null> =>
+  activeInvoiceByReference({ externalSource: quelleVon(shop), externalId: b.id });
+
+/** Mit `veraltet` ist der vorhandene Entwurf von einem früheren Stand der Bestellung und bekommt die Angaben von heute */
 export async function rechnungZurBestellung(
   shop: Shop,
   b: ShopBestellung,
   urteil: Extract<Urteil, { ok: true }>,
   tag: string,
   umsatzStand: UmsatzStand,
+  veraltet: boolean,
 ): Promise<Gebucht> {
   const source = quelleVon(shop);
   const input = { ...entwurf(b, urteil, tag, shop), ...(await kundeDerBestellung(SHOP_ACTOR, b)) };
-  const { invoice } = await createDraftForReference(SHOP_ACTOR, input, { externalSource: source, externalId: b.id }, { checkContact: false });
+  const { invoice, created } = await createDraftForReference(SHOP_ACTOR, input, { externalSource: source, externalId: b.id }, { checkContact: false });
   if (invoice.status === "final") return { invoiceId: invoice.id, pruefen: null };
+  if (veraltet && !created) await updateDraft(SHOP_ACTOR, invoice.id, input);
   if (urteil.pruefen) return { invoiceId: invoice.id, pruefen: urteil.pruefen };
-  const ergebnis = await finalizeExternalDraft(SHOP_ACTOR, invoice.id, { source, senden: shop.senden, umsatzStand });
+  // Mit dem Entwurf am Vorgang lässt sich in der Rechnung ergänzen oder bestätigen, woran es liegt
+  const ergebnis = await finalizeExternalDraft(SHOP_ACTOR, invoice.id, { source, senden: shop.senden, umsatzStand, pruefen: nurEigenerEntwurf }).catch(
+    (error: unknown) => {
+      const message = userMessage(error);
+      if (message === undefined) throw error;
+      return { ok: false as const, message };
+    },
+  );
   if (!ergebnis.ok) throw new VorgangProblem(ergebnis.message, invoice.id);
   return { invoiceId: invoice.id, pruefen: null };
 }

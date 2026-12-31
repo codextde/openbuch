@@ -1,4 +1,15 @@
-import { addDays, type Cents, inCents, kalenderjahr, netOf, type OutgoingTaxDetails, TAX_RATES, TAX_TREATMENTS, type BasisPoints } from "@haben/core";
+import {
+  addDays,
+  type Cents,
+  inCents,
+  kalenderjahr,
+  netOf,
+  type OutgoingTaxDetails,
+  TAX_RATES,
+  taxIncluded,
+  TAX_TREATMENTS,
+  type BasisPoints,
+} from "@haben/core";
 import { blattPdf, type IncomingInvoice } from "@haben/dokumente";
 import { and, desc, eq, isNotNull, like, notInArray, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -9,14 +20,18 @@ import { today } from "../../../today.ts";
 import { openBooks } from "../../buchhaltung/index.ts";
 import { insertContact, loadCompany, sellerIssues } from "../../stammdaten/index.ts";
 import { withActor } from "../../../db/actor.ts";
+import { pruefeEuSchwelle } from "../eu-schwelle.ts";
 import { adoptForeignCorrection } from "../fremdkorrektur-uebernommen.ts";
 import { assertForeignNumberingCurrent, raiseCounterForForeignNumber } from "../fremdnummer-kreis.ts";
 import { adoptForeignInvoice } from "../fremdrechnung.ts";
 import { TREATMENTS_OF_CATEGORY } from "../fremdrechnung-kategorien.ts";
 import { rebuild } from "../fremdrechnung-steuer.ts";
-import { fremdNummerSchema } from "../fremdsystem.ts";
+import { adoptForeignCancellation, taxesOf } from "../fremdstorno.ts";
+import { hebtGanzAuf } from "../fremdstorno-pruefung.ts";
+import { fremdNummerSchema, type NachDemBuchen } from "../fremdsystem.ts";
 import { InvoiceError } from "../invoice-error.ts";
 import { postInvoice } from "../invoice-replacement-posting.ts";
+import { correctionBasis } from "../invoice-taxes.ts";
 import { pruefeErloeskonten } from "../rechnungs-erloeskonten.ts";
 import { createTakenOverInvoice, postForeignInvoice } from "../rechnung-uebernehmen.ts";
 import type { UmsatzStand } from "../umsatzgrenze.ts";
@@ -109,8 +124,7 @@ export async function sammelkontakt(actor: string): Promise<string> {
   return withActor(actor, async (tx) => (await insertContact(tx, { ...leer, name: "Diverse Kunden", isCustomer: true, isSammelkontakt: true })).id);
 }
 
-async function eigenbeleg(e: Einnahme, nummer: string, kunde: string, bezug: string | null, wer: string): Promise<Uint8Array> {
-  const zeilen = steuern(e);
+async function eigenbeleg(e: Einnahme, nummer: string, kunde: string, bezug: string | null, wer: string, zeilen = steuern(e)): Promise<Uint8Array> {
   const satz = (rate: number) => (e.behandlung === "regulaer" ? ` zu ${rate / 100} %` : "");
   return blattPdf({
     titel: `Eigenbeleg über eine ${NAME[e.art]}`,
@@ -149,6 +163,16 @@ export async function minderbareEinnahmen() {
     .limit(500);
 }
 
+/** Woher eine Einnahme ohne Formular kommt, etwa aus einem Webshop */
+export interface Herkunft {
+  hinweis?: string;
+  /** Verkäufe mit deutscher Steuer an Privatkunden in diesem EU-Land: Der Beleg nennt es und zählt zur Schwelle von 10.000 € (§ 3c Abs. 4 UStG) */
+  euPrivatLand?: string | null;
+  bezahlt?: { via: string; on: string };
+  /** Läuft in der Transaktion der Buchung vor dem ersten Schreiben, etwa um zu sperren, was sie abhakt */
+  vorab?: (tx: Tx) => Promise<void>;
+}
+
 export async function einnahmeErfassen(
   actor: string,
   wer: string,
@@ -156,15 +180,14 @@ export async function einnahmeErfassen(
   file: Uint8Array | null,
   umsatzStand: UmsatzStand,
   /** Läuft in der Transaktion der Buchung, etwa um den Termin einer wiederkehrenden Einnahme abzuhaken */
-  danach?: (tx: Tx, invoiceId: string) => Promise<void>,
-  /** Übernahme ohne Formular: Herkunft als Hinweis am Beleg; `euPrivat` zählt den Betrag zur EU-Schwelle von 10.000 € */
-  herkunft: { hinweis?: string; euPrivat?: boolean } = {},
+  danach?: NachDemBuchen,
+  herkunft: Herkunft = {},
 ): Promise<{ id: string; nummer: string }> {
   const e = einnahmeSchema.parse(raw);
   if (e.datum > today()) throw new InvoiceError("Das Datum liegt in der Zukunft.");
   if (e.behandlung !== "regulaer" && e.betraege.some((b) => b.satz !== 0)) throw new InvoiceError("Ohne Umsatzsteuer gibt es nur den Satz 0 %.");
   const nummer = e.nummer || (await naechsteNummer(e));
-  if (e.art === "minderung" && e.bezugId) return { id: await minderungMitBezug(actor, wer, e, e.bezugId, nummer, file), nummer };
+  if (e.art === "minderung" && e.bezugId) return { id: await minderungMitBezug(actor, wer, e, e.bezugId, nummer, file, danach), nummer };
   const kontaktId = e.kontaktId ?? (await sammelkontakt(actor));
   const [kontakt] = await db.select().from(schema.contacts).where(eq(schema.contacts.id, kontaktId));
   if (!kontakt) throw new InvoiceError("Der Kunde fehlt.", { felder: ["kontaktId"] });
@@ -181,7 +204,7 @@ export async function einnahmeErfassen(
       contactId: kontaktId,
       taxTreatment: e.behandlung,
       exemptionReason: e.vorschrift,
-      taxDetails: herkunft.euPrivat ? EU_PRIVATKUNDE : null,
+      taxDetails: herkunft.euPrivatLand ? EU_PRIVATKUNDE : null,
       taxes: steuern(e),
       bestaetigt: e.bestaetigt,
     },
@@ -189,14 +212,33 @@ export async function einnahmeErfassen(
     umsatzStand,
     null,
     danach,
-    async (tx, { beleg }) => {
-      const lines = beleg.lines.map((l) => ({ ...l, description: e.wofuer, ownAccountId: e.ownAccountId }));
+    async (tx, { beleg: { priceMode, ...beleg } }) => {
+      await herkunft.vorab?.(tx);
+      const contact = kaeuferIm(herkunft.euPrivatLand, beleg.contact);
+      if (herkunft.euPrivatLand)
+        await pruefeEuSchwelle(tx, { ...beleg, serviceDate: null, taxDetails: EU_PRIVATKUNDE, kind: "rechnung" }, contact, beleg.totals.net, beleg.company);
+      // Erfasst ist der Bruttobetrag: So bleibt er auch, wenn eine Minderung die Steuer aus dem Rest rechnet
+      const brutto = TAX_TREATMENTS[e.behandlung].showsVat;
+      const lines = beleg.lines.map((l) => ({
+        ...l,
+        ...(brutto ? { unitPrice: e.betraege.find((b) => b.satz === l.taxRate)!.brutto } : {}),
+        description: e.wofuer,
+        ownAccountId: e.ownAccountId,
+      }));
       await pruefeErloeskonten(tx, { taxTreatment: e.behandlung, lines } as unknown as Parameters<typeof pruefeErloeskonten>[1], lines as never, null);
-      return { beleg: { ...beleg, lines, note: herkunft.hinweis ?? hinweis(e, file) }, description: `Einnahme ${nummer} · ${kontakt.name}` };
+      const note = herkunft.hinweis ?? hinweis(e, file);
+      return {
+        beleg: { ...beleg, contact, priceMode: brutto ? ("brutto" as const) : priceMode, lines, note, bezahlt: herkunft.bezahlt },
+        description: `Einnahme ${nummer} · ${kontakt.name}`,
+      };
     },
   );
   return { id, nummer };
 }
+
+/** Der Sammelkontakt als Käufer in einem anderen Land; seine eigene Anschrift gehört nicht dazu */
+const kaeuferIm = (land: string | null | undefined, contact: typeof schema.contacts.$inferSelect): typeof schema.contacts.$inferSelect =>
+  land ? { ...contact, land, strasse: "", adresszusatz: "", plz: "", ort: "", vatTerritory: null } : contact;
 
 const hinweis = (e: Einnahme, file: Uint8Array | null) =>
   `${NAME[e.art]} ohne eigene Rechnung, von Hand erfasst: ${e.wofuer}.${file ? "" : " Das PDF ist ein Eigenbeleg."}`;
@@ -204,8 +246,17 @@ const hinweis = (e: Einnahme, file: Uint8Array | null) =>
 /**
  * Minderung einer übernommenen Rechnung oder Einnahme. Die Angaben kommen aus dem Formular statt aus einer E-Rechnung (BE-115);
  * dieselben Prüfungen wie dort: Behandlung und Sätze der Rechnung, nicht unter 0, Steuer aus dem Gesamtstand (§ 17 UStG).
+ * Hebt sie die Rechnung ganz auf, ist sie ein Storno.
  */
-async function minderungMitBezug(actor: string, wer: string, e: Einnahme, bezugId: string, nummer: string, file: Uint8Array | null): Promise<string> {
+async function minderungMitBezug(
+  actor: string,
+  wer: string,
+  e: Einnahme,
+  bezugId: string,
+  nummer: string,
+  file: Uint8Array | null,
+  danach?: NachDemBuchen,
+): Promise<string> {
   const { invoices, contacts } = schema;
   const [bezug] = await db
     .select({ number: invoices.number, issueDate: invoices.issueDate, taxTreatment: invoices.taxTreatment, kunde: contacts.name })
@@ -216,7 +267,13 @@ async function minderungMitBezug(actor: string, wer: string, e: Einnahme, bezugI
   if (bezug.taxTreatment !== e.behandlung)
     throw new InvoiceError(`Die Minderung folgt der Umsatzsteuer der Rechnung: ${TAX_TREATMENTS[bezug.taxTreatment].kurz}.`, { felder: ["behandlung"] });
   const category = Object.entries(TREATMENTS_OF_CATEGORY).find(([, treatments]) => treatments.includes(bezug.taxTreatment))![0];
-  const zeilen = steuern(e).map((t) => ({ rate: t.rate, category, base: -t.net, tax: -t.tax }));
+  // Die Steuer der Minderung ist, was am Rest fehlt; für sich gerundet wiche sie bis zu einem Cent davon ab
+  const { document: stand } = await correctionBasis(db, bezugId);
+  const zeilen = e.betraege.map(({ satz, brutto }) => {
+    const vorher = stand.find((t) => t.rate === satz) ?? { base: 0, tax: 0 };
+    const steuer = taxIncluded(vorher.base + vorher.tax - brutto, satz) - vorher.tax;
+    return { rate: satz, category, base: -brutto - steuer, tax: steuer };
+  });
   const net = zeilen.reduce((s, t) => s + t.base, 0);
   const tax = zeilen.reduce((s, t) => s + t.tax, 0);
   const invoice: IncomingInvoice = {
@@ -235,8 +292,10 @@ async function minderungMitBezug(actor: string, wer: string, e: Einnahme, bezugI
     lines: [],
     precedingInvoices: [{ number: bezug.number, issueDate: bezug.issueDate }],
   };
-  const pdf = file ?? (await eigenbeleg(e, nummer, bezug.kunde ?? "", `${bezug.number} vom ${formatDate(bezug.issueDate)}`, wer));
-  return (await adoptForeignCorrection(actor, { invoiceId: bezugId, number: nummer, issueDate: e.datum }, pdf, { invoice, xml: null })).id;
+  const gemindert = zeilen.map((t) => ({ rate: t.rate, net: -t.base, tax: -t.tax }));
+  const pdf = file ?? (await eigenbeleg(e, nummer, bezug.kunde ?? "", `${bezug.number} vom ${formatDate(bezug.issueDate)}`, wer, gemindert));
+  const uebernehmen = hebtGanzAuf(zeilen, await taxesOf(db, bezugId)) ? adoptForeignCancellation : adoptForeignCorrection;
+  return (await uebernehmen(actor, { invoiceId: bezugId, number: nummer, issueDate: e.datum }, pdf, { invoice, xml: null }, danach)).id;
 }
 
 /**

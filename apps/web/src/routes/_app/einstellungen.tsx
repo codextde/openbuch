@@ -354,9 +354,7 @@ function SettingsPage() {
               {extraction.provider !== null && <ExtractionLimitsCard limits={extraction.limits} />}
             </>
           )}
-          {bereich === "konten" && (
-            <KontenBereich ownAccounts={ownAccounts} costCenters={costCenters} betriebe={betriebe} company={company} betriebId={search.betrieb} />
-          )}
+          {bereich === "konten" && <KontenBereich {...{ ownAccounts, costCenters, betriebe, company }} betriebId={search.betrieb} />}
           {bereich === "stammdaten" && <StammdatenBereich tags={tags} units={units} />}
           {bereich === "erweiterungen" && <ErweiterungenBereich />}
           {bereich === "seiten" && <EigeneSeitenCard pages={eigeneSeiten} />}

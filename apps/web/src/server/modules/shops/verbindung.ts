@@ -1,3 +1,4 @@
+import { addDays } from "@haben/core";
 import { and, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { encrypt, gespeicherterZugang, ZUGANG_UNLESBAR } from "../../crypto.ts";
@@ -104,7 +105,8 @@ async function kontoVerbinden(actor: string, shop: Shop, zugang: ShopZugang): Pr
       name: bisher?.name ?? shop.name,
       eingabe: felderVon(zugang),
       config: { ...bisher?.config, adresse: shop.adresse },
-      fetchFrom: bisher?.abrufStart ?? shop.ab,
+      // Ein früherer Start gilt auch für die Zahlungen; ein späterer lässt das Konto, wie es ist
+      fetchFrom: [bisher?.abrufStart ?? shop.ab, shop.ab].sort()[0]!,
     });
     await withActor(actor, (tx) => tx.update(shops).set({ pspConnectionId: id }).where(eq(shops.id, shop.id)));
     return hinweise;
@@ -115,7 +117,8 @@ async function kontoVerbinden(actor: string, shop: Shop, zugang: ShopZugang): Pr
   }
 }
 
-const anfang = (tag: string) => new Date(`${tag}T00:00:00Z`);
+/** Der Shop rechnet in UTC, der erste Tag beginnt in Deutschland früher: einen Tag Luft. Was davor bezahlt ist, lässt aufnehmen.ts weg */
+const anfang = (tag: string) => new Date(`${addDays(tag, -1)}T00:00:00Z`);
 
 export async function shopSpeichern(actor: string, input: ShopEingabe): Promise<{ id: string; hinweise: string[] }> {
   const data = shopSchema.parse(input);
@@ -149,7 +152,8 @@ export async function shopSpeichern(actor: string, input: ShopEingabe): Promise<
           .values({ ...werte, stand: anfang(ab) })
           .returning(),
   );
-  const konto = data.zahlungen || (neu && shop!.pspConnectionId) ? await kontoVerbinden(actor, shop!, zugang) : [];
+  const kontoNachziehen = shop!.pspConnectionId && (neu || (bisher && ab < bisher.ab));
+  const konto = data.zahlungen || kontoNachziehen ? await kontoVerbinden(actor, shop!, zugang) : [];
   return { id: shop!.id, hinweise: [...hinweise, ...konto] };
 }
 

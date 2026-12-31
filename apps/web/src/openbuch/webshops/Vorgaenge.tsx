@@ -26,7 +26,9 @@ function aktionen(v: KlaerVorgang): { aktion: Aktion; label: string }[] {
             { aktion: "satz_19", label: "Alles zu 19 %" },
             { aktion: "anteilig", label: "Anteilig" },
           ]
-        : [{ aktion: "erneut", label: "Noch einmal versuchen" }];
+        : v.wahl === "anteilig"
+          ? [{ aktion: "anteilig", label: "Anteilig" }]
+          : [{ aktion: "erneut", label: "Noch einmal versuchen" }];
   return [{ aktion: "uebergehen", label: "Nicht übernehmen" }, ...weiter];
 }
 
@@ -89,7 +91,7 @@ export function ZuKlaeren({ vorgaenge }: { vorgaenge: KlaerVorgang[] }) {
     <section className="card" aria-labelledby="shop-klaeren">
       <h2 id="shop-klaeren">Zu klären</h2>
       <p className="small muted" style={{ margin: 0, maxWidth: 760 }}>
-        Diese Vorgänge sind noch nicht gebucht. Was du entschieden hast, übernimmt der nächste Abgleich.
+        Was hier steht, ist noch nicht gebucht oder hat sich im Shop danach geändert. Deine Entscheidung übernimmt der nächste Abgleich.
       </p>
       {vorgaenge.map((v) => (
         <Zeile key={v.id} vorgang={v} />

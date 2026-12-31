@@ -2,7 +2,7 @@ import { type Cents, germanDay } from "@haben/core";
 import { z } from "zod";
 import type { MovementKind } from "../importvertrag/types.ts";
 import { summeInCent } from "./betrag.ts";
-import { ShopApiError } from "./http.ts";
+import { endlos, ShopApiError } from "./http.ts";
 import { nummerAus } from "./shopify.ts";
 import { type ShopifyOptionen, type ShopifyZugang, shopifyHttp } from "./shopify-http.ts";
 import type { ShopBewegung } from "./zahlungen.ts";
@@ -40,6 +40,9 @@ const ABFRAGE = `query Guthaben($suche: String!, $nach: String) { shopifyPayment
     nodes { id type test transactionDate amount { amount currencyCode } fee { amount currencyCode } net { amount currencyCode }
       associatedOrder { id name } associatedPayout { id } }
     pageInfo { hasNextPage endCursor } } } }`;
+
+/** Schutz vor einer endlosen Liste; 100 Bewegungen je Seite */
+const MAX_GUTHABEN_SEITEN = 1000;
 
 /** Kein Eintrag heißt: OpenBuch ordnet die Art nicht zu, statt sie zu raten */
 const ARTEN: Record<string, MovementKind> = {
@@ -112,7 +115,9 @@ export function shopifyPaymentsClient(zugang: ShopifyZugang, optionen: ShopifyOp
       const gefunden = new Map<string, ShopifyTransaktion>();
       // let: Seitenmarke der nächsten Abfrage
       let nach: string | null = null;
-      for (;;) {
+      // let: zählt die Seiten
+      for (let nr = 0; ; nr++) {
+        if (nr >= MAX_GUTHABEN_SEITEN) throw endlos();
         const { shopifyPaymentsAccount: konto }: z.output<typeof seite> = await abfragen(ABFRAGE, { suche, nach }, seite);
         if (!konto) throw new ShopApiError("Dieser Shop nutzt Shopify Payments nicht mehr.", 404);
         for (const t of konto.balanceTransactions.nodes) gefunden.set(t.id, t);

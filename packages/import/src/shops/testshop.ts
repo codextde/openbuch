@@ -37,6 +37,8 @@ export interface Testbestellung {
   zahlungsart?: string;
   zahlungsreferenz?: string;
   gebuehr?: number;
+  /** So viel ist mit einem Gutschein bezahlt; nur Shopify sagt es */
+  mitGutschein?: number;
   kunde?: { vorname?: string; nachname?: string; firma?: string; strasse?: string; plz?: string; ort?: string; land?: string; email?: string; ustId?: string };
   positionen: Testposition[];
   /** Weicht die Summe von den Positionen ab, etwa durch ein Plugin */
@@ -172,6 +174,25 @@ const geld = (cent: number) => ({ shopMoney: { amount: dezimal(cent) } });
 const gid = (art: string, id: number | string) => `gid://shopify/${art}/${id}`;
 const steuer = (p: Testposition) => (p.satz === 0 ? [] : [{ ratePercentage: p.satz, priceSet: geld(Math.round(p.brutto - netto(p))) }]);
 
+const shopifyZahlung = (b: Testbestellung, betrag: number) => ({
+  id: gid("OrderTransaction", b.id),
+  kind: "SALE",
+  status: "SUCCESS",
+  gateway: b.zahlungsart ?? "shopify_payments",
+  amountSet: geld(betrag),
+  formattedGateway: "Shopify Payments",
+  processedAt: b.bezahlt,
+  paymentId: b.zahlungsreferenz ?? null,
+});
+
+const shopifyZahlungen = (b: Testbestellung) =>
+  b.bezahlt
+    ? [
+        ...(b.mitGutschein ? [{ ...shopifyZahlung(b, b.mitGutschein), gateway: "gift_card", formattedGateway: "Gift Card" }] : []),
+        ...(b.mitGutschein === summe(b) ? [] : [shopifyZahlung(b, summe(b) - (b.mitGutschein ?? 0))]),
+      ]
+    : [];
+
 function shopifyBestellung(b: Testbestellung, kundendaten: boolean) {
   const k = b.kunde ?? {};
   const anschrift = kundendaten
@@ -204,19 +225,7 @@ function shopifyBestellung(b: Testbestellung, kundendaten: boolean) {
     shippingAddress: anschrift,
     customAttributes: k.ustId ? [{ key: "USt-IdNr.", value: k.ustId }] : [],
     fulfillments: b.verschickt ? [{ createdAt: b.verschickt, status: "SUCCESS" }] : [],
-    transactions: b.bezahlt
-      ? [
-          {
-            id: gid("OrderTransaction", b.id),
-            kind: "SALE",
-            status: "SUCCESS",
-            gateway: b.zahlungsart ?? "shopify_payments",
-            formattedGateway: "Shopify Payments",
-            processedAt: b.bezahlt,
-            paymentId: b.zahlungsreferenz ?? null,
-          },
-        ]
-      : [],
+    transactions: shopifyZahlungen(b),
     shippingLines: {
       nodes: zeilen
         .filter(({ p }) => p.art === "versand")

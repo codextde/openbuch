@@ -2286,7 +2286,7 @@
         "table": "public.openbuch_shop_vorgaenge",
         "name": "openbuch_shop_vorgaenge_audit",
         "enabled": "O",
-        "definition": "CREATE TRIGGER openbuch_shop_vorgaenge_audit AFTER INSERT OR DELETE OR UPDATE OF status, freigabe, invoice_id, transaction_id, brutto ON public.openbuch_shop_vorgaenge FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "definition": "CREATE TRIGGER openbuch_shop_vorgaenge_audit AFTER INSERT OR DELETE OR UPDATE OF status, freigabe, trotz_meldung, invoice_id, transaction_id, brutto ON public.openbuch_shop_vorgaenge FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
         "function": "public.haben_audit()"
       },
       {

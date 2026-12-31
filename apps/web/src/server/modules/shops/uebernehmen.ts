@@ -1,25 +1,39 @@
-import { kleinunternehmerFuerLeistungstag, ossGiltAm } from "@haben/core";
+import { kleinunternehmerFuerLeistungstag, ossGiltAm, steuerland } from "@haben/core";
 import type { ShopBestellung } from "@haben/import";
 import { and, asc, eq } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import { shopDaten, shopVorgaenge } from "../../db/openbuch/shops.ts";
-import { reportInternalError, userMessage } from "../../errors.ts";
 import { today } from "../../today.ts";
 import { periodReported } from "../buchhaltung/index.ts";
-import type { UmsatzStand } from "../rechnungen/index.ts";
+import { deleteDraft, type UmsatzStand } from "../rechnungen/index.ts";
 import { kleinunternehmerStand, ladeOssWechsel } from "../stammdaten/index.ts";
-import { einordnen, type Steuerlage, type Urteil } from "./einordnung.ts";
+import { andererBetrag, VOR_START } from "./aufnehmen.ts";
+import { einordnen, leistungsort, leistungVon, type Steuerlage, type Urteil } from "./einordnung.ts";
 import { erstattungBuchen } from "./erstattung.ts";
-import { rechnungZurBestellung } from "./rechnung.ts";
+import { rechnungDerBestellung, rechnungZurBestellung } from "./rechnung.ts";
 import { sammelbelegBuchen, type Tagesgruppe, type Tagesposten } from "./sammelbeleg.ts";
-import { klaeren, leistungstag, type OffenerVorgang, setzen, type Shop, type Vorgang, VorgangProblem } from "./vorgang.ts";
+import {
+  ganzErstattet,
+  GEMELDET,
+  gescheitert,
+  klaeren,
+  leistungstag,
+  nichtGanzErstattet,
+  nurEigenerEntwurf,
+  type OffenerVorgang,
+  setzen,
+  type Shop,
+  SHOP_ACTOR,
+  type Vorgang,
+  VorgangProblem,
+  type Weiter,
+} from "./vorgang.ts";
 
 /*
  * Macht aus aufgenommenen Vorgängen Belege. Was OpenBuch nicht sicher einordnen kann, bucht es nicht: Es steht mit dem Grund unter
  * „Zu klären“, die übrigen laufen weiter.
  */
 
-export const GEMELDET = "Der Zeitraum ist schon ans Finanzamt gemeldet. Übernimmst du die Bestellung trotzdem, musst du die Voranmeldung berichtigen.";
 export const WARTET_VERSAND = "Wartet auf den Versand.";
 export const WARTET_TAG = "Kommt mit dem Sammelbeleg, sobald der Tag vorbei ist.";
 export const WARTET_ZAHLUNG = "Wird mit der Zahlung auf dem Verrechnungskonto gebucht.";
@@ -40,43 +54,67 @@ export function weg(belegart: Shop["belegart"], b: ShopBestellung, { behandlung,
   return behandlung.startsWith("oss_") ? "zahlung" : "von_hand";
 }
 
-type Tagesbestellung = Tagesposten & Pick<Tagesgruppe, "tag" | "behandlung" | "euPrivat">;
+type Tagesbestellung = Tagesposten & Pick<Tagesgruppe, "tag" | "behandlung" | "euLand">;
+type Schritt = { art: "rechnung"; urteil: Einordnung; tag: string } | { art: "sammel"; posten: Tagesbestellung } | { art: "warten"; grund: string };
 
-async function bestellungUebernehmen(shop: Shop, { vorgang }: OffenerVorgang, b: ShopBestellung, umsatzStand: UmsatzStand): Promise<Tagesbestellung | null> {
-  if (b.storniert && b.erstattungen.reduce((s, e) => s + e.brutto, 0) < b.brutto)
-    throw new VorgangProblem("Die Bestellung ist im Shop storniert, aber nicht ganz erstattet.");
+/** Was mit der Bestellung heute geschieht; schreibt nichts */
+async function naechsterSchritt(shop: Shop, vorgang: Vorgang, b: ShopBestellung): Promise<Schritt> {
+  if (nichtGanzErstattet(b)) throw new VorgangProblem("Die Bestellung ist im Shop storniert, aber nicht ganz erstattet.");
+  if (b.bezahltAm === null) throw new VorgangProblem("Im Shop ist die Bestellung nicht mehr ganz bezahlt.");
   const tag = leistungstag(shop, b);
   if (tag === null) {
-    if (vorgang.grund !== WARTET_VERSAND) await setzen(vorgang.id, { grund: WARTET_VERSAND });
-    return null;
+    if (ganzErstattet(b))
+      throw new VorgangProblem(
+        "Die Bestellung ist vor dem Versand ganz erstattet, einen Beleg gibt es dafür nicht. Übernimm sie nicht und verrechne Zahlung und Erstattung in der Bank.",
+      );
+    return { art: "warten", grund: WARTET_VERSAND };
   }
   const urteil = einordnen(b, await lageAm(shop, tag));
   if (!urteil.ok) throw new VorgangProblem(urteil.grund);
-  if (vorgang.freigabe !== "gemeldet" && (await periodReported(db, tag))) throw new VorgangProblem(GEMELDET);
-  const ziel = weg(shop.belegart, b, urteil);
-  if (ziel === "von_hand")
-    throw new VorgangProblem("Übernimm die Rechnung aus dem Shop von Hand unter Rechnungen › Rechnung übernehmen: Sie ist ohne deutsche Umsatzsteuer.");
-  if (ziel === "zahlung") {
-    if (vorgang.grund !== WARTET_ZAHLUNG) await setzen(vorgang.id, { grund: WARTET_ZAHLUNG });
-    return null;
+  if (!vorgang.trotzMeldung && (await periodReported(db, tag))) throw new VorgangProblem(GEMELDET);
+  switch (weg(shop.belegart, b, urteil)) {
+    case "rechnung":
+      return { art: "rechnung", urteil, tag };
+    case "zahlung":
+      return { art: "warten", grund: WARTET_ZAHLUNG };
+    case "von_hand":
+      throw new VorgangProblem("Übernimm die Rechnung aus dem Shop von Hand unter Rechnungen › Rechnung übernehmen: Sie ist ohne deutsche Umsatzsteuer.");
+    case "sammel": {
+      if (tag >= today()) return { art: "warten", grund: WARTET_TAG };
+      const behandlung = urteil.behandlung === "kleinunternehmer" ? "kleinunternehmer" : "regulaer";
+      const euPrivat = urteil.steuerangaben?.euConsumer?.isPrivateCustomer ?? false;
+      const euLand = euPrivat ? steuerland(leistungsort(b, leistungVon(b, shop.leistung)).land) : null;
+      return { art: "sammel", posten: { vorgangId: vorgang.id, bestellung: b, tag, behandlung, euLand } };
+    }
   }
-  if (ziel === "sammel") {
-    const behandlung = urteil.behandlung === "kleinunternehmer" ? "kleinunternehmer" : "regulaer";
-    if (tag < today()) return { vorgangId: vorgang.id, bestellung: b, tag, behandlung, euPrivat: urteil.steuerangaben?.euConsumer?.isPrivateCustomer ?? false };
-    if (vorgang.grund !== WARTET_TAG) await setzen(vorgang.id, { grund: WARTET_TAG });
-    return null;
-  }
-  const { invoiceId, pruefen } = await rechnungZurBestellung(shop, b, urteil, tag, umsatzStand);
-  if (pruefen) await klaeren(vorgang.id, pruefen, invoiceId);
-  else await setzen(vorgang.id, { status: "gebucht", grund: "", invoiceId });
-  return null;
 }
 
-/** Hält fest, warum ein Vorgang nicht ging; ein Fehler von OpenBuch selbst bleibt offen, der nächste Lauf versucht es wieder */
-async function gescheitert(vorgaenge: readonly string[], error: unknown): Promise<string | null> {
-  const meldung = userMessage(error);
-  if (meldung === undefined) return reportInternalError("Webshop", error);
-  for (const id of vorgaenge) await klaeren(id, meldung, error instanceof VorgangProblem ? error.invoiceId : null);
+async function bestellungUebernehmen(shop: Shop, { vorgang }: OffenerVorgang, b: ShopBestellung, umsatzStand: UmsatzStand): Promise<Tagesbestellung | null> {
+  const beleg = await rechnungDerBestellung(shop, b);
+  if (beleg?.status === "final") {
+    const grund = beleg.gross === b.brutto ? "" : andererBetrag(b.brutto, beleg.gross);
+    await setzen(vorgang.id, { status: "gebucht", grund, invoiceId: beleg.id });
+    return null;
+  }
+  if (beleg) await nurEigenerEntwurf(beleg.id);
+  // Ein verknüpfter Entwurf gehört zum heutigen Stand; jeder andere ist aus einem früheren oder einem abgebrochenen Lauf
+  const veraltet = beleg !== null && beleg.id !== vorgang.invoiceId;
+  const verwerfen = async () => {
+    if (beleg) await deleteDraft(SHOP_ACTOR, beleg.id);
+  };
+  const schritt = await naechsterSchritt(shop, vorgang, b).catch(async (error: unknown) => {
+    if (veraltet) await verwerfen();
+    throw error;
+  });
+  if (schritt.art === "rechnung") {
+    const { invoiceId, pruefen } = await rechnungZurBestellung(shop, b, schritt.urteil, schritt.tag, umsatzStand, veraltet);
+    if (pruefen) await klaeren(vorgang.id, pruefen, invoiceId);
+    else await setzen(vorgang.id, { status: "gebucht", grund: "", invoiceId });
+    return null;
+  }
+  await verwerfen();
+  if (schritt.art === "sammel") return schritt.posten;
+  if (vorgang.grund !== schritt.grund) await setzen(vorgang.id, { grund: schritt.grund });
   return null;
 }
 
@@ -91,19 +129,20 @@ export async function offeneVorgaenge(shopId: string, art: Vorgang["art"]): Prom
 }
 
 const gruppen = (posten: Tagesbestellung[]): Tagesgruppe[] => {
-  const schluessel = (p: Tagesbestellung) => `${p.tag}|${p.behandlung}|${p.euPrivat}`;
+  const schluessel = (p: Tagesbestellung) => `${p.tag}|${p.behandlung}|${p.euLand ?? ""}`;
   return [...new Set(posten.map(schluessel))].map((key) => {
     const teil = posten.filter((p) => schluessel(p) === key);
-    const { tag, behandlung, euPrivat } = teil[0]!;
-    return { tag, behandlung, euPrivat, posten: teil };
+    const { tag, behandlung, euLand } = teil[0]!;
+    return { tag, behandlung, euLand, posten: teil };
   });
 };
 
-async function bestellungenUebernehmen(shop: Shop, umsatzStand: UmsatzStand): Promise<string[]> {
+async function bestellungenUebernehmen(shop: Shop, umsatzStand: UmsatzStand, weiter: Weiter): Promise<string[]> {
   const fehler: (string | null)[] = [];
   const tagesposten: Tagesbestellung[] = [];
   for (const offen of await offeneVorgaenge(shop.id, "bestellung")) {
     if (offen.daten.art !== "bestellung") continue;
+    await weiter();
     try {
       const posten = await bestellungUebernehmen(shop, offen, offen.daten.bestellung, umsatzStand);
       if (posten) tagesposten.push(posten);
@@ -112,6 +151,7 @@ async function bestellungenUebernehmen(shop: Shop, umsatzStand: UmsatzStand): Pr
     }
   }
   for (const gruppe of gruppen(tagesposten)) {
+    await weiter();
     try {
       await sammelbelegBuchen(shop, gruppe, umsatzStand);
     } catch (error) {
@@ -126,20 +166,22 @@ async function bestellungenUebernehmen(shop: Shop, umsatzStand: UmsatzStand): Pr
   return fehler.filter((f) => f !== null);
 }
 
-async function erstattungenUebernehmen(shop: Shop, umsatzStand: UmsatzStand): Promise<string[]> {
+async function erstattungenUebernehmen(shop: Shop, umsatzStand: UmsatzStand, weiter: Weiter): Promise<string[]> {
   const t = shopVorgaenge;
   const fehler: (string | null)[] = [];
   for (const { vorgang, daten } of await offeneVorgaenge(shop.id, "erstattung")) {
     if (daten.art !== "erstattung") continue;
+    await weiter();
     const [bestellung] = await db
       .select()
       .from(t)
       .where(and(eq(t.shopId, shop.id), eq(t.art, "bestellung"), eq(t.externId, vorgang.bestellung)));
     try {
-      if (bestellung?.status === "uebergangen")
+      if (!bestellung) throw new VorgangProblem(VOR_START);
+      if (bestellung.status === "uebergangen")
         throw new VorgangProblem("Die Bestellung dazu ist nicht übernommen. Buche die Erstattung von Hand oder übergeh sie auch.");
-      // Ohne Beleg der Bestellung wartet die Erstattung; direkt mit der Zahlung gebuchte erledigt zahlung.ts
-      if (bestellung?.status !== "gebucht" || !bestellung.invoiceId) continue;
+      // Solange die Bestellung wartet, wartet die Erstattung; zu einer direkt mit der Zahlung gebuchten kommt sie in zahlung.ts
+      if (bestellung.status !== "gebucht" || !bestellung.invoiceId) continue;
       const invoiceId = await erstattungBuchen(shop, vorgang, daten, bestellung.invoiceId, umsatzStand);
       await setzen(vorgang.id, { status: "gebucht", grund: "", invoiceId });
     } catch (error) {
@@ -150,7 +192,7 @@ async function erstattungenUebernehmen(shop: Shop, umsatzStand: UmsatzStand): Pr
 }
 
 /** Entwürfe, die eine Person prüfen sollte: Hat sie einen festgeschrieben, ist seine Bestellung übernommen */
-async function gepruefteEntwuerfe(shop: Shop): Promise<void> {
+export async function gepruefteEntwuerfe(shop: Shop): Promise<void> {
   const [t, i] = [shopVorgaenge, schema.invoices];
   const fertig = await db
     .select({ id: t.id })
@@ -160,7 +202,6 @@ async function gepruefteEntwuerfe(shop: Shop): Promise<void> {
   for (const { id } of fertig) await setzen(id, { status: "gebucht", grund: "" });
 }
 
-export async function uebernehmen(shop: Shop, umsatzStand: UmsatzStand): Promise<string[]> {
-  await gepruefteEntwuerfe(shop);
-  return [...(await bestellungenUebernehmen(shop, umsatzStand)), ...(await erstattungenUebernehmen(shop, umsatzStand))];
+export async function uebernehmen(shop: Shop, umsatzStand: UmsatzStand, weiter: Weiter): Promise<string[]> {
+  return [...(await bestellungenUebernehmen(shop, umsatzStand, weiter)), ...(await erstattungenUebernehmen(shop, umsatzStand, weiter))];
 }

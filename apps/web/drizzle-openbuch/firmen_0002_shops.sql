@@ -41,8 +41,11 @@ CREATE TABLE openbuch_shop_vorgaenge (
   land text NOT NULL DEFAULT '',
   status text NOT NULL DEFAULT 'offen' CHECK (status IN ('offen', 'klaeren', 'gebucht', 'uebergangen')),
   grund text NOT NULL DEFAULT '',
-  -- Entscheidung des Nutzers zu einem Vorgang, den OpenBuch nicht allein übernimmt
-  freigabe text CHECK (freigabe IN ('gemeldet', 'anteilig', 'satz_19', 'satz_7')),
+  -- Zuletzt abgehakter Hinweis an einem gebuchten Vorgang; derselbe kommt nicht wieder
+  erledigt text NOT NULL DEFAULT '',
+  -- Entscheidungen des Nutzers: auf welchen Satz eine Erstattung entfällt, und ob ein gemeldeter Zeitraum sich ändern darf
+  freigabe text CHECK (freigabe IN ('anteilig', 'satz_19', 'satz_7')),
+  trotz_meldung boolean NOT NULL DEFAULT false,
   invoice_id uuid REFERENCES invoices (id) ON DELETE SET NULL,
   transaction_id uuid REFERENCES bank_transactions (id) ON DELETE SET NULL,
   zahlung_fehler text NOT NULL DEFAULT '',
@@ -53,7 +56,7 @@ CREATE TABLE openbuch_shop_vorgaenge (
 CREATE INDEX openbuch_shop_vorgaenge_status ON openbuch_shop_vorgaenge (shop_id, status);
 CREATE INDEX openbuch_shop_vorgaenge_invoice ON openbuch_shop_vorgaenge (invoice_id);
 CREATE INDEX openbuch_shop_vorgaenge_transaction ON openbuch_shop_vorgaenge (transaction_id);
-CREATE TRIGGER openbuch_shop_vorgaenge_audit AFTER INSERT OR DELETE OR UPDATE OF status, freigabe, invoice_id, transaction_id, brutto
+CREATE TRIGGER openbuch_shop_vorgaenge_audit AFTER INSERT OR DELETE OR UPDATE OF status, freigabe, trotz_meldung, invoice_id, transaction_id, brutto
   ON openbuch_shop_vorgaenge FOR EACH ROW EXECUTE FUNCTION haben_audit();
 CREATE TRIGGER openbuch_shop_vorgaenge_no_truncate BEFORE TRUNCATE ON openbuch_shop_vorgaenge FOR EACH STATEMENT EXECUTE FUNCTION haben_reject_truncate();
 --> statement-breakpoint

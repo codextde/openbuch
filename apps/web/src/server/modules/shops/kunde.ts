@@ -1,13 +1,18 @@
 import type { ShopBestellung } from "@haben/import";
-import { and, eq, isNull, or, sql } from "drizzle-orm";
+import { and, eq, isNull, or, type SQL, sql } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { db, schema } from "../../db/index.ts";
 import type { DraftInput } from "../rechnungen/index.ts";
 import { sammelkontakt } from "../rechnungen/index.ts";
 
 /*
- * Kunde einer Bestellung. Wer mit USt-IdNr. oder E-Mail-Adresse schon ein Kontakt ist, bekommt die Rechnung als dieser. Alle anderen
+ * Kunde einer Bestellung. Wer mit USt-IdNr. und Name oder Postleitzahl oder mit E-Mail-Adresse und Name schon ein Kontakt ist, bekommt die
+ * Rechnung als dieser. Die USt-IdNr. allein reicht nicht: Sie ist öffentlich, und im Shop trägt sie der Besteller selbst ein. Alle anderen
  * stehen als einmaliger Empfänger auf der Rechnung und zählen zum Sammelkontakt, damit ein Shop nicht tausend Kontakte anlegt.
  */
+
+/** Leer passt zu nichts */
+const gleich = (spalte: AnyPgColumn, wert: string): SQL => sql`(${wert.trim()} <> '' and lower(trim(${spalte})) = lower(${wert.trim()}))`;
 
 async function bekannterKontakt({ ustId, email, rechnung }: ShopBestellung): Promise<string | null> {
   if (!ustId && !email) return null;
@@ -22,8 +27,10 @@ async function bekannterKontakt({ ustId, email, rechnung }: ShopBestellung): Pro
         eq(contacts.isCustomer, true),
         eq(contacts.isSammelkontakt, false),
         or(
-          ustId ? sql`upper(replace(${contacts.ustId}, ' ', '')) = ${ustId}` : undefined,
-          email ? sql`lower(${contacts.email}) = ${email.toLowerCase()} and lower(${contacts.name}) = ${name.toLowerCase()}` : undefined,
+          ustId
+            ? and(sql`upper(replace(${contacts.ustId}, ' ', '')) = ${ustId}`, or(gleich(contacts.name, name), gleich(contacts.plz, rechnung.plz)))
+            : undefined,
+          email ? and(gleich(contacts.email, email), gleich(contacts.name, name)) : undefined,
         ),
       ),
     )

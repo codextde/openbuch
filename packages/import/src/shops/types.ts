@@ -52,7 +52,7 @@ export interface ShopBestellung {
   waehrung: string;
   brutto: Cents;
   bestelltAm: string;
-  /** Tag der Zahlung; null, solange nicht ganz bezahlt */
+  /** Tag der Zahlung; null, solange nicht ganz bezahlt. Bleibt stehen, wenn die Bestellung danach storniert wird */
   bezahltAm: string | null;
   /** Tag, an dem alles verschickt oder die Bestellung abgeschlossen war */
   geliefertAm: string | null;
@@ -61,6 +61,8 @@ export interface ShopBestellung {
   zahlungsart: { id: string; name: string };
   /** Kennung der Zahlung beim Zahlungsdienst, soweit der Shop sie nennt */
   zahlungsreferenz: string;
+  /** Davon mit Gutschein oder Shop-Guthaben bezahlt, soweit der Shop es nennt: Dieses Geld kam schon früher */
+  mitGutschein: Cents;
   /** Einbehaltene Gebühr, soweit der Shop sie nennt */
   gebuehr: Cents;
   email: string;

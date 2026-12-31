@@ -1,13 +1,14 @@
+import { SHOP_MAX_SEITEN, ShopApiError, shopSeiten } from "@haben/import";
 import { and, eq, isNull, lt, or, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { shops } from "../../db/openbuch/shops.ts";
 import { reportInternalError, UserError, userMessage } from "../../errors.ts";
 import type { UmsatzStand } from "../rechnungen/index.ts";
-import { abrufen, shopClientVon, syncActor } from "../zahlungsdienstleister/index.ts";
+import { abrufen, shopClientVon, shopFehler, syncActor } from "../zahlungsdienstleister/index.ts";
 import { bestellungAufnehmen } from "./aufnehmen.ts";
-import { uebernehmen } from "./uebernehmen.ts";
-import { shopLaden, verbundeneShops, zugangVon } from "./verbindung.ts";
-import { type Shop, SHOP_ACTOR } from "./vorgang.ts";
+import { gepruefteEntwuerfe, uebernehmen } from "./uebernehmen.ts";
+import { ANBIETER_NAME, shopLaden, verbundeneShops, zugangVon } from "./verbindung.ts";
+import { type Shop, SHOP_ACTOR, type Weiter } from "./vorgang.ts";
 import { zahlungenZuordnen } from "./zahlung.ts";
 
 /*
@@ -17,47 +18,89 @@ import { zahlungenZuordnen } from "./zahlung.ts";
 
 const merken = (id: string, werte: Partial<typeof shops.$inferInsert>) => withActor(SHOP_ACTOR, (tx) => tx.update(shops).set(werte).where(eq(shops.id, id)));
 
-/** Seite für Seite, älteste Änderung zuerst; der Stand rückt erst weiter, wenn die Seite gemerkt ist */
-async function holen(shop: Shop): Promise<void> {
-  const client = shopClientVon(zugangVon(shop));
-  // let: Stand der nächsten Seite
-  let seit = shop.stand.toISOString();
-  for (;;) {
-    const { bestellungen, bis, weitere } = await client.seite(seit);
+/** So lange holt ein Lauf höchstens neue Seiten; die übrigen Shops und Aufträge der Firma warten so lange */
+const HOLEN_MS = 10 * 60_000;
+
+/** Der Stand rückt erst weiter, wenn die Seite gemerkt ist; was ein Lauf nicht schafft, holt der nächste */
+async function holen(shop: Shop, weiter: Weiter): Promise<void> {
+  const bisZu = Date.now() + HOLEN_MS;
+  for await (const { bestellungen, bis } of shopSeiten(shopClientVon(zugangVon(shop)), shop.stand.toISOString(), SHOP_MAX_SEITEN)) {
+    await weiter();
     for (const bestellung of bestellungen) await bestellungAufnehmen(shop, bestellung);
-    if (bis !== null) {
-      seit = new Date(bis).toISOString();
-      await merken(shop.id, { stand: new Date(bis) });
-    }
-    if (!weitere || bis === null) return;
+    if (bis !== null) await merken(shop.id, { stand: new Date(bis) });
+    if (Date.now() > bisZu) return;
   }
 }
 
-/** Nimmt den Shop für diesen Lauf; false, wenn ihn gerade ein anderer hat */
-async function belegen(id: string): Promise<boolean> {
-  const frei = or(isNull(shops.laeuftSeit), lt(shops.laeuftSeit, sql`now() - interval '1 hour'`));
-  const zeilen = await withActor(SHOP_ACTOR, (tx) =>
-    tx
-      .update(shops)
-      .set({ laeuftSeit: sql`now()` })
-      .where(and(eq(shops.id, id), frei))
-      .returning({ id: shops.id }),
-  );
-  return zeilen.length > 0;
+/** Auf Millisekunden, so genau wie ein Datum in JavaScript: Der Zeitpunkt ist zugleich das Kennzeichen des Laufs */
+const JETZT = sql<Date>`date_trunc('milliseconds', clock_timestamp())`;
+
+/** So oft höchstens: Ein Lauf hat Tausende Schritte */
+const ERNEUERN_MS = 30_000;
+
+class LaufAbgeloest extends UserError {}
+
+interface Lauf {
+  weiter: Weiter;
+  freigeben: () => Promise<unknown>;
 }
 
-async function abgleich(shop: Shop, umsatzStand: UmsatzStand): Promise<string[]> {
+/**
+ * Nimmt den Shop für diesen Lauf; null, wenn ihn gerade ein anderer hat. Nach einer Stunde ohne `weiter` gilt er als abgebrochen. Hat ihn dann
+ * ein anderer Lauf oder ist der Shop getrennt, hört dieser hier beim nächsten Schritt auf.
+ */
+async function belegen(id: string): Promise<Lauf | null> {
+  const nehmen = async (wenn: ReturnType<typeof and>): Promise<Date | null> => {
+    const [zeile] = await withActor(SHOP_ACTOR, (tx) =>
+      tx
+        .update(shops)
+        .set({ laeuftSeit: JETZT })
+        .where(and(eq(shops.id, id), wenn))
+        .returning({ seit: shops.laeuftSeit }),
+    );
+    return zeile?.seit ?? null;
+  };
+  const anfang = await nehmen(or(isNull(shops.laeuftSeit), lt(shops.laeuftSeit, sql`now() - interval '1 hour'`)));
+  if (!anfang) return null;
+  // let: Kennzeichen dieses Laufs
+  let marke = anfang;
+  // let: wann es zuletzt neu war
+  let zuletzt = 0;
+  return {
+    async weiter() {
+      if (Date.now() - zuletzt < ERNEUERN_MS) return;
+      zuletzt = Date.now();
+      const neu = await nehmen(eq(shops.laeuftSeit, marke));
+      if (!neu) throw new LaufAbgeloest("Ein anderer Abgleich hat diesen Shop übernommen.");
+      marke = neu;
+    },
+    freigeben: () =>
+      withActor(SHOP_ACTOR, (tx) =>
+        tx
+          .update(shops)
+          .set({ laeuftSeit: null })
+          .where(and(eq(shops.id, id), eq(shops.laeuftSeit, marke))),
+      ),
+  };
+}
+
+async function abgleich(shop: Shop, umsatzStand: UmsatzStand, { weiter, freigeben }: Lauf, vorher?: () => Promise<string[]>): Promise<string[]> {
   try {
-    await holen(shop);
-    const fehler = [...(await uebernehmen(shop, umsatzStand)), ...(await zahlungenZuordnen(shop))];
+    const meldungen = (await vorher?.()) ?? [];
+    // Zuerst: Ein inzwischen festgeschriebener Entwurf gilt als gebucht, bevor neue Angaben zu seiner Bestellung kommen
+    await gepruefteEntwuerfe(shop);
+    await holen(shop, weiter);
+    const fehler = [...meldungen, ...(await uebernehmen(shop, umsatzStand, weiter)), ...(await zahlungenZuordnen(shop, weiter))];
     await merken(shop.id, { letzterAbruf: new Date(), letzterFehler: "" });
     return fehler;
   } catch (error) {
-    const letzterFehler = (userMessage(error) ?? reportInternalError("Webshop", error)).slice(0, 500);
+    if (error instanceof LaufAbgeloest) return [];
+    const meldung = error instanceof ShopApiError ? shopFehler(ANBIETER_NAME[shop.anbieter], shop.anbieter, error).message : userMessage(error);
+    const letzterFehler = (meldung ?? reportInternalError("Webshop", error)).slice(0, 500);
     await merken(shop.id, { letzterAbruf: new Date(), letzterFehler });
     return [letzterFehler];
   } finally {
-    await merken(shop.id, { laeuftSeit: null });
+    await freigeben();
   }
 }
 
@@ -65,17 +108,22 @@ async function abgleich(shop: Shop, umsatzStand: UmsatzStand): Promise<string[]>
 export async function shopAbgleichen(id: string, umsatzStand: UmsatzStand): Promise<{ fehler: string[] }> {
   const shop = await shopLaden(id);
   zugangVon(shop);
-  if (!(await belegen(id))) throw new UserError("Dieser Shop wird gerade abgeglichen. Versuch es gleich noch einmal.");
-  const zahlungen = shop.pspConnectionId ? (await abrufen(syncActor(shop.anbieter), shop.pspConnectionId)).error : null;
-  return { fehler: [...(zahlungen ? [`Zahlungen: ${zahlungen}`] : []), ...(await abgleich(shop, umsatzStand))] };
+  const lauf = await belegen(id);
+  if (!lauf) throw new UserError("Dieser Shop wird gerade abgeglichen. Versuch es gleich noch einmal.");
+  const zahlungen = async () => {
+    const error = shop.pspConnectionId ? (await abrufen(syncActor(shop.anbieter), shop.pspConnectionId)).error : null;
+    return error ? [`Zahlungen: ${error}`] : [];
+  };
+  return { fehler: await abgleich(shop, umsatzStand, lauf, zahlungen) };
 }
 
 export async function runDueShops(umsatzStand: UmsatzStand): Promise<{ shops: number; fehler: string[] }> {
   const fehler: string[] = [];
   const alle = await verbundeneShops();
   for (const { id, name } of alle) {
-    if (!(await belegen(id))) continue;
-    for (const meldung of await abgleich(await shopLaden(id), umsatzStand)) fehler.push(`Webshop ${name}: ${meldung}`);
+    const lauf = await belegen(id);
+    if (!lauf) continue;
+    for (const meldung of await abgleich(await shopLaden(id), umsatzStand, lauf)) fehler.push(`Webshop ${name}: ${meldung}`);
   }
   return { shops: alle.length, fehler };
 }

@@ -29,6 +29,7 @@ const bestellung = (positionen: ShopPosition[], land = "DE", mehr: Partial<ShopB
   test: false,
   zahlungsart: { id: "", name: "" },
   zahlungsreferenz: "",
+  mitGutschein: 0,
   gebuehr: 0,
   email: "",
   ustId: "",

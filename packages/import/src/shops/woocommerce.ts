@@ -1,7 +1,7 @@
 import { type BasisPoints, EU_STEUERSAETZE, TAX_RATES } from "@haben/core";
 import { z } from "zod";
 import { anGesamtbetrag, erstattungTeile, satzAus, summeInCent, tagAus } from "./betrag.ts";
-import { shopHttp, type ShopHttpOptions } from "./http.ts";
+import { endlos, MAX_SEITEN, shopHttp, type ShopHttpOptions } from "./http.ts";
 import type { ShopAnschrift, ShopBestellung, ShopClient, ShopErstattung, ShopPosition } from "./types.ts";
 
 /*
@@ -97,8 +97,7 @@ const erstattung = z.looseObject({
   fee_lines: zeilen,
 });
 
-/** Zustände, in denen die Bestellung bezahlt ist oder war; „on-hold“ wartet noch auf das Geld */
-const BEZAHLT = new Set(["processing", "completed", "refunded"]);
+const STORNIERT = new Set(["cancelled", "failed", "trash"]);
 /** Felder verbreiteter Erweiterungen (Germanized, German Market, EU VAT Number) für die USt-IdNr. des Kunden */
 const UST_ID = ["_billing_vat_id", "billing_vat_id", "_billing_vat", "billing_vat", "_billing_vat_number", "_vat_number", "vat_number", "_shipping_vat_id"];
 /** Gebühr des Zahlungsdienstes, wie seine Erweiterung sie an der Bestellung vermerkt */
@@ -189,12 +188,15 @@ function bestellungAus(b: Bestellung, erstattungen: z.output<typeof erstattung>[
     waehrung: b.currency.toUpperCase(),
     brutto,
     bestelltAm: tagAus(b.date_created_gmt),
-    bezahltAm: BEZAHLT.has(b.status) && b.date_paid_gmt ? tagAus(b.date_paid_gmt) : null,
+    // Unabhängig vom Zustand: Auch eine stornierte Bestellung war bezahlt; wer noch auf Geld wartet („on-hold“), hat hier nichts
+    bezahltAm: b.date_paid_gmt ? tagAus(b.date_paid_gmt) : null,
     geliefertAm: b.date_completed_gmt ? tagAus(b.date_completed_gmt) : null,
-    storniert: b.status === "cancelled" || b.status === "failed" || b.status === "trash",
+    storniert: STORNIERT.has(b.status),
     test: false,
     zahlungsart: { id: b.payment_method, name: b.payment_method_title || b.payment_method },
     zahlungsreferenz: b.transaction_id,
+    // Gutschein-Erweiterungen mindern den Gesamtbetrag; dann passt er nicht zu den Positionen
+    mitGutschein: 0,
     gebuehr: gebuehrVon(b.meta_data),
     email: b.billing.email,
     ustId: metawert(b.meta_data, UST_ID).replaceAll(/\s/g, "").toUpperCase(),
@@ -244,17 +246,24 @@ export function wooCommerceClient({ adresse, schluessel, geheimnis }: WooCommerc
         per_page: String(JE_SEITE),
         dp: "4",
       });
-      const gelesen: Bestellung[] = [];
+      const gelesen = new Map<string, Bestellung>();
       // let: Nummer der Seite; eine weitere braucht es nur, wenn alle Bestellungen in derselben Sekunde geändert wurden
-      for (let seite = 1; ; seite++) {
+      for (let seite = 1; seite <= MAX_SEITEN; seite++) {
         const { daten } = await holen(`/wc/v3/orders?${query}&page=${seite}`, z.array(bestellung));
-        gelesen.push(...daten);
+        const bisher = gelesen.size;
+        for (const b of daten) {
+          // Kommt eine zweimal, zählt die spätere Stelle: Die letzte nennt den Stand für den nächsten Abruf
+          gelesen.delete(b.id);
+          gelesen.set(b.id, b);
+        }
         const weitere = daten.length === JE_SEITE;
-        if (weitere && Date.parse(geaendert(gelesen.at(-1)!)) <= Date.parse(seit)) continue;
+        if (weitere && gelesen.size === bisher) break;
+        if (weitere && Date.parse(geaendert(daten.at(-1)!)) <= Date.parse(seit)) continue;
         const bestellungen: ShopBestellung[] = [];
-        for (const b of gelesen) bestellungen.push(await mitErstattungen(b));
+        for (const b of gelesen.values()) bestellungen.push(await mitErstattungen(b));
         return { bestellungen, bis: bestellungen.at(-1)?.geaendertAm ?? null, weitere };
       }
+      throw endlos();
     },
   };
 }

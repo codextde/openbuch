@@ -13,7 +13,7 @@ export const SHOP_BELEGARTEN = ["rechnung", "sammel", "shop"] as const;
 export const SHOP_ZEITPUNKTE = ["zahlung", "versand"] as const;
 export const SHOP_LEISTUNGEN = ["ware", "digital"] as const;
 export const VORGANG_STATUS = ["offen", "klaeren", "gebucht", "uebergangen"] as const;
-export const VORGANG_FREIGABEN = ["gemeldet", "anteilig", "satz_19", "satz_7"] as const;
+export const VORGANG_FREIGABEN = ["anteilig", "satz_19", "satz_7"] as const;
 export type VorgangStatus = (typeof VORGANG_STATUS)[number];
 export type VorgangFreigabe = (typeof VORGANG_FREIGABEN)[number];
 
@@ -65,7 +65,12 @@ export const shopVorgaenge = pgTable(
     status: text("status", { enum: VORGANG_STATUS }).notNull().default("offen"),
     /** Warum er wartet oder zu klären ist */
     grund: text("grund").notNull().default(""),
+    /** Zuletzt abgehakter Hinweis an einem gebuchten Vorgang; derselbe kommt nicht wieder */
+    erledigt: text("erledigt").notNull().default(""),
+    /** Auf welchen Steuersatz eine Erstattung entfällt */
     freigabe: text("freigabe", { enum: VORGANG_FREIGABEN }),
+    /** Auch in einen gemeldeten Zeitraum buchen */
+    trotzMeldung: boolean("trotz_meldung").notNull().default(false),
     invoiceId: uuid("invoice_id").references(() => invoices.id, { onDelete: "set null" }),
     transactionId: uuid("transaction_id").references(() => bankTransactions.id, { onDelete: "set null" }),
     zahlungFehler: text("zahlung_fehler").notNull().default(""),

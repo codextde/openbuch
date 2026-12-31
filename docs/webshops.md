@@ -36,7 +36,9 @@ Ohne `read_all_orders` gibt Shopify nur Bestellungen der letzten 60 Tage heraus.
 > [!WARNING]
 > Eine Bestellung darf nur eine Rechnung haben. Schreibt OpenBuch die Rechnungen, schalte sie im Shop ab, sonst schuldest du die Steuer doppelt ([§ 14c UStG](https://www.gesetze-im-internet.de/ustg_1980/__14c.html)).
 
-**Bestellungen ab** legt den ersten Tag fest. Nimm den ersten Tag, den du noch nicht gebucht hast; ältere Bestellungen lässt OpenBuch liegen.
+**Bestellungen ab** legt den ersten Tag fest. Nimm den ersten Tag, den du noch nicht gebucht hast; ältere Bestellungen lässt OpenBuch liegen. Legst du ihn später vor, holt OpenBuch die Bestellungen und Zahlungen von damals nach.
+
+**Kunden** legt OpenBuch nicht an: Der Käufer steht auf der Rechnung, sie zählt zum Sammelkontakt. Nur wer schon Kontakt ist, bekommt sie als dieser: mit gleicher E-Mail-Adresse und gleichem Namen, oder mit gleicher USt-IdNr. und dazu gleichem Namen oder gleicher Postleitzahl.
 
 **Sobald verschickt** gibt es nur bei [Ist-Versteuerung](buchhaltung-versteuerung.md) und für Kleinunternehmer: Bei Soll-Versteuerung entsteht die Steuer einer vorausbezahlten Bestellung schon mit der Zahlung ([§ 13 Abs. 1 Nr. 1 Buchst. a Satz 4 UStG](https://www.gesetze-im-internet.de/ustg_1980/__13.html)).
 
@@ -45,15 +47,26 @@ Ohne `read_all_orders` gibt Shopify nur Bestellungen der letzten 60 Tage heraus.
 OpenBuch übernimmt die Steuer nicht ungeprüft, sondern vergleicht, was der Shop berechnet hat, mit Lieferland, USt-IdNr. und deinen Einstellungen:
 
 - **Deutschland:** 19 % und 7 % je Position.
-- **Privatkunden in der EU:** der Satz des Ziellands, wenn du den Wechsel unter [One-Stop-Shop](one-stop-shop.md) eingetragen hast; vorher der deutsche.
+- **Privatkunden in der EU:** der Satz des Ziellands, wenn du den Wechsel unter [One-Stop-Shop](one-stop-shop.md) eingetragen hast; vorher der deutsche. Verkäufe mit deutscher Steuer zählen zur [Schwelle von 10.000 €](rechnungen-eu-privatkunden.md), auch wenn der Shop die Rechnungen schreibt: OpenBuch bucht sie dann je Land auf einen eigenen Beleg. Ist die Schwelle überschritten, bucht es keine weiteren und nennt den Grund.
 - **Unternehmen in der EU** und **Ausfuhr:** steuerfrei nur als Entwurf, den du nach dem Nachweis selbst festschreibst.
 - **Kleinunternehmer:** ohne Steuer. Berechnet der Shop trotzdem welche, übernimmt OpenBuch die Bestellung nicht.
 
 Passt etwas nicht zusammen, bucht OpenBuch nichts und nennt den Grund.
 
+### Steuer des Ziellands ohne Rechnung aus OpenBuch {#zielland-ohne-rechnung}
+
+Schreibt der Shop die Rechnungen, steht ein Verkauf mit der Steuer des Ziellands nur in der Bank: OpenBuch bucht ihn mit seiner Zahlung auf dem Verrechnungskonto, mit Land, Satz und Leistungsdatum für die [Meldung zum One-Stop-Shop](one-stop-shop.md#ohne-rechnung), und eine Erstattung ebenso als Minderung. Kommt die Zahlung dort nie an, etwa bei PayPal oder Überweisung, steht der Verkauf gleich unter **Zu klären**, sonst nach fünf Tagen. Du buchst ihn dann von Hand, wo das Geld eingeht.
+
 ## Zu klären
 
 Hier stehen Bestellungen und Erstattungen, die OpenBuch nicht allein entscheiden kann, je mit dem Grund und den möglichen Antworten, etwa eine Erstattung ohne Angabe des Steuersatzes, eine andere Währung oder ein Monat, den du dem Finanzamt schon gemeldet hast. **Nicht übernehmen** lässt den Vorgang liegen; er kommt nicht wieder.
+
+Auch das meldet OpenBuch hier:
+
+- **Storniert:** Eine stornierte Bestellung bucht OpenBuch nicht, solange sie nicht ganz erstattet ist. War sie schon gebucht, steht sie hier, bis du sie im Shop erstattest oder den Beleg berichtigst und **Erledigt** wählst.
+- **Vor dem Versand erstattet:** Bei **Sobald verschickt** entsteht dafür kein Beleg. Zahlung und Erstattung verrechnest du in der Bank.
+- **Gutschein eingelöst:** Shopify nennt, was mit Gutschein oder Guthaben bezahlt ist. Dieses Geld kam schon mit dem Verkauf des Gutscheins, deshalb schreibst du die Rechnung von Hand. WooCommerce nennt es nicht.
+- **Entwurf:** Ändert sich die Bestellung, solange ihr Entwurf wartet, bringt OpenBuch ihn auf den neuen Stand. Einen Entwurf, den du geändert hast, lässt es liegen; den schreibst du selbst fest.
 
 ## Zahlungen, Gebühren und Auszahlungen
 
@@ -64,6 +77,6 @@ Mit **Zahlungen, Gebühren und Auszahlungen abrufen** legt OpenBuch je Shop ein 
 
 ## Abgleich
 
-OpenBuch gleicht jede Stunde ab, **Jetzt abgleichen** sofort. Ändert der Shop eine Bestellung nachträglich, meldet OpenBuch das, ändert aber keine festgeschriebene Rechnung.
+OpenBuch gleicht jede Stunde ab, **Jetzt abgleichen** sofort. Einen großen Bestand holt es über mehrere Läufe. Ändert der Shop eine Bestellung nachträglich, meldet OpenBuch das, ändert aber keine festgeschriebene Rechnung.
 
 **Trennen** löscht den Schlüssel in OpenBuch. Belege, Umsätze und die Liste der übernommenen Bestellungen bleiben. Verbindest du denselben Shop wieder, kommt nichts doppelt.

@@ -7,10 +7,9 @@ import { UserError } from "../../errors.ts";
 import { today } from "../../today.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { SHOP_FELDER } from "../zahlungsdienstleister/index.ts";
-import { AUFTEILUNG_OFFEN } from "./erstattung.ts";
-import { GEMELDET } from "./uebernehmen.ts";
+import { AUFTEILUNG_ANTEILIG, AUFTEILUNG_OFFEN } from "./erstattung.ts";
 import { ANBIETER_NAME } from "./verbindung.ts";
-import { vorgangSetzen } from "./vorgang.ts";
+import { GEMELDET, GEMELDET_ERSTATTUNG, vorgangSetzen } from "./vorgang.ts";
 
 /* Was die Seite „Webshops“ zeigt, ohne Zugänge, und was der Nutzer zu einem Vorgang entscheidet */
 
@@ -55,7 +54,13 @@ async function zahlen(): Promise<Map<string, { offen: number; klaeren: number; g
 }
 
 /** Welche Entscheidung einem Vorgang weiterhilft */
-const wahlZu = (grund: string): "gemeldet" | "aufteilung" | null => (grund === GEMELDET ? "gemeldet" : grund === AUFTEILUNG_OFFEN ? "aufteilung" : null);
+const WAHL = {
+  [GEMELDET]: "gemeldet",
+  [GEMELDET_ERSTATTUNG]: "gemeldet",
+  [AUFTEILUNG_OFFEN]: "aufteilung",
+  [AUFTEILUNG_ANTEILIG]: "anteilig",
+} as const;
+const wahlZu = (grund: string) => (WAHL as Partial<Record<string, (typeof WAHL)[keyof typeof WAHL]>>)[grund] ?? null;
 
 export async function shopUebersicht() {
   const c = schema.pspConnections;
@@ -94,7 +99,7 @@ export async function shopUebersicht() {
   };
 }
 
-export const entscheidungSchema = z.object({ id: z.uuid(), aktion: z.enum(["erneut", "uebergehen", "erledigt", ...VORGANG_FREIGABEN]) });
+export const entscheidungSchema = z.object({ id: z.uuid(), aktion: z.enum(["erneut", "uebergehen", "erledigt", "gemeldet", ...VORGANG_FREIGABEN]) });
 
 export async function vorgangEntscheiden(actor: string, input: z.infer<typeof entscheidungSchema>): Promise<void> {
   const { id, aktion } = entscheidungSchema.parse(input);
@@ -103,13 +108,14 @@ export async function vorgangEntscheiden(actor: string, input: z.infer<typeof en
     if (!vorgang) throw new UserError("Den Vorgang gibt es nicht mehr.");
     if (vorgang.status === "gebucht") {
       if (aktion !== "erledigt") throw new UserError("Der Vorgang ist schon gebucht.");
-      return vorgangSetzen(tx, id, { grund: "" });
+      return vorgangSetzen(tx, id, { grund: "", erledigt: vorgang.grund });
     }
     if (vorgang.status !== "klaeren") throw new UserError("Der Vorgang ist nicht mehr zu klären.");
     if (aktion === "uebergehen") return vorgangSetzen(tx, id, { status: "uebergangen" });
     if (aktion === "erledigt") throw new UserError("Ein Vorgang ohne Beleg lässt sich nur übergehen.");
     const [daten] = await tx.select({ id: shopDaten.vorgangId }).from(shopDaten).where(eq(shopDaten.vorgangId, id));
     if (!daten) throw new UserError("Die Angaben aus dem Shop fehlen. Übergeh den Vorgang und buche ihn von Hand.");
-    return vorgangSetzen(tx, id, { status: "offen", grund: "", ...(aktion === "erneut" ? {} : { freigabe: aktion }) });
+    const entscheidung = aktion === "erneut" ? {} : aktion === "gemeldet" ? { trotzMeldung: true } : { freigabe: aktion };
+    return vorgangSetzen(tx, id, { status: "offen", grund: "", ...entscheidung });
   });
 }

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { anGesamtbetrag, erstattungTeile, summeInCent, tagAus } from "./betrag.ts";
-import { ShopApiError } from "./http.ts";
+import { endlos, MAX_SEITEN, ShopApiError } from "./http.ts";
 import { type ShopifyOptionen, type ShopifyZugang, shopifyHttp } from "./shopify-http.ts";
 import type { ShopAnschrift, ShopBestellung, ShopClient, ShopPosition } from "./types.ts";
 
@@ -68,6 +68,7 @@ const bestellung = z.object({
       kind: z.string(),
       status: z.string(),
       gateway: text,
+      amountSet: geld,
       formattedGateway: text,
       processedAt: z.string().nullish(),
       paymentId: text,
@@ -96,7 +97,7 @@ const BESTELLUNG = `query Bestellung($id: ID!, $nach: String) { order(id: $id) {
   id name createdAt updatedAt cancelledAt test currencyCode taxesIncluded displayFinancialStatus displayFulfillmentStatus email
   totalPriceSet ${GELD} billingAddress ${ANSCHRIFT} shippingAddress ${ANSCHRIFT} customAttributes { key value }
   fulfillments(first: 50) { createdAt status }
-  transactions(first: 50) { id kind status gateway formattedGateway processedAt paymentId }
+  transactions(first: 50) { id kind status gateway amountSet ${GELD} formattedGateway processedAt paymentId }
   shippingLines(first: 20) { nodes { id title isRemoved originalPriceSet ${GELD} ${STEUERN} } }
   refunds(first: 50) { id createdAt note totalRefundedSet ${GELD}
     refundLineItems(first: 100) { nodes { subtotalSet ${GELD} totalTaxSet ${GELD} lineItem { id } } }
@@ -109,6 +110,8 @@ const LISTE = `query Bestellungen($suche: String!, $nach: String) { orders(first
 /** Kundendaten gibt Shopify einer eigenen App je nach Tarif erst nach Freigabe („Protected customer data“) */
 const KUNDENDATEN = ["email", "billingAddress", "shippingAddress"];
 const BEZAHLT = new Set(["PAID", "PARTIALLY_REFUNDED", "REFUNDED"]);
+/** „gift_card“ und das Guthaben des Kunden im Shop: Beides ist schon früher bezahlt und kommt nie über Shopify Payments */
+const GUTSCHEIN = /gift_?card|store_?credit/i;
 const UST_ID = /^(ust[-_ ]?id(nr)?\.?|vat([-_ ]?(id|number|no))?\.?|umsatzsteuer[-_ ]?id)$/i;
 
 /** Betrag einer Zeile nach Rabatten und mit Steuer; `minus` sind die Rabatte */
@@ -178,6 +181,7 @@ export const nummerAus = (gid: string): string => gid.split("/").at(-1)!.split("
 function bestellungAus(b: Bestellung): ShopBestellung {
   const positionen = positionenAus(b);
   const zahlungen = b.transactions.filter((t) => t.status === "SUCCESS" && (t.kind === "SALE" || t.kind === "CAPTURE"));
+  const mitGutschein = zahlungen.filter((t) => GUTSCHEIN.test(t.gateway));
   const letzte = zahlungen.toSorted((a, z) => (a.processedAt ?? "").localeCompare(z.processedAt ?? "")).at(-1);
   const verschickt = b.fulfillments.filter((f) => f.status === "SUCCESS").map((f) => f.createdAt);
   const leer: ShopAnschrift = { name: "", firma: "", strasse: "", zusatz: "", plz: "", ort: "", land: "" };
@@ -193,6 +197,7 @@ function bestellungAus(b: Bestellung): ShopBestellung {
     test: b.test,
     zahlungsart: { id: letzte?.gateway ?? "", name: letzte?.formattedGateway || letzte?.gateway || "" },
     zahlungsreferenz: letzte?.paymentId ?? "",
+    mitGutschein: summeInCent(...mitGutschein.map((t) => t.amountSet)),
     gebuehr: 0,
     email: b.email,
     ustId: (b.customAttributes.find((a) => UST_ID.test(a.key.trim()))?.value ?? "").replaceAll(/\s/g, "").toUpperCase(),
@@ -219,7 +224,9 @@ export function shopifyClient(zugang: ShopifyZugang, optionen: ShopifyOptionen =
     // let: die Seiten der Artikel hängen aneinander
     let seite = order.lineItems;
     const artikelliste = [...seite.nodes];
-    while (seite.pageInfo.hasNextPage) {
+    // let: zählt die Seiten
+    for (let nr = 1; seite.pageInfo.hasNextPage; nr++) {
+      if (nr > MAX_SEITEN) throw endlos();
       const weitere = await abfragen(WEITERE_ARTIKEL, { id, nach: seite.pageInfo.endCursor }, z.object({ order: bestellung.pick({ lineItems: true }) }));
       seite = weitere.order.lineItems;
       artikelliste.push(...seite.nodes);
@@ -246,12 +253,13 @@ export function shopifyClient(zugang: ShopifyZugang, optionen: ShopifyOptionen =
       };
     },
     async seite(seit) {
-      const ids: string[] = [];
+      const ids = new Set<string>();
       // let: Seitenmarke; mehr als eine Seite braucht es nur, wenn alle im selben Augenblick geändert wurden
       let nach: string | null = null;
-      for (;;) {
+      // let: zählt die Seiten
+      for (let nr = 0; nr < MAX_SEITEN; nr++) {
         const { orders }: z.output<typeof listenseite> = await abfragen(LISTE, { suche: `updated_at:>='${seit}'`, nach }, listenseite);
-        ids.push(...orders.nodes.map((o) => o.id));
+        for (const { id } of orders.nodes) ids.add(id);
         const bis = orders.nodes.at(-1)?.updatedAt ?? null;
         const weitere = orders.pageInfo.hasNextPage;
         nach = orders.pageInfo.endCursor ?? null;
@@ -260,6 +268,7 @@ export function shopifyClient(zugang: ShopifyZugang, optionen: ShopifyOptionen =
         for (const id of ids) bestellungen.push(await eine(id));
         return { bestellungen, bis, weitere };
       }
+      throw endlos();
     },
   };
 }

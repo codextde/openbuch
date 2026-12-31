@@ -134,7 +134,7 @@ export async function leseStorno(file: { bytes: Uint8Array; filename: string; mi
 export async function bereiteStornoVor(
   tx: Tx,
   input: z.output<typeof foreignCancellationSchema>,
-  read: Awaited<ReturnType<typeof leseStorno>>,
+  read: { invoice: IncomingInvoice; xml: string | null },
   datei: Uint8Array,
   sperren: boolean,
 ) {
@@ -207,11 +207,21 @@ export async function adoptForeignCancellationFile(
   file: { bytes: Uint8Array; filename: string; mimeType: string },
   danach?: NachDemBuchen,
 ): Promise<{ id: string }> {
+  return adoptForeignCancellation(actor, raw, file.bytes, await leseStorno(file), danach);
+}
+
+/** Wie adoptForeignCancellationFile, mit schon gelesenen Angaben; ohne E-Rechnung ist `read.xml` null (openbuch/einnahme.ts) */
+export async function adoptForeignCancellation(
+  actor: string,
+  raw: ForeignCancellationInput,
+  pdf: Uint8Array,
+  read: { invoice: IncomingInvoice; xml: string | null },
+  danach?: NachDemBuchen,
+): Promise<{ id: string }> {
   const input = foreignCancellationSchema.parse(raw);
-  const read = await leseStorno(file);
   try {
-    return await postForeignInvoice(actor, file.bytes, async (tx) => {
-      const { beleg, corrects, description } = await bereiteStornoVor(tx, input, read, file.bytes, true);
+    return await postForeignInvoice(actor, pdf, async (tx) => {
+      const { beleg, corrects, description } = await bereiteStornoVor(tx, input, read, pdf, true);
       // Nach der Sperre der Rechnung, vor dem ersten Schreiben: Nummernkreis, dann Hash-Kette (#2569)
       const numbering = await raiseCounterForForeignNumber(tx, input.number, input.issueDate);
       const storno = await createTakenOverInvoice(tx, beleg);

@@ -81,7 +81,8 @@ describe.each(beide)("Bestellungen aus %s", (_name, client) => {
       client({ bestellungen: [bestellung({ bezahlt: undefined, verschickt: undefined }), bestellung({ id: 1002, storniert: true })] }),
     );
     expect(offen!.bezahltAm).toBeNull();
-    expect(storniert!.storniert).toBe(true);
+    // Das Geld war da: Ohne den Tag der Zahlung verschwände die Bestellung, statt gemeldet zu werden
+    expect(storniert).toMatchObject({ storniert: true, bezahltAm: "2026-12-01" });
   });
 });
 
@@ -110,6 +111,11 @@ describe("Abruf", () => {
   it("liest Shopify auch ohne Freigabe der Kundendaten", async () => {
     const [b] = await alle(shopify({ bestellungen: [bestellung()], kundendaten: false }));
     expect(b).toMatchObject({ brutto: 3979, email: "", rechnung: { name: "", land: "" }, lieferung: null });
+  });
+
+  it("nennt bei Shopify, was mit einem Gutschein bezahlt ist", async () => {
+    const [teil, ohne] = await alle(shopify({ bestellungen: [bestellung({ mitGutschein: 1000 }), bestellung({ id: 1002 })] }));
+    expect([teil!.mitGutschein, ohne!.mitGutschein]).toEqual([1000, 0]);
   });
 
   it("nimmt bei Shopify nur Adressen auf myshopify.com", () => {

@@ -28,6 +28,13 @@ export interface ShopAntwort<T> {
 const VERSUCHE = 4;
 const MAX_BYTES = 32 * 1024 * 1024;
 const FRIST_MS = 60_000;
+/** Alle Anfragen eines Abrufs zusammen: Ein Shop, der jede erst nach einer Minute beantwortet, hielte sonst die übrigen Aufträge auf */
+const GESAMT_MS = 15 * 60_000;
+/** Schutz vor einer endlosen Liste, je Abfrage mit mehreren Seiten */
+export const MAX_SEITEN = 200;
+
+/** Die Marke der nächsten Seite rückt nicht weiter, oder es kommt immer noch eine */
+export const endlos = (): ShopApiError => new ShopApiError("Der Shop schickt immer wieder dieselben Daten. OpenBuch hat den Abruf abgebrochen.", 200);
 
 async function begrenztLesen(response: Response): Promise<string> {
   const teile: Uint8Array<ArrayBuffer>[] = [];
@@ -46,7 +53,13 @@ function grund(text: string): string {
   try {
     const { message, errors, error_description } = JSON.parse(text) as { message?: unknown; errors?: unknown; error_description?: unknown };
     const nennt = [message, error_description, errors].find((wert) => typeof wert === "string");
-    return nennt ? (nennt as string).replace(/<[^>]*>/g, "").slice(0, 200) : "";
+    // Erst kürzen: Über einem langen Text voller „<“ liefe der Ausdruck Minuten
+    return nennt
+      ? (nennt as string)
+          .slice(0, 1000)
+          .replace(/<[^<>]*>/g, "")
+          .slice(0, 200)
+      : "";
   } catch {
     return "";
   }
@@ -67,10 +80,13 @@ function fehlertext(status: number, text: string): string {
 
 export function shopHttp({ fetch: holen = globalThis.fetch.bind(globalThis), now = Date.now, sleep }: ShopHttpOptions = {}) {
   const warten = sleep ?? ((ms: number) => new Promise<void>((fertig) => setTimeout(fertig, ms)));
+  const ende = now() + GESAMT_MS;
 
   async function versuch(url: string, init: RequestInit): Promise<Response | ShopApiError> {
+    const rest = ende - now();
+    if (rest <= 0) throw new ShopApiError("Der Shop antwortet zu langsam. OpenBuch versucht es später noch einmal.", 0);
     try {
-      return await holen(url, { ...init, redirect: "manual", signal: AbortSignal.timeout(FRIST_MS) });
+      return await holen(url, { ...init, redirect: "manual", signal: AbortSignal.timeout(Math.min(FRIST_MS, rest)) });
     } catch (cause) {
       return cause instanceof ShopApiError ? cause : new ShopApiError(`Der Shop ist nicht erreichbar: ${networkErrorText(cause)}`, 0, { cause });
     }

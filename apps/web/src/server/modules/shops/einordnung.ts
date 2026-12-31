@@ -99,12 +99,18 @@ export function leistungVon(b: ShopBestellung, vorgabe: Steuerlage["leistung"]):
   return artikel.some((p) => p.versand) ? "gemischt" : "digital";
 }
 
+/** Anschrift, die über die Steuer entscheidet: bei Digitalem die des Kunden, bei Ware die der Lieferung */
+export const leistungsort = (b: ShopBestellung, leistung: ReturnType<typeof leistungVon>) =>
+  leistung === "digital" ? b.rechnung : (b.lieferung ?? b.rechnung);
+
 /** Was sich mit keiner Einordnung übernehmen lässt */
 function hindernis(b: ShopBestellung): string | null {
   if (b.waehrung !== "EUR") return `Die Bestellung ist in ${b.waehrung} bezahlt. Schreib die Rechnung von Hand.`;
   const summe = b.positionen.reduce((s, p) => s + p.brutto, 0);
   if (summe !== b.brutto)
     return `Die Positionen ergeben ${formatEuro(summe)}, bezahlt sind ${formatEuro(b.brutto)}. Trinkgeld oder ein eingelöster Gutschein fehlt in den Angaben des Shops.`;
+  if (b.mitGutschein > 0)
+    return `${formatEuro(b.mitGutschein)} sind mit einem Gutschein oder Guthaben bezahlt. Schreib die Rechnung über den ganzen Betrag von Hand und verrechne den Teil mit dem früher verkauften Gutschein.`;
   if (b.positionen.some((p) => p.art === "gutschein"))
     return "Die Bestellung enthält einen Gutschein. Ob schon der Verkauf Steuer auslöst, hängt von der Art des Gutscheins ab (§ 3 Abs. 14 und 15 UStG).";
   const offen = belegt(b).find((p) => p.satz === null);
@@ -150,7 +156,7 @@ export function einordnen(b: ShopBestellung, lage: Steuerlage): Urteil {
       ? nein("Du bist Kleinunternehmer, der Shop hat aber Umsatzsteuer berechnet. Ausgewiesene Steuer schuldest du (§ 14c Abs. 2 UStG). Schalt sie im Shop ab.")
       : ja("kleinunternehmer");
   const leistung = leistungVon(b, lage.leistung);
-  const ort = leistung === "digital" ? b.rechnung : (b.lieferung ?? b.rechnung);
+  const ort = leistungsort(b, leistung);
   if (!ort.land) return nein("Der Shop nennt kein Land des Kunden. Bei Shopify braucht deine App dafür die Freigabe für Kundendaten.");
   const gebiet = gebietVon(ort);
   if (leistung === "gemischt" && gebiet !== "inland")

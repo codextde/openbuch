@@ -122,7 +122,7 @@ Zu jedem Umsatz musst du zehn Jahre lang Angaben aufbewahren und auf Anfrage ele
 
 - Nur die EU-Regelung mit Versand aus Deutschland. Lager oder Betriebsstätten in anderen EU-Ländern, die Einfuhrregelung (IOSS) und die Regelung für Unternehmen außerhalb der EU fehlen.
 - Nur Euro: Der Kurs gilt erst am Ende des Quartals (§ 16 Abs. 6 Satz 4 UStG), und OpenBuch ruft ihn nicht ab.
-- Verkäufe ohne Rechnung mit deutscher Steuer, also unter der Schwelle, zählt OpenBuch nicht mit: Es kennt ihr Land nicht.
+- Verkäufe ohne Rechnung mit deutscher Steuer, also unter der Schwelle, zählt OpenBuch nur aus einem verbundenen [Webshop](webshops.md#umsatzsteuer) mit. Bei den übrigen kennt es das Land nicht.
 - Keine Abschlags- und Schlussrechnungen und keine Kleinunternehmer.
 - Nullsätze einzelner Länder, etwa für Bücher in Irland, und Sondersätze auf Korsika stehen nicht zur Auswahl. Madeira und die Azoren erkennt OpenBuch an der Postleitzahl. Ware nach Nordirland geht nicht.
 - Rechnungen aus der Zeit vor dem Umzug fehlen in der Meldung. Trägst du sie im Portal nach, weicht die Erklärung vom Stand in OpenBuch ab.
