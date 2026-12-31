@@ -337,7 +337,10 @@ export function dlsLohn(d: DlsLohn): { datei: DlsLohnDatei; csv: string }[] {
     return {
       ...kopf(f),
       ...(anzahl > 0 ? { Anz_U: String(anzahl) } : {}),
-      ...(f.neu?.stammdaten.ausland?.fr ? { GB_FR: f.neu.stammdaten.ausland.fr, GB: f.neu.stammdaten.ausland.fr } : {}),
+      ...(f.neu?.stammdaten.ausland?.fr
+        ? // Eigenes Feld je Buchstabe nur für 2017 bis 2022, danach alle in einem (DLS 2027.1, Tabelle Lohnkonto)
+          { [jahr <= 2022 ? "GB_FR" : "GB"]: f.neu.stammdaten.ausland.fr }
+        : {}),
       ...Object.fromEntries(namen.map((name) => [name, ((neu[name] ?? 0) - (alt[name] ?? 0)) / 100])),
     };
   });

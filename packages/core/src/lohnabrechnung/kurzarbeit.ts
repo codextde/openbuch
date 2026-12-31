@@ -1,6 +1,6 @@
-import { type Cents, formatEuro } from "../money.ts";
+import { type Cents, formatEuro, formatHundredths } from "../money.ts";
 import { fiktivesEntgelt, KUG_TABELLE_GEPRUEFT, kurzarbeitergeld, type KurzarbeitMonat } from "../kurzarbeit/betrag.ts";
-import type { Lohnposten } from "../lohnarten.ts";
+import { istStundenlohn, type Lohnposten } from "../lohnarten.ts";
 import type { KurzarbeitErgebnis } from "../kurzarbeit/typen.ts";
 import { svBeschaeftigtJahr } from "../sozialversicherung/index.ts";
 import { nettoposten } from "./posten.ts";
@@ -17,12 +17,17 @@ export const kurzlohn = (gehalt: Cents, k: Pick<KurzarbeitMonat, "sollStunden" |
 
 const MEHRARBEIT: readonly string[] = ["ueberstunden", "ueberstundenzuschlag"];
 
+const mehrarbeitIn = (posten: readonly Lohnposten[]): Cents =>
+  posten.filter((p) => p.sv === "laufend" && MEHRARBEIT.includes(p.lohnart)).reduce((n, p) => n + p.betrag, 0);
+
+/** Gearbeitete und ohne Arbeit bezahlte Stunden beim Stundenlohn, ohne Überstunden */
+const bezahlteStunden = (posten: readonly Lohnposten[]): number => posten.filter((p) => istStundenlohn(p.lohnart)).reduce((n, p) => n + (p.menge ?? 0), 0);
+
 /** Entgelt ohne den Ausfall: das gezahlte ohne Mehrarbeit und der Lohn für die ausgefallenen Stunden */
 function sollEntgelt(e: LohnabrechnungEingabe, k: KurzarbeitMonat, { gezahlt, grundlohn, posten }: Gezahlt): Cents {
   const s = e.stammdaten;
-  const mehrarbeit = posten.filter((p) => p.sv === "laufend" && MEHRARBEIT.includes(p.lohnart)).reduce((n, p) => n + p.betrag, 0);
   const ausgefallen = s.stundenlohn === undefined ? s.monatsgehalt - grundlohn : Math.round(((k.ausfall + k.krank) * s.stundenlohn) / 100);
-  return gezahlt - mehrarbeit + ausgefallen;
+  return gezahlt - mehrarbeitIn(posten) + ausgefallen;
 }
 
 interface Gezahlt {
@@ -34,7 +39,12 @@ interface Gezahlt {
 }
 
 /** Warum sich ein Monat mit Kurzarbeit nicht rechnen lässt */
-function ausschluss(e: LohnabrechnungEingabe, k: KurzarbeitMonat, z: Abrechnungszeitraum, { soll, ist }: { soll: Cents; ist: Cents }): string | null {
+function ausschluss(
+  e: LohnabrechnungEingabe,
+  k: KurzarbeitMonat,
+  z: Abrechnungszeitraum,
+  { soll, ist, bezahlt }: { soll: Cents; ist: Cents; bezahlt: number },
+): string | null {
   const s = e.stammdaten;
   const w = svBeschaeftigtJahr(e.jahr)?.werte;
   const pruefungen: [boolean, string][] = [
@@ -69,6 +79,10 @@ function ausschluss(e: LohnabrechnungEingabe, k: KurzarbeitMonat, z: Abrechnungs
     [k.ausfall + k.krank <= 0, "Für die Kurzarbeit fehlen die Ausfallstunden."],
     [k.ausfall + k.krank > k.sollStunden, "Es sind mehr Ausfallstunden eingetragen, als der Monat Arbeitsstunden hat. Prüf die Stunden unter „Kurzarbeit“."],
     [
+      bezahlt + k.ausfall + k.krank > k.sollStunden,
+      `Gearbeitete und bezahlte Stunden (${formatHundredths(bezahlt)}) und Ausfallstunden (${formatHundredths(k.ausfall + k.krank)}) sind zusammen mehr als die ${formatHundredths(k.sollStunden)} Stunden des Monats: Für einen Teil gäbe es Lohn und Kurzarbeitergeld. Zieh die ausgefallenen Stunden von den bezahlten ab, auch an kranken Tagen.`,
+    ],
+    [
       soll <= ist,
       `Ohne den Ausfall wären es ${formatEuro(soll)}, gezahlt sind ${formatEuro(ist)}. Damit fehlt kein Lohn und es gibt kein Kurzarbeitergeld. Prüf die Beträge unter „Kurzarbeit“.`,
     ],
@@ -97,9 +111,10 @@ export function kurzarbeitImMonat(
   const k = e.kurzarbeit;
   if (!k) return null;
   const soll = k.soll ?? sollEntgelt(e, k, g);
-  const grund = ausschluss(e, k, z, { soll, ist: g.gezahlt + k.istZusatz });
+  const bezahlt = bezahlteStunden(g.posten);
+  const grund = ausschluss(e, k, z, { soll, ist: g.gezahlt + k.istZusatz, bezahlt });
   if (grund) return grund;
-  const ergebnis = kurzarbeitergeld(e.jahr, k, { soll, gezahlt: g.gezahlt });
+  const ergebnis = kurzarbeitergeld(e.jahr, k, { soll, gezahlt: g.gezahlt, mehrarbeit: mehrarbeitIn(g.posten) });
   if (!ergebnis) return `Die Werte für ${e.jahr} fehlen, um das Kurzarbeitergeld zu rechnen.`;
   if (ergebnis.kug + ergebnis.krankengeld === 0) {
     return "Soll und Ist ergeben denselben Betrag in der Tabelle der Bundesagentur, etwa weil beide über der Beitragsbemessungsgrenze liegen. Es gibt kein Kurzarbeitergeld; nimm die Angaben für diesen Monat heraus.";
@@ -115,6 +130,11 @@ export function kurzarbeitImMonat(
     ],
     hinweise: [
       HINWEISE.steuer,
+      ...(bezahlt > 0 && k.soll === undefined && bezahlt + k.ausfall + k.krank < k.sollStunden
+        ? [
+            `Bezahlte und ausgefallene Stunden sind zusammen ${formatHundredths(bezahlt + k.ausfall + k.krank)} von ${formatHundredths(k.sollStunden)}. Fehlen Stunden, etwa an kranken Tagen, ist das Kurzarbeitergeld falsch.`,
+          ]
+        : []),
       ...(KUG_TABELLE_GEPRUEFT.includes(e.jahr) ? [] : [HINWEISE.tabelle]),
       ...(ergebnis.krankengeld > 0 ? [HINWEISE.krankengeld] : []),
     ],

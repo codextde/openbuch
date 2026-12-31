@@ -1,5 +1,7 @@
 import type { Lohnposten } from "../lohnarten.ts";
 import type { Cents } from "../money.ts";
+import { tageVon } from "../abwesenheit/tage.ts";
+import { monatsgrenzen } from "./kalender.ts";
 import { pauschalBesteuert } from "./pauschal.ts";
 import type { Bestandteil, LohnStammdaten, Steuern } from "./typen.ts";
 
@@ -75,12 +77,27 @@ export const mitFreistellung = (s: LohnStammdaten, bestandteile: readonly Bestan
     freigestellt(s) && b.steuerpflichtig ? { ...b, steuerpflichtig: false, freistellung: s.ausland!.art === "ate" ? "16b" : "16a" } : b,
   );
 
+/** Arbeitstage eines Jahres in Vollzeit, wenn der Arbeitsvertrag sie nicht nennt, bei fünf und sechs Tagen in der Woche */
+const ARBEITSTAGE_VOLLZEIT = { 5: 240, 6: 280 } as const;
+
 /**
  * Tage, an denen Grenzgänger aus der Schweiz im Jahr aus beruflichen Gründen nicht nach Hause kommen dürfen: 60, im angebrochenen Jahr
- * fünf je vollem Monat (Rz 15), bei weniger Arbeitstagen je Woche anteilig (Rz 16).
+ * fünf je vollem Monat und einer je voller Woche der übrigen Tage. Wer nur an einzelnen Tagen der Woche arbeitet, darf es im Verhältnis
+ * seiner Arbeitstage zu denen in Vollzeit, Urlaub nicht abgezogen (Protokoll zum DBA Schweiz, Nr. 5 Buchst. g und i, Neufassung
+ * vom 8.7.2026, BGBl. 2026 II Nr. 135 S. 16).
  */
-export function nichtrueckkehrGrenze(e: { volleMonate: number; tageJeWoche: number; betriebTageJeWoche: 5 | 6 }): number {
-  const zeit = e.volleMonate >= 12 ? 60 : e.volleMonate * 5;
+export function nichtrueckkehrGrenze(e: { jahr: number; eintritt: string; austritt: string | null; tageJeWoche: number; betriebTageJeWoche: 5 | 6 }): number {
+  const monate = Array.from({ length: 12 }, (_, i) => {
+    const { erster, letzter } = monatsgrenzen(e.jahr, i + 1);
+    const von = [e.eintritt, erster].sort()[1]!;
+    const bis = [e.austritt ?? letzter, letzter].sort()[0]!;
+    return { voll: von === erster && bis === letzter, tage: von <= bis ? tageVon(von, bis).length : 0 };
+  });
+  const volle = monate.filter((m) => m.voll).length;
+  const rest = monate.filter((m) => !m.voll).map((m) => m.tage);
+  // Ohne vollen Monat dazwischen hängen die Tage zweier Monate zusammen
+  const wochen = (volle === 0 ? [rest.reduce((s, n) => s + n, 0)] : rest).reduce((s, n) => s + Math.floor(n / 7), 0);
+  const zeit = volle === 12 ? 60 : volle * 5 + wochen;
   if (e.tageJeWoche >= e.betriebTageJeWoche) return zeit;
-  return Math.round((zeit * e.tageJeWoche * 52) / (e.betriebTageJeWoche * 50));
+  return Math.round((zeit * e.tageJeWoche * 52) / ARBEITSTAGE_VOLLZEIT[e.betriebTageJeWoche]);
 }

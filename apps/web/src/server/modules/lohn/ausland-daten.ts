@@ -11,16 +11,9 @@ interface Dauer {
   austritt: string | null;
 }
 
-/** Volle Monate der Beschäftigung im Jahr */
-function volleMonate({ eintritt, austritt }: Dauer, jahr: number): number {
-  return Array.from({ length: 12 }, (_, i) => monatsgrenzen(jahr, i + 1)).filter(
-    ({ erster, letzter }) => eintritt <= erster && (austritt === null || austritt >= letzter),
-  ).length;
-}
-
 /** Tage ohne Rückkehr, ab denen jemand kein Grenzgänger aus der Schweiz mehr ist, für das Jahr der Bescheinigung */
 export const grenzeSchweiz = (z: Pick<AuslandZeile, "von" | "tageJeWoche">, dauer: Dauer): number =>
-  nichtrueckkehrGrenze({ volleMonate: volleMonate(dauer, kalenderjahr(z.von)), tageJeWoche: z.tageJeWoche, betriebTageJeWoche: 5 });
+  nichtrueckkehrGrenze({ jahr: kalenderjahr(z.von), eintritt: dauer.eintritt, austritt: dauer.austritt, tageJeWoche: z.tageJeWoche, betriebTageJeWoche: 5 });
 
 /** Deckt die Reihe der Bescheinigungen den Zeitraum ohne Lücke? */
 const deckt = (zeilen: readonly AuslandZeile[], von: string, bis: string): boolean =>

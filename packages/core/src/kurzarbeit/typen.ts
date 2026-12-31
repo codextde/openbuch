@@ -9,6 +9,8 @@ export interface KurzarbeitErgebnis {
   satzIst: Cents;
   leistungssatz: 1 | 2;
   ohneSteuer?: true;
+  /** Lohn, den die Kurzarbeit kostet: vom gezahlten ohne Mehrarbeit bis zum Soll */
+  fehlt: Cents;
   sollStunden: number;
   ausfall: number;
   krank: number;

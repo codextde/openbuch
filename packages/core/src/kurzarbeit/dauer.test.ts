@@ -41,7 +41,16 @@ describe("Antrag", () => {
   });
 
   it("stellt Leistungsantrag, Abrechnungsliste und die Liste der Krankenkasse zusammen", () => {
-    const k = { soll: 2_640_00, ist: 2_040_00, satzSoll: 1_400_00, satzIst: 1_100_00, leistungssatz: 1, sollStunden: 176_00, jeStunde: 7_50 } as const;
+    const k = {
+      soll: 2_640_00,
+      ist: 2_040_00,
+      fehlt: 600_00,
+      satzSoll: 1_400_00,
+      satzIst: 1_100_00,
+      leistungssatz: 1,
+      sollStunden: 176_00,
+      jeStunde: 7_50,
+    } as const;
     const liste: KugListe = {
       jahr: 2026,
       monat: 10,
@@ -68,10 +77,14 @@ describe("Antrag", () => {
     const [angaben, tabelle] = kugAntrag(liste).tabellen;
     expect(angaben!.zeilen.map((z) => z.zellen[1])).toEqual(["5", "1", "1", "0", "24,00", "176,00", 180_00]);
     expect(tabelle!.zeilen.map((z) => z.zellen)).toEqual([
-      ["1 K", "Muster, Erika, 65170890J003, Faktor 0,912", "24,00", 2_640_00, 2_040_00, "IV / 1", 1_400_00, 1_100_00, 7_50, 180_00],
-      ["2 K", "Frei, Tom, Versicherungsnummer fehlt", "0,00", 0, 0, "", 0, 0, 0, 0],
-      ["", "Summe", "24,00", "", "", "", "", "", "", 180_00],
+      ["1 K", "Muster, Erika, 65170890J003, Faktor 0,912", "24,00", "16,00", "40,00", 2_640_00, 2_040_00, "IV / 1", 1_400_00, 1_100_00, 7_50, 180_00],
+      ["2 K", "Frei, Tom, Versicherungsnummer fehlt", "0,00", "0,00", "0,00", 0, 0, "", 0, 0, 0, 0],
+      ["", "Summe", "24,00", "16,00", "40,00", "", "", "", "", "", "", 180_00],
     ]);
+    // Spalte 4 endet an der Bemessungsgrenze der Rentenversicherung, mehr als 10 % Ausfall zählt am ganzen Entgelt
+    const hoch = { ...liste.personen[0]!, k: { ...k, soll: 10_000_00, ist: 8_800_00, ausfall: 24_00, krank: 0, kug: 180_00, krankengeld: 0 } };
+    const [mehr, begrenzt] = kugAntrag({ ...liste, personen: [hoch] }).tabellen;
+    expect([mehr!.zeilen[2]!.zellen[1], ...begrenzt!.zeilen[0]!.zellen.slice(2, 7)]).toEqual(["1", "24,00", "0,00", "24,00", 8_450_00, 8_800_00]);
     const kasse = krankengeldListe({ ...liste, personen: liste.personen.slice(0, 1) }, { name: "Testkasse", iban: "DE02120300000000202051", bank: "Testbank" });
     expect(kasse.tabellen[0]!.zeilen.at(-1)!.zellen.at(-1)).toBe(120_00);
   });

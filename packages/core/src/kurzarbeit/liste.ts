@@ -1,6 +1,7 @@
 import type { Bericht, BerichtZeile } from "../bericht.ts";
 import { formatHundredths, type Cents } from "../money.ts";
 import { monatsname } from "../lohnabrechnung/kalender.ts";
+import { svBeschaeftigtJahr } from "../sozialversicherung/index.ts";
 import type { KurzarbeitErgebnis } from "./typen.ts";
 
 /*
@@ -57,12 +58,16 @@ const klasse = (p: KugPerson) =>
 export function kugAntrag(l: KugListe): Bericht {
   const mitKug = l.personen.filter((p) => p.k && p.k.kug > 0);
   const ueber10 = mitKug.filter((p) => p.k && (p.k.soll - p.k.ist) * 10 > p.k.soll).length;
+  const grenze = svBeschaeftigtJahr(l.jahr)?.werte.bbgRvAv ?? Number.POSITIVE_INFINITY;
   const zeile = (p: KugPerson, i: number): BerichtZeile => ({
     zellen: [
       `${i + 1}${p.korrektur ? " K" : ""}`,
       person(p),
       stunden(p.k?.ausfall ?? 0),
-      p.k?.soll ?? 0,
+      stunden(p.k?.krank ?? 0),
+      stunden((p.k?.ausfall ?? 0) + (p.k?.krank ?? 0)),
+      // Spalte 4: höchstens die Bemessungsgrenze der Rentenversicherung (Hinweise Kug, Nr. 10.0.1)
+      Math.min(p.k?.soll ?? 0, grenze),
       p.k?.ist ?? 0,
       klasse(p),
       p.k?.satzSoll ?? 0,
@@ -99,7 +104,10 @@ export function kugAntrag(l: KugListe): Bericht {
         spalten: [
           { titel: "Nr.", breite: "3em" },
           { titel: "Name, Versicherungsnummer" },
-          { titel: "Ausfall Std.", rechts: true, breite: "5em" },
+          // Spalte 3: Stunden je Leistung und zusammen (Hinweise Kug, Nr. 8.1)
+          { titel: "Std. mit Kug", rechts: true, breite: "4em" },
+          { titel: "Std. mit Krankengeld", rechts: true, breite: "5em" },
+          { titel: "Ausfall Std. gesamt", rechts: true, breite: "5em" },
           { titel: "Soll-Entgelt", rechts: true, breite: "6em" },
           { titel: "Ist-Entgelt", rechts: true, breite: "6em" },
           { titel: "Klasse / Satz", breite: "6em" },
@@ -112,7 +120,20 @@ export function kugAntrag(l: KugListe): Bericht {
           ...l.personen.map(zeile),
           {
             art: "summe",
-            zellen: ["", "Summe", stunden(summe(l.personen, (k) => k.ausfall)), "", "", "", "", "", "", summe(l.personen, (k) => k.kug)],
+            zellen: [
+              "",
+              "Summe",
+              stunden(summe(l.personen, (k) => k.ausfall)),
+              stunden(summe(l.personen, (k) => k.krank)),
+              stunden(summe(l.personen, (k) => k.ausfall + k.krank)),
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              summe(l.personen, (k) => k.kug),
+            ],
           },
         ],
         leer: "Niemand bekommt Kurzarbeitergeld.",

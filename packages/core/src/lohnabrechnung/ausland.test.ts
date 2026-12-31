@@ -65,12 +65,20 @@ describe("Grenzgänger aus der Schweiz (Art. 15a DBA Schweiz)", () => {
     expect(r.netto - normal.netto).toBe(normal.lohnsteuer + normal.soli - 292_50);
   });
 
-  it("zählt erlaubte Tage ohne Rückkehr (Rz 15 und 16)", () => {
-    expect(nichtrueckkehrGrenze({ volleMonate: 12, tageJeWoche: 5, betriebTageJeWoche: 5 })).toBe(60);
-    expect(nichtrueckkehrGrenze({ volleMonate: 4, tageJeWoche: 5, betriebTageJeWoche: 5 })).toBe(20);
-    expect(nichtrueckkehrGrenze({ volleMonate: 2, tageJeWoche: 5, betriebTageJeWoche: 5 })).toBe(10);
-    expect(nichtrueckkehrGrenze({ volleMonate: 12, tageJeWoche: 2, betriebTageJeWoche: 5 })).toBe(25);
-    expect(nichtrueckkehrGrenze({ volleMonate: 12, tageJeWoche: 2, betriebTageJeWoche: 6 })).toBe(21);
+  it("zählt erlaubte Tage ohne Rückkehr (Protokoll Nr. 5 Buchst. g und i)", () => {
+    const grenze = (eintritt: string, austritt: string | null, tageJeWoche = 5, betriebTageJeWoche: 5 | 6 = 5) =>
+      nichtrueckkehrGrenze({ jahr: 2026, eintritt, austritt, tageJeWoche, betriebTageJeWoche });
+    expect([grenze("2020-01-01", null), grenze("2026-01-01", "2026-12-31")]).toEqual([60, 60]);
+    // Elf volle Monate und zwei volle Wochen im Januar
+    expect(grenze("2026-01-12", "2026-12-31")).toBe(57);
+    expect(grenze("2026-10-05", "2026-10-30")).toBe(3);
+    expect(grenze("2026-09-01", null)).toBe(20);
+    // 28. März bis 10. April hängen zusammen; mit einem vollen Monat dazwischen zählt jeder Rand für sich
+    expect(grenze("2026-03-28", "2026-04-10")).toBe(2);
+    expect(grenze("2026-03-28", "2026-05-10")).toBe(6);
+    expect([2, 3, 4].map((tage) => grenze("2020-01-01", null, tage))).toEqual([26, 39, 52]);
+    expect(grenze("2020-01-01", null, 2, 6)).toBe(22);
+    expect(grenze("2027-01-01", null)).toBe(0);
   });
 
   it("lehnt Kirchensteuer und pauschale Lohnsteuer ab", () => {

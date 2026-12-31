@@ -91,7 +91,11 @@ export interface KurzarbeitMonat extends KugMerkmale {
  * verteilt (Hinweise der Bundesagentur zum Antragsverfahren, Beispiel mit 8,07 € je Stunde); sonst ist sie der Unterschied der
  * beiden Tabellenwerte.
  */
-export function kurzarbeitergeld(jahr: number, m: KurzarbeitMonat, { soll, gezahlt }: { soll: Cents; gezahlt: Cents }): KurzarbeitErgebnis | null {
+export function kurzarbeitergeld(
+  jahr: number,
+  m: KurzarbeitMonat,
+  { soll, gezahlt, mehrarbeit = 0 }: { soll: Cents; gezahlt: Cents; mehrarbeit?: Cents },
+): KurzarbeitErgebnis | null {
   const ist = gezahlt + m.istZusatz;
   const [satzSoll, satzIst] = [rechnerischerLeistungssatz(jahr, soll, m), rechnerischerLeistungssatz(jahr, ist, m)];
   if (satzSoll === null || satzIst === null) return null;
@@ -105,6 +109,7 @@ export function kurzarbeitergeld(jahr: number, m: KurzarbeitMonat, { soll, gezah
     satzIst,
     leistungssatz: m.leistungssatz,
     ...(m.ohneSteuer ? { ohneSteuer: true as const } : {}),
+    fehlt: Math.max(soll - gezahlt + mehrarbeit, 0),
     sollStunden: m.sollStunden,
     ausfall: m.ausfall,
     krank: m.krank,

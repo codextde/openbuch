@@ -153,6 +153,28 @@ describe("Abrechnung mit Kurzarbeit", () => {
     expect(mitUeberstunden).toMatchObject({ ok: true, sv: { kurzarbeit: { soll: 2_310_00, ist: 1_230_00 } } });
   });
 
+  it("zahlt keine Stunde zweimal, wenn beim Stundenlohn auch an kranken Tagen Arbeit ausfällt", () => {
+    const posten = (key: "stunden" | "krankenlohn", menge: number) => {
+      const r = lohnposten(key, LOHNARTEN[key], { satz: null, menge, betrag: null }, 25_00);
+      if (!r.ok) throw new Error(r.meldung);
+      return r.posten;
+    };
+    // 176 Stunden, 88 fallen aus, 40 davon in zwei kranken Wochen mit 80 Stunden
+    const kurz = { ...HALB, ausfall: 88_00, sollStunden: 176_00 } as const;
+    const mit = (stunden: number, krank: number) =>
+      rechne({ stundenlohn: 25_00, monatsgehalt: 4_350_00, pflege: { kinderlosenzuschlag: true, kinderUnter25: 0 } }, kurz, {
+        posten: [posten("stunden", stunden), ...(krank ? [posten("krankenlohn", krank)] : [])],
+      });
+    const a = mit(48_00, 40_00);
+    if (!a.ok) throw new Error(a.meldung);
+    expect(a).toMatchObject({ brutto: 2_200_00, sv: { kurzarbeit: { soll: 4_400_00, ist: 2_200_00, fehlt: 2_200_00 } } });
+    expect(a.auszahlung).toBe(2_348_90);
+    expect(a.hinweise.join()).not.toMatch(/zusammen/);
+    expect(mit(48_00, 80_00)).toMatchObject({ ok: false, meldung: expect.stringMatching(/\(128,00\).*\(88,00\) sind zusammen mehr als die 176,00/) });
+    const luecke = mit(48_00, 0);
+    expect(luecke.ok && luecke.hinweise.join()).toMatch(/zusammen 136,00 von 176,00/);
+  });
+
   it("steht in Zeile 15 und 15a, ohne die Beiträge des Arbeitgebers aus dem Ausfall in 22a (LStH, Anhang 23 I)", () => {
     const a = rechne({}, HALB);
     if (!a.ok) throw new Error(a.meldung);
