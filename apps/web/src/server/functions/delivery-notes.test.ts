@@ -33,6 +33,7 @@ vi.mock("../modules/stammdaten/index.ts", () => ({
   listUnits: async () => [],
   listArticles: async () => [],
   listTextBlocks: async () => [],
+  markenprofilwahl: async () => [],
   activeUnitLabels: () => [],
   articleOptions: () => [],
 }));
@@ -54,7 +55,7 @@ describe("Kundenauswahl im freien Lieferschein", () => {
     const detail = await getDeliveryNoteDetail({ data: entwurfId });
     expect(detail.customerLand).toBe("NL");
     expect(detail.lieferanschriften).toEqual([]);
-    expect(detail.freeChoices).toEqual({ contacts: kontaktwahl, units: [], articles: [], recipientNeedsContact });
+    expect(detail.freeChoices).toEqual({ contacts: kontaktwahl, units: [], articles: [], recipientNeedsContact, markenprofile: [] });
     expect(mocks.getContact).not.toHaveBeenCalled();
   });
 
