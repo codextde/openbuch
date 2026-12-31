@@ -1,6 +1,5 @@
 import { NurFuerAndere } from "../lib/use-rolle.tsx";
 import { advanceReportsPayments, advanceUsesPayments, CURRENCY_CODE, TAX_TREATMENTS, vatTerritory } from "@haben/core";
-import { Link } from "@tanstack/react-router";
 import { useId, useState } from "react";
 import { searchOptions } from "../lib/combobox.ts";
 import { Combobox } from "./Combobox.tsx";
@@ -70,7 +69,9 @@ export function InvoiceEditorDetails({ editor }: { editor: InvoiceEditorModel })
         <p className="small muted" style={{ margin: 0 }}>
           Noch keine Kontakte.{" "}
           <NurFuerAndere>
-            <Link to="/kontakte/neu">Kunden anlegen</Link>
+            <button type="button" className="link-button" onClick={() => editor.setNewContactName("")}>
+              Kunden anlegen
+            </button>
           </NurFuerAndere>
         </p>
       )}
