@@ -3,7 +3,8 @@ import { alias } from "drizzle-orm/pg-core";
 import { db, schema } from "../../db/index.ts";
 import { addInvoiceAttachment } from "./attachments.ts";
 import { cancellationsAndReplacements } from "./delivery-notes-list.ts";
-import { deliveryNoteFile, deliveryNoteStem } from "./delivery-notes-read.ts";
+import { deliveryNoteFile } from "./delivery-notes-read.ts";
+import { deliveryNoteStem } from "./openbuch/lieferscheinkopf.ts";
 import { InvoiceError } from "./invoice-error.ts";
 import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 
@@ -62,7 +63,12 @@ export async function attachDeliveryNoteToInvoice(
   basis?: string,
 ): Promise<{ id: string; duplicate: boolean; version?: string | null; number: string; filename: string }> {
   const [note] = await db
-    .select({ number: finals.number, contactId: heutigerKontakt(finals.id, finals.contactId), language: sql<string>`${finals.document} ->> 'language'` })
+    .select({
+      number: finals.number,
+      contactId: heutigerKontakt(finals.id, finals.contactId),
+      language: sql<string>`${finals.document} ->> 'language'`,
+      title: sql<string | null>`${finals.document} ->> 'title'`,
+    })
     .from(finals)
     .where(eq(finals.id, deliveryNoteId));
   if (!note) throw new InvoiceError("Lieferschein nicht gefunden. Anhängen lassen sich nur festgeschriebene Lieferscheine.");

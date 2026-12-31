@@ -17,7 +17,6 @@ vi.mock("@tanstack/react-start", () => ({
 }));
 vi.mock("../middleware.ts", () => ({ authMiddleware: {} }));
 vi.mock("../../lib/land.ts", () => ({ land: { inland: "NL" } }));
-vi.mock("../db/openbuch/lieferscheine.ts", () => ({ lieferscheinEinleitung: async () => "" }));
 vi.mock("../modules/rechnungen/index.ts", () => ({
   deliveryNoteDraftSchema: z.unknown(),
   deliveryNotePreviewSchema: z.unknown(),
@@ -34,6 +33,7 @@ vi.mock("../modules/stammdaten/index.ts", () => ({
   listUnits: async () => [],
   listArticles: async () => [],
   listTextBlocks: async () => [],
+  markenprofilwahl: async () => [],
   activeUnitLabels: () => [],
   articleOptions: () => [],
 }));
@@ -55,7 +55,7 @@ describe("Kundenauswahl im freien Lieferschein", () => {
     const detail = await getDeliveryNoteDetail({ data: entwurfId });
     expect(detail.customerLand).toBe("NL");
     expect(detail.lieferanschriften).toEqual([]);
-    expect(detail.freeChoices).toEqual({ contacts: kontaktwahl, units: [], articles: [], recipientNeedsContact });
+    expect(detail.freeChoices).toEqual({ contacts: kontaktwahl, units: [], articles: [], recipientNeedsContact, markenprofile: [] });
     expect(mocks.getContact).not.toHaveBeenCalled();
   });
 

@@ -2,6 +2,7 @@ import { exactField, istOss } from "@haben/core";
 import { eq } from "drizzle-orm";
 import { db, schema } from "../../../db/index.ts";
 import { heutigerKontakt } from "../../../db/openbuch/kontakte.ts";
+import { uebernommenesMarkenprofil } from "../beleg-markenprofil.ts";
 import { OrderConfirmationError } from "../order-confirmations.ts";
 
 /*
@@ -24,6 +25,8 @@ export async function bestaetigungsvorlage(id: string) {
     priceMode = "netto",
     discount = null,
     paymentTerm,
+    title = null,
+    dateKind,
     lines,
   } = row.document;
   if (currency !== "EUR") throw new OrderConfirmationError("Eine Auftragsbestätigung in fremder Währung entsteht aus dem Angebot. Kopiere das Angebot.");
@@ -35,6 +38,10 @@ export async function bestaetigungsvorlage(id: string) {
     priceMode,
     discount,
     paymentTerm,
+    title,
+    // undefined = gibt es nicht mehr, dann gilt das des Kunden
+    letterheadProfileId: await uebernommenesMarkenprofil(db, { letterheadProfileId: null, seller: row.document.seller }),
+    dateKind: dateKind === "lieferung" ? dateKind : null,
     // Regulär oder Kleinunternehmer richtet sich nach der Firma heute
     steuer: taxTreatment === "regulaer" || taxTreatment === "kleinunternehmer" ? null : { taxTreatment, taxDetails, exemptionReason },
     lines: lines.map((line) => ({

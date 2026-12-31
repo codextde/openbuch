@@ -16,7 +16,7 @@ import {
   orderConfirmationInputSchema,
 } from "../rechnungen/index.ts";
 import { notFound, ok, validate, type ApiRequest, type ApiResult } from "./http.ts";
-import { articleId, mitArtikelstand } from "./openbuch/belegangaben.ts";
+import { angebotsangabenAusgabe, articleId, mitArtikelstand } from "./openbuch/belegangaben.ts";
 import { belegFilter, naechsteSeite } from "./openbuch/listen.ts";
 import { abgleichProblem, idsVon, inReihenfolge, seitenAntwort, verzeichnisSeite } from "./openbuch/verzeichnis.ts";
 import type { ApiRoute } from "./routes.ts";
@@ -43,6 +43,7 @@ const confirmationSchema = z
   .object({
     id: z.uuid(),
     number: z.string().describe("Eigene Bestätigungsnummer"),
+    title: z.string().nullable().describe("Eigener Titel; null = „Auftragsbestätigung“"),
     issueDate: isoDate,
     contactId: z.uuid().nullable(),
     quoteId: z.uuid().nullable().describe("Angenommenes Angebot, wenn die Positionen daraus übernommen wurden"),
@@ -67,6 +68,8 @@ const confirmationDetailSchema = confirmationSchema
     buyerOrderReference: z.string().describe("Bestellnummer des Kunden (BT-13); leer = keine"),
     serviceFrom: isoDate.nullable().describe("Beginn des Leistungszeitraums"),
     serviceTo: isoDate.nullable().describe("Ende des Leistungszeitraums"),
+    dateKind: angebotsangabenAusgabe.dateKind,
+    letterheadProfileId: z.uuid().nullable().describe("Markenprofil, mit dem sie festgeschrieben ist; null = es gab keins"),
     lines: z
       .array(
         z.object({

@@ -4,7 +4,7 @@ CREATE OR REPLACE FUNCTION haben_require_transition_complete() RETURNS trigger
 LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 BEGIN
   PERFORM haben_lock_audit_chain();
-  IF NOT EXISTS (SELECT 1 FROM company WHERE id=1 AND rechtsform NOT IN ('gmbh','ug','eg')
+  IF NOT EXISTS (SELECT 1 FROM company WHERE id=1 AND rechtsform NOT IN ('gmbh','ug','eg','ltd')
     AND bilanz_ab_jahr=NEW.year AND bilanz_einstieg=NEW.kind) THEN
     RAISE EXCEPTION 'Der geprüfte Bilanzstart muss zusammen mit der Gewinnermittlung festgeschrieben werden.' USING ERRCODE = 'check_violation';
   END IF;

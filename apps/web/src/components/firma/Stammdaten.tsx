@@ -17,6 +17,7 @@ const NAME_LAUT_REGISTER: Partial<Record<Rechtsform, string>> = {
   ohg: "Vollständiger eingetragener Wortlaut einschließlich OHG; wird unverändert ausgegeben.",
   kg: "Vollständiger eingetragener Wortlaut einschließlich KG; wird unverändert ausgegeben.",
   gmbh_co_kg: "Vollständiger eingetragener Wortlaut einschließlich GmbH & Co. KG oder UG (haftungsbeschränkt) & Co. KG; wird unverändert ausgegeben.",
+  ltd: "Wortlaut laut Register im Gründungsstaat einschließlich Ltd. oder Limited; wird unverändert ausgegeben.",
 };
 
 export function Unternehmen({

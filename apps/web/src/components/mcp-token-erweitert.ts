@@ -86,7 +86,7 @@ export const ERWEITERTE_RECHTE: readonly ErweitertesRecht[] = [
     kurz: "Stornieren",
     zeilenLabel: "Rechnungen: Stornieren",
     liest: "rechnungen:lesen",
-    hint: "Storniert festgeschriebene Rechnungen der gewählten Quelle und legt Korrekturen dazu an oder schreibt sie gleich fest, samt Gegenbuchung. Rückgängig machen lässt sich das nicht.",
+    hint: "Storniert festgeschriebene Rechnungen der gewählten Quelle und legt Korrekturen dazu an oder schreibt sie gleich fest, samt Gegenbuchung; mit „alle Quellen“ auch Korrekturen ohne Rechnung. Rückgängig machen lässt sich das nicht.",
   },
   {
     scope: "angebote:festschreiben",
@@ -124,6 +124,20 @@ export const ERWEITERTE_RECHTE: readonly ErweitertesRecht[] = [
     kurz: "Notizen",
     zeilenLabel: "Kontakte: Notizen",
     hint: "Liest, schreibt und löscht die internen Notizen an Kontakten. „Kontakte lesen“ zeigt sie nicht.",
+  },
+  {
+    scope: "kontakte:ablegen",
+    label: "Unterlagen an Kontakten ablegen",
+    kurz: "Ablegen",
+    zeilenLabel: "Kontakte: Unterlagen ablegen",
+    hint: "Legt Dateien an einem Kontakt ab, etwa vom iPhone. Liest weder Kontakte noch Unterlagen; die Antwort nennt nur den Namen des Kontakts, bei dem die Datei liegt.",
+  },
+  {
+    scope: "kontakte:unterlagen",
+    label: "Unterlagen der Kontakte lesen",
+    kurz: "Unterlagen",
+    zeilenLabel: "Kontakte: Unterlagen lesen",
+    hint: "Listet die Unterlagen der Kontakte auf und lädt sie herunter, etwa Verträge. In OpenBuch sieht sie nur der Inhaber.",
   },
   {
     scope: "kontakte:bankdaten",

@@ -40,10 +40,10 @@ import {
   listTextBlocks,
   listCustomerChoicesWithDelivery,
   listUnits,
+  markenprofilwahl,
 } from "../modules/stammdaten/index.ts";
 import { LIEFERSCHEINE_JE_RECHNUNG } from "../../lib/lieferscheine-abrechnen.ts";
 import { db } from "../db/index.ts";
-import { lieferscheinEinleitung } from "../db/openbuch/lieferscheine.ts";
 import { today } from "../today.ts";
 import { detailId, draftVersionSchema } from "./schemas.ts";
 
@@ -80,7 +80,6 @@ export const getDeliveryNoteDetail = createServerFn({ method: "GET" })
     const contact = contactId ? await getContact(contactId) : null;
     return {
       ...note,
-      intro: note.status === "draft" ? await lieferscheinEinleitung(db, data) : "",
       /** Stand des Entwurfs fürs Festschreiben (draft-version.ts) */
       version: note.status === "draft" ? version : null,
       lieferanschriften: contact?.contact.lieferanschriften ?? [],
@@ -101,7 +100,15 @@ export const getDeliveryNoteDetail = createServerFn({ method: "GET" })
         note.status === "draft"
           ? (await listTextBlocks())
               .filter((block) => block.kind !== "zeile")
-              .map(({ id, name, kind, text, contactId }) => ({ id, name, kind, text, contactId }))
+              .map(({ id, name, kind, text, contactId, standardFuer, letterheadProfileId }) => ({
+                id,
+                name,
+                kind,
+                text,
+                contactId,
+                standardFuer,
+                letterheadProfileId,
+              }))
           : [],
     };
   });
@@ -109,16 +116,17 @@ export const getDeliveryNoteDetail = createServerFn({ method: "GET" })
 /**
  * Was der Entwurf eines freien Lieferscheins (#390) zur Wahl braucht: Kunden mit Land und gespeicherten Lieferanschriften
  * (beim Wählen gilt deren Vorgabe, #913), Einheiten und Artikel. `recipientNeedsContact`: Mit {KUNDENNR} im Nummernformat
- * ließe sich ein Empfänger ohne Kontakt nicht festschreiben
+ * ließe sich ein Empfänger ohne Kontakt nicht festschreiben; `markenprofile` zeigt das Formular erst ab dem zweiten
  */
 async function freeDraftChoices() {
-  const [contacts, units, articles, recipientNeedsContact] = await Promise.all([
+  const [contacts, units, articles, recipientNeedsContact, markenprofile] = await Promise.all([
     listCustomerChoicesWithDelivery(),
     listUnits(),
     listArticles(),
     deliveryNoteNumberNeedsCustomer(),
+    markenprofilwahl(),
   ]);
-  return { contacts, units: activeUnitLabels(units), articles: articleOptions(articles), recipientNeedsContact };
+  return { contacts, units: activeUnitLabels(units), articles: articleOptions(articles), recipientNeedsContact, markenprofile };
 }
 
 /** Offene Lieferscheine aller Kunden für „Rechnung aus Lieferscheinen“ (#3546) */

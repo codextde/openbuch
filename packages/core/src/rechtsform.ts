@@ -16,6 +16,7 @@ export const RECHTSFORMEN = {
   gmbh: "GmbH",
   ug: "UG (haftungsbeschränkt)",
   eg: "Genossenschaft (eG)",
+  ltd: "Limited (Ltd.)",
 } as const;
 
 export type Rechtsform = keyof typeof RECHTSFORMEN;
@@ -67,10 +68,12 @@ export function rechtsformBuchungsgleich(von: Rechtsform, nach: Rechtsform, bila
 /**
  * GmbH und UG sind Kapitalgesellschaften (§ 1 Abs. 1 Nr. 1 KStG), sie bilanzieren und haben keine Privatsphäre. Die eG zählt
  * hier mit: ebenfalls Körperschaft (§ 1 Abs. 1 Nr. 2 KStG), Formkaufmann (§ 17 Abs. 2 GenG) und ohne Privatkonten.
+ * Ebenso die Limited mit Geschäftsleitung in Deutschland: Sie versteuert ihr Einkommen als Körperschaft, auch wenn das deutsche
+ * Gesellschaftsrecht sie nicht anerkennt (§ 1 Abs. 1, § 8 Abs. 1 Satz 4 KStG).
  * Was nur für GmbH und UG gilt (Stammkapital, Ausschüttung nach GmbHG), fragt isGmbhOderUg.
  */
-export function isKapitalgesellschaft(rechtsform: Rechtsform): rechtsform is "gmbh" | "ug" | "eg" {
-  return isGmbhOderUg(rechtsform) || rechtsform === "eg";
+export function isKapitalgesellschaft(rechtsform: Rechtsform): rechtsform is "gmbh" | "ug" | "eg" | "ltd" {
+  return isGmbhOderUg(rechtsform) || rechtsform === "eg" || rechtsform === "ltd";
 }
 
 /** GmbH und UG nach dem GmbHG, ohne Genossenschaft */

@@ -1,4 +1,4 @@
-import { formatEuro, mitZinsen, postenBewegungFehler, type PostenTeil } from "@haben/core";
+import { entgeltName, formatEuro, mitZinsen, postenBewegungFehler, type PostenTeil } from "@haben/core";
 import { Field } from "../../components/Field.tsx";
 import type { PostenZurWahl } from "../../server/modules/posten/index.ts";
 
@@ -66,7 +66,7 @@ export function PostenFelder({ posten, value, onChange }: { posten: readonly Pos
           {(control) => (
             <select {...control} value={value.teil} onChange={(e) => onChange({ ...value, teil: e.target.value as PostenTeil })}>
               <option value="kapital">Auszahlung oder Rückzahlung</option>
-              <option value="zins">Zinsen</option>
+              <option value="zins">{entgeltName(gewaehlt.art)}</option>
             </select>
           )}
         </Field>

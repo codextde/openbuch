@@ -34,7 +34,7 @@ Ohne gespeicherte Angaben schlägt Haben die des Vorjahres vor, mindestens den M
 
 ??? info "Typisch stille Beteiligung"
 
-    Haben liest Gewinnanteile im Soll und steuerlich wirksame Verlustanteile im Haben auf SKR03 2493 bzw. SKR04 7399 (§ 8 Nr. 1 Buchst. c GewStG).
+    Haben liest Gewinnanteile im Soll und steuerlich wirksame Verlustanteile im Haben auf SKR03 2493 bzw. SKR04 7399 (§ 8 Nr. 1 Buchst. c GewStG). Einlage und Gewinnanteil buchst du als [sonstigen Posten](stille-gesellschaft.md).
 
     Bleibt die Summe der Finanzierungsanteile nach Abzug der Verlustanteile negativ, geht ein Viertel der negativen Summe in den Gewerbeertrag ein. Der Freibetrag gilt für positive Summen. [BFH I R 4/14](https://www.bundesfinanzhof.de/de/entscheidung/entscheidungen-online/detail/STRE201510286/), [BFH I R 15/15](https://www.bundesfinanzhof.de/de/entscheidung/entscheidungen-online/detail/STRE201610113/).
 

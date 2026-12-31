@@ -7,7 +7,13 @@
   let breite = 210 - links - rechts
   let eigen = "marginLeft" in look or "marginRight" in look
   // Infoblock rechts neben der Anschrift, ab 125 mm und mindestens 65 mm breit; ein breiterer Rand rechts schiebt ihn nach links
-  let info-links = calc.min(125, 210 - rechts - 65)
+  let info-regel = calc.min(125, 210 - rechts - 65)
+  // In größerer oder fetter Schrift (look.type.meta) wächst er mit nach links, damit ein Leistungszeitraum neben seiner Beschriftung
+  // bleibt, höchstens bis 5 mm neben das Anschriftfeld
+  let neben-anschrift = look.at("addressLeft", default: 25) + 85
+  let meta = look.at("type", default: (:)).at("meta", default: (:))
+  let faktor = meta.at("size", default: 100) / 100 * if meta.at("weight", default: none) == "fett" { 1.08 } else { 1 }
+  let info-links = calc.max(210 - rechts - (210 - rechts - info-regel) * calc.max(1, faktor), calc.min(info-regel, neben-anschrift))
   (
     eigen: eigen,
     links: links * 1mm,
@@ -22,7 +28,7 @@
     info-links: info-links * 1mm,
     info-breite: (210 - rechts - info-links) * 1mm,
     // Käme er dem Anschriftfeld (80 mm breit) näher als 5 mm, stehen alle Angaben zum Beleg darunter
-    info-unten: info-links < look.at("addressLeft", default: 25) + 85,
+    info-unten: info-regel < neben-anschrift,
     // Zu schmal für eine eigene Spalte „Art.-Nr.“ neben Menge und Beträgen: Die Nummer steht klein über der Beschreibung
     schmal: breite < 145,
     // Flächen und Gitter stehen um ihren Innenabstand über, damit ihr Text bündig mit dem übrigen steht. Neben eigenen Rändern
@@ -38,8 +44,9 @@
 }
 
 // Um so viel rückt der Empfänger im Anschriftfeld nach oben, in die Zusatz- und Vermerkzone: Hat er mehr als sechs Zeilen
-// (Umbruch oder c/o, #3958), steht die letzte dort, wo sonst die sechste steht, und bleibt im Fenster. Sonst 0 mm
-#let anschrift-hub(zeilen) = {
-  let hoehe(zeilen) = measure(block(width: 80mm, { set par(leading: 0.5em); zeilen.join(linebreak()) })).height
-  calc.clamp((hoehe(zeilen) - hoehe(("H",) * 6)) / 1mm, 0, 13) * 1mm
+// (Umbruch oder c/o, #3958), steht die letzte dort, wo sonst die sechste steht, und bleibt im Fenster. Sonst 0 mm. setze setzt
+// die Zeilen in eigener Größe (briefkopf.typ), gemessen gegen sechs Zeilen des Layouts
+#let anschrift-hub(zeilen, setze: inhalt => inhalt) = {
+  let hoehe(zeilen, setze) = measure(block(width: 80mm, { set par(leading: 0.5em); setze(zeilen.join(linebreak())) })).height
+  calc.clamp((hoehe(zeilen, setze) - hoehe(("H",) * 6, inhalt => inhalt)) / 1mm, 0, 13) * 1mm
 }

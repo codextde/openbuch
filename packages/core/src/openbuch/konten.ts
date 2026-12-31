@@ -81,6 +81,21 @@ export const OPENBUCH_KONTEN = {
     nurKapitalgesellschaft: true,
     ebilanz: ["is.netIncome.regular.fin.netInterest.expenses.regularInterest.PartnersLoans.other"],
   },
+  // Einlage eines typisch stillen Gesellschafters (§ 230 HGB) und sein Anteil am Gewinn; ihn rechnet die Gewerbesteuer hinzu (gewerbesteuer.ts)
+  stilleEinlage: {
+    SKR03: "0760",
+    SKR04: "3520",
+    name: "Verbindlichkeiten gegenüber typisch stillen Gesellschaftern",
+    euer: null,
+    ebilanz: ["bs.eqLiab.liab.other.silentPartner.typ"],
+  },
+  gewinnanteilStille: {
+    SKR03: "2493",
+    SKR04: "7399",
+    name: "Abgeführte Gewinnanteile an stille Gesellschafter",
+    euer: null,
+    ebilanz: ["is.netIncome.incomeSharing.gain.silentTypical", "is.netIncome.incomeSharing.loss.typPart"],
+  },
   // Konto der Kategorie „eigeneVerpflegung“ (fruehstueck.ts)
   eigeneVerpflegung: {
     SKR03: "4672",

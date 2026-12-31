@@ -90,12 +90,12 @@ export async function eInvoiceSupplier(contactId: string | null) {
  * Abfrage: auch für einen gewählten Kontakt, der kein Kunde mehr ist; sonst fehlten sie im Editor, nicht aber im PDF
  */
 export async function listCustomerChoicesWithDelivery() {
-  return choices("kunde", (c) => ({ land: c.land, lieferanschriften: c.lieferanschriften }));
+  return choices("kunde", (c) => ({ land: c.land, lieferanschriften: c.lieferanschriften, letterheadProfileId: c.letterheadProfileId }));
 }
 
 /** Kunden zur Auswahl in der direkten Auftragsbestätigung, dazu Zahlungsziel und Skonto: Danach richtet sich, ob der Standard gilt */
 export async function listCustomerChoicesWithTerms() {
-  return choices("kunde", (c) => ({ paymentTermDays: c.paymentTermDays, skonto: c.skonto }));
+  return choices("kunde", (c) => ({ paymentTermDays: c.paymentTermDays, skonto: c.skonto, letterheadProfileId: c.letterheadProfileId }));
 }
 
 /** Kunden zur Auswahl beim Übernehmen einer Fremdrechnung, dazu Land und Sondergebiet für die Frage nach Privatkunden im EU-Ausland (#3656) */

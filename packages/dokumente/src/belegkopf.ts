@@ -47,3 +47,7 @@ export function rechnungstitel(doc: Belegkopf & Parameters<typeof invoiceKindTit
   if (!doc.title) return { title: art, art: null };
   return { title: doc.title, art: /rechnung|invoice/i.test(doc.title) ? null : art };
 }
+
+/** Auf Auftragsbestätigung und Lieferschein steht unter einem eigenen Titel immer, was es ist: Der Kunde soll sie nicht für eine Rechnung halten */
+export const belegartUnterTitel = (title: string | undefined, art: string): string | null =>
+  title && !title.toLowerCase().includes(art.toLowerCase()) ? art : null;

@@ -27,8 +27,8 @@ export function ungenutzteGestaltung(source: string, art: "beleg" | "mahnung"): 
     const { felder, belege } = LAYOUT_GESTALTUNG[option];
     return (belege as readonly LayoutDocumentType[]).some((type) => zurArt(art, type)) && !nennt(source, felder);
   });
-  // Liest das Layout die Stelle des Logos gar nicht, genügt der Hinweis dazu; der zur Mitte käme doppelt
-  return ungenutzt.includes("logoPosition") ? ungenutzt.filter((option) => option !== "logoMitte") : ungenutzt;
+  // Liest das Layout die Stelle des Logos gar nicht, genügt der Hinweis dazu; die zu einzelnen Stellen kämen doppelt
+  return ungenutzt.includes("logoPosition") ? ungenutzt.filter((option) => option !== "logoMitte" && option !== "logoAnschrift") : ungenutzt;
 }
 
 /** Eigenes Layout mit dem, was es nicht verwendet, und den Stellen des Logos, die es selbst nennt (#1472; fehlt = keine Angabe) */

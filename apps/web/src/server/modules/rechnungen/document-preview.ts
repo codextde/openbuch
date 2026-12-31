@@ -39,6 +39,7 @@ import {
   type RenderedSheet,
   renderJob,
   type SheetData,
+  mitAbsenderwahl,
   sheetText,
   type SheetTextPart,
   templateInputs,
@@ -331,7 +332,7 @@ export async function documentPreview(input: PreviewInput, { vertrieb = false } 
     "rechnung.typ",
     sheet,
     angebot ? { ...letterhead, bilder: positionsbilder(angebot.lines).dateien } : letterhead,
-    () => sheetText(sheet as unknown as SheetData, input.language),
+    () => sheetText(mitAbsenderwahl(sheet, letterhead) as unknown as SheetData, input.language),
     input.design.layoutOptions,
   );
 }

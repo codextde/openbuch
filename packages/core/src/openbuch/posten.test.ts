@@ -28,6 +28,7 @@ describe("Konten der sonstigen Posten", () => {
     ["darlehenGegeben", "1550", "1360"],
     ["gesellschafterforderung", "1381", "1307"],
     ["anzahlung", "1510", "1180"],
+    ["stilleBeteiligung", "0760", "3520"],
     ["reisekosten", "1755", "3790"],
   ])("%s: %s und %s", (art, skr03, skr04) => {
     expect((["SKR03", "SKR04"] as Kontenrahmen[]).map((kr) => postenKonto(posten(art), kr))).toEqual([skr03, skr04]);
@@ -43,10 +44,10 @@ describe("Arten je Rechtsform", () => {
     expect(postenArtenFuer("einzelunternehmen", false)).toEqual(["kautionErhalten", "kautionGezahlt", "durchlaufend", "darlehenGegeben"]);
   });
   it("mit Bilanz kommt die Anzahlung dazu, bei der GmbH alles", () => {
-    expect(postenArtenFuer("einzelunternehmen", true)).toContain("anzahlung");
+    expect(postenArtenFuer("einzelunternehmen", true)).toEqual(expect.arrayContaining(["anzahlung", "stilleBeteiligung"]));
     expect(postenArtenFuer("gmbh", true)).toEqual(FREIE_ARTEN);
     // KG und eG: Einlagen und Kapital stehen je Gesellschafter oder Mitglied auf eigenen Konten, die Konten der GmbH gelten dort nicht
-    expect([postenArtenFuer("kg", true), postenArtenFuer("eg", true)]).toEqual([postenArtenFuer("ek", true), postenArtenFuer("ek", true)]);
+    for (const form of ["kg", "eg", "ltd"] as const) expect(postenArtenFuer(form, true)).toEqual(postenArtenFuer("ek", true));
   });
   it("Zinsen schreibt nur zu, wer bilanziert", () => {
     expect(vorgaengeFuer("darlehenGegeben", false)).toEqual([]);
@@ -56,6 +57,16 @@ describe("Arten je Rechtsform", () => {
 });
 
 describe("Buchungssätze", () => {
+  it.each([
+    ["SKR03", "0760", "2493", "1200"],
+    ["SKR04", "3520", "7399", "1800"],
+  ] as const)("stiller Gesellschafter in %s: Einlage ist Schuld, der Gewinnanteil Aufwand", (kr, einlage, anteil, bank) => {
+    expect(satz(postenBankPosting(posten("stilleBeteiligung"), 20_000_00, kr))).toEqual({ [bank]: 20_000_00, [einlage]: -20_000_00 });
+    expect(satz(vorgangPosting(posten("stilleBeteiligung"), { vorgang: "zinsen", betrag: 1000_00 }, kr))).toEqual({ [einlage]: -1000_00, [anteil]: 1000_00 });
+    expect(satz(postenBankPosting(posten("stilleBeteiligung"), -500_00, kr, "zins"))).toEqual({ [bank]: -500_00, [anteil]: 500_00 });
+    expect(postenBewegungFehler("stilleBeteiligung", "zins", 1_00, 0)).toBe("Gewinnanteil geht hier als Ausgang ab.");
+  });
+
   it("Kaution kommt auf die Bank und geht zurück", () => {
     expect(satz(postenBankPosting(posten("kautionErhalten"), 1500_00, "SKR03"))).toEqual({ "1200": 1500_00, "1732": -1500_00 });
     expect(satz(postenKassePosting(posten("kautionErhalten"), -500_00, "SKR04"))).toEqual({ "1600": -500_00, "3550": 500_00 });

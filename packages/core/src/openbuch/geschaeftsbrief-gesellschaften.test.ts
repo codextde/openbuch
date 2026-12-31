@@ -48,6 +48,40 @@ describe("Pflichtangaben auf Geschäftsbriefen", () => {
     expect(legalInfo({ ...firma, rechtsform: "gbr" })).toBeUndefined();
   });
 
+  it("die Limited nennt Sitz und Register im Gründungsstaat und das Register ihrer Zweigniederlassung (§ 35a Abs. 4 GmbHG)", () => {
+    const ltd: LegalInfoSource = { ...firma, name: "Nordlicht Ltd.", rechtsform: "ltd", sitz: "", registergericht: "", registernummer: "" };
+    expect(legalInfoGaps(ltd)).toEqual([
+      "Sitz fehlt",
+      "Register im Gründungsstaat fehlt",
+      "Registernummer fehlt",
+      "Register der Zweigniederlassung fehlt",
+      "Geschäftsführer fehlt",
+    ]);
+    const voll = {
+      ...ltd,
+      sitz: "Dublin, Irland",
+      registergericht: "Companies Registration Office",
+      registernummer: "123456",
+      geschaeftsfuehrer: "Erika Mustermann",
+      zweigniederlassungRegistergericht: "Amtsgericht Bremen",
+      zweigniederlassungRegisternummer: "HRB 12345",
+    };
+    expect(legalInfoGaps(voll)).toEqual([]);
+    expect(legalInfo(voll)).toMatchObject({
+      seat: "Dublin, Irland",
+      branch: { seat: "Bremen", registerCourt: "Amtsgericht Bremen", registerNumber: "HRB 12345" },
+    });
+    expect(legalInfo(voll)?.legalForm).toBeUndefined();
+    expect(legalInfo({ ...voll, name: "Nordlicht" })?.legalForm).toBe("Limited");
+    expect(legalFooterValues(legalInfo(voll)).zweigniederlassung).toBe("Bremen, Amtsgericht Bremen, HRB 12345");
+    // In der eigenen Fußzeile gehört die Zweigniederlassung zu den Pflichtangaben, die Komplementärin nicht
+    const spalten = ["{rechtsform} {sitz} {registergericht} {registernummer}", "{geschaeftsfuehrung} {aufsichtsratsvorsitz}"];
+    expect(legalInFooter(spalten, legalInfo(voll))).toBe(false);
+    expect(legalFooterIssues(spalten, { rechtsform: "ltd", legalAsColumn: false })[0]).toContain("es fehlen {zweigniederlassung}");
+    expect(legalInFooter([...spalten, "{zweigniederlassung}"], legalInfo(voll))).toBe(true);
+    expect(legalFooterIssues([...spalten, "{zweigniederlassung}"], { rechtsform: "ltd", legalAsColumn: false })).toEqual([]);
+  });
+
   it("eine GmbH in Gründung heißt „i. Gr.“ und vermisst keine Registernummer (§ 11 GmbHG)", () => {
     const gmbh: LegalInfoSource = {
       ...firma,

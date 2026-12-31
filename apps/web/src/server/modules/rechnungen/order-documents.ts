@@ -110,6 +110,8 @@ export async function confirmationPdf(quoteId: string) {
 }
 
 export interface DeliverySource {
+  /** Eigener Titel des Belegs */
+  title?: string | undefined;
   number: string;
   issueDate: string;
   date: string;
@@ -158,7 +160,9 @@ export async function deliveryNoteContent(
   const seller = withCurrentSeller(base.seller, await loadCompany(q));
   const buyer = await withCurrentBuyer(q, base.buyer, base.contactId);
   return {
-    ...(kind && base.number && base.issueDate ? { reference: { kind, number: base.number, issueDate: base.issueDate } } : {}),
+    ...(kind && base.number && base.issueDate
+      ? { reference: { kind, number: base.number, issueDate: base.issueDate, ...(base.title ? { title: base.title } : {}) } }
+      : {}),
     deliveryDate: base.deliveryDate,
     ...(base.serviceFrom ? { serviceFrom: base.serviceFrom } : {}),
     date: base.date,

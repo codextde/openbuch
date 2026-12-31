@@ -1,11 +1,14 @@
 import {
   EINBEHALT_KATEGORIEN,
+  entgeltName,
   formatEuro,
   gewinnermittlungAmTag,
   inCents,
   POSTEN_ARTEN,
   POSTEN_VORGANG_KEYS,
+  type PostenArt,
   postenOffen,
+  type PostenVorgang,
   vorgaengeFuer,
   vorgangBetrag,
   vorgangPosting,
@@ -31,7 +34,8 @@ export const vorgangSchema = z.object({
   text: z.string().trim().max(300).default(""),
 });
 
-const TEXT = { einbehalt: "Einbehalten", zinsen: "Zinsen zugeschrieben" } as const;
+const vorgangText = (art: PostenArt, vorgang: PostenVorgang): string =>
+  vorgang === "einbehalt" ? "Einbehalten" : `${entgeltName(art)} ${art === "stilleBeteiligung" ? "gutgeschrieben" : "zugeschrieben"}`;
 
 export async function vorgangBuchen(actor: string, eingabe: z.input<typeof vorgangSchema>, heute: string): Promise<{ id: string }> {
   const a = vorgangSchema.parse(eingabe);
@@ -45,10 +49,11 @@ export async function vorgangBuchen(actor: string, eingabe: z.input<typeof vorga
     const offen = postenOffen(posten.art, bestand);
     if (a.vorgang === "einbehalt" && a.betrag > offen) throw new PostenError(`Offen sind ${formatEuro(offen)}.`);
     const books = await openBooks(tx);
-    const text = a.text || TEXT[a.vorgang];
+    const was = vorgangText(posten.art, a.vorgang);
+    const text = a.text || was;
     const journalEntryId = await post(tx, books, {
       date: a.datum,
-      description: `${posten.bezeichnung} · ${TEXT[a.vorgang]}${a.text ? `: ${a.text}` : ""}`,
+      description: `${posten.bezeichnung} · ${was}${a.text ? `: ${a.text}` : ""}`,
       sourceType: "posten",
       sourceId: posten.id,
       lines: vorgangPosting(posten, a, books.kontenrahmen),

@@ -62,7 +62,8 @@ export function gcdFacts(input: EbilanzInput, mitKontensalden: boolean, mitAnlag
 }
 
 /** Die UG (haftungsbeschränkt) ist eine GmbH (§ 5a GmbHG); die Taxonomie kennt keinen eigenen Schlüssel */
-const RECHTSFORM_SCHLUESSEL: Record<Rechtsform, string> = {
+/** Für die Limited ist kein Schlüssel belegt; ihre E-Bilanz sendet OpenBuch nicht (ebilanz.ts der App) */
+const RECHTSFORM_SCHLUESSEL: Record<Exclude<Rechtsform, "ltd">, string> = {
   einzelunternehmen: "EUN",
   ek: "EU",
   gbr: "GBR",
@@ -78,6 +79,8 @@ const RECHTSFORM_SCHLUESSEL: Record<Rechtsform, string> = {
 /** Anschrift und Rechtsform gehören zum Unternehmen, die Berichtsteile zum Jahresbericht. */
 function companyFacts(input: EbilanzInput): string[] {
   const { fact, group } = gcdBausteine();
+  const rechtsform = input.rechtsform ?? "gmbh";
+  if (rechtsform === "ltd") throw new Error("E-Bilanz einer Limited: Der Schlüssel der Rechtsform fehlt.");
   // Straße und Hausnummer getrennt, wie die Stammdaten sie verlangen; ohne Hausnummer bleibt die Angabe weg
   const anschrift = splitStrasse(input.firma.strasse);
   const street = anschrift?.strasse ?? input.firma.strasse.trim();
@@ -89,7 +92,7 @@ function companyFacts(input: EbilanzInput): string[] {
     ...group("company.id.incomeClassification", [
       fact(`company.id.incomeClassification.${input.einkunftsart === "selbstaendig" ? "selfEmployment" : "trade"}`),
     ]),
-    ...group("company.id.legalStatus", [fact(`company.id.legalStatus.legalStatus.${RECHTSFORM_SCHLUESSEL[input.rechtsform ?? "gmbh"]}`)]),
+    ...group("company.id.legalStatus", [fact(`company.id.legalStatus.legalStatus.${RECHTSFORM_SCHLUESSEL[rechtsform]}`)]),
     // Option zur Körperschaftsteuer (§ 1a KStG): Mussfeld nur bei Personengesellschaften, leer ohne Option
     ...(ebilanzArt(input.rechtsform) === "personen" ? [fact("company.id.optionKStGs1a", null)] : []),
     fact("company.id.name", input.firma.name),

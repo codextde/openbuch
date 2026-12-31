@@ -25,7 +25,16 @@ interface Certificate {
 /** Texte für i18n.ts: laufende Positionen, Abschläge aus der Auftragsbestätigung, Sicherheitseinbehalt und Freistellungsbescheinigung */
 export const WEITERE_TEXTE = {
   de: {
-    leitung: { board: "Vorstand", generalPartner: "Persönlich haftende Gesellschafterin", supervisoryBoardChair: "Vorsitz des Aufsichtsrats" },
+    /** Eigener Titel eines Belegs im Bezug eines anderen */
+    titleRef: (title: string) => `Zu ${title}`,
+    lineDeliveryNote: (number: string, delivered: string, title?: string | null) => `${title || "Lieferschein"} ${number}, geliefert am ${delivered}`,
+    leitung: {
+      board: "Vorstand",
+      generalPartner: "Persönlich haftende Gesellschafterin",
+      supervisoryBoardChair: "Vorsitz des Aufsichtsrats",
+      branch: "Zweigniederlassung",
+      register: "Register",
+    },
     recurring: LAUFEND.de,
     /** Summe der Positionen einer Seite am Seitenwechsel */
     carry: "Übertrag",
@@ -52,7 +61,15 @@ export const WEITERE_TEXTE = {
     correctionReason: (reason: string) => `Grund: ${reason}`,
   },
   en: {
-    leitung: { board: "Executive board", generalPartner: "General partner", supervisoryBoardChair: "Chair of the supervisory board" },
+    titleRef: (title: string) => title,
+    lineDeliveryNote: (number: string, delivered: string, title?: string | null) => `${title || "Delivery note"} ${number}, delivered on ${delivered}`,
+    leitung: {
+      board: "Executive board",
+      generalPartner: "General partner",
+      supervisoryBoardChair: "Chair of the supervisory board",
+      branch: "Branch",
+      register: "Register",
+    },
     recurring: LAUFEND.en,
     carry: "Carried forward",
     extraColumns: { gtin: "GTIN", discount: "Discount" },

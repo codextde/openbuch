@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_DESIGN, designWithDefaults, letterheadDesignInputSchema } from "../letterhead-design.ts";
-import { type Blatt, blattFehler, blattMitVorgaben, blattSchema, blattZahl, DEFAULT_BLATT, spaltenFolge, stehtImFenster } from "./blatt.ts";
+import { type Blatt, blattFehler, blattMitVorgaben, blattSchema, blattZahl, DEFAULT_BLATT, schriftGroessen, spaltenFolge, stehtImFenster } from "./blatt.ts";
 
 const blatt = (mehr: Partial<Blatt>) => blattMitVorgaben(mehr);
 
@@ -9,6 +9,13 @@ describe("Feinheiten des Blatts", () => {
     expect(designWithDefaults({ accent: "#123456" }).blatt).toEqual(DEFAULT_BLATT);
     expect(designWithDefaults({ blatt: { seitenzahl: "aus" } as Blatt }).blatt).toEqual({ ...DEFAULT_BLATT, seitenzahl: "aus" });
     expect(letterheadDesignInputSchema.parse({ blatt: DEFAULT_DESIGN.blatt })).toEqual({ blatt: DEFAULT_BLATT });
+  });
+
+  it("ein älterer Stand ohne die neuen Bereiche behält seine Größen, die übrigen stehen wie im Layout", () => {
+    const text = { groesse: 90, schnitt: "fett" as const };
+    const gelesen = blattMitVorgaben(blattSchema.parse({ schrift: { text } }));
+    expect(gelesen.schrift).toEqual({ ...DEFAULT_BLATT.schrift, text });
+    expect(gelesen).toMatchObject({ absenderzeile: true, firmenanschrift: true, logoAnschrift: null });
   });
 
   it("jede Spalte steht genau einmal in der Reihenfolge, eine unbekannte oder neue bringt sie nicht durcheinander", () => {
@@ -49,6 +56,17 @@ describe("Feinheiten des Blatts", () => {
     expect(blattSchema.safeParse(mit(110)).success).toBe(true);
     expect(blattSchema.safeParse(mit(112)).success).toBe(false);
     expect(blattSchema.safeParse(mit(200)).success).toBe(false);
+    // Kleines bleibt lesbar, und eine größere Anschrift passte nicht ins Fenster
+    const teil = (bereich: "sender" | "recipient" | "footer", groesse: number) =>
+      blattSchema.safeParse({ schrift: { [bereich]: { groesse, schnitt: "layout" } } }).success;
+    expect([teil("sender", 90), teil("sender", 85), teil("recipient", 120), teil("recipient", 125), teil("footer", 80)]).toEqual([
+      true,
+      false,
+      true,
+      false,
+      false,
+    ]);
+    expect(schriftGroessen("text")).toHaveLength(11);
     expect(blattSchema.safeParse({ ...DEFAULT_BLATT, spaltenNamen: { quantity: "x".repeat(25) } }).success).toBe(false);
   });
 });

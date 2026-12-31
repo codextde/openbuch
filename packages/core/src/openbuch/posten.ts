@@ -69,6 +69,13 @@ export const POSTEN_ARTEN = {
     nur: "kapital",
     zinsen: true,
   },
+  stilleBeteiligung: {
+    label: "Einlage eines stillen Gesellschafters",
+    hilfe: "Jemand beteiligt sich mit Geld an deinem Betrieb und bekommt dafür einen Teil vom Gewinn; nach außen bleibst du allein.",
+    seite: "verbindlichkeit",
+    nur: "bilanz",
+    zinsen: true,
+  },
   anzahlung: {
     label: "Anzahlung ohne Rechnung",
     hilfe: "Du hast vor der Leistung gezahlt und noch keine Rechnung bekommen.",
@@ -92,6 +99,12 @@ export const postenArtenFuer = (rechtsform: Rechtsform, bilanz: boolean): FreieA
   FREIE_ARTEN.filter((art) => ({ kapital: isGmbhOderUg(rechtsform), bilanz, alle: true })[POSTEN_ARTEN[art].nur ?? "alle"]);
 
 export const mitZinsen = (art: PostenArt): boolean => POSTEN_ARTEN[art].zinsen;
+
+/** Der stille Gesellschafter bekommt einen Anteil am Gewinn (§ 231 HGB), keinen festen Satz */
+export const mitZinssatz = (art: PostenArt): boolean => mitZinsen(art) && art !== "stilleBeteiligung";
+
+/** Wie das Entgelt für das überlassene Geld heißt */
+export const entgeltName = (art: PostenArt): "Zinsen" | "Gewinnanteil" => (art === "stilleBeteiligung" ? "Gewinnanteil" : "Zinsen");
 
 export const POSTEN_TEILE = ["kapital", "zins"] as const;
 
@@ -127,14 +140,18 @@ export function postenKonto({ art, laufzeit }: PostenKontierung, kontenrahmen: K
       return openbuchKonto(GESELLSCHAFTERDARLEHEN[laufzeit], kontenrahmen);
     case "gesellschafterforderung":
       return openbuchKonto("forderungGesellschafter", kontenrahmen);
+    case "stilleBeteiligung":
+      return openbuchKonto("stilleEinlage", kontenrahmen);
     case "anzahlung":
       return EXPENSE_CATEGORIES.geleisteteAnzahlung[kontenrahmen];
   }
 }
 
-/** Zinskonto: Aufwand beim Darlehen vom Gesellschafter, sonst Ertrag */
-export const postenZinskonto = ({ art }: Pick<PostenKontierung, "art">, kontenrahmen: Kontenrahmen): string =>
-  art === "gesellschafterdarlehen" ? openbuchKonto("zinsenGesellschafterdarlehen", kontenrahmen) : ACCOUNTS[kontenrahmen].zinsertraege;
+/** Zinskonto: Aufwand beim Darlehen vom Gesellschafter und beim Gewinnanteil des stillen, sonst Ertrag */
+export function postenZinskonto({ art }: Pick<PostenKontierung, "art">, kontenrahmen: Kontenrahmen): string {
+  if (art === "gesellschafterdarlehen") return openbuchKonto("zinsenGesellschafterdarlehen", kontenrahmen);
+  return art === "stilleBeteiligung" ? openbuchKonto("gewinnanteilStille", kontenrahmen) : ACCOUNTS[kontenrahmen].zinsertraege;
+}
 
 /** Bankumsatz auf den Posten, Betrag wie auf dem Konto (Ausgang negativ) */
 export function postenBankPosting(posten: PostenKontierung, amount: Cents, kontenrahmen: Kontenrahmen, teil: PostenTeil = "kapital"): PostingLine[] {
@@ -217,7 +234,11 @@ export function postenBewegungFehler(art: PostenArt, teil: PostenTeil, amount: C
   const { seite, zinsen } = POSTEN_ARTEN[art];
   if (teil === "zins") {
     if (!zinsen) return "Zinsen gibt es nur bei Darlehen.";
-    return amount > 0 === (seite === "forderung") ? null : seite === "forderung" ? "Zinsen kommen hier als Eingang." : "Zinsen gehen hier als Ausgang ab.";
+    return amount > 0 === (seite === "forderung")
+      ? null
+      : seite === "forderung"
+        ? "Zinsen kommen hier als Eingang."
+        : `${entgeltName(art)} ${art === "stilleBeteiligung" ? "geht" : "gehen"} hier als Ausgang ab.`;
   }
   if (seite === "beide") return null;
   const erhoeht = amount > 0 === (seite === "verbindlichkeit");

@@ -1,4 +1,4 @@
-import { DARLEHEN_LAUFZEIT_KEYS, FREIE_ARTEN, gewinnermittlungAmTag, inCents, mitZinsen, POSTEN_ARTEN, postenArtenFuer } from "@haben/core";
+import { DARLEHEN_LAUFZEIT_KEYS, FREIE_ARTEN, gewinnermittlungAmTag, inCents, mitZinssatz, POSTEN_ARTEN, postenArtenFuer } from "@haben/core";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
@@ -44,7 +44,7 @@ export const uebernahmeSchema = z.object({
 
 export type PostenEingabe = z.input<typeof postenSchema>;
 
-const werteVon = ({ id: _, ...p }: z.output<typeof postenSchema>) => ({ ...p, ...(!mitZinsen(p.art) && { laufzeit: "ohne" as const, zinssatz: null }) });
+const werteVon = ({ id: _, ...p }: z.output<typeof postenSchema>) => ({ ...p, ...(!mitZinssatz(p.art) && { laufzeit: "ohne" as const, zinssatz: null }) });
 
 async function artErlaubt(tx: Tx, { art, beginn }: z.output<typeof postenSchema>): Promise<void> {
   const firma = await loadCompany(tx);

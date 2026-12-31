@@ -18,16 +18,23 @@ const legalIn = (columns: readonly string[]): Set<LegalPlaceholder> =>
  * der Zeit als Einzelunternehmen: Haben setzt sie trotzdem, lieber doppelt als eine fehlend.
  */
 const EK_PLACEHOLDERS: readonly LegalPlaceholder[] = ["rechtsform", "sitz", "registergericht", "registernummer"];
-const KAPG_PLACEHOLDERS = LEGAL_PLACEHOLDERS.filter((name) => name !== "komplementaerin");
+const KAPG_PLACEHOLDERS = LEGAL_PLACEHOLDERS.filter((name) => name !== "komplementaerin" && name !== "zweigniederlassung");
 const required = (soleTrader: boolean) => (soleTrader ? EK_PLACEHOLDERS : KAPG_PLACEHOLDERS);
+const mitWeiterem = ({ komplementaerin, zweigniederlassung }: { komplementaerin?: unknown; zweigniederlassung?: unknown }): readonly LegalPlaceholder[] => [
+  ...KAPG_PLACEHOLDERS,
+  ...(komplementaerin ? (["komplementaerin"] as const) : []),
+  ...(zweigniederlassung ? (["zweigniederlassung"] as const) : []),
+];
 const requiredFor = (rechtsform: Rechtsform) => {
   const pflicht = PFLICHTANGABEN[rechtsform];
-  return pflicht?.komplementaerin ? LEGAL_PLACEHOLDERS : required(!pflicht?.leitung);
+  return pflicht?.leitung ? mitWeiterem(pflicht) : required(true);
 };
 
 export function legalInFooter(columns: readonly string[], info?: LegalInfo): boolean {
   const present = legalIn(columns);
-  return (info?.generalPartner ? LEGAL_PLACEHOLDERS : required(Boolean(info?.soleTrader || info?.registerOnly))).every((name) => present.has(name));
+  const noetig =
+    info?.soleTrader || info?.registerOnly ? EK_PLACEHOLDERS : mitWeiterem({ komplementaerin: info?.generalPartner, zweigniederlassung: info?.branch });
+  return noetig.every((name) => present.has(name));
 }
 
 /** Platzhalter der Pflichtangaben, die in den Spalten fehlen */

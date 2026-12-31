@@ -1,4 +1,4 @@
-import { formatDecimal, formatEuro, kalenderjahr, kalenderjahrZeitraum, parseEuro, POSTEN_ARTEN, type PostenTeil } from "@haben/core";
+import { entgeltName, formatDecimal, formatEuro, kalenderjahr, kalenderjahrZeitraum, parseEuro, POSTEN_ARTEN, type PostenTeil } from "@haben/core";
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, type ReactNode, useState } from "react";
@@ -16,9 +16,9 @@ import { getZinsvorschlag, postenBarFn, postenVorgangFn } from "../../server/fun
 export type PostenDaten = Awaited<ReturnType<typeof getPosten>>;
 
 const BETRAG = "Schreib den Betrag wie 1.500,00.";
-const betragFehler = (cents: number | null) => (cents === null || cents <= 0 ? BETRAG : null);
+export const betragFehler = (cents: number | null) => (cents === null || cents <= 0 ? BETRAG : null);
 
-function Rahmen(props: {
+export function Rahmen(props: {
   title: string;
   busy: boolean;
   onClose: () => void;
@@ -221,8 +221,8 @@ export function BarDialog({ d, onClose }: { d: PostenDaten; onClose: () => void 
           <Field label="Wofür">
             {(control) => (
               <select {...control} value={teil} onChange={(e) => setTeil(e.target.value as PostenTeil)}>
-                <option value="kapital">Darlehen</option>
-                <option value="zins">Zinsen</option>
+                <option value="kapital">{d.posten.art === "stilleBeteiligung" ? "Einlage" : "Darlehen"}</option>
+                <option value="zins">{entgeltName(d.posten.art)}</option>
               </select>
             )}
           </Field>

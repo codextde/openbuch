@@ -13,7 +13,7 @@ Was hier steht, bucht und lässt sich nicht zurücknehmen. Jede Zeile hat deshal
 
 | Recht | Erlaubt |
 | --- | --- |
-| `rechnungen:stornieren` | Rechnungen der [Quelle des Tokens](api.md#einrichten) stornieren und korrigieren |
+| `rechnungen:stornieren` | Rechnungen der [Quelle des Tokens](api.md#einrichten) stornieren und korrigieren, [freie Korrekturen](#freie-korrektur) anlegen |
 | `belege:stornieren` | ungebuchte Belege löschen, gebuchte stornieren |
 | `einnahmen:buchen` | Einnahmen ohne eigene Rechnung und ihre Minderungen buchen |
 
@@ -25,16 +25,35 @@ Ist die Rechnung schon storniert, kommt das vorhandene Storno mit `200`. Eine Re
 
 ## Rechnung korrigieren
 
-`POST /rechnungen/{id}/korrektur` nimmt ganze Positionen zurück:
+`POST /rechnungen/{id}/korrektur` nimmt ganze Positionen oder einen Teil ihrer Menge zurück:
 
 ```sh
 curl -sf "$HABEN/rechnungen/$RECHNUNG/korrektur" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-  -H "Idempotency-Key: retoure-4711" -d '{"positions":[2],"festschreiben":true}'
+  -H "Idempotency-Key: retoure-4711" -d '{"quantities":[{"position":2,"quantity":2000}],"festschreiben":true}'
 ```
 
-- `positions` nennt die Nummern der Positionen, ohne Angabe alle. `rest: true` nimmt bei einer Schlussrechnung den noch offenen Rest.
-- Ohne `festschreiben` entsteht ein Entwurf. Darin passt du in OpenBuch Mengen und Preise an, etwa für zwei von fünf Stück.
+- `quantities` nennt je Position die Menge in Tausendsteln, hier zwei Stück. Rabatte mindern sich im Verhältnis.
+- Festgeschriebene Korrekturen zählen mit, auch die aus der App: Sind von fünf Stück schon zwei zurück, gehen noch drei, sonst kommt `422`. Von zwei gleichzeitigen Aufrufen bucht nur, was noch offen ist.
+- Die Korrektur mit dem letzten Stück nimmt genau, was von der Position übrig ist. Geht das Teilen nicht auf, steht dafür eine Zeile „Rundung“ mit einem Cent darauf: 3 × 3,33 € mit 10 % Rabatt sind 8,99 € und kommen als 3,00 €, 3,00 € und 2,99 € zurück.
+- Hat eine frühere Korrektur nur den Preis der Position gemindert, legst du die nächste in OpenBuch an. Hebt die letzte eine unbezahlte Rechnung ganz auf, nimm den Storno.
+- `positions` nimmt die genannten Positionen ganz zurück, ohne beides alle. `rest: true` nimmt bei einer Schlussrechnung den noch offenen Rest. Nur eines der drei geht.
+- Ohne `festschreiben` entsteht ein Entwurf, in dem du in OpenBuch auch Preise anpasst.
 - Mit `festschreiben: true` entstehen sofort Nummer, PDF, E-Rechnung und Buchung. Spricht etwas dagegen, kommt `422`, und es bleibt auch kein Entwurf stehen.
+
+## Freie Korrektur
+
+`POST /rechnungen/freie-korrektur` schreibt dem Kunden etwas gut, ohne dass die Rechnung in OpenBuch steht: Jahresbonus, nachträglicher Rabatt oder eine Rechnung aus dem früheren Programm. Es gelten die Regeln der [freien Korrektur](rechnungen-freie-korrektur.md) in OpenBuch.
+
+```sh
+curl -sf "$HABEN/rechnungen/freie-korrektur" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -H "Idempotency-Key: bonus-2026" -d '{"contactId":"'"$KUNDE"'","serviceFrom":"2026-01-01","serviceTo":"2026-12-31",
+  "lines":[{"description":"Jahresbonus 2026","amount":10000,"taxRate":1900}],"reason":"Jahresbonus"}'
+```
+
+- `lines` nennt je Steuersatz einen Betrag in Cent ohne Minus, nach `priceMode` netto (Vorgabe) oder brutto.
+- `concerns` nennt die betroffenen Rechnungen mit `number` und `issueDate`, sonst gibst du den Zeitraum an. Steht eine davon in OpenBuch, kommt `422`: Korrigiere sie an der Rechnung selbst.
+- `taxTreatment` ist ohne Angabe `regulaer`, bei Kleinunternehmern `kleinunternehmer`; möglich sind auch `bauleistung_13b`, `reverse_charge`, `ig_lieferung` und `drittland`.
+- Mit `festschreiben: true` braucht das Token Rechte für **alle** Rechnungen, denn eine freie Korrektur kommt aus keiner Quelle.
 
 ## Beleg löschen oder stornieren
 

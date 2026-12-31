@@ -237,6 +237,8 @@ export const DURCHLAEUFE = {
   mailversand: 182,
   // KG vom Kapital bis zur Feststellung: Die Rechtsform steht vor der ersten Buchung fest, deshalb eigene Firma
   gesellschaften: 173,
+  // Limited mit stillem Gesellschafter: Auch ihre Rechtsform steht vor der ersten Buchung fest
+  limited: 184,
   // Beleggestaltung: Folgeseiten, Spalten, Schriftgrößen und Anschrift; ändert das Standardprofil wie gestaltung-*
   "gestaltung-blatt": 190,
   // Kassenabschlüsse, Belegversand an die Kanzlei und Schreiben an die Bank: Bargeld und Umsatz verschöben die Zahlen von „mit-daten“
