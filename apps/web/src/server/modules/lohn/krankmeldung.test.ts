@@ -102,6 +102,19 @@ describe.skipIf(!testDatabaseUrl)("Krankmeldungen und Bescheinigungen (Postgres)
     expect(await sql`select 1 from openbuch_krankmeldungen`).toHaveLength(0);
   });
 
+  it("fragt im Minijob bei der eigenen Krankenkasse der Person aus den Stammdaten", async () => {
+    const { personAngabenSchema } = await import("./lohndaten.ts");
+    const id = await lohn.saveEmployee(
+      actor,
+      null,
+      { ...PERSON, vorname: "Mia", art: "minijob", monatsgehalt: 500_00, kinderlosenzuschlag: false },
+      { angaben: personAngabenSchema.parse({ eigeneKasse: "BARMER", eigeneKasseBetriebsnummer: "42938966" }) },
+    );
+    const krankheit = (await lohn.saveAbwesenheit(actor, { employeeId: id, art: "krank", von: "2026-03-02", bis: null })).id!;
+    const { gemeinsam } = (await lohn.krankheitSeite(krankheit, "2026-03-10"))!;
+    expect([wert(gemeinsam, "Krankenkasse"), wert(gemeinsam, "Betriebsnummer der Krankenkasse")]).toEqual(["BARMER", "42938966"]);
+  });
+
   it("füllt die Verdienstbescheinigung aus den Abrechnungen vor der Krankheit", async () => {
     await festschreiben(1, "2026-02-01");
     await lohn.saveLohnangabe(actor, { employeeId: lena, lohnart: "praemie", intervall: "einmal", von: "2026-02", betrag: 1000_00 });

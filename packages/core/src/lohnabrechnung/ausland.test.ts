@@ -34,6 +34,34 @@ const posten = (key: "jobticket" | "fahrtkosten" | "weihnachtsgeld", betrag: num
   return p.posten;
 };
 
+describe("Wohnsitz in Belgien (Art. 2 des Zusatzabkommens vom 5.11.2002, BGBl. 2003 II S. 1615)", () => {
+  const BE: LohnAusland = { art: "belgien", staat: "BE" };
+
+  it("mindert die Lohnsteuer um 8 %: 650,16 € × 92 % = 598,14 €", () => {
+    const normal = rechne(null);
+    const r = rechne(BE);
+    expect([normal.lohnsteuer, r.lohnsteuer]).toEqual([650_16, 598_14]);
+    expect(r).toMatchObject({ soli: 0, steuerBrutto: 4500_00, sv: normal.sv });
+    expect(r.netto - normal.netto).toBe(52_02);
+  });
+
+  it("rechnet den Solidaritätszuschlag aus der geminderten Lohnsteuer", () => {
+    // Jahressteuer 31.593 € × 92 % = 29.065,56 €; 11,9 % × (29.065,56 − 20.350) = 1.037,15 € unter 5,5 % = 1.598,60 €; ÷ 12 = 86,42 €
+    const r = rechne(BE, { monatsgehalt: 10_000_00 });
+    expect(rechne(null, { monatsgehalt: 10_000_00 }).lohnsteuer).toBe(2632_75);
+    expect(r).toMatchObject({ lohnsteuer: 2422_13, soli: 86_42 });
+  });
+
+  it("lehnt Geschäftsführer (Art. 16 DBA Belgien) und pauschale Lohnsteuer ab", () => {
+    const meldung = (weiteres: Partial<LohnStammdaten>, eingabe: Partial<LohnabrechnungEingabe> = {}) => {
+      const r = lohnabrechnung({ jahr: 2026, monat: 3, bundesland: "NW", stammdaten: { ...LOHN, ...weiteres, ausland: BE }, ...eingabe });
+      return r.ok ? null : r.meldung;
+    };
+    expect(meldung({ art: "ggf" })).toContain("Geschäftsführer einer GmbH");
+    expect(meldung({}, { posten: [posten("fahrtkosten", 50_00)] })).toContain("nicht geregelt");
+  });
+});
+
 describe("Grenzgänger aus der Schweiz (Art. 15a DBA Schweiz)", () => {
   const CH: LohnAusland = { art: "schweiz", staat: "CH", grenzgaenger: true };
 

@@ -7,7 +7,7 @@ import { wagenImMonat } from "../openbuch/lohn-dienstwagen.ts";
 import { fahrradPosten } from "../openbuch/lohn-fahrrad.ts";
 import { jahrNachAustritt, lohnNachAustritt, nachAustrittHinweise, steuerNachAustritt, svNachAustritt } from "../openbuch/lohn-nach-austritt.ts";
 import { VERSORGUNGSWERK_ABZUG, versorgungswerkAbzug } from "../openbuch/lohn-versicherung.ts";
-import { auslandFehler, begrenzteSteuer, freigestellt, mitFreistellung } from "./ausland.ts";
+import { auslandFehler, begrenzteSteuer, freigestellt, geminderteSteuer, mitFreistellung } from "./ausland.ts";
 import { dienstwagenPosten, mitDienstwagen } from "./dienstwagen-bezug.ts";
 import { dienstwagenImMonat, sachbezugKfzAus } from "./dienstwagen.ts";
 import { type AusgleichMonat, ausgleichZeile, jahresausgleich } from "./jahresausgleich.ts";
@@ -316,7 +316,8 @@ export function lohnabrechnung(eingabe: LohnabrechnungEingabe): LohnabrechnungEr
     soli: st.soli + (stEinmal?.soli ?? 0),
     kirchensteuer: st.kirchensteuer + (stEinmal?.kirchensteuer ?? 0),
   };
-  const summe = s.ausland?.art === "schweiz" ? begrenzteSteuer(ungekuerzt, steuerBrutto) : ungekuerzt;
+  const summe =
+    s.ausland?.art === "schweiz" ? begrenzteSteuer(ungekuerzt, steuerBrutto) : s.ausland?.art === "belgien" ? geminderteSteuer(ungekuerzt) : ungekuerzt;
   const netto = brutto - steuersumme(summe) - beitraege.arbeitnehmer;
   const einmalig = { steuern: stEinmal, vorarbeitgeber: e.vorarbeitgeber, nachAustritt: istBeendet(e) ? lohnNachAustritt(e) : undefined };
   const einzeln = mitFreistellung(

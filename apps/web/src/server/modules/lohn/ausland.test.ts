@@ -108,6 +108,16 @@ describe.skipIf(!testDatabaseUrl)("Lohn mit Bezug zum Ausland (Postgres)", () =>
     expect(await lohn.neuZuRechnen("2026-11-05")).toEqual([]);
   });
 
+  it("mindert bei Wohnsitz in Belgien mit Bescheinigung die Lohnsteuer um 8 %, nur für das Jahr der Bescheinigung", async () => {
+    const employeeId = await lohn.saveEmployee(actor, null, LENA);
+    const belgien = { ...frei, art: "belgien" as const, staat: "BE" as const, von: "2026-10-01", bis: "2026-12-31" };
+    await expect(lohn.saveAusland(actor, { employeeId, ...belgien, staat: "FR" })).rejects.toThrow("Wohnsitz in Belgien");
+    await expect(lohn.saveAusland(actor, { employeeId, ...belgien, bis: "2027-01-31" })).rejects.toThrow("nur für ein Kalenderjahr");
+    await lohn.saveAusland(actor, { employeeId, ...belgien });
+    const [september, oktober] = [await monat(9), await monat(10)];
+    expect(oktober).toMatchObject({ lohnsteuer: Math.floor(september.lohnsteuer * 0.92), ausland: { art: "belgien" } });
+  });
+
   it("lehnt eine Bescheinigung für einen halben Monat, zu lange und doppelte Einträge ab", async () => {
     const employeeId = await lohn.saveEmployee(actor, null, LENA);
     await expect(lohn.saveAusland(actor, { employeeId, ...frei, von: "2026-01-01", bis: "2029-01-01" })).rejects.toThrow("höchstens drei Jahre");

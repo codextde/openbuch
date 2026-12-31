@@ -27,7 +27,9 @@ description: >-
     Kommt der Nachweis mehr als sechs Monate nach der Geburt oder dem Eintritt, zählt das Kind erst ab dem Monat danach, bei digitalem Nachweis immer ab der Geburt (§ 55 Abs. 3a SGB XI).
 - **Meldedaten der Sozialversicherung** (Stufe B und C): Versicherungsnummer und Tätigkeitsschlüssel. Personengruppe und Beitragsgruppenschlüssel leitet Haben ab und zeigt sie an; eigene trägst du nur in Sonderfällen ein, mit einem Grund. Mit ihnen rechnet Haben den Lohn nicht. Für [Auszubildende, Studierende, Rentner und Mitglieder eines Versorgungswerks](lohn-besondere-gruppen.md) wählst du die Art der Beschäftigung und die Rente, dann stimmen die Schlüssel.
 
-    Im [Minijob](lohn-minijob.md) zusätzlich die Befreiung von der Rentenversicherung und die Teilnahme am U1-Verfahren; die Sätze sind die der Minijob-Zentrale. Dort steht auch, wann du weitere Beschäftigungen einträgst und wie du Aushilfen kurzfristig beschäftigst.
+    **Verhältnis zum Arbeitgeber** gibt es für Ehegatten, Lebenspartner, Kinder und Enkel des Inhabers und für Geschäftsführer, die an der GmbH beteiligt sind. Es steht als Kennzeichen 1 oder 2 in der [Anmeldung](lohn-sv.md#meldungen). Die Einzugsstelle lässt danach prüfen, ob die Person versicherungspflichtig ist (§ 7a Abs. 1 Satz 2 SGB IV).
+
+    Im [Minijob](lohn-minijob.md) zusätzlich die Befreiung von der Rentenversicherung und die Teilnahme am U1-Verfahren; die Sätze sind die der Minijob-Zentrale. Dort steht auch, wann du weitere Beschäftigungen einträgst und wie du Aushilfen kurzfristig beschäftigst. Unter **Kranken- und Pflegeversicherung** trägst du ein, bei welcher Krankenkasse die Person selbst versichert ist; sie steht dann in der Abfrage der [Krankmeldung](lohn-krankmeldung.md).
 
 Personalnummern vergibt Haben fortlaufend. Eine Abrechnung hält den Stand fest, mit dem sie gerechnet ist.
 

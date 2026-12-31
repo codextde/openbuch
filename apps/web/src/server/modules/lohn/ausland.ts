@@ -9,8 +9,8 @@ import { LohnError } from "./employees.ts";
 import type { Employee } from "./lohndaten.ts";
 
 /*
- * Beschäftigte mit Bezug zum Ausland (docs/lohn-ausland.md): Wohnsitz, Freistellung von der Lohnsteuer und Grenzgänger aus der Schweiz.
- * Freigestellt wird nur mit der Bescheinigung des Betriebsstättenfinanzamts (R 39b.10 LStR mit H 39b.10 LStH).
+ * Beschäftigte mit Bezug zum Ausland (docs/lohn-ausland.md): Wohnsitz, Freistellung von der Lohnsteuer, Grenzgänger aus der Schweiz und Belgien.
+ * Freigestellt oder gemindert wird nur mit der Bescheinigung des Betriebsstättenfinanzamts (R 39b.10 LStR mit H 39b.10 LStH).
  */
 
 const ARTEN = Object.keys(AUSLAND_ARTEN) as [AuslandArt, ...AuslandArt[]];
@@ -44,7 +44,14 @@ export const auslandSchema = z
         falsch("bis", "Die Ansässigkeitsbescheinigung gilt nur für ein Kalenderjahr. Trag für das nächste Jahr die neue ein.");
       return;
     }
-    if (!a.finanzamt) falsch("finanzamt", "Trag das Finanzamt ein, das freigestellt hat.");
+    if (!a.finanzamt) falsch("finanzamt", "Trag das Finanzamt ein, das die Bescheinigung ausgestellt hat.");
+    if (a.art === "belgien") {
+      if (a.staat !== "BE") falsch("staat", "Die Minderung um 8 % gilt nur mit Wohnsitz in Belgien.");
+      // Bescheinigungen über Merkmale außerhalb der ELStAM gelten für ein Kalenderjahr (§ 39 Abs. 3 EStG)
+      if (kalenderjahr(a.bis) !== kalenderjahr(a.von))
+        falsch("bis", "Die Bescheinigung gilt nur für ein Kalenderjahr. Trag für das nächste Jahr die neue ein.");
+      return;
+    }
     // R 39b.10 Satz 3 LStR
     if (a.bis >= plusDreiJahre(a.von)) falsch("bis", "Eine Freistellungsbescheinigung gilt höchstens drei Jahre.");
   });

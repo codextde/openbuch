@@ -12,6 +12,7 @@ import {
   type SvAbrechnung,
   type SvPerson,
   unterschiedVormonate,
+  type Verhaeltnis,
   vollerEuro,
   zeilenbetraege,
 } from "./index.ts";
@@ -250,6 +251,17 @@ describe("DEÜV-Meldungen", () => {
     expect(m.frist).toBe("2026-11-30");
     expect(m.vollstaendig).toBe(true);
     expect(m.gegenstand).toBe("anmeldung:e1:2026-11-01");
+  });
+
+  it("Statuskennzeichen 1 für Angehörige, 2 für geschäftsführende Gesellschafter (§ 28a Abs. 3 Satz 2 Nr. 1 d und e SGB IV)", () => {
+    const kennzeichen = (verhaeltnis: Verhaeltnis) => {
+      const angaben = { geschlecht: "", geburtsname: "", geburtsort: "", geburtsland: "", staatsangehoerigkeit: "", verhaeltnis };
+      return alleFelder(anmeldung(eingabe({ ...ANGESTELLT, angaben, lohn: { ...LOHN, eintritt: "2026-11-01" } }, [], ["2026-11-30"]))).find(
+        (f) => f.name === "Statuskennzeichen",
+      )!;
+    };
+    expect([kennzeichen("").wert, kennzeichen("familie").wert, kennzeichen("gesellschafter").wert]).toEqual(["", "1", "2"]);
+    expect(kennzeichen("familie").hinweis).toContain("§ 7a Abs. 1 Satz 2 SGB IV");
   });
 
   it("fehlende Versicherungsnummer und Tätigkeitsschlüssel als Hinweis und unvollständig", () => {

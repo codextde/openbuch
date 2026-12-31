@@ -31,7 +31,7 @@ Die Antwort trägst du mit **Krankmeldung eintragen** ein und hängst das Protok
 | Nicht vorhanden | Frag die Person, ob sie beim Arzt war und bei welcher Kasse sie versichert ist |
 | Auf Papier | Bei privater Versicherung, Praxen ohne Kassenzulassung und Ärzten im Ausland |
 
-Bei Minijobs fragst du bei der Krankenkasse der Person, nicht bei der Minijob-Zentrale. Eine Diagnose erfährst du nie, und sie gehört auch in keine Notiz.
+Bei Minijobs fragst du bei der Krankenkasse der Person, nicht bei der Minijob-Zentrale. Trag sie in den [Stammdaten](lohn-mitarbeiter.md) ein, dann steht sie im Blatt. Eine Diagnose erfährst du nie, und sie gehört auch in keine Notiz.
 
 ## Vorerkrankungen
 

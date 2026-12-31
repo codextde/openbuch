@@ -7,6 +7,7 @@ import type {
   LohnVersorgungswerk,
   LohnVorsorge,
   LohnVwl,
+  Meldeangaben,
   OertlicherFeiertag,
   TeilmonatMethode,
   Urlaubsverfall,
@@ -106,7 +107,7 @@ export interface Kind {
   digital: boolean;
 }
 
-export interface PersonAngaben {
+export interface PersonAngaben extends Meldeangaben {
   geschlecht: "" | "w" | "m" | "d" | "x";
   titel: string;
   namenszusatz: string;

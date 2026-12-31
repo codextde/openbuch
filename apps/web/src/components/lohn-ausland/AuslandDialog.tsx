@@ -17,10 +17,13 @@ export type Eintrag = Daten["eintraege"][number];
 const HILFE: Record<AuslandArt, string> = {
   wohnsitz: "Steuermerkmale wie sonst, meist Steuerklasse I. Keine Kirchensteuer, kein Jahresausgleich",
   schweiz: "Braucht die Ansässigkeitsbescheinigung Gre-1 oder Gre-2 der Schweizer Steuerbehörde für das Jahr",
+  belgien: "Braucht die Bescheinigung deines Finanzamts mit der Minderung um 8 % für das Jahr. Nicht für Geschäftsführer einer GmbH",
   dba: "Braucht die Freistellungsbescheinigung deines Finanzamts, etwa für Grenzgänger aus Frankreich und Österreich",
   ate: "Braucht die Freistellungsbescheinigung deines Finanzamts für die Arbeit im Ausland",
 };
 const LAENDER = laenderAuswahl().map(({ code, name }) => ({ value: code, label: name }));
+/** Der Eintrag gilt nur mit Wohnsitz in diesem Land */
+const FESTES_LAND: Partial<Record<AuslandArt, string>> = { schweiz: "CH", belgien: "BE" };
 const GRENZGAENGER = ["FR", "AT", "BE"];
 
 export function AuslandDialog({ personen, eintrag, onClose }: { personen: Daten["personen"]; eintrag: Eintrag | null; onClose: () => void }) {
@@ -42,17 +45,18 @@ export function AuslandDialog({ personen, eintrag, onClose }: { personen: Daten[
     notiz: eintrag?.notiz ?? "",
   });
   const set = (teil: Partial<typeof t>) => setT((alt) => ({ ...alt, ...teil }));
-  const frei = t.art === "dba" || t.art === "ate";
+  const vomFinanzamt = t.art === "dba" || t.art === "ate" || t.art === "belgien";
   const schweiz = t.art === "schweiz";
+  const staat = FESTES_LAND[t.art] ?? t.staat;
   const bescheinigt = t.art !== "wohnsitz";
   const pruefung = useSubmitCheck(
     {
       employeeId: t.employeeId ? null : "Wähl die Person.",
-      staat: schweiz || t.staat ? null : "Wähl das Land.",
+      staat: staat ? null : "Wähl das Land.",
       von: t.von ? null : "Trag den ersten Tag ein.",
       bis: t.bis && t.bis < t.von ? "Der letzte Tag liegt vor dem ersten." : bescheinigt && !t.bis ? "Trag den letzten Tag ein." : null,
       ausgestellt: bescheinigt && !t.ausgestellt ? "Trag das Datum der Bescheinigung ein." : null,
-      finanzamt: frei && !t.finanzamt.trim() ? "Trag das Finanzamt ein." : null,
+      finanzamt: vomFinanzamt && !t.finanzamt.trim() ? "Trag das Finanzamt ein." : null,
       tage: !schweiz || /^\d{1,3}$/.test(t.tage) ? null : "Trag ganze Tage ein.",
       woche: !schweiz || /^[1-6]$/.test(t.woche) ? null : "Trag 1 bis 6 Tage ein.",
     },
@@ -71,7 +75,7 @@ export function AuslandDialog({ personen, eintrag, onClose }: { personen: Daten[
         data: {
           ...rest,
           id: eintrag?.id ?? null,
-          staat: (schweiz ? "CH" : t.staat) as "CH",
+          staat: staat as "CH",
           bis: t.bis || null,
           ausgestellt: bescheinigt ? t.ausgestellt || null : null,
           ...(schweiz ? { nichtrueckkehrtage: Number(tage), tageJeWoche: Number(woche) } : {}),
@@ -104,7 +108,7 @@ export function AuslandDialog({ personen, eintrag, onClose }: { personen: Daten[
             />
           )}
         </Field>
-        {!schweiz && (
+        {!FESTES_LAND[t.art] && (
           <Field label="Wohnt in" error={pruefung.error("staat")}>
             {(control) => <Select {...control} value={t.staat || null} options={LAENDER} placeholder="Land wählen" onChange={(staat) => set({ staat })} />}
           </Field>
@@ -128,7 +132,7 @@ export function AuslandDialog({ personen, eintrag, onClose }: { personen: Daten[
             {(control) => <DatumFeld {...control} value={t.ausgestellt} onChange={(ausgestellt) => set({ ausgestellt })} />}
           </Field>
         )}
-        {frei && (
+        {vomFinanzamt && (
           <Field label="Finanzamt" error={pruefung.error("finanzamt")}>
             {(control) => <input {...control} value={t.finanzamt} onChange={(e) => set({ finanzamt: e.target.value })} maxLength={120} autoComplete="off" />}
           </Field>

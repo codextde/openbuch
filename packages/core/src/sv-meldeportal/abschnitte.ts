@@ -135,6 +135,8 @@ export interface MeldungenEingabe {
   vortrag?: (jahr: number) => SvVortrag | null;
 }
 
+const STATUSKENNZEICHEN = { "": "", familie: "1", gesellschafter: "2" } as const;
+
 export const meldungGegenstand = (art: MeldungArt, employeeId: string, anlass: string): string => `${art}:${employeeId}:${anlass}`;
 
 export const feld = (name: string, wert: string, extra: Omit<Feld, "name" | "wert"> = {}): Feld => ({ name, wert, ...extra });
@@ -291,9 +293,10 @@ export function meldesachverhalt(grund: Grund, p: SvPerson, von: string | null, 
     );
     if (p.lohn.art === "beschaeftigt") {
       felder.push(
-        feld("Statuskennzeichen", "", {
-          hinweis:
-            "nur bei Ehegatte, Lebenspartner oder Abkömmling des Arbeitgebers (1) oder geschäftsführendem GmbH-Gesellschafter (2), § 28a Abs. 3 Satz 2 Nr. 1 d und e SGB IV; kennt Haben nicht",
+        feld("Statuskennzeichen", STATUSKENNZEICHEN[p.angaben?.verhaeltnis ?? ""], {
+          hinweis: p.angaben?.verhaeltnis
+            ? "Die Einzugsstelle beantragt darauf die Statusfeststellung bei der DRV Bund (§ 7a Abs. 1 Satz 2 SGB IV)"
+            : "bleibt leer. Nur bei Ehegatte, Lebenspartner oder Abkömmling des Arbeitgebers (1) oder geschäftsführendem GmbH-Gesellschafter (2); trag das in den Stammdaten ein (§ 28a Abs. 3 Satz 2 Nr. 1 d und e SGB IV)",
         }),
       );
     }

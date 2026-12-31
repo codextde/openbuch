@@ -51,5 +51,7 @@ export {
   type AnlassArt,
   type SvAbrechnung,
   type SvAnlass,
+  type Meldeangaben,
   type SvPerson,
+  type Verhaeltnis,
 } from "./typen.ts";

@@ -164,6 +164,7 @@ export type MitarbeiterFeld =
   | "kinderUnter25"
   | "kinderlosenzuschlag"
   | "krankenkasseBetriebsnummer"
+  | "eigeneKasseBetriebsnummer"
   | "u1Satz"
   | "u2Satz"
   | "svNummer"
@@ -304,6 +305,9 @@ function angabenPruefen(w: MitarbeiterWerte, kinderUnter25: number): FieldErrors
     steuerId: steuerId === "" || /^[1-9]\d{10}$/.test(steuerId) ? null : "Trag eine gültige Steuer-ID mit 11 Ziffern ein, oder lass das Feld leer.",
     kinderlosenzuschlag: w.kinderlosenzuschlag && kinderUnter25 > 0 ? "Mit Kindern unter 25 fällt kein Zuschlag für Kinderlose an." : null,
     krankenkasseBetriebsnummer: kasse ? ziffern(w.krankenkasseBetriebsnummer, 8, "Trag die Betriebsnummer mit 8 Ziffern ein, oder lass das Feld leer.") : null,
+    eigeneKasseBetriebsnummer: minijob
+      ? ziffern(w.angaben?.eigeneKasseBetriebsnummer ?? "", 8, "Trag die Betriebsnummer mit 8 Ziffern ein, oder lass das Feld leer.")
+      : null,
     svNummer:
       mitSv && svNummer !== "" && !/^\d{8}[A-Z]\d{3}$/.test(svNummer)
         ? "Trag die Versicherungsnummer mit 12 Stellen ein (8 Ziffern, Buchstabe, 3 Ziffern), oder lass das Feld leer."

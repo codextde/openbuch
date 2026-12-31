@@ -25,6 +25,7 @@ import { ladeFehlzeiten, schutzfristenMitZuschuss } from "./fehlzeiten.ts";
 import { ladeKassen } from "./krankenkassen.ts";
 import { ladeAusland } from "./ausland-daten.ts";
 import { mehrfachVon, rvBefreitImMonat } from "./mehrfach.ts";
+import { meldeangabenFelder } from "./meldeangaben-schema.ts";
 import { renteFelder } from "./rente-schema.ts";
 import { vorsorgeSchema, vwlSchema } from "./vertrag-schema.ts";
 
@@ -137,6 +138,7 @@ export const personAngabenSchema = z.object({
   austrittsgrund: text(200),
   vorherigeBeschaeftigungId: z.uuid().nullable().default(null),
   weitere: z.array(weitereSchema).max(20).default([]),
+  ...meldeangabenFelder,
   rvAntragAm: isoDate.nullable().default(null),
   rvAufhebungAm: isoDate.nullable().default(null),
 }) satisfies z.ZodType<PersonAngaben, unknown>;
