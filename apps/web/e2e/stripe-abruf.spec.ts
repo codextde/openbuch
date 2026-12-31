@@ -290,12 +290,15 @@ test("Jetzt abrufen im Seitenkopf legt nichts doppelt an (#1951)", async () => {
     "Importierte Dateien …",
     "Beginn der Buchhaltung …",
     "Regeln für Umsätze",
+    "Töpfe für Steuern und Rücklagen",
     "Name und Zweck …",
     "Verbindung bearbeiten",
     "Alle Verbindungen",
+    "Gezeigte Umsätze als CSV",
+    "Gezeigte Umsätze für Excel",
   ]);
   // Das Menü liegt über den Kacheln: auch sein letzter Punkt ist erreichbar
-  const letzter = menue.getByRole("menuitem", { name: "Alle Verbindungen" });
+  const letzter = menue.getByRole("menuitem", { name: "Gezeigte Umsätze für Excel" });
   await expect(letzter).toBeInViewport({ ratio: 1 });
   expect(
     await letzter.evaluate((el) => {
