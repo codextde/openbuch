@@ -12,6 +12,7 @@ import { HistoryList, outcomeError, outcomeStatus, outcomeTicket } from "./Histo
 import { AbschlussVermerk, type AbschlussVermerkStand } from "./abschluss/AbschlussVermerk.tsx";
 import { EinklappAbschnitt } from "./firma/EinklappAbschnitt.tsx";
 import { useElsterAuftrag } from "../lib/use-elster-auftrag.ts";
+import { EbilanzDateien } from "../openbuch/elster/EbilanzDateien.tsx";
 
 interface EbilanzEntry {
   id: string;
@@ -61,7 +62,7 @@ export function Ebilanz({
   const lockedHint = setup.unklar
     ? ERST_KLAEREN
     : ebilanz.sent && !ebilanz.iabBerichtigung
-      ? "Schon übermittelt. Eine berichtigte E-Bilanz geht über die Steuerberatung oder das ELSTER-Portal."
+      ? "Schon übermittelt. Eine berichtigte E-Bilanz geht über die Steuerberatung oder ein Programm, das E-Bilanzen übermittelt."
       : closed
         ? undefined
         : `Echt senden lässt sich die E-Bilanz erst, wenn ${year} abgeschlossen ist.`;
@@ -125,6 +126,7 @@ export function Ebilanz({
             }
           />
         )}
+        {!setup.herstellerIdConfigured && !ebilanz.vermerk && !ebilanz.sent && <EbilanzDateien year={year} gesperrt={blocking} vorlaeufig={!closed} />}
         {!ebilanz.sent && !setup.unklar && (
           <EbilanzVermerk year={year} stichtag={stichtag} vermerk={ebilanz.vermerk} closed={closed} offenAnfangs={!setup.herstellerIdConfigured} />
         )}

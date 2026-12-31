@@ -51,6 +51,17 @@ Ein Link auf ein externes Ziel genügt nicht ([Abschnitt 14.5 Abs. 15 UStAE](htt
 
 Das XML darf höchstens 10 MB groß werden, so viel nimmt die Plattform des Bundes an; das sind etwa 7 MB Anhänge. Ist es mehr, lehnt das Festschreiben ab: Anhänge verkleinern oder den Schalter ausschalten.
 
+## An Behörden
+
+Öffentliche Auftraggeber nehmen Rechnungen meist nur als XRechnung mit Leitweg-ID und über ihr eigenes Portal an. OpenBuch bedient die Portale nicht selbst und sendet nicht über Peppol: Dafür braucht es einen zugelassenen Zugangspunkt. So kommt die Rechnung an:
+
+- **Bund:** Leg einmal ein Konto bei der [OZG-RE](https://xrechnung-bdr.de/) an; die frühere ZRE ist [seit September 2025 abgeschaltet](https://e-rechnung-bund.de/en/platform-consolidation/). Danach lädst du die XRechnung dort hoch oder schaltest in deinem Konto den Weg per E-Mail frei und sendest sie aus OpenBuch, von der Adresse, die du dort angegeben hast. Anlagen müssen [im XML stecken](#anhänge-in-der-e-rechnung).
+- **Länder und Gemeinden:** Welches Portal gilt, steht im Auftrag oder auf der Website der Behörde. Auch dort lädst du die XRechnung hoch.
+- **Nach dem Hochladen** wählst du an der Rechnung unter **Versand** den Punkt **Als versendet markieren …**, damit OpenBuch sie nicht mehr als offen führt.
+- **Peppol verlangt:** Lade die XRechnung herunter und gib sie über einen Peppol-Dienst weiter, den du dafür anmeldest. Für den Bund genügt das Hochladen.
+
+Die Leitweg-ID bekommst du mit dem Auftrag und trägst sie beim Kontakt ein; der Kunde bekommt dann von selbst XRechnungen.
+
 ## Per E-Mail versenden
 
 Mit einem E-Mail-Zugang ([Einstellungen › E-Mail › E-Mail-Versand](einrichtung-email.md)) verschickt Haben festgeschriebene Rechnungen, Stornos, Korrekturen, Mahnungen und Vereinbarungen über [Raten](rechnungen-raten.md#ratenzahlung), vom Kontakt aus auch [Übersichten offener Rechnungen](rechnungen-raten.md#offene-rechnungen-senden). Auf der Seite der Rechnung unter **Versand**:

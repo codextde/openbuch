@@ -12,6 +12,7 @@ import { Row } from "./jahreserklaerung/Row.tsx";
 import { cardIssues, sperrgrund } from "./jahreserklaerung/TaxReturnIssues.tsx";
 import { ScrollTable } from "./ScrollTable.tsx";
 import { useElsterAuftrag } from "../lib/use-elster-auftrag.ts";
+import { KapgPortalliste } from "../openbuch/elster/KapgPortalliste.tsx";
 
 /*
  * GmbH und UG auf der Seite Jahreserklärung: Körperschaftsteuer- und Gewerbesteuererklärung mit den Werten aus der
@@ -36,6 +37,7 @@ function Senden({ form, data, blocked, sent }: { form: "kst" | "gewst"; data: Da
     <>
       <UebermittlungKlaeren unklar={data.unklar[form]} />
       {!ohneSenden && senden}
+      {ohneSenden && !sent && !vermerkt && !data.unklar[form] && <KapgPortalliste form={form} year={data.year} />}
       {!sent && !data.unklar[form] && (
         <VermerkAbschnitt
           art={form}

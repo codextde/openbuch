@@ -1,0 +1,62 @@
+---
+title: "Belege von selbst an die Kanzlei geben"
+description: >-
+  Jeden Beleg und jede Rechnung automatisch per E-Mail an die Upload-Adresse der Kanzlei senden, etwa für DATEV
+  Unternehmen online, und welche Wege es in andere Kanzleiprogramme gibt.
+---
+
+# Belege von selbst an die Kanzlei geben
+
+Die Belegablagen der Kanzleiprogramme, etwa DATEV Unternehmen online, nehmen Daten über ihre Schnittstelle nur von Herstellern an, die dafür einen Vertrag haben. OpenBuch hat keinen. Belege kommen trotzdem hinüber: jeden Tag von selbst per E-Mail oder einmal im Monat als Paket.
+
+## Per E-Mail, von selbst
+
+Viele Kanzleiprogramme haben eine **Upload-Adresse**: Was dort als PDF ankommt, liegt danach in der Belegablage. Bei DATEV heißt das Upload Mail. Die Kanzlei schaltet sie frei, meist je eine Adresse für Eingangs- und Ausgangsrechnungen.
+
+1. Bitte die Kanzlei um die Adressen und lass die Absenderadresse deines Postfachs freigeben. OpenBuch nennt sie dir. Ohne Freigabe weist das Programm die E-Mails ab.
+2. Trag die Adressen unter **Einstellungen › Meine Steuerberatung › Belege von selbst weitergeben** ein.
+3. Wähle den Tag, ab dem die Belege noch fehlen, und speichere.
+
+OpenBuch sendet dann jede Stunde bis zu 50 Belege, jeden in einer eigenen E-Mail und jeden nur einmal:
+
+- **Eingangsbelege** erst, wenn sie gebucht sind. Bucht die Kanzlei selbst, schalte das aus; dann gehen sie gleich nach dem Hochladen.
+- **Belege zur Kasse und zu Bankbuchungen**, wenn eine Datei daran hängt.
+- **Deine Rechnungen**, Storno- und Korrekturrechnungen, wenn du eine Adresse für Ausgangsrechnungen einträgst.
+- **Fotos** (JPG, PNG, WebP, HEIC) wandelt OpenBuch für den Versand in ein PDF um. Das Original in OpenBuch bleibt, wie es ist.
+
+Entwürfe, Verträge, Abgelegtes und stornierte Eingangsbelege gehen nicht mit. Stornierst du einen Beleg erst nach dem Versand, sag der Kanzlei Bescheid. Erfasst du ihn danach mit derselben Datei neu, geht er nicht noch einmal hinaus: Die Kanzlei hat sie schon.
+
+Trägst du einen Beleg nach, dessen Datum vor dem Starttag liegt, bleibt er hier. Die Seite nennt unter **Zu alt**, wie viele es sind. Leg den Starttag früher, damit sie mitgehen; was schon gesendet ist, geht dadurch nicht noch einmal hinaus.
+
+### Was nicht ankommt
+
+Unter **Warum nicht übergeben** steht jeder Beleg, der nicht hinausging. **Erneut senden** stellt ihn wieder an, **Übergeben** hakt ihn ab.
+
+| Meldung | Was du tust |
+| --- | --- |
+| Reine XML-Datei | Eine E-Rechnung ohne PDF nimmt die Upload-Adresse von DATEV nicht an. Gib sie mit dem [Belegpaket](#als-paket-einmal-im-monat) weiter. |
+| Größer als 20 MB, mehr als 10 Dateien | Ebenso mit dem Belegpaket oder über den [Austausch](austausch.md#dateien) |
+| Zu groß für Microsoft 365 | Sendest du über Microsoft 365, gehen Anhänge nur bis 2,5 MB. Verkleinere den Scan, nimm einen Zugang über SMTP oder das Belegpaket. |
+| Empfang nicht bestätigt, Versand abgebrochen | Frag die Kanzlei, ob der Beleg da ist. OpenBuch sendet ihn nicht von selbst noch einmal. |
+| Der Mailserver weist den Beleg ab | Nach drei Versuchen wartet OpenBuch auf dich. Prüf die Adresse und ob die Kanzlei deinen Absender freigegeben hat. |
+
+Sendet dein Postfach gar nicht, weil die Verbindung fehlt oder die Anmeldung abgelehnt wird, zählt das nicht als Versuch: Die Belege warten, OpenBuch versucht es jede Stunde wieder. Ab dem zweiten Mal bekommst du eine [Benachrichtigung](benachrichtigungen.md). Prüf dann das [Postfach](einrichtung-email.md).
+
+„Gesendet“ heißt: Der Mailserver hat die E-Mail angenommen. Ob das Kanzleiprogramm sie verarbeitet hat, erfährt OpenBuch nicht. Weist es eine E-Mail zurück, kommt die Antwort in dein Postfach.
+
+> [!NOTE]
+> Grenzen und Formate legt der Anbieter der Kanzlei fest und ändert sie auch. OpenBuch hält sich an 20 MB je E-Mail (über Microsoft 365 an 2,5 MB), zehn Anhänge und PDF. Verlangt die Kanzlei zusätzlich die XML-Dateien der E-Rechnungen, schaltest du sie ein.
+>
+> Die Belege gehen wie jede andere E-Mail über dein Postfach: auf dem Weg zwischen den Servern verschlüsselt, nicht Ende zu Ende. Willst du das nicht, nimm das Paket oder den Austausch in OpenBuch.
+
+## Als Paket, einmal im Monat
+
+- **DATEV:** Der [Buchungsstapel mit Belegbildern](exporte-datev-belegbilder.md) enthält Buchungen und Originale, auch E-Rechnungen als XML. Die Kanzlei lädt das ZIP mit DATEV Belegtransfer hoch. **Nur Belege für DATEV** ist der Weg, wenn die Kanzlei selbst bucht.
+- **Andere Programme:** Der Buchungsstapel ist eine CSV-Datei im DATEV-Format, das viele Kanzleiprogramme einlesen, [Agenda](https://hilfe.candis.io/en/articles/5322859-agenda) zum Beispiel zusammen mit dem Paket der Belegbilder. Frag die Kanzlei vor dem ersten Export, ob ihr Programm es liest und wie viele Stellen ihre Konten haben.
+- **Jedes Programm:** Belege, Rechnungen und Listen als ZIP oder CSV unter [Exporte](exporte.md).
+
+## Ohne Weitergabe
+
+Die Kanzlei kann auch direkt in OpenBuch arbeiten: mit einem [eigenen Zugang](steuerberatung.md), [Fragen und Dateien](austausch.md) und dem Recht zum Buchen. Dann muss nichts hinüber.
+
+[Zurück zur Übersicht](ueberblick.md)

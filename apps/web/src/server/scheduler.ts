@@ -16,6 +16,7 @@ import { abgelaufeneUploadsEntfernen } from "./teil-upload.ts";
 import { applyPublishedRates, belegBezahltMelden, runDueDauerbelege, runDueDauereinnahmen, runDueInboxFetch, runDueQonto } from "./modules/belege/index.ts";
 import { runDueAmazonEinkaeufe } from "./modules/amazon-einkauf/index.ts";
 import { runDueBelegordner } from "./modules/belegordner/index.ts";
+import { runDueKanzleiversand } from "./modules/kanzleiversand/index.ts";
 import { runDueTextebene, runDueTexterkennung } from "./modules/textebene/index.ts";
 import { runDueExchangeRates } from "./modules/stammdaten/index.ts";
 import { runDueFristenMails, runDuePostfachFetch } from "./modules/finanzamt/index.ts";
@@ -317,8 +318,7 @@ const JOBS: ScheduledJob[] = [
     },
   },
   ...openbuchJobs({
-    versendeAusstehende,
-    runDueOnlineZahlungen,
+    ...{ versendeAusstehende, runDueKanzleiversand, runDueOnlineZahlungen },
     runDueShops: () => runDueShops(kleinunternehmerStand),
     runDueQonto,
     mahnlauf: () => runDueMahnlauf(mahnBankstand),

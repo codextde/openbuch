@@ -20,6 +20,7 @@ import { AusschuettungCard, type Ausschuettung, type Data } from "./-ausschuettu
 const ausschuettung: Ausschuettung = {
   id: "a-1",
   unklar: null,
+  portal: null,
   beschlussDate: "2026-06-30",
   auszahlungstag: "2026-07-01",
   geschaeftsjahr: 2025,

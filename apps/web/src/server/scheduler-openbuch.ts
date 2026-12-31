@@ -58,6 +58,7 @@ interface Module {
   mahnlauf: () => Promise<{ gesendet: number; fehler: string[] }>;
   runDueQonto: () => Promise<{ ok: boolean; meldung: string } | null>;
   runDueShops: () => Promise<{ shops: number; fehler: string[] }>;
+  runDueKanzleiversand: () => Promise<{ gesendet: number; fehler: number; postfach: string | null } | null>;
   schluesselAufraeumen: () => Promise<number>;
   runDueTexterkennung: () => Promise<{ gelesen: number; aufgegeben: number; dienstFehlt: boolean }>;
 }
@@ -73,6 +74,7 @@ export const openbuchJobs = ({
   raeumeAuf,
   meldeGeld,
   meldeBetrieb,
+  runDueKanzleiversand,
   schluesselAufraeumen,
   runDueTexterkennung,
 }: Module): ScheduledJob[] => [
@@ -160,6 +162,17 @@ export const openbuchJobs = ({
       if (gesendet > 0) console.log(`E-Mails zum Austausch: ${gesendet} gesendet`);
       for (const meldung of fehler) console.warn(meldung);
       return fehler.length === 0;
+    },
+  },
+  {
+    task: "tax_office_mails",
+    label: "Belege an die Kanzlei",
+    run: async () => {
+      const ergebnis = await runDueKanzleiversand();
+      if (ergebnis?.gesendet) console.log(`Belege an die Kanzlei: ${ergebnis.gesendet} gesendet`);
+      if (ergebnis?.fehler) console.warn(`Belege an die Kanzlei: ${ergebnis.fehler} nicht gesendet, siehe Einstellungen › Meine Steuerberatung`);
+      if (ergebnis?.postfach) console.warn("Belege an die Kanzlei: Das Postfach sendet nicht, die Belege warten");
+      return !ergebnis?.fehler && !ergebnis?.postfach;
     },
   },
   {

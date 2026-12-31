@@ -97,6 +97,13 @@ export const BENACHRICHTIGUNGEN = {
     seite: "/belege",
     vorgabe: { app: true, mail: true, push: true },
   },
+  kanzlei: {
+    label: "Belegversand an die Kanzlei gestört",
+    hinweis: "Wenn dein Postfach zweimal nacheinander nicht sendet.",
+    gruppe: "betrieb",
+    seite: "/einstellungen",
+    vorgabe: { app: true, mail: true, push: true },
+  },
   morgens: {
     label: "Jeden Morgen: was wartet",
     hinweis: "Belege, Überfälliges, offene Umsätze und Termine, wenn sich etwas geändert hat.",

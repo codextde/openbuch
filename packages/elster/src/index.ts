@@ -31,6 +31,7 @@ export * from "./kst.ts";
 export * from "./kst1f.ts";
 export * from "./kapesta.ts";
 export * from "./lsta.ts";
+export * from "./openbuch/portalliste.ts";
 export { hatJahresPlugin } from "./eric-plugins.ts";
 export * from "./lstb.ts";
 export * from "./elstam.ts";

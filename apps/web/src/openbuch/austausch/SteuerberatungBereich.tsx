@@ -9,6 +9,8 @@ import { nachPruefung } from "../../lib/felder-pruefen.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { type getKanzlei, saveKanzleiFn } from "../../server/functions/austausch.ts";
 import type { getZugaenge } from "../../server/functions/zugang.ts";
+import { KanzleiversandKarte } from "../kanzleiversand/KanzleiversandKarte.tsx";
+import { useIstInhaber } from "../rechte/use-recht.tsx";
 import { ZUSAMMENARBEIT } from "./begriffe.ts";
 import { EmpfehlungHinweis } from "./EmpfehlungHinweis.tsx";
 
@@ -27,10 +29,12 @@ export function SteuerberatungBereich({
   datev: { beraterNr: string; mandantNr: string };
   zugaenge: Awaited<ReturnType<typeof getZugaenge>>;
 }) {
+  const inhaber = useIstInhaber();
   return (
     <>
       <KanzleiCard kanzlei={kanzlei} />
       {kanzlei.zusammenarbeit !== "keine" && <ZugangUndNummern kanzlei={kanzlei} datev={datev} zugaenge={zugaenge} />}
+      {kanzlei.zusammenarbeit !== "keine" && inhaber && <KanzleiversandKarte />}
     </>
   );
 }

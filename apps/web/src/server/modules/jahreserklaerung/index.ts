@@ -94,5 +94,7 @@ export { gesellschafterSteuern, type GesellschafterSteuern } from "./openbuch/st
 export { steuerangabenSchema, steuerangabenSpeichern } from "./openbuch/steuerangaben.ts";
 export { sondervermoegenLoeschen, sondervermoegenSchema, sondervermoegenSpeichern } from "./openbuch/sonderbetriebsvermoegen.ts";
 export { arbeitnehmerSchema, arbeitnehmerSpeichern, groessenklasseStand, type GroessenklasseStand } from "./openbuch/groessenklasse.ts";
+export { kapgPortalliste } from "./openbuch/portalliste.ts";
+export { ebilanzDatei } from "./openbuch/ebilanz-datei.ts";
 export { feststellungUebergabe } from "./openbuch/uebergabe.ts";
 export { submitGbrGewst, gbrGewstVersandSchema } from "./gbr-gewst-versand.ts";
