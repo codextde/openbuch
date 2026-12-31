@@ -24,6 +24,7 @@ test("der Programmname wird ersetzt, das Haben der Buchführung bleibt", () => {
     "Unter „Haben“ steht ",
     " noch Eingang (etwa CRDT, H, Haben).",
     "Umsatz im Haben",
+    "Haben Zeile ",
     "Guthaben",
     "X-Haben-Hinweis",
     "\n  Haben\n",

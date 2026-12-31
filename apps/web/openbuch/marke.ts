@@ -39,7 +39,7 @@ const UNBERUEHRT = [
 const KONTOSEITE = /(?:\b(?:Soll|S)\b[\s,/:–-]*(?:und|oder|an|minus|bzw\.)?\s*|\b(?:im|ins|vom|zum) |\bH, |^Unter „|X-)$/;
 /** Dazu der Name der Erweiterung, wie man sie in den Stores der Browser findet */
 const KONTOSEITE_DANACH =
-  /^(?: für Mein ELSTER|-(?:Saldo|Seite|Kz|Kennzeichen|Buchung|Betrag|Konto\b(?=\s+\d))| und Soll|\/Soll| \((?:EUR|Eingänge)\)| kumuliert \()/;
+  /^(?: für Mein ELSTER|-(?:Saldo|Seite|Kz|Kennzeichen|Buchung|Betrag|Konto\b(?=\s+\d))| und Soll|\/Soll| Zeile $| \((?:EUR|Eingänge)\)| kumuliert \()/;
 
 export function unberuehrt(datei: string): boolean {
   return UNBERUEHRT.some((muster) => muster.test(datei));
