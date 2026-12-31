@@ -300,7 +300,8 @@ test("Jahresabschluss: Bilanz und GuV der Kleinst-GmbH, Vorjahr abschließen", a
   const nav = page.getByRole("navigation", { name: "Hauptnavigation" });
   await go("/");
   await nav.getByRole("link", { name: "Jahresabschluss" }).click();
-  await page.waitForURL(`**/abschluss/${year - 1}`);
+  // Die Bücher beginnen in diesem Jahr: Das Vorjahr wäre leer
+  await page.waitForURL(`**/abschluss/${year}`);
   await warteAufSeite(page);
 
   await go(`/abschluss/${year}`);

@@ -5,6 +5,7 @@ import { expect, it, vi } from "vitest";
 
 // Seite der Liquiditätsvorschau mit gemockten Karten: Ohne bekannten Kontostand startet die Vorschau bei 0 €, dann warnt sie nicht
 const daten = vi.hoisted(() => ({ bekannt: true, mindestbestand: 5000_00 }));
+vi.mock("../../openbuch/auswertungen/Reiter.tsx", () => ({ AuswertungenReiter: () => null }));
 vi.mock("../../server/functions/liquiditaet.ts", () => ({ getLiquiditaet: vi.fn() }));
 vi.mock("../../components/MindestbestandKarte.tsx", () => ({ MindestbestandKarte: () => null }));
 vi.mock("../../components/LohnVorschauKarte.tsx", () => ({ LohnVorschauKarte: () => null }));

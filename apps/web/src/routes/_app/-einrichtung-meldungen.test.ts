@@ -12,6 +12,7 @@ vi.mock("@tanstack/react-router", () => ({
   useRouter: () => ({ invalidate: async () => undefined }),
   createFileRoute: () => (options: unknown) => ({
     options,
+    useRouteContext: () => ({ user: { email: "max@example.com" } }),
     useLoaderData: () => ({
       stand: state.stand,
       locks: { kontenrahmen: null, versteuerung: null, kleinunternehmer: null, rechtsform: null, ohneVorsteuerabzug: null },
@@ -52,8 +53,8 @@ describe("Einrichtung mit „Meldungen gibt die Steuerberatung ab“ (#3248)", (
     expect(gewaehlt(html, "Wer gibt die Meldungen ab?")).toBe("Meldungen gibt die Steuerberatung ab");
   });
 
-  it("belegt auch beim ersten Mal vor, wenn die Auswahl schon unter Einstellungen › ELSTER gesetzt ist", () => {
-    state.stand = { ...stand, eingerichtet: false, firmendatenGespeichert: false, ausgeblendet: ["elsterhinweise"] };
+  it("belegt auch vor der ersten Einrichtung vor, wenn die Auswahl schon unter Einstellungen › ELSTER gesetzt ist", () => {
+    state.stand = { ...stand, eingerichtet: false, ausgeblendet: ["elsterhinweise"] };
     const html = render();
     expect(gewaehlt(html, "Arbeitest du mit einer Steuerberatung?")).toBe("Ja");
     expect(gewaehlt(html, "Wer gibt die Meldungen ab?")).toBe("Meldungen gibt die Steuerberatung ab");

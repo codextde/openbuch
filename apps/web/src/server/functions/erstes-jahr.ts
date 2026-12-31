@@ -1,6 +1,6 @@
 import { kalenderjahr, wirtschaftsjahrZu } from "@haben/core";
 import { createServerFn } from "@tanstack/react-start";
-import { readMiddleware } from "../middleware.ts";
+import { authMiddleware } from "../middleware.ts";
 import { beginnDerBuecher } from "../modules/buchhaltung/index.ts";
 import { loadCompany, wirtschaftsjahrEinstellung } from "../modules/stammdaten/index.ts";
 import { today } from "../today.ts";
@@ -14,12 +14,12 @@ async function anstehendesJahr(jahrZu: (datum: string) => number): Promise<numbe
 
 /** Kalenderjahr, das /jahreserklaerung ohne Jahr öffnet */
 export const getErklaerungsjahr = createServerFn({ method: "GET" })
-  .middleware([readMiddleware])
+  .middleware([authMiddleware])
   .handler(() => anstehendesJahr(kalenderjahr));
 
 /** Wirtschaftsjahr, das /abschluss ohne Jahr öffnet */
 export const getAbschlussjahr = createServerFn({ method: "GET" })
-  .middleware([readMiddleware])
+  .middleware([authMiddleware])
   .handler(async () => {
     const einstellung = wirtschaftsjahrEinstellung(await loadCompany());
     const { gruendung } = einstellung;

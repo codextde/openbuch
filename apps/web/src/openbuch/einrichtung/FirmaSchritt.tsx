@@ -100,12 +100,13 @@ export function FirmaSchritt({
               {...control}
               name="steuernummer"
               value={nummer.steuernummer}
+              spellCheck={false}
+              autoCapitalize="off"
               onChange={(e) => nummer.onSteuernummer(e.target.value, { formatieren: e.target.selectionStart === e.target.value.length, verlassen: false })}
               onBlur={(e) => nummer.onSteuernummer(e.target.value, { formatieren: true, verlassen: true })}
               placeholder="z. B. 21/815/08150"
               className="mono"
               inputMode="numeric"
-              spellCheck={false}
             />
           )}
         </Field>

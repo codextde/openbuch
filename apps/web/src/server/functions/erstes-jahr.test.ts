@@ -4,7 +4,7 @@ const stand = vi.hoisted(() => ({ heute: "2026-12-31", beginn: null as string | 
 vi.mock("@tanstack/react-start", () => ({
   createServerFn: () => ({ middleware: () => ({ handler: (handler: unknown) => handler }) }),
 }));
-vi.mock("../middleware.ts", () => ({ readMiddleware: {} }));
+vi.mock("../middleware.ts", () => ({ authMiddleware: {} }));
 vi.mock("../today.ts", () => ({ today: () => stand.heute }));
 vi.mock("../modules/buchhaltung/index.ts", () => ({ beginnDerBuecher: async () => ({ date: stand.beginn, eroeffnung: false }) }));
 vi.mock("../modules/stammdaten/index.ts", () => ({ loadCompany: async () => ({}), wirtschaftsjahrEinstellung: () => stand.einstellung }));

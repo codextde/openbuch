@@ -14,6 +14,8 @@ import { type FirmaErsteAngaben, firmaErgaenzen, firmaErsteAngaben, firmaErsteAn
 import { regelbesteuerungAbProblem } from "./regelbesteuerung-ab.ts";
 import { lockedChange, settingsLocks, type SettingsLocks, wirtschaftsjahrBeginnNach } from "./settings-guard.ts";
 
+export type { FirmaErsteAngaben };
+
 /*
  * Fragen zur Einrichtung (#266). Die Antworten gehen in die vorhandenen Felder der Firmendaten und den
  * Voranmeldungszeitraum, mit denselben Sperren wie dort (settings-guard.ts, zeitraum.ts); dazu die ausgeblendeten
