@@ -38,8 +38,9 @@
 }
 
 // Um so viel rückt der Empfänger im Anschriftfeld nach oben, in die Zusatz- und Vermerkzone: Hat er mehr als sechs Zeilen
-// (Umbruch oder c/o, #3958), steht die letzte dort, wo sonst die sechste steht, und bleibt im Fenster. Sonst 0 mm
-#let anschrift-hub(zeilen) = {
-  let hoehe(zeilen) = measure(block(width: 80mm, { set par(leading: 0.5em); zeilen.join(linebreak()) })).height
-  calc.clamp((hoehe(zeilen) - hoehe(("H",) * 6)) / 1mm, 0, 13) * 1mm
+// (Umbruch oder c/o, #3958), steht die letzte dort, wo sonst die sechste steht, und bleibt im Fenster. Sonst 0 mm. setze setzt
+// die Zeilen in eigener Größe (briefkopf.typ), gemessen gegen sechs Zeilen des Layouts
+#let anschrift-hub(zeilen, setze: inhalt => inhalt) = {
+  let hoehe(zeilen, setze) = measure(block(width: 80mm, { set par(leading: 0.5em); setze(zeilen.join(linebreak())) })).height
+  calc.clamp((hoehe(zeilen, setze) - hoehe(("H",) * 6, inhalt => inhalt)) / 1mm, 0, 13) * 1mm
 }

@@ -223,7 +223,7 @@ describe.skipIf(spawnSync("pdftotext", ["-v"]).status !== 0)("Spalten, Schriftgr
     expect(daten.tableColumns.map(({ key }) => key)).not.toContain("unitPrice");
   });
 
-  it("neben dem Briefpapier gelten eigene Ränder oben und unten, auf der ersten Seite andere als danach", () => {
+  it("mit und ohne Briefpapier gelten eigene Ränder oben und unten, auf der ersten Seite andere als danach", () => {
     const doc = lang({ ...briefpapier, ...mitBlatt({ textAb: 120, randUnten: 80, randObenFolge: 50, randUntenFolge: 25 }, { footerHidden: true }) });
     const pdf = renderInvoicePdf(doc);
     const [erste, zweite] = [woerter(pdf, 1), woerter(pdf, 2)];
@@ -235,9 +235,9 @@ describe.skipIf(spawnSync("pdftotext", ["-v"]).status !== 0)("Spalten, Schriftgr
     expect(Math.min(...inhalt(zweite).map((wort) => wort.oben))).toBeGreaterThan(50);
     expect(Math.max(...inhalt(zweite).map((wort) => wort.unten))).toBeGreaterThan(297 - 60);
     expect(Math.max(...inhalt(zweite).map((wort) => wort.unten))).toBeLessThan(297 - 25);
-    // Ohne Briefpapier bleibt der Satzspiegel des Layouts
+    // Dieselben Ränder gelten ohne Briefpapier
     const { background: _ohne, ...ohne } = doc;
-    expect(woerter(renderInvoicePdf(ohne), 1).find((wort) => wort.text === "Rechnung")!.oben).toBeLessThan(105);
+    expect(woerter(renderInvoicePdf(ohne), 1).find((wort) => wort.text === "Rechnung")!.oben).toBeGreaterThan(119);
   });
 
   it.each(LAYOUTS)("%s: Die Vorschau legt eine eigene Folgeseite des Briefpapiers unter jedes weitere Blatt", async (_name, layout) => {
@@ -267,7 +267,8 @@ describe.skipIf(spawnSync("pdftotext", ["-v"]).status !== 0)("Spalten, Schriftgr
 
   it.each(LAYOUTS)("%s: größere Schrift je Bereich, das Anschriftfeld bleibt gleich", (_name, layout) => {
     const groesse = (schnitt: "layout" | "fett") => ({ groesse: 130, schnitt });
-    const blatt: Partial<Blatt> = { schrift: { text: groesse("layout"), heading: groesse("fett"), table: groesse("layout"), totals: groesse("fett") } };
+    const schrift = { ...DEFAULT_BLATT.schrift, text: groesse("layout"), heading: groesse("fett"), table: groesse("layout"), totals: groesse("fett") };
+    const blatt: Partial<Blatt> = { schrift };
     const [klein, gross] = [{}, blatt].map((wahl) =>
       woerter(renderInvoicePdf({ ...sampleDocument({ intro: "Einleitungstext" }), layout, ...mitBlatt(wahl) }), 1),
     );

@@ -5,7 +5,9 @@ import { BLATT_OHNE_BRIEFPAPIER, type LetterheadDesign, OHNE_BRIEFPAPIER } from 
 import { meldungMitFokus } from "../lib/fokus-woanders.ts";
 import { useAction } from "../lib/use-action.ts";
 import { useFokusNachSperre } from "../lib/use-fokus-nach-sperre.ts";
-import { BriefpapierRaender, BriefpapierSeiten } from "../openbuch/gestaltung/BriefpapierFelder.tsx";
+import { BriefpapierSeiten } from "../openbuch/gestaltung/BriefpapierFelder.tsx";
+import { GestaltungVorschau } from "../openbuch/gestaltung/GestaltungVorschau.tsx";
+import { RaenderGruppe } from "../openbuch/gestaltung/RaenderGruppe.tsx";
 import { FREIE_ZAHLEN, RAND_ZAHLEN, useBlattPruefung } from "../openbuch/gestaltung/use-blatt-pruefung.ts";
 import { useIstInhaber } from "../openbuch/rechte/use-recht.tsx";
 import { deleteBackground, getBackground, inspectBackground, saveLetterheadDesign, uploadBackground } from "../server/functions/logo.ts";
@@ -16,7 +18,7 @@ import { layoutHint, LayoutHintText, layoutHintId, type LayoutHints } from "./La
 import { LogoUpload } from "./LogoUpload.tsx";
 import { profilAdresse, useMarkenprofil } from "./markenprofil-kontext.ts";
 import { NoticeBanner } from "./NoticeBanner.tsx";
-import { RandFelder, useRaenderPruefung } from "./RandFelder.tsx";
+import { useRaenderPruefung } from "./RandFelder.tsx";
 
 /**
  * Speichert den Entwurf einer Karte. „Speichern“ (`knopf`) ist danach gesperrt, weil nichts mehr zu speichern ist: Der Fokus
@@ -55,6 +57,7 @@ export function LetterheadOptionsCard({ design, logo, hints }: { design: Letterh
       <p className="small muted" style={{ margin: 0 }}>
         Logo als PNG (gern mit transparentem Hintergrund) oder JPEG, bis 2 MB. Schon festgeschriebene Belege behalten ihr PDF.
       </p>
+      <GestaltungVorschau design={draft.design} aenderungen={draft.changes} stand={logo} />
       <DesignOptionFields
         design={draft.design}
         onChange={draft.set}
@@ -118,8 +121,8 @@ export function LetterheadBackgroundCard({
   const load = useServerFn(getBackground);
   const profil = useMarkenprofil();
   const { busy, notice, setNotice, knopf, speichern } = useDesignSpeichern(draft);
-  const raender = useRaenderPruefung(draft.design, background);
-  const blatt = useBlattPruefung(draft.design.blatt, background ? RAND_ZAHLEN : []);
+  const raender = useRaenderPruefung(draft.design);
+  const blatt = useBlattPruefung(draft.design.blatt, RAND_ZAHLEN);
   const felder = (element: HTMLElement | null) => {
     raender.form(element);
     blatt.form(element);
@@ -132,7 +135,7 @@ export function LetterheadBackgroundCard({
 
   return (
     <section ref={felder} className="card design-card" aria-labelledby="briefpapier-heading">
-      <h2 id="briefpapier-heading">Briefpapier</h2>
+      <h2 id="briefpapier-heading">Briefpapier und Ränder</h2>
       <p className="small muted" style={{ margin: 0 }}>
         Briefpapier im Format A4 hochkant (mindestens 1240 × 1754 Pixel), als PNG, JPEG oder PDF bis 2 MB. Geeignete PDF-Dateien behalten Text, Links und
         Vektoren; bei anderen PDFs erklärt Haben vor dem Speichern, dass sie nur als Bild eingebunden werden. Dein hochgeladenes Logo liegt über dem
@@ -165,8 +168,6 @@ export function LetterheadBackgroundCard({
         describedBy={layoutHintId("backgroundPages", pagesHint)}
       />
       <LayoutHintText option="backgroundPages" hint={pagesHint} />
-      {background && <RandFelder design={draft.design} onChange={draft.set} error={raender.error} hints={hints} disabled={busy} />}
-      {background && <BriefpapierRaender blatt={draft.design.blatt} onChange={(teil) => draft.set({ blatt: teil })} error={blatt.error} disabled={busy} />}
       <label className="checkbox">
         <input
           type="checkbox"
@@ -176,6 +177,8 @@ export function LetterheadBackgroundCard({
         />
         Fußzeile steht auf dem Briefpapier
       </label>
+      <GestaltungVorschau design={draft.design} aenderungen={draft.changes} stand={background} />
+      <RaenderGruppe design={draft.design} onChange={draft.set} randFehler={raender.error} blattFehler={blatt.error} hints={hints} disabled={busy} />
       <div className="actions">
         <button ref={knopf} type="button" className="btn" disabled={busy || !draft.dirty} onClick={onSave}>
           Speichern

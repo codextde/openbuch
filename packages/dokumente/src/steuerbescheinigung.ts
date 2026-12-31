@@ -1,4 +1,12 @@
-import { formatEuro, type BescheinigungsZeile, type LegalInfo, type Steuerbescheinigung } from "@haben/core";
+import {
+  BLATT_OHNE_BRIEFPAPIER,
+  DEFAULT_BLATT,
+  formatEuro,
+  OHNE_BRIEFPAPIER,
+  type BescheinigungsZeile,
+  type LegalInfo,
+  type Steuerbescheinigung,
+} from "@haben/core";
 import { formatDate } from "./format.ts";
 import { legalLine, renderSteuerbescheinigungPdf } from "./pdf.ts";
 import type { Letterhead } from "./types.ts";
@@ -62,7 +70,11 @@ export function steuerbescheinigungPdfData({ bescheinigung: b, legalInfo }: Steu
   };
 }
 
-export function buildSteuerbescheinigungPdf({ background: _bild, ...doc }: SteuerbescheinigungDocument): Uint8Array {
-  // Unter dem Blatt liegt nur Briefpapier als PDF; neben einem Bild blieben die eigenen Ränder leer (#665)
+export function buildSteuerbescheinigungPdf({ background: bild, ...rest }: SteuerbescheinigungDocument): Uint8Array {
+  // Unter dem Blatt liegt nur Briefpapier als PDF; die Ränder neben einem Bild blieben leer (#665)
+  const doc =
+    bild && rest.options
+      ? { ...rest, options: { ...rest.options, ...OHNE_BRIEFPAPIER, blatt: { ...(rest.options.blatt ?? DEFAULT_BLATT), ...BLATT_OHNE_BRIEFPAPIER } } }
+      : rest;
   return renderSteuerbescheinigungPdf(steuerbescheinigungPdfData(doc), doc.bescheinigung.ausstellungstag, doc);
 }

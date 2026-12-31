@@ -15,6 +15,7 @@ import {
   referenceMeta,
 } from "./format.ts";
 import { rechnungsleistung, rechnungstitel } from "./belegkopf.ts";
+import { anschriftImFuss } from "./openbuch/blatt-eingaben.ts";
 import { einbehaltBlock } from "./openbuch/einbehalt-block.ts";
 import { korrekturBezug } from "./openbuch/korrektur-bezug.ts";
 import { mitZielland, ossHinweis } from "./oss-hinweis.ts";
@@ -295,8 +296,8 @@ export function renderBlattPdf(template: Blattvorlage, data: object, date: strin
 }
 
 /** Fußzeile wie auf der Rechnung: Kontakt, Bank, Steuernummern und WEEE-Reg.-Nr. */
-export function footerColumns(seller: InvoiceDocument["seller"], t: Texts = TEXTS.de): string[][] {
-  const contact = [...sellerLines(seller, t), seller.email];
+export function footerColumns(seller: InvoiceDocument["seller"], t: Texts = TEXTS.de, mitAnschrift = true): string[][] {
+  const contact = [...(mitAnschrift ? sellerLines(seller, t) : [seller.name, ...(seller.namenszusatz ? [seller.namenszusatz] : [])]), seller.email];
   if (seller.telefon) contact.push(`${t.phone} ${seller.telefon}`);
   const bank: string[] = [];
   if (seller.bank) bank.push(seller.bank);
@@ -344,7 +345,7 @@ export function footerData(seller: InvoiceDocument["seller"], t: Texts = TEXTS.d
   // Nur mit Briefpapier: Ohne stünden die Pflichtangaben nirgends
   if ((letterhead.background || letterhead.backgroundPdf) && options?.footerHidden) return { footer: [], footerFormatted: null, legal: null };
   const columns = options ? activeFooterColumns(options) : null;
-  if (!columns) return { footer: footerColumns(seller, t), footerFormatted: null, legal: legalLine(seller.legalInfo, t) };
+  if (!columns) return { footer: footerColumns(seller, t, anschriftImFuss(letterhead)), footerFormatted: null, legal: legalLine(seller.legalInfo, t) };
   const legal = !letterhead.legalFieldOnly && legalInFooter(columns, seller.legalInfo) ? null : legalLine(seller.legalInfo, t);
   const values = { ...footerValues(seller), iban: seller.iban ? formatIban(seller.iban) : "" };
   const footerRows = customFooterRows(columns, letterhead.legalFieldOnly ? { ...values, ...legalFooterValues(undefined) } : values, {

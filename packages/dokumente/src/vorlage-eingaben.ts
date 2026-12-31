@@ -12,7 +12,7 @@ import {
   logoStelle,
   STANDARD_LAYOUT_ID,
 } from "@haben/core";
-import { blattLook, blattRaender, folgekopfZeile, logoMasse } from "./openbuch/blatt-eingaben.ts";
+import { blattLook, blattRaender, folgekopfZeile, logoMasse, mitAbsenderwahl } from "./openbuch/blatt-eingaben.ts";
 import type { Letterhead } from "./types.ts";
 
 /*
@@ -49,13 +49,13 @@ function legalPosition(letterhead: Letterhead, layout: ReturnType<typeof katalog
   return stelle === "rand" ? gewaehlt : stelle;
 }
 
-/**
- * Eigene Ränder neben dem Briefpapier (#665), nur wo eines hinterlegt ist. Ein eingebautes Layout mit Randspalte füllt das
- * Blatt bis zum rechten Rand und behält seinen Satzspiegel.
- */
+/** Ein eingebautes Layout mit Randspalte füllt das Blatt bis zum rechten Rand: Es behält seinen Satzspiegel und das Logo oben */
+const mitRandspalte = (letterhead: Letterhead, layout: ReturnType<typeof katalogLayout>["layout"], optionen: Record<string, string>) =>
+  letterhead.layout !== undefined && legalStelle(layout, optionen, "layout") === "rand";
+
+/** Eigene Ränder (#665), auch ohne Briefpapier */
 function eigeneRaender(letterhead: Letterhead, layout: ReturnType<typeof katalogLayout>["layout"], optionen: Record<string, string>) {
-  if (!letterhead.background && !letterhead.backgroundPdf) return {};
-  if (letterhead.layout && legalStelle(layout, optionen, "layout") === "rand") return {};
+  if (mitRandspalte(letterhead, layout, optionen)) return {};
   const options = letterhead.options ?? DEFAULT_OPTIONS;
   const raender = briefpapierRaender(options);
   return { ...(raender ? { marginLeft: raender.links, marginRight: raender.rechts } : {}), ...blattRaender(options.blatt) };
@@ -75,6 +75,7 @@ export function templateInputs(data: object, letterhead: Letterhead): object {
     logoWidth: size.width,
     logoLeft: stelle === "links",
     logoPosition: stelle,
+    ...(options.blatt?.logoAnschrift && !mitRandspalte(letterhead, layout, optionen) ? { logoPlace: options.blatt.logoAnschrift } : {}),
     foldMarks: options.foldMarks,
     backgroundPages: options.backgroundPages,
     ...eigeneRaender(letterhead, layout, optionen),
@@ -91,7 +92,7 @@ export function templateInputs(data: object, letterhead: Letterhead): object {
   const accent = letterhead.options?.accentFromLayout ? vorgaben.accent : (letterhead.accent ?? DEFAULT_ACCENT);
   const { regular, medium, semibold } = LETTERHEAD_FONTS[font];
   return {
-    ...mitGruppen(data),
+    ...mitGruppen(mitAbsenderwahl(data, letterhead)),
     ...folgekopfZeile(data, options.blatt),
     accent,
     palette: accentPalette(accent),

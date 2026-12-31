@@ -219,11 +219,13 @@ export async function markenprofilAnlegen(actor: string, input: unknown): Promis
     const standard = await profilZumSchreiben(tx);
     const daten = await pruefen(tx, input, null);
     if ((await anzahlMarkenprofile(tx)) >= MAX_MARKENPROFILE) throw new MarkenprofilError(`Mehr als ${MAX_MARKENPROFILE} Markenprofile gehen nicht.`);
-    const [vorlage] = await tx.select({ settings: profiles.settings }).from(profiles).where(eq(profiles.id, standard));
+    const [vorlage] = await tx.select({ settings: profiles.settings, briefpapier: profiles.backgroundSha256 }).from(profiles).where(eq(profiles.id, standard));
     const gestaltung = vorlage?.settings ?? designWithDefaults(null);
+    // Ränder neben dem Briefpapier passen nicht zum weißen Blatt der neuen Marke; ohne Briefpapier gesetzte gelten auch für sie
+    const ohne = vorlage?.briefpapier ? { ...OHNE_BRIEFPAPIER, blatt: { ...gestaltung.blatt, ...BLATT_OHNE_BRIEFPAPIER } } : {};
     const [row] = await tx
       .insert(profiles)
-      .values({ ...daten, isDefault: false, settings: { ...gestaltung, ...OHNE_BRIEFPAPIER, blatt: { ...gestaltung.blatt, ...BLATT_OHNE_BRIEFPAPIER } } })
+      .values({ ...daten, isDefault: false, settings: { ...gestaltung, ...ohne } })
       .returning({ id: profiles.id });
     return row!.id;
   });

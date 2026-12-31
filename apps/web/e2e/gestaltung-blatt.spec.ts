@@ -15,7 +15,7 @@ const spalten = (page: Page) => karte(page).getByRole("list", { name: "Spalten d
 
 test("Spalten mit der Tastatur ordnen und umbenennen, Anschrift verschieben; die Vorschau richtet sich danach", async ({ browser }) => {
   const page = await einstellungen(browser);
-  const feld = karte(page).getByLabel("Von links (mm)");
+  const feld = karte(page).getByLabel("Anschrift von links (mm)");
   const speichern = karte(page).getByRole("button", { name: "Speichern" });
   await test.step("Der Fokus bleibt am Pfeil, am Rand geht er an den anderen", async () => {
     const menge = karte(page).getByRole("button", { name: "Menge weiter nach links" });

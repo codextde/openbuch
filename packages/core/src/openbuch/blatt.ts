@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /*
  * Feinheiten des Blatts in der Beleggestaltung: Folgeseiten, Spalten der Positionen, Schriftgrößen, Größe des Logos, Stelle der
- * Anschrift und die Ränder oben und unten neben dem Briefpapier. Ein Eintrag `blatt` in den Einstellungen des Markenprofils;
+ * Anschrift, Absender und die Ränder oben und unten. Ein Eintrag `blatt` in den Einstellungen des Markenprofils;
  * eigene Layouts bekommen alles über den Feldvertrag (packages/dokumente/src/openbuch/blatt.ts).
  */
 
@@ -27,11 +27,15 @@ export const SPALTEN_NAMEN: Record<TabellenSpalte, string> = {
 /** „Pos.“ steht immer links und der Betrag immer rechts außen: Darunter stehen Zwischensumme, Übertrag und Summen */
 export const FESTE_SPALTEN: ReadonlySet<TabellenSpalte> = new Set(["pos", "net"]);
 
-export const SCHRIFT_BEREICHE = ["text", "heading", "table", "totals"] as const;
+/** In der Reihenfolge auf dem Blatt; „tableHeader“ und „itemTitle“ stehen in der Tabelle und zählen ab deren Größe */
+export const SCHRIFT_BEREICHE = ["sender", "recipient", "meta", "heading", "text", "table", "tableHeader", "itemTitle", "totals", "footer"] as const;
 export type SchriftBereich = (typeof SCHRIFT_BEREICHE)[number];
 export type SchriftSchnitt = "layout" | "normal" | "fett";
 
 export type Seitenzahl = "rechts" | "mitte" | "aus";
+
+/** Stelle des Logos neben oder unter dem Anschriftfeld statt oben im Briefkopf */
+export type LogoAnschrift = "neben" | "unter";
 
 export interface Blatt {
   /** Belegart, Nummer und Kunde über dem Text jeder Folgeseite */
@@ -43,7 +47,11 @@ export interface Blatt {
   seitenzahl: Seitenzahl;
   /** Folgeseiten auf Seite 2 des Briefpapiers; nur bei einem PDF mit mindestens zwei Seiten */
   zweiteSeite: boolean;
-  /** Neben dem Briefpapier, in ganzen mm von der Blattkante; null = wie im Layout */
+  /** Kleine Absenderzeile über der Anschrift; ohne Briefpapier nur abwählbar, wenn die Fußzeile die Anschrift nennt */
+  absenderzeile: boolean;
+  /** Anschrift der Firma in der automatischen Fußzeile; ohne Briefpapier nur neben der Absenderzeile abwählbar */
+  firmenanschrift: boolean;
+  /** In ganzen mm von der Blattkante; null = wie im Layout */
   textAb: number | null;
   randUnten: number | null;
   randObenFolge: number | null;
@@ -59,12 +67,16 @@ export interface Blatt {
   rabattSpalte: boolean;
   /** Größe des Logos in Prozent von „M“; null = S, M oder L */
   logoProzent: number | null;
+  /** null = oben, an der Stelle aus logoPosition; Layouts mit Randspalte setzen es immer oben */
+  logoAnschrift: LogoAnschrift | null;
   /** Größe in Prozent der Größe im Layout */
   schrift: Record<SchriftBereich, { groesse: number; schnitt: SchriftSchnitt }>;
   /** Stelle der Anschrift in ganzen mm von links und oben; null = 25 und 45 mm */
   anschriftLinks: number | null;
   anschriftOben: number | null;
 }
+
+const WIE_IM_LAYOUT = { groesse: 100, schnitt: "layout" } as const;
 
 const VORGABE_FOLGE = TABELLEN_SPALTEN.filter((key) => !FESTE_SPALTEN.has(key));
 
@@ -74,6 +86,8 @@ export const DEFAULT_BLATT: Blatt = {
   zusammenhalten: true,
   seitenzahl: "rechts",
   zweiteSeite: false,
+  absenderzeile: true,
+  firmenanschrift: true,
   textAb: null,
   randUnten: null,
   randObenFolge: null,
@@ -84,17 +98,13 @@ export const DEFAULT_BLATT: Blatt = {
   gtin: false,
   rabattSpalte: false,
   logoProzent: null,
-  schrift: {
-    text: { groesse: 100, schnitt: "layout" },
-    heading: { groesse: 100, schnitt: "layout" },
-    table: { groesse: 100, schnitt: "layout" },
-    totals: { groesse: 100, schnitt: "layout" },
-  },
+  logoAnschrift: null,
+  schrift: Object.fromEntries(SCHRIFT_BEREICHE.map((bereich) => [bereich, WIE_IM_LAYOUT])) as Blatt["schrift"],
   anschriftLinks: null,
   anschriftOben: null,
 };
 
-/** Ohne Briefpapier gilt wieder der Satzspiegel des Layouts */
+/** Wird das Briefpapier entfernt, gilt wieder der Satzspiegel des Layouts */
 export const BLATT_OHNE_BRIEFPAPIER = { zweiteSeite: false, textAb: null, randUnten: null, randObenFolge: null, randUntenFolge: null } satisfies Partial<Blatt>;
 
 /** Jede Spalte genau einmal; was eine ältere Zeile nicht kennt, steht an seiner üblichen Stelle hinter der Spalte davor */
@@ -131,7 +141,21 @@ export const BLATT_GRENZEN = {
 export type BlattZahl = keyof typeof BLATT_GRENZEN;
 
 /** Auswahl in Schritten zu 5 %: Darunter ist die Schrift in den kleinen Zeilen nicht mehr zu lesen, darüber passt die Tabelle nicht mehr */
-export const SCHRIFT_GROESSEN: readonly number[] = [80, 85, 90, 95, 100, 105, 110, 115, 120, 125, 130];
+const SCHRIFT_GROESSEN: readonly number[] = [80, 85, 90, 95, 100, 105, 110, 115, 120, 125, 130];
+
+/** Engere Grenzen: Absenderzeile und Fuß sind schon klein, und eine größere Anschrift passte nicht ins Fenster */
+const SCHRIFT_GRENZEN: Partial<Record<SchriftBereich, { min: number; max: number }>> = {
+  sender: { min: 90, max: 130 },
+  recipient: { min: 85, max: 120 },
+  tableHeader: { min: 85, max: 130 },
+  itemTitle: { min: 85, max: 130 },
+  footer: { min: 90, max: 130 },
+};
+
+export function schriftGroessen(bereich: SchriftBereich): readonly number[] {
+  const { min, max } = SCHRIFT_GRENZEN[bereich] ?? { min: 80, max: 130 };
+  return SCHRIFT_GROESSEN.filter((groesse) => groesse >= min && groesse <= max);
+}
 
 const einheit = (key: BlattZahl) => (key === "logoProzent" ? "\u00a0%" : "\u00a0mm");
 
@@ -162,7 +186,7 @@ export function stehtImFenster(blatt: Blatt): boolean {
 }
 
 const zahl = z.number().int().min(0).max(999).nullable();
-const schrift = z.object({ groesse: z.number().int().min(80).max(130).multipleOf(5), schnitt: z.enum(["layout", "normal", "fett"]) });
+const schrift = z.object({ groesse: z.number(), schnitt: z.enum(["layout", "normal", "fett"]) });
 
 const blattVollstaendig = z.object({
   folgekopf: z.boolean(),
@@ -170,6 +194,8 @@ const blattVollstaendig = z.object({
   zusammenhalten: z.boolean(),
   seitenzahl: z.enum(["rechts", "mitte", "aus"]),
   zweiteSeite: z.boolean(),
+  absenderzeile: z.boolean(),
+  firmenanschrift: z.boolean(),
   textAb: zahl,
   randUnten: zahl,
   randObenFolge: zahl,
@@ -180,10 +206,14 @@ const blattVollstaendig = z.object({
   gtin: z.boolean(),
   rabattSpalte: z.boolean(),
   logoProzent: zahl,
-  schrift: z.object({ text: schrift, heading: schrift, table: schrift, totals: schrift }),
+  logoAnschrift: z.enum(["neben", "unter"]).nullable(),
+  // Ein älterer Stand nennt nur die Bereiche, die es damals gab
+  schrift: z
+    .partialRecord(z.enum(SCHRIFT_BEREICHE), schrift)
+    .refine((wahl) => Object.entries(wahl).every(([bereich, wert]) => schriftGroessen(bereich as SchriftBereich).includes(wert.groesse))),
   anschriftLinks: zahl,
   anschriftOben: zahl,
-}) satisfies z.ZodType<Blatt>;
+}) satisfies z.ZodType<Omit<Blatt, "schrift">>;
 
 /** Eingabe aus Einstellungen und Vorschau: nur, was sich ändert; ob die Zahlen passen, prüft blattFehler erst beim Speichern */
 export const blattSchema = blattVollstaendig.partial();

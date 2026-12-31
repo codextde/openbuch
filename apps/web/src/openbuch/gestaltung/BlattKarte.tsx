@@ -4,6 +4,7 @@ import { useDesignSpeichern } from "../../components/GestaltungCards.tsx";
 import type { LayoutHints } from "../../components/LayoutHint.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { BlattAbschnitte } from "./BlattAbschnitte.tsx";
+import { GestaltungVorschau } from "./GestaltungVorschau.tsx";
 import { FREIE_ZAHLEN, useBlattPruefung } from "./use-blatt-pruefung.ts";
 
 /** Folgeseiten, Spalten, Schriftgrößen und Anschrift unter Einstellungen › Beleggestaltung */
@@ -14,7 +15,7 @@ export function BlattKarte({ design, hints }: { design: LetterheadDesign; hints?
   return (
     <section ref={pruefung.form} className="card design-card" aria-labelledby="feinheiten-heading">
       <h2 id="feinheiten-heading">Folgeseiten, Spalten und Schriftgrößen</h2>
-      <p className="small muted">Wie es aussieht, zeigt die Vorschau im Entwurf einer Rechnung; dort stehen dieselben Felder.</p>
+      <GestaltungVorschau design={draft.design} aenderungen={draft.changes} offen />
       <BlattAbschnitte draft={draft} error={pruefung.error} disabled={busy} hints={hints} />
       <div className="actions">
         <button

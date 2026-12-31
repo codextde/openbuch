@@ -277,16 +277,16 @@ describe("Eigene Ränder in den Daten der Vorlage", () => {
     expect(look(briefkopf({ backgroundMarginLeft: 60 }))).toMatchObject({ marginLeft: 60, marginRight: 20 });
   });
 
-  it("fehlen ohne eigene Ränder, ohne Briefpapier und bei Unzulässigem, das Blatt bleibt dann wie bisher", () => {
-    const { backgroundPdf: _papier, ...ohnePapier } = briefkopf({ backgroundMarginRight: 55 });
-    for (const lh of [briefkopf({}), ohnePapier, briefkopf({ backgroundMarginRight: 5 }), briefkopf({ backgroundMarginLeft: 60, backgroundMarginRight: 60 })]) {
+  it("fehlen ohne eigene Ränder und bei Unzulässigem, das Blatt bleibt dann wie bisher", () => {
+    for (const lh of [briefkopf({}), briefkopf({ backgroundMarginRight: 5 }), briefkopf({ backgroundMarginLeft: 60, backgroundMarginRight: 60 })]) {
       expect(look(lh)).not.toHaveProperty("marginLeft");
       expect(look(lh)).not.toHaveProperty("marginRight");
     }
   });
 
-  it("gelten auch neben einem Bild und für ein eigenes Layout", () => {
+  it("gelten auch ohne Briefpapier, neben einem Bild und für ein eigenes Layout", () => {
     const { backgroundPdf: _papier, ...bild } = briefkopf({ backgroundMarginRight: 55 });
+    expect(look(bild)).toMatchObject({ marginLeft: 25, marginRight: 55 });
     expect(look({ ...bild, background: { data: BEISPIEL_PNG, format: "png" } })).toMatchObject({ marginRight: 55 });
   });
 });

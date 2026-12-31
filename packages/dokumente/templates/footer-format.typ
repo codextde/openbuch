@@ -213,11 +213,15 @@
   }
 }
 
+// Schriftgröße des Fußes unten auf dem Blatt, mit eigener Wahl in der Gestaltung (look.type.footer). Direkt gesetzt: Eine Regel über
+// den ganzen Text griffe bei IBAN und Webadresse, die ihrerseits eine Regel zusammenhält, ein zweites Mal
+#let fuss-groesse(d) = 7pt * d.at("look", default: (:)).at("type", default: (:)).at("footer", default: (size: 100)).size / 100
+
 // Die Spalten des Fußes nebeneinander: eigene (footerRows, footerFormatted) oder die automatischen (footer), dazu die
 // Registerangaben als weitere Spalte (`register`, je Angabe eine Zeile). look.footerAlign „unten“ stellt die letzten Zeilen
 // auf eine Linie (#2046).
 #let fussspalten(d, breite, farbe, run-style, register: ()) = {
-  set text(size: 7pt, fill: farbe)
+  set text(size: fuss-groesse(d), fill: farbe)
   set par(leading: 0.45em)
   let schlicht(inhalt) = (runs: ((text: inhalt, bold: false, italic: false, underline: false),))
   let eigene = d.at("footerRows", default: none)

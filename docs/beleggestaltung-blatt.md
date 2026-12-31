@@ -1,13 +1,13 @@
 ---
 title: "Folgeseiten, Spalten und Schriftgrößen auf Rechnungen"
 description: >-
-  Kopfzeile und Übertrag auf Folgeseiten, Seitenzahl, Spalten der Positionen umbenennen und ordnen, Schriftgrößen
-  und die Stelle der Anschrift einstellen.
+  Kopfzeile und Übertrag auf Folgeseiten, Seitenzahl, Spalten der Positionen umbenennen und ordnen, Schriftgrößen,
+  Absenderzeile und Stelle der Anschrift einstellen.
 ---
 
 # Folgeseiten, Spalten und Schriftgrößen
 
-Unter **Einstellungen › Beleggestaltung › Folgeseiten, Spalten und Schriftgrößen** oder über das Zahnrad in der [Vorschau](rechnungen-entwurf.md#vorschau), die jede Änderung sofort zeigt. Änderungen gelten für das, was ab dann erzeugt wird, für alle Belegarten und alle eingebauten Layouts; schon festgeschriebene PDFs bleiben unverändert.
+Unter **Einstellungen › Beleggestaltung › Folgeseiten, Spalten und Schriftgrößen** oder über das Zahnrad in der [Vorschau](rechnungen-entwurf.md#vorschau), die jede Änderung sofort zeigt. In den Einstellungen klappst du dafür **Vorschau** auf: Sie zeigt eine Beispielrechnung mit zwei Seiten samt den Änderungen, die du noch nicht gespeichert hast. **Zurücksetzen** neben einer Überschrift stellt nur diesen Abschnitt auf die Vorgaben, gespeichert wird auch das erst mit **Speichern**. Änderungen gelten für das, was ab dann erzeugt wird, für alle Belegarten und alle eingebauten Layouts; schon festgeschriebene PDFs bleiben unverändert.
 
 ## Folgeseiten
 
@@ -33,11 +33,24 @@ Ob Artikelnummer und USt eine Spalte bekommen, stellst du unter [Logo und Blatt]
 
 ## Schriftgrößen
 
-Text, Überschrift, Tabelle und Summen lassen sich einzeln auf 80 bis 130 % der Größe im Layout stellen und auf **Normal** oder **Halbfett**. Die Schrift selbst wählst du unter [Logo und Blatt](beleggestaltung-logo.md#logo-und-blatt). Die Fußzeile und die Anschrift behalten ihre Größe.
+Jeder Teil des Blatts hat eine eigene Größe in Prozent der Größe im Layout und einen eigenen Schnitt, **Normal** oder **Halbfett**. Die Schrift selbst wählst du unter [Logo und Blatt](beleggestaltung-logo.md#logo-und-blatt).
 
-## Anschrift
+| Teil | Größe | Gemeint ist |
+| --- | --- | --- |
+| Absenderzeile | 90 bis 130 % | Die kleine Zeile über der Anschrift |
+| Empfänger | 85 bis 120 % | Die Anschrift des Kunden. Passt eine lange größer nicht mehr ins Anschriftfeld, bleibt sie in der Größe des Layouts |
+| Angaben zum Beleg | 80 bis 130 % | Nummer, Datum, Kundennummer und Bezüge. Brauchen sie mehr Platz, beginnt der Betreff tiefer |
+| Überschrift, Text, Summen | 80 bis 130 % | Titel; Einleitung, Zahlung und Schluss; Beträge unter der Tabelle |
+| Tabelle | 80 bis 130 % | Alle Zeilen der Positionen, auf der Mahnung die Rechnungen |
+| Tabellenkopf, Bezeichnung | 85 bis 130 % | Kopfzeile und Name der Position. Sie wachsen mit der Tabelle, ihre eigene Größe kommt dazu; zusammen bleiben es 80 bis 150 % |
+| Fußzeile | 90 bis 130 % | Alle Spalten samt Registerangaben; der untere Rand wächst mit |
 
-**Von links** und **Von oben** verschieben die Anschrift in ganzen Millimetern, wenn das Fenster deiner Umschläge anders sitzt; leer sind es 25 mm und 45 mm nach DIN 5008, Form B. Passt die Anschrift damit nicht mehr ganz in ein solches Fenster, steht ein Hinweis darunter. Speichern geht trotzdem.
+## Absender und Anschrift
+
+- **Kleine Absenderzeile über der Anschrift:** Schalte sie aus, wenn dein Briefpapier oder Umschlag schon einen Absender trägt.
+- **Anschrift der Firma in der Fußzeile:** Ausgeschaltet stehen in der automatischen Fußzeile nur Name, Kontakt, Bank und Steuernummern. In einer [eigenen Fußzeile](beleggestaltung-fusszeile.md) bestimmst du das selbst.
+- Dein Name und deine Anschrift müssen auf jeder Rechnung stehen (§ 14 Abs. 4 Nr. 1 UStG). Ohne Briefpapier bleibt darum eine der beiden Stellen: Nennt die Fußzeile die Anschrift nicht, druckt OpenBuch die Absenderzeile weiter. Mit Briefpapier können beide entfallen; ob die Anschrift darauf steht, kann OpenBuch nicht prüfen.
+- **Anschrift von links** und **von oben** verschieben die Anschrift in ganzen Millimetern, wenn das Fenster deiner Umschläge anders sitzt; leer sind es 25 mm und 45 mm nach DIN 5008, Form B. Passt die Anschrift damit nicht mehr ganz in ein solches Fenster, steht ein Hinweis darunter. Speichern geht trotzdem.
 
 ## Eigene Layouts
 

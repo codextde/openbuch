@@ -3,6 +3,7 @@ import { flushSync } from "react-dom";
 import { type Blatt, FESTE_SPALTEN, SPALTEN_NAMEN, TABELLEN_SPALTEN, type TabellenSpalte } from "@haben/core";
 import { ButtonTip } from "../../components/ButtonTip.tsx";
 import { Icon } from "../../components/Icon.tsx";
+import { Gruppe, vorgabeFuer, weichtAb } from "./Gruppe.tsx";
 
 const RICHTUNGEN = [
   { richtung: -1, wohin: "weiter nach links", tip: "Nach links auf dem Blatt", icon: "arrow-up" },
@@ -22,6 +23,8 @@ function verschoben(folge: readonly TabellenSpalte[], key: TabellenSpalte, richt
   [neu[stelle], neu[stelle + richtung]] = [neu[stelle + richtung]!, neu[stelle]!];
   return neu;
 }
+
+const FELDER = ["spaltenFolge", "spaltenNamen", "einzelpreis", "gtin", "rabattSpalte"] as const satisfies readonly (keyof Blatt)[];
 
 /** Ein geleertes Feld nimmt den eigenen Namen ganz heraus: Es gilt der übliche, und die Karte hat nichts zu speichern */
 function umbenannt(namen: Blatt["spaltenNamen"], key: TabellenSpalte, name: string): Blatt["spaltenNamen"] {
@@ -48,12 +51,11 @@ export function SpaltenFelder({ blatt, onChange }: { blatt: Blatt; onChange: (te
   }
 
   return (
-    <section className="spalten-felder">
-      <h3 id={`${id}-titel`}>Spalten der Positionen</h3>
+    <Gruppe titel="Spalten der Positionen" className="spalten-felder" geaendert={weichtAb(blatt, FELDER)} onReset={() => onChange(vorgabeFuer(FELDER))}>
       <p className="small muted" id={`${id}-zweck`}>
         Von links nach rechts. Eigene Namen gelten auf deutschen Belegen; „Pos.“ und der Betrag bleiben außen.
       </p>
-      <ol className="spalten-liste" aria-labelledby={`${id}-titel`}>
+      <ol className="spalten-liste" aria-label="Spalten der Positionen">
         {alle.map((key) => (
           <li key={key}>
             <label htmlFor={`${id}-${key}`}>{SPALTEN_NAMEN[key]}</label>
@@ -110,6 +112,6 @@ export function SpaltenFelder({ blatt, onChange }: { blatt: Blatt; onChange: (te
           </span>
         </div>
       ))}
-    </section>
+    </Gruppe>
   );
 }

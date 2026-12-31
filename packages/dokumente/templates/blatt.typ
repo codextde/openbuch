@@ -60,21 +60,28 @@
   }
 }
 
-// Eigene Schriftgröße und eigener Schnitt eines Bereichs (look.type): „text“, „heading“, „table“ oder „totals“. Wirkt auf jedes
+// Kopfzeile und Bezeichnung stehen in der Tabelle: Ihre Größe zählt ab der Größe der Tabelle, ein eigener Schnitt geht dem der
+// Tabelle vor. Die äußere Regel erkennt ihren Text an dieser Angabe, die nur zwischen chinesischer und lateinischer Schrift wirkt
+#let innere-bereiche = ("tableHeader", "itemTitle")
+
+// Eigene Schriftgröße und eigener Schnitt eines Bereichs (look.type), etwa „text“, „table“ oder „footer“. Wirkt auf jedes
 // Stück Text darin, auch auf die mit fester Größe wie den Tabellenkopf. Manche Schriften haben je Schnitt eine eigene Familie
 // (LETTERHEAD_FONTS); eine Schmuckschrift des Layouts bleibt, sie hat ihre Schnitte in einer
-#let schrift(d, look, bereich, inhalt) = {
+#let schrift(d, look, bereich, inhalt, groesse: true) = {
   let wahl = look.at("type", default: (:)).at(bereich, default: none)
   if wahl == none { return inhalt }
-  show text: set text(size: wahl.size / 100 * 1em)
+  // Setzt ein Bereich seine Größe selbst (der Fuß), gilt hier nur der Schnitt
+  show text: set text(size: if groesse { wahl.size / 100 * 1em } else { 1em })
   let fett = wahl.weight == "fett"
   let familien = (d.font.regular, d.font.medium, d.font.semibold).map(lower)
+  let innen = innere-bereiche.contains(bereich)
   if wahl.weight == "layout" { inhalt } else {
     show text: it => {
+      if not innen and text.cjk-latin-spacing == none { return it }
       set text(weight: if fett { 600 } else { 400 })
       if familien.contains(text.font) { set text(font: if fett { d.font.semibold } else { d.font.regular }); it } else { it }
     }
-    inhalt
+    if innen { set text(cjk-latin-spacing: none); inhalt } else { inhalt }
   }
 }
 

@@ -13,14 +13,15 @@
 // Grundlinie des Namens stehen bei 38,5 mm, bei jeder Logogröße; das Logo wächst nach oben (L, 24 mm, LOGO_SIZES, ab
 // 14,5 mm). Die Linie steht 4 mm darunter bei 42,5 mm, über dem Anschriftfeld (ab 45 mm), damit sie im Fensterumschlag
 // nicht zu sehen ist
-// Steht das Logo links, steht der Name rechts daneben; mittig oder rechts steht nur das Logo
+// Steht das Logo links, steht der Name rechts daneben; mittig oder rechts steht nur das Logo, neben oder unter der Anschrift nur der Name
 // Grundlinie des Namens an der Unterkante der Box (bottom-edge: baseline); mit Namenszusatz dessen Grundlinie, der Name rückt nach oben
 #let name(breite) = kopf-name(text(font: serif, size: 21pt, tracking: 0.02em, d.author), breite: breite)
-#if d.at("logo", default: none) != none {
+#if logo-im-kopf {
   logo(dy: -5.5mm, unten: 24mm)
   if logo-stelle == "links" { place(top + right, dy: kopf-dy - 5.5mm, box(height: 24mm, align(bottom + right, name(satzbreite - look.logoWidth * 1mm - 6mm)))) }
 } else {
   place(top + left, dy: kopf-dy - 5.5mm, box(height: 24mm, align(bottom, name(auto))))
+  logo()
 }
 #place(top + left, dy: kopf-dy + 22.5mm, line(length: satzbreite, stroke: haar))
 #anschrift()
@@ -32,14 +33,14 @@
 } else {
   stack(spacing: 3.2mm, ..info-rechts.map(m => align(right, angabe(m))))
 })
-#place(top + left, dx: spiegel.info-links - links, dy: info-oben - oben, kerndaten)
+#info-setzen(kerndaten)
 // Die Liste ist höher als bei den anderen Layouts; ist sie lang, rückt der Inhalt darunter nach unten
 #bis-betreff(ueber: kerndaten)
 #if info-rest.len() > 0 {
   let haelfte = calc.ceil(info-rest.len() / 2)
   let spalte(zeilen) = grid(columns: (auto, 1fr), column-gutter: 4mm, row-gutter: 2.2mm,
     ..zeilen.map(m => (gesperrt(m.label), align(right, text(font: serif, size: 8.6pt, m.value)))).flatten())
-  block(width: 100%, inset: (y: 2.6mm), stroke: (top: haar, bottom: haar), grid(columns: (1fr, 1fr), column-gutter: 10mm, spalte(info-rest.slice(0, haelfte)), spalte(info-rest.slice(haelfte))))
+  bereich("meta", block(width: 100%, inset: (y: 2.6mm), stroke: (top: haar, bottom: haar), grid(columns: (1fr, 1fr), column-gutter: 10mm, spalte(info-rest.slice(0, haelfte)), spalte(info-rest.slice(haelfte)))))
   v(5mm)
 }
 #bereich("heading", titel-h1(groesse: 36pt, text(font: serif, d.title)))
