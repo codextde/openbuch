@@ -1,4 +1,5 @@
 import { zuLangeStill } from "../handy/sperre.ts";
+import { browserspeicher } from "../speicher.ts";
 
 /*
  * Wer auf diesem Gerät gerade angemeldet ist. Ohne Netz prüft das kein Server; die Seite vom Gerät (offline.tsx) zeigt deshalb nur
@@ -8,12 +9,12 @@ import { zuLangeStill } from "../handy/sperre.ts";
 
 const SCHLUESSEL = "openbuch-scanner-zugang";
 
-export const merkeZugang = (konto: string, sperre: boolean) => localStorage.setItem(SCHLUESSEL, JSON.stringify({ konto, sperre }));
-export const vergissZugang = () => localStorage.removeItem(SCHLUESSEL);
+export const merkeZugang = (konto: string, sperre: boolean) => browserspeicher.merke(SCHLUESSEL, JSON.stringify({ konto, sperre }));
+export const vergissZugang = () => browserspeicher.vergiss(SCHLUESSEL);
 
 function gemerkt(): { konto?: unknown; sperre?: unknown } {
   try {
-    return (JSON.parse(localStorage.getItem(SCHLUESSEL) ?? "{}") as { konto?: unknown; sperre?: unknown } | null) ?? {};
+    return (JSON.parse(browserspeicher.lies(SCHLUESSEL) ?? "{}") as { konto?: unknown; sperre?: unknown } | null) ?? {};
   } catch {
     return {};
   }

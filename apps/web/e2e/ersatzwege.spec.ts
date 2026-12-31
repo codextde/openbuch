@@ -1,6 +1,6 @@
 import { addDays } from "@haben/core";
 import { expect, type Page, test } from "@playwright/test";
-import { umsatzWaehlen } from "./bank-panel.ts";
+import { umsatzWaehlen, wegWaehlen } from "./bank-panel.ts";
 import { currentDay } from "./daten.ts";
 import { axeVerstoesse, dkb, durchlaufSeite, einrichten } from "./einrichtung.ts";
 import { HANDY } from "./kopfzeile.ts";
@@ -84,7 +84,7 @@ test("schreibt der Bank zu einem Umsatz und nennt die Frist", async () => {
   await expect(umsatz).toBeVisible();
   await umsatzWaehlen(umsatz);
   const panel = page.getByRole("complementary", { name: "Zuordnung" });
-  await panel.getByRole("button", { name: "Nachweisen oder reklamieren" }).click();
+  await wegWaehlen(panel, "Nachweisen oder reklamieren");
   const bereich = panel.getByRole("region", { name: "Nachweis und Schreiben an die Bank" });
   await bereich.getByLabel("Nachweis oder Schreiben an die Bank").selectOption({ label: "Lastschrift zurückgeben" });
   await expect(bereich.getByText(addDays(heute, 56).split("-").reverse().join("."))).toBeVisible();

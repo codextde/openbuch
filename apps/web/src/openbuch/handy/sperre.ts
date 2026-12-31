@@ -1,3 +1,5 @@
+import { browserspeicher } from "../speicher.ts";
+
 /** Nach so vielen Minuten ohne Bedienung sperrt sich ein Browser mit eingeschalteter App-Sperre */
 export const SPERRE_MINUTEN = 10;
 
@@ -5,8 +7,8 @@ export const SPERRE_MINUTEN = 10;
 const SCHLUESSEL = "openbuch-bedienung";
 const PAUSE_MS = SPERRE_MINUTEN * 60_000;
 
-export const merkeBedienung = (jetzt = Date.now()) => localStorage.setItem(SCHLUESSEL, String(jetzt));
-export const zuLangeStill = () => Date.now() - (Number(localStorage.getItem(SCHLUESSEL)) || 0) >= PAUSE_MS;
+export const merkeBedienung = (jetzt = Date.now()) => browserspeicher.merke(SCHLUESSEL, String(jetzt));
+export const zuLangeStill = () => Date.now() - (Number(browserspeicher.lies(SCHLUESSEL)) || 0) >= PAUSE_MS;
 
 /** Meldet der Scanner bei jedem Foto: Löst die Kamera selbst aus, berührt minutenlang niemand den Bildschirm */
 const FOTO = "openbuch-foto";

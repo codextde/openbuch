@@ -26,6 +26,7 @@ import { type Detail, korrekturText, zuAufhebendeZuordnung } from "./-bank-daten
 import { Aufteilen } from "./-bank-aufteilen.tsx";
 import { BuchungsartWahl, Gesellschafter } from "./-bank-zuordnung-wahl.tsx";
 import { useAusblenden } from "./-bank-ausblenden.tsx";
+import { useZahlungKlaeren } from "../../openbuch/bank/ZahlungKlaeren.tsx";
 import { Kartenauszahlung } from "./-bank-karten.tsx";
 import { BelegDazu } from "./-bank-beleg-dazu.tsx";
 import { RegelAngebot } from "./-bank-regel-angebot.tsx";
@@ -67,6 +68,7 @@ export function AllocationPanel({
   const fokusNach = useFokusImPanel();
   const vonHand = useVonHandAktionen(z, fokusNach);
   const ausblenden = useAusblenden(z);
+  const klaeren = useZahlungKlaeren(detail, laedt);
   const ueberReferenz = detail.direct?.counterpart?.ueberReferenz === true;
   // Ein Vorschlag mit eigenem Knopf steht allein da; die übrigen Wege stehen an dessen Pfeil
   const vorschlag = Boolean(detail.lastschrift || detail.dauerbelege.some((d) => !d.selfAssessed) || ueberReferenz);
@@ -95,6 +97,7 @@ export function AllocationPanel({
   const punkte = [
     ...wege.punkte,
     ...ausblenden.punkte,
+    ...klaeren.punkte,
     ...(naechster ? [{ key: "naechster", icon: "chevron-right" as const, label: "Nächsten offenen", trenner: true, onSelect: naechster }] : []),
     ...vonHand.punkte,
   ];
@@ -126,13 +129,13 @@ export function AllocationPanel({
           </>
         )}
         {!vonHand.offen && mode !== "split" && tx.open !== 0 && wege.formular}
-        {tx.open === 0 && !vonHand.offen && (naechster || vonHand.punkte.length > 0) && (
-          <HauptAktion punkte={vonHand.punkte} primary={false}>
+        {tx.open === 0 && !vonHand.offen && (
+          <HauptAktion punkte={[...klaeren.punkte, ...vonHand.punkte]} primary={false}>
             {naechster && <NaechsterKnopf onClick={naechster} />}
           </HauptAktion>
         )}
         {vonHand.bereich}
-        <UmsatzFuss id={tx.id} abgang={tx.amount < 0} laedt={laedt} reihe={detail.abbuchungsreihe} />
+        <UmsatzFuss id={tx.id} klaeren={klaeren.bereich} reihe={detail.abbuchungsreihe} />
       </div>
       {(beleg || belegPlatz) && <DocumentThumbnail key={beleg?.ziel.id} preview={beleg} />}
     </aside>

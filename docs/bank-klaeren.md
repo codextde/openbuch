@@ -9,7 +9,7 @@ description: >-
 
 Eine Zahlung bestätigen, zurückholen oder erstatten kann nur die Bank. OpenBuch schreibt dir den Text dafür mit allen Angaben des Umsatzes und nennt die Frist.
 
-Öffne unter **Bank** den Umsatz, klick unten in der Karte **Zuordnung** auf **Nachweisen oder reklamieren** und wähle, worum es geht. Bei einem Zahlungseingang lädt **Zahlung nachweisen** gleich das PDF. **Als PDF** lädt das Schreiben zum Unterschreiben, **Text kopieren** nimmst du für das Postfach im Online-Banking.
+Öffne unter **Bank** den Umsatz, wähl in der Karte **Zuordnung** unter **Weitere Möglichkeiten** (am Pfeil neben **Zuordnen**) **Nachweisen oder reklamieren** und dann, worum es geht. Bei einem Zahlungseingang lädt **Zahlung nachweisen** dort gleich das PDF. **Als PDF** lädt das Schreiben zum Unterschreiben, **Text kopieren** nimmst du für das Postfach im Online-Banking.
 
 | Anliegen | Frist | Gut zu wissen |
 | --- | --- | --- |

@@ -1,4 +1,5 @@
 import { firmenPfad } from "../firmen/pfad.ts";
+import { browserspeicher } from "../speicher.ts";
 
 /*
  * Mitteilungen im Browser: an- und abmelden beim Dienst des Browsers. Ohne Serverbezug, damit auch das Abmelden aus OpenBuch
@@ -23,8 +24,8 @@ export async function hashVon(adresse: string): Promise<string> {
 /** Wer an diesem Browser eingeschaltet hat, je Firma; nur bei ihm meldet er sich nach dem Anmelden von selbst wieder an */
 const PERSON = "openbuch-mitteilungen";
 const personHier = () => PERSON + firmenPfad();
-export const merkePerson = (person: string) => localStorage.setItem(personHier(), person);
-const gemerkte = () => Object.keys(localStorage).filter((name) => name === PERSON || name.startsWith(`${PERSON}/`));
+export const merkePerson = (person: string) => browserspeicher.merke(personHier(), person);
+const gemerkte = () => browserspeicher.namen().filter((name) => name === PERSON || name.startsWith(`${PERSON}/`));
 
 function angaben(abo: PushSubscription) {
   const { endpoint, keys } = abo.toJSON();
@@ -37,15 +38,15 @@ export type Wo = "hier" | "frueher" | "anderswo";
 
 /** Das Abo dieses Browsers, wer es eingeschaltet hat und wo; null, wenn an diesem Browser niemand Mitteilungen will */
 export async function gemerktesAbo() {
-  const wo: Wo = localStorage.getItem(personHier()) !== null ? "hier" : localStorage.getItem(PERSON) !== null ? "frueher" : "anderswo";
-  const fuer = localStorage.getItem({ hier: personHier(), frueher: PERSON, anderswo: gemerkte()[0] ?? PERSON }[wo]);
+  const wo: Wo = browserspeicher.lies(personHier()) !== null ? "hier" : browserspeicher.lies(PERSON) !== null ? "frueher" : "anderswo";
+  const fuer = browserspeicher.lies({ hier: personHier(), frueher: PERSON, anderswo: gemerkte()[0] ?? PERSON }[wo]);
   const abo = fuer === null ? null : await aktuellesAbo();
   return abo && fuer !== null ? { fuer, wo, abo: angaben(abo) } : null;
 }
 
 /** Aus der Zeit mit nur einer Firma: Ab jetzt steht es unter deren Adresse */
 export function uebernimmFrueheres(person: string): void {
-  localStorage.removeItem(PERSON);
+  browserspeicher.vergiss(PERSON);
   merkePerson(person);
 }
 
@@ -67,7 +68,7 @@ const ZEITLIMIT_MS = 2000;
 
 /** Nach dem Abmelden aus OpenBuch soll niemand mehr am selben Gerät mitlesen; länger als zwei Sekunden hält es nicht auf */
 export async function meldeGeraetAb(): Promise<void> {
-  for (const name of gemerkte()) localStorage.removeItem(name);
+  for (const name of gemerkte()) browserspeicher.vergiss(name);
   const abmelden = aktuellesAbo()
     .then((abo) => abo?.unsubscribe())
     .catch(() => false);
@@ -76,6 +77,6 @@ export async function meldeGeraetAb(): Promise<void> {
 
 /** Nur in dieser Firma aus; der Browser meldet sich ab, wenn ihn keine andere mehr braucht */
 export async function schalteHierAus(): Promise<void> {
-  localStorage.removeItem(personHier());
+  browserspeicher.vergiss(personHier());
   if (gemerkte().length === 0) await meldeGeraetAb();
 }

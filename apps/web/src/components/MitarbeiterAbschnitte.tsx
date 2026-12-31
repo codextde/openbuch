@@ -111,6 +111,9 @@ function ueblicherMonat({ gelesen }: AbschnittProps): string {
     : "Mit der Arbeitszeit unten folgt daraus der übliche Monatslohn";
 }
 
+const MIT_SOZIALVERSICHERUNG =
+  "Abrechnungen mit Sozialversicherung sind ein Entwurf zum Gegenprüfen, bis ein echter Fall gegen ein Lohnprogramm gerechnet ist.";
+
 export function Beschaeftigung({ arten, ...props }: AbschnittProps & { arten: readonly Beschaeftigungsart[] }) {
   const { w, set, text, error } = props;
   const hinweisId = useId();
@@ -136,9 +139,7 @@ export function Beschaeftigung({ arten, ...props }: AbschnittProps & { arten: re
         </Field>
       </div>
       <div id={hinweisId} className="field-hint" aria-live="polite">
-        {w.gruppe && GRUPPEN_HINWEIS[w.gruppe]}{" "}
-        {mitSozialversicherung &&
-          "Abrechnungen mit Sozialversicherung sind ein Entwurf zum Gegenprüfen, bis ein echter Fall gegen ein Lohnprogramm gerechnet ist."}
+        {[w.gruppe && GRUPPEN_HINWEIS[w.gruppe], mitSozialversicherung && MIT_SOZIALVERSICHERUNG].filter(Boolean).join(" ")}
       </div>
       {w.art !== "ggf" && (
         <label className="checkbox">
