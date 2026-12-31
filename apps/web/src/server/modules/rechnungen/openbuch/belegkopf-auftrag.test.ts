@@ -105,7 +105,7 @@ describe.skipIf(!testDatabaseUrl)("Kopf von Auftragsbestätigung und Lieferschei
       expect(date).toBe("2026-11-30");
       const rechnung = await r.deliveryNotesToInvoice(actor, [id], "2026-11-30");
       const zeile = `Leistungsnachweis ${number}, geliefert am 15.11.2026`;
-      expect(pdfText((await r.invoiceDraftPdf(rechnung.id))!.pdf).replace(/\s+/g, " ")).toContain(zeile);
+      expect(pdfText((await r.invoiceDraftPdf(rechnung.id))!.pdf)!.replace(/\s+/g, " ")).toContain(zeile);
     });
 
     it("lehnt einen Titel ab, der nach Rechnung oder Gutschrift klingt, und ohne Titel bleibt alles beim Alten", async () => {
