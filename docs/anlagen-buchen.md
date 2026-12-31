@@ -51,7 +51,7 @@ In GmbH und UG hält ein nicht berechenbarer Steuerplan (etwa wegen der Sonder-A
 
 Eine frühere Version von OpenBuch buchte jeden Monat bei jedem Lauf noch einmal, wenn du vorher den [Kontenrahmen gewechselt](buchhaltung-kontenrahmen.md#wechsel-des-kontenrahmens) und **AfA monatlich buchen** eingeschaltet hattest. EÜR und BWA rechnen aus dem Plan und stimmen; Journal, Saldenliste, DATEV-Export und eine Bilanz zeigen zu viel.
 
-Steht das in deinen Büchern, nennt die Seite **Anlagen** die Anlage, das Jahr und den Betrag, und die Übersicht weist darauf hin. **Stornieren** bucht die Monate mit Gegenbuchungen am selben Tag zurück und danach jeden Monat einmal. Gelöscht wird nichts. In einem abgeschlossenen Jahr geht das nicht mehr; klär die Berichtigung dann mit deiner Steuerberatung.
+Steht das in deinen Büchern, nennt die Seite **Anlagen** die Anlage, das Jahr und den Betrag, und die Übersicht weist darauf hin. **Stornieren** bucht die Monate mit Gegenbuchungen am selben Tag zurück und danach jeden Monat einmal. Das gilt auch, wenn ein späterer Monat den Überschuss schon ausgeglichen hat. Gelöscht wird nichts. In einem abgeschlossenen Jahr geht das nicht mehr; klär die Berichtigung dann mit deiner Steuerberatung.
 
 ### Gesperrte Jahre
 

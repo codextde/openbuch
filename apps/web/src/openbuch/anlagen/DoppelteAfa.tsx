@@ -36,7 +36,7 @@ export function DoppelteAfa({ funde, wj }: { funde: Fund[]; wj: Parameters<typeo
             <Link to="/anlagen/$id" params={{ id: f.id }}>
               {f.name}
             </Link>{" "}
-            ist mehrfach gebucht: {f.anzahl === 1 ? "eine Buchung" : `${f.anzahl} Buchungen`} und {formatEuro(f.betrag)} zu viel.
+            steht mehrfach im Journal: {f.anzahl === 1 ? "eine Buchung" : `${f.anzahl} Buchungen`} über {formatEuro(f.betrag)} doppelt.
             {f.gesperrt && " Das Jahr nimmt keine Buchung mehr an. Klär die Berichtigung mit deiner Steuerberatung."}
           </span>
           {darf && !f.gesperrt && (
@@ -54,14 +54,14 @@ export function DoppelteAfa({ funde, wj }: { funde: Fund[]; wj: Parameters<typeo
           confirmLabel="Stornieren"
           facts={[
             { label: "Anlage", value: offen.name },
-            { label: "Zu viel gebucht", value: formatEuro(offen.betrag), strong: true },
+            { label: "Doppelt gebucht", value: formatEuro(offen.betrag), strong: true },
           ]}
           onConfirm={() => storno(offen)}
           onClose={() => setOffen(null)}
         >
           <p>
             OpenBuch storniert die monatliche AfA des Jahres mit Gegenbuchungen am selben Tag. Jeder Monat steht danach einmal im Journal, oder die AfA des
-            Jahres, wenn sie schon gebucht ist.
+            Jahres, wenn sie schon gebucht ist. Hat ein späterer Monat den Überschuss schon ausgeglichen, wird auch er richtiggestellt.
           </p>
           {offen.erklaert && <p>Die Erklärung für {jahrText(offen.jahr, wj)} ist schon abgegeben. Prüf danach, ob du sie berichtigen musst.</p>}
         </ConfirmDialog>
