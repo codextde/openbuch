@@ -14,7 +14,7 @@ export interface AnlagenEtikett {
   adresse: string;
 }
 
-export function buildAnlagenEtikettenPdf(firma: string, etiketten: readonly AnlagenEtikett[], heute: string): Uint8Array {
+export function buildAnlagenEtikettenPdf(firma: string, etiketten: readonly AnlagenEtikett[], heute: string): Promise<Uint8Array> {
   const data = {
     docTitle: `Anlagen-Etiketten ${formatDate(heute)}`,
     author: printableText(firma),

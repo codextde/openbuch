@@ -6,6 +6,7 @@ import type { Konfession, LohnStammdaten } from "./lohnabrechnung/typen.ts";
 import { werteAus } from "./lohnsteuerbescheinigung-werte.ts";
 import type { BescheinigungZeile } from "./lohnarten.ts";
 import type { Cents } from "./money.ts";
+import { jahrNachAustritt } from "./openbuch/lohn-nach-austritt.ts";
 import { svBeschaeftigtJahr, type SvBeitraege } from "./sozialversicherung/index.ts";
 import type { Bundesland } from "./steuernummer.ts";
 
@@ -63,6 +64,8 @@ export interface LstbAbrechnung {
   /** Als Aktivrente steuerfreier Lohn und der eigene Beitrag zum Versorgungswerk, den der Betrieb überweist */
   aktivrente?: Cents;
   versorgungswerk?: Cents;
+  /** Sonst steuerfreier Lohn, aus dem Beiträge fällig waren, aus `steuerfreiMitBeitraegen` */
+  steuerfrei?: Cents;
   /** Einmaliges nach dem Austritt; laufender Lohn kann es dort nicht geben */
   nachAustritt?: boolean;
   lohnsteuer: Cents;
@@ -138,6 +141,8 @@ export interface LstbWerte {
   rvArbeitnehmer: Cents;
   /** Zeile 16c, 2026 eine freie Zeile: steuerfreie Aktivrente (§ 3 Nr. 21 EStG); fehlt ohne */
   aktivrente?: Cents;
+  /** Ab 2027: dieselbe je Monat (1 bis 12), nur für die LSTMitteilung */
+  aktivrenteMonate?: Partial<Record<number, Cents>>;
   /** Zeilen 22b und 23b: Versorgungswerk; 23b nur, wenn der Betrieb den Beitrag überweist. Fehlen ohne */
   werkArbeitgeber?: Cents;
   werkArbeitnehmer?: Cents;
@@ -156,7 +161,15 @@ export interface LstbWerte {
   pkvBasis: { letzterMonat: Cents; jahr: Cents } | null;
   /** Beiträge zur privaten Versicherung, die den Zuschuss begründen (§ 39 Abs. 4 Nr. 4 Buchst. a EStG), im letzten Monat; fehlen ohne */
   pkvZuschussbeitrag?: Cents;
+  /** Änderten sich die beiden im Jahr: jeder Stand mit dem Tag, ab dem er gilt, nur für die LSTMitteilung */
+  pkvVerlauf?: LstbPkvStand[];
   merkmale: LstbMerkmale[];
+}
+
+export interface LstbPkvStand {
+  gueltigAb: string;
+  basisbeitrag: Cents;
+  zuschussbeitrag: Cents;
 }
 
 export type LstbErgebnis =
@@ -221,6 +234,8 @@ function nichtUnterstuetzt(a: LstbAbrechnung, jahr: number): string | null {
 function zeitraum(e: LstbEingabe, abrechnungen: readonly LstbAbrechnung[]): { von: string; bis: string } | null {
   const { jahr, vortrag } = e;
   const elstam = abrechnungen.filter((a) => !pauschal(a)).map((a) => a.monat);
+  // Im Jahr nach dem Austritt steht der Monat der Zahlung da (BMF vom 05.09.2024, BStBl I S. 1255, Abschnitt III)
+  if (jahrNachAustritt(e.austritt, jahr)) return { von: `${jahr}-${pad(elstam[0]!)}-01`, bis: letzterTag(jahr, elstam[0]!) };
   // Wechselt die Besteuerung im Jahr, gehört nur die Zeit nach den ELStAM hinein; ist aller Lohn pauschal besteuert, bleibt es bei der Dauer
   const wechsel = abrechnungen.some(pauschal) && !abrechnungen.every((a) => pauschalBesteuert(a.stammdaten));
   const [erster, letzter] = [Math.min(...elstam), Math.max(...elstam)];
@@ -253,6 +268,13 @@ function einwand(e: LstbEingabe, abrechnungen: readonly LstbAbrechnung[]): LstbE
   }
   if (new Set(abrechnungen.map((a) => a.monat)).size !== abrechnungen.length) {
     return { status: "nicht-unterstuetzt", meldung: "Für einen Monat gibt es mehr als eine gültige Abrechnung." };
+  }
+  const nachAustritt = jahrNachAustritt(e.austritt, e.jahr) ? abrechnungen.filter((a) => !pauschal(a)).map((a) => a.monat) : [];
+  if (nachAustritt.length > 1) {
+    return {
+      status: "nicht-unterstuetzt",
+      meldung: `Nach dem Austritt gibt es ${e.jahr} Zahlungen in mehreren Monaten (${namen(nachAustritt)}). Jede braucht eine eigene Bescheinigung mit ihrem Monat; gib sie in Mein ELSTER ab.`,
+    };
   }
   const doppelt = abrechnungen.find((a) => a.monat <= (e.vortrag?.bisMonat ?? 0));
   if (doppelt) {
@@ -340,7 +362,10 @@ function kanonisch(wert: unknown): string {
 
 /** Stimmen zwei Bescheinigungen überein (auch aus der Datenbank gelesen)? Dann gibt es nichts zu korrigieren. */
 export function lstbWerteGleich(a: LstbWerte, b: LstbWerte): boolean {
-  return kanonisch(a) === kanonisch(b);
+  // Einzelheiten der LSTMitteilung fehlen in älteren Vermerken; allein sie sind kein Grund für eine Korrektur
+  const fehlt = (["aktivrenteMonate", "pkvVerlauf"] as const).filter((feld) => !(feld in a) || !(feld in b));
+  const ohne = (w: LstbWerte) => Object.fromEntries(Object.entries(w).filter(([feld]) => !(fehlt as string[]).includes(feld)));
+  return kanonisch(ohne(a)) === kanonisch(ohne(b));
 }
 
 /**

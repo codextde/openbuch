@@ -3,7 +3,7 @@ import { type BenachrichtigungArt, wegeVon } from "../../../openbuch/benachricht
 import { db, type Db, type Tx } from "../../db/index.ts";
 import { benachrichtigungen as b } from "../../db/openbuch/benachrichtigung.ts";
 import type { Betrachter } from "../../rechte/betrachter.ts";
-import { personen } from "./personen.ts";
+import { empfaenger } from "./personen.ts";
 import { nurSichtbare } from "./sicht.ts";
 import { ladeWahl } from "./wahl.ts";
 
@@ -23,8 +23,8 @@ const kurz = (text: string, laenge: number) => (text.length > laenge ? `${text.s
  * Merkt ein Ereignis für die Personen vor, auf den Wegen, die jede gewählt hat; hinaus geht es mit dem nächsten Lauf
  * (versand.ts). In der Transaktion des Aufrufers: Scheitert sein Schritt, erfährt niemand davon.
  */
-export async function benachrichtige(q: Db | Tx, empfaenger: readonly string[], { art, schluessel, titel, text = "", pfad }: Meldung): Promise<void> {
-  const erlaubt = (await personen(q)).filter((person) => empfaenger.includes(person.id) && person.oeffnet(pfad));
+export async function benachrichtige(q: Db | Tx, ids: readonly string[], { art, schluessel, titel, text = "", pfad }: Meldung): Promise<void> {
+  const erlaubt = (await empfaenger(q)).filter((person) => ids.includes(person.id) && person.oeffnet(pfad));
   for (const { id: userId } of erlaubt) {
     const wege = wegeVon((await ladeWahl(userId, q)).wege, art);
     if (!wege.app && !wege.mail && !wege.push) continue;

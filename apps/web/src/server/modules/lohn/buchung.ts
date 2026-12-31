@@ -5,6 +5,7 @@ import {
   type Kontenrahmen,
   lohnBuchung,
   lohnStornoBuchung,
+  mitKostenstelle,
   monatsgrenzen,
   monatsname,
   sachbezugBrutto,
@@ -18,6 +19,7 @@ import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { openBooks, post } from "../buchhaltung/index.ts";
 import { kleinunternehmerStand } from "../stammdaten/index.ts";
 import { LohnError } from "./employees.ts";
+import { ladeLohndaten } from "./lohndaten.ts";
 
 /*
  * Buchung der Lohnabrechnung (docs/lohn-buchung.md): Beim Festschreiben bucht Haben in derselben Transaktion Aufwand an
@@ -61,8 +63,14 @@ export async function bucheAbrechnung(tx: Tx, p: Abrechnung): Promise<string> {
     description: `Lohn ${monatsname(p.year, p.month)} · ${name(p)}`,
     sourceType: "lohn",
     sourceId: p.id,
-    lines: r.lines,
+    lines: mitKostenstelle(r.lines, await kostenstelleIm(tx, p), books.kontenrahmen),
   });
+}
+
+/** Kostenstelle aus den Lohndaten des Monats; leer ohne */
+async function kostenstelleIm(tx: Tx, p: Abrechnung): Promise<string> {
+  const [zeile] = await tx.select().from(schema.employees).where(eq(schema.employees.id, p.employeeId));
+  return zeile ? (await ladeLohndaten(tx, [p.employeeId])).imMonat(zeile, p.year, p.month).kostenstelle : "";
 }
 
 /** Die Buchung einer Abrechnung, die nicht selbst eine Gegenbuchung ist */
@@ -90,7 +98,7 @@ export async function bucheStorno(tx: Tx, p: Abrechnung, stornoTag: string): Pro
     reversesId: entry.id,
     // Mit Steuerschlüssel und Bemessung, damit der Storno auch die Umsatzsteuer auf einen Sachbezug zurücknimmt (#2293)
     lines: lohnStornoBuchung(
-      lines.map((l) => ({ account: l.account, debit: l.debit, credit: l.credit, taxCode: l.taxCode as TaxCode | null, basis: l.basis })),
+      lines.map((l) => ({ account: l.account, debit: l.debit, credit: l.credit, taxCode: l.taxCode as TaxCode | null, basis: l.basis, kost1: l.kost1 })),
     ),
   });
 }

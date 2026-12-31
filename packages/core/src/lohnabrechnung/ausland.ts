@@ -14,11 +14,16 @@ import type { Bestandteil, LohnStammdaten, Steuern } from "./typen.ts";
  *   Ansässigkeitsbescheinigung Gre-1 oder Gre-2 vorliegt (Art. 15a Abs. 1 DBA Schweiz, Art. 3 des Zustimmungsgesetzes vom
  *   30.9.1993, Einführungsschreiben vom 19.9.1994, BStBl I S. 683, Rz 20 bis 27). Ist die Lohnsteuer nach den Merkmalen niedriger,
  *   bleibt es bei ihr (Rz 27).
+ * - Wohnsitz in Belgien: Deutschland besteuert den Lohn, mindert die Lohnsteuer aber um 8 %, weil die belgische Gemeinde ihre Steuer
+ *   darauf erhebt (Art. 2 des Zusatzabkommens vom 5.11.2002, BGBl. 2003 II S. 1615; Schlussprotokoll zum DBA Belgien Nr. 11 Abs. 2;
+ *   OFD Koblenz vom 22.12.2003, S 1301 A). Der Solidaritätszuschlag folgt aus der geminderten Lohnsteuer. Das gilt für Arbeitslohn
+ *   nach Art. 15 und 19, nicht für Geschäftsführer nach Art. 16.
  */
 
 export const AUSLAND_ARTEN = {
   wohnsitz: "Wohnt im Ausland, Lohnsteuer wie im Inland",
   schweiz: "Grenzgänger aus der Schweiz, höchstens 4,5 % Lohnsteuer",
+  belgien: "Wohnt in Belgien, 8 % weniger Lohnsteuer",
   dba: "Von der Lohnsteuer freigestellt: Doppelbesteuerungsabkommen",
   ate: "Von der Lohnsteuer freigestellt: Auslandstätigkeitserlass",
 } as const;
@@ -39,8 +44,17 @@ export interface LohnAusland {
 
 /** Höchstsatz der Abzugsteuer in Promille */
 const SCHWEIZ_PROMILLE = 45;
+/** Was von der Lohnsteuer bei Wohnsitz in Belgien bleibt, in Promille */
+export const BELGIEN_PROMILLE = 920;
 
 export const freigestellt = (s: Pick<LohnStammdaten, "ausland">): boolean => s.ausland?.art === "dba" || s.ausland?.art === "ate";
+
+const PAUSCHAL_GRUND = {
+  schweiz: "Die 4,5 % begrenzen auch sie (Einführungsschreiben Rz 25)",
+  belgien: "Ob die Minderung um 8 % auch sie betrifft, ist nicht geregelt",
+  dba: "Auch sie entfällt mit der Freistellung",
+  ate: "Auch sie entfällt mit der Freistellung",
+} as const;
 
 /** Fälle mit Auslandsbezug, die OpenBuch nicht rechnet; null, wenn nichts dagegen spricht */
 export function auslandFehler(s: LohnStammdaten, posten: readonly Lohnposten[]): string | null {
@@ -51,13 +65,17 @@ export function auslandFehler(s: LohnStammdaten, posten: readonly Lohnposten[]):
   if (s.konfession && !freigestellt(s))
     return "Wer im Ausland wohnt, zahlt keine deutsche Kirchensteuer. Nimm das Kirchensteuermerkmal in den Stammdaten heraus.";
   if (a.art === "wohnsitz") return null;
+  if (a.art === "belgien" && s.art === "ggf")
+    return "Die Minderung um 8 % gilt nicht für Geschäftsführer einer GmbH (Art. 16 DBA Belgien). Trag nur den Wohnsitz ein.";
+  if (a.art === "belgien" && pauschalBesteuert(s))
+    return "Ob die Minderung um 8 % auch die pauschale Lohnsteuer betrifft, ist nicht geregelt. Trag nur den Wohnsitz ein oder stell die Person auf die Steuermerkmale um.";
   const pauschal = posten.find((p) => p.steuer.startsWith("pauschal"));
   if (freigestellt(s) && pauschalBesteuert(s))
     return "Eine Freistellung von der Lohnsteuer neben pauschal versteuertem Lohn rechnet OpenBuch nicht. Lass die Person extern abrechnen.";
   if (a.art === "schweiz" && s.pauschal)
     return "Die 4,5 % begrenzen auch die pauschale Lohnsteuer (Einführungsschreiben Rz 25). Das rechnet OpenBuch nicht; stell die Person auf die Steuermerkmale um.";
   if (pauschal)
-    return `„${pauschal.bezeichnung}“ mit pauschaler Lohnsteuer rechnet OpenBuch hier nicht: ${a.art === "schweiz" ? "Die 4,5 % begrenzen auch sie (Einführungsschreiben Rz 25)" : "Auch sie entfällt mit der Freistellung"}. Trag den Bezug steuerpflichtig ein.`;
+    return `„${pauschal.bezeichnung}“ mit pauschaler Lohnsteuer rechnet OpenBuch hier nicht: ${PAUSCHAL_GRUND[a.art]}. Trag den Bezug steuerpflichtig ein.`;
   return null;
 }
 
@@ -70,6 +88,13 @@ export function begrenzteSteuer(steuern: Steuern, lohn: Cents): Steuern {
   const lohnsteuer = Math.min(steuern.lohnsteuer, hoechstens);
   return { ...steuern, lohnsteuer, soli: Math.min(steuern.soli, hoechstens - lohnsteuer) };
 }
+
+/** Lohnsteuer abzüglich 8 %; Bruchteile eines Cents entfallen. Der Solidaritätszuschlag ist schon aus der geminderten gerechnet (`SOLZANTEIL`) */
+const geminderteSteuer = (steuern: Steuern): Steuern => ({ ...steuern, lohnsteuer: Math.floor((steuern.lohnsteuer * BELGIEN_PROMILLE) / 1000) });
+
+/** Steuer eines Monats oder Jahres, wie sie das Abkommen mit Belgien mindert und das mit der Schweiz begrenzt */
+export const nachAbkommen = ({ ausland }: Pick<LohnStammdaten, "ausland">, lohn: Cents, steuern: Steuern): Steuern =>
+  ausland?.art === "schweiz" ? begrenzteSteuer(steuern, lohn) : ausland?.art === "belgien" ? geminderteSteuer(steuern) : steuern;
 
 /** Bestandteile, die nur wegen der Freistellung steuerfrei sind, mit ihrer Zeile der Bescheinigung */
 export const mitFreistellung = (s: LohnStammdaten, bestandteile: readonly Bestandteil[]): Bestandteil[] =>

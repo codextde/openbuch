@@ -69,5 +69,5 @@ export async function zahlungsliste(year: number, month: number, heute: string):
 export async function zahlungslisteDatei(year: number, month: number, format: "pdf" | "csv", heute: string) {
   const bericht = await zahlungsliste(year, month, heute);
   const filename = companyFilename(`Zahlungsliste-${year}-${String(month).padStart(2, "0")}`, bericht.firma, format);
-  return format === "csv" ? { format, filename, csv: berichtCsv(bericht) } : { format, filename, pdf: buildBerichtPdf(bericht, heute) };
+  return format === "csv" ? { format, filename, csv: berichtCsv(bericht) } : { format, filename, pdf: await buildBerichtPdf(bericht, heute) };
 }

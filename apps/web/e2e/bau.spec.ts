@@ -77,8 +77,12 @@ test("Auftragsbestätigung, Abschlag und Schlussrechnung mit Einbehalt", async (
   await festschreiben();
   await expect(page.getByText("3.570,00 €").first()).toBeVisible();
 
+  const abschlag = new URL(page.url()).pathname;
   await gehe(page, bestaetigung);
-  await rechnungen.getByRole("button", { name: "Schlussrechnung erstellen" }).click();
+  await expect(rechnungen.getByRole("button", { name: "Schlussrechnung erstellen" })).toBeVisible();
+  // Auch die Abschlagsrechnung führt dorthin, nicht in einen leeren Entwurf
+  await gehe(page, abschlag);
+  await page.getByRole("region", { name: "Angaben" }).getByRole("button", { name: "Schlussrechnung erstellen" }).click();
   await page.waitForURL(/rechnungen\/[0-9a-f-]{36}$/);
   await warteAufSeite(page);
   const zahlung = await editorAbschnittOeffnen(page, "Zahlung");

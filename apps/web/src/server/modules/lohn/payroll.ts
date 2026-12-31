@@ -176,6 +176,7 @@ export async function monatsuebersicht(year: number, month: number) {
           stundensatz: stundensatzVon(e),
           grundlohnsatz: grundlohnsatzVon(e),
           eintritt: e.eintritt,
+          austritt: e.austritt,
           vermerk: vermerk?.grund ?? null,
           vorschau:
             vorschau &&

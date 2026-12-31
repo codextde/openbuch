@@ -191,7 +191,7 @@ export async function bankwechselBrief(id: string, schluessel: string, heute: st
   const partner = stand?.partner.find((p) => p.schluessel === schluessel);
   if (!stand || !partner?.mitteilung) return null;
   const company = await loadCompany();
-  const pdf = blattPdf({
+  const pdf = await blattPdf({
     titel: "Neue Bankverbindung",
     firma: { name: company.name, strasse: company.strasse, plz: company.plz, ort: company.ort },
     einleitung: `An ${partner.name}\n\n${partner.mitteilung.text}`,

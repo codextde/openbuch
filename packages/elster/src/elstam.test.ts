@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { elstamSimulation } from "./elstam-simulation.ts";
 import { buildElstamXml, type ElstamAuftrag, parseAenderungsliste } from "./elstam.ts";
+import { datenartVersionFromXml, hasTestmerker } from "./xml.ts";
 
 /**
  * ELStAM-Nachrichten. Mit ELSTAM_XSD (Verzeichnis mit den Schemas des Verfahrens ElsterLohn2: ArbeitnehmerAnmeldenRequest-v2.xsd,
@@ -57,12 +58,15 @@ function pruefe(xml: string, schema: string) {
 const nutzdaten = (xml: string) => /<Nutzdaten>([\s\S]*)<\/Nutzdaten>/.exec(xml)![1]!.trim();
 
 describe("ELStAM", () => {
-  it("meldet an und ab, immer mit dem amtlichen Testmerker", () => {
+  it("meldet an und ab, ohne Auftrag zum Senden mit dem amtlichen Testmerker", () => {
     const an = buildElstamXml(kopf, anmeldung);
     expect(an).toContain(
       "<Verfahren>ElsterLohn2</Verfahren>\n<DatenArt>DUeAnmelden</DatenArt>\n<Vorgang>send-Auth</Vorgang>\n<Testmerker>700000001</Testmerker>",
     );
     expect(an).toContain('<Empfaenger id="L">CS</Empfaenger>');
+    // Pflicht im TransferHeader, sonst erreicht die Nachricht die ELStAM nicht (Schnittstellenbeschreibung LAVENDEL 2.0.1)
+    expect(an).toContain('<Empfaenger id="L"><Ziel>CS</Ziel></Empfaenger>');
+    expect(datenartVersionFromXml(an)).toBe("DUeAnmelden_3");
     expect(nutzdaten(an)).toBe(
       '<ArbeitnehmerAnmeldenRequest xmlns="http://finkonsens.de/lavendel/datenuebermittler/arbeitnehmeranmeldenrequest/v2" stnrAG="5192070000196">\n' +
         '<ArbeitnehmerAn idnr="01127645382" gebdat="19900412" refDatumAG="20260301" beschaeftigungsbeginn="20260301" istHauptarbeitgeber="true"/>\n' +
@@ -70,7 +74,16 @@ describe("ELStAM", () => {
     );
     const ab = buildElstamXml(kopf, abmeldung);
     expect(ab).toContain("<Testmerker>700000001</Testmerker>");
+    expect(datenartVersionFromXml(ab)).toBe("DUeAbmelden_3");
     expect(nutzdaten(ab)).toContain('<ArbeitnehmerAb idnr="01127645382" gebdat="19900412" refDatumAG="20260301" abmeldeDatum="20260831"/>');
+  });
+
+  it("sendet echt nur mit eigener Hersteller-ID und ohne Testmerker", () => {
+    const echt = buildElstamXml({ ...kopf, echt: true, herstellerId: "12345" }, anmeldung);
+    expect(hasTestmerker(echt)).toBe(false);
+    expect(echt).toContain("<HerstellerID>12345</HerstellerID>");
+    expect(() => buildElstamXml({ ...kopf, echt: true }, anmeldung)).toThrow("eigene Hersteller-ID");
+    expect(() => buildElstamXml({ ...kopf, echt: true, herstellerId: "74931" }, anmeldung)).toThrow("eigene Hersteller-ID");
   });
 
   it("nimmt einen gewünschten Freibetrag nur im Nebenarbeitsverhältnis, in vollen Euro", () => {

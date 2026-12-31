@@ -112,30 +112,36 @@ export function shopHttp({ fetch: holen = globalThis.fetch.bind(globalThis), now
   const warten = sleep ?? ((ms: number) => new Promise<void>((fertig) => setTimeout(fertig, ms)));
   const ende = now() + GESAMT_MS;
 
-  async function versuch(url: string, init: RequestInit): Promise<Response | ShopApiError> {
+  /** Samt Inhalt: Auch mitten in der Antwort kann die Verbindung abbrechen. Bei einem Fehlerstatus zählt der Status, auch ohne Text */
+  async function versuch(url: string, init: RequestInit): Promise<{ antwort: Response; text: string } | ShopApiError> {
     const rest = ende - now();
     if (rest <= 0) throw new ShopApiError("Der Shop antwortet zu langsam. OpenBuch versucht es später noch einmal.", 0);
     try {
-      return await holen(url, { ...init, redirect: "manual", signal: AbortSignal.timeout(Math.min(FRIST_MS, rest)) });
+      const antwort = await holen(url, { ...init, redirect: "manual", signal: AbortSignal.timeout(Math.min(FRIST_MS, rest)) });
+      const text = await begrenztLesen(antwort, menge ?? { bytes: 0 }).catch((cause: unknown) => {
+        if (antwort.ok || cause instanceof ShopApiError) throw cause;
+        return "";
+      });
+      return { antwort, text };
     } catch (cause) {
-      return cause instanceof ShopApiError ? cause : new ShopApiError(`Der Shop ist nicht erreichbar: ${networkErrorText(cause)}`, 0, { cause });
+      if (cause instanceof ShopApiError) throw cause;
+      return new ShopApiError(`Der Shop ist nicht erreichbar: ${networkErrorText(cause)}`, 0, { cause });
     }
   }
 
   return async function json<T>(url: string, init: RequestInit, schema: z.ZodType<T>): Promise<ShopAntwort<T>> {
     // let: zählt die Versuche; jeder beginnt erst nach dem vorigen
     for (let nr = 1; ; nr++) {
-      const antwort = await versuch(url, init);
-      const fehler = antwort instanceof ShopApiError ? antwort : null;
-      if (!(antwort instanceof ShopApiError)) {
-        const text = await begrenztLesen(antwort, menge ?? { bytes: 0 });
+      const ergebnis = await versuch(url, init);
+      if (!(ergebnis instanceof ShopApiError)) {
+        const { antwort, text } = ergebnis;
         if (antwort.ok) return { daten: lesen(text, schema, antwort.status), kopf: antwort.headers };
         const pause = wartezeit(antwort.headers, now()) ?? backoff(nr - 1);
         if (!RETRY_STATUSES.has(antwort.status) || nr >= VERSUCHE || pause > MAX_WARTEN_MS)
           throw new ShopApiError(fehlertext(antwort.status, text), antwort.status);
         await warten(pause);
       } else {
-        if (nr >= VERSUCHE) throw fehler;
+        if (nr >= VERSUCHE) throw ergebnis;
         await warten(backoff(nr - 1));
       }
     }

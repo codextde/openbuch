@@ -1,7 +1,8 @@
 import { lohnkirchensteuer, lohnsteuer } from "../lohnsteuer/index.ts";
 import { type Cents, formatEuro } from "../money.ts";
+import { aktivrenteAus } from "../openbuch/lohn-aktivrente.ts";
 import type { Bundesland } from "../steuernummer.ts";
-import { freigestellt } from "./ausland.ts";
+import { freigestellt, nachAbkommen } from "./ausland.ts";
 import { istKurzarbeit } from "./kurzarbeit.ts";
 import { lohnsteuerEingabe, pva } from "./steuereingabe.ts";
 import type { Bestandteil, LohnStammdaten, Steuern } from "./typen.ts";
@@ -69,7 +70,10 @@ export function ausgleichAusschluss(e: AusgleichEingabe): string[] {
     [einer(monate, (s) => s.art === "minijob"), "pauschal besteuerter Lohn als Minijob; er bleibt außer Ansatz (§ 40a Abs. 5 EStG)"],
     [klassen.has(5) || klassen.has(6), `Steuerklasse V oder VI im Jahr${nr("2")}`],
     [klassen.size > 1 && ([2, 3, 4] as const).some((k) => klassen.has(k)), `Steuerklasse II, III oder IV nur für einen Teil des Jahres${nr("3")}`],
-    [einer(monate, (s) => Boolean(s.freibetrag || s.hinzurechnung)), `Freibetrag oder Hinzurechnungsbetrag${nr("3a")}`],
+    [
+      einer(monate, (s) => Boolean(s.freibetrag || s.hinzurechnung || s.freibetragJahr || s.hinzurechnungJahr)),
+      `Freibetrag oder Hinzurechnungsbetrag${nr("3a")}`,
+    ],
     [einer(monate, (s) => s.faktor !== 1000), `Faktorverfahren${nr("3b")}`],
     [
       monate.some((m) => m.bestandteile.some((b) => b.lohnart === "mutterschaftszuschuss")),
@@ -79,9 +83,13 @@ export function ausgleichAusschluss(e: AusgleichEingabe): string[] {
       monate.some((m) => m.bestandteile.some((b) => istKurzarbeit(b.lohnart))),
       `Kurzarbeitergeld oder Krankengeld in seiner Höhe, es unterliegt dem Progressionsvorbehalt${nr("4")}`,
     ],
-    // Freigestellter Lohn schließt ihn aus, und wer nicht im Inland wohnt, ist nicht nach § 1 Abs. 1 EStG unbeschränkt steuerpflichtig
+    [monate.some((m) => aktivrenteAus(m.bestandteile) > 0), `als Aktivrente steuerfreier Lohn (§ 3 Nr. 21 EStG)${nr("4")}`],
+    // Der Wohnsitz spielt keine Rolle: Satz 1 verlangt nur ein Dienstverhältnis im ganzen Jahr
     [einer(monate, freigestellt), `von der Lohnsteuer freigestellter Lohn nach einem Doppelbesteuerungsabkommen oder dem Auslandstätigkeitserlass${nr("6")}`],
-    [einer(monate, (s) => s.ausland !== undefined && !freigestellt(s)), "Wohnsitz im Ausland (§ 42b Abs. 1 Satz 1 EStG)"],
+    [
+      verschieden(monate, (s) => (["belgien", "schweiz"].includes(s.ausland?.art ?? "") ? s.ausland?.art : "")),
+      "geminderte oder begrenzte Lohnsteuer nach dem Abkommen mit Belgien oder der Schweiz nur in einem Teil des Jahres, das rechnet OpenBuch nicht",
+    ],
     [e.unterbrechungen > 0, `mindestens fünf Arbeitstage hintereinander ohne Lohn, Großbuchstabe U${nr("4a")}`],
     [
       verschieden(monate, (s) => s.art) ||
@@ -138,11 +146,11 @@ export function jahresausgleich(e: AusgleichEingabe): AusgleichErgebnis {
     .reduce((s, m) => ({ arbeitslohn: s.arbeitslohn + m.arbeitslohn, erhoben: plus(s.erhoben, m.steuern) }), { arbeitslohn: 0, erhoben: NULL_STEUERN });
   const lst = lohnsteuer(e.jahr, { ...lohnsteuerEingabe({ ...e, stammdaten }, arbeitslohn, letzter.zuschuss), LZZ: 1 });
   if (!lst.ok) return { ok: false, gruende: [lst.meldung] };
-  const jahressteuer: Steuern = {
+  const jahressteuer = nachAbkommen(stammdaten, arbeitslohn, {
     lohnsteuer: lst.LSTLZZ,
     soli: lst.SOLZLZZ,
     kirchensteuer: Math.floor((lohnkirchensteuer(lst.BK, e.bundesland) * mitglied.length) / monate.length),
-  };
+  });
   const zuViel = plus(erhoben, jahressteuer, -1);
   const erstattung: Steuern = { lohnsteuer: Math.max(zuViel.lohnsteuer, 0), soli: Math.max(zuViel.soli, 0), kirchensteuer: Math.max(zuViel.kirchensteuer, 0) };
   return { ok: true, arbeitslohn, erhoben, jahressteuer, erstattung };

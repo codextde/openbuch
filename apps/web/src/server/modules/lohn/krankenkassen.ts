@@ -301,26 +301,33 @@ async function benutzt(q: Db | Tx, betriebsnummer: string): Promise<boolean> {
  * gilt eine Wahl in allen Fassungen dieses Jahres.
  */
 export async function saveKassensatz(actor: string, input: z.input<typeof kassensatzSchema>): Promise<void> {
-  const { kasseId, gueltigAb, ...werte } = kassensatzSchema.parse(input);
-  await withActor(actor, async (tx) => {
-    const [kasse] = await tx.select({ id: krankenkassen.id }).from(krankenkassen).where(eq(krankenkassen.id, kasseId)).for("update");
-    if (!kasse) throw new KassenError("Die Krankenkasse gibt es nicht.");
+  const { kasseId, ...satz } = kassensatzSchema.parse(input);
+  await withActor(actor, (tx) => speichereSaetze(tx, kasseId, [satz]));
+}
+
+export async function speichereSaetze(tx: Tx, kasseId: string, saetze: readonly z.output<typeof kassensatzFelder>[]): Promise<void> {
+  const [kasse] = await tx.select({ id: krankenkassen.id }).from(krankenkassen).where(eq(krankenkassen.id, kasseId)).for("update");
+  if (!kasse) throw new KassenError("Die Krankenkasse gibt es nicht.");
+  for (const { gueltigAb, ...werte } of saetze) {
     await tx
       .insert(krankenkassenSaetze)
       .values({ kasseId, gueltigAb, ...werte })
       .onConflictDoUpdate({ target: [krankenkassenSaetze.kasseId, krankenkassenSaetze.gueltigAb], set: { ...werte, updatedAt: new Date() } });
-    const imJahr = (await tx.select().from(krankenkassenSaetze).where(eq(krankenkassenSaetze.kasseId, kasseId))).filter(
-      (s) => kalenderjahr(s.gueltigAb) === kalenderjahr(gueltigAb) && s.gueltigAb !== gueltigAb && s.u1Erstattung !== werte.u1Erstattung,
+  }
+  const alle = await tx.select().from(krankenkassenSaetze).where(eq(krankenkassenSaetze.kasseId, kasseId));
+  for (const { gueltigAb, u1Erstattung } of saetze) {
+    const imJahr = alle.filter(
+      (s) => kalenderjahr(s.gueltigAb) === kalenderjahr(gueltigAb) && !saetze.some((x) => x.gueltigAb === s.gueltigAb) && s.u1Erstattung !== u1Erstattung,
     );
     for (const s of imJahr) {
-      if (werte.u1Erstattung !== null && !s.u1Tarife.some((t) => t.erstattung === werte.u1Erstattung)) {
+      if (u1Erstattung !== null && !s.u1Tarife.some((t) => t.erstattung === u1Erstattung)) {
         throw new KassenError(
           `Den U1-Tarif wählst du für das ganze Jahr. Ab ${s.gueltigAb.split("-").reverse().join(".")} fehlt der Tarif mit dieser Erstattung.`,
         );
       }
-      await tx.update(krankenkassenSaetze).set({ u1Erstattung: werte.u1Erstattung, updatedAt: new Date() }).where(eq(krankenkassenSaetze.id, s.id));
+      await tx.update(krankenkassenSaetze).set({ u1Erstattung, updatedAt: new Date() }).where(eq(krankenkassenSaetze.id, s.id));
     }
-  });
+  }
 }
 
 export async function loescheKassensatz(actor: string, id: string): Promise<void> {

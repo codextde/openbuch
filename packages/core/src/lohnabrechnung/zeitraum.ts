@@ -1,7 +1,7 @@
 import type { Cents } from "../money.ts";
 import { type Fehlzeit, monatstage } from "./fehlzeiten.ts";
 import { arbeitstageImZeitraum, monatsgrenzen } from "./kalender.ts";
-import type { TeilmonatMethode } from "./typen.ts";
+import type { LohnabrechnungEingabe, TeilmonatMethode } from "./typen.ts";
 
 /*
  * Teilmonat: Eintritt oder Austritt mitten im Monat. Sozialversicherungstage sind die Kalendertage der Beschäftigung, höchstens
@@ -66,6 +66,12 @@ export function anteiligesGehalt(
   if (methode === "kalendertage") return Math.round((gehalt * tage) / tag(letzter));
   const alle = arbeitstageImZeitraum(erster, letzter, arbeitszeit);
   return alle === 0 ? null : Math.round((gehalt * summe(({ von, bis }) => arbeitstageImZeitraum(von, bis, arbeitszeit))) / alle);
+}
+
+/** Gehalt laut Vertrag für die Tage mit Lohn; null wie `anteiligesGehalt` */
+export function gehaltImZeitraum(e: LohnabrechnungEingabe, z: Pick<Abrechnungszeitraum, "lohnzeiten">): Cents | null {
+  const { methode, arbeitszeit } = e.teilmonat ?? { methode: "kalendertage", arbeitszeit: [] };
+  return anteiligesGehalt(e.stammdaten.monatsgehalt, z, e.jahr, e.monat, methode, arbeitszeit);
 }
 
 /** Tagesbetrag eines Freibetrags: ein Dreißigstel, auf den nächsten durch 5 teilbaren Centbetrag aufgerundet (R 39a.1 Abs. 7 LStR) */

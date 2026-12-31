@@ -73,12 +73,14 @@ function unterbrechungsmeldungen(e: MeldungenEingabe): DeuevMeldung[] {
 /** Monat, dem eine Einmalzahlung beitragsrechtlich gehört, wenn keine spätere Meldung sie enthält (§ 11 Abs. 2 und 3 DEÜV) */
 function monatDerEinmalzahlung(e: MeldungenEingabe, a: SvAbrechnung): { von: string; bis: string; warum: string } | null {
   const { erster, letzter } = monatsgrenzen(a.jahr, a.monat);
-  if (a.sv.einmalig?.vorjahr) {
-    const dezember = monatsgrenzen(a.sv.einmalig.vorjahr, 12);
-    return { von: dezember.erster, bis: dezember.letzter, warum: "nach der Märzklausel (§ 23a Abs. 4 SGB IV) gehört sie zum Dezember des Vorjahres" };
-  }
   const monatVon = (tag: string) => monatsgrenzen(jahrVon(tag), Number(tag.slice(5, 7)));
   const { austritt } = e.person.lohn;
+  if (a.sv.einmalig?.vorjahr) {
+    const imAustritt = austritt !== null && jahrVon(austritt) === a.sv.einmalig.vorjahr;
+    const m = imAustritt ? monatVon(austritt) : monatsgrenzen(a.sv.einmalig.vorjahr, 12);
+    const wohin = imAustritt ? "zum letzten Monat der Beschäftigung" : "zum Dezember des Vorjahres";
+    return { von: m.erster, bis: m.letzter, warum: `nach der Märzklausel (§ 23a Abs. 4 SGB IV) gehört sie ${wohin}` };
+  }
   if (austritt && austritt < erster) {
     const m = monatVon(austritt);
     return { von: m.erster, bis: m.letzter, warum: "sie ist nach dem Ende der Beschäftigung gezahlt" };
@@ -125,7 +127,9 @@ function sondermeldungen(e: MeldungenEingabe): DeuevMeldung[] {
         [
           `Die Einmalzahlung wird gesondert gemeldet: ${m.warum} (§ 11 DEÜV). Als Zeitraum steht der Kalendermonat da, dem sie zugeordnet ist.`,
           ...(a.sv.einmalig?.vorjahr
-            ? ["Ist die Jahresmeldung für das Vorjahr noch nicht abgegeben, kann die Zahlung in ihr mit stehen; dann brauchst du diese Meldung nicht."]
+            ? [
+                `Ist die ${e.person.lohn.austritt?.startsWith(`${a.sv.einmalig.vorjahr}-`) ? "Abmeldung" : "Jahresmeldung für das Vorjahr"} noch nicht abgegeben, kann die Zahlung in ihr mit stehen; dann brauchst du diese Meldung nicht.`,
+              ]
             : []),
         ],
       ),

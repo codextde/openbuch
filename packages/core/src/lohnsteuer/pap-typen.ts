@@ -40,6 +40,11 @@ export interface PapEingabe {
   ALTER1: 0 | 1;
   /** Kalenderjahr nach der Vollendung des 64. Lebensjahres; nur mit ALTER1 */
   AJAHR: number;
+  /**
+   * Kein Merker des PAP: Mindert ein Abkommen die Lohnsteuer, folgt der Solidaritätszuschlag aus der geminderten; ihr Anteil in
+   * Promille (Belgien 920). Die Lohnsteuer selbst mindert die Abrechnung (ausland.ts)
+   */
+  SOLZANTEIL?: number;
 }
 
 /** Eingaben für einen sonstigen Bezug (MSONST), alles in Cent */

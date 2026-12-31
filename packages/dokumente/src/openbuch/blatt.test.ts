@@ -68,9 +68,9 @@ const LAYOUTS = EINGEBAUTE_LAYOUTS.flatMap((layout) =>
 );
 
 describe.skipIf(spawnSync("pdftotext", ["-v"]).status !== 0)("Folgeseiten", () => {
-  it.each(LAYOUTS)("%s: Übertrag unten und oben gleich der Summe der Positionen davor, Kopf auf jeder Folgeseite", (_name, layout) => {
+  it.each(LAYOUTS)("%s: Übertrag unten und oben gleich der Summe der Positionen davor, Kopf auf jeder Folgeseite", async (_name, layout) => {
     const doc = lang({ layout });
-    const blaetter = seiten(renderInvoicePdf(doc));
+    const blaetter = seiten(await renderInvoicePdf(doc));
     expect(blaetter.length).toBeGreaterThan(1);
     const bis = { nummer: 0, summe: 0 };
     for (const [i, blatt] of blaetter.entries()) {
@@ -87,27 +87,27 @@ describe.skipIf(spawnSync("pdftotext", ["-v"]).status !== 0)("Folgeseiten", () =
     expect(bis).toEqual({ nummer: 45, summe: doc.totals.net });
   });
 
-  it("der Übertrag stimmt auch ohne Einzelpreis, mit ausgeblendeten Preisen und bei Bruttopreisen", () => {
-    const erster = (doc: InvoiceDocument) => uebertrag(seiten(renderInvoicePdf(doc))[0]!)[0];
+  it("der Übertrag stimmt auch ohne Einzelpreis, mit ausgeblendeten Preisen und bei Bruttopreisen", async () => {
+    const erster = async (doc: InvoiceDocument) => uebertrag(seiten(await renderInvoicePdf(doc))[0]!)[0];
     const ohneSpalte = lang(mitBlatt({ einzelpreis: false }));
-    const nummern = positionen(seiten(renderInvoicePdf(ohneSpalte))[0]!);
+    const nummern = positionen(seiten(await renderInvoicePdf(ohneSpalte))[0]!);
     const summe = (doc: InvoiceDocument, anzahl: number) => doc.lines.slice(0, anzahl).reduce((s, line) => s + line.net, 0);
-    expect(erster(ohneSpalte)).toBe(summe(ohneSpalte, nummern.length));
+    expect(await erster(ohneSpalte)).toBe(summe(ohneSpalte, nummern.length));
     const versteckt = lang();
     versteckt.lines = versteckt.lines.map((line) => ({ ...line, hidePrice: true }));
-    expect(erster(versteckt)).toBe(summe(versteckt, positionen(seiten(renderInvoicePdf(versteckt))[0]!).length));
+    expect(await erster(versteckt)).toBe(summe(versteckt, positionen(seiten(await renderInvoicePdf(versteckt))[0]!).length));
     const brutto = pdfData(sampleDocument({ priceMode: "brutto" }));
     expect(brutto.lines.at(-1)!.carry).toBe(brutto.totals.gross.value);
   });
 
-  it("im Angebot zählen optionale Positionen nicht in den Übertrag, auf dem Lieferschein steht keiner", () => {
+  it("im Angebot zählen optionale Positionen nicht in den Übertrag, auf dem Lieferschein steht keiner", async () => {
     const doc = lang();
     const lines = doc.lines.map((line, i) => (i === 2 ? { ...line, kind: "optional" as const } : line));
     const angebot = quotePdfData({ ...doc, lines, validUntil: "2026-12-31" });
     expect(angebot.lines[2]!.carry).toBe(angebot.lines[1]!.carry);
-    expect(uebertrag(seiten(buildQuotePdf({ ...doc, lines, validUntil: "2026-12-31" }))[0]!)).toHaveLength(1);
+    expect(uebertrag(seiten(await buildQuotePdf({ ...doc, lines, validUntil: "2026-12-31" }))[0]!)).toHaveLength(1);
     const schein = seiten(
-      buildDeliveryNotePdf({
+      await buildDeliveryNotePdf({
         ...doc,
         date: doc.issueDate,
         deliveryDate: doc.issueDate,
@@ -119,32 +119,32 @@ describe.skipIf(spawnSync("pdftotext", ["-v"]).status !== 0)("Folgeseiten", () =
     expect(schein[1]).toContain("Lieferschein 2026-034 · Beispiel GmbH");
   });
 
-  it("lässt sich einzeln abwählen, eine Seite allein bleibt ohne", () => {
-    const aus = seiten(renderInvoicePdf(lang(mitBlatt({ folgekopf: false, uebertrag: false, seitenzahl: "aus" })))).join("");
+  it("lässt sich einzeln abwählen, eine Seite allein bleibt ohne", async () => {
+    const aus = seiten(await renderInvoicePdf(lang(mitBlatt({ folgekopf: false, uebertrag: false, seitenzahl: "aus" })))).join("");
     expect(aus).not.toMatch(/Übertrag|· Beispiel GmbH|Seite 1/);
-    const eine = seiten(renderInvoicePdf(sampleDocument()));
+    const eine = seiten(await renderInvoicePdf(sampleDocument()));
     expect(eine).toHaveLength(1);
     expect(eine[0]).not.toMatch(/Übertrag|· Beispiel GmbH|Seite 1/);
   });
 
-  it("die Seitenzahl steht rechts oder in der Mitte", () => {
-    const von = (blatt: Partial<Blatt>) => {
-      const zeile = woerter(renderInvoicePdf(lang(mitBlatt(blatt))), 1).filter((wort) => wort.oben > 260 && ["Seite", "1", "von"].includes(wort.text));
+  it("die Seitenzahl steht rechts oder in der Mitte", async () => {
+    const von = async (blatt: Partial<Blatt>) => {
+      const zeile = woerter(await renderInvoicePdf(lang(mitBlatt(blatt))), 1).filter((wort) => wort.oben > 260 && ["Seite", "1", "von"].includes(wort.text));
       return zeile.find((wort) => wort.text === "Seite")!.links;
     };
-    expect(von({})).toBeGreaterThan(170);
-    expect(von({ seitenzahl: "mitte" })).toBeGreaterThan(95);
-    expect(von({ seitenzahl: "mitte" })).toBeLessThan(110);
+    expect(await von({})).toBeGreaterThan(170);
+    expect(await von({ seitenzahl: "mitte" })).toBeGreaterThan(95);
+    expect(await von({ seitenzahl: "mitte" })).toBeLessThan(110);
   });
 
-  it.each(LAYOUTS)("%s: eine Position bleibt auf einer Seite, eine sehr lange bricht um und verliert nichts", (_name, layout) => {
+  it.each(LAYOUTS)("%s: eine Position bleibt auf einer Seite, eine sehr lange bricht um und verliert nichts", async (_name, layout) => {
     const doc = lang({ layout });
-    for (const blatt of seiten(renderInvoicePdf(doc))) {
+    for (const blatt of seiten(await renderInvoicePdf(doc))) {
       for (const [, nummer] of blatt.matchAll(/Anfang(\d+)/g)) expect(blatt).toContain(`Ende${nummer}`);
     }
     doc.lines = doc.lines.slice(0, 2);
     doc.lines[1]!.detail = Array.from({ length: 90 }, (_, i) => `Absatz${i}x`).join("\n");
-    const alles = seiten(renderInvoicePdf(doc)).join("");
+    const alles = seiten(await renderInvoicePdf(doc)).join("");
     for (const i of [0, 45, 89]) expect(alles).toContain(`Absatz${i}x`);
   });
 });
@@ -168,10 +168,10 @@ describe.skipIf(spawnSync("pdftotext", ["-v"]).status !== 0)("Spalten, Schriftgr
     return { ...doc, lines };
   }
 
-  it.each(LAYOUTS)("%s: Neben Artikelnummer, GTIN und Rabatt bleibt die Beschreibung lesbar breit, und kein Satz fehlt", (_name, layout) => {
+  it.each(LAYOUTS)("%s: Neben Artikelnummer, GTIN und Rabatt bleibt die Beschreibung lesbar breit, und kein Satz fehlt", async (_name, layout) => {
     const saetze = [24, 29, 1, 60];
     for (const mehr of [{}, { ...briefpapier }]) {
-      const pdf = renderInvoicePdf(eng(saetze, layout, mehr));
+      const pdf = await renderInvoicePdf(eng(saetze, layout, mehr));
       const blaetter = seiten(pdf).map((_, i) => woerter(pdf, i + 1));
       const zaehler = blaetter.flat().filter((wort) => /^Z\dS\d+x$/.test(wort.text));
       // Typst setzt eine zu hohe Zeile über das Blatt hinaus, und pdftotext zeigt sie dann nicht mehr
@@ -182,29 +182,29 @@ describe.skipIf(spawnSync("pdftotext", ["-v"]).status !== 0)("Spalten, Schriftgr
     }
   });
 
-  it("was neben der Beschreibung keinen Platz hat, steht an ihr: die Nummern darüber, der Rabatt als Satz darunter", () => {
-    const [erste] = seiten(renderInvoicePdf(eng([1], LAYOUTS[0]![1])));
+  it("was neben der Beschreibung keinen Platz hat, steht an ihr: die Nummern darüber, der Rabatt als Satz darunter", async () => {
+    const [erste] = seiten(await renderInvoicePdf(eng([1], LAYOUTS[0]![1])));
     expect(erste).toMatch(/ART-2026-0815-XL\n\s+GTIN 4006381333931/);
     expect(erste).toMatch(/Pos\.\s+Beschreibung\s+Menge/);
     // In üblicher Schrift passt die Artikelnummer, nur die GTIN nicht mehr
-    expect(seiten(renderInvoicePdf(lang(mitBlatt({ gtin: true, rabattSpalte: true }))))[0]).toMatch(
+    expect(seiten(await renderInvoicePdf(lang(mitBlatt({ gtin: true, rabattSpalte: true }))))[0]).toMatch(
       /Pos\.\s+Art\.-Nr\.\s+Beschreibung.*\n[\s\S]*GTIN 4006381333931/,
     );
   });
 
-  it("Spalten in eigener Reihenfolge mit eigenen Namen, GTIN und Rabatt in eigener Spalte", () => {
+  it("Spalten in eigener Reihenfolge mit eigenen Namen, GTIN und Rabatt in eigener Spalte", async () => {
     const blatt: Partial<Blatt> = {
       spaltenFolge: ["description", "quantity", "itemNumber", "unitPrice", "discount", "vat", "gtin"],
       spaltenNamen: { quantity: "Aufwand", net: "Betrag" },
       gtin: true,
       rabattSpalte: true,
     };
-    const erste = (mehr: Partial<Blatt>) => seiten(renderInvoicePdf(lang(mitBlatt({ ...blatt, ...mehr }))))[0]!;
-    const ohneGtin = erste({ gtin: false });
+    const erste = async (mehr: Partial<Blatt>) => seiten(await renderInvoicePdf(lang(mitBlatt({ ...blatt, ...mehr }))))[0]!;
+    const ohneGtin = await erste({ gtin: false });
     expect(ohneGtin).toMatch(/Pos\.\s+Beschreibung\s+Aufwand\s+Art\.-Nr\.\s+Einzelpreis\s+Rabatt\s+USt\s+Betrag/);
     expect(ohneGtin).toMatch(/\b1\s+Leistung1\s+1 Std\.\s+L-1\s+10,00 €\s+10 %\s+19 %\s+9,00 €/);
     expect(ohneGtin).not.toContain("abzüglich");
-    const ohnePreis = erste({ einzelpreis: false });
+    const ohnePreis = await erste({ einzelpreis: false });
     expect(ohnePreis).toMatch(/Pos\.\s+Beschreibung\s+Aufwand\s+Art\.-Nr\.\s+Rabatt\s+USt\s+GTIN\s+Betrag/);
     expect(ohnePreis).toMatch(/\b1\s+Leistung1\s+1 Std\.\s+L-1\s+10 %\s+19 %\s+4006381333931\s+9,00 €/);
   });
@@ -223,9 +223,9 @@ describe.skipIf(spawnSync("pdftotext", ["-v"]).status !== 0)("Spalten, Schriftgr
     expect(daten.tableColumns.map(({ key }) => key)).not.toContain("unitPrice");
   });
 
-  it("mit und ohne Briefpapier gelten eigene Ränder oben und unten, auf der ersten Seite andere als danach", () => {
+  it("mit und ohne Briefpapier gelten eigene Ränder oben und unten, auf der ersten Seite andere als danach", async () => {
     const doc = lang({ ...briefpapier, ...mitBlatt({ textAb: 120, randUnten: 80, randObenFolge: 50, randUntenFolge: 25 }, { footerHidden: true }) });
-    const pdf = renderInvoicePdf(doc);
+    const pdf = await renderInvoicePdf(doc);
     const [erste, zweite] = [woerter(pdf, 1), woerter(pdf, 2)];
     const inhalt = (seite: typeof erste) => seite.filter((wort) => /^(Leistung|Ende)\d+$/.test(wort.text));
     expect(erste.find((wort) => wort.text === "Rechnung")!.oben).toBeGreaterThan(119);
@@ -237,12 +237,12 @@ describe.skipIf(spawnSync("pdftotext", ["-v"]).status !== 0)("Spalten, Schriftgr
     expect(Math.max(...inhalt(zweite).map((wort) => wort.unten))).toBeLessThan(297 - 25);
     // Dieselben Ränder gelten ohne Briefpapier
     const { background: _ohne, ...ohne } = doc;
-    expect(woerter(renderInvoicePdf(ohne), 1).find((wort) => wort.text === "Rechnung")!.oben).toBeGreaterThan(119);
+    expect(woerter(await renderInvoicePdf(ohne), 1).find((wort) => wort.text === "Rechnung")!.oben).toBeGreaterThan(119);
   });
 
   it.each(LAYOUTS)("%s: Die Vorschau legt eine eigene Folgeseite des Briefpapiers unter jedes weitere Blatt", async (_name, layout) => {
     const seitenMitBild = async (mehr: Letterhead) => {
-      const pdf = await PDFDocument.load(renderInvoicePdf(lang({ ...briefpapier, ...mehr, layout })));
+      const pdf = await PDFDocument.load(await renderInvoicePdf(lang({ ...briefpapier, ...mehr, layout })));
       return pdf.getPages().map((seite) => (seite.node.Resources()?.lookupMaybe(PDFName.of("XObject"), PDFDict)?.entries().length ?? 0) > 0);
     };
     const [erste, ...folge] = await seitenMitBild({ backgroundNext: briefpapier.background! });
@@ -250,27 +250,27 @@ describe.skipIf(spawnSync("pdftotext", ["-v"]).status !== 0)("Spalten, Schriftgr
     expect(new Set((await seitenMitBild({})).slice(1))).toEqual(new Set([false]));
   });
 
-  it("die Fußzeile bleibt auf dem Blatt, auch wenn der eigene Rand für sie zu klein ist", () => {
-    const pdf = renderInvoicePdf(lang({ ...briefpapier, ...mitBlatt({ randUnten: 15 }) }));
+  it("die Fußzeile bleibt auf dem Blatt, auch wenn der eigene Rand für sie zu klein ist", async () => {
+    const pdf = await renderInvoicePdf(lang({ ...briefpapier, ...mitBlatt({ randUnten: 15 }) }));
     const unten = woerter(pdf, 1);
     expect(unten.find((wort) => wort.text === "IBAN")).toBeDefined();
     expect(Math.max(...unten.map((wort) => wort.unten))).toBeLessThan(295);
   });
 
-  it("die Anschrift lässt sich verschieben, Betreff und Tabelle bleiben stehen", () => {
-    const lage = (blatt: Partial<Blatt>, text: string) => woerter(renderInvoicePdf(lang(mitBlatt(blatt))), 1).find((wort) => wort.text === text)!;
-    const [vorher, nachher] = [lage({}, "Beispiel"), lage({ anschriftLinks: 30, anschriftOben: 42 }, "Beispiel")];
+  it("die Anschrift lässt sich verschieben, Betreff und Tabelle bleiben stehen", async () => {
+    const lage = async (blatt: Partial<Blatt>, text: string) => woerter(await renderInvoicePdf(lang(mitBlatt(blatt))), 1).find((wort) => wort.text === text)!;
+    const [vorher, nachher] = [await lage({}, "Beispiel"), await lage({ anschriftLinks: 30, anschriftOben: 42 }, "Beispiel")];
     expect(nachher.links - vorher.links).toBeCloseTo(5, 1);
     expect(nachher.oben - vorher.oben).toBeCloseTo(-3, 1);
-    expect(lage({ anschriftLinks: 30, anschriftOben: 42 }, "Rechnung").oben).toBeCloseTo(lage({}, "Rechnung").oben, 1);
+    expect((await lage({ anschriftLinks: 30, anschriftOben: 42 }, "Rechnung")).oben).toBeCloseTo((await lage({}, "Rechnung")).oben, 1);
   });
 
-  it.each(LAYOUTS)("%s: größere Schrift je Bereich, das Anschriftfeld bleibt gleich", (_name, layout) => {
+  it.each(LAYOUTS)("%s: größere Schrift je Bereich, das Anschriftfeld bleibt gleich", async (_name, layout) => {
     const groesse = (schnitt: "layout" | "fett") => ({ groesse: 130, schnitt });
     const schrift = { ...DEFAULT_BLATT.schrift, text: groesse("layout"), heading: groesse("fett"), table: groesse("layout"), totals: groesse("fett") };
     const blatt: Partial<Blatt> = { schrift };
-    const [klein, gross] = [{}, blatt].map((wahl) =>
-      woerter(renderInvoicePdf({ ...sampleDocument({ intro: "Einleitungstext" }), layout, ...mitBlatt(wahl) }), 1),
+    const [klein, gross] = await Promise.all(
+      [{}, blatt].map(async (wahl) => woerter(await renderInvoicePdf({ ...sampleDocument({ intro: "Einleitungstext" }), layout, ...mitBlatt(wahl) }), 1)),
     );
     const hoehe = (seite: typeof klein, text: string) => {
       const wort = seite!.find((einer) => einer.text === text)!;

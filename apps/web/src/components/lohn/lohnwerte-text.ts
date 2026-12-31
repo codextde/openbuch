@@ -117,6 +117,7 @@ const FELDER: Feld = {
   ],
   vorsorge: ["Betriebsrente", vorsorgeText],
   vwl: ["Vermögenswirksame Leistungen", vwlListe],
+  kostenstelle: ["Kostenstelle", (w) => w || "keine"],
   urlaubstage: ["Urlaubstage", (w) => (w === null ? "leer" : zahl(w / 10))],
 };
 

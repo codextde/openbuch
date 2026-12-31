@@ -1,6 +1,7 @@
 import { type Lohnposten, VERRECHNUNG } from "../lohnarten.ts";
 import { type Cents, formatEuro } from "../money.ts";
 import { type SvBeitraege, sozialversicherungJahr } from "../sozialversicherung/index.ts";
+import { monatsname } from "./kalender.ts";
 import type { Bestandteil, LohnStammdaten } from "./typen.ts";
 import { versicherungHinweise } from "../openbuch/lohn-versicherung.ts";
 import { vorlaeufigText } from "./werte-stand.ts";
@@ -12,6 +13,9 @@ const datumText = (iso: string) => iso.split("-").reverse().join(".");
 
 const GEGENPRUEFEN =
   "Gegenprüfen: Abrechnungen mit Sozialversicherung sind noch nicht gegen ein systemgeprüftes Lohnprogramm gerechnet. Vergleiche die Beträge, bevor du festschreibst.";
+
+/** Letzter Abrechnungszeitraum des Jahres: Dezember oder der Monat des Austritts */
+const letzterMonatIm = (jahr: number, austritt: string | null) => monatsname(jahr, austritt?.startsWith(`${jahr}-`) ? Number(austritt.slice(5, 7)) : 12);
 
 /** Hinweise aus der Rechnung selbst: Gegenprüfen, vorläufige Werte, Minijob über der Grenze */
 export function hinweise(s: LohnStammdaten, sv: SvBeitraege, einmal: Cents): string[] {
@@ -31,7 +35,7 @@ export function hinweise(s: LohnStammdaten, sv: SvBeitraege, einmal: Cents): str
     ...(vorlaeufig ? [vorlaeufig] : []),
     ...(sv.einmalig?.vorjahr
       ? [
-          `Die Einmalzahlung zählt in der Sozialversicherung zum Dezember ${sv.einmalig.vorjahr} (Märzklausel, § 23a Abs. 4 SGB IV), mit dessen Sätzen und Grenzen. Melde sie gesondert mit Grund 54.`,
+          `Die Einmalzahlung zählt in der Sozialversicherung zum ${letzterMonatIm(sv.einmalig.vorjahr, s.austritt)} (Märzklausel, § 23a Abs. 4 SGB IV), mit dessen Sätzen und Grenzen. Melde sie gesondert mit Grund 54.`,
         ]
       : []),
     ...(s.art === "beschaeftigt" &&

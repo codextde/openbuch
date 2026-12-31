@@ -71,7 +71,7 @@ export function merkmaleText(w: Pick<Werte, "steuerklasse" | "faktor" | "kinderf
   const zahl = (n: number, stellen = 0) => (n / 1000).toLocaleString("de-DE", { minimumFractionDigits: stellen });
   return [
     `Steuerklasse ${steuerklasseText(w.steuerklasse)}${w.faktor === 1000 ? "" : ` mit Faktor ${zahl(w.faktor, 3)}`}`,
-    ...(w.kinderfreibetraege > 0 ? [`${zahl(w.kinderfreibetraege)} Kinderfreibeträge`] : []),
+    ...(w.kinderfreibetraege > 0 ? [`${zahl(w.kinderfreibetraege)} ${w.kinderfreibetraege === 1000 ? "Kinderfreibetrag" : "Kinderfreibeträge"}`] : []),
     w.konfession ? KONFESSIONEN[w.konfession] : "keine Kirchensteuer",
     ...(w.freibetrag > 0 ? [`Freibetrag ${formatEuro(w.freibetrag)} im Monat`] : []),
     ...(w.hinzurechnung > 0 ? [`Hinzurechnung ${formatEuro(w.hinzurechnung)} im Monat`] : []),

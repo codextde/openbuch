@@ -2,7 +2,15 @@ import type { LohnStammdaten } from "./lohnabrechnung/typen.ts";
 import { freigestellt } from "./lohnabrechnung/ausland.ts";
 import { pauschalBesteuert } from "./lohnabrechnung/pauschal.ts";
 import { privateVorsorge2025 } from "./lohnsteuer/index.ts";
-import { istMinijob, type LstbAbrechnung, type LstbEingabe, type LstbMerkmale, type LstbWerte, type VORTRAG_ZEILEN } from "./lohnsteuerbescheinigung.ts";
+import {
+  istMinijob,
+  type LstbAbrechnung,
+  type LstbEingabe,
+  type LstbMerkmale,
+  type LstbPkvStand,
+  type LstbWerte,
+  type VORTRAG_ZEILEN,
+} from "./lohnsteuerbescheinigung.ts";
 import type { BescheinigungZeile } from "./lohnarten.ts";
 import type { Cents } from "./money.ts";
 
@@ -26,6 +34,23 @@ const gleicheMerkmale = (a: Omit<LstbMerkmale, "gueltigAb">, b: Omit<LstbMerkmal
   a.freibetragJahr === b.freibetragJahr &&
   a.hinzurechnungJahr === b.hinzurechnungJahr;
 
+/** Beiträge zur privaten Versicherung wie in den ELStAM (§ 39 Abs. 4 Nr. 4 EStG), jeder Stand einmal; null ohne Änderung im Jahr */
+function pkvVerlauf(jahr: number, abrechnungen: readonly LstbAbrechnung[], von: string): LstbPkvStand[] | null {
+  const verlauf = abrechnungen.reduce<LstbPkvStand[]>((liste, { monat, stammdaten: { kv } }) => {
+    const privat = kv.art === "privat" ? kv : null;
+    const stand = { basisbeitrag: privat?.basisbeitrag ?? 0, zuschussbeitrag: (privat?.beitragKv ?? 0) + (privat?.beitragPv ?? 0) };
+    const vorher = liste.at(-1);
+    if (vorher?.basisbeitrag === stand.basisbeitrag && vorher.zuschussbeitrag === stand.zuschussbeitrag) return liste;
+    liste.push({ gueltigAb: vorher ? `${jahr}-${pad(monat)}-01` : von, ...stand });
+    return liste;
+  }, []);
+  return verlauf.length > 1 ? verlauf : null;
+}
+
+/** Aktivrente je Monat; die Schnittstelle ab 2027 verlangt sie neben der Summe (LSTMitteilung Version 3, Abschnitt 3.2.5.2.2) */
+const aktivrenteMonate = (abrechnungen: readonly LstbAbrechnung[]) =>
+  Object.fromEntries(abrechnungen.filter((a) => a.aktivrente).map((a) => [a.monat, a.aktivrente!]));
+
 /** Summen der Zeilen 3 bis 28 und die Merkmale aus den Abrechnungen nach den ELStAM, mit dem Vortrag */
 export function werteAus(e: LstbEingabe, abrechnungen: readonly LstbAbrechnung[], dauer: { von: string; bis: string }): LstbWerte {
   const { jahr } = e;
@@ -45,11 +70,13 @@ export function werteAus(e: LstbEingabe, abrechnungen: readonly LstbAbrechnung[]
     });
   const freiwillig = (f: (sv: LstbAbrechnung["sv"]) => Cents) =>
     summe((a) => (!istMinijob(a) && a.stammdaten.kv.art === "gesetzlich" && a.stammdaten.kv.freiwillig ? f(a.sv) : 0));
-  // Auf steuerfreien Lohn entfallende Beiträge gehören nicht hinein; geteilt wird nach dem Verhältnis im ganzen Zeitraum. Freiwillig
-  // und privat Versicherte stehen mit den vollen Beträgen da (LStH 2026, Anhang 23 I, „Bescheinigung bei steuerfreiem … Arbeitslohn“)
+  // Auf steuerfreien Lohn entfallende Beiträge gehören nicht hinein; geteilt wird nach dem Verhältnis des steuerpflichtigen zum ganzen
+  // beitragspflichtigen Lohn des Zeitraums, auch über der Beitragsbemessungsgrenze und ohne Abfindungen. Freiwillig und privat Versicherte
+  // stehen mit den vollen Beträgen da (LStH 2026, Anhang 23 I, „Bescheinigung bei steuerfreiem … Arbeitslohn“)
   const aktivrente = summe((a) => a.aktivrente ?? 0);
+  const steuerfrei = aktivrente + summe((a) => (freigestellt(a.stammdaten) ? 0 : (a.steuerfrei ?? 0)));
   const svBrutto = summe((a) => (freigestellt(a.stammdaten) ? 0 : a.svBrutto));
-  const anteil = (n: Cents) => (aktivrente > 0 ? Math.round((n * (svBrutto - aktivrente)) / svBrutto) : n);
+  const anteil = (n: Cents) => (steuerfrei > 0 ? Math.round((n * (svBrutto - steuerfrei)) / svBrutto) : n);
   const pflicht = (f: (sv: LstbAbrechnung["sv"]) => Cents) => anteil(krankPflege(f) - freiwillig(f)) + freiwillig(f);
   // Der Anteil des Betriebs für versicherungsfreie Rentner (§ 172 SGB VI) ist kein Arbeitslohn und nicht zu bescheinigen
   const rentner = summe((a) =>
@@ -82,6 +109,7 @@ export function werteAus(e: LstbEingabe, abrechnungen: readonly LstbAbrechnung[]
   const weitere = Object.fromEntries(zeilen.map((zeile) => [zeile, summe((a) => a.weitere?.[zeile] ?? 0)]));
   const fr = abrechnungen.findLast((a) => a.stammdaten.ausland?.fr)?.stammdaten.ausland?.fr;
   const mehrjaehrig = summe((a) => a.mehrjaehrig ?? 0) + davor("mehrjaehrig");
+  const pkvStaende = jahr >= 2026 ? pkvVerlauf(jahr, abrechnungen, dauer.von) : null;
   return {
     jahr,
     ...dauer,
@@ -94,6 +122,7 @@ export function werteAus(e: LstbEingabe, abrechnungen: readonly LstbAbrechnung[]
     ...(mehrjaehrig > 0 ? { mehrjaehrig } : {}),
     ...(zeilen.length > 0 ? { weitere } : {}),
     ...(aktivrente > 0 ? { aktivrente } : {}),
+    ...(aktivrente > 0 && jahr >= 2027 ? { aktivrenteMonate: aktivrenteMonate(abrechnungen) } : {}),
     // Beiträge des Arbeitgebers wegen Kurzarbeitergeld gehören nicht in 22a (LStH, Anhang 23 I Nr. 11), die Zuschüsse ganz in 24a und 24c
     rvArbeitgeber: anteil(rvArbeitgeber) + davor("rvArbeitgeber"),
     rvArbeitnehmer: anteil(versteuert((sv) => sv.rv.an)) + davor("rvArbeitnehmer"),
@@ -110,6 +139,7 @@ export function werteAus(e: LstbEingabe, abrechnungen: readonly LstbAbrechnung[]
         ? { letzterMonat: letzteKv.art === "privat" ? letzteKv.basisbeitrag : 0, jahr: pkv.reduce((s, b) => s + b, pkvDavor) }
         : null,
     ...(zuschussbeitrag > 0 ? { pkvZuschussbeitrag: zuschussbeitrag } : {}),
+    ...(pkvStaende ? { pkvVerlauf: pkvStaende } : {}),
     merkmale,
   };
 }

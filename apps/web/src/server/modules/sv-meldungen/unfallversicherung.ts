@@ -99,5 +99,5 @@ export async function lohnnachweisDatei(jahr: number, format: "pdf" | "csv", heu
     hinweise: ["Von OpenBuch gerechnet, nicht übermittelt. Abgegeben wird der Lohnnachweis im SV-Meldeportal.", ...new Set(alle.flatMap((n) => n.hinweise))],
   };
   const filename = companyFilename(`Lohnnachweis-${jahr}`, company.name, format);
-  return format === "csv" ? { format, filename, csv: berichtCsv(bericht) } : { format, filename, pdf: buildBerichtPdf(bericht, heute) };
+  return format === "csv" ? { format, filename, csv: berichtCsv(bericht) } : { format, filename, pdf: await buildBerichtPdf(bericht, heute) };
 }

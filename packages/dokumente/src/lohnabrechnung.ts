@@ -12,6 +12,7 @@ import {
 } from "@haben/core";
 import { formatDate, formatIban } from "./format.ts";
 import { legalLine, renderBlattPdf } from "./pdf.ts";
+import { printableText } from "./printable-text.ts";
 import type { Letterhead } from "./types.ts";
 
 /*
@@ -49,6 +50,8 @@ export interface LohnabrechnungDocument extends Letterhead {
   svTage: number;
   /** Urlaubskonto am Monatsende; fehlt, wenn es niemand führt */
   urlaub?: string | null;
+  /** Notiz an die Person */
+  notiz?: string | null;
   beschaeftigung: string;
   /** Weitere Beschäftigungen bei anderen Arbeitgebern (§ 1 Abs. 1 Nr. 10 EntgBV) */
   mehrfach?: boolean;
@@ -269,6 +272,7 @@ export function lohnabrechnungPdfData(d: LohnabrechnungDocument) {
     zuschuss: zuschuss > 0 ? row("Zuschuss zur privaten Kranken- und Pflegeversicherung", formatEuro(zuschuss)) : null,
     auszahlung: row("Auszahlungsbetrag", formatEuro(b.auszahlung)),
     ueberweisung: n.iban ? `Überwiesen auf IBAN ${formatIban(n.iban)}` : null,
+    notiz: d.notiz ? printableText(d.notiz) : null,
     arbeitgeber: arbeitgeberZeilen(d),
     vorlaeufig: vorlaeufigText(b.sv.werte),
     hinweis: "Das Kirchensteuermerkmal darfst du schwärzen (§ 2 Abs. 2 EntgBV).",
@@ -277,6 +281,6 @@ export function lohnabrechnungPdfData(d: LohnabrechnungDocument) {
   };
 }
 
-export function buildLohnabrechnungPdf(d: LohnabrechnungDocument): Uint8Array {
+export function buildLohnabrechnungPdf(d: LohnabrechnungDocument): Promise<Uint8Array> {
   return renderBlattPdf("lohnabrechnung.typ", lohnabrechnungPdfData(d), d.ausgestellt, "Entgeltabrechnung", d);
 }

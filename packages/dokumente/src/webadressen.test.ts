@@ -29,7 +29,7 @@ describe("Webadressen im PDF", () => {
       detail: "- Datenblatt (http://example.org/daten_(neu)), *https://example.org/fett*",
       note: "Fragen an mailto:hallo@example.org!",
     });
-    const pdf = renderInvoicePdf(id ? { ...doc, layout: { id } } : doc);
+    const pdf = await renderInvoicePdf(id ? { ...doc, layout: { id } } : doc);
     expect([...new Set(await ziele(pdf))].sort()).toEqual([
       "http://example.org/daten_(neu)",
       "https://example.org/fett",
@@ -39,7 +39,7 @@ describe("Webadressen im PDF", () => {
   });
 
   it("verlinkt keine anderen Schemas", async () => {
-    const pdf = renderInvoicePdf(dokument({ note: "javascript:alert(1) file:///etc/passwd ftp://example.org hallo@example.org" }));
+    const pdf = await renderInvoicePdf(dokument({ note: "javascript:alert(1) file:///etc/passwd ftp://example.org hallo@example.org" }));
     expect(await ziele(pdf)).toEqual([]);
   });
 });

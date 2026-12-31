@@ -169,5 +169,5 @@ export async function kontenplanDatei(format: "csv" | "pdf", suche: KontenplanSu
     hinweise: [],
   };
   const filename = companyFilename(`Kontenplan-${plan.kontenrahmen}`, firma, format);
-  return csv ? { format, csv: berichtCsv(bericht), filename } : { format, pdf: buildBerichtPdf(bericht, heute), filename };
+  return csv ? { format, csv: berichtCsv(bericht), filename } : { format, pdf: await buildBerichtPdf(bericht, heute), filename };
 }

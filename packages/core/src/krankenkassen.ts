@@ -2,8 +2,8 @@ import type { BasisPoints } from "./money.ts";
 
 /*
  * Krankenkassen als Einzugsstellen: Sätze mit Beginn, gewählter U1-Tarif und die Teilnahme am U1-Verfahren (docs/lohn-krankenkassen.md).
- * Zusatzbeitrag und Umlagen legt jede Kasse in ihrer Satzung fest (§ 242 Abs. 1 SGB V, § 9 Abs. 1 AAG); eine amtliche Datei mit
- * allen Sätzen gibt es nicht, deshalb trägt man sie ein.
+ * Zusatzbeitrag und Umlagen legt jede Kasse in ihrer Satzung fest (§ 242 Abs. 1 SGB V, § 9 Abs. 1 AAG). Alle Sätze stehen in der
+ * Stammdatendatei nach § 98a SGB IV, die OpenBuch auf Wunsch liest (packages/import/src/stammdatendatei.ts).
  */
 
 /** Umlagesatz U1 mit der Erstattung der Entgeltfortzahlung, die er sichert */

@@ -13,7 +13,9 @@ import { DatumFeld } from "./DatumFeld.tsx";
 import { Field } from "./Field.tsx";
 import { ibanAnzeige, IbanInput } from "./IbanInput.tsx";
 import { Arbeitszeit, Entgelt, Freibetraege, FreiwilligVersichert, Kinder, OhneSteuerId, PrivateBeitraege, Schluessel } from "./lohn/MitarbeiterZusatz.tsx";
+import { KostenstelleWahl } from "./KostenstelleWahl.tsx";
 import { KasseWahl } from "./lohn/KasseWahl.tsx";
+import { EigeneKasseFelder, VerhaeltnisFeld } from "./lohn/MeldeangabenFelder.tsx";
 import { ArtWahl, BesteuerungFelder, KurzfristigFelder, RvBefreiung, WeitereBeschaeftigungen } from "./lohn/Sonderfaelle.tsx";
 import { AktivrenteFeld, RenteFelder } from "./lohn/RenteFelder.tsx";
 import { GRUPPEN_HINWEIS } from "./lohn/sonderfaelle.ts";
@@ -147,6 +149,12 @@ export function Beschaeftigung({ arten, ...props }: AbschnittProps & { arten: re
           Lohn nach Stunden: Die Stunden trägst du jeden Monat ein
         </label>
       )}
+      <KostenstelleWahl
+        kostenstellen={props.kassen.kostenstellen}
+        value={w.kostenstelle}
+        onChange={(kennung) => set("kostenstelle", kennung)}
+        hint="Wer die Buchhaltung sehen darf, sieht den Lohn dieser Kostenstelle. Hat sie nur eine Person, ist das ihr Gehalt."
+      />
       <Entgelt {...props} />
       <Arbeitszeit {...props} />
       <KurzfristigFelder {...props} />
@@ -256,6 +264,7 @@ export function KrankenPflege(props: AbschnittProps) {
       </div>
       <FreiwilligVersichert {...props} />
       <Kinder {...props} />
+      <EigeneKasseFelder {...props} />
       {w.art === "beschaeftigt" && <KasseWahl {...props} />}
     </Abschnitt>
   );
@@ -275,6 +284,7 @@ export function Meldedaten(props: AbschnittProps) {
         </Field>
       </div>
       <RenteFelder {...props} />
+      <VerhaeltnisFeld {...props} />
       <Schluessel {...props} />
       {minijob && (
         <>

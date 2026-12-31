@@ -20,6 +20,7 @@ describe("Prüf-Plugins im ERiC-Paket", () => {
     expect(hatJahresPlugin(home, "UStVA_2026")).toBe(true);
     expect(hatJahresPlugin(home, "UStVA_2027")).toBe(false);
     expect(hatJahresPlugin(home, "ZMDO")).toBe(true);
+    expect(hatJahresPlugin(home, "DUeAnmelden_3")).toBe(false);
     expect(hatJahresPlugin(home, undefined)).toBe(true);
   });
 });

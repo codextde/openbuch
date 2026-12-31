@@ -1,3 +1,4 @@
+import { RenderProcessError } from "@haben/dokumente";
 import type { ShopBestellung } from "@haben/import";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
@@ -101,8 +102,12 @@ export const klaeren = (id: string, grund: string, invoiceId?: string | null): P
     if (await offeneSperren(tx, [id])) await vorgangSetzen(tx, id, { status: "klaeren", grund: grund.slice(0, 1000), ...(invoiceId ? { invoiceId } : {}) });
   });
 
-/** Hält fest, warum ein Vorgang nicht ging; ein Fehler von OpenBuch selbst bleibt offen, der nächste Lauf versucht es wieder */
+/**
+ * Hält fest, warum ein Vorgang nicht ging; ein Fehler von OpenBuch selbst bleibt offen, der nächste Lauf versucht es wieder. Dazu gehört
+ * das Ende des Render-Prozesses, auch wenn es eine Meldung für den Nutzer hat.
+ */
 export async function gescheitert(vorgaenge: readonly string[], error: unknown): Promise<string | null> {
+  if (error instanceof RenderProcessError) return error.message;
   const meldung = userMessage(error);
   if (meldung === undefined) return reportInternalError("Webshop", error);
   for (const id of vorgaenge) await klaeren(id, meldung, error instanceof VorgangProblem ? error.invoiceId : null);

@@ -98,7 +98,7 @@ describe("Beiträge auf eine Einmalzahlung (§ 23a SGB IV)", () => {
     expect(r).toMatchObject({ brutto: 1000_00, svTage: 0, steuertage: 0, lohnsteuer: r.bestandteile[0]!.steuern!.lohnsteuer });
     expect(r.sv.einmalig).toMatchObject({ kvPv: 1000_00, rvAv: 1000_00 });
     expect(mit(weg, 10, 1, stand(8, 5500_00), { posten: [] })).toMatchObject({ ok: false, meldung: "Im Oktober 2026 besteht keine Beschäftigung." });
-    expect(mit(weg, 2, 1000_00, stand(0, 0), { jahr: 2027 })).toMatchObject({ ok: false, grund: "nicht-unterstuetzt" });
+    // Ein Jahr später: openbuch/lohn-nach-austritt.test.ts
   });
 
   it("im Übergangsbereich mit dem Entgelt des Monats, U1 und U2 ohne sie (Rundschreiben vom 20.12.2022, Beispiele 26 und 27)", () => {

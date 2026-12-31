@@ -42,13 +42,13 @@ Den Menüpunkt **Textbausteine** blendest du unter [Einstellungen › Bereiche](
 
 Unter **Standard für** machst du einen Baustein zum Standard einer Belegart. Er füllt neue Belege dieser Art vor, auch Entwürfe aus der [REST-API](api.md) und aus **Leistungen abrechnen**.
 
-Rechnungen aus einer wiederkehrenden Rechnung und Abrechnungen eines Shops behalten ihre eigenen Texte. Bestehende Belege ändern sich nicht.
+In einer Rechnung aus einem Angebot, einer Bestätigung oder Lieferscheinen steht der Bezug darauf vor dem Fußtext. Rechnungen aus einer wiederkehrenden Rechnung und Abrechnungen eines Shops behalten ihre eigenen Texte. Bestehende Belege ändern sich nicht.
 
 | Belegart | Kopftext | Fußtext |
 | --- | --- | --- |
 | Rechnung, Angebot | Kopftext des neuen Entwurfs | Fußtext des neuen Entwurfs |
 | Mahnung, je Stufe (Zahlungserinnerung, 1. Mahnung, letzte Mahnung) | Einleitung der Stufe, mit Anrede | Schluss der Stufe |
-| Auftragsbestätigung | Kopftext im Formular; aus einem Angebot, wenn es keinen hat | Fußtext im Formular; aus einem Angebot, wenn es keinen hat |
+| Auftragsbestätigung | Kopftext im Formular; aus einem Angebot, wenn dort nichts Eigenes steht | Fußtext im Formular; aus einem Angebot, wenn dort nichts Eigenes steht |
 | Lieferschein | Kopftext des Belegs | Fußtext des neuen Entwurfs |
 | Rechnungskorrektur, Storno | Kopftext; ohne Standard leer | Fußtext; ohne Standard leer |
 

@@ -24,6 +24,7 @@ import { UserError } from "../../errors.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { anlaesseNachStammdaten } from "./abwesenheit-anlaesse.ts";
 import { dienstwagenSchema } from "./dienstwagen-schema.ts";
+import { kostenstelleFehler } from "./openbuch/kostenstelle.ts";
 import { type Kassendaten, kasseAusLohndaten, ladeKassen } from "./krankenkassen.ts";
 import { steuerIdEntbehrlich } from "./ersatzverfahren.ts";
 import { geschaeftsfuehrungFehler, sonderfallRegeln, sonderfallStammdaten } from "./sonderfaelle.ts";
@@ -189,6 +190,8 @@ export async function saveEmployee(actor: string, id: string | null, input: Empl
   const fehler = geschaeftsfuehrungFehler(data, id ? await getEmployee(id) : null, (await loadCompany()).rechtsform);
   if (fehler) throw new LohnError(fehler);
   return withActor(actor, async (tx) => {
+    const unbekannt = await kostenstelleFehler(tx, data.kostenstelle);
+    if (unbekannt) throw new LohnError(unbekannt);
     if (id) {
       const [vorher] = await tx.select().from(schema.employees).where(eq(schema.employees.id, id)).for("update");
       if (!vorher) throw new LohnError("Den Mitarbeiter gibt es nicht.");

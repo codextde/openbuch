@@ -18,6 +18,21 @@ Eine festgeschriebene Abrechnung ändert sich nie. Eine Korrektur storniert sie,
 
 **Stornieren** gibt es weiter, wenn du den Monat selbst Schritt für Schritt neu rechnen willst. Der Unterschied wird dabei nicht verrechnet; zu überweisen bleibt im Monat, was noch fehlt.
 
+### Welche Monate neu zu rechnen sind
+
+**Lohn › Korrekturen** nennt festgeschriebene Monate, die heute anders herauskämen, mit Grund und Unterschied:
+
+- geänderte Stammdaten, Fehlzeiten oder ein früherer korrigierter Monat,
+- ein vorläufiger Jahreswert ist jetzt endgültig,
+- die Steuer auf eine Zahlung [nach dem Austritt](lohn-abrechnung.md#nach-dem-austritt) ist ohne den Lohn bei anderen gerechnet, wie in älteren Versionen,
+- ein [Jahresausgleich](lohn-jahresausgleich.md#wann-es-keinen-gibt) im Dezember war nicht erlaubt.
+
+Kommt die Angabe zum Lohn bei anderen erst nach dem Festschreiben, bleibt der Monat, wie er ist: Ohne Angabe war hochzurechnen (R 39b.6 Abs. 3 Satz 3 LStR). War eine Angabe falsch, storniere den Monat und rechne ihn neu.
+
+Nicht in der Liste steht der Lohn Entsandter, der noch auf dem Konto für steuerfreie Zuwendungen liegt: Den [buchst du um](lohn-buchung.md#buchung).
+
+Nichts davon ändert OpenBuch von selbst: Du korrigierst den Monat oder lässt ihn mit einem Grund, wie er ist.
+
 ## Wie der Unterschied ausgeglichen wird
 
 | Weg | Was geschieht |

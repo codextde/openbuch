@@ -4,6 +4,7 @@ import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
+import { elstamErgebnisse, elstamSendungen } from "../../db/openbuch/lohn-steuer.ts";
 import { personalakte } from "../../db/openbuch/personalakte.ts";
 import { anlaesseNachStammdaten } from "./abwesenheit-anlaesse.ts";
 import { getEmployee, letzteFestgeschriebene, LohnError, pruefeAustritt, saveEmployee } from "./employees.ts";
@@ -26,6 +27,8 @@ async function loeschbar(q: typeof db | Tx, id: string): Promise<boolean> {
     or exists (select from ${schema.svPortalFilings} where employee_id = ${id})
     or exists (select from ${schema.lstbSubmissions} where employee_id = ${id})
     or exists (select from ${personalakte} where employee_id = ${id})
+    or exists (select from ${elstamSendungen} where employee_id = ${id})
+    or exists (select from ${elstamErgebnisse} where employee_id = ${id})
     or exists (select from openbuch_fahrzeugfahrer where fahrer_id = ${id}) as belegt`);
   return r?.belegt === false;
 }

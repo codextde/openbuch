@@ -2,7 +2,7 @@
 
 const PUNKTE = [
   "Die Person hat nicht beantragt, den Ausgleich zu lassen.",
-  "Sie bekam im Jahr kein Kurzarbeitergeld, Mutterschaftsgeld, Elterngeld, keinen Zuschuss zum Mutterschaftsgeld und keine Entschädigung nach dem Infektionsschutzgesetz.",
+  "Sie bekam im Jahr kein Kurzarbeitergeld oder Qualifizierungsgeld, keinen Zuschuss zum Mutterschaftsgeld, keine Entschädigung nach dem Infektionsschutzgesetz, keine steuerfreie Aufstockung in Altersteilzeit und keinen als Aktivrente steuerfreien Lohn.",
   "Sie hatte keinen Lohn aus dem Ausland, der nach einem Abkommen oder dem Auslandstätigkeitserlass steuerfrei war.",
 ];
 

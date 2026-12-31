@@ -88,7 +88,8 @@ export async function bescheinigungBetrieb(): Promise<BescheinigungBetrieb> {
 async function grundlage(e: EmployeeRow, tag: string) {
   const [betrieb, daten] = [await loadLohnbetrieb(), await ladeLohndaten(db, [e.id])];
   const stand = daten.imMonat(e, kalenderjahr(tag), Number(tag.slice(5, 7)));
-  const person: SvPerson = payslipMitarbeiter(stand);
+  const angaben = daten.angaben(e.id);
+  const person: SvPerson = { ...payslipMitarbeiter(stand), ...(angaben ? { angaben } : {}) };
   return {
     person,
     stand,
@@ -168,7 +169,7 @@ const HINWEIS = "Werte zum Eintragen im SV-Meldeportal. OpenBuch hat nichts übe
 
 export async function werteblatt(titel: string, name: string, abschnitte: Abschnitt[], heute: string) {
   const company = await loadCompany();
-  const pdf = blattPdf({
+  const pdf = await blattPdf({
     titel,
     firma: company,
     einleitung: HINWEIS,

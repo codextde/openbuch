@@ -11,7 +11,7 @@ description: >-
 
 - **Rechnen geht ohne Zertifizierung:** Lohnsteuer, Soli und Kirchensteuer nach dem Programmablaufplan (PAP) des BMF, SV-Beiträge nach Rechengrößen und Beitragssätzen, Buchungen ins Journal.
 - **Geprüft gegen amtliche Fälle:** 218 der 221 Prüffälle des BMF für 2026 stimmen auf den Cent, auch die mit sonstigen Bezügen und Altersentlastungsbetrag. Die übrigen drei brauchen Versorgungsbezüge oder Vermögensbeteiligungen und werden abgelehnt (`packages/core/src/lohnsteuer/pap-221.test.ts`).
-- **Finanzamt über ERiC:** Lohnsteuer-Anmeldung wie UStVA und KapEStA mit der vorhandenen Hersteller-ID. Die Lohnsteuerbescheinigung geht ab dem Jahr 2026 als LSTMitteilung über ElsterKMV, deren Schnittstelle nicht im ERiC-Paket liegt ([Übermitteln](lohn-bescheinigung.md#übermitteln)).
+- **Finanzamt über ERiC:** Lohnsteuer-Anmeldung wie UStVA und KapEStA mit der vorhandenen Hersteller-ID. Die Lohnsteuerbescheinigung geht bis 2025 über ElsterLohn, ab 2026 als LSTMitteilung über ElsterKMV ([Übermitteln](lohn-bescheinigung.md#übermitteln)).
 
 ## Pflichten einer Lohnsoftware
 
@@ -25,7 +25,7 @@ description: >-
 
 ??? info "Gesetze, Formate und Handbücher"
 
-    - Datenart LStA: Schemas `LStA-2026.xsd` und `LStA-2027.xsd`, Jahresdokumentationen LStA_2026 und LStA_2027 und Beispiel `lsta_2026_ok.xml` in der Dokumentation zu ERiC 45.1.5.0 (`Datenarten/ElsterAnmeldung/LStA`); Muster der Lohnsteuer-Anmeldung 2026, BMF-Schreiben vom 14. August 2025
+    - Datenart LStA: Schemas `LStA-2026.xsd` und `LStA-2027.xsd`, Jahresdokumentationen LStA_2026 und LStA_2027 und Beispiel `lsta_2026_ok.xml` in der Dokumentation zu ERiC 45.2.6.0 (`Datenarten/ElsterAnmeldung/LStA`, [Download](https://download.elster.de/download/eric/eric_45/ERiC-45.2.6.0-Dokumentation.zip)); Muster der Lohnsteuer-Anmeldung 2026, BMF-Schreiben vom 14. August 2025
     - § 38 und § 38a EStG: <https://www.gesetze-im-internet.de/estg/__38.html>, <https://www.gesetze-im-internet.de/estg/__38a.html>
     - Altersentlastungsbetrag: § 24a und § 39b Abs. 2 Satz 3 EStG: <https://www.gesetze-im-internet.de/estg/__24a.html>, <https://www.gesetze-im-internet.de/estg/__39b.html>; Vollendung eines Lebensjahres: § 187 Abs. 2 Satz 2 und § 188 Abs. 2 BGB: <https://www.gesetze-im-internet.de/bgb/__187.html>, <https://www.gesetze-im-internet.de/bgb/__188.html>; nicht bei Pauschalbesteuerung: R 39b.4 Abs. 2 LStR im Lohnsteuer-Handbuch 2026: <https://lsth.bundesfinanzministerium.de/lsth/2026/A-Einkommensteuergesetz/VI-Steuererhebung-36-47/2-Steuerabzug-vom-Arbeitslohn-Lohnsteuer-38-42g/Paragraf-39b/r-39b-4.html>; Bruttoarbeitslohn der Lohnsteuerbescheinigung nicht gekürzt: dort Anhang 23 I: <https://lsth.bundesfinanzministerium.de/lsth/2026/B-Anhaenge/Anhang-23/I/inhalt.html>
     - § 11 Abs. 2 EStG: <https://www.gesetze-im-internet.de/estg/__11.html>; § 40a Abs. 6 EStG: <https://www.gesetze-im-internet.de/estg/__40a.html>; § 41a EStG: <https://www.gesetze-im-internet.de/estg/__41a.html>
@@ -42,6 +42,7 @@ description: >-
     - § 41b EStG: <https://www.gesetze-im-internet.de/estg/__41b.html>; § 41c EStG: <https://www.gesetze-im-internet.de/estg/__41c.html>; § 93c AO: <https://www.gesetze-im-internet.de/ao_1977/__93c.html>
     - Ausdruck der elektronischen Lohnsteuerbescheinigung für 2026, BMF-Schreiben vom 29.8.2025: <https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Lohnsteuer/2025-08-29-ausdruck-elektr-lstbesch-2026.html>
     - ERiC-Entwicklerhandbuch 45.1.5.0, Kap. 9.5 (Lohnsteuerbescheinigung bis 2025) und 9.8 (ElsterKMV, LSTMitteilung ab 2026); Schemas `lstb202501.xsd` und `lstb_storno_000002.xsd` im ERiC-Dokumentationspaket
+    - Schnittstellenbeschreibung der KONSENS-Mitteilung LST, Version 2 (2026) und 3 (2027, in Abstimmung), mit Schemas und Beispielen: <https://www.esteuer.de>
     - § 23 SGB IV (Fälligkeit): <https://www.gesetze-im-internet.de/sgb_4/__23.html>; § 28a SGB IV (Meldungen): <https://www.gesetze-im-internet.de/sgb_4/__28a.html>; § 28f SGB IV (Beitragsnachweis): <https://www.gesetze-im-internet.de/sgb_4/__28f.html>
     - DEÜV §§ 5, 6, 8, 10: <https://www.gesetze-im-internet.de/de_v/__5.html>, <https://www.gesetze-im-internet.de/de_v/__6.html>, <https://www.gesetze-im-internet.de/de_v/__8.html>, <https://www.gesetze-im-internet.de/de_v/__10.html>
     - TK-Beratungsblatt „Beitragsnachweis“ (07/2026) mit Fälligkeitsterminen 2026: <https://www.tk.de/resource/blob/2032950/db10bad9264a10f8b84f84a1edd9ee10/beratungsblatt-beitragsnachweis-data.pdf>; Bankarbeitstage, 24. und 31. Dezember: <https://www.tk.de/firmenkunden/versicherung/beitraege-faq-und-mehr/angaben-beitragszahlung/zu-welchem-zeitpunkt-sind-die-beitraege-faellig-2031324>

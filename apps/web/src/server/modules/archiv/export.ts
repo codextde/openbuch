@@ -11,6 +11,7 @@ import { procedureMarkdown } from "../verfahrensdoku/index.ts";
 import { mitIndexXml } from "./beschreibung.ts";
 import { csv } from "./csv.ts";
 import { auditCsv, pruefwertText } from "./export-audit.ts";
+import { benutzerCsv } from "./export-benutzer.ts";
 import { bankFiles } from "./export-bank.ts";
 import { bookingFiles } from "./export-bookings.ts";
 import { tripLogFiles, tripLogPostingsFile } from "./export-fahrtenbuch.ts";
@@ -158,7 +159,9 @@ async function* yearFiles(year: number, now: Date, problems: string[], sicht: Si
   yield* masterDataFiles(year, company, accounts, sicht);
 
   // Änderungsprotokoll, seitenweise gelesen ----------------------------------
-  yield { path: "protokoll/audit.csv", content: auditCsv(year, sicht), compress: true };
+  const kennungen = new Set<string>();
+  yield { path: "protokoll/audit.csv", content: auditCsv(year, sicht, kennungen), compress: true };
+  yield { path: "protokoll/benutzer.csv", content: await benutzerCsv(year, kennungen), compress: true };
   yield { path: "protokoll/pruefwert.txt", content: encoder.encode(await pruefwertText(year, now, sicht)), compress: true };
   yield { path: "protokoll/versionen.csv", content: csv(VERSIONEN_HEADER, await versionenFuerArchiv(year)), compress: true };
 

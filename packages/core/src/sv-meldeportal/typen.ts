@@ -3,6 +3,17 @@ import type { Cents } from "../money.ts";
 import type { SvBeitraege } from "../sozialversicherung/index.ts";
 
 /** Was die Ausfüllliste von einem Mitarbeiter braucht; der Stand, den eine Abrechnung festhält, passt dazu */
+/** Zum Arbeitgeber verwandt oder mit ihm verheiratet, oder an der GmbH beteiligter Geschäftsführer (§ 28a Abs. 3 Satz 2 Nr. 1 d und e SGB IV) */
+export type Verhaeltnis = "" | "familie" | "gesellschafter";
+
+/** Seltene Angaben für Meldungen; sie fehlen, solange sie niemand eingetragen hat */
+export interface Meldeangaben {
+  verhaeltnis?: Verhaeltnis;
+  /** Krankenkasse eines Minijobbers: Beiträge gehen an die Minijob-Zentrale, Krankmeldung und Krankengeld an sie */
+  eigeneKasse?: string;
+  eigeneKasseBetriebsnummer?: string;
+}
+
 export interface SvPerson {
   personalnummer: number;
   vorname: string;
@@ -21,7 +32,7 @@ export interface SvPerson {
   taetigkeitsschluessel: string;
   lohn: LohnStammdaten;
   /** Angaben, die eine Meldung ohne Versicherungsnummer braucht (§ 5 Abs. 7 DEÜV) */
-  angaben?: { geschlecht: string; geburtsname: string; geburtsort: string; geburtsland: string; staatsangehoerigkeit: string };
+  angaben?: { geschlecht: string; geburtsname: string; geburtsort: string; geburtsland: string; staatsangehoerigkeit: string } & Meldeangaben;
   /** Eingang des Antrags auf Befreiung von der Rentenversicherungspflicht im Minijob */
   rvAntragAm?: string | null;
   /** Einzeln erfasste Kinder; ohne Angabe gelten die Merkmale der Pflegeversicherung in `lohn` */
@@ -55,10 +66,10 @@ export interface SvAbrechnung {
   jahr: number;
   monat: number;
   person: SvPerson;
-  /** Sozialversicherungsbrutto des Monats (tatsächliches Entgelt) */
+  /** Sozialversicherungsbrutto des Monats (tatsächliches Entgelt); 0 für eine beitragsfreie Zahlung nach dem Austritt */
   svBrutto: Cents;
-  /** Steuerfreie Zuschläge für Nacht, Sonntag und Feiertag, die nur in der Unfallversicherung Entgelt sind (§ 1 Abs. 2 SvEV) */
-  zuschlaegeFrei?: Cents;
+  /** Was nur in der Unfallversicherung Entgelt ist: steuerfreie Zuschläge für Nacht, Sonntag und Feiertag (§ 1 Abs. 2 SvEV) und Zahlungen nach dem Austritt */
+  nurUnfall?: Cents;
   sv: SvBeitraege;
 }
 

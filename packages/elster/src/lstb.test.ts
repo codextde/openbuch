@@ -67,9 +67,8 @@ describe("buildLStBXml (ElsterLohn, LStB 2025)", () => {
     expect(xml).toContain(`<Steuerklasse faktor="0.912">4</Steuerklasse>`);
   });
 
-  it("lehnt Jahre ohne Schnittstelle ab, ab 2026 mit Hinweis auf ElsterKMV", () => {
+  it("lehnt andere Jahre ab: ab 2026 gilt ElsterKMV (openbuch/lst-mitteilung.ts)", () => {
     expect(() => buildLStBXml({ ...LSTB_BASIS, werte: { ...LSTB_WERTE, jahr: 2026 } })).toThrow(ElsterEingabeError);
-    expect(lstbOhneSchnittstelle(2026)).toContain("LSTMitteilung");
     expect(lstbOhneSchnittstelle(2024)).toContain("2025");
     expect(lstbOhneSchnittstelle(2025)).toBeNull();
     expect(() => buildLStBStornoXml({ ...LSTB_STORNO, jahr: 2026 })).toThrow(/ElsterKMV/);

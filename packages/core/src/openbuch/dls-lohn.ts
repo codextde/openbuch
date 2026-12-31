@@ -132,7 +132,7 @@ function stammsatz(a: DlsAbrechnung, ag: DlsLohn["arbeitgeber"]): DlsWerte {
     AN_Konf: s.konfession,
     KFB: s.kinderfreibetraege / 1000,
     Stpfl: s.ausland && s.ausland.staat !== "DE" ? "b" : "ub",
-    DBA: jaNein(s.ausland?.art === "dba" || s.ausland?.art === "schweiz"),
+    DBA: jaNein(["dba", "schweiz", "belgien"].includes(s.ausland?.art ?? "")),
     ATE: jaNein(s.ausland?.art === "ate"),
     Grenzg: jaNein(s.ausland?.grenzgaenger === true),
     JFB: euro(s.freibetragJahr),

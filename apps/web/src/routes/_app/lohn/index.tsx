@@ -194,6 +194,7 @@ function MitarbeiterMonat({ zeile, data }: { zeile: Zeile; data: Data }) {
           person={{
             ...employee,
             eintritt: zeile.eintritt,
+            austritt: zeile.austritt,
             nachElstam: zeile.nachElstam,
             gepfaendet: zeile.gepfaendet,
             stundenlohn: zeile.stundenlohn,
@@ -209,7 +210,7 @@ function MitarbeiterMonat({ zeile, data }: { zeile: Zeile; data: Data }) {
       <AusfallHinweis employeeId={employee.id} name={employee.name} jahr={year} monat={month} offen={ausfall} />
       <ZuschlagHinweis employeeId={employee.id} name={employee.name} jahr={year} monat={month} offen={zuschlaege} />
       <ZuschussHinweis offen={zuschuss} name={employee.name} jahr={year} monat={month} ruht={vermerk === "ruhend"} />
-      {payslips.map((p, i) => <AbrechnungKarte key={p.id} p={p} nummer={i + 1} name={employee.name} />).reverse()}
+      {payslips.map((p, i) => <AbrechnungKarte key={p.id} p={p} nummer={i + 1} name={employee.name} notiz={data.notizen[employee.id] ?? ""} />).reverse()}
     </section>
   );
 }
@@ -323,7 +324,7 @@ function LohnPage() {
           und Lohnkonto aus. Die <Link to="/lohn/anmeldung">Lohnsteuer-Anmeldung</Link> geht über ELSTER ans Finanzamt. Die Zahlungen ordnest du im{" "}
           <Link to="/bank">Bankabgleich</Link> zu (Lohn/Gehalt, Lohnsteuer, SV-Beiträge). Meldungen an die Sozialversicherung übermittelt Haben nicht.
         </p>
-        <LohnBereiche jahr={data.monat.year} />
+        <LohnBereiche jahr={data.monat.year} monat={data.monat.month} />
         <Jahreswechsel data={data} />
         <Abrechnen data={data} />
         <MonatPruefen key={`pruefen-${data.monat.year}-${data.monat.month}`} data={data} />

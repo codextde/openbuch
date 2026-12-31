@@ -72,7 +72,28 @@ export {
   stornieren,
   stornoSchema,
 } from "./payroll.ts";
-export { hatEigeneUnterlagen, meineAbrechnung, meineBescheinigung, meineUnterlagen } from "./openbuch/unterlagen.ts";
+export {
+  hatEigeneUnterlagen,
+  meineAbrechnung,
+  meineBescheinigung,
+  meineMeldung,
+  meineUnterlagen,
+  neueUnterlagen,
+  verbundeneZugaenge,
+} from "./openbuch/unterlagen.ts";
+export { kassenFristen } from "./openbuch/kassen-frist.ts";
+export { lohnjournalDatei, lohnjournalSeite } from "./openbuch/lohnjournal.ts";
+export { alleLstbAusdrucke } from "./openbuch/lstb-alle.ts";
+export {
+  holeStammdatendatei,
+  type Kassenabgleich,
+  kassenUebernahmeSchema,
+  type KassenVorschlag,
+  stammdatenAbgleich,
+  STAMMDATENDATEI_MAX,
+  uebernehmeStammdaten,
+} from "./openbuch/stammdatendatei.ts";
+export { meldebescheinigungen, meldebescheinigungPdf } from "./openbuch/meldebescheinigung.ts";
 export { abrechnungDatei, lohnkontoDatei, lohnkontoDesJahres } from "./lohnkonto.ts";
 export { gebuchteAbrechnungen, lohnverbindlichkeitSaldo, nachbuchen, offeneLohnverbindlichkeit, sperreLohnzahlung } from "./buchung.ts";
 export {
@@ -132,6 +153,7 @@ export {
 } from "./bescheinigung-blaetter.ts";
 export { krankmeldungSchema, loescheKrankmeldung, saveKrankmeldung } from "./krankmeldung.ts";
 export { lohnEinrichtung } from "./einrichtung.ts";
+export { notizenDesMonats, notizSchema, saveNotiz } from "./notiz.ts";
 export { saveUmstieg, umstieg, UMSTIEG_SCHRITTE, umstiegSchema, type UmstiegStatus } from "./umstieg.ts";
 export {
   elstamEintragen,
@@ -145,6 +167,8 @@ export {
   elstamVorgangLoeschen,
   elstamVorgangSchema,
 } from "./elstam.ts";
+export { elstamAbgabe, elstamAbholen, elstamAbholenSchema, elstamSenden, elstamSendenSchema } from "./elstam-eric.ts";
+export { elstamEricStand, elstamUebernehmen } from "./elstam-listen.ts";
 export { type AusgleichPerson, ausgleichSchema, ausgleichUebersicht, saveAusgleich } from "./jahresausgleich.ts";
 export {
   aenderungenSchema,

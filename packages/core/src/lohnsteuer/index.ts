@@ -134,6 +134,7 @@ function vorbereitet(jahr: number, eingabe: LohnsteuerEingabe): { ok: true; e: P
     f: eingabe.f ?? 1000,
     ALTER1: eingabe.ALTER1 ?? 0,
     AJAHR: eingabe.AJAHR ?? 0,
+    ...(eingabe.SOLZANTEIL === undefined ? {} : { SOLZANTEIL: eingabe.SOLZANTEIL }),
   };
   const ungueltig = pruefe(jahr, e) ?? pruefeNichtUnterstuetzte(eingabe);
   if (ungueltig) return fehler("ungueltig", `${ungueltig}.`);

@@ -11,6 +11,8 @@ description: >-
 
 Beim Festschreiben bucht Haben den Aufwand des Monats an die Verbindlichkeiten gegenüber Beschäftigtem, Finanzamt und Krankenkasse oder Minijob-Zentrale, auf den letzten Tag des abgerechneten Monats; ein Storno bucht dieselben Zeilen mit getauschten Seiten am selben Tag. Konten und Buchungssätze stehen unter [Buchungssätze](buchhaltung-buchungssaetze-lohn.md#buchung-der-lohnabrechnung).
 
+Alle Abrechnungen des Monats nebeneinander, mit Summen und Abgleich zur Buchung, zeigt das [Lohnjournal](lohn-journal.md). Hat die Person eine [Kostenstelle](lohn-journal.md#kostenstellen), trägt der Aufwand sie.
+
 Den Sachbezug für [Dienstwagen und Fahrrad](lohn-dienstwagen.md#buchung-und-umsatzsteuer) bucht Haben als eigenen Personalaufwand und zugleich als Erlös mit Umsatzsteuer.
 
 **Bezahlen** ordnest du im [Bankabgleich](bank-direkt-buchen.md) mit **Direkt buchen** zu:
@@ -24,6 +26,8 @@ Den Sachbezug für [Dienstwagen und Fahrrad](lohn-dienstwagen.md#buchung-und-ums
 Die Zuordnung bucht die Verbindlichkeit an Bank. Das geht erst, wenn es eine festgeschriebene Abrechnung gibt; ein Ausgang geht höchstens über den offenen Betrag, ein Eingang höchstens über eine Überzahlung auf dem Konto.
 
 Was offen ist und an den nächsten Zahltagen kommt, zeigt die [Liquiditätsvorschau](liquiditaet.md#liquiditätsvorschau).
+
+**Entsandte:** Nach einem Abkommen oder dem Auslandstätigkeitserlass [freigestellter Lohn](lohn-ausland.md) steht auf dem Konto für Gehälter (4120, SKR04: 6020). Monate, die OpenBuch in einer älteren Version festgeschrieben hat, bleiben auf „Freiwillige soziale Aufwendungen, lohnsteuerfrei“ (4140, SKR04: 6130) und stehen nicht unter **Korrekturen**, denn Lohn, Steuer und Beiträge stimmen. Buche ihren Lohn vor dem Jahresabschluss 2026 um: die Summe mit einer [Buchung von Hand](buchhaltung-manuell.md) im Soll auf 4120 (6020), im Haben auf 4140 (6130). Bei fünf Monaten mit 5.000 € sind das 25.000 €. Andere steuerfreie Zuwendungen auf dem Konto bleiben dort.
 
 **Nebenbuch:** Die Lohnkonten (Aufwand und Verbindlichkeiten) bebucht nur die Lohnabrechnung; eine [manuelle Buchung](buchhaltung-manuell.md) darauf lehnt Haben ab. Die Konten für den Sachbezug bleiben frei bebuchbar.
 

@@ -66,12 +66,18 @@ async function monatsstand(k: KurzarbeitZeitraum, monat: string, alle: readonly 
   ];
   const personen = moeglich.map((e) => {
     const eintrag = eintraege.find((z) => z.employeeId === e.id) ?? null;
-    const { soll, voll, krank, abwesenheiten } = stunden.get(e.id)!;
+    const { soll, voll, feiertag, krank, abwesenheiten } = stunden.get(e.id)!;
     return {
       id: e.id,
       name: `${e.vorname} ${e.nachname}`,
       eintrag: eintrag && ohneZeiten(eintrag),
-      stunden: { soll, voll, krank, vorherKrank: abwesenheiten.some((a) => a.art === "krank" && a.von < k.von && (a.bis === null || a.bis >= `${monat}-01`)) },
+      stunden: {
+        soll,
+        voll,
+        feiertag,
+        krank,
+        vorherKrank: abwesenheiten.some((a) => a.art === "krank" && a.von < k.von && (a.bis === null || a.bis >= `${monat}-01`)),
+      },
       leistungssatz: leistungssatz(e, eintrag ?? { erhoeht: false }),
       kinderfreibetrag: e.kinderfreibetraege >= 500,
       wohntImAusland: e.ausland?.art === "wohnsitz",

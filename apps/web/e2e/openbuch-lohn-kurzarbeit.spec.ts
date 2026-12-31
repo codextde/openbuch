@@ -1,3 +1,4 @@
+import { stammdatendateiXml } from "@haben/import/stammdatendatei-testdatei";
 import { expect, type Page, test } from "@playwright/test";
 import { currentDay } from "./daten.ts";
 import { axeVerstoesse, bestaetigen, durchlaufSeite, einrichten } from "./einrichtung.ts";
@@ -6,7 +7,8 @@ import { pickOption } from "./pick-option.ts";
 import { gehe } from "./warten.ts";
 
 /*
- * Kurzarbeit von der Anzeige bis zum Antrag (docs/lohn-kurzarbeit.md), danach Prüfungen, Unfallversicherung und Ausland.
+ * Kurzarbeit von der Anzeige bis zum Antrag (docs/lohn-kurzarbeit.md), Notiz auf der Abrechnung, Lohnjournal, Sätze der Krankenkassen
+ * aus der Stammdatendatei, danach Prüfungen, Unfallversicherung und Ausland.
  * Gerechnet wird in den Tests der Module; alle Daten sind erfunden.
  */
 test.describe.configure({ mode: "serial" });
@@ -77,13 +79,16 @@ test("Kurzarbeit einrichten und den Ausfall des Vormonats eintragen", async () =
   await ausfall.getByRole("button", { name: "Speichern" }).click();
   await expect(ausfall.getByText("Trag die ausgefallenen Stunden ein")).toBeVisible();
   // Mehr als der Monat hat, lehnt der Server mit den Zahlen ab
-  await ausfall.getByLabel("Ausgefallene Stunden").fill("300");
+  await ausfall.getByLabel("Ausfall", { exact: true }).fill("300");
   await ausfall.getByRole("button", { name: "Speichern" }).click();
   await expect(ausfall.getByText(/nicht mehr Stunden/)).toBeVisible();
-  await ausfall.getByLabel("Ausgefallene Stunden").fill("60");
+  // In Prozent stehen die Stunden daraus da; gespeichert werden sie
+  await ausfall.getByLabel("Einheit des Ausfalls").selectOption("prozent");
+  await ausfall.getByLabel("Ausfall", { exact: true }).fill("40");
+  const stunden = /Das sind ([\d,]+) Stunden/.exec((await ausfall.getByText(/^Das sind/).textContent())!)![1]!;
   await ausfall.getByRole("button", { name: "Speichern" }).click();
   await expect(ausfall).toBeHidden();
-  await expect(page.getByRole("region", { name: `Ausfall im ${name}` })).toContainText("60 von");
+  await expect(page.getByRole("region", { name: `Ausfall im ${name}` })).toContainText(`${stunden} von`);
   expect(await axeVerstoesse(page)).toEqual([]);
 });
 
@@ -94,6 +99,10 @@ test("Den Monat abrechnen, festschreiben und die Erstattung beantragen", async (
     .getByRole("button", { name: "Monat abrechnen" })
     .click();
   await expect(page.getByText("Ein Entwurf angelegt.")).toBeVisible();
+  await page.getByText("Notiz auf der Abrechnung").click();
+  await page.getByLabel("Notiz", { exact: true }).fill("Danke für deine Geduld in der Kurzarbeit.");
+  await page.getByRole("button", { name: "Notiz speichern" }).click();
+  await expect(page.getByText("Notiz gespeichert.")).toBeVisible();
   await page.getByRole("region", { name: "Prüfen und festschreiben" }).getByRole("button", { name: "Entwurf festschreiben" }).click();
   await page
     .getByRole("dialog")
@@ -110,6 +119,34 @@ test("Den Monat abrechnen, festschreiben und die Erstattung beantragen", async (
   await antrag.getByRole("button", { name: "Als beantragt vermerken" }).click();
   await expect(antrag).toContainText("Beantragt");
   expect(await axeVerstoesse(page)).toEqual([]);
+});
+
+test("Lohnjournal des Monats ansehen und herunterladen", async () => {
+  const zeitraum = `jahr=${Number(vormonat.slice(0, 4))}&monat=${Number(vormonat.slice(5, 7))}`;
+  await go(`/lohn/journal?${zeitraum}`);
+  await expect(page.getByRole("heading", { level: 1, name: /Lohnjournal/ })).toBeVisible();
+  await expect(page.getByRole("table").first()).toContainText("Sommer, Lena");
+  expect(await axeVerstoesse(page)).toEqual([]);
+  const csv = await page.request.get((await page.getByRole("link", { name: /CSV/ }).getAttribute("href"))!);
+  expect(await csv.text()).toContain("Sommer");
+  const pdf = await page.request.get((await page.getByRole("link", { name: /PDF/ }).first().getAttribute("href"))!);
+  expect(pdf.headers()["content-type"]).toBe("application/pdf");
+});
+
+test("Sätze der Krankenkasse mit der Stammdatendatei vergleichen und übernehmen", async () => {
+  await go("/lohn/krankenkassen");
+  const januar = `${jahr}-01-01`;
+  const datei = stammdatendateiXml([
+    { nummer: "15027365", name: "Beispielkasse", zusatz: [[januar, "3.10"]], umlagen: [[januar, [["70.00", "1.60"]], "0.44"]] },
+  ]);
+  await page.getByLabel("Stammdatendatei", { exact: true }).setInputFiles({ name: "stammdaten.xml", mimeType: "application/xml", buffer: Buffer.from(datei) });
+  const abgleich = page.getByRole("region", { name: "Sätze aus der Stammdatendatei" });
+  await expect(abgleich.getByRole("checkbox", { name: "Beispielkasse" })).toBeChecked();
+  await expect(abgleich).toContainText("3,1");
+  expect(await axeVerstoesse(page)).toEqual([]);
+  await abgleich.getByRole("button", { name: "Ausgewählte Sätze übernehmen" }).click();
+  await expect(page.getByText("Sätze übernommen.")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Deine Krankenkassen" })).toContainText("3,1");
 });
 
 test("Prüfungen, Unfallversicherung und Ausland öffnen und einen Wohnsitz eintragen", async () => {

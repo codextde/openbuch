@@ -166,5 +166,6 @@ export function vortragLesen(texte: VortragTexte, gruppen: readonly VortragGrupp
 
 export const vortragTitel = (v: Pick<Vortrag, "art" | "jahr" | "bisMonat">): string => {
   if (v.art === "vorarbeitgeber") return `Früherer Arbeitgeber ${v.jahr}`;
+  if (v.art === "nach_austritt") return `Lohn bei anderen nach dem Austritt ${v.jahr}`;
   return v.bisMonat === 1 ? `Bisheriges Programm, ${monatsname(v.jahr, 1)}` : `Bisheriges Programm, Januar bis ${monatsname(v.jahr, v.bisMonat!)}`;
 };

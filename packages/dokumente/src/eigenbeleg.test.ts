@@ -32,7 +32,7 @@ describe("Eigenbeleg für eine Ausgabe ohne Beleg", () => {
   });
 
   it("ist ein lesbares Blatt mit Titel", async () => {
-    const pdf = buildEigenbelegPdf(beleg);
+    const pdf = await buildEigenbelegPdf(beleg);
     expect(await lesbar(pdf)).toMatchObject({ h1: ["Eigenbeleg"], fenstertitel: true });
     expect((await PDFDocument.load(pdf)).getPageCount()).toBe(1);
   });

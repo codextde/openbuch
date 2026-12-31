@@ -35,7 +35,7 @@ async function daten(jahr: number): Promise<{ d: Pruefdaten; hinweise: string[] 
 export async function beitragsabrechnungDatei(jahr: number, heute: string) {
   const { d } = await daten(jahr);
   return {
-    pdf: buildBerichtPdf(beitragsabrechnungBericht(d, heute), heute),
+    pdf: await buildBerichtPdf(beitragsabrechnungBericht(d, heute), heute),
     filename: companyFilename(`Beitragsabrechnung-${jahr}`, d.arbeitgeber.name, "pdf"),
   };
 }
@@ -69,7 +69,7 @@ export async function rentenversicherungZip(jahr: number, heute: string, now: Da
   const personen = new Map(d.abrechnungen.map((a) => [a.employeeId, a.person.personalnummer]));
   async function* dateien(): AsyncGenerator<ArchiveFile> {
     yield { path: "LIESMICH.txt", content: text.encode(liesmich(d)), compress: true };
-    yield { path: "Beitragsabrechnung.pdf", content: buildBerichtPdf(beitragsabrechnungBericht(d, heute), heute), compress: false };
+    yield { path: "Beitragsabrechnung.pdf", content: await buildBerichtPdf(beitragsabrechnungBericht(d, heute), heute), compress: false };
     for (const { datei, csv } of pruefdaten(d)) yield { path: datei, content: text.encode(csv), compress: true };
     for (const [id, nummer] of personen) {
       const konto = await lohnkontoDatei(id, jahr, "csv", heute);

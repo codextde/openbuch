@@ -1,6 +1,13 @@
 import { lstbKmId, toElsterSteuernummer, type LstbWerte, kalenderjahrZeitraum } from "@haben/core";
 import { buildLstbAusdruckPdf, companyFilename, namePart } from "@haben/dokumente";
-import { buildLStBStornoXml, buildLStBXml, lstbOhneSchnittstelle, type ElsterClient, type ElsterResult, type LStBAnweisung } from "@haben/elster";
+import {
+  lohnsteuerbescheinigungStornoXml,
+  lohnsteuerbescheinigungXml,
+  lstbOhneSchnittstelle,
+  type ElsterClient,
+  type ElsterResult,
+  type LStBAnweisung,
+} from "@haben/elster";
 import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
@@ -17,9 +24,9 @@ export { type LstbMitarbeiter, type LstbStatus, lstbJahre, lstbMitarbeiter, lstb
  * Elektronische Lohnsteuerbescheinigung (§ 41b EStG, docs/lohn-bescheinigung.md) je Arbeitnehmer und Jahr aus den
  * festgeschriebenen, nicht stornierten Abrechnungen; gerechnet wird in `lohnsteuerbescheinigung` (@haben/core).
  *
- * Übermitteln: über ERiC nur für Jahre, deren Schnittstelle im ERiC-Paket liegt (bis 2025 ElsterLohn, lstb.ts in
- * @haben/elster). Ab 2026 gilt die Datenart LSTMitteilung (ElsterKMV), deren Schema Haben nicht hat; dann übermittelt der
- * Nutzer im ELSTER-Portal und vermerkt hier Tag und Transferticket. Beides landet in lstb_submissions (nur anhängen).
+ * Übermitteln: über ERiC bis 2025 mit ElsterLohn, ab 2026 als LSTMitteilung (ElsterKMV, lst-mitteilung.ts in @haben/elster),
+ * oder der Nutzer übermittelt im ELSTER-Portal und vermerkt hier Tag und Transferticket. Beides landet in lstb_submissions
+ * (nur anhängen).
  * Korrektur und Storno verweisen auf die zuletzt übermittelte Bescheinigung (§ 93c Abs. 3 AO).
  */
 
@@ -88,9 +95,13 @@ const korrekturGrund = (year: number, heute: string) => (heute >= `${year + 1}-0
 function nichtUeberEric(year: number) {
   const ohne = lstbOhneSchnittstelle(year);
   if (ohne) throw new LohnError(`${ohne} Übermittle sie im ELSTER-Portal und vermerke sie hier.`);
-  // Das Plugin checkElsterLohn hat kein Jahr; fehlt es dem geladenen ERiC, gar nicht erst senden
-  if (!ericKennt("ElsterLohn"))
-    throw new LohnError("Das geladene ERiC kennt das Verfahren ElsterLohn nicht; unter Einstellungen › ELSTER eine andere Version laden.");
+  // Die Plugins checkElsterLohn und checkElsterKMV haben kein Jahr; fehlt es dem geladenen ERiC, gar nicht erst senden
+  const verfahren = year >= 2026 ? "ElsterKMV" : "ElsterLohn";
+  if (!ericKennt(verfahren)) {
+    throw new LohnError(
+      `Das geladene ERiC kennt das Verfahren ${verfahren} nicht; lade unter Einstellungen › ELSTER eine andere Version oder übermittle im ELSTER-Portal und vermerke es hier.`,
+    );
+  }
 }
 
 export interface LstbSubmitOptions {
@@ -137,7 +148,7 @@ export function submitLstb(actor: string, client: ElsterClient, options: LstbSub
     vorgang: options.kind,
     herstellerId: options.herstellerId,
     pin: options.pin,
-    // ElsterLohn kennt keinen PDF-Druck (ERiC-Entwicklerhandbuch, Tabelle 9-15)
+    // ElsterLohn kennt keinen PDF-Druck (ERiC-Entwicklerhandbuch, Tabelle 9-15); der Ausdruck für den Arbeitnehmer kommt von hier
     print: false,
     vorbereiten: async ({ test, herstellerId }) => {
       nichtUeberEric(year);
@@ -167,7 +178,7 @@ export function submitLstb(actor: string, client: ElsterClient, options: LstbSub
           korrekturGrund: korrekturGrund(year, heute),
         };
       }
-      const xml = buildLStBXml({ anweisung, werte, ...a, herstellerId, produktVersion: PRODUKT_VERSION, test });
+      const xml = lohnsteuerbescheinigungXml({ anweisung, werte, ...a, herstellerId, produktVersion: PRODUKT_VERSION, test });
       return {
         xml,
         daten: {
@@ -214,7 +225,7 @@ export function stornoLstb(actor: string, client: ElsterClient, options: LstbSub
         art: "Storno",
         nummer: nummer(m),
       });
-      const xml = buildLStBStornoXml({
+      const xml = lohnsteuerbescheinigungStornoXml({
         kmId,
         refKmId: aktuell.kmId,
         jahr: year,
@@ -293,5 +304,5 @@ export async function lstbAusdruck(employeeId: string, year: number, heute: stri
   const person = (doc.uebermittlung && uebermitteltePerson(doc.angaben.arbeitnehmer)) || namePart(m.name);
   const stem = `Lohnsteuerbescheinigung-${year}-${person}`;
   const filename = doc.uebermittlung ? companyFilename(stem, doc.angaben.arbeitgeber.name, "pdf") : `${stem}-Entwurf.pdf`;
-  return { pdf: buildLstbAusdruckPdf(doc), filename };
+  return { pdf: await buildLstbAusdruckPdf(doc), filename };
 }

@@ -150,6 +150,10 @@
   if d.ueberweisung != none { text(fill: muted, d.ueberweisung) }
 })
 
+#if d.at("notiz", default: none) != none {
+  block(breakable: false, above: 3mm, below: 3mm, { semibold("Notiz: "); emph(d.notiz) })
+}
+
 #if d.arbeitgeber.len() > 0 {
   betraege("Vom Arbeitgeber getragen (nicht Teil der Auszahlung)", d.arbeitgeber)
 }

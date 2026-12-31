@@ -22,12 +22,13 @@ import {
 
 /*
  * Lohnsteuer-Anmeldung (Verfahren ElsterAnmeldung, Datenart LStA). Elementnamen und Reihenfolge aus den Schemas
- * LStA-2026.xsd und LStA-2027.xsd, Regeln aus den Jahresdokumentationen LStA_2026 und LStA_2027 (ERiC 45.1.5.0,
+ * LStA-2026.xsd und LStA-2027.xsd, Regeln aus den Jahresdokumentationen LStA_2026 und LStA_2027 (ERiC 45.2.6.0,
  * Dokumentation/Datenarten/ElsterAnmeldung/LStA). Testmerker 700000004 wie im Beispiel lsta_2026_ok.xml.
  *
  * - 2026: alle Kennzahlen in /Anmeldungssteuern/Steuerfall/Lohnsteueranmeldung, Jahr und Zeitraum dort.
  * - 2027: neuer Aufbau; Steuernummer direkt unter Anmeldungssteuern, Jahr und Zeitraum in Allgemein, Kz 09, 10 und 86
  *   in Lohnsteueranmeldung, die Beträge in LStSoliKi; Kz 09 nur noch die fünfstellige Hersteller-ID.
+ * - Die Reihenfolge der Beträge ist je Jahr eine andere: 2026 41, 42, 44, 45, 47, 48, 49; 2027 42, 41, 44, 45, 48, 49, 47.
  *
  * Pflicht laut Regeln: Kz 42 (oder 41/44), Kz 48, Kz 49, Kz 83 und Kz 86, auch mit 0; zu Kz 42, 49 und jeder Kirchensteuer
  * ungleich 0 die Aufteilung nach Vorjahr, laufendem Jahr und Folgejahr (Regeln LStA_Kz42_SummeOhneEinzelwert usw.).
@@ -82,29 +83,30 @@ function pruefen(input: Omit<LStAInput, "produktVersion" | "test">): void {
   ) {
     throw new ElsterEingabeError("Die Summen der Lohnsteuer-Anmeldung (Kz 48, Kz 83) passen nicht zu den Einzelbeträgen.");
   }
+  // Regel LStA_Kz90_Gemeinsam
+  if (Boolean(k.kz45) !== Boolean(k.kz90))
+    throw new ElsterEingabeError("Förderbetrag zur Betriebsrente (Kz 45) und Zahl der Arbeitnehmer dazu (Kz 90) gehören zusammen.");
   if (!Number.isInteger(k.kz86) || k.kz86 < 0 || k.kz86 > 9_999_999) throw new ElsterEingabeError(`Zahl der Arbeitnehmer ungültig: ${k.kz86}`);
   if (year >= 2027 && !/^\d{5}$/.test(input.herstellerId)) throw new ElsterEingabeError("Kz 09 ist ab 2027 nur die fünfstellige Hersteller-ID.");
 }
 
-/** Kz 48, Soli und Kirchensteuer in der Reihenfolge des Schemas (in beiden Jahren 48, 49, 61, 62, 63, 83) */
-function betraege(k: LstaKennzahlen): { lohnsteuer: string[]; rest: string[] } {
-  return {
-    lohnsteuer: [
-      ...(k.kz41 ? [element("Kz41", betrag(k.kz41))] : []),
-      ...aufgeteilt("Kz42", k.kz42, true),
-      ...(k.kz44 ? [element("Kz44", betrag(k.kz44))] : []),
-    ],
-    rest: [
-      ...(k.kz45 ? [element("Kz45", betrag(k.kz45))] : []),
-      ...(k.kz47 ? [element("Kz47", betrag(k.kz47))] : []),
-      element("Kz48", betrag(k.kz48)),
-      ...aufgeteilt("Kz49", k.kz49, true),
-      ...aufgeteilt("Kz61", k.kirche.kz61, false),
-      ...aufgeteilt("Kz62", k.kirche.kz62, false),
-      ...aufgeteilt("Kz63", k.kirche.kz63, false),
-      element("Kz83", betrag(k.kz83)),
-    ],
-  };
+/** Die Beträge in der Reihenfolge des Schemas */
+function betraege(k: LstaKennzahlen, year: number): string[] {
+  const wenn = (kz: string, cents: Cents | undefined) => (cents ? [element(kz, betrag(cents))] : []);
+  const kz41 = wenn("Kz41", k.kz41);
+  const kz42 = aufgeteilt("Kz42", k.kz42, true);
+  const kz47 = wenn("Kz47", k.kz47);
+  const verbleiben = [element("Kz48", betrag(k.kz48)), ...aufgeteilt("Kz49", k.kz49, true)];
+  return [
+    ...(year === 2026 ? [...kz41, ...kz42] : [...kz42, ...kz41]),
+    ...wenn("Kz44", k.kz44),
+    ...wenn("Kz45", k.kz45),
+    ...(year === 2026 ? [...kz47, ...verbleiben] : [...verbleiben, ...kz47]),
+    ...aufgeteilt("Kz61", k.kirche.kz61, false),
+    ...aufgeteilt("Kz62", k.kirche.kz62, false),
+    ...aufgeteilt("Kz63", k.kirche.kz63, false),
+    element("Kz83", betrag(k.kz83)),
+  ];
 }
 
 /** Inhalt von /Elster/DatenTeil/Nutzdatenblock/Nutzdaten: das Element <Anmeldungssteuern>, zeilenweise */
@@ -112,7 +114,6 @@ export function lstaNutzdaten(input: Omit<LStAInput, "produktVersion" | "test">)
   pruefen(input);
   const { year } = input.zeitraum;
   const k = input.kennzahlen;
-  const { lohnsteuer, rest } = betraege(k);
   const kopf = [
     `<Anmeldungssteuern xmlns="http://finkonsens.de/elster/elsteranmeldung/lsta/v${year}" version="${year}">`,
     element("Erstellungsdatum", yyyymmdd(input.erstellungsdatum ?? new Date())),
@@ -128,8 +129,7 @@ export function lstaNutzdaten(input: Omit<LStAInput, "produktVersion" | "test">)
       element("Steuernummer", input.steuernummer13),
       element("Kz09", input.herstellerId),
       ...(input.berichtigt ? [element("Kz10", "1")] : []),
-      ...lohnsteuer,
-      ...rest,
+      ...betraege(k, year),
       element("Kz86", String(k.kz86)),
       ...(k.kz90 ? [element("Kz90", String(k.kz90))] : []),
       ...(k.kz92 ? [element("Kz92", "1")] : []),
@@ -154,27 +154,13 @@ export function lstaNutzdaten(input: Omit<LStAInput, "produktVersion" | "test">)
     ...(k.kz92 ? [element("Kz92", "1")] : []),
     `</Lohnsteueranmeldung>`,
     `<LStSoliKi>`,
-    ...lohnsteuer,
-    ...rest,
+    ...betraege(k, year),
     `</LStSoliKi>`,
     `</Anmeldungssteuern>`,
   ];
 }
 
-/**
- * Kz 45 und 90 (Förderbetrag nach § 100 EStG) sind nicht gegen das Schema geprüft und gehen nur über die Ausfüllliste.
- * Kz 41, 44, 47 und 92 stehen in LStA-2026.xsd an der Stelle, die `lstaNutzdaten` schreibt (41, 42, 44, 47, 48 … 86, 92). Für 2027 ist ihre
- * Stelle nicht gegen das Schema geprüft; dann gibt es sie nur in der Ausfüllliste.
- */
-export const lstaNurImPortal = (k: LstaKennzahlen, year: number): boolean =>
-  Boolean(k.kz45) || (year !== 2026 && Boolean(k.kz41 || k.kz44 || k.kz47 || k.kz92));
-
 export function buildLStAXml(input: LStAInput): string {
-  if (lstaNurImPortal(input.kennzahlen, input.zeitraum.year)) {
-    throw new ElsterEingabeError(
-      "Den Förderbetrag zur Betriebsrente (Kz 45), ab 2027 auch pauschale Lohnsteuer (Kz 41, 44 und 47) und einen negativen Gesamtbetrag aus dem Jahresausgleich (Kz 92) überträgt OpenBuch noch nicht. Gib die Anmeldung mit der Ausfüllliste in Mein ELSTER ab und vermerk sie hier.",
-    );
-  }
   const nutzdaten = lstaNutzdaten(input);
   const dl = input.datenlieferant;
   return elsterXml(

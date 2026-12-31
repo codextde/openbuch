@@ -102,3 +102,13 @@ export async function belegSaetze(
   const freistellungen = issueDate ? await freistellungenZur({ issueDate, dueDate }, q) : [];
   return { ...(await mitMarkenBelegtexten(q, company, profilDesBelegs(beleg))), ...(freistellungen.length > 0 ? { freistellungen } : {}) };
 }
+
+/**
+ * Texte der Rechnung aus Angebot, Auftragsbestätigung oder Lieferscheinen (#4387): Standard der Rechnung, der Bezug vor dessen
+ * Fußtext. Passt beides nicht in den Hinweis (draft-schema.ts), bleibt der Fußtext; den Bezug nennen auch die Referenzen.
+ */
+export async function folgerechnungTexte(q: Db | Tx, profil: string | null | undefined, bisherIntro: string, bezug: string) {
+  const { kopf, fuss } = await standardTexte("rechnung", profil, q);
+  const note = [bezug, fuss].filter(Boolean).join("\n\n");
+  return { intro: kopf || bisherIntro, note: note.length > 2000 ? fuss : note };
+}

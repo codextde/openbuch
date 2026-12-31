@@ -83,6 +83,10 @@ describe("Abfrage der Krankmeldung", () => {
   it("schickt Minijobs zur eigenen Krankenkasse, nicht zur Minijob-Zentrale", () => {
     const mini = { ...person, krankenkasse: "Minijob-Zentrale", lohn: { ...person.lohn, art: "minijob" } } as SvPerson;
     expect(wert(gemeinsameAbschnitte(mini, betrieb), "Krankenkasse")).toBe("");
+    const angaben = { geschlecht: "", geburtsname: "", geburtsort: "", geburtsland: "", staatsangehoerigkeit: "" };
+    const mitKasse = { ...mini, angaben: { ...angaben, eigeneKasse: "BARMER", eigeneKasseBetriebsnummer: "42938966" } };
+    expect(wert(gemeinsameAbschnitte(mitKasse, betrieb), "Krankenkasse")).toBe("BARMER");
+    expect(wert(gemeinsameAbschnitte(mitKasse, betrieb), "Betriebsnummer der Krankenkasse")).toBe("42938966");
     expect(wert(gemeinsameAbschnitte(person, betrieb), "Krankenkasse")).toBe("Techniker Krankenkasse");
   });
 });

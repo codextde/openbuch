@@ -99,7 +99,7 @@ const yearOfAudit = (year: Abschnitt) => sql`${schema.auditLog.at} >= ${tagesbeg
  * bekommt keine Zeilen, die `sicht` nicht zeigt; Werte fehlen, wo sie nicht bestimmt sind, und die Hashes ganz: An ihnen
  * ließe sich ein fehlender Wert durch Probieren bestätigen.
  */
-export async function* auditCsv(year: Abschnitt, sicht: Sicht = VOLLE_SICHT): AsyncGenerator<Uint8Array> {
+export async function* auditCsv(year: Abschnitt, sicht: Sicht = VOLLE_SICHT, kennungen?: Set<string>): AsyncGenerator<Uint8Array> {
   yield encoder.encode(
     BOM +
       csvLine([
@@ -128,9 +128,10 @@ export async function* auditCsv(year: Abschnitt, sicht: Sicht = VOLLE_SICHT): As
       .orderBy(asc(schema.auditLog.seq))
       .limit(1000);
     if (rows.length === 0) return;
+    const sichtbar = rows.filter((r) => protokollSichtbar(r.tableName, sicht));
+    for (const row of sichtbar) if (row.actor) kennungen?.add(row.actor);
     yield encoder.encode(
-      rows
-        .filter((r) => protokollSichtbar(r.tableName, sicht))
+      sichtbar
         .map((r) =>
           csvLine([
             iso(r.at),

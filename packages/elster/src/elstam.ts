@@ -6,8 +6,8 @@ import { checkSteuernummer13, ElsterEingabeError, elsterXml, escapeXml, TEST_HER
  * Nachrichten nach ArbeitnehmerAnmeldenRequest-v2.xsd und ArbeitnehmerAbmeldenRequest-v2.xsd mit den Beispielen dazu, Antwort
  * nach Aenderungsliste-v2.xsd: Bestätigung einer An- oder Abmeldung, Monatsliste und Bruttoliste haben denselben Aufbau.
  *
- * OpenBuch sendet diese Nachrichten nicht. Sie tragen immer Testmerker 700000001 und Test-Hersteller-ID und gehen nur an
- * die Simulation (elstam-simulation.ts); echt meldet der Arbeitgeber in Mein ELSTER an.
+ * Eine Nachricht trägt den Testmerker 700000001, außer sie ist ausdrücklich echt; dann braucht sie die eigene Hersteller-ID.
+ * Antworten liegen nach höchstens fünf Werktagen zur Abholung bereit (openbuch/elstam-abholen.ts).
  */
 
 export const ELSTAM_TESTMERKER = "700000001";
@@ -30,6 +30,9 @@ export interface ElstamKopf {
   steuernummer13: string;
   datenlieferant: string;
   produktVersion: string;
+  /** Ohne `echt` ein Testfall; ohne eigene Hersteller-ID nur für die Simulation */
+  herstellerId?: string;
+  echt?: boolean;
 }
 
 const tag = (iso: string) => iso.replaceAll("-", "");
@@ -52,13 +55,22 @@ function person(a: ElstamAuftrag): string {
   })}/>`;
 }
 
-/** Nachricht für eine Person, immer als Testfall */
+/** Nachricht für eine Person. Ohne das Ziel CS im TransferHeader erreicht sie die ELStAM nicht (Schnittstellenbeschreibung LAVENDEL 2.0.1) */
 export function buildElstamXml(kopf: ElstamKopf, auftrag: ElstamAuftrag): string {
   checkSteuernummer13(kopf.steuernummer13);
+  if (kopf.echt && (!kopf.herstellerId || kopf.herstellerId === TEST_HERSTELLER_ID))
+    throw new ElsterEingabeError("Echt meldet nur, wer eine eigene Hersteller-ID hat.");
   const [datenArt, name] = auftrag.art === "anmeldung" ? ["DUeAnmelden", "ArbeitnehmerAnmeldenRequest"] : ["DUeAbmelden", "ArbeitnehmerAbmeldenRequest"];
   const nutzdaten = [`<${name} xmlns="${NS}/${name.toLowerCase()}/v2" stnrAG="${kopf.steuernummer13}">`, person(auftrag), `</${name}>`];
   return elsterXml(
-    { verfahren: "ElsterLohn2", datenArt, testmerker: ELSTAM_TESTMERKER, herstellerId: TEST_HERSTELLER_ID, datenlieferant: kopf.datenlieferant },
+    {
+      verfahren: "ElsterLohn2",
+      datenArt,
+      testmerker: kopf.echt ? undefined : ELSTAM_TESTMERKER,
+      ziel: "CS",
+      herstellerId: kopf.herstellerId ?? TEST_HERSTELLER_ID,
+      datenlieferant: kopf.datenlieferant,
+    },
     [{ ticket: "1", empfaenger: { id: "L", wert: "CS" }, produktVersion: kopf.produktVersion, nutzdaten }],
   );
 }
@@ -94,11 +106,27 @@ export interface ElstamHinweis {
   code: string;
   text: string;
   typ: "INFORMATION" | "ABLEHNUNG" | "FEHLER";
+  /** Tag, auf den sich der Hinweis bezieht, etwa das neue Referenzdatum */
+  datum?: string | undefined;
+}
+
+export interface ElstamListenperson {
+  idnr: string;
+  /** Referenzdatum, mit dem die Beschäftigung bei den ELStAM steht; die Abmeldung muss es nennen */
+  refDatum?: string | undefined;
+  merkmale: ElstamMerkmale[];
+  beitraege: ElstamBeitraege[];
+  hinweise: ElstamHinweis[];
 }
 
 export interface ElstamListe {
   art: string;
-  personen: { idnr: string; merkmale: ElstamMerkmale[]; beitraege: ElstamBeitraege[]; hinweise: ElstamHinweis[] }[];
+  /** Transferticket der An- oder Abmeldung, auf die eine Bestätigung antwortet */
+  transferTicket: string;
+  /** JJJJMMNNN: Listenmonat und Nummer der Teilliste */
+  laufendeNummer: string;
+  anzahlTeillisten: number;
+  personen: ElstamListenperson[];
   hinweise: ElstamHinweis[];
 }
 
@@ -162,12 +190,44 @@ const beitraege = ({ kopf, inhalt }: { kopf: string; inhalt: string }): ElstamBe
   });
 };
 
+/** Ein optionaler Tag; er kann fehlen oder ohne Wert kommen */
+const tagOder = (kopf: string, name: string): string | undefined => {
+  const wert = attr(kopf, name) ?? "";
+  return DATUM.test(wert) ? iso(wert) : undefined;
+};
+
 const hinweise = (xml: string, name: string): ElstamHinweis[] =>
   elemente(xml, name).map(({ kopf }) => ({
     code: attr(kopf, "code") ?? "",
     text: attr(kopf, "message") ?? "",
     typ: pflicht(kopf, "type", /^(INFORMATION|ABLEHNUNG|FEHLER)$/) as ElstamHinweis["typ"],
+    datum: tagOder(kopf, "datum"),
   }));
+
+/** Die Firma soll eine andere Steuernummer verwenden; sie steht in einem eigenen Attribut */
+export const STEUERNUMMERHINWEIS = "551000009";
+const steuernummerhinweise = (xml: string): ElstamHinweis[] =>
+  elemente(xml, "Steuernummerhinweis").map(({ kopf }) => ({
+    code: STEUERNUMMERHINWEIS,
+    text: `${attr(kopf, "message") ?? ""}: ${attr(kopf, "steuernummer") ?? ""}`,
+    typ: "INFORMATION",
+  }));
+
+/**
+ * ELSTER liefert die Listen je Zertifikat, nicht je Firma: `stnrAG` sagt, wessen Beschäftigte ein Block nennt. Behält nur die
+ * Blöcke der genannten Steuernummern, in deren Folge; alles andere verschwindet, bevor es jemand liest, speichert oder
+ * protokolliert. Ohne einen eigenen Block bleiben Art und Nummer der Liste.
+ */
+export function eigeneBloecke(xml: string, steuernummern: readonly string[]): { xml: string; fremd: "nichts" | "teils" | "alles" } {
+  const liste = elemente(xml, "Aenderungsliste")[0];
+  if (!liste) return { xml: "", fremd: "nichts" };
+  const bloecke = elemente(liste.inhalt, "Arbeitgeber").map((b) => ({ ...b, stelle: steuernummern.indexOf(attr(b.kopf, "stnrAG") ?? "") }));
+  const eigene = bloecke.filter((b) => b.stelle >= 0).sort((a, b) => a.stelle - b.stelle);
+  const fremd = eigene.length === 0 && liste.inhalt.trim() !== "" ? "alles" : eigene.length < bloecke.length ? "teils" : "nichts";
+  // Die Nummer des Absenders gehört zum Zertifikat, das Ticket zu dessen Meldung
+  const kopf = liste.kopf.replace(fremd === "alles" ? /\s(stnrDUe|transferTicket)="[^"]*"/g : /\sstnrDUe="[^"]*"/g, "");
+  return { xml: `<Aenderungsliste${kopf}>${eigene.map((b) => `<Arbeitgeber${b.kopf}>${b.inhalt}</Arbeitgeber>`).join("")}</Aenderungsliste>`, fremd };
+}
 
 /** Liest eine Änderungsliste (Bestätigungs-, Monats- oder Bruttoliste) */
 export function parseAenderungsliste(xml: string): ElstamListe {
@@ -175,12 +235,16 @@ export function parseAenderungsliste(xml: string): ElstamListe {
   if (!liste) throw new ElsterEingabeError("Die Datei ist keine Änderungsliste der ELStAM.");
   return {
     art: attr(liste.kopf, "art") ?? "",
+    transferTicket: attr(liste.kopf, "transferTicket") ?? "",
+    laufendeNummer: attr(liste.kopf, "laufendeNummer") ?? "",
+    anzahlTeillisten: Number(attr(liste.kopf, "anzahlTeillisten") ?? 0),
     personen: elemente(liste.inhalt, "Arbeitnehmer").map(({ kopf, inhalt }) => ({
       idnr: pflicht(kopf, "idnr", /^\d{11}$/),
+      refDatum: tagOder(kopf, "refDatumAG"),
       merkmale: elemente(inhalt, "BasisELStAM").map(merkmale),
       beitraege: elemente(inhalt, "KVPV").flatMap(beitraege),
       hinweise: hinweise(inhalt, "AN-Verfahrenshinweis"),
     })),
-    hinweise: hinweise(liste.inhalt, "AG-Verfahrenshinweis"),
+    hinweise: [...hinweise(liste.inhalt, "AG-Verfahrenshinweis"), ...steuernummerhinweise(liste.inhalt)],
   };
 }

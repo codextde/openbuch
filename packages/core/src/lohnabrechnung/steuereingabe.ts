@@ -2,6 +2,7 @@ import type { LohnsteuerEingabe } from "../lohnsteuer/index.ts";
 import type { Cents } from "../money.ts";
 import { GERINGVERDIENERGRENZE } from "../sozialversicherung/index.ts";
 import { altersentlastung } from "./alter.ts";
+import { BELGIEN_PROMILLE } from "./ausland.ts";
 import type { LohnabrechnungEingabe } from "./typen.ts";
 
 /** Zahl der Beitragsabschläge in der Pflegeversicherung für das 2. bis 5. Kind unter 25 (PVA im PAP) */
@@ -43,6 +44,7 @@ export function lohnsteuerEingabe(
     KRV: ohneRv,
     ALV: minijob || s.mehrfach?.ohneAv || traegtBetrieb || (v && v.av !== "voll") ? 1 : ohneSv,
     R: s.konfession ? 1 : 0,
+    ...(s.ausland?.art === "belgien" ? { SOLZANTEIL: BELGIEN_PROMILLE } : {}),
     ...(s.faktor !== 1000 ? { f: s.faktor } : {}),
     LZZFREIB: s.freibetrag ?? 0,
     LZZHINZU: s.hinzurechnung ?? 0,

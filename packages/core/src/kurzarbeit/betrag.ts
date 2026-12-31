@@ -82,8 +82,12 @@ export interface KurzarbeitMonat extends KugMerkmale {
   ausfall: number;
   /** Ausfallstunden mit Krankengeld in Höhe des Kurzarbeitergeldes, weil die Person schon davor krank war (§ 47b Abs. 4 SGB V) */
   krank: number;
-  /** Arbeitsstunden des Monats ohne den Ausfall */
+  /** Arbeitsstunden des Monats ohne den Ausfall; beginnt oder endet der Lohn im Monat, nur die der Tage mit Lohn */
   sollStunden: number;
+  /** Stunden an Feiertagen, die auch wegen der Kurzarbeit ausfielen und nur in Höhe des Kurzarbeitergeldes bezahlt werden (§ 2 Abs. 2 EFZG) */
+  feiertag?: number;
+  /** Arbeitsstunden der Tage ohne Lohn, vor dem Eintritt, nach dem Austritt oder etwa mit Krankengeld; nur für den Stundenlohn */
+  ohneLohn?: number;
 }
 
 /**
@@ -113,8 +117,19 @@ export function kurzarbeitergeld(
     sollStunden: m.sollStunden,
     ausfall: m.ausfall,
     krank: m.krank,
+    ...(m.feiertag ? { feiertag: m.feiertag } : {}),
     jeStunde,
     kug: m.krank === 0 ? gesamt : anteil(m.ausfall),
     krankengeld: m.krank === 0 ? 0 : anteil(m.krank),
   };
+}
+
+/**
+ * Feiertagslohn in Höhe des Kurzarbeitergeldes: Es wird erst gerechnet, als fiele auch der Feiertag aus, und davon der Anteil seiner
+ * Stunden genommen (Haufe, Praxis-Beispiele Kurzarbeitergeld, Nr. 11). `voll` ist der volle Lohn für diese Stunden, im Ist enthalten.
+ */
+export function feiertagslohn(jahr: number, m: KurzarbeitMonat, { soll, ist, voll }: { soll: Cents; ist: Cents; voll: Cents }): Cents {
+  const [satzSoll, satzIst] = [rechnerischerLeistungssatz(jahr, soll, m), rechnerischerLeistungssatz(jahr, ist - voll, m)];
+  if (satzSoll === null || satzIst === null || !m.feiertag) return 0;
+  return Math.round((Math.max(satzSoll - satzIst, 0) * m.feiertag) / (m.ausfall + m.krank + m.feiertag));
 }

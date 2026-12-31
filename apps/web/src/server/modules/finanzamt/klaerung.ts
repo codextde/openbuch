@@ -1,7 +1,7 @@
 import { kapestAbgabe } from "../ausschuettung/index.ts";
 import { type Abgabearten, type Klaerung, klaereUebermittlung } from "../elster/index.ts";
 import { jahreserklaerungAbgabe } from "../jahreserklaerung/index.ts";
-import { lstaAbgabe, lstbAbgabe } from "../lohn/index.ts";
+import { elstamAbgabe, lstaAbgabe, lstbAbgabe } from "../lohn/index.ts";
 import { dauerfristAbgabe, ustvaAbgabe, zmAbgabe } from "../umsatzsteuer/index.ts";
 import { nachrichtAbgabe } from "./finanzamt.ts";
 
@@ -13,6 +13,7 @@ const ABGABEN: Abgabearten = {
   jahreserklaerung: jahreserklaerungAbgabe,
   lsta: lstaAbgabe,
   lstb: lstbAbgabe,
+  elstam: elstamAbgabe,
   kapest: kapestAbgabe,
   nachricht: nachrichtAbgabe,
 };

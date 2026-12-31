@@ -38,4 +38,5 @@ export function lohnquittungPdfData(q: Lohnquittung) {
   };
 }
 
-export const buildLohnquittungPdf = (q: Lohnquittung): Uint8Array => renderBlattPdf("eigenbeleg-kasse.typ", lohnquittungPdfData(q), q.datum, "Quittung", {});
+export const buildLohnquittungPdf = (q: Lohnquittung): Promise<Uint8Array> =>
+  renderBlattPdf("eigenbeleg-kasse.typ", lohnquittungPdfData(q), q.datum, "Quittung", {});

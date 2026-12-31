@@ -20,6 +20,7 @@ import { loadCompany, wirtschaftsjahrEinstellung } from "../stammdaten/index.ts"
 import { mitIndexXml } from "./beschreibung.ts";
 import { csv, money } from "./csv.ts";
 import { auditCsv } from "./export-audit.ts";
+import { benutzerCsv } from "./export-benutzer.ts";
 import { assetsFile, journalFile } from "./export-bookings.ts";
 import { documentFiles } from "./export-documents.ts";
 import { invoiceFiles, invoicesOfYear } from "./export-invoices.ts";
@@ -190,7 +191,12 @@ function liesmich(z: Zeitraum, firma: string, { dateien, protokoll }: PruefungOp
     ...(dateien ? [`buchungen/                     nur wenn vorhanden: Dateien an Buchungen von Hand`] : []),
     ...(extra.anlagen ? [`anlagen/anlagenverzeichnis.csv Anlagenverzeichnis des Jahres`] : []),
     ...(extra.kasse ? [`kasse/kassenbuch.csv           Kassenbuch`] : []),
-    ...(protokoll ? [`protokoll/audit.csv            Änderungsprotokoll des Zeitraums`] : []),
+    ...(protokoll
+      ? [
+          `protokoll/audit.csv            Änderungsprotokoll des Zeitraums`,
+          `protokoll/benutzer.csv         Personen, Zugänge und Dienste zur Spalte „Benutzer“ in audit.csv`,
+        ]
+      : []),
     `index.xml                      Beschreibung der CSV-Dateien nach dem Beschreibungsstandard der`,
     `                               Finanzverwaltung (GDPdU), dazu die DTD gdpdu-01-03-2019.dtd`,
     ``,
@@ -229,7 +235,11 @@ async function* dateienDerPruefung(z: Zeitraum, optionen: PruefungOptionen, sich
   if (optionen.dateien) yield* dateienDerBuchungen(z, probleme);
   if (anlagen) yield await assetsFile(wj.jahr);
   if (kasse) yield { path: "kasse/kassenbuch.csv", content: encoder.encode((await cashBookFiles(z, today())).csv), compress: true };
-  if (optionen.protokoll) yield { path: "protokoll/audit.csv", content: auditCsv(z, sicht), compress: true };
+  if (optionen.protokoll) {
+    const kennungen = new Set<string>();
+    yield { path: "protokoll/audit.csv", content: auditCsv(z, sicht, kennungen), compress: true };
+    yield { path: "protokoll/benutzer.csv", content: await benutzerCsv(z, kennungen), compress: true };
+  }
   if (probleme.length > 0) yield { path: "FEHLER.txt", content: encoder.encode(`Diese Dateien fehlen:\n\n${probleme.join("\n")}\n`), compress: true };
 }
 

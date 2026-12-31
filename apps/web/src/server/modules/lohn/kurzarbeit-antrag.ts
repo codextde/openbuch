@@ -162,7 +162,7 @@ export async function kurzarbeitDatei(input: z.input<typeof kurzarbeitDateiSchem
       )
     : kugAntrag({ ...kopf, personen: await personenDerListe(db, alle, frueher), korrektur: frueher !== null });
   const name = companyFilename(`${kasse ? `Krankengeld-${kasse.name}` : "Kurzarbeitergeld"}-${monat}`, firma.name, format);
-  return format === "csv" ? { format, csv: berichtCsv(bericht), filename: name } : { format, pdf: buildBerichtPdf(bericht, heute), filename: name };
+  return format === "csv" ? { format, csv: berichtCsv(bericht), filename: name } : { format, pdf: await buildBerichtPdf(bericht, heute), filename: name };
 }
 
 export const kurzarbeitAntragSchema = z.object({ id: z.uuid(), monat: monatSchema, gestelltAm: z.iso.date("Trag ein, wann du den Antrag gestellt hast.") });

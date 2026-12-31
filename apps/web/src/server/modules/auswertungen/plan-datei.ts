@@ -69,5 +69,5 @@ export async function planDatei(id: string, format: "csv" | "pdf", heute: string
     hinweise: ["Beträge in Euro, ohne Umsatzsteuer.", "Beträge von Hand ersetzen in ihren Monaten die übrigen einer Kostenart."],
   };
   const filename = companyFilename(`Planung-${plan.jahr}-${plan.name}`, company.name, format);
-  return format === "csv" ? { format, csv: berichtCsv(bericht), filename } : { format, pdf: buildBerichtPdf(bericht, heute), filename };
+  return format === "csv" ? { format, csv: berichtCsv(bericht), filename } : { format, pdf: await buildBerichtPdf(bericht, heute), filename };
 }

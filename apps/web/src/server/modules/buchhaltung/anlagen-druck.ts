@@ -65,7 +65,7 @@ export async function anlagenverzeichnisDatei(year: number, format: "csv" | "pdf
     hinweise: [],
   };
   const filename = companyFilename(`Anlagenverzeichnis-${year}`, firma, format);
-  return format === "csv" ? { format, csv: berichtCsv(bericht), filename } : { format, pdf: buildBerichtPdf(bericht, heute), filename };
+  return format === "csv" ? { format, csv: berichtCsv(bericht), filename } : { format, pdf: await buildBerichtPdf(bericht, heute), filename };
 }
 
 async function belegText(documentId: string | null): Promise<string | null> {
@@ -134,7 +134,7 @@ export async function anlageKartePdf(id: string, heute: string) {
     ],
     hinweise: [],
   };
-  return { pdf: buildBerichtPdf(bericht, heute), filename: companyFilename(`Anlagenkarte-${angaben.inventarnummer ?? asset.name}`, firma, "pdf") };
+  return { pdf: await buildBerichtPdf(bericht, heute), filename: companyFilename(`Anlagenkarte-${angaben.inventarnummer ?? asset.name}`, firma, "pdf") };
 }
 
 /** Etiketten mit QR-Code für die Anlagen im Bestand des Jahres oder für eine einzelne */
@@ -148,5 +148,5 @@ export async function anlagenEtikettenPdf(year: number, id: string | null, heute
     const { inventarnummer = null, seriennummer = "", standort = "" } = angaben.get(a.id) ?? {};
     return { name: a.name, inventarnummer, zusatz: seriennummer ? `Seriennr. ${seriennummer}` : standort, adresse: `${adresse}/anlagen/${a.id}` };
   });
-  return { pdf: buildAnlagenEtikettenPdf(firma, etiketten, heute), filename: companyFilename("Anlagen-Etiketten", firma, "pdf") };
+  return { pdf: await buildAnlagenEtikettenPdf(firma, etiketten, heute), filename: companyFilename("Anlagen-Etiketten", firma, "pdf") };
 }

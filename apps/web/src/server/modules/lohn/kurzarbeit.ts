@@ -1,4 +1,4 @@
-import { addDays, type Ausfallstunden, ausfallstunden, bezugsdauer, datumText, formatHundredths, kalenderjahr, monatsgrenzen, monatsname } from "@haben/core";
+import { type Ausfallstunden, ausfallstunden, bezugsdauer, datumText, formatHundredths, kalenderjahr, monatsgrenzen, monatsname } from "@haben/core";
 import { and, asc, eq, isNotNull, isNull, ne } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
@@ -8,6 +8,7 @@ import { loadCompany } from "../stammdaten/index.ts";
 import { fortzahlungVon, ladeAbwesenheiten } from "./abwesenheit-daten.ts";
 import { berechneMonat } from "./berechnung.ts";
 import { LohnError } from "./employees.ts";
+import { stundenMitLohn } from "./kurzarbeit-daten.ts";
 import { type Employee, imMonat } from "./lohndaten.ts";
 import { ladeFeiertage } from "./lohnbetrieb.ts";
 import { entwuerfeNeuRechnen } from "./payroll.ts";
@@ -99,6 +100,7 @@ export const kurzarbeitMonatSchema = z.object({
   sollStunden: z.number().int().min(1, "Trag die Arbeitsstunden des Monats ein.").max(744_00, "So viele Stunden hat kein Monat."),
   ausfall: z.number().int().min(0).max(744_00),
   krank: z.number().int().min(0).max(744_00).default(0),
+  feiertag: z.number().int().min(0).max(744_00).default(0),
   soll: z.number().int().min(1).max(10_000_000_00).nullable().default(null),
   istZusatz: z.number().int().min(0).max(10_000_000_00).default(0),
   erhoeht: z.boolean().default(false),
@@ -115,7 +117,6 @@ export async function stundenDesMonats(q: Db | Tx, personen: readonly Employee[]
     ),
     (await ladeFeiertage(q))(jahr),
   ];
-  const { letzter } = monatsgrenzen(jahr, monat);
   return new Map(
     personen.map((e) => {
       const abwesenheiten = alle.get(e.id) ?? [];
@@ -130,17 +131,14 @@ export async function stundenDesMonats(q: Db | Tx, personen: readonly Employee[]
         abwesenheiten,
         fortzahlung: fortzahlungVon(abwesenheiten, e),
       });
-      const soll = Array.from({ length: Number(letzter.slice(8)) }, (_, i) => addDays(`${letzter.slice(0, 8)}01`, i)).reduce(
-        (s, tag) => s + (arbeitszeit[(new Date(`${tag}T00:00:00Z`).getUTCDay() + 6) % 7] ?? 0),
-        0,
-      );
       const { feiertagslohn = 0, urlaubslohn = 0, freistellung = 0, krankenlohn = 0 } = bezahlt;
-      return [e.id, { soll, voll: feiertagslohn + urlaubslohn + freistellung, krank: krankenlohn, abwesenheiten }] as const;
+      const voll = feiertagslohn + urlaubslohn + freistellung;
+      return [e.id, { soll: stundenMitLohn(e, jahr, monat).mit, voll, feiertag: feiertagslohn, krank: krankenlohn, abwesenheiten }] as const;
     }),
   );
 }
 
-/** Weder Feiertag noch Urlaub (§ 96 Abs. 4 Satz 2, § 2 Abs. 2 EFZG), und Krankengeld nur, wer vor der Kurzarbeit krank war */
+/** Kurzarbeitergeld weder für Feiertage noch für Urlaub (§ 96 Abs. 4 Satz 2, § 2 Abs. 2 EFZG), und Krankengeld nur, wer vor der Kurzarbeit krank war */
 async function pruefeStunden(tx: Tx, k: KurzarbeitZeitraum, e: Employee, m: z.output<typeof kurzarbeitMonatSchema>): Promise<void> {
   if (m.ausfall + m.krank === 0) throw new LohnError("Trag die ausgefallenen Stunden ein.");
   const [jahr, monat] = jahrMonat(m.monat);
@@ -151,6 +149,14 @@ async function pruefeStunden(tx: Tx, k: KurzarbeitZeitraum, e: Employee, m: z.ou
       stunden.voll > 0
         ? `Von ${formatHundredths(m.sollStunden)} Stunden sind ${formatHundredths(stunden.voll)} Feiertag, Urlaub oder bezahlte Freistellung. Dafür zahlst du den vollen Lohn, Kurzarbeitergeld gibt es für höchstens ${formatHundredths(moeglich)} Stunden.`
         : `Es können nicht mehr Stunden ausfallen, als der Monat hat (${formatHundredths(m.sollStunden)}).`,
+    );
+  }
+  if (m.feiertag > stunden.feiertag) {
+    if (e.arbeitszeit.every((h) => h === 0)) throw new LohnError("Trag zuerst die Arbeitszeit der Person ein. Aus ihr folgen die Stunden an Feiertagen.");
+    throw new LohnError(
+      stunden.feiertag > 0
+        ? `Auf Feiertage entfallen in diesem Monat ${formatHundredths(stunden.feiertag)} Stunden, nicht ${formatHundredths(m.feiertag)}.`
+        : "In diesem Monat fällt für diese Person kein Feiertag auf einen Arbeitstag. Lass die Feiertagsstunden leer.",
     );
   }
   const { letzter } = monatsgrenzen(jahr, monat);

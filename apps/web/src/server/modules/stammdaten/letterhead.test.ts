@@ -293,7 +293,7 @@ describe.skipIf(!testDatabaseUrl)("Briefkopf und Standardprofil (Postgres)", () 
     });
 
     it("speichert ein geeignetes PDF unverändert und gibt es als PDF-Briefpapier zurück", async () => {
-      const pdf = renderInvoicePdf(sampleDocument());
+      const pdf = await renderInvoicePdf(sampleDocument());
       await background.saveBackground(actor, pdf);
       const head = await letterhead.loadLetterhead();
       expect([...head.backgroundPdf!]).toEqual([...pdf]);
@@ -364,7 +364,7 @@ describe.skipIf(!testDatabaseUrl)("Briefkopf und Standardprofil (Postgres)", () 
       await background.saveBackground(actor, png);
       expect(await background.backgroundMitSeiten()).toMatchObject({ format: "png", seiten: 1 });
       const lines = Array.from({ length: 40 }, (_, i) => ({ ...sampleDocument().lines[0]!, pos: i + 1 }));
-      await background.saveBackground(actor, renderInvoicePdf({ ...sampleDocument(), lines }));
+      await background.saveBackground(actor, await renderInvoicePdf({ ...sampleDocument(), lines }));
       expect(await background.backgroundMitSeiten()).toMatchObject({ format: "pdf", seiten: 2 });
       // Die Vorschau zeigt sie nur, wenn sie gewählt ist
       expect(Object.keys(await background.briefpapierBilder(await letterhead.loadLetterhead()))).toEqual(["background"]);

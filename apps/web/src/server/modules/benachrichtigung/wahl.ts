@@ -61,7 +61,8 @@ export async function speichereWahl(userId: string, eingabe: Wahl): Promise<void
 }
 
 /** Wovon eine Person erfahren kann: nur, was sie auch öffnen darf */
-export const artenFuer = ({ oeffnet }: Betrachter): BenachrichtigungArt[] => BENACHRICHTIGUNG_ARTEN.filter((art) => oeffnet(BENACHRICHTIGUNGEN[art].seite));
+export const artenFuer = ({ oeffnet, unterlagen }: Betrachter): BenachrichtigungArt[] =>
+  BENACHRICHTIGUNG_ARTEN.filter((art) => oeffnet(BENACHRICHTIGUNGEN[art].seite) && (art !== "unterlagen" || unterlagen));
 
 /** Für die Einstellungen: jede Art mit den Wegen, die gerade gelten */
 export async function wahlFuerFormular(userId: string): Promise<Wahl> {

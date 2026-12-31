@@ -225,5 +225,5 @@ export async function personensaldenDatei(art: PersonenArt, range: LedgerRange, 
     hinweise: ["S = Soll, H = Haben. Die Eröffnung zählt alle früheren Jahre, kumuliert zählt ab Jahresbeginn."],
   };
   const filename = zeitraumDateiname(titel.replace(" ", "-"), range, firma, format);
-  return csv ? { format, csv: berichtCsv(bericht), filename } : { format, pdf: buildBerichtPdf(bericht, heute), filename };
+  return csv ? { format, csv: berichtCsv(bericht), filename } : { format, pdf: await buildBerichtPdf(bericht, heute), filename };
 }

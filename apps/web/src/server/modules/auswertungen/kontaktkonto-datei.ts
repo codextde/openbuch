@@ -35,7 +35,7 @@ export async function kontoDatei(id: string, seite: KontoSeite, zeitraum: Zeitra
   const { konto, offen } = auszug;
   const blatt = await blattVon(auszug, heute);
   if (format === "saldenbestaetigung") {
-    const pdf = buildSaldenbestaetigungPdf({ ...blatt, stichtag, saldo: konto.ende, offen });
+    const pdf = await buildSaldenbestaetigungPdf({ ...blatt, stichtag, saldo: konto.ende, offen });
     return { art: "pdf" as const, pdf: await mitBriefpapier(pdf, blatt), filename: kontoDateiname("saldenbestaetigung", blatt, stichtag, "pdf") };
   }
   const filename = kontoDateiname("auszug", blatt, zeitraumImDateinamen(zeitraum), format);

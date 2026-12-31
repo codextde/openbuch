@@ -16,6 +16,8 @@ Einiges darf eine freie Software zum Selbst-Betreiben nicht: Es braucht eine Zul
 | Direkt an ELSTER senden, ohne eigene Hersteller-ID | Die Finanzverwaltung gibt jedem Hersteller eine eigene Nummer; die Bibliothek ERiC dürfen wir nicht mitliefern | [Hersteller-ID selbst beantragen](einrichtung-elster.md), oder in [Mein ELSTER](elster-abgabe.md) abgeben: mit Datei, Browser-Erweiterung oder [Ausfüllliste](jahreserklaerung-gmbh.md) für jede Erklärung |
 | Zusammenfassende Meldung senden, ohne Hersteller-ID | wie oben | [Datei für den Import](umsatzsteuer-zm.md) in Mein ELSTER |
 | E-Bilanz senden, ohne Hersteller-ID | wie oben; Mein ELSTER hat dafür kein Formular | [XBRL-Datei](gmbh-abschluss-ebilanz.md) für die Kanzlei oder ein Programm, das E-Bilanzen übermittelt |
+| Mitarbeiter bei den ELStAM an- und abmelden und Steuermerkmale abrufen, ohne Hersteller-ID | wie oben | [Werte zum Eintragen](lohn-elstam.md) in Mein ELSTER und ein Vermerk, was wann gemeldet und abgefragt ist |
+| Lohnsteuerbescheinigung senden, ohne Hersteller-ID | wie oben | [Werte aller Zeilen](lohn-bescheinigung.md) für das Formular in Mein ELSTER, mit Vermerk und Ausdruck für die Person |
 | Bescheide abholen, ohne Hersteller-ID | wie oben | Im Postfach von Mein ELSTER lesen und die [Bescheide](finanzamt.md) in OpenBuch eintragen |
 
 ## Lohn

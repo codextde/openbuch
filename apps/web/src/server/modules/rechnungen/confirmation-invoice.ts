@@ -5,13 +5,13 @@ import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { belegKontakte } from "../../db/openbuch/kontakte.ts";
 import { artikelbezugVon } from "../../db/openbuch/positionen.ts";
-import { contactPersonProblem, loadCompany, standardTexte } from "../stammdaten/index.ts";
+import { contactPersonProblem, loadCompany } from "../stammdaten/index.ts";
 import { zahlungAus } from "./belegangaben.ts";
 import { uebernommeneBankverbindung } from "./beleg-bankverbindung.ts";
 import { geltenderEmpfaenger } from "./beleg-empfaenger.ts";
-import { uebernommenesMarkenprofil } from "./beleg-markenprofil.ts";
+import { folgerechnungTexte, uebernommenesMarkenprofil } from "./beleg-markenprofil.ts";
 import { mitVorlage } from "./beleg-platzhalter.ts";
-import { fortgefuehrteTexte, hinweisMitBezug } from "./texte-fortfuehren.ts";
+import { fortgefuehrteTexte } from "./texte-fortfuehren.ts";
 import { empfaengerAusKaeufer, kontaktIdZumBeleg } from "./beleg-zuordnen.ts";
 import { cancelledIds } from "./cancelled-invoices.ts";
 import { invoicedByPosition } from "./confirmation-invoiced.ts";
@@ -230,6 +230,8 @@ export async function entwurfZurBestaetigung(
   // Gibt es das nicht mehr, gilt das des Kunden, für Gestaltung und Kopftext dasselbe
   const letterheadProfileId = uebernommen === undefined ? (contact?.letterheadProfileId ?? null) : uebernommen;
   const { extras, ...zahlung } = zahlungAus(doc.paymentTerm, company, contact);
+  const bezug = t.fromConfirmation(confirmation.number, t.date(confirmation.issueDate), doc.title);
+  const texte = await folgerechnungTexte(tx, letterheadProfileId, "", bezug);
   return {
     contactId: confirmation.contactId,
     empfaenger: await empfaengerDerBestaetigung(tx, gespeichert),
@@ -240,10 +242,8 @@ export async function entwurfZurBestaetigung(
     ...zahlung,
     extras: { ...extras, dateKind: doc.dateKind ?? null },
     format: contact?.defaultFormat ?? (contact?.leitwegId ? "xrechnung-cii" : company.defaultFormat),
-    intro: quote
-      ? (await fortgefuehrteTexte(mitVorlage(quote), "rechnung", letterheadProfileId, tx)).intro
-      : (await standardTexte("rechnung", letterheadProfileId, tx)).kopf,
-    note: options.note ?? (await hinweisMitBezug(t.fromConfirmation(confirmation.number, t.date(confirmation.issueDate), doc.title), letterheadProfileId, tx)),
+    intro: quote ? (await fortgefuehrteTexte(mitVorlage(quote), "rechnung", letterheadProfileId, tx)).intro : texte.intro,
+    note: options.note ?? texte.note,
     ...referencesFromConfirmation(confirmation, contact),
     taxTreatment: doc.taxTreatment ?? "regulaer",
     exemptionReason: doc.exemptionReason ?? "",

@@ -22,7 +22,7 @@ const formular = (initial: MitarbeiterWerte) =>
     createElement(MitarbeiterForm, {
       initial,
       arten: ["ggf", "beschaeftigt", "minijob"],
-      kassen: { kassen: [], u1Teilnahme: null },
+      kassen: { kassen: [], u1Teilnahme: null, kostenstellen: [] },
       submitLabel: "Speichern",
       busy: false,
       onSubmit: () => {},

@@ -18,6 +18,7 @@ import { EricHinweis } from "../../../components/EricHinweis.tsx";
 import { HistoryList } from "../../../components/HistoryList.tsx";
 import { Icon } from "../../../components/Icon.tsx";
 import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
+import { ScrollTable } from "../../../components/ScrollTable.tsx";
 import { elsterNotice, type ElsterKind } from "../../../lib/elster.ts";
 import { formatDate, formatLongDate } from "../../../lib/format.ts";
 import { useAction } from "../../../lib/use-action.ts";
@@ -30,11 +31,12 @@ import { useElsterAuftrag } from "../../../lib/use-elster-auftrag.ts";
 import { nachPruefung } from "../../../lib/felder-pruefen.ts";
 import { FirmendatenFehlen } from "../../../components/FirmendatenFehlen.tsx";
 import { ART, lstbHistory } from "./-bescheinigung-verlauf.ts";
+import styles from "../../../styles/auswertungen.css?url";
 
 /*
  * Personal › Lohnsteuerbescheinigung (§ 41b EStG): je Mitarbeiter und Jahr die Werte aus den festgeschriebenen
- * Abrechnungen, der Ausdruck für den Arbeitnehmer, Übermitteln über ERiC (bis 2025) oder der Vermerk einer Übermittlung
- * im ELSTER-Portal, Korrektur und Storno, und der Verlauf.
+ * Abrechnungen, der Ausdruck für den Arbeitnehmer, Übermitteln über ERiC oder der Vermerk einer Übermittlung im
+ * ELSTER-Portal, Korrektur und Storno, und der Verlauf.
  */
 
 export const Route = createFileRoute("/_app/lohn/bescheinigung/$jahr")({
@@ -43,7 +45,10 @@ export const Route = createFileRoute("/_app/lohn/bescheinigung/$jahr")({
     if (!Number.isInteger(year) || year < 2000 || year > 2100) throw notFound();
     return getLstb({ data: year });
   },
-  head: ({ loaderData }) => ({ meta: [{ title: tabTitel(`Lohnsteuerbescheinigungen ${loaderData?.year ?? ""}`) }] }),
+  head: ({ loaderData }) => ({
+    meta: [{ title: tabTitel(`Lohnsteuerbescheinigungen ${loaderData?.year ?? ""}`) }],
+    links: [{ rel: "stylesheet", href: styles }],
+  }),
   component: LstbPage,
 });
 
@@ -105,6 +110,16 @@ function LstbPage() {
             </span>
           </div>
         )}
+        {data.year >= 2026 && !data.ohneSchnittstelle && (
+          <div className="banner banner-info" role="note">
+            <Icon name="info" />
+            <span>
+              Du kannst über ERiC senden, wenn du ein eigenes ELSTER-Zertifikat und eine Hersteller-ID eingerichtet hast. Ob die Finanzverwaltung die Daten
+              angenommen hat, steht erst im Verarbeitungsprotokoll in Mein ELSTER. Oder du gibst die Bescheinigung dort mit dem Formular
+              „Lohnsteuerbescheinigung (Neu / Korrektur) ab 2026“ ab und vermerkst hier Tag und Transferticket.
+            </span>
+          </div>
+        )}
         {data.firmenfehler.length > 0 && (
           <div className="banner banner-danger" role="note">
             <Icon name="alert" />
@@ -112,6 +127,11 @@ function LstbPage() {
               <FirmendatenFehlen saetze={data.firmenfehler} />
             </span>
           </div>
+        )}
+        {data.mitarbeiter.filter((m) => m.ausdruck === "uebermittelt").length > 1 && (
+          <p style={{ margin: 0 }}>
+            <a href={`/api/lohn/bescheinigungen/${data.year}`}>Alle Ausdrucke {data.year} in einer Datei (PDF)</a>
+          </p>
         )}
         {data.mitarbeiter.length === 0 ? (
           <section className="card">
@@ -214,21 +234,21 @@ function Werte({ werte: w, name }: { werte: LstbWerte; name: string }) {
     ]),
   ];
   return (
-    <table>
+    <ScrollTable className="report-table">
       <caption className="visually-hidden">
         Lohnsteuerbescheinigung {w.jahr} von {name}
       </caption>
       <tbody>
         {zeilen.map(([label, wert]) => (
           <tr key={label}>
-            <th scope="row" style={{ fontWeight: 400 }}>
-              {label}
-            </th>
-            <td className="num">{wert}</td>
+            <th scope="row">{label}</th>
+            <td className="num" style={{ whiteSpace: "normal" }}>
+              {wert}
+            </td>
           </tr>
         ))}
       </tbody>
-    </table>
+    </ScrollTable>
   );
 }
 
@@ -266,7 +286,7 @@ function EricSenden({ data, m }: { data: Data; m: Mitarbeiter }) {
         text: `Die ${korrektur ? "Korrektur der " : ""}Lohnsteuerbescheinigung ${data.year} von ${m.name} geht verbindlich an die Finanzverwaltung.`,
         fakten: bescheinigungFakten(data.year, m.name),
       }}
-      footer="Datenart LStB im Verfahren ElsterLohn über ERiC. ERiC prüft dabei nur den Umschlag; Fehler in den Daten meldet die Finanzverwaltung im Verarbeitungsprotokoll. Die PIN wird nicht gespeichert."
+      footer={`Datenart ${data.year >= 2026 ? "LSTMitteilung im Verfahren ElsterKMV" : "LStB im Verfahren ElsterLohn"} über ERiC. ERiC prüft dabei nur den Umschlag; Fehler in den Daten meldet die Finanzverwaltung im Verarbeitungsprotokoll. Die PIN wird nicht gespeichert.`}
       onSubmit={onSubmit}
     />
   );
