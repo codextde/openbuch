@@ -1,4 +1,4 @@
-import { type DarlehenLaufzeit, formatDecimal, type FreieArt, parseEuro, parsePercent, POSTEN_ARTEN } from "@haben/core";
+import { type DarlehenLaufzeit, formatDecimal, type FreieArt, mitZinssatz, parseEuro, parsePercent } from "@haben/core";
 import type { FieldErrors } from "../../lib/use-submit-check.ts";
 import type { PostenEingabe } from "../../server/modules/posten/index.ts";
 
@@ -58,7 +58,7 @@ export function postenFehler(f: PostenForm): FieldErrors<"bezeichnung" | "ende" 
     bezeichnung: f.bezeichnung.trim() === "" ? "Gib dem Posten einen Namen." : null,
     ende: f.ende !== "" && f.ende < f.beginn ? "Das Ende liegt vor dem Beginn." : null,
     betrag: betragFehler(f.betrag, false),
-    zinssatz: POSTEN_ARTEN[f.art].zinsen && satz === null ? "Schreib den Zinssatz wie 4,5." : null,
+    zinssatz: mitZinssatz(f.art) && satz === null ? "Schreib den Zinssatz wie 4,5." : null,
     offen: f.schonOffen ? betragFehler(f.offen, true) : null,
   };
 }
@@ -69,7 +69,7 @@ export const postenEingabe = (id: string, f: PostenForm): PostenEingabe => ({
   ende: f.ende || null,
   betrag: parseEuro(f.betrag) || null,
   laufzeit: f.art === "gesellschafterdarlehen" ? f.laufzeit : "ohne",
-  zinssatz: POSTEN_ARTEN[f.art].zinsen && f.zinssatz.trim() !== "" ? parsePercent(f.zinssatz) : null,
+  zinssatz: mitZinssatz(f.art) && f.zinssatz.trim() !== "" ? parsePercent(f.zinssatz) : null,
 });
 
 export const uebernahme = (f: PostenForm): { datum: string; betrag: number } | null =>

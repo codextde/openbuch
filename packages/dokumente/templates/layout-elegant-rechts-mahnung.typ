@@ -23,7 +23,7 @@
   stack(spacing: 5mm, ..spalten, ..if legal != none { (text(size: 6.8pt, legal.split(" · ").map(z => einpassen(z, spalte-breite)).join(linebreak())),) })
 }
 
-#let randdaten = box(width: spalte-breite, stack(spacing: 2.2mm, ..d.meta.map(m => angabe(m.label, m.value))))
+#let randdaten = bereich("meta", box(width: spalte-breite, stack(spacing: 2.2mm, ..d.meta.map(m => angabe(m.label, m.value)))))
 
 #set document(title: d.docTitle, author: d.author)
 #set text(font: font.regular, size: 9.8pt, fill: ink, lang: "de", region: "de", number-type: "lining", number-width: "tabular")
@@ -56,12 +56,7 @@
 #if d.at("logo", default: none) != none {
   place(top + if look.logoLeft { left } else { right }, dx: if look.logoLeft { 0mm } else { 200mm - (210mm - rechts-rand) }, logo-bild(d.logo, d.author, look.logoHeight * 1mm, look.logoWidth * 1mm))
 }
-#place(top + left, dx: spiegel.anschrift, dy: spiegel.anschrift-oben - oben, box(width: 80mm, height: 45mm, context {
-  set block(spacing: 0pt)
-  box(height: 17.7mm - anschrift-hub(d.recipient), width: 80mm, align(bottom, pad(bottom: 2mm, text(size: 7pt, fill: muted, d.senderLine))))
-  set par(leading: 0.5em)
-  d.recipient.join(linebreak())
-}))
+#anschrift()
 // Alle Angaben zum Beleg in der Randspalte, auf Höhe des Betreffs
 #place(top + left, dx: spalte-x - links, dy: 98.46mm - oben, randdaten)
 

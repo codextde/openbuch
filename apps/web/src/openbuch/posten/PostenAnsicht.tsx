@@ -1,4 +1,4 @@
-import { DARLEHEN_LAUFZEITEN, formatEuro, POSTEN_ARTEN } from "@haben/core";
+import { DARLEHEN_LAUFZEITEN, entgeltName, formatEuro, POSTEN_ARTEN } from "@haben/core";
 import { Link, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
@@ -12,6 +12,7 @@ import { deletePostenDatei, postenVorgangStornierenFn, savePostenDatei, uploadPo
 import { useRecht } from "../rechte/use-recht.tsx";
 import { BelegUeberDialog } from "./BelegUeber.tsx";
 import { belegeZuerst } from "./eingabe.ts";
+import { GewinnanteilDialog } from "./GewinnanteilDialog.tsx";
 import { Offen } from "./PostenListe.tsx";
 import { BarDialog, EinbehaltDialog, type PostenDaten, ZinsenDialog } from "./Vorgaenge.tsx";
 
@@ -38,7 +39,7 @@ export function Bestand({ d }: { d: PostenDaten }) {
         </dd>
         {d.zinsen !== 0 && (
           <>
-            <dt>{d.zinsen > 0 ? "Erhaltene Zinsen" : "Gezahlte Zinsen"}</dt>
+            <dt>{d.zinsen > 0 ? "Erhaltene Zinsen" : p.art === "stilleBeteiligung" ? "Gezahlter Gewinnanteil" : "Gezahlte Zinsen"}</dt>
             <dd className="amount">{formatEuro(Math.abs(d.zinsen))}</dd>
           </>
         )}
@@ -127,7 +128,7 @@ export function Buchen({ d }: { d: PostenDaten }) {
           )}
           {d.vorgaenge.includes("zinsen") && (
             <button type="button" className="btn" onClick={() => setOffen("zinsen")}>
-              Zinsen zuschreiben
+              {art === "stilleBeteiligung" ? "Gewinnanteil gutschreiben" : "Zinsen zuschreiben"}
             </button>
           )}
           {beleg && buchen && d.belege && d.belege.length > 0 && (art !== "anzahlung" || d.bestand < 0) && (
@@ -143,7 +144,7 @@ export function Buchen({ d }: { d: PostenDaten }) {
         </div>
       )}
       {offen === "einbehalt" && <EinbehaltDialog d={d} onClose={zu} />}
-      {offen === "zinsen" && <ZinsenDialog d={d} onClose={zu} />}
+      {offen === "zinsen" && (art === "stilleBeteiligung" ? <GewinnanteilDialog d={d} onClose={zu} /> : <ZinsenDialog d={d} onClose={zu} />)}
       {offen === "bar" && <BarDialog d={d} onClose={zu} />}
       {offen === "beleg" && beleg && (
         <BelegUeberDialog
@@ -234,7 +235,7 @@ export function Bewegungen({ d }: { d: PostenDaten }) {
                 <td data-label="Was">
                   <Woher b={b} />
                   <span className="small muted posten-info">
-                    {[QUELLE[b.quelle], b.teil === "zins" && "Zinsen", b.gegen && "aufgehoben"].filter(Boolean).join(" · ")}
+                    {[QUELLE[b.quelle], b.teil === "zins" && entgeltName(d.posten.art), b.gegen && "aufgehoben"].filter(Boolean).join(" · ")}
                   </span>
                 </td>
                 <td className="num" data-label="Betrag">

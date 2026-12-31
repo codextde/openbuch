@@ -1,4 +1,4 @@
-import { asDraft, deliveryNotePdfData, type SheetData, sheetText, texts } from "@haben/dokumente";
+import { asDraft, deliveryNotePdfData, mitAbsenderwahl, type SheetData, sheetText, texts } from "@haben/dokumente";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "../../db/index.ts";
@@ -28,7 +28,7 @@ export async function deliveryNotePreview(input: z.input<typeof deliveryNotePrev
   const letterhead = await loadLetterhead(db, content.seller.profil?.id);
   const t = texts(content.language);
   const { draft: _noMark, ...sheet } = asDraft(deliveryNotePdfData({ ...content, ...letterhead, number: t.draft.mark }), t);
-  return renderPreview("lieferschein", "rechnung.typ", sheet, letterhead, () => sheetText(sheet as unknown as SheetData));
+  return renderPreview("lieferschein", "rechnung.typ", sheet, letterhead, () => sheetText(mitAbsenderwahl(sheet, letterhead) as unknown as SheetData));
 }
 
 async function freeDraft(row: typeof schema.deliveryNoteDrafts.$inferSelect, draft: unknown) {

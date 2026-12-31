@@ -24,7 +24,7 @@ const common = {
   authorAddition: text("Namenszusatz der Firma, z. B. „Inh. Max Mustermann“, klein unter author im Briefkopf; fehlt ohne").optional(),
   title: text("Überschrift auf dem Blatt, z. B. „Rechnung“ oder „Angebot“"),
   reference: text("Bezugszeile unter der Überschrift, etwa auf die stornierte Rechnung").nullable(),
-  senderLine: text("Kleine Absenderzeile über dem Anschriftfeld"),
+  senderLine: text("Kleine Absenderzeile über dem Anschriftfeld; leer, wenn abgewählt"),
   sender: absender,
   recipient: z.array(z.string()).describe("Anschrift des Empfängers, eine Zeile je Eintrag"),
   meta: z
@@ -91,10 +91,7 @@ const common = {
       logoPosition: z.enum(["links", "mitte", "rechts"]).describe("Stelle des Logos im Briefkopf"),
       foldMarks: flag("Falz- und Lochmarken drucken"),
       backgroundPages: z.enum(["erste", "alle"]).describe("Briefpapier nur auf der ersten oder auf allen Seiten"),
-      marginLeft: z
-        .number()
-        .optional()
-        .describe("Linker Rand des Inhalts in mm von der Blattkante, wenn neben dem Briefpapier eigene Ränder gelten; fehlt sonst (üblich sind 25)"),
+      marginLeft: z.number().optional().describe("Linker Rand des Inhalts in mm von der Blattkante, wenn eigene Ränder gelten; fehlt sonst (üblich sind 25)"),
       marginRight: z.number().optional().describe("Rechter Rand des Inhalts in mm von der Blattkante, wie look.marginLeft; fehlt sonst (üblich sind 20)"),
       legalPosition: z
         .enum(["layout", "spalte", "zeile"])
@@ -376,6 +373,7 @@ export const LAYOUT_GESTALTUNG = {
   logoPosition: { label: "Stelle des Logos", felder: "look.logoLeft|look.logoPosition", belege: ALLE_BELEGE },
   // Kennt ein Layout nur look.logoLeft, setzt es „mitte“ rechts; Hinweis nur, wenn es die Stelle überhaupt liest
   logoMitte: { label: "Stelle des Logos „Mitte“", felder: "look.logoPosition", belege: ALLE_BELEGE },
+  logoAnschrift: { label: "Logo neben oder unter der Anschrift", felder: "look.logoPlace", belege: ALLE_BELEGE },
   foldMarks: { label: "Falz- und Lochmarken", felder: "look.foldMarks", belege: ALLE_BELEGE },
   giroCode: { label: "GiroCode", felder: "qr", belege: ["rechnung", "mahnung"] },
   paymentLink: { label: "Zahlungslink", felder: "paymentLink|paymentLinkQr", belege: ["rechnung", "mahnung"] },

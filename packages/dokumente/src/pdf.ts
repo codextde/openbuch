@@ -15,8 +15,10 @@ import {
   referenceMeta,
 } from "./format.ts";
 import { rechnungsleistung, rechnungstitel } from "./belegkopf.ts";
+import { anschriftImFuss } from "./openbuch/blatt-eingaben.ts";
 import { einbehaltBlock } from "./openbuch/einbehalt-block.ts";
 import { korrekturBezug } from "./openbuch/korrektur-bezug.ts";
+import { registerzeilen } from "./openbuch/registerzeilen.ts";
 import { mitZielland, ossHinweis } from "./oss-hinweis.ts";
 import { texts, TEXTS, type Texts } from "./i18n.ts";
 import { columnAmount, discountText, sheetLines } from "./positionen.ts";
@@ -295,8 +297,8 @@ export function renderBlattPdf(template: Blattvorlage, data: object, date: strin
 }
 
 /** Fußzeile wie auf der Rechnung: Kontakt, Bank, Steuernummern und WEEE-Reg.-Nr. */
-export function footerColumns(seller: InvoiceDocument["seller"], t: Texts = TEXTS.de): string[][] {
-  const contact = [...sellerLines(seller, t), seller.email];
+export function footerColumns(seller: InvoiceDocument["seller"], t: Texts = TEXTS.de, mitAnschrift = true): string[][] {
+  const contact = [...(mitAnschrift ? sellerLines(seller, t) : [seller.name, ...(seller.namenszusatz ? [seller.namenszusatz] : [])]), seller.email];
   if (seller.telefon) contact.push(`${t.phone} ${seller.telefon}`);
   const bank: string[] = [];
   if (seller.bank) bank.push(seller.bank);
@@ -314,12 +316,10 @@ export function footerColumns(seller: InvoiceDocument["seller"], t: Texts = TEXT
 export function legalLines(info: LegalInfo | undefined, t: Texts = TEXTS.de): string[] {
   if (!info) return [];
   const { legal } = t;
-  const register = [info.registerCourt, info.registerNumber].filter(Boolean).join(", ");
   return [
     info.legalForm ? `${legal.legalForm}: ${info.legalForm}` : "",
     info.seat ? `${info.soleTrader ? legal.establishment : legal.seat}: ${info.seat}` : "",
-    // Ohne Gericht steht die Nummer für sich, z. B. „HRB 12345 HB“
-    info.registerCourt ? `${legal.registerCourt}: ${register}` : register,
+    ...registerzeilen(info, legal),
     info.generalPartner ? `${legal.generalPartner}: ${generalPartnerText(info)}` : "",
     info.managingDirectors.length > 0 ? `${info.board ? legal.board : legal.managingDirectors}: ${info.managingDirectors.join(", ")}` : "",
     info.supervisoryBoardChair ? `${legal.supervisoryBoardChair}: ${info.supervisoryBoardChair}` : "",
@@ -344,7 +344,7 @@ export function footerData(seller: InvoiceDocument["seller"], t: Texts = TEXTS.d
   // Nur mit Briefpapier: Ohne stünden die Pflichtangaben nirgends
   if ((letterhead.background || letterhead.backgroundPdf) && options?.footerHidden) return { footer: [], footerFormatted: null, legal: null };
   const columns = options ? activeFooterColumns(options) : null;
-  if (!columns) return { footer: footerColumns(seller, t), footerFormatted: null, legal: legalLine(seller.legalInfo, t) };
+  if (!columns) return { footer: footerColumns(seller, t, anschriftImFuss(letterhead)), footerFormatted: null, legal: legalLine(seller.legalInfo, t) };
   const legal = !letterhead.legalFieldOnly && legalInFooter(columns, seller.legalInfo) ? null : legalLine(seller.legalInfo, t);
   const values = { ...footerValues(seller), iban: seller.iban ? formatIban(seller.iban) : "" };
   const footerRows = customFooterRows(columns, letterhead.legalFieldOnly ? { ...values, ...legalFooterValues(undefined) } : values, {

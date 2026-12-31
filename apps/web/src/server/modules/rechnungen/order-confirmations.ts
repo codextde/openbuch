@@ -15,7 +15,7 @@ import {
   UNITS,
 } from "@haben/core";
 import { land } from "../../../lib/land.ts";
-import { buildNumberedConfirmationPdf, companyFilename, type NumberedConfirmationDocument } from "@haben/dokumente";
+import { buildNumberedConfirmationPdf, type NumberedConfirmationDocument } from "@haben/dokumente";
 import { and, asc, count, desc, eq, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { formatDate } from "../../../lib/format.ts";
@@ -40,6 +40,7 @@ import {
 } from "../stammdaten/index.ts";
 import { angebotsangaben, bestaetigungsangaben } from "./belegangaben.ts";
 import { melden } from "../webhooks/index.ts";
+import { markenprofilFuerEntwurf } from "./beleg-markenprofil.ts";
 import { bestaetigungMitPlatzhaltern } from "./beleg-platzhalter.ts";
 import { invoiceDraftLineSchema } from "./draft-line.ts";
 import { effectivePriceMode } from "./draft-schema.ts";
@@ -53,13 +54,15 @@ import { documentReferences } from "./order-references.ts";
 import { peekDocumentNumber, takeDocumentNumber } from "./number-counter.ts";
 import { quoteDraftSchema } from "./quote-draft-schema.ts";
 import { outgoingTaxColumns } from "./tax-details.ts";
-import { generatedPdf, storeGeneratedPdf } from "../../erzeugtes-pdf.ts";
+import { storeGeneratedPdf } from "../../erzeugtes-pdf.ts";
 import { type ArchivAuswahl, archivBedingung } from "./openbuch/belegarchiv.ts";
+import { bestaetigungskopf, bestaetigungstitel } from "./openbuch/bestaetigungskopf.ts";
 
 const issueDate = datumImBereich("Das Belegdatum");
 const fields = quoteDraftSchema.shape;
 export const directConfirmationSchema = z.strictObject({
   issueDate: issueDate.optional(),
+  ...bestaetigungskopf,
   contactId: z.uuid(),
   // Kostenstellen trägt erst die Rechnung; das strenge Schema lehnt sie ab, statt sie zu verwerfen
   lines: z
@@ -86,6 +89,7 @@ const selectedQuantitySchema = z.strictObject({
 });
 export const confirmationFromQuoteSchema = z.strictObject({
   issueDate: issueDate.optional(),
+  title: bestaetigungstitel,
   quoteId: z.uuid(),
   lines: z
     .array(selectedQuantitySchema)
@@ -116,8 +120,9 @@ function checkLines(input: DirectInput) {
   if (problem) throw new OrderConfirmationError(`${problem}.`);
 }
 
-async function directContent(tx: Tx, company: Company, standard: { kopf: string; fuss: string }, input: DirectInput): Promise<ConfirmationContent> {
+async function directContent(tx: Tx, company: Company, letterheadProfileId: string | null, input: DirectInput): Promise<ConfirmationContent> {
   checkLines(input);
+  const standard = await standardTexte("auftragsbestaetigung", letterheadProfileId, tx);
   const problem = await contactRoleProblem(tx, input.contactId, "kunde");
   if (problem) throw new OrderConfirmationError(problem);
   const contact = await heutigerKontaktVon(input.contactId, tx);
@@ -155,8 +160,7 @@ async function directContent(tx: Tx, company: Company, standard: { kopf: string;
   const priceMode = effectivePriceMode({ ...input, taxTreatment });
   const { totals, lineNets } = computeInvoice(input.lines, priceMode, input.discount);
   return {
-    // Ohne Angebot mit Gestaltung und Zahlungskonto des Standardprofils (#245)
-    seller: await draftSeller(tx, company, { bankverbindungId: null }),
+    seller: await draftSeller(tx, company, { bankverbindungId: null, letterheadProfileId }),
     buyer: buyerFrom(contact),
     language: input.language ?? contact.language,
     priceMode,
@@ -174,11 +178,12 @@ async function directContent(tx: Tx, company: Company, standard: { kopf: string;
   };
 }
 
-/** Ohne Angebot: Zahlungsbedingung aus der Eingabe, sonst die Vorgabe des Kunden */
+/** Ohne Angebot: Markenprofil und Zahlungsbedingung aus der Eingabe, sonst die Vorgabe des Kunden */
 async function directDocument(tx: Tx, company: Company, input: DirectInput, gewaehlt: Belegbedingung | null | undefined) {
-  const content = await directContent(tx, company, await standardTexte("auftragsbestaetigung", null, tx), input);
+  const profil = await markenprofilFuerEntwurf(tx, input.letterheadProfileId, input.contactId, null, (meldung) => new OrderConfirmationError(meldung));
+  const content = await directContent(tx, company, profil, input);
   const paymentTerm = gewaehlt === undefined ? await bedingungFuerKunden(tx, input.contactId) : gewaehlt;
-  return { content: { ...content, ...bestaetigungsangaben({ paymentTerm, dateKind: null }, content.language) }, paymentTerm };
+  return { content: { ...content, ...bestaetigungsangaben({ paymentTerm, dateKind: input.dateKind ?? null }, content.language) }, paymentTerm };
 }
 
 async function quoteContent(tx: Tx, company: Company, input: FromQuoteInput, issueDate: string, selection?: number[]) {
@@ -226,6 +231,7 @@ export const summaryColumns = {
   externalSource: table.externalSource,
   externalId: table.externalId,
   createdAt: table.createdAt,
+  title: sql<string | null>`${table.document} ->> 'title'`,
   customer: sql<string>`${table.document} #>> '{buyer,name}'`,
   // Beträge stehen in der Währung des Belegs; alte Bestätigungen ohne Feld sind in Euro (#516)
   currency: sql<string>`coalesce(${table.document} #>> '{currency}', 'EUR')`,
@@ -277,7 +283,13 @@ export async function createOrderConfirmationInTransaction(
 
   const numbered = await peekDocumentNumber(tx, "auftragsbestaetigung", issueDate, content.buyer.kundennummer);
   const { number, numberYear, numberCounter } = numbered;
-  const document = bestaetigungMitPlatzhaltern({ ...content, ...(archivedQuote ? { quoteReference: archivedQuote } : {}), issueDate, number });
+  const document = bestaetigungMitPlatzhaltern({
+    ...content,
+    ...(input.title ? { title: input.title } : {}),
+    ...(archivedQuote ? { quoteReference: archivedQuote } : {}),
+    issueDate,
+    number,
+  });
   const pdf = await withCustomLayout(
     "auftragsbestaetigung",
     await loadLetterhead(tx, content.seller.profil?.id),
@@ -381,20 +393,4 @@ export async function listOrderConfirmations(query: { limit: number; offset: num
 export async function orderConfirmationCount() {
   const [row] = await db.select({ count: count() }).from(table);
   return row!.count;
-}
-
-export async function loadOrderConfirmationPdf(id: string) {
-  const [row] = await db
-    .select({
-      pdf: table.pdf,
-      sha256: table.pdfSha256,
-      number: table.number,
-      language: sql<string>`${table.document} ->> 'language'`,
-      company: sql<string | null>`${table.document} #>> '{seller,name}'`,
-    })
-    .from(table)
-    .where(eq(table.id, id));
-  const pdf = row && (await generatedPdf(row.pdf, row.sha256));
-  if (!pdf) return null;
-  return { pdf, filename: companyFilename(`${row.language === "en" ? "Order-confirmation" : "Auftragsbestaetigung"}-${row.number}`, row.company, "pdf") };
 }

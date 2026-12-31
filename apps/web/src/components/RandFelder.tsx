@@ -19,9 +19,8 @@ const FELDER = [
   { seite: "rechts", key: "backgroundMarginRight", label: "Rand rechts (mm)" },
 ] as const;
 
-/** Prüfung der Ränder beim Speichern, ohne Briefpapier keine; `form` gehört an das Element um die Felder */
-export const useRaenderPruefung = (design: LetterheadDesign, briefpapier: string | null) =>
-  useSubmitCheck<RandSeite>(briefpapier ? raenderFehler(design) : { links: null, rechts: null });
+/** Prüfung der Ränder beim Speichern; `form` gehört an das Element um die Felder */
+export const useRaenderPruefung = (design: LetterheadDesign) => useSubmitCheck<RandSeite>(raenderFehler(design));
 
 /** Erste Zahl der Eingabe, höchstens zwei Ziffern: Aus „55,5“ oder „55 mm“ wird 55, nicht 555 */
 export function randAusEingabe(text: string): number | null {
@@ -45,7 +44,7 @@ function randspaltenHinweis(design: LetterheadDesign, nur: LayoutDocumentType | 
   return `Die Ränder wirken nicht auf ${wo}: Dort steht der Fuß in der Randspalte. Wähle im Layout beim Fuß „Unten“.`;
 }
 
-/** Rand links und rechts neben dem Briefpapier (#665): in der Karte „Briefpapier“ und neben der Vorschau */
+/** Rand links und rechts (#665): in der Karte „Briefpapier und Ränder“ und neben der Vorschau */
 export function RandFelder({
   design,
   onChange,
@@ -96,8 +95,7 @@ export function RandFelder({
         ))}
       </div>
       <p id={`${id}-zweck`} className="small muted">
-        Abstand des Inhalts vom Blattrand, damit er neben einen bedruckten Streifen passt. Gilt auch für Folgeseiten ohne Briefpapier. Das Anschriftfeld bleibt
-        im Fenster des Umschlags.
+        Abstand des Inhalts vom Blattrand auf allen Seiten, etwa neben einem bedruckten Streifen. Das Anschriftfeld bleibt im Fenster des Umschlags.
       </p>
       <div id={`${id}-randspalte`} className="field-hint" aria-live="polite">
         {randspalte}

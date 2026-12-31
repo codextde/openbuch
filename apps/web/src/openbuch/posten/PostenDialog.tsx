@@ -1,4 +1,4 @@
-import { DARLEHEN_LAUFZEITEN, type DarlehenLaufzeit, type FreieArt, POSTEN_ARTEN } from "@haben/core";
+import { DARLEHEN_LAUFZEITEN, type DarlehenLaufzeit, type FreieArt, mitZinssatz, POSTEN_ARTEN } from "@haben/core";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, useState } from "react";
@@ -19,7 +19,7 @@ type Teil = { f: PostenForm; aendern: (teil: Partial<PostenForm>) => void; error
 
 /** Zinssatz bei jedem Darlehen, Restlaufzeit nur bei dem vom Gesellschafter: Sie bestimmt das Konto */
 function Konditionen({ f, aendern, error, gebucht }: Teil & { gebucht: boolean }) {
-  if (!POSTEN_ARTEN[f.art].zinsen) return null;
+  if (!mitZinssatz(f.art)) return null;
   return (
     <div className="form-row cols-2">
       <Field label="Zinssatz im Jahr (%)" error={error("zinssatz")}>

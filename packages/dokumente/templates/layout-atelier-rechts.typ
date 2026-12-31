@@ -19,7 +19,7 @@
   stack(spacing: 4.5mm, ..spalten, ..if legal != none { (text(size: 6.6pt, legal.split(" · ").map(z => einpassen(z, spalte-breite)).join(linebreak())),) })
 }
 
-#let randdaten = box(width: spalte-breite, stack(spacing: 3.6mm, ..d.meta.map(m => stack(spacing: 1.3mm, gesperrt(m.label), text(font: serif, size: 10.5pt, context umbrechbar(zusammen(m.value), spalte-breite))))))
+#let randdaten = bereich("meta", box(width: spalte-breite, stack(spacing: 3.6mm, ..d.meta.map(m => stack(spacing: 1.3mm, gesperrt(m.label), text(font: serif, size: 10.5pt, context umbrechbar(zusammen(m.value), spalte-breite)))))))
 
 #set document(title: d.docTitle, author: d.author)
 #set text(font: font.regular, size: 9pt, fill: ink, lang: "de", region: "de", number-type: "lining", number-width: "tabular")
@@ -72,8 +72,10 @@
 #let linien(x, y) = if y == 0 { (bottom: haar) } else { (bottom: 0.3pt + rule) }
 #einleitung()
 #bereich("table", { set text(size: 8.6pt); context {
+  let kopf = body => bereich("tableHeader", kopf(body))
   let innen = innen-buendig.with((x: 1.6mm, y: 2.6mm))
   let plan = tabellen-plan(d, kopf, innen, ohne: ("pos", "itemNumber", "gtin"))
+  show: plan.passend
   let spalten = plan.spalten
   let n = spalten.len()
   table(
@@ -87,7 +89,7 @@
       let tag = l.at("kindLabel", default: none)
       if tag != none { parts.push(gesperrt(zellentext(tag), farbe: muted)) }
       parts += nummern-zeilen(d, l, spalten).map(nummer => gesperrt(zellentext(nummer)))
-      parts.push(zellentext(l.description))
+      parts.push(bezeichnung(l))
       parts = mit-bild(l, parts, 1.2mm)
       let detail = l.at("detail", default: none)
       if detail != none { parts.push(text(size: 8pt, fill: muted, zellenbloecke(l.detailBlocks, footer-wrap, run-style))) }

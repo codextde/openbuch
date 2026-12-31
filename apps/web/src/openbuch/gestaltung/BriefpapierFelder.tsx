@@ -49,7 +49,7 @@ export function BriefpapierSeiten({
   );
 }
 
-/** Ränder oben und unten neben dem Briefpapier; die erste Seite hat eigene, weil sie Anschrift und meist mehr Aufdruck trägt */
+/** Ränder oben und unten; die erste Seite hat eigene, weil sie Anschrift und meist mehr Aufdruck trägt */
 export function BriefpapierRaender(felder: BlattFelderProps) {
   return (
     <div className="rand-felder blatt-raender">

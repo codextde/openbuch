@@ -190,6 +190,7 @@ export {
   markenprofilLoeschen,
   markenprofilProblem,
   markenprofilSchema,
+  markenprofilwahl,
   MAX_MARKENPROFILE,
   type Markenprofil,
   type MarkenprofilInput,
@@ -388,11 +389,10 @@ export { listGbrPartners, saveGbrPartner, saveGbrShares, schreibeGbrShares } fro
 export { einlageAm, gesellschafterListe, gesellschafterRolle, gesellschafterSchema, gesellschafterSpeichern, kommanditistenPruefen } from "./gesellschafter.ts";
 export { gbrPartnerAuswahl, type Gesellschafter, vereinbarteEinlageLoeschen, vereinbarteEinlageSchema, vereinbarteEinlageSpeichern } from "./gesellschafter.ts";
 export { archiviereZahlungsbedingung, belegbedingung, kontakteJeBedingung, listZahlungsbedingungen } from "./zahlungsbedingungen.ts";
-export { korrekturFormat } from "./openbuch/korrektur-format.ts";
 export { bedingungFuerKunden, firmenPreisart, setzeFirmenPreisart, setzeStandardbedingung, speichereZahlungsbedingung } from "./zahlungsbedingungen.ts";
 export { ablaufendeFreistellungen, freistellungAm, freistellungSchema, freistellungVorauswaehlen, listFreistellungen } from "./freistellung.ts";
 export { type Freistellung, freistellungenZur, loescheFreistellung, speichereFreistellung } from "./freistellung.ts";
-export { articlesByIds, contactsByIds } from "./openbuch/listenseite.ts";
+export { articlesByIds, contactsByIds, kontakteZurAblage, korrekturFormat, vorhandeneUnterlage } from "./openbuch/index.ts";
 export { alleKontaktVorgaben, kontaktVorgaben, kontaktVorgabenSchema, setzeKontaktVorgaben, speichereKontaktVorgaben } from "./zahlungsbedingungen.ts";
 export { firmenMahnplan, kundenMahnplaene, kundenMahnplan, setzeFirmenMahnplan, setzeKundenMahnplan } from "./mahnplan.ts";
 export { speichereFirmenMahnplan, speichereKundenMahnplan } from "./mahnplan.ts";

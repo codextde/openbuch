@@ -23,8 +23,10 @@ import { useAction } from "../lib/use-action.ts";
 import { useLoadedState } from "../lib/use-loaded-state.ts";
 import { useMarkenprofil } from "./markenprofil-kontext.ts";
 import { BlattAbschnitte, blattGeaendert, LogoGroesse } from "../openbuch/gestaltung/BlattAbschnitte.tsx";
-import { BriefpapierRaender } from "../openbuch/gestaltung/BriefpapierFelder.tsx";
-import { FREIE_ZAHLEN, RAND_ZAHLEN, useBlattPruefung } from "../openbuch/gestaltung/use-blatt-pruefung.ts";
+import { Gruppe, vorgabeFuer, weichtAb } from "../openbuch/gestaltung/Gruppe.tsx";
+import { LogoStelle, LogoStelleHinweise } from "../openbuch/gestaltung/LogoStelle.tsx";
+import { RaenderGruppe } from "../openbuch/gestaltung/RaenderGruppe.tsx";
+import { ALLE_ZAHLEN, useBlattPruefung } from "../openbuch/gestaltung/use-blatt-pruefung.ts";
 import { saveLetterheadDesign } from "../server/functions/logo.ts";
 import { AccentField } from "./AccentField.tsx";
 import { Select } from "./Select.tsx";
@@ -35,7 +37,7 @@ import { NoticeBanner } from "./NoticeBanner.tsx";
 import { Segmented } from "./Segmented.tsx";
 import { LayoutOptionFields } from "./LayoutOptionFields.tsx";
 import { FieldGroup } from "./FieldGroup.tsx";
-import { RandFelder, useRaenderPruefung } from "./RandFelder.tsx";
+import { useRaenderPruefung } from "./RandFelder.tsx";
 
 /** Ungespeicherte Änderungen an der Gestaltung: Die Vorschau zeigt sie sofort, gespeichert wird erst auf Zuruf */
 export function useDesignDraft(initial: LetterheadDesign = DEFAULT_DESIGN) {
@@ -96,11 +98,7 @@ const LOGO_SIZE_OPTIONS: { value: LogoSize | "eigen"; label: string; name: strin
   { value: "l", label: "L", name: "Groß" },
 ];
 
-const LOGO_POSITION_OPTIONS: { value: LogoPosition; label: string; name: string }[] = [
-  { value: "links", label: "Links", name: "Links" },
-  { value: "mitte", label: "Mitte", name: "Mitte" },
-  { value: "rechts", label: "Rechts", name: "Rechts" },
-];
+const LOGO_FELDER = ["logoProzent", "logoAnschrift"] as const;
 
 const SWITCHES = [
   { key: "foldMarks", label: "Falz- und Lochmarken" },
@@ -136,6 +134,7 @@ export function DesignOptionFields({
   hints,
   vorgaben,
   logoStellen,
+  layoutType,
   onPreview,
   blattFehler = () => undefined,
 }: {
@@ -155,6 +154,8 @@ export function DesignOptionFields({
   vorgaben?: LayoutVorgaben | undefined;
   /** Stellen, die das Layout der Vorschau erlaubt; die anderen sind aus */
   logoStellen?: readonly LogoPosition[] | undefined;
+  /** Belegart der Vorschau; in den Einstellungen zählen alle */
+  layoutType?: LayoutDocumentType | undefined;
   /** Fehler der eigenen Größe des Logos, nach dem Druck auf „Speichern“ */
   blattFehler?: ReturnType<typeof useBlattPruefung>["error"];
 }) {
@@ -163,10 +164,6 @@ export function DesignOptionFields({
   const onPreviewRef = useRef(onPreview);
   onPreviewRef.current = onPreview;
   useEffect(() => () => onPreviewRef.current?.(null), []);
-  const stellenAus = LOGO_POSITION_OPTIONS.map((option) => option.value).filter(
-    (stelle) =>
-      (stelle === "mitte" && hint("logoMitte")?.aus) || hint("logoStellen")?.stellen?.includes(stelle) || (logoStellen && !logoStellen.includes(stelle)),
-  );
   return (
     <>
       <section>
@@ -191,8 +188,11 @@ export function DesignOptionFields({
           )}
         </Field>
       </section>
-      <section>
-        <h3>Logo</h3>
+      <Gruppe
+        titel="Logo"
+        geaendert={design.logoSize !== DEFAULT_DESIGN.logoSize || design.logoPosition !== DEFAULT_DESIGN.logoPosition || weichtAb(design.blatt, LOGO_FELDER)}
+        onReset={() => onChange({ logoSize: DEFAULT_DESIGN.logoSize, logoPosition: DEFAULT_DESIGN.logoPosition, blatt: vorgabeFuer(LOGO_FELDER) })}
+      >
         {logoUpload}
         <LayoutHintText option="logo" hint={hint("logo")} />
         <div className="design-logo-row">
@@ -206,29 +206,12 @@ export function DesignOptionFields({
               describedBy={layoutHintId("logoSize", hint("logoSize"))}
             />
           </FieldGroup>
-          <FieldGroup label="Stelle">
-            <Segmented
-              label="Stelle des Logos"
-              options={LOGO_POSITION_OPTIONS}
-              value={design.logoPosition}
-              onChange={(logoPosition) => onChange({ logoPosition })}
-              disabled={hint("logoPosition")?.aus}
-              disabledValues={stellenAus}
-              describedBy={
-                ["logoPosition", "logoMitte", "logoStellen"]
-                  .map((option) => layoutHintId(option, hint(option)))
-                  .filter(Boolean)
-                  .join(" ") || undefined
-              }
-            />
-          </FieldGroup>
+          <LogoStelle design={design} onChange={onChange} hints={hints} logoStellen={logoStellen} art={layoutType} />
         </div>
         <LogoGroesse design={design} onChange={onChange} error={blattFehler} disabled={hint("logoSize")?.aus} />
         <LayoutHintText option="logoSize" hint={hint("logoSize")} />
-        <LayoutHintText option="logoPosition" hint={hint("logoPosition")} />
-        <LayoutHintText option="logoMitte" hint={hint("logoMitte")} />
-        <LayoutHintText option="logoStellen" hint={hint("logoStellen")} />
-      </section>
+        <LogoStelleHinweise hints={hints} />
+      </Gruppe>
       <section>
         <h3>Auf dem Blatt</h3>
         <div>
@@ -276,7 +259,6 @@ export function DesignPanel({
   vatRates,
   positions = true,
   logo,
-  background,
   onLogoChanged,
   layoutType,
 }: {
@@ -287,15 +269,13 @@ export function DesignPanel({
   /** Ohne Positionen (Mahnung) fehlen Artikelnummer und Spalte USt */
   positions?: boolean;
   logo: string | null;
-  /** SHA-256 des Briefpapiers; null = keins, dann fehlen seine Ränder */
-  background: string | null;
   onLogoChanged: (sha256: string | null) => void;
 }) {
   const save = useServerFn(saveLetterheadDesign);
   const profil = useMarkenprofil();
   const { busy, notice, setNotice, run } = useAction();
-  const raender = useRaenderPruefung(draft.design, background);
-  const blatt = useBlattPruefung(draft.design.blatt, background ? [...FREIE_ZAHLEN, ...RAND_ZAHLEN] : FREIE_ZAHLEN);
+  const raender = useRaenderPruefung(draft.design);
+  const blatt = useBlattPruefung(draft.design.blatt, ALLE_ZAHLEN);
   const felder = (element: HTMLElement | null) => {
     raender.form(element);
     blatt.form(element);
@@ -357,6 +337,7 @@ export function DesignPanel({
         <DesignOptionFields
           vorgaben={vorgaben}
           logoStellen={logoStellen}
+          layoutType={layoutType}
           hints={stellenText ? { logoStellen: { aus: false, text: stellenText } } : undefined}
           design={draft.design}
           onChange={draft.set}
@@ -367,13 +348,7 @@ export function DesignPanel({
           blattFehler={blatt.error}
         />
         <BlattAbschnitte draft={draft} error={blatt.error} disabled={busy} positions={positions} />
-        {background && (
-          <section>
-            <h3>Briefpapier</h3>
-            <RandFelder design={draft.design} onChange={draft.set} error={raender.error} disabled={busy} art={layoutType} />
-            <BriefpapierRaender blatt={draft.design.blatt} onChange={(teil) => draft.set({ blatt: teil })} error={blatt.error} disabled={busy} />
-          </section>
-        )}
+        <RaenderGruppe design={draft.design} onChange={draft.set} randFehler={raender.error} blattFehler={blatt.error} disabled={busy} art={layoutType} />
       </div>
       <div className="design-panel-foot">
         <p className="small muted">

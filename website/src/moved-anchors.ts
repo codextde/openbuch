@@ -695,7 +695,7 @@ export const movedAnchors: MovedAnchors = {
     akzentfarbe: "beleggestaltung-logo#akzentfarbe",
     "logo-und-blatt": "beleggestaltung-logo#logo-und-blatt",
     briefpapier: "beleggestaltung-briefpapier#briefpapier",
-    "ränder-neben-dem-briefpapier": "beleggestaltung-briefpapier#ränder-neben-dem-briefpapier",
+    "ränder-neben-dem-briefpapier": "beleggestaltung-briefpapier#ränder",
     fußzeile: "beleggestaltung-fusszeile#fußzeile",
     "pflichtangaben-einer-gmbh-oder-ug": "beleggestaltung-fusszeile#pflichtangaben-einer-gmbh-oder-ug",
     layouts: "beleggestaltung-layouts#layouts",

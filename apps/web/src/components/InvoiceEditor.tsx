@@ -63,14 +63,7 @@ export function InvoiceEditor(props: InvoiceEditorProps) {
             : {
                 panel: (
                   <MarkenprofilKontext.Provider value={profil?.id ?? null}>
-                    <EditorDesignPanel
-                      draft={designDraft}
-                      kind={kind}
-                      lines={parsed}
-                      logo={logo}
-                      background={profil ? profil.background : (seller.background ?? null)}
-                      onLogoChanged={setLogo}
-                    />
+                    <EditorDesignPanel draft={designDraft} kind={kind} lines={parsed} logo={logo} onLogoChanged={setLogo} />
                   </MarkenprofilKontext.Provider>
                 ),
                 onClosed: designDraft.discard,

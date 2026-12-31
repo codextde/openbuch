@@ -7,8 +7,32 @@ import { hotelbeleg, salden } from "../reisen/test-reise.ts";
 import { actor, bestand, HEUTE, neuerPosten, postenumgebung } from "./test-posten.ts";
 
 const konten = {
-  SKR03: { bank: "1200", kaution: "1732", gezahlt: "1525", schaden: "2742", miete: "4210", geliehen: "1550", zinsertrag: "2650", ges: "0740", zinsen: "2114" },
-  SKR04: { bank: "1800", kaution: "3550", gezahlt: "1350", schaden: "4970", miete: "6310", geliehen: "1360", zinsertrag: "7100", ges: "3514", zinsen: "7316" },
+  SKR03: {
+    bank: "1200",
+    kaution: "1732",
+    gezahlt: "1525",
+    schaden: "2742",
+    miete: "4210",
+    geliehen: "1550",
+    zinsertrag: "2650",
+    ges: "0740",
+    zinsen: "2114",
+    still: "0760",
+    anteil: "2493",
+  },
+  SKR04: {
+    bank: "1800",
+    kaution: "3550",
+    gezahlt: "1350",
+    schaden: "4970",
+    miete: "6310",
+    geliehen: "1360",
+    zinsertrag: "7100",
+    ges: "3514",
+    zinsen: "7316",
+    still: "3520",
+    anteil: "7399",
+  },
 } as const;
 
 describe.skipIf(!testDatabaseUrl)("Sonstige Posten (Postgres)", { timeout: 180_000 }, () => {
@@ -129,6 +153,24 @@ describe.skipIf(!testDatabaseUrl)("Sonstige Posten (Postgres)", { timeout: 180_0
       expect(await bestand(u, id)).toBe(1_79);
     });
 
+    it("stiller Gesellschafter: Einlage, Gewinnanteil als Aufwand, Auszahlung an ihn und Kapitalertragsteuer ans Finanzamt", async () => {
+      await firma(u, { kontenrahmen, versteuerung: "soll", rechtsform: "ug" });
+      const id = await neuerPosten(u, { art: "stilleBeteiligung", bezeichnung: "Stille Beteiligung Beispiel", zinssatz: 500 });
+      await bank(id, 20_000_00, "2026-02-01");
+      await u.p.vorgangBuchen(actor, { postenId: id, vorgang: "zinsen", datum: "2026-12-01", betrag: 1000_00 }, HEUTE);
+      expect(await salden(u)).toEqual({ [k.bank]: 20_000_00, [k.still]: -21_000_00, [k.anteil]: 1000_00 });
+      // 25 % Kapitalertragsteuer und 5,5 % Solidaritätszuschlag darauf
+      await bank(id, -(1000_00 - 263_75), "2026-12-10");
+      await bank(id, -263_75, "2026-12-10");
+      expect(await bestand(u, id)).toBe(20_000_00);
+      const detail = (await u.p.postenDetail(id, HEUTE))!;
+      expect(detail.posten.zinssatz).toBeNull();
+      expect(detail.bewegungen.map((b) => b.text)).toContain("Gewinnanteil gutgeschrieben");
+      const { hinweise } = await u.p.postenZumAbschluss("2026-12-31", kontenrahmen);
+      expect(hinweise(new Map([[k.still, -20_000_00]]))).toEqual([]);
+      expect(hinweise(new Map([[k.still, -21_000_00]]))).toHaveLength(1);
+    });
+
     it("Anzahlung ohne Rechnung: bezahlt, später mit dem Beleg verrechnet", async () => {
       await firma(u, { kontenrahmen, versteuerung: "soll", rechtsform: "gmbh" });
       const id = await neuerPosten(u, { art: "anzahlung", bezeichnung: "Anzahlung Messehotel" });
@@ -190,7 +232,7 @@ describe.skipIf(!testDatabaseUrl)("Sonstige Posten (Postgres)", { timeout: 180_0
   it("legt nur an, was zur Rechtsform passt, und hält Art und Konto fest, sobald gebucht ist", async () => {
     await firma(u, { kontenrahmen: "SKR04", versteuerung: "ist" });
     await expect(neuerPosten(u, { art: "gesellschafterdarlehen" })).rejects.toThrow("gibt es nur bei GmbH und UG");
-    await expect(neuerPosten(u, { art: "anzahlung" })).rejects.toThrow("gibt es nur mit Bilanz");
+    for (const art of ["anzahlung", "stilleBeteiligung"] as const) await expect(neuerPosten(u, { art })).rejects.toThrow("gibt es nur mit Bilanz");
     const id = await neuerPosten(u, { art: "kautionGezahlt" }, { datum: "2025-12-31", betrag: 400_00 });
     expect(await bestand(u, id)).toBe(-400_00);
     const angaben = { id, bezeichnung: "Kaution Halle", beginn: "2025-01-01" };

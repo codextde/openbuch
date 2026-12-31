@@ -167,7 +167,7 @@ describe("Hinterlegung des Jahresabschlusses (#4378)", () => {
   };
   const termine = (c: Kontext, vermerkt: number[] = []) => hinterlegungFristen(c, vermerkt).map((f) => [f.id, f.datum, f.status]);
 
-  it.each(["einzelunternehmen", "ek", "gbr", "partg", "ohg", "kg"] as const)("%s: keine", (rechtsform) => {
+  it.each(["einzelunternehmen", "ek", "gbr", "partg", "ohg", "kg", "ltd"] as const)("%s: keine", (rechtsform) => {
     expect(hinterlegungFristen(kontext(rechtsform), [])).toEqual([]);
   });
 

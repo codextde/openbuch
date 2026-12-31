@@ -52,6 +52,8 @@ interface SteuernummerFelder {
 
 function rechtsformHinweis(rechtsform: Rechtsform): string {
   if (rechtsform === "eg") return "Mit Bilanz und Körperschaftsteuer; Geld vom und an ein Mitglied geht auf das Verrechnungskonto.";
+  if (rechtsform === "ltd")
+    return "Nur mit Geschäftsleitung in Deutschland: Dann zahlt sie hier Körperschaft- und Gewerbesteuer und bilanziert wie eine GmbH. Ob ihre Haftungsbeschränkung hier gilt, klärst du anwaltlich.";
   if (isKapitalgesellschaft(rechtsform))
     return "Ohne EÜR, Einkommensteuer, Pauschalen und Privatanteile; Geld vom und an den Gesellschafter geht auf das Verrechnungskonto.";
   if (isPersonenhandelsgesellschaft(rechtsform))

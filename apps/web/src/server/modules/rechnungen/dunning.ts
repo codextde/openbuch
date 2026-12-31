@@ -26,6 +26,7 @@ import {
   type DunningDocument,
   dunningDraftPdfData,
   dunningSheetText,
+  mitAbsenderwahl,
 } from "@haben/dokumente";
 import { desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
@@ -324,7 +325,7 @@ export async function dunningPreview(input: z.output<typeof dunningPreviewSchema
   const doc = await dunningDocument(db, form, today, { ...checked, letterhead }, false);
   // Statt der QR-Codes Platzhalter, damit niemand eine Vorschau bezahlt; Mahnungen sind deutsch
   const { draft: _noMark, ...sheet } = dunningDraftPdfData(doc);
-  return renderPreview("mahnung", "mahnung.typ", sheet, letterhead, () => dunningSheetText(sheet), design.layoutOptions);
+  return renderPreview("mahnung", "mahnung.typ", sheet, letterhead, () => dunningSheetText(mitAbsenderwahl(sheet, letterhead)), design.layoutOptions);
 }
 
 /**

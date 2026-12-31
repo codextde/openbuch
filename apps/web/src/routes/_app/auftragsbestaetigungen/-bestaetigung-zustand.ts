@@ -7,7 +7,9 @@ import { newLine } from "../../../components/RecurringLines.tsx";
 import { useAbschnitte } from "../../../components/use-abschnitte.ts";
 import { ohnePreise, parseLine, positionenFehler, toLineState } from "../../../lib/editor-lines.ts";
 import { ERSTES_DATUM, LETZTES_DATUM } from "../../../lib/jahre.ts";
+import { titelProblem } from "../../../lib/belegtitel.ts";
 import { newRequestId } from "../../../lib/request-id.ts";
+import { texteImProfil } from "../../../lib/standard-texte.ts";
 import { useAction } from "../../../lib/use-action.ts";
 import { datumFehler, useSubmitCheck } from "../../../lib/use-submit-check.ts";
 import type { getAuftragEntwurf } from "../../../server/functions/auftrag-entwuerfe.ts";
@@ -39,17 +41,28 @@ function gesamtrabatt(text: string | null, parsed: readonly ReturnType<typeof pa
 function useDirectFields({ direct, vorschlag: entwurf, kopie }: NewConfirmation) {
   const vorschlag = entwurf?.eingabe;
   const vorgaben = direct?.vorgaben ?? OHNE_VORGABEN;
-  const [contactId, setContact] = useState(() => vorschlag?.contactId ?? direct?.contacts.find((contact) => contact.id === kopie?.contactId)?.id ?? "");
+  const { contacts = [], markenprofile = [] } = direct ?? {};
+  const [contactId, setContact] = useState(() => vorschlag?.contactId ?? contacts.find((contact) => contact.id === kopie?.contactId)?.id ?? "");
   /** undefined = nicht angefasst, dann gilt die Vorgabe des Kunden, wie auf dem Server */
   const [gewaehlteBedingung, setPaymentTerm] = useState<Belegbedingung | null | undefined>(kopie?.paymentTerm);
   const [newName, setNewName] = useState<string | null>(null);
   const [newContact, setNewContact] = useState<ContactChoice | null>(null);
   const [serviceFrom, setServiceFrom] = useState(vorschlag?.serviceFrom ?? "");
   const [serviceTo, setServiceTo] = useState(vorschlag?.serviceTo ?? "");
+  const [dateKind, setDateKind] = useState(vorschlag?.dateKind ?? kopie?.dateKind ?? null);
   const [orderNumber, setOrderNumber] = useState(vorschlag?.buyerOrderReference ?? "");
   const [priceMode, setPriceMode] = useState<PriceMode>(() => vorschlag?.priceMode ?? kopie?.priceMode ?? preisartFuer(vorgaben, null));
-  const [intro, setIntro] = useState(vorschlag?.intro ?? direct?.texts.kopf ?? "");
-  const [note, setNote] = useState(vorschlag?.note ?? direct?.texts.fuss ?? "");
+  /** Leer = Standardprofil; ohne Angabe das des Kunden, wie auf dem Server */
+  const profilVon = (gewaehlt: string | null | undefined) => (markenprofile.some((p) => p.id === gewaehlt) ? gewaehlt! : "");
+  const [letterheadProfileId, setProfil] = useState(() => {
+    const gewaehlt = vorschlag?.letterheadProfileId === undefined ? kopie?.letterheadProfileId : vorschlag.letterheadProfileId;
+    return profilVon(gewaehlt === undefined ? contacts.find((contact) => contact.id === contactId)?.letterheadProfileId : gewaehlt);
+  });
+  const imProfil = (texte: { intro: string; note: string }, bisher: string, neu: string) =>
+    texteImProfil(texte, { markenprofile, textBlocks: direct?.textBlocks ?? [] }, "auftragsbestaetigung", bisher, neu);
+  const [standard] = useState(() => imProfil({ intro: direct?.texts.kopf ?? "", note: direct?.texts.fuss ?? "" }, "", letterheadProfileId));
+  const [intro, setIntro] = useState(vorschlag?.intro ?? standard.intro);
+  const [note, setNote] = useState(vorschlag?.note ?? standard.note);
   const [lines, setLines] = useState(() => (vorschlag ?? kopie)?.lines.map(toLineState) ?? [newLine(undefined)]);
   /** Gesamtrabatt der Kopie; null = keiner */
   const [discountText, setDiscountText] = useState(() => (kopie?.discount ? discountInput(kopie.discount) : null));
@@ -57,20 +70,28 @@ function useDirectFields({ direct, vorschlag: entwurf, kopie }: NewConfirmation)
   const special = steuer ? fixedRate(steuer.taxTreatment) === 0 : (direct?.kleinunternehmer ?? false);
   const parsed = lines.map((line) => parseLine(special ? { ...line, taxRate: 0 } : line));
   const rabatt = gesamtrabatt(discountText, parsed);
-  const contacts = direct?.contacts ?? [];
   const allContacts = newContact && !contacts.some((contact) => contact.id === newContact.id) ? [...contacts, newContact] : contacts;
   const vorgabe = angabenFuerKunden(
     vorgaben,
     contactId,
     contacts.find((contact) => contact.id === contactId),
   ).paymentTerm;
-  const setContactId = (id: string) => {
+  const setLetterheadProfileId = (id: string) => {
+    const texte = imProfil({ intro, note }, letterheadProfileId, id);
+    setIntro(texte.intro);
+    setNote(texte.note);
+    setProfil(id);
+  };
+  const setContactId = (id: string, neu?: { letterheadProfileId?: string | null | undefined }) => {
+    if (id !== contactId) setLetterheadProfileId(profilVon((neu ?? contacts.find((contact) => contact.id === id))?.letterheadProfileId));
     if (ohnePreise(lines) && priceMode === preisartFuer(vorgaben, contactId)) setPriceMode(preisartFuer(vorgaben, id));
     setContact(id);
   };
   return {
     contactId,
     setContactId,
+    letterheadProfileId,
+    setLetterheadProfileId,
     paymentTerm: gewaehlteBedingung === undefined ? vorgabe : gewaehlteBedingung,
     gewaehlteBedingung,
     setPaymentTerm,
@@ -82,6 +103,8 @@ function useDirectFields({ direct, vorschlag: entwurf, kopie }: NewConfirmation)
     setServiceFrom,
     serviceTo,
     setServiceTo,
+    dateKind,
+    setDateKind,
     orderNumber,
     setOrderNumber,
     priceMode,
@@ -106,9 +129,11 @@ type DirectFields = ReturnType<typeof useDirectFields>;
 export function directInput(fields: DirectFields, issueDate: string) {
   return {
     contactId: fields.contactId,
+    letterheadProfileId: fields.letterheadProfileId || null,
     issueDate,
     serviceFrom: fields.serviceFrom || null,
     serviceTo: fields.serviceTo || null,
+    dateKind: fields.dateKind,
     buyerOrderReference: fields.orderNumber,
     priceMode: fields.priceMode,
     ...(fields.steuer ?? {}),
@@ -135,16 +160,18 @@ export function useConfirmation(data: NewConfirmation) {
   const fields = useDirectFields(data);
   const selection = useQuoteSelection(quote);
   const [issueDate, setIssueDate] = useState(data.vorschlag?.eingabe.issueDate ?? data.issueDate);
+  const [title, setTitle] = useState(data.vorschlag?.eingabe.title ?? data.kopie?.title ?? "");
   const [confirming, setConfirming] = useState(false);
   // Nur die Eingaben: Was der Server liefert, etwa die Kundenauswahl, ändert sich auch ohne Zutun
-  const { contactId, serviceFrom, serviceTo, orderNumber, priceMode, intro, note, lines, discountText } = fields;
-  const direkt = [contactId, serviceFrom, serviceTo, orderNumber, priceMode, intro, note, lines, discountText];
-  const { changed } = useUnsaved([issueDate, direkt, selection.quantities, selection.orderNumber], busy);
+  const { contactId, letterheadProfileId, serviceFrom, serviceTo, dateKind, orderNumber, priceMode, intro, note, lines, discountText } = fields;
+  const direkt = [contactId, letterheadProfileId, serviceFrom, serviceTo, dateKind, orderNumber, priceMode, intro, note, lines, discountText];
+  const { changed } = useUnsaved([issueDate, title, direkt, selection.quantities, selection.orderNumber], busy);
   // Aus dem Angebot frühestens am Tag der Annahme, wie der Server prüft
   const minDate = quote?.decidedOn ?? ERSTES_DATUM;
   const fehler: Record<string, string | null> = {
     contact: direct && !contactId ? "Kunde fehlt." : null,
     date: datumFehler(issueDate, minDate, LETZTES_DATUM),
+    title: titelProblem("auftragsbestaetigung", title),
     serviceTo: serviceFrom && serviceTo && serviceFrom > serviceTo ? "Leistung bis darf nicht vor Leistung von liegen." : null,
     ...(direct ? { ...positionenFehler(lines), discount: fields.discountIssue } : selection.errors),
   };
@@ -158,7 +185,7 @@ export function useConfirmation(data: NewConfirmation) {
   }
 
   function save() {
-    const input = quote ? { quoteId: quote.id, issueDate, ...selection.input() } : directInput(fields, issueDate);
+    const input = { ...(quote ? { quoteId: quote.id, issueDate, ...selection.input() } : directInput(fields, issueDate)), title };
     void abschnitte.run(async () => {
       requestId.current ??= newRequestId();
       const confirmation = await finalize({
@@ -180,6 +207,8 @@ export function useConfirmation(data: NewConfirmation) {
     kopie: data.kopie ?? null,
     issueDate,
     setIssueDate,
+    title,
+    setTitle,
     minDate,
     check,
     submit,

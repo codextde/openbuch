@@ -372,11 +372,13 @@
 .spalten-liste { list-style: none; margin: 8px 0 12px; padding: 0; display: grid; gap: 4px; max-width: 480px; }
 .spalten-liste > li { display: grid; grid-template-columns: 88px minmax(0, 1fr) auto auto; align-items: center; gap: 4px; }
 .spalten-liste label { font-size: 13px; overflow-wrap: anywhere; }
+.gestaltung-gruppe { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; min-height: 32px; margin-bottom: 8px; }
+.gestaltung-gruppe > h3 { margin: 0; }
 .schrift-bereiche { display: grid; gap: 8px; max-width: 480px; }
 .schrift-bereiche > div { display: grid; grid-template-columns: 116px minmax(0, 1fr); align-items: center; gap: 4px 8px; font-size: 13px; }
 .schrift-bereiche > div > span { grid-column: 1 / -1; }
 @media (min-width: 721px) {
-  .design-card .schrift-bereiche > div { grid-template-columns: 88px 116px minmax(0, 1fr); }
+  .design-card .schrift-bereiche > div { grid-template-columns: 136px 116px minmax(0, 1fr); }
   .design-card .schrift-bereiche > div > span { grid-column: auto; }
 }
 .blatt-raender { margin-top: 12px; }

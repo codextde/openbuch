@@ -35,9 +35,12 @@ In den Einstellungen legst du einen Webhook nur in den ersten fünf Minuten nach
 | `rechnung.ueberfaellig` | eine Rechnung ist überfällig, bis zu eine Stunde nach Mitternacht; einmal je Fälligkeit, bei einer Ratenzahlung je verpasster Rate | `rechnungen:lesen` |
 | `rechnung.ausgebucht` | der offene Rest einer Rechnung ist als Forderungsausfall ausgebucht | `rechnungen:lesen` |
 | `mahnung.erstellt` | zu einer Rechnung gibt es eine neue Zahlungserinnerung oder Mahnung; `id` ist die Rechnung, `url` führt zu ihren Mahnungen | `rechnungen:lesen` |
+| `mahnung.zurueckgenommen` | eine [Mahnung ist zurückgenommen](rechnungen-mahnen.md#mahnung-zurücknehmen); `id` ist die Rechnung, `url` führt zu ihren Mahnungen | `rechnungen:lesen` |
 | `vorlage.angelegt`, `vorlage.geaendert`, `vorlage.geloescht` | eine wiederkehrende Rechnung ist angelegt, geändert oder gelöscht; dass ein Lauf den Termin weiterrückt, zählt nicht | `rechnungen:lesen` |
 | `vorlage.fehlgeschlagen` | der Lauf einer wiederkehrenden Rechnung hat einen Fehler gemeldet; erst nach einem Lauf ohne Fehler wieder | `rechnungen:lesen` |
 | `angebot.angelegt`, `angebot.geaendert`, `angebot.geloescht` | ein Angebotsentwurf ist angelegt, geändert oder gelöscht | `angebote:lesen` |
+| `angebot.antwort_zurueckgenommen` | eine Annahme oder Ablehnung ist zurückgenommen, das Angebot ist wieder offen | `angebote:lesen` |
+| `angebot.widerrufen` | ein Verbraucher hat den Vertrag zum angenommenen Angebot im [Kundenportal](kundenportal-angebote.md#verbraucher-belehrung-und-widerruf) widerrufen, ganz oder zum Teil; was er widerruft, steht in OpenBuch am Angebot | `angebote:lesen` |
 | `auftragsbestaetigung.geaendert` | ihr Lieferstand hat sich geändert, weil ein Lieferschein dazu festgeschrieben oder storniert ist | `auftragsbestaetigungen:lesen` |
 | `lieferschein.angelegt`, `lieferschein.geaendert`, `lieferschein.geloescht` | ein Lieferscheinentwurf ist angelegt, geändert oder gelöscht | `lieferscheine:lesen` |
 | `beleg.geaendert` | ein ungebuchter Beleg ist geändert, abgelegt oder fertig ausgelesen | `belege:lesen` |

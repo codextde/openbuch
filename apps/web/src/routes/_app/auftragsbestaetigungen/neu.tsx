@@ -120,7 +120,7 @@ function ConfirmationForm({ data }: { data: NewConfirmation }) {
         onPickExisting={form.setContactId}
         onSaved={(contact) => {
           form.setNewContact(savedAsChoice(contact));
-          form.setContactId(contact.id);
+          form.setContactId(contact.id, contact);
         }}
       />
     </>

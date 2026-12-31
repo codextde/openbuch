@@ -128,7 +128,7 @@ export const SETTINGS_EXPORT_FORMAT = "haben-einstellungen";
 // Firma bekommt keine (taxpayerUebernahmeSchema in stammdaten/taxpayer.ts).
 // Ohne neue Nummer, weil Haben die Nummern vergibt: gln der Firma und die Abschnitte kontaktangaben, personenangaben, preisart,
 // zahlungsbedingungen, kontaktvorgaben, mahnplan, kundenmahnplaene und korrekturformat von OpenBuch, dazu inGruendung, eingetragenAm und die
-// Angaben zur Komplementärin der Firma. Eine Datei aus Haben hat sie nicht; die Felder sind optional (lesen.ts, companySchema in stammdaten/company.ts).
+// Angaben zur Komplementärin und zur Zweigniederlassung der Firma. Eine Datei aus Haben hat sie nicht; die Felder sind optional (lesen.ts, companySchema in stammdaten/company.ts).
 // 68: Haken „Keine Gewerbesteuer-Vorauszahlungen festgesetzt“ in den persönlichen Angaben (#4380). Eine ältere Datei hat keinen; die
 // Hinweise unter Fristen erscheinen (taxpayerSchema in stammdaten/taxpayer.ts).
 export const SETTINGS_EXPORT_VERSION = 68;

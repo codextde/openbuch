@@ -8,7 +8,7 @@ const mm = (beschreibung: string) => z.number().optional().describe(beschreibung
 
 const schrift = z
   .strictObject({
-    size: z.number().describe("Schriftgröße in Prozent der Größe im Layout, 80 bis 130"),
+    size: z.number().describe("Schriftgröße in Prozent der Größe im Layout, meist 80 bis 130"),
     weight: z.enum(["layout", "normal", "fett"]).describe("Schnitt; „layout“, wie das Layout ihn vorsieht"),
   })
   .optional();
@@ -22,18 +22,28 @@ export const backgroundNext = text(
 export const blattLookFelder = {
   keepRows: flag("Eine Position nicht über zwei Seiten umbrechen, solange sie auf eine passt").optional(),
   pageNumber: z.enum(["mitte", "aus"]).optional().describe("Stelle der Seitenzahl: „mitte“ oder „aus“; fehlt bei rechts"),
-  marginTop: mm("Oberer Rand der Folgeseiten in mm von der Blattkante neben dem Briefpapier; fehlt sonst (üblich sind 20)"),
-  contentTop: mm("Beginn des Betreffs auf der ersten Seite in mm von der Blattkante neben dem Briefpapier; fehlt sonst (üblich sind 98,46)"),
-  marginBottom: mm("Unterer Rand der ersten Seite in mm neben dem Briefpapier; fehlt sonst (üblich sind 34)"),
+  marginTop: mm("Oberer Rand der Folgeseiten in mm von der Blattkante, wenn ein eigener gilt; fehlt sonst (üblich sind 20)"),
+  contentTop: mm("Beginn des Betreffs auf der ersten Seite in mm von der Blattkante, wenn ein eigener gilt; fehlt sonst (üblich sind 98,46)"),
+  marginBottom: mm("Unterer Rand der ersten Seite in mm, wenn ein eigener gilt; fehlt sonst (üblich sind 34)"),
   marginBottomNext: mm("Unterer Rand der Folgeseiten in mm, nie mehr als look.marginBottom; fehlt wie dieser"),
+  logoPlace: z
+    .enum(["neben", "unter"])
+    .optional()
+    .describe("Logo rechts neben oder unter dem Anschriftfeld statt oben; fehlt sonst. look.logoPosition nennt dann „rechts“ oder „links“ als Ersatz"),
   addressLeft: mm("Linke Kante der Anschrift in mm von der Blattkante, wenn sie verschoben ist; fehlt sonst (25)"),
   addressTop: mm("Oberkante des Anschriftfelds in mm von der Blattkante, wenn es verschoben ist; fehlt sonst (45)"),
   type: z
     .strictObject({
+      sender: schrift.describe("Kleine Absenderzeile"),
+      recipient: schrift.describe("Anschrift des Empfängers"),
+      meta: schrift.describe("Angaben zum Beleg (meta)"),
       text: schrift.describe("Einleitung, Zahlung und Schluss"),
       heading: schrift.describe("Überschrift"),
       table: schrift.describe("Positionen, auf der Mahnung die gemahnten Rechnungen"),
+      tableHeader: schrift.describe("Kopfzeile der Tabelle; size zählt ab der Größe von table, weight geht dessen Schnitt vor"),
+      itemTitle: schrift.describe("Bezeichnung einer Position (lines[].description), sonst wie tableHeader"),
       totals: schrift.describe("Summen"),
+      footer: schrift.describe("Fußzeile"),
     })
     .optional()
     .describe("Eigene Schriftgröße und eigener Schnitt je Bereich; ein Bereich ohne eigene Wahl fehlt"),

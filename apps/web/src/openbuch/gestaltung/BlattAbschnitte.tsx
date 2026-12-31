@@ -1,4 +1,4 @@
-import type { Blatt, BlattInput, LetterheadDesign, LetterheadDesignInput } from "@haben/core";
+import { activeFooterColumns, type Blatt, type BlattInput, type LetterheadDesign, type LetterheadDesignInput } from "@haben/core";
 import type { LayoutHints } from "../../components/LayoutHint.tsx";
 import { BlattFelder } from "./BlattFelder.tsx";
 import { type BlattFelderProps, BlattZahlFeld } from "./BlattZahlFeld.tsx";
@@ -18,7 +18,8 @@ export function BlattAbschnitte({
   draft,
   ...rest
 }: Pick<BlattFelderProps, "error" | "disabled"> & { draft: Entwurf; positions?: boolean; hints?: LayoutHints | undefined }) {
-  return <BlattFelder blatt={draft.design.blatt} onChange={(teil) => draft.set({ blatt: teil })} {...rest} />;
+  const eigeneFusszeile = activeFooterColumns(draft.design) !== null;
+  return <BlattFelder blatt={draft.design.blatt} onChange={(teil) => draft.set({ blatt: teil })} eigeneFusszeile={eigeneFusszeile} {...rest} />;
 }
 
 /** Eigene Größe des Logos in Prozent neben S, M und L */

@@ -52,7 +52,7 @@ describe("Einstellungen, die ein eigenes Layout nicht verwendet", () => {
       // Ohne look.legalPosition wirkt auch die Stelle der Pflichtangaben nicht (#1651), ohne look.footerAlign die Ausrichtung (#2046),
       // ohne look.marginLeft und look.marginRight die Ränder (#665), ohne paymentLink der Zahlungslink (#1912),
       // ohne followHeader, look.pageNumber und look.type die Folgeseiten und Schriftgrößen
-    ).toEqual(["logoMitte", "paymentLink", "backgroundMargins", "legalPosition", "footerAlign", "footerAlignValues", "blatt"]);
+    ).toEqual(["logoMitte", "logoAnschrift", "paymentLink", "backgroundMargins", "legalPosition", "footerAlign", "footerAlignValues", "blatt"]);
     // qrPlaceholder ist nicht qr, itemNumber nicht itemNumbers
     const nur = ungenutzteGestaltung("d.qrPlaceholder l.itemNumber", "beleg");
     expect(nur).toContain("giroCode");

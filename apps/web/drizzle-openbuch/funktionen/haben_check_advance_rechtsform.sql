@@ -6,7 +6,7 @@ BEGIN
   PERFORM haben_lock_audit_chain();
   IF NOT EXISTS (
     SELECT 1 FROM company WHERE id = 1 AND (
-      rechtsform IN ('gmbh', 'ug', 'eg') OR (rechtsform IN ('ohg', 'kg', 'gmbh_co_kg') AND bilanz_ab_jahr IS NULL) OR (
+      rechtsform IN ('gmbh', 'ug', 'eg', 'ltd') OR (rechtsform IN ('ohg', 'kg', 'gmbh_co_kg') AND bilanz_ab_jahr IS NULL) OR (
         bilanz_ab_jahr IS NOT NULL
         AND (bilanz_einstieg = 'direkt' OR EXTRACT(YEAR FROM NEW.issue_date) >= bilanz_ab_jahr)
       )

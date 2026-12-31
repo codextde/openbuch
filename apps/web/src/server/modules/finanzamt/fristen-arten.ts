@@ -372,7 +372,8 @@ const HINTERLEGUNG_AB = 2025;
  */
 export function hinterlegungFristen(c: Kontext, vermerkt: number[]): Frist[] {
   const { rechtsform } = c.company;
-  if (!isKapitalgesellschaft(rechtsform) && rechtsform !== "gmbh_co_kg") return [];
+  // Die Zweigniederlassung einer Limited legt nur offen, was im Gründungsstaat offenzulegen ist (§ 325a HGB); dessen Fristen kennt OpenBuch nicht
+  if ((!isKapitalgesellschaft(rechtsform) && rechtsform !== "gmbh_co_kg") || rechtsform === "ltd") return [];
   const genossenschaft = rechtsform === "eg";
   const ab = Math.max(HINTERLEGUNG_AB, erstesWirtschaftsjahr(c), c.company.ersteJahreserklaerung ?? 0);
   const jahre = Array.from({ length: Math.max(0, kalenderjahr(c.today) - ab + 1) }, (_, i) => ab + i);

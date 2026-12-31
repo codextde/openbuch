@@ -80,15 +80,20 @@ export async function confirmationsOfInvoice(q: Db | Tx, invoiceId: string): Pro
   return rows.map((row) => row.id);
 }
 
-export type DeliveryNoteRefs = ReadonlyMap<string, { number: string; deliveryDate: string }>;
+export type DeliveryNoteRefs = ReadonlyMap<string, { number: string; deliveryDate: string; title: string | null }>;
 
-/** Nummer und Lieferdatum der Lieferscheine an diesen Positionen, für Blatt, E-Rechnung und Editor */
+/** Nummer, eigener Titel und Lieferdatum der Lieferscheine an diesen Positionen, für Blatt, E-Rechnung und Editor */
 export async function deliveryNoteRefs(q: Db | Tx, lines: readonly { deliveryNoteId?: string | null }[]): Promise<DeliveryNoteRefs> {
   const ids = noteIdsOf(lines);
   if (ids.length === 0) return new Map();
   const n = schema.deliveryNotes;
   const rows = await q
-    .select({ id: n.id, number: n.number, deliveryDate: sql<string>`${n.document} ->> 'deliveryDate'` })
+    .select({
+      id: n.id,
+      number: n.number,
+      deliveryDate: sql<string>`${n.document} ->> 'deliveryDate'`,
+      title: sql<string | null>`${n.document} ->> 'title'`,
+    })
     .from(n)
     .where(inArray(n.id, ids));
   return new Map(rows.map(({ id, ...ref }) => [id, ref]));
