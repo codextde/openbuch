@@ -109,8 +109,9 @@ export function pfaendungenImMonat(
   if (pfaendungsgrundbetrag(jahr, monat) === null)
     return { ok: false, meldung: "Für diesen Monat sind die Pfändungsfreigrenzen nicht hinterlegt (§ 850c ZPO)." };
   const nachTabelle = (p: LohnPfaendung) => Math.max(lohn.netto - pfaendungsfrei(lohn.netto, p.unterhaltspflichten, jahr, monat)!, 0);
+  // let: Was nach jeder Pfändung bar übrig ist
   let bar = Math.max(lohn.bar, 0);
-  // Aus der Tabelle und aus dem Mehr, das nur Unterhalt erreicht, schon verteilt
+  // let: Aus der Tabelle und aus dem Mehr, das nur Unterhalt erreicht, schon verteilt; jede Pfändung nimmt davon
   let [verteilt, vorrechtVerteilt] = [0, 0];
   const posten: Bestandteil[] = [];
   const hinweise: string[] = [];

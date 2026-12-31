@@ -288,6 +288,7 @@ export function vorsorgeImMonat(e: VorsorgeEingabe): VorsorgeErgebnis {
       meldung: `Aus einer Einmalzahlung sollen ${formatEuro(ausEinmaligem)} in die Betriebsrente gehen, in diesem Monat gibt es aber nur ${formatEuro(e.einmalig)}. Trag die Einmalzahlung ein, oder setz den Vertrag aus („Ruht“).`,
     };
   }
+  // let: Jeder Vertrag nimmt vom Jahresbetrag, der nächste bekommt den Rest
   let stand = e.stand ?? NICHTS;
   const nimm = (betrag: Cents, grenze: Cents, schon: Cents) => Math.min(betrag, Math.max(grenze - schon, 0));
   // Erst die Beiträge der Firma aus allen Verträgen, dann die Umwandlungen (Rn. 31)
