@@ -17,14 +17,13 @@ const ARTEN = {
 type Art = keyof typeof ARTEN;
 type Schreiben = Awaited<ReturnType<typeof getBankschreiben>>;
 
-/** Was nur die Bank kann: der Text dafür mit allen Angaben des Umsatzes, die Frist und die nächsten Schritte */
+/** Zahlungsnachweis und das, was nur die Bank kann: der Text dafür mit allen Angaben des Umsatzes, die Frist und die nächsten Schritte */
 export function ZahlungKlaeren({ id, abgang }: { id: string; abgang: boolean }) {
   const laden = useServerFn(getBankschreiben);
   const { busy, notice, setNotice, run } = useAction();
+  const [offen, setOffen] = useState(false);
   const [art, setArt] = useState<Art | "">("");
   const [schreiben, setSchreiben] = useState<Schreiben | null>(null);
-  const arten = (Object.keys(ARTEN) as Art[]).filter((a) => abgang || a === "nachweis");
-
   function onArt(neu: Art | "") {
     setArt(neu);
     setSchreiben(null);
@@ -32,13 +31,28 @@ export function ZahlungKlaeren({ id, abgang }: { id: string; abgang: boolean }) 
     if (neu) void run(async () => setSchreiben(await laden({ data: { id, art: neu } })));
   }
 
+  // Ein Eingang lässt sich nur nachweisen, da gibt es nichts zu wählen
+  if (!abgang || !offen)
+    return (
+      <div className="rueckfragen-panel">
+        {abgang ? (
+          <button type="button" className="btn btn-sm" onClick={() => setOffen(true)}>
+            Nachweisen oder reklamieren
+          </button>
+        ) : (
+          <a className="btn btn-sm" href={`/api/bankschreiben/${id}?art=nachweis`} download>
+            {ARTEN.nachweis}
+          </a>
+        )}
+      </div>
+    );
   return (
     <section className="stack rueckfragen-panel" aria-label="Nachweis und Schreiben an die Bank" style={{ gap: 12 }}>
       <Field label="Nachweis oder Schreiben an die Bank">
         {(control) => (
-          <select {...control} value={art} disabled={busy} onChange={(e) => onArt(e.target.value as Art | "")}>
+          <select {...control} autoFocus value={art} aria-busy={busy || undefined} onChange={(e) => onArt(e.target.value as Art | "")}>
             <option value="">Nichts gewählt</option>
-            {arten.map((a) => (
+            {(Object.keys(ARTEN) as Art[]).map((a) => (
               <option key={a} value={a}>
                 {ARTEN[a]}
               </option>
