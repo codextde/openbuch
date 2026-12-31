@@ -306,6 +306,7 @@ describe.skipIf(!testDatabaseUrl)("SV-Meldeportal (Postgres)", () => {
     const { angestellt } = await oktoberFestgeschrieben();
     await lohn.saveLohnbetrieb(actor, { betriebsnummer: "13245768", uvBetriebsnummer: "37916971", uvUnternehmensnummer: "029573442933001" });
     await sql`update openbuch_mitarbeiter_versionen set werte = werte || '{"arbeitszeit": [800, 800, 800, 800, 800, 0, 0]}'::jsonb`;
+    await sql`update employees set eintritt = '2026-10-01', austritt = '2026-10-31'`;
     const seite = () => sv.unfallversicherungSeite(2026, heute);
     const werte = async (titel: string) => (await seite()).nachweis!.abschnitte.find((a) => a.titel.startsWith(titel))!.felder.map((f) => f.wert);
     expect((await seite()).nachweis).toMatchObject({ grund: "UV01", frist: "2027-02-16", vollstaendig: false });

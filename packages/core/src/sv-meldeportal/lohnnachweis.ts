@@ -67,11 +67,23 @@ function tarifAbschnitt(t: UvSumme["tarifstelle"], personen: readonly Lohnnachwe
   };
 }
 
+/** „3, 10 bis 12/2026“ */
+function monatsliste(monate: readonly number[], jahr: number): string {
+  const teile: string[] = [];
+  const sortiert = [...monate].sort((a, b) => a - b);
+  for (const [i, von] of sortiert.entries()) {
+    if (sortiert[i - 1] === von - 1) continue;
+    const bis = sortiert.slice(i).findLast((m, k) => m === von + k)!;
+    teile.push(bis === von ? String(von) : bis === von + 1 ? `${von}, ${bis}` : `${von} bis ${bis}`);
+  }
+  return `${teile.join(", ")}/${jahr}`;
+}
+
 const liste = (namen: readonly string[]) => [...new Set(namen)].join(", ");
 
 function hinweiseZu(jahr: number, personen: readonly LohnnachweisPerson[], uv: UvAngaben, teilmonat: boolean): string[] {
   const text = monatText(jahr);
-  const offen = personen.filter((p) => p.stand.offen.length > 0).map((p) => `${p.name} (${p.stand.offen.map(text).join(", ")})`);
+  const offen = personen.filter((p) => p.stand.offen.length > 0).map((p) => `${p.name} (${monatsliste(p.stand.offen, jahr)})`);
   const ohneZuordnung = personen.filter((p) => !p.teile).map((p) => p.name);
   const vortrag = personen.filter((p) => p.stand.vorgetragenBis > 0).map((p) => p.stand.vorgetragenBis);
   return [

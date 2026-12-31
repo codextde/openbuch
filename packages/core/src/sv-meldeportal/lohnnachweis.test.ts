@@ -111,7 +111,9 @@ describe("Lohnnachweis (§ 165 SGB VII, § 99 SGB IV)", () => {
     expect(ohne!.hinweise.join(" ")).toContain("Ohne Gefahrtarifstelle: Max Offen");
     const [luecke] = lohnnachweise([eingabe(person("Luecke", "2026-01-01", null), jeMonat(1_000_00, 1, 11), { zuordnung: A })], uv(), "13245768");
     expect(werte(luecke!, "Gefahrtarifstelle 1311")[1]).toBeNull();
-    expect(luecke!.hinweise.join(" ")).toContain("12/2026");
+    expect(luecke!.hinweise.join(" ")).toContain("Max Luecke (12/2026)");
+    const [jahr] = lohnnachweise([eingabe(person("Jahr", "2026-01-01", null), { 1: 1, 3: 1, 4: 1, 7: 1, 8: 1, 9: 1 }, { zuordnung: A })], uv(), "13245768");
+    expect(jahr!.hinweise.join(" ")).toContain("Max Jahr (2, 5, 6, 10 bis 12/2026)");
   });
 
   it("lässt nach einem Programmwechsel die Monate davor weg, zählt ihr Entgelt aber für den Höchstbetrag", () => {
