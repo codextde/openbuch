@@ -1,3 +1,4 @@
+import { AuswertungenReiter } from "../../openbuch/auswertungen/Reiter.tsx";
 import { formatTaxRate, planMonate, planZeileSchluessel, VON_HAND_AUSGENOMMEN, wirtschaftsjahr, type PlanZeile, type TaxRate } from "@haben/core";
 import { Link, createFileRoute, useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
@@ -74,6 +75,7 @@ function PlanungPage() {
           <PlanWahl key={`${jahr}-${plan?.id ?? "neu"}`} seite={seite} schreiben={schreiben} jahrName={(j) => jahrText(j, wj)} />
         </div>
       </div>
+      <AuswertungenReiter aktiv="planung" jahr={jahr} />
       <PlanInhalt key={jahr} seite={seite} schreiben={schreiben} />
       {!plan && !vorschlag && (
         <section className="card">

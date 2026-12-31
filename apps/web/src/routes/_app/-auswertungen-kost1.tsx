@@ -1,3 +1,4 @@
+import { AuswertungenReiter } from "../../openbuch/auswertungen/Reiter.tsx";
 import { formatEuro, type SphaerenGruppe, type WirtschaftsjahrEinstellung } from "@haben/core";
 import { Link, useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
@@ -37,6 +38,7 @@ export interface Kost1Bericht {
 
 /** Texte des jeweiligen Berichts */
 export interface Kost1Texte {
+  reiter: "sphaeren" | "betriebe";
   titel: string;
   /** Spaltenkopf und Name der Gruppe, etwa „Sphäre“ */
   gruppe: string;
@@ -111,6 +113,7 @@ export function Kost1Ansicht<G extends string>({
           {schalter}
         </div>
       </header>
+      <AuswertungenReiter aktiv={texte.reiter} jahr={jahr} />
       {hinweis}
       <Summen<G> data={data} texte={texte} gruppe={gruppe} link={(g) => suche({ jahr, monat, gruppe: g })} />
       {auswahl && <Buchungen data={data} texte={texte} name={auswahl.name} seite={seite} link={(s) => suche({ jahr, monat, gruppe, seite: s })} />}

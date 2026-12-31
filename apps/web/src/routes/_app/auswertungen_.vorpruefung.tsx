@@ -1,3 +1,4 @@
+import { AuswertungenReiter } from "../../openbuch/auswertungen/Reiter.tsx";
 import { periodKey, periodLabel } from "@haben/core";
 import { Link, createFileRoute, useNavigate, type LinkProps } from "@tanstack/react-router";
 import { z } from "zod/mini";
@@ -44,6 +45,7 @@ function VorpruefungPage() {
           <Monatswahl monat={data.monat} />
         </div>
       </div>
+      <AuswertungenReiter aktiv="vorpruefung" />
       {data.stand === "kuenftig" || data.stand === "leer" ? (
         <div className="banner banner-info" role="status">
           <Icon name="info" />

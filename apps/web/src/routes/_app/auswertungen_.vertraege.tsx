@@ -1,3 +1,4 @@
+import { AuswertungenReiter } from "../../openbuch/auswertungen/Reiter.tsx";
 import { EXPENSE_CATEGORIES, formatEuro } from "@haben/core";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { z } from "zod/mini";
@@ -45,6 +46,7 @@ function VertraegePage() {
           <h1>Verträge</h1>
         </div>
       </div>
+      <AuswertungenReiter aktiv="vertraege" />
       <p className="muted small intro-absatz" style={{ margin: 0 }}>
         Aktive wiederkehrende Rechnungen und Dauerbelege, auf den Monat umgerechnet. Einnahmen stehen netto da, Ausgaben ohne die Vorsteuer, die du abziehen
         kannst.

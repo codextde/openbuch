@@ -1,3 +1,4 @@
+import { AuswertungenReiter } from "../../openbuch/auswertungen/Reiter.tsx";
 import { tabTitel } from "../../lib/tab-titel.ts";
 import {
   BWA_ERKLAERUNG,
@@ -99,6 +100,7 @@ function BwaPage() {
           wj={wirtschaftsjahr}
         />
       </div>
+      <AuswertungenReiter aktiv="bwa" jahr={jahr} />
 
       <BwaAnsichtWechsel
         aktiv={null}

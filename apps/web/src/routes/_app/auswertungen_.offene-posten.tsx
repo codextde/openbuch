@@ -1,3 +1,4 @@
+import { AuswertungenReiter } from "../../openbuch/auswertungen/Reiter.tsx";
 import { formatEuro } from "@haben/core";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { DatumFeld } from "../../components/DatumFeld.tsx";
@@ -85,6 +86,7 @@ function OffenePostenPage() {
           ))}
         </div>
       </div>
+      <AuswertungenReiter aktiv="offene-posten" />
       <p className="muted small" style={{ margin: 0, maxWidth: 760 }}>
         Stand am {formatDate(stand)}
         {stand < heute ? ": Zahlungen, Belege und Rechnungen danach zählen nicht." : ", brutto."}

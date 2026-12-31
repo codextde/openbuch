@@ -1,3 +1,4 @@
+import { AuswertungenReiter } from "../../openbuch/auswertungen/Reiter.tsx";
 import { tabTitel } from "../../lib/tab-titel.ts";
 import { bwaZeitraumText, formatEuro, formatPercent, KUNDEN_STATUS, KUNDEN_STATUS_LABEL, type WirtschaftsjahrEinstellung } from "@haben/core";
 import { Link, createFileRoute } from "@tanstack/react-router";
@@ -187,6 +188,7 @@ function KundenPage() {
           </a>
         </div>
       </div>
+      <AuswertungenReiter aktiv="kunden" jahr={wahl.jahr} />
       {wahl.art === "frei" && (
         <FreierZeitraum
           zeitraum={wahl.zeitraum}

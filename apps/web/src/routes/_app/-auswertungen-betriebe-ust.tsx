@@ -1,3 +1,4 @@
+import { AuswertungenReiter } from "../../openbuch/auswertungen/Reiter.tsx";
 import { formatEuro, MONTHS, periodKey } from "@haben/core";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -30,34 +31,37 @@ export function UstKopf({ jahr, zeitraum }: { jahr: number; zeitraum: number }) 
   const zurueck = zeitraumSchritt({ jahr, code: zeitraum }, -1, IM_KALENDERJAHR);
   const vor = zeitraumSchritt({ jahr, code: zeitraum }, 1, IM_KALENDERJAHR);
   return (
-    <header className="page-head">
-      <div>
-        <Link to="/auswertungen" search={{ jahr }}>
-          Auswertungen
-        </Link>
-        <h1>Betriebe</h1>
-      </div>
-      <div className="actions">
-        <Zeitraumwahl
-          label="Zeitraum wählen"
-          zurueck={zurueck ? { label: zurueck.label, link: { to: "/auswertungen", search: such(zurueck.ziel) } } : null}
-          vor={vor ? { label: vor.label, link: { to: "/auswertungen", search: such(vor.ziel) } } : null}
-        >
-          <ZeitraumAuswahl
-            label="Zeitraum"
-            wert={String(zeitraum)}
-            optionen={ZEITRAEUME}
-            onWahl={(neu) => void navigate({ to: "/auswertungen", search: such({ jahr, code: Number(neu) }) })}
-          />
-          <JahrAuswahl
-            jahr={jahr}
-            jahre={naheJahre(jahr)}
-            onWahl={(neu) => void navigate({ to: "/auswertungen", search: such({ jahr: neu, code: zeitraum }) })}
-          />
-        </Zeitraumwahl>
-        <BetriebeSchalter ansicht="umsatzsteuer" jahr={jahr} zeitraum={zeitraum} />
-      </div>
-    </header>
+    <>
+      <header className="page-head">
+        <div>
+          <Link to="/auswertungen" search={{ jahr }}>
+            Auswertungen
+          </Link>
+          <h1>Betriebe</h1>
+        </div>
+        <div className="actions">
+          <Zeitraumwahl
+            label="Zeitraum wählen"
+            zurueck={zurueck ? { label: zurueck.label, link: { to: "/auswertungen", search: such(zurueck.ziel) } } : null}
+            vor={vor ? { label: vor.label, link: { to: "/auswertungen", search: such(vor.ziel) } } : null}
+          >
+            <ZeitraumAuswahl
+              label="Zeitraum"
+              wert={String(zeitraum)}
+              optionen={ZEITRAEUME}
+              onWahl={(neu) => void navigate({ to: "/auswertungen", search: such({ jahr, code: Number(neu) }) })}
+            />
+            <JahrAuswahl
+              jahr={jahr}
+              jahre={naheJahre(jahr)}
+              onWahl={(neu) => void navigate({ to: "/auswertungen", search: such({ jahr: neu, code: zeitraum }) })}
+            />
+          </Zeitraumwahl>
+          <BetriebeSchalter ansicht="umsatzsteuer" jahr={jahr} zeitraum={zeitraum} />
+        </div>
+      </header>
+      <AuswertungenReiter aktiv="betriebe" jahr={jahr} />
+    </>
   );
 }
 

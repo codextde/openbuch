@@ -1,3 +1,4 @@
+import { AuswertungenReiter } from "../../openbuch/auswertungen/Reiter.tsx";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { z } from "zod/mini";
 import { Field } from "../../components/Field.tsx";
@@ -75,6 +76,7 @@ function RueckblickPage() {
           </div>
         )}
       </div>
+      <AuswertungenReiter aktiv="liquiditaet" />
 
       {rueckblick && (
         <p className="visually-hidden" role="status">

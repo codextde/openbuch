@@ -18,6 +18,7 @@ import { Gesamtumsatz } from "../../components/Gesamtumsatz.tsx";
 import { ERSTES_JAHR, jahrText, KALENDERJAHR, laufendesJahr, LETZTES_JAHR, stichtagText } from "../../lib/jahre.ts";
 import { kennung, kostenstellenSucheFelder } from "../../lib/kostenstellen-auswahl.ts";
 import { textInAdresse } from "../../lib/text-in-adresse.ts";
+import { AuswertungenReiter } from "../../openbuch/auswertungen/Reiter.tsx";
 import { menueGruppe } from "../../lib/menue-gruppe.ts";
 import { StandHinweis, StandSchalter } from "../../components/StandSchalter.tsx";
 import { AdvanceOpenTables, OpenTable } from "./-auswertungen-offen.tsx";
@@ -114,65 +115,8 @@ function ReportsPage() {
   return bericht && <BerichtSeite bericht={bericht} />;
 }
 
-/** Die anderen Ansichten der Auswertungen als verbundene Gruppe, nicht gleichrangig neben der Zeitraumgruppe (#2276) */
-function AnsichtenLinks({
-  year,
-  bilanz,
-  sphaeren,
-  betriebe,
-  planung,
-}: {
-  year: number;
-  bilanz: boolean;
-  sphaeren: boolean;
-  betriebe: boolean;
-  planung: boolean;
-}) {
-  return (
-    <div className="segmented ansichten" role="group" aria-label="Weitere Auswertungen">
-      <Link className="btn" to="/auswertungen/bwa" search={{ jahr: year }}>
-        BWA
-      </Link>
-      <Link className="btn" to="/auswertungen/gewinn" search={{ jahr: year }}>
-        {bilanz ? "GuV" : "EÜR"}
-      </Link>
-      <Link className="btn" to="/auswertungen" search={{ jahr: year, kostenstellen: "ja" }}>
-        Kostenstellen
-      </Link>
-      {sphaeren && (
-        <Link className="btn" to="/auswertungen" search={{ jahr: year, sphaeren: "ja" }}>
-          Sphären
-        </Link>
-      )}
-      {betriebe && (
-        <Link className="btn" to="/auswertungen" search={{ jahr: year, betriebe: "ja" }}>
-          Betriebe
-        </Link>
-      )}
-      <Link className="btn" to="/auswertungen/kunden" search={{ jahr: year }}>
-        Kunden
-      </Link>
-      <Link className="btn" to="/auswertungen/liquiditaet">
-        Liquidität
-      </Link>
-      <Link className="btn" to="/auswertungen/offene-posten">
-        Offene Posten
-      </Link>
-      <Link className="btn" to="/auswertungen/vertraege">
-        Verträge
-      </Link>
-      <Link className="btn" to="/auswertungen/vorpruefung">
-        Vorprüfung
-      </Link>
-      <Link className="btn" to="/auswertungen/planung" search={planung ? { jahr: year } : {}}>
-        Planung
-      </Link>
-    </div>
-  );
-}
-
 function BerichtSeite({ bericht }: { bericht: Awaited<ReturnType<typeof getReports>> }) {
-  const { euer, open, years, stand, stichtag, versteuerung, gesamtumsatz } = bericht;
+  const { euer, open, years, stand, stichtag, versteuerung, gesamtumsatz, kleinunternehmer } = bericht;
   // GmbH und UG bilanzieren (§ 238 HGB): Die Zahlen nach Zahlung sind dort keine EÜR, den Gewinn zeigt der Jahresabschluss
   const { user, wirtschaftsjahrBeginn, wirtschaftsjahr } = Route.useRouteContext();
   const inhaber = user.role === "inhaber";
@@ -215,17 +159,17 @@ function BerichtSeite({ bericht }: { bericht: Awaited<ReturnType<typeof getRepor
             <JahrAuswahl jahr={year} jahre={yearOptions} wj={wirtschaftsjahr} onWahl={(y) => void navigate({ to: "/auswertungen", search: jahrLink(y) })} />
           </Zeitraumwahl>
           {stichtagMoeglich && <StandSchalter year={year} stichtag={stichtag} ende={stichtagText(year, wirtschaftsjahr)} />}
-          <AnsichtenLinks year={year} bilanz={bilanz} sphaeren={Boolean(bericht.sphaeren)} betriebe={Boolean(bericht.betriebe)} planung={bericht.planung} />
           <Link className="btn" to="/exporte" search={{ jahr: year, zeitraum: "jahr" }}>
             Exporte
           </Link>
           {!bilanz && (
-            <a className="btn btn-primary" href={`/api/auswertungen/${year}`} download>
+            <a className="btn" href={`/api/auswertungen/${year}`} download>
               EÜR als CSV
             </a>
           )}
         </div>
       </div>
+      <AuswertungenReiter aktiv="ueberblick" jahr={year} />
       <p className="muted small" style={{ margin: 0, maxWidth: 760 }}>
         {bilanz ? "Einnahmen und Ausgaben nach Zufluss und Abfluss." : "Einnahmen-Überschuss-Rechnung (EÜR) nach Zufluss und Abfluss."}
       </p>
@@ -285,11 +229,13 @@ function BerichtSeite({ bericht }: { bericht: Awaited<ReturnType<typeof getRepor
         </div>
       </div>
 
-      {gesamtumsatz && <Gesamtumsatz key={gesamtumsatz.year} result={gesamtumsatz} />}
+      {gesamtumsatz && kleinunternehmer && <Gesamtumsatz key={gesamtumsatz.year} result={gesamtumsatz} />}
 
       <MonatsKarte jahr={year} wj={wirtschaftsjahr} monthly={euer.monthly} />
 
       {!bilanz && <EuerCard euer={euer} versteuerung={versteuerung} />}
+
+      {gesamtumsatz && !kleinunternehmer && <Gesamtumsatz key={gesamtumsatz.year} result={gesamtumsatz} eingeklappt />}
 
       <OpenTable
         id="receivables"
