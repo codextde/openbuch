@@ -74,14 +74,7 @@ Darf jemand den Wagen privat oder für den Weg zur Arbeit nutzen, ist das Arbeit
 - für die Wege 0,03 % je Kilometer im Monat oder 0,002 % je Kilometer und Fahrt, höchstens 180 Fahrten im Jahr (BMF-Schreiben vom 03.03.2022, BStBl I S. 232, Rn. 13),
 - abzüglich dessen, was die Person selbst zuzahlt, höchstens bis null.
 
-Der Rechner speichert nichts. Unter dem Ergebnis steht, wohin der Betrag gehört:
-
-| Fall | Im Lohn |
-| --- | --- |
-| Verbrenner, privat und mit 0,03 %, ohne Zuzahlung | Listenpreis und Kilometer stehen beim Mitarbeiter unter [Dienstwagen](lohn-dienstwagen.md). Die Abrechnung rechnet denselben Betrag und bucht ihn mit der Umsatzsteuer. |
-| Elektro- oder Hybridauto, 0,002 % je Fahrt, nur Wege oder mit Zuzahlung | Der Betrag kommt jeden Monat als [Sachbezug, steuerpflichtig](lohn-bezuege.md) in die Abrechnung, und **Dienstwagen** beim Mitarbeiter bleibt frei. Sonst zählt der Wagen doppelt, oder es entsteht keine Abrechnung. |
-
-Im zweiten Fall bucht der Lohn nur Steuern und Beiträge. Die Überlassung ist trotzdem ein Umsatz. Bist du kein Kleinunternehmer, buchst du sie jeden Monat als [freie Buchung mit Steuerschlüssel](buchhaltung-manuell.md#freie-buchung-mit-steuerschlüssel): `4152 an 8400` mit USt 19 % (SKR04 `6072 an 4400`), bei Gesellschafter-Geschäftsführern 4153 (6073). Der Betrag ist der Wert aus dem Rechner, bei Elektro- und Hybridautos aber mit dem vollen Listenpreis (Abschnitt 15.23 Abs. 11 Satz 2 Nr. 1 UStAE).
+Der Rechner speichert nichts. In den Lohn kommt der Betrag von selbst: Trag den Wagen beim Mitarbeiter unter [Dienstwagen](lohn-dienstwagen.md) ein. Die Abrechnung rechnet ihn jeden Monat und bucht ihn mit der Umsatzsteuer. Als Sachbezug von Hand stünde er doppelt da.
 
 ## Grenzen
 

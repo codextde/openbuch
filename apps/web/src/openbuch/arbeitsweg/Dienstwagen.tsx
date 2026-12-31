@@ -22,9 +22,8 @@ import { RechtLink } from "../rechte/use-recht.tsx";
 import { Ergebnis } from "./FahrzeugWege.tsx";
 
 /*
- * Rechner für den geldwerten Vorteil eines Dienstwagens im Monat (§ 8 Abs. 2 Satz 2 bis 5 EStG). Er bucht und speichert nichts. Den
- * Verbrenner mit 1 % und 0,03 % rechnet und bucht die Lohnabrechnung aus den Stammdaten selbst (lohnabrechnung/dienstwagen.ts); alles
- * andere kommt als Sachbezug von Hand hinein, nie beides.
+ * Rechner für den geldwerten Vorteil eines Dienstwagens im Monat (§ 8 Abs. 2 Satz 2 bis 5 EStG). Er bucht und speichert nichts. Die
+ * Lohnabrechnung rechnet und bucht den Wagen aus den Stammdaten selbst (openbuch/lohn-dienstwagen.ts); von Hand stünde er doppelt da.
  */
 
 const WEGE = [
@@ -54,18 +53,7 @@ export function rechneDienstwagen(e: Eingabe) {
     fahrten: e.wege === "fahrten" ? { imMonat: zahl(e.fahrten), vorher: zahl(e.vorher) } : null,
     nutzungsentgelt: Math.max(parseEuro(e.entgelt) ?? 0, 0),
   });
-  return { rate, vorteil, imLohn: e.antrieb === "verbrenner" && e.privat && e.wege === "monat" && vorteil.nutzungsentgelt === 0 };
-}
-
-/** Wohin der Betrag gehört, damit er genau einmal im Lohn steht */
-function ImLohn({ selbst }: { selbst: boolean }) {
-  return (
-    <p className="small" style={{ margin: 0 }}>
-      {selbst
-        ? "Das rechnet die Lohnabrechnung selbst: Trag Listenpreis und Kilometer beim Mitarbeiter unter „Dienstwagen“ ein, nicht noch einmal als Sachbezug."
-        : "Diesen Fall rechnet die Lohnabrechnung nicht selbst: Trag den Betrag jeden Monat als „Sachbezug, steuerpflichtig“ ein und lass „Dienstwagen“ beim Mitarbeiter frei. Die Umsatzsteuer auf die Überlassung buchst du dann von Hand."}
-    </p>
-  );
+  return { rate, vorteil };
 }
 
 function Zahl({ label, hint, wert, onWert, dezimal }: { label: string; hint?: ReactNode; wert: string; onWert: (wert: string) => void; dezimal?: boolean }) {
@@ -173,7 +161,9 @@ export function Dienstwagen() {
               { label: "Geldwerter Vorteil im Monat", value: formatEuro(r.vorteil.gesamt), strong: true as const },
             ]}
           />
-          <ImLohn selbst={r.imLohn} />
+          <p className="small" style={{ margin: 0 }}>
+            Das rechnet die Lohnabrechnung selbst: Trag den Wagen beim Mitarbeiter unter „Dienstwagen“ ein, nicht noch einmal als Sachbezug.
+          </p>
         </>
       ) : (
         <p className="muted small" style={{ margin: 0 }}>

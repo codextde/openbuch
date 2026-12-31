@@ -48,7 +48,7 @@ Wechselt jemand die Art der Beschäftigung, etwa vom Minijob in die Sozialversic
 
 Im Menü `⋯` auf der Seite der Person:
 
-- **Beschäftigung beenden** trägt den letzten Tag und den Grund ein. Endet sie mitten im Monat, rechnet Haben diesen Monat nicht ab; ist er schon festgeschrieben, stornierst du ihn vorher.
+- **Beschäftigung beenden** trägt den letzten Tag und den Grund ein. Endet sie mitten im Monat, rechnet OpenBuch ihn anteilig ab ([Teilmonat](lohn-abrechnung.md#teilmonat)); ist er schon festgeschrieben, stornierst du ihn vorher.
 - **Wieder einstellen** legt eine neue Beschäftigung mit eigener Personalnummer an und übernimmt die Angaben.
 - **Mitarbeiter löschen** geht nur, solange es keine Abrechnung und keine Meldung gibt.
 

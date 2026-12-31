@@ -4,6 +4,7 @@ import { type FormEvent, useState } from "react";
 import type { useAction } from "../../lib/use-action.ts";
 import { saveNotizFn } from "../../server/functions/lohn.ts";
 import { Field } from "../Field.tsx";
+import { EinklappAbschnitt } from "../firma/EinklappAbschnitt.tsx";
 
 const MAX = 250;
 
@@ -13,6 +14,7 @@ export function NotizFeld({ payslipId, notiz, aktion }: { payslipId: string; not
   const speichern = useServerFn(saveNotizFn);
   const { busy, run } = aktion;
   const [text, setText] = useState(notiz);
+  const [offen, setOffen] = useState(notiz !== "");
   const absenden = (event: FormEvent) => {
     event.preventDefault();
     void run(
@@ -24,9 +26,8 @@ export function NotizFeld({ payslipId, notiz, aktion }: { payslipId: string; not
     );
   };
   return (
-    <details open={notiz !== ""}>
-      <summary>Notiz auf der Abrechnung</summary>
-      <form noValidate onSubmit={absenden} className="stack" style={{ gap: 8, marginTop: 8 }}>
+    <EinklappAbschnitt id={`notiz-${payslipId}`} titel="Notiz auf der Abrechnung" ebene={4} offen={offen} onOffen={setOffen}>
+      <form noValidate onSubmit={absenden} className="stack" style={{ gap: 8 }}>
         <Field label="Notiz" hint={`Steht unter dem Auszahlungsbetrag, für die Person zu lesen. Noch ${MAX - text.length} Zeichen.`}>
           {(control) => <textarea {...control} rows={2} maxLength={MAX} value={text} onChange={(e) => setText(e.target.value)} />}
         </Field>
@@ -36,6 +37,6 @@ export function NotizFeld({ payslipId, notiz, aktion }: { payslipId: string; not
           </button>
         </div>
       </form>
-    </details>
+    </EinklappAbschnitt>
   );
 }
