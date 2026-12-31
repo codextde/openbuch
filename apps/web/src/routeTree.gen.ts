@@ -132,6 +132,7 @@ import { Route as AppKontenplanWechselRouteImport } from './routes/_app/kontenpl
 import { Route as AppLieferscheineIndexRouteImport } from './routes/_app/lieferscheine/index'
 import { Route as AppLieferscheineIdRouteImport } from './routes/_app/lieferscheine/$id'
 import { Route as AppLohnIndexRouteImport } from './routes/_app/lohn/index'
+import { Route as AppLohnAuslandRouteImport } from './routes/_app/lohn/ausland'
 import { Route as AppLohnEinrichtenRouteImport } from './routes/_app/lohn/einrichten'
 import { Route as AppLohnElstamRouteImport } from './routes/_app/lohn/elstam'
 import { Route as AppLohnEndeRouteImport } from './routes/_app/lohn/ende'
@@ -949,6 +950,11 @@ const AppLieferscheineIdRoute = AppLieferscheineIdRouteImport.update({
 const AppLohnIndexRoute = AppLohnIndexRouteImport.update({
   id: '/lohn/',
   path: '/lohn/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppLohnAuslandRoute = AppLohnAuslandRouteImport.update({
+  id: '/lohn/ausland',
+  path: '/lohn/ausland',
   getParentRoute: () => AppRoute,
 } as any)
 const AppLohnEinrichtenRoute = AppLohnEinrichtenRouteImport.update({
@@ -2035,6 +2041,7 @@ export interface FileRoutesByFullPath {
   '/konten/kontakte': typeof AppKontenKontakteRoute
   '/kontenplan/wechsel': typeof AppKontenplanWechselRoute
   '/lieferscheine/$id': typeof AppLieferscheineIdRoute
+  '/lohn/ausland': typeof AppLohnAuslandRoute
   '/lohn/einrichten': typeof AppLohnEinrichtenRoute
   '/lohn/elstam': typeof AppLohnElstamRoute
   '/lohn/ende': typeof AppLohnEndeRoute
@@ -2343,6 +2350,7 @@ export interface FileRoutesByTo {
   '/konten/kontakte': typeof AppKontenKontakteRoute
   '/kontenplan/wechsel': typeof AppKontenplanWechselRoute
   '/lieferscheine/$id': typeof AppLieferscheineIdRoute
+  '/lohn/ausland': typeof AppLohnAuslandRoute
   '/lohn/einrichten': typeof AppLohnEinrichtenRoute
   '/lohn/elstam': typeof AppLohnElstamRoute
   '/lohn/ende': typeof AppLohnEndeRoute
@@ -2653,6 +2661,7 @@ export interface FileRoutesById {
   '/_app/konten/kontakte': typeof AppKontenKontakteRoute
   '/_app/kontenplan_/wechsel': typeof AppKontenplanWechselRoute
   '/_app/lieferscheine/$id': typeof AppLieferscheineIdRoute
+  '/_app/lohn/ausland': typeof AppLohnAuslandRoute
   '/_app/lohn/einrichten': typeof AppLohnEinrichtenRoute
   '/_app/lohn/elstam': typeof AppLohnElstamRoute
   '/_app/lohn/ende': typeof AppLohnEndeRoute
@@ -2963,6 +2972,7 @@ export interface FileRouteTypes {
     | '/konten/kontakte'
     | '/kontenplan/wechsel'
     | '/lieferscheine/$id'
+    | '/lohn/ausland'
     | '/lohn/einrichten'
     | '/lohn/elstam'
     | '/lohn/ende'
@@ -3271,6 +3281,7 @@ export interface FileRouteTypes {
     | '/konten/kontakte'
     | '/kontenplan/wechsel'
     | '/lieferscheine/$id'
+    | '/lohn/ausland'
     | '/lohn/einrichten'
     | '/lohn/elstam'
     | '/lohn/ende'
@@ -3580,6 +3591,7 @@ export interface FileRouteTypes {
     | '/_app/konten/kontakte'
     | '/_app/kontenplan_/wechsel'
     | '/_app/lieferscheine/$id'
+    | '/_app/lohn/ausland'
     | '/_app/lohn/einrichten'
     | '/_app/lohn/elstam'
     | '/_app/lohn/ende'
@@ -4801,6 +4813,13 @@ declare module '@tanstack/react-router' {
       path: '/lohn'
       fullPath: '/lohn/'
       preLoaderRoute: typeof AppLohnIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/lohn/ausland': {
+      id: '/_app/lohn/ausland'
+      path: '/lohn/ausland'
+      fullPath: '/lohn/ausland'
+      preLoaderRoute: typeof AppLohnAuslandRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/lohn/einrichten': {
@@ -6167,6 +6186,7 @@ interface AppRouteChildren {
   AppKontenKontakteRoute: typeof AppKontenKontakteRoute
   AppKontenplanWechselRoute: typeof AppKontenplanWechselRoute
   AppLieferscheineIdRoute: typeof AppLieferscheineIdRoute
+  AppLohnAuslandRoute: typeof AppLohnAuslandRoute
   AppLohnEinrichtenRoute: typeof AppLohnEinrichtenRoute
   AppLohnElstamRoute: typeof AppLohnElstamRoute
   AppLohnEndeRoute: typeof AppLohnEndeRoute
@@ -6320,6 +6340,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppKontenKontakteRoute: AppKontenKontakteRoute,
   AppKontenplanWechselRoute: AppKontenplanWechselRoute,
   AppLieferscheineIdRoute: AppLieferscheineIdRoute,
+  AppLohnAuslandRoute: AppLohnAuslandRoute,
   AppLohnEinrichtenRoute: AppLohnEinrichtenRoute,
   AppLohnElstamRoute: AppLohnElstamRoute,
   AppLohnEndeRoute: AppLohnEndeRoute,

@@ -182,3 +182,4 @@ export {
   uvStundenSchema,
   zuordnungSchema,
 } from "./unfallversicherung.ts";
+export { auslandSchema, auslandSeite, loescheAusland, saveAusland } from "./ausland.ts";

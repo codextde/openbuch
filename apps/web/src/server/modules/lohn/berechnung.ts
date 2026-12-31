@@ -108,6 +108,9 @@ export function vermerkImMonat(e: Pick<Employee, "lohnVermerke">, year: number, 
 const andereBetraege = (p: Payslip, r: Rechnung) =>
   r.ok && (r.brutto !== p.brutto || r.auszahlung !== p.auszahlung || r.lohnsteuer !== p.lohnsteuer || r.sv.arbeitgeber !== p.svArbeitgeber);
 
+/** Seit dem Festschreiben kam eine Bescheinigung zum Ausland dazu oder fiel weg */
+export const anderesAusland = (p: Pick<Payslip, "mitarbeiter">, e: Employee): boolean => !isDeepStrictEqual(p.mitarbeiter.lohn.ausland, e.ausland);
+
 /** Warum ein festgeschriebener Monat heute anders herauskäme: Fehlzeit, geänderte Lohndaten oder ein endgültiger Jahreswert */
 export type Ursache = "fehlzeit" | "daten" | "werte";
 
@@ -134,7 +137,7 @@ export async function ueberholte(
       throw error;
     });
     if (!angaben) continue;
-    const datenNeu = (geaendertAm(p.employeeId) ?? p.lockedAt) > p.lockedAt;
+    const datenNeu = (geaendertAm(p.employeeId) ?? p.lockedAt) > p.lockedAt || anderesAusland(p, e);
     const mitWertenVonHeute = berechneStand(p.mitarbeiter, p.year, p.month, land, angaben);
     const werteNeu = mitWertenVonHeute.ok && !isDeepStrictEqual(mitWertenVonHeute.sv.werte, p.sv.werte);
     const zeitenNeu = grundlage !== undefined && andereFehlzeiten(p, grundlage, e.fehlzeiten ?? []);

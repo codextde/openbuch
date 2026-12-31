@@ -49,6 +49,12 @@ export const LOHN_UNTERSEITEN: readonly Unterseite[] = [
   { unter: "/lohn", to: "/lohn/buchungen", label: "Lohnbuchungen", keywords: "Lohnbüro Steuerberater Lohnjournal Buchungsbeleg DATEV Lohn buchen Gehälter" },
   {
     unter: "/lohn",
+    to: "/lohn/ausland",
+    label: "Beschäftigte mit Wohnsitz im Ausland",
+    keywords: "Grenzgänger Doppelbesteuerungsabkommen DBA Freistellungsbescheinigung Schweiz Gre-1 Gre-3 Auslandstätigkeitserlass A1 Entsendung",
+  },
+  {
+    unter: "/lohn",
     to: "/lohn/ende",
     label: "Lohn beenden oder umziehen",
     keywords: "Betrieb schließen Betriebsaufgabe Insolvenz letzte Beschäftigung Programmwechsel Lohnbüro wechseln abmelden Grund 36 71 72 UV05 UV06 UV08",

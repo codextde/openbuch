@@ -1,4 +1,4 @@
-import { currentYear, datumText, monatsname } from "@haben/core";
+import { currentYear, datumText, kalenderjahr, monatsname } from "@haben/core";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { z } from "zod/mini";
 import { KartenKopf } from "../../../components/lohn/KartenKopf.tsx";
@@ -82,7 +82,7 @@ function Rentenversicherung({ data }: { data: Seite }) {
       <p style={{ margin: 0 }}>
         Die Rentenversicherung prüft mindestens alle vier Jahre (§ 28p SGB IV).{" "}
         {p
-          ? `Zuletzt geprüft bis ${monatsname(Number(p.bis.slice(0, 4)), Number(p.bis.slice(5)))}, beendet am ${datumText(p.am)}.`
+          ? `Zuletzt geprüft bis ${monatsname(kalenderjahr(p.bis), Number(p.bis.slice(5)))}, beendet am ${datumText(p.am)}.`
           : "Eine frühere Prüfung ist nicht eingetragen."}
       </p>
       <div className="banner banner-info" role="note">

@@ -69,6 +69,10 @@ Was Haben nicht sicher kann, meldet es als „nicht unterstützt“ und rechnet 
 
     Dateien für Finanzamt und Rentenversicherung.
 
+- :material-earth: **[Ausland](lohn-ausland.md)**
+
+    Grenzgänger, Freistellung, 4,5 % Schweiz, A1.
+
 - :material-door-closed: **[Lohn beenden oder umziehen](lohn-ende.md)**
 
     Betriebsende, Insolvenz, anderes Lohnprogramm.

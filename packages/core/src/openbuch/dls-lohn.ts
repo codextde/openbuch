@@ -1,5 +1,6 @@
 import { erstatteteSteuern } from "../lohnabrechnung/jahresausgleich.ts";
 import { pauschaleSteuern } from "../lohnabrechnung/posten.ts";
+import { landName } from "../laender.ts";
 import { bescheinigungZeilen } from "../lohnarten.ts";
 import { werteAus } from "../lohnsteuerbescheinigung-werte.ts";
 import type { LstaZeitraum } from "../lohnsteuer-anmeldung.ts";
@@ -110,6 +111,7 @@ function stammsatz(a: DlsAbrechnung, ag: DlsLohn["arbeitgeber"]): DlsWerte {
     AN_Strasse_Nr_HW: p.strasse,
     AN_PLZ_HW: p.plz,
     AN_Ort_HW: p.ort,
+    AN_Land_HW: s.ausland ? landName(s.ausland.staat) : "",
     Geb_Dat: p.geburtsdatum,
     Eintritt: erste.eintritt,
     Austritt: erste.austritt,
@@ -119,10 +121,10 @@ function stammsatz(a: DlsAbrechnung, ag: DlsLohn["arbeitgeber"]): DlsWerte {
     St_Kl: s.steuerklasse,
     AN_Konf: s.konfession,
     KFB: s.kinderfreibetraege / 1000,
-    Stpfl: "ub",
-    DBA: "nein",
-    ATE: "nein",
-    Grenzg: "nein",
+    Stpfl: s.ausland && s.ausland.staat !== "DE" ? "b" : "ub",
+    DBA: jaNein(s.ausland?.art === "dba" || s.ausland?.art === "schweiz"),
+    ATE: jaNein(s.ausland?.art === "ate"),
+    Grenzg: jaNein(s.ausland?.grenzgaenger === true),
     JFB: euro(s.freibetragJahr),
     MFB: euro(s.freibetrag),
     HZB: euro(s.hinzurechnungJahr),
@@ -175,6 +177,8 @@ function kontosatz(a: DlsAbrechnung): Record<string, number> {
     KiSt_AN: w.kirchensteuer,
     [jahr >= 2026 ? "AL_mKj_Ent" : "neb_AL_Ent"]: w.mehrjaehrig ?? 0,
     LoEL: w.weitere?.[15] ?? 0,
+    stfr_AL_DBA: w.weitere?.["16a"] ?? 0,
+    stfr_AL_ATE: w.weitere?.["16b"] ?? 0,
     stfr_AGL_FWA: w.weitere?.[17] ?? 0,
     p_AGL_FWA: w.weitere?.[18] ?? 0,
     stfr_VerpflZ_AuswT: w.weitere?.[20] ?? 0,
@@ -332,6 +336,7 @@ export function dlsLohn(d: DlsLohn): { datei: DlsLohnDatei; csv: string }[] {
     return {
       ...kopf(f),
       ...(anzahl > 0 ? { Anz_U: String(anzahl) } : {}),
+      ...(f.neu?.stammdaten.ausland?.fr ? { GB_FR: f.neu.stammdaten.ausland.fr, GB: f.neu.stammdaten.ausland.fr } : {}),
       ...Object.fromEntries(namen.map((name) => [name, ((neu[name] ?? 0) - (alt[name] ?? 0)) / 100])),
     };
   });

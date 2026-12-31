@@ -1,0 +1,86 @@
+import type { Lohnposten } from "../lohnarten.ts";
+import type { Cents } from "../money.ts";
+import { pauschalBesteuert } from "./pauschal.ts";
+import type { Bestandteil, LohnStammdaten, Steuern } from "./typen.ts";
+
+/*
+ * Beschäftigte mit Bezug zum Ausland beim Lohnsteuerabzug (docs/lohn-ausland.md):
+ * - Freistellung nach einem Doppelbesteuerungsabkommen (DBA) oder dem Auslandstätigkeitserlass (ATE): keine Lohnsteuer, solange die
+ *   Bescheinigung des Betriebsstättenfinanzamts gilt (§ 39 Abs. 4 Nr. 5 EStG, R 39b.10 LStR). Der Lohn steht in Zeile 16a oder 16b der
+ *   Lohnsteuerbescheinigung statt in Zeile 3.
+ * - Grenzgänger aus der Schweiz: höchstens 4,5 % des steuerpflichtigen Lohns, laufend und einmalig, wenn die
+ *   Ansässigkeitsbescheinigung Gre-1 oder Gre-2 vorliegt (Art. 15a Abs. 1 DBA Schweiz, Art. 3 des Zustimmungsgesetzes vom
+ *   30.9.1993, Einführungsschreiben vom 19.9.1994, BStBl I S. 683, Rz 20 bis 27). Ist die Lohnsteuer nach den Merkmalen niedriger,
+ *   bleibt es bei ihr (Rz 27).
+ */
+
+export const AUSLAND_ARTEN = {
+  wohnsitz: "Wohnt im Ausland, Lohnsteuer wie im Inland",
+  schweiz: "Grenzgänger aus der Schweiz, höchstens 4,5 % Lohnsteuer",
+  dba: "Von der Lohnsteuer freigestellt: Doppelbesteuerungsabkommen",
+  ate: "Von der Lohnsteuer freigestellt: Auslandstätigkeitserlass",
+} as const;
+export type AuslandArt = keyof typeof AUSLAND_ARTEN;
+
+/** Großbuchstaben FR mit dem Land, in dem französische Grenzgänger zuletzt gearbeitet haben (Zeile 2 der Bescheinigung) */
+export const FR_LAENDER = { BW: "FR1", RP: "FR2", SL: "FR3" } as const;
+
+export interface LohnAusland {
+  art: AuslandArt;
+  /** Wohnsitzstaat, ISO 3166-1 mit zwei Buchstaben */
+  staat: string;
+  grenzgaenger?: true;
+  fr?: (typeof FR_LAENDER)[keyof typeof FR_LAENDER];
+  /** Warum sich der Monat so nicht rechnen lässt, etwa eine Bescheinigung nur für einen Teil des Monats */
+  nichtRechenbar?: string;
+}
+
+/** Höchstsatz der Abzugsteuer in Promille */
+const SCHWEIZ_PROMILLE = 45;
+
+export const freigestellt = (s: Pick<LohnStammdaten, "ausland">): boolean => s.ausland?.art === "dba" || s.ausland?.art === "ate";
+
+/** Fälle mit Auslandsbezug, die OpenBuch nicht rechnet; null, wenn nichts dagegen spricht */
+export function auslandFehler(s: LohnStammdaten, posten: readonly Lohnposten[]): string | null {
+  const a = s.ausland;
+  if (!a) return null;
+  if (a.nichtRechenbar) return a.nichtRechenbar;
+  // Kirchensteuerpflichtig ist nur, wer im Land wohnt (Kirchensteuergesetze der Länder)
+  if (s.konfession && !freigestellt(s))
+    return "Wer im Ausland wohnt, zahlt keine deutsche Kirchensteuer. Nimm das Kirchensteuermerkmal in den Stammdaten heraus.";
+  if (a.art === "wohnsitz") return null;
+  const pauschal = posten.find((p) => p.steuer.startsWith("pauschal"));
+  if (freigestellt(s) && pauschalBesteuert(s))
+    return "Eine Freistellung von der Lohnsteuer neben pauschal versteuertem Lohn rechnet OpenBuch nicht. Lass die Person extern abrechnen.";
+  if (a.art === "schweiz" && s.pauschal)
+    return "Die 4,5 % begrenzen auch die pauschale Lohnsteuer (Einführungsschreiben Rz 25). Das rechnet OpenBuch nicht; stell die Person auf die Steuermerkmale um.";
+  if (pauschal)
+    return `„${pauschal.bezeichnung}“ mit pauschaler Lohnsteuer rechnet OpenBuch hier nicht: ${a.art === "schweiz" ? "Die 4,5 % begrenzen auch sie (Einführungsschreiben Rz 25)" : "Auch sie entfällt mit der Freistellung"}. Trag den Bezug steuerpflichtig ein.`;
+  return null;
+}
+
+/**
+ * Begrenzt die Steuer eines Monats auf 4,5 % des steuerpflichtigen Lohns; Bruchteile eines Cents entfallen, damit sie nicht darüber
+ * liegt. Die Ermäßigung geht zuerst auf den Solidaritätszuschlag (§ 5 SolZG).
+ */
+export function begrenzteSteuer(steuern: Steuern, lohn: Cents): Steuern {
+  const hoechstens = Math.floor((lohn * SCHWEIZ_PROMILLE) / 1000);
+  const lohnsteuer = Math.min(steuern.lohnsteuer, hoechstens);
+  return { ...steuern, lohnsteuer, soli: Math.min(steuern.soli, hoechstens - lohnsteuer) };
+}
+
+/** Bestandteile, die nur wegen der Freistellung steuerfrei sind, mit ihrer Zeile der Bescheinigung */
+export const mitFreistellung = (s: LohnStammdaten, bestandteile: readonly Bestandteil[]): Bestandteil[] =>
+  bestandteile.map((b) =>
+    freigestellt(s) && b.steuerpflichtig ? { ...b, steuerpflichtig: false, freistellung: s.ausland!.art === "ate" ? "16b" : "16a" } : b,
+  );
+
+/**
+ * Tage, an denen Grenzgänger aus der Schweiz im Jahr aus beruflichen Gründen nicht nach Hause kommen dürfen: 60, im angebrochenen Jahr
+ * fünf je vollem Monat (Rz 15), bei weniger Arbeitstagen je Woche anteilig (Rz 16).
+ */
+export function nichtrueckkehrGrenze(e: { volleMonate: number; tageJeWoche: number; betriebTageJeWoche: 5 | 6 }): number {
+  const zeit = e.volleMonate >= 12 ? 60 : e.volleMonate * 5;
+  if (e.tageJeWoche >= e.betriebTageJeWoche) return zeit;
+  return Math.round((zeit * e.tageJeWoche * 52) / (e.betriebTageJeWoche * 50));
+}

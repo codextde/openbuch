@@ -1,4 +1,15 @@
-import { addDays, currentMonth, inCents, KONFESSIONEN, type Konfession, monatsgrenzen, monatsname, SteuernummerError, toElsterSteuernummer } from "@haben/core";
+import {
+  addDays,
+  currentMonth,
+  freigestellt,
+  inCents,
+  KONFESSIONEN,
+  type Konfession,
+  monatsgrenzen,
+  monatsname,
+  SteuernummerError,
+  toElsterSteuernummer,
+} from "@haben/core";
 import { buildElstamXml, type ElstamAuftrag, type ElstamListe, elstamSimulation, parseAenderungsliste } from "@haben/elster";
 import { and, asc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
@@ -78,8 +89,8 @@ type Vorgang = typeof elstamVorgaenge.$inferSelect;
 
 export type ElstamStatus = "nicht-noetig" | "ohne-id" | "offen" | "angemeldet" | "abzumelden" | "abgemeldet";
 
-/** Lohn nach den Merkmalen; bei pauschaler Besteuerung braucht es keine */
-const brauchtElstam = nachElstam;
+/** Lohn nach den Merkmalen; bei pauschaler Besteuerung und Freistellung (Bescheinigung auf Papier) braucht es keine */
+const brauchtElstam = (e: Employee): boolean => nachElstam(e) && !(e.ausland && freigestellt(e));
 
 function status(e: Employee, vorgaenge: readonly Vorgang[], heute: string): ElstamStatus {
   const letzte = vorgaenge.findLast((v) => v.art === "anmeldung" || v.art === "abmeldung");

@@ -1,4 +1,4 @@
-import type { UvTarifstelle, UvZuordnung } from "@haben/core";
+import { kalenderjahr, type UvTarifstelle, type UvZuordnung } from "@haben/core";
 import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
@@ -76,7 +76,7 @@ export async function saveZuordnung(actor: string, input: z.input<typeof zuordnu
   const { employeeId, ab, anteile } = zuordnungSchema.parse(input);
   await withActor(actor, async (tx) => {
     const imJahr = await tx.select().from(uvTarifstellen);
-    const j = Number(ab.slice(0, 4));
+    const j = kalenderjahr(ab);
     const fremd = anteile.find((a) => !imJahr.some((t) => t.id === a.tarifstelle && t.abJahr <= j && (t.bisJahr === null || t.bisJahr >= j)));
     if (fremd) throw new LohnError(`Eine der Gefahrtarifstellen gilt ${j} nicht.`);
     await tx

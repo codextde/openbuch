@@ -21,7 +21,7 @@ export const Route = createFileRoute("/_app/lohn/ende")({
   component: EndePage,
 });
 
-type Ende = ReturnType<typeof Route.useLoaderData>["enden"][number];
+type Ende = Awaited<ReturnType<typeof getLohnende>>["enden"][number];
 
 const STAND = {
   true: { text: "Erledigt", tone: "ok" },

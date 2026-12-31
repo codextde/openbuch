@@ -118,6 +118,7 @@ export const PROTOKOLL_BEREICHE = {
       openbuch_erstattungsantraege: "Erstattungsantrag (U1, U2)",
       openbuch_uv_tarifstellen: "Gefahrtarifstelle",
       openbuch_uv_zuordnungen: "Zuordnung zur Gefahrtarifstelle",
+      openbuch_lohn_ausland: "Bescheinigung zum Ausland",
       openbuch_lohn_ende: "Ende des Lohns",
       openbuch_uv_stunden: "Arbeitsstunden für die Unfallversicherung",
       openbuch_urlaub_buchungen: "Urlaubskonto",

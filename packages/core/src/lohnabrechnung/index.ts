@@ -3,6 +3,7 @@ import { istStundenlohn, mitFreigrenzen } from "../lohnarten.ts";
 import { type Cents, formatEuro } from "../money.ts";
 import { type SvBeitraege, sozialversicherung, sozialversicherungJahr } from "../sozialversicherung/index.ts";
 import { regelaltersgrenze } from "./alter.ts";
+import { auslandFehler, begrenzteSteuer, freigestellt, mitFreistellung } from "./ausland.ts";
 import { dienstwagenPosten, mitDienstwagen } from "./dienstwagen-bezug.ts";
 import { dienstwagenImMonat, dienstwagenUngueltig, sachbezugKfzAus } from "./dienstwagen.ts";
 import { type AusgleichMonat, ausgleichZeile, jahresausgleich } from "./jahresausgleich.ts";
@@ -27,6 +28,7 @@ import { werteStand } from "./werte-stand.ts";
 import { type Abrechnungszeitraum, abrechnungszeitraum, anteiligesGehalt, tagesfreibetrag } from "./zeitraum.ts";
 
 export { arbeitstageImZeitraum, monatsgrenzen, monatsname } from "./kalender.ts";
+export { AUSLAND_ARTEN, type AuslandArt, begrenzteSteuer, FR_LAENDER, freigestellt, type LohnAusland, nichtrueckkehrGrenze } from "./ausland.ts";
 export { nachDemNetto, pauschaleSteuern, steuerfreieBezuege, vorschussWirkung } from "./posten.ts";
 export { mehrfachImMonat, type Mehrfach, WEITERE_ARTEN, type WeitereBeschaeftigung } from "./mehrfach.ts";
 export {
@@ -310,6 +312,8 @@ export function lohnabrechnung(eingabe: LohnabrechnungEingabe): LohnabrechnungEr
   if (offen) return fehler("nicht-unterstuetzt", offen);
   const sonderfall = sonderfallFehler(e, b.laufend + summen.steuerEinmalig, z);
   if (sonderfall) return fehler("ungueltig", sonderfall);
+  const ausland = auslandFehler(s, b.posten);
+  if (ausland) return fehler("nicht-unterstuetzt", ausland);
   const sv = sozialversicherung(e.jahr, svEingabe(e, b.svLaufend, summen.svEinmalig, z));
   if (!sv.ok) return sv;
   const keinMinijob = regelmaessigUeberMinijob(e);
@@ -318,24 +322,33 @@ export function lohnabrechnung(eingabe: LohnabrechnungEingabe): LohnabrechnungEr
   const imMonat = b.svLaufend + summen.svEinmalig;
   const schwankung = schwankungHinweis(e.jahr, imMonat, beitraege, e.minijobJahr ? jahresprognose(e, e.minijobJahr, b.svLaufend, summen.svEinmalig) : null);
   const zuschuss = beitraege.zuschuss ? beitraege.zuschuss.kv + beitraege.zuschuss.pv : s.kv.art === "privat" ? s.kv.arbeitgeberzuschuss : 0;
-  const st = steuern(e, b.laufend, zuschuss, z);
+  const frei = freigestellt(s);
+  const st = frei ? OHNE_STEUERN : steuern(e, b.laufend, zuschuss, z);
   if ("ok" in st) return st;
   // Die Pauschsteuer im Minijob erfasst nur beitragspflichtiges Entgelt, eine Abfindung folgt den ELStAM (R 40a.2 Satz 3 und 4 LStR)
-  const nachElstam = pauschalBesteuert(s) ? { laufend: 0, einmalig: summen.abfindung } : { laufend: b.laufend, einmalig: summen.steuerEinmalig };
+  const nachElstam = frei
+    ? { laufend: 0, einmalig: 0 }
+    : pauschalBesteuert(s)
+      ? { laufend: 0, einmalig: summen.abfindung }
+      : { laufend: b.laufend, einmalig: summen.steuerEinmalig };
   const stEinmal = nachElstam.einmalig > 0 ? steuernEinmalig(e, { ...nachElstam, abfindung: summen.abfindung }, zuschuss) : null;
   if (stEinmal && "ok" in stEinmal) return stEinmal;
   const brutto = b.entgelt + summen.brutto;
-  const summe = {
+  const steuerBrutto = nachElstam.laufend + nachElstam.einmalig;
+  const ungekuerzt = {
     lohnsteuer: st.lohnsteuer + (stEinmal?.lohnsteuer ?? 0),
     soli: st.soli + (stEinmal?.soli ?? 0),
     kirchensteuer: st.kirchensteuer + (stEinmal?.kirchensteuer ?? 0),
   };
+  const summe = s.ausland?.art === "schweiz" ? begrenzteSteuer(ungekuerzt, steuerBrutto) : ungekuerzt;
   const netto = brutto - steuersumme(summe) - beitraege.arbeitnehmer;
-  const steuerBrutto = nachElstam.laufend + nachElstam.einmalig;
-  const einzeln = mitPauschalerSteuer(e, [
-    ...(b.entgelt > 0 ? [bestandteil(s, b.entgelt)] : []),
-    ...postenBestandteile(b.posten, s, e.bundesland, { steuern: stEinmal, vorarbeitgeber: e.vorarbeitgeber }, e.kirchePauschal === "vereinfacht"),
-  ]);
+  const einzeln = mitFreistellung(
+    s,
+    mitPauschalerSteuer(e, [
+      ...(b.entgelt > 0 ? [bestandteil(s, b.entgelt)] : []),
+      ...postenBestandteile(b.posten, s, e.bundesland, { steuern: stEinmal, vorarbeitgeber: e.vorarbeitgeber }, e.kirchePauschal === "vereinfacht"),
+    ]),
+  );
   const selbst = selbstGetragen(e, beitraege.pauschsteuer, einzeln);
   const ausgleich = ausgleichDezember(e, { ...summe, steuerBrutto, zuschuss, bestandteile: einzeln });
   if ("ok" in ausgleich) return ausgleich;
@@ -352,7 +365,7 @@ export function lohnabrechnung(eingabe: LohnabrechnungEingabe): LohnabrechnungEr
     brutto,
     steuerBrutto,
     svBrutto,
-    pauschalBrutto: b.laufend + summen.steuerEinmalig - steuerBrutto,
+    pauschalBrutto: frei ? 0 : b.laufend + summen.steuerEinmalig - steuerBrutto,
     sachbezugKfz: sachbezugKfzAus(einzeln),
     ...summe,
     sv: mitStand,

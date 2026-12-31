@@ -17,11 +17,12 @@ import type { DlsWerte } from "./dls-format.ts";
  */
 
 /** Steuerliche Behandlung einer Lohnart; bei pauschaler Steuer mit ihrem Satz in Basispunkten */
-type Behandlung = "laufend" | "sonstig" | "frei" | `pauschal${number}`;
+type Behandlung = "laufend" | "sonstig" | "frei" | "dba" | "ate" | `pauschal${number}`;
 
 const BEHANDLUNG_NAME = (b: Behandlung): string => {
   if (b === "laufend") return "laufend versteuert";
   if (b === "sonstig") return "als sonstiger Bezug versteuert";
+  if (b === "dba" || b === "ate") return `freigestellt nach ${b.toUpperCase()}`;
   return b === "frei" ? "steuerfrei" : `pauschal mit ${Number(b.slice(8)) / 100} % versteuert`;
 };
 
@@ -60,6 +61,12 @@ const GRUND_SATZ: Record<number, string> = {
 };
 /** Pauschale Steuer auf den ganzen Lohn nach § 40a EStG */
 const GRUND_40A: Record<number, string> = { 200: "§ 40a Abs. 2 EStG", 2000: "§ 40a Abs. 2a EStG", 2500: "§ 40a Abs. 1 EStG" };
+
+/** Grund und Steuerschlüssel bei Freistellung; sie steht unter Progressionsvorbehalt (§ 32b Abs. 1 Satz 1 Nr. 2 und 3 EStG) */
+const FREISTELLUNG: Partial<Record<Behandlung, { grund: string; schluessel: string }>> = {
+  dba: { grund: "Doppelbesteuerungsabkommen, § 39 Abs. 4 Nr. 5 EStG", schluessel: "7" },
+  ate: { grund: "Auslandstätigkeitserlass, § 34c Abs. 5 EStG", schluessel: "7" },
+};
 
 /** Eigene Lohnart aus den Einstellungen */
 export interface EigeneLohnart {
@@ -145,6 +152,7 @@ const satz40a = (s: LohnStammdaten): BasisPoints => (s.pauschal ?? 2) * 100;
 function behandlungVon(b: Bestandteil, s: LohnStammdaten): Behandlung {
   if (b.pauschalBesteuert) return `pauschal${satz40a(s)}`;
   if (b.pauschal) return `pauschal${b.pauschal.satz}`;
+  if (b.freistellung) return b.freistellung === "16b" ? "ate" : "dba";
   if (!b.steuerpflichtig) return "frei";
   return b.laufend ? "laufend" : "sonstig";
 }
@@ -171,15 +179,17 @@ function ausBestandteil(b: Bestandteil, s: LohnStammdaten, eigene: ReadonlyMap<s
   const pauschal = behandlung.startsWith("pauschal") ? Number(behandlung.slice(8)) : null;
   const netto = b.wirkung === "netto";
   const abzug = netto && (fest?.abzug === true || eigen?.basis === "abzug" || key === VERRECHNUNG.vorschuss || key === PAUSCHSTEUER_SELBST);
-  const grund =
-    pauschal === null
+  const freigestellt = FREISTELLUNG[behandlung];
+  const grund = freigestellt
+    ? freigestellt.grund
+    : pauschal === null
       ? behandlung === "frei"
         ? (GRUND[key] ?? eigen?.grundlage ?? "")
         : ""
       : b.pauschalBesteuert
         ? (GRUND_40A[pauschal] ?? "")
         : (GRUND_PAUSCHAL[key] ?? (eigen?.grundlage || (GRUND_SATZ[pauschal] ?? "")));
-  const zeile = b.steuerpflichtig ? (MEHRJAEHRIG.has(key) ? "3, 10" : "3") : fest?.zeile && String(fest.zeile);
+  const zeile = b.steuerpflichtig ? (MEHRJAEHRIG.has(key) ? "3, 10" : "3") : (b.freistellung ?? (fest?.zeile && String(fest.zeile)));
   const frei = grund ? "1" : "0";
   const steuerpflichtig = MEHRJAEHRIG.has(key) ? "5" : behandlung === "laufend" ? "2" : "3";
   return {
@@ -193,7 +203,7 @@ function ausBestandteil(b: Bestandteil, s: LohnStammdaten, eigene: ReadonlyMap<s
       grundlohn: key === GRUNDLOHN || istStundenlohn(key),
       entlassung: key === "abfindung",
     }),
-    schluessel: pauschal !== null ? "4" : b.steuerpflichtig ? steuerpflichtig : fest?.zeile === 15 ? "7" : frei,
+    schluessel: freigestellt ? freigestellt.schluessel : pauschal !== null ? "4" : b.steuerpflichtig ? steuerpflichtig : fest?.zeile === 15 ? "7" : frei,
     betrag: abzug ? -b.betrag : b.betrag,
     satz: pauschal,
     stunden:

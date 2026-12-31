@@ -123,6 +123,7 @@ const PAGES = [
   "/lohn/unfallversicherung",
   "/lohn/pruefung",
   "/lohn/ende",
+  "/lohn/ausland",
   "/lohn/personalakte",
   "/lohn/einrichten",
   "/lohn/elstam",

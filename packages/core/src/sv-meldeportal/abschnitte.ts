@@ -1,3 +1,4 @@
+import { landName } from "../laender.ts";
 import { monatsgrenzen } from "../lohnabrechnung/kalender.ts";
 import type { Cents } from "../money.ts";
 import { einzugsstelle, gerechnetePersonengruppe } from "./beitragsnachweis.ts";
@@ -142,6 +143,7 @@ export function personAbschnitt(p: SvPerson, nummerErsetzt = false): Abschnitt {
       pflicht("Straße und Hausnummer", p.strasse),
       pflicht("Postleitzahl", p.plz),
       pflicht("Wohnort", p.ort),
+      ...(p.lohn.ausland && p.lohn.ausland.staat !== "DE" ? [feld("Land", landName(p.lohn.ausland.staat))] : []),
     ],
   };
 }

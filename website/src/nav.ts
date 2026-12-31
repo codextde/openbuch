@@ -721,6 +721,7 @@ export const nav: Nav = [
           ["lohn-erstattung", "Mutterschutz und Erstattungen"],
           ["lohn-unfallversicherung", "Unfallversicherung"],
           ["lohn-pruefung", "Prüfungen"],
+          ["lohn-ausland", "Ausland"],
           ["lohn-ende", "Lohn beenden oder umziehen"],
           ["lohn-abrechnung", "Monat abrechnen"],
           ["lohn-buchung", "Buchung und Zahlung"],

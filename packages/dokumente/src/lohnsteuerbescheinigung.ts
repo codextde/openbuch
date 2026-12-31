@@ -88,7 +88,7 @@ export function lstbAusdruckPdfData({ werte: w, angaben: { arbeitnehmer: n, arbe
     zeilen: [
       zeile("1.", "Bescheinigungszeitraum", `${ttmm(w.von)} – ${ttmm(w.bis)}`),
       zeile("2.", "Zeiträume ohne Anspruch auf Arbeitslohn (Anzahl „U“)", w.unterbrechungen ? String(w.unterbrechungen) : leer),
-      zeile("", "Großbuchstaben (S, M, F, FR)"),
+      zeile("", "Großbuchstaben (S, M, F, FR)", w.grenzgaengerFr ?? leer),
       zeile("3.", "Bruttoarbeitslohn einschl. Sachbezüge", formatDecimal(w.bruttoarbeitslohn)),
       zeile("4.", "Einbehaltene Lohnsteuer von 3.", formatDecimal(w.lohnsteuer)),
       zeile("5.", "Einbehaltener Solidaritätszuschlag von 3.", formatDecimal(w.soli)),
@@ -106,8 +106,8 @@ export function lstbAusdruckPdfData({ werte: w, angaben: { arbeitnehmer: n, arbe
       zeile("13.–14.", "unbesetzt"),
       weitere(15),
       zeile("15a.", "(Saison-)Kurzarbeitergeld in 15. enthalten"),
-      zeile("16. a)", "Steuerfreier Arbeitslohn nach Doppelbesteuerungsabkommen (DBA)"),
-      zeile("16. b)", "Steuerfreier Arbeitslohn nach Auslandstätigkeitserlass"),
+      zeile("16. a)", "Steuerfreier Arbeitslohn nach Doppelbesteuerungsabkommen (DBA)", betrag(w.weitere?.["16a"] ?? 0)),
+      zeile("16. b)", "Steuerfreier Arbeitslohn nach Auslandstätigkeitserlass", betrag(w.weitere?.["16b"] ?? 0)),
       weitere(17),
       weitere(18),
       ab2026 || !w.mehrjaehrig

@@ -1,4 +1,5 @@
 import type { LohnStammdaten } from "./lohnabrechnung/typen.ts";
+import { freigestellt } from "./lohnabrechnung/ausland.ts";
 import { pauschalBesteuert } from "./lohnabrechnung/pauschal.ts";
 import { privateVorsorge2025 } from "./lohnsteuer/index.ts";
 import { istMinijob, type LstbAbrechnung, type LstbEingabe, type LstbMerkmale, type LstbWerte, type VORTRAG_ZEILEN } from "./lohnsteuerbescheinigung.ts";
@@ -33,6 +34,15 @@ export function werteAus(e: LstbEingabe, abrechnungen: readonly LstbAbrechnung[]
   // Beiträge auf pauschal Besteuertes gehören nicht hinein; im Minijob mit Pauschsteuer ist nur die Abfindung nach den ELStAM
   // versteuert. Nach den ELStAM besteuert zählen auch die 15 % des Arbeitgebers zur Rentenversicherung (LStH, Anhang 23 I Nr. 11)
   const beitraege = (f: (sv: LstbAbrechnung["sv"]) => Cents) => summe((a) => (pauschalBesteuert(a.stammdaten) ? 0 : f(a.sv)));
+  // Beiträge auf freigestellten Lohn gehören nicht in die Zeilen 22 bis 27; ganz bescheinigt werden in 24 bis 26 die freiwillig und
+  // privat Versicherter (BMF-Schreiben vom 29.8.2025, Bescheinigung bei steuerfreiem Arbeitslohn)
+  const versteuert = (f: (sv: LstbAbrechnung["sv"]) => Cents) => summe((a) => (pauschalBesteuert(a.stammdaten) || freigestellt(a.stammdaten) ? 0 : f(a.sv)));
+  const krankPflege = (f: (sv: LstbAbrechnung["sv"]) => Cents) =>
+    summe((a) => {
+      const { kv } = a.stammdaten;
+      const pflichtversichert = kv.art === "gesetzlich" && !kv.freiwillig;
+      return pauschalBesteuert(a.stammdaten) || (freigestellt(a.stammdaten) && pflichtversichert) ? 0 : f(a.sv);
+    });
   const freiwillig = (f: (sv: LstbAbrechnung["sv"]) => Cents) =>
     summe((a) => (!istMinijob(a) && a.stammdaten.kv.art === "gesetzlich" && a.stammdaten.kv.freiwillig ? f(a.sv) : 0));
   const zuschussGkv = freiwillig((sv) => sv.kv.ag + sv.kvZusatz.ag);
@@ -55,27 +65,29 @@ export function werteAus(e: LstbEingabe, abrechnungen: readonly LstbAbrechnung[]
   const zuschussbeitrag = letzteKv.art === "privat" ? (letzteKv.beitragKv ?? 0) + (letzteKv.beitragPv ?? 0) : 0;
   const davor = (zeile: (typeof VORTRAG_ZEILEN)[number]) => vortrag?.werte[zeile] ?? 0;
   const pkvDavor = vortrag?.werte.pkvBasis ?? 0;
-  const zeilen = [...new Set(abrechnungen.flatMap((a) => Object.keys(a.weitere ?? {})))].map(Number) as BescheinigungZeile[];
+  const zeilen = [...new Set(abrechnungen.flatMap((a) => Object.keys(a.weitere ?? {})))] as unknown as BescheinigungZeile[];
   const weitere = Object.fromEntries(zeilen.map((zeile) => [zeile, summe((a) => a.weitere?.[zeile] ?? 0)]));
+  const fr = abrechnungen.findLast((a) => a.stammdaten.ausland?.fr)?.stammdaten.ausland?.fr;
   const mehrjaehrig = summe((a) => a.mehrjaehrig ?? 0) + davor("mehrjaehrig");
   return {
     jahr,
     ...dauer,
     ...(e.unterbrechungen ? { unterbrechungen: e.unterbrechungen } : {}),
+    ...(fr ? { grenzgaengerFr: fr } : {}),
     bruttoarbeitslohn: summe((a) => a.steuerBrutto) + (vortrag?.werte.arbeitslohn ?? 0),
     lohnsteuer: summe((a) => a.lohnsteuer) + davor("lohnsteuer"),
     soli: summe((a) => a.soli) + davor("soli"),
     kirchensteuer: summe((a) => a.kirchensteuer) + davor("kirchensteuer"),
     ...(mehrjaehrig > 0 ? { mehrjaehrig } : {}),
     ...(zeilen.length > 0 ? { weitere } : {}),
-    rvArbeitgeber: beitraege((sv) => sv.rv.ag) + davor("rvArbeitgeber"),
-    rvArbeitnehmer: beitraege((sv) => sv.rv.an) + davor("rvArbeitnehmer"),
+    rvArbeitgeber: versteuert((sv) => sv.rv.ag) + davor("rvArbeitgeber"),
+    rvArbeitnehmer: versteuert((sv) => sv.rv.an) + davor("rvArbeitnehmer"),
     ...(zuschussGkv > 0 ? { zuschussGkv } : {}),
     ...(zuschussPkv > 0 ? { zuschussPkv } : {}),
     ...(zuschussPv > 0 ? { zuschussPv } : {}),
-    kvArbeitnehmer: beitraege((sv) => sv.kv.an + sv.kvZusatz.an) + zuschussGkv + davor("kvArbeitnehmer"),
-    pvArbeitnehmer: beitraege((sv) => sv.pv.an) + pvFreiwillig + davor("pvArbeitnehmer"),
-    avArbeitnehmer: beitraege((sv) => sv.av.an) + davor("avArbeitnehmer"),
+    kvArbeitnehmer: krankPflege((sv) => sv.kv.an + sv.kvZusatz.an) + zuschussGkv + davor("kvArbeitnehmer"),
+    pvArbeitnehmer: krankPflege((sv) => sv.pv.an) + pvFreiwillig + davor("pvArbeitnehmer"),
+    avArbeitnehmer: versteuert((sv) => sv.av.an) + davor("avArbeitnehmer"),
     pkvBasis:
       pkv.some((b) => b > 0) || pkvDavor > 0
         ? { letzterMonat: letzteKv.art === "privat" ? letzteKv.basisbeitrag : 0, jahr: pkv.reduce((s, b) => s + b, pkvDavor) }

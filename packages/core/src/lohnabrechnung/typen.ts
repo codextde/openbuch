@@ -7,6 +7,7 @@ import type { SvBeitraege, Ueberschreitung } from "../sozialversicherung/index.t
 import type { Bundesland } from "../steuernummer.ts";
 import type { Kurzfristig, KurzfristigeZeit, KurzfristigMonat } from "./kurzfristig.ts";
 import type { Mehrfach } from "./mehrfach.ts";
+import type { LohnAusland } from "./ausland.ts";
 
 /**
  * Beschäftigungsarten, die Haben abrechnet, in Stufen nach Risiko (docs/lohn.md):
@@ -113,6 +114,8 @@ export interface LohnStammdaten {
   pauschsteuerSelbst?: true;
   /** Weitere Beschäftigungen im Monat und was aus ihnen folgt */
   mehrfach?: Mehrfach;
+  /** Wohnsitz im Ausland, Freistellung oder Grenzgänger aus der Schweiz */
+  ausland?: LohnAusland;
 }
 
 /** Bezüge, die wiederkehren und deshalb zum regelmäßigen Entgelt zählen, aus `regelmaessigeBezuege` */
@@ -247,6 +250,8 @@ export interface Bestandteil {
    * und in Abrechnungen aus der Zeit vor #2293; an ihm erkennen Buchung und Lohnkonto den Sachbezug einer Abrechnung
    */
   sachbezug?: "kfz";
+  /** Wegen einer Freistellung steuerfrei, mit der Zeile der Lohnsteuerbescheinigung */
+  freistellung?: "16a" | "16b";
   /** Im Lohnsteuer-Jahresausgleich erstattet (§ 42b EStG); der Betrag ist die Summe */
   erstattung?: Steuern;
   /** Korrektur eines früheren Monats, die diese Zeile verrechnet */

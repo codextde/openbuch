@@ -72,6 +72,8 @@ export interface Lohnart {
 /** Zeilen der Lohnsteuerbescheinigung neben dem Arbeitslohn, mit ihrem Text im amtlichen Muster */
 export const BESCHEINIGUNG_ZEILEN = {
   15: "Leistungen, die dem Progressionsvorbehalt unterliegen (z. B. Lohnersatzleistungen)",
+  "16a": "Steuerfreier Arbeitslohn nach Doppelbesteuerungsabkommen",
+  "16b": "Steuerfreier Arbeitslohn nach Auslandstätigkeitserlass",
   17: "Steuerfreie Arbeitgeberleistungen, die auf die Entfernungspauschale anzurechnen sind",
   18: "Pauschal mit 15 % besteuerte Arbeitgeberleistungen für Fahrten zwischen Wohnung und erster Tätigkeitsstätte",
   20: "Steuerfreie Verpflegungszuschüsse bei Auswärtstätigkeit",
@@ -231,10 +233,12 @@ export const istStundenlohn = (key: string | undefined): boolean => STUNDENLOHN.
 export const istZuschlag = (key: string | undefined): boolean => key !== undefined && istLohnartKey(key) && (LOHNARTEN[key] as Lohnart).zuschlag === true;
 
 /** Summen der Bezüge, die in eigenen Zeilen der Lohnsteuerbescheinigung stehen */
-export function bescheinigungZeilen(bestandteile: readonly { lohnart?: string; betrag: Cents }[]): Partial<Record<BescheinigungZeile, Cents>> {
+export function bescheinigungZeilen(
+  bestandteile: readonly { lohnart?: string; betrag: Cents; freistellung?: BescheinigungZeile }[],
+): Partial<Record<BescheinigungZeile, Cents>> {
   const summen: Partial<Record<BescheinigungZeile, Cents>> = {};
-  for (const { lohnart: key, betrag } of bestandteile) {
-    const zeile = key && istLohnartKey(key) ? (LOHNARTEN[key] as Lohnart).zeile : undefined;
+  for (const { lohnart: key, betrag, freistellung } of bestandteile) {
+    const zeile = freistellung ?? (key && istLohnartKey(key) ? (LOHNARTEN[key] as Lohnart).zeile : undefined);
     if (zeile) summen[zeile] = (summen[zeile] ?? 0) + betrag;
   }
   return summen;
