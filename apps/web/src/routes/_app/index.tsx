@@ -58,6 +58,7 @@ import { ermutigung, gruss } from "../../lib/begruessung.ts";
 import { useBereichAktiv } from "../../lib/use-bereich.ts";
 import diagramm from "../../styles/auswertungen.css?url";
 import styles from "../../styles/uebersicht.css?url";
+import einrichtungStile from "../../styles/einrichtung.css?url";
 
 export const Route = createFileRoute("/_app/")({
   loader: async () => {
@@ -112,7 +113,7 @@ export const Route = createFileRoute("/_app/")({
       frei,
     };
   },
-  head: () => ({ meta: [{ title: tabTitel("Übersicht") }], links: [diagramm, styles].map((href) => ({ rel: "stylesheet", href })) }),
+  head: () => ({ meta: [{ title: tabTitel("Übersicht") }], links: [diagramm, styles, einrichtungStile].map((href) => ({ rel: "stylesheet", href })) }),
   component: OverviewPage,
 });
 
@@ -340,11 +341,7 @@ function OverviewPage() {
     arbeit: nichtsOffen(data.invoices.arbeit, angebote) ? null : <OffeneArbeitKarte arbeit={data.invoices.arbeit} angebote={angebote} mahnwesen={mahnwesen} />,
     voranmeldungen:
       (vatRequired && !leer) || data.recent.length > 0 ? <LetzteVoranmeldungen data={data} elsterHinweise={elsterHinweise} laufend={data.laufend} /> : null,
-    rechnungen: leer ? (
-      <ErsteSchritte mitKonto={data.invoices.bank.length > 0} schreiben={schreiben} mitBeleg={data.belegeOffen > 0} />
-    ) : (
-      <LetzteRechnungen recent={data.invoices.recent} schreiben={schreiben} />
-    ),
+    rechnungen: leer ? <ErsteSchritte data={data} schreiben={schreiben} /> : <LetzteRechnungen recent={data.invoices.recent} schreiben={schreiben} />,
   };
 
   return (

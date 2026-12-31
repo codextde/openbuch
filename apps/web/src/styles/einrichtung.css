@@ -1,0 +1,18 @@
+/* Einrichtung: Antworten nebeneinander, die Rechtsformen in Spalten, die Haken des Menüs in drei Gruppen */
+.einrichtung-fragen .frage { flex-direction: row; flex-wrap: wrap; column-gap: 24px; }
+.einrichtung-fragen .frage > .field-hint { flex-basis: 100%; }
+.einrichtung-fragen .frage:has(> label:nth-of-type(6)) { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.einrichtung-fragen .frage:has(> label:nth-of-type(6)) > .field-hint { grid-column: 1 / -1; }
+@media (max-width: 640px) { .einrichtung-fragen .frage:has(> label:nth-of-type(6)) { grid-template-columns: 1fr 1fr; } }
+.menue-schritt { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px 32px; align-items: start; }
+.menue-schritt .choice-group { gap: 0; }
+.menue-schritt .checkbox { min-height: 32px; }
+.menue-schritt .checkbox-hinted { padding-bottom: 8px; }
+.menue-schritt .choice-group > legend { font-size: 14px; font-weight: 600; color: var(--ink); }
+/* Erste Schritte auf der leeren Übersicht: ganze Zeilen zum Antippen, so hoch wie eine Aufgabe unter „Zu erledigen“ */
+.erste-schritte { margin: 0 -12px; padding: 0; list-style: none; }
+.erste-schritte a { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px; border-radius: calc(var(--item-radius) * 4 / 3); color: var(--ink); text-decoration: none; }
+.erste-schritte a:hover { background: var(--ground); }
+.erste-schritte svg { flex: none; color: var(--muted); }
+.erste-schritte a > span { display: flex; flex-direction: column; gap: 4px; flex-grow: 1; }
+.erste-schritte strong { font-weight: 500; }

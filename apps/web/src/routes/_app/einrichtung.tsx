@@ -16,6 +16,7 @@ import { useSubmitCheck } from "../../lib/use-submit-check.ts";
 import { FirmaSchritt, useFirma } from "../../openbuch/einrichtung/FirmaSchritt.tsx";
 import { MenueSchritt, useMenue } from "../../openbuch/einrichtung/MenueSchritt.tsx";
 import { getEinrichtung, saveEinrichtung } from "../../server/functions/einrichtung.ts";
+import styles from "../../styles/einrichtung.css?url";
 
 export const Route = createFileRoute("/_app/einrichtung")({
   // Nur der Inhaber richtet ein; die Steuerberatung leitet _app schon um, das hier hält es auch ohne fest
@@ -23,7 +24,7 @@ export const Route = createFileRoute("/_app/einrichtung")({
     if (context.user.role !== "inhaber") throw redirect({ to: "/" });
   },
   loader: () => getEinrichtung(),
-  head: () => ({ meta: [{ title: tabTitel("Einrichtung") }] }),
+  head: () => ({ meta: [{ title: tabTitel("Einrichtung") }], links: [{ rel: "stylesheet", href: styles }] }),
   component: EinrichtungPage,
 });
 

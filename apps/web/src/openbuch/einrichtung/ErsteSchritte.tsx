@@ -1,10 +1,19 @@
 import { Link, type LinkProps } from "@tanstack/react-router";
 import { Icon, type IconName } from "../../components/Icon.tsx";
+import type { UebersichtDaten } from "../../components/UebersichtKennzahlen.tsx";
 
 type Schritt = Pick<LinkProps, "to"> & { icon: IconName; titel: string; satz: string };
 
 /** Statt leerer Karten, solange die Firma noch keine Zahlen hat */
-export function ErsteSchritte({ mitKonto, mitBeleg, schreiben }: { mitKonto: boolean; mitBeleg: boolean; schreiben: boolean }) {
+export function ErsteSchritte({
+  data,
+  schreiben,
+}: {
+  data: Pick<UebersichtDaten, "belegeOffen"> & { invoices: Pick<UebersichtDaten["invoices"], "bank"> };
+  schreiben: boolean;
+}) {
+  const mitBeleg = data.belegeOffen > 0;
+  const mitKonto = data.invoices.bank.length > 0;
   const schritte: Schritt[] = [
     ...(schreiben
       ? [{ to: "/rechnungen/neu", icon: "invoice", titel: "Erste Rechnung schreiben", satz: "Den Kunden legst du dabei gleich mit an" } as const]
