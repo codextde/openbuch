@@ -1,5 +1,6 @@
 import { chosenLines } from "@haben/core";
 import { z } from "zod";
+import { db } from "../../../db/index.ts";
 import {
   deliveryNoteDraftSchema,
   createDeliveryNoteDraft,
@@ -7,6 +8,7 @@ import {
   externalReferenceSchema,
   getQuote,
   orderConfirmationsForQuote,
+  uebernommenesMarkenprofil,
 } from "../../rechnungen/index.ts";
 import { hasScope } from "../../mcp/index.ts";
 import { abfangen, created } from "../delivery-notes.ts";
@@ -72,7 +74,8 @@ async function fromQuote(request: ApiRequest): Promise<ApiResult> {
             ...(issueDate ? { issueDate } : {}),
             ...(note === undefined ? {} : { note }),
             title,
-            letterheadProfileId: quote.seller?.profil?.id,
+            // Wie in der App: das Profil des Angebots, und ist es gelöscht, das Standardprofil
+            letterheadProfileId: (await uebernommenesMarkenprofil(db, quote)) ?? null,
             deliveryDate: deliveryDate ?? quote.serviceTo ?? quote.serviceFrom ?? issueDate ?? request.today,
             contactId: quote.contactId,
             deliveryAddress: quote.deliveryAddress,

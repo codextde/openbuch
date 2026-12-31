@@ -31,7 +31,7 @@ export {
   removeQuoteDefaultAttachment,
 } from "./quote-default-attachments.ts";
 export { fetchBaseRate } from "./base-rate.ts";
-export { texteNachKundenwechsel } from "./beleg-markenprofil.ts";
+export { texteNachKundenwechsel, uebernommenesMarkenprofil } from "./beleg-markenprofil.ts";
 export { draftChangedSince, withDraftVersion } from "./draft-version.ts";
 export { loadOrderConfirmationPdf } from "./openbuch/bestaetigung-datei.ts";
 export { invoiceWithVersion, quoteWithVersion } from "./entwurf-mit-stand.ts";

@@ -86,6 +86,30 @@ describe.skipIf(!testDatabaseUrl)("REST-API: Verkaufsbelege (Postgres)", () => {
     expect((await t.call(token, "POST", `/lieferscheine/${lieferschein.json.id}/festschreiben`, {})).json).toMatchObject({ festgeschrieben: true });
   });
 
+  it("Lieferschein aus einem Angebot, dessen Markenprofil gelöscht ist: wie in der App mit dem Standardprofil", async () => {
+    const stamm = await import("../../stammdaten/index.ts");
+    const leer = { brand: "", email: "", phone: "", website: "", bankverbindungId: null, defaultKost1Id: null, defaultKost2Id: null };
+    const marke = await stamm.markenprofilAnlegen(AKTEUR, { ...leer, name: "Marke B" });
+    const token = await t.token(["angebote:entwuerfe", "angebote:festschreiben", "lieferscheine:entwuerfe"], "*");
+    const angenommen = async () => {
+      const angebot = await t.call(token, "POST", "/angebote", { contactId: kunde, letterheadProfileId: marke, lines: [zeile()] });
+      expect(angebot.status, JSON.stringify(angebot.json)).toBe(201);
+      await t.call(token, "POST", `/angebote/${angebot.json.id}/festschreiben`, {});
+      expect((await t.call(token, "POST", `/angebote/${angebot.json.id}/antwort`, { decision: "angenommen" })).json).toMatchObject({ decision: "angenommen" });
+      return angebot.json.id as string;
+    };
+    const lieferschein = async (id: string) => {
+      const { status, json } = await t.call(token, "POST", `/angebote/${id}/lieferschein`, {});
+      expect(status, JSON.stringify(json)).toBe(201);
+      const [row] = await t.sql`select letterhead_profile_id from delivery_note_drafts where id = ${json.id}`;
+      return row?.letterhead_profile_id ?? null;
+    };
+    const [mitMarke, ohne] = [await angenommen(), await angenommen()];
+    expect(await lieferschein(mitMarke)).toBe(marke);
+    await stamm.markenprofilLoeschen(AKTEUR, marke);
+    expect(await lieferschein(ohne)).toBeNull();
+  });
+
   it("berechnet festgeschriebene Lieferscheine einer Auftragsbestätigung und jeden nur einmal", async () => {
     const token = await t.token(["auftragsbestaetigungen:anlegen", "lieferscheine:entwuerfe", "lieferscheine:festschreiben", "rechnungen:entwuerfe"], "*");
     const bestaetigung = await t.call(token, "POST", "/auftragsbestaetigungen", { contactId: kunde, lines: [zeile()], ...shop });
