@@ -228,7 +228,10 @@ export function SendMailForm({
   scheduled = null,
   onDone,
   onCancel,
+  ohneZugang,
 }: {
+  /** Ohne E-Mail-Zugang: PDF zum Selbstverschicken und der Weg zurück, wenn das Formular sonst keinen hat */
+  ohneZugang?: { pdf?: string; onCancel: () => void };
   kind: MailKind;
   /** Belegart der Rechnung (#3744) */
   art?: Belegart;
@@ -245,7 +248,8 @@ export function SendMailForm({
   const state = useMailFormState(kind, id);
   const { form, fehler, busy, error, onSubmit } = useMailSubmit(kind, id, state, scheduled, onDone);
 
-  if (!state.draft?.configured) return <FormUnavailable loading={!state.draft} error={error} onCancel={onCancel} />;
+  if (!state.draft?.configured)
+    return <FormUnavailable loading={!state.draft} error={error} pdf={ohneZugang?.pdf} onCancel={onCancel ?? ohneZugang?.onCancel} />;
 
   return (
     <form ref={form} className="stack" style={{ gap: 10 }} onSubmit={onSubmit} noValidate aria-label={formName(kind, art)}>
