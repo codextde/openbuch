@@ -84,8 +84,15 @@ export {
 export { kassenFristen } from "./openbuch/kassen-frist.ts";
 export { lohnjournalDatei, lohnjournalSeite } from "./openbuch/lohnjournal.ts";
 export { alleLstbAusdrucke } from "./openbuch/lstb-alle.ts";
-export { holeStammdatendatei, kassenUebernahmeSchema, stammdatenAbgleich, STAMMDATENDATEI_MAX, uebernehmeStammdaten } from "./openbuch/stammdatendatei.ts";
-export type { Kassenabgleich, KassenVorschlag } from "./openbuch/stammdatendatei.ts";
+export {
+  holeStammdatendatei,
+  type Kassenabgleich,
+  kassenUebernahmeSchema,
+  type KassenVorschlag,
+  stammdatenAbgleich,
+  STAMMDATENDATEI_MAX,
+  uebernehmeStammdaten,
+} from "./openbuch/stammdatendatei.ts";
 export { meldebescheinigungen, meldebescheinigungPdf } from "./openbuch/meldebescheinigung.ts";
 export { abrechnungDatei, lohnkontoDatei, lohnkontoDesJahres } from "./lohnkonto.ts";
 export { gebuchteAbrechnungen, lohnverbindlichkeitSaldo, nachbuchen, offeneLohnverbindlichkeit, sperreLohnzahlung } from "./buchung.ts";

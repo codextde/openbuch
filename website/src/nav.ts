@@ -744,6 +744,7 @@ export const nav: Nav = [
           ["lohn-kurzarbeit", "Kurzarbeit"],
           ["lohn-ende", "Lohn beenden oder umziehen"],
           ["lohn-abrechnung", "Monat abrechnen"],
+          ["lohn-journal", "Lohnjournal"],
           ["meine-unterlagen", "Meine Unterlagen"],
           ["lohn-buchung", "Buchung und Zahlung"],
           ["lohn-korrektur", "Lohn korrigieren"],

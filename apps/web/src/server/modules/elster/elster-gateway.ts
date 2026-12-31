@@ -1,4 +1,4 @@
-import { TEST_HERSTELLER_ID, type ElsterClient, type ElsterResult } from "@haben/elster";
+import { buildPostfachBestaetigungXml, TEST_HERSTELLER_ID, type ElsterClient, type ElsterResult } from "@haben/elster";
 import { desc, eq, sql } from "drizzle-orm";
 import { decrypt } from "../../crypto.ts";
 import { withActor } from "../../db/actor.ts";
@@ -216,4 +216,17 @@ export function uebermitteln<T>(client: ElsterClient, u: Uebermittlung<T>): Prom
     );
     return { ...result, hinweis };
   });
+}
+
+/**
+ * Bestätigt abgeholte Bereitstellungen im Postfach. Das ist keine Abgabe und braucht keine Sperre: Bleibt die Antwort aus,
+ * gelten sie weiter als unbestätigt, und der nächste Abruf bestätigt sie noch einmal.
+ */
+export function abholungBestaetigen(
+  client: ElsterClient,
+  bereitstellungen: string[],
+  kopf: Parameters<typeof buildPostfachBestaetigungXml>[1],
+  { pfx, pin }: Awaited<ReturnType<typeof signatur>>,
+): Promise<ElsterResult> {
+  return client.send(buildPostfachBestaetigungXml(bereitstellungen, kopf), pfx, pin, { test: kopf.test, print: false });
 }

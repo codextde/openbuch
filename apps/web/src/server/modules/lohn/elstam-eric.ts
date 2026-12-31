@@ -1,19 +1,22 @@
 import { kalenderjahr, kalenderjahrZeitraum } from "@haben/core";
-import {
-  buildElstamAnfrageXml,
-  buildElstamXml,
-  buildPostfachBestaetigungXml,
-  elstamListeLesen,
-  elstamListeText,
-  type ElsterClient,
-  type ElsterResult,
-} from "@haben/elster";
+import { buildElstamAnfrageXml, buildElstamXml, elstamListeLesen, elstamListeText, type ElsterClient, type ElsterResult } from "@haben/elster";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { db } from "../../db/index.ts";
 import { type ElstamAngaben, elstamListen, elstamSendungen } from "../../db/openbuch/lohn-steuer.ts";
-import { type Abgabeart, ABRUF, ericKennt, PRODUKT_VERSION, protokollSpalten, SPERRE, signatur, uebermitteln, zugang } from "../elster/index.ts";
+import {
+  abholungBestaetigen,
+  type Abgabeart,
+  ABRUF,
+  ericKennt,
+  PRODUKT_VERSION,
+  protokollSpalten,
+  SPERRE,
+  signatur,
+  uebermitteln,
+  zugang,
+} from "../elster/index.ts";
 import { elstamKopf, meldungAngaben, pruefeMeldung, vorgaengeVon } from "./elstam.ts";
 import { speichereListe, ueberfaellig, wartende } from "./elstam-listen.ts";
 import { getEmployee, LohnError } from "./employees.ts";
@@ -123,9 +126,9 @@ export async function elstamAbholen(
   v: z.output<typeof elstamAbholenSchema> & { herstellerId?: string | undefined; heute: string },
 ): Promise<ElstamAbholung> {
   const { test, herstellerId } = zugang(client, v.kind, v.herstellerId, ABRUF);
-  const { pfx, pin } = await signatur({ pin: v.pin });
+  const unterschrift = await signatur({ pin: v.pin });
   const kopf = { datenlieferant: (await elstamKopf()).datenlieferant, herstellerId, produktVersion: PRODUKT_VERSION, test };
-  const antwort = await client.fetchPostfach(buildElstamAnfrageXml(kopf), pfx, pin, { test, herstellerId });
+  const antwort = await client.fetchPostfach(buildElstamAnfrageXml(kopf), unterschrift.pfx, unterschrift.pin, { test, herstellerId });
   if (!antwort.ok) return { ok: false, message: `Abruf fehlgeschlagen (${antwort.code}): ${antwort.message}` };
 
   const dateien = new Map(antwort.dateien.map((d) => [d.referenzId, d]));
@@ -153,11 +156,12 @@ export async function elstamAbholen(
   const teile = [neu === 0 ? "Keine neuen Listen." : `${neu} neue ${neu === 1 ? "Liste" : "Listen"} abgeholt.`];
   if (fehler.length > 0) teile.push(`${fehler.length} nicht abgeholt: ${fehler.join("; ")}.`);
   if (offen.length > 0) {
-    const xml = buildPostfachBestaetigungXml(
+    const bestaetigung = await abholungBestaetigen(
+      client,
       offen.map((l) => l.bereitstellungId),
       kopf,
+      unterschrift,
     );
-    const bestaetigung = await client.send(xml, pfx, pin, { test, print: false });
     if (!bestaetigung.ok) {
       teile.push(`Die Bestätigung schlug fehl: ${bestaetigung.message} Hol die Listen innerhalb von 24 Stunden noch einmal ab.`);
       return { ok: false, message: teile.join(" ") };
