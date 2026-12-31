@@ -244,6 +244,12 @@ const UNTERSEITEN: readonly { unter: string; to: string; label: string; keywords
   },
   {
     unter: "/lohn",
+    to: "/lohn/unfallversicherung",
+    label: "Unfallversicherung",
+    keywords: "Berufsgenossenschaft BG Gefahrtarif Gefahrtarifstelle Gefahrklasse Lohnnachweis UV Jahresmeldung Arbeitsstunden",
+  },
+  {
+    unter: "/lohn",
     to: "/lohn/personalakte",
     label: "Personalakte",
     keywords: "Unterlagen Dokumente Mitarbeiter Personalfragebogen Bescheinigung Aufbewahrung Kündigung",

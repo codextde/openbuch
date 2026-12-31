@@ -61,6 +61,10 @@ Was Haben nicht sicher kann, meldet es als „nicht unterstützt“ und rechnet 
 
     eAU, Krankengeld, Arbeitsbescheinigung.
 
+- :material-hard-hat: **[Unfallversicherung](lohn-unfallversicherung.md)**
+
+    Gefahrtarif, Stunden, Lohnnachweis.
+
 - :material-folder-account-outline: **[Personalakte](lohn-personalakte.md)**
 
     Unterlagen, Fristen, Vorlagen.

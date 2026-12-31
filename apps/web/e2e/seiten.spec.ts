@@ -89,6 +89,7 @@ async function routes(page: Page): Promise<[string, string | null][]> {
     ["lohn-umstieg", "/lohn/umstieg"],
     ["lohn-abwesenheiten", "/lohn/abwesenheiten"],
     ["lohn-erstattungen", "/lohn/erstattungen"],
+    ["lohn-unfallversicherung", "/lohn/unfallversicherung"],
     ["lohn-personalakte", "/lohn/personalakte"],
     ["lohn-einrichten", "/lohn/einrichten"],
     ["lohn-elstam", "/lohn/elstam"],

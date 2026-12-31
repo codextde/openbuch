@@ -50,7 +50,12 @@ function abrechnung(person: SvPerson, monat: number): SvAbrechnung {
 
 const anlass = (art: SvAnlass["art"], von: string, bis: string | null, angaben: SvAnlass["angaben"] = {}): SvAnlass => ({ id: von, art, von, bis, angaben });
 
-const UV = { betriebsnummer: "15250094", unternehmensnummer: "123456789012345", tarifstelle: "900", hoechstbetrag: 40_000_00 };
+const UV = {
+  betriebsnummer: "15250094",
+  unternehmensnummer: "123456789012345",
+  tarifstellen: [{ id: "t1", nummer: "900", name: "", abJahr: 2024, bisJahr: null }],
+  hoechstbetrag: (): number | null => 40_000_00,
+};
 
 function eingabe(monate: number[], anlaesse: SvAnlass[], lohn: Partial<LohnStammdaten> = {}, gemeldet: string[] = []) {
   const person = { ...PERSON, lohn: { ...LOHN, ...lohn } };
@@ -65,7 +70,9 @@ function eingabe(monate: number[], anlaesse: SvAnlass[], lohn: Partial<LohnStamm
     anlaesse,
     gemeldet: (g: string) => gemeldet.includes(g),
     uv: UV,
-    stunden: () => 1_900_00,
+    uvZuordnungen: [],
+    stunden: () => null,
+    stundenJahr: () => 1_900_00,
   };
 }
 const feld = (m: DeuevMeldung, name: string) => m.abschnitte.flatMap((a) => a.felder).find((f) => f.name === name)?.wert;
@@ -188,7 +195,7 @@ describe("UV-Jahresmeldung (§ 28a Abs. 2a SGB IV)", () => {
   });
 
   it("nimmt nach einem Programmwechsel die Werte der Monate davor dazu, auch in die Jahresmeldung", () => {
-    const e = { ...eingabe([7, 8, 9, 10, 11, 12], []), ruht: () => false, uv: { ...UV, hoechstbetrag: null } };
+    const e = { ...eingabe([7, 8, 9, 10, 11, 12], []), ruht: () => false, uv: { ...UV, hoechstbetrag: () => null } };
     const mit = (uvStunden: number | null) => alle({ ...e, vortrag: () => ({ bisMonat: 6, rvEntgelt: 24_000_00, uvEntgelt: 10_000_00, uvStunden }) });
     expect(mitGrund(alle(e), "92")[0]).toMatchObject({ vollstaendig: false });
     const [m] = mitGrund(mit(1_000_00), "92");

@@ -292,13 +292,64 @@ describe.skipIf(!testDatabaseUrl)("SV-Meldeportal (Postgres)", () => {
 
   it("nennt in der UV-Jahresmeldung die Stunden aus der Arbeitszeit ohne Feiertage", async () => {
     const { angestellt } = await oktoberFestgeschrieben();
-    await lohn.saveLohnbetrieb(actor, { uvBetriebsnummer: "15250094", uvUnternehmensnummer: "123456789012345", uvTarifstelle: "900" });
+    await lohn.saveLohnbetrieb(actor, { uvBetriebsnummer: "15250094", uvUnternehmensnummer: "123456789012345" });
+    await lohn.saveTarifstelle(actor, { nummer: "900", abJahr: 2026 });
     const uv = async () => (await sv.ausfuellliste(2026, 12, heute)).meldungen.find((m) => m.gegenstand === `uv:${angestellt}:2026`)!;
     const wert = async (name: string) => (await uv()).abschnitte.flatMap((a) => a.felder).find((f) => f.name === name);
     expect(await wert("Arbeitsstunden")).toMatchObject({ fehlt: true });
     await sql`update openbuch_mitarbeiter_versionen set werte = werte || '{"arbeitszeit": [800, 800, 800, 800, 800, 0, 0]}'::jsonb where employee_id = ${angestellt}`;
     // Oktober 2026: 22 Wochentage, der Reformationstag ist ein Samstag
     expect((await wert("Arbeitsstunden"))!.wert).toBe("176");
+  });
+
+  it("führt den Lohnnachweis des Betriebs mit Frist, Vermerk und Zuordnung zu Gefahrtarifstellen", async () => {
+    const { angestellt } = await oktoberFestgeschrieben();
+    await lohn.saveLohnbetrieb(actor, { betriebsnummer: "13245768", uvBetriebsnummer: "37916971", uvUnternehmensnummer: "029573442933001" });
+    await sql`update openbuch_mitarbeiter_versionen set werte = werte || '{"arbeitszeit": [800, 800, 800, 800, 800, 0, 0]}'::jsonb`;
+    const seite = () => sv.unfallversicherungSeite(2026, heute);
+    const werte = async (titel: string) => (await seite()).nachweis!.abschnitte.find((a) => a.titel.startsWith(titel))!.felder.map((f) => f.wert);
+    expect((await seite()).nachweis).toMatchObject({ grund: "UV01", frist: "2027-02-16", vollstaendig: false });
+
+    await lohn.saveTarifstelle(actor, { nummer: "1900", name: "Verwaltung", abJahr: 2026 });
+    const eine = await werte("Gefahrtarifstelle 1900");
+    expect(Number(eine[1])).toBeGreaterThan(0);
+
+    await lohn.saveTarifstelle(actor, { nummer: "1311", name: "Medientechnik", abJahr: 2026 });
+    await expect(lohn.saveTarifstelle(actor, { nummer: "1311", abJahr: 2027 })).rejects.toThrow("gibt es in diesem Zeitraum schon");
+    // Zwei Tarifstellen: Ohne Zuordnung steht keine Summe da
+    expect((await werte("Gefahrtarifstelle 1311"))[1]).toBe("");
+    const { tarifstellen, mitarbeiter } = await seite();
+    const id = (nummer: string) => tarifstellen.find((t) => t.nummer === nummer)!.id;
+    await expect(lohn.saveZuordnung(actor, { employeeId: angestellt, ab: "2026-01", anteile: [{ tarifstelle: id("1311"), anteil: 9_000 }] })).rejects.toThrow(
+      "zusammen nicht 100 %",
+    );
+    for (const m of mitarbeiter) {
+      const anteile = m.id === angestellt ? [5_000, 5_000] : [0, 10_000];
+      await lohn.saveZuordnung(actor, {
+        employeeId: m.id,
+        ab: "2026-01",
+        anteile: [
+          { tarifstelle: id("1311"), anteil: anteile[0]! },
+          { tarifstelle: id("1900"), anteil: anteile[1]! },
+        ].filter((a) => a.anteil > 0),
+      });
+    }
+    const [technik, buero] = [await werte("Gefahrtarifstelle 1311"), await werte("Gefahrtarifstelle 1900")];
+    expect(Math.abs(Number(technik[1]) + Number(buero[1]) - Number(eine[1]))).toBeLessThanOrEqual(1);
+    await expect(lohn.loescheTarifstelle(actor, id("1311"))).rejects.toThrow("Personen zugeordnet");
+
+    // Aufgezeichnete Stunden gehen vor; nach der Abgabe fällt eine Änderung auf
+    const { gegenstand } = (await seite()).nachweis!;
+    await sv.vermerken(actor, { gegenstand, datum: heute }, heute);
+    expect((await seite()).nachweis!.stand).toMatchObject({ abgegeben: true, geaendert: false });
+    await lohn.saveUvStunden(actor, { employeeId: angestellt, jahr: 2026, stunden: 150 });
+    expect((await seite()).nachweis!.stand).toMatchObject({ abgegeben: true, geaendert: true });
+    expect((await seite()).mitarbeiter.find((m) => m.id === angestellt)!.teile.map((t) => t.stunden)).toEqual([75, 75]);
+    expect((await sv.svFristen(heute, "2027-12-31")).find((f) => f.id === `sv-${gegenstand}`)).toMatchObject({ datum: "2027-02-16", erledigt: true });
+
+    const pdf = await sv.lohnnachweisDatei(2026, "csv", heute);
+    expect(pdf).toMatchObject({ filename: expect.stringContaining("Lohnnachweis-2026") });
+    expect(await sv.lohnnachweisDatei(2024, "csv", heute)).toBeNull();
   });
 
   it("hält eine Änderung der Betriebsdaten nach der Abgabe fest", async () => {

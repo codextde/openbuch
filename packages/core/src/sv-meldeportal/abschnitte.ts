@@ -16,6 +16,7 @@ export type MeldungArt =
   | "sondermeldung"
   | "elternzeit"
   | "uv"
+  | "lohnnachweis"
   | "versicherungsnummer"
   | "mitgliedschaft"
   | "kinder"
