@@ -58,6 +58,36 @@ test("Spalten mit der Tastatur ordnen und umbenennen, Anschrift verschieben; die
   await page.context().close();
 });
 
+test("Absenderzeile, Logo an der Anschrift und Schrift am Tabellenkopf: die Vorschau zeigt es vor dem Speichern, jede Gruppe geht zurück", async ({
+  browser,
+}) => {
+  const page = await einstellungen(browser);
+  const blatt = karte(page).getByRole("img", { name: /^Beispielrechnung, Seite 1 von/ });
+  const quelle = async () => (await blatt.getAttribute("src")) ?? "";
+  await expect(blatt).toBeVisible({ timeout: 60_000 });
+  const ausgang = await quelle();
+  await karte(page).getByLabel("Kleine Absenderzeile über der Anschrift").uncheck();
+  await expect(karte(page).getByText("Name und Anschrift gehören auf jede Rechnung")).toBeVisible();
+  await expect.poll(quelle, { timeout: 60_000 }).not.toBe(ausgang);
+  await karte(page).getByRole("combobox", { name: "Tabellenkopf: Größe" }).click();
+  await page.getByRole("option", { name: "120 %" }).click();
+  await karte(page).getByRole("button", { name: "Schriftgrößen zurücksetzen" }).click();
+  await expect(karte(page).getByRole("combobox", { name: "Tabellenkopf: Größe" })).toHaveText("100 %");
+  await expect(karte(page).getByRole("heading", { name: "Schriftgrößen", exact: true })).toBeFocused();
+  await karte(page).getByRole("button", { name: "Speichern" }).click();
+  await expect(karte(page).getByRole("status").last()).toContainText("Gespeichert");
+
+  const logo = page.getByRole("region", { name: "Logo und Blatt" });
+  await logo.getByRole("group", { name: "Stelle des Logos" }).getByRole("button", { name: "Neben Anschrift" }).click();
+  await logo.getByRole("button", { name: "Speichern" }).click();
+  await expect(logo.getByRole("status").last()).toContainText("Gespeichert");
+  await page.reload();
+  await warteAufHydrierung(page);
+  await expect(karte(page).getByLabel("Kleine Absenderzeile über der Anschrift")).not.toBeChecked();
+  await expect(logo.getByRole("button", { name: "Neben Anschrift" })).toHaveAttribute("aria-pressed", "true");
+  await page.context().close();
+});
+
 test("Ein Briefpapier mit zwei Seiten gibt den Folgeseiten ihre eigene; ein Bild hat nur eine", async ({ browser }) => {
   const page = await einstellungen(browser);
   const brief = page.getByRole("region", { name: "Briefpapier" });

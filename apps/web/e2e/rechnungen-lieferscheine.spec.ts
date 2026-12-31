@@ -214,6 +214,21 @@ test("Rechnung aus Lieferscheinen: zwei Lieferscheine eines Kunden, jede Positio
   await expect(page.getByRole("button", { name: "Stornieren" })).toHaveCount(0);
 });
 
+test("Lieferschein als Leistungsnachweis: der eigene Titel steht auf dem Blatt und an der festgeschriebenen Fassung", async () => {
+  await go("/lieferscheine");
+  await page.getByRole("button", { name: "Neuer Lieferschein" }).first().click();
+  await page.waitForURL(/lieferscheine\/[0-9a-f-]{36}$/);
+  await warteAufSeite(page);
+  await kundeWaehlen(page, "Alpenblick Media AG · München");
+  const entwurf = page.getByRole("form", { name: "Lieferscheinentwurf" });
+  await entwurf.getByRole("combobox", { name: "Bezeichnung Position 1" }).fill("Wartung der Anlage");
+  await entwurf.getByRole("combobox", { name: "Titel (optional)" }).fill("Leistungsnachweis");
+  await expect(entwurf.getByText("heißt auf dem Beleg damit „Leistungsdatum“")).toBeVisible();
+  await page.getByRole("button", { name: "Festschreiben" }).click();
+  await bestaetigen(page, "Festschreiben");
+  await expect(page.getByRole("heading", { level: 1, name: /^Leistungsnachweis LS-\d{4}-\d{3}$/ })).toBeVisible({ timeout: 30_000 });
+});
+
 test("Verrechnung: Korrektur gegen die Rechnung ausgleichen, Rest sinkt, Aufheben stellt ihn her", async () => {
   // Rechnung 100,00 EUR netto, also 119,00 EUR brutto; die Korrektur mindert um 20,00 EUR netto
   await rechnungFestschreiben(page, {

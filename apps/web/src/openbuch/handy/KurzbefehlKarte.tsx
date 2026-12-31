@@ -10,14 +10,13 @@ const ZIELE = [
 ] as const;
 type Ziel = (typeof ZIELE)[number]["value"];
 
-const PFAD: Record<Ziel, string> = { beleg: "/api/v1/belege", kontakt: "/api/v1/kontakte/unterlagen" };
+const pfad = (ziel: Ziel) => (ziel === "beleg" ? "/api/v1/belege" : "/api/v1/kontakte/unterlagen");
 const LISTE = { margin: 0, paddingLeft: 20, maxWidth: 760, display: "grid", gap: 8 };
 
 function Adresse({ ziel }: { ziel: Ziel }) {
-  const [basis, setBasis] = useState("");
+  const [adresse, setAdresse] = useState("");
   const [kopiert, setKopiert] = useState("");
-  useEffect(() => setBasis(window.location.origin), []);
-  const adresse = basis && basis + PFAD[ziel];
+  useEffect(() => setAdresse(new URL(pfad(ziel), window.location.origin).href), [ziel]);
   return (
     <div className="kurzbefehl-adresse">
       <Field label="Adresse für den Kurzbefehl">
