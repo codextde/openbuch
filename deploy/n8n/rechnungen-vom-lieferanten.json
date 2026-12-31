@@ -1,0 +1,208 @@
+{
+  "name": "Rechnungen vom Lieferanten an OpenBuch",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Rechnungen vom Lieferanten an OpenBuch\nAnpassen musst du nur, was vom Lieferanten kommt:\n1. **Rechnungen auflisten**: Adresse und Zugang seiner Schnittstelle.\n2. **Je Rechnung**: das Feld der Antwort, in dem die Liste steht.\n3. **Datei laden**: die Adresse der Datei.\n4. **An OpenBuch**: deine Adresse, ein Token mit dem Recht Belege hochladen, dazu Name und Nummer als Kennung.\n\nJede Rechnung kommt einmal, auch wenn der Ablauf sie jeden Tag wieder sieht.",
+        "height": 300,
+        "width": 520
+      },
+      "id": "6d0f6a1e-6f0b-4a53-9b0f-2c1f5b7e0001",
+      "name": "Anleitung",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [0, -340]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 6
+            }
+          ]
+        }
+      },
+      "id": "6d0f6a1e-6f0b-4a53-9b0f-2c1f5b7e0002",
+      "name": "Jeden Morgen",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "url": "https://lieferant.example/api/rechnungen",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "id": "6d0f6a1e-6f0b-4a53-9b0f-2c1f5b7e0003",
+      "name": "Rechnungen auflisten",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [220, 0],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "rechnungen",
+        "options": {}
+      },
+      "id": "6d0f6a1e-6f0b-4a53-9b0f-2c1f5b7e0004",
+      "name": "Je Rechnung",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [440, 0]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.datei }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file",
+              "outputPropertyName": "data"
+            }
+          }
+        }
+      },
+      "id": "6d0f6a1e-6f0b-4a53-9b0f-2c1f5b7e0005",
+      "name": "Datei laden",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [660, 0],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openbuch.example/api/v1/belege",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "datei",
+              "inputDataFieldName": "data"
+            },
+            {
+              "parameterType": "formData",
+              "name": "externalSource",
+              "value": "lieferant"
+            },
+            {
+              "parameterType": "formData",
+              "name": "externalId",
+              "value": "={{ $('Je Rechnung').item.json.nummer }}"
+            },
+            {
+              "parameterType": "formData",
+              "name": "note",
+              "value": "Aus dem Portal des Lieferanten"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1000
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "6d0f6a1e-6f0b-4a53-9b0f-2c1f5b7e0006",
+      "name": "An OpenBuch",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [880, 0]
+    },
+    {
+      "parameters": {
+        "jsCode": "// 200: schon da, 201: neu, 409: Die Datei liegt schon ohne diese Nummer in OpenBuch. Alles andere soll auffallen\nconst schlecht = $input.all().filter((item) => ![200, 201, 409].includes(item.json.statusCode));\nif (schlecht.length > 0) {\n  const { statusCode, body } = schlecht[0].json;\n  throw new Error(`OpenBuch hat ${schlecht.length} Belege nicht angenommen, der erste mit HTTP ${statusCode}: ${body?.error?.message ?? \"\"}`);\n}\nreturn $input.all();"
+      },
+      "id": "6d0f6a1e-6f0b-4a53-9b0f-2c1f5b7e0007",
+      "name": "Ergebnis prüfen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1100, 0]
+    }
+  ],
+  "connections": {
+    "Jeden Morgen": {
+      "main": [
+        [
+          {
+            "node": "Rechnungen auflisten",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rechnungen auflisten": {
+      "main": [
+        [
+          {
+            "node": "Je Rechnung",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Je Rechnung": {
+      "main": [
+        [
+          {
+            "node": "Datei laden",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Datei laden": {
+      "main": [
+        [
+          {
+            "node": "An OpenBuch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "An OpenBuch": {
+      "main": [
+        [
+          {
+            "node": "Ergebnis prüfen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
