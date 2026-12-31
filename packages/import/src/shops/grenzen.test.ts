@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
+import { rabatteVerteilen } from "./betrag.ts";
+import { kopf } from "./epages-schema.ts";
+import { gekuerzt } from "./grenzen.ts";
 import { shopHttp } from "./http.ts";
-import { type ShopBestellung, shopifyClient, shopifyPaymentsClient, wooCommerceClient } from "./index.ts";
-import { TESTSCHLUESSEL } from "./testshop.ts";
+import { epagesClient, type ShopBestellung, shopifyClient, shopifyPaymentsClient, type ShopPosition, shopwareClient, wooCommerceClient } from "./index.ts";
+import { TESTSCHLUESSEL, testshop } from "./testshop.ts";
 
 /* Ein Shop, der sich falsch verhält, darf weder den Prozess noch die Aufträge der Firma aufhalten */
 
@@ -85,6 +88,104 @@ describe("Grenzen beim Abruf eines Webshops", () => {
     await expect(abrufe()).rejects.toThrow("zu langsam");
     expect(stand.anfragen).toBeLessThan(20);
   });
+});
+
+describe("Grenzen je Bestellung und Seite", () => {
+  const { zugangsId, schluesselSicher, epages } = TESTSCHLUESSEL;
+  const geld = { bestellt: "2026-12-02T10:00:00Z", bezahlt: "2026-12-02T10:05:00Z", geaendert: "2026-12-03T09:00:00Z" };
+  const SEIT = "2026-12-01T00:00:00.000Z";
+  const JETZT = () => Date.parse("2026-12-31T00:00:00Z");
+  type Abruf = (url: string, init: RequestInit) => Promise<Response>;
+  const shopware = (holen: Abruf) =>
+    shopwareClient(
+      { adresse: "https://shop.example", zugangsId, schluessel: schluesselSicher },
+      { fetch: holen as unknown as typeof fetch, now: JETZT, ...warten },
+    );
+  const epagesShop = (holen: Abruf) =>
+    epagesClient({ adresse: "https://shop.example/rs/shops/Kaffeeladen", token: epages }, { fetch: holen as unknown as typeof fetch, now: JETZT, ...warten });
+  const tasse = { name: "Tasse", brutto: 1490, satz: 19 };
+
+  it.each([
+    ["Shopware", shopware],
+    ["ePages", epagesShop],
+  ])("nimmt aus %s eine Bestellung mit Unmengen von Zeilen nicht auseinander, die übrigen schon", async (_name, client) => {
+    const riesig = { id: 1, ...geld, positionen: Array.from({ length: 1001 }, () => ({ name: "Schraube", brutto: 100, satz: 19 })) };
+    const rabatte = Array.from({ length: 1001 }, () => ({ name: "Aktion", brutto: -1, satz: 19, typ: "promotion" }));
+    const bestellungen = [riesig, { id: 2, ...geld, positionen: [tasse] }, { id: 3, ...geld, positionen: [{ ...tasse, brutto: 10_000 }, ...rabatte] }];
+    const { bestellungen: gelesen } = await client(testshop({ bestellungen })).seite(SEIT);
+    const zu = new Map(gelesen.map((b) => [b.id, b]));
+    expect(zu.get("1")).toMatchObject({ bezahltAm: "2026-12-02", brutto: 100_100, positionen: [], problem: expect.stringContaining("mehr als 1.000 Zeilen") });
+    expect(zu.get("2")).toMatchObject({ positionen: [{ brutto: 1490 }] });
+    expect(zu.get("2")!.problem).toBeUndefined();
+    if (client === shopware) expect(zu.get("3")!.problem).toContain("mehr als 1.000 Zeilen");
+  });
+
+  it("verteilt viele Rabatte auf viele Artikel wie bisher, auch auf gleich aussehende", () => {
+    const position = (id: string, brutto: number): ShopPosition => ({
+      ...{ id, art: "artikel", bezeichnung: "Schraube", artikelnummer: "", menge: 1, brutto, steuer: 0, satz: 1900, versand: null },
+    });
+    const artikel = Array.from({ length: 300 }, (_, i) => position(`a${i}`, 100 + (i % 7)));
+    const rabatte = Array.from({ length: 30 }, (_, i) => position(`r${i}`, -10 - i));
+    const ergebnis = rabatteVerteilen([...artikel, ...rabatte]);
+    expect(ergebnis).toHaveLength(300);
+    const summe = (liste: readonly ShopPosition[]) => liste.reduce((s, p) => s + p.brutto, 0);
+    expect(summe(ergebnis)).toBe(summe(artikel) + summe(rabatte));
+    expect(ergebnis.every((p, i) => p.id === `a${i}` && p.brutto > 60)).toBe(true);
+  });
+
+  it("nimmt keine Seite mit mehr Einträgen, als es verlangt hat", async () => {
+    const kopf = (i: number) => ({ orderId: `b${i}`, currencyId: "EUR", creationDate: "2026-12-02T10:00:00Z" });
+    const items = Array.from({ length: 101 }, (_, i) => kopf(i));
+    const { stand, optionen } = zaehlend(() => ({ results: 1_000_000_000, items }));
+    await expect(epagesShop(optionen.fetch as unknown as Abruf).seite(SEIT)).rejects.toThrow("immer wieder dieselben");
+    expect(stand.anfragen).toBe(1);
+    const zuViele = zaehlend((nr) =>
+      nr === 1 ? { access_token: "t", expires_in: 600 } : { total: 1, data: Array.from({ length: 501 }, (_, i) => ({ id: `b${i}` })) },
+    );
+    await expect(shopware(zuViele.optionen.fetch as unknown as Abruf).seite(SEIT)).rejects.toThrow("immer wieder dieselben");
+    expect(zuViele.stand.anfragen).toBe(3);
+  });
+
+  it("behält aus der Liste von ePages nur, was es braucht, und kürzt lange Texte", () => {
+    const roh = { orderId: "1", currencyId: "EUR", creationDate: "2026-12-02T10:00:00Z", internalNote: "x".repeat(10_000) };
+    expect(Object.keys(kopf.parse(roh)).toSorted()).toEqual(["creationDate", "currencyId", "orderId"]);
+    expect(() => kopf.parse({ ...roh, orderId: "x".repeat(201) })).toThrow();
+    expect(gekuerzt("ä".repeat(10_000))).toBe("ä".repeat(500));
+  });
+
+  it("hört nach 200 MB für eine Seite auf und sagt es", { timeout: 120_000 }, async () => {
+    const shop = testshop({ bestellungen: Array.from({ length: 450 }, (_, i) => ({ id: 1000 + i, ...geld, positionen: [tasse] })) });
+    const fuellung = "x".repeat(30 * 1024 * 1024);
+    const holen: Abruf = async (url, init) => {
+      const antwort = await shop(url, init);
+      if (!String(init.body).includes("lineItems")) return antwort;
+      return Response.json({ ...((await antwort.json()) as object), fuellung });
+    };
+    await expect(shopware(holen).seite(SEIT)).rejects.toThrow("mehr als 200 MB auf einmal");
+  });
+});
+
+describe("Wartezeit bei Überlast", () => {
+  const SEIT = "2026-12-01T00:00:00.000Z";
+  const { schluessel, geheimnis, token, zugangsId, schluesselSicher, epages } = TESTSCHLUESSEL;
+  const clients = {
+    WooCommerce: (o: object) => wooCommerceClient({ adresse: "https://shop.example", schluessel, geheimnis }, o),
+    Shopify: (o: object) => shopifyClient({ shop: "test.myshopify.com", token }, o),
+    Shopware: (o: object) => shopwareClient({ adresse: "https://shop.example", zugangsId, schluessel: schluesselSicher }, o),
+    ePages: (o: object) => epagesClient({ adresse: "https://shop.example/rs/shops/Kaffeeladen", token: epages }, o),
+  };
+
+  // Aus „60“ würde das Jahr 1960 und damit keine Pause, aus „40“ das Jahr 2040 und damit kein zweiter Versuch
+  it.each(Object.keys(clients).flatMap((name) => [name, name].map((n, i) => [n as keyof typeof clients, i === 0 ? "60" : "40"] as const)))(
+    "liest bei %s Sekunden in x-ratelimit-reset (%s) nicht als Datum",
+    async (name, wert) => {
+      const pausen: number[] = [];
+      const ueberlastet = async () => new Response("", { status: 429, headers: { "x-ratelimit-reset": wert } });
+      const client = clients[name]({ fetch: ueberlastet as unknown as typeof fetch, sleep: async (ms: number) => void pausen.push(ms) });
+      await expect(client.seite(SEIT)).rejects.toThrow("nimmt gerade keine Anfragen mehr an");
+      expect(pausen).toEqual([1000, 2000, 4000]);
+    },
+  );
 });
 
 describe("shopSeiten", () => {

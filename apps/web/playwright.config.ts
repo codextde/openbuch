@@ -36,6 +36,7 @@ import {
   STRIPE_PORT,
   VIVID_PORT,
   SHOP_PORT,
+  CLOUD_PORT,
   BELEGORDNER,
 } from "./e2e/durchlaeufe.ts";
 import { gruppiere, ladeLaufzeiten, projekteFuerTeil, rang } from "./e2e/zuschnitt.ts";
@@ -187,7 +188,9 @@ function webServer(durchlauf?: Durchlauf) {
       QONTO_API_URL: `http://127.0.0.1:${KONTO_APPS_PORT}`,
       SUMUP_API_URL: `http://127.0.0.1:${KONTO_APPS_PORT}`,
       ...(durchlauf === "vivid-abruf" ? { VIVID_API_URL: `http://127.0.0.1:${VIVID_PORT}` } : {}),
-      ...(durchlauf === "erweiterungen" ? { SHOP_API_URL: `http://127.0.0.1:${SHOP_PORT}`, OPENBUCH_BELEGORDNER: BELEGORDNER } : {}),
+      ...(durchlauf === "erweiterungen"
+        ? { SHOP_API_URL: `http://127.0.0.1:${SHOP_PORT}`, BELEGORDNER_CLOUD_URL: `http://127.0.0.1:${CLOUD_PORT}`, OPENBUCH_BELEGORDNER: BELEGORDNER }
+        : {}),
       // Firma wechseln (#504) nur im Durchlauf „firmen“: diese Instanz und zwei andere
       HABEN_FIRMEN: durchlauf === "firmen" ? habenFirmen(serverURL) : "",
       // Betreiber-Angaben (#949) nur im Durchlauf „firmen“, dem einer gehosteten Instanz; sonst wie ohne die Variablen

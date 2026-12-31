@@ -112,5 +112,8 @@
   "lohn-c_0006_insolvenz_nummer",
   "lohn-b_0001_dienstwagen_fahrten",
   "lohn-b_0002_pfaendungen",
-  "lohn-b_0003_pfaendung_rang"
+  "lohn-b_0003_pfaendung_rang",
+  "anbindungen_0001_shops",
+  "anbindungen_0002_cloud",
+  "anbindungen_0003_shop_gesehen"
 ]

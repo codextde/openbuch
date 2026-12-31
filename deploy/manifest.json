@@ -345,7 +345,7 @@
       },
       "OPENBUCH_BELEGORDNER": {
         "ebene": "instanz",
-        "description": "Ordner im Container, unter dem OpenBuch überwachte Belegordner anbietet. Ohne Angabe gibt es nur WebDAV.",
+        "description": "Ordner im Container, unter dem OpenBuch überwachte Belegordner anbietet. Ohne Angabe gibt es nur WebDAV und die Cloud.",
         "type": "string",
         "format": "starts_with",
         "pattern": "^\\/.*"

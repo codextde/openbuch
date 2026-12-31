@@ -2,14 +2,14 @@ import { and, asc, desc, eq, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { db, schema } from "../../db/index.ts";
-import { shopDaten, shops, shopVorgaenge, VORGANG_FREIGABEN } from "../../db/openbuch/shops.ts";
+import { SHOP_ANBIETER, shopDaten, shops, shopVorgaenge, VORGANG_FREIGABEN } from "../../db/openbuch/shops.ts";
 import { UserError } from "../../errors.ts";
 import { today } from "../../today.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { SHOP_FELDER } from "../zahlungsdienstleister/index.ts";
 import { AUFTEILUNG_ANTEILIG, AUFTEILUNG_OFFEN } from "./erstattung.ts";
 import { ANBIETER_NAME } from "./verbindung.ts";
-import { GEMELDET, GEMELDET_ERSTATTUNG, vorgangSetzen } from "./vorgang.ts";
+import { ERSTATTUNG_UNKLAR, GEMELDET, GEMELDET_ERSTATTUNG, vorgangSetzen } from "./vorgang.ts";
 
 /* Was die Seite „Webshops“ zeigt, ohne Zugänge, und was der Nutzer zu einem Vorgang entscheidet */
 
@@ -59,6 +59,7 @@ const WAHL = {
   [GEMELDET_ERSTATTUNG]: "gemeldet",
   [AUFTEILUNG_OFFEN]: "aufteilung",
   [AUFTEILUNG_ANTEILIG]: "anteilig",
+  [ERSTATTUNG_UNKLAR]: "zusaetzlich",
 } as const;
 const wahlZu = (grund: string) => (WAHL as Partial<Record<string, (typeof WAHL)[keyof typeof WAHL]>>)[grund] ?? null;
 
@@ -83,7 +84,7 @@ export async function shopUebersicht() {
     heute: today(),
     /** „Sobald verschickt“ gibt es nur, wenn die Steuer mit der Zahlung entsteht */
     versandMoeglich: firma.versteuerung === "ist" || firma.kleinunternehmer,
-    anbieter: (["woocommerce", "shopify"] as const).map((wert) => ({ wert, name: ANBIETER_NAME[wert], felder: SHOP_FELDER[wert] })),
+    anbieter: SHOP_ANBIETER.map((wert) => ({ wert, name: ANBIETER_NAME[wert], felder: SHOP_FELDER[wert] })),
     shops: zeilen.map(({ shop, konto, kontoId, kontoFehler }) => {
       const { ciphertext, laeuftSeit, stand: _stand, ...rest } = shop;
       return {
