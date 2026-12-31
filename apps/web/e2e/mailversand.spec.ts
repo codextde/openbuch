@@ -188,5 +188,5 @@ test("Entzogenen Zugriff melden, neu verbinden und trennen", async () => {
   await expect(zugang().getByRole("status")).toHaveText("Verbindung getrennt.");
   expect(google.widerrufen).toHaveLength(1);
   await gehe(page, rechnung);
-  await expect(page.getByRole("region", { name: "Versand" })).toContainText("E-Mail");
+  await expect(page.getByRole("region", { name: "Versand" })).toContainText("Rechnung an buchhaltung@kunde.example");
 });
