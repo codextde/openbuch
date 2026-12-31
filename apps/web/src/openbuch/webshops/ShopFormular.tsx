@@ -94,7 +94,7 @@ function Zugangsfelder({
         </p>
       ) : (
         <div className="small">
-          <ol className="stack" style={{ margin: "0 0 6px", paddingLeft: 20, gap: 4 }}>
+          <ol className="stack" style={{ margin: "0 0 8px", paddingLeft: 20, gap: 4 }}>
             {text.map((schritt) => (
               <li key={schritt}>{schritt}</li>
             ))}
