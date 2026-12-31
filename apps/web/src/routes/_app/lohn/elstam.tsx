@@ -156,7 +156,7 @@ function Monatsabfrage({ data }: { data: ElstamDaten }) {
         </Status>
       </div>
       <p className="small muted" style={{ margin: 0 }}>
-        Heirat, Kind oder ein neuer Freibetrag ändern die Merkmale. Die Firma muss die Änderungen jeden Monat abrufen und anwenden (§ 39e Abs. 5 Satz 3 EStG).
+        Heirat, Kind oder ein neuer Freibetrag ändern die Merkmale. Die Firma muss die Änderungen jeden Monat abrufen und anwenden (§ 39e Abs. 5 Satz 3 EStG).{" "}
         {mitEric(data)
           ? "Hol die Liste des Monats ab; dann ist er abgefragt. Oder öffne sie in Mein ELSTER und vermerke hier den Tag."
           : "Öffne in Mein ELSTER die Änderungsliste des Monats und trag geänderte Merkmale unten bei der Person ein."}

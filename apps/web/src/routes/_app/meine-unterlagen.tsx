@@ -39,7 +39,7 @@ function Unterlagen({ abrechnungen, bescheinigungen, meldungen, bis }: Stand) {
       {bescheinigungen.length > 0 && (
         <section className="card stack" aria-labelledby="bescheinigungen-heading">
           <h2 id="bescheinigungen-heading">Lohnsteuerbescheinigungen</h2>
-          <ul className="mail-dateien">
+          <ul className="lohn-verlauf">
             {bescheinigungen.map((jahr) => (
               <li key={jahr}>
                 <span>{jahr}</span>
@@ -54,7 +54,7 @@ function Unterlagen({ abrechnungen, bescheinigungen, meldungen, bis }: Stand) {
       {meldungen.length > 0 && (
         <section className="card stack" aria-labelledby="meldungen-heading">
           <h2 id="meldungen-heading">Meldungen zur Sozialversicherung</h2>
-          <ul className="mail-dateien">
+          <ul className="lohn-verlauf">
             {meldungen.map(({ id, titel, datum }) => (
               <li key={id}>
                 <span>

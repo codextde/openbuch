@@ -14,7 +14,7 @@ import {
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Fragment, useId } from "react";
 import { z } from "zod/mini";
-import { ScrollTable } from "../../../components/ScrollTable.tsx";
+import { ScrollBox, ScrollTable } from "../../../components/ScrollTable.tsx";
 import { Status } from "../../../components/Status.tsx";
 import { JahrAuswahl, ZeitraumAuswahl, Zeitraumwahl } from "../../../components/Zeitraumwahl.tsx";
 import { IM_KALENDERJAHR, KALENDERJAHR, naheJahre, zeitraumSchritt } from "../../../lib/jahre.ts";
@@ -72,9 +72,13 @@ function Zellen({ werte, spalten }: { werte: JournalWerte; spalten: Spalten }) {
   ));
 }
 
-function JournalTabelle({ data, titel, spalten }: { data: LohnjournalDaten; titel: string; spalten: Spalten }) {
+function JournalTabelle({ data, titel, alle }: { data: LohnjournalDaten; titel: string; alle: Spalten }) {
   const id = useId();
   const { gruppen, summe } = data.journal;
+  // Spalten ohne einen einzigen Betrag fehlen hier; PDF und CSV haben immer alle
+  const spalten: Spalten = Object.fromEntries(
+    Object.entries(alle).filter(([k]) => gruppen.some((g) => g.zeilen.some((z) => z.werte[k as keyof JournalWerte] !== 0))),
+  );
   const jeStelle = gruppen.length > 1;
   const breite = Object.keys(spalten).length + 1;
   return (
@@ -82,51 +86,53 @@ function JournalTabelle({ data, titel, spalten }: { data: LohnjournalDaten; tite
       <h2 id={id} style={{ margin: 0 }}>
         {titel}
       </h2>
-      <ScrollTable className="report-table stack-table lohnjournal" aria-labelledby={id}>
-        <thead>
-          <tr>
-            <th scope="col">Person</th>
-            {Object.entries(spalten).map(([k, name]) => (
-              <th key={k} scope="col" className="num">
-                {name}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {gruppen.map((g) => (
-            <Fragment key={g.kostenstelle}>
-              {jeStelle && (
-                <tr className="group-row">
-                  <th scope="rowgroup" colSpan={breite}>
-                    {lohnKostenstelleText(g.kostenstelle, data.kostenstellen)}
-                  </th>
-                </tr>
-              )}
-              {g.zeilen.map((z) => (
-                <tr key={z.personalnummer}>
-                  <th scope="row">
-                    {z.name} <span className="small muted">Nr. {z.personalnummer}</span>
-                  </th>
-                  <Zellen werte={z.werte} spalten={spalten} />
-                </tr>
+      <ScrollBox label={titel}>
+        <table className="report-table stack-table lohnjournal" aria-labelledby={id}>
+          <thead>
+            <tr>
+              <th scope="col">Person</th>
+              {Object.entries(spalten).map(([k, name]) => (
+                <th key={k} scope="col" className="num">
+                  {name}
+                </th>
               ))}
-              {jeStelle && (
-                <tr className="subtotal-row">
-                  <th scope="row">Summe {lohnKostenstelleText(g.kostenstelle, data.kostenstellen)}</th>
-                  <Zellen werte={g.summe} spalten={spalten} />
-                </tr>
-              )}
-            </Fragment>
-          ))}
-        </tbody>
-        <tfoot>
-          <tr>
-            <th scope="row">Summe</th>
-            <Zellen werte={summe} spalten={spalten} />
-          </tr>
-        </tfoot>
-      </ScrollTable>
+            </tr>
+          </thead>
+          <tbody>
+            {gruppen.map((g) => (
+              <Fragment key={g.kostenstelle}>
+                {jeStelle && (
+                  <tr className="group-row">
+                    <th scope="rowgroup" colSpan={breite}>
+                      {lohnKostenstelleText(g.kostenstelle, data.kostenstellen)}
+                    </th>
+                  </tr>
+                )}
+                {g.zeilen.map((z) => (
+                  <tr key={z.personalnummer}>
+                    <th scope="row">
+                      {z.name} <span className="small muted">Nr. {z.personalnummer}</span>
+                    </th>
+                    <Zellen werte={z.werte} spalten={spalten} />
+                  </tr>
+                ))}
+                {jeStelle && (
+                  <tr className="subtotal-row">
+                    <th scope="row">Summe {lohnKostenstelleText(g.kostenstelle, data.kostenstellen)}</th>
+                    <Zellen werte={g.summe} spalten={spalten} />
+                  </tr>
+                )}
+              </Fragment>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row">Summe</th>
+              <Zellen werte={summe} spalten={spalten} />
+            </tr>
+          </tfoot>
+        </table>
+      </ScrollBox>
     </section>
   );
 }
@@ -276,8 +282,8 @@ function LohnjournalPage() {
           </section>
         ) : (
           <>
-            <JournalTabelle data={data} titel="Vom Brutto zur Auszahlung" spalten={JOURNAL_PERSON} />
-            <JournalTabelle data={data} titel="Was der Betrieb trägt" spalten={JOURNAL_BETRIEB} />
+            <JournalTabelle data={data} titel="Vom Brutto zur Auszahlung" alle={JOURNAL_PERSON} />
+            <JournalTabelle data={data} titel="Was der Betrieb trägt" alle={JOURNAL_BETRIEB} />
             <Monate data={data} />
             <Abgleich zeilen={data.abgleich} />
           </>

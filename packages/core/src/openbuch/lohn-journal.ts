@@ -218,10 +218,9 @@ function tabelle(titel: string, spalten: Partial<Record<keyof JournalWerte, stri
   const felder = Object.keys(spalten) as (keyof JournalWerte)[];
   const zellen = (w: JournalWerte) => felder.map((k) => w[k]);
   const jeStelle = d.journal.gruppen.length > 1;
-  const kopf: BerichtSpalte[] = [
-    { titel: "Person" },
-    ...felder.map((k): BerichtSpalte => ({ titel: spalten[k]!, rechts: true, breite: felder.length > 10 ? "6em" : "7.5em" })),
-  ];
+  // Viele Spalten: so breit, dass auch „Kirchensteuer“ neben der Nachbarin steht
+  const breite = (name: string) => (felder.length <= 10 ? "7.5em" : name.length > 10 ? "7.4em" : name.length < 5 ? "5em" : "6em");
+  const kopf: BerichtSpalte[] = [{ titel: "Person" }, ...felder.map((k): BerichtSpalte => ({ titel: spalten[k]!, rechts: true, breite: breite(spalten[k]!) }))];
   const zeilen = d.journal.gruppen.flatMap((g): BerichtZeile[] => [
     ...(jeStelle ? [{ art: "gruppe" as const, zellen: [lohnKostenstelleText(g.kostenstelle, d.kostenstellen), ...felder.map(() => null)] }] : []),
     ...g.zeilen.map((z): BerichtZeile => ({ zellen: [`${z.personalnummer} ${z.name}`, ...zellen(z.werte)] })),

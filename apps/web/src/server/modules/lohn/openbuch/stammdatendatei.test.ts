@@ -122,6 +122,13 @@ describe.skipIf(!testDatabaseUrl)("Stammdatendatei (Postgres)", () => {
     expect(await lohn.kassenFristen("2027-04-01")).toEqual([]);
   });
 
+  it("schlägt einen Satz erst ab dem Tag vor, ab dem ihn die Datei nennt", async () => {
+    await lohn.saveEmployee(actor, null, ANNA);
+    const abJanuar = { ...MUSTER, zusatz: MUSTER.zusatz!.slice(1), umlagen: MUSTER.umlagen!.slice(1) };
+    const a = await lohn.stammdatenAbgleich(datei(abJanuar), "2026-12-31");
+    expect(a.vorschlaege.map((v) => v.saetze.map((s) => [s.neu.gueltigAb, s.neu.zusatzbeitrag]))).toEqual([[["2027-01-01", 269]]]);
+  });
+
   it("nimmt den allgemeinen Tarif, wenn der gewählte entfällt, für alle Sätze des Jahres", async () => {
     await lohn.saveEmployee(actor, null, ANNA);
     const [kasse] = await lohn.listKassen();

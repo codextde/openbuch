@@ -20,6 +20,7 @@ describe("abgerufene Merkmale lesen", () => {
     expect(werte).toMatchObject({ faktor: 923, kinderfreibetraege: 1500, konfession: "ev" });
     expect(merkmalTexte(werte)).toEqual(t);
     expect(merkmaleText(werte)).toBe("Steuerklasse IV mit Faktor 0,923, 1,5 Kinderfreibeträge, evangelisch");
+    expect(merkmaleText({ ...werte, kinderfreibetraege: 1000 })).toContain(", 1 Kinderfreibetrag,");
   });
 
   it("verlangt zum Freibetrag den Jahresbetrag und lehnt ihn neben einem Faktor ab", () => {

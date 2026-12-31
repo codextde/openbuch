@@ -67,7 +67,8 @@ const am = <T extends { gueltigAb: string }>(saetze: readonly T[], tag: string):
 function vorschlagFuer(kasse: EigeneKasse, datei: readonly StammSatz[], heute: string, u1Teilnahme: boolean | null): KassenVorschlag {
   const eigene = [...kasse.saetze].sort((a, b) => a.gueltigAb.localeCompare(b.gueltigAb));
   const jahresanfang = kalenderjahrZeitraum(kalenderjahr(heute)).von;
-  const start = [eigene[0]!.gueltigAb, jahresanfang].sort().at(-1)!;
+  // Vor ihrem ersten Satz sagt die Datei nichts: Ein Satz ab Januar gilt nicht schon im Herbst davor
+  const start = [eigene[0]!.gueltigAb, jahresanfang, datei[0]!.gueltigAb].sort().at(-1)!;
   const tage = [...new Set([start, ...[...datei, ...eigene].map((s) => s.gueltigAb).filter((ab) => ab > start)])].sort();
   const tarifEntfallen: number[] = [];
   // Der Tarif gilt ein ganzes Kalenderjahr
