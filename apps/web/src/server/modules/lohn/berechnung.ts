@@ -7,6 +7,7 @@ import {
   type Cents,
   gerechneteBeitragsgruppen,
   gerechnetePersonengruppe,
+  kurzlohn,
   lohnabrechnung,
   type LohnabrechnungEingabe,
   type LohnabrechnungErgebnis,
@@ -17,13 +18,17 @@ import { type Db, db, type Tx } from "../../db/index.ts";
 import type { LohnVermerk, PayslipMitarbeiter } from "../../db/schema.ts";
 import { ausgleichImDezember } from "./ausgleich-monate.ts";
 import { offenerVorschuss, postenImMonat } from "./bezuege.ts";
+import { fahrtenImMonat } from "./dienstwagen-fahrten.ts";
 import { offeneKorrekturen } from "./korrektur-offen.ts";
 import { andereFehlzeiten, type Grundlage, imZeitraum, ladeGrundlagen, mitAusgleich } from "./grundlage.ts";
 import { type Employee, hinweiseZuStammdaten, LohnError, payslipMitarbeiter } from "./employees.ts";
+import { spaeterFreigestellt } from "./ausland-daten.ts";
 import { grundlohnVon, jahresstandVor } from "./jahresstand.ts";
+import { kurzarbeitVon } from "./kurzarbeit-daten.ts";
 import { loadLohnbetrieb } from "./lohnbetrieb.ts";
 import type { Payslip, PayslipMitStorno } from "./payroll.ts";
 import { abgerechneteMonate, fruehereKurzfristige } from "./sonderfaelle.ts";
+import { pfaendungenVon, vorsorgeStandVor } from "./pfaendungen.ts";
 import { minijobJahr, regelmaessigeVon } from "./regelmaessig.ts";
 import { ueberschreitung } from "./ueberschreitung.ts";
 
@@ -32,14 +37,14 @@ import { ueberschreitung } from "./ueberschreitung.ts";
  * einer festgeschriebenen Abrechnung und nach einem Storno. Was sich nicht sicher rechnen lässt, kommt mit dem Grund zurück.
  */
 
-/** Eigene Schlüssel, mit denen OpenBuch nicht rechnet: Auszubildende, Werkstudenten, Rentner und andere haben andere Beiträge */
+/** Eigene Schlüssel, die nicht zu dem passen, was die Stammdaten ergeben */
 function andereSchluessel(m: PayslipMitarbeiter): string | null {
   const [gruppe, beitraege] = [gerechnetePersonengruppe(m), gerechneteBeitragsgruppen(m)];
   if (!gruppe || !beitraege || (m.personengruppe === gruppe && m.beitragsgruppen === beitraege)) return null;
   const rat =
     m.lohn.art === "minijob"
       ? "Prüfe Krankenversicherung und Befreiung von der Rentenversicherung in den Stammdaten oder leere die Schlüssel."
-      : "Auszubildende, Werkstudenten und Rentner zahlen andere Beiträge; lass sie extern abrechnen. Sonst leere die Schlüssel in den Stammdaten.";
+      : "Wähle in den Stammdaten die besondere Beschäftigung, etwa „Auszubildende“ oder „Werkstudent“, oder trag die Rente ein; die Schlüssel folgen daraus. Gibt es dort nichts Passendes, lass die Person extern abrechnen.";
   return `Mit Personengruppe ${m.personengruppe} und Beitragsgruppe ${m.beitragsgruppen} rechnet OpenBuch hier nicht, nur mit ${gruppe} und ${beitraege}. ${rat}`;
 }
 
@@ -78,7 +83,7 @@ export async function berechneMonat(q: Db | Tx, e: Employee, year: number, month
 /** Rechnet den Monat für einen Mitarbeiter mit den genannten Angaben, ohne zu speichern */
 export function berechne(e: Employee, year: number, month: number, land: Bundesland, angaben: Monatsangaben): Rechnung {
   const mitarbeiter = payslipMitarbeiter(e);
-  if (e.kinderUngeklaert && e.art === "beschaeftigt" && e.krankenversicherung === "gesetzlich") {
+  if (e.kinderUngeklaert && e.art === "beschaeftigt" && e.krankenversicherung === "gesetzlich" && e.versicherung?.kv !== "frei") {
     return { ok: false, grund: "ungueltig", meldung: KINDER_UNGEKLAERT, mitarbeiter };
   }
   return berechneStand(mitarbeiter, year, month, land, angaben);
@@ -108,6 +113,9 @@ export function vermerkImMonat(e: Pick<Employee, "lohnVermerke">, year: number, 
 const andereBetraege = (p: Payslip, r: Rechnung) =>
   r.ok && (r.brutto !== p.brutto || r.auszahlung !== p.auszahlung || r.lohnsteuer !== p.lohnsteuer || r.sv.arbeitgeber !== p.svArbeitgeber);
 
+/** Seit dem Festschreiben kam eine Bescheinigung zum Ausland dazu oder fiel weg */
+export const anderesAusland = (p: Pick<Payslip, "mitarbeiter">, e: Employee): boolean => !isDeepStrictEqual(p.mitarbeiter.lohn.ausland, e.ausland);
+
 /** Warum ein festgeschriebener Monat heute anders herauskäme: Fehlzeit, geänderte Lohndaten oder ein endgültiger Jahreswert */
 export type Ursache = "fehlzeit" | "daten" | "werte";
 
@@ -134,7 +142,7 @@ export async function ueberholte(
       throw error;
     });
     if (!angaben) continue;
-    const datenNeu = (geaendertAm(p.employeeId) ?? p.lockedAt) > p.lockedAt;
+    const datenNeu = (geaendertAm(p.employeeId) ?? p.lockedAt) > p.lockedAt || anderesAusland(p, e);
     const mitWertenVonHeute = berechneStand(p.mitarbeiter, p.year, p.month, land, angaben);
     const werteNeu = mitWertenVonHeute.ok && !isDeepStrictEqual(mitWertenVonHeute.sv.werte, p.sv.werte);
     const zeitenNeu = grundlage !== undefined && andereFehlzeiten(p, grundlage, e.fehlzeiten ?? []);
@@ -169,7 +177,8 @@ function istGehalt(p: Payslip, arbeitszeit: Employee["arbeitszeit"], fehlzeiten:
  */
 export function eigeneAngaben(p: Payslip, e: Zeiten, frueher: readonly Fehlzeit[] = []): EigeneAngaben {
   const grundlohn = grundlohnVon(p);
-  const regulaer = [e.fehlzeiten ?? [], frueher, []].some((fehlzeiten) => istGehalt(p, e.arbeitszeit, fehlzeiten));
+  const kurz = p.sv.kurzarbeit && grundlohn === kurzlohn(p.mitarbeiter.lohn.monatsgehalt, p.sv.kurzarbeit);
+  const regulaer = kurz || [e.fehlzeiten ?? [], frueher, []].some((fehlzeiten) => istGehalt(p, e.arbeitszeit, fehlzeiten));
   return { entgelt: grundlohn === 0 || regulaer ? undefined : grundlohn, grund: p.sv.ueberschreitung?.grund };
 }
 
@@ -205,20 +214,28 @@ async function angabenDesMonats(
   const vermerk = (jahr: number, monat: number) => vermerkImMonat(e, jahr, monat);
   const regelmaessig = await regelmaessigeVon(q, e, year, month);
   const betrieb = await loadLohnbetrieb(q);
+  const fahrten = await fahrtenImMonat(q, e, year, month);
+  const vorsorgeStand = await vorsorgeStandVor(q, e, year, month);
   return {
     fehlzeiten: e.fehlzeiten ?? [],
+    ...(fahrten ? { dienstwagenFahrten: fahrten } : {}),
+    ...(vorsorgeStand ? { vorsorgeStand } : {}),
+    pfaendungen: await pfaendungenVon(q, e.id, year, month),
     ...(regelmaessig ? { regelmaessig } : {}),
     ...(e.art === "minijob" && e.gruppe !== "kurzfristig" ? { minijobJahr: await minijobJahr(q, e, year, month, vermerk, regelmaessig) } : {}),
     ...(entgelt ? { entgelt } : {}),
     ...(zahl ? { ueberschreitung: zahl } : {}),
     posten,
-    ...(brauchtJahresstand(posten) ? await jahresstandVor(q, e, year, month, vermerk) : {}),
+    ...(brauchtJahresstand(posten)
+      ? { ...(await jahresstandVor(q, e, year, month, vermerk)), spaeterFreigestellt: await spaeterFreigestellt(q, e, year, month) }
+      : {}),
     korrekturen: await offeneKorrekturen(q, e.id, year, month),
     vorschussOffen: await offenerVorschuss(q, e.id, year, month),
     teilmonat: { methode: betrieb.teilmonat, arbeitszeit: e.arbeitszeit },
     ...(betrieb.kirchePauschal === "vereinfacht" ? { kirchePauschal: "vereinfacht" as const } : {}),
     ...(e.gruppe === "kurzfristig" ? { kurzfristigVorher: await fruehereKurzfristige(q, e) } : {}),
     ...(e.pauschal === 25 ? { kurzfristigMonate: await abgerechneteMonate(q, e.id) } : {}),
+    ...(await kurzarbeitVon(q, e, year, month)),
     ...(await ausgleichImDezember(q, e, year, month, land)),
   };
 }

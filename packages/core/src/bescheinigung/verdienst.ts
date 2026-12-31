@@ -16,13 +16,15 @@ export interface VerdienstMonat {
   /** Laufendes Brutto und einmalig Gezahltes */
   laufend: Cents;
   einmalig: Cents;
-  /** Beitragspflichtiges Entgelt ohne Einmaliges, höchstens bis zur Grenze der Rentenversicherung */
+  /** Gezahltes beitragspflichtiges Entgelt ohne Einmaliges, höchstens bis zur Grenze der Rentenversicherung */
   beitragspflichtig: Cents;
   netto: Cents;
   /** Bezahlte oder vereinbarte Stunden in Hundertsteln; null ohne Arbeitszeit */
   stunden: number | null;
   svTage: number;
   steuerklasse: number;
+  /** Mit Kurzarbeit abgerechnet: der Lohn ohne den Ausfall und das Entgelt, aus dem nur der Betrieb Beiträge zahlt (§ 163 Abs. 6 SGB VI) */
+  kurzarbeit?: { ohneAusfall: Cents; fiktiv: Cents };
 }
 
 export interface BescheinigungBetrieb {
@@ -94,9 +96,24 @@ export interface VerdienstEingabe {
 
 const stundenText = (n: number) => betragText(n);
 
-const monatsFelder = (m: VerdienstMonat, einmalHinweis: string): Feld[] => [
-  feld("Brutto, laufend", betragText(m.laufend)),
+const KURZARBEIT: Record<VerdienstAnlass, string> = {
+  // § 47b Abs. 3 SGB V
+  krank: "Gekürzt durch Kurzarbeit. Fürs Krankengeld zählt der Lohn des letzten Monats vor der Kurzarbeit; gib der Krankenkasse beides an",
+  kind_krank: "Gekürzt durch Kurzarbeit",
+  mutterschutz: "Gekürzt durch Kurzarbeit. Fürs Mutterschaftsgeld zählt der Lohn ohne die Kürzung (§ 21 Abs. 2 Nr. 2 MuSchG)",
+};
+
+const monatsFelder = (m: VerdienstMonat, anlass: VerdienstAnlass, einmalHinweis: string): Feld[] => [
+  feld("Brutto, laufend", betragText(m.laufend), m.kurzarbeit ? { hinweis: KURZARBEIT[anlass] } : {}),
   feld("Beitragspflichtiges Brutto, laufend", betragText(m.beitragspflichtig)),
+  ...(m.kurzarbeit
+    ? [
+        feld("Brutto ohne den Ausfall", betragText(m.kurzarbeit.ohneAusfall), { hinweis: "Soll-Entgelt des Kurzarbeitergeldes, nicht gezahlt" }),
+        feld("Fiktives Entgelt für die Beiträge", betragText(m.kurzarbeit.fiktiv), {
+          hinweis: "80 % des Ausfalls, nicht gezahlt und nicht im Brutto. Nur eintragen, wo danach gefragt ist",
+        }),
+      ]
+    : []),
   feld("Netto", betragText(m.netto), m.einmalig > 0 ? { hinweis: einmalHinweis } : {}),
   ...(m.einmalig > 0 ? [feld("Einmalzahlung", betragText(m.einmalig))] : []),
   ...(m.stunden === null ? [] : [feld("Stunden", stundenText(m.stunden))]),
@@ -142,7 +159,7 @@ export function verdienstbescheinigung(e: VerdienstEingabe): Abschnitt[] {
         feld("Einmalzahlungen der letzten zwölf Monate", betragText(einmalig)),
       ],
     },
-    ...e.monate.slice(0, anzahl).map((m) => ({ titel: monatsname(m.jahr, m.monat), felder: monatsFelder(m, einmalHinweis) })),
+    ...e.monate.slice(0, anzahl).map((m) => ({ titel: monatsname(m.jahr, m.monat), felder: monatsFelder(m, e.anlass, einmalHinweis) })),
   ];
 }
 

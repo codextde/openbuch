@@ -9,6 +9,7 @@ import {
   toElsterSteuernummer,
   type LstaAbrechnung,
   erstatteteSteuern,
+  foerderbetragAus,
   pauschaleSteuern,
   steuernGesamt,
   type LstaKennzahlen,
@@ -74,6 +75,7 @@ function alsLsta(a: Awaited<ReturnType<typeof abrechnungenImBereich>>[number]): 
   const { p25, p30, vereinfacht } = pauschaleSteuern(a.bestandteile);
   const erstattet = erstatteteSteuern(a.bestandteile);
   const ausgleich = steuernGesamt(erstattet);
+  const foerderbetrag = foerderbetragAus(a.bestandteile);
   return {
     mitarbeiter: a.employeeId,
     jahr: a.year,
@@ -85,6 +87,7 @@ function alsLsta(a: Awaited<ReturnType<typeof abrechnungenImBereich>>[number]): 
     ...(p25.lohnsteuer > 0 ? { kz41: p25.lohnsteuer } : {}),
     ...(p30.lohnsteuer > 0 ? { kz44: p30.lohnsteuer } : {}),
     ...(vereinfacht > 0 ? { kz47: vereinfacht } : {}),
+    ...(foerderbetrag > 0 ? { foerderbetrag } : {}),
     ...(ausgleich > 0 ? { ausgleich } : {}),
   };
 }

@@ -5,6 +5,7 @@ import {
   type Cents,
   istStundenlohn,
   kalenderjahr,
+  laufenderLohn,
   lohnabrechnung,
   type LohnStammdaten,
   monatsgrenzen,
@@ -113,23 +114,27 @@ function bezugsmonate(e: EmployeeRow, a: AbwesenheitZeile, daten: Lohndaten, vor
     .slice(0, 3);
 }
 
+/** Lohn, der wegen Kurzarbeit fehlt; er zählt mit (§ 21 Abs. 2 Nr. 2 MuSchG) */
+const gekuerzt = (m: Bezugsmonat): Cents => m.abrechnung?.sv.kurzarbeit?.fehlt ?? 0;
+
 /** Kein festes Monatsgehalt: In einem ganzen Monat war der Grundlohn ein anderer als vereinbart */
-const schwankt = (m: Bezugsmonat): boolean => m.ganz && m.abrechnung !== undefined && grundlohnVon(m.abrechnung) !== m.lohn.monatsgehalt;
+const schwankt = (m: Bezugsmonat): boolean => m.ganz && m.abrechnung !== undefined && grundlohnVon(m.abrechnung) + gekuerzt(m) !== m.lohn.monatsgehalt;
 
 /**
  * Laufendes beitragspflichtiges Entgelt des Monats und das Netto daraus; null, wenn es sich nicht rechnen lässt. Beim festen
- * Monatslohn zählt mit Tagen ohne Lohn das ganze Gehalt (§ 21 Abs. 2 Nr. 2 MuSchG).
+ * Monatslohn zählt mit Tagen ohne Lohn und bei Kurzarbeit das ganze Gehalt, sonst kommt der Ausfall dazu (§ 21 Abs. 2 Nr. 2 MuSchG).
  */
 function nettomonat(m: Bezugsmonat, e: EmployeeRow, ziel: Stand, land: Bundesland, schwankend: boolean): ZuschussMonat | null {
   const { abrechnung, lohn } = m;
   const nachStunden = lohn.stundenlohn !== undefined;
   // Ohne Abrechnung sind Stunden und schwankender Lohn unbekannt, und zwei Arten der Entlohnung lassen sich nicht zusammenrechnen
   if (nachStunden !== (ziel.stundenlohn !== null) || (!abrechnung && (nachStunden || schwankend))) return null;
-  const eigene = (abrechnung?.bestandteile ?? []).filter((b) => b.laufend && b.gesamtbrutto && (b.svPflichtig || b.pauschalBesteuert));
+  const eigene = abrechnung ? laufenderLohn(abrechnung.bestandteile, abrechnung.mitarbeiter.lohn) : [];
   const menge = (zaehlt: (b: Bestandteil) => boolean) => eigene.filter(zaehlt).reduce((s, b) => s + (b.menge ?? 0), 0);
   const ueberstunden = menge((b) => b.lohnart === "ueberstunden");
-  const stunden = nachStunden ? menge((b) => istStundenlohn(b.lohnart)) + ueberstunden : 0;
-  const summe = eigene.reduce((s, b) => s + b.betrag, 0);
+  const kurzarbeit = abrechnung?.sv.kurzarbeit;
+  const stunden = nachStunden ? menge((b) => istStundenlohn(b.lohnart)) + ueberstunden + (kurzarbeit ? kurzarbeit.ausfall + kurzarbeit.krank : 0) : 0;
+  const summe = eigene.reduce((s, b) => s + b.betrag, 0) + (nachStunden || schwankend ? gekuerzt(m) : 0);
   const entgelt = nachStunden || schwankend ? summe : summe - grundlohnVon({ bestandteile: eigene }) + lohn.monatsgehalt;
   const brutto = entgelt + aenderung(ziel, { monatsgehalt: lohn.monatsgehalt, stundenlohn: lohn.stundenlohn ?? null }, stunden);
   const netto = nettoVon(m.jahr, m.monat, lohn, e.geburtsdatum, land, brutto);

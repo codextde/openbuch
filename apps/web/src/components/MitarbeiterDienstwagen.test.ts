@@ -77,9 +77,9 @@ describe("Dienstwagen im Mitarbeiterformular (#2293)", () => {
     expect(abschnitt(formular({ ...GGF, dienstwagen: { ...WAGEN, ab: "" } }))).not.toContain("Sachbezug je Monat");
   });
 
-  it("Elektro und Hybrid: Hinweis am Antrieb, dass Haben den Fall nicht abrechnet, und keine Vorschau", () => {
+  it("Elektro und Hybrid: Frage nach der Anschaffung, vorher keine Vorschau", () => {
     const html = abschnitt(formular({ ...GGF, dienstwagen: { ...WAGEN, antrieb: "elektro" } }));
-    expect(html).toContain("Für Elektro- und Plug-in-Hybridfahrzeuge rechnet Haben den Sachbezug noch nicht");
+    expect(html).toContain("Gekauft, geleast oder zuerst überlassen am");
     expect(html).not.toContain("Sachbezug je Monat");
   });
 

@@ -13,6 +13,8 @@ export interface VortragPerson {
   nachElstam: boolean;
   privat: boolean;
   eintritt: string;
+  /** Hat einen Vertrag zur Betriebsrente */
+  betriebsrente?: boolean;
 }
 
 export type Vortrag = Pick<LohnVortrag, "id" | "jahr" | "art" | "bisMonat" | "bescheinigung" | "werte">;
@@ -63,6 +65,13 @@ const UV: VortragFeld[] = [
   euro("uvEntgelt", "Entgelt zur Unfallversicherung"),
   { key: "uvStunden", label: "Geleistete Arbeitsstunden", hint: "Wie 640 oder 640,5", einheit: "stunden" },
 ];
+const VORSORGE: VortragFeld[] = [
+  euro("bavNr63", "Steuerfreie Beiträge nach § 3 Nr. 63 EStG"),
+  euro("bavSvFrei", "Beitragsfreie Beiträge", "Leer lassen, wenn wie die steuerfreien"),
+  euro("bavGefoerdert", "Geförderter Beitrag der Firma nach § 100 EStG"),
+  euro("bavFoerderbetrag", "Förderbetrag", "30 % vom geförderten Beitrag"),
+];
+export const VORSORGE_KEYS = VORSORGE.map((f) => f.key);
 const URLAUB: VortragFeld[] = [
   { key: "urlaubGenommen", label: "Genommene Urlaubstage", einheit: "tage" },
   { key: "resturlaub", label: "Resturlaub aus dem Vorjahr", einheit: "tage" },
@@ -99,6 +108,9 @@ export function vortragGruppen(p: VortragPerson, bisMonat: number, jahr: number)
         ]
       : []),
     ...(p.art !== "ggf" && !ganzesJahr ? [{ titel: "Unfallversicherung", text: "Für die UV-Jahresmeldung, die das ganze Jahr umfasst.", felder: UV }] : []),
+    ...(p.betriebsrente && !ganzesJahr
+      ? [{ titel: "Betriebsrente", text: "Seit Jahresbeginn gezahlte Beiträge. Sie zählen auf die freien Beträge des Jahres.", felder: VORSORGE }]
+      : []),
     ...(ganzesJahr ? [] : [{ titel: "Urlaub", text: "Seit Jahresbeginn in Tagen, auch halbe.", felder: URLAUB }]),
   ];
 }
@@ -117,7 +129,7 @@ const zeige = (wert: number, einheit: Einheit): string => (einheit === "euro" ? 
 
 export type VortragTexte = Partial<Record<VortragKey, string>>;
 
-const ALLE = [...BESCHEINIGUNG, PRIVAT, ...EINMAL, ZUSATZ, ...UV, ...URLAUB];
+const ALLE = [...BESCHEINIGUNG, PRIVAT, ...EINMAL, ZUSATZ, ...UV, ...VORSORGE, ...URLAUB];
 
 /** Gespeicherte Werte, wie sie in den Feldern stehen */
 export const vortragTexte = ({ werte }: Pick<Vortrag, "werte">): VortragTexte =>

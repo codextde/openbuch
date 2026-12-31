@@ -1,6 +1,7 @@
 import { naechsterWerktag } from "./holidays.ts";
 import { letzterZahltagVorjahr } from "./lohnsteuer-anmeldung.ts";
 import { pauschalBesteuert } from "./lohnabrechnung/pauschal.ts";
+import type { LohnAusland } from "./lohnabrechnung/ausland.ts";
 import type { Konfession, LohnStammdaten } from "./lohnabrechnung/typen.ts";
 import { werteAus } from "./lohnsteuerbescheinigung-werte.ts";
 import type { BescheinigungZeile } from "./lohnarten.ts";
@@ -18,7 +19,7 @@ import type { Bundesland } from "./steuernummer.ts";
  * Bescheinigt werden nur Fälle, die Haben abrechnet; was darüber hinausginge, ist „nicht unterstützt“ statt still falsch:
  * - Zeile 3 ist der steuerpflichtige Arbeitslohn der Abrechnungen mit Sachbezügen und sonstigen Bezügen, ohne pauschal
  *   besteuerte. Zeile 10 (2025: Zeile 19) nennt daraus Abfindung und Jubiläumszuwendung, seit 2025 ohne Ermäßigung.
- *   Die Zeilen 15, 17, 18, 20 und 21 kommen aus den Lohnarten; 8, 9 und 16 bleiben leer.
+ *   Die Zeilen 15, 17, 18, 20 und 21 kommen aus den Lohnarten, 16a und 16b aus einer Freistellung; 8 und 9 bleiben leer.
  * - Zeilen 22a und 23a: Anteile zur gesetzlichen Rentenversicherung; 25 bis 27: die vom Lohn einbehaltenen Beiträge zur
  *   Kranken-, Pflege- und Arbeitslosenversicherung. Führt der Betrieb die Beiträge freiwillig Versicherter ab, stehen in 25
  *   und 26 die ganzen Beiträge und in 24a und 24c sein Zuschuss; bei privat Versicherten nur der Zuschuss in 24b und 24c
@@ -59,12 +60,15 @@ export interface LstbAbrechnung {
   mehrjaehrig?: Cents;
   /** Steuerfreies und pauschal Besteuertes mit eigener Zeile, aus `bescheinigungZeilen` */
   weitere?: Partial<Record<BescheinigungZeile, Cents>>;
+  /** Als Aktivrente steuerfreier Lohn und der eigene Beitrag zum Versorgungswerk, den der Betrieb überweist */
+  aktivrente?: Cents;
+  versorgungswerk?: Cents;
   /** Einmaliges nach dem Austritt; laufender Lohn kann es dort nicht geben */
   nachAustritt?: boolean;
   lohnsteuer: Cents;
   soli: Cents;
   kirchensteuer: Cents;
-  sv: Pick<SvBeitraege, "kv" | "kvZusatz" | "pv" | "rv" | "av" | "bemessung" | "zuschuss">;
+  sv: Pick<SvBeitraege, "kv" | "kvZusatz" | "pv" | "rv" | "av" | "bemessung" | "zuschuss" | "fiktiv">;
 }
 
 /** Was das bisherige Programm für die ersten Monate des Jahres gerechnet hat (docs/lohn-umstieg.md) */
@@ -117,6 +121,8 @@ export interface LstbWerte {
   bis: string;
   /** Zeile 2: Anzahl der Großbuchstaben U; fehlt ohne */
   unterbrechungen?: number;
+  /** Zeile 2: Großbuchstaben FR mit dem Land bei freigestellten Grenzgängern aus Frankreich; fehlen ohne */
+  grenzgaengerFr?: NonNullable<LohnAusland["fr"]>;
   /** Zeile 3 */
   bruttoarbeitslohn: Cents;
   /** Zeilen 4 bis 6 */
@@ -125,11 +131,16 @@ export interface LstbWerte {
   kirchensteuer: Cents;
   /** Zeile 10, 2025 Zeile 19: Entschädigungen und Arbeitslohn für mehrere Jahre, in Zeile 3 enthalten; fehlt ohne solche */
   mehrjaehrig?: Cents;
-  /** Zeilen 15, 17, 18, 20 und 21; fehlt ohne solche */
+  /** Zeilen 15 bis 21; fehlt ohne solche */
   weitere?: Partial<Record<BescheinigungZeile, Cents>>;
   /** Zeilen 22a und 23a: gesetzliche Rentenversicherung */
   rvArbeitgeber: Cents;
   rvArbeitnehmer: Cents;
+  /** Zeile 16c, 2026 eine freie Zeile: steuerfreie Aktivrente (§ 3 Nr. 21 EStG); fehlt ohne */
+  aktivrente?: Cents;
+  /** Zeilen 22b und 23b: Versorgungswerk; 23b nur, wenn der Betrieb den Beitrag überweist. Fehlen ohne */
+  werkArbeitgeber?: Cents;
+  werkArbeitnehmer?: Cents;
   /** Zeilen 24a bis 24c: steuerfreie Zuschüsse zur freiwilligen gesetzlichen, zur privaten Kranken- und zur Pflegeversicherung; fehlen ohne */
   zuschussGkv?: Cents;
   zuschussPkv?: Cents;

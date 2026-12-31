@@ -74,6 +74,9 @@ export async function vermerkeAntrag(actor: string, input: z.input<typeof antrag
     if (!s) throw new LohnError("Für diesen Monat gibt es keine Erstattung mehr. Prüf die Abwesenheit und die Abrechnung.");
     if (s.antrag) throw new LohnError(`Der Antrag vom ${datumText(s.antrag.beantragtAm)} steht schon da.`);
     if (beantragtAm < s.von) throw new LohnError("Der Antrag kann nicht vor dem Zeitraum gestellt sein.");
+    if (s.art !== "mutterschutz" && v.fortgezahlt > s.monatslohn) {
+      throw new LohnError(`Im ${s.monatName} sind nur ${formatEuro(s.monatslohn)} laufender Lohn gezahlt. Mehr erstattet die Kasse nicht (§ 1 Abs. 1 AAG).`);
+    }
     const gerechnet = erstattungRechnen(s, v.fortgezahlt, v);
     if (betrag === null && gerechnet.betrag === 0) {
       throw new LohnError(`Mit diesem Lohn und Satz ergibt der Antrag ${formatEuro(0)}. Prüf beides oder trag den Betrag ein, den die Kasse nennt.`);

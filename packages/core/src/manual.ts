@@ -10,10 +10,12 @@ import { isKapitalgesellschaft, isPersonengesellschaft, type Rechtsform } from "
 import { bilanziert, type Gewinnermittlungsart } from "./gewinnermittlung.ts";
 import { carriesForward } from "./vortrag.ts";
 
-/** Konten der Lohnabrechnung, die es auch ohne sie gibt: Reisekosten, Vorschüsse, Einbehalte, freiwillige Leistungen und Aushilfen */
+/** Konten der Lohnabrechnung, die es auch ohne sie gibt: Reisekosten, Vorschüsse, Einbehalte, Forderungen an Agentur und Krankenkasse, freiwillige Leistungen und Aushilfen */
 const LOHN_AUCH_VON_HAND = new Set([
   "auslagen",
   "vorschuss",
+  "kurzarbeit",
+  "krankengeldKug",
   "einbehalt",
   "freiwilligFrei",
   "freiwilligPflichtig",

@@ -4,9 +4,14 @@ import type postgres from "postgres";
 import { abwesenheiten, urlaubBuchungen } from "./openbuch/abwesenheiten.ts";
 import * as krankenkassen from "./openbuch/krankenkassen.ts";
 import { openbuchEinstellungen } from "./openbuch/lohn.ts";
+import { dienstwagenFahrten } from "./openbuch/lohn-fahrzeuge.ts";
+import { pfaendungen } from "./openbuch/lohn-vertraege.ts";
 import { jahresausgleiche, lohnGrundlagen, lohnKorrekturen } from "./openbuch/lohn-steuer.ts";
+import { lohnAusland } from "./openbuch/lohn-ausland.ts";
+import { kurzarbeit, kurzarbeitAntraege, kurzarbeitMonate } from "./openbuch/lohn-kurzarbeit.ts";
 import { lohnangaben, lohnarten, lohnVortraege } from "./openbuch/lohnbezuege.ts";
-import { svAnlaesse } from "./openbuch/sv-meldungen.ts";
+import { lohnEnden, svAnlaesse } from "./openbuch/sv-meldungen.ts";
+import { uvStunden, uvTarifstellen, uvZuordnungen } from "./openbuch/unfallversicherung.ts";
 import { openbuchMigrieren } from "./openbuch-migrationen.ts";
 import { migrieren } from "./test-migrationen.ts";
 
@@ -17,7 +22,8 @@ import { migrieren } from "./test-migrationen.ts";
 
 const LEER = [
   ...[krankenkassen.krankenkassen, krankenkassen.krankenkassenSaetze, lohnarten, lohnangaben, lohnVortraege, openbuchEinstellungen, svAnlaesse],
-  ...[abwesenheiten, urlaubBuchungen, jahresausgleiche, lohnGrundlagen, lohnKorrekturen],
+  ...[abwesenheiten, urlaubBuchungen, jahresausgleiche, lohnGrundlagen, lohnKorrekturen, dienstwagenFahrten, pfaendungen],
+  ...[lohnEnden, lohnAusland, kurzarbeit, kurzarbeitMonate, kurzarbeitAntraege, uvTarifstellen, uvZuordnungen, uvStunden],
 ].map(getTableConfig);
 
 export async function vorUpdate(sql: postgres.Sql, bisVor: string) {

@@ -10,6 +10,8 @@ const person = (werte: Partial<Employee>) =>
     sonderzahlungen: 0,
     krankenversicherung: "gesetzlich",
     kvFreiwillig: false,
+    gruppe: "",
+    geburtsdatum: "1990-05-01",
     arbeitszeit: [],
     ...werte,
   }) as Employee;
@@ -18,10 +20,18 @@ describe("Prüfung eines Monats", () => {
   it("vergleicht den Lohn mit dem Mindestlohn für die Arbeitszeit, nicht beim Geschäftsführer", () => {
     const halb = [400, 400, 400, 400, 400, 0, 0];
     // 20 Stunden: 14,60 × 20 × 52 / 12 = 1.265,34 €
-    expect(mindestlohnPunkt({ art: "beschaeftigt", arbeitszeit: halb }, 1265_34, 2027)).toBeNull();
-    expect(mindestlohnPunkt({ art: "beschaeftigt", arbeitszeit: halb }, 1265_33, 2027)).toMatch(/1\.265,34/);
-    expect(mindestlohnPunkt({ art: "ggf", arbeitszeit: halb }, 100, 2027)).toBeNull();
-    expect(mindestlohnPunkt({ art: "minijob", arbeitszeit: [] }, 100, 2027)).toBeNull();
+    expect(mindestlohnPunkt(person({ arbeitszeit: halb }), 1265_34, 2027)).toBeNull();
+    expect(mindestlohnPunkt(person({ arbeitszeit: halb }), 1265_33, 2027)).toMatch(/1\.265,34/);
+    expect(mindestlohnPunkt(person({ art: "ggf", arbeitszeit: halb }), 100, 2027)).toBeNull();
+    expect(mindestlohnPunkt(person({ art: "minijob", arbeitszeit: [] }), 100, 2027)).toBeNull();
+  });
+
+  it("kennt die Ausnahmen vom Mindestlohn (§ 22 MiLoG)", () => {
+    const stelle = { arbeitszeit: [800, 800, 800, 800, 800, 0, 0], geburtsdatum: "2010-05-01" };
+    for (const gruppe of ["azubi", "dual", "praktikum", "zwischenpraktikum", "geschaeftsfuehrung", "schueler"] as const)
+      expect(mindestlohnPunkt(person({ ...stelle, gruppe }), 1000_00, 2027)).toBeNull();
+    expect(mindestlohnPunkt(person({ ...stelle, gruppe: "schueler", geburtsdatum: "2008-05-01" }), 1000_00, 2027)).toMatch(/Mindestlohn/);
+    expect(mindestlohnPunkt(person({ ...stelle, gruppe: "werkstudent" }), 1000_00, 2027)).toMatch(/Mindestlohn/);
   });
 
   it("meldet ab fünf Prozent Unterschied zuerst das Brutto, sonst das Netto", () => {
@@ -73,5 +83,12 @@ describe("Grenzen zum Jahreswechsel (§ 6 Abs. 4, § 8 SGB V)", () => {
     expect(nach({}, { monatsgehalt: 633_00 })[0]).toMatch(/Minijob/);
     expect(nach({}, { monatsgehalt: 633_01 })).toEqual([]);
     expect(nach({}, { monatsgehalt: 500_00, art: "ggf" })).toEqual([]);
+  });
+
+  it("Ausbildung und vorgeschriebenes Praktikum werden nie ein Minijob, ein Werkstudent schon", () => {
+    for (const gruppe of ["azubi", "dual", "praktikum", "zwischenpraktikum"] as const) expect(nach({ gruppe }, { monatsgehalt: 620_00, gruppe })).toEqual([]);
+    const gruppe = "werkstudent" as const;
+    expect(nach({ gruppe }, { monatsgehalt: 620_00, gruppe })[0]).toMatch(/Minijob/);
+    expect(nach({ gruppe, monatsgehalt: 7100_00 }, { gruppe, monatsgehalt: 7100_00 })).toEqual([]);
   });
 });

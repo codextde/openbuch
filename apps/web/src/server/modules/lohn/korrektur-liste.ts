@@ -5,7 +5,7 @@ import { withActor } from "../../db/actor.ts";
 import { db, schema } from "../../db/index.ts";
 import { type KorrekturDifferenz, lohnKorrekturen } from "../../db/openbuch/lohn-steuer.ts";
 import { loadCompany } from "../stammdaten/index.ts";
-import { berechneMonat, festeAngaben, type Ursache, ueberholte, unklaresEntgelt } from "./berechnung.ts";
+import { anderesAusland, berechneMonat, festeAngaben, type Ursache, ueberholte, unklaresEntgelt } from "./berechnung.ts";
 import { monatText } from "./bezuege.ts";
 import { LohnError } from "./employees.ts";
 import { ladeGrundlagen } from "./grundlage.ts";
@@ -94,7 +94,7 @@ export async function neuZuRechnen(heute: string): Promise<NeuZuRechnen[]> {
       const gelassen = korrekturen.findLast((k) => k.altPayslipId === p.id && !k.neuPayslipId);
       if (d && gelassen && Object.entries(d).every(([k, n]) => gelassen.differenz[k as keyof KorrekturDifferenz] === n)) continue;
       const unklar = unklaresEntgelt(p, e, grundlagen.get(p.id));
-      const datenAlt = (daten.geaendertAm(p.employeeId, year, month) ?? p.lockedAt!) <= p.lockedAt!;
+      const datenAlt = !anderesAusland(p, e) && (daten.geaendertAm(p.employeeId, year, month) ?? p.lockedAt!) <= p.lockedAt!;
       liste.push({
         payslipId: p.id,
         employeeId: p.employeeId,

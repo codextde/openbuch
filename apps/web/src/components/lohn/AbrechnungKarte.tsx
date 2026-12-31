@@ -35,10 +35,11 @@ function status(p: Abrechnung): StatusLook & { detail: string | null } {
 
 /** Zeilen der Abrechnung: bei mehreren Bezügen einzeln, dann Abzüge, Netto und was danach kommt */
 export function betragZeilen(
-  p: Pick<Abrechnung, "bestandteile" | "brutto" | "lohnsteuer" | "soli" | "kirchensteuer" | "svArbeitnehmer" | "svArbeitgeber" | "netto" | "auszahlung">,
+  p: Pick<Abrechnung, "bestandteile" | "brutto" | "lohnsteuer" | "soli" | "kirchensteuer" | "sv" | "svArbeitnehmer" | "svArbeitgeber" | "netto" | "auszahlung">,
 ) {
   const bezuege = p.bestandteile.filter((b) => b.wirkung !== "netto");
-  const { sachbezug, posten, zuschuss } = nachDemNetto(p);
+  const { sachbezug, vorsorge, posten, zuschuss } = nachDemNetto(p);
+  const werk = p.sv.zuschuss?.rv ?? 0;
   const { p25, p30 } = pauschaleSteuern(p.bestandteile);
   const pauschal = [p25, p30].reduce((s, x) => s + x.lohnsteuer + x.soli + x.kirchensteuer, 0);
   const zeilen: [string, number][] = [
@@ -52,8 +53,10 @@ export function betragZeilen(
     ["Sozialversicherung (Anteil Beschäftigte)", -p.svArbeitnehmer],
     ["Netto", p.netto],
     ...(sachbezug > 0 ? [["Sachbezüge, nicht ausgezahlt", -sachbezug] satisfies [string, number]] : []),
+    ...(vorsorge > 0 ? [["Betriebsrente, an den Anbieter gezahlt", -vorsorge] satisfies [string, number]] : []),
+    ...(werk > 0 ? [["Zuschuss zum Versorgungswerk", werk] satisfies [string, number]] : []),
     ...posten.map((b): [string, number] => [b.bezeichnung, b.betrag]),
-    ...(zuschuss > 0 ? [["Zuschuss zur privaten Kranken- und Pflegeversicherung", zuschuss] satisfies [string, number]] : []),
+    ...(zuschuss > werk ? [["Zuschuss zur privaten Kranken- und Pflegeversicherung", zuschuss - werk] satisfies [string, number]] : []),
     ["Auszahlung", p.auszahlung],
     ["Arbeitgeber zusätzlich (Anteile, Umlagen, Pauschsteuer)", p.svArbeitgeber + pauschal],
   ];
@@ -272,7 +275,7 @@ export function AbrechnungKarte({ p, nummer, name }: { p: Abrechnung; nummer: nu
   // Die Aufforderung zum Gegenprüfen gilt nur bis zum Festschreiben
   const hinweise = p.lockedAt ? p.hinweise.filter((h) => !h.startsWith("Gegenprüfen:")) : p.hinweise;
   return (
-    <section className="stack" style={{ gap: 10 }} aria-label={`${titel}, ${[s.text, s.detail].filter(Boolean).join(" ")}`}>
+    <section className="stack" style={{ gap: 10 }} aria-label={`${titel}, ${[s.text, s.detail].filter(Boolean).join(" ")}, ${name}`}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
         <h3 style={{ margin: 0 }}>{titel}</h3>
         <Status tone={s.tone} emphasis={s.emphasis} draft={s.draft} inline edge detail={s.detail}>

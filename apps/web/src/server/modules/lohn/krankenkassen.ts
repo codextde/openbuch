@@ -1,4 +1,15 @@
-import { germanDay, inBasisPoints, kalenderjahr, kalenderjahrZeitraum, kassensatzAm, MINIJOB_ZENTRALE, u1Pruefung, type U1Pruefung, u1Satz } from "@haben/core";
+import {
+  germanDay,
+  gruppeNebenAnderen,
+  inBasisPoints,
+  kalenderjahr,
+  kalenderjahrZeitraum,
+  kassensatzAm,
+  MINIJOB_ZENTRALE,
+  u1Pruefung,
+  type U1Pruefung,
+  u1Satz,
+} from "@haben/core";
 import { isValidIban } from "@haben/elster";
 import { asc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -155,16 +166,18 @@ export async function kassenSeite(jahr: number) {
   };
 }
 
-/** Anrechenbare Beschäftigte im Vorjahr; Gesellschafter-Geschäftsführer ohne Sozialversicherungspflicht sind keine */
+/** Anrechenbare Beschäftigte im Vorjahr; Geschäftsführer sind keine Arbeitnehmer, Auszubildende zählen nicht (§ 1 Abs. 1 AAG) */
 async function u1Vorjahr(jahr: number): Promise<U1Pruefung & { ohneArbeitszeit: number }> {
   const e = schema.employees;
   const zeilen = await db.select({ id: e.id, eintritt: e.eintritt, austritt: e.austritt, art: e.art }).from(e);
   const versionen = await db.select().from(mitarbeiterVersionen).orderBy(asc(mitarbeiterVersionen.gueltigAb));
   const personen = zeilen
     .filter((z) => z.art !== "ggf")
-    .map((z) => {
+    .flatMap((z) => {
       const werte = versionen.findLast((v) => v.employeeId === z.id && v.gueltigAb <= kalenderjahrZeitraum(jahr - 1).bis)?.werte;
-      return { eintritt: z.eintritt, austritt: z.austritt, wochenstunden: (werte?.arbeitszeit ?? []).reduce((s, n) => s + n, 0) };
+      const gruppe = werte?.gruppe ?? "";
+      if (gruppe === "geschaeftsfuehrung" || gruppeNebenAnderen(gruppe).ausbildung) return [];
+      return [{ eintritt: z.eintritt, austritt: z.austritt, wochenstunden: (werte?.arbeitszeit ?? []).reduce((s, n) => s + n, 0) }];
     });
   const imVorjahr = personen.filter(
     (p) => p.eintritt <= kalenderjahrZeitraum(jahr - 1).bis && (p.austritt === null || p.austritt >= kalenderjahrZeitraum(jahr - 1).von),

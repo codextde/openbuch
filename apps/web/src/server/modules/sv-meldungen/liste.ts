@@ -9,6 +9,7 @@ import {
   type Einzugsstelle,
   einzugsstelle,
   kalenderjahr,
+  lohnnachweise,
   maerzklauselTeile,
   meldungen,
   monatsgrenzen,
@@ -16,6 +17,9 @@ import {
   type SvPerson,
   unterschiedVormonate,
   type UvAngaben,
+  uvTeile,
+  uvHoechstbetrag,
+  type WeitereEingabe,
   weitereMeldungen,
   type Zeilenbetraege,
   zeilenbetraege,
@@ -33,6 +37,7 @@ import {
 } from "../lohn/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { listAnlaesse, listVerzichte, type SvAnlassZeile, type Verzicht } from "./anlaesse.ts";
+import { type LohnEndeZeile, listEnden } from "./enden.ts";
 import { asc } from "drizzle-orm";
 
 /*
@@ -59,14 +64,17 @@ export interface ListenDaten extends SvLohnDaten {
 }
 
 export async function listenDaten(q: Db | Tx = db): Promise<ListenDaten> {
-  const [lohn, company, betrieb, abgaben, verzichte, anlaesse] = await Promise.all([
+  const [lohn, company, betrieb, abgaben, verzichte, anlaesse, enden] = await Promise.all([
     svLohnDaten(q),
     loadCompany(q),
     loadLohnbetrieb(q),
     gueltigeAbgaben(q),
     listVerzichte(q),
     listAnlaesse(q),
+    listEnden(q),
   ]);
+  // Nach einer Insolvenz gilt die neue Nummer auch für die Betriebsdaten
+  const unternehmensnummer = enden.findLast((e) => e.unternehmensnummer !== "")?.unternehmensnummer ?? betrieb.uvUnternehmensnummer;
   return {
     ...lohn,
     ...abgaben,
@@ -78,8 +86,9 @@ export async function listenDaten(q: Db | Tx = db): Promise<ListenDaten> {
     uv: {
       betriebsnummer: betrieb.uvBetriebsnummer,
       unternehmensnummer: betrieb.uvUnternehmensnummer,
-      tarifstelle: betrieb.uvTarifstelle,
-      hoechstbetrag: betrieb.uvHoechstbetrag,
+      tarifstellen: lohn.tarifstellen,
+      hoechstbetrag: (jahr) => uvHoechstbetrag(betrieb.uvBetriebsnummer, jahr, betrieb.uvHoechstbetrag),
+      teile: uvTeileJeJahr(lohn, enden, betrieb.uvUnternehmensnummer),
     },
     betriebsdaten: {
       betriebsnummer: betrieb.betriebsnummer,
@@ -87,12 +96,31 @@ export async function listenDaten(q: Db | Tx = db): Promise<ListenDaten> {
       strasse: company.strasse,
       plz: company.plz,
       ort: company.ort,
-      unternehmensnummer: betrieb.uvUnternehmensnummer,
+      unternehmensnummer,
       ansprechpartner: betrieb.ansprechpartner,
       telefon: betrieb.telefon,
       email: company.email,
     },
   };
+}
+
+/** Lohnnachweise je Jahr aus den eingetragenen Enden und den versicherten Monaten danach */
+function uvTeileJeJahr(lohn: SvLohnDaten, enden: readonly LohnEndeZeile[], unternehmensnummer: string): NonNullable<UvAngaben["teile"]> {
+  const austritt = new Map(lohn.mitarbeiter.map((m) => [m.id, m.person.lohn.austritt]));
+  const jahre = new Map(
+    [...new Set(lohn.abrechnungen.map((a) => a.jahr))].map((jahr) => [
+      jahr,
+      uvTeile(
+        enden,
+        jahr,
+        unternehmensnummer,
+        lohn.abrechnungen
+          .filter((a) => a.jahr === jahr && a.person.lohn.art !== "ggf")
+          .map((a) => ({ monat: a.monat, austritt: austritt.get(a.employeeId) ?? null })),
+      ),
+    ]),
+  );
+  return (jahr) => jahre.get(jahr) ?? uvTeile(enden, jahr, unternehmensnummer, []);
 }
 
 async function gueltigeAbgaben(q: Db | Tx): Promise<Pick<ListenDaten, "abgegeben" | "gemeldet">> {
@@ -217,34 +245,48 @@ export const nachweiseMitSchaetzung = async (d: ListenDaten, jahr: number, monat
 export const beitragsnachweisTitel = (b: Beitragsnachweis): string =>
   `Beitragsnachweis ${monatsname(b.jahr, b.monat)} · ${b.einzugsstelle.name || b.einzugsstelle.betriebsnummer || "Krankenkasse fehlt"}`;
 
+const ruhtBei = (m: ListenDaten["mitarbeiter"][number]) => (jahr: number, monat: number) => m.ohneLohn(jahr, monat) === "ruhend";
+
+/** Was die Meldungen über eine Person brauchen */
+const personEingabe = (d: ListenDaten, m: ListenDaten["mitarbeiter"][number]): WeitereEingabe => ({
+  employeeId: m.id,
+  person: m.person,
+  personImMonat: m.imMonat,
+  abrechnungen: d.abrechnungen.filter((a) => a.employeeId === m.id),
+  zahltage: d.zahltage,
+  steuernummer: d.steuernummer,
+  sofortmeldung: d.sofortmeldung,
+  ruht: ruhtBei(m),
+  anlaesse: d.anlaesse.filter((a) => a.employeeId === m.id),
+  gemeldet: (gegenstand) => d.gemeldet.has(gegenstand) || d.verzichte.has(gegenstand),
+  uv: d.uv,
+  uvZuordnungen: m.uvZuordnungen,
+  stunden: m.stunden,
+  stundenJahr: m.stundenJahr,
+  vortrag: m.vortrag,
+});
+
+export const alleEingaben = (d: ListenDaten): WeitereEingabe[] => d.mitarbeiter.map((m) => personEingabe(d, m));
+
+/** Lohnnachweise an die Unfallversicherung bis zum Jahr, einer für den ganzen Betrieb */
+export const alleLohnnachweise = (d: ListenDaten, bisJahr: number): DeuevMeldung[] =>
+  lohnnachweise(alleEingaben(d), d.uv, d.betrieb.betriebsnummer).filter((n) => kalenderjahr(n.anlass) <= bisJahr);
+
 /**
- * Alle DEÜV-Meldungen bis zum Jahr, je Mitarbeiter mit Sozialversicherung. Fällt der Anlass in einen Monat, den jemand
- * anderes abrechnet, meldet der auch; ein Jahr, das ganz ruht, hat kein Entgelt zu melden.
+ * Alle Meldungen bis zum Jahr: die DEÜV-Meldungen je Mitarbeiter mit Sozialversicherung und der Lohnnachweis des Betriebs. Fällt
+ * der Anlass in einen Monat, den jemand anderes abrechnet, meldet der auch; ein Jahr, das ganz ruht, hat kein Entgelt zu melden.
  */
-export function alleMeldungen(d: ListenDaten, bisJahr: number): (DeuevMeldung & { employeeId: string })[] {
-  return d.mitarbeiter.flatMap((m) => {
-    const ruht = (jahr: number, monat: number) => m.ohneLohn(jahr, monat) === "ruhend";
+export function alleMeldungen(d: ListenDaten, bisJahr: number): (DeuevMeldung & { employeeId: string | null })[] {
+  const jePerson = d.mitarbeiter.flatMap((m) => {
+    const ruht = ruhtBei(m);
     const ruhtDasJahr = (jahr: number) => Array.from({ length: 12 }, (_, i) => i + 1).every((monat) => !imMonat(m.person, jahr, monat) || ruht(jahr, monat));
-    const eingabe = {
-      employeeId: m.id,
-      person: m.person,
-      personImMonat: m.imMonat,
-      abrechnungen: d.abrechnungen.filter((a) => a.employeeId === m.id),
-      zahltage: d.zahltage,
-      steuernummer: d.steuernummer,
-      sofortmeldung: d.sofortmeldung,
-      ruht,
-      anlaesse: d.anlaesse.filter((a) => a.employeeId === m.id),
-      gemeldet: (gegenstand: string) => d.gemeldet.has(gegenstand) || d.verzichte.has(gegenstand),
-      uv: d.uv,
-      stunden: m.stunden,
-      vortrag: m.vortrag,
-    };
+    const eingabe = personEingabe(d, m);
     return [...meldungen(eingabe, bisJahr), ...weitereMeldungen(eingabe, bisJahr)]
       .filter((x) => m.ohneLohn(kalenderjahr(x.anlass), Number(x.anlass.slice(5, 7))) !== "extern")
       .filter((x) => x.art !== "jahresmeldung" || !ruhtDasJahr(kalenderjahr(x.anlass)))
       .map((meldung) => ({ ...meldung, employeeId: m.id }));
   });
+  return [...jePerson, ...alleLohnnachweise(d, bisJahr).map((n) => ({ ...n, employeeId: null }))];
 }
 
 /** Angaben des Betriebs, wie sie die Bundesagentur für Arbeit führt; nur zu melden, wenn sich etwas geändert hat */

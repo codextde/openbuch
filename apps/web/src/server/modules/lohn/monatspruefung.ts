@@ -4,6 +4,8 @@ import {
   type Cents,
   formatEuro,
   formatHundredths,
+  istKurzarbeit,
+  kalenderjahr,
   mindestlohn,
   mindestlohnImMonat,
   monatsgrenzen,
@@ -13,13 +15,16 @@ import { db } from "../../db/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { laufendesEntgelt } from "./jahresstand.ts";
 import { ausfallOffen, ausfallText } from "./ausfall.ts";
+import { auslandPunkte } from "./ausland.ts";
 import { elstamPunkte } from "./elstam.ts";
+import { kurzarbeitPunkte } from "./kurzarbeit-seite.ts";
 import { externerLauf } from "./externer-lauf.ts";
 import { fehlendeAngaben, payslipMitarbeiter } from "./employees.ts";
 import type { Employee } from "./lohndaten.ts";
 import { ladeLohndaten } from "./lohndaten.ts";
 import { loadLohnbetrieb } from "./lohnbetrieb.ts";
 import { type ZuschussOffen, zuschuesseDesMonats } from "./mutterschaft.ts";
+import { zuschlaegeOffen, zuschlaegeText } from "./zuschlag-fortzahlung.ts";
 import { umstieg } from "./umstieg.ts";
 import { berechneMonat, vermerkImMonat } from "./berechnung.ts";
 import { beschaeftigteImMonat, ENTWURF_MIT_VERMERK, payslipsImMonat, veraltet } from "./payroll.ts";
@@ -48,9 +53,15 @@ interface Betraege {
 
 const abweichung = (jetzt: Cents, vorher: Cents) => (vorher === 0 ? 0 : (Math.abs(jetzt - vorher) * 100) / vorher);
 
+/** Ausbildung, vorgeschriebene Praktika und Geschäftsführung haben keinen Mindestlohn (§ 22 Abs. 1 und 3 MiLoG), Jugendliche ohne Berufsabschluss auch nicht (Abs. 2) */
+function ohneMindestlohn(e: Pick<Employee, "art" | "gruppe" | "geburtsdatum">, jahr: number): boolean {
+  if (e.art === "ggf" || ["azubi", "dual", "praktikum", "zwischenpraktikum", "geschaeftsfuehrung"].includes(e.gruppe)) return true;
+  return e.gruppe === "schueler" && kalenderjahr(e.geburtsdatum) + 18 > jahr;
+}
+
 /** Lohn unter dem Mindestlohn für die vereinbarte Arbeitszeit (§ 1 MiLoG) */
-export function mindestlohnPunkt(e: Pick<Employee, "art" | "arbeitszeit">, brutto: Cents, jahr: number): string | null {
-  if (e.art === "ggf") return null;
+export function mindestlohnPunkt(e: Pick<Employee, "art" | "gruppe" | "geburtsdatum" | "arbeitszeit">, brutto: Cents, jahr: number): string | null {
+  if (ohneMindestlohn(e, jahr)) return null;
   const woche = e.arbeitszeit.reduce((s, n) => s + n, 0);
   const noetig = mindestlohnImMonat(jahr, woche);
   if (noetig === null || brutto >= noetig) return null;
@@ -79,6 +90,8 @@ export function pkvPunkt(e: Pick<Employee, "art" | "krankenversicherung" | "pkvB
   return `Private Versicherung mit 0,00 €: ${fehlend.join(", ")}. Ohne die Beiträge ist der Zuschuss der Firma 0 € und die Lohnsteuer zu hoch. Trag sie aus der Bescheinigung der Versicherung ein.`;
 }
 
+const mitKurzarbeit = (p: { bestandteile: Bestandteil[] } | null) => p?.bestandteile.some((b) => istKurzarbeit(b.lohnart)) ?? false;
+
 /** Eine Einmalzahlung im Monat oder im Vormonat ist kein Sprung */
 const mitEinmalzahlung = (p: { bestandteile: Bestandteil[] } | null) => p?.bestandteile.some((b) => !b.laufend) ?? false;
 
@@ -99,8 +112,10 @@ function personPunkte(
   // Ein Teilmonat und der Stundenlohn sagen im einzelnen Monat nichts über Mindestlohn und Sprünge
   const zeitraum = abrechnungszeitraum(year, month, e.eintritt, e.austritt, e.fehlzeiten);
   const teilmonat = zeitraum === null || zeitraum.teilmonat || zeitraum.lohnzeiten[0]?.von !== zeitraum.von || zeitraum.lohnzeiten[0]?.bis !== zeitraum.bis;
-  const mindest = jetzt && mindestlohnPunkt(e, teilmonat || e.stundenlohn !== null ? e.monatsgehalt : laufendesEntgelt(jetzt), year);
-  const vergleichbar = !teilmonat && e.stundenlohn === null && !mitEinmalzahlung(jetzt) && !mitEinmalzahlung(vormonat);
+  const kurzarbeit = mitKurzarbeit(jetzt);
+  const mindest = jetzt && mindestlohnPunkt(e, teilmonat || kurzarbeit || e.stundenlohn !== null ? e.monatsgehalt : laufendesEntgelt(jetzt), year);
+  const vergleichbar =
+    !teilmonat && !kurzarbeit && !mitKurzarbeit(vormonat) && e.stundenlohn === null && !mitEinmalzahlung(jetzt) && !mitEinmalzahlung(vormonat);
   const sprung = jetzt && vergleichbar && sprungPunkt(jetzt, vormonat, month === 1 ? monatsname(year - 1, 12) : monatsname(year, month - 1));
   const pkv = pkvPunkt(e);
   const ohneStunden = e.art !== "ggf" && e.arbeitszeit.length === 0;
@@ -180,7 +195,10 @@ export async function monatspruefung(year: number, month: number): Promise<Pruef
   const wechsel = await umstieg();
   const ohneVortrag = wechsel.jahr === year && wechsel.bisMonat < month ? wechsel.personen.filter((p) => p.status === "fehlt") : [];
   const elstam = await elstamPunkte(offen, year, month);
+  const ausland = await auslandPunkte(offen, year, month);
+  const kurzarbeit = await kurzarbeitPunkte(offen, year, month);
   const ausfall = await ausfallOffen(db, offen, year, month);
+  const zuschlaege = await zuschlaegeOffen(db, offen, year, month);
   const firma: Pruefpunkt[] = [
     ...(await externerLauf(year, month)),
     ...(company.bundesland
@@ -214,11 +232,21 @@ export async function monatspruefung(year: number, month: number): Promise<Pruef
     ...offen
       .filter((e) => (ausfall.get(e.id) ?? []).length > 0)
       .map((e) => ({ schwere: "auffaellig" as const, ...wer(e), text: ausfallText(ausfall.get(e.id)!), link: `/lohn/abwesenheiten/${e.id}` })),
+    ...offen
+      .filter((e) => zuschlaege.has(e.id))
+      .map((e) => ({ schwere: "auffaellig" as const, ...wer(e), text: zuschlaegeText(zuschlaege.get(e.id)!), link: `/lohn/abwesenheiten/${e.id}` })),
     ...offen.flatMap((e) =>
       zuschuesse
         .filter((z) => z.employeeId === e.id)
         .map((z) => ({ schwere: "sperrt" as const, ...wer(e), text: zuschussText(z), link: `/lohn/abwesenheiten/${e.id}` })),
     ),
+    ...ausland.map(({ employeeId, text }) => ({
+      schwere: "auffaellig" as const,
+      ...wer(offen.find((o) => o.id === employeeId)!),
+      text,
+      link: "/lohn/ausland",
+    })),
+    ...kurzarbeit.map(({ employeeId, schwere, text }) => ({ schwere, ...wer(offen.find((o) => o.id === employeeId)!), text, link: "/lohn/kurzarbeit" })),
     ...elstam.map(({ employeeId, text }) => {
       const e = offen.find((o) => o.id === employeeId);
       return { schwere: "offen" as const, wer: e ? `${e.vorname} ${e.nachname}` : "", text, link: "/lohn/elstam" };

@@ -1,4 +1,17 @@
-import type { Beschaeftigungsgruppe, Cents, Kurzfristig, OertlicherFeiertag, TeilmonatMethode, Urlaubsverfall, WeitereBeschaeftigung } from "@haben/core";
+import type {
+  Beschaeftigungsgruppe,
+  Cents,
+  Kurzfristig,
+  LohnFahrrad,
+  LohnRente,
+  LohnVersorgungswerk,
+  LohnVorsorge,
+  LohnVwl,
+  OertlicherFeiertag,
+  TeilmonatMethode,
+  Urlaubsverfall,
+  WeitereBeschaeftigung,
+} from "@haben/core";
 import { date, jsonb, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 import { employees } from "../schema.ts";
 
@@ -40,6 +53,17 @@ export interface LohnZusatz {
   pauschal: 0 | 20 | 25;
   /** Die Person trägt die pauschale Lohnsteuer selbst */
   pauschsteuerSelbst: boolean;
+  /** Rente der Person mit einem Verzicht auf die Versicherungsfreiheit */
+  rente: LohnRente;
+  /** Mitglied einer berufsständischen Versorgung und dafür von der gesetzlichen Rentenversicherung befreit */
+  versorgungswerk: LohnVersorgungswerk | null;
+  /** Die Person bestätigt, dass kein anderer Arbeitgeber die Aktivrente berücksichtigt (§ 39b Abs. 2 EStG) */
+  aktivrenteBestaetigt: boolean;
+  /** Betriebliche Fahrräder zur privaten Nutzung */
+  fahrraeder: LohnFahrrad[];
+  /** Verträge zur Betriebsrente und zu vermögenswirksamen Leistungen */
+  vorsorge: LohnVorsorge[];
+  vwl: LohnVwl[];
 }
 
 /** Spalten von `employees`, die ab einem Monat gelten und deshalb in den Fassungen stehen */
@@ -141,11 +165,10 @@ export interface Lohnbetrieb {
   erinnerungstag: number | null;
   /** Wie das Gehalt bei Eintritt oder Austritt im Monat anteilig wird */
   teilmonat: TeilmonatMethode;
-  /** Unfallversicherung: Betriebsnummer der Berufsgenossenschaft, Unternehmensnummer mit 15 Ziffern und Gefahrtarifstelle */
+  /** Unfallversicherung: Betriebsnummer der Berufsgenossenschaft und Unternehmensnummer mit 15 Ziffern */
   uvBetriebsnummer: string;
   uvUnternehmensnummer: string;
-  uvTarifstelle: string;
-  /** Höchstes Entgelt je Person und Jahr nach der Satzung der Berufsgenossenschaft */
+  /** Höchstes Entgelt je Person und Jahr, wo `UV_TRAEGER` den Träger oder das Jahr nicht kennt */
   uvHoechstbetrag: Cents | null;
   /** Konto des Finanzamts für die Lohnsteuer; mit Lastschrift bucht es selbst ab */
   finanzamtIban: string;

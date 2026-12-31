@@ -1,4 +1,4 @@
-import { istStundenlohn, kalenderjahr, type MinijobJahr, type RegelmaessigeBezuege, regelmaessigeBezuege } from "@haben/core";
+import { istStundenlohn, kalenderjahr, mitDienstwagen, type MinijobJahr, type RegelmaessigeBezuege, regelmaessigeBezuege } from "@haben/core";
 import { and, eq, isNotNull, isNull, lt } from "drizzle-orm";
 import { type Db, schema, type Tx } from "../../db/index.ts";
 import type { LohnVermerk } from "../../db/schema.ts";
@@ -40,7 +40,7 @@ export async function minijobJahr(
   const erster = kalenderjahr(e.eintritt) === year ? Number(e.eintritt.slice(5, 7)) : 1;
   const letzter = e.austritt !== null && kalenderjahr(e.austritt) === year ? Number(e.austritt.slice(5, 7)) : 12;
   const mitLohn = Array.from({ length: Math.max(letzter - erster + 1, 0) }, (_, i) => erster + i).filter((m) => vermerk(year, m)?.grund !== "ruhend");
-  const ueblich = e.monatsgehalt + (regelmaessig?.monatlich ?? 0);
+  const ueblich = e.monatsgehalt + (mitDienstwagen(regelmaessig, { fahrraeder: e.fahrraeder, vorsorge: e.vorsorge, vwl: e.vwl }, year, month)?.monatlich ?? 0);
   const davor = mitLohn
     .filter((m) => m < month)
     .map((m) => abrechnungen.find((a) => a.month === m) ?? null)

@@ -1,4 +1,6 @@
 import { type BasisPoints, type Cents, formatEuro } from "./money.ts";
+import type { SachbezugUmsatz } from "./openbuch/lohn-dienstwagen.ts";
+import type { VorsorgeAnteil } from "./openbuch/lohn-vorsorge.ts";
 
 /*
  * Lohnarten: was neben dem Grundlohn in eine Abrechnung kommt, mit der Behandlung in Steuer und Sozialversicherung
@@ -72,6 +74,9 @@ export interface Lohnart {
 /** Zeilen der Lohnsteuerbescheinigung neben dem Arbeitslohn, mit ihrem Text im amtlichen Muster */
 export const BESCHEINIGUNG_ZEILEN = {
   15: "Leistungen, die dem Progressionsvorbehalt unterliegen (z. B. Lohnersatzleistungen)",
+  "15a": "(Saison-)Kurzarbeitergeld in 15. enthalten",
+  "16a": "Steuerfreier Arbeitslohn nach Doppelbesteuerungsabkommen",
+  "16b": "Steuerfreier Arbeitslohn nach Auslandstätigkeitserlass",
   17: "Steuerfreie Arbeitgeberleistungen, die auf die Entfernungspauschale anzurechnen sind",
   18: "Pauschal mit 15 % besteuerte Arbeitgeberleistungen für Fahrten zwischen Wohnung und erster Tätigkeitsstätte",
   20: "Steuerfreie Verpflegungszuschüsse bei Auswärtstätigkeit",
@@ -90,6 +95,9 @@ const lohnart = (
   basis,
   ...weiteres,
 });
+
+const fortzahlung = (name: string, hilfe: string): Lohnart =>
+  lohnart("laufend", name, "laufend", { hilfe: `${hilfe}. OpenBuch schlägt den Betrag vor; er ist steuer- und beitragspflichtig` });
 
 const zuschlag = (name: string, prozent: number, hilfe: string): Lohnart =>
   lohnart("laufend", name, "frei", {
@@ -126,6 +134,10 @@ export const LOHNARTEN = {
   sonntagszuschlag: zuschlag("Sonntagszuschlag", 50, "Höchstens 50 %, neben dem Nachtzuschlag möglich."),
   feiertagszuschlag: zuschlag("Feiertagszuschlag", 125, "Gesetzliche Feiertage und der 31. Dezember ab 14 Uhr, höchstens 125 %."),
   festtagszuschlag: zuschlag("Zuschlag Weihnachten und 1. Mai", 150, "24. Dezember ab 14 Uhr, 25. und 26. Dezember und 1. Mai, höchstens 150 %."),
+  zuschlag_urlaub: fortzahlung("Zuschläge im Urlaub", "Durchschnitt der Zuschläge vor dem Urlaub (§ 11 BUrlG)"),
+  zuschlag_krank: fortzahlung("Zuschläge bei Krankheit", "Durchschnitt der Zuschläge für ausgefallene Stunden (§ 4 EFZG)"),
+  zuschlag_feiertag: fortzahlung("Zuschläge am freien Feiertag", "Durchschnitt der Zuschläge für ausgefallene Stunden (§ 2 EFZG)"),
+  zuschlag_verbot: fortzahlung("Zuschläge im Beschäftigungsverbot", "Durchschnitt der drei Monate vor der Schwangerschaft (§ 18 MuSchG)"),
   zulage: lohnart("laufend", "Zulage", "laufend"),
   provision: lohnart("laufend", "Provision", "laufend"),
   minusstunden: lohnart("laufend", "Minusstunden", "laufend", {
@@ -232,16 +244,6 @@ export const istStundenlohn = (key: string | undefined): boolean => STUNDENLOHN.
 /** Zuschlag nach § 3b EStG für Nacht, Sonntag oder Feiertag */
 export const istZuschlag = (key: string | undefined): boolean => key !== undefined && istLohnartKey(key) && (LOHNARTEN[key] as Lohnart).zuschlag === true;
 
-/** Summen der Bezüge, die in eigenen Zeilen der Lohnsteuerbescheinigung stehen */
-export function bescheinigungZeilen(bestandteile: readonly { lohnart?: string; betrag: Cents }[]): Partial<Record<BescheinigungZeile, Cents>> {
-  const summen: Partial<Record<BescheinigungZeile, Cents>> = {};
-  for (const { lohnart: key, betrag } of bestandteile) {
-    const zeile = key && istLohnartKey(key) ? (LOHNARTEN[key] as Lohnart).zeile : undefined;
-    if (zeile) summen[zeile] = (summen[zeile] ?? 0) + betrag;
-  }
-  return summen;
-}
-
 /** Vom Rechenkern selbst gebildet, nicht eintragbar */
 export const VERRECHNUNG = { vorschuss: "verrechnung", ueberzahlung: "ueberzahlung", korrektur: "korrektur" } as const;
 
@@ -254,6 +256,13 @@ export interface Lohnposten extends Behandlung {
   /** Hundertstelstunden und Satz je Stunde, wenn so eingegeben */
   menge?: number;
   satz?: Cents;
+  /** Eigene Bemessung der Umsatzsteuer eines Sachbezugs */
+  umsatz?: SachbezugUmsatz;
+  /** Betriebliche Altersversorgung: was von den Grenzen des Jahres genutzt ist */
+  vorsorge?: VorsorgeAnteil;
+  /** Zahlung an einen Dritten: Vertrag oder Pfändung und der Betrag */
+  dritte?: { id: string; betrag: Cents };
+  unpfaendbar?: true; // Von Hand gekennzeichnet (§§ 850a, 851 ZPO)
   /** Zuschlag nach § 3b EStG: Höchstsatz und Grundlohn je Stunde, aus denen `mitFreigrenzen` den freien Teil rechnet */
   zuschlag?: { prozent: number; grundlohn: Cents };
 }
@@ -282,8 +291,11 @@ export interface PostenEingabe {
 
 export type PostenErgebnis = { ok: true; posten: Lohnposten } | { ok: false; meldung: string };
 
-/** Posten aus einer Eingabe; `stundenlohn` ist der Satz ohne eigene Angabe, bei einem Zuschlag nach § 3b EStG der Grundlohn */
-export function lohnposten(key: string, art: Lohnart, e: PostenEingabe, stundenlohn: Cents | null): PostenErgebnis {
+/**
+ * Posten aus einer Eingabe; `stundenlohn` ist der Satz ohne eigene Angabe. Der freie Teil eines Zuschlags nach § 3b EStG richtet sich nach
+ * dem Grundlohn, zu dem auch laufende Zulagen gehören
+ */
+export function lohnposten(key: string, art: Lohnart, e: PostenEingabe, stundenlohn: Cents | null, grundlohn: Cents | null = stundenlohn): PostenErgebnis {
   const { steuer, sv, wirkung } = LOHNART_BASEN[art.basis];
   const vorzeichen = art.abzug ? -1 : 1;
   const kopf = {
@@ -301,9 +313,9 @@ export function lohnposten(key: string, art: Lohnart, e: PostenEingabe, stundenl
   const satz = e.satz ?? (stundenlohn === null ? null : Math.round((stundenlohn * art.stunden.prozent) / 100));
   if (!e.menge || e.menge <= 0) return { ok: false, meldung: `${kopf.bezeichnung}: Die Stunden fehlen.` };
   if (!satz || satz <= 0) return { ok: false, meldung: `${kopf.bezeichnung}: Trag den Satz je Stunde ein oder die Arbeitszeit in den Stammdaten.` };
-  if (art.zuschlag && stundenlohn === null)
+  if (art.zuschlag && grundlohn === null)
     return { ok: false, meldung: `${kopf.bezeichnung}: Für den steuerfreien Teil fehlt die Arbeitszeit in den Stammdaten.` };
-  const frei = art.zuschlag && stundenlohn !== null ? { zuschlag: { prozent: art.stunden.prozent, grundlohn: stundenlohn } } : {};
+  const frei = art.zuschlag && grundlohn !== null ? { zuschlag: { prozent: art.stunden.prozent, grundlohn } } : {};
   return { ok: true, posten: { ...kopf, betrag: vorzeichen * Math.round((e.menge * satz) / 100), menge: e.menge, satz, ...frei } };
 }
 

@@ -29,6 +29,8 @@ export function AusfallHinweis({ employeeId, name, jahr, monat, offen }: { emplo
               )
               .join(", ")}
             .
+            {offen.some((a) => a.kurzarbeit) &&
+              " Bei Kurzarbeit nur für den Anteil der Stunden, der an den kranken Tagen nicht ausfällt. Kennst du ihn genau, trag ihn selbst ein."}
           </span>
           <div className="actions">
             <button

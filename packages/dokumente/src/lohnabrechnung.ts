@@ -1,4 +1,5 @@
 import {
+  aktivrenteAus,
   formatDecimal,
   formatEuro,
   type Bestandteil,
@@ -120,14 +121,17 @@ function svZeilen(d: LohnabrechnungDocument) {
 }
 
 const mitStunden = (b: Bestandteil) =>
-  b.menge === undefined || b.satz === undefined ? b.bezeichnung : `${b.bezeichnung} (${formatDecimal(b.menge)} Std. × ${formatEuro(b.satz)})`;
+  b.menge === undefined ? b.bezeichnung : `${b.bezeichnung} (${formatDecimal(b.menge)} Std.${b.satz === undefined ? "" : ` × ${formatEuro(b.satz)}`})`;
 
 /** Abzüge und Zahlungen nach dem Netto (§ 1 Abs. 2 Nr. 5 bis 7 EntgBV) */
 function nachNetto(d: LohnabrechnungDocument) {
-  const { sachbezug, posten } = nachDemNetto({ bestandteile: d.bestandteile, netto: d.betraege.netto, auszahlung: d.betraege.auszahlung });
+  const werk = d.betraege.sv.zuschuss?.rv ?? 0;
+  const { sachbezug, vorsorge, posten } = nachDemNetto({ bestandteile: d.bestandteile, netto: d.betraege.netto, auszahlung: d.betraege.auszahlung });
   return [
     ...(sachbezug > 0 ? [row("Sachbezüge, nicht ausgezahlt", minus(sachbezug))] : []),
-    ...posten.map((b) => row(b.bezeichnung, b.betrag < 0 ? minus(-b.betrag) : formatEuro(b.betrag))),
+    ...(vorsorge > 0 ? [row("Betriebsrente, an den Anbieter gezahlt", minus(vorsorge))] : []),
+    ...(werk > 0 ? [row("Zuschuss zum Versorgungswerk (§ 172a SGB VI)", formatEuro(werk))] : []),
+    ...posten.map((b) => row(mitStunden(b), b.betrag < 0 ? minus(-b.betrag) : formatEuro(b.betrag))),
   ];
 }
 
@@ -138,7 +142,7 @@ function bezuege(d: LohnabrechnungDocument) {
     .map((b) => ({
       label: mitStunden(b),
       art: b.laufend ? "laufend" : "einmalig",
-      steuer: b.pauschalBesteuert || b.pauschal ? "pauschal" : ja(b.steuerpflichtig),
+      steuer: b.pauschalBesteuert || b.pauschal ? "pauschal" : b.aktivrente ? (b.aktivrente === b.betrag ? "nein" : "teilweise") : ja(b.steuerpflichtig),
       sv: ja(b.svPflichtig),
       gesamt: ja(b.gesamtbrutto),
       value: formatEuro(b.betrag),
@@ -215,7 +219,9 @@ export function lohnabrechnungPdfData(d: LohnabrechnungDocument) {
   const zeitraum = `${MONATE[d.monat - 1]} ${d.jahr}`;
   const b = d.betraege;
   const einmalig = (trifftZu: (x: Bestandteil) => boolean) => d.bestandteile.filter((x) => !x.laufend && trifftZu(x)).reduce((s, x) => s + x.betrag, 0);
-  const sonstigeBezuege = einmalig((x) => x.steuerpflichtig && !x.pauschalBesteuert);
+  const frei = aktivrenteAus(d.bestandteile);
+  const sonstigeBezuege = einmalig((x) => x.steuerpflichtig && !x.pauschalBesteuert) - aktivrenteAus(d.bestandteile.filter((x) => !x.laufend));
+  const zuschuss = b.zuschuss - (b.sv.zuschuss?.rv ?? 0);
   const svEinmalig = einmalig((x) => x.svPflichtig);
   const { laufend, einmalig: abzuegeEinmalig } = abzuege(d);
   return {
@@ -250,6 +256,7 @@ export function lohnabrechnungPdfData(d: LohnabrechnungDocument) {
     brutto: [
       row("Steuerpflichtiger Arbeitslohn, laufend", formatEuro(b.steuerBrutto - sonstigeBezuege)),
       row("Steuerpflichtiger Arbeitslohn, sonstige Bezüge", formatEuro(sonstigeBezuege)),
+      ...(frei > 0 ? [row("Steuerfrei als Aktivrente (§ 3 Nr. 21 EStG)", formatEuro(frei))] : []),
       row("Sozialversicherungsbrutto, laufend", formatEuro(b.svBrutto - svEinmalig)),
       row("Sozialversicherungsbrutto, einmalig", formatEuro(svEinmalig)),
       ...(b.pauschalBrutto > 0 ? [row("Pauschal besteuerte Bezüge (§ 40a EStG)", formatEuro(b.pauschalBrutto))] : []),
@@ -259,7 +266,7 @@ export function lohnabrechnungPdfData(d: LohnabrechnungDocument) {
     abzuegeEinmalig,
     netto: row("Nettoentgelt", formatEuro(b.netto)),
     nachNetto: nachNetto(d),
-    zuschuss: b.zuschuss > 0 ? row("Zuschuss zur privaten Kranken- und Pflegeversicherung", formatEuro(b.zuschuss)) : null,
+    zuschuss: zuschuss > 0 ? row("Zuschuss zur privaten Kranken- und Pflegeversicherung", formatEuro(zuschuss)) : null,
     auszahlung: row("Auszahlungsbetrag", formatEuro(b.auszahlung)),
     ueberweisung: n.iban ? `Überwiesen auf IBAN ${formatIban(n.iban)}` : null,
     arbeitgeber: arbeitgeberZeilen(d),

@@ -221,6 +221,10 @@ export const DURCHLAEUFE = {
   arbeitsweg: 156,
   // Krankmeldung, Personalakte, Korrektur und Arbeitsbescheinigung: eigene Firma mit einer einzigen Angestellten
   "openbuch-lohn": 176,
+  // Betriebsrente, Versorgungswerk, Ausbildung und Pfändung: eigene Firma, damit Monat und Zahlungen nur ihre Personen zeigen
+  "openbuch-lohn-vertraege": 188,
+  // Kurzarbeit und Bezug zum Ausland: gekürzter Lohn verschöbe die Zahlen von „openbuch-lohn“
+  "openbuch-lohn-kurzarbeit": 178,
   // Rechnungen am Bau: Freistellungsbescheinigung gilt für die ganze Firma, Abschläge und Einbehalt brauchen festgeschriebene Rechnungen
   bau: 172,
   // SumUp und Qonto verbinden: ihre Umsätze verschöben die Zahlen von „mit-daten“; 160 gehört KONTO_APPS_PORT

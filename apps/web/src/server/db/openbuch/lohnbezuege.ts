@@ -32,6 +32,8 @@ export const lohnangaben = pgTable("openbuch_lohnangaben", {
   menge: bigint("menge", { mode: "number" }),
   satz: bigint("satz", { mode: "number" }).$type<Cents>(),
   betrag: bigint("betrag", { mode: "number" }).$type<Cents>(),
+  /** Von Hand als unpfändbar gekennzeichnet (§§ 850a, 851 ZPO) */
+  unpfaendbar: boolean("unpfaendbar").notNull().default(false),
   ...zeiten,
 });
 
@@ -62,6 +64,11 @@ export interface VortragWerte {
   /** Entgelt zur Unfallversicherung und Arbeitsstunden in Hundertsteln, für die UV-Jahresmeldung */
   uvEntgelt?: Cents;
   uvStunden?: number;
+  /** Betriebsrente: steuerfrei nach § 3 Nr. 63 EStG, gefördert nach § 100 EStG mit Förderbetrag, davon beitragsfrei */
+  bavNr63?: Cents;
+  bavGefoerdert?: Cents;
+  bavFoerderbetrag?: Cents;
+  bavSvFrei?: Cents;
   /** Genommener Urlaub und Resturlaub aus dem Vorjahr in Zehnteltagen */
   urlaubGenommen?: number;
   resturlaub?: number;

@@ -1,4 +1,3 @@
-import type { AnlassArt } from "@haben/core";
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, useState } from "react";
@@ -10,7 +9,7 @@ import { Field } from "../Field.tsx";
 import { FormDialog } from "../FormDialog.tsx";
 import { NoticeBanner } from "../NoticeBanner.tsx";
 import { Select } from "../Select.tsx";
-import { ANLASS_ARTEN, anlassFehler, type AnlassTexte } from "./anlass.ts";
+import { ANLASS_ARTEN, anlassFehler, type AnlassTexte, type AnlassWahl } from "./anlass.ts";
 
 type Daten = Awaited<ReturnType<typeof getSvMeldeportal>>;
 export type Anlass = Daten["anlaesse"][number];
@@ -22,7 +21,7 @@ export function AnlassDialog({ mitarbeiter, anlass, onClose }: { mitarbeiter: Da
   const { busy, notice, run } = useAction();
   const [t, setT] = useState<AnlassTexte>({
     employeeId: anlass?.employeeId ?? (mitarbeiter.length === 1 ? mitarbeiter[0]!.id : ""),
-    art: anlass?.art ?? "leistung",
+    art: anlass && anlass.art !== "insolvenz" ? anlass.art : "leistung",
     von: anlass?.von ?? "",
     bis: anlass?.bis ?? "",
     arbeitet: anlass?.angaben.arbeitet ?? false,
@@ -65,8 +64,10 @@ export function AnlassDialog({ mitarbeiter, anlass, onClose }: { mitarbeiter: Da
             <Select
               {...control}
               value={t.art}
-              options={(Object.keys(ANLASS_ARTEN) as AnlassArt[]).map((value) => ({ value, label: ANLASS_ARTEN[value].name }))}
-              onChange={(neu) => set({ art: neu as AnlassArt })}
+              options={(Object.keys(ANLASS_ARTEN) as AnlassWahl[])
+                .filter((value) => (value as string) !== "insolvenz")
+                .map((value) => ({ value, label: ANLASS_ARTEN[value].name }))}
+              onChange={(neu) => set({ art: neu as AnlassWahl })}
             />
           )}
         </Field>

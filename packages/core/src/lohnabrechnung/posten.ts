@@ -1,5 +1,8 @@
 import { istPauschal, type Lohnposten, PAUSCHALSATZ, VERRECHNUNG } from "../lohnarten.ts";
 import type { Cents } from "../money.ts";
+import { aktivrenteAus } from "../openbuch/lohn-aktivrente.ts";
+import { FAHRRAD_LOHNART } from "../openbuch/lohn-fahrrad.ts";
+import { VORSORGE_LOHNART } from "../openbuch/lohn-vorsorge.ts";
 import type { Bundesland } from "../steuernummer.ts";
 import { DIENSTWAGEN_LOHNART } from "./dienstwagen-bezug.ts";
 import { pauschalBesteuert, pauschaleSteuer } from "./pauschal.ts";
@@ -25,6 +28,13 @@ export function postenSummen(posten: readonly Lohnposten[]) {
 const pauschalsteuer = (p: Lohnposten, s: LohnStammdaten, land: Bundesland, vereinfacht: boolean): Bestandteil["pauschal"] =>
   istPauschal(p.steuer) ? pauschaleSteuer(p.betrag, PAUSCHALSATZ[p.steuer], s, land, vereinfacht) : undefined;
 
+/** Ob aus dem Lohn Beiträge fällig sind; kurzfristig und im vorgeschriebenen Praktikum im Studium nur Umlagen */
+export const beitragspflichtig = (s: LohnStammdaten): boolean => s.art !== "ggf" && !s.kurzfristig && s.versicherung?.rv !== "frei";
+
+/** Laufender Lohn für Erstattung und Mutterschaftsgeld, auch wo aus ihm keine Beiträge fällig sind */
+export const laufenderLohn = (bestandteile: readonly Bestandteil[], s: LohnStammdaten): Bestandteil[] =>
+  bestandteile.filter((b) => b.laufend && b.gesamtbrutto && (b.svPflichtig || b.pauschalBesteuert || (b.steuerpflichtig && !beitragspflichtig(s))));
+
 /** Bestandteile der Abrechnung aus den Posten; die Steuern auf alles Einmalige stehen am ersten einmaligen Posten */
 export function postenBestandteile(
   posten: readonly Lohnposten[],
@@ -46,11 +56,14 @@ export function postenBestandteile(
       laufend: p.steuer !== "einmalig" && p.steuer !== "abfindung" && p.sv !== "einmalig",
       steuerpflichtig: steuerpflichtig && !mitPauschsteuer,
       pauschalBesteuert: steuerpflichtig && mitPauschsteuer,
-      svPflichtig: p.sv !== "frei" && s.art !== "ggf" && !s.kurzfristig,
+      svPflichtig: p.sv !== "frei" && beitragspflichtig(s),
       gesamtbrutto: p.wirkung === "geld" || p.wirkung === "sachbezug",
       lohnart: p.lohnart,
       ...(p.wirkung === "geld" ? {} : { wirkung: p.wirkung }),
       ...(p.lohnart === DIENSTWAGEN_LOHNART ? { sachbezug: "kfz" as const } : {}),
+      ...(p.umsatz ? { umsatz: p.umsatz } : {}),
+      ...(p.vorsorge ? { vorsorge: p.vorsorge } : {}),
+      ...(p.dritte ? { dritte: p.dritte } : {}),
       ...(p.menge === undefined ? {} : { menge: p.menge }),
       ...(p.satz === undefined ? {} : { satz: p.satz }),
       ...(pauschal ? { pauschal } : {}),
@@ -87,9 +100,13 @@ export function vorschussVerrechnen(auszahlung: Cents, offen: Cents): { auszahlu
 
 /** Vom Netto zur Auszahlung: Sachbezüge ab, Posten nach dem Netto, Zuschuss zur privaten Kranken- und Pflegeversicherung */
 export function nachDemNetto(p: { bestandteile: readonly Bestandteil[]; netto: Cents; auszahlung: Cents }) {
-  const sachbezug = p.bestandteile.filter((b) => b.wirkung === "sachbezug" || b.sachbezug).reduce((s, b) => s + b.betrag, 0);
+  const summe = (posten: readonly Bestandteil[]) => posten.reduce((s, b) => s + b.betrag, 0);
+  const sachbezuege = p.bestandteile.filter((b) => b.wirkung === "sachbezug" || b.sachbezug);
+  // Beiträge zur Betriebsrente über den freien Beträgen: Lohn, der an den Anbieter geht
+  const vorsorge = summe(sachbezuege.filter((b) => b.lohnart === VORSORGE_LOHNART));
+  const sachbezug = summe(sachbezuege) - vorsorge;
   const posten = p.bestandteile.filter((b) => b.wirkung === "netto" && b.lohnart !== "rueckzahlung");
-  return { sachbezug, posten, zuschuss: p.auszahlung - p.netto + sachbezug - posten.reduce((s, b) => s + b.betrag, 0) };
+  return { sachbezug, vorsorge, posten, zuschuss: p.auszahlung - p.netto + sachbezug + vorsorge - summe(posten) };
 }
 
 /**
@@ -108,9 +125,21 @@ export function pauschaleSteuern(bestandteile: readonly Bestandteil[]): { p25: S
   return { p25: summe(false), p30: summe(true), vereinfacht: bestandteile.reduce((s, { pauschal: p }) => s + (p?.vereinfacht ? p.kirchensteuer : 0), 0) };
 }
 
-/** Steuerfreie Bezüge im Lohnkonto (§ 4 Abs. 2 Nr. 4 LStDV); Auslagenersatz und Vorschüsse sind kein Arbeitslohn */
+/**
+ * Steuerfreie Bezüge im Lohnkonto (§ 4 Abs. 2 Nr. 4 LStDV), auch das Kurzarbeitergeld (§ 41 Abs. 1 Satz 4 EStG), ohne das Fahrrad nach
+ * § 3 Nr. 37 EStG; Auslagenersatz und Vorschüsse sind kein Arbeitslohn
+ */
 export const steuerfreieBezuege = (bestandteile: readonly Bestandteil[]): Cents =>
-  bestandteile.filter((b) => !b.steuerpflichtig && !b.pauschalBesteuert && !b.pauschal && b.wirkung !== "netto").reduce((s, b) => s + b.betrag, 0);
+  bestandteile
+    .filter(
+      (b) =>
+        !b.steuerpflichtig &&
+        !b.pauschalBesteuert &&
+        !b.pauschal &&
+        (b.wirkung !== "netto" || b.lohnart === "kurzarbeitergeld") &&
+        b.lohnart !== FAHRRAD_LOHNART,
+    )
+    .reduce((s, b) => s + b.betrag, aktivrenteAus(bestandteile));
 
 /** Wie eine Abrechnung den offenen Vorschuss der Person ändert */
 export const vorschussWirkung = (bestandteile: readonly Bestandteil[]): Cents =>

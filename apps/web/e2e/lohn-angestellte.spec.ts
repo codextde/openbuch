@@ -126,7 +126,7 @@ test("Januar 2027: abrechnen, prüfen, festschreiben und buchen, PDF und was dan
   await expect(abgaben.locator(".table-row").filter({ hasText: "Beispielkasse" })).toContainText("27.01.2027");
   const zahlungsliste = await page.request.get((await abgaben.getByRole("link", { name: /^PDF/ }).getAttribute("href"))!);
   expect(zahlungsliste.headers()["content-disposition"]).toContain("Zahlungsliste-2027-01");
-  await ohneAxeVerstoesse(page, [LOHN, "/einstellungen?bereich=lohn"]);
+  await ohneAxeVerstoesse(page, [LOHN, "/einstellungen?bereich=lohn"], { unten: true });
 
   await go("/buchungen?jahr=2027&monat=1");
   const zeile = page.getByRole("region", { name: "Buchungen" }).getByRole("row").filter({ hasText: "Lohn Januar 2027 · Lena Sommer" });
@@ -241,7 +241,7 @@ test("Meine Unterlagen: per Link eingeladen sieht Lena nur ihre fertige Abrechnu
   await go("/lohn");
   await page.getByRole("link", { name: "Lena Sommer", exact: true }).first().click();
   const karte = page.getByRole("region", { name: "Meine Unterlagen" });
-  await sitzungAuffrischen();
+  await sitzungAuffrischen("lohn-angestellte");
   const bis = karte.getByLabel("Zugriff bis (optional)");
   await bis.fill("31.2.2031");
   await karte.getByRole("button", { name: "Einladungslink erzeugen" }).click();
@@ -267,7 +267,7 @@ test("Meine Unterlagen: per Link eingeladen sieht Lena nur ihre fertige Abrechnu
     .getByRole("navigation", { name: "Hauptnavigation" })
     .locator("a[href^='/']")
     .evaluateAll((alle) => [...new Set(alle.map((a) => new URL((a as HTMLAnchorElement).href).pathname))].sort());
-  expect(menue).toEqual(["/benachrichtigungen", "/hilfe/meine-unterlagen.html", "/meine-unterlagen", "/zugang"]);
+  expect(menue).toEqual(["/benachrichtigungen", "/handy", "/hilfe/meine-unterlagen.html", "/meine-unterlagen", "/zugang"]);
   for (const seite of ["/lohn", "/rechnungen", "/kontakte", "/einstellungen"]) {
     await lena.goto(seite);
     expect(new URL(lena.url()).pathname, seite).toBe("/meine-unterlagen");

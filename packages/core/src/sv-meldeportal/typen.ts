@@ -29,12 +29,12 @@ export interface SvPerson {
 }
 
 /** Was eine Meldung auslöst und in Stammdaten und Abrechnungen nicht steht */
-export type AnlassArt = "leistung" | "elternzeit" | "dienst" | "unbezahlt" | "systemwechsel" | "a1";
+export type AnlassArt = "leistung" | "elternzeit" | "dienst" | "unbezahlt" | "systemwechsel" | "a1" | "insolvenz";
 
 export interface SvAnlass {
   id: string;
   art: AnlassArt;
-  /** Erster Tag; beim Wechsel des Programms der erste Tag im neuen */
+  /** Erster Tag; beim Wechsel des Programms der erste Tag im neuen, bei der Insolvenz der Tag des Beschlusses oder der Freistellung */
   von: string;
   /** Letzter Tag; null, solange er nicht feststeht */
   bis: string | null;
@@ -45,6 +45,8 @@ export interface SvAnlass {
     staat?: string;
     stelle?: string;
     anschrift?: string;
+    /** Insolvenz: ab `von` von der Arbeit freigestellt; sonst arbeitet die Person beim Insolvenzverwalter weiter */
+    freigestellt?: boolean;
   };
 }
 

@@ -2,6 +2,7 @@ import {
   bankarbeitstagVor,
   type Cents,
   datumText,
+  formatEuro,
   kalenderjahr,
   lstaKey,
   type LstaZeitraum,
@@ -15,18 +16,21 @@ import { db, schema, type Tx } from "../../db/index.ts";
 import { sepaAbgaben } from "../../db/openbuch/lohn-zahlungen.ts";
 import { auftraggeber, BankError, ibanProblem, newId, schreibeUeberweisungsdatei } from "../bank/index.ts";
 import { type LstaOverview, listKassen, loadLohnbetrieb, lohnsteuerFirma, lstaOverview, turnusDesJahres } from "../lohn/index.ts";
+import { type ZahlungAnDritte, zahlungenAnDritte } from "./abgaben-dritte.ts";
 import { type ListenDaten, listenDaten, nachweiseMitSchaetzung } from "./liste.ts";
 
 /*
- * Beiträge und Lohnsteuer eines Monats zum Überweisen (docs/lohn-buchung.md): je Beitragsnachweis und je Lohnsteuer-Anmeldung
- * ein Betrag mit Fälligkeit, Bankverbindung und Verwendungszweck, dazu die SEPA-Datei. Gebucht wird dabei nichts, das macht
+ * Beiträge und Lohnsteuer eines Monats zum Überweisen (docs/lohn-buchung.md): je Beitragsnachweis, je Lohnsteuer-Anmeldung und je
+ * Zahlung an Dritte (abgaben-dritte.ts) ein Betrag mit Fälligkeit, Bankverbindung und Verwendungszweck, dazu die SEPA-Datei. Gebucht wird dabei nichts, das macht
  * der Bankabgleich.
  */
 
 export interface Abgabe {
-  /** Beitragsnachweis („beitragsnachweis:2026-12:15027365“) oder Anmeldung („lsta:2026-12“) */
+  /** Beitragsnachweis („beitragsnachweis:2026-12:15027365“), Anmeldung („lsta:2026-12“) oder Zahlung an Dritte („dritte:<id>:2026-12“) */
   gegenstand: string;
-  art: "beitrag" | "lohnsteuer";
+  art: "beitrag" | "lohnsteuer" | "dritte";
+  /** Bei Zahlungen an Dritte: Mitarbeiter, bei dem die Bankverbindung steht */
+  person?: string;
   empfaenger: string;
   wofuer: string;
   /** Laut Meldung: was zuletzt abgegeben ist, sonst was gerade in der Liste steht */
@@ -35,6 +39,8 @@ export interface Abgabe {
   offen: Cents;
   /** Der ganze Betrag steht schon in einer Datei */
   vorbereitet: boolean;
+  /** Nichts zu zahlen: negativer Betrag oder nach einer Korrektur schon zu viel überwiesen */
+  guthaben: boolean;
   faellig: string;
   /** Spätester Tag, an dem eine Überweisung noch pünktlich ankommt */
   ausfuehrenBis: string;
@@ -48,7 +54,12 @@ export interface Abgabe {
   ueberweisungen: { transferId: string; createdAt: Date; executionDate: string; amount: Cents }[];
 }
 
-type Rohabgabe = Omit<Abgabe, "offen" | "vorbereitet" | "ueberweisungen" | "ausfuehrenBis" | "problem"> & { problem?: string | null; wo: string };
+type Rohabgabe = Omit<Abgabe, "offen" | "vorbereitet" | "guthaben" | "ueberweisungen" | "ausfuehrenBis" | "problem"> & {
+  problem?: string | null;
+  wo: string;
+  /** Bei Zahlungen an Dritte ohne nicht ausgeführte Überweisungen; sonst zählt jede Datei */
+  bezahlt?: Cents;
+};
 
 const summe = (betraege: readonly number[]): Cents => betraege.reduce((s, b) => s + b, 0);
 
@@ -133,6 +144,19 @@ function lohnsteuer(
   ];
 }
 
+function anDritte({ zahltag, pfaendung, ...z }: ZahlungAnDritte): Rohabgabe {
+  const zurueck = pfaendung
+    ? "Auf die Forderung ist es angerechnet. Zahlt der Gläubiger es zurück, erhöhst du die Forderung um diesen Betrag."
+    : "Fordere es zurück, oder verrechne es mit dem Empfänger.";
+  const hinweise =
+    z.bezahlt > z.betrag
+      ? [
+          `Überwiesen sind ${formatEuro(z.bezahlt)}, nach der gültigen Abrechnung sind es ${formatEuro(z.betrag)}. ${zurueck} Hat die Bank eine Überweisung nicht ausgeführt, vermerke das unter Überweisungen.`,
+        ]
+      : [];
+  return { ...z, ...{ art: "dritte", faellig: zahltag, wo: "bei der Person", hinweise } };
+}
+
 async function dateien(gegenstaende: string[]) {
   if (gegenstaende.length === 0) return [];
   const t = schema.sepaTransfers;
@@ -144,23 +168,29 @@ async function dateien(gegenstaende: string[]) {
     .orderBy(desc(t.createdAt));
 }
 
-/** Beiträge und Lohnsteuer zu den Abrechnungen eines Monats, nach Fälligkeit */
+/** Beiträge, Lohnsteuer und Zahlungen an Dritte zu den Abrechnungen eines Monats, nach Fälligkeit */
 export async function lohnAbgaben(year: number, month: number, heute: string): Promise<Abgabe[]> {
   const [d, firma, betrieb, zeitraeume] = await Promise.all([listenDaten(), lohnsteuerFirma(), loadLohnbetrieb(), anmeldungen(year, month)]);
   const steuern = await Promise.all(zeitraeume.map((zeitraum) => lstaOverview(zeitraum, heute)));
-  const roh = [...(await beitraege(d, year, month)), ...steuern.flatMap((o) => lohnsteuer(o, firma, betrieb))].filter((a) => a.betrag !== 0 || a.problem);
+  const dritte = (await zahlungenAnDritte(year, month, heute)).map(anDritte);
+  const roh = [...(await beitraege(d, year, month)), ...steuern.flatMap((o) => lohnsteuer(o, firma, betrieb)), ...dritte].filter(
+    (a) => a.betrag !== 0 || a.problem || (a.bezahlt ?? 0) > 0,
+  );
   const frueher = await dateien(roh.map((a) => a.gegenstand));
   return roh
-    .map(({ wo, ...a }) => {
+    .map(({ wo, bezahlt, ...a }) => {
       const ueberweisungen = frueher.filter((f) => f.gegenstand === a.gegenstand).map(({ gegenstand: _, ...f }) => f);
-      const schon = summe(ueberweisungen.map((u) => u.amount));
+      const schon = bezahlt ?? summe(ueberweisungen.map((u) => u.amount));
+      const zuViel = bezahlt === undefined ? 0 : Math.max(bezahlt - a.betrag, 0);
       const vorbereitet = a.betrag > 0 && schon >= a.betrag;
+      const guthaben = a.betrag < 0 || zuViel > 0;
       return {
         ...a,
-        offen: vorbereitet ? a.betrag : a.betrag - schon,
+        offen: vorbereitet && zuViel === 0 ? a.betrag : a.betrag - schon,
         vorbereitet,
+        guthaben,
         ausfuehrenBis: bankarbeitstagVor(a.faellig),
-        problem: a.betrag < 0 ? "Guthaben: Hier ist nichts zu zahlen" : a.lastschrift ? null : (a.problem ?? ibanProblem(a.iban, wo)),
+        problem: guthaben ? "Guthaben: Hier ist nichts zu zahlen" : a.lastschrift ? null : (a.problem ?? ibanProblem(a.iban, wo)),
         ueberweisungen,
       };
     })

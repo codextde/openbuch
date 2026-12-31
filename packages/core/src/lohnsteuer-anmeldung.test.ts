@@ -198,6 +198,15 @@ describe("Kennzahlen", () => {
     expect(lstaKennzahlenGleich(mit.kennzahlen, { ...mit.kennzahlen, kz47: 17_49 })).toBe(false);
   });
 
+  it("Kz 45 und 90: Der Förderbetrag zur Betriebsrente mindert, was an das Finanzamt geht (§ 100 Abs. 1 EStG)", () => {
+    const ohne = lstaKennzahlen({ zeitraum: november, bundesland: "BY", abrechnungen: [ggf()] });
+    const abrechnungen = [ggf({ foerderbetrag: 24_00 }), ggf({ mitarbeiter: "b", lohnsteuer: 0, soli: 0, kirchensteuer: 0, foerderbetrag: 30_00 })];
+    const mit = lstaKennzahlen({ zeitraum: november, bundesland: "BY", abrechnungen });
+    if (!ohne.ok || !mit.ok) throw new Error("erwartet ok");
+    expect(mit.kennzahlen).toMatchObject({ kz45: 54_00, kz90: 2, kz48: ohne.kennzahlen.kz48 - 54_00, kz83: ohne.kennzahlen.kz83 - 54_00 });
+    expect(lstaKennzahlenGleich(mit.kennzahlen, { ...mit.kennzahlen, kz45: 53_00 })).toBe(false);
+  });
+
   it("Vergleich unabhängig von der Reihenfolge der Schlüssel (jsonb)", () => {
     const r = lstaKennzahlen({ zeitraum: november, bundesland: "BY", abrechnungen: [ggf()] });
     if (!r.ok) throw new Error("erwartet ok");

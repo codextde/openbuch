@@ -1,6 +1,17 @@
-import { BESCHAEFTIGUNGSARTEN, BESCHAEFTIGUNGSGRUPPEN, datumDeutsch, formatEuro, formatHundredths, formatPercent, KONFESSIONEN } from "@haben/core";
+import {
+  BESCHAEFTIGUNGSARTEN,
+  BESCHAEFTIGUNGSGRUPPEN,
+  datumDeutsch,
+  formatEuro,
+  formatHundredths,
+  formatPercent,
+  KONFESSIONEN,
+  RENTENARTEN,
+} from "@haben/core";
 import type { LohnWerte } from "../../server/db/openbuch/lohn.ts";
+import { wagenZusatzText } from "./fahrzeuge.ts";
 import { wochenstunden } from "./mitarbeiter-zusatz.ts";
+import { vorsorgeText, vwlListe } from "./vertraege.ts";
 
 /* Lohndaten in Worten: welche sich zwischen zwei Fassungen geändert haben und wie sie heißen */
 
@@ -27,7 +38,7 @@ const FELDER: Feld = {
     "Dienstwagen",
     (w) =>
       w
-        ? `${formatEuro(w.listenpreis)} Listenpreis, ${zahl(w.entfernungKm)} km, ${w.bis ? `${datumDeutsch(w.ab)} bis ${datumDeutsch(w.bis)}` : `ab ${datumDeutsch(w.ab)}`}`
+        ? `${formatEuro(w.listenpreis)} Listenpreis, ${zahl(w.entfernungKm)} km, ${w.bis ? `${datumDeutsch(w.ab)} bis ${datumDeutsch(w.bis)}` : `ab ${datumDeutsch(w.ab)}`}${wagenZusatzText(w)}`
         : "keiner",
   ],
   steuerklasse: ["Steuerklasse", (w) => STEUERKLASSEN[w - 1] ?? String(w)],
@@ -76,6 +87,36 @@ const FELDER: Feld = {
   ],
   pauschal: ["Pauschale Lohnsteuer", (w) => (w === 0 ? "nein" : `${w} %`)],
   pauschsteuerSelbst: ["Pauschale Lohnsteuer selbst getragen", jaNein],
+  rente: [
+    "Rente",
+    (w) =>
+      `${w.art === "" ? "keine Angabe" : RENTENARTEN[w.art]}${w.verzichtAb ? `, Verzicht auf die Versicherungsfreiheit ab ${datumDeutsch(w.verzichtAb)}` : ""}`,
+  ],
+  versorgungswerk: [
+    "Versorgungswerk",
+    (w) =>
+      w
+        ? [
+            w.name,
+            w.mitgliedsnummer && `Mitglied ${w.mitgliedsnummer}`,
+            w.firmenzahler ? `der Betrieb überweist${w.iban && ` an ${w.iban}`}` : "die Person überweist selbst",
+          ]
+            .filter(Boolean)
+            .join(", ")
+        : "keins",
+  ],
+  aktivrenteBestaetigt: ["Aktivrente bestätigt", jaNein],
+  fahrraeder: [
+    "Fahrräder",
+    (w) =>
+      w
+        .map(
+          (r) => `${r.bezeichnung || "Fahrrad"}, ${formatEuro(r.preis)}, ${r.zusaetzlich ? "zusätzlich zum Lohn" : `${formatEuro(r.umwandlung)} umgewandelt`}`,
+        )
+        .join("; ") || "keine",
+  ],
+  vorsorge: ["Betriebsrente", vorsorgeText],
+  vwl: ["Vermögenswirksame Leistungen", vwlListe],
   urlaubstage: ["Urlaubstage", (w) => (w === null ? "leer" : zahl(w / 10))],
 };
 

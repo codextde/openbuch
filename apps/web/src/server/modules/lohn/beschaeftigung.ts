@@ -11,6 +11,7 @@ import { fruehereKurzfristige, nachElstam } from "./sonderfaelle.ts";
 import { imLaufendenMonat, ladeLohndaten, loescheFassung, personAngabenSchema, speichereAngaben, werteVon } from "./lohndaten.ts";
 import { verrechnenAb } from "./korrektur.ts";
 import { offeneKorrekturen } from "./korrektur-offen.ts";
+import { pfaendungenDerPerson } from "./pfaendungen.ts";
 import { ladeVortraege } from "./vortraege.ts";
 
 /*
@@ -35,6 +36,7 @@ export async function mitarbeiterSeite(id: string) {
   if (!e) return null;
   const daten = await ladeLohndaten(db, [id]);
   const letzte = await letzteFestgeschriebene(db, id);
+  const pfaendungen = await pfaendungenDerPerson(db, id);
   return {
     ...e,
     lohnwerte: werteVon(e),
@@ -54,6 +56,8 @@ export async function mitarbeiterSeite(id: string) {
     /** Nach dem Austritt ist auch der letzte Monat abgerechnet: Es kommt kein Lohn mehr, der etwas verrechnen könnte */
     ohneLohn: (await verrechnenAb(db, id)) === null,
     vortraege: await ladeVortraege(db, [id]),
+    pfaendungen,
+    gepfaendet: pfaendungen.length > 0,
   };
 }
 
@@ -63,18 +67,22 @@ export const beendenSchema = z.object({
   grund: z.string().trim().max(200).default(""),
 });
 
-/** Trägt das Ende der Beschäftigung ein */
-export async function beendeBeschaeftigung(actor: string, input: z.input<typeof beendenSchema>): Promise<void> {
+async function beende(tx: Tx, input: z.input<typeof beendenSchema>): Promise<void> {
   const { id, austritt, grund } = beendenSchema.parse(input);
+  const [e] = await tx.select().from(schema.employees).where(eq(schema.employees.id, id)).for("update");
+  if (!e) throw new LohnError("Den Mitarbeiter gibt es nicht.");
+  if (austritt < e.eintritt) throw new LohnError("Der Austritt liegt vor dem Eintritt.");
+  await pruefeAustritt(tx, id, austritt);
+  await tx.update(schema.employees).set({ austritt, updatedAt: new Date() }).where(eq(schema.employees.id, id));
+  const angaben = (await ladeLohndaten(tx, [id])).angaben(id) ?? personAngabenSchema.parse({});
+  await speichereAngaben(tx, id, { ...angaben, austrittsgrund: grund });
+  await anlaesseNachStammdaten(tx, e);
+}
+
+/** Trägt das Ende einer oder mehrerer Beschäftigungen ein, alle oder keine */
+export async function beendeBeschaeftigung(actor: string, ...enden: z.input<typeof beendenSchema>[]): Promise<void> {
   await withActor(actor, async (tx) => {
-    const [e] = await tx.select().from(schema.employees).where(eq(schema.employees.id, id)).for("update");
-    if (!e) throw new LohnError("Den Mitarbeiter gibt es nicht.");
-    if (austritt < e.eintritt) throw new LohnError("Der Austritt liegt vor dem Eintritt.");
-    await pruefeAustritt(tx, id, austritt);
-    await tx.update(schema.employees).set({ austritt, updatedAt: new Date() }).where(eq(schema.employees.id, id));
-    const angaben = (await ladeLohndaten(tx, [id])).angaben(id) ?? personAngabenSchema.parse({});
-    await speichereAngaben(tx, id, { ...angaben, austrittsgrund: grund });
-    await anlaesseNachStammdaten(tx, e);
+    for (const ende of enden) await beende(tx, ende);
   });
 }
 

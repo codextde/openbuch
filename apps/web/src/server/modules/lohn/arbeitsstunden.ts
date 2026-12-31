@@ -1,7 +1,7 @@
-import { type Bestandteil, istStundenlohn, monatsgrenzen } from "@haben/core";
+import { type Bestandteil, istKurzarbeit, istStundenlohn, monatsgrenzen } from "@haben/core";
 import type { Employee } from "./lohndaten.ts";
 
-/* Arbeitsstunden für die Unfallversicherung (§ 28a Abs. 2a SGB IV): beim Stundenlohn die bezahlten, sonst die vereinbarten ohne Feiertage und Urlaub */
+/* Arbeitsstunden für die Unfallversicherung (§ 28a Abs. 2a SGB IV): beim Stundenlohn die bezahlten, sonst die vereinbarten ohne Feiertage, Urlaub und Kurzarbeit */
 
 type Monat = {
   jahr: number;
@@ -24,6 +24,7 @@ export function stundenImMonat({ jahr, monat, bestandteile, e }: Monat, feiertag
     .reduce((s, tag) => s + (e.arbeitszeit[(new Date(`${tag}T00:00:00Z`).getUTCDay() + 6) % 7] ?? 0), 0);
   const jeTag = e.arbeitszeit.reduce((s, h) => s + h, 0) / tage;
   const ueberstunden = bezahlt.reduce((s, b) => s + (b.menge ?? 0), 0);
+  const kurzarbeit = bestandteile.filter((b) => istKurzarbeit(b.lohnart)).reduce((s, b) => s + (b.menge ?? 0), 0);
   // Urlaub steht in Zehnteltagen je Jahr
-  return Math.max(Math.round(soll + ueberstunden - ((e.urlaubstage ?? 0) / 10 / 12) * jeTag), 0);
+  return Math.max(Math.round(soll + ueberstunden - kurzarbeit - ((e.urlaubstage ?? 0) / 10 / 12) * jeTag), 0);
 }

@@ -12,6 +12,7 @@ import {
 import type { IconName } from "../components/Icon.tsx";
 import { STEUERBERATUNG_START, steuerberatungSieht } from "./rollen.ts";
 import { withMode, type ModeId } from "./theme.ts";
+import { LOHN_UNTERSEITEN, type Unterseite } from "./navigation-lohn.ts";
 
 /** Bedingungen, unter denen ein Menüpunkt der Hauptnavigation erscheint */
 export interface NavBedingung {
@@ -213,7 +214,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
  * Seiten unter einem Menüpunkt, die nicht im Menü stehen: Die Schnellsuche findet sie nach Namen und Fachwörtern, solange
  * ihr Menüpunkt sichtbar ist; `keywordsEinzelunternehmen` für Karten, die es nur dort gibt
  */
-const UNTERSEITEN: readonly { unter: string; to: string; label: string; keywords: string; keywordsEinzelunternehmen?: string }[] = [
+const UNTERSEITEN: readonly Unterseite[] = [
   { unter: "/auswertungen", to: "/auswertungen/bwa", label: "BWA", keywords: "Betriebswirtschaftliche Auswertung Kostenarten Betriebsergebnis" },
   { unter: "/auswertungen", to: "/auswertungen/kunden", label: "Kunden", keywords: "Umsatz je Kunde" },
   {
@@ -232,33 +233,7 @@ const UNTERSEITEN: readonly { unter: string; to: string; label: string; keywords
   { unter: "/konten", to: "/kontenplan/wechsel", label: "Kontenrahmen wechseln", keywords: "SKR03 SKR04 umstellen" },
   { unter: "/auswertungen", to: "/auswertungen/planung", label: "Planung", keywords: "Plan Jahresplan Budget Soll-Ist" },
   { unter: "/umsatzsteuer", to: "/umsatzsteuer/oss", label: "One-Stop-Shop", keywords: "OSS EU Ausland Privatkunden Fernverkauf Versandhandel Zielland BZSt" },
-  {
-    unter: "/lohn",
-    to: "/lohn/abwesenheiten",
-    label: "Abwesenheiten und Urlaub",
-    keywords: "Urlaub krank Krankmeldung Elternzeit Mutterschutz Resturlaub Urlaubskonto Kalender Fehlzeiten",
-  },
-  {
-    unter: "/lohn",
-    to: "/lohn/erstattungen",
-    label: "Erstattungen der Krankenkasse",
-    keywords: "Umlage U1 U2 AAG Lohnfortzahlung Mutterschaft Zuschuss Beschäftigungsverbot Antrag Erstattung",
-  },
-  {
-    unter: "/lohn",
-    to: "/lohn/personalakte",
-    label: "Personalakte",
-    keywords: "Unterlagen Dokumente Mitarbeiter Personalfragebogen Bescheinigung Aufbewahrung Kündigung",
-  },
-  {
-    unter: "/lohn",
-    to: "/lohn/einrichten",
-    label: "Lohn einrichten",
-    keywords: "Betriebsnummer Berufsgenossenschaft Vorlagen Personalfragebogen erster Mitarbeiter einstellen",
-  },
-  { unter: "/lohn", to: "/lohn/elstam", label: "Steuermerkmale (ELStAM)", keywords: "Steuerklasse Steuer-ID anmelden abmelden Kinderfreibetrag Kirchensteuer" },
-  { unter: "/lohn", to: "/lohn/korrekturen", label: "Lohnkorrekturen", keywords: "Lohn korrigieren rückwirkend Nachzahlung Überzahlung neu berechnen" },
-  { unter: "/lohn", to: "/lohn/buchungen", label: "Lohnbuchungen", keywords: "Lohnbüro Steuerberater Lohnjournal Buchungsbeleg DATEV Lohn buchen Gehälter" },
+  ...LOHN_UNTERSEITEN,
 ];
 
 /** Navigation der Steuerberatung: nur lesen */
