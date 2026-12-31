@@ -18,7 +18,7 @@ Unter **Lohn** öffnest du den Mitarbeiter und findest unten die Karte **Meine U
 - **Zugriff bis:** Nach diesem Tag ist die Seite leer. Ohne Datum gilt der Zugriff weiter, auch nach dem Ausscheiden. Lass nach dem letzten Arbeitstag genug Zeit, denn die Lohnsteuerbescheinigung folgt erst danach.
 - **Trennen** nimmt nur die Unterlagen weg. Den Zugang selbst sperrst oder entfernst du unter **Einstellungen › Sicherheit**.
 
-Einladen und Verbinden gehen nur in den ersten Minuten nach der Anmeldung. Mit [Anmeldung nur über SSO](installation-sso.md) gibt es keine Einladungen, dort verbindest du den Zugang.
+Einladen und Verbinden gehen nur in den ersten Minuten nach der Anmeldung. Mit [Anmeldung nur über SSO](installation-sso.md) gibt es keine Einladungen: Der Mitarbeiter meldet sich einmal über den Anbieter an, danach verbindest du seinen Zugang. Dafür braucht er dort eine Gruppe aus `OIDC_GROUP_RECHTE`, etwa mit der Vorlage `belege`.
 
 ## Was der Mitarbeiter sieht
 
@@ -31,4 +31,4 @@ Sag dem Mitarbeiter, wo er seine Abrechnung findet. Sie in ein digitales Postfac
 
 ## Wer den Zugang verwaltet
 
-Wer den Zugang gibt, öffnet Lohndaten. Einladen, sperren oder einen Link für ein neues Passwort schicken kann deshalb nur, wer selbst den Lohn sieht. Wer nur „Zugänge verwalten“ darf, sieht an der Einladung auch nicht, für wen sie ist. Jede Änderung steht im Änderungsprotokoll.
+Wer den Zugang gibt, öffnet Lohndaten. Einladen, sperren oder einen Link für ein neues Passwort schicken kann deshalb nur, wer selbst den Lohn sieht. Wer nur „Zugänge verwalten“ darf, sieht an der Einladung weder, für wen sie ist, noch an welche Adresse sie ging. Jede Änderung steht im Änderungsprotokoll.

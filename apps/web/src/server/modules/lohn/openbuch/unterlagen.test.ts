@@ -144,6 +144,15 @@ describe.skipIf(!testDatabaseUrl)("Meine Unterlagen (Postgres)", { timeout: 60_0
     expect((await lohn.meineUnterlagen(andere.id, HEUTE))!.bescheinigungen).toEqual([]);
   });
 
+  it("bremst, wer Bescheinigungen am laufenden Band abruft, und nur ihn", async () => {
+    const konto = await nehmeAn("Max", await einladen(max));
+    const andere = await nehmeAn("Mia", await einladen(mia));
+    const status = await Promise.all(Array.from({ length: 30 }, async () => (await bescheinigung(konto)).status));
+    expect(status.filter((s) => s === 404)).toHaveLength(20);
+    expect(status.filter((s) => s === 429)).toHaveLength(10);
+    expect((await bescheinigung(andere)).status).toBe(404);
+  });
+
   it("wer Zugänge verwaltet, aber keinen Lohn sieht, kommt über keinen Umweg an die Abrechnungen", async () => {
     const petra = await kollege("Petra", { zugaenge: "bearbeiten", belege: "bearbeiten" });
     const offen = await einladen(mia);

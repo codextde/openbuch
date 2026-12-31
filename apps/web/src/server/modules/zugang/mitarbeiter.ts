@@ -3,7 +3,8 @@ import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
 import { mitarbeiterEinladungen as einladungen, mitarbeiterZugang as zugang } from "../../db/openbuch/mitarbeiter-zugang.ts";
-import { pruefeBefugnis, SIEHT_LOHN } from "./befugnis.ts";
+import { ssoOnly } from "../../sso-policy.ts";
+import { kontoRolle, mitSsoRolle, pruefeBefugnis, rollenSpalte, SIEHT_LOHN } from "./befugnis.ts";
 import { zieheZurueck } from "./rechte.ts";
 import { ZugangError } from "./verwaltung.ts";
 
@@ -12,7 +13,7 @@ import { ZugangError } from "./verwaltung.ts";
  * wie für einen Zugang, der den Lohn sieht (befugnis.ts).
  */
 
-const { user, invitations, employees } = schema;
+const { user, ssoRoles, invitations, employees } = schema;
 
 export const verbindungSchema = z.object({ employeeId: z.uuid(), userId: z.string().min(1).max(100), bis: z.iso.date().nullable() });
 export const endeSchema = verbindungSchema.omit({ userId: true });
@@ -47,7 +48,8 @@ export async function mitarbeiterZugangStand(employeeId: string) {
     db
       .select({ id: user.id, name: user.name, email: user.email })
       .from(user)
-      .where(and(inArray(user.role, [...ROLLEN]), isNull(user.lockedAt), notExists(verbunden)))
+      .leftJoin(ssoRoles, mitSsoRolle())
+      .where(and(inArray(rollenSpalte(), [...ROLLEN]), ssoOnly() ? undefined : isNull(user.lockedAt), notExists(verbunden)))
       .orderBy(asc(user.name), asc(user.id)),
   ]);
   return { konto: konto ?? null, einladung: offen[0] ?? null, frei };
@@ -72,8 +74,9 @@ export async function verbindeMitarbeiter(actor: string, eingabe: z.input<typeof
   const { employeeId, userId, bis } = verbindungSchema.parse(eingabe);
   await withActor(actor, async (tx) => {
     await pruefeBefugnis(tx, actor, { konto: userId, vergibt: SIEHT_LOHN });
-    const [konto] = await tx.select({ role: user.role }).from(user).where(eq(user.id, userId)).for("update");
-    if (!ROLLEN.some((rolle) => rolle === konto?.role)) throw new ZugangError("Den Zugang einer Steuerberatung kannst du nicht verbinden.");
+    await tx.select({ id: user.id }).from(user).where(eq(user.id, userId)).for("update");
+    const { role } = await kontoRolle(tx, userId);
+    if (!ROLLEN.some((rolle) => rolle === role)) throw new ZugangError("Den Zugang einer Steuerberatung kannst du nicht verbinden.");
     const [neu] = await tx.insert(zugang).values({ id: userId, employeeId, bis }).onConflictDoNothing().returning({ id: zugang.id });
     if (!neu) throw new ZugangError("Der Zugang oder der Mitarbeiter ist schon verbunden. Lade die Seite neu.");
     // Wer einen alten Link für das Passwort kennt, käme sonst an die Abrechnungen

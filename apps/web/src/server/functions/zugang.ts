@@ -42,14 +42,15 @@ import { ssoOnly } from "../sso-policy.ts";
 export const getZugaenge = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
-    if (ssoOnly()) return { mode: "sso" as const, ssoAccounts: await listSsoAccounts(env().OIDC_ISSUER!), rechte: await rechteUebersicht() };
+    const mitLohn = hatRecht(context.user, "lohn", "lesen");
+    if (ssoOnly()) return { mode: "sso" as const, ssoAccounts: await listSsoAccounts(env().OIDC_ISSUER!), rechte: await rechteUebersicht(mitLohn) };
     const [{ accounts, passwordLinks }, invitations, rechte, post, passwortOnline, unterlagen] = await Promise.all([
       zugaengeMitLinks(),
       listInvitations(),
-      rechteUebersicht(),
+      rechteUebersicht(mitLohn),
       postBereit(),
       inZentrale(prueftOnline),
-      hatRecht(context.user, "lohn", "lesen") ? unterlagenJeZugang() : {},
+      mitLohn ? unterlagenJeZugang() : {},
     ]);
     return {
       mode: "lokal" as const,

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { type Bereich, BEREICH_LISTE, gleicheRechte, type Rechte, rechteLesen, reicht } from "../../../openbuch/rechte/bereiche.ts";
 import type { Rolle } from "../../../lib/rollen.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
+import { mitarbeiterEinladungen } from "../../db/openbuch/mitarbeiter-zugang.ts";
 import { openbuchEinladungen, openbuchRechte } from "../../db/openbuch/rechte.ts";
 import { requireFreshLogin } from "../../frische-anmeldung.ts";
 import { schreibeRechte } from "../../rechte/schreiben.ts";
@@ -76,11 +77,17 @@ export async function zieheZurueck(tx: Tx, wessen: { zugang: string } | { von: s
     .where(and("von" in wessen ? eq(l.createdBy, wessen.von) : eq(l.userId, wessen.zugang), isNull(l.redeemedAt), isNull(l.revokedAt)));
 }
 
-/** Rechte aller Konten und offenen Einladungen, für die Karte Zugänge */
-export async function rechteUebersicht() {
+/**
+ * Rechte aller Konten und offenen Einladungen, für die Karte Zugänge. Ohne `mitLohn` fehlt bei der Einladung eines Mitarbeiters zu seinen
+ * Unterlagen, an wen sie ging.
+ */
+export async function rechteUebersicht(mitLohn: boolean) {
   const [zeilen, einladungen] = await Promise.all([
     db.select({ userId: openbuchRechte.userId, bereich: openbuchRechte.bereich, stufe: openbuchRechte.stufe }).from(openbuchRechte),
-    db.select().from(openbuchEinladungen),
+    db
+      .select({ einladung: openbuchEinladungen, unterlagen: mitarbeiterEinladungen.id })
+      .from(openbuchEinladungen)
+      .leftJoin(mitarbeiterEinladungen, eq(mitarbeiterEinladungen.id, openbuchEinladungen.id)),
   ]);
   const konten: Record<string, Rechte> = Object.fromEntries(
     [...new Set(zeilen.map((zeile) => zeile.userId))].map((id) => [
@@ -88,5 +95,11 @@ export async function rechteUebersicht() {
       Object.fromEntries(zeilen.filter((zeile) => zeile.userId === id).map(({ bereich, stufe }) => [bereich, stufe])),
     ]),
   );
-  return { konten, einladungen: Object.fromEntries(einladungen.map(({ id, ...rest }) => [id, rest])) };
+  const ohneEmpfaenger = { email: null, versandtAt: null };
+  return {
+    konten,
+    einladungen: Object.fromEntries(
+      einladungen.map(({ einladung: { id, ...rest }, unterlagen }) => [id, unterlagen && !mitLohn ? { ...rest, ...ohneEmpfaenger } : rest]),
+    ),
+  };
 }
