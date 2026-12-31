@@ -56,7 +56,7 @@ describe.skipIf(!testDatabaseUrl)("Belege an die Kanzlei (Postgres)", { timeout:
   beforeEach(async () => {
     await leeren(
       sql,
-    )`truncate openbuch_kanzleisendungen, openbuch_kanzleiversand, openbuch_abruf_stoerungen, documents, mail_settings, mail_log, company, "user" cascade`;
+    )`truncate openbuch_kanzleisendungen, openbuch_kanzleiversand, openbuch_abruf_stoerungen, cash_entries, documents, mail_settings, mail_log, company, "user" cascade`;
     await sql`insert into "user" (id, name, email, role) values ('max', 'Max', 'max@example.de', 'inhaber')`;
     await sql`insert into company (id, name) values (1, 'Testfirma')`;
     await (await import("../mail/index.ts")).saveMailSettings("max", {
@@ -172,6 +172,18 @@ describe.skipIf(!testDatabaseUrl)("Belege an die Kanzlei (Postgres)", { timeout:
     expect(await versand.runDueKanzleiversand()).toMatchObject({ gesendet: 1 });
     await beleg("D-2", "application/pdf", PDF, { ersetzt: dritter });
     expect(await versand.runDueKanzleiversand()).toMatchObject({ gesendet: 1 });
+  });
+
+  it("sendet eine Datei, die am Beleg und an der Kassenzeile hängt, einmal", async () => {
+    await versand.speichereKanzleiversand("max", EIN);
+    const id = await beleg("K-1", "application/pdf", PDF);
+    await sql.begin(async (tx) => {
+      await tx`set local session_replication_role = replica`;
+      const [zeile] = await tx`insert into cash_entries (number, date, amount, kind, text) values (1, '2026-10-06', -100, 'entnahme', 'Porto') returning id`;
+      await tx`insert into cash_entry_files (cash_entry_id, filename, sha256, mime_type, size) select ${zeile!.id}, 'k.pdf', sha256, mime_type, size from documents where id = ${id}`;
+    });
+    expect(await versand.runDueKanzleiversand()).toEqual({ gesendet: 1, fehler: 0, rest: 0, postfach: null });
+    expect(await versand.kanzleiversandStand()).toMatchObject({ gesendet: 1, wartet: 0 });
   });
 
   it("nennt nachgetragene Belege mit Datum vor dem Starttag", async () => {

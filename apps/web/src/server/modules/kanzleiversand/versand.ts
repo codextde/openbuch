@@ -222,7 +222,8 @@ export async function sendeAnKanzlei(actor: string, alle = false): Promise<Kanzl
   const stoerung: string[] = [];
   for (const beleg of offen.slice(0, MAX_JE_LAUF)) {
     const adresse = adresseFuer(e, beleg.art);
-    if (!(await reserviere(actor, beleg, adresse))) {
+    // Dieselbe Datei kann im selben Lauf schon an einem anderen Beleg hinausgegangen sein
+    if ((await schonUebergeben([beleg.id])).has(schluessel(beleg.id, adresse)) || !(await reserviere(actor, beleg, adresse))) {
       ausgaenge.push("vergeben");
       continue;
     }

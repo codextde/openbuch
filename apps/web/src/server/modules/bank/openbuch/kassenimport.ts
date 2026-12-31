@@ -33,7 +33,7 @@ export const kassenimportSchema = z.object({
   kassen: z.record(z.string().max(200), name),
   anbieter: z.record(z.string().max(200), name.min(1, "Nenne zu jeder Zahlart den Anbieter.")),
   /** Kennungen der Tage aus der Vorschau */
-  tage: z.array(z.string().max(300)).min(1, "Wähle mindestens einen Tag.").max(1000),
+  tage: z.array(z.string().max(300)).min(1, "Wähle mindestens einen Tag.").max(1000, "Buche höchstens 1000 Tage auf einmal."),
 });
 export type Kassenimport = z.input<typeof kassenimportSchema>;
 
