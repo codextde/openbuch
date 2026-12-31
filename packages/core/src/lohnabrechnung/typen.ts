@@ -4,6 +4,9 @@ import type { Lohnposten, PostenWirkung } from "../lohnarten.ts";
 import type { BasisPoints, Cents } from "../money.ts";
 import type { DienstwagenFahrten, DienstwagenZusatz, SachbezugUmsatz } from "../openbuch/lohn-dienstwagen.ts";
 import type { LohnFahrrad } from "../openbuch/lohn-fahrrad.ts";
+import type { LohnPfaendung } from "../openbuch/lohn-pfaendung.ts";
+import type { VorsorgeAnteil, VorsorgeVertrag } from "../openbuch/lohn-vorsorge.ts";
+import type { VwlVertrag } from "../openbuch/lohn-vwl.ts";
 import type { CarDrive } from "../private-use.ts";
 import type { SvBeitraege, Ueberschreitung } from "../sozialversicherung/index.ts";
 import type { Bundesland } from "../steuernummer.ts";
@@ -83,6 +86,9 @@ export interface LohnStammdaten {
   dienstwagen?: LohnDienstwagen | null;
   /** Betriebliche Fahrräder zur privaten Nutzung */
   fahrraeder?: readonly LohnFahrrad[];
+  /** Verträge zur betrieblichen Altersversorgung und zu vermögenswirksamen Leistungen */
+  vorsorge?: readonly VorsorgeVertrag[];
+  vwl?: readonly VwlVertrag[];
   /** Beginn und Ende der Beschäftigung, JJJJ-MM-TT */
   eintritt: string;
   austritt: string | null;
@@ -172,6 +178,9 @@ export interface LohnabrechnungEingabe {
   regelmaessig?: RegelmaessigeBezuege;
   /** Fahrten mit dem Dienstwagen, bei Einzelbewertung und Fahrtenbuch */
   dienstwagenFahrten?: DienstwagenFahrten;
+  /** Betriebliche Altersversorgung: was die Monate davor im Jahr genutzt haben */
+  vorsorgeStand?: VorsorgeAnteil;
+  pfaendungen?: readonly LohnPfaendung[];
   /** Nur im Minijob; ohne Angabe gilt die Grenze für jeden einzelnen Monat */
   minijobJahr?: MinijobJahr;
   /** Stand des Jahres vor dem Monat; nötig für Einmalzahlungen */
@@ -256,6 +265,10 @@ export interface Bestandteil {
   sachbezug?: "kfz";
   /** Eigene Bemessung der Umsatzsteuer, wo sie nicht 19/119 des Sachbezugs ist (Elektroauto, Nutzungsentgelt, Fahrrad) */
   umsatz?: SachbezugUmsatz;
+  /** Betriebliche Altersversorgung: was von den Grenzen des Jahres genutzt ist */
+  vorsorge?: VorsorgeAnteil;
+  /** Zahlung an einen Dritten: Vertrag oder Pfändung und der Betrag */
+  dritte?: { id: string; betrag: Cents };
   /** Im Lohnsteuer-Jahresausgleich erstattet (§ 42b EStG); der Betrag ist die Summe */
   erstattung?: Steuern;
   /** Korrektur eines früheren Monats, die diese Zeile verrechnet */

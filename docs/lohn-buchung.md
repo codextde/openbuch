@@ -17,7 +17,9 @@ Den Sachbezug für [Dienstwagen und Fahrrad](lohn-dienstwagen.md#buchung-und-ums
 
 - „Lohn/Gehalt an Mitarbeiter“,
 - „Lohnsteuer-Anmeldung (Zahlung oder Erstattung)“,
-- „SV-Beiträge an Krankenkasse oder Minijob-Zentrale“.
+- „SV-Beiträge an Krankenkasse oder Minijob-Zentrale“,
+- „Einbehalte vom Lohn an Dritte“ für Betriebsrente und Pfändung,
+- „Vermögensbildung für Mitarbeiter“ für vermögenswirksame Leistungen.
 
 Die Zuordnung bucht die Verbindlichkeit an Bank. Das geht erst, wenn es eine festgeschriebene Abrechnung gibt; ein Ausgang geht höchstens über den offenen Betrag, ein Eingang höchstens über eine Überzahlung auf dem Konto.
 
@@ -63,6 +65,12 @@ Darunter stehen die Beträge an Krankenkassen, Minijob-Zentrale und Finanzamt zu
 - **Ausführungsdatum:** Vorgeschlagen ist der Bankarbeitstag vor der Fälligkeit, denn die Beiträge müssen am Fälligkeitstag angekommen sein.
 - **Nicht doppelt zahlen:** Stand ein Betrag schon in einer Datei, sagt das die Zeile. Ist er seitdem gestiegen, etwa weil die Beiträge erst geschätzt waren, überweist die nächste Datei nur den Rest.
 - **Guthaben** steht zur Information da; die Kasse verrechnet oder erstattet es.
+
+### Zahlungen an Dritte
+
+Ist eine Abrechnung mit [Betriebsrente, vermögenswirksamen Leistungen](lohn-betriebsrente.md) oder [Pfändung](lohn-pfaendung.md) festgeschrieben, stehen auch diese Beträge in der Liste, je Vertrag und Gläubiger einer, fällig am Zahltag. IBAN und Verwendungszweck kommen vom Vertrag bei der Person; ohne eigenen Zweck nimmt OpenBuch Vertragsnummer oder Aktenzeichen, Name und Monat.
+
+Diese Überweisungen und ihre Umsätze sieht im [Bankabgleich](bank-abgleich.md) nur, wer das Recht **Lohn** hat. Die [Liquiditätsvorschau](liquiditaet.md#liquiditätsvorschau) rechnet sie noch nicht ein.
 
 **Zahlungsliste:** Unten an der Karte gibt es alle Zahlungen des Monats als PDF oder CSV, mit Bankverbindung und dem Stand jeder Zahlung.
 

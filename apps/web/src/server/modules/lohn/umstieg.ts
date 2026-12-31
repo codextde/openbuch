@@ -7,6 +7,7 @@ import { openbuchEinstellungen } from "../../db/openbuch/lohn.ts";
 import { vermerkImMonat } from "./berechnung.ts";
 import { listKassen } from "./krankenkassen.ts";
 import { loadLohnbetrieb } from "./lohnbetrieb.ts";
+import { ladeLohndaten } from "./lohndaten.ts";
 import { ladeVortraege } from "./vortraege.ts";
 
 /*
@@ -75,6 +76,10 @@ export async function umstieg(q: Db | Tx = db) {
     employees.map((e) => e.id),
     jahr,
   );
+  const lohndaten = await ladeLohndaten(
+    q,
+    employees.map((e) => e.id),
+  );
   const personen = employees
     .filter((e) => e.austritt === null || e.austritt.slice(0, 7) >= monat)
     .map((e) => {
@@ -89,6 +94,7 @@ export async function umstieg(q: Db | Tx = db) {
         name: `${e.vorname} ${e.nachname}`,
         art: e.art,
         nachElstam: e.art !== "minijob" || !e.pauschsteuer,
+        betriebsrente: lohndaten.imMonat(e, jahr, nummer).vorsorge.length > 0,
         privat: e.krankenversicherung === "privat",
         eintritt: e.eintritt,
         status,

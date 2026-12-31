@@ -124,9 +124,10 @@ const mitStunden = (b: Bestandteil) =>
 
 /** Abzüge und Zahlungen nach dem Netto (§ 1 Abs. 2 Nr. 5 bis 7 EntgBV) */
 function nachNetto(d: LohnabrechnungDocument) {
-  const { sachbezug, posten } = nachDemNetto({ bestandteile: d.bestandteile, netto: d.betraege.netto, auszahlung: d.betraege.auszahlung });
+  const { sachbezug, vorsorge, posten } = nachDemNetto({ bestandteile: d.bestandteile, netto: d.betraege.netto, auszahlung: d.betraege.auszahlung });
   return [
     ...(sachbezug > 0 ? [row("Sachbezüge, nicht ausgezahlt", minus(sachbezug))] : []),
+    ...(vorsorge > 0 ? [row("Betriebsrente, an den Anbieter gezahlt", minus(vorsorge))] : []),
     ...posten.map((b) => row(b.bezeichnung, b.betrag < 0 ? minus(-b.betrag) : formatEuro(b.betrag))),
   ];
 }

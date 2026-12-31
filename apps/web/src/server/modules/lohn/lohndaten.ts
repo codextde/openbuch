@@ -23,6 +23,7 @@ import { ladeFehlzeiten, schutzfristenMitZuschuss } from "./fehlzeiten.ts";
 import { UserError } from "../../errors.ts";
 import { ladeKassen } from "./krankenkassen.ts";
 import { mehrfachVon, rvBefreitImMonat } from "./mehrfach.ts";
+import { vorsorgeSchema, vwlSchema } from "./vertrag-schema.ts";
 
 /*
  * Lohndaten mit Beginn: Gehalt, Steuer- und Versicherungsmerkmale gelten ab einem Monat (`openbuch_mitarbeiter_versionen`),
@@ -82,6 +83,8 @@ export const lohnZusatzFelder = {
   pauschal: z.union([z.literal(0), z.literal(20), z.literal(25)]).default(0),
   pauschsteuerSelbst: z.boolean().default(false),
   fahrraeder: fahrraederSchema.default([]),
+  vorsorge: vorsorgeSchema.default([]),
+  vwl: vwlSchema.default([]),
 };
 const zusatzSchema = z.object(lohnZusatzFelder) satisfies z.ZodType<LohnZusatz, unknown>;
 const OHNE_ZUSATZ: LohnZusatz = zusatzSchema.parse({});

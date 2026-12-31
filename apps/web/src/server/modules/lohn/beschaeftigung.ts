@@ -11,6 +11,7 @@ import { fruehereKurzfristige, nachElstam } from "./sonderfaelle.ts";
 import { imLaufendenMonat, ladeLohndaten, loescheFassung, personAngabenSchema, speichereAngaben, werteVon } from "./lohndaten.ts";
 import { verrechnenAb } from "./korrektur.ts";
 import { offeneKorrekturen } from "./korrektur-offen.ts";
+import { pfaendungenDerPerson } from "./pfaendungen.ts";
 import { ladeVortraege } from "./vortraege.ts";
 
 /*
@@ -54,6 +55,7 @@ export async function mitarbeiterSeite(id: string) {
     /** Nach dem Austritt ist auch der letzte Monat abgerechnet: Es kommt kein Lohn mehr, der etwas verrechnen könnte */
     ohneLohn: (await verrechnenAb(db, id)) === null,
     vortraege: await ladeVortraege(db, [id]),
+    pfaendungen: await pfaendungenDerPerson(db, id),
   };
 }
 

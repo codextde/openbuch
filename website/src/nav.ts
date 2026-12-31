@@ -715,6 +715,8 @@ export const nav: Nav = [
           ["lohn-minijob", "Minijob und Aushilfen"],
           ["lohn-dienstwagen", "Dienstwagen"],
           ["lohn-bezuege", "Bezüge und Abzüge"],
+          ["lohn-betriebsrente", "Betriebsrente"],
+          ["lohn-pfaendung", "Lohnpfändung"],
           ["lohn-krankenkassen", "Krankenkassen"],
           ["lohn-abwesenheiten", "Abwesenheiten und Urlaub"],
           ["lohn-krankmeldung", "Krankmeldung und Bescheinigungen"],

@@ -4,6 +4,7 @@ import { useSubmitCheck } from "../lib/use-submit-check.ts";
 import { type AbschnittProps, Beschaeftigung, KrankenPflege, Lohnsteuermerkmale, Meldedaten, Person } from "./MitarbeiterAbschnitte.tsx";
 import { WeiterePersonendaten } from "./lohn/MitarbeiterZusatz.tsx";
 import { Fahrraeder } from "./lohn/Fahrraeder.tsx";
+import { Vertraege } from "./lohn/Vertraege.tsx";
 import { MitarbeiterDienstwagen } from "./MitarbeiterDienstwagen.tsx";
 import { auswerten, type MitarbeiterFeld, type MitarbeiterWerte, texte } from "./mitarbeiter-pruefung.ts";
 
@@ -89,6 +90,7 @@ export function MitarbeiterForm({
         <MitarbeiterDienstwagen {...abschnitt} gelesen={DIENSTWAGEN_FELDER.some((feld) => fehler[feld]) ? null : werte.dienstwagen} />
       )}
       <Fahrraeder {...abschnitt} />
+      <Vertraege {...abschnitt} />
       <Lohnsteuermerkmale {...abschnitt} />
       <KrankenPflege {...abschnitt} />
       {w.art !== "ggf" && <Meldedaten {...abschnitt} />}

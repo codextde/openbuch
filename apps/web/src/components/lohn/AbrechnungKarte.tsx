@@ -38,7 +38,7 @@ export function betragZeilen(
   p: Pick<Abrechnung, "bestandteile" | "brutto" | "lohnsteuer" | "soli" | "kirchensteuer" | "svArbeitnehmer" | "svArbeitgeber" | "netto" | "auszahlung">,
 ) {
   const bezuege = p.bestandteile.filter((b) => b.wirkung !== "netto");
-  const { sachbezug, posten, zuschuss } = nachDemNetto(p);
+  const { sachbezug, vorsorge, posten, zuschuss } = nachDemNetto(p);
   const { p25, p30 } = pauschaleSteuern(p.bestandteile);
   const pauschal = [p25, p30].reduce((s, x) => s + x.lohnsteuer + x.soli + x.kirchensteuer, 0);
   const zeilen: [string, number][] = [
@@ -52,6 +52,7 @@ export function betragZeilen(
     ["Sozialversicherung (Anteil Beschäftigte)", -p.svArbeitnehmer],
     ["Netto", p.netto],
     ...(sachbezug > 0 ? [["Sachbezüge, nicht ausgezahlt", -sachbezug] satisfies [string, number]] : []),
+    ...(vorsorge > 0 ? [["Betriebsrente, an den Anbieter gezahlt", -vorsorge] satisfies [string, number]] : []),
     ...posten.map((b): [string, number] => [b.bezeichnung, b.betrag]),
     ...(zuschuss > 0 ? [["Zuschuss zur privaten Kranken- und Pflegeversicherung", zuschuss] satisfies [string, number]] : []),
     ["Auszahlung", p.auszahlung],

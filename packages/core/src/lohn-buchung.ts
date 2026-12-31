@@ -2,6 +2,8 @@ import { type Beschaeftigungsart, type Bestandteil, JAHRESAUSGLEICH, nachDemNett
 import { istStundenlohn, istZuschlag, VERRECHNUNG } from "./lohnarten.ts";
 import { type Cents, roundHalfAwayFromZero } from "./money.ts";
 import { NUTZUNGSENTGELT, type SachbezugUmsatz, umsatzBrutto, umsatzDerSachbezuege } from "./openbuch/lohn-dienstwagen.ts";
+import { foerderbetragAus, vorsorgeBeitrag } from "./openbuch/lohn-vorsorge.ts";
+import { VWL_ABZUG, VWL_ZUSCHUSS } from "./openbuch/lohn-vwl.ts";
 import { ACCOUNTS } from "./kontenplan.ts";
 import type { Kontenrahmen, PostingLine } from "./posting.ts";
 import { isGmbhOderUg, type Rechtsform } from "./rechtsform.ts";
@@ -187,6 +189,17 @@ export const LOHN_SACHBEZUG_KONTO_NAMEN: Record<Kontenrahmen, Record<string, str
   },
 };
 
+/**
+ * Verträge der Beschäftigten, dieselben Konten wie in der Lohnbuchung aus dem Lohnbüro (LOHNBUERO_ARTEN): „Aufwendungen für
+ * Altersversorgung“, „Vermögenswirksame Leistungen“ und „Verbindlichkeiten aus Vermögensbildung“. Beiträge zur Betriebsrente gehen
+ * wie eine Pfändung über „Verbindlichkeiten für Einbehaltungen von Arbeitnehmern“ an den Anbieter; ein Förderbetrag (§ 100 EStG)
+ * mindert die Lohnsteuer an das Finanzamt und den Aufwand.
+ */
+const VERTRAG_KONTEN = {
+  SKR03: { altersversorgung: "4165", vwl: "4170", vermoegensbildung: "1750" },
+  SKR04: { altersversorgung: "6140", vwl: "6080", vermoegensbildung: "3770" },
+} as const satisfies Record<Kontenrahmen, Record<string, string>>;
+
 /** Sachbezug Dienstwagen und steuerfreier Fahrtkostenzuschuss einer Abrechnung, beide im Brutto enthalten (#3052) */
 export interface LohnSachbezug {
   /** Überlassung eines Fahrzeugs für Privatfahrten und Wege zur ersten Tätigkeitsstätte; nach dem Netto abgezogen */
@@ -245,7 +258,11 @@ const ZUSCHUSS_KONTEN: Record<string, Record<Kontenrahmen, string>> = {
   fahrtkosten: FAHRTKOSTEN,
   kilometergeld: { SKR03: "4668", SKR04: "6668" },
 };
-const zuschusskonto = (b: Bestandteil, kontenrahmen: Kontenrahmen): string | undefined => ZUSCHUSS_KONTEN[b.lohnart ?? ""]?.[kontenrahmen];
+function zuschusskonto(b: Bestandteil, kontenrahmen: Kontenrahmen): string | undefined {
+  if (b.lohnart === VWL_ZUSCHUSS) return VERTRAG_KONTEN[kontenrahmen].vwl;
+  if (b.lohnart === VWL_ABZUG) return VERTRAG_KONTEN[kontenrahmen].vermoegensbildung;
+  return ZUSCHUSS_KONTEN[b.lohnart ?? ""]?.[kontenrahmen];
+}
 
 /** Aufwandskonto eines Bezugs neben dem Konto der Beschäftigungsart */
 function aufwandskonto(b: Bestandteil, a: LohnBuchungsAbrechnung, stundenlohn: boolean): LohnKonto {
@@ -319,6 +336,7 @@ export function lohnBuchung(
   const pauschal = pauschaleSumme(bestandteile);
   const aufLohn = pauschaleSumme(bestandteile.filter((b) => b.pauschalBesteuert));
   const minijob = a.art === "minijob";
+  const [vorsorge, foerderbetrag] = [vorsorgeBeitrag(bestandteile), foerderbetragAus(bestandteile)];
   const barlohn = a.brutto - sb.sachbezugKfz - sb.fahrtkostenzuschuss;
   const bewegungen: [string, Cents][] = [
     ...(bestandteile.length > 0
@@ -331,8 +349,10 @@ export function lohnBuchung(
     [k.pauschsteuer, pauschal - aufLohn],
     [k[lohnpauschsteuer(a)], aufLohn],
     ...posten.map((b): [string, Cents] => [b.lohnart === NUTZUNGSENTGELT ? sachkonto : (zuschusskonto(b, kontenrahmen) ?? k[nettokonto(b, a)]), b.betrag]),
+    [VERTRAG_KONTEN[kontenrahmen].altersversorgung, vorsorge - foerderbetrag],
+    [k.einbehalt, -vorsorge],
     [k.verbLohn, -a.auszahlung],
-    [k.verbLohnsteuer, -(a.lohnsteuer + a.soli + a.kirchensteuer + pauschal)],
+    [k.verbLohnsteuer, foerderbetrag - (a.lohnsteuer + a.soli + a.kirchensteuer + pauschal)],
     [k.verbSv, -(a.svArbeitnehmer + a.svArbeitgeber)],
   ];
   const summen = new Map<string, Cents>();

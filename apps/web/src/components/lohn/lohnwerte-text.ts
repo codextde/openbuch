@@ -2,6 +2,7 @@ import { BESCHAEFTIGUNGSARTEN, BESCHAEFTIGUNGSGRUPPEN, datumDeutsch, formatEuro,
 import type { LohnWerte } from "../../server/db/openbuch/lohn.ts";
 import { wagenZusatzText } from "./fahrzeuge.ts";
 import { wochenstunden } from "./mitarbeiter-zusatz.ts";
+import { vorsorgeText, vwlListe } from "./vertraege.ts";
 
 /* Lohndaten in Worten: welche sich zwischen zwei Fassungen geändert haben und wie sie heißen */
 
@@ -86,6 +87,8 @@ const FELDER: Feld = {
         )
         .join("; ") || "keine",
   ],
+  vorsorge: ["Betriebsrente", vorsorgeText],
+  vwl: ["Vermögenswirksame Leistungen", vwlListe],
   urlaubstage: ["Urlaubstage", (w) => (w === null ? "leer" : zahl(w / 10))],
 };
 

@@ -5,6 +5,8 @@ import {
   type KurzfristigeZeit,
   type KurzfristigMonat,
   type LohnStammdaten,
+  type LohnVorsorge,
+  type LohnVwl,
   monatsgrenzen,
   pauschalBesteuert,
 } from "@haben/core";
@@ -13,7 +15,7 @@ import type { z } from "zod";
 import { type Db, schema, type Tx } from "../../db/index.ts";
 import { type Employee, ladeLohndaten } from "./lohndaten.ts";
 
-/* Was die Rechnung bei besonderen Beschäftigungen, mit Dienstwagen und Fahrrad aus den Stammdaten braucht (docs/lohn-minijob.md) */
+/* Was die Rechnung bei besonderen Beschäftigungen, mit Dienstwagen, Fahrrad und Verträgen aus den Stammdaten braucht (docs/lohn-minijob.md) */
 
 type Sonderfall = Pick<
   LohnStammdaten,
@@ -27,6 +29,8 @@ type Sonderfall = Pick<
   | "hinzurechnungJahr"
   | "dienstwagen"
   | "fahrraeder"
+  | "vorsorge"
+  | "vwl"
 >;
 
 /** Regeln zu Beschäftigung und pauschaler Lohnsteuer für `employeeSchema` */
@@ -40,12 +44,17 @@ export function sonderfallRegeln(e: Pick<Employee, "art" | "gruppe" | "pauschal"
 /** Der Lohn wird nach den Steuermerkmalen besteuert, nicht pauschal */
 export const nachElstam = (e: Employee): boolean => !pauschalBesteuert({ ...sonderfallStammdaten(e), art: e.art });
 
+/** Bankverbindung und Vertragsnummer gehören zur Zahlung (sv-meldungen/abgaben-dritte.ts), nicht zur Rechnung */
+const ohneZahlung = <T extends LohnVorsorge | LohnVwl>({ vertragsnummer: _, lastschrift: __, iban: ___, zweck: ____, ...v }: T) => v;
+
 /** Nur was gebraucht wird: Ein gewöhnlicher Stand bleibt, wie ihn frühere Abrechnungen festhalten */
 export function sonderfallStammdaten(e: Employee): Sonderfall {
   const kurzfristig = e.art === "minijob" && e.gruppe === "kurzfristig";
   return {
     ...(e.dienstwagen ? { dienstwagen: e.dienstwagen } : {}),
     ...(e.fahrraeder.length > 0 ? { fahrraeder: e.fahrraeder } : {}),
+    ...(e.vorsorge.length > 0 ? { vorsorge: e.vorsorge.map(ohneZahlung) } : {}),
+    ...(e.vwl.length > 0 ? { vwl: e.vwl.map(ohneZahlung) } : {}),
     minijob: kurzfristig ? { rvBefreit: false, pauschsteuer: false } : { rvBefreit: e.rvBefreit, pauschsteuer: e.pauschsteuer },
     ...(kurzfristig ? { kurzfristig: e.kurzfristig } : {}),
     ...(e.pauschal === 0 ? {} : { pauschal: e.pauschal }),

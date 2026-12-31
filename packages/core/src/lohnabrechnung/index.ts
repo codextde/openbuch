@@ -25,6 +25,7 @@ import { fehlzeitHinweis, hinweise, postenHinweise, schwankungHinweis } from "./
 import { lohnsteuerEingabe } from "./steuereingabe.ts";
 import { jahresprognose, svEingabe } from "./sv-eingabe.ts";
 import { pfaendungsHinweis, verrechnen } from "./verrechnung.ts";
+import { pfaendungenAbziehen, vertragsPosten } from "./vertraege.ts";
 import { werteStand } from "./werte-stand.ts";
 import { type Abrechnungszeitraum, abrechnungszeitraum, anteiligesGehalt, tagesfreibetrag } from "./zeitraum.ts";
 
@@ -281,7 +282,10 @@ function bezuege(e: LohnabrechnungEingabe, z: Abrechnungszeitraum, wagen: readon
   const grund = grundlohn(e, z);
   if ("ok" in grund) return grund;
   const raeder = z.tage > 0 ? fahrradPosten(e.stammdaten.fahrraeder, monatsgrenzen(e.jahr, e.monat)) : [];
-  const { posten, hinweise } = mitFreigrenzen([...wagen, ...raeder, ...(e.posten ?? [])]);
+  const andere = [...wagen, ...raeder, ...(e.posten ?? [])];
+  const vertraege = vertragsPosten(e, grund.entgelt, andere, z);
+  if (!vertraege.ok) return fehler("ungueltig", vertraege.meldung);
+  const { posten, hinweise } = mitFreigrenzen([...andere, ...vertraege.posten]);
   const summen = postenSummen(posten);
   const laufend = grund.entgelt + summen.steuerLaufend;
   const svLaufend = grund.entgelt + summen.svLaufend;
@@ -289,7 +293,7 @@ function bezuege(e: LohnabrechnungEingabe, z: Abrechnungszeitraum, wagen: readon
   if (ungueltig) return fehler("ungueltig", `${ungueltig}.`);
   if (laufend === 0 && z.lohnzeiten.length > 0) return fehler("ungueltig", "Das Entgelt des Monats fehlt.");
   if ((summen.steuerEinmalig > 0 || summen.svEinmalig > 0) && !e.jahresstand) return fehler("ungueltig", "Für die Einmalzahlung fehlt der Stand des Jahres.");
-  return { entgelt: grund.entgelt, posten, hinweise, summen, laufend, svLaufend };
+  return { entgelt: grund.entgelt, posten, hinweise: [...hinweise, ...vertraege.hinweise], summen, laufend, svLaufend };
 }
 
 /**
@@ -305,8 +309,8 @@ export function lohnabrechnung(eingabe: LohnabrechnungEingabe): LohnabrechnungEr
   const wagen = z.tage > 0 ? dienstwagenImMonat(s.dienstwagen, monatsgrenzen(eingabe.jahr, eingabe.monat)) : null;
   const kfz = wagen && wagenImMonat(wagen, eingabe.jahr, eingabe.dienstwagenFahrten ?? null);
   if (kfz && !kfz.ok) return fehler("ungueltig", kfz.meldung);
-  const mitSachbezug = wagen !== null || (z.tage > 0 && s.fahrraeder?.length);
-  const regelmaessig = mitSachbezug ? mitDienstwagen(eingabe.regelmaessig, s, eingabe.jahr, eingabe.monat, eingabe.dienstwagenFahrten) : eingabe.regelmaessig;
+  const ausStammdaten = wagen !== null || (z.tage > 0 && (s.fahrraeder?.length || s.vorsorge?.length || s.vwl?.length));
+  const regelmaessig = ausStammdaten ? mitDienstwagen(eingabe.regelmaessig, s, eingabe.jahr, eingabe.monat, eingabe.dienstwagenFahrten) : eingabe.regelmaessig;
   const e: LohnabrechnungEingabe = { ...eingabe, ...(regelmaessig ? { regelmaessig } : {}) };
   const b = bezuege(e, z, kfz && wagen ? dienstwagenPosten(wagen, kfz.monat) : []);
   if ("ok" in b) return b;
@@ -345,7 +349,10 @@ export function lohnabrechnung(eingabe: LohnabrechnungEingabe): LohnabrechnungEr
   const ausgleich = ausgleichDezember(e, { ...summe, steuerBrutto, zuschuss, bestandteile: einzeln });
   if ("ok" in ausgleich) return ausgleich;
   const nachNetto = netto - summen.sachbezug + summen.netto + zuschuss + ausgleich.betrag + selbst.reduce((n, p) => n + p.betrag, 0);
-  const { auszahlung, posten: verrechnung } = verrechnen(nachNetto, e.korrekturen ?? [], e.vorschussOffen ?? 0);
+  const pfaendung = pfaendungenAbziehen(eingabe, nachNetto, lohnabrechnung);
+  if (!pfaendung.ok) return fehler("ungueltig", pfaendung.meldung);
+  const nachPfaendung = nachNetto + pfaendung.posten.reduce((n, p) => n + p.betrag, 0);
+  const { auszahlung, posten: verrechnung } = verrechnen(nachPfaendung, e.korrekturen ?? [], e.vorschussOffen ?? 0);
   const svBrutto = s.art === "ggf" ? 0 : imMonat;
   const werte = werteStand(e.jahr, beitraege, { kinderlos: s.pflege.kinderlosenzuschlag, pauschal: pauschalBesteuert(s) });
   const mitStand: SvBeitraege = werte ? { ...beitraege, werte } : beitraege;
@@ -353,7 +360,7 @@ export function lohnabrechnung(eingabe: LohnabrechnungEingabe): LohnabrechnungEr
     ok: true,
     stufe: STUFE[s.art],
     gegenpruefen: s.art === "beschaeftigt",
-    bestandteile: [...einzeln, ...selbst, ...ausgleich.posten, ...verrechnung],
+    bestandteile: [...einzeln, ...selbst, ...ausgleich.posten, ...pfaendung.posten, ...verrechnung],
     brutto,
     steuerBrutto,
     svBrutto,
@@ -372,6 +379,7 @@ export function lohnabrechnung(eingabe: LohnabrechnungEingabe): LohnabrechnungEr
       ...b.hinweise,
       ...postenHinweise(b.posten, s, verrechnung, e.kirchePauschal === "vereinfacht"),
       ...ausgleich.hinweise,
+      ...pfaendung.hinweise,
       ...pfaendungsHinweis({ netto, sachbezug: summen.sachbezug, auszahlung }, verrechnung, e.jahr, e.monat),
     ],
   };

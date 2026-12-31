@@ -5,7 +5,7 @@ import { type LohnZahlung, lohnZahlungen } from "../bank/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { type Abgabe, dateiText, lohnAbgaben } from "./abgaben.ts";
 
-/* Zahlungsliste eines Monats (docs/lohn-buchung.md): was an Beschäftigte, Kassen und Finanzamt geht, mit Bankverbindung */
+/* Zahlungsliste eines Monats (docs/lohn-buchung.md): was an Beschäftigte, Kassen, Finanzamt und Dritte geht, mit Bankverbindung */
 
 const SPALTEN = (wer: string, wann: string): BerichtSpalte[] => [
   { titel: wer },
@@ -42,13 +42,22 @@ const mitSumme = (zeilen: BerichtZeile[]): BerichtZeile[] =>
 
 export async function zahlungsliste(year: number, month: number, heute: string): Promise<Bericht> {
   const [{ abrechnungen }, abgaben, company] = await Promise.all([lohnZahlungen(year, month), lohnAbgaben(year, month, heute), loadCompany()]);
+  const dritte = abgaben.filter((a) => a.art === "dritte").map(abgabeZeile);
   return {
     titel: `Zahlungsliste ${monatsname(year, month)}`,
     firma: company.name,
     kopf: [["Stand", formatDate(heute)]],
     tabellen: [
       { titel: "Löhne und Gehälter", spalten: SPALTEN("Name", "Zahltag"), zeilen: mitSumme(abrechnungen.map(lohnZeile)), leer: "Noch nichts festgeschrieben." },
-      { titel: "Beiträge und Lohnsteuer", spalten: SPALTEN("Empfänger", "Fällig"), zeilen: mitSumme(abgaben.map(abgabeZeile)), leer: "Nichts zu zahlen." },
+      {
+        titel: "Beiträge und Lohnsteuer",
+        spalten: SPALTEN("Empfänger", "Fällig"),
+        zeilen: mitSumme(abgaben.filter((a) => a.art !== "dritte").map(abgabeZeile)),
+        leer: "Nichts zu zahlen.",
+      },
+      ...(dritte.length > 0
+        ? [{ titel: "Betriebsrente, vermögenswirksame Leistungen, Pfändungen", spalten: SPALTEN("Empfänger", "Zahltag"), zeilen: mitSumme(dritte) }]
+        : []),
     ],
     hinweise: [
       "Überweisung zum … heißt: Der Betrag steht in einer erzeugten SEPA-Datei. Ob die Bank sie ausgeführt hat, zeigt der Bankabgleich.",

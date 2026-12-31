@@ -1968,6 +1968,20 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_pfaendungen",
+        "name": "openbuch_pfaendungen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_pfaendungen_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_pfaendungen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_pfaendungen",
+        "name": "openbuch_pfaendungen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_pfaendungen_no_truncate BEFORE TRUNCATE ON public.openbuch_pfaendungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_portal_settings",
         "name": "openbuch_portal_settings_audit",
         "enabled": "O",

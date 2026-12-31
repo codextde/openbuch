@@ -1,6 +1,7 @@
 import { istPauschal, type Lohnposten, PAUSCHALSATZ, VERRECHNUNG } from "../lohnarten.ts";
 import type { Cents } from "../money.ts";
 import { FAHRRAD_LOHNART } from "../openbuch/lohn-fahrrad.ts";
+import { VORSORGE_LOHNART } from "../openbuch/lohn-vorsorge.ts";
 import type { Bundesland } from "../steuernummer.ts";
 import { DIENSTWAGEN_LOHNART } from "./dienstwagen-bezug.ts";
 import { pauschalBesteuert, pauschaleSteuer } from "./pauschal.ts";
@@ -53,6 +54,8 @@ export function postenBestandteile(
       ...(p.wirkung === "geld" ? {} : { wirkung: p.wirkung }),
       ...(p.lohnart === DIENSTWAGEN_LOHNART ? { sachbezug: "kfz" as const } : {}),
       ...(p.umsatz ? { umsatz: p.umsatz } : {}),
+      ...(p.vorsorge ? { vorsorge: p.vorsorge } : {}),
+      ...(p.dritte ? { dritte: p.dritte } : {}),
       ...(p.menge === undefined ? {} : { menge: p.menge }),
       ...(p.satz === undefined ? {} : { satz: p.satz }),
       ...(pauschal ? { pauschal } : {}),
@@ -89,9 +92,13 @@ export function vorschussVerrechnen(auszahlung: Cents, offen: Cents): { auszahlu
 
 /** Vom Netto zur Auszahlung: Sachbezüge ab, Posten nach dem Netto, Zuschuss zur privaten Kranken- und Pflegeversicherung */
 export function nachDemNetto(p: { bestandteile: readonly Bestandteil[]; netto: Cents; auszahlung: Cents }) {
-  const sachbezug = p.bestandteile.filter((b) => b.wirkung === "sachbezug" || b.sachbezug).reduce((s, b) => s + b.betrag, 0);
+  const summe = (posten: readonly Bestandteil[]) => posten.reduce((s, b) => s + b.betrag, 0);
+  const sachbezuege = p.bestandteile.filter((b) => b.wirkung === "sachbezug" || b.sachbezug);
+  // Beiträge zur Betriebsrente über den freien Beträgen: Lohn, der an den Anbieter geht
+  const vorsorge = summe(sachbezuege.filter((b) => b.lohnart === VORSORGE_LOHNART));
+  const sachbezug = summe(sachbezuege) - vorsorge;
   const posten = p.bestandteile.filter((b) => b.wirkung === "netto" && b.lohnart !== "rueckzahlung");
-  return { sachbezug, posten, zuschuss: p.auszahlung - p.netto + sachbezug - posten.reduce((s, b) => s + b.betrag, 0) };
+  return { sachbezug, vorsorge, posten, zuschuss: p.auszahlung - p.netto + sachbezug + vorsorge - summe(posten) };
 }
 
 /**

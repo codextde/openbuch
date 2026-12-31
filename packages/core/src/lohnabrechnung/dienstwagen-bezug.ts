@@ -1,6 +1,8 @@
 import type { Lohnposten } from "../lohnarten.ts";
 import { type DienstwagenFahrten, type WagenMonat, wagenPosten, wagenRegelmaessig } from "../openbuch/lohn-dienstwagen.ts";
 import { mitFahrraedern } from "../openbuch/lohn-fahrrad.ts";
+import { mitVorsorge } from "../openbuch/lohn-vorsorge.ts";
+import { mitVwl } from "../openbuch/lohn-vwl.ts";
 import { dienstwagenBestandteile, dienstwagenImMonat, dienstwagenSachbezug } from "./dienstwagen.ts";
 import { monatsgrenzen } from "./kalender.ts";
 import type { LohnDienstwagen, LohnStammdaten, RegelmaessigeBezuege } from "./typen.ts";
@@ -26,17 +28,18 @@ const ohneZusatz = (wagen: LohnDienstwagen): Lohnposten[] =>
     wirkung: "sachbezug",
   }));
 
-/** Wiederkehrende Bezüge des Monats mit Dienstwagen und Fahrrädern */
+/** Wiederkehrende Bezüge des Monats mit dem, was aus den Stammdaten kommt: Dienstwagen, Fahrräder, Betriebsrente, vermögenswirksame Leistungen */
 export function mitDienstwagen(
   regelmaessig: RegelmaessigeBezuege | undefined,
-  s: Pick<LohnStammdaten, "dienstwagen" | "fahrraeder">,
+  s: Pick<LohnStammdaten, "dienstwagen" | "fahrraeder" | "vorsorge" | "vwl">,
   jahr: number,
   monat: number,
   strecken?: DienstwagenFahrten,
 ): RegelmaessigeBezuege | undefined {
   const grenzen = monatsgrenzen(jahr, monat);
   const wagen = dienstwagenImMonat(s.dienstwagen, grenzen);
-  const mitRad = mitFahrraedern(regelmaessig, s.fahrraeder, grenzen);
+  const mitVertraegen = mitVwl(mitVorsorge(regelmaessig, s.vorsorge, jahr, monat), s.vwl, jahr, monat);
+  const mitRad = mitFahrraedern(mitVertraegen, s.fahrraeder, grenzen);
   if (!wagen) return mitRad;
   const { monatlich, imJahr, steuerMonatlich } = mitRad ?? { monatlich: 0, imJahr: 0, steuerMonatlich: 0 };
   if (wagen.zusatz) {

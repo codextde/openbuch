@@ -743,6 +743,8 @@
   "lohnbezuege:saveLohnangabeFn": "lohn",
   "lohnbezuege:loescheLohnangabeFn": "lohn",
   "lohn-fahrzeuge:saveDienstwagenFahrtenFn": "lohn",
+  "lohn-vertraege:savePfaendungFn": "lohn",
+  "lohn-vertraege:loeschePfaendungFn": "lohn",
   "krankmeldungen:getKrankheit": "lohn",
   "krankmeldungen:getArbeitsbescheinigung": "lohn",
   "krankmeldungen:saveKrankmeldungFn": "lohn",

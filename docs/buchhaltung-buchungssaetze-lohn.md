@@ -21,11 +21,14 @@ Die Konten stehen so im DATEV-Kontenrahmen 2026 (SKR03 Art.-Nr. 11174, SKR04 Art
 | 4198 Pauschale Steuer für Arbeitnehmer | 6039 | Pauschale Lohnsteuer, Soli und Kirchensteuer | |
 | 4660 Reisekosten Arbeitnehmer | 6650 | Auslagenersatz | |
 | 1530 Forderungen gegen Personal aus Lohn- und Gehaltsabrechnung | 1340 | Vorschuss | Verrechnung |
-| 1748 Verbindlichkeiten für Einbehaltungen von Arbeitnehmern | 3725 | | Sonstiger Abzug vom Netto |
+| 4165 Aufwendungen für Altersversorgung | 6140 | Beiträge zur [Betriebsrente](lohn-betriebsrente.md) mit Umwandlung und Zuschuss, abzüglich Förderbetrag | |
+| 4170 Vermögenswirksame Leistungen | 6080 | Anteil der Firma | |
+| 1750 Verbindlichkeiten aus Vermögensbildung | 3770 | | Vermögenswirksame Leistungen an das Institut |
+| 1748 Verbindlichkeiten für Einbehaltungen von Arbeitnehmern | 3725 | | Beiträge zur Betriebsrente, [Pfändung](lohn-pfaendung.md), sonstiger Abzug vom Netto |
 | 4130 Gesetzliche soziale Aufwendungen bzw. im Minijob 4144 Soziale Abgaben für Minijobber | 6110 bzw. 6171 | Anteile des Arbeitgebers, Umlagen U1, U2, Insolvenzgeld, Zuschuss zur privaten Kranken- und Pflegeversicherung | |
 | 4194 Pauschale Steuer für Minijobber | 6036 | Pauschsteuer 2 % | |
 | 1740 Verbindlichkeiten aus Lohn und Gehalt | 3720 | | Auszahlung |
-| 1741 Verbindlichkeiten aus Lohn- und Kirchensteuer | 3730 | | Lohnsteuer, Soli, Kirchensteuer |
+| 1741 Verbindlichkeiten aus Lohn- und Kirchensteuer | 3730 | Förderbetrag nach § 100 EStG | Lohnsteuer, Soli, Kirchensteuer |
 | 1742 Verbindlichkeiten im Rahmen der sozialen Sicherheit | 3740 | | Anteile beider Seiten, Umlagen, im Minijob die Pauschsteuer |
 
 [Sachbezüge](lohn-bezuege.md) außer [Dienstwagen und Fahrrad](#mit-dienstwagen) bucht die Abrechnung nicht: Ihren Aufwand bucht schon der Beleg des Händlers. Nur Steuern und Beiträge darauf stehen im Buchungssatz.

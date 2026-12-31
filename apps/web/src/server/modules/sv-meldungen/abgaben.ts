@@ -15,18 +15,21 @@ import { db, schema, type Tx } from "../../db/index.ts";
 import { sepaAbgaben } from "../../db/openbuch/lohn-zahlungen.ts";
 import { auftraggeber, BankError, ibanProblem, newId, schreibeUeberweisungsdatei } from "../bank/index.ts";
 import { type LstaOverview, listKassen, loadLohnbetrieb, lohnsteuerFirma, lstaOverview, turnusDesJahres } from "../lohn/index.ts";
+import { type ZahlungAnDritte, zahlungenAnDritte } from "./abgaben-dritte.ts";
 import { type ListenDaten, listenDaten, nachweiseMitSchaetzung } from "./liste.ts";
 
 /*
- * Beiträge und Lohnsteuer eines Monats zum Überweisen (docs/lohn-buchung.md): je Beitragsnachweis und je Lohnsteuer-Anmeldung
- * ein Betrag mit Fälligkeit, Bankverbindung und Verwendungszweck, dazu die SEPA-Datei. Gebucht wird dabei nichts, das macht
+ * Beiträge und Lohnsteuer eines Monats zum Überweisen (docs/lohn-buchung.md): je Beitragsnachweis, je Lohnsteuer-Anmeldung und je
+ * Zahlung an Dritte (abgaben-dritte.ts) ein Betrag mit Fälligkeit, Bankverbindung und Verwendungszweck, dazu die SEPA-Datei. Gebucht wird dabei nichts, das macht
  * der Bankabgleich.
  */
 
 export interface Abgabe {
-  /** Beitragsnachweis („beitragsnachweis:2026-12:15027365“) oder Anmeldung („lsta:2026-12“) */
+  /** Beitragsnachweis („beitragsnachweis:2026-12:15027365“), Anmeldung („lsta:2026-12“) oder Zahlung an Dritte („dritte:<id>:2026-12“) */
   gegenstand: string;
-  art: "beitrag" | "lohnsteuer";
+  art: "beitrag" | "lohnsteuer" | "dritte";
+  /** Bei Zahlungen an Dritte: Mitarbeiter, bei dem die Bankverbindung steht */
+  person?: string;
   empfaenger: string;
   wofuer: string;
   /** Laut Meldung: was zuletzt abgegeben ist, sonst was gerade in der Liste steht */
@@ -133,6 +136,11 @@ function lohnsteuer(
   ];
 }
 
+const anDritte = ({ zahltag, ...z }: ZahlungAnDritte): Rohabgabe => ({
+  ...z,
+  ...{ art: "dritte", faellig: zahltag, wo: "bei der Person", hinweise: [] },
+});
+
 async function dateien(gegenstaende: string[]) {
   if (gegenstaende.length === 0) return [];
   const t = schema.sepaTransfers;
@@ -144,11 +152,14 @@ async function dateien(gegenstaende: string[]) {
     .orderBy(desc(t.createdAt));
 }
 
-/** Beiträge und Lohnsteuer zu den Abrechnungen eines Monats, nach Fälligkeit */
+/** Beiträge, Lohnsteuer und Zahlungen an Dritte zu den Abrechnungen eines Monats, nach Fälligkeit */
 export async function lohnAbgaben(year: number, month: number, heute: string): Promise<Abgabe[]> {
   const [d, firma, betrieb, zeitraeume] = await Promise.all([listenDaten(), lohnsteuerFirma(), loadLohnbetrieb(), anmeldungen(year, month)]);
   const steuern = await Promise.all(zeitraeume.map((zeitraum) => lstaOverview(zeitraum, heute)));
-  const roh = [...(await beitraege(d, year, month)), ...steuern.flatMap((o) => lohnsteuer(o, firma, betrieb))].filter((a) => a.betrag !== 0 || a.problem);
+  const dritte = (await zahlungenAnDritte(year, month, heute)).map(anDritte);
+  const roh = [...(await beitraege(d, year, month)), ...steuern.flatMap((o) => lohnsteuer(o, firma, betrieb)), ...dritte].filter(
+    (a) => a.betrag !== 0 || a.problem,
+  );
   const frueher = await dateien(roh.map((a) => a.gegenstand));
   return roh
     .map(({ wo, ...a }) => {

@@ -1,4 +1,4 @@
-import { abrechnungszeitraum, type Bestandteil, type Jahresstand, kalenderjahr, monatsname, type Vorjahresstand } from "@haben/core";
+import { abrechnungszeitraum, type Bestandteil, type Jahresstand, kalenderjahr, monatsname, type Vorjahresstand, VORSORGE_UMWANDLUNG } from "@haben/core";
 import { and, asc, eq, gte, isNotNull, isNull, lt } from "drizzle-orm";
 import { type Db, schema, type Tx } from "../../db/index.ts";
 import { lohnVortraege } from "../../db/openbuch/lohnbezuege.ts";
@@ -12,9 +12,12 @@ import { type Employee, ladeLohndaten } from "./lohndaten.ts";
  * Monaten davor: aus den festgeschriebenen Abrechnungen oder als Vortrag aus dem bisherigen Programm.
  */
 
-/** Laufender Barlohn einer Abrechnung, ohne Einmalzahlungen; ein Sachbezug zählt nicht zum Mindestlohn (§ 107 GewO) */
+/**
+ * Laufender Barlohn einer Abrechnung, ohne Einmalzahlungen; ein Sachbezug zählt nicht zum Mindestlohn (§ 107 GewO), umgewandelter Lohn
+ * schon: Vereinbarungen nach § 1a BetrAVG bleiben unberührt (BT-Drs. 18/1558, S. 35)
+ */
 export const laufendesEntgelt = (p: { bestandteile: Bestandteil[] }): number =>
-  p.bestandteile.filter((b) => b.laufend && b.gesamtbrutto && b.wirkung !== "sachbezug").reduce((s, b) => s + b.betrag, 0);
+  p.bestandteile.filter((b) => b.laufend && b.gesamtbrutto && b.wirkung !== "sachbezug" && b.lohnart !== VORSORGE_UMWANDLUNG).reduce((s, b) => s + b.betrag, 0);
 
 /** Grundlohn einer Abrechnung ohne die Bezüge daneben */
 export const grundlohnVon = (p: { bestandteile: Bestandteil[] }): number =>

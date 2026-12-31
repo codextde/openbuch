@@ -25,6 +25,7 @@ import { grundlohnVon, jahresstandVor } from "./jahresstand.ts";
 import { loadLohnbetrieb } from "./lohnbetrieb.ts";
 import type { Payslip, PayslipMitStorno } from "./payroll.ts";
 import { abgerechneteMonate, fruehereKurzfristige } from "./sonderfaelle.ts";
+import { pfaendungenVon, vorsorgeStandVor } from "./pfaendungen.ts";
 import { minijobJahr, regelmaessigeVon } from "./regelmaessig.ts";
 import { ueberschreitung } from "./ueberschreitung.ts";
 
@@ -207,9 +208,12 @@ async function angabenDesMonats(
   const regelmaessig = await regelmaessigeVon(q, e, year, month);
   const betrieb = await loadLohnbetrieb(q);
   const fahrten = await fahrtenImMonat(q, e, year, month);
+  const vorsorgeStand = await vorsorgeStandVor(q, e, year, month);
   return {
     fehlzeiten: e.fehlzeiten ?? [],
     ...(fahrten ? { dienstwagenFahrten: fahrten } : {}),
+    ...(vorsorgeStand ? { vorsorgeStand } : {}),
+    pfaendungen: await pfaendungenVon(q, e.id, year, month),
     ...(regelmaessig ? { regelmaessig } : {}),
     ...(e.art === "minijob" && e.gruppe !== "kurzfristig" ? { minijobJahr: await minijobJahr(q, e, year, month, vermerk, regelmaessig) } : {}),
     ...(entgelt ? { entgelt } : {}),

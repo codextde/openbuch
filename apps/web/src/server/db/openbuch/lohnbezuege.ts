@@ -62,6 +62,11 @@ export interface VortragWerte {
   /** Entgelt zur Unfallversicherung und Arbeitsstunden in Hundertsteln, für die UV-Jahresmeldung */
   uvEntgelt?: Cents;
   uvStunden?: number;
+  /** Betriebsrente: steuerfrei nach § 3 Nr. 63 EStG, gefördert nach § 100 EStG mit Förderbetrag, davon beitragsfrei */
+  bavNr63?: Cents;
+  bavGefoerdert?: Cents;
+  bavFoerderbetrag?: Cents;
+  bavSvFrei?: Cents;
   /** Genommener Urlaub und Resturlaub aus dem Vorjahr in Zehnteltagen */
   urlaubGenommen?: number;
   resturlaub?: number;

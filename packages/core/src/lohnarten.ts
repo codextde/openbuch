@@ -1,5 +1,6 @@
 import { type BasisPoints, type Cents, formatEuro } from "./money.ts";
 import type { SachbezugUmsatz } from "./openbuch/lohn-dienstwagen.ts";
+import type { VorsorgeAnteil } from "./openbuch/lohn-vorsorge.ts";
 
 /*
  * Lohnarten: was neben dem Grundlohn in eine Abrechnung kommt, mit der Behandlung in Steuer und Sozialversicherung
@@ -258,6 +259,10 @@ export interface Lohnposten extends Behandlung {
   satz?: Cents;
   /** Eigene Bemessung der Umsatzsteuer eines Sachbezugs */
   umsatz?: SachbezugUmsatz;
+  /** Betriebliche Altersversorgung: was von den Grenzen des Jahres genutzt ist */
+  vorsorge?: VorsorgeAnteil;
+  /** Zahlung an einen Dritten: Vertrag oder Pfändung und der Betrag */
+  dritte?: { id: string; betrag: Cents };
   /** Zuschlag nach § 3b EStG: Höchstsatz und Grundlohn je Stunde, aus denen `mitFreigrenzen` den freien Teil rechnet */
   zuschlag?: { prozent: number; grundlohn: Cents };
 }

@@ -1,0 +1,85 @@
+import { type Bestandteil, type Cents, type LohnPfaendung, monatsgrenzen, type VorsorgeAnteil, vorsorgeStand } from "@haben/core";
+import { and, asc, eq, gte, isNotNull, isNull, lte, or } from "drizzle-orm";
+import { type Db, schema, type Tx } from "../../db/index.ts";
+import { lohnVortraege } from "../../db/openbuch/lohnbezuege.ts";
+import { pfaendungen } from "../../db/openbuch/lohn-vertraege.ts";
+import type { Employee } from "./lohndaten.ts";
+
+/*
+ * Was Betriebsrente und Pfändungen aus den übrigen Monaten brauchen (docs/lohn-betriebsrente.md, docs/lohn-pfaendung.md): die im Jahr schon
+ * genutzten Grenzen und was Gläubiger schon bekommen haben, beides aus den festgeschriebenen, nicht stornierten Abrechnungen.
+ */
+
+const festgeschrieben = (q: Db | Tx, employeeId: string) => {
+  const p = schema.payslips;
+  return q
+    .select({ year: p.year, month: p.month, bestandteile: p.bestandteile })
+    .from(p)
+    .leftJoin(schema.payslipCancellations, eq(schema.payslipCancellations.payslipId, p.id))
+    .where(and(eq(p.employeeId, employeeId), isNotNull(p.lockedAt), isNull(schema.payslipCancellations.id)));
+};
+
+/** Was die Betriebsrente im Jahr vor dem Monat von den Grenzen genutzt hat, mit dem Vortrag aus dem bisherigen Programm */
+export async function vorsorgeStandVor(q: Db | Tx, e: Employee, year: number, month: number): Promise<VorsorgeAnteil | null> {
+  if (e.vorsorge.length === 0) return null;
+  const davor = (await festgeschrieben(q, e.id)).filter((a) => a.year === year && a.month < month);
+  const stand = vorsorgeStand(davor.flatMap((a) => a.bestandteile));
+  const v = lohnVortraege;
+  const [vortrag] = await q
+    .select({ werte: v.werte })
+    .from(v)
+    .where(and(eq(v.employeeId, e.id), eq(v.jahr, year), eq(v.art, "system")));
+  const { bavNr63 = 0, bavGefoerdert = 0, bavFoerderbetrag = 0, bavSvFrei = bavNr63 + bavGefoerdert } = vortrag?.werte ?? {};
+  return {
+    arbeitgeber: stand.arbeitgeber + bavGefoerdert,
+    nr63: stand.nr63 + bavNr63,
+    gefoerdert: stand.gefoerdert + bavGefoerdert,
+    foerderbetrag: stand.foerderbetrag + bavFoerderbetrag,
+    svFrei: stand.svFrei + bavSvFrei,
+  };
+}
+
+const anGlaeubiger = (bestandteile: readonly Bestandteil[], id: string): Cents =>
+  bestandteile.reduce((s, b) => (b.dritte?.id === id ? s + b.dritte.betrag : s), 0);
+
+/** Pfändungen für die Abrechnung eines Monats; auf die Restforderung zählen alle anderen festgeschriebenen Monate */
+export async function pfaendungenVon(q: Db | Tx, employeeId: string, year: number, month: number): Promise<LohnPfaendung[]> {
+  const { erster } = monatsgrenzen(year, month);
+  const p = pfaendungen;
+  const zeilen = await q
+    .select()
+    .from(p)
+    .where(and(eq(p.employeeId, employeeId), lte(p.ab, erster), or(isNull(p.bis), gte(p.bis, erster))))
+    .orderBy(asc(p.zugestelltAm), asc(p.createdAt));
+  if (zeilen.length === 0) return [];
+  const andere = (await festgeschrieben(q, employeeId)).filter((a) => a.year !== year || a.month !== month).flatMap((a) => a.bestandteile);
+  return zeilen
+    .map((z) => ({
+      ...{ id: z.id, art: z.art, glaeubiger: z.glaeubiger, zugestelltAm: z.zugestelltAm, unterhaltspflichten: z.unterhaltspflichten },
+      ...{ freibetrag: z.freibetrag, betrag: z.betrag },
+      offen: z.forderung === null ? null : Math.max(z.forderung - anGlaeubiger(andere, z.id), 0),
+    }))
+    .filter((z) => z.offen !== 0);
+}
+
+export type PfaendungStand = Omit<typeof pfaendungen.$inferSelect, "createdAt" | "updatedAt" | "employeeId"> & {
+  /** Laut festgeschriebenen Abrechnungen einbehalten, und wie viele es sind */
+  einbehalten: Cents;
+  abrechnungen: number;
+};
+
+/** Pfändungen einer Person mit dem Stand, in der Reihenfolge ihres Rangs */
+export async function pfaendungenDerPerson(q: Db | Tx, employeeId: string): Promise<PfaendungStand[]> {
+  const p = pfaendungen;
+  const zeilen = await q.select().from(p).where(eq(p.employeeId, employeeId)).orderBy(asc(p.zugestelltAm), asc(p.createdAt));
+  if (zeilen.length === 0) return [];
+  const feste = await festgeschrieben(q, employeeId);
+  return zeilen.map(({ createdAt: _, updatedAt: __, employeeId: ___, ...z }) => ({
+    ...z,
+    einbehalten: anGlaeubiger(
+      feste.flatMap((a) => a.bestandteile),
+      z.id,
+    ),
+    abrechnungen: feste.filter((a) => anGlaeubiger(a.bestandteile, z.id) > 0).length,
+  }));
+}

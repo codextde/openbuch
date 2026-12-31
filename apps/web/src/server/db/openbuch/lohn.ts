@@ -3,6 +3,8 @@ import type {
   Cents,
   Kurzfristig,
   LohnFahrrad,
+  LohnVorsorge,
+  LohnVwl,
   OertlicherFeiertag,
   TeilmonatMethode,
   Urlaubsverfall,
@@ -51,6 +53,9 @@ export interface LohnZusatz {
   pauschsteuerSelbst: boolean;
   /** Betriebliche Fahrräder zur privaten Nutzung */
   fahrraeder: LohnFahrrad[];
+  /** Verträge zur Betriebsrente und zu vermögenswirksamen Leistungen */
+  vorsorge: LohnVorsorge[];
+  vwl: LohnVwl[];
 }
 
 /** Spalten von `employees`, die ab einem Monat gelten und deshalb in den Fassungen stehen */

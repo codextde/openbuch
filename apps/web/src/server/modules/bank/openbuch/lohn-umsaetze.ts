@@ -88,13 +88,19 @@ const nenntMitarbeiter = sql`${glatt(sql`concat_ws(' ', ${t}.counterparty_name, 
   select array_agg('%' || ${glatt(sql`n.name`)} || '%')
     from employees m cross join lateral (values (m.vorname || ' ' || m.nachname), (m.nachname || ' ' || m.vorname)) n(name)), '{}'::text[]))`;
 
+/** Überweisungen an Versicherungen, Institute und Gläubiger eines Mitarbeiters (sv-meldungen/abgaben-dritte.ts) */
+const anDritte = sql`from openbuch_sepa_abgaben p where p.gegenstand like 'dritte:%'`;
+
 /** Zahlungen an Mitarbeiter und für sie: Lohn, Vorschuss, Pfändung, vermögenswirksame Leistungen */
 export const lohnUmsatz = sql<boolean>`(
   ${zuordnung(sql`(z.kind in ('lohn', 'vermoegensbildung', 'lohnEinbehalt', 'lohnVorschuss') or z.category = 'loehneDirekt')`)}
-  or ${mitReferenz(sql`select p.end_to_end_id from sepa_payslip_items p union all select p.end_to_end_id from openbuch_ueberweisung_posten p where p.art = 'lohn' or p.lohn`)}
+  or ${mitReferenz(sql`select p.end_to_end_id from sepa_payslip_items p union all select p.end_to_end_id from openbuch_ueberweisung_posten p where p.art = 'lohn' or p.lohn
+    union all select p.end_to_end_id ${anDritte}`)}
   or ${anIban(sql`select ${iban(sql`m.iban`)} from employees m union all select ${iban(sql`p.creditor_iban`)} from sepa_payslip_items p
-    union all select ${iban(sql`p.iban`)} from openbuch_ueberweisung_posten p where p.art = 'lohn' or p.lohn`)}
-  or ${alsSumme(sql`select p.transfer_id from sepa_payslip_items p union all select p.transfer_id from openbuch_ueberweisung_posten p where p.art = 'lohn' or p.lohn`)}
+    union all select ${iban(sql`p.iban`)} from openbuch_ueberweisung_posten p where p.art = 'lohn' or p.lohn
+    union all select ${iban(sql`p.creditor_iban`)} ${anDritte} union all select ${iban(sql`p.iban`)} from openbuch_pfaendungen p`)}
+  or ${alsSumme(sql`select p.transfer_id from sepa_payslip_items p union all select p.transfer_id from openbuch_ueberweisung_posten p where p.art = 'lohn' or p.lohn
+    union all select p.transfer_id ${anDritte}`)}
   or ${nenntMitarbeiter}
   or (${nennt(sql`(${klein} like any (${LOHNSTUECKE}::text[]) and ${klein} ~ ${LOHNWORTE})`, LOHNKUERZEL)} and ${t}.counterparty_name !~* ${KASSEN}))`;
 

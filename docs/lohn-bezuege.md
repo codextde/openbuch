@@ -69,4 +69,4 @@ Jeden Monat trägst du die gearbeiteten Stunden ein. Stunden für Feiertage, Url
 - **Abschlag, schon gezahlt:** ein Teil dieses Lohns, den du vorab überwiesen hast. Er mindert die Auszahlung.
 - Sind die Abzüge höher als der Lohn, ist die Auszahlung 0 und der Rest wird ein Vorschuss.
 
-Verrechnet wird ohne Prüfung der Pfändungsgrenze. Bei Darlehen an Beschäftigte mit Zinsvorteil, Pfändungen und Abtretungen hilft OpenBuch nicht.
+Verrechnet wird ohne Prüfung der Pfändungsgrenze. Eine eingetragene [Lohnpfändung](lohn-pfaendung.md) geht vor. Bei Darlehen an Beschäftigte mit Zinsvorteil hilft OpenBuch nicht.
