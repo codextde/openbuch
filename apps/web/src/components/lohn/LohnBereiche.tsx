@@ -2,7 +2,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { RechtLink } from "../../openbuch/rechte/use-recht.tsx";
 
 /** Die übrigen Seiten rund um den Lohn, nach Aufgabe geordnet; zu den Lohnbuchungen führt der Hinweis darüber */
-export function LohnBereiche({ jahr }: { jahr: number }) {
+export function LohnBereiche({ jahr, monat }: { jahr: number; monat: number }) {
   return (
     <nav className="card lohn-bereiche" aria-label="Rund um den Lohn">
       <Gruppe titel="Finanzamt">
@@ -14,6 +14,9 @@ export function LohnBereiche({ jahr }: { jahr: number }) {
         <Seite to="/lohn/pruefung">Prüfungen</Seite>
       </Gruppe>
       <Gruppe titel="Abrechnung">
+        <Seite to="/lohn/journal" search={{ jahr, monat }}>
+          Lohnjournal
+        </Seite>
         <Seite to="/lohn/korrekturen">Korrekturen</Seite>
         <Seite to="/lohn/jahresausgleich/$jahr" params={{ jahr: String(jahr) }}>
           Jahresausgleich {jahr}

@@ -15,6 +15,7 @@ import {
   saveU1Teilnahme,
   u1TeilnahmeSchema,
 } from "../modules/lohn/index.ts";
+import { kostenstellenZurWahl } from "../modules/kostenstellen/index.ts";
 import { detailId } from "./schemas.ts";
 
 export const getKrankenkassen = createServerFn({ method: "GET" })
@@ -30,10 +31,14 @@ export const getKrankenkasse = createServerFn({ method: "GET" })
     return kasse ? { ...kasse, createdAt: undefined, updatedAt: undefined } : null;
   });
 
-/** Kassen zur Auswahl im Formular des Mitarbeiters */
+/** Kassen und Kostenstellen zur Auswahl im Formular des Mitarbeiters */
 export const getKassenAuswahl = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
-  .handler(() => kassenAuswahl());
+  .handler(async () => ({
+    ...(await kassenAuswahl()),
+    // Die Lohndaten halten die Kennung fest, sie ändert sich nie
+    kostenstellen: (await kostenstellenZurWahl()).map((k) => ({ ...k, id: k.code })),
+  }));
 
 export const saveKrankenkasseFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])

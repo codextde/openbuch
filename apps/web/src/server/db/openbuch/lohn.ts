@@ -64,6 +64,8 @@ export interface LohnZusatz {
   /** Verträge zur Betriebsrente und zu vermögenswirksamen Leistungen */
   vorsorge: LohnVorsorge[];
   vwl: LohnVwl[];
+  /** Kennung der Kostenstelle (KOST1) für Lohnjournal und Buchung; leer ohne */
+  kostenstelle: string;
 }
 
 /** Spalten von `employees`, die ab einem Monat gelten und deshalb in den Fassungen stehen */

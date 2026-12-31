@@ -394,5 +394,12 @@ export function lohnBuchung(
 
 /** Gegenbuchung beim Storno einer Abrechnung: dieselben Zeilen, Soll und Haben getauscht, mit Steuerschlüssel (#3052) */
 export function lohnStornoBuchung(lines: readonly PostingLine[]): PostingLine[] {
-  return lines.map((l) => ({ account: l.account, debit: l.credit, credit: l.debit, taxCode: l.taxCode, ...(l.basis != null ? { basis: -l.basis } : {}) }));
+  return lines.map((l) => ({
+    account: l.account,
+    debit: l.credit,
+    credit: l.debit,
+    taxCode: l.taxCode,
+    ...(l.basis != null ? { basis: -l.basis } : {}),
+    ...(l.kost1 ? { kost1: l.kost1 } : {}),
+  }));
 }

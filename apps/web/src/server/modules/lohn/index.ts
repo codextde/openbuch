@@ -73,6 +73,7 @@ export {
   stornoSchema,
 } from "./payroll.ts";
 export { hatEigeneUnterlagen, meineAbrechnung, meineBescheinigung, meineMeldung, meineUnterlagen } from "./openbuch/unterlagen.ts";
+export { lohnjournalDatei, lohnjournalSeite } from "./openbuch/lohnjournal.ts";
 export { alleLstbAusdrucke } from "./openbuch/lstb-alle.ts";
 export { meldebescheinigungen, meldebescheinigungPdf } from "./openbuch/meldebescheinigung.ts";
 export { abrechnungDatei, lohnkontoDatei, lohnkontoDesJahres } from "./lohnkonto.ts";

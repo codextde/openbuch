@@ -11,6 +11,8 @@ description: >-
 
 Beim Festschreiben bucht Haben den Aufwand des Monats an die Verbindlichkeiten gegenüber Beschäftigtem, Finanzamt und Krankenkasse oder Minijob-Zentrale, auf den letzten Tag des abgerechneten Monats; ein Storno bucht dieselben Zeilen mit getauschten Seiten am selben Tag. Konten und Buchungssätze stehen unter [Buchungssätze](buchhaltung-buchungssaetze-lohn.md#buchung-der-lohnabrechnung).
 
+Alle Abrechnungen des Monats nebeneinander, mit Summen und Abgleich zur Buchung, zeigt das [Lohnjournal](lohn-journal.md). Hat die Person eine [Kostenstelle](lohn-journal.md#kostenstellen), trägt der Aufwand sie.
+
 Den Sachbezug für [Dienstwagen und Fahrrad](lohn-dienstwagen.md#buchung-und-umsatzsteuer) bucht Haben als eigenen Personalaufwand und zugleich als Erlös mit Umsatzsteuer.
 
 **Bezahlen** ordnest du im [Bankabgleich](bank-direkt-buchen.md) mit **Direkt buchen** zu:

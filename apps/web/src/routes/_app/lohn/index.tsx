@@ -323,7 +323,7 @@ function LohnPage() {
           und Lohnkonto aus. Die <Link to="/lohn/anmeldung">Lohnsteuer-Anmeldung</Link> geht über ELSTER ans Finanzamt. Die Zahlungen ordnest du im{" "}
           <Link to="/bank">Bankabgleich</Link> zu (Lohn/Gehalt, Lohnsteuer, SV-Beiträge). Meldungen an die Sozialversicherung übermittelt Haben nicht.
         </p>
-        <LohnBereiche jahr={data.monat.year} />
+        <LohnBereiche jahr={data.monat.year} monat={data.monat.month} />
         <Jahreswechsel data={data} />
         <Abrechnen data={data} />
         <MonatPruefen key={`pruefen-${data.monat.year}-${data.monat.month}`} data={data} />

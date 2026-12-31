@@ -819,6 +819,7 @@
   "lohn-ausland:getAusland": "lohn",
   "lohn-ausland:saveAuslandFn": "lohn",
   "lohn-ausland:loescheAuslandFn": "lohn",
+  "lohn-journal:getLohnjournal": "lohn",
   "lohn-kurzarbeit:getKurzarbeit": "lohn",
   "lohn-kurzarbeit:saveKurzarbeitFn": "lohn",
   "lohn-kurzarbeit:loescheKurzarbeitFn": "lohn",

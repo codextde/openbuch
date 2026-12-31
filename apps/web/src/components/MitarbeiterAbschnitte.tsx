@@ -13,6 +13,7 @@ import { DatumFeld } from "./DatumFeld.tsx";
 import { Field } from "./Field.tsx";
 import { ibanAnzeige, IbanInput } from "./IbanInput.tsx";
 import { Arbeitszeit, Entgelt, Freibetraege, FreiwilligVersichert, Kinder, OhneSteuerId, PrivateBeitraege, Schluessel } from "./lohn/MitarbeiterZusatz.tsx";
+import { KostenstelleWahl } from "./KostenstelleWahl.tsx";
 import { KasseWahl } from "./lohn/KasseWahl.tsx";
 import { ArtWahl, BesteuerungFelder, KurzfristigFelder, RvBefreiung, WeitereBeschaeftigungen } from "./lohn/Sonderfaelle.tsx";
 import { AktivrenteFeld, RenteFelder } from "./lohn/RenteFelder.tsx";
@@ -146,6 +147,7 @@ export function Beschaeftigung({ arten, ...props }: AbschnittProps & { arten: re
           Lohn nach Stunden: Die Stunden trägst du jeden Monat ein
         </label>
       )}
+      <KostenstelleWahl kostenstellen={props.kassen.kostenstellen} value={w.kostenstelle} onChange={(kennung) => set("kostenstelle", kennung)} />
       <Entgelt {...props} />
       <Arbeitszeit {...props} />
       <KurzfristigFelder {...props} />

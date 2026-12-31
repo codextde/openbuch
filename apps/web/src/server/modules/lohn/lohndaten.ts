@@ -93,6 +93,7 @@ export const lohnZusatzFelder = {
   fahrraeder: fahrraederSchema.default([]),
   vorsorge: vorsorgeSchema.default([]),
   vwl: vwlSchema.default([]),
+  kostenstelle: text(36),
 };
 const zusatzSchema = z.object(lohnZusatzFelder) satisfies z.ZodType<LohnZusatz, unknown>;
 const OHNE_ZUSATZ: LohnZusatz = zusatzSchema.parse({});

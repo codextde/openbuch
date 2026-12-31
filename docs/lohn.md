@@ -101,6 +101,10 @@ Was Haben nicht sicher kann, meldet es als „nicht unterstützt“ und rechnet 
 
     Journal, Bank, SEPA-Datei.
 
+- :material-table-large: **[Lohnjournal](lohn-journal.md)**
+
+    Alle Abrechnungen eines Monats, je Kostenstelle, Abgleich.
+
 - :material-rocket-launch-outline: **[Lohnsteuer-Anmeldung](lohn-steueranmeldung.md)**
 
     Zeitraum, Senden, Berichtigung.
