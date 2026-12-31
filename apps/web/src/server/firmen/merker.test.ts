@@ -46,6 +46,8 @@ const OHNE_FIRMA: Readonly<Record<string, string>> = {
   "modules/bank/faellige-zahlungen.ts:einzugJeDatei": "Schlüssel ist der SHA-256 des Inhalts",
   "modules/bank/fints-vorgang.ts:store": "Der Inhalt ist jeFirma",
   "modules/bank/vivid-abruf.ts:clientFactory": "Austauschbar im Test",
+  "modules/amazon-einkauf/zugang.ts:abruf": "Austauschbar im Test",
+  "modules/belegordner/verwaltung.ts:abruf": "Austauschbar im Test",
   "modules/belege/extraction-anthropic.ts:clients": "Schlüssel ist der API-Schlüssel der Firma",
   "modules/belege/openbuch/e-rechnung.ts:gemerkt": "Schlüssel ist der SHA-256 des Inhalts",
   "modules/belege/pdf-dienst.ts:prozessweit": "Schlüssel ist der SHA-256 des Inhalts",
@@ -73,6 +75,7 @@ const OHNE_FIRMA: Readonly<Record<string, string>> = {
   "modules/zahlungsdienstleister/ebay-loeschung.ts:schluesselClients": "Öffentliche Schlüssel von eBay je Zugang",
   "modules/zahlungsdienstleister/ebay.ts:clientFactory": "Austauschbar im Test",
   "modules/zahlungsdienstleister/paypal.ts:clientFactory": "Austauschbar im Test",
+  "modules/zahlungsdienstleister/shop-zugang.ts:abruf": "Austauschbar im Test",
   "modules/zahlungsdienstleister/stripe.ts:clientFactory": "Austauschbar im Test",
 };
 

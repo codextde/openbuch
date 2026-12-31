@@ -201,6 +201,7 @@ export { belegeSammeln, type Sammelergebnis } from "./openbuch/sammeln.ts";
 export { belegOriginalLaden, seitenHindernis, seitenSpeichern, seitenSpeichernSchema, type SeitenVorlage, seitenVorlage } from "./openbuch/seiten.ts";
 export { belegeZusammenlegen, weitereDateiEntfernen, weitereDateiLaden, weitereDateienAnhaengen, weitereDateienVon } from "./openbuch/weitere-dateien.ts";
 export { type DauerbelegAusBeleg, dauerbelegAusBeleg } from "./openbuch/dauerbeleg-aus-beleg.ts";
+export { belegMitRechnungsnummer, leereAngabenFuellen, type Vorbelegung } from "./openbuch/vorbelegen.ts";
 export { dauerbelegOhneUpload, eigenbelegErgaenzen } from "./openbuch/dauerbeleg-eigenbeleg.ts";
 export {
   DAUEREINNAHME_AKTIONEN,

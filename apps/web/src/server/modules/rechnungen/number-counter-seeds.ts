@@ -1,5 +1,5 @@
 import { formatDocumentNumber, kalenderjahr, monthlyCounterCircle, parseDocumentNumber } from "@haben/core";
-import { and, eq, gt, isNotNull, sql } from "drizzle-orm";
+import { and, eq, gt, gte, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { schema, type Tx } from "../../db/index.ts";
 import { counterTable, lockNumbering, type NumberKind } from "./number-counter.ts";
 
@@ -31,7 +31,8 @@ async function finalizedNumbers(tx: Tx, kind: NumberKind): Promise<NumberedRecor
         })
         .from(table)
         .leftJoin(contacts, eq(contacts.id, table.contactId))
-        .where(eq(table.status, "final"))
+        // Ohne den eigenen Kreis der Stornos und Korrekturen (openbuch/korrektur-nummern.ts)
+        .where(and(eq(table.status, "final"), or(isNull(table.numberYear), gte(table.numberYear, 0))))
         .orderBy(table.issueDate, table.contactId, table.numberCounter),
     );
   }

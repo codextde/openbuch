@@ -221,6 +221,7 @@ describe("Befehlspalette-Ergebnisse (#617)", () => {
       "lohn",
       "waehrung",
       "ki",
+      "erweiterungen",
       "seiten",
       "import",
       "export",

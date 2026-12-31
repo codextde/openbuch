@@ -1,6 +1,7 @@
 import { and, eq, isNull, type SQL, sql } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
+import { amazonEinkauf } from "../../db/openbuch/amazon-einkauf.ts";
 import { kontaktVorschlaege } from "../../db/openbuch/api.ts";
 import { dauereinnahmen } from "../../db/openbuch/belege.ts";
 import { belegKontakte, kontaktAliase, kontaktangaben, lieferantenErkennung } from "../../db/openbuch/kontakte.ts";
@@ -51,6 +52,7 @@ export const WANDERT: Verweis[] = [
   { label: "Früher zusammengeführte Kontakte", spalte: kontaktangaben.zusammengefuehrtIn },
   { label: "Vorbereitete Überweisungen", spalte: ueberweisungen.contactId, nur: eq(ueberweisungen.status, "vorbereitet") },
   { label: "Vorlagen für Überweisungen", spalte: ueberweisungsvorlagen.contactId },
+  { label: "Lieferant für Amazon Business", spalte: amazonEinkauf.contactId },
 ];
 
 export const BLEIBT: Verweis[] = [

@@ -42,11 +42,12 @@ describe("Umgebung je Firma", () => {
 
   // Eine neue Variable mit einem Konto, Postfach oder Token dahinter gehört fast immer nur zur ersten Firma
   it("hat jede Variable eingeordnet: nur erste Firma, je Firma abgeleitet oder für alle", () => {
-    const abgeleitet = ["DATABASE_URL", "DOCUMENTS_DIR", "BETTER_AUTH_URL"];
+    const abgeleitet = ["DATABASE_URL", "DOCUMENTS_DIR", "BETTER_AUTH_URL", "OPENBUCH_BELEGORDNER"];
     const namen = Object.keys(envSchema.shape);
     expect(NUR_HAUPTFIRMA.filter((name) => !namen.includes(name))).toEqual([]);
     expect(namen.filter((name) => !NUR_HAUPTFIRMA.includes(name) && !abgeleitet.includes(name)).sort()).toMatchInlineSnapshot(`
       [
+        "AMAZON_BUSINESS_API_URL",
         "AMAZON_LWA_TOKEN_URL",
         "AMAZON_SP_API_URL",
         "ANTHROPIC_API_KEY",
@@ -132,6 +133,7 @@ describe("Umgebung je Firma", () => {
         "QONTO_API_URL",
         "SEITEN_WORKER_PATH",
         "SEVDESK_API_URL",
+        "SHOP_API_URL",
         "STORAGE_ENCRYPTION_KEY",
         "STRIPE_ALLOW_TEST_KEYS",
         "STRIPE_API_URL",

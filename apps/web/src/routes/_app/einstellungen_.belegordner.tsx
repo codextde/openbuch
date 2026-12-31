@@ -1,0 +1,49 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { FormDialog } from "../../components/FormDialog.tsx";
+import { tabTitel } from "../../lib/tab-titel.ts";
+import { OrdnerFormular } from "../../openbuch/belegordner/OrdnerFormular.tsx";
+import { OrdnerKarte } from "../../openbuch/belegordner/OrdnerKarte.tsx";
+import { getBelegordner } from "../../server/functions/belegordner.ts";
+import reportStyles from "../../styles/auswertungen.css?url";
+
+export const Route = createFileRoute("/_app/einstellungen_/belegordner")({
+  loader: () => getBelegordner(),
+  head: () => ({ meta: [{ title: tabTitel("Belegordner") }], links: [{ rel: "stylesheet", href: reportStyles }] }),
+  component: Belegordner,
+});
+
+function Belegordner() {
+  const { ordner, lokal } = Route.useLoaderData();
+  const [neu, setNeu] = useState(false);
+  return (
+    <>
+      <div className="page-head">
+        <div>
+          <Link to="/einstellungen" search={{ bereich: "erweiterungen" }}>
+            ‹ Erweiterungen
+          </Link>
+          <h1>Belegordner</h1>
+        </div>
+        <div className="actions">
+          <button type="button" className="btn btn-primary" onClick={() => setNeu(true)}>
+            Ordner hinzufügen
+          </button>
+        </div>
+      </div>
+      <div className="stack">
+        {ordner.length === 0 && (
+          <p className="muted" style={{ margin: 0, maxWidth: 760 }}>
+            Scanner und Cloud legen Belege in einen Ordner, OpenBuch holt sie von dort. Jede Datei kommt einmal, danach liegt sie im Unterordner „Übernommen“.
+          </p>
+        )}
+        {ordner.map((o) => (
+          <OrdnerKarte key={o.id} ordner={o} lokal={lokal} />
+        ))}
+      </div>
+      <FormDialog open={neu} title="Belegordner hinzufügen" onClose={() => setNeu(false)}>
+        <OrdnerFormular lokal={lokal} onFertig={() => setNeu(false)} />
+      </FormDialog>
+    </>
+  );
+}

@@ -1,6 +1,7 @@
 import { DEFAULT_INVOICE_NUMBER_FORMAT, formatDocumentNumber, monthlyCounterCircle, parseDocumentNumber, kalenderjahr } from "@haben/core";
 import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { schema, type Tx } from "../../db/index.ts";
+import { fremderKorrekturkreis } from "./openbuch/korrektur-nummern.ts";
 import { lockNumbering, NumberSettingsChangedError } from "./number-counter.ts";
 
 /*
@@ -92,6 +93,8 @@ export async function raiseCounterForForeignNumber(tx: Tx, number: string, issue
   const settings = await numberingSettings(tx);
   const circle = await foreignCircle(tx, settings, number, issueDate);
   if (circle) await raiseCounter(tx, circle.year, circle.counter, circle.contactId);
+  const eigener = await fremderKorrekturkreis(tx, number, issueDate);
+  if (eigener && eigener.zaehler < MAX_COUNTER) await raiseCounter(tx, eigener.circle, eigener.zaehler, null);
   return settings;
 }
 

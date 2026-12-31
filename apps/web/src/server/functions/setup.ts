@@ -8,7 +8,7 @@ import { customPagesForNavigation } from "../modules/eigene-seiten/index.ts";
 import { firmaInNavigation, navMark } from "../../lib/navigation.ts";
 import { hatKanzleiZugang } from "../modules/austausch/index.ts";
 import { systemversand } from "../modules/konto/index.ts";
-import { hasEmployees } from "../modules/lohn/index.ts";
+import { hasEmployees, hatEigeneUnterlagen } from "../modules/lohn/index.ts";
 import { type Company, loadCompany, loadEinrichtung, logoInfo } from "../modules/stammdaten/index.ts";
 import { ausblendungLesen } from "../../lib/bereiche.ts";
 import { fragenFehlen, type OffeneFrage } from "../../lib/einrichtung.ts";
@@ -66,15 +66,16 @@ export const getAuthState = createServerFn({ method: "GET" }).handler(async () =
   const inhaber = user?.role === "inhaber";
   // Mit einzelnen Rechten gilt die Navigation der Firma, gekürzt auf die Seiten des Zugangs
   const mitNavigation = inhaber || Object.keys(user?.rechte ?? {}).length > 0;
-  const [company, eigeneSeiten, hatMitarbeiter, einrichtung, mitKanzlei] = user
+  const [company, eigeneSeiten, hatMitarbeiter, einrichtung, mitKanzlei, unterlagen] = user
     ? await Promise.all([
         loadCompany(),
         inhaber ? customPagesForNavigation() : Promise.resolve([]),
         mitNavigation ? hasEmployees() : Promise.resolve(false),
         mitNavigation ? loadEinrichtung() : Promise.resolve(null),
         hatKanzleiZugang(),
+        hatEigeneUnterlagen(user.id, today()),
       ])
-    : [null, [], false, null, false];
+    : [null, [], false, null, false, false];
   const logo = company?.navLogo ? await logoInfo() : null;
   const hier = user && company ? await weitereFirmen(user.id, company) : [];
   return {
@@ -90,6 +91,7 @@ export const getAuthState = createServerFn({ method: "GET" }).handler(async () =
           email: user.email,
           role: user.role,
           rechte: user.rechte ?? {},
+          unterlagen,
           schwach: user.schwach ?? false,
           nurPasskey: user.nurPasskey,
           mitPasskey: user.mitPasskey,

@@ -158,6 +158,10 @@ async function routes(page: Page): Promise<[string, string | null][]> {
     ["anmeldungen", "/einstellungen/protokoll?ansicht=anmeldungen"],
     ["kundenportal", "/einstellungen/kundenportal"],
     ["online-zahlung", "/einstellungen/online-zahlung"],
+    ["einstellungen-erweiterungen", "/einstellungen?bereich=erweiterungen"],
+    ["webshops", "/einstellungen/webshops"],
+    ["amazon-business", "/einstellungen/amazon-business"],
+    ["belegordner", "/einstellungen/belegordner"],
     ["einstellungen-bereiche", "/einstellungen?bereich=bereiche"],
     ["einstellungen-belegtexte", "/einstellungen?bereich=belegtexte"],
     ["einrichtung", "/einrichtung"],
@@ -178,6 +182,7 @@ async function routes(page: Page): Promise<[string, string | null][]> {
     ["einstellungen-sicherheit", "/einstellungen?bereich=sicherheit"],
     ["steuerberatung", "/steuerberatung"],
     ["zugang", "/zugang"],
+    ["meine-unterlagen", "/meine-unterlagen"],
     ["handy", "/handy"],
     ["austausch", "/austausch"],
     // Für jedes Token dieselbe Frage nach der Postleitzahl; mit einem echten Link prüft kundenportal.spec.ts

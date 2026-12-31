@@ -117,6 +117,8 @@ export function importWeg(format: string): string {
     "sumup-api": "SumUp",
     "gocardless-api": "GoCardless",
     qonto: "Qonto",
+    "shopify-payments-api": "Shopify",
+    "woocommerce-api": "WooCommerce",
     "store-payout": "Auszahlung",
     hand: "Von Hand",
   };

@@ -125,7 +125,15 @@ export async function finalizeChecked(
 const storniert = (correctedBy: { kind: string; status: string }[]) => correctedBy.some((c) => c.kind === "storno" && c.status === "final");
 
 /** `anhaenge`: mit der Mail auch die Anhänge aus dem Entwurf (#2165) */
-type Optionen = { source: string; senden: boolean; anhaenge?: boolean; umsatzStand: UmsatzStand; auchUnbezahlt?: boolean };
+type Optionen = {
+  source: string;
+  senden: boolean;
+  anhaenge?: boolean;
+  umsatzStand: UmsatzStand;
+  auchUnbezahlt?: boolean;
+  /** Läuft zu jedem gelesenen Stand des Entwurfs; wirft, wenn genau der nicht festgeschrieben werden soll (modules/shops) */
+  pruefen?: (id: string) => Promise<void>;
+};
 
 /**
  * Schreibt den Entwurf fest und versendet ihn auf Wunsch. Idempotent: Eine schon festgeschriebene Rechnung kommt
@@ -166,6 +174,7 @@ async function attempt(actor: string, id: string, optionen: Optionen, versuch: n
     }
     return { ok: true, invoice, finalized: false, versand: senden ? await sendOnce(actor, id, anhaenge) : { status: "nicht_verlangt" } };
   }
+  await optionen.pruefen?.(id);
   const problem = await draftProblem(invoice, optionen);
   if (problem) return problem;
   const result = await finalizeChecked(actor, id, umsatzStand, version);
