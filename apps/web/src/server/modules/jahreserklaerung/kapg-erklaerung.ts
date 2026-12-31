@@ -50,7 +50,7 @@ export interface KapgHinweis {
 
 const JAHRE: Record<KapgForm, readonly number[]> = { kst: KST_JAHRE, gewst: GEWST_JAHRE };
 
-interface Grundlagen {
+export interface Grundlagen {
   company: Company;
   steuern: KapgSteuern | null;
   /** Hebesatz und Vorträge des Jahres, auf denen steuern beruht */
@@ -74,7 +74,7 @@ interface Grundlagen {
   einlagekonto: Awaited<ReturnType<typeof einlagekontoJahr>>;
 }
 
-async function grundlagen(year: number, today: string): Promise<Grundlagen | null> {
+export async function grundlagen(year: number, today: string): Promise<Grundlagen | null> {
   const company = await loadCompany();
   if (!isKapitalgesellschaft(company.rechtsform)) return null;
   const [jahr, { angaben }, abschluss, einlagekonto, iab, anlagenkorrektur, sammelpostenMischung, zulagen] = await Promise.all([
@@ -107,7 +107,7 @@ async function grundlagen(year: number, today: string): Promise<Grundlagen | nul
 
 const OHNE_STEUERN: KapgHinweis = { tone: "fehler", text: "Hebesatz und Verlustvorträge fehlen; sie stehen beim Jahresabschluss.", link: "/abschluss" };
 
-function issuesFor(form: KapgForm, year: number, g: Grundlagen): KapgHinweis[] {
+export function issuesFor(form: KapgForm, year: number, g: Grundlagen): KapgHinweis[] {
   // Den Rechtsformschlüssel von Genossenschaft und Limited bestätigen die ERiC-Unterlagen hier nicht; Werte und Vermerk der Abgabe gibt es
   if (g.company.rechtsform === "eg" || g.company.rechtsform === "ltd") {
     const text = `Die ${FORM_LABEL[form]} einer ${g.company.rechtsform === "eg" ? "Genossenschaft" : "Limited"} sendet OpenBuch nicht. Gib sie mit diesen Werten in Mein ELSTER oder über die Steuerberatung ab.`;

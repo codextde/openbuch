@@ -34,7 +34,7 @@ OpenBuch ist für Freiberufler, Selbstständige und Kleinunternehmer mit Einnahm
 | [Überweisungen](ueberweisungen.md) | an Lieferanten, Mitarbeiter und Finanzamt, als SEPA-Datei oder [direkt an die Bank](ueberweisungen-senden.md) mit TAN |
 | [Pauschalen](pauschalen.md) und [Fahrtenbuch](fahrtenbuch.md) | Fahrten, Verpflegung, Homeoffice, Arbeitszimmer |
 | [Reisekosten](reisekosten.md) | ganze Reisen mit Verpflegung, Fahrten, Hotel und Belegen, für dich und für Mitarbeiter samt Auszahlung |
-| [Kasse](kasse.md) | Kassenbuch, [Tageseinnahme](kasse-laden.md), Kasse zählen |
+| [Kasse](kasse.md) | Kassenbuch, [Tageseinnahme](kasse-laden.md), [Abschlüsse der Registrierkasse](kasse-registrierkasse.md) einlesen, Kasse zählen |
 | [Anlagen](anlagen.md) | Verzeichnis, Abschreibung linear und degressiv, GWG, Investitionsabzugsbetrag, Firmenwagen mit [Wegen zur Betriebsstätte](anlagen-arbeitsweg.md) |
 
 ## Bank
@@ -105,10 +105,12 @@ Diese Funktionen brauchen einen eigenen Zugang, weil der Anbieter oder das Geset
 
 ## Was nicht geht, und warum
 
+Das Wichtigste in Kürze; die ganze Liste mit dem Weg stattdessen steht unter [Was OpenBuch nicht selbst kann](was-openbuch-nicht-kann.md).
+
 | Funktion | Grund | Stattdessen |
 | --- | --- | --- |
 | Lohnmeldungen direkt an Krankenkassen und Rentenversicherung | Das dürfen nur Programme mit Systemprüfung der ITSG (§ 95b SGB IV) | Die Werte ins [SV-Meldeportal](lohn-sv.md) eintragen, oder ein Lohnbüro |
-| Ladenkasse mit Bon | Sie braucht eine zertifizierte technische Sicherheitseinrichtung (TSE, § 146a AO) | Ein Kassensystem; die [Tagessummen](kasse-laden.md#tageseinnahme-eintragen) trägst du ein |
+| Ladenkasse mit Bon | Sie braucht eine zertifizierte technische Sicherheitseinrichtung (TSE, § 146a AO) | Ein Kassensystem; seine [Tagesabschlüsse](kasse-registrierkasse.md) liest OpenBuch ein |
 | Geschäftskonto und Karten | Dafür braucht es eine Erlaubnis der BaFin | Deine Bank; OpenBuch liest ihre Umsätze |
-| Direkte Verbindung zu DATEV Unternehmen online | Das geht nur als Partner von DATEV mit Vertrag | [Buchungsstapel und Belegbilder](exporte-datev-belegbilder.md) als Datei, oder ein [Zugang für die Kanzlei](steuerberatung.md) |
+| Direkte Verbindung zu DATEV Unternehmen online | Das geht nur als Partner von DATEV mit Vertrag | [Belege von selbst per E-Mail](kanzlei-belegversand.md), [Buchungsstapel und Belegbilder](exporte-datev-belegbilder.md) als Datei, oder ein [Zugang für die Kanzlei](steuerberatung.md) |
 | Gehostet von uns | OpenBuch gibt es nur zum Selbst-Betreiben | [Ohne eigenen Server](gehostet.md) |

@@ -106,6 +106,7 @@
     "reisekosten": { "arbeit": 30, "spanne": 30 },
     "sonstige-posten": { "arbeit": 30, "spanne": 30 },
     "arbeitsweg": { "arbeit": 25, "spanne": 25 },
+    "ersatzwege": { "arbeit": 30, "spanne": 30 },
     "rueckfragen": { "arbeit": 106.2, "spanne": 107 },
     "rueckfragen-einstellungen": { "arbeit": 68.2, "spanne": 68.9 },
     "sevdesk-anlagen": { "arbeit": 35, "spanne": 35.1 },

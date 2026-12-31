@@ -44,3 +44,11 @@ Die Körperschaftsteuererklärung kennt Haben für 2025 und 2026, die Gewerbeste
 > Nicht abgedeckt sind Organschaft, Beteiligungen an anderen Gesellschaften (§ 8b KStG), verdeckte Gewinnausschüttungen, Spenden und Einlagen in das Einlagekonto.
 >
 > Ebenso fehlen ausländische Einkünfte, mehrere Betriebsstätten, Kürzungen nach § 9 GewStG und ein schädlicher Beteiligungserwerb (§ 8c KStG). Hat die GmbH davon etwas, gibt die Steuerberatung die Erklärungen ab.
+
+## Ohne Hersteller-ID: Mein ELSTER
+
+Ohne eigene Hersteller-ID steht an beiden Erklärungen **In Mein ELSTER eintragen**. **Ausfüllliste zeigen** listet jedes Feld mit seinem Wert, für die Körperschaftsteuer den Hauptvordruck KSt 1 mit den Anteilseignern und die Anlagen GK, ZVE, Verluste, WA und KSt 1 F, für die Gewerbesteuer den Vordruck GewSt 1 A. Es sind dieselben Werte, die OpenBuch senden würde; ein Klick kopiert sie.
+
+Die Liste nennt Anlage und Feld, aber keine Zeilennummern. Sie ließen sich für diese Jahre an keinem öffentlichen Vordruck prüfen; such das Feld in Mein ELSTER nach seinem Namen.
+
+Die Liste erscheint erst, wenn keine offenen Punkte mehr sperren, und nur für Jahre, die OpenBuch kennt. Rechnet das Formular eine Summe selbst, vergleichst du sie nur. Danach [vermerkst](jahreserklaerung-vermerken.md) du die Abgabe.

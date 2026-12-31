@@ -46,7 +46,7 @@ describe.skipIf(!testDatabaseUrl)("Meldungen zu Belegen, Rechnungen und Terminen
   beforeEach(async () => {
     await raeumen(t.sql);
     await leeren(t.sql)`truncate openbuch_benachrichtigungen, openbuch_benachrichtigung_wahl, openbuch_benachrichtigung_belege, openbuch_abruf_stoerungen,
-      openbuch_rechte, abruf_laeufe, inbox_settings, documents, bank_accounts, contacts, "user" cascade`;
+      openbuch_rechte, openbuch_kanzleiversand, abruf_laeufe, inbox_settings, documents, bank_accounts, contacts, "user" cascade`;
     await testFirma(t.sql);
     await t.sql`insert into "user" (id, name, email, role) values (${AKTEUR}, 'Max', 'max@example.de', 'inhaber'), (${BUERO}, 'Büro', 'buero@example.de', 'mitarbeiter')`;
     await t.sql`insert into openbuch_rechte (user_id, bereich, stufe) values (${BUERO}, 'belege', 'bearbeiten')`;
@@ -100,6 +100,30 @@ describe.skipIf(!testDatabaseUrl)("Meldungen zu Belegen, Rechnungen und Terminen
     await postfach(true, 4);
     await b.meldeBetrieb(MITTAG);
     expect((await neues()).map(([titel]) => titel)).toEqual(["Abruf gescheitert: Postfach für Belege"]);
+  });
+
+  it("meldet dem Inhaber ein Postfach, das nichts an die Kanzlei sendet, einmal je Störung", async () => {
+    const { merkeAbruf } = await import("../belege/index.ts");
+    const { speichereKanzleiversand } = await import("../kanzleiversand/index.ts");
+    const einstellung = { aktiv: true, adresseEingang: "belege@example.de", adresseAusgang: "", ab: "2026-10-01", nurGebucht: true, mitXml: false };
+    await speichereKanzleiversand(AKTEUR, einstellung);
+    const versand = (stunden: number) => merkeAbruf(true, new Date(Date.now() - stunden * 3_600_000), "kanzleiversand");
+    await versand(3);
+    await b.meldeBetrieb(MITTAG);
+    expect(await neues()).toEqual([]);
+    await versand(2);
+    await b.meldeBetrieb(MITTAG);
+    expect(await liste()).toEqual([
+      ["Belege gehen nicht an die Kanzlei", expect.stringContaining("Die Belege warten"), "/einstellungen?bereich=steuerberatung"],
+    ]);
+    expect(await liste(BUERO)).toEqual([]);
+    await versand(1);
+    await b.meldeBetrieb(MITTAG);
+    expect(await neues()).toHaveLength(1);
+    await t.sql`truncate openbuch_benachrichtigungen`;
+    await speichereKanzleiversand(AKTEUR, { ...einstellung, aktiv: false });
+    await b.meldeBetrieb(MITTAG);
+    expect(await liste()).toEqual([]);
   });
 
   it("meldet eine Rechnung am Morgen nach der Fälligkeit einmal und nur mit dem Recht dazu", async () => {

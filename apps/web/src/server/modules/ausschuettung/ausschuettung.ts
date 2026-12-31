@@ -12,7 +12,16 @@ import {
   inCents,
   wirtschaftsjahrZu,
 } from "@haben/core";
-import { buildKapEStAXml, KAPESTA_JAHRE, KAPESTA_JAHRE_TEXT, tagDanach, zuflussTag, type ElsterClient, type ElsterResult } from "@haben/elster";
+import {
+  buildKapEStAXml,
+  KAPESTA_JAHRE,
+  KAPESTA_JAHRE_TEXT,
+  tagDanach,
+  zuflussTag,
+  type ElsterClient,
+  type ElsterResult,
+  type KapEStAInput,
+} from "@haben/elster";
 import { and, asc, desc, eq, gt, gte, inArray, lte, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
@@ -24,6 +33,7 @@ import { anteilHinweis } from "./anteil-hinweis.ts";
 import { ledgerRange, openBooks, post, saldenliste } from "../buchhaltung/index.ts";
 import { type Abgabeart, PRODUKT_VERSION, protokollSpalten, SPERRE, uebermitteln, underSendLock } from "../elster/index.ts";
 import { kapgErklaerungAngaben } from "../koerperschaft/index.ts";
+import { vermerkte } from "./openbuch/vermerk.ts";
 import { companyIssueSentences, loadCompany, wirtschaftsjahrDerFirma, wirtschaftsjahrEinstellung, type Company } from "../stammdaten/index.ts";
 
 /*
@@ -217,13 +227,13 @@ export async function createAusschuettung(actor: string, input: AusschuettungInp
   });
 }
 
-async function sentIds(ids: string[], q: Db | Tx): Promise<Set<string>> {
+export async function sentIds(ids: string[], q: Db | Tx): Promise<Set<string>> {
   if (ids.length === 0) return new Set();
   const rows = await q
     .select({ id: schema.kapestSubmissions.dividendId })
     .from(schema.kapestSubmissions)
     .where(and(inArray(schema.kapestSubmissions.dividendId, ids), eq(schema.kapestSubmissions.kind, "send"), eq(schema.kapestSubmissions.ok, true)));
-  return new Set(rows.map((r) => r.id));
+  return new Set([...rows.map((r) => r.id), ...(await vermerkte(ids, q))]);
 }
 
 async function reversedEntries(entryIds: string[], q: Db | Tx): Promise<Set<string>> {
@@ -316,6 +326,22 @@ export const kapestAbgabe: Abgabeart<{ dividendId: string; zufluss: string }, "k
   },
 };
 
+/** Was die Anmeldung zu einer Ausschüttung nennt, für das XML und die Ausfüllliste */
+export function kapestEingabe(d: typeof schema.dividends.$inferSelect, company: Company): Omit<KapEStAInput, "herstellerId" | "test"> {
+  const summe = (f: (e: AusschuettungEmpfaenger) => number) => d.empfaenger.reduce((s, e) => s + f(e), 0);
+  return {
+    steuernummer13: toElsterSteuernummer(company.steuernummer, company.bundesland!),
+    bundesland: company.bundesland!,
+    schuldner: { name: company.name, strasse: company.strasse, plz: company.plz, ort: company.ort, telefon: company.telefon, email: company.email },
+    ertrag: summe((e) => e.ertrag),
+    kapest: summe((e) => e.kapest),
+    soli: summe((e) => e.soli),
+    kirchensteuer: d.empfaenger.filter((e) => e.kist > 0).map((e) => ({ religionsschluessel: e.religionsschluessel!, betrag: e.kist })),
+    beschluss: { datum: d.beschlussDate, betrag: d.brutto, ...(d.auszahlungstag ? { auszahlungstag: d.auszahlungstag } : {}) },
+    produktVersion: PRODUKT_VERSION,
+  };
+}
+
 /** Prüft oder übermittelt die Kapitalertragsteuer-Anmeldung zu einer Ausschüttung */
 export function submitKapESt(actor: string, dividendId: string, client: ElsterClient, options: KapEStSubmitOptions): Promise<ElsterResult> {
   return uebermitteln(client, {
@@ -339,20 +365,7 @@ export function submitKapESt(actor: string, dividendId: string, client: ElsterCl
       if (options.kind === "send" && (await sentIds([d.id], db)).size > 0) {
         throw new AusschuettungError("Diese Anmeldung ist schon übermittelt. Eine Berichtigung geht über das ELSTER-Portal.");
       }
-      const summe = (f: (e: AusschuettungEmpfaenger) => number) => d.empfaenger.reduce((s, e) => s + f(e), 0);
-      const xml = buildKapEStAXml({
-        steuernummer13: toElsterSteuernummer(company.steuernummer, company.bundesland!),
-        bundesland: company.bundesland!,
-        schuldner: { name: company.name, strasse: company.strasse, plz: company.plz, ort: company.ort, telefon: company.telefon, email: company.email },
-        ertrag: summe((e) => e.ertrag),
-        kapest: summe((e) => e.kapest),
-        soli: summe((e) => e.soli),
-        kirchensteuer: d.empfaenger.filter((e) => e.kist > 0).map((e) => ({ religionsschluessel: e.religionsschluessel!, betrag: e.kist })),
-        beschluss: { datum: d.beschlussDate, betrag: d.brutto, ...(d.auszahlungstag ? { auszahlungstag: d.auszahlungstag } : {}) },
-        herstellerId,
-        produktVersion: PRODUKT_VERSION,
-        test,
-      });
+      const xml = buildKapEStAXml({ ...kapestEingabe(d, company), herstellerId, test });
       return { xml, daten: { dividendId, zufluss: d.zufluss } };
     },
     abgabe: kapestAbgabe,

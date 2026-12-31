@@ -1,0 +1,69 @@
+---
+title: "Was OpenBuch nicht selbst kann"
+description: >-
+  Funktionen, die eine Zulassung, eine Lizenz oder einen Vertrag brauchen, der Grund und der beste Weg, den OpenBuch
+  stattdessen bietet.
+---
+
+# Was OpenBuch nicht selbst kann
+
+Einiges darf eine freie Software zum Selbst-Betreiben nicht: Es braucht eine Zulassung, eine Lizenz oder einen Vertrag mit dem Anbieter. Hier steht, was das ist, warum, und wie du trotzdem ans Ziel kommst. Alles andere steht unter [Funktionen](funktionen.md).
+
+## Finanzamt
+
+| Nicht selbst | Warum | Stattdessen |
+| --- | --- | --- |
+| Direkt an ELSTER senden, ohne eigene Hersteller-ID | Die Finanzverwaltung gibt jedem Hersteller eine eigene Nummer; die Bibliothek ERiC dürfen wir nicht mitliefern | [Hersteller-ID selbst beantragen](einrichtung-elster.md), oder in [Mein ELSTER](elster-abgabe.md) abgeben: mit Datei, Browser-Erweiterung oder [Ausfüllliste](jahreserklaerung-gmbh.md) für jede Erklärung |
+| Zusammenfassende Meldung senden, ohne Hersteller-ID | wie oben | [Datei für den Import](umsatzsteuer-zm.md) in Mein ELSTER |
+| E-Bilanz senden, ohne Hersteller-ID | wie oben; Mein ELSTER hat dafür kein Formular | [XBRL-Datei](gmbh-abschluss-ebilanz.md) für die Kanzlei oder ein Programm, das E-Bilanzen übermittelt |
+| Bescheide abholen, ohne Hersteller-ID | wie oben | Im Postfach von Mein ELSTER lesen und die [Bescheide](finanzamt.md) in OpenBuch eintragen |
+
+## Lohn
+
+| Nicht selbst | Warum | Stattdessen |
+| --- | --- | --- |
+| Meldungen und Beitragsnachweise an die Krankenkassen, Erstattung bei Krankheit und Mutterschaft, A1 | Nur Programme mit Systemprüfung der ITSG (§ 95b SGB IV) | [Ausfüllliste für das SV-Meldeportal](lohn-sv.md) mit Vermerk, was gemeldet ist |
+| Krankmeldung abrufen (eAU), Verdienst- und Arbeitsbescheinigung | wie oben | [Ablauf mit allen Angaben](lohn-krankmeldung.md) zum Eintragen im Portal |
+| Daten zur Betriebsprüfung der Rentenversicherung (euBP) | wie oben (§ 28p Abs. 6a SGB IV) | [Lohnbüro](lohnbuero.md) oder ein geprüftes Entgeltprogramm |
+
+## Bank und Geld
+
+| Nicht selbst | Warum | Stattdessen |
+| --- | --- | --- |
+| Geschäftskonto, Karten, Einzahlungen, Kredite | Erlaubnis der BaFin (KWG, ZAG) | Deine Bank: OpenBuch [liest die Umsätze](bank-verbinden.md) und [sendet Überweisungen](ueberweisungen-senden.md) in deinem Auftrag |
+| Kontoabruf über FinTS, ohne eigene Nummer | Die Deutsche Kreditwirtschaft registriert jedes Programm einzeln | [Nummer selbst beantragen](installation-fints.md#eigene-nummer), Enable Banking oder [Auszüge als Datei](bank-import.md) |
+| Überweisungen für andere auslösen | Zahlungsauslösedienst (§ 10 ZAG) | Senden nur für das eigene Unternehmen, sonst die [SEPA-Datei](ueberweisungen.md) |
+| Lastschriften ohne Vertrag einziehen | Den Einzug erlaubt deine Bank, die Gläubiger-ID vergibt die Bundesbank | [So bekommst du beides](rechnungen-lastschrift.md#was-du-vorher-brauchst), OpenBuch erzeugt die Datei |
+| Kartenzahlung und Onlinezahlung selbst abwickeln | Zahlungsdienst mit Erlaubnis | [Stripe, Mollie oder PayPal](kundenportal-bezahlen.md) im Kundenportal |
+| Überweisung zurückrufen, Lastschrift zurückgeben, Karte reklamieren | Das kann nur die Bank | [Fertiges Schreiben](bank-klaeren.md) aus dem Umsatz, mit Frist |
+| Bestätigung der Bank über eine Zahlung oder den Kontostand | Aussteller ist die Bank | [Eigener Zahlungsnachweis](bank-klaeren.md) und die [Kontoauszüge](bank-kontoauszuege.md) |
+
+## Kasse
+
+| Nicht selbst | Warum | Stattdessen |
+| --- | --- | --- |
+| Ladenkasse mit Bon | Zertifizierte technische Sicherheitseinrichtung (TSE, § 146a AO) | Deine Registrierkasse; OpenBuch [liest ihre Tagesabschlüsse](kasse-registrierkasse.md) nach DSFinV-K oder CSV |
+| Kasse beim Finanzamt melden | Mitteilung nur über ELSTER (§ 146a Abs. 4 AO) | [Angaben aus dem Export](kasse-registrierkasse.md#kasse-beim-finanzamt-melden) zum Kopieren in Mein ELSTER |
+
+## Kanzlei, Behörden und Register
+
+| Nicht selbst | Warum | Stattdessen |
+| --- | --- | --- |
+| Belege und Buchungen direkt in DATEV Unternehmen online, ADDISON oder Agenda legen | Schnittstellen nur mit Vertrag des Herstellers | Belege [von selbst per E-Mail](kanzlei-belegversand.md) an die Upload-Adresse, [Buchungsstapel mit Belegbildern](exporte-datev-belegbilder.md), oder ein [Zugang für die Kanzlei](steuerberatung.md) |
+| Rechnungen über Peppol oder direkt in ein Behördenportal | Zugelassener Zugangspunkt, Konto des Absenders | [XRechnung hochladen oder per E-Mail](rechnungen-versenden.md#an-behörden) an die Plattform |
+| Jahresabschluss beim Unternehmensregister einreichen | Schema und Zugang gibt der Verlag nur einzeln frei | [PDF und Werte](gmbh-abschluss-hinterlegung.md) zum Hochladen oder Eintragen |
+| Meldung zum One-Stop-Shop senden | Das BZSt nimmt sie nur in seinem Portal an | [Datei für den Import](one-stop-shop.md) je Quartal, oder die Zeilen zum Abschreiben |
+
+## Prüfsiegel
+
+OpenBuch trägt kein Testat eines Wirtschaftsprüfers (IDW PS 880) und wirbt mit keinem. Das Finanzamt verlangt auch keins: Es stellt [keine Bescheinigungen über Software aus](https://www.lfst.bayern.de/fileadmin/RESSOURCEN/INFORMATIONEN/Steuerinfos/Weitere_Themen/Aussenpruefung/2019-11-28-GoBD-1.pdf), und Testate Dritter binden es nicht (GoBD, Rz. 179 bis 181). Was bei einer Prüfung zählt, bekommst du aus OpenBuch: die [Verfahrensdokumentation](verfahrensdokumentation.md) für deinen Betrieb, [Hash-Kette und Siegel](buchhaltung-siegel.md) zum Nachrechnen und den [Export für die Betriebsprüfung](exporte-jahresarchiv.md).
+
+## Ohne Ersatz
+
+- **Beratung:** OpenBuch rechnet und bucht, ersetzt aber keine Steuerberatung und keine Rechtsberatung. Zugelassene Kanzleien stehen im [amtlichen Steuerberaterverzeichnis](https://steuerberaterverzeichnis.berufs-org.de/).
+- **Versicherung, Finanzierung, Betrugsschutz am Konto:** Das bieten Banken und Versicherer. OpenBuch vermittelt nichts und bekommt für keinen Hinweis Geld.
+- **Hosting durch uns:** OpenBuch läuft bei dir. Wie das ohne eigenen Server geht, steht unter [Gehostet](gehostet.md).
+
+Eine Zulassung ändert das nur für den, der sie hat. Kommt eine dazu, steht es in der [Roadmap](roadmap.md#nicht-machbar-ohne-zertifizierung-oder-lizenz).
+
+[Zurück zur Übersicht](ueberblick.md)

@@ -66,6 +66,12 @@ Wie die Voranmeldung über ERiC ([Abgabe an ELSTER](elster-direkt.md#direkt-aus-
 
 Ein Quartal nimmt ERiC erst ab dem ersten Tag seines zweiten Monats an; das Kalenderjahr sendest du am besten nach dem 31. Dezember. Die Frist ist erledigt, sobald die Meldung echt übermittelt ist; danach ändert sie niemand mehr.
 
+## Ohne Hersteller-ID: Datei für den Import
+
+Ohne eigene Hersteller-ID steht auf der Seite **In Mein ELSTER melden**. **Datei für den Import** lädt die Meldezeilen als CSV, wie sie das Formular „Zusammenfassende Meldung“ in Mein ELSTER und im BZStOnline-Portal einliest ([Benutzeranleitung zum Import](https://download.elster.de/bop/importsheet/Benutzeranleitung_ZM_Import.pdf)), höchstens 1.000 Zeilen. Vergleiche danach Zahl und Summe der Zeilen, sende ab und vermerke die Abgabe. Bei einer Berichtigung stehen nur die geänderten Zeilen in der Datei.
+
+Meldet das Portal eine andere Version, trägst du sie in die erste Zeile der Datei ein (`#v1.1`).
+
 ## Außerhalb von Haben abgegeben
 
 Hast du die Meldung in Mein ELSTER oder im BZStOnline-Portal abgegeben, etwa weil Haben das Senden sperrt, hältst du das unter **Schon anders abgegeben?** fest.

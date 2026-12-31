@@ -7,6 +7,7 @@ import { authMiddleware } from "../middleware.ts";
 import {
   aendereKassenzeile,
   belegzahlungZurKassenzeile,
+  bucheKassenimport,
   bucheTageseinnahme,
   cashBalance,
   eroeffneKasse,
@@ -20,10 +21,12 @@ import {
   storniereBelegzahlung,
   storniereKassenzeile,
   storniereTageseinnahme,
+  kassenimportSchema,
   tageseinnahmeSchema,
   tagesStornoSchema,
   trinkgeldSchema,
   zahleTrinkgeldAus,
+  zeigeKassenimport,
 } from "../modules/bank/index.ts";
 import { bucheKassenausgabe, kassenausgabeSchema } from "../modules/belege/index.ts";
 import { kostenstellenZurWahl } from "../modules/kostenstellen/index.ts";
@@ -32,6 +35,9 @@ import { formDateien } from "../teil-upload.ts";
 import { today } from "../today.ts";
 import { tagesformularDaten } from "./kasse-daten.ts";
 import { detailId } from "./schemas.ts";
+
+/** Ein Jahr mit allen Einzelbelegen; OpenBuch liest daraus nur die Abschlüsse */
+const KASSENEXPORT_MAX = 100 * 1024 * 1024;
 
 /* Kassenbuch für Läden und Gastronomie: Anfangsbestand, Ausgabe ohne Beleg, Ändern, Erstattung, Tageseinnahme */
 
@@ -109,6 +115,30 @@ export const bucheTageseinnahmeFn = createServerFn({ method: "POST" })
     const datei = data.file && { bytes: new Uint8Array(await data.file.arrayBuffer()), filename: data.file.name };
     return bucheTageseinnahme(context.user.id, data.angaben, today(), datei);
   });
+
+const kassendatei = (data: unknown) => {
+  if (!(data instanceof FormData)) throw new UserError("FormData erwartet");
+  const [file] = formDateien(data, "file");
+  if (!file || file.size === 0) throw new UserError("Wähle den Export deiner Kasse.");
+  if (file.size > KASSENEXPORT_MAX) throw new UserError("Die Datei ist größer als 100 MB. Exportiere einen kürzeren Zeitraum.");
+  return file;
+};
+
+/** Was ein Export der Registrierkasse (DSFinV-K oder CSV) enthält; gebucht wird nichts */
+export const zeigeKassenimportFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator((data: unknown) => ({ file: kassendatei(data) }))
+  .handler(async ({ data }) => {
+    const [bytes, klein, { anbieter }] = await Promise.all([data.file.arrayBuffer(), kleinunternehmerStand(), tagesformularDaten()]);
+    return zeigeKassenimport(new Uint8Array(bytes), klein, today(), anbieter);
+  });
+
+export const bucheKassenimportFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator((data: unknown) => ({ file: kassendatei(data), wahl: kassenimportSchema.parse(JSON.parse(String((data as FormData).get("wahl")))) }))
+  .handler(async ({ data, context }) =>
+    bucheKassenimport(context.user.id, new Uint8Array(await data.file.arrayBuffer()), data.wahl, await kleinunternehmerStand(), today()),
+  );
 
 export const storniereTageseinnahmeFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])

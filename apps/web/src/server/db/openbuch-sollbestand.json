@@ -1247,6 +1247,48 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_kanzleisendungen",
+        "name": "openbuch_kanzleisendungen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_kanzleisendungen_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_kanzleisendungen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_kanzleisendungen",
+        "name": "openbuch_kanzleisendungen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_kanzleisendungen_no_truncate BEFORE TRUNCATE ON public.openbuch_kanzleisendungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_kanzleiversand",
+        "name": "openbuch_kanzleiversand_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_kanzleiversand_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_kanzleiversand FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_kanzleiversand",
+        "name": "openbuch_kanzleiversand_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_kanzleiversand_no_truncate BEFORE TRUNCATE ON public.openbuch_kanzleiversand FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_kapest_vermerke",
+        "name": "openbuch_kapest_vermerke_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_kapest_vermerke_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_kapest_vermerke FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_kapest_vermerke",
+        "name": "openbuch_kapest_vermerke_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_kapest_vermerke_no_truncate BEFORE TRUNCATE ON public.openbuch_kapest_vermerke FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_kartenauszahlungen",
         "name": "openbuch_kartenauszahlungen_append_only",
         "enabled": "O",
@@ -1265,6 +1307,20 @@
         "name": "openbuch_kartenauszahlungen_no_truncate",
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_kartenauszahlungen_no_truncate BEFORE TRUNCATE ON public.openbuch_kartenauszahlungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_kassen_namen",
+        "name": "openbuch_kassen_namen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_kassen_namen_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_kassen_namen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_kassen_namen",
+        "name": "openbuch_kassen_namen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_kassen_namen_no_truncate BEFORE TRUNCATE ON public.openbuch_kassen_namen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
         "function": "public.haben_reject_truncate()"
       },
       {

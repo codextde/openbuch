@@ -13,6 +13,7 @@ import { useFokusNachSperre } from "../../../lib/use-fokus-nach-sperre.ts";
 import { versandwegText } from "../../../lib/versandweg.ts";
 import { unmarkDispatchedFn } from "../../../server/functions/invoice-mail.ts";
 import { beimKunden, type Detail, titleOf, versendet } from "./-rechnung-daten.ts";
+import { BehoerdeHinweis } from "../../../openbuch/rechnungen/BehoerdeHinweis.tsx";
 
 /** Von Hand als versendet markiert (#4488), mit dem Weg zurück */
 function Markierung({ data, inhaber, onNotice }: { data: Detail; inhaber: boolean; onNotice: (notice: Notice) => void }) {
@@ -113,6 +114,7 @@ export function VersandKarte({
   return (
     <section className="card" aria-labelledby="mail-heading">
       <h2 id="mail-heading">Versand</h2>
+      <BehoerdeHinweis format={invoice.format} buyer={invoice.buyer} />
       <UndeliveredMails kind="rechnung" id={invoice.id} mails={data.undelivered} titel={titel} readOnly={!inhaber} onDismissed={onNotice} />
       <Markierung data={data} inhaber={inhaber} onNotice={onNotice} />
       {(data.mails.length > 0 || !data.manualDispatch) && <MailVerlauf mails={data.mails} titel={titel} />}
