@@ -128,25 +128,24 @@ async function* paketDateien(belege: readonly PaketBeleg[], wahl: PaketAuswahl, 
 }
 
 export interface PaketTeilWahl extends PaketAuswahl {
-  von: number;
-  bis: number;
-  stand: string;
+  /** Ein Teil aus dem Plan; ohne Angabe alles, was gerade in der Auswahl ist */
+  teil?: { von: number; bis: number; stand: string } | undefined;
 }
 
 export async function datevPaket(wahl: PaketTeilWahl, now = new Date()): Promise<{ strom: ReadableStream<Uint8Array>; filename: string }> {
   const { belege, stand } = await auswahl(wahl);
-  if (stand !== wahl.stand) throw new DatevExportError("Die Belege im Zeitraum haben sich geändert. Stell das Paket neu zusammen.");
-  const teil = belege.slice(wahl.von, wahl.bis);
+  if (wahl.teil && stand !== wahl.teil.stand) throw new DatevExportError("Die Belege im Zeitraum haben sich geändert. Stell das Paket neu zusammen.");
+  const teil = belege.slice(wahl.teil?.von, wahl.teil?.bis);
   if (teil.length === 0) throw new DatevExportError("In diesem Zeitraum gibt es keine Belege mit Datei.");
   return { strom: toReadableStream(zipArchive(paketDateien(teil, wahl, now), now, { pruefsummen: false })), filename: paketName(wahl, belege.length) };
 }
 
-function paketName({ year, zeitraum, modus, nachbuchungen, von, bis }: PaketTeilWahl, alle: number): string {
+function paketName({ year, zeitraum, modus, nachbuchungen, teil }: PaketTeilWahl, alle: number): string {
   const teile = [
     modus === "stapel" ? "Belege" : "Belege-mit-Vorschlag",
     zeitraum ? `${year}-${zeitraum.replace(/^m(\d+)$/, (_, m: string) => m.padStart(2, "0")).toUpperCase()}` : String(year),
     nachbuchungen ? "Nachbuchungen" : null,
-    von === 0 && bis >= alle ? null : `${von + 1}-bis-${bis}`,
+    !teil || (teil.von === 0 && teil.bis >= alle) ? null : `${teil.von + 1}-bis-${teil.bis}`,
   ];
   return `${teile.filter(Boolean).join("_")}.zip`;
 }

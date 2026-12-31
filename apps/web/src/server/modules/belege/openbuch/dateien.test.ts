@@ -96,7 +96,7 @@ describe.skipIf(!testDatabaseUrl)("Dateien und Seiten eines Belegs (Postgres)", 
     // Ebenso im DATEV-Belegpaket und im Export für die Betriebsprüfung, dort ohne Dateien nur die Liste
     const wahl = { year: 2026, zeitraum: "m5", modus: "vorschlag" } as const;
     const plan = await archiv.datevPaketPlan(wahl);
-    const paket = await namenIm(await archiv.datevPaket({ ...wahl, ...plan.teile[0]!, stand: plan.stand }));
+    const paket = await namenIm(await archiv.datevPaket({ ...wahl, teil: { ...plan.teile[0]!, stand: plan.stand } }));
     expect(paket.filter((name) => name.endsWith(".pdf"))).toHaveLength(3);
     const mai = { von: "2026-05-01", bis: "2026-05-31" };
     const pruefung = await namenIm(await archiv.zeitraumExport("pruefung", { ...mai, dateien: "1" }));

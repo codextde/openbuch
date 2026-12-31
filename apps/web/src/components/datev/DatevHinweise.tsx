@@ -119,9 +119,9 @@ export function DatevNachbuchungen({
   // Die Bilder zuerst: Nach dem Stapel gelten seine Buchungen als exportiert und stünden nicht mehr zur Auswahl
   async function ladeBelege(monat: string) {
     const auswahl = { year, zeitraumKey: monat.slice(5), modus: "stapel", nachbuchungen: true } as const;
-    const { teile, stand } = await paketPlan({ data: { year, period: datevZeitraumZuArt(auswahl.zeitraumKey)!, modus: "stapel", nachbuchungen: true } });
-    for (const [i, teil] of teile.entries()) {
-      await downloadFrom(teilAdresse(auswahl, stand, teil), `Belege_${monat}_Nachbuchungen${teile.length > 1 ? `_Teil-${i + 1}` : ""}.zip`);
+    const plan = await paketPlan({ data: { year, period: datevZeitraumZuArt(auswahl.zeitraumKey)!, modus: "stapel", nachbuchungen: true } });
+    for (const [i, teil] of plan.teile.entries()) {
+      await downloadFrom(teilAdresse(auswahl, plan, teil), `Belege_${monat}_Nachbuchungen${plan.teile.length > 1 ? `_Teil-${i + 1}` : ""}.zip`);
     }
   }
 
