@@ -88,13 +88,13 @@ describe("Lohnsteuerbescheinigung: Hinweis bei fehlendem ERiC", () => {
   });
 
   it("zeigt ihn nicht, wo ERiC die Bescheinigung nicht sendet: der Weg läuft dann über Mein ELSTER", () => {
-    expect(seite(jahr(2026))).not.toContain(hinweis);
+    expect(seite(jahr(2028))).not.toContain(hinweis);
   });
 
-  it.each([2024, 2025, 2026, 2027])("zeigt ihn %i genau dann, wenn die Seite den Sendekasten hat", (year) => {
+  it.each([2024, 2025, 2026, 2027, 2028])("zeigt ihn %i genau dann, wenn die Seite den Sendekasten hat", (year) => {
     const html = seite(jahr(year));
     expect(html).toContain("Erika Muster");
     expect(html.includes(hinweis)).toBe(html.includes("Bescheinigung für Erika Muster senden"));
-    expect(html.includes(hinweis)).toBe(year === 2025);
+    expect(html.includes(hinweis)).toBe(year >= 2025 && year <= 2027);
   });
 });

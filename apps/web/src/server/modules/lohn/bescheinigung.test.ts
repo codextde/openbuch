@@ -17,8 +17,8 @@ vi.mock("../../rollen.ts", async (original) => ({
 
 /*
  * Lohnsteuerbescheinigung mit Postgres (docs/lohn-bescheinigung.md): Werte aus den festgeschriebenen Abrechnungen, Vermerk
- * einer Übermittlung im ELSTER-Portal (ab 2026), Korrektur nach Storno einer Abrechnung, Stornierung, Übermittlung über
- * ERiC bis 2025, Sperre der Historie, Audit, Frist und Ausdruck. SKR03 und SKR04, Ist und Soll: Die Bescheinigung hängt
+ * einer Übermittlung im ELSTER-Portal, Korrektur nach Storno einer Abrechnung, Stornierung, Übermittlung über ERiC bis
+ * 2025 als LStB und ab 2026 als LSTMitteilung, Sperre der Historie, Audit, Frist und Ausdruck. SKR03 und SKR04, Ist und Soll: Die Bescheinigung hängt
  * weder vom Kontenrahmen noch von der Versteuerung ab.
  */
 
@@ -192,14 +192,11 @@ describe.skipIf(!testDatabaseUrl)("Lohnsteuerbescheinigung (Postgres)", () => {
     expect(text).not.toContain("Mia");
   });
 
-  it("ab 2026 nicht über ERiC, sondern Vermerk aus dem ELSTER-Portal; Korrektur nach Storno einer Abrechnung, dann Stornierung", async () => {
+  it("Vermerk aus dem ELSTER-Portal; Korrektur nach Storno einer Abrechnung, dann Stornierung", async () => {
     await firma("SKR04", "soll");
     const id = await lohn.saveEmployee(actor, null, GGF);
     for (const m of [1, 2, 3]) await abrechnen(2026, m);
 
-    await expect(lohn.submitLstb(actor, client(), { kind: "validate", employeeId: id, year: 2026, heute, herstellerId: "12345" })).rejects.toThrow(
-      /LSTMitteilung über ElsterKMV/,
-    );
     await expect(lohn.vermerkeLstb(actor, { employeeId: id, year: 2026, art: "korrektur", datum: heute, transferTicket: "et1" }, heute)).rejects.toThrow(
       /keine übermittelte Bescheinigung/,
     );
@@ -634,6 +631,30 @@ describe.skipIf(!testDatabaseUrl)("Lohnsteuerbescheinigung (Postgres)", () => {
     expect(lastXml).toContain("-1-NEU-004</KmId>");
     // Die Prüfungen und Tests stehen im Verlauf, zählen aber nicht als übermittelt
     expect(m.verlauf.filter((s) => s.kind === "validate")).toHaveLength(1);
+  }, 120_000);
+
+  it("2026 als LSTMitteilung: Zeitraum, KmId und Werte, Storno auf die übermittelte; was im Portal liegt, wird dort korrigiert", async () => {
+    await firma("SKR04", "ist");
+    const id = await lohn.saveEmployee(actor, null, GGF);
+    for (const m of [1, 2, 3]) await abrechnen(2026, m);
+    const options = { employeeId: id, year: 2026, heute, herstellerId: "12345", pin: "1234" };
+
+    expect((await lohn.submitLstb(actor, client(), { ...options, kind: "test" })).ok).toBe(true);
+    expect(lastXml).toContain("<DatenArt>LSTMitteilung</DatenArt>");
+    expect(lastXml).toContain("<Testmerker>240000000</Testmerker>");
+    expect((await stand("Erika Muster")).status).toBe("bereit");
+    expect((await lohn.submitLstb(actor, client(), { ...options, kind: "send" })).ok).toBe(true);
+    const { aktuell, status } = await stand("Erika Muster");
+    expect([status, aktuell?.kmId]).toEqual(["uebermittelt", "2026-LST-86095742719-01013103-2460014512345-1-NEU-001"]);
+    expect(lastXml).toContain('<Zeitraum von="20260101" bis="20260331"/>');
+    expect(lastXml).toContain("<BruttoArbLohn>18000.00</BruttoArbLohn>");
+
+    await lohn.stornoLstb(actor, client(), { ...options, kind: "send", grund: "" });
+    expect(lastXml).toContain(
+      `<Anweisung art="Storno"><KmId>2026-LST-86095742719-01013103-2460014512345-1-STO-002</KmId><RefKmId>${aktuell!.kmId}</RefKmId></Anweisung>`,
+    );
+    await lohn.vermerkeLstb(actor, { employeeId: id, year: 2026, art: "neu", datum: heute, transferTicket: "et9" }, heute);
+    await expect(lohn.stornoLstb(actor, client(), { ...options, kind: "send", grund: "" })).rejects.toThrow(/im ELSTER-Portal übermittelt/);
   }, 120_000);
 
   it("trägt die Steuernummer, unter der die Firma die Lohnsteuer anmeldet; ihre Änderung steht im Audit-Log", async () => {

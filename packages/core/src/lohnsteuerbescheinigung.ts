@@ -141,6 +141,8 @@ export interface LstbWerte {
   rvArbeitnehmer: Cents;
   /** Zeile 16c, 2026 eine freie Zeile: steuerfreie Aktivrente (§ 3 Nr. 21 EStG); fehlt ohne */
   aktivrente?: Cents;
+  /** Ab 2027: dieselbe je Monat (1 bis 12), nur für die LSTMitteilung */
+  aktivrenteMonate?: Partial<Record<number, Cents>>;
   /** Zeilen 22b und 23b: Versorgungswerk; 23b nur, wenn der Betrieb den Beitrag überweist. Fehlen ohne */
   werkArbeitgeber?: Cents;
   werkArbeitnehmer?: Cents;
@@ -159,7 +161,15 @@ export interface LstbWerte {
   pkvBasis: { letzterMonat: Cents; jahr: Cents } | null;
   /** Beiträge zur privaten Versicherung, die den Zuschuss begründen (§ 39 Abs. 4 Nr. 4 Buchst. a EStG), im letzten Monat; fehlen ohne */
   pkvZuschussbeitrag?: Cents;
+  /** Änderten sich die beiden im Jahr: jeder Stand mit dem Tag, ab dem er gilt, nur für die LSTMitteilung */
+  pkvVerlauf?: LstbPkvStand[];
   merkmale: LstbMerkmale[];
+}
+
+export interface LstbPkvStand {
+  gueltigAb: string;
+  basisbeitrag: Cents;
+  zuschussbeitrag: Cents;
 }
 
 export type LstbErgebnis =
@@ -352,7 +362,10 @@ function kanonisch(wert: unknown): string {
 
 /** Stimmen zwei Bescheinigungen überein (auch aus der Datenbank gelesen)? Dann gibt es nichts zu korrigieren. */
 export function lstbWerteGleich(a: LstbWerte, b: LstbWerte): boolean {
-  return kanonisch(a) === kanonisch(b);
+  // Einzelheiten der LSTMitteilung fehlen in älteren Vermerken; allein sie sind kein Grund für eine Korrektur
+  const fehlt = (["aktivrenteMonate", "pkvVerlauf"] as const).filter((feld) => !(feld in a) || !(feld in b));
+  const ohne = (w: LstbWerte) => Object.fromEntries(Object.entries(w).filter(([feld]) => !(fehlt as string[]).includes(feld)));
+  return kanonisch(ohne(a)) === kanonisch(ohne(b));
 }
 
 /**

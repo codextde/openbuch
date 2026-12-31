@@ -33,8 +33,8 @@ import { ART, lstbHistory } from "./-bescheinigung-verlauf.ts";
 
 /*
  * Personal › Lohnsteuerbescheinigung (§ 41b EStG): je Mitarbeiter und Jahr die Werte aus den festgeschriebenen
- * Abrechnungen, der Ausdruck für den Arbeitnehmer, Übermitteln über ERiC (bis 2025) oder der Vermerk einer Übermittlung
- * im ELSTER-Portal, Korrektur und Storno, und der Verlauf.
+ * Abrechnungen, der Ausdruck für den Arbeitnehmer, Übermitteln über ERiC oder der Vermerk einer Übermittlung im
+ * ELSTER-Portal, Korrektur und Storno, und der Verlauf.
  */
 
 export const Route = createFileRoute("/_app/lohn/bescheinigung/$jahr")({
@@ -102,6 +102,16 @@ function LstbPage() {
             <span>
               {data.ohneSchnittstelle} Übermittle die Bescheinigung in Mein ELSTER mit dem Formular „Lohnsteuerbescheinigung (Neu / Korrektur) ab 2026“ und den
               Werten unten, dann vermerke hier Tag und Transferticket.
+            </span>
+          </div>
+        )}
+        {data.year >= 2026 && !data.ohneSchnittstelle && (
+          <div className="banner banner-info" role="note">
+            <Icon name="info" />
+            <span>
+              Du kannst über ERiC senden, wenn du ein eigenes ELSTER-Zertifikat und eine Hersteller-ID eingerichtet hast. Ob die Finanzverwaltung die Daten
+              angenommen hat, steht erst im Verarbeitungsprotokoll in Mein ELSTER. Oder du gibst die Bescheinigung dort mit dem Formular
+              „Lohnsteuerbescheinigung (Neu / Korrektur) ab 2026“ ab und vermerkst hier Tag und Transferticket.
             </span>
           </div>
         )}
@@ -271,7 +281,7 @@ function EricSenden({ data, m }: { data: Data; m: Mitarbeiter }) {
         text: `Die ${korrektur ? "Korrektur der " : ""}Lohnsteuerbescheinigung ${data.year} von ${m.name} geht verbindlich an die Finanzverwaltung.`,
         fakten: bescheinigungFakten(data.year, m.name),
       }}
-      footer="Datenart LStB im Verfahren ElsterLohn über ERiC. ERiC prüft dabei nur den Umschlag; Fehler in den Daten meldet die Finanzverwaltung im Verarbeitungsprotokoll. Die PIN wird nicht gespeichert."
+      footer={`Datenart ${data.year >= 2026 ? "LSTMitteilung im Verfahren ElsterKMV" : "LStB im Verfahren ElsterLohn"} über ERiC. ERiC prüft dabei nur den Umschlag; Fehler in den Daten meldet die Finanzverwaltung im Verarbeitungsprotokoll. Die PIN wird nicht gespeichert.`}
       onSubmit={onSubmit}
     />
   );

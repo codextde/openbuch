@@ -33,6 +33,18 @@ export * from "./kapesta.ts";
 export * from "./lsta.ts";
 export * from "./openbuch/portalliste.ts";
 export { hatJahresPlugin } from "./eric-plugins.ts";
-export * from "./lstb.ts";
+export {
+  buildLStBStornoXml,
+  buildLStBXml,
+  LSTB_SCHNITTSTELLEN,
+  type LStBAnweisung,
+  type LStBArbeitgeber,
+  type LStBArbeitnehmer,
+  type LStBInput,
+  type LStBStornoInput,
+  lstbOhneSchnittstelle,
+  TESTMERKER_LSTB,
+} from "./lstb.ts";
+export * from "./openbuch/lst-mitteilung.ts";
 export * from "./elstam.ts";
 export * from "./elstam-simulation.ts";

@@ -1,7 +1,7 @@
 ---
 title: "Lohnsteuerbescheinigung übermitteln und ausdrucken"
 description: >-
-  Die elektronische Lohnsteuerbescheinigung: Frist, Werte je Zeile, Übermittlung bis 2025 und ab 2026,
+  Die elektronische Lohnsteuerbescheinigung: Frist, Werte je Zeile, Übermittlung über ERiC oder Mein ELSTER,
   Ausdruck, Korrektur und Storno.
 ---
 
@@ -67,7 +67,14 @@ Wechselt jemand im Jahr zwischen Minijob mit Pauschsteuer und Lohnsteuer nach de
 
 ## Übermitteln
 
-Für 2025 übermittelst du die Bescheinigung in Haben über ERiC. Ab 2026 gibst du sie in Mein ELSTER ab. Die Schnittstelle dafür liegt nicht im ERiC-Paket (ERiC-Entwicklerhandbuch, Kap. 9.8). Haben liefert die Werte:
+Mit eigenem ELSTER-Zertifikat und eigener [Hersteller-ID](einrichtung-elster.md) sendest du die Bescheinigung an der Karte des Mitarbeiters über ERiC, bis 2025 als LStB (Verfahren ElsterLohn), für 2026 und 2027 als LSTMitteilung (Verfahren ElsterKMV).
+
+ERiC prüft bei beiden nur den Umschlag. Ob die Finanzverwaltung die Daten angenommen hat, steht erst im Verarbeitungsprotokoll in Mein ELSTER; sieh dort nach, bevor du den Ausdruck weitergibst. Sende zuerst eine Testübermittlung.
+
+> [!NOTE]
+> Den Aufbau der LSTMitteilung hat OpenBuch aus den [Schnittstellenbeschreibungen der Finanzverwaltung](https://www.esteuer.de) (KM7 LST Version 2 für 2026, Version 3 für 2027) und prüft ihn gegen deren Schemas. Mit einem echten ERiC wurde sie noch nicht gesendet. Die Beschreibung für 2027 ist noch in Abstimmung (Stand 21. Juli 2026).
+
+Ohne Hersteller-ID gibst du die Bescheinigung in Mein ELSTER ab, Haben liefert die Werte:
 
 1. In Mein ELSTER das Formular **Lohnsteuerbescheinigung (Neu / Korrektur) ab 2026** öffnen und die Werte von der Seite eintragen.
 2. Absenden und aus der Bestätigung Tag und Transferticket notieren.

@@ -339,7 +339,7 @@ test("Lohn: Gesellschafter-Geschäftsführer anlegen, im laufenden Monat abrechn
 /*
  * Lohnsteuerbescheinigung im laufenden Jahr: Ein Geschäftsführer, der nur im Vormonat beschäftigt war, hat ein
  * abgeschlossenes Lohnkonto (§ 41b Abs. 1 EStG); Erika aus dem Test davor hat nach dem Storno nur einen Entwurf. Ab 2026 übermittelt Haben
- * nicht über ERiC (LSTMitteilung), sondern vermerkt die Übermittlung im ELSTER-Portal. Im Januar liegt der Vormonat im
+ * über ERiC (LSTMitteilung) oder vermerkt wie hier die Übermittlung im ELSTER-Portal. Im Januar liegt der Vormonat im
  * abgeschlossenen Vorjahr: dann übersprungen.
  */
 test("Lohnsteuerbescheinigung: Austritt im Vormonat, Werte, Entwurf und Ausdruck, Übermittlung im ELSTER-Portal vermerken, Frist, Stornierung", async () => {
@@ -390,7 +390,7 @@ test("Lohnsteuerbescheinigung: Austritt im Vormonat, Werte, Entwurf und Ausdruck
   await page.waitForURL(`**/lohn/bescheinigung/${lohnJahr}`);
   await warteAufSeite(page);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Lohnsteuerbescheinigungen ${lohnJahr}`);
-  await expect(page.getByText(/LSTMitteilung über ElsterKMV/)).toBeVisible();
+  await expect(page.getByText(/Lohnsteuerbescheinigung \(Neu \/ Korrektur\) ab 2026/)).toBeVisible();
   const karte = page.getByRole("region", { name: "Max Kurzzeit" });
   await expect(karte).toContainText("bereit zur Übermittlung");
   await expect(karte.getByRole("row", { name: /^1\. Bescheinigungszeitraum/ })).toContainText(`01.${vmm}.${lohnJahr} – ${vmLetzter}.${vmm}.${lohnJahr}`);

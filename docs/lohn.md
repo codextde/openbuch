@@ -17,7 +17,7 @@ Unter **Personal › Lohn** legst du Mitarbeiter an, rechnest jeden Monat ab und
 Den Stand der Abrechnungen, Anmeldungen und Meldungen liest auch ein KI-Assistent, wenn du ihm das Recht dazu gibst, über die Werkzeuge `lohn` und `sv_meldungen` ([KI-Assistenten](ki-assistenten.md#datenschutz)).
 
 > [!IMPORTANT]
-> Haben übermittelt nicht an die Sozialversicherung. Beitragsnachweise und Meldungen gibst du selbst im SV-Meldeportal ab; Haben liefert die Werte dafür Feld für Feld. Die [Lohnsteuerbescheinigung](lohn-bescheinigung.md#lohnsteuerbescheinigung) übermittelst du ab 2026 in Mein ELSTER.
+> Haben übermittelt nicht an die Sozialversicherung. Beitragsnachweise und Meldungen gibst du selbst im SV-Meldeportal ab; Haben liefert die Werte dafür Feld für Feld. Die [Lohnsteuerbescheinigung](lohn-bescheinigung.md#lohnsteuerbescheinigung) sendest du mit eigener Hersteller-ID über ERiC, sonst gibst du sie in Mein ELSTER ab.
 
 Was Haben nicht sicher kann, meldet es als „nicht unterstützt“ und rechnet es nicht still falsch; der Lohn wird dann außerhalb von Haben abgerechnet.
 
