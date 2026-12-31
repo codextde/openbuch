@@ -214,7 +214,7 @@ test("Rechnung aus Lieferscheinen: zwei Lieferscheine eines Kunden, jede Positio
   await expect(page.getByRole("button", { name: "Stornieren" })).toHaveCount(0);
 });
 
-test("Lieferschein als Leistungsnachweis: der eigene Titel steht auf dem Blatt und an der festgeschriebenen Fassung", async () => {
+test("Lieferschein als Leistungsnachweis: der eigene Titel steht auch am festgeschriebenen Beleg", async () => {
   await go("/lieferscheine");
   await page.getByRole("button", { name: "Neuer Lieferschein" }).first().click();
   await page.waitForURL(/lieferscheine\/[0-9a-f-]{36}$/);
@@ -226,7 +226,10 @@ test("Lieferschein als Leistungsnachweis: der eigene Titel steht auf dem Blatt u
   await expect(entwurf.getByText("heißt auf dem Beleg damit „Leistungsdatum“")).toBeVisible();
   await page.getByRole("button", { name: "Festschreiben" }).click();
   await bestaetigen(page, "Festschreiben");
-  await expect(page.getByRole("heading", { level: 1, name: /^Leistungsnachweis LS-\d{4}-\d{3}$/ })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { level: 1, name: /^Lieferschein LS-\d{4}-\d{3}$/ })).toBeVisible({ timeout: 30_000 });
+  const angaben = page.getByRole("region", { name: "Angaben" });
+  await expect(angaben).toContainText(/Titel\s*Leistungsnachweis/);
+  await expect(angaben).toContainText("Leistungsdatum");
 });
 
 test("Verrechnung: Korrektur gegen die Rechnung ausgleichen, Rest sinkt, Aufheben stellt ihn her", async () => {
