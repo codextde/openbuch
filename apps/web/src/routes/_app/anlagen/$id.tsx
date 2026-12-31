@@ -22,6 +22,7 @@ import { formatDate } from "../../../lib/format.ts";
 import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
 import { useSubmitCheck } from "../../../lib/use-submit-check.ts";
 import { useAction } from "../../../lib/use-action.ts";
+import { WegeLink } from "../../../openbuch/arbeitsweg/WegeLink.tsx";
 import { deleteAssetFn, getAssetDetail, updateAssetFn } from "../../../server/functions/assets.ts";
 import { getCostCenters } from "../../../server/functions/kostenstellen.ts";
 import { ConfirmDialog } from "../../../components/ConfirmDialog.tsx";
@@ -164,6 +165,7 @@ function AssetPage() {
                 }, "Gespeichert.")
               }
             />
+            {asset.kind === "kfz" && <WegeLink rechtsform={rechtsform} />}
           </section>
         )}
       </div>

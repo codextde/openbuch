@@ -47,7 +47,7 @@ type Zahlungszeile = {
   beleg: string;
   datum: string;
   betrag: string;
-  quelle: "bank" | "kasse" | "privat" | "ausbuchung" | "verrechnung";
+  quelle: "bank" | "kasse" | "privat" | "posten" | "ausbuchung" | "verrechnung";
   kind: string | null;
   hebt_auf: string | null;
 };
@@ -56,6 +56,7 @@ const TEXT = {
   bank: ["Zahlung", "Payment"],
   kasse: ["Barzahlung", "Cash payment"],
   privat: ["Privat bezahlt", "Paid privately"],
+  posten: ["Zahlung", "Payment"],
   verrechnung: ["Verrechnung", "Offset"],
 } as const;
 const AUSBUCHUNG_EN: Record<WriteOffKind, string> = {
@@ -65,7 +66,7 @@ const AUSBUCHUNG_EN: Record<WriteOffKind, string> = {
   nachlassDritter: "Discount by a third party",
   kursdifferenz: "Exchange difference",
 };
-const ART = { bank: "zahlung", kasse: "zahlung", privat: "zahlung", verrechnung: "verrechnung", ausbuchung: "ausbuchung" } as const;
+const ART = { bank: "zahlung", kasse: "zahlung", privat: "zahlung", posten: "zahlung", verrechnung: "verrechnung", ausbuchung: "ausbuchung" } as const;
 
 /** Was Rechnungen bzw. Belege ausgleicht, am Tag, an dem es wirkt; das Vorzeichen ist das des Bankkontos */
 async function zahlungen(spalte: "invoice_id" | "document_id", ids: string[], q: Db | Tx): Promise<Zahlungszeile[]> {

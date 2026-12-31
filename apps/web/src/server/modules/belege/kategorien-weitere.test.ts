@@ -90,8 +90,9 @@ describe.skipIf(!testDatabaseUrl)("Weitere Kategorien (Postgres)", () => {
     const euer = await reports.euerForYear(2026);
     // Reisekosten der Mitarbeiter stehen auf einem Konto der Lohnbuchung und mit ihr in der Zeile Personal
     expect(euer.ausgaben.find((z) => z.key === "personal")?.amount).toBe(100_00);
+    // Die eigene Verpflegung mindert den Gewinn nicht, die Vorsteuer darauf schon die Umsatzsteuer (§ 4 Abs. 5 Satz 1 Nr. 5 EStG)
     for (const kategorie of NEU.filter((k) => k !== "reiseMitarbeiter")) {
-      expect(euer.ausgaben.find((z) => z.key === `ausgabe:${kategorie}`)?.amount, kategorie).toBe(100_00);
+      expect(euer.ausgaben.find((z) => z.key === `ausgabe:${kategorie}`)?.amount, kategorie).toBe(kategorie === "eigeneVerpflegung" ? undefined : 100_00);
     }
     const anlage = await jahr.euerYear(2026);
     expect(anlage.figures).toMatchObject({

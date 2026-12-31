@@ -12,8 +12,6 @@ import {
   type Cents,
   formatEuro,
   LOHN_ZAHLUNGEN,
-  type LohnZahlung,
-  lohnZahlungKonto,
   directPosting,
   direktMitKostenstelle,
   exchangeDifferenceBankPosting,
@@ -29,7 +27,7 @@ import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { openBooks, post } from "../buchhaltung/index.ts";
 import type { Tx } from "../../db/index.ts";
-import { offeneLohnverbindlichkeit, sperreLohnzahlung } from "../lohn/index.ts";
+import { sperreLohnzahlung } from "../lohn/index.ts";
 import { loadCostCenterCodes, ohneSphaere, SPHAERE_ANLEGEN } from "../kostenstellen/index.ts";
 import { assertUstvaOffen, freigabeNachziehen } from "../umsatzsteuer/index.ts";
 import { kontierungSteuerzahlung, sperreSteuerrueckstellung, steuerangabeSchema, steuerbuchung } from "./steuerzahlung.ts";
@@ -37,8 +35,8 @@ import { darlehenBuchung, loanPartSchema } from "./darlehen.ts";
 import { ueberzahlungBuchung } from "./ueberzahlung.ts";
 import { aufladungBuchung, eigenesKontoSchema, kategorieAngabeSchema, kategoriebuchung, merkeOssEinnahme } from "./direkt-kategorie.ts";
 import { direktbuchung, sperreKontierung } from "./direktbuchung.ts";
-import { lohnforderungPasst } from "./lohnforderung.ts";
-import { eingangZuHoch, istBekannterLohn } from "./lohn-bekannt.ts";
+import { assertLohnOffen } from "./lohnforderung.ts";
+import { postenBewegung, postenBuchung, postenZielSchema, sperrePosten } from "../posten/index.ts";
 import {
   type Buchungsoptionen,
   documentBooking,
@@ -89,24 +87,6 @@ const DIRECT_KINDS = [
  */
 const AUFLADUNG_KIND = "aufladung" as const;
 
-/**
- * Eine Lohnzahlung tilgt nur, was die Lohnabrechnung als Verbindlichkeit gebucht hat, wie eine Zahlung den offenen Betrag
- * eines Belegs: ein Ausgang höchstens die offene Verbindlichkeit, ein Eingang höchstens eine Überzahlung. Im
- * Einzelunternehmen zählte ein Betrag darüber hinaus in der EÜR als Personalausgabe, etwa eine Entnahme des Inhabers.
- */
-async function assertLohnOffen(tx: Tx, kind: LohnZahlung, bank: LockedTransaction, amount: Cents, kontenrahmen: Kontenrahmen): Promise<void> {
-  const konto = lohnZahlungKonto(kind, kontenrahmen);
-  const offen = await offeneLohnverbindlichkeit(tx, konto, kontenrahmen);
-  if (lohnforderungPasst(kind, amount, offen, konto)) return;
-  if (Math.sign(-amount) === Math.sign(offen) && Math.abs(amount) <= Math.abs(offen)) return;
-  if (kind === "lohn" && (await istBekannterLohn(tx, bank.id, amount, offen))) return;
-  if (amount > 0) throw new BankError(eingangZuHoch(kind, offen, konto));
-  if (offen > 0) throw new BankError(`Auf Konto ${konto} ist nur noch ${formatEuro(offen)} offen.`);
-  throw new BankError(
-    `Auf Konto ${konto} ist nichts offen. Lohnzahlungen lassen sich erst zuordnen, wenn eine Lohnabrechnung festgeschrieben ist (Personal › Lohn) oder der Lohn vom Lohnbüro gebucht ist (Personal › Lohnbuchungen).`,
-  );
-}
-
 const allocationOptionsSchema = z.object({
   reassignsId: z.uuid().nullish(),
   partnerNumber: gbrPartnerNumberSchema.optional(),
@@ -131,6 +111,8 @@ const allocationTargetSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("steuer"), transactionId: z.uuid(), amount: inCents(z.number().int()), steuer: steuerangabeSchema }),
   // Auszahlung, Tilgung, Zinsen oder Gebühren eines Darlehens
   z.object({ kind: z.literal("darlehen"), transactionId: z.uuid(), amount: inCents(z.number().int()), darlehen: loanPartSchema }),
+  // Sonstiger Posten: Kaution, Darlehen, durchlaufender Posten, Reisekosten
+  z.object({ kind: z.literal("posten"), transactionId: z.uuid(), amount: inCents(z.number().int()), posten: postenZielSchema }),
   // Direkt auf eine Einnahme- oder Ausgabekategorie mit Steuersatz
   z.object({ kind: z.literal("kategorie"), transactionId: z.uuid(), amount: inCents(z.number().int()), kategorie: kategorieAngabeSchema }),
   // Aufladung eines Guthabens: Ausgabe ohne Vorsteuer, Pflicht-Kostenkategorie, ohne Steuersatz (#1356)
@@ -168,6 +150,7 @@ const splitPartSchema = z
     z.object({ kind: z.enum(DIRECT_KINDS), amount: inCents(z.number().int()), ownAccountId: eigenesKontoSchema }),
     z.object({ kind: z.literal("steuer"), amount: inCents(z.number().int()), steuer: steuerangabeSchema }),
     z.object({ kind: z.literal("darlehen"), amount: inCents(z.number().int()), darlehen: loanPartSchema }),
+    z.object({ kind: z.literal("posten"), amount: inCents(z.number().int()), posten: postenZielSchema }),
     z.object({ kind: z.literal("kategorie"), amount: inCents(z.number().int()), kategorie: kategorieAngabeSchema }),
     z.object({ kind: z.literal("ueberzahlung"), amount: inCents(z.number().int()), overpaymentId: z.uuid().nullish() }),
   ])
@@ -263,6 +246,8 @@ export async function bookPart(
     target = { vatReturnId: part.vatReturnId };
   } else if (part.kind === "darlehen") {
     ({ lines, description, target } = await darlehenBuchung(tx, company.kontenrahmen, bank, part.darlehen.loanId, part.darlehen.part, part.amount, part));
+  } else if (part.kind === "posten") {
+    ({ lines, description, target } = await postenBuchung(tx, company.kontenrahmen, part.posten, part.amount));
   } else if (part.kind === "steuer") {
     ({ lines, description, target } = await steuerbuchung(tx, company, bank, part.steuer, part.amount));
   } else if (part.kind === "kategorie") {
@@ -313,6 +298,7 @@ export async function bookPart(
     lines: onLedger(lines, company.kontenrahmen, bank),
   });
   if (part.kind === "kategorie") await merkeOssEinnahme(tx, allocation!.id, part.kategorie);
+  if (part.kind === "posten") await postenBewegung(tx, part.posten, { allocationId: allocation!.id });
   if (part.note?.trim()) await addNote(tx, { id: allocation!.id, kind, ...target }, part.note);
   // Zahlung vor der Ausführung (#693): Die vorausdatierte Freigabe zurücknehmen, den Rest wieder festschreiben —
   // nach der Buchung, damit der gezogene Anteil im Journal steht und der Saldo den Rest zeigt
@@ -369,6 +355,10 @@ export async function allocateSplitIn(tx: Tx, input: SplitInput): Promise<void> 
       counterpartyIban: bank.counterpartyIban,
       loanId: part.kind === "darlehen" ? part.darlehen.loanId : null,
     })),
+  );
+  await sperrePosten(
+    tx,
+    input.parts.flatMap((part) => (part.kind === "posten" ? [part.posten.postenId] : [])),
   );
   // Feste Sperrfolge vor dem ersten Schreiben (PostgreSQL 19, §§ 13.3.4 und 13.3.5). Den Saldo erst beim Buchen
   // des Teils lesen, damit er die während des Wartens und die zuvor in dieser Aufteilung gebuchten Beträge enthält (§ 13.2.1).

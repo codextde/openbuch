@@ -153,18 +153,20 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { to: "/ueberweisungen", icon: "transfer", label: "Überweisungen" },
       // Pauschalen ersetzen Ausgaben des Inhabers, eine GmbH oder UG hat sie nicht
       { to: "/pauschalen", icon: "pauschale", label: "Pauschalen", nurEinzelunternehmen: true },
+      { to: "/reisekosten", icon: "suitcase", label: "Reisekosten" },
       { to: "/fahrtenbuch", icon: "route", label: "Fahrtenbuch" },
-      { to: "/anlagen", icon: "assets", label: "Anlagen" },
+      { to: "/anlagen", icon: "assets", label: "Anlagen", auch: ["/arbeitsweg"] },
     ],
   },
   {
     label: "Geld",
     icon: "wallet",
-    hinweis: "Wo dein Geld liegt, auf der Bank und in der Kasse, und was du als Darlehen schuldest",
+    hinweis: "Wo dein Geld liegt, auf der Bank und in der Kasse, was du als Darlehen schuldest und was sonst offen ist, etwa Kautionen",
     links: [
       { to: "/bank", icon: "bank", label: "Bank", fest: true },
       { to: "/kasse", icon: "cash", label: "Kasse" },
       { to: "/darlehen", icon: "loan", label: "Darlehen" },
+      { to: "/sonstige-posten", icon: "schluessel", label: "Sonstige Posten" },
     ],
   },
   {

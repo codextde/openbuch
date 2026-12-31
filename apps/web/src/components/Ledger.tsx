@@ -38,12 +38,27 @@ export function SaldoBetrag({ kontenrahmen, account, saldo }: { kontenrahmen: Ko
  * übernommenen Buchung mit Verweis ihr Beleg im Archiv (#2651), beim Privatanteil das Fahrtenbuch des Fahrzeugs (#1092)
  */
 export type Vorgang =
-  | { to: "/rechnungen/$id" | "/belege/$id" | "/anlagen/$id" | "/anlagen/fahrzeuge/$id" | "/lohn/buchungen/$id" | "/archiv/beleg/$id"; id: string }
+  | {
+      to:
+        | "/rechnungen/$id"
+        | "/belege/$id"
+        | "/anlagen/$id"
+        | "/anlagen/fahrzeuge/$id"
+        | "/lohn/buchungen/$id"
+        | "/reisekosten/$id"
+        | "/sonstige-posten/$id"
+        | "/archiv/beleg/$id";
+      id: string;
+    }
   | { to: "/bank"; umsatz: string }
   | { to: "/fahrtenbuch"; fahrzeug: string };
 
 /** Herkunft einer Pauschale; die Jahrespauschale Arbeitszimmer hat eine eigene (#2391), steht aber auf derselben Seite */
 export const istPauschale = (sourceType: string): boolean => sourceType === "pauschale" || sourceType === "pauschaleArbeitszimmer";
+
+/** Seite je Kalenderjahr hinter einer Buchung ohne eigene Detailseite */
+export const jahresseite = (sourceType: string): "/pauschalen" | "/arbeitsweg" | null =>
+  sourceType === "arbeitsweg" ? "/arbeitsweg" : istPauschale(sourceType) ? "/pauschalen" : null;
 
 /**
  * Vorgang zur Herkunft einer Buchung, wenn er eine eigene Detailseite hat (Journal und Kontenblatt); sonst null, dann
@@ -65,6 +80,8 @@ export function vorgangZurHerkunft(e: {
   if (e.sourceType === "asset") return { to: "/anlagen/$id", id: e.sourceId };
   if (e.sourceType === "fahrzeug") return { to: "/anlagen/fahrzeuge/$id", id: e.sourceId };
   if (e.sourceType === "lohnbuero") return { to: "/lohn/buchungen/$id", id: e.sourceId };
+  if (e.sourceType === "reise") return { to: "/reisekosten/$id", id: e.sourceId };
+  if (e.sourceType === "posten") return { to: "/sonstige-posten/$id", id: e.sourceId };
   if (e.sourceType === "fahrtenbuch") return { to: "/fahrtenbuch", fahrzeug: e.sourceId };
   // Zahlung über die Bank (#1855): Quelle ist die Zuordnung, und die hängt an ihrem Umsatz
   if (e.sourceType === "allocation" && e.transactionId) return { to: "/bank", umsatz: e.transactionId };

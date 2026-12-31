@@ -29,8 +29,9 @@ Hast du einen Beleg über das Geschäftskonto gebucht und dann doch bar oder pri
 
 - **Bar** bekommt eine Zeile im [Kassenbuch](kasse.md), **privat** zählt als Einlage, in GmbH und UG als Schuld beim Gesellschafter.
 - In der EÜR zählt die Ausgabe am Tag der Zahlung (§ 11 Abs. 2 EStG). Die Vorsteuer bleibt im Monat des Belegs.
+- Zahlst du vor der Leistung, zählt die Vorsteuer mit der Zahlung (§ 15 Abs. 1 Satz 1 Nr. 1 Satz 3 UStG). Bei § 13b entsteht dann auch die Steuer, die du schuldest (§ 13b Abs. 4 Satz 2 UStG).
 - **Stornieren …** an der Zahlung bucht sie mit heutigem Datum zurück. Der Beleg ist danach wieder offen.
-- **Nicht möglich** bei Belegen in Fremdwährung, nach § 13b, aus einem Erwerb und solange Vorsteuer noch wartet. Bezahle sie über die Bank.
+- **Nicht möglich** bei Belegen in Fremdwährung und wenn das Jahr einer noch ausstehenden Leistung schon abgeschlossen ist. Bezahle sie über die Bank.
 
 ## GiroCode am Handy
 

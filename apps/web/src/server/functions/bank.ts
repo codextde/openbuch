@@ -1,4 +1,5 @@
 import { STEUER_POSTEN, STEUER_POSTEN_KEYS, DARLEHEN_TEILE, DARLEHEN_TEIL_KEYS, formatEuro, STEUERARTEN, steuerartenFor, vorauswahlUmsatz } from "@haben/core";
+import { postenZurWahl } from "../modules/posten/index.ts";
 import { gbrPartnerAuswahl, gbrPartnerNumberSchema, loadCompany } from "../modules/stammdaten/index.ts";
 import { UMSATZ_FILTER } from "../../lib/umsatz-filter.ts";
 import { umsatzZuordnung } from "./bank-zuordnung.ts";
@@ -152,6 +153,8 @@ export const getBankOverview = createServerFn({ method: "GET" })
         defaultKost2Id: l.defaultKost2Id,
       })),
       loanParts: DARLEHEN_TEIL_KEYS.map((value) => ({ value, label: DARLEHEN_TEILE[value] })),
+      /** Offene Posten außerhalb von Rechnungen und Belegen */
+      posten: await postenZurWahl(),
       /** Überzahlungen von Kunden mit offenem Rest, für die Rückzahlung (#2333) */
       ueberzahlungen: await offeneUeberzahlungen(),
       ...(await kontenAngaben(accounts)),

@@ -9,6 +9,7 @@ import { sichtDerAnfrage } from "../../rechte/sicht.ts";
 import { today } from "../../today.ts";
 import { openAmount } from "../bank/index.ts";
 import { ueberweisungPosten as postenMitStand } from "./posten.ts";
+import { erstattungUebernehmen } from "./reiseerstattung.ts";
 import { ZahlungError } from "./zahlung-error.ts";
 
 /*
@@ -60,7 +61,10 @@ async function wiederOeffnen(tx: Tx, actor: string, transferId: string): Promise
   const ids = posten.flatMap((p) => p.ueberweisungId ?? []);
   if (ids.length === 0) return;
   const vorher = await tx.select().from(ueberweisungen).where(inArray(ueberweisungen.id, ids));
-  for (const { id: _, status: __, createdAt: ___, updatedAt: ____, ...werte } of vorher) await tx.insert(ueberweisungen).values(werte).onConflictDoNothing();
+  for (const { id, status: __, createdAt: ___, updatedAt: ____, ...werte } of vorher) {
+    const [neu] = await tx.insert(ueberweisungen).values(werte).onConflictDoNothing().returning({ id: ueberweisungen.id });
+    if (neu) await erstattungUebernehmen(tx, id, neu.id);
+  }
 }
 
 /** Hält den nächsten Schritt fest; scheitert, wenn er auf den letzten nicht folgen darf */

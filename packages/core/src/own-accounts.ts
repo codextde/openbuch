@@ -12,6 +12,7 @@ import { LOHN_KONTEN, LOHN_SACHBEZUG_KONTEN } from "./lohn-buchung.ts";
 import { LOHNBUERO_KONTEN } from "./lohnbuero/arten.ts";
 import { KONTENAENDERUNGEN } from "./kontenaenderungen.ts";
 import { ledgerManagedAccounts, SACHENTNAHME_KONTEN } from "./manual.ts";
+import { OPENBUCH_KONTONUMMERN } from "./openbuch/konten.ts";
 import { PAUSCHALE_KONTEN } from "./pauschalen.ts";
 import { ACCOUNT_NAMES, ACCOUNTS, EXPENSE_CATEGORIES, kategorienMit, type ExpenseCategory, type Kontenrahmen } from "./posting.ts";
 import { PRIVATE_USE_ACCOUNT_NAMES, PRIVATE_USE_ACCOUNTS } from "./private-use.ts";
@@ -72,6 +73,7 @@ const BEBUCHT = [
   PAUSCHALE_KONTEN,
   LOHN_KONTEN,
   LOHNBUERO_KONTEN,
+  OPENBUCH_KONTONUMMERN,
   LOHN_SACHBEZUG_KONTEN,
   STEUER_KONTEN,
   DARLEHEN_KONTEN,

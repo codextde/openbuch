@@ -209,6 +209,12 @@ export const DURCHLAEUFE = {
   "one-stop-shop": 141,
   // Lohn aus der Abrechnung eines Lohnbüros: buchen, zahlen, korrigieren; der Lohn verschöbe die Zahlen der übrigen Durchläufe
   lohnbuero: 148,
+  // Reisekosten: die beschäftigte Person und ihre Auszahlung verschöben die Zahlen der übrigen Durchläufe
+  reisekosten: 149,
+  // Kaution mit Eingang, Schaden und Rückzahlung: ihre Umsätze verschöben die Zahlen der übrigen Durchläufe
+  "sonstige-posten": 155,
+  // Wege mit dem Firmenwagen: Die Anlage verschöbe Ergebnis und Hinweise von „mit-daten“
+  arbeitsweg: 156,
   // Krankmeldung, Personalakte, Korrektur und Arbeitsbescheinigung: eigene Firma mit einer einzigen Angestellten
   "openbuch-lohn": 176,
   // Rechnungen am Bau: Freistellungsbescheinigung gilt für die ganze Firma, Abschläge und Einbehalt brauchen festgeschriebene Rechnungen

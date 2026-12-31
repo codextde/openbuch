@@ -99,6 +99,10 @@ export function Erzeugt({ data, filter }: { data: Data; filter: ErzeugtSuche }) 
         },
       ];
     }
+    if (weg === "reise") {
+      const zurReise = () => void navigate({ to: "/reisekosten/$id", params: { id: p.reiseId! } });
+      return [{ key: "nochmal", label: "Zur Reise", hinweis: "Dort steht, was noch offen ist", onSelect: zurReise }];
+    }
     return [
       {
         key: "nochmal",

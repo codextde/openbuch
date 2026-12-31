@@ -1,5 +1,5 @@
 import { INPUT_TAX_2020_ACCOUNTS } from "./input-tax-2020.ts";
-import { WEITERE_KATEGORIEN } from "./kategorien/weitere.ts";
+import { NUR_IM_EDITOR, WEITERE_KATEGORIEN } from "./kategorien/weitere.ts";
 import { ERLOESE_AUSLAND, OSS_STEUERKONTEN } from "./konten-ausland.ts";
 
 /*
@@ -324,6 +324,7 @@ export const EXPENSE_CATEGORIES = {
   // Kein Aufwand: Bescheid des Zolls über die Einfuhrumsatzsteuer, der ganze Betrag ist Vorsteuer (§ 15 Abs. 1 Satz 1 Nr. 2
   // UStG, Kz 62); DATEV-Kontenrahmen 2026 „Entstandene Einfuhrumsatzsteuer“ (SKR03 1588, SKR04 1433)
   einfuhrumsatzsteuer: { label: "Einfuhrumsatzsteuer (Bescheid des Zolls)", SKR03: "1588", SKR04: "1433", nicht: ["aufwand", "direkt", "eigenesKonto"] },
+  geleisteteAnzahlung: { label: "Geleistete Anzahlung", SKR03: "1510", SKR04: "1180", nicht: ["aufwand", "direkt", "eigenesKonto", "dauerbeleg"] },
   // Kein Aufwand: die Privatentnahme (#1975). Sie steht brutto auf dem Entnahmekonto und trägt keine Vorsteuer: Eine
   // Entnahme ist keine Betriebsausgabe (§ 4 Abs. 1 Satz 2, § 12 Nr. 1 EStG), abziehbar ist nur die betriebliche
   // Verwendung (§ 15 Abs. 1 Satz 1 Nr. 1 UStG). Sie entsteht nur als Zeile einer Aufteilung, nicht als Kategorie eines
@@ -354,12 +355,12 @@ export function istPrivatentnahme(kategorie: string): boolean {
  * Kategorien, die ein Beleg tragen darf: Belegkategorie, Aufteilungszeile, KI-Auslesung, Vorgabe des Lieferanten,
  * Vorbelegung des Privatanteils. Die Privatentnahme fehlt: Sie ist keine Kategorie für Vorgaben, sondern eine Position,
  * die der Belegeditor nur im Einzelunternehmen eigens anbietet (`entnahme` im Detail des Belegs) oder die beim Abspalten
- * eines Privatanteils entsteht (#1975).
+ * eines Privatanteils entsteht (#1975). Geleistete Anzahlung und eigene Verpflegung hängen ebenso an der Rechtsform (NUR_IM_EDITOR).
  *
  * Der Steckbrief kennt dafür keine Eigenschaft; die eine Ausnahme steht deshalb hier an dieser Stelle statt in jeder
  * Auswahl einzeln.
  */
-export const BELEGKATEGORIEN = EXPENSE_CATEGORY_KEYS.filter((k) => k !== PRIVATENTNAHME) as [ExpenseCategory, ...ExpenseCategory[]];
+export const BELEGKATEGORIEN = EXPENSE_CATEGORY_KEYS.filter((k) => !NUR_IM_EDITOR.includes(k)) as typeof EXPENSE_CATEGORY_KEYS;
 
 /** Bei vertretbaren Sachen und sonstigen Leistungen gilt die Mindestnutzung nicht (UStAE 15.2c Abs. 2 Nr. 1). */
 export function istGegenstand(kategorie: string | null): boolean {

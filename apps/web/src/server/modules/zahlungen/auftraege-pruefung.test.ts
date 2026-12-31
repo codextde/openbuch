@@ -255,6 +255,8 @@ describe.skipIf(!testDatabaseUrl)("Aufträge an die Bank: nichts doppelt, nichts
       // Auch auf den anderen Wegen nicht, solange der Termin läuft
       const bar = (weg: "kasse" | "privat", amount: number) => u.z.belegzahlungErfassen(ACTOR, { documentId: beleg, weg, date: u.heute, amount }, u.heute);
       for (const weg of ["kasse", "privat"] as const) await expect(bar(weg, 100)).rejects.toThrow(/läuft schon ein Auftrag an die Bank über 59,50\s€/);
+      const darlehen = { loanId: crypto.randomUUID(), documentId: beleg, date: u.heute, amount: 100 };
+      await expect(u.z.belegUeberErfassen(ACTOR, darlehen, u.heute)).rejects.toThrow(/läuft schon ein Auftrag an die Bank über 59,50\s€/);
       expect(await u.z.belegGirocodeZuZahlen("inhaber", beleg, u.heute)).toMatchObject({
         problem: expect.stringContaining("Verwirf ihn oder kläre ihn"),
         varianten: [],

@@ -57,7 +57,11 @@ async function routes(page: Page): Promise<[string, string | null][]> {
     ["ueberweisungen-vorlagen", "/ueberweisungen/vorlagen"],
     ["ueberweisungen-einstellungen", "/ueberweisungen/einstellungen"],
     ["pauschalen", "/pauschalen"],
+    ["reisekosten", "/reisekosten"],
+    ["reise-neu", "/reisekosten/neu"],
+    ["sonstige-posten", "/sonstige-posten"],
     ["fahrtenbuch", "/fahrtenbuch"],
+    ["arbeitsweg", "/arbeitsweg"],
     ["kasse", "/kasse"],
     ["kasse-zaehlen", "/kasse/zaehlen"],
     ["kasse-tageseinnahme", "/kasse/tageseinnahme"],
@@ -248,6 +252,8 @@ test("Unbekannter Datensatz oder kaputte Adresse: 404 mit deutscher Seite im Lay
     "/archiv/auftrag",
     "/lohn/mitarbeiter",
     "/lohn/buchungen",
+    "/reisekosten",
+    "/sonstige-posten",
     "/seiten",
   ];
   const weitere = [
