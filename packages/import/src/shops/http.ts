@@ -48,17 +48,25 @@ async function begrenztLesen(response: Response): Promise<string> {
   return new Blob(teile).text();
 }
 
+/** Erster Fehler einer Liste nach JSON:API, wie Shopware sie schickt; fehlende Rechte nennt es als JSON im Text */
+function ausListe(errors: unknown): string | undefined {
+  const [erster] = Array.isArray(errors) ? (errors as { title?: unknown; detail?: unknown }[]) : [];
+  const text = [erster?.detail, erster?.title].find((wert) => typeof wert === "string" && wert !== "") as string | undefined;
+  const rechte = text?.includes("missingPrivileges") ? [...text.matchAll(/"([a-z_]+:[a-z]+)"/g)].map((treffer) => treffer[1]) : [];
+  return rechte.length > 0 ? `Es fehlen die Rechte ${rechte.join(", ")}.` : text;
+}
+
 /** Der Grund aus der Antwort des Shops, gekürzt und ohne Markup; Zugangsdaten stehen nie darin */
 function grund(text: string): string {
   try {
     const { message, errors, error_description } = JSON.parse(text) as { message?: unknown; errors?: unknown; error_description?: unknown };
-    const nennt = [message, error_description, errors].find((wert) => typeof wert === "string");
+    const nennt = [message, error_description, errors, ausListe(errors)].find((wert) => typeof wert === "string");
     // Erst kürzen: Über einem langen Text voller „<“ liefe der Ausdruck Minuten
     return nennt
       ? (nennt as string)
           .slice(0, 1000)
           .replace(/<[^<>]*>/g, "")
-          .slice(0, 200)
+          .slice(0, 300)
       : "";
   } catch {
     return "";
@@ -74,8 +82,21 @@ function fehlertext(status: number, text: string): string {
         ? "Unter dieser Adresse antwortet keine Schnittstelle des Shops"
         : status >= 300 && status < 400
           ? "Der Shop leitet auf eine andere Adresse weiter. Trag die Adresse ein, die danach im Browser steht"
-          : `Der Shop antwortet mit HTTP ${status}`;
+          : status === 429
+            ? "Der Shop nimmt gerade keine Anfragen mehr an. OpenBuch macht beim nächsten Abgleich weiter"
+            : `Der Shop antwortet mit HTTP ${status}`;
   return detail ? `${anfang}: ${detail}` : `${anfang}.`;
+}
+
+/** Länger wartet ein Abruf nicht: ePages begrenzt je Stunde, bis dahin hielte er die übrigen Aufträge auf */
+const MAX_WARTEN_MS = 5 * 60_000;
+
+/** So lange soll der Abruf laut Shop warten; ePages nennt statt `Retry-After` den Zeitpunkt, ab dem es wieder geht */
+function wartezeit(kopf: Headers, now: number): number | null {
+  const sekunden = parseRetryAfter(kopf.get("retry-after"), now);
+  if (sekunden !== null) return sekunden;
+  const ab = Date.parse(kopf.get("x-ratelimit-reset") ?? kopf.get("x-rate-limit-reset") ?? "");
+  return Number.isNaN(ab) ? null : Math.max(ab - now, 0);
 }
 
 export function shopHttp({ fetch: holen = globalThis.fetch.bind(globalThis), now = Date.now, sleep }: ShopHttpOptions = {}) {
@@ -100,8 +121,10 @@ export function shopHttp({ fetch: holen = globalThis.fetch.bind(globalThis), now
       if (!(antwort instanceof ShopApiError)) {
         const text = await begrenztLesen(antwort);
         if (antwort.ok) return { daten: lesen(text, schema, antwort.status), kopf: antwort.headers };
-        if (!RETRY_STATUSES.has(antwort.status) || nr >= VERSUCHE) throw new ShopApiError(fehlertext(antwort.status, text), antwort.status);
-        await warten(parseRetryAfter(antwort.headers.get("retry-after"), now()) ?? backoff(nr - 1));
+        const pause = wartezeit(antwort.headers, now()) ?? backoff(nr - 1);
+        if (!RETRY_STATUSES.has(antwort.status) || nr >= VERSUCHE || pause > MAX_WARTEN_MS)
+          throw new ShopApiError(fehlertext(antwort.status, text), antwort.status);
+        await warten(pause);
       } else {
         if (nr >= VERSUCHE) throw fehler;
         await warten(backoff(nr - 1));

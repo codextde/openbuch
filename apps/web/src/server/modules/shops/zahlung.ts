@@ -42,12 +42,12 @@ interface Umsatz {
   zugeordnet: boolean;
 }
 
-/** Bewegungen zu diesem Vorgang auf dem Konto der Verbindung; WooCommerce nennt die Kennung selbst, Shopify an der Bewegung die Bestellung */
+/** Bewegungen zu diesem Vorgang auf dem Konto der Verbindung; ihre Kennung ist die des Vorgangs, nur Shopify nennt an der Bewegung die Bestellung */
 async function umsaetzeZu(shop: Shop, vorgang: Vorgang): Promise<Umsatz[]> {
   const [m, s, t, c, a] = [schema.importMovements, schema.importSources, schema.bankTransactions, schema.pspConnections, schema.allocations];
   const erstattung = vorgang.art === "erstattung";
   const passt =
-    shop.anbieter === "woocommerce"
+    shop.anbieter !== "shopify"
       ? eq(m.sourceEventId, erstattung ? `refund-${vorgang.externId}` : vorgang.externId)
       : and(
           sql`${m.refs}->>'orderId' = ${vorgang.bestellung}`,
@@ -133,13 +133,19 @@ function bleibtAus(vorgang: Vorgang, verbindung: Verbindung | undefined, zahlung
     : null;
 }
 
-async function direktZuordnen(vorgang: Vorgang, umsatz: Umsatz, { behandlung, oss }: Verkauf, teile: { satz: BasisPoints; brutto: Cents }[]): Promise<void> {
+async function direktZuordnen(
+  vorgang: Vorgang,
+  umsatz: Umsatz,
+  { behandlung, oss }: Verkauf,
+  teile: { satz: BasisPoints; brutto: Cents }[],
+  grund = "",
+): Promise<void> {
   const parts = teile.map((t) => ({ kind: "kategorie" as const, amount: t.brutto, kategorie: { kategorie: behandlung, steuersatz: t.satz, oss } }));
   await withActor(AUTO_ZUORDNUNG_ACTOR, async (tx) => {
     if (!(await offeneSperren(tx, [vorgang.id]))) return;
     if (parts.length === 1) await allocateIn(tx, { ...parts[0]!, transactionId: umsatz.id } as Parameters<typeof allocateIn>[1]);
     else await allocateSplitIn(tx, { transactionId: umsatz.id, parts } as Parameters<typeof allocateSplitIn>[1]);
-    await vorgangSetzen(tx, vorgang.id, { status: "gebucht", grund: "", transactionId: umsatz.id, zahlungFehler: "" });
+    await vorgangSetzen(tx, vorgang.id, { status: "gebucht", grund, transactionId: umsatz.id, zahlungFehler: "" });
   });
 }
 
@@ -177,7 +183,7 @@ async function direktBuchen(shop: Shop, vorgang: Vorgang, b: ShopBestellung, ver
   if (!urteil.ok || !istOss(urteil.behandlung) || leistungVon(b, shop.leistung) === "gemischt") return;
   if (await schonGemeldet(vorgang, umsatz.tag)) throw new VorgangProblem(GEMELDET);
   const oss = { land: urteil.steuerangaben!.foreignPlace!.country, leistungstag: leistungsdatum };
-  await direktZuordnen(vorgang, umsatz, { behandlung: urteil.behandlung, oss }, betraegeJeSatz(b));
+  await direktZuordnen(vorgang, umsatz, { behandlung: urteil.behandlung, oss }, betraegeJeSatz(b), b.hinweis);
 }
 
 /** Land, Leistungstag und Kategorie, mit denen der Verkauf in der Bank gebucht ist; null, wenn jemand die Buchung aufgehoben hat */

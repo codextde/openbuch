@@ -2,7 +2,7 @@ import { and, asc, desc, eq, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { db, schema } from "../../db/index.ts";
-import { shopDaten, shops, shopVorgaenge, VORGANG_FREIGABEN } from "../../db/openbuch/shops.ts";
+import { SHOP_ANBIETER, shopDaten, shops, shopVorgaenge, VORGANG_FREIGABEN } from "../../db/openbuch/shops.ts";
 import { UserError } from "../../errors.ts";
 import { today } from "../../today.ts";
 import { loadCompany } from "../stammdaten/index.ts";
@@ -83,7 +83,7 @@ export async function shopUebersicht() {
     heute: today(),
     /** „Sobald verschickt“ gibt es nur, wenn die Steuer mit der Zahlung entsteht */
     versandMoeglich: firma.versteuerung === "ist" || firma.kleinunternehmer,
-    anbieter: (["woocommerce", "shopify"] as const).map((wert) => ({ wert, name: ANBIETER_NAME[wert], felder: SHOP_FELDER[wert] })),
+    anbieter: SHOP_ANBIETER.map((wert) => ({ wert, name: ANBIETER_NAME[wert], felder: SHOP_FELDER[wert] })),
     shops: zeilen.map(({ shop, konto, kontoId, kontoFehler }) => {
       const { ciphertext, laeuftSeit, stand: _stand, ...rest } = shop;
       return {

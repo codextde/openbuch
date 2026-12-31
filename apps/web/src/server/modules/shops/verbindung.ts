@@ -27,7 +27,7 @@ import type { Shop } from "./vorgang.ts";
  * ihn; was übernommen ist, bleibt, damit derselbe Shop später nichts doppelt bringt.
  */
 
-export const ANBIETER_NAME = { woocommerce: "WooCommerce", shopify: "Shopify" } as const;
+export const ANBIETER_NAME = { woocommerce: "WooCommerce", shopify: "Shopify", shopware: "Shopware", epages: "ePages" } as const;
 
 export const shopSchema = z.object({
   /** fehlt: neuer Shop */
@@ -63,12 +63,7 @@ export function zugangVon(shop: Shop): ShopZugang {
 }
 
 /** Dieselben Felder, wie das Formular sie schickt, für die Verbindung des Verrechnungskontos */
-const felderVon = (zugang: ShopZugang): Record<string, string> =>
-  zugang.art === "woocommerce"
-    ? { schluessel: zugang.schluessel, geheimnis: zugang.geheimnis }
-    : zugang.art === "shopify-token"
-      ? { token: zugang.token }
-      : { clientId: zugang.clientId, clientSecret: zugang.clientSecret };
+const felderVon = ({ art: _art, adresse: _adresse, ...felder }: ShopZugang): Record<string, string> => felder;
 
 async function pruefen(data: Eingabe, zugang: ShopZugang): Promise<string[]> {
   try {

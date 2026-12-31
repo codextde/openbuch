@@ -37,4 +37,22 @@ export const ANLEITUNG = {
     adresse: "Endet auf .myshopify.com, zu finden im Shopify-Admin unter Einstellungen › Domains",
     link: { url: "https://shopify.dev/docs/apps/build/dev-dashboard/create-apps-using-dev-dashboard", text: "Anleitung von Shopify" },
   },
+  shopware: {
+    text: [
+      "In Shopware unter Einstellungen › System › Benutzer & Rechte eine Rolle erstellen, mit „Ansehen“ bei Bestellungen und bei Rückerstattungen.",
+      "In derselben Rolle unter „Detaillierte Privilegien“ bei order_transaction_capture und order_transaction_capture_refund_position „Lesen“ wählen. Ohne sie nennt Shopware den Betrag einer Teilerstattung nicht.",
+      "Unter Einstellungen › System › Integrationen eine Integration mit dieser Rolle anlegen, ohne „Administrator“, und Zugangs-ID und Sicherheitsschlüssel hier eintragen.",
+    ],
+    adresse: "Wie im Browser, etwa https://shop.beispiel.de. Shopware 6 ab Version 6.5, selbst betrieben oder in der Cloud",
+    link: { url: "https://docs.shopware.com/de/shopware-6/konfiguration/einstellungen/system/integrationen/", text: "Anleitung von Shopware" },
+  },
+  epages: {
+    text: [
+      "In der Verwaltung des Shops „Apps“ öffnen, dort den Reiter „Private Apps“, und eine App hinzufügen.",
+      "Als Recht nur orders_read wählen und die Zugangsdaten erzeugen.",
+      "Das „Access token“ hier eintragen. Fehlt der Reiter, bietet dein Anbieter eigene Apps in deinem Tarif nicht an: Frag dort nach.",
+    ],
+    adresse: "Adresse der Verwaltung (…/epages/meinshop.admin) oder der Schnittstelle (…/rs/shops/meinshop). So auch bei Strato, IONOS und Telekom",
+    link: { url: "https://developer.epages.com/apps/create-custom-app.html", text: "Anleitung von ePages" },
+  },
 } as const;

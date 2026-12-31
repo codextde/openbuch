@@ -1,6 +1,9 @@
+import { epagesAntwort } from "./testshop-epages.ts";
+import { shopwareAntwort } from "./testshop-shopware.ts";
+
 /*
  * Nachgebauter Webshop für Tests: antwortet wie die REST-API von WooCommerce und die Admin API von Shopify auf die Abfragen, die OpenBuch
- * stellt. Beide lesen dieselben Bestellungen, damit ein Test beide Shops gleich prüft.
+ * stellt, Shopware und ePages in eigenen Dateien daneben. Alle lesen dieselben Bestellungen, damit ein Test jeden Shop gleich prüft.
  */
 
 export interface Testposition {
@@ -11,8 +14,12 @@ export interface Testposition {
   satz: number;
   menge?: number;
   art?: "artikel" | "versand" | "gutschein";
-  /** Ob verschickt wird; nur Shopify sagt es */
+  /** Ob verschickt wird; nur Shopify und Shopware sagen es */
   versand?: boolean;
+  /** Nur Shopware: Art der Position („promotion“, „credit“), ihre Teile je Satz und wann sie dazukam */
+  typ?: string;
+  teile?: { brutto: number; satz: number }[];
+  am?: string;
 }
 
 export interface Testerstattung {
@@ -41,6 +48,13 @@ export interface Testbestellung {
   mitGutschein?: number;
   kunde?: { vorname?: string; nachname?: string; firma?: string; strasse?: string; plz?: string; ort?: string; land?: string; email?: string; ustId?: string };
   positionen: Testposition[];
+  /** Shopware und ePages: Preise ohne Steuer („net“) oder gar keine Steuer berechnet */
+  steuerart?: "net" | "tax-free";
+  /** Nur Shopware: Zustand der Zahlung, wenn die Erweiterung keine Rückzahlungen anlegt */
+  zustand?: "paid" | "refunded" | "refunded_partially" | "chargeback";
+  /** Nur ePages: Gutschein über den ganzen Warenkorb, in Cent, und der Tag der Rücksendung */
+  gutschein?: number | undefined;
+  zurueck?: string;
   /** Weicht die Summe von den Positionen ab, etwa durch ein Plugin */
   brutto?: number;
   erstattungen?: Testerstattung[];
@@ -63,6 +77,12 @@ export interface Testshop {
   /** false: Shopify gibt Kundendaten nicht heraus */
   kundendaten?: boolean;
   rechte?: string[];
+  /** Rechte, die der Rolle in Shopware fehlen */
+  fehlendeRechte?: string[];
+  /** So oft hat Shopware ein Token ausgegeben; nur das letzte gilt */
+  anmeldungen?: number;
+  /** Antwort statt der nachgebauten, etwa eine Störung */
+  stoerung?: (url: URL, body: string) => Response | null;
 }
 
 export const TESTSCHLUESSEL = {
@@ -71,6 +91,9 @@ export const TESTSCHLUESSEL = {
   clientId: "client-1234",
   clientSecret: "secret-5678",
   token: "shpat_test_4321",
+  zugangsId: "SWIATEST1234",
+  schluesselSicher: "geheim-9876",
+  epages: "epages-token-2468",
 };
 
 const dezimal = (cent: number, stellen = 2): string => (cent / 100).toFixed(stellen);
@@ -345,6 +368,11 @@ export function testshop(shop: Testshop): (url: string | URL, init?: RequestInit
   return async (url, init = {}) => {
     const ziel = new URL(url);
     const kopf = new Headers(init.headers);
-    return ziel.pathname.startsWith("/admin/") ? shopifyAntwort(shop, ziel, kopf, String(init.body ?? "")) : wooAntwort(shop, ziel, kopf);
+    const body = String(init.body ?? "");
+    const stoerung = shop.stoerung?.(ziel, body);
+    if (stoerung) return stoerung;
+    if (ziel.pathname.startsWith("/admin/")) return shopifyAntwort(shop, ziel, kopf, body);
+    if (ziel.pathname.includes("/api/")) return shopwareAntwort(shop, ziel, kopf, body);
+    return ziel.pathname.startsWith("/rs/shops/") ? epagesAntwort(shop, ziel, kopf) : wooAntwort(shop, ziel, kopf);
   };
 }

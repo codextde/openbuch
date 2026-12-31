@@ -51,7 +51,10 @@ interface Quelle {
 }
 
 /** Jeder Dienst mit Adapter ist auch eine Erweiterung (erweiterungen.test.ts) */
-type DienstleisterId = Extract<ErweiterungId, "paypal" | "stripe" | "ebay" | "shopify" | "woocommerce" | "mollie" | "sumup" | "gocardless">;
+type DienstleisterId = Extract<
+  ErweiterungId,
+  "paypal" | "stripe" | "ebay" | "shopify" | "woocommerce" | "shopware" | "epages" | "mollie" | "sumup" | "gocardless"
+>;
 
 const UMSAETZE = "Umsätze abrufen";
 const rechner = (url: string): string => (URL.canParse(url) ? new URL(url).host : url);

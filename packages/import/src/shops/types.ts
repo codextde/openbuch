@@ -5,7 +5,7 @@ import type { BasisPoints, Cents } from "@haben/core";
  * der Währung der Bestellung, nach allen Rabatten; die Steuer rechnet erst die Rechnung aus Brutto und Satz.
  */
 
-export type ShopAnbieter = "woocommerce" | "shopify";
+export type ShopAnbieter = "woocommerce" | "shopify" | "shopware" | "epages";
 
 export interface ShopPosition {
   id: string;
@@ -71,6 +71,8 @@ export interface ShopBestellung {
   lieferung: ShopAnschrift | null;
   positionen: ShopPosition[];
   erstattungen: ShopErstattung[];
+  /** Was im Shop geschehen ist, ohne dass er den Betrag nennt; steht als Hinweis am gebuchten Vorgang */
+  hinweis?: string;
   geaendertAm: string;
 }
 

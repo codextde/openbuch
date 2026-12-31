@@ -18,6 +18,9 @@ const runden = (wert: number): Cents => Math.sign(wert) * Math.round(Math.abs(we
 /** Summe von Dezimaltexten in ganzen Cent, einmal gerundet */
 export const summeInCent = (...texte: string[]): Cents => runden(texte.reduce((summe, text) => summe + fein(text), 0));
 
+/** Zahl aus JSON als Dezimaltext; `String` schriebe sehr kleine Beträge mit Exponent */
+export const dezimaltext = (zahl: number): string => zahl.toFixed(6);
+
 /** Prozentsatz des Shops in Basispunkten; ohne Angabe aus Steuer und Netto, wenn genau ein bekannter Satz dazu passt */
 export function satzAus(prozent: number | null, brutto: Cents, steuer: Cents, bekannte: readonly BasisPoints[]): BasisPoints | null {
   if (prozent !== null) return Math.round(prozent * 100);
@@ -38,6 +41,47 @@ export function anGesamtbetrag(positionen: ShopPosition[], brutto: Cents): ShopP
   if (rest === 0 || Math.abs(rest) > positionen.length) return positionen;
   const groesste = positionen.reduce((a, b) => (b.brutto > a.brutto ? b : a));
   return positionen.map((p) => (p === groesste ? { ...p, brutto: p.brutto + rest } : p));
+}
+
+const summeBrutto = (positionen: readonly ShopPosition[]): Cents => positionen.reduce((s, p) => s + p.brutto, 0);
+
+/** Teilt einen Betrag im Verhältnis der Gewichte auf ganze Cent, ohne Rest */
+export function verteilen(betrag: Cents, gewichte: readonly number[]): Cents[] {
+  // let: was noch zu verteilen ist
+  let offen = betrag;
+  // let: Gewichte, die noch nichts bekommen haben
+  let rest = gewichte.reduce((s, g) => s + g, 0);
+  return gewichte.map((gewicht) => {
+    const teil = rest === 0 ? 0 : Math.round((offen * gewicht) / rest);
+    offen -= teil;
+    rest -= gewicht;
+    return teil;
+  });
+}
+
+/**
+ * Positionen mit negativem Betrag (Aktion, Rabatt, Gutschrift) mindern die Artikel mit demselben Satz anteilig: Die Rechnung nennt den Preis
+ * nach Rabatt. Reichen sie nicht, zählen auch Versand und Gebühren; reicht auch das nicht, bleibt der Abzug stehen.
+ */
+export function rabatteVerteilen(positionen: readonly ShopPosition[]): ShopPosition[] {
+  // let: jeder Abzug mindert, was der vorige übrig ließ
+  let ergebnis = positionen.filter((p) => p.brutto >= 0);
+  for (const abzug of positionen.filter((p) => p.brutto < 0)) {
+    const passend = ergebnis.filter((p) => p.satz === abzug.satz && p.brutto > 0);
+    const artikel = passend.filter((p) => p.art === "artikel");
+    const ziele = summeBrutto(artikel) + abzug.brutto >= 0 ? artikel : passend;
+    if (ziele.length === 0 || summeBrutto(ziele) + abzug.brutto < 0) {
+      ergebnis = [...ergebnis, abzug];
+      continue;
+    }
+    const gewichte = ziele.map((p) => p.brutto);
+    const [brutto, steuer] = [verteilen(abzug.brutto, gewichte), verteilen(abzug.steuer, gewichte)];
+    ergebnis = ergebnis.map((p) => {
+      const stelle = ziele.indexOf(p);
+      return stelle < 0 ? p : { ...p, brutto: p.brutto + brutto[stelle]!, steuer: p.steuer + steuer[stelle]! };
+    });
+  }
+  return ergebnis;
 }
 
 /** Erstattete Beträge je Satz; null, wenn ein Satz fehlt oder die Summe nicht zur Erstattung passt und mehrere Sätze in Frage kommen */

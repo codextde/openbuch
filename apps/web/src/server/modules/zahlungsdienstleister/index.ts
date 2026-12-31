@@ -37,4 +37,4 @@ export {
   shopZugangAusEingabe,
   shopZugangLesen,
 } from "./shop-zugang.ts";
-export { kommtAufsShopkonto } from "./woocommerce.ts";
+export { kommtAufsShopkonto } from "./bestellshops.ts";

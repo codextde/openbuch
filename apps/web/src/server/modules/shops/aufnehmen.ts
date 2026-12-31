@@ -35,15 +35,18 @@ const gleich = (a: ShopDaten | undefined, b: ShopDaten): boolean => {
   return a !== undefined && isDeepStrictEqual(ohneStand(a), ohneStand(b));
 };
 
-export const andererBetrag = (jetzt: Cents, gebucht: Cents): string =>
+const andererBetrag = (jetzt: Cents, gebucht: Cents): string =>
   `Der Shop nennt jetzt ${formatEuro(jetzt)}, übernommen sind ${formatEuro(gebucht)}. Berichtige den Beleg von Hand.`;
+
+/** Was beim Buchen offen bleibt: ein anderer Betrag, oder was der Shop nur andeutet, etwa eine Teilerstattung ohne Betrag */
+export const hinweisNachBuchen = (gebucht: Cents, b: ShopBestellung): string => (gebucht === b.brutto ? (b.hinweis ?? "") : andererBetrag(b.brutto, gebucht));
 
 /** Was der Shop seit dem Buchen geändert hat und nur ein Mensch berichtigen kann; leer: nichts */
 function abweichung(gebucht: Cents, b: ShopBestellung): string {
   if (nichtGanzErstattet(b))
     return `Die Bestellung ist im Shop storniert, aber nicht ganz erstattet. Übernommen sind ${formatEuro(gebucht)}: Erstatte den Rest im Shop oder berichtige den Beleg von Hand.`;
   if (b.bezahltAm === null) return `Im Shop ist die Bestellung nicht mehr ganz bezahlt, übernommen sind ${formatEuro(gebucht)}. Prüf den Beleg.`;
-  return gebucht === b.brutto ? "" : andererBetrag(b.brutto, gebucht);
+  return hinweisNachBuchen(gebucht, b);
 }
 
 /** Der Shop liefert die zuletzt geänderte Bestellung bei jedem Lauf wieder: Ein abgehakter Hinweis kommt nur mit neuem Inhalt zurück */

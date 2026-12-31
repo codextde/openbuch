@@ -3,9 +3,11 @@ import {
   ShopApiError,
   type ShopAnbieter,
   type ShopClient,
+  epagesClient,
   shopifyClient,
   shopifyPaymentsClient,
   type ShopifyZugang,
+  shopwareClient,
   wooCommerceClient,
 } from "@haben/import";
 import { z } from "zod";
@@ -16,7 +18,7 @@ import type { AdapterFeld } from "./adapter.ts";
 
 /*
  * Zugang zu einem Webshop mit dem Schlüssel des Betreibers. Dieselben Angaben holen die Bestellungen (Modul shops) und die Bewegungen auf
- * dem Guthaben (Adapter woocommerce.ts und shopify.ts); beide speichern sie verschlüsselt für sich.
+ * dem Guthaben (Adapter bestellshops.ts und shopify.ts); beide speichern sie verschlüsselt für sich.
  */
 
 export class ShopZugangError extends UserError {}
@@ -26,6 +28,8 @@ const zugangSchema = z.discriminatedUnion("art", [
   z.object({ art: z.literal("woocommerce"), adresse: z.string(), schluessel: geheim, geheimnis: geheim }),
   z.object({ art: z.literal("shopify-app"), adresse: z.string(), clientId: geheim, clientSecret: geheim }),
   z.object({ art: z.literal("shopify-token"), adresse: z.string(), token: geheim }),
+  z.object({ art: z.literal("shopware"), adresse: z.string(), zugangsId: geheim, sicherheitsschluessel: geheim }),
+  z.object({ art: z.literal("epages"), adresse: z.string(), token: geheim }),
 ]);
 export type ShopZugang = z.infer<typeof zugangSchema>;
 
@@ -52,15 +56,30 @@ export const SHOP_FELDER: Record<ShopAnbieter, AdapterFeld[]> = {
       hint: "Nur für eine ältere App mit dauerhaftem Token (shpat_…), statt Client-ID und Client-Secret",
     },
   ],
+  shopware: [
+    { name: "zugangsId", label: "Zugangs-ID", art: "geheim", hint: "Aus der Integration in Shopware; sie liegt verschlüsselt in der Datenbank." },
+    { name: "sicherheitsschluessel", label: "Sicherheitsschlüssel", art: "geheim", hint: "Shopware zeigt ihn nur beim Anlegen der Integration" },
+  ],
+  epages: [{ name: "token", label: "Token", art: "geheim", hint: "Das „Access token“ der App; es liegt verschlüsselt in der Datenbank." }],
 };
 
-/** Adresse eines WooCommerce-Shops ohne Schrägstrich am Ende: nur https, ohne Zugangsdaten und Parameter */
-function wooAdresse(eingabe: string): string | null {
+/** Adresse eines Shops ohne Schrägstrich am Ende: nur https, ohne Zugangsdaten, Parameter und `rest`, den Weg zur Verwaltung */
+function eigeneAdresse(eingabe: string, rest: RegExp): string | null {
   const text = /^https?:\/\//i.test(eingabe) ? eingabe : `https://${eingabe}`;
   if (!URL.canParse(text)) return null;
   const url = new URL(text);
   if (url.protocol !== "https:" || url.username || url.password || !url.hostname.includes(".")) return null;
-  return url.origin + url.pathname.replace(/\/(wp-admin|wp-json)(\/.*)?$/, "").replace(/\/+$/, "");
+  return url.origin + url.pathname.replace(rest, "").replace(/\/+$/, "");
+}
+
+/**
+ * Adresse der Schnittstelle von ePages. Die Kennung des Shops steht auch in jeder Adresse der Verwaltung und des Shops selbst:
+ * https://<Shop>/epages/<Kennung>.admin
+ */
+function epagesAdresse(eingabe: string): string | null {
+  const url = eigeneAdresse(eingabe, /$^/);
+  const [, basis, kennung] = /^(https:\/\/[^/]+)\/(?:rs\/shops|epages)\/([\w-]+)(?:\.\w+)?(?:\/|$)/.exec(url ?? "") ?? [];
+  return kennung ? `${basis}/rs/shops/${kennung}` : null;
 }
 
 /** Shopify kennt jeden Shop unter <name>.myshopify.com, auch wenn er eine eigene Adresse hat */
@@ -71,14 +90,23 @@ function shopifyAdresse(eingabe: string): string | null {
   return SHOPIFY_HOST.test(host) ? host : null;
 }
 
+const WIE_IM_BROWSER = "Trag die Adresse des Shops ein, wie sie im Browser steht, mit https://.";
+const ADRESSEN: Record<ShopAnbieter, { lesen: (eingabe: string) => string | null; meldung: string }> = {
+  woocommerce: { lesen: (eingabe) => eigeneAdresse(eingabe, /\/(wp-admin|wp-json)(\/.*)?$/), meldung: WIE_IM_BROWSER },
+  shopware: { lesen: (eingabe) => eigeneAdresse(eingabe, /\/(admin|api)(\/.*)?$/), meldung: WIE_IM_BROWSER },
+  epages: {
+    lesen: epagesAdresse,
+    meldung:
+      "Trag die Adresse der Schnittstelle ein, etwa https://shop.beispiel.de/rs/shops/meinshop, oder die der Verwaltung deines Shops (…/epages/meinshop.admin).",
+  },
+  shopify: { lesen: shopifyAdresse, meldung: "Trag die Adresse des Shops ein, die auf .myshopify.com endet (Shopify-Admin › Einstellungen › Domains)." },
+};
+
 export function shopAdresse(anbieter: ShopAnbieter, eingabe: string): string {
-  const adresse = anbieter === "woocommerce" ? wooAdresse(eingabe.trim()) : shopifyAdresse(eingabe.trim());
-  if (adresse) return adresse;
-  const meldung =
-    anbieter === "woocommerce"
-      ? "Trag die Adresse des Shops ein, wie sie im Browser steht, mit https://."
-      : "Trag die Adresse des Shops ein, die auf .myshopify.com endet (Shopify-Admin › Einstellungen › Domains).";
-  throw new ShopZugangError(meldung, { felder: ["adresse"] });
+  const { lesen, meldung } = ADRESSEN[anbieter];
+  const adresse = lesen(eingabe.trim());
+  if (!adresse) throw new ShopZugangError(meldung, { felder: ["adresse"] });
+  return adresse;
 }
 
 function ausFeldern(anbieter: ShopAnbieter, adresse: string, eingabe: Record<string, string>): ShopZugang | null {
@@ -88,13 +116,12 @@ function ausFeldern(anbieter: ShopAnbieter, adresse: string, eingabe: Record<str
       throw new ShopZugangError("Trag entweder Client-ID und Client-Secret ein oder das Zugriffstoken.", { felder: ["token"] });
     return { art: "shopify-token", adresse, token: wert("token") };
   }
-  const [erstes, zweites] = SHOP_FELDER[anbieter] as [AdapterFeld, AdapterFeld];
-  if (!wert(erstes.name) && !wert(zweites.name)) return null;
-  const fehlt = [erstes, zweites].find((feld) => !wert(feld.name));
+  const noetig = SHOP_FELDER[anbieter].slice(0, 2);
+  if (noetig.every((feld) => !wert(feld.name))) return null;
+  const fehlt = noetig.find((feld) => !wert(feld.name));
   if (fehlt) throw new ShopZugangError(`${fehlt.label} fehlt.`, { felder: [fehlt.name] });
-  return anbieter === "woocommerce"
-    ? { art: "woocommerce", adresse, schluessel: wert("schluessel"), geheimnis: wert("geheimnis") }
-    : { art: "shopify-app", adresse, clientId: wert("clientId"), clientSecret: wert("clientSecret") };
+  const felder = Object.fromEntries(noetig.map((feld) => [feld.name, wert(feld.name)]));
+  return zugangSchema.parse({ art: anbieter === "shopify" ? "shopify-app" : anbieter, adresse, ...felder });
 }
 
 /**
@@ -121,7 +148,9 @@ export function setShopAbruf(neu: Abruf | null) {
 
 const optionen = () => ({ fetch: ((url: string, init?: RequestInit) => abruf(url, init)) as typeof fetch });
 
-const shopifyZugang = (zugang: Exclude<ShopZugang, { art: "woocommerce" }>): ShopifyZugang =>
+type AufShopify = Extract<ShopZugang, { art: "shopify-app" | "shopify-token" }>;
+const istShopify = (zugang: ShopZugang): zugang is AufShopify => zugang.art === "shopify-app" || zugang.art === "shopify-token";
+const shopifyZugang = (zugang: AufShopify): ShopifyZugang =>
   zugang.art === "shopify-token"
     ? { shop: zugang.adresse, token: zugang.token }
     : { shop: zugang.adresse, clientId: zugang.clientId, clientSecret: zugang.clientSecret };
@@ -132,17 +161,25 @@ const basis = () => {
 };
 
 export function shopClientVon(zugang: ShopZugang): ShopClient {
-  if (zugang.art !== "woocommerce") return shopifyClient(shopifyZugang(zugang), { ...optionen(), ...basis() });
-  return wooCommerceClient({ ...zugang, adresse: env().SHOP_API_URL ?? zugang.adresse }, optionen());
+  if (istShopify(zugang)) return shopifyClient(shopifyZugang(zugang), { ...optionen(), ...basis() });
+  const { SHOP_API_URL } = env();
+  const adresse = SHOP_API_URL ?? zugang.adresse;
+  if (zugang.art === "shopware") return shopwareClient({ adresse, zugangsId: zugang.zugangsId, schluessel: zugang.sicherheitsschluessel }, optionen());
+  if (zugang.art === "epages")
+    return epagesClient({ adresse: SHOP_API_URL ? SHOP_API_URL + new URL(zugang.adresse).pathname : adresse, token: zugang.token }, optionen());
+  return wooCommerceClient({ ...zugang, adresse }, optionen());
 }
 
 export function shopifyGuthabenVon(zugang: ShopZugang) {
-  if (zugang.art === "woocommerce") throw new ShopZugangError("Dieser Zugang gehört zu WooCommerce, nicht zu Shopify.");
+  if (!istShopify(zugang)) throw new ShopZugangError("Dieser Zugang gehört nicht zu Shopify.");
   return shopifyPaymentsClient(shopifyZugang(zugang), { ...optionen(), ...basis() });
 }
 
-export const shopHinweis = (zugang: ShopZugang): string =>
-  (zugang.art === "woocommerce" ? zugang.schluessel : zugang.art === "shopify-token" ? zugang.token : zugang.clientId).slice(-4);
+/** Die letzten Zeichen des Schlüssels, an denen man ihn im Shop wiedererkennt */
+export function shopHinweis(zugang: ShopZugang): string {
+  const schluessel = { woocommerce: "schluessel", "shopify-app": "clientId", "shopify-token": "token", shopware: "zugangsId", epages: "token" }[zugang.art];
+  return String((zugang as Record<string, string>)[schluessel]).slice(-4);
+}
 
 /** Fehler des Shops als Meldung; am Feld, wenn er den Zugang ablehnt */
 export function shopFehler(name: string, anbieter: ShopAnbieter, error: unknown): ShopZugangError {

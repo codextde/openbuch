@@ -3,12 +3,12 @@ import type { ShopBestellung, ShopErstattung } from "@haben/import";
 import { bigint, boolean, customType, date, index, jsonb, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 import { bankTransactions, invoices, pspConnections } from "../schema.ts";
 
-/* Webshops; angelegt in drizzle-openbuch/firmen_0002_shops.sql, mit Sperren und Audit-Triggern dort */
+/* Webshops; angelegt in drizzle-openbuch/firmen_0002_shops.sql, mit Sperren und Audit-Triggern dort; Anbieter: anbindungen_0001_shops.sql */
 
 const zeit = (name: string) => timestamp(name, { withTimezone: true });
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
 
-export const SHOP_ANBIETER = ["woocommerce", "shopify"] as const;
+export const SHOP_ANBIETER = ["woocommerce", "shopify", "shopware", "epages"] as const;
 export const SHOP_BELEGARTEN = ["rechnung", "sammel", "shop"] as const;
 export const SHOP_ZEITPUNKTE = ["zahlung", "versand"] as const;
 export const SHOP_LEISTUNGEN = ["ware", "digital"] as const;

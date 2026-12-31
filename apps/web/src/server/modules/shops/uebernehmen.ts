@@ -7,7 +7,7 @@ import { today } from "../../today.ts";
 import { periodReported } from "../buchhaltung/index.ts";
 import { deleteDraft, type UmsatzStand } from "../rechnungen/index.ts";
 import { kleinunternehmerStand, ladeOssWechsel } from "../stammdaten/index.ts";
-import { andererBetrag, VOR_START } from "./aufnehmen.ts";
+import { hinweisNachBuchen, VOR_START } from "./aufnehmen.ts";
 import { einordnen, leistungsort, leistungVon, type Steuerlage, type Urteil } from "./einordnung.ts";
 import { erstattungBuchen } from "./erstattung.ts";
 import { rechnungDerBestellung, rechnungZurBestellung } from "./rechnung.ts";
@@ -92,8 +92,7 @@ async function naechsterSchritt(shop: Shop, vorgang: Vorgang, b: ShopBestellung)
 async function bestellungUebernehmen(shop: Shop, { vorgang }: OffenerVorgang, b: ShopBestellung, umsatzStand: UmsatzStand): Promise<Tagesbestellung | null> {
   const beleg = await rechnungDerBestellung(shop, b);
   if (beleg?.status === "final") {
-    const grund = beleg.gross === b.brutto ? "" : andererBetrag(b.brutto, beleg.gross);
-    await setzen(vorgang.id, { status: "gebucht", grund, invoiceId: beleg.id });
+    await setzen(vorgang.id, { status: "gebucht", grund: hinweisNachBuchen(beleg.gross, b), invoiceId: beleg.id });
     return null;
   }
   if (beleg) await nurEigenerEntwurf(beleg.id);
@@ -109,7 +108,7 @@ async function bestellungUebernehmen(shop: Shop, { vorgang }: OffenerVorgang, b:
   if (schritt.art === "rechnung") {
     const { invoiceId, pruefen } = await rechnungZurBestellung(shop, b, schritt.urteil, schritt.tag, umsatzStand, veraltet);
     if (pruefen) await klaeren(vorgang.id, pruefen, invoiceId);
-    else await setzen(vorgang.id, { status: "gebucht", grund: "", invoiceId });
+    else await setzen(vorgang.id, { status: "gebucht", grund: b.hinweis ?? "", invoiceId });
     return null;
   }
   await verwerfen();

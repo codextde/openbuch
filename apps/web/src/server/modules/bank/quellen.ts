@@ -28,6 +28,8 @@ const ABRUF_NAMEN: Record<string, string> = {
   qonto: "der Qonto-Abruf",
   shopify: "der Shopify-Abruf",
   woocommerce: "der WooCommerce-Abruf",
+  shopware: "der Shopware-Abruf",
+  epages: "der ePages-Abruf",
 } satisfies Record<(typeof INTERNAL_PROVIDERS)[number], string>;
 
 /**
