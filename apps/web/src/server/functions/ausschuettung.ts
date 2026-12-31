@@ -5,10 +5,14 @@ import {
   ausschuettungVorschlag,
   createAusschuettung,
   dividendsOfYear,
+  kapestPortal,
   kapestSubmissions,
+  kapestVermerkSchema,
+  nimmKapestVermerkZurueck,
   reverseAusschuettung,
   steuerbescheinigungenDesJahres,
   submitKapESt,
+  vermerkeKapest,
 } from "../modules/ausschuettung/index.ts";
 import { elsterClient, elsterMode, loadActiveCertificate, SPERRE, starteAuftrag, unklareUebermittlungen } from "../modules/elster/index.ts";
 import { loadCompany } from "../modules/stammdaten/index.ts";
@@ -29,11 +33,18 @@ export const getAusschuettungen = createServerFn({ method: "GET" })
       steuerbescheinigungenDesJahres(year, today()),
     ]);
     const history = Object.fromEntries(await Promise.all(list.map(async (d) => [d.id, await kapestSubmissions(d.id)] as const)));
+    const portal = await kapestPortal(year);
     const unklar = await unklareUebermittlungen(Object.fromEntries(list.map((d) => [d.id, SPERRE.kapest(d.id)])));
     return {
       year,
       rechtsform: company.rechtsform,
-      ausschuettungen: list.map((d) => ({ ...d, unklar: unklar[d.id] ?? null, history: history[d.id] ?? [], bescheinigungen: bescheinigungen[d.id] ?? [] })),
+      ausschuettungen: list.map((d) => ({
+        ...d,
+        portal: portal[d.id] ?? null,
+        unklar: unklar[d.id] ?? null,
+        history: history[d.id] ?? [],
+        bescheinigungen: bescheinigungen[d.id] ?? [],
+      })),
       today: today(),
       mode: elsterMode(),
       certificate: certificate ? { filename: certificate.filename, validUntil: certificate.validUntil } : null,
@@ -84,3 +95,14 @@ export const submitKapEStFn = createServerFn({ method: "POST" })
       },
     }),
   );
+
+/** Kapitalertragsteuer-Anmeldung außerhalb von OpenBuch abgegeben, oder der Vermerk war ein Irrtum */
+export const vermerkeKapestFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(kapestVermerkSchema)
+  .handler(({ data, context }) => vermerkeKapest(context.user.id, data));
+
+export const nimmKapestVermerkZurueckFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.object({ id: z.uuid() }))
+  .handler(({ data, context }) => nimmKapestVermerkZurueck(context.user.id, data.id));

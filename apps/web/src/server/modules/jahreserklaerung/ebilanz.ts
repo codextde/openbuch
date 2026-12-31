@@ -351,7 +351,9 @@ export function submitEbilanz(actor: string, year: number, client: ElsterClient,
             throw new EbilanzSubmitError("Seit der letzten Abgabe ist keine Änderung durch IAB oder Sonder-AfA in der E-Bilanz nachweisbar.");
           correctsId = zuletzt.id;
         } else if (zuletzt) {
-          throw new EbilanzSubmitError("Diese E-Bilanz ist schon übermittelt. Eine berichtigte geht über die Steuerberatung oder das ELSTER-Portal.");
+          throw new EbilanzSubmitError(
+            "Diese E-Bilanz ist schon übermittelt. Eine berichtigte geht über die Steuerberatung oder ein Programm, das E-Bilanzen übermittelt.",
+          );
         }
         // Außerhalb von Haben übermittelt (#2174): eine zweite Sendung wäre eine doppelte Abgabe
         if ((await abschlussVermerke(year)).ebilanz) {

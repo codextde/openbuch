@@ -22,7 +22,16 @@ Jeder Versuch steht mit Werten, XML und Übertragungsprotokoll im Verlauf.
 > [!WARNING]
 > Die E-Bilanz verwendet die gebuchten Werte und übernimmt die steuerlichen Abweichungen durch [IAB](anlagen-iab.md#investitionsabzugsbetrag-nach--7g-estg) und [Sonder-AfA](anlagen-iab.md#sonder-afa-nach--7g-estg). Lasst sie von der Steuerberatung ansehen, bevor ihr echt sendet.
 
-Haben bietet eine Berichtigung an, wenn sich die steuerlichen Anlagenwerte durch IAB oder Sonder-AfA ändern; andere Berichtigungen reichst du über die Steuerberatung oder Mein ELSTER ein.
+Haben bietet eine Berichtigung an, wenn sich die steuerlichen Anlagenwerte durch IAB oder Sonder-AfA ändern; andere Berichtigungen übermittelt die Steuerberatung oder ein Programm, das E-Bilanzen sendet.
+
+## Ohne Hersteller-ID
+
+Mein ELSTER hat kein Formular für die E-Bilanz und nimmt keine Datei an. Ohne eigene [Hersteller-ID](einrichtung-elster.md#hersteller-id-wer-ist-hersteller) stehen deshalb neben der E-Bilanz zwei Dateien unter **Mit einem anderen Programm übermitteln**:
+
+- **E-Bilanz als XBRL:** der Datensatz, den OpenBuch senden würde, ohne den Umschlag von ELSTER. Ihn liest ein Programm ein, das E-Bilanzen übermittelt, oder deine Steuerberatung.
+- **Konten als CSV:** jedes Konto mit Saldo und Position der Taxonomie, für Programme, die Salden statt XBRL einlesen.
+
+Vorher prüft OpenBuch, ob jedes Konto eine Position hat, ob Aktiva und Passiva gleich sind und der Betriebsvermögensvergleich aufgeht. Die Prüfung gegen die Regeln der Finanzverwaltung macht das Programm, das sendet. Nach der Übermittlung [vermerkst](elster-vermerken.md) du sie auf der Seite **Jahresabschluss**.
 
 ## Taxonomie
 

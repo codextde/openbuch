@@ -14,6 +14,7 @@ import { useAction } from "../../../lib/use-action.ts";
 import { getZm, submitZmMeldung } from "../../../server/functions/zm.ts";
 import { ZmVermerkAbschnitt } from "../../../components/umsatzsteuer/ZmAbgabeVermerken.tsx";
 import { ZmBestaetigung } from "../../../components/umsatzsteuer/ZmBestaetigung.tsx";
+import { ZmPortaldatei } from "../../../openbuch/elster/ZmPortaldatei.tsx";
 import { ZmRhythmus, ZmWechselKnopf } from "../../../components/umsatzsteuer/ZmRhythmus.tsx";
 import { ZeitraumAuswahl, Zeitraumwahl } from "../../../components/Zeitraumwahl.tsx";
 import { ERSTES_JAHR, LETZTES_JAHR } from "../../../lib/jahre.ts";
@@ -253,6 +254,7 @@ function ZmSenden({ data }: { data: Data }) {
           onSubmit={onSubmit}
         />
       )}
+      {!data.herstellerIdConfigured && !falscherZeitraum && !data.unklar && !fehler && !nichtsZuSenden && <ZmPortaldatei period={data.period} />}
       {!falscherZeitraum && !data.sent && !data.unklar && data.zeilen.length > 0 && (
         <ZmVermerkAbschnitt period={data.period} zeilen={data.zeilen} gesperrt={fehler || !data.herstellerIdConfigured} />
       )}

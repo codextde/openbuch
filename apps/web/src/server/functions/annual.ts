@@ -17,6 +17,7 @@ import {
   einzelGewerbesteuerJahr,
   saveEinzelGewerbesteuerAngaben,
   kapgErklaerungen,
+  kapgPortalliste,
   meinElsterWerte,
   submitAnnual,
   submitKapg,
@@ -212,6 +213,12 @@ export const getMeinElsterWerte = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator(z.object({ form: z.enum(["ust", "euer", "est"]), year: yearSchema, betriebId: z.uuid().optional() }))
   .handler(async ({ data }) => meinElsterWerte(data.form, data.year, today(), new Date(), data.betriebId));
+
+/** GmbH und UG ohne eigene Hersteller-ID: Körperschaft- oder Gewerbesteuererklärung als Ausfüllliste für Mein ELSTER */
+export const getKapgPortalliste = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .validator(z.object({ form: z.enum(["kst", "gewst"]), year: yearSchema }))
+  .handler(({ data }) => kapgPortalliste(data.form, data.year, today()));
 
 /** GmbH und UG: Körperschaft- oder Gewerbesteuererklärung prüfen oder senden */
 export const submitKapgReturn = createServerFn({ method: "POST" })

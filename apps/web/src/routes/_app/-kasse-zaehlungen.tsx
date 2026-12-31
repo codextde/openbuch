@@ -23,6 +23,9 @@ export function LetzteZaehlung({ zaehlung }: { zaehlung: Data["latestCount"] }) 
         <RechtLink to="/kasse/tageseinnahme" className="btn btn-sm">
           Tageseinnahme eintragen
         </RechtLink>
+        <RechtLink to="/kasse/einlesen" className="btn btn-sm">
+          Kassenabschlüsse einlesen
+        </RechtLink>
       </div>
     </>
   );
