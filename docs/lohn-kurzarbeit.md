@@ -28,6 +28,9 @@ Aus der Arbeitszeit in den Stammdaten kennt OpenBuch die Arbeitsstunden des Mona
 - **Krank während der Kurzarbeit:** Solange du Lohn fortzahlst, bekommt die Person für die ausgefallenen Stunden weiter Kurzarbeitergeld. Lohn gibt es für die übrigen (§ 4 Abs. 3 EFZG); nur ihn erstattet die Krankenkasse aus der U1. Beim Stundenlohn schlägt OpenBuch die Stunden so vor. Weißt du genau, welche an den kranken Tagen ausgefallen sind, trägst du die Lohnfortzahlung selbst ein. Mehr gearbeitete, bezahlte und ausgefallene Stunden, als der Monat hat, rechnet OpenBuch nicht ab.
 - **Schon vorher krank:** Für ausgefallene Stunden an kranken Tagen zahlst du Krankengeld in gleicher Höhe, das die Krankenkasse erstattet (§ 47b Abs. 4 SGB V). Trag diese Stunden getrennt ein; das Feld erscheint, wenn unter Abwesenheiten eine Krankheit steht, die vor der Kurzarbeit begann.
 - **Schwankender Lohn:** Lässt sich der Lohn ohne den Ausfall nicht bestimmen, trägst du den Durchschnitt der drei Monate davor ein (§ 106 Abs. 4 SGB III).
+- **Dienstwagen und Betriebsrente:** Was für den Dienstwagen zu versteuern ist, zählt im Soll- und im Ist-Entgelt, denn der Wagen bleibt. Ein Beitrag aus dem Gehalt zur [Betriebsrente](lohn-betriebsrente.md) fehlt in beiden, soweit er beitragsfrei ist.
+- **Zuschläge** für Nacht, Sonntag und Feiertag zahlst du nur für gearbeitete Stunden. Ihr beitragsfreier Teil zählt weder im Soll- noch im Ist-Entgelt. Für freie Tage in der Kurzarbeit steht mehr unter [Zuschläge ohne Arbeit](lohn-bezuege.md#zuschläge-ohne-arbeit).
+- **Pfändung:** Gepfändet wird nur der Lohn, nicht das Kurzarbeitergeld, solange der Beschluss es nicht nennt ([Lohnpfändung](lohn-pfaendung.md#kurzarbeitergeld)).
 - **Neue Nebentätigkeit:** Was die Person in einer seit der Kurzarbeit begonnenen Beschäftigung verdient, zählt mit und mindert das Kurzarbeitergeld (§ 106 Abs. 3 SGB III). Eine Nebentätigkeit von vorher zählt nicht.
 
 - **Feiertage:** Das Gesetz verlangt an einem Feiertag, der in die Kurzarbeit fällt, nur Lohn in Höhe des Kurzarbeitergeldes (§ 2 Abs. 2 EFZG). OpenBuch rechnet den vollen; willst du weniger zahlen, trägst du das Entgelt in der Abrechnung ein.
@@ -61,6 +64,16 @@ Bescheide der Agentur sind vorläufig. Meist prüft sie innerhalb von sieben Mon
 
 Kurzarbeitergeld gibt es für längstens zwölf Monate ab dem ersten Monat mit Zahlung. Bis zum 31. Dezember 2026 sind es bis zu 24 Monate; ab Januar 2027 gelten wieder zwölf, auch für laufende Kurzarbeit. Ein Monat ohne Kurzarbeitergeld verlängert die Dauer um einen Monat, nach drei Monaten ohne beginnt eine neue (§ 104 SGB III). OpenBuch zählt mit und nimmt keinen Monat darüber an.
 
+## Wer keines bekommt
+
+OpenBuch bietet diese Personen auf der Seite nicht an und lehnt einen Eintrag mit der Begründung ab:
+
+- **Auszubildende:** Fällt die Ausbildung aus, zahlst du die Vergütung bis zu sechs Wochen weiter (§ 19 Abs. 1 Nr. 2 BBiG). Erst danach kommt Kurzarbeitergeld in Frage; das rechnet OpenBuch nicht.
+- **Ohne Arbeitslosenversicherung:** Werkstudenten, Personen ab der Regelaltersgrenze oder mit einer Rente wegen voller Erwerbsminderung, Minijobs und beherrschende Gesellschafter in der Geschäftsführung (§§ 27, 28 und 98 SGB III).
+- **Volle Altersrente vor der Regelaltersgrenze:** Der Anspruch ruht (§ 107 Abs. 2 SGB III).
+
+Mitglieder eines [Versorgungswerks](lohn-besondere-gruppen.md#versorgungswerk) haben Anspruch, OpenBuch rechnet ihn aber nicht.
+
 ## Was OpenBuch nicht rechnet
 
 - Saison-Kurzarbeitergeld im Baugewerbe mit Wintergeld und Transfer-Kurzarbeitergeld,
@@ -69,4 +82,4 @@ Kurzarbeitergeld gibt es für längstens zwölf Monate ab dem ersten Monat mit Z
 - einen Zuschuss des Betriebs zum Kurzarbeitergeld,
 - Personen, deren Beschäftigung gekündigt ist: Sie bekommen kein Kurzarbeitergeld (§ 98 SGB III). OpenBuch weist auf ein eingetragenes Ende hin, entscheiden musst du.
 
-Solche Monate lässt du extern abrechnen. Im Minijob gibt es kein Kurzarbeitergeld.
+Solche Monate lässt du extern abrechnen.

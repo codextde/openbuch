@@ -1,14 +1,25 @@
 import { erstatteteSteuern } from "../lohnabrechnung/jahresausgleich.ts";
 import { pauschaleSteuern } from "../lohnabrechnung/posten.ts";
 import { landName } from "../laender.ts";
-import { bescheinigungZeilen } from "../lohnarten.ts";
+import { bescheinigungZeilen } from "./bescheinigung-zeilen.ts";
 import { werteAus } from "../lohnsteuerbescheinigung-werte.ts";
 import type { LstaZeitraum } from "../lohnsteuer-anmeldung.ts";
 import type { Cents } from "../money.ts";
 import type { Bundesland } from "../steuernummer.ts";
 import { dlsCsv, type DlsWerte } from "./dls-format.ts";
 import { DLS_LOHN_DATEIEN, type DlsLohnDatei, dlsLohnFelder } from "./dls-lohn-felder.ts";
-import { type DlsLohnart, type DlsLohnartBetrag, dlsLohnarten, type DlsLohnzeilen, type EigeneLohnart, MEHRJAEHRIG } from "./dls-lohnarten.ts";
+import { aktivrenteAus } from "./lohn-aktivrente.ts";
+import { versorgungswerkEigenanteil } from "./lohn-versicherung.ts";
+import { foerderbetragAus } from "./lohn-vorsorge.ts";
+import {
+  type DlsLohnart,
+  type DlsLohnartBetrag,
+  dlsLohnarten,
+  type DlsLohnzeilen,
+  type EigeneLohnart,
+  lohnartUnterschied,
+  MEHRJAEHRIG,
+} from "./dls-lohnarten.ts";
 
 /*
  * Lohnkonten für die Lohnsteuer-Außenprüfung: Digitale LohnSchnittstelle (DLS), Teil Lohn, Datensatzbeschreibung 2027.1 des BZSt
@@ -57,7 +68,6 @@ export interface DlsPerson {
 
 /** Eine festgeschriebene Abrechnung, auch eine stornierte */
 export interface DlsAbrechnung extends DlsLohnzeilen {
-  jahr: number;
   monat: number;
   zahltag: string;
   /** Zeitpunkt des Festschreibens; danach zählen Abrechnungen und Änderungen */
@@ -160,6 +170,8 @@ function kontosatz(a: DlsAbrechnung): Record<string, number> {
         ...a,
         mehrjaehrig: summe((b) => MEHRJAEHRIG.has(b.lohnart)),
         weitere: bescheinigungZeilen(a.bestandteile),
+        aktivrente: aktivrenteAus(a.bestandteile),
+        versorgungswerk: versorgungswerkEigenanteil(a.bestandteile, a.sv.zuschuss?.rv ?? 0),
         lohnsteuer: a.lohnsteuer - erstattet.lohnsteuer,
         soli: a.soli - erstattet.soli,
         kirchensteuer: a.kirchensteuer - erstattet.kirchensteuer,
@@ -180,12 +192,15 @@ function kontosatz(a: DlsAbrechnung): Record<string, number> {
     LoEL_KUG: w.weitere?.["15a"] ?? 0,
     stfr_AL_DBA: w.weitere?.["16a"] ?? 0,
     stfr_AL_ATE: w.weitere?.["16b"] ?? 0,
+    stfr_AL_AR: w.aktivrente ?? 0,
     stfr_AGL_FWA: w.weitere?.[17] ?? 0,
     p_AGL_FWA: w.weitere?.[18] ?? 0,
     stfr_VerpflZ_AuswT: w.weitere?.[20] ?? 0,
     stfr_AGL_dHH: w.weitere?.[21] ?? 0,
     RV_AG_ges: w.rvArbeitgeber,
+    RV_AG_bst: w.werkArbeitgeber ?? 0,
     RV_AN_ges: w.rvArbeitnehmer,
+    RV_AN_bst: w.werkArbeitnehmer ?? 0,
     gKV_AG: w.zuschussGkv ?? 0,
     pKV_AG: w.zuschussPkv ?? 0,
     gPV_AG: w.zuschussPv ?? 0,
@@ -203,6 +218,7 @@ function kontosatz(a: DlsAbrechnung): Record<string, number> {
     P_LSt_Knapp: a.pauschsteuer,
     LSt_vor_JA: a.lohnsteuer,
     Ausz_Betr: a.auszahlung,
+    BAV_Foerd: foerderbetragAus(a.bestandteile),
     // Mitteilung nach § 39 Abs. 4 Nr. 4 Buchst. a und b EStG
     ...(jahr >= 2026 && privat
       ? { priv_KV_PV_Pflicht: (privat.beitragKv ?? 0) + (privat.beitragPv ?? 0) || privat.basisbeitrag, priv_KV_PV_Basis: privat.basisbeitrag }
@@ -260,28 +276,6 @@ const zeitraum = ({ jahr, monat, anmeldung }: DlsAbrechnung): DlsWerte => ({
   Anm_Jahr: anmeldung.year,
   Anm_Ztr: anmeldung.zeitraum,
 });
-
-/** Unterschied einer Lohnart; ändern sich Menge und Satz, sind es zwei Buchungen (Fragen und Antworten 2027.1, Nr. 18) */
-function lohnartUnterschied(alt: DlsLohnartBetrag | undefined, neu: DlsLohnartBetrag | undefined): DlsWerte[] {
-  const z = (menge: number, satz: Cents, betrag: Cents): DlsWerte => ({
-    Z_Einheit: "Stunden",
-    Z_Menge: menge / 100,
-    Z_Basis: satz / 100,
-    Z_Prozent: 100,
-    Betrag: betrag / 100,
-  });
-  const unterschied = (neu?.betrag ?? 0) - (alt?.betrag ?? 0);
-  const s = (x: DlsLohnartBetrag | undefined) => x?.stunden ?? (x ? null : { menge: 0, satz: 0 });
-  const [a, n] = [s(alt), s(neu)];
-  if (!a || !n || a.menge + n.menge === 0) return unterschied === 0 ? [] : [{ Betrag: unterschied / 100 }];
-  const jeSatz = Math.round((a.menge * (n.satz - a.satz)) / 100);
-  const satz = n.satz || a.satz;
-  const teile = [
-    ...(alt && neu && n.satz !== a.satz ? [z(a.menge, n.satz - a.satz, jeSatz)] : []),
-    ...(n.menge === a.menge ? [] : [z(n.menge - a.menge, satz, unterschied - (alt && neu ? jeSatz : 0))]),
-  ];
-  return teile.filter((t) => t["Betrag"] !== 0);
-}
 
 /** Die sieben Dateien eines Kalenderjahres */
 export function dlsLohn(d: DlsLohn): { datei: DlsLohnDatei; csv: string }[] {

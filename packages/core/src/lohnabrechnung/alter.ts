@@ -1,5 +1,6 @@
 import { erstesJahrAltersentlastung } from "../lohnsteuer/index.ts";
 import { vollendetAm } from "../sozialversicherung/index.ts";
+import { monatsgrenzen } from "./kalender.ts";
 
 /*
  * Was am Alter hängt: Altersentlastungsbetrag in der Lohnsteuer und die Regelaltersgrenze, ab der andere
@@ -28,3 +29,7 @@ export function regelaltersgrenze(geburtsdatum: string): string {
   const geburtstag = new Date(Date.UTC(jahr + 65, monat - 1 + monate, Math.min(tag, letzter)));
   return vollendetAm(geburtstag.toISOString().slice(0, 10), 0);
 }
+
+/** Ab dem Monat nach der Regelaltersgrenze gelten andere Regeln (§ 5 Abs. 4 SGB VI, § 28 Abs. 1 Nr. 1 SGB III, § 3 Nr. 21 EStG) */
+export const nachRegelaltersgrenze = (geburtsdatum: string, jahr: number, monat: number): boolean =>
+  regelaltersgrenze(geburtsdatum) < monatsgrenzen(jahr, monat).erster;

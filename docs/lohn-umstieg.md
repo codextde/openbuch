@@ -52,6 +52,7 @@ Für die Monate, die das bisherige Programm im selben Jahr abgerechnet hat, trä
 | Bruttoarbeitslohn, Lohnsteuer, Soli, Kirchensteuer, Beiträge | [Lohnsteuerbescheinigung](lohn-bescheinigung.md) für das ganze Jahr, Lohnsteuer auf Einmalzahlungen |
 | Sozialversicherungstage und beitragspflichtiges Entgelt | Beiträge auf [Einmalzahlungen](lohn-abrechnung.md#einmalzahlungen) (§ 23a SGB IV) |
 | Entgelt und Stunden zur Unfallversicherung | UV-Jahresmeldung, die immer das ganze Jahr umfasst |
+| Steuerfreie und geförderte Beiträge zur [Betriebsrente](lohn-betriebsrente.md) | Freie Beträge des Jahres; die Felder erscheinen, sobald ein Vertrag eingetragen ist |
 | Genommener Urlaub und Resturlaub | Beginn des [Urlaubskontos](lohn-abwesenheiten.md#urlaubskonto) |
 
 - Für Einmalzahlungen braucht OpenBuch die Tage und das Entgelt der Sozialversicherung. Fehlen sie, bricht die Abrechnung mit einem Hinweis ab, statt falsch zu rechnen.

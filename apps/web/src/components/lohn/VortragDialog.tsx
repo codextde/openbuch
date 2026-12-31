@@ -11,14 +11,25 @@ import { Field } from "../Field.tsx";
 import { FormDialog } from "../FormDialog.tsx";
 import { MonthPicker } from "../MonthPicker.tsx";
 import { NoticeBanner } from "../NoticeBanner.tsx";
-import { type Vortrag, vortragGruppen, type VortragKey, vortragLesen, type VortragPerson, type VortragTexte, vortragTexte, vorschlagTage } from "./vortrag.ts";
+import {
+  type Vortrag,
+  vortragGruppen,
+  type VortragKey,
+  vortragLesen,
+  type VortragPerson,
+  type VortragTexte,
+  vortragTexte,
+  vorschlagTage,
+  VORSORGE_KEYS,
+} from "./vortrag.ts";
 
 /** Werte eines Jahres aus dem bisherigen Programm; `monat` ist der letzte dort abgerechnete Monat */
 export function VortragDialog({ person, vortrag, monat, onClose }: { person: VortragPerson; vortrag: Vortrag | null; monat: string; onClose: () => void }) {
   const [bis, setBis] = useState(vortrag?.bisMonat ? formatMonthValue(vortrag.jahr, vortrag.bisMonat) : monat);
   const jahr = kalenderjahr(`${bis}-01`);
   const bisMonat = Number(bis.slice(5));
-  const gruppen = vortragGruppen(person, bisMonat, jahr);
+  const betriebsrente = person.betriebsrente === true || VORSORGE_KEYS.some((key) => vortrag?.werte[key] !== undefined);
+  const gruppen = vortragGruppen({ ...person, betriebsrente }, bisMonat, jahr);
   const [texte, setTexte] = useState<VortragTexte>(() => (vortrag ? vortragTexte(vortrag) : { svTage: String(vorschlagTage(person, jahr, bisMonat)) }));
   const [bescheinigung, setBescheinigung] = useState(vortrag?.bescheinigung ?? "gemeinsam");
   const [systemwechsel, setSystemwechsel] = useState(true);

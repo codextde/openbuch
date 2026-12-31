@@ -1,4 +1,4 @@
-import { abrechnungszeitraum, type Bestandteil, type Jahresstand, kalenderjahr, monatsname, type Vorjahresstand } from "@haben/core";
+import { abrechnungszeitraum, type Bestandteil, type Jahresstand, kalenderjahr, monatsname, type Vorjahresstand, VORSORGE_UMWANDLUNG } from "@haben/core";
 import { and, asc, eq, gte, isNotNull, isNull, lt } from "drizzle-orm";
 import { type Db, schema, type Tx } from "../../db/index.ts";
 import { lohnVortraege } from "../../db/openbuch/lohnbezuege.ts";
@@ -12,9 +12,12 @@ import { type Employee, ladeLohndaten } from "./lohndaten.ts";
  * Monaten davor: aus den festgeschriebenen Abrechnungen oder als Vortrag aus dem bisherigen Programm.
  */
 
-/** Laufender Barlohn einer Abrechnung, ohne Einmalzahlungen; ein Sachbezug zählt nicht zum Mindestlohn (§ 107 GewO) */
+/**
+ * Laufender Barlohn einer Abrechnung, ohne Einmalzahlungen; ein Sachbezug zählt nicht zum Mindestlohn (§ 107 GewO), umgewandelter Lohn
+ * schon: Vereinbarungen nach § 1a BetrAVG bleiben unberührt (BT-Drs. 18/1558, S. 35)
+ */
 export const laufendesEntgelt = (p: { bestandteile: Bestandteil[] }): number =>
-  p.bestandteile.filter((b) => b.laufend && b.gesamtbrutto && b.wirkung !== "sachbezug").reduce((s, b) => s + b.betrag, 0);
+  p.bestandteile.filter((b) => b.laufend && b.gesamtbrutto && b.wirkung !== "sachbezug" && b.lohnart !== VORSORGE_UMWANDLUNG).reduce((s, b) => s + b.betrag, 0);
 
 /** Grundlohn einer Abrechnung ohne die Bezüge daneben */
 export const grundlohnVon = (p: { bestandteile: Bestandteil[] }): number =>
@@ -49,6 +52,13 @@ const vortraegeVon = (q: Db | Tx, employeeId: string, abJahr: number) =>
 type Vortrag = Awaited<ReturnType<typeof vortraegeVon>>[number];
 
 const summe = <T>(liste: readonly T[], f: (x: T) => number) => liste.reduce((s, x) => s + f(x), 0);
+
+/** Tage mit Beiträgen im Zweig; Zeiten ohne zählen dort für die anteilige Jahresgrenze nicht (§ 23a Abs. 3 Satz 2 SGB IV) */
+const tageIn = (zweig: "kv" | "rv", abrechnungen: readonly Abrechnung[]) =>
+  summe(abrechnungen, (a) => (a.mitarbeiter.lohn.versicherung?.[zweig] === "frei" ? 0 : a.svTage));
+
+const versicherungsstand = ({ versicherung: v }: Pick<Employee, "versicherung">) =>
+  `${v?.kv ?? "voll"} ${v?.rv ?? "voll"} ${v?.av ?? "voll"} ${v?.ausbildung ?? false}`;
 
 /** Beitragspflichtiges Entgelt der Abrechnungen; was nach der Märzklausel zum Vorjahr zählt, steht getrennt */
 function beitragspflichtig(abrechnungen: readonly Abrechnung[]) {
@@ -110,6 +120,7 @@ async function vorjahresstand(
   const zusatzbeitrag = letzte?.kv.art === "gesetzlich" ? letzte.kv.zusatzbeitrag : letzte ? 0 : vortrag?.werte.zusatzbeitrag;
   // Andere Art der Beschäftigung oder der Krankenversicherung im Vorjahr: Die Beiträge folgen dann anderen Regeln
   if (abrechnungen.some((a) => a.mitarbeiter.lohn.art !== e.art) || (letzte && letzte.kv.art !== e.krankenversicherung)) return undefined;
+  if (abrechnungen.some((a) => versicherungsstand(a.mitarbeiter.lohn) !== versicherungsstand(e))) return undefined;
   if (zusatzbeitrag === undefined && e.krankenversicherung === "gesetzlich") return undefined;
   const { imJahr } = beitragspflichtig(abrechnungen);
   const davor = beitraegeAus(vortrag);
@@ -179,11 +190,14 @@ export async function jahresstandVor(
         )
       : undefined;
   const vorgetrageneMonate = vortrag?.bisMonat ?? 0;
+  const [tageKv, tageRv] = [tageIn("kv", abrechnungen), tageIn("rv", abrechnungen)];
+  const tageSonst = ruhezeit.svTage + (vortrag?.werte.svTage ?? 0);
   return {
     ...(vorarbeitgeber === undefined ? {} : { vorarbeitgeber }),
     ...(vorjahr ? { vorjahr } : {}),
     jahresstand: {
-      svTage: summe(abrechnungen, (a) => a.svTage) + ruhezeit.svTage + (vortrag?.werte.svTage ?? 0),
+      svTage: tageRv + tageSonst,
+      ...(tageKv < tageRv ? { svTageKv: tageKv + tageSonst } : {}),
       arbeitslohn: summe(abrechnungen, (a) => a.steuerBrutto) + (vortrag?.werte.arbeitslohn ?? 0),
       // Für vorgetragene Monate gilt der Freibetrag von heute; einen anderen kennt OpenBuch nicht
       freibetrag: summe(abrechnungen, (a) => a.mitarbeiter.lohn.freibetrag ?? 0) + vorgetrageneMonate * e.freibetrag,

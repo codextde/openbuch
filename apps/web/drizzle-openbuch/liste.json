@@ -109,5 +109,8 @@
   "lohn-c_0003_ausland",
   "lohn-c_0004_zahlungsart",
   "lohn-c_0005_kurzarbeit",
-  "lohn-c_0006_insolvenz_nummer"
+  "lohn-c_0006_insolvenz_nummer",
+  "lohn-b_0001_dienstwagen_fahrten",
+  "lohn-b_0002_pfaendungen",
+  "lohn-b_0003_pfaendung_rang"
 ]

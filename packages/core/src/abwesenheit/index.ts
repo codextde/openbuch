@@ -8,7 +8,7 @@ export {
   mitHalbenTagen,
   ohneArbeit,
 } from "./arten.ts";
-export { type Ausfallstunden, ausfallstunden, zeitenOhneLohn } from "./ausfall.ts";
+export { type AusfallEingabe, type Ausfallstunden, ausfallstunden, type Ausfalltag, ausfalltage, zeitenOhneLohn } from "./ausfall.ts";
 export { entgeltfortzahlung, FORTZAHLUNG_TAGE, type Fortzahlung, fortzahlungBis, zeitenBis } from "./entgeltfortzahlung.ts";
 export { KIND_KRANK_ALTER, kindKrankTage, type KindKrankStand, kindKrankTageJeKind } from "./kind-krank.ts";
 export {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { fiktivesEntgelt, kurzarbeitergeld, type KugMerkmale, rechnerischerLeistungssatz } from "../kurzarbeit/betrag.ts";
-import { bescheinigungZeilen, LOHNARTEN, lohnposten } from "../lohnarten.ts";
+import { bescheinigungZeilen } from "../openbuch/bescheinigung-zeilen.ts";
+import { LOHNARTEN, lohnposten } from "../lohnarten.ts";
 import { sozialversicherung } from "../sozialversicherung/index.ts";
 import { laufenderArbeitgeberanteil } from "../bescheinigung/erstattung.ts";
 import { ohneFiktives } from "../kurzarbeit/fiktiv.ts";

@@ -42,6 +42,10 @@ const ANGESTELLT: LohnStammdaten = {
   umlagen: { u1: 160, u2: 44 },
 };
 
+const GEHALT: Bestandteil = {
+  ...{ bezeichnung: "Gehalt", betrag: 0, laufend: true, steuerpflichtig: true, pauschalBesteuert: false, svPflichtig: true, gesamtbrutto: true },
+};
+
 function abrechnung(stammdaten: LohnStammdaten): LohnBuchungsAbrechnung {
   const r = lohnabrechnung({ jahr: 2026, monat: 10, geburtsdatum: "1980-04-12", bundesland: "HB", stammdaten });
   if (!r.ok) throw new Error(r.meldung);
@@ -112,6 +116,30 @@ describe("Lohnbuchung je Abrechnung", () => {
       ["3730", 0, 539_83],
       ["3740", 0, 820_00 + 937_60],
     ]);
+  });
+
+  it("Geschäftsführung ohne Beteiligung: Gehalt auf einem eigenen Konto, sonst wie Angestellte", () => {
+    const a = { ...abrechnung(ANGESTELLT), geschaeftsfuehrung: true, bestandteile: [{ ...GEHALT, betrag: 4000_00 }] };
+    expect(zeilen(buche(a, "SKR03"))[0]).toEqual(["4127", 4000_00, 0]);
+    expect(zeilen(buche(a, "SKR04"))[0]).toEqual(["6027", 4000_00, 0]);
+    expect(zeilen(buche(a, "SKR04")).slice(1)).toEqual(zeilen(buche(abrechnung(ANGESTELLT), "SKR04")).slice(1));
+  });
+
+  it("Versorgungswerk: Der Zuschuss ist sozialer Aufwand, der ganze Beitrag steht als Einbehalt", () => {
+    const versicherung = { personengruppe: "101", kv: "voll", rv: "befreit", av: "voll" } as const;
+    const r = lohnabrechnung({
+      ...{ jahr: 2026, monat: 10, geburtsdatum: "1980-04-12", bundesland: "HB" },
+      stammdaten: { ...ANGESTELLT, versicherung, versorgungswerk: { name: "Versorgungswerk", firmenzahler: true } },
+    });
+    if (!r.ok) throw new Error(r.meldung);
+    const a: LohnBuchungsAbrechnung = {
+      ...r,
+      ...{ art: "beschaeftigt", svArbeitnehmer: r.sv.arbeitnehmer, svArbeitgeber: r.sv.arbeitgeber, pauschsteuer: 0 },
+    };
+    const konten: Record<string, number> = Object.fromEntries(buche(a, "SKR04").map((l) => [l.account, l.debit - l.credit]));
+    // 9,3 % von 4.000 € vom Betrieb und dasselbe aus dem Netto
+    expect(konten).toMatchObject({ "6020": 4000_00, "3725": -744_00, "3720": -r.auszahlung });
+    expect(Object.values(konten).reduce((s, n) => s + n, 0)).toBe(0);
   });
 
   it("SKR03: Minijob mit eigenen Konten, Pauschsteuer an die Minijob-Zentrale (§ 40a Abs. 6 EStG)", () => {

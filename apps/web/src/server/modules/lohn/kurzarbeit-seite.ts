@@ -1,4 +1,4 @@
-import { type KurzarbeitErgebnis, kugAntragsfrist, mindesterfordernis, monatsgrenzen, monatsname } from "@haben/core";
+import { type KurzarbeitErgebnis, kugAntragsfrist, mindesterfordernis, monatsgrenzen, monatsname, ohneKurzarbeitergeld } from "@haben/core";
 import { and, asc, eq, gte, inArray, isNull, lte, or } from "drizzle-orm";
 import { db } from "../../db/index.ts";
 import { kurzarbeit, kurzarbeitMonate } from "../../db/openbuch/lohn-kurzarbeit.ts";
@@ -15,6 +15,8 @@ import { beschaeftigteImMonat, payslipsImMonat } from "./payroll.ts";
 
 /** Zeiträume, die den Monat betreffen */
 const imMonatGueltig = (erster: string) => and(lte(kurzarbeit.von, erster), or(isNull(kurzarbeit.bis), gte(kurzarbeit.bis, erster)));
+
+const mitAnspruch = (e: Employee) => e.art === "beschaeftigt" && ohneKurzarbeitergeld(e.versicherung) === null;
 
 interface Stand {
   /** Gerechnet, als Entwurf oder festgeschrieben */
@@ -50,7 +52,7 @@ async function monatsstand(k: KurzarbeitZeitraum, monat: string, alle: readonly 
     .select()
     .from(kurzarbeitMonate)
     .where(and(eq(kurzarbeitMonate.kurzarbeitId, k.id), eq(kurzarbeitMonate.monat, `${monat}-01`)));
-  const moeglich = alle.filter((e) => e.art === "beschaeftigt");
+  const moeglich = alle.filter((e) => mitAnspruch(e) || eintraege.some((z) => z.employeeId === e.id));
   const [stunden, stand, fest, antrag, { bundesland }] = [
     await stundenDesMonats(db, moeglich, jahr, m),
     await standJePerson(
@@ -145,7 +147,7 @@ export async function kurzarbeitPunkte(
     .select({ id: kurzarbeit.id })
     .from(kurzarbeit)
     .where(and(imMonatGueltig(erster), eq(kurzarbeit.abteilung, "")));
-  const fehlend = ohne.length === 0 ? [] : employees.filter((e) => e.art === "beschaeftigt" && !zeilen.some((z) => z.employeeId === e.id));
+  const fehlend = ohne.length === 0 ? [] : employees.filter((e) => mitAnspruch(e) && !zeilen.some((z) => z.employeeId === e.id));
   return [
     ...zeilen
       .filter((z) => z.bescheidAm === null)

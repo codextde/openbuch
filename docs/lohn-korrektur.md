@@ -61,7 +61,8 @@ Zieht eine Verrechnung den Lohn unter den pfändungsfreien Betrag, steht das an 
 
 - **Lohnsteuer:** in den korrigierten Monat (§ 41c EStG). Ist seine [Anmeldung](lohn-steueranmeldung.md) schon abgegeben, zeigt OpenBuch die Berichtigung an.
 - **Beiträge:** in den Monat, für den der Lohn ist. Das [SV-Meldeportal](lohn-sv.md) zeigt den geänderten Beitragsnachweis und, wenn sich das beitragspflichtige Entgelt ändert, die Meldungen.
-- **Umsatzsteuer:** Ändert sich der Wert eines [Dienstwagens](lohn-dienstwagen.md), ändert sich auch die Voranmeldung des korrigierten Monats. Ist sie schon abgegeben, gib eine berichtigte ab.
+- **Umsatzsteuer:** Ändert sich der Wert eines [Dienstwagens oder Fahrrads](lohn-dienstwagen.md), ändert sich auch die Voranmeldung des korrigierten Monats. Ist sie schon abgegeben, gib eine berichtigte ab.
+- **Betriebsrente, vermögenswirksame Leistungen, Versorgungswerk und Pfändung:** je Empfänger der Unterschied. Was schon zu viel überwiesen ist, bleibt als [Guthaben](lohn-buchung.md#zahlungen-an-dritte) stehen.
 - **Buchung:** Gegenbuchung und neue Buchung stehen am letzten Tag des korrigierten Monats. Ist das Jahr in der Buchhaltung abgeschlossen, geht die Korrektur nicht.
 
 Hat die Firma vergessen, den Anteil der Person zur Sozialversicherung abzuziehen, darf sie das nur bei den drei nächsten Lohnzahlungen nachholen, danach nur ohne eigenes Verschulden (§ 28g Satz 3 SGB IV). OpenBuch weist darauf hin.

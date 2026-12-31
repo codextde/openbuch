@@ -5,6 +5,7 @@ import {
   type Cents,
   istStundenlohn,
   kalenderjahr,
+  laufenderLohn,
   lohnabrechnung,
   type LohnStammdaten,
   monatsgrenzen,
@@ -128,7 +129,7 @@ function nettomonat(m: Bezugsmonat, e: EmployeeRow, ziel: Stand, land: Bundeslan
   const nachStunden = lohn.stundenlohn !== undefined;
   // Ohne Abrechnung sind Stunden und schwankender Lohn unbekannt, und zwei Arten der Entlohnung lassen sich nicht zusammenrechnen
   if (nachStunden !== (ziel.stundenlohn !== null) || (!abrechnung && (nachStunden || schwankend))) return null;
-  const eigene = (abrechnung?.bestandteile ?? []).filter((b) => b.laufend && b.gesamtbrutto && (b.svPflichtig || b.pauschalBesteuert));
+  const eigene = abrechnung ? laufenderLohn(abrechnung.bestandteile, abrechnung.mitarbeiter.lohn) : [];
   const menge = (zaehlt: (b: Bestandteil) => boolean) => eigene.filter(zaehlt).reduce((s, b) => s + (b.menge ?? 0), 0);
   const ueberstunden = menge((b) => b.lohnart === "ueberstunden");
   const kurzarbeit = abrechnung?.sv.kurzarbeit;

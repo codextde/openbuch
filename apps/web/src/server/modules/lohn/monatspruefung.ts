@@ -5,6 +5,7 @@ import {
   formatEuro,
   formatHundredths,
   istKurzarbeit,
+  kalenderjahr,
   mindestlohn,
   mindestlohnImMonat,
   monatsgrenzen,
@@ -23,6 +24,7 @@ import type { Employee } from "./lohndaten.ts";
 import { ladeLohndaten } from "./lohndaten.ts";
 import { loadLohnbetrieb } from "./lohnbetrieb.ts";
 import { type ZuschussOffen, zuschuesseDesMonats } from "./mutterschaft.ts";
+import { zuschlaegeOffen, zuschlaegeText } from "./zuschlag-fortzahlung.ts";
 import { umstieg } from "./umstieg.ts";
 import { berechneMonat, vermerkImMonat } from "./berechnung.ts";
 import { beschaeftigteImMonat, ENTWURF_MIT_VERMERK, payslipsImMonat, veraltet } from "./payroll.ts";
@@ -51,9 +53,15 @@ interface Betraege {
 
 const abweichung = (jetzt: Cents, vorher: Cents) => (vorher === 0 ? 0 : (Math.abs(jetzt - vorher) * 100) / vorher);
 
+/** Ausbildung, vorgeschriebene Praktika und Geschäftsführung haben keinen Mindestlohn (§ 22 Abs. 1 und 3 MiLoG), Jugendliche ohne Berufsabschluss auch nicht (Abs. 2) */
+function ohneMindestlohn(e: Pick<Employee, "art" | "gruppe" | "geburtsdatum">, jahr: number): boolean {
+  if (e.art === "ggf" || ["azubi", "dual", "praktikum", "zwischenpraktikum", "geschaeftsfuehrung"].includes(e.gruppe)) return true;
+  return e.gruppe === "schueler" && kalenderjahr(e.geburtsdatum) + 18 > jahr;
+}
+
 /** Lohn unter dem Mindestlohn für die vereinbarte Arbeitszeit (§ 1 MiLoG) */
-export function mindestlohnPunkt(e: Pick<Employee, "art" | "arbeitszeit">, brutto: Cents, jahr: number): string | null {
-  if (e.art === "ggf") return null;
+export function mindestlohnPunkt(e: Pick<Employee, "art" | "gruppe" | "geburtsdatum" | "arbeitszeit">, brutto: Cents, jahr: number): string | null {
+  if (ohneMindestlohn(e, jahr)) return null;
   const woche = e.arbeitszeit.reduce((s, n) => s + n, 0);
   const noetig = mindestlohnImMonat(jahr, woche);
   if (noetig === null || brutto >= noetig) return null;
@@ -190,6 +198,7 @@ export async function monatspruefung(year: number, month: number): Promise<Pruef
   const ausland = await auslandPunkte(offen, year, month);
   const kurzarbeit = await kurzarbeitPunkte(offen, year, month);
   const ausfall = await ausfallOffen(db, offen, year, month);
+  const zuschlaege = await zuschlaegeOffen(db, offen, year, month);
   const firma: Pruefpunkt[] = [
     ...(await externerLauf(year, month)),
     ...(company.bundesland
@@ -223,6 +232,9 @@ export async function monatspruefung(year: number, month: number): Promise<Pruef
     ...offen
       .filter((e) => (ausfall.get(e.id) ?? []).length > 0)
       .map((e) => ({ schwere: "auffaellig" as const, ...wer(e), text: ausfallText(ausfall.get(e.id)!), link: `/lohn/abwesenheiten/${e.id}` })),
+    ...offen
+      .filter((e) => zuschlaege.has(e.id))
+      .map((e) => ({ schwere: "auffaellig" as const, ...wer(e), text: zuschlaegeText(zuschlaege.get(e.id)!), link: `/lohn/abwesenheiten/${e.id}` })),
     ...offen.flatMap((e) =>
       zuschuesse
         .filter((z) => z.employeeId === e.id)

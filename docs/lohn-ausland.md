@@ -17,6 +17,8 @@ Wohnt jemand im Ausland oder arbeitet dort, gilt für die Lohnsteuer oft etwas a
 - Die **Sozialversicherung** ändert der Eintrag nicht. OpenBuch rechnet nach deutschem Recht. Gilt ausländisches, etwa bei viel Heimarbeit im Wohnsitzstaat, lässt du die Person extern abrechnen.
 - Gilt eine Bescheinigung **nur für einen Teil des Monats**, lehnt OpenBuch die Abrechnung ab. Das gilt auch, wenn der Lohn nur zum Teil auf Arbeitstage im Ausland entfällt: Eine Aufteilung nach Tagen rechnet OpenBuch nicht.
 - **Pauschale Lohnsteuer** neben einer Freistellung oder den 4,5 % rechnet OpenBuch nicht, auch keinen pauschal versteuerten Minijob mit Freistellung.
+- Ein **Dienstwagen** gehört zum Lohn: Mit einer Freistellung ist auch sein Wert steuerfrei und steht in Zeile 16a oder 16b, bei Grenzgängern aus der Schweiz gelten die 4,5 % auch dafür. Den Weg zur Arbeit mit 15 % pauschal zu versteuern geht daneben nicht.
+- **Aktivrente und Förderbetrag** zur Betriebsrente rechnet OpenBuch neben einer Freistellung nicht: Der Lohn ist schon steuerfrei, und den Förderbetrag gibt es nur für Lohn, der hier der Lohnsteuer unterliegt (§ 100 Abs. 3 Nr. 1 EStG).
 - **Läuft eine Bescheinigung aus,** steht das 60 Tage vorher auf der Seite. Danach rechnet OpenBuch wieder mit normaler Lohnsteuer und sagt es vor dem Festschreiben.
 - Trägst du eine Bescheinigung für **schon festgeschriebene Monate** nach, stehen sie unter [Korrekturen](lohn-korrektur.md). Von selbst ändert sich nichts.
 

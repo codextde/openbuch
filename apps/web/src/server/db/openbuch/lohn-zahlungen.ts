@@ -9,7 +9,7 @@ export const sepaAbgaben = pgTable("openbuch_sepa_abgaben", {
   transferId: uuid("transfer_id")
     .notNull()
     .references(() => sepaTransfers.id),
-  /** Beitragsnachweis („beitragsnachweis:2026-12:15027365“) oder Lohnsteuer-Anmeldung („lsta:2026-12“) */
+  /** Beitragsnachweis („beitragsnachweis:2026-12:15027365“), Lohnsteuer-Anmeldung („lsta:2026-12“) oder Zahlung an Dritte („dritte:<id>:2026-12“) */
   gegenstand: text("gegenstand").notNull(),
   endToEndId: text("end_to_end_id").notNull().unique(),
   amount: bigint("amount", { mode: "number" }).$type<Cents>().notNull(),

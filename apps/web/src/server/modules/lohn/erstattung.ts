@@ -3,6 +3,7 @@ import {
   addDays,
   ausfallInKrankheit,
   ausfallstunden,
+  ausfalltage,
   type Bestandteil,
   type Cents,
   einzugsstelle,
@@ -10,10 +11,12 @@ import {
   type ErstattungArt,
   type ErstattungBasis,
   erstattungRechnen,
+  laufenderLohn,
   type ErstattungVorgabe,
   type Fortzahlung,
   fortzahlungBis,
   istStundenlohn,
+  istZuschlagFortzahlung,
   kassensatzAm,
   kalenderjahr,
   laufenderArbeitgeberanteil,
@@ -24,6 +27,7 @@ import {
   rvGrenze,
   type SvPerson,
   U1_HOECHSTSATZ,
+  zuschlaegeDerAbwesenheit,
 } from "@haben/core";
 import { and, asc, eq, gte, inArray, isNotNull } from "drizzle-orm";
 import { type Db, schema, type Tx } from "../../db/index.ts";
@@ -67,8 +71,7 @@ export interface ErstattungStand {
   antrag: Antrag | null;
 }
 
-const lohnZeilen = (p: Pick<Payslip, "bestandteile">): Bestandteil[] =>
-  p.bestandteile.filter((b) => b.laufend && b.gesamtbrutto && (b.svPflichtig || b.pauschalBesteuert));
+const lohnZeilen = (p: Pick<Payslip, "bestandteile" | "mitarbeiter">): Bestandteil[] => laufenderLohn(p.bestandteile, p.mitarbeiter.lohn);
 const summe = (zeilen: readonly Bestandteil[]) => zeilen.reduce((s, b) => s + b.betrag, 0);
 
 /** Teil der Abwesenheit im Monat, für den die Firma gezahlt hat; null, wenn keiner */
@@ -110,7 +113,7 @@ function gehaltBeiKrankheit(g: Geladen, z: Zeile): Cents {
  * Fortgezahlter Lohn der Zeit: beim Stundenlohn die ausgefallenen Stunden, sonst der Teil des Gehalts mit festen Zulagen. Erstattet wird
  * nur, was gezahlt ist (§ 1 Abs. 1 AAG).
  */
-function fortgezahlterLohn(g: Geladen, z: Zeile, a: AbwesenheitZeile, zeit: { von: string; bis: string }) {
+function fortgezahlterLohn(g: Geladen, z: Zeile, a: AbwesenheitZeile, zeit: { von: string; bis: string }, zuschlaege: Cents) {
   if (a.angaben?.teilweise) return null;
   const { p, e } = z;
   const { lohn } = p.mitarbeiter;
@@ -125,14 +128,15 @@ function fortgezahlterLohn(g: Geladen, z: Zeile, a: AbwesenheitZeile, zeit: { vo
     if (laut > 0 && menge === 0) return null;
     const stunden = Math.min(laut, laut === 0 ? 0 : Math.round((menge * laut) / imMonat)) + feiertagslohn;
     const satz = bezahlt[0]?.satz ?? lohn.stundenlohn;
-    return stunden > 0 ? { lohn: Math.round((stunden * satz) / 100), ausfall: { menge: stunden, einheit: "Arbeitsstunden" as const } } : null;
+    return stunden > 0 ? { lohn: Math.round((stunden * satz) / 100) + zuschlaege, ausfall: { menge: stunden, einheit: "Arbeitsstunden" as const } } : null;
   }
   // Überstunden, Zuschläge und Provisionen gibt es für die Arbeit selbst
-  const fest = zeilen.filter((b) => b.lohnart !== undefined && b.menge === undefined && b.lohnart !== "provision" && !istStundenlohn(b.lohnart));
+  const ohneZuschlaege = zeilen.filter((b) => !istZuschlagFortzahlung(b.lohnart));
+  const fest = ohneZuschlaege.filter((b) => b.lohnart !== undefined && b.menge === undefined && b.lohnart !== "provision" && !istStundenlohn(b.lohnart));
   const { arbeitszeit } = g.daten.imMonat(e, p.year, p.month);
   const gehalt = a.art === "krank" ? gehaltBeiKrankheit(g, z) : lohn.monatsgehalt;
   const lohnTeil = lohnDerZeit(gehalt + summe(fest), zeit, { methode: g.betrieb.teilmonat, arbeitszeit });
-  return lohnTeil === null ? null : { lohn: Math.min(lohnTeil, summe(zeilen)), ausfall: null };
+  return lohnTeil === null ? null : { lohn: Math.min(lohnTeil, summe(ohneZuschlaege)) + zuschlaege, ausfall: null };
 }
 
 /** Kalender- oder Arbeitstage des Zeitraums in Hundertsteln */
@@ -188,7 +192,7 @@ function vorgabe(g: Geladen, umlage: "u1" | "u2", betriebsnummer: string, tag: s
 
 function standVon(g: Geladen, z: Zeile, a: AbwesenheitZeile): (ErstattungStand & { ausfall: ErstattungBasis["ausfall"] }) | null {
   const { p, e, storno } = z;
-  if (!istErstattungArt(a.art) || e.art === "ggf") return null;
+  if (!istErstattungArt(a.art) || e.art === "ggf" || p.mitarbeiter.lohn.versicherung?.umlagen === "ohneU1U2") return null;
   const { umlage } = ERSTATTUNG_ARTEN[a.art];
   const antrag = g.antraege.find((x) => x.abwesenheitId === a.id && x.monat === ersterTag(p) && x.zurueckgenommenAm === null) ?? null;
   if (!antrag && (storno !== null || (umlage === "u1" && p.sv.umlagen.u1 === 0))) return null;
@@ -200,10 +204,16 @@ function standVon(g: Geladen, z: Zeile, a: AbwesenheitZeile): (ErstattungStand &
   // Ein gestellter Antrag bleibt sichtbar, auch wenn sich seine Zeit heute nicht mehr ergibt
   const zeit = bezahlteZeit(a, fortzahlung, grenzen, e.austritt) ?? (antrag && { von: antrag.von, bis: antrag.bis });
   if (!zeit) return null;
-  const { arbeitszeit } = g.daten.imMonat(e, p.year, p.month);
+  const { arbeitszeit, arbeitetFeiertags } = g.daten.imMonat(e, p.year, p.month);
+  // Was von den fortgezahlten Zuschlägen des Monats zu dieser Abwesenheit gehört
+  const { tage } = ausfalltage({
+    ...{ jahr: p.year, monat: p.month, eintritt: e.eintritt, austritt: e.austritt, arbeitszeit, abwesenheiten: alle },
+    ...{ feiertage: arbeitetFeiertags ? new Map() : g.feiertage(p.year), fortzahlung: fortzahlungVon(alle, e) },
+  });
+  const zuschlaege = zuschlaegeDerAbwesenheit(p.bestandteile, tage, a.id);
   const zuschuss = summe(p.bestandteile.filter((b) => b.lohnart === "mutterschaftszuschuss"));
   if (a.art === "mutterschutz" && zuschuss === 0 && !antrag) return null;
-  const lohn = a.art === "mutterschutz" ? { lohn: zuschuss, ausfall: null } : fortgezahlterLohn(g, z, a, zeit);
+  const lohn = a.art === "mutterschutz" ? { lohn: zuschuss, ausfall: null } : fortgezahlterLohn(g, z, a, zeit, zuschlaege);
   const stelle = einzugsstelle(p.mitarbeiter as SvPerson) ?? MINIJOB_ZENTRALE;
   const monat = monatText(p.year, p.month);
   const stand = {

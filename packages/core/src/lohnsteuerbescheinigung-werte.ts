@@ -45,6 +45,19 @@ export function werteAus(e: LstbEingabe, abrechnungen: readonly LstbAbrechnung[]
     });
   const freiwillig = (f: (sv: LstbAbrechnung["sv"]) => Cents) =>
     summe((a) => (!istMinijob(a) && a.stammdaten.kv.art === "gesetzlich" && a.stammdaten.kv.freiwillig ? f(a.sv) : 0));
+  // Auf steuerfreien Lohn entfallende Beiträge gehören nicht hinein; geteilt wird nach dem Verhältnis im ganzen Zeitraum. Freiwillig
+  // und privat Versicherte stehen mit den vollen Beträgen da (LStH 2026, Anhang 23 I, „Bescheinigung bei steuerfreiem … Arbeitslohn“)
+  const aktivrente = summe((a) => a.aktivrente ?? 0);
+  const svBrutto = summe((a) => (freigestellt(a.stammdaten) ? 0 : a.svBrutto));
+  const anteil = (n: Cents) => (aktivrente > 0 ? Math.round((n * (svBrutto - aktivrente)) / svBrutto) : n);
+  const pflicht = (f: (sv: LstbAbrechnung["sv"]) => Cents) => anteil(krankPflege(f) - freiwillig(f)) + freiwillig(f);
+  // Der Anteil des Betriebs für versicherungsfreie Rentner (§ 172 SGB VI) ist kein Arbeitslohn und nicht zu bescheinigen
+  const rentner = summe((a) =>
+    a.stammdaten.versicherung?.rv === "arbeitgeber" && !pauschalBesteuert(a.stammdaten) && !freigestellt(a.stammdaten) ? a.sv.rv.ag : 0,
+  );
+  const rvArbeitgeber = versteuert((sv) => sv.rv.ag - (sv.fiktiv?.beitraege.rv ?? 0)) - rentner;
+  const werkArbeitgeber = anteil(versteuert((sv) => sv.zuschuss?.rv ?? 0));
+  const werkArbeitnehmer = anteil(summe((a) => (freigestellt(a.stammdaten) ? 0 : (a.versorgungswerk ?? 0))));
   const zuschussGkv = freiwillig((sv) => sv.kv.ag + sv.kvZusatz.ag);
   const pvFreiwillig = freiwillig((sv) => sv.pv.ag);
   const zuschussPkv = beitraege((sv) => sv.zuschuss?.kv ?? 0);
@@ -80,15 +93,18 @@ export function werteAus(e: LstbEingabe, abrechnungen: readonly LstbAbrechnung[]
     kirchensteuer: summe((a) => a.kirchensteuer) + davor("kirchensteuer"),
     ...(mehrjaehrig > 0 ? { mehrjaehrig } : {}),
     ...(zeilen.length > 0 ? { weitere } : {}),
+    ...(aktivrente > 0 ? { aktivrente } : {}),
     // Beiträge des Arbeitgebers wegen Kurzarbeitergeld gehören nicht in 22a (LStH, Anhang 23 I Nr. 11), die Zuschüsse ganz in 24a und 24c
-    rvArbeitgeber: versteuert((sv) => sv.rv.ag - (sv.fiktiv?.beitraege.rv ?? 0)) + davor("rvArbeitgeber"),
-    rvArbeitnehmer: versteuert((sv) => sv.rv.an) + davor("rvArbeitnehmer"),
+    rvArbeitgeber: anteil(rvArbeitgeber) + davor("rvArbeitgeber"),
+    rvArbeitnehmer: anteil(versteuert((sv) => sv.rv.an)) + davor("rvArbeitnehmer"),
+    ...(werkArbeitgeber > 0 ? { werkArbeitgeber } : {}),
+    ...(werkArbeitnehmer > 0 ? { werkArbeitnehmer } : {}),
     ...(zuschussGkv > 0 ? { zuschussGkv } : {}),
     ...(zuschussPkv > 0 ? { zuschussPkv } : {}),
     ...(zuschussPv > 0 ? { zuschussPv } : {}),
-    kvArbeitnehmer: krankPflege((sv) => sv.kv.an + sv.kvZusatz.an) + zuschussGkv + davor("kvArbeitnehmer"),
-    pvArbeitnehmer: krankPflege((sv) => sv.pv.an) + pvFreiwillig + davor("pvArbeitnehmer"),
-    avArbeitnehmer: versteuert((sv) => sv.av.an) + davor("avArbeitnehmer"),
+    kvArbeitnehmer: pflicht((sv) => sv.kv.an + sv.kvZusatz.an) + zuschussGkv + davor("kvArbeitnehmer"),
+    pvArbeitnehmer: pflicht((sv) => sv.pv.an) + pvFreiwillig + davor("pvArbeitnehmer"),
+    avArbeitnehmer: anteil(versteuert((sv) => sv.av.an)) + davor("avArbeitnehmer"),
     pkvBasis:
       pkv.some((b) => b > 0) || pkvDavor > 0
         ? { letzterMonat: letzteKv.art === "privat" ? letzteKv.basisbeitrag : 0, jahr: pkv.reduce((s, b) => s + b, pkvDavor) }

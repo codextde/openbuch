@@ -152,6 +152,9 @@ function KennzahlenTable({ kennzahlen: k, caption }: { kennzahlen: LstaKennzahle
     ...(k.kz41 ? [{ kz: "41", bezeichnung: "Summe der pauschalen Lohnsteuer ohne § 37b EStG", teile: null, wert: formatEuro(k.kz41) }] : []),
     ...(k.kz44 ? [{ kz: "44", bezeichnung: "Summe der pauschalen Lohnsteuer nach § 37b EStG", teile: null, wert: formatEuro(k.kz44) }] : []),
     ...(k.kz47 ? [{ kz: "47", bezeichnung: "Pauschale Kirchensteuer im vereinfachten Verfahren", teile: null, wert: formatEuro(k.kz47) }] : []),
+    ...(k.kz45
+      ? [{ kz: "45", bezeichnung: "Abzüglich Förderbetrag zur betrieblichen Altersversorgung (§ 100 EStG)", teile: null, wert: formatEuro(-k.kz45) }]
+      : []),
     { kz: "48", bezeichnung: "Verbleiben", teile: null, wert: formatEuro(k.kz48) },
     { kz: "49", bezeichnung: "Solidaritätszuschlag", teile: k.kz49, wert: formatEuro(summeJahresteile(k.kz49)) },
     ...kirche("61", "Evangelische Kirchensteuer"),
@@ -159,6 +162,7 @@ function KennzahlenTable({ kennzahlen: k, caption }: { kennzahlen: LstaKennzahle
     ...kirche("63", "Alt-Katholische Kirchensteuer"),
     { kz: "83", bezeichnung: "Gesamtbetrag", teile: null, wert: formatEuro(k.kz83) },
     { kz: "86", bezeichnung: "Zahl der Arbeitnehmer", teile: null, wert: String(k.kz86) },
+    ...(k.kz90 ? [{ kz: "90", bezeichnung: "Zahl der Arbeitnehmer mit Förderbetrag", teile: null, wert: String(k.kz90) }] : []),
   ];
   return (
     <table>

@@ -14,7 +14,7 @@ import { NoticeBanner } from "../NoticeBanner.tsx";
 import { groupedIban, KontoUndDatum, ladeUeberweisung } from "../SepaDatei.tsx";
 import { Zahlungsauswahl } from "./Zahlungsauswahl.tsx";
 
-/* Beiträge an die Krankenkassen und Lohnsteuer an das Finanzamt: Fälligkeit, SEPA-Datei und die Zahlungsliste des Monats */
+/* Beiträge an die Krankenkassen, Lohnsteuer an das Finanzamt und Zahlungen an Dritte: Fälligkeit, SEPA-Datei und die Zahlungsliste des Monats */
 
 type Abgabe = Awaited<ReturnType<typeof getLohnAbgaben>>[number];
 type Accounts = Awaited<ReturnType<typeof getLohnTransfer>>["accounts"];
@@ -22,15 +22,19 @@ type Accounts = Awaited<ReturnType<typeof getLohnTransfer>>["accounts"];
 const waehlbar = (a: Abgabe) => a.problem === null && !a.lastschrift;
 
 function Konto({ abgabe: a }: { abgabe: Abgabe }) {
-  if (a.lastschrift) return <span>Lastschrift, wird abgebucht</span>;
+  if (a.lastschrift && !a.guthaben) return <span>Lastschrift, wird abgebucht</span>;
   if (!a.problem) return <span className="mono">{groupedIban(a.iban)}</span>;
   return (
-    <span style={{ color: a.betrag < 0 ? "var(--muted)" : "var(--danger-ink)" }}>
+    <span style={{ color: a.guthaben ? "var(--muted)" : "var(--danger-ink)" }}>
       {a.problem}
-      {a.betrag >= 0 && (
+      {!a.guthaben && (
         <>
           {" "}
-          {a.art === "beitrag" && !a.problem.includes("Einstellungen") ? (
+          {a.person ? (
+            <Link to="/lohn/mitarbeiter/$id" params={{ id: a.person }}>
+              Zur Person
+            </Link>
+          ) : a.art === "beitrag" && !a.problem.includes("Einstellungen") ? (
             <Link to="/lohn/krankenkassen">Zu den Krankenkassen</Link>
           ) : (
             <Link to="/einstellungen" search={{ bereich: "lohn" }}>
@@ -75,7 +79,7 @@ function Zeile(props: { abgabe: Abgabe; mitKonto: boolean; selected: boolean; on
           <>
             <span className="small" style={{ color: "var(--warn-ink)" }}>
               Überweisung erzeugt am {formatDateTime(letzte.createdAt)} ({formatEuro(letzte.amount)})
-              {a.vorbereitet ? "" : `; offen sind noch ${formatEuro(a.offen)}`}
+              {a.vorbereitet || a.guthaben ? "" : `; offen sind noch ${formatEuro(a.offen)}`}
             </span>
             <a
               className="small"
@@ -113,6 +117,7 @@ export function AbgabenZahlungen(props: { monat: { year: number; month: number; 
   const erste = chosen[0] ?? frei.find((a) => !a.vorbereitet) ?? frei[0];
   const executionDate = datum ?? (erste && erste.ausfuehrenBis > today ? erste.ausfuehrenBis : today);
   const zuSpaet = chosen.find((a) => executionDate > a.ausfuehrenBis);
+  const mitDritten = abgaben.some((a) => a.art === "dritte");
   const mitKonto = ueberweist && accounts.length > 0;
   const toggle = (id: string, on: boolean) => setSelected(new Set(on ? [...selected, id] : [...selected].filter((s) => s !== id)));
 
@@ -141,11 +146,13 @@ export function AbgabenZahlungen(props: { monat: { year: number; month: number; 
   return (
     <form noValidate className="card" onSubmit={nachPruefung(onSubmit)} aria-labelledby="abgaben-heading">
       <h2 id="abgaben-heading" style={{ margin: 0 }}>
-        Beiträge und Lohnsteuer zahlen
+        {mitDritten ? "Beiträge, Lohnsteuer und Zahlungen an Dritte" : "Beiträge und Lohnsteuer zahlen"}
       </h2>
       <p className="small muted" style={{ margin: 0 }}>
         Beiträge müssen am Fälligkeitstag bei der Krankenkasse sein, deshalb geht die Überweisung einen Bankarbeitstag vorher raus. Abbuchungen ordnest du im{" "}
         <Link to="/bank">Bankabgleich</Link> als „SV-Beiträge“ oder „Lohnsteuer an das Finanzamt“ zu.
+        {mitDritten &&
+          " Betriebsrente, Versorgungswerk und gepfändeter Lohn gehören zu „Einbehalte vom Lohn an Dritte“, vermögenswirksame Leistungen zu „Vermögensbildung für Mitarbeiter“."}
       </p>
       {mitKonto && frei.length > 0 && <KontoUndDatum accounts={accounts} today={today} executionDate={executionDate} onExecutionDate={setDatum} />}
       {zuSpaet && (
