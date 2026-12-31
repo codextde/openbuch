@@ -59,8 +59,9 @@ describe("Hilfe in der Schnellsuche", () => {
 });
 
 it("erkennt den Namen einer Seite, auch angefangen, aber keine Frage dazu", () => {
-  const seiten = [{ label: "Übersicht" }, { label: "Kontakte" }];
-  expect(["Kontakte", "kont", "uber"].map((eingabe) => nenntSeite(seiten, eingabe))).toEqual([true, true, true]);
+  const seiten = [{ label: "Übersicht" }, { label: "Kundenportal" }];
+  // „Artikel“ steht nicht in der Liste, etwa weil der Bereich ausgeblendet ist
+  expect(["Kundenportal", "kundenp", "uber", "Artikel"].map((eingabe) => nenntSeite(seiten, eingabe))).toEqual([true, true, true, true]);
   expect(["Kontakte zusammenführen", "Mahnung"].map((eingabe) => nenntSeite(seiten, eingabe))).toEqual([false, false]);
 });
 
