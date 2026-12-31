@@ -59,10 +59,11 @@ function stammdatenFehler(m: PayslipMitarbeiter): string | null {
 /** Was neben den Stammdaten in die Rechnung eines Monats eingeht */
 type Monatsangaben = Omit<LohnabrechnungEingabe, "jahr" | "monat" | "stammdaten" | "bundesland" | "geburtsdatum">;
 
-/** Was nur an der Abrechnung selbst steht: anderes laufendes Entgelt, Grund einer Überschreitung im Minijob */
+/** Was nur an der Abrechnung selbst steht: anderes laufendes Entgelt, Grund einer Überschreitung im Minijob, Lohn bei anderen nach dem Austritt */
 export interface EigeneAngaben {
   entgelt?: number | undefined;
   grund?: string | undefined;
+  nachAustritt?: number | undefined;
 }
 
 const KINDER_UNGEKLAERT =
@@ -120,8 +121,8 @@ export const anderesAusland = (p: Pick<Payslip, "mitarbeiter">, e: Employee): bo
 const lohnBeiAnderen = (p: Pick<Payslip, "bestandteile">) => p.bestandteile.find((b) => b.nachAustritt !== undefined)?.nachAustritt;
 
 /**
- * Warum ein festgeschriebener Monat heute anders herauskäme: Fehlzeit, geänderte Lohndaten, ein endgültiger Jahreswert, ein anderer
- * Jahreslohn für die Steuer nach dem Austritt oder ein Jahresausgleich, der nicht erlaubt war
+ * Warum ein festgeschriebener Monat heute anders herauskäme: Fehlzeit, geänderte Lohndaten, ein endgültiger Jahreswert, Steuer nach dem
+ * Austritt ohne den Lohn bei anderen oder ein Jahresausgleich, der nicht erlaubt war
  */
 export type Ursache = "fehlzeit" | "daten" | "werte" | "jahreslohn" | "ausgleich";
 
@@ -158,7 +159,7 @@ export async function ueberholte(
     if (tageNeu || (zeitenNeu && (andereBetraege(p, mitWertenVonHeute) || unklaresEntgelt(p, e, grundlage) !== null))) ids.set(p.id, "fehlzeit");
     else if (datenNeu && andereBetraege(p, heutige)) ids.set(p.id, "daten");
     else if (werteNeu && andereBetraege(p, mitWertenVonHeute)) ids.set(p.id, "werte");
-    else if (heutige.ok && lohnBeiAnderen(p) !== lohnBeiAnderen(heutige) && andereBetraege(p, heutige)) ids.set(p.id, "jahreslohn");
+    else if (heutige.ok && lohnBeiAnderen(p) === undefined && lohnBeiAnderen(heutige) !== undefined && andereBetraege(p, heutige)) ids.set(p.id, "jahreslohn");
     else if (!heutige.ok && mitAusgleich(p)) ids.set(p.id, zeitenNeu ? "fehlzeit" : datenNeu ? "daten" : "ausgleich");
   }
   return ids;
@@ -191,10 +192,12 @@ export function eigeneAngaben(p: Payslip, e: Zeiten, frueher: readonly Fehlzeit[
 }
 
 /** Angaben einer festgeschriebenen Abrechnung, wie sie gerechnet ist; hielt sie niemand fest, erkennt sie nur der Betrag */
-export const festeAngaben = (p: Payslip, e: Zeiten, grundlage: Grundlage | undefined): EigeneAngaben =>
-  grundlage?.entgelt === undefined
+export const festeAngaben = (p: Payslip, e: Zeiten, grundlage: Grundlage | undefined): EigeneAngaben => ({
+  ...(grundlage?.entgelt === undefined
     ? eigeneAngaben(p, e, grundlage?.fehlzeiten)
-    : { entgelt: grundlage.entgelt ?? undefined, grund: p.sv.ueberschreitung?.grund };
+    : { entgelt: grundlage.entgelt ?? undefined, grund: p.sv.ueberschreitung?.grund }),
+  nachAustritt: lohnBeiAnderen(p),
+});
 
 /**
  * Entgelt eines Monats mit Fehlzeit, das nicht zum Gehalt mit den damaligen Zeiten passt, wenn niemand festhielt, ob es von Hand
@@ -215,7 +218,7 @@ async function angabenDesMonats(
   year: number,
   month: number,
   land: Bundesland,
-  { entgelt, grund }: EigeneAngaben,
+  { entgelt, grund, nachAustritt }: EigeneAngaben,
 ): Promise<Monatsangaben> {
   const posten = await postenImMonat(q, e, year, month);
   const zahl = await ueberschreitung(q, e.id, year, month, grund);
@@ -224,6 +227,7 @@ async function angabenDesMonats(
   const betrieb = await loadLohnbetrieb(q);
   const fahrten = await fahrtenImMonat(q, e, year, month);
   const vorsorgeStand = await vorsorgeStandVor(q, e, year, month);
+  const stand = brauchtJahresstand(posten) ? await jahresstandVor(q, e, year, month, vermerk) : null;
   return {
     fehlzeiten: e.fehlzeiten ?? [],
     ...(fahrten ? { dienstwagenFahrten: fahrten } : {}),
@@ -234,9 +238,9 @@ async function angabenDesMonats(
     ...(entgelt ? { entgelt } : {}),
     ...(zahl ? { ueberschreitung: zahl } : {}),
     posten,
-    ...(brauchtJahresstand(posten)
-      ? { ...(await jahresstandVor(q, e, year, month, vermerk)), spaeterFreigestellt: await spaeterFreigestellt(q, e, year, month) }
-      : {}),
+    ...(stand ? { ...stand, spaeterFreigestellt: await spaeterFreigestellt(q, e, year, month) } : {}),
+    // Die Angabe gilt für das Jahr und kann nach dem Festschreiben kommen: Der Monat bleibt bei dem Lohn, mit dem er gerechnet ist
+    ...(stand?.nachAustritt !== undefined && nachAustritt !== undefined ? { nachAustritt } : {}),
     korrekturen: await offeneKorrekturen(q, e.id, year, month),
     vorschussOffen: await offenerVorschuss(q, e.id, year, month),
     teilmonat: { methode: betrieb.teilmonat, arbeitszeit: e.arbeitszeit },

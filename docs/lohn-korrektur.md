@@ -24,8 +24,10 @@ Eine festgeschriebene Abrechnung ändert sich nie. Eine Korrektur storniert sie,
 
 - geänderte Stammdaten, Fehlzeiten oder ein früherer korrigierter Monat,
 - ein vorläufiger Jahreswert ist jetzt endgültig,
-- die Steuer auf eine Zahlung [nach dem Austritt](lohn-abrechnung.md#nach-dem-austritt) ist mit einem anderen Jahreslohn gerechnet,
+- die Steuer auf eine Zahlung [nach dem Austritt](lohn-abrechnung.md#nach-dem-austritt) ist ohne den Lohn bei anderen gerechnet, wie in älteren Versionen,
 - ein [Jahresausgleich](lohn-jahresausgleich.md#wann-es-keinen-gibt) im Dezember war nicht erlaubt.
+
+Kommt die Angabe zum Lohn bei anderen erst nach dem Festschreiben, bleibt der Monat, wie er ist: Ohne Angabe war hochzurechnen (R 39b.6 Abs. 3 Satz 3 LStR). War eine Angabe falsch, storniere den Monat und rechne ihn neu.
 
 Nichts davon ändert OpenBuch von selbst: Du korrigierst den Monat oder lässt ihn mit einem Grund, wie er ist.
 

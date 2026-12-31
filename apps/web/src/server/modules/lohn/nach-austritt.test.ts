@@ -83,6 +83,26 @@ describe.skipIf(!testDatabaseUrl)("Lohn nach dem Austritt (Postgres)", () => {
     expect(await lohn.neuZuRechnen(heute)).toMatchObject([{ month: 9, ursache: "jahreslohn", differenz: { lohnsteuer: 178_00, auszahlung: -178_00 } }]);
   }, 240_000);
 
+  it("lässt den September mit 704,00 € richtig hochgerechnet, wenn die Angabe 0 erst zur zweiten Zahlung im November kommt (R 39b.6 Abs. 3 Satz 3 LStR)", async () => {
+    const heute = "2026-11-27";
+    const employeeId = await lohn.saveEmployee(actor, null, { ...PERSON, austritt: "2026-06-30" });
+    for (const m of [1, 2, 3, 4, 5, 6]) await fest((await monat(2026, m)).id, heute);
+    const praemie = { employeeId, lohnart: "praemie", von: "2026-09", betrag: 3000_00 };
+    await lohn.saveLohnangabe(actor, praemie);
+    const september = await monat(2026, 9);
+    expect(september.lohnsteuer).toBe(704_00);
+    await fest(september.id, heute);
+    await lohn.saveLohnangabe(actor, { ...praemie, von: "2026-11", betrag: 1000_00, nachAustritt: 0 });
+    const november = await monat(2026, 11);
+    expect(november.bestandteile[0]).toMatchObject({ nachAustritt: 0 });
+    await fest(november.id, heute);
+    expect(await lohn.neuZuRechnen(heute)).toEqual([]);
+
+    // Auch wer den September aus anderem Grund korrigiert, ändert seine Steuer nicht
+    const vorschau = await lohn.korrekturVorschau(actor, { id: september.id }, heute);
+    expect(vorschau).toMatchObject({ fehler: null, geaendert: false, neu: { lohnsteuer: 704_00 } });
+  }, 240_000);
+
   it("nimmt für Beiträge nach dem Austritt den Zusatzbeitrag des letzten Arbeitsmonats (§ 23a Abs. 2 SGB IV): 2,45 % von 2.000,00 € je zur Hälfte sind 24,50 €", async () => {
     const heute = "2026-10-30";
     const employeeId = await lohn.saveEmployee(actor, null, { ...PERSON, zusatzbeitrag: 245, austritt: "2026-06-30" });
