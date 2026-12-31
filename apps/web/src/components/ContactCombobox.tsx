@@ -17,6 +17,8 @@ export interface ContactChoice {
   ort: string;
   /** Kundennummer, bei Lieferanten die Lieferantennummer */
   nummer: string | null;
+  /** Fragt beim Übernehmen nach dem Empfänger (#4484) */
+  isSammelkontakt?: boolean | undefined;
   isCustomer: boolean;
   isSupplier: boolean;
   ustId: string;
@@ -40,6 +42,7 @@ export const savedAsChoice = (saved: SavedContact): ContactChoice => ({
   land: saved.land,
   plz: saved.plz,
   vatTerritory: saved.vatTerritory,
+  isSammelkontakt: saved.isSammelkontakt,
   isCustomer: saved.isCustomer ?? true,
   isSupplier: saved.isSupplier ?? false,
   lastUsed: new Date().toISOString(),
@@ -63,6 +66,7 @@ export function replaceContactChoice(list: readonly ContactChoice[], saved: Save
           land: saved.land,
           plz: saved.plz,
           vatTerritory: saved.vatTerritory,
+          isSammelkontakt: saved.isSammelkontakt ?? c.isSammelkontakt,
           nummer: (rolle === "kunde" ? saved.kundennummer : saved.lieferantennummer) || null,
           isCustomer: saved.isCustomer ?? c.isCustomer,
           isSupplier: saved.isSupplier ?? c.isSupplier,

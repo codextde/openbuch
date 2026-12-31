@@ -29,6 +29,9 @@ test("Dateien ablegen, öffnen, zu den Belegen verschieben und löschen", async 
   await expect(dateien.getByText("noch nicht geöffnet")).toHaveCount(2);
 
   await gehe(owner, "/");
+  // Dringendere Aufgaben können die Dateien hinter „n weitere“ schieben (TrimmedList)
+  const weitere = owner.getByRole("region", { name: "Zu erledigen" }).getByRole("button", { name: /^\d+ weitere$/ });
+  if ((await weitere.count()) > 0) await weitere.click();
   await expect(owner.getByText("2 neue Dateien der Steuerberatung")).toBeVisible();
   await gehe(owner, "/austausch");
   const beimInhaber = owner.getByRole("region", { name: "Dateien" });

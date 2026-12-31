@@ -2,7 +2,8 @@ import { currentMonth } from "./period.ts";
 
 /**
  * Jahressperre für Rechenwerte, die jedes Jahr neu erscheinen (PAP der Lohnsteuer, Rechengrößen und Beitragssätze
- * der Sozialversicherung). Haben rechnet ein Jahr ohne hinterlegte Werte nicht, auch nicht mit denen des Vorjahres.
+ * der Sozialversicherung). Haben rechnet ein Jahr ohne hinterlegte Werte nicht, auch nicht mit denen des Vorjahres; bei
+ * der Lohnsteuer nur, wenn das BMF es anordnet (`PAP_UEBERGANG` in lohnsteuer/index.ts).
  */
 
 /**

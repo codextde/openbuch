@@ -3,6 +3,7 @@ import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, expect, describe, it } from "vitest";
 import { type Sicht, sichtVon } from "../../rechte/sicht.ts";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
+import { today } from "../../today.ts";
 
 const KANZLEI = sichtVon({ role: "steuerberatung" });
 
@@ -26,7 +27,7 @@ describe.skipIf(!testDatabaseUrl)("Änderungsprotokoll im Jahresarchiv (Postgres
 
   async function protokoll(sicht?: Sicht): Promise<string> {
     const teile: Uint8Array[] = [];
-    for await (const teil of auditCsv(new Date().getFullYear(), sicht)) teile.push(teil);
+    for await (const teil of auditCsv(Number(today().slice(0, 4)), sicht)) teile.push(teil);
     return new TextDecoder().decode(Buffer.concat(teile));
   }
 
@@ -74,7 +75,7 @@ describe.skipIf(!testDatabaseUrl)("Änderungsprotokoll im Jahresarchiv (Postgres
     const { exportYear } = await import("./export.ts");
     const mitHash = async (sicht?: Sicht) => {
       const teile: Uint8Array[] = [];
-      for await (const teil of exportYear(new Date().getFullYear(), new Date(), [], sicht)) teile.push(teil);
+      for await (const teil of exportYear(Number(today().slice(0, 4)), new Date(), [], sicht)) teile.push(teil);
       const dateien = unzipSync(Buffer.concat(teile));
       return ["protokoll/pruefwert.txt", "verfahrensdokumentation.md"].filter((pfad) =>
         /Nr\. \d+ · [0-9a-f]{64}/.test(new TextDecoder().decode(dateien[pfad])),

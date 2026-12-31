@@ -83,7 +83,7 @@ describe.skipIf(!testDatabaseUrl)("Angaben zur Zahlung am Beleg (Postgres)", { t
     const id = await beleg();
     await angaben(id, { iban: LIEFERANT_IBAN, skonto: { percent: 200, days: 14 } });
     expect((await girocode(id))?.varianten.map((v) => v.amount)).toEqual([119_000, 116_620]);
-    expect((await u.bank.zahlungshinweise(HEUTE)).skonto).toMatchObject([{ id, bis: "2026-10-15", spart: 2_380 }]);
+    expect((await u.bank.zahlungswegAmBeleg(id, HEUTE)).skonto).toMatchObject({ until: "2026-10-15", amount: 2_380 });
     const transactionId = await umsatzMit(u, { betrag: -116_620, datum: "2026-10-09", name: "Papierwerk Beispiel GmbH" });
     const { transactionDetail } = await import("../bank/transaction-detail.ts");
     const [bester] = (await transactionDetail(transactionId))!.suggestions;

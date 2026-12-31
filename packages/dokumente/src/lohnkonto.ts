@@ -1,4 +1,4 @@
-import { formatDecimal, grossbuchstabenText, type Lohnkonto, lohnkontoArt } from "@haben/core";
+import { formatDecimal, grossbuchstabenText, type Lohnkonto, lohnkontoArt, lohnkontoSachbezug } from "@haben/core";
 import { formatDate } from "./format.ts";
 import { renderBlattPdf } from "./pdf.ts";
 
@@ -27,6 +27,7 @@ export function lohnkontoPdfData({ lohnkonto: k, arbeitgeber: a, heute }: Lohnko
     z.merkmale,
     ...[
       z.brutto,
+      z.sachbezug,
       z.steuerBrutto,
       z.steuerfrei,
       z.pauschalBrutto,
@@ -40,6 +41,7 @@ export function lohnkontoPdfData({ lohnkonto: k, arbeitgeber: a, heute }: Lohnko
     ].map(betrag),
   ];
   const s = k.summe;
+  const sachbezug = lohnkontoSachbezug(k);
   return {
     docTitle: `Lohnkonto ${k.jahr} ${m.vorname} ${m.nachname}`,
     author: a.name,
@@ -57,19 +59,22 @@ export function lohnkontoPdfData({ lohnkonto: k, arbeitgeber: a, heute }: Lohnko
       { label: "Beschäftigung", value: m.austritt ? `${formatDate(m.eintritt)} – ${formatDate(m.austritt)}` : `seit ${formatDate(m.eintritt)}` },
       ...(m.unterbrechungen?.length ? [{ label: "Großbuchstabe U", value: grossbuchstabenText(m.unterbrechungen) }] : []),
     ],
+    // Lange Köpfe stehen fest in zwei Zeilen: Die Betragsspalten richten sich sonst nach dem ganzen Kopf, und für
+    // „Merkmale“ bleibt bei 16 Spalten und fünfstelligen Beträgen keine Breite mehr (#2293)
     spalten: [
-      "Tag der Zahlung",
+      "Tag der\nZahlung",
       "Zeitraum",
       "Art",
       "Merkmale",
       "Brutto",
-      "Steuer­pflichtig",
-      "Steuer­frei",
-      "Pauschal versteuert",
-      "Lohn­steuer",
+      "davon\nSachbezug",
+      "Steuer-\npflichtig",
+      "Steuer-\nfrei",
+      "Pauschal\nversteuert",
+      "Lohn-\nsteuer",
       "Soli",
-      "Kirchen­steuer",
-      "Pausch­steuer",
+      "Kirchen-\nsteuer",
+      "Pausch-\nsteuer",
       "SV AN",
       "SV AG",
       "Netto",
@@ -82,6 +87,7 @@ export function lohnkontoPdfData({ lohnkonto: k, arbeitgeber: a, heute }: Lohnko
       "",
       ...[
         s.brutto,
+        s.sachbezug,
         s.steuerBrutto,
         s.steuerfrei,
         s.pauschalBrutto,
@@ -96,7 +102,9 @@ export function lohnkontoPdfData({ lohnkonto: k, arbeitgeber: a, heute }: Lohnko
     ],
     leer: k.zeilen.length === 0 ? `Im Jahr ${k.jahr} ist keine Abrechnung festgeschrieben.` : null,
     hinweise: [
-      "Beträge in Euro. Ein Storno steht mit negativen Beträgen am Tag des Stornos. Steuerfrei ist der Zuschuss zur privaten Kranken- und Pflegeversicherung (§ 3 Nr. 62 EStG). Sachbezüge und Versorgungsbezüge rechnet Haben nicht.",
+      "Beträge in Euro. Ein Storno steht mit negativen Beträgen am Tag des Stornos. Steuerfrei sind Zuschläge, Sachbezüge unter ihrer Freigrenze und der Zuschuss zur privaten Kranken- und Pflegeversicherung (§ 3 Nr. 62 EStG). Versorgungsbezüge rechnet Haben nicht.",
+      // § 4 Abs. 2 Nr. 3 Satz 2 LStDV: Bezeichnung, Abgabezeitraum, Entgelt und Wert des Sachbezugs
+      sachbezug ? `Sachbezug Dienstwagen: ${sachbezug}.` : "",
       k.aufbewahrenBis
         ? `Aufbewahren bis ${formatDate(k.aufbewahrenBis)} (Ablauf des sechsten Kalenderjahres nach der letzten Lohnzahlung, § 41 Abs. 1 Satz 9 EStG).`
         : "",

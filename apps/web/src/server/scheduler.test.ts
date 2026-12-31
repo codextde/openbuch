@@ -75,6 +75,7 @@ vi.mock("./modules/benachrichtigung/index.ts", () => ({
   versendePush: vi.fn(async () => 0),
 }));
 vi.mock("./modules/kontaktpflege/index.ts", () => ({ erinnereAnAufgaben: vi.fn(async () => {}) }));
+vi.mock("./modules/zahlungen/index.ts", () => ({ faelligeZahlungen: vi.fn(async () => []) }));
 vi.mock("./modules/zahlungsdienstleister/index.ts", () => ({ runDuePspSyncs: vi.fn(async () => ({ added: 0, messages: [], errors: [] })) }));
 vi.mock("./modules/amazon/index.ts", () => ({ runDueAmazonAbruf: jobs.runDueAmazonAbruf }));
 vi.mock("./teil-upload.ts", () => ({ abgelaufeneUploadsEntfernen: vi.fn(async () => 0) }));

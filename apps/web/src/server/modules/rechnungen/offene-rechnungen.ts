@@ -28,7 +28,7 @@ import { listInvoicesOfContact } from "./invoices.ts";
 export const NICHTS_OFFEN = "Für diesen Kunden ist keine Rechnung offen.";
 
 /** Zeile der Übersicht samt dem, was Seite und Versand zur Rechnung brauchen */
-export type OffeneRechnungZeile = OffeneRechnung & { id: string; datei: Omit<InvoiceFileFacts, "number"> | null };
+export type OffeneRechnungZeile = OffeneRechnung & { id: string; datei: (Omit<InvoiceFileFacts, "number"> & { endung: "pdf" | "xml" }) | null };
 
 export interface OffeneRechnungenUebersicht {
   heute: string;
@@ -65,6 +65,7 @@ async function belegangaben(ids: string[]) {
       seller: invoices.seller,
       title: rechnungstitelSpalte,
       hatPdf: sql<boolean>`(${invoices.pdf} is not null or ${invoices.pdfSha256} is not null)`,
+      nurXml: sql<boolean>`${invoices.xmlFileSha256} is not null`,
     })
     .from(invoices)
     .where(inArray(invoices.id, ids));
@@ -87,7 +88,7 @@ export async function offeneRechnungen(contactId: string, today = serverToday())
   const [angaben, summen] = await Promise.all([belegangaben(ids), invoiceDocumentTotalsById(ids)]);
   const rechnungen = offen
     .map((zeile): OffeneRechnungZeile => {
-      const { currency, paymentMethod, factoring, language, format, seller, title, hatPdf } = angaben.get(zeile.id)!;
+      const { currency, paymentMethod, factoring, language, format, seller, title, hatPdf, nurXml } = angaben.get(zeile.id)!;
       const gross = currency === "EUR" ? zeile.gross : summen.get(zeile.id)!.gross;
       const { id, kind, variant, documentType, issueDate, dueDate } = zeile;
       return {
@@ -108,7 +109,7 @@ export async function offeneRechnungen(contactId: string, today = serverToday())
         konto: kontoDerRechnung(seller),
         ...(factoring ? { factoring } : {}),
         einbehalt: zeile.raten?.einbehalt ? einbehaltTeile(zeile.raten.stand, today).spaeter : null,
-        datei: hatPdf ? { kind, variant, documentType, title, language, format, seller } : null,
+        datei: hatPdf || nurXml ? { kind, variant, documentType, title, language, format, seller, endung: nurXml ? "xml" : "pdf" } : null,
       };
     })
     .sort((a, b) => waehrungZuerst(a.currency, b.currency) || a.issueDate.localeCompare(b.issueDate) || a.number.localeCompare(b.number, "de"));

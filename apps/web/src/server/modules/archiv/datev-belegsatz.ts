@@ -11,6 +11,7 @@ import {
   revenueTaxCode,
   type TaxTreatment,
   voucherField,
+  kaeuferAnzeige,
 } from "@haben/core";
 import { type DatevBelegsatz, type DatevBelegsatzZeile, datevKonto, type DatevKontenangaben } from "@haben/import";
 import { and, eq, inArray, isNull } from "drizzle-orm";
@@ -189,7 +190,7 @@ export async function belegsaetzeDerRechnungen(ids: string[], vorgaben: Vorgaben
   return new Map(
     zeilen.map((r) => {
       const saetze = steuernJe.get(r.id) ?? [];
-      const text = r.buyer?.name || `Rechnung ${r.nummer ?? ""}`;
+      const text = kaeuferAnzeige(r.buyer) || `Rechnung ${r.nummer ?? ""}`;
       const eigene = erloese.get(r.id) ?? [];
       const satz: DatevBelegsatz = {
         richtung: "ausgang",

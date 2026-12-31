@@ -9,6 +9,7 @@ import {
   type LohnLuecke,
   type LstaTurnus,
   kalenderjahr,
+  sachbezugKfzAus,
 } from "@haben/core";
 import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
@@ -93,7 +94,7 @@ function abrechnungenOhneStorno() {
       sozialversicherung: sql<number>`${p.svArbeitnehmer} + ${p.svArbeitgeber}`.mapWith(Number),
       mitarbeiter: p.mitarbeiter,
       brutto: p.brutto,
-      posten: sql<number>`jsonb_array_length(${p.bestandteile})`.mapWith(Number),
+      bestandteile: p.bestandteile,
       monatsgehalt: sql<number>`(${p.mitarbeiter} -> 'lohn' ->> 'monatsgehalt')::bigint`.mapWith(Number),
       festgeschrieben: sql<boolean>`${p.lockedAt} is not null`,
     })
@@ -104,8 +105,11 @@ function abrechnungenOhneStorno() {
 
 type Abrechnung = Awaited<ReturnType<typeof abrechnungenOhneStorno>>[number];
 
-/** Eine Einmalzahlung oder ein Posten nach dem Netto macht den Monat zur Ausnahme; nur Gehalt lässt sich fortschreiben */
-const nurGehalt = (a: Abrechnung) => a.posten === 1 && a.brutto === a.monatsgehalt;
+/** Der Barlohn einer Abrechnung: Mit dem Monatsgehalt verglichen wird er, nicht das Brutto samt Sachbezug Dienstwagen (#2293) */
+const barlohn = (a: Pick<Abrechnung, "brutto" | "bestandteile">) => a.brutto - sachbezugKfzAus(a.bestandteile);
+
+/** Eine Einmalzahlung oder ein Posten nach dem Netto macht den Monat zur Ausnahme; nur Gehalt und Dienstwagen lassen sich fortschreiben */
+const nurGehalt = (a: Abrechnung) => a.bestandteile.filter((b) => !b.sachbezug).length === 1 && barlohn(a) === a.monatsgehalt;
 
 /**
  * Ein ganzer Monat ohne Abrechnung: aus den Stammdaten gerechnet, sonst die letzte Abrechnung mit dem regulären
@@ -191,7 +195,7 @@ export async function lohnVorschau(heute: string, bis: string): Promise<LohnVors
     }
   }
   // Eine Sonderzahlung (mehr als das Monatsgehalt) im selben Monat des Vorjahres kommt womöglich wieder; abgerechnet zählt sie schon
-  const sonder = (jahr: number, monat: number) => abrechnungen.some((a) => a.jahr === jahr && a.monat === monat && a.brutto > a.monatsgehalt);
+  const sonder = (jahr: number, monat: number) => abrechnungen.some((a) => a.jahr === jahr && a.monat === monat && barlohn(a) > a.monatsgehalt);
   for (const { jahr, monat } of monate(heute, bis)) {
     if (sonder(jahr - 1, monat) && !sonder(jahr, monat)) luecken.push({ jahr, monat, grund: "sonderzahlung" });
   }

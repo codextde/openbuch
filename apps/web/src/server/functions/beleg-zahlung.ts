@@ -74,7 +74,7 @@ export const bucheBarzahlungUmFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-/** Laufendes Skonto und ausbleibende Abbuchungen für die Übersicht */
+/** Ausbleibende Abbuchungen für die Übersicht */
 export const getZahlungshinweise = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(() => zahlungshinweise(today()));

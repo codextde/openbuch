@@ -24,19 +24,8 @@ export const IMAP_PRESETS = {
 
 /** Mailtext, kein Anhang, solange er nicht als Anhang markiert ist (wie mailparser mit den Standardoptionen) */
 const TEXT_TYPES = ["text/plain", "text/html", "message/delivery-status"];
-/**
- * Anhänge, die Haben nicht als Beleg ablegen kann und die oft an gewöhnlichen Mails hängen: Office-Dokumente, Archive außer
- * ZIP (openbuch/mail-anhaenge.ts), Kalendereinträge, Visitenkarten, Signaturen, Lesebestätigungen. Alles andere gilt als möglicher Beleg, auch ein PDF mit
- * unpassendem Typ wie `application/download`: Das Format erkennt Haben beim Ablegen am Inhalt.
- */
-const NO_RECEIPT_TYPES = new Set([
-  "application/msword",
-  "application/vnd.ms-excel",
-  "application/vnd.ms-powerpoint",
-  "application/vnd.rar",
-  "application/x-rar-compressed",
-  "application/x-7z-compressed",
-  "application/gzip",
+/** Beiwerk einer Mail, das nie ein Beleg ist: Kalendereinträge, Visitenkarten, Signaturen, Lesebestätigungen */
+const ACCOMPANYING_TYPES = [
   "text/calendar",
   "application/ics",
   "text/vcard",
@@ -47,6 +36,22 @@ const NO_RECEIPT_TYPES = new Set([
   "application/pgp-keys",
   "message/disposition-notification",
   "text/rfc822-headers",
+];
+export const isAccompanyingType = (type: string) => ACCOMPANYING_TYPES.includes(type);
+/**
+ * Anhänge, die Haben nicht als Beleg ablegen kann und die oft an gewöhnlichen Mails hängen: Office-Dokumente, Archive außer
+ * ZIP (openbuch/mail-anhaenge.ts) und Beiwerk. Alles andere gilt als möglicher Beleg, auch ein PDF mit
+ * unpassendem Typ wie `application/download`: Das Format erkennt Haben beim Ablegen am Inhalt.
+ */
+const NO_RECEIPT_TYPES = new Set([
+  "application/msword",
+  "application/vnd.ms-excel",
+  "application/vnd.ms-powerpoint",
+  "application/vnd.rar",
+  "application/x-rar-compressed",
+  "application/x-7z-compressed",
+  "application/gzip",
+  ...ACCOMPANYING_TYPES,
 ]);
 const NO_RECEIPT_PREFIXES = ["application/vnd.openxmlformats-officedocument.", "application/vnd.oasis.opendocument."];
 

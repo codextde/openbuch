@@ -1,4 +1,4 @@
-import { ohneSteuerzeichen } from "@haben/core";
+import { gekuerzterDateiname } from "@haben/core";
 import { EntpackGrenzeError, unzipBegrenzt } from "@haben/import/entpack-grenze";
 import type { Attachment } from "mailparser";
 
@@ -10,6 +10,8 @@ import type { Attachment } from "mailparser";
 export interface MailDatei {
   bytes: Uint8Array;
   filename: string;
+  /** Woraus sie kommt, bei einer Datei aus einem ZIP dieses */
+  anhang: Attachment;
 }
 
 /** So viele wie beim Hochladen auf einmal */
@@ -25,7 +27,7 @@ const beiwerk = (pfad: string) =>
 const istZip = (bytes: Uint8Array) => bytes[0] === 0x50 && bytes[1] === 0x4b && (bytes[2] === 3 || bytes[2] === 5);
 
 /** Der Inhalt eines ZIP oder als Text, warum es sich nicht öffnen lässt; null für jede andere Datei, auch für Word und Excel, die selbst ZIP sind */
-function ausZip({ bytes, filename }: MailDatei): MailDatei[] | string | null {
+function ausZip({ bytes, filename, anhang }: MailDatei): MailDatei[] | string | null {
   if (!istZip(bytes)) return null;
   const pfade: string[] = [];
   try {
@@ -42,7 +44,7 @@ function ausZip({ bytes, filename }: MailDatei): MailDatei[] | string | null {
     if (dateien.length > DATEIEN_JE_ZIP) return `${filename}: Das ZIP enthält mehr als ${DATEIEN_JE_ZIP} Dateien. Lade sie in mehreren Schritten hoch.`;
     const inhalt = Object.entries(unzipBegrenzt(bytes, { left: ENTPACKT_HOECHSTENS }, (pfad) => !beiwerk(pfad)));
     if (inhalt.length < dateien.length) return `${filename}: Im ZIP heißen mehrere Dateien gleich. Lade sie einzeln hoch.`;
-    return inhalt.map(([pfad, daten]) => ({ bytes: daten, filename: ohneSteuerzeichen(basis(pfad)).trim() || "Beleg" }));
+    return inhalt.map(([pfad, daten]) => ({ bytes: daten, filename: gekuerzterDateiname(basis(pfad)) || "Beleg", anhang }));
   } catch (error) {
     // Etwa eine beschädigte Word-Datei
     if (!/\.zip$/i.test(filename)) return null;
@@ -56,8 +58,8 @@ export function mailDateien(anhaenge: readonly Attachment[]): { dateien: MailDat
   const dateien: MailDatei[] = [];
   const probleme: { filename: string; grund: string }[] = [];
   for (const [index, anhang] of anhaenge.entries()) {
-    const filename = ohneSteuerzeichen(anhang.filename ?? "").trim() || `Anhang-${index + 1}`;
-    const datei = { bytes: new Uint8Array(anhang.content), filename };
+    const filename = gekuerzterDateiname(anhang.filename ?? "") || `Anhang-${index + 1}`;
+    const datei = { bytes: new Uint8Array(anhang.content), filename, anhang };
     const inhalt = ausZip(datei);
     if (typeof inhalt === "string") probleme.push({ filename, grund: inhalt });
     else dateien.push(...(inhalt ?? [datei]));

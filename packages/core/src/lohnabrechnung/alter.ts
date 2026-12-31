@@ -1,3 +1,4 @@
+import { erstesJahrAltersentlastung } from "../lohnsteuer/index.ts";
 import { vollendetAm } from "../sozialversicherung/index.ts";
 
 /*
@@ -7,7 +8,7 @@ import { vollendetAm } from "../sozialversicherung/index.ts";
 
 /** Merker des PAP: 64. Lebensjahr vor Beginn des Jahres vollendet (§ 24a Satz 3 EStG), mit dem Kalenderjahr danach */
 export function altersentlastung(geburtsdatum: string, jahr: number): { ALTER1: 0 | 1; AJAHR: number } {
-  const AJAHR = Number(vollendetAm(geburtsdatum, 64).slice(0, 4)) + 1;
+  const AJAHR = erstesJahrAltersentlastung(geburtsdatum);
   return AJAHR <= jahr ? { ALTER1: 1, AJAHR } : { ALTER1: 0, AJAHR: 0 };
 }
 

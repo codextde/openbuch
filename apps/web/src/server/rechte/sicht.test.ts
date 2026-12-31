@@ -93,6 +93,8 @@ describe("Buchungstexte zum Lohn", () => {
 
 describe.skipIf(!testDatabaseUrl)("Sicht in Journal, Suche und Exporten (Postgres)", () => {
   let sql: postgres.Sql;
+  // Das Jahresarchiv nimmt nur Protokolleinträge seines Jahres, und die Testdaten entstehen heute
+  const jahr = new Date().getFullYear();
 
   async function buchung(datum: string, text: string, quelle = "manuell") {
     await sql.begin(async (t) => {
@@ -106,9 +108,9 @@ describe.skipIf(!testDatabaseUrl)("Sicht in Journal, Suche und Exporten (Postgre
   beforeAll(async () => {
     sql = await setupTestDb();
     await sql`insert into company (id, name, kontenrahmen, taxpayer) values (1, 'Testfirma', 'SKR03', ${JSON.stringify({ a: { idnr: "86095742719", vorname: "Erika", name: "Muster" } })}::jsonb)`;
-    await buchung("2026-05-31", "Lohn Mai 2026 · Jan Geheim", "lohn");
-    await buchung("2026-05-31", "Jan Geheim · Lohn/Gehalt");
-    await buchung("2026-05-20", "Geheimtipp Werbung");
+    await buchung(`${jahr}-01-01`, "Lohn Mai 2026 · Jan Geheim", "lohn");
+    await buchung(`${jahr}-01-01`, "Jan Geheim · Lohn/Gehalt");
+    await buchung(`${jahr}-01-01`, "Geheimtipp Werbung");
     await sql`insert into employees (personalnummer, vorname, nachname, geburtsdatum, art, monatsgehalt, eintritt, steuer_id, iban)
       values (900, 'Jan', 'Geheim', '1980-01-01', 'minijob', 50000, '2025-01-01', '57549285017', 'DE89370400440532013000')`;
     await sql`insert into "user" (id, name, email, email_verified, role) values ('i', 'Erika', 'erika@example.de', true, 'inhaber')`;
@@ -149,11 +151,11 @@ describe.skipIf(!testDatabaseUrl)("Sicht in Journal, Suche und Exporten (Postgre
     const { zeitraumExport } = await import("../modules/archiv/index.ts");
     const { searchBuchhaltung } = await import("../modules/buchhaltung/search.ts");
     const alles = async () => {
-      const blaetter = await zeitraumExport("kontenblaetter", { von: "2026-01-01", bis: "2026-12-31" });
+      const blaetter = await zeitraumExport("kontenblaetter", { von: `${jahr}-01-01`, bis: `${jahr}-12-31` });
       return JSON.stringify([
-        await loadJournal(2026, 5),
-        await kontenblatt("4120", { from: "2026-01-01", to: "2027-01-01" }),
-        await datevJournal(2026, "2026-01-01", "2027-01-01", "SKR03"),
+        await loadJournal(jahr, 1),
+        await kontenblatt("4120", { from: `${jahr}-01-01`, to: `${jahr + 1}-01-01` }),
+        await datevJournal(jahr, `${jahr}-01-01`, `${jahr + 1}-01-01`, "SKR03"),
         blaetter,
       ]);
     };
@@ -173,8 +175,7 @@ describe.skipIf(!testDatabaseUrl)("Sicht in Journal, Suche und Exporten (Postgre
     pruefeZugriff.mockResolvedValue(user);
     const { Route } = await import("../../routes/api/export/$jahr.ts");
     const handlers = (Route.options as unknown as { server: { handlers: { GET: (a: unknown) => Promise<Response> } } }).server.handlers;
-    const jahr = String(new Date().getFullYear());
-    const antwort = await handlers.GET({ request: new Request(`http://localhost:3000/api/export/${jahr}`), params: { jahr } });
+    const antwort = await handlers.GET({ request: new Request(`http://localhost:3000/api/export/${jahr}`), params: { jahr: String(jahr) } });
     const dateien = unzipSync(new Uint8Array(await antwort.arrayBuffer()));
     const text = (pfad: string) => new TextDecoder().decode(dateien[pfad]);
     /** Zeilen aller Dateien, in denen ein Text steht */
@@ -215,7 +216,6 @@ describe.skipIf(!testDatabaseUrl)("Sicht in Journal, Suche und Exporten (Postgre
 
   it("Export für die Betriebsprüfung: dieselben Grenzen", async () => {
     const { zeitraumExport } = await import("../modules/archiv/index.ts");
-    const jahr = new Date().getFullYear();
     const laden = async (sicht: Sicht) => {
       const datei = await mitSicht(sicht, () => zeitraumExport("pruefung", { von: `${jahr}-01-01`, bis: `${jahr}-12-31`, protokoll: "1" }));
       if (!("strom" in datei)) throw new Error("kein ZIP");

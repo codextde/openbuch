@@ -3,6 +3,7 @@ import type postgres from "postgres";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { sichtVon } from "../../rechte/sicht.ts";
 import { setupTestDb, testDatabaseUrl } from "../../test-db.ts";
+import { today } from "../../today.ts";
 
 // Was das Jahresarchiv der Steuerberatung weglässt, das des Inhabers aber nennt
 describe.skipIf(!testDatabaseUrl)("Jahresarchiv für die Steuerberatung (Postgres)", () => {
@@ -37,7 +38,7 @@ describe.skipIf(!testDatabaseUrl)("Jahresarchiv für die Steuerberatung (Postgre
     const { exportYear } = await import("./export.ts");
     for (const leser of ["inhaber", "steuerberatung"] as const) {
       const teile: Uint8Array[] = [];
-      for await (const teil of exportYear(new Date().getFullYear(), new Date(), [], sichtVon({ role: leser }))) teile.push(teil);
+      for await (const teil of exportYear(Number(today().slice(0, 4)), new Date(), [], sichtVon({ role: leser }))) teile.push(teil);
       const dateien = unzipSync(Buffer.concat(teile));
       archive[leser] = Object.fromEntries(Object.entries(dateien).map(([pfad, inhalt]) => [pfad, new TextDecoder().decode(inhalt)]));
     }

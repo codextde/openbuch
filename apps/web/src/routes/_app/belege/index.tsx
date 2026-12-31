@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { z } from "zod/mini";
 import { ErrorBanner } from "../../../components/ErrorBanner.tsx";
 import { Status } from "../../../components/Status.tsx";
+import { SkippedAttachments } from "../../../components/SkippedAttachments.tsx";
 import { DocumentUpload } from "../../../components/DocumentUpload.tsx";
 import { BelegFilterChips, BelegeLeer, belegZaehler, filterName } from "../../../components/BelegeFilter.tsx";
 import { FilterLeiste, FilterSuche, grenzeText, useTextInAdresse } from "../../../components/ListenFilter.tsx";
@@ -143,7 +144,7 @@ function PostfachHinweise({ inbox, inhaber, leer }: { inbox: Postfach; inhaber: 
 }
 
 function DocumentsPage() {
-  const { documents, anzahl, suche: geladeneSuche, aiAvailable, inbox, queue } = Route.useLoaderData();
+  const { documents, anzahl, suche: geladeneSuche, aiAvailable, inbox, skippedMails, queue } = Route.useLoaderData();
   const { user, kontenrahmen, scans } = Route.useRouteContext();
   const inhaber = user.role === "inhaber";
   const { suche, status, sort, dir, von, bis } = Route.useSearch();
@@ -193,6 +194,7 @@ function DocumentsPage() {
         </p>
       )}
       <PostfachHinweise inbox={inbox} inhaber={user.konto === "inhaber"} leer={anzahl.alle === 0} />
+      {skippedMails && <SkippedAttachments {...skippedMails} />}
       {anzahl.alle > 0 && (
         <FilterLeiste
           label="Belege filtern"

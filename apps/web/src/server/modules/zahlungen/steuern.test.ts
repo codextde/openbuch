@@ -137,6 +137,13 @@ describe.skipIf(!testDatabaseUrl)("Steuern per Überweisung (Postgres)", () => {
     expect(zeile).toMatchObject({ key: "steuer:svz:2027", betrag: 80_000, faellig: "2027-02-10", zweck: "198/113/10010 USt-Sondervorauszahlung 2027" });
   });
 
+  it("überweist sie bei einer Dauerfristverlängerung im Lauf des Jahres zur ersten Voranmeldung mit längerer Frist (#4293)", async () => {
+    await sql`insert into vat_extensions (year, active, sondervorauszahlung, from_month) values (2026, true, 80_000, 11)`;
+    await weg({});
+    const [zeile] = await zeilen(new Date("2026-12-01T08:00:00Z"));
+    expect(zeile).toMatchObject({ key: "steuer:svz:2026", betrag: 80_000, faellig: "2026-12-10" });
+  });
+
   const gezahlt = async (betrag: number, tag: string, wozu: object) => {
     await sql`insert into bank_imports (bank_account_id, filename, sha256, format, added, skipped)
       select ${konto.id}, 'umsaetze.csv', 'steuern', 'csv', 0, 0 where not exists (select 1 from bank_imports)`;

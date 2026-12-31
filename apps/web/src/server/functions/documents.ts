@@ -43,6 +43,7 @@ import {
   kiIbanAbweichung,
   loadExtractionLimits,
   nextExtractionAttempt,
+  openSkippedMails,
   pageBookingIssues,
   plannedCancellationDate,
   queueExtraction,
@@ -76,7 +77,7 @@ import {
 } from "../modules/bank/index.ts";
 import { belegGirocodeZuZahlen, belegZahlstand } from "../modules/zahlungen/index.ts";
 import { authMiddleware, readMiddleware } from "../middleware.ts";
-import { ansichtIn } from "../rechte/konto.ts";
+import { ansichtIn, hatRecht } from "../rechte/konto.ts";
 import { ownAccountsOverview } from "../modules/eigene-konten/index.ts";
 import { listBetriebe, kostenstellenZurWahl } from "../modules/kostenstellen/index.ts";
 import {
@@ -103,12 +104,15 @@ export const getDocuments = createServerFn({ method: "GET" })
   .middleware([readMiddleware])
   .validator(beleglisteSchema)
   .handler(async ({ data, context }) => {
-    const inbox = context.user.role === "inhaber" ? await loadInboxSettings() : null;
+    const inhaber = context.user.role === "inhaber";
+    const inbox = inhaber ? await loadInboxSettings() : null;
     return {
       ...(await belegliste(data, (await loadCompany()).kontenrahmen)),
       aiAvailable: await extractionAvailable(),
       queue: await queueOverview(),
       inbox: inbox?.enabled ? { username: inbox.username, folder: inbox.folder, lastRunAt: inbox.lastRunAt, lastError: inbox.lastError } : null,
+      // Auch ohne Postfach: Es kann inzwischen entfernt sein, die Rechnung fehlt trotzdem
+      skippedMails: inhaber ? await openSkippedMails(!hatRecht(context.user, "verkauf", "lesen")) : null,
     };
   });
 
