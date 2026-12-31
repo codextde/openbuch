@@ -35,6 +35,7 @@ Solche Einnahmen trägst du unter **Eintragen** mit der Art **Bareinnahme ohne R
 
     Die Umsatzsteuer ist sofort fällig, nicht erst „nicht fällig“ wie bei einer Rechnung mit Ist-Versteuerung. So bucht auch [Direkt buchen](bank-kategorie.md) im Bankabgleich eine Zahlung ohne Rechnung.
 - **Steuer des Ziellands** steht zur Wahl, sobald der [One-Stop-Shop](one-stop-shop.md) eingetragen ist. Du wählst dazu Land, Satz und Leistungsdatum; in der [Tageseinnahme](kasse-laden.md#tageseinnahme-eintragen) und beim Mehrbetrag zu einer Rechnung gibt es sie nicht.
+- **Versand an Privatkunden in ein anderes EU-Land:** Bei 19 % und 7 % gibst du unter **An Privatkunden in einem anderen EU-Land verkauft?** das Land an. Der Verkauf zählt dann zur [Schwelle von 10.000 €](umsatzsteuer.md#privatkunden-in-anderen-eu-ländern).
 - **Konto der Kleinunternehmererlöse:** Für Buchungsjahre bis 2024 steht statt 8192 bzw. 4184 das Konto 8195 bzw. 4185 ([Neue Ausgabe des Kontenrahmens](buchhaltung-kontenrahmen.md#neue-ausgabe-des-kontenrahmens)).
 - **Kleinunternehmer** wählen „Kleinunternehmer“; wer es im Monat der Bareinnahme nicht ist, bekommt diese Wahl nicht und Haben lehnt sie ab, ebenso 19 %, 7 % oder 0 % (Photovoltaik) als Kleinunternehmer.
 - **Steuerfrei** gilt nur für Umsätze nach § 4 Nr. 8 bis 29 UStG, etwa Heilbehandlung oder Unterricht, ohne Vorsteuerabzug. Innergemeinschaftliche Lieferungen und Ausfuhren brauchen Rechnung und Nachweise und bleiben bei den [Rechnungen](rechnungen.md).

@@ -46,7 +46,7 @@ import {
 } from "../modules/umsatzsteuer/index.ts";
 import { UserError } from "../errors.ts";
 import { MAX_DOCUMENT_SIZE } from "../modules/belege/index.ts";
-import { euSchwelleLaufendesJahr, euSchwellenStand } from "../modules/rechnungen/index.ts";
+import { euOhneLand, euSchwelleLaufendesJahr, euSchwellenStand } from "../modules/rechnungen/index.ts";
 import { kleinunternehmerStand, vorpruefung } from "../modules/auswertungen/index.ts";
 import { elsterClient, elsterMode, loadActiveCertificate, SPERRE, starteAuftrag, unklareUebermittlung } from "../modules/elster/index.ts";
 import { env } from "../env.ts";
@@ -121,6 +121,8 @@ export const getVatPeriod = createServerFn({ method: "GET" })
       kleinunternehmer,
       /** Umsätze an Privatkunden im EU-Ausland im Jahr des Zeitraums (#3656); null bei Kleinunternehmern */
       euSchwelle: kleinunternehmer ? null : await euSchwellenStand(period.year),
+      /** Verkäufe vom Marktplatz oder Zahlungsdienstleister mit deutscher Steuer, deren Land fehlt */
+      euOhneLand: kleinunternehmer ? null : await euOhneLand(period.year),
       /** Mehrere Betriebe eingeschaltet: Die Seite verweist auf die Umsatzsteuer je Betrieb (#484) */
       betriebe: betriebeAktiv(company),
       /** Zählt der Zeitraum wie bei den Fristen (`voranmeldungenAb`, #2103)? Nur dann wird er ohne Anmeldung überfällig */

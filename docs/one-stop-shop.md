@@ -18,7 +18,7 @@ Unter **Umsatzsteuer › One-Stop-Shop** trägst du den ersten Tag und den Grund
 | Steuer des Ziellands, freiwillig | Du verzichtest auf die Schwelle; das bindet dich zwei Kalenderjahre ([§ 3a Abs. 5 Satz 4 und 5](https://www.gesetze-im-internet.de/ustg_1980/__3a.html), [§ 3c Abs. 4 UStG](https://www.gesetze-im-internet.de/ustg_1980/__3c.html), für Leistungen ab 2027 § 3f UStG) |
 | Wieder deutsche Umsatzsteuer | Zum 1. Januar, wenn du im Vorjahr unter der Schwelle geblieben bist |
 
-Zur Schwelle zählen deine Rechnungen und die [Verkäufe ohne Rechnung](#ohne-rechnung), netto und nach dem Tag der Leistung.
+Zur Schwelle zählen deine Rechnungen und die Verkäufe ohne Rechnung, netto und nach dem Tag der Leistung. Bei Verkäufen mit deutscher Umsatzsteuer muss dafür [das Land angegeben](umsatzsteuer.md#privatkunden-in-anderen-eu-ländern) sein.
 
 ### Anmeldung beim BZSt
 
@@ -68,6 +68,8 @@ Bar kassiert, etwa auf einer Messe mit Versand ins Ausland: In der [Kasse](kasse
 Aus Abrechnungen von Amazon.se und Amazon.pl geht das nicht: Sie stehen zum Monatskurs im Konto, der One-Stop-Shop verlangt den Kurs der Europäischen Zentralbank vom letzten Tag des Quartals ([§ 16 Abs. 6 Satz 4 UStG](https://www.gesetze-im-internet.de/ustg_1980/__16.html)). Schreib für diese Verkäufe eine Rechnung in Euro zu diesem Kurs.
 
 Die Kategorien erscheinen, sobald unter One-Stop-Shop ein Tag oder die Anmeldung eingetragen ist. Digitales aus einem App-Store oder über einen Marktplatz gehört meist nicht hierher: Dort schuldet in der Regel der Betreiber die Umsatzsteuer ([§ 3 Abs. 11a UStG](https://www.gesetze-im-internet.de/ustg_1980/__3.html)).
+
+Führt ein Verkauf mit deutscher Umsatzsteuer über die Schwelle oder gilt am Leistungstag schon die Steuer des Ziellands, bucht OpenBuch ihn nicht und nennt den Grund. Gibst du das Land erst nachträglich an, bleibt die Buchung stehen; der Abschnitt auf der Seite **Umsatzsteuer** sagt dann, was neu zu buchen ist.
 
 ## Meldung je Quartal
 
@@ -122,7 +124,6 @@ Zu jedem Umsatz musst du zehn Jahre lang Angaben aufbewahren und auf Anfrage ele
 
 - Nur die EU-Regelung mit Versand aus Deutschland. Lager oder Betriebsstätten in anderen EU-Ländern, die Einfuhrregelung (IOSS) und die Regelung für Unternehmen außerhalb der EU fehlen.
 - Nur Euro: Der Kurs gilt erst am Ende des Quartals (§ 16 Abs. 6 Satz 4 UStG), und OpenBuch ruft ihn nicht ab.
-- Verkäufe ohne Rechnung mit deutscher Steuer, also unter der Schwelle, zählt OpenBuch nur aus einem verbundenen [Webshop](webshops.md#umsatzsteuer) mit. Bei den übrigen kennt es das Land nicht.
 - Keine Abschlags- und Schlussrechnungen und keine Kleinunternehmer.
 - Nullsätze einzelner Länder, etwa für Bücher in Irland, und Sondersätze auf Korsika stehen nicht zur Auswahl. Madeira und die Azoren erkennt OpenBuch an der Postleitzahl. Ware nach Nordirland geht nicht.
 - Rechnungen aus der Zeit vor dem Umzug fehlen in der Meldung. Trägst du sie im Portal nach, weicht die Erklärung vom Stand in OpenBuch ab.

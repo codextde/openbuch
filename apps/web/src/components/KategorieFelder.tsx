@@ -19,6 +19,7 @@ import {
 } from "@haben/core";
 import { Link } from "@tanstack/react-router";
 import { useId, useState } from "react";
+import { EuKundeWahl } from "../openbuch/umsatzsteuer/EuKundeWahl.tsx";
 import { DatumFeld } from "./DatumFeld.tsx";
 import { Icon } from "./Icon.tsx";
 import { Field } from "./Field.tsx";
@@ -175,6 +176,10 @@ export function KategorieFelder(props: KategorieFelderProps) {
       </div>
       {steuerfrei && <SteuerfreieEinnahmeFelder {...props} />}
       {oss && <OssZahlungFelder value={value} buchungstag={props.buchungstag} fehler={props.befreiungFehler} jeUmsatz={props.jeUmsatz} onChange={onChange} />}
+      {/* Ohne Buchungstag ist es eine Regel, keine Zahlung */}
+      {value.kategorie === "erloese" && value.steuersatz > 0 && props.buchungstag && (
+        <EuKundeWahl value={value.oss} buchungstag={props.buchungstag} jeUmsatz={props.jeUmsatz} onChange={(euKunde) => onChange({ ...value, oss: euKunde })} />
+      )}
       <EigenesKontoWahl
         accounts={options.ownAccounts ?? []}
         category={eltern ?? ""}

@@ -297,7 +297,7 @@ export async function bookPart(
     gbrPartnerNumber,
     lines: onLedger(lines, company.kontenrahmen, bank),
   });
-  if (part.kind === "kategorie") await merkeOssEinnahme(tx, allocation!.id, part.kategorie);
+  if (part.kind === "kategorie") await merkeOssEinnahme(tx, { id: allocation!.id, tag: bank.bookingDate, amount: part.amount }, part.kategorie);
   if (part.kind === "posten") await postenBewegung(tx, part.posten, { allocationId: allocation!.id });
   if (part.note?.trim()) await addNote(tx, { id: allocation!.id, kind, ...target }, part.note);
   // Zahlung vor der Ausführung (#693): Die vorausdatierte Freigabe zurücknehmen, den Rest wieder festschreiben —

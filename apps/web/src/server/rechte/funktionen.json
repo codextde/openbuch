@@ -933,6 +933,8 @@
   "oss:fileOssMeldung": "steuern",
   "oss:withdrawOssMeldung": "steuern",
   "oss:adoptOss": "festschreiben",
+  "oss:getEuVerkaeufe": "steuern",
+  "oss:saveEuVerkaeufe": "steuern",
   "papierkram:savePapierkramLogin": "inhaber",
   "papierkram:removePapierkramLogin": "inhaber",
   "papierkram:startPapierkramImport": "inhaber",

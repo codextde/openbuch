@@ -187,7 +187,7 @@ function VatPeriodPage() {
         }}
       />
       {data.aenderungen && <NachDerMeldungImZeitraum meldung={data.aenderungen} />}
-      <EuSchwelleAbschnitt key={`eu-${data.period.year}`} stand={data.euSchwelle} />
+      <EuSchwelleAbschnitt key={`eu-${data.period.year}`} stand={data.euSchwelle} ohneLand={data.euOhneLand} />
       {/* Außerhalb des Editors: der baut sich nach jedem Speichern der Anmeldung neu auf und verwürfe sonst die Auswahl hier */}
       <FristenAbschnitt frequency={data.frequency} dauerfrist={data.dauerfrist} setup={data} offen={fristenOffen} onOffen={setFristenOffen} />
     </>

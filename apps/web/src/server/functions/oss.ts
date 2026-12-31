@@ -13,7 +13,15 @@ import {
   speichereOssWechsel,
   vermerkeOssMeldung,
 } from "../modules/oss/index.ts";
-import { euSchwellenStand, ossMitDeutscherSteuer, ossUnpassend, uebernehmeOss } from "../modules/rechnungen/index.ts";
+import {
+  euSchwellenStand,
+  euVerkaeufeJahr,
+  euVerkaeufeSchema,
+  ossMitDeutscherSteuer,
+  ossUnpassend,
+  setzeEuVerkaeufe,
+  uebernehmeOss,
+} from "../modules/rechnungen/index.ts";
 import { ladeOssEinstellung, ladeOssWechsel, loadCompany } from "../modules/stammdaten/index.ts";
 import { today } from "../today.ts";
 
@@ -86,3 +94,14 @@ export const adoptOss = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(z.object({ id: z.uuid(), treatment: z.enum(OSS_BEHANDLUNG_KEYS) }))
   .handler(({ data, context }) => uebernehmeOss(context.user.id, data.id, data.treatment));
+
+/** Verkäufe ohne Rechnung mit deutscher Umsatzsteuer aus dem Jahr und dem Vorjahr, für die Schwelle von 10.000 € */
+export const getEuVerkaeufe = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .validator(z.object({ jahr: z.number().int().min(2000).max(9998) }))
+  .handler(({ data }) => euVerkaeufeJahr(data.jahr));
+
+export const saveEuVerkaeufe = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(euVerkaeufeSchema)
+  .handler(({ data, context }) => setzeEuVerkaeufe(context.user.id, data));

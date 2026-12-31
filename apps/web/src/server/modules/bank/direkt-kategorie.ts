@@ -44,7 +44,7 @@ export class KategorieError extends UserError {}
 /** Die Oberfläche führt das leere Feld als leere Zeichenkette; ohne die Umwandlung lehnte `z.uuid()` jede Buchung ohne eigenes Konto ab */
 export const eigenesKontoSchema = z.preprocess((wert) => (wert === "" ? undefined : wert), z.uuid().nullish());
 
-/** Land und Tag der Leistung bei der Steuer des Ziellands */
+/** Land und Tag der Leistung bei der Steuer des Ziellands; mit deutscher Steuer der Privatkunde im EU-Ausland (eu-verkaeufe.ts) */
 export const ossDirektSchema = z.object({ land: z.string().regex(/^[A-Z]{2}$/), leistungstag: z.iso.date() });
 
 /**

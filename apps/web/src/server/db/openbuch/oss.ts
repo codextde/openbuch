@@ -59,3 +59,18 @@ export const ossBareinnahmen = pgTable("openbuch_oss_bareinnahmen", {
   leistungstag: date("leistungstag", { mode: "string" }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Verkauf ohne Rechnung mit deutscher Steuer: Land des Privatkunden in der EU, `land` null = zählt nicht zur Schwelle */
+export const euVerkaeufe = pgTable("openbuch_eu_verkaeufe", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  allocationId: uuid("allocation_id")
+    .unique()
+    .references(() => allocations.id),
+  cashEntryId: uuid("cash_entry_id")
+    .unique()
+    .references(() => cashEntries.id),
+  land: text("land"),
+  leistungstag: date("leistungstag", { mode: "string" }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});

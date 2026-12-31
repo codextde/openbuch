@@ -257,6 +257,7 @@
   "openbuch_mitarbeiter_einladungen": "inhaber",
   "openbuch_mitarbeiter_versionen": "lohn",
   "openbuch_mitarbeiter_zugang": "inhaber",
+  "openbuch_eu_verkaeufe": "exporte",
   "openbuch_oss_bareinnahmen": "exporte",
   "openbuch_oss_einnahmen": "exporte",
   "openbuch_oss_meldung_ruecknahmen": "exporte",

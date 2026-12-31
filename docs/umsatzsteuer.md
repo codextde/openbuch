@@ -89,11 +89,20 @@ Ob dich die Schwelle von 10.000 € für [Privatkunden in anderen EU-Ländern](r
 | Schwelle mit Rechnung … überschritten | Ab dieser Rechnung gilt die Umsatzsteuer im Land des Kunden |
 | Schwelle schon 2025 überschritten | Das ganze folgende Jahr gilt die Umsatzsteuer im Land des Kunden |
 | Ausländische Steuer ohne Schwelle: Live-Angebote in Österreich | Hier gilt immer die Umsatzsteuer im Land des Kunden |
+| vorläufig, 132 Verkäufe ohne Land | Verkäufe vom Marktplatz oder Zahlungsdienstleister, bei denen das Land noch fehlt |
 | vorläufig, 2 Rechnungen ungeklärt | Bei diesen Rechnungen fehlt die Angabe zu Privatkunde oder Leistung; [nachholen](rechnungen-eu-privatkunden.md#antwort-nachholen) lässt sie sich nicht immer |
 
 Aufgeklappt stehen dort die Summen je Land für das Vorjahr und das Jahr und die Rechnungen dahinter. Abschläge zählen mit ihrem eigenen Leistungstag.
 
-Verkäufe ohne Rechnung in Haben, etwa aus Kasse, Marktplatz oder der Zeit vor dem Umzug, fehlen; rechne sie selbst dazu.
+Verkäufe ohne Rechnung zählen mit, sobald ihr Land feststeht:
+
+- **Mit der Steuer des Ziellands gebucht:** Das Land steht in der Buchung ([One-Stop-Shop](one-stop-shop.md#ohne-rechnung)).
+- **Mit deutscher Umsatzsteuer auf Erlöse gebucht:** Gib das Land beim Buchen unter **An Privatkunden in einem anderen EU-Land verkauft?** an oder später hier unter **Länder angeben**, für viele Verkäufe auf einmal. Die Buchung bleibt, wie sie ist.
+- **Vom Marktplatz oder Zahlungsdienstleister ohne Angabe:** Das Land steht nicht in der Zahlung. OpenBuch nennt Zahl und Summe, und das Ergebnis bleibt vorläufig, bis du geantwortet hast. Ging alles nach Deutschland, reicht ein Klick auf **Alle** und **Zählt nicht**.
+- **Bar oder auf dem Bankkonto ohne Angabe:** zählt als Verkauf in Deutschland. Hast du etwas ins EU-Ausland verschickt, gib das Land an.
+- **Aus einem verbundenen [Webshop](webshops.md#umsatzsteuer):** zählt von selbst.
+
+Was du vor dem Umzug zu OpenBuch verkauft hast, fehlt; rechne es selbst dazu.
 
 Rechnungen mit dem Satz im Land des Kunden und die Meldung je Quartal: [One-Stop-Shop](one-stop-shop.md).
 

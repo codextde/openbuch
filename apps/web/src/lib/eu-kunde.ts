@@ -2,6 +2,7 @@ import {
   euEinordnung,
   type EuKunde,
   euKundenland,
+  type EuRechnung,
   type EuSchwellenStand,
   EU_SCHWELLE,
   formatEuro,
@@ -71,15 +72,30 @@ export const euHinweisNoetig = (stand: EuSchwellenStand): boolean =>
   stand.nahe || stand.stufe === "ueberschritten" || stand.stufe === "vorjahr" || laenderOhneSchwelle(stand).length > 0;
 
 /** Das Ergebnis für die Seite Umsatzsteuer: „Deutsche Umsatzsteuer gilt: 3.420,00 € von 10.000,00 € netto“; `ungeklaert` macht es vorläufig */
-export function euErgebnis(stand: EuSchwellenStand, ungeklaert: number): string {
+export function euErgebnis(stand: EuSchwellenStand, ungeklaert: number, ohneLand = 0): string {
   const ohneSchwelle = laenderOhneSchwelle(stand);
   const teile = [schwellenSatz(stand), ohneSchwelle.length > 0 && `Ausländische Steuer ohne Schwelle: Live-Angebote in ${laenderListe(ohneSchwelle)}`].filter(
     Boolean,
   );
-  const offen = `${ungeklaert} ${ungeklaert === 1 ? "Rechnung" : "Rechnungen"} ungeklärt`;
-  if (teile.length === 0) return ungeklaert > 0 ? `Vorläufig: ${offen}` : "Betrifft dich nicht";
-  return [...teile, ungeklaert > 0 && `vorläufig, ${offen}`].filter(Boolean).join(" · ");
+  const offen = [
+    ungeklaert > 0 && `${ungeklaert} ${ungeklaert === 1 ? "Rechnung" : "Rechnungen"} ungeklärt`,
+    ohneLand > 0 && `${ohneLand} ${ohneLand === 1 ? "Verkauf" : "Verkäufe"} ohne Land`,
+  ]
+    .filter(Boolean)
+    .join(", ");
+  if (teile.length === 0) return offen ? `Vorläufig: ${offen}` : "Betrifft dich nicht";
+  return [...teile, offen && `vorläufig, ${offen}`].filter(Boolean).join(" · ");
 }
+
+/** Verkäufe ohne Rechnung, die noch mit deutscher Steuer stehen, obwohl die Schwelle mit ihnen oder davor überschritten ist */
+export function euUmzubuchen({ jahr, stufe, ueberschreitend, rechnungen }: EuSchwellenStand & { rechnungen: readonly EuRechnung[] }): EuRechnung[] {
+  const ab = stufe === "vorjahr" ? `${jahr}-01-01` : stufe === "ueberschritten" ? ueberschreitend?.leistungstag : undefined;
+  if (!ab) return [];
+  return rechnungen.filter((r) => r.quelle && !r.imZielland && r.netto > 0 && r.einordnung === "schwelle" && r.leistungstag >= ab);
+}
+
+/** „Rechnung RE-7“, ohne Rechnung „Verkauf vom 12.05.2026“ */
+export const euBeleg = (r: Pick<EuRechnung, "quelle" | "nummer"> | null): string => (r?.quelle ? `Verkauf vom ${r.nummer}` : `Rechnung ${r?.nummer ?? ""}`);
 
 function schwellenSatz(stand: EuSchwellenStand): string | null {
   switch (stand.stufe) {
@@ -88,7 +104,7 @@ function schwellenSatz(stand: EuSchwellenStand): string | null {
     case "darunter":
       return `Deutsche Umsatzsteuer gilt: ${formatEuro(stand.laufend.schwelle)} von ${formatEuro(EU_SCHWELLE)} netto`;
     case "ueberschritten":
-      return `Schwelle mit Rechnung ${stand.ueberschreitend?.nummer ?? ""} überschritten`;
+      return `Schwelle mit ${euBeleg(stand.ueberschreitend)} überschritten`;
     case "vorjahr":
       return `Schwelle schon ${stand.jahr - 1} überschritten`;
   }

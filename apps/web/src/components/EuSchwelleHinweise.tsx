@@ -1,6 +1,6 @@
 import { EU_SCHWELLE, type EuSchwellenStand, formatEuro, ossFrist, periodKey, type VatPeriod } from "@haben/core";
 import { Link } from "@tanstack/react-router";
-import { euHinweisNoetig, laenderListe, laenderOhneSchwelle } from "../lib/eu-kunde.ts";
+import { euBeleg, euHinweisNoetig, laenderListe, laenderOhneSchwelle } from "../lib/eu-kunde.ts";
 import { formatDate, formatLongDate } from "../lib/format.ts";
 import { NewTabLink } from "./NewTabLink.tsx";
 import { EU_SCHWELLE_ID } from "./umsatzsteuer/EuSchwelleAbschnitt.tsx";
@@ -74,8 +74,8 @@ function Ueberschritten({ stand, heute }: { stand: EuSchwellenStand; heute: stri
   return (
     <>
       <li>
-        Mit Rechnung {rechnung.nummer} (Leistung am {formatDate(rechnung.leistungstag)}) liegst du {stand.jahr} über {formatEuro(EU_SCHWELLE)}. Ab dieser
-        Rechnung gilt die Umsatzsteuer im Land des Kunden.
+        Mit {euBeleg(rechnung)} (Leistung am {formatDate(rechnung.leistungstag)}) liegst du {stand.jahr} über {formatEuro(EU_SCHWELLE)}. Ab dieser Leistung gilt
+        die Umsatzsteuer im Land des Kunden.
       </li>
       <li>
         {heute <= frist ? (
