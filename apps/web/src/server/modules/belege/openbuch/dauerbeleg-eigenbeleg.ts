@@ -31,7 +31,7 @@ const euro = (cents: Cents) => `${(cents / 100).toLocaleString("de-DE", { minimu
 type Angaben = Pick<Dauerbeleg, "name" | "supplierName" | "amounts" | "recurrence" | "nextDate" | "taxShown" | "kleinbetrag">;
 
 async function eigenbeleg(v: Angaben, wer: string): Promise<DauerbelegFile> {
-  const bytes = blattPdf({
+  const bytes = await blattPdf({
     titel: "Eigenbeleg über eine wiederkehrende Ausgabe",
     firma: await loadCompany(),
     einleitung: "Für diese Ausgabe gibt es keinen Vertrag und keine Dauerrechnung.",

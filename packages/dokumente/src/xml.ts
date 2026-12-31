@@ -27,7 +27,7 @@ export async function buildEInvoice(doc: InvoiceDocument): Promise<{ xml: string
   const data = toEInvoiceData(doc);
   const lines = eInvoiceLines(doc.lines, texts(doc.language), doc.groupedNumbering);
   const ergaenzt = (xml: string) => mitGln(mitGtin(xml, lines), doc);
-  const visual = doc.selfBilledBy ? renderSelfBillingPdf(doc) : renderInvoicePdf(doc);
+  const visual = await (doc.selfBilledBy ? renderSelfBillingPdf(doc) : renderInvoicePdf(doc));
 
   if (doc.format === "zugferd") {
     const xml = ergaenzt(ciiXml(data, "factur-x"));

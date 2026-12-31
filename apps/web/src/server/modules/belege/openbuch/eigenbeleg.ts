@@ -83,7 +83,7 @@ export async function eigenbelegErfassen(actor: string, wer: string, raw: Eigenb
   if (input.datum > today()) throw new DocumentError("Das Datum liegt in der Zukunft.");
   const firma = await loadCompany();
   const { betrag, angaben } = betragVon(input);
-  const pdf = blattPdf({
+  const pdf = await blattPdf({
     titel: "Eigenbeleg",
     firma,
     einleitung: "Für diese Ausgabe gibt es keine Rechnung und keine Quittung.",

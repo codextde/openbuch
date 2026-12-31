@@ -214,7 +214,7 @@ describe.skipIf(!testDatabaseUrl)("Standard-Textbaustein je Belegart (Postgres, 
     const standard = pdfText((await docs.confirmationPdf(ohneText.id)).pdf);
     const lieferschein = pdfText((await lieferscheinZumAngebot(mitText.id)).pdf);
     if (eigene === null || standard === null || lieferschein === null) return; // ohne pdftotext nur die Erzeugung geprüft
-    // Entscheidung des Maintainers in #1576: Der eigene Text des Angebots geht vor
+    // Der eigene Text des Angebots geht vor (#1576), hier auch nach #4387
     expect(eigene).toContain("Einleitung des Angebots");
     expect(eigene).not.toContain(`Vielen Dank für Ihren Auftrag ${mitText.number}.`);
     expect(standard).toContain(`Vielen Dank für Ihren Auftrag ${ohneText.number}.`);

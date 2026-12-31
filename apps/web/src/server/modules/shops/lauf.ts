@@ -92,8 +92,9 @@ async function abgleich(shop: Shop, umsatzStand: UmsatzStand, { weiter, freigebe
     // Zuerst: Ein inzwischen festgeschriebener Entwurf gilt als gebucht, bevor neue Angaben zu seiner Bestellung kommen
     await gepruefteEntwuerfe(shop);
     await holen(shop, weiter);
-    const fehler = [...meldungen, ...(await uebernehmen(shop, umsatzStand, weiter)), ...(await zahlungenZuordnen(shop, weiter))];
-    await merken(shop.id, { letzterAbruf: new Date(), letzterFehler: "" });
+    const offenGeblieben = await uebernehmen(shop, umsatzStand, weiter);
+    const fehler = [...meldungen, ...offenGeblieben, ...(await zahlungenZuordnen(shop, weiter))];
+    await merken(shop.id, { letzterAbruf: new Date(), letzterFehler: (offenGeblieben[0] ?? "").slice(0, 500) });
     return fehler;
   } catch (error) {
     if (error instanceof LaufAbgeloest) return [];

@@ -14,7 +14,7 @@ export const SETTINGS_AREAS = [
     keywords:
       "Zahlungsziel Skonto Vorkasse Zahlungsplan Netto Brutto ablaufende Angebote nachfassen Erinnerung Kundenportal Kundenlink online annehmen AGB Widerrufsbelehrung online bezahlen Stripe Mollie PayPal Zahlung",
   },
-  { id: "belegtexte", gruppe: "haeufig", label: "Belegtexte", hint: "Zahlungs- und Angebotstexte auf Deutsch und Englisch" },
+  { id: "belegtexte", gruppe: "haeufig", label: "Belegtexte", hint: "Zahlungs-, Angebots- und Bestätigungstexte auf Deutsch und Englisch" },
   { id: "gestaltung", gruppe: "haeufig", label: "Beleggestaltung", hint: "Logo, Briefpapier, Farbe, Fußzeile" },
   { id: "elster", gruppe: "haeufig", label: "ELSTER", hint: "Zertifikat und Übermittlung", keywords: "ERiC" },
   { id: "email", gruppe: "haeufig", label: "E-Mail", hint: "Versand, Vorlagen, Signatur, Postfach für Belege" },

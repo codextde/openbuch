@@ -9,8 +9,8 @@ type Gesendet = { to: string; subject: string; text: string; attachments?: { fil
 
 const actor = "test-user";
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
-const pdf = (titel: string) =>
-  Buffer.from(buildRechtstextPdf({ titel, firma: "Testfirma", fassung: "Fassung 1", text: `Inhalt von ${titel}.`, tag: "2026-09-01" }));
+const pdf = async (titel: string) =>
+  Buffer.from(await buildRechtstextPdf({ titel, firma: "Testfirma", fassung: "Fassung 1", text: `Inhalt von ${titel}.`, tag: "2026-09-01" }));
 
 describe.skipIf(!testDatabaseUrl)("E-Mails mit Vorlagen und Dateien (Postgres)", () => {
   let belege: typeof import("../index.ts");
@@ -154,11 +154,11 @@ describe.skipIf(!testDatabaseUrl)("E-Mails mit Vorlagen und Dateien (Postgres)",
 
   it("schickt die Anhänge der Vorlage mit, abwählbar je E-Mail", async () => {
     const id = await rechnung();
-    await dateien.addMailFile(actor, { bytes: pdf("AGB"), filename: "AGB.pdf" }, RECHNUNG);
-    await dateien.addMailFile(actor, { bytes: pdf("Terms"), filename: "Terms.pdf" }, { ...RECHNUNG, language: "en" });
-    await dateien.addMailFile(actor, { bytes: pdf("Wartung"), filename: "Wartung.pdf" }, { ...RECHNUNG, templateId: "v1" });
+    await dateien.addMailFile(actor, { bytes: await pdf("AGB"), filename: "AGB.pdf" }, RECHNUNG);
+    await dateien.addMailFile(actor, { bytes: await pdf("Terms"), filename: "Terms.pdf" }, { ...RECHNUNG, language: "en" });
+    await dateien.addMailFile(actor, { bytes: await pdf("Wartung"), filename: "Wartung.pdf" }, { ...RECHNUNG, templateId: "v1" });
     // Dieselbe Datei steht an einer Vorlage nur einmal
-    await dateien.addMailFile(actor, { bytes: pdf("AGB"), filename: "AGB.pdf" }, RECHNUNG);
+    await dateien.addMailFile(actor, { bytes: await pdf("AGB"), filename: "AGB.pdf" }, RECHNUNG);
 
     const wahl = await angebot.versandDateienFuer("rechnung", id, true);
     expect(wahl.vorlagen.map((d) => [d.filename, d.templateId])).toEqual([
@@ -182,8 +182,8 @@ describe.skipIf(!testDatabaseUrl)("E-Mails mit Vorlagen und Dateien (Postgres)",
       "Als Anhang sind PDF, JPEG und PNG erlaubt",
     );
     const angaben = { label: "Rahmenvertrag", date: "2026-01-01" };
-    const eigene = await stamm.addContactFile(actor, contactId, angaben, { bytes: pdf("Vertrag"), filename: "Vertrag.pdf" });
-    const fremde = await stamm.addContactFile(actor, await kontakt("Andere GmbH"), angaben, { bytes: pdf("Geheim"), filename: "Geheim.pdf" });
+    const eigene = await stamm.addContactFile(actor, contactId, angaben, { bytes: await pdf("Vertrag"), filename: "Vertrag.pdf" });
+    const fremde = await stamm.addContactFile(actor, await kontakt("Andere GmbH"), angaben, { bytes: await pdf("Geheim"), filename: "Geheim.pdf" });
 
     const wahl = await angebot.versandDateienFuer("rechnung", id, true);
     expect(wahl.unterlagen).toMatchObject([{ id: eigene, label: "Rahmenvertrag", filename: "Vertrag.pdf" }]);
@@ -211,7 +211,7 @@ describe.skipIf(!testDatabaseUrl)("E-Mails mit Vorlagen und Dateien (Postgres)",
 
   it("setzt Anhänge beim Angebot hinter das PDF, das gespeicherte bleibt gleich", async () => {
     const id = await festesAngebot();
-    const agb = await dateien.addMailFile(actor, { bytes: pdf("AGB"), filename: "AGB.pdf" }, null);
+    const agb = await dateien.addMailFile(actor, { bytes: await pdf("AGB"), filename: "AGB.pdf" }, null);
     const bild = await dateien.addMailFile(actor, { bytes: PNG, filename: "Skizze.png" }, null);
     const gewaehlt = [agb, bild].map((d) => ({ art: "datei" as const, id: d.id }));
     await belege.sendQuoteMail(actor, id, { ...text, dateien: gewaehlt });
@@ -242,8 +242,8 @@ describe.skipIf(!testDatabaseUrl)("E-Mails mit Vorlagen und Dateien (Postgres)",
 
   it("sendet zum Termin die beim Planen gewählten Dateien und räumt sie vorher nicht weg", async () => {
     const id = await festesAngebot();
-    const { id: datei } = await dateien.addMailFile(actor, { bytes: pdf("Plan"), filename: "Plan.pdf" }, null);
-    const { id: liegen } = await dateien.addMailFile(actor, { bytes: pdf("Rest"), filename: "Rest.pdf" }, null);
+    const { id: datei } = await dateien.addMailFile(actor, { bytes: await pdf("Plan"), filename: "Plan.pdf" }, null);
+    const { id: liegen } = await dateien.addMailFile(actor, { bytes: await pdf("Rest"), filename: "Rest.pdf" }, null);
     const jetzt = new Date("2026-09-10T08:00:00Z");
     await belege.planMail(
       actor,
@@ -267,8 +267,8 @@ describe.skipIf(!testDatabaseUrl)("E-Mails mit Vorlagen und Dateien (Postgres)",
   const TERMIN = { date: "2026-09-11", hour: 9 };
   const VORHER = new Date("2026-09-10T08:00:00Z");
   const zumTermin = () => lauf.runDueScheduledMails(new Date("2026-09-11T08:00:00Z"));
-  const vertrag = (titel = "Vertrag") =>
-    stamm.addContactFile(actor, contactId, { label: titel, date: "2026-01-01" }, { bytes: pdf(titel), filename: `${titel}.pdf` });
+  const vertrag = async (titel = "Vertrag") =>
+    stamm.addContactFile(actor, contactId, { label: titel, date: "2026-01-01" }, { bytes: await pdf(titel), filename: `${titel}.pdf` });
 
   it("sendet zum Termin nicht ohne eine Unterlage, die inzwischen gelöscht ist, sondern nennt den Grund", async () => {
     const id = await rechnung();
@@ -347,13 +347,13 @@ describe.skipIf(!testDatabaseUrl)("E-Mails mit Vorlagen und Dateien (Postgres)",
 
   it("sendet zum Termin auch einen Anhang der Vorlage, den dort inzwischen jemand ersetzt hat", async () => {
     const id = await rechnung();
-    const { id: agb } = await dateien.addMailFile(actor, { bytes: pdf("AGB alt"), filename: "AGB.pdf" }, RECHNUNG);
-    const { id: weg } = await dateien.addMailFile(actor, { bytes: pdf("Preisliste"), filename: "Preise.pdf" }, RECHNUNG);
+    const { id: agb } = await dateien.addMailFile(actor, { bytes: await pdf("AGB alt"), filename: "AGB.pdf" }, RECHNUNG);
+    const { id: weg } = await dateien.addMailFile(actor, { bytes: await pdf("Preisliste"), filename: "Preise.pdf" }, RECHNUNG);
     const jetzt = new Date("2026-09-10T08:00:00Z");
     await belege.planMail(actor, { kind: "rechnung", id }, { ...text, dateien: [{ art: "datei", id: agb }] }, { date: "2026-09-11", hour: 9 }, jetzt);
     await dateien.removeVorlagenDatei(actor, agb);
     await dateien.removeVorlagenDatei(actor, weg);
-    await dateien.addMailFile(actor, { bytes: pdf("AGB neu"), filename: "AGB.pdf" }, RECHNUNG);
+    await dateien.addMailFile(actor, { bytes: await pdf("AGB neu"), filename: "AGB.pdf" }, RECHNUNG);
     expect((await dateien.vorlagenDateien()).map((d) => d.filename)).toEqual(["AGB.pdf"]);
     expect(await mail.loadMailFile(weg)).toBeNull();
     await lauf.runDueScheduledMails(new Date("2026-09-11T08:00:00Z"));
@@ -377,8 +377,8 @@ describe.skipIf(!testDatabaseUrl)("E-Mails mit Vorlagen und Dateien (Postgres)",
     ]);
     expect(templates[1]!.aus).toMatchObject({ kind: "rechnung", language: "de", subject: "{art} {nummer}", werte: { nummer: "2026-001" } });
 
-    await dateien.addMailFile(actor, { bytes: pdf("Wartung"), filename: "Wartung.pdf" }, { ...RECHNUNG, templateId: benannt!.id });
-    await dateien.addMailFile(actor, { bytes: pdf("AGB"), filename: "AGB.pdf" }, RECHNUNG);
+    await dateien.addMailFile(actor, { bytes: await pdf("Wartung"), filename: "Wartung.pdf" }, { ...RECHNUNG, templateId: benannt!.id });
+    await dateien.addMailFile(actor, { bytes: await pdf("AGB"), filename: "AGB.pdf" }, RECHNUNG);
     await mail.saveMailTemplates(actor, { templates: {}, namedTemplates: [] });
     expect((await mail.vorlagenDateien()).map((d) => d.filename)).toEqual(["AGB.pdf"]);
   });

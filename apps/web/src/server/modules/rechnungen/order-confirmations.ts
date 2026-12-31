@@ -40,7 +40,7 @@ import {
 } from "../stammdaten/index.ts";
 import { angebotsangaben, bestaetigungsangaben } from "./belegangaben.ts";
 import { melden } from "../webhooks/index.ts";
-import { markenprofilFuerEntwurf } from "./beleg-markenprofil.ts";
+import { belegSaetze, markenprofilFuerEntwurf } from "./beleg-markenprofil.ts";
 import { bestaetigungMitPlatzhaltern } from "./beleg-platzhalter.ts";
 import { invoiceDraftLineSchema } from "./draft-line.ts";
 import { effectivePriceMode } from "./draft-schema.ts";
@@ -283,13 +283,16 @@ export async function createOrderConfirmationInTransaction(
 
   const numbered = await peekDocumentNumber(tx, "auftragsbestaetigung", issueDate, content.buyer.kundennummer);
   const { number, numberYear, numberCounter } = numbered;
-  const document = bestaetigungMitPlatzhaltern({
-    ...content,
-    ...(input.title ? { title: input.title } : {}),
-    ...(archivedQuote ? { quoteReference: archivedQuote } : {}),
-    issueDate,
-    number,
-  });
+  const document = bestaetigungMitPlatzhaltern(
+    {
+      ...content,
+      ...(input.title ? { title: input.title } : {}),
+      ...(archivedQuote ? { quoteReference: archivedQuote } : {}),
+      issueDate,
+      number,
+    },
+    await belegSaetze(tx, company, { seller: content.seller }),
+  );
   const pdf = await withCustomLayout(
     "auftragsbestaetigung",
     await loadLetterhead(tx, content.seller.profil?.id),

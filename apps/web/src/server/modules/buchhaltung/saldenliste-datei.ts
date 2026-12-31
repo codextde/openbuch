@@ -74,7 +74,7 @@ export async function saldenlistePdf(range: LedgerRange, wahl: { leer: boolean; 
     ],
     hinweise: ["S = Soll, H = Haben. Kumuliert zählt ab Jahresbeginn bis zum Ende des Zeitraums, ohne Eröffnung."],
   };
-  return { filename: zeitraumDateiname("Saldenliste", range, firma, "pdf"), pdf: buildBerichtPdf(bericht, heute) };
+  return { filename: zeitraumDateiname("Saldenliste", range, firma, "pdf"), pdf: await buildBerichtPdf(bericht, heute) };
 }
 
 export async function kontenblattPdf(konto: string, range: LedgerRange, heute: string) {
@@ -117,5 +117,5 @@ export async function kontenblattPdf(konto: string, range: LedgerRange, heute: s
     ],
     hinweise: ["S = Soll, H = Haben."],
   };
-  return { filename: zeitraumDateiname(`Kontenblatt-${konto}`, range, firma, "pdf"), pdf: buildBerichtPdf(bericht, heute) };
+  return { filename: zeitraumDateiname(`Kontenblatt-${konto}`, range, firma, "pdf"), pdf: await buildBerichtPdf(bericht, heute) };
 }

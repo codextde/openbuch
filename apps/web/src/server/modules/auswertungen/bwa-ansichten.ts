@@ -252,5 +252,5 @@ export async function bwaAnsichtDatei(wahl: BwaAnsichtWahl, leer: boolean, forma
     hinweise: ["Beträge in Euro.", ...b.hinweise],
   };
   const filename = companyFilename(`BWA-${BWA_ANSICHT_NAME[b.ansicht].replaceAll(" ", "-")}-${zeitraumImDateinamen(wahl.zeitraum)}`, firma, format);
-  return format === "csv" ? { format, csv: berichtCsv(bericht), filename } : { format, pdf: buildBerichtPdf(bericht, heute), filename };
+  return format === "csv" ? { format, csv: berichtCsv(bericht), filename } : { format, pdf: await buildBerichtPdf(bericht, heute), filename };
 }

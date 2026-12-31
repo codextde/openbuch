@@ -103,5 +103,5 @@ export async function journalDatei(format: "csv" | "pdf", suche: JournalSuche, h
     ],
     hinweise: [],
   };
-  return { format, filename, pdf: buildBerichtPdf(bericht, heute) };
+  return { format, filename, pdf: await buildBerichtPdf(bericht, heute) };
 }

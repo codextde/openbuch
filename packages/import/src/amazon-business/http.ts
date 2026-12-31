@@ -1,5 +1,6 @@
 import { networkErrorText } from "@haben/core";
 import { z } from "zod";
+import { fetchWithTimeout } from "../fetch-timeout.ts";
 import { backoff, parseRetryAfter, RETRY_STATUSES } from "../retry.ts";
 
 /*
@@ -61,13 +62,14 @@ export function amazonBusinessHttp(zugang: AmazonBusinessZugang, optionen: Amazo
   const warten = optionen.sleep ?? ((ms: number) => new Promise<void>((fertig) => setTimeout(fertig, ms)));
   const merker: { token: string; bis: number } = { token: "", bis: 0 };
 
-  /** Wiederholt bei Überlast und ohne Antwort; jede andere Antwort gibt er zurück */
-  async function senden(url: string, init: RequestInit): Promise<Response> {
+  /** Wiederholt bei Überlast und ohne ganze Antwort; jede andere Antwort gibt er zurück, eine gelungene mit `lesen` gelesen */
+  async function senden(url: string, init: RequestInit, lesen?: (antwort: Response) => Promise<ArrayBuffer>): Promise<Response> {
     // let: zählt die Versuche; jeder beginnt erst nach dem vorigen
     for (let nr = 1; ; nr++) {
-      const antwort = await holen(url, { ...init, redirect: "manual", signal: AbortSignal.timeout(FRIST_MS) }).catch(
-        (cause: unknown) => new AmazonBusinessError(`Amazon ist nicht erreichbar: ${networkErrorText(cause)}`, 0, { cause }),
-      );
+      const antwort = await fetchWithTimeout(holen, url, { ...init, redirect: "manual" }, FRIST_MS, lesen).catch((cause: unknown) => {
+        if (cause instanceof AmazonBusinessError) throw cause;
+        return new AmazonBusinessError(`Amazon ist nicht erreichbar: ${networkErrorText(cause)}`, 0, { cause });
+      });
       const fehler = antwort instanceof AmazonBusinessError;
       if (!fehler && !RETRY_STATUSES.has(antwort.status)) return antwort;
       if (nr >= VERSUCHE) {
@@ -117,17 +119,19 @@ export function amazonBusinessHttp(zugang: AmazonBusinessZugang, optionen: Amazo
 
   /** Datei hinter der vorsignierten Adresse, ohne Zugangstoken: Sie liegt bei einem anderen Dienst */
   async function datei(url: string, maxBytes: number): Promise<Uint8Array> {
-    const antwort = await senden(url, { method: "GET" });
+    const antwort = await senden(url, { method: "GET" }, async ({ body }) => {
+      const teile: Uint8Array<ArrayBuffer>[] = [];
+      // let: zählt beim Lesen mit
+      let groesse = 0;
+      for await (const teil of body ?? []) {
+        groesse += teil.length;
+        if (groesse > maxBytes) throw new AmazonBusinessError("Die Rechnungsdatei von Amazon ist zu groß.", 0);
+        teile.push(teil);
+      }
+      return new Blob(teile).arrayBuffer();
+    });
     if (!antwort.ok) throw new AmazonBusinessError(`Die Rechnung ließ sich nicht herunterladen (HTTP ${antwort.status}).`, antwort.status);
-    const teile: Uint8Array<ArrayBuffer>[] = [];
-    // let: zählt beim Lesen mit
-    let groesse = 0;
-    for await (const teil of antwort.body ?? []) {
-      groesse += teil.length;
-      if (groesse > maxBytes) throw new AmazonBusinessError("Die Rechnungsdatei von Amazon ist zu groß.", 0);
-      teile.push(teil);
-    }
-    return new Uint8Array(await new Blob(teile).arrayBuffer());
+    return new Uint8Array(await antwort.arrayBuffer());
   }
 
   return { json, datei };

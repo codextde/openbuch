@@ -40,15 +40,13 @@
   ..if calc.odd(d.kopf.len()) { ([], []) } else { () },
 )
 
-// Gruppen und Summen halbfett, Unterzeilen eingerückt und blass; nur ungewöhnlich lange Texte brechen über die Seite um
+// Gruppen und Summen halbfett, Unterzeilen eingerückt und blass; nur ungewöhnlich lange Texte brechen über die Seite um.
+// Die Linie steht an der Zelle: Eine Funktion an der Tabelle, die in den Zeilen nachsieht, braucht bei 20.000 Zeilen Minuten.
 #let zellen(z) = z.zellen.enumerate().map(((i, t)) => {
   let inhalt = if z.art == "gruppe" or z.art == "summe" { semibold(t) } else if z.art == "unter" { text(fill: muted, if i == 0 { h(1em) + t } else { t }) } else { t }
-  table.cell(breakable: t.clusters().len() > 300, inhalt)
+  let linie = if z.art == "summe" { (top: 0.6pt + ink, bottom: 0.4pt + rule) } else { (bottom: 0.4pt + rule) }
+  table.cell(breakable: t.clusters().len() > 300, stroke: linie, inhalt)
 })
-#let linie(zeilen, y) = {
-  let art = if y == 0 { none } else { zeilen.at(y - 1).art }
-  if y == 0 { (bottom: 0.6pt + ink) } else if art == "summe" { (top: 0.6pt + ink, bottom: 0.4pt + rule) } else { (bottom: 0.4pt + rule) }
-}
 
 #for t in d.tabellen [
   #if t.titel != none { heading(level: 2, outlined: false, t.titel) } else { v(2mm) }
@@ -56,10 +54,10 @@
     table(
       // Feste Breiten: Bei tausenden Zeilen müsste Typst sonst jede Zelle für die Spaltenbreite vermessen
       columns: t.spalten.map(s => if s.breite == none { 1fr } else { s.breite * 1em }),
-      align: (x, y) => if t.spalten.at(x).rechts { right + top } else { left + top },
-      stroke: (x, y) => linie(t.zeilen, y),
+      align: t.spalten.map(s => if s.rechts { right + top } else { left + top }),
+      stroke: none,
       inset: (x: 0.5em, y: 0.45em),
-      table.header(..t.spalten.map(s => text(fill: muted, s.titel))),
+      table.header(..t.spalten.map(s => table.cell(stroke: (bottom: 0.6pt + ink), text(fill: muted, s.titel)))),
       ..t.zeilen.map(zellen).flatten(),
     )
   }

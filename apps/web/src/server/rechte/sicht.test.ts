@@ -205,6 +205,14 @@ describe.skipIf(!testDatabaseUrl)("Sicht in Journal, Suche und Exporten (Postgre
     for (const user of [konto("mitarbeiter", { exporte: "lesen" }), konto("steuerberatung")]) {
       const ohne = await archiv(user);
       for (const tabelle of ["employees", "user", "invitations"]) expect(ohne.tabellen, tabelle).not.toContain(tabelle);
+      const spalte = (csv: string, nr: number) =>
+        new Set(
+          csv
+            .split("\r\n")
+            .slice(1)
+            .flatMap((zeile) => zeile.split(";")[nr] || []),
+        );
+      expect(spalte(ohne.text("protokoll/benutzer.csv"), 0), "nur wer in einer sichtbaren Zeile steht").toEqual(spalte(ohne.audit, 1));
       expect(ohne.tabellen).toContain("journal_entries");
       for (const geheim of ["Jan Geheim", "57549285017", "DE89370400440532013000", "86095742719", "erika@example.de", "Zweiter Inhaber"])
         expect(ohne.zeilen(geheim), `${user.konto}: ${geheim}`).toEqual([]);

@@ -673,14 +673,14 @@ describe.skipIf(!testDatabaseUrl)("Mahnlauf (Postgres)", () => {
       expect(gesendet[0]!.text).toMatch(/Guten Tag/);
       await rechnung(kunde, 50_000, undefined, { contactPersonId: jonas });
       const { buildRechtstextPdf } = await import("@haben/dokumente");
-      const pdf = (titel: string) => Buffer.from(buildRechtstextPdf({ titel, firma: "Test", fassung: "1", text: titel, tag: "2026-09-01" }));
+      const pdf = async (titel: string) => Buffer.from(await buildRechtstextPdf({ titel, firma: "Test", fassung: "1", text: titel, tag: "2026-09-01" }));
       for (const [kind, name] of [
         ["mahnung-1", "AGB"],
         ["mahnung-2", "AGB"],
         ["mahnung-2", "Kontoauszug"],
         ["mahnung-3", "Klage"],
       ] as const) {
-        await dateien.addMailFile(actor, { bytes: pdf(name), filename: `${name}.pdf` }, { kind, language: "de", templateId: null });
+        await dateien.addMailFile(actor, { bytes: await pdf(name), filename: `${name}.pdf` }, { kind, language: "de", templateId: null });
       }
       await mail.saveMailTemplates(actor, {
         templates: { "sammelmahnung:de": { subject: "{anzahl} Rechnungen", body: "{anrede} ({ansprechpartner}),\n{rechnungen}" } },

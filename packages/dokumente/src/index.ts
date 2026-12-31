@@ -22,7 +22,7 @@ export {
 export { bedingungAufAngebot, bedingungAufRechnung, bedingungBeispiel } from "./zahlungsbedingung.ts";
 export { companyFilename, invoiceFilename, namePart, type InvoiceFileFacts } from "./dateiname.ts";
 export { xmlBytes } from "./xml-bytes.ts";
-export { embedsInPdf } from "./typst-compiler.ts";
+export { embedsInPdf, mitMeldung } from "./satz.ts";
 export { isPrintable } from "./printable-text.ts";
 export { briefpapierUnterlegen, pruefeBriefpapierPdf, type BriefpapierPruefung, type BriefpapierSeiten } from "./briefpapier-pdf.ts";
 export {
@@ -39,7 +39,7 @@ export {
   templateInputs,
   type DraftPdf,
 } from "./pdf.ts";
-export { createRenderClient, packageCacheRoot, type RenderClient } from "./render-client.ts";
+export { createRenderClient, packageCacheRoot, type RenderClient, RenderLimitError, RenderProcessError } from "./render-client.ts";
 export type { RenderedSheet, RenderFont, RenderJob } from "./render-protocol.ts";
 export { SchriftFehler, schriftInfo, type SchriftInfo } from "./schrift-info.ts";
 export { dunningSheetText, type DunningSheetData, sheetText, type SheetData, type SheetTextPart } from "./sheet-text.ts";

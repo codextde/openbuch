@@ -82,7 +82,7 @@ export function FinalInvoice({ data }: { data: Detail }) {
           karte
         />
         <div className="stack">
-          <RechnungAngaben data={data} cancelled={cancelled} />
+          <RechnungAngaben data={data} cancelled={cancelled} action={{ busy, run }} />
           {inhaber && data.contact?.systemkontakt && data.empfaenger && <AlsKontaktSpeichern art="rechnung" id={invoice.id} empfaenger={data.empfaenger} />}
 
           <VersandKarte
