@@ -39,6 +39,7 @@ export function svEingabe(
     };
   if (s.art === "beschaeftigt") {
     const v = s.versicherung;
+    const { kv, pflege } = jahr?.zugeordnet ?? s;
     return {
       personengruppe: "beschaeftigt",
       entgelt,
@@ -46,10 +47,10 @@ export function svEingabe(
       regelmaessigesEntgelt: regelmaessigesEntgelt(s, e.regelmaessig),
       ...(s.uebergangsbereich === false ? { uebergangsbereich: false } : {}),
       kv:
-        s.kv.art === "gesetzlich"
-          ? { art: "gesetzlich", zusatzbeitrag: s.kv.zusatzbeitrag, freiwillig: s.kv.freiwillig }
-          : { art: "privat", beitragKv: s.kv.beitragKv ?? 0, beitragPv: s.kv.beitragPv ?? 0 },
-      pflege: s.pflege,
+        kv.art === "gesetzlich"
+          ? { art: "gesetzlich", zusatzbeitrag: kv.zusatzbeitrag, freiwillig: kv.freiwillig }
+          : { art: "privat", beitragKv: kv.beitragKv ?? 0, beitragPv: kv.beitragPv ?? 0 },
+      pflege,
       sachsen: e.bundesland === "SN",
       umlagen: { u1: v?.umlagen ? null : s.umlagen.u1, u2: v?.umlagen === "ohneU1U2" ? 0 : s.umlagen.u2 },
       ...(v ? { versicherung: v } : {}),

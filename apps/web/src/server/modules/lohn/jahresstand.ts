@@ -15,7 +15,7 @@ import { type Db, schema, type Tx } from "../../db/index.ts";
 import { mitarbeiterAngaben } from "../../db/openbuch/lohn.ts";
 import { lohnVortraege } from "../../db/openbuch/lohnbezuege.ts";
 import type { LohnVermerk } from "../../db/schema.ts";
-import { LohnError } from "./employees.ts";
+import { LohnError, payslipMitarbeiter } from "./employees.ts";
 import { nachElstam } from "./sonderfaelle.ts";
 import { type Employee, ladeLohndaten } from "./lohndaten.ts";
 
@@ -174,6 +174,29 @@ async function pruefeJahrNachAustritt(q: Db | Tx, e: Employee, year: number, mon
   }
 }
 
+/**
+ * Krankenkasse und Pflegemerkmale des letzten Monats mit Beiträgen: Was nach dem Austritt oder in einer Ruhezeit gezahlt wird, gehört
+ * zu ihm (§ 23a Abs. 2 SGB IV). Die Steuer bleibt beim Monat der Zahlung.
+ */
+async function zuordnung(
+  q: Db | Tx,
+  e: Employee,
+  year: number,
+  month: number,
+  abrechnungen: readonly Abrechnung[],
+  vortrag: Vortrag | undefined,
+): Promise<Pick<Jahresstand, "zugeordnet">> {
+  if (e.art !== "beschaeftigt" || abrechnungszeitraum(year, month, e.eintritt, e.austritt, e.fehlzeiten)?.svTage) return {};
+  const letzte = abrechnungen.findLast((a) => a.svTage > 0)?.mitarbeiter.lohn ?? (vortrag && (await stammdatenIm(q, e.id, year, vortrag.bisMonat!)));
+  return letzte ? { zugeordnet: { kv: letzte.kv, pflege: letzte.pflege } } : {};
+}
+
+/** Stammdaten eines Monats, den das bisherige Programm abgerechnet hat */
+async function stammdatenIm(q: Db | Tx, employeeId: string, year: number, month: number) {
+  const [zeile] = await q.select().from(schema.employees).where(eq(schema.employees.id, employeeId));
+  return payslipMitarbeiter((await ladeLohndaten(q, [employeeId])).imMonat(zeile!, year, month)).lohn;
+}
+
 /** Stand vor dem Monat für `lohnabrechnung`; ein LohnError, wenn dafür etwas fehlt */
 export async function jahresstandVor(
   q: Db | Tx,
@@ -246,6 +269,7 @@ export async function jahresstandVor(
       hinzurechnung: summe(abrechnungen, (a) => a.mitarbeiter.lohn.hinzurechnung ?? 0) + vorgetrageneMonate * e.hinzurechnung,
       beitragspflichtig: { kv: imJahr.kv + davor.kv, pv: imJahr.pv + davor.pv, rvAv: imJahr.rvAv + davor.rvAv },
       einmalig: summe(abrechnungen, (a) => einmaligesVon(a)?.betrag ?? 0) + (vortrag?.werte.einmalig ?? 0),
+      ...(await zuordnung(q, e, year, month, abrechnungen, vortrag)),
     },
   };
 }

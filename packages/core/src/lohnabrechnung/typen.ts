@@ -243,6 +243,8 @@ export interface Jahresstand {
   beitragspflichtig: { kv: Cents; pv: Cents; rvAv: Cents };
   /** Summe der Einmalzahlungen */
   einmalig: Cents;
+  /** Merkmale des letzten Monats mit Beiträgen, wenn die Zahlung zu ihm gehört: nach dem Austritt oder in einer Ruhezeit (§ 23a Abs. 2 SGB IV) */
+  zugeordnet?: Pick<LohnStammdaten, "kv" | "pflege">;
 }
 
 /** Beitragspflichtiges Entgelt des Vorjahres mit den Merkmalen seines letzten Monats */

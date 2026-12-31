@@ -52,6 +52,22 @@ function rechne(...args: Parameters<typeof zahle>) {
   return r;
 }
 
+describe("Beiträge nach dem Austritt im selben Jahr (§ 23a Abs. 2 SGB IV)", () => {
+  it("nimmt Zusatzbeitrag und Kinderlosenzuschlag des letzten Arbeitsmonats: 24,50 € und 48,00 € auf 2.000 € statt 31,00 € und 36,00 €", () => {
+    // Im Oktober 3,10 % und ein Kind, bis zum Austritt im Juni 2,45 % und kinderlos: 1,225 % und 2,4 % von 2.000 €
+    const oktober: Partial<LohnStammdaten> = {
+      kv: { art: "gesetzlich", zusatzbeitrag: 310, freiwillig: false },
+      pflege: { kinderlosenzuschlag: false, kinderUnter25: 1 },
+    };
+    const zugeordnet = { kv: { art: "gesetzlich", zusatzbeitrag: 245, freiwillig: false }, pflege: { kinderlosenzuschlag: true, kinderUnter25: 0 } } as const;
+    const { sv } = rechne("praemie", 2000_00, oktober, { jahr: 2026, monat: 10, nachAustritt: 0, jahresstand: stand(6, 3500_00, { zugeordnet }) });
+    expect([sv.kvZusatz, sv.pv]).toEqual([
+      { an: 24_50, ag: 24_50 },
+      { an: 48_00, ag: 36_00 },
+    ]);
+  });
+});
+
 describe("Steuer nach dem Austritt im selben Jahr (R 39b.6 Abs. 3 LStR)", () => {
   const september = { jahr: 2026, monat: 9, jahresstand: stand(6, 3500_00) };
 

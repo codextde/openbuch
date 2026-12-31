@@ -42,6 +42,7 @@ Weihnachtsgeld, Urlaubsgeld, Prämie, Tantieme oder Abfindung trägst du als [Be
 - **Lohnsteuer** als sonstiger Bezug aus dem voraussichtlichen Jahresarbeitslohn (§ 39b Abs. 3 EStG).
 - **Beiträge** bis zu den anteiligen Jahresgrenzen (§ 23a SGB IV), ohne die Umlagen U1 und U2.
 - **Märzklausel:** Geht eine Zahlung von Januar bis März über die anteilige Grenze, gehört sie mit Grenzen und Sätzen des Vorjahres zum Dezember (§ 23a Abs. 4 SGB IV). Dafür braucht OpenBuch das ganze Vorjahr: als Abrechnungen oder als [Werte aus dem bisherigen Programm](lohn-umstieg.md). Hat die Person seitdem die Kasse gewechselt, stehen diese Beiträge im Nachweis und in der Überweisung der Kasse vom Dezember.
+- **Ohne Beitragstage**, etwa in Elternzeit, gelten für die Beiträge Zusatzbeitrag und Pflegemerkmale des letzten Monats mit Beiträgen in diesem Jahr (§ 23a Abs. 2 SGB IV).
 - **[Nach dem Austritt](#nach-dem-austritt)** geht nur noch Einmaliges.
 - Eine **Abfindung** für den Verlust des Arbeitsplatzes ist beitragsfrei. Die Fünftelregelung gibt es seit 2025 nur noch in der Steuererklärung. Im Minijob versteuert OpenBuch sie nach den Steuermerkmalen aus den Stammdaten, denn die Pauschsteuer gilt nur für beitragspflichtigen Lohn (R 40a.2 LStR); eine [Lohnsteuerbescheinigung](lohn-bescheinigung.md) gibt es dann auch.
 
@@ -64,7 +65,7 @@ Eine Prämie oder Urlaubsabgeltung nach dem letzten Arbeitstag trägst du als Be
 
 | Zahlung | Beiträge |
 | --- | --- |
-| im Jahr des Austritts | bis zur anteiligen Jahresgrenze der Beschäftigung |
+| im Jahr des Austritts | bis zur anteiligen Jahresgrenze der Beschäftigung, mit Zusatzbeitrag und Pflegemerkmalen des letzten Arbeitsmonats (§ 23a Abs. 2 SGB IV) |
 | im Jahr danach bis März | gehören zum letzten Monat der Beschäftigung, mit Sätzen und Grenzen des Vorjahres (§ 23a Abs. 4 SGB IV); du meldest sie mit Grund 54 |
 | ab April oder noch später | keine: In dem Jahr gibt es keinen Abrechnungszeitraum mehr, dem die Zahlung gehört |
 

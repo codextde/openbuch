@@ -46,7 +46,7 @@ describe.skipIf(!testDatabaseUrl)("Lohn nach dem Austritt (Postgres)", () => {
   beforeEach(async () => {
     await leeren(
       sql,
-    )`truncate openbuch_lohn_vortraege, openbuch_lohnangaben, payslip_cancellations, payslips, payroll_runs, employees, journal_lines, journal_entries, company cascade`;
+    )`truncate openbuch_lohn_vortraege, openbuch_lohnangaben, openbuch_krankenkassen, payslip_cancellations, payslips, payroll_runs, employees, journal_lines, journal_entries, company cascade`;
     await sql`insert into company (id, name, strasse, plz, ort, email, steuernummer, bundesland, kontenrahmen, versteuerung, rechtsform)
       values (1, 'Nordlicht Software GmbH', 'Hafenallee 3', '28217', 'Bremen', 'rechnung@example.com', '60/145/12345', 'HB', 'SKR04', 'soll', 'gmbh')`;
   });
@@ -81,6 +81,43 @@ describe.skipIf(!testDatabaseUrl)("Lohn nach dem Austritt (Postgres)", () => {
     await sql`delete from openbuch_lohn_vortraege`;
     await ohneTrigger(sql, (tx) => tx`update payslips set bestandteile = jsonb_build_array((bestandteile -> 0) - 'nachAustritt') where id = ${september.id}`);
     expect(await lohn.neuZuRechnen(heute)).toMatchObject([{ month: 9, ursache: "jahreslohn", differenz: { lohnsteuer: 178_00, auszahlung: -178_00 } }]);
+  }, 240_000);
+
+  it("nimmt für Beiträge nach dem Austritt den Zusatzbeitrag des letzten Arbeitsmonats (§ 23a Abs. 2 SGB IV): 2,45 % von 2.000,00 € je zur Hälfte sind 24,50 €", async () => {
+    const heute = "2026-10-30";
+    const employeeId = await lohn.saveEmployee(actor, null, { ...PERSON, zusatzbeitrag: 245, austritt: "2026-06-30" });
+    for (const m of [1, 2, 3, 4, 5, 6]) await fest((await monat(2026, m)).id, heute);
+    const praemie = { employeeId, lohnart: "praemie", betrag: 2000_00, nachAustritt: 0 };
+    await lohn.saveLohnangabe(actor, { ...praemie, von: "2026-08" });
+    const august = await monat(2026, 8);
+    expect(august.sv).toMatchObject({ kvZusatz: { an: 24_50, ag: 24_50 } });
+    await fest(august.id, heute);
+
+    const [kasse] = await lohn.listKassen();
+    await lohn.saveKassensatz(actor, {
+      kasseId: kasse!.id,
+      gueltigAb: "2026-07-01",
+      zusatzbeitrag: 310,
+      u1Tarife: [{ erstattung: 8000, satz: 160 }],
+      u1Erstattung: 8000,
+      u2: 44,
+    });
+    // Nur die Steuer folgt dem Satz im Monat der Zahlung (R 39b.6 Abs. 3 Satz 1 LStR), die Beiträge bleiben
+    expect(await lohn.neuZuRechnen(heute)).toMatchObject([{ month: 8, differenz: { lohnsteuer: -4_00, svArbeitnehmer: 0, svArbeitgeber: 0 } }]);
+    await lohn.saveLohnangabe(actor, { ...praemie, von: "2026-10" });
+    // Mit den 3,10 % des Zahlungsmonats wären es 31,00 €
+    expect((await monat(2026, 10)).sv).toMatchObject({ kvZusatz: { an: 24_50, ag: 24_50 } });
+  }, 240_000);
+
+  it("nimmt nach dem Umstieg im Jahr die Sätze des letzten vorgetragenen Monats", async () => {
+    const employeeId = await lohn.saveEmployee(actor, null, { ...PERSON, zusatzbeitrag: 245, austritt: "2026-06-30" });
+    const [kasse] = await lohn.listKassen();
+    const tarif = { u1Tarife: [{ erstattung: 8000, satz: 160 }], u1Erstattung: 8000, u2: 44 };
+    await lohn.saveKassensatz(actor, { kasseId: kasse!.id, gueltigAb: "2026-07-01", zusatzbeitrag: 310, ...tarif });
+    const werte = { arbeitslohn: 21_000_00, svTage: 180, svKv: 21_000_00, svRvAv: 21_000_00 };
+    await lohn.saveVortrag(actor, { employeeId, jahr: 2026, art: "system", bisMonat: 6, werte });
+    await lohn.saveLohnangabe(actor, { employeeId, lohnart: "praemie", von: "2026-10", betrag: 2000_00, nachAustritt: 0 });
+    expect((await monat(2026, 10)).sv).toMatchObject({ kvZusatz: { an: 24_50, ag: 24_50 } });
   }, 240_000);
 
   it("zahlt eine Urlaubsabgeltung im Jahr danach: bis März zum letzten Monat, ab April beitragsfrei, versteuert im Jahr der Zahlung", async () => {
