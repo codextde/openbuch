@@ -38,7 +38,7 @@ describe("Auswertung als PDF", () => {
   });
 
   it.each([true, false])("setzt ein lesbares PDF auf A4, quer: %s", async (quer) => {
-    const pdf = buildBerichtPdf(bericht(quer), "2026-12-29");
+    const pdf = await buildBerichtPdf(bericht(quer), "2026-12-29");
     const { width, height } = (await PDFDocument.load(pdf, { updateMetadata: false })).getPage(0).getSize();
     expect(width > height).toBe(quer);
     const { h1, fenstertitel } = await lesbar(pdf);

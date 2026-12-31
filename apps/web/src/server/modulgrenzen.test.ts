@@ -198,6 +198,7 @@ describe("Struktur der Module", () => {
         "vertrauter-browser.ts",
         "oidc.ts",
         "pdf-anhang.ts",
+        "pdf-fehler.ts",
         "pdf-leser.ts",
         "pdf-tabellen.ts",
         "crypto.ts",

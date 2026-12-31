@@ -7,6 +7,7 @@ import { firmenFetch } from "./openbuch/firmen/pfad.ts";
 import { bodyLimitMiddleware } from "./server/body-limit.ts";
 import { env } from "./server/env.ts";
 import { csrfOptions } from "./server/csrf.ts";
+import { pdfFehlerMiddleware } from "./server/pdf-fehler.ts";
 import { portalHostMiddleware, withPortalHeaders } from "./server/portal-headers.ts";
 import { withCacheControl, withContentSecurityPolicy, withPermissionsPolicy, withRobotsTag } from "./server/security-headers.ts";
 
@@ -21,7 +22,7 @@ const securityHeaders = createMiddleware().server(async ({ next, request }) => {
 });
 
 export const startInstance = createStart(() => ({
-  requestMiddleware: [bodyLimitMiddleware, createCsrfMiddleware(csrfOptions), securityHeaders, portalHostMiddleware],
+  requestMiddleware: [bodyLimitMiddleware, createCsrfMiddleware(csrfOptions), securityHeaders, portalHostMiddleware, pdfFehlerMiddleware],
   // Vor jeder Server Function: große Dateien in Teilen statt in einer Anfrage (#1301)
   functionMiddleware: [teilUploadMiddleware],
   serializationAdapters: [feldfehlerAdapter],

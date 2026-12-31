@@ -36,5 +36,5 @@ export async function euerVordruckDatei(jahr: number, format: "csv" | "pdf", heu
     ],
   };
   const filename = companyFilename(`Anlage-EÜR-${jahr}`, firma, format);
-  return format === "csv" ? { format, csv: berichtCsv(bericht), filename } : { format, pdf: buildBerichtPdf(bericht, heute), filename };
+  return format === "csv" ? { format, csv: berichtCsv(bericht), filename } : { format, pdf: await buildBerichtPdf(bericht, heute), filename };
 }

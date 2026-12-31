@@ -18,7 +18,7 @@ export const Route = createFileRoute("/api/kategorien/$format")({
         const zeilen = kategorieZeilen(kategorieRang, gruppeVon, euerZeilenDerKategorien());
         const filename = companyFilename("Kategorien", company.name, params.format);
         if (params.format === "csv") return csvResponse(kategorienToCsv(zeilen), filename);
-        const pdf = buildKategorienPdf({ firma: company.name, kontenrahmen: company.kontenrahmen, stand: today(), zeilen });
+        const pdf = await buildKategorienPdf({ firma: company.name, kontenrahmen: company.kontenrahmen, stand: today(), zeilen });
         return fileResponse(pdf, { mimeType: "application/pdf", filename }, false);
       }),
     },

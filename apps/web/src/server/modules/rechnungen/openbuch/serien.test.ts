@@ -106,7 +106,7 @@ describe.skipIf(!testDatabaseUrl)("Wiederkehrende Rechnungen: Zeitraum, E-Mail, 
     it("nimmt die benannte Vorlage mit ihren Anhängen", async () => {
       const id = await benannteVorlage("Anbei die Wartung über {betrag}.");
       const { buildRechtstextPdf } = await import("@haben/dokumente");
-      const pdf = Buffer.from(buildRechtstextPdf({ titel: "Plan", firma: "Testfirma", fassung: "1", text: "Plan", tag: "2026-09-01" }));
+      const pdf = Buffer.from(await buildRechtstextPdf({ titel: "Plan", firma: "Testfirma", fassung: "1", text: "Plan", tag: "2026-09-01" }));
       const { addMailFile } = await import("../../mail/openbuch/dateien.ts");
       await addMailFile(actor, { bytes: pdf, filename: "Wartungsplan.pdf" }, { kind: "rechnung", language: "de", templateId: id });
       await anlegen({ mail: { art: "vorlage", id } });
@@ -238,7 +238,7 @@ describe.skipIf(!testDatabaseUrl)("Wiederkehrende Rechnungen: Zeitraum, E-Mail, 
         ...{ skonto, deliveryAddress: adresse, lines: [{ ...POSITION, description: "Hosting" }] },
       } as never);
       const { buildRechtstextPdf } = await import("@haben/dokumente");
-      const pdf = Buffer.from(buildRechtstextPdf({ titel: "AGB", firma: "Testfirma", fassung: "1", text: "AGB", tag: "2026-09-01" }));
+      const pdf = Buffer.from(await buildRechtstextPdf({ titel: "AGB", firma: "Testfirma", fassung: "1", text: "AGB", tag: "2026-09-01" }));
       await belege.addInvoiceAttachment(actor, id, { bytes: pdf, filename: "AGB.pdf" });
       const { vorlage: neu, hinweise } = await belege.rechnungsTemplate(id, "2026-09-11");
       expect(neu.extras.paymentTerm).toMatchObject({ id: null, paymentTermDays: 21, skonto });

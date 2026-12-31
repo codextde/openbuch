@@ -1,4 +1,5 @@
 import { TAX_TREATMENTS } from "@haben/core";
+import { RenderProcessError } from "@haben/dokumente";
 import type { ShopBestellung, ShopPosition } from "@haben/import";
 import { formatDate } from "../../../lib/format.ts";
 import { userMessage } from "../../errors.ts";
@@ -92,7 +93,7 @@ export async function rechnungZurBestellung(
   const ergebnis = await finalizeExternalDraft(SHOP_ACTOR, invoice.id, { source, senden: shop.senden, umsatzStand, pruefen: nurEigenerEntwurf }).catch(
     (error: unknown) => {
       const message = userMessage(error);
-      if (message === undefined) throw error;
+      if (message === undefined || error instanceof RenderProcessError) throw error;
       return { ok: false as const, message };
     },
   );

@@ -53,30 +53,32 @@ describe.skipIf(spawnSync("pdftotext", ["-v"]).status !== 0)("extreme Einstellun
     return seite.filter(({ oben }) => oben > kopf.oben - 3 && oben < kopf.oben + 45);
   };
 
-  it.each(LAYOUTS)("%s: große Tabelle neben breiten Rändern, Menge und Beträge bleiben nebeneinander", (_name, layout) => {
+  it.each(LAYOUTS)("%s: große Tabelle neben breiten Rändern, Menge und Beträge bleiben nebeneinander", async (_name, layout) => {
     const zeilen = [position("Montage", 12_345, 1_234_56), position("Beratung", 2_500, 95_00)];
-    const worte = tabelle(pdf(layout, gross(130, 130), zeilen, { backgroundMarginLeft: 40, backgroundMarginRight: 45 }));
+    const worte = tabelle(await pdf(layout, gross(130, 130), zeilen, { backgroundMarginLeft: 40, backgroundMarginRight: 45 }));
     expect(worte.map(({ text }) => text)).toEqual(expect.arrayContaining(["12,345", "1.234,56", "15.240,64"]));
     expect(uebereinander(worte)).toEqual([]);
   });
 
-  it.each(LAYOUTS)("%s: Tabelle auf 130 und Tabellenkopf auf 115 Prozent bei üblichen Beträgen", (_name, layout) => {
-    expect(uebereinander(tabelle(pdf(layout, gross(115), [position("Beratung", 12_500, 1_250_00)])))).toEqual([]);
+  it.each(LAYOUTS)("%s: Tabelle auf 130 und Tabellenkopf auf 115 Prozent bei üblichen Beträgen", async (_name, layout) => {
+    expect(uebereinander(tabelle(await pdf(layout, gross(115), [position("Beratung", 12_500, 1_250_00)])))).toEqual([]);
   });
 
-  it("passt die Tabelle, bleibt sie so groß wie gewählt", () => {
-    const hoehe = (blatt: BlattInput) => {
-      const { oben, unten } = woerter(pdf({ id: "klar", optionen: {} }, blatt, [position("Beratung", 2_500, 95_00)]), 1).find(({ text }) => text === "95,00")!;
+  it("passt die Tabelle, bleibt sie so groß wie gewählt", async () => {
+    const hoehe = async (blatt: BlattInput) => {
+      const { oben, unten } = woerter(await pdf({ id: "klar", optionen: {} }, blatt, [position("Beratung", 2_500, 95_00)]), 1).find(
+        ({ text }) => text === "95,00",
+      )!;
       return unten - oben;
     };
-    expect(hoehe(gross(100)) / hoehe({})).toBeCloseTo(1.3, 2);
+    expect((await hoehe(gross(100))) / (await hoehe({}))).toBeCloseTo(1.3, 2);
   });
 
   const viele = Array.from({ length: 45 }, (_, i) => position(`Beratung ${i + 1}`, 2_500, 95_00));
   it.each([10, 12, 13, 20].flatMap((rand) => EINGEBAUTE_LAYOUTS.map(({ id, name }) => [rand, name, id] as const)))(
     "%s mm oberer Rand, %s: Die Zeile über den Folgeseiten bleibt ganz auf dem Blatt und neben dem Übertrag",
-    (rand, _name, id) => {
-      const datei = pdf({ id, optionen: {} }, { randObenFolge: rand, folgekopf: true }, viele);
+    async (rand, _name, id) => {
+      const datei = await pdf({ id, optionen: {} }, { randObenFolge: rand, folgekopf: true }, viele);
       const seite = woerter(datei, 2);
       const nummer = seite.find(({ text }) => text === "2026-034")!;
       // Der Kasten beginnt bis 1 mm über den Buchstaben, sie selbst stehen 5 mm unter der Kante

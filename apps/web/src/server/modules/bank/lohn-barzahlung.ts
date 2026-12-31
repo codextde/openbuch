@@ -126,7 +126,7 @@ export async function lohnquittungDatei(payslipId: string): Promise<{ pdf: Uint8
   const [zeile] = await db.select({ jahr: p.year, monat: p.month, mitarbeiter: p.mitarbeiter }).from(p).where(eq(p.id, payslipId));
   const { name, strasse, plz, ort } = await loadCompany();
   const mitarbeiter = `${zeile!.mitarbeiter.vorname} ${zeile!.mitarbeiter.nachname}`;
-  const pdf = buildLohnquittungPdf({
+  const pdf = await buildLohnquittungPdf({
     firma: { name, strasse, plz, ort },
     mitarbeiter,
     jahr: zeile!.jahr,

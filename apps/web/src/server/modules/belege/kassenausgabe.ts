@@ -45,7 +45,7 @@ export async function bucheKassenausgabe(
   if (date > today) throw new DocumentError("Das Datum liegt in der Zukunft.");
   const betrag = zeilen.reduce((s, z) => s + z.betrag, 0);
   const wofuer = zeilen.length === 1 ? zeilen[0]!.wofuer : zeilen.map((z) => `${z.wofuer} ${formatEuro(z.betrag)}`).join(", ");
-  const bytes = buildEigenbelegPdf({
+  const bytes = await buildEigenbelegPdf({
     firma: await loadCompany(),
     datum: date,
     betrag,

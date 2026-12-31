@@ -147,7 +147,7 @@ describe.skipIf(!testDatabaseUrl)("Exporte für einen Zeitraum (Postgres)", () =
     const jahr = await zip("pruefung", { ...JAHR, anlagen: "1", protokoll: "1", dateien: "1" });
     const namen = Object.keys(jahr.dateien);
     expect(namen).toContain("anlagen/anlagenverzeichnis.csv");
-    expect(namen).toContain("protokoll/audit.csv");
+    expect(namen).toEqual(expect.arrayContaining(["protokoll/audit.csv", "protokoll/benutzer.csv"]));
     expect(namen.filter((n) => /^(rechnungen|belege)\/.*\.(pdf|jpg)$/.test(n))).toHaveLength(2);
     expect(jahr.text("belege/belege.csv")).toContain(ids.belegId);
     for (const [pfad, sha] of jahr

@@ -121,7 +121,7 @@ export async function ossDatei(quartal: OssQuartal, format: OssFormat, heute: st
   }
   const bericht = ossBericht(m, firma);
   const filename = companyFilename(`One-Stop-Shop-${ossQuartalKey(quartal)}`, firma, format);
-  return format === "csv" ? { format, inhalt: berichtCsv(bericht), filename } : { format, inhalt: buildBerichtPdf(bericht, heute), filename };
+  return format === "csv" ? { format, inhalt: berichtCsv(bericht), filename } : { format, inhalt: await buildBerichtPdf(bericht, heute), filename };
 }
 
 const AUFZEICHNUNG = [

@@ -169,7 +169,7 @@ const HINWEIS = "Werte zum Eintragen im SV-Meldeportal. OpenBuch hat nichts übe
 
 export async function werteblatt(titel: string, name: string, abschnitte: Abschnitt[], heute: string) {
   const company = await loadCompany();
-  const pdf = blattPdf({
+  const pdf = await blattPdf({
     titel,
     firma: company,
     einleitung: HINWEIS,

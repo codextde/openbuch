@@ -295,5 +295,5 @@ export async function feststellungUebergabe(year: number, format: "csv" | "pdf",
     hinweise: hinweise(s),
   };
   const filename = companyFilename(`Feststellung-Uebergabe-${year}`, company.name, format);
-  return format === "csv" ? { format, csv: berichtCsv(bericht), filename } : { format, pdf: buildBerichtPdf(bericht, heute), filename };
+  return format === "csv" ? { format, csv: berichtCsv(bericht), filename } : { format, pdf: await buildBerichtPdf(bericht, heute), filename };
 }

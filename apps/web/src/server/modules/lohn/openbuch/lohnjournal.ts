@@ -115,5 +115,5 @@ export async function lohnjournalDatei(jahr: number, monat: number | null, forma
   const filename = companyFilename(`Lohnjournal-${zeitraum}`, bericht.firma, format);
   return format === "csv"
     ? { format, filename, employeeIds, csv: berichtCsv(bericht) }
-    : { format, filename, employeeIds, pdf: buildBerichtPdf(bericht, heute) };
+    : { format, filename, employeeIds, pdf: await buildBerichtPdf(bericht, heute) };
 }

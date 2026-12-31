@@ -30,4 +30,4 @@ Die Finanzverwaltung darf bei einer Außenprüfung die Daten auf einem Datenträ
 | `belege/belege.csv` | die Eingangsbelege |
 | `kasse/kassenbuch.csv` | das Kassenbuch, wenn du eines führst |
 
-Wählbar sind die Originaldateien der Rechnungen und Belege, das Anlagenverzeichnis (nur für ein ganzes Jahr) und das Änderungsprotokoll. `index.xml` und DTD liegen wie im Jahresarchiv bei, dazu Prüfsummen. **Sieh die Daten vor der Übergabe durch**: Texte von Belegen und Buchungen können Angaben enthalten, die nicht zur Prüfung gehören.
+Wählbar sind die Originaldateien der Rechnungen und Belege, das Anlagenverzeichnis (nur für ein ganzes Jahr) und das Änderungsprotokoll, dazu in `benutzer.csv` die Personen und Zugänge, die darin stehen. `index.xml` und DTD liegen wie im Jahresarchiv bei, dazu Prüfsummen. **Sieh die Daten vor der Übergabe durch**: Texte von Belegen und Buchungen können Angaben enthalten, die nicht zur Prüfung gehören.

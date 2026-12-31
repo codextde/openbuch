@@ -35,6 +35,6 @@ export async function vorlagePdf(actor: string, art: LohnVorlage, employeeId: st
   if (employeeId) await protokolliere(actor, [{ employeeId, gegenstand: `Vorlage ${name}` }], true);
   const firma = await lohnsteuerFirma();
   const betrieb = { ...(await loadLohnbetrieb()), steuernummer: firma.steuernummer, finanzamt: firma.finanzamt };
-  const pdf = blattPdf(blatt({ firma, betrieb, person, heute }));
+  const pdf = await blattPdf(blatt({ firma, betrieb, person, heute }));
   return { pdf, filename: `${name.replaceAll(", ", "-").replaceAll(" ", "-")}${person ? `-${person.nachname}` : ""}.pdf` };
 }

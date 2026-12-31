@@ -93,7 +93,7 @@ test("Ein Briefpapier mit zwei Seiten gibt den Folgeseiten ihre eigene; ein Bild
   const brief = page.getByRole("region", { name: "Briefpapier" });
   const eigene = brief.getByRole("button", { name: "Eigene Folgeseite" });
   const doc = sampleDocument();
-  const buffer = Buffer.from(renderInvoicePdf({ ...doc, lines: Array.from({ length: 40 }, () => doc.lines[0]!) }));
+  const buffer = Buffer.from(await renderInvoicePdf({ ...doc, lines: Array.from({ length: 40 }, () => doc.lines[0]!) }));
   await expect(eigene).toHaveCount(0);
   await brief.getByLabel("Datei für das Briefpapier").setInputFiles({ name: "briefpapier.pdf", mimeType: "application/pdf", buffer });
   await expect(brief.getByRole("img", { name: "Aktuelles Briefpapier" })).toBeVisible();

@@ -67,7 +67,7 @@ export async function meldebescheinigungPdf(id: string, heute: string): Promise<
   const stand = (await meldebescheinigungen([zeile.employeeId])).find((m) => m.id === id);
   if (!stand) return null;
   const [company, betrieb] = await Promise.all([loadCompany(), loadLohnbetrieb()]);
-  const pdf = blattPdf({
+  const pdf = await blattPdf({
     titel: "Meldung zur Sozialversicherung",
     firma: company,
     einleitung: "Diese Angaben hat der Betrieb der Sozialversicherung gemeldet. Du bekommst sie nach § 28a Abs. 5 SGB IV.",

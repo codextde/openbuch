@@ -293,5 +293,5 @@ export async function gewinnDatei(zeitraum: Zeitraum, position: string | undefin
   };
   const name = [kurz, ...(offen ? [offen.label] : []), zeitraumImDateinamen(gezeigt?.zeitraum ?? zeitraum)].join("-");
   const filename = companyFilename(name.replaceAll(/[^\p{L}\p{N}-]+/gu, "-"), firma, format);
-  return format === "csv" ? { format, csv: berichtCsv(bericht), filename } : { format, pdf: buildBerichtPdf(bericht, heute), filename };
+  return format === "csv" ? { format, csv: berichtCsv(bericht), filename } : { format, pdf: await buildBerichtPdf(bericht, heute), filename };
 }

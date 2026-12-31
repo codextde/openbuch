@@ -75,7 +75,7 @@ export async function rechtstextDatei(row: LegalText, firma: string): Promise<Da
   const titel = RECHTSTEXT_TITEL[row.kind];
   const bytes = row.sha256
     ? await loadFile(row.sha256)
-    : buildRechtstextPdf({ titel, firma, fassung: `Fassung ${row.version}`, text: row.body, tag: today(row.createdAt) });
+    : await buildRechtstextPdf({ titel, firma, fassung: `Fassung ${row.version}`, text: row.body, tag: today(row.createdAt) });
   return { bytes, filename: `${titel}.pdf`, mimeType: "application/pdf" };
 }
 

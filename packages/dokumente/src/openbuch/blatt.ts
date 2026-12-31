@@ -40,4 +40,4 @@ export function blattDaten(b: Blatt) {
   };
 }
 
-export const blattPdf = (b: Blatt): Uint8Array => renderBlattPdf("openbuch-blatt.typ", blattDaten(b), b.stand, b.titel, {});
+export const blattPdf = (b: Blatt): Promise<Uint8Array> => renderBlattPdf("openbuch-blatt.typ", blattDaten(b), b.stand, b.titel, {});

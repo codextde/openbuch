@@ -70,7 +70,7 @@ export function steuerbescheinigungPdfData({ bescheinigung: b, legalInfo }: Steu
   };
 }
 
-export function buildSteuerbescheinigungPdf({ background: bild, ...rest }: SteuerbescheinigungDocument): Uint8Array {
+export function buildSteuerbescheinigungPdf({ background: bild, ...rest }: SteuerbescheinigungDocument): Promise<Uint8Array> {
   // Unter dem Blatt liegt nur Briefpapier als PDF; die Ränder neben einem Bild blieben leer (#665)
   const doc =
     bild && rest.options

@@ -34,13 +34,20 @@ export function confirmationPdfData(doc: QuoteDocument, date: string) {
 export interface NumberedConfirmationDocument extends PricedOrderDocument {
   quoteReference?: { number: string; issueDate: string };
   taxDetails?: OutgoingTaxDetails;
+  /** Eigener Satz unter der Summe (#4387), Platzhalter eingesetzt; statt des Danks */
+  closingText?: string;
 }
 
 export function numberedConfirmationPdfData(doc: NumberedConfirmationDocument) {
   return confirmationData(doc, doc.issueDate, doc.quoteReference, true);
 }
 
-function confirmationData(doc: PricedOrderDocument, date: string, quote: NumberedConfirmationDocument["quoteReference"], numbered: boolean) {
+function confirmationData(
+  doc: PricedOrderDocument & Pick<NumberedConfirmationDocument, "closingText">,
+  date: string,
+  quote: NumberedConfirmationDocument["quoteReference"],
+  numbered: boolean,
+) {
   const t = texts(doc.language);
   const base = pricedOrderPdfData(doc);
   return {
@@ -55,15 +62,15 @@ function confirmationData(doc: PricedOrderDocument, date: string, quote: Numbere
       ...quoteDetails(doc, t),
     ],
     totals: { ...base.totals, gross: { ...base.totals.gross, label: showsGrossPrices(doc) ? t.inclVat(t.orderTotal) : t.orderTotal } },
-    payment: mitZahlungsbedingungen(doc, t.confirmationText),
+    payment: mitZahlungsbedingungen(doc, doc.closingText ?? t.confirmationText),
   };
 }
 
-export function buildConfirmationPdf(doc: QuoteDocument, date: string): Uint8Array {
+export function buildConfirmationPdf(doc: QuoteDocument, date: string): Promise<Uint8Array> {
   return renderQuotePdfData(confirmationPdfData(doc, date), date, doc);
 }
 
-export function buildNumberedConfirmationPdf(doc: NumberedConfirmationDocument): Uint8Array {
+export function buildNumberedConfirmationPdf(doc: NumberedConfirmationDocument): Promise<Uint8Array> {
   return renderQuotePdfData(numberedConfirmationPdfData(doc), doc.issueDate, doc);
 }
 
@@ -177,13 +184,13 @@ export function deliveryNotePdfData(doc: DeliveryNoteDocument) {
   return mitSpalten(doc, {}, t, body);
 }
 
-export function buildDeliveryNotePdf(doc: DeliveryNoteDocument): Uint8Array {
+export function buildDeliveryNotePdf(doc: DeliveryNoteDocument): Promise<Uint8Array> {
   return renderQuotePdfData(deliveryNotePdfData(doc), doc.date, doc);
 }
 
 /** Lieferschein im Entwurf (#2479): „ENTWURF“ über jeder Seite und statt der Nummer */
-export function buildDeliveryNoteDraftPdf(doc: Omit<DeliveryNoteDocument, "number">): DraftPdf {
+export async function buildDeliveryNoteDraftPdf(doc: Omit<DeliveryNoteDocument, "number">): Promise<DraftPdf> {
   const t = texts(doc.language);
   const data = deliveryNotePdfData({ ...doc, number: t.draft.mark });
-  return { pdf: renderQuotePdfData(asDraft(data, t), doc.date, doc), filename: draftFilename(data.title, doc.date, t) };
+  return { pdf: await renderQuotePdfData(asDraft(data, t), doc.date, doc), filename: draftFilename(data.title, doc.date, t) };
 }

@@ -82,7 +82,7 @@ export async function pruefbericht(id: string): Promise<{ pdf: Uint8Array; filen
   const { doc, eRechnung } = await lade(id);
   if (!eRechnung) return null;
   const gruppen = (Object.keys(GRUPPE) as (keyof typeof GRUPPE)[]).map((g) => ({ g, punkte: eRechnung.befunde.filter((b) => b.gruppe === g) }));
-  const pdf = blattPdf({
+  const pdf = await blattPdf({
     titel: `Prüfbericht zur Rechnung ${doc.invoiceNumber || doc.filename}`,
     firma: await loadCompany(),
     einleitung: eRechnung.befunde.length === 0 ? "Bei der Prüfung ist nichts aufgefallen." : "",

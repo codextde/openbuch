@@ -61,10 +61,10 @@ describe("Kundenkonto und Saldenbestätigung als Blatt", () => {
     );
   });
 
-  it.runIf(hasPoppler)("setzt beide Blätter", () => {
-    expect(pdfText(buildKontoauszugPdf(auszug))).toContain("Rechnung 2026-004 1.000,00 €");
+  it.runIf(hasPoppler)("setzt beide Blätter", async () => {
+    expect(pdfText(await buildKontoauszugPdf(auszug))).toContain("Rechnung 2026-004 1.000,00 €");
     const text = pdfText(
-      buildSaldenbestaetigungPdf({
+      await buildSaldenbestaetigungPdf({
         ...blatt,
         stichtag: "2026-12-31",
         saldo: 11_900,
