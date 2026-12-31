@@ -1,19 +1,25 @@
 import { describe, expect, it } from "vitest";
 import { shopHttp } from "./http.ts";
-import { shopifyClient, shopifyPaymentsClient, wooCommerceClient } from "./index.ts";
+import { epagesClient, shopifyClient, shopifyPaymentsClient, shopwareClient, wooCommerceClient } from "./index.ts";
 import { type Testbestellung, type Testshop, TESTSCHLUESSEL, testshop } from "./testshop.ts";
 import type { ShopClient } from "./types.ts";
 
-const { schluessel, geheimnis, clientId, clientSecret, token } = TESTSCHLUESSEL;
+const { schluessel, geheimnis, clientId, clientSecret, token, zugangsId, schluesselSicher, epages } = TESTSCHLUESSEL;
 const warten = { sleep: async () => {} };
 const alsFetch = (shop: Testshop) => testshop(shop) as unknown as typeof fetch;
 
 const woo = (shop: Testshop, zugang = { schluessel, geheimnis }) =>
   wooCommerceClient({ adresse: "https://shop.example/laden", ...zugang }, { fetch: alsFetch(shop), ...warten });
 const shopify = (shop: Testshop) => shopifyClient({ shop: "test.myshopify.com", clientId, clientSecret }, { fetch: alsFetch(shop), ...warten });
-const beide: [string, (shop: Testshop) => ShopClient][] = [
+const shopware = (shop: Testshop) =>
+  shopwareClient({ adresse: "https://shop.example", zugangsId, schluessel: schluesselSicher }, { fetch: alsFetch(shop), ...warten });
+const ausEpages = (shop: Testshop) =>
+  epagesClient({ adresse: "https://shop.example/rs/shops/Kaffeeladen", token: epages }, { fetch: alsFetch(shop), ...warten });
+const jeder: [string, (shop: Testshop) => ShopClient][] = [
   ["WooCommerce", woo],
   ["Shopify", shopify],
+  ["Shopware", shopware],
+  ["ePages", ausEpages],
 ];
 
 const bestellung = (angaben: Partial<Testbestellung> = {}): Testbestellung => ({
@@ -33,7 +39,7 @@ const bestellung = (angaben: Partial<Testbestellung> = {}): Testbestellung => ({
 
 const alle = async (client: ShopClient, seit = "2026-12-01T00:00:00.000Z") => (await client.seite(seit)).bestellungen;
 
-describe.each(beide)("Bestellungen aus %s", (_name, client) => {
+describe.each(jeder)("Bestellungen aus %s", (name, client) => {
   it("liest Positionen mit Brutto und Satz, den deutschen Tag und den Kunden", async () => {
     const [b] = await alle(client({ bestellungen: [bestellung({ kunde: { land: "FR", firma: "Café SARL", ustId: "FR 40 303 265 045" } })] }));
     expect(b).toMatchObject({
@@ -65,7 +71,9 @@ describe.each(beide)("Bestellungen aus %s", (_name, client) => {
       erstattungen: [{ id: 7, am: "2026-12-05T10:00:00Z", brutto: 500 }],
     });
     const [a, b, c] = await alle(client({ bestellungen: [mitPosition, nurBetrag, einSatz] }));
-    expect(a!.erstattungen).toEqual([{ id: "5", datum: "2026-12-05", brutto: 1999, grund: "Defekt", teile: [{ satz: 700, brutto: 1999 }] }]);
+    // ePages erstattet mit einer Gutschrift und nennt ihre Nummer
+    const nennt = name === "ePages" ? { id: "gutschrift-5", grund: "Gutschrift 5" } : { id: "5", grund: "Defekt" };
+    expect(a!.erstattungen).toEqual([{ ...nennt, datum: "2026-12-05", brutto: 1999, teile: [{ satz: 700, brutto: 1999 }] }]);
     expect(b!.erstattungen[0]!.teile).toBeNull();
     expect(c!.erstattungen[0]!.teile).toEqual([{ satz: 1900, brutto: 500 }]);
   });

@@ -43,6 +43,8 @@ export type StatementFormat =
   | "shopify-payments-csv"
   | "shopify-payments-api"
   | "woocommerce-api"
+  | "shopware-api"
+  | "epages-api"
   | "ebay-csv"
   | "ebay-api"
   /** Abruf des Guthabens bzw. der Auszahlungen über die API (openbuch/), kein Dateiimport */
@@ -70,6 +72,8 @@ export const PSP_FORMATS: StatementFormat[] = [
   "shopify-payments-csv",
   "shopify-payments-api",
   "woocommerce-api",
+  "shopware-api",
+  "epages-api",
   "ebay-csv",
   "ebay-api",
   "mollie-api",
@@ -98,6 +102,8 @@ export const PSP_FORMAT_PROVIDER: Partial<Record<StatementFormat, PaymentProvide
   "shopify-payments-csv": "shopify",
   "shopify-payments-api": "shopify",
   "woocommerce-api": "woocommerce",
+  "shopware-api": "shopware",
+  "epages-api": "epages",
   "ebay-csv": "ebay",
   "mollie-api": "mollie",
   "sumup-api": "sumup",

@@ -168,6 +168,20 @@ describe.skipIf(ohnePdftotext)("Schriftgröße je Teil", () => {
     expect(hoehe(seite, "IBAN")).toBeCloseTo(hoehe(seite, "Commerzbank"), 2);
   });
 
+  it("große, fette Angaben zum Beleg wachsen neben die Anschrift; der Zeitraum bleibt neben seiner Beschriftung", () => {
+    for (const layout of ["klar", "modern", "klassisch"]) {
+      const kopf = { layout: { id: layout, optionen: {} } } as const;
+      const gross = woerter(renderInvoicePdf(rechnung({ ...mitBlatt({ schrift: { meta: { groesse: 130, schnitt: "fett" } } }), ...kopf })));
+      const label = finde(gross, "Leistungszeitraum");
+      const zeitraum = finde(gross, "01.–30.09.2026");
+      expect(Math.abs(zeitraum.oben - label.oben), layout).toBeLessThan(0.5);
+      expect(label.links, layout).toBeGreaterThanOrEqual(110);
+      expect(zeitraum.rechts, layout).toBeLessThanOrEqual(190.5);
+      const klein = finde(woerter(renderInvoicePdf(rechnung({ ...mitBlatt({}), ...kopf }))), "Leistungszeitraum");
+      expect(klein.links, layout).toBeGreaterThanOrEqual(125);
+    }
+  });
+
   it("Kopf und Bezeichnung wachsen mit der Tabelle und behalten ihren eigenen Schnitt", () => {
     const daten = (schrift: BlattInput["schrift"]) => (templateInputs(pdfData(rechnung({})), mitBlatt({ schrift })) as { look: { type: object } }).look.type;
     expect(daten({ table: gross(110), tableHeader: gross(90) })).toMatchObject({ tableHeader: { size: 90 } });

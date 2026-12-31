@@ -28,7 +28,7 @@ function aktionen(v: KlaerVorgang): { aktion: Aktion; label: string }[] {
           ]
         : v.wahl === "anteilig"
           ? [{ aktion: "anteilig", label: "Anteilig" }]
-          : [{ aktion: "erneut", label: "Noch einmal versuchen" }];
+          : [{ aktion: "erneut", label: v.wahl === "zusaetzlich" ? "Zusätzlich übernehmen" : "Noch einmal versuchen" }];
   return [{ aktion: "uebergehen", label: "Nicht übernehmen" }, ...weiter];
 }
 

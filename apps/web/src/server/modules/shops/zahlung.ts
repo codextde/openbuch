@@ -1,6 +1,6 @@
 import { addDays, type BasisPoints, type Cents, germanDay, istOss, type OssBehandlung, ossGiltAm } from "@haben/core";
 import type { ShopBestellung } from "@haben/import";
-import { and, asc, eq, exists, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, exists, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
 import { ossEinnahmen } from "../../db/openbuch/oss.ts";
@@ -42,20 +42,23 @@ interface Umsatz {
   zugeordnet: boolean;
 }
 
-/** Bewegungen zu diesem Vorgang auf dem Konto der Verbindung; WooCommerce nennt die Kennung selbst, Shopify an der Bewegung die Bestellung */
+/**
+ * Bewegungen zu diesem Vorgang auf dem Konto der Verbindung; ihre Kennung ist die des Vorgangs, nur Shopify nennt an der Bewegung die Bestellung.
+ * Eine Erstattung kann auf dem Konto unter anderem Namen stehen, wenn der Shop sie zwischen beiden Abrufen anders nannte: Dann zählt der Betrag.
+ */
 async function umsaetzeZu(shop: Shop, vorgang: Vorgang): Promise<Umsatz[]> {
   const [m, s, t, c, a] = [schema.importMovements, schema.importSources, schema.bankTransactions, schema.pspConnections, schema.allocations];
   const erstattung = vorgang.art === "erstattung";
-  const passt =
-    shop.anbieter === "woocommerce"
-      ? eq(m.sourceEventId, erstattung ? `refund-${vorgang.externId}` : vorgang.externId)
-      : and(
-          sql`${m.refs}->>'orderId' = ${vorgang.bestellung}`,
-          eq(m.kind, erstattung ? "refund" : "payment"),
-          erstattung ? eq(m.amount, vorgang.brutto) : undefined,
-        );
-  return db
+  const kennung = erstattung ? `refund-${vorgang.externId}` : vorgang.externId;
+  const zurBestellung = and(
+    sql`${m.refs}->>'orderId' = ${vorgang.bestellung}`,
+    eq(m.kind, erstattung ? "refund" : "payment"),
+    erstattung ? eq(m.amount, vorgang.brutto) : undefined,
+  );
+  const passt = shop.anbieter === "shopify" ? zurBestellung : or(eq(m.sourceEventId, kennung), erstattung ? zurBestellung : undefined);
+  const umsaetze = await db
     .select({
+      kennung: m.sourceEventId,
       id: t.id,
       tag: t.bookingDate,
       betrag: t.amount,
@@ -67,6 +70,10 @@ async function umsaetzeZu(shop: Shop, vorgang: Vorgang): Promise<Umsatz[]> {
     .innerJoin(c, and(eq(c.provider, s.provider), eq(c.accountId, s.externalAccountId)))
     .where(and(eq(c.id, shop.pspConnectionId!), eq(m.component, "main"), passt))
     .orderBy(asc(t.bookingDate), asc(t.id));
+  const genau = umsaetze.filter((u) => u.kennung === kennung);
+  if (genau.length > 0) return genau;
+  // Mehrere Erstattungen über denselben Betrag: je Vorgang nur die erste freie
+  return erstattung ? umsaetze.filter((u) => !u.zugeordnet).slice(0, 1) : umsaetze;
 }
 
 /** Bucht im selben Schritt, in dem der Vorgang abgehakt wird */
@@ -95,9 +102,7 @@ const gemeldet = async (umsaetze: Umsatz[]): Promise<boolean> => {
 };
 
 async function belegZahlen(shop: Shop, vorgang: Vorgang): Promise<string | null> {
-  const umsaetze = await umsaetzeZu(shop, vorgang);
-  // Bei Shopify gehören zu einer Bestellung womöglich mehrere Erstattungen über denselben Betrag: je Vorgang nur die erste freie
-  const offen = vorgang.art === "erstattung" && shop.anbieter === "shopify" ? umsaetze.filter((u) => !u.zugeordnet).slice(0, 1) : umsaetze;
+  const offen = await umsaetzeZu(shop, vorgang);
   if (offen.length === 0) return null;
   if (await gemeldet(offen)) {
     if (vorgang.zahlungFehler !== ZAHLUNG_GEMELDET) await setzen(vorgang.id, { zahlungFehler: ZAHLUNG_GEMELDET });
@@ -133,22 +138,25 @@ function bleibtAus(vorgang: Vorgang, verbindung: Verbindung | undefined, zahlung
     : null;
 }
 
-async function direktZuordnen(vorgang: Vorgang, umsatz: Umsatz, { behandlung, oss }: Verkauf, teile: { satz: BasisPoints; brutto: Cents }[]): Promise<void> {
+async function direktZuordnen(
+  vorgang: Vorgang,
+  umsatz: Umsatz,
+  { behandlung, oss }: Verkauf,
+  teile: { satz: BasisPoints; brutto: Cents }[],
+  grund = "",
+): Promise<void> {
   const parts = teile.map((t) => ({ kind: "kategorie" as const, amount: t.brutto, kategorie: { kategorie: behandlung, steuersatz: t.satz, oss } }));
   await withActor(AUTO_ZUORDNUNG_ACTOR, async (tx) => {
     if (!(await offeneSperren(tx, [vorgang.id]))) return;
     if (parts.length === 1) await allocateIn(tx, { ...parts[0]!, transactionId: umsatz.id } as Parameters<typeof allocateIn>[1]);
     else await allocateSplitIn(tx, { transactionId: umsatz.id, parts } as Parameters<typeof allocateSplitIn>[1]);
-    await vorgangSetzen(tx, vorgang.id, { status: "gebucht", grund: "", transactionId: umsatz.id, zahlungFehler: "" });
+    await vorgangSetzen(tx, vorgang.id, { status: "gebucht", grund, transactionId: umsatz.id, zahlungFehler: "" });
   });
 }
 
 /** Der Umsatz zum Vorgang; null, solange er noch kommen kann */
 async function direkterUmsatz(shop: Shop, vorgang: Vorgang, verbindung: Verbindung | undefined, zahlungsart?: ShopBestellung["zahlungsart"]) {
-  const alle = verbindung ? await umsaetzeZu(shop, vorgang) : [];
-  // Bei Shopify nennt die Bewegung nur die Bestellung: von mehreren gleichen Erstattungen die erste freie
-  const umsaetze = vorgang.art === "erstattung" && shop.anbieter === "shopify" ? alle.filter((u) => !u.zugeordnet).slice(0, 1) : alle;
-  const [umsatz, ...weitere] = umsaetze;
+  const [umsatz, ...weitere] = verbindung ? await umsaetzeZu(shop, vorgang) : [];
   if (!umsatz) {
     const grund = bleibtAus(vorgang, verbindung, zahlungsart);
     if (grund) throw new VorgangProblem(grund);
@@ -177,7 +185,7 @@ async function direktBuchen(shop: Shop, vorgang: Vorgang, b: ShopBestellung, ver
   if (!urteil.ok || !istOss(urteil.behandlung) || leistungVon(b, shop.leistung) === "gemischt") return;
   if (await schonGemeldet(vorgang, umsatz.tag)) throw new VorgangProblem(GEMELDET);
   const oss = { land: urteil.steuerangaben!.foreignPlace!.country, leistungstag: leistungsdatum };
-  await direktZuordnen(vorgang, umsatz, { behandlung: urteil.behandlung, oss }, betraegeJeSatz(b));
+  await direktZuordnen(vorgang, umsatz, { behandlung: urteil.behandlung, oss }, betraegeJeSatz(b), b.hinweis);
 }
 
 /** Land, Leistungstag und Kategorie, mit denen der Verkauf in der Bank gebucht ist; null, wenn jemand die Buchung aufgehoben hat */

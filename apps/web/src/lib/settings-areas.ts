@@ -62,7 +62,8 @@ export const SETTINGS_AREAS = [
     gruppe: "erweitert",
     label: "Erweiterungen",
     hint: "Shops, Zahlungsdienste, Ordner, Assistenten",
-    keywords: "WooCommerce Shopify Etsy eBay Amazon PayPal Stripe Google Play App Store Nextcloud WebDAV Belegordner Webshop Paperless n8n Kimai CardDAV",
+    keywords:
+      "WooCommerce Shopify Shopware ePages Etsy eBay Amazon PayPal Stripe Google Play App Store Nextcloud WebDAV OneDrive Google Drive Dropbox Belegordner Webshop Paperless n8n Kimai CardDAV",
   },
   { id: "seiten", gruppe: "erweitert", label: "Eigene Seiten", hint: "Eigene Werkzeuge im Menü" },
   {

@@ -1,11 +1,13 @@
-import { and, eq, isNotNull } from "drizzle-orm";
+import { and, eq, isNotNull, isNull } from "drizzle-orm";
+import { type Anmeldeclient, type Anmeldung, erneuereToken, gemeinsamBeiGoogle, ZugriffEntzogen } from "../../../anbieter-anmeldung.ts";
 import { encrypt, gespeicherterZugang, ZUGANG_UNLESBAR } from "../../../crypto.ts";
 import { withActor } from "../../../db/actor.ts";
 import { db, type schema, type Tx } from "../../../db/index.ts";
+import { belegordnerKonten } from "../../../db/openbuch/belegordner.ts";
 import { mailAccounts } from "../../../db/openbuch/mail.ts";
 import { jeFirma } from "../../../firmen/kontext.ts";
 import { MailError } from "../errors.ts";
-import { ANBIETER_NAME, erneuereToken, type Postfachanbieter, type Postfachclient, widerrufe, ZugriffEntzogen } from "./postfach-anbieter.ts";
+import { ANBIETER_NAME, dienstVon, type Postfachanbieter, widerrufe } from "./postfach-anbieter.ts";
 
 /*
  * Verbundenes Postfach bei Google oder Microsoft. Der Zugang steht in openbuch_mail_accounts, die übrigen Angaben (Absendername, Erinnerungen,
@@ -17,8 +19,7 @@ export interface Postfachgeheimnis {
   refreshToken?: string;
   /** Wann der Refresh-Token gespeichert wurde */
   tokenAm?: string;
-  /** Laufende Anmeldung, einmal verwendbar und an den Inhaber gebunden, der sie begonnen hat */
-  anmeldung?: { state: string; verifier: string; actor: string; bis: string };
+  anmeldung?: Anmeldung;
 }
 
 export interface Postfach {
@@ -55,7 +56,14 @@ export async function mitPostfach(row: Einstellungszeile) {
 }
 
 /** Verbindung lösen, der eingetragene Client bleibt; liefert, was beim Anbieter noch zu widerrufen ist */
-export async function loesePostfach(tx: Tx): Promise<{ provider: Postfachanbieter; address: string; refreshToken: string | undefined } | null> {
+interface Geloest {
+  provider: Postfachanbieter;
+  address: string;
+  clientId: string;
+  accountId: string | null;
+  refreshToken: string | undefined;
+}
+export async function loesePostfach(tx: Tx): Promise<Geloest | null> {
   const [row] = await tx.select().from(mailAccounts).where(verbunden).for("update");
   if (!row) return null;
   const { clientSecret = "", refreshToken } = geheimnisVon(row) ?? {};
@@ -63,19 +71,33 @@ export async function loesePostfach(tx: Tx): Promise<{ provider: Postfachanbiete
     .update(mailAccounts)
     .set({ ...GETRENNT, ciphertext: versiegeln({ clientSecret }), updatedAt: new Date() })
     .where(eq(mailAccounts.id, row.id));
-  return { provider: row.id, address: row.address!, refreshToken };
+  return { provider: row.id, address: row.address!, clientId: row.clientId, accountId: row.accountId, refreshToken };
 }
 const GETRENNT = { address: null, accountId: null, fromAddress: null, connectedAt: null, revokedAt: null };
 
-export async function nachDemLoesen(weg: Awaited<ReturnType<typeof loesePostfach>>): Promise<boolean> {
+/** Belegordner in Google Drive mit derselben App und demselben Konto: Nach einem Widerruf fände OpenBuch dort nichts mehr */
+async function mitDriveGeteilt(weg: Geloest): Promise<boolean> {
+  if (weg.provider !== "google") return false;
+  const k = belegordnerKonten;
+  const [drive] = await db
+    .select({ clientId: k.clientId, accountId: k.kontoId })
+    .from(k)
+    .where(and(eq(k.id, "googledrive"), isNotNull(k.verbundenAm), isNull(k.entzogenAm)));
+  return drive !== undefined && gemeinsamBeiGoogle(drive, weg);
+}
+
+/** Beendet den Zugriff auch beim Anbieter, wo das geht; `geteilt`: Er bleibt, weil die Belegordner denselben nutzen */
+export async function nachDemLoesen(weg: Geloest | null): Promise<{ widerrufen: boolean; geteilt?: true }> {
   zwischenspeicher.clear();
-  return weg?.refreshToken ? widerrufe(weg.provider, weg.refreshToken) : false;
+  if (!weg?.refreshToken) return { widerrufen: false };
+  if (await mitDriveGeteilt(weg)) return { widerrufen: false, geteilt: true };
+  return { widerrufen: await widerrufe(weg.provider, weg.refreshToken) };
 }
 
 export async function trennePostfach(actor: string) {
   const weg = await withActor(actor, loesePostfach);
   if (!weg) throw new MailError("Es ist kein Postfach verbunden.");
-  return { provider: weg.provider, address: weg.address, widerrufen: await nachDemLoesen(weg) };
+  return { provider: weg.provider, address: weg.address, ...(await nachDemLoesen(weg)) };
 }
 
 /** Zugriffstoken leben höchstens eine Stunde und stehen nur im Speicher */
@@ -98,9 +120,9 @@ export async function zugriffstoken(provider: Postfachanbieter, now = new Date()
   if (da && da.fuer === fuer && da.bis > now.getTime()) return da.token;
   const geheimnis = geheimnisVon(row);
   if (!geheimnis?.refreshToken) throw new MailError(ZUGANG_UNLESBAR);
-  const client: Postfachclient = { clientId: row.clientId, clientSecret: geheimnis.clientSecret, tenant: row.tenant };
+  const client: Anmeldeclient = { clientId: row.clientId, clientSecret: geheimnis.clientSecret, tenant: row.tenant };
   const dieses = and(eq(mailAccounts.id, provider), eq(mailAccounts.connectedAt, row.connectedAt!));
-  const neu = await erneuereToken(provider, client, geheimnis.refreshToken).catch(async (error: unknown) => {
+  const neu = await erneuereToken(dienstVon(provider, row.tenant), client, geheimnis.refreshToken).catch(async (error: unknown) => {
     if (!(error instanceof ZugriffEntzogen)) throw error;
     await withActor(SYSTEM, (tx) => tx.update(mailAccounts).set({ revokedAt: now }).where(dieses));
     throw entzogen(row);

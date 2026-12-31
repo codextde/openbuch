@@ -119,6 +119,8 @@ export function importWeg(format: string): string {
     qonto: "Qonto",
     "shopify-payments-api": "Shopify",
     "woocommerce-api": "WooCommerce",
+    "shopware-api": "Shopware",
+    "epages-api": "ePages",
     "store-payout": "Auszahlung",
     hand: "Von Hand",
   };

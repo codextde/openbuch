@@ -45,8 +45,8 @@ function Webshops() {
         )}
         {daten.shops.length === 0 && (
           <p className="muted" style={{ margin: 0, maxWidth: 760 }}>
-            Verbinde WooCommerce oder Shopify mit deinem eigenen Schlüssel. Bezahlte Bestellungen werden Rechnungen oder Sammelbelege, Erstattungen Korrekturen,
-            und die Zahlungen ordnet OpenBuch zu.
+            Verbinde WooCommerce, Shopify, Shopware oder ePages mit deinem eigenen Schlüssel. Bezahlte Bestellungen werden Rechnungen oder Sammelbelege,
+            Erstattungen Korrekturen, und die Zahlungen ordnet OpenBuch zu.
           </p>
         )}
         <ZuKlaeren vorgaenge={daten.klaeren} />

@@ -91,6 +91,8 @@ export function lokaleQuelle({ adresse, ziel }: { adresse: string; ziel: string 
     return unter;
   }
 
+  const kennzeichenVon = (stand: { size: number; mtimeMs: number }) => `${stand.size}-${Math.round(stand.mtimeMs)}`;
+
   async function freierName(unter: string, name: string): Promise<string> {
     // let: zählt, bis ein Name frei ist
     for (let nr = 1; ; nr++) {
@@ -108,7 +110,7 @@ export function lokaleQuelle({ adresse, ziel }: { adresse: string; ziel: string 
           dateien.map(async ({ name }): Promise<OrdnerDatei | null> => {
             const stand = await lstat(join(pfad, name)).catch(() => null);
             if (!stand?.isFile()) return null;
-            return { name, groesse: stand.size, kennzeichen: `${stand.size}-${Math.round(stand.mtimeMs)}`, frisch: jetzt() - stand.mtimeMs < RUHE_MS };
+            return { name, groesse: stand.size, kennzeichen: kennzeichenVon(stand), frisch: jetzt() - stand.mtimeMs < RUHE_MS };
           }),
         );
         return gelesen.filter((d) => d !== null).sort((a, b) => a.name.localeCompare(b.name, "de"));
@@ -119,11 +121,14 @@ export function lokaleQuelle({ adresse, ziel }: { adresse: string; ziel: string 
     async lesen(name) {
       return lesenOhneLink(join(await ordnerPfad(adresse), name));
     },
-    async ablegen(name) {
+    async ablegen({ name, kennzeichen }) {
       try {
         const pfad = await ordnerPfad(adresse);
         const unter = await zielordner(pfad);
-        await rename(join(pfad, name), await freierName(unter, name));
+        const frei = await freierName(unter, name);
+        if (kennzeichenVon(await lstat(join(pfad, name))) !== kennzeichen) return false;
+        await rename(join(pfad, name), frei);
+        return true;
       } catch (error) {
         throw meldung(error, ort);
       }

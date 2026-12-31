@@ -4,7 +4,7 @@ import { withActor } from "../../db/actor.ts";
 import { shops } from "../../db/openbuch/shops.ts";
 import { reportInternalError, UserError, userMessage } from "../../errors.ts";
 import type { UmsatzStand } from "../rechnungen/index.ts";
-import { abrufen, shopClientVon, shopFehler, syncActor } from "../zahlungsdienstleister/index.ts";
+import { abrufen, gesehenLaden, gesehenMerken, shopClientVon, shopFehler, syncActor } from "../zahlungsdienstleister/index.ts";
 import { bestellungAufnehmen } from "./aufnehmen.ts";
 import { gepruefteEntwuerfe, uebernehmen } from "./uebernehmen.ts";
 import { ANBIETER_NAME, shopLaden, verbundeneShops, zugangVon } from "./verbindung.ts";
@@ -24,9 +24,11 @@ const HOLEN_MS = 10 * 60_000;
 /** Der Stand rückt erst weiter, wenn die Seite gemerkt ist; was ein Lauf nicht schafft, holt der nächste */
 async function holen(shop: Shop, weiter: Weiter): Promise<void> {
   const bisZu = Date.now() + HOLEN_MS;
-  for await (const { bestellungen, bis } of shopSeiten(shopClientVon(zugangVon(shop)), shop.stand.toISOString(), SHOP_MAX_SEITEN)) {
+  const client = shopClientVon(zugangVon(shop), await gesehenLaden({ shopId: shop.id }));
+  for await (const { bestellungen, bis, gesehen } of shopSeiten(client, shop.stand.toISOString(), SHOP_MAX_SEITEN)) {
     await weiter();
     for (const bestellung of bestellungen) await bestellungAufnehmen(shop, bestellung);
+    await gesehenMerken(SHOP_ACTOR, { shopId: shop.id }, gesehen);
     if (bis !== null) await merken(shop.id, { stand: new Date(bis) });
     if (Date.now() > bisZu) return;
   }

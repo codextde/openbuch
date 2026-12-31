@@ -238,7 +238,7 @@ export const DURCHLAEUFE = {
   // KG vom Kapital bis zur Feststellung: Die Rechtsform steht vor der ersten Buchung fest, deshalb eigene Firma
   gesellschaften: 173,
   // Limited mit stillem Gesellschafter: Auch ihre Rechtsform steht vor der ersten Buchung fest
-  limited: 188,
+  limited: 184,
   // Beleggestaltung: Folgeseiten, Spalten, Schriftgrößen und Anschrift; ändert das Standardprofil wie gestaltung-*
   "gestaltung-blatt": 190,
   // Kassenabschlüsse, Belegversand an die Kanzlei und Schreiben an die Bank: Bargeld und Umsatz verschöben die Zahlen von „mit-daten“
@@ -505,6 +505,9 @@ export const PAYPAL_PORT = PORT + 39;
 
 /** Nachgebauter Webshop in erweiterungen.spec.ts (SHOP_API_URL) */
 export const SHOP_PORT = PORT + 192;
+
+/** Nachgebaute Anmeldung und Dateien von OneDrive, Google Drive und Dropbox in erweiterungen.spec.ts (BELEGORDNER_CLOUD_URL) */
+export const CLOUD_PORT = PORT + 189;
 
 /** Freigegebener Belegordner in erweiterungen.spec.ts (OPENBUCH_BELEGORDNER) */
 export const BELEGORDNER = join(tmpdir(), `openbuch-e2e-belegordner-${PORT}`);

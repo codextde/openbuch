@@ -179,6 +179,8 @@ export function parseStatement(bytes: Uint8Array, filename?: string, options: { 
       throw new StatementParseError("Der Abruf von Stripe kommt über die API, nicht als Datei.");
     case "shopify-payments-api":
     case "woocommerce-api":
+    case "shopware-api":
+    case "epages-api":
       throw new StatementParseError("Der Abruf aus dem Webshop kommt über die API, nicht als Datei.");
   }
 }

@@ -11,6 +11,7 @@ import { loadCompany } from "../stammdaten/index.ts";
 import {
   alleVerbindungen,
   entferneVerbindung,
+  gesehenVergessen,
   shopAdresse,
   shopClientVon,
   shopFehler,
@@ -27,7 +28,7 @@ import type { Shop } from "./vorgang.ts";
  * ihn; was übernommen ist, bleibt, damit derselbe Shop später nichts doppelt bringt.
  */
 
-export const ANBIETER_NAME = { woocommerce: "WooCommerce", shopify: "Shopify" } as const;
+export const ANBIETER_NAME = { woocommerce: "WooCommerce", shopify: "Shopify", shopware: "Shopware", epages: "ePages" } as const;
 
 export const shopSchema = z.object({
   /** fehlt: neuer Shop */
@@ -63,12 +64,7 @@ export function zugangVon(shop: Shop): ShopZugang {
 }
 
 /** Dieselben Felder, wie das Formular sie schickt, für die Verbindung des Verrechnungskontos */
-const felderVon = (zugang: ShopZugang): Record<string, string> =>
-  zugang.art === "woocommerce"
-    ? { schluessel: zugang.schluessel, geheimnis: zugang.geheimnis }
-    : zugang.art === "shopify-token"
-      ? { token: zugang.token }
-      : { clientId: zugang.clientId, clientSecret: zugang.clientSecret };
+const felderVon = ({ art: _art, adresse: _adresse, ...felder }: ShopZugang): Record<string, string> => felder;
 
 async function pruefen(data: Eingabe, zugang: ShopZugang): Promise<string[]> {
   try {
@@ -144,14 +140,15 @@ export async function shopSpeichern(actor: string, input: ShopEingabe): Promise<
     // Ein früherer Start holt alles seither noch einmal; was schon da ist, erkennt OpenBuch an der Kennung
     ...(!bisher || ab < bisher.ab ? { stand: anfang(ab) } : {}),
   };
-  const [shop] = await withActor(actor, (tx) =>
-    bisher
+  const [shop] = await withActor(actor, async (tx) => {
+    if (bisher && ab < bisher.ab) await gesehenVergessen(tx, { shopId: bisher.id });
+    return bisher
       ? tx.update(shops).set(werte).where(eq(shops.id, bisher.id)).returning()
       : tx
           .insert(shops)
           .values({ ...werte, stand: anfang(ab) })
-          .returning(),
-  );
+          .returning();
+  });
   const kontoNachziehen = shop!.pspConnectionId && (neu || (bisher && ab < bisher.ab));
   const konto = data.zahlungen || kontoNachziehen ? await kontoVerbinden(actor, shop!, zugang) : [];
   return { id: shop!.id, hinweise: [...hinweise, ...konto] };

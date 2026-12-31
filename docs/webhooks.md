@@ -154,3 +154,5 @@ Für [n8n](https://n8n.io/) gibt es den Community-Node [`n8n-nodes-haben`](https
 Er legt Kontakte und Rechnungsentwürfe an, liest Rechnungen, Angebote und Belege, und sein Trigger startet einen Workflow bei jedem Ereignis aus der Tabelle oben.
 
 Den Webhook legt der Trigger beim Veröffentlichen des Workflows selbst an. Läuft n8n in deinem Netz, braucht sein Token auch `webhooks:intern`. Welche Rechte das Token je Aktion braucht, steht in seiner Beschreibung.
+
+Rechnungen aus der Schnittstelle eines Lieferanten holst du mit einem [fertigen Ablauf](belegordner.md#lieferantenportale).
