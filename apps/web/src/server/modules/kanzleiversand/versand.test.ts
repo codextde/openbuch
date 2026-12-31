@@ -13,7 +13,7 @@ const EIN = { aktiv: true, adresseEingang: "eingang@example.de", adresseAusgang:
 describe.skipIf(!testDatabaseUrl)("Belege an die Kanzlei (Postgres)", { timeout: 60_000 }, () => {
   let sql: postgres.Sql;
   let versand: typeof import("./index.ts");
-  let speichern: (typeof import("../../storage.ts"))["storeFile"];
+  let speichern: typeof import("../../storage.ts")["storeFile"];
   let gesendet: OutgoingMail[] = [];
   let antwort: () => void = () => {};
 
@@ -23,7 +23,8 @@ describe.skipIf(!testDatabaseUrl)("Belege an die Kanzlei (Postgres)", { timeout:
       values ('Bürobedarf Nord', ${nummer}, ${`${nummer}.bin`}, ${typ}, 1, ${sha256}, ${werte.datum ?? "2026-10-05"}, ${werte.status ?? "gebucht"}) returning id`;
     return zeile!.id;
   };
-  const stand = () => sql<{ quelle_id: string; status: string; versuche: number }[]>`select quelle_id, status, versuche from openbuch_kanzleisendungen order by updated_at`;
+  const stand = () =>
+    sql<{ quelle_id: string; status: string; versuche: number }[]>`select quelle_id, status, versuche from openbuch_kanzleisendungen order by updated_at`;
 
   beforeAll(async () => {
     sql = await setupTestDb();

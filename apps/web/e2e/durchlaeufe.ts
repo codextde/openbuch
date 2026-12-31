@@ -235,6 +235,8 @@ export const DURCHLAEUFE = {
   gesellschaften: 173,
   // Beleggestaltung: Folgeseiten, Spalten, Schriftgrößen und Anschrift; ändert das Standardprofil wie gestaltung-*
   "gestaltung-blatt": 190,
+  // Kassenabschlüsse, Belegversand an die Kanzlei und Schreiben an die Bank: Bargeld und Umsatz verschöben die Zahlen von „mit-daten“
+  ersatzwege: 193,
 } as const;
 export type Durchlauf = keyof typeof DURCHLAEUFE;
 

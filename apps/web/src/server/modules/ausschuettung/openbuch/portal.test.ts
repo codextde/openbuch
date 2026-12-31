@@ -25,13 +25,11 @@ describe.skipIf(!testDatabaseUrl)("GmbH ohne Hersteller-ID (Postgres)", () => {
       { account: "0800", debit: 0, credit: 2_500_000 },
       ...(vortrag ? [{ account: "0860", debit: 0, credit: vortrag }] : []),
     ];
-    await createManualEntry(
-      actor,
-      { kind: "eroeffnung", date: "2025-01-01", description: "Eröffnungsbilanz", lines: lines(2_500_000) },
-      "2026-07-15",
-    );
+    await createManualEntry(actor, { kind: "eroeffnung", date: "2025-01-01", description: "Eröffnungsbilanz", lines: lines(2_500_000) }, "2026-07-15");
     await saveKapgErklaerungAngaben(actor, 2026, {
-      anteilseigner: [{ name: "Erika", strasse: "Weg 1", plzOrt: "93047 Regensburg", idnr: "86095742719", beteiligung: 2_500_000, anteil: 10_000, kirchensteuer: 0 }],
+      anteilseigner: [
+        { name: "Erika", strasse: "Weg 1", plzOrt: "93047 Regensburg", idnr: "86095742719", beteiligung: 2_500_000, anteil: 10_000, kirchensteuer: 0 },
+      ],
     });
     id = await a.createAusschuettung(actor, { geschaeftsjahr: 2025, beschluss: "2026-06-15", auszahlungstag: "2026-06-30", brutto: 1_000_000 }, "2026-07-15");
   }, 120_000);
