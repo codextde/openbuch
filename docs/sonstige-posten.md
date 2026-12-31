@@ -19,6 +19,8 @@ Unter **Geld › Sonstige Posten** steht, was außerhalb von Rechnungen und Bele
 | Darlehen an Gesellschafter | nur GmbH und UG | 1381 | 1307 |
 | Anzahlung ohne Rechnung | nur mit Bilanz ([Geleistete Anzahlungen](anzahlungen-geleistet.md)) | 1510 | 1180 |
 
+In einer Personengesellschaft (GbR, PartG, OHG, KG, GmbH & Co. KG) ordnest du Geld der Gesellschafter im Bankabgleich als [Einlage oder Entnahme](bank-privatkonto.md) zu. Ein verzinstes Darlehen eines Gesellschafters gehört dort zu seinem Sonderbetriebsvermögen, das OpenBuch nicht führt. Auch Darlehen der Mitglieder an ihre Genossenschaft führt OpenBuch nicht.
+
 Bankkredite führst du weiter unter [Darlehen](bank-darlehen.md).
 
 ## Posten anlegen

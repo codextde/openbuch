@@ -41,6 +41,7 @@ export const PROTOKOLL_BEREICHE = {
       document_iban_decisions: "IBAN des Belegs",
       recurring_documents: "Dauerbeleg",
       inbox_messages: "Beleg per E-Mail",
+      inbox_dismissals: "Abgehakter Hinweis zu einer E-Mail",
     },
   },
   bank: {
@@ -268,6 +269,8 @@ const FELDER: Readonly<Record<string, string>> = {
   subject: "Betreff",
   ip_speichern: "IP-Adressen speichern",
   version: "Fassung",
+  from_month: "Ab Monat",
+  dienstwagen: "Dienstwagen",
   accepted_at: "Eingelöst",
   accepted_email: "Eingelöst mit",
   expires_at: "Gültig bis",

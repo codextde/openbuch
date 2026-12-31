@@ -129,7 +129,8 @@ export function uebernehmbar(data: {
   inVorlage: boolean;
 }): boolean {
   const { status, abgelegtAm, mimeType } = data.document;
-  return (data.gutschrift || data.eigeneRechnung) && status === "neu" && !abgelegtAm && !data.inVorlage && mimeType === "application/pdf";
+  const datei = mimeType === "application/pdf" || mimeType === "application/xml";
+  return (data.gutschrift || data.eigeneRechnung) && status === "neu" && !abgelegtAm && !data.inVorlage && datei;
 }
 
 /**

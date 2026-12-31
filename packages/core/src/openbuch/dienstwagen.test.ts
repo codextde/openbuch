@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { dienstwagenSachbezug } from "../lohnabrechnung/dienstwagen.ts";
+import { privateUseMonth } from "../private-use.ts";
 import { dienstwagenvorteil, hybridReichweite } from "./dienstwagen.ts";
 
 const auto = { einProzent: 300_00, privat: true, km: 30, fahrten: null, nutzungsentgelt: 0 };
@@ -7,6 +9,16 @@ describe("dienstwagenvorteil", () => {
   it("rechnet 1 % und 0,03 % je Kilometer", () => {
     // 30.000 € Listenpreis: 300 € und 30 × 9 € = 270 €
     expect(dienstwagenvorteil(auto)).toEqual({ privat: 300_00, wege: 270_00, fahrten: null, nutzungsentgelt: 0, gesamt: 570_00 });
+  });
+
+  it.each([
+    [42_000_00, 15],
+    [45_678_90, 23],
+    [19_999_99, 0],
+  ])("kommt beim Verbrenner auf denselben Betrag wie die Lohnabrechnung: %i Cent, %i km", (listenpreis, km) => {
+    const { withdrawal } = privateUseMonth({ drive: "verbrenner", listPrice: listenpreis, rate: 100, vat: false });
+    const lohn = dienstwagenSachbezug({ listenpreis, entfernungKm: km, antrieb: "verbrenner", ab: "2026-01-01", bis: null });
+    expect(dienstwagenvorteil({ ...auto, einProzent: withdrawal, km })).toMatchObject({ privat: lohn.privat, wege: lohn.fahrten });
   });
 
   // BMF v. 3.3.2022, BStBl I S. 232, Rn. 13, Beispiel 1: 14 Fahrten 0,028 %, 19 Fahrten 0,038 %, im Dezember zählt nur noch eine

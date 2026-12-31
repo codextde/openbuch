@@ -5,6 +5,7 @@ import {
   jahresmeldungFrist,
   lohnsteuerVorlaeufig,
   lstbFrist,
+  mitDienstwagen,
   type RegelmaessigeBezuege,
   regelmaessigesEntgelt,
   sozialversicherungJahr,
@@ -104,7 +105,10 @@ export async function jahreswechsel(neu: number): Promise<WechselPunkt[]> {
   const bezuege = new Map<string, { dezember?: RegelmaessigeBezuege | undefined; januar?: RegelmaessigeBezuege | undefined }>();
   for (const e of aktiv.filter((x) => x.art === "beschaeftigt")) {
     const d = dezember.find((x) => x.id === e.id);
-    bezuege.set(e.id, { januar: await regelmaessigeVon(db, e, neu, 1), dezember: d && (await regelmaessigeVon(db, d, alt, 12)) });
+    bezuege.set(e.id, {
+      januar: mitDienstwagen(await regelmaessigeVon(db, e, neu, 1), e, neu, 1),
+      dezember: d && mitDienstwagen(await regelmaessigeVon(db, d, alt, 12), d, alt, 12),
+    });
   }
   const grenzen = aktiv.flatMap((e) => {
     const texte = grenzenPunkte(dezember.find((d) => d.id === e.id) ?? null, e, neu, bezuege.get(e.id));

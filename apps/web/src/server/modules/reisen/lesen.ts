@@ -7,10 +7,10 @@ import { reisen, reiseStornos } from "../../db/openbuch/reisen.ts";
 import { sichtDerAnfrage } from "../../rechte/sicht.ts";
 import { kostenstellenZurWahl } from "../kostenstellen/index.ts";
 import { type Postenbewegung, postenBestaende, postenBestand, postenBewegungenVon } from "../posten/index.ts";
-import { listGbrPartners, loadCompany } from "../stammdaten/index.ts";
+import { loadCompany } from "../stammdaten/index.ts";
 import { belegeDer } from "./belege.ts";
 import type { ReiseEingabe } from "./eingabe.ts";
-import { reiseSichtbar } from "./person.ts";
+import { reisendeGesellschafter, reiseSichtbar } from "./person.ts";
 import { stornoGesperrt } from "./stornieren.ts";
 import { ueberweisungFuerDieSeite } from "./ueberweisen.ts";
 
@@ -125,7 +125,7 @@ export async function reiseVorgaben() {
   const lohn = sichtDerAnfrage()("lohn");
   const [firma, partner, personen, kostenstellen, zuletzt] = await Promise.all([
     loadCompany(),
-    listGbrPartners(),
+    reisendeGesellschafter(),
     lohn ? db.select({ id: e.id, vorname: e.vorname, nachname: e.nachname, austritt: e.austritt }).from(e).orderBy(e.nachname, e.vorname) : [],
     kostenstellenZurWahl(),
     db

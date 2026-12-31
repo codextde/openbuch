@@ -39,6 +39,7 @@ function postenTexte(item: OpenItem): string[] {
   return [
     item.number,
     item.partyName,
+    ...(item.empfaenger ? [item.empfaenger] : []),
     ...(item.orderReferences ?? []),
     ...(item.paymentReference ? [item.paymentReference] : []),
     ...(item.references ?? []),

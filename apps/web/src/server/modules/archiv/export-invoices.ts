@@ -6,11 +6,9 @@ import { csv, type CsvValue, iso, money } from "./csv.ts";
 import { safeName, uniquePath } from "./export-paths.ts";
 import type { ArchiveFile } from "./export-zip.ts";
 import { type Abschnitt, yearEnd, yearStart } from "./jahr.ts";
-import { archivePdf } from "./export-erzeugte-pdf.ts";
+import { archivePdf, archiveXml } from "./export-erzeugte-pdf.ts";
 
 // Rechnungen und Angebote des Jahresarchivs, jeweils mit ihren Anhängen
-
-const encoder = new TextEncoder();
 
 const KIND_LABELS: Record<string, string> = {
   rechnung: "Rechnung",
@@ -46,7 +44,7 @@ export async function* invoiceFiles(year: Abschnitt, problems: string[], mitDate
     const [files] = !mitDateien
       ? []
       : await db
-          .select({ pdf: schema.invoices.pdf, sha256: schema.invoices.pdfSha256, xml: schema.invoices.xml })
+          .select({ pdf: schema.invoices.pdf, sha256: schema.invoices.pdfSha256, xml: schema.invoices.xml, xmlFileSha256: schema.invoices.xmlFileSha256 })
           .from(schema.invoices)
           .where(eq(schema.invoices.id, invoice.id));
     const pdf = mitDateien ? await archivePdf(files, `Rechnung ${invoice.number ?? invoice.id}`, problems) : null;
@@ -57,10 +55,10 @@ export async function* invoiceFiles(year: Abschnitt, problems: string[], mitDate
       pdfPath = uniquePath(usedInvoicePaths, `${stem}.pdf`);
       yield { path: pdfPath, content: new Uint8Array(pdf), compress: false };
     }
-    if (files?.xml) {
+    const xml = await archiveXml(files, `Rechnung ${invoice.number ?? invoice.id}`, problems);
+    if (xml) {
       xmlPath = uniquePath(usedInvoicePaths, `${stem}.xml`);
-      // Ohne xmlBytes: Die Datei muss zum SHA-256 in der rechnungen.csv passen; das Original steckt im PDF daneben
-      yield { path: xmlPath, content: encoder.encode(files.xml), compress: true };
+      yield { path: xmlPath, content: new Uint8Array(xml), compress: true };
     }
     invoiceRows.push(invoiceRow(invoice, invoiceNumbers, pdfPath, xmlPath));
   }
@@ -117,6 +115,7 @@ export async function invoicesOfYear(year: Abschnitt) {
       lockedAt: schema.invoices.lockedAt,
       pdfSha256: schema.invoices.pdfSha256,
       xmlSha256: schema.invoices.xmlSha256,
+      xmlFileSha256: schema.invoices.xmlFileSha256,
       correctsId: schema.invoices.correctsId,
       variant: schema.invoices.variant,
       documentType: schema.invoices.documentType,
@@ -149,7 +148,8 @@ function invoiceRow(
     FORMAT_LABELS[invoice.format] ?? invoice.format,
     iso(invoice.lockedAt),
     invoice.pdfSha256,
-    invoice.xmlSha256,
+    // Die Prüfsumme der exportierten XML-Datei
+    invoice.xmlFileSha256 ?? invoice.xmlSha256,
     invoice.correctsId ? (invoiceNumbers.get(invoice.correctsId) ?? invoice.correctsId) : "",
     pdfPath.replace(/^rechnungen\//, ""),
     xmlPath.replace(/^rechnungen\//, ""),

@@ -199,6 +199,28 @@ describe.skipIf(!testDatabaseUrl)("Überweisungen vorbereiten (Postgres)", () =>
     expect((await liste())[0]).toMatchObject({ beleg: { unterwegs: 11_900 } });
   });
 
+  it("erinnert an einen fälligen Beleg, bis er angewiesen ist; Rest und Nichtausgeführtes stehen wieder an", async () => {
+    const kontakt = await lieferant("Büro GmbH", LIEFERANT_IBAN);
+    const id = await beleg(kontakt.id, "R-9");
+    const faellig = async () => (await zahlungen.faelligeZahlungen("2026-09-24")).map((z) => [z.documentId, z.open]);
+    expect(await faellig()).toEqual([[id, 11_900]]);
+    await zahlungen.belegzahlungSpeichern(actor, { documentId: id, betrag: 5_000, zweck: "R-9 Rate 1", faellig: null, notiz: "" });
+    await erzeugen([`beleg:${id}`]);
+    expect(await faellig()).toEqual([[id, 6_900]]);
+    await erzeugen([`beleg:${id}`]);
+    expect(await faellig()).toEqual([]);
+    const rest = (await erzeugt()).find((p) => p.betrag === 6_900)!;
+    await zahlungen.ausfuehrungVermerken(actor, { endToEndId: rest.endToEndId, vermerk: "nicht_ausgefuehrt" });
+    expect(await faellig()).toEqual([[id, 6_900]]);
+  });
+
+  it("erinnert nicht an einen Beleg, den der Lieferant laut Beleg selbst abbucht", async () => {
+    const kontakt = await lieferant("Büro GmbH", LIEFERANT_IBAN);
+    const id = await beleg(kontakt.id, "R-10");
+    await bank.setzeAbbuchung(actor, id, true);
+    expect(await zahlungen.faelligeZahlungen("2026-09-24")).toEqual([]);
+  });
+
   it("findet die Überweisung im Kontoauszug und schlägt eine Umbuchung über ihre Referenz als Geldtransit vor", async () => {
     const id = await zahlungen.umbuchungSpeichern(actor, {
       id: null,

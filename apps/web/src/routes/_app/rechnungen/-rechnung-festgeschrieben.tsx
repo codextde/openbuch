@@ -1,7 +1,7 @@
 import { GrundDrucken, StornoGrundFeld } from "../../../openbuch/protokoll/StornoGrund.tsx";
 import { RueckfragenKarte } from "../../../openbuch/austausch/RueckfragenKarte.tsx";
 import { useRecht } from "../../../openbuch/rechte/use-recht.tsx";
-import { belegartWorte, formatEuro, KORREKTUR_MIT_KAUTION, positionNumbers } from "@haben/core";
+import { belegartWorte, formatEuro, KORREKTUR_MIT_KAUTION, positionNumbers, kaeuferAnzeige } from "@haben/core";
 import { useNavigate, useRouter, getRouteApi } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
@@ -79,6 +79,7 @@ export function FinalInvoice({ data }: { data: Detail }) {
           id={invoice.id}
           title={`PDF der ${belegartWorte(invoice.documentType).wort} ${invoice.number}`}
           fremd={invoice.externalSource === "fremdsystem"}
+          nurXml={invoice.xmlFileSha256 !== null}
           karte
         />
         <div className="stack">
@@ -259,7 +260,7 @@ function Korrigieren({ data, action }: { data: Detail; action: Pick<ReturnType<t
         title={`${wort} stornieren?`}
         facts={[
           { label: "Nummer", value: invoice.number ?? "–" },
-          ...(buyer ? [{ label: "Kunde", value: buyer.name }] : []),
+          ...(buyer ? [{ label: "Kunde", value: kaeuferAnzeige(buyer) }] : []),
           { label: "Betrag", value: formatEuro(invoice.gross), strong: true },
         ]}
         confirmLabel="Stornieren"

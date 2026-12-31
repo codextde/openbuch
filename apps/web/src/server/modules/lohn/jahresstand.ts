@@ -11,13 +11,13 @@ import { type Employee, ladeLohndaten } from "./lohndaten.ts";
  * Monaten davor: aus den festgeschriebenen Abrechnungen oder als Vortrag aus dem bisherigen Programm.
  */
 
-/** Laufendes Entgelt im Brutto einer Abrechnung, ohne Einmalzahlungen */
+/** Laufender Barlohn einer Abrechnung, ohne Einmalzahlungen; ein Sachbezug zählt nicht zum Mindestlohn (§ 107 GewO) */
 export const laufendesEntgelt = (p: { bestandteile: Bestandteil[] }): number =>
-  p.bestandteile.filter((b) => b.laufend && b.gesamtbrutto).reduce((s, b) => s + b.betrag, 0);
+  p.bestandteile.filter((b) => b.laufend && b.gesamtbrutto && b.wirkung !== "sachbezug").reduce((s, b) => s + b.betrag, 0);
 
 /** Grundlohn einer Abrechnung ohne die Bezüge daneben */
 export const grundlohnVon = (p: { bestandteile: Bestandteil[] }): number =>
-  p.bestandteile.filter((b) => b.laufend && b.lohnart === undefined).reduce((s, b) => s + b.betrag, 0);
+  p.bestandteile.filter((b) => b.laufend && b.lohnart === undefined && !b.sachbezug).reduce((s, b) => s + b.betrag, 0);
 
 /** Einmaliges im Brutto einer Abrechnung, zusammengefasst; null ohne */
 export function einmaligesVon(p: { bestandteile: Bestandteil[] }): { bezeichnung: string; betrag: number } | null {

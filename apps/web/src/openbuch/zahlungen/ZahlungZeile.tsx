@@ -1,5 +1,5 @@
 import { formatEuro, type skontoOffer } from "@haben/core";
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { type ActionMenuItem, MoreActionsMenu } from "../../components/MoreActionsMenu.tsx";
 import { groupedIban } from "../../components/SepaDatei.tsx";
 import { formatDate, formatDateTime } from "../../lib/format.ts";
@@ -77,6 +77,7 @@ export function ZahlungZeile(props: {
 }
 
 function Zielkonto({ zeile: z, label }: { zeile: Zahlungszeile; label: string }) {
+  const siehtBank = useRecht("bank", "lesen");
   return (
     <div className="small" style={{ minWidth: 0, overflowWrap: "anywhere" }}>
       {z.problem ? (
@@ -88,6 +89,12 @@ function Zielkonto({ zeile: z, label }: { zeile: Zahlungszeile; label: string })
               <BelegLink id={z.beleg.documentId} label={`${label}: am Beleg entscheiden`}>
                 Zum Beleg
               </BelegLink>
+            </>
+          )}
+          {z.beleg?.problemImBankabgleich && siehtBank && (
+            <>
+              {" "}
+              <Link to="/bank">Zum Bankabgleich</Link>
             </>
           )}
         </span>

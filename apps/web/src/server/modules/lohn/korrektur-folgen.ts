@@ -1,7 +1,21 @@
-import { type Cents, datumText, erstatteteSteuern, formatEuro, kalenderjahr, lstaKey, lstaLabel, lstaZeitraumAm, monatsgrenzen, monatsname } from "@haben/core";
+import {
+  type Cents,
+  datumText,
+  erstatteteSteuern,
+  formatEuro,
+  kalenderjahr,
+  kleinunternehmerImZeitraum,
+  lstaKey,
+  lstaLabel,
+  lstaZeitraumAm,
+  monatsgrenzen,
+  monatsname,
+  sachbezugKfzAus,
+} from "@haben/core";
 import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { type Db, schema, type Tx } from "../../db/index.ts";
 import type { KorrekturDifferenz } from "../../db/openbuch/lohn-steuer.ts";
+import { kleinunternehmerStand } from "../stammdaten/index.ts";
 import { turnusDesJahres } from "./anmeldung-turnus.ts";
 import type { Payslip } from "./payroll.ts";
 
@@ -116,6 +130,20 @@ async function nachholen(q: Db | Tx, alt: Payslip, d: KorrekturDifferenz): Promi
   ];
 }
 
+/** Die private Nutzung des Dienstwagens ist eine Leistung an die Person und steht in der Voranmeldung ihres Monats (buchung.ts) */
+async function umsatzsteuer(q: Db | Tx, alt: Payslip, neu: Payslip): Promise<KorrekturFolge[]> {
+  const wagen = sachbezugKfzAus(neu.bestandteile) - sachbezugKfzAus(alt.bestandteile);
+  const { letzter } = monatsgrenzen(alt.year, alt.month);
+  if (wagen === 0 || kleinunternehmerImZeitraum(await kleinunternehmerStand(q), { von: letzter, bis: letzter }) === "ganz") return [];
+  return [
+    {
+      titel: `Umsatzsteuer ${monatsname(alt.year, alt.month)}, Dienstwagen: ${mitVorzeichen(wagen)} brutto`,
+      text: "Ist die Voranmeldung für diese Zeit schon abgegeben, gib eine berichtigte ab.",
+      link: "/umsatzsteuer",
+    },
+  ];
+}
+
 export async function folgenDer(q: Db | Tx, alt: Payslip, neu: Payslip, d: KorrekturDifferenz, heute: string): Promise<KorrekturFolge[]> {
   const monat = monatsname(alt.year, alt.month);
   const beitraege = d.svArbeitnehmer + d.svArbeitgeber;
@@ -123,6 +151,7 @@ export async function folgenDer(q: Db | Tx, alt: Payslip, neu: Payslip, d: Korre
   const entgelt = neu.svBrutto - alt.svBrutto;
   return [
     ...(await anmeldung(q, alt, neu)),
+    ...(await umsatzsteuer(q, alt, neu)),
     ...(beitraege === 0
       ? []
       : [

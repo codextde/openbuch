@@ -22,8 +22,9 @@ import { RechtLink } from "../rechte/use-recht.tsx";
 import { Ergebnis } from "./FahrzeugWege.tsx";
 
 /*
- * Rechner für den geldwerten Vorteil eines Dienstwagens im Monat (§ 8 Abs. 2 Satz 2 bis 5 EStG). Er bucht und speichert nichts: Der Betrag
- * gehört als Sachbezug in die Lohnabrechnung.
+ * Rechner für den geldwerten Vorteil eines Dienstwagens im Monat (§ 8 Abs. 2 Satz 2 bis 5 EStG). Er bucht und speichert nichts. Den
+ * Verbrenner mit 1 % und 0,03 % rechnet und bucht die Lohnabrechnung aus den Stammdaten selbst (lohnabrechnung/dienstwagen.ts); alles
+ * andere kommt als Sachbezug von Hand hinein, nie beides.
  */
 
 const WEGE = [
@@ -53,7 +54,18 @@ export function rechneDienstwagen(e: Eingabe) {
     fahrten: e.wege === "fahrten" ? { imMonat: zahl(e.fahrten), vorher: zahl(e.vorher) } : null,
     nutzungsentgelt: Math.max(parseEuro(e.entgelt) ?? 0, 0),
   });
-  return { rate, vorteil };
+  return { rate, vorteil, imLohn: e.antrieb === "verbrenner" && e.privat && e.wege === "monat" && vorteil.nutzungsentgelt === 0 };
+}
+
+/** Wohin der Betrag gehört, damit er genau einmal im Lohn steht */
+function ImLohn({ selbst }: { selbst: boolean }) {
+  return (
+    <p className="small" style={{ margin: 0 }}>
+      {selbst
+        ? "Das rechnet die Lohnabrechnung selbst: Trag Listenpreis und Kilometer beim Mitarbeiter unter „Dienstwagen“ ein, nicht noch einmal als Sachbezug."
+        : "Diesen Fall rechnet die Lohnabrechnung nicht selbst: Trag den Betrag jeden Monat als „Sachbezug, steuerpflichtig“ ein und lass „Dienstwagen“ beim Mitarbeiter frei. Die Umsatzsteuer auf die Überlassung buchst du dann von Hand."}
+    </p>
+  );
 }
 
 function Zahl({ label, hint, wert, onWert, dezimal }: { label: string; hint?: ReactNode; wert: string; onWert: (wert: string) => void; dezimal?: boolean }) {
@@ -100,7 +112,7 @@ export function Dienstwagen() {
       <h2 id="dienstwagen-heading">Dienstwagen: was im Lohn dazukommt</h2>
       <p className="small muted" style={{ margin: 0 }}>
         Darf ein Mitarbeiter oder Geschäftsführer den Wagen auch privat oder für den Weg zur Arbeit fahren, ist das Arbeitslohn. Rechne hier den Betrag für
-        einen Monat aus und trag ihn in der Lohnabrechnung als steuerpflichtigen Sachbezug ein. Gespeichert wird hier nichts.
+        einen Monat aus. Gespeichert wird hier nichts.
       </p>
       <div className="form-grid">
         <Zahl
@@ -152,14 +164,17 @@ export function Dienstwagen() {
         </p>
       )}
       {r ? (
-        <Ergebnis
-          zeilen={[
-            ...(e.privat ? [{ label: `Private Fahrten, ${PRIVATE_USE_RATE_LABELS[r.rate]} des Listenpreises`, value: formatEuro(r.vorteil.privat) }] : []),
-            { label: r.vorteil.fahrten === null ? "Wege zur Arbeit" : `Wege zur Arbeit, ${r.vorteil.fahrten} Fahrten`, value: formatEuro(r.vorteil.wege) },
-            ...(r.vorteil.nutzungsentgelt > 0 ? [{ label: "Zuzahlung", value: formatEuro(-r.vorteil.nutzungsentgelt) }] : []),
-            { label: "Geldwerter Vorteil im Monat", value: formatEuro(r.vorteil.gesamt), strong: true as const },
-          ]}
-        />
+        <>
+          <Ergebnis
+            zeilen={[
+              ...(e.privat ? [{ label: `Private Fahrten, ${PRIVATE_USE_RATE_LABELS[r.rate]} des Listenpreises`, value: formatEuro(r.vorteil.privat) }] : []),
+              { label: r.vorteil.fahrten === null ? "Wege zur Arbeit" : `Wege zur Arbeit, ${r.vorteil.fahrten} Fahrten`, value: formatEuro(r.vorteil.wege) },
+              ...(r.vorteil.nutzungsentgelt > 0 ? [{ label: "Zuzahlung", value: formatEuro(-r.vorteil.nutzungsentgelt) }] : []),
+              { label: "Geldwerter Vorteil im Monat", value: formatEuro(r.vorteil.gesamt), strong: true as const },
+            ]}
+          />
+          <ImLohn selbst={r.imLohn} />
+        </>
       ) : (
         <p className="muted small" style={{ margin: 0 }}>
           {parseEuro(e.preis) ? "Es fehlt noch das Datum der Anschaffung." : "Trag den Listenpreis ein, dann steht hier der Betrag."}

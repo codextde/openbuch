@@ -1,5 +1,4 @@
 import {
-  ACCOUNTS,
   lastMonthOfPeriod,
   offeneUstZeitraeume,
   parsePeriodKey,
@@ -9,20 +8,20 @@ import {
   type Cents,
   type LiquiditaetsPosten,
   type UstZeitraum,
-  kalenderjahrZeitraum,
   kalenderjahr,
 } from "@haben/core";
-import { sql } from "drizzle-orm";
 import { db } from "../../db/index.ts";
 import {
   abgegebeneZeitraeume,
   computedValues,
   ersterBuchungsmonat,
   ersterVoranmeldungszeitraum,
+  gezahltJeJahr,
   kleinunternehmerAmMonatsende,
   ladeSelbstGeschuldet,
   loadDauerfrist,
   loadFrequencies,
+  sondervorauszahlungsBuchungen,
 } from "../umsatzsteuer/index.ts";
 import { ladeKontext, type Kontext } from "./kontext.ts";
 
@@ -64,35 +63,31 @@ async function zeitraeume(k: Kontext): Promise<(UstZeitraum & { gebucht: Cents }
   return ergebnis;
 }
 
-/** Was als Sondervorauszahlung auf dem Konto „Umsatzsteuer-Vorauszahlungen 1/11“ gebucht ist, je Jahr und ohne Stornierte */
-async function sondervorauszahlungGezahlt(k: Kontext): Promise<Map<number, Cents>> {
-  const konto = ACCOUNTS[k.kontenrahmen].sondervorauszahlung;
-  // Kalenderjahr: Umsatzsteuer (SQL)
-  const rows = await db.execute<{ jahr: number; gezahlt: string }>(sql`
-    select extract(year from e.date)::int as jahr, sum(l.debit) as gezahlt from journal_lines l join journal_entries e on e.id = l.entry_id
-    where l.account = ${konto} and l.debit > 0 and e.date >= ${kalenderjahrZeitraum(kalenderjahr(k.heute)).von}
-      and e.reverses_id is null and not exists (select 1 from journal_entries r where r.reverses_id = e.id)
-    group by 1`);
-  return new Map([...rows].map((r) => [Number(r.jahr), Number(r.gezahlt)]));
-}
-
 /** Sondervorauszahlungen im Horizont, soweit noch nicht gezahlt; Kleinunternehmer haben keine */
 async function sondervorauszahlungen(k: Kontext): Promise<(LiquiditaetsPosten & { gezahlt: Cents })[]> {
   if (k.kleinunternehmer(k.heute)) return [];
-  const [frequencies, dauerfrist, gezahlt] = await Promise.all([loadFrequencies(), loadDauerfrist(), sondervorauszahlungGezahlt(k)]);
+  const [frequencies, dauerfrist] = await Promise.all([loadFrequencies(), loadDauerfrist()]);
+  const gezahlt = gezahltJeJahr(await sondervorauszahlungsBuchungen(kalenderjahr(k.heute), db));
   const { heute, bis, bundesland, bankdatenAb, foundedOn } = k;
-  // Eine geschätzte ist mit jeder Zahlung erledigt, von einer angemeldeten bleibt nach einer Teilzahlung der Rest
+  // Eine geschätzte ist mit jeder Zahlung erledigt, von einer angemeldeten bleibt nach einer Teilzahlung der Rest. Eine erst im
+  // Januar danach fällige deckt eine Zahlung vor der ihres eigenen Jahres (#2788)
   return sondervorauszahlungsPosten({ heute, bis, frequencies, dauerfrist, gezahlt: new Set(), bundesland, bankdatenAb, foundedOn }).flatMap((p) => {
-    const schon = gezahlt.get(Number(p.quelle.id)) ?? 0;
+    // let: jeder Topf deckt, was der vorige offen ließ
+    let schon = 0;
+    for (const jahr of new Set([Number(p.quelle.id), kalenderjahr(p.datum)])) {
+      const davon = Math.min(Math.max(gezahlt.get(jahr) ?? 0, 0), p.betrag - schon);
+      gezahlt.set(jahr, (gezahlt.get(jahr) ?? 0) - davon);
+      schon += davon;
+    }
     const rest = schon > 0 && p.sicherheit !== "fest" ? 0 : p.betrag - schon;
     return rest > 0 ? [{ ...p, betrag: rest, gezahlt: schon }] : [];
   });
 }
 
-/** Angemeldete, noch nicht ganz gezahlte Sondervorauszahlungen der nächsten zwölf Monate je Jahr, für die Steuer-Rücklage (#1629) */
-export async function angemeldeteSondervorauszahlungen(heute: string): Promise<{ jahr: number; betrag: Cents; gezahlt: Cents }[]> {
+/** Angemeldete, noch nicht ganz gezahlte Sondervorauszahlungen der nächsten zwölf Monate je Jahr, für Steuer-Rücklage (#1629) und Zahlungsliste */
+export async function angemeldeteSondervorauszahlungen(heute: string): Promise<{ jahr: number; faellig: string; betrag: Cents; gezahlt: Cents }[]> {
   const posten = await sondervorauszahlungen(await ladeKontext(heute, "12m"));
-  return posten.filter((p) => p.sicherheit === "fest").map((p) => ({ jahr: Number(p.quelle.id), betrag: p.betrag, gezahlt: p.gezahlt }));
+  return posten.filter((p) => p.sicherheit === "fest").map((p) => ({ jahr: Number(p.quelle.id), faellig: p.datum, betrag: p.betrag, gezahlt: p.gezahlt }));
 }
 
 /**

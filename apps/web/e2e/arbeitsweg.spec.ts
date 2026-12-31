@@ -102,9 +102,12 @@ test("rechnet den Dienstwagen eines Mitarbeiters", async () => {
   await page.getByLabel("Bruttolistenpreis (€)").fill("45.000,00");
   await page.getByLabel("Kilometer einfach").fill("20");
   await expect(page.getByText(/Geldwerter Vorteil im Monat\s*720,00/)).toBeVisible();
+  // Den Verbrenner mit 0,03 % rechnet der Lohn aus den Stammdaten; als Sachbezug von Hand stünde er doppelt da
+  await expect(page.getByText("Das rechnet die Lohnabrechnung selbst")).toBeVisible();
   await page.getByText("0,002 % je Fahrt").click();
   await page.getByLabel("Fahrten in diesem Monat").fill("8");
   await expect(page.getByText(/Geldwerter Vorteil im Monat\s*594,00/)).toBeVisible();
+  await expect(page.getByText("rechnet die Lohnabrechnung nicht selbst")).toBeVisible();
   // Ein Plug-in-Hybrid ist nur begünstigt, wenn er weit genug elektrisch fährt
   await pickOption(page.getByRole("combobox", { name: "Antrieb", exact: true }), "Plug-in-Hybrid");
   await page.getByLabel("Angeschafft am").fill("01.03.2025");

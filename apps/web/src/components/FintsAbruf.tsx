@@ -1,4 +1,3 @@
-import { bankfehlerCodes, bankfehlerHilfe } from "@haben/core";
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useId, useState, type FormEvent } from "react";
@@ -10,9 +9,10 @@ import { useHeute } from "../lib/heute.ts";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
 import { DatumFeld } from "./DatumFeld.tsx";
 import { Field } from "./Field.tsx";
+import { hilfeZu } from "./fints-hilfe.ts";
 import { type Offen, type Schritt, SchrittForm, useAntwort } from "./FintsSchritt.tsx";
 import { type Fints, FintsBankfelder, useFintsZugang, type Verbindung } from "./FintsBankfelder.tsx";
-import { type Meldung, MeldungsListe, useMeldungen } from "./MeldungsListe.tsx";
+import { type Meldung, MeldungsListe, mitFokus, useMeldungen } from "./MeldungsListe.tsx";
 
 /*
  * Kontoabruf über FinTS (#654) auf der Bankseite: Verbinden mit Bankleitzahl, FinTS-Adresse, Anmeldename und PIN,
@@ -135,12 +135,6 @@ export function nichtAbgerufen(ids: readonly string[], connections: readonly Ver
   if (fehlen.length === 0) return null;
   const namen = new Intl.ListFormat("de").format(fehlen.map((c) => eindeutigerName(c, connections)));
   return `${namen} noch nicht abgerufen. Hole sie mit „Jetzt abrufen“.`;
-}
-
-/** Zu einem Code der Bank, was er bedeutet und was jetzt hilft; andere Fehler erklärt „Stand und Zugang“ */
-function hilfeZu(s: Extract<Schritt, { art: "fertig" }>): Meldung[] {
-  const hilfe = s.ok || bankfehlerCodes(s.meldung).length === 0 ? null : bankfehlerHilfe(s.meldung);
-  return hilfe ? [{ tone: "info", text: `${hilfe.ursache} ${hilfe.schritt}` }] : [];
 }
 
 const meldungenAus = (s: Extract<Schritt, { art: "fertig" }>): Meldung[] => [
@@ -295,7 +289,7 @@ export function useFintsAbruf(fints: Fints, z: FintsZustand) {
     return g && (g.trennen || !mitTrennen) ? { id: `${grundId}-${c.id}`, text: g.text } : null;
   }
 
-  async function ergebnis(fuer: string, s: Schritt) {
+  async function ergebnis(fuer: string, s: Schritt, dazu = false) {
     if (s.art !== "fertig") {
       setOffen({ fuer, schritt: s });
       return;
@@ -307,8 +301,9 @@ export function useFintsAbruf(fints: Fints, z: FintsZustand) {
     if (fuer === "neu") setVerbinden(false);
     if (s.ok) setAusstehend((ids) => ids.filter((id) => id !== s.verbindungId));
     const neue = meldungenAus(s).map((m) => (m.tone === "ok" ? m : { ...m, text: mitBank(fuer, m.text) }));
-    if (fuer === "neu") setMeldungen(neue);
-    else melden(neue);
+    // Danach fehlt oft der Knopf am Status oder das Formular des Schritts; den Fokus bekommt dann die Meldung
+    if (fuer === "neu") return setMeldungen(mitFokus(neue));
+    melden(dazu ? neue : mitFokus(neue));
   }
 
   /** Ruft ab; true, wenn die Bank auf einen Schritt wartet */
@@ -317,7 +312,7 @@ export function useFintsAbruf(fints: Fints, z: FintsZustand) {
       c.id,
       async () => {
         const s = await sync({ data: c.id });
-        await ergebnis(c.id, s);
+        await ergebnis(c.id, s, dazu);
         return s.art !== "fertig";
       },
       dazu,

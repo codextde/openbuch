@@ -19,6 +19,7 @@ vi.mock("../../server/functions/toepfe.ts", () => ({}));
 vi.mock("../../server/functions/quotes.ts", () => ({}));
 vi.mock("../../server/functions/sicherheitsmeldungen.ts", () => ({ liesSicherheitsmeldungFn: () => undefined }));
 vi.mock("../../server/functions/beleg-zahlung.ts", () => ({}));
+vi.mock("../../server/functions/sepa.ts", () => ({}));
 vi.mock("../../server/functions/kontaktpflege.ts", () => ({}));
 vi.mock("../../openbuch/aufgaben/AufgabenKarte.tsx", () => ({ AufgabenKarte: () => null }));
 vi.mock("../../server/functions/uebersicht.ts", () => ({
@@ -55,7 +56,7 @@ function fixture() {
   return {
     period: { year: 2026, month: 10 },
     previousMonth: { year: 2026, month: 10 },
-    zahlungshinweise: { skonto: [], abbuchungen: [] },
+    zahlungshinweise: { abbuchungen: [] },
     aufgaben: { aufgaben: [], offen: 0, heute: germanDay() },
     sicherheit: { meldungen: [], nichtZugestellt: [] },
     computedKz83: 0,
@@ -74,6 +75,7 @@ function fixture() {
     certificate: null,
     erinnerungen: { bereit: 0, nichtGesendet: 0, angehalten: 0 },
     austausch: { fuerMich: 0, neueDateien: 0, zuKlaeren: 0 },
+    zahlungen: [],
     companyIssues: [],
     companyName: "Musterfirma",
     mode: "simuliert",

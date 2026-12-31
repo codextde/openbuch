@@ -1,4 +1,4 @@
-import type { Kontenrahmen, Rechtsform } from "@haben/core";
+import { isKommanditgesellschaft, type Kontenrahmen, type Rechtsform } from "@haben/core";
 import { describe, expect, it } from "vitest";
 import { testDatabaseUrl } from "../../test-db.ts";
 import { actor, firma, umgebung } from "../auswertungen/test-korrektur-ausbuchung.ts";
@@ -27,12 +27,14 @@ describe.skipIf(!testDatabaseUrl)("Reisekosten in Gesellschaften (Postgres)", { 
     };
     for (const [number, name, role] of [
       [1, "Kim Beispiel", "vollhafter"],
-      [2, "Toni Beispiel", rechtsform === "kg" ? "teilhafter" : "vollhafter"],
-    ] as const)
-      await gesellschafterSpeichern(actor, { ...leer, number, name, role, person: "natuerlich", receivesNotices: false });
+      [2, "Toni Beispiel", isKommanditgesellschaft(rechtsform) ? "teilhafter" : "vollhafter"],
+    ] as const) {
+      const person = rechtsform === "gmbh_co_kg" && number === 1 ? "koerperschaft" : "natuerlich";
+      await gesellschafterSpeichern(actor, { ...leer, number, name, role, person, receivesNotices: false });
+    }
   }
   const beteiligte = async () =>
-    (await u.sql`select distinct gbr_partner_number as nr from journal_entries where source_type in ('reisekosten', 'belegzahlung')`).map((x) => x.nr);
+    (await u.sql`select distinct gbr_partner_number as nr from journal_entries where source_type in ('reise', 'belegzahlung')`).map((x) => x.nr);
 
   it.each([
     ...kontenrahmen.flatMap((kr) => [["kg", kr, kr === "SKR03" ? "1990" : "2580"] as const, ["ohg", kr, kr === "SKR03" ? "1890" : "2180"] as const]),
@@ -49,6 +51,16 @@ describe.skipIf(!testDatabaseUrl)("Reisekosten in Gesellschaften (Postgres)", { 
     expect(await beteiligte()).toEqual([2]);
     await u.r.reiseStornieren(actor, { id, grund: "Falsche Person" }, HEUTE);
     expect(await salden(u)).toEqual(vorher);
+    expect(await beteiligte()).toEqual([2]);
+  });
+
+  it("GmbH & Co. KG: es reisen die Kommanditisten, nicht die Komplementär-GmbH", async () => {
+    await gesellschaft("gmbh_co_kg", "SKR04");
+    expect((await u.r.reiseVorgaben()).partner).toEqual([{ number: 2, name: "Toni Beispiel" }]);
+    const reise = berlin({ fahrten: [], ausgaben: [], name: "" });
+    await expect(u.r.reiseBuchen(actor, { ...reise, gbrPartnerNumber: 1 }, HEUTE)).rejects.toThrow("Wähle, welcher Gesellschafter gereist ist.");
+    await u.r.reiseBuchen(actor, { ...reise, gbrPartnerNumber: 2 }, HEUTE);
+    expect((await salden(u))["2580"]).toBe(-56_00);
     expect(await beteiligte()).toEqual([2]);
   });
 

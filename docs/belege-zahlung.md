@@ -17,7 +17,7 @@ Unter **Bezahlung** trägst du nach, was auf dem Beleg steht. Gebucht wird darau
 - **IBAN des Lieferanten:** gilt nur für diesen Beleg. Kennt der Kontakt eine andere, fragt OpenBuch nach, siehe [Abweichende IBAN](belege-iban.md).
 - **Der Lieferant bucht ab:** Der Beleg bleibt offen, bis die Abbuchung zugeordnet ist. Unter **Überweisungen** steht er nicht, damit du ihn nicht doppelt bezahlst. Mit einem Tag meldet OpenBuch, wenn die Abbuchung eine Woche danach noch fehlt.
 
-Die **Übersicht** zeigt, bei welchen Belegen sich früh zahlen lohnt und welche Abbuchung ausbleibt.
+Die **Übersicht** [erinnert](belege-ueberweisen.md#erinnerung-an-skonto-und-fälligkeit), wenn ein Skonto abläuft, und zeigt, welche Abbuchung ausbleibt.
 
 ## Mit Skonto bezahlt
 

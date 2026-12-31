@@ -3,7 +3,7 @@ import { and, between, eq, isNotNull, isNull, ne, notExists, sql, type SQLWrappe
 import { db, type Db, schema, type Tx } from "../../db/index.ts";
 import { reisen, reiseStornos } from "../../db/openbuch/reisen.ts";
 import { sichtDerAnfrage } from "../../rechte/sicht.ts";
-import { type Company, listGbrPartners } from "../stammdaten/index.ts";
+import { type Company, gesellschafterListe } from "../stammdaten/index.ts";
 import type { ReiseAngaben } from "./eingabe.ts";
 import { ReisenError } from "./fehler.ts";
 
@@ -14,6 +14,10 @@ export interface Person {
   employeeId: string | null;
   gbrPartnerNumber: number | null;
 }
+
+/** Für eine beteiligte Gesellschaft, etwa die Komplementär-GmbH, reist ihre Geschäftsführung; deren Kosten trägt zuerst jene Gesellschaft */
+export const reisendeGesellschafter = async (q: Db | Tx = db) =>
+  (await gesellschafterListe(q)).filter((p) => p.person === "natuerlich").map(({ number, name }) => ({ number, name }));
 
 /** Ohne das Recht „Lohn“ gibt es die Reisen der Beschäftigten nicht */
 export const reiseSichtbar = (reisender: Reisender): boolean => sichtDerAnfrage()(reisender === "mitarbeiter" ? "lohn" : "buchhaltung");
@@ -31,7 +35,7 @@ export async function personLaden(
     return { name: `${person.vorname} ${person.nachname}`.trim(), employeeId: a.employeeId, gbrPartnerNumber: null };
   }
   if (isPersonengesellschaft(firma.rechtsform)) {
-    const partner = (await listGbrPartners(q)).find((p) => p.number === a.gbrPartnerNumber);
+    const partner = (await reisendeGesellschafter(q)).find((p) => p.number === a.gbrPartnerNumber);
     if (!partner) throw new ReisenError("Wähle, welcher Gesellschafter gereist ist.");
     return { name: partner.name, employeeId: null, gbrPartnerNumber: partner.number };
   }
