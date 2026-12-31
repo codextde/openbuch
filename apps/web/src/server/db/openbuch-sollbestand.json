@@ -911,6 +911,13 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_dunning_withdrawals",
+        "name": "openbuch_dunning_withdrawals_webhook",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_dunning_withdrawals_webhook AFTER INSERT ON public.openbuch_dunning_withdrawals FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_webhook_mahnruecknahme()",
+        "function": "public.haben_openbuch_webhook_mahnruecknahme()"
+      },
+      {
         "table": "public.openbuch_e_rechnung_pruefungen",
         "name": "openbuch_e_rechnung_pruefungen_audit",
         "enabled": "O",
@@ -2332,6 +2339,13 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_quote_withdrawals",
+        "name": "openbuch_quote_withdrawals_webhook",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_quote_withdrawals_webhook AFTER INSERT ON public.openbuch_quote_withdrawals FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_webhook_widerruf()",
+        "function": "public.haben_openbuch_webhook_widerruf()"
+      },
+      {
         "table": "public.openbuch_rechte",
         "name": "openbuch_rechte_audit",
         "enabled": "O",
@@ -3145,6 +3159,13 @@
       },
       {
         "table": "public.quotes",
+        "name": "quotes_openbuch_antwort_zurueck",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER quotes_openbuch_antwort_zurueck AFTER UPDATE ON public.quotes FOR EACH ROW WHEN (((old.decision IS NOT NULL) AND (new.decision IS NULL))) EXECUTE FUNCTION public.haben_openbuch_webhook_vormerken('angebot.antwort_zurueckgenommen')",
+        "function": "public.haben_openbuch_webhook_vormerken()"
+      },
+      {
+        "table": "public.quotes",
         "name": "quotes_openbuch_festgeschrieben",
         "enabled": "O",
         "definition": "CREATE TRIGGER quotes_openbuch_festgeschrieben AFTER UPDATE ON public.quotes FOR EACH ROW WHEN (((old.status = 'draft'::public.invoice_status) AND (new.status = 'final'::public.invoice_status))) EXECUTE FUNCTION public.haben_openbuch_webhook_verwerfen('angebot.angelegt', 'angebot.geaendert')",
@@ -3577,6 +3598,14 @@
         "definitionHash": "26a108defb62c2958352f62904730bb1eb63aa448f1589a1d008e1520f80530d"
       },
       {
+        "name": "public.haben_openbuch_webhook_mahnruecknahme()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "95a22534dce0c23d7b545efe80ba2573a34d2775c593a4cd6b53a21d0c3305e0",
+        "definitionHash": "d43340bb73658c4baa629665d0b13f7f00244d4da19d9b857fd2c2fa8b9ae39d"
+      },
+      {
         "name": "public.haben_openbuch_webhook_verwerfen()",
         "config": ["search_path=public, pg_temp"],
         "language": "plpgsql",
@@ -3591,6 +3620,14 @@
         "securityDefiner": false,
         "sourceHash": "8801123589112e9eb66e6024ebe30d88df4d89ae7095bc1e5dec4c3a4e367ddb",
         "definitionHash": "fd15bd0b88813ebeabfaa133362e6afd4b8715d9e83ee1ede6d7e7b6ccff06ea"
+      },
+      {
+        "name": "public.haben_openbuch_webhook_widerruf()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "cdf3e168bc3f84192d660872ed31d680a41299e2da1f9278dcbc3113e3dff0dd",
+        "definitionHash": "4bd4e12c18438148e5b45a19afa69c056dbcc3a63e385279b53a11ef5215c911"
       },
       {
         "name": "public.haben_reject_booked_addition()",
