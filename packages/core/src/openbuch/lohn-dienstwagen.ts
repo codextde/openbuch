@@ -166,8 +166,8 @@ export function wagenImMonat(d: LohnDienstwagen, jahr: number, fahrten: Dienstwa
       ok: false,
       meldung:
         noetig === "fahrten"
-          ? "Für den Dienstwagen fehlen die Tage mit einem Weg zur Arbeit. Trag sie unter „Bezüge und Abzüge“ ein, auch wenn es keine gab."
-          : "Für den Dienstwagen fehlen die Kilometer aus dem Fahrtenbuch. Trag sie unter „Bezüge und Abzüge“ ein, auch wenn es keine gab.",
+          ? "Für den Dienstwagen fehlen die Tage mit einem Weg zur Arbeit. Trag sie unter „Fahrten mit dem Dienstwagen“ ein, auch wenn es keine gab."
+          : "Für den Dienstwagen fehlen die Kilometer aus dem Fahrtenbuch. Trag sie unter „Fahrten mit dem Dienstwagen“ ein, auch wenn es keine gab.",
     };
   }
   if (z.fahrtenbuch) {
