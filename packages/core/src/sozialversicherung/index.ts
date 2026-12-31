@@ -1,6 +1,7 @@
 import { fehlendeJahre } from "../jahressperre.ts";
 import { formatEuro } from "../money.ts";
 import { beschaeftigt, nichtRechenbar } from "./beschaeftigt.ts";
+import { kurzfristig } from "./kurzfristig.ts";
 import { minijob } from "./minijob.ts";
 import { type Einmalzahlung, KEINE, mitSummen, type NichtUnterstuetzteMerkmale, type SvBeitraege, type SvEingabe, type SvErgebnis } from "./typen.ts";
 import { SV_2025, SV_2026, SV_2027, type SvJahr, type SvJahreswerte } from "./werte.ts";
@@ -9,6 +10,8 @@ import { svBeschaeftigtJahr } from "./werte-beschaeftigt.ts";
 export type {
   Anteile as SvAnteile,
   Beschaeftigt as SvBeschaeftigt,
+  Kurzfristig as SvKurzfristig,
+  WeitereEntgelte as SvWeitereEntgelte,
   Einmalzahlung as SvEinmalzahlung,
   GesellschafterGeschaeftsfuehrer as SvGesellschafterGeschaeftsfuehrer,
   Minijob as SvMinijob,
@@ -96,7 +99,8 @@ function nichtUnterstuetzt(e: SvEingabe): string[] {
  * Entgelt des Monats, das zählt, ob ein Minijob über der Grenze liegt. Vereinbarte Sonderzahlungen stecken schon im
  * regelmäßigen Entgelt, der einzelne Monat darf mit ihnen darüber liegen (§ 8 Abs. 1 Nr. 1 SGB IV).
  */
-const zurGrenze = (e: SvEingabe) => e.entgelt + (e.einmalzahlung && !e.einmalzahlung.vereinbart ? e.einmalzahlung.betrag : 0);
+const zurGrenze = (e: SvEingabe) =>
+  e.entgelt + (e.personengruppe === "minijob" ? (e.weitere ?? 0) : 0) + (e.einmalzahlung && !e.einmalzahlung.vereinbart ? e.einmalzahlung.betrag : 0);
 
 /** Jahresentgeltgrenze: das Zwölffache der Geringfügigkeitsgrenze, bei weniger Monaten mit Lohn entsprechend weniger (Geringfügigkeits-Richtlinien 2.2.1) */
 const jahresgrenze = (jahr: { monate: number }, w: SvJahreswerte) => jahr.monate * w.geringfuegigkeitsgrenze;
@@ -147,10 +151,11 @@ export function sozialversicherung(jahr: number, eingabe: SvEingabe): SvErgebnis
   if (ungueltig) return fehler("ungueltig", `${ungueltig}.`);
   const offen = nichtUnterstuetzt(eingabe);
   if (offen.length > 0) return fehler("nicht-unterstuetzt", `Sozialversicherung mit ${offen.join(", ")} ist nicht unterstützt.`);
-  if (eingabe.personengruppe === "beschaeftigt") {
+  if (eingabe.personengruppe === "beschaeftigt" || eingabe.personengruppe === "kurzfristig") {
     const mehr = svBeschaeftigtJahr(jahr);
     if (!mehr) return fehler("nicht-hinterlegt", `Für ${jahr} sind nur Werte für Minijobs hinterlegt, nicht für versicherungspflichtig Beschäftigte.`);
     const w = { ...sv.werte, ...mehr.werte };
+    if (eingabe.personengruppe === "kurzfristig") return { ok: true, ...kurzfristig(eingabe, w) };
     const [davor, davorMehr] = [SV_JAHRE[jahr - 1], svBeschaeftigtJahr(jahr - 1)];
     const vorjahr = davor && davorMehr ? { jahr: jahr - 1, werte: { ...davor.werte, ...davorMehr.werte } } : null;
     const grund = nichtRechenbar(eingabe, w, vorjahr !== null);

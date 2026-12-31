@@ -10,6 +10,7 @@ import { Icon } from "../Icon.tsx";
 import { Optionsfelder } from "../Optionsfelder.tsx";
 import { Select } from "../Select.tsx";
 import type { AbschnittProps } from "../MitarbeiterAbschnitte.tsx";
+import { mehrfachJetzt } from "./Sonderfaelle.tsx";
 import { abgeleiteteSchluessel, eigeneSchluessel, einordnung, LEERE_ANGABEN, NEUES_KIND, wochenstunden, WOCHENTAGE } from "./mitarbeiter-zusatz.ts";
 
 /*
@@ -30,7 +31,7 @@ const betraegeJetzt = (props: AbschnittProps) => ({ ...props.w, ...props.gelesen
 export function Entgelt(props: AbschnittProps) {
   const { w, set, text, error } = props;
   if (w.art === "ggf") return null;
-  const lage = einordnung(betraegeJetzt(props), wertejahr(w.eintritt));
+  const lage = einordnung(betraegeJetzt(props), wertejahr(w.eintritt), mehrfachJetzt(props));
   return (
     <>
       <div className="form-row cols-2">
@@ -266,7 +267,7 @@ export function Kinder({ w, set, error }: AbschnittProps) {
 /** Schlüssel der Meldungen: abgeleitet und nur zu lesen; eigene braucht nur, wer einen Sonderfall mit der Kasse geklärt hat */
 export function Schluessel(props: AbschnittProps) {
   const { w, feld, error } = props;
-  const abgeleitet = abgeleiteteSchluessel(w);
+  const abgeleitet = abgeleiteteSchluessel(w, mehrfachJetzt(props));
   if (!abgeleitet) return null;
   const { personengruppe, beitragsgruppen, grund } = abgeleitet;
   return (

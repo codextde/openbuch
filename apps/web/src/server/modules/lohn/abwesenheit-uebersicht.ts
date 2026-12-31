@@ -1,10 +1,22 @@
-import { addDays, datumText, type Fortzahlung, fortzahlungBis, kalenderjahr, monatsgrenzen, monatsname, tageText, urlaubskonto } from "@haben/core";
+import {
+  addDays,
+  datumText,
+  type Fortzahlung,
+  fortzahlungBis,
+  kalenderjahr,
+  kindKrankTage,
+  monatsgrenzen,
+  monatsname,
+  tageText,
+  urlaubskonto,
+} from "@haben/core";
 import { eq } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import { type AbwesenheitZeile, fortzahlungVon, ladeAbwesenheiten, ladeUrlaubsdaten } from "./abwesenheit-daten.ts";
 import { ladeKrankmeldungen, offeneKrankmeldungen } from "./krankmeldung.ts";
 import { loadLohnbetrieb, ladeFeiertage } from "./lohnbetrieb.ts";
-import { type Employee, imLaufendenMonat } from "./lohndaten.ts";
+import { type Employee, imLaufendenMonat, ladeLohndaten, type Lohndaten } from "./lohndaten.ts";
+import { zuschuesseDerPerson } from "./mutterschaft.ts";
 import { beschaeftigteImMonat } from "./payroll.ts";
 import { abgeltung, kuerzungen } from "./urlaub.ts";
 
@@ -19,6 +31,9 @@ export interface AbwesenheitAufgabe {
   abwesenheitId: string;
   text: string;
 }
+
+/** Vornamen aus der Kinderliste, für „Kind krank“ */
+const kinderVon = (daten: Lohndaten, id: string): string[] => (daten.angaben(id)?.kinder ?? []).map((k) => k.vorname);
 
 /** Endet die Lohnfortzahlung bald oder ist sie gerade zu Ende, während die Krankheit andauert? */
 function fortzahlungEndet(name: string, zeilen: readonly AbwesenheitZeile[], fortzahlung: readonly Fortzahlung[], heute: string): AbwesenheitAufgabe[] {
@@ -35,6 +50,7 @@ export async function teamKalender(jahr: number, monat: number, heute: string) {
   const ids = personen.map((e) => e.id);
   const { erster, letzter } = monatsgrenzen(jahr, monat);
   const [alle, urlaub] = await Promise.all([ladeAbwesenheiten(db, ids), ladeUrlaubsdaten(db, personen, kalenderjahr(heute))]);
+  const lohndaten = await ladeLohndaten(db, ids);
   const antworten = await ladeKrankmeldungen(
     db,
     ids.flatMap((id) => alle.get(id)!.map((a) => a.id)),
@@ -58,6 +74,7 @@ export async function teamKalender(jahr: number, monat: number, heute: string) {
         .filter((z) => z.art === "krank")
         .toReversed()
         .slice(0, 12),
+      kinder: kinderVon(lohndaten, e.id),
       ohneLohn: fortzahlung.flatMap((f) => f.ohneLohn),
       frei: jahrHeute ? jahrHeute.rest - jahrHeute.geplant : null,
       hinweis: daten.buchungen.some((b) => b.art === "hinweis" && b.jahr === kalenderjahr(heute)),
@@ -116,6 +133,11 @@ export async function abwesenheitenDerPerson(id: string, heute: string) {
     },
     heute,
     abwesenheiten: daten.abwesenheiten.toReversed(),
+    kinder: kinderVon(await ladeLohndaten(db, [id]), id),
+    zuschuesse: await zuschuesseDerPerson(row, daten.abwesenheiten),
+    kindKrank: [jahr, jahr - 1]
+      .map((j) => kindKrankTage(j, daten.abwesenheiten, { arbeitszeit: e!.arbeitszeit, feiertage: e!.arbeitetFeiertags ? new Map() : feiertage(j) }, heute))
+      .filter((k) => k.tage > 0),
     fortzahlung: fortzahlungVon(daten.abwesenheiten, row).map((f) => fortzahlungBis(f, row.austritt)),
     konto: konto.toReversed(),
     verfall: betrieb.urlaubsverfall,

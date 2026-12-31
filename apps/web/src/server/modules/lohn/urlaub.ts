@@ -1,4 +1,15 @@
-import { type Cents, inCents, kalenderjahr, monatsgrenzen, monatsname, type Urlaubsjahr, urlaubskonto, tageText as tage, tageVon } from "@haben/core";
+import {
+  type Cents,
+  inCents,
+  kalenderjahr,
+  monatsgrenzen,
+  monatsname,
+  ohneArbeit,
+  type Urlaubsjahr,
+  urlaubskonto,
+  tageText as tage,
+  tageVon,
+} from "@haben/core";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
@@ -161,7 +172,7 @@ export interface Kuerzung {
 export function kuerzungen(daten: Urlaubsdaten, konto: readonly Urlaubsjahr[]): Kuerzung[] {
   return konto.flatMap(({ jahr, anspruch }) =>
     (["elternzeit", "unbezahlt"] as const).flatMap((grund): Kuerzung[] => {
-      const zeiten = daten.abwesenheiten.filter((a) => a.art === grund && !a.arbeitet);
+      const zeiten = daten.abwesenheiten.filter((a) => a.art === grund).flatMap(ohneArbeit);
       const monate = Array.from({ length: 12 }, (_, i) => monatsgrenzen(jahr, i + 1)).filter(({ erster, letzter }) =>
         tageVon(erster, letzter).every((tag) => zeiten.some((z) => z.von <= tag && (z.bis === null || tag <= z.bis))),
       ).length;

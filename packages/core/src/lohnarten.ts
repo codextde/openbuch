@@ -6,13 +6,16 @@ import { type BasisPoints, type Cents, formatEuro } from "./money.ts";
  *
  * - Pauschale Steuer mit 25 % (§ 40 Abs. 2 EStG) macht beitragsfrei (§ 1 Abs. 1 Satz 1 Nr. 3 SvEV); mit 30 % nach § 37b EStG
  *   bleibt die Zuwendung an eigene Beschäftigte beitragspflichtig.
+ * - Der Zuschuss zu Fahrten zur Arbeit mit dem Auto geht mit 15 % pauschal bis zur Entfernungspauschale (§ 40 Abs. 2 Satz 2
+ *   Nr. 1 Buchst. b EStG), ebenso beitragsfrei (§ 1 Abs. 1 Satz 1 Nr. 3 SvEV).
  * - Zuschläge für Nacht, Sonntag und Feiertag sind nur bis zu festen Teilen des Grundlohns frei: in der Steuer aus höchstens
  *   50 € je Stunde (§ 3b EStG), in der Sozialversicherung aus höchstens 25 € (§ 1 Abs. 1 Satz 1 Nr. 1 SvEV).
  * - Eine Abfindung wegen Verlust des Arbeitsplatzes ist kein Arbeitsentgelt (§ 14 SGB IV, BSG 12 RK 20/88) und wird wie jeder
  *   sonstige Bezug besteuert: Die Fünftelregelung gibt es seit 2025 nur noch in der Steuererklärung (§ 39b Abs. 3 EStG).
  */
 
-export type PostenSteuer = "laufend" | "einmalig" | "abfindung" | "frei" | "pauschal25" | "pauschal30";
+export type PostenSteuer = "laufend" | "einmalig" | "abfindung" | "frei" | "pauschal15" | "pauschal25" | "pauschal30";
+export type PauschalSteuer = Extract<PostenSteuer, `pauschal${string}`>;
 export type PostenSv = "laufend" | "einmalig" | "frei";
 /** Geld im Brutto, Sachbezug im Brutto ohne Auszahlung, nur zur Information oder erst nach dem Netto */
 export type PostenWirkung = "geld" | "sachbezug" | "info" | "netto";
@@ -29,6 +32,7 @@ export const LOHNART_BASEN = {
   einmalig: { label: "Einmalzahlung, steuer- und beitragspflichtig", steuer: "einmalig", sv: "einmalig", wirkung: "geld" },
   frei: { label: "Steuer- und beitragsfreier Bezug", steuer: "frei", sv: "frei", wirkung: "geld" },
   sachbezug: { label: "Sachbezug, steuer- und beitragspflichtig", steuer: "laufend", sv: "laufend", wirkung: "sachbezug" },
+  pauschal15: { label: "Fahrtkosten, pauschal mit 15 % besteuert, beitragsfrei", steuer: "pauschal15", sv: "frei", wirkung: "geld" },
   pauschal25: { label: "Pauschal mit 25 % besteuert, beitragsfrei", steuer: "pauschal25", sv: "frei", wirkung: "geld" },
   pauschal30: { label: "Sachzuwendung, pauschal mit 30 % besteuert (§ 37b EStG)", steuer: "pauschal30", sv: "einmalig", wirkung: "sachbezug" },
   zahlung: { label: "Zahlung nach dem Netto", steuer: "frei", sv: "frei", wirkung: "netto" },
@@ -37,11 +41,12 @@ export const LOHNART_BASEN = {
 
 export type LohnartBasis = keyof typeof LOHNART_BASEN;
 
-export type LohnartGruppe = "laufend" | "einmalig" | "sachbezug" | "netto";
+export type LohnartGruppe = "laufend" | "einmalig" | "sachbezug" | "zuschuss" | "netto";
 export const LOHNART_GRUPPEN: Record<LohnartGruppe, string> = {
   laufend: "Laufende Bezüge",
   einmalig: "Einmalzahlungen",
   sachbezug: "Sachbezüge und pauschal Versteuertes",
+  zuschuss: "Zuschüsse und Fahrten",
   netto: "Vorschuss, Abschlag, Abzüge",
 };
 
@@ -56,13 +61,29 @@ export interface Lohnart {
   /** Der eingegebene positive Betrag mindert den Lohn oder die Auszahlung */
   abzug?: true;
   hilfe?: string;
+  /** Abweichend von der Basis, etwa ein pauschal besteuerter Sachbezug */
+  wirkung?: PostenWirkung;
+  /** Hilft im Dialog beim Betrag (`lohnrechner.ts`) */
+  rechner?: "fahrten" | "mahlzeiten" | "kilometer";
+  /** Zeile der Lohnsteuerbescheinigung, in der ein steuerfreier oder pauschal besteuerter Bezug steht */
+  zeile?: BescheinigungZeile;
 }
+
+/** Zeilen der Lohnsteuerbescheinigung neben dem Arbeitslohn, mit ihrem Text im amtlichen Muster */
+export const BESCHEINIGUNG_ZEILEN = {
+  15: "Leistungen, die dem Progressionsvorbehalt unterliegen (z. B. Lohnersatzleistungen)",
+  17: "Steuerfreie Arbeitgeberleistungen, die auf die Entfernungspauschale anzurechnen sind",
+  18: "Pauschal mit 15 % besteuerte Arbeitgeberleistungen für Fahrten zwischen Wohnung und erster Tätigkeitsstätte",
+  20: "Steuerfreie Verpflegungszuschüsse bei Auswärtstätigkeit",
+  21: "Steuerfreie Arbeitgeberleistungen bei doppelter Haushaltsführung",
+} as const;
+export type BescheinigungZeile = keyof typeof BESCHEINIGUNG_ZEILEN;
 
 const lohnart = (
   gruppe: LohnartGruppe,
   name: string,
   basis: LohnartBasis,
-  weiteres: Pick<Lohnart, "stunden" | "zuschlag" | "abzug" | "hilfe"> = {},
+  weiteres: Pick<Lohnart, "stunden" | "zuschlag" | "abzug" | "hilfe" | "zeile" | "wirkung" | "rechner"> = {},
 ): Lohnart => ({
   name,
   gruppe,
@@ -142,6 +163,56 @@ export const LOHNARTEN = {
   sachgeschenk: lohnart("sachbezug", "Sachgeschenk, pauschal besteuert (§ 37b EStG)", "pauschal30", {
     hilfe: "30 % zahlt der Betrieb; Sozialversicherung fällt trotzdem an. Gilt einheitlich für alle Beschäftigten im Jahr",
   }),
+  mutterschaftszuschuss: lohnart("laufend", "Zuschuss zum Mutterschaftsgeld", "frei", {
+    zeile: 15,
+    hilfe: "Vom Mutterschaftsgeld bis zum Netto (§ 20 MuSchG), steuer- und beitragsfrei. OpenBuch schlägt den Betrag vor, wenn Mutterschutz eingetragen ist",
+  }),
+  jobticket: lohnart("zuschuss", "Zuschuss zu Bus und Bahn", "frei", {
+    zeile: 17,
+    hilfe: "Fahrkarten der Person für Bus und Bahn zur Arbeit oder im Nahverkehr, auch das Deutschlandticket (§ 3 Nr. 15 EStG). Nur zusätzlich zum Lohn",
+  }),
+  jobticket_firma: lohnart("zuschuss", "Jobticket von der Firma", "frei", {
+    zeile: 17,
+    wirkung: "info",
+    hilfe: "Fahrkarte, die der Betrieb kauft und stellt (§ 3 Nr. 15 EStG). Trag ein, was sie kostet; ausgezahlt wird nichts",
+  }),
+  fahrtkosten: lohnart("zuschuss", "Fahrtkostenzuschuss fürs Auto", "pauschal15", {
+    zeile: 18,
+    rechner: "fahrten",
+    hilfe:
+      "Für Wege zur Arbeit, höchstens die Entfernungspauschale. Der Betrieb zahlt 15 % Steuer (§ 40 Abs. 2 Satz 2 Nr. 1 EStG), die Person nichts. Nur zusätzlich zum Lohn",
+  }),
+  internet: lohnart("zuschuss", "Internetzuschuss", "pauschal25", {
+    hilfe:
+      "Für den Anschluss zu Hause. Bis 50 € im Monat reicht eine Erklärung der Person (R 40.2 Abs. 5 LStR), der Betrieb zahlt 25 % Steuer. Nur zusätzlich zum Lohn",
+  }),
+  kindergarten: lohnart("zuschuss", "Kindergartenzuschuss", "frei", {
+    hilfe:
+      "Betreuung und Verpflegung von Kindern vor der Schule außerhalb des Haushalts, gegen Rechnung im Original (§ 3 Nr. 33 EStG). Nur zusätzlich zum Lohn",
+  }),
+  mahlzeiten: lohnart("zuschuss", "Mahlzeiten vom Betrieb", "pauschal25", {
+    wirkung: "sachbezug",
+    rechner: "mahlzeiten",
+    hilfe:
+      "Essen im Betrieb zum amtlichen Sachbezugswert, abzüglich dessen, was die Person zahlt. Der Betrieb zahlt 25 % Steuer (§ 40 Abs. 2 Satz 1 Nr. 1 EStG)",
+  }),
+  verpflegung: lohnart("zuschuss", "Verpflegung auf Dienstreisen", "zahlung", {
+    zeile: 20,
+    hilfe:
+      "Steuerfrei im Inland 14 € ab mehr als 8 Stunden und für An- und Abreisetage, 28 € für volle Tage (§ 3 Nr. 16 EStG). Nur, was nicht schon unter Reisekosten abgerechnet ist",
+  }),
+  verpflegung25: lohnart("zuschuss", "Verpflegung über der Pauschale", "pauschal25", {
+    hilfe: "Noch einmal bis zur Höhe der steuerfreien Pauschale, mit 25 % Steuer für den Betrieb (§ 40 Abs. 2 Satz 1 Nr. 4 EStG)",
+  }),
+  kilometergeld: lohnart("zuschuss", "Kilometergeld für Dienstfahrten", "zahlung", {
+    rechner: "kilometer",
+    hilfe:
+      "Fahrten für den Betrieb mit dem eigenen Fahrzeug, steuerfrei 0,30 € je Kilometer (§ 3 Nr. 16 EStG). Nur, was nicht schon unter Reisekosten abgerechnet ist",
+  }),
+  doppelter_haushalt: lohnart("zuschuss", "Doppelte Haushaltsführung", "zahlung", {
+    zeile: 21,
+    hilfe: "Steuerfrei, etwa bis 1.000 € im Monat für die Wohnung am Arbeitsort im Inland (§ 3 Nr. 16, § 9 Abs. 1 Satz 3 Nr. 5 EStG)",
+  }),
   auslagen: lohnart("netto", "Auslagenersatz", "zahlung", { hilfe: "Belegte Ausgaben für den Betrieb und steuerfreie Reisekosten" }),
   vorschuss: lohnart("netto", "Vorschuss auszahlen", "zahlung", { hilfe: "Kommt mit diesem Lohn und wird ab dem nächsten Monat verrechnet" }),
   abschlag: lohnart("netto", "Abschlag, schon gezahlt", "abzug", { abzug: true, hilfe: "Teil dieses Lohns, den du vorab überwiesen hast" }),
@@ -160,6 +231,16 @@ const STUNDENLOHN: ReadonlySet<string | undefined> = new Set<LohnartKey>(["stund
 export const istStundenlohn = (key: string | undefined): boolean => STUNDENLOHN.has(key);
 /** Zuschlag nach § 3b EStG für Nacht, Sonntag oder Feiertag */
 export const istZuschlag = (key: string | undefined): boolean => key !== undefined && istLohnartKey(key) && (LOHNARTEN[key] as Lohnart).zuschlag === true;
+
+/** Summen der Bezüge, die in eigenen Zeilen der Lohnsteuerbescheinigung stehen */
+export function bescheinigungZeilen(bestandteile: readonly { lohnart?: string; betrag: Cents }[]): Partial<Record<BescheinigungZeile, Cents>> {
+  const summen: Partial<Record<BescheinigungZeile, Cents>> = {};
+  for (const { lohnart: key, betrag } of bestandteile) {
+    const zeile = key && istLohnartKey(key) ? (LOHNARTEN[key] as Lohnart).zeile : undefined;
+    if (zeile) summen[zeile] = (summen[zeile] ?? 0) + betrag;
+  }
+  return summen;
+}
 
 /** Vom Rechenkern selbst gebildet, nicht eintragbar */
 export const VERRECHNUNG = { vorschuss: "verrechnung", ueberzahlung: "ueberzahlung", korrektur: "korrektur" } as const;
@@ -210,7 +291,7 @@ export function lohnposten(key: string, art: Lohnart, e: PostenEingabe, stundenl
     bezeichnung: e.bezeichnung?.trim() || art.name,
     steuer: key === "abfindung" ? ("abfindung" as const) : steuer,
     sv: key === "abfindung" ? ("frei" as const) : sv,
-    wirkung,
+    wirkung: art.wirkung ?? wirkung,
   };
   if (!art.stunden) {
     return e.betrag && e.betrag > 0
@@ -293,48 +374,5 @@ export const brauchtJahresstand = (posten: readonly Lohnposten[]): boolean =>
   mitFreigrenzen(posten).posten.some((p) => p.steuer === "einmalig" || p.steuer === "abfindung" || p.sv === "einmalig");
 
 /** Sätze der Pauschalsteuer in Basispunkten */
-export const PAUSCHALSATZ: Record<"pauschal25" | "pauschal30", BasisPoints> = { pauschal25: 2500, pauschal30: 3000 };
-
-// ------------------------------------------------------------------ Wiederkehrende Eingaben
-
-export const LOHN_INTERVALLE = {
-  einmal: { label: "Nur in diesem Monat", monate: 0 },
-  monatlich: { label: "Jeden Monat", monate: 1 },
-  vierteljaehrlich: { label: "Alle drei Monate", monate: 3 },
-  halbjaehrlich: { label: "Alle sechs Monate", monate: 6 },
-  jaehrlich: { label: "Jedes Jahr", monate: 12 },
-} as const;
-export type LohnIntervall = keyof typeof LOHN_INTERVALLE;
-
-const monatsnummer = (monat: string) => Number(monat.slice(0, 4)) * 12 + Number(monat.slice(5, 7)) - 1;
-
-/** Ob eine Eingabe im Monat zählt; Monate als JJJJ-MM */
-export function zaehltIm(a: { von: string; bis: string | null; intervall: LohnIntervall }, monat: string): boolean {
-  const abstand = monatsnummer(monat) - monatsnummer(a.von);
-  if (abstand < 0 || (a.bis !== null && monat > a.bis)) return false;
-  const schritt = LOHN_INTERVALLE[a.intervall].monate;
-  return schritt === 0 ? abstand === 0 : abstand % schritt === 0;
-}
-
-/**
- * Was wiederkehrende Eingaben zum regelmäßigen Entgelt beitragen, laufend je Monat und einmalig im Jahr. Eine Zahlung, die in
- * den nächsten zwölf Monaten zum ersten Mal ansteht, zählt schon mit: Es kommt darauf an, was mit hinreichender Sicherheit
- * mindestens einmal im Jahr zu erwarten ist (Geringfügigkeits-Richtlinien 2.2.1.1). Der Stundenlohn steckt im üblichen Monatslohn.
- */
-export function regelmaessigeBezuege(
-  eingaben: readonly { posten: Lohnposten; von: string; bis: string | null; intervall: LohnIntervall }[],
-  monat: string,
-): { monatlich: Cents; imJahr: Cents; steuerMonatlich: Cents } {
-  const imJahr = (trifftZu: (p: Lohnposten) => boolean, nurAb = false) =>
-    eingaben
-      .filter((a) => a.intervall !== "einmal" && !istStundenlohn(a.posten.lohnart) && (a.bis === null || a.bis >= monat))
-      .filter((a) => monatsnummer(a.von) - monatsnummer(monat) < (nurAb ? 1 : 12))
-      .flatMap((a) => mitFreigrenzen([a.posten]).posten.map((posten) => ({ posten, mal: 12 / LOHN_INTERVALLE[a.intervall].monate })))
-      .filter(({ posten }) => posten.betrag > 0 && trifftZu(posten))
-      .reduce((s, { posten, mal }) => s + posten.betrag * mal, 0);
-  return {
-    monatlich: Math.round(imJahr((p) => p.sv === "laufend") / 12),
-    imJahr: imJahr((p) => p.sv === "einmalig"),
-    steuerMonatlich: Math.round(imJahr((p) => p.steuer === "laufend", true) / 12),
-  };
-}
+export const PAUSCHALSATZ: Record<PauschalSteuer, BasisPoints> = { pauschal15: 1500, pauschal25: 2500, pauschal30: 3000 };
+export const istPauschal = (steuer: PostenSteuer): steuer is PauschalSteuer => Object.hasOwn(PAUSCHALSATZ, steuer);

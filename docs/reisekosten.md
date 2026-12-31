@@ -75,7 +75,7 @@ Bei Mitarbeitern steht unter **Auszahlung**, was offen ist. **Überweisung vorbe
 
 Solange eine Überweisung läuft oder ihre Abbuchung noch nicht zugeordnet ist, zahlt OpenBuch die Reise nicht noch einmal, auch nicht nach einer Korrektur. Passt eine vorbereitete Überweisung nicht mehr zum offenen Betrag oder zur IBAN der Person, steht das an der Reise und unter **Überweisungen**; über mehr, als offen ist, geht sie nicht hinaus.
 
-Hat der Betrieb eine Mahlzeit gestellt, gehört der Großbuchstabe „M“ in Lohnkonto und Lohnsteuerbescheinigung. OpenBuch erinnert daran.
+Hat der Betrieb eine Mahlzeit gestellt, gehört der Großbuchstabe „M“ in Lohnkonto und Lohnsteuerbescheinigung. OpenBuch erinnert daran. Auch die steuerfreie Verpflegung aus gebuchten Reisen gehört in die Bescheinigung (Zeile 20, § 41b Abs. 1 Satz 2 Nr. 10 EStG). OpenBuch übernimmt sie nicht von selbst; ergänze die Summe des Jahres. Unter den [Bezügen im Lohn](lohn-bezuege.md#zuschüsse-und-fahrten) trägst du dieselbe Reise nicht noch einmal ein, sonst wird sie doppelt ausgezahlt.
 
 ## Ändern und stornieren
 

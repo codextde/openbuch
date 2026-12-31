@@ -4,7 +4,8 @@ import { schema, type Tx } from "../../db/index.ts";
 import { svAnlaesse } from "../../db/openbuch/sv-meldungen.ts";
 import { fortzahlungVon, ladeAbwesenheiten } from "./abwesenheit-daten.ts";
 import { LohnError } from "./employees.ts";
-import { type EmployeeRow, fehlzeitenVon } from "./lohndaten.ts";
+import { fehlzeitenVon } from "./fehlzeiten.ts";
+import type { EmployeeRow } from "./lohndaten.ts";
 import { entwuerfeNeuRechnen } from "./payroll.ts";
 
 /*

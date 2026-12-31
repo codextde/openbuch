@@ -44,6 +44,20 @@ export function uebergangGesamt(entgelt: Cents, w: SvWerteVoll): Cents {
   return rundeBruch(zaehler, 10_000n * (og - g));
 }
 
+/** Anteil einer Beschäftigung an einem Betrag für alle, nach dem Verhältnis der Entgelte */
+export const verhaeltnis = (betrag: Cents, teil: Cents, summe: Cents): Cents =>
+  teil === summe ? betrag : rundeBruch(BigInt(betrag) * BigInt(teil), BigInt(summe));
+
+/**
+ * Entgelt, das bei mehreren Beschäftigungen auf diese entfällt, wenn sie zusammen über einer Beitragsbemessungsgrenze liegen: jedes
+ * höchstens mit der Grenze, dann nach dem Verhältnis gekürzt (§ 22 Abs. 2 SGB IV)
+ */
+export function anteilAnGrenze(entgelt: Cents, andere: readonly Cents[], grenze: Cents): Cents {
+  const eigenes = Math.min(entgelt, grenze);
+  const summe = andere.reduce((s, n) => s + Math.min(n, grenze), eigenes);
+  return summe <= grenze ? eigenes : verhaeltnis(grenze, eigenes, summe);
+}
+
 /** Beitragspflichtige Einnahme im Übergangsbereich für den Anteil des Beschäftigten, § 20 Abs. 2a Satz 6 SGB IV: OG / (OG − G) × (AE − G) */
 export function uebergangArbeitnehmer(entgelt: Cents, w: SvWerteVoll): Cents {
   const [ae, g, og] = [entgelt, w.geringfuegigkeitsgrenze, w.uebergangsbereichBis].map(BigInt) as [bigint, bigint, bigint];

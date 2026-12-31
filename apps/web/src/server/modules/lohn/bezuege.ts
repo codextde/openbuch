@@ -34,6 +34,7 @@ const GRUPPE: Record<LohnartBasis, LohnartGruppe> = {
   frei: "laufend",
   einmalig: "einmalig",
   sachbezug: "sachbezug",
+  pauschal15: "zuschuss",
   pauschal25: "sachbezug",
   pauschal30: "sachbezug",
   zahlung: "netto",

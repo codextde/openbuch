@@ -1,6 +1,6 @@
 import { monatsgrenzen } from "../lohnabrechnung/index.ts";
 import type { LohnartKey } from "../lohnarten.ts";
-import { ABWESENHEITSARTEN, type Abwesenheit, anteil } from "./arten.ts";
+import { ABWESENHEITSARTEN, type Abwesenheit, anTag, anteil, ohneArbeit } from "./arten.ts";
 import type { Fortzahlung } from "./entgeltfortzahlung.ts";
 import { spaeter, tageVon, wochentagAbMontag } from "./tage.ts";
 
@@ -33,7 +33,7 @@ export function ausfallstunden(e: {
     .map((tag) => ({ tag, stunden: e.arbeitszeit[wochentagAbMontag(tag)] ?? 0 }))
     .filter(({ stunden }) => stunden > 0)
     .flatMap(({ tag, stunden }): [AusfallArt, number][] => {
-      const abwesend = e.abwesenheiten.filter((a) => !a.arbeitet && anteil(a, tag) > 0);
+      const abwesend = e.abwesenheiten.filter((a) => anteil(a, tag) > 0 && ohneArbeit(a).some((zeit) => anTag(zeit, tag)));
       const unbezahlt = abwesend.some((a) => !(a.art in LOHNART) || e.fortzahlung.some((f) => f.id === a.id && f.ohneLohn.some((zeit) => ohneLohn(zeit, tag))));
       if (unbezahlt) return [];
       if (e.feiertage.has(tag)) return [["feiertagslohn", stunden]];
@@ -48,7 +48,7 @@ export function ausfallstunden(e: {
 /** Zeiten ohne Lohn aus einer Abwesenheit; `sechsWochen` gilt nicht für Gesellschafter-Geschäftsführer */
 export function zeitenOhneLohn(a: Abwesenheit, fortzahlung: Fortzahlung | undefined, sechsWochen: boolean) {
   const { lohn } = ABWESENHEITSARTEN[a.art];
-  if (lohn === "weiter" || a.arbeitet) return [];
-  if (lohn !== "sechs-wochen") return [{ art: lohn, von: a.von, bis: a.bis }];
+  if (lohn === "weiter") return [];
+  if (lohn !== "sechs-wochen") return ohneArbeit(a).map((zeit) => ({ art: lohn, ...zeit }));
   return sechsWochen && fortzahlung ? fortzahlung.ohneLohn.map(({ von, bis }) => ({ art: "leistung" as const, von, bis })) : [];
 }

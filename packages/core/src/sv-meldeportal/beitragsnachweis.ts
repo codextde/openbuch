@@ -1,3 +1,4 @@
+import { beitragsgruppen, personengruppe } from "../lohnabrechnung/gruppen.ts";
 import { monatsgrenzen, monatsname } from "../lohnabrechnung/index.ts";
 import type { Cents } from "../money.ts";
 import type { SvAnteile } from "../sozialversicherung/index.ts";
@@ -33,23 +34,9 @@ export function einzugsstelle(p: SvPerson): Einzugsstelle | null {
 export const beitragsnachweisGegenstand = (jahr: number, monat: number, betriebsnummer: string): string =>
   `beitragsnachweis:${monatsschluessel(jahr, monat)}:${betriebsnummer}`;
 
-/**
- * Beitragsgruppenschlüssel, mit dem Haben gerechnet hat (KV-RV-AV-PV): Beschäftigte gesetzlich zum allgemeinen Satz
- * mit allen Zweigen (1111), freiwillig Versicherte, deren Beitrag der Arbeitgeber abführt, mit 9 in der KV (9111), privat
- * Versicherte ohne KV und PV (0110); Minijobs mit Pauschalbeitrag zur KV, wenn gesetzlich versichert (6, sonst 0), RV voll
- * oder nach Befreiung pauschal (1 bzw. 5), ohne AV und PV.
- */
-export function gerechneteBeitragsgruppen(p: SvPerson): string | null {
-  const l = p.lohn;
-  if (l.art === "beschaeftigt") return l.kv.art === "privat" ? "0110" : l.kv.freiwillig ? "9111" : "1111";
-  if (l.art === "minijob") return `${l.kv.art === "gesetzlich" ? 6 : 0}${l.minijob.rvBefreit ? 5 : 1}00`;
-  return null;
-}
-
-/** Personengruppe, für die Haben rechnet: 101 sozialversicherungspflichtig ohne Besonderheiten, 109 geringfügig entlohnt */
-export function gerechnetePersonengruppe(p: SvPerson): string | null {
-  return p.lohn.art === "beschaeftigt" ? "101" : p.lohn.art === "minijob" ? "109" : null;
-}
+/** Beitragsgruppenschlüssel und Personengruppe, mit denen Haben gerechnet hat (lohnabrechnung/gruppen.ts) */
+export const gerechneteBeitragsgruppen = (p: Pick<SvPerson, "lohn">): string | null => beitragsgruppen(p.lohn);
+export const gerechnetePersonengruppe = (p: Pick<SvPerson, "lohn">): string | null => personengruppe(p.lohn);
 
 /** Hinweise, wenn die Schlüssel in den Stammdaten fehlen oder nicht zu dem passen, womit Haben gerechnet hat */
 export function schluesselHinweise(p: SvPerson): string[] {

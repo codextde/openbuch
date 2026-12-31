@@ -14,6 +14,7 @@ import {
   type LstaKennzahlen,
   type LstaTurnus,
   type LstaZeitraum,
+  gruppeVon,
   kalenderjahr,
 } from "@haben/core";
 import { buildLStAXml, LSTA_JAHRE, LSTA_JAHRE_TEXT, lstaAusfuellliste, type ElsterClient, type ElsterResult } from "@haben/elster";
@@ -70,7 +71,7 @@ async function abrechnungenImBereich(start: string, end: string, q: Db | Tx) {
 
 /** Mit den pauschalen Steuern des Betriebs: Lohnsteuer in Kz 41 und 44, Soli und Kirchensteuer bei den übrigen; der Jahresausgleich mindert alle drei */
 function alsLsta(a: Awaited<ReturnType<typeof abrechnungenImBereich>>[number]): LstaAbrechnung {
-  const { p25, p30 } = pauschaleSteuern(a.bestandteile);
+  const { p25, p30, vereinfacht } = pauschaleSteuern(a.bestandteile);
   const erstattet = erstatteteSteuern(a.bestandteile);
   const ausgleich = steuernGesamt(erstattet);
   return {
@@ -79,10 +80,11 @@ function alsLsta(a: Awaited<ReturnType<typeof abrechnungenImBereich>>[number]): 
     zahltag: a.zahltag,
     lohnsteuer: a.lohnsteuer - erstattet.lohnsteuer,
     soli: a.soli + p25.soli + p30.soli - erstattet.soli,
-    kirchensteuer: a.kirchensteuer + p25.kirchensteuer + p30.kirchensteuer - erstattet.kirchensteuer,
+    kirchensteuer: a.kirchensteuer + p25.kirchensteuer + p30.kirchensteuer - vereinfacht - erstattet.kirchensteuer,
     konfession: a.mitarbeiter.lohn.konfession,
     ...(p25.lohnsteuer > 0 ? { kz41: p25.lohnsteuer } : {}),
     ...(p30.lohnsteuer > 0 ? { kz44: p30.lohnsteuer } : {}),
+    ...(vereinfacht > 0 ? { kz47: vereinfacht } : {}),
     ...(ausgleich > 0 ? { ausgleich } : {}),
   };
 }
@@ -179,6 +181,7 @@ export async function lstaOverview(zeitraum: LstaZeitraum, today: string, q: Db 
       id: a.id,
       name: `${a.mitarbeiter.vorname} ${a.mitarbeiter.nachname}`,
       art: a.mitarbeiter.lohn.art,
+      gruppe: gruppeVon(a.mitarbeiter.lohn),
       year: a.year,
       month: a.month,
       zahltag: a.zahltag,

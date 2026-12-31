@@ -1,10 +1,10 @@
 import { brauchtJahresstand, inCents, kalenderjahr, LOHN_INTERVALLE, type LohnartBasis, LOHNART_BASEN, type LohnIntervall, monatsname } from "@haben/core";
-import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { inTransaktion, withActor } from "../../db/actor.ts";
 import { schema, type Tx } from "../../db/index.ts";
 import { lohnangaben, lohnarten, lohnVortraege } from "../../db/openbuch/lohnbezuege.ts";
-import { gilt, type Lohnangabe, postenVon } from "./bezuege.ts";
+import { angabenVon, findeLohnart, gilt, type Lohnangabe, postenVon } from "./bezuege.ts";
 import { LohnError } from "./employees.ts";
 import { type Employee, imMonat } from "./lohndaten.ts";
 import { entwuerfeNeuRechnen } from "./payroll.ts";
@@ -174,6 +174,42 @@ export async function loescheLohnangabe(actor: string, { id, employeeId }: { id:
         .where(eq(lohnangaben.id, id));
     await entwuerfeNeuRechnen(tx, employeeId, vorher.von);
   });
+}
+
+/**
+ * Trägt gerechnete Werte an Stelle der einmaligen Eingaben eines offenen Monats ein. Was wiederkehrt, bleibt stehen und zählt mit:
+ * Eingetragen wird nur, was daran fehlt.
+ */
+export async function ersetzeImMonat(
+  tx: Tx,
+  employeeId: string,
+  m: string,
+  neu: readonly { lohnart: string; feld: "menge" | "betrag"; wert: number }[],
+): Promise<void> {
+  if ((await festeMonate(tx, employeeId)).includes(m)) throw new LohnError(festText(m));
+  const wiederkehrend = (await angabenVon(tx, [employeeId])).filter((a) => a.intervall !== "einmal" && gilt(a, m));
+  await tx.delete(lohnangaben).where(
+    and(
+      eq(lohnangaben.employeeId, employeeId),
+      eq(lohnangaben.von, alsDatum(m)),
+      eq(lohnangaben.intervall, "einmal"),
+      inArray(
+        lohnangaben.lohnart,
+        neu.map((n) => n.lohnart),
+      ),
+    ),
+  );
+  for (const { lohnart, feld, wert } of neu) {
+    const fehlt = wiederkehrend.filter((a) => a.lohnart === lohnart).reduce((s, a) => s - (a[feld] ?? 0), wert);
+    if (fehlt < 0) {
+      const name = (await findeLohnart(tx, lohnart))?.name;
+      throw new LohnError(
+        `„${name}“ ist für ${nameDes(m)} schon wiederkehrend eingetragen, und zwar mit mehr. Beende den Bezug bei der Person und übernimm dann neu.`,
+      );
+    }
+    if (fehlt > 0) await saveLohnangabe(tx, { employeeId, lohnart, von: m, [feld]: fehlt });
+  }
+  await entwuerfeNeuRechnen(tx, employeeId, alsDatum(m));
 }
 
 async function merkeVorarbeitgeber(tx: Tx, employeeId: string, jahr: number, arbeitslohn: number): Promise<void> {
