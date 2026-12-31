@@ -1,3 +1,4 @@
+import { formatQuantityWithUnit } from "@haben/core";
 import { invoiceFilename } from "@haben/dokumente";
 import { z } from "zod";
 import { LIEFERSCHEINE_JE_RECHNUNG } from "../../../../lib/lieferscheine-abrechnen.ts";
@@ -8,6 +9,7 @@ import { deliverSoon } from "../../ablage/index.ts";
 import { kleinunternehmerStand } from "../../auswertungen/index.ts";
 import {
   cancelInvoice,
+  type CorrectionSelection,
   createCorrection,
   deleteDraft,
   deliveryNotesToInvoice,
@@ -40,10 +42,19 @@ const correctionSchema = z
       .max(500)
       .optional()
       .describe("Nummern der Positionen, die die Korrektur ganz zurücknimmt; ohne Angabe alle"),
+    quantities: z
+      .array(z.strictObject({ position: z.number().int().min(1).max(500), quantity: z.number().int().min(1).describe("Menge in Tausendsteln wie in lines") }))
+      .min(1)
+      .max(500)
+      .optional()
+      .describe("Statt positions: je Position die Menge, die die Korrektur zurücknimmt, etwa zwei von fünf Stück"),
     rest: z.boolean().default(false).describe("Nur Schlussrechnung: der ganze noch offene Restbetrag statt einzelner Positionen"),
-    festschreiben: z.boolean().default(false).describe("true: gleich festschreiben und buchen; false: Entwurf, Mengen und Preise änderst du in OpenBuch"),
+    festschreiben: z.boolean().default(false).describe("true: gleich festschreiben und buchen; false: Entwurf, den du in OpenBuch prüfst und änderst"),
   })
-  .refine((body) => !body.rest || body.positions === undefined, { path: ["rest"], message: "Entweder positions oder rest." })
+  .refine((body) => [body.rest, body.positions, body.quantities].filter(Boolean).length <= 1, {
+    path: ["rest"],
+    message: "Nenne nur eines: positions, quantities oder rest.",
+  })
   .register(requestSchemas, { id: "InvoiceCorrectionCreate" });
 
 const fromNotesSchema = z
@@ -102,7 +113,7 @@ async function respondStorno(id: string, request: ApiRequest, status: 200 | 201)
 }
 
 /** Schreibt den Korrekturentwurf fest; geht das nicht, egal warum, verschwindet der Entwurf wieder */
-async function korrekturFestschreiben(actor: string, draft: Invoice): Promise<ApiResult | null> {
+export async function korrekturFestschreiben(actor: string, draft: Invoice): Promise<ApiResult | null> {
   try {
     const issues = await finalizeIssues(draft.id);
     if (issues.length === 0) {
@@ -121,19 +132,36 @@ async function korrekturFestschreiben(actor: string, draft: Invoice): Promise<Ap
   }
 }
 
+const mengeMitEinheit = ({ quantity, unit }: Gefunden["lines"][number]) => formatQuantityWithUnit(Math.abs(quantity), unit);
+
+/** Auswahl nach Positionsnummern; undefined = alle Positionen ganz */
+function korrekturAuswahl(
+  { positions, quantities, rest }: z.output<typeof correctionSchema>,
+  lines: Gefunden["lines"],
+): CorrectionSelection | { failure: ApiResult } | undefined {
+  if (rest) return { kind: "rest" };
+  const genannt = positions?.map((position) => ({ position, quantity: null })) ?? quantities;
+  if (!genannt) return undefined;
+  const feld = positions ? "positions" : "quantities";
+  const abgelehnt = (message: string) => ({ failure: fail("unprocessable", message, { issues: [{ path: feld, message }] }) });
+  const mengen = genannt.map(({ position, quantity }) => ({ position, quantity, line: lines.find((l) => l.position === position && !l.deductionOf) }));
+  const fehlt = mengen.find(({ line }) => !line);
+  if (fehlt) return abgelehnt(`Die Rechnung hat die Position ${fehlt.position} nicht oder sie ist ein abgezogener Abschlag.`);
+  const zuViel = mengen.find(({ quantity, line }) => quantity !== null && quantity > Math.abs(line!.quantity));
+  if (zuViel) return abgelehnt(`Position ${zuViel.position}: Berechnet sind ${mengeMitEinheit(zuViel.line!)}, mehr lässt sich nicht zurücknehmen.`);
+  if (positions) return { kind: "positionen", lineIds: mengen.map(({ line }) => line!.id) };
+  return { kind: "mengen", mengen: mengen.map(({ line, quantity }) => ({ lineId: line!.id, quantity: quantity! })) };
+}
+
 async function correct(request: ApiRequest): Promise<ApiResult> {
   const input = validate(correctionSchema, request.body ?? {});
   if ("failure" in input) return input.failure;
   const rechnung = await rechnungDerQuelle(request);
   if ("failure" in rechnung) return rechnung.failure;
   const { invoice, lines } = rechnung.found;
-  const { positions, rest, festschreiben } = input.data;
-  const lineIds = positions?.map((position) => lines.find((line) => line.position === position && !line.deductionOf)?.id);
-  if (positions && lineIds?.some((id) => id === undefined)) {
-    const message = `Die Rechnung hat die Position ${positions[lineIds.indexOf(undefined)]} nicht oder sie ist ein abgezogener Abschlag.`;
-    return fail("unprocessable", message, { issues: [{ path: "positions", message }] });
-  }
-  const auswahl = rest ? ({ kind: "rest" } as const) : lineIds ? { kind: "positionen" as const, lineIds: lineIds.flatMap((id) => id ?? []) } : undefined;
+  const { festschreiben } = input.data;
+  const auswahl = korrekturAuswahl(input.data, lines);
+  if (auswahl && "failure" in auswahl) return auswahl.failure;
   const draft = await createCorrection(request.actor, invoice.id, request.today, auswahl);
   const absage = festschreiben ? await korrekturFestschreiben(request.actor, draft) : null;
   if (absage) return absage;
@@ -226,14 +254,15 @@ export const RECHNUNG_ROUTES: ApiRoute[] = [
     tag,
     summary: "Rechnungskorrektur anlegen",
     description:
-      "Nimmt ganze Positionen einer festgeschriebenen Rechnung zurück, ohne Angabe alle. Ohne festschreiben entsteht ein Entwurf, in dem du in OpenBuch Mengen und Preise anpasst; " +
+      "Nimmt Positionen einer festgeschriebenen Rechnung zurück: ganz (positions, ohne Angabe alle) oder einen Teil der Menge (quantities). " +
+      "Ohne festschreiben entsteht ein Entwurf, den du in OpenBuch prüfst; " +
       "mit festschreiben entstehen sofort Nummer, PDF, E-Rechnung und Buchung. Nicht idempotent: Schick mit festschreiben den Kopf Idempotency-Key mit, dann bucht eine Wiederholung nicht doppelt.",
     requestBody: "InvoiceCorrectionCreate",
     responses: { 201: { schema: "Invoice", description: "Die Korrektur als Entwurf oder festgeschrieben" } },
     errors: {
       403: NUR_QUELLE,
       409: "Entwurf, Storno oder Korrektur statt einer Rechnung",
-      422: "Schon storniert, mit Kaution, unbekannte Position, oder die Korrekturen lägen zusammen über der Rechnung; es entsteht nichts",
+      422: "Schon storniert, mit Kaution, unbekannte Position, mehr als die berechnete Menge, oder die Korrekturen lägen zusammen über der Rechnung; es entsteht nichts",
     },
     handler: correct,
   },

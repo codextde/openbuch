@@ -86,7 +86,7 @@ export const ERWEITERTE_RECHTE: readonly ErweitertesRecht[] = [
     kurz: "Stornieren",
     zeilenLabel: "Rechnungen: Stornieren",
     liest: "rechnungen:lesen",
-    hint: "Storniert festgeschriebene Rechnungen der gewählten Quelle und legt Korrekturen dazu an oder schreibt sie gleich fest, samt Gegenbuchung. Rückgängig machen lässt sich das nicht.",
+    hint: "Storniert festgeschriebene Rechnungen der gewählten Quelle und legt Korrekturen dazu an oder schreibt sie gleich fest, samt Gegenbuchung; mit „alle Quellen“ auch Korrekturen ohne Rechnung. Rückgängig machen lässt sich das nicht.",
   },
   {
     scope: "angebote:festschreiben",

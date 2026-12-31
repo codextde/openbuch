@@ -36,6 +36,14 @@ export const currencyFieldSchema = z.string().trim().toUpperCase().regex(CURRENC
 export const correctionSelectionSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("positionen"), lineIds: z.array(z.uuid()).min(1).max(BELEG_POSITIONEN_MAX) }),
   z.object({ kind: z.literal("rest") }),
+  // Teil einer Position in Tausendsteln, etwa zwei von fünf Stück
+  z.object({
+    kind: z.literal("mengen"),
+    mengen: z
+      .array(z.object({ lineId: z.uuid(), quantity: z.int().min(1) }))
+      .min(1)
+      .max(BELEG_POSITIONEN_MAX),
+  }),
 ]);
 export type CorrectionSelection = z.infer<typeof correctionSelectionSchema>;
 

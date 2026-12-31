@@ -188,6 +188,71 @@ describe.skipIf(!testDatabaseUrl)("REST-API: Verkaufsbelege (Postgres)", () => {
     await expect(rechnungen.finalizeInvoice(AKTEUR, entwurfApp.id, kleinunternehmerStand)).rejects.toThrow("7 %");
   }, 60_000);
 
+  it("nimmt einen Teil der Menge zurück, einen festen Rabatt im Verhältnis, und nie mehr als berechnet", async () => {
+    const token = await t.token(["rechnungen:entwuerfe", "rechnungen:festschreiben", "rechnungen:stornieren"], "*", { finalizeUnpaid: true });
+    // Fünf Becher zu 24,00 € mit 10,00 € Rabatt, dazu 5,00 € Versand und 11,50 € Rabatt auf alles: 103,50 € netto
+    const lines = [zeile({ quantity: 5_000, discount: { kind: "betrag", value: 1_000 } }), zeile({ description: "Versand", quantity: 1_000, unitPrice: 500 })];
+    const rechnung = await festgeschrieben(token, { lines, discount: { kind: "betrag", value: 1_150 } });
+    const pfad = `/rechnungen/${rechnung.id}/korrektur`;
+    const zuViel = await t.call(token, "POST", pfad, { quantities: [{ position: 1, quantity: 6_000 }] });
+    expect([zuViel.status, zuViel.json.error.issues[0].path, zuViel.json.error.message]).toEqual([422, "quantities", expect.stringContaining("5 Stk.")]);
+    expect((await t.call(token, "POST", pfad, { quantities: [{ position: 9, quantity: 1 }] })).status).toBe(422);
+    const doppelt = [1, 1].map((position) => ({ position, quantity: 1_000 }));
+    expect((await t.call(token, "POST", pfad, { quantities: doppelt })).status).toBe(422);
+    expect((await t.call(token, "POST", pfad, { positions: [2], quantities: [{ position: 1, quantity: 1_000 }] })).status).toBe(400);
+
+    const teil = await t.call(token, "POST", pfad, { quantities: [{ position: 1, quantity: 2_000 }], festschreiben: true });
+    expect(teil.status, JSON.stringify(teil.json)).toBe(201);
+    // Zwei von fünf: 48,00 € abzüglich 4,00 € Positionsrabatt und 2/5 von 11,00 € Anteil am Gesamtrabatt
+    expect(teil.json).toMatchObject({ kind: "korrektur", status: "final", net: -3_960, lines: [{ quantity: 2_000 }] });
+    const rest = await t.call(token, "POST", pfad, { quantities: [{ position: 1, quantity: 3_000 }], festschreiben: true });
+    expect(rest.json, JSON.stringify(rest.json)).toMatchObject({ net: -5_940 });
+    const nochmal = await t.call(token, "POST", pfad, { quantities: [{ position: 1, quantity: 1_000 }], festschreiben: true });
+    expect([nochmal.status, (await t.sql`select count(*)::int as n from invoices where kind = 'korrektur'`)[0]!.n]).toEqual([422, 2]);
+    const [salden] = await t.sql`select sum(debit - credit)::int as saldo from journal_lines`;
+    expect(salden!.saldo).toBe(0);
+  }, 60_000);
+
+  it("legt eine freie Korrektur an und schreibt sie nur mit einem Token für alle Rechnungen fest", async () => {
+    const quelle = await t.token(["rechnungen:stornieren"], "shop");
+    const token = await t.token(["rechnungen:entwuerfe", "rechnungen:festschreiben", "rechnungen:stornieren"], "*", { finalizeUnpaid: true });
+    const pfad = "/rechnungen/freie-korrektur";
+    const bonus = {
+      contactId: kunde,
+      issueDate: "2026-11-20",
+      lines: [{ description: "Jahresbonus 2026", amount: 10_000, taxRate: 1900 }],
+      serviceFrom: "2026-01-01",
+      serviceTo: "2026-10-31",
+      reason: "Jahresbonus",
+    };
+    expect((await t.call(await t.token(["rechnungen:entwuerfe"]), "POST", pfad, bonus)).status).toBe(403);
+    const entwurfen = await t.call(quelle, "POST", pfad, bonus);
+    expect(entwurfen.json, JSON.stringify(entwurfen.json)).toMatchObject({
+      kind: "korrektur",
+      status: "draft",
+      net: -10_000,
+      gross: -11_900,
+      correctsId: null,
+    });
+    expect((await t.call(quelle, "POST", pfad, { ...bonus, festschreiben: true })).status).toBe(403);
+
+    const fest = await t.call(token, "POST", pfad, { ...bonus, festschreiben: true }, { "Idempotency-Key": "bonus-2026" });
+    expect(fest.json, JSON.stringify(fest.json)).toMatchObject({ status: "final", net: -10_000, reason: "Jahresbonus" });
+    expect((await t.call(token, "POST", pfad, { ...bonus, festschreiben: true }, { "Idempotency-Key": "bonus-2026" })).json.id).toBe(fest.json.id);
+
+    // Dieselben Regeln wie im Formular: ohne Zeitraum und Rechnung nichts, eine eigene Rechnung an ihr selbst, nur bekannte Steuerfälle
+    const anzahl = async () => (await t.sql`select count(*)::int as n from invoices where kind = 'korrektur'`)[0]!.n;
+    const vorher = await anzahl();
+    const ohne = await t.call(token, "POST", pfad, { ...bonus, serviceFrom: null, serviceTo: null, festschreiben: true });
+    expect([ohne.status, ohne.json.error.message]).toEqual([422, expect.stringContaining("Rechnungen oder den Zeitraum")]);
+    const eigene = await festgeschrieben(token);
+    const doppelt = await t.call(token, "POST", pfad, { ...bonus, concerns: [{ number: eigene.number, issueDate: "2026-11-02" }] });
+    expect([doppelt.status, doppelt.json.error.message]).toEqual([422, expect.stringContaining(eigene.number)]);
+    expect((await t.call(token, "POST", pfad, { ...bonus, taxTreatment: "differenz" })).status).toBe(400);
+    expect((await t.call(token, "POST", pfad, { ...bonus, lines: [{ ...bonus.lines[0], amount: -5 }] })).status).toBe(400);
+    expect(await anzahl()).toBe(vorher);
+  }, 60_000);
+
   it("lehnt einen Rabatt je Position an einer Vorlage ab, statt ihn wegzulassen", async () => {
     const token = await t.token(["rechnungen:vorlagen-anlegen"]);
     const vorlage = { name: "Wartung", contactId: kunde, nextDate: "2027-01-01", recurrence: "P1M" };

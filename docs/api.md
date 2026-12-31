@@ -172,7 +172,7 @@ Mit jedem Recht der REST-API gehen `GET /token`, `/laender`, `/kategorien` und `
 | `rechnungen:entwuerfe` | dazu `POST /rechnungen`, `PATCH /rechnungen/{id}`, `DELETE /rechnungen/{id}`, `POST /rechnungen/{id}/anhaenge`, `DELETE /rechnungen/{id}/anhaenge/{anhangId}`, `POST /angebote/{id}/rechnung`, `POST /auftragsbestaetigungen/{id}/rechnung`, `POST /rechnungen/aus-lieferscheinen` (dieses nur mit `lieferscheine:lesen`) |
 | `rechnungen:festschreiben` | alles von `rechnungen:lesen`, dazu `POST /rechnungen/{id}/festschreiben` (nur Entwürfe der gewählten Quelle, keine Abschlags- und Schlussrechnungen; unbezahlte nur mit **Auch unbezahlte Entwürfe festschreiben**) |
 | `rechnungen:mahnen` | alles von `rechnungen:lesen`, dazu `POST /rechnungen/{id}/mahnungen` (nur Rechnungen der gewählten Quelle, [Mahnen](api-mahnen.md)) |
-| `rechnungen:stornieren` | alles von `rechnungen:lesen`, dazu `POST /rechnungen/{id}/storno`, `POST /rechnungen/{id}/korrektur` (nur Rechnungen der gewählten Quelle, [Stornieren](api-stornieren.md)) |
+| `rechnungen:stornieren` | alles von `rechnungen:lesen`, dazu `POST /rechnungen/{id}/storno`, `POST /rechnungen/{id}/korrektur` (nur Rechnungen der gewählten Quelle, [Stornieren](api-stornieren.md)) und `POST /rechnungen/freie-korrektur` |
 | `einnahmen:buchen` | `POST /einnahmen`; bucht sofort |
 | `rechnungen:extern` | `POST /rechnungen/extern`, `GET /rechnungen/extern`, `GET /rechnungen/extern/{id}`, `GET /rechnungen/nummernkreis` |
 | `rechnungen:vorlagen-anlegen` | `POST /rechnungen/wiederkehrend` |

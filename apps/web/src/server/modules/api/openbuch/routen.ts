@@ -6,6 +6,7 @@ import { ELSTER_ROUTES } from "./elster.ts";
 import { KONTAKT_DETAIL_ROUTES } from "./kontakte.ts";
 import { LIEFERSCHEIN_ROUTES } from "./lieferscheine.ts";
 import { STAMMDATEN_ROUTES } from "./nachschlagen.ts";
+import { FREIE_KORREKTUR_ROUTES } from "./freie-korrektur.ts";
 import { RECHNUNG_ROUTES } from "./rechnungen.ts";
 
 /** Endpunkte von OpenBuch; die von Haben stehen in ../routes.ts */
@@ -17,5 +18,6 @@ export const OPENBUCH_ROUTES: ApiRoute[] = [
   ...ANGEBOT_ROUTES,
   ...LIEFERSCHEIN_ROUTES,
   ...RECHNUNG_ROUTES,
+  ...FREIE_KORREKTUR_ROUTES,
   ...BELEG_ROUTES,
 ];
