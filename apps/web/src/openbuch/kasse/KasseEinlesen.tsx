@@ -211,7 +211,7 @@ function Tage(props: {
                   disabled={busy || !geht(tag, kassen)}
                   onChange={(e) => onWahl(tag.id, e.target.checked)}
                 />
-                <span>{tagName(tag)}</span>
+                <span style={{ whiteSpace: "nowrap" }}>{tagName(tag)}</span>
               </label>
               {mehrereKassen && <span className="small muted">{tag.kasse}</span>}
             </th>
