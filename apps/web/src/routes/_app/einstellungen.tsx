@@ -17,7 +17,7 @@ import { ExchangeRatesCard } from "../../components/ExchangeRatesCard.tsx";
 import { ExportCard } from "../../components/ExportCard.tsx";
 import { SettingsExportCard } from "../../components/SettingsExportCard.tsx";
 import { SettingsImportCard } from "../../components/SettingsImportCard.tsx";
-import { InboxCard } from "../../components/InboxCard.tsx";
+import { PostfachKarten } from "../../openbuch/postfach/PostfachKarten.tsx";
 import { IntegrityCard } from "../../components/IntegrityCard.tsx";
 import { DatabaseAccessCard } from "../../components/DatabaseAccessCard.tsx";
 import { LatestVersionCard } from "../../components/LatestVersionCard.tsx";
@@ -332,7 +332,7 @@ function SettingsPage() {
               <MailTemplatesCard data={mail} markenprofile={markenprofile} />
               <SignaturCard settings={mail.settings} markenprofile={markenprofile} pflichtangaben={legalInfo(company) !== undefined} />
               <AbgelaufeneMailsCard stand={mail.abgelaufen} />
-              <InboxCard data={inbox} skipped={search.mails === "uebersprungen"} />
+              <PostfachKarten data={inbox} skipped={search.mails === "uebersprungen"} />
             </>
           )}
           {bereich === "bank" && (

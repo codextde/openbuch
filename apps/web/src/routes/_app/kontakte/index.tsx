@@ -270,6 +270,7 @@ function ContactsPage() {
             label="Aktionen für Kontakte"
             items={[
               { key: "csv", label: "CSV importieren", icon: "upload", href: "/csv-import?art=kontakte" },
+              { key: "telefonbuch", label: "Aus dem Telefonbuch", icon: "phone", href: "/kontakte/telefonbuch" },
               ...(["csv", "vcf"] as const).map((format) => ({
                 key: `export-${format}`,
                 label: format === "csv" ? "Als CSV speichern" : "Als vCard speichern",

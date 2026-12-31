@@ -1,4 +1,5 @@
 import {
+  blattMitVorgaben,
   arbeitsanteilSchema,
   arbeitskostenImBeleg,
   computeInvoice,
@@ -53,7 +54,7 @@ import {
   customLayoutJob,
   fontsForRender,
   dataForVersion,
-  backgroundPreview,
+  briefpapierBilder,
   deliveryAddressSchema,
   layoutRenderer,
   loadCompany,
@@ -197,10 +198,14 @@ export interface DocumentPreview extends Omit<RenderedSheet, "found"> {
 /** Ungespeicherte Gestaltung aus dem Panel über der gespeicherten */
 export function withDesign(letterhead: Letterhead, design: PreviewInput["design"]): Letterhead {
   // Die Optionen der Layouts gehören nicht zu den Schaltern; renderPreview nimmt sie mit dem Layout der Belegart
-  const { accent, layoutOptions: _layoutOptions, ...options } = design;
+  const { accent, layoutOptions: _layoutOptions, blatt, ...options } = design;
   // Wie beim Speichern (saveDesign): Eine eigene Farbe gilt statt der des Layouts, solange das Panel nichts anderes sagt
   const eigeneFarbe = accent ? { accentFromLayout: false } : {};
-  return { ...letterhead, ...(accent ? { accent } : {}), options: { ...DEFAULT_OPTIONS, ...letterhead.options, ...eigeneFarbe, ...options } };
+  return {
+    ...letterhead,
+    ...(accent ? { accent } : {}),
+    options: { ...DEFAULT_OPTIONS, ...letterhead.options, ...eigeneFarbe, ...options, blatt: blattMitVorgaben({ ...letterhead.options?.blatt, ...blatt }) },
+  };
 }
 
 function invoiceDocument(
@@ -341,7 +346,7 @@ export async function renderPreview(
   /** Ungespeicherte Optionen der Layouts aus dem Panel */
   layoutOptions?: Record<string, Record<string, string>>,
 ): Promise<DocumentPreview> {
-  const mitBild = letterhead.backgroundPdf ? { ...letterhead, background: await backgroundPreview(letterhead.profil) } : letterhead;
+  const mitBild = { ...letterhead, ...(await briefpapierBilder(letterhead)) };
   const layout = await customLayoutFor(type, letterhead.profil);
   const previewLetterhead = layout ? await mitEigenemLayout(layout, mitBild, layoutOptions?.[layout.id]) : mitBild;
   const job = layout

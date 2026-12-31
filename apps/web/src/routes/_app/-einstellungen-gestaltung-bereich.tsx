@@ -6,6 +6,7 @@ import { LetterheadBackgroundCard, LetterheadOptionsCard } from "../../component
 import { LayoutsCard } from "../../components/LayoutsCard.tsx";
 import { MarkenprofileCard } from "../../components/MarkenprofileCard.tsx";
 import { MarkenprofilKontext } from "../../components/markenprofil-kontext.ts";
+import { BlattKarte } from "../../openbuch/gestaltung/BlattKarte.tsx";
 
 const route = getRouteApi("/_app/einstellungen");
 
@@ -24,7 +25,8 @@ export function GestaltungBereich() {
       <MarkenprofileCard profile={markenprofile} bankverbindungen={bankverbindungen} kostenstellen={costCenters} gewaehlt={profil} onWaehlen={waehlen} />
       <Fragment key={profil ?? ""}>
         <LetterheadOptionsCard design={design} logo={logo?.sha256 ?? null} hints={layoutHints} />
-        <LetterheadBackgroundCard design={design} background={background?.sha256 ?? null} hints={layoutHints} />
+        <LetterheadBackgroundCard design={design} background={background?.sha256 ?? null} seiten={background?.seiten ?? 1} hints={layoutHints} />
+        <BlattKarte design={design} hints={layoutHints} />
         <AccentColorCard color={design.accent} fromLayout={design.accentFromLayout} hint={layoutHints.accent} />
         <FooterCard design={design} seller={company} preview={footerPreview} hints={layoutHints} hidden={design.footerHidden && background !== null} />
         <LayoutsCard design={design} layouts={layouts} fonts={fonts} logo={logo?.sha256 ?? null} background={background?.sha256 ?? null} />

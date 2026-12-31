@@ -12,6 +12,7 @@ export {
   planArticleUpdateImport,
   planContactImport,
 } from "./csv-import.ts";
+export { uebernahmeSchema, uebernehmeAdresskarten, vorhandeneKontakte } from "./adressbuch-uebernahme.ts";
 export { gepruefteKontakte, importierteKontakteAnlegen } from "./kontakt-import.ts";
 export { applyContactUpdateImport, planContactUpdateImport } from "./kontakt-import-aktualisieren.ts";
 export { einheitenAnlegen } from "./einheiten-import.ts";
@@ -230,9 +231,10 @@ export {
 } from "./nav-mark.ts";
 export {
   backgroundInfo,
+  backgroundMitSeiten,
   backgroundPreview,
+  briefpapierBilder,
   inspectBackgroundUpload,
-  loadBackground,
   MAX_BACKGROUND_BYTES,
   removeBackground,
   saveBackground,
@@ -383,9 +385,8 @@ export {
   gleicheTeileFestschreiben,
 } from "./gbr.ts";
 export { listGbrPartners, saveGbrPartner, saveGbrShares, schreibeGbrShares } from "./gbr.ts";
-export { einlageAm, gbrPartnerAuswahl, type Gesellschafter, gesellschafterListe, gesellschafterRolle, gesellschafterSchema } from "./gesellschafter.ts";
-export { gesellschafterSpeichern, kommanditistenPruefen, vereinbarteEinlageSpeichern } from "./gesellschafter.ts";
-export { vereinbarteEinlageLoeschen, vereinbarteEinlageSchema } from "./gesellschafter.ts";
+export { einlageAm, gesellschafterListe, gesellschafterRolle, gesellschafterSchema, gesellschafterSpeichern, kommanditistenPruefen } from "./gesellschafter.ts";
+export { gbrPartnerAuswahl, type Gesellschafter, vereinbarteEinlageLoeschen, vereinbarteEinlageSchema, vereinbarteEinlageSpeichern } from "./gesellschafter.ts";
 export { archiviereZahlungsbedingung, belegbedingung, kontakteJeBedingung, listZahlungsbedingungen } from "./zahlungsbedingungen.ts";
 export { korrekturFormat } from "./openbuch/korrektur-format.ts";
 export { bedingungFuerKunden, firmenPreisart, setzeFirmenPreisart, setzeStandardbedingung, speichereZahlungsbedingung } from "./zahlungsbedingungen.ts";

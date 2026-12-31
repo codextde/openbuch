@@ -2,6 +2,7 @@ import { z } from "zod";
 import { ACCENT_PATTERN, DEFAULT_ACCENT } from "./accent.ts";
 import { footerIssues, MAX_FOOTER_COLUMNS, MAX_FOOTER_TEXT, MIN_FOOTER_COLUMNS } from "./footer-template.ts";
 import type { BasisPoints } from "./money.ts";
+import { type Blatt, type BlattInput, blattMitVorgaben, blattSchema, DEFAULT_BLATT } from "./openbuch/blatt.ts";
 import { EINGEBAUTE_LAYOUTS, STANDARD_LAYOUT_ID } from "./layout-katalog.ts";
 
 /** Layout eines Belegs: eingebaut (layout-katalog.ts) oder eigenes, hochgeladenes (#113, id aus beleg_layouts) */
@@ -108,12 +109,15 @@ export interface LetterheadOptions {
   /** Eigener Rand links und rechts in ganzen mm neben dem Briefpapier (#665); null = wie im Layout. Gilt nur mit Briefpapier (briefpapier-raender.ts) */
   backgroundMarginLeft: number | null;
   backgroundMarginRight: number | null;
+  /** Folgeseiten, Spalten, Schriftgrößen und Ränder oben und unten (openbuch/blatt.ts); fehlt = die Vorgaben */
+  blatt?: Blatt;
 }
 
 /** Gestaltung eines Briefkopf-Profils (#113). Neue Einstellungen brauchen eine Vorgabe in DEFAULT_DESIGN, ältere Zeilen kennen sie nicht */
 export interface LetterheadDesign extends LetterheadOptions {
   footerCustom: boolean;
   footerAlignValues: boolean;
+  blatt: Blatt;
   layouts: LayoutAssignment;
   /** Gewählte Optionen je Layout (Name im Katalog oder ID eines eigenen), etwa { atelier: { fuss: "rechts" } }; aufgelöst mit layoutOptionen */
   layoutOptions: Record<string, Record<string, string>>;
@@ -145,16 +149,19 @@ export const DEFAULT_DESIGN: LetterheadDesign = {
   ...DEFAULT_OPTIONS,
   footerCustom: false,
   footerAlignValues: false,
+  blatt: DEFAULT_BLATT,
   layouts: Object.fromEntries(LAYOUT_DOCUMENT_TYPES.map((type) => [type, DEFAULT_LAYOUT])) as LayoutAssignment,
   layoutOptions: {},
   accent: DEFAULT_ACCENT,
 };
 
 /** Vervollständigt gespeicherte Gestaltung um Einstellungen, die es beim Speichern noch nicht gab */
-export function designWithDefaults(stored: Partial<LetterheadDesign> | null | undefined): LetterheadDesign {
+export function designWithDefaults(
+  stored: (Omit<Partial<LetterheadDesign>, "blatt"> & { blatt?: BlattInput | undefined }) | null | undefined,
+): LetterheadDesign {
   // Vor #1651 hieß „aus“ footerColumns: null; gespeicherte Spalten waren also immer an
   const footerCustom = stored?.footerCustom ?? Boolean(stored?.footerColumns);
-  return { ...DEFAULT_DESIGN, ...stored, footerCustom, layouts: { ...DEFAULT_DESIGN.layouts, ...stored?.layouts } };
+  return { ...DEFAULT_DESIGN, ...stored, footerCustom, blatt: blattMitVorgaben(stored?.blatt), layouts: { ...DEFAULT_DESIGN.layouts, ...stored?.layouts } };
 }
 
 /** Die eigenen Spalten, die gerade gelten; null = automatische Fußzeile */
@@ -192,6 +199,7 @@ export const letterheadDesignInputSchema = z
     footerHidden: z.boolean(),
     backgroundMarginLeft: randEingabe,
     backgroundMarginRight: randEingabe,
+    blatt: blattSchema,
     footerCustom: z.boolean(),
     legalPosition: z.enum(["layout", "spalte", "zeile"]),
     footerAlign: z.enum(["oben", "unten"]),

@@ -21,7 +21,7 @@ import { firmenListe } from "../firmen/zugang.ts";
 import { oidcPublicConfig } from "../oidc.ts";
 import { ssoInitialized } from "../sso-callback.ts";
 import { ssoOnly, ssoSitzungAbgelaufen } from "../sso-policy.ts";
-import { angemeldetePerson, sessionUser } from "../rollen.ts";
+import { angemeldetePerson, sessionUser, sitzungGesperrt } from "../rollen.ts";
 import { today } from "../today.ts";
 
 /** Eingerichtet heißt im Standardmodus: es gibt ein Konto. Im SSO-Modus: ein Inhaber hat sich für diesen Issuer angemeldet. */
@@ -95,9 +95,12 @@ export const getAuthState = createServerFn({ method: "GET" }).handler(async () =
           schwach: user.schwach ?? false,
           nurPasskey: user.nurPasskey,
           mitPasskey: user.mitPasskey,
+          appSperre: user.appSperre ?? false,
           ssoExpiresAt: user.ssoExpiresAt,
         }
       : null,
+    // App-Sperre dieses Browsers (app-sperre.ts): Nach der Anmeldung geht es auf derselben Seite weiter
+    gesperrt: !user && (await sitzungGesperrt(headers)),
     // Mehrere Firmen: angemeldet, aber in dieser ohne Zugang oder auf einer Seite ohne Firma; dann geht es zu „Alle Firmen“
     ohneFirma: !user && mehrereFirmen() && (await angemeldetePerson(headers)) !== null,
     // Frist abgelaufen (#2048): die App führt dann zur Anmeldung, die von selbst startet und auf dieselbe Seite zurückkehrt
@@ -114,6 +117,8 @@ export const getAuthState = createServerFn({ method: "GET" }).handler(async () =
     kontenrahmen: company?.kontenrahmen ?? null,
     // Mehrere Firmen (#504): in welcher Instanz man gerade arbeitet, für alle Rollen dieser Instanz
     firma: company ? firmaInNavigation(company.name) : null,
+    // Bleibt auch mit neuem Namen dieselbe: Scans auf dem Gerät gehören der Firma, in der sie entstanden (openbuch/scanner)
+    firmaNr: user ? aktuelleFirma().nr : 0,
     // Zeichen der Firma (#504), getrennt von der Beleggestaltung; das Logo nur auf ausdrückliche Wahl
     zeichen: company ? navMark({ color: company.navColor, logo: company.navLogo }, logo?.sha256 ?? null) : null,
     // Je Position zuerst die Links der Instanz in Dateireihenfolge, eigene Seiten nur für den Inhaber (#3242).

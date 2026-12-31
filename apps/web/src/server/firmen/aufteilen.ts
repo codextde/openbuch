@@ -20,6 +20,7 @@ const UMZUG = [
   "openbuch_zweitadressen",
   "openbuch_konto_links",
   "openbuch_vertraute_browser",
+  "openbuch_app_sperren",
   "password_reset_links",
   "openbuch_sicherheit",
   "openbuch_push_schluessel",

@@ -30,7 +30,7 @@ export const documentUploadSchema = z
       .file()
       .optional()
       .describe(
-        `Der Beleg: PDF, JPEG, PNG, WebP, HEIC oder E-Rechnungs-XML (XRechnung, ZUGFeRD), höchstens ${MAX_DOCUMENT_MB} MB; statt dessen auch im Feld file`,
+        `Der Beleg: PDF, JPEG, PNG, WebP, HEIC, TIFF (wird als PDF abgelegt) oder E-Rechnungs-XML (XRechnung, ZUGFeRD), höchstens ${MAX_DOCUMENT_MB} MB; statt dessen auch im Feld file`,
       ),
     // Paperless-ngx hängt die Datei in seiner Webhook-Aktion fest unter „file“ an (#104); eine Datei je Anfrage
     file: z.file().optional().describe("Wie datei, für Werkzeuge mit festem Feldnamen wie die Webhook-Aktion von Paperless-ngx; nur eines von beiden"),

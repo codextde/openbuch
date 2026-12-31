@@ -124,6 +124,14 @@ describe.skipIf(!testDatabaseUrl)("Firma einer Anfrage (Postgres)", () => {
     expect((await teilen("/f/erste/api/belege/teilen", "ina")).headers.get("location")).toBe("/f/erste/belege/1");
   });
 
+  it("nimmt Scans vom Gerät in der Firma an, in der sie entstanden, auch wenn gerade eine andere offen ist", async () => {
+    const aus = (seite: string) => ({ method: "POST", headers: { referer: basis + seite, "sec-fetch-site": "same-origin" }, body: "%PDF" });
+    expect(await gesehen("/f/zweite/api/belege/scan", aus("/f/erste/belege"))).toMatchObject({ nr: 2 });
+    // Vor der zweiten Firma aufgenommen: Die Adresse hat noch keinen Anfang
+    expect(await gesehen("/api/belege/scan", aus("/f/zweite/belege"))).toMatchObject({ nr: 1 });
+    expect(await gesehen("/api/belege/scan", aus("/sw.js"))).toMatchObject({ nr: 1 });
+  });
+
   it("jede Firma ist eine eigene App; den Namen nennt das Manifest nur, wer hinein darf", async () => {
     const { manifest } = await import("../manifest.ts");
     const { inFirma, alleFirmen, ZENTRALE } = kontext;

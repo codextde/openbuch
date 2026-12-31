@@ -1,5 +1,5 @@
-import { OHNE_BRIEFPAPIER } from "@haben/core";
-import { embedsInPdf, logoFormat, type Logo } from "@haben/dokumente";
+import { BLATT_OHNE_BRIEFPAPIER, OHNE_BRIEFPAPIER } from "@haben/core";
+import { embedsInPdf, type Letterhead, logoFormat, type Logo } from "@haben/dokumente";
 import { isPdfError } from "@speicherstadt/pdf";
 import { eq, sql } from "drizzle-orm";
 import { createHash } from "node:crypto";
@@ -33,12 +33,24 @@ export async function backgroundInfo(profil?: string | null): Promise<{ format: 
   return row?.format && row.sha256 ? { format: row.format, sha256: row.sha256 } : null;
 }
 
+/** Wie backgroundInfo, dazu die Zahl der Seiten: Ein PDF mit zwei Seiten kann die zweite für die Folgeseiten nehmen */
+export async function backgroundMitSeiten(profil?: string | null): Promise<{ format: "png" | "jpg" | "pdf"; sha256: string; seiten: number } | null> {
+  const info = await backgroundInfo(profil);
+  if (info?.format !== "pdf") return info && { ...info, seiten: 1 };
+  const saved = await loadBackground(db, profil);
+  // Lässt es sich gerade nicht lesen, fehlt nur die Wahl; was gewählt ist, bleibt
+  return { ...info, seiten: saved ? await seitenzahl(saved.data) : 1 };
+}
+
+const seitenzahl = async (pdf: Uint8Array): Promise<number> =>
+  (await mitPdf(pdf, 10_000, (reader, source, signal) => reader.info(source, { signal })).catch(() => null))?.sizes.length ?? 1;
+
 const isPdf = (data: Uint8Array): boolean => data[0] === 0x25 && data[1] === 0x50 && data[2] === 0x44 && data[3] === 0x46;
 
-/** Erste Seite für Vorschau oder bestätigten Rückfall: über den gemeinsamen, begrenzten MuPDF-Leser mit 200 dpi. */
-async function firstPageImage(pdf: Uint8Array): Promise<Uint8Array> {
+/** Eine Seite für Vorschau oder bestätigten Rückfall: über den gemeinsamen, begrenzten MuPDF-Leser mit 200 dpi. */
+async function pageImage(pdf: Uint8Array, seite = 1): Promise<Uint8Array> {
   try {
-    const image = await mitPdf(pdf, 30_000, (reader, source, signal) => reader.pageImage(source, 1, { dpi: BACKGROUND_DPI, format: "png", signal }));
+    const image = await mitPdf(pdf, 30_000, (reader, source, signal) => reader.pageImage(source, seite, { dpi: BACKGROUND_DPI, format: "png", signal }));
     return image.bytes;
   } catch (error) {
     if (isPdfError(error) && error.code === "too-large")
@@ -51,7 +63,15 @@ async function firstPageImage(pdf: Uint8Array): Promise<Uint8Array> {
 export async function backgroundPreview(profil?: string | null): Promise<Logo | undefined> {
   const saved = await loadBackground(db, profil);
   if (!saved) return undefined;
-  return saved.format === "pdf" ? { data: await firstPageImage(saved.data), format: "png" } : { data: saved.data, format: saved.format };
+  return saved.format === "pdf" ? { data: await pageImage(saved.data), format: "png" } : { data: saved.data, format: saved.format };
+}
+
+/** Das PDF-Briefpapier eines Briefkopfs als Bilder für die Vorschau eines Belegs; am PDF legt mitBriefpapier es unter */
+export async function briefpapierBilder({ backgroundPdf: pdf, options }: Letterhead): Promise<Pick<Letterhead, "background" | "backgroundNext">> {
+  if (!pdf) return {};
+  const bild = async (seite: number): Promise<Logo> => ({ data: await pageImage(pdf, seite), format: "png" });
+  const zweite = options?.blatt?.zweiteSeite && (await seitenzahl(pdf)) > 1;
+  return { background: await bild(1), ...(zweite ? { backgroundNext: await bild(2) } : {}) };
 }
 
 export async function inspectBackgroundUpload(upload: Uint8Array): Promise<{ fallbackReasons: string[]; fallbackImage?: string }> {
@@ -64,7 +84,7 @@ export async function inspectBackgroundUpload(upload: Uint8Array): Promise<{ fal
   const pruefung = await pruefeBriefpapierPdfBegrenzt(upload);
   if (pruefung.geeignet) return { fallbackReasons: [] };
   // Ein PDF, das sich nicht in das bisherige Bildformat umwandeln lässt, kann nicht bestätigt gespeichert werden.
-  const image = await firstPageImage(upload);
+  const image = await pageImage(upload);
   if (image.length > MAX_BACKGROUND_BYTES)
     throw new BackgroundError("Das Briefpapier darf höchstens 2 MB groß sein. Als Bild wird dieses PDF größer; bitte ein kleineres hochladen.");
   return { fallbackReasons: pruefung.gruende, fallbackImage: Buffer.from(image).toString("base64") };
@@ -81,7 +101,7 @@ export async function saveBackground(actor: string, upload: Uint8Array, fallback
     }
     if (!fallbackConfirmed) throw new BackgroundError("Das PDF ist nicht geeignet. Bitte zuerst die Einschränkungen bestätigen.");
   }
-  const data = isPdf(upload) ? await firstPageImage(upload) : upload;
+  const data = isPdf(upload) ? await pageImage(upload) : upload;
   if (data.length > MAX_BACKGROUND_BYTES)
     throw new BackgroundError("Das Briefpapier darf höchstens 2 MB groß sein. Als Bild wird dieses PDF größer; bitte ein kleineres hochladen.");
   await withActor(actor, (tx) => putBackground(tx, data, false, profil));
@@ -120,7 +140,7 @@ function pruefeUploadgroesse(upload: Uint8Array): void {
 
 /** Entfernt das Briefpapier und mit ihm, was nur daneben gilt: Fuß und Ränder sind danach wieder wie im Layout (#665) */
 export async function removeBackground(actor: string, profil?: string | null): Promise<void> {
-  const settings = sql`${profiles.settings} || ${JSON.stringify(OHNE_BRIEFPAPIER)}::jsonb`;
+  const settings = sql`${profiles.settings} || ${JSON.stringify(OHNE_BRIEFPAPIER)}::jsonb || jsonb_build_object('blatt', coalesce(${profiles.settings} -> 'blatt', '{}'::jsonb) || ${JSON.stringify(BLATT_OHNE_BRIEFPAPIER)}::jsonb)`;
   await withActor(actor, (tx) =>
     tx.update(profiles).set({ background: null, backgroundFormat: null, backgroundSha256: null, settings, updatedAt: new Date() }).where(genauesProfil(profil)),
   );

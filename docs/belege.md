@@ -9,12 +9,12 @@ description: >-
 
 Unter **Belege** legst du Eingangsrechnungen und Quittungen ab. E-Rechnungen liest Haben direkt aus, andere PDFs und Fotos auf Wunsch mit KI. Du prüfst die Felder, wählst eine Kategorie und buchst den Beleg; danach ist er festgeschrieben.
 
-Direkt zu: [Hochladen](belege-hochladen.md) · [Per E-Mail](belege-email.md) · [Beleg prüfen](belege-pruefen.md) ·
+Direkt zu: [Hochladen](belege-hochladen.md) · [Scannen](belege-scannen.md) · [Per E-Mail](belege-email.md) · [Beleg prüfen](belege-pruefen.md) ·
 [Bezahlen](belege-bezahlen.md) · [Stornieren](belege-stornieren.md) · [Dauerbelege](belege-dauerbelege.md)
 
 ## So gehst du vor
 
-1. **Beleg ablegen:** [hochladen](belege-hochladen.md), am Handy fotografieren oder [per E-Mail](belege-email.md) holen lassen.
+1. **Beleg ablegen:** [hochladen](belege-hochladen.md), am Handy [scannen](belege-scannen.md) oder [per E-Mail](belege-email.md) holen lassen.
 2. **Beleg öffnen:** in der [Liste](belege-liste.md). E-Rechnungen und [ausgelesene Belege](belege-ki.md) sind schon vorbefüllt.
 3. **Angaben prüfen:** Lieferant, Belegdatum, Fälligkeit, [Bezahlung](belege-bezahlen.md#bezahlung) und Umsatzsteuer ([Beleg prüfen](belege-pruefen.md)).
 4. **Positionen prüfen:** je Position [Kategorie](belege-kategorien.md), [Betrag und Satz](belege-betraege.md).

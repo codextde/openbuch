@@ -1,4 +1,5 @@
 import { Icon } from "../../components/Icon.tsx";
+import { type adressmail as adressmailText, mailtoLink } from "../postfach/adressmail.ts";
 
 interface Person {
   name: string;
@@ -11,10 +12,12 @@ interface Person {
 interface KontaktKurzProps {
   kontakt: { telefon: string; email: string; strasse: string; plz: string; ort: string };
   personen: readonly Person[];
+  /** Mail mit der Adresse für Rechnungen, nur beim Lieferanten */
+  adressmail: ReturnType<typeof adressmailText> | null;
 }
 
 /** Zeile unter dem Namen: anrufen, schreiben, wer dort zuständig ist und wo es liegt. Geändert wird unten in den Angaben */
-export function KontaktKurz({ kontakt: { telefon, email, strasse, plz, ort }, personen }: KontaktKurzProps) {
+export function KontaktKurz({ kontakt: { telefon, email, strasse, plz, ort }, personen, adressmail }: KontaktKurzProps) {
   const anschrift = [strasse, `${plz} ${ort}`.trim()].filter(Boolean).join(", ");
   const aktive = personen.filter((p) => p.deactivatedAt === null);
   const person = aktive.find((p) => p.isDefault) ?? (aktive.length === 1 ? aktive[0] : undefined);
@@ -28,6 +31,12 @@ export function KontaktKurz({ kontakt: { telefon, email, strasse, plz, ort }, pe
           <span>{person.name}</span>
           {person.telefon && person.telefon !== telefon && <a href={`tel:${person.telefon.replace(/[^\d+]/g, "")}`}>{person.telefon}</a>}
           {person.email && person.email !== email && <a href={`mailto:${person.email}`}>{person.email}</a>}
+        </li>
+      )}
+      {adressmail && email && (
+        <li>
+          <Icon name="receipt" size={16} />
+          <a href={mailtoLink(email, adressmail)}>Adresse für Rechnungen mitteilen</a>
         </li>
       )}
       {anschrift && (

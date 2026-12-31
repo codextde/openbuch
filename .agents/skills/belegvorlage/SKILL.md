@@ -179,6 +179,7 @@ Ein Layout läuft ohne Änderung weiter, solange seine Version des Feldvertrags 
 | `paymentLinkQr` | `null \| string` | nein |  | Zahlungslink als QR-Code (SVG); null oder fehlt wie paymentLink |
 | `paymentLinkLabel` | `null \| string` | nein |  | Beschriftung zum Zahlungslink, z. B. „Bezahlen per PayPal“; null oder fehlt ohne Zahlungslink |
 | `totalAmount` | `integer` | nein |  | Gesamtbetrag als Zahl in Cent der Währung des Belegs, wie totals.gross.value bzw. auf der Mahnung total.value: 123450 für 1.234,50 €; fehlt auf dem Lieferschein |
+| `followHeader` | `string` | nein |  | Zeile über dem Text jeder Folgeseite, z. B. „Rechnung 2026-001 · Muster GmbH“; fehlt, wenn abgewählt |
 | `footer` | `string[][]` | ja | ja | Spalten der Fußzeile, je Spalte die Zeilen als Text; eine leere Zeile der eigenen Fußzeile ist ein leerer Text und bleibt als Abstand stehen |
 | `footerFormatted` | `null \| object[][][]` | ja | ja | Eigene Fußzeile mit Auszeichnungen, je Spalte und Zeile; eine leere Zeile ist ein Abschnitt mit leerem Text; null bei der automatischen Fußzeile |
 | `footerFormatted[][][].text` | `string` | ja |  | Text des Abschnitts |
@@ -214,12 +215,34 @@ Ein Layout läuft ohne Änderung weiter, solange seine Version des Feldvertrags 
 | `look.legalPosition` | `"layout" \| "spalte" \| "zeile"` | nein |  | Stelle von legal im Fuß: „spalte“ als eigene Spalte neben footer, je Angabe eine Zeile; „zeile“ als Zeile unter den Spalten; „layout“, wie es das Layout vorsieht. Eingebaute Layouts bekommen die Stelle aufgelöst, außer mit Randspalte (Elegant, Atelier): Die setzt legal immer selbst und bekommt die Wahl, wie sie ist |
 | `look.footerAlign` | `"oben" \| "unten"` | nein |  | Spalten von footer oben oder unten bündig, für alle gemeinsam; bei „unten“ stehen die letzten Zeilen auf einer Linie. Gilt auch für die Spalte aus legal; eine Randspalte, die die Spalten untereinander setzt, braucht es nicht |
 | `look.options` | `object` | nein |  | Gewählte Optionen des Layouts, schon aufgelöst, etwa { fuss: „rechts“ }; bei einem eigenen die aus seiner Angabe `<haben-layout>`, leer ohne |
+| `look.keepRows` | `boolean` | nein |  | Eine Position nicht über zwei Seiten umbrechen, solange sie auf eine passt |
+| `look.pageNumber` | `"mitte" \| "aus"` | nein |  | Stelle der Seitenzahl: „mitte“ oder „aus“; fehlt bei rechts |
+| `look.marginTop` | `number` | nein |  | Oberer Rand der Folgeseiten in mm von der Blattkante neben dem Briefpapier; fehlt sonst (üblich sind 20) |
+| `look.contentTop` | `number` | nein |  | Beginn des Betreffs auf der ersten Seite in mm von der Blattkante neben dem Briefpapier; fehlt sonst (üblich sind 98,46) |
+| `look.marginBottom` | `number` | nein |  | Unterer Rand der ersten Seite in mm neben dem Briefpapier; fehlt sonst (üblich sind 34) |
+| `look.marginBottomNext` | `number` | nein |  | Unterer Rand der Folgeseiten in mm, nie mehr als look.marginBottom; fehlt wie dieser |
+| `look.addressLeft` | `number` | nein |  | Linke Kante der Anschrift in mm von der Blattkante, wenn sie verschoben ist; fehlt sonst (25) |
+| `look.addressTop` | `number` | nein |  | Oberkante des Anschriftfelds in mm von der Blattkante, wenn es verschoben ist; fehlt sonst (45) |
+| `look.type` | `object` | nein |  | Eigene Schriftgröße und eigener Schnitt je Bereich; ein Bereich ohne eigene Wahl fehlt |
+| `look.type.text` | `object` | nein |  | Einleitung, Zahlung und Schluss |
+| `look.type.text.size` | `number` | ja |  | Schriftgröße in Prozent der Größe im Layout, 80 bis 130 |
+| `look.type.text.weight` | `"layout" \| "normal" \| "fett"` | ja |  | Schnitt; „layout“, wie das Layout ihn vorsieht |
+| `look.type.heading` | `object` | nein |  | Überschrift |
+| `look.type.heading.size` | `number` | ja |  | Schriftgröße in Prozent der Größe im Layout, 80 bis 130 |
+| `look.type.heading.weight` | `"layout" \| "normal" \| "fett"` | ja |  | Schnitt; „layout“, wie das Layout ihn vorsieht |
+| `look.type.table` | `object` | nein |  | Positionen, auf der Mahnung die gemahnten Rechnungen |
+| `look.type.table.size` | `number` | ja |  | Schriftgröße in Prozent der Größe im Layout, 80 bis 130 |
+| `look.type.table.weight` | `"layout" \| "normal" \| "fett"` | ja |  | Schnitt; „layout“, wie das Layout ihn vorsieht |
+| `look.type.totals` | `object` | nein |  | Summen |
+| `look.type.totals.size` | `number` | ja |  | Schriftgröße in Prozent der Größe im Layout, 80 bis 130 |
+| `look.type.totals.weight` | `"layout" \| "normal" \| "fett"` | ja |  | Schnitt; „layout“, wie das Layout ihn vorsieht |
 | `font` | `object` | ja |  | Gewählte Schrift; Familien, wie Typst sie nennt |
 | `font.regular` | `string` | ja |  | Familie für normalen Text |
 | `font.medium` | `string` | ja |  | Familie für mittelfett |
 | `font.semibold` | `string` | ja |  | Familie für halbfett |
 | `logo` | `string` | nein |  | Dateiname des Logos neben der Vorlage, z. B. logo.png; fehlt ohne Logo |
 | `background` | `string` | nein |  | PNG/JPEG-Dateiname neben der Vorlage; PDF-Briefpapier wird nach Typst unterlegt |
+| `backgroundNext` | `string` | nein |  | PNG-Dateiname neben der Vorlage für die Folgeseiten, wenn das PDF-Briefpapier dort eine eigene Seite hat; nur in der Vorschau, am PDF fehlt es wie background |
 | `draft` | `string` | nein | ja | Vermerk über jeder Seite, wenn es ein Entwurf ist, z. B. „ENTWURF“; fehlt sonst |
 | `qrPlaceholder` | `null \| string` | nein |  | Entwurf: Text im Platzhalter an der Stelle des GiroCodes; null ohne GiroCode |
 | `paymentLinkPlaceholder` | `null \| string` | nein |  | Entwurf: Text im Platzhalter an der Stelle des QR-Codes zum Zahlungslink; null ohne |
@@ -232,12 +255,18 @@ Ein Layout läuft ohne Änderung weiter, solange seine Version des Feldvertrags 
 | `labels.columns.unitPrice` | `string` | ja |  | Kopf der Spalte Einzelpreis |
 | `labels.columns.vat` | `string` | ja |  | Kopf der Spalte Steuersatz |
 | `labels.columns.net` | `string` | ja |  | Kopf der Spalte Betrag |
+| `labels.columns.gtin` | `string` | nein |  | Kopf der Spalte GTIN |
+| `labels.columns.discount` | `string` | nein |  | Kopf der Spalte Rabatt |
 | `labels.page` | `string[]` | ja |  | Teile von „Seite x von y“, z. B. ["Seite", "von"] |
 | `labels.notInTotal` | `string` | nein |  | Angebot: Hinweis unter dem Betrag optionaler und alternativer Positionen, z. B. „nicht in der Angebotssumme“; fehlt sonst |
+| `labels.carry` | `string` | nein |  | Beschriftung zu lines[].carry, z. B. „Übertrag“; fehlt ohne Übertrag |
 | `deliveryAddress` | `null \| object` | nein |  | Lieferanschrift, wenn sie von der des Empfängers abweicht, sonst null oder fehlt; steht auch als Zeile in meta (Gruppe „referenz“) |
 | `deliveryAddress.label` | `string` | ja |  | Beschriftung, z. B. „Lieferanschrift“ |
 | `deliveryAddress.lines` | `string[]` | ja |  | Name und Anschrift, je Zeile ein Eintrag |
 | `itemNumbers` | `boolean` | ja |  | Spalte Artikelnummer zeigen |
+| `tableColumns` | `object[]` | nein |  | Spalten der Positionen in der gewählten Reihenfolge, nur die gezeigten; „pos“ steht zuerst, „net“ zuletzt. Den Steuersatz (vat) trägt lines[].rate |
+| `tableColumns[].key` | `"pos" \| "itemNumber" \| "gtin" \| "description" \| "quantity" \| "unitPrice" \| "discount" \| "vat" \| "net"` | ja |  | Name der Spalte wie in labels.columns |
+| `tableColumns[].label` | `string` | ja |  | Kopf der Spalte |
 | `hideVatColumn` | `boolean` | nein |  | Spalte Steuersatz weglassen (ein einziger Satz, abgewählt); fehlt auf dem Lieferschein |
 | `lines` | `object[]` | ja | ja | Positionen |
 | `lines[].image` | `string` | nein |  | Angebot: Dateiname des Artikelbilds neben der Vorlage, z. B. position-1.png; PNG oder JPEG, je Seite höchstens 800 Pixel, auch im Hochformat. Fehlt ohne Bild und auf allen anderen Belegen |
@@ -298,6 +327,9 @@ Ein Layout läuft ohne Änderung weiter, solange seine Version des Feldvertrags 
 | `lines[].subtotal` | `object` | nein |  | Zwischensumme als eigene Zeile nach der Position: Summe der Beträge seit der vorigen, auch ausgeblendeter; fehlt ohne und auf dem Lieferschein |
 | `lines[].subtotal.label` | `string` | ja |  | Bezeichnung, links |
 | `lines[].subtotal.value` | `string` | ja |  | Wert, rechts |
+| `lines[].gtin` | `string` | nein |  | GTIN des Artikels, leer ohne; fehlt, wenn die Spalte aus ist oder keine Position eine hat |
+| `lines[].discountShort` | `string` | nein |  | Rabatt der Position für eine eigene Spalte, z. B. „10 %“, leer ohne; fehlt ohne diese Spalte. discount nennt ihn als Satz |
+| `lines[].carry` | `string` | nein |  | Übertrag: Summe der Beträge bis einschließlich dieser Position, auch ausgeblendeter; fehlt, wenn abgewählt, bei einer einzigen Position und auf dem Lieferschein |
 | `totals` | `null \| object` | ja | ja | Summenblock; null auf dem Lieferschein und beim Angebot nur mit laufenden Positionen |
 | `totals.rows` | `object[]` | ja |  | Zeilen über dem Gesamtbetrag: Rabatt, Summe netto, Umsatzsteuer je Satz, ggf. Kaution |
 | `totals.rows[].label` | `string` | ja |  | Bezeichnung, links |
@@ -411,6 +443,7 @@ Ein Layout läuft ohne Änderung weiter, solange seine Version des Feldvertrags 
 | `paymentLinkQr` | `null \| string` | nein |  | Zahlungslink als QR-Code (SVG); null oder fehlt wie paymentLink |
 | `paymentLinkLabel` | `null \| string` | nein |  | Beschriftung zum Zahlungslink, z. B. „Bezahlen per PayPal“; null oder fehlt ohne Zahlungslink |
 | `totalAmount` | `integer` | nein |  | Gesamtbetrag als Zahl in Cent der Währung des Belegs, wie totals.gross.value bzw. auf der Mahnung total.value: 123450 für 1.234,50 €; fehlt auf dem Lieferschein |
+| `followHeader` | `string` | nein |  | Zeile über dem Text jeder Folgeseite, z. B. „Rechnung 2026-001 · Muster GmbH“; fehlt, wenn abgewählt |
 | `footer` | `string[][]` | ja | ja | Spalten der Fußzeile, je Spalte die Zeilen als Text; eine leere Zeile der eigenen Fußzeile ist ein leerer Text und bleibt als Abstand stehen |
 | `footerFormatted` | `null \| object[][][]` | ja | ja | Eigene Fußzeile mit Auszeichnungen, je Spalte und Zeile; eine leere Zeile ist ein Abschnitt mit leerem Text; null bei der automatischen Fußzeile |
 | `footerFormatted[][][].text` | `string` | ja |  | Text des Abschnitts |
@@ -446,12 +479,34 @@ Ein Layout läuft ohne Änderung weiter, solange seine Version des Feldvertrags 
 | `look.legalPosition` | `"layout" \| "spalte" \| "zeile"` | nein |  | Stelle von legal im Fuß: „spalte“ als eigene Spalte neben footer, je Angabe eine Zeile; „zeile“ als Zeile unter den Spalten; „layout“, wie es das Layout vorsieht. Eingebaute Layouts bekommen die Stelle aufgelöst, außer mit Randspalte (Elegant, Atelier): Die setzt legal immer selbst und bekommt die Wahl, wie sie ist |
 | `look.footerAlign` | `"oben" \| "unten"` | nein |  | Spalten von footer oben oder unten bündig, für alle gemeinsam; bei „unten“ stehen die letzten Zeilen auf einer Linie. Gilt auch für die Spalte aus legal; eine Randspalte, die die Spalten untereinander setzt, braucht es nicht |
 | `look.options` | `object` | nein |  | Gewählte Optionen des Layouts, schon aufgelöst, etwa { fuss: „rechts“ }; bei einem eigenen die aus seiner Angabe `<haben-layout>`, leer ohne |
+| `look.keepRows` | `boolean` | nein |  | Eine Position nicht über zwei Seiten umbrechen, solange sie auf eine passt |
+| `look.pageNumber` | `"mitte" \| "aus"` | nein |  | Stelle der Seitenzahl: „mitte“ oder „aus“; fehlt bei rechts |
+| `look.marginTop` | `number` | nein |  | Oberer Rand der Folgeseiten in mm von der Blattkante neben dem Briefpapier; fehlt sonst (üblich sind 20) |
+| `look.contentTop` | `number` | nein |  | Beginn des Betreffs auf der ersten Seite in mm von der Blattkante neben dem Briefpapier; fehlt sonst (üblich sind 98,46) |
+| `look.marginBottom` | `number` | nein |  | Unterer Rand der ersten Seite in mm neben dem Briefpapier; fehlt sonst (üblich sind 34) |
+| `look.marginBottomNext` | `number` | nein |  | Unterer Rand der Folgeseiten in mm, nie mehr als look.marginBottom; fehlt wie dieser |
+| `look.addressLeft` | `number` | nein |  | Linke Kante der Anschrift in mm von der Blattkante, wenn sie verschoben ist; fehlt sonst (25) |
+| `look.addressTop` | `number` | nein |  | Oberkante des Anschriftfelds in mm von der Blattkante, wenn es verschoben ist; fehlt sonst (45) |
+| `look.type` | `object` | nein |  | Eigene Schriftgröße und eigener Schnitt je Bereich; ein Bereich ohne eigene Wahl fehlt |
+| `look.type.text` | `object` | nein |  | Einleitung, Zahlung und Schluss |
+| `look.type.text.size` | `number` | ja |  | Schriftgröße in Prozent der Größe im Layout, 80 bis 130 |
+| `look.type.text.weight` | `"layout" \| "normal" \| "fett"` | ja |  | Schnitt; „layout“, wie das Layout ihn vorsieht |
+| `look.type.heading` | `object` | nein |  | Überschrift |
+| `look.type.heading.size` | `number` | ja |  | Schriftgröße in Prozent der Größe im Layout, 80 bis 130 |
+| `look.type.heading.weight` | `"layout" \| "normal" \| "fett"` | ja |  | Schnitt; „layout“, wie das Layout ihn vorsieht |
+| `look.type.table` | `object` | nein |  | Positionen, auf der Mahnung die gemahnten Rechnungen |
+| `look.type.table.size` | `number` | ja |  | Schriftgröße in Prozent der Größe im Layout, 80 bis 130 |
+| `look.type.table.weight` | `"layout" \| "normal" \| "fett"` | ja |  | Schnitt; „layout“, wie das Layout ihn vorsieht |
+| `look.type.totals` | `object` | nein |  | Summen |
+| `look.type.totals.size` | `number` | ja |  | Schriftgröße in Prozent der Größe im Layout, 80 bis 130 |
+| `look.type.totals.weight` | `"layout" \| "normal" \| "fett"` | ja |  | Schnitt; „layout“, wie das Layout ihn vorsieht |
 | `font` | `object` | ja |  | Gewählte Schrift; Familien, wie Typst sie nennt |
 | `font.regular` | `string` | ja |  | Familie für normalen Text |
 | `font.medium` | `string` | ja |  | Familie für mittelfett |
 | `font.semibold` | `string` | ja |  | Familie für halbfett |
 | `logo` | `string` | nein |  | Dateiname des Logos neben der Vorlage, z. B. logo.png; fehlt ohne Logo |
 | `background` | `string` | nein |  | PNG/JPEG-Dateiname neben der Vorlage; PDF-Briefpapier wird nach Typst unterlegt |
+| `backgroundNext` | `string` | nein |  | PNG-Dateiname neben der Vorlage für die Folgeseiten, wenn das PDF-Briefpapier dort eine eigene Seite hat; nur in der Vorschau, am PDF fehlt es wie background |
 | `draft` | `string` | nein | ja | Vermerk über jeder Seite, wenn es ein Entwurf ist, z. B. „ENTWURF“; fehlt sonst |
 | `qrPlaceholder` | `null \| string` | nein |  | Entwurf: Text im Platzhalter an der Stelle des GiroCodes; null ohne GiroCode |
 | `paymentLinkPlaceholder` | `null \| string` | nein |  | Entwurf: Text im Platzhalter an der Stelle des QR-Codes zum Zahlungslink; null ohne |
@@ -561,11 +616,13 @@ Diese Einstellungen unter Einstellungen › Beleggestaltung kommen nur über ihr
 | Falz- und Lochmarken | `look.foldMarks` | alle |
 | GiroCode | `qr` | Rechnung, Storno und Korrektur; Mahnung |
 | Zahlungslink | `paymentLink` oder `paymentLinkQr` | Rechnung, Storno und Korrektur; Mahnung |
-| Artikelnummer | `itemNumbers` | Rechnung, Storno und Korrektur; Angebot; Auftragsbestätigung; Lieferschein |
-| Spalte USt je Position | `hideVatColumn` | Rechnung, Storno und Korrektur; Angebot; Auftragsbestätigung |
+| Artikelnummer | `itemNumbers` oder `tableColumns` | Rechnung, Storno und Korrektur; Angebot; Auftragsbestätigung; Lieferschein |
+| Spalte USt je Position | `hideVatColumn` oder `tableColumns` | Rechnung, Storno und Korrektur; Angebot; Auftragsbestätigung |
 | Briefpapier | `background` | alle |
 | Seiten mit Briefpapier | `look.backgroundPages` | alle |
 | Rand links und rechts | `look.marginLeft` oder `look.marginRight` | alle |
 | Registerangaben | `look.legalPosition` | alle |
 | Spalten ausrichten | `look.footerAlign` | alle |
 | Werte bündig | `footerRows` | alle |
+| Folgeseiten und Schriftgrößen | `followHeader` oder `look.pageNumber` oder `look.type` | alle |
+| Spalten der Positionen | `tableColumns` | Rechnung, Storno und Korrektur; Angebot; Auftragsbestätigung; Lieferschein |

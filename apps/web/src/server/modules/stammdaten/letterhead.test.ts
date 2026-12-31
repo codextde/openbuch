@@ -1,4 +1,4 @@
-import { LAYOUT_DOCUMENT_TYPES } from "@haben/core";
+import { DEFAULT_BLATT, LAYOUT_DOCUMENT_TYPES } from "@haben/core";
 import { renderInvoicePdf } from "@haben/dokumente";
 import type postgres from "postgres";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -170,6 +170,28 @@ describe.skipIf(!testDatabaseUrl)("Briefkopf und Standardprofil (Postgres)", () 
     });
   });
 
+  describe("Folgeseiten, Spalten und Schriftgrößen", () => {
+    it("führt Teile der Angaben zusammen, auch bei gleichzeitigem Speichern, und gibt sie an das PDF weiter", async () => {
+      expect((await letterhead.loadDesign()).blatt).toEqual(DEFAULT_BLATT);
+      await letterhead.saveDesign(actor, { blatt: { gtin: true, spaltenNamen: { description: "Leistung" } } });
+      await Promise.all([
+        letterhead.saveDesign(actor, { blatt: { logoProzent: 80 } }),
+        letterhead.saveDesign(actor, { blatt: { anschriftLinks: 22 } }),
+        letterhead.saveDesign(actor, { logoSize: "l" }),
+      ]);
+      const blatt = { ...DEFAULT_BLATT, gtin: true, spaltenNamen: { description: "Leistung" }, logoProzent: 80, anschriftLinks: 22 };
+      expect((await letterhead.loadLetterhead()).options).toMatchObject({ logoSize: "l", blatt });
+    });
+
+    it("lehnt unzulässige Zahlen mit dem Namen des Felds ab, auch neben einer schon gespeicherten, und ändert dann nichts", async () => {
+      await letterhead.saveDesign(actor, { blatt: { randUnten: 50 } });
+      await expect(letterhead.saveDesign(actor, { blatt: { logoProzent: 20 } })).rejects.toThrow(/^Größe des Logos: Mindestens 30\u00a0%/);
+      await expect(letterhead.saveDesign(actor, { blatt: { randUntenFolge: 60 } })).rejects.toThrow(/^Folgeseiten, Rand unten: .*50\u00a0mm/);
+      await expect(letterhead.saveDesign(actor, { blatt: { spaltenFolge: ["preis"] } as never })).rejects.toThrow(/ungültig/);
+      expect((await letterhead.loadDesign()).blatt).toEqual({ ...DEFAULT_BLATT, randUnten: 50 });
+    });
+  });
+
   describe("Pflichtangaben der GmbH in der Fußzeile (#1651)", () => {
     const ALLE = "{rechtsform} {sitz}\n{registergericht} {registernummer}\n{geschaeftsfuehrung}\n{aufsichtsratsvorsitz}";
     const vier = ["{firma}", "{steuernummer}", "{iban}", "{email}"];
@@ -324,6 +346,7 @@ describe.skipIf(!testDatabaseUrl)("Briefkopf und Standardprofil (Postgres)", () 
     it("lässt sich entfernen, Ränder und weggelassene Fußzeile gehen mit, der Rest der Gestaltung bleibt (#665)", async () => {
       await background.saveBackground(actor, png);
       await letterhead.saveDesign(actor, { accent: "#123456", backgroundPages: "alle", footerHidden: true, backgroundMarginRight: 55 });
+      await letterhead.saveDesign(actor, { blatt: { zweiteSeite: true, textAb: 120, randUnten: 40, gtin: true } });
       await background.removeBackground(actor);
       expect(await letterhead.loadLetterhead()).not.toHaveProperty("background");
       expect(await letterhead.loadDesign()).toMatchObject({
@@ -332,7 +355,22 @@ describe.skipIf(!testDatabaseUrl)("Briefkopf und Standardprofil (Postgres)", () 
         footerHidden: false,
         backgroundMarginLeft: null,
         backgroundMarginRight: null,
+        blatt: { ...DEFAULT_BLATT, gtin: true },
       });
+    });
+
+    it("nennt die Zahl der Seiten: Ein PDF mit zwei Seiten kann die zweite für die Folgeseiten nehmen", async () => {
+      expect(await background.backgroundMitSeiten()).toBeNull();
+      await background.saveBackground(actor, png);
+      expect(await background.backgroundMitSeiten()).toMatchObject({ format: "png", seiten: 1 });
+      const lines = Array.from({ length: 40 }, (_, i) => ({ ...sampleDocument().lines[0]!, pos: i + 1 }));
+      await background.saveBackground(actor, renderInvoicePdf({ ...sampleDocument(), lines }));
+      expect(await background.backgroundMitSeiten()).toMatchObject({ format: "pdf", seiten: 2 });
+      // Die Vorschau zeigt sie nur, wenn sie gewählt ist
+      expect(Object.keys(await background.briefpapierBilder(await letterhead.loadLetterhead()))).toEqual(["background"]);
+      await letterhead.saveDesign(actor, { blatt: { zweiteSeite: true } });
+      const { background: erste, backgroundNext: folge } = await background.briefpapierBilder(await letterhead.loadLetterhead());
+      expect(Buffer.from(folge!.data).equals(Buffer.from(erste!.data))).toBe(false);
     });
 
     it("lehnt leere, zu große und andere Dateien ab", async () => {

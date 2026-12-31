@@ -1,6 +1,9 @@
 /** Neuer Passkey nur kurz nach der Anmeldung (server/auth.ts); denselben Code meldet Better Auth nach 24 Stunden selbst */
 export const SESSION_NOT_FRESH = "Einen Passkey fügst du nur in den ersten fünf Minuten nach der Anmeldung hinzu. Melde dich ab und wieder an.";
 
+/** Passkey ohne Prüfung der Person in einem Browser mit App-Sperre (server/app-sperre.ts) */
+export const PASSKEY_UNGEPRUEFT = "PASSKEY_UNGEPRUEFT";
+
 /**
  * Deutsche Sätze zu den Fehlercodes von Better Auth und @better-auth/passkey; deren eigene Meldungen sind englisch
  * („Invalid email or password“, „Previously registered“). Codes stehen im Ergebnis der Client-Aufrufe (`error.code`).
@@ -21,6 +24,8 @@ const meldungen: Record<string, string> = {
   AUTH_CANCELLED: "Abgebrochen.",
   PASSKEY_NOT_FOUND: "Diesen Passkey kennt Haben nicht. Nimm einen anderen oder melde dich mit Passwort an.",
   AUTHENTICATION_FAILED: "Die Anmeldung mit dem Passkey hat nicht geklappt.",
+  [PASSKEY_UNGEPRUEFT]:
+    "Mit App-Sperre muss der Passkey Gesicht, Finger oder PIN prüfen. Nimm einen anderen, gib deinem Sicherheitsschlüssel eine PIN oder melde dich mit Passwort an.",
   CHALLENGE_NOT_FOUND: "Die Anfrage ist abgelaufen. Bitte noch einmal versuchen.",
 };
 

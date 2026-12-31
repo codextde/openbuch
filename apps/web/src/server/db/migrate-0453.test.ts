@@ -90,10 +90,11 @@ describe.skipIf(!testDatabaseUrl)("Migration 0453: Cent-Spalten als bigint (Post
     expect(await sql`select row_id, digest from seals order by row_id`).toEqual(vorher.siegel);
     const letzter = vorher.kette.at(-1)!.seq;
     expect(await sql`select seq, row_hash from audit_log where seq <= ${letzter} order by seq`).toEqual(vorher.kette);
-    // Danach nur, was spätere Migrationen anhängen: Formate der Siegel und Hinweis auf ihre Umstellung (0480, #2780)
+    // Danach nur, was spätere Migrationen anhängen: Formate der Siegel und Hinweis auf ihre Umstellung (0480, #2780),
+    // Folgeseiten wie bisher (mobil_0004)
     expect(
       await sql`select table_name, actor from audit_log where seq > ${letzter}
-        and not (table_name in ('seal_formats', 'seal_documents') and actor = 'system:migration')`,
+        and not (table_name in ('seal_formats', 'seal_documents', 'letterhead_profiles') and actor = 'system:migration')`,
     ).toEqual([]);
     expect(await sql`select art, tabelle, zeile, befund from haben_integrity_problems()`).toEqual([]);
     // #1580: Die Standardwerte der versiegelten Tabellen stehen im Sollbestand; die Umstellung ändert keinen

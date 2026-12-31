@@ -7,6 +7,10 @@ services:
 
   app:
     image: ${OPENBUCH_REGISTRY:-ghcr.io/codextde}/openbuch:${OPENBUCH_VERSION}
+    environment:
+      # Texterkennung in Scans und Fotos (docs/belege-texterkennung.md); leer: aus
+      TEXTERKENNUNG_URL: ${TEXTERKENNUNG_URL:-}
+    networks: [default, texterkennung]
 
   backup:
     image: ${OPENBUCH_REGISTRY:-ghcr.io/codextde}/openbuch-backup:${OPENBUCH_VERSION}
@@ -21,3 +25,22 @@ services:
     image: ${OPENBUCH_REGISTRY:-ghcr.io/codextde}/openbuch-backup:${OPENBUCH_VERSION}
     volumes:
       - ./sicherung:/backups
+
+  # Wahlweise (docs/belege-texterkennung.md): COMPOSE_PROFILES=texterkennung in .env. Ohne Weg ins Internet, zur Datenbank und
+  # zu den Belegen; er bekommt von der App nur Seitenbilder
+  texterkennung:
+    image: ${OPENBUCH_REGISTRY:-ghcr.io/codextde}/openbuch-texterkennung:${OPENBUCH_VERSION}
+    profiles: [texterkennung]
+    restart: unless-stopped
+    networks: [texterkennung]
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1g
+
+networks:
+  texterkennung:
+    internal: true

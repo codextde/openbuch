@@ -38,6 +38,11 @@ export interface OutgoingMail {
   replyTo?: string;
   /** Mit spitzen Klammern; fehlt sie, vergibt der Versandweg eine */
   messageId?: string;
+  /** Message-ID der Mail, auf die diese antwortet; über Graph nicht möglich */
+  inReplyTo?: string;
+  references?: string;
+  /** Weitere Kopfzeilen; Graph nimmt nur solche mit „X-“ */
+  headers?: Record<string, string>;
   subject: string;
   text: string;
   html: string;

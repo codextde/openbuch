@@ -52,6 +52,7 @@ export function buildSendMailBody(mail: OutgoingMail) {
     attachments.some((a) => a.cid),
   );
   if (problem) throw new MailError(problem);
+  const kopfzeilen = Object.entries(mail.headers ?? {}).filter(([name]) => /^x-/i.test(name));
   return {
     message: {
       subject: mail.subject,
@@ -61,6 +62,7 @@ export function buildSendMailBody(mail: OutgoingMail) {
       ...(mail.bcc ? { bccRecipients: recipients(mail.bcc) } : {}),
       ...(mail.replyTo ? { replyTo: recipients(mail.replyTo) } : {}),
       from: { emailAddress: { name: mail.from.name, address: mail.from.address } },
+      ...(kopfzeilen.length > 0 ? { internetMessageHeaders: kopfzeilen.map(([name, value]) => ({ name, value })) } : {}),
       ...(attachments.length > 0
         ? {
             attachments: attachments.map((a) => ({

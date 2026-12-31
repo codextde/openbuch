@@ -15,6 +15,9 @@ export function MeinZugangKarte() {
         <Link to="/zugang" className="btn">
           Adresse und Sitzungen verwalten
         </Link>
+        <Link to="/handy" className="btn">
+          Am Handy
+        </Link>
       </div>
     </section>
   );

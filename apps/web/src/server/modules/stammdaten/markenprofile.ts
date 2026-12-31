@@ -1,4 +1,4 @@
-import { designWithDefaults, OHNE_BRIEFPAPIER } from "@haben/core";
+import { BLATT_OHNE_BRIEFPAPIER, designWithDefaults, OHNE_BRIEFPAPIER } from "@haben/core";
 import { and, asc, desc, eq, isNull, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
@@ -215,9 +215,10 @@ export async function markenprofilAnlegen(actor: string, input: unknown): Promis
     const daten = await pruefen(tx, input, null);
     if ((await anzahlMarkenprofile(tx)) >= MAX_MARKENPROFILE) throw new MarkenprofilError(`Mehr als ${MAX_MARKENPROFILE} Markenprofile gehen nicht.`);
     const [vorlage] = await tx.select({ settings: profiles.settings }).from(profiles).where(eq(profiles.id, standard));
+    const gestaltung = vorlage?.settings ?? designWithDefaults(null);
     const [row] = await tx
       .insert(profiles)
-      .values({ ...daten, isDefault: false, settings: { ...(vorlage?.settings ?? designWithDefaults(null)), ...OHNE_BRIEFPAPIER } })
+      .values({ ...daten, isDefault: false, settings: { ...gestaltung, ...OHNE_BRIEFPAPIER, blatt: { ...gestaltung.blatt, ...BLATT_OHNE_BRIEFPAPIER } } })
       .returning({ id: profiles.id });
     return row!.id;
   });

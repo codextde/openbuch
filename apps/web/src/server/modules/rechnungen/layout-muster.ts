@@ -14,7 +14,7 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import {
   backgroundInfo,
-  backgroundPreview,
+  briefpapierBilder,
   customLayoutJob,
   dataForVersion,
   fontsForRender,
@@ -127,7 +127,7 @@ async function eingebaut(
   const letterhead = await loadLetterhead(db, profil);
   const briefkopf = {
     ...letterhead,
-    ...(letterhead.backgroundPdf ? { background: await backgroundPreview(profil) } : {}),
+    ...(await briefpapierBilder(letterhead)),
     layout: { id: ref.id, optionen: optionen ?? {} },
   };
   const job = renderJob("beleg", pdfData(musterRechnung(briefkopf, await musterVerkaeufer(profil))), briefkopf);
@@ -154,7 +154,7 @@ async function eigen(
   const letterhead = await mitEigenemLayout(layout, await loadLetterhead(db, profil), optionen ?? {});
   const briefkopf = {
     ...letterhead,
-    ...(letterhead.backgroundPdf ? { background: await backgroundPreview(profil) } : {}),
+    ...(await briefpapierBilder(letterhead)),
     legalFieldOnly: !kenntPflichtangabenFelder(layout.source),
   };
   const verkaeufer = await musterVerkaeufer(profil);

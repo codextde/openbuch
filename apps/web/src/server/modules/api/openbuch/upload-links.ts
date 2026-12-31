@@ -91,7 +91,7 @@ export class UploadLinkUngueltigError extends UserError {}
 export async function ueberLinkHochladen(id: string, datei: { bytes: Uint8Array; filename: string }): Promise<{ frei: number }> {
   const link = await gueltigerLink(id);
   if (!link) throw new UploadLinkUngueltigError(LINK_UNGUELTIG);
-  const problem = documentFileProblem(datei);
+  const problem = documentFileProblem(datei, true);
   if (problem) throw new UserError(problem.message);
   const actor = tokenActor({ tokenId: link.token.id, clientName: link.token.name });
   const platz = (um: 1 | -1) =>

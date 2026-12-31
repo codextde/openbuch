@@ -47,8 +47,12 @@ const PAGES = [
   "/aufgaben",
   "/benachrichtigungen",
   "/teilen",
+  "/kontakte/telefonbuch",
   "/belege",
   "/belege/ohne-datei",
+  // Ohne Kamera und die Liste danach; Kamera, Zuschnitt und Durchsicht bedient scanner.spec.ts
+  "/belege/scannen",
+  "/belege/scannen?liste=true",
   "/dauerbelege",
   "/dauerbelege/neu",
   "/ueberweisungen",
@@ -186,6 +190,7 @@ const PAGES = [
   // „Mein Zugang“ von „vertrieb“; die Rolle selbst prüft vertrieb.spec.ts
   "/zugang",
   "/meine-unterlagen",
+  "/handy",
   "/austausch",
   // Link für ein neues Passwort, hier ungültig; das Formular prüft passwort.spec.ts (#2300)
   "/passwort-neu/ungueltig",

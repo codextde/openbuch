@@ -33,8 +33,8 @@
   margin: (top: oben, bottom: 22mm, left: links, right: rechts-rand),
   foreground: entwurf-vermerk(d.at("draft", default: none)),
   background: context {
-    let bild = d.at("background", default: none)
-    if bild != none and (look.backgroundPages == "alle" or counter(page).get().first() == 1) {
+    let bild = briefbogen(d, look)
+    if bild != none {
       place(top + left, image(bild, width: 100%, height: 100%, fit: "cover"))
     }
     if look.foldMarks {
@@ -47,14 +47,16 @@
     // Absender, Kontakt, Bank und Steuerdaten unten in der Randspalte, auf jeder Seite
     place(bottom + left, dx: spalte-x, dy: -16mm, sidebar-footer(spalte-breite, fuss-spalte, randdaten, 98.46mm))
   },
-  footer: seitenzahl(),
+  header-ascent: 3mm,
+  header: folgekopf(d, muted),
+  footer: { uebertrag-unten(d, muted, dy: -5mm); seitenzahl() },
 )
 
 // Logo rechts bündig mit der Randspalte (bis 200 mm), links bündig mit dem Brief
 #if d.at("logo", default: none) != none {
   place(top + if look.logoLeft { left } else { right }, dx: if look.logoLeft { 0mm } else { 200mm - (210mm - rechts-rand) }, logo-bild(d.logo, d.author, look.logoHeight * 1mm, look.logoWidth * 1mm))
 }
-#place(top + left, dx: spiegel.anschrift, dy: 45mm - oben, box(width: 80mm, height: 45mm, context {
+#place(top + left, dx: spiegel.anschrift, dy: spiegel.anschrift-oben - oben, box(width: 80mm, height: 45mm, context {
   set block(spacing: 0pt)
   box(height: 17.7mm - anschrift-hub(d.recipient), width: 80mm, align(bottom, pad(bottom: 2mm, text(size: 7pt, fill: muted, d.senderLine))))
   set par(leading: 0.5em)
@@ -68,7 +70,7 @@
 #grid(
   columns: (1fr, auto),
   align: (left + bottom, right + bottom),
-  titel-h1(groesse: 11pt, semibold(d.title + if d.meta.len() > 0 { " " + d.meta.at(0).value })),
+  bereich("heading", titel-h1(groesse: 11pt, semibold(d.title + if d.meta.len() > 0 { " " + d.meta.at(0).value }))),
   if d.meta.len() > 1 { d.meta.at(1).value },
 )
 #if d.reference != none { v(0mm); text(fill: muted, d.reference) }
@@ -77,38 +79,39 @@
 #let linien(x, y) = if y == 0 { (bottom: 0.6pt + ink) } else { (bottom: 0.4pt + rule) }
 #einleitung()
 // Positionen ohne Spalte „Pos.“, die Artikelnummer klein über der Beschreibung: so passt die Tabelle in die Briefspalte
-#{
-  set text(size: 9pt)
-  let spalten = if noPrices { (1fr, auto) } else if hideVat { (1fr, auto, auto, auto) } else { (1fr, auto, auto, auto, auto) }
+#bereich("table", { set text(size: 9pt); context {
+  let innen = innen-buendig.with((x: 1.6mm, y: 2.4mm))
+  let plan = tabellen-plan(d, kopf, innen, ohne: ("pos", "itemNumber", "gtin"))
+  let spalten = plan.spalten
   let n = spalten.len()
   table(
-    columns: spalten,
-    align: (x, y) => if x == 0 { left } else { right },
+    columns: plan.breiten,
+    align: spalten-ausrichtung(spalten),
     stroke: linien,
-    inset: (x, y) => (left: if x == 0 { 0pt } else { 1.6mm }, right: if x == n - 1 { 0pt } else { 1.6mm }, top: 2.4mm, bottom: 2.4mm),
-    table.header(..(if noPrices { (cols.description, cols.quantity) } else if hideVat { (cols.description, cols.quantity, cols.unitPrice, cols.net) } else { (cols.description, cols.quantity, cols.unitPrice, cols.vat, cols.net) }).map(kopf)),
+    inset: innen(n),
+    table.header(..spalten.map(s => kopf(s.label))),
     ..d.lines.map(l => {
       let parts = ()
       let tag = l.at("kindLabel", default: none)
-      let item = l.at("itemNumber", default: "")
       if tag != none { parts.push(text(size: 7.8pt, fill: muted, emph(zellentext(tag)))) }
-      if itemNumbers and item != "" { parts.push(text(size: 7.8pt, fill: muted, zellentext(cols.at("itemNumber", default: "Art.-Nr.") + " " + item))) }
+      parts += nummern-zeilen(d, l, spalten).map(nummer => text(size: 7.8pt, fill: muted, zellentext(nummer)))
       parts.push(zellentext(l.description))
       parts = mit-bild(l, parts, 1.2mm)
       let detail = l.at("detail", default: none)
       if detail != none { parts.push(text(size: 8.3pt, fill: muted, zellenbloecke(l.detailBlocks, footer-wrap, run-style))) }
-      let discount = l.at("discount", default: none)
+      let discount = if mit-rabatt-spalte(spalten) { none } else { l.at("discount", default: none) }
       if discount != none { parts.push(text(size: 8.3pt, fill: muted, zellentext(discount))) }
       let desc = stack(spacing: 1.2mm, ..parts)
-      let zeile = angebots-zeile(l, if noPrices { (desc, l.quantity) } else if hideVat { (desc, l.quantity, l.unitPrice, l.net) } else { (desc, l.quantity, l.unitPrice, l.rate, l.net) }, muted, d.labels.at("notInTotal", default: none), beschreibung: 0, betrag: if noPrices { none } else { auto })
-      gegliedert(l, zeile, n, ueber: semibold, summe: semibold)
+      let zeile = positions-zeile(d, l, spalten, desc, muted)
+      zeile.at(0) = mit-marke(l, zeile.at(0))
+      gegliedert(l, ungeteilt(look, plan, zeile), n, ueber: semibold, summe: semibold)
     }).flatten()
   )
   v(3mm)
-}
+} })
 // Summen als volle Zeilen wie die Positionen, der Gesamtbetrag kräftig
 // Option „Gesamtbetrag“: schlicht oder doppelt unterstrichen, dann ohne die Linie der Zeile darunter
-#if d.totals != none {
+#if d.totals != none { bereich("totals", {
   let doppelt = option("gesamtbetrag", "schlicht") == "doppelt"
   let betrag = semibold(d.totals.gross.value)
   v(-3mm)
@@ -127,5 +130,5 @@
     }
   }
   v(6mm)
-}
+}) }
 #abschluss(kopf: kopf, stroke: linien)

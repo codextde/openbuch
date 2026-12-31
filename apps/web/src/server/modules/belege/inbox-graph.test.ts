@@ -156,7 +156,7 @@ describe("Belege per E-Mail über Microsoft Graph", () => {
     await expect(connection.markSeen(9)).rejects.toThrow("Mail 9 ist nicht bekannt.");
   });
 
-  it("prüft die Anhänge wie bei IMAP: Word, ZIP und eingebettete Bilder sind kein möglicher Beleg, eine angehängte Mail schon", async () => {
+  it("prüft die Anhänge wie bei IMAP: Word, RAR und eingebettete Bilder sind kein möglicher Beleg, eine angehängte Mail schon", async () => {
     const { connect, mails } = exchange();
     const connection = await connect("INBOX/Rechnungen");
     await connection.unseen();
@@ -164,7 +164,7 @@ describe("Belege per E-Mail über Microsoft Graph", () => {
     const mail = mails[0]!;
     mail.attachments = [
       { contentType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", isInline: false },
-      { contentType: "application/zip", isInline: false },
+      { contentType: "application/vnd.rar", isInline: false },
       { contentType: "image/png", isInline: true },
     ];
     expect(await connection.receipt!(1)).toBe(false);

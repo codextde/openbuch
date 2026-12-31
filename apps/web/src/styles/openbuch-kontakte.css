@@ -34,3 +34,6 @@ label.table-row.contact-cols:hover { background: var(--ground); }
 .csv-aenderungen del { color: var(--muted); }
 .csv-aenderungen ins { text-decoration: none; font-weight: 500; }
 .csv-einheiten { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.telefonbuch-liste { list-style: none; margin: 0; padding: 0; }
+.telefonbuch-liste > li { border-top: 1px solid var(--line-soft); }
+.telefonbuch-liste .checkbox { padding: 12px 0; min-width: 0; overflow-wrap: anywhere; }

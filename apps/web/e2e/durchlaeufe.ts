@@ -204,7 +204,7 @@ export const DURCHLAEUFE = {
   // Mehrere Firmen in einer Installation: Ab der zweiten haben alle Adressen einen Anfang, und es entstehen weitere Datenbanken
   "mehrere-firmen": 150,
   // Webshop, Belegordner und die Seite Erweiterungen: nur dieser Server fragt den nachgebauten Shop auf SHOP_PORT und hat einen Belegordner
-  erweiterungen: 190,
+  erweiterungen: 191,
   // Kontakte in OpenBuch: Einmalkunde, weitere Anschriften, Sammelaktionen, Zusammenführen, Kundenkonto und Import
   "openbuch-kontakte": 111,
   // Angestellte vom Einstellen bis zur gebuchten Entgeltabrechnung für Januar 2027: eigene Firma ohne weitere Mitarbeiter
@@ -233,6 +233,8 @@ export const DURCHLAEUFE = {
   mailversand: 182,
   // KG vom Kapital bis zur Feststellung: Die Rechtsform steht vor der ersten Buchung fest, deshalb eigene Firma
   gesellschaften: 173,
+  // Beleggestaltung: Folgeseiten, Spalten, Schriftgrößen und Anschrift; ändert das Standardprofil wie gestaltung-*
+  "gestaltung-blatt": 190,
 } as const;
 export type Durchlauf = keyof typeof DURCHLAEUFE;
 
@@ -316,6 +318,7 @@ export const MIT_DATEN_DATEIEN = [
   "basiszinssatz.spec.ts",
   "befehlspalette.spec.ts",
   "beleg-erechnung.spec.ts",
+  "beleg-rahmen.spec.ts",
   "beleg-wort.spec.ts",
   "belegliste-schnellaktionen.spec.ts",
   "belegvorschau.spec.ts",
@@ -337,6 +340,7 @@ export const MIT_DATEN_DATEIEN = [
   "formularhinweise.spec.ts",
   "fundstellen.spec.ts",
   "handy-felder.spec.ts",
+  "handy.spec.ts",
   "hilfe.spec.ts",
   "karten-handy.spec.ts",
   "knopfreihenfolge.spec.ts",
@@ -377,6 +381,7 @@ export const MIT_DATEN_DATEIEN = [
   "rechtsform.spec.ts",
   "referenzen.spec.ts",
   "rollposition.spec.ts",
+  "scanner.spec.ts",
   "seiten.spec.ts",
   "seitenansicht.spec.ts",
   "seitenwechsel.spec.ts",
@@ -491,7 +496,7 @@ export const EVATR_PORT = PORT + 34;
 export const PAYPAL_PORT = PORT + 39;
 
 /** Nachgebauter Webshop in erweiterungen.spec.ts (SHOP_API_URL) */
-export const SHOP_PORT = PORT + 191;
+export const SHOP_PORT = PORT + 192;
 
 /** Freigegebener Belegordner in erweiterungen.spec.ts (OPENBUCH_BELEGORDNER) */
 export const BELEGORDNER = join(tmpdir(), `openbuch-e2e-belegordner-${PORT}`);
