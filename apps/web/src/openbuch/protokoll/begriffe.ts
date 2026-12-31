@@ -26,6 +26,7 @@ export const PROTOKOLL_BEREICHE = {
       recurring_invoices: "Wiederkehrende Rechnung",
       service_entries: "Zeiteintrag",
       scheduled_mails: "Geplanter Versand",
+      manual_dispatches: "Von Hand als versendet markiert",
       self_billings: "Gutschrift an Lieferanten",
       write_offs: "Ausbuchung",
     },

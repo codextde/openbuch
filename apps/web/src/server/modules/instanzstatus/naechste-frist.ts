@@ -39,11 +39,15 @@ const NAME: Record<Frist["art"], ((frist: Frist) => string) | null> = {
   vertrag: null,
 };
 
-/** Die früheste offene Frist, auch wenn ihr Tag schon vorbei ist; `fristen` wie aus listFristen nach Datum sortiert */
+/** Token und Webhook tragen einen vergangenen Tag, bis sich jemand kümmert, und stünden sonst so lange vor jeder Steuerfrist */
+const nachrangig = ({ id }: Frist) => id.startsWith("token-") || id.startsWith("webhook-");
+
+/**
+ * Die früheste offene Frist, auch wenn ihr Tag schon vorbei ist, Token und Webhook nur ohne eine andere; `fristen` wie aus
+ * listFristen nach Datum sortiert
+ */
 export function naechsteFrist(fristen: readonly Frist[]): NaechsteFrist | null {
-  for (const frist of fristen) {
-    const name = NAME[frist.art];
-    if (name && frist.status === "offen") return { name: name(frist), tag: frist.datum };
-  }
-  return null;
+  const offen = fristen.filter((frist) => NAME[frist.art] && frist.status === "offen");
+  const frist = offen.find((f) => !nachrangig(f)) ?? offen[0];
+  return frist ? { name: NAME[frist.art]!(frist), tag: frist.datum } : null;
 }

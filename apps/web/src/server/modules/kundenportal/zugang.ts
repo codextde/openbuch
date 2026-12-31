@@ -61,8 +61,9 @@ async function stimmt(link: DocumentLink | null, eingabe: string): Promise<boole
   // Auch ohne Link rechnen: Der Vergleich kostet so dasselbe
   if (!link) return gleich(portalHmac("code", eingabe), portalHmac("leer", eingabe));
   if (link.challenge === "plz") {
-    const plz = plzNormal((await belegFakten(belegOf(link), db))?.buyer?.plz ?? "");
-    return plz !== "" && gleich(plzNormal(eingabe), plz);
+    const fakten = await belegFakten(belegOf(link), db);
+    const passt = (plz = "") => plzNormal(plz) !== "" && gleich(plzNormal(eingabe), plzNormal(plz));
+    return [passt(fakten?.buyer?.plz), passt(fakten?.auchPlz)].includes(true);
   }
   const [code] = await db
     .select({ hash: portalCodes.codeHash })

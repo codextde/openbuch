@@ -85,7 +85,7 @@ Die Angaben liest das Firmenportal aus einer Datei neben `compose.yml`. Aktualis
 Danach lässt du `portal` oder dein Skript [etwa stündlich laufen](installation-instanzen-uebergabe.md#firmenportal-regelmäßig-abgleichen). Neue Angaben gelten nach wenigen Sekunden, ohne Neustart.
 
 - **Alte Angaben:** Sind sie älter als 24 Stunden, blendet das Firmenportal sie aus. Antwortet eine Instanz nicht, behält `portal` ihren letzten Stand.
-- **Welche Frist:** die früheste offene unter [Fristen](fristen.md), auch eine überfällige. Es fehlen Vorauszahlungen zur Einkommen-, Körperschaft- und Gewerbesteuer, weil Haben nicht weiß, ob sie festgesetzt oder schon bezahlt sind, und Kündigungstage von Verträgen, weil deren Name den Vertragspartner nennen kann.
+- **Welche Frist:** die früheste offene unter [Fristen](fristen.md), auch eine überfällige. Es fehlen Vorauszahlungen zur Einkommen-, Körperschaft- und Gewerbesteuer, weil Haben nicht weiß, ob sie festgesetzt oder schon bezahlt sind, und Kündigungstage von Verträgen, weil deren Name den Vertragspartner nennen kann. Ein ablaufendes API-Token oder ein pausierter Webhook steht nur da, wenn sonst keine Frist offen ist.
 - **Datei fehlt oder ist fehlerhaft:** Die Firmen stehen ohne Angaben da, bei einem einzelnen fehlerhaften Eintrag nur diese eine. Der Grund steht im Log (`docker compose logs firmenportal`).
 - **Abschalten:** Halte ein eigenes Skript an, lösche `PORTAL_ANSTEHEND_FILE` aus der `.env` und die Zeile `- ./anstehend:/anstehend:ro` aus `compose.yml`, starte mit `docker compose up -d` und lösche das Verzeichnis `anstehend/`.
 

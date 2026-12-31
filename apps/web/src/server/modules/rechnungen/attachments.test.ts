@@ -172,7 +172,10 @@ describe.skipIf(!testDatabaseUrl)("Zusätzliche Anhänge an Rechnungen (Postgres
     const { id } = await draft();
     await invoices.finalizeInvoice(actor, id, kleinunternehmerStand);
     // Format 0 legt im Dokument nur den Verweis auf das PDF ab. Im ursprünglichen Text steht das PDF selbst.
-    const [row] = await sql`
+    // Das Siegel schreibt Zeitpunkte in UTC, to_jsonb in der Zeitzone der Verbindung
+    const [row] = await sql.begin(async (tx) => {
+      await tx`set local time zone 'UTC'`;
+      return tx`
       select haben_seal_hashed(haben_seal_legacy(haben_seal_build(f.builder, ${id}), s.cols)::text, f.content_paths) as ohne,
              jsonb_build_object(
                'invoices', (select haben_pick(to_jsonb(i), s.cols -> 'invoices') from invoices i where i.id = ${id}),
@@ -183,6 +186,7 @@ describe.skipIf(!testDatabaseUrl)("Zusätzliche Anhänge an Rechnungen (Postgres
         from seal_formats f
        cross join (select (haben_seal_legacy_defaults() -> 'invoices') - 'invoice_attachments' as cols) s
        where f.table_name = 'invoices' and f.format = 0`;
+    });
     expect(row!.ohne).toBe(row!.bisher);
   });
 
