@@ -90,7 +90,11 @@ export function begrenzteSteuer(steuern: Steuern, lohn: Cents): Steuern {
 }
 
 /** Lohnsteuer abzüglich 8 %; Bruchteile eines Cents entfallen. Der Solidaritätszuschlag ist schon aus der geminderten gerechnet (`SOLZANTEIL`) */
-export const geminderteSteuer = (steuern: Steuern): Steuern => ({ ...steuern, lohnsteuer: Math.floor((steuern.lohnsteuer * BELGIEN_PROMILLE) / 1000) });
+const geminderteSteuer = (steuern: Steuern): Steuern => ({ ...steuern, lohnsteuer: Math.floor((steuern.lohnsteuer * BELGIEN_PROMILLE) / 1000) });
+
+/** Steuer eines Monats oder Jahres, wie sie das Abkommen mit Belgien mindert und das mit der Schweiz begrenzt */
+export const nachAbkommen = ({ ausland }: Pick<LohnStammdaten, "ausland">, lohn: Cents, steuern: Steuern): Steuern =>
+  ausland?.art === "schweiz" ? begrenzteSteuer(steuern, lohn) : ausland?.art === "belgien" ? geminderteSteuer(steuern) : steuern;
 
 /** Bestandteile, die nur wegen der Freistellung steuerfrei sind, mit ihrer Zeile der Bescheinigung */
 export const mitFreistellung = (s: LohnStammdaten, bestandteile: readonly Bestandteil[]): Bestandteil[] =>

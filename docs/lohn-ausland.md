@@ -47,7 +47,7 @@ Für Geschäftsführer einer GmbH gilt die Minderung nicht (Art. 16 des Abkommen
 
 - **Lohnsteuerbescheinigung:** Der Lohn steht in Zeile 16a (Abkommen) oder 16b (Erlass) statt in Zeile 3. Beiträge zur Sozialversicherung auf freigestellten Lohn fehlen in den Zeilen 22 bis 27. Eine Ausnahme sind freiwillig oder privat Versicherte bei Kranken- und Pflegeversicherung.
 - **Lohnkonto:** Der Lohn steht unter „Steuerfrei“ (§ 4 Abs. 2 Nr. 5 LStDV). Heb die Bescheinigung beim Lohnkonto auf, etwa in der [Personalakte](lohn-personalakte.md).
-- **Jahresausgleich:** Mit freigestelltem Lohn oder Wohnsitz im Ausland machst du keinen (§ 42b Abs. 1 EStG).
+- **Jahresausgleich:** Mit freigestelltem Lohn machst du keinen (§ 42b Abs. 1 Satz 3 Nr. 6 EStG). Ein Wohnsitz im Ausland steht ihm nicht entgegen; für Belgien mindert OpenBuch auch die Jahressteuer um 8 %, für die Schweiz begrenzt es sie auf 4,5 % des Jahreslohns.
 - **ELStAM:** Mit Freistellung gilt die Bescheinigung auf Papier, eine Anmeldung ist nicht nötig.
 
 ## A1-Bescheinigung
