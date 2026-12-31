@@ -2,8 +2,9 @@ import { buildEInvoice } from "@haben/dokumente";
 import { sampleDocument } from "@haben/dokumente/samples";
 import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { setupTestDb, testDatabaseUrl } from "../../test-db.ts";
+import { ohneTrigger, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 import { kleinunternehmerStand } from "../auswertungen/test-umsatz-stand.ts";
+import { empfaengerAusXml } from "../rechnungen/sammelkontakt-empfaenger.ts";
 import { sammelkontaktStand } from "../rechnungen/test-sammelkontakt-stand.ts";
 
 /* Nennt ein Beleg aus OpenBuch den Empfänger hinter dem Sammelkontakt (#4486), gehören auch Kundenlink und Entwurf zur Durchsicht zu ihm */
@@ -18,6 +19,7 @@ describe.skipIf(!testDatabaseUrl)("Empfänger hinter einem Sammelkontakt: Kunden
   const actor = "test-user";
   const today = "2026-10-20";
   const erika = { name: "Erika Muster", strasse: "Gartenweg 5", plz: "80331", ort: "München", land: "DE", email: "erika.muster@example.com" };
+  const max = { name: "Max Neu", strasse: "Ringstraße 1", plz: "10115", ort: "Berlin", land: "DE", email: "max.neu@example.com" };
   const leistung = { description: "Poster", quantity: 1000, unit: "Stk." as const, unitPrice: 10_000, taxRate: 1900 as const };
 
   beforeAll(async () => {
@@ -42,14 +44,14 @@ describe.skipIf(!testDatabaseUrl)("Empfänger hinter einem Sammelkontakt: Kunden
     originalId = (await foreign.adoptForeignInvoiceFile(actor, { ...vorschlag, contactId }, datei, kleinunternehmerStand)).id;
   }, 60_000);
 
-  async function ersatz(empfaenger?: Omit<typeof erika, "land"> & { land: string }) {
-    const [original] = await sql`select service_from, service_to from invoices where id = ${originalId}`;
+  async function ersatz(empfaenger?: typeof erika | null, ersetzt = originalId) {
+    const [original] = await sql`select service_from, service_to from invoices where id = ${ersetzt}`;
     const entwurf = await rechnungen.createDraft(
       actor,
       rechnungen.draftSchema.parse({
         ...{ contactId, issueDate: today, serviceFrom: original!.service_from ?? today, serviceTo: original!.service_to ?? today },
-        ...{ paymentTermDays: 14, format: "zugferd", note: "", lines: [leistung], replacesInvoiceId: originalId },
-        ...(empfaenger ? { empfaenger } : {}),
+        ...{ paymentTermDays: 14, format: "zugferd", note: "", lines: [leistung], replacesInvoiceId: ersetzt },
+        ...(empfaenger === undefined ? {} : { empfaenger }),
       }),
     );
     return entwurf.id;
@@ -78,7 +80,6 @@ describe.skipIf(!testDatabaseUrl)("Empfänger hinter einem Sammelkontakt: Kunden
 
   it("ein am Entwurf eingetragener Empfänger gilt vor dem der ersetzten Rechnung", async () => {
     await rechnungen.cancelInvoice(actor, originalId, today);
-    const max = { name: "Max Neu", strasse: "Ringstraße 1", plz: "10115", ort: "Berlin", land: "DE", email: "max.neu@example.com" };
     const id = await ersatz(max);
     const [entwurf] = await sql`select 1 from invoices where id = ${id} and status = 'draft'`;
     expect(entwurf).toBeDefined();
@@ -90,6 +91,71 @@ describe.skipIf(!testDatabaseUrl)("Empfänger hinter einem Sammelkontakt: Kunden
     expect(zeile!.buyer).toMatchObject({ name: max.name, plz: max.plz });
     expect(zeile!.buyer.empfaenger).toBeUndefined();
     expect(zeile!.xml).not.toContain(erika.strasse);
+  }, 60_000);
+
+  describe("Rechnung mit eigenem Empfänger statt dem der ursprünglichen", () => {
+    const kaeufer = async (id: string) => empfaengerAusXml((await sql`select xml from invoices where id = ${id}`)[0]!.xml)?.name;
+    async function anMax() {
+      await rechnungen.cancelInvoice(actor, originalId, today);
+      return rechnungen.finalizeInvoice(actor, await ersatz(max), kleinunternehmerStand);
+    }
+
+    it("ihr Storno geht an ihn; die nächste Ersatzrechnung ohne eigenen meint den Sammelkontakt, ihr Storno auch", async () => {
+      const rechnung = await anMax();
+      const { nachfolgeKaeufer } = await import("../rechnungen/beleg-kaeufer.ts");
+      expect(await nachfolgeKaeufer(rechnung)).toEqual({ kaeufer: null, fehlt: false });
+      const storno = await rechnungen.cancelInvoice(actor, rechnung.id, today);
+      expect(await kaeufer(storno.id)).toBe(max.name);
+      expect((await rechnungen.invoiceMailDraft(storno.id)).to).toBe(max.email);
+
+      const { id } = await rechnungen.finalizeInvoice(actor, await ersatz(null, rechnung.id), kleinunternehmerStand);
+      expect(await kaeufer(id)).toBe("Webshop-Kunden");
+      expect(await kaeufer((await rechnungen.cancelInvoice(actor, id, today)).id)).toBe("Webshop-Kunden");
+    }, 60_000);
+
+    it("ihre Korrektur geht an ihn, das Storno von beiden auch", async () => {
+      const rechnung = await anMax();
+      const { id } = await rechnungen.createCorrection(actor, rechnung.id, today);
+      // Eine Korrektur über den ganzen Betrag wäre ein Storno: nur die Hälfte mindern
+      await sql`update invoice_lines set unit_price = -5000, net = -5000 where invoice_id = ${id}`;
+      await sql`update invoices set net = -5000, tax = -950, gross = -5950 where id = ${id}`;
+      await sql`update invoice_taxes set base = -5000, tax = -950 where invoice_id = ${id}`;
+      await rechnungen.finalizeInvoice(actor, id, kleinunternehmerStand);
+      await rechnungen.cancelInvoice(actor, rechnung.id, today);
+      const belege = await sql`select kind, xml from invoices where corrects_id in (${rechnung.id}, ${id}) order by kind::text`;
+      expect(belege.map(({ kind, xml }) => [kind, empfaengerAusXml(xml)?.name])).toEqual([
+        ["korrektur", max.name],
+        ["storno", max.name],
+        ["storno", max.name],
+      ]);
+    }, 60_000);
+  });
+
+  it("Mahnung im Kundenportal nennt den Schuldner, nach dessen Postleitzahl der Link fragt", async () => {
+    await rechnungen.cancelInvoice(actor, originalId, today);
+    const invoiceId = await ersatz();
+    await rechnungen.finalizeInvoice(actor, invoiceId, kleinunternehmerStand);
+    const eingabe = { invoiceId, level: 1, dueDate: "2026-12-01", fee: 0, flatFee: false, interest: null, intro: "Bitte zahlen.", closing: "" } as const;
+    const { id } = await rechnungen.createDunning(actor, eingabe, "2026-11-15");
+    const { ansicht, buyer } = (await portal.ladeBeleg({ kind: "mahnung", id }))!;
+    expect(ansicht.kunde).toBe("Webshop-Kunden");
+    expect(buyer).toEqual((await links.belegFakten({ kind: "mahnung", id }, db))!.buyer);
+  }, 60_000);
+
+  it("Storno, das den Empfänger nur gespeichert hat und auf dem Blatt den Sammelkontakt nennt: beide Postleitzahlen öffnen den Link", async () => {
+    const { savePortalSettings } = links;
+    await savePortalSettings(actor, { active: true, baseUrl: "", linkInMails: false, validDays: 90, imprintUrl: "", privacyUrl: "" });
+    const { id } = await rechnungen.cancelInvoice(actor, originalId, today);
+    const { linkOeffnen } = await import("./zugang.ts");
+    const { anfrage, tokenAus } = await import("./test-portal.ts");
+    const token = tokenAus((await links.createLink(actor, { kind: "rechnung", id })).url);
+    const oeffnen = async (plz: string) => (await linkOeffnen(anfrage(), token, plz)).art;
+    expect([await oeffnen(erika.plz), await oeffnen("93047")]).toEqual(["offen", "falsch"]);
+
+    // So sahen Stornos aus, bevor OpenBuch den Empfänger auf dem Blatt nannte (#4486)
+    await ohneTrigger(sql, (tx) => tx`update invoices set xml = replace(xml, ${erika.name}, 'Webshop-Kunden') where id = ${id}`);
+    expect([await oeffnen(erika.plz), await oeffnen("93047"), await oeffnen("10115")]).toEqual(["offen", "offen", "falsch"]);
+    expect((await portal.ladeBeleg({ kind: "rechnung", id }))!.ansicht.kunde).toBe("Webshop-Kunden");
   }, 60_000);
 
   it("Entwurf der Ersatzrechnung zur Durchsicht geht an den Empfänger, nicht an den Sammelkontakt", async () => {

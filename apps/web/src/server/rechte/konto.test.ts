@@ -25,3 +25,12 @@ it("der Lesezugang der Steuerberatung gilt in jedem Bereich, auch wo sie im erst
     expect(siehtBereich(kanzlei, "verkauf")).toBe(true);
   }
 });
+
+it("„Als versendet markieren“ verlangt wie das Senden der Rechnung das Recht, Rechnungen abzuschließen", () => {
+  for (const name of ["markDispatchedFn", "unmarkDispatchedFn"]) {
+    const aufruf = (rechte: Rechte) =>
+      fuerFunktion({ role: "mitarbeiter", rechte }, "inhaber", { filename: "src/server/functions/invoice-mail.ts", name }, "POST");
+    expect(aufruf({ verkauf: "bearbeiten" }), name).toBeNull();
+    expect(aufruf({ verkauf: "bearbeiten", festschreiben: "bearbeiten" }), name).not.toBeNull();
+  }
+});
