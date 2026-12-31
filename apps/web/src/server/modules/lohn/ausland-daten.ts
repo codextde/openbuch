@@ -1,4 +1,4 @@
-import { addDays, type Bundesland, datumText, FR_LAENDER, type LohnAusland, monatsgrenzen, monatsname, nichtrueckkehrGrenze } from "@haben/core";
+import { addDays, type Bundesland, datumText, FR_LAENDER, kalenderjahr, type LohnAusland, monatsgrenzen, monatsname, nichtrueckkehrGrenze } from "@haben/core";
 import { asc, inArray } from "drizzle-orm";
 import { type Db, schema, type Tx } from "../../db/index.ts";
 import { lohnAusland } from "../../db/openbuch/lohn-ausland.ts";
@@ -20,7 +20,7 @@ function volleMonate({ eintritt, austritt }: Dauer, jahr: number): number {
 
 /** Tage ohne Rückkehr, ab denen jemand kein Grenzgänger aus der Schweiz mehr ist, für das Jahr der Bescheinigung */
 export const grenzeSchweiz = (z: Pick<AuslandZeile, "von" | "tageJeWoche">, dauer: Dauer): number =>
-  nichtrueckkehrGrenze({ volleMonate: volleMonate(dauer, Number(z.von.slice(0, 4))), tageJeWoche: z.tageJeWoche, betriebTageJeWoche: 5 });
+  nichtrueckkehrGrenze({ volleMonate: volleMonate(dauer, kalenderjahr(z.von)), tageJeWoche: z.tageJeWoche, betriebTageJeWoche: 5 });
 
 /** Deckt die Reihe der Bescheinigungen den Zeitraum ohne Lücke? */
 const deckt = (zeilen: readonly AuslandZeile[], von: string, bis: string): boolean =>
@@ -29,7 +29,7 @@ const deckt = (zeilen: readonly AuslandZeile[], von: string, bis: string): boole
 /** Was im Monat für die Lohnsteuer gilt; null ohne Bezug zum Ausland */
 export function auslandImMonat(zeilen: readonly AuslandZeile[], e: Dauer, jahr: number, monat: number, land: Bundesland | null): LohnAusland | null {
   const { erster, letzter } = monatsgrenzen(jahr, monat);
-  const von = e.eintritt > erster ? e.eintritt : erster;
+  const von = [e.eintritt, erster].sort()[1]!;
   const bis = e.austritt !== null && e.austritt < letzter && e.austritt >= erster ? e.austritt : letzter;
   const imMonat = zeilen.filter((z) => z.von <= bis && (z.bis === null || z.bis >= von));
   const z = imMonat.at(-1);

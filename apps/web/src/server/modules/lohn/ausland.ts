@@ -1,4 +1,4 @@
-import { addDays, AUSLAND_ARTEN, type AuslandArt, datumText, kalenderjahr, LAENDER, landName, monatsgrenzen } from "@haben/core";
+import { addDays, AUSLAND_ARTEN, type AuslandArt, datumText, kalenderjahr, kalenderjahrZeitraum, LAENDER, landName, monatsgrenzen } from "@haben/core";
 import { and, asc, eq, gte, isNull, lte, ne, or } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
@@ -127,7 +127,7 @@ export async function auslandSeite(heute: string) {
     heute,
     land: company[0]?.land ?? null,
     personen: personen
-      .filter((p) => p.austritt === null || p.austritt >= `${kalenderjahr(heute) - 1}-01-01`)
+      .filter((p) => p.austritt === null || p.austritt >= kalenderjahrZeitraum(kalenderjahr(heute) - 1).von)
       .map((p) => ({ id: p.id, name: `${p.vorname} ${p.nachname}` })),
     eintraege: zeilen.toReversed().map(({ createdAt: _c, updatedAt: _u, ...z }) => {
       const p = person(z.employeeId);
