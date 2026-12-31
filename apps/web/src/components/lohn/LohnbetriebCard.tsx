@@ -7,7 +7,9 @@ import {
   parseEuro,
   TEILMONAT_METHODEN,
   URLAUBSVERFALL,
+  UV_TRAEGER,
 } from "@haben/core";
+import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, useEffect, useState } from "react";
 import { type FieldErrors, useSubmitCheck } from "../../lib/use-submit-check.ts";
@@ -84,15 +86,7 @@ function Formular({ initial, branchen }: { initial: Lohnbetrieb; branchen: Recor
   const [hoechst, setHoechst] = useState(initial.uvHoechstbetrag === null ? "" : formatDecimal(initial.uvHoechstbetrag));
   const pruefung = useSubmitCheck(lohnbetriebFehler(w, tag, hoechst));
   const text = (
-    key:
-      | "betriebsnummer"
-      | "lohnsteuernummer"
-      | "ansprechpartner"
-      | "telefon"
-      | "uvBetriebsnummer"
-      | "uvUnternehmensnummer"
-      | "uvTarifstelle"
-      | "finanzamtIban",
+    key: "betriebsnummer" | "lohnsteuernummer" | "ansprechpartner" | "telefon" | "uvBetriebsnummer" | "uvUnternehmensnummer" | "finanzamtIban",
   ) => ({
     value: w[key],
     onChange: (e: { target: { value: string } }) => setW({ ...w, [key]: e.target.value }),
@@ -220,20 +214,35 @@ function Formular({ initial, branchen }: { initial: Lohnbetrieb; branchen: Recor
       </fieldset>
       <fieldset className="form-section lohn-uv">
         <legend>Unfallversicherung</legend>
-        <p className="small muted">Für die UV-Jahresmeldung je Person bis zum 16. Februar. Alles steht im Bescheid der Berufsgenossenschaft.</p>
+        <p className="small muted">
+          Für Lohnnachweis und UV-Jahresmeldungen bis zum 16. Februar. Alles steht im Bescheid der Berufsgenossenschaft; ihre Gefahrtarifstellen trägst du unter{" "}
+          <Link to="/lohn/unfallversicherung">Lohn › Unfallversicherung</Link> ein.
+        </p>
         <div className="form-row cols-2">
-          <Field label="Betriebsnummer der Berufsgenossenschaft" error={pruefung.error("uvBetriebsnummer")}>
-            {(control) => <input {...control} {...text("uvBetriebsnummer")} inputMode="numeric" className="mono" autoComplete="off" />}
+          <Field
+            label="Betriebsnummer der Berufsgenossenschaft"
+            hint={UV_TRAEGER[w.uvBetriebsnummer.trim()]?.name ?? "Such nach dem Namen, oder trag die 8 Ziffern ein"}
+            error={pruefung.error("uvBetriebsnummer")}
+          >
+            {(control) => <input {...control} {...text("uvBetriebsnummer")} list="uv-traeger" className="mono" autoComplete="off" />}
           </Field>
+          <datalist id="uv-traeger">
+            {Object.entries(UV_TRAEGER).map(([nummer, t]) => (
+              <option key={nummer} value={nummer}>
+                {t.name}
+              </option>
+            ))}
+          </datalist>
           <Field label="Unternehmensnummer" hint="15 Ziffern, löst die Mitgliedsnummer ab" error={pruefung.error("uvUnternehmensnummer")}>
             {(control) => <input {...control} {...text("uvUnternehmensnummer")} inputMode="numeric" className="mono" autoComplete="off" />}
           </Field>
         </div>
         <div className="form-row cols-2">
-          <Field label="Gefahrtarifstelle" hint="Gilt für alle; arbeitet jemand in einer anderen, trägst du sie im Portal ein">
-            {(control) => <input {...control} {...text("uvTarifstelle")} className="mono" maxLength={20} autoComplete="off" />}
-          </Field>
-          <Field label="Höchstentgelt je Person und Jahr in Euro" hint="Laut Satzung der Berufsgenossenschaft" error={pruefung.error("uvHoechstbetrag")}>
+          <Field
+            label="Höchstentgelt je Person und Jahr in Euro"
+            hint="Nur nötig, wenn OpenBuch den Träger oder das Jahr nicht kennt; laut Satzung"
+            error={pruefung.error("uvHoechstbetrag")}
+          >
             {(control) => <input {...control} value={hoechst} onChange={(e) => setHoechst(e.target.value)} inputMode="decimal" autoComplete="off" />}
           </Field>
         </div>

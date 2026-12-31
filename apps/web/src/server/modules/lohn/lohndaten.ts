@@ -6,6 +6,7 @@ import {
   germanDay,
   gruppeVon,
   inCents,
+  type LohnAusland,
   type Mehrfach,
   pflegemerkmale,
   type Pflegemerkmale,
@@ -19,6 +20,7 @@ import type { PayslipMitarbeiter } from "../../db/schema.ts";
 import { LOHN_SPALTEN, type LohnWerte, type LohnZusatz, mitarbeiterAngaben, mitarbeiterVersionen, type PersonAngaben } from "../../db/openbuch/lohn.ts";
 import { ladeFehlzeiten, schutzfristenMitZuschuss } from "./fehlzeiten.ts";
 import { ladeKassen } from "./krankenkassen.ts";
+import { ladeAusland } from "./ausland-daten.ts";
 import { mehrfachVon, rvBefreitImMonat } from "./mehrfach.ts";
 
 /*
@@ -35,6 +37,8 @@ export type Employee = EmployeeRow &
     kinderUngeklaert?: boolean;
     /** Weitere Beschäftigungen im Monat und was sie bedeuten; fehlt ohne solche */
     mehrfach?: Mehrfach;
+    /** Wohnsitz im Ausland, Freistellung oder Grenzgänger aus der Schweiz im Monat */
+    ausland?: LohnAusland;
     /** Zeiten ohne Lohn aus den Anlässen im SV-Meldeportal */
     fehlzeiten?: readonly Fehlzeit[];
     /** Erste Tage der Schutzfristen mit Zuschuss zum Mutterschaftsgeld; für sie steht kein Großbuchstabe U (R 41.2 Satz 3 LStR) */
@@ -184,6 +188,7 @@ export async function ladeLohndaten(q: Db | Tx, ids: readonly string[]): Promise
   const kassen = await ladeKassen(q);
   const fehlzeiten = await ladeFehlzeiten(q, ids);
   const mitZuschuss = await schutzfristenMitZuschuss(q, ids);
+  const auslandVon = await ladeAusland(q, ids);
   return {
     angaben: (id) => angaben.get(id) ?? null,
     geaendertAm(id, jahr, monat) {
@@ -198,10 +203,12 @@ export async function ladeLohndaten(q: Db | Tx, ids: readonly string[]): Promise
       const person = angaben.get(e.id) ?? null;
       const zusammen = kassen.mitSaetzen({ ...e, ...werte, ...pflegeImMonat(e, person, jahr, monat) }, jahr, monat);
       const mehrfach = mehrfachVon(zusammen, person?.weitere, jahr, monat);
+      const ausland = auslandVon(e, jahr, monat);
       return {
         ...zusammen,
         rvBefreit: rvBefreitImMonat(zusammen.rvBefreit, person, jahr, monat),
         ...(mehrfach ? { mehrfach } : {}),
+        ...(ausland ? { ausland } : {}),
         kinderUngeklaert: !person?.kinder && !zusammen.kinderlosenzuschlag && zusammen.kinderUnter25 === 0,
         fehlzeiten: fehlzeiten.get(e.id) ?? [],
         ...(mitZuschuss.has(e.id) ? { mitZuschuss: mitZuschuss.get(e.id)! } : {}),

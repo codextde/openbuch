@@ -93,6 +93,7 @@ Konten nach dem DATEV-Kontenrahmen 2026; die wichtigsten:
 | Sonstige Einbehalte | 1748 | 3725 |
 | Firmenwagen (Sachbezug, 19 %) | 8611 | 4947 |
 | Erstattung der Krankenkasse (U1, U2) | 2749 | 4972 |
+| Kurzarbeitergeld, das die Agentur für Arbeit noch erstattet | 1544 | 1457 |
 
 Das Konto jeder Zeile steht an der gebuchten Lohnbuchung. Kostenstellen gelten für Kosten, Sachbezüge und Erstattungen, nicht für Verbindlichkeiten.
 

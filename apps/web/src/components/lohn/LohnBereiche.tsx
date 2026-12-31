@@ -11,6 +11,7 @@ export function LohnBereiche({ jahr }: { jahr: number }) {
         <Seite to="/lohn/bescheinigung/$jahr" params={{ jahr: String(jahr) }}>
           Lohnsteuerbescheinigungen {jahr}
         </Seite>
+        <Seite to="/lohn/pruefung">Prüfungen</Seite>
       </Gruppe>
       <Gruppe titel="Abrechnung">
         <Seite to="/lohn/korrekturen">Korrekturen</Seite>
@@ -21,13 +22,17 @@ export function LohnBereiche({ jahr }: { jahr: number }) {
       <Gruppe titel="Personal">
         <Seite to="/lohn/abwesenheiten">Abwesenheiten und Urlaub</Seite>
         <Seite to="/lohn/erstattungen">Erstattungen der Krankenkasse</Seite>
+        <Seite to="/lohn/unfallversicherung">Unfallversicherung</Seite>
         <Seite to="/lohn/personalakte">Personalakte</Seite>
+        <Seite to="/lohn/ausland">Ausland</Seite>
+        <Seite to="/lohn/kurzarbeit">Kurzarbeit</Seite>
       </Gruppe>
       <Gruppe titel="Einrichtung">
         <Seite to="/lohn/einrichten">Lohn einrichten</Seite>
         <Seite to="/lohn/krankenkassen">Krankenkassen</Seite>
         <Seite to="/lohn/lohnarten">Lohnarten</Seite>
         <Seite to="/lohn/umstieg">Umstieg von einem anderen Programm</Seite>
+        <Seite to="/lohn/ende">Lohn beenden oder umziehen</Seite>
       </Gruppe>
     </nav>
   );

@@ -47,7 +47,7 @@ export {
 } from "./krankenkassen.ts";
 export { angabenVon, gilt, ladeLohnarten, type Lohnangabe, type LohnartEintrag, offenerVorschuss, stundensatzVon } from "./bezuege.ts";
 export { lohnangabeSchema, lohnartSchema, loescheLohnangabe, saveLohnangabe, saveLohnart } from "./bezuege-speichern.ts";
-export { fehlzeitenVon } from "./fehlzeiten.ts";
+export { fehlzeitenVon, ladeFehlzeiten, zeitenMitU } from "./fehlzeiten.ts";
 export { imLaufendenMonat, ladeLohndaten, type EmployeeRow, type Lohndaten } from "./lohndaten.ts";
 export { getrennteKorrekturmonate } from "./korrektur-offen.ts";
 export { type LohnAuszahlung, lohnAuszahlungen, lohnsaldoOhneMonat } from "./auszahlungen.ts";
@@ -172,3 +172,27 @@ export {
 export { type ZuschussOffen, zuschuesseDesMonats, zuschussSchema, zuschussUebernehmen } from "./mutterschaft.ts";
 export { type Ausfall, ausfallDesMonats, ausfallSchema, ausfallUebernehmen } from "./ausfall.ts";
 export { abgeltungSchema, loescheUrlaubBuchung, saveUrlaubBuchung, urlaubAbgelten, urlaubBuchungSchema } from "./urlaub.ts";
+export {
+  ladeUv,
+  loescheTarifstelle,
+  loescheZuordnung,
+  saveTarifstelle,
+  saveUvStunden,
+  saveZuordnung,
+  tarifstelleSchema,
+  uvStundenSchema,
+  zuordnungSchema,
+} from "./unfallversicherung.ts";
+export {
+  kurzarbeitMonatIdSchema,
+  kurzarbeitMonatSchema,
+  kurzarbeitSchema,
+  loescheKurzarbeit,
+  loescheKurzarbeitMonat,
+  monatSchema as kurzarbeitMonatText,
+  saveKurzarbeit,
+  saveKurzarbeitMonat,
+} from "./kurzarbeit.ts";
+export { kurzarbeitAntragSchema, kurzarbeitDatei, kurzarbeitDateiSchema, vermerkeKurzarbeitAntrag } from "./kurzarbeit-antrag.ts";
+export { kurzarbeitSeite } from "./kurzarbeit-seite.ts";
+export { auslandSchema, auslandSeite, loescheAusland, saveAusland } from "./ausland.ts";

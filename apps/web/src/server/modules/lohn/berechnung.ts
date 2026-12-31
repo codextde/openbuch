@@ -7,6 +7,7 @@ import {
   type Cents,
   gerechneteBeitragsgruppen,
   gerechnetePersonengruppe,
+  kurzlohn,
   lohnabrechnung,
   type LohnabrechnungEingabe,
   type LohnabrechnungErgebnis,
@@ -20,7 +21,9 @@ import { offenerVorschuss, postenImMonat } from "./bezuege.ts";
 import { offeneKorrekturen } from "./korrektur-offen.ts";
 import { andereFehlzeiten, type Grundlage, imZeitraum, ladeGrundlagen, mitAusgleich } from "./grundlage.ts";
 import { type Employee, hinweiseZuStammdaten, LohnError, payslipMitarbeiter } from "./employees.ts";
+import { spaeterFreigestellt } from "./ausland-daten.ts";
 import { grundlohnVon, jahresstandVor } from "./jahresstand.ts";
+import { kurzarbeitVon } from "./kurzarbeit-daten.ts";
 import { loadLohnbetrieb } from "./lohnbetrieb.ts";
 import type { Payslip, PayslipMitStorno } from "./payroll.ts";
 import { abgerechneteMonate, fruehereKurzfristige } from "./sonderfaelle.ts";
@@ -108,6 +111,9 @@ export function vermerkImMonat(e: Pick<Employee, "lohnVermerke">, year: number, 
 const andereBetraege = (p: Payslip, r: Rechnung) =>
   r.ok && (r.brutto !== p.brutto || r.auszahlung !== p.auszahlung || r.lohnsteuer !== p.lohnsteuer || r.sv.arbeitgeber !== p.svArbeitgeber);
 
+/** Seit dem Festschreiben kam eine Bescheinigung zum Ausland dazu oder fiel weg */
+export const anderesAusland = (p: Pick<Payslip, "mitarbeiter">, e: Employee): boolean => !isDeepStrictEqual(p.mitarbeiter.lohn.ausland, e.ausland);
+
 /** Warum ein festgeschriebener Monat heute anders herauskäme: Fehlzeit, geänderte Lohndaten oder ein endgültiger Jahreswert */
 export type Ursache = "fehlzeit" | "daten" | "werte";
 
@@ -134,7 +140,7 @@ export async function ueberholte(
       throw error;
     });
     if (!angaben) continue;
-    const datenNeu = (geaendertAm(p.employeeId) ?? p.lockedAt) > p.lockedAt;
+    const datenNeu = (geaendertAm(p.employeeId) ?? p.lockedAt) > p.lockedAt || anderesAusland(p, e);
     const mitWertenVonHeute = berechneStand(p.mitarbeiter, p.year, p.month, land, angaben);
     const werteNeu = mitWertenVonHeute.ok && !isDeepStrictEqual(mitWertenVonHeute.sv.werte, p.sv.werte);
     const zeitenNeu = grundlage !== undefined && andereFehlzeiten(p, grundlage, e.fehlzeiten ?? []);
@@ -169,7 +175,8 @@ function istGehalt(p: Payslip, arbeitszeit: Employee["arbeitszeit"], fehlzeiten:
  */
 export function eigeneAngaben(p: Payslip, e: Zeiten, frueher: readonly Fehlzeit[] = []): EigeneAngaben {
   const grundlohn = grundlohnVon(p);
-  const regulaer = [e.fehlzeiten ?? [], frueher, []].some((fehlzeiten) => istGehalt(p, e.arbeitszeit, fehlzeiten));
+  const kurz = p.sv.kurzarbeit && grundlohn === kurzlohn(p.mitarbeiter.lohn.monatsgehalt, p.sv.kurzarbeit);
+  const regulaer = kurz || [e.fehlzeiten ?? [], frueher, []].some((fehlzeiten) => istGehalt(p, e.arbeitszeit, fehlzeiten));
   return { entgelt: grundlohn === 0 || regulaer ? undefined : grundlohn, grund: p.sv.ueberschreitung?.grund };
 }
 
@@ -212,13 +219,16 @@ async function angabenDesMonats(
     ...(entgelt ? { entgelt } : {}),
     ...(zahl ? { ueberschreitung: zahl } : {}),
     posten,
-    ...(brauchtJahresstand(posten) ? await jahresstandVor(q, e, year, month, vermerk) : {}),
+    ...(brauchtJahresstand(posten)
+      ? { ...(await jahresstandVor(q, e, year, month, vermerk)), spaeterFreigestellt: await spaeterFreigestellt(q, e, year, month) }
+      : {}),
     korrekturen: await offeneKorrekturen(q, e.id, year, month),
     vorschussOffen: await offenerVorschuss(q, e.id, year, month),
     teilmonat: { methode: betrieb.teilmonat, arbeitszeit: e.arbeitszeit },
     ...(betrieb.kirchePauschal === "vereinfacht" ? { kirchePauschal: "vereinfacht" as const } : {}),
     ...(e.gruppe === "kurzfristig" ? { kurzfristigVorher: await fruehereKurzfristige(q, e) } : {}),
     ...(e.pauschal === 25 ? { kurzfristigMonate: await abgerechneteMonate(q, e.id) } : {}),
+    ...(await kurzarbeitVon(q, e, year, month)),
     ...(await ausgleichImDezember(q, e, year, month, land)),
   };
 }

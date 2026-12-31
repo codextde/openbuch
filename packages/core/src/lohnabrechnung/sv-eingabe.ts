@@ -15,7 +15,7 @@ export function jahresprognose(e: LohnabrechnungEingabe, jahr: MinijobJahr, entg
 const laengerAlsVierWochen = (von: string, bis: string | null) => bis === null || arbeitstageImZeitraum(von, bis, [1, 1, 1, 1, 1, 1, 1]) > 28;
 
 /** Eingabe der Sozialversicherung für den laufenden Lohn und Einmaliges eines Monats */
-export function svEingabe(e: LohnabrechnungEingabe, entgelt: Cents, einmal: Cents, { svTage, lohntage }: Abrechnungszeitraum): SvEingabe {
+export function svEingabe(e: LohnabrechnungEingabe, entgelt: Cents, einmal: Cents, { svTage, lohntage }: Abrechnungszeitraum, fiktiv = 0): SvEingabe {
   const s = e.stammdaten;
   if (s.art === "ggf") return { personengruppe: "ggf", entgelt };
   const jahr = e.jahresstand;
@@ -45,6 +45,7 @@ export function svEingabe(e: LohnabrechnungEingabe, entgelt: Cents, einmal: Cent
       sachsen: e.bundesland === "SN",
       umlagen: s.umlagen,
       ...(s.mehrfach ? { mehrfach: { ...s.mehrfach, regelmaessig: s.mehrfach.andere } } : {}),
+      ...(fiktiv > 0 ? { fiktiv } : {}),
       ...einmalzahlung,
     };
   }

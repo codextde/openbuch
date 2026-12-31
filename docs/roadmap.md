@@ -43,7 +43,7 @@ Schon verkündet, aber erst ab 2028 wirksam. OpenBuch baut es vor dem genannten 
 | 1.1.2028 | Zuschlag für mitversicherte Ehegatten: 2,5 Punkte Krankenversicherung, 0,52 Punkte Pflegeversicherung | § 242b SGB V, BGBl. 2026 I Nr. 228; § 55c SGB XI, Nr. 438 |
 | 1.1.2028 | Minijob: Pflegebeitrag des Arbeitgebers in Höhe des Beitragssatzes; Faktor F mit Pflegeversicherung | § 59b SGB XI, § 20 Abs. 2a SGB IV, BGBl. 2026 I Nr. 438 |
 | 1.1.2028 | Teilarbeitsunfähigkeit mit teilweisem Krankengeld, Abruf und Zustimmung elektronisch ab 1.7.2028 | § 44c SGB V, § 109 SGB IV, BGBl. 2026 I Nr. 228 |
-| 1.1.2028 | Insolvenzgeldumlage 0,15 %; Kurzarbeitergeld nur noch elektronisch | § 360 SGB III, BGBl. 2026 I Nr. 411 |
+| 1.1.2028 | Insolvenzgeldumlage 0,15 %; [Kurzarbeitergeld](lohn-kurzarbeit.md) nur noch elektronisch beantragen | § 360 SGB III, BGBl. 2026 I Nr. 411 |
 | 1.1.2028 | Lohnsteuerabzug: Beiträge zur Altersvorsorge und Merkmale der privaten Kranken- und Pflegeversicherung | § 10 Abs. 2c, § 39 Abs. 4a, § 39a EStG, BGBl. 2026 I Nr. 408 |
 | 1.1.2029 | Freistellungsbescheinigung beim Bauabzug elektronisch beantragen; geänderte Lohnsteuerbescheinigung | § 48b, § 41b EStG, BGBl. 2026 I Nr. 408 |
 | 1.1.2029 | Kassenexport nach DSFinV-K 3.0, freiwillig ab 2028 | BZSt, DSFinV-K 3.0.1 |
@@ -94,7 +94,7 @@ Die ganze Liste mit dem besten Weg stattdessen steht unter [Was OpenBuch nicht s
 | Thema | Warum nicht | Was Haben stattdessen tut |
 | --- | --- | --- |
 | Meldungen an die Sozialversicherung, Beitragsnachweise, Erstattungsanträge | Nur aus systemgeprüften Programmen (§ 95b SGB IV, Prüfung durch die ITSG) | [Ausfüllliste](lohn-sv.md#sv-meldeportal) zum Eintragen im SV-Meldeportal der ITSG |
-| Datenübermittlung zur Betriebsprüfung der Rentenversicherung (euBP) | Nur aus systemgeprüften Programmen (§ 28p Abs. 6a SGB IV mit § 95b SGB IV) | Lohnbüro oder systemgeprüftes Entgeltprogramm; die Buchungen über den DATEV-Export |
+| Datenübermittlung zur Betriebsprüfung der Rentenversicherung (euBP) | Nur aus systemgeprüften Programmen (§ 28p Abs. 6a SGB IV mit § 95b SGB IV) | [Unterlagen für die Prüfung](lohn-pruefung.md#betriebsprüfung-der-rentenversicherung) als Tabellen für ein Lohnbüro oder den Prüfdienst; die Buchungen über den DATEV-Export |
 | Eigenes Geschäftskonto | Banklizenz | Abruf bestehender Konten über Enable Banking, FinTS oder Vivid, [Senden über FinTS](ueberweisungen-senden.md) |
 | Überweisungen senden für andere | Zahlungsauslösedienst, braucht eine Erlaubnis der BaFin (§ 10 ZAG) | Senden nur für das eigene Unternehmen auf dem eigenen Server, sonst die [SEPA-Datei](ueberweisungen.md) |
 | DATEV-Online-Schnittstellen | Kostenpflichtige Partnerschaft mit DATEV | [Belege von selbst per E-Mail](kanzlei-belegversand.md) an die Upload-Adresse der Kanzlei, dazu Buchungsstapel und [Belegbilder](exporte-datev-belegbilder.md) als Dateien |

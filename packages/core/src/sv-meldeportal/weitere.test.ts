@@ -2,7 +2,17 @@ import { describe, expect, it } from "vitest";
 import { type LohnStammdaten, lohnabrechnung } from "../lohnabrechnung/index.ts";
 import { lohnposten } from "../lohnarten.ts";
 import { LOHNARTEN } from "../lohnarten.ts";
-import { type DeuevMeldung, endeErsterVollerMonat, meldungen, type SvAbrechnung, type SvAnlass, type SvPerson, weitereMeldungen } from "./index.ts";
+import {
+  type DeuevMeldung,
+  endeErsterVollerMonat,
+  type LohnEnde,
+  meldungen,
+  type SvAbrechnung,
+  type SvAnlass,
+  type SvPerson,
+  uvTeile,
+  weitereMeldungen,
+} from "./index.ts";
 
 /*
  * Meldungen aus Unterbrechungen, Elternzeit, Freistellung, Einmalzahlung und Unfallversicherung. Zeiträume und Fristen nach
@@ -50,7 +60,12 @@ function abrechnung(person: SvPerson, monat: number): SvAbrechnung {
 
 const anlass = (art: SvAnlass["art"], von: string, bis: string | null, angaben: SvAnlass["angaben"] = {}): SvAnlass => ({ id: von, art, von, bis, angaben });
 
-const UV = { betriebsnummer: "15250094", unternehmensnummer: "123456789012345", tarifstelle: "900", hoechstbetrag: 40_000_00 };
+const UV = {
+  betriebsnummer: "15250094",
+  unternehmensnummer: "123456789012345",
+  tarifstellen: [{ id: "t1", nummer: "900", name: "", abJahr: 2024, bisJahr: null }],
+  hoechstbetrag: (): number | null => 40_000_00,
+};
 
 function eingabe(monate: number[], anlaesse: SvAnlass[], lohn: Partial<LohnStammdaten> = {}, gemeldet: string[] = []) {
   const person = { ...PERSON, lohn: { ...LOHN, ...lohn } };
@@ -65,7 +80,9 @@ function eingabe(monate: number[], anlaesse: SvAnlass[], lohn: Partial<LohnStamm
     anlaesse,
     gemeldet: (g: string) => gemeldet.includes(g),
     uv: UV,
-    stunden: () => 1_900_00,
+    uvZuordnungen: [],
+    stunden: () => null,
+    stundenJahr: () => 1_900_00,
   };
 }
 const feld = (m: DeuevMeldung, name: string) => m.abschnitte.flatMap((a) => a.felder).find((f) => f.name === name)?.wert;
@@ -144,6 +161,58 @@ describe("Unbezahlt frei und Wechsel des Programms", () => {
   });
 });
 
+describe("Insolvenz (§ 8a DEÜV, Meldegründe 33, 70, 71 und 72)", () => {
+  const halbjahr = [1, 2, 3, 4, 5, 6];
+  const ganz = [...halbjahr, 7, 8, 9, 10, 11, 12];
+  const frei = (von: string) => anlass("insolvenz", von, null, { freigestellt: true });
+
+  it("meldet Weiterbeschäftigte zum Tag davor ab und neu an", () => {
+    const liste = alle(eingabe(ganz, [anlass("insolvenz", "2026-07-01", null)]));
+    expect(mitGrund(liste, "33").map(zeitraum)).toEqual([["01.01.2026", "30.06.2026"]]);
+    expect(mitGrund(liste, "13").map((m) => m.anlass)).toEqual(["2026-07-01"]);
+    expect(
+      mitGrund(liste, "50")
+        .filter((m) => m.anlass === "2026-12-31")
+        .map(zeitraum),
+    ).toEqual([["01.07.2026", "31.12.2026"]]);
+  });
+
+  it("meldet Freigestellte mit 71 ab und am rechtlichen Ende mit 72, ohne neue Anmeldung", () => {
+    const liste = alle(eingabe([...halbjahr, 7, 8, 9], [frei("2026-07-01")], { austritt: "2026-09-30" }));
+    expect(mitGrund(liste, "71").map(zeitraum)).toEqual([["01.01.2026", "30.06.2026"]]);
+    expect(mitGrund(liste, "71")[0]!.frist).toBe("2026-08-11");
+    expect(mitGrund(liste, "72").map(zeitraum)).toEqual([["01.07.2026", "30.09.2026"]]);
+    expect(liste.filter((m) => ["13", "30", "33"].includes(m.grund))).toEqual([]);
+  });
+
+  it("gibt für Freigestellte am 31. Dezember die Jahresmeldung mit 70 ab", () => {
+    const liste = alle(eingabe(ganz, [frei("2026-07-01")]));
+    expect(mitGrund(liste, "70").map(zeitraum)).toEqual([["01.07.2026", "31.12.2026"]]);
+  });
+
+  it("teilt einen Monat nicht selbst auf, sondern verlangt das Entgelt", () => {
+    const liste = alle(eingabe([...halbjahr, 7, 8, 9], [frei("2026-07-15")], { austritt: "2026-09-30" }));
+    for (const grund of ["71", "72"]) {
+      const [m] = mitGrund(liste, grund);
+      expect(m!.vollstaendig).toBe(false);
+      expect(m!.hinweise.join()).toContain("Im Monat 07/2026 liegt der Schnitt mitten im Monat; abgerechnet sind 4.000,00");
+    }
+  });
+});
+
+describe("Vorzeitiger Lohnnachweis (DGUV, Verfahrensbeschreibung 2.4)", () => {
+  it("nennt je Anlass Grund und letzten Tag, auch am 31. Dezember", () => {
+    const im = (jahr: number, ...enden: LohnEnde[]) => uvTeile(enden, jahr, "1", [])[0]!.ende;
+    expect(im(2026, { art: "schliessung", tag: "2026-12-31" })).toEqual({ grund: "UV05", letzterTag: "2026-12-31" });
+    expect(im(2026, { art: "ohne-beschaeftigte", tag: "2026-08-31" })).toEqual({ grund: "UV07", letzterTag: "2026-08-31" });
+    expect(im(2026, { art: "insolvenz", tag: "2026-07-15" })).toEqual({ grund: "UV08", letzterTag: "2026-07-14" });
+    // Wechsel zum Jahresanfang: Der letzte Tag liegt im alten Jahr
+    expect(im(2026, { art: "programmwechsel", tag: "2027-01-01" })).toEqual({ grund: "UV06", letzterTag: "2026-12-31" });
+    expect(im(2027, { art: "programmwechsel", tag: "2027-01-01" })).toBeNull();
+    expect(im(2026, { art: "schliessung", tag: "2026-10-31" }, { art: "insolvenz", tag: "2026-07-01" })?.grund).toBe("UV08");
+  });
+});
+
 describe("An- und Abmeldung zusammen (§ 8 Abs. 2 DEÜV)", () => {
   const kurz = { eintritt: "2026-05-01", austritt: "2026-05-31" };
   it("nur, solange die Anmeldung nicht abgegeben ist", () => {
@@ -188,7 +257,7 @@ describe("UV-Jahresmeldung (§ 28a Abs. 2a SGB IV)", () => {
   });
 
   it("nimmt nach einem Programmwechsel die Werte der Monate davor dazu, auch in die Jahresmeldung", () => {
-    const e = { ...eingabe([7, 8, 9, 10, 11, 12], []), ruht: () => false, uv: { ...UV, hoechstbetrag: null } };
+    const e = { ...eingabe([7, 8, 9, 10, 11, 12], []), ruht: () => false, uv: { ...UV, hoechstbetrag: () => null } };
     const mit = (uvStunden: number | null) => alle({ ...e, vortrag: () => ({ bisMonat: 6, rvEntgelt: 24_000_00, uvEntgelt: 10_000_00, uvStunden }) });
     expect(mitGrund(alle(e), "92")[0]).toMatchObject({ vollstaendig: false });
     const [m] = mitGrund(mit(1_000_00), "92");
