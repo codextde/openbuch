@@ -15,23 +15,17 @@ import {
   kapitalZuordnung,
   eigenkapital,
   type Kontenentwicklung,
+  type Kontenrahmen,
   resolveOwnAccount,
+  vortragskonto,
   type Wirtschaftsjahr,
 } from "@haben/core";
 import { and, eq, gte, lte, sql } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../../db/index.ts";
 import { UserError } from "../../../errors.ts";
-import { bilanzBeginn } from "../../buchhaltung/index.ts";
+import { bilanzBeginn, firmaImJahr, ladeVortragszuordnung } from "../../buchhaltung/index.ts";
 import { loadOwnAccountParents } from "../../eigene-konten/index.ts";
-import {
-  type Company,
-  einlageAm,
-  gbrPartnerDerBuchung,
-  type Gesellschafter,
-  gesellschafterListe,
-  loadCompany,
-  wirtschaftsjahrDerFirma,
-} from "../../stammdaten/index.ts";
+import { type Company, einlageAm, gbrPartnerDerBuchung, type Gesellschafter, gesellschafterListe, wirtschaftsjahrDerFirma } from "../../stammdaten/index.ts";
 
 /*
  * Kapitalkonten je Gesellschafter aus dem Journal, nur in Jahren mit Bilanz. DATEV führt alle Gesellschafter auf denselben
@@ -59,7 +53,7 @@ export interface Kapitalkonten {
 
 /** Firmendaten einer Personengesellschaft mit Bilanz im Jahr; sonst eine Meldung */
 export async function bilanzierendeGesellschaft(q: Db | Tx, year: number): Promise<Company> {
-  const company = await loadCompany(q);
+  const company = await firmaImJahr(year, q);
   if (!isPersonengesellschaft(company.rechtsform)) throw new UserError("Kapitalkonten je Gesellschafter gibt es nur in einer Personengesellschaft.");
   if (gewinnermittlungImJahr(company, year) !== "bilanz")
     throw new UserError(`Für ${year} gilt die EÜR. Kapitalkonten im Journal gibt es erst mit der Bilanz.`);
@@ -68,7 +62,7 @@ export async function bilanzierendeGesellschaft(q: Db | Tx, year: number): Promi
 
 /**
  * Zeilen auf Kapitalkonten bis zum Ende des Jahres: aus Vorjahren je Konto summiert, im Jahr je Buchung. Eröffnungen zählen zum
- * Anfang, ebenso alles davor; Buchungen vor dem Bilanzbeginn und in einem früheren Kontenrahmen bleiben außen vor.
+ * Anfang, ebenso alles davor, auch aus einem früheren Kontenrahmen; Buchungen vor dem Bilanzbeginn bleiben außen vor.
  */
 export async function kapitalzeilen(q: Db | Tx, company: Company, wj: Wirtschaftsjahr) {
   const e = schema.journalEntries;
@@ -85,25 +79,31 @@ export async function kapitalzeilen(q: Db | Tx, company: Company, wj: Wirtschaft
   const buchung = sql<string>`case when ${e.date} < ${wj.von} then 'vortrag' when ${eroeffnung} then 'eroeffnung'
     else coalesce(${umgebuchte}, ${e.reversesId}, ${e.id})::text end`;
   const rows = await q
-    .select({ partner, account: l.account, entry: buchung, saldo: sql<string>`sum(${l.debit} - ${l.credit})` })
+    .select({ partner, kontenrahmen: e.kontenrahmen, account: l.account, entry: buchung, saldo: sql<string>`sum(${l.debit} - ${l.credit})` })
     .from(e)
     .innerJoin(l, eq(l.entryId, e.id))
     .where(
       and(
         lte(e.date, wj.bis),
         beginn ? gte(e.date, beginn) : undefined,
-        eq(e.kontenrahmen, company.kontenrahmen),
         // Nur Kontenklassen, in denen Kapitalkonten liegen (openbuch/gesellschafterkonten.ts in @haben/core)
-        company.kontenrahmen === "SKR03" ? sql`${l.account} ~ '^(0[89]|1[89]|9)'` : sql`${l.account} ~ '^(00[5-8]|2|9)'`,
+        sql`${l.account} ~ case ${e.kontenrahmen} when 'SKR03' then '^(0[89]|1[89]|9)' else '^(00[5-8]|2|9)' end`,
       ),
     )
-    .groupBy(sql`1`, sql`2`, sql`3`);
-  const eigene = await loadOwnAccountParents(company.kontenrahmen, q);
+    .groupBy(sql`1`, sql`2`, sql`3`, sql`4`);
+  const eigene = { SKR03: await loadOwnAccountParents("SKR03", q), SKR04: await loadOwnAccountParents("SKR04", q) };
+  const kr = company.kontenrahmen;
+  const neu = { SKR03: await ladeVortragszuordnung("SKR03", kr, q), SKR04: await ladeVortragszuordnung("SKR04", kr, q) };
+  const konto = (gebucht: Kontenrahmen, account: string) => {
+    const eigenes = resolveOwnAccount(gebucht, account, eigene[gebucht]);
+    // Aus einem früheren Rahmen kommt nur der Vortrag: Entnahmen und Anteile stehen dann auf dem Kapitalkonto selbst
+    return gebucht === kr ? eigenes : (neu[gebucht](vortragskonto(gebucht, eigenes)) ?? eigenes);
+  };
   return rows.map((r) => ({
     partner: r.partner === null ? null : Number(r.partner),
     zeile: {
       entry: r.entry,
-      account: resolveOwnAccount(company.kontenrahmen, r.account, eigene),
+      account: konto(r.kontenrahmen, r.account),
       saldo: Number(r.saldo),
       anfang: r.entry === "vortrag" || r.entry === "eroeffnung",
     } satisfies KapitalZeile,

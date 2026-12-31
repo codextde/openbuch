@@ -88,15 +88,14 @@ describe.skipIf(!testDatabaseUrl)("Beginn des Wirtschaftsjahres in den Firmendat
     expect((await company.loadCompany()).wirtschaftsjahrBeginn).toBe(1);
   });
 
-  it("Kontenrahmen: nach der ersten Buchung fest, in App und Datenbank (drizzle/0101), auch zum Kalenderjahreswechsel", async () => {
+  it("Kontenrahmen: im gebuchten Wirtschaftsjahr fest, in App und Datenbank, auch zum Kalenderjahreswechsel", async () => {
     await sql`update company set kontenrahmen = 'SKR03', wirtschaftsjahr_beginn = 10`;
     // Gebucht im Dezember 2025: Die Jahressperre (0457) greift im neuen Kalenderjahr nicht, der Wechsel wäre mitten im Wirtschaftsjahr
     await cash.createCashEntry(actor, { kind: "einlage", date: "2025-12-01", amount: 5_000 }, "2025-12-01");
-    expect((await guard.settingsLocks("2026-01-02")).kontenrahmen).toMatch(/ab der ersten Buchung fest/);
+    expect((await guard.settingsLocks("2026-01-02")).kontenrahmen).toMatch(/Im Wirtschaftsjahr 2026 \(ab 01\.10\.2025\) gibt es schon Buchungen/);
     await expect(guard.saveCompany(actor, { ...(await eingabe()), kontenrahmen: "SKR04" }, "2026-01-02")).rejects.toThrow(/^Kontenrahmen: /);
-    expect(await failure(sql`update company set kontenrahmen = 'SKR04'`)).toMatch(
-      /Der Kontenrahmen einer Gesellschaft mit Bilanz lässt sich nur vor der ersten Buchung festlegen/,
-    );
+    // Die Datenbank prüft mit ihrer Uhr: Auch später sperrt sie, solange das Jahr davor nicht abgeschlossen ist
+    expect(await failure(sql`update company set kontenrahmen = 'SKR04'`)).toMatch(/gibt es schon Buchungen|noch nicht abgeschlossen/);
   });
 
   it("Ist/Soll und Kleinunternehmer bleiben bei Beginn Oktober im Kalenderjahr (§ 16 Abs. 1 Satz 2 UStG)", async () => {
@@ -116,17 +115,20 @@ describe.skipIf(!testDatabaseUrl)("Beginn des Wirtschaftsjahres in den Firmendat
     });
   });
 
-  it("lehnt einen Wechsel des Kontenrahmens bei abweichendem Wirtschaftsjahr auch vor der ersten Buchung ab", async () => {
-    // Zusammen mit dem Beginn festlegen geht (Einrichtung, Übernahme einer Einstellungsdatei)
+  it("der Kontenrahmen gilt für das Wirtschaftsjahr: vor der ersten Buchung frei, danach bis zum nächsten Beginn fest", async () => {
     await guard.saveCompany(actor, { ...(await eingabe()), wirtschaftsjahrBeginn: 10, kontenrahmen: "SKR03" }, today);
-    // Mit gespeichertem Beginn Oktober nicht mehr; das Feld nennt den Grund
-    expect((await guard.settingsLocks(today)).kontenrahmen).toMatch(/erst den Beginn des Wirtschaftsjahres auf Januar stellen/);
-    await expect(guard.saveCompany(actor, { ...(await eingabe()), kontenrahmen: "SKR04" }, today)).rejects.toThrow(
-      /^Kontenrahmen: Bei abweichendem Wirtschaftsjahr lässt sich der Kontenrahmen nicht wechseln/,
-    );
-    // Zurück auf Januar, dann geht der Wechsel
-    await guard.saveCompany(actor, { ...(await eingabe()), wirtschaftsjahrBeginn: 1 }, today);
+    expect((await guard.settingsLocks(today)).kontenrahmen).toBeNull();
     await guard.saveCompany(actor, { ...(await eingabe()), kontenrahmen: "SKR04" }, today);
-    expect(await company.loadCompany()).toMatchObject({ kontenrahmen: "SKR04", wirtschaftsjahrBeginn: 1 });
+    expect(await company.loadCompany()).toMatchObject({ kontenrahmen: "SKR04", wirtschaftsjahrBeginn: 10 });
+    // Gebucht im November 2025: Das Wirtschaftsjahr 2026 läuft, auch wenn im Kalenderjahr 2026 noch nichts gebucht ist
+    await cash.createCashEntry(actor, { kind: "einlage", date: "2025-11-03", amount: 5_000 }, "2025-11-03");
+    const locks = await guard.settingsLocks("2026-01-02");
+    expect(locks.kontenrahmen).toBe(
+      "Im Wirtschaftsjahr 2026 (ab 01.10.2025) gibt es schon Buchungen. Wechseln geht nur zu seinem Beginn, bevor darin gebucht wird.",
+    );
+    expect(locks.versteuerung).toBeNull();
+    await expect(guard.saveCompany(actor, { ...(await eingabe()), kontenrahmen: "SKR03" }, "2026-01-02")).rejects.toThrow(
+      /^Kontenrahmen: Im Wirtschaftsjahr 2026/,
+    );
   });
 });

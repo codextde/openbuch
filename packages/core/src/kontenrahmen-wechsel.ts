@@ -6,6 +6,7 @@ import { DARLEHEN_KONTEN } from "./darlehen.ts";
 import { LOHN_KONTEN, LOHN_SACHBEZUG_KONTEN } from "./lohn-buchung.ts";
 import { LOHNBUERO_KONTEN } from "./lohnbuero/arten.ts";
 import { fruehereKonten } from "./kontenaenderungen.ts";
+import { KAPITAL_PAARE } from "./openbuch/kapital-paare.ts";
 import { OPENBUCH_KONTONUMMERN } from "./openbuch/konten.ts";
 import { PAUSCHALE_KONTEN } from "./pauschalen.ts";
 import { ACCOUNTS, EXPENSE_CATEGORIES, paymentProviderAccount, type Kontenrahmen } from "./posting.ts";
@@ -60,6 +61,7 @@ function allePaare(): Paar[] {
   // Verrechnungskonten der Zahlungsdienstleister
   for (const i of abEins(BANK_SACHKONTO_MAX)) out.push([bankSachkonto("SKR03", i), bankSachkonto("SKR04", i)]);
   for (const i of abEins(9)) out.push([paymentProviderAccount("SKR03", i), paymentProviderAccount("SKR04", i)]);
+  out.push(...KAPITAL_PAARE);
   return out;
 }
 
@@ -95,6 +97,13 @@ const ZUORDNUNG = baueZuordnung();
 export function kontoImKontenrahmen(von: Kontenrahmen, nach: Kontenrahmen, konto: string): string | null {
   if (von === nach) return konto;
   return ZUORDNUNG[von].get(konto) ?? null;
+}
+
+/** Ein Konto und das gleicher Rolle im anderen Rahmen: für offene Beträge, die vor einem Wechsel entstanden sind */
+export function kontoJeRahmen(kontenrahmen: Kontenrahmen, konto: string): { kontenrahmen: Kontenrahmen; konto: string }[] {
+  const anderer = kontenrahmen === "SKR03" ? "SKR04" : "SKR03";
+  const gegen = kontoImKontenrahmen(kontenrahmen, anderer, konto);
+  return [{ kontenrahmen, konto }, ...(gegen === null ? [] : [{ kontenrahmen: anderer, konto: gegen } as const])];
 }
 
 /** Zeilen mit den Konten des anderen Kontenrahmens, oder null, wenn ein Konto sich nicht eindeutig übertragen lässt */

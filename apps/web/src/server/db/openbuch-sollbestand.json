@@ -1422,6 +1422,27 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_kontenrahmen_vortraege",
+        "name": "openbuch_kontenrahmen_vortraege_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_kontenrahmen_vortraege_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_kontenrahmen_vortraege FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_kontenrahmen_vortraege",
+        "name": "openbuch_kontenrahmen_vortraege_fest",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_kontenrahmen_vortraege_fest BEFORE INSERT OR DELETE OR UPDATE ON public.openbuch_kontenrahmen_vortraege FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_kontenrahmen_vortraege_fest()",
+        "function": "public.haben_openbuch_kontenrahmen_vortraege_fest()"
+      },
+      {
+        "table": "public.openbuch_kontenrahmen_vortraege",
+        "name": "openbuch_kontenrahmen_vortraege_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_kontenrahmen_vortraege_no_truncate BEFORE TRUNCATE ON public.openbuch_kontenrahmen_vortraege FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_konto_ibans",
         "name": "openbuch_konto_ibans_audit",
         "enabled": "O",
@@ -3340,7 +3361,9 @@
       "public.haben_check_advance_rechtsform()",
       "public.haben_check_company_kontenrahmen_kapg()",
       "public.haben_check_company_rechtsform()",
+      "public.haben_check_company_settings()",
       "public.haben_check_payslip()",
+      "public.haben_check_transition_company()",
       "public.haben_lohn_stufe_c_bestand()",
       "public.haben_reject_booked_addition()",
       "public.haben_reject_booked_asset()",
@@ -3369,8 +3392,8 @@
         "config": ["search_path=public, pg_temp"],
         "language": "plpgsql",
         "securityDefiner": false,
-        "sourceHash": "398bc46e2d3e7ca049e2a40f4e9e40269db1960e16786d2f240da5602d8f2ab0",
-        "definitionHash": "24f1625c02665fc0ab9c1facdc480fc284d81606e52d175d9905589f5827356b"
+        "sourceHash": "548a43655a7486da5acd76534a577f71f9869fe1900c1f49d544675646299441",
+        "definitionHash": "6c52c85a65d2b95fab3d3a717f6cb02f42bed59813c52b25f94ee4481532838e"
       },
       {
         "name": "public.haben_check_company_rechtsform()",
@@ -3381,12 +3404,28 @@
         "definitionHash": "0cadb8369c894cb64590defc645935ff2d32c9bda79d5d39d470bbb3cc9de6ff"
       },
       {
+        "name": "public.haben_check_company_settings()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "47eebc4e26e836eede7a7f5feec6272c230a7b7dc38eb61859a02e32cac5b7d1",
+        "definitionHash": "c8de71bb6cc10437302b677ad2230cdbe5b4acb99b4bb343d09c0554b7a087b9"
+      },
+      {
         "name": "public.haben_check_payslip()",
         "config": ["search_path=public, pg_temp"],
         "language": "plpgsql",
         "securityDefiner": false,
         "sourceHash": "8639955ac1f13e04880d7c5b8d7524150f77a6b6340597708b92e51341c90d8d",
         "definitionHash": "c7f95118ebeb8b573d1c4543c11ed87c47a15455d22a5446b485cdb5cc5e3a0a"
+      },
+      {
+        "name": "public.haben_check_transition_company()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "bdbf41cf6d25d1a51f3345e4d6574aa7d0ce8e7985fe60a50377c0aa6bf4e04c",
+        "definitionHash": "928425176e7bc561105ad266792b927e33fe71cd1bc973e323cef1b170d325c9"
       },
       {
         "name": "public.haben_openbuch_afa_einmal()",
@@ -3539,6 +3578,14 @@
         "securityDefiner": false,
         "sourceHash": "d7c8171224404d8bf13181ba244610287658ba177e76213267b463dcba35f9ca",
         "definitionHash": "7bda54fbd9f318a67753e4dd113a29fb02977d56f08901e911ee233585715315"
+      },
+      {
+        "name": "public.haben_openbuch_kontenrahmen_vortraege_fest()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "079456c19d5f2dd1569427ca313d163dcfda21ecd56933721ac3cdd64fd8eda6",
+        "definitionHash": "1a360d603f26a8c834bbe0a810b0435b0ea7c5bf7de518bbe520785af93f509a"
       },
       {
         "name": "public.haben_openbuch_lohn_korrektur_schutz()",

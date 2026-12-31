@@ -26,7 +26,7 @@ Die Summe aller Vorträge ist null wie im Journal. Bestandskonten sind nach DATE
 Die Klasse 9 trägt ebenfalls vor, ebenso Debitoren und Kreditoren (10000 bis 99999) aus einem [Belegimport](belegimport.md#zahlungen-journal-und-eür).
 
 - **Berechnet, nicht gebucht:** Bucht jemand nachträglich ins Vorjahr (eine Rechnung vom 31.12., eine Abschlussbuchung), stimmt der Vortrag sofort wieder.
-- **Kontenrahmen:** Vorgetragen wird im Kontenrahmen der Firmendaten; bei GmbH und UG ist er deshalb ab der ersten Buchung fest. Im Einzelunternehmen mit EÜR gibt es keine Eröffnung; [Konten](buchhaltung-konten.md#bei-eür) rechnet den Vortrag dort nur für die Anzeige.
+- **Kontenrahmen:** Vorgetragen wird im Kontenrahmen des Jahres. Nach einem [Wechsel](buchhaltung-kontenrahmen.md#wechsel-mit-bilanz) stehen die Bestände auf den Konten des neuen. Im Einzelunternehmen mit EÜR gibt es keine Eröffnung; [Konten](buchhaltung-konten.md#bei-eür) rechnet den Vortrag dort nur für die Anzeige.
 - **DATEV:** Den DATEV-Export betrifft der Vortrag nicht; den Saldenvortrag in DATEV übernimmt die Steuerberatung aus dem Vorjahr.
 
 ## Eröffnungsbuchung

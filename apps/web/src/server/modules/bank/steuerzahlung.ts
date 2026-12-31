@@ -9,8 +9,9 @@ import {
   type PostingLine,
   type Rechtsform,
   type Steuerangabe,
+  kontoJeRahmen,
 } from "@haben/core";
-import { and, eq, lte, ne, sql } from "drizzle-orm";
+import { and, eq, lte, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { UserError } from "../../errors.ts";
 import { schema, type Tx } from "../../db/index.ts";
@@ -53,7 +54,8 @@ async function offeneRueckstellung(tx: Tx, konto: string, jahr: number, datum: s
   const l = schema.journalLines;
   const e = schema.journalEntries;
   const haben = sql<number>`coalesce(sum(${l.credit} - ${l.debit}), 0)`.mapWith(Number);
-  const konten = and(eq(l.account, konto), eq(e.kontenrahmen, kontenrahmen));
+  // Auch die Rückstellung aus der Zeit vor einem Wechsel des Kontenrahmens
+  const konten = or(...kontoJeRahmen(kontenrahmen, konto).map((k) => and(eq(l.account, k.konto), eq(e.kontenrahmen, k.kontenrahmen))));
   const [gebildet] = await tx
     .select({ betrag: haben })
     .from(l)

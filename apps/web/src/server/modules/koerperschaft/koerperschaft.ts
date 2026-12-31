@@ -23,7 +23,7 @@ import type { SteuerGrund } from "../../../lib/offene-afa.ts";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
-import { createManualEntry, iabAnlagenGewinn, iabEuerWerte, ledgerRange, saldenliste } from "../buchhaltung/index.ts";
+import { firmaImJahr, createManualEntry, iabAnlagenGewinn, iabEuerWerte, ledgerRange, saldenliste } from "../buchhaltung/index.ts";
 import { loadOwnAccountParents } from "../eigene-konten/index.ts";
 import { type Company, loadCompany, wirtschaftsjahrDerFirma, wirtschaftsjahrEinstellung } from "../stammdaten/index.ts";
 
@@ -280,7 +280,7 @@ export async function saldenMitKonto(company: Company, year: number, q: Db | Tx 
 
 /** Salden und Jahresergebnis des Jahres; null, wenn das Unternehmen keine Kapitalgesellschaft ist */
 async function berechne(year: number, angaben: KapgSteuerAngaben, q: Db | Tx = db): Promise<KapgSteuern | null> {
-  const company = await loadCompany(q);
+  const company = await firmaImJahr(year, q);
   if (!isKapitalgesellschaft(company.rechtsform)) return null;
   const salden = await saldenMitKonto(company, year, q);
   const [iab, anlagenkorrektur] = await Promise.all([iabEuerWerte(year, q), iabAnlagenGewinn(year, q)]);
@@ -321,7 +321,7 @@ export async function kapgSteuernJahr(year: number): Promise<{
   konten: ReturnType<typeof steuerKonten>;
   sperre: string | null;
 } | null> {
-  const company = await loadCompany();
+  const company = await firmaImJahr(year);
   if (!isKapitalgesellschaft(company.rechtsform)) return null;
   const { angaben, gespeichert, angehobenVon } = await angabenFor(year);
   return {

@@ -4,9 +4,11 @@ import { useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { Field } from "../../components/Field.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
+import { formatDate } from "../../lib/format.ts";
 import { menueGruppe } from "../../lib/menue-gruppe.ts";
 import { tabTitel } from "../../lib/tab-titel.ts";
 import { useAction } from "../../lib/use-action.ts";
+import { Bestaende } from "../../openbuch/kontenrahmen/Bestaende.tsx";
 import { getKontenrahmenVorschau, saveKontenrahmenWechsel } from "../../server/functions/kontenplan.ts";
 import styles from "../../styles/auswertungen.css?url";
 import eigene from "../../styles/kontenplan.css?url";
@@ -31,12 +33,14 @@ function WechselPage() {
   const wechseln = useServerFn(saveKontenrahmenWechsel);
   const { busy, notice, run } = useAction();
   const [nummern, setNummern] = useState<Record<string, string>>({});
+  const [bestaende, setBestaende] = useState<Record<string, string>>({});
   const [fragt, setFragt] = useState(false);
-  const ohneGegenstueck = vorschau.konten.filter((k) => k.bestand);
+  const ohneGegenstueck = vorschau.bilanz ? [] : vorschau.konten.filter((k) => k.bestand);
   const ausfuehren = () =>
     void run(async () => {
-      await wechseln({ data: { von, nummern } });
+      await wechseln({ data: { von, nummern, bestaende } });
       setNummern({});
+      setBestaende({});
       await router.invalidate();
     }, `Gebucht wird ab jetzt im ${nach}.`);
   return (
@@ -64,10 +68,11 @@ function WechselPage() {
         </div>
       )}
       <p className="muted small" style={{ margin: 0, maxWidth: 760 }}>
-        Ab {ab} bucht OpenBuch dann im {nach}. Frühere Jahre bleiben unverändert im {von}; unter Konten zeigst du sie auf Wunsch in den neuen Nummern. Bestände
-        wie Bank, Forderungen und Darlehen stehen im neuen Jahr von selbst auf dem neuen Konto.
+        Ab dem {formatDate(ab)} bucht OpenBuch dann im {nach}. Frühere Jahre bleiben unverändert im {von}; unter Konten zeigst du sie auf Wunsch in den neuen
+        Nummern. Bestände wie Bank, Forderungen und Darlehen stehen im neuen Jahr von selbst auf dem neuen Konto.
       </p>
       <EigeneKonten vorschau={vorschau} nummern={nummern} setNummern={setNummern} />
+      <Bestaende vorschau={vorschau} bestaende={bestaende} setBestaende={setBestaende} />
       {ohneGegenstueck.length > 0 && (
         <section className="card stack" aria-label="Bestände ohne neues Konto">
           <h2 style={{ margin: 0 }}>Bestände ohne neues Konto</h2>
@@ -82,8 +87,9 @@ function WechselPage() {
         open={fragt}
         title={`Auf ${nach} wechseln?`}
         facts={[
-          { label: "Gilt ab", value: String(ab), strong: true },
+          { label: "Gilt ab", value: formatDate(ab), strong: true },
           { label: "Eigene Konten", value: String(vorschau.eigene.length) },
+          ...(vorschau.bestaende.length > 0 ? [{ label: "Bestände", value: String(vorschau.bestaende.length) }] : []),
         ]}
         confirmLabel="Wechseln"
         onConfirm={ausfuehren}

@@ -26,5 +26,8 @@ const je = (feld: 2 | 3): Record<Kontenrahmen, Readonly<Record<string, string>>>
   SKR04: Object.fromEntries(KONTEN.map((k) => [nummer("SKR04", k), k[feld]])),
 });
 
+/** Dieselben Konten in beiden Kontenrahmen */
+export const GENOSSENSCHAFT_PAARE = KONTEN.map(([skr03, skr04]): [string, string] => [skr03, skr04]);
+
 export const GENOSSENSCHAFT_KONTO_NAMEN = je(2);
 export const GENOSSENSCHAFT_POSITIONEN = je(3);

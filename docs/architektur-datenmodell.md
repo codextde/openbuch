@@ -20,7 +20,7 @@ Hier steht je Tabelle ihr Zweck und ihr Schutz. Die Spalten stehen in `apps/web/
 | gesperrt mit … | Abhängige Zeilen: Einfügen, Ändern und Löschen abgelehnt, wenn der Kopf festgeschrieben ist; Teil seines Siegels | `journal_lines`, `invoice_lines`, `invoice_taxes`, `document_amounts`, `document_splits` |
 | nur anhängen | `UPDATE` und `DELETE` immer abgelehnt; Korrektur per Gegenzeile; manche mit eigenem Siegel | `audit_log`, `seals`, `bank_transactions`, `allocations`, `cash_entries`, `vat_return_submissions` |
 | versioniert | jede Änderung als neue Version; löschbar, solange nichts darauf verweist (Fremdschlüssel), die Versionen bleiben | `contacts` mit `contact_versions` |
-| teilweise fest | Einzelne Spalten ab einem Ereignis fest | `company` (Kontenrahmen, Versteuerung, Rechtsform ab der ersten Buchung; Beginn des Wirtschaftsjahres ab der ersten Buchung oder dem ersten Jahresabschluss), `assets` (ab der ersten AfA), Nummernkreise (Zähler darf nicht sinken) |
+| teilweise fest | Einzelne Spalten ab einem Ereignis fest | `company` (Kontenrahmen im gebuchten Wirtschaftsjahr, Versteuerung im gebuchten Jahr, Rechtsform ab der ersten Buchung; Beginn des Wirtschaftsjahres ab der ersten Buchung oder dem ersten Jahresabschluss), `assets` (ab der ersten AfA), Nummernkreise (Zähler darf nicht sinken) |
 | Audit | Änderbar, jede Änderung im Audit-Log | Einstellungen, Artikel, Vorlagen |
 | ohne Audit | Abgeleitete Daten oder Zugangsdaten | Sitzungen, Protokolle der API-Aufrufe |
 
@@ -255,6 +255,7 @@ Geschützte Tabellen und solche, deren Löschen das Audit-Log aufzeichnet, lehne
 | `openbuch_anlagen_angaben` | Angaben zur Anlage ohne Buchung: Inventar- und Seriennummer, Standort, Person, Antrieb, ersetzte Anlage | Audit, TRUNCATE gesperrt |
 | `openbuch_afa_einstellung` | Ab wann die AfA monatlich gebucht wird (eine Zeile) | Audit, TRUNCATE gesperrt |
 | `openbuch_kontenrahmen_konten` | Eigenes Konto im SKR03 und sein Gegenstück im SKR04 nach einem Wechsel des Kontenrahmens | Audit, TRUNCATE gesperrt |
+| `openbuch_kontenrahmen_vortraege` | Neues Konto jedes Bestands einer Bilanz beim Wechsel des Kontenrahmens | fest, sobald im neuen Jahr gebucht ist, Audit, TRUNCATE gesperrt |
 | `asset_depreciations` | Gebuchte AfA je Anlage und Jahr mit Verweis auf die Buchung | nur anhängen, Audit |
 | `iab_abzuege` | Investitionsabzugsbeträge: Abzugsjahr, Betrag, Art (neu oder übernommener Altbestand), Kosten, Gewinn, Prüfstand, Korrektur und `betrieb_id` (Betrieb eines Einzelunternehmens; leer gilt als Betrieb für Buchungszeilen ohne KOST1 und ohne Betriebe als der eine) | Audit, Sperre gegen `TRUNCATE` |
 | `iab_zuordnungen` | Zuordnung eines IAB zu einer Anlage mit Hinzurechnung und Herabsetzung | Audit, Sperre gegen `TRUNCATE` |

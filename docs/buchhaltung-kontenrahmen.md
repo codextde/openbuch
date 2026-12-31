@@ -16,16 +16,32 @@ Haben bucht nach SKR03 oder SKR04. Die Aufwandskonten stehen unter [Aufwandskont
 
 **Konten › Kontenplan › Zu SKR04 wechseln** (bzw. SKR03) zeigt vorher, was sich ändert: die neue Nummer jedes Kontos, auf das du seit dem Vorjahr gebucht hast, und einen Vorschlag für deine [eigenen Konten](buchhaltung-eigene-konten.md), den du anpassen kannst. Danach zeigen Bankregeln, Dauerbelege, wiederkehrende Einnahmen, Darlehen, Rechnungsentwürfe und ungebuchte Belege auf die neuen eigenen Konten.
 
-- Es geht zum Jahreswechsel, solange im neuen Jahr nichts gebucht und im alten nichts offen ist: keine AfA, kein Beleg und kein Bankumsatz ohne Zuordnung. Umsätze, die nicht in die Buchhaltung gehören, [blendest du aus](bank-abgleich.md#umsätze-ausblenden), oder du stellst am Konto den [Beginn der Buchhaltung](bank-abgleich.md#beginn-der-buchhaltung) ein. Bei Bilanzierung geht es nur vor der ersten Buchung.
+- Bei EÜR geht es zum Jahreswechsel, solange im neuen Jahr nichts gebucht und im alten nichts offen ist: keine AfA, kein Beleg und kein Bankumsatz ohne Zuordnung. Umsätze, die nicht in die Buchhaltung gehören, [blendest du aus](bank-abgleich.md#umsätze-ausblenden), oder du stellst am Konto den [Beginn der Buchhaltung](bank-abgleich.md#beginn-der-buchhaltung) ein.
+- Mit Bilanz geht es zu Beginn eines Wirtschaftsjahres, siehe [Wechsel mit Bilanz](#wechsel-mit-bilanz).
 - Gebuchte Jahre bleiben, wie sie sind: Festgeschriebene Buchungen darf OpenBuch nicht umnummerieren. **Konten** zeigt ein altes Jahr auf Wunsch in den **Nummern des** neuen Kontenrahmens, auch als CSV und PDF.
 - Bestände wie Bank, Forderungen und Darlehen stehen im neuen Jahr als Eröffnung auf dem neuen Konto ([Vortrag bei EÜR](buchhaltung-konten.md#bei-eür)). Anlagen schreibt OpenBuch dort weiter ab.
 
-Ein Wechsel gilt nur für künftige Buchungen. Ein noch offenes Zwischenkonto zieht nicht mit:
+Ein Wechsel gilt nur für künftige Buchungen. Bei EÜR zieht ein noch offenes Zwischenkonto nicht mit:
 
 - SKR03 1548 bzw. SKR04 1434 einer [Gutschrift „erstattet bereits Bezahltes“](belege-buchen.md#gutschrift-für-schon-bezahltes),
 - oder einer Vorsteuer, deren Umbuchung auf ihren Tag im neuen Jahr wartet ([Vorsteuer (Kz 66)](umsatzsteuer-vorsteuer.md#vorsteuer-kz-66)), bei § 13b auch SKR03 1725 / SKR04 3865.
 
 Der Altsaldo bleibt im alten Rahmen stehen. Die Umbuchung bucht im neuen Rahmen (bei der Vorsteuer etwa 1406 an 1434, bei der Gutschrift 1434 an 1406). Sie findet den geparkten Betrag trotzdem und bucht ihn nicht ein zweites Mal um.
+
+### Wechsel mit Bilanz
+
+GmbH, UG, eG, OHG, KG und Einzelunternehmen mit Bilanz wechseln zwischen zwei Wirtschaftsjahren, auch wenn deins nicht im Januar beginnt:
+
+1. Buche das alte Jahr zu Ende und mache den [Jahresabschluss](gmbh-abschluss-abschliessen.md). Danach stehen die Bestände fest.
+2. Öffne **Konten › Kontenplan › Zu SKR04 wechseln**, bevor im neuen Jahr etwas gebucht ist. Die Seite zeigt jeden Bestand mit seinem alten und seinem neuen Konto und die Summe in Soll und Haben.
+3. Hat ein Bestand im neuen Kontenrahmen kein eindeutiges Konto, trägst du es ein. Es muss im selben Posten der Bilanz liegen.
+
+Das neue Jahr beginnt dann mit der Schlussbilanz des alten ([§ 252 Abs. 1 Nr. 1 HGB](https://www.gesetze-im-internet.de/hgb/__252.html)), ohne Buchung. Auch das Kapital jedes Gesellschafters, offene Löhne und Steuerrückstellungen laufen weiter. Abschluss, E-Bilanz und Steuererklärungen früherer Jahre rechnen weiter mit ihren alten Konten.
+
+Zurück geht es, solange im neuen Jahr nichts gebucht ist. Danach steht die Zuordnung fest.
+
+> [!NOTE]
+> Bankumsätze des neuen Jahres kannst du vorher abrufen; ordne sie erst nach dem Wechsel zu. Stelle auch die [automatische Zuordnung](bank-automatik.md) bis dahin aus.
 
 Eine Rechnung mit [vertipptem Jahr](umsatzsteuer-abgeben.md#buchung-mit-vertipptem-jahr) stornierst du vor dem Wechsel, danach geht es oft nicht mehr.
 

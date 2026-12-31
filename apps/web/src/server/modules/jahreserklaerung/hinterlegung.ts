@@ -2,7 +2,8 @@ import { feststellungFehler, hinterlegungBilanz, hinterlegungFrist, hinterlegung
 import { buildHinterlegungPdf, companyFilename } from "@haben/dokumente";
 import { z } from "zod";
 import { UserError } from "../../errors.ts";
-import { loadCompany, wirtschaftsjahrDerFirma, type Company } from "../stammdaten/index.ts";
+import { firmaImJahr } from "../buchhaltung/index.ts";
+import { wirtschaftsjahrDerFirma, type Company } from "../stammdaten/index.ts";
 import { abschlussVermerke, type AbschlussVermerk } from "./abschluss-vermerke.ts";
 import { hinterlegt, hinterlegungsBilanzen } from "./openbuch/hinterlegung-gesellschaft.ts";
 import { beschlussFeststellung } from "./gesellschafterbeschluss.ts";
@@ -42,7 +43,7 @@ export function firmaOf(company: Company): HinterlegungFirma {
 
 /** Frist und Mängel für die Seite; null, wo es keine Hinterlegung gibt (Einzelunternehmen, laufendes Jahr) */
 export async function hinterlegungStand(year: number, today: string): Promise<HinterlegungStand | null> {
-  const company = await loadCompany();
+  const company = await firmaImJahr(year);
   const stichtag = wirtschaftsjahrDerFirma(company, year).bis;
   if (!hinterlegt(company.rechtsform) || stichtag >= today) return null;
   const { report, vorjahr, maengel } = await hinterlegungsBilanzen(year, company);
@@ -60,7 +61,7 @@ export async function hinterlegungStand(year: number, today: string): Promise<Hi
 
 /** Die Bilanz zur Hinterlegung mit den Angaben; wirft HinterlegungError, solange etwas fehlt */
 export async function hinterlegungBilanzFuer(year: number, angaben: HinterlegungEingaben, today: string): Promise<HinterlegungBilanz> {
-  const company = await loadCompany();
+  const company = await firmaImJahr(year);
   if (!hinterlegt(company.rechtsform))
     throw new HinterlegungError("Hinterlegen beim Unternehmensregister gibt es nur für GmbH und UG sowie die GmbH & Co. KG.");
   const stichtag = wirtschaftsjahrDerFirma(company, year).bis;

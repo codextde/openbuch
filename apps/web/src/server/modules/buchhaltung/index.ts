@@ -70,8 +70,10 @@ export { vorschauZeilen, type VorschauZeile } from "./vorschau-zeilen.ts";
 export { journalDatei } from "./journal-datei.ts";
 export { mitGeldkontoNamen } from "./geldkonto-namen.ts";
 export { mitLeerenKonten } from "./leere-konten.ts";
+export { anlagenkonto } from "./anlagenkonto.ts";
 export { inHeutigenNummern, type SaldenZeileHeute } from "./heutige-nummern.ts";
-export { kontenblattMitVortrag, kontenrahmenDesJahres, ladeEuerVortrag, saldenlisteMitVortrag } from "./euer-vortrag.ts";
+export { kontenblattMitVortrag, ladeEuerVortrag, saldenlisteMitVortrag } from "./euer-vortrag.ts";
+export { firmaImJahr, kontenrahmenDesJahres, ladeVortragszuordnung, saldenvortraege } from "./openbuch/saldenvortraege.ts";
 export { kontenblattPdf, saldenlistePdf, saldoZellen, zeitraumDateiname, zeitraumKopf } from "./saldenliste-datei.ts";
 export {
   accountName,

@@ -16,10 +16,10 @@ import { gewstAufwand, jahresangaben } from "./erklaerung-xml.ts";
 import { FORM_LABEL, jahreserklaerungAbgabe } from "./abgaben.ts";
 import { db, schema } from "../../db/index.ts";
 import { einlagekontoJahr } from "../ausschuettung/index.ts";
-import { iabAnlagenGewinn, iabEuerWerte } from "../buchhaltung/index.ts";
+import { firmaImJahr, iabAnlagenGewinn, iabEuerWerte } from "../buchhaltung/index.ts";
 import { jahresabschluss } from "../jahresabschluss/index.ts";
 import { SPERRE, uebermitteln } from "../elster/index.ts";
-import { companyIssuesWithField, loadCompany, missingAnnualFields, type Company, type CompanyField } from "../stammdaten/index.ts";
+import { companyIssuesWithField, missingAnnualFields, type Company, type CompanyField } from "../stammdaten/index.ts";
 import { kapgErklaerungAngaben, kapgSteuernJahr, KoerperschaftError, type KapgErklaerungAngaben } from "../koerperschaft/index.ts";
 import { sammelpostenHinweise, sammelpostenMischungImJahr } from "./sammelposten-mischung.ts";
 import { jahresvermerke } from "./vermerk.ts";
@@ -75,13 +75,13 @@ export interface Grundlagen {
 }
 
 export async function grundlagen(year: number, today: string): Promise<Grundlagen | null> {
-  const company = await loadCompany();
+  const company = await firmaImJahr(year);
   if (!isKapitalgesellschaft(company.rechtsform)) return null;
   const [jahr, { angaben }, abschluss, einlagekonto, iab, anlagenkorrektur, sammelpostenMischung, zulagen] = await Promise.all([
     kapgSteuernJahr(year),
     kapgErklaerungAngaben(year),
     jahresabschluss(year, today),
-    einlagekontoJahr(company, year),
+    einlagekontoJahr(year),
     iabEuerWerte(year),
     iabAnlagenGewinn(year),
     sammelpostenMischungImJahr(year),
