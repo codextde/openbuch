@@ -361,7 +361,7 @@ export function pruefdaten(d: Pruefdaten): Prueftabelle[] {
       d.unfallversicherung.flatMap((p) =>
         (p.teile ?? []).map((t): Zelle[] => [
           ag.uvBetriebsnummer,
-          ag.uvUnternehmensnummer,
+          p.unternehmensnummer,
           p.name,
           t.tarifstelle.nummer,
           t.euro * 100,

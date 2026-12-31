@@ -3,12 +3,13 @@ import {
   berichtCsv,
   type BerichtZeile,
   kalenderjahr,
-  lohnnachweisGegenstand,
   type LohnnachweisPerson,
   lohnnachweisPersonen,
   UV_TRAEGER,
+  uvTeilText,
   uvBezeichnung,
   uvTarifstellenImJahr,
+  uvTeileVon,
 } from "@haben/core";
 import { buildBerichtPdf, companyFilename } from "@haben/dokumente";
 import { formatDate } from "../../../lib/format.ts";
@@ -19,21 +20,25 @@ import { listVermerke, vermerkStand } from "./vermerke.ts";
 
 /* Seite Lohn › Unfallversicherung: Tarifstellen, Zuordnung und Lohnnachweis eines Jahres (docs/lohn-unfallversicherung.md) */
 
-const gerechnet = (p: LohnnachweisPerson | undefined) => ({
-  teile: p?.teile?.map((t) => ({ tarifstelle: uvBezeichnung(t.tarifstelle), euro: t.euro, stunden: t.stunden })) ?? [],
-  offen: p?.stand.offen ?? [],
-  abgerechnet: p !== undefined,
+const gerechnet = (teile: readonly LohnnachweisPerson[]) => ({
+  teile: teile.flatMap((p) => (p.teile ?? []).map((t) => ({ tarifstelle: uvBezeichnung(t.tarifstelle), euro: t.euro, stunden: t.stunden }))),
+  offen: [...new Set(teile.flatMap((p) => p.stand.offen))],
+  abgerechnet: teile.length > 0,
 });
 
-const nachweis = (d: ListenDaten, jahr: number) => alleLohnnachweise(d, jahr).find((n) => n.gegenstand === lohnnachweisGegenstand(jahr)) ?? null;
+const nachweise = (d: ListenDaten, jahr: number) => alleLohnnachweise(d, jahr).filter((n) => kalenderjahr(n.anlass) === jahr);
+
+const personenVon = (d: ListenDaten, jahr: number) => {
+  const eingaben = alleEingaben(d);
+  return uvTeileVon(d.uv, jahr).flatMap((teil) => lohnnachweisPersonen(eingaben, teil).map((p) => ({ ...p, teil })));
+};
 
 /** Entgelt und Stunden je Person und Tarifstelle eines Jahres */
-export const uvPersonen = async (jahr: number) => lohnnachweisPersonen(alleEingaben(await listenDaten()), jahr);
+export const uvPersonen = async (jahr: number): Promise<LohnnachweisPerson[]> => personenVon(await listenDaten(), jahr);
 
 export async function unfallversicherungSeite(jahr: number, heute: string) {
   const [d, uv, vermerke] = await Promise.all([listenDaten(), ladeUv(), listVermerke()]);
-  const personen = lohnnachweisPersonen(alleEingaben(d), jahr);
-  const n = nachweis(d, jahr);
+  const personen = personenVon(d, jahr);
   const traeger = UV_TRAEGER[d.uv.betriebsnummer];
   const imJahr = d.mitarbeiter.filter((m) => {
     const { art, eintritt, austritt } = m.person.lohn;
@@ -44,7 +49,7 @@ export async function unfallversicherungSeite(jahr: number, heute: string) {
     heute,
     traeger: {
       betriebsnummer: d.uv.betriebsnummer,
-      unternehmensnummer: d.uv.unternehmensnummer,
+      unternehmensnummer: uvTeileVon(d.uv, jahr)[0]!.unternehmensnummer,
       name: traeger?.name ?? "",
       ohneLohnnachweis: traeger?.ohneLohnnachweis ?? null,
       hoechstbetrag: d.uv.hoechstbetrag(jahr),
@@ -56,32 +61,33 @@ export async function unfallversicherungSeite(jahr: number, heute: string) {
       name: `${m.person.vorname} ${m.person.nachname}`,
       zuordnungen: uv.zuordnungen.filter((z) => z.employeeId === m.id),
       stunden: m.stundenJahr(jahr),
-      ...gerechnet(personen.find((p) => p.employeeId === m.id)),
+      ...gerechnet(personen.filter((p) => p.employeeId === m.id)),
     })),
-    nachweis: n && { ...n, stand: vermerkStand(vermerke, n.gegenstand, werteVon(n), d.verzichte) },
+    nachweise: nachweise(d, jahr).map((n) => ({ ...n, stand: vermerkStand(vermerke, n.gegenstand, werteVon(n), d.verzichte) })),
   };
 }
 
 /** Lohnnachweis mit den Werten je Person, als Beleg für die Prüfung (§ 165 Abs. 4 SGB VII) */
 export async function lohnnachweisDatei(jahr: number, format: "pdf" | "csv", heute: string) {
   const [d, company] = await Promise.all([listenDaten(), loadCompany()]);
-  const n = nachweis(d, jahr);
-  if (!n) return null;
-  const personen = lohnnachweisPersonen(alleEingaben(d), jahr);
-  const zeilen: BerichtZeile[] = personen.flatMap((p) =>
-    (p.teile ?? []).map((t) => ({ zellen: [p.name, uvBezeichnung(t.tarifstelle), t.euro * 100, t.stunden === null ? "fehlt" : String(t.stunden)] })),
+  const alle = nachweise(d, jahr);
+  if (alle.length === 0) return null;
+  const zeilen: BerichtZeile[] = personenVon(d, jahr).flatMap((p) =>
+    (p.teile ?? []).map((t) => ({
+      zellen: [`${p.name}${uvTeilText(p.teil)}`, uvBezeichnung(t.tarifstelle), t.euro * 100, t.stunden === null ? "fehlt" : String(t.stunden)],
+    })),
   );
   const bericht: Bericht = {
     titel: `Lohnnachweis ${jahr} an die Unfallversicherung`,
     firma: company.name,
     kopf: [["Stand", formatDate(heute)]],
     tabellen: [
-      {
-        titel: "Werte für das SV-Meldeportal",
+      ...alle.map((n) => ({
+        titel: alle.length > 1 ? `Werte für das SV-Meldeportal: ${n.titel}` : "Werte für das SV-Meldeportal",
         spalten: [{ titel: "Abschnitt" }, { titel: "Feld" }, { titel: "Eintragen", rechts: true }],
         zeilen: werteVon(n).map((w) => ({ zellen: [w.abschnitt, w.name, w.wert || "fehlt"] })),
         leer: "",
-      },
+      })),
       {
         titel: "Je Person",
         spalten: [{ titel: "Name" }, { titel: "Gefahrtarifstelle" }, { titel: "Entgelt in Euro", rechts: true }, { titel: "Stunden", rechts: true }],
@@ -90,7 +96,7 @@ export async function lohnnachweisDatei(jahr: number, format: "pdf" | "csv", heu
       },
     ],
     quer: false,
-    hinweise: ["Von OpenBuch gerechnet, nicht übermittelt. Abgegeben wird der Lohnnachweis im SV-Meldeportal.", ...n.hinweise],
+    hinweise: ["Von OpenBuch gerechnet, nicht übermittelt. Abgegeben wird der Lohnnachweis im SV-Meldeportal.", ...new Set(alle.flatMap((n) => n.hinweise))],
   };
   const filename = companyFilename(`Lohnnachweis-${jahr}`, company.name, format);
   return format === "csv" ? { format, filename, csv: berichtCsv(bericht) } : { format, filename, pdf: buildBerichtPdf(bericht, heute) };

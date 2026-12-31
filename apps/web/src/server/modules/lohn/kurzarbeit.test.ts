@@ -219,7 +219,7 @@ describe.skipIf(!testDatabaseUrl)("Kurzarbeit (Postgres)", () => {
     expect(await offen()).toEqual([{ lohnart: "krankenlohn", stunden: 40_00, eingetragen: 0, kurzarbeit: true }]);
     await lohn.saveLohnangabe(actor, { employeeId, lohnart: "stunden", von: "2026-10", menge: 48_00 });
     // Die vollen 80 Stunden wären Lohn und Kurzarbeitergeld für dieselbe Zeit
-    const { id: zuViel } = await lohn.saveLohnangabe(actor, { employeeId, lohnart: "krankenlohn", von: "2026-10", menge: 80_00 });
+    const zuViel = await lohn.saveLohnangabe(actor, { employeeId, lohnart: "krankenlohn", von: "2026-10", menge: 80_00 });
     expect(JSON.stringify((await lohn.abrechnen(actor, { year: 2026, month: 10, zahltag: "2026-10-28" })).fehler)).toMatch(/sind zusammen mehr als die 176,00/);
     await sql`delete from openbuch_lohnangaben where id = ${zuViel}`;
     await lohn.ausfallUebernehmen(actor, { employeeId, jahr: 2026, monat: 10 });

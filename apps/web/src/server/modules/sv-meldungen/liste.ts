@@ -17,7 +17,7 @@ import {
   type SvPerson,
   unterschiedVormonate,
   type UvAngaben,
-  uvEndeImJahr,
+  uvTeile,
   uvHoechstbetrag,
   type WeitereEingabe,
   weitereMeldungen,
@@ -37,7 +37,7 @@ import {
 } from "../lohn/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { listAnlaesse, listVerzichte, type SvAnlassZeile, type Verzicht } from "./anlaesse.ts";
-import { listEnden } from "./enden.ts";
+import { type LohnEndeZeile, listEnden } from "./enden.ts";
 import { asc } from "drizzle-orm";
 
 /*
@@ -73,6 +73,8 @@ export async function listenDaten(q: Db | Tx = db): Promise<ListenDaten> {
     listAnlaesse(q),
     listEnden(q),
   ]);
+  // Nach einer Insolvenz gilt die neue Nummer auch für die Betriebsdaten
+  const unternehmensnummer = enden.findLast((e) => e.unternehmensnummer !== "")?.unternehmensnummer ?? betrieb.uvUnternehmensnummer;
   return {
     ...lohn,
     ...abgaben,
@@ -86,7 +88,7 @@ export async function listenDaten(q: Db | Tx = db): Promise<ListenDaten> {
       unternehmensnummer: betrieb.uvUnternehmensnummer,
       tarifstellen: lohn.tarifstellen,
       hoechstbetrag: (jahr) => uvHoechstbetrag(betrieb.uvBetriebsnummer, jahr, betrieb.uvHoechstbetrag),
-      ende: (jahr) => uvEndeImJahr(enden, jahr),
+      teile: uvTeileJeJahr(lohn, enden, betrieb.uvUnternehmensnummer),
     },
     betriebsdaten: {
       betriebsnummer: betrieb.betriebsnummer,
@@ -94,12 +96,31 @@ export async function listenDaten(q: Db | Tx = db): Promise<ListenDaten> {
       strasse: company.strasse,
       plz: company.plz,
       ort: company.ort,
-      unternehmensnummer: betrieb.uvUnternehmensnummer,
+      unternehmensnummer,
       ansprechpartner: betrieb.ansprechpartner,
       telefon: betrieb.telefon,
       email: company.email,
     },
   };
+}
+
+/** Lohnnachweise je Jahr aus den eingetragenen Enden und den versicherten Monaten danach */
+function uvTeileJeJahr(lohn: SvLohnDaten, enden: readonly LohnEndeZeile[], unternehmensnummer: string): NonNullable<UvAngaben["teile"]> {
+  const austritt = new Map(lohn.mitarbeiter.map((m) => [m.id, m.person.lohn.austritt]));
+  const jahre = new Map(
+    [...new Set(lohn.abrechnungen.map((a) => a.jahr))].map((jahr) => [
+      jahr,
+      uvTeile(
+        enden,
+        jahr,
+        unternehmensnummer,
+        lohn.abrechnungen
+          .filter((a) => a.jahr === jahr && a.person.lohn.art !== "ggf")
+          .map((a) => ({ monat: a.monat, austritt: austritt.get(a.employeeId) ?? null })),
+      ),
+    ]),
+  );
+  return (jahr) => jahre.get(jahr) ?? uvTeile(enden, jahr, unternehmensnummer, []);
 }
 
 async function gueltigeAbgaben(q: Db | Tx): Promise<Pick<ListenDaten, "abgegeben" | "gemeldet">> {

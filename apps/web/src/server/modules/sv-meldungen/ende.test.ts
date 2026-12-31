@@ -50,7 +50,7 @@ describe.skipIf(!testDatabaseUrl)("Lohn beenden oder umziehen (Postgres)", () =>
   beforeEach(async () => {
     await leeren(
       sql,
-    )`truncate openbuch_lohn_ende, openbuch_uv_tarifstellen, openbuch_sv_verzichte, sv_portal_filings, payslip_cancellations, payslips, payroll_runs, employees, journal_lines, journal_entries, company cascade`;
+    )`truncate openbuch_lohn_ende, openbuch_einstellungen, openbuch_uv_tarifstellen, openbuch_sv_verzichte, sv_portal_filings, payslip_cancellations, payslips, payroll_runs, employees, journal_lines, journal_entries, company cascade`;
     await sql`insert into company (id, name, strasse, plz, ort, email, steuernummer, bundesland, kontenrahmen, versteuerung, rechtsform)
       values (1, 'Nordlicht Software GmbH', 'Hafenallee 3', '28217', 'Bremen', 'rechnung@example.com', '60/145/12345', 'HB', 'SKR04', 'soll', 'gmbh')`;
   });
@@ -132,5 +132,60 @@ describe.skipIf(!testDatabaseUrl)("Lohn beenden oder umziehen (Postgres)", () =>
     expect(oktober.filter((m) => m.startsWith("71"))[0]).toContain("Eva Muster");
     expect(await gruende(11)).toEqual([expect.stringMatching(/^13 .*Max Beispiel/)]);
     expect((await sv.endeSeite(heute)).enden[0]!.freigestellt).toEqual([{ name: "Eva Muster", ab: "2026-11-01" }]);
+  });
+
+  const LOHNNACHWEIS = { uvBetriebsnummer: "37916971", uvUnternehmensnummer: "029573442933001", betriebsnummer: "13245768" };
+  const nachweise = async () => {
+    const wert = (n: { abschnitte: { felder: { name: string; wert: string }[] }[] }, name: string) =>
+      n.abschnitte.flatMap((a) => a.felder).find((f) => f.name.startsWith(name))!.wert;
+    return (await sv.unfallversicherungSeite(2026, heute)).nachweise.map((n) => [
+      n.grund,
+      wert(n, "Unternehmensnummer"),
+      wert(n, "Summe der beitragspflichtigen"),
+    ]);
+  };
+
+  it("meldet nach dem Ende der letzten Beschäftigung das ganze Jahr, sobald es wieder Lohn gibt", async () => {
+    const [max, eva] = await zwei();
+    await lohn.saveLohnbetrieb(actor, LOHNNACHWEIS);
+    await lohn.saveTarifstelle(actor, { nummer: "1311", name: "", abJahr: 2026, bisJahr: null });
+    await lohn.beendeBeschaeftigung(actor, { id: max, austritt: "2026-10-31" }, { id: eva, austritt: "2026-10-31" });
+    await monat(10, "2026-10-28");
+    await sv.saveEnde(actor, { art: "ohne-beschaeftigte", tag: "2026-10-31" });
+    expect(await nachweise()).toEqual([["UV07", "029573442933001", "8000"]]);
+    const schritt = async () => (await sv.endeSeite(heute)).enden[0]!.schritte.find((s) => s.titel === "Lohnnachweis und UV-Jahresmeldungen")!.text;
+    expect(await schritt()).toContain("spätestens nach sechs Wochen");
+    await lohn.saveEmployee(actor, null, { ...EVA, vorname: "Neu", eintritt: "2026-11-01", steuerId: "65929970489", svNummer: "15150390M005" });
+    await monat(11, "2026-11-28");
+    expect(await nachweise()).toEqual([["UV01", "029573442933001", "12000"]]);
+    expect(await schritt()).toContain("mit dem Grund UV07 gilt nicht mehr: Storniere ihn sofort");
+  });
+
+  it("meldet die Fortführung nach der Insolvenz unter der neuen Unternehmensnummer", async () => {
+    await zwei();
+    await lohn.saveLohnbetrieb(actor, LOHNNACHWEIS);
+    await lohn.saveTarifstelle(actor, { nummer: "1311", name: "", abJahr: 2026, bisJahr: null });
+    await monat(10, "2026-10-28");
+    await monat(11, "2026-11-28");
+    const id = await sv.saveEnde(actor, { art: "insolvenz", tag: "2026-11-01" });
+    expect(await nachweise()).toEqual([
+      ["UV08", "029573442933001", "8000"],
+      ["UV01", "", "8000"],
+    ]);
+    const neu = { id, unternehmensnummer: "061234567890001" };
+    await expect(sv.saveNeueNummer(actor, { ...neu, unternehmensnummer: "123" })).rejects.toThrow();
+    await expect(sv.saveNeueNummer(actor, { ...neu, unternehmensnummer: LOHNNACHWEIS.uvUnternehmensnummer })).rejects.toThrow("für die Zeit vor der Insolvenz");
+    await sv.saveNeueNummer(actor, neu);
+    expect((await nachweise()).map((n) => n[1])).toEqual(["029573442933001", "061234567890001"]);
+    const uvMeldungen = (await sv.ausfuellliste(2026, 12, heute)).meldungen.filter((m) => m.grund === "92").map((m) => m.titel);
+    expect(uvMeldungen).toHaveLength(2);
+    expect((await sv.lohnnachweisDatei(2026, "csv", heute))!).toMatchObject({ csv: expect.stringMatching(/bis 31\.10\.2026[\s\S]*ab 01\.11\.2026/) });
+    // Mangels Masse abgelehnt: ein Nachweis für das ganze Jahr
+    await sv.loescheEnde(actor, id);
+    const abgelehnt = await sv.saveEnde(actor, { art: "insolvenz", tag: "2026-11-01", abgelehnt: true });
+    expect(await nachweise()).toEqual([["UV01", "029573442933001", "16000"]]);
+    await sv.loescheEnde(actor, abgelehnt);
+    const wechsel = await sv.saveEnde(actor, { art: "programmwechsel", tag: "2026-12-01" });
+    await expect(sv.saveNeueNummer(actor, { ...neu, id: wechsel })).rejects.toThrow("nur nach einer Insolvenz");
   });
 });

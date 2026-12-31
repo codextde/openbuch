@@ -10,7 +10,7 @@ import {
   type SvAbrechnung,
   type SvAnlass,
   type SvPerson,
-  uvEndeImJahr,
+  uvTeile,
   weitereMeldungen,
 } from "./index.ts";
 
@@ -202,7 +202,7 @@ describe("Insolvenz (§ 8a DEÜV, Meldegründe 33, 70, 71 und 72)", () => {
 
 describe("Vorzeitiger Lohnnachweis (DGUV, Verfahrensbeschreibung 2.4)", () => {
   it("nennt je Anlass Grund und letzten Tag, auch am 31. Dezember", () => {
-    const im = (jahr: number, ...enden: LohnEnde[]) => uvEndeImJahr(enden, jahr);
+    const im = (jahr: number, ...enden: LohnEnde[]) => uvTeile(enden, jahr, "1", [])[0]!.ende;
     expect(im(2026, { art: "schliessung", tag: "2026-12-31" })).toEqual({ grund: "UV05", letzterTag: "2026-12-31" });
     expect(im(2026, { art: "ohne-beschaeftigte", tag: "2026-08-31" })).toEqual({ grund: "UV07", letzterTag: "2026-08-31" });
     expect(im(2026, { art: "insolvenz", tag: "2026-07-15" })).toEqual({ grund: "UV08", letzterTag: "2026-07-14" });

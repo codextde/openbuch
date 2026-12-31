@@ -1,11 +1,11 @@
-import { addDays, kalenderjahr, LOHN_ENDE, type LohnEndeArt, letzterTagVorEnde, monatsgrenzen, monatsname } from "@haben/core";
+import { addDays, kalenderjahr, LOHN_ENDE, type LohnEndeArt, letzterTagVorEnde, monatsgrenzen, monatsname, UV_GRUND, uvTeileVon } from "@haben/core";
 import { asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { formatDate } from "../../../lib/format.ts";
 import { withActor } from "../../db/actor.ts";
 import { schema, type Tx } from "../../db/index.ts";
 import { lohnEnden, svAnlaesse } from "../../db/openbuch/sv-meldungen.ts";
-import { elstamUebersicht, lohnVermerkeSchema, lstaZeitraeume, lstbUebersicht } from "../lohn/index.ts";
+import { elstamUebersicht, loadLohnbetrieb, lohnVermerkeSchema, lstaZeitraeume, lstbUebersicht } from "../lohn/index.ts";
 import { type LohnEndeZeile, listEnden } from "./enden.ts";
 import { SvMeldungError } from "./fehler.ts";
 import { listenDaten, type ListenDaten } from "./liste.ts";
@@ -23,6 +23,8 @@ export const endeSchema = z.object({
   art: z.enum(ARTEN),
   tag: z.iso.date("Trag den Tag ein."),
   notiz: z.string().trim().max(500).default(""),
+  /** Nur bei Insolvenz: Antrag mangels Masse abgelehnt statt Verfahren eröffnet */
+  abgelehnt: z.boolean().default(false),
   /** Nur bei Insolvenz: Wer ab wann freigestellt ist; alle anderen arbeiten weiter */
   freigestellt: z.array(z.object({ employeeId: z.uuid(), ab: z.iso.date("Trag ein, ab wann die Person freigestellt ist.") })).default([]),
 });
@@ -57,7 +59,8 @@ async function pruefeWechsel(tx: Tx, tag: string): Promise<void> {
 const beschaeftigtAm = (tag: string) => (e: Zeile) => e.art !== "ggf" && e.eintritt < tag && (e.austritt === null || e.austritt >= tag);
 
 export async function saveEnde(actor: string, input: z.input<typeof endeSchema>): Promise<string> {
-  const { freigestellt, ...ende } = endeSchema.parse(input);
+  const { freigestellt, abgelehnt, ...eingabe } = endeSchema.parse(input);
+  const ende = { ...eingabe, abgelehnt: abgelehnt && eingabe.art === "insolvenz" };
   return withActor(actor, async (tx) => {
     const personen = await tx.select().from(schema.employees).orderBy(asc(schema.employees.personalnummer)).for("update");
     if ((await listEnden(tx)).some((e) => e.art === ende.art && kalenderjahr(e.tag) === kalenderjahr(ende.tag)))
@@ -101,6 +104,27 @@ async function externAb(tx: Tx, e: Zeile, von: string): Promise<void> {
   if (!parsed.success)
     throw new SvMeldungError(`Bei ${name(e)} ist schon eine Zeit ohne Lohn in OpenBuch eingetragen, die sich überschneidet. Beende sie zuerst.`);
   await tx.update(schema.employees).set({ lohnVermerke: parsed.data, updatedAt: new Date() }).where(eq(schema.employees.id, e.id));
+}
+
+export const neueNummerSchema = z.object({
+  id: z.uuid(),
+  unternehmensnummer: z
+    .string()
+    .trim()
+    .regex(/^(\d{15})?$/, "Trag die 15 Ziffern der neuen Unternehmensnummer ein."),
+});
+
+/** Läuft der Betrieb nach der Insolvenz weiter, vergibt die Berufsgenossenschaft eine neue Nummer; sie gilt ab diesem Tag */
+export async function saveNeueNummer(actor: string, input: z.input<typeof neueNummerSchema>): Promise<void> {
+  const { id, unternehmensnummer } = neueNummerSchema.parse(input);
+  await withActor(actor, async (tx) => {
+    const [ende] = await tx.select().from(lohnEnden).where(eq(lohnEnden.id, id)).for("update");
+    if (!ende) throw new SvMeldungError("Diesen Eintrag gibt es nicht mehr.");
+    if (ende.art !== "insolvenz") throw new SvMeldungError("Eine neue Unternehmensnummer gibt es nur nach einer Insolvenz.");
+    if (unternehmensnummer !== "" && unternehmensnummer === (await loadLohnbetrieb(tx)).uvUnternehmensnummer)
+      throw new SvMeldungError("Das ist die Nummer aus den Einstellungen. Sie gilt für die Zeit vor der Insolvenz; trag hier die neue ein.");
+    await tx.update(lohnEnden).set({ unternehmensnummer }).where(eq(lohnEnden.id, id));
+  });
 }
 
 /** Nimmt den Eintrag mit seinen Anlässen zurück; schon vermerkte Abgaben bleiben stehen */
@@ -180,12 +204,6 @@ const NUR_BEI: Record<LohnEndeArt, Endschritt[]> = {
       link: "/sv-meldeportal",
     },
     {
-      titel: "Neue Unternehmensnummer",
-      text: "Läuft der Betrieb weiter, vergibt die Berufsgenossenschaft eine neue. Trag sie erst ein, wenn der Lohnnachweis bis zum Tag vor der Insolvenz abgegeben ist.",
-      erledigt: null,
-      link: "/einstellungen?bereich=lohn",
-    },
-    {
       titel: "Insolvenzgeld",
       text: "Offener Lohn der letzten drei Monate vor der Insolvenz: Die Beschäftigten beantragen ihn binnen zwei Monaten bei der Agentur für Arbeit (§ 324 Abs. 3 SGB III). Die Bescheinigung stellt der Insolvenzverwalter aus (§ 314 SGB III).",
       erledigt: null,
@@ -219,6 +237,8 @@ async function schritte(ende: LohnEndeZeile, heute: string, d: ListenDaten): Pro
   const abmelden = elstam.personen.filter((p) => p.status === "abzumelden" || (p.status === "angemeldet" && p.austritt !== null));
   const monat = Number(letzter.slice(5, 7));
   const wechsel = ende.art === "programmwechsel";
+  const teile = uvTeileVon(d.uv, jahr);
+  const ueberholt = teile.some((t) => t.ueberholt === UV_GRUND[ende.art]);
   return [
     { titel: "Letzte Abrechnungen festschreiben", text: offenText(fehlt, "Alle Monate sind festgeschrieben."), erledigt: fehlt.length === 0, link: "/lohn" },
     {
@@ -232,7 +252,9 @@ async function schritte(ende: LohnEndeZeile, heute: string, d: ListenDaten): Pro
     },
     {
       titel: "Lohnnachweis und UV-Jahresmeldungen",
-      text: "Sie sind mit der letzten Abrechnung fällig, spätestens nach sechs Wochen (§ 99 Abs. 4 SGB IV).",
+      text: ueberholt
+        ? `Danach gibt es wieder Lohn. Ein schon abgegebener Lohnnachweis mit dem Grund ${UV_GRUND[ende.art]} gilt nicht mehr: Storniere ihn sofort im SV-Meldeportal. Das ganze Jahr meldest du bis zum 16. Februar.`
+        : "Sie sind mit der letzten Abrechnung fällig, spätestens nach sechs Wochen (§ 99 Abs. 4 SGB IV).",
       erledigt: !sv.some((f) => f.id.startsWith("sv-lohnnachweis") || f.id.startsWith("sv-uv")),
       link: `/lohn/unfallversicherung?jahr=${jahr}`,
     },
@@ -269,6 +291,16 @@ async function schritte(ende: LohnEndeZeile, heute: string, d: ListenDaten): Pro
             link: "/lohn/elstam",
           },
         ]),
+    ...(teile.some((t) => t.insolvenz === "danach" && t.von === ende.tag)
+      ? [
+          {
+            titel: "Neue Unternehmensnummer",
+            text: "Der Betrieb läuft weiter: Die Berufsgenossenschaft vergibt eine neue Nummer. Trag sie oben ein; OpenBuch macht daraus einen zweiten Lohnnachweis und je Person eine zweite UV-Jahresmeldung ab der Insolvenz.",
+            erledigt: ende.unternehmensnummer !== "",
+            link: null,
+          },
+        ]
+      : []),
     ...NUR_BEI[ende.art],
     {
       titel: "Unterlagen für Prüfungen sichern",
@@ -289,6 +321,8 @@ export async function endeSeite(heute: string) {
         art: e.art,
         tag: e.tag,
         notiz: e.notiz,
+        abgelehnt: e.abgelehnt,
+        unternehmensnummer: e.unternehmensnummer,
         freigestellt: d.anlaesse
           .filter((a) => a.endeId === e.id && a.angaben.freigestellt)
           .map((a) => ({ name: name(d.mitarbeiter.find((m) => m.id === a.employeeId)!.person), ab: a.von })),

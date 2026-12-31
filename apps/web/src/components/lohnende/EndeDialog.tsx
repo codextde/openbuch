@@ -27,6 +27,7 @@ export function EndeDialog({ personen, onClose }: { personen: Person[]; onClose:
   const [art, setArt] = useState<LohnEndeArt>("schliessung");
   const [tag, setTag] = useState("");
   const [notiz, setNotiz] = useState("");
+  const [abgelehnt, setAbgelehnt] = useState(false);
   const [frei, setFrei] = useState<Record<string, string>>({});
   const pruefung = useSubmitCheck({ tag: tag ? null : "Trag den Tag ein." }, { feldregeln: true });
   const betroffen = personen.filter((p) => p.versichert && tag !== "" && p.eintritt < tag && (p.austritt === null || p.austritt >= tag));
@@ -35,7 +36,7 @@ export function EndeDialog({ personen, onClose }: { personen: Person[]; onClose:
     if (!pruefung.check()) return;
     const freigestellt = art === "insolvenz" ? betroffen.filter((p) => p.id in frei).map((p) => ({ employeeId: p.id, ab: frei[p.id] || tag })) : [];
     void run(async () => {
-      await speichern({ data: { art, tag, notiz, freigestellt } });
+      await speichern({ data: { art, tag, notiz, abgelehnt, freigestellt } });
       await router.invalidate({ sync: true });
       onClose();
     });
@@ -56,6 +57,21 @@ export function EndeDialog({ personen, onClose }: { personen: Person[]; onClose:
         <Field label={LOHN_ENDE[art].tag} error={pruefung.error("tag")}>
           {(control) => <DatumFeld {...control} value={tag} onChange={setTag} />}
         </Field>
+        {art === "insolvenz" && (
+          <Field label="Beschluss des Gerichts" hint="Steht im Beschluss, davon hängt der Lohnnachweis ab, wenn der Betrieb weiterläuft">
+            {(control) => (
+              <Select
+                {...control}
+                value={abgelehnt ? "abgelehnt" : "eroeffnet"}
+                options={[
+                  { value: "eroeffnet", label: "Verfahren eröffnet" },
+                  { value: "abgelehnt", label: "Mangels Masse abgelehnt" },
+                ]}
+                onChange={(wahl) => setAbgelehnt(wahl === "abgelehnt")}
+              />
+            )}
+          </Field>
+        )}
         {art === "insolvenz" && betroffen.length > 0 && (
           <fieldset className="stack">
             <legend>Wer ist freigestellt?</legend>

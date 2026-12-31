@@ -1,7 +1,23 @@
 import { monatsgrenzen } from "../lohnabrechnung/kalender.ts";
 import { type DeuevMeldung, feld, fertig, nameVon, pflicht, vollerEuro } from "./abschnitte.ts";
 import { type Abschnitt, datumText } from "./typen.ts";
-import { monatText, UV_ENDE, type UvAngaben, uvAnlass, uvBezeichnung, uvFrist, type UvStand, uvStand, type WeitereEingabe } from "./uv.ts";
+import {
+  GETEILT,
+  monatText,
+  nummerFehlt,
+  teilKennung,
+  teilText,
+  UV_ENDE,
+  type UvAngaben,
+  uvAnlass,
+  uvBezeichnung,
+  uvFrist,
+  type UvStand,
+  uvStand,
+  type UvTeil,
+  uvTeileVon,
+  type WeitereEingabe,
+} from "./uv.ts";
 import { UV_TRAEGER } from "./uv-traeger.ts";
 import { type UvSumme, uvTarifstellenImJahr } from "./uv-verteilung.ts";
 
@@ -13,20 +29,21 @@ import { type UvSumme, uvTarifstellenImJahr } from "./uv-verteilung.ts";
 
 export const LOHNNACHWEIS_FORMULAR = "UV-Lohnnachweis (an BG oder Unfallkasse)";
 
-export const lohnnachweisGegenstand = (jahr: number): string => `lohnnachweis:betrieb:${jahr}`;
+export const lohnnachweisGegenstand = (teil: UvTeil): string => `lohnnachweis:betrieb:${teilKennung(teil)}`;
 
 export interface LohnnachweisPerson {
   employeeId: string;
   name: string;
+  unternehmensnummer: string;
   stand: UvStand;
   /** Je Tarifstelle volle Euro und aufgerundete Stunden; null, solange die Zuordnung fehlt */
   teile: { tarifstelle: UvSumme["tarifstelle"]; euro: number; stunden: number | null }[] | null;
 }
 
-/** Was jede Person zum Lohnnachweis beiträgt */
-export function lohnnachweisPersonen(personen: readonly WeitereEingabe[], jahr: number): LohnnachweisPerson[] {
+/** Was jede Person zum Lohnnachweis dieses Teils beiträgt */
+export function lohnnachweisPersonen(personen: readonly WeitereEingabe[], teil: UvTeil): LohnnachweisPerson[] {
   return personen.flatMap((e) => {
-    const stand = uvStand(e, jahr);
+    const stand = uvStand(e, teil);
     if (!stand) return [];
     const teile =
       stand.verteilung?.eigene.map((s) => ({
@@ -34,19 +51,21 @@ export function lohnnachweisPersonen(personen: readonly WeitereEingabe[], jahr: 
         euro: Number(vollerEuro(s.entgelt)),
         stunden: s.stunden === null ? null : Math.ceil(s.stunden / 100),
       })) ?? null;
-    return [{ employeeId: e.employeeId, name: nameVon(e.person), stand, teile }];
+    return [{ employeeId: e.employeeId, name: nameVon(e.person), unternehmensnummer: teil.unternehmensnummer, stand, teile }];
   });
 }
 
 /** Erster und letzter Beschäftigungstag in den Monaten, die in den Nachweis einfließen, auch von Personen ohne Unfallversicherung */
-function zeitraum(personen: readonly WeitereEingabe[], jahr: number, bis: string): { von: string; bis: string } {
-  const monate = personen.flatMap((e) => e.abrechnungen.filter((a) => a.jahr === jahr && monatsgrenzen(jahr, a.monat).erster <= bis).map((a) => ({ a, e })));
+function zeitraum(personen: readonly WeitereEingabe[], { jahr, von, bis }: UvTeil): { von: string; bis: string } {
+  const darin = (monat: number) => monatsgrenzen(jahr, monat).erster <= bis && monatsgrenzen(jahr, monat).letzter >= von;
+  const monate = personen.flatMap((e) => e.abrechnungen.filter((a) => a.jahr === jahr && darin(a.monat)).map((a) => ({ a, e })));
+  if (monate.length === 0) return { von, bis };
   const tage = (monat: number) => monate.filter((x) => x.a.monat === monat).map((x) => x.e.person.lohn);
   const erster = monatsgrenzen(jahr, Math.min(...monate.map((x) => x.a.monat)));
   const letzter = monatsgrenzen(jahr, Math.max(...monate.map((x) => x.a.monat)));
   const beginn = tage(Number(erster.erster.slice(5, 7))).map((l) => [l.eintritt, erster.erster].sort()[1]!);
   const ende = tage(Number(letzter.erster.slice(5, 7))).map((l) => (l.austritt !== null && l.austritt < letzter.letzter ? l.austritt : letzter.letzter));
-  return { von: beginn.sort()[0]!, bis: [ende.sort().at(-1)!, bis].sort()[0]! };
+  return { von: [beginn.sort()[0]!, von].sort()[1]!, bis: [ende.sort().at(-1)!, bis].sort()[0]! };
 }
 
 function tarifAbschnitt(t: UvSumme["tarifstelle"], personen: readonly LohnnachweisPerson[], offen: boolean): Abschnitt {
@@ -81,16 +100,25 @@ function monatsliste(monate: readonly number[], jahr: number): string {
 
 const liste = (namen: readonly string[]) => [...new Set(namen)].join(", ");
 
-function hinweiseZu(jahr: number, personen: readonly LohnnachweisPerson[], uv: UvAngaben, teilmonat: boolean): string[] {
+function hinweiseZu(teil: UvTeil, personen: readonly LohnnachweisPerson[], uv: UvAngaben): string[] {
+  const { jahr, ueberholt } = teil;
   const text = monatText(jahr);
   const offen = personen.filter((p) => p.stand.offen.length > 0).map((p) => `${p.name} (${monatsliste(p.stand.offen, jahr)})`);
   const ohneZuordnung = personen.filter((p) => !p.teile).map((p) => p.name);
   const vortrag = personen.filter((p) => p.stand.vorgetragenBis > 0).map((p) => p.stand.vorgetragenBis);
   return [
     "Die PIN steht im Schreiben deiner Berufsgenossenschaft; OpenBuch speichert sie nicht. Ruf im Portal zuerst die Stammdaten ab: Gemeldet werden genau die Tarifstellen, die es dort anzeigt.",
-    ...(teilmonat
-      ? ["Das Ende liegt mitten im Monat. Teil das Entgelt dieses Monats selbst auf, oder lass es von deiner Berufsgenossenschaft aufteilen."]
+    ...(ueberholt
+      ? [
+          `Nach dem eingetragenen Ende gibt es wieder Lohn. Ein schon abgegebener Lohnnachweis mit dem Grund ${ueberholt} gilt nicht mehr: Storniere ihn sofort im SV-Meldeportal. Dieser hier ersetzt ihn mit dem Entgelt davor und danach.`,
+        ]
       : []),
+    ...(teil.insolvenz === "danach"
+      ? [
+          "Für die Zeit nach der Insolvenz gilt eine neue Unternehmensnummer mit eigener PIN. Das Entgelt davor steht im Lohnnachweis mit dem Grund UV08 und zählt hier nur für den Höchstbetrag.",
+        ]
+      : []),
+    ...(personen.some((p) => p.stand.geteilt) ? [GETEILT] : []),
     ...(offen.length > 0 ? [`Ohne festgeschriebene Abrechnung: ${offen.join("; ")}.`] : []),
     ...(ohneZuordnung.length > 0 ? [`Ohne Gefahrtarifstelle: ${liste(ohneZuordnung)}. Die Zuordnung steht unter Lohn › Unfallversicherung.`] : []),
     ...(vortrag.length > 0
@@ -106,51 +134,52 @@ function hinweiseZu(jahr: number, personen: readonly LohnnachweisPerson[], uv: U
 export function lohnnachweise(personen: readonly WeitereEingabe[], uv: UvAngaben, betriebsnummer: string): DeuevMeldung[] {
   if (UV_TRAEGER[uv.betriebsnummer]?.ohneLohnnachweis) return [];
   const jahre = [...new Set(personen.flatMap((e) => e.abrechnungen.map((a) => a.jahr)))].sort((a, b) => a - b);
-  return jahre.flatMap((jahr) => {
-    const versicherte = lohnnachweisPersonen(personen, jahr);
-    if (versicherte.length === 0) return [];
-    const ende = uv.ende?.(jahr) ?? null;
-    const teilmonat = ende !== null && ende.letzterTag !== monatsgrenzen(jahr, Number(ende.letzterTag.slice(5, 7))).letzter && ende.grund === "UV08";
-    const offen = teilmonat || versicherte.some((p) => p.stand.offen.length > 0 || !p.teile);
-    const zeit = zeitraum(personen, jahr, uvAnlass(jahr, ende));
-    const tarifstellen = uvTarifstellenImJahr(uv.tarifstellen, jahr);
-    return [
-      fertig(
-        {
-          gegenstand: lohnnachweisGegenstand(jahr),
-          art: "lohnnachweis",
-          grund: ende?.grund ?? "UV01",
-          titel: `Lohnnachweis ${jahr} an die Unfallversicherung`,
-          formular: LOHNNACHWEIS_FORMULAR,
-          anlass: uvAnlass(jahr, ende),
-          frist: uvFrist({ zahltage: personen.flatMap((e) => e.zahltage) }, jahr, ende),
-          abschnitte: [
-            {
-              titel: "Anmeldeinformationen",
-              felder: [
-                pflicht("Betriebsnummer des Unternehmens", betriebsnummer, "fehlt unter Einstellungen › Lohn"),
-                pflicht("Betriebsnummer der die Abrechnung durchführenden Stelle", betriebsnummer, "fehlt unter Einstellungen › Lohn"),
-                pflicht("Unternehmensnummer beim UV-Träger", uv.unternehmensnummer, "fehlt unter Einstellungen › Lohn"),
-                pflicht("Betriebsnummer des UV-Trägers", uv.betriebsnummer, "fehlt unter Einstellungen › Lohn"),
-              ],
-            },
-            {
-              titel: "Meldung",
-              felder: [
-                feld("Meldejahr", String(jahr)),
-                feld("Meldegrund", ende?.grund ?? "UV01", { hinweis: ende ? UV_ENDE[ende.grund] : "jährlicher Lohnnachweis" }),
-                feld("Zeitraum im Meldejahr von", datumText(zeit.von)),
-                feld("Zeitraum im Meldejahr bis", datumText(zeit.bis)),
-                feld("Anzahl der Versicherten", String(versicherte.filter((p) => !p.teile || p.teile.some((t) => t.euro > 0)).length)),
-              ],
-            },
-            ...(tarifstellen.length === 0
-              ? [{ titel: "Gefahrtarifstellen", felder: [pflicht("Gefahrtarifstelle", "", "fehlt unter Lohn › Unfallversicherung")] }]
-              : tarifstellen.map((t) => tarifAbschnitt(t, versicherte, offen))),
-          ],
-        },
-        hinweiseZu(jahr, versicherte, uv, teilmonat),
-      ),
-    ];
-  });
+  return jahre
+    .flatMap((jahr) => uvTeileVon(uv, jahr))
+    .flatMap((teil) => {
+      const { jahr, ende } = teil;
+      const versicherte = lohnnachweisPersonen(personen, teil);
+      if (versicherte.length === 0) return [];
+      const offen = versicherte.some((p) => p.stand.geteilt || p.stand.offen.length > 0 || !p.teile);
+      const zeit = zeitraum(personen, teil);
+      const tarifstellen = uvTarifstellenImJahr(uv.tarifstellen, jahr);
+      return [
+        fertig(
+          {
+            gegenstand: lohnnachweisGegenstand(teil),
+            art: "lohnnachweis",
+            grund: ende?.grund ?? "UV01",
+            titel: `Lohnnachweis ${jahr} an die Unfallversicherung${teilText(teil)}`,
+            formular: LOHNNACHWEIS_FORMULAR,
+            anlass: uvAnlass(jahr, ende),
+            frist: uvFrist({ zahltage: personen.flatMap((e) => e.zahltage) }, jahr, ende),
+            abschnitte: [
+              {
+                titel: "Anmeldeinformationen",
+                felder: [
+                  pflicht("Betriebsnummer des Unternehmens", betriebsnummer, "fehlt unter Einstellungen › Lohn"),
+                  pflicht("Betriebsnummer der die Abrechnung durchführenden Stelle", betriebsnummer, "fehlt unter Einstellungen › Lohn"),
+                  pflicht("Unternehmensnummer beim UV-Träger", teil.unternehmensnummer, nummerFehlt(uv)),
+                  pflicht("Betriebsnummer des UV-Trägers", uv.betriebsnummer, "fehlt unter Einstellungen › Lohn"),
+                ],
+              },
+              {
+                titel: "Meldung",
+                felder: [
+                  feld("Meldejahr", String(jahr)),
+                  feld("Meldegrund", ende?.grund ?? "UV01", { hinweis: ende ? UV_ENDE[ende.grund] : "jährlicher Lohnnachweis" }),
+                  feld("Zeitraum im Meldejahr von", datumText(zeit.von)),
+                  feld("Zeitraum im Meldejahr bis", datumText(zeit.bis)),
+                  feld("Anzahl der Versicherten", String(versicherte.filter((p) => !p.teile || p.teile.some((t) => t.euro > 0)).length)),
+                ],
+              },
+              ...(tarifstellen.length === 0
+                ? [{ titel: "Gefahrtarifstellen", felder: [pflicht("Gefahrtarifstelle", "", "fehlt unter Lohn › Unfallversicherung")] }]
+                : tarifstellen.map((t) => tarifAbschnitt(t, versicherte, offen))),
+            ],
+          },
+          hinweiseZu(teil, versicherte, uv),
+        ),
+      ];
+    });
 }

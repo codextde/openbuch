@@ -797,6 +797,7 @@
   "lohn-pruefung:getLohnpruefung": "lohn",
   "lohn-ende:getLohnende": "lohn",
   "lohn-ende:saveLohnendeFn": "lohn",
+  "lohn-ende:saveNeueNummerFn": "lohn",
   "lohn-ende:loescheLohnendeFn": "lohn",
   "lohn-ende:beendeAlleFn": "lohn",
   "lohn-ausland:getAusland": "lohn",

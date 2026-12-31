@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { DeuevMeldung } from "./abschnitte.ts";
 import { lohnnachweise } from "./lohnnachweis.ts";
 import type { SvAbrechnung, SvPerson } from "./typen.ts";
-import { type UvAngaben, type UvEnde, uvMeldungen, type WeitereEingabe } from "./uv.ts";
+import { type LohnEnde, uvTeile } from "./lohn-ende.ts";
+import { type UvAngaben, uvMeldungen, type WeitereEingabe } from "./uv.ts";
 import { UV_TRAEGER, uvHoechstbetrag } from "./uv-traeger.ts";
 import { nachGewicht, type UvZuordnung } from "./uv-verteilung.ts";
 
@@ -50,6 +51,9 @@ function eingabe(
   };
 }
 
+/** Ein Ende im Jahr, wie es Lohn › Beenden oder umziehen einträgt */
+const mitEnden = (enden: LohnEnde[], monate: { monat: number; austritt: string | null }[]) => (jahr: number) => uvTeile(enden, jahr, "029573442933001", monate);
+
 const jeMonat = (betrag: number, von = 1, bis = 12) => Object.fromEntries(Array.from({ length: bis - von + 1 }, (_, i) => [von + i, betrag]));
 const werte = (m: DeuevMeldung, titel: string) => m.abschnitte.find((a) => a.titel.startsWith(titel))!.felder.map((f) => (f.fehlt ? null : f.wert));
 const A = [{ tarifstelle: "a", anteil: 10_000 }];
@@ -61,8 +65,8 @@ const HALB = [
 describe("Lohnnachweis (§ 165 SGB VII, § 99 SGB IV)", () => {
   // DGUV, Verfahrensbeschreibung 2.4, Anlage 9, Kapitel 2.2.4: Max Musterbau
   it("nennt nach dem Ende der letzten Beschäftigung 18.000 € und 840 Stunden mit dem Grund UV07", () => {
-    const ende: UvEnde = { grund: "UV07", letzterTag: "2025-06-30" };
-    const bau = uv({ tarifstellen: [{ id: "x", nummer: "100", name: "Bauwerksbau", abJahr: 2024, bisJahr: null }], ende: () => ende });
+    const teile = mitEnden([{ art: "ohne-beschaeftigte", tag: "2025-06-30" }], [{ monat: 6, austritt: "2025-06-30" }]);
+    const bau = uv({ tarifstellen: [{ id: "x", nummer: "100", name: "Bauwerksbau", abJahr: 2024, bisJahr: null }], teile });
     const e = eingabe(person("Musterbau", "2024-01-01", "2025-06-30"), jeMonat(3_000_00, 1, 6), { jahr: 2025, uv: bau });
     const [m] = lohnnachweise([e], bau, "40506070");
     expect(m).toMatchObject({ grund: "UV07", frist: "2025-08-11", vollstaendig: true });
@@ -128,14 +132,90 @@ describe("Lohnnachweis (§ 165 SGB VII, § 99 SGB IV)", () => {
     expect(werte(uvMeldungen(e)[0]!, "Unfallversicherung").slice(2)).toEqual(["1311", "96000", "1740"]);
   });
 
+  /** Zehn Monate mit 1.000 € und 140 Stunden, das Ende dazu und wer nach Mai wieder angefangen hat */
+  function nachEnde(enden: LohnEnde[], personen: [string, string, string | null, number, number][], extra: Partial<WeitereEingabe> = {}) {
+    const monate = personen.flatMap(([, , austritt, von, bis]) => Array.from({ length: bis - von + 1 }, (_, i) => ({ monat: von + i, austritt })));
+    const angaben = uv({ teile: mitEnden(enden, monate) });
+    const eingaben = personen.map(([name, eintritt, austritt, von, bis]) =>
+      eingabe(person(name, eintritt, austritt), jeMonat(1_000_00, von, bis), { zuordnung: A, uv: angaben, ...extra }),
+    );
+    return { nachweise: lohnnachweise(eingaben, angaben, "13245768"), meldungen: eingaben.flatMap(uvMeldungen) };
+  }
+  const NEU = "061234567890001";
+
   it("rechnet bei der Insolvenz bis zum Tag vor dem Beschluss und lässt einen angebrochenen Monat offen", () => {
-    const fall = (letzterTag: string) => {
-      const angaben = uv({ ende: () => ({ grund: "UV08", letzterTag }) });
-      return lohnnachweise([eingabe(person("Rest", "2026-01-01", null), jeMonat(1_000_00, 1, 10), { zuordnung: A, uv: angaben })], angaben, "13245768")[0]!;
-    };
-    expect(werte(fall("2026-08-31"), "Gefahrtarifstelle 1311")[1]).toBe("8000");
-    expect(werte(fall("2026-08-31"), "Meldung").slice(1, 4)).toEqual(["UV08", "01.01.2026", "31.08.2026"]);
-    expect(werte(fall("2026-08-14"), "Gefahrtarifstelle 1311")[1]).toBeNull();
+    const fall = (tag: string) =>
+      nachEnde([{ art: "insolvenz", tag, unternehmensnummer: NEU }], [["Rest", "2026-01-01", "2026-10-31", 1, 10]]).nachweise.map((n) => [
+        ...werte(n, "Meldung").slice(1, 4),
+        werte(n, "Gefahrtarifstelle 1311")[1],
+      ]);
+    expect(fall("2026-09-01")).toEqual([
+      ["UV08", "01.01.2026", "31.08.2026", "8000"],
+      ["UV01", "01.09.2026", "31.10.2026", "2000"],
+    ]);
+    expect(fall("2026-08-15")).toEqual([
+      ["UV08", "01.01.2026", "14.08.2026", null],
+      ["UV01", "15.08.2026", "31.10.2026", null],
+    ]);
+  });
+
+  // DGUV 2.4, Anlage 9, Nr. 3.2.2: zwei Lohnnachweise; je Nummer auch eine UV-Jahresmeldung
+  it("meldet nach der Insolvenz den Rest des Jahres unter der neuen Unternehmensnummer", () => {
+    const insolvenz: LohnEnde = { art: "insolvenz", tag: "2026-07-01", unternehmensnummer: NEU };
+    const personen: [string, string, string | null, number, number][] = [
+      ["Bleibt", "2025-01-01", null, 1, 12],
+      ["Ging", "2025-01-01", "2026-05-31", 1, 5],
+    ];
+    const { nachweise, meldungen } = nachEnde([insolvenz], personen, { stundenJahr: () => 1_000_00 });
+    expect(nachweise.map((n) => [n.gegenstand, n.grund, n.frist, werte(n, "Anmelde")[2], werte(n, "Gefahrtarifstelle 1311")])).toEqual([
+      ["lohnnachweis:betrieb:2026", "UV08", "2026-08-11", "029573442933001", ["1311", "11000", "1500", "2"]],
+      ["lohnnachweis:betrieb:2026:neu", "UV01", "2027-02-16", NEU, ["1311", "6000", "500", "1"]],
+    ]);
+    const jahr = (n: DeuevMeldung) => [n.titel, ...werte(n, "Unfallversicherung").slice(1)];
+    expect(meldungen.map(jahr)).toEqual([
+      ["UV-Jahresmeldung 2026 Max Bleibt, bis 30.06.2026", "029573442933001", "1311", "6000", "500"],
+      ["UV-Jahresmeldung 2026 Max Bleibt, ab 01.07.2026", NEU, "1311", "6000", "500"],
+      ["UV-Jahresmeldung 2026 Max Ging, bis 30.06.2026", "029573442933001", "1311", "5000", "1000"],
+    ]);
+    // Schließt der Betrieb später, endet damit der zweite Nachweis; ohne neue Nummer fehlt sie in ihm
+    const [, zweiter] = nachEnde(
+      [
+        { ...insolvenz, unternehmensnummer: "" },
+        { art: "schliessung", tag: "2026-09-30" },
+      ],
+      [["Bleibt", "2025-01-01", "2026-09-30", 1, 9]],
+    ).nachweise;
+    expect([zweiter!.grund, werte(zweiter!, "Anmelde")[2], werte(zweiter!, "Gefahrtarifstelle 1311")[1]]).toEqual(["UV05", null, "3000"]);
+  });
+
+  it("zählt den Höchstbetrag über beide Teile", () => {
+    const { nachweise } = nachEnde([{ art: "insolvenz", tag: "2026-07-01", unternehmensnummer: NEU }], [["Viel", "2025-01-01", null, 1, 12]], {
+      uv: uv({ hoechstbetrag: () => 8_000_00 }),
+    });
+    expect(nachweise.map((n) => werte(n, "Gefahrtarifstelle 1311")[1])).toEqual(["6000", "2000"]);
+  });
+
+  // DGUV 2.4, S. 21/22: Stornierung bei erneuter Einstellung nach UV06 oder UV07; S. 16: nach abgelehntem Insolvenzantrag
+  it("lässt ein Ende nicht gelten, wenn es danach wieder Lohn gibt, und verlangt die Stornierung", () => {
+    const wieder: [string, string, string | null, number, number][] = [
+      ["Alt", "2025-01-01", "2026-05-31", 1, 5],
+      ["Neu", "2026-09-01", null, 9, 12],
+    ];
+    const faelle: [LohnEnde, string][] = [
+      [{ art: "ohne-beschaeftigte", tag: "2026-05-31" }, "UV07"],
+      [{ art: "insolvenz", tag: "2026-06-01", abgelehnt: true }, "UV08"],
+    ];
+    for (const [ende, grund] of faelle) {
+      const { nachweise, meldungen } = nachEnde([ende], wieder);
+      expect(nachweise.map((n) => [n.gegenstand, n.grund, werte(n, "Gefahrtarifstelle 1311")])).toEqual([
+        ["lohnnachweis:betrieb:2026", "UV01", ["1311", "9000", "1260", "2"]],
+      ]);
+      expect(nachweise[0]!.hinweise.join()).toContain(`mit dem Grund ${grund} gilt nicht mehr: Storniere ihn sofort`);
+      expect(meldungen.map((m) => werte(m, "Unfallversicherung")[3])).toEqual(["5000", "4000"]);
+    }
+    // Eine Zahlung nach dem Austritt ändert den Betrag, nicht den Grund
+    const nachgezahlt = nachEnde([{ art: "ohne-beschaeftigte", tag: "2026-05-31" }], [["Alt", "2025-01-01", "2026-05-31", 1, 6]]).nachweise;
+    expect(nachgezahlt.map((n) => [n.grund, werte(n, "Gefahrtarifstelle 1311")[1]])).toEqual([["UV07", "6000"]]);
   });
 });
 

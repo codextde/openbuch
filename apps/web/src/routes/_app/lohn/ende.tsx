@@ -6,6 +6,7 @@ import { ConfirmDialog } from "../../../components/ConfirmDialog.tsx";
 import { KartenKopf } from "../../../components/lohn/KartenKopf.tsx";
 import { AlleBeenden } from "../../../components/lohnende/AlleBeenden.tsx";
 import { EndeDialog } from "../../../components/lohnende/EndeDialog.tsx";
+import { NeueNummer } from "../../../components/lohnende/NeueNummer.tsx";
 import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
 import { Status, type StatusLook } from "../../../components/Status.tsx";
 import { tabTitel } from "../../../lib/tab-titel.ts";
@@ -44,7 +45,7 @@ function EndeKarte({ ende }: { ende: Ende }) {
         </button>
       </KartenKopf>
       <p style={{ margin: 0 }}>
-        {tag}: {datumText(ende.tag)}
+        {ende.art === "insolvenz" ? (ende.abgelehnt ? "Mangels Masse abgelehnt am" : "Verfahren eröffnet am") : `${tag}:`} {datumText(ende.tag)}
         {ende.notiz && <span className="muted"> · {ende.notiz}</span>}
       </p>
       {ende.freigestellt.length > 0 && (
@@ -52,6 +53,7 @@ function EndeKarte({ ende }: { ende: Ende }) {
           Freigestellt: {ende.freigestellt.map((f) => `${f.name} ab ${datumText(f.ab)}`).join(", ")}
         </p>
       )}
+      {ende.art === "insolvenz" && <NeueNummer key={ende.unternehmensnummer} id={ende.id} bisher={ende.unternehmensnummer} />}
       <ul className="lohn-verlauf">
         {ende.schritte.map((s) => {
           const { text, ...look } = STAND[`${s.erledigt}`];

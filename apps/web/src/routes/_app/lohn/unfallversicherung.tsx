@@ -52,8 +52,8 @@ function Traeger({ data }: { data: UvSeite }) {
   );
 }
 
-function Nachweis({ data }: { data: UvSeite }) {
-  const n = data.nachweis;
+function Nachweis({ data, n }: { data: UvSeite; n: UvSeite["nachweise"][number] | undefined }) {
+  const id = `nachweis-${n?.gegenstand ?? "heading"}`;
   if (data.traeger.ohneLohnnachweis) {
     return (
       <section className="card stack" aria-labelledby="nachweis-heading">
@@ -68,8 +68,8 @@ function Nachweis({ data }: { data: UvSeite }) {
     );
   }
   return (
-    <section className="card stack" aria-labelledby="nachweis-heading">
-      <KartenKopf id="nachweis-heading" titel={`Lohnnachweis ${data.jahr}`}>
+    <section className="card stack" aria-labelledby={id}>
+      <KartenKopf id={id} titel={data.nachweise.length > 1 && n ? n.titel : `Lohnnachweis ${data.jahr}`}>
         {n && (
           <Status
             tone={n.stand.geaendert ? "danger" : n.stand.abgegeben ? "ok" : "warn"}
@@ -147,7 +147,9 @@ function UnfallversicherungPage() {
         <Traeger data={data} />
         <Tarifstellen data={data} />
         <Personen data={data} />
-        <Nachweis data={data} />
+        {(data.nachweise.length > 0 ? data.nachweise : [undefined]).map((n) => (
+          <Nachweis key={n?.gegenstand ?? ""} data={data} n={n} />
+        ))}
       </div>
     </>
   );

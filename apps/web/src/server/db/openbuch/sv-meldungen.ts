@@ -1,5 +1,5 @@
 import type { AnlassArt, LohnEndeArt, SvAnlass } from "@haben/core";
-import { type AnyPgColumn, date, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { type AnyPgColumn, boolean, date, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { employees } from "../schema.ts";
 import { abwesenheiten } from "./abwesenheiten.ts";
 
@@ -11,6 +11,9 @@ export const lohnEnden = pgTable("openbuch_lohn_ende", {
   art: text("art").$type<LohnEndeArt>().notNull(),
   tag: date("tag", { mode: "string" }).notNull(),
   notiz: text("notiz").notNull().default(""),
+  /** Nur bei Insolvenz (drizzle-openbuch/lohn-c_0006_insolvenz_nummer.sql) */
+  abgelehnt: boolean("abgelehnt").notNull().default(false),
+  unternehmensnummer: text("unternehmensnummer").notNull().default(""),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

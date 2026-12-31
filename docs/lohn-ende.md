@@ -14,6 +14,8 @@ Unter **Lohn › Lohn beenden oder umziehen** trägst du ein, dass OpenBuch bald
 | Insolvenz | Tag der Eröffnung oder der Ablehnung mangels Masse | 33 und 13, wer weiterarbeitet; 71 und später 72, wer freigestellt ist | UV08 |
 | Wechsel zu anderem Lohnprogramm oder Lohnbüro | erster Tag im neuen Programm | 36 | UV06 |
 
+**Wieder Lohn nach dem Ende:** Stellst du im selben Jahr noch jemanden ein, gilt der vorzeitige Lohnnachweis nicht mehr. Du stornierst ihn sofort im SV-Meldeportal; OpenBuch macht daraus einen Nachweis für das ganze Jahr mit dem Grund UV01.
+
 ## Betrieb schließen
 
 1. **Beschäftigungen beenden.** Sind Kündigungen oder Aufhebungsverträge unterschrieben, trägst du den letzten Tag für alle auf einmal ein. Ist ein späterer Monat schon festgeschrieben, lehnt OpenBuch das ab.
@@ -33,6 +35,8 @@ Der Tag ist der, an dem das Gericht das Verfahren eröffnet oder mangels Masse a
 - **Wer freigestellt ist,** wird zum Tag vor der Freistellung mit Grund 71 abgemeldet (§ 8a DEÜV). Der Lohn, der danach noch zusteht, steht beim Ende der Beschäftigung in einer Meldung mit Grund 72, zum Jahresende in einer mit Grund 70.
 - **Fällt die Insolvenz mitten in den Monat,** musst du das Entgelt auf beide Meldungen aufteilen. OpenBuch lässt das Feld leer und sagt dir das.
 - **Beitragsnachweise** für Freigestellte sind getrennt zu kennzeichnen. OpenBuch trennt sie nicht.
+- **Lohnnachweis:** Läuft der Betrieb nach der Eröffnung weiter, vergibt die Berufsgenossenschaft eine neue Unternehmensnummer. Trag sie bei der Insolvenz ein. OpenBuch macht dann zwei Lohnnachweise: UV08 bis zum Tag vor der Eröffnung mit der alten Nummer und einen weiteren für die Zeit danach, dazu je Person zwei UV-Jahresmeldungen. Das Entgelt eines angebrochenen Monats teilst du selbst auf.
+- **Mangels Masse abgelehnt:** Gibt es danach noch Lohn, stornierst du den Nachweis mit dem Grund UV08. OpenBuch meldet das ganze Jahr in einem.
 - **Insolvenzgeld** berechnet OpenBuch nicht.
 
 ## Lohnprogramm wechseln

@@ -33,7 +33,7 @@ Fehlt für einen Monat die Abrechnung oder für eine Person die Tarifstelle, zei
 ## Sonderfälle
 
 - **Wechsel des Programms im Jahr:** Das bisherige Programm gibt für seine Monate einen eigenen Lohnnachweis mit dem Grund UV06 ab. OpenBuch meldet nur die eigenen Monate, rechnet das frühere Entgelt aus dem [Umstieg](lohn-umstieg.md) aber auf den Höchstbetrag an.
-- **Betriebsende, letzte Beschäftigung, Insolvenz:** Dann ist der Nachweis schon mit der nächsten Abrechnung fällig, spätestens nach sechs Wochen (§ 99 Abs. 4 SGB IV).
+- **Betriebsende, letzte Beschäftigung, Insolvenz:** Dann ist der Nachweis schon mit der nächsten Abrechnung fällig, spätestens nach sechs Wochen (§ 99 Abs. 4 SGB IV). Gibt es danach wieder Lohn, rechnet OpenBuch das ganze Jahr neu, nach einer Insolvenz in zwei Nachweisen; siehe [Lohn beenden oder umziehen](lohn-ende.md).
 - **Landwirtschaftliche Berufsgenossenschaft (SVLFG) und Feuerwehr-Unfallkassen:** Sie nehmen am Lohnnachweis nicht teil. In der UV-Jahresmeldung für die SVLFG steht dann nur der Grund A08.
 - **Mehrere Träger:** OpenBuch führt einen. Gehört ein Teil des Betriebs zu einem anderen, meldest du ihn von Hand.
 
