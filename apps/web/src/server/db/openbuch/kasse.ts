@@ -40,3 +40,10 @@ export const kartenauszahlungen = pgTable("openbuch_kartenauszahlungen", {
   createdBy: text("created_by").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Anbieter hinter einer Zahlart der Registrierkasse (drizzle-openbuch/steuer-rest_0002_kassenabschluesse.sql) */
+export const kassenZahlarten = pgTable("openbuch_kassen_zahlarten", {
+  zahlart: text("zahlart").primaryKey(),
+  anbieter: text("anbieter").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});

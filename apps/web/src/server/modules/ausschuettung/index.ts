@@ -22,3 +22,4 @@ export {
   type AusschuettungInput,
 } from "./ausschuettung.ts";
 export { loadSteuerbescheinigungPdf, steuerbescheinigungenDesJahres, type BescheinigungStatus } from "./steuerbescheinigung.ts";
+export { type KapestPortal, kapestPortal, kapestVermerkSchema, vermerkeKapest, nimmKapestVermerkZurueck } from "./openbuch/portal.ts";

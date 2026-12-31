@@ -13,6 +13,7 @@ import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { HistoryList, outcomeError, outcomeStatus, outcomeTicket } from "../../components/HistoryList.tsx";
 import { Status } from "../../components/Status.tsx";
 import { EmpfaengerTabelle, faelligkeit } from "./-ausschuettungen-neu.tsx";
+import { KapestMeinElster } from "../../openbuch/elster/KapestMeinElster.tsx";
 import { useElsterAuftrag } from "../../lib/use-elster-auftrag.ts";
 
 export type Data = Awaited<ReturnType<typeof getAusschuettungen>>;
@@ -87,32 +88,37 @@ export function AusschuettungCard({ data, a }: { data: Data; a: Ausschuettung })
       {!a.storniert && (
         <div className="grid-main" style={{ marginTop: 16 }}>
           {/* Ohne eigenen Rahmen: Karte in Karte gibt es nicht (DESIGN.md, wie die Dauerfristverlängerung) */}
-          <ElsterSubmit
-            setup={data}
-            title={`Kapitalertragsteuer-Anmeldung ${formatDate(a.zufluss)}`}
-            className="stack"
-            ready
-            busy={busy}
-            notice={notice}
-            lockedHint={a.unklar ? ERST_KLAEREN : a.angemeldet ? "Schon übermittelt. Eine Berichtigung geht über das ELSTER-Portal." : undefined}
-            bestaetigung={{
-              titel: `Kapitalertragsteuer-Anmeldung vom ${formatDate(a.zufluss)} verbindlich senden?`,
-              text: "Die Kapitalertragsteuer-Anmeldung geht verbindlich an das Finanzamt.",
-              fakten: [
-                { label: "Steuerart", value: "Kapitalertragsteuer-Anmeldung" },
-                { label: "Zufluss", value: formatDate(a.zufluss) },
-                zahllastFakt(a.empfaenger.reduce((summe, e) => summe + e.kapest + e.soli + e.kist, 0)),
-              ],
-            }}
-            footer="Die einbehaltenen Steuern überweist du bis zum 10. des Folgemonats; im Bankabgleich ordnest du die Zahlung „Kapitalertragsteuer an das Finanzamt“ zu."
-            onSubmit={(kind, pin) =>
-              run(async () => {
-                const result = await abwarten(submit({ data: { id: a.id, kind, pin } }));
-                setNotice(elsterNotice(kind, result, "Übermittelt."));
-                await router.invalidate();
-              })
-            }
-          />
+          {a.portal && (a.portal.vermerk || (!data.herstellerIdConfigured && !a.angemeldet && !a.unklar)) && (
+            <KapestMeinElster id={a.id} beschluss={a.beschlussDate} portal={a.portal} />
+          )}
+          {!a.portal?.vermerk && (
+            <ElsterSubmit
+              setup={data}
+              title={`Kapitalertragsteuer-Anmeldung ${formatDate(a.zufluss)}`}
+              className="stack"
+              ready
+              busy={busy}
+              notice={notice}
+              lockedHint={a.unklar ? ERST_KLAEREN : a.angemeldet ? "Schon übermittelt. Eine Berichtigung geht über das ELSTER-Portal." : undefined}
+              bestaetigung={{
+                titel: `Kapitalertragsteuer-Anmeldung vom ${formatDate(a.zufluss)} verbindlich senden?`,
+                text: "Die Kapitalertragsteuer-Anmeldung geht verbindlich an das Finanzamt.",
+                fakten: [
+                  { label: "Steuerart", value: "Kapitalertragsteuer-Anmeldung" },
+                  { label: "Zufluss", value: formatDate(a.zufluss) },
+                  zahllastFakt(a.empfaenger.reduce((summe, e) => summe + e.kapest + e.soli + e.kist, 0)),
+                ],
+              }}
+              footer="Die einbehaltenen Steuern überweist du bis zum 10. des Folgemonats; im Bankabgleich ordnest du die Zahlung „Kapitalertragsteuer an das Finanzamt“ zu."
+              onSubmit={(kind, pin) =>
+                run(async () => {
+                  const result = await abwarten(submit({ data: { id: a.id, kind, pin } }));
+                  setNotice(elsterNotice(kind, result, "Übermittelt."));
+                  await router.invalidate();
+                })
+              }
+            />
+          )}
           <HistoryList
             label={`Verlauf ${titel}`}
             entries={a.history.map((h) => ({
