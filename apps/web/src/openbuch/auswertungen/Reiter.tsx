@@ -22,7 +22,10 @@ const JA = "ja" as const;
 export function AuswertungenReiter({ aktiv, jahr }: { aktiv: Auswertung; jahr?: number }) {
   const { rechtsform, bilanzAbJahr, bilanzEinstieg, wirtschaftsjahrBeginn, sphaeren, betriebe } = useRouteContext({ from: "/_app" });
   const firma = { rechtsform, bilanzAbJahr, bilanzEinstieg };
-  const bilanz = gewinnermittlungImJahr(firma, jahr ?? laufendesJahr(wirtschaftsjahrBeginn)) === "bilanz";
+  const laufend = laufendesJahr(wirtschaftsjahrBeginn);
+  const bilanz = gewinnermittlungImJahr(firma, jahr ?? laufend) === "bilanz";
+  // Planen lässt sich das letzte, das laufende und das nächste Jahr
+  const planjahr = jahr !== undefined && Math.abs(jahr - laufend) <= 1 ? jahr : undefined;
   const reiter = (art: Auswertung) =>
     ({ className: aktiv === art ? "tab active" : "tab", activeOptions: { exact: true }, "aria-current": aktiv === art ? "page" : undefined }) as const;
   return (
@@ -61,7 +64,7 @@ export function AuswertungenReiter({ aktiv, jahr }: { aktiv: Auswertung; jahr?: 
           Betriebe
         </Link>
       )}
-      <Link to="/auswertungen/planung" {...reiter("planung")}>
+      <Link to="/auswertungen/planung" search={{ jahr: planjahr }} {...reiter("planung")}>
         Planung
       </Link>
       <Link to="/auswertungen/vorpruefung" {...reiter("vorpruefung")}>

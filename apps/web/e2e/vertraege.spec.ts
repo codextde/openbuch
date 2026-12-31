@@ -31,7 +31,7 @@ const inTagen = (tage: number) => addDays(currentDay(), tage);
 
 test("Verträge: über die Auswertungen öffnen, Fixkosten bis zum Dauerbeleg", async ({ page }) => {
   await gehe(page, "/auswertungen");
-  await page.locator(".page-head").getByRole("link", { name: "Verträge" }).click();
+  await page.getByRole("navigation", { name: "Auswertungen", exact: true }).getByRole("link", { name: "Verträge" }).click();
   await expect(page).toHaveURL(/\/auswertungen\/vertraege$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Verträge");
   for (const kennzahl of ["Feste Einnahmen je Monat", "Feste Ausgaben je Monat", "Differenz je Monat"]) {

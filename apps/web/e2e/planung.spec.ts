@@ -28,7 +28,7 @@ async function loeschen(page: Page) {
 
 test("Planung: Vorschlag ansehen, anlegen, nach dem Neuladen da, löschen", async ({ page }) => {
   await gehe(page, "/auswertungen");
-  await page.locator(".page-head").getByRole("link", { name: "Planung" }).click();
+  await page.getByRole("navigation", { name: "Auswertungen", exact: true }).getByRole("link", { name: "Planung" }).click();
   await expect(page).toHaveURL(new RegExp(`/auswertungen/planung\\?jahr=${currentYear()}$`));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Planung ${currentYear()}`);
 
