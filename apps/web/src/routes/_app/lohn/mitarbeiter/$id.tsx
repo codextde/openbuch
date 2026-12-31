@@ -83,6 +83,7 @@ function MitarbeiterPage() {
           initial={m}
           arten={beschaeftigungsartenFor(gesellschaft, m.art)}
           kassen={m.kassen}
+          kurzfristigVorher={m.kurzfristigVorher}
           submitLabel="Speichern"
           busy={busy}
           stand={JSON.stringify([gespeichert, m.lohnwerte, m.angaben, m.eintritt, m.austritt, m.kassen])}

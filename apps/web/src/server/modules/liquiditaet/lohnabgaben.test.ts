@@ -150,9 +150,9 @@ describe.skipIf(!testDatabaseUrl)("Liquiditätsvorschau: Lohnsteuer und Beiträg
     await monat(11, "2026-11-30");
     const [lst, beitraege] = [await summe("lst", 11), await summe("sv", 11)];
     expect(Math.min(lst, beitraege)).toBeGreaterThan(0);
-    // Ein Elektroauto als Dienstwagen und einen Minijob ohne Pauschsteuer rechnet Haben nicht, wie ein Jahr ohne Jahreswerte
+    // Ein Elektroauto als Dienstwagen und eigene Schlüssel im Minijob rechnet Haben nicht, wie ein Jahr ohne Jahreswerte
     await lohn.saveEmployee(ACTOR, erika, { ...GGF, dienstwagen: ELEKTROAUTO });
-    await lohn.saveEmployee(ACTOR, max, { ...AUSHILFE, pauschsteuer: false });
+    await lohn.saveEmployee(ACTOR, max, { ...AUSHILFE, personengruppe: "103" });
     const { posten } = await laden();
     expect(kurz(posten, "lohnsteuer").filter((z) => z[2] === "geschaetzt")).toEqual([
       ["2027-01-11", lst, "geschaetzt", "Lohnsteuer Dezember 2026", "2026-12"],

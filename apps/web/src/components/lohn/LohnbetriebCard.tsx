@@ -55,6 +55,27 @@ export function LohnbetriebCard() {
   return stand && <Formular initial={stand.werte} branchen={stand.branchen} />;
 }
 
+function KirchePauschal({ w, setW }: { w: Lohnbetrieb; setW: (w: Lohnbetrieb) => void }) {
+  return (
+    <Field
+      label="Kirchensteuer auf pauschale Lohnsteuer"
+      hint="Vereinfacht gilt für alle, auch ohne Kirche, zum ermäßigten Satz deines Landes. Sonst brauchst du von jeder Person ohne Kirche eine Erklärung"
+    >
+      {(control) => (
+        <Select
+          {...control}
+          value={w.kirchePauschal}
+          onChange={(kirchePauschal) => setW({ ...w, kirchePauschal: kirchePauschal as Lohnbetrieb["kirchePauschal"] })}
+          options={[
+            { value: "nachweis", label: "nur für Mitglieder einer Kirche" },
+            { value: "vereinfacht", label: "vereinfacht für alle" },
+          ]}
+        />
+      )}
+    </Field>
+  );
+}
+
 function Formular({ initial, branchen }: { initial: Lohnbetrieb; branchen: Record<string, string> }) {
   const speichern = useServerFn(saveLohnbetriebFn);
   const { busy, notice, run } = useAction();
@@ -156,6 +177,7 @@ function Formular({ initial, branchen }: { initial: Lohnbetrieb; branchen: Recor
               />
             )}
           </Field>
+          <KirchePauschal w={w} setW={setW} />
         </div>
       </div>
       <fieldset className="form-section lohn-uv">

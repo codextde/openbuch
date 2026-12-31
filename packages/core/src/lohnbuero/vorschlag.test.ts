@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type LohnbueroZahlung, suggestLohnbuero } from "./vorschlag.ts";
+import { type LohnbueroZahlung, suggestErstattung, suggestLohnbuero } from "./vorschlag.ts";
 
 const offen: LohnbueroZahlung[] = [
   { art: "netto", betrag: 203_400, name: null, monat: "November 2026" },
@@ -37,5 +37,25 @@ describe("Vorschlag für Zahlungen aus Lohnbuchungen", () => {
   it("schlägt für Eingänge und ohne offene Posten nichts vor", () => {
     expect(art(61_200, "Finanzamt Bremen")).toBeNull();
     expect(suggestLohnbuero(tx(-61_200, "Finanzamt Bremen"), [])).toBeNull();
+  });
+});
+
+describe("Vorschlag für den Eingang einer Erstattung", () => {
+  const antraege = [
+    { betrag: 84_000, kasse: "Techniker Krankenkasse", umlage: "u1", monat: "Mai 2026" },
+    { betrag: 127_604, kasse: "Techniker Krankenkasse", umlage: "u2", monat: "April 2026" },
+    { betrag: 84_000, kasse: "Seekasse", umlage: "u1", monat: "Juni 2026" },
+  ];
+  const eingang = (betrag: number, wer: string) => suggestErstattung(tx(betrag, wer), antraege);
+
+  it("erkennt einen Antrag oder alle einer Kasse zusammen", () => {
+    expect(eingang(84_000, "Seekasse Hamburg")).toEqual({ kind: "aagErstattung", reasons: ["Erstattung U1 für Juni 2026, beantragt bei Seekasse"] });
+    expect(suggestErstattung(tx(211_604, "Techniker Krankenkasse"), antraege.slice(0, 2))?.reasons).toEqual([
+      "2 Erstattungen zusammen, beantragt bei Techniker Krankenkasse",
+    ]);
+  });
+
+  it("schlägt bei fremden Absendern, anderen Beträgen und Abbuchungen nichts vor", () => {
+    expect([eingang(84_000, "Stadtwerke"), eingang(84_001, "Seekasse"), eingang(-84_000, "Seekasse")]).toEqual([null, null, null]);
   });
 });

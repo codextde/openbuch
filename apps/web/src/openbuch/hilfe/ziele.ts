@@ -90,6 +90,7 @@ export const HILFE_JE_SEITE: Readonly<Record<string, string>> = {
   "/lohn/buchungen": "lohnbuero",
   "/lohn/einrichten": "lohn-personalakte#vorlagen",
   "/lohn/elstam": "lohn-elstam",
+  "/lohn/erstattungen": "lohn-erstattung",
   "/lohn/jahresausgleich": "lohn-jahresausgleich",
   "/lohn/korrektur": "lohn-korrektur",
   "/lohn/korrekturen": "lohn-korrektur#mehrere-monate-neu-rechnen",

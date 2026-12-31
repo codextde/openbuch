@@ -15,6 +15,7 @@ export interface DirectSuggestion {
     | "lohn"
     | "lohnsteuer"
     | "sozialversicherung"
+    | "aagErstattung"
     | "zinsertrag"
     | "kategorie"
     | "aufladung";

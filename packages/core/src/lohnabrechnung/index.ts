@@ -7,7 +7,9 @@ import { dienstwagenPosten, mitDienstwagen } from "./dienstwagen-bezug.ts";
 import { dienstwagenImMonat, dienstwagenUngueltig, sachbezugKfzAus } from "./dienstwagen.ts";
 import { type AusgleichMonat, ausgleichZeile, jahresausgleich } from "./jahresausgleich.ts";
 import { monatsgrenzen, monatsname } from "./kalender.ts";
+import { pauschalBesteuert } from "./pauschal.ts";
 import { postenBestandteile, postenSummen } from "./posten.ts";
+import { mitPauschalerSteuer, selbstGetragen, sonderfallFehler } from "./sonderfaelle.ts";
 import {
   type Bestandteil,
   type LohnabrechnungEingabe,
@@ -24,8 +26,24 @@ import { pfaendungsHinweis, verrechnen } from "./verrechnung.ts";
 import { werteStand } from "./werte-stand.ts";
 import { type Abrechnungszeitraum, abrechnungszeitraum, anteiligesGehalt, tagesfreibetrag } from "./zeitraum.ts";
 
-export { monatsgrenzen, monatsname } from "./kalender.ts";
+export { arbeitstageImZeitraum, monatsgrenzen, monatsname } from "./kalender.ts";
 export { nachDemNetto, pauschaleSteuern, steuerfreieBezuege, vorschussWirkung } from "./posten.ts";
+export { mehrfachImMonat, type Mehrfach, WEITERE_ARTEN, type WeitereBeschaeftigung } from "./mehrfach.ts";
+export {
+  type Kurzfristig,
+  type KurzfristigeZeit,
+  type KurzfristigMonat,
+  KURZFRISTIG_GRENZEN,
+  kurzfristigeTage,
+  kurzfristigPruefung,
+  monatsdurchschnitt,
+  PAUSCHAL25_GRENZEN,
+  zeitmonatsende,
+} from "./kurzfristig.ts";
+export { eingetrageneStunden } from "./sonderfaelle.ts";
+export { pauschalBesteuert } from "./pauschal.ts";
+export { BESCHAEFTIGUNGSGRUPPEN, type Beschaeftigungsgruppe, beschaeftigungText, gruppeVon } from "./gruppen.ts";
+export { PAUSCHSTEUER_SELBST } from "./sonderfaelle.ts";
 export { type Fehlzeit, type Monatstage, monatstage } from "./fehlzeiten.ts";
 export { abrechnungszeitraum, anteiligesGehalt, TEILMONAT_METHODEN } from "./zeitraum.ts";
 export { BESCHAEFTIGUNGSARTEN, KONFESSIONEN, regelmaessigesEntgelt } from "./typen.ts";
@@ -103,11 +121,14 @@ function nachAustritt(e: LohnabrechnungEingabe): Abrechnungszeitraum | null {
 function zeitraumDes(e: LohnabrechnungEingabe): Fehler | { z: Abrechnungszeitraum } {
   if (!Number.isInteger(e.jahr) || !Number.isInteger(e.monat) || e.monat < 1 || e.monat > 12) return fehler("ungueltig", "Der Monat ist ungültig.");
   const imMonat = abrechnungszeitraum(e.jahr, e.monat, e.stammdaten.eintritt, e.stammdaten.austritt, e.fehlzeiten);
-  if (imMonat && imMonat.lohnzeiten.length > 0) return { z: imMonat };
+  // Nach den Freigrenzen: Ein Gutschein bis 50 € ist kein Lohn
+  const ohneLaufenden = !mitFreigrenzen(e.posten ?? []).posten.some((p) => p.steuer === "laufend" || p.sv === "laufend");
+  // Ein ganzer Monat ohne Lohn: Der Zuschuss zum Mutterschaftsgeld und Einmaliges kommen trotzdem
+  if (imMonat && (imMonat.lohnzeiten.length > 0 || (e.posten?.length && ohneLaufenden))) return { z: imMonat };
   if (imMonat) {
     return fehler(
       "ungueltig",
-      `Im ${monatsname(e.jahr, e.monat)} gibt es laut den Anlässen im SV-Meldeportal keinen Lohn. Vermerk den Monat bei der Person unter „Kein Lohn“ als ruhend.`,
+      `Im ${monatsname(e.jahr, e.monat)} gibt es laut den Anlässen im SV-Meldeportal keinen Lohn. ${e.posten?.length ? "Nimm laufende Bezüge für diesen Monat heraus" : "Vermerk den Monat bei der Person unter „Kein Lohn“ als ruhend"}.`,
     );
   }
   const z = nachAustritt(e);
@@ -118,7 +139,7 @@ function zeitraumDes(e: LohnabrechnungEingabe): Fehler | { z: Abrechnungszeitrau
       "Eine Zahlung im Jahr nach dem Austritt rechnet OpenBuch nicht (§ 23a Abs. 2 und 4 SGB IV). Lass sie extern abrechnen.",
     );
   }
-  if (e.posten!.some((p) => p.steuer === "laufend" || p.sv === "laufend")) {
+  if (!ohneLaufenden) {
     return fehler(
       "ungueltig",
       "Nach dem Austritt gibt es nur Einmaliges. Laufenden Lohn trägst du im Monat nach, für den er zusteht: dessen Abrechnung stornieren.",
@@ -130,7 +151,7 @@ function zeitraumDes(e: LohnabrechnungEingabe): Fehler | { z: Abrechnungszeitrau
 /** Grundlohn des Monats: Entgelt laut Angabe, beim Stundenlohn aus den Stunden (Posten), sonst das anteilige Gehalt */
 function grundlohn(e: LohnabrechnungEingabe, z: Abrechnungszeitraum): Fehler | { entgelt: Cents } {
   const s = e.stammdaten;
-  if (z.tage === 0) return { entgelt: 0 };
+  if (z.lohnzeiten.length === 0) return { entgelt: 0 };
   if (s.stundenlohn !== undefined) {
     if (e.posten?.some((p) => istStundenlohn(p.lohnart))) return { entgelt: 0 };
     return fehler("ungueltig", `Die Stunden für ${monatsname(e.jahr, e.monat)} fehlen.`);
@@ -148,7 +169,6 @@ function nichtUnterstuetzt(e: LohnabrechnungEingabe, wagen: LohnDienstwagen | nu
     [s.art === "ggf" && s.kv.art === "privat" && s.kv.arbeitgeberzuschuss > 0, "einem Zuschuss zur Krankenversicherung für Gesellschafter-Geschäftsführer"],
     // Bei Gesellschaftern in der Regel eine verdeckte Gewinnausschüttung (§ 8 Abs. 3 Satz 2 KStG)
     [s.art === "ggf" && (e.posten ?? []).some((p) => p.zuschlag), "steuerfreien Zuschlägen für Gesellschafter-Geschäftsführer"],
-    [s.art === "minijob" && !s.minijob.pauschsteuer, "einem Minijob mit Lohnsteuer nach den ELStAM statt Pauschsteuer"],
     [s.art === "minijob" && (e.posten ?? []).some((p) => p.steuer === "pauschal30"), "einem Geschenk nach § 37b EStG im Minijob"],
     [s.art === "minijob" && wagen !== null, "einem Dienstwagen im Minijob"],
     [wagen !== null && wagen.antrieb !== "verbrenner", "einem Elektro- oder Hybridfahrzeug als Dienstwagen"],
@@ -178,14 +198,14 @@ function pruefeBetraege(s: LohnStammdaten, entgelt: Cents): string | null {
 const BEZEICHNUNG = { ggf: "Geschäftsführergehalt", minijob: "Lohn Minijob", beschaeftigt: "Gehalt" } as const;
 
 function bestandteil(s: LohnStammdaten, entgelt: Cents): Bestandteil {
-  const pauschal = s.art === "minijob";
+  const pauschal = pauschalBesteuert(s);
   return {
-    bezeichnung: BEZEICHNUNG[s.art],
+    bezeichnung: s.kurzfristig ? "Lohn kurzfristige Beschäftigung" : BEZEICHNUNG[s.art],
     betrag: entgelt,
     laufend: true,
     steuerpflichtig: !pauschal,
     pauschalBesteuert: pauschal,
-    svPflichtig: s.art !== "ggf",
+    svPflichtig: s.art !== "ggf" && !s.kurzfristig,
     gesamtbrutto: true,
   };
 }
@@ -193,12 +213,12 @@ function bestandteil(s: LohnStammdaten, entgelt: Cents): Bestandteil {
 const OHNE_STEUERN: Steuern = { lohnsteuer: 0, soli: 0, kirchensteuer: 0 };
 
 /**
- * Steuern auf den laufenden Arbeitslohn; im Minijob mit Pauschsteuer keine (die trägt der Arbeitgeber, `sv.pauschsteuer`). Ein
+ * Steuern auf den laufenden Arbeitslohn; bei pauschaler Besteuerung keine (die trägt in der Regel der Arbeitgeber). Ein
  * Teilmonat rechnet mit dem Lohn je Kalendertag und der Tagestabelle (R 39b.5 Abs. 2 Satz 4 LStR).
  */
 function steuern(e: LohnabrechnungEingabe, entgelt: Cents, zuschuss: Cents, z: Abrechnungszeitraum): Fehler | Steuern {
   const s = e.stammdaten;
-  if (s.art === "minijob" || entgelt === 0) return OHNE_STEUERN;
+  if (pauschalBesteuert(s) || entgelt === 0) return OHNE_STEUERN;
   const jeTag = z.teilmonat;
   if (jeTag && s.hinzurechnung) return fehler("nicht-unterstuetzt", "Ein Teilmonat mit Hinzurechnungsbetrag ist nicht unterstützt.");
   const monat = lohnsteuerEingabe(e, jeTag ? Math.floor(entgelt / z.tage) : entgelt, zuschuss);
@@ -211,14 +231,14 @@ function steuern(e: LohnabrechnungEingabe, entgelt: Cents, zuschuss: Cents, z: A
 /**
  * Steuern auf Einmaliges neben dem laufenden Lohn (§ 39b Abs. 3 EStG). Zum voraussichtlichen Jahresarbeitslohn zählt bis
  * Dezember auch der Rest des Jahres, selbst wenn die Beschäftigung vorher endet (R 39b.6 Abs. 2 LStR); nach dem Austritt nicht.
- * Im Minijob bleibt der pauschal besteuerte Lohn außer Ansatz (§ 40a Abs. 5 mit § 40 Abs. 3 Satz 3 EStG).
+ * Pauschal besteuerter Lohn bleibt außer Ansatz (§ 40a Abs. 5 mit § 40 Abs. 3 Satz 3 EStG).
  */
 function steuernEinmalig(e: LohnabrechnungEingabe, betrag: { laufend: Cents; einmalig: Cents; abfindung: Cents }, zuschuss: Cents): Fehler | Steuern {
   const s = e.stammdaten;
   const jahr = e.jahresstand;
   if (!jahr) return OHNE_STEUERN;
   const beendet = s.austritt !== null && s.austritt < monatsgrenzen(e.jahr, e.monat).erster;
-  const restmonate = beendet || s.art === "minijob" ? 0 : 12 - e.monat;
+  const restmonate = beendet || pauschalBesteuert(s) ? 0 : 12 - e.monat;
   const lst = lohnsteuerSonstigerBezug(e.jahr, lohnsteuerEingabe(e, betrag.laufend, zuschuss), {
     SONSTB: betrag.einmalig,
     SONSTENT: betrag.abfindung,
@@ -239,7 +259,7 @@ const STUFE = { ggf: "A", minijob: "B", beschaeftigt: "C" } as const;
 function regelmaessigUeberMinijob({ jahr, stammdaten: s, regelmaessig }: LohnabrechnungEingabe): string | null {
   const grenze = sozialversicherungJahr(jahr)?.werte.geringfuegigkeitsgrenze;
   const entgelt = regelmaessigesEntgelt(s, regelmaessig);
-  if (s.art !== "minijob" || grenze === undefined || entgelt <= grenze) return null;
+  if (s.art !== "minijob" || s.kurzfristig || grenze === undefined || entgelt <= grenze) return null;
   return `Regelmäßig sind es${entgelt === s.monatsgehalt ? "" : regelmaessig ? " mit den wiederkehrenden Bezügen" : " mit den Sonderzahlungen"} ${formatEuro(entgelt)} im Monat, ein Minijob endet bei ${formatEuro(grenze)}. Ändere die Beschäftigungsart in „Sozialversicherungspflichtig beschäftigt“.`;
 }
 
@@ -265,7 +285,7 @@ function bezuege(e: LohnabrechnungEingabe, z: Abrechnungszeitraum, wagen: LohnDi
   const svLaufend = grund.entgelt + summen.svLaufend;
   const ungueltig = pruefeBetraege(e.stammdaten, laufend);
   if (ungueltig) return fehler("ungueltig", `${ungueltig}.`);
-  if (laufend === 0 && z.tage > 0) return fehler("ungueltig", "Das Entgelt des Monats fehlt.");
+  if (laufend === 0 && z.lohnzeiten.length > 0) return fehler("ungueltig", "Das Entgelt des Monats fehlt.");
   if ((summen.steuerEinmalig > 0 || summen.svEinmalig > 0) && !e.jahresstand) return fehler("ungueltig", "Für die Einmalzahlung fehlt der Stand des Jahres.");
   return { entgelt: grund.entgelt, posten, hinweise, summen, laufend, svLaufend };
 }
@@ -288,6 +308,8 @@ export function lohnabrechnung(eingabe: LohnabrechnungEingabe): LohnabrechnungEr
   const { summen } = b;
   const offen = nichtUnterstuetzt(e, wagen);
   if (offen) return fehler("nicht-unterstuetzt", offen);
+  const sonderfall = sonderfallFehler(e, b.laufend + summen.steuerEinmalig, z);
+  if (sonderfall) return fehler("ungueltig", sonderfall);
   const sv = sozialversicherung(e.jahr, svEingabe(e, b.svLaufend, summen.svEinmalig, z));
   if (!sv.ok) return sv;
   const keinMinijob = regelmaessigUeberMinijob(e);
@@ -298,9 +320,8 @@ export function lohnabrechnung(eingabe: LohnabrechnungEingabe): LohnabrechnungEr
   const zuschuss = beitraege.zuschuss ? beitraege.zuschuss.kv + beitraege.zuschuss.pv : s.kv.art === "privat" ? s.kv.arbeitgeberzuschuss : 0;
   const st = steuern(e, b.laufend, zuschuss, z);
   if ("ok" in st) return st;
-  const minijob = s.art === "minijob";
   // Die Pauschsteuer im Minijob erfasst nur beitragspflichtiges Entgelt, eine Abfindung folgt den ELStAM (R 40a.2 Satz 3 und 4 LStR)
-  const nachElstam = minijob ? { laufend: 0, einmalig: summen.abfindung } : { laufend: b.laufend, einmalig: summen.steuerEinmalig };
+  const nachElstam = pauschalBesteuert(s) ? { laufend: 0, einmalig: summen.abfindung } : { laufend: b.laufend, einmalig: summen.steuerEinmalig };
   const stEinmal = nachElstam.einmalig > 0 ? steuernEinmalig(e, { ...nachElstam, abfindung: summen.abfindung }, zuschuss) : null;
   if (stEinmal && "ok" in stEinmal) return stEinmal;
   const brutto = b.entgelt + summen.brutto;
@@ -311,25 +332,28 @@ export function lohnabrechnung(eingabe: LohnabrechnungEingabe): LohnabrechnungEr
   };
   const netto = brutto - steuersumme(summe) - beitraege.arbeitnehmer;
   const steuerBrutto = nachElstam.laufend + nachElstam.einmalig;
-  const einzeln = postenBestandteile(b.posten, s, e.bundesland, { steuern: stEinmal, vorarbeitgeber: e.vorarbeitgeber });
+  const einzeln = mitPauschalerSteuer(e, [
+    ...(b.entgelt > 0 ? [bestandteil(s, b.entgelt)] : []),
+    ...postenBestandteile(b.posten, s, e.bundesland, { steuern: stEinmal, vorarbeitgeber: e.vorarbeitgeber }, e.kirchePauschal === "vereinfacht"),
+  ]);
+  const selbst = selbstGetragen(e, beitraege.pauschsteuer, einzeln);
   const ausgleich = ausgleichDezember(e, { ...summe, steuerBrutto, zuschuss, bestandteile: einzeln });
   if ("ok" in ausgleich) return ausgleich;
-  const nachNetto = netto - summen.sachbezug + summen.netto + zuschuss + ausgleich.betrag;
+  const nachNetto = netto - summen.sachbezug + summen.netto + zuschuss + ausgleich.betrag + selbst.reduce((n, p) => n + p.betrag, 0);
   const { auszahlung, posten: verrechnung } = verrechnen(nachNetto, e.korrekturen ?? [], e.vorschussOffen ?? 0);
   const svBrutto = s.art === "ggf" ? 0 : imMonat;
-  const bestandteile = [...(b.entgelt > 0 ? [bestandteil(s, b.entgelt)] : []), ...einzeln, ...ausgleich.posten, ...verrechnung];
-  const werte = werteStand(e.jahr, beitraege, { kinderlos: s.pflege.kinderlosenzuschlag });
+  const werte = werteStand(e.jahr, beitraege, { kinderlos: s.pflege.kinderlosenzuschlag, pauschal: pauschalBesteuert(s) });
   const mitStand: SvBeitraege = werte ? { ...beitraege, werte } : beitraege;
   return {
     ok: true,
     stufe: STUFE[s.art],
     gegenpruefen: s.art === "beschaeftigt",
-    bestandteile,
+    bestandteile: [...einzeln, ...selbst, ...ausgleich.posten, ...verrechnung],
     brutto,
     steuerBrutto,
     svBrutto,
     pauschalBrutto: b.laufend + summen.steuerEinmalig - steuerBrutto,
-    sachbezugKfz: sachbezugKfzAus(bestandteile),
+    sachbezugKfz: sachbezugKfzAus(einzeln),
     ...summe,
     sv: mitStand,
     netto,
@@ -341,7 +365,7 @@ export function lohnabrechnung(eingabe: LohnabrechnungEingabe): LohnabrechnungEr
       ...fehlzeitHinweis(z),
       ...schwankung,
       ...b.hinweise,
-      ...postenHinweise(b.posten, s, verrechnung),
+      ...postenHinweise(b.posten, s, verrechnung, e.kirchePauschal === "vereinfacht"),
       ...ausgleich.hinweise,
       ...pfaendungsHinweis({ netto, sachbezug: summen.sachbezug, auszahlung }, verrechnung, e.jahr, e.monat),
     ],

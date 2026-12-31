@@ -187,6 +187,19 @@ describe("lohnsteuerbescheinigung", () => {
     expect(lohnsteuerbescheinigung(eingabe(GGF, { abrechnungen: [] })).status).toBe("keine");
   });
 
+  it("Minijob nach den ELStAM: Zeile 22a mit den 15 % des Arbeitgebers, auch nach der Befreiung (LStH, Anhang 23)", () => {
+    const elstam = (rvBefreit: boolean) => bereit(eingabe({ ...MINIJOB, minijob: { rvBefreit, pauschsteuer: false } }));
+    // 603 € × 15 % = 90,45 €, × 3,6 % = 21,71 €; der Pauschalbeitrag zur Krankenversicherung steht nirgends
+    expect(elstam(false)).toMatchObject({ bruttoarbeitslohn: 12 * 603_00, rvArbeitgeber: 12 * 90_45, rvArbeitnehmer: 12 * 21_71, kvArbeitnehmer: 0 });
+    expect(elstam(true)).toMatchObject({ rvArbeitgeber: 12 * 90_45, rvArbeitnehmer: 0 });
+  });
+
+  it("wechselt der Minijob im Jahr zu den ELStAM, zählen nur diese Monate", () => {
+    const nachElstam = { ...MINIJOB, minijob: { rvBefreit: false, pauschsteuer: false } };
+    const abrechnungen = [...monate(1, 6).map((m) => abrechnung(MINIJOB, m)), ...monate(7, 12).map((m) => abrechnung(nachElstam, m))];
+    expect(bereit(eingabe(nachElstam, { abrechnungen }))).toMatchObject({ von: "2026-07-01", bis: "2026-12-31", bruttoarbeitslohn: 6 * 603_00 });
+  });
+
   it("noch nicht fertig: laufendes Jahr, fehlender Monat, Entwurf", () => {
     expect(lohnsteuerbescheinigung(eingabe(GGF, { heute: "2026-12-31" }))).toMatchObject({ status: "offen", meldung: expect.stringContaining("31.12.2026") });
     const ohneMaerz = eingabe(GGF).abrechnungen.filter((a) => a.monat !== 3);

@@ -9,6 +9,8 @@ export interface VortragPerson {
   id: string;
   name: string;
   art: "ggf" | "minijob" | "beschaeftigt";
+  /** Lohn nach den Steuermerkmalen, nicht pauschal besteuert */
+  nachElstam: boolean;
   privat: boolean;
   eintritt: string;
 }
@@ -76,7 +78,7 @@ export interface VortragGruppe {
 export function vortragGruppen(p: VortragPerson, bisMonat: number, jahr: number): VortragGruppe[] {
   const ganzesJahr = bisMonat === 12;
   return [
-    ...(p.art !== "minijob" && !ganzesJahr
+    ...(p.nachElstam && !ganzesJahr
       ? [
           {
             titel: "Lohnsteuerbescheinigung",

@@ -3,7 +3,7 @@ import { ASSET_ACCOUNTS } from "./afa.ts";
 import { ebilanzPosition } from "./ebilanz.ts";
 import { postenForSaldo, postenOf } from "./hgb.ts";
 import { euerZuordnung } from "./journal-euer.ts";
-import { lohnabrechnung, type LohnStammdaten } from "./lohnabrechnung/index.ts";
+import { type Bestandteil, lohnabrechnung, type LohnStammdaten, PAUSCHSTEUER_SELBST } from "./lohnabrechnung/index.ts";
 import { LOHNARTEN, type LohnartKey, lohnposten } from "./lohnarten.ts";
 import { LOHN_KONTEN, LOHN_SACHBEZUG_KONTEN, lohnBuchung, lohnStornoBuchung, type LohnBuchungsAbrechnung, type LohnSachbezug } from "./lohn-buchung.ts";
 import { ledgerManagedAccounts, manualPostingIssues } from "./manual.ts";
@@ -134,6 +134,64 @@ describe("Lohnbuchung je Abrechnung", () => {
       ["3720", 0, 581_29],
       ["3740", 0, 21_71 + 187_95],
     ]);
+  });
+
+  describe("pauschale Lohnsteuer auf den Lohn", () => {
+    const PAUSCHAL = { satz: 2500, lohnsteuer: 250_00, soli: 13_75, kirchensteuer: 0 };
+    const lohn = (weiteres: Partial<Bestandteil>): Bestandteil => ({
+      bezeichnung: "Lohn",
+      betrag: 1000_00,
+      laufend: true,
+      steuerpflichtig: false,
+      pauschalBesteuert: true,
+      svPflichtig: false,
+      gesamtbrutto: true,
+      pauschal: PAUSCHAL,
+      ...weiteres,
+    });
+    const selbst: Bestandteil = { ...lohn({ betrag: -263_75, gesamtbrutto: false }), pauschal: undefined, lohnart: PAUSCHSTEUER_SELBST, wirkung: "netto" };
+    const AUSHILFE: LohnBuchungsAbrechnung = {
+      ...abrechnung(MINIJOB),
+      kurzfristig: true,
+      bestandteile: [lohn({})],
+      brutto: 1000_00,
+      svArbeitnehmer: 0,
+      svArbeitgeber: 3_70,
+      pauschsteuer: 0,
+      netto: 1000_00,
+      auszahlung: 1000_00,
+    };
+
+    it("kurzfristig mit 25 %: Aushilfslöhne und Pauschale Steuer für Aushilfen, an das Finanzamt", () => {
+      expect(zeilen(buche(AUSHILFE, "SKR03"))).toEqual([
+        ["4190", 1000_00, 0],
+        ["4130", 3_70, 0],
+        ["4199", 263_75, 0],
+        ["1740", 0, 1000_00],
+        ["1741", 0, 263_75],
+        ["1742", 0, 3_70],
+      ]);
+      expect(buche(AUSHILFE, "SKR04").map((l) => l.account)).toEqual(["6030", "6110", "6040", "3720", "3730", "3740"]);
+    });
+
+    it("trägt die Person die Steuer selbst, bleibt kein Aufwand", () => {
+      expect(zeilen(buche({ ...AUSHILFE, bestandteile: [lohn({}), selbst], auszahlung: 736_25 }, "SKR03"))).toEqual([
+        ["4190", 1000_00, 0],
+        ["4130", 3_70, 0],
+        ["1740", 0, 736_25],
+        ["1741", 0, 263_75],
+        ["1742", 0, 3_70],
+      ]);
+      const m = abrechnung(MINIJOB);
+      const zeile = { ...selbst, betrag: -12_06 };
+      const lines = buche({ ...m, bestandteile: [lohn({ betrag: 603_00, pauschal: undefined }), zeile], auszahlung: m.netto - 12_06 }, "SKR03");
+      expect(lines.some((l) => l.account === "4194")).toBe(false);
+    });
+
+    it("mit 20 %: Gehalt und Pauschale Steuer für Arbeitnehmer", () => {
+      const a: LohnBuchungsAbrechnung = { ...AUSHILFE, art: "beschaeftigt", kurzfristig: false, bestandteile: [lohn({})] };
+      expect(buche(a, "SKR03").map((l) => l.account)).toEqual(["4120", "4130", "4198", "1740", "1741", "1742"]);
+    });
   });
 
   it.each(["SKR03", "SKR04"] as const)("%s: jede Buchung ist ausgeglichen und ohne Steuerschlüssel", (kr) => {
@@ -419,6 +477,15 @@ describe("Bezüge und Abzüge", () => {
     }
   });
 
+  it("bucht Zuschüsse zu Fahrten auf ihre eigenen Konten, die Pauschalsteuer von 15 % an das Finanzamt", () => {
+    const { konto } = buche({
+      posten: [posten("jobticket", 63_00), posten("fahrtkosten", 100_00), posten("kilometergeld", 30_00), posten("verpflegung", 28_00)],
+    });
+    expect([konto.get("6090"), konto.get("6668"), konto.get("6650")]).toEqual([163_00, 30_00, 28_00]);
+    // 15,00 € Lohnsteuer, 0,82 € Soli; ohne Religion keine Kirchensteuer
+    expect(konto.get("6039")).toBe(15_82);
+  });
+
   it("bucht Stundenlohn als Löhne", () => {
     const { konto } = buche({ posten: [posten("stunden", 0, 160_00, 20_00)] }, { ...ANGESTELLT, stundenlohn: 20_00 });
     expect([konto.get("6010"), konto.get("6020")]).toEqual([3200_00, undefined]);
@@ -428,7 +495,7 @@ describe("Bezüge und Abzüge", () => {
 describe("Nebenbuch Lohn (manuelle Buchungen)", () => {
   it.each(["SKR03", "SKR04"] as const)("%s: alle Lohnkonten führt das Nebenbuch Lohn", (kr) => {
     const managed = ledgerManagedAccounts(kr);
-    const frei = new Set(["freiwilligPflichtig", "freiwilligFrei", "pauschsteuer", "auslagen", "vorschuss", "einbehalt"]);
+    const frei = new Set(["freiwilligPflichtig", "freiwilligFrei", "pauschsteuer", "aushilfen", "aushilfenPauschsteuer", "auslagen", "vorschuss", "einbehalt"]);
     for (const konto of Object.entries(LOHN_KONTEN[kr]).flatMap(([key, k]) => (frei.has(key) ? [] : [k]))) expect(managed.get(konto), konto).toBe("Lohn");
   });
 

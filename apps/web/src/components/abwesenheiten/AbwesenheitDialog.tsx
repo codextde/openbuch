@@ -4,16 +4,14 @@ import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, useState } from "react";
 import { useAction } from "../../lib/use-action.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
-import { type getAbwesenheiten, loescheAbwesenheitFn, saveAbwesenheitFn } from "../../server/functions/lohn-abwesenheiten.ts";
+import { loescheAbwesenheitFn, saveAbwesenheitFn } from "../../server/functions/lohn-abwesenheiten.ts";
 import { DatumFeld } from "../DatumFeld.tsx";
 import { Field } from "../Field.tsx";
 import { FormDialog } from "../FormDialog.tsx";
 import { NoticeBanner } from "../NoticeBanner.tsx";
+import { type Eintrag, type Felder, mitAngaben, type Stand } from "./angaben.ts";
+import { AngabenFelder, GeburtFelder } from "./AngabenFelder.tsx";
 import { zeitText } from "./kalender.ts";
-
-export type Stand = NonNullable<Awaited<ReturnType<typeof getAbwesenheiten>>>;
-export type Eintrag = Stand["abwesenheiten"][number];
-type Felder = Omit<Eintrag, "id" | "employeeId">;
 
 const LEER: Felder = {
   art: "urlaub",
@@ -25,6 +23,7 @@ const LEER: Felder = {
   folgtAuf: null,
   arbeitet: false,
   notiz: "",
+  angaben: {},
 };
 
 /** Krankheiten vor dem Tag, die dieselbe sein können */
@@ -33,7 +32,7 @@ function fruehere(eintraege: readonly Eintrag[], eigene: string | null, von: str
 }
 
 /** Wer abwesend sein kann, mit den bisherigen Einträgen, neueste zuerst */
-export type DialogPerson = Pick<Stand["person"], "id" | "name" | "eintritt" | "austritt"> & { eintraege: readonly Eintrag[] };
+export type DialogPerson = Pick<Stand["person"], "id" | "name" | "eintritt" | "austritt"> & { eintraege: readonly Eintrag[]; kinder: readonly string[] };
 
 export function AbwesenheitDialog({
   personen,
@@ -54,6 +53,7 @@ export function AbwesenheitDialog({
   const person = personen.find((p) => p.id === wahl) ?? personen[0]!;
   const [w, setW] = useState<Felder>(eintrag ?? LEER);
   const set = (teil: Partial<Felder>) => setW((alt) => ({ ...alt, ...teil }));
+  const setze = (teil: Parameters<typeof mitAngaben>[1]) => setW((alt) => mitAngaben(alt, teil));
   const krank = w.art === "krank" || w.art === "krank_ohne_lohn";
   const halb = mitHalbenTagen(w.art);
   const davor = w.art === "krank" ? fruehere(person.eintraege, eintrag?.id ?? null, w.von) : [];
@@ -105,6 +105,7 @@ export function AbwesenheitDialog({
             </select>
           )}
         </Field>
+        {w.art === "mutterschutz" && <GeburtFelder w={w} setze={setze} />}
         <div className="form-row cols-2">
           <Field label="Erster Tag" error={pruefung.error("von")}>
             {(control) => (
@@ -168,9 +169,10 @@ export function AbwesenheitDialog({
         {w.art === "elternzeit" && (
           <label className="checkbox">
             <input type="checkbox" checked={w.arbeitet} onChange={(e) => set({ arbeitet: e.target.checked })} />
-            Arbeitet in dieser Zeit in Teilzeit bei euch
+            Arbeitet die ganze Zeit in Teilzeit bei euch
           </label>
         )}
+        <AngabenFelder key={w.art} w={w} setze={setze} kinder={person.kinder} />
         <Field label="Notiz (optional)" hint={krank ? "Keine Diagnose: Die geht die Firma nichts an" : undefined}>
           {(control) => <input {...control} value={w.notiz} onChange={(e) => set({ notiz: e.target.value })} maxLength={200} autoComplete="off" />}
         </Field>

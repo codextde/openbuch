@@ -1,5 +1,17 @@
-import { ABWESENHEITSARTEN, type Abwesenheit, anTag, type Fortzahlung, tageVon, wochenplan, wochentagAbMontag } from "@haben/core";
+import {
+  ABWESENHEITSARTEN,
+  type Abwesenheit,
+  anTag,
+  formatEuro,
+  type Fortzahlung,
+  type KindKrankStand,
+  MUTTERSCHAFTSGELD_JE_TAG,
+  tageVon,
+  wochenplan,
+  wochentagAbMontag,
+} from "@haben/core";
 import { formatDate } from "../../lib/format.ts";
+import type { Stand } from "./angaben.ts";
 
 /* Zellen des Kalenders: je Tag ein Kürzel und ein Text, der alles in Worten sagt */
 
@@ -60,9 +72,33 @@ export function dauer(
 export const zeitText = (a: Pick<Abwesenheit, "von" | "bis">): string =>
   a.bis === a.von ? formatDate(a.von) : a.bis === null ? `seit ${formatDate(a.von)}` : `${formatDate(a.von)} bis ${formatDate(a.bis)}`;
 
+/** Rechnung des Zuschusses zum Mutterschaftsgeld in einem Satz */
+export function zuschussText(z: Stand["zuschuesse"][number] | undefined): string {
+  if (!z) return "";
+  if (z.jeTag === null || z.nettoJeTag === null)
+    return "Der Zuschuss zum Mutterschaftsgeld lässt sich nicht rechnen, weil Abrechnungen davor fehlen. Trag über „Ändern“ das Netto je Kalendertag ein.";
+  const zeit =
+    z.monate.length > 0
+      ? ` im Schnitt von ${z.monate
+          .map((m) => m.name)
+          .toReversed()
+          .join(", ")}`
+      : "";
+  const geteilt = z.weitere > 0 ? `, dein Anteil neben ${formatEuro(z.weitere)} bei anderen` : "";
+  return `Zuschuss ${formatEuro(z.jeTag)} je Kalendertag: Netto ${formatEuro(z.nettoJeTag)}${zeit}, weniger ${formatEuro(MUTTERSCHAFTSGELD_JE_TAG)} Mutterschaftsgeld${geteilt}.`;
+}
+
+/** Wie viele Tage mit krankem Kind genommen sind */
+export function kindKrankText(k: KindKrankStand): string {
+  const namen = k.kinder.filter((x) => x.kind);
+  const je = namen.map((x) => `${x.kind} ${x.tage} von ${k.jeKind}`).join(", ");
+  return `Kind krank ${k.jahr}: ${k.tage} von ${k.gesamt} Arbeitstagen${je ? ` (${je})` : `, je Kind höchstens ${k.jeKind}`}. Alleinerziehende haben doppelt so viele.`;
+}
+
 /** Was mit dem Lohn passiert, in einem Satz; leer, wenn er einfach weiterläuft */
 export function lohnText(a: Abwesenheit, f: Fortzahlung | undefined): string {
   if (a.arbeitet) return "Arbeitet in Teilzeit, der Lohn läuft weiter.";
+  if (a.angaben?.phasen?.length) return `Ohne Lohn, außer in Teilzeit: ${a.angaben.phasen.map(zeitText).join(", ")}.`;
   if (a.art !== "krank") return ABWESENHEITSARTEN[a.art].lohn === "weiter" ? "" : "Ohne Lohn.";
   if (!f) return "";
   const wartezeit = f.ohneLohn.find((z) => z.grund === "wartezeit");

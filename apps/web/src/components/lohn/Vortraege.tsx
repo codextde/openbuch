@@ -11,7 +11,7 @@ export function Vortraege({ person, vortraege }: { person: VortragPerson; vortra
   const { year, month } = currentMonth();
   const zuletzt = month === 1 ? formatMonthValue(year - 1, 12) : formatMonthValue(year, month - 1);
   const eintrittsjahr = kalenderjahr(person.eintritt);
-  const ohneVorarbeitgeber = person.art !== "minijob" && !vortraege.some((v) => v.art === "vorarbeitgeber" && v.jahr === eintrittsjahr);
+  const ohneVorarbeitgeber = person.nachElstam && !vortraege.some((v) => v.art === "vorarbeitgeber" && v.jahr === eintrittsjahr);
   const schliessen = () => setOffen(null);
   return (
     <section className="card stack" aria-labelledby="vortraege-heading" id="vortraege">
@@ -34,7 +34,7 @@ export function Vortraege({ person, vortraege }: { person: VortragPerson; vortra
                     : "Werte zur Sozialversicherung"}
                   {v.art === "system" &&
                     v.bisMonat !== 12 &&
-                    person.art !== "minijob" &&
+                    person.nachElstam &&
                     (v.bescheinigung === "gemeinsam" ? ", eine Bescheinigung" : ", zwei Bescheinigungen")}
                 </p>
               </div>

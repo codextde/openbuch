@@ -18,7 +18,10 @@ export function hinweise(s: LohnStammdaten, sv: SvBeitraege, einmal: Cents): str
   const { ueberschreitung } = sv;
   return [
     ...(s.art === "beschaeftigt" ? [GEGENPRUEFEN] : []),
-    ...(s.art === "beschaeftigt" && s.steuerklasse === 6
+    ...(s.mehrfach && s.mehrfach.andere.length > 0
+      ? [`${s.mehrfach.text}${s.art === "beschaeftigt" ? " Meldet die Krankenkasse andere Anteile, gelten ihre." : ""}`]
+      : []),
+    ...(s.art === "beschaeftigt" && s.steuerklasse === 6 && !s.mehrfach
       ? [
           "Steuerklasse VI: Mit einer zweiten versicherungspflichtigen Beschäftigung zählen die Entgelte zusammen (§ 22 Abs. 2 SGB IV). Liegen sie über einer Beitragsbemessungsgrenze oder im Übergangsbereich, meldet die Krankenkasse die Anteile; OpenBuch rechnet nur die eigene.",
         ]
@@ -61,13 +64,13 @@ export function schwankungHinweis(jahr: number, entgelt: Cents, sv: SvBeitraege,
 }
 
 /** Zu pauschal Besteuertem im Minijob, wo sonst niemand nach der Religion fragt, und zu Abzügen über dem Lohn */
-export const postenHinweise = (posten: readonly Lohnposten[], s: LohnStammdaten, verrechnung: readonly Bestandteil[]): string[] => [
-  ...(s.art === "minijob" && s.konfession === null && posten.some((p) => p.steuer === "pauschal25")
+export const postenHinweise = (posten: readonly Lohnposten[], s: LohnStammdaten, verrechnung: readonly Bestandteil[], vereinfacht = false): string[] => [
+  ...(s.art === "minijob" && s.konfession === null && !vereinfacht && posten.some((p) => p.steuer === "pauschal25" || p.steuer === "pauschal15")
     ? [
-        "Die pauschale Lohnsteuer von 25 % kommt neben der Pauschsteuer in die Lohnsteuer-Anmeldung. Kirchensteuer ist nicht dabei, weil bei der Person keine Religion eingetragen ist; das brauchst du schriftlich von ihr.",
+        "Die pauschale Lohnsteuer auf Zuschüsse kommt neben der Pauschsteuer in die Lohnsteuer-Anmeldung. Kirchensteuer ist nicht dabei, weil bei der Person keine Religion eingetragen ist; das brauchst du schriftlich von ihr.",
       ]
     : []),
-  ...(s.art === "minijob" && posten.some((p) => p.steuer === "abfindung")
+  ...(s.art === "minijob" && s.minijob.pauschsteuer && posten.some((p) => p.steuer === "abfindung")
     ? [
         `Eine Abfindung im Minijob deckt die Pauschsteuer nicht ab (R 40a.2 LStR). Sie ist hier mit Steuerklasse ${s.steuerklasse} versteuert, kommt in die Lohnsteuer-Anmeldung und braucht eine Lohnsteuerbescheinigung. Ruf dafür die ELStAM ab; hat die Person einen anderen Hauptarbeitgeber, gilt Klasse VI.`,
       ]

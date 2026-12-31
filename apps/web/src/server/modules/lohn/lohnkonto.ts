@@ -1,5 +1,7 @@
 import {
   BESCHAEFTIGUNGSARTEN,
+  beschaeftigungText,
+  gruppeVon,
   grossbuchstabenU,
   erstatteteSteuern,
   formatEuro,
@@ -20,6 +22,7 @@ import { loadCompany } from "../stammdaten/index.ts";
 import { abrechnungPdf } from "./abrechnung-pdf.ts";
 import { einmaligesVon } from "./jahresstand.ts";
 import { type Employee, getEmployee, payslipMitarbeiter } from "./employees.ts";
+import { zeitenMitU } from "./fehlzeiten.ts";
 import { abrechnungenDesJahres, getPayslip } from "./payroll.ts";
 import { generatedPdf } from "../../erzeugtes-pdf.ts";
 
@@ -51,7 +54,7 @@ function sozialversicherung(m: PayslipMitarbeiter): string {
   if (m.lohn.art === "ggf") return BESCHAEFTIGUNGSARTEN.ggf;
   const kasse = m.lohn.art === "minijob" ? "Minijob-Zentrale" : m.krankenkasse;
   return [
-    BESCHAEFTIGUNGSARTEN[m.lohn.art],
+    beschaeftigungText({ art: m.lohn.art, gruppe: gruppeVon(m.lohn) }),
     kasse,
     m.beitragsgruppen && `Beitragsgruppen ${m.beitragsgruppen}`,
     m.svNummer && `Versicherungsnummer ${m.svNummer}`,
@@ -66,7 +69,8 @@ function zeilen(a: Abrechnung): LohnkontoZeile[] {
   const einmal = einmaligesVon(a);
   const { zuschuss, sachbezug } = nachDemNetto(a);
   const { p25, p30 } = pauschaleSteuern(a.bestandteile);
-  const pauschal = a.bestandteile.filter((b) => b.pauschal);
+  // Pauschal besteuerter Lohn steht schon in `pauschalBrutto`
+  const pauschal = a.bestandteile.filter((b) => b.pauschal && !b.pauschalBesteuert);
   const summe = (betraege: number[]) => betraege.reduce((s, n) => s + n, 0);
   const zeile: LohnkontoZeile = {
     zahltag: a.zahltag,
@@ -156,7 +160,7 @@ export async function lohnkontoDesJahres(employeeId: string, year: number): Prom
       austritt: m.lohn.austritt,
       merkmale: merkmale(m.lohn),
       sozialversicherung: sozialversicherung(m),
-      unterbrechungen: grossbuchstabenU(year, employee.fehlzeiten ?? [], employee.arbeitszeit, bundesland, employee.austritt),
+      unterbrechungen: grossbuchstabenU(year, zeitenMitU(employee), employee.arbeitszeit, bundesland, employee.austritt),
     },
     abrechnungen.flatMap(zeilen),
   );

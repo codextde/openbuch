@@ -932,6 +932,20 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_erstattungsantraege",
+        "name": "openbuch_erstattungsantraege_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_erstattungsantraege_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_erstattungsantraege FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_erstattungsantraege",
+        "name": "openbuch_erstattungsantraege_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_erstattungsantraege_no_truncate BEFORE TRUNCATE ON public.openbuch_erstattungsantraege FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_exemption_certificates",
         "name": "openbuch_exemption_certificates_audit",
         "enabled": "O",

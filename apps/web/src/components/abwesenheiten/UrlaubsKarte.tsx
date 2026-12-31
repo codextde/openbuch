@@ -8,7 +8,7 @@ import { useAction } from "../../lib/use-action.ts";
 import { loescheUrlaubBuchungFn } from "../../server/functions/lohn-abwesenheiten.ts";
 import { NoticeBanner } from "../NoticeBanner.tsx";
 import { ScrollTable } from "../ScrollTable.tsx";
-import type { Stand } from "./AbwesenheitDialog.tsx";
+import type { Stand } from "./angaben.ts";
 import { AbgeltungDialog, BuchungDialog, type Buchungsvorgabe, HinweisDialog } from "./UrlaubDialoge.tsx";
 
 type Offen = { art: "buchung"; vorgabe: Buchungsvorgabe } | { art: "hinweis"; zeile: Urlaubsjahr } | { art: "abgeltung" };

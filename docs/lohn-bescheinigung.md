@@ -22,6 +22,8 @@ Nach dem Abschluss des Lohnkontos, am Ende des Jahres oder mit dem Austritt, üb
 | 3 | Bruttoarbeitslohn | steuerpflichtiger Arbeitslohn mit Einmalzahlungen |
 | 4 bis 6 | Lohnsteuer, Soli, Kirchensteuer des Arbeitnehmers | einbehaltene Beträge abzüglich der Erstattung im [Jahresausgleich](lohn-jahresausgleich.md) |
 | 10 (2025: 19) | Entschädigungen und Arbeitslohn für mehrere Jahre | Abfindungen und Jubiläumszuwendungen, in Zeile 3 enthalten |
+| 15 | Zuschuss zum Mutterschaftsgeld | [übernommene Zuschüsse](lohn-erstattung.md#zuschuss-zum-mutterschaftsgeld) (ab 2026) |
+| 17, 18, 20, 21 | Jobticket, pauschal besteuerter Fahrtkostenzuschuss, Verpflegung auf Dienstreisen, doppelte Haushaltsführung | die [Bezüge](lohn-bezuege.md#zuschüsse-und-fahrten) dieser Lohnarten (ab 2026) |
 | 22a, 23a | Arbeitgeber- und Arbeitnehmeranteil zur Rentenversicherung | Anteile aus den Abrechnungen |
 | 24a bis 24c | Steuerfreie Zuschüsse zur freiwilligen gesetzlichen und zur privaten Krankenversicherung, dazu zur Pflegeversicherung | Zuschüsse aus den Abrechnungen |
 | 25 bis 27 | Arbeitnehmerbeiträge zur Kranken- (mit Zusatzbeitrag), Pflege- und Arbeitslosenversicherung | Anteile aus den Abrechnungen; bei freiwillig Versicherten in 25 und 26 der ganze Beitrag, den die Firma abführt |
@@ -39,7 +41,7 @@ Hat ein anderes Programm einen Teil des Jahres abgerechnet, kommen die [Werte se
 
 | Stand | Bedeutung |
 | --- | --- |
-| keine Bescheinigung | Nur Minijob mit Pauschsteuer: pauschal besteuerter Arbeitslohn wird nicht bescheinigt (§ 41b Abs. 6 EStG) |
+| keine Bescheinigung | Nur [pauschal besteuert](lohn-minijob.md#minijob-versteuern), etwa im Minijob mit Pauschsteuer: pauschal besteuerter Arbeitslohn wird nicht bescheinigt (§ 41b Abs. 6 EStG) |
 | noch nicht fertig | Lohnkonto noch nicht abgeschlossen, ein Monat ohne festgeschriebene Abrechnung oder ein bearbeitbarer Entwurf |
 | nicht unterstützt | Ein Fall, den Haben nicht sicher bescheinigt, siehe unten |
 | bereit zur Übermittlung | Die Werte stehen fest |
@@ -49,7 +51,7 @@ Hat ein anderes Programm einen Teil des Jahres abgerechnet, kommen die [Werte se
 
 **Nicht unterstützt** sind außer dem, was Haben schon [bei der Abrechnung](lohn.md#was-haben-abrechnet) nicht rechnet:
 
-- für 2025: privat oder freiwillig gesetzlich versicherte [Angestellte](lohn-angestellte.md), Faktor, Freibetrag und Hinzurechnungsbetrag,
+- für 2025: Minijobs nach den ELStAM, privat oder freiwillig gesetzlich versicherte [Angestellte](lohn-angestellte.md), Faktor, Freibetrag und Hinzurechnungsbetrag,
 - mehr als ein Wechsel zwischen Minijob mit Pauschsteuer und Lohnsteuer nach den ELStAM im selben Jahr,
 - Lohn, der als sonstiger Bezug eines anderen Jahres gilt, wie [bei der Anmeldung](lohn-steueranmeldung.md#nicht-unterstützt).
 

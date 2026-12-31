@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { currentDay, day } from "./daten.ts";
-import { bestaetigen, durchlaufSeite, einrichten, ohneAxeVerstoesse } from "./einrichtung.ts";
+import { axeVerstoesse, bestaetigen, durchlaufSeite, einrichten, ohneAxeVerstoesse } from "./einrichtung.ts";
 import { pickOption } from "./pick-option.ts";
 import { gehe, warteAufSeite } from "./warten.ts";
 
@@ -121,6 +121,35 @@ test("Krank melden, an die Abfrage erinnert werden, die Antwort mit Protokoll ei
   await ohneAxeVerstoesse(page, ["/lohn/abwesenheiten", `/lohn/abwesenheiten/${person}`, krankheit], { unten: true });
 });
 
+test("Lohnfortzahlung von der Krankenkasse zurückholen", async () => {
+  const tag = (n: number) => iso(new Date(Date.UTC(vormonat.getUTCFullYear(), vormonat.getUTCMonth(), n)));
+  await go(`/lohn/abwesenheiten/${person}`);
+  await page.getByRole("button", { name: "Abwesenheit eintragen" }).click();
+  const eintragen = page.getByRole("dialog", { name: "Abwesenheit eintragen" });
+  await eintragen.getByLabel("Grund").selectOption("krank");
+  await eintragen.getByLabel("Erster Tag").fill(tag(6));
+  await eintragen.getByLabel(/^Letzter Tag/).fill(tag(8));
+  await eintragen.getByRole("button", { name: "Speichern" }).click();
+  await expect(eintragen).toBeHidden();
+
+  await go("/lohn/erstattungen");
+  await page
+    .getByRole("row")
+    .filter({ hasText: `${deutsch(tag(6))} bis ${deutsch(tag(8))}` })
+    .getByRole("link", { name: vormonatName })
+    .click();
+  const betrag = page.getByRole("region", { name: "Was du zurückbekommst" });
+  await betrag.getByLabel("Weitergezahlter Lohn (brutto)").fill("300,00");
+  await betrag.getByLabel("Erstattungssatz in Prozent").fill("70");
+  await expect(betrag.getByRole("row", { name: "Erstattung 70,00 % 210,00 €" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Erstattungsbetrag: 210,00 kopieren", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Antrag vermerken" }).click();
+  await expect(page.getByText("Beispielkasse schuldet dir 210,00 €.")).toBeVisible();
+  const { pathname, search } = new URL(page.url());
+  expect((await page.request.get(`/api/lohn/erstattung/${pathname.split("/").at(-1)}/${search.slice(-7)}`)).headers()["content-type"]).toBe("application/pdf");
+  await ohneAxeVerstoesse(page, ["/lohn/erstattungen", `${pathname}${search}`], { unten: true });
+});
+
 test("Personalakte: ablegen, finden, Zugriffe sehen, Papierkorb und ZIP", async () => {
   const seite = `/lohn/personalakte?person=${person}`;
   await go("/lohn/personalakte");
@@ -197,6 +226,38 @@ test("Festgeschriebenen Monat korrigieren: alt, neu und Unterschied, dann die Fo
   await bestaetigen(page, "Korrektur festschreiben");
   await page.waitForURL(/\/lohn\/korrekturen$/);
   await expect(page.getByRole("main")).toContainText("Erhöhung war vereinbart");
+});
+
+test("Kurzfristig Beschäftigter: Grenze im Jahr, weitere Beschäftigung, keine Beiträge", async () => {
+  const erster = ersterVor(0);
+  const zweiMonate = iso(new Date(Date.UTC(jahr, monat + 1, 0)));
+  await go("/lohn/mitarbeiter/neu");
+  const form = page.getByRole("form", { name: "Stammdaten des Mitarbeiters" });
+  await form.getByLabel("Art der Beschäftigung").selectOption("kurzfristig");
+  await form.getByLabel("Vorname").first().fill("Emil");
+  await form.getByLabel("Nachname").fill("Ernte");
+  await form.getByLabel("Straße und Hausnummer").fill("Feldweg 2");
+  await form.getByLabel("PLZ").fill("80331");
+  await form.getByLabel("Ort", { exact: true }).fill("München");
+  await form.getByLabel("Geburtsdatum").first().fill("2004-08-01");
+  await form.getByLabel("IBAN für die Auszahlung").fill("DE89 3704 0044 0532 0130 00");
+  await form.getByLabel("Monatsgehalt brutto in Euro").fill("1.800,00");
+  await form.getByLabel("Eintritt", { exact: true }).fill(iso(erster));
+  await form.getByLabel("Vereinbartes Ende").fill(zweiMonate);
+  await expect(form.getByText(/Kalendertage.*innerhalb der Grenze \(/)).toBeVisible();
+  await form.getByRole("radio", { name: /^Nein, etwa Schüler/ }).check();
+  await form.getByRole("button", { name: "Weitere Beschäftigung hinzufügen" }).click();
+  const job = form.getByRole("group", { name: "Weitere Beschäftigung 1" });
+  await job.getByLabel("Anderer Arbeitgeber").fill("Obsthof Beispiel");
+  expect(await axeVerstoesse(page)).toEqual([]);
+  await form.getByRole("button", { name: "Entfernen Obsthof Beispiel" }).click();
+  await form.getByLabel("Steuer-ID").fill("47291830467");
+  await form.getByRole("button", { name: "Mitarbeiter anlegen" }).click();
+  await page.waitForURL(/\/lohn$/);
+  await page.getByRole("button", { name: "Monat abrechnen" }).click();
+  const abrechnung = page.getByRole("region", { name: "Emil Ernte", exact: true }).getByRole("region", { name: /^1\. Abrechnung/ });
+  await expect(abrechnung.getByRole("row", { name: /^Brutto/ })).toContainText("1.800,00");
+  await expect(abrechnung.getByRole("row", { name: /^Sozialversicherung/ })).toContainText("0,00");
 });
 
 test("Arbeitsbescheinigung nach dem Austritt", async () => {

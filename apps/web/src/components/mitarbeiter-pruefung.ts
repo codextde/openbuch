@@ -286,7 +286,12 @@ function angabenPruefen(w: MitarbeiterWerte, kinderUnter25: number): FieldErrors
     geburtsdatum: w.geburtsdatum ? boundsError(w.geburtsdatum, undefined, germanDay(new Date())) : "Wähle das Geburtsdatum.",
     iban: w.iban.trim() === "" || isValidIban(w.iban) ? null : "Trag eine gültige IBAN ein, oder lass das Feld leer.",
     eintritt: w.eintritt ? null : "Wähle den Tag des Eintritts.",
-    austritt: w.austritt && w.eintritt && w.austritt < w.eintritt ? "Wähle einen Tag ab dem Eintritt." : null,
+    austritt:
+      w.austritt && w.eintritt && w.austritt < w.eintritt
+        ? "Wähle einen Tag ab dem Eintritt."
+        : w.gruppe === "kurzfristig" && !w.austritt
+          ? "Wähle das vereinbarte Ende; eine kurzfristige Beschäftigung ist von vornherein befristet."
+          : null,
     steuerId: steuerId === "" || /^[1-9]\d{10}$/.test(steuerId) ? null : "Trag eine gültige Steuer-ID mit 11 Ziffern ein, oder lass das Feld leer.",
     kinderlosenzuschlag: w.kinderlosenzuschlag && kinderUnter25 > 0 ? "Mit Kindern unter 25 fällt kein Zuschlag für Kinderlose an." : null,
     krankenkasseBetriebsnummer: kasse ? ziffern(w.krankenkasseBetriebsnummer, 8, "Trag die Betriebsnummer mit 8 Ziffern ein, oder lass das Feld leer.") : null,

@@ -81,6 +81,14 @@ describe("Lohnsteuer-Anmeldung", () => {
     expect(xml).toContain("<Kz63_Vorjahr>8.00</Kz63_Vorjahr><Kz63>8.00</Kz63><Kz83>318.00</Kz83>");
   });
 
+  it("pauschale Kirchensteuer im vereinfachten Verfahren steht in Kz 47 vor Kz 48 und zählt zu Kz 83, nicht zu Kz 48", () => {
+    const { kz47: _, ...ohne } = GGF_NOVEMBER;
+    const k: LstaKennzahlen = { ...ohne, kz41: 50_00, kz44: 30_00, kz47: 4_50, kz48: ohne.kz48 + 80_00, kz83: ohne.kz83 + 84_50 };
+    const xml = ohneLeer(buildLStAXml({ ...basis, kennzahlen: k }));
+    expect(xml).toContain("<Kz44>30.00</Kz44><Kz47>4.50</Kz47><Kz48>");
+    expect(() => buildLStAXml({ ...basis, kennzahlen: { ...k, kz83: k.kz83 - 4_50 } })).toThrow("Summen");
+  });
+
   // LSTA_XSD: Pfad zu LStA-2026.xsd, dann prüft xmllint die Nutzdaten dagegen
   it("2026: pauschale Lohnsteuer in Kz 41 und 44 um Kz 42, negativer Gesamtbetrag mit Kz 92 am Ende (LStA-2026.xsd)", () => {
     const k: LstaKennzahlen = {

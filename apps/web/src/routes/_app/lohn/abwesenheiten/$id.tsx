@@ -2,13 +2,15 @@ import { ABWESENHEITSARTEN, kalenderjahr, monatsgrenzen, monatsname, tageText, t
 import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { z } from "zod/mini";
-import { AbwesenheitDialog, type Eintrag, type Stand } from "../../../../components/abwesenheiten/AbwesenheitDialog.tsx";
-import { dauer, lohnText, zeitText, zelle } from "../../../../components/abwesenheiten/kalender.ts";
+import type { Eintrag, Stand } from "../../../../components/abwesenheiten/angaben.ts";
+import { AbwesenheitDialog } from "../../../../components/abwesenheiten/AbwesenheitDialog.tsx";
+import { dauer, kindKrankText, lohnText, zeitText, zelle, zuschussText } from "../../../../components/abwesenheiten/kalender.ts";
 import { KalenderTabelle, Legende } from "../../../../components/abwesenheiten/KalenderTabelle.tsx";
 import { UrlaubsKarte } from "../../../../components/abwesenheiten/UrlaubsKarte.tsx";
 import { ZuKorrigieren } from "../../../../components/abwesenheiten/ZuKorrigieren.tsx";
 import { JahrAuswahl } from "../../../../components/Zeitraumwahl.tsx";
 import { useRecht } from "../../../../openbuch/rechte/use-recht.tsx";
+import { formatDate } from "../../../../lib/format.ts";
 import { tabTitel } from "../../../../lib/tab-titel.ts";
 import { getAbwesenheiten } from "../../../../server/functions/lohn-abwesenheiten.ts";
 import styles from "../../../../styles/auswertungen.css?url";
@@ -51,10 +53,13 @@ function Eintraege({ stand, onAendern }: { stand: Stand; onAendern: (e: Eintrag)
           a,
           stand.fortzahlung.find((f) => f.id === a.id),
         );
+        const zuschuss = zuschussText(stand.zuschuesse.find((z) => z.abwesenheitId === a.id));
         const angaben = [
           zeitText(a),
           ...(d ? [`${tageText((d.arbeit - halbe) * 10)} ${d.arbeit - halbe === 1 ? "Arbeitstag" : "Arbeitstage"}`] : []),
           ...(a.bescheinigungAb ? ["mit Attest"] : []),
+          ...(a.angaben.kind ? [a.angaben.kind] : []),
+          ...(a.angaben.geburt ? [`Geburt am ${formatDate(a.angaben.geburt)}`] : a.angaben.termin ? [`Termin am ${formatDate(a.angaben.termin)}`] : []),
           ...(a.notiz ? [a.notiz] : []),
         ];
         return (
@@ -63,6 +68,7 @@ function Eintraege({ stand, onAendern }: { stand: Stand; onAendern: (e: Eintrag)
               <strong>{label}</strong>
               <p className="small">{angaben.join(", ")}</p>
               {lohn && <p className="small muted">{lohn}</p>}
+              {zuschuss && <p className="small muted">{zuschuss}</p>}
             </div>
             <div className="actions">
               {MIT_BESCHEINIGUNG.includes(a.art) && (
@@ -154,6 +160,11 @@ function PersonPage() {
               Vertrag; OpenBuch kürzt nichts von selbst.
             </p>
           )}
+          {stand.kindKrank.map((k) => (
+            <p key={k.jahr} className="small muted" style={{ margin: 0 }}>
+              {kindKrankText(k)}
+            </p>
+          ))}
           <Eintraege stand={stand} onAendern={(eintrag) => setDialog({ eintrag })} />
         </section>
         <UrlaubsKarte stand={stand} />
@@ -162,7 +173,7 @@ function PersonPage() {
       {dialog && (
         <AbwesenheitDialog
           key={dialog.eintrag?.id ?? "neu"}
-          personen={[{ ...stand.person, eintraege: stand.abwesenheiten }]}
+          personen={[{ ...stand.person, eintraege: stand.abwesenheiten, kinder: stand.kinder }]}
           eintrag={dialog.eintrag}
           onClose={() => setDialog(null)}
           onFertig={setMonate}
