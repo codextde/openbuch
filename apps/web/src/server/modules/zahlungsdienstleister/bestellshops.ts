@@ -1,8 +1,20 @@
-import { ShopApiError, type ShopAnbieter, type ShopBestellung, type ShopBewegung, shopLieferung, type ShopSeite, shopSeiten } from "@haben/import";
+import {
+  neueErstattungen,
+  ShopApiError,
+  type ShopAnbieter,
+  type ShopBestellung,
+  type ShopBewegung,
+  type ShopErstattung,
+  shopLieferung,
+  type ShopSeite,
+  shopSeiten,
+} from "@haben/import";
 import { z } from "zod";
+import { formatEuro } from "@haben/core";
 import { formatDate } from "../../../lib/format.ts";
-import type { PspAdapter } from "./adapter.ts";
+import type { Fenster, PspAdapter } from "./adapter.ts";
 import { minusDays, utcDay } from "./regeln.ts";
+import { type BekannteBewegung, bekannteBewegungen, gesehenLaden, gesehenMerken, shopVerbindung } from "./shop-gesehen.ts";
 import { SHOP_FELDER, shopAdresse, shopClientVon, shopFehler, type ShopZugang, shopHinweis, shopZugangAusEingabe, shopZugangLesen } from "./shop-zugang.ts";
 
 /*
@@ -59,22 +71,28 @@ type Config = z.infer<ReturnType<typeof configSchema>>;
 
 const UEBERLAPP_TAGE = 7;
 
-/** Umsätze einer Bestellung im Fenster; Rest einer Bestellung ohne Zahlung oder mit ausgenommener Zahlungsart bleibt aus */
-function bewegungenAus(b: ShopBestellung, ohne: readonly string[], von: string, bis: string): ShopBewegung[] {
-  if (b.bezahltAm === null || b.test || ausgenommen(ohne, b.zahlungsart.id)) return [];
+/** Erstattungen einer Bestellung, die aufs Konto gehören: die neuen, und die schon übernommenen mit demselben Betrag, an denen sich nichts ändert */
+function erstattungenAus(b: ShopBestellung, bekannt: readonly BekannteBewegung[]): { zeigen: ShopErstattung[]; unklar: ShopErstattung[] } {
+  const vorher = bekannt.filter((m) => m.art === "refund").map((m) => ({ id: m.id.replace(/^refund-/, ""), brutto: -m.betrag }));
+  const { neu, unklar } = neueErstattungen(vorher, b.erstattungen);
+  return { zeigen: b.erstattungen.filter((e) => neu.includes(e) || vorher.some((v) => v.id === e.id && v.brutto === e.brutto)), unklar };
+}
+
+/** Umsätze einer Bestellung; eine ohne Zahlung oder mit ausgenommener Zahlungsart bleibt aus */
+function bewegungenAus(b: ShopBestellung, erstattungen: readonly ShopErstattung[]): ShopBewegung[] {
   const gemeinsam = { waehrung: b.waehrung, gegenpartei: b.rechnung.firma || b.rechnung.name || `Bestellung ${b.nummer}`, bestellung: b.id };
   const zahlung: ShopBewegung = {
     ...gemeinsam,
     id: b.id,
     art: "payment",
-    datum: b.bezahltAm,
+    datum: b.bezahltAm!,
     zeit: `${b.bezahltAm}T12:00:00Z`,
     brutto: b.brutto,
     gebuehr: b.gebuehr,
     zweck: [`Bestellung ${b.nummer}`, b.zahlungsreferenz].filter(Boolean).join(" · "),
     typ: b.zahlungsart.name || "Zahlung",
   };
-  const erstattungen = b.erstattungen.map(
+  const zurueck = erstattungen.map(
     (e): ShopBewegung => ({
       ...gemeinsam,
       id: `refund-${e.id}`,
@@ -87,22 +105,84 @@ function bewegungenAus(b: ShopBestellung, ohne: readonly string[], von: string, 
       typ: "Erstattung",
     }),
   );
-  return [zahlung, ...erstattungen].filter((u) => u.brutto !== 0 && u.datum >= von && u.datum <= bis);
+  return [zahlung, ...zurueck].filter((u) => u.brutto !== 0);
 }
+
+const unklarText = (b: ShopBestellung, e: ShopErstattung): string =>
+  `Bestellung ${b.nummer}: Der Shop nennt ${formatEuro(e.brutto)} als erstattet, sagt aber nicht, ob sie in einer anderen Erstattung schon stecken. Auf dem Verrechnungskonto stehen sie nicht. Entscheide unter Einstellungen › Webshops.`;
 
 /** Je Seite 50 Bestellungen. Nur die ganze Liste zeigt alle Zahlungen eines Zeitraums, deshalb ist hier mehr erlaubt als je Lauf im Modul shops */
 const MAX_SEITEN = 500;
+const MAX_BESTELLUNGEN = 25_000;
+/**
+ * ePages erlaubt 6.000 Anfragen je Stunde, eine bezahlte Bestellung braucht zwei, und der Abgleich der Bestellungen braucht auch welche. Mehr
+ * als 1.000 holt ein Abruf deshalb nicht; was er gelesen hat, merkt er sich, der nächste macht dort weiter.
+ */
+const EPAGES_SEITEN = 20;
 
-async function alleSeit(zugang: ShopZugang, von: string): Promise<ShopBestellung[]> {
-  const gefunden = new Map<string, ShopBestellung>();
-  // let: Ob nach der letzten erlaubten Seite noch welche kämen
+interface Gelesen {
+  bewegungen: ShopBewegung[];
+  hinweise: string[];
+  gesehen: Map<string, string>;
+  /** Warum der Abruf vorher aufhörte; null: Er ist durch */
+  unfertig: string | null;
+}
+
+type Quelle = { provider: Bestellshop; accountId: string; verbindung: { id: string; abrufStart: string } };
+
+async function lesen(
+  zugang: ShopZugang,
+  namen: readonly string[],
+  { dateFrom, dateTo }: Fenster,
+  { provider, accountId, verbindung }: Quelle,
+): Promise<Gelesen> {
+  const client = shopClientVon(zugang, await gesehenLaden({ pspConnectionId: verbindung.id }));
+  const konto = await bekannteBewegungen(provider, accountId);
+  const [bewegungen, hinweise] = [new Map<string, ShopBewegung[]>(), new Map<string, string[]>()];
+  const gesehen = new Map<string, string>();
+  const ergebnis = (unfertig: string | null): Gelesen => ({
+    bewegungen: [...bewegungen.values()].flat(),
+    hinweise: [...hinweise.values()].flat(),
+    gesehen,
+    unfertig,
+  });
+  const aufnehmen = (b: ShopBestellung) => {
+    if (b.bezahltAm === null || b.test || ausgenommen(namen, b.zahlungsart.id)) return;
+    const bekannt = konto.get(b.id) ?? [];
+    const { zeigen, unklar } = erstattungenAus(b, bekannt);
+    // Auch eine Zahlung vor dem Fenster, die der Shop erst jetzt nennt; was von dort schon übernommen ist, bleibt aus
+    const fehlt = (u: ShopBewegung) => u.datum >= verbindung.abrufStart && !bekannt.some((m) => m.id === u.id);
+    bewegungen.set(
+      b.id,
+      bewegungenAus(b, zeigen).filter((u) => u.datum <= dateTo && (u.datum >= dateFrom || fehlt(u))),
+    );
+    hinweise.set(
+      b.id,
+      unklar.filter((e) => e.datum >= verbindung.abrufStart).map((e) => unklarText(b, e)),
+    );
+  };
+  const zuViele = () => new ShopApiError(`Seit dem ${formatDate(dateFrom)} sind mehr als 25.000 Bestellungen geändert. Setz den Start des Abrufs später.`, 200);
+  // let: zählt die Seiten
+  let nr = 0;
+  // let: die letzte gelesene; nennt sie nach der letzten erlaubten noch weitere, fehlt etwas
   let letzte: ShopSeite | null = null;
-  for await (const seite of shopSeiten(shopClientVon(zugang), `${minusDays(von, 1)}T00:00:00.000Z`, MAX_SEITEN)) {
-    for (const b of seite.bestellungen) gefunden.set(b.id, b);
-    letzte = seite;
+  try {
+    for await (const seite of shopSeiten(client, `${minusDays(dateFrom, 1)}T00:00:00.000Z`, MAX_SEITEN)) {
+      for (const b of seite.bestellungen) aufnehmen(b);
+      for (const [id, abdruck] of seite.gesehen ?? []) gesehen.set(id, abdruck);
+      if (bewegungen.size > MAX_BESTELLUNGEN) throw zuViele();
+      letzte = seite;
+      if (seite.gesehen && seite.weitere && ++nr >= EPAGES_SEITEN)
+        return ergebnis(
+          "OpenBuch hat einen Teil der Bestellungen gelesen, denn der Shop begrenzt die Anfragen je Stunde. Der nächste Abruf macht dort weiter.",
+        );
+    }
+  } catch (error) {
+    if (!(error instanceof ShopApiError) || gesehen.size === 0) throw error;
+    return ergebnis(`OpenBuch hat einen Teil der Bestellungen gelesen, der nächste Abruf macht dort weiter. ${error.message}`);
   }
-  if (letzte?.weitere) throw new ShopApiError(`Seit dem ${formatDate(von)} sind mehr als 25.000 Bestellungen geändert. Setz den Start des Abrufs später.`, 200);
-  return [...gefunden.values()];
+  if (letzte?.weitere) throw zuViele();
+  return ergebnis(null);
 }
 
 type Angaben = Pick<PspAdapter, "name" | "beschreibung" | "link" | "zugangName"> & { anbieter: Bestellshop; adresse: string; ohne: string };
@@ -131,30 +211,34 @@ const bestelladapter = ({ anbieter, adresse, ohne, ...texte }: Angaben): PspAdap
     return { dateFrom: [fetchFrom, dateTo].sort()[0]!, dateTo };
   },
   async holen(zugang, config, { accountId, dateFrom, dateTo, now }) {
-    const bestellungen = await alleSeit(zugang, dateFrom);
-    const namen = liste(config.ausgenommen);
-    const bewegungen = bestellungen.flatMap((b) => bewegungenAus(b, namen, dateFrom, dateTo));
-    const input = shopLieferung({
+    const quelle = { provider: anbieter, accountId, verbindung: await shopVerbindung(anbieter, accountId) };
+    const { bewegungen, hinweise, gesehen, unfertig } = await lesen(zugang, liste(config.ausgenommen), { dateFrom, dateTo }, quelle);
+    const lieferung = shopLieferung({
       provider: anbieter,
       format: `${anbieter}-api`,
       name: texte.name,
       konto: accountId,
-      von: dateFrom,
+      von: [dateFrom, ...bewegungen.map((u) => u.datum)].sort()[0]!,
       bis: dateTo,
       jetzt: now,
       bewegungen,
-      offen: [],
+      // Hält den Zeitraum offen, bis alles gelesen ist
+      offen: unfertig === null ? [] : [{ bookingDate: dateFrom, reason: "Noch nicht alle Bestellungen des Shops gelesen." }],
     });
+    // Die Quelle gilt ab dem gewählten Start, nicht erst ab der ersten Zahlung: Eine frühere kann in einem späteren Teil kommen
+    const input = { ...lieferung, fetchFrom: quelle.verbindung.abrufStart };
     return {
       input,
       inhalt: input.statement.transactions,
       eintraege: bewegungen.length,
-      hinweise: [],
+      hinweise: [...hinweise, ...(unfertig === null ? [] : [unfertig])],
       meldungen: input.statement.warnings,
       leer: input.batch.movements.length === 0 && input.batch.unsupported.length === 0,
+      unfertig: unfertig !== null,
+      gespeichert: () => gesehenMerken(`system:${anbieter}abruf`, { pspConnectionId: quelle.verbindung.id }, gesehen),
     };
   },
-  naechsterStart: ({ fetchFrom }, now) => [minusDays(utcDay(now), UEBERLAPP_TAGE), fetchFrom].sort().at(-1)!,
+  naechsterStart: ({ fetchFrom }, now, { unfertig }) => (unfertig ? fetchFrom : [minusDays(utcDay(now), UEBERLAPP_TAGE), fetchFrom].sort().at(-1)!),
   standNachFehler: "bisher",
 });
 

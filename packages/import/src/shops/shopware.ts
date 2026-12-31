@@ -1,22 +1,28 @@
 import { z } from "zod";
 import { anGesamtbetrag, erstattungTeile, rabatteVerteilen, summeInCent, tagAus } from "./betrag.ts";
+import { erstattungenVereinen } from "./erstattungen.ts";
+import { ZU_VIELE_ZEILEN, zuLang } from "./grenzen.ts";
 import { endlos, MAX_SEITEN, ShopApiError, type ShopHttpOptions } from "./http.ts";
 import { type ShopwareZugang, shopwareHttp } from "./shopware-http.ts";
-import { type Anschrift, type Bestellung, bestellung, type Preis, type Verlauf, verlauf, type Zahlung, type Zeile } from "./shopware-schema.ts";
+import { type Anschrift, type Bestellung, bestellung, nurKennung, type Preis, type Verlauf, verlauf, type Zahlung, type Zeile } from "./shopware-schema.ts";
 import type { ShopAnschrift, ShopBestellung, ShopClient, ShopErstattung, ShopPosition } from "./types.ts";
 
 /*
- * Bestellungen aus Shopware 6 (ab 6.5, selbst betrieben oder Cloud) über die Admin API, nur lesend. Der Zustand einer Zahlung steht nicht
+ * Bestellungen aus Shopware 6 (ab 6.5.7, selbst betrieben oder Cloud) über die Admin API, nur lesend. Der Zustand einer Zahlung steht nicht
  * an der Bestellung, sondern an ihren Transaktionen, und eine Änderung dort ändert die Bestellung nicht: Der Abruf fragt deshalb nach
  * Änderungen an beiden. Den Tag der Zahlung nennt nur der Verlauf der Zustände (`state-machine-history`).
  */
 
-const BEZAHLT = new Set(["paid", "refunded", "refunded_partially"]);
+const ERSTATTET = new Set(["refunded", "refunded_partially"]);
 const VERSCHICKT = new Set(["shipped", "returned", "returned_partially"]);
 const ERSTATTUNG_OHNE_BETRAG =
   "Im Shop ist ein Teil der Bestellung erstattet, den Betrag nennt er nicht. Schreib die Korrektur zur Rechnung von Hand und wähle „Erledigt“.";
+const NIE_GANZ_BEZAHLT =
+  "Im Shop ist etwas erstattet, aber nirgends steht, dass die Bestellung vorher ganz bezahlt war. OpenBuch übernimmt sie deshalb nicht. Prüf im Shop, was der Kunde gezahlt hat, und buche es von Hand.";
 /** Shopware gibt diese Rechte nicht mit „Rückerstattungen: Ansehen“, sie stehen nur unter „Detaillierte Privilegien“ */
 const RECHTE_ERSTATTUNG = "order_transaction_capture:read, order_transaction_capture_refund:read und order_transaction_capture_refund_position:read";
+
+const erstattungenVon = (b: Bestellung) => b.transactions.flatMap((t) => t.captures.flatMap((c) => c.refunds));
 
 const positiv = (text: string): string => text.replace(/^-/, "");
 
@@ -104,14 +110,14 @@ function letzter(zeiten: (string | null | undefined)[]): string | null {
 
 /** Jeder Zeitpunkt, nach dem der Abruf filtert (`AENDERUNGEN`) */
 const geaendertAm = (b: Bestellung): string =>
-  letzter(
-    [b, ...b.deliveries, ...b.transactions, ...b.transactions.flatMap((t) => t.captures.flatMap((c) => c.refunds))].flatMap((e) => [e.createdAt, e.updatedAt]),
-  )!;
+  letzter([b, ...b.deliveries, ...b.transactions, ...erstattungenVon(b)].flatMap((e) => [e.createdAt, e.updatedAt]))!;
 
-function bezahltAm(b: Bestellung, wann: Wechsel): string | null {
-  const bezahlt = b.transactions.filter((t) => BEZAHLT.has(t.stateMachineState));
-  return letzter(bezahlt.map((t) => wann(t.id, "paid") ?? (t.stateMachineState === "paid" ? (t.updatedAt ?? t.createdAt) : t.createdAt)));
-}
+/** Erstatten lässt sich auch eine Anzahlung: Ganz bezahlt war eine erstattete Zahlung nur, wenn der Verlauf es sagt */
+const ganzBezahlt = (b: Bestellung, wann: Wechsel): Zahlung[] =>
+  b.transactions.filter((t) => t.stateMachineState === "paid" || (ERSTATTET.has(t.stateMachineState) && wann(t.id, "paid") !== null));
+
+const bezahltAm = (zahlungen: readonly Zahlung[], wann: Wechsel): string | null =>
+  letzter(zahlungen.map((t) => wann(t.id, "paid") ?? t.updatedAt ?? t.createdAt));
 
 /** Eine Lieferung mit negativen Kosten ist ein Rabatt auf den Versand und wird nie verschickt */
 function geliefertAm(b: Bestellung, wann: Wechsel): string | null {
@@ -121,35 +127,59 @@ function geliefertAm(b: Bestellung, wann: Wechsel): string | null {
   return letzter(lieferungen.map((l) => wann(l.id, "shipped") ?? l.updatedAt ?? l.createdAt));
 }
 
-function bestellungAus(b: Bestellung, wann: Wechsel): ShopBestellung {
-  const bezahlt = bezahltAm(b, wann);
+type Ganz = Pick<ShopErstattung, "id" | "datum">;
+
+/** Viele Zahlungserweiterungen setzen nur den Zustand: „erstattet“ heißt dann alles, was noch fehlt */
+function alleErstattungen(brutto: number, rueckzahlungen: ShopErstattung[], gutschriften: ShopErstattung[], positionen: ShopPosition[], ganz: Ganz | null) {
+  const genannt = erstattungenVereinen(rueckzahlungen, gutschriften);
+  if (!ganz) return genannt;
+  const summe = (liste: ShopErstattung[]) => liste.reduce((s, e) => s + e.brutto, 0);
+  // Ist alles erstattet, steht die Summe fest, und Gutschriften darüber hinaus stecken in den Rückzahlungen
+  const sicher = (summe(genannt) > brutto ? rueckzahlungen : genannt).map(({ unklar: _unklar, ...e }) => e);
+  const rest = brutto - summe(sicher);
+  if (rest <= 0) return sicher;
+  return [...sicher, { ...ganz, brutto: rest, grund: "", teile: erstattungTeile(rest, sicher.length === 0 ? positionen : [], positionen) }];
+}
+
+function geldVon(b: Bestellung, wann: Wechsel): Pick<ShopBestellung, "brutto" | "positionen" | "erstattungen"> & { ohneBetrag: boolean } {
+  const zahlungen = ganzBezahlt(b, wann);
+  const bezahlt = bezahltAm(zahlungen, wann);
   const oberste = b.lineItems.filter((z) => !z.parentId);
   // Was vor der Zahlung gutgeschrieben wurde, ist ein Rabatt; danach hat der Kunde den ganzen Betrag schon bezahlt
-  const gutschriften = oberste.filter((z) => z.type === "credit" && bezahlt !== null && Date.parse(z.createdAt) > Date.parse(bezahlt));
-  const ausGutschrift = ausGutschriften(b, gutschriften);
-  const brutto = summeInCent(b.amountTotal) + ausGutschrift.reduce((s, e) => s + e.brutto, 0);
+  const spaeter = new Set(oberste.filter((z) => z.type === "credit" && bezahlt !== null && Date.parse(z.createdAt) > Date.parse(bezahlt)));
+  const gutschriften = ausGutschriften(b, [...spaeter]);
+  const brutto = summeInCent(b.amountTotal) + gutschriften.reduce((s, e) => s + e.brutto, 0);
   const positionen = positionenAus(
     b,
-    oberste.filter((z) => !gutschriften.includes(z)),
+    oberste.filter((z) => !spaeter.has(z)),
     brutto,
   );
-  const zahlungen = b.transactions.filter((t) => BEZAHLT.has(t.stateMachineState));
-  const zurueck = ausRueckzahlungen(b, zahlungen, positionen, wann);
-  const genannt = zurueck.length > 0 ? zurueck : ausGutschrift;
-  const erstattet = genannt.reduce((s, e) => s + e.brutto, 0);
   // Neben einer erstatteten Zahlung kann eine zweite gelten, etwa nach einem Wechsel der Zahlungsart
-  const ganz = zahlungen.every((t) => t.stateMachineState === "refunded") ? zahlungen.at(-1) : undefined;
-  const rest = ganz && erstattet < brutto ? brutto - erstattet : 0;
-  // Viele Zahlungserweiterungen setzen nur den Zustand: „erstattet“ heißt dann alles, was noch fehlt
-  const restlich: ShopErstattung[] = rest
-    ? [
-        {
-          ...{ id: `rest-${ganz!.id}`, datum: tagAus(wann(ganz!.id, "refunded") ?? ganz!.updatedAt ?? ganz!.createdAt), brutto: rest, grund: "" },
-          teile: erstattungTeile(rest, erstattet === 0 ? positionen : [], positionen),
-        },
-      ]
-    : [];
-  const ohneBetrag = erstattet === 0 && !ganz && zahlungen.some((t) => t.stateMachineState === "refunded_partially");
+  const letzte = zahlungen.every((t) => t.stateMachineState === "refunded") ? zahlungen.at(-1) : undefined;
+  const ganz = letzte ? { id: `rest-${letzte.id}`, datum: tagAus(wann(letzte.id, "refunded") ?? letzte.updatedAt ?? letzte.createdAt) } : null;
+  const erstattungen = alleErstattungen(brutto, ausRueckzahlungen(b, zahlungen, positionen, wann), gutschriften, positionen, ganz);
+  return { brutto, positionen, erstattungen, ohneBetrag: erstattungen.length === 0 && zahlungen.some((t) => t.stateMachineState === "refunded_partially") };
+}
+
+/** Teile, die es je Bestellung nur wenige Male gibt; ein Shop, der Unmengen schickt, hielte den Server auf */
+const zuGross = (b: Bestellung): boolean =>
+  zuLang(
+    b.lineItems.flatMap((z) => [z, ...z.price.calculatedTaxes]),
+    b.shippingCosts.calculatedTaxes,
+    b.deliveries,
+    b.transactions.flatMap((t) => [t, ...t.captures]),
+    erstattungenVon(b).flatMap((r) => [r, ...r.positions, ...r.amount.calculatedTaxes]),
+  );
+
+function bestellungAus(b: Bestellung, wann: Wechsel): ShopBestellung {
+  const zahlungen = ganzBezahlt(b, wann);
+  const bezahlt = bezahltAm(zahlungen, wann);
+  const problem = zuGross(b)
+    ? ZU_VIELE_ZEILEN
+    : bezahlt === null && b.transactions.some((t) => ERSTATTET.has(t.stateMachineState))
+      ? NIE_GANZ_BEZAHLT
+      : undefined;
+  const { ohneBetrag, ...geld } = problem ? { brutto: summeInCent(b.amountTotal), positionen: [], erstattungen: [], ohneBetrag: false } : geldVon(b, wann);
   const letzte = (zahlungen.length > 0 ? zahlungen : b.transactions).toSorted((a, z) => Date.parse(a.createdAt) - Date.parse(z.createdAt)).at(-1);
   const geliefert = geliefertAm(b, wann);
   const rechnung = anschriftAus(b.billingAddress);
@@ -159,7 +189,7 @@ function bestellungAus(b: Bestellung, wann: Wechsel): ShopBestellung {
     id: b.id,
     nummer: b.orderNumber || b.id,
     waehrung: b.currency.isoCode.toUpperCase(),
-    brutto,
+    ...geld,
     bestelltAm: tagAus(b.orderDateTime),
     bezahltAm: bezahlt === null ? null : tagAus(bezahlt),
     geliefertAm: geliefert === null ? null : tagAus(geliefert),
@@ -176,9 +206,8 @@ function bestellungAus(b: Bestellung, wann: Wechsel): ShopBestellung {
       land: "",
     },
     lieferung: anschriftAus(b.deliveries.find((l) => l.shippingOrderAddress)?.shippingOrderAddress),
-    positionen,
-    erstattungen: [...genannt, ...restlich],
     ...(ohneBetrag ? { hinweis: ERSTATTUNG_OHNE_BETRAG } : {}),
+    ...(problem ? { problem } : {}),
     geaendertAm: geaendertAm(b),
   };
 }
@@ -227,11 +256,11 @@ const geaendertIn = ({ von, bis }: Zeitraum, mitErstattungen: boolean) => [
   },
 ];
 
-type Suchen = ReturnType<typeof shopwareHttp>;
+type Suchen = ReturnType<typeof shopwareHttp>["suchen"];
 
 /** Zeitpunkte der Wechsel zu diesen Bestellungen; der späteste je Zustand zählt */
 async function wechselZu(suchen: Suchen, bestellungen: readonly Bestellung[]): Promise<Wechsel> {
-  const teile = bestellungen.flatMap((b) => [b, ...b.transactions, ...b.deliveries, ...b.transactions.flatMap((t) => t.captures.flatMap((c) => c.refunds))]);
+  const teile = bestellungen.flatMap((b) => [b, ...b.transactions, ...b.deliveries, ...erstattungenVon(b)]);
   const zeiten = new Map<string, string>();
   const filter = [
     { type: "equalsAny", field: "referencedId", value: teile.map((e) => e.id) },
@@ -242,30 +271,54 @@ async function wechselZu(suchen: Suchen, bestellungen: readonly Bestellung[]): P
     if (page > MAX_SEITEN) throw endlos();
     const abfrage = { page, limit: JE_VERLAUF, associations: { toStateMachineState: {} }, filter, sort: [{ field: "createdAt", order: "ASC" }] };
     const { data }: { data: Verlauf[] } = await suchen("state-machine-history", abfrage, seiteMit(verlauf));
+    if (data.length > JE_VERLAUF) throw endlos();
     for (const w of data) zeiten.set(`${w.referencedId} ${w.toStateMachineState}`, w.createdAt);
     if (data.length < JE_VERLAUF) break;
   }
   return (id, zustand) => zeiten.get(`${id} ${zustand}`) ?? null;
 }
 
-async function holen(suchen: Suchen, zeitraum: Zeitraum, mitErstattungen: boolean): Promise<ShopBestellung[]> {
-  const gelesen = new Map<string, ShopBestellung>();
+/**
+ * Kennungen aller Bestellungen eines Zeitraums, meist mit einer Anfrage: Beim Blättern fiele eine aus, wenn sich eine auf einer früheren Seite
+ * inzwischen ändert. Nur wenn sehr viele im selben Augenblick geändert wurden, sind es mehr Seiten; dann noch einmal, bis nichts dazukommt.
+ */
+async function kennungen(suchen: Suchen, zeitraum: Zeitraum, mitErstattungen: boolean): Promise<string[]> {
+  const gefunden = new Set<string>();
   const abfrage = {
-    ...{ limit: JE_SEITE, filter: geaendertIn(zeitraum, mitErstattungen), associations: verknuepft(mitErstattungen) },
+    ...{ limit: JE_ZEITRAUM, includes: { order: ["id"] }, filter: geaendertIn(zeitraum, mitErstattungen) },
     sort: [{ field: "id", order: "ASC" }],
   };
-  // let: Seite der Liste
-  for (let page = 1; page <= MAX_SEITEN; page++) {
-    const { data } = await suchen("order", { ...abfrage, page }, seiteMit(bestellung));
-    const wann = await wechselZu(suchen, data);
-    for (const b of data) gelesen.set(b.id, bestellungAus(b, wann));
-    if (data.length < JE_SEITE) return [...gelesen.values()].toSorted((a, b) => Date.parse(a.geaendertAm) - Date.parse(b.geaendertAm));
+  for (;;) {
+    const vorher = gefunden.size;
+    // let: Seite der Liste
+    for (let page = 1; ; page++) {
+      const { data } = await suchen("order", { ...abfrage, page }, seiteMit(nurKennung));
+      for (const { id } of data) gefunden.add(id);
+      if (data.length > JE_ZEITRAUM || page > MAX_SEITEN || gefunden.size > MAX_SEITEN * JE_SEITE) throw endlos();
+      if (data.length === JE_ZEITRAUM) continue;
+      if (page === 1) return [...gefunden];
+      break;
+    }
+    if (gefunden.size === vorher) return [...gefunden];
   }
-  throw endlos();
+}
+
+async function holen(suchen: Suchen, zeitraum: Zeitraum, mitErstattungen: boolean): Promise<ShopBestellung[]> {
+  const offen = await kennungen(suchen, zeitraum, mitErstattungen);
+  const gelesen: ShopBestellung[] = [];
+  while (offen.length > 0) {
+    const filter = [{ type: "equalsAny", field: "id", value: offen.splice(0, JE_SEITE) }];
+    const { data } = await suchen("order", { limit: JE_SEITE, filter, associations: verknuepft(mitErstattungen) }, seiteMit(bestellung));
+    if (data.length > JE_SEITE) throw endlos();
+    const wann = await wechselZu(suchen, data);
+    gelesen.push(...data.map((b) => bestellungAus(b, wann)));
+  }
+  return gelesen.toSorted((a, b) => Date.parse(a.geaendertAm) - Date.parse(b.geaendertAm));
 }
 
 export function shopwareClient(zugang: ShopwareZugang, optionen: ShopHttpOptions = {}): ShopClient {
-  const suchen = shopwareHttp(zugang, optionen);
+  const menge = { bytes: 0 };
+  const { suchen, versionPruefen } = shopwareHttp(zugang, { ...optionen, menge });
   const jetzt = optionen.now ?? Date.now;
   const stand = { mitErstattungen: true, angefangen: false };
 
@@ -300,6 +353,7 @@ export function shopwareClient(zugang: ShopwareZugang, optionen: ShopHttpOptions
 
   return {
     async pruefen() {
+      await versionPruefen();
       const { data } = await mitRechten(() => suchen("order", { limit: 1, associations: verknuepft(stand.mitErstattungen) }, seiteMit(bestellung)));
       await suchen("state-machine-history", { limit: 1, associations: { toStateMachineState: {} } }, seiteMit(verlauf));
       return {
@@ -312,13 +366,16 @@ export function shopwareClient(zugang: ShopwareZugang, optionen: ShopHttpOptions
     },
     async seite(seit) {
       const von = Date.parse(seit);
+      menge.bytes = 0;
+      const beginn = jetzt();
       // Mit Überlapp nur am Anfang eines Abrufs: Sonst käme bei vielen Änderungen auf einmal keine Seite voran
       const zeitraum = await zeitraumAb(von, stand.angefangen ? von : von - UEBERLAPP_MS);
       const bestellungen = await holen(suchen, zeitraum, stand.mitErstattungen);
       stand.angefangen = true;
-      return zeitraum.bis === null
-        ? { bestellungen, bis: bestellungen.at(-1)?.geaendertAm ?? null, weitere: false }
-        : { bestellungen, bis: new Date(zeitraum.bis).toISOString(), weitere: true };
+      const letzte = bestellungen.at(-1)?.geaendertAm ?? null;
+      // Was sich während des Lesens geändert hat, ist nur zum Teil dabei: Der nächste Abruf beginnt davor
+      const bis = letzte !== null && Date.parse(letzte) > beginn ? new Date(beginn).toISOString() : letzte;
+      return zeitraum.bis === null ? { bestellungen, bis, weitere: false } : { bestellungen, bis: new Date(zeitraum.bis).toISOString(), weitere: true };
     },
   };
 }

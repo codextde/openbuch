@@ -19,6 +19,7 @@ const kopf = (b: Testbestellung) => ({
 
 function behaelter(b: Testbestellung, positionen: { p: Testposition; i: number }[], brutto: number) {
   const inNetto = b.steuerart === "net";
+  const ohneSteuer = b.nettopreise ? "NET" : "GROSS";
   const versand = positionen.filter(({ p }) => p.art === "versand").reduce((s, { p }) => s + (inNetto ? netto(p) : p.brutto), 0);
   return {
     grandTotal: preis(brutto),
@@ -26,10 +27,10 @@ function behaelter(b: Testbestellung, positionen: { p: Testposition; i: number }
       .filter(({ p }) => p.art !== "versand" && !p.typ)
       .map(({ p, i }) => ({
         ...{ lineItemId: String(b.id * 100 + i), productId: `produkt-${i}`, sku: `ART-${b.id * 100 + i}`, name: p.name, variationString: null },
-        ...{ quantity: { amount: p.menge ?? 1, unit: "Stück" }, lineItemPrice: inNetto ? preis(netto(p), "NET") : preis(p.brutto) },
+        ...{ quantity: { amount: p.menge ?? 1, unit: "Stück" }, lineItemPrice: inNetto ? preis(netto(p), "NET") : preis(p.brutto, ohneSteuer) },
         ...{ lineItemCouponDiscount: null, taxClass: steuerklasse(p.satz) },
       })),
-    shippingPrice: preis(versand, inNetto ? "NET" : "GROSS"),
+    shippingPrice: preis(versand, inNetto ? "NET" : ohneSteuer),
     couponLineItem: b.gutschein ? { couponCode: "WINTER", name: "Gutschein", lineItemPrice: preis(b.gutschein) } : null,
     ...{ deposits: [], ecoParticipations: [], shippingOptions: [], basketDiscount: { links: [] } },
   };

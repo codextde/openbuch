@@ -1,9 +1,13 @@
 import type { Cents } from "@haben/core";
 import type { ShopBestellung, ShopErstattung } from "@haben/import";
-import { bigint, boolean, customType, date, index, jsonb, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { bigint, boolean, check, customType, date, index, jsonb, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 import { bankTransactions, invoices, pspConnections } from "../schema.ts";
 
-/* Webshops; angelegt in drizzle-openbuch/firmen_0002_shops.sql, mit Sperren und Audit-Triggern dort; Anbieter: anbindungen_0001_shops.sql */
+/*
+ * Webshops; angelegt in drizzle-openbuch/firmen_0002_shops.sql, mit Sperren und Audit-Triggern dort; Anbieter: anbindungen_0001_shops.sql,
+ * Abdrucke: anbindungen_0003_shop_gesehen.sql
+ */
 
 const zeit = (name: string) => timestamp(name, { withTimezone: true });
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
@@ -96,3 +100,19 @@ export const shopDaten = pgTable("openbuch_shop_daten", {
     .references(() => shopVorgaenge.id, { onDelete: "cascade" }),
   daten: jsonb("daten").$type<ShopDaten>().notNull(),
 });
+
+/** Zeitpunkte einer Bestellung beim letzten Abruf, je Shop oder je Verbindung seines Verrechnungskontos (nur ePages) */
+export const shopGesehen = pgTable(
+  "openbuch_shop_gesehen",
+  {
+    shopId: uuid("shop_id").references(() => shops.id, { onDelete: "cascade" }),
+    pspConnectionId: uuid("psp_connection_id").references(() => pspConnections.id, { onDelete: "cascade" }),
+    bestellung: text("bestellung").notNull(),
+    abdruck: text("abdruck").notNull(),
+  },
+  (t) => [
+    check("openbuch_shop_gesehen_quelle", sql`num_nonnulls(${t.shopId}, ${t.pspConnectionId}) = 1`),
+    unique("openbuch_shop_gesehen_key").on(t.shopId, t.pspConnectionId, t.bestellung).nullsNotDistinct(),
+    index("openbuch_shop_gesehen_verbindung").on(t.pspConnectionId),
+  ],
+);

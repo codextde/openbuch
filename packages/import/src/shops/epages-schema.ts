@@ -1,18 +1,17 @@
 import { z } from "zod";
 import { dezimaltext } from "./betrag.ts";
+import { gekuerzt } from "./grenzen.ts";
 
 /*
  * Bestellung und Belege, wie die REST-API von ePages sie liefert (https://developer.epages.com/apps/data-types.html: order, orderDocument,
  * lineItemContainer); gelesen sind nur die Felder, die OpenBuch braucht.
  */
 
-const text = z
-  .string()
-  .nullish()
-  .transform((wert) => wert?.trim() ?? "");
+const text = z.string().nullish().transform(gekuerzt);
+const kennung = z.string().max(200);
 /** Summen kommen laut Beispiel als Text, laut Tabelle als Zahl */
-const betrag = z.union([z.string(), z.number()]).transform((wert) => (typeof wert === "number" ? dezimaltext(wert) : wert));
-const zeit = z.string().nullish();
+const betrag = z.union([z.string().max(40), z.number()]).transform((wert) => (typeof wert === "number" ? dezimaltext(wert) : wert));
+const zeit = z.string().max(40).nullish();
 const liste = <T extends z.ZodType>(item: T) =>
   z
     .array(item)
@@ -30,7 +29,7 @@ const zeile = z.looseObject({ name: text, lineItemPrice: preis.nullish() });
 const behaelter = z.looseObject({
   productLineItems: liste(
     z.looseObject({
-      lineItemId: z.string(),
+      lineItemId: kennung,
       productId: text,
       sku: text,
       name: text,
@@ -66,15 +65,20 @@ const anschrift = z.looseObject({
 export type Anschrift = z.output<typeof anschrift>;
 
 const zeitpunkte = {
-  creationDate: z.string(),
+  /** Beide setzt der Shop selbst */
+  creationDate: z
+    .string()
+    .max(40)
+    .refine((wert) => !Number.isNaN(Date.parse(wert))),
   lastUpdatedOnDate: zeit,
-  ...{ viewedOn: zeit, rejectedOn: zeit, inProcessOn: zeit, pendingOn: zeit, readyForDispatchOn: zeit, partiallyDispatchedOn: zeit, dispatchedOn: zeit },
-  ...{ deliveredOn: zeit, partiallyInvoicedOn: zeit, invoicedOn: zeit, partiallyPaidOn: zeit, paidOn: zeit, returnedOn: zeit, closedOn: zeit },
+  /** Diese kann auch ein anderes Programm setzen, auf jeden Tag */
+  ...{ rejectedOn: zeit, dispatchedOn: zeit, deliveredOn: zeit, paidOn: zeit, returnedOn: zeit },
 };
+
 export const ZEITPUNKTE = Object.keys(zeitpunkte) as (keyof typeof zeitpunkte)[];
 
-/** Eintrag der Liste: ohne Positionen, aber mit jedem Zeitpunkt */
-export const kopf = z.looseObject({ ...zeitpunkte, orderId: z.string(), currencyId: z.string() });
+/** Eintrag der Liste: ohne Positionen, aber mit jedem Zeitpunkt. Mehr bleibt nicht im Speicher, denn die Liste reicht ein Jahr zurück */
+export const kopf = z.object({ ...zeitpunkte, orderId: kennung, currencyId: z.string().max(10) });
 export type Kopf = z.output<typeof kopf>;
 
 export const bestellung = kopf.extend({
@@ -97,10 +101,10 @@ export const bestellung = kopf.extend({
 export type Bestellung = z.output<typeof bestellung>;
 
 export const beleg = z.looseObject({
-  documentType: z.string(),
-  documentNumber: z.string(),
+  documentType: z.string().max(100),
+  documentNumber: kennung,
   issueDate: zeit,
-  creationDate: z.string(),
+  creationDate: z.string().max(40),
   lineItemContainer: behaelter.extend({ grandTotal: preis }),
 });
 export type Beleg = z.output<typeof beleg>;

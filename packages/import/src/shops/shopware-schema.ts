@@ -1,24 +1,25 @@
 import { z } from "zod";
 import { dezimaltext } from "./betrag.ts";
+import { gekuerzt } from "./grenzen.ts";
 
 /*
  * Bestellung, wie `POST /api/search/order` von Shopware 6 sie mit `Accept: application/json` liefert; gelesen sind nur die Felder, die
  * OpenBuch braucht. https://shopware.stoplight.io/docs/admin-api/, Entität `order`
  */
 
-const text = z
-  .string()
-  .nullish()
-  .transform((wert) => wert?.trim() ?? "");
+const text = z.string().nullish().transform(gekuerzt);
+/** Shopware vergibt 32 Zeichen */
+const kennung = z.string().max(64);
+const zeit = z.string().max(40);
 const zahl = z.number().transform(dezimaltext);
 const liste = <T extends z.ZodType>(item: T) =>
   z
     .array(item)
     .nullish()
     .transform((werte) => werte ?? []);
-const zeitpunkte = { createdAt: z.string(), updatedAt: z.string().nullish() };
+const zeitpunkte = { createdAt: zeit, updatedAt: zeit.nullish() };
 const zustand = z
-  .looseObject({ technicalName: z.string() })
+  .looseObject({ technicalName: z.string().max(100) })
   .nullish()
   .transform((z) => z?.technicalName ?? "");
 
@@ -46,8 +47,8 @@ export type Anschrift = z.output<typeof anschrift>;
 
 const zeile = z.looseObject({
   ...zeitpunkte,
-  id: z.string(),
-  parentId: z.string().nullish(),
+  id: kennung,
+  parentId: kennung.nullish(),
   type: text,
   label: text,
   quantity: z.number(),
@@ -63,16 +64,16 @@ export type Zeile = z.output<typeof zeile>;
 
 const rueckzahlung = z.looseObject({
   ...zeitpunkte,
-  id: z.string(),
+  id: kennung,
   reason: text,
   amount: preis,
   stateMachineState: zustand,
-  positions: liste(z.looseObject({ orderLineItemId: z.string().nullish(), reason: text, amount: preis })),
+  positions: liste(z.looseObject({ orderLineItemId: kennung.nullish(), reason: text, amount: preis })),
 });
 
 const zahlung = z.looseObject({
   ...zeitpunkte,
-  id: z.string(),
+  id: kennung,
   amount: preis,
   stateMachineState: zustand,
   paymentMethod: z.looseObject({ name: text, technicalName: text, translated: z.looseObject({ name: text }).nullish().catch(null) }).nullish(),
@@ -82,7 +83,7 @@ export type Zahlung = z.output<typeof zahlung>;
 
 const lieferung = z.looseObject({
   ...zeitpunkte,
-  id: z.string(),
+  id: kennung,
   stateMachineState: zustand,
   shippingCosts: preis,
   shippingOrderAddress: anschrift.nullish(),
@@ -90,15 +91,15 @@ const lieferung = z.looseObject({
 
 export const bestellung = z.looseObject({
   ...zeitpunkte,
-  id: z.string(),
+  id: kennung,
   orderNumber: text,
-  orderDateTime: z.string(),
+  orderDateTime: zeit,
   amountTotal: zahl,
   taxStatus: text,
   shippingCosts: preis,
-  currency: z.looseObject({ isoCode: z.string() }),
+  currency: z.looseObject({ isoCode: z.string().max(10) }),
   stateMachineState: zustand,
-  orderCustomer: z.looseObject({ email: text, firstName: text, lastName: text, company: text, vatIds: liste(z.string()) }).nullish(),
+  orderCustomer: z.looseObject({ email: text, firstName: text, lastName: text, company: text, vatIds: liste(text) }).nullish(),
   billingAddress: anschrift.nullish(),
   deliveries: liste(lieferung),
   lineItems: liste(zeile),
@@ -106,5 +107,8 @@ export const bestellung = z.looseObject({
 });
 export type Bestellung = z.output<typeof bestellung>;
 
-export const verlauf = z.looseObject({ createdAt: z.string(), referencedId: z.string(), toStateMachineState: zustand });
+/** Nur Kennungen, für die Liste der geänderten Bestellungen */
+export const nurKennung = z.object({ id: kennung });
+
+export const verlauf = z.object({ createdAt: zeit, referencedId: kennung, toStateMachineState: zustand });
 export type Verlauf = z.output<typeof verlauf>;

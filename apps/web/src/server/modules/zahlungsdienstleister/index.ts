@@ -38,3 +38,4 @@ export {
   shopZugangLesen,
 } from "./shop-zugang.ts";
 export { kommtAufsShopkonto } from "./bestellshops.ts";
+export { gesehenLaden, gesehenMerken, gesehenVergessen } from "./shop-gesehen.ts";

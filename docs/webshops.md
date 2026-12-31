@@ -27,7 +27,7 @@ Ohne `read_all_orders` gibt Shopify nur Bestellungen der letzten 60 Tage heraus.
 
 ## Shopware verbinden
 
-Für Shopware 6 ab Version 6.5, selbst betrieben oder in der Cloud.
+Für Shopware 6 ab Version 6.5.7, selbst betrieben oder in der Cloud. Eine ältere lehnt OpenBuch beim Verbinden ab: Sie nennt die Zahlungsart nicht eindeutig, und eine Überweisung stünde dann doppelt da, auf dem Verrechnungskonto und auf der Bank.
 
 1. In Shopware unter **Einstellungen › System › Benutzer & Rechte** eine Rolle erstellen, mit **Ansehen** bei **Bestellungen** und bei **Rückerstattungen**.
 2. In derselben Rolle unter **Detaillierte Privilegien** bei `order_transaction_capture` und `order_transaction_capture_refund_position` **Lesen** wählen.
@@ -37,6 +37,8 @@ Für Shopware 6 ab Version 6.5, selbst betrieben oder in der Cloud.
 Ohne Schritt 2 geht alles außer Teilerstattungen: Shopware nennt ihren Betrag dann nicht.
 
 **Erstattungen** liest OpenBuch aus drei Stellen: aus den Rückzahlungen der Zahlung, aus einer Gutschrift, die du nach der Zahlung in die Bestellung setzt, und aus dem Zustand **Erstattet**. Viele Zahlungs-Plug-ins setzen nur den Zustand. Bei **Erstattet** ist dann alles erstattet, bei **Teilweise erstattet** fehlt der Betrag, und die Bestellung steht unter [Zu klären](#zu-klären).
+
+Nennt Shopware eine Erstattung an zwei Stellen, etwa erst als Gutschrift und später als Rückzahlung, zählt sie bei gleichem Betrag einmal. Sind die Beträge verschieden, bucht OpenBuch die Rückzahlung und fragt unter [Zu klären](#zu-klären), ob der Kunde den anderen Betrag zusätzlich bekommen hat.
 
 ## ePages verbinden
 
@@ -49,6 +51,8 @@ Für Shops mit ePages, auch unter dem Namen eines Anbieters wie Strato, IONOS od
 > ePages beschreibt private Apps nur für **ePages Now**. Fehlt der Reiter bei dir, frag deinen Anbieter, ob dein Tarif ihn enthält.
 
 **Erstattungen** kennt ePages nur als Gutschrift: Erstattest du ohne Gutschrift, sieht OpenBuch es nicht. Kommt eine Bestellung als zurückgesendet, aber ohne Gutschrift, steht sie unter [Zu klären](#zu-klären). OpenBuch sieht bei jedem Abgleich die Bestellungen des letzten Jahres durch, weil ePages nicht sagt, welche seither bezahlt wurden.
+
+**Zahlungen** eines großen Shops holt OpenBuch beim ersten Mal in Teilen von 1.000 Bestellungen je Abruf, denn ePages [begrenzt die Abrufe je Stunde](https://developer.epages.com/apps/api-call-limit.html). Der nächste Abruf macht dort weiter, wo der letzte aufgehört hat.
 
 ## Belege wählen
 
@@ -91,6 +95,8 @@ Auch das meldet OpenBuch hier:
 - **Storniert:** Eine stornierte Bestellung bucht OpenBuch nicht, solange sie nicht ganz erstattet ist. War sie schon gebucht, steht sie hier, bis du sie im Shop erstattest oder den Beleg berichtigst und **Erledigt** wählst.
 - **Vor dem Versand erstattet:** Bei **Sobald verschickt** entsteht dafür kein Beleg. Zahlung und Erstattung verrechnest du in der Bank.
 - **Gutschein eingelöst:** Shopify nennt, was mit Gutschein oder Guthaben bezahlt ist. Dieses Geld kam schon mit dem Verkauf des Gutscheins, deshalb schreibst du die Rechnung von Hand. Shopware und ePages nennen einen Gutschein nur als Rabatt, WooCommerce nennt ihn nicht.
+- **Weitere Erstattung:** Nennt der Shop zu einer Bestellung Erstattungen über verschiedene Beträge und ist nicht klar, ob die eine in der anderen steckt, wählst du **Zusätzlich übernehmen** oder **Nicht übernehmen**.
+- **Sehr große Bestellung:** Eine Bestellung mit mehr als 1.000 Zeilen übernimmt OpenBuch nicht. Ihre Rechnung schreibst du von Hand.
 - **Entwurf:** Ändert sich die Bestellung, solange ihr Entwurf wartet, bringt OpenBuch ihn auf den neuen Stand. Einen Entwurf, den du geändert hast, lässt es liegen; den schreibst du selbst fest.
 
 ## Zahlungen, Gebühren und Auszahlungen
@@ -102,7 +108,7 @@ Mit **Zahlungen, Gebühren und Auszahlungen abrufen** legt OpenBuch je Shop ein 
 
 ## Abgleich
 
-OpenBuch gleicht jede Stunde ab, **Jetzt abgleichen** sofort. Einen großen Bestand holt es über mehrere Läufe. Ändert der Shop eine Bestellung nachträglich, meldet OpenBuch das, ändert aber keine festgeschriebene Rechnung.
+OpenBuch gleicht jede Stunde ab, **Jetzt abgleichen** sofort. Einen großen Bestand holt es über mehrere Läufe. Schickt der Shop auf einmal mehr als 200 MB, bricht OpenBuch ab und nennt den Grund am Shop. Ändert der Shop eine Bestellung nachträglich, meldet OpenBuch das, ändert aber keine festgeschriebene Rechnung.
 
 **Trennen** löscht den Schlüssel in OpenBuch. Belege, Umsätze und die Liste der übernommenen Bestellungen bleiben. Verbindest du denselben Shop wieder, kommt nichts doppelt.
 

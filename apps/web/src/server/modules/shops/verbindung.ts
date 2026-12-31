@@ -11,6 +11,7 @@ import { loadCompany } from "../stammdaten/index.ts";
 import {
   alleVerbindungen,
   entferneVerbindung,
+  gesehenVergessen,
   shopAdresse,
   shopClientVon,
   shopFehler,
@@ -139,14 +140,15 @@ export async function shopSpeichern(actor: string, input: ShopEingabe): Promise<
     // Ein früherer Start holt alles seither noch einmal; was schon da ist, erkennt OpenBuch an der Kennung
     ...(!bisher || ab < bisher.ab ? { stand: anfang(ab) } : {}),
   };
-  const [shop] = await withActor(actor, (tx) =>
-    bisher
+  const [shop] = await withActor(actor, async (tx) => {
+    if (bisher && ab < bisher.ab) await gesehenVergessen(tx, { shopId: bisher.id });
+    return bisher
       ? tx.update(shops).set(werte).where(eq(shops.id, bisher.id)).returning()
       : tx
           .insert(shops)
           .values({ ...werte, stand: anfang(ab) })
-          .returning(),
-  );
+          .returning();
+  });
   const kontoNachziehen = shop!.pspConnectionId && (neu || (bisher && ab < bisher.ab));
   const konto = data.zahlungen || kontoNachziehen ? await kontoVerbinden(actor, shop!, zugang) : [];
   return { id: shop!.id, hinweise: [...hinweise, ...konto] };

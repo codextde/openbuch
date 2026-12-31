@@ -76,9 +76,11 @@ export function rabatteVerteilen(positionen: readonly ShopPosition[]): ShopPosit
     }
     const gewichte = ziele.map((p) => p.brutto);
     const [brutto, steuer] = [verteilen(abzug.brutto, gewichte), verteilen(abzug.steuer, gewichte)];
+    // Nicht mit indexOf: Bei vielen Artikeln stünde der Server still
+    const stellen = new Map(ziele.map((p, i) => [p, i]));
     ergebnis = ergebnis.map((p) => {
-      const stelle = ziele.indexOf(p);
-      return stelle < 0 ? p : { ...p, brutto: p.brutto + brutto[stelle]!, steuer: p.steuer + steuer[stelle]! };
+      const stelle = stellen.get(p);
+      return stelle === undefined ? p : { ...p, brutto: p.brutto + brutto[stelle]!, steuer: p.steuer + steuer[stelle]! };
     });
   }
   return ergebnis;

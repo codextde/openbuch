@@ -95,13 +95,60 @@ describe("Bestellungen aus Shopware", () => {
   });
 });
 
+describe("Erstattungen aus Shopware", () => {
+  const becher = { name: "Becher", brutto: 10_000, satz: 19 };
+  const gutschrift = (brutto: number) => ({ name: "Gutschrift", brutto: -brutto, satz: 19, typ: "credit", am: "2026-12-05T10:00:00Z" });
+  const rueckzahlung = (brutto: number, mehr: object = {}) => ({ id: 77, am: "2026-12-06T10:00:00Z", brutto, ...mehr });
+  const betraege = (b: ShopBestellung) => b.erstattungen.map(({ id, brutto, unklar }) => [id, brutto, unklar ?? false]);
+
+  it("hält eine Gutschrift und die Rückzahlung über denselben Betrag für eine Erstattung", async () => {
+    const vorher = await eine({ positionen: [becher, gutschrift(3000)] });
+    expect(betraege(vorher)).toEqual([["101", 3000, false]]);
+    const nachher = await eine({ positionen: [becher, gutschrift(3000)], erstattungen: [rueckzahlung(3000)] });
+    expect(betraege(nachher)).toEqual([["77", 3000, false]]);
+    expect(nachher.brutto).toBe(10_000);
+  });
+
+  it("nennt neben einer Rückzahlung auch eine Gutschrift über einen anderen Betrag, als unklar", async () => {
+    const b = await eine({ positionen: [becher, gutschrift(3000)], erstattungen: [rueckzahlung(2000)] });
+    expect(betraege(b)).toEqual([
+      ["77", 2000, false],
+      ["101", 3000, true],
+    ]);
+  });
+
+  it("nennt nie mehr als die Bestellung, wenn der Shop „erstattet“ sagt", async () => {
+    // Nur der Zustand, danach eine Gutschrift über alles, damit es einen Beleg gibt
+    const nurZustand = { zustand: "refunded" as const, erstattungen: [rueckzahlung(0)] };
+    expect(betraege(await eine({ positionen: [becher], ...nurZustand }))).toEqual([["rest-t-1", 10_000, false]]);
+    expect(betraege(await eine({ positionen: [becher, gutschrift(10_000)], ...nurZustand }))).toEqual([["101", 10_000, false]]);
+    // Alles erstattet, darunter eine Gutschrift: Die Summe steht fest, unklar ist nichts
+    const mitTeil = await eine({ positionen: [becher, gutschrift(3000)], erstattungen: [rueckzahlung(10_000)] });
+    expect(betraege(mitTeil)).toEqual([["77", 10_000, false]]);
+    // Die Rückzahlung läuft noch, der Zustand sagt schon „erstattet“
+    expect(betraege(await eine({ positionen: [becher], erstattungen: [rueckzahlung(10_000, { laeuft: true })] }))).toEqual([["rest-t-1", 10_000, false]]);
+  });
+
+  it("hält eine Anzahlung nicht für eine bezahlte Bestellung, weil ein Teil davon zurückging", async () => {
+    // Von 100 € sind 40 € gezahlt und 10 € davon erstattet
+    const b = await eine({ positionen: [becher], angezahlt: true, erstattungen: [rueckzahlung(1000)] });
+    expect(b).toMatchObject({
+      bezahltAm: null,
+      brutto: 10_000,
+      erstattungen: [],
+      problem: expect.stringContaining("nirgends steht, dass die Bestellung vorher ganz bezahlt"),
+    });
+    expect(await eine({ positionen: [becher], angezahlt: true, zustand: "refunded" })).toMatchObject({ bezahltAm: null, problem: expect.any(String) });
+  });
+});
+
 describe("Abruf aus Shopware", () => {
   const viele = (anzahl: number, wann: (i: number) => string) => Array.from({ length: anzahl }, (_, i) => bestellung({ id: 1000 + i, geaendert: wann(i) }));
   const alle = async (shop: Testshop, seit = SEIT) => {
     const [ids, bis, anfragen] = [new Set<string>(), [] as string[], { zahl: 0 }];
-    const mitzaehlen = () => {
+    const mitzaehlen = (url: URL, body: string) => {
       anfragen.zahl++;
-      return null;
+      return shop.stoerung?.(url, body) ?? null;
     };
     const gezaehlt = { ...shop, stoerung: mitzaehlen };
     for await (const seite of shopSeiten(client(gezaehlt, { now: () => Date.parse("2026-12-31T00:00:00Z") }), seit, 200)) {
@@ -124,6 +171,29 @@ describe("Abruf aus Shopware", () => {
     const { ids, anfragen } = await alle({ bestellungen: viele(620, () => "2026-12-05T00:00:00Z") }, "2026-12-05T00:00:00.000Z");
     expect(ids.size).toBe(620);
     expect(anfragen).toBeLessThan(80);
+  });
+
+  it("lässt keine Bestellung aus, wenn sich während des Abrufs eine andere ändert", async () => {
+    // 1.500 Änderungen; 1003 ändert sich, nachdem ihre Seite gelesen ist, und fällt aus dem Zeitraum
+    const wann = (i: number) => new Date(Date.parse("2026-12-05T00:00:00Z") + i * 60_000).toISOString();
+    const bestellungen = viele(1500, wann).map((b) => ({ ...b, bestellt: "2026-11-02T10:00:00Z", bezahlt: "2026-11-02T10:05:00Z" }));
+    const shop: Testshop = { bestellungen };
+    shop.stoerung = (_url, body) => {
+      const { filter, page } = JSON.parse(body || "{}") as { filter?: { type: string; field?: string }[]; page?: number };
+      // Nach der ersten Seite mit Inhalt, gleich wie der Abruf blättert
+      const zweite = (page ?? 1) > 1 || filter?.some((f) => f.type === "equalsAny" && f.field === "id");
+      if (zweite) bestellungen[3] = { ...bestellungen[3]!, geaendert: "2026-12-30T00:00:00Z" };
+      return null;
+    };
+    const { ids } = await alle(shop);
+    expect(ids.has("1050")).toBe(true);
+    expect(ids.size).toBe(1500);
+  });
+
+  it("merkt sich als Stand nichts, was erst während des Lesens geschah", async () => {
+    const beginn = Date.parse("2026-12-10T00:00:00Z");
+    const shop: Testshop = { bestellungen: [bestellung(), bestellung({ id: 2, geaendert: "2026-12-10T00:00:03Z" })] };
+    expect(await client(shop, { now: () => beginn }).seite(SEIT)).toMatchObject({ bis: "2026-12-10T00:00:00.000Z", weitere: false });
   });
 
   it("sieht auch eine Änderung nur an der Zahlung", async () => {
@@ -168,6 +238,20 @@ describe("Abruf aus Shopware", () => {
     const anmeldeseite = () => new Response("<html><title>Anmelden</title></html>");
     await expect(client({ bestellungen: [], stoerung: anmeldeseite }).pruefen()).rejects.toThrow("antwortet eine Webseite");
     await expect(client({ bestellungen: [], stoerung: () => new Response("", { status: 404 }) }).pruefen()).rejects.toThrow("keine Schnittstelle des Shops");
+  });
+
+  it.each([
+    ["6.5.0.0", false],
+    ["6.5.6.1", false],
+    ["6.4.20.2", false],
+    ["6.5.7.0", true],
+    ["6.6.0.0-rc1", true],
+    ["6.7.9999999-dev", true],
+    ["7.0.0", true],
+  ])("nimmt Shopware %s: %s", async (version, geht) => {
+    const pruefung = client({ bestellungen: [bestellung()], version }).pruefen();
+    if (geht) await expect(pruefung).resolves.toMatchObject({ name: "shop.example" });
+    else await expect(pruefung).rejects.toThrow(`Der Shop läuft mit Shopware ${version}. OpenBuch braucht mindestens 6.5.7`);
   });
 
   it("kommt ohne die Rechte an Rückzahlungen aus und sagt es", async () => {

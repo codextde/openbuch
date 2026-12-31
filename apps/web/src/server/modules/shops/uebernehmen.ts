@@ -59,6 +59,7 @@ type Schritt = { art: "rechnung"; urteil: Einordnung; tag: string } | { art: "sa
 
 /** Was mit der Bestellung heute geschieht; schreibt nichts */
 async function naechsterSchritt(shop: Shop, vorgang: Vorgang, b: ShopBestellung): Promise<Schritt> {
+  if (b.problem) throw new VorgangProblem(b.problem);
   if (nichtGanzErstattet(b)) throw new VorgangProblem("Die Bestellung ist im Shop storniert, aber nicht ganz erstattet.");
   if (b.bezahltAm === null) throw new VorgangProblem("Im Shop ist die Bestellung nicht mehr ganz bezahlt.");
   const tag = leistungstag(shop, b);
@@ -107,7 +108,7 @@ async function bestellungUebernehmen(shop: Shop, { vorgang }: OffenerVorgang, b:
   });
   if (schritt.art === "rechnung") {
     const { invoiceId, pruefen } = await rechnungZurBestellung(shop, b, schritt.urteil, schritt.tag, umsatzStand, veraltet);
-    if (pruefen) await klaeren(vorgang.id, pruefen, invoiceId);
+    if (pruefen) await klaeren(vorgang.id, [pruefen, b.hinweis].filter(Boolean).join(" "), invoiceId);
     else await setzen(vorgang.id, { status: "gebucht", grund: b.hinweis ?? "", invoiceId });
     return null;
   }
@@ -194,11 +195,13 @@ async function erstattungenUebernehmen(shop: Shop, umsatzStand: UmsatzStand, wei
 export async function gepruefteEntwuerfe(shop: Shop): Promise<void> {
   const [t, i] = [shopVorgaenge, schema.invoices];
   const fertig = await db
-    .select({ id: t.id })
+    .select({ id: t.id, daten: shopDaten.daten })
     .from(t)
     .innerJoin(i, eq(i.id, t.invoiceId))
+    .leftJoin(shopDaten, eq(shopDaten.vorgangId, t.id))
     .where(and(eq(t.shopId, shop.id), eq(t.status, "klaeren"), eq(i.status, "final")));
-  for (const { id } of fertig) await setzen(id, { status: "gebucht", grund: "" });
+  // Der Hinweis des Shops gilt weiter; die Angaben dazu löscht das Buchen
+  for (const { id, daten } of fertig) await setzen(id, { status: "gebucht", grund: (daten?.art === "bestellung" && daten.bestellung.hinweis) || "" });
 }
 
 export async function uebernehmen(shop: Shop, umsatzStand: UmsatzStand, weiter: Weiter): Promise<string[]> {

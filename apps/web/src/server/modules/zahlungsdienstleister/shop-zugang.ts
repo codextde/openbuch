@@ -160,13 +160,14 @@ const basis = () => {
   return SHOP_API_URL ? { basis: SHOP_API_URL } : {};
 };
 
-export function shopClientVon(zugang: ShopZugang): ShopClient {
+/** `gesehen`: Abdrucke früherer Abrufe, die nur ePages braucht (shop-gesehen.ts) */
+export function shopClientVon(zugang: ShopZugang, gesehen?: ReadonlyMap<string, string>): ShopClient {
   if (istShopify(zugang)) return shopifyClient(shopifyZugang(zugang), { ...optionen(), ...basis() });
   const { SHOP_API_URL } = env();
   const adresse = SHOP_API_URL ?? zugang.adresse;
   if (zugang.art === "shopware") return shopwareClient({ adresse, zugangsId: zugang.zugangsId, schluessel: zugang.sicherheitsschluessel }, optionen());
   if (zugang.art === "epages")
-    return epagesClient({ adresse: SHOP_API_URL ? SHOP_API_URL + new URL(zugang.adresse).pathname : adresse, token: zugang.token }, optionen());
+    return epagesClient({ adresse: SHOP_API_URL ? SHOP_API_URL + new URL(zugang.adresse).pathname : adresse, token: zugang.token }, { ...optionen(), gesehen });
   return wooCommerceClient({ ...zugang, adresse }, optionen());
 }
 

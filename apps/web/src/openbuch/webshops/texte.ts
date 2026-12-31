@@ -43,7 +43,7 @@ export const ANLEITUNG = {
       "In derselben Rolle unter „Detaillierte Privilegien“ bei order_transaction_capture und order_transaction_capture_refund_position „Lesen“ wählen. Ohne sie nennt Shopware den Betrag einer Teilerstattung nicht.",
       "Unter Einstellungen › System › Integrationen eine Integration mit dieser Rolle anlegen, ohne „Administrator“, und Zugangs-ID und Sicherheitsschlüssel hier eintragen.",
     ],
-    adresse: "Wie im Browser, etwa https://shop.beispiel.de. Shopware 6 ab Version 6.5, selbst betrieben oder in der Cloud",
+    adresse: "Wie im Browser, etwa https://shop.beispiel.de. Shopware 6 ab Version 6.5.7, selbst betrieben oder in der Cloud",
     link: { url: "https://docs.shopware.com/de/shopware-6/konfiguration/einstellungen/system/integrationen/", text: "Anleitung von Shopware" },
   },
   epages: {

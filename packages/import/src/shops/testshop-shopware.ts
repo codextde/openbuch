@@ -52,7 +52,8 @@ export function shopwareBestellung(b: Testbestellung) {
   const erstattet = b.zustand
     ? []
     : (b.erstattungen ?? []).map((e) => ({
-        ...{ id: String(e.id), createdAt: zeit(e.am), updatedAt: null, reason: e.grund ?? null, stateMachineState: zustand("completed") },
+        ...{ id: String(e.id), createdAt: zeit(e.am), updatedAt: null, reason: e.grund ?? null },
+        stateMachineState: zustand(e.laeuft ? "in_progress" : "completed"),
         amount: { ...preis([]), totalPrice: zahl(e.brutto) },
         positions: (e.positionen ?? []).map((i) => ({
           ...{ orderLineItemId: b.positionen[i]!.art === "versand" ? "versand" : kennung(b, i), quantity: 1, reason: null },
@@ -88,13 +89,15 @@ export function shopwareBestellung(b: Testbestellung) {
 
 /** Wechsel des Zustands, aus denen OpenBuch die Tage liest */
 const verlauf = (b: Testbestellung) => [
-  ...(b.bezahlt ? [{ referencedId: `t-${b.id}`, createdAt: zeit(b.bezahlt), toStateMachineState: zustand("paid") }] : []),
+  ...(b.bezahlt ? [{ referencedId: `t-${b.id}`, createdAt: zeit(b.bezahlt), toStateMachineState: zustand(b.angezahlt ? "paid_partially" : "paid") }] : []),
   ...(b.verschickt ? [{ referencedId: `l-${b.id}`, createdAt: zeit(b.verschickt), toStateMachineState: zustand("shipped") }] : []),
-  ...(b.erstattungen ?? []).map((e) =>
-    b.zustand
-      ? { referencedId: `t-${b.id}`, createdAt: zeit(e.am), toStateMachineState: zustand(b.zustand) }
-      : { referencedId: String(e.id), createdAt: zeit(e.am), toStateMachineState: zustand("completed") },
-  ),
+  ...(b.erstattungen ?? [])
+    .filter((e) => !e.laeuft)
+    .map((e) =>
+      b.zustand
+        ? { referencedId: `t-${b.id}`, createdAt: zeit(e.am), toStateMachineState: zustand(b.zustand) }
+        : { referencedId: String(e.id), createdAt: zeit(e.am), toStateMachineState: zustand("completed") },
+    ),
 ];
 
 /** Alle Werte unter einem Pfad wie „transactions.captures.refunds.createdAt“ */
@@ -134,7 +137,7 @@ interface Kriterien {
 const fehler = (status: number, title: string, detail: string) => Response.json({ errors: [{ status: String(status), code: "0", title, detail }] }, { status });
 
 export function shopwareAntwort(shop: Testshop, url: URL, kopf: Headers, text: string): Response {
-  const body = JSON.parse(text) as Kriterien & { client_id?: string; client_secret?: string };
+  const body = JSON.parse(text || "{}") as Kriterien & { client_id?: string; client_secret?: string };
   if (url.pathname.endsWith("/api/oauth/token")) {
     const richtig = body.client_id === TESTSCHLUESSEL.zugangsId && body.client_secret === TESTSCHLUESSEL.schluesselSicher;
     if (!richtig) return fehler(401, "The user credentials were incorrect.", "Client authentication failed");
@@ -143,6 +146,7 @@ export function shopwareAntwort(shop: Testshop, url: URL, kopf: Headers, text: s
   }
   if (kopf.get("authorization") !== `Bearer token-${shop.anmeldungen}`)
     return fehler(401, "The resource owner or authorization server denied the request.", "Access token could not be verified");
+  if (url.pathname.endsWith("/api/_info/version")) return Response.json({ version: shop.version ?? "6.7.2.0" });
   const mitErstattungen = JSON.stringify(body).includes("captures");
   const fehlt = (shop.fehlendeRechte ?? []).filter((recht) => mitErstattungen || !recht.startsWith("order_transaction_capture"));
   if (fehlt.length > 0) return fehler(403, "Forbidden", JSON.stringify({ message: "Missing privilege", missingPrivileges: fehlt }));

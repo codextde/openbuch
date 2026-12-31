@@ -47,6 +47,29 @@ describe("Bestellungen aus ePages", () => {
     expect(b.erstattungen).toMatchObject([{ brutto: 1490, teile: [{ satz: 0, brutto: 1490 }] }]);
   });
 
+  it("rechnet auf Nettopreise keine Steuer, wenn der Shop keine berechnet", async () => {
+    // 100,00 € netto an ein Unternehmen in Österreich, Steuerklasse 19 %, grandTotal 100,00
+    const wien = { land: "AT", firma: "Café GmbH", ustId: "ATU12345675" };
+    const b = await eine({
+      ...{
+        steuerart: "tax-free",
+        nettopreise: true,
+        kunde: wien,
+        positionen: [
+          { name: "Tasse", brutto: 9000, satz: 19 },
+          { ...versand, brutto: 1000 },
+        ],
+      },
+      erstattungen: [{ id: 4, am: "2026-12-05T10:00:00Z", brutto: 10_000, positionen: [0, 1] }],
+    });
+    expect(b.brutto).toBe(10_000);
+    expect(kurz(b)).toEqual([
+      [9000, 0],
+      [1000, 0],
+    ]);
+    expect(b.erstattungen).toMatchObject([{ brutto: 10_000, teile: [{ satz: 0, brutto: 10_000 }] }]);
+  });
+
   it("verteilt einen Gutschein über den Warenkorb auf die Artikel und lässt offen, was nicht zur Steuer passt", async () => {
     // 10 € auf 34,89 € Ware; der Shop rechnet die Steuer auf den Betrag danach
     const steuer = (1999 - 573) * (7 / 107) + (1490 - 427 + 490) * (19 / 119);
@@ -81,7 +104,56 @@ describe("Abruf aus ePages", () => {
     const alt = bestellung({ id: 2, bestellt: "2026-10-01T10:00:00Z", geaendert: "2026-10-01T10:00:00Z", bezahlt: "2026-10-02T10:00:00Z" });
     const { bestellungen, bis } = await client({ bestellungen: [alt, spaet] }).seite(SEIT);
     expect(bestellungen).toMatchObject([{ id: "1", bezahltAm: "2026-12-10" }]);
-    expect(bis).toBe("2026-12-10T10:00:00.000Z");
+    // Der Tag der Zahlung kommt nicht von der Uhr des Shops
+    expect(bis).toBe(SEIT);
+  });
+
+  /** Ein Abruf nach dem anderen, wie OpenBuch sie macht: Stand und Abdrucke gehen in den nächsten */
+  async function abruf(shop: Testshop, merkzettel: { stand: string; gesehen: Map<string, string> }): Promise<string[]> {
+    const ids: string[] = [];
+    for await (const seite of shopSeiten(client(shop, { gesehen: new Map(merkzettel.gesehen) }), merkzettel.stand, 200)) {
+      ids.push(...seite.bestellungen.map((b) => b.id));
+      for (const [id, abdruck] of seite.gesehen ?? []) merkzettel.gesehen.set(id, abdruck);
+      merkzettel.stand = seite.bis ?? merkzettel.stand;
+    }
+    return ids;
+  }
+
+  it("verliert nach einem Versandtag in der Zukunft keine Bestellung", async () => {
+    // Bestellung 1 trägt als Versandtag den 05.02.2027; Bestellung 2 kommt am 06.12.2026
+    const erste = bestellung({
+      bestellt: "2026-12-04T08:00:00Z",
+      bezahlt: "2026-12-04T08:00:00Z",
+      geaendert: "2026-12-04T08:00:00Z",
+      verschickt: "2027-02-05T10:00:00Z",
+    });
+    const merkzettel = { stand: SEIT, gesehen: new Map<string, string>() };
+    expect(await abruf({ bestellungen: [erste] }, merkzettel)).toEqual(["1"]);
+    expect(merkzettel.stand).toBe("2026-12-04T08:00:00.000Z");
+    const zweite = bestellung({ id: 2, bestellt: "2026-12-06T10:00:00Z", bezahlt: "2026-12-06T10:00:00Z", geaendert: "2026-12-06T10:00:00Z" });
+    expect(await abruf({ bestellungen: [erste, zweite] }, merkzettel)).toEqual(["2"]);
+    expect(await abruf({ bestellungen: [erste, zweite] }, merkzettel)).toEqual([]);
+    // Auch die Uhr des Shops zählt nur bis heute
+    await abruf({ bestellungen: [bestellung({ id: 3, geaendert: "2027-02-05T10:00:00Z" })] }, merkzettel);
+    expect(Date.parse(merkzettel.stand)).toBeLessThanOrEqual(JETZT);
+  });
+
+  it("findet eine Zahlung, die ein anderes Programm auf einen früheren Tag setzt", async () => {
+    // Stand 04.12.2026 08:00, danach setzt die Warenwirtschaft „bezahlt“ auf den 03.12.
+    const offen = bestellung({ bestellt: "2026-12-02T10:00:00Z", bezahlt: undefined, geaendert: "2026-12-02T10:00:00Z" });
+    const andere = bestellung({ id: 2, bestellt: "2026-12-04T08:00:00Z", bezahlt: "2026-12-04T08:00:00Z", geaendert: "2026-12-04T08:00:00Z" });
+    const merkzettel = { stand: SEIT, gesehen: new Map<string, string>() };
+    await abruf({ bestellungen: [offen, andere] }, merkzettel);
+    expect(merkzettel.stand).toBe("2026-12-04T08:00:00.000Z");
+    expect(await abruf({ bestellungen: [{ ...offen, bezahlt: "2026-12-03T00:00:00Z" }, andere] }, merkzettel)).toEqual(["1"]);
+    expect(merkzettel.stand).toBe("2026-12-04T08:00:00.000Z");
+  });
+
+  it("merkt sich beim ersten Abruf auch, was davor liegt, ohne es einzeln zu holen", async () => {
+    const alt = bestellung({ id: 5, bestellt: "2026-10-01T10:00:00Z", bezahlt: undefined, geaendert: "2026-10-01T10:00:00Z" });
+    const merkzettel = { stand: SEIT, gesehen: new Map<string, string>() };
+    expect(await abruf({ bestellungen: [alt] }, merkzettel)).toEqual([]);
+    expect(await abruf({ bestellungen: [{ ...alt, bezahlt: "2026-10-05T10:00:00Z" }] }, merkzettel)).toEqual(["5"]);
   });
 
   it("holt Seite für Seite, jede Bestellung einzeln nur einmal, auch bei vielen im selben Augenblick", async () => {
@@ -97,8 +169,8 @@ describe("Abruf aus ePages", () => {
     const seiten: number[] = [];
     for await (const seite of shopSeiten(client(shop), SEIT, 200)) seiten.push(seite.bestellungen.length);
     expect(new Set(einzeln).size).toBe(230);
-    expect(seiten[0]).toBe(120);
-    expect(einzeln.length).toBeLessThan(400);
+    expect(seiten).toEqual([50, 50, 50, 50, 30]);
+    expect(einzeln).toHaveLength(230);
   });
 
   it("wartet kurz, bricht aber ab, wenn die Grenze der Stunde erst später endet", async () => {

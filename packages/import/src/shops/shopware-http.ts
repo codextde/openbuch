@@ -17,6 +17,19 @@ export interface ShopwareZugang {
 /** So lange vor dem Ablauf holt OpenBuch ein neues Token */
 const LUFT_MS = 30_000;
 
+/**
+ * Erst seit dieser Version nennt Shopware den technischen Namen einer Zahlungsart. Ohne ihn hielte OpenBuch eine Überweisung für eine Zahlung,
+ * die auf das Verrechnungskonto des Shops kommt.
+ */
+const AB_VERSION = [6, 5, 7] as const;
+
+function zuAlt(version: string): boolean {
+  const teile = version.split(".").map((teil) => Number.parseInt(teil, 10));
+  const stelle = AB_VERSION.findIndex((zahl, i) => teile[i] !== zahl);
+  return stelle >= 0 && teile[stelle]! < AB_VERSION[stelle]!;
+}
+
+const versionAntwort = z.looseObject({ version: z.string().max(100) });
 const tokenAntwort = z.looseObject({ access_token: z.string().min(1), expires_in: z.number().positive().default(600) });
 
 export function shopwareHttp({ adresse, zugangsId, schluessel }: ShopwareZugang, optionen: ShopHttpOptions = {}) {
@@ -40,12 +53,9 @@ export function shopwareHttp({ adresse, zugangsId, schluessel }: ShopwareZugang,
     return gemerkt.token;
   }
 
-  /** `POST /api/search/<Entität>`; ein abgelaufenes oder zurückgezogenes Token holt es einmal neu */
-  return async function suchen<T>(entitaet: string, kriterien: object, schema: z.ZodType<T>): Promise<T> {
-    const versuch = async () => {
-      const authorization = `Bearer ${await anmelden()}`;
-      return json(`${basis}/search/${entitaet}`, { method: "POST", headers: { ...kopf, authorization }, body: JSON.stringify(kriterien) }, schema);
-    };
+  /** Ein abgelaufenes oder zurückgezogenes Token holt es einmal neu */
+  async function anfrage<T>(pfad: string, init: RequestInit, schema: z.ZodType<T>): Promise<T> {
+    const versuch = async () => json(`${basis}${pfad}`, { ...init, headers: { ...kopf, authorization: `Bearer ${await anmelden()}` } }, schema);
     const altes = gemerkt.token !== "";
     const { daten } = await versuch().catch((error: unknown) => {
       if (!altes || !(error instanceof ShopApiError) || error.status !== 401) throw error;
@@ -53,5 +63,20 @@ export function shopwareHttp({ adresse, zugangsId, schluessel }: ShopwareZugang,
       return versuch();
     });
     return daten;
+  }
+
+  return {
+    /** `POST /api/search/<Entität>` */
+    suchen: <T>(entitaet: string, kriterien: object, schema: z.ZodType<T>): Promise<T> =>
+      anfrage(`/search/${entitaet}`, { method: "POST", body: JSON.stringify(kriterien) }, schema),
+
+    async versionPruefen(): Promise<void> {
+      const { version } = await anfrage("/_info/version", { method: "GET" }, versionAntwort);
+      if (zuAlt(version))
+        throw new ShopApiError(
+          `Der Shop läuft mit Shopware ${version.slice(0, 20)}. OpenBuch braucht mindestens ${AB_VERSION.join(".")}, aktualisiere ihn zuerst.`,
+          200,
+        );
+    },
   };
 }

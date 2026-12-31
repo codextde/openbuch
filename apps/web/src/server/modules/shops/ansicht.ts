@@ -9,7 +9,7 @@ import { loadCompany } from "../stammdaten/index.ts";
 import { SHOP_FELDER } from "../zahlungsdienstleister/index.ts";
 import { AUFTEILUNG_ANTEILIG, AUFTEILUNG_OFFEN } from "./erstattung.ts";
 import { ANBIETER_NAME } from "./verbindung.ts";
-import { GEMELDET, GEMELDET_ERSTATTUNG, vorgangSetzen } from "./vorgang.ts";
+import { ERSTATTUNG_UNKLAR, GEMELDET, GEMELDET_ERSTATTUNG, vorgangSetzen } from "./vorgang.ts";
 
 /* Was die Seite „Webshops“ zeigt, ohne Zugänge, und was der Nutzer zu einem Vorgang entscheidet */
 
@@ -59,6 +59,7 @@ const WAHL = {
   [GEMELDET_ERSTATTUNG]: "gemeldet",
   [AUFTEILUNG_OFFEN]: "aufteilung",
   [AUFTEILUNG_ANTEILIG]: "anteilig",
+  [ERSTATTUNG_UNKLAR]: "zusaetzlich",
 } as const;
 const wahlZu = (grund: string) => (WAHL as Partial<Record<string, (typeof WAHL)[keyof typeof WAHL]>>)[grund] ?? null;
 

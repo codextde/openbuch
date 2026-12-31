@@ -11,7 +11,9 @@ export async function* shopSeiten(client: ShopClient, von: string, max: number):
   // let: zählt die Seiten
   for (let nr = 0; nr < max; nr++) {
     const seite = await client.seite(seit);
-    if (seite.weitere && seite.bis !== null && !(Date.parse(seite.bis) > Date.parse(seit))) throw endlos();
+    // ePages rückt mit den gelesenen Bestellungen voran: Seine Liste steht fest und wird mit jeder Seite kürzer
+    const voran = seite.bis === null || Date.parse(seite.bis) > Date.parse(seit) || (seite.gesehen?.size ?? 0) > 0;
+    if (seite.weitere && !voran) throw endlos();
     yield seite;
     if (!seite.weitere || seite.bis === null) return;
     seit = seite.bis;

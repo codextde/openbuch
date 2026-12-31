@@ -29,6 +29,8 @@ export interface Testerstattung {
   grund?: string;
   /** Stellen der erstatteten Positionen; ohne sie nennt der Shop nur den Betrag */
   positionen?: number[];
+  /** Nur Shopware: Die Rückzahlung läuft noch */
+  laeuft?: boolean;
 }
 
 export interface Testbestellung {
@@ -50,8 +52,12 @@ export interface Testbestellung {
   positionen: Testposition[];
   /** Shopware und ePages: Preise ohne Steuer („net“) oder gar keine Steuer berechnet */
   steuerart?: "net" | "tax-free";
+  /** Nur ePages mit „tax-free“: Der Shop rechnet in Nettopreisen */
+  nettopreise?: boolean;
   /** Nur Shopware: Zustand der Zahlung, wenn die Erweiterung keine Rückzahlungen anlegt */
   zustand?: "paid" | "refunded" | "refunded_partially" | "chargeback";
+  /** Nur Shopware: Der Kunde hat nur einen Teil gezahlt; „paid“ steht dann nicht im Verlauf */
+  angezahlt?: boolean;
   /** Nur ePages: Gutschein über den ganzen Warenkorb, in Cent, und der Tag der Rücksendung */
   gutschein?: number | undefined;
   zurueck?: string;
@@ -77,6 +83,8 @@ export interface Testshop {
   /** false: Shopify gibt Kundendaten nicht heraus */
   kundendaten?: boolean;
   rechte?: string[];
+  /** Version von Shopware; ohne sie eine neue */
+  version?: string;
   /** Rechte, die der Rolle in Shopware fehlen */
   fehlendeRechte?: string[];
   /** So oft hat Shopware ein Token ausgegeben; nur das letzte gilt */
