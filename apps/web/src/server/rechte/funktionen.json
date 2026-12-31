@@ -757,6 +757,7 @@
   "lohn:saveMitarbeiterFn": "lohn",
   "lohn:saveLohnVermerkeFn": "lohn",
   "lohn:abrechnenFn": "lohn",
+  "lohn:saveNotizFn": "lohn",
   "lohn:entwurfNeuBerechnenFn": "lohn",
   "lohn:entwurfLoeschenFn": "lohn",
   "lohn:festschreibenFn": "lohn",

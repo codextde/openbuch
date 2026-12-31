@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import { db, type Db, schema, type Tx } from "../../db/index.ts";
 import type { PayslipMitarbeiter } from "../../db/schema.ts";
 import { loadCompany, loadLetterhead } from "../stammdaten/index.ts";
+import { notizVon } from "./notiz.ts";
 import type { Payslip } from "./payroll.ts";
 import { urlaubImMonat, urlaubText } from "./urlaub.ts";
 
@@ -65,6 +66,7 @@ export async function abrechnungDokument(p: Payslip, options: { entwurf: boolean
     steuertage: p.steuertage,
     svTage: p.svTage,
     urlaub: urlaub && urlaubText(urlaub),
+    notiz: await notizVon(q, p.employeeId, p.year, p.month),
     beschaeftigung: beschaeftigungText({ art: lohn.art, gruppe: gruppeVon(lohn) }),
     mehrfach: lohn.mehrfach !== undefined,
     steuer: {

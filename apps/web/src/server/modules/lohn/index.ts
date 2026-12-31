@@ -146,6 +146,7 @@ export {
 } from "./bescheinigung-blaetter.ts";
 export { krankmeldungSchema, loescheKrankmeldung, saveKrankmeldung } from "./krankmeldung.ts";
 export { lohnEinrichtung } from "./einrichtung.ts";
+export { notizenDesMonats, notizSchema, saveNotiz } from "./notiz.ts";
 export { saveUmstieg, umstieg, UMSTIEG_SCHRITTE, umstiegSchema, type UmstiegStatus } from "./umstieg.ts";
 export {
   elstamEintragen,

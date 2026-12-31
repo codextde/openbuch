@@ -7,6 +7,7 @@ import { type Abrechnung, AbrechnungKarte } from "./AbrechnungKarte.tsx";
 vi.mock("../../server/functions/lohn.ts", () => ({
   entwurfLoeschenFn: {},
   entwurfNeuBerechnenFn: {},
+  saveNotizFn: {},
   festschreibenFn: {},
   nachbuchenFn: {},
   stornierenFn: {},

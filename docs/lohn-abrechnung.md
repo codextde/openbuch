@@ -123,6 +123,8 @@ Rechnet Haben die Lohnsteuer eines Jahres [vorläufig](lohn.md#was-haben-abrechn
 
 Das Kirchensteuermerkmal darf der Beschäftigte schwärzen (§ 2 Abs. 2 EntgBV).
 
+Unter **Notiz auf der Abrechnung** schreibst du der Person am Entwurf eine Nachricht mit bis zu 250 Zeichen, etwa einen Dank oder was sich geändert hat. Sie steht unter dem Auszahlungsbetrag, gilt nur für diesen Monat und bleibt nach dem Festschreiben, wie sie ist.
+
 Mit einem eigenen Zugang lädt sie der Mitarbeiter unter [Meine Unterlagen](meine-unterlagen.md) selbst herunter.
 
 Die Datei heißt `Entgeltabrechnung-<Jahr>-<Monat>-<Nachname>-<Vorname>-<Firma>.pdf`, mit dem heutigen Namen aus den Firmendaten; ein Entwurf endet auf `-Entwurf.pdf`, ohne die Firma.

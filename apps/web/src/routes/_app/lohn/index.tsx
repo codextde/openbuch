@@ -210,7 +210,7 @@ function MitarbeiterMonat({ zeile, data }: { zeile: Zeile; data: Data }) {
       <AusfallHinweis employeeId={employee.id} name={employee.name} jahr={year} monat={month} offen={ausfall} />
       <ZuschlagHinweis employeeId={employee.id} name={employee.name} jahr={year} monat={month} offen={zuschlaege} />
       <ZuschussHinweis offen={zuschuss} name={employee.name} jahr={year} monat={month} ruht={vermerk === "ruhend"} />
-      {payslips.map((p, i) => <AbrechnungKarte key={p.id} p={p} nummer={i + 1} name={employee.name} />).reverse()}
+      {payslips.map((p, i) => <AbrechnungKarte key={p.id} p={p} nummer={i + 1} name={employee.name} notiz={data.notizen[employee.id] ?? ""} />).reverse()}
     </section>
   );
 }

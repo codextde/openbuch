@@ -20,6 +20,7 @@ export const LOHN_TABELLEN = {
   openbuch_kurzarbeit_monate: "Ausfallstunden bei Kurzarbeit",
   openbuch_kurzarbeit_antraege: "Antrag auf Kurzarbeitergeld",
   openbuch_lohn_ende: "Ende des Lohns",
+  openbuch_lohnnotizen: "Notiz auf der Entgeltabrechnung",
   openbuch_uv_stunden: "Arbeitsstunden für die Unfallversicherung",
   openbuch_urlaub_buchungen: "Urlaubskonto",
   openbuch_krankmeldungen: "Krankmeldung",
