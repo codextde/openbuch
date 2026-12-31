@@ -195,7 +195,7 @@ describe.skipIf(!testDatabaseUrl)("REST-API: Verkaufsbelege (Postgres)", () => {
     const rechnung = await festgeschrieben(token, { lines, discount: { kind: "betrag", value: 1_150 } });
     const pfad = `/rechnungen/${rechnung.id}/korrektur`;
     const zuViel = await t.call(token, "POST", pfad, { quantities: [{ position: 1, quantity: 6_000 }] });
-    expect([zuViel.status, zuViel.json.error.issues[0].path, zuViel.json.error.message]).toEqual([422, "quantities", expect.stringContaining("5 Stk.")]);
+    expect([zuViel.status, zuViel.json.error.issues[0].path, zuViel.json.error.message]).toEqual([422, "quantities", expect.stringMatching(/5\sStk\./)]);
     expect((await t.call(token, "POST", pfad, { quantities: [{ position: 9, quantity: 1 }] })).status).toBe(422);
     const doppelt = [1, 1].map((position) => ({ position, quantity: 1_000 }));
     expect((await t.call(token, "POST", pfad, { quantities: doppelt })).status).toBe(422);
@@ -214,8 +214,9 @@ describe.skipIf(!testDatabaseUrl)("REST-API: Verkaufsbelege (Postgres)", () => {
   }, 60_000);
 
   it("legt eine freie Korrektur an und schreibt sie nur mit einem Token für alle Rechnungen fest", async () => {
-    const quelle = await t.token(["rechnungen:stornieren"], "shop");
     const token = await t.token(["rechnungen:entwuerfe", "rechnungen:festschreiben", "rechnungen:stornieren"], "*", { finalizeUnpaid: true });
+    await entwurf(token, shop);
+    const quelle = await t.token(["rechnungen:stornieren"], "shop");
     const pfad = "/rechnungen/freie-korrektur";
     const bonus = {
       contactId: kunde,

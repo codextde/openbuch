@@ -222,7 +222,7 @@ export async function markenprofilAnlegen(actor: string, input: unknown): Promis
     const [vorlage] = await tx.select({ settings: profiles.settings, briefpapier: profiles.backgroundSha256 }).from(profiles).where(eq(profiles.id, standard));
     const gestaltung = vorlage?.settings ?? designWithDefaults(null);
     // Ränder neben dem Briefpapier passen nicht zum weißen Blatt der neuen Marke; ohne Briefpapier gesetzte gelten auch für sie
-    const ohne = vorlage?.briefpapier ? { ...OHNE_BRIEFPAPIER, blatt: { ...gestaltung.blatt, ...BLATT_OHNE_BRIEFPAPIER } } : {};
+    const ohne = vorlage?.briefpapier ? { ...OHNE_BRIEFPAPIER, blatt: { ...gestaltung.blatt, ...BLATT_OHNE_BRIEFPAPIER } } : { footerHidden: false };
     const [row] = await tx
       .insert(profiles)
       .values({ ...daten, isDefault: false, settings: { ...gestaltung, ...ohne } })
