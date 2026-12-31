@@ -22,6 +22,7 @@ export interface Meldebescheinigung {
   titel: string;
   /** Tag der Abgabe */
   datum: string;
+  vermerktAm: Date;
   /** Es gibt eine neuere Abgabe derselben Meldung */
   ersetzt: boolean;
 }
@@ -31,7 +32,7 @@ export async function meldebescheinigungen(employeeIds: readonly string[], q: Db
   if (employeeIds.length === 0) return [];
   const ruecknahme = alias(f, "ruecknahme");
   const zeilen = await q
-    .select({ id: f.id, employeeId: f.employeeId, gegenstand: f.gegenstand, titel: f.titel, datum: f.datum })
+    .select({ id: f.id, employeeId: f.employeeId, gegenstand: f.gegenstand, titel: f.titel, datum: f.datum, vermerktAm: f.createdAt })
     .from(f)
     .where(
       and(

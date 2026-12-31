@@ -72,7 +72,15 @@ export {
   stornieren,
   stornoSchema,
 } from "./payroll.ts";
-export { hatEigeneUnterlagen, meineAbrechnung, meineBescheinigung, meineMeldung, meineUnterlagen } from "./openbuch/unterlagen.ts";
+export {
+  hatEigeneUnterlagen,
+  meineAbrechnung,
+  meineBescheinigung,
+  meineMeldung,
+  meineUnterlagen,
+  neueUnterlagen,
+  verbundeneZugaenge,
+} from "./openbuch/unterlagen.ts";
 export { kassenFristen } from "./openbuch/kassen-frist.ts";
 export { lohnjournalDatei, lohnjournalSeite } from "./openbuch/lohnjournal.ts";
 export { alleLstbAusdrucke } from "./openbuch/lstb-alle.ts";

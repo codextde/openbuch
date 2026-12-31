@@ -18,6 +18,7 @@ Unter der Liste wählt jede Person für sich, was sie auf welchem Weg erfährt:
 | Neue Aufgabe für dich | Jemand gibt dir eine [Aufgabe](aufgaben.md) |
 | Erinnerung an eine Aufgabe | zum Zeitpunkt, der an der Aufgabe steht |
 | Kommentare | Jemand nennt dich mit `@Name` oder antwortet, wo du schon geschrieben hast |
+| Neues unter „Meine Unterlagen“ | Für dich liegt eine neue Abrechnung oder Bescheinigung bereit; nur für [verbundene Mitarbeiter](meine-unterlagen.md#nachricht-bei-neuem) |
 | Kundenportal | Ein Kunde nimmt ein Angebot an, lehnt es ab, widerruft oder bezahlt online |
 
 Was du selbst tust, meldet OpenBuch dir nicht. Mitarbeiter erfahren nur, was sie auch [öffnen dürfen](rechte.md#aufgaben-kommentare-und-benachrichtigungen); für die Konten brauchen sie das Recht „Bank“, Störungen beim Abruf gehen an Inhaber.
