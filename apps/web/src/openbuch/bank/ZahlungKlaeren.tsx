@@ -61,7 +61,7 @@ export function ZahlungKlaeren({ id, abgang }: { id: string; abgang: boolean }) 
             ))}
           </ul>
           <div className="actions">
-            <a className="btn btn-primary" href={`/api/bankschreiben/${id}?art=${art}`} download>
+            <a className="btn" href={`/api/bankschreiben/${id}?art=${art}`} download>
               Als PDF
             </a>
             <button

@@ -4,6 +4,7 @@ import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db, schema } from "../../../db/index.ts";
 import { loadCompany } from "../../stammdaten/index.ts";
+import { vonHand } from "../von-hand.ts";
 
 /*
  * Schreiben an die Bank zu einem Umsatz und der eigene Nachweis darüber. Zurückholen, Zurückgeben und Bestätigen kann nur die
@@ -74,7 +75,11 @@ function brief(titel: string, einleitung: string, u: Umsatz, abschnitt: string, 
 export async function bankschreiben({ id, art }: Bankschreibenwahl): Promise<{ inhalt: Inhalt; text: string; hinweise: string[]; bis: string | null } | null> {
   const u = await ladeUmsatz(id);
   if (!u || (u.amount > 0 && art !== "nachweis")) return null;
-  const { inhalt, hinweise, bis } = fassung(art, u, art === "nachweis" ? await wofuer(id) : []);
+  const { inhalt, hinweise, bis } = fassung(
+    art,
+    u,
+    art === "nachweis" ? { nummern: await wofuer(id), vonHand: (await vonHand(id)) !== null } : { nummern: [], vonHand: false },
+  );
   const absaetze = [
     inhalt.einleitung ?? "",
     inhalt.angaben.map((a) => `${a.name}: ${a.wert}`).join("\n"),
@@ -87,13 +92,17 @@ export async function bankschreiben({ id, art }: Bankschreibenwahl): Promise<{ i
 
 const VERTRAG = "Bei Geschäftskonten kann der Vertrag mit der Bank andere Fristen und Regeln nennen (§ 675e Abs. 4 BGB).";
 
-function fassung(art: Bankschreibenwahl["art"], u: Umsatz, nummern: string[]): { inhalt: Inhalt; hinweise: string[]; bis: string | null } {
+function fassung(
+  art: Bankschreibenwahl["art"],
+  u: Umsatz,
+  { nummern, vonHand }: { nummern: string[]; vonHand: boolean },
+): { inhalt: Inhalt; hinweise: string[]; bis: string | null } {
   switch (art) {
     case "nachweis":
       return {
         inhalt: {
           titel: u.amount > 0 ? "Nachweis über einen Zahlungseingang" : "Zahlungsnachweis",
-          einleitung: "Eigener Nachweis aus unserer Buchführung nach dem Umsatz auf dem Konto. Er ist keine Bestätigung der Bank.",
+          einleitung: `Eigener Nachweis aus unserer Buchführung nach ${vonHand ? "einem von Hand eingetragenen Umsatz" : "dem Umsatz auf dem Konto"}. Er ist keine Bestätigung der Bank.`,
           angaben: [...angaben(u), ...(nummern.length > 0 ? [{ name: "Für", wert: nummern.join(", ") }] : [])],
         },
         hinweise: ["Verlangt der Empfänger eine Bestätigung der Bank, bekommst du sie nur dort, meist im Online-Banking am Umsatz."],

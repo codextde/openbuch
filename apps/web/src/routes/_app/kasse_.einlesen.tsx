@@ -1,9 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { tabTitel } from "../../lib/tab-titel.ts";
 import { KasseEinlesen } from "../../openbuch/kasse/KasseEinlesen.tsx";
+import tabellen from "../../styles/auswertungen.css?url";
 
 export const Route = createFileRoute("/_app/kasse_/einlesen")({
-  head: () => ({ meta: [{ title: tabTitel("Kassenabschlüsse einlesen") }] }),
+  head: () => ({ meta: [{ title: tabTitel("Kassenabschlüsse einlesen") }], links: [{ rel: "stylesheet", href: tabellen }] }),
   component: Seite,
 });
 

@@ -60,7 +60,7 @@ describe("Export nach DSFinV-K", () => {
         trinkgeldAusgezahlt: true,
         privatentnahme: 5_000,
         probleme: [],
-        hinweise: ["-300,00 € zur Bank gebracht oder in den Tresor gelegt: bucht der Import nicht."],
+        hinweise: ["300,00 € zur Bank gebracht oder in den Tresor gelegt. Das bucht der Import nicht."],
       },
     ]);
     expect(geraete).toEqual([
@@ -75,8 +75,8 @@ describe("Export nach DSFinV-K", () => {
   });
 
   it.each([
-    ["Gutscheine", [SATZ(7, "MehrzweckgutscheinKauf", "5", "50,00000")], "MehrzweckgutscheinKauf"],
-    ["Anzahlungen", [SATZ(7, "AnzahlungEinstellung", "1", "50,00000")], "AnzahlungEinstellung"],
+    ["Gutscheine", [SATZ(7, "MehrzweckgutscheinKauf", "5", "50,00000")], "verkaufte Gutscheine (50,00 €)"],
+    ["Anzahlungen", [SATZ(7, "AnzahlungEinstellung", "1", "50,00000")], "erhaltene Anzahlungen"],
     ["unbekannte Steuerschlüssel", [SATZ(7, "Umsatz", "3", "50,00000")], "Steuerschlüssel 3"],
     ["negative Tage", [SATZ(7, "Umsatz", "1", "-50,00000")], "negativ"],
     ["Punkt statt Komma", [SATZ(7, "Umsatz", "1", "119.00")], "kein Betrag"],

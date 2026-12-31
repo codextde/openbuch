@@ -91,9 +91,27 @@ const UNBAR: Record<string, string> = {
   Guthabenkarte: "Guthabenkarte",
   Unbar: "Unbar",
 };
-const VON_HAND: Record<string, string> = {
-  Geldtransit: "zur Bank gebracht oder in den Tresor gelegt",
-  DifferenzSollIst: "Kassendifferenz",
+/** Geldbewegungen, zu denen die Datei nicht sagt, wohin sie gehören: Der Tag geht, die Bewegung bleibt für die Hand */
+const NUR_HINWEIS: Record<string, (betrag: Cents) => string> = {
+  Geldtransit: (betrag) => `${euro(Math.abs(betrag))} ${betrag < 0 ? "zur Bank gebracht oder in den Tresor gelegt" : "Wechselgeld in die Kasse gelegt"}`,
+  DifferenzSollIst: (betrag) => `Kassendifferenz: ${euro(Math.abs(betrag))} ${betrag < 0 ? "zu wenig" : "zu viel"}`,
+};
+/** Übrige Geschäftsvorfälle nach Anhang C der DSFinV-K, wie sie in der Meldung heißen */
+const GESPERRT: Record<string, string> = {
+  MehrzweckgutscheinKauf: "verkaufte Gutscheine",
+  MehrzweckgutscheinEinloesung: "eingelöste Gutscheine",
+  EinzweckgutscheinKauf: "verkaufte Gutscheine",
+  EinzweckgutscheinEinloesung: "eingelöste Gutscheine",
+  AnzahlungEinstellung: "erhaltene Anzahlungen",
+  AnzahlungAufloesung: "verrechnete Anzahlungen",
+  Forderungsentstehung: "Verkäufe auf Rechnung",
+  Forderungsaufloesung: "bezahlte Rechnungen",
+  Lohnzahlung: "ausgezahlten Lohn",
+  Privateinlage: "private Einlagen",
+  Einzahlung: "sonstige Einzahlungen",
+  Auszahlung: "sonstige Auszahlungen",
+  ZuschussEcht: "Zuschüsse",
+  ZuschussUnecht: "Zuschüsse",
 };
 
 /**
@@ -183,9 +201,9 @@ function dsfinvkTag(
     tag.probleme.push("Trinkgeld für Angestellte ist nur zum Teil ausgezahlt; trag den Tag von Hand ein.");
   for (const [typ, summe] of andere) {
     if (cent(summe) === 0) continue;
-    const bekannt = VON_HAND[typ];
-    if (bekannt) tag.hinweise.push(`${euro(cent(summe))} ${bekannt}: bucht der Import nicht.`);
-    else tag.probleme.push(`Der Abschluss enthält ${euro(cent(summe))} „${typ}“; den Tag trägst du von Hand ein.`);
+    const hinweis = NUR_HINWEIS[typ];
+    if (hinweis) tag.hinweise.push(`${hinweis(cent(summe))}. Das bucht der Import nicht.`);
+    else tag.probleme.push(`Der Abschluss enthält ${GESPERRT[typ] ?? `„${typ}“`} (${euro(Math.abs(cent(summe)))}); den Tag trägst du von Hand ein.`);
   }
 
   if (tag.umsaetze.length > 0 && zahlungen.length === 0) tag.probleme.push("Der Abschluss nennt keine Zahlarten; ob mit Karte gezahlt wurde, bleibt offen.");
