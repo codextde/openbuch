@@ -23,7 +23,7 @@ Buchungen, Bankumsätze und ELSTER-Protokolle liefert keiner der Wege; die legst
 | Tarif | XL | jeder, auch S, M und L | jeder |
 | So geht es | API-Schlüssel in Haben eintragen, **Alles abrufen** | Skript aus Haben in der Browser-Konsole von `app.lexware.de` starten, die ZIP-Dateien in Haben hochladen | DATEV-Buchungsstapel und Belegexport aus Lexware Office hochladen |
 | Schritte | 1 bis 5 | 2 bis 5 | 4 und 5 |
-| Kontakte | ✓ | ✓ | – |
+| [Kontakte](#kontakte) | ✓ | ✓, ohne Ansprechpartner und Leitweg-ID | per [CSV-Import](csv-import-kontakte.md#kontakte) |
 | Artikel | ✓ | ✓ | per [CSV-Import](csv-import-artikel.md#artikel) |
 | Rechnungen und Belege mit Positionen, Zahlungen und Steuerart | ✓ | ✓, Steuer je Position nachgerechnet | – |
 | Original-PDF und E-Rechnungs-XML je Beleg | ✓ | ✓ | nur als ZIP im Archiv, ohne Suche nach Nummer |
@@ -41,6 +41,26 @@ Hast du Tarif XL, nimm die Public API. Sonst ist die Sicherung aus der Web-Oberf
 Bei jedem Weg gilt: Anlagen trägst du mit dem Restbuchwert ein, einzeln oder als CSV-Liste ([Anlagen](anlagen-uebernehmen.md#übernahme-aus-einer-anderen-buchhaltung), [CSV-Import](csv-import-anlagen.md#anlagen)). Mahnungen übernimmt Haben nicht.
 
 Unter **Archiv › Belege** öffnest du die PDFs und Bilder übernommener Belege in der [Seitenansicht](belege-pruefen.md#seitenansicht-im-archiv).
+
+### Kontakte
+
+Zu Name, Rolle, Nummern, Rechnungsadresse, [Lieferanschriften](kontakte-ansprechpartner.md#weitere-anschriften) und USt-IdNr. kommen mit:
+
+| In Lexware Office | In Haben |
+| --- | --- |
+| Alle gültigen E-Mail-Adressen | [E-Mail](kontakte-felder.md#e-mail) mit Zweck Allgemein. Hat ein Kontakt danach mehrere und keine mit eigenem Zweck, gehen Rechnungen und Mahnungen an alle, Angebote auch, wenn kein Ansprechpartner mit E-Mail vorausgewählt ist. Der Abruf nennt geänderte Empfänger bei den offenen Punkten |
+| Alle gültigen Telefon-, Mobil- und Faxnummern | [Telefon](kontakte-felder.md#telefon) mit Zweck Arbeit, Mobil, Privat oder Fax. Ein Kontakt fasst je Art höchstens fünf, was darüber liegt, steht in der Notiz |
+| Notiz | [Notiz am Kontakt](kontakte-notizen.md#notizen) |
+| Steuernummer | [Steuernummer](kontakte-felder.md#steuernummer-gln) |
+| Ansprechpartner mit Anrede, Name, E-Mail und Telefon, nur Public API | [Ansprechpartner](kontakte-ansprechpartner.md#ansprechpartner), der Hauptansprechpartner als Standard, wenn der Kontakt noch keine Personen hat |
+| Leitweg-ID, nur Public API | [Leitweg-ID](kontakte-felder.md#leitweg-id); ein Wert in anderer Form steht in einer Notiz. Mit Leitweg-ID schlägt Haben neue Rechnungen als XRechnung vor, wenn der Kontakt kein eigenes Format hat |
+| Lieferantennummer beim Kunden, nur Public API | Unsere Lieferantennummer bei diesem Kunden |
+
+Bei schon vorhandenen Kontakten, auch gleichnamigen, füllt der Abruf nur leere Felder aus der Tabelle; Adresse und USt-IdNr. bleiben, wie sie sind. Hat der Kontakt schon eine E-Mail-Adresse, eine Telefonnummer, einen Ansprechpartner, eine Leitweg-ID, eine Steuernummer oder eine Lieferantennummer, bleibt es dabei, und andere Werte aus Lexware Office stehen in einer Notiz am Kontakt. Was du daran geändert, geleert oder gelöscht hast, kommt mit einem weiteren Abruf nicht zurück; einen ganz gelöschten Kontakt legt er neu an. Hast du mit einer älteren Version abgerufen, holt **Erneut abrufen** oder dieselbe Sicherung die Angaben nach dieser Regel nach.
+
+Eine ungültige E-Mail-Adresse oder Telefonnummer steht ebenfalls in einer Notiz, hatte der Kontakt noch keine, auch bei den offenen Punkten; trag sie vor der Kündigung richtig nach. Eine Notiz, die du in Haben geändert oder gelöscht hast, ergänzt ein weiterer Abruf nicht mehr. Ungültige Lieferanschriften und Ansprechpartner ohne Namen entfallen ohne Hinweis.
+
+**Nicht übernommen** werden Bankverbindungen, Webseite, weitere Rechnungsadressen, die Anrede bei Privatpersonen, Tags, Dateien am Kontakt und das Kennzeichen für steuerfreie Rechnungen. Aus der Sicherung der Web-Oberfläche liest Haben auch Ansprechpartner noch nicht: Bei welchen Kontakten sie oder Bankverbindungen fehlen, steht bei den offenen Punkten. Eine Leitweg-ID trägst du dort von Hand nach, Haben erkennt sie in der Sicherung nicht.
 
 ### Angebote, Auftragsbestätigungen und Lieferscheine
 

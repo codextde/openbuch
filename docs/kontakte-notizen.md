@@ -24,7 +24,7 @@ Oben im [Verlauf](kontakte-verlauf.md) eines Kontakts hältst du fest, was in ke
 
     Im Änderungsprotokoll des [Jahresarchivs](exporte-jahresarchiv.md#jahresexport) steht, dass sich eine Notiz geändert hat, nicht ihr Text. Notizen stehen auf keinem Beleg.
 - **Ausnahme sevDesk:** Der Verlauf aus sevDesk liegt im Wortlaut im Jahresarchiv (`sevdesk/verlauf.csv`, `sevdesk/kontaktnotizen.txt`, `protokoll/audit.csv`), also auch die Notizen von dort. Das Archiv kann die Steuerberatung herunterladen.
-- **Umzug:** Aus [sevDesk](sevdesk-weiteres.md#tags-kontaktfelder-und-verlauf) kommen die Notizen der Kontakte mit. Beim [Umzug in eine neue Instanz](einrichtung-echtbetrieb.md) gehen sie mit ihrer Zeit mit, als Autor steht dort, wer sie übernommen hat.
+- **Umzug:** Aus [sevDesk](sevdesk-weiteres.md#tags-kontaktfelder-und-verlauf) und [Lexware Office](lexoffice.md#kontakte) kommen die Notizen der Kontakte mit. Beim [Umzug in eine neue Instanz](einrichtung-echtbetrieb.md) gehen sie mit ihrer Zeit mit, als Autor steht dort, wer sie übernommen hat.
 - **Mit Datum:** Woran du erinnert werden willst, legst du als [Aufgabe](aufgaben.md) an.
 - **Nicht dabei:** die REST-API und der KI-Assistent.
 

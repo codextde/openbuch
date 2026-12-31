@@ -183,10 +183,10 @@ export function saldenbestaetigungPdfData(doc: SaldenbestaetigungDocument) {
   };
 }
 
-export const buildKontoauszugPdf = (doc: KontoauszugDocument): Uint8Array =>
+export const buildKontoauszugPdf = (doc: KontoauszugDocument): Promise<Uint8Array> =>
   renderBlattPdf("kontokorrent.typ", kontoauszugPdfData(doc), doc.date, LABELS.de.titel[doc.seite], doc);
 
-export const buildSaldenbestaetigungPdf = (doc: SaldenbestaetigungDocument): Uint8Array =>
+export const buildSaldenbestaetigungPdf = (doc: SaldenbestaetigungDocument): Promise<Uint8Array> =>
   renderBlattPdf("kontokorrent.typ", saldenbestaetigungPdfData(doc), doc.date, LABELS.de.bestaetigung, doc);
 
 /** Dateiname in der Sprache des Kontakts mit seinem Namen, etwa „Saldenbestaetigung-2026-12-31-Muster-GmbH.pdf“ */

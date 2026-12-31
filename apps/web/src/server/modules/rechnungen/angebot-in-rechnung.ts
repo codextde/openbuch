@@ -3,11 +3,12 @@ import { texts } from "@haben/dokumente";
 import { BELEG_POSITIONEN_MAX } from "../../../lib/belegpositionsgrenze.ts";
 import type { Tx } from "../../db/index.ts";
 import type { Company, Contact } from "../stammdaten/index.ts";
+import { folgerechnungTexte } from "./beleg-markenprofil.ts";
 import { angebotsangaben, zahlungAus } from "./belegangaben.ts";
 import type { DraftInput } from "./draft-schema.ts";
 import { InvoiceError } from "./invoice-error.ts";
 import type { Quote } from "./quote-draft-schema.ts";
-import { fortgefuehrteTexte, hinweisMitBezug } from "./texte-fortfuehren.ts";
+import { fortgefuehrteTexte } from "./texte-fortfuehren.ts";
 
 /** Zahlungsbedingung, Name des Datums, Einleitung und Hinweis, die eine Rechnung aus dem Angebot bekommt */
 export async function angabenAusAngebot(
@@ -22,7 +23,7 @@ export async function angabenAusAngebot(
     ...zahlung,
     extras: { ...extras, dateKind },
     intro: (await fortgefuehrteTexte({ intro, note: quote.note }, "rechnung", letterheadProfileId, tx)).intro,
-    note: await hinweisMitBezug(t.fromQuote(quote.number ?? "", t.date(quote.issueDate)), letterheadProfileId, tx),
+    note: (await folgerechnungTexte(tx, letterheadProfileId, "", t.fromQuote(quote.number ?? "", t.date(quote.issueDate)))).note,
   };
 }
 

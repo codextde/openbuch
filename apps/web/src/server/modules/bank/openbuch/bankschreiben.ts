@@ -186,5 +186,8 @@ export async function bankschreibenPdf(wahl: Bankschreibenwahl, stand: string): 
   const schreiben = await bankschreiben(wahl);
   if (!schreiben) return null;
   const firma = await loadCompany();
-  return { filename: companyFilename(schreiben.inhalt.titel.replaceAll(" ", "-"), firma.name, "pdf"), pdf: blattPdf({ ...schreiben.inhalt, firma, stand }) };
+  return {
+    filename: companyFilename(schreiben.inhalt.titel.replaceAll(" ", "-"), firma.name, "pdf"),
+    pdf: await blattPdf({ ...schreiben.inhalt, firma, stand }),
+  };
 }

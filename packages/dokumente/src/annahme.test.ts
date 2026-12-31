@@ -53,10 +53,10 @@ describe("Seite über die Annahme eines Angebots", () => {
   });
 
   it("hängt sich an das Angebot, dessen Seiten bleiben", async () => {
-    const angebot = buildRechtstextPdf({ titel: "Angebot", firma: "Muster GmbH", fassung: "Fassung 1", tag: "2026-12-01", text: "Text\n\n".repeat(80) });
+    const angebot = await buildRechtstextPdf({ titel: "Angebot", firma: "Muster GmbH", fassung: "Fassung 1", tag: "2026-12-01", text: "Text\n\n".repeat(80) });
     const seiten = (await PDFDocument.load(angebot)).getPageCount();
     const beides = await PDFDocument.load(await angebotMitAnnahme(angebot, { ...annahme, sprache: "en" }));
-    expect(beides.getPageCount()).toBe(seiten + (await PDFDocument.load(buildAnnahmePdf(annahme))).getPageCount());
+    expect(beides.getPageCount()).toBe(seiten + (await PDFDocument.load(await buildAnnahmePdf(annahme))).getPageCount());
   });
 
   it("erkennt kurze Absätze ohne Satzzeichen als Zwischenüberschrift", () => {

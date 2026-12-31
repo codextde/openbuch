@@ -31,7 +31,7 @@ describe("Liste der Kategorien als PDF", () => {
         .map((k) => k.label)
         .sort(),
     );
-    const pdf = buildKategorienPdf(liste);
+    const pdf = await buildKategorienPdf(liste);
     const seiten = (await PDFDocument.load(pdf)).getPages();
     expect(seiten.length).toBeGreaterThan(1);
     for (const seite of seiten) expect(seite.getWidth()).toBeGreaterThan(seite.getHeight());

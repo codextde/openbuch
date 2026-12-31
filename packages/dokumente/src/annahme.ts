@@ -120,12 +120,12 @@ export function annahmePdfData(a: Annahme) {
   };
 }
 
-export const buildAnnahmePdf = (a: Annahme): Uint8Array => renderBlattPdf("annahme.typ", annahmePdfData(a), a.tag, "Annahme", {});
+export const buildAnnahmePdf = (a: Annahme): Promise<Uint8Array> => renderBlattPdf("annahme.typ", annahmePdfData(a), a.tag, "Annahme", {});
 
 /** Das festgeschriebene Angebot unverändert mit der Annahme dahinter; das Original bleibt für sich im Speicher */
 export async function angebotMitAnnahme(angebot: Uint8Array, a: Annahme): Promise<Uint8Array> {
   const doc = await PDFDocument.load(angebot, { updateMetadata: false });
-  const annahme = await PDFDocument.load(buildAnnahmePdf(a), { updateMetadata: false });
+  const annahme = await PDFDocument.load(await buildAnnahmePdf(a), { updateMetadata: false });
   for (const seite of await doc.copyPages(annahme, annahme.getPageIndices())) {
     // Die Auszeichnung der Seite verweist auf den Strukturbaum ihres eigenen Dokuments
     seite.node.delete(PDFName.of("StructParents"));
@@ -160,4 +160,4 @@ export function rechtstextPdfData(r: Rechtstext) {
   };
 }
 
-export const buildRechtstextPdf = (r: Rechtstext): Uint8Array => renderBlattPdf("rechtstext.typ", rechtstextPdfData(r), r.tag, "Rechtstext", {});
+export const buildRechtstextPdf = (r: Rechtstext): Promise<Uint8Array> => renderBlattPdf("rechtstext.typ", rechtstextPdfData(r), r.tag, "Rechtstext", {});

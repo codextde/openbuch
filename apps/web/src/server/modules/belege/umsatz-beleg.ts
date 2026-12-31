@@ -157,7 +157,7 @@ export async function eigenbelegZumUmsatz(user: { id: string; name: string }, in
   const firma = await loadCompany();
   const zahlung = `${umsatz.konto}, Abbuchung am ${formatDate(umsatz.bookingDate)}`;
   const datum = umsatz.bookingDate;
-  const bytes = buildEigenbelegPdf({ firma, datum, betrag, empfaenger, wofuer, grund, zahlung, erstelltAm: new Date(), erstelltVon: user.name });
+  const bytes = await buildEigenbelegPdf({ firma, datum, betrag, empfaenger, wofuer, grund, zahlung, erstelltAm: new Date(), erstelltVon: user.name });
   const fields: DocumentInput = {
     supplierName: empfaenger,
     supplierUstId: "",

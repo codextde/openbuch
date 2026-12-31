@@ -161,5 +161,5 @@ export async function reisePdf(id: string, heute: string): Promise<{ pdf: Uint8A
     belege,
   });
   const stamm = ["Reisekosten", r.nummer ?? "Entwurf", r.ziel].filter(Boolean).join("-").replace(/\s+/g, "-");
-  return { pdf: buildBerichtPdf(bericht, heute), filename: companyFilename(stamm, firma.name, "pdf") };
+  return { pdf: await buildBerichtPdf(bericht, heute), filename: companyFilename(stamm, firma.name, "pdf") };
 }

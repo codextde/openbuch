@@ -85,18 +85,18 @@ describe("Absender auf dem Blatt (§ 14 Abs. 4 Nr. 1 UStG)", () => {
 
   it.skipIf(ohnePdftotext).each(["klar", "modern", "strukturiert", "elegant", "atelier"] as const)(
     "%s: der Name steht auf der Rechnung, auch wenn die eigene Fußzeile ihn weglässt",
-    (id) => {
+    async (id) => {
       const kopf = mitBlatt({ absenderzeile: false }, { footerColumns: ["{strasse}\n{plz} {ort}", "{iban}", "{steuernummer}"] });
-      expect(text(renderInvoicePdf(rechnung({ ...kopf, layout: { id, optionen: {} }, logo: bild })))).toContain(sampleSeller.name);
+      expect(text(await renderInvoicePdf(rechnung({ ...kopf, layout: { id, optionen: {} }, logo: bild })))).toContain(sampleSeller.name);
     },
   );
 
-  it.skipIf(ohnePdftotext)("Name und Kontakt bleiben im Fuß, die Anschrift des Kunden an ihrer Stelle", () => {
-    const [vorher, nachher] = [{}, { firmenanschrift: false }].map((blatt) => renderInvoicePdf(rechnung(mitBlatt(blatt))));
+  it.skipIf(ohnePdftotext)("Name und Kontakt bleiben im Fuß, die Anschrift des Kunden an ihrer Stelle", async () => {
+    const [vorher, nachher] = await Promise.all([{}, { firmenanschrift: false }].map((blatt) => renderInvoicePdf(rechnung(mitBlatt(blatt)))));
     const straße = (pdf: Uint8Array) => text(pdf).split(sampleSeller.strasse).length - 1;
     expect([straße(vorher!), straße(nachher!)]).toEqual([2, 1]);
     expect(text(nachher!)).toContain(sampleSeller.email);
-    const ohneZeile = woerter(renderInvoicePdf(rechnung(mitBlatt({ absenderzeile: false }))));
+    const ohneZeile = woerter(await renderInvoicePdf(rechnung(mitBlatt({ absenderzeile: false }))));
     expect(finde(ohneZeile, "Hafenweg").oben).toBeCloseTo(finde(woerter(vorher!), "Hafenweg").oben, 1);
   });
 });
@@ -141,10 +141,10 @@ describe.skipIf(ohnePdftotext)("Logo an der Anschrift", () => {
     expect(lage.oben).toBeGreaterThanOrEqual(44.9);
     expect(lage.links).toBeGreaterThan(105);
     // Angaben zum Beleg und Betreff beginnen darunter
-    expect(finde(woerter(renderInvoicePdf(rechnung(neben))), "2026-034").oben).toBeGreaterThan(lage.unten);
+    expect(finde(woerter(await renderInvoicePdf(rechnung(neben))), "2026-034").oben).toBeGreaterThan(lage.unten);
     expect(darunter.oben).toBeGreaterThanOrEqual(90);
     expect(darunter.links).toBeCloseTo(25, 0);
-    const titel = woerter(renderInvoicePdf(rechnung(unter))).filter((wort) => wort.text === "Rechnung");
+    const titel = woerter(await renderInvoicePdf(rechnung(unter))).filter((wort) => wort.text === "Rechnung");
     expect(Math.min(...titel.map((wort) => wort.oben))).toBeGreaterThan(darunter.unten);
   });
 
@@ -160,11 +160,11 @@ const gross = (groesse: number) => ({ groesse, schnitt: "layout" as const });
 describe.skipIf(ohnePdftotext)("Schriftgröße je Teil", () => {
   const hoehe = (seite: Wort[], gesucht: string) => finde(seite, gesucht).unten - finde(seite, gesucht).oben;
 
-  it.each(LAYOUTS)("%s: jeder Teil wächst für sich, der Text bleibt", (_name, layout) => {
-    const seite = (blatt: BlattInput) => woerter(renderInvoicePdf(rechnung({ ...mitBlatt(blatt), layout }, { intro: "Einleitungstext" })));
-    const klein = seite({});
+  it.each(LAYOUTS)("%s: jeder Teil wächst für sich, der Text bleibt", async (_name, layout) => {
+    const seite = async (blatt: BlattInput) => woerter(await renderInvoicePdf(rechnung({ ...mitBlatt(blatt), layout }, { intro: "Einleitungstext" })));
+    const klein = await seite({});
     const teile = { sender: gross(120), recipient: gross(120), meta: gross(120), tableHeader: gross(120), itemTitle: gross(120), footer: gross(120) };
-    const alle = seite({ schrift: teile });
+    const alle = await seite({ schrift: teile });
     // K-1007 ist die Kundennummer, „Softwareentwicklung“ die Bezeichnung der ersten Position
     for (const wort of ["Hafenweg", "K-1007", "Softwareentwicklung", "Commerzbank"]) expect(hoehe(alle, wort) / hoehe(klein, wort)).toBeCloseTo(1.2, 1);
     const kopf = (worte: Wort[]) => finde(worte, worte.some((wort) => wort.text === "Einzelpreis") ? "Einzelpreis" : "EINZELPREIS");
@@ -172,39 +172,39 @@ describe.skipIf(ohnePdftotext)("Schriftgröße je Teil", () => {
     expect(hoehe(alle, "Einleitungstext")).toBeCloseTo(hoehe(klein, "Einleitungstext"), 2);
   });
 
-  it("die IBAN im Fuß ist so groß wie die Zeile darüber, ihr Schutz vor dem Umbruch vergrößert sie nicht ein zweites Mal", () => {
-    const seite = woerter(renderInvoicePdf(rechnung(mitBlatt({ schrift: { footer: gross(130) } }))));
+  it("die IBAN im Fuß ist so groß wie die Zeile darüber, ihr Schutz vor dem Umbruch vergrößert sie nicht ein zweites Mal", async () => {
+    const seite = woerter(await renderInvoicePdf(rechnung(mitBlatt({ schrift: { footer: gross(130) } }))));
     expect(hoehe(seite, "IBAN")).toBeCloseTo(hoehe(seite, "Commerzbank"), 2);
   });
 
-  it("große, fette Angaben zum Beleg wachsen neben die Anschrift; der Zeitraum bleibt neben seiner Beschriftung", () => {
+  it("große, fette Angaben zum Beleg wachsen neben die Anschrift; der Zeitraum bleibt neben seiner Beschriftung", async () => {
     for (const layout of ["klar", "modern", "klassisch"]) {
       const kopf = { layout: { id: layout, optionen: {} } } as const;
-      const gross = woerter(renderInvoicePdf(rechnung({ ...mitBlatt({ schrift: { meta: { groesse: 130, schnitt: "fett" } } }), ...kopf })));
+      const gross = woerter(await renderInvoicePdf(rechnung({ ...mitBlatt({ schrift: { meta: { groesse: 130, schnitt: "fett" } } }), ...kopf })));
       const label = finde(gross, "Leistungszeitraum");
       const zeitraum = finde(gross, "01.–30.09.2026");
       expect(Math.abs(zeitraum.oben - label.oben), layout).toBeLessThan(0.5);
       expect(label.links, layout).toBeGreaterThanOrEqual(110);
       expect(zeitraum.rechts, layout).toBeLessThanOrEqual(190.5);
-      const klein = finde(woerter(renderInvoicePdf(rechnung({ ...mitBlatt({}), ...kopf }))), "Leistungszeitraum");
+      const klein = finde(woerter(await renderInvoicePdf(rechnung({ ...mitBlatt({}), ...kopf }))), "Leistungszeitraum");
       expect(klein.links, layout).toBeGreaterThanOrEqual(125);
     }
   });
 
-  it("Kopf und Bezeichnung wachsen mit der Tabelle und behalten ihren eigenen Schnitt", () => {
+  it("Kopf und Bezeichnung wachsen mit der Tabelle und behalten ihren eigenen Schnitt", async () => {
     const daten = (schrift: BlattInput["schrift"]) => (templateInputs(pdfData(rechnung({})), mitBlatt({ schrift })) as { look: { type: object } }).look.type;
     expect(daten({ table: gross(110), tableHeader: gross(90) })).toMatchObject({ tableHeader: { size: 90 } });
     // Zusammen nie unter 80 und nie über 150 % der Größe im Layout
     expect(daten({ table: gross(80), tableHeader: gross(85) })).not.toHaveProperty("tableHeader");
     expect(daten({ table: gross(130), itemTitle: gross(130) })).toMatchObject({ itemTitle: { size: 115 } });
     // Halbfett ist breiter als normal
-    const breite = (blatt: BlattInput) => {
-      const wort = finde(woerter(renderInvoicePdf(rechnung(mitBlatt(blatt)))), "Softwareentwicklung");
+    const breite = async (blatt: BlattInput) => {
+      const wort = finde(woerter(await renderInvoicePdf(rechnung(mitBlatt(blatt)))), "Softwareentwicklung");
       return wort.rechts - wort.links;
     };
     const normal = { groesse: 100, schnitt: "normal" as const };
-    expect(breite({ schrift: { table: normal, itemTitle: fett(100) } })).toBeGreaterThan(breite({ schrift: { table: normal } }) + 0.5);
-    expect(breite({ schrift: { table: fett(100), itemTitle: normal } })).toBeCloseTo(breite({ schrift: { table: normal } }), 1);
+    expect(await breite({ schrift: { table: normal, itemTitle: fett(100) } })).toBeGreaterThan((await breite({ schrift: { table: normal } })) + 0.5);
+    expect(await breite({ schrift: { table: fett(100), itemTitle: normal } })).toBeCloseTo(await breite({ schrift: { table: normal } }), 1);
   });
 });
 
@@ -218,10 +218,10 @@ describe.skipIf(ohnePdftotext)("Fensterumschlag nach DIN 5008, Form B", () => {
   };
   const groesste = { sender: fett(130), recipient: fett(120), meta: fett(130) };
 
-  it.each(LAYOUTS)("%s: auch in der größten Schrift bleibt die Anschrift im Fenster, nichts anderes ragt hinein", (_name, layout) => {
+  it.each(LAYOUTS)("%s: auch in der größten Schrift bleibt die Anschrift im Fenster, nichts anderes ragt hinein", async (_name, layout) => {
     for (const buyer of [sampleBuyer, langerEmpfaenger]) {
       const letterhead = { ...mitBlatt({ schrift: groesste, logoAnschrift: "neben" }), logo: bild, layout };
-      const seite = woerter(renderInvoicePdf(rechnung(letterhead, { buyer })));
+      const seite = woerter(await renderInvoicePdf(rechnung(letterhead, { buyer })));
       const letzte = finde(seite, buyer === sampleBuyer ? "20457" : "ÖSTERREICH");
       expect(letzte.unten).toBeLessThan(91);
       expect(letzte.links).toBeGreaterThanOrEqual(20);
@@ -233,9 +233,9 @@ describe.skipIf(ohnePdftotext)("Fensterumschlag nach DIN 5008, Form B", () => {
 });
 
 describe.skipIf(ohnePdftotext)("Ränder ohne Briefpapier", () => {
-  it("links, rechts, oben und unten wie eingestellt, auf der Mahnung ebenso", () => {
+  it("links, rechts, oben und unten wie eingestellt, auf der Mahnung ebenso", async () => {
     const gestaltung = mitBlatt({ textAb: 120, randUnten: 60 }, { backgroundMarginLeft: 40, backgroundMarginRight: 30 });
-    const mahnung = buildDunningPdf({
+    const mahnung = await buildDunningPdf({
       ...gestaltung,
       level: 1,
       date: "2026-10-16",
@@ -248,7 +248,7 @@ describe.skipIf(ohnePdftotext)("Ränder ohne Briefpapier", () => {
       closing: "",
     });
     for (const [pdf, titel] of [
-      [renderInvoicePdf(rechnung(gestaltung)), "Rechnung"],
+      [await renderInvoicePdf(rechnung(gestaltung)), "Rechnung"],
       [mahnung, "Zahlungserinnerung"],
     ] as const) {
       const seite = woerter(pdf);

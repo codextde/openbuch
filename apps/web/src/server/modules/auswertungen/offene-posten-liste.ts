@@ -222,5 +222,5 @@ export async function offenePostenDatei(format: "csv" | "pdf", suche: OffenePost
   const { name: firma } = await loadCompany();
   const bericht = offenePostenBericht(daten, suche, firma);
   const filename = companyFilename(`Offene-Posten-${daten.art === "kunden" ? "Kunden" : "Lieferanten"}-${daten.stand}`, firma, format);
-  return format === "csv" ? { format, csv: berichtCsv(bericht), filename } : { format, pdf: buildBerichtPdf(bericht, heute), filename };
+  return format === "csv" ? { format, csv: berichtCsv(bericht), filename } : { format, pdf: await buildBerichtPdf(bericht, heute), filename };
 }

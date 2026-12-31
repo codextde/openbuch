@@ -51,6 +51,6 @@ export function eigenbelegPdfData(b: Eigenbeleg) {
   };
 }
 
-export function buildEigenbelegPdf(beleg: Eigenbeleg): Uint8Array {
+export function buildEigenbelegPdf(beleg: Eigenbeleg): Promise<Uint8Array> {
   return renderBlattPdf("eigenbeleg-kasse.typ", eigenbelegPdfData(beleg), tagFormat.format(beleg.erstelltAm), "Eigenbeleg", {});
 }

@@ -26,7 +26,7 @@ import { fortgefuehrteTexte } from "./texte-fortfuehren.ts";
 import { today } from "../../today.ts";
 import { angebotsangaben, bestaetigungsangaben } from "./belegangaben.ts";
 import { belegSaetze } from "./beleg-markenprofil.ts";
-import { angebotMitPlatzhaltern, mitVorlage } from "./beleg-platzhalter.ts";
+import { abrufbestaetigungMitPlatzhaltern, mitVorlage } from "./beleg-platzhalter.ts";
 
 /**
  * Die Auftragsbestätigung zum angenommenen Angebot entsteht auf Abruf. Lieferscheine gibt es als eigenen Beleg
@@ -72,8 +72,8 @@ function confirmationSeller(seller: Seller, company: Company): Seller {
 
 /**
  * Inhalt der Auftragsbestätigung zum angenommenen Angebot, auf Abruf wie festgeschrieben (#1572): nur die Positionen nach
- * der Auswahl des Kunden, auf Wunsch mit dem Zahlungsplan, Anschriften aus den aktuellen Stammdaten. Ohne Entwurf greift
- * der Standardtext beim Erzeugen (#1494), aber nur, wo das Angebot keinen eigenen Text hat
+ * der Auswahl des Kunden, auf Wunsch mit dem Zahlungsplan, Anschriften aus den aktuellen Stammdaten. Kopf- und Fußtext
+ * kommen aus dem Standard der Auftragsbestätigung (#4387), ohne ihn aus dem Angebot
  */
 export async function confirmationQuoteDocument(q: Db | Tx, { quote, lines, choices }: AcceptedQuote, company: Company, selection?: SelectedQuantity[]) {
   const standard = await standardTexte("auftragsbestaetigung", quote.seller.profil?.id, q);
@@ -96,12 +96,14 @@ export async function confirmationPdf(quoteId: string) {
     throw new OrderDocumentError("Keine einmalige Position gewählt; es gibt nichts zu bestätigen.");
   const company = await loadCompany();
   // Platzhalter mit den Werten der Bestätigung (gewählte Positionen), nicht mit denen des Angebots (#1334); unter der Summe
-  // steht der eigene Satz der Bestätigung (confirmationText), nicht der Schlusssatz des Angebots (#1211)
-  const doc = angebotMitPlatzhaltern(await confirmationQuoteDocument(db, accepted, company), await belegSaetze(db, company, quote));
+  // steht der eigene Satz der Bestätigung, nicht der Schlusssatz des Angebots (#1211)
+  const datum = today(quote.decidedAt);
+  const inhalt = await confirmationQuoteDocument(db, accepted, company);
+  const doc = abrufbestaetigungMitPlatzhaltern(inhalt, await belegSaetze(db, company, quote), datum);
   // Wie beim Festschreiben (order-confirmations.ts): Das Angebot geht ohne die Nummern, die Bestätigung nicht (#3831)
   if (!doc.seller.steuernummer && !doc.seller.ustId) throw new OrderDocumentError("Firmendaten: Steuernummer oder USt-IdNr. fehlt.");
   const pdf = await withCustomLayout("auftragsbestaetigung", await loadLetterhead(db, quote.seller.profil?.id), (letterhead) =>
-    buildConfirmationPdf({ ...doc, ...letterhead }, today(quote.decidedAt)),
+    buildConfirmationPdf({ ...doc, ...letterhead }, datum),
   );
   return {
     pdf,

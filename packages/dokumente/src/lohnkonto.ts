@@ -113,6 +113,6 @@ export function lohnkontoPdfData({ lohnkonto: k, arbeitgeber: a, heute }: Lohnko
   };
 }
 
-export function buildLohnkontoPdf(doc: LohnkontoDocument): Uint8Array {
+export function buildLohnkontoPdf(doc: LohnkontoDocument): Promise<Uint8Array> {
   return renderBlattPdf("lohnkonto.typ", lohnkontoPdfData(doc), doc.heute, "Lohnkonto", {});
 }

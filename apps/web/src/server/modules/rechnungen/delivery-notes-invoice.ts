@@ -1,3 +1,4 @@
+import { folgerechnungTexte } from "./beleg-markenprofil.ts";
 import {
   arbeitskostenFelder,
   type BelegEmpfaenger,
@@ -23,7 +24,7 @@ import { withActor } from "../../db/actor.ts";
 import { schema, type Tx } from "../../db/index.ts";
 import { artikelspalten } from "../../db/openbuch/artikel.ts";
 import { artikelbezugVon } from "../../db/openbuch/positionen.ts";
-import { contactPersonProblem, laufkundschaftId, loadCompany, markenprofilFuerBeleg, standardTexte } from "../stammdaten/index.ts";
+import { contactPersonProblem, laufkundschaftId, loadCompany, markenprofilFuerBeleg } from "../stammdaten/index.ts";
 import { gemeinsameBedingung, zahlungAus } from "./belegangaben.ts";
 import { uebernommeneBankverbindung } from "./beleg-bankverbindung.ts";
 import { uebernommenesMarkenprofil } from "./beleg-markenprofil.ts";
@@ -51,8 +52,6 @@ import { vergleichbareSteuerangaben } from "./tax-details.ts";
  * Die Referenzen (BT-11 bis BT-19) gibt es in EN 16931 je Rechnung höchstens einmal: Sie stehen nur da, wenn sie für alle
  * Positionen gelten (referencesFromDeliveryNotes).
  */
-
-const NOTE_MAX = 2000;
 
 type Confirmation = typeof schema.orderConfirmations.$inferSelect;
 type Contact = typeof schema.contacts.$inferSelect;
@@ -375,8 +374,7 @@ export async function deliveryNotesToInvoice(actor: string, noteIds: string[], t
       serviceTo: notes.at(-1)!.document.deliveryDate,
       ...zahlungAus(paymentTerm, company, contact),
       format,
-      intro: (await standardTexte("rechnung", letterheadProfileId, tx)).kopf,
-      note: footer.length > NOTE_MAX ? "" : footer,
+      ...(await folgerechnungTexte(tx, letterheadProfileId, "", footer)),
       ...referencesFromDeliveryNotes(
         notes.map(({ number, confirmationId }) => ({ number, confirmation: confirmations.find((c) => c.id === confirmationId) })),
         contact,

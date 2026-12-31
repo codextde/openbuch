@@ -2,7 +2,6 @@ import { type Bericht, type BerichtTabelle, type BerichtZelle, formatDecimal } f
 import { formatDate } from "./format.ts";
 import { renderBlattPdf } from "./pdf.ts";
 import { printableText } from "./printable-text.ts";
-import { getCompiler } from "./typst-compiler.ts";
 
 /*
  * Eine Auswertung (@haben/core, bericht.ts) als PDF/A-3b: Kopf, Tabellen, Hinweise. Hier wird nur formatiert,
@@ -34,9 +33,6 @@ export function berichtPdfData(b: Bericht, heute: string) {
   };
 }
 
-export function buildBerichtPdf(b: Bericht, heute: string): Uint8Array {
-  const pdf = renderBlattPdf("bericht.typ", berichtPdfData(b, heute), heute, b.titel, {});
-  // Typst behielte sonst die letzten zehn PDFs, bei langen Listen viel Speicher
-  getCompiler().evictCache(0);
-  return pdf;
+export function buildBerichtPdf(b: Bericht, heute: string): Promise<Uint8Array> {
+  return renderBlattPdf("bericht.typ", berichtPdfData(b, heute), heute, b.titel, {});
 }

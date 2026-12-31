@@ -6,6 +6,7 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import { createServer, type ViteDevServer } from "vite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { bodyLimitMiddleware } from "./server/body-limit.ts";
+import { pdfFehlerMiddleware } from "./server/pdf-fehler.ts";
 import { startInstance } from "./start.ts";
 
 describe("Einbindung der Schutzschichten in start.ts", () => {
@@ -14,6 +15,11 @@ describe("Einbindung der Schutzschichten in start.ts", () => {
     expect(requestMiddleware).toHaveLength(4);
     // Vor allem anderen: Danach liest der Server den Body der Server Function
     expect(requestMiddleware![0]).toBe(bodyLimitMiddleware);
+  });
+
+  it("die Antwort auf ein gescheitertes PDF entsteht zuletzt, damit auch sie die Antwort-Header bekommt", async () => {
+    const { requestMiddleware } = await startInstance.getOptions();
+    expect(requestMiddleware!.at(-1)).toBe(pdfFehlerMiddleware);
   });
 
   it("die Antworten bekommen frame-ancestors, die Permissions-Policy, Cache-Control und X-Robots-Tag", () => {

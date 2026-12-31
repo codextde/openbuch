@@ -35,6 +35,6 @@ export function kategorienPdfData({ firma, kontenrahmen, stand, zeilen }: Katego
   };
 }
 
-export function buildKategorienPdf(liste: KategorieListe): Uint8Array {
+export function buildKategorienPdf(liste: KategorieListe): Promise<Uint8Array> {
   return renderBlattPdf("kategorien.typ", kategorienPdfData(liste), liste.stand, "Kategorien und Konten", {});
 }
