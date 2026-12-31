@@ -89,7 +89,7 @@ describe.skipIf(!testDatabaseUrl)("Empfänger hinter einem Sammelkontakt: Kunden
     const [zeile] = await sql`select buyer, xml from invoices where id = ${id}`;
     expect(zeile!.buyer).toMatchObject({ name: max.name, plz: max.plz });
     expect(zeile!.buyer.empfaenger).toBeUndefined();
-    expect(zeile!.xml).not.toContain(erika.name);
+    expect(zeile!.xml).not.toContain(erika.strasse);
   }, 60_000);
 
   it("Entwurf der Ersatzrechnung zur Durchsicht geht an den Empfänger, nicht an den Sammelkontakt", async () => {

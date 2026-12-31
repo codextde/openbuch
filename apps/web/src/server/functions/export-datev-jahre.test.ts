@@ -65,7 +65,9 @@ describe.skipIf(!testDatabaseUrl)("Jahre zur Auswahl beim DATEV-Export (Postgres
     await ohneTrigger(sql, (tx) => tx`update audit_log set at = ${NOW.toISOString()}`);
   }
 
-  const auswahl = () => (bereich.getExportArea as unknown as () => Promise<{ archivJahre: number[]; datevJahre: number[] }>)();
+  const bereichLaden = () =>
+    bereich.getExportArea as unknown as (anfrage: { context: { user: { role: string } } }) => Promise<{ archivJahre: number[]; datevJahre: number[] }>;
+  const auswahl = () => bereichLaden()({ context: { user: { role: "steuerberatung" } } });
 
   it.each([
     ["SKR03", "ist"],

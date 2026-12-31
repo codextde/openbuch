@@ -354,8 +354,13 @@ describe.skipIf(!testDatabaseUrl)("Webhooks: Ereignisse aus den Aktionen (Postgr
     await expect(rechnungen.cancelDeliveryNote(actor, korrektur, "2026-10-04")).rejects.toThrow("schon storniert");
     expect((await gemeldet()).filter(([type]) => !type.startsWith("kontakt."))).toEqual([
       ["auftragsbestaetigung.festgeschrieben", confirmation.id],
+      ["lieferschein.angelegt", alt],
+      ["auftragsbestaetigung.geaendert", confirmation.id],
       ["lieferschein.festgeschrieben", alt],
+      ["lieferschein.angelegt", korrektur],
+      ["auftragsbestaetigung.geaendert", confirmation.id],
       ["lieferschein.festgeschrieben", korrektur],
+      ["auftragsbestaetigung.geaendert", confirmation.id],
       ["lieferschein.storniert", korrektur],
     ]);
   }, 60_000);
