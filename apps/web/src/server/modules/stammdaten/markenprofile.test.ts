@@ -73,6 +73,8 @@ describe.skipIf(!testDatabaseUrl)("Markenprofile (Postgres, #245)", () => {
   });
 
   it("ein neues Profil beginnt ohne Briefpapier, also ohne dessen Ränder und mit Fußzeile (#665)", async () => {
+    const { saveBackground } = await import("./background.ts");
+    await saveBackground(actor, new Uint8Array(readFileSync(new URL("./test-fixtures/briefpapier-a4.pdf", import.meta.url))), false);
     await letterhead.saveDesign(actor, { accent: "#0055AA", footerHidden: true, backgroundMarginLeft: 15, backgroundMarginRight: 55 });
     const id = await markenprofile.markenprofilAnlegen(actor, profil());
     expect(await letterhead.loadDesign(db, id)).toMatchObject({
@@ -82,6 +84,12 @@ describe.skipIf(!testDatabaseUrl)("Markenprofile (Postgres, #245)", () => {
       backgroundMarginRight: null,
     });
     expect(await letterhead.loadDesign()).toMatchObject({ footerHidden: true, backgroundMarginLeft: 15, backgroundMarginRight: 55 });
+  });
+
+  it("eigene Ränder ohne Briefpapier gelten auch für ein neues Profil", async () => {
+    await letterhead.saveDesign(actor, { footerHidden: true, backgroundMarginLeft: 15, backgroundMarginRight: 55 });
+    const id = await markenprofile.markenprofilAnlegen(actor, profil());
+    expect(await letterhead.loadDesign(db, id)).toMatchObject({ footerHidden: false, backgroundMarginLeft: 15, backgroundMarginRight: 55 });
   });
 
   it("Ränder neben dem Briefpapier gelten je Profil, der Editor kennt das Briefpapier (#665)", async () => {

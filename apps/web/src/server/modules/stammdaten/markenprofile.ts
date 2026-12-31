@@ -124,6 +124,11 @@ export async function markenprofileFuerEditor(q: Db | Tx = db) {
   return rows.map(({ settings, ...row }) => ({ ...row, design: designWithDefaults(settings) }));
 }
 
+/** Nur Name und Standard, für Formulare, die ein Profil wählen und sonst nichts daraus brauchen */
+export async function markenprofilwahl(q: Db | Tx = db) {
+  return q.select({ id: profiles.id, name: profiles.name, isDefault: profiles.isDefault }).from(profiles).orderBy(desc(profiles.isDefault), asc(profiles.name));
+}
+
 /** Kostenstellen, die das Markenprofil neuen Rechnungspositionen vorgibt; ohne Angabe die des Standardprofils */
 export async function markenprofilKostenstellen(q: Db | Tx, profil: string | null | undefined): Promise<ProfilKostenstellen> {
   const [row] = await q.select(PROFIL_KOSTENSTELLEN).from(profiles).leftJoin(kost1, vorgabeKost1).leftJoin(kost2, vorgabeKost2).where(profilBedingung(profil));
@@ -214,11 +219,13 @@ export async function markenprofilAnlegen(actor: string, input: unknown): Promis
     const standard = await profilZumSchreiben(tx);
     const daten = await pruefen(tx, input, null);
     if ((await anzahlMarkenprofile(tx)) >= MAX_MARKENPROFILE) throw new MarkenprofilError(`Mehr als ${MAX_MARKENPROFILE} Markenprofile gehen nicht.`);
-    const [vorlage] = await tx.select({ settings: profiles.settings }).from(profiles).where(eq(profiles.id, standard));
+    const [vorlage] = await tx.select({ settings: profiles.settings, briefpapier: profiles.backgroundSha256 }).from(profiles).where(eq(profiles.id, standard));
     const gestaltung = vorlage?.settings ?? designWithDefaults(null);
+    // Ränder neben dem Briefpapier passen nicht zum weißen Blatt der neuen Marke; ohne Briefpapier gesetzte gelten auch für sie
+    const ohne = vorlage?.briefpapier ? { ...OHNE_BRIEFPAPIER, blatt: { ...gestaltung.blatt, ...BLATT_OHNE_BRIEFPAPIER } } : { footerHidden: false };
     const [row] = await tx
       .insert(profiles)
-      .values({ ...daten, isDefault: false, settings: { ...gestaltung, ...OHNE_BRIEFPAPIER, blatt: { ...gestaltung.blatt, ...BLATT_OHNE_BRIEFPAPIER } } })
+      .values({ ...daten, isDefault: false, settings: { ...gestaltung, ...ohne } })
       .returning({ id: profiles.id });
     return row!.id;
   });

@@ -1,10 +1,11 @@
-import { useId } from "react";
-import { type Blatt, SCHRIFT_BEREICHE, SCHRIFT_GROESSEN, type SchriftBereich, type SchriftSchnitt, type Seitenzahl, stehtImFenster } from "@haben/core";
+import type { Blatt, Seitenzahl } from "@haben/core";
 import { FieldGroup } from "../../components/FieldGroup.tsx";
 import { layoutHint, LayoutHintText, layoutHintId, type LayoutHints } from "../../components/LayoutHint.tsx";
 import { Segmented } from "../../components/Segmented.tsx";
-import { Select } from "../../components/Select.tsx";
-import { type BlattFelderProps, BlattZahlFeld } from "./BlattZahlFeld.tsx";
+import { AnschriftFelder } from "./AnschriftFelder.tsx";
+import type { BlattFelderProps } from "./BlattZahlFeld.tsx";
+import { Gruppe, vorgabeFuer, weichtAb } from "./Gruppe.tsx";
+import { SchriftFelder } from "./SchriftFelder.tsx";
 import { SpaltenFelder } from "./SpaltenFelder.tsx";
 
 const FOLGESEITEN = [
@@ -19,28 +20,30 @@ const SEITENZAHLEN: { value: Seitenzahl; label: string; name: string }[] = [
   { value: "aus", label: "Ohne", name: "Ohne Seitenzahl" },
 ];
 
-const BEREICHE: Record<SchriftBereich, string> = { text: "Text", heading: "Überschrift", table: "Tabelle", totals: "Summen" };
+const FOLGE_FELDER = ["folgekopf", "uebertrag", "zusammenhalten", "seitenzahl"] as const satisfies readonly (keyof Blatt)[];
 
-const GROESSEN = SCHRIFT_GROESSEN.map((groesse) => ({ value: String(groesse), label: `${groesse}\u00a0%` }));
-
-const SCHNITTE: { value: SchriftSchnitt; label: string }[] = [
-  { value: "layout", label: "Wie im Layout" },
-  { value: "normal", label: "Normal" },
-  { value: "fett", label: "Halbfett" },
-];
-
-/** Feinheiten des Blatts: Folgeseiten, Spalten, Schriftgrößen und die Stelle der Anschrift; in den Einstellungen und neben der Vorschau */
-export function BlattFelder({ positions = true, hints, ...felder }: BlattFelderProps & { positions?: boolean; hints?: LayoutHints | undefined }) {
+/** Feinheiten des Blatts: Folgeseiten, Spalten, Schriftgrößen, Absender und Anschrift; in den Einstellungen und neben der Vorschau */
+export function BlattFelder({
+  positions = true,
+  hints,
+  eigeneFusszeile = false,
+  ...felder
+}: BlattFelderProps & {
+  positions?: boolean;
+  hints?: LayoutHints | undefined;
+  /** Eigene Fußzeile an: Sie bestimmt selbst, ob die Anschrift darin steht */
+  eigeneFusszeile?: boolean;
+}) {
   const { blatt, onChange } = felder;
-  const id = useId();
   const [hinweis, spaltenHinweis] = [layoutHint(hints, "blatt"), layoutHint(hints, "tableColumns")];
-  const aendereSchrift = (bereich: SchriftBereich, teil: Partial<Blatt["schrift"][SchriftBereich]>) =>
-    onChange({ schrift: { ...blatt.schrift, [bereich]: { ...blatt.schrift[bereich], ...teil } } });
-  const imFenster = stehtImFenster(blatt);
   return (
     <>
-      <section aria-describedby={layoutHintId("blatt", hinweis)}>
-        <h3>Folgeseiten</h3>
+      <Gruppe
+        titel="Folgeseiten"
+        geaendert={weichtAb(blatt, FOLGE_FELDER)}
+        onReset={() => onChange(vorgabeFuer(FOLGE_FELDER))}
+        describedBy={layoutHintId("blatt", hinweis)}
+      >
         {FOLGESEITEN.filter((schalter) => positions || !schalter.positions).map(({ key, label }) => (
           <label key={key} className="checkbox">
             <input type="checkbox" checked={blatt[key]} onChange={(event) => onChange({ [key]: event.target.checked })} />
@@ -51,41 +54,11 @@ export function BlattFelder({ positions = true, hints, ...felder }: BlattFelderP
           <Segmented label="Seitenzahl" options={SEITENZAHLEN} value={blatt.seitenzahl} onChange={(seitenzahl) => onChange({ seitenzahl })} />
         </FieldGroup>
         <LayoutHintText option="blatt" hint={hinweis} />
-      </section>
+      </Gruppe>
       {positions && <SpaltenFelder blatt={blatt} onChange={onChange} />}
       {positions && <LayoutHintText option="tableColumns" hint={spaltenHinweis} />}
-      <section>
-        <h3>Schriftgrößen</h3>
-        <div className="schrift-bereiche">
-          {SCHRIFT_BEREICHE.map((bereich) => (
-            <div key={bereich} role="group" aria-label={BEREICHE[bereich]}>
-              <span aria-hidden="true">{BEREICHE[bereich]}</span>
-              <Select
-                label={`${BEREICHE[bereich]}: Größe`}
-                value={String(blatt.schrift[bereich].groesse)}
-                options={GROESSEN}
-                onChange={(groesse) => aendereSchrift(bereich, { groesse: Number(groesse) })}
-              />
-              <Select
-                label={`${BEREICHE[bereich]}: Schnitt`}
-                value={blatt.schrift[bereich].schnitt}
-                options={SCHNITTE}
-                onChange={(schnitt) => aendereSchrift(bereich, { schnitt: schnitt as SchriftSchnitt })}
-              />
-            </div>
-          ))}
-        </div>
-      </section>
-      <section>
-        <h3>Anschrift</h3>
-        <div className="rand-felder-paar">
-          <BlattZahlFeld {...felder} feld="anschriftLinks" label="Von links" describedBy={`${id}-fenster`} />
-          <BlattZahlFeld {...felder} feld="anschriftOben" label="Von oben" describedBy={`${id}-fenster`} />
-        </div>
-        <div id={`${id}-fenster`} aria-live="polite">
-          {!imFenster && <p className="banner banner-warn">So steht die Anschrift nicht mehr ganz im Fenster eines Umschlags nach DIN 5008, Form B.</p>}
-        </div>
-      </section>
+      <SchriftFelder blatt={blatt} positions={positions} onChange={onChange} />
+      <AnschriftFelder {...felder} eigeneFusszeile={eigeneFusszeile} />
     </>
   );
 }

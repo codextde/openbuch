@@ -61,6 +61,12 @@ function OrderConfirmationPage() {
           <dl className="facts">
             <dt>Kunde</dt>
             <dd>{confirmation.customer}</dd>
+            {confirmation.title && (
+              <>
+                <dt>Titel</dt>
+                <dd>{confirmation.title}</dd>
+              </>
+            )}
             <dt>Datum</dt>
             <dd>{formatDate(confirmation.issueDate)}</dd>
             {confirmation.quoteId && (

@@ -19,6 +19,7 @@ export const SELBSTAENDIG = {
   gmbh: "GmbH",
   ug: "UG (haftungsbeschränkt)",
   eg: RECHTSFORMEN.eg,
+  ltd: RECHTSFORMEN.ltd,
 } as const;
 
 export type Selbstaendig = keyof typeof SELBSTAENDIG;

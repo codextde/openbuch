@@ -282,6 +282,7 @@ export const STAMMDATEN_ROUTES: ApiRoute[] = [
   liste("/zahlungsbedingungen", "Zahlungsziele und Skonto", "PaymentTermList", paymentTerms, NUR_STAMMDATEN),
   liste("/markenprofile", "Markenprofile", "LetterheadProfileList", brands, {
     ...NUR_STAMMDATEN,
-    description: "Briefköpfe für mehrere Marken. Die id nehmen Rechnungs- und Angebotsentwürfe als letterheadProfileId.",
+    description:
+      "Briefköpfe für mehrere Marken. Die id nehmen Rechnungs-, Angebots- und Lieferscheinentwürfe und Auftragsbestätigungen als letterheadProfileId.",
   }),
 ];

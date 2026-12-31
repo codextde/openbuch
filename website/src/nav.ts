@@ -774,6 +774,8 @@ export const nav: Nav = [
       ["personengesellschaft-gewinn", "Gesellschafter: Gewinnverteilung"],
       ["personengesellschaft-steuern", "Gesellschafter: Steuern"],
       ["genossenschaft", "Genossenschaft (eG)"],
+      ["limited", "Limited (Ltd.)"],
+      ["stille-gesellschaft", "Stille Gesellschaft"],
       {
         label: "GmbH und UG",
         collapsed: true,

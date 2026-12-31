@@ -21,6 +21,7 @@ import {
 import { createSchema, type deliveryNoteSchema, freieZeilen, patchSchema, querySchema, zeilenZurBestaetigung } from "./delivery-notes-schemas.ts";
 import { repeatWhenDraftChanged } from "./draft-changed.ts";
 import { fail, noContent, notFound, ok, validate, type ApiRequest, type ApiResult } from "./http.ts";
+import { nurOhneBestaetigung, PROFIL_VOM_BELEG } from "./openbuch/lieferschein-ablehnung.ts";
 import { abgleichProblem, idsVon, seitenAntwort, verzeichnisSeite } from "./openbuch/verzeichnis.ts";
 import type { ApiRoute } from "./routes.ts";
 import { deliveryAddressOf } from "./schemas.ts";
@@ -47,6 +48,8 @@ function body(note: Note, baseUrl: string): z.output<typeof deliveryNoteSchema> 
     id: note.id,
     status: note.status,
     number: note.number,
+    title: note.title,
+    letterheadProfileId: note.letterheadProfileId,
     orderConfirmationId: note.confirmation?.id ?? null,
     orderConfirmationNumber: note.confirmation?.number ?? null,
     invoiceId: note.invoice?.id ?? null,
@@ -113,18 +116,14 @@ export async function abfangen<T>(run: () => Promise<T>): Promise<T | ApiResult>
   }
 }
 
-const nurOhneBestaetigung = (felder: string[]) =>
-  fail("unprocessable", `${felder.join(" und ")} gibt es nur beim Lieferschein ohne Auftragsbestätigung.`, {
-    issues: felder.map((path) => ({ path, message: `${path} gibt es nur ohne Auftragsbestätigung.` })),
-  });
-
 async function create(request: ApiRequest): Promise<ApiResult> {
   const parsed = validate(createSchema, request.body);
   if ("failure" in parsed) return parsed.failure;
-  const { orderConfirmationId, invoiceId, contactId, recipient, externalSource, externalId, lines, ...input } = parsed.data;
+  const { orderConfirmationId, invoiceId, contactId, recipient, externalSource, externalId, lines, letterheadProfileId, ...input } = parsed.data;
+  if (letterheadProfileId !== undefined && (orderConfirmationId ?? invoiceId) !== undefined) return PROFIL_VOM_BELEG;
   const reference = request.reference ?? (externalSource !== undefined && externalId !== undefined ? { externalSource, externalId } : undefined);
   if (invoiceId !== undefined) return createFromInvoice(request, invoiceId, { orderConfirmationId, contactId, recipient, lines, ...input }, reference);
-  if (orderConfirmationId === undefined) return createFree(request, { contactId, recipient, lines, ...input }, reference);
+  if (orderConfirmationId === undefined) return createFree(request, { contactId, recipient, lines, letterheadProfileId, ...input }, reference);
   const fremd = [...(contactId === undefined ? [] : ["contactId"]), ...(recipient === undefined ? [] : ["recipient"])];
   if (fremd.length) return nurOhneBestaetigung(fremd);
   const zeilen = lines && zeilenZurBestaetigung(lines);
@@ -227,6 +226,7 @@ async function update(request: ApiRequest): Promise<ApiResult | null> {
   const { version, result: current } = await withDraftVersion("lieferschein", id, () => getDeliveryNote(id));
   if (!current) return notFound(NOT_FOUND);
   if (current.status !== "draft" || !version) return fail("conflict", LOCKED);
+  if (parsed.data.letterheadProfileId !== undefined && (current.confirmation || current.invoice || current.quoteId)) return PROFIL_VOM_BELEG;
   if (!current.confirmation) return updateFree(request, current, version, parsed.data);
   const { lines, contactId, recipient, ...fields } = parsed.data;
   const fremd = [...(contactId === undefined ? [] : ["contactId"]), ...(recipient === undefined ? [] : ["recipient"])];
@@ -237,6 +237,7 @@ async function update(request: ApiRequest): Promise<ApiResult | null> {
     issueDate: fields.issueDate ?? current.issueDate,
     deliveryDate: fields.deliveryDate ?? current.deliveryDate,
     note: fields.note ?? current.note,
+    title: fields.title,
     ...(fields.deliveryAddress === undefined ? {} : { deliveryAddress: fields.deliveryAddress }),
     lines:
       zeilen?.data ??
@@ -261,6 +262,8 @@ async function updateFree(request: ApiRequest, current: Note, version: string, p
     issueDate: patch.issueDate ?? current.issueDate,
     deliveryDate: patch.deliveryDate ?? current.deliveryDate,
     note: patch.note ?? current.note,
+    title: patch.title,
+    letterheadProfileId: patch.letterheadProfileId,
     deliveryAddress: patch.deliveryAddress === undefined ? current.deliveryAddress : patch.deliveryAddress,
     ...empfaenger,
     lines:

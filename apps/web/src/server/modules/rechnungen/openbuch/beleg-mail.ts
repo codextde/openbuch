@@ -18,7 +18,7 @@ import { blindCopy, type InvoiceMail, invoiceMailSchema, pflichtangaben, signatu
 import { adresseVomBeleg, ansprechpartnerEmailOf, empfaengerMitQuelle } from "../mail-empfaenger.ts";
 import { belegVersand, mailChoices, markenAbsender } from "../mail-vorlagen.ts";
 import { quoteValues } from "../mail-werte.ts";
-import { loadOrderConfirmationPdf } from "../order-confirmations.ts";
+import { loadOrderConfirmationPdf } from "./bestaetigung-datei.ts";
 import { listQuoteAttachments, quoteAttachmentsForMail } from "../quote-attachments.ts";
 import { getQuote } from "../quotes-read.ts";
 import { mailNamen } from "./mail-namen.ts";
@@ -54,12 +54,12 @@ async function bestaetigung(id: string): Promise<Sendbar> {
   const t = schema.orderConfirmations;
   const [row] = await db.select({ number: t.number, issueDate: t.issueDate, contactId: t.contactId, document: t.document }).from(t).where(eq(t.id, id));
   if (!row) throw new MailError(FEHLT);
-  const { buyer, seller, totals, currency, language = "de" } = row.document;
+  const { buyer, seller, title, totals, currency, language = "de" } = row.document;
   const w = texts(language, currency);
   return {
     kind: "bestaetigung",
     ...{ language, contactId: row.contactId, buyer, marke: { seller } },
-    werte: { nummer: row.number, datum: w.date(row.issueDate), betrag: w.money(totals.gross) },
+    werte: { art: title ?? w.confirmation, nummer: row.number, datum: w.date(row.issueDate), betrag: w.money(totals.gross) },
     link: "auftragsbestaetigung",
     datei: () => loadOrderConfirmationPdf(id),
   };
@@ -71,12 +71,12 @@ async function lieferschein(id: string): Promise<Sendbar> {
   if (!row) throw new MailError(FEHLT);
   const { cancelled, replacedBy } = await cancellationsAndReplacements([id]);
   if (cancelled(id) || replacedBy(id)) throw new MailError("Der Lieferschein ist storniert oder ersetzt und geht nicht mehr hinaus.");
-  const { buyer, seller, deliveryDate, language = "de" } = row.document;
+  const { buyer, seller, title, deliveryDate, language = "de" } = row.document;
   const w = texts(language);
   return {
     kind: "lieferschein",
     ...{ language, contactId: row.contactId, buyer, marke: { seller } },
-    werte: { nummer: row.number, datum: w.date(row.issueDate), lieferdatum: w.date(deliveryDate) },
+    werte: { art: title ?? w.deliveryNote, nummer: row.number, datum: w.date(row.issueDate), lieferdatum: w.date(deliveryDate) },
     link: "lieferschein",
     datei: () => deliveryNoteFile(id),
   };

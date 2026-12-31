@@ -7,10 +7,11 @@ import { linkSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import { DEFAULT_OPTIONS, EINGEBAUTE_LAYOUTS, layoutVarianten } from "@haben/core";
+import { blattMitVorgaben, DEFAULT_OPTIONS, EINGEBAUTE_LAYOUTS, layoutVarianten, SCHRIFT_BEREICHE } from "@haben/core";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { BEISPIELRECHNUNGEN } from "../src/beispielrechnungen.ts";
 import { buildEInvoice } from "../src/xml.ts";
+import { BEISPIEL_PNG } from "../src/layout-beispiele.ts";
 import { briefpapierUnterlegen, pruefeBriefpapierPdf } from "../src/briefpapier-pdf.ts";
 import { renderInvoicePdf } from "../src/pdf.ts";
 import { sampleDocument } from "../src/samples.ts";
@@ -80,6 +81,23 @@ for (const layout of EINGEBAUTE_LAYOUTS) {
     writeFileSync(file, (await buildEInvoice({ ...sampleDocument(), layout: { id: layout.id, optionen } })).pdf);
     files.push({ name, file });
   }
+  // Dasselbe Layout mit eigener Gestaltung: Logo an der Anschrift, eigene Schriftgrößen und Ränder
+  const name = `gestaltung-${layout.id}`;
+  const file = join(outDir, `${name}.pdf`);
+  const groesser = { groesse: 115, schnitt: "fett" as const };
+  const blatt = blattMitVorgaben({
+    absenderzeile: false,
+    logoAnschrift: "neben",
+    randUnten: 50,
+    schrift: Object.fromEntries(SCHRIFT_BEREICHE.map((bereich) => [bereich, groesser])),
+  });
+  const gestaltung = {
+    layout: { id: layout.id, optionen: {} },
+    logo: { data: BEISPIEL_PNG, format: "png" as const },
+    options: { ...DEFAULT_OPTIONS, backgroundMarginLeft: 30, blatt },
+  };
+  writeFileSync(file, (await buildEInvoice({ ...sampleDocument(), ...gestaltung })).pdf);
+  files.push({ name, file });
 }
 // Mit Zahlungslink (#1912): zweiter QR-Code und Verweis im PDF
 const mitLink = join(outDir, "zahlungslink.pdf");

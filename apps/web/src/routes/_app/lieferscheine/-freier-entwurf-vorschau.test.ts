@@ -27,7 +27,7 @@ vi.mock("./-entwurf-rahmen.tsx", async (original) => ({
 }));
 
 it("gibt der Vorschau keine Menge über dem Höchstwert, die der Server ablehnt", () => {
-  const frei = { contacts: [], units: ["Stk."], articles: [], recipientNeedsContact: false };
+  const frei = { contacts: [], units: ["Stk."], articles: [], recipientNeedsContact: false, markenprofile: [] };
   const data = {
     status: "draft" as const,
     id: "00000000-0000-4000-8000-000000000001",

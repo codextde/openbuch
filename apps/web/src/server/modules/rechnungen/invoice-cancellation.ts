@@ -21,6 +21,7 @@ import { finalizeDraft } from "./invoice-finalize.ts";
 import { sameTaxRows, storeInvoiceTaxes } from "./invoice-taxes.ts";
 import { getInvoice, type Invoice, type InvoiceLine } from "./invoices.ts";
 import { circleContact, circleFor, countsPerCustomer, lockNumbering } from "./number-counter.ts";
+import { korrekturNachMengen } from "./openbuch/korrektur-mengen.ts";
 import { sperreKorrekturkreis } from "./openbuch/korrektur-nummern.ts";
 import { referenzWerte } from "../../../lib/referenzen.ts";
 import { lockQuotes, quotesTouching } from "./quote-billing.ts";
@@ -199,15 +200,23 @@ export async function cancelInvoice(actor: string, id: string, today: string, gr
   });
 }
 
+const FALSCHE_AUSWAHL = "Wähle gültige Positionen dieser Rechnung jeweils nur einmal aus.";
+
 /** Reihenfolge und Werte kommen aus dem Original. Auch ein übermittelter Abschlag ist keine wählbare Position. */
-function correctionItems(invoice: Invoice, lines: InvoiceLine[], ids?: string[]) {
+async function correctionItems(tx: Tx, invoice: Invoice, lines: InvoiceLine[], selection?: Exclude<CorrectionSelection, { kind: "rest" }>) {
   const services = lines.filter((line) => !line.deductionOf);
   const items = negatedLines(services);
   const discount = negatedDiscount(invoice);
-  if (!ids) return { lines: items, discount };
+  if (!selection) return { lines: items, discount };
+  if (selection.kind === "mengen") {
+    const auswahl = selection.mengen.map(({ lineId, quantity }) => ({ stelle: services.findIndex(({ id }) => id === lineId), menge: quantity }));
+    if (auswahl.some(({ stelle }) => stelle < 0) || new Set(auswahl.map(({ stelle }) => stelle)).size < auswahl.length) throw new InvoiceError(FALSCHE_AUSWAHL);
+    return korrekturNachMengen(tx, invoice, items, discount, auswahl);
+  }
+  const ids = selection.lineIds;
   const wanted = new Set(ids);
   const result = discountedSelection(items, discount, (i) => wanted.has(services[i]!.id));
-  if (!result.lines.length || result.lines.length !== ids.length) throw new InvoiceError("Wähle gültige Positionen dieser Rechnung jeweils nur einmal aus.");
+  if (!result.lines.length || result.lines.length !== ids.length) throw new InvoiceError(FALSCHE_AUSWAHL);
   return result;
 }
 
@@ -218,7 +227,7 @@ export async function createCorrection(actor: string, id: string, today: string,
     if (invoice.kind !== "rechnung") throw new InvoiceError("Eine Korrektur lässt sich nicht korrigieren, nur stornieren.");
     if (lines.some((line) => line.kaution)) throw new InvoiceError(`${KORREKTUR_MIT_KAUTION}.`);
     const items =
-      selection?.kind === "rest" ? { lines: await remainingLines(invoice, tx), discount: null } : correctionItems(invoice, lines, selection?.lineIds);
+      selection?.kind === "rest" ? { lines: await remainingLines(invoice, tx), discount: null } : await correctionItems(tx, invoice, lines, selection);
     const { kopf: intro, fuss: note } = await standardTexte("korrektur", invoice.seller?.profil?.id, tx);
     const draft = await insertDraft(
       tx,

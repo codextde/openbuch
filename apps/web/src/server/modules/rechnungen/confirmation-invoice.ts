@@ -243,7 +243,7 @@ export async function entwurfZurBestaetigung(
     intro: quote
       ? (await fortgefuehrteTexte(mitVorlage(quote), "rechnung", letterheadProfileId, tx)).intro
       : (await standardTexte("rechnung", letterheadProfileId, tx)).kopf,
-    note: options.note ?? (await hinweisMitBezug(t.fromConfirmation(confirmation.number, t.date(confirmation.issueDate)), letterheadProfileId, tx)),
+    note: options.note ?? (await hinweisMitBezug(t.fromConfirmation(confirmation.number, t.date(confirmation.issueDate), doc.title), letterheadProfileId, tx)),
     ...referencesFromConfirmation(confirmation, contact),
     taxTreatment: doc.taxTreatment ?? "regulaer",
     exemptionReason: doc.exemptionReason ?? "",

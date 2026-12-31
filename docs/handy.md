@@ -1,7 +1,7 @@
 ---
 title: "Am Handy"
 description: >-
-  OpenBuch am Handy: App-Sperre mit Passkey, Plus-Knopf für den Daumen, Belege vom iPhone teilen und Kontakte aus dem
+  OpenBuch am Handy: App-Sperre mit Passkey, Plus-Knopf für den Daumen, Dateien vom iPhone teilen und Kontakte aus dem
   Telefonbuch.
 ---
 
@@ -25,9 +25,14 @@ Die Sperre gilt auch auf dem Server: Seiten, Daten und Dateien gibt er diesem Br
 
 Auf der Übersicht und in den Listen sitzt am Handy unten rechts ein **Plus**: Rechnung, Angebot, Beleg scannen, Kontakt. Mit **Plus-Knopf links** wechselt er die Seite.
 
-## Belege vom iPhone teilen
+## Vom iPhone teilen
 
-Unter Android steht OpenBuch nach dem Installieren im Teilen-Menü. Auf iPhone und iPad übernimmt das ein Kurzbefehl, den du einmal anlegst. **Vom iPhone teilen** zeigt die Schritte und deine Adresse zum Kopieren. Das API-Token dafür darf nur Belege hochladen; geht das Gerät verloren, [löschst du es](api-grundlagen.md#sicherheit).
+Unter Android steht OpenBuch nach dem Installieren im Teilen-Menü. Auf iPhone und iPad übernimmt das ein Kurzbefehl, den du einmal anlegst. **Vom iPhone teilen** zeigt die Schritte und deine Adresse zum Kopieren. Du wählst, wohin die Dateien gehen:
+
+- **Beleg:** Die Datei landet unter Belege und wird ausgelesen.
+- **Unterlage am Kontakt:** Der Kurzbefehl fragt nach Name oder Kundennummer und legt die Datei zu den [Unterlagen des Kontakts](kontakte-notizen.md#unterlagen), etwa einen Vertrag aus einer Mail.
+
+Das API-Token darf jeweils nur hochladen und nichts lesen; geht das Gerät verloren, [löschst du es](api-grundlagen.md#sicherheit).
 
 ## Kontakte aus dem Telefonbuch
 

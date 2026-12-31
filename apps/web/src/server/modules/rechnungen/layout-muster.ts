@@ -1,4 +1,4 @@
-import type { LayoutRef } from "@haben/core";
+import type { LayoutRef, LetterheadDesignInput } from "@haben/core";
 import {
   dunningPdfData,
   kenntPflichtangabenFelder,
@@ -30,6 +30,7 @@ import {
   typstMeldung,
 } from "../stammdaten/index.ts";
 import { jeFirma } from "../../firmen/kontext.ts";
+import { withDesign } from "./document-preview.ts";
 import { draftSeller } from "./invoice-document.ts";
 
 /*
@@ -44,6 +45,9 @@ export type LayoutMuster = RenderedSheet;
 
 /** Höchste Zahl gemerkter Muster; genug für alle eingebauten und eigenen Layouts je Optionen-Stand */
 const MAXIMUM = 24;
+
+/** Mit so vielen Positionen reicht die Beispielrechnung in jedem Layout auf eine zweite Seite */
+const POSITIONEN_MIT_FOLGESEITE = 24;
 
 const zwischenspeicher = jeFirma(() => new Map<string, LayoutMuster>());
 
@@ -92,7 +96,10 @@ export async function layoutMuster(
   renderer?: Pick<RenderClient, "render">,
   /** Markenprofil der Einstellungen (#245); fehlt = Standardprofil */
   profil: string | null = null,
+  /** Noch nicht gespeicherte Gestaltung, mit Folgeseite gesetzt; bleibt nicht im Speicher, sie ändert sich mit jedem Klick */
+  gestaltung?: LetterheadDesignInput,
 ): Promise<LayoutMuster> {
+  if (gestaltung) return setzen(ref, optionen, renderer, profil, gestaltung);
   const kennung = await schluessel(ref, optionen, profil);
   const bekannt = zwischenspeicher.get(kennung);
   if (bekannt) return bekannt;
@@ -106,10 +113,11 @@ async function setzen(
   optionen: Record<string, string> | undefined,
   renderer: Pick<RenderClient, "render"> | undefined,
   profil: string | null,
+  gestaltung?: LetterheadDesignInput,
 ): Promise<LayoutMuster> {
   // LayoutRef ist kein Verein mit eigener Art; hier getrennt übergeben
-  if (ref.kind === "eigen") return eigen({ kind: "eigen", id: ref.id }, optionen, renderer, profil);
-  return eingebaut({ kind: "eingebaut", id: ref.id }, optionen, renderer, profil);
+  if (ref.kind === "eigen") return eigen({ kind: "eigen", id: ref.id }, optionen, renderer, profil, gestaltung);
+  return eingebaut({ kind: "eingebaut", id: ref.id }, optionen, renderer, profil, gestaltung);
 }
 
 /** Verkäufer der Muster wie auf den Belegen des Profils: Firmendaten mit dessen Kontaktangaben und Zahlungskonto */
@@ -123,14 +131,15 @@ async function eingebaut(
   optionen: Record<string, string> | undefined,
   renderer: Pick<RenderClient, "render"> | undefined,
   profil: string | null,
+  gestaltung: LetterheadDesignInput | undefined,
 ): Promise<LayoutMuster> {
-  const letterhead = await loadLetterhead(db, profil);
+  const letterhead = withDesign(await loadLetterhead(db, profil), gestaltung ?? {});
   const briefkopf = {
     ...letterhead,
     ...(await briefpapierBilder(letterhead)),
     layout: { id: ref.id, optionen: optionen ?? {} },
   };
-  const job = renderJob("beleg", pdfData(musterRechnung(briefkopf, await musterVerkaeufer(profil))), briefkopf);
+  const job = renderJob("beleg", pdfData(musterRechnung(briefkopf, await musterVerkaeufer(profil), gestaltung ? POSITIONEN_MIT_FOLGESEITE : 0)), briefkopf);
   try {
     // Fehlende Schriften zählen nur bei eigenen Layouts (#1376); die eingebauten bringen ihre Schriften mit
     return { ...(await (renderer ?? layoutRenderer).render(job)), missingFonts: [] };
@@ -147,18 +156,22 @@ async function eigen(
   optionen: Record<string, string> | undefined,
   renderer: Pick<RenderClient, "render"> | undefined,
   profil: string | null,
+  gestaltung: LetterheadDesignInput | undefined,
 ): Promise<LayoutMuster> {
   const [layout] = await db.select().from(schema.belegLayouts).where(eq(schema.belegLayouts.id, ref.id));
   if (!layout) throw new LayoutError("Das Layout gibt es nicht mehr. Bitte ein anderes wählen.");
   // Kennt das Layout die Stelle der Pflichtangaben nicht, bekommt es sie nur über legal (#1651)
-  const letterhead = await mitEigenemLayout(layout, await loadLetterhead(db, profil), optionen ?? {});
+  const letterhead = await mitEigenemLayout(layout, withDesign(await loadLetterhead(db, profil), gestaltung ?? {}), optionen ?? {});
   const briefkopf = {
     ...letterhead,
     ...(await briefpapierBilder(letterhead)),
     legalFieldOnly: !kenntPflichtangabenFelder(layout.source),
   };
   const verkaeufer = await musterVerkaeufer(profil);
-  const data = layout.art === "mahnung" ? dunningPdfData(musterMahnung(briefkopf, verkaeufer)) : pdfData(musterRechnung(briefkopf, verkaeufer));
+  const data =
+    layout.art === "mahnung"
+      ? dunningPdfData(musterMahnung(briefkopf, verkaeufer))
+      : pdfData(musterRechnung(briefkopf, verkaeufer, gestaltung ? POSITIONEN_MIT_FOLGESEITE : 0));
   const job = await customLayoutJob(layout, dataForVersion(layout.schemaVersion, templateInputs(data, briefkopf)), briefkopf, await fontsForRender());
   try {
     // Eigenes Layout: Pakete und Schriften gehören zum eigenen Renderer; der Test reicht stattdessen seinen eigenen durch

@@ -2,7 +2,7 @@
 title: "Rechtsform: Einzelunternehmen, Personengesellschaft, GmbH, eG"
 description: >-
   Was die Rechtsform bei Buchungen und Erklärungen ändert, Wirtschaftsjahr, EÜR oder Bilanz, eingetragene
-  Kaufleute, GbR, OHG, KG, PartG, GmbH, UG und eG.
+  Kaufleute, GbR, OHG, KG, PartG, GmbH, UG, eG und Limited.
 ---
 
 # Rechtsform: Einzelunternehmen, e.K., GbR, GmbH oder UG
@@ -35,10 +35,10 @@ Die Rechtsform bestimmt, wohin Geld zwischen dem Unternehmen und dir gebucht wir
 
 Die Rechtsform lässt sich nur vor der ersten Buchung festlegen ([Sperren](einrichtung-versteuerung.md#wann-sich-die-einstellungen-ändern-lassen)), ausgenommen der Wechsel Einzelunternehmen ↔ e.K. und der Wechsel [zwischen Personengesellschaften](personengesellschaft.md#rechtsform-einrichten): Ein Wechsel des Rechtsträgers braucht eine eigene Buchhaltung.
 
-### Was OpenBuch nicht anbietet
+### Limited und stille Gesellschaft
 
-- **Ltd.:** Seit dem Brexit schützt die Niederlassungsfreiheit eine britische Limited mit Geschäftsleitung in Deutschland nicht mehr. Ob sie hier als Einzelunternehmen, Personengesellschaft oder Körperschaft gilt, klärst du mit der Steuerberatung und wählst dann diese Form.
-- **Stille Gesellschaft:** Sie führt keine eigenen Bücher ([§ 230 HGB](https://www.gesetze-im-internet.de/hgb/__230.html)). Wähle die Rechtsform des Inhabers; die Einlage des stillen Gesellschafters buchst du als [Darlehen](bank-darlehen.md).
+- **Limited (Ltd.):** Eine im Ausland eingetragene Gesellschaft mit Geschäftsleitung in Deutschland bucht wie eine GmbH. Register im Gründungsstaat und Zweigniederlassung stehen auf Belegen und Briefen; Erklärungen und E-Bilanz sendet OpenBuch für sie nicht. Einrichtung und Grenzen: [Limited](limited.md).
+- **Stille Gesellschaft:** Du behältst deine Rechtsform. Einlage und Gewinnanteil eines typisch stillen Gesellschafters führst du als sonstigen Posten: [Stille Gesellschaft](stille-gesellschaft.md).
 
 ## Wirtschaftsjahr
 

@@ -19,7 +19,7 @@ Du legst sie an:
 - **direkt** unter **Verkauf › Auftragsbestätigungen**, mit Kunde, Belegdatum und Positionen wie im Rechnungseditor:
     - Wähle Artikel aus dem Katalog oder gib sie von Hand ein; [Rabatte je Kunde](rechnungen-artikel.md#rabatte-je-kunde) gelten auch hier.
     - Bringt ein Artikel Kosten für [§ 35a EStG](rechnungen-steuerhinweise.md#arbeits--maschinen--und-fahrtkosten--35a-estg) mit, erscheint die Auswahl an jeder Position.
-    - Die Bestellnummer des Kunden steht eingeklappt unter **Bestellung**.
+    - Die Bestellnummer des Kunden steht eingeklappt unter **Bestellung**, ein [eigener Titel](belegtitel.md) unter **Dokument**.
 - **aus einem angenommenen Angebot** mit **Bestätigung festschreiben** unter **Antwort des Kunden**:
     - Übernommen werden die Auswahl des Kunden, Preise, Rabatte und Lieferanschrift, auf Wunsch der Zahlungsplan.
     - Das Belegdatum liegt frühestens am Tag der Annahme.

@@ -21,8 +21,9 @@ import { ERSTES_DATUM, LETZTES_DATUM } from "../../../lib/jahre.ts";
 import { useAction } from "../../../lib/use-action.ts";
 import { useFestschreibenAdresse } from "../../../lib/use-festschreiben-adresse.ts";
 import { useFokusNachSperre } from "../../../lib/use-fokus-nach-sperre.ts";
-import { datumFehler } from "../../../lib/use-submit-check.ts";
+import { TitelFeld } from "../../../openbuch/belegangaben/Kopffelder.tsx";
 import { finalizeDeliveryNoteDraft, getDeliveryNoteDetail, removeDeliveryNote, renderDeliveryNotePreview } from "../../../server/functions/delivery-notes.ts";
+import type { DraftHeader, HeaderKey } from "./-entwurf-kopf.ts";
 import { KorrekturHinweis } from "./-lieferschein-korrigieren.tsx";
 import { deliveryNoteTitle } from "./-titel.ts";
 import { useUnsaved } from "./-ungespeichert.ts";
@@ -37,28 +38,9 @@ import { useUnsaved } from "./-ungespeichert.ts";
  */
 
 type Detail = Awaited<ReturnType<typeof getDeliveryNoteDetail>>;
-type HeaderKey = "issueDate" | "deliveryDate";
 
 const FORM_ID = "lieferschein-entwurf";
 const FINALIZE_HINT_ID = "lieferschein-festschreiben-hinweis";
-
-/** Datum, Lieferdatum und Hinweis, in beiden Entwürfen gleich */
-export function useDraftHeader(data: Detail) {
-  const [issueDate, setIssueDate] = useState(data.issueDate);
-  const [deliveryDate, setDeliveryDate] = useState(data.deliveryDate);
-  const [note, setNote] = useState(data.note);
-  const [intro, setIntro] = useState(data.intro);
-  return {
-    ...{ issueDate, setIssueDate, deliveryDate, setDeliveryDate, note, setNote, intro, setIntro },
-    errors: {
-      issueDate: datumFehler(issueDate, ERSTES_DATUM, LETZTES_DATUM),
-      deliveryDate: datumFehler(deliveryDate, ERSTES_DATUM, LETZTES_DATUM),
-    } satisfies Record<HeaderKey, string | null>,
-    values: () => ({ issueDate, deliveryDate, note, intro }),
-  };
-}
-
-export type DraftHeader = ReturnType<typeof useDraftHeader>;
 
 /**
  * Nach dem Festschreiben ersetzt die Seite den Entwurf samt Kopf; die neue Überschrift mit der Nummer nimmt dann den Fokus.
@@ -180,7 +162,7 @@ export function DraftFrame<K extends string>(props: {
   /** Stand, den das Formular zeigt: geladen, danach vom eigenen Speichern; festgeschrieben wird nur er (draft-version.ts) */
   const shownVersion = useRef(data.version);
   const preview = useDocumentPreview();
-  const datesValid = !header.errors.issueDate && !header.errors.deliveryDate;
+  const headerValid = Object.values(header.errors).every((error) => !error);
   const persist = async (basis?: string) => {
     const { version } = await props.save(basis);
     shownVersion.current = version;
@@ -256,7 +238,7 @@ export function DraftFrame<K extends string>(props: {
         preview={preview}
         label="Vorschau"
         caption="PDF"
-        sheet={<DraftSheet id={data.id} preview={datesValid ? props.preview : { missing: PREVIEW_INCOMPLETE }} />}
+        sheet={<DraftSheet id={data.id} preview={headerValid ? props.preview : { missing: PREVIEW_INCOMPLETE }} />}
       >
         <form
           id={FORM_ID}
@@ -316,6 +298,7 @@ function DraftCards<K extends string>(props: Parameters<typeof DraftFrame<K>>[0]
             )}
           </Field>
           {props.deliveryAddress}
+          <TitelFeld art="lieferschein" standard="Lieferschein" value={header.title} error={check.error("title")} onChange={header.setTitle} />
         </EditorHeaderGrid>
       </section>
       <section className="card" aria-labelledby="lieferschein-positionen">

@@ -65,7 +65,7 @@ interface SampleOptions {
   priceMode?: PriceMode;
 }
 
-const SAMPLE_LINES: NonNullable<SampleOptions["lines"]> = [
+export const SAMPLE_LINES: NonNullable<SampleOptions["lines"]> = [
   { description: "Softwareentwicklung September", quantity: 152000, unit: "Std.", unitPrice: 9500, taxRate: 1900 },
   { description: "Reisekosten Hamburg", quantity: 1000, unit: "Psch.", unitPrice: 18990, taxRate: 1900 },
 ];

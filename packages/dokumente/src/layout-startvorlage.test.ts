@@ -45,8 +45,8 @@ describe("Eingebautes Layout je Variante herunterladen", () => {
       const { inhalt } = eingebautesLayoutAlsDatei(layout, optionen, art);
       expect(inhalt).not.toMatch(/^#import /m);
       expect(ungenutztePflichtfelder(inhalt, art)).toEqual([]);
-      // Neben der Randspalte wirken eigene Ränder nicht; das meldet der Hinweis in den Einstellungen (#665)
-      expect(ungenutzteGestaltung(inhalt, art)).toEqual(optionen.fuss === "rechts" ? ["backgroundMargins"] : []);
+      // Neben der Randspalte wirken eigene Ränder und das Logo an der Anschrift nicht; das meldet der Hinweis in den Einstellungen (#665)
+      expect(ungenutzteGestaltung(inhalt, art)).toEqual(optionen.fuss === "rechts" ? ["logoAnschrift", "backgroundMargins"] : []);
       const vorlage = layoutVorlagen(layout, optionen)[art];
       for (const beispiel of layoutBeispiele().filter((b) => b.art === art)) {
         const eingebaut = setzen({ name: vorlage }, mitOptionen(beispiel.data, optionen));

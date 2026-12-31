@@ -26,10 +26,10 @@ Was ein Profil nicht angibt, kommt von der Firma. Name, Anschrift, Steuernummer,
 
 - Das erste Profil heißt **Standard**; es ist die Gestaltung, die du bisher hattest. Ein neues Profil übernimmt dessen Akzentfarbe, Schrift, Fußzeile und Layouts; Logo und Briefpapier lädst du je Profil hoch. Höchstens zehn Profile.
 - Ab dem zweiten Profil wählst du oben in der Karte, für welches Profil die Karten darunter gelten (**Gestaltung bearbeiten für**). Das Zahnrad in der [Vorschau](rechnungen-entwurf.md#vorschau) bearbeitet das Profil des Belegs.
-- **Als Standard** macht ein anderes Profil zum Standard. Es gilt für Kontakte und Entwürfe ohne eigene Wahl, für Lohnabrechnungen und Ausschüttungen, Auftragsbestätigungen und Lieferscheine ohne Angebot oder Rechnung sowie das Logo in der Navigation.
-- Am [Kontakt](kontakte-felder.md#markenprofil) wählst du unter **Weitere Angaben** das Profil, das neue Rechnungen, Angebote und Serienrechnungen an ihn vorschlagen.
+- **Als Standard** macht ein anderes Profil zum Standard. Es gilt für Kontakte und Entwürfe ohne eigene Wahl, für Lohnabrechnungen und Ausschüttungen sowie das Logo in der Navigation.
+- Am [Kontakt](kontakte-felder.md#markenprofil) wählst du unter **Weitere Angaben** das Profil, das neue Rechnungen, Angebote, Auftragsbestätigungen, Lieferscheine und Serienrechnungen an ihn vorschlagen.
 
-    In Rechnung und Angebot steht das Feld **Markenprofil** unter dem Kunden; ein anderer Kunde bringt sein Profil mit. Kopf- und Fußtext wechseln mit, solange du sie nicht geändert hast.
+    In Rechnung und Angebot sowie in Auftragsbestätigung und Lieferschein ohne vorausgehenden Beleg steht das Feld **Markenprofil** unter dem Kunden; ein anderer Kunde bringt sein Profil mit. Kopf- und Fußtext wechseln mit, solange du sie nicht geändert hast.
 - Beim Festschreiben hält der Beleg sein Profil mit Kontaktangaben und Zahlungskonto fest wie die übrigen Angaben zum Verkäufer.
 
     Storno, Korrektur, Kopie, Mahnung, Auftragsbestätigung, Lieferschein und die Rechnung aus dem Angebot oder aus Lieferscheinen erscheinen im Profil des Belegs, auf den sie sich beziehen, mit der Gestaltung von heute.
