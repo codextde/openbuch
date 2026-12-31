@@ -1,6 +1,8 @@
+import { formatDecimal } from "@haben/core";
 import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
+import { dkbCsv } from "../bank/test-kontoauszug.ts";
 import type { EmployeeInput } from "./employees.ts";
 
 /* Kurzarbeit von der Anzeige bis zum Antrag mit Postgres (docs/lohn-kurzarbeit.md) */
@@ -36,6 +38,7 @@ const TOM: EmployeeInput = {
 
 describe.skipIf(!testDatabaseUrl)("Kurzarbeit (Postgres)", () => {
   let lohn: typeof import("./index.ts");
+  let bank: typeof import("../bank/index.ts");
   let sql: postgres.Sql;
   const actor = "test-user";
   const HEUTE = "2026-12-31";
@@ -51,6 +54,7 @@ describe.skipIf(!testDatabaseUrl)("Kurzarbeit (Postgres)", () => {
   beforeAll(async () => {
     sql = await setupTestDb();
     lohn = await import("./index.ts");
+    bank = await import("../bank/index.ts");
   }, 60_000);
   afterAll(async () => {
     await sql?.end();
@@ -58,7 +62,7 @@ describe.skipIf(!testDatabaseUrl)("Kurzarbeit (Postgres)", () => {
   beforeEach(async () => {
     await leeren(
       sql,
-    )`truncate openbuch_kurzarbeit_antraege, openbuch_kurzarbeit_monate, openbuch_kurzarbeit, openbuch_abwesenheiten, payslip_cancellations, payslips, payroll_runs, employees, journal_lines, journal_entries, company cascade`;
+    )`truncate allocations, bank_transactions, bank_imports, bank_accounts, openbuch_kurzarbeit_antraege, openbuch_kurzarbeit_monate, openbuch_kurzarbeit, openbuch_abwesenheiten, payslip_cancellations, payslips, payroll_runs, employees, journal_lines, journal_entries, company cascade`;
     await sql`insert into company (id, name, strasse, plz, ort, email, steuernummer, bundesland, kontenrahmen, versteuerung, rechtsform)
       values (1, 'Nordlicht Software GmbH', 'Hafenallee 3', '50667', 'Köln', 'rechnung@example.com', '215/5123/4567', 'NW', 'SKR03', 'soll', 'gmbh')`;
   });
@@ -72,6 +76,10 @@ describe.skipIf(!testDatabaseUrl)("Kurzarbeit (Postgres)", () => {
     const [p] = await sql<{ id: string }[]>`select id from payslips where month = ${month} and locked_at is null`;
     if (fest) await lohn.festschreiben(actor, { id: p!.id, gegengeprueft: true }, HEUTE);
     return p!.id;
+  }
+  async function umsatz(betrag: number) {
+    await bank.importStatement(actor, { bytes: dkbCsv([["15.12.26", "Erstattung", "Oktober 2026", formatDecimal(betrag)]]), filename: "auszug.csv" }, null);
+    return (await sql`select id from bank_transactions where amount = ${betrag}`)[0]!.id as string;
   }
   const slip = async (id: string) => (await sql`select * from payslips where id = ${id}`)[0]!;
 
@@ -104,7 +112,7 @@ describe.skipIf(!testDatabaseUrl)("Kurzarbeit (Postgres)", () => {
     });
     const wahl = { id: ids.kurzarbeitId, monat: "2026-10", liste: "agentur" };
     const datei = await lohn.kurzarbeitDatei({ ...wahl, format: "csv" }, HEUTE);
-    expect(datei.format === "csv" && datei.csv).toMatch(/K12345678[\s\S]*Werk, Tom, 12120485M123";?.*88,00/);
+    expect(datei.format === "csv" && datei.csv).toMatch(/K12345678[\s\S]*Werk, Tom, 12120485M123;88,00;3200,00;1600,00/);
     await lohn.vermerkeKurzarbeitAntrag(actor, { id: ids.kurzarbeitId, monat: "2026-10", gestelltAm: "2026-11-10" }, HEUTE);
     expect((await lohn.kurzarbeitSeite("2026-10", HEUTE)).monate[0]!.antrag).toMatchObject({ betrag: kug, geaendert: false });
 
@@ -164,6 +172,13 @@ describe.skipIf(!testDatabaseUrl)("Kurzarbeit (Postgres)", () => {
     expect(seite!.kassen).toEqual([{ name: "Techniker Krankenkasse", betriebsnummer: "15027365", betrag: k.krankengeld }]);
     const liste = await lohn.kurzarbeitDatei({ id: ids.kurzarbeitId, monat: "2026-10", liste: "kasse-15027365", format: "pdf" }, HEUTE);
     expect(liste.format === "pdf" && liste.pdf.length).toBeGreaterThan(1000);
+
+    // Beide Erstattungen lassen sich dem Bankumsatz zuordnen, danach ist nichts mehr offen
+    await expect(bank.allocate(actor, { kind: "kugErstattung", transactionId: await umsatz(k.kug + 1), amount: k.kug + 1 })).rejects.toThrow();
+    await bank.allocate(actor, { kind: "kugErstattung", transactionId: await umsatz(k.kug), amount: k.kug });
+    await bank.allocate(actor, { kind: "aagErstattung", transactionId: await umsatz(k.krankengeld), amount: k.krankengeld });
+    const offen = await sql`select account from journal_lines where account in ('1544', '1520') group by account having sum(debit) <> sum(credit)`;
+    expect(offen).toEqual([]);
 
     // Zwölf Monate davor: Ab Januar 2027 ist die Dauer verbraucht
     await sql`update openbuch_kurzarbeit set von = '2026-01-01', angezeigt_am = '2026-01-02'`;
