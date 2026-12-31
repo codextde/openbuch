@@ -52,9 +52,19 @@ describe("Ordner auf dem Server", () => {
       ["gerade.pdf", true],
     ]);
     expect(new TextDecoder().decode(await quelle.lesen("a.pdf"))).toBe("neu");
-    await quelle.ablegen("a.pdf");
+    const [a] = await quelle.liste();
+    expect(await quelle.ablegen(a!)).toBe(true);
     expect((await readdir(join(wurzel, "scan", "Übernommen"))).sort()).toEqual(["a (2).pdf", "a.pdf"]);
     expect(await readFile(join(wurzel, "scan", "Übernommen", "a.pdf"), "utf8")).toBe("alt");
+  });
+
+  it("lässt eine Datei liegen, die seit der Liste ersetzt wurde", async () => {
+    await legen(join(wurzel, "scan.pdf"), "erste");
+    const quelle = lokaleQuelle({ adresse: "", ziel: "Übernommen" });
+    const [erste] = await quelle.liste();
+    await writeFile(join(wurzel, "scan.pdf"), "zweite");
+    expect(await quelle.ablegen(erste!)).toBe(false);
+    expect(await readFile(join(wurzel, "scan.pdf"), "utf8")).toBe("zweite");
   });
 
   it("folgt keinem symbolischen Link, weder Datei noch Ordner noch Ziel", async () => {
@@ -66,7 +76,8 @@ describe("Ordner auf dem Server", () => {
     await expect(quelle.lesen("harmlos.pdf")).rejects.toThrow();
     await expect(ordnerPfad("raus")).rejects.toThrow("symbolischen Link");
     await legen(join(wurzel, "a.pdf"));
-    await expect(quelle.ablegen("a.pdf")).rejects.toThrow("ist kein Ordner");
+    const [a] = await quelle.liste();
+    await expect(quelle.ablegen(a!)).rejects.toThrow("ist kein Ordner");
     expect(await readdir(aussen)).toEqual(["geheim.pdf"]);
     expect(await unterordner()).toEqual([]);
   });
@@ -103,9 +114,18 @@ describe("Ordner über WebDAV", () => {
     const q = quelle(server);
     expect((await q.liste()).map((d) => [d.name, d.groesse])).toEqual([["Müller & Söhne 50%.pdf", 3]]);
     expect(new TextDecoder().decode(await q.lesen("Müller & Söhne 50%.pdf"))).toBe("pdf");
-    await q.ablegen("Müller & Söhne 50%.pdf");
+    const [datei] = await q.liste();
+    expect(await q.ablegen(datei!)).toBe(true);
     expect([...server.dateien.keys()]).toContain("/dav/Belege/Übernommen/Müller & Söhne 50% (2).pdf");
     expect(new TextDecoder().decode(server.dateien.get("/dav/Belege/Übernommen/Müller & Söhne 50%.pdf")!)).toBe("früher");
+  });
+
+  it("lässt eine Datei liegen, die seit der Liste ersetzt wurde", async () => {
+    const server = dav([["/dav/Belege/scan.pdf", text("erste")]]);
+    const [erste] = await quelle(server).liste();
+    server.dateien.set("/dav/Belege/scan.pdf", text("zwote"));
+    expect(await quelle(server).ablegen(erste!)).toBe(false);
+    expect(new TextDecoder().decode(server.dateien.get("/dav/Belege/scan.pdf")!)).toBe("zwote");
   });
 
   it("lässt sich von einem überlangen Pfad nicht aufhalten", async () => {

@@ -12,6 +12,7 @@ import { configHinweise, gleicheConfig } from "./config-hinweise.ts";
 import { RHYTHMEN, type Rhythmus } from "./regeln.ts";
 import { oauthEingabe, oauthStand } from "./oauth.ts";
 import { ZahlungsdienstleisterError } from "./psp-error.ts";
+import { gesehenVergessen } from "./shop-gesehen.ts";
 import { freiesKonto, gebundenesKonto, gewaehltesKonto, kontoNachBindung, kontoSperren } from "./verbindung-konto.ts";
 import { eigenesTestkonto, modusBeibehalten, testHinweis } from "./testkonto.ts";
 
@@ -175,6 +176,7 @@ export async function speichereVerbindung(actor: string, input: z.input<typeof v
     if (!values.bankAccountId) values.bankAccountId = (await providerKontoAnlegen(tx, { name: data.name, provider: adapter.provider as PaymentProvider })).id;
     if (id) {
       await tx.update(schema.pspConnections).set(values).where(eq(schema.pspConnections.id, id));
+      if (anderesKonto || startGeaendert || !gleicheConfig(existing!.config, config)) await gesehenVergessen(tx, { pspConnectionId: id });
       return id;
     }
     const [neu] = await tx.insert(schema.pspConnections).values(values).returning({ id: schema.pspConnections.id });

@@ -17,7 +17,7 @@ Eine Auszahlung auf der Bank entspricht dann vielen Rechnungen abzüglich vieler
 | [PayPal](bank-paypal.md) | CSV der Aktivitäten oder [über die API](bank-paypal.md#paypal-umsätze-über-die-api) |
 | [Stripe](bank-stripe.md) | Saldenverlauf mit [zwei zusätzlichen Spalten](bank-stripe.md#export-von-stripe) oder [über die API](bank-stripe.md#stripe-umsätze-über-die-api) |
 | [Shopify Payments](bank-shopify.md) | Export der Transaktionen oder [mit dem Webshop verbunden](webshops.md) |
-| [WooCommerce](webshops.md) | mit dem Webshop verbunden |
+| [WooCommerce, Shopware und ePages](webshops.md) | mit dem Webshop verbunden |
 | [eBay](bank-ebay.md) | Transaktionsbericht im Verkäufer-Cockpit Pro oder [über die API](bank-ebay.md#ebay-umsätze-über-die-api) |
 | [Etsy](bank-etsy.md) | Monatliche Abrechnungen oder [Zahlungsverlauf über die API](bank-etsy.md#etsy-zahlungsverlauf-über-die-api) |
 | [Amazon](bank-amazon.md) | Settlement Report im Format V2 im Seller Central oder [über die SP-API](bank-amazon.md#amazon-abrechnungen-über-die-sp-api) |

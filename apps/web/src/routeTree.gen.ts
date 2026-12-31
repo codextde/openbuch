@@ -195,6 +195,7 @@ import { Route as ApiBelegIdRouteImport } from './routes/api/beleg/$id'
 import { Route as ApiBelegdateiIdRouteImport } from './routes/api/belegdatei/$id'
 import { Route as ApiBelegeScanRouteImport } from './routes/api/belege/scan'
 import { Route as ApiBelegeTeilenRouteImport } from './routes/api/belege/teilen'
+import { Route as ApiBelegordnerCallbackRouteImport } from './routes/api/belegordner/callback'
 import { Route as ApiBetreiberDateiRouteImport } from './routes/api/betreiber.$datei'
 import { Route as ApiBewirtungsbelegIdRouteImport } from './routes/api/bewirtungsbeleg/$id'
 import { Route as ApiBuchungenFormatRouteImport } from './routes/api/buchungen/$format'
@@ -1305,6 +1306,11 @@ const ApiBelegeTeilenRoute = ApiBelegeTeilenRouteImport.update({
   path: '/api/belege/teilen',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiBelegordnerCallbackRoute = ApiBelegordnerCallbackRouteImport.update({
+  id: '/api/belegordner/callback',
+  path: '/api/belegordner/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiBetreiberDateiRoute = ApiBetreiberDateiRouteImport.update({
   id: '/api/betreiber/$datei',
   path: '/api/betreiber/$datei',
@@ -2283,6 +2289,7 @@ export interface FileRoutesByFullPath {
   '/api/belegdatei/$id': typeof ApiBelegdateiIdRoute
   '/api/belege/scan': typeof ApiBelegeScanRoute
   '/api/belege/teilen': typeof ApiBelegeTeilenRoute
+  '/api/belegordner/callback': typeof ApiBelegordnerCallbackRoute
   '/api/betreiber/$datei': typeof ApiBetreiberDateiRoute
   '/api/bewirtungsbeleg/$id': typeof ApiBewirtungsbelegIdRoute
   '/api/buchungen/$format': typeof ApiBuchungenFormatRoute
@@ -2621,6 +2628,7 @@ export interface FileRoutesByTo {
   '/api/belegdatei/$id': typeof ApiBelegdateiIdRoute
   '/api/belege/scan': typeof ApiBelegeScanRoute
   '/api/belege/teilen': typeof ApiBelegeTeilenRoute
+  '/api/belegordner/callback': typeof ApiBelegordnerCallbackRoute
   '/api/betreiber/$datei': typeof ApiBetreiberDateiRoute
   '/api/bewirtungsbeleg/$id': typeof ApiBewirtungsbelegIdRoute
   '/api/buchungen/$format': typeof ApiBuchungenFormatRoute
@@ -2961,6 +2969,7 @@ export interface FileRoutesById {
   '/api/belegdatei/$id': typeof ApiBelegdateiIdRoute
   '/api/belege/scan': typeof ApiBelegeScanRoute
   '/api/belege/teilen': typeof ApiBelegeTeilenRoute
+  '/api/belegordner/callback': typeof ApiBelegordnerCallbackRoute
   '/api/betreiber/$datei': typeof ApiBetreiberDateiRoute
   '/api/bewirtungsbeleg/$id': typeof ApiBewirtungsbelegIdRoute
   '/api/buchungen/$format': typeof ApiBuchungenFormatRoute
@@ -3301,6 +3310,7 @@ export interface FileRouteTypes {
     | '/api/belegdatei/$id'
     | '/api/belege/scan'
     | '/api/belege/teilen'
+    | '/api/belegordner/callback'
     | '/api/betreiber/$datei'
     | '/api/bewirtungsbeleg/$id'
     | '/api/buchungen/$format'
@@ -3639,6 +3649,7 @@ export interface FileRouteTypes {
     | '/api/belegdatei/$id'
     | '/api/belege/scan'
     | '/api/belege/teilen'
+    | '/api/belegordner/callback'
     | '/api/betreiber/$datei'
     | '/api/bewirtungsbeleg/$id'
     | '/api/buchungen/$format'
@@ -3978,6 +3989,7 @@ export interface FileRouteTypes {
     | '/api/belegdatei/$id'
     | '/api/belege/scan'
     | '/api/belege/teilen'
+    | '/api/belegordner/callback'
     | '/api/betreiber/$datei'
     | '/api/bewirtungsbeleg/$id'
     | '/api/buchungen/$format'
@@ -4209,6 +4221,7 @@ export interface RootRouteChildren {
   ApiBelegdateiIdRoute: typeof ApiBelegdateiIdRoute
   ApiBelegeScanRoute: typeof ApiBelegeScanRoute
   ApiBelegeTeilenRoute: typeof ApiBelegeTeilenRoute
+  ApiBelegordnerCallbackRoute: typeof ApiBelegordnerCallbackRoute
   ApiBetreiberDateiRoute: typeof ApiBetreiberDateiRoute
   ApiBewirtungsbelegIdRoute: typeof ApiBewirtungsbelegIdRoute
   ApiBuchungenFormatRoute: typeof ApiBuchungenFormatRoute
@@ -5626,6 +5639,13 @@ declare module '@tanstack/react-router' {
       path: '/api/belege/teilen'
       fullPath: '/api/belege/teilen'
       preLoaderRoute: typeof ApiBelegeTeilenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/belegordner/callback': {
+      id: '/api/belegordner/callback'
+      path: '/api/belegordner/callback'
+      fullPath: '/api/belegordner/callback'
+      preLoaderRoute: typeof ApiBelegordnerCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/betreiber/$datei': {
@@ -7104,6 +7124,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiBelegdateiIdRoute: ApiBelegdateiIdRoute,
   ApiBelegeScanRoute: ApiBelegeScanRoute,
   ApiBelegeTeilenRoute: ApiBelegeTeilenRoute,
+  ApiBelegordnerCallbackRoute: ApiBelegordnerCallbackRoute,
   ApiBetreiberDateiRoute: ApiBetreiberDateiRoute,
   ApiBewirtungsbelegIdRoute: ApiBewirtungsbelegIdRoute,
   ApiBuchungenFormatRoute: ApiBuchungenFormatRoute,

@@ -33,6 +33,10 @@ export const GEMELDET = "Der Zeitraum ist schon ans Finanzamt gemeldet. Übernim
 export const GEMELDET_ERSTATTUNG =
   "Der Zeitraum, in den die Erstattung fällt, ist schon ans Finanzamt gemeldet. Übernimmst du sie trotzdem, musst du die Voranmeldung berichtigen.";
 
+/** Gutschrift und Rückzahlung über verschiedene Beträge: Nur wer das Geld geschickt hat, weiß, ob es zweimal war */
+export const ERSTATTUNG_UNKLAR =
+  "Zu dieser Bestellung nennt der Shop mehrere Erstattungen über verschiedene Beträge, als Gutschrift und als Rückzahlung. OpenBuch kann nicht erkennen, ob diese hier dazukommt oder in einer anderen schon steckt. Übernimm sie nur, wenn der Kunde dieses Geld zusätzlich bekommen hat.";
+
 /** Was sich nur von Hand klären lässt; steht als Grund am Vorgang, auf Wunsch mit dem schon angelegten Entwurf */
 export class VorgangProblem extends UserError {
   readonly invoiceId: string | null;

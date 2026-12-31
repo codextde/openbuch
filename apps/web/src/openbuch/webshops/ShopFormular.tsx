@@ -88,9 +88,20 @@ function Zugangsfelder({
   const { text, link } = ANLEITUNG[anbieter];
   return (
     <>
-      <p className="small muted" style={{ margin: 0 }}>
-        {text} <NewTabLink href={link.url}>{link.text}</NewTabLink>
-      </p>
+      {typeof text === "string" ? (
+        <p className="small muted" style={{ margin: 0 }}>
+          {text} <NewTabLink href={link.url}>{link.text}</NewTabLink>
+        </p>
+      ) : (
+        <div className="small">
+          <ol className="stack" style={{ margin: "0 0 8px", paddingLeft: 20, gap: 4 }}>
+            {text.map((schritt) => (
+              <li key={schritt}>{schritt}</li>
+            ))}
+          </ol>
+          <NewTabLink href={link.url}>{link.text}</NewTabLink>
+        </div>
+      )}
       {daten.anbieter
         .find((a) => a.wert === anbieter)!
         .felder.map((feld) => (

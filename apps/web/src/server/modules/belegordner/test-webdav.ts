@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 /* Nachgebauter WebDAV-Server für Tests: ein Ordner mit Dateien und Unterordnern im Speicher */
 
 export interface TestDav {
@@ -16,14 +18,14 @@ const xml = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt
 function propfind(dav: TestDav, pfad: string): Response {
   if (!dav.dateien.has(pfad)) return new Response(null, { status: 404 });
   const direkt = [...dav.dateien].filter(([p]) => p !== pfad && p.startsWith(pfad) && !p.slice(pfad.length).replace(/\/$/, "").includes("/"));
-  const antworten = [[pfad, null] as const, ...direkt].map(([p, inhalt]) => {
+  const antworten = [[pfad, dav.dateien.get(pfad) ?? null] as const, ...direkt].map(([p, inhalt]) => {
     const href = p.split("/").map(encodeURIComponent).join("/");
     const art = p.endsWith("/")
       ? "<d:resourcetype><d:collection/></d:resourcetype>"
       : `<d:resourcetype/><d:getcontentlength>${inhalt!.length}</d:getcontentlength>`;
     const geaendert = dav.geaendert === undefined ? new Date(Date.now() - 3_600_000) : dav.geaendert;
     const zeit = geaendert ? `<d:getlastmodified>${geaendert.toUTCString()}</d:getlastmodified>` : "";
-    const etag = `<d:getetag>&quot;${inhalt?.length ?? 0}-${p.length}&quot;</d:getetag>`;
+    const etag = `<d:getetag>&quot;${inhalt ? createHash("sha256").update(inhalt).digest("hex").slice(0, 16) : p.length}&quot;</d:getetag>`;
     return `<d:response><d:href>${xml(href)}</d:href><d:propstat><d:prop>${art}${zeit}${etag}</d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>`;
   });
   return new Response(`<?xml version="1.0"?><d:multistatus xmlns:d="DAV:">${antworten.join("")}</d:multistatus>`, { status: 207 });
