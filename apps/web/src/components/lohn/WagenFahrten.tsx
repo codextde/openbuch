@@ -77,7 +77,7 @@ export function WagenFahrten({
     );
   }
   return (
-    <form className="stack" style={{ gap: 10 }} noValidate onSubmit={absenden} aria-labelledby={headingId}>
+    <form className="stack" style={{ gap: 8 }} noValidate onSubmit={absenden} aria-labelledby={headingId}>
       <h3 id={headingId} style={{ margin: 0 }}>
         Fahrten mit dem Dienstwagen
       </h3>
