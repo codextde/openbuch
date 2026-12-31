@@ -1,4 +1,14 @@
-import { formatDecimal, formatEuro, type Bestandteil, type LegalInfo, nachDemNetto, pauschaleSteuern, type SvBeitraege, vorlaeufigText } from "@haben/core";
+import {
+  formatDecimal,
+  formatEuro,
+  type Bestandteil,
+  type LegalInfo,
+  nachDemNetto,
+  pauschaleSteuern,
+  PAUSCHSTEUER_SELBST,
+  type SvBeitraege,
+  vorlaeufigText,
+} from "@haben/core";
 import { formatDate, formatIban } from "./format.ts";
 import { legalLine, renderBlattPdf } from "./pdf.ts";
 import type { Letterhead } from "./types.ts";
@@ -39,6 +49,8 @@ export interface LohnabrechnungDocument extends Letterhead {
   /** Urlaubskonto am Monatsende; fehlt, wenn es niemand führt */
   urlaub?: string | null;
   beschaeftigung: string;
+  /** Weitere Beschäftigungen bei anderen Arbeitgebern (§ 1 Abs. 1 Nr. 10 EntgBV) */
+  mehrfach?: boolean;
   steuer: { steuerklasse: number; faktor: number; kinderfreibetraege: number; konfession: string | null; freibetrag: number; hinzurechnung: number };
   /** Null ohne Sozialversicherung (Gesellschafter-Geschäftsführer) */
   sv: null | {
@@ -169,10 +181,16 @@ function abzuege(d: LohnabrechnungDocument) {
   };
 }
 
+/** Pauschale Lohnsteuer auf den ganzen Lohn: 25 % kurzfristig, 20 % beim zusammengerechneten Minijob */
+const pauschalText = (satz: number) => (satz === 2500 ? "Pauschale Steuern 25 % (§ 40a Abs. 1 EStG)" : "Pauschale Steuern 20 % (§ 40a Abs. 2a EStG)");
+
 /** Zur Information: was der Arbeitgeber zusätzlich trägt; kein Teil der Auszahlung */
 function arbeitgeberZeilen(d: LohnabrechnungDocument) {
   const sv = d.betraege.sv;
-  const { p25, p30 } = pauschaleSteuern(d.bestandteile);
+  const aufLohn = d.bestandteile.find((b) => b.pauschalBesteuert && b.pauschal)?.pauschal;
+  const { p25, p30 } = pauschaleSteuern(d.bestandteile.filter((b) => !b.pauschalBesteuert));
+  // Trägt die Person die pauschale Steuer auf ihren Lohn selbst, steht sie bei den Abzügen
+  const selbst = d.bestandteile.some((b) => b.lohnart === PAUSCHSTEUER_SELBST);
   const zeilen = [
     row("Krankenversicherung", formatEuro(sv.kv.ag + sv.kvZusatz.ag)),
     row("Pflegeversicherung", formatEuro(sv.pv.ag)),
@@ -181,7 +199,8 @@ function arbeitgeberZeilen(d: LohnabrechnungDocument) {
     row("Umlage U1", formatEuro(sv.umlagen.u1)),
     row("Umlage U2", formatEuro(sv.umlagen.u2)),
     row("Insolvenzgeldumlage", formatEuro(sv.umlagen.insolvenzgeld)),
-    row("Pauschsteuer (§ 40a Abs. 2 EStG)", formatEuro(sv.pauschsteuer)),
+    row("Pauschsteuer (§ 40a Abs. 2 EStG)", formatEuro(selbst ? 0 : sv.pauschsteuer)),
+    ...(aufLohn && !selbst ? [row(pauschalText(aufLohn.satz), formatEuro(aufLohn.lohnsteuer + aufLohn.soli + aufLohn.kirchensteuer))] : []),
     row("Pauschale Steuern 25 % (§ 40 Abs. 2 EStG)", formatEuro(p25.lohnsteuer + p25.soli + p25.kirchensteuer)),
     row("Pauschale Steuern 30 % (§ 37b EStG)", formatEuro(p30.lohnsteuer + p30.soli + p30.kirchensteuer)),
   ];
@@ -222,7 +241,7 @@ export function lohnabrechnungPdfData(d: LohnabrechnungDocument) {
       row("Beschäftigt seit", formatDate(d.eintritt)),
       ...(d.austritt ? [row("Beschäftigungsende", formatDate(d.austritt))] : []),
       row("Steuertage, SV-Tage", `${d.steuertage}, ${d.svTage}`),
-      row("Mehrfachbeschäftigung", "nein"),
+      row("Mehrfachbeschäftigung", ja(d.mehrfach ?? false)),
       ...(d.urlaub ? [row(`Urlaub ${d.jahr}`, d.urlaub)] : []),
     ],
     steuer: steuerZeilen(d),
@@ -233,7 +252,7 @@ export function lohnabrechnungPdfData(d: LohnabrechnungDocument) {
       row("Steuerpflichtiger Arbeitslohn, sonstige Bezüge", formatEuro(sonstigeBezuege)),
       row("Sozialversicherungsbrutto, laufend", formatEuro(b.svBrutto - svEinmalig)),
       row("Sozialversicherungsbrutto, einmalig", formatEuro(svEinmalig)),
-      ...(b.pauschalBrutto > 0 ? [row("Pauschal besteuerte Bezüge (§ 40a Abs. 2 EStG)", formatEuro(b.pauschalBrutto))] : []),
+      ...(b.pauschalBrutto > 0 ? [row("Pauschal besteuerte Bezüge (§ 40a EStG)", formatEuro(b.pauschalBrutto))] : []),
       row("Gesamtbrutto", formatEuro(b.brutto)),
     ],
     abzuege: laufend,

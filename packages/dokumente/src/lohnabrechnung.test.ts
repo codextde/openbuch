@@ -125,7 +125,7 @@ describe("Entgeltabrechnung als PDF (§ 108 GewO, EntgBV)", () => {
     );
     expect(data.bezuege[0]).toMatchObject({ steuer: "pauschal", sv: "ja" });
     expect(data.abzuege).toEqual([{ label: "Rentenversicherung", value: "-21,71 €" }]);
-    expect(data.brutto).toContainEqual({ label: "Pauschal besteuerte Bezüge (§ 40a Abs. 2 EStG)", value: "603,00 €" });
+    expect(data.brutto).toContainEqual({ label: "Pauschal besteuerte Bezüge (§ 40a EStG)", value: "603,00 €" });
     expect(data.arbeitgeber).toContainEqual({ label: "Pauschsteuer (§ 40a Abs. 2 EStG)", value: "12,06 €" });
   });
 

@@ -17,7 +17,7 @@ import {
   pflicht,
   steuerAbschnitt,
 } from "./abschnitte.ts";
-import { schluesselHinweise } from "./beitragsnachweis.ts";
+import { gerechnetePersonengruppe, schluesselHinweise } from "./beitragsnachweis.ts";
 import { abmeldungFrist, anmeldungFrist, jahresmeldungFrist } from "./termine.ts";
 import { datumText, type SvPerson } from "./typen.ts";
 import { type Unterbrechung, unterbrechungen } from "./unterbrechungen.ts";
@@ -61,9 +61,12 @@ export function anmeldung(e: MeldungenEingabe, zeitraum?: Zeitraum): DeuevMeldun
       frist: anmeldungFrist(beginn, e.zahltage),
       abschnitte: [empfaengerAbschnitt(p), personAbschnitt(p, nummerErsetzt), ...stattNummer, meldesachverhalt(grund, p, beginn, null)],
     },
-    [...ohneVersicherungsnummer(p), ...schluesselHinweise(p)],
+    [...ohneVersicherungsnummer(p), ...schluesselHinweise(p), ...(gerechnetePersonengruppe(p) === "110" ? [KURZFRISTIG] : [])],
   );
 }
+
+const KURZFRISTIG =
+  "Die Minijob-Zentrale antwortet auf die Anmeldung, ob es im Jahr schon eine kurzfristige Beschäftigung gab (§ 13 Abs. 2 DEÜV). Wenn ja, trag sie unter „Weitere Beschäftigungen“ ein; dann zählt OpenBuch die Tage zusammen.";
 
 /**
  * Sofortmeldung an die Datenstelle der Rentenversicherung, spätestens bei Aufnahme der Beschäftigung, nur in den
@@ -202,6 +205,8 @@ export function meldungen(e: MeldungenEingabe, bisJahr: number): DeuevMeldung[] 
       // Was vor einer laufenden Unterbrechung lag, ist mit ihr gemeldet
       ...jahreMitJahresmeldung(z, bisJahr)
         .filter((jahr) => !laufende(e, monatsgrenzen(jahr, 12).letzter))
+        // Kurzfristig Beschäftigte bekommen keine (§ 28a Abs. 9 Satz 2 SGB IV), nur die zur Unfallversicherung
+        .filter((jahr) => gerechnetePersonengruppe(personAm(e, `${jahr}-12-31`)) !== "110")
         .map((jahr) => jahresmeldung(e, jahr, z)),
       ...(ab ? [ab] : []),
     ];

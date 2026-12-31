@@ -14,10 +14,12 @@ Unter **Lohn › Abwesenheiten** siehst du den Monat aller Beschäftigten und tr
 | Urlaub, bezahlt frei, Beschäftigungsverbot | läuft weiter |
 | Krank | läuft bis zu sechs Wochen weiter, danach nicht mehr |
 | Krank ohne Lohnfortzahlung, Kind krank ohne Lohn, Mutterschutz | fällt weg, die Krankenkasse zahlt |
-| Elternzeit | fällt weg, außer die Person arbeitet in Teilzeit |
+| Elternzeit | fällt weg, außer solange die Person in Teilzeit arbeitet |
 | Unbezahlt frei | fällt weg |
 
 Fällt der Lohn weg, steht der Zeitraum als Anlass im [SV-Meldeportal](lohn-sv.md). Gehalt, Sozialversicherungstage und Meldungen folgen daraus, Entwürfe rechnet OpenBuch gleich neu. Ist ein Monat schon festgeschrieben, nennt die Seite ihn; die Änderung kommt mit einer [Korrektur](lohn-korrektur.md).
+
+Schutzfristen, den Zuschuss zum Mutterschaftsgeld, Teilzeit in der Elternzeit und was die Krankenkasse dir zurückzahlt, erklärt [Mutterschutz und Erstattungen](lohn-erstattung.md).
 
 Einen Monat ganz ohne Lohn vermerkst du zusätzlich bei der Person als [ruhend](lohn-mitarbeiter.md).
 
@@ -70,6 +72,5 @@ OpenBuch kennt die Feiertage deines Bundeslands. Gilt in deiner Gemeinde einer, 
 ## Was OpenBuch nicht rechnet
 
 - die Lohnfortzahlung nach dem Austritt, wenn du wegen der Krankheit gekündigt hast (§ 8 EFZG),
-- den Zuschuss zum Mutterschaftsgeld (§ 20 MuSchG) und die Erstattung nach U1 und U2,
 - die Quarantäne nach dem Infektionsschutzgesetz und Kurzarbeit,
 - den Durchschnitt aus wechselnden Zulagen und Provisionen für Urlaub und Krankheit.

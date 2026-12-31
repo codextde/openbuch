@@ -40,11 +40,16 @@ export async function bucheAbrechnung(tx: Tx, p: Abrechnung): Promise<string> {
   // Als Kleinunternehmer ohne Umsatzsteuer auf den Sachbezug (§ 19 Abs. 1 UStG). Es zählt der Monatsletzte; eingeschaltet gilt
   // der Status ab dem 1. Januar, auch wenn er erst nach dem abgerechneten Monat gespeichert ist (kleinunternehmerImZeitraum)
   const kleinunternehmer = sachbezugKfz > 0 && kleinunternehmerImZeitraum(await kleinunternehmerStand(tx), { von: date, bis: date }) === "ganz";
-  const r = lohnBuchung({ ...p, art: p.mitarbeiter.lohn.art }, books.kontenrahmen, books.rechtsform, {
-    sachbezugKfz,
-    fahrtkostenzuschuss: 0,
-    kleinunternehmer,
-  });
+  const r = lohnBuchung(
+    { ...p, art: p.mitarbeiter.lohn.art, kurzfristig: p.mitarbeiter.lohn.kurzfristig !== undefined },
+    books.kontenrahmen,
+    books.rechtsform,
+    {
+      sachbezugKfz,
+      fahrtkostenzuschuss: 0,
+      kleinunternehmer,
+    },
+  );
   if (!r.ok) throw new LohnError(`Die Abrechnung lässt sich nicht buchen: ${r.meldung}`);
   return post(tx, books, {
     date,

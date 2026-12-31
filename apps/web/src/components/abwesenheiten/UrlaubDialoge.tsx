@@ -12,7 +12,7 @@ import { Field } from "../Field.tsx";
 import { FormDialog } from "../FormDialog.tsx";
 import { MonthPicker } from "../MonthPicker.tsx";
 import { NoticeBanner } from "../NoticeBanner.tsx";
-import type { Stand } from "./AbwesenheitDialog.tsx";
+import type { Stand } from "./angaben.ts";
 
 /* Dialoge am Urlaubskonto: Resturlaub und Korrektur, Hinweis auf den Verfall, Auszahlung beim Austritt */
 

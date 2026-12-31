@@ -21,7 +21,7 @@ Steuerklasse, Faktor, Kinderfreibeträge, Kirchensteuer und Freibeträge kommen 
 
 Meldest du die Person später als sechs Wochen nach dem Referenzdatum an, gelten die Merkmale erst ab dem Tag der Anmeldung ([Fragen und Antworten für Arbeitgeber](https://www.elster.de/elsterweb/attachments/elstam_(arbeitgeber)/FAQ-PDF_AG.pdf)). OpenBuch nennt den letzten Tag.
 
-Im Minijob mit Pauschsteuer braucht es keine Anmeldung.
+Bei [pauschaler Besteuerung](lohn-minijob.md#minijob-versteuern) braucht es keine Anmeldung.
 
 ## Merkmale übernehmen
 
@@ -57,4 +57,4 @@ Endet die Beschäftigung oder wechselt die Person in einen Minijob mit Pauschste
 ## Nicht unterstützt
 
 - Das Merkmal des Ehegatten zur Kirchensteuer: Den Halbteilungsgrundsatz bei konfessionsverschiedener Ehe rechnet OpenBuch nicht, die ganze Kirchensteuer geht an die Kirche der Person.
-- Lohnsteuer nach einem Doppelbesteuerungsabkommen, die Pauschalen von 20 % und 25 % für Aushilfen und der Freibetrag der Aktivrente.
+- Lohnsteuer nach einem Doppelbesteuerungsabkommen und der Freibetrag der Aktivrente.

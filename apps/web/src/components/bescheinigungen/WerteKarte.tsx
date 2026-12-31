@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { NewTabLink } from "../NewTabLink.tsx";
 import { Formular } from "../sv-meldeportal/Formular.tsx";
 
-/** Karte mit Werten zum Abtippen im SV-Meldeportal, als PDF zum Weitergeben */
+/** Karte mit Werten zum Abtippen im SV-Meldeportal, auf Wunsch als PDF zum Weitergeben */
 export function WerteKarte({
   id,
   titel,
@@ -15,7 +15,7 @@ export function WerteKarte({
   id: string;
   titel: string;
   formular: string;
-  pdf: string;
+  pdf?: string | undefined;
   abschnitte: Abschnitt[];
   children?: ReactNode;
 }) {
@@ -25,9 +25,11 @@ export function WerteKarte({
         <h2 id={id} style={{ margin: 0 }}>
           {titel}
         </h2>
-        <a className="btn btn-sm" href={pdf} download>
-          Als PDF<span className="visually-hidden">: {titel}</span>
-        </a>
+        {pdf && (
+          <a className="btn btn-sm" href={pdf} download>
+            Als PDF<span className="visually-hidden">: {titel}</span>
+          </a>
+        )}
       </div>
       {children}
       <p className="small muted" style={{ margin: 0 }}>

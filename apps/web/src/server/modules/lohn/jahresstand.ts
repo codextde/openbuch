@@ -4,6 +4,7 @@ import { type Db, schema, type Tx } from "../../db/index.ts";
 import { lohnVortraege } from "../../db/openbuch/lohnbezuege.ts";
 import type { LohnVermerk } from "../../db/schema.ts";
 import { LohnError } from "./employees.ts";
+import { nachElstam } from "./sonderfaelle.ts";
 import { type Employee, ladeLohndaten } from "./lohndaten.ts";
 
 /*
@@ -159,7 +160,7 @@ export async function jahresstandVor(
     throw new LohnError("Nach einem Wiedereintritt im selben Jahr zählt die frühere Beschäftigung mit. Eine Einmalzahlung rechnet OpenBuch dann nicht.");
   }
   const vorarbeitgeber = vortraege.find((v) => v.jahr === year && v.art === "vorarbeitgeber")?.werte.arbeitslohn;
-  if (vorarbeitgeber === undefined && e.art !== "minijob" && imJahrEingetreten && Number(e.eintritt.slice(5, 7)) > 1) {
+  if (vorarbeitgeber === undefined && nachElstam(e) && imJahrEingetreten && Number(e.eintritt.slice(5, 7)) > 1) {
     throw new LohnError(
       `Der Eintritt war erst im ${monatsname(year, Number(e.eintritt.slice(5, 7)))}. Trag den Arbeitslohn früherer Arbeitgeber aus der Lohnsteuerbescheinigung ${year} ein, 0 ohne früheren Arbeitgeber.`,
     );

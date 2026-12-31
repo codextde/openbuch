@@ -1,4 +1,4 @@
-import type { Cents, OertlicherFeiertag, TeilmonatMethode, Urlaubsverfall } from "@haben/core";
+import type { Beschaeftigungsgruppe, Cents, Kurzfristig, OertlicherFeiertag, TeilmonatMethode, Urlaubsverfall, WeitereBeschaeftigung } from "@haben/core";
 import { date, jsonb, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 import { employees } from "../schema.ts";
 
@@ -32,6 +32,14 @@ export interface LohnZusatz {
   urlaubstage: number | null;
   /** Warum Personengruppe oder Beitragsgruppen von den abgeleiteten abweichen */
   schluesselNotiz: string;
+  /** Besondere Beschäftigung; kurzfristig steht in `art` als Minijob */
+  gruppe: "" | Beschaeftigungsgruppe;
+  /** Einschätzung zur kurzfristigen Beschäftigung */
+  kurzfristig: Kurzfristig;
+  /** Pauschale Lohnsteuer auf den ganzen Lohn (§ 40a Abs. 1 und 2a EStG) in Prozent; 0 ohne. Die 2 % im Minijob stehen in `pauschsteuer` */
+  pauschal: 0 | 20 | 25;
+  /** Die Person trägt die pauschale Lohnsteuer selbst */
+  pauschsteuerSelbst: boolean;
 }
 
 /** Spalten von `employees`, die ab einem Monat gelten und deshalb in den Fassungen stehen */
@@ -88,6 +96,11 @@ export interface PersonAngaben {
   austrittsgrund: string;
   /** Frühere Beschäftigung derselben Person */
   vorherigeBeschaeftigungId: string | null;
+  /** Beschäftigungen bei anderen Arbeitgebern */
+  weitere: WeitereBeschaeftigung[];
+  /** Eingang des Antrags auf Befreiung von der Rentenversicherungspflicht im Minijob und seiner Aufhebung; mit Datum geht es vor `rvBefreit` */
+  rvAntragAm: string | null;
+  rvAufhebungAm: string | null;
 }
 
 /** `id` ist die des Mitarbeiters */
@@ -140,6 +153,8 @@ export interface Lohnbetrieb {
   /** Feiertage der Gemeinde, die nicht im ganzen Land gelten */
   oertlicheFeiertage: OertlicherFeiertag[];
   urlaubsverfall: Urlaubsverfall;
+  /** Kirchensteuer auf pauschale Lohnsteuer: nur für Mitglieder mit Nachweis der übrigen, oder vereinfacht für alle */
+  kirchePauschal: "nachweis" | "vereinfacht";
   /** Tag der Krankheit, an dem ein Attest vorliegen muss; nach § 5 Abs. 1 EFZG der vierte, der Vertrag darf es früher verlangen */
   attestAbTag: number;
   /** Letzte Betriebsprüfung der Rentenversicherung: Tag ihres Endes und letzter geprüfter Monat (JJJJ-MM) */

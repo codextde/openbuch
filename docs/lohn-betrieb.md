@@ -18,5 +18,6 @@ Unter **Einstellungen › Lohn** stehen Angaben, die Abrechnung und Meldungen br
 | Unfallversicherung | Betriebsnummer der Berufsgenossenschaft, Unternehmensnummer, Gefahrtarifstelle und Höchstentgelt für die [UV-Jahresmeldung](lohn-sv.md#weitere-formulare-und-prüfungen) |
 | Betriebsprüfung der Rentenversicherung | Wie lange Unterlagen in der [Personalakte](lohn-personalakte.md#aufbewahrung-und-löschen) bleiben |
 | Lohnsteuer zahlen | IBAN des Finanzamts und ob es per Lastschrift abbucht, für [Beiträge und Lohnsteuer zahlen](lohn-buchung.md#beiträge-und-lohnsteuer-zahlen) |
+| Kirchensteuer auf pauschale Lohnsteuer | Nur für Mitglieder einer Kirche oder [vereinfacht für alle](lohn-minijob.md#kirchensteuer-auf-pauschale-lohnsteuer) |
 | Teilmonat | Wie OpenBuch das Gehalt bei [Eintritt oder Austritt im Monat](lohn-abrechnung.md#teilmonat) kürzt |
 | Lohn abrechnen bis zum | Tag von 1 bis 28. Haben führt ihn unter [Fristen](fristen.md) und erinnert per E-Mail, bis der Monat festgeschrieben ist |

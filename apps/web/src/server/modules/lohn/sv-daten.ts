@@ -73,7 +73,7 @@ export async function svLohnDaten(q: Db | Tx = db): Promise<SvLohnDaten> {
     (e: EmployeeRow) =>
     (jahr: number, monat: number): SvPerson => {
       const angaben = daten.angaben(e.id);
-      return { ...payslipMitarbeiter(daten.imMonat(e, jahr, monat)), ...(angaben ? { angaben, kinder: angaben.kinder } : {}) };
+      return { ...payslipMitarbeiter(daten.imMonat(e, jahr, monat)), ...(angaben ? { angaben, kinder: angaben.kinder, rvAntragAm: angaben.rvAntragAm } : {}) };
     };
   const stunden = (e: EmployeeRow) => (jahr: number) => {
     const monate = payslips

@@ -1,12 +1,25 @@
 import { isDeepStrictEqual } from "node:util";
-import { type Fehlzeit, germanDay, inCents, pflegemerkmale, type Pflegemerkmale } from "@haben/core";
+import {
+  BESCHAEFTIGUNGSGRUPPEN,
+  type Beschaeftigungsgruppe,
+  type Fehlzeit,
+  germanDay,
+  gruppeVon,
+  inCents,
+  type Mehrfach,
+  pflegemerkmale,
+  type Pflegemerkmale,
+  WEITERE_ARTEN,
+  type WeitereBeschaeftigung,
+} from "@haben/core";
 import { and, asc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { schema, type Db, type Tx } from "../../db/index.ts";
 import type { PayslipMitarbeiter } from "../../db/schema.ts";
 import { LOHN_SPALTEN, type LohnWerte, type LohnZusatz, mitarbeiterAngaben, mitarbeiterVersionen, type PersonAngaben } from "../../db/openbuch/lohn.ts";
-import { svAnlaesse } from "../../db/openbuch/sv-meldungen.ts";
+import { ladeFehlzeiten, schutzfristenMitZuschuss } from "./fehlzeiten.ts";
 import { ladeKassen } from "./krankenkassen.ts";
+import { mehrfachVon, rvBefreitImMonat } from "./mehrfach.ts";
 
 /*
  * Lohndaten mit Beginn: Gehalt, Steuer- und Versicherungsmerkmale gelten ab einem Monat (`openbuch_mitarbeiter_versionen`),
@@ -20,8 +33,12 @@ export type Employee = EmployeeRow &
   LohnZusatz & {
     /** Elterneigenschaft weder erfasst noch aus Zahl und Haken in `employees` zu erkennen */
     kinderUngeklaert?: boolean;
+    /** Weitere Beschäftigungen im Monat und was sie bedeuten; fehlt ohne solche */
+    mehrfach?: Mehrfach;
     /** Zeiten ohne Lohn aus den Anlässen im SV-Meldeportal */
     fehlzeiten?: readonly Fehlzeit[];
+    /** Erste Tage der Schutzfristen mit Zuschuss zum Mutterschaftsgeld; für sie steht kein Großbuchstabe U (R 41.2 Satz 3 LStR) */
+    mitZuschuss?: readonly string[];
   };
 
 const cents = (label: string) =>
@@ -55,9 +72,29 @@ export const lohnZusatzFelder = {
   arbeitetFeiertags: z.boolean().default(false),
   urlaubstage: z.number().int().min(0).max(3650).nullable().default(null),
   schluesselNotiz: text(300),
+  gruppe: z.enum(["", ...(Object.keys(BESCHAEFTIGUNGSGRUPPEN) as Beschaeftigungsgruppe[])]).default(""),
+  kurzfristig: z
+    .object({ berufsmaessig: z.enum(["", "nein", "ja"]), landwirtschaft: z.boolean(), sofort: z.boolean() })
+    .default({ berufsmaessig: "", landwirtschaft: false, sofort: false }),
+  pauschal: z.union([z.literal(0), z.literal(20), z.literal(25)]).default(0),
+  pauschsteuerSelbst: z.boolean().default(false),
 };
 const zusatzSchema = z.object(lohnZusatzFelder) satisfies z.ZodType<LohnZusatz, unknown>;
 const OHNE_ZUSATZ: LohnZusatz = zusatzSchema.parse({});
+
+const weitereSchema = z
+  .object({
+    arbeitgeber: z.string().trim().min(1, "Der Arbeitgeber der weiteren Beschäftigung fehlt").max(100),
+    art: z.enum(Object.keys(WEITERE_ARTEN) as [WeitereBeschaeftigung["art"], ...WeitereBeschaeftigung["art"][]]),
+    von: isoDate,
+    bis: isoDate.nullable().default(null),
+    entgelt: cents("Entgelt der weiteren Beschäftigung").default(0),
+    arbeitstage: z.number().int().min(0).max(366).nullable().default(null),
+    kvFrei: z.boolean().nullable().default(null),
+  })
+  .refine((w) => w.bis === null || w.bis >= w.von, "Das Ende der weiteren Beschäftigung liegt vor ihrem Beginn")
+  .refine((w) => w.art !== "kurzfristig" || w.bis !== null, "Eine kurzfristige Beschäftigung braucht ihr Ende")
+  .refine((w) => w.art === "kurzfristig" || w.entgelt > 0, "Das Entgelt der weiteren Beschäftigung fehlt");
 
 export const personAngabenSchema = z.object({
   geschlecht: z.enum(["", "w", "m", "d", "x"]).default(""),
@@ -83,6 +120,9 @@ export const personAngabenSchema = z.object({
     .default(null),
   austrittsgrund: text(200),
   vorherigeBeschaeftigungId: z.uuid().nullable().default(null),
+  weitere: z.array(weitereSchema).max(20).default([]),
+  rvAntragAm: isoDate.nullable().default(null),
+  rvAufhebungAm: isoDate.nullable().default(null),
 }) satisfies z.ZodType<PersonAngaben, unknown>;
 
 /** Lohndaten einer Zeile, die noch keine Fassung hat */
@@ -121,30 +161,6 @@ export interface Lohndaten {
   geaendertAm: (id: string, jahr: number, monat: number) => Date | null;
 }
 
-const OHNE_LOHN = ["leistung", "elternzeit", "dienst", "unbezahlt"] as const;
-type Anlass = Pick<typeof svAnlaesse.$inferSelect, "art" | "von" | "bis" | "angaben">;
-
-/** Der Anlass als Zeit ohne Lohn; wer in der Elternzeit arbeitet, wird weiter bezahlt */
-export const alsFehlzeit = ({ art, von, bis, angaben }: Anlass): Fehlzeit[] =>
-  (OHNE_LOHN as readonly string[]).includes(art) && !angaben.arbeitet ? [{ art: art as Fehlzeit["art"], von, bis }] : [];
-
-/** Anlässe ohne Lohn je Mitarbeiter */
-async function ladeFehlzeiten(q: Db | Tx, ids: readonly string[]): Promise<Map<string, Fehlzeit[]>> {
-  const a = svAnlaesse;
-  const zeilen =
-    ids.length === 0
-      ? []
-      : await q
-          .select()
-          .from(a)
-          .where(and(inArray(a.employeeId, [...ids]), inArray(a.art, [...OHNE_LOHN])));
-  const zeiten = new Map<string, Fehlzeit[]>();
-  for (const z of zeilen) zeiten.set(z.employeeId, [...(zeiten.get(z.employeeId) ?? []), ...alsFehlzeit(z)]);
-  return zeiten;
-}
-
-export const fehlzeitenVon = async (q: Db | Tx, id: string): Promise<Fehlzeit[]> => (await ladeFehlzeiten(q, [id])).get(id) ?? [];
-
 /** Fassungen und Angaben zur Person der genannten Mitarbeiter, einmal gelesen für beliebig viele Monate */
 export async function ladeLohndaten(q: Db | Tx, ids: readonly string[]): Promise<Lohndaten> {
   const [versionen, personen] =
@@ -167,6 +183,7 @@ export async function ladeLohndaten(q: Db | Tx, ids: readonly string[]): Promise
   const angabenVom = new Map(personen.map((p) => [p.id, p.updatedAt]));
   const kassen = await ladeKassen(q);
   const fehlzeiten = await ladeFehlzeiten(q, ids);
+  const mitZuschuss = await schutzfristenMitZuschuss(q, ids);
   return {
     angaben: (id) => angaben.get(id) ?? null,
     geaendertAm(id, jahr, monat) {
@@ -180,10 +197,14 @@ export async function ladeLohndaten(q: Db | Tx, ids: readonly string[]): Promise
       const werte = { ...OHNE_ZUSATZ, ...fassungAm(fassungen.get(e.id) ?? [], monatsanfang(jahr, monat))?.werte };
       const person = angaben.get(e.id) ?? null;
       const zusammen = kassen.mitSaetzen({ ...e, ...werte, ...pflegeImMonat(e, person, jahr, monat) }, jahr, monat);
+      const mehrfach = mehrfachVon(zusammen, person?.weitere, jahr, monat);
       return {
         ...zusammen,
+        rvBefreit: rvBefreitImMonat(zusammen.rvBefreit, person, jahr, monat),
+        ...(mehrfach ? { mehrfach } : {}),
         kinderUngeklaert: !person?.kinder && !zusammen.kinderlosenzuschlag && zusammen.kinderUnter25 === 0,
         fehlzeiten: fehlzeiten.get(e.id) ?? [],
+        ...(mitZuschuss.has(e.id) ? { mitZuschuss: mitZuschuss.get(e.id)! } : {}),
       };
     },
   };
@@ -226,6 +247,10 @@ function ausAbrechnung(e: EmployeeRow, m: PayslipMitarbeiter): LohnWerte {
     u1Satz: lohn.umlagen.u1,
     u2Satz: lohn.umlagen.u2,
     ...lohn.minijob,
+    gruppe: gruppeVon(lohn),
+    ...(lohn.kurzfristig ? { kurzfristig: lohn.kurzfristig } : {}),
+    pauschal: lohn.pauschal ?? 0,
+    pauschsteuerSelbst: lohn.pauschsteuerSelbst ?? false,
     personengruppe: m.personengruppe,
     beitragsgruppen: m.beitragsgruppen,
     taetigkeitsschluessel: m.taetigkeitsschluessel,

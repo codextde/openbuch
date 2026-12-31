@@ -1,5 +1,14 @@
 import { tabTitel } from "../../../lib/tab-titel.ts";
-import { formatEuro, KONFESSIONEN, type LstbWerte, kalenderjahr, monatsname, zeileMehrjaehrig } from "@haben/core";
+import {
+  BESCHEINIGUNG_ZEILEN,
+  type BescheinigungZeile,
+  formatEuro,
+  KONFESSIONEN,
+  type LstbWerte,
+  kalenderjahr,
+  monatsname,
+  zeileMehrjaehrig,
+} from "@haben/core";
 import { Link, createFileRoute, notFound, useNavigate, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useId, useState, type FormEvent } from "react";
@@ -178,6 +187,7 @@ function Werte({ werte: w, name }: { werte: LstbWerte; name: string }) {
     ["5. Solidaritätszuschlag", formatEuro(w.soli)],
     ["6. Kirchensteuer des Arbeitnehmers", formatEuro(w.kirchensteuer)],
     ...wenn(w.mehrjaehrig, `${zeileMehrjaehrig(w.jahr)}. Entschädigungen und Arbeitslohn für mehrere Jahre, in 3. enthalten`),
+    ...Object.entries(w.weitere ?? {}).flatMap(([nr, betrag]) => wenn(betrag, `${nr}. ${BESCHEINIGUNG_ZEILEN[Number(nr) as BescheinigungZeile]}`)),
     ["22. a) Arbeitgeberanteil Rentenversicherung", formatEuro(w.rvArbeitgeber)],
     ["23. a) Arbeitnehmeranteil Rentenversicherung", formatEuro(w.rvArbeitnehmer)],
     ...wenn(w.zuschussGkv, "24. a) Steuerfreier Zuschuss zur gesetzlichen Krankenversicherung"),

@@ -27,6 +27,7 @@ export function MitarbeiterForm({
   initial,
   arten,
   kassen,
+  kurzfristigVorher = [],
   submitLabel,
   busy,
   stand = "",
@@ -36,6 +37,7 @@ export function MitarbeiterForm({
   initial: MitarbeiterWerte;
   arten: readonly Beschaeftigungsart[];
   kassen: AbschnittProps["kassen"];
+  kurzfristigVorher?: AbschnittProps["kurzfristigVorher"];
   submitLabel: string;
   busy: boolean;
   /** Ändert er sich, zeigt das Formular wieder `initial`, etwa nach dem Speichern einer Änderung, die erst später gilt */
@@ -62,6 +64,7 @@ export function MitarbeiterForm({
     feld: (key) => ({ value: w[key], onChange: (e) => setW((alt) => ({ ...alt, [key]: e.target.value })) }),
     error: pruefung.error,
     kassen,
+    kurzfristigVorher,
   };
 
   function absenden(event: FormEvent) {

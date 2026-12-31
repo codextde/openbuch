@@ -1,4 +1,7 @@
+import { addDays } from "../holidays.ts";
 import type { Fehlzeit } from "../lohnabrechnung/index.ts";
+import type { Cents } from "../money.ts";
+import type { Geburt } from "./mutterschutz.ts";
 
 /* Abwesenheiten und was sie für den Lohn bedeuten (docs/lohn-abwesenheiten.md) */
 
@@ -35,7 +38,7 @@ export const ABWESENHEITSARTEN = {
     label: "Mutterschutz",
     kurz: "M",
     lohn: "leistung",
-    hilfe: "Die Schutzfristen vor und nach der Geburt. Den Zuschuss zum Mutterschaftsgeld (§ 20 MuSchG) rechnet OpenBuch nicht aus",
+    hilfe: "Die Schutzfristen vor und nach der Geburt. Die Kasse zahlt Mutterschaftsgeld, die Firma den Rest bis zum Netto (§ 20 MuSchG)",
   },
   beschaeftigungsverbot: {
     label: "Beschäftigungsverbot",
@@ -50,6 +53,22 @@ export const ABWESENHEITSARTEN = {
 
 export type AbwesenheitsartKey = keyof typeof ABWESENHEITSARTEN;
 export const ABWESENHEITSART_KEYS = Object.keys(ABWESENHEITSARTEN) as AbwesenheitsartKey[];
+/** Was nur zu einzelnen Arten gehört; Tage JJJJ-MM-TT */
+export interface AbwesenheitAngaben extends Geburt {
+  /** Mutterschutz: Netto je Kalendertag, wenn es von der Rechnung abweicht, und das aus Beschäftigungen bei anderen */
+  nettoJeTag?: Cents | undefined;
+  weiteresNettoJeTag?: Cents | undefined;
+  /** Beschäftigungsverbot: Attest (§ 16 MuSchG) oder Gefährdung, Nacht- und Mehrarbeit (§§ 4, 5, 11, 13 MuSchG); teilweise mit weniger Stunden */
+  verbot?: "aerztlich" | "betrieblich" | undefined;
+  teilweise?: boolean | undefined;
+  /** Krank: wer die Kosten am Ende trägt, für den Erstattungsantrag */
+  ursache?: "arbeitsunfall" | "dritte" | undefined;
+  /** Kind krank: Vorname aus der Kinderliste der Person */
+  kind?: string | undefined;
+  /** Elternzeit: Zeiten mit Teilzeit im Betrieb */
+  phasen?: { von: string; bis: string | null }[] | undefined;
+}
+
 /** Halbe Tage gibt es nur, wo der Lohn weiterläuft und keine Frist in Kalendertagen zählt */
 export const mitHalbenTagen = (art: AbwesenheitsartKey): boolean => art === "urlaub" || art === "sonderurlaub";
 
@@ -67,7 +86,22 @@ export interface Abwesenheit {
   folgtAuf: string | null;
   /** Elternzeit mit Teilzeit im Betrieb: Der Lohn läuft weiter */
   arbeitet: boolean;
+  angaben?: AbwesenheitAngaben;
 }
+
+type Zeit = { von: string; bis: string | null };
+
+/** Was von einer Zeit ohne die andere bleibt */
+function ohneZeit(z: Zeit, weg: Zeit): Zeit[] {
+  if ((weg.bis !== null && weg.bis < z.von) || (z.bis !== null && weg.von > z.bis)) return [z];
+  const davor = weg.von > z.von ? [{ von: z.von, bis: addDays(weg.von, -1) }] : [];
+  const danach = weg.bis !== null && (z.bis === null || weg.bis < z.bis) ? [{ von: addDays(weg.bis, 1), bis: z.bis }] : [];
+  return [...davor, ...danach];
+}
+
+/** Zeiten der Abwesenheit, in denen die Person nicht arbeitet: ohne die Teilzeit in der Elternzeit */
+export const ohneArbeit = (a: Pick<Abwesenheit, "von" | "bis" | "arbeitet" | "angaben">): Zeit[] =>
+  a.arbeitet ? [] : (a.angaben?.phasen ?? []).reduce<Zeit[]>((zeiten, p) => zeiten.flatMap((z) => ohneZeit(z, p)), [{ von: a.von, bis: a.bis }]);
 
 export const anTag = (a: Pick<Abwesenheit, "von" | "bis">, tag: string): boolean => a.von <= tag && (a.bis === null || tag <= a.bis);
 /** Anteil des Tages, der frei ist */

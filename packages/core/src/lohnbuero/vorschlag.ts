@@ -18,6 +18,14 @@ export interface LohnbueroZahlung {
   monat: string;
 }
 
+/** Beantragte Erstattung (U1, U2), die noch nicht da ist */
+export interface OffeneErstattung {
+  betrag: Cents;
+  kasse: string;
+  umlage: string;
+  monat: string;
+}
+
 const KRANKENKASSE = /krankenkasse|knappschaft|minijob|\b(aok|barmer|dak|tk|ikk|bkk|hkk|kkh|hek)\b|techniker/i;
 /** „Entgelt“ und „Vergütung“ schreiben auch Lieferanten und freie Mitarbeiter; dort zählt nur der genaue Betrag */
 const LOHNZWECK = /\b(lohn|löhne|gehalt|gehälter|gehaltszahlung|lohnzahlung|bezüge)\b/i;
@@ -27,6 +35,20 @@ const nenntKasse = (gegenpartei: string, name: string | null) => {
   const wort = name?.trim().split(/\s+/)[0]?.toLowerCase();
   return KRANKENKASSE.test(gegenpartei) || Boolean(wort && wort.length > 2 && gegenpartei.toLowerCase().includes(wort));
 };
+
+/** Eingang der Krankenkasse über genau den Betrag eines Antrags oder aller offenen zusammen */
+export function suggestErstattung(
+  tx: Pick<MatchTransaction, "amount" | "counterpartyName" | "purpose">,
+  offen: readonly OffeneErstattung[],
+): DirectSuggestion | null {
+  if (tx.amount <= 0) return null;
+  const passend = offen.filter((o) => nenntKasse(tx.counterpartyName, o.kasse));
+  const einzeln = passend.findLast((o) => o.betrag === tx.amount);
+  const zusammen = passend.length > 1 && passend.reduce((s, o) => s + o.betrag, 0) === tx.amount;
+  if (!einzeln && !zusammen) return null;
+  const was = einzeln ? `Erstattung ${einzeln.umlage.toUpperCase()} für ${einzeln.monat}` : `${passend.length} Erstattungen zusammen`;
+  return { kind: "aagErstattung", reasons: [`${was}, beantragt bei ${(einzeln ?? passend[0]!).kasse}`] };
+}
 
 export function suggestLohnbuero(
   tx: Pick<MatchTransaction, "amount" | "counterpartyName" | "purpose">,

@@ -1,6 +1,8 @@
 import type { LohnStammdaten } from "./lohnabrechnung/typen.ts";
+import { pauschalBesteuert } from "./lohnabrechnung/pauschal.ts";
 import { privateVorsorge2025 } from "./lohnsteuer/index.ts";
 import { istMinijob, type LstbAbrechnung, type LstbEingabe, type LstbMerkmale, type LstbWerte, type VORTRAG_ZEILEN } from "./lohnsteuerbescheinigung.ts";
+import type { BescheinigungZeile } from "./lohnarten.ts";
 import type { Cents } from "./money.ts";
 
 /* Beträge und Merkmale der Lohnsteuerbescheinigung aus den Abrechnungen, die nach den ELStAM versteuert sind */
@@ -28,8 +30,9 @@ export function werteAus(e: LstbEingabe, abrechnungen: readonly LstbAbrechnung[]
   const { jahr } = e;
   const vortrag = e.vortrag?.bescheinigung === "gemeinsam" ? e.vortrag : null;
   const summe = (f: (a: LstbAbrechnung) => Cents) => abrechnungen.reduce((s, a) => s + f(a), 0);
-  // Beiträge auf pauschal Besteuertes gehören nicht hinein; im Minijob ist nur die Abfindung nach den ELStAM versteuert
-  const beitraege = (f: (sv: LstbAbrechnung["sv"]) => Cents) => summe((a) => (istMinijob(a) ? 0 : f(a.sv)));
+  // Beiträge auf pauschal Besteuertes gehören nicht hinein; im Minijob mit Pauschsteuer ist nur die Abfindung nach den ELStAM
+  // versteuert. Nach den ELStAM besteuert zählen auch die 15 % des Arbeitgebers zur Rentenversicherung (LStH, Anhang 23 I Nr. 11)
+  const beitraege = (f: (sv: LstbAbrechnung["sv"]) => Cents) => summe((a) => (pauschalBesteuert(a.stammdaten) ? 0 : f(a.sv)));
   const freiwillig = (f: (sv: LstbAbrechnung["sv"]) => Cents) =>
     summe((a) => (!istMinijob(a) && a.stammdaten.kv.art === "gesetzlich" && a.stammdaten.kv.freiwillig ? f(a.sv) : 0));
   const zuschussGkv = freiwillig((sv) => sv.kv.ag + sv.kvZusatz.ag);
@@ -52,6 +55,8 @@ export function werteAus(e: LstbEingabe, abrechnungen: readonly LstbAbrechnung[]
   const zuschussbeitrag = letzteKv.art === "privat" ? (letzteKv.beitragKv ?? 0) + (letzteKv.beitragPv ?? 0) : 0;
   const davor = (zeile: (typeof VORTRAG_ZEILEN)[number]) => vortrag?.werte[zeile] ?? 0;
   const pkvDavor = vortrag?.werte.pkvBasis ?? 0;
+  const zeilen = [...new Set(abrechnungen.flatMap((a) => Object.keys(a.weitere ?? {})))].map(Number) as BescheinigungZeile[];
+  const weitere = Object.fromEntries(zeilen.map((zeile) => [zeile, summe((a) => a.weitere?.[zeile] ?? 0)]));
   const mehrjaehrig = summe((a) => a.mehrjaehrig ?? 0) + davor("mehrjaehrig");
   return {
     jahr,
@@ -62,6 +67,7 @@ export function werteAus(e: LstbEingabe, abrechnungen: readonly LstbAbrechnung[]
     soli: summe((a) => a.soli) + davor("soli"),
     kirchensteuer: summe((a) => a.kirchensteuer) + davor("kirchensteuer"),
     ...(mehrjaehrig > 0 ? { mehrjaehrig } : {}),
+    ...(zeilen.length > 0 ? { weitere } : {}),
     rvArbeitgeber: beitraege((sv) => sv.rv.ag) + davor("rvArbeitgeber"),
     rvArbeitnehmer: beitraege((sv) => sv.rv.an) + davor("rvArbeitnehmer"),
     ...(zuschussGkv > 0 ? { zuschussGkv } : {}),

@@ -18,7 +18,7 @@ function rente(e: Minijob, w: SvJahreswerte): { bemessung: Cents; an: Cents; ag:
   const ag = beitrag(e.entgelt, w.minijobRvAg);
   if (e.rvBefreit) return { bemessung: e.entgelt, an: 0, ag };
   // Im Teilmonat gilt die Mindestbemessung anteilig nach Kalendertagen
-  const mindestens = anteilig(w.minijobRvMindestbemessung, e.svTage ?? 30);
+  const mindestens = e.mindestbemessung === false ? 0 : anteilig(w.minijobRvMindestbemessung, e.svTage ?? 30);
   if (e.entgelt > mindestens) {
     const an = beitrag(e.entgelt, w.rv - w.minijobRvAg);
     return { bemessung: e.entgelt, an, ag: beitrag(e.entgelt, w.rv) - an };

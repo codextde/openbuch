@@ -190,6 +190,11 @@ describe.skipIf(!testDatabaseUrl)("Abwesenheiten (Postgres)", () => {
     await lohn.loescheAbwesenheit(actor, { id: krank!.id, employeeId: id });
     await lohn.ausfallUebernehmen(actor, { employeeId: id, jahr: 2026, monat: 4 });
     expect((await zeile(4)).brutto).toBe(144 * 20_00);
+    // Zahlt ein wiederkehrender Bezug die Stunden schon, kommen sie nicht noch einmal dazu
+    await sql`delete from openbuch_lohnangaben where lohnart = 'feiertagslohn'`;
+    await lohn.saveLohnangabe(actor, { employeeId: id, lohnart: "feiertagslohn", von: "2026-04", intervall: "monatlich", menge: 10_00 });
+    await lohn.ausfallUebernehmen(actor, { employeeId: id, jahr: 2026, monat: 4 });
+    expect((await zeile(4)).brutto).toBe(144 * 20_00);
   });
 
   it("druckt den Stand des Urlaubskontos auf die Abrechnung und zeigt den Monat des Teams", async () => {

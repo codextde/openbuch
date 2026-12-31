@@ -1,5 +1,6 @@
 import type { Cents } from "../money.ts";
 import type { SvEingabe } from "../sozialversicherung/index.ts";
+import { arbeitstageImZeitraum } from "./kalender.ts";
 import { type LohnabrechnungEingabe, type MinijobJahr, regelmaessigesEntgelt, sonderzahlungenImJahr } from "./typen.ts";
 import type { Abrechnungszeitraum } from "./zeitraum.ts";
 
@@ -9,6 +10,9 @@ export function jahresprognose(e: LohnabrechnungEingabe, jahr: MinijobJahr, entg
   const nochVereinbart = Math.max(sonderzahlungenImJahr(s, e.regelmaessig) - jahr.einmalig - einmal, 0);
   return { prognose: jahr.bisher + entgelt + einmal + jahr.rest * (s.monatsgehalt + (e.regelmaessig?.monatlich ?? 0)) + nochVereinbart, monate: jahr.monate };
 }
+
+/** U1 im kurzfristigen Job nur, wenn er länger als vier Wochen dauert (§ 3 Abs. 3 EFZG) */
+const laengerAlsVierWochen = (von: string, bis: string | null) => bis === null || arbeitstageImZeitraum(von, bis, [1, 1, 1, 1, 1, 1, 1]) > 28;
 
 /** Eingabe der Sozialversicherung für den laufenden Lohn und Einmaliges eines Monats */
 export function svEingabe(e: LohnabrechnungEingabe, entgelt: Cents, einmal: Cents, { svTage, lohntage }: Abrechnungszeitraum): SvEingabe {
@@ -40,19 +44,35 @@ export function svEingabe(e: LohnabrechnungEingabe, entgelt: Cents, einmal: Cent
       pflege: s.pflege,
       sachsen: e.bundesland === "SN",
       umlagen: s.umlagen,
+      ...(s.mehrfach ? { mehrfach: { ...s.mehrfach, regelmaessig: s.mehrfach.andere } } : {}),
       ...einmalzahlung,
     };
   }
+  const teilmonat = lohntage === 30 ? {} : { svTage: lohntage };
+  if (s.kurzfristig) {
+    return {
+      personengruppe: "kurzfristig",
+      entgelt,
+      ...teilmonat,
+      u1: s.umlagen.u1 !== null && laengerAlsVierWochen(s.eintritt, s.austritt),
+      ...einmalzahlung,
+    };
+  }
+  // Weitere Minijobs, die mit diesem in der Grenze bleiben
+  const weitere = s.mehrfach?.andere.reduce((summe, n) => summe + n, 0) ?? 0;
+  const prognose = e.minijobJahr ? jahresprognose(e, e.minijobJahr, entgelt, einmal) : null;
   return {
     personengruppe: "minijob",
     entgelt,
-    ...(lohntage === 30 ? {} : { svTage: lohntage }),
+    ...teilmonat,
     gesetzlichKrankenversichert: s.kv.art === "gesetzlich",
     rvBefreit: s.minijob.rvBefreit,
     pauschsteuer: s.minijob.pauschsteuer,
     u1: s.umlagen.u1 !== null,
     ...(e.ueberschreitung ? { ueberschreitung: e.ueberschreitung } : {}),
-    ...(e.minijobJahr ? { jahr: jahresprognose(e, e.minijobJahr, entgelt, einmal) } : {}),
+    ...(prognose ? { jahr: { ...prognose, prognose: prognose.prognose + weitere * prognose.monate } } : {}),
+    ...(weitere > 0 ? { weitere } : {}),
+    ...(s.mehrfach?.haupt || weitere > 0 ? { mindestbemessung: false } : {}),
     ...einmalzahlung,
   };
 }

@@ -3,14 +3,16 @@ import {
   type DirectSuggestion,
   type LohnbueroZahlung,
   type MatchTransaction,
+  type OffeneErstattung,
   type OwnAccount,
+  suggestErstattung,
   suggestLohnbuero,
   suggestLohnsteuer,
   suggestSozialversicherung,
   suggestStammeinlage,
 } from "@haben/core";
 import { offeneEinlage } from "../buchhaltung/index.ts";
-import { lstaZahlbetraege } from "../lohn/index.ts";
+import { lstaZahlbetraege, offeneErstattungen } from "../lohn/index.ts";
 import { offeneLohnzahlungen } from "../lohnbuero/index.ts";
 import { eigeneRegeln, type RegelAnwendung } from "./eigene-regeln.ts";
 import { offeneSvBeitraege } from "./sv-offen.ts";
@@ -20,6 +22,7 @@ export interface RegelStand {
   lohnsteuer: Awaited<ReturnType<typeof lstaZahlbetraege>>;
   svOffen: Cents;
   lohnbuero: LohnbueroZahlung[];
+  erstattungen: OffeneErstattung[];
   einlageOffen: Cents;
   /** Von Hand angelegte Regeln (eigene-regeln.ts) */
   eigene: RegelAnwendung;
@@ -30,6 +33,7 @@ export async function regelStand(): Promise<RegelStand> {
     lohnsteuer: await lstaZahlbetraege(),
     svOffen: await offeneSvBeitraege(),
     lohnbuero: await offeneLohnzahlungen(),
+    erstattungen: await offeneErstattungen(),
     einlageOffen: await offeneEinlage(),
     eigene: await eigeneRegeln(),
   };
@@ -44,6 +48,7 @@ export function regelVorschlag(tx: MatchTransaction & { bankAccountId: string },
   return (
     suggestLohnsteuer(tx, stand.lohnsteuer) ??
     suggestLohnbuero(tx, stand.lohnbuero) ??
+    suggestErstattung(tx, stand.erstattungen) ??
     suggestSozialversicherung(tx, stand.svOffen) ??
     (konto ? suggestStammeinlage(tx, stand.einlageOffen, konto) : null) ??
     stand.eigene(tx, konto)

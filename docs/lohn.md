@@ -37,6 +37,10 @@ Was Haben nicht sicher kann, meldet es als „nicht unterstützt“ und rechnet 
 
     Midijob, Pflege, private Versicherung.
 
+- :material-account-clock-outline: **[Minijob und Aushilfen](lohn-minijob.md)**
+
+    Besteuerung, Befreiung, mehrere Jobs, kurzfristig.
+
 - :material-truck-outline: **[Dienstwagen](lohn-dienstwagen.md)**
 
     Sachbezug nach dem Listenpreis.
@@ -112,19 +116,19 @@ Was Haben nicht sicher kann, meldet es als „nicht unterstützt“ und rechnet 
 | Stufe | Beschäftigung | Was Haben rechnet |
 | --- | --- | --- |
 | A | Gesellschafter-Geschäftsführer ohne Sozialversicherungspflicht | Lohnsteuer, Soli und Kirchensteuer ohne Renten- und Arbeitslosenversicherung; freiwillig gesetzlich oder privat versichert, ohne Zuschuss des Arbeitgebers; auf Wunsch mit [Dienstwagen](lohn-dienstwagen.md) als Sachbezug |
-| B | Minijob im gewerblichen Bereich mit Pauschsteuer | Der Arbeitgeber zahlt Pauschalen zur Kranken- und Rentenversicherung, 2 % Pauschsteuer und die Umlagen einschließlich Insolvenzgeldumlage. Ohne Befreiung gehen 3,6 % für die Rentenversicherung vom Lohn ab, bei weniger als 175 € kann der [Mindestbeitrag](https://www.minijob-zentrale.de/DE/die-minijobs/rentenversicherungspflicht/detailseite.html) den Eigenanteil erhöhen. Haben rundet wie der Minijob-Rechner der Minijob-Zentrale. |
+| B | [Minijob](lohn-minijob.md) im gewerblichen Bereich | Der Arbeitgeber zahlt Pauschalen zur Kranken- und Rentenversicherung, 2 % Pauschsteuer und die Umlagen einschließlich Insolvenzgeldumlage. Ohne Befreiung gehen 3,6 % für die Rentenversicherung vom Lohn ab, bei weniger als 175 € kann der [Mindestbeitrag](https://www.minijob-zentrale.de/DE/die-minijobs/rentenversicherungspflicht/detailseite.html) den Eigenanteil erhöhen. Haben rundet wie der Minijob-Rechner der Minijob-Zentrale. Statt der Pauschsteuer geht auch Lohnsteuer nach den ELStAM. [Kurzfristig Beschäftigte](lohn-minijob.md#kurzfristig-beschäftigen) rechnet OpenBuch ohne Beiträge, nur mit Umlagen ab. |
 | C | Sozialversicherungspflichtig [Angestellte](lohn-angestellte.md) mit Monatsgehalt oder Stundenlohn | Lohnsteuer mit Freibetrag, Hinzurechnungsbetrag und Faktor, dazu Kranken-, Pflege-, Renten- und Arbeitslosenversicherung, Umlagen und der Zuschuss zur privaten Versicherung; auf Wunsch mit [Dienstwagen](lohn-dienstwagen.md) als Sachbezug |
 
 **Stufe C ist zum Gegenprüfen:** Vergleiche die Beträge mit einem Lohnprogramm oder der Steuerberatung und bestätige das beim Festschreiben ([warum](lohn-angestellte.md#gegenprüfen)). Lässt du lieber extern abrechnen, vermerkst du den Zeitraum unter [Kein Lohn in Haben](lohn-mitarbeiter.md#kein-lohn-in-haben). Der Vermerk allein bucht keinen Lohn: Die Summen aus der Abrechnung buchst du unter [Lohnbuchungen](lohnbuero.md).
 
 Nicht unterstützt sind:
 
-- Betriebsrente und beim [Dienstwagen](lohn-dienstwagen.md#was-haben-nicht-rechnet) alles außer Verbrennern nach der Listenpreismethode; [Einmalzahlungen](lohn-abrechnung.md#einmalzahlungen) nur mit den dort genannten Grenzen,
-- Kurzarbeit, Pfändungen, Mehrfachbeschäftigung,
-- Auszubildende, Werkstudenten, Beschäftigte mit Altersrente oder nach der Regelaltersgrenze und kurzfristige Beschäftigung,
+- Betriebsrente und Dienstrad, beim [Dienstwagen](lohn-dienstwagen.md#was-haben-nicht-rechnet) alles außer Verbrennern nach der Listenpreismethode; [Einmalzahlungen](lohn-abrechnung.md#einmalzahlungen) nur mit den dort genannten Grenzen,
+- Kurzarbeit, Pfändungen und einzelne Fälle [mehrerer Beschäftigungen](lohn-minijob.md#weitere-beschäftigungen),
+- Auszubildende, Werkstudenten, Beschäftigte mit Altersrente oder nach der Regelaltersgrenze,
 - eigene [Personengruppen- oder Beitragsgruppenschlüssel](lohn-mitarbeiter.md), die von den abgeleiteten abweichen,
 - ein Zuschuss zur privaten Krankenversicherung des Geschäftsführers,
-- Minijobs mit Lohnsteuer nach den ELStAM (nur eine [Abfindung](lohn-abrechnung.md#einmalzahlungen) versteuert OpenBuch dort danach) und im Privathaushalt.
+- Minijobs im Privathaushalt.
 
 Kirchensteuer rechnet Haben für die Merkmale ev, rk, lt, rf und ak, mit 8 % in Baden-Württemberg und Bayern, sonst 9 %; maßgeblich ist das Bundesland in den [Firmendaten](einrichtung-firmendaten.md#firmendaten).
 

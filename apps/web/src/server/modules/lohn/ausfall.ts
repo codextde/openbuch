@@ -1,16 +1,15 @@
-import { type Ausfallstunden, formatHundredths, LOHNARTEN, monatsgrenzen } from "@haben/core";
-import { and, eq, inArray } from "drizzle-orm";
+import { type Ausfallstunden, formatHundredths, LOHNARTEN } from "@haben/core";
+import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { db, type Db, schema, type Tx } from "../../db/index.ts";
-import { lohnangaben } from "../../db/openbuch/lohnbezuege.ts";
 import { ausfallImMonat } from "./abwesenheit-daten.ts";
-import { saveLohnangabe } from "./bezuege-speichern.ts";
+import { ersetzeImMonat } from "./bezuege-speichern.ts";
 import { angabenVon, gilt, monatText } from "./bezuege.ts";
 import { LohnError } from "./employees.ts";
 import { type Employee, imMonat } from "./lohndaten.ts";
 import { vermerkImMonat } from "./berechnung.ts";
-import { beschaeftigteImMonat, entwuerfeNeuRechnen, payslipsImMonat } from "./payroll.ts";
+import { beschaeftigteImMonat, payslipsImMonat } from "./payroll.ts";
 
 /*
  * Bezahlte Stunden ohne Arbeit beim Stundenlohn: OpenBuch rechnet sie aus Feiertagen und Abwesenheiten aus und zeigt, wo die
@@ -59,27 +58,17 @@ export const ausfallSchema = z.object({ employeeId: z.uuid(), jahr: z.number().i
 /** Trägt die gerechneten Stunden ein, an Stelle der bisherigen für diesen Monat */
 export async function ausfallUebernehmen(actor: string, input: z.input<typeof ausfallSchema>): Promise<void> {
   const { employeeId, jahr, monat } = ausfallSchema.parse(input);
-  const { erster } = monatsgrenzen(jahr, monat);
   await withActor(actor, async (tx) => {
     const rows = await tx.select().from(schema.employees).where(eq(schema.employees.id, employeeId)).for("update");
     const [e] = await imMonat(tx, rows, jahr, monat);
     if (!e) throw new LohnError("Den Mitarbeiter gibt es nicht.");
     const offen = (await ausfallOffen(tx, [e], jahr, monat)).get(employeeId) ?? [];
     if (offen.length === 0) return;
-    const l = lohnangaben;
-    const alt = and(
-      eq(l.employeeId, employeeId),
-      eq(l.von, erster),
-      eq(l.intervall, "einmal"),
-      inArray(
-        l.lohnart,
-        offen.map((a) => a.lohnart),
-      ),
+    await ersetzeImMonat(
+      tx,
+      employeeId,
+      monatText(jahr, monat),
+      offen.map((a) => ({ lohnart: a.lohnart, feld: "menge", wert: a.stunden })),
     );
-    await tx.delete(l).where(alt);
-    for (const { lohnart, stunden } of offen.filter((a) => a.stunden > 0)) {
-      await saveLohnangabe(tx, { employeeId, lohnart, von: monatText(jahr, monat), menge: stunden });
-    }
-    await entwuerfeNeuRechnen(tx, employeeId, erster);
   });
 }

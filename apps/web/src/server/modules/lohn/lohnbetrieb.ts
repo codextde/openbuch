@@ -72,6 +72,7 @@ export const lohnbetriebSchema = z.object({
   finanzamtLastschrift: z.boolean().default(false),
   oertlicheFeiertage: z.array(z.enum(Object.keys(OERTLICHE_FEIERTAGE) as [OertlicherFeiertag, ...OertlicherFeiertag[]])).default([]),
   urlaubsverfall: z.enum(Object.keys(URLAUBSVERFALL) as [Urlaubsverfall, ...Urlaubsverfall[]]).default("maerz"),
+  kirchePauschal: z.enum(["nachweis", "vereinfacht"]).default("nachweis"),
   attestAbTag: z.number().int().min(1).max(4).default(4),
   pruefungAm: z.iso.date("Trag den Tag ein, an dem die Prüfung zu Ende war.").nullable().default(null),
   pruefungBis: z

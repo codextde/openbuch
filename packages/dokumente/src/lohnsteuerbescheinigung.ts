@@ -1,4 +1,4 @@
-import { formatDecimal, KONFESSIONEN, type LstbWerte } from "@haben/core";
+import { BESCHEINIGUNG_ZEILEN, type BescheinigungZeile, formatDecimal, KONFESSIONEN, type LstbWerte } from "@haben/core";
 import { formatDate } from "./format.ts";
 import { renderBlattPdf } from "./pdf.ts";
 
@@ -35,6 +35,7 @@ export function lstbAusdruckPdfData({ werte: w, angaben: { arbeitnehmer: n, arbe
   const m = w.merkmale.at(-1)!;
   const leer = "";
   const zeile = (nr: string, text: string, wert = leer) => ({ nr, text, wert });
+  const weitere = (nr: BescheinigungZeile) => zeile(`${nr}.`, BESCHEINIGUNG_ZEILEN[nr], betrag(w.weitere?.[nr] ?? 0));
   // Kein Buchungsjahr: die ersten vier Ziffern der Steuernummer (Finanzamtsnummer)
   const fa = a.steuernummer13.slice(0, 4);
   return {
@@ -103,17 +104,17 @@ export function lstbAusdruckPdfData({ werte: w, angaben: { arbeitnehmer: n, arbe
       zeile("11.", "unbesetzt"),
       zeile("12.", "unbesetzt"),
       zeile("13.–14.", "unbesetzt"),
-      zeile("15.", "Leistungen, die dem Progressionsvorbehalt unterliegen (z. B. Lohnersatzleistungen)"),
+      weitere(15),
       zeile("15a.", "(Saison-)Kurzarbeitergeld in 15. enthalten"),
       zeile("16. a)", "Steuerfreier Arbeitslohn nach Doppelbesteuerungsabkommen (DBA)"),
       zeile("16. b)", "Steuerfreier Arbeitslohn nach Auslandstätigkeitserlass"),
-      zeile("17.", "Steuerfreie Arbeitgeberleistungen, die auf die Entfernungspauschale anzurechnen sind"),
-      zeile("18.", "Pauschal mit 15 % besteuerte Arbeitgeberleistungen für Fahrten zwischen Wohnung und erster Tätigkeitsstätte"),
+      weitere(17),
+      weitere(18),
       ab2026 || !w.mehrjaehrig
         ? zeile("19.", "unbesetzt")
         : zeile("19.", "Entschädigungen/Arbeitslohn für mehrere Kalenderjahre (in 3. enthalten)", betrag(w.mehrjaehrig)),
-      zeile("20.", "Steuerfreie Verpflegungszuschüsse bei Auswärtstätigkeit"),
-      zeile("21.", "Steuerfreie Arbeitgeberleistungen bei doppelter Haushaltsführung"),
+      weitere(20),
+      weitere(21),
       zeile("22. a)", "Arbeitgeberanteil/-zuschuss zur gesetzlichen Rentenversicherung", betrag(w.rvArbeitgeber)),
       zeile("22. b)", "Arbeitgeberanteil/-zuschuss an berufsständische Versorgungseinrichtungen"),
       zeile("23. a)", "Arbeitnehmeranteil zur gesetzlichen Rentenversicherung", betrag(w.rvArbeitnehmer)),

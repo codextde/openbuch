@@ -23,7 +23,7 @@ export function VortragDialog({ person, vortrag, monat, onClose }: { person: Vor
   const [bescheinigung, setBescheinigung] = useState(vortrag?.bescheinigung ?? "gemeinsam");
   const [systemwechsel, setSystemwechsel] = useState(true);
   const { werte, fehler } = vortragLesen(texte, gruppen);
-  const wahl = person.art !== "minijob" && bisMonat < 12;
+  const wahl = person.nachElstam && bisMonat < 12;
   const meldet = vortrag === null && person.art !== "ggf" && bisMonat < 12;
   const dialog = useVortragSpeichern(vortrag, onClose);
   const pruefung = useSubmitCheck(fehler);

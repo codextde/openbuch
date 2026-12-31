@@ -185,6 +185,8 @@ export * from "./lohnabrechnung/index.ts";
 export * from "./lohn-buchung.ts";
 export * from "./krankenkassen.ts";
 export * from "./lohnarten.ts";
+export * from "./lohnintervalle.ts";
+export * from "./lohnrechner.ts";
 export * from "./abwesenheit/index.ts";
 export * from "./bescheinigung/index.ts";
 export * from "./personalakte/index.ts";
