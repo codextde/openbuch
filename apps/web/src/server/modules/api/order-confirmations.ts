@@ -69,6 +69,7 @@ const confirmationDetailSchema = confirmationSchema
     serviceFrom: isoDate.nullable().describe("Beginn des Leistungszeitraums"),
     serviceTo: isoDate.nullable().describe("Ende des Leistungszeitraums"),
     dateKind: angebotsangabenAusgabe.dateKind,
+    letterheadProfileId: z.uuid().nullable().describe("Markenprofil, mit dem sie festgeschrieben ist; null = es gab keins"),
     lines: z
       .array(
         z.object({

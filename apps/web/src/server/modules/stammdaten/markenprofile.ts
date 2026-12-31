@@ -124,6 +124,11 @@ export async function markenprofileFuerEditor(q: Db | Tx = db) {
   return rows.map(({ settings, ...row }) => ({ ...row, design: designWithDefaults(settings) }));
 }
 
+/** Nur Name und Standard, für Formulare, die ein Profil wählen und sonst nichts daraus brauchen */
+export async function markenprofilwahl(q: Db | Tx = db) {
+  return q.select({ id: profiles.id, name: profiles.name, isDefault: profiles.isDefault }).from(profiles).orderBy(desc(profiles.isDefault), asc(profiles.name));
+}
+
 /** Kostenstellen, die das Markenprofil neuen Rechnungspositionen vorgibt; ohne Angabe die des Standardprofils */
 export async function markenprofilKostenstellen(q: Db | Tx, profil: string | null | undefined): Promise<ProfilKostenstellen> {
   const [row] = await q.select(PROFIL_KOSTENSTELLEN).from(profiles).leftJoin(kost1, vorgabeKost1).leftJoin(kost2, vorgabeKost2).where(profilBedingung(profil));

@@ -5,7 +5,8 @@ import { melden } from "../webhooks/index.ts";
 import { invoicesOfNotes, lockDeliveryNotes, onInvoice } from "./delivery-note-billed.ts";
 import { angebotZumLieferschein, setzeLieferscheinAngebot, setzeLieferscheinangaben } from "../../db/openbuch/lieferscheine.ts";
 import { DeliveryNoteError } from "./delivery-note-error.ts";
-import { recipientFrom, freeLine } from "./delivery-notes-free.ts";
+import { recipientFrom, freeLine, lieferscheinprofil } from "./delivery-notes-free.ts";
+import { uebernommenesMarkenprofil } from "./beleg-markenprofil.ts";
 
 /*
  * Storno und Korrektur eines festgeschriebenen Lieferscheins (#2711). Der Beleg selbst bleibt unverändert: Ein Storno ist
@@ -67,7 +68,7 @@ export async function correctDeliveryNote(actor: string, id: string, today: stri
     const [existing] = await tx.select({ id: drafts.id }).from(drafts).where(eq(drafts.replacesId, id));
     if (existing) return existing;
     const isFree = note.orderConfirmationId === null;
-    const { buyer } = note.document;
+    const { buyer, seller } = note.document;
     const [row] = await tx
       .insert(drafts)
       .values({
@@ -86,7 +87,11 @@ export async function correctDeliveryNote(actor: string, id: string, today: stri
         ),
       })
       .returning({ id: drafts.id });
-    await setzeLieferscheinangaben(tx, row!.id, { intro: note.document.intro, title: note.document.title });
+    await setzeLieferscheinangaben(tx, row!.id, {
+      intro: note.document.intro,
+      title: note.document.title,
+      letterheadProfileId: await lieferscheinprofil(tx, await uebernommenesMarkenprofil(tx, { letterheadProfileId: null, seller }), note.contactId, null),
+    });
     await setzeLieferscheinAngebot(tx, row!.id, await angebotZumLieferschein(tx, id));
     return row!;
   });

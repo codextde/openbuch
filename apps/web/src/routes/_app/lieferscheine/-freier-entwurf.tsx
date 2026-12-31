@@ -18,7 +18,9 @@ import { NewContactDialog } from "../../../components/NewContactDialog.tsx";
 import { Optionsfelder } from "../../../components/Optionsfelder.tsx";
 import { formatDate } from "../../../lib/format.ts";
 import { land } from "../../../lib/land.ts";
+import { texteImProfil } from "../../../lib/standard-texte.ts";
 import { useSubmitCheck } from "../../../lib/use-submit-check.ts";
+import { MarkenprofilFeld } from "../../../openbuch/belegangaben/MarkenprofilFeld.tsx";
 import { type getDeliveryNoteDetail, saveFreeDeliveryNote } from "../../../server/functions/delivery-notes.ts";
 import { type DraftPreview, DraftFrame, PREVIEW_INCOMPLETE, useDraftHeader } from "./-entwurf-rahmen.tsx";
 import { FreeLines, freeLine, freeLineErrors, freeLinesInput } from "./-freie-positionen.tsx";
@@ -59,6 +61,9 @@ function useFreeDraft(data: Detail, choices: Choices) {
   const [contactId, setContactId] = useState(data.contactId ?? "");
   const [address, setAddress] = useState(anschriftWerte(data.recipient));
   const [delivery, setDelivery] = useState(deliveryValues(data.deliveryAddress, data.lieferanschriften));
+  // Zu Rechnung und Angebot gilt deren Markenprofil
+  const markenprofile = data.invoice || data.quoteId ? [] : choices.markenprofile;
+  const [letterheadProfileId, setProfil] = useState(data.letterheadProfileId ?? "");
   const [newContacts, setNewContacts] = useState<Choices["contacts"]>([]);
   const contacts = [...choices.contacts, ...newContacts.filter((n) => !choices.contacts.some((c) => c.id === n.id))];
   const [lines, setLines] = useState(() => (data.lines.length ? data.lines.map(freeLine) : [freeLine()]));
@@ -76,23 +81,35 @@ function useFreeDraft(data: Detail, choices: Choices) {
   // Der Kunde des Entwurfs fehlt in der Auswahl, wenn er archiviert ist; Land und Lieferanschriften kommen dann mit dem Entwurf
   const previous = { name: data.customer, land: data.customerLand, lieferanschriften: data.lieferanschriften };
   const contact = contacts.find((c) => c.id === contactId) ?? (contactId === data.contactId ? previous : undefined);
+  /** Kopf- und Fußtext wechseln mit, solange sie der Standard des bisherigen Profils sind */
+  const chooseProfil = (id: string) => {
+    const texte = texteImProfil(header, { markenprofile, textBlocks: data.textBlocks }, "lieferschein", letterheadProfileId, id);
+    header.setIntro(texte.intro);
+    header.setNote(texte.note);
+    setProfil(id);
+  };
   /** Lieferanschrift (#913): die Vorgabe des neuen Kunden; ohne Vorgabe fällt nur eine gespeicherte des bisherigen weg */
   const chooseContact = (value: string, added?: Choices["contacts"][number]) => {
-    if (value !== contactId) setDelivery(deliveryNachKundenwechsel(delivery, (added ?? contacts.find((c) => c.id === value))?.lieferanschriften));
+    const neu = added ?? contacts.find((c) => c.id === value);
+    if (value !== contactId) {
+      setDelivery(deliveryNachKundenwechsel(delivery, neu?.lieferanschriften));
+      if (markenprofile.length) chooseProfil(markenprofile.some((p) => p.id === neu?.letterheadProfileId) ? neu!.letterheadProfileId! : "");
+    }
     setContactId(value);
   };
   const draft = () => ({
     ...header.values(),
     contactId: kind === "kontakt" && contactId ? contactId : null,
     recipient: kind === "eingetippt" ? address : null,
+    ...(markenprofile.length ? { letterheadProfileId: letterheadProfileId || null } : {}),
     deliveryAddress: kind === "kontakt" ? deliveryAddressInput(delivery) : null,
     lines: freeLinesInput(lines),
   });
   /** Die Eingaben, wie sie im Formular stehen, für die Rückfrage beim Verlassen; `key` einer Position ist keine */
-  const inputs = { header: header.values(), kind, contactId, address, delivery, lines: lines.map(({ key: _key, ...line }) => line) };
+  const inputs = { header: header.values(), kind, contactId, letterheadProfileId, address, delivery, lines: lines.map(({ key: _key, ...line }) => line) };
   return {
     ...{ header, kind, setKind, contactId, chooseContact, contact, address, setAddress, delivery, setDelivery, inputs },
-    ...{ lines, setLines, errors, draft, contacts, setNewContacts },
+    ...{ lines, setLines, errors, draft, contacts, setNewContacts, markenprofile, letterheadProfileId, chooseProfil },
   };
 }
 
@@ -201,13 +218,19 @@ function Recipient({ form, needsContact, error }: { form: Form; needsContact: bo
           <AnschriftFelder value={form.address} onChange={(patch) => form.setAddress((a) => ({ ...a, ...patch }))} error={(key) => error(key)} />
         </div>
       )}
+      <MarkenprofilFeld profile={form.markenprofile} value={form.letterheadProfileId} onChange={form.chooseProfil} />
       <NewContactDialog
         rolle="kunde"
         name={newName}
         onClose={() => setNewName(null)}
         onPickExisting={(id) => form.chooseContact(id)}
         onSaved={(contact) => {
-          const added = { ...savedAsChoice(contact), land: contact.land ?? land.inland, lieferanschriften: [] };
+          const added = {
+            ...savedAsChoice(contact),
+            land: contact.land ?? land.inland,
+            lieferanschriften: [],
+            letterheadProfileId: contact.letterheadProfileId ?? null,
+          };
           form.setNewContacts((previous) => [...previous, added]);
           form.chooseContact(contact.id, added);
         }}

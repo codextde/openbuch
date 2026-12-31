@@ -44,6 +44,9 @@ export const draftFields = {
   ),
   issueDate: deliveryNoteDraftSchema.shape.issueDate.describe("Datum des Lieferscheins; fehlt beim Anlegen = heute"),
   note: deliveryNoteDraftSchema.shape.note.describe("Fußtext des Lieferscheins; fehlt beim Anlegen = der Standard-Textbaustein"),
+  letterheadProfileId: freeDeliveryNoteDraftSchema.shape.letterheadProfileId.describe(
+    "Nur ohne Auftragsbestätigung, Rechnung und Angebot, sonst gilt deren Profil: Markenprofil aus /markenprofile, Vorgabe das des Kunden, sonst das Standardprofil; null = Standardprofil",
+  ),
   title: deliveryNoteDraftSchema.shape.title.describe(
     "Eigener Titel statt „Lieferschein“, etwa Leistungsnachweis, höchstens 60 Zeichen; mit einem solchen Titel heißt das Lieferdatum Leistungsdatum. null oder leer = der übliche",
   ),
@@ -66,6 +69,7 @@ export const createSchema = z
     issueDate: draftFields.issueDate.optional(),
     note: draftFields.note.optional(),
     title: draftFields.title,
+    letterheadProfileId: draftFields.letterheadProfileId,
     deliveryAddress: deliveryAddressIn.describe("fehlt = die der Auftragsbestätigung oder Rechnung, sonst die des Empfängers; null = die des Kunden"),
     externalSource: externalSource.optional().describe("Quellsystem; nur zusammen mit externalId"),
     externalId: externalId
@@ -85,6 +89,7 @@ export const patchSchema = z
     issueDate: draftFields.issueDate.optional(),
     note: draftFields.note.optional(),
     title: draftFields.title,
+    letterheadProfileId: draftFields.letterheadProfileId,
     deliveryAddress: deliveryAddressIn,
     contactId: z.uuid().optional().describe("Nur ohne Auftragsbestätigung: neuer Kunde aus den Kontakten, ersetzt recipient"),
     recipient: deliveryAddressSchema.optional().describe("Nur ohne Auftragsbestätigung: neuer eingetippter Empfänger, ersetzt contactId"),
@@ -107,6 +112,7 @@ export const deliveryNoteSchema = z
     status: z.enum(["draft", "final"]).describe("draft = Entwurf, änderbar; final = festgeschrieben, unveränderlich"),
     number: z.string().nullable().describe("Lieferscheinnummer, erst ab dem Festschreiben"),
     title: z.string().nullable().describe("Eigener Titel; null = „Lieferschein“"),
+    letterheadProfileId: z.uuid().nullable().describe("Markenprofil; null = Standardprofil"),
     orderConfirmationId: z.uuid().nullable().describe("null beim freien Lieferschein ohne Auftragsbestätigung"),
     orderConfirmationNumber: z.string().nullable(),
     invoiceId: z.uuid().nullable().describe("Rechnung, aus der der Lieferschein entstand; sonst null"),

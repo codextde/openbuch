@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { db, schema } from "../../../db/index.ts";
 import { heutigerKontakt } from "../../../db/openbuch/kontakte.ts";
+import { uebernommenesMarkenprofil } from "../beleg-markenprofil.ts";
 import { DeliveryNoteError } from "../delivery-note-error.ts";
 import { createFreeDeliveryNoteDraft } from "../delivery-notes.ts";
 import { recipientFrom } from "../delivery-notes-free.ts";
@@ -20,11 +21,12 @@ export async function lieferscheinKopieren(actor: string, id: string, today: str
     .from(table)
     .where(eq(table.id, id));
   if (!note) throw new DeliveryNoteError("Lieferschein nicht gefunden.");
-  const { buyer, deliveryAddress = null, lines, title = null } = note.document;
+  const { buyer, deliveryAddress = null, lines, seller, title = null } = note.document;
   const { id: kopie } = await createFreeDeliveryNoteDraft(actor, today, {
     ...(note.contactId ? { contactId: note.contactId } : { recipient: recipientFrom(buyer) }),
     deliveryAddress,
     title,
+    letterheadProfileId: await uebernommenesMarkenprofil(db, { letterheadProfileId: null, seller }),
     lines: await ohneWertePflichtfelder(
       db,
       lines.map((line) => ({

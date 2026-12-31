@@ -3,6 +3,7 @@ import { withActor } from "../../../db/actor.ts";
 import { schema, type Db, type Tx } from "../../../db/index.ts";
 import { angebotZumLieferschein, setzeLieferscheinAngebot, setzeLieferscheinangaben } from "../../../db/openbuch/lieferscheine.ts";
 import { standardTexte } from "../../stammdaten/index.ts";
+import { uebernommenesMarkenprofil } from "../beleg-markenprofil.ts";
 import { DeliveryNoteError } from "../delivery-note-error.ts";
 import { freeLines, recipientFrom } from "../delivery-notes-free.ts";
 import { acceptedQuote, orderReferencesOf } from "../order-documents.ts";
@@ -36,7 +37,7 @@ export async function createQuoteDeliveryNoteDraft(actor: string, quoteId: strin
       })
       .returning({ id: schema.deliveryNoteDrafts.id });
     await setzeLieferscheinAngebot(tx, row!.id, quoteId);
-    await setzeLieferscheinangaben(tx, row!.id, { intro: kopf });
+    await setzeLieferscheinangaben(tx, row!.id, { intro: kopf, letterheadProfileId: (await uebernommenesMarkenprofil(tx, quote)) ?? null });
     return row!;
   });
 }

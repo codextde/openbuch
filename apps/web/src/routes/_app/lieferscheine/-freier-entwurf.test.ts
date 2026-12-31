@@ -19,7 +19,7 @@ vi.mock("../../../components/NewContactDialog.tsx", () => ({ NewContactDialog: (
 // Die Positionen (LineRows mit dnd-kit) prüft -freie-positionen.test.ts; hier geht es um den Empfänger
 vi.mock("./-freie-positionen.tsx", async (original) => ({ ...(await original<object>()), FreeLines: () => null }));
 
-const frei = { contacts: [], units: ["Stk."], articles: [], recipientNeedsContact: false };
+const frei = { contacts: [], units: ["Stk."], articles: [], recipientNeedsContact: false, markenprofile: [] };
 const lager = { name: "Lager West", strasse: "Hafenstr. 1", plz: "6900", ort: "Bregenz", land: "AT", vorgabe: true };
 const data = {
   status: "draft" as const,

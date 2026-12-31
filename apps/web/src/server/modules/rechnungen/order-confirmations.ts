@@ -41,6 +41,7 @@ import {
 import { angebotsangaben, bestaetigungsangaben } from "./belegangaben.ts";
 import { bestaetigungstitelSchema } from "./belegangaben-schema.ts";
 import { melden } from "../webhooks/index.ts";
+import { markenprofilFuerEntwurf } from "./beleg-markenprofil.ts";
 import { bestaetigungMitPlatzhaltern } from "./beleg-platzhalter.ts";
 import { invoiceDraftLineSchema } from "./draft-line.ts";
 import { effectivePriceMode } from "./draft-schema.ts";
@@ -86,6 +87,9 @@ export const directConfirmationSchema = z.strictObject({
   taxDetails: fields.taxDetails,
   exemptionReason: fields.exemptionReason,
   discount: fields.discount,
+  letterheadProfileId: fields.letterheadProfileId.describe(
+    "Markenprofil aus /markenprofile, ohne Angabe das des Kunden, sonst das Standardprofil; null = Standardprofil. Lieferschein und Rechnung übernehmen es",
+  ),
 });
 
 const selectedQuantitySchema = z.strictObject({
@@ -125,8 +129,9 @@ function checkLines(input: DirectInput) {
   if (problem) throw new OrderConfirmationError(`${problem}.`);
 }
 
-async function directContent(tx: Tx, company: Company, standard: { kopf: string; fuss: string }, input: DirectInput): Promise<ConfirmationContent> {
+async function directContent(tx: Tx, company: Company, letterheadProfileId: string | null, input: DirectInput): Promise<ConfirmationContent> {
   checkLines(input);
+  const standard = await standardTexte("auftragsbestaetigung", letterheadProfileId, tx);
   const problem = await contactRoleProblem(tx, input.contactId, "kunde");
   if (problem) throw new OrderConfirmationError(problem);
   const contact = await heutigerKontaktVon(input.contactId, tx);
@@ -164,8 +169,7 @@ async function directContent(tx: Tx, company: Company, standard: { kopf: string;
   const priceMode = effectivePriceMode({ ...input, taxTreatment });
   const { totals, lineNets } = computeInvoice(input.lines, priceMode, input.discount);
   return {
-    // Ohne Angebot mit Gestaltung und Zahlungskonto des Standardprofils (#245)
-    seller: await draftSeller(tx, company, { bankverbindungId: null }),
+    seller: await draftSeller(tx, company, { bankverbindungId: null, letterheadProfileId }),
     buyer: buyerFrom(contact),
     language: input.language ?? contact.language,
     priceMode,
@@ -183,9 +187,10 @@ async function directContent(tx: Tx, company: Company, standard: { kopf: string;
   };
 }
 
-/** Ohne Angebot: Zahlungsbedingung aus der Eingabe, sonst die Vorgabe des Kunden */
+/** Ohne Angebot: Markenprofil und Zahlungsbedingung aus der Eingabe, sonst die Vorgabe des Kunden */
 async function directDocument(tx: Tx, company: Company, input: DirectInput, gewaehlt: Belegbedingung | null | undefined) {
-  const content = await directContent(tx, company, await standardTexte("auftragsbestaetigung", null, tx), input);
+  const profil = await markenprofilFuerEntwurf(tx, input.letterheadProfileId, input.contactId, null, (meldung) => new OrderConfirmationError(meldung));
+  const content = await directContent(tx, company, profil, input);
   const paymentTerm = gewaehlt === undefined ? await bedingungFuerKunden(tx, input.contactId) : gewaehlt;
   return { content: { ...content, ...bestaetigungsangaben({ paymentTerm, dateKind: input.dateKind ?? null }, content.language) }, paymentTerm };
 }

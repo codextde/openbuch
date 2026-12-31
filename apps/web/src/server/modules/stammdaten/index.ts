@@ -190,6 +190,7 @@ export {
   markenprofilLoeschen,
   markenprofilProblem,
   markenprofilSchema,
+  markenprofilwahl,
   MAX_MARKENPROFILE,
   type Markenprofil,
   type MarkenprofilInput,

@@ -72,6 +72,7 @@ async function fromQuote(request: ApiRequest): Promise<ApiResult> {
             ...(issueDate ? { issueDate } : {}),
             ...(note === undefined ? {} : { note }),
             title,
+            letterheadProfileId: quote.seller?.profil?.id,
             deliveryDate: deliveryDate ?? quote.serviceTo ?? quote.serviceFrom ?? issueDate ?? request.today,
             contactId: quote.contactId,
             deliveryAddress: quote.deliveryAddress,

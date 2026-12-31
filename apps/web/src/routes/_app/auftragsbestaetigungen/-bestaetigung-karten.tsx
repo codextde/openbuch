@@ -12,6 +12,7 @@ import { BELEG_NAMEN, BESTAETIGUNG_PLATZHALTER } from "../../../components/beleg
 import { LETZTES_DATUM } from "../../../lib/jahre.ts";
 import { referenzWerte } from "../../../lib/referenzen.ts";
 import { DatumsartWahl, TitelFeld } from "../../../openbuch/belegangaben/Kopffelder.tsx";
+import { MarkenprofilFeld } from "../../../openbuch/belegangaben/MarkenprofilFeld.tsx";
 import { BedingungFeld } from "../../../openbuch/belegangaben/BedingungFeld.tsx";
 import type { ConfirmationFormState, NewConfirmation } from "./-bestaetigung-zustand.ts";
 
@@ -51,7 +52,7 @@ export function ConfirmationDetails({ form }: { form: ConfirmationFormState }) {
                 rolle="kunde"
                 contacts={form.allContacts}
                 contactId={form.contactId}
-                onChoose={form.setContactId}
+                onChoose={(id) => form.setContactId(id)}
                 onCreate={form.setNewName}
                 required
               />
@@ -74,6 +75,7 @@ export function ConfirmationDetails({ form }: { form: ConfirmationFormState }) {
             {(form.serviceFrom || form.serviceTo) && (
               <DatumsartWahl value={form.dateKind} onChange={(wahl) => form.setDateKind(wahl === "lieferung" ? wahl : null)} />
             )}
+            <MarkenprofilFeld profile={direct.markenprofile} value={form.letterheadProfileId} onChange={form.setLetterheadProfileId} />
           </>
         )}
       </EditorHeaderGrid>

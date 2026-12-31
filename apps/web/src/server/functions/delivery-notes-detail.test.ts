@@ -32,6 +32,7 @@ vi.mock("../modules/stammdaten/index.ts", () => ({
   listCustomerChoicesWithDelivery: vi.fn(async () => []),
   listUnits: vi.fn(async () => []),
   listArticles: vi.fn(async () => []),
+  markenprofilwahl: vi.fn(async () => []),
   activeUnitLabels: vi.fn(() => []),
   articleOptions: vi.fn(() => []),
 }));

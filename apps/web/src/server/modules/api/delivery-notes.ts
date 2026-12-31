@@ -48,6 +48,7 @@ function body(note: Note, baseUrl: string): z.output<typeof deliveryNoteSchema> 
     status: note.status,
     number: note.number,
     title: note.title,
+    letterheadProfileId: note.letterheadProfileId,
     orderConfirmationId: note.confirmation?.id ?? null,
     orderConfirmationNumber: note.confirmation?.number ?? null,
     invoiceId: note.invoice?.id ?? null,
@@ -114,6 +115,11 @@ export async function abfangen<T>(run: () => Promise<T>): Promise<T | ApiResult>
   }
 }
 
+/** Zu einem Beleg geschrieben, übernimmt der Lieferschein dessen Markenprofil */
+const PROFIL_VOM_BELEG = fail("unprocessable", "Das Markenprofil kommt aus der Auftragsbestätigung, der Rechnung oder dem Angebot.", {
+  issues: [{ path: "letterheadProfileId", message: "letterheadProfileId gibt es nur beim Lieferschein ohne vorausgehenden Beleg." }],
+});
+
 const nurOhneBestaetigung = (felder: string[]) =>
   fail("unprocessable", `${felder.join(" und ")} gibt es nur beim Lieferschein ohne Auftragsbestätigung.`, {
     issues: felder.map((path) => ({ path, message: `${path} gibt es nur ohne Auftragsbestätigung.` })),
@@ -122,10 +128,11 @@ const nurOhneBestaetigung = (felder: string[]) =>
 async function create(request: ApiRequest): Promise<ApiResult> {
   const parsed = validate(createSchema, request.body);
   if ("failure" in parsed) return parsed.failure;
-  const { orderConfirmationId, invoiceId, contactId, recipient, externalSource, externalId, lines, ...input } = parsed.data;
+  const { orderConfirmationId, invoiceId, contactId, recipient, externalSource, externalId, lines, letterheadProfileId, ...input } = parsed.data;
+  if (letterheadProfileId !== undefined && (orderConfirmationId ?? invoiceId) !== undefined) return PROFIL_VOM_BELEG;
   const reference = request.reference ?? (externalSource !== undefined && externalId !== undefined ? { externalSource, externalId } : undefined);
   if (invoiceId !== undefined) return createFromInvoice(request, invoiceId, { orderConfirmationId, contactId, recipient, lines, ...input }, reference);
-  if (orderConfirmationId === undefined) return createFree(request, { contactId, recipient, lines, ...input }, reference);
+  if (orderConfirmationId === undefined) return createFree(request, { contactId, recipient, lines, letterheadProfileId, ...input }, reference);
   const fremd = [...(contactId === undefined ? [] : ["contactId"]), ...(recipient === undefined ? [] : ["recipient"])];
   if (fremd.length) return nurOhneBestaetigung(fremd);
   const zeilen = lines && zeilenZurBestaetigung(lines);
@@ -228,6 +235,7 @@ async function update(request: ApiRequest): Promise<ApiResult | null> {
   const { version, result: current } = await withDraftVersion("lieferschein", id, () => getDeliveryNote(id));
   if (!current) return notFound(NOT_FOUND);
   if (current.status !== "draft" || !version) return fail("conflict", LOCKED);
+  if (parsed.data.letterheadProfileId !== undefined && (current.confirmation || current.invoice || current.quoteId)) return PROFIL_VOM_BELEG;
   if (!current.confirmation) return updateFree(request, current, version, parsed.data);
   const { lines, contactId, recipient, ...fields } = parsed.data;
   const fremd = [...(contactId === undefined ? [] : ["contactId"]), ...(recipient === undefined ? [] : ["recipient"])];
@@ -264,6 +272,7 @@ async function updateFree(request: ApiRequest, current: Note, version: string, p
     deliveryDate: patch.deliveryDate ?? current.deliveryDate,
     note: patch.note ?? current.note,
     title: patch.title,
+    letterheadProfileId: patch.letterheadProfileId,
     deliveryAddress: patch.deliveryAddress === undefined ? current.deliveryAddress : patch.deliveryAddress,
     ...empfaenger,
     lines:

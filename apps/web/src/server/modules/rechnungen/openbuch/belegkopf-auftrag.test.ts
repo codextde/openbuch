@@ -125,4 +125,65 @@ describe.skipIf(!testDatabaseUrl)("Kopf von Auftragsbestätigung und Lieferschei
     // „Wie Rechnungsdatum“ hat auf einer Bestätigung keinen Sinn
     await expect(bestaetige({ dateKind: "rechnungsdatum" })).rejects.toThrow();
   });
+
+  describe("Markenprofil", () => {
+    const profil = (name: string) =>
+      stamm.markenprofilAnlegen(actor, {
+        name,
+        brand: name,
+        email: "",
+        phone: "",
+        website: "",
+        bankverbindungId: null,
+        defaultKost1Id: null,
+        defaultKost2Id: null,
+      });
+    const text = (standardFuer: "auftragsbestaetigung" | "lieferschein", inhalt: string, letterheadProfileId: string | null) =>
+      stamm.createTextBlock(actor, { name: inhalt, kind: "kopf", text: inhalt, contactId: null, standardFuer, letterheadProfileId });
+    let standard: string;
+    let studio: string;
+
+    beforeEach(async () => {
+      studio = await profil("Studio");
+      standard = (await stamm.listMarkenprofile()).find((p) => p.isDefault)!.id;
+      await text("auftragsbestaetigung", "Hallo aus dem Studio", studio);
+      await text("lieferschein", "Studio liefert", studio);
+    });
+
+    it("gilt ab der direkten Auftragsbestätigung für Kopie, Lieferschein und Rechnung; ohne Angabe das des Kunden", async () => {
+      expect((await bestaetige()).document.seller.profil?.id).toBe(standard);
+      const { id, document } = await bestaetige({ letterheadProfileId: studio });
+      expect(document).toMatchObject({ intro: "Hallo aus dem Studio", seller: { marke: "Studio", profil: { id: studio } } });
+      expect((await r.bestaetigungsvorlage(id)).letterheadProfileId).toBe(studio);
+      const entwurf = await r.createDeliveryNoteDraft(actor, id, heute);
+      expect(await r.getDeliveryNote(entwurf.id)).toMatchObject({ intro: "Studio liefert", letterheadProfileId: studio });
+      expect((await festgeschrieben(entwurf.id)).seller.profil?.id).toBe(studio);
+      expect((await r.confirmationToInvoice(actor, id, heute)).letterheadProfileId).toBe(studio);
+
+      await sql`update contacts set letterhead_profile_id = ${studio} where id = ${contactId}`;
+      expect((await bestaetige()).document.seller.profil?.id).toBe(studio);
+      expect((await bestaetige({ letterheadProfileId: null })).document.seller.profil?.id).toBe(standard);
+      await expect(bestaetige({ letterheadProfileId: crypto.randomUUID() })).rejects.toThrow("gibt es nicht mehr");
+    });
+
+    it("gilt am freien Lieferschein bis in Korrektur, Kopie und Rechnung und wechselt ohne Angabe mit dem Kunden", async () => {
+      const { id } = await r.createFreeDeliveryNoteDraft(actor, heute, frei({ letterheadProfileId: studio }));
+      const entwurf = { ...frei(), issueDate: heute, deliveryDate: heute, note: "", deliveryAddress: null, recipient: null };
+      await r.updateFreeDeliveryNoteDraft(actor, id, entwurf);
+      expect(await r.getDeliveryNote(id)).toMatchObject({ intro: "Studio liefert", letterheadProfileId: studio });
+      expect((await festgeschrieben(id)).seller).toMatchObject({ marke: "Studio", profil: { id: studio } });
+      expect((await r.getDeliveryNote((await r.lieferscheinKopieren(actor, id, heute)).id))!.letterheadProfileId).toBe(studio);
+      const korrektur = await r.correctDeliveryNote(actor, id, heute);
+      expect((await festgeschrieben(korrektur.id)).seller.profil?.id).toBe(studio);
+      expect((await r.deliveryNotesToInvoice(actor, [korrektur.id], heute)).letterheadProfileId).toBe(studio);
+
+      const anderer = await r.createFreeDeliveryNoteDraft(actor, heute, {
+        recipient: { name: "Laden", strasse: "Weg 1", plz: "10115", ort: "Berlin", land: "DE" },
+      });
+      expect((await r.getDeliveryNote(anderer.id))!.letterheadProfileId).toBeNull();
+      await sql`update contacts set letterhead_profile_id = ${studio} where id = ${contactId}`;
+      await r.updateFreeDeliveryNoteDraft(actor, anderer.id, entwurf);
+      expect((await r.getDeliveryNote(anderer.id))!.letterheadProfileId).toBe(studio);
+    });
+  });
 });

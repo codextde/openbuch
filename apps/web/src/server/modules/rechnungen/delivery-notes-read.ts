@@ -362,6 +362,7 @@ export async function confirmationDeliveryState(confirmationId: string) {
       serviceFrom: doc.serviceFrom ?? null,
       serviceTo: doc.serviceTo ?? null,
       dateKind: doc.dateKind ?? null,
+      letterheadProfileId: doc.seller.profil?.id ?? null,
     },
     lines: order.map((line) => ({
       position: line.position,

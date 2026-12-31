@@ -17,6 +17,7 @@ import type { DeliveryNoteLineRef } from "../../db/schema.ts";
 import { assertKnownUnit, deliveryAddressSchema, gleicherKontakt, heutigerKontaktVon, loadCompany, standardTexte, UnitError } from "../stammdaten/index.ts";
 import { setzeLieferscheinangaben } from "../../db/openbuch/lieferscheine.ts";
 import { kontaktIdZumBeleg } from "./beleg-zuordnen.ts";
+import { markenprofilFuerEntwurf, uebernommenesMarkenprofil } from "./beleg-markenprofil.ts";
 import { DeliveryNoteError } from "./delivery-note-error.ts";
 import { vorhandenZurReferenz } from "./delivery-note-reference.ts";
 import type { ExternalReference } from "./external-reference.ts";
@@ -68,6 +69,8 @@ export const freeDeliveryNoteDraftSchema = z
     /** Kunde aus den Kontakten oder `recipient`; beide null, solange noch keiner gewählt ist */
     contactId: z.uuid().nullable(),
     recipient: deliveryAddressSchema.nullable(),
+    /** null = Standardprofil; fehlt = bleibt, bei neuem Kunden dessen Profil. Aus Rechnung und Angebot gilt deren Profil */
+    letterheadProfileId: z.uuid().nullable().optional(),
     lines: z.array(freeLineSchema).max(500),
   })
   .refine((input) => input.contactId === null || input.recipient === null, {
@@ -180,12 +183,24 @@ export async function createInvoiceDeliveryNoteDraft(
         ...(reference ?? {}),
       })
       .returning({ id: schema.deliveryNoteDrafts.id });
-    await setzeLieferscheinangaben(tx, row!.id, { intro: kopf, title: input.title });
+    await setzeLieferscheinangaben(tx, row!.id, {
+      intro: kopf,
+      title: input.title,
+      letterheadProfileId: (await uebernommenesMarkenprofil(tx, invoice)) ?? null,
+    });
     return { id: row!.id, created: true };
   });
 }
 
 type Draft = typeof schema.deliveryNoteDrafts.$inferSelect;
+
+/** Markenprofil eines freien Entwurfs wie in Rechnung und Angebot; den Fehler nennt die API am Feld */
+export const lieferscheinprofil = (
+  tx: Tx,
+  gewaehlt: string | null | undefined,
+  contactId: string | null,
+  bisher: { letterheadProfileId: string | null; contactId: string | null } | null,
+) => markenprofilFuerEntwurf(tx, gewaehlt, contactId, bisher, (meldung) => new DeliveryNoteError(meldung, { felder: ["letterheadProfileId"] }));
 
 /** Empfänger des freien Entwurfs als Käufer: der Kontakt von heute oder der eingetippte; null, solange keiner gewählt ist */
 async function recipientOf(q: Db | Tx, draft: Draft): Promise<{ buyer: Buyer; language: "de" | "en" } | null> {
@@ -201,7 +216,7 @@ const gehoertZu = async (q: Db | Tx, contactId: string, invoice: Parameters<type
   gleicherKontakt(invoice ? await kontaktIdZumBeleg(invoice, q) : quelle, contactId, q);
 
 /** Inhalt des freien Lieferscheins aus dem Entwurf, ohne Positionen mit Menge 0; null ohne Empfänger */
-export async function freeDraftContent(q: Db | Tx, draft: Draft) {
+export async function freeDraftContent(q: Db | Tx, draft: Draft & { letterheadProfileId: string | null }) {
   const recipient = await recipientOf(q, draft);
   if (!recipient) return null;
   const lines = draft.lines.filter((line) => line.quantity > 0);
@@ -218,8 +233,8 @@ export async function freeDraftContent(q: Db | Tx, draft: Draft) {
       deliveryDate: draft.deliveryDate,
       serviceFrom: quelle?.serviceFrom ?? null,
       // Aus der Rechnung wie auf ihr, nur Name und Anschrift von heute (deliveryNoteContent)
-      // Ohne Rechnung mit Gestaltung und Zahlungskonto des Standardprofils (#245)
-      seller: quelle?.seller ?? (await draftSeller(q, await loadCompany(q), { bankverbindungId: null })),
+      // Ohne Rechnung und Angebot mit dem Markenprofil des Entwurfs (#245)
+      seller: quelle?.seller ?? (await draftSeller(q, await loadCompany(q), { bankverbindungId: null, letterheadProfileId: draft.letterheadProfileId })),
       // Beim Kunden der Rechnung ihr Käufer mit Ansprechpartner (#424), Name und Anschrift von heute (deliveryNoteContent)
       buyer: draft.contactId && quelle?.buyer && (await gehoertZu(q, draft.contactId, invoice, quelle.contactId)) ? quelle.buyer : recipient.buyer,
       contactId: draft.contactId,
