@@ -93,7 +93,8 @@ export async function kapitalzeilen(q: Db | Tx, company: Company, wj: Wirtschaft
     .groupBy(sql`1`, sql`2`, sql`3`, sql`4`);
   const eigene = { SKR03: await loadOwnAccountParents("SKR03", q), SKR04: await loadOwnAccountParents("SKR04", q) };
   const kr = company.kontenrahmen;
-  const neu = { SKR03: await ladeVortragszuordnung("SKR03", kr, q), SKR04: await ladeVortragszuordnung("SKR04", kr, q) };
+  const wechsel = { bis: wj.von };
+  const neu = { SKR03: await ladeVortragszuordnung("SKR03", kr, wechsel, q), SKR04: await ladeVortragszuordnung("SKR04", kr, wechsel, q) };
   const konto = (gebucht: Kontenrahmen, account: string) => {
     const eigenes = resolveOwnAccount(gebucht, account, eigene[gebucht]);
     // Aus einem früheren Rahmen kommt nur der Vortrag: Entnahmen und Anteile stehen dann auf dem Kapitalkonto selbst

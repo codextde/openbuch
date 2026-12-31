@@ -8,7 +8,7 @@ import {
   vorjahreImNeuenRahmen,
   wirtschaftsjahrZu,
 } from "@haben/core";
-import { and, desc, eq, gte, lt, ne, sql } from "drizzle-orm";
+import { and, desc, eq, gte, lt, lte, ne, sql } from "drizzle-orm";
 import { type Db, db, schema, type Tx } from "../../../db/index.ts";
 import { kontenrahmenVortraege } from "../../../db/openbuch/kontenrahmen.ts";
 import { UserError } from "../../../errors.ts";
@@ -41,11 +41,27 @@ export async function firmaImJahr(year: number, q: Db | Tx = db): Promise<Compan
   return { ...company, kontenrahmen: await kontenrahmenDesJahres({ from: von, to: addDays(bis, 1) }, company.kontenrahmen, q) };
 }
 
-/** Neues Konto eines Bestandskontos nach dem Wechsel: wie beim Wechsel festgehalten, sonst das Konto gleicher Rolle; null = keines */
-export async function ladeVortragszuordnung(von: Kontenrahmen, nach: Kontenrahmen, q: Db | Tx = db): Promise<(konto: string) => string | null> {
+/**
+ * Neues Konto eines Bestandskontos nach dem Wechsel: wie bei diesem Wechsel festgehalten, sonst das Konto gleicher Rolle; null =
+ * keines. Es zählt der letzte Wechsel bis zum Tag `bis` (und ab `seit`): Wer hin, zurück und wieder hin wechselt, kann ein Konto
+ * jedes Mal anders zuordnen, und die Jahre davor bleiben bei ihrer Zuordnung.
+ */
+export async function ladeVortragszuordnung(
+  von: Kontenrahmen,
+  nach: Kontenrahmen,
+  { bis, seit }: { bis: string; seit?: string },
+  q: Db | Tx = db,
+): Promise<(konto: string) => string | null> {
   if (von === nach) return (konto) => konto;
   const v = kontenrahmenVortraege;
-  const festgehalten = await q.select({ konto: v.konto, neu: v.neuesKonto }).from(v).where(eq(v.von, von)).orderBy(v.ab);
+  const wechsel = q
+    .select({ ab: sql`max(${v.ab})` })
+    .from(v)
+    .where(and(eq(v.von, von), lte(v.ab, bis), seit ? gte(v.ab, seit) : undefined));
+  const festgehalten = await q
+    .select({ konto: v.konto, neu: v.neuesKonto })
+    .from(v)
+    .where(and(eq(v.von, von), eq(v.ab, wechsel)));
   const zuordnung = new Map(festgehalten.map(({ konto, neu }) => [konto, neu]));
   const uebersetze = await ladeKontoUebersetzung(von, nach, q);
   return (konto) => zuordnung.get(konto) ?? uebersetze(konto);
@@ -75,10 +91,16 @@ async function vorjahre(q: Db | Tx, company: Company, start: string, kr: Kontenr
     frueher.kontenrahmen,
     kr,
     await vorjahre(q, company, ab, frueher.kontenrahmen),
-    await ladeVortragszuordnung(frueher.kontenrahmen, kr, q),
+    await ladeVortragszuordnung(frueher.kontenrahmen, kr, { bis: start, seit: ab }, q),
   );
   if (ohne.length > 0) throw new UserError(`Für den Bestand auf Konto ${ohne.join(", ")} (${frueher.kontenrahmen}) fehlt das Konto im ${kr}.`);
   return [...salden, ...eigene];
+}
+
+/** Ob das Jahr ab `start` das erste nach einem Wechsel des Kontenrahmens ist: Die letzte Buchung davor steht im anderen */
+export async function erstesJahrNachWechsel(start: string, kr: Kontenrahmen, q: Db | Tx = db): Promise<boolean> {
+  const [letzte] = await q.select({ kontenrahmen: e.kontenrahmen }).from(e).where(lt(e.date, start)).orderBy(desc(e.date)).limit(1);
+  return letzte !== undefined && letzte.kontenrahmen !== kr;
 }
 
 /**

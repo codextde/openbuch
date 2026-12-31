@@ -201,8 +201,10 @@ describe.skipIf(!testDatabaseUrl)("Kundenportal: Antwort auf Angebote (Postgres)
     expect((await a.seite()).angebot!.widerrufbar).toBe(true);
 
     sent.length = 0;
+    await sql`INSERT INTO webhooks (url, events, ciphertext, haben_url) VALUES ('https://example.org/x', ARRAY['angebot.widerrufen'], '\\x00', '')`;
     const wer = { name: "Erika Beispiel", email: "erika@example.org" };
     expect(await m.portal.widerrufen(m.portal.PORTAL_ACTOR, a.quote.id, { ...wer, umfang: "nur die Decke" }, "203.0.113.7")).toBe("gesendet");
+    expect(await sql`SELECT art, objekt_id FROM openbuch_webhook_ereignisse`).toEqual([{ art: "angebot.widerrufen", objekt_id: a.quote.id }]);
     expect((await stand(a.quote.id)).quote.decision).toBe("angenommen");
     expect(sent[0]!.text).toMatch(/Ihr Widerruf ist am .+ Uhr bei uns eingegangen[\s\S]+nur die Decke/);
     await m.portal.widerrufen(m.portal.PORTAL_ACTOR, a.quote.id, { ...wer, umfang: "" }, "203.0.113.7");

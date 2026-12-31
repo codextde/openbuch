@@ -139,6 +139,32 @@ describe.skipIf(!testDatabaseUrl)("Webhooks: jede Änderung (Postgres)", () => {
     ]);
   }, 60_000);
 
+  it("meldet eine zurückgenommene Mahnung und eine zurückgenommene Antwort", async () => {
+    const token = await t.token(
+      ["rechnungen:entwuerfe", "rechnungen:festschreiben", "rechnungen:mahnen", "angebote:entwuerfe", "angebote:festschreiben"],
+      "*",
+      {
+        finalizeUnpaid: true,
+      },
+    );
+    const eingabe = { contactId: kunde, issueDate: "2026-09-01", serviceFrom: "2026-09-01", paymentTermDays: 14, lines: [zeile] };
+    const { id } = await ruf(token, "POST", "/rechnungen", { ...eingabe, externalSource: "shop", externalId: "b-1" });
+    await ruf(token, "POST", `/rechnungen/${id}/festschreiben`, {});
+    const mahnung = await ruf(token, "POST", `/rechnungen/${id}/mahnungen`, { level: 1 });
+    await gemeldet("mahnung");
+    await rechnungen.withdrawDunning(AKTEUR, { id: mahnung.id, reason: "Zahlung war unterwegs" });
+    expect(await gemeldet("rechnung", "mahnung")).toEqual([["mahnung.zurueckgenommen", id]]);
+
+    const angebot = await ruf(token, "POST", "/angebote", { contactId: kunde, lines: [zeile] });
+    await ruf(token, "POST", `/angebote/${angebot.id}/festschreiben`, {});
+    await rechnungen.setQuoteDecision(AKTEUR, angebot.id, "angenommen");
+    await gemeldet("angebot");
+    await rechnungen.setQuoteDecision(AKTEUR, angebot.id, null);
+    expect(await gemeldet("angebot")).toEqual([["angebot.antwort_zurueckgenommen", angebot.id]]);
+    await rechnungen.setQuoteDecision(AKTEUR, angebot.id, "abgelehnt");
+    expect(await gemeldet("angebot")).toEqual([["angebot.abgelehnt", angebot.id]]);
+  }, 60_000);
+
   it("meldet neue Bankumsätze der letzten 30 Tage, ältere nicht, und nur erfolgreiche Übermittlungen", async () => {
     const [konto] = await t.sql`insert into bank_accounts (name, iban) values ('Girokonto', 'DE89370400440532013000') returning id`;
     const [imp] = await t.sql`insert into bank_imports (bank_account_id, filename, format, sha256, added, skipped)

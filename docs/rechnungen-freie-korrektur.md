@@ -18,6 +18,8 @@ Eine Rechnung aus OpenBuch korrigierst du [an der Rechnung selbst](rechnungen-ko
 > [!IMPORTANT]
 > Der Kunde muss erkennen, welche Rechnungen gemindert sind ([§ 31 Abs. 5 UStDV](https://www.gesetze-im-internet.de/ustdv_1980/__31.html)). Bei einem vorher vereinbarten Bonus reicht der Zeitraum, wenn der Beleg zeigt, wie sich der Betrag auf die Steuersätze verteilt ([Abschnitt 17.1 Abs. 3a UStAE](https://ao.bundesfinanzministerium.de/usth/2023/A-Umsatzsteuergesetz/V-Besteuerung/Paragraf-17/ae-17-1.html)). War auf der alten Rechnung etwas falsch, nenne immer Nummer und Datum.
 
+Über die [REST-API](api-stornieren.md#freie-korrektur) legt ein Programm sie mit denselben Regeln an.
+
 ## Wie sie gebucht wird
 
 Der Kunde hat danach ein Guthaben. Es bleibt offen, bis du es auszahlst oder [verrechnest](rechnungen-zahlung-erfassen.md#guthaben-verrechnen). Erst dann sinkt die Umsatzsteuer, bei Soll wie bei Ist ([Abschnitt 17.1 Abs. 2 Satz 3 UStAE](https://ao.bundesfinanzministerium.de/usth/2023/A-Umsatzsteuergesetz/V-Besteuerung/Paragraf-17/ae-17-1.html)).

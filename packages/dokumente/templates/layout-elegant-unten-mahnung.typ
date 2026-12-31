@@ -14,7 +14,7 @@
 #if option("kerndaten", "liste") == "zweispaltig" {
   let kerndaten = box(width: spiegel.info-breite, info-zweispaltig(info-rechts, column-gutter: 6mm, row-gutter: 3.8mm,
     m => stack(spacing: 1.6mm, text(size: 7pt, fill: accent, m.label), medium(text(size: 8.8pt, nummernfeld(zusammen(m.value), spiegel.info-breite))))))
-  place(top + left, dx: spiegel.info-links - links, dy: info-oben - oben, kerndaten)
+  info-setzen(kerndaten)
   bis-betreff(ueber: kerndaten)
 } else {
   infoblock(groesse: 8.3pt, label-farbe: accent, wert-gewicht: "medium")

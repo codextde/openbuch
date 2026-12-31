@@ -205,8 +205,8 @@ test("Ränder neben dem Briefpapier: prüfen, speichern, in der Vorschau ändern
   const links = karte.getByLabel("Rand links (mm)");
   const rechts = karte.getByLabel("Rand rechts (mm)");
   const speichern = karte.getByRole("button", { name: "Speichern" });
-  // Ohne Briefpapier gibt es nichts, neben dem der Inhalt stehen müsste
-  await expect(rechts).toHaveCount(0);
+  // Ränder gibt es auch ohne Briefpapier; leer gelten die des Layouts
+  await expect(rechts).toHaveValue("");
   await karte.getByLabel("Datei für das Briefpapier").setInputFiles("public/icon-192.png");
   await expect(karte.getByRole("img", { name: "Aktuelles Briefpapier" })).toBeVisible();
 
@@ -245,7 +245,7 @@ test("Ränder neben dem Briefpapier: prüfen, speichern, in der Vorschau ändern
   await karte.getByRole("button", { name: "Entfernen" }).click();
   await page.getByRole("dialog", { name: "Briefpapier entfernen?" }).getByRole("button", { name: "Entfernen" }).click();
   await expect(karte.getByText("Noch kein Briefpapier.")).toBeVisible();
-  await expect(rechts).toHaveCount(0);
+  await expect(rechts).toHaveValue("");
   // Auch ein neues Briefpapier beginnt mit den üblichen Rändern
   await page.reload();
   await warteAufHydrierung(page);

@@ -14,6 +14,7 @@ Eine Integration, die die Auslieferung führt, legt je Paket einen [Lieferschein
 - `orderConfirmationId`: die Auftragsbestätigung (ohne sie siehe [Zur Rechnung](#lieferschein-zur-rechnung) und [Ohne Auftragsbestätigung](#ohne-auftragsbestätigung)).
 - `lines`: je Position `position` (wie `lines[].position` aus `GET /auftragsbestaetigungen/{id}`), `quantity` in Tausendsteln und optional `detail`, ein Text, den Haben in einer neuen Zeile an den Positionstext der Bestätigung hängt, etwa Seriennummern. Nicht genannte Positionen stehen nicht auf dem Lieferschein. Ohne `lines` nimmt der Entwurf jede Position mit ihrer offenen Menge.
 - `deliveryDate`, `issueDate` und `note` (der Fußtext); ohne Angabe wie beim Anlegen in Haben.
+- `title`: [eigener Titel](belegtitel.md) wie „Leistungsnachweis“; `null` oder leer = „Lieferschein“.
 - `deliveryAddress` wie bei [Rechnungsentwürfen](api-rechnungen.md#referenznummern); fehlt das Feld, gilt die der Bestätigung, `null` heißt wie Rechnungsanschrift.
 - `externalSource` und `externalId`: Ein zweiter Aufruf mit derselben Kombination liefert den vorhandenen Lieferschein mit `200`, auch festgeschrieben.
 
@@ -66,7 +67,7 @@ Für ein Leih- oder Vorführgerät legt `POST /lieferscheine` ohne `orderConfirm
 
 - `contactId` (Kunde aus den Kontakten) oder `recipient` (Empfänger nur für diesen Lieferschein, Felder wie `deliveryAddress`), genau eins davon;
 - `lines`, Pflicht: je Position `description`, `quantity` in Tausendsteln (über 0), `unit` (eine Einheit aus Haben, siehe [Beispiele](api-beispiele.md#beispiele)), optional `itemNumber` (etwa aus `GET /artikel`) und `detail` als zweite Zeile, ohne `position`;
-- optional `issueDate` (fehlt = heute), `deliveryDate` (fehlt = `issueDate`), `note` (fehlt = der Standard-Textbaustein), `deliveryAddress` (fehlt = die des Empfängers) und die externe Referenz wie oben.
+- optional `issueDate` (fehlt = heute), `deliveryDate` (fehlt = `issueDate`), `note` (fehlt = der Standard-Textbaustein), `deliveryAddress` (fehlt = die des Empfängers), `title`, `letterheadProfileId` (das [Markenprofil](beleggestaltung-marken.md); fehlt = das des Kunden, `null` = Standardprofil) und die externe Referenz wie oben. Zu Auftragsbestätigung, Rechnung oder Angebot gilt deren Markenprofil; `letterheadProfileId` ergibt dort `422`.
 
 Felder der einen Art bei der anderen (`contactId` zur Auftragsbestätigung, `unit` an einer Position mit `position`) ergeben `422`, ebenso eine Menge `0`, eine unbekannte Einheit oder ein unbekannter Kontakt.
 

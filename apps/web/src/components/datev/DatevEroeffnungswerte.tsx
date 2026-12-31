@@ -1,13 +1,9 @@
-import { gewinnermittlungImJahr } from "@haben/core";
-import { useRouteContext } from "@tanstack/react-router";
 import type { MouseEvent } from "react";
 import { downloadFrom } from "../../lib/download.ts";
 import type { useAction } from "../../lib/use-action.ts";
 
-/** Bestände zum Jahresbeginn als eigener Stapel; bei Bilanzierung stehen sie als Eröffnungsbuchung im Stapel des Jahres */
+/** Bestände zum Jahresbeginn als eigener Stapel, wo es sie gibt (gibtEroeffnungswerte) */
 export function DatevEroeffnungswerte({ year, run }: { year: number } & Pick<ReturnType<typeof useAction>, "run">) {
-  const { rechtsform, bilanzAbJahr, bilanzEinstieg } = useRouteContext({ from: "/_app" });
-  if (gewinnermittlungImJahr({ rechtsform, bilanzAbJahr, bilanzEinstieg }, year) === "bilanz") return null;
   function laden(event: MouseEvent<HTMLAnchorElement>) {
     event.preventDefault();
     const { href } = event.currentTarget;

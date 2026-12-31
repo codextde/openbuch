@@ -7,8 +7,8 @@ describe("Rechtsform", () => {
     expect(RECHTSFORM_KEYS.filter(privatZulaessig)).toEqual(["einzelunternehmen", "ek", "gbr", "partg", "ohg", "kg", "gmbh_co_kg"]);
   });
 
-  it("GmbH, UG und eG sind Körperschaften, Einzelunternehmen und Personengesellschaften nicht", () => {
-    expect(RECHTSFORM_KEYS.filter(isKapitalgesellschaft)).toEqual(["gmbh", "ug", "eg"]);
+  it("GmbH, UG, eG und Limited sind Körperschaften, Einzelunternehmen und Personengesellschaften nicht", () => {
+    expect(RECHTSFORM_KEYS.filter(isKapitalgesellschaft)).toEqual(["gmbh", "ug", "eg", "ltd"]);
     expect(RECHTSFORM_KEYS.filter(isPersonengesellschaft)).toEqual(["gbr", "partg", "ohg", "kg", "gmbh_co_kg"]);
   });
 

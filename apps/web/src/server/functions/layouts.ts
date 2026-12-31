@@ -1,4 +1,4 @@
-import { LAYOUT_DOCUMENT_TYPES, layoutRefSchema } from "@haben/core";
+import { LAYOUT_DOCUMENT_TYPES, layoutRefSchema, letterheadDesignInputSchema } from "@haben/core";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { authMiddleware } from "../middleware.ts";
@@ -84,8 +84,23 @@ export const assignLayoutFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-/** Blatt für die Musteransicht der Layouts (#2057): Beispielrechnung im Briefkopf der Gestaltung; nichts wird gespeichert */
+/**
+ * Blatt für die Musteransicht der Layouts (#2057): Beispielrechnung im Briefkopf der Gestaltung; nichts wird gespeichert. Mit
+ * `gestaltung` zeigt es, was in den Einstellungen geändert, aber noch nicht gespeichert ist.
+ */
 export const renderLayoutMuster = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(z.object({ ref: layoutRefSchema, optionen: z.record(z.string().max(64), z.string().max(64)).optional(), profil }))
-  .handler(async ({ data }): Promise<DocumentPreview> => ({ ...(await layoutMuster(data.ref, data.optionen, undefined, data.profil)), text: [] }));
+  .validator(
+    z.object({
+      ref: layoutRefSchema,
+      optionen: z.record(z.string().max(64), z.string().max(64)).optional(),
+      profil,
+      gestaltung: letterheadDesignInputSchema.optional(),
+    }),
+  )
+  .handler(
+    async ({ data }): Promise<DocumentPreview> => ({
+      ...(await layoutMuster(data.ref, data.optionen, undefined, data.profil, data.gestaltung)),
+      text: [],
+    }),
+  );

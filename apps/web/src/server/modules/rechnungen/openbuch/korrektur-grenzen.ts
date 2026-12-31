@@ -1,7 +1,8 @@
-import { formatRate, type TaxBreakdown } from "@haben/core";
-import { and, asc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
-import { schema, type Db, type Tx } from "../../../db/index.ts";
+import { formatCurrency, formatRate, type TaxBreakdown } from "@haben/core";
+import type { Db, Tx } from "../../../db/index.ts";
+import { positionenDerRechnung } from "../../../db/openbuch/positionen.ts";
 import type { Invoice, InvoiceLine } from "../invoices.ts";
+import { belegstand, korrekturstand, offeneMenge, schonZurueck, type Standzeile, standzeilen, summe } from "./korrektur-stand.ts";
 
 /*
  * Grenzen einer Korrektur über das Netto der ganzen Rechnung hinaus (correction-checks.ts): Steht noch ein anderer Satz auf
@@ -20,45 +21,29 @@ export function satzProblem(bisher: readonly TaxBreakdown[], eigene: readonly Ta
   return zuViel ? `Die Korrekturen mindern die ${wort} zum Steuersatz ${formatRate(zuViel.rate)} unter 0` : null;
 }
 
-type Zeile = Pick<InvoiceLine, "description" | "itemNumber" | "unit" | "taxRate" | "net">;
-
-const dieselbe = ({ description, itemNumber, unit, taxRate }: Zeile) => JSON.stringify([description.trim(), itemNumber, unit, taxRate]);
-
 /**
- * Eine Position, die mit den früheren Korrekturen zusammen mehr als ganz zurückgenommen wäre. Erkannt wird sie an Bezeichnung,
- * Artikelnummer, Einheit und Satz; eine umbenannte Zeile begrenzt nur satzProblem.
+ * Eine Position, die mit den früheren Korrekturen zusammen mehr als ganz zurückgenommen wäre, in der Menge oder im Betrag nach allen
+ * Rabatten. Erkannt wird sie an Bezeichnung, Artikelnummer, Einheit und Satz; eine umbenannte Zeile begrenzt nur satzProblem.
  */
-export async function positionProblem(q: Db | Tx, invoice: Invoice, original: Invoice, eigene?: readonly InvoiceLine[]): Promise<string | null> {
-  const l = schema.invoiceLines;
-  const i = schema.invoices;
-  const zeilen = await q
-    .select({
-      invoiceId: l.invoiceId,
-      description: l.description,
-      itemNumber: l.itemNumber,
-      unit: l.unit,
-      taxRate: l.taxRate,
-      net: l.net,
-    })
-    .from(l)
-    .innerJoin(i, eq(i.id, l.invoiceId))
-    .where(
-      and(
-        isNull(l.deductionOf),
-        or(
-          inArray(l.invoiceId, [original.id, ...(eigene ? [] : [invoice.id])]),
-          and(eq(i.correctsId, original.id), eq(i.kind, "korrektur"), eq(i.status, "final"), ne(i.id, invoice.id)),
-        ),
-      ),
-    )
-    .orderBy(asc(l.position), sql`${l.id}`);
-  const alle = [...zeilen, ...(eigene ?? []).filter((zeile) => !zeile.deductionOf).map((zeile) => ({ ...zeile, invoiceId: invoice.id }))];
-  for (const position of alle.filter(({ invoiceId }) => invoiceId === invoice.id)) {
-    const gleiche = alle.filter((zeile) => dieselbe(zeile) === dieselbe(position));
-    const berechnet = gleiche.filter(({ invoiceId }) => invoiceId === original.id);
-    if (position.net >= 0 || berechnet.length === 0) continue;
-    // Je Zeile kann das Netto um einen Cent gerundet sein
-    if (gleiche.reduce((summe, { net }) => summe + net, 0) < -gleiche.length) return `Die Position „${position.description}“ ist schon ganz zurückgenommen`;
+export async function positionProblem(q: Db | Tx, invoice: Invoice, original: Invoice, zeilen?: readonly InvoiceLine[]): Promise<string | null> {
+  const { berechnet, korrigiert } = await korrekturstand(q, original, invoice.id);
+  const eigene = standzeilen(belegstand(invoice, zeilen ?? (await positionenDerRechnung(q, invoice.id))), original.priceMode);
+  for (const zeile of eigene) {
+    const [diese, frueher, neue] = [berechnet, korrigiert, eigene].map((stand) => stand.filter(({ position }) => position === zeile.position)) as [
+      Standzeile[],
+      Standzeile[],
+      Standzeile[],
+    ];
+    const betrag = summe(diese, "betrag");
+    if (zeile.betrag * Math.sign(betrag) >= 0) continue;
+    const offen = offeneMenge(diese, frueher);
+    if (offeneMenge(diese, [...frueher, ...neue]) < 0) return schonZurueck(zeile, offen);
+    const rest = (betrag + summe(frueher, "betrag")) * Math.sign(betrag);
+    // Je Zeile kann der Betrag um einen Cent gerundet sein
+    const toleranz = diese.length + frueher.length + neue.length;
+    if (rest + summe(neue, "betrag") * Math.sign(betrag) >= -toleranz) continue;
+    if (rest <= toleranz) return schonZurueck(zeile, 0);
+    return `An der Position „${zeile.description}“ sind nach Rabatt nur noch ${formatCurrency(rest, original.currency)} ${original.priceMode} übrig`;
   }
   return null;
 }

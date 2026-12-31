@@ -108,9 +108,9 @@ export async function grundlagen(year: number, today: string): Promise<Grundlage
 const OHNE_STEUERN: KapgHinweis = { tone: "fehler", text: "Hebesatz und Verlustvorträge fehlen; sie stehen beim Jahresabschluss.", link: "/abschluss" };
 
 export function issuesFor(form: KapgForm, year: number, g: Grundlagen): KapgHinweis[] {
-  // Den Rechtsformschlüssel der Genossenschaft bestätigen die ERiC-Unterlagen hier nicht; Werte und Vermerk der Abgabe gibt es
-  if (g.company.rechtsform === "eg") {
-    const text = `Die ${FORM_LABEL[form]} einer Genossenschaft sendet OpenBuch nicht. Gib sie mit diesen Werten in Mein ELSTER oder über die Steuerberatung ab.`;
+  // Den Rechtsformschlüssel von Genossenschaft und Limited bestätigen die ERiC-Unterlagen hier nicht; Werte und Vermerk der Abgabe gibt es
+  if (g.company.rechtsform === "eg" || g.company.rechtsform === "ltd") {
+    const text = `Die ${FORM_LABEL[form]} einer ${g.company.rechtsform === "eg" ? "Genossenschaft" : "Limited"} sendet OpenBuch nicht. Gib sie mit diesen Werten in Mein ELSTER oder über die Steuerberatung ab.`;
     return [{ tone: "fehler", text }, ...(g.steuern ? [] : [OHNE_STEUERN])];
   }
   const issues: KapgHinweis[] = [

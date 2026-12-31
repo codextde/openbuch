@@ -36,7 +36,7 @@ In der Karte **Unterlagen** neben dem Verlauf legst du ab, was zu keinem Beleg g
 
     Als Bezeichnung schlägt Haben den Dateinamen vor, als Datum heute; die Liste zeigt das jüngste Datum zuerst. Dieselbe Datei nimmt ein Kontakt nur einmal.
 - **Mehrere auf einmal:** Zieh Dateien auf den Verlauf oder die Karte, oder wähle sie mit **Mehrere ablegen** oder **Datei ablegen** unter der Notiz; am Handy geht dort auch die Kamera. Bezeichnung ist der Dateiname, Datum heute, beides änderst du danach.
-- **Aus einer anderen App:** Unter Android [teilst du](einrichtung-oberflaeche.md#als-app-installieren) Dateien direkt an einen Kontakt.
+- **Aus einer anderen App:** Unter Android [teilst du](einrichtung-oberflaeche.md#als-app-installieren) Dateien direkt an einen Kontakt, auf dem iPhone mit einem [Kurzbefehl](handy.md#vom-iphone-teilen). Programme legen sie über die [REST-API](api-stammdaten.md#unterlagen-am-kontakt) ab.
 - **Ansehen und Herunterladen:** Die Bezeichnung öffnet die Datei in einem neuen Tab, **Herunterladen** speichert sie. Word, Excel und PowerPoint gibt es nur zum Herunterladen: Haben prüft den Typ, öffnet sie aber nicht und nimmt keine mit Makros an.
 - **Per E-Mail mitsenden:** Beim [Versand](versand-dateien.md#dateien-nur-für-diese-e-mail) von Rechnung, Angebot oder Mahnung wählst du PDF, JPG und PNG unter **Aus den Unterlagen** aus.
 - **Ändern:** Bezeichnung und Datum. Die Datei selbst tauschst du nicht aus, eine neue Fassung legst du daneben ab.

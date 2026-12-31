@@ -31,6 +31,7 @@ import {
   listTextBlocks,
   listUnits,
   loadCompany,
+  markenprofilwahl,
   standardTexte,
 } from "../modules/stammdaten/index.ts";
 import { today } from "../today.ts";
@@ -62,20 +63,30 @@ export const getNewOrderConfirmation = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     const base = { issueDate: today() };
     if (data) return { ...base, quote: await confirmationQuotePreview(data), direct: null };
-    const [contacts, units, { kleinunternehmer }, texts, textBlocks, articles, vorgaben] = await Promise.all([
+    const [contacts, units, { kleinunternehmer }, texts, textBlocks, articles, vorgaben, markenprofile] = await Promise.all([
       listCustomerChoicesWithTerms(),
       listUnits(),
       loadCompany(),
-      // Ohne Angebot gilt das Standardprofil (#245), wie beim Festschreiben
+      // Die Texte des Standardprofils (#245); mit dem Kunden wechselt das Formular zu denen seines Profils
       standardTexte("auftragsbestaetigung", null),
       listTextBlocks(),
       editorArticles(),
       belegvorgaben(),
+      markenprofilwahl(),
     ]);
     return {
       ...base,
       quote: null,
-      direct: { contacts, articles, units: units.filter((u) => !u.archivedAt).map((u) => u.label), kleinunternehmer, texts, textBlocks, vorgaben },
+      direct: {
+        contacts,
+        articles,
+        units: units.filter((u) => !u.archivedAt).map((u) => u.label),
+        kleinunternehmer,
+        texts,
+        textBlocks,
+        vorgaben,
+        markenprofile,
+      },
     };
   });
 

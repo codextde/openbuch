@@ -20,7 +20,7 @@ Feldvertrag Version 1. Ein Feld mit „Immer da: nein“ kann fehlen; in Typst m
 | `authorAddition` | `string` | nein |  | Namenszusatz der Firma, z. B. „Inh. Max Mustermann“, klein unter author im Briefkopf; fehlt ohne |
 | `title` | `string` | ja | ja | Überschrift auf dem Blatt, z. B. „Rechnung“ oder „Angebot“ |
 | `reference` | `null \| string` | ja | ja | Bezugszeile unter der Überschrift, etwa auf die stornierte Rechnung |
-| `senderLine` | `string` | ja | ja | Kleine Absenderzeile über dem Anschriftfeld |
+| `senderLine` | `string` | ja | ja | Kleine Absenderzeile über dem Anschriftfeld; leer, wenn abgewählt |
 | `sender` | `object` | ja |  | Absender mit den Angaben des Markenprofils, das der Beleg nutzt (Einstellungen › Beleggestaltung › Markenprofile) |
 | `sender.name` | `string` | ja |  | Firmenname aus den Firmendaten, wie in author |
 | `sender.brand` | `null \| string` | ja |  | Marke des Markenprofils, z. B. für einen Schriftzug im Briefkopf; null ohne |
@@ -69,32 +69,51 @@ Feldvertrag Version 1. Ein Feld mit „Immer da: nein“ kann fehlen; in Typst m
 | `look.logoPosition` | `"links" \| "mitte" \| "rechts"` | ja |  | Stelle des Logos im Briefkopf |
 | `look.foldMarks` | `boolean` | ja |  | Falz- und Lochmarken drucken |
 | `look.backgroundPages` | `"erste" \| "alle"` | ja |  | Briefpapier nur auf der ersten oder auf allen Seiten |
-| `look.marginLeft` | `number` | nein |  | Linker Rand des Inhalts in mm von der Blattkante, wenn neben dem Briefpapier eigene Ränder gelten; fehlt sonst (üblich sind 25) |
+| `look.marginLeft` | `number` | nein |  | Linker Rand des Inhalts in mm von der Blattkante, wenn eigene Ränder gelten; fehlt sonst (üblich sind 25) |
 | `look.marginRight` | `number` | nein |  | Rechter Rand des Inhalts in mm von der Blattkante, wie look.marginLeft; fehlt sonst (üblich sind 20) |
 | `look.legalPosition` | `"layout" \| "spalte" \| "zeile"` | nein |  | Stelle von legal im Fuß: „spalte“ als eigene Spalte neben footer, je Angabe eine Zeile; „zeile“ als Zeile unter den Spalten; „layout“, wie es das Layout vorsieht. Eingebaute Layouts bekommen die Stelle aufgelöst, außer mit Randspalte (Elegant, Atelier): Die setzt legal immer selbst und bekommt die Wahl, wie sie ist |
 | `look.footerAlign` | `"oben" \| "unten"` | nein |  | Spalten von footer oben oder unten bündig, für alle gemeinsam; bei „unten“ stehen die letzten Zeilen auf einer Linie. Gilt auch für die Spalte aus legal; eine Randspalte, die die Spalten untereinander setzt, braucht es nicht |
 | `look.options` | `object` | nein |  | Gewählte Optionen des Layouts, schon aufgelöst, etwa { fuss: „rechts“ }; bei einem eigenen die aus seiner Angabe `<haben-layout>`, leer ohne |
 | `look.keepRows` | `boolean` | nein |  | Eine Position nicht über zwei Seiten umbrechen, solange sie auf eine passt |
 | `look.pageNumber` | `"mitte" \| "aus"` | nein |  | Stelle der Seitenzahl: „mitte“ oder „aus“; fehlt bei rechts |
-| `look.marginTop` | `number` | nein |  | Oberer Rand der Folgeseiten in mm von der Blattkante neben dem Briefpapier; fehlt sonst (üblich sind 20) |
-| `look.contentTop` | `number` | nein |  | Beginn des Betreffs auf der ersten Seite in mm von der Blattkante neben dem Briefpapier; fehlt sonst (üblich sind 98,46) |
-| `look.marginBottom` | `number` | nein |  | Unterer Rand der ersten Seite in mm neben dem Briefpapier; fehlt sonst (üblich sind 34) |
+| `look.marginTop` | `number` | nein |  | Oberer Rand der Folgeseiten in mm von der Blattkante, wenn ein eigener gilt; fehlt sonst (üblich sind 20) |
+| `look.contentTop` | `number` | nein |  | Beginn des Betreffs auf der ersten Seite in mm von der Blattkante, wenn ein eigener gilt; fehlt sonst (üblich sind 98,46) |
+| `look.marginBottom` | `number` | nein |  | Unterer Rand der ersten Seite in mm, wenn ein eigener gilt; fehlt sonst (üblich sind 34) |
 | `look.marginBottomNext` | `number` | nein |  | Unterer Rand der Folgeseiten in mm, nie mehr als look.marginBottom; fehlt wie dieser |
+| `look.logoPlace` | `"neben" \| "unter"` | nein |  | Logo rechts neben oder unter dem Anschriftfeld statt oben; fehlt sonst. look.logoPosition nennt dann „rechts“ oder „links“ als Ersatz |
 | `look.addressLeft` | `number` | nein |  | Linke Kante der Anschrift in mm von der Blattkante, wenn sie verschoben ist; fehlt sonst (25) |
 | `look.addressTop` | `number` | nein |  | Oberkante des Anschriftfelds in mm von der Blattkante, wenn es verschoben ist; fehlt sonst (45) |
 | `look.type` | `object` | nein |  | Eigene Schriftgröße und eigener Schnitt je Bereich; ein Bereich ohne eigene Wahl fehlt |
+| `look.type.sender` | `object` | nein |  | Kleine Absenderzeile |
+| `look.type.sender.size` | `number` | ja |  | Schriftgröße in Prozent der Größe im Layout, meist 80 bis 130 |
+| `look.type.sender.weight` | `"layout" \| "normal" \| "fett"` | ja |  | Schnitt; „layout“, wie das Layout ihn vorsieht |
+| `look.type.recipient` | `object` | nein |  | Anschrift des Empfängers |
+| `look.type.recipient.size` | `number` | ja |  | Schriftgröße in Prozent der Größe im Layout, meist 80 bis 130 |
+| `look.type.recipient.weight` | `"layout" \| "normal" \| "fett"` | ja |  | Schnitt; „layout“, wie das Layout ihn vorsieht |
+| `look.type.meta` | `object` | nein |  | Angaben zum Beleg (meta) |
+| `look.type.meta.size` | `number` | ja |  | Schriftgröße in Prozent der Größe im Layout, meist 80 bis 130 |
+| `look.type.meta.weight` | `"layout" \| "normal" \| "fett"` | ja |  | Schnitt; „layout“, wie das Layout ihn vorsieht |
 | `look.type.text` | `object` | nein |  | Einleitung, Zahlung und Schluss |
-| `look.type.text.size` | `number` | ja |  | Schriftgröße in Prozent der Größe im Layout, 80 bis 130 |
+| `look.type.text.size` | `number` | ja |  | Schriftgröße in Prozent der Größe im Layout, meist 80 bis 130 |
 | `look.type.text.weight` | `"layout" \| "normal" \| "fett"` | ja |  | Schnitt; „layout“, wie das Layout ihn vorsieht |
 | `look.type.heading` | `object` | nein |  | Überschrift |
-| `look.type.heading.size` | `number` | ja |  | Schriftgröße in Prozent der Größe im Layout, 80 bis 130 |
+| `look.type.heading.size` | `number` | ja |  | Schriftgröße in Prozent der Größe im Layout, meist 80 bis 130 |
 | `look.type.heading.weight` | `"layout" \| "normal" \| "fett"` | ja |  | Schnitt; „layout“, wie das Layout ihn vorsieht |
 | `look.type.table` | `object` | nein |  | Positionen, auf der Mahnung die gemahnten Rechnungen |
-| `look.type.table.size` | `number` | ja |  | Schriftgröße in Prozent der Größe im Layout, 80 bis 130 |
+| `look.type.table.size` | `number` | ja |  | Schriftgröße in Prozent der Größe im Layout, meist 80 bis 130 |
 | `look.type.table.weight` | `"layout" \| "normal" \| "fett"` | ja |  | Schnitt; „layout“, wie das Layout ihn vorsieht |
+| `look.type.tableHeader` | `object` | nein |  | Kopfzeile der Tabelle; size zählt ab der Größe von table, weight geht dessen Schnitt vor |
+| `look.type.tableHeader.size` | `number` | ja |  | Schriftgröße in Prozent der Größe im Layout, meist 80 bis 130 |
+| `look.type.tableHeader.weight` | `"layout" \| "normal" \| "fett"` | ja |  | Schnitt; „layout“, wie das Layout ihn vorsieht |
+| `look.type.itemTitle` | `object` | nein |  | Bezeichnung einer Position (lines[].description), sonst wie tableHeader |
+| `look.type.itemTitle.size` | `number` | ja |  | Schriftgröße in Prozent der Größe im Layout, meist 80 bis 130 |
+| `look.type.itemTitle.weight` | `"layout" \| "normal" \| "fett"` | ja |  | Schnitt; „layout“, wie das Layout ihn vorsieht |
 | `look.type.totals` | `object` | nein |  | Summen |
-| `look.type.totals.size` | `number` | ja |  | Schriftgröße in Prozent der Größe im Layout, 80 bis 130 |
+| `look.type.totals.size` | `number` | ja |  | Schriftgröße in Prozent der Größe im Layout, meist 80 bis 130 |
 | `look.type.totals.weight` | `"layout" \| "normal" \| "fett"` | ja |  | Schnitt; „layout“, wie das Layout ihn vorsieht |
+| `look.type.footer` | `object` | nein |  | Fußzeile |
+| `look.type.footer.size` | `number` | ja |  | Schriftgröße in Prozent der Größe im Layout, meist 80 bis 130 |
+| `look.type.footer.weight` | `"layout" \| "normal" \| "fett"` | ja |  | Schnitt; „layout“, wie das Layout ihn vorsieht |
 | `font` | `object` | ja |  | Gewählte Schrift; Familien, wie Typst sie nennt |
 | `font.regular` | `string` | ja |  | Familie für normalen Text |
 | `font.medium` | `string` | ja |  | Familie für mittelfett |
@@ -284,7 +303,7 @@ Feldvertrag Version 1. Ein Feld mit „Immer da: nein“ kann fehlen; in Typst m
 | `authorAddition` | `string` | nein |  | Namenszusatz der Firma, z. B. „Inh. Max Mustermann“, klein unter author im Briefkopf; fehlt ohne |
 | `title` | `string` | ja | ja | Überschrift auf dem Blatt, z. B. „Rechnung“ oder „Angebot“ |
 | `reference` | `null \| string` | ja |  | Bezugszeile unter der Überschrift, etwa auf die stornierte Rechnung |
-| `senderLine` | `string` | ja | ja | Kleine Absenderzeile über dem Anschriftfeld |
+| `senderLine` | `string` | ja | ja | Kleine Absenderzeile über dem Anschriftfeld; leer, wenn abgewählt |
 | `sender` | `object` | ja |  | Absender mit den Angaben des Markenprofils, das der Beleg nutzt (Einstellungen › Beleggestaltung › Markenprofile) |
 | `sender.name` | `string` | ja |  | Firmenname aus den Firmendaten, wie in author |
 | `sender.brand` | `null \| string` | ja |  | Marke des Markenprofils, z. B. für einen Schriftzug im Briefkopf; null ohne |
@@ -333,32 +352,51 @@ Feldvertrag Version 1. Ein Feld mit „Immer da: nein“ kann fehlen; in Typst m
 | `look.logoPosition` | `"links" \| "mitte" \| "rechts"` | ja |  | Stelle des Logos im Briefkopf |
 | `look.foldMarks` | `boolean` | ja |  | Falz- und Lochmarken drucken |
 | `look.backgroundPages` | `"erste" \| "alle"` | ja |  | Briefpapier nur auf der ersten oder auf allen Seiten |
-| `look.marginLeft` | `number` | nein |  | Linker Rand des Inhalts in mm von der Blattkante, wenn neben dem Briefpapier eigene Ränder gelten; fehlt sonst (üblich sind 25) |
+| `look.marginLeft` | `number` | nein |  | Linker Rand des Inhalts in mm von der Blattkante, wenn eigene Ränder gelten; fehlt sonst (üblich sind 25) |
 | `look.marginRight` | `number` | nein |  | Rechter Rand des Inhalts in mm von der Blattkante, wie look.marginLeft; fehlt sonst (üblich sind 20) |
 | `look.legalPosition` | `"layout" \| "spalte" \| "zeile"` | nein |  | Stelle von legal im Fuß: „spalte“ als eigene Spalte neben footer, je Angabe eine Zeile; „zeile“ als Zeile unter den Spalten; „layout“, wie es das Layout vorsieht. Eingebaute Layouts bekommen die Stelle aufgelöst, außer mit Randspalte (Elegant, Atelier): Die setzt legal immer selbst und bekommt die Wahl, wie sie ist |
 | `look.footerAlign` | `"oben" \| "unten"` | nein |  | Spalten von footer oben oder unten bündig, für alle gemeinsam; bei „unten“ stehen die letzten Zeilen auf einer Linie. Gilt auch für die Spalte aus legal; eine Randspalte, die die Spalten untereinander setzt, braucht es nicht |
 | `look.options` | `object` | nein |  | Gewählte Optionen des Layouts, schon aufgelöst, etwa { fuss: „rechts“ }; bei einem eigenen die aus seiner Angabe `<haben-layout>`, leer ohne |
 | `look.keepRows` | `boolean` | nein |  | Eine Position nicht über zwei Seiten umbrechen, solange sie auf eine passt |
 | `look.pageNumber` | `"mitte" \| "aus"` | nein |  | Stelle der Seitenzahl: „mitte“ oder „aus“; fehlt bei rechts |
-| `look.marginTop` | `number` | nein |  | Oberer Rand der Folgeseiten in mm von der Blattkante neben dem Briefpapier; fehlt sonst (üblich sind 20) |
-| `look.contentTop` | `number` | nein |  | Beginn des Betreffs auf der ersten Seite in mm von der Blattkante neben dem Briefpapier; fehlt sonst (üblich sind 98,46) |
-| `look.marginBottom` | `number` | nein |  | Unterer Rand der ersten Seite in mm neben dem Briefpapier; fehlt sonst (üblich sind 34) |
+| `look.marginTop` | `number` | nein |  | Oberer Rand der Folgeseiten in mm von der Blattkante, wenn ein eigener gilt; fehlt sonst (üblich sind 20) |
+| `look.contentTop` | `number` | nein |  | Beginn des Betreffs auf der ersten Seite in mm von der Blattkante, wenn ein eigener gilt; fehlt sonst (üblich sind 98,46) |
+| `look.marginBottom` | `number` | nein |  | Unterer Rand der ersten Seite in mm, wenn ein eigener gilt; fehlt sonst (üblich sind 34) |
 | `look.marginBottomNext` | `number` | nein |  | Unterer Rand der Folgeseiten in mm, nie mehr als look.marginBottom; fehlt wie dieser |
+| `look.logoPlace` | `"neben" \| "unter"` | nein |  | Logo rechts neben oder unter dem Anschriftfeld statt oben; fehlt sonst. look.logoPosition nennt dann „rechts“ oder „links“ als Ersatz |
 | `look.addressLeft` | `number` | nein |  | Linke Kante der Anschrift in mm von der Blattkante, wenn sie verschoben ist; fehlt sonst (25) |
 | `look.addressTop` | `number` | nein |  | Oberkante des Anschriftfelds in mm von der Blattkante, wenn es verschoben ist; fehlt sonst (45) |
 | `look.type` | `object` | nein |  | Eigene Schriftgröße und eigener Schnitt je Bereich; ein Bereich ohne eigene Wahl fehlt |
+| `look.type.sender` | `object` | nein |  | Kleine Absenderzeile |
+| `look.type.sender.size` | `number` | ja |  | Schriftgröße in Prozent der Größe im Layout, meist 80 bis 130 |
+| `look.type.sender.weight` | `"layout" \| "normal" \| "fett"` | ja |  | Schnitt; „layout“, wie das Layout ihn vorsieht |
+| `look.type.recipient` | `object` | nein |  | Anschrift des Empfängers |
+| `look.type.recipient.size` | `number` | ja |  | Schriftgröße in Prozent der Größe im Layout, meist 80 bis 130 |
+| `look.type.recipient.weight` | `"layout" \| "normal" \| "fett"` | ja |  | Schnitt; „layout“, wie das Layout ihn vorsieht |
+| `look.type.meta` | `object` | nein |  | Angaben zum Beleg (meta) |
+| `look.type.meta.size` | `number` | ja |  | Schriftgröße in Prozent der Größe im Layout, meist 80 bis 130 |
+| `look.type.meta.weight` | `"layout" \| "normal" \| "fett"` | ja |  | Schnitt; „layout“, wie das Layout ihn vorsieht |
 | `look.type.text` | `object` | nein |  | Einleitung, Zahlung und Schluss |
-| `look.type.text.size` | `number` | ja |  | Schriftgröße in Prozent der Größe im Layout, 80 bis 130 |
+| `look.type.text.size` | `number` | ja |  | Schriftgröße in Prozent der Größe im Layout, meist 80 bis 130 |
 | `look.type.text.weight` | `"layout" \| "normal" \| "fett"` | ja |  | Schnitt; „layout“, wie das Layout ihn vorsieht |
 | `look.type.heading` | `object` | nein |  | Überschrift |
-| `look.type.heading.size` | `number` | ja |  | Schriftgröße in Prozent der Größe im Layout, 80 bis 130 |
+| `look.type.heading.size` | `number` | ja |  | Schriftgröße in Prozent der Größe im Layout, meist 80 bis 130 |
 | `look.type.heading.weight` | `"layout" \| "normal" \| "fett"` | ja |  | Schnitt; „layout“, wie das Layout ihn vorsieht |
 | `look.type.table` | `object` | nein |  | Positionen, auf der Mahnung die gemahnten Rechnungen |
-| `look.type.table.size` | `number` | ja |  | Schriftgröße in Prozent der Größe im Layout, 80 bis 130 |
+| `look.type.table.size` | `number` | ja |  | Schriftgröße in Prozent der Größe im Layout, meist 80 bis 130 |
 | `look.type.table.weight` | `"layout" \| "normal" \| "fett"` | ja |  | Schnitt; „layout“, wie das Layout ihn vorsieht |
+| `look.type.tableHeader` | `object` | nein |  | Kopfzeile der Tabelle; size zählt ab der Größe von table, weight geht dessen Schnitt vor |
+| `look.type.tableHeader.size` | `number` | ja |  | Schriftgröße in Prozent der Größe im Layout, meist 80 bis 130 |
+| `look.type.tableHeader.weight` | `"layout" \| "normal" \| "fett"` | ja |  | Schnitt; „layout“, wie das Layout ihn vorsieht |
+| `look.type.itemTitle` | `object` | nein |  | Bezeichnung einer Position (lines[].description), sonst wie tableHeader |
+| `look.type.itemTitle.size` | `number` | ja |  | Schriftgröße in Prozent der Größe im Layout, meist 80 bis 130 |
+| `look.type.itemTitle.weight` | `"layout" \| "normal" \| "fett"` | ja |  | Schnitt; „layout“, wie das Layout ihn vorsieht |
 | `look.type.totals` | `object` | nein |  | Summen |
-| `look.type.totals.size` | `number` | ja |  | Schriftgröße in Prozent der Größe im Layout, 80 bis 130 |
+| `look.type.totals.size` | `number` | ja |  | Schriftgröße in Prozent der Größe im Layout, meist 80 bis 130 |
 | `look.type.totals.weight` | `"layout" \| "normal" \| "fett"` | ja |  | Schnitt; „layout“, wie das Layout ihn vorsieht |
+| `look.type.footer` | `object` | nein |  | Fußzeile |
+| `look.type.footer.size` | `number` | ja |  | Schriftgröße in Prozent der Größe im Layout, meist 80 bis 130 |
+| `look.type.footer.weight` | `"layout" \| "normal" \| "fett"` | ja |  | Schnitt; „layout“, wie das Layout ihn vorsieht |
 | `font` | `object` | ja |  | Gewählte Schrift; Familien, wie Typst sie nennt |
 | `font.regular` | `string` | ja |  | Familie für normalen Text |
 | `font.medium` | `string` | ja |  | Familie für mittelfett |
@@ -472,6 +510,7 @@ Diese Einstellungen unter Einstellungen › Beleggestaltung kommen nur über ihr
 | Größe des Logos | `look.logoHeight` oder `look.logoWidth` | alle |
 | Stelle des Logos | `look.logoLeft` oder `look.logoPosition` | alle |
 | Stelle des Logos „Mitte“ | `look.logoPosition` | alle |
+| Logo neben oder unter der Anschrift | `look.logoPlace` | alle |
 | Falz- und Lochmarken | `look.foldMarks` | alle |
 | GiroCode | `qr` | Rechnung, Storno und Korrektur; Mahnung |
 | Zahlungslink | `paymentLink` oder `paymentLinkQr` | Rechnung, Storno und Korrektur; Mahnung |

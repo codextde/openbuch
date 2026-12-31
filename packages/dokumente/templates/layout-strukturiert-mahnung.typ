@@ -19,7 +19,7 @@
 #logo()
 #anschrift()
 #if form == "kasten" { infoblock(rahmen: kasten) } else {
-  place(top + left, dx: spiegel.info-links - links, dy: info-oben - oben - 1.4mm, box(width: spiegel.info-breite, {
+  info-setzen(dy: -1.4mm, box(width: spiegel.info-breite, {
     set text(size: 8.3pt)
     info-tabelle(info-rechts, stroke: gitter)
   }))
@@ -27,7 +27,7 @@
 #bis-betreff()
 #if form == "kasten" { info-ueberlauf(trenner: gitter, innen: 2.4mm, rahmen: inhalt => block(width: 100%, inset: (x: 2.4mm - ueberstand(2.4mm)), outset: (x: ueberstand(2.4mm)), stroke: gitter, inhalt)) } else if info-rest.len() > 0 {
   set text(size: 8.3pt)
-  info-tabelle(info-rest, paare: 2, stroke: gitter)
+  bereich("meta", info-tabelle(info-rest, paare: 2, stroke: gitter))
   v(5mm)
 }
 #titel(groesse: 15pt)

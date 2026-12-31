@@ -24,7 +24,7 @@ describe.skipIf(!testDatabaseUrl)("Erzeugte Dokumente im Dokumentenspeicher (Pos
   let invoices: typeof import("./index.ts");
   let quotes: typeof import("./quotes.ts");
   let dunning: typeof import("./dunning.ts");
-  let confirmations: typeof import("./order-confirmations.ts");
+  let confirmations: typeof import("./openbuch/bestaetigung-datei.ts");
   let notes: typeof import("./delivery-notes-read.ts");
   let stammdaten: typeof import("../stammdaten/index.ts");
   let storage: typeof import("../../storage.ts");
@@ -42,7 +42,7 @@ describe.skipIf(!testDatabaseUrl)("Erzeugte Dokumente im Dokumentenspeicher (Pos
     invoices = await import("./index.ts");
     quotes = await import("./quotes.ts");
     dunning = await import("./dunning.ts");
-    confirmations = await import("./order-confirmations.ts");
+    confirmations = await import("./openbuch/bestaetigung-datei.ts");
     notes = await import("./delivery-notes-read.ts");
     stammdaten = await import("../stammdaten/index.ts");
     storage = await import("../../storage.ts");

@@ -9,6 +9,7 @@ import { today } from "../../today.ts";
 import { genannterKaeufer, type LinkBeleg } from "../kundenlinks/index.ts";
 import { rechnungsstand, type Rechnungsstand } from "../online-zahlung/index.ts";
 import {
+  angebotsangaben,
   deliveryNoteFile,
   documentGross,
   getQuote,
@@ -72,13 +73,13 @@ async function angebot(id: string): Promise<GeladenerBeleg | null> {
   const data = await getQuote(id);
   if (data?.quote.status !== "final" || !data.quote.number) return null;
   const { quote, lines, choices } = data;
-  const t = texts(quote.language);
+  const titel = (await angebotsangaben(db, id)).title ?? texts(quote.language).titles.angebot;
   const listStatus = quoteStatus(quote, today());
   const status = (listStatus === "abgerechnet" ? "angenommen" : listStatus) as PortalStatus;
   return {
     ansicht: {
       art: "angebot",
-      titel: t.titles.angebot,
+      titel,
       nummer: quote.number!,
       datum: quote.issueDate,
       sprache: quote.language,
@@ -93,10 +94,7 @@ async function angebot(id: string): Promise<GeladenerBeleg | null> {
     seller: quote.seller,
     buyer: quote.buyer,
     contactId: quote.contactId,
-    dateien: [
-      pdfQuelle(`${t.titles.angebot} ${quote.number}`, () => loadQuotePdf(id)),
-      ...(await listQuoteAttachments(id)).map((a) => anhang(a, loadQuoteAttachment)),
-    ],
+    dateien: [pdfQuelle(`${titel} ${quote.number}`, () => loadQuotePdf(id)), ...(await listQuoteAttachments(id)).map((a) => anhang(a, loadQuoteAttachment))],
   };
 }
 
@@ -213,7 +211,7 @@ async function auftragsbestaetigung(id: string): Promise<GeladenerBeleg | null> 
   if (!row) return null;
   const { document: doc } = row;
   const sprache: Language = doc.language ?? "de";
-  const titel = texts(sprache).confirmation;
+  const titel = doc.title ?? texts(sprache).confirmation;
   return {
     ansicht: {
       ...ohneZahlung(sprache, doc.buyer),
@@ -246,7 +244,7 @@ async function lieferschein(id: string): Promise<GeladenerBeleg | null> {
     .where(eq(t.id, id));
   if (!row) return null;
   const sprache: Language = row.document.language ?? "de";
-  const titel = texts(sprache).deliveryNote;
+  const titel = row.document.title ?? texts(sprache).deliveryNote;
   return {
     ansicht: {
       ...ohneZahlung(sprache, row.document.buyer),

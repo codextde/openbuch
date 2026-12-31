@@ -9,6 +9,8 @@ interface Baustein {
   letterheadProfileId: string | null;
 }
 
+type Standardart = "rechnung" | "angebot" | "auftragsbestaetigung" | "lieferschein";
+
 export interface StandardTexte {
   kopf: string;
   fuss: string;
@@ -26,7 +28,7 @@ export function standardAus(bausteine: readonly Baustein[]): StandardTexte {
 /** Standard einer Belegart für ein Markenprofil aus den Bausteinen des Editors (editorContext) */
 export function standardFuerProfil(
   bausteine: readonly (Baustein & { standardFuer: string | null })[],
-  belegart: "rechnung" | "angebot",
+  belegart: Standardart,
   profil: string | null,
 ): StandardTexte {
   return standardAus(bausteine.filter((b) => b.standardFuer === belegart && (b.letterheadProfileId === null || b.letterheadProfileId === profil)));
@@ -48,7 +50,7 @@ export function texteNachProfilwechsel(texte: { intro: string; note: string }, b
 export function texteImProfil(
   texte: { intro: string; note: string },
   { markenprofile, textBlocks }: { markenprofile: readonly { id: string; isDefault: boolean }[]; textBlocks: Parameters<typeof standardFuerProfil>[0] },
-  belegart: "rechnung" | "angebot",
+  belegart: Standardart,
   bisher: string | null,
   neu: string | null,
 ): { intro: string; note: string } {

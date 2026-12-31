@@ -5,8 +5,8 @@
 
 #show: seite.with(groesse: 9.5pt)
 
-// Ohne Logo steht der Name groß links oben
-#if d.at("logo", default: none) == none { place(top + left, dy: kopf-dy + 2mm, kopf-name(semibold(text(size: 15pt, fill: accent, d.author)))) }
+// Ohne Logo im Briefkopf steht der Name groß links oben
+#if not logo-im-kopf { place(top + left, dy: kopf-dy + 2mm, kopf-name(semibold(text(size: 15pt, fill: accent, d.author)))) }
 // Logo rechtsbündig mit Infoblock und Tabelle
 #logo()
 #anschrift()
@@ -14,7 +14,7 @@
 // Option „Kerndaten“: alle auf einer Karte oder je Angabe eine Kachel
 #if option("kerndaten", "karte") == "kacheln" {
   let kacheln = info-kacheln()
-  place(top + left, dx: spiegel.info-links - links, dy: info-oben - oben, kacheln)
+  info-setzen(kacheln)
   bis-betreff(ueber: kacheln)
 } else {
   infoblock(label-farbe: accent, wert-gewicht: "medium", dy: 0mm, rahmen: karte)

@@ -41,6 +41,7 @@ export function firmaDaten({
   const gesellschaft = isKapitalgesellschaft(rechtsform);
   const register = PFLICHTANGABEN[rechtsform];
   const komplementaerin = register?.komplementaerin;
+  const zweig = register?.zweigniederlassung;
   return {
     name: text("name"),
     namenszusatz: text("namenszusatz"),
@@ -57,6 +58,9 @@ export function firmaDaten({
     komplementaerinSitz: komplementaerin ? text("komplementaerinSitz") : company.komplementaerinSitz,
     komplementaerinRegistergericht: komplementaerin ? text("komplementaerinRegistergericht") : company.komplementaerinRegistergericht,
     komplementaerinRegisternummer: komplementaerin ? text("komplementaerinRegisternummer") : company.komplementaerinRegisternummer,
+    zweigniederlassung: zweig ? text("zweigniederlassung") : company.zweigniederlassung,
+    zweigniederlassungRegistergericht: zweig ? text("zweigniederlassungRegistergericht") : company.zweigniederlassungRegistergericht,
+    zweigniederlassungRegisternummer: zweig ? text("zweigniederlassungRegisternummer") : company.zweigniederlassungRegisternummer,
     strasse: text("strasse"),
     plz: text("plz"),
     ort: text("ort"),

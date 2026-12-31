@@ -47,6 +47,22 @@ An Rechnungs- und Angebotsentwürfen wählst du die Person mit `contactPersonId`
 
 Interne Notizen stehen nie auf einem Beleg und oft offener formuliert als alles andere. Deshalb zeigt `kontakte:lesen` sie nicht; sie haben das eigene Recht `kontakte:notizen` unter **Weitere Rechte**. Damit gehen `GET`, `POST`, `PATCH` und `DELETE` unter `/kontakte/{id}/notizen`, mit `{ "text": "…" }`.
 
+## Unterlagen am Kontakt
+
+Verträge, Vollmachten und was sonst zu keinem Beleg gehört, liegt als [Unterlage](kontakte-notizen.md#unterlagen) am Kontakt. In OpenBuch sieht sie nur der Inhaber; über die API haben sie zwei eigene Rechte unter **Weitere Rechte**:
+
+- **`kontakte:ablegen`** legt ab und zeigt nichts. `POST /kontakte/{id}/unterlagen` nimmt ein Formular mit der Datei im Feld `datei`, dazu auf Wunsch `label` (sonst der Dateiname) und `date` (sonst heute). PDF, Bilder und Office-Dateien ohne Makros, höchstens 20 MB.
+- **`kontakte:unterlagen`** liest: `GET /kontakte/{id}/unterlagen` listet auf, `GET /kontakte/{id}/unterlagen/{unterlageId}/datei` lädt herunter.
+
+```sh
+curl -sf "$HABEN/kontakte/$KONTAKT/unterlagen" -H "Authorization: Bearer $TOKEN" \
+  -F datei=@wartungsvertrag.pdf -F label=Wartungsvertrag -F date=2026-03-01
+```
+
+Kennst du die ID nicht, etwa im [Kurzbefehl auf dem iPhone](handy.md#vom-iphone-teilen), schickst du dieselben Felder an `POST /kontakte/unterlagen` und dazu `kontakt`: Kundennummer, Lieferantennummer oder Name. Zuerst zählt der genaue Treffer, sonst ein Teil des Namens. Passt keiner, kommt `404`, passen mehrere, `409`.
+
+Die Antwort nennt mit `contactName`, wo die Datei liegt. Dieselbe Datei noch einmal gibt die vorhandene Unterlage mit `200` zurück. Umbenennen und Löschen gehen nur in OpenBuch.
+
 ## Archivieren
 
 `PATCH /kontakte/{id}` und `PATCH /artikel/{id}` nehmen `"archived": true` und holen mit `false` zurück. Belege mit dem Kontakt oder Artikel bleiben, wie sie sind. `DELETE /artikel/{id}` löscht einen Artikel, der auf keinem Beleg, in keiner Vorlage und in keinem Zeiteintrag steht, sonst kommt `409`. Einen Kontakt löschst du nur in OpenBuch.

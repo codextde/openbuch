@@ -23,7 +23,7 @@
   stack(spacing: 5mm, ..spalten, ..if legal != none { (text(size: 6.8pt, legal.split(" · ").map(z => einpassen(z, spalte-breite)).join(linebreak())),) })
 }
 
-#let randdaten = box(width: spalte-breite, stack(spacing: 2.2mm, ..d.meta.map(m => angabe(m.label, m.value))))
+#let randdaten = bereich("meta", box(width: spalte-breite, stack(spacing: 2.2mm, ..d.meta.map(m => angabe(m.label, m.value)))))
 
 #set document(title: d.docTitle, author: d.author)
 #set text(font: font.regular, size: 9.8pt, fill: ink, lang: "de", region: "de", number-type: "lining", number-width: "tabular")
@@ -56,12 +56,7 @@
 #if d.at("logo", default: none) != none {
   place(top + if look.logoLeft { left } else { right }, dx: if look.logoLeft { 0mm } else { 200mm - (210mm - rechts-rand) }, logo-bild(d.logo, d.author, look.logoHeight * 1mm, look.logoWidth * 1mm))
 }
-#place(top + left, dx: spiegel.anschrift, dy: spiegel.anschrift-oben - oben, box(width: 80mm, height: 45mm, context {
-  set block(spacing: 0pt)
-  box(height: 17.7mm - anschrift-hub(d.recipient), width: 80mm, align(bottom, pad(bottom: 2mm, text(size: 7pt, fill: muted, d.senderLine))))
-  set par(leading: 0.5em)
-  d.recipient.join(linebreak())
-}))
+#anschrift()
 // Alle Angaben zum Beleg in der Randspalte, auf Höhe des Betreffs
 #place(top + left, dx: spalte-x - links, dy: 98.46mm - oben, randdaten)
 
@@ -80,8 +75,10 @@
 #einleitung()
 // Positionen ohne Spalte „Pos.“, die Artikelnummer klein über der Beschreibung: so passt die Tabelle in die Briefspalte
 #bereich("table", { set text(size: 9pt); context {
+  let kopf = body => bereich("tableHeader", kopf(body))
   let innen = innen-buendig.with((x: 1.6mm, y: 2.4mm))
   let plan = tabellen-plan(d, kopf, innen, ohne: ("pos", "itemNumber", "gtin"))
+  show: plan.passend
   let spalten = plan.spalten
   let n = spalten.len()
   table(
@@ -95,7 +92,7 @@
       let tag = l.at("kindLabel", default: none)
       if tag != none { parts.push(text(size: 7.8pt, fill: muted, emph(zellentext(tag)))) }
       parts += nummern-zeilen(d, l, spalten).map(nummer => text(size: 7.8pt, fill: muted, zellentext(nummer)))
-      parts.push(zellentext(l.description))
+      parts.push(bezeichnung(l))
       parts = mit-bild(l, parts, 1.2mm)
       let detail = l.at("detail", default: none)
       if detail != none { parts.push(text(size: 8.3pt, fill: muted, zellenbloecke(l.detailBlocks, footer-wrap, run-style))) }

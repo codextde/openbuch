@@ -272,7 +272,7 @@ test("Eine gespeicherte Logo-Größe und Stelle stehen nach dem Wechsel des Bere
   const karte = page.getByRole("region", { name: "Logo und Blatt" });
   const groesse = karte.getByRole("group", { name: "Größe des Logos" });
   const stelle = karte.getByRole("group", { name: "Stelle des Logos" });
-  await expect(stelle.getByRole("button")).toHaveText(["Links", "Mitte", "Rechts"]);
+  await expect(stelle.getByRole("button")).toHaveText(["Links", "Mitte", "Rechts", "Neben Anschrift", "Unter Anschrift"]);
   await groesse.getByRole("button", { name: "L", exact: true }).click();
   await stelle.getByRole("button", { name: "Mitte", exact: true }).click();
   await karte.getByRole("button", { name: "Speichern" }).click();

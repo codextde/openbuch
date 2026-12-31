@@ -113,7 +113,7 @@ describe.skipIf(!testDatabaseUrl)("E-Mails mit Vorlagen und Dateien (Postgres)",
 
     const ls = await lieferschein();
     const zweiter = await belegMail.belegMailDraft("lieferschein", ls);
-    expect(zweiter.body).toContain("Lieferschein LS-2026-001 zur Lieferung vom 03.09.2026");
+    expect(zweiter.body).toContain("Lieferschein LS-2026-001 zur Lieferung oder Leistung vom 03.09.2026");
     await belegMail.sendBelegMail(actor, "lieferschein", ls, zweiter);
 
     const [zeile] = await belege.mailsForBeleg("lieferschein", ls);

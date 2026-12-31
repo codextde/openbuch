@@ -1,4 +1,4 @@
-import { generalPartnerText, type LegalInfo } from "./geschaeftsbrief.ts";
+import { branchText, generalPartnerText, type LegalInfo } from "./geschaeftsbrief.ts";
 import type { PlaceholderCatalog } from "./placeholders.ts";
 import { type FormattedTextRun, literalSpans, parseTextFormatting } from "./text-format.ts";
 
@@ -33,6 +33,7 @@ export const LEGAL_PLACEHOLDERS = [
   "geschaeftsfuehrung",
   "aufsichtsratsvorsitz",
   "komplementaerin",
+  "zweigniederlassung",
 ] as const;
 export type LegalPlaceholder = (typeof LEGAL_PLACEHOLDERS)[number];
 
@@ -66,6 +67,7 @@ export const FOOTER_PLACEHOLDER_SPECS = {
   geschaeftsfuehrung: { label: "Geschäftsführung", group: "Registerangaben" },
   aufsichtsratsvorsitz: { label: "Vorsitz des Aufsichtsrats", group: "Registerangaben" },
   komplementaerin: { label: "Komplementärin", group: "Registerangaben", description: "nur bei GmbH & Co. KG" },
+  zweigniederlassung: { label: "Zweigniederlassung", group: "Registerangaben", description: "nur bei einer Limited" },
 } as const satisfies PlaceholderCatalog<FooterPlaceholder>;
 
 export const MIN_FOOTER_COLUMNS = 2;
@@ -117,6 +119,7 @@ export function legalFooterValues(info: LegalInfo | undefined): Record<LegalPlac
     geschaeftsfuehrung: info?.managingDirectors.join(", ") ?? "",
     aufsichtsratsvorsitz: info?.supervisoryBoardChair ?? "",
     komplementaerin: generalPartnerText(info),
+    zweigniederlassung: branchText(info),
   };
 }
 

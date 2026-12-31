@@ -5,11 +5,11 @@ import { PACKAGE_DIR } from "./typst-compiler.ts";
 
 /*
  * Startvorlage für eigene Layouts: die eingebaute Vorlage als eine Datei. Ein eigenes Layout liest nichts außerhalb seines
- * Ordners, darum stehen die Hilfen für Entwurf, Fußzeile, Textblöcke, Angebotszeilen, Barrierefreiheit, Ränder, Flächen und Folgeseiten mit darin
- * statt als Imports.
+ * Ordners, darum stehen die Hilfen für Entwurf, Fußzeile, Textblöcke, Angebotszeilen, Barrierefreiheit, Ränder, Flächen, Folgeseiten und Briefkopf mit
+ * darin statt als Imports.
  */
 
-const HELPERS = /^#import "(entwurf|footer-format|text-bloecke|angebot-zeile|barrierefreiheit|raender|flaechen|blatt)\.typ": [^\n]+\n/gm;
+const HELPERS = /^#import "(entwurf|footer-format|text-bloecke|angebot-zeile|barrierefreiheit|raender|flaechen|blatt|briefkopf)\.typ": [^\n]+\n/gm;
 
 const BASIS = /^#import "layout-basis\.typ": \*\n/m;
 
@@ -26,13 +26,17 @@ function festerSatzspiegel(raender: string): string {
   return fest;
 }
 
+/** briefkopf.typ für eine Randspalte: Das Logo steht dort immer oben */
+const logoImmerOben = (briefkopf: string) => briefkopf.replace('look.at("logoPlace", default: none)', "none").replaceAll("look.logoPlace", "eigene Stelle");
+
 const lesen = (datei: string) => readFileSync(join(PACKAGE_DIR, "templates", datei), "utf8");
 
 function inlineHelpers(vorlage: string, mitRandspalte: boolean): string {
   return vorlage.replace(HELPERS, (_import, name: string) => {
     // Was eine Hilfe selbst importiert, steht in jeder Vorlage schon weiter oben
     const inhalt = lesen(`${name}.typ`).replace(HELPERS, "");
-    return `// Aus ${name}.typ\n${(mitRandspalte && name === "raender" ? festerSatzspiegel(inhalt) : inhalt).trim()}\n`;
+    const angepasst = !mitRandspalte ? inhalt : name === "raender" ? festerSatzspiegel(inhalt) : name === "briefkopf" ? logoImmerOben(inhalt) : inhalt;
+    return `// Aus ${name}.typ\n${angepasst.trim()}\n`;
   });
 }
 

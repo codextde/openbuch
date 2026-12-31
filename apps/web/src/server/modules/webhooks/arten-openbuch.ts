@@ -6,9 +6,12 @@ export const OPENBUCH_EREIGNISSE = {
   "rechnung.ueberfaellig": { label: "Rechnung überfällig", gruppe: "Rechnungen", pfad: "rechnungen", recht: "rechnungen:lesen" },
   "rechnung.ausgebucht": { label: "Rechnung als Forderungsausfall ausgebucht", gruppe: "Rechnungen", pfad: "rechnungen", recht: "rechnungen:lesen" },
   "mahnung.erstellt": { label: "Rechnung gemahnt", gruppe: "Rechnungen", pfad: "rechnungen", recht: "rechnungen:lesen", anhang: "/mahnungen" },
+  "mahnung.zurueckgenommen": { label: "Mahnung zurückgenommen", gruppe: "Rechnungen", pfad: "rechnungen", recht: "rechnungen:lesen", anhang: "/mahnungen" },
   "angebot.angelegt": { label: "Angebotsentwurf angelegt", gruppe: "Angebote", pfad: "angebote", recht: "angebote:lesen" },
   "angebot.geaendert": { label: "Angebotsentwurf geändert", gruppe: "Angebote", pfad: "angebote", recht: "angebote:lesen" },
   "angebot.geloescht": { label: "Angebotsentwurf gelöscht", gruppe: "Angebote", pfad: "angebote", recht: "angebote:lesen" },
+  "angebot.antwort_zurueckgenommen": { label: "Antwort auf das Angebot zurückgenommen", gruppe: "Angebote", pfad: "angebote", recht: "angebote:lesen" },
+  "angebot.widerrufen": { label: "Vertrag im Kundenportal widerrufen", gruppe: "Angebote", pfad: "angebote", recht: "angebote:lesen" },
   "auftragsbestaetigung.geaendert": {
     label: "Lieferstand geändert",
     gruppe: "Auftragsbestätigungen",

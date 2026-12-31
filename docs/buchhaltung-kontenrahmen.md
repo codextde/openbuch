@@ -38,7 +38,9 @@ GmbH, UG, eG, OHG, KG und Einzelunternehmen mit Bilanz wechseln zwischen zwei Wi
 
 Das neue Jahr beginnt dann mit der Schlussbilanz des alten ([§ 252 Abs. 1 Nr. 1 HGB](https://www.gesetze-im-internet.de/hgb/__252.html)), ohne Buchung. Auch das Kapital jedes Gesellschafters, offene Löhne und Steuerrückstellungen laufen weiter. Abschluss, E-Bilanz und Steuererklärungen früherer Jahre rechnen weiter mit ihren alten Konten.
 
-Zurück geht es, solange im neuen Jahr nichts gebucht ist. Danach steht die Zuordnung fest.
+Zurück geht es, solange im neuen Jahr nichts gebucht ist. Danach steht die Zuordnung fest, auch wenn du in einem späteren Jahr wieder wechselst und ein Konto dann anders zuordnest.
+
+Arbeitet deine Steuerberatung mit DATEV, gib ihr zum ersten neuen Jahr die [Bestände zum Beginn](exporte-datev.md) als eigenen Stapel mit.
 
 > [!NOTE]
 > Bankumsätze des neuen Jahres kannst du vorher abrufen; ordne sie erst nach dem Wechsel zu. Stelle auch die [automatische Zuordnung](bank-automatik.md) bis dahin aus.

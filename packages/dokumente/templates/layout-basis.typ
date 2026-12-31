@@ -3,13 +3,14 @@
 // sys.inputs.data (Feldvertrag v1, packages/dokumente/src/layout-schema.ts). Hier wird nichts berechnet.
 
 #import "entwurf.typ": entwurf-vermerk, zahlung-mit-codes
-#import "footer-format.typ": footer-wrap, fussspalten, umbrechbar, zellentext, nummernfeld
+#import "footer-format.typ": fuss-groesse, footer-wrap, fussspalten, umbrechbar, zellentext, nummernfeld
 #import "text-bloecke.typ": zellenbloecke
 #import "angebot-zeile.typ": laufend-block, plan-tabelle
 #import "flaechen.typ": doppelt-unterstrichen, jede-zweite, kachel, neben-ueberschrift, schrift-auf, streifen
 #import "barrierefreiheit.typ": logo-bild, mit-bild, titel-h1
-#import "raender.typ": anschrift-hub, satzspiegel, schluss-zusammen
+#import "raender.typ": satzspiegel, schluss-zusammen
 #import "blatt.typ": briefbogen, folgekopf, fuss-abstand, fuss-ganz, mit-marke, mit-rabatt-spalte, nummern-zeilen, platzhalter-unten, positions-zeile, rand-unten, schrift, seitenzahl-zeile, spalten-ausrichtung, tabellen-plan, uebertrag-unten, ungeteilt
+#import "briefkopf.typ": anschrift-feld, betreff-beginn, info-beginn, info-gemeldet, info-melden, info-waechst, logo-an-anschrift, logo-platz
 
 #let d = json(bytes(sys.inputs.data))
 #let legal = d.at("legal", default: none)
@@ -56,6 +57,7 @@
 // Von der Oberkante des Texts zum Briefkopf der ersten Seite, der bei 20 mm bleibt
 #let kopf-dy = 20mm - oben
 #let bereich = schrift.with(d, look)
+#let bezeichnung(l) = bereich("itemTitle", zellentext(l.description))
 #let satzbreite = spiegel.breite
 #let ueberstand = spiegel.ueberstand
 
@@ -65,7 +67,7 @@
 // Pflichtangaben als eine Zeile: Jede Angabe, die in die Breite passt, hält zusammen; umbrochen wird dann nur an einem
 // Trenner, und der bleibt am Ende der Zeile
 #let legal-text(breite) = {
-  set text(size: 7pt, fill: muted)
+  set text(size: fuss-groesse(d), fill: muted)
   set par(leading: 0.45em)
   context legal.split(" · ").map(teil => if measure(text(teil)).width <= breite { teil.replace(" ", "\u{00A0}") } else { umbrechbar(teil, breite) }).join("\u{00A0}· ")
 }
@@ -99,6 +101,7 @@
   set text(font: font.regular, size: groesse, fill: ink, lang: "de", region: "de", number-type: "lining", number-width: "tabular")
   set par(leading: leading, spacing: 0.9em)
   let fuss-inhalt = fuss(linie: fuss-linie, linie-farbe: fuss-farbe)
+  if fuss-inhalt != none { fuss-inhalt = bereich("footer", groesse: false, fuss-inhalt) }
   let abstand = fuss-abstand(look, fuss-inhalt)
   set page(
     paper: "a4",
@@ -136,7 +139,9 @@
 // steht mittig auf dem Blatt, mit eigenen Rändern mittig dazwischen; rand ist der rechte Rand der Seite, wo er vom üblichen abweicht.
 // Mit unten steht die Unterkante des Logos so weit unter dy, bei jeder Größe; das Logo wächst dann nach oben
 #let logo-stelle = look.at("logoPosition", default: if look.logoLeft { "links" } else { "rechts" })
-#let logo(dy: 0mm, rand: rechts, unten: none) = if d.at("logo", default: none) != none {
+// Steht es neben oder unter der Anschrift (briefkopf.typ), bleibt der Briefkopf oben frei davon
+#let logo-im-kopf = d.at("logo", default: none) != none and logo-platz(d, look, spiegel) == none
+#let logo(dy: 0mm, rand: rechts, unten: none) = if not logo-im-kopf { logo-an-anschrift(d, look, spiegel) } else {
   let ecke = if logo-stelle == "links" { left } else if logo-stelle == "mitte" { center } else { right }
   let dx = if logo-stelle == "mitte" and not spiegel.eigen { 105mm - (links + (210mm - links - rand) / 2) } else { 0mm }
   place(top + ecke, dx: dx, dy: kopf-dy + dy, context {
@@ -147,15 +152,12 @@
 
 // Anschriftfeld 45 mm von oben, 85 × 45 mm ab 20 mm von links (DIN 5008 Form B); der Text steht wie Betreff und Tabelle
 // auf der Fluchtlinie 25 mm, im Fenster bleibt links 5 mm Luft
-#let anschrift(absender-farbe: muted, absender-linie: false) = place(top + left, dx: spiegel.anschrift, dy: spiegel.anschrift-oben - oben, box(width: 80mm, height: 45mm, context {
-  set block(spacing: 0pt)
-  box(height: 17.7mm - anschrift-hub(d.recipient), width: 80mm, align(bottom, pad(bottom: 2mm, {
-    text(size: 7pt, fill: absender-farbe, d.senderLine)
-    if absender-linie { v(1mm); line(length: 75mm, stroke: 0.4pt + rule) }
-  })))
-  set par(leading: 0.5em)
-  d.recipient.join(linebreak())
-}))
+#let anschrift(absender-farbe: muted, absender-linie: false) = place(
+  top + left,
+  dx: spiegel.anschrift,
+  dy: spiegel.anschrift-oben - oben,
+  anschrift-feld(d, look, absender-farbe, d.senderLine, d.recipient, linie: if absender-linie { 0.4pt + rule }),
+)
 
 // Infoblock: Kerndaten rechts neben der Anschrift (ab 125 mm, Oberkante info-oben), Bezüge zweispaltig über die volle Breite unter
 // dem Anschriftfeld. So verträgt jedes Layout jede Länge, auch alle Referenzen nach EN 16931.
@@ -164,14 +166,15 @@
 #let rechts-max = 6
 // Oberkante des Infoblocks: auf Höhe der Absenderzeile im Anschriftfeld (DIN 5008 Form B sähe 50 mm vor, darüber
 // stünde er höher als die Anschrift). Bis zum Betreff bei 98,46 mm bleibt Platz für etwa neun Zeilen
-#let info-oben = 58mm
+#let info-oben = info-beginn(d, look, spiegel)
 #let mit-gruppen = d.meta.any(m => m.at("group", default: none) != none)
 #let info-rechts = if spiegel.info-unten { () } else if mit-gruppen { d.meta.filter(m => m.at("group", default: none) != "referenz") } else { d.meta.slice(0, calc.min(rechts-max, d.meta.len())) }
 #let info-rest = if spiegel.info-unten { d.meta } else if mit-gruppen { d.meta.filter(m => m.at("group", default: none) == "referenz") } else { d.meta.slice(calc.min(rechts-max, d.meta.len())) }
 
 // Ein Zeitraum („01.09.2026 – 30.09.2026“) bricht nicht um; der Wert bekommt seine volle Breite, die Beschriftung den Rest
-// Eine Zeile, die nicht in die Breite passt (etwa die IBAN in einer schmalen Randspalte), etwas kleiner statt umbrochen
-#let einpassen(inhalt, breite, mindestens: 6pt) = context {
+// Eine Zeile, die nicht in die Breite passt (etwa die IBAN in einer schmalen Randspalte), etwas kleiner statt umbrochen; auch in
+// eigener Größe des Fußes bis auf 6 pt
+#let einpassen(inhalt, breite, mindestens: 6pt * (7pt / fuss-groesse(d))) = context {
   let natuerlich = measure(inhalt).width
   if natuerlich <= breite { inhalt } else { text(size: calc.max(mindestens, text.size * (breite / natuerlich)), inhalt) }
 }
@@ -192,6 +195,7 @@
 // Fuß unten in der Randspalte; reicht der Platz unter den Angaben zum Beleg (meta ab meta-top) für die gestapelten bündigen
 // Werte nicht, stehen Beschriftung und Wert in einer Zeile wie ohne „Werte bündig“
 #let sidebar-footer(breite, fuss, meta, meta-top) = context {
+  let fuss = gestapelt => bereich("footer", fuss(gestapelt))
   let gestapelt = box(width: breite, fuss(true))
   let platz = (297mm - 16mm - 4mm - meta-top).to-absolute() - measure(meta).height
   if d.at("footerRows", default: none) == none or measure(gestapelt).height <= platz { gestapelt } else { box(width: breite, fuss(false)) }
@@ -221,9 +225,16 @@
   grid(columns: (auto, 1fr), column-gutter: column-gutter, row-gutter: row-gutter, ..zellen)
 })
 
+// Block mit den Kerndaten an seiner Stelle, in der eigenen Schriftgröße der Angaben zum Beleg
+#let info-setzen(dy: 0mm, inhalt) = place(top + left, dx: spiegel.info-links - links, dy: info-oben - oben + dy, {
+  let gesetzt = bereich("meta", inhalt)
+  gesetzt
+  info-melden(d, look, spiegel, gesetzt)
+})
+
 // Rechter Block an seiner Stelle, rechtsbündig mit Tabelle und Logo (bis 190 mm); rahmen umgibt ihn wahlweise (etwa ein Kasten oder eine Linie links)
 #let infoblock(groesse: 8.5pt, label-farbe: muted, wert-gewicht: "regular", rahmen: none, dy: 0mm, breite: spiegel.info-breite) = if not spiegel.info-unten {
-  place(top + left, dx: spiegel.info-links - links, dy: info-oben - oben + dy, box(width: breite, {
+  info-setzen(dy: dy, box(width: breite, {
     set text(size: groesse)
     let inhalt = info-zeilen(info-rechts, label-farbe: label-farbe, wert-gewicht: wert-gewicht)
     if rahmen == none { inhalt } else { rahmen(inhalt) }
@@ -284,7 +295,7 @@
       }),
     )
   }
-  block(width: 100%, if rahmen == none { inhalt } else { rahmen(inhalt) })
+  bereich("meta", block(width: 100%, if rahmen == none { inhalt } else { rahmen(inhalt) }))
   v(5mm)
 }
 
@@ -309,10 +320,10 @@
 }
 
 // Betreffzeile bei 98,46 mm von oben oder ab look.contentTop; davor wenn nötig der Überlauf des Infoblocks. ueber ist ein an info-oben gesetzter
-// Block (etwa die Kerndaten); reicht er weiter hinunter, beginnt der Inhalt 5 mm darunter
+// Block (etwa die Kerndaten); reicht er weiter hinunter, beginnt der Inhalt 5 mm darunter, ebenso unter einem Infoblock, der seine Höhe meldet
 #let bis-betreff(ueber: none) = context {
-  let hoehe = if ueber == none { 0pt } else { measure(ueber).height }
-  v(calc.max((spiegel.betreff - oben).to-absolute(), (info-oben - oben + hoehe + 5mm).to-absolute()))
+  let hoehe = if info-waechst(d, look, spiegel) { info-gemeldet() } else if ueber == none { 0pt } else { measure(ueber).height }
+  v(calc.max((betreff-beginn(d, look, spiegel) - oben).to-absolute(), (info-oben - oben + hoehe + 5mm).to-absolute()))
 }
 
 #let titel(groesse: 16pt, farbe: ink, schnitt: "semibold", bezug-farbe: muted) = {
@@ -376,8 +387,10 @@
   haengend: auto,
 ) = bereich("table", context {
   let haengt = if haengend == auto { fill != none } else { haengend }
+  let kopf = body => bereich("tableHeader", kopf(body))
   // Neben breiten Rändern stehen die Nummern klein über der Beschreibung (raender.typ)
   let plan = tabellen-plan(d, kopf, n => if haengt { inset } else { innen-buendig(inset, n) }, ohne: if spiegel.schmal { ("itemNumber", "gtin") } else { () }, ueber: if haengt { ueberstand(inset.x) } else { 0mm })
+  show: plan.passend
   let spalten = plan.spalten
   let n = spalten.len()
   satz-tabelle(
@@ -393,10 +406,10 @@
       let tag = l.at("kindLabel", default: none)
       let discount = if mit-rabatt-spalte(spalten) { none } else { l.at("discount", default: none) }
       let nummern = nummern-zeilen(d, l, spalten)
-      let desc = if (detail, tag, discount, l.at("image", default: none)).all(x => x == none) and nummern.len() == 0 { zellentext(l.description) } else {
+      let desc = if (detail, tag, discount, l.at("image", default: none)).all(x => x == none) and nummern.len() == 0 { bezeichnung(l) } else {
         let parts = nummern.map(nummer => text(size: 8pt, fill: muted, zellentext(nummer)))
         if tag != none { parts.push(medium(text(size: 8pt, fill: muted, zellentext(tag)))) }
-        parts.push(if detail == none and tag == none { zellentext(l.description) } else { medium(zellentext(l.description)) })
+        parts.push(if detail == none and tag == none { bezeichnung(l) } else { medium(bezeichnung(l)) })
         parts = mit-bild(l, parts, 1.4mm)
         if detail != none { parts.push(text(size: 0.9em, fill: muted, zellenbloecke(l.detailBlocks, footer-wrap, run-style))) }
         if discount != none { parts.push(text(size: 0.9em, fill: muted, zellentext(discount))) }
@@ -478,6 +491,7 @@
 // Zahlungsplan (Angebot, Auftragsbestätigung), Pflichthinweis ohne Steuerausweis, Zahlung mit QR-Codes, Unterschrift
 // (Lieferschein) und Hinweis
 #let abschluss(kopf: body => medium(text(size: 8pt, fill: accent, body)), stroke: (x, y) => if y == 0 { (bottom: 0.6pt + accent) } else { (bottom: 0.4pt + rule) }, fill: none) = bereich("text", {
+  let kopf = body => bereich("tableHeader", kopf(body))
   laufend-block(d.at("recurring", default: none), semibold, muted)
   let plan = d.at("plan", default: none)
   if plan != none {
@@ -525,6 +539,7 @@
   kasten-innen: 2mm,
   haengend: auto,
 ) = {
+  let kopf = body => bereich("tableHeader", kopf(body))
   let titel = d.at("invoiceLabels", default: (number: "Rechnung", date: "Rechnungsdatum"))
   bereich("text", { if d.salutation != "" { d.salutation + parbreak() }; zellenbloecke(d.introBlocks, footer-wrap, run-style) })
   v(3mm)

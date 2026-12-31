@@ -15,9 +15,14 @@ CREATE TABLE openbuch_kontenrahmen_vortraege (
 CREATE FUNCTION haben_openbuch_kontenrahmen_vortraege_fest() RETURNS trigger
 LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 DECLARE
-  beginn date := CASE WHEN TG_OP = 'INSERT' THEN NEW.ab ELSE OLD.ab END;
+  beginn date := CASE TG_OP WHEN 'INSERT' THEN NEW.ab WHEN 'DELETE' THEN OLD.ab ELSE least(OLD.ab, NEW.ab) END;
 BEGIN
   PERFORM haben_lock_audit_chain();
+  -- Gewechselt wird das laufende Wirtschaftsjahr; eine Zeile für später könnte sonst danach in ein gebuchtes rücken
+  IF TG_OP <> 'DELETE' AND NEW.ab > (now() AT TIME ZONE 'Europe/Berlin')::date THEN
+    RAISE EXCEPTION 'Der Kontenrahmen wechselt zum Beginn des laufenden Wirtschaftsjahres, nicht erst zum %.', NEW.ab
+      USING ERRCODE = 'check_violation';
+  END IF;
   IF EXISTS (SELECT 1 FROM journal_entries WHERE date >= beginn) THEN
     RAISE EXCEPTION 'Ab dem % ist schon gebucht; die Zuordnung der Vorträge zum neuen Kontenrahmen steht fest.', beginn
       USING ERRCODE = 'check_violation';

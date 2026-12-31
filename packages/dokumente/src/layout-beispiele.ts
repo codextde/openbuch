@@ -4,7 +4,7 @@ import { TEXTS } from "./i18n.ts";
 import { confirmationPdfData, deliveryNotePdfData } from "./order.ts";
 import { asDraft, pdfData, templateInputs } from "./pdf.ts";
 import { quotePdfData } from "./quote.ts";
-import { ALLE_REFERENZEN, gmbhSeller, publicBuyer, sampleBuyer, sampleDocument, sampleSeller } from "./samples.ts";
+import { SAMPLE_LINES, ALLE_REFERENZEN, gmbhSeller, publicBuyer, sampleBuyer, sampleDocument, sampleSeller } from "./samples.ts";
 import type { InvoiceDocument, Letterhead } from "./types.ts";
 
 /*
@@ -63,17 +63,32 @@ function paketMitGliederung() {
 
 /**
  * Die Beispielrechnung als Muster für die Layoutauswahl (#2057): Briefkopf und Verkäufer liefert der Aufrufer
- * (Gestaltung und Firma des Nutzers), Käufer und Positionen bleiben Beispieldaten.
+ * (Gestaltung und Firma des Nutzers), Käufer und Positionen bleiben Beispieldaten. `positionen` füllt mit weiteren auf, damit
+ * auch Folgeseiten zu sehen sind.
  */
-export function musterRechnung(lh: Letterhead, seller: InvoiceDocument["seller"]): InvoiceDocument {
+export function musterRechnung(lh: Letterhead, seller: InvoiceDocument["seller"], positionen = 0): InvoiceDocument {
+  const weitere = Array.from({ length: positionen }, (_, i) => ({
+    description: `Beratung ${i + 1}`,
+    quantity: 2000,
+    unit: "Std.",
+    unitPrice: 9500,
+    taxRate: 1900 as const,
+  }));
+  const beispiel = sampleDocument({
+    intro: "Vielen *Dank* für Ihren Auftrag.",
+    note: "Bitte _pünktlich_ zahlen.\n- Verwendungszweck: Rechnungsnummer",
+    lines: [...SAMPLE_LINES, ...weitere],
+  });
   return {
-    ...sampleDocument({ intro: "Vielen *Dank* für Ihren Auftrag.", note: "Bitte _pünktlich_ zahlen.\n- Verwendungszweck: Rechnungsnummer" }),
+    ...beispiel,
     seller,
     skonto: [{ days: 7, percent: 200 }],
-    lines: sampleDocument({}).lines.map((line, i) =>
+    lines: beispiel.lines.map((line, i) =>
       i === 0
         ? { ...line, itemNumber: "ET-1042", detail: "Konzeption und *Umsetzung*:\n- Entwurf\n- Abnahme" }
-        : { ...line, discount: { kind: "prozent" as const, value: 1000 } },
+        : i === 1
+          ? { ...line, discount: { kind: "prozent" as const, value: 1000 } }
+          : line,
     ),
     ...lh,
   };
@@ -204,7 +219,14 @@ export function layoutBeispiele(): LayoutBeispiel[] {
           heading: { groesse: 90, schnitt: "normal" },
           table: { groesse: 90, schnitt: "layout" },
           totals: { groesse: 110, schnitt: "fett" },
+          sender: { groesse: 110, schnitt: "normal" },
+          recipient: { groesse: 105, schnitt: "layout" },
+          meta: { groesse: 90, schnitt: "layout" },
+          tableHeader: { groesse: 90, schnitt: "fett" },
+          itemTitle: { groesse: 105, schnitt: "fett" },
+          footer: { groesse: 110, schnitt: "layout" },
         },
+        logoAnschrift: "neben",
       }),
     }),
     backgroundNext: { data: BEISPIEL_PNG, format: "png" },

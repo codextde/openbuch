@@ -175,6 +175,11 @@ export async function ebilanzDaten(year: number, company: Company): Promise<{ da
       : `Konto ${konto(account)} hat keine Position in der E-Bilanz; umbuchen oder die E-Bilanz von der Steuerberatung senden lassen.`,
   }));
   issues.push(...(gesellschaft?.issues ?? []));
+  if (company.rechtsform === "ltd")
+    issues.push({
+      tone: "fehler",
+      text: "Die E-Bilanz einer Limited sendet OpenBuch nicht. Lass sie von der Steuerberatung senden, etwa mit dem DATEV-Export.",
+    });
   const ueberleitungen = nutztHandelsplan(company.rechtsform) ? await iabAnlagenUeberleitungen(year) : [];
   const { anlagen, fehler } = await ebilanzAnlagen(year, company, ueberleitungen);
   if (fehler.length > 0) issues.push({ tone: "fehler", text: afaPlanFehlerText(fehler) });

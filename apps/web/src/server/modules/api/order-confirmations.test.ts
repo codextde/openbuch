@@ -219,6 +219,8 @@ describe.skipIf(!testDatabaseUrl)("REST-API für festgeschriebene Auftragsbestä
       buyerOrderReference: "B-77",
       serviceFrom: "2028-03-15",
       serviceTo: "2028-03-20",
+      dateKind: null,
+      letterheadProfileId: null,
       lines: [
         {
           position: 1,
