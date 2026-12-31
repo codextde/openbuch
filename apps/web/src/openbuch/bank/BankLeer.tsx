@@ -73,7 +73,7 @@ export function KontoOhneUmsatz({ schritt }: { schritt: ActionMenuItem | undefin
       titel="Noch keine Umsätze"
       text={
         datei
-          ? "Lade den Kontoauszug bei deiner Bank als CSV, CAMT oder MT940 herunter und importiere ihn hier. Doppelte Umsätze erkennt Haben."
+          ? "Lade den Kontoauszug bei deiner Bank als CSV, CAMT oder MT940 herunter und importiere ihn hier. Doppelte Umsätze erkennt OpenBuch."
           : "Mit dem nächsten Abruf stehen hier die Umsätze des Kontos."
       }
     >

@@ -15,7 +15,7 @@ export function LohnStart({ gesellschaft }: { gesellschaft: boolean }) {
         <div className="stack" style={{ gap: 12 }}>
           <h3 style={{ margin: 0 }}>Du selbst</h3>
           <p className="muted" style={{ margin: 0 }}>
-            Haben rechnet Lohnsteuer und Sozialversicherung für Minijobs und Angestellte
+            OpenBuch rechnet Lohnsteuer und Sozialversicherung für Minijobs und Angestellte
             {gesellschaft && " und den Lohn von Gesellschafter-Geschäftsführern"}, bucht den Lohn und schreibt die Abrechnungen. Meldungen an die Krankenkasse
             gibst du im SV-Meldeportal ab.
           </p>
