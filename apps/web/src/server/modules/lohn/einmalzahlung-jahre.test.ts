@@ -48,7 +48,7 @@ describe.skipIf(!testDatabaseUrl)("Einmalzahlung über Jahre und Fehlzeiten (Pos
 
   beforeEach(async () => {
     await leeren(sql)`truncate payslip_cancellations, payslips, payroll_runs, employees, journal_lines, journal_entries, company, openbuch_einstellungen,
-      openbuch_krankenkassen, openbuch_sv_anlaesse cascade`;
+      openbuch_krankenkassen, openbuch_sv_anlaesse, openbuch_lohnangaben, openbuch_lohn_vortraege cascade`;
     await sql`insert into company (id, name, strasse, plz, ort, email, steuernummer, bundesland, kontenrahmen, versteuerung, rechtsform)
       values (1, 'Nordlicht Software GmbH', 'Hafenallee 3', '80331', 'München', 'rechnung@example.com', '143/123/12345', 'BY', 'SKR04', 'soll', 'gmbh')`;
   });
@@ -102,6 +102,22 @@ describe.skipIf(!testDatabaseUrl)("Einmalzahlung über Jahre und Fehlzeiten (Pos
     await meldungen.saveAnlass(actor, { id: anlass, employeeId: id, art: "leistung", von: "2026-06-01", bis: "2026-06-30" });
     expect((await monat(2026, 11)).p.sv_arbeitnehmer).toBe(2415_22);
   });
+
+  it("nimmt in der Elternzeit den Zusatzbeitrag des letzten Monats mit Beiträgen (§ 23a Abs. 2 SGB IV): 24,50 € auf 2.000 € statt 31,00 €", async () => {
+    const id = await lohn.saveEmployee(actor, null, { ...ANGESTELLTE, monatsgehalt: 3500_00, zusatzbeitrag: 245, eintritt: "2026-05-01" });
+    await lohn.saveVortrag(actor, { employeeId: id, jahr: 2026, art: "vorarbeitgeber", werte: { arbeitslohn: 0 } });
+    await festgeschrieben(2026, [5, 6]);
+    await meldungen.saveAnlass(actor, { employeeId: id, art: "elternzeit", von: "2026-07-01", bis: "2026-12-31" });
+    await ruhend(id, "2026-07", "2026-07");
+    const [kasse] = await lohn.listKassen();
+    const tarif = { u1Tarife: [{ erstattung: 8000, satz: 160 }], u1Erstattung: 8000, u2: 44 };
+    await lohn.saveKassensatz(actor, { kasseId: kasse!.id, gueltigAb: "2026-07-01", zusatzbeitrag: 310, ...tarif });
+    await lohn.saveLohnangabe(actor, { employeeId: id, lohnart: "praemie", von: "2026-08", betrag: 2000_00 });
+    const { p, fehler } = await monat(2026, 8);
+    expect(fehler).toEqual([]);
+    // 1,225 % von 2.000 €
+    expect(p.sv).toMatchObject({ kvZusatz: { an: 24_50, ag: 24_50 } });
+  }, 120_000);
 
   it("kürzt Lohn und Sozialversicherungstage ab dem Krankengeld und rechnet Entwürfe neu", async () => {
     const id = await lohn.saveEmployee(actor, null, { ...ANGESTELLTE, monatsgehalt: 1500_00 });
