@@ -20,7 +20,7 @@
 
 ## Für wen
 
-Für Freiberufler, Selbstständige und Kleinunternehmer mit Einnahmenüberschussrechnung und für kleine GmbHs und UGs mit Bilanz. Ist- oder Soll-Versteuerung, Kontenrahmen SKR03 oder SKR04. Es gibt kein Abo; die Daten liegen bei dir und gehen nur an Dienste, die du selbst einschaltest.
+Für Freiberufler, Selbstständige und Kleinunternehmer mit Einnahmenüberschussrechnung und für kleine Gesellschaften mit Bilanz: GmbH, UG, GbR, OHG, KG, Genossenschaft und Limited. Ist- oder Soll-Versteuerung, Kontenrahmen SKR03 oder SKR04, eine oder mehrere Firmen in einer Installation. Es gibt kein Abo; die Daten liegen bei dir und gehen nur an Dienste, die du selbst einschaltest.
 
 > [!WARNING]
 > **Beta.** OpenBuch ist jung und ändert sich schnell. Eine Steuerberatung hat es nicht geprüft, ein Testat zur GoBD gibt es nicht. Prüf jede Meldung ans Finanzamt, bevor du sie abschickst, und mach Backups. OpenBuch ersetzt keine Steuerberatung.
@@ -43,19 +43,24 @@ Andere Wege: [Docker Compose und Podman](docs/installation.md), [Synology](docs/
 
 | Bereich | Was geht |
 | --- | --- |
-| [Rechnungen](docs/rechnungen.md) | Editor mit Vorschau, E-Rechnung als ZUGFeRD und XRechnung, Storno, Abschlags-, Schluss- und wiederkehrende Rechnungen, Mahnungen mit Verzugszins, Versand per E-Mail, [eigene Vorlagen](docs/belegvorlagen.md) |
+| [Rechnungen](docs/rechnungen.md) | Editor mit Vorschau, E-Rechnung als ZUGFeRD und XRechnung, Storno, Abschlags-, Schluss- und wiederkehrende Rechnungen, Raten, Mahnungen mit Verzugszins, Versand per E-Mail, [eigene Vorlagen](docs/belegvorlagen.md) |
+| [Bau](docs/rechnungen-bau.md) | Abschläge ohne Umsatzsteuer nach § 13b, Abrechnung nach Auftrag, Sicherheitseinbehalt, Freistellungsbescheinigung |
 | [Angebote](docs/angebote.md) | Optionale Positionen, Zahlungsplan, Auftragsbestätigung und Lieferschein, daraus die Rechnung |
+| [Kunden und Lieferanten](docs/kontakte.md) | [Verlauf](docs/kontakte-verlauf.md) mit allem, was zwischen euch war, Notizen, Dateien, [Aufgaben](docs/aufgaben.md), mehrere Anschriften und Ansprechpartner |
 | [Kundenportal](docs/kundenportal.md) | Belege per Link ansehen, Angebote annehmen und unterschreiben, Rechnungen mit Stripe, Mollie oder PayPal bezahlen |
-| [Belege](docs/belege.md) | Hochladen, fotografieren oder [per E-Mail](docs/belege-email.md) abholen, E-Rechnungen auslesen, auf Wunsch [mit KI](docs/belege-ki.md) (auch mit einem Modell auf deinem Rechner), Dauerbelege, Bewirtung, [Pauschalen für Reise und Homeoffice](docs/pauschalen.md) |
-| [Bank](docs/bank.md) | Abruf über Enable Banking und Vivid, Import von Kontoauszügen (CAMT.053 und CSV vieler Banken), PayPal und Stripe, Vorschläge mit Begründung, [Überweisungen](docs/ueberweisungen.md) als SEPA-Datei oder über FinTS an die Bank |
+| [Webshops](docs/webshops.md) | WooCommerce, Shopify, Shopware 6 und ePages: Bestellungen werden Rechnungen oder Sammelbelege; dazu die Abrechnungen von [Amazon](docs/bank-amazon.md), [eBay](docs/bank-ebay.md) und [Etsy](docs/bank-etsy.md) |
+| [Belege](docs/belege.md) | Hochladen, mit dem Handy scannen, [per E-Mail](docs/belege-email.md) oder aus einem [Ordner](docs/belegordner.md) auf dem Server oder in der Cloud abholen, Rechnungen von [Amazon Business](docs/amazon-business.md), E-Rechnungen auslesen, auf Wunsch [mit KI](docs/belege-ki.md) (auch mit einem Modell auf deinem Rechner), Dauerbelege, Bewirtung |
+| [Reisekosten](docs/reisekosten.md) | Ganze Reisen mit Verpflegung, Fahrten, Hotel und Belegen, für dich und für Mitarbeiter; [Pauschalen](docs/pauschalen.md) für einzelne Fahrten und Homeoffice, [Fahrtenbuch](docs/fahrtenbuch.md) |
+| [Bank](docs/bank.md) | Abruf über Enable Banking, Vivid, [Qonto](docs/bank-qonto.md) oder FinTS, Import von Kontoauszügen (CAMT.053 und CSV vieler Banken), [PayPal, Stripe, Mollie, SumUp und GoCardless](docs/bank-zahlungsdienstleister.md), Vorschläge mit Begründung, [Überweisungen](docs/ueberweisungen.md) als SEPA-Datei oder über FinTS an die Bank |
 | [Umsatzsteuer](docs/umsatzsteuer.md) | Voranmeldung, Dauerfristverlängerung, Zusammenfassende Meldung und Jahreserklärung; jede Kennzahl führt zu ihren Buchungen |
 | [ELSTER](docs/elster-abgabe.md) | Direkt senden mit eigener Hersteller-ID, oder über Mein ELSTER als Datei oder mit einer Browser-Erweiterung |
-| [Buchhaltung](docs/buchhaltung.md) | Doppelte Buchführung, Journal, Kontenblätter, Saldenliste, eigene Konten, [Anlagen und Abschreibung](docs/anlagen.md), [Kasse](docs/kasse.md), [Fahrtenbuch](docs/fahrtenbuch.md) |
-| [Abschluss](docs/jahreserklaerung.md) | Anlage EÜR, [GmbH und UG](docs/gmbh.md) mit Bilanz, GuV, E-Bilanz, Körperschaft- und Gewerbesteuer |
-| [Auswertungen](docs/auswertungen.md) | EÜR, [BWA](docs/bwa.md), offene Posten, [Liquidität](docs/liquiditaet.md), Umsatz und Zahlungsdauer je Kunde |
-| [Lohn](docs/lohn.md) | Angestellte mit Sozialversicherung, Minijob und Gesellschafter-Geschäftsführer: Abrechnung, Lohnsteuer-Anmeldung, Lohnkonto; [Lohn vom Lohnbüro](docs/lohnbuero.md) buchen, von Hand oder aus der DATEV-Datei |
+| [Buchhaltung](docs/buchhaltung.md) | Doppelte Buchführung, Journal, Kontenblätter, Saldenliste, eigene Konten, Kostenstellen, [Anlagen und Abschreibung](docs/anlagen.md), [Kasse](docs/kasse.md) |
+| [Abschluss](docs/jahreserklaerung.md) | Anlage EÜR und Gewerbesteuer, [GmbH und UG](docs/gmbh.md) mit Bilanz, GuV, E-Bilanz und Körperschaftsteuer, [OHG, KG und GmbH & Co. KG](docs/personengesellschaft.md) mit Kapitalkonten, [Genossenschaft](docs/genossenschaft.md), [Limited](docs/limited.md) |
+| [Auswertungen](docs/auswertungen.md) | EÜR, [BWA](docs/bwa.md) mit [Planung](docs/bwa-planung.md), offene Posten, [Liquidität](docs/liquiditaet.md), Umsatz und Zahlungsdauer je Kunde |
+| [Lohn](docs/lohn.md) | Angestellte, Midijob, Minijob und Gesellschafter-Geschäftsführer, mit [Dienstwagen](docs/lohn-dienstwagen.md), [Betriebsrente](docs/lohn-betriebsrente.md), [Pfändung](docs/lohn-pfaendung.md), [Kurzarbeit](docs/lohn-kurzarbeit.md) und [Urlaub](docs/lohn-abwesenheiten.md): Abrechnung, Lohnsteuer-Anmeldung, Lohnkonto; für 2027 mit den [bekannten Werten](docs/lohn-jahreswerte.md), vorläufige sind so gekennzeichnet. Oder [Lohn vom Lohnbüro](docs/lohnbuero.md) buchen |
+| [Mehrere Firmen](docs/mehrere-firmen.md) | Eine Anmeldung, jede Firma mit eigener Datenbank, Wechsel mit einem Klick |
 | [Zusammenarbeit](docs/rechte.md) | Mitarbeiter und [Steuerberatung](docs/steuerberatung.md) mit Rechten je Bereich, [Fragen und Dateien austauschen](docs/austausch.md), [DATEV-Buchungsstapel](docs/exporte.md), Export für die Betriebsprüfung |
-| [Umzug](docs/umzug.md) | Aus [Lexware Office](docs/lexoffice.md), [sevDesk](docs/sevdesk.md), [FastBill](docs/fastbill.md), [MOCO](docs/moco.md), [BuchhaltungsButler](docs/buchhaltungsbutler.md), [Accountable](docs/accountable.md) und [per CSV](docs/csv-import.md), mit Abgleich der alten Jahre |
+| [Umzug](docs/umzug.md) | Aus [Lexware Office](docs/lexoffice.md), [sevDesk](docs/sevdesk.md), [FastBill](docs/fastbill.md), [MOCO](docs/moco.md), [Papierkram](docs/papierkram.md), [BuchhaltungsButler](docs/buchhaltungsbutler.md), [Accountable](docs/accountable.md) und [per CSV](docs/csv-import.md), mit Abgleich der alten Jahre |
 | [Schnittstellen](docs/api.md) | REST-API, [Webhooks](docs/webhooks.md), [KI-Assistenten über MCP](docs/ki-assistenten.md) |
 | Sicherheit | Festgeschriebenes sperrt die Datenbank selbst, Änderungsprotokoll als Hash-Kette, Anmeldung mit Passkey oder [Single Sign-on](docs/installation-sso.md), tägliches [verschlüsseltes Backup](docs/installation-backup.md) mit wöchentlicher Probe |
 
@@ -73,6 +78,19 @@ Die vollständige Liste mit allem, was du dafür selbst anmeldest, steht unter [
 | ELSTER ohne eigene Anmeldung | Direkt senden darf nur, wer eine [Hersteller-ID](docs/einrichtung-elster.md) der Finanzverwaltung hat; die Bibliothek ERiC dürfen wir nicht mitliefern | Antrag stellen (dauert Tage bis Wochen) oder über Mein ELSTER abgeben |
 
 Jede dieser Funktionen mit dem besten Weg stattdessen: [Was OpenBuch nicht selbst kann](docs/was-openbuch-nicht-kann.md).
+
+### Noch nicht mit echten Konten erprobt
+
+Diese Anbindungen sind nach der Beschreibung des Anbieters gebaut und gegen nachgestellte Server getestet. Mit einem echten Konto lief noch keine davon. Fang mit wenig an und vergleiche das Ergebnis:
+
+- Webshops, Belegordner in der Cloud und Amazon Business
+- Überweisungen über FinTS an die Bank
+- Mollie, SumUp, GoCardless und Qonto
+- Online-Zahlung im Kundenportal
+- Umzug aus Lexware Office über die API
+- ELStAM und Lohnsteuerbescheinigung direkt über ERiC
+
+Was wir wissen und was du zuerst probierst, steht unter [Noch nicht mit echten Konten erprobt](docs/was-openbuch-nicht-kann.md#noch-nicht-mit-echten-konten-erprobt). Lief es bei dir, schreib uns das gern in ein [Issue](https://github.com/codextde/openbuch/issues).
 
 ## Mitmachen
 
@@ -95,13 +113,13 @@ OpenBuch steht unter der [GNU Affero General Public License, Version 3](LICENSE)
 
 **Haben by Tristan Teufel:** <https://github.com/Speicherstadt/haben>, © 2026 Tristan Teufel und Mitwirkende. Ergänzungen von OpenBuch © 2026 Codext GmbH. Die Nennung von Haben mit Link ist Teil der Lizenz und muss in jeder weiteren Fassung stehen bleiben, siehe [NOTICE](NOTICE). OpenBuch ist kein Angebot von Tristan Teufel oder der Speicherstadt.
 
-ELSTER ist eine Marke der Finanzverwaltung. Lexware Office, sevDesk, DATEV, FastBill, MOCO, BuchhaltungsButler, Accountable, PayPal, Stripe, Enable Banking und Vivid sind Marken ihrer Inhaber und hier nur genannt, um zu beschreiben, woher Daten kommen oder wohin sie gehen. OpenBuch steht mit keinem dieser Unternehmen und nicht mit der Finanzverwaltung in Verbindung.
+ELSTER ist eine Marke der Finanzverwaltung. Lexware Office, sevDesk, DATEV, FastBill, MOCO, Papierkram, BuchhaltungsButler, Accountable, WooCommerce, Shopify, Shopware, ePages, Amazon, eBay, Etsy, PayPal, Stripe, Mollie, SumUp, GoCardless, Enable Banking, Vivid und Qonto sind Marken ihrer Inhaber und hier nur genannt, um zu beschreiben, woher Daten kommen oder wohin sie gehen. OpenBuch steht mit keinem dieser Unternehmen und nicht mit der Finanzverwaltung in Verbindung.
 
 ## English
 
-OpenBuch is self-hosted, open-source bookkeeping for freelancers and small companies in Germany: invoices with e-invoicing (ZUGFeRD, XRechnung), receipts, bank reconciliation, VAT returns, profit and loss or balance sheet, ELSTER filing and DATEV export. The app and its documentation are in German, and it follows German tax law only.
+OpenBuch is self-hosted, open-source bookkeeping for freelancers and small companies in Germany: invoices with e-invoicing (ZUGFeRD, XRechnung), receipts, web shops, bank reconciliation, VAT returns, payroll, profit and loss or balance sheet, ELSTER filing and DATEV export, for one or several companies. The app and its documentation are in German, and it follows German tax law only.
 
-**Status:** beta. Not audited, no certification. Check every tax filing before you send it.
+**Status:** beta. Not audited, no certification. Check every tax filing before you send it. Several connections (web shops, cloud folders, sending transfers, Mollie, SumUp, GoCardless, Qonto) were only tested against servers built from their documentation, not with real accounts.
 
 **Install** on a Linux server or a Mac with Docker:
 
