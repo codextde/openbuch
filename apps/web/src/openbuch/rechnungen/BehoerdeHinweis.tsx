@@ -11,8 +11,8 @@ export function BehoerdeHinweis({ format, buyer }: { format: string; buyer: unkn
   return (
     <p className="small muted" style={{ margin: 0 }}>
       Rechnung an eine Behörde: Den Bund erreichst du über die <NewTabLink href={OZG_RE}>OZG-RE</NewTabLink>. Lade die XRechnung dort hoch oder sende sie per
-      E-Mail von der Adresse deines Kontos bei der OZG-RE. Länder und Gemeinden haben eigene Portale.{" "}
-      <NewTabLink href={hilfeAdresse("rechnungen-versenden#an-behörden")}>So geht es</NewTabLink>
+      E-Mail von der Adresse deines Kontos bei der OZG-RE. Länder und Gemeinden haben eigene Portale. Nach dem Hochladen markierst du die Rechnung als
+      versendet. <NewTabLink href={hilfeAdresse("rechnungen-versenden#an-behörden")}>So geht es</NewTabLink>
     </p>
   );
 }

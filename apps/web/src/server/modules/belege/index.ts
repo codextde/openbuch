@@ -121,6 +121,7 @@ export {
   outgoingBySha256,
   outgoingEntry,
   outgoingFile,
+  outgoingPage,
   aktualisiereAusBeleg,
   wiederOeffnen,
   type OutgoingRow,

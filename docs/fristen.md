@@ -76,7 +76,7 @@ Die [Feststellung der GbR](gbr-kapitalkonten.md#feststellung-für-die-gbr) führ
 
 ### Wenn die Steuerberatung meldet
 
-Mit **Meldungen gibt die Steuerberatung ab** ([ELSTER einrichten](einrichtung-elster.md#wenn-die-steuerberatung-die-meldungen-abgibt)) erfährt OpenBuch nicht, ob etwas abgegeben ist. Voranmeldung, Zusammenfassende Meldung und Jahreserklärungen stehen dann als **Hinweis** im Kalender: nie überfällig, ohne E-Mail, ohne Alarm im Kalender-Abo, vergangene nur 60 Tage lang. Auch die [Übersicht](einrichtung-oberflaeche.md#die-übersicht) mahnt keine fehlende Voranmeldung an.
+Mit **Meldungen gibt die Steuerberatung ab** ([ELSTER einrichten](einrichtung-elster.md#wenn-die-steuerberatung-die-meldungen-abgibt)) erfährt OpenBuch nicht, ob etwas abgegeben ist. Voranmeldung, Zusammenfassende Meldung und Jahreserklärungen stehen dann als **Hinweis** im Kalender: nie überfällig, ohne E-Mail, ohne Alarm im Kalender-Abo, vergangene nur 60 Tage lang. Auch die [Übersicht](einrichtung-oberflaeche.md#die-übersicht) mahnt keine fehlende Voranmeldung an, und die Erinnerung an monatliche Voranmeldungen bleibt aus.
 
 Für die Jahreserklärungen gilt die Frist mit Steuerberatung: letzter Tag im Februar des zweiten Folgejahres (§ 149 Abs. 3 AO), für 2020 bis 2024 später (Art. 97 § 36 EGAO). Lohnsteuer-Anmeldung, Vorauszahlungen, Einsprüche und Verträge bleiben, wie sie sind.
 
@@ -147,6 +147,8 @@ Haben schickt Erinnerungen über deinen [E-Mail-Zugang](einrichtung-email.md) od
 - 30 und sieben Tage vor dem Ende eines API-Tokens, unabhängig von den gewählten Tagen,
 - einmal, wenn eine Frist überfällig ist, außer bei Einspruchsfristen und reinen Hinweisen wie den Vorauszahlungen,
 - morgens nach 7 Uhr (Berliner Zeit) mit dem stündlichen Hintergrundjob, mehrere Fristen in einer Mail, [Vertragsfristen](#vertragsfristen) in einem eigenen Abschnitt.
+
+Auch ohne anstehende Frist erinnert dich Haben einmal im Jahr, wenn die Vorjahressteuer für [monatliche Voranmeldungen](umsatzsteuer-zeitraum.md#was-die-einstellung-bewirkt) spricht und du einen anderen Zeitraum übernommen hast.
 
 Unter **Zu überweisen** stehen [Eingangsbelege, deren Skonto bald abläuft oder die bald fällig oder überfällig sind,](belege-ueberweisen.md#erinnerung-an-skonto-und-fälligkeit) mit Lieferant, Betrag und Link, je Beleg einmal pro Anlass, auch wenn gerade keine Frist ansteht. Die gewählten Erinnerungstage gelten dafür nicht. Im [Kalender-Abo](#kalender-abo) stehen sie nicht.
 

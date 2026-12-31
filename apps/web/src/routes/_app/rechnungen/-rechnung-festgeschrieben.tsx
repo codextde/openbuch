@@ -6,14 +6,12 @@ import { useNavigate, useRouter, getRouteApi } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { RechnungVerrechnung } from "../../../components/RechnungVerrechnung.tsx";
-import { MailVerlauf } from "../../../components/MailVerlauf.tsx";
-import { focusOpenMail, isOpen, OPEN_MAIL_ID, ScheduledMailEntry } from "../../../components/ScheduledMail.tsx";
-import { SendMailForm } from "../../../components/SendMail.tsx";
-import { UndeliveredMails } from "../../../components/UndeliveredMails.tsx";
+import { focusOpenMail } from "../../../components/ScheduledMail.tsx";
 import { zeigtZahlungskarte } from "../../../lib/invoice.ts";
 import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
 import { type Notice, useAction } from "../../../lib/use-action.ts";
 import { useBereichAktiv } from "../../../lib/use-bereich.ts";
+import { EMPFAENGER_FEHLT } from "../../../lib/sammelkontakt-hinweis.ts";
 import type { CorrectionSelection } from "../../../server/modules/rechnungen/index.ts";
 import { cancelFinalInvoice, correctFinalInvoice } from "../../../server/functions/invoices.ts";
 import { ConfirmDialog } from "../../../components/ConfirmDialog.tsx";
@@ -22,10 +20,11 @@ import { KundenlinkCard } from "../../../components/KundenlinkCard.tsx";
 import { RechnungOnlineZahlungCard } from "../../../components/online-zahlung/RechnungOnlineZahlungCard.tsx";
 import { RechnungVorschau } from "../../../components/RechnungVorschau.tsx";
 import { Ausbuchungen, Payments, useAusbuchen } from "./-rechnung-zahlungen.tsx";
-import { beimKunden, type Detail, naechsterSchritt, titleOf, versendet } from "./-rechnung-daten.ts";
+import { beimKunden, type Detail, naechsterSchritt } from "./-rechnung-daten.ts";
 import { Korrekturen } from "./-rechnung-korrekturen.tsx";
 import { RechnungKopf } from "./-rechnung-kopf.tsx";
 import { RechnungAngaben } from "./-rechnung-angaben.tsx";
+import { VersandKarte } from "./-rechnung-versand.tsx";
 import { RechnungWeiteres } from "./-rechnung-weiteres.tsx";
 import { Mahnverlauf } from "./-rechnung-mahnungen.tsx";
 import { AlsKontaktSpeichern } from "../../../components/kontakte/AlsKontaktSpeichern.tsx";
@@ -33,7 +32,6 @@ import { Ratenzahlung } from "./-rechnung-raten.tsx";
 import { EinbehaltKarte } from "./-rechnung-einbehalt.tsx";
 import { invoiceTitle } from "../../../lib/invoice.ts";
 import { Belegpflege } from "../../../openbuch/verlauf/Belegpflege.tsx";
-import { BehoerdeHinweis } from "../../../openbuch/rechnungen/BehoerdeHinweis.tsx";
 
 const route = getRouteApi("/_app/rechnungen/$id");
 
@@ -87,7 +85,7 @@ export function FinalInvoice({ data }: { data: Detail }) {
           <RechnungAngaben data={data} cancelled={cancelled} />
           {inhaber && data.contact?.systemkontakt && data.empfaenger && <AlsKontaktSpeichern art="rechnung" id={invoice.id} empfaenger={data.empfaenger} />}
 
-          <MailKarte
+          <VersandKarte
             data={data}
             inhaber={inhaber}
             primaer={schritt === "senden"}
@@ -159,72 +157,6 @@ export function FinalInvoice({ data }: { data: Detail }) {
   );
 }
 
-const MAIL_TITEL: Partial<Record<Detail["mails"][number]["kind"], string>> = { mahnung: "Mahnung", ruecknahme: "Rücknahme der Mahnung", entwurf: "Entwurf" };
-
-/** Versand der Rechnung per E-Mail und das Protokoll dazu; „Rechnung senden“ ist die Hauptaktion, solange das der nächste Schritt ist */
-function MailKarte({
-  data,
-  inhaber,
-  primaer,
-  formOffen,
-  notice,
-  onSend,
-  onDone,
-  onCancel,
-  onNotice,
-}: {
-  data: Detail;
-  inhaber: boolean;
-  primaer: boolean;
-  formOffen: boolean;
-  notice: Notice;
-  onSend: () => void;
-  onDone: (message: string) => void;
-  onCancel: () => void;
-  onNotice: (notice: Notice) => void;
-}) {
-  const { invoice, scheduledMail } = data;
-  const titel = (m: Pick<Detail["mails"][number], "kind">) => (m.kind === "rechnung" ? titleOf(data) : (MAIL_TITEL[m.kind] ?? "Ratenzahlung"));
-  return (
-    <section className="card" aria-labelledby="mail-heading">
-      <h2 id="mail-heading">Per E-Mail</h2>
-      <BehoerdeHinweis format={invoice.format} buyer={invoice.buyer} />
-      <UndeliveredMails kind="rechnung" id={invoice.id} mails={data.undelivered} titel={titel} readOnly={!inhaber} onDismissed={onNotice} />
-      <MailVerlauf mails={data.mails} titel={titel} />
-      <NoticeBanner notice={notice} />
-      {scheduledMail && !formOffen && (
-        <ScheduledMailEntry
-          kind="rechnung"
-          id={invoice.id}
-          scheduled={scheduledMail}
-          readOnly={!inhaber}
-          primary={primaer}
-          onEdit={onSend}
-          onCancelled={onNotice}
-        />
-      )}
-      {!inhaber ? null : formOffen ? (
-        <SendMailForm
-          // Redact zählt die Zeilen des Protokolls darüber mit: ohne key entstünde das Formular nach einem Fehlversuch neu, das Getippte wäre weg
-          key="mail"
-          kind="rechnung"
-          art={invoice.documentType}
-          id={invoice.id}
-          scheduled={scheduledMail}
-          onDone={onDone}
-          onCancel={isOpen(scheduledMail) ? onCancel : undefined}
-        />
-      ) : isOpen(scheduledMail) ? null : (
-        <div className="actions">
-          <button type="button" id={OPEN_MAIL_ID} className={primaer ? "btn btn-primary" : "btn"} onClick={onSend}>
-            {versendet(data.mails) ? "Erneut senden" : `${titleOf(data)} senden`}
-          </button>
-        </div>
-      )}
-    </section>
-  );
-}
-
 /** Storno oder Rechnungskorrektur; das Storno erst nach der Rückfrage mit Nummer, Kunde und Betrag. Danach geht es zum neuen Beleg */
 function Korrigieren({ data, action }: { data: Detail; action: Pick<ReturnType<typeof useAction>, "busy" | "run"> }) {
   const { invoice, correctedBy } = data;
@@ -274,6 +206,11 @@ function Korrigieren({ data, action }: { data: Detail; action: Pick<ReturnType<t
           Es wird sofort eine Stornorechnung mit neuer Nummer erzeugt.
           {hatKorrekturen && " Jede festgeschriebene Korrektur bekommt ein eigenes Storno."}
         </p>
+        {data.empfaengerFehlt && (
+          <div className="banner banner-warn" role="status">
+            {EMPFAENGER_FEHLT}
+          </div>
+        )}
         <StornoGrundFeld art="rechnung" onChange={setGrund} />
         <GrundDrucken checked={grundDrucken} disabled={!grund.trim()} onChange={setGrundDrucken} />
       </ConfirmDialog>

@@ -162,7 +162,7 @@ Unter **Angehalten** steht mit Grund, was nicht hinausgeht:
     - Vom Rechnungsdatum bis vor höchstens drei Tagen müssen sie ohne Lücke da sein.
     - Umsätze von Hand und gefilterte Exporte zählen nicht.
     - Nennt eine Datei weder Zeitraum noch Saldo, etwa von N26, C24 oder der Commerzbank, zählen ihr erster und letzter Umsatz. Ob zwischen zwei solchen Dateien eine fehlt, erkennt OpenBuch nicht.
-- OpenBuch hat die Rechnung nicht per E-Mail gesendet, oder bei einer höheren Stufe das vorige Schreiben nicht.
+- OpenBuch hat die Rechnung nicht per E-Mail gesendet, auch wenn sie [als versendet markiert](rechnungen-versenden.md#anders-versendet) ist, oder bei einer höheren Stufe das vorige Schreiben nicht.
 - Die Rechnung ist vom Mahnen [ausgenommen](#vom-mahnen-ausnehmen), abgetreten, als bereits bezahlt ausgestellt oder in fremder Währung oder wird per Lastschrift eingezogen.
 - Der Plan verlangt Zinsen, und in den Firmendaten fehlt der Basiszinssatz oder der für das laufende Halbjahr.
 - Am Kunden steht keine E-Mail-Adresse.
