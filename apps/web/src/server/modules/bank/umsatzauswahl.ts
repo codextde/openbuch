@@ -36,7 +36,7 @@ import { gebuehrPartnerLaden, listTransactions, UMSATZ_LISTENLIMIT, type UmsatzS
 import { offeneUebertragsKandidaten } from "./uebertrag-kandidaten.ts";
 import { nachStatusSortieren, type UmsatzSortierung } from "./umsatzliste.ts";
 import { ohneAbgelehnteBuchungen } from "./vorschlag-ablehnen.ts";
-import { wartendeAbbuchungen } from "./openbuch/wartet-auf-beleg.ts";
+import { belegeZuUmsaetzen } from "./openbuch/zahlung-zum-beleg.ts";
 import { vorschlagsverteilung } from "./vorschlaege-verteilen.ts";
 
 type Umsatz = Awaited<ReturnType<typeof listTransactions>>[number];
@@ -222,7 +222,7 @@ export async function mitHinweisen(
   const mitSphaere = sphaerenAktiv(company) ? new Map((await listCostCenters()).filter((k) => k.sphaere && !k.archivedAt).map((k) => [k.id, k])) : null;
   const beimDienstleister = new Set(konten.filter((konto) => konto.provider).map((konto) => konto.id));
   const ueberReferenz = await referenzGegenbuchungen(umsatze, own);
-  const wartende = await wartendeAbbuchungen(umsatze.filter((row) => row.open !== 0));
+  const zumBeleg = await belegeZuUmsaetzen(umsatze.filter((row) => row.open !== 0));
   const uebertraege = new Set<string>();
   const mitVorschlaegen = umsatze.map((row) => {
     if (row.duplicateConfirmed) return { ...row, suggestion: null, buchungsart: null, bestaetigung: null, hint: "bestaetigteDublette" as const };
@@ -231,9 +231,9 @@ export async function mitHinweisen(
     // Gekennzeichnete Umsätze auf privaten Konten sind erledigt, ohne gebucht zu sein (#1088): nicht „Offen"
     if (row.privat || row.ausgeblendet) return { ...row, ...OHNE_VORSCHLAG, hint: row.privat ? ("privat" as const) : ("ausgeblendet" as const) };
     if (row.open === 0) return { ...row, suggestion: null, buchungsart: null, bestaetigung: null, hint: "zugeordnet" as const };
-    // Bezahlt einen Beleg, der noch nicht gebucht ist: Bis dahin gibt es keinen Vorschlag, auch nicht nach einer Regel
-    const wartet = wartende.get(row.id);
-    if (wartet && !wartet.freigegeben) return { ...row, ...OHNE_VORSCHLAG, hint: "wartet" as const, wartetAufBeleg: wartet };
+    // Bezahlt einen Beleg, der noch nicht gebucht ist: Bis er gebucht oder die Frage beantwortet ist, bestätigt hier niemand etwas anderes
+    const zahlung = zumBeleg.get(row.id);
+    if (zahlung?.stand) return { ...row, ...OHNE_VORSCHLAG, hint: zahlung.stand, zahlungFuer: zahlung.belege };
     // Dieselbe Referenz auf der Bank und beim Dienstleister (#1949): Ein Beleg oder eine gelernte Kategorie gehört zur Zahlung im
     // Konto des Dienstleisters und buchte den Aufwand hier ein zweites Mal. Ein Privatkonto gegenüber bleibt in der Detailansicht
     const gegen = ueberReferenz.get(row.id);
@@ -268,7 +268,7 @@ export async function mitHinweisen(
       ...row,
       bestaetigung,
       /** Bucht ohne Klick, was diese eigene Regel vorschlägt (auto-regeln.ts) */
-      automatischNachRegel: bestaetigung !== null && !match && !wartet && direct?.regel?.automatisch === true,
+      automatischNachRegel: bestaetigung !== null && !match && !zahlung && direct?.regel?.automatisch === true,
       suggestion: match ? { type: match.item.type, number: match.item.number, partyName: match.item.partyName } : null,
       /** Worum es im Vorschlag ohne Rechnung und Beleg geht, auch wenn er sich nicht ohne Weiteres bestätigen lässt */
       buchungsart: hasSuggestion && !match ? buchungsartText(direct ?? gelerntErlaubt, rechtsform, kontenrahmen) : null,

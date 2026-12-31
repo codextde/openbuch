@@ -1,6 +1,7 @@
 import { formatEuro } from "@haben/core";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import type { Zahlungszeile } from "../../server/modules/zahlungen/index.ts";
+import { UmhaengenKnopf } from "../bank/SchonGebucht.tsx";
 import { zeilenName } from "./art.ts";
 
 /** Schon unterwegs, vielleicht schon bezahlt oder seit dem Vorbereiten geändert: nicht mit „Alle auswählen“ und nur nach Rückfrage */
@@ -27,6 +28,7 @@ export function DoppeltRueckfrage({
               {zeilenName(z)}, {formatEuro(z.betrag)}
             </strong>
             : {z.rueckfragen.join(". ")}
+            {z.beleg?.umhaengen && <UmhaengenKnopf documentId={z.beleg.documentId} transactionId={z.beleg.umhaengen} onFertig={onClose} />}
           </li>
         ))}
       </ul>

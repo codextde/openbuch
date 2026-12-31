@@ -29,11 +29,68 @@ describe.skipIf(!testDatabaseUrl)("Dieselbe Rechnung als zwei Belege (Postgres)"
     await vorab(zwei, { zweck: "Bürobedarf" });
     expect(await fragen(eins)).toEqual(["Sieht aus wie der Beleg ohne Nummer von Büro GmbH, der auch in dieser Liste steht"]);
     await ueberweisen(eins, { trotzdem: true });
-    expect(await fragen(zwei)).toEqual([erste("ohne Nummer von Büro GmbH")]);
-    await expect(ueberweisen(zwei)).rejects.toThrow("eine Überweisung hinausging");
-    expect(await ueberweisungen()).toEqual([{ amount: 11_900 }]);
-    await ueberweisen(zwei, { trotzdem: true });
+    // Das Paar ist bestätigt: Dieselbe Frage kommt mit anderem Wortlaut nicht noch einmal
+    expect(await fragen(zwei)).toEqual([]);
+    await ueberweisen(zwei);
     expect(await ueberweisungen()).toHaveLength(2);
+    const drei = await foto();
+    await vorab(drei, { zweck: "Bürobedarf" });
+    expect(await fragen(drei)).toEqual([erste("ohne Nummer von Büro GmbH")]);
+    await expect(ueberweisen(drei)).rejects.toThrow("eine Überweisung hinausging");
+    expect(await ueberweisungen()).toHaveLength(2);
+  });
+
+  it("dieselbe Nummer in anderer Schreibweise, 72,00 am selben Tag: eine Rückfrage, dann eine Zahlung", async () => {
+    const gleich = { documentDate: "2026-09-10", supplierName: "Kaffeerösterei Lohse" };
+    const eins = await offenerBeleg(7_200, { ...gleich, invoiceNumber: "RE-2026-0077" });
+    const zwei = await offenerBeleg(7_200, { ...gleich, invoiceNumber: "2026-0077" });
+    await vorab(eins, { betrag: 7_200, zweck: "RE-2026-0077" });
+    await vorab(zwei, { betrag: 7_200, zweck: "2026-0077" });
+    await expect(ueberweisen([eins, zwei])).rejects.toThrow("Sieht aus wie der Beleg 2026-0077, der auch in dieser Liste steht");
+    await ueberweisen(eins, { trotzdem: true });
+    expect(await ueberweisungen()).toEqual([{ amount: 7_200 }]);
+  });
+
+  it("ein Foto „Rechnung 2026-0078“ neben der gebuchten und bezahlten RE-2026-0078", async () => {
+    const id = await gebucht({ invoiceNumber: "RE-2026-0078" });
+    const umsatz = await u.abbuchung(null, { zweck: "RE-2026-0078" });
+    await u.m.bank.allocate(actor, { kind: "document", transactionId: umsatz, documentId: id, amount: -11_900 });
+    const nochmal = await offenerBeleg(11_900, { invoiceNumber: "Rechnung 2026-0078" });
+    await vorab(nochmal, { zweck: "Rechnung 2026-0078" });
+    expect(await fragen(nochmal)).toEqual([expect.stringContaining("Sieht aus wie der Beleg RE-2026-0078, zu dem schon eine Zahlung da ist: 119,00")]);
+    await expect(ueberweisen(nochmal)).rejects.toThrow("schon eine Zahlung da ist");
+  });
+
+  it("zwei echte Rechnungen eines Tages, A-1 und A-2, fragen nicht", async () => {
+    const eins = await offenerBeleg(7_200, { invoiceNumber: "A-1" });
+    const zwei = await offenerBeleg(7_200, { invoiceNumber: "A-2" });
+    await vorab(eins, { betrag: 7_200, zweck: "A-1" });
+    await vorab(zwei, { betrag: 7_200, zweck: "A-2" });
+    await ueberweisen([eins, zwei]);
+    expect(await ueberweisungen()).toEqual([{ amount: 7_200 }, { amount: 7_200 }]);
+  });
+
+  it("eine Vertragsnummer ist keine Rechnungsnummer: nicht aus der Vorlage und nicht nach mehreren Monaten", async () => {
+    const angaben = (monat: string, invoiceNumber = "V-4711") => ({ invoiceNumber, documentDate: `2026-${monat}-01`, supplierName: "Haus Verwaltung" });
+    const miete = (monat: string) => gebucht(angaben(monat));
+    const juni = await miete("06");
+    await ueberweisen(juni);
+    // Der zweite Monat kann noch dieselbe Rechnung sein
+    const juli = await miete("07");
+    expect(await fragen(juli)).toEqual([expect.stringContaining("Sieht aus wie der Beleg V-4711")]);
+    await ueberweisen(juli, { trotzdem: true });
+    expect(await fragen(await miete("08"))).toEqual([]);
+    const [vorlage] =
+      await u.sql`insert into recurring_documents (name, status, supplier_name, reference, amounts, recurrence, anchor_day, start_date, next_date)
+      values ('Miete', 'beendet', 'Haus Verwaltung', 'W-9', '[]', 'P1M', 1, '2026-07-01', '2026-09-01') returning id`;
+    const ausVorlage = async (monat: string) => {
+      const id = await offenerBeleg(8_330, angaben(monat, "W-9"));
+      await u.sql`update documents set recurring_document_id = ${vorlage!.id}, recurring_period = document_date where id = ${id}`;
+      await vorab(id, { betrag: 8_330, zweck: "Miete", empfaenger: "Haus Verwaltung" });
+      return id;
+    };
+    await ueberweisen(await ausVorlage("07"));
+    expect(await fragen(await ausVorlage("08"))).toEqual([]);
   });
 
   it("zweimal R-77 vorbereitet geht auch nicht in einer Sammeldatei ohne Rückfrage hinaus", async () => {
@@ -54,9 +111,11 @@ describe.skipIf(!testDatabaseUrl)("Dieselbe Rechnung als zwei Belege (Postgres)"
     await ueberweisen(eins, { trotzdem: true });
     const drei = await offenerBeleg();
     await vorab(drei);
-    expect(await fragen(zwei)).toEqual([erste("R-77")]);
-    expect(await fragen(drei)).toEqual([erste("R-77")]);
-    await expect(ueberweisen(drei)).rejects.toThrow("eine Überweisung hinausging");
+    const daneben = "Sieht aus wie der Beleg R-77, der auch in dieser Liste steht";
+    // „eins“ und „zwei“ hat jemand gerade als zwei Rechnungen bestätigt; „drei“ gleicht beiden
+    expect(await fragen(zwei)).toEqual([daneben]);
+    expect((await fragen(drei)).toSorted()).toEqual([daneben, erste("R-77")].toSorted());
+    await expect(ueberweisen(drei)).rejects.toThrow("Sieht aus wie der Beleg R-77");
   });
 
   it("erkennt die gelesene Rechnung neben einem Foto ohne Nummer an IBAN und Betrag", async () => {

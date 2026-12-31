@@ -18,6 +18,7 @@ import {
 import { terminFuer, vorbereiteteZahlungen } from "./liste.ts";
 import { nurEineErzeugung } from "./posten.ts";
 import { alsErzeugtMerken } from "./vorbereiten.ts";
+import { verschiedeneMerken } from "./verschieden.ts";
 import { ZahlungError } from "./zahlung-error.ts";
 import type { Auftragsinhalt, Zahlungszeile } from "./zeile.ts";
 
@@ -147,8 +148,8 @@ export async function planPruefen(tx: Tx, plan: readonly PlanPosition[], auswahl
   await planen(auswahl, now);
 }
 
-/** Hält fest, wofür jede Überweisung ist, und nimmt die vorbereiteten aus der Liste */
-export async function planSpeichern(tx: Tx, transferId: string, plan: readonly PlanPosition[]): Promise<void> {
+/** Hält fest, wofür jede Überweisung ist und was die Person dazu bestätigt hat, und nimmt die vorbereiteten aus der Liste */
+export async function planSpeichern(tx: Tx, actor: string, transferId: string, plan: readonly PlanPosition[]): Promise<void> {
   const belege = plan.flatMap((p) => p.beleg ?? []);
   const loehne = plan.flatMap((p) => p.lohn ?? []);
   if (belege.length > 0) await belegpositionenSpeichern(tx, transferId, belege);
@@ -173,6 +174,11 @@ export async function planSpeichern(tx: Tx, transferId: string, plan: readonly P
       hinweise: zeile.hinweise.map((h) => h.text),
       lohn: zeile.lohn && zeile.art === "frei",
     })),
+  );
+  await verschiedeneMerken(
+    tx,
+    actor,
+    plan.map((p) => p.zeile),
   );
   await alsErzeugtMerken(
     tx,

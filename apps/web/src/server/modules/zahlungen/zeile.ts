@@ -25,6 +25,8 @@ export interface Zahlungszeile {
   hinweise: { text: string; ernst: boolean }[];
   /** Diese Hinweise muss die Person bestätigen, sonst geht nichts hinaus: Die Zahlung kann schon unterwegs oder bezahlt sein */
   rueckfragen: string[];
+  /** Zahlungen, die gleich aussehen: Mit der Bestätigung gelten sie zu dieser Zeile als verschieden */
+  paare?: readonly string[];
   /** Gehört zum Lohn und ist nur mit dem Recht „Lohn“ zu sehen */
   lohn: boolean;
   /** Ab diesem Tag kann sie schon jemand bezahlt haben */
@@ -61,6 +63,8 @@ export interface Belegangaben {
   /** Eine andere als die bevorzugte Bankverbindung des Kontakts */
   weitere: boolean;
   letzte: { erzeugtAm: Date; betrag: Cents } | null;
+  /** Der Umsatz, mit dem er schon bezahlt ist und der als Kategorie gebucht ist */
+  umhaengen?: string | undefined;
 }
 
 /** Ein angelegter Auftrag, für den die Liste gelten soll, als gäbe es ihn noch nicht (auftrag-pruefen.ts) */

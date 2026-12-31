@@ -1,11 +1,12 @@
-import { addDays, type Cents, datumText, formatEuro } from "@haben/core";
+import { addDays, type Cents, datumText, formatEuro, gleicheRechnungsnummer } from "@haben/core";
 import { sql } from "drizzle-orm";
 import { db } from "../../db/index.ts";
 import { today } from "../../today.ts";
-import { openAmount, vorabBetrag, vorabEmpfaenger } from "../bank/index.ts";
+import { mitVertragsnummer, openAmount, vorabBetrag, vorabEmpfaenger } from "../bank/index.ts";
 import { nameZumVergleich } from "../belege/index.ts";
 import { belegnummer, ohneZahlung, ueberweisungenJeBeleg } from "./posten.ts";
 import type { Gesucht, Spur } from "./schon-bezahlt.ts";
+import { bestaetigtVerschieden } from "./verschieden.ts";
 
 /*
  * Dieselbe Rechnung als zweiter Beleg, gebucht oder nicht: noch einmal hochgeladen, fotografiert oder nach einem Storno neu
@@ -21,6 +22,9 @@ interface Paar extends Record<string, unknown> {
   key: string;
   id: string;
   nummer: string;
+  /** Der Beleg der Zeile und seine Nummer */
+  neu: string;
+  neue_nummer: string;
   name: string;
   brutto: string;
   gebucht: boolean;
@@ -28,8 +32,9 @@ interface Paar extends Record<string, unknown> {
   /** Bar, privat oder mit Karte bezahlt */
   anders: boolean;
   abbuchung: boolean;
-  /** Es sprechen nur IBAN und Betrag dafür */
-  schwach: boolean;
+  gleicher_tag: boolean;
+  /** Derselbe Betrag in kurzer Zeit; sonst nur die gleiche Nummer */
+  nahe: boolean;
   tag: string | null;
   betrag: string | null;
 }
@@ -41,8 +46,8 @@ const ERSTE_ZAHLUNG = sql`(
    order by x.booking_date limit 1)`;
 
 /**
- * Paare, die nach derselben Rechnung aussehen (dieselbe Datei gibt es nur einmal): dieselbe Nummer, oder ohne Nummer oder nach einem Storno derselbe Betrag
- * am selben Tag, je bei demselben Lieferanten oder derselben IBAN; ohne Nummer auch derselbe Betrag an dieselbe IBAN in kurzer Zeit
+ * Paare, die nach derselben Rechnung aussehen könnten (dieselbe Datei gibt es nur einmal), je bei demselben Lieferanten oder derselben
+ * IBAN: dieselbe Nummer oder derselbe Betrag in kurzer Zeit. Was davon zählt, entscheidet `aehnlich`
  */
 async function paare(belege: readonly Gesucht[]): Promise<Paar[]> {
   const ziele = JSON.stringify(belege.map((z) => ({ key: z.key, id: z.beleg!.documentId, iban: z.iban })));
@@ -61,32 +66,46 @@ async function paare(belege: readonly Gesucht[]): Promise<Paar[]> {
         from roh d where d.gross > 0),
     paar as (
       select z.key, z.iban, n.name as neuer_name, n.id as neu, n.supplier_contact_id as neuer_kontakt, x.*,
-             x.nummer = n.nummer and n.nummer <> '' as gleiche_nummer, x.document_date = n.document_date as gleicher_tag
+             n.invoice_number as neue_nummer, x.document_date = n.document_date as gleicher_tag, x.nummer = n.nummer and n.nummer <> '' as gleiche_nummer,
+             x.gross = n.gross and coalesce(abs(x.document_date - n.document_date), 0) <= ${NAHE_TAGE} as nahe
         from ziel z
         join d n on n.id = z.id
         join d x on x.id <> n.id
-         and ((x.nummer = n.nummer and n.nummer <> '')
-           or (x.gross = n.gross and (x.nummer = '' or n.nummer = '' or (x.storniert and x.document_date = n.document_date))
-             and coalesce(abs(x.document_date - n.document_date), 0) <= ${NAHE_TAGE}))),
+         and ((x.nummer = n.nummer and n.nummer <> '') or (x.gross = n.gross and coalesce(abs(x.document_date - n.document_date), 0) <= ${NAHE_TAGE}))),
     p as (
       select paar.*,
              haben_openbuch_kontakt(id, supplier_contact_id) = haben_openbuch_kontakt(neu, neuer_kontakt) or (name <> '' and name = neuer_name) as gleicher_name,
              exists (select 1 from sepa_transfer_items i where i.document_id = paar.id and i.creditor_iban = paar.iban)
                or exists (select 1 from ziel z where z.id = paar.id and z.iban = paar.iban) as gleiche_iban
         from paar)
-    select p.key, p.id, p.invoice_number as nummer, p.supplier_name as name, p.gross as brutto, p.gebucht, p.storniert, p.payment <> 'bank' and not p.storniert as anders,
-           p.abbuchung, not (p.gleiche_nummer or coalesce(p.gleicher_tag, false)) as schwach, z.tag, z.betrag
+    select p.key, p.neu, p.neue_nummer, p.id, p.invoice_number as nummer, p.supplier_name as name, p.gross as brutto, p.gebucht, p.storniert, p.payment <> 'bank' and not p.storniert as anders,
+           p.abbuchung, coalesce(p.gleicher_tag, false) as gleicher_tag, p.nahe, z.tag, z.betrag
       from p left join lateral ${ERSTE_ZAHLUNG} z on true
-     where p.gleiche_iban or (p.gleicher_name and (p.gleiche_nummer or p.gleicher_tag))
-     order by schwach`);
+     where p.gleiche_iban or (p.gleicher_name and (p.gleiche_nummer or p.gleicher_tag))`);
 }
 
-/** Belege, die wie ein anderer aussehen, der bezahlt ist, abgebucht wird oder auch in der Liste steht; je Zeile der deutlichste */
+/** Gleiche Nummer, auch anders geschrieben, oder ohne Nummer derselbe Betrag; „schwach“, wenn sonst nur die IBAN dafür spricht */
+function aehnlich(p: Paar, vertrag: ReadonlySet<string>): (Paar & { schwach: boolean })[] {
+  const nummer = (id: string, wert: string) => (vertrag.has(id) ? "" : wert.trim());
+  const [eine, andere] = [nummer(p.neu, p.neue_nummer), nummer(p.id, p.nummer)];
+  const dieselbeNummer = gleicheRechnungsnummer(eine, andere);
+  // Nach einem Storno darf die Nummer berichtigt sein
+  const ohneNummer = eine === "" || andere === "" || (p.storniert && p.gleicher_tag);
+  return dieselbeNummer || (p.nahe && ohneNummer) ? [{ ...p, schwach: !dieselbeNummer && !p.gleicher_tag }] : [];
+}
+
+/** Belege, die wie ein anderer aussehen, der bezahlt ist, abgebucht wird oder auch in der Liste steht; bestätigte Paare fehlen */
 export async function gleicheBelege(zeilen: readonly Gesucht[], now: Date, ohne: string | undefined): Promise<Map<string, Spur[]>> {
   const belege = zeilen.filter((z) => z.beleg);
   if (belege.length === 0) return new Map();
-  const gefunden = await paare(belege);
-  if (gefunden.length === 0) return new Map();
+  const infrage = await paare(belege);
+  if (infrage.length === 0) return new Map();
+  const verschieden = await bestaetigtVerschieden(belege.map((z) => z.key));
+  const vertrag = await mitVertragsnummer([...new Set(infrage.flatMap((p) => [p.neu, p.id]))], db);
+  const gefunden = infrage
+    .filter((p) => !verschieden(p.key, `beleg:${p.id}`))
+    .flatMap((p) => aehnlich(p, vertrag))
+    .toSorted((a, b) => Number(a.schwach) - Number(b.schwach));
   const jeBeleg = await ueberweisungenJeBeleg(
     [...new Set(gefunden.map((p) => p.id))].map((id) => ({ id, iban: null })),
     db,
@@ -96,7 +115,7 @@ export async function gleicheBelege(zeilen: readonly Gesucht[], now: Date, ohne:
   const inDerListe = new Set(belege.map((z) => z.beleg!.documentId));
 
   /** Womit der andere Beleg bezahlt ist; null, solange nichts darauf hindeutet */
-  async function bezahltMit(p: Paar): Promise<string | null> {
+  async function bezahltMit(p: Paar & { schwach: boolean }): Promise<string | null> {
     const erste = (jeBeleg.get(p.id) ?? []).filter((x) => !ohneZahlung(x)).at(-1);
     const zahlung = (betrag: Cents, tag: string) => `${formatEuro(betrag)} am ${datumText(tag)}`;
     if (erste)
@@ -114,12 +133,17 @@ export async function gleicheBelege(zeilen: readonly Gesucht[], now: Date, ohne:
     // Den stornierten, den dieser Beleg ersetzt, zählt OpenBuch schon als unterwegs (posten.ts)
     const eigene = gefunden.filter((p) => p.key === key && !(p.storniert && beleg!.unterwegs > 0));
     const mitZahlung = await Promise.all(eigene.map(async (p) => ({ p, grund: await bezahltMit(p) })));
-    const daneben = eigene.find((p) => !p.storniert && inDerListe.has(p.id));
-    const treffer = mitZahlung.find((x) => x.grund !== null) ?? (daneben && { p: daneben, grund: "der auch in dieser Liste steht" });
-    if (!treffer) continue;
-    const { p, grund } = treffer;
-    const name = `${p.storniert ? "stornierte " : ""}Beleg ${p.nummer || `ohne Nummer${p.name && ` von ${p.name}`}`}`;
-    spuren.set(key, [{ text: `Sieht aus wie der ${name}, ${grund}`, fragen: true }]);
+    // Mehrere stornierte Vorgänger teilen sich eine Überweisung: Sie steht einmal da
+    const genannt = new Map<string, string>();
+    const spur = mitZahlung.flatMap(({ p, grund: bezahlt }): Spur[] => {
+      const grund = bezahlt ?? (!p.storniert && inDerListe.has(p.id) ? "der auch in dieser Liste steht" : null);
+      const name = `${p.storniert ? "stornierte " : ""}Beleg ${p.nummer || `ohne Nummer${p.name && ` von ${p.name}`}`}`;
+      if (grund === null) return [];
+      const text = (p.storniert && genannt.get(grund)) || `Sieht aus wie der ${name}, ${grund}`;
+      if (p.storniert) genannt.set(grund, text);
+      return [{ text, fragen: true, paar: `beleg:${p.id}` }];
+    });
+    if (spur.length > 0) spuren.set(key, spur);
   }
   return spuren;
 }

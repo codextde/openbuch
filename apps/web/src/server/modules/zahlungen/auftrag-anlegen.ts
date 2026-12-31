@@ -152,7 +152,7 @@ async function anlegen(tx: Tx, neu: Neu & { datei: ReturnType<typeof ueberweisun
   const { actor, art, datum, positionen, schluessel, ohneAbgleich, kontoId, datei } = neu;
   const summe = positionen.reduce((s, p) => s + p.transaction.amount, 0);
   const transferId = await ueberweisungsdateiFesthalten(tx, datei);
-  await planSpeichern(tx, transferId, positionen);
+  await planSpeichern(tx, actor, transferId, positionen);
   const [auftrag] = await tx
     .insert(zahlungsauftraege)
     .values({

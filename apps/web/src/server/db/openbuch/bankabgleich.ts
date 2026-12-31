@@ -100,9 +100,9 @@ export const automatikAngebote = pgTable("openbuch_bank_automatik_angebote", {
   createdAt: zeitpunkt("created_at"),
 });
 
-/** Abbuchungen, die auf einen ungebuchten Beleg warteten und die jemand ausdrücklich anders zuordnet, nur anhängen */
-export const umsatzOhneBeleg = pgTable(
-  "openbuch_umsatz_ohne_beleg",
+/** Was jemand zu Abbuchung und Beleg gesagt hat: gehört dazu oder nicht; danach fragt OpenBuch für dieses Paar nicht mehr */
+export const umsatzBeleg = pgTable(
+  "openbuch_umsatz_beleg",
   {
     transactionId: uuid("transaction_id")
       .notNull()
@@ -110,6 +110,7 @@ export const umsatzOhneBeleg = pgTable(
     documentId: uuid("document_id")
       .notNull()
       .references(() => documents.id, { onDelete: "cascade" }),
+    gehoert: boolean("gehoert").notNull(),
     createdBy: text("created_by").notNull(),
     createdAt: zeitpunkt("created_at"),
   },

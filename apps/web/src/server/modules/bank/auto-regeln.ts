@@ -2,7 +2,7 @@
 
 import { and, eq, isNull } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
-import { bankRegeln } from "../../db/openbuch/bankabgleich.ts";
+import { bankRegeln, umsatzBeleg } from "../../db/openbuch/bankabgleich.ts";
 import { periodReported } from "../buchhaltung/index.ts";
 import { ownAccounts } from "./accounts.ts";
 import { type AutoLauf, type Meldung, zeitraumGemeldet } from "./auto-meldungen.ts";
@@ -17,7 +17,8 @@ import { mitHinweisen } from "./umsatzauswahl.ts";
 
 /**
  * Offene Umsätze, die eine Regel mit „Automatisch buchen“ trifft: ohne ausgeschlossene und stillgelegte Konten, ohne
- * Umsätze aus der REST-API und ohne solche, die schon einmal zugeordnet waren. Wer eine Zuordnung aufhebt, hat entschieden.
+ * Umsätze aus der REST-API und ohne solche, die schon einmal zugeordnet waren. Wer eine Zuordnung aufhebt oder antwortet, dass die
+ * Zahlung nicht zum Beleg gehört, bucht sie selbst.
  * Was schon offen stand, als die Regel zuletzt gespeichert wurde, bleibt ein Vorschlag: „Neue Umsätze ohne Klick buchen“.
  */
 async function treffer(kontoIds: readonly string[]) {
@@ -36,13 +37,14 @@ async function treffer(kontoIds: readonly string[]) {
   if (gefunden.length === 0) return { umsaetze: [], konten };
   const ids = gefunden.map((u) => u.id);
   const t = schema.bankTransactions;
-  const [seit, angelegt, beruehrt, extern] = await Promise.all([
+  const [seit, angelegt, beruehrt, beantwortet, extern] = await Promise.all([
     db.select({ id: bankRegeln.id, am: bankRegeln.updatedAt }).from(bankRegeln),
     db.select({ id: t.id, am: t.createdAt }).from(t).where(unter(t.id, ids)),
     db.selectDistinct({ id: schema.allocations.transactionId }).from(schema.allocations).where(unter(schema.allocations.transactionId, ids)),
+    db.selectDistinct({ id: umsatzBeleg.transactionId }).from(umsatzBeleg).where(unter(umsatzBeleg.transactionId, ids)),
     externeHerkunft(ids),
   ]);
-  const schonZugeordnet = new Set(beruehrt.map((z) => z.id));
+  const schonZugeordnet = new Set([...beruehrt, ...beantwortet].map((z) => z.id));
   const gespeichert = new Map(seit.map((r) => [r.id, r.am]));
   const importiert = new Map(angelegt.map((u) => [u.id, u.am]));
   const neu = (u: { id: string; regelId: string }) => importiert.get(u.id)! >= gespeichert.get(u.regelId)!;

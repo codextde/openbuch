@@ -30,6 +30,8 @@ describe.skipIf(!testDatabaseUrl)("Abbuchung wartet auf ihren Beleg (Postgres)",
     await ueberweisen(id);
     return id;
   };
+  const antworte = (transactionId: string, documentId: string, gehoert: boolean) =>
+    u.m.bank.beantworteZahlung(actor, { transactionId, documentIds: [documentId], gehoert });
   const direkt = (transactionId: string) => {
     const kategorie = { kategorie: "buero" as const, steuersatz: 0 as const };
     return u.m.bank.allocate(actor, { kind: "kategorie", transactionId, amount: -11_900, kategorie });
@@ -43,7 +45,7 @@ describe.skipIf(!testDatabaseUrl)("Abbuchung wartet auf ihren Beleg (Postgres)",
     expect(await inDerListe(umsatz)).toMatchObject({
       hint: "wartet",
       bestaetigung: null,
-      wartetAufBeleg: { documentId: id, nummer: "R-77", name: "Büro GmbH" },
+      zahlungFuer: [{ documentId: id, nummer: "R-77", name: "Büro GmbH", gebucht: false }],
     });
     await u.m.documents.bookDocument(actor, id);
     await u.m.bank.vorabZahlungZuordnen(id);
@@ -54,12 +56,12 @@ describe.skipIf(!testDatabaseUrl)("Abbuchung wartet auf ihren Beleg (Postgres)",
     expect((await u.m.bank.automatischZuordnen()).gebucht).toBe(0);
   });
 
-  it("nennt die Bank die Referenz nicht, wartet sie über Betrag, IBAN und Konto", async () => {
+  it("nennt die Bank die Referenz nicht, wartet sie über IBAN und Rechnungsnummer", async () => {
     await regel();
     const id = await bezahlt();
     const ohne = await abbuchung(id, { referenz: null });
-    // Ein anderer Betrag an dieselbe IBAN gehört nicht zu dieser Überweisung
-    const andere = await abbuchung(id, { referenz: null, betrag: 5_000 });
+    // Ein anderer Betrag mit anderem Zweck an dieselbe IBAN gehört nicht zu dieser Rechnung
+    const andere = await abbuchung(id, { referenz: null, betrag: 5_000, zweck: "Kartusche" });
     expect((await u.m.bank.automatischZuordnen()).gebucht).toBe(1);
     expect((await inDerListe(andere)).open).toBe(0);
     expect(await inDerListe(ohne)).toMatchObject({ hint: "wartet", open: -11_900 });
@@ -68,11 +70,11 @@ describe.skipIf(!testDatabaseUrl)("Abbuchung wartet auf ihren Beleg (Postgres)",
   it("von Hand nur nach einer Rückfrage; danach bietet der Beleg keine zweite Zahlung an", async () => {
     const id = await bezahlt();
     const umsatz = await abbuchung(id);
-    await expect(direkt(umsatz)).rejects.toThrow("bezahlt den Beleg R-77 von Büro GmbH, der noch nicht gebucht ist");
-    expect((await u.m.bank.transactionDetail(umsatz))?.wartetAufBeleg).toMatchObject({ documentId: id });
-    await u.m.bank.andersZuordnen(actor, { transactionId: umsatz, documentId: id });
-    await u.m.bank.andersZuordnen(actor, { transactionId: umsatz, documentId: id });
-    expect((await u.m.bank.transactionDetail(umsatz))?.wartetAufBeleg).toBeNull();
+    await expect(direkt(umsatz)).rejects.toThrow("bezahlt Beleg R-77 von Büro GmbH, noch nicht gebucht");
+    expect((await u.m.bank.transactionDetail(umsatz))?.zahlungFuer).toMatchObject({ stand: "wartet", belege: [{ documentId: id }] });
+    await antworte(umsatz, id, false);
+    await antworte(umsatz, id, false);
+    expect((await u.m.bank.transactionDetail(umsatz))?.zahlungFuer).toBeNull();
     await direkt(umsatz);
     expect(await u.m.zahlungen.vorabStand("inhaber", id)).toBeNull();
     await u.m.documents.bookDocument(actor, id);
@@ -89,7 +91,7 @@ describe.skipIf(!testDatabaseUrl)("Abbuchung wartet auf ihren Beleg (Postgres)",
     await regel();
     const id = await bezahlt();
     const umsatz = await abbuchung(id);
-    await u.m.bank.andersZuordnen(actor, { transactionId: umsatz, documentId: id });
+    await antworte(umsatz, id, false);
     expect((await u.m.bank.automatischZuordnen()).gebucht).toBe(0);
     expect((await inDerListe(umsatz)).bestaetigung).not.toBeNull();
   });
@@ -97,7 +99,7 @@ describe.skipIf(!testDatabaseUrl)("Abbuchung wartet auf ihren Beleg (Postgres)",
   it("wartet nicht auf einen Beleg, zu dem sie nicht gehört oder der abgelegt ist", async () => {
     const id = await bezahlt();
     const umsatz = await abbuchung(id);
-    await expect(u.m.bank.andersZuordnen(actor, { transactionId: umsatz, documentId: crypto.randomUUID() })).rejects.toThrow("Lade die Seite neu");
+    await expect(antworte(umsatz, crypto.randomUUID(), false)).rejects.toThrow("Lade die Seite neu");
     await u.sql`update documents set abgelegt_am = now(), abgelegt_grund = 'Test' where id = ${id}`;
     expect((await inDerListe(umsatz)).hint).toBe("belegFehlt");
     await direkt(umsatz);

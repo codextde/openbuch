@@ -54,6 +54,8 @@ export interface UeberweisungPosten {
   nachKontoId: string | null;
   /** Kontakt der vorbereiteten Überweisung, wenn sie einen hat */
   contactId: string | null;
+  /** Die vorbereitete Überweisung, aus der sie entstand */
+  ueberweisungId: string | null;
   /** Reise, deren Kosten sie erstattet */
   reiseId: string | null;
   kontoId: string;
@@ -155,6 +157,7 @@ export async function ueberweisungPosten(bedingung: SQL, { limit = 1000, q = db 
       steuer: z.steuer!,
       nachKontoId: z.nach_konto_id!,
       contactId: z.contact_id!,
+      ueberweisungId: z.ueberweisung_id!,
       reiseId: z.reise_id!,
       kontoId: z.bank_account_id!,
       kontoName: z.konto_name!,
@@ -310,10 +313,12 @@ const laeuft = (p: UeberweisungPosten) => p.stand === "erzeugt" || (p.stand === 
  */
 export const unterwegs = (posten: readonly UeberweisungPosten[]): Cents => posten.filter(laeuft).reduce((summe, p) => summe + p.betrag + p.skonto, 0);
 
+export const ANDERS_ZUGEORDNET = "ist im Bankabgleich anders zugeordnet";
+
 /** Die Abbuchung steht im Kontoauszug und ist zugeordnet, aber nicht diesem Beleg: Er bleibt offen, obwohl das Geld weg ist */
 export function andersZugeordnetText(posten: readonly UeberweisungPosten[]): string | null {
   const p = posten.find((x) => x.stand === "gefunden" && !x.zugeordnet && x.zugeordnetZu.length > 0);
-  return p ? `Die Abbuchung vom ${datumText(p.gebuchtAm!)} ist im Bankabgleich anders zugeordnet. Hebe das auf, dann zählt sie für diesen Beleg` : null;
+  return p ? `Die Abbuchung vom ${datumText(p.gebuchtAm!)} ${ANDERS_ZUGEORDNET}. Hebe das auf, dann zählt sie für diesen Beleg` : null;
 }
 
 /** Was davon Aufträge an die Bank überweisen, die noch nicht abgeschlossen sind; bei einer Datei weiß nur die Person, ob sie hochgeladen ist */

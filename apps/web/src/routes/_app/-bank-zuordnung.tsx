@@ -32,6 +32,7 @@ import { BelegDazu } from "./-bank-beleg-dazu.tsx";
 import { RegelAngebot } from "./-bank-regel-angebot.tsx";
 import { AutomatikAngebot } from "../../openbuch/bank/AutomatikAngebot.tsx";
 import { OhneZuordnung } from "../../openbuch/bank/OhneZuordnung.tsx";
+import { ZahlungFuer } from "../../openbuch/bank/ZahlungFuer.tsx";
 import { WischTreffer } from "../../openbuch/bank/WischTreffer.tsx";
 import { PostenAuswahl } from "./-bank-posten-wahl.tsx";
 import { istStorno, useVonHandAktionen } from "./-bank-von-hand.tsx";
@@ -76,7 +77,9 @@ export function AllocationPanel({
   // Ein Vorschlag mit eigenem Knopf steht allein da; die übrigen Wege stehen an dessen Pfeil
   const vorschlag = Boolean(detail.lastschrift || detail.dauerbelege.some((d) => !d.selfAssessed) || ueberReferenz);
   const wege = useWege(z, vorschlag, fokusNach);
-  if (detail.privat || detail.wartetAufBeleg) return <OhneZuordnung z={z} konto={kontoName} laedt={laedt} dublette={duplicateNotice} naechster={naechster} />;
+  // Wartet er auf einen Beleg, bucht ihn hier nur dessen eigener Vorschlag aus einem Dauerbeleg
+  if (detail.privat || (detail.zahlungFuer?.stand === "wartet" && detail.dauerbelege.length === 0))
+    return <OhneZuordnung z={z} konto={kontoName} laedt={laedt} dublette={duplicateNotice} naechster={naechster} />;
 
   const { mode } = z.wahl;
   // Ein Formular mit eigenem Hauptknopf steht allein da
@@ -175,6 +178,7 @@ function Stand({ z }: { z: Zuordnung }) {
       <AutomatikAngebot angebot={detail.automatikAngebot} busy={busy} run={(work) => void run(work)} />
       <DauerbelegPreisHinweis preise={detail.dauerbelegPreise} />
       <KlaerungHinweis klaerung={detail.klaerung} />
+      <ZahlungFuer key={`fuer-${tx.id}`} z={z} />
       <NoticeBanner notice={z.notice} />
       <ZuordnungAufheben
         ziel={z.reversing}

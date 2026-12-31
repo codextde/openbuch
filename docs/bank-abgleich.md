@@ -42,12 +42,27 @@ Eine vorgeschlagene Rechnung, einen Beleg oder eine Voranmeldung nimmst du am Ha
 
 Unter **Bank › ⋯ › Regeln für Umsätze** legst du fest, wie Umsätze ohne Rechnung gebucht werden: Name oder Verwendungszweck enthält einen Text, auf Wunsch mit Betrag von und bis und nur für ein Konto. Beim Schreiben siehst du, welche offenen Umsätze die Regel trifft. **Vorlagen** gibt es für Kontoführung, Kartenentgelte, Cashback, Software, Hosting, Telefon und Beiträge; sie gelten erst, wenn du sie übernimmst.
 
-- Eine passende Rechnung oder ein passender Beleg geht jeder Regel vor. Bezahlt die Abbuchung einen Beleg, der [noch nicht gebucht ist](ueberweisungen.md#vor-dem-buchen-überweisen), wartet sie auf ihn.
+- Eine passende Rechnung oder ein passender Beleg geht jeder Regel vor. Eine Abbuchung, die zu einem [noch nicht gebuchten Beleg](#zahlung-vor-dem-beleg) gehört oder gehören kann, bucht keine Regel.
 - Passen mehrere Regeln, gilt die mit den meisten Merkmalen.
 - Ausgaben bucht eine Regel **ohne Vorsteuer**. Die gibt es nur mit der Rechnung (§ 15 Abs. 1 Satz 1 Nr. 1 UStG).
 - **Neue Umsätze ohne Klick buchen** gilt nach jedem Abruf und Import für Umsätze, die nach dem Speichern der Regel dazukommen. Was schon offen steht, schlägt sie nur vor. Nicht von selbst bucht OpenBuch Umsätze in schon gemeldeten oder geschlossenen Monaten, Umsätze, die schon einmal zugeordnet waren, und solche einer [externen Quelle](bank-verbinden.md#externe-quelle).
 
 Hast du dieselbe Gegenpartei dreimal gleich gebucht, bietet der Umsatz **Regel anlegen …** an. Was ohne Klick gebucht ist, zeigt der Filter **Automatisch zugeordnet**.
+
+## Zahlung vor dem Beleg
+
+Oft ist die Abbuchung da, bevor der Beleg gebucht ist. Buchst du sie dann als Kategorie und später den Beleg, steht die Ausgabe zweimal in der Buchhaltung. OpenBuch vergleicht deshalb jede Abbuchung mit den Belegen, die noch zu buchen sind:
+
+| Status | Wann | Was du tust |
+| --- | --- | --- |
+| **Wartet auf Beleg** | Sie nennt die Kennung einer Überweisung aus OpenBuch, oder IBAN und Rechnungsnummer passen. | **Beleg öffnen** und buchen, dann ordnet OpenBuch sie zu. Mit **Gehört nicht dazu** gibst du sie nach einer Rückfrage frei. |
+| **Zu diesem Beleg?** | IBAN und Betrag passen, auch mit Skonto, sie ist nicht älter als der Beleg, nennt keine andere Rechnung, und kein zweiter Beleg kommt infrage. Nennt die Bank keine IBAN, zählt der Name. | **Ja, gehört dazu** hält sie für den Beleg fest. **Nein** gibt sie frei; OpenBuch fragt zu diesem Beleg nicht noch einmal. |
+
+- Kürzel wie „RE“ oder „Rechnung“, Satzzeichen und führende Nullen zählen bei der Rechnungsnummer nicht, und die kürzere darf das Ende der längeren sein: „Rechnung 77“ passt zu RE-2026-0077.
+- Eine Abbuchung, die eine andere Rechnung nennt oder zum Beleg eines anderen Monats gehört, hält OpenBuch nicht auf.
+- Bucht die Bank mehrere Überweisungen einer Datei als eine Summe ab, fragt OpenBuch nach allen Belegen darin. Sind alle gebucht, teilt es die Abbuchung mit **Ja, gehört dazu** auf sie auf.
+
+Ist die Abbuchung schon als Kategorie gebucht, wenn der Beleg kommt, steht das am Beleg, vor dem Buchen und vor dem Überweisen: „Am 17.09.2026 schon bezahlt und als Bürobedarf (4930) gebucht“. **Zahlung zu diesem Beleg umhängen** hebt die alte Zuordnung auf und ordnet die Zahlung dem Beleg zu, in einem Schritt; **Buchen und Zahlung umhängen** bucht den Beleg gleich mit. Ist der Monat schon gemeldet, gilt beides ab heute und die gemeldete Voranmeldung bleibt, wie sie ist.
 
 ## Beleg zur Abbuchung
 

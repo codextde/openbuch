@@ -1,6 +1,8 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { schema, type Tx } from "../../../db/index.ts";
 import { ueberweisungen } from "../../../db/openbuch/zahlungen.ts";
+import { ZURUECKGEGEBEN, ZUORDNUNG_GILT } from "../../../db/bank-rueckgabe.ts";
+import { alsAndererBelegGebucht } from "../../bank/index.ts";
 import { DocumentError } from "../document-error.ts";
 
 /*
@@ -18,14 +20,27 @@ async function schonErzeugt(tx: Tx, ids: readonly string[]): Promise<boolean> {
   return zeile !== undefined;
 }
 
-const NICHT_AUSGEFUEHRT = "Hat die Bank sie nicht ausgeführt, vermerke das zuerst unter „Überweisungen › Erzeugt“.";
+/** Die Abbuchung `x` führt die Überweisung `i` aus: Sie nennt ihre Referenz, oder ohne eine passen Konto, IBAN und Betrag */
+const AUSFUEHRUNG = sql`x.bank_account_id = t.bank_account_id and x.amount < 0 and (x.end_to_end_id = i.end_to_end_id or position(i.end_to_end_id in x.purpose) > 0
+  or (coalesce(x.end_to_end_id, '') not like 'HABEN-%' and x.purpose not like '%HABEN-%' and x.amount = -i.amount
+    and x.booking_date >= t.created_at::date and replace(coalesce(x.counterparty_iban, ''), ' ', '') = i.creditor_iban))`;
 
-/** Ablegen, privat oder bar: Was dann mit der Überweisung ist, weiß niemand mehr; nach „Nicht ausgeführt“ geht es */
+/**
+ * Ablegen, privat oder bar: Was dann mit der Überweisung ist, weiß niemand mehr. Es geht, wenn das Geld nicht mehr an diesem Beleg
+ * hängt: nicht ausgeführt, zurückgekommen, einem anderen Beleg zugeordnet, oder dieselbe Rechnung ist schon als anderer gebucht.
+ */
 export async function pruefeNichtUeberwiesen(tx: Tx, id: string, statt: string, felder?: string[]): Promise<void> {
   const [bezahlt] = await tx.execute(sql`
-    select 1 from sepa_transfer_items i where i.document_id = ${id} and not coalesce((
-      select v.nicht_ausgefuehrt from openbuch_ueberweisung_vermerke v where v.end_to_end_id = i.end_to_end_id order by v.created_at desc limit 1), false) limit 1`);
-  if (bezahlt) throw new DocumentError(`Zu diesem Beleg gibt es schon eine Überweisung. ${statt} ${NICHT_AUSGEFUEHRT}`, felder && { felder });
+    select 1 from sepa_transfer_items i join sepa_transfers t on t.id = i.transfer_id
+     where i.document_id = ${id}
+       and not coalesce((select v.nicht_ausgefuehrt from openbuch_ueberweisung_vermerke v where v.end_to_end_id = i.end_to_end_id order by v.created_at desc limit 1), false)
+       and not exists (select 1 from bank_transactions x where ${AUSFUEHRUNG} and (${ZURUECKGEGEBEN}
+         or exists (select 1 from allocations z where z.transaction_id = x.id and z.document_id is not null and z.document_id <> ${id} and ${ZUORDNUNG_GILT}))) limit 1`);
+  if (!bezahlt || (await alsAndererBelegGebucht(id, tx))) return;
+  throw new DocumentError(
+    `Zu diesem Beleg gibt es schon eine Überweisung. ${statt} Hat die Bank sie nicht ausgeführt, vermerke das zuerst unter „Überweisungen › Erzeugt“. Gehört die Zahlung zu einem anderen Beleg derselben Rechnung, buche ihn und ordne sie ihm zuerst zu.`,
+    felder && { felder },
+  );
 }
 
 export async function vorbereitungLoeschen(tx: Tx, id: string): Promise<void> {

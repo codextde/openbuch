@@ -23,7 +23,7 @@ import { IBAN_UNGEPRUEFT, lohnZahlungen, type TransferCandidate, ueberweisung } 
 import { getrennteKorrekturmonate } from "../lohn/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { erledigteSchluessel } from "./erledigt.ts";
-import { andersZugeordnetText, auftragLaeuft, ueberweisungenJeBeleg, unterwegs, type UeberweisungPosten } from "./posten.ts";
+import { ANDERS_ZUGEORDNET, andersZugeordnetText, auftragLaeuft, ueberweisungenJeBeleg, unterwegs, type UeberweisungPosten } from "./posten.ts";
 import { schonBezahlt } from "./schon-bezahlt.ts";
 import { belegeJetzt, seitVorbereitung, type Vorbereitung } from "./seit-vorbereitung.ts";
 import { reiseerstattungen } from "./reiseerstattung.ts";
@@ -271,6 +271,8 @@ async function freieZeilen(rows: Vorbereitete[], heute: string): Promise<Zahlung
   });
 }
 
+const einmal = (spuren: readonly { text: string }[]) => [...new Set(spuren.map((s) => s.text))];
+
 /** Sperrliste, Warnungen zur IBAN und Spuren einer früheren Zahlung gelten für jede Quelle */
 export async function mitWarnungen(zeilen: Zahlungszeile[], now: Date, ohne?: string): Promise<Zahlungszeile[]> {
   const belegIds = zeilen.flatMap((z) => z.beleg?.documentId ?? []);
@@ -297,12 +299,17 @@ export async function mitWarnungen(zeilen: Zahlungszeile[], now: Date, ohne?: st
   ]);
   return zeilen.map((z) => {
     const grund = z.iban ? gesperrt.get(z.iban) : undefined;
-    const spur = [...(hinweise.get(z.key) ?? []), ...(spuren.get(z.key) ?? [])];
+    const bezahlt = spuren.get(z.key) ?? [];
+    const spur = [...(hinweise.get(z.key) ?? []), ...bezahlt];
+    const umhaengen = bezahlt.find((x) => x.umhaengen)?.umhaengen;
     return {
       ...z,
+      beleg: z.beleg && { ...z.beleg, umhaengen },
+      paare: bezahlt.flatMap((x) => x.paar ?? []),
       problem: grund === undefined ? z.problem : sperrText(grund),
-      hinweise: [...spur.map(({ text }) => ({ text, ernst: true })), ...z.hinweise],
-      rueckfragen: [...z.rueckfragen, ...spur.filter((x) => x.fragen).map((x) => x.text)],
+      // Lässt sich die Zahlung hierher umhängen, steht das schon da
+      hinweise: [...einmal(spur).map((text) => ({ text, ernst: true })), ...z.hinweise.filter((h) => !umhaengen || !h.text.includes(ANDERS_ZUGEORDNET))],
+      rueckfragen: [...z.rueckfragen, ...einmal(spur.filter((x) => x.fragen))],
     };
   });
 }

@@ -1,6 +1,7 @@
 import { words } from "../matching-text.ts";
 import { type MatchTransaction, transactionHasReference } from "../matching.ts";
 import type { Cents } from "../money.ts";
+import { addDays } from "../holidays.ts";
 import { gleicheRechnungsnummer, zweckNenntAndereNummer, zweckNenntNummer } from "./rechnungsnummer.ts";
 
 /*
@@ -9,7 +10,7 @@ import { gleicheRechnungsnummer, zweckNenntAndereNummer, zweckNenntNummer } from
  * - sicher: Sie nennt die Referenz einer Überweisung aus OpenBuch, oder IBAN und Rechnungsnummer des Belegs passen;
  * - wahrscheinlich: IBAN und Betrag passen (auch mit Skonto), sie ist nicht älter als der Beleg, nennt keine andere Rechnung, und
  *   nur eine Rechnung kommt infrage;
- * - mehrdeutig: wie wahrscheinlich, aber mehrere Rechnungen kommen infrage;
+ * - mehrdeutig: wie wahrscheinlich, aber mehrere Rechnungen kommen infrage und keine ist mit OpenBuch überwiesen;
  * - sonst nichts.
  * Jede Rechnung bekommt höchstens so viele Abbuchungen, wie sie Zahlungen erwartet, die älteste zuerst: Die Miete für Oktober hält
  * die Rechnung für September nicht auf.
@@ -72,6 +73,7 @@ interface Erwartet {
 
 interface Rechnung {
   belege: BelegZurZahlung[];
+  ab: string;
   nummern: string[];
   ibans: Set<string>;
   name: Set<string>;
@@ -112,6 +114,7 @@ function rechnungAus(belege: BelegZurZahlung[]): Rechnung {
   const betraege = [...new Set(rest.flatMap((b) => b.betraege))];
   return {
     belege,
+    ab: belege.map((b) => b.ab).sort()[0]!,
     nummern: belege.flatMap((b) => b.nummern),
     ibans: new Set(belege.flatMap((b) => b.ibans)),
     name: new Set(belege.flatMap((b) => [...words(b.name)])),
@@ -121,6 +124,9 @@ function rechnungAus(belege: BelegZurZahlung[]): Rechnung {
     ],
   };
 }
+
+/** So lange vor dem Datum am Beleg kann er im Voraus bezahlt sein; davor meint dieselbe Nummer eine andere Rechnung */
+const VORKASSE_TAGE = 90;
 
 /** Eine Abbuchung, die eine Überweisung aus OpenBuch nennt, gehört zu dieser und zu keiner anderen */
 const nenntReferenz = (a: BankAbgang) => [a.endToEndId, a.bankReference, a.purpose].some((text) => /haben-?[0-9a-f]{8,}/i.test(text ?? ""));
@@ -184,7 +190,7 @@ export function zahlungenZuBelegen(
   function sicher(a: BankAbgang): Zugehoerigkeit | null {
     const bejaht = rechnungen.filter((r) => r.belege.some((b) => antwort(a, b.id)));
     if (bejaht.length === 0 && nenntReferenz(a)) return ueberReferenz(a);
-    const genannt = bejaht.length > 0 ? bejaht : moegliche(a).filter((r) => ibanPasst(a, r) === true && nennt(a, r));
+    const genannt = bejaht.length > 0 ? bejaht : moegliche(a).filter((r) => ibanPasst(a, r) === true && nennt(a, r) && a.tag >= addDays(r.ab, -VORKASSE_TAGE));
     // Nennt sie mehrere und eine davon lautet auf genau diesen Betrag, bezahlt sie nur diese
     const genau = genannt.filter((r) => erwartete(a, r));
     const gemeint = bejaht.length === 0 && genau.length === 1 ? genau : genannt;
@@ -202,10 +208,13 @@ export function zahlungenZuBelegen(
   }
 
   function wahrscheinlich(a: BankAbgang): Zugehoerigkeit | null {
-    const passend = moegliche(a).flatMap((r) => {
+    const alle = moegliche(a).flatMap((r) => {
       const e = erwartete(a, r);
       return e && !nenntAndere(a, r, rechnungen) ? [{ r, e }] : [];
     });
+    // Mit OpenBuch überwiesen geht vor; bei zwei gleichen Überweisungen ist die ältere zuerst abgegangen
+    const ueberwiesen = alle.filter(({ e }) => e.ueberweisung !== null).sort((x, y) => x.e.ab.localeCompare(y.e.ab));
+    const passend = ueberwiesen.length > 0 ? ueberwiesen.slice(0, 1) : alle;
     const [eine] = passend;
     if (!eine) return alsSumme(a);
     if (passend.length > 1) return { art: "mehrdeutig", belege: passend.flatMap(({ r }) => ids(r)), zusammen: false };

@@ -44,9 +44,10 @@ export async function zahlungGirocode(key: string): Promise<Zahlungsgirocode> {
 async function spurenZum(documentId: string, iban: string, offen: Cents, erzeugt: Cents, datum: string): Promise<string[]> {
   const d = schema.documents;
   const [beleg] = await db.select({ nummer: d.invoiceNumber, vom: d.documentDate }).from(d).where(eq(d.id, documentId));
-  const zeile = { key: documentId, art: "beleg" as const, iban, betrag: offen, zweck: "", seit: beleg?.vom ?? addDays(datum, -90) };
+  const key = `beleg:${documentId}`;
+  const zeile = { key, art: "beleg" as const, iban, betrag: offen, zweck: "", seit: beleg?.vom ?? addDays(datum, -90) };
   const spuren = await schonBezahlt([{ ...zeile, beleg: { documentId, nummer: beleg?.nummer ?? "", offen, unterwegs: erzeugt } }], new Date());
-  return (spuren.get(documentId) ?? []).map((s) => s.text);
+  return (spuren.get(key) ?? []).map((s) => s.text);
 }
 
 /** GiroCode am Beleg: keiner, solange ein Auftrag an die Bank läuft; eine Datei, von der nur die Person weiß, steht als Hinweis da */

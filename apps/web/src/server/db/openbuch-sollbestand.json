@@ -3137,17 +3137,17 @@
         "function": "public.haben_reject_truncate()"
       },
       {
-        "table": "public.openbuch_umsatz_ohne_beleg",
-        "name": "openbuch_umsatz_ohne_beleg_audit",
+        "table": "public.openbuch_umsatz_beleg",
+        "name": "openbuch_umsatz_beleg_audit",
         "enabled": "O",
-        "definition": "CREATE TRIGGER openbuch_umsatz_ohne_beleg_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_umsatz_ohne_beleg FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "definition": "CREATE TRIGGER openbuch_umsatz_beleg_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_umsatz_beleg FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
         "function": "public.haben_audit()"
       },
       {
-        "table": "public.openbuch_umsatz_ohne_beleg",
-        "name": "openbuch_umsatz_ohne_beleg_no_truncate",
+        "table": "public.openbuch_umsatz_beleg",
+        "name": "openbuch_umsatz_beleg_no_truncate",
         "enabled": "O",
-        "definition": "CREATE TRIGGER openbuch_umsatz_ohne_beleg_no_truncate BEFORE TRUNCATE ON public.openbuch_umsatz_ohne_beleg FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "definition": "CREATE TRIGGER openbuch_umsatz_beleg_no_truncate BEFORE TRUNCATE ON public.openbuch_umsatz_beleg FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
         "function": "public.haben_reject_truncate()"
       },
       {
@@ -3309,6 +3309,20 @@
         "name": "openbuch_zahlung_erledigt_no_truncate",
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_zahlung_erledigt_no_truncate BEFORE TRUNCATE ON public.openbuch_zahlung_erledigt FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_zahlung_verschieden",
+        "name": "openbuch_zahlung_verschieden_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_zahlung_verschieden_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_zahlung_verschieden FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_zahlung_verschieden",
+        "name": "openbuch_zahlung_verschieden_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_zahlung_verschieden_no_truncate BEFORE TRUNCATE ON public.openbuch_zahlung_verschieden FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
         "function": "public.haben_reject_truncate()"
       },
       {

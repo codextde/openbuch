@@ -1,6 +1,7 @@
-import { formatEuro } from "@haben/core";
+import { addDays, formatEuro, targetTagAb } from "@haben/core";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { testDatabaseUrl } from "../../test-db.ts";
+import { today } from "../../today.ts";
 import { mitKontierung } from "../belege/test-kontierung.ts";
 import { ACTOR, ANNA, type Auftragsumgebung, auftragsumgebung, BERTA } from "./test-auftraege.ts";
 
@@ -25,6 +26,40 @@ describe.skipIf(!testDatabaseUrl)("Auftrag zu einem ungebuchten Beleg (Postgres)
     const [auftrag] = await u.z.auftraegeAnlegen(ACTOR, await u.eingabe([`beleg:${id}`]));
     return { id, auftrag: auftrag! };
   }
+  /** Zwei Fotos ohne Nummer über denselben Betrag an denselben Empfänger, je an ihrem Tag fällig */
+  async function zweiFotos(betrag: number): Promise<[string, string]> {
+    const ids: string[] = [];
+    for (const faellig of [null, addDays(targetTagAb(today()), 14)]) {
+      const { id } = await documents.uploadDocument(ACTOR, { bytes: new Uint8Array([0xff, 0xd8, 0xff, 0xe0, ++bytes]), filename: `${bytes}.jpg` });
+      const felder = { documentId: id, empfaenger: "Café Lohse", iban: ANNA, betrag, faellig, zweck: "Bewirtung", skonto: null };
+      await u.z.vorabSpeichern(ACTOR, u.z.vorabSchema.parse(felder));
+      ids.push(`beleg:${id}`);
+    }
+    return ids as [string, string];
+  }
+  const geht = async (auftrag: string) => {
+    const ergebnis = await u.z.auftragSenden(ACTOR, auftrag);
+    expect("meldung" in ergebnis ? ergebnis.meldung : "").not.toContain("Sieht aus wie");
+    expect(ergebnis).not.toMatchObject({ stand: "vorbereitet" });
+  };
+
+  it("zwei Fotos über 51,00 in einem Klick bestätigt: Beide Aufträge gehen hinaus", async () => {
+    const beide = await zweiFotos(5_100);
+    await expect(u.z.auftraegeAnlegen(ACTOR, await u.eingabe(beide, { terminJeZahlung: true }))).rejects.toThrow("der auch in dieser Liste steht");
+    const auftraege = await u.z.auftraegeAnlegen(ACTOR, await u.eingabe(beide, { terminJeZahlung: true, trotzdem: true }));
+    expect(auftraege).toHaveLength(2);
+    for (const auftrag of auftraege) await geht(auftrag);
+    expect(await u.sql`select amount from sepa_transfer_items where amount = 5100`).toEqual([{ amount: 5_100 }, { amount: 5_100 }]);
+  });
+
+  it("nacheinander angelegt: Nach der ersten Bestätigung fragt der zweite nicht mehr, und der erste geht noch hinaus", async () => {
+    const [eins, zwei] = await zweiFotos(6_200);
+    const [erster] = await u.z.auftraegeAnlegen(ACTOR, await u.eingabe([eins], { trotzdem: true }));
+    const [zweiter] = await u.z.auftraegeAnlegen(ACTOR, await u.eingabe([zwei]));
+    await geht(erster!);
+    await geht(zweiter!);
+  });
+
   const werte = (betrag: number, supplierName: string) =>
     mitKontierung({
       ...{ supplierName, supplierUstId: "", supplierContactId: null, invoiceNumber: `F-${bytes}`, documentDate: "2026-09-10", dueDate: null },

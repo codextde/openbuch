@@ -4,6 +4,7 @@ import { type ActionMenuItem, MoreActionsMenu } from "../../components/MoreActio
 import { groupedIban } from "../../components/SepaDatei.tsx";
 import { formatDate, formatDateTime } from "../../lib/format.ts";
 import type { Zahlungszeile } from "../../server/modules/zahlungen/index.ts";
+import { UmhaengenKnopf } from "../bank/SchonGebucht.tsx";
 import { useIstInhaber, useRecht } from "../rechte/use-recht.tsx";
 import { zeilenName } from "./art.ts";
 import { BelegLink } from "./BelegLink.tsx";
@@ -123,6 +124,7 @@ function Zielkonto({ zeile: z, label }: { zeile: Zahlungszeile; label: string })
           {h.text}
         </span>
       ))}
+      {z.beleg?.umhaengen && <UmhaengenKnopf documentId={z.beleg.documentId} transactionId={z.beleg.umhaengen} />}
     </div>
   );
 }

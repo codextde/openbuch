@@ -22,7 +22,7 @@ import { transactionAllocations } from "./transaction-allocations.ts";
 import { reassignmentSources } from "./allocation-reassignment.ts";
 import { ohneAbgelehnteBuchungen } from "./vorschlag-ablehnen.ts";
 import { zahlerIban } from "./zahler-iban.ts";
-import { wartendeAbbuchungen } from "./openbuch/wartet-auf-beleg.ts";
+import { belegeZuUmsaetzen } from "./openbuch/zahlung-zum-beleg.ts";
 
 export async function transactionDetail(id: string, jeAufruf = postenJeAufruf()) {
   const [tx] = await db
@@ -48,10 +48,10 @@ export async function transactionDetail(id: string, jeAufruf = postenJeAufruf())
   const reassignment = tx.open === 0 || !allocations.some((allocation) => allocation.reversed) ? [] : await reassignmentSources(db, id);
 
   const duplicateReviews = await duplicateReviewsForTransaction(tx.id);
-  // Bezahlt einen noch nicht gebuchten Beleg: Bis jemand anders entscheidet, gibt es keine Vorschläge
-  const wartet = tx.open === 0 ? undefined : (await wartendeAbbuchungen([tx])).get(tx.id);
-  const wartetAufBeleg = wartet && !wartet.freigegeben ? wartet : null;
-  const automatic = !wartetAufBeleg && duplicateReviews.every((review) => review.decision === "distinct");
+  // Bezahlt einen noch nicht gebuchten Beleg, sicher oder wahrscheinlich
+  const zahlung = tx.open === 0 ? undefined : (await belegeZuUmsaetzen([tx])).get(tx.id);
+  const zahlungFuer = zahlung?.stand ? { stand: zahlung.stand, belege: zahlung.belege } : null;
+  const automatic = duplicateReviews.every((review) => review.decision === "distinct");
   // Offene Rechnungen und Belege, dazu Zahllast und Erstattung abgegebener Voranmeldungen
   const [posten, voranmeldungen] = tx.open === 0 ? [[], []] : [await jeAufruf.posten(), await ustvaOpenItems()];
   const items = [...posten, ...voranmeldungen];
@@ -91,7 +91,7 @@ export async function transactionDetail(id: string, jeAufruf = postenJeAufruf())
     ausgeblendet: await ausblendStand(tx.id),
     lastschrift: ohneBelege ? null : lastschrift,
     duplicateReviews,
-    wartetAufBeleg,
+    zahlungFuer,
     transaction: tx,
     allocations,
     // Zahlt der Kunde von einer Bankverbindung, die sein Kontakt nicht kennt: „Im Kontakt speichern“ (#915)

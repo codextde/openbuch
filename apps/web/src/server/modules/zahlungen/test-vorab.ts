@@ -40,7 +40,9 @@ export function vorabUmgebung(mitKontierung: Kontierung) {
   });
 
   beforeEach(async () => {
-    await leeren(sql)`truncate openbuch_ueberweisung_posten, openbuch_ueberweisung_vermerke, openbuch_ueberweisungen, openbuch_beleg_zahlungsangaben,
+    await leeren(
+      sql,
+    )`truncate openbuch_zahlung_verschieden, openbuch_ueberweisung_posten, openbuch_ueberweisung_vermerke, openbuch_ueberweisungen, openbuch_beleg_zahlungsangaben,
       openbuch_bank_regeln, document_iban_decisions, sepa_transfer_items, sepa_transfers, write_offs, allocations, bank_transactions,
       bank_imports, bank_accounts, journal_lines, journal_entries, document_amounts, documents, contact_versions, contacts, company cascade`;
     await sql`insert into company (id, name, strasse, plz, ort, email, steuernummer, bundesland, versteuerung, kontenrahmen)
@@ -97,15 +99,22 @@ export function vorabUmgebung(mitKontierung: Kontierung) {
     return m.zahlungen.belegZahlstand(id, d!.gross, await m.bank.openAmount(id));
   };
 
-  /** Die Abbuchung mit der Referenz der Überweisung, wie sie der Kontoauszug heute bringt (die Datei entsteht auch heute); `teil` überschreibt, was die Bank meldet */
-  async function abbuchung(documentId: string, teil: { referenz?: string | null; tag?: string; betrag?: number; iban?: string } = {}) {
-    const [item] = await sql`select end_to_end_id, amount from sepa_transfer_items where document_id = ${documentId}`;
+  /**
+   * Die Abbuchung mit der Referenz der Überweisung, wie sie der Kontoauszug heute bringt (die Datei entsteht auch heute); `teil`
+   * überschreibt, was die Bank meldet. Ohne Überweisung aus OpenBuch, etwa mit dem GiroCode bezahlt, nennt sie keine Referenz
+   */
+  async function abbuchung(
+    documentId: string | null,
+    teil: { referenz?: string | null; tag?: string; betrag?: number; iban?: string | null; zweck?: string; name?: string } = {},
+  ) {
+    const [item] = documentId ? await sql`select end_to_end_id, amount from sepa_transfer_items where document_id = ${documentId}` : [];
     const [imp] = await sql`insert into bank_imports (bank_account_id, filename, format, sha256, added, skipped)
       values (${kontoId}, 'auszug.csv', 'csv', ${`h-${++zaehler}`}, 1, 0) returning id`;
-    const { referenz = item!.end_to_end_id, tag = today(), betrag = item!.amount, iban = LIEFERANT_IBAN } = teil;
+    const { referenz = item?.end_to_end_id ?? null, tag = today(), betrag = item?.amount ?? 11_900, iban = LIEFERANT_IBAN } = teil;
+    const { zweck = "R-77", name = "Büro GmbH" } = teil;
     const [tx] =
       await sql`insert into bank_transactions (bank_account_id, import_id, booking_date, amount, counterparty_name, counterparty_iban, purpose, end_to_end_id, dedup_hash)
-      values (${kontoId}, ${imp!.id}, ${tag}, ${-betrag}, 'Büro GmbH', ${iban}, 'R-77', ${referenz}, ${`f-${zaehler}`}) returning id`;
+      values (${kontoId}, ${imp!.id}, ${tag}, ${-betrag}, ${name}, ${iban}, ${zweck}, ${referenz}, ${`f-${zaehler}`}) returning id`;
     return tx!.id as string;
   }
 

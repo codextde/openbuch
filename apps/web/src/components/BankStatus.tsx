@@ -5,6 +5,7 @@ import { Status, type StatusLook } from "./Status.tsx";
 type Hint =
   | "vorschlag"
   | "wartet"
+  | "fragt"
   | "belegFehlt"
   | "offen"
   | "teilweise"
@@ -22,6 +23,8 @@ const HINT: Record<Hint, StatusLook> = {
   belegFehlt: { text: "Beleg fehlt", tone: "warn", emphasis: "notice" },
   // Bezahlt einen Beleg, der noch nicht gebucht ist: Mit dem Buchen ordnet OpenBuch sie zu
   wartet: { text: "Wartet auf Beleg", tone: "info" },
+  // Gehört wahrscheinlich zu einem Beleg; die Antwort steht am Umsatz
+  fragt: { text: "Zu diesem Beleg?", tone: "info", emphasis: "notice" },
   dublette: { text: "Mögliche Dublette", tone: "warn", emphasis: "notice" },
   bestaetigteDublette: { text: "Dublette" },
   offen: { text: "Offen" },
@@ -42,8 +45,8 @@ interface TransactionFacts {
   /** Grund, aus dem der Umsatz nicht als offen zählt */
   ausgeblendet?: string | null;
   suggestion: { type: keyof typeof SUGGESTION_KIND; number: string; partyName: string } | null;
-  /** Der noch nicht gebuchte Beleg, den der Umsatz bezahlt */
-  wartetAufBeleg?: { name: string; nummer: string } | undefined;
+  /** Die Belege, die der Umsatz bezahlt oder wahrscheinlich bezahlt */
+  zahlungFuer?: readonly { name: string; nummer: string }[] | undefined;
 }
 
 /** Der Rest eines teilweise zugeordneten Umsatzes: Nur ihn bucht ein Vorschlag, nicht den Betrag der Zeile (#1631) */
@@ -55,7 +58,7 @@ export function transactionStatusDetail(tx: TransactionFacts): string | null {
     const s = tx.suggestion;
     return s.type === "document" ? s.partyName || `Beleg ${s.number}` : `${SUGGESTION_KIND[s.type]} ${s.number}`.trim();
   }
-  if (tx.wartetAufBeleg) return tx.wartetAufBeleg.name || `Beleg ${tx.wartetAufBeleg.nummer}`;
+  if (tx.zahlungFuer) return [...new Set(tx.zahlungFuer.map((b) => b.name || `Beleg ${b.nummer}`))].join(", ");
   if (tx.hint === "teilweise") return restOffen(tx.open);
   // Kein offener Posten und trotzdem nichts gebucht: Auf dem privaten Konto fehlt die Buchungsart
   if (tx.hint === "privat") return "kein Betriebsvorgang";

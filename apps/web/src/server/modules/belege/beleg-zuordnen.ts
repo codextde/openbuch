@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
 import { schema, type Tx } from "../../db/index.ts";
-import { allocateIn, bucheGebuehrenbelegIn } from "../bank/index.ts";
+import { allocateIn, bucheGebuehrenbelegIn, haengeZahlungUmIn } from "../bank/index.ts";
 import { gbrPartnerNumberSchema } from "../stammdaten/index.ts";
 import { bookDocumentIn } from "./beleg-buchen.ts";
 import type { BelegBuchenOptionen } from "./beleg-gesellschafter.ts";
@@ -86,4 +86,14 @@ export async function bookDocumentWithTransaction(actor: string, input: z.infer<
       },
     );
   });
+}
+
+/** Die Zahlung ist schon als Kategorie gebucht: Beleg buchen und sie zu ihm umhängen, zusammen oder gar nicht */
+export async function bookDocumentMitUmhaengen(actor: string, input: z.infer<typeof belegMitUmsatzSchema>): Promise<void> {
+  const { id, transactionId, version, gbrPartnerNumber } = input;
+  await withActor(actor, (tx) =>
+    haengeZahlungUmIn(tx, actor, { documentId: id, transactionId }, () =>
+      bookDocumentIn(tx, id, { version, ...(gbrPartnerNumber === undefined ? {} : { gbrPartnerNumber }) }),
+    ),
+  );
 }

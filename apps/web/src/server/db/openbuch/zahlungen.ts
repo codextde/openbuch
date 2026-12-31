@@ -1,5 +1,5 @@
 import { type Cents, STEUERWEG_ARTEN } from "@haben/core";
-import { bigint, boolean, date, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { bigint, boolean, date, jsonb, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 /* Tabellen zum Bezahlen (drizzle-openbuch/zahlungen_*.sql) */
 
@@ -133,3 +133,10 @@ export const zahlungErledigt = pgTable("openbuch_zahlung_erledigt", {
   createdBy: text("created_by").notNull(),
   createdAt: zeitpunkt("created_at"),
 });
+
+/** Zwei Zahlungen, die gleich aussehen und laut einer Person verschieden sind; Schlüssel wie in der Liste, der kleinere zuerst */
+export const zahlungVerschieden = pgTable(
+  "openbuch_zahlung_verschieden",
+  { eine: text("eine").notNull(), andere: text("andere").notNull(), createdBy: text("created_by").notNull(), createdAt: zeitpunkt("created_at") },
+  (t) => [primaryKey({ columns: [t.eine, t.andere] })],
+);

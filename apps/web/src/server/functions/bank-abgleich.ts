@@ -4,8 +4,9 @@ import { isEinzelunternehmen } from "@haben/core";
 import { authMiddleware } from "../middleware.ts";
 import {
   ablehnenSchema,
-  andersZuordnen,
-  andersZuordnenSchema,
+  antwortSchema,
+  beantworteZahlung,
+  haengeZahlungUm,
   kategorisiereUmsaetze,
   lehneVorschlagAb,
   listAccounts,
@@ -23,7 +24,10 @@ import {
   speichereRegel,
   suchePosten,
   transactionDetail,
+  umhaengenSchema,
+  zahlungGehoertNichtDazu,
 } from "../modules/bank/index.ts";
+import { belegMitUmsatzSchema, bookDocumentMitUmhaengen } from "../modules/belege/index.ts";
 import { listCostCenters } from "../modules/kostenstellen/index.ts";
 import { loadCompany } from "../modules/stammdaten/index.ts";
 import { zuordnungAuswahl } from "./bank-zuordnung.ts";
@@ -45,12 +49,38 @@ export const ordneMehrereZuFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-/** Die Abbuchung eines noch nicht gebuchten Belegs für eine andere Zuordnung freigeben */
-export const andersZuordnenFn = createServerFn({ method: "POST" })
+/** „Gehört das zur Rechnung …?“ an einer Abbuchung, die vor dem Buchen des Belegs da ist */
+export const beantworteZahlungFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(andersZuordnenSchema)
+  .validator(antwortSchema)
   .handler(async ({ data, context }) => {
-    await andersZuordnen(context.user.id, data);
+    await beantworteZahlung(context.user.id, data);
+    return { ok: true };
+  });
+
+/** Eine Abbuchung, die schon als Kategorie gebucht ist, zu ihrem Beleg umhängen */
+export const haengeZahlungUmFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(umhaengenSchema)
+  .handler(async ({ data, context }) => {
+    await haengeZahlungUm(context.user.id, data);
+    return { ok: true };
+  });
+
+/** Den Beleg buchen und die Zahlung in derselben Transaktion zu ihm umhängen */
+export const bucheMitUmhaengenFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(belegMitUmsatzSchema)
+  .handler(async ({ data, context }) => {
+    await bookDocumentMitUmhaengen(context.user.id, data);
+    return { ok: true };
+  });
+
+export const zahlungGehoertNichtDazuFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(umhaengenSchema)
+  .handler(async ({ data, context }) => {
+    await zahlungGehoertNichtDazu(context.user.id, data);
     return { ok: true };
   });
 

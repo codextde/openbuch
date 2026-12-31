@@ -94,6 +94,21 @@ const wahrscheinlich: Fall[] = [
     { d1: "wahrscheinlich foto", d2: "wahrscheinlich foto" },
   ],
   [
+    "zwei gleiche Überweisungen ohne Nummer: Die erste Abbuchung gehört zur älteren",
+    [ab("d1"), ab("d2", { tag: "2026-09-19" })],
+    [
+      mit("f2", { nummern: [], datum: "2026-09-12", ueberweisungen: [ueberwiesen(REF2, 11_900, { ab: "2026-09-17" })] }),
+      mit("f1", { nummern: [], datum: "2026-09-10" }),
+    ],
+    { d1: "wahrscheinlich f1", d2: "wahrscheinlich f2" },
+  ],
+  [
+    "mit OpenBuch überwiesen geht vor einem gleichen Beleg, der noch offen ist",
+    [ab("d")],
+    [beleg("f2", { nummern: [], datum: "2026-09-12" }), mit("f1", { nummern: [] })],
+    { d: "wahrscheinlich f1" },
+  ],
+  [
     "die Miete: jede Abbuchung zu ihrem Monat",
     [mietabgang("s", "2026-09-02"), mietabgang("o", "2026-10-02")],
     [miete("09"), miete("10")],
@@ -120,6 +135,7 @@ const nichts: Fall[] = [
   ["anderer Betrag", [ab("d", { betrag: 11_800 })], [beleg("R-77")], {}],
   ["älter als der Beleg", [ab("d", { tag: "2026-09-09" })], [beleg("R-77")], {}],
   ["nennt die Nummer einer Rechnung, die OpenBuch nicht kennt", [ab("d", { purpose: "R-78" })], [beleg("R-77")], {}],
+  ["dieselbe Nummer, aber lange vor dem Beleg", [ab("d", { tag: "2025-01-10", purpose: "R-77" })], [beleg("R-77")], {}],
   ["nennt eine andere Rechnung mit dem Wort davor", [ab("d", { purpose: "Rechnung 4712" })], [beleg("a", { nummern: ["4711"] })], {}],
   ["nennt die Referenz einer Überweisung, die zu keinem dieser Belege gehört", [ab("d", { endToEndId: REF2, purpose: "R-77" })], [beleg("R-77")], {}],
   ["mit OpenBuch überwiesen, aber von einem anderen Konto abgebucht", [ab("d", { kontoId: "k2" })], [mit("R-77")], {}],

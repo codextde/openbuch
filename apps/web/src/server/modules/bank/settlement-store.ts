@@ -14,7 +14,7 @@ import { pruefeWartetNicht } from "./openbuch/wartet-auf-beleg.ts";
 export async function insertAllocation(tx: Tx, values: typeof schema.allocations.$inferInsert, ausfall?: Ausfall) {
   if (!values.reversesId) {
     await nichtPrivatGekennzeichnet(tx, values.transactionId);
-    if (values.amount < 0) await pruefeWartetNicht(tx, values.transactionId);
+    if (values.amount < 0) await pruefeWartetNicht(tx, values);
   }
   return withAdvanceVatChange(tx, values.invoiceId ?? null, () => tx.insert(schema.allocations).values(values).returning(), { ausfall });
 }
