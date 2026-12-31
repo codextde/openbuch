@@ -18,7 +18,7 @@ import {
 } from "../../components/BankBestaetigen.tsx";
 import { BankSortierKopf } from "../../components/BankSortierKopf.tsx";
 import { VorgemerkteUmsaetze } from "../../components/BankVorgemerkt.tsx";
-import { type Data, nextOpenAfter, sprungZiel, umsatzGrenzeText, zuordnungsOptionen } from "./-bank-daten.ts";
+import { type Data, nextOpenAfter, nochOhneUmsatz, sprungZiel, umsatzGrenzeText, zuordnungsOptionen } from "./-bank-daten.ts";
 import { Fortschritt, LeereListe, useNaechsterOffener } from "./-bank-fortschritt.tsx";
 import { AllocationPanel } from "./-bank-zuordnung.tsx";
 import { useFintsZustand } from "../../components/FintsAbruf.tsx";
@@ -33,6 +33,7 @@ import { textInAdresse } from "../../lib/text-in-adresse.ts";
 import { isoDatum } from "../../lib/listen-zeitraum.ts";
 import { AmazonAbrufStatus, useAmazonAbruf } from "../../components/AmazonAbruf.tsx";
 import { amazonSpEingerichtetFn } from "../../server/functions/amazon.ts";
+import { BankOhneKonto, KontoOhneUmsatz } from "../../openbuch/bank/BankLeer.tsx";
 import { menueGruppe } from "../../lib/menue-gruppe.ts";
 import { neuParam } from "../../lib/use-neu-aus-adresse.ts";
 import { KontoHinweis, useKontoAbruf, verbindungsZiel } from "./-bank-abruf.tsx";
@@ -257,16 +258,7 @@ function BankPage() {
       {data.accounts.length === 0 ? (
         <>
           {bereich}
-          <section className="card">
-            <h2>Noch kein Konto</h2>
-            <p className="muted" style={{ margin: 0 }}>
-              Füge dein Bankkonto unter{" "}
-              <Link id="bank-datei-import" to="/einstellungen" search={{ bereich: "bank" }}>
-                Einstellungen › Bank
-              </Link>{" "}
-              hinzu. Wähle dort den automatischen Abruf oder Kontoauszüge als Datei. Dateien importierst du anschließend beim jeweiligen Konto.
-            </p>
-          </section>
+          <BankOhneKonto daten={data} onMessage={datei.setMessages} />
         </>
       ) : (
         <>
@@ -282,7 +274,11 @@ function BankPage() {
           />
           {bereich}
 
-          <UmsatzListe data={data} search={search} zeilen={zeilen} sichtbar={sichtbar} bestaetigen={bestaetigen} />
+          {nochOhneUmsatz(data) ? (
+            <KontoOhneUmsatz schritt={aktionen(karte ?? "alle")[0]} />
+          ) : (
+            <UmsatzListe data={data} search={search} zeilen={zeilen} sichtbar={sichtbar} bestaetigen={bestaetigen} />
+          )}
         </>
       )}
 

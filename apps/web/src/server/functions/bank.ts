@@ -1,6 +1,6 @@
 import { STEUER_POSTEN, STEUER_POSTEN_KEYS, DARLEHEN_TEILE, DARLEHEN_TEIL_KEYS, formatEuro, STEUERARTEN, steuerartenFor, vorauswahlUmsatz } from "@haben/core";
 import { postenZurWahl } from "../modules/posten/index.ts";
-import { gbrPartnerAuswahl, gbrPartnerNumberSchema, loadCompany } from "../modules/stammdaten/index.ts";
+import { gbrPartnerNumberSchema, loadCompany } from "../modules/stammdaten/index.ts";
 import { UMSATZ_FILTER } from "../../lib/umsatz-filter.ts";
 import { umsatzZuordnung } from "./bank-zuordnung.ts";
 import { createServerFn } from "@tanstack/react-start";
@@ -55,7 +55,7 @@ import { deleteEnableBankingSettings, enableBankingSettingsSchema, enableBanking
 import { chooseConnectionAccounts, kontenwahlLaden, listBanks, removeConnection, startConnection, syncConnection } from "../modules/bank/index.ts";
 import { fintsConfigured } from "../modules/bank/index.ts";
 import { noteSchema, resolveConflict, resolveConflictSchema, saveAllocationNote } from "../modules/bank/index.ts";
-import { vonHandKonten, vonHandVorlage } from "../modules/bank/index.ts";
+import { firmaAufBankseite, vonHandKonten, vonHandVorlage } from "../modules/bank/index.ts";
 import { abrufUndKarten, kontenAngaben } from "./bank-karten.ts";
 import { kontowahl } from "../../lib/bank-kontowahl.ts";
 import { gepruefteMeldung } from "../meldung-siegel.ts";
@@ -86,7 +86,7 @@ export const getBankOverview = createServerFn({ method: "GET" })
       beleg: z.uuid().optional(),
     }),
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const suche = { text: data.suche, von: data.von, bis: data.bis, richtung: data.bewegung, dublette: data.dublette, ohneAuszug: data.ohneauszug };
     const [accounts, company] = await Promise.all([listAccounts(), loadCompany()]);
     const { shown, allAccounts, adresseAlle } = kontowahl(accounts, data.konto, data.umsatz && (await kontoDesUmsatzes(data.umsatz)));
@@ -111,7 +111,7 @@ export const getBankOverview = createServerFn({ method: "GET" })
     const excludeBlockedBy = account && !allAccounts ? await excludeBlocker(account.id) : null;
     return {
       accounts,
-      gbrPartners: await gbrPartnerAuswahl(company.rechtsform),
+      ...(await firmaAufBankseite(company, accounts.length, context.user.role)),
       /** Monate mit abgegebener Voranmeldung: danach ist der Tag der Aufhebung vorbelegt (#782) */
       gemeldeteMonate: await gemeldeteVoranmeldungen(),
       gemeldeteUstJahre: await gemeldeteUstJahre(),
