@@ -18,7 +18,7 @@ type Art = keyof typeof ARTEN;
 type Schreiben = Awaited<ReturnType<typeof getBankschreiben>>;
 
 /** Zahlungsnachweis und das, was nur die Bank kann: der Text dafür mit allen Angaben des Umsatzes, die Frist und die nächsten Schritte */
-export function ZahlungKlaeren({ id, abgang }: { id: string; abgang: boolean }) {
+export function ZahlungKlaeren({ id, abgang, laedt }: { id: string; abgang: boolean; laedt: boolean }) {
   const laden = useServerFn(getBankschreiben);
   const { busy, notice, setNotice, run } = useAction();
   const [offen, setOffen] = useState(false);
@@ -31,13 +31,13 @@ export function ZahlungKlaeren({ id, abgang }: { id: string; abgang: boolean }) 
     if (neu) void run(async () => setSchreiben(await laden({ data: { id, art: neu } })));
   }
 
-  // Ein Eingang lässt sich nur nachweisen, da gibt es nichts zu wählen
-  if (!abgang || !offen)
+  // Ein Eingang lässt sich nur nachweisen, da gibt es nichts zu wählen. Lädt schon ein anderer Umsatz, gälte das Schreiben dem alten
+  if (!abgang || !offen || laedt)
     return (
       <div className="rueckfragen-panel">
-        {abgang ? (
-          <button type="button" className="btn btn-sm" onClick={() => setOffen(true)}>
-            Nachweisen oder reklamieren
+        {abgang || laedt ? (
+          <button type="button" className="btn btn-sm" disabled={laedt} onClick={() => setOffen(true)}>
+            {abgang ? "Nachweisen oder reklamieren" : ARTEN.nachweis}
           </button>
         ) : (
           <a className="btn btn-sm" href={`/api/bankschreiben/${id}?art=nachweis`} download>
