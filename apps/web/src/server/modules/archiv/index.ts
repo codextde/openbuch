@@ -29,7 +29,7 @@ export { dlsAngaben, dlsAngabenSchema, dlsFahrtenbuchZip, elsterNummer, speicher
 export { dlsZip } from "./dls-zip.ts";
 export { rechnungenZip } from "./rechnungen-zip.ts";
 export { zeitraumExport } from "./zeitraum.ts";
-export { archivJahre } from "./vollexport-jahre.ts";
+export { archivJahre, datevJahre } from "./vollexport-jahre.ts";
 export { openItemsOverview, openLegacyItems, takeOverAll, takeOverLegacyItem } from "./legacy-open.ts";
 export { legacyVouchersForContact } from "./kontakt-altbestand.ts";
 export { externalImportOverview, storeLegacyVoucher, storeLegacyOrder, type LegacyOriginalFile, type LegacyKnownPayment } from "./legacy-store.ts";

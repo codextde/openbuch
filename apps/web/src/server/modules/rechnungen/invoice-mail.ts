@@ -31,8 +31,9 @@ import { dunningWithdrawals } from "../../db/openbuch/mahnen.ts";
 import { angebotsspalten, rechnungsspalten } from "../../db/openbuch/belegangaben.ts";
 import { rechnungsangaben } from "./belegangaben.ts";
 import { quoteFilename } from "./quotes.ts";
-import { ansprechpartnerEmailOf, empfaengerMitQuelle } from "./mail-empfaenger.ts";
+import { ansprechpartnerEmailOf, empfaengerMitQuelle, rechnungsEmpfaenger } from "./mail-empfaenger.ts";
 import { dateiwahlFelder, mitDateien } from "./openbuch/versand-dateien.ts";
+import { kaeuferLautBeleg } from "./sammelkontakt-empfaenger.ts";
 import { generatedPdf, generatedPdfAttachment, invoiceXml } from "../../erzeugtes-pdf.ts";
 import { assertNotHeld } from "./dunning-hold.ts";
 import { today as serverToday } from "../../today.ts";
@@ -149,14 +150,14 @@ export async function invoiceMailDraft(invoiceId: string, senderName = "") {
     online ? "bezahlen" : "rechnung",
     invoice.language,
   );
-  const empfaenger = await empfaengerMitQuelle(invoice);
+  const empfaenger = await rechnungsEmpfaenger(invoice);
   return {
     to: empfaenger.to,
     empfaengerQuelle: empfaenger.quelle,
     subject: templates[0]!.subject,
     body: templates[0]!.body,
     templates,
-    ansprechpartnerEmail: ansprechpartnerEmailOf(invoice.buyer),
+    ansprechpartnerEmail: ansprechpartnerEmailOf(kaeuferLautBeleg(invoice) ?? invoice.buyer),
     ...signaturVorschau(versand, invoice.language),
     attachments: (await invoiceAttachments(invoice)).map((a) => a.filename),
     /** Zusätzliche Anhänge an der Rechnung zur Auswahl */
@@ -193,11 +194,13 @@ export async function deliverInvoiceMail(actor: string, invoiceId: string, input
   const { settings, company, marke, signatur } = await belegVersand(invoice);
   if (!settings) throw new MailError(NO_ACCESS);
   const attachments = await rechnungsdateien(invoice, mail);
+  // Nennt der Beleg den Empfänger hinter einem Sammelkontakt (#4486), gibt es dessen Ansprechpartner dort nicht
+  const kopieAn = ansprechpartnerEmailOf(kaeuferLautBeleg(invoice) ?? invoice.buyer);
   return mitKundenlink(actor, { kind: "rechnung", id: invoiceId }, mail, ({ subject, body }) =>
     send(actor, {
       kind: "rechnung",
       to: mail.to,
-      ...(mail.ansprechpartnerCopy && ansprechpartnerEmailOf(invoice.buyer) ? { cc: ansprechpartnerEmailOf(invoice.buyer) } : {}),
+      ...(mail.ansprechpartnerCopy && kopieAn ? { cc: kopieAn } : {}),
       ...blindCopy(mail, settings),
       ...(marke ? { absender: marke } : {}),
       subject,

@@ -162,12 +162,18 @@ export function LohnZahlungen({ name, data }: { name: string; data: Data }) {
           SEPA-Datei für {name} erzeugen und im Online-Banking hochladen; erst dort geht das Geld raus. Die Abbuchung ordnest du im{" "}
           <Link to="/bank">Bankabgleich</Link> als „Lohn/Gehalt an Mitarbeiter“ zu.
         </p>
-        {data.nurNochOffen !== null && (
+        {data.nurNochOffen !== null && data.nurNochOffen > 0 && (
           <div className="banner" role="note">
             <Icon name="alert" />
             <span>
               Für {name} sind laut Buchhaltung nur noch {formatEuro(data.nurNochOffen)} Lohn offen. Prüfe vor dem Überweisen, was schon bezahlt ist.
             </span>
+          </div>
+        )}
+        {data.nurNochOffen === 0 && (
+          <div className="banner banner-info" role="note">
+            <Icon name="info" />
+            <span>Laut Buchhaltung ist der Lohn für {name} bereits bezahlt.</span>
           </div>
         )}
         {mitKonto ? (

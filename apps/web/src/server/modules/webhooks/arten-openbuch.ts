@@ -9,12 +9,6 @@ export const OPENBUCH_EREIGNISSE = {
   "angebot.angelegt": { label: "Angebotsentwurf angelegt", gruppe: "Angebote", pfad: "angebote", recht: "angebote:lesen" },
   "angebot.geaendert": { label: "Angebotsentwurf geändert", gruppe: "Angebote", pfad: "angebote", recht: "angebote:lesen" },
   "angebot.geloescht": { label: "Angebotsentwurf gelöscht", gruppe: "Angebote", pfad: "angebote", recht: "angebote:lesen" },
-  "auftragsbestaetigung.festgeschrieben": {
-    label: "Auftragsbestätigung festgeschrieben",
-    gruppe: "Auftragsbestätigungen",
-    pfad: "auftragsbestaetigungen",
-    recht: "auftragsbestaetigungen:lesen",
-  },
   "auftragsbestaetigung.geaendert": {
     label: "Lieferstand geändert",
     gruppe: "Auftragsbestätigungen",
@@ -24,8 +18,6 @@ export const OPENBUCH_EREIGNISSE = {
   "lieferschein.angelegt": { label: "Lieferscheinentwurf angelegt", gruppe: "Lieferscheine", pfad: "lieferscheine", recht: "lieferscheine:lesen" },
   "lieferschein.geaendert": { label: "Lieferscheinentwurf geändert", gruppe: "Lieferscheine", pfad: "lieferscheine", recht: "lieferscheine:lesen" },
   "lieferschein.geloescht": { label: "Lieferscheinentwurf gelöscht", gruppe: "Lieferscheine", pfad: "lieferscheine", recht: "lieferscheine:lesen" },
-  "lieferschein.festgeschrieben": { label: "Lieferschein festgeschrieben", gruppe: "Lieferscheine", pfad: "lieferscheine", recht: "lieferscheine:lesen" },
-  "lieferschein.storniert": { label: "Lieferschein storniert", gruppe: "Lieferscheine", pfad: "lieferscheine", recht: "lieferscheine:lesen" },
   "beleg.geaendert": { label: "Ungebuchter Beleg geändert oder ausgelesen", gruppe: "Belege", pfad: "belege", recht: "belege:lesen" },
   "beleg.geloescht": { label: "Beleg gelöscht", gruppe: "Belege", pfad: "belege", recht: "belege:lesen" },
   "beleg.storniert": { label: "Beleg storniert", gruppe: "Belege", pfad: "belege", recht: "belege:lesen" },

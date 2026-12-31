@@ -642,6 +642,8 @@
   "invoice-mail:planDocumentMail": "verkauf",
   "invoice-mail:cancelPlannedMail": "verkauf",
   "invoice-mail:dismissUndeliveredMail": "verkauf",
+  "invoice-mail:markDispatchedFn": "verkauf",
+  "invoice-mail:unmarkDispatchedFn": "verkauf",
   "invoices:getInvoices": "verkauf",
   "invoices:getInvoiceTextHits": "verkauf",
   "invoices:renderDocumentPreview": "verkauf:lesen",

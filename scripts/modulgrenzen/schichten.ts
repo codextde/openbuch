@@ -47,6 +47,7 @@ export const SCHICHTEN = [
   "jahreserklaerung",
   "umstellung",
   "finanzamt",
+  "instanzstatus",
   "liquiditaet",
   "zahlungen",
   "reisen",
