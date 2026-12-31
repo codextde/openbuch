@@ -1,5 +1,6 @@
 import { DATEN_AB_ZEICHEN, type PaletteItem, type PaletteSection } from "../../lib/befehlspalette.ts";
 import { normalize } from "../../lib/combobox.ts";
+import { NAV_GROUPS } from "../../lib/navigation.ts";
 import { hilfeAdresse } from "./ziele.ts";
 
 /** Eintrag in /hilfe/seiten.json, geschrieben beim Bauen der Hilfe (website/openbuch/seitenliste.ts) */
@@ -63,6 +64,13 @@ const suchen = (seiten: readonly HilfeSeite[], woerter: readonly string[]): Tref
     )
     .sort((a, b) => Number(TECHNIK.test(a.seite.seite)) - Number(TECHNIK.test(b.seite.seite)) || a.rang - b.rang || a.seite.titel.length - b.seite.titel.length)
     .slice(0, TREFFER);
+
+/**
+ * Wer den Namen einer Seite tippt, will dorthin: Gleichnamige Hilfeseiten stünden im Weg, und jede Seite verlinkt ihre Hilfe selbst. Zu
+ * einem ausgeblendeten Bereich findet die Suche nichts, auch keine Hilfe. `seiten`: was über das Menü der Firma hinaus zu finden ist
+ */
+export const nenntSeite = (seiten: readonly { label: string }[], eingabe: string): boolean =>
+  [...NAV_GROUPS.flatMap(({ links }) => links), ...seiten].some(({ label }) => normalize(label).startsWith(normalize(eingabe)));
 
 /**
  * Gruppe „Hilfe“ der Schnellsuche, unter den Daten: Seiten und Abschnitte, deren Namen oder Beschreibung alle Wörter enthalten.

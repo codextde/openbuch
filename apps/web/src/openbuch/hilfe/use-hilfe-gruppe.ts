@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import type { PaletteSection } from "../../lib/befehlspalette.ts";
-import { type HilfeSeite, hilfeGruppe } from "./suche.ts";
+import { type HilfeSeite, hilfeGruppe, nenntSeite } from "./suche.ts";
 
 const KEINE: readonly HilfeSeite[] = [];
 
 /** Hilfeseiten zur Eingabe der Schnellsuche. Die Liste lädt der Browser erst beim ersten Öffnen und behält sie; ohne sie fehlt nur die Gruppe */
-export function useHilfeGruppe(offen: boolean, eingabe: string): PaletteSection | null {
+export function useHilfeGruppe(offen: boolean, eingabe: string, appSeiten: readonly { label: string }[]): PaletteSection | null {
   const [seiten, setSeiten] = useState(KEINE);
   const fehlt = offen && seiten === KEINE;
   useEffect(() => {
@@ -17,5 +17,5 @@ export function useHilfeGruppe(offen: boolean, eingabe: string): PaletteSection 
       .catch(() => {});
     return () => abbruch.abort();
   }, [fehlt]);
-  return useMemo(() => hilfeGruppe(seiten, eingabe), [seiten, eingabe]);
+  return useMemo(() => (nenntSeite(appSeiten, eingabe) ? null : hilfeGruppe(seiten, eingabe)), [seiten, eingabe, appSeiten]);
 }

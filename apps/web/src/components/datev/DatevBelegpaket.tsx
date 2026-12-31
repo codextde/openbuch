@@ -20,9 +20,18 @@ interface Auswahl {
 /** Mindestens „1 MB“: Ein kleines Paket soll nicht nach „0 MB“ aussehen */
 export const mbText = (bytes: number) => `${Math.max(1, Math.round(bytes / 1024 / 1024)).toLocaleString("de-DE")} MB`;
 
-export function teilAdresse({ year, zeitraumKey, modus, nachbuchungen }: Auswahl, stand: string, { von, bis }: Plan["teile"][number]): string {
+/**
+ * Mehrere Teile müssen zum selben Plan gehören. Ein einziger liefert, was beim Klick da ist: Kam seitdem ein Beleg dazu, meldete der
+ * Browser sonst nur einen fehlgeschlagenen Download
+ */
+export function teilAdresse(
+  { year, zeitraumKey, modus, nachbuchungen }: Auswahl,
+  { stand, teile }: Pick<Plan, "stand" | "teile">,
+  { von, bis }: Plan["teile"][number],
+): string {
   const query = new URLSearchParams({
-    ...{ modus, von: String(von), bis: String(bis), stand },
+    modus,
+    ...(teile.length > 1 ? { von: String(von), bis: String(bis), stand } : {}),
     ...(zeitraumKey ? { zeitraum: zeitraumKey } : {}),
     ...(nachbuchungen ? { nachbuchungen: "1" } : {}),
   });
@@ -55,7 +64,7 @@ export function DatevBelegpaket(auswahl: Auswahl) {
       {antwort && antwort.teile.length > 0 && (
         <div className="actions">
           {antwort.teile.map((teil, i) => (
-            <a key={teil.von} className="btn" href={teilAdresse(auswahl, antwort.stand, teil)} download>
+            <a key={teil.von} className="btn" href={teilAdresse(auswahl, antwort, teil)} download>
               {antwort.teile.length === 1 ? `Belege herunterladen (ZIP, ${mbText(teil.bytes)})` : `Belege, Teil ${i + 1} (ZIP, ${mbText(teil.bytes)})`}
             </a>
           ))}

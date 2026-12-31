@@ -781,7 +781,7 @@ test("Neue Instanz übernimmt die Einstellungsdatei einer anderen, danach gibt e
 
 test("Neue GmbH: Stammkapital erst nach der Rückfrage buchen, Einzahlung in der Bank bestätigen, Eröffnungsbilanz als PDF (#4172)", async () => {
   await gehe(page, "/einrichtung");
-  await antworten(frage("Wie bist du selbständig?"), "GmbH");
+  await antworten(frage("Wie bist du selbständig?"), /^GmbH$/);
   const stammkapital = page.getByLabel("Stammkapital (€)");
   // Wer umzieht, wird nicht gefragt
   await antworten(frage(/neu an/), /wechsle/);

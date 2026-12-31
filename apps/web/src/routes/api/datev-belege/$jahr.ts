@@ -8,23 +8,27 @@ import { DatevExportError } from "../../../server/modules/auswertungen/index.ts"
 const anfrage = z.object({
   year: z.coerce.number().int().min(2000).max(2100),
   modus: z.enum(["stapel", "vorschlag"]),
+});
+const teilAnfrage = z.object({
   von: z.coerce.number().int().min(0),
   bis: z.coerce.number().int().min(1),
   stand: z.string().regex(/^[a-f0-9]{16}$/),
 });
 
-/** Ein Teil des Belegpakets für DATEV Belegtransfer; Teile und `stand` kommen aus getDatevPaketPlan */
+/** Belegpaket für DATEV Belegtransfer, ganz oder ein Teil davon; Teile und `stand` kommen aus getDatevPaketPlan */
 export const Route = createFileRoute("/api/datev-belege/$jahr")({
   server: {
     handlers: {
       GET: lesend<"jahr">(async ({ params, request }) => {
         const { searchParams } = new URL(request.url);
         const wahl = anfrage.safeParse({ ...Object.fromEntries(searchParams), year: params.jahr });
+        const teil = searchParams.has("stand") ? teilAnfrage.safeParse(Object.fromEntries(searchParams)) : null;
         const zeitraum = datevZeitraumZuArt(searchParams.get("zeitraum") ?? "");
-        if (!wahl.success || !zeitraum) return new Response("Ungültige Auswahl", { status: 400 });
+        if (!wahl.success || teil?.success === false || !zeitraum) return new Response("Ungültige Auswahl", { status: 400 });
         try {
           const { strom, filename } = await datevPaket({
             ...wahl.data,
+            teil: teil?.data,
             zeitraum: zeitraum === "jahr" ? undefined : zeitraum,
             nachbuchungen: searchParams.has("nachbuchungen"),
           });

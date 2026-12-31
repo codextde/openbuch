@@ -135,7 +135,7 @@ test("Bankzuordnung im Stornodialog bestätigen und zusammen mit dem Beleg zurü
   const zielzeile = page.locator('tr[aria-current="true"]');
   await expect(zielzeile).toContainText("L-4711");
   await expect(zielzeile).toBeFocused();
-  await page.goto(`/belege/${documentId}`);
+  await gehe(page, `/belege/${documentId}`);
   await page.getByRole("button", { name: "Beleg stornieren", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Beleg stornieren?" });
   await expect(dialog).toBeVisible();
@@ -398,7 +398,7 @@ test("ganze Aufteilung einschließlich weiterem Beleg vor dem Storno ausdrückli
       { kind: "gebuehren", amount: -100 },
     ],
   });
-  await page.goto(`/belege/${chosen}`);
+  await gehe(page, `/belege/${chosen}`);
   await page.getByRole("button", { name: "Beleg stornieren", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("S-4801");
