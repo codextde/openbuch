@@ -19,7 +19,7 @@ description: >-
 - Entgeltunterlagen elektronisch in der [Personalakte](lohn-personalakte.md) (§ 28f SGB IV, § 8 BVV), aufbewahren bis Ende des Jahres nach der letzten Betriebsprüfung.
 - Entgeltabrechnung in Textform (§ 108 GewO).
 - GoBD: festgeschrieben, versiegelt, Korrektur nur als Storno; passt zu Haben.
-- Nicht in Haben: elektronischer Lohnnachweis an die Berufsgenossenschaft, eAU-Abruf, A1, euBP. Alles über das SV-Meldeportal oder das BG-Portal. Für [eAU, Krankengeld und Arbeitsbescheinigung](lohn-krankmeldung.md) stellt OpenBuch die Werte bereit.
+- Nicht in Haben: Übermittlung des [Lohnnachweises](lohn-unfallversicherung.md) an die Berufsgenossenschaft, eAU-Abruf, A1, euBP. Alles über das SV-Meldeportal oder das BG-Portal. Für [eAU, Krankengeld und Arbeitsbescheinigung](lohn-krankmeldung.md) stellt OpenBuch die Werte bereit, für [Prüfungen](lohn-pruefung.md) die Dateien und Tabellen.
 
 ## Quellen
 
@@ -45,6 +45,8 @@ description: >-
     - LstGen (PAP → PHP, Python, Java, JavaScript, Go; Lizenz am Repo prüfen): https://github.com/jenner/LstGen
     - lohnsteuer-bmf (MIT): https://github.com/L1nch-lab/lohnsteuer-bmf
     - Weitere: https://github.com/MarcelLehmann/Lohnsteuer (Apache-2.0), https://github.com/canida-software/lohnsteuer (MIT), https://github.com/taxcalcs/taxjs (MIT)
+    - Kurzarbeit, §§ 95 bis 111, 325 SGB III: <https://www.gesetze-im-internet.de/sgb_3/__95.html>, <https://www.gesetze-im-internet.de/sgb_3/__106.html>, <https://www.gesetze-im-internet.de/sgb_3/__325.html>; Beiträge daraus: § 232a Abs. 2 und § 249 Abs. 2 SGB V, § 163 Abs. 6 und § 168 Abs. 1 Nr. 1a SGB VI, § 58 Abs. 1 SGB XI
+    - Tabelle zur Berechnung des Kurzarbeitergeldes 2026 (kug050) und Hinweise zum Antragsverfahren der Bundesagentur für Arbeit: <https://www.arbeitsagentur.de/datei/tabelle-zur-berechnung-des-kurzarbeitergeldes_ba055418.pdf>, <https://www.arbeitsagentur.de/datei/Hinweise-Kurzarbeitergeld_ba014273.pdf>; Beispiele zu den Beiträgen: <https://www.aok.de/fk/sozialversicherung/kurzarbeit/kurzarbeit-und-sozialversicherung/>
     - § 95b SGB IV: https://www.gesetze-im-internet.de/sgb_4/__95b.html; Herkunft aus § 28a Abs. 1 Satz 2 und 3 laut Änderungshistorie: https://www.buzer.de/95b_SGB_IV.htm
     - § 7a SGB IV: https://www.gesetze-im-internet.de/sgb_4/__7a.html
     - Systemprüfung: https://www.informationsportal.de/aok-hessen/sv-bibliothek/meldeverfahren/gemeinsame-meldeverfahren/sonstige-themen-3/systemuntersuchung/

@@ -49,21 +49,25 @@ export interface Zeitraum {
   von: string;
   bis: string | null;
   beginn: Wechsel | null;
-  /** 4: länger als einen Monat unbezahlt frei (§ 7 Abs. 3 Satz 1 SGB IV), 6: ein anderes Programm rechnet weiter ab */
-  ende: Wechsel | "4" | "6" | null;
+  /**
+   * 4: länger als einen Monat unbezahlt frei (§ 7 Abs. 3 Satz 1 SGB IV), 6: ein anderes Programm rechnet weiter ab, insolvenz: beim
+   * Insolvenzverwalter weiterbeschäftigt, frei: in der Insolvenz freigestellt (§ 8a DEÜV)
+   */
+  ende: Wechsel | Schnitt["art"] | null;
   /** Neuer Beginn nach einer Abmeldung, ohne dass sich ein Merkmal geändert hat */
-  fortsetzung?: "4" | "6";
+  fortsetzung?: Schnitt["art"];
 }
 
 interface Schnitt {
   letzter: string;
   weiter: string | null;
-  art: "4" | "6";
+  art: "4" | "6" | "insolvenz" | "frei";
 }
 
 function schnitte(anlaesse: readonly SvAnlass[]): Schnitt[] {
   return anlaesse.flatMap((a): Schnitt[] => {
     if (a.art === "systemwechsel") return [{ letzter: addDays(a.von, -1), weiter: a.von, art: "6" }];
+    if (a.art === "insolvenz") return [{ letzter: addDays(a.von, -1), weiter: a.von, art: a.angaben.freigestellt ? "frei" : "insolvenz" }];
     const letzter = a.art === "unbezahlt" ? endeDesFortbestands(a.von, a.bis) : null;
     return letzter ? [{ letzter, weiter: a.bis && addDays(a.bis, 1), art: "4" }] : [];
   });

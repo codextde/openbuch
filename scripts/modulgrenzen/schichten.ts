@@ -55,6 +55,7 @@ export const SCHICHTEN = [
   "archiv",
   "kanzleiversand",
   "personalakte",
+  "lohnpruefung",
   "protokoll",
   "datenimport",
   "instanzwechsel",

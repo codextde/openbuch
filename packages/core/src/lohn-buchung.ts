@@ -1,4 +1,12 @@
-import { type Beschaeftigungsart, type Bestandteil, JAHRESAUSGLEICH, nachDemNetto, pauschaleSteuern, PAUSCHSTEUER_SELBST } from "./lohnabrechnung/index.ts";
+import {
+  type Beschaeftigungsart,
+  type Bestandteil,
+  JAHRESAUSGLEICH,
+  KURZARBEIT_LOHNART,
+  nachDemNetto,
+  pauschaleSteuern,
+  PAUSCHSTEUER_SELBST,
+} from "./lohnabrechnung/index.ts";
 import { istStundenlohn, istZuschlag, VERRECHNUNG } from "./lohnarten.ts";
 import { type Cents, roundHalfAwayFromZero } from "./money.ts";
 import { ACCOUNTS } from "./kontenplan.ts";
@@ -30,6 +38,10 @@ import { isGmbhOderUg, type Rechtsform } from "./rechtsform.ts";
  * Vorschüsse, 1748 / 3725 „Verbindlichkeiten für Einbehaltungen von Arbeitnehmern“. Ein Sachbezug außer dem Dienstwagen
  * wird nicht gebucht: Seine Kosten stehen schon mit dem Beleg im Aufwand. Ein Abschlag ist gezahlter Lohn und mindert wie die Überweisung 1740 / 3720.
  *
+ * Kurzarbeitergeld zahlt der Betrieb nur aus: 1544 / 1457 „Forderungen gegenüber Bundesagentur für Arbeit“, bis die Agentur es
+ * erstattet (Konten nach Haufe HI2148819). Krankengeld in seiner Höhe schuldet die Krankenkasse; es steht mit ihren übrigen
+ * Erstattungen auf 1520 / 1369. Aufwand sind nur die Beiträge aus dem fiktiven Entgelt.
+ *
  * Die einheitliche Pauschsteuer im Minijob zieht die Deutsche Rentenversicherung Knappschaft-Bahn-See mit den Beiträgen ein
  * (§ 40a Abs. 6 Satz 1 EStG, https://www.gesetze-im-internet.de/estg/__40a.html); sie steht deshalb mit den Beiträgen auf
  * dem Konto der sozialen Sicherheit, nicht bei der Lohnsteuer.
@@ -52,6 +64,8 @@ export const LOHN_KONTEN = {
     pauschsteuer: "4198",
     auslagen: "4660",
     vorschuss: "1530",
+    kurzarbeit: "1544",
+    krankengeldKug: "1520",
     einbehalt: "1748",
     verbLohn: "1740",
     verbLohnsteuer: "1741",
@@ -73,6 +87,8 @@ export const LOHN_KONTEN = {
     pauschsteuer: "6039",
     auslagen: "6650",
     vorschuss: "1340",
+    kurzarbeit: "1457",
+    krankengeldKug: "1369",
     einbehalt: "3725",
     verbLohn: "3720",
     verbLohnsteuer: "3730",
@@ -97,6 +113,8 @@ export const LOHN_KONTO_NAMEN: Record<Kontenrahmen, Record<string, string>> = {
     "4198": "Pauschale Steuer für Arbeitnehmer",
     "4660": "Reisekosten Arbeitnehmer",
     "1530": "Forderungen gegen Personal aus Lohn- und Gehaltsabrechnung",
+    "1544": "Forderungen gegenüber Bundesagentur für Arbeit",
+    "1520": "Forderungen gegenüber Krankenkassen aus Aufwendungsausgleichsgesetz",
     "1748": "Verbindlichkeiten für Einbehaltungen von Arbeitnehmern",
     "1740": "Verbindlichkeiten aus Lohn und Gehalt",
     "1741": "Verbindlichkeiten aus Lohn- und Kirchensteuer",
@@ -118,6 +136,8 @@ export const LOHN_KONTO_NAMEN: Record<Kontenrahmen, Record<string, string>> = {
     "6039": "Pauschale Steuer für Arbeitnehmer",
     "6650": "Reisekosten Arbeitnehmer",
     "1340": "Forderungen gegen Personal aus Lohn- und Gehaltsabrechnung",
+    "1457": "Forderungen gegenüber Bundesagentur für Arbeit",
+    "1369": "Forderungen gegenüber Krankenkassen aus Aufwendungsausgleichsgesetz",
     "3725": "Verbindlichkeiten für Einbehaltungen von Arbeitnehmern",
     "3720": "Verbindlichkeiten aus Lohn und Gehalt",
     "3730": "Verbindlichkeiten aus Lohn- und Kirchensteuer",
@@ -269,6 +289,8 @@ function nettokonto({ lohnart, betrag }: Bestandteil, a: LohnBuchungsAbrechnung)
   // Die Erstattung ist der einbehaltenen Lohnsteuer zu entnehmen (§ 42b Abs. 3 Satz 2 EStG)
   if (lohnart === JAHRESAUSGLEICH) return "verbLohnsteuer";
   if (lohnart === "vorschuss" || lohnart === VERRECHNUNG.vorschuss || lohnart === VERRECHNUNG.ueberzahlung) return "vorschuss";
+  if (lohnart === KURZARBEIT_LOHNART.kug) return "kurzarbeit";
+  if (lohnart === KURZARBEIT_LOHNART.krankengeld) return "krankengeldKug";
   return betrag > 0 ? "auslagen" : "einbehalt";
 }
 

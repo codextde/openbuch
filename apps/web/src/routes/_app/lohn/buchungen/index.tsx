@@ -20,6 +20,7 @@ type Buchung = Data["buchungen"][number];
 const FORDERUNG_NAME: Record<keyof Data["forderungen"], [name: string, von: string]> = {
   vorschuss: ["Vorschüsse", "von Beschäftigten, mit dem nächsten Lohn verrechnen"],
   aagForderung: ["Erstattung U1 und U2", "von Krankenkassen"],
+  kugForderung: ["Kurzarbeitergeld", "von der Agentur für Arbeit"],
 };
 
 /** Salden der Lohnkonten; nur was nicht ausgeglichen ist */

@@ -43,6 +43,7 @@ Auf einem Konto mit dem Zweck **privat** bucht die Umsatzsteuer gegen die Privat
 | Einbehalte vom Lohn an Dritte | 1748 Verbindlichkeiten für Einbehaltungen von Arbeitnehmern | 3725 | Verbindlichkeit an Bank | Bank an Verbindlichkeit |
 | Vorschuss an Mitarbeiter | 1530 Forderungen gegen Personal aus Lohn- und Gehaltsabrechnung | 1340 | Forderung an Bank | Bank an Forderung, höchstens der offene Vorschuss |
 | Erstattung der Krankenkasse (U1, U2) | 1520 Forderungen gegenüber Krankenkassen aus Aufwendungsausgleichsgesetz | 1369 | – | Bank an Forderung |
+| Kurzarbeitergeld von der Agentur für Arbeit | 1544 Forderungen gegenüber Bundesagentur für Arbeit | 1457 | – | Bank an Forderung |
 
 ### Einnahme oder Ausgabe mit Kategorie
 

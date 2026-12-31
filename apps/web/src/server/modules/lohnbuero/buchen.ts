@@ -46,7 +46,7 @@ async function kostenstellenPruefen(tx: Tx, zeilen: readonly LohnbueroZeile[], f
   });
   const erfolg = zeilen.flatMap((z, i) => {
     const { gruppe, label } = lohnbueroArt(z.art);
-    if (gruppe === "auszahlung" || gruppe === "abzug" || z.art === "aagForderung") return [];
+    if (gruppe === "auszahlung" || gruppe === "abzug" || z.art === "aagForderung" || z.art === "kugForderung") return [];
     return [{ ort: `Zeile ${i + 1} (${label})`, kost1Id: finde("kost1", z.kost1)?.id ?? null }];
   });
   const ohne = await ohneSphaere(tx, firma, erfolg);

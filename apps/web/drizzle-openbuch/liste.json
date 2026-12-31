@@ -103,5 +103,11 @@
   "upstream3_0001_webhook_auftraege",
   "steuer-rest_0001_kapest_vermerk",
   "steuer-rest_0002_kassenabschluesse",
-  "steuer-rest_0003_kanzleiversand"
+  "steuer-rest_0003_kanzleiversand",
+  "lohn-c_0001_unfallversicherung",
+  "lohn-c_0002_lohn_ende",
+  "lohn-c_0003_ausland",
+  "lohn-c_0004_zahlungsart",
+  "lohn-c_0005_kurzarbeit",
+  "lohn-c_0006_insolvenz_nummer"
 ]

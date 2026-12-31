@@ -10,13 +10,13 @@ import { db, schema, type Db, type Tx } from "../../db/index.ts";
 
 export const ZU_ZAHLEN = ["netto", "lohnsteuer", "sozialversicherung", "vermoegensbildung", "einbehalt"] as const satisfies readonly LohnbueroArt[];
 export type ZuZahlen = (typeof ZU_ZAHLEN)[number];
-const FORDERUNGEN = ["vorschuss", "aagForderung"] as const satisfies readonly LohnbueroArt[];
+const FORDERUNGEN = ["vorschuss", "aagForderung", "kugForderung"] as const satisfies readonly LohnbueroArt[];
 export type Forderung = (typeof FORDERUNGEN)[number];
 
 export interface OffeneLohnposten {
   /** Offener Betrag je Konto insgesamt; negativ = überzahlt */
   gesamt: Record<ZuZahlen, Cents>;
-  /** Was dir Beschäftigte oder Krankenkassen noch schulden */
+  /** Was dir Beschäftigte, Krankenkassen und die Agentur für Arbeit noch schulden */
   forderungen: Record<Forderung, Cents>;
   /** Offener Teil einer Lohnbuchung oder Lohnabrechnung */
   von: (sourceId: string, art: ZuZahlen) => Cents;

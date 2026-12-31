@@ -17,7 +17,7 @@ import { type Employee, ladeLohndaten } from "./lohndaten.ts";
 
 type Sonderfall = Pick<
   LohnStammdaten,
-  "minijob" | "kurzfristig" | "pauschal" | "pauschsteuerSelbst" | "mehrfach" | "uebergangsbereich" | "freibetragJahr" | "hinzurechnungJahr"
+  "minijob" | "kurzfristig" | "pauschal" | "pauschsteuerSelbst" | "mehrfach" | "ausland" | "uebergangsbereich" | "freibetragJahr" | "hinzurechnungJahr"
 >;
 
 /** Regeln zu Beschäftigung und pauschaler Lohnsteuer für `employeeSchema` */
@@ -40,6 +40,7 @@ export function sonderfallStammdaten(e: Employee): Sonderfall {
     ...(e.pauschal === 0 ? {} : { pauschal: e.pauschal }),
     ...(e.pauschsteuerSelbst ? { pauschsteuerSelbst: true } : {}),
     ...(e.mehrfach ? { mehrfach: e.mehrfach } : {}),
+    ...(e.ausland ? { ausland: e.ausland } : {}),
     ...(e.uebergangsbereich ? {} : { uebergangsbereich: false }),
     ...(e.freibetragJahr ? { freibetragJahr: e.freibetragJahr } : {}),
     ...(e.hinzurechnungJahr ? { hinzurechnungJahr: e.hinzurechnungJahr } : {}),

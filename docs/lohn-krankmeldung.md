@@ -39,13 +39,13 @@ War die Person in den zwölf Monaten davor schon krank, zeigt die Seite die frü
 
 ## Verdienstbescheinigung
 
-Endet die Lohnfortzahlung, rechnet die Krankenkasse das Krankengeld aus einer Verdienstbescheinigung. OpenBuch füllt sie aus den festgeschriebenen Abrechnungen: Brutto, beitragspflichtiges Brutto, Netto, Stunden und Tage der drei Monate davor und die Einmalzahlungen des letzten Jahres. Dieselbe Seite gibt es für Kinderkrankengeld und Mutterschaftsgeld.
+Endet die Lohnfortzahlung, rechnet die Krankenkasse das Krankengeld aus einer Verdienstbescheinigung. OpenBuch füllt sie aus den festgeschriebenen Abrechnungen: Brutto, beitragspflichtiges Brutto, Netto, Stunden und Tage der drei Monate davor und die Einmalzahlungen des letzten Jahres. Dieselbe Seite gibt es für Kinderkrankengeld und Mutterschaftsgeld. In Monaten mit [Kurzarbeit](lohn-kurzarbeit.md) stehen daneben der Lohn ohne den Ausfall und das fiktive Entgelt, aus dem nur du Beiträge zahlst; beides ist nicht gezahlt und steckt nicht im Brutto.
 
 Enthält ein Monat eine Einmalzahlung, weist OpenBuch darauf hin: Gefragt ist das Netto ohne sie, das musst du selbst ausrechnen. Offen bleiben auch der letzte Arbeitstag und beim kranken Kind das ausgefallene Netto.
 
 ## Arbeitsbescheinigung
 
-Nach dem Austritt will die Agentur für Arbeit wissen, wie lange und zu welchem Lohn jemand beschäftigt war (§ 312 SGB III). Trag bei der Person den Austritt ein, dann steht oben **Arbeitsbescheinigung**. OpenBuch zeigt die letzten zwölf Monate, bei weniger als 150 Tagen mit Lohn zwei Jahre, dazu Zeiten ohne Lohn und ausgezahlten Urlaub.
+Nach dem Austritt will die Agentur für Arbeit wissen, wie lange und zu welchem Lohn jemand beschäftigt war (§ 312 SGB III). Trag bei der Person den Austritt ein, dann steht oben **Arbeitsbescheinigung**. OpenBuch zeigt die letzten zwölf Monate, bei weniger als 150 Tagen mit Lohn zwei Jahre, dazu Zeiten ohne Lohn und ausgezahlten Urlaub. Für Monate mit Kurzarbeit zeigt es auch den Lohn ohne den Ausfall, der fürs Arbeitslosengeld zählt (§ 151 Abs. 3 SGB III).
 
 Aus der Kündigung trägst du selbst ein, wer wann und warum gekündigt hat, die Frist und eine Abfindung. Monate, die ein anderes Programm abgerechnet hat, ergänzt du von dort.
 

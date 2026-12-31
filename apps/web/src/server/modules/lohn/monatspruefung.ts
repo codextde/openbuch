@@ -4,6 +4,7 @@ import {
   type Cents,
   formatEuro,
   formatHundredths,
+  istKurzarbeit,
   mindestlohn,
   mindestlohnImMonat,
   monatsgrenzen,
@@ -13,7 +14,9 @@ import { db } from "../../db/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { laufendesEntgelt } from "./jahresstand.ts";
 import { ausfallOffen, ausfallText } from "./ausfall.ts";
+import { auslandPunkte } from "./ausland.ts";
 import { elstamPunkte } from "./elstam.ts";
+import { kurzarbeitPunkte } from "./kurzarbeit-seite.ts";
 import { externerLauf } from "./externer-lauf.ts";
 import { fehlendeAngaben, payslipMitarbeiter } from "./employees.ts";
 import type { Employee } from "./lohndaten.ts";
@@ -79,6 +82,8 @@ export function pkvPunkt(e: Pick<Employee, "art" | "krankenversicherung" | "pkvB
   return `Private Versicherung mit 0,00 €: ${fehlend.join(", ")}. Ohne die Beiträge ist der Zuschuss der Firma 0 € und die Lohnsteuer zu hoch. Trag sie aus der Bescheinigung der Versicherung ein.`;
 }
 
+const mitKurzarbeit = (p: { bestandteile: Bestandteil[] } | null) => p?.bestandteile.some((b) => istKurzarbeit(b.lohnart)) ?? false;
+
 /** Eine Einmalzahlung im Monat oder im Vormonat ist kein Sprung */
 const mitEinmalzahlung = (p: { bestandteile: Bestandteil[] } | null) => p?.bestandteile.some((b) => !b.laufend) ?? false;
 
@@ -99,8 +104,10 @@ function personPunkte(
   // Ein Teilmonat und der Stundenlohn sagen im einzelnen Monat nichts über Mindestlohn und Sprünge
   const zeitraum = abrechnungszeitraum(year, month, e.eintritt, e.austritt, e.fehlzeiten);
   const teilmonat = zeitraum === null || zeitraum.teilmonat || zeitraum.lohnzeiten[0]?.von !== zeitraum.von || zeitraum.lohnzeiten[0]?.bis !== zeitraum.bis;
-  const mindest = jetzt && mindestlohnPunkt(e, teilmonat || e.stundenlohn !== null ? e.monatsgehalt : laufendesEntgelt(jetzt), year);
-  const vergleichbar = !teilmonat && e.stundenlohn === null && !mitEinmalzahlung(jetzt) && !mitEinmalzahlung(vormonat);
+  const kurzarbeit = mitKurzarbeit(jetzt);
+  const mindest = jetzt && mindestlohnPunkt(e, teilmonat || kurzarbeit || e.stundenlohn !== null ? e.monatsgehalt : laufendesEntgelt(jetzt), year);
+  const vergleichbar =
+    !teilmonat && !kurzarbeit && !mitKurzarbeit(vormonat) && e.stundenlohn === null && !mitEinmalzahlung(jetzt) && !mitEinmalzahlung(vormonat);
   const sprung = jetzt && vergleichbar && sprungPunkt(jetzt, vormonat, month === 1 ? monatsname(year - 1, 12) : monatsname(year, month - 1));
   const pkv = pkvPunkt(e);
   const ohneStunden = e.art !== "ggf" && e.arbeitszeit.length === 0;
@@ -180,6 +187,8 @@ export async function monatspruefung(year: number, month: number): Promise<Pruef
   const wechsel = await umstieg();
   const ohneVortrag = wechsel.jahr === year && wechsel.bisMonat < month ? wechsel.personen.filter((p) => p.status === "fehlt") : [];
   const elstam = await elstamPunkte(offen, year, month);
+  const ausland = await auslandPunkte(offen, year, month);
+  const kurzarbeit = await kurzarbeitPunkte(offen, year, month);
   const ausfall = await ausfallOffen(db, offen, year, month);
   const firma: Pruefpunkt[] = [
     ...(await externerLauf(year, month)),
@@ -219,6 +228,13 @@ export async function monatspruefung(year: number, month: number): Promise<Pruef
         .filter((z) => z.employeeId === e.id)
         .map((z) => ({ schwere: "sperrt" as const, ...wer(e), text: zuschussText(z), link: `/lohn/abwesenheiten/${e.id}` })),
     ),
+    ...ausland.map(({ employeeId, text }) => ({
+      schwere: "auffaellig" as const,
+      ...wer(offen.find((o) => o.id === employeeId)!),
+      text,
+      link: "/lohn/ausland",
+    })),
+    ...kurzarbeit.map(({ employeeId, schwere, text }) => ({ schwere, ...wer(offen.find((o) => o.id === employeeId)!), text, link: "/lohn/kurzarbeit" })),
     ...elstam.map(({ employeeId, text }) => {
       const e = offen.find((o) => o.id === employeeId);
       return { schwere: "offen" as const, wer: e ? `${e.vorname} ${e.nachname}` : "", text, link: "/lohn/elstam" };

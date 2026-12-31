@@ -120,14 +120,14 @@ function svZeilen(d: LohnabrechnungDocument) {
 }
 
 const mitStunden = (b: Bestandteil) =>
-  b.menge === undefined || b.satz === undefined ? b.bezeichnung : `${b.bezeichnung} (${formatDecimal(b.menge)} Std. × ${formatEuro(b.satz)})`;
+  b.menge === undefined ? b.bezeichnung : `${b.bezeichnung} (${formatDecimal(b.menge)} Std.${b.satz === undefined ? "" : ` × ${formatEuro(b.satz)}`})`;
 
 /** Abzüge und Zahlungen nach dem Netto (§ 1 Abs. 2 Nr. 5 bis 7 EntgBV) */
 function nachNetto(d: LohnabrechnungDocument) {
   const { sachbezug, posten } = nachDemNetto({ bestandteile: d.bestandteile, netto: d.betraege.netto, auszahlung: d.betraege.auszahlung });
   return [
     ...(sachbezug > 0 ? [row("Sachbezüge, nicht ausgezahlt", minus(sachbezug))] : []),
-    ...posten.map((b) => row(b.bezeichnung, b.betrag < 0 ? minus(-b.betrag) : formatEuro(b.betrag))),
+    ...posten.map((b) => row(mitStunden(b), b.betrag < 0 ? minus(-b.betrag) : formatEuro(b.betrag))),
   ];
 }
 

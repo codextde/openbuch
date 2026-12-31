@@ -11,6 +11,7 @@ import {
   fruehereKrankheiten,
   gemeinsameAbschnitte,
   kalenderjahr,
+  rvGrenze,
   monateFuerArbeitsbescheinigung,
   monatsname,
   type SvPerson,
@@ -67,11 +68,14 @@ async function verdienstMonate(q: Db | Tx, e: EmployeeRow): Promise<VerdienstMon
       monat: z.monat,
       laufend: z.brutto - einmalig,
       einmalig,
-      beitragspflichtig: z.sv.bemessung.rvAv - (z.sv.einmalig?.rvAv ?? 0),
+      beitragspflichtig: z.sv.bemessung.rvAv - (z.sv.einmalig?.rvAv ?? 0) - (z.sv.fiktiv?.rv ?? 0),
       netto: z.netto,
       stunden: stundenImMonat({ jahr: z.jahr, monat: z.monat, bestandteile: z.bestandteile, e: daten.imMonat(e, z.jahr, z.monat) }, feiertage),
       svTage: z.svTage,
       steuerklasse: z.mitarbeiter.lohn.steuerklasse,
+      ...(z.sv.kurzarbeit
+        ? { kurzarbeit: { ohneAusfall: Math.min(z.sv.kurzarbeit.soll, rvGrenze(z.jahr, z.svTage) ?? Number.POSITIVE_INFINITY), fiktiv: z.sv.fiktiv?.rv ?? 0 } }
+        : {}),
     };
   });
 }
@@ -253,7 +257,7 @@ export async function arbeitsbescheinigungPdf(id: string, heute: string) {
     titel: "Lohn je Monat, der letzte zuerst",
     felder: s.monate.map((m) => ({
       name: m.name,
-      wert: `${formatEuro(m.beitragspflichtig)}${m.einmalig > 0 ? `, dazu einmalig ${formatEuro(m.einmalig)}` : ""}, ${m.svTage} Tage, Steuerklasse ${m.steuerklasse}`,
+      wert: `${formatEuro(m.beitragspflichtig)}${m.kurzarbeit ? ` gezahlt, ohne Kurzarbeit ${formatEuro(m.kurzarbeit.ohneAusfall)}` : ""}${m.einmalig > 0 ? `, dazu einmalig ${formatEuro(m.einmalig)}` : ""}, ${m.svTage} Tage, Steuerklasse ${m.steuerklasse}`,
     })),
   };
   return werteblatt("Arbeitsbescheinigung", s.person.name, [...s.abschnitte, monate], heute);

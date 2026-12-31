@@ -108,9 +108,14 @@ export function pauschaleSteuern(bestandteile: readonly Bestandteil[]): { p25: S
   return { p25: summe(false), p30: summe(true), vereinfacht: bestandteile.reduce((s, { pauschal: p }) => s + (p?.vereinfacht ? p.kirchensteuer : 0), 0) };
 }
 
-/** Steuerfreie Bezüge im Lohnkonto (§ 4 Abs. 2 Nr. 4 LStDV); Auslagenersatz und Vorschüsse sind kein Arbeitslohn */
+/**
+ * Steuerfreie Bezüge im Lohnkonto (§ 4 Abs. 2 Nr. 4 LStDV), auch das Kurzarbeitergeld (§ 41 Abs. 1 Satz 4 EStG); Auslagenersatz und
+ * Vorschüsse sind kein Arbeitslohn
+ */
 export const steuerfreieBezuege = (bestandteile: readonly Bestandteil[]): Cents =>
-  bestandteile.filter((b) => !b.steuerpflichtig && !b.pauschalBesteuert && !b.pauschal && b.wirkung !== "netto").reduce((s, b) => s + b.betrag, 0);
+  bestandteile
+    .filter((b) => !b.steuerpflichtig && !b.pauschalBesteuert && !b.pauschal && (b.wirkung !== "netto" || b.lohnart === "kurzarbeitergeld"))
+    .reduce((s, b) => s + b.betrag, 0);
 
 /** Wie eine Abrechnung den offenen Vorschuss der Person ändert */
 export const vorschussWirkung = (bestandteile: readonly Bestandteil[]): Cents =>
