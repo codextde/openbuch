@@ -98,7 +98,7 @@ describe.skipIf(!testDatabaseUrl)("DATEV-Stapel mit Belegpaket und Optionen (Pos
   const zip = async (wahl: Parameters<typeof paket.datevPaketPlan>[0]) => {
     const plan = await paket.datevPaketPlan(wahl);
     const [teil] = plan.teile;
-    const { strom, filename } = await paket.datevPaket({ ...wahl, von: teil!.von, bis: teil!.bis, stand: plan.stand }, jetzt);
+    const { strom, filename } = await paket.datevPaket({ ...wahl, teil: { von: teil!.von, bis: teil!.bis, stand: plan.stand } }, jetzt);
     const dateien = unzipSync(new Uint8Array(await new Response(strom).arrayBuffer()));
     return { plan, filename, dateien, xml: new TextDecoder().decode(dateien["document.xml"]) };
   };
@@ -152,8 +152,12 @@ describe.skipIf(!testDatabaseUrl)("DATEV-Stapel mit Belegpaket und Optionen (Pos
     expect(rechnung).toContain("500.00");
   });
 
-  it("lehnt ein Paket ab, dessen Belege sich seit dem Plan geändert haben", async () => {
-    await expect(paket.datevPaket({ year: 2026, zeitraum: "m3", modus: "stapel", von: 0, bis: 2, stand: "0".repeat(16) }, jetzt)).rejects.toThrow("geändert");
+  it("lehnt einen Teil ab, dessen Belege sich seit dem Plan geändert haben; das ganze Paket nimmt, was da ist", async () => {
+    const wahl = { year: 2026, zeitraum: "m3", modus: "stapel" } as const;
+    await expect(paket.datevPaket({ ...wahl, teil: { von: 0, bis: 2, stand: "0".repeat(16) } }, jetzt)).rejects.toThrow("geändert");
+    const { strom, filename } = await paket.datevPaket(wahl, jetzt);
+    expect(filename).toBe("Belege_2026-03.zip");
+    expect(Object.keys(unzipSync(new Uint8Array(await new Response(strom).arrayBuffer())))).toEqual(Object.keys((await zip(wahl)).dateien));
     await expect(paket.datevPaketPlan({ year: 2025, modus: "stapel" })).resolves.toMatchObject({ belege: 0, teile: [], probleme: [] });
   });
 

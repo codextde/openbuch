@@ -5,6 +5,7 @@ import { testClient } from "../src/server/test-db-client.ts";
 import { EBAY_PORT, databaseUrlFuer, portFuer } from "./durchlaeufe.ts";
 import { einrichten } from "./einrichtung.ts";
 import { EBAY_LOESCH_PUBLIC_KEY, pruefeEbayLoeschung } from "./ebay-loeschung.ts";
+import { gehe, warteAufHydrierung } from "./warten.ts";
 
 /** eBay ist vollständig nachgebaut. Keine echten Zugangsdaten, Käufer oder Aufrufe an eBay. */
 let api: Server;
@@ -74,7 +75,7 @@ test.afterAll(async () => {
 
 test("eBay verbinden, ohne Dubletten abrufen und Löschmeldungen dokumentieren", async ({ page, request }) => {
   await einrichten(page);
-  await page.goto("/bank/verbinden/ebay");
+  await gehe(page, "/bank/verbinden/ebay");
   await page.getByRole("radio", { name: /Über die API/ }).check();
   await page.getByRole("form", { name: "Weg", exact: true }).getByRole("button", { name: "Weiter" }).click();
   const form = page.getByRole("form", { name: "Zugang", exact: true });
@@ -84,6 +85,7 @@ test("eBay verbinden, ohne Dubletten abrufen und Löschmeldungen dokumentieren",
   await form.getByRole("button", { name: "Mit eBay verbinden" }).click();
   await page.getByRole("link", { name: "Bei eBay freigeben" }).click();
   await page.waitForURL(/ticket=[a-f0-9]{64}/);
+  await warteAufHydrierung(page);
   await page.getByRole("radio", { name: /Über die API/ }).check();
   await page.getByRole("form", { name: "Weg", exact: true }).getByRole("button", { name: "Weiter" }).click();
   await form.getByRole("button", { name: "Zugang prüfen" }).click();
@@ -96,7 +98,7 @@ test("eBay verbinden, ohne Dubletten abrufen und Löschmeldungen dokumentieren",
   try {
     expect(await sql`select amount from bank_transactions order by amount`).toEqual([{ amount: -3993 }, { amount: -1006 }, { amount: 4999 }]);
     expect(JSON.stringify(await sql`select counterparty_name,purpose from bank_transactions`)).not.toContain("nicht-speichern");
-    await page.goto("/einstellungen?bereich=bank");
+    await gehe(page, "/einstellungen?bereich=bank");
     await page.getByRole("button", { name: "eBay jetzt abrufen" }).click();
     await expect(page.getByText("eBay: Abruf durchgelaufen.")).toBeVisible();
     expect(await sql`select count(*)::int as n from bank_transactions`).toEqual([{ n: 3 }]);

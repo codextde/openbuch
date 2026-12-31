@@ -26,7 +26,7 @@ import { kombinationen } from "./nacht.ts";
 import { abzugEinspielen } from "./abzug.ts";
 import { receiptJpeg } from "./belegbild.ts";
 import { ustIdBestaetigungPruefen, zmBestaetigungPruefen } from "./ustid-bestaetigung.ts";
-import { abgearbeitet, aufgeklappt, gehe, mitServerAufrufen, warteAufSeite } from "./warten.ts";
+import { abgearbeitet, aufgeklappt, ganzNachUnten, gehe, mitServerAufrufen, warteAufSeite } from "./warten.ts";
 import { ericSenden } from "./elster-senden.ts";
 import { eingabeNachAktion, fokusNachFehlschlag, gesperrtBisNeuGeladen, kurzNacheinanderSpeichern } from "./felder-sperre.ts";
 import { TAX_TREATMENTS } from "@haben/core";
@@ -565,6 +565,8 @@ test("Skonto: Vorgabe und Kunde, Rechnung mit Skonto, Zahlung mit Skonto abgleic
       await axePage.setViewportSize({ width, height: 900 });
       await gehe(axePage, new URL(path, page.url()).toString());
       await ready(axePage);
+      // Was halb unter Seitenkopf oder Aktionsleiste liegt, hielte axe für ein zu kleines Ziel (ohneAxeVerstoesse)
+      await ganzNachUnten(axePage);
       const { violations } = await new AxeBuilder({ page: axePage })
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
         .analyze();

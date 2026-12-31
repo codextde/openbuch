@@ -80,6 +80,9 @@ function createAuth() {
           twoFactorVerified: { type: "boolean", input: false, required: false, defaultValue: false },
         },
       },
+      // Angemeldet die eigene Sitzung und die eigenen Passkeys lesen: Dort gibt es nichts zu raten, und zwanzig Aufrufe je Adresse
+      // mit weniger als einer Minute Abstand hat ein Büro schnell zusammen
+      rateLimit: { customRules: { "/get-session": false, "/passkey/list-user-passkeys": false } },
       // Nur die erste Zeile der festen Meldung: Argumente und Folgezeilen können SQL-Parameter und Sitzungstokens enthalten
       logger: { level: "error", log: (_level, message) => console.error(`Better Auth: ${message.split("\n")[0]!.slice(0, 200)}`) },
       // Better-Call würde ungefangene Adapterfehler trotz deaktiviertem Logger samt SQL-Parametern ausgeben.

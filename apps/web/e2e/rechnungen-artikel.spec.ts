@@ -537,8 +537,9 @@ test("Bruttopreise: Artikel mit Endpreis, Umrechnung beim Einfügen, Vorschau mi
 
   // Archivieren in der Liste meldet sich; die API dazu prüft api.test.ts
   await go("/artikel");
-  const zeile = page.getByRole("region", { name: "Artikelliste" }).locator(".article-cols").filter({ hasText: "Fotoabzug 13 × 18 cm" });
-  await zeile.getByRole("button", { name: "Archivieren", exact: true }).click();
+  const zeile = page.getByRole("region", { name: "Artikelliste" }).locator(".artikel-zeile").filter({ hasText: "Fotoabzug 13 × 18 cm" });
+  await zeile.getByRole("button", { name: /^Weitere Aktionen/ }).click();
+  await page.getByRole("menuitem", { name: "Archivieren", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Artikel archiviert." })).toBeVisible();
 });
 
