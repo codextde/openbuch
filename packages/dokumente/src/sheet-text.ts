@@ -34,6 +34,8 @@ interface SheetLine {
   net: string;
   /** Textzeile nach der Position (#1210) */
   textAfterFormatted?: FormattedTextRun[] | null;
+  /** Nur mit eigener Spalte */
+  gtin?: string;
   /** Zwischensumme nach der Position (#2084) */
   subtotal?: Row;
 }
@@ -78,6 +80,7 @@ export function sheetText(data: SheetData, language?: Language): SheetTextPart[]
         filled([
           line.pos,
           data.itemNumbers ? line.itemNumber : null,
+          line.gtin,
           line.description,
           line.quantity,
           line.unitPrice,

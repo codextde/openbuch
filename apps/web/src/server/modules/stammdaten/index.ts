@@ -12,6 +12,7 @@ export {
   planArticleUpdateImport,
   planContactImport,
 } from "./csv-import.ts";
+export { uebernahmeSchema, uebernehmeAdresskarten, vorhandeneKontakte } from "./adressbuch-uebernahme.ts";
 export { gepruefteKontakte, importierteKontakteAnlegen } from "./kontakt-import.ts";
 export { applyContactUpdateImport, planContactUpdateImport } from "./kontakt-import-aktualisieren.ts";
 export { einheitenAnlegen } from "./einheiten-import.ts";
@@ -230,9 +231,10 @@ export {
 } from "./nav-mark.ts";
 export {
   backgroundInfo,
+  backgroundMitSeiten,
   backgroundPreview,
+  briefpapierBilder,
   inspectBackgroundUpload,
-  loadBackground,
   MAX_BACKGROUND_BYTES,
   removeBackground,
   saveBackground,

@@ -107,6 +107,7 @@ export const nav: Nav = [
         items: [
           ["beleggestaltung", "Überblick"],
           ["beleggestaltung-logo", "Logo, Farbe und Blatt"],
+          ["beleggestaltung-blatt", "Folgeseiten und Spalten"],
           ["beleggestaltung-briefpapier", "Briefpapier"],
           ["beleggestaltung-fusszeile", "Fußzeile"],
           ["beleggestaltung-layouts", "Layouts"],
@@ -115,6 +116,7 @@ export const nav: Nav = [
       },
       ["steuerberatung", "Zugang für die Steuerberatung"],
       ["zugang", "Dein Zugang"],
+      ["handy", "Am Handy"],
       ["rechte", "Rechte je Person"],
       ["mehrere-firmen", "Mehrere Firmen"],
       ["austausch", "Austausch mit der Steuerberatung"],
@@ -347,11 +349,13 @@ export const nav: Nav = [
         collapsed: true,
         items: [
           ["belege-hochladen", "Hochladen und REST-API"],
+          ["belege-scannen", "Scannen am Handy"],
           ["belege-email", "Per E-Mail"],
           ["belege-e-rechnung", "E-Rechnung und GiroCode"],
           ["belege-ohne-rechnung", "Ohne Rechnung"],
           ["belege-dateien", "Dateien und Seiten"],
           ["belege-ki", "KI-Auslesung"],
+          ["belege-texterkennung", "Texterkennung"],
           ["belege-vertraege", "Anhänge ohne Beleg"],
           ["belege-liste", "Liste und Status"],
         ],
@@ -374,6 +378,7 @@ export const nav: Nav = [
         items: [
           ["belege-bezahlen", "Bezahlung festlegen"],
           ["belege-ueberweisen", "Überweisen"],
+          ["anzahlungen-geleistet", "Geleistete Anzahlungen"],
           ["ueberweisungen", "Überweisungen ohne Beleg"],
           ["ueberweisungen-senden", "An die Bank senden"],
           ["belege-zahlung", "Zahlung am Beleg"],
@@ -430,6 +435,7 @@ export const nav: Nav = [
           ["pauschalen-aufstellung-bezeichnung", "Bezeichnungen"],
         ],
       },
+      ["reisekosten", "Reisekosten"],
       ["fahrtenbuch", "Fahrtenbuch"],
       {
         label: "Kassenbuch",
@@ -464,6 +470,7 @@ export const nav: Nav = [
           ["anlagen-uebernehmen", "Übernehmen"],
           ["anlagen-abgang", "Abgang"],
           ["anlagen-firmenwagen", "Firmenwagen"],
+          ["anlagen-arbeitsweg", "Wege zur Betriebsstätte"],
           ["anlagen-leasing", "Leasing und Miete"],
           ["anlagen-berichtigen", "Berichtigen und drucken"],
           ["anlagen-fahrrad", "Fahrrad privat"],
@@ -534,6 +541,7 @@ export const nav: Nav = [
           ["bank-ueberzahlung", "Überzahlung und Aufladung"],
           ["bank-steuern-darlehen", "Steuerzahlungen"],
           ["bank-darlehen", "Darlehen"],
+          ["sonstige-posten", "Sonstige Posten"],
         ],
       },
       {

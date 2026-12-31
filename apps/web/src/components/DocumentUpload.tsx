@@ -3,14 +3,15 @@ import { useServerFn } from "@tanstack/react-start";
 import { useId, useState, type DragEvent, type Ref } from "react";
 import { errorMessage } from "../lib/format.ts";
 import { uploadDocuments } from "../server/functions/documents-upload.ts";
+import { ScanKnopf } from "../openbuch/scanner/ScanKnopf.tsx";
 import { Icon } from "./Icon.tsx";
 import { UploadButton } from "./UploadButton.tsx";
 
 /** Dateien, die Haben als Beleg annimmt (documentFileProblem); auch für „Beleg duplizieren“ */
-export const BELEG_DATEITYPEN = "application/pdf,image/jpeg,image/png,image/webp,image/heic,.xml,application/xml,text/xml";
+export const BELEG_DATEITYPEN = "application/pdf,image/jpeg,image/png,image/webp,image/heic,image/tiff,.xml,application/xml,text/xml";
 
 /**
- * Ablagefläche für Belege: Ziehen und Ablegen, Dateiauswahl oder Kamera (Handy). `kompakt`: über einer
+ * Ablagefläche für Belege: Ziehen und Ablegen, Dateiauswahl oder Scanner (Handy). `kompakt`: über einer
  * gefüllten Liste am Desktop eine niedrige Zeile, damit die Belege weiter oben stehen. `knopfRef` zeigt auf „Dateien auswählen“.
  */
 export function DocumentUpload({ aiAvailable, kompakt, knopfRef }: { aiAvailable: boolean; kompakt: boolean; knopfRef?: Ref<HTMLButtonElement> }) {
@@ -70,7 +71,7 @@ export function DocumentUpload({ aiAvailable, kompakt, knopfRef }: { aiAvailable
           ) : (
             <>
               <span className="pointer-fine">Belege hierher ziehen</span>
-              <span className="camera-only-text">Beleg fotografieren oder Datei wählen</span>
+              <span className="camera-only-text">Beleg scannen oder Datei wählen</span>
             </>
           )}
         </div>
@@ -79,9 +80,7 @@ export function DocumentUpload({ aiAvailable, kompakt, knopfRef }: { aiAvailable
           {aiAvailable ? ", andere Belege liest die KI vor; du bestätigst immer selbst." : "; andere Belege füllst du von Hand aus."}
         </p>
         <div className="actions">
-          <UploadButton className="btn camera-only" accept="image/*" capture="environment" disabled={busy} inputLabel="Foto aufnehmen" onFiles={send}>
-            Foto aufnehmen
-          </UploadButton>
+          <ScanKnopf />
           <UploadButton
             knopfRef={knopfRef}
             className="btn btn-primary"

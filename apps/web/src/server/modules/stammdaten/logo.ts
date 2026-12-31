@@ -1,5 +1,5 @@
 import { UserError } from "../../errors.ts";
-import { MAX_LOGO_BYTES } from "@haben/core";
+import { MAX_BELEGLOGO_BYTES as MAX_LOGO_BYTES } from "@haben/core";
 import { logoFormat, type Logo } from "@haben/dokumente";
 import { eq } from "drizzle-orm";
 import { createHash } from "node:crypto";
@@ -33,7 +33,7 @@ export async function saveLogo(actor: string, data: Uint8Array, profil?: string 
 /** saveLogo in der Transaktion des Aufrufers */
 export async function putLogo(tx: Tx, data: Uint8Array, profil?: string | null): Promise<void> {
   if (data.length === 0) throw new LogoError("Die Datei ist leer.");
-  if (data.length > MAX_LOGO_BYTES) throw new LogoError("Das Logo darf höchstens 1 MB groß sein.");
+  if (data.length > MAX_LOGO_BYTES) throw new LogoError("Das Logo darf höchstens 2 MB groß sein.");
   const format = logoFormat(data);
   if (!format) throw new LogoError("Als Logo gehen PNG und JPEG.");
   const id = await profilZumSchreiben(tx, profil);

@@ -41,6 +41,9 @@ const SOURCE_LABELS: Record<JournalSource, string> = {
   ausschuettung: "Ausschüttung",
   lohn: "Lohn",
   lohnbuero: "Lohnbüro",
+  reise: "Reisekosten",
+  posten: "Sonstiger Posten",
+  arbeitsweg: "Wege zur Betriebsstätte",
   import: "Import",
   verrechnung: "Verrechnung",
 };

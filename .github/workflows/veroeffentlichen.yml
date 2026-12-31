@@ -52,7 +52,7 @@ jobs:
     strategy:
       matrix:
         arch: [amd64, arm64]
-        image: [openbuch, openbuch-db, openbuch-backup, openbuch-firmenportal]
+        image: [openbuch, openbuch-db, openbuch-backup, openbuch-firmenportal, openbuch-texterkennung]
         include:
           - { arch: amd64, runner: ubuntu-latest }
           - { arch: arm64, runner: ubuntu-24.04-arm }
@@ -60,6 +60,7 @@ jobs:
           - { image: openbuch-db, datei: deploy/db/Containerfile, kontext: deploy/db }
           - { image: openbuch-backup, datei: deploy/backup/Containerfile, kontext: deploy/backup }
           - { image: openbuch-firmenportal, datei: apps/firmenportal/Containerfile, kontext: . }
+          - { image: openbuch-texterkennung, datei: deploy/texterkennung/Containerfile, kontext: deploy/texterkennung }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     permissions:
@@ -181,7 +182,7 @@ jobs:
         run: |
           set -euo pipefail
           case "$VERSION" in *-*) tags="$VERSION next" ;; *) tags="$VERSION ${VERSION%.*} latest" ;; esac
-          for i in openbuch openbuch-db openbuch-backup openbuch-firmenportal; do
+          for i in openbuch openbuch-db openbuch-backup openbuch-firmenportal openbuch-texterkennung; do
             ziele=(); for t in $tags; do ziele+=(-t "$PRAEFIX/$i:$t"); done
             docker buildx imagetools create "${ziele[@]}" "$PRAEFIX/$i:$VERSION-amd64" "$PRAEFIX/$i:$VERSION-arm64"
           done

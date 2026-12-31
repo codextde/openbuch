@@ -1,6 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequestHeaders } from "@tanstack/react-start/server";
+import { getRequestHeaders, setCookie } from "@tanstack/react-start/server";
 import { z } from "zod";
+import { meldeBedienung, schalteSperreAus, schalteSperreEin, sperreJetzt } from "../app-sperre.ts";
+import { env } from "../env.ts";
 import { UserError } from "../errors.ts";
 import { inZentrale } from "../firmen/kontext.ts";
 import { requireFreshLogin } from "../frische-anmeldung.ts";
@@ -74,5 +76,44 @@ export const signOutEverywhereFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await inZentrale(() => meldeUeberallAb(context.user.id));
+    return { ok: true };
+  });
+
+/* „Am Handy“: was jeder Zugang für dieses Gerät einstellt */
+
+export const getHandy = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .handler(({ context }) => ({
+    // Mit SSO meldet ohnehin der Anmeldedienst spätestens nach 15 Minuten neu an
+    sperre: ssoOnly() ? null : (context.user.appSperre ?? false),
+  }));
+
+export const schalteAppSperre = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.object({ an: z.boolean() }))
+  .handler(async ({ data, context }) => {
+    if (ssoOnly()) throw new UserError("Mit SSO meldet dich dein Anmeldedienst spätestens nach 15 Minuten neu an, eine App-Sperre gibt es dort nicht.");
+    const sitzung = await sitzungsId();
+    const headers = getRequestHeaders();
+    const { name, wert, sekunden } = await inZentrale(() =>
+      data.an ? schalteSperreEin(context.user.id, sitzung, headers.get("user-agent")) : schalteSperreAus(context.user.id, sitzung),
+    );
+    setCookie(name, wert, { path: "/", maxAge: sekunden, httpOnly: true, sameSite: "lax", secure: env().BETTER_AUTH_URL.startsWith("https:") });
+    return { ok: true };
+  });
+
+export const meldeBedienungFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .handler(async () => {
+    const sitzung = await sitzungsId();
+    await inZentrale(() => meldeBedienung(sitzung));
+    return { ok: true };
+  });
+
+export const sperreJetztFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .handler(async () => {
+    const sitzung = await sitzungsId();
+    await inZentrale(() => sperreJetzt(sitzung));
     return { ok: true };
   });

@@ -20,7 +20,7 @@
 #v(2.5mm)
 // Option „Gesamtbetrag“: unter den Positionen oder dazu groß neben der Überschrift
 #let betrag-oben = option("gesamtbetrag", "unten") == "oben"
-#let ueberschrift = titel-h1(groesse: 26pt, semibold(d.title))
+#let ueberschrift = bereich("heading", titel-h1(groesse: 26pt, semibold(d.title)))
 #if betrag-oben { neben-ueberschrift(ueberschrift, betrag-gross(d.total, farbe: betont)) } else { ueberschrift }
 #if d.reference != none { v(1mm); text(fill: muted, zellentext(d.reference)) }
 #v(6mm)

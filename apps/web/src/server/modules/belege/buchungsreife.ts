@@ -57,6 +57,7 @@ import { type Belegposition, belegKategorie, ganzPrivat, istEntnahme } from "./p
 import { nachtragHinweise } from "./vorhandene-anlagen.ts";
 import { splitBookingIssues, splitLines } from "./splits.ts";
 import { VORLAGE_BUCHEN_TEXT, vorlagegrundlageInTx } from "./vorlagegrundlage.ts";
+import { anzahlungHinweise } from "./openbuch/anzahlung.ts";
 
 /*
  * Was vor dem Buchen eines Belegs fehlt (aus documents.ts). Geprüft wird über die Positionen (#1975): Eine betriebliche
@@ -385,6 +386,7 @@ export async function pruefeBuchungsreife(
   const gespeichert = positionen.map((p) => p.ownAccountId);
   const konten = await documentOwnAccountProblems(tx, positionen, gespeichert);
   amFeld("positions", ...konten.map((p) => p.replace(/.$/, "")));
+  amFeld("positions", ...(await anzahlungHinweise(tx, doc, positionen, company, wirksameBetraege)));
   const sphaeren = await belegOhneSphaere(tx, company, positionen);
   if (sphaeren) amFeld("positions", sphaeren);
   if (positionen.some((p) => p.category === "loehneDirekt")) {

@@ -33,6 +33,15 @@ const PATHS = {
       <path d="M2 13h3v8H2zM5 14h4l3 1.5h3a1.5 1.5 0 0 1 0 3h-4M5 20h8.5l6.8-3.9a1.5 1.5 0 0 0-1.6-2.5L15 15.6" />
     </>
   ),
+  // Sonstige Posten, allen voran Kautionen: Schlüssel
+  schluessel: (
+    <>
+      <circle cx="8" cy="16" r="4" />
+      <path d="M11 13l9-9M16 8l3 3" />
+    </>
+  ),
+  // Reisekosten: Koffer
+  suitcase: <path d="M4 8h16v12H4zM9 8V4h6v4M8 8v12M16 8v12" />,
   cash: <path d="M3 7h18v10H3zM7 7v10M17 7v10M12 10.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z" />,
   ledger: <path d="M4 4h16v16H4zM4 9h16M9 9v11M14 9v11" />,
   journal: <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />,
@@ -181,6 +190,27 @@ const PATHS = {
   minus: <path d="M5 12h14" />,
   /** Ansicht im Uhrzeigersinn drehen: Blatt mit Pfeil im Viertelkreis darüber (nicht der Kreis von `refresh`) */
   rotate: <path d="M4 10h10v10H4zM9 5a8 8 0 0 1 8 8M14 10.5l3 3 3-3" />,
+  /** Scanner: Kamera, Zuschnitt und Licht */
+  camera: (
+    <>
+      <path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" />
+      <circle cx="12" cy="13.5" r="3.5" />
+    </>
+  ),
+  crop: <path d="M7 2v15h15M2 7h15v15" />,
+  lock: (
+    <>
+      <rect x="5" y="11" width="14" height="10" rx="1" />
+      <path d="M8 11V8a4 4 0 0 1 8 0v3M12 15v2" />
+    </>
+  ),
+  mobile: (
+    <>
+      <rect x="6" y="2" width="12" height="20" rx="2" />
+      <path d="M11 18h2" />
+    </>
+  ),
+  light: <path d="M13 3L5 13.5h6L10 21l9-11h-6.5z" />,
   /** Bearbeiten, etwa den gewählten Kontakt im Feld */
   pencil: <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />,
   /** Als Artikel speichern: Lesezeichen */

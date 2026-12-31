@@ -1,7 +1,6 @@
 import { dateiProzess } from "../../datei-prozess.ts";
 import { fileURLToPath } from "node:url";
-import type { BriefpapierPruefung } from "@haben/dokumente";
-import type { LetterheadOptions } from "@haben/core";
+import type { BriefpapierPruefung, BriefpapierSeiten } from "@haben/dokumente";
 
 export const BRIEFPAPIER_PDF_TIMEOUT_MS = 15_000;
 export const BRIEFPAPIER_PDF_MAX_MEMORY_BYTES = 512 * 1024 * 1024;
@@ -10,9 +9,7 @@ const workerQuelle = fileURLToPath(new URL("./briefpapier-pdf-worker.ts", import
 const warteschlange: { aktuell: Promise<void> } = { aktuell: Promise.resolve() };
 const wartende = { anzahl: 0 };
 
-type Auftrag =
-  | { aktion: "pruefen"; bytes: string }
-  | { aktion: "einbetten"; pdf: string; briefpapier: string; optionen?: Pick<LetterheadOptions, "backgroundPages"> };
+type Auftrag = { aktion: "pruefen"; bytes: string } | { aktion: "einbetten"; pdf: string; briefpapier: string; optionen?: BriefpapierSeiten };
 type Antwort = BriefpapierPruefung | { pdf: string } | { fehler: string };
 
 function starte(auftrag: Auftrag): Promise<Antwort> {
@@ -37,11 +34,7 @@ export function pruefeBriefpapierPdfBegrenzt(bytes: Uint8Array): Promise<Briefpa
 }
 
 /** Führt auch das Einbetten des nicht vertrauenswürdigen PDF-Briefpapiers außerhalb des App-Prozesses aus. */
-export function unterlegeBriefpapierBegrenzt(
-  pdf: Uint8Array,
-  briefpapier: Uint8Array,
-  optionen?: Pick<LetterheadOptions, "backgroundPages">,
-): Promise<Uint8Array> {
+export function unterlegeBriefpapierBegrenzt(pdf: Uint8Array, briefpapier: Uint8Array, optionen?: BriefpapierSeiten): Promise<Uint8Array> {
   if (wartende.anzahl >= MAX_WARTENDE_PRUEFUNGEN + 1) return Promise.reject(new Error("Der PDF-Prüfer ist gerade ausgelastet. Bitte später erneut versuchen."));
   wartende.anzahl++;
   const auftrag: Auftrag = {

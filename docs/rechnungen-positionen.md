@@ -92,7 +92,4 @@ Die Kategorie O für nicht steuerbare Beträge darf nach EN 16931 nicht neben an
 
 ### Rückzahlung
 
-> [!WARNING]
-> Haben bucht die Rückzahlung noch nicht, auch nicht die Verrechnung mit einem Schaden ([#1664](https://github.com/Speicherstadt/haben/issues/1664)).
-
-Den Bankumsatz dazu lässt du im [Bankabgleich](bank.md) offen; die Kaution bleibt so lange als Verbindlichkeit stehen.
+Ist die Rechnung bezahlt, machst du die Kaution unter **Geld › Sonstige Posten** mit **Als Posten führen** zu einem [sonstigen Posten](sonstige-posten.md#kaution-mit-schaden). Darauf buchst du die Rückzahlung im [Bankabgleich](bank.md), auch in Teilen, und behältst bei einem Schaden einen Teil ein.

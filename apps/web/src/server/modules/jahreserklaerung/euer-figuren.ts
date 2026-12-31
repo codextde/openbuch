@@ -37,6 +37,7 @@ export function euerFigures(euer: EuerResult): EuerFigures {
         sammelposten: "sammelposten",
         restbuchwert: "restbuchwert",
         personal: "personal",
+        fahrtenArbeitsweg: "fahrtenArbeitsweg",
         // Zinsen und Zuschläge zu betrieblichen Steuern: übrige unbeschränkt abziehbare Betriebsausgaben, nicht die
         // Schuldzinsen der Zeilen 55 und 56 (die rechnen für § 4 Abs. 4a EStG mit Darlehenszinsen)
         steuerNebenleistungen: "uebrige",

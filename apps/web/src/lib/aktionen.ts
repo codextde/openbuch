@@ -53,6 +53,21 @@ export const AKTIONEN: readonly Aktion[] = [
     woerter: "beleg quittung eingangsrechnung neu anlegen erfassen hochladen",
   },
   { key: "dauerbeleg", label: "Neuer Dauerbeleg", seite: "/dauerbelege", to: "/dauerbelege/neu", woerter: `dauerbeleg vertrag abo ${NEU}` },
+  {
+    key: "reise",
+    label: "Reise erfassen",
+    seite: "/reisekosten",
+    to: "/reisekosten/neu",
+    woerter: `reise reisekosten spesen verpflegung kilometergeld dienstreise ${NEU}`,
+  },
+  {
+    key: "posten",
+    label: "Posten anlegen",
+    seite: "/sonstige-posten",
+    to: "/sonstige-posten",
+    search: { neu: 1 },
+    woerter: `kaution durchlaufender posten gesellschafterdarlehen anzahlung verleihen ${NEU}`,
+  },
   { key: "anlage", label: "Anlage übernehmen", seite: "/anlagen", to: "/anlagen/neu", woerter: `anlagegut ${NEU}` },
   {
     key: "umsaetze-importieren",

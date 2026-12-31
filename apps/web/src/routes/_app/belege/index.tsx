@@ -24,6 +24,7 @@ import belegeStyles from "../../../styles/belege.css?url";
 import styles from "../../../styles/dokument-vorschau.css?url";
 import { auslesungAktiv } from "./-auslesung-aktiv.ts";
 import { Sammelleiste } from "../../../openbuch/belege/Sammelleiste.tsx";
+import { WartendeScans } from "../../../openbuch/scanner/ScanVersand.tsx";
 import { AuslesungLeiste, useAuslesung } from "./-belege-auslesung.tsx";
 import { BelegTabelle } from "./-belege-tabelle.tsx";
 
@@ -144,7 +145,7 @@ function PostfachHinweise({ inbox, inhaber, leer }: { inbox: Postfach; inhaber: 
 
 function DocumentsPage() {
   const { documents, anzahl, suche: geladeneSuche, aiAvailable, inbox, skippedMails, queue } = Route.useLoaderData();
-  const { user, kontenrahmen } = Route.useRouteContext();
+  const { user, kontenrahmen, scans } = Route.useRouteContext();
   const inhaber = user.role === "inhaber";
   const { suche, status, sort, dir, von, bis } = Route.useSearch();
   // „Alle“ ist kein Filter: Die Sätze der Liste nennen nur einen gewählten
@@ -185,6 +186,7 @@ function DocumentsPage() {
       <p className="muted small" style={{ margin: 0, maxWidth: 760 }}>
         Hier stehen Eingangsrechnungen und Quittungen, von der Prüfung bis zur Buchung.
       </p>
+      {inhaber && <WartendeScans wer={scans} />}
       {inhaber && <DocumentUpload aiAvailable={aiAvailable} kompakt={anzahl.alle > 0} knopfRef={hochladen} />}
       {inhaber && (
         <p className="small muted" style={{ margin: 0 }}>

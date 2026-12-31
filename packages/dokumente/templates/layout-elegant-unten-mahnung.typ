@@ -22,7 +22,7 @@
 }
 #info-ueberlauf(groesse: 8pt, label-farbe: accent)
 #grid(columns: (1fr, auto), align: (left + bottom, right + bottom),
-  titel-h1(groesse: 12pt, semibold(d.title + if d.meta.len() > 0 { " " + d.meta.at(0).value })),
+  bereich("heading", titel-h1(groesse: 12pt, semibold(d.title + if d.meta.len() > 0 { " " + d.meta.at(0).value }))),
   if d.meta.len() > 1 { nummernfeld(d.meta.at(1).value, 35mm) })
 #if d.reference != none { text(fill: muted, zellentext(d.reference)) }
 #v(8mm)

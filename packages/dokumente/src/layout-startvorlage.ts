@@ -5,11 +5,11 @@ import { PACKAGE_DIR } from "./typst-compiler.ts";
 
 /*
  * Startvorlage für eigene Layouts: die eingebaute Vorlage als eine Datei. Ein eigenes Layout liest nichts außerhalb seines
- * Ordners, darum stehen die Hilfen für Entwurf, Fußzeile, Textblöcke, Angebotszeilen, Barrierefreiheit, Ränder und Flächen mit darin
+ * Ordners, darum stehen die Hilfen für Entwurf, Fußzeile, Textblöcke, Angebotszeilen, Barrierefreiheit, Ränder, Flächen und Folgeseiten mit darin
  * statt als Imports.
  */
 
-const HELPERS = /^#import "(entwurf|footer-format|text-bloecke|angebot-zeile|barrierefreiheit|raender|flaechen)\.typ": [^\n]+\n/gm;
+const HELPERS = /^#import "(entwurf|footer-format|text-bloecke|angebot-zeile|barrierefreiheit|raender|flaechen|blatt)\.typ": [^\n]+\n/gm;
 
 const BASIS = /^#import "layout-basis\.typ": \*\n/m;
 
@@ -30,7 +30,8 @@ const lesen = (datei: string) => readFileSync(join(PACKAGE_DIR, "templates", dat
 
 function inlineHelpers(vorlage: string, mitRandspalte: boolean): string {
   return vorlage.replace(HELPERS, (_import, name: string) => {
-    const inhalt = lesen(`${name}.typ`);
+    // Was eine Hilfe selbst importiert, steht in jeder Vorlage schon weiter oben
+    const inhalt = lesen(`${name}.typ`).replace(HELPERS, "");
     return `// Aus ${name}.typ\n${(mitRandspalte && name === "raender" ? festerSatzspiegel(inhalt) : inhalt).trim()}\n`;
   });
 }

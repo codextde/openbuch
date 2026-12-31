@@ -27,6 +27,7 @@ import { UserError } from "../../errors.ts";
 import { loadCompany, wirtschaftsjahrDerFirma } from "../stammdaten/index.ts";
 import { openPositions } from "../auswertungen/index.ts";
 import { loansAt } from "../bank/index.ts";
+import { postenZumAbschluss } from "../posten/index.ts";
 import { accountName } from "../buchhaltung/index.ts";
 import { advanceReceivablesAt } from "../rechnungen/index.ts";
 import { jahresBilanzen } from "./bilanzen.ts";
@@ -131,14 +132,17 @@ interface Stichtag {
 
 async function stichtag(kontenrahmen: Kontenrahmen, tag: string, report: Abschluss, angaben: readonly RestlaufzeitAngabe[] | null): Promise<Stichtag> {
   const loans = await loansAt(tag);
-  const amKonto = loans.map((l) => ({ account: l.account, name: l.name, bestand: l.balance }));
+  const posten = await postenZumAbschluss(tag, kontenrahmen);
+  const amKonto = [...loans.map((l) => ({ account: l.account, name: l.name, bestand: l.balance })), ...posten.gesellschafterdarlehen];
   const zeilen = restlaufzeitZeilen(kontenrahmen, tag, report, await spaetFaellig(tag), amKonto);
   // Gegen die Bilanz des Stichtags: Die Vorjahresspalte kommt im ersten Jahr aus der Eröffnung, davor steht nichts im Journal
+  const salden = Object.values(report.konten).flat();
   const abweichungen = darlehenAbgleich(
     kontenrahmen,
     loans.map((l) => ({ geber: l.lender, bestand: l.balance })),
-    Object.values(report.konten).flat(),
+    salden,
   ).map((a) => darlehenAbgleichText(a, tag));
+  abweichungen.push(...posten.hinweise(new Map(salden.map((s) => [s.account, s.saldo]))));
   return { stichtag: tag, zeilen, konten: vermerkKonten(kontenrahmen, report), ...restlaufzeitAbgleich(zeilen, angaben), angaben, abweichungen };
 }
 

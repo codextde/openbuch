@@ -39,16 +39,14 @@ const ACCOMPANYING_TYPES = [
 ];
 export const isAccompanyingType = (type: string) => ACCOMPANYING_TYPES.includes(type);
 /**
- * Anhänge, die Haben nicht als Beleg ablegen kann und die oft an gewöhnlichen Mails hängen: Office-Dokumente, Archive und
- * Beiwerk. Alles andere gilt als möglicher Beleg, auch ein PDF mit
+ * Anhänge, die Haben nicht als Beleg ablegen kann und die oft an gewöhnlichen Mails hängen: Office-Dokumente, Archive außer
+ * ZIP (openbuch/mail-anhaenge.ts) und Beiwerk. Alles andere gilt als möglicher Beleg, auch ein PDF mit
  * unpassendem Typ wie `application/download`: Das Format erkennt Haben beim Ablegen am Inhalt.
  */
 const NO_RECEIPT_TYPES = new Set([
   "application/msword",
   "application/vnd.ms-excel",
   "application/vnd.ms-powerpoint",
-  "application/zip",
-  "application/x-zip-compressed",
   "application/vnd.rar",
   "application/x-rar-compressed",
   "application/x-7z-compressed",

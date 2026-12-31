@@ -66,6 +66,7 @@ const OHNE_FIRMA: Readonly<Record<string, string>> = {
   "modules/stammdaten/schriften.ts:fontCache": "Schlüssel ist der Hash der Schriften",
   "modules/stores/connections.ts:appStoreFactory": "Austauschbar im Test",
   "modules/stores/connections.ts:googlePlayFactory": "Austauschbar im Test",
+  "modules/textebene/openbuch/texterkennung.ts:prozessweit": "Der Inhalt ist jeFirma",
   "modules/umstellung/cli.ts:code": "Exit-Code eines Befehls",
   "modules/webhooks/ereignisse.ts:zuletzt": "Bremse des Aufräumens",
   "modules/webhooks/zustellen.ts:anstossAn": "Austauschbar im Test",

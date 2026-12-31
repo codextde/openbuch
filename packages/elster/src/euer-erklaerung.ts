@@ -243,6 +243,7 @@ function kfzUndFahrtkosten(f: EuerFigures): XmlNode {
       sumNode("Steuer_Versicherung_Maut", kz("kfzSteuerVersicherung"), f.kfzSteuerVersicherung),
       sumNode("Sonst", kz("kfzSonstige"), f.kfzSonstige),
       sumNode("Fahrtkosten_Nutzungseinlage", kz("fahrtNutzungseinlage"), f.fahrtNutzungseinlage),
+      sumNode("Fahrtkosten_Arbeitsweg", kz("fahrtenArbeitsweg"), -(f.fahrtenArbeitsweg ?? 0)),
       sumNode("Entfernungspausch_Familienheimfahrt", kz("entfernungspauschale"), f.entfernungspauschale),
     ],
   ];

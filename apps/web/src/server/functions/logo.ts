@@ -2,7 +2,7 @@ import { letterheadDesignInputSchema } from "@haben/core";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import {
-  backgroundInfo,
+  backgroundMitSeiten,
   inspectBackgroundUpload,
   keineFremdeIban,
   loadDesign,
@@ -59,7 +59,7 @@ export const deleteLogo = createServerFn({ method: "POST" })
 export const getBackground = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator(nurProfil)
-  .handler(({ data }) => backgroundInfo(data?.profil));
+  .handler(({ data }) => backgroundMitSeiten(data?.profil));
 
 export const inspectBackground = createServerFn({ method: "POST" })
   .middleware([authMiddleware])

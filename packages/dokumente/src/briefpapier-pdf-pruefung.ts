@@ -164,10 +164,13 @@ async function pruefeBriefpapierPdfIntern(bytes: Uint8Array): Promise<Briefpapie
   } else {
     try {
       const probe = await PDFDocument.create();
-      await probe.embedPdf(bytes, [0]);
+      // Die zweite Seite kann auf den Folgeseiten liegen
+      await probe.embedPdf(bytes, seiten > 1 ? [0, 1] : [0]);
       await probe.save();
     } catch {
-      gruende.add("Die erste PDF-Seite lässt sich nicht verlustfrei einbinden.");
+      gruende.add(
+        seiten > 1 ? "Die ersten beiden PDF-Seiten lassen sich nicht verlustfrei einbinden." : "Die erste PDF-Seite lässt sich nicht verlustfrei einbinden.",
+      );
     }
   }
 

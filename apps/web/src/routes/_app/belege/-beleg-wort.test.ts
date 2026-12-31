@@ -14,6 +14,23 @@ describe("gewaehltesZiel", () => {
   });
 });
 
+describe("Eingerahmter Text", () => {
+  it("nimmt aus mehreren Wörtern, was in das Feld passt", () => {
+    expect(wortAlsWert("faellig", "Fällig am: 28.12.2026")).toBe("2026-12-28");
+    expect(wortAlsWert("gesamt", "Gesamtbetrag 1.601,15 €")).toBe("1.601,15");
+    expect(wortAlsWert("betrag:3", "3 420,00 €")).toBe("420,00");
+    expect(wortAlsWert("betrag:3", "420,00 € 1.260,00 €")).toBeNull();
+    expect(wortAlsWert("ustId", "USt-IdNr.: DE136695976")).toBe("DE136695976");
+    expect(wortAlsWert("lieferant", "Tischlerei\nAhrens GmbH")).toBe("Tischlerei Ahrens GmbH");
+    expect(wortAlsWert("notiz", "Zahlbar in 7 Tagen \n mit 2 % Skonto")).toBe("Zahlbar in 7 Tagen\nmit 2 % Skonto");
+  });
+
+  it("gewählt bleibt eine Position nur, solange es sie gibt", () => {
+    expect(gewaehltesZiel("betrag:4", [], [3, 4])).toBe("betrag:4");
+    expect(gewaehltesZiel("text:4", [4], [3])).toBe("nummer");
+  });
+});
+
 describe("Angeklicktes Wort der Vorschau (#2289)", () => {
   it("ein Datum wird ein ISO-Datum; ein Wort, das kein Kalendertag ist, passt nicht", () => {
     expect(wortAlsWert("datum", "14.11.2026")).toBe("2026-11-14");
@@ -119,6 +136,28 @@ describe("eintragenWort", () => {
     expect(eintragenWort(formular({ zusatzSaetze: [700] }), "satz:700", "0,70")).toBe(true);
     const aenderung = setSteuerLautBeleg.mock.calls[0]?.[0] as (prev: Record<number, string>) => Record<number, string>;
     expect(aenderung({})).toEqual({ 700: "0,70" });
+  });
+
+  it("ein Rahmen um den Zeitraum füllt beide Tage der Leistung, ein einzelner Tag nur das gewählte Feld", () => {
+    const [setServiceFrom, setServiceTo] = [vi.fn(), vi.fn()];
+    const f = formular({ setServiceFrom, setServiceTo });
+    expect(eintragenWort(f, "bis", "01.12.2026 – 10.12.2026")).toBe(true);
+    expect([setServiceFrom.mock.lastCall, setServiceTo.mock.lastCall]).toEqual([["2026-12-01"], ["2026-12-10"]]);
+    expect(eintragenWort(f, "bis", "11.12.2026")).toBe(true);
+    expect(setServiceFrom).toHaveBeenCalledTimes(1);
+    expect(setServiceTo).toHaveBeenLastCalledWith("2026-12-11");
+  });
+
+  it("die Notiz behält, was schon dasteht; Beschreibung und Betrag gehen an ihre Position", () => {
+    const [setNote, setNotizOffen, updatePosition] = [vi.fn(), vi.fn(), vi.fn()];
+    const f = formular({ setNote, setNotizOffen, updatePosition, note: "Regal\n", positionen: [{ key: 3 }] });
+    expect(eintragenWort(f, "notiz", "Montage inklusive")).toBe(true);
+    expect(setNote).toHaveBeenLastCalledWith("Regal\nMontage inklusive");
+    expect(eintragenWort(f, "text:3", "Regal aus Eiche,\ngeölt")).toBe(true);
+    expect(updatePosition).toHaveBeenLastCalledWith(3, { description: "Regal aus Eiche, geölt" });
+    expect(eintragenWort(f, "betrag:3", "Netto 1.260,00 €")).toBe(true);
+    expect(updatePosition).toHaveBeenLastCalledWith(3, { betrag: "1.260,00" });
+    expect(eintragenWort(f, "betrag:9", "1.260,00")).toBe(false);
   });
 
   it("bei § 13b gibt es keine Steuer laut Beleg zu übernehmen", () => {

@@ -27,11 +27,13 @@ interface Module {
   runDueMonatsAfa: () => Promise<{ gebucht: number }>;
   raeumeAuf: () => Promise<void>;
   meldeGeld: () => Promise<void>;
+  meldeBetrieb: () => Promise<void>;
   versendeAusstehende: () => Promise<{ gesendet: number; fehler: string[] }>;
   runDueOnlineZahlungen: () => Promise<{ bezahlt: number; gebucht: number; fehler: string[] }>;
   mahnlauf: () => Promise<{ gesendet: number; fehler: string[] }>;
   runDueQonto: () => Promise<{ ok: boolean; meldung: string } | null>;
   schluesselAufraeumen: () => Promise<number>;
+  runDueTexterkennung: () => Promise<{ gelesen: number; aufgegeben: number; dienstFehlt: boolean }>;
 }
 
 /** Stündliche Jobs von OpenBuch, nach denen von Haben; scheduler.ts reicht die Module herein */
@@ -43,7 +45,9 @@ export const openbuchJobs = ({
   runDueQonto,
   raeumeAuf,
   meldeGeld,
+  meldeBetrieb,
   schluesselAufraeumen,
+  runDueTexterkennung,
 }: Module): ScheduledJob[] => [
   {
     task: "qonto_sync",
@@ -96,6 +100,14 @@ export const openbuchJobs = ({
     },
   },
   {
+    task: "work_notifications",
+    label: "Meldungen zu Belegen, Rechnungen und Terminen",
+    run: async () => {
+      await meldeBetrieb();
+      return true;
+    },
+  },
+  {
     task: "notification_cleanup",
     label: "Alte Benachrichtigungen",
     run: async () => {
@@ -130,6 +142,19 @@ export const openbuchJobs = ({
       const geloescht = await schluesselAufraeumen();
       if (geloescht > 0) console.log(`Wiederholungsschlüssel der REST-API: ${geloescht} nach einem Tag gelöscht`);
       return true;
+    },
+  },
+  {
+    // Zuletzt: Mit vielen alten Scans liest ein Lauf bis zu zehn Minuten, die übrigen Jobs warten nicht darauf
+    task: "text_recognition",
+    label: "Texterkennung",
+    run: async () => {
+      const { gelesen, aufgegeben, dienstFehlt } = await runDueTexterkennung();
+      if (gelesen > 0) console.log(`Texterkennung: ${gelesen} ${gelesen === 1 ? "Beleg" : "Belege"} gelesen`);
+      if (aufgegeben > 0) console.warn(`Texterkennung: ${aufgegeben} ${aufgegeben === 1 ? "Beleg ließ" : "Belege ließen"} sich nicht lesen`);
+      if (dienstFehlt)
+        console.warn("Texterkennung: Der Dienst unter TEXTERKENNUNG_URL antwortet nicht oder ist ausgelastet, der nächste Lauf versucht es erneut");
+      return !dienstFehlt;
     },
   },
 ];

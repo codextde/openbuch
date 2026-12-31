@@ -20,7 +20,7 @@
 #v(2.5mm)
 // Option „Gesamtbetrag“: unter den Positionen oder dazu groß neben der Überschrift
 #let betrag-oben = option("gesamtbetrag", "unten") == "oben" and d.totals != none
-#let ueberschrift = titel-h1(groesse: 26pt, semibold(d.title))
+#let ueberschrift = bereich("heading", titel-h1(groesse: 26pt, semibold(d.title)))
 #if betrag-oben { neben-ueberschrift(ueberschrift, betrag-gross(d.totals.gross, farbe: betont)) } else { ueberschrift }
 #if d.reference != none { v(1mm); text(fill: muted, d.reference) }
 #v(6mm)
@@ -28,7 +28,7 @@
 #positionen(kopf: kopf, stroke: linien, inset: (x: 1.6mm, y: 2.8mm))
 // Summen ruhig, der Gesamtbetrag groß in der Akzentfarbe, Beschriftung klein darüber; steht er schon oben groß, hier wie die übrigen
 #if betrag-oben { summen(farbe: betont) } else if d.totals != none {
-  align(right, block(width: 86mm, breakable: false, {
+  bereich("totals", align(right, block(width: 86mm, breakable: false, {
     set block(spacing: 0pt)
     zeilen-grid(d.totals.rows, row-gutter: 2.4mm)
     v(3mm)
@@ -46,7 +46,7 @@
           ..extra.rows.map(r => (text(fill: muted, r.label), text(fill: muted, r.value))).flatten())
       }
     }
-  }))
+  })))
   v(9mm)
 }
 #abschluss(kopf: kopf, stroke: linien)

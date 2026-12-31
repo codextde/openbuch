@@ -22,6 +22,7 @@ const FESTE_ZEILEN: Record<FesteZeile, PlanKostenart | null> = {
   sonstigeEinnahmen: "sonstigeErloese",
   sonstigeAusgaben: "sonstigeKosten",
   personal: "personal",
+  fahrtenArbeitsweg: "werbeReise",
   steuerNebenleistungen: "versicherungen",
   schuldzinsen: "zinsaufwand",
   schuldzinsenAnlage: "zinsaufwand",

@@ -136,6 +136,7 @@ describe("Umgebung je Firma", () => {
         "STRIPE_ALLOW_TEST_KEYS",
         "STRIPE_API_URL",
         "SUMUP_API_URL",
+        "TEXTERKENNUNG_URL",
         "VIVID_API_URL",
       ]
     `);

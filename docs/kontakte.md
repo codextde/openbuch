@@ -24,6 +24,8 @@ Die Adresse behält Suche, Rolle, Tags und Archivwahl. Kontakte findest du auch 
 
 Was die übrigen Felder bewirken, steht unter [Alle Felder](kontakte-felder.md). Für einen Kunden, den du nur einmal bedienst, geht es auch [ohne eigenen Kontakt](kontakte-einmalkunde.md).
 
+Viele auf einmal holst du [aus dem Telefonbuch](handy.md#kontakte-aus-dem-telefonbuch) deines Handys oder aus einer [CSV-Datei](csv-import-kontakte.md).
+
 ## Die Liste sortieren
 
 Die Liste steht nach Name; ein Klick auf einen Spaltenkopf sortiert nach ihm, ein zweiter dreht die Richtung.

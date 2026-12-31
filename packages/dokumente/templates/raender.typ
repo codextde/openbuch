@@ -13,11 +13,16 @@
     links: links * 1mm,
     rechts: rechts * 1mm,
     breite: breite * 1mm,
-    anschrift: (25 - links) * 1mm,
+    // Stelle der Anschrift: 25 mm von links, das Feld beginnt 45 mm von oben (look.addressLeft und look.addressTop)
+    anschrift: (look.at("addressLeft", default: 25) - links) * 1mm,
+    anschrift-oben: look.at("addressTop", default: 45) * 1mm,
+    // Oberer Rand der Seite und Beginn des Texts auf der ersten (look.marginTop und look.contentTop)
+    oben: look.at("marginTop", default: 20) * 1mm,
+    betreff: look.at("contentTop", default: 98.46) * 1mm,
     info-links: info-links * 1mm,
     info-breite: (210 - rechts - info-links) * 1mm,
-    // Käme er dem Anschriftfeld (bis 105 mm) näher als 5 mm, stehen alle Angaben zum Beleg darunter
-    info-unten: info-links < 110,
+    // Käme er dem Anschriftfeld (80 mm breit) näher als 5 mm, stehen alle Angaben zum Beleg darunter
+    info-unten: info-links < look.at("addressLeft", default: 25) + 85,
     // Zu schmal für eine eigene Spalte „Art.-Nr.“ neben Menge und Beträgen: Die Nummer steht klein über der Beschreibung
     schmal: breite < 145,
     // Flächen und Gitter stehen um ihren Innenabstand über, damit ihr Text bündig mit dem übrigen steht. Neben eigenen Rändern

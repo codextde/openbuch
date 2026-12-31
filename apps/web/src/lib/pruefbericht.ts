@@ -19,7 +19,7 @@ export function verwaisteDateienText({ orphanCount, orphanBytes }: Pick<FileChec
 export const weitereText = (weitere: number) => (weitere === 0 ? "" : ` (und ${weitere} ${weitere === 1 ? "weiterer Datensatz" : "weitere Datensätze"})`);
 
 /** Unterlagen an Kontakt (#4066) und Darlehen (#325): Den Dateinamen nennt nur die Seite, die der Inhaber sieht */
-const UNTERLAGEN = ["contact_files", "loan_files"];
+const UNTERLAGEN = ["contact_files", "loan_files", "openbuch_posten_dateien"];
 
 /** Ein Befund als Zeile der Wochenmail: „Beleg hosting.pdf: fehlt“ */
 export const dateiBefund = (p: FileProblem) => `${p.art}${UNTERLAGEN.includes(p.tabelle) ? "" : ` ${p.datei}`}: ${p.befund}${weitereText(p.weitere)}`;

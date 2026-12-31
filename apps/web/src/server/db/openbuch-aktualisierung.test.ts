@@ -43,6 +43,12 @@ describe.skipIf(!testDatabaseUrl)("Eigene Migrationen nacheinander auf einer gef
     ]);
   });
 
+  it("Folgeseiten bleiben, wie sie waren, bis jemand die neuen Angaben einschaltet", async () => {
+    const { designWithDefaults } = await import("@haben/core");
+    const [profil] = await sql`select settings from letterhead_profiles where is_default`;
+    expect(designWithDefaults(profil!.settings).blatt).toMatchObject({ folgekopf: false, uebertrag: false, zusammenhalten: false, seitenzahl: "rechts" });
+  });
+
   it("„Kette prüfen“ meldet danach nichts", async () => {
     const { checkIntegrity } = await import("../modules/auswertungen/index.ts");
     const bericht = await checkIntegrity();

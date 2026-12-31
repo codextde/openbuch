@@ -2,6 +2,7 @@ import type { LayoutDocumentType } from "@haben/core";
 import { z } from "zod";
 import { laufendBlock, totalsBlock } from "./layout-schema-summen.ts";
 import { absender, blocks, flag, row, runs, text } from "./layout-schema-text.ts";
+import { backgroundNext, blattLookFelder, followHeader, spaltenKoepfe, spaltenZeile, tableColumns } from "./openbuch/blatt-schema.ts";
 
 /*
  * Feldvertrag der Belegvorlagen (#113): Was eine Vorlage über sys.inputs.data bekommt, mit Beschreibung. Eigene Layouts
@@ -51,6 +52,7 @@ const common = {
     .describe(
       "Gesamtbetrag als Zahl in Cent der Währung des Belegs, wie totals.gross.value bzw. auf der Mahnung total.value: 123450 für 1.234,50 €; fehlt auf dem Lieferschein",
     ),
+  followHeader,
   footer: z
     .array(z.array(z.string()))
     .describe("Spalten der Fußzeile, je Spalte die Zeilen als Text; eine leere Zeile der eigenen Fußzeile ist ein leerer Text und bleibt als Abstand stehen"),
@@ -112,6 +114,7 @@ const common = {
         .describe(
           "Gewählte Optionen des Layouts, schon aufgelöst, etwa { fuss: „rechts“ }; bei einem eigenen die aus seiner Angabe `<haben-layout>`, leer ohne",
         ),
+      ...blattLookFelder,
     })
     .describe("Einstellungen der Gestaltung"),
   font: z
@@ -119,6 +122,7 @@ const common = {
     .describe("Gewählte Schrift; Familien, wie Typst sie nennt"),
   logo: text("Dateiname des Logos neben der Vorlage, z. B. logo.png; fehlt ohne Logo").optional(),
   background: text("PNG/JPEG-Dateiname neben der Vorlage; PDF-Briefpapier wird nach Typst unterlegt").optional(),
+  backgroundNext,
   draft: text("Vermerk über jeder Seite, wenn es ein Entwurf ist, z. B. „ENTWURF“; fehlt sonst").optional(),
   qrPlaceholder: text("Entwurf: Text im Platzhalter an der Stelle des GiroCodes; null ohne GiroCode").nullable().optional(),
   paymentLinkPlaceholder: text("Entwurf: Text im Platzhalter an der Stelle des QR-Codes zum Zahlungslink; null ohne").nullable().optional(),
@@ -162,6 +166,7 @@ const line = z.strictObject({
   subtotal: row
     .optional()
     .describe("Zwischensumme als eigene Zeile nach der Position: Summe der Beträge seit der vorigen, auch ausgeblendeter; fehlt ohne und auf dem Lieferschein"),
+  ...spaltenZeile,
 });
 
 /** Abweichende Lieferanschrift (#913); steht außerdem als Zeile in meta, ein Layout braucht sie nur für einen eigenen Block */
@@ -186,16 +191,19 @@ export const belegDatenSchema = z
             unitPrice: text("Kopf der Spalte Einzelpreis"),
             vat: text("Kopf der Spalte Steuersatz"),
             net: text("Kopf der Spalte Betrag"),
+            ...spaltenKoepfe,
           })
           .describe("Köpfe der Positionstabelle in der Sprache des Belegs"),
         page: z.array(z.string()).describe('Teile von „Seite x von y“, z. B. ["Seite", "von"]'),
         notInTotal: text(
           "Angebot: Hinweis unter dem Betrag optionaler und alternativer Positionen, z. B. „nicht in der Angebotssumme“; fehlt sonst",
         ).optional(),
+        carry: text("Beschriftung zu lines[].carry, z. B. „Übertrag“; fehlt ohne Übertrag").optional(),
       })
       .describe("Beschriftungen in der Sprache des Belegs"),
     deliveryAddress: lieferanschrift,
     itemNumbers: flag("Spalte Artikelnummer zeigen"),
+    tableColumns,
     hideVatColumn: flag("Spalte Steuersatz weglassen (ein einziger Satz, abgewählt); fehlt auf dem Lieferschein").optional(),
     lines: z.array(line).describe("Positionen"),
     totals: totalsBlock.nullable().describe("Summenblock; null auf dem Lieferschein und beim Angebot nur mit laufenden Positionen"),
@@ -371,14 +379,17 @@ export const LAYOUT_GESTALTUNG = {
   foldMarks: { label: "Falz- und Lochmarken", felder: "look.foldMarks", belege: ALLE_BELEGE },
   giroCode: { label: "GiroCode", felder: "qr", belege: ["rechnung", "mahnung"] },
   paymentLink: { label: "Zahlungslink", felder: "paymentLink|paymentLinkQr", belege: ["rechnung", "mahnung"] },
-  itemNumber: { label: "Artikelnummer", felder: "itemNumbers", belege: ["rechnung", "angebot", "auftragsbestaetigung", "lieferschein"] },
-  vatColumn: { label: "Spalte USt je Position", felder: "hideVatColumn", belege: ["rechnung", "angebot", "auftragsbestaetigung"] },
+  itemNumber: { label: "Artikelnummer", felder: "itemNumbers|tableColumns", belege: ["rechnung", "angebot", "auftragsbestaetigung", "lieferschein"] },
+  vatColumn: { label: "Spalte USt je Position", felder: "hideVatColumn|tableColumns", belege: ["rechnung", "angebot", "auftragsbestaetigung"] },
   background: { label: "Briefpapier", felder: "background", belege: ALLE_BELEGE },
   backgroundPages: { label: "Seiten mit Briefpapier", felder: "look.backgroundPages", belege: ALLE_BELEGE },
   backgroundMargins: { label: "Rand links und rechts", felder: "look.marginLeft|look.marginRight", belege: ALLE_BELEGE },
   legalPosition: { label: "Registerangaben", felder: "look.legalPosition", belege: ALLE_BELEGE },
   footerAlign: { label: "Spalten ausrichten", felder: "look.footerAlign", belege: ALLE_BELEGE },
   footerAlignValues: { label: "Werte bündig", felder: "footerRows", belege: ALLE_BELEGE },
+  // Feinheiten des Blatts (packages/core/src/openbuch/blatt.ts), je Karte eine Meldung
+  blatt: { label: "Folgeseiten und Schriftgrößen", felder: "followHeader|look.pageNumber|look.type", belege: ALLE_BELEGE },
+  tableColumns: { label: "Spalten der Positionen", felder: "tableColumns", belege: ["rechnung", "angebot", "auftragsbestaetigung", "lieferschein"] },
 } as const satisfies Record<string, { label: string; felder: string; belege: readonly LayoutDocumentType[] }>;
 
 export type LayoutGestaltung = keyof typeof LAYOUT_GESTALTUNG;

@@ -12,13 +12,16 @@ export function positionsbilder(lines: readonly { image?: Logo }[]): { namen: (s
   return { namen: lines.map(({ image }) => image && namen.get(image.data)), dateien: [...namen].map(([data, name]) => ({ name, data })) };
 }
 
+type MitBildern = Pick<Letterhead, "logo" | "background" | "backgroundNext" | "bilder">;
+
 /** Bilder, die nur für einen Lauf als Dateien neben der Vorlage liegen: Logo, Briefpapier und die Bilder der Positionen */
-export const vorlagenBilder = ({ logo, background, bilder = [] }: Pick<Letterhead, "logo" | "background" | "bilder">): Bilddatei[] => [
+export const vorlagenBilder = ({ logo, background, backgroundNext, bilder = [] }: MitBildern): Bilddatei[] => [
   ...(logo ? [{ name: `logo.${logo.format}`, data: logo.data }] : []),
   ...(background ? [{ name: `briefpapier.${background.format}`, data: background.data }] : []),
+  ...(backgroundNext ? [{ name: `briefpapier-folge.${backgroundNext.format}`, data: backgroundNext.data }] : []),
   ...bilder,
 ];
 
 /** Dieselben Bilder für den Render-Prozess */
-export const renderBilder = (letterhead: Pick<Letterhead, "logo" | "background" | "bilder">) =>
+export const renderBilder = (letterhead: MitBildern) =>
   vorlagenBilder(letterhead).map(({ name, data }) => ({ name, base64: Buffer.from(data).toString("base64") }));

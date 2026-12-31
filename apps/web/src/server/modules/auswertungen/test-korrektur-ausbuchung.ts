@@ -1,4 +1,4 @@
-import { ACCOUNTS, type Kontenrahmen, type TaxShare } from "@haben/core";
+import { ACCOUNTS, type Kontenrahmen, type Rechtsform, type TaxShare } from "@haben/core";
 import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, expect } from "vitest";
 import { leeren, setupTestDb } from "../../test-db.ts";
@@ -76,7 +76,7 @@ export async function grundstand(u: Umgebung) {
 
 export async function firma(
   u: Umgebung,
-  input: { kontenrahmen: Kontenrahmen; versteuerung: "soll" | "ist"; rechtsform?: "einzelunternehmen" | "gmbh"; kleinunternehmer?: boolean },
+  input: { kontenrahmen: Kontenrahmen; versteuerung: "soll" | "ist"; rechtsform?: Rechtsform; kleinunternehmer?: boolean },
 ) {
   u.kr = input.kontenrahmen;
   await u.sql`update company set kontenrahmen = ${input.kontenrahmen}, versteuerung = ${input.versteuerung},

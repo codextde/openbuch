@@ -125,7 +125,9 @@ describe("Prüfung der Pflichtangaben", () => {
 });
 
 describe("Pflichtfelder im Quelltext", () => {
-  const vorlage = (datei: string) => readFileSync(join(templates, datei), "utf8");
+  const lesen = (datei: string) => readFileSync(join(templates, datei), "utf8");
+  // Die Zellen der Positionen setzt blatt.typ
+  const vorlage = (datei: string) => lesen(datei) + lesen("blatt.typ");
 
   it("jedes Pflichtfeld steht im Feldvertrag", () => {
     const schema = layoutJsonSchema();

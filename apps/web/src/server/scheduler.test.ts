@@ -68,6 +68,7 @@ vi.mock("./modules/umsatzsteuer/index.ts", () => ({
 }));
 vi.mock("./modules/online-zahlung/index.ts", () => ({ runDueOnlineZahlungen: vi.fn(async () => ({ bezahlt: 0, gebucht: 0, fehler: [] })) }));
 vi.mock("./modules/benachrichtigung/index.ts", () => ({
+  meldeBetrieb: vi.fn(async () => {}),
   meldeGeld: vi.fn(async () => {}),
   raeumeAuf: vi.fn(async () => {}),
   versendeMails: vi.fn(async () => ({ mails: 0, fehler: [] })),

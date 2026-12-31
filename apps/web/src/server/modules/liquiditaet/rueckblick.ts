@@ -47,6 +47,7 @@ const GRUPPE_JE_ZUORDNUNG: Record<Zuordnungsart, RueckblickGruppe> = {
   spende: "andere",
   aufladung: "andere",
   zuKlaeren: "andere",
+  posten: "andere",
 };
 
 export interface RueckblickBericht {

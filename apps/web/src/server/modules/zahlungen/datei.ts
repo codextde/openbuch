@@ -5,7 +5,10 @@ import {
   auftraggeber,
   type BelegzahlungInput,
   createLohnTransfer,
+  type belegUeberSchema,
+  belegUeber,
   erfasseBelegzahlung,
+  erfasseBelegzahlungIn,
   type lohnBarSchema,
   type LohnTransferInput,
   openAmount,
@@ -65,14 +68,26 @@ async function nurOffeneLoehne(tx: Tx, payslipIds: readonly string[], trotzdem =
   return staende;
 }
 
-/** Bar oder privat bezahlt: nicht, solange ein Auftrag an die Bank den Betrag schon überweist */
+/** Nicht, solange ein Auftrag an die Bank den Betrag schon überweist */
+async function belegOhneAuftrag(tx: Tx, { documentId, amount, skonto }: Pick<BelegzahlungInput, "documentId" | "amount" | "skonto">): Promise<void> {
+  await nurEineErzeugung(tx);
+  const beauftragt = beauftragterBetrag((await ueberweisungenJeBeleg([{ id: documentId, iban: null }], tx)).get(documentId) ?? []);
+  if (beauftragt > 0 && (skonto || amount + beauftragt > (await openAmount(documentId, tx)))) throw new ZahlungError(auftragLaeuftText(beauftragt));
+}
+
+/** Eine Auslage, die mit einer Reise erstattet wird, in deren Transaktion */
+export async function auslageErfassenIn(...[tx, actor, eingabe, ...rest]: Parameters<typeof erfasseBelegzahlungIn>): Promise<{ id: string }> {
+  await belegOhneAuftrag(tx, eingabe);
+  return erfasseBelegzahlungIn(tx, actor, eingabe, ...rest);
+}
+
+/** Bar oder privat bezahlt */
 export const belegzahlungErfassen = (actor: string, eingabe: BelegzahlungInput, heute: string) =>
-  erfasseBelegzahlung(actor, eingabe, heute, async (tx) => {
-    await nurEineErzeugung(tx);
-    const { documentId, amount, skonto } = eingabe;
-    const beauftragt = beauftragterBetrag((await ueberweisungenJeBeleg([{ id: documentId, iban: null }], tx)).get(documentId) ?? []);
-    if (beauftragt > 0 && (skonto || amount + beauftragt > (await openAmount(documentId, tx)))) throw new ZahlungError(auftragLaeuftText(beauftragt));
-  });
+  erfasseBelegzahlung(actor, eingabe, heute, (tx) => belegOhneAuftrag(tx, eingabe));
+
+/** Von einem Darlehensgeber bezahlt oder mit einer Anzahlung verrechnet */
+export const belegUeberErfassen = (actor: string, eingabe: z.input<typeof belegUeberSchema>, heute: string) =>
+  belegUeber(actor, eingabe, heute, (tx) => belegOhneAuftrag(tx, eingabe));
 
 /** Eine Datei von der Seite Lohn: nicht an eine gesperrte IBAN und nicht zusätzlich zu einem Auftrag an die Bank */
 export function lohndateiErzeugen(actor: string, eingabe: LohnTransferInput, now = new Date()): Promise<{ id: string; filename: string }> {

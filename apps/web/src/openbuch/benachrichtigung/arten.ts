@@ -14,7 +14,7 @@ export const WEG_LABEL: Record<keyof Wege, string> = { app: "In OpenBuch", mail:
 interface ArtAngaben {
   label: string;
   hinweis: string;
-  gruppe: "arbeit" | "geld";
+  gruppe: "arbeit" | "geld" | "betrieb";
   /** Wer diese Seite nicht öffnen darf, erfährt auch nichts davon */
   seite: string;
   vorgabe: Wege;
@@ -68,6 +68,48 @@ export const BENACHRICHTIGUNGEN = {
     gruppe: "geld",
     seite: "/bank/verbindungen",
     vorgabe: NUR_APP,
+  },
+  beleg: {
+    label: "Neuer Beleg zu prüfen",
+    hinweis: "Per E-Mail, über ein Programm oder von anderen hochgeladen.",
+    gruppe: "betrieb",
+    seite: "/belege",
+    vorgabe: NUR_APP,
+  },
+  ueberfaellig: {
+    label: "Rechnung überfällig",
+    hinweis: "Am Tag nach der Fälligkeit.",
+    gruppe: "betrieb",
+    seite: "/rechnungen",
+    vorgabe: NUR_APP,
+  },
+  steuer: {
+    label: "Steuertermin",
+    hinweis: "An denselben Tagen vorher wie die Erinnerung per E-Mail.",
+    gruppe: "betrieb",
+    seite: "/fristen",
+    vorgabe: NUR_APP,
+  },
+  postfach: {
+    label: "Postfach für Belege gestört",
+    hinweis: "Wenn der Abruf zweimal nacheinander scheitert.",
+    gruppe: "betrieb",
+    seite: "/belege",
+    vorgabe: { app: true, mail: true, push: true },
+  },
+  morgens: {
+    label: "Jeden Morgen: was wartet",
+    hinweis: "Belege, Überfälliges, offene Umsätze und Termine, wenn sich etwas geändert hat.",
+    gruppe: "betrieb",
+    seite: "/benachrichtigungen",
+    vorgabe: { app: false, mail: false, push: false },
+  },
+  montags: {
+    label: "Jeden Montag: was wartet",
+    hinweis: "Dasselbe einmal in der Woche. Wartet nichts, kommt nichts.",
+    gruppe: "betrieb",
+    seite: "/benachrichtigungen",
+    vorgabe: { app: false, mail: false, push: false },
   },
 } as const satisfies Record<string, ArtAngaben>;
 

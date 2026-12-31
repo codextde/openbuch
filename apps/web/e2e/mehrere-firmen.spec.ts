@@ -1,6 +1,8 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
 import { CUSTOMERS, durchlaufSeite, einrichten, kontaktAnlegen, kontrasteInThemes, ohneAxeVerstoesse } from "./einrichtung.ts";
+import { receiptJpeg } from "./belegbild.ts";
 import { YEAR } from "./daten.ts";
+import { netzSchalter } from "./netz.ts";
 import { gehe, warteAufSeite } from "./warten.ts";
 import { PASSWORT_LINK_UNGUELTIG } from "../src/lib/passwort.ts";
 import { TEILEN_OHNE_FIRMA } from "../src/openbuch/firmen/pfad.ts";
@@ -124,6 +126,46 @@ test("Links in neuen Tabs und das Teilen raten keine Firma", async () => {
   expect(geteilt.status()).toBe(303);
   await gehe(page, geteilt.headers()["location"]!);
   await expect(page.getByText(TEILEN_OHNE_FIRMA)).toBeVisible();
+});
+
+test("ein Scan, der auf Verbindung wartet, geht in seine Firma, auch wenn eine andere offen ist", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const netz = await netzSchalter();
+  const handy = await browser.newContext({
+    storageState: await page.context().storageState(),
+    serviceWorkers: "allow",
+    proxy: netz.proxy,
+    viewport: { width: 390, height: 844 },
+  });
+  const seite = await handy.newPage();
+  await gehe(seite, `${PFAD}/belege/scannen?liste=true`);
+  await seite.getByLabel("Ohne Netz scannen").check();
+  await expect(seite.getByLabel("Ohne Netz scannen")).toBeEnabled();
+  await expect(seite.getByLabel("Ohne Netz scannen")).toBeChecked();
+
+  // Ohne Server kommt die Seite vom Gerät; die Firma steht in ihrer Adresse
+  netz.stelle("aus");
+  await seite.goto(`${PFAD}/belege/scannen`);
+  await seite.getByLabel("Fotos auswählen").setInputFiles({ name: "bon.jpg", mimeType: "image/jpeg", buffer: await receiptJpeg(browser) });
+  await seite.getByRole("button", { name: "Hochladen", exact: true }).click();
+  await expect(seite.getByRole("heading", { name: "Ein Beleg wartet auf Verbindung" })).toBeVisible();
+
+  netz.stelle("scans-aus");
+  await gehe(seite, `${pfadErste}/belege/scannen?liste=true`);
+  await expect(seite.getByRole("heading", { name: "Keine Scans" })).toBeVisible();
+  await expect(seite.getByText("Ein Scan wartet hier für")).toContainText(ZWEITE);
+
+  // Offen ist die erste Firma, und von dort geht er hinaus
+  netz.stelle("an");
+  await gehe(seite, `${pfadErste}/belege`);
+  const belege = async (pfad: string) => {
+    await gehe(page, `${pfad}/belege?status=alle`);
+    return page.locator('main a[href*="/belege/"]').filter({ hasText: /Scan/ }).count();
+  };
+  await expect.poll(() => belege(PFAD), { timeout: 30_000 }).toBe(1);
+  expect(await belege(pfadErste)).toBe(0);
+  await handy.close();
+  await netz.schliessen();
 });
 
 async function einladen(pfad = PFAD): Promise<string> {

@@ -56,10 +56,11 @@ const auftragOhneZahlung = ({ auftrag }: UeberweisungPosten): boolean =>
 /**
  * Wohin „Noch einmal überweisen“ führt, immer nur auf einem Weg. Belege, Löhne, Steuern und alles aus einem Auftrag ohne Zahlung
  * stehen unter „Vorbereitet“; nur dort greifen die Sperren gegen doppelte Zahlungen, eine freie Kopie käme noch dazu. Beiträge
- * und Lohnsteuer entstehen auf der Seite Lohn und gehen nur dort. null: gar nicht.
+ * und Lohnsteuer entstehen auf der Seite Lohn und gehen nur dort, die Erstattung einer Reise nur an der Reise. null: gar nicht.
  */
-export function nochmalUeber(p: UeberweisungPosten): "vorbereitet" | "frei" | "eigen" | null {
+export function nochmalUeber(p: UeberweisungPosten): "vorbereitet" | "frei" | "eigen" | "reise" | null {
   if (auftragOffen(p) || (p.art === "lohn" && p.payslipId === null)) return null;
+  if (p.reiseId && !auftragOhneZahlung(p)) return "reise";
   return (p.art === "frei" || p.art === "eigen") && !auftragOhneZahlung(p) ? p.art : "vorbereitet";
 }
 

@@ -1,4 +1,4 @@
-import { PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFNumber, PDFRef, PDFString } from "pdf-lib";
+import { PDFArray, PDFDict, PDFDocument, PDFHexString, PDFName, PDFNumber, type PDFPage, PDFRef, PDFString } from "pdf-lib";
 import type { LetterheadOptions } from "@haben/core";
 
 export { pruefeBriefpapierPdf } from "./briefpapier-pdf-pruefung.ts";
@@ -66,18 +66,16 @@ function kopiereDruckbareLinks(
   }
 }
 
-/** Legt die erste PDF-Seite unter Typsts Seiten; eigene Layouts durchlaufen denselben Nachbearbeitungsschritt. */
-export async function briefpapierUnterlegen(
-  pdf: Uint8Array,
-  briefpapier: Uint8Array,
-  options?: Pick<LetterheadOptions, "backgroundPages">,
-): Promise<Uint8Array> {
-  const ziel = await PDFDocument.load(pdf, { updateMetadata: false });
-  const quelle = await PDFDocument.load(briefpapier, { updateMetadata: false });
-  const quelleSeite = quelle.getPages()[0];
-  if (!quelleSeite) throw new Error("Das PDF-Briefpapier enthält keine einbindbare Seite.");
-  const crop = quelleSeite.getCropBox();
-  const winkel = ((quelleSeite.getRotation().angle % 360) + 360) % 360;
+/** Welche Seiten des Belegs welche Seite des Briefpapiers bekommen */
+export interface BriefpapierSeiten extends Pick<LetterheadOptions, "backgroundPages"> {
+  /** Folgeseiten auf Seite 2 der Datei; hat sie nur eine, gilt backgroundPages */
+  zweiteSeite?: boolean;
+}
+
+/** Eine Seite des Briefpapiers, eingebettet und aufgerichtet */
+async function einbetten(ziel: PDFDocument, seite: PDFPage) {
+  const crop = seite.getCropBox();
+  const winkel = ((seite.getRotation().angle % 360) + 360) % 360;
   if (![0, 90, 180, 270].includes(winkel)) throw new Error("Das PDF-Briefpapier hat eine ungültige Seitendrehung.");
   const transformationsmatrix: [number, number, number, number, number, number] =
     winkel === 90
@@ -87,18 +85,31 @@ export async function briefpapierUnterlegen(
         : winkel === 270
           ? [0, 1, -1, 0, crop.y + crop.height, -crop.x]
           : [1, 0, 0, 1, -crop.x, -crop.y];
-  const eingebetteteSeite = await ziel.embedPage(
-    quelleSeite,
+  const eingebettet = await ziel.embedPage(
+    seite,
     { left: crop.x, bottom: crop.y, right: crop.x + crop.width, top: crop.y + crop.height },
     transformationsmatrix,
   );
-  if (!eingebetteteSeite) throw new Error("Das PDF-Briefpapier enthält keine einbindbare Seite.");
-  const quellengroesse = { width: winkel % 180 === 0 ? crop.width : crop.height, height: winkel % 180 === 0 ? crop.height : crop.width };
+  if (!eingebettet) throw new Error("Das PDF-Briefpapier enthält keine einbindbare Seite.");
+  const groesse = { width: winkel % 180 === 0 ? crop.width : crop.height, height: winkel % 180 === 0 ? crop.height : crop.width };
+  return { seite, crop, winkel, eingebettet, groesse };
+}
+
+/** Legt Seiten des Briefpapiers unter Typsts Seiten; eigene Layouts durchlaufen denselben Nachbearbeitungsschritt. */
+export async function briefpapierUnterlegen(pdf: Uint8Array, briefpapier: Uint8Array, options?: BriefpapierSeiten): Promise<Uint8Array> {
+  const ziel = await PDFDocument.load(pdf, { updateMetadata: false });
+  const quelle = await PDFDocument.load(briefpapier, { updateMetadata: false });
+  const [ersteSeite, zweiteSeite] = quelle.getPages();
+  if (!ersteSeite) throw new Error("Das PDF-Briefpapier enthält keine einbindbare Seite.");
   const seiten = ziel.getPages();
-  const nurErste = options?.backgroundPages !== "alle";
+  const erste = await einbetten(ziel, ersteSeite);
+  const eigene = options?.zweiteSeite && zweiteSeite && seiten.length > 1 ? await einbetten(ziel, zweiteSeite) : undefined;
+  const folge = eigene ?? (options?.backgroundPages === "alle" ? erste : undefined);
 
   for (const [index, seite] of seiten.entries()) {
-    if (nurErste && index > 0) continue;
+    const blatt = index === 0 ? erste : folge;
+    if (!blatt) continue;
+    const { groesse: quellengroesse, crop, winkel } = blatt;
     const zielgroesse = seite.getSize();
     const zielseite = seite.getMediaBox();
     const scale = Math.min(zielgroesse.width / quellengroesse.width, zielgroesse.height / quellengroesse.height);
@@ -108,7 +119,7 @@ export async function briefpapierUnterlegen(
     const y = (zielgroesse.height - height) / 2;
     const positionX = zielseite.x + x;
     const positionY = zielseite.y + y;
-    const resourceName = seite.node.newXObject("Briefpapier", eingebetteteSeite.ref);
+    const resourceName = seite.node.newXObject("Briefpapier", blatt.eingebettet.ref);
     const stream = ziel.context.register(
       ziel.context.stream(
         new TextEncoder().encode(
@@ -123,7 +134,7 @@ export async function briefpapierUnterlegen(
       seite.node.set(PDFName.of("Contents"), ziel.context.obj([stream, originalStream]));
     } else seite.node.set(PDFName.of("Contents"), ziel.context.obj([stream]));
 
-    kopiereDruckbareLinks(quelle, quelleSeite, seite, crop, winkel, scale, x, y);
+    kopiereDruckbareLinks(quelle, blatt.seite, seite, crop, winkel, scale, x, y);
   }
   return ziel.save({ useObjectStreams: false });
 }

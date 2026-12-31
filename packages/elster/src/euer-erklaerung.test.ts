@@ -396,6 +396,18 @@ describe("Anlage EÜR (E77) mit AVEÜR", () => {
     expect(buildEuerXml({ ...base, allgemein, figures, anlagen: [] })).not.toContain("E6003702");
   });
 
+  it("übermittelt die Kosten der Wege mit dem Firmenwagen in Zeile 72 ohne Vorzeichen und zieht sie von der Summe ab", () => {
+    // Schema E77-2025.xsd: Fahrtkosten_Nutzungseinlage, Fahrtkosten_Arbeitsweg, Entfernungspausch_Familienheimfahrt in dieser Reihenfolge
+    const mitWegen = { ...figures, fahrtNutzungseinlage: 37_200, fahrtenArbeitsweg: -324_000, entfernungspauschale: 164_160 };
+    const xml = buildEuerXml({ ...base, allgemein, figures: mitWegen, anlagen: [] });
+    expect(checkXml(xml)).toBeUndefined();
+    expect(xml).toMatch(/<Fahrtkosten_Arbeitsweg>\s*<Sum>\s*<E6002701>3240,00<\/E6002701>/);
+    const [nutzung, kosten, pauschale] = order(xml, ["E6006103", "E6002701", "E6003702"]);
+    expect(nutzung! < kosten! && kosten! < pauschale!).toBe(true);
+    expect(euerTotals(mitWegen).ausgaben).toBe(2_600_000 + 37_200 - 324_000 + 164_160);
+    expect(buildEuerXml({ ...base, allgemein, figures, anlagen: [] })).not.toContain("E6002701");
+  });
+
   it("übermittelt Geschenke und Bewirtung, den nicht abziehbaren Teil nur nachrichtlich", () => {
     const mitBewirtung = { ...figures, geschenke: 15_000, bewirtung: 7_000, bewirtungNichtAbziehbar: 3_000 };
     const xml = buildEuerXml({ ...base, allgemein, figures: mitBewirtung, anlagen: [] });
