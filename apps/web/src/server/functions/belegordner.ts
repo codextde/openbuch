@@ -30,10 +30,7 @@ export const saveBelegordner = createServerFn({ method: "POST" })
 export const removeBelegordner = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(idSchema)
-  .handler(async ({ data, context }) => {
-    await ordnerEntfernen(context.user.id, data.id);
-    return { ok: true };
-  });
+  .handler(({ data, context }) => ordnerEntfernen(context.user.id, data.id));
 
 export const fetchBelegordner = createServerFn({ method: "POST" })
   .middleware([authMiddleware])

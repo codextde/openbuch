@@ -97,7 +97,8 @@ async function datei(ordner: Belegordner, quelle: Quelle, d: OrdnerDatei, lauf: 
     lauf[ergebnis.ergebnis === "uebernommen" ? "neu" : ergebnis.ergebnis]++;
     if (ergebnis.ergebnis === "abgelehnt") return;
   }
-  await quelle.ablegen(d.name, d.id);
+  // Ersetzt, seit OpenBuch sie gelesen hat: Der nächste Lauf liest die neue
+  if (!(await quelle.ablegen(d))) return;
   const z = belegordnerDateien;
   await withActor(ORDNER_ACTOR, (tx) =>
     tx

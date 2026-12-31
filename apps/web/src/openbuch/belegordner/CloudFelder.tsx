@@ -6,7 +6,7 @@ import { NewTabLink } from "../../components/NewTabLink.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { errorMessage } from "../../lib/format.ts";
 import { useAction } from "../../lib/use-action.ts";
-import { connectBelegcloud, disconnectBelegcloud, type getBelegordner, listCloudordner } from "../../server/functions/belegordner.ts";
+import { connectBelegcloud, disconnectBelegcloud, type getBelegordner, listCloudordner, type removeBelegordner } from "../../server/functions/belegordner.ts";
 import { AnmeldeFelder } from "../anmeldung/AnmeldeFelder.tsx";
 import { QUELLCODE } from "../Herkunft.tsx";
 
@@ -14,6 +14,14 @@ type Clouds = Awaited<ReturnType<typeof getBelegordner>>["clouds"];
 export const CLOUDARTEN = ["onedrive", "googledrive", "dropbox"] as const;
 export type Cloudart = (typeof CLOUDARTEN)[number];
 export const istCloud = (art: string): art is Cloudart => CLOUDARTEN.some((a) => a === art);
+
+/** Was nach dem Abmelden beim Anbieter noch offen ist; leer: nichts */
+export function trennungText({ name, bei }: Clouds[Cloudart], trennung: Awaited<ReturnType<typeof removeBelegordner>>): string {
+  if (!trennung || trennung.widerrufen) return "";
+  return trennung.geteilt
+    ? `OpenBuch ist von ${name} abgemeldet. Bei Google bleibt der Zugriff bestehen, denn dein Postfach für E-Mails nutzt dieselbe App.`
+    : `OpenBuch ist von ${name} abgemeldet. Entzieh OpenBuch den Zugriff auch in deinem ${bei}-Konto.`;
+}
 
 const DOKU = `${QUELLCODE}/blob/main/docs/belegordner.md#cloud`;
 
@@ -68,6 +76,7 @@ export function CloudOrdnerwahl({
   pfad,
   onChange,
   abmelden,
+  onAbgemeldet,
   fehler,
 }: {
   art: Cloudart;
@@ -77,6 +86,8 @@ export function CloudOrdnerwahl({
   onChange: (wahl: { adresse: string; pfad: string }) => void;
   /** Nur solange noch kein Ordner das Konto nutzt */
   abmelden: boolean;
+  /** Mit dem, was beim Anbieter noch offen ist */
+  onAbgemeldet: (text: string) => void;
   fehler: string | undefined;
 }) {
   const router = useRouter();
@@ -118,7 +129,7 @@ export function CloudOrdnerwahl({
             disabled={busy}
             onClick={() =>
               void run(async () => {
-                await trennen({ data: { art } });
+                onAbgemeldet(trennungText(clouds[art], await trennen({ data: { art } })));
                 await router.invalidate();
               })
             }

@@ -57,6 +57,9 @@ export function googledrive(http: CloudHttp) {
     return daten.id;
   }
 
+  const kennzeichenVon = ({ id, md5Checksum, modifiedTime }: Pick<z.output<typeof dateiSchema>, "id" | "md5Checksum" | "modifiedTime">) =>
+    `${id}-${md5Checksum || modifiedTime}`.slice(0, 300);
+
   return {
     /** Ganz oben: „Meine Ablage“ und danach die geteilten Ablagen */
     async ordner(eltern: string | null): Promise<CloudOrdner[]> {
@@ -72,14 +75,18 @@ export function googledrive(http: CloudHttp) {
         const dateien = await suchen(`${zitiert(adresse)} in parents`);
         return nachName(dateien.filter((d) => !d.mimeType.startsWith("application/vnd.google-apps.") && !uebersprungen(d.name))).map((d) => ({
           ...{ id: d.id, name: d.name, groesse: d.size },
-          ...{ kennzeichen: `${d.id}-${d.md5Checksum || d.modifiedTime}`.slice(0, 300), frisch: nochFrisch(d.jetzt, d.modifiedTime) },
+          ...{ kennzeichen: kennzeichenVon(d), frisch: nochFrisch(d.jetzt, d.modifiedTime) },
         }));
       },
       lesen: (_name, id) => http.datei(datei(id!, { alt: "media" })),
-      async ablegen(_name, id) {
+      async ablegen({ id, kennzeichen }) {
         const unter = await unterordner();
+        // Eine Bedingung beim Verschieben kennt die Drive API nicht: gleich davor noch einmal nachsehen
+        const { daten } = await http.lesen(dateiSchema, datei(id!, { fields: "id,name,md5Checksum,modifiedTime" }));
+        if (kennzeichenVon(daten) !== kennzeichen) return false;
         const response = await http.anfrage(datei(id!, { addParents: unter, removeParents: adresse, fields: "id" }), { method: "PATCH", json: {} });
         await response.body?.cancel();
+        return true;
       },
     }),
   };

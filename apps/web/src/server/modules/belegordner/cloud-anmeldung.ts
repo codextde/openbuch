@@ -6,7 +6,7 @@ import { db } from "../../db/index.ts";
 import { belegordner, belegordnerKonten, CLOUD_ARTEN, type CloudArt } from "../../db/openbuch/belegordner.ts";
 import { env } from "../../env.ts";
 import { ANBIETER, dienstVon } from "./cloud-anbieter.ts";
-import { geheimnisVon, type Kontogeheimnis, kontoZeile, ordnerDort, versiegeln } from "./cloud-konto.ts";
+import { geheimnisVon, type Kontogeheimnis, kontoZeile, zugriffBeenden, ordnerDort, versiegeln } from "./cloud-konto.ts";
 import { OrdnerError } from "./quelle.ts";
 
 /* „Bei Google anmelden“ und so weiter in den Belegordnern: Client eintragen, anmelden, Rückleitung */
@@ -83,7 +83,7 @@ export async function beendeCloud(actor: string, rueckleitung: Rueckleitung, now
 }
 
 async function abschliessen(actor: string, { code, error, beschreibung }: Rueckleitung, { art, anmeldung }: Offen, now: Date) {
-  const { bei, rechte, konto: kontoVon, widerrufen, name } = ANBIETER[art];
+  const { bei, rechte, konto: kontoVon, name } = ANBIETER[art];
   const { clientId, clientSecret, tenant } = anmeldung;
   const client = { clientId, clientSecret, tenant };
   const dienst = dienstVon(art, tenant);
@@ -113,8 +113,7 @@ async function abschliessen(actor: string, { code, error, beschreibung }: Rueckl
     await tx.update(belegordner).set({ letzterLauf: null, letzterFehler: "" }).where(eq(belegordner.art, art));
     return anderes ? vorher! : null;
   });
-  const { refreshToken: alterToken, clientSecret: altesGeheimnis = "" } = (alt && geheimnisVon(alt)) ?? {};
-  if (alt && alterToken) await widerrufen({ clientId: alt.clientId, clientSecret: altesGeheimnis, tenant: alt.tenant }, alterToken);
+  if (alt) await zugriffBeenden(alt);
 }
 
 /** Für die Seite: je Anbieter der eingetragene Client, das Konto und woran die letzte Anmeldung scheiterte */

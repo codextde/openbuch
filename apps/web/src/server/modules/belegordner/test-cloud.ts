@@ -34,7 +34,8 @@ export interface Testcloud {
   anfragen: string[];
   erneuerungen: number;
   widerrufen: string[];
-  stoerung: { rechte?: string; error?: string; beschreibung?: string; entzogen?: boolean; bremse?: number; pause?: string; ort?: string };
+  /** `widerruf`: Mit diesem Status lehnt der Anbieter es ab, den Zugriff zu beenden */
+  stoerung: { widerruf?: number; rechte?: string; error?: string; beschreibung?: string; entzogen?: boolean; bremse?: number; pause?: string; ort?: string };
   /** Eigene Antwort statt der nachgebauten */
   antwort: ((weg: string) => [number, object] | null) | null;
   lege(name: string, inhalt: Uint8Array | null, wo?: { eltern?: string; geaendert?: Date; mime?: string }): string;
@@ -111,13 +112,14 @@ function seite(cloud: Testcloud, eltern: string, ab: number, passt: (k: Knoten) 
 }
 
 /** Microsoft Graph: learn.microsoft.com/graph/api/resources/driveitem */
-function graph(cloud: Testcloud, { method, pfad, params, body }: Anfrage): Antwort {
+function graph(cloud: Testcloud, { method, pfad, params, body, kopf }: Anfrage): Antwort {
   const weg = pfad.replace("/v1.0/me/drive/", "");
   const nichtDa: Antwort = [404, { error: { code: "itemNotFound", message: "Item not found" } }];
   const vergeben: Antwort = [409, { error: { code: "nameAlreadyExists", message: "Name already exists" } }];
   const zeigen = (k: Knoten) => ({
     ...{ id: k.id, name: k.name, size: k.inhalt?.length ?? 0, lastModifiedDateTime: k.geaendert.toISOString() },
-    ...(k.inhalt ? { file: { mimeType: "application/pdf" }, cTag: `"c:{${k.id}},${sha(k.inhalt).slice(0, 8)}"` } : { folder: { childCount: 0 } }),
+    ...(k.inhalt ? { file: { mimeType: "application/pdf" } } : { folder: { childCount: 0 } }),
+    cTag: k.inhalt ? `"c:{${k.id}},${sha(k.inhalt).slice(0, 8)}"` : "",
   });
   const [, id = WURZEL, rest = ""] = /^(?:root|items\/([^/:]+))(.*)$/.exec(weg) ?? [];
   if (id !== WURZEL && !cloud.knoten.has(id)) return nichtDa;
@@ -139,6 +141,8 @@ function graph(cloud: Testcloud, { method, pfad, params, body }: Anfrage): Antwo
   // Der Inhalt liegt unter einer eigenen, schon berechtigten Adresse
   if (rest === "/content") return [302, null, { location: `${cloud.stoerung.ort ?? cloud.url}/speicher/${id}` }];
   const knoten = cloud.knoten.get(id)!;
+  if (kopf["if-match"] !== undefined && kopf["if-match"] !== zeigen(knoten).cTag)
+    return [412, { error: { code: "preconditionFailed", message: "ETag does not match current item's value" } }];
   const neu = JSON.parse(body) as { name: string; parentReference: { id: string } };
   if (kind(neu.parentReference.id, neu.name)) return vergeben;
   Object.assign(knoten, { name: neu.name, eltern: neu.parentReference.id });
@@ -169,7 +173,7 @@ function drive(cloud: Testcloud, { method, pfad, params, body }: Anfrage): Antwo
   if (!knoten) return [404, { error: { code: 404, message: `File not found: ${id}.`, errors: [{ reason: "notFound" }] } }];
   if (params.get("alt") === "media") return [200, knoten.inhalt];
   if (method === "PATCH" && knoten.eltern === params.get("removeParents")) knoten.eltern = params.get("addParents")!;
-  return [200, { id, trashed: knoten.geloescht ?? false }];
+  return [200, { ...zeigen(knoten), trashed: knoten.geloescht ?? false }];
 }
 
 /** Dropbox API v2: dropbox.com/developers/documentation/http/documentation */
@@ -186,6 +190,7 @@ function dropbox(cloud: Testcloud, { pfad, kopf, body }: Anfrage): Antwort {
   const elternVon = (p: string) => unter(p.slice(0, p.lastIndexOf("/")))?.id ?? WURZEL;
   if (weg === "users/get_current_account") return [200, { account_id: cloud.konto.kennung, email: cloud.konto.adresse }];
   if (weg === "auth/token/revoke") {
+    if (cloud.stoerung.widerruf) return [cloud.stoerung.widerruf, {}];
     cloud.widerrufen.push("dropbox");
     return [200, null];
   }
@@ -199,6 +204,10 @@ function dropbox(cloud: Testcloud, { pfad, kopf, body }: Anfrage): Antwort {
     if (unter(daten.path!)) return [409, { error_summary: "path/conflict/folder/..", error: { ".tag": "path" } }];
     cloud.lege(daten.path!.split("/").at(-1)!, null, { eltern: elternVon(daten.path!) });
     return [200, {}];
+  }
+  if (weg === "files/get_metadata") {
+    const da = unter(daten.path!);
+    return da ? [200, zeigen(da)] : nichtDa("path");
   }
   if (weg === "files/download") {
     const da = unter((JSON.parse(String(kopf["dropbox-api-arg"])) as { path: string }).path);
@@ -238,6 +247,7 @@ export async function starteCloudServer({ port = 0 } = {}): Promise<Testcloud> {
     if (/\/(auth|authorize)$/.test(pfad)) return anmelden(params);
     if (/\/token$/.test(pfad)) return tauschen(new URLSearchParams(body), pfad);
     if (pfad === "/revoke") {
+      if (cloud.stoerung.widerruf) return [cloud.stoerung.widerruf, {}];
       cloud.widerrufen.push(new URLSearchParams(body).get("token")!);
       return [200, {}];
     }

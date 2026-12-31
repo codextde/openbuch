@@ -104,24 +104,30 @@ export function webdavQuelle({ adresse, benutzer, passwort, ziel }: DavZugang, h
     throw new OrdnerError(STATUS[response.status] ?? `Der WebDAV-Server antwortet mit HTTP ${response.status}.`);
   }
 
+  async function auflisten(url: string, depth: "0" | "1"): Promise<OrdnerDatei[]> {
+    const response = await anfrage("PROPFIND", url, { headers: { depth, "content-type": "application/xml; charset=utf-8" }, body: PROPFIND });
+    if (response.status !== 207) throw new OrdnerError("Unter dieser Adresse antwortet kein WebDAV-Ordner.");
+    return eintraege(new TextDecoder().decode(await begrenzt(response, MAX_LISTE)), serverzeit(response));
+  }
+
   return {
     async liste() {
-      const response = await anfrage("PROPFIND", adresse, { headers: { depth: "1", "content-type": "application/xml; charset=utf-8" }, body: PROPFIND });
-      if (response.status !== 207) throw new OrdnerError("Unter dieser Adresse antwortet kein WebDAV-Ordner.");
-      const dateien = eintraege(new TextDecoder().decode(await begrenzt(response, MAX_LISTE)), serverzeit(response));
+      const dateien = await auflisten(adresse, "1");
       return dateien.sort((a, b) => a.name.localeCompare(b.name, "de"));
     },
     async lesen(name) {
       return begrenzt(await anfrage("GET", zu(name)), MAX_DOCUMENT_SIZE);
     },
-    async ablegen(name) {
+    async ablegen({ name, kennzeichen }) {
       // 405: Den Unterordner gibt es schon
       await (await anfrage("MKCOL", zu(ziel), {}, [405])).body?.cancel();
+      // Nicht mit If-Match: Dessen 412 wäre von einem vergebenen Namen nicht zu unterscheiden, und nicht jeder Server prüft es
+      if ((await auflisten(zu(name), "0"))[0]?.kennzeichen !== kennzeichen) return false;
       // let: zählt, bis ein Name frei ist; 412 heißt, es gibt ihn schon
       for (let nr = 1; nr <= 100; nr++) {
         const response = await anfrage("MOVE", zu(name), { headers: { destination: zu(ziel, namensfolge(name, nr)), overwrite: "F" } }, [412]);
         await response.body?.cancel();
-        if (response.status !== 412) return;
+        if (response.status !== 412) return true;
       }
       throw new OrdnerError(`In „${ziel}“ gibt es schon zu viele Dateien mit dem Namen „${name}“.`);
     },

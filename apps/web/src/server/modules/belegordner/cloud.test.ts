@@ -1,5 +1,5 @@
 import type postgres from "postgres";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { CloudArt } from "../../db/openbuch/belegordner.ts";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 import { starteCloudServer, type Testcloud, TESTCLIENT } from "./test-cloud.ts";
@@ -80,6 +80,25 @@ describe.skipIf(!testDatabaseUrl)("Belegordner in der Cloud (Postgres)", { timeo
       expect(await belege()).toHaveLength(4);
     });
 
+    it("lässt eine Datei liegen, die jemand zwischen Lesen und Verschieben ersetzt, und holt sie beim nächsten Mal", async () => {
+      const { id, eltern } = await eingerichtet(art);
+      // Ein Scanner nimmt immer denselben Namen
+      const scan = cloud.lege("scan.png", bild(1), { eltern });
+      const stand = { gelesen: false };
+      cloud.antwort = (weg) => {
+        if (stand.gelesen) cloud.knoten.get(scan)!.inhalt = bild(2);
+        stand.gelesen ||= weg.endsWith("/content") || weg.endsWith("/files/download") || weg === `GET /drive/v3/files/${scan}`;
+        return null;
+      };
+      expect(await m.ordnerAbrufen(id)).toEqual({ ...keine, neu: 1 });
+      expect(cloud.pfade()).toEqual(["Belege/scan.png"]);
+      cloud.antwort = null;
+      expect(await m.ordnerAbrufen(id)).toEqual({ ...keine, neu: 1 });
+      expect(await belege()).toEqual(["scan.png", "scan.png"]);
+      expect(cloud.pfade()).toEqual(["Belege/Übernommen/scan.png"]);
+      expect(await sql`select distinct sha256 from documents`).toHaveLength(2);
+    });
+
     it("erneuert ein abgelaufenes Zugriffstoken einmal und wartet, wenn der Anbieter bremst", async () => {
       const { id, eltern } = await eingerichtet(art);
       cloud.lege("a.png", bild(1), { eltern });
@@ -122,7 +141,7 @@ describe.skipIf(!testDatabaseUrl)("Belegordner in der Cloud (Postgres)", { timeo
       const [zeile] = await sql`select ciphertext from openbuch_belegordner_konten`;
       expect(Buffer.from(zeile!.ciphertext as Uint8Array).toString("latin1")).not.toContain(TESTCLIENT.clientSecret);
       expect(await m.kontoTrennen(ACTOR, art)).toBeNull();
-      await m.ordnerEntfernen(ACTOR, id);
+      expect(await m.ordnerEntfernen(ACTOR, id)).toEqual({ widerrufen: art !== "onedrive" });
       expect(await sql`select 1 from openbuch_belegordner_konten`).toHaveLength(0);
       // Bei Microsoft gibt es keinen Widerruf durch die App
       expect(cloud.widerrufen).toHaveLength(art === "onedrive" ? 0 : 1);
@@ -151,6 +170,52 @@ describe.skipIf(!testDatabaseUrl)("Belegordner in der Cloud (Postgres)", { timeo
       expect(laeufe.map((l) => l.status).sort()).toEqual(["fulfilled", "rejected"]);
       expect(await belege()).toHaveLength(3);
       expect(cloud.pfade().every((p) => p.startsWith("Belege/Übernommen/"))).toBe(true);
+    });
+  });
+
+  it.each(["googledrive", "dropbox"] as const)("sagt nach dem letzten Ordner, wenn sich der Zugriff bei %s nicht beenden lässt", async (art) => {
+    const { id } = await eingerichtet(art);
+    cloud.stoerung.widerruf = 503;
+    expect(await m.ordnerEntfernen(ACTOR, id)).toEqual({ widerrufen: false });
+    expect(await sql`select 1 from openbuch_belegordner_konten`).toHaveLength(0);
+  });
+
+  describe("Google Drive und Postfach mit derselben App bei Google", () => {
+    const postfach = async (clientId: string, konto: string) => {
+      const { encrypt } = await import("../../crypto.ts");
+      const geheim = encrypt(Buffer.from(JSON.stringify({ clientSecret: "geheim", refreshToken: "postfach-token" })));
+      await sql`insert into openbuch_mail_accounts (id, client_id, ciphertext, address, account_id, from_address, connected_at)
+        values ('google', ${clientId}, ${geheim}, 'max@firma.example', ${konto}, 'max@firma.example', now())`;
+    };
+    afterEach(() => sql`delete from openbuch_mail_accounts`);
+
+    it("lässt dem Postfach den Zugriff, wenn der letzte Ordner in Drive geht", async () => {
+      const { id } = await eingerichtet("googledrive");
+      // Ein anderer Client im selben Projekt: Vor dem Strich steht dessen Nummer
+      await postfach("client-2", "konto-1");
+      expect(await m.ordnerEntfernen(ACTOR, id)).toEqual({ widerrufen: false, geteilt: true });
+      expect(cloud.widerrufen).toEqual([]);
+      expect(await sql`select 1 from openbuch_belegordner_konten`).toHaveLength(0);
+    });
+
+    it("beendet ihn, wenn das Postfach eine andere App oder ein anderes Konto nutzt", async () => {
+      const eigene = await eingerichtet("googledrive");
+      await postfach("andere-1", "konto-1");
+      expect(await m.ordnerEntfernen(ACTOR, eigene.id)).toEqual({ widerrufen: true });
+      await sql`update openbuch_mail_accounts set client_id = 'client-1', account_id = 'konto-9'`;
+      cloud.knoten.clear();
+      const fremdes = await eingerichtet("googledrive");
+      expect(await m.ordnerEntfernen(ACTOR, fremdes.id)).toEqual({ widerrufen: true });
+      expect(cloud.widerrufen).toHaveLength(2);
+    });
+
+    it("lässt Drive den Zugriff, wenn das Postfach getrennt wird", async () => {
+      const { id, eltern } = await eingerichtet("googledrive");
+      await postfach("client-1", "konto-1");
+      const { trennePostfach } = await import("../mail/index.ts");
+      expect(await trennePostfach(ACTOR)).toMatchObject({ provider: "google", widerrufen: false, geteilt: true });
+      cloud.lege("a.png", bild(1), { eltern });
+      expect(await m.ordnerAbrufen(id)).toEqual({ ...keine, neu: 1 });
     });
   });
 

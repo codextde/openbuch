@@ -6,7 +6,7 @@ import { withActor } from "../../db/actor.ts";
 import { db, schema } from "../../db/index.ts";
 import { belegordner, belegordnerDateien, CLOUD_ARTEN, type CloudArt, ORDNER_ARTEN } from "../../db/openbuch/belegordner.ts";
 import { cloudStand } from "./cloud-anmeldung.ts";
-import { cloud, kontoTrennen } from "./cloud-konto.ts";
+import { cloud, kontoTrennen, type Trennung } from "./cloud-konto.ts";
 import { basisOrdner, lokaleQuelle, lokalPruefen, unterordner } from "./lokal.ts";
 import { OrdnerError, type Quelle, zielProblem } from "./quelle.ts";
 import { type DavAbruf, webdavQuelle } from "./webdav.ts";
@@ -117,9 +117,9 @@ export async function ordnerSpeichern(actor: string, input: OrdnerEingabe): Prom
 }
 
 /** Die Belege bleiben; nur OpenBuch sieht nicht mehr nach. Mit dem letzten Ordner eines Anbieters geht auch die Anmeldung dort */
-export async function ordnerEntfernen(actor: string, id: string): Promise<void> {
+export async function ordnerEntfernen(actor: string, id: string): Promise<Trennung | null> {
   const [weg] = await withActor(actor, (tx) => tx.delete(belegordner).where(eq(belegordner.id, id)).returning({ art: belegordner.art }));
-  if (weg && istCloud(weg.art)) await kontoTrennen(actor, weg.art);
+  return weg && istCloud(weg.art) ? kontoTrennen(actor, weg.art) : null;
 }
 
 const LETZTE = 20;

@@ -33,6 +33,8 @@ export function dropbox(http: CloudHttp) {
       return { eintraege: daten.entries.map((e) => ({ ...e, jetzt })), weiter: daten.has_more ? daten.cursor : null };
     });
 
+  const kennzeichenVon = (e: z.output<typeof eintragSchema>) => e.content_hash || `${e.size}-${e.server_modified}`;
+
   async function zielordner(pfad: string, ziel: string): Promise<string> {
     const response = await http.anfrage(`${http.basis}/files/create_folder_v2`, { method: "POST", json: { path: `${pfad}/${ziel}` }, erlaubt: [409] });
     // 409 path/conflict/folder: Es gibt ihn schon
@@ -49,16 +51,20 @@ export function dropbox(http: CloudHttp) {
         const dateien = (await kinder(adresse)).filter((e) => e[".tag"] === "file" && e.is_downloadable && !uebersprungen(e.name));
         return nachName(dateien).map((e) => ({
           ...{ id: e.path_lower, name: e.name, groesse: e.size },
-          ...{ kennzeichen: e.content_hash || `${e.size}-${e.server_modified}`, frisch: nochFrisch(e.jetzt, e.server_modified) },
+          ...{ kennzeichen: kennzeichenVon(e), frisch: nochFrisch(e.jetzt, e.server_modified) },
         }));
       },
       lesen: (_name, id) =>
         http.datei(`${inhaltsadresse(http.basis)}/files/download`, { method: "POST", headers: { "Dropbox-API-Arg": alsKopf({ path: id }) } }),
-      async ablegen(name, id) {
+      async ablegen({ name, id, kennzeichen }) {
         // autorename: Ist der Name dort vergeben, hängt Dropbox „ (1)“ an
         const json = { from_path: id, to_path: `${await unterordner()}/${name}`, autorename: true };
+        // Eine Bedingung beim Verschieben kennt Dropbox nicht: gleich davor noch einmal nachsehen
+        const { daten } = await http.lesen(eintragSchema, `${http.basis}/files/get_metadata`, { method: "POST", json: { path: id } });
+        if (kennzeichenVon(daten) !== kennzeichen) return false;
         const response = await http.anfrage(`${http.basis}/files/move_v2`, { method: "POST", json });
         await response.body?.cancel();
+        return true;
       },
     }),
   };

@@ -62,19 +62,21 @@ export function onedrive(http: CloudHttp) {
       async liste() {
         const dateien = (await kinder(adresse)).filter((e) => e.file && !uebersprungen(e.name));
         return nachName(dateien).map((e) => ({
-          ...{ id: e.id, name: e.name, groesse: e.size },
+          ...{ id: e.id, name: e.name, groesse: e.size, ...(e.cTag ? { fassung: e.cTag } : {}) },
           ...{ kennzeichen: `${e.size}-${e.cTag || e.lastModifiedDateTime}`.slice(0, 300), frisch: nochFrisch(e.jetzt, e.lastModifiedDateTime) },
         }));
       },
       lesen: (_name, id) => http.datei(`${eintrag(id!)}/content`),
-      async ablegen(name, id) {
+      async ablegen({ name, id, fassung }) {
         const unter = await unterordner();
+        const headers: Record<string, string> = fassung ? { "if-match": fassung } : {};
         // let: zählt, bis ein Name frei ist; 409 heißt, es gibt ihn schon
         for (let nr = 1; nr <= 100; nr++) {
           const neu = { parentReference: { id: unter }, name: namensfolge(name, nr), "@microsoft.graph.conflictBehavior": "fail" };
-          const response = await http.anfrage(eintrag(id!), { method: "PATCH", json: neu, erlaubt: [409] });
+          const response = await http.anfrage(eintrag(id!), { method: "PATCH", headers, json: neu, erlaubt: [409, 412] });
           const antwort = await response.text();
-          if (response.status !== 409) return;
+          if (response.status === 412) return false;
+          if (response.status !== 409) return true;
           if (!antwort.includes("nameAlreadyExists"))
             throw new OrdnerError("OneDrive kann die Datei gerade nicht verschieben, vielleicht ist sie noch geöffnet.");
         }

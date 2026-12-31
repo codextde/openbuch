@@ -123,6 +123,7 @@ export function OrdnerFormular({ daten, ordner, art, onFertig }: { daten: Ordner
   const [werte, setWerte] = useState<Werte>(
     ordner ?? { art: art ?? (lokal ? "ordner" : "webdav"), name: "", adresse: "", pfad: "", benutzer: "", ziel: "Übernommen", aktiv: true },
   );
+  const [abgemeldet, setAbgemeldet] = useState("");
   const [vomServer, setVomServer] = useState<{ felder: readonly string[]; text: string }>({ felder: [], text: "" });
   const setze = (teil: Partial<Werte>) => setWerte((alt) => ({ ...alt, ...teil }));
   const webdav = werte.art === "webdav";
@@ -171,7 +172,10 @@ export function OrdnerFormular({ daten, ordner, art, onFertig }: { daten: Ordner
               name="art"
               value={werte.art}
               options={ORTE}
-              onChange={(wert) => setze({ art: wert as Ordner["art"], adresse: "", pfad: "" })}
+              onChange={(wert) => {
+                setAbgemeldet("");
+                setze({ art: wert as Ordner["art"], adresse: "", pfad: "" });
+              }}
             />
           )}
         </Field>
@@ -192,6 +196,7 @@ export function OrdnerFormular({ daten, ordner, art, onFertig }: { daten: Ordner
         </Field>
       )}
       {webdav && <WebdavFelder werte={werte} setze={setze} mitPasswort={ordner?.mitPasswort ?? false} fehler={fehler} />}
+      {cloud && anmelden && abgemeldet && <NoticeBanner notice={{ tone: "ok", text: abgemeldet }} />}
       {cloud && anmelden && <CloudAnmeldung key={cloud} art={cloud} clouds={clouds} />}
       {cloud && !anmelden && (
         <CloudOrdnerwahl
@@ -202,6 +207,7 @@ export function OrdnerFormular({ daten, ordner, art, onFertig }: { daten: Ordner
           pfad={werte.pfad}
           onChange={setze}
           abmelden={daten.ordner.every((o) => o.art !== cloud)}
+          onAbgemeldet={setAbgemeldet}
           fehler={fehler("adresse")}
         />
       )}

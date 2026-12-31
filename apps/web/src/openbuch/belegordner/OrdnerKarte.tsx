@@ -9,7 +9,7 @@ import { Status } from "../../components/Status.tsx";
 import { formatDateTime } from "../../lib/format.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { fetchBelegordner, removeBelegordner } from "../../server/functions/belegordner.ts";
-import { CloudAnmeldung, istCloud } from "./CloudFelder.tsx";
+import { CloudAnmeldung, istCloud, trennungText } from "./CloudFelder.tsx";
 import { type Ordner, type OrdnerDaten, OrdnerFormular } from "./OrdnerFormular.tsx";
 
 type Datei = Ordner["dateien"][number];
@@ -86,7 +86,7 @@ function Dateien({ dateien, name }: { dateien: Datei[]; name: string }) {
 }
 
 /** Ein Belegordner: Stand, letzte Dateien, nachsehen, ändern, entfernen */
-export function OrdnerKarte({ ordner, daten }: { ordner: Ordner; daten: OrdnerDaten }) {
+export function OrdnerKarte({ ordner, daten, onEntfernt }: { ordner: Ordner; daten: OrdnerDaten; onEntfernt: (text: string) => void }) {
   const router = useRouter();
   const holen = useServerFn(fetchBelegordner);
   const entfernen = useServerFn(removeBelegordner);
@@ -170,18 +170,14 @@ export function OrdnerKarte({ ordner, daten }: { ordner: Ordner; daten: OrdnerDa
         onClose={() => setWeg(false)}
         onConfirm={() =>
           void run(async () => {
-            await entfernen({ data: { id: ordner.id } });
+            const trennung = await entfernen({ data: { id: ordner.id } });
+            onEntfernt(cloud ? trennungText(daten.clouds[cloud], trennung) : "");
             await router.invalidate();
           })
         }
       >
         <p>OpenBuch sieht nicht mehr in diesen Ordner. Die Dateien darin und übernommene Belege bleiben.</p>
-        {letzter && (
-          <p>
-            Es ist der letzte Ordner in {konto!.name}: OpenBuch löscht auch die Anmeldung dort.
-            {cloud === "onedrive" && " Entzieh der App den Zugriff auch in deinem Microsoft-Konto."}
-          </p>
-        )}
+        {letzter && <p>Es ist der letzte Ordner in {konto!.name}: OpenBuch löscht auch die Anmeldung dort.</p>}
       </ConfirmDialog>
     </section>
   );

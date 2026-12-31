@@ -1,9 +1,10 @@
-import { and, eq } from "drizzle-orm";
-import { type Anmeldeclient, type Anmeldung, erneuereToken, ZugriffEntzogen } from "../../anbieter-anmeldung.ts";
+import { and, eq, isNotNull, isNull } from "drizzle-orm";
+import { type Anmeldeclient, type Anmeldung, erneuereToken, gemeinsamBeiGoogle, ZugriffEntzogen } from "../../anbieter-anmeldung.ts";
 import { encrypt, gespeicherterZugang, ZUGANG_UNLESBAR } from "../../crypto.ts";
 import { withActor } from "../../db/actor.ts";
 import { db, type Tx } from "../../db/index.ts";
 import { belegordner, belegordnerKonten, type CloudArt } from "../../db/openbuch/belegordner.ts";
+import { mailAccounts } from "../../db/openbuch/mail.ts";
 import { jeFirma } from "../../firmen/kontext.ts";
 import { ANBIETER, type Cloud, cloudVon, dienstVon } from "./cloud-anbieter.ts";
 import { OrdnerError } from "./quelle.ts";
@@ -74,8 +75,33 @@ export const cloud = (art: CloudArt): Cloud => cloudVon(art, (abgelehnt) => zugr
 export const ordnerDort = (art: CloudArt, q: typeof db | Tx = db) =>
   q.select({ id: belegordner.id }).from(belegordner).where(eq(belegordner.art, art)).limit(1);
 
-/** Vergisst Client und Zugriff, wenn kein Ordner sie mehr braucht, und beendet den Zugriff beim Anbieter, wo das geht */
-export async function kontoTrennen(actor: string, art: CloudArt): Promise<{ widerrufen: boolean } | null> {
+/** Ob der Zugriff auch beim Anbieter zu Ende ist; `geteilt`: Er bleibt, weil das Postfach denselben nutzt */
+export interface Trennung {
+  widerrufen: boolean;
+  geteilt?: true;
+}
+
+/** Sendet OpenBuch über dieselbe App und dasselbe Konto bei Google E-Mails, bliebe nach einem Widerruf auch das Postfach ohne Zugriff */
+async function mitPostfachGeteilt({ id, clientId, kontoId }: Kontozeile): Promise<boolean> {
+  if (id !== "googledrive") return false;
+  const m = mailAccounts;
+  const [postfach] = await db
+    .select({ clientId: m.clientId, accountId: m.accountId })
+    .from(m)
+    .where(and(eq(m.id, "google"), isNotNull(m.address), isNull(m.revokedAt)));
+  return postfach !== undefined && gemeinsamBeiGoogle(postfach, { clientId, accountId: kontoId });
+}
+
+/** Beendet den Zugriff einer Anmeldung, die OpenBuch nicht mehr braucht, auch beim Anbieter, wo das geht */
+export async function zugriffBeenden(row: Kontozeile): Promise<Trennung> {
+  const { clientSecret = "", refreshToken } = geheimnisVon(row) ?? {};
+  if (!refreshToken) return { widerrufen: true };
+  if (await mitPostfachGeteilt(row)) return { widerrufen: false, geteilt: true };
+  return { widerrufen: await ANBIETER[row.id].widerrufen({ clientId: row.clientId, clientSecret, tenant: row.tenant }, refreshToken) };
+}
+
+/** Vergisst Client und Zugriff, wenn kein Ordner sie mehr braucht */
+export async function kontoTrennen(actor: string, art: CloudArt): Promise<Trennung | null> {
   const row = await withActor(actor, async (tx) => {
     const [zeile] = await tx.select().from(belegordnerKonten).where(eq(belegordnerKonten.id, art)).for("update");
     if (!zeile || (await ordnerDort(art, tx)).length > 0) return null;
@@ -84,7 +110,5 @@ export async function kontoTrennen(actor: string, art: CloudArt): Promise<{ wide
   });
   if (!row) return null;
   zwischenspeicher.delete(art);
-  const { clientSecret = "", refreshToken } = geheimnisVon(row) ?? {};
-  if (!refreshToken) return { widerrufen: true };
-  return { widerrufen: await ANBIETER[art].widerrufen({ clientId: row.clientId, clientSecret, tenant: row.tenant }, refreshToken) };
+  return zugriffBeenden(row);
 }

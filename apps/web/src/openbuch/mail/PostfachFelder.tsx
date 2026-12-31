@@ -61,8 +61,12 @@ function Verbunden({ anbieter, address, busy, run }: { anbieter: Postfachweg; ad
         danger
         onConfirm={() =>
           void run(async () => {
-            const { widerrufen } = await trennen();
-            const rest = widerrufen ? "" : ` Entzieh OpenBuch den Zugriff auch in deinem ${NAME[anbieter]}-Konto.`;
+            const { widerrufen, geteilt } = await trennen();
+            const rest = widerrufen
+              ? ""
+              : geteilt
+                ? " Bei Google bleibt der Zugriff bestehen, denn deine Belegordner in Google Drive nutzen dieselbe App."
+                : ` Entzieh OpenBuch den Zugriff auch in deinem ${NAME[anbieter]}-Konto.`;
             return { tone: "ok", text: `Verbindung getrennt.${rest}` };
           })
         }

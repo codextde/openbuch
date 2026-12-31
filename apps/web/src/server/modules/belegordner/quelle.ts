@@ -11,6 +11,8 @@ export interface OrdnerDatei {
   groesse: number;
   /** Größe und Zeit, ETag oder Prüfsumme; ändert sich mit dem Inhalt */
   kennzeichen: string;
+  /** Nur OneDrive: womit der Anbieter beim Verschieben selbst prüft, ob es noch dieselbe Fassung ist */
+  fassung?: string;
   /** Gerade erst angekommen, wird womöglich noch geschrieben; bleibt sie bis zu einem späteren Lauf gleich, ist sie fertig (lauf.ts) */
   frisch: boolean;
 }
@@ -19,8 +21,11 @@ export interface Quelle {
   /** Dateien direkt im Ordner, ohne Unterordner, versteckte und halbfertige */
   liste(): Promise<OrdnerDatei[]>;
   lesen(name: string, id?: string): Promise<Uint8Array>;
-  /** Verschiebt eine übernommene Datei in den Unterordner; überschreibt dort nichts */
-  ablegen(name: string, id?: string): Promise<void>;
+  /**
+   * Verschiebt eine übernommene Datei in den Unterordner; überschreibt dort nichts. false: Seit der Liste liegt dort eine andere Fassung, etwa
+   * weil der Scanner immer denselben Namen nimmt. Sie bleibt liegen, sonst käme sie ungelesen in den Unterordner.
+   */
+  ablegen(datei: OrdnerDatei): Promise<boolean>;
 }
 
 /** So lange nach der letzten Änderung wartet OpenBuch: Übers Netz kommt eine große Datei stückweise an */

@@ -156,6 +156,19 @@ export function kontoAus(anbieter: "google" | "microsoft", idToken: string | und
   }
 }
 
+/** Der Zugriff eines Kontos bei Google, wie OpenBuch ihn für das Postfach oder für Google Drive speichert */
+interface Googlezugriff {
+  clientId: string;
+  accountId: string | null;
+}
+
+/**
+ * Ob beide Zugriffe bei Google einer sind: Google führt die Zustimmung je Konto und Projekt, und mit einem Token enden alle davon
+ * (https://developers.google.com/identity/protocols/oauth2/web-server#tokenrevoke). Die Nummer des Projekts steht in der Client-ID vor dem Strich.
+ */
+export const gemeinsamBeiGoogle = (a: Googlezugriff, b: Googlezugriff): boolean =>
+  a.accountId !== null && a.accountId === b.accountId && a.clientId.split("-")[0] === b.clientId.split("-")[0];
+
 /** Den Zugriff bei Google auch dort beenden. Scheitert es, ist er hier trotzdem weg */
 export async function widerrufeGoogle(basis: string, refreshToken: string): Promise<boolean> {
   const response = await ausgehend(`${basis}/revoke`, {

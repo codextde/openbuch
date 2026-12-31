@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { z } from "zod/mini";
 import { FormDialog } from "../../components/FormDialog.tsx";
+import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { tabTitel } from "../../lib/tab-titel.ts";
 import { CLOUDARTEN } from "../../openbuch/belegordner/CloudFelder.tsx";
 import { OrdnerFormular } from "../../openbuch/belegordner/OrdnerFormular.tsx";
@@ -22,6 +23,8 @@ function Belegordner() {
   const { ordner } = daten;
   const { cloud: art } = Route.useSearch();
   // Nach der Anmeldung fehlt noch der Ordner, außer sie galt einem, den es schon gibt
+  /** Die Karte ist dann schon weg: Was beim Anbieter noch offen ist, steht über den übrigen */
+  const [entfernt, setEntfernt] = useState("");
   const [neu, setNeu] = useState(art !== undefined && ordner.every((o) => o.art !== art));
   return (
     <>
@@ -39,13 +42,14 @@ function Belegordner() {
         </div>
       </div>
       <div className="stack">
+        {entfernt && <NoticeBanner notice={{ tone: "ok", text: entfernt }} />}
         {ordner.length === 0 && (
           <p className="muted" style={{ margin: 0, maxWidth: 760 }}>
             Scanner und Cloud legen Belege in einen Ordner, OpenBuch holt sie von dort. Jede Datei kommt einmal, danach liegt sie im Unterordner „Übernommen“.
           </p>
         )}
         {ordner.map((o) => (
-          <OrdnerKarte key={o.id} ordner={o} daten={daten} />
+          <OrdnerKarte key={o.id} ordner={o} daten={daten} onEntfernt={setEntfernt} />
         ))}
       </div>
       <FormDialog open={neu} title="Belegordner hinzufügen" onClose={() => setNeu(false)}>
