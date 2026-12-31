@@ -32,7 +32,10 @@ curl -sf "$HABEN/rechnungen/$RECHNUNG/korrektur" -H "Authorization: Bearer $TOKE
   -H "Idempotency-Key: retoure-4711" -d '{"quantities":[{"position":2,"quantity":2000}],"festschreiben":true}'
 ```
 
-- `quantities` nennt je Position die Menge in Tausendsteln, hier zwei Stück. Ein fester Rabatt mindert sich im Verhältnis; mehr als berechnet geht nicht.
+- `quantities` nennt je Position die Menge in Tausendsteln, hier zwei Stück. Rabatte mindern sich im Verhältnis.
+- Festgeschriebene Korrekturen zählen mit, auch die aus der App: Sind von fünf Stück schon zwei zurück, gehen noch drei, sonst kommt `422`. Von zwei gleichzeitigen Aufrufen bucht nur, was noch offen ist.
+- Die Korrektur mit dem letzten Stück nimmt genau, was von der Position übrig ist. Geht das Teilen nicht auf, steht dafür eine Zeile „Rundung“ mit einem Cent darauf: 3 × 3,33 € mit 10 % Rabatt sind 8,99 € und kommen als 3,00 €, 3,00 € und 2,99 € zurück.
+- Hat eine frühere Korrektur nur den Preis der Position gemindert, legst du die nächste in OpenBuch an. Hebt die letzte eine unbezahlte Rechnung ganz auf, nimm den Storno.
 - `positions` nimmt die genannten Positionen ganz zurück, ohne beides alle. `rest: true` nimmt bei einer Schlussrechnung den noch offenen Rest. Nur eines der drei geht.
 - Ohne `festschreiben` entsteht ein Entwurf, in dem du in OpenBuch auch Preise anpasst.
 - Mit `festschreiben: true` entstehen sofort Nummer, PDF, E-Rechnung und Buchung. Spricht etwas dagegen, kommt `422`, und es bleibt auch kein Entwurf stehen.

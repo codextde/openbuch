@@ -255,6 +255,7 @@ export const RECHNUNG_ROUTES: ApiRoute[] = [
     summary: "Rechnungskorrektur anlegen",
     description:
       "Nimmt Positionen einer festgeschriebenen Rechnung zurück: ganz (positions, ohne Angabe alle) oder einen Teil der Menge (quantities). " +
+      "Frühere Korrekturen zählen mit, auch die aus der App; die letzte nimmt auf den Cent den Rest der Position. " +
       "Ohne festschreiben entsteht ein Entwurf, den du in OpenBuch prüfst; " +
       "mit festschreiben entstehen sofort Nummer, PDF, E-Rechnung und Buchung. Nicht idempotent: Schick mit festschreiben den Kopf Idempotency-Key mit, dann bucht eine Wiederholung nicht doppelt.",
     requestBody: "InvoiceCorrectionCreate",
@@ -262,7 +263,7 @@ export const RECHNUNG_ROUTES: ApiRoute[] = [
     errors: {
       403: NUR_QUELLE,
       409: "Entwurf, Storno oder Korrektur statt einer Rechnung",
-      422: "Schon storniert, mit Kaution, unbekannte Position, mehr als die berechnete Menge, oder die Korrekturen lägen zusammen über der Rechnung; es entsteht nichts",
+      422: "Schon storniert, mit Kaution, unbekannte Position, mehr als die berechnete oder nach früheren Korrekturen noch offene Menge, oder die Korrekturen lägen zusammen über der Rechnung; es entsteht nichts",
     },
     handler: correct,
   },

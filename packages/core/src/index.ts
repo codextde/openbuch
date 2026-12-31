@@ -379,3 +379,4 @@ export * from "./openbuch/kassentag.ts";
 export * from "./openbuch/zm-portaldatei.ts";
 export * from "./zuwendungen.ts";
 export * from "./sammelkontakt.ts";
+export * from "./openbuch/positionsbetraege.ts";

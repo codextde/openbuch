@@ -1,7 +1,7 @@
 import { type Artikelstand, exactField, type ExactPrice } from "@haben/core";
 import { asc, eq, getTableColumns, inArray, sql, type SQL } from "drizzle-orm";
 import { bigint, jsonb, pgTable, text, uuid, type AnyPgColumn, type AnyPgTable } from "drizzle-orm/pg-core";
-import type { Tx } from "../index.ts";
+import type { Db, Tx } from "../index.ts";
 import * as schema from "../schema.ts";
 import { articleExtras } from "./artikel.ts";
 
@@ -73,7 +73,7 @@ export const abgerechneterSatz = sql`(
 )`.mapWith(Number) as SQL<ExactPrice | null>;
 
 /** Die Positionen einer Rechnung in ihrer Folge */
-export const positionenDerRechnung = (tx: Tx, invoiceId: string) =>
+export const positionenDerRechnung = (tx: Db | Tx, invoiceId: string) =>
   tx.select(rechnungspositionen).from(schema.invoiceLines).where(eq(schema.invoiceLines.invoiceId, invoiceId)).orderBy(asc(schema.invoiceLines.position));
 
 /** Was eine gespeicherte Position als Eingabe mitnimmt; die GTIN gibt beim Speichern wieder der Artikel */
