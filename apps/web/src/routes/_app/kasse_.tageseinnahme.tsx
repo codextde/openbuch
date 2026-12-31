@@ -170,7 +170,7 @@ function TageseinnahmeSeite() {
       </div>
       <p className="muted small" style={{ margin: 0, maxWidth: 760 }}>
         Übertrage die Summen vom Z-Bon. OpenBuch bucht den Umsatz je Steuersatz und nimmt die Kartenzahlungen gleich wieder aus der Kasse, bis der Anbieter sie
-        auszahlt.
+        auszahlt. Hast du viele Tage, <Link to="/kasse/einlesen">lies den Export deiner Kasse ein</Link>.
       </p>
       <form ref={pruefung.form} noValidate onSubmit={onSubmit} aria-label="Tageseinnahme eintragen">
         <fieldset className="fieldset-plain zaehlen" disabled={busy}>

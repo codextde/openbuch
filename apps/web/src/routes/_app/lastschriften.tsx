@@ -16,6 +16,8 @@ import { Field } from "../../components/Field.tsx";
 import { Select } from "../../components/Select.tsx";
 import { menueGruppe } from "../../lib/menue-gruppe.ts";
 import { nachPruefung } from "../../lib/felder-pruefen.ts";
+import { hilfeAdresse } from "../../openbuch/hilfe/ziele.ts";
+import { NewTabLink } from "../../components/NewTabLink.tsx";
 
 export const Route = createFileRoute("/_app/lastschriften")({
   validateSearch: z.object({
@@ -209,7 +211,8 @@ function DirectDebitForm({ data }: { data: Data }) {
       {data.candidates.length > 0 && <CandidateFilter candidates={data.candidates} shown={shown.length} />}
       {data.candidates.length === 0 ? (
         <p className="muted" style={{ margin: 0 }}>
-          Keine offenen Rechnungen mit Zahlungsart Lastschrift.
+          Keine offenen Rechnungen mit Zahlungsart Lastschrift. Vor dem ersten Einzug brauchst du eine Gläubiger-ID und eine Vereinbarung mit deiner Bank:{" "}
+          <NewTabLink href={hilfeAdresse("rechnungen-lastschrift#was-du-vorher-brauchst")}>So bekommst du beides</NewTabLink>
         </p>
       ) : shown.length === 0 ? (
         <p className="muted" style={{ margin: 0 }}>

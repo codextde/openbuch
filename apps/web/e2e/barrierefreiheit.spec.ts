@@ -83,6 +83,7 @@ const PAGES = [
   "/kasse",
   "/kasse/zaehlen",
   "/kasse/tageseinnahme",
+  "/kasse/einlesen",
   "/darlehen",
   "/umsatzsteuer",
   "/umsatzsteuer/aenderungen",

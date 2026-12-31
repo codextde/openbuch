@@ -8,6 +8,16 @@ description: >-
 
 Mit einer SEPA-Lastschrift ziehst du den Betrag einer [Rechnung](rechnungen.md) selbst vom Konto deines Kunden ein.
 
+## Was du vorher brauchst
+
+OpenBuch erzeugt die Datei, einziehen darf nur deine Bank. Dafür brauchst du:
+
+1. **Gläubiger-ID:** Du beantragst sie kostenlos bei der [Deutschen Bundesbank](https://www.glaeubiger-id.bundesbank.de/) und trägst sie in den Firmendaten ein.
+2. **Vereinbarung mit deiner Bank** über den Einzug von Lastschriften. Ohne sie nimmt die Bank die Datei nicht an. Manche Banken bieten sie für Geschäftskonten nicht an oder verlangen eine Sicherheit.
+3. **Mandat des Kunden.** Für Firmenlastschriften (B2B) muss der Kunde es zusätzlich seiner eigenen Bank melden, bevor du das erste Mal einziehst.
+
+Gibt dir deine Bank keine Vereinbarung, bleiben die [Onlinezahlung](kundenportal-bezahlen.md) über einen Zahlungsdienst, die Überweisung mit GiroCode oder ein Dauerauftrag des Kunden. Auszahlungen von [GoCardless](bank-mollie-sumup-gocardless.md) ordnet der Bankabgleich zu.
+
 ## Lastschrift einrichten
 
 Dafür braucht es die Gläubiger-ID in den [Firmendaten](einrichtung-firmendaten.md#firmendaten) und ein gültiges [Mandat des Kunden](kontakte-bankdaten.md#sepa-lastschriftmandate), seine Einzugsermächtigung.

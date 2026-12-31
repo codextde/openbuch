@@ -163,6 +163,7 @@ const STEUERBERATUNG_LAEDT = [
   "belegdatei/$id.ts",
   "belege-zip.ts",
   "bank/wechsel-brief.ts",
+  "bankschreiben/$id.ts",
   "buchungen/$format.ts",
   "kontenplan/$format.ts",
   "belegseite/$id.$nr.ts",
@@ -171,6 +172,7 @@ const STEUERBERATUNG_LAEDT = [
   "datev-belege/$jahr.ts",
   "datev/$jahr.ts",
   "e-rechnung/$id.ts",
+  "ebilanz/$jahr.ts",
   "export/$jahr.ts",
   "exporte/$art.ts",
   "jahreserklaerung/arbeitszimmer.$jahr.ts",
@@ -186,6 +188,7 @@ const STEUERBERATUNG_LAEDT = [
   "rechnungen-zip.ts",
   "rechnungsanhang/$id.ts",
   "vorschaubild/$art.$id.ts",
+  "zm/$zeitraum.ts",
 ];
 
 // Das Webmanifest bleibt auch für bereits installierte Apps unter /manifest.webmanifest erreichbar.

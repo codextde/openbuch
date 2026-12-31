@@ -57,6 +57,7 @@ export * from "./wiso/index.ts";
 export * from "./papierkram-export/index.ts";
 export * from "./ebay-api/index.ts";
 export * from "./lohnbuero/index.ts";
+export * from "./openbuch/kassenabschluss.ts";
 export { gocardlessBewegungen, gocardlessClient, type GocardlessClient } from "./openbuch/gocardless.ts";
 export { mollieBewegungen, mollieClient, type MollieClient } from "./openbuch/mollie.ts";
 export { PspApiError, type PspOptionen } from "./openbuch/psp-abfrage.ts";

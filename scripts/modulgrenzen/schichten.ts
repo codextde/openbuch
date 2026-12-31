@@ -53,6 +53,7 @@ export const SCHICHTEN = [
   "reisen",
   "verfahrensdoku",
   "archiv",
+  "kanzleiversand",
   "personalakte",
   "lohnpruefung",
   "protokoll",

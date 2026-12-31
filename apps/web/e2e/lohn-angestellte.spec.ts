@@ -241,7 +241,7 @@ test("Meine Unterlagen: per Link eingeladen sieht Lena nur ihre fertige Abrechnu
   await go("/lohn");
   await page.getByRole("link", { name: "Lena Sommer", exact: true }).first().click();
   const karte = page.getByRole("region", { name: "Meine Unterlagen" });
-  await sitzungAuffrischen();
+  await sitzungAuffrischen("lohn-angestellte");
   const bis = karte.getByLabel("Zugriff bis (optional)");
   await bis.fill("31.2.2031");
   await karte.getByRole("button", { name: "Einladungslink erzeugen" }).click();

@@ -12,6 +12,7 @@ import { useSubmitCheck } from "../../lib/use-submit-check.ts";
 import { DATENART_LABEL, type Data } from "./-finanzamt-daten.ts";
 import { useElsterAuftrag } from "../../lib/use-elster-auftrag.ts";
 import { NewTabLink } from "../../components/NewTabLink.tsx";
+import { MEIN_ELSTER } from "../../openbuch/elster/mein-elster.ts";
 import { useIstInhaber, useRecht } from "../../openbuch/rechte/use-recht.tsx";
 
 /** Bescheide und Mitteilungen aus dem ELSTER-Postfach */
@@ -64,6 +65,10 @@ export function Postfach({ data }: { data: Data }) {
         <section className="card" aria-labelledby="postfach-abruf-heading">
           <h2 id="postfach-abruf-heading">Postfach abrufen</h2>
           <HerstellerIdFehlt zum="Abrufen" />
+          <p className="small muted" style={{ margin: 0 }}>
+            Bis dahin liest du Bescheide im Postfach von <NewTabLink href={MEIN_ELSTER}>Mein ELSTER</NewTabLink>; dort schreibst du dem Finanzamt auch
+            Nachrichten.
+          </p>
           <NoticeBanner notice={notice} />
           {autoAn}
         </section>

@@ -1,3 +1,4 @@
+import { KASSENVORLAGE } from "@haben/import";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { kasseWahlAusAbfrage } from "../../../lib/kasse-auswahl.ts";
@@ -14,6 +15,7 @@ export const Route = createFileRoute("/api/kasse/$format")({
       GET: async ({ request, params }) => {
         const user = await requireUser(request, "inhaber");
         if (user instanceof Response) return user;
+        if (params.format === "vorlage") return csvResponse(KASSENVORLAGE, "openbuch-kassenabschluesse.csv");
         const format = z.enum(["csv", "pdf"]).safeParse(params.format);
         const wahl = kasseWahlAusAbfrage(new URL(request.url).searchParams, (await loadCompany()).wirtschaftsjahrBeginn);
         if (!format.success || !wahl) return new Response("Nicht gefunden", { status: 404 });

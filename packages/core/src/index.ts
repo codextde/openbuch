@@ -362,5 +362,7 @@ export * from "./openbuch/kontenplan-angaben.ts";
 export * from "./openbuch/kontenrahmen-vorschlag.ts";
 export * from "./openbuch/toepfe.ts";
 export * from "./openbuch/zahlungspartner.ts";
+export * from "./openbuch/kassentag.ts";
+export * from "./openbuch/zm-portaldatei.ts";
 export * from "./zuwendungen.ts";
 export * from "./sammelkontakt.ts";
