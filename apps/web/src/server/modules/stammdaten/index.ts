@@ -137,6 +137,7 @@ export {
   heutigerKontaktVon,
   kontaktangaben,
   laufkundschaftId,
+  mitAufgegangenen,
   OHNE_ANGABEN,
   personennameSchema,
   type Kontaktangaben,

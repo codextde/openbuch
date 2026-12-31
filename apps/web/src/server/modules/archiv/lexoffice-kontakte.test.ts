@@ -115,6 +115,37 @@ describe.skipIf(!testDatabaseUrl)("Lexware Office: Kontaktdaten (Postgres)", () 
     expect([...new Set(amBleibenden.map((r) => r.contact_id))]).toEqual([bleibt!.id]);
   });
 
+  it("bringt nach dem Zusammenführen nichts zurück, was am anderen Kontakt geleert oder gelöscht wurde", async () => {
+    await run();
+    const alt = (await contact()).id as string;
+    await sql`update contacts set email = '', telefon = '', kommunikation = '[]', leitweg_id = '', unsere_lieferantennummer = ''`;
+    await sql`update openbuch_kontaktangaben set steuernummer = ''`;
+    await sql`delete from contact_persons`;
+    await sql`delete from contact_notes`;
+    const [bleibt] = await sql`insert into contacts (name) values ('Stadtverwaltung Beispiel') returning id`;
+    await stammdaten.kontakteZusammenfuehren(actor, { ziel: bleibt!.id as string, quelle: alt });
+    expect(await run()).toEqual([]);
+    const [rest] = await sql`select email, telefon, kommunikation, leitweg_id, unsere_lieferantennummer from contacts where id = ${bleibt!.id as string}`;
+    expect(rest).toEqual({ email: "", telefon: "", kommunikation: [], leitweg_id: "", unsere_lieferantennummer: "" });
+    expect(await sql`select 1 from openbuch_kontaktangaben where steuernummer <> ''`).toHaveLength(0);
+    expect([...(await persons())]).toEqual([]);
+  });
+
+  it.each([null, AMT.id])("lässt die Laufkundschaft in Ruhe, auch wenn ein früherer Abruf sie verknüpft hat: %s", async (verknuepft) => {
+    const [angelegt] = await sql`insert into contacts (name, lexoffice_id) values ('Laufkundschaft', ${verknuepft}) returning id`;
+    const laufkundschaft = angelegt!.id as string;
+    await sql`insert into openbuch_kontaktangaben (id, systemkontakt) values (${laufkundschaft}, 'laufkundschaft')`;
+    contacts = [{ ...AMT, company: { ...AMT.company, name: "Laufkundschaft" } }];
+    await run();
+    await run();
+    const rows = await sql`select id = ${laufkundschaft} as eigene, lexoffice_id, email, leitweg_id from contacts order by 1`;
+    expect([...rows]).toEqual([
+      { eigene: false, lexoffice_id: AMT.id, email: "rechnung@amt.example, info@amt.example", leitweg_id: "04011000-1234512345-35" },
+      { eigene: true, lexoffice_id: null, email: "", leitweg_id: "" },
+    ]);
+    expect(await sql`select 1 from contact_persons where contact_id = ${laufkundschaft}`).toHaveLength(0);
+  });
+
   it("ein weiterer Lauf legt nichts doppelt an und bringt nichts zurück, was in Haben geändert, geleert oder gelöscht wurde", async () => {
     await run();
     await sql`update contacts set leitweg_id = '', unsere_lieferantennummer = '9', email = 'neu@amt.example', telefon = '',

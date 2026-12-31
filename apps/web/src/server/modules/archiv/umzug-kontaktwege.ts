@@ -9,9 +9,9 @@ import {
   telefonText,
   type Versandart,
 } from "@haben/core";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { schema, type Tx } from "../../db/index.ts";
-import { kommunikationSchema } from "../stammdaten/index.ts";
+import { kommunikationSchema, mitAufgegangenen } from "../stammdaten/index.ts";
 
 /*
  * E-Mail-Adressen, Telefonnummern und Webseiten der Kontakte aus sevDesk (#916) und Lexware Office (#4517), Zuordnung in
@@ -22,10 +22,15 @@ import { kommunikationSchema } from "../stammdaten/index.ts";
 
 const TYPE_LABELS: Record<KommunikationArt, string> = { email: "E-Mail-Adresse", telefon: "Telefonnummer", webseite: "Webseite" };
 
-/** Frühere und heutige Stände des Kontakts (contact_versions, je Änderung eine Zeile mit der ganzen Kontaktzeile) */
+/** Frühere und heutige Stände des Kontakts und der in ihm aufgegangenen (contact_versions, je Änderung eine Zeile mit der ganzen Kontaktzeile) */
 export async function contactHistory(tx: Tx, contactId: string): Promise<Record<string, unknown>[]> {
   const v = schema.contactVersions;
-  return (await tx.select({ data: v.data }).from(v).where(eq(v.contactId, contactId))).map((row) => row.data);
+  return (
+    await tx
+      .select({ data: v.data })
+      .from(v)
+      .where(inArray(v.contactId, await mitAufgegangenen(contactId, tx)))
+  ).map((row) => row.data);
 }
 
 const keyOf = (e: Pick<KommunikationEintrag, "art" | "wert">) => `${e.art} ${e.wert.toLowerCase()}`;

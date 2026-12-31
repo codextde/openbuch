@@ -1,6 +1,7 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { schema, type Tx } from "../../../db/index.ts";
 import { kontaktangaben } from "../../../db/openbuch/kontakte.ts";
+import { mitAufgegangenen } from "../../stammdaten/index.ts";
 
 /** Wie im Kontaktformular (stammdaten/kontaktangaben.ts) */
 const MAX_STEUERNUMMER = 50;
@@ -16,7 +17,7 @@ export async function steuernummerUebernehmen(tx: Tx, contactId: string, steuern
   const bisher = await tx
     .selectDistinct({ wert: stand })
     .from(a)
-    .where(and(eq(a.tableName, "openbuch_kontaktangaben"), eq(a.rowId, contactId), sql`${stand} <> ''`));
+    .where(and(eq(a.tableName, "openbuch_kontaktangaben"), inArray(a.rowId, await mitAufgegangenen(contactId, tx)), sql`${stand} <> ''`));
   if (bisher.some(({ wert }) => wert === steuernummer)) return "";
   if (bisher.length > 0 || steuernummer.length > MAX_STEUERNUMMER) return `Steuernummer in Lexware Office: ${steuernummer}`;
   await tx.insert(kontaktangaben).values({ id: contactId, steuernummer }).onConflictDoUpdate({ target: kontaktangaben.id, set: { steuernummer } });

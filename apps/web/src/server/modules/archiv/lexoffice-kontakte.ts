@@ -1,12 +1,19 @@
 import { anzeigename, type KommunikationArt, telefonProblem } from "@haben/core";
 import { type ImportedContact, type LexContactDetails, type LexContactPerson, type LexofficeSource, mapContact, mapLexContactDetails } from "@haben/import";
-import { and, asc, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, notInArray, or, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
 import { kontaktangaben } from "../../db/openbuch/kontakte.ts";
 import type { LexofficeImportProgress } from "../../db/schema.ts";
 import { MAX_LIEFERANSCHRIFTEN, vorgewaehlterAnsprechpartner } from "../../../lib/invoice.ts";
-import { contactPersonInputSchema, deliveryAddressSchema, heutigeKontaktId, importLegacyContactNotes, insertContactPerson } from "../stammdaten/index.ts";
+import {
+  contactPersonInputSchema,
+  deliveryAddressSchema,
+  heutigeKontaktId,
+  importLegacyContactNotes,
+  insertContactPerson,
+  mitAufgegangenen,
+} from "../stammdaten/index.ts";
 import { steuernummerUebernehmen } from "./openbuch/lexoffice-steuernummer.ts";
 import { storableText } from "./umzug-gemeinsam.ts";
 import { addContactWays, contactHistory } from "./umzug-kontaktwege.ts";
@@ -102,12 +109,18 @@ async function writeNotes(tx: Tx, actor: string, notes: readonly ContactNote[]):
  */
 async function findOrCreate(tx: Tx, contact: ImportedContact, progress: LexofficeImportProgress): Promise<string> {
   const c = schema.contacts;
+  // Die Laufkundschaft ist kein Kontakt aus Lexware Office; frühere Abrufe haben sie über den Namen verknüpft
+  const systemkontakte = tx.select({ id: kontaktangaben.id }).from(kontaktangaben).where(isNotNull(kontaktangaben.systemkontakt));
+  await tx
+    .update(c)
+    .set({ lexofficeId: null })
+    .where(and(eq(c.lexofficeId, contact.lexofficeId), inArray(c.id, systemkontakte)));
   const [known] = await tx.select({ id: c.id }).from(c).where(eq(c.lexofficeId, contact.lexofficeId)).for("no key update");
   if (known) return known.id;
   const [sameName] = await tx
     .select({ id: c.id })
     .from(c)
-    .where(and(isNull(c.lexofficeId), sql`lower(${c.name}) = lower(${contact.name})`))
+    .where(and(isNull(c.lexofficeId), notInArray(c.id, systemkontakte), sql`lower(${c.name}) = lower(${contact.name})`))
     .limit(1)
     .for("no key update");
   if (sameName) {
@@ -154,7 +167,8 @@ async function supplement(tx: Tx, actor: string, contactId: string, details: Lex
   const { contacts: c, contactPersons: p } = schema;
   const history = await contactHistory(tx, contactId);
   const before = await offerPersonEmail(tx, contactId);
-  const persons = await addPersons(tx, actor, contactId, details.persons, isKnownPerson);
+  const kontakte = await mitAufgegangenen(contactId, tx);
+  const persons = await addPersons(tx, actor, contactId, details.persons, (_, person, field) => kontakte.some((id) => isKnownPerson(id, person, field)));
   const offerRecipient = { before, after: await offerPersonEmail(tx, contactId) };
   const { problems, hint, overflow } = await addContactWays(tx, contactId, details.ways, history, { offerRecipient, onlyEmpty: true });
   const numbers = await fillEmpty(tx, contactId, details, history);
