@@ -194,6 +194,7 @@ import { Route as ApiDatevJahrRouteImport } from './routes/api/datev/$jahr'
 import { Route as ApiDauerbelegIdRouteImport } from './routes/api/dauerbeleg/$id'
 import { Route as ApiDlsFahrtenbuchJahrRouteImport } from './routes/api/dls-fahrtenbuch.$jahr'
 import { Route as ApiERechnungIdRouteImport } from './routes/api/e-rechnung/$id'
+import { Route as ApiEbilanzJahrRouteImport } from './routes/api/ebilanz/$jahr'
 import { Route as ApiEigenbelegIdRouteImport } from './routes/api/eigenbeleg/$id'
 import { Route as ApiEingangEbayKontoloeschungRouteImport } from './routes/api/eingang/ebay-kontoloeschung'
 import { Route as ApiEinstellungenExportRouteImport } from './routes/api/einstellungen/export'
@@ -238,6 +239,7 @@ import { Route as ApiVersanddateiIdRouteImport } from './routes/api/versanddatei
 import { Route as ApiVorlagenanhangIdRouteImport } from './routes/api/vorlagenanhang/$id'
 import { Route as ApiZaehlprotokollIdRouteImport } from './routes/api/zaehlprotokoll/$id'
 import { Route as ApiZahlungsdienstleisterCallbackRouteImport } from './routes/api/zahlungsdienstleister/callback'
+import { Route as ApiZmZeitraumRouteImport } from './routes/api/zm/$zeitraum'
 import { Route as AppAnlagenFahrzeugeIdRouteImport } from './routes/_app/anlagen/fahrzeuge/$id'
 import { Route as AppAnlagenFahrzeugeNeuRouteImport } from './routes/_app/anlagen/fahrzeuge/neu'
 import { Route as AppArchivAuftragIdRouteImport } from './routes/_app/archiv/auftrag.$id'
@@ -1273,6 +1275,11 @@ const ApiERechnungIdRoute = ApiERechnungIdRouteImport.update({
   path: '/api/e-rechnung/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiEbilanzJahrRoute = ApiEbilanzJahrRouteImport.update({
+  id: '/api/ebilanz/$jahr',
+  path: '/api/ebilanz/$jahr',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiEigenbelegIdRoute = ApiEigenbelegIdRouteImport.update({
   id: '/api/eigenbeleg/$id',
   path: '/api/eigenbeleg/$id',
@@ -1496,6 +1503,11 @@ const ApiZahlungsdienstleisterCallbackRoute =
     path: '/api/zahlungsdienstleister/callback',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiZmZeitraumRoute = ApiZmZeitraumRouteImport.update({
+  id: '/api/zm/$zeitraum',
+  path: '/api/zm/$zeitraum',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppAnlagenFahrzeugeIdRoute = AppAnlagenFahrzeugeIdRouteImport.update({
   id: '/anlagen/fahrzeuge/$id',
   path: '/anlagen/fahrzeuge/$id',
@@ -2131,6 +2143,7 @@ export interface FileRoutesByFullPath {
   '/api/dauerbeleg/$id': typeof ApiDauerbelegIdRoute
   '/api/dls-fahrtenbuch/$jahr': typeof ApiDlsFahrtenbuchJahrRoute
   '/api/e-rechnung/$id': typeof ApiERechnungIdRoute
+  '/api/ebilanz/$jahr': typeof ApiEbilanzJahrRoute
   '/api/eigenbeleg/$id': typeof ApiEigenbelegIdRoute
   '/api/eingang/ebay-kontoloeschung': typeof ApiEingangEbayKontoloeschungRoute
   '/api/einstellungen/export': typeof ApiEinstellungenExportRoute
@@ -2175,6 +2188,7 @@ export interface FileRoutesByFullPath {
   '/api/vorlagenanhang/$id': typeof ApiVorlagenanhangIdRoute
   '/api/zaehlprotokoll/$id': typeof ApiZaehlprotokollIdRoute
   '/api/zahlungsdienstleister/callback': typeof ApiZahlungsdienstleisterCallbackRoute
+  '/api/zm/$zeitraum': typeof ApiZmZeitraumRoute
   '/abschluss/': typeof AppAbschlussIndexRoute
   '/angebote/': typeof AppAngeboteIndexRoute
   '/anlagen/': typeof AppAnlagenIndexRoute
@@ -2446,6 +2460,7 @@ export interface FileRoutesByTo {
   '/api/dauerbeleg/$id': typeof ApiDauerbelegIdRoute
   '/api/dls-fahrtenbuch/$jahr': typeof ApiDlsFahrtenbuchJahrRoute
   '/api/e-rechnung/$id': typeof ApiERechnungIdRoute
+  '/api/ebilanz/$jahr': typeof ApiEbilanzJahrRoute
   '/api/eigenbeleg/$id': typeof ApiEigenbelegIdRoute
   '/api/eingang/ebay-kontoloeschung': typeof ApiEingangEbayKontoloeschungRoute
   '/api/einstellungen/export': typeof ApiEinstellungenExportRoute
@@ -2490,6 +2505,7 @@ export interface FileRoutesByTo {
   '/api/vorlagenanhang/$id': typeof ApiVorlagenanhangIdRoute
   '/api/zaehlprotokoll/$id': typeof ApiZaehlprotokollIdRoute
   '/api/zahlungsdienstleister/callback': typeof ApiZahlungsdienstleisterCallbackRoute
+  '/api/zm/$zeitraum': typeof ApiZmZeitraumRoute
   '/abschluss': typeof AppAbschlussIndexRoute
   '/angebote': typeof AppAngeboteIndexRoute
   '/anlagen': typeof AppAnlagenIndexRoute
@@ -2763,6 +2779,7 @@ export interface FileRoutesById {
   '/api/dauerbeleg/$id': typeof ApiDauerbelegIdRoute
   '/api/dls-fahrtenbuch/$jahr': typeof ApiDlsFahrtenbuchJahrRoute
   '/api/e-rechnung/$id': typeof ApiERechnungIdRoute
+  '/api/ebilanz/$jahr': typeof ApiEbilanzJahrRoute
   '/api/eigenbeleg/$id': typeof ApiEigenbelegIdRoute
   '/api/eingang/ebay-kontoloeschung': typeof ApiEingangEbayKontoloeschungRoute
   '/api/einstellungen/export': typeof ApiEinstellungenExportRoute
@@ -2807,6 +2824,7 @@ export interface FileRoutesById {
   '/api/vorlagenanhang/$id': typeof ApiVorlagenanhangIdRoute
   '/api/zaehlprotokoll/$id': typeof ApiZaehlprotokollIdRoute
   '/api/zahlungsdienstleister/callback': typeof ApiZahlungsdienstleisterCallbackRoute
+  '/api/zm/$zeitraum': typeof ApiZmZeitraumRoute
   '/_app/abschluss/': typeof AppAbschlussIndexRoute
   '/_app/angebote/': typeof AppAngeboteIndexRoute
   '/_app/anlagen/': typeof AppAnlagenIndexRoute
@@ -3080,6 +3098,7 @@ export interface FileRouteTypes {
     | '/api/dauerbeleg/$id'
     | '/api/dls-fahrtenbuch/$jahr'
     | '/api/e-rechnung/$id'
+    | '/api/ebilanz/$jahr'
     | '/api/eigenbeleg/$id'
     | '/api/eingang/ebay-kontoloeschung'
     | '/api/einstellungen/export'
@@ -3124,6 +3143,7 @@ export interface FileRouteTypes {
     | '/api/vorlagenanhang/$id'
     | '/api/zaehlprotokoll/$id'
     | '/api/zahlungsdienstleister/callback'
+    | '/api/zm/$zeitraum'
     | '/abschluss/'
     | '/angebote/'
     | '/anlagen/'
@@ -3395,6 +3415,7 @@ export interface FileRouteTypes {
     | '/api/dauerbeleg/$id'
     | '/api/dls-fahrtenbuch/$jahr'
     | '/api/e-rechnung/$id'
+    | '/api/ebilanz/$jahr'
     | '/api/eigenbeleg/$id'
     | '/api/eingang/ebay-kontoloeschung'
     | '/api/einstellungen/export'
@@ -3439,6 +3460,7 @@ export interface FileRouteTypes {
     | '/api/vorlagenanhang/$id'
     | '/api/zaehlprotokoll/$id'
     | '/api/zahlungsdienstleister/callback'
+    | '/api/zm/$zeitraum'
     | '/abschluss'
     | '/angebote'
     | '/anlagen'
@@ -3711,6 +3733,7 @@ export interface FileRouteTypes {
     | '/api/dauerbeleg/$id'
     | '/api/dls-fahrtenbuch/$jahr'
     | '/api/e-rechnung/$id'
+    | '/api/ebilanz/$jahr'
     | '/api/eigenbeleg/$id'
     | '/api/eingang/ebay-kontoloeschung'
     | '/api/einstellungen/export'
@@ -3755,6 +3778,7 @@ export interface FileRouteTypes {
     | '/api/vorlagenanhang/$id'
     | '/api/zaehlprotokoll/$id'
     | '/api/zahlungsdienstleister/callback'
+    | '/api/zm/$zeitraum'
     | '/_app/abschluss/'
     | '/_app/angebote/'
     | '/_app/anlagen/'
@@ -3930,6 +3954,7 @@ export interface RootRouteChildren {
   ApiDauerbelegIdRoute: typeof ApiDauerbelegIdRoute
   ApiDlsFahrtenbuchJahrRoute: typeof ApiDlsFahrtenbuchJahrRoute
   ApiERechnungIdRoute: typeof ApiERechnungIdRoute
+  ApiEbilanzJahrRoute: typeof ApiEbilanzJahrRoute
   ApiEigenbelegIdRoute: typeof ApiEigenbelegIdRoute
   ApiEingangEbayKontoloeschungRoute: typeof ApiEingangEbayKontoloeschungRoute
   ApiEinstellungenExportRoute: typeof ApiEinstellungenExportRoute
@@ -3974,6 +3999,7 @@ export interface RootRouteChildren {
   ApiVorlagenanhangIdRoute: typeof ApiVorlagenanhangIdRoute
   ApiZaehlprotokollIdRoute: typeof ApiZaehlprotokollIdRoute
   ApiZahlungsdienstleisterCallbackRoute: typeof ApiZahlungsdienstleisterCallbackRoute
+  ApiZmZeitraumRoute: typeof ApiZmZeitraumRoute
   ApiAltbeleganhangIdNrRoute: typeof ApiAltbeleganhangIdNrRoute
   ApiArchivAuftragsdateiIdRoute: typeof ApiArchivAuftragsdateiIdRoute
   ApiArchivMahnungsdateiIdRoute: typeof ApiArchivMahnungsdateiIdRoute
@@ -5320,6 +5346,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiERechnungIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/ebilanz/$jahr': {
+      id: '/api/ebilanz/$jahr'
+      path: '/api/ebilanz/$jahr'
+      fullPath: '/api/ebilanz/$jahr'
+      preLoaderRoute: typeof ApiEbilanzJahrRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/eigenbeleg/$id': {
       id: '/api/eigenbeleg/$id'
       path: '/api/eigenbeleg/$id'
@@ -5626,6 +5659,13 @@ declare module '@tanstack/react-router' {
       path: '/api/zahlungsdienstleister/callback'
       fullPath: '/api/zahlungsdienstleister/callback'
       preLoaderRoute: typeof ApiZahlungsdienstleisterCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/zm/$zeitraum': {
+      id: '/api/zm/$zeitraum'
+      path: '/api/zm/$zeitraum'
+      fullPath: '/api/zm/$zeitraum'
+      preLoaderRoute: typeof ApiZmZeitraumRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/anlagen/fahrzeuge/$id': {
@@ -6630,6 +6670,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiDauerbelegIdRoute: ApiDauerbelegIdRoute,
   ApiDlsFahrtenbuchJahrRoute: ApiDlsFahrtenbuchJahrRoute,
   ApiERechnungIdRoute: ApiERechnungIdRoute,
+  ApiEbilanzJahrRoute: ApiEbilanzJahrRoute,
   ApiEigenbelegIdRoute: ApiEigenbelegIdRoute,
   ApiEingangEbayKontoloeschungRoute: ApiEingangEbayKontoloeschungRoute,
   ApiEinstellungenExportRoute: ApiEinstellungenExportRoute,
@@ -6674,6 +6715,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiVorlagenanhangIdRoute: ApiVorlagenanhangIdRoute,
   ApiZaehlprotokollIdRoute: ApiZaehlprotokollIdRoute,
   ApiZahlungsdienstleisterCallbackRoute: ApiZahlungsdienstleisterCallbackRoute,
+  ApiZmZeitraumRoute: ApiZmZeitraumRoute,
   ApiAltbeleganhangIdNrRoute: ApiAltbeleganhangIdNrRoute,
   ApiArchivAuftragsdateiIdRoute: ApiArchivAuftragsdateiIdRoute,
   ApiArchivMahnungsdateiIdRoute: ApiArchivMahnungsdateiIdRoute,
