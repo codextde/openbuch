@@ -19,7 +19,7 @@ Was neben dem Gehalt gezahlt oder abgezogen wird, trägst du unter **Personal �
 
 | Gruppe | Lohnarten |
 | --- | --- |
-| Laufende Bezüge | Stundenlohn, Überstunden, Überstundenzuschlag, Zuschläge für Nacht, Sonntag und Feiertag, Zulage, Provision, Minusstunden |
+| Laufende Bezüge | Stundenlohn, Überstunden, Überstundenzuschlag, Zuschläge für Nacht, Sonntag und Feiertag, auch [ohne Arbeit weitergezahlte](#zuschläge-ohne-arbeit), Zulage, Provision, Minusstunden |
 | [Einmalzahlungen](lohn-abrechnung.md#einmalzahlungen) | Weihnachtsgeld, Urlaubsgeld, Prämie, Tantieme, Jubiläumszuwendung, Urlaubsabgeltung, Nachzahlung nach dem Austritt, Abfindung |
 | Sachbezüge | Sachbezug bis 50 € im Monat (§ 8 Abs. 2 Satz 11 EStG), Geschenk bis 60 € zu einem persönlichen Anlass (R 19.6 LStR), steuerpflichtiger Sachbezug, Betriebsveranstaltung, Erholungsbeihilfe, Sachgeschenk nach § 37b EStG |
 | [Zuschüsse und Fahrten](#zuschüsse-und-fahrten) | Bus und Bahn, Jobticket, Fahrtkosten, Internet, Kindergarten, Mahlzeiten, Dienstreisen, doppelte Haushaltsführung, [Zuschuss zum Mutterschaftsgeld](lohn-erstattung.md#zuschuss-zum-mutterschaftsgeld) |
@@ -30,11 +30,29 @@ Was neben dem Gehalt gezahlt oder abgezogen wird, trägst du unter **Personal �
 
 **Pauschale Steuern** (15 %, 25 % und 30 %) trägt der Betrieb, die 15 % und 25 % auch neben einem Minijob. Sie stehen auf der Abrechnung getrennt und gehören in die Kennzahlen 41 und 44 der [Lohnsteuer-Anmeldung](lohn-steueranmeldung.md).
 
-**Zuschläge für Nacht, Sonntag und Feiertag** (§ 3b EStG) trägst du mit den geleisteten Stunden ein, bei einem anderen Satz als dem steuerfreien Höchstsatz mit deinem Satz. OpenBuch teilt den Betrag auf: steuerfrei bis zum Höchstsatz aus höchstens 50 € Grundlohn je Stunde, beitragsfrei aus höchstens 25 €; der Rest ist steuer- oder beitragspflichtig. Beispiel: 40 € Grundlohn, 25 %, 20 Stunden sind 200 €, davon 125 € ganz frei und 75 € nur steuerfrei. Beim Gehalt ist der Grundlohn das Gehalt durch das 4,35fache der Wochenstunden (R 3b LStR), ohne Zulagen. In der Unfallversicherung zählt auch der freie Teil.
+**Zuschläge für Nacht, Sonntag und Feiertag** (§ 3b EStG) trägst du mit den geleisteten Stunden ein, bei einem anderen Satz als dem steuerfreien Höchstsatz mit deinem Satz. OpenBuch teilt den Betrag auf: steuerfrei bis zum Höchstsatz aus höchstens 50 € Grundlohn je Stunde, beitragsfrei aus höchstens 25 €; der Rest ist steuer- oder beitragspflichtig. Beispiel: 40 € Grundlohn, 25 %, 20 Stunden sind 200 €, davon 125 € ganz frei und 75 € nur steuerfrei. In der Unfallversicherung zählt auch der freie Teil.
+
+Der **Grundlohn** ist beim Gehalt der Monatslohn durch das 4,35fache der Wochenstunden. Feste monatliche Zulagen, Dienstwagen und Fahrrad, vermögenswirksame Leistungen und monatliche Beiträge der Firma zur Betriebsrente heben ihn (R 3b LStR). Dein Zuschlag bleibt dabei gleich, nur sein freier Teil wächst.
 
 **Wiederkehrende Bezüge** zählen zum regelmäßigen Entgelt, monatlich oder mit ihrem Anteil am Jahr. Danach richten sich Minijob, Übergangsbereich und Jahresarbeitsentgeltgrenze. Steht dieselbe Zahlung auch bei den vertraglichen Sonderzahlungen in den Stammdaten, zählt sie einmal.
 
 **Eigene Lohnart:** Reicht keine feste, legst du mit Namen und Behandlung eine eigene an, bei steuer- und beitragsfreien mit der Vorschrift. Ist sie benutzt, bleibt ihre Behandlung; Name und Archiv gehen weiter.
+
+## Zuschläge ohne Arbeit
+
+Wer regelmäßig nachts, sonntags oder an Feiertagen arbeitet, bekommt die Zuschläge auch, wenn die Arbeit ausfällt. Steht so ein Tag im Monat, zeigt **Personal › Lohn** an der Person den Betrag mit der Rechnung; **Zuschläge übernehmen** trägt ihn ein. Grundlage sind die [Abwesenheiten](lohn-abwesenheiten.md) und die Arbeitszeit in den Stammdaten.
+
+| Grund | Welche Monate zählen |
+| --- | --- |
+| Urlaub (§ 11 BUrlG) | die drei vor dem Urlaub |
+| Krankheit (§ 4 EFZG) | die drei vor der Krankheit |
+| Freier Feiertag (§ 2 EFZG) | die drei vor dem Monat |
+| Beschäftigungsverbot (§ 18 MuSchG) | die drei vor der Schwangerschaft, gerechnet mit 280 Tagen vor dem Geburtstermin |
+
+- OpenBuch teilt die Zuschläge der drei Monate durch die geleisteten Stunden und nimmt das Ergebnis mal die ausgefallenen. Eine Lohnerhöhung seitdem zählt mit. Gibt es davor noch keine Abrechnung, zählt der Monat selbst.
+- **Diese Beträge sind steuer- und beitragspflichtig.** Frei sind Zuschläge nur für Stunden, in denen wirklich gearbeitet wurde (§ 3b Abs. 1 EStG).
+- Bei Krankheit und am Feiertag steht der Person zu, was sie ohne den Ausfall verdient hätte. Gibt es einen Dienstplan, rechnest du damit und trägst den Betrag selbst ein.
+- Der Betrag geht in den Antrag auf [Erstattung](lohn-erstattung.md) ein. Bei einem Beschäftigungsverbot nur für einen Teil der Stunden trägst du ihn selbst ein.
 
 ## Zuschüsse und Fahrten
 

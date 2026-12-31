@@ -1,6 +1,9 @@
 import {
   grundlohnJeStunde,
+  grundlohnMitZusaetzen,
+  grundlohnZusaetze,
   istLohnartKey,
+  istZuschlagFortzahlung,
   istStundenlohn,
   LOHNARTEN,
   type Lohnart,
@@ -17,6 +20,7 @@ import { type Db, db, schema, type Tx } from "../../db/index.ts";
 import { lohnangaben, lohnarten } from "../../db/openbuch/lohnbezuege.ts";
 import { LohnError } from "./employees.ts";
 import type { Employee } from "./lohndaten.ts";
+import { sonderfallStammdaten } from "./sonderfaelle.ts";
 
 /* Bezüge und Abzüge eines Monats: Lohnarten, eigene dazu, und die Eingaben je Person (docs/lohn-bezuege.md) */
 
@@ -90,10 +94,25 @@ const wochenstunden = (e: Stundenbasis) => e.arbeitszeit.reduce((s, h) => s + h,
 /** Satz je Stunde: der vereinbarte oder das Gehalt durch die Arbeitszeit; null ohne Arbeitszeit */
 export const stundensatzVon = (e: Stundenbasis) => e.stundenlohn ?? stundensatz(e.monatsgehalt, wochenstunden(e));
 
-/** Grundlohn je Stunde für Zuschläge nach § 3b EStG */
+/** Lohn je Stunde, aus dem ein Zuschlag nach § 3b EStG ohne eigenen Satz gerechnet wird */
 export const grundlohnsatzVon = (e: Stundenbasis) => e.stundenlohn ?? grundlohnJeStunde(e.monatsgehalt, wochenstunden(e));
 
-export async function postenVon(q: Db | Tx, e: Employee, a: Pick<Lohnangabe, "lohnart" | "bezeichnung" | "betrag" | "menge" | "satz">): Promise<Lohnposten> {
+/** Grundlohn je Stunde für die Grenzen nach § 3b EStG, mit festen monatlichen Zulagen, Sachbezügen und Beiträgen der Firma */
+export function grundlohnImMonat(e: Employee, angaben: readonly Lohnangabe[], arten: ReadonlyMap<string, Lohnart>, jahr: number, monat: number) {
+  const zulagen = angaben
+    .filter(
+      (a) => a.intervall === "monatlich" && arten.get(a.lohnart)?.basis === "laufend" && !arten.get(a.lohnart)!.stunden && !istZuschlagFortzahlung(a.lohnart),
+    )
+    .reduce((s, a) => s + (a.betrag ?? 0), 0);
+  return grundlohnMitZusaetzen(grundlohnsatzVon(e), grundlohnZusaetze(sonderfallStammdaten(e), zulagen, jahr, monat), wochenstunden(e));
+}
+
+export async function postenVon(
+  q: Db | Tx,
+  e: Employee,
+  a: Pick<Lohnangabe, "lohnart" | "bezeichnung" | "betrag" | "menge" | "satz">,
+  grundlohn = grundlohnsatzVon(e),
+): Promise<Lohnposten> {
   const art = await findeLohnart(q, a.lohnart);
   if (!art) throw new LohnError("Diese Lohnart gibt es nicht mehr.");
   if (istStundenlohn(a.lohnart) && e.stundenlohn === null) {
@@ -102,7 +121,7 @@ export async function postenVon(q: Db | Tx, e: Employee, a: Pick<Lohnangabe, "lo
   if (!istLohnartKey(a.lohnart) && art.basis === "frei" && art.stunden) {
     throw new LohnError(`${art.name}: Zuschläge nach § 3b EStG sind nur bis zu Grenzen frei. Nimm dafür die feste Lohnart, etwa „Nachtzuschlag“.`);
   }
-  const r = lohnposten(a.lohnart, art, a, art.zuschlag ? grundlohnsatzVon(e) : stundensatzVon(e));
+  const r = lohnposten(a.lohnart, art, a, art.zuschlag ? grundlohnsatzVon(e) : stundensatzVon(e), grundlohn);
   if (!r.ok) throw new LohnError(r.meldung);
   return r.posten;
 }
@@ -111,7 +130,9 @@ export async function postenVon(q: Db | Tx, e: Employee, a: Pick<Lohnangabe, "lo
 export async function postenImMonat(q: Db | Tx, e: Employee, jahr: number, monat: number): Promise<Lohnposten[]> {
   const angaben = (await angabenVon(q, [e.id])).filter((a) => gilt(a, monatText(jahr, monat)));
   const posten: Lohnposten[] = [];
-  for (const a of angaben) posten.push(await postenVon(q, e, a));
+  const arten = new Map((await ladeLohnarten(q)).map((art) => [art.key, art]));
+  const grundlohn = angaben.some((a) => arten.get(a.lohnart)?.zuschlag) ? grundlohnImMonat(e, angaben, arten, jahr, monat) : undefined;
+  for (const a of angaben) posten.push(await postenVon(q, e, a, grundlohn));
   return posten;
 }
 

@@ -14,6 +14,7 @@ import {
   teamKalender,
   urlaubAbgelten,
   urlaubBuchungSchema,
+  zuschlaegeUebernehmen,
 } from "../modules/lohn/index.ts";
 import { today } from "../today.ts";
 import { detailId } from "./schemas.ts";
@@ -61,6 +62,14 @@ export const urlaubAbgeltenFn = createServerFn({ method: "POST" })
   .validator(abgeltungSchema)
   .handler(async ({ data, context }) => {
     await urlaubAbgelten(context.user.id, data, today());
+    return { ok: true };
+  });
+
+export const zuschlaegeUebernehmenFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(ausfallSchema)
+  .handler(async ({ data, context }) => {
+    await zuschlaegeUebernehmen(context.user.id, data);
     return { ok: true };
   });
 

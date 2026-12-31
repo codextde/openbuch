@@ -173,4 +173,5 @@ export {
 } from "./erstattung-antrag.ts";
 export { type ZuschussOffen, zuschuesseDesMonats, zuschussSchema, zuschussUebernehmen } from "./mutterschaft.ts";
 export { type Ausfall, ausfallDesMonats, ausfallSchema, ausfallUebernehmen } from "./ausfall.ts";
+export { zuschlaegeDesMonats, zuschlaegeUebernehmen, type ZuschlagOffen } from "./zuschlag-fortzahlung.ts";
 export { abgeltungSchema, loescheUrlaubBuchung, saveUrlaubBuchung, urlaubAbgelten, urlaubBuchungSchema } from "./urlaub.ts";

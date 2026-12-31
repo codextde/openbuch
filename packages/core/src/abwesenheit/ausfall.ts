@@ -18,7 +18,7 @@ export type Ausfallstunden = Partial<Record<AusfallArt, number>>;
 const LOHNART = { urlaub: "urlaubslohn", krank: "krankenlohn", sonderurlaub: "freistellung", beschaeftigungsverbot: "freistellung" } as const;
 const ohneLohn = (f: { von: string; bis: string | null }, tag: string) => f.von <= tag && (f.bis === null || tag <= f.bis);
 
-export function ausfallstunden(e: {
+export interface AusfallEingabe {
   jahr: number;
   monat: number;
   eintritt: string;
@@ -27,22 +27,39 @@ export function ausfallstunden(e: {
   feiertage: ReadonlyMap<string, string>;
   abwesenheiten: readonly Abwesenheit[];
   fortzahlung: readonly Fortzahlung[];
-}): Ausfallstunden {
+}
+
+/** Ein Arbeitstag ohne Arbeit; `art` null, wenn er nicht bezahlt wird, `abwesenheit` null am Feiertag, an dem sonst nichts war */
+export interface Ausfalltag {
+  tag: string;
+  art: AusfallArt | null;
+  /** Hundertstelstunden, die ausfallen */
+  stunden: number;
+  abwesenheit: Abwesenheit | null;
+}
+
+/** Vereinbarte Stunden des Monats und die Tage, an denen davon etwas ausfällt */
+export function ausfalltage(e: AusfallEingabe): { vereinbart: number; tage: Ausfalltag[] } {
   const { erster, letzter } = monatsgrenzen(e.jahr, e.monat);
-  const zeilen = tageVon(spaeter(e.eintritt, erster), e.austritt && e.austritt < letzter ? e.austritt : letzter)
+  const arbeitstage = tageVon(spaeter(e.eintritt, erster), e.austritt && e.austritt < letzter ? e.austritt : letzter)
     .map((tag) => ({ tag, stunden: e.arbeitszeit[wochentagAbMontag(tag)] ?? 0 }))
-    .filter(({ stunden }) => stunden > 0)
-    .flatMap(({ tag, stunden }): [AusfallArt, number][] => {
-      const abwesend = e.abwesenheiten.filter((a) => anteil(a, tag) > 0 && ohneArbeit(a).some((zeit) => anTag(zeit, tag)));
-      const unbezahlt = abwesend.some((a) => !(a.art in LOHNART) || e.fortzahlung.some((f) => f.id === a.id && f.ohneLohn.some((zeit) => ohneLohn(zeit, tag))));
-      if (unbezahlt) return [];
-      if (e.feiertage.has(tag)) return [["feiertagslohn", stunden]];
-      // Krankheit geht vor Urlaub, ein Tag zählt höchstens einmal
-      const zuerst = abwesend.find((a) => a.art === "krank") ?? abwesend[0];
-      return zuerst ? [[LOHNART[zuerst.art as keyof typeof LOHNART], stunden * anteil(zuerst, tag)]] : [];
-    });
-  const arten = [...new Set(zeilen.map(([art]) => art))];
-  return Object.fromEntries(arten.map((art) => [art, Math.round(zeilen.filter(([a]) => a === art).reduce((s, [, h]) => s + h, 0))]));
+    .filter(({ stunden }) => stunden > 0);
+  const tage = arbeitstage.flatMap(({ tag, stunden }): Ausfalltag[] => {
+    const abwesend = e.abwesenheiten.filter((a) => anteil(a, tag) > 0 && ohneArbeit(a).some((zeit) => anTag(zeit, tag)));
+    const unbezahlt = abwesend.find((a) => !(a.art in LOHNART) || e.fortzahlung.some((f) => f.id === a.id && f.ohneLohn.some((zeit) => ohneLohn(zeit, tag))));
+    if (unbezahlt) return [{ tag, art: null, stunden: stunden * anteil(unbezahlt, tag), abwesenheit: unbezahlt }];
+    // Krankheit geht vor Urlaub, ein Tag zählt höchstens einmal
+    const zuerst = abwesend.find((a) => a.art === "krank") ?? abwesend[0] ?? null;
+    if (e.feiertage.has(tag)) return [{ tag, art: "feiertagslohn", stunden, abwesenheit: zuerst }];
+    return zuerst ? [{ tag, art: LOHNART[zuerst.art as keyof typeof LOHNART], stunden: stunden * anteil(zuerst, tag), abwesenheit: zuerst }] : [];
+  });
+  return { vereinbart: arbeitstage.reduce((s, { stunden }) => s + stunden, 0), tage };
+}
+
+export function ausfallstunden(e: AusfallEingabe): Ausfallstunden {
+  const { tage } = ausfalltage(e);
+  const arten = [...new Set(tage.flatMap(({ art }) => (art === null ? [] : [art])))];
+  return Object.fromEntries(arten.map((art) => [art, Math.round(tage.filter((t) => t.art === art).reduce((s, t) => s + t.stunden, 0))]));
 }
 
 /** Zeiten ohne Lohn aus einer Abwesenheit; `sechsWochen` gilt nicht für Gesellschafter-Geschäftsführer */

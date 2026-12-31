@@ -31,7 +31,7 @@ Fehlen Abrechnungen davor oder arbeitet sie noch woanders, trägst du das Netto 
 
 ### Beschäftigungsverbot
 
-Darf sie schon vorher nicht arbeiten, trägst du **Beschäftigungsverbot** ein und wählst, ob es ein ärztliches Attest gibt oder der Arbeitsplatz der Grund ist. Der Lohn läuft weiter, die Krankenkasse erstattet ihn ganz. Verdient sie sonst mit wechselnden Zuschlägen mehr, steht ihr der Durchschnitt der letzten drei abgerechneten Monate vor Beginn der Schwangerschaft zu, bei späterem Eintritt der ihrer ersten drei Monate (§ 18 MuSchG): Trag den Unterschied als Zulage ein.
+Darf sie schon vorher nicht arbeiten, trägst du **Beschäftigungsverbot** ein und wählst, ob es ein ärztliches Attest gibt oder der Arbeitsplatz der Grund ist. Der Lohn läuft weiter, die Krankenkasse erstattet ihn ganz. Verdient sie sonst mehr, steht ihr der Durchschnitt der letzten drei abgerechneten Monate vor Beginn der Schwangerschaft zu, bei späterem Eintritt der ihrer ersten drei Monate (§ 18 MuSchG). Zuschläge für Nacht, Sonntag und Feiertag schlägt OpenBuch vor, sobald der Geburtstermin eingetragen ist ([Zuschläge ohne Arbeit](lohn-bezuege.md#zuschläge-ohne-arbeit)); schwankende Zulagen und Provisionen rechnest du selbst und trägst den Unterschied als Zulage ein.
 
 ## Elternzeit
 
@@ -53,8 +53,8 @@ Zahlt die Kasse etwas anderes, nimmst du den Antrag zurück und vermerkst ihn mi
 
 | Fall | Was OpenBuch einsetzt |
 | --- | --- |
-| Monatslohn | der Teil des Gehalts und der festen Zulagen, der auf die Tage entfällt, nach der Methode unter **Einstellungen › Lohn** |
-| Stundenlohn | ausgefallene Stunden mal Stundenlohn, mit Feiertagen |
+| Monatslohn | der Teil des Gehalts und der festen Zulagen, der auf die Tage entfällt, nach der Methode unter **Einstellungen › Lohn**, und ihr Anteil an den [weitergezahlten Zuschlägen](lohn-bezuege.md#zuschläge-ohne-arbeit) |
+| Stundenlohn | ausgefallene Stunden mal Stundenlohn, mit Feiertagen, und die weitergezahlten Zuschläge dieser Zeit |
 | Nur zum Teil verboten | nichts; du trägst den Betrag ein |
 | Minijob | wie sonst, die Kasse ist die Minijob-Zentrale |
 

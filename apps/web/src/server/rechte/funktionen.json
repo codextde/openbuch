@@ -766,6 +766,7 @@
   "lohn-abwesenheiten:loescheUrlaubBuchungFn": "lohn",
   "lohn-abwesenheiten:urlaubAbgeltenFn": "lohn",
   "lohn-abwesenheiten:ausfallUebernehmenFn": "lohn",
+  "lohn-abwesenheiten:zuschlaegeUebernehmenFn": "lohn",
   "lohn-erstattung:getErstattungen": "lohn",
   "lohn-erstattung:getErstattung": "lohn",
   "lohn-erstattung:vermerkeAntragFn": "lohn",

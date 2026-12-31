@@ -40,7 +40,7 @@ Für Gesellschafter-Geschäftsführer gelten die sechs Wochen nicht; dort kürzt
 
 Mit Stundenlohn zahlst du auch ausgefallene Stunden: an Feiertagen, im Urlaub und bei Krankheit. OpenBuch rechnet sie aus der Arbeitszeit je Wochentag und zeigt sie am Monat. **Stunden übernehmen** trägt sie als eigene [Bezüge](lohn-bezuege.md) ein, zum normalen Stundenlohn.
 
-Gibt es regelmäßig Zulagen oder Zuschläge, gehören sie in den Durchschnitt der letzten 13 Wochen (§ 11 BUrlG); dann änderst du den Satz am Bezug. Bei wechselnden Arbeitstagen prüfst du die Stunden mit dem Dienstplan.
+Zuschläge für Nacht, Sonntag und Feiertag laufen auch ohne Arbeit weiter; OpenBuch schlägt sie als [eigenen Bezug](lohn-bezuege.md#zuschläge-ohne-arbeit) vor, ebenso beim Gehalt. Schwankende Zulagen gehören in den Durchschnitt der letzten 13 Wochen (§ 11 BUrlG); dafür änderst du den Satz am Bezug. Bei wechselnden Arbeitstagen prüfst du die Stunden mit dem Dienstplan.
 
 ## Urlaubskonto
 

@@ -20,6 +20,7 @@ import type { Employee } from "./lohndaten.ts";
 import { ladeLohndaten } from "./lohndaten.ts";
 import { loadLohnbetrieb } from "./lohnbetrieb.ts";
 import { type ZuschussOffen, zuschuesseDesMonats } from "./mutterschaft.ts";
+import { zuschlaegeOffen, zuschlaegeText } from "./zuschlag-fortzahlung.ts";
 import { umstieg } from "./umstieg.ts";
 import { berechneMonat, vermerkImMonat } from "./berechnung.ts";
 import { beschaeftigteImMonat, ENTWURF_MIT_VERMERK, payslipsImMonat, veraltet } from "./payroll.ts";
@@ -181,6 +182,7 @@ export async function monatspruefung(year: number, month: number): Promise<Pruef
   const ohneVortrag = wechsel.jahr === year && wechsel.bisMonat < month ? wechsel.personen.filter((p) => p.status === "fehlt") : [];
   const elstam = await elstamPunkte(offen, year, month);
   const ausfall = await ausfallOffen(db, offen, year, month);
+  const zuschlaege = await zuschlaegeOffen(db, offen, year, month);
   const firma: Pruefpunkt[] = [
     ...(await externerLauf(year, month)),
     ...(company.bundesland
@@ -214,6 +216,9 @@ export async function monatspruefung(year: number, month: number): Promise<Pruef
     ...offen
       .filter((e) => (ausfall.get(e.id) ?? []).length > 0)
       .map((e) => ({ schwere: "auffaellig" as const, ...wer(e), text: ausfallText(ausfall.get(e.id)!), link: `/lohn/abwesenheiten/${e.id}` })),
+    ...offen
+      .filter((e) => zuschlaege.has(e.id))
+      .map((e) => ({ schwere: "auffaellig" as const, ...wer(e), text: zuschlaegeText(zuschlaege.get(e.id)!), link: `/lohn/abwesenheiten/${e.id}` })),
     ...offen.flatMap((e) =>
       zuschuesse
         .filter((z) => z.employeeId === e.id)
