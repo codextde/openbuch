@@ -9,6 +9,8 @@ import { namensfolge, OrdnerError, type OrdnerDatei, type Quelle, uebersprungen 
  */
 
 const FRIST_MS = 60_000;
+/** Alle Anfragen eines Laufs zusammen; was offen bleibt, holt der nächste */
+const GESAMT_MS = 10 * 60_000;
 /** So lange nach der letzten Änderung wartet OpenBuch: Übers Netz kommt eine große Datei stückweise an */
 const RUHE_MS = 60_000;
 const MAX_LISTE = 16 * 1024 * 1024;
@@ -97,6 +99,7 @@ const STATUS: Record<number, string> = {
 
 export function webdavQuelle({ adresse, benutzer, passwort, ziel }: DavZugang, holen: DavAbruf): Quelle {
   const authorization = `Basic ${Buffer.from(`${benutzer}:${passwort}`).toString("base64")}`;
+  const ende = Date.now() + GESAMT_MS;
   const zu = (...teile: string[]) => adresse + teile.map(encodeURIComponent).join("/");
 
   async function anfrage(
@@ -105,6 +108,7 @@ export function webdavQuelle({ adresse, benutzer, passwort, ziel }: DavZugang, h
     init: { headers?: Record<string, string>; body?: string } = {},
     erlaubt: readonly number[] = [],
   ): Promise<Response> {
+    if (Date.now() >= ende) throw new OrdnerError("Der WebDAV-Server antwortet zu langsam. OpenBuch macht beim nächsten Mal weiter.");
     const headers = { authorization, "user-agent": "OpenBuch", ...init.headers };
     const response = await holen(url, { ...init, method, headers, redirect: "manual", signal: AbortSignal.timeout(FRIST_MS) }).catch((error: unknown) => {
       if (error instanceof OrdnerError) throw error;

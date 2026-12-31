@@ -4,6 +4,7 @@ import { withActor } from "../../db/actor.ts";
 import { db } from "../../db/index.ts";
 import { belegordner, belegordnerDateien } from "../../db/openbuch/belegordner.ts";
 import { reportInternalError, userMessage } from "../../errors.ts";
+import { jeFirma } from "../../firmen/kontext.ts";
 import { MAX_DOCUMENT_SIZE } from "../../grenzen.ts";
 import { DocumentError, uploadDocument } from "../belege/index.ts";
 import { OrdnerError, type OrdnerDatei, type Quelle } from "./quelle.ts";
@@ -34,7 +35,7 @@ export interface OrdnerLauf {
 }
 
 /** Je Ordner, seit wann eine frische Datei so aussieht; nach einem Neustart beginnt das Warten neu */
-const gesehen = new Map<string, Map<string, number>>();
+const gesehen = jeFirma(() => new Map<string, Map<string, number>>());
 
 /** Ohne die, die womöglich noch geschrieben werden. Eine Datei mit fehlender oder künftiger Zeit bliebe sonst für immer liegen */
 function fertige(ordnerId: string, dateien: OrdnerDatei[]): OrdnerDatei[] {

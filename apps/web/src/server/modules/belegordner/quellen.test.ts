@@ -121,6 +121,27 @@ describe("Ordner über WebDAV", () => {
     expect(performance.now() - anfang).toBeLessThan(10_000);
   });
 
+  it("gibt einem langsamen Server insgesamt höchstens zehn Minuten", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() });
+    try {
+      const holen = testDav(dav([["/dav/Belege/a.pdf", text("a")]]));
+      const stand = { anfragen: 0 };
+      const zugang = { adresse: "https://cloud.example/dav/Belege/", benutzer: "erika", passwort: "app-passwort", ziel: "Übernommen" };
+      const langsam = webdavQuelle(zugang, async (url, init) => {
+        vi.setSystemTime(Date.now() + 55_000);
+        if (++stand.anfragen > 100) throw new Error("endlos");
+        return holen(url, init);
+      });
+      const immerWieder = async () => {
+        for (;;) await langsam.lesen("a.pdf");
+      };
+      await expect(immerWieder()).rejects.toThrow("zu langsam");
+      expect(stand.anfragen).toBeLessThan(15);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("hält eine Datei für frisch, bis die Uhr des Servers eine Minute weiter ist", async () => {
     const jetzt = Date.now();
     const frisch = async (geaendert: Date | null, kopf: Record<string, string> = {}) => {
