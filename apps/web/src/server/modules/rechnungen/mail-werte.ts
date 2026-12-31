@@ -13,7 +13,6 @@ import {
 } from "@haben/core";
 import { invoiceKindTitle, type Language, texts } from "@haben/dokumente";
 import type { schema } from "../../db/index.ts";
-import { kundenNamen } from "./beleg-platzhalter.ts";
 import { kaeuferLautBeleg } from "./sammelkontakt-empfaenger.ts";
 import type { Rechnungsangaben } from "./belegangaben.ts";
 import { invoiceTitle } from "./invoice-document.ts";
@@ -135,8 +134,8 @@ export function dunningValues(
 ): MailValues<"mahnung"> {
   return {
     ...invoiceValues({ ...invoice, dueDate: faellig }, dunning.total, "", "de"),
-    // Mahnungen gehen an den Schuldner, am Sammelkontakt also an diesen
-    ...kundenNamen(invoice.buyer),
+    // Mahnungen gehen an den Schuldner, am Sammelkontakt also an diesen, mit seiner Anrede
+    ...mailNamen(invoice.buyer, "de"),
     // Wie auf dem Blatt der Mahnung unabhängig von der Zahlungsart: Auch eine geplatzte Lastschrift soll der Kunde jetzt selbst zahlen
     zahlungslink: linkAdresse(linkVorlage, invoice, dunning.total) ?? "",
     stufe: DUNNING_LEVELS[dunning.level as DunningLevel].label,

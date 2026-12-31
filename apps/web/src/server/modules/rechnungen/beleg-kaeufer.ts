@@ -48,11 +48,11 @@ export async function belegKaeufer(
   return kundennummer && kundennummer !== buyer.kundennummer ? { ...buyer, kundennummer } : buyer;
 }
 
-/** Der Vorgänger und was er selbst korrigiert oder ersetzt, bis zur ersten Rechnung */
+/** Der Vorgänger und was er selbst korrigiert oder ersetzt, bis zur ersten Rechnung oder der mit eigenem Empfänger: Er gilt statt der davor */
 async function vorgaengerKette(q: Db | Tx, id: string): Promise<Invoice[]> {
   const [beleg] = await q.select().from(schema.invoices).where(eq(schema.invoices.id, id));
   if (!beleg) return [];
-  const davor = beleg.correctsId ?? beleg.replacesInvoiceId;
+  const davor = beleg.buyer?.eigenerEmpfaenger ? null : (beleg.correctsId ?? beleg.replacesInvoiceId);
   return [beleg, ...(davor ? await vorgaengerKette(q, davor) : [])];
 }
 

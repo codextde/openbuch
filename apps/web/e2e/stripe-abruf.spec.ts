@@ -560,19 +560,22 @@ test("Datei importieren in der Bank-Übersicht: Format vom Konto, Anleitung eing
   await page.keyboard.press("Escape");
 });
 
-test("SumUp: nur das Konto, mit Hinweis; Google Play legt das Konto an und führt zu seinem Abschnitt", async () => {
+test("Anderer Zahlungsdienstleister: nur das Konto, mit Hinweis; Google Play legt das Konto an und führt zu seinem Abschnitt", async () => {
   await gehe(page, "/bank");
   await kontoVerbinden(page, "Zahlungsdienstleister hinzufügen");
   let dialog = page.getByRole("dialog", { name: "Zahlungsdienstleister hinzufügen" });
   let wahl = dialog.getByRole("combobox", { name: "Anbieter" });
-  await wahl.fill("SumUp");
+  await wahl.fill("Anderer Zahlungsdienstleister");
   await wahl.press("Enter");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("SumUp hinzufügen");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Anderer Zahlungsdienstleister hinzufügen");
   await expect(page.getByRole("list", { name: "Schritte" }).getByRole("listitem")).toHaveText(["1 · Konto"]);
   const konto = page.getByRole("form", { name: "Konto" });
-  await expect(konto).toContainText("Für SumUp liest Haben keine Datei und ruft nichts ab.");
+  await expect(konto).toContainText("ruft nichts ab. Das Konto bucht auf das gewählte Sachkonto");
   await konto.getByRole("button", { name: "Konto anlegen" }).click();
-  await expect(page.getByRole("navigation", { name: "Konten" }).getByRole("link", { name: /^SumUp/ })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("navigation", { name: "Konten" }).getByRole("link", { name: /^Anderer Zahlungsdienstleister/ })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
 
   await kontoVerbinden(page, "Zahlungsdienstleister hinzufügen");
   dialog = page.getByRole("dialog", { name: "Zahlungsdienstleister hinzufügen" });
