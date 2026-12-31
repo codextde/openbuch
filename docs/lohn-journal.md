@@ -22,4 +22,4 @@ Trag die [Kostenstelle](buchhaltung-kostenstellen.md) einer Person in ihren Stam
 
 Wer die Buchhaltung sehen darf, sieht den Lohn dieser Kostenstelle auch ohne das Recht für den Lohn: im Bericht der Kostenstellen, im Journal und über die Schnittstelle. Hat sie nur eine Person, ist das ihr Gehalt. Soll es niemand sehen, lass die Kostenstelle leer oder leg mehrere Personen auf dieselbe.
 
-Schon festgeschriebene Monate bleiben, wie sie gebucht sind. Im Jahr zählt jede Abrechnung zur Kostenstelle ihres Monats.
+Festgeschriebene Monate bleiben im Journal bei der Kostenstelle, mit der sie gebucht sind, auch wenn du sie später rückwirkend änderst. Im Jahr zählt jede Abrechnung zur Kostenstelle ihres Monats.

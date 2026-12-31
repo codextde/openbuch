@@ -91,6 +91,23 @@ describe.skipIf(!testDatabaseUrl)("Lohnjournal (Postgres)", { timeout: 120_000 }
     ]);
   });
 
+  it("lässt festgeschriebene Monate bei der Kostenstelle, mit der sie gebucht sind", async () => {
+    const id = await lohn.saveEmployee(actor, null, { ...MAX, kostenstelle: "" });
+    await monat(1);
+    await monat(2);
+    // Nachgetragen ab Februar: Die 4.000,00 € des Februars sind ohne Kostenstelle gebucht
+    await lohn.saveEmployee(actor, id, MAX, { gueltigAb: "2026-02" });
+    await monat(3);
+    const gruppen = async (m: number | null) => (await lohn.lohnjournalSeite(2026, m)).journal.gruppen.map((g) => [g.kostenstelle, g.summe.brutto]);
+    expect(await gruppen(2)).toEqual([["", 4000_00]]);
+    expect(await gruppen(null)).toEqual([
+      ["LADEN", 4000_00],
+      ["", 8000_00],
+    ]);
+    const [gebucht] = await sql<{ n: number }[]>`select sum(debit)::int as n from journal_lines where kost1 = 'LADEN' and account = '4120'`;
+    expect(gebucht!.n).toBe(4000_00);
+  });
+
   it("stimmt auch mit Abschlag, Vorschuss, Zuschuss zur privaten Versicherung und pauschaler Steuer mit der Buchung überein, SKR04", async () => {
     await firma("SKR04");
     const id = await lohn.saveEmployee(actor, null, {

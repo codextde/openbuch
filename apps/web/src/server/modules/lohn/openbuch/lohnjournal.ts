@@ -43,6 +43,18 @@ async function gebucht(ids: readonly string[], kontenrahmen: Kontenrahmen): Prom
   return new Map(zeilen.map((z) => [z.konto, z.betrag]));
 }
 
+/** Kostenstelle, mit der jede Abrechnung gebucht ist; leer ohne. Spätere Änderungen an den Lohndaten ändern sie nicht */
+async function gebuchteKostenstellen(ids: readonly string[]): Promise<ReadonlyMap<string, string>> {
+  if (ids.length === 0) return new Map();
+  const zeilen = await db
+    .select({ id: e.sourceId, kost1: sql<string>`coalesce(max(${l.kost1}), '')` })
+    .from(l)
+    .innerJoin(e, eq(e.id, l.entryId))
+    .where(and(eq(e.sourceType, "lohn"), inArray(e.sourceId, [...ids]), isNull(e.reversesId)))
+    .groupBy(e.sourceId);
+  return new Map(zeilen.map((z) => [z.id!, z.kost1]));
+}
+
 export async function lohnjournalSeite(jahr: number, monat: number | null): Promise<LohnjournalDaten> {
   const alle = await abrechnungenIm(jahr, monat);
   const fertig = alle.filter((a) => a.lockedAt);
@@ -54,6 +66,7 @@ export async function lohnjournalSeite(jahr: number, monat: number | null): Prom
     ids.length === 0 ? [] : db.select().from(schema.employees).where(inArray(schema.employees.id, ids)),
   ]);
   const zeile = new Map(personen.map((x) => [x.id, x]));
+  const kostenstellen = await gebuchteKostenstellen(fertig.map((a) => a.id));
   const journal = lohnjournal(
     fertig.map((a) => ({
       ...a,
@@ -61,8 +74,8 @@ export async function lohnjournalSeite(jahr: number, monat: number | null): Prom
       name: `${a.mitarbeiter.nachname}, ${a.mitarbeiter.vorname}`,
       jahr: a.year,
       monat: a.month,
-      // Die Kostenstelle gehört nicht zur Abrechnung: Es gilt die aus den Lohndaten des Monats
-      kostenstelle: daten.imMonat(zeile.get(a.employeeId)!, a.year, a.month).kostenstelle,
+      // Ohne Buchung, etwa bei 0 €, die aus den Lohndaten des Monats
+      kostenstelle: kostenstellen.get(a.id) ?? daten.imMonat(zeile.get(a.employeeId)!, a.year, a.month).kostenstelle,
     })),
   );
   const { kontenrahmen } = company;
