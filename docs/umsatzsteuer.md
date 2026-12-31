@@ -100,6 +100,7 @@ Verkäufe ohne Rechnung zählen mit, sobald ihr Land feststeht:
 - **Mit deutscher Umsatzsteuer auf Erlöse gebucht:** Gib das Land beim Buchen unter **Privatkunde in einem anderen EU-Land** an oder später hier unter **Länder angeben**, für viele Verkäufe auf einmal. Die Buchung bleibt, wie sie ist.
 - **Vom Marktplatz oder Zahlungsdienstleister ohne Angabe:** Das Land steht nicht in der Zahlung. OpenBuch nennt Zahl und Summe, und das Ergebnis bleibt vorläufig, bis du geantwortet hast. Ging alles nach Deutschland, reicht ein Klick auf **Alle** und **Zählt nicht**.
 - **Bar oder auf dem Bankkonto ohne Angabe:** zählt als Verkauf in Deutschland. Hast du etwas ins EU-Ausland verschickt, gib das Land an.
+- **Erstattungen:** mindern das Jahr, in dem du geliefert hast, nicht das Jahr der Rückzahlung. Gib deshalb den Tag des ursprünglichen Verkaufs an, auch für mehrere auf einmal; ohne ihn übernimmt OpenBuch sie nicht.
 - **Aus einem verbundenen [Webshop](webshops.md#umsatzsteuer):** zählt von selbst.
 
 Was du vor dem Umzug zu OpenBuch verkauft hast, fehlt; rechne es selbst dazu.

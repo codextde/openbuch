@@ -3,6 +3,7 @@ import {
   type Cents,
   EU_SCHWELLE,
   EU_ZIELLAENDER,
+  euSchwelle,
   euSchwelleUeberschritten,
   type EuRechnung,
   formatEuro,
@@ -176,17 +177,26 @@ export const euVerkaeufeSchema = z.object({
   land: zielland.nullable(),
   /** Leer: der Tag der Zahlung */
   leistungstag: z.iso.date().nullable().default(null),
+  /** Für Erstattungen unter den Zeilen: der Tag des ursprünglichen Verkaufs, dessen Jahr sie mindern */
+  erstattungstag: z.iso.date().nullable().default(null),
 });
 
 /** Trägt das Land nach oder berichtigt es; die Buchungen bleiben, wie sie sind. Zweimal dasselbe ändert nichts */
 export async function setzeEuVerkaeufe(actor: string, raw: z.input<typeof euVerkaeufeSchema>): Promise<{ anzahl: number }> {
-  const { bank, kasse, land, leistungstag } = euVerkaeufeSchema.parse(raw);
+  const { bank, kasse, land, leistungstag, erstattungstag } = euVerkaeufeSchema.parse(raw);
   return withActor(actor, async (tx) => {
     // Nur Verkäufe, für die die Angabe zählt; was inzwischen aufgehoben ist, fällt still heraus
     const verkaeufe = await euVerkaeufeOhneRechnung({ ids: [...bank, ...kasse] }, tx);
     if (verkaeufe.length === 0) throw new InvoiceError("Diese Verkäufe gibt es nicht mehr. Lade die Seite neu.");
     for (const v of verkaeufe) {
-      const tag = leistungstag ?? v.antwort?.leistungstag ?? v.datum;
+      // Der Tag einer Erstattung sagt nicht, wann verkauft wurde: Er wird erfragt, bevor sie zählt
+      const erstattung = v.netto < 0 && land !== null;
+      const angegeben = (erstattung ? erstattungstag : null) ?? leistungstag ?? (erstattung && !v.antwort?.land ? null : v.antwort?.leistungstag);
+      if (erstattung && !angegeben)
+        throw new InvoiceError("Darunter ist eine Erstattung. Gib den Tag des ursprünglichen Verkaufs an: Sie mindert das Jahr, in dem du geliefert hast.", {
+          felder: ["erstattungstag"],
+        });
+      const tag = angegeben ?? v.datum;
       const fehler = ossLeistungstagFehler(tag, v.datum);
       if (fehler) throw new InvoiceError(fehler, { felder: ["leistungstag"] });
       await schreibeEuVerkauf(tx, v.quelle === "bank" ? { allocationId: v.id } : { cashEntryId: v.id }, { land, leistungstag: tag });
@@ -232,7 +242,12 @@ async function pruefeDeutscheSteuer(tx: Tx, { land, leistungstag }: OssDirekt, n
   if (ossGiltAm(await ladeOssWechsel(tx), leistungstag))
     throw new InvoiceError(`Am ${formatDate(leistungstag)} gilt für Privatkunden in ${landName(land)} schon die Umsatzsteuer dort. ${kategorie}`);
   const jahr = kalenderjahr(leistungstag);
-  const { vorjahr, laufend } = await euSchwellenStand(jahr, tx);
+  // Es zählt, was bis zu diesem Tag geliefert war: Ein späterer Verkauf über der Schwelle ändert die Steuer eines früheren nicht
+  const { rechnungen } = await euSchwellenStand(jahr, tx);
+  const { vorjahr, laufend } = euSchwelle(
+    rechnungen.filter((r) => r.leistungstag <= leistungstag),
+    jahr,
+  );
   if (!euSchwelleUeberschritten({ vorjahr: vorjahr.schwelle, laufend: laufend.schwelle }, netto)) return;
   throw new InvoiceError(
     `${vorjahr.schwelle > EU_SCHWELLE ? `Deine Umsätze an Privatkunden in anderen EU-Ländern lagen ${jahr - 1}` : `Mit diesem Verkauf liegen deine Umsätze an Privatkunden in anderen EU-Ländern ${jahr}`} über ${formatEuro(EU_SCHWELLE)}. Darüber gilt die Umsatzsteuer im Land des Kunden: Trag den Wechsel unter Umsatzsteuer › One-Stop-Shop ein. ${kategorie}`,

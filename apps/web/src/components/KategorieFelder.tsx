@@ -41,10 +41,13 @@ export function steuerfreieKategorieFehler(wahl: KategorieWahl | undefined, amou
   const steuerfrei = wahl?.kategorie === "steuerfrei" ? wahl : null;
   const oss = wahl && istOss(wahl.kategorie);
   const hilfsumsatzFehlt = steuerfrei && steuerfrei.ancillary == null && section4NeedsAncillary(steuerfrei.exemption);
+  const euTagFehlt = wahl?.kategorie === "erloese" && wahl.oss && !wahl.oss.leistungstag;
   return {
     befreiung: oss ? ossZahlungFehler(wahl, buchungstag) : steuerfrei && !hilfsumsatzFehlt ? kategorieFehler(steuerfrei, false) : null,
     leistungstag: !steuerfrei
-      ? null
+      ? euTagFehlt
+        ? `Gib ${(amount ?? 0) < 0 ? "den Tag des ursprünglichen Verkaufs" : "das Leistungsdatum"} an.`
+        : null
       : !steuerfrei.serviceDate
         ? "Gib das Leistungsdatum an."
         : buchungstag && steuerfrei.serviceDate > buchungstag
@@ -178,7 +181,14 @@ export function KategorieFelder(props: KategorieFelderProps) {
       {oss && <OssZahlungFelder value={value} buchungstag={props.buchungstag} fehler={props.befreiungFehler} jeUmsatz={props.jeUmsatz} onChange={onChange} />}
       {/* Ohne Buchungstag ist es eine Regel, keine Zahlung */}
       {value.kategorie === "erloese" && value.steuersatz > 0 && props.buchungstag && (
-        <EuKundeWahl value={value.oss} buchungstag={props.buchungstag} jeUmsatz={props.jeUmsatz} onChange={(euKunde) => onChange({ ...value, oss: euKunde })} />
+        <EuKundeWahl
+          value={value.oss}
+          buchungstag={props.buchungstag}
+          jeUmsatz={props.jeUmsatz}
+          erstattung={(amount ?? 0) < 0}
+          fehler={props.leistungsdatumFehler}
+          onChange={(euKunde) => onChange({ ...value, oss: euKunde })}
+        />
       )}
       <EigenesKontoWahl
         accounts={options.ownAccounts ?? []}

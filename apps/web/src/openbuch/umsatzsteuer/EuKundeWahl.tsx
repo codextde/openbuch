@@ -16,12 +16,18 @@ export function EuKundeWahl({
   value,
   buchungstag,
   jeUmsatz = false,
+  erstattung = false,
+  fehler,
   onChange,
 }: {
   value: OssDirekt | null | undefined;
   buchungstag: string;
   /** Mehrere Umsätze auf einmal: Es zählt je Umsatz der Tag der Zahlung */
   jeUmsatz?: boolean | undefined;
+  /** Geld zurück: Es zählt der Tag des Verkaufs von damals, deshalb gibt es keine Vorgabe */
+  erstattung?: boolean | undefined;
+  /** Zum Tag der Leistung */
+  fehler?: string | undefined;
   onChange: (wahl: OssDirekt | null) => void;
 }) {
   const id = useId();
@@ -41,12 +47,16 @@ export function EuKundeWahl({
               {...control}
               value={value?.land ?? NEIN}
               options={[{ value: NEIN, label: "Nein" }, ...OSS_LAENDER]}
-              onChange={(land) => onChange(land === NEIN ? null : { land, leistungstag: value?.leistungstag ?? buchungstag })}
+              onChange={(land) => onChange(land === NEIN ? null : { land, leistungstag: value?.leistungstag ?? (erstattung ? "" : buchungstag) })}
             />
           )}
         </Field>
         {value && !jeUmsatz && (
-          <Field label="Leistungsdatum">
+          <Field
+            label={erstattung ? "Tag des ursprünglichen Verkaufs" : "Leistungsdatum"}
+            error={fehler}
+            hint={erstattung ? "Die Erstattung mindert das Jahr, in dem du geliefert hast." : undefined}
+          >
             {(control) => <DatumFeld {...control} value={value.leistungstag} required onChange={(tag) => onChange({ ...value, leistungstag: tag || "" })} />}
           </Field>
         )}

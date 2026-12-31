@@ -2,6 +2,7 @@ import { type Cents, formatEuro, landName } from "@haben/core";
 import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, useEffect, useState } from "react";
+import { DatumFeld } from "../../components/DatumFeld.tsx";
 import { Field } from "../../components/Field.tsx";
 import { FormDialog } from "../../components/FormDialog.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
@@ -61,6 +62,8 @@ function LaenderFormular({ jahr, onClose }: { jahr: number; onClose: () => void 
   const [nurOffene, setNurOffene] = useState(true);
   const [markiert, setMarkiert] = useState<ReadonlySet<string>>(new Set());
   const [land, setLand] = useState<string | null>(null);
+  const [erstattungstag, setErstattungstag] = useState("");
+  const [tagFehlt, setTagFehlt] = useState(false);
 
   const lade = async () => setListe(await laden({ data: { jahr } }));
   // biome-ignore lint/correctness/useExhaustiveDependencies: einmal beim Öffnen; danach lädt das Speichern neu
@@ -78,14 +81,19 @@ function LaenderFormular({ jahr, onClose }: { jahr: number; onClose: () => void 
   const auswahl = zeilen.filter((v) => markiert.has(v.id));
   const wechsle = (id: string) => setMarkiert((alt) => (alt.has(id) ? new Set([...alt].filter((x) => x !== id)) : new Set([...alt, id])));
   const alle = auswahl.length === zeilen.length && zeilen.length > 0;
+  const erstattungen = land !== null && land !== ZAEHLT_NICHT ? auswahl.filter((v) => v.netto < 0).length : 0;
 
   const uebernehmen = (e: FormEvent) => {
     e.preventDefault();
     if (!land || auswahl.length === 0) return;
+    setTagFehlt(erstattungen > 0 && !erstattungstag);
+    if (erstattungen > 0 && !erstattungstag) return;
     const ids = (quelle: EuVerkauf["quelle"]) => auswahl.filter((v) => v.quelle === quelle).map((v) => v.id);
     void run(
       async () => {
-        await speichern({ data: { bank: ids("bank"), kasse: ids("kasse"), land: land === ZAEHLT_NICHT ? null : land } });
+        const angabe = { land: land === ZAEHLT_NICHT ? null : land, erstattungstag: erstattungen > 0 ? erstattungstag : null };
+        await speichern({ data: { bank: ids("bank"), kasse: ids("kasse"), ...angabe } });
+        setErstattungstag("");
         setMarkiert(new Set());
         await lade();
         await router.invalidate();
@@ -137,6 +145,15 @@ function LaenderFormular({ jahr, onClose }: { jahr: number; onClose: () => void 
                 />
               )}
             </Field>
+            {erstattungen > 0 && (
+              <Field
+                label="Tag des ursprünglichen Verkaufs"
+                hint={`Für ${erstattungen === 1 ? "die markierte Erstattung" : `die ${erstattungen} markierten Erstattungen`}: Sie mindern das Jahr, in dem du geliefert hast. Übernimm Erstattungen zu Verkäufen aus verschiedenen Jahren getrennt.`}
+                error={tagFehlt && !erstattungstag ? "Gib den Tag des ursprünglichen Verkaufs an." : undefined}
+              >
+                {(control) => <DatumFeld {...control} value={erstattungstag} required onChange={(tag) => setErstattungstag(tag || "")} />}
+              </Field>
+            )}
           </div>
         </>
       )}

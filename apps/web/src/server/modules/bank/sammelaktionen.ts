@@ -106,6 +106,9 @@ export async function kategorisiereUmsaetze(actor: string, input: z.infer<typeof
   if (richtungen.size > 1) {
     throw new BankError("Eine Kategorie gilt für Eingänge oder für Ausgänge. Markiere nur eines von beiden. Gebucht wurde nichts.");
   }
+  if (typeof kategorie !== "string" && kategorie.oss && richtungen.has(-1)) {
+    throw new BankError("Eine Erstattung zählt zum Tag des ursprünglichen Verkaufs. Buche sie einzeln und gib ihn dort an.");
+  }
   return jeUmsatz(transactionIds, async (umsatz) => {
     mussOffenSein(umsatz);
     const basis = { transactionId: umsatz.id, amount: umsatz.open, offen: umsatz.open, kost1Id, kost2Id, note };
