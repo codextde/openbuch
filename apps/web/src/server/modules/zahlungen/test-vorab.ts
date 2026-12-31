@@ -2,7 +2,7 @@ import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach } from "vitest";
 import { leeren, setupTestDb } from "../../test-db.ts";
 import { today } from "../../today.ts";
-import type { mitKontierung as Kontierung } from "../belege/test-kontierung.ts";
+import type { updateDocument } from "../belege/index.ts";
 import { auswahlAus } from "./test-auswahl.ts";
 
 /* Belege, die bezahlt werden, bevor sie gebucht sind. Alle Daten sind erfunden */
@@ -20,8 +20,11 @@ const module = async () => ({
   documents: await import("../belege/index.ts"),
 });
 
+/** `mitKontierung` aus den Tests der Belege; ein anderes Modul darf sie nur in einer Testdatei laden */
+type Kontierung = (beleg: never) => Parameters<typeof updateDocument>[2];
+
 /** Leere Firma mit einem Girokonto vor jedem Test, dazu die Schritte vom Beleg bis zur Abbuchung */
-export function vorabUmgebung(mitKontierung: typeof Kontierung) {
+export function vorabUmgebung(mitKontierung: Kontierung) {
   let sql: postgres.Sql; // let: erst in beforeAll verbunden
   let m: Awaited<ReturnType<typeof module>>; // let: erst nach dem Verbinden zu laden
   let kontoId = ""; // let: je Test ein neues Konto
@@ -51,7 +54,7 @@ export function vorabUmgebung(mitKontierung: typeof Kontierung) {
       ...{ dueDate: "2026-09-24", category: "buero", payment: "bank" as const, note: "", currency: "EUR", exchangeRate: null },
       amounts: [{ taxRate: 1900, net: betrag - Math.round((betrag * 19) / 119), tax: Math.round((betrag * 19) / 119) }],
       ...teil,
-    });
+    } as never);
 
   /** Ein Foto, das niemand ausgelesen hat: kein Betrag, kein Lieferant, keine Nummer */
   async function foto() {
