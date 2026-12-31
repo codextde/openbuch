@@ -76,13 +76,13 @@ async function sammler(belege: readonly GeladenerBeleg[], ohne: string | undefin
   if (zu.size === 0) return [];
   const rows = await q.execute<{ konto: string; summe: string; ab: string; referenzen: string[] }>(sql`
     select t.bank_account_id as konto, sum(p.betrag) as summe, greatest(p.ausfuehrung, (t.created_at at time zone 'Europe/Berlin')::date) as ab,
-           array_agg(p.end_to_end_id) filter (where p.document_id is not null) as referenzen
+           coalesce(array_agg(p.end_to_end_id) filter (where p.document_id is not null), '{}') as referenzen
       from openbuch_ueberweisung_posten p join sepa_transfers t on t.id = p.transfer_id
      where p.transfer_id in (select i.transfer_id from sepa_transfer_items i where i.end_to_end_id in ${[...zu.keys()]}) and ${ohne ? sql`t.id <> ${ohne}` : sql`true`}
        and not coalesce((select v.nicht_ausgefuehrt from openbuch_ueberweisung_vermerke v where v.end_to_end_id = p.end_to_end_id order by v.created_at desc limit 1), false)
      group by t.id, p.ausfuehrung having count(*) > 1`);
   return rows
-    .filter((r) => r.referenzen.every((ref) => zu.has(ref)))
+    .filter((r) => r.referenzen.length > 0 && r.referenzen.every((ref) => zu.has(ref)))
     .map((r) => ({ kontoId: r.konto, summe: Number(r.summe), ab: r.ab, belege: [...new Set(r.referenzen.map((ref) => zu.get(ref)!))] }));
 }
 
