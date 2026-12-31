@@ -1,6 +1,7 @@
 import { kaeuferAnzeige } from "@haben/core";
 import { xmlBytes } from "@haben/dokumente";
 import { and, asc, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
+import type { PgColumn } from "drizzle-orm/pg-core";
 import { db, schema } from "../../db/index.ts";
 import { documentNotCancelled } from "../../db/document-cancelled.ts";
 import { inVorlageSql } from "../../db/vorlagegrundlage.ts";
@@ -180,14 +181,17 @@ async function zumStapel(year: number, zeitraum: string | undefined, nachbuchung
 }
 
 /** Ohne Stapel: alles mit Datum im Zeitraum außer Entwürfen, Abgelegtem, Verträgen und Storniertem */
-async function ohneStapel(year: number, zeitraum: string | undefined): Promise<BelegbildQuelle[]> {
-  const { from, to } = await ledgerRangeDerFirma(year, zeitraum);
+const ohneStapel = async (year: number, zeitraum: string | undefined) => belegquellen(await ledgerRangeDerFirma(year, zeitraum));
+
+/** `erfasstAb`: nur, was seit diesem Tag nach OpenBuch kam; bei Rechnungen zählt, wann der Entwurf entstand */
+export async function belegquellen({ from, to, erfasstAb }: { from: string; to: string; erfasstAb?: string }): Promise<BelegbildQuelle[]> {
+  const seit = (spalte: PgColumn) => (erfasstAb ? sql`(${spalte} at time zone 'Europe/Berlin')::date >= ${erfasstAb}::date` : undefined);
   const { invoices, documents, allocations, allocationFiles, bankTransactions, cashEntries, cashEntryFiles } = schema;
   const [r, b, d, k] = await Promise.all([
     db
       .select({ id: invoices.id })
       .from(invoices)
-      .where(and(eq(invoices.status, "final"), gte(invoices.issueDate, from), lt(invoices.issueDate, to))),
+      .where(and(eq(invoices.status, "final"), gte(invoices.issueDate, from), lt(invoices.issueDate, to), seit(invoices.createdAt))),
     db
       .select({ id: documents.id })
       .from(documents)
@@ -197,6 +201,7 @@ async function ohneStapel(year: number, zeitraum: string | undefined): Promise<B
           isNull(documents.abgelegtAm),
           documentNotCancelled(),
           sql`not ${inVorlageSql(documents)}`,
+          seit(documents.uploadedAt),
         ),
       ),
     db
@@ -204,12 +209,12 @@ async function ohneStapel(year: number, zeitraum: string | undefined): Promise<B
       .from(allocationFiles)
       .innerJoin(allocations, eq(allocations.id, allocationFiles.allocationId))
       .innerJoin(bankTransactions, eq(bankTransactions.id, allocations.transactionId))
-      .where(and(gte(bankTransactions.bookingDate, from), lt(bankTransactions.bookingDate, to))),
+      .where(and(gte(bankTransactions.bookingDate, from), lt(bankTransactions.bookingDate, to), seit(allocationFiles.createdAt))),
     db
       .selectDistinct({ id: cashEntries.id })
       .from(cashEntryFiles)
       .innerJoin(cashEntries, eq(cashEntries.id, cashEntryFiles.cashEntryId))
-      .where(and(gte(cashEntries.date, from), lt(cashEntries.date, to))),
+      .where(and(gte(cashEntries.date, from), lt(cashEntries.date, to), seit(cashEntryFiles.createdAt))),
   ]);
   const quellen = (zeilen: { id: string }[], art: BelegbildQuelle["art"]) => zeilen.map(({ id }) => ({ id, art }));
   return [...quellen(r, "rechnung"), ...quellen(b, "beleg"), ...quellen(d, "direktbuchung"), ...quellen(k, "kasse")];

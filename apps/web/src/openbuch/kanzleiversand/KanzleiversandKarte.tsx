@@ -5,7 +5,7 @@ import { DatumFeld } from "../../components/DatumFeld.tsx";
 import { Field } from "../../components/Field.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { nachPruefung } from "../../lib/felder-pruefen.ts";
-import { errorMessage, formatDateTime } from "../../lib/format.ts";
+import { errorMessage, formatDate, formatDateTime } from "../../lib/format.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { entscheideSendungFn, getKanzleiversand, saveKanzleiversandFn, sendeAnKanzleiFn } from "../../server/functions/kanzleiversand.ts";
 
@@ -137,9 +137,10 @@ function Uebersicht({ stand, onNeu }: { stand: Stand; onNeu: () => Promise<void>
 
   const onSenden = () =>
     void run(async () => {
-      const { gesendet, fehler, rest } = await sende();
+      const { gesendet, fehler, rest, postfach } = await sende();
       await onNeu();
       const text = [`${belege(gesendet)} gesendet.`, rest > 0 && `${belege(rest)} folgen mit den nächsten Läufen.`].filter(Boolean).join(" ");
+      if (postfach) return setNotice(gesendet > 0 ? { tone: "info", text } : null);
       setNotice(fehler > 0 ? { tone: "danger", text: `${text} ${belege(fehler)} ging nicht hinaus, siehe unten.` } : { tone: "ok", text });
     });
   const onEntscheiden = (id: string, was: "erneut" | "erledigt") =>
@@ -158,7 +159,27 @@ function Uebersicht({ stand, onNeu }: { stand: Stand; onNeu: () => Promise<void>
         </dd>
         <dt>Wartet</dt>
         <dd>{belege(stand.wartet)}</dd>
+        {stand.zuAlt > 0 && (
+          <>
+            <dt>Zu alt</dt>
+            <dd>
+              {belege(stand.zuAlt)}
+              <span className="small muted" style={{ display: "block" }}>
+                Nachgetragen, mit Datum vor dem {formatDate(stand.einstellung.ab)}. Leg „Belege ab“ früher, damit sie mitgehen, oder gib sie selbst weiter.
+              </span>
+            </dd>
+          </>
+        )}
       </dl>
+      {stand.postfachFehler && (
+        <NoticeBanner
+          notice={{
+            tone: "danger",
+            text: `Dein Postfach sendet gerade nicht: ${stand.postfachFehler.replace(/[.\s]*$/, ".")} Die Belege warten, OpenBuch versucht es jede Stunde wieder.`,
+            ruhig: true,
+          }}
+        />
+      )}
       {stand.einstellung.aktiv && stand.wartet > 0 && stand.absender && (
         <div className="actions">
           <button type="button" className="btn" disabled={busy} onClick={onSenden}>

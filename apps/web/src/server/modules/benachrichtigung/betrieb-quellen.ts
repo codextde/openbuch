@@ -4,6 +4,7 @@ import { db, schema } from "../../db/index.ts";
 import { geseheneBelege } from "../../db/openbuch/handy.ts";
 import { abrufGestoertSeit } from "../belege/index.ts";
 import { istSteuerfrist, listFristen } from "../finanzamt/index.ts";
+import { kanzleiversandGestoertSeit } from "../kanzleiversand/index.ts";
 import { loadReminderSettings } from "../mail/index.ts";
 import type { Meldung } from "./melden.ts";
 
@@ -60,9 +61,10 @@ const FEHLVERSUCHE = 2;
 
 const seitSatz = (am: Date) => `Klappt seit ${datumDeutsch(germanDay(am))} nicht. Bis dahin fehlt, was neu dazukommt.`;
 
-/** Postfach für Belege und Zahlungsdienstleister; die Verbindungen zu Banken meldet geld.ts */
+/** Postfach für Belege, Versand an die Kanzlei und Zahlungsdienstleister; die Verbindungen zu Banken meldet geld.ts */
 export async function gescheiterteAbrufe(): Promise<Meldung[]> {
   const postfachSeit = await abrufGestoertSeit(FEHLVERSUCHE);
+  const versandSeit = await kanzleiversandGestoertSeit();
   const dienste = await db.execute<{ id: string; erster: string; name: string; seit: string }>(sql`
     select l.verbindung_id as id, min(l.id) as erster, max(l.verbindung_name) as name, min(l.gestartet_am) as seit
     from abruf_laeufe l
@@ -79,6 +81,17 @@ export async function gescheiterteAbrufe(): Promise<Meldung[]> {
             titel: "Abruf gescheitert: Postfach für Belege",
             text: seitSatz(postfachSeit),
             pfad: "/belege",
+          } satisfies Meldung,
+        ]
+      : []),
+    ...(versandSeit
+      ? [
+          {
+            art: "kanzlei",
+            schluessel: `kanzlei:${versandSeit.toISOString()}`,
+            titel: "Belege gehen nicht an die Kanzlei",
+            text: `Dein Postfach sendet seit ${datumDeutsch(germanDay(versandSeit))} nicht. Die Belege warten und gehen danach von selbst hinaus.`,
+            pfad: "/einstellungen?bereich=steuerberatung",
           } satisfies Meldung,
         ]
       : []),

@@ -22,9 +22,11 @@ CREATE TABLE openbuch_kanzleisendungen (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   art text NOT NULL CHECK (art IN ('rechnung', 'beleg', 'direktbuchung', 'kasse')),
   quelle_id uuid NOT NULL,
-  adresse text NOT NULL,
+  -- klein geschrieben: „Belege@“ und „belege@“ sind dasselbe Postfach
+  adresse text NOT NULL CHECK (adresse = lower(adresse)),
   status text NOT NULL CHECK (status IN ('laeuft', 'gesendet', 'fehler', 'ungewiss', 'geht_nicht')),
   fehler text,
+  -- Fehlversuche, die am Beleg lagen; Störungen des Postfachs zählen nicht
   versuche integer NOT NULL DEFAULT 1,
   gesendet_am timestamptz,
   updated_at timestamptz NOT NULL DEFAULT now(),

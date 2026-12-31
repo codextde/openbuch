@@ -22,6 +22,9 @@ export const kanzleiversandSchema = z
   });
 export type Kanzleiversand = z.output<typeof kanzleiversandSchema>;
 
+/** Unter welcher Adresse ein Versand vermerkt ist: Groß- und Kleinschreibung macht kein anderes Postfach (RFC 5321, 2.4) */
+export const adressSchluessel = (eingegeben: string): string => eingegeben.toLowerCase();
+
 export async function ladeKanzleiversand(): Promise<Kanzleiversand> {
   const [row] = await db.select().from(kanzleiversand).where(eq(kanzleiversand.id, 1));
   if (!row) return { aktiv: false, adresseEingang: "", adresseAusgang: "", ab: `${today().slice(0, 8)}01`, nurGebucht: true, mitXml: false };
@@ -33,7 +36,11 @@ export async function ladeKanzleiversand(): Promise<Kanzleiversand> {
 export async function kanzleiversandGeaendert(neu: Kanzleiversand): Promise<boolean> {
   const alt = await ladeKanzleiversand();
   if (!neu.aktiv) return false;
-  return !alt.aktiv || neu.adresseEingang !== alt.adresseEingang || neu.adresseAusgang !== alt.adresseAusgang;
+  return (
+    !alt.aktiv ||
+    adressSchluessel(neu.adresseEingang) !== adressSchluessel(alt.adresseEingang) ||
+    adressSchluessel(neu.adresseAusgang) !== adressSchluessel(alt.adresseAusgang)
+  );
 }
 
 export async function speichereKanzleiversand(actor: string, werte: Kanzleiversand): Promise<void> {

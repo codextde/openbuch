@@ -24,7 +24,9 @@ OpenBuch sendet dann jede Stunde bis zu 50 Belege, jeden in einer eigenen E-Mail
 - **Deine Rechnungen**, Storno- und Korrekturrechnungen, wenn du eine Adresse für Ausgangsrechnungen einträgst.
 - **Fotos** (JPG, PNG, WebP, HEIC) wandelt OpenBuch für den Versand in ein PDF um. Das Original in OpenBuch bleibt, wie es ist.
 
-Entwürfe, Verträge, Abgelegtes und stornierte Eingangsbelege gehen nicht mit. Stornierst du einen Beleg erst nach dem Versand, sag der Kanzlei Bescheid.
+Entwürfe, Verträge, Abgelegtes und stornierte Eingangsbelege gehen nicht mit. Stornierst du einen Beleg erst nach dem Versand, sag der Kanzlei Bescheid. Erfasst du ihn danach mit derselben Datei neu, geht er nicht noch einmal hinaus: Die Kanzlei hat sie schon.
+
+Trägst du einen Beleg nach, dessen Datum vor dem Starttag liegt, bleibt er hier. Die Seite nennt unter **Zu alt**, wie viele es sind. Leg den Starttag früher, damit sie mitgehen; was schon gesendet ist, geht dadurch nicht noch einmal hinaus.
 
 ### Was nicht ankommt
 
@@ -34,13 +36,16 @@ Unter **Warum nicht übergeben** steht jeder Beleg, der nicht hinausging. **Erne
 | --- | --- |
 | Reine XML-Datei | Eine E-Rechnung ohne PDF nimmt die Upload-Adresse von DATEV nicht an. Gib sie mit dem [Belegpaket](#als-paket-einmal-im-monat) weiter. |
 | Größer als 20 MB, mehr als 10 Dateien | Ebenso mit dem Belegpaket oder über den [Austausch](austausch.md#dateien) |
+| Zu groß für Microsoft 365 | Sendest du über Microsoft 365, gehen Anhänge nur bis 2,5 MB. Verkleinere den Scan, nimm einen Zugang über SMTP oder das Belegpaket. |
 | Empfang nicht bestätigt, Versand abgebrochen | Frag die Kanzlei, ob der Beleg da ist. OpenBuch sendet ihn nicht von selbst noch einmal. |
-| Fehler des Mailservers | Nach drei Versuchen wartet OpenBuch auf dich. Prüf das [Postfach](einrichtung-email.md). |
+| Der Mailserver weist den Beleg ab | Nach drei Versuchen wartet OpenBuch auf dich. Prüf die Adresse und ob die Kanzlei deinen Absender freigegeben hat. |
+
+Sendet dein Postfach gar nicht, weil die Verbindung fehlt oder die Anmeldung abgelehnt wird, zählt das nicht als Versuch: Die Belege warten, OpenBuch versucht es jede Stunde wieder. Ab dem zweiten Mal bekommst du eine [Benachrichtigung](benachrichtigungen.md). Prüf dann das [Postfach](einrichtung-email.md).
 
 „Gesendet“ heißt: Der Mailserver hat die E-Mail angenommen. Ob das Kanzleiprogramm sie verarbeitet hat, erfährt OpenBuch nicht. Weist es eine E-Mail zurück, kommt die Antwort in dein Postfach.
 
 > [!NOTE]
-> Grenzen und Formate legt der Anbieter der Kanzlei fest und ändert sie auch. OpenBuch hält sich an 20 MB je E-Mail, zehn Anhänge und PDF. Verlangt die Kanzlei zusätzlich die XML-Dateien der E-Rechnungen, schaltest du sie ein.
+> Grenzen und Formate legt der Anbieter der Kanzlei fest und ändert sie auch. OpenBuch hält sich an 20 MB je E-Mail (über Microsoft 365 an 2,5 MB), zehn Anhänge und PDF. Verlangt die Kanzlei zusätzlich die XML-Dateien der E-Rechnungen, schaltest du sie ein.
 >
 > Die Belege gehen wie jede andere E-Mail über dein Postfach: auf dem Weg zwischen den Servern verschlüsselt, nicht Ende zu Ende. Willst du das nicht, nimm das Paket oder den Austausch in OpenBuch.
 

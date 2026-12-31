@@ -5,4 +5,11 @@
  * (Modulgrenzen, scripts/modulgrenzen/regel.ts).
  */
 export { kanzleiversandGeaendert, kanzleiversandSchema, ladeKanzleiversand, speichereKanzleiversand } from "./einstellungen.ts";
-export { entscheideSendung, kanzleiversandStand, runDueKanzleiversand, sendeAnKanzlei, sendungEntscheidungSchema } from "./versand.ts";
+export {
+  entscheideSendung,
+  kanzleiversandGestoertSeit,
+  kanzleiversandStand,
+  runDueKanzleiversand,
+  sendeAnKanzlei,
+  sendungEntscheidungSchema,
+} from "./versand.ts";
