@@ -1,4 +1,4 @@
-import { formatDecimal } from "@haben/core";
+import { formatDecimal, schutzfrist } from "@haben/core";
 import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
@@ -62,7 +62,7 @@ describe.skipIf(!testDatabaseUrl)("Kurzarbeit (Postgres)", () => {
   beforeEach(async () => {
     await leeren(
       sql,
-    )`truncate allocations, bank_transactions, bank_imports, bank_accounts, openbuch_kurzarbeit_antraege, openbuch_kurzarbeit_monate, openbuch_kurzarbeit, openbuch_abwesenheiten, payslip_cancellations, payslips, payroll_runs, employees, journal_lines, journal_entries, company cascade`;
+    )`truncate allocations, bank_transactions, bank_imports, bank_accounts, openbuch_kurzarbeit_antraege, openbuch_kurzarbeit_monate, openbuch_kurzarbeit, openbuch_erstattungsantraege, openbuch_lohnangaben, openbuch_abwesenheiten, payslip_cancellations, payslips, payroll_runs, employees, journal_lines, journal_entries, company cascade`;
     await sql`insert into company (id, name, strasse, plz, ort, email, steuernummer, bundesland, kontenrahmen, versteuerung, rechtsform)
       values (1, 'Nordlicht Software GmbH', 'Hafenallee 3', '50667', 'Köln', 'rechnung@example.com', '215/5123/4567', 'NW', 'SKR03', 'soll', 'gmbh')`;
   });
@@ -188,6 +188,69 @@ describe.skipIf(!testDatabaseUrl)("Kurzarbeit (Postgres)", () => {
     await expect(lohn.saveKurzarbeitMonat(actor, { ...ids, ...halb, monat: "2027-01" })).rejects.toThrow(
       /längstens 12 Monate .* der Januar 2027 wäre der 13\. seit Januar 2026/,
     );
+  });
+
+  const krank = async (employeeId: string, von: string, bis: string) => (await lohn.saveAbwesenheit(actor, { employeeId, art: "krank", von, bis })).id!;
+  const lena = { ...TOM, vorname: "Lena", steuerklasse: 1, kinderfreibetraege: 0, kinderUnter25: 0, kinderlosenzuschlag: true } as const;
+
+  it("lässt nur den Lohn für nicht ausgefallene Stunden erstatten (§ 4 Abs. 3 EFZG)", async () => {
+    const ids = await einrichten();
+    const mia = await lohn.saveEmployee(actor, null, { ...TOM, vorname: "Mia", steuerId: "" });
+    const [ganz, zwoelf] = [await krank(ids.employeeId, "2026-10-01", "2026-10-31"), await krank(mia, "2026-10-05", "2026-10-16")];
+    for (const employeeId of [ids.employeeId, mia]) await lohn.saveKurzarbeitMonat(actor, { ...ids, employeeId, ...halb });
+    await lohn.abrechnen(actor, { year: 2026, month: 10, zahltag: "2026-10-28" });
+    for (const { id } of await sql`select id from payslips`) await lohn.festschreiben(actor, { id: id as string, gegengeprueft: true }, HEUTE);
+    const zeilen = (await lohn.erstattungenSeite(HEUTE)).zeilen;
+    const von = (id: string) => zeilen.find((z) => z.abwesenheitId === id)!;
+    expect([von(ganz).fortgezahlt, von(zwoelf).fortgezahlt]).toEqual([1600_00, 619_35]);
+    // Auch von Hand nie mehr als gezahlt (§ 1 Abs. 1 AAG)
+    const antrag = { abwesenheitId: ganz, monat: "2026-10", beantragtAm: "2026-11-02", regel: "ohne", satz: 70_00 } as const;
+    await expect(lohn.vermerkeAntrag(actor, { ...antrag, fortgezahlt: 3200_00 }, HEUTE)).rejects.toThrow(/nur 1\.600,00.* laufender Lohn gezahlt/);
+    await lohn.vermerkeAntrag(actor, { ...antrag, fortgezahlt: 1600_00 }, HEUTE);
+  });
+
+  it("schlägt beim Stundenlohn an kranken Tagen nur die nicht ausgefallenen Stunden vor", async () => {
+    const employeeId = await lohn.saveEmployee(actor, null, { ...lena, stundenlohn: 25_00, monatsgehalt: 4350_00 });
+    const kurzarbeitId = await lohn.saveKurzarbeit(actor, zeitraum);
+    const id = await krank(employeeId, "2026-10-05", "2026-10-16");
+    const offen = async () => (await lohn.ausfallDesMonats(2026, 10))[0]?.offen;
+    expect(await offen()).toEqual([{ lohnart: "krankenlohn", stunden: 80_00, eingetragen: 0 }]);
+    await lohn.saveKurzarbeitMonat(actor, { employeeId, kurzarbeitId, ...halb });
+    expect(await offen()).toEqual([{ lohnart: "krankenlohn", stunden: 40_00, eingetragen: 0, kurzarbeit: true }]);
+    await lohn.saveLohnangabe(actor, { employeeId, lohnart: "stunden", von: "2026-10", menge: 48_00 });
+    // Die vollen 80 Stunden wären Lohn und Kurzarbeitergeld für dieselbe Zeit
+    const { id: zuViel } = await lohn.saveLohnangabe(actor, { employeeId, lohnart: "krankenlohn", von: "2026-10", menge: 80_00 });
+    expect((await lohn.abrechnen(actor, { year: 2026, month: 10, zahltag: "2026-10-28" })).fehler.join()).toMatch(/sind zusammen mehr als die 176,00/);
+    await sql`delete from openbuch_lohnangaben where id = ${zuViel}`;
+    await lohn.ausfallUebernehmen(actor, { employeeId, jahr: 2026, monat: 10 });
+    expect(await offen()).toBeUndefined();
+    expect(await slip(await abrechnen(10))).toMatchObject({ brutto: 2200_00, auszahlung: 2348_90, sv: { kurzarbeit: { soll: 4400_00 } } });
+    const zeilen = (await lohn.erstattungenSeite(HEUTE)).zeilen;
+    expect(zeilen.find((z) => z.abwesenheitId === id)!.fortgezahlt).toBe(1000_00);
+  });
+
+  it("rechnet den Zuschuss zum Mutterschaftsgeld ohne die Kürzung (§ 21 Abs. 2 Nr. 2 MuSchG)", async () => {
+    const zuschuss = async (kurz: boolean, stundenlohn?: number) => {
+      const employeeId = await lohn.saveEmployee(actor, null, { ...lena, stundenlohn, monatsgehalt: 4000_00, steuerId: "" });
+      const angabe = (monat: string, menge: number) => lohn.saveLohnangabe(actor, { employeeId, lohnart: "stunden", von: monat, menge });
+      if (stundenlohn) for (const m of ["09", "10", "11"]) await angabe(`2026-${m}`, kurz && m === "10" ? 88_00 : 176_00);
+      if (kurz) {
+        const [{ id }] = [...(await sql`select id from openbuch_kurzarbeit`), { id: null }] as [{ id: string | null }];
+        await lohn.saveKurzarbeitMonat(actor, { employeeId, kurzarbeitId: id ?? (await lohn.saveKurzarbeit(actor, zeitraum)), ...halb });
+      }
+      for (const month of [9, 10, 11]) {
+        await lohn.abrechnen(actor, { year: 2026, month, zahltag: `2026-${month}-28` });
+        const [p] = await sql`select id from payslips where month = ${month} and employee_id = ${employeeId}`;
+        await lohn.festschreiben(actor, { id: p!.id as string, gegengeprueft: true }, HEUTE);
+      }
+      const termin = "2027-01-15";
+      await lohn.saveAbwesenheit(actor, { employeeId, art: "mutterschutz", ...schutzfrist({ termin })!, angaben: { termin } });
+      const { zuschuesse } = (await lohn.abwesenheitenDerPerson(employeeId, HEUTE))!;
+      return zuschuesse[0]!.jeTag;
+    };
+    expect([await zuschuss(false), await zuschuss(true)]).toEqual([73_85, 73_85]);
+    const nachStunden = await zuschuss(false, 25_00);
+    expect(await zuschuss(true, 25_00)).toBe(nachStunden);
   });
 
   it("sperrt den Monat ohne Anzeige und meldet Personen ohne Ausfall", async () => {

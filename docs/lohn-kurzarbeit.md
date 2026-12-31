@@ -25,7 +25,7 @@ Aus der Arbeitszeit in den Stammdaten kennt OpenBuch die Arbeitsstunden des Mona
 - **Gehalt:** OpenBuch kürzt es im Verhältnis der Stunden. Rechnet dein Tarifvertrag anders, trägst du das Entgelt in der Abrechnung ein.
 - **Stundenlohn:** Trag die gearbeiteten Stunden wie sonst als Bezug ein. Die ausgefallenen kommen hier dazu.
 - **Feiertage und Urlaub** zahlst du voll. OpenBuch zieht sie ab und nimmt höchstens die übrigen Stunden an.
-- **Krank während der Kurzarbeit:** Solange du Lohn fortzahlst, bekommt die Person für die ausgefallenen Stunden weiter Kurzarbeitergeld.
+- **Krank während der Kurzarbeit:** Solange du Lohn fortzahlst, bekommt die Person für die ausgefallenen Stunden weiter Kurzarbeitergeld. Lohn gibt es für die übrigen (§ 4 Abs. 3 EFZG); nur ihn erstattet die Krankenkasse aus der U1. Beim Stundenlohn schlägt OpenBuch die Stunden so vor. Weißt du genau, welche an den kranken Tagen ausgefallen sind, trägst du die Lohnfortzahlung selbst ein. Mehr gearbeitete, bezahlte und ausgefallene Stunden, als der Monat hat, rechnet OpenBuch nicht ab.
 - **Schon vorher krank:** Für ausgefallene Stunden an kranken Tagen zahlst du Krankengeld in gleicher Höhe, das die Krankenkasse erstattet (§ 47b Abs. 4 SGB V). Trag diese Stunden getrennt ein; das Feld erscheint, wenn unter Abwesenheiten eine Krankheit steht, die vor der Kurzarbeit begann.
 - **Schwankender Lohn:** Lässt sich der Lohn ohne den Ausfall nicht bestimmen, trägst du den Durchschnitt der drei Monate davor ein (§ 106 Abs. 4 SGB III).
 - **Neue Nebentätigkeit:** Was die Person in einer seit der Kurzarbeit begonnenen Beschäftigung verdient, zählt mit und mindert das Kurzarbeitergeld (§ 106 Abs. 3 SGB III). Eine Nebentätigkeit von vorher zählt nicht.
