@@ -1,8 +1,8 @@
 import { datumDeutsch, germanDay, tageBis } from "@haben/core";
-import { and, asc, eq, gte, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, eq, gte, isNull, sql } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
-import { abrufStoerungen, geseheneBelege } from "../../db/openbuch/handy.ts";
-import { loadInboxSettings } from "../belege/index.ts";
+import { geseheneBelege } from "../../db/openbuch/handy.ts";
+import { abrufGestoertSeit } from "../belege/index.ts";
 import { istSteuerfrist, listFristen } from "../finanzamt/index.ts";
 import { loadReminderSettings } from "../mail/index.ts";
 import type { Meldung } from "./melden.ts";
@@ -58,33 +58,11 @@ export async function steuertermine(heute: string): Promise<Termin[]> {
 /** Ab so vielen Fehlversuchen nacheinander gilt ein Abruf als gescheitert */
 const FEHLVERSUCHE = 2;
 
-/** Zählt den letzten Abruf des Postfachs mit, wenn er gescheitert ist; ein gelungener setzt zurück. Jeder Lauf zählt höchstens einmal */
-async function zaehlePostfach(): Promise<void> {
-  const postfach = await loadInboxSettings();
-  const gescheitert = postfach?.enabled && postfach.lastError ? postfach.lastRunAt : null;
-  if (!gescheitert) {
-    await db.delete(abrufStoerungen).where(eq(abrufStoerungen.quelle, "postfach"));
-    return;
-  }
-  await db
-    .insert(abrufStoerungen)
-    .values({ quelle: "postfach", seitAt: gescheitert, zuletztAt: gescheitert, versuche: 1 })
-    .onConflictDoUpdate({
-      target: abrufStoerungen.quelle,
-      set: { versuche: sql`${abrufStoerungen.versuche} + 1`, zuletztAt: gescheitert },
-      setWhere: lt(abrufStoerungen.zuletztAt, gescheitert),
-    });
-}
-
 const seitSatz = (am: Date) => `Klappt seit ${datumDeutsch(germanDay(am))} nicht. Bis dahin fehlt, was neu dazukommt.`;
 
 /** Postfach für Belege und Zahlungsdienstleister; die Verbindungen zu Banken meldet geld.ts */
 export async function gescheiterteAbrufe(): Promise<Meldung[]> {
-  await zaehlePostfach();
-  const [postfach] = await db
-    .select()
-    .from(abrufStoerungen)
-    .where(and(eq(abrufStoerungen.quelle, "postfach"), gte(abrufStoerungen.versuche, FEHLVERSUCHE)));
+  const postfachSeit = await abrufGestoertSeit(FEHLVERSUCHE);
   const dienste = await db.execute<{ id: string; erster: string; name: string; seit: string }>(sql`
     select l.verbindung_id as id, min(l.id) as erster, max(l.verbindung_name) as name, min(l.gestartet_am) as seit
     from abruf_laeufe l
@@ -93,13 +71,13 @@ export async function gescheiterteAbrufe(): Promise<Meldung[]> {
     group by l.verbindung_id
     having count(*) >= ${FEHLVERSUCHE} and max(l.gestartet_am) > now() - interval '3 days'`);
   return [
-    ...(postfach
+    ...(postfachSeit
       ? [
           {
             art: "postfach",
-            schluessel: `postfach:${postfach.seitAt.toISOString()}`,
-            titel: "Postfach für Belege nicht erreichbar",
-            text: seitSatz(postfach.seitAt),
+            schluessel: `postfach:${postfachSeit.toISOString()}`,
+            titel: "Abruf gescheitert: Postfach für Belege",
+            text: seitSatz(postfachSeit),
             pfad: "/belege",
           } satisfies Meldung,
         ]

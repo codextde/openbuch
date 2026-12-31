@@ -11,7 +11,7 @@ import {
   pushGraphicsState,
 } from "pdf-lib";
 import { bitsGedreht, entpacker, ohnePraediktor } from "./tiff-entpacken.ts";
-import { istTiff, type Stueck, stuecke, TAG, TiffFehler, tiffSeiten, type Verzeichnis } from "./tiff-lesen.ts";
+import { istTiff, type Stueck, stuecke, TAG, TiffFehler, tiffSeiten, type Verzeichnis, ZU_GROSS } from "./tiff-lesen.ts";
 
 export { istTiff, TiffFehler };
 
@@ -23,9 +23,8 @@ export { istTiff, TiffFehler };
 const A4 = [595.28, 841.89] as const;
 /** A3 mit 600 dpi hat 70 Millionen Pixel */
 const PIXEL_HOECHSTENS = 100_000_000;
-/** Aufgelöste Bilddaten einer Datei zusammen, damit der Prozess nicht am Speicher scheitert */
+/** Bilddaten einer Datei zusammen, damit der Prozess nicht am Speicher scheitert */
 const ROH_HOECHSTENS = 400 * 1024 * 1024;
-const ZU_GROSS = "Die TIFF-Datei ist zu groß zum Umwandeln. Speichere sie als PDF und lade es hoch.";
 
 type Dict = Record<string, string | number | boolean | PDFObject | (string | number | PDFObject)[] | Record<string, number | boolean>>;
 
@@ -201,7 +200,11 @@ export async function tiffAlsPdf(bytes: Uint8Array): Promise<Uint8Array> {
     const teile = stuecke(bytes, v);
     const kompression = v.zahl(TAG.kompression, 1);
     const fax = kompression >= 2 && kompression <= 4;
-    if (!fax && kompression !== 7) roh += (breite * hoehe * v.zahl(TAG.kanaele, 1) * v.zahl(TAG.bits, 1)) / 8;
+    // Fax und JPEG bleiben gepackt; auch dort können viele Streifen auf dieselben Bytes zeigen
+    roh +=
+      fax || kompression === 7
+        ? teile.reduce((summe, { daten }) => summe + daten.length, 0)
+        : (breite * hoehe * v.zahl(TAG.kanaele, 1) * v.zahl(TAG.bits, 1)) / 8;
     if (roh > ROH_HOECHSTENS) throw new TiffFehler(ZU_GROSS);
     const bilder = fax
       ? teile.map((teil) => faxBild(v, kompression, teil))

@@ -73,33 +73,33 @@ describe.skipIf(!testDatabaseUrl)("Meldungen zu Belegen, Rechnungen und Terminen
     const dienst = (ergebnis: string, minuten: number) =>
       t.sql`insert into abruf_laeufe (anbieter, verbindung_id, verbindung_name, ausloeser, gestartet_am, beendet_am, ergebnis, meldung)
         values ('paypal', 'v1', 'PayPal', 'zeitplan', now() - ${`${minuten} minutes`}::interval, now(), ${ergebnis}, 'HTTP 500')`;
-    const postfach = (fehler: string | null, minuten: number) =>
-      t.sql`insert into inbox_settings (id, username, host, port, secure, ciphertext, last_run_at, last_error)
-        values (1, 'x', 'imap.example.com', 993, true, '\\x00', now() - ${`${minuten} minutes`}::interval, ${fehler})
-        on conflict (id) do update set last_run_at = excluded.last_run_at, last_error = excluded.last_error`;
+    const { merkeAbruf } = await import("../belege/index.ts");
+    const postfach = (gescheitert: boolean, stunden: number) => merkeAbruf(gescheitert, new Date(Date.now() - stunden * 3_600_000));
+    await t.sql`insert into inbox_settings (id, username, host, port, secure, ciphertext) values (1, 'x', 'imap.example.com', 993, true, '\\x00')`;
     await dienst("fehler", 50);
-    await postfach("Anmeldung abgelehnt", 50);
+    await postfach(true, 9);
+    // Mehrere Klicks auf „Jetzt abrufen“ kurz nacheinander zählen einmal
+    await postfach(true, 8.9);
     await b.meldeBetrieb(MITTAG);
-    // Derselbe Abruf des Postfachs zählt nicht zweimal
     await b.meldeBetrieb(MITTAG);
     expect(await neues()).toEqual([]);
     await dienst("fehler", 40);
-    await postfach("Anmeldung abgelehnt", 40);
+    await postfach(true, 8);
     await b.meldeBetrieb(MITTAG);
-    expect((await liste()).map(([titel]) => titel).sort()).toEqual(["Abruf gescheitert: PayPal", "Postfach für Belege nicht erreichbar"]);
+    expect((await liste()).map(([titel]) => titel).sort()).toEqual(["Abruf gescheitert: PayPal", "Abruf gescheitert: Postfach für Belege"]);
     // Das Büro sieht Belege, die Konten nicht
-    expect((await neues(BUERO)).map(([titel]) => titel)).toEqual(["Postfach für Belege nicht erreichbar"]);
-    await postfach("Anmeldung abgelehnt", 30);
+    expect((await neues(BUERO)).map(([titel]) => titel)).toEqual(["Abruf gescheitert: Postfach für Belege"]);
+    await postfach(true, 7);
     await b.meldeBetrieb(MITTAG);
     expect(await neues()).toHaveLength(2);
     await dienst("nichts_neu", 20);
-    await postfach(null, 20);
+    await postfach(false, 6);
     await b.meldeBetrieb(MITTAG);
-    await postfach("Anmeldung abgelehnt", 10);
+    await postfach(true, 5);
     await b.meldeBetrieb(MITTAG);
-    await postfach("Anmeldung abgelehnt", 5);
+    await postfach(true, 4);
     await b.meldeBetrieb(MITTAG);
-    expect((await neues()).map(([titel]) => titel)).toEqual(["Postfach für Belege nicht erreichbar"]);
+    expect((await neues()).map(([titel]) => titel)).toEqual(["Abruf gescheitert: Postfach für Belege"]);
   });
 
   it("meldet eine Rechnung am Morgen nach der Fälligkeit einmal und nur mit dem Recht dazu", async () => {

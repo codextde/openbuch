@@ -1,12 +1,18 @@
 import { zipSync } from "fflate";
 import nodemailer from "nodemailer";
 import type postgres from "postgres";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { dateiProzess } from "../../../datei-prozess.ts";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../../test-db.ts";
 import type { MailTransport, OutgoingMail } from "../../mail/transport.ts";
 import { textPdf } from "../test-text-pdf.ts";
 import { mailDateien } from "./mail-anhaenge.ts";
 import { grund, pixel, tiff } from "./test-tiff.ts";
+
+vi.mock("../../../datei-prozess.ts", async (original) => {
+  const echt = await original<typeof import("../../../datei-prozess.ts")>();
+  return { ...echt, dateiProzess: vi.fn(echt.dateiProzess) };
+});
 
 /* TIFF und ZIP als Beleg (B14): beim Hochladen und aus dem Postfach, und was der Absender einer unbrauchbaren Datei erfährt */
 
@@ -42,13 +48,43 @@ describe("ZIP im Anhang", () => {
     expect(grundVon("a.zip", zip({ "leer/": new Uint8Array() }))).toEqual(["a.zip: Das ZIP ist leer."]);
     const viele = Object.fromEntries(Array.from({ length: 51 }, (_, i) => [`${i}.pdf`, new Uint8Array([i])]));
     expect(grundVon("a.zip", zip(viele))[0]).toContain("mehr als 50 Dateien");
-    expect(grundVon("a.zip", zip({ "a/1.pdf": pdf("a"), "b.bin": new Uint8Array(201 * 1024 * 1024) }))[0]).toContain("entpackt zu groß");
     // Mit „zip -P“ verschlüsselt: re.txt mit „Rechnung“
     const geschuetzt = Buffer.from(
       "UEsDBAoACQAAAJFsnl2xkeYtFAAAAAgAAAAGAAAAcmUudHh04aiOqFMeXkSSAioCUXMkfCsYV0xQSwcIsZHmLRQAAAAIAAAAUEsBAh4DCgAJAAAAkWyeXbGR5i0UAAAACAAAAAYAAAAAAAAAAQAAAKSBAAAAAHJlLnR4dFBLBQYAAAAAAQABADQAAABIAAAAAAA=",
       "base64",
     );
     expect(grundVon("a.zip", geschuetzt)).toEqual(["a.zip: Das ZIP ist mit einem Passwort geschützt."]);
+  });
+});
+
+/** Alle ZIP einer Mail teilen sich die Grenzen: Je ZIP gezählt, füllten viele kleine den Speicher */
+describe("Viele ZIP in einer Mail", () => {
+  const MB = 1024 * 1024;
+  const mail = (...inhalte: Uint8Array[]) => mailDateien(inhalte.map((content, i) => ({ filename: `${i + 1}.zip`, content: Buffer.from(content) }) as never));
+
+  it("entpackt zusammen höchstens 200 MB", () => {
+    const gross = zip(Object.fromEntries(Array.from({ length: 5 }, (_, i) => [`${i}.pdf`, new Uint8Array(15 * MB)])));
+    const { dateien, probleme } = mail(gross, gross, gross, zip({ "re.pdf": pdf("passt noch") }));
+    expect(dateien).toHaveLength(11);
+    expect(probleme.map((p) => p.grund)).toEqual(["3.zip: Das ZIP ist entpackt zu groß. Lade die Belege einzeln hoch."]);
+  });
+
+  it("nimmt zusammen höchstens 50 Dateien", () => {
+    const dreissig = zip(Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`${i}.pdf`, new Uint8Array([i])])));
+    const { dateien, probleme } = mail(dreissig, dreissig);
+    expect(dateien).toHaveLength(30);
+    expect(probleme.map((p) => p.grund)).toEqual([expect.stringMatching(/^2\.zip: .*mehr als 50 Dateien/)]);
+  });
+
+  it("entpackt keine Datei über 20 MB, auch keine, die ihre Größe verschweigt", () => {
+    const bombe = zip({ "a/1.pdf": pdf("a"), "b.bin": new Uint8Array(21 * MB) });
+    const { dateien, probleme } = mail(bombe);
+    expect(dateien.map((d) => d.filename)).toEqual(["1.pdf"]);
+    expect(probleme).toEqual([{ filename: "b.bin", grund: "b.bin: größer als 20 MB." }]);
+    // Im Verzeichnis steht die entpackte Größe an Byte 24 des Eintrags
+    const gelogen = zip({ "b.bin": new Uint8Array(21 * MB) });
+    gelogen.writeUInt32LE(1000, gelogen.indexOf(Buffer.from([0x50, 0x4b, 1, 2])) + 24);
+    expect(mail(gelogen)).toMatchObject({ dateien: [], probleme: [{ grund: "1.zip: Das ZIP ist beschädigt und lässt sich nicht öffnen." }] });
   });
 });
 
@@ -167,20 +203,74 @@ describe.skipIf(!testDatabaseUrl)("TIFF, ZIP und Rückmeldung (Postgres)", () =>
     ]);
   });
 
-  it("schreibt einem freigegebenen Absender, welche Datei nicht ankam", async () => {
+  it("holt eine Mail noch einmal, wenn sich ihr TIFF nur gerade nicht umwandeln ließ, und gibt nach dem dritten Mal auf", async () => {
+    await einrichten(["lieferant.example"]);
+    const stoerung = { fehler: "Der PDF-Verarbeitungsprozess konnte nicht gestartet werden.", voruebergehend: true };
+    const anhaenge = [
+      { filename: "fax.tif", content: Buffer.from(fax(7)) },
+      { filename: "re.pdf", content: Buffer.from(pdf("sieben")) },
+    ];
+    vi.mocked(dateiProzess).mockResolvedValueOnce(stoerung);
+    expect(await zustellen({ messageId: "<1@x>", subject: "Juli", attachments: anhaenge })).toMatchObject({ messages: 1, skipped: 1 });
+    // Ungelesen, der andere Anhang ist schon da und nennt seine Herkunft, und dem Absender schreibt niemand
+    expect([...postfach.keys()]).toEqual([1]);
+    expect(await sql`select filename, note from documents`).toEqual([
+      { filename: "re.pdf", note: "Per E-Mail von Eva <eva@lieferant.example>, Betreff „Juli“" },
+    ]);
+    expect(gesendet).toEqual([]);
+    expect(await inbox.fetchInbox(actor)).toMatchObject({ messages: 1, documents: 1, duplicates: 1, skipped: 0 });
+    expect(postfach.size).toBe(0);
+    expect((await sql`select filename from documents order by filename`).map((d) => d.filename)).toEqual(["fax.pdf", "re.pdf"]);
+
+    vi.mocked(dateiProzess).mockResolvedValueOnce(stoerung).mockResolvedValueOnce(stoerung).mockResolvedValueOnce(stoerung);
+    await zustellen({ messageId: "<2@x>", attachments: [{ filename: "fax.tif", content: Buffer.from(fax(8)) }] });
+    await inbox.fetchInbox(actor);
+    expect(postfach.size).toBe(1);
+    await inbox.fetchInbox(actor);
+    expect(postfach.size).toBe(0);
+    const gruende = await sql`select skipped from inbox_messages where message_id like '<2@x>%'`;
+    expect(gruende.map((g) => g.skipped[0])).toEqual(Array(3).fill(`Verarbeitung fehlgeschlagen: fax.tif: ${stoerung.fehler}`));
+  });
+
+  it("schreibt einem freigegebenen Absender, dass etwas nicht ankam, aber nichts aus seiner Mail", async () => {
     await einrichten(["lieferant.example"]);
     await zustellen({ messageId: "<1@x>", subject: "Rechnung Mai", attachments: [word, { filename: "re.pdf", content: Buffer.from(pdf("ok")) }] });
     expect(gesendet).toHaveLength(1);
     const [mail] = gesendet;
     expect(mail).toMatchObject({ to: "eva@lieferant.example", inReplyTo: "<1@x>", headers: { "Auto-Submitted": "auto-replied" } });
-    expect(mail!.text).toContain(
-      "aus Ihrer E-Mail „Rechnung Mai“ konnten wir diese Datei nicht übernehmen:\n\n- Rechnung.docx\n\nAlles andere ist angekommen.",
-    );
+    expect(mail!.text).toContain("aus Ihrer E-Mail konnten wir nicht alle Dateien übernehmen.\n\nBitte schicken Sie uns Rechnungen als PDF");
+    // Der Absender lässt sich fälschen: Betreff und Dateinamen gingen sonst als Text der Firma an Fremde
+    expect(JSON.stringify(mail)).not.toMatch(/Rechnung Mai|docx/);
     expect((await sql`select kind, recipient, ok from mail_log`)[0]).toMatchObject({ kind: "postfach", recipient: "eva@lieferant.example", ok: true });
     // Höchstens drei am Tag, egal wie viele Mails noch kommen
     const weitere = Array.from({ length: 5 }, (_, i): Mail => ({ messageId: `<n${i}@x>`, attachments: [word] }));
     await zustellen(...weitere);
     expect(gesendet).toHaveLength(3);
+  });
+
+  it("antwortet am Tag höchstens zwanzigmal, gleich an wen, und nennt eine auffällige Kennung nicht", async () => {
+    await einrichten(["lieferant.example"]);
+    await sql`insert into mail_log (kind, recipient, subject, ok) select 'postfach', 'nr' || n || '@lieferant.example', 'x', true from generate_series(1, 19) n`;
+    const auffaellig = "<kauf jetzt http://boese.example@x>";
+    await zustellen(
+      ...["anna", "bert"].map((name): Mail => ({ messageId: auffaellig.replace("@", `${name}@`), from: `${name}@lieferant.example`, attachments: [word] })),
+    );
+    expect(gesendet).toHaveLength(1);
+    expect(gesendet[0]!.inReplyTo).toBeUndefined();
+  });
+
+  it("schweigt zu Signatur, Termin und Visitenkarte neben einer Rechnung", async () => {
+    await einrichten(["lieferant.example"]);
+    const beiwerk = [
+      { filename: "smime.p7s", contentType: "application/pkcs7-signature", content: Buffer.from("Signatur") },
+      { filename: "eva.vcf", contentType: "text/vcard", content: Buffer.from("BEGIN:VCARD") },
+      { filename: "termin.ics", contentType: "text/calendar", content: Buffer.from("BEGIN:VCALENDAR") },
+    ];
+    expect(await zustellen({ messageId: "<1@x>", attachments: [{ filename: "re.pdf", content: Buffer.from(pdf("neun")) }, ...beiwerk] })).toMatchObject({
+      documents: 1,
+      skipped: 0,
+    });
+    expect(gesendet).toEqual([]);
   });
 
   it("antwortet weder Unbekannten noch Automaten noch sich selbst", async () => {

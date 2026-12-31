@@ -44,7 +44,7 @@ OpenBuch sieht stündlich nach neuen Umsätzen; schneller als der [Abruf der Ban
 | Neuer Beleg zu prüfen | Er kam [per E-Mail](belege-email.md), über ein Programm, oder jemand anderes hat ihn hochgeladen |
 | Rechnung überfällig | Am Morgen nach der Fälligkeit |
 | Steuertermin | An denselben Tagen vorher wie die [Erinnerung per E-Mail](fristen.md#erinnerungen-per-e-mail), und einmal, wenn er überfällig ist |
-| Postfach für Belege gestört | Der [Abruf](belege-email.md#wenn-etwas-nicht-klappt) ist zweimal nacheinander gescheitert; ab Werk auch per E-Mail |
+| Postfach für Belege gestört | Der [Abruf](belege-email.md#wenn-etwas-nicht-klappt) scheitert, und auch der nächste nach frühestens einer halben Stunde; ab Werk auch per E-Mail |
 | Jeden Morgen: was wartet | Belege zu prüfen, überfällige Rechnungen, Umsätze ohne Zuordnung, Termine und Störungen, wenn sich etwas geändert hat |
 | Jeden Montag: was wartet | Dasselbe einmal in der Woche |
 

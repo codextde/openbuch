@@ -44,7 +44,7 @@ Eine Mail, deren Verarbeitung scheitert, wird als gelesen markiert, außer mit *
 
 - **Abruf:** stündlich, solange **Stündlich abrufen** an ist, oder sofort mit **Jetzt abrufen**, je Lauf höchstens 50 Mails je Ordner.
 - **Anhänge:** Haben holt jede ungelesene Mail mit möglichem Beleg. Die Anhänge werden Belege wie beim Hochladen, mit Absender und Betreff als Notiz.
-- **ZIP:** Aus jeder Datei darin wird ein eigener Beleg, bis zu 50 je ZIP. Ein ZIP mit Passwort oder in einem anderen ZIP überspringt OpenBuch.
+- **ZIP:** Aus jeder Datei darin wird ein eigener Beleg, zusammen bis zu 50 Dateien und 200 MB entpackt je Mail. Dateien über 20 MB darin überspringt OpenBuch, ebenso ein ZIP mit Passwort oder in einem anderen ZIP.
 - **Ausgelassen:** Eingebettete Bilder wie Logos lässt es aus, ebenso Signaturen, Termine und Visitenkarten.
 - **Übersprungen:** Hat eine Mail einen möglichen Beleg, [meldet Haben auf der Belegseite](#übersprungene-anhänge), was es daraus nicht übernehmen kann:
     - leere Dateien, Dateien über 20 MB und andere als die [erlaubten Formate](belege-hochladen.md#formate-und-doppelte-dateien), etwa Word,
@@ -72,12 +72,12 @@ Alle abgerufenen Mails stehen im Abrufprotokoll unter **Einstellungen › E-Mail
 
 ## Rückmeldung bei unbrauchbaren Dateien
 
-Mit **Absender Bescheid geben** in der Karte **Adresse für Rechnungen** schreibt OpenBuch dem Absender, wenn aus einer Datei kein Beleg wurde, etwa aus einem Word-Dokument oder einem ZIP mit Passwort. Die Mail nennt die Dateien und die Formate, die gehen. Ohne dein Zutun ist das aus.
+Mit **Absender Bescheid geben** in der Karte **Adresse für Rechnungen** schreibt OpenBuch dem Absender, wenn aus einer Datei kein Beleg wurde, etwa aus einem Word-Dokument oder einem ZIP mit Passwort. Die Mail nennt nur die Formate, die gehen; Betreff und Dateinamen der Anfrage stehen nicht darin, denn ein Absender lässt sich fälschen. Signaturen und Visitenkarten lösen keine aus. Ohne dein Zutun ist das aus.
 
 - **Voraussetzung:** der [E-Mail-Versand](einrichtung-email.md) und mindestens ein freigegebener Absender.
 - **Nur an freigegebene Absender,** nie an unbekannte. Ein Absender lässt sich fälschen, und OpenBuch schriebe sonst Unbeteiligten.
 - **Nie an Automaten:** Auf Mails von `noreply@…`, aus Verteilern und auf Abwesenheitsnotizen antwortet es nicht.
-- **Höchstens drei Mails** je Absender in 24 Stunden. Jede steht im E-Mail-Protokoll.
+- **Höchstens drei Mails** je Absender in 24 Stunden, an alle zusammen höchstens 20. Jede steht im E-Mail-Protokoll.
 
 ## Hauptpostfach anbinden
 
@@ -103,6 +103,7 @@ Mit **Unverändert lassen** bleibt jede Mail ungelesen in ihrem Ordner. Das pass
 - **Nur ungelesene Mails:** Liest du eine Mail, bevor Haben sie abgeholt hat, fehlt ihr Beleg. Setz sie dann wieder auf ungelesen.
 - **Abgeholte Mails** erkennt Haben beim nächsten Abruf an ihrer Kennung (Message-ID) und holt sie nicht noch einmal. Sie zählen nicht zu den 50 je Lauf. Die seltenen Mails ohne Kennung lädt Haben jedes Mal neu, um sie zu erkennen; angelegt wird nichts doppelt.
 - **Gescheiterte Mails** versucht Haben bei jedem Abruf erneut, solange sie ungelesen sind, aber erst nach den neuen.
+- **Ein TIFF wartet:** Lässt es sich nur gerade nicht umwandeln, etwa weil der Server ausgelastet ist, bleibt die Mail ungelesen, und OpenBuch versucht es bis zu dreimal. Die übrigen Anhänge sind schon da und entstehen nicht doppelt.
 
 Wählst du später etwas anderes, gilt das auch für die Mails, die noch ungelesen im Ordner liegen: Mit **Löschen** löscht Haben dann auch früher abgeholte.
 

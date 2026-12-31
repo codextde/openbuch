@@ -194,6 +194,8 @@ export { ohneVorsteuer } from "./openbuch/vorsteuer.ts";
 export { weitereDateiAlsBeleg } from "./openbuch/datei-als-beleg.ts";
 export { belegdateiAlsPdf } from "./openbuch/dateien.ts";
 export { postfachZusatz, postfachZusatzSchema, speicherePostfachZusatz } from "./openbuch/postfach.ts";
+export { abrufGestoertSeit, merkeAbruf } from "./openbuch/stoerung.ts";
+export { VoruebergehenderFehler } from "./openbuch/voruebergehend.ts";
 export { bildAlsJpeg } from "./openbuch/seiten-prozess.ts";
 export { belegeSammeln, type Sammelergebnis } from "./openbuch/sammeln.ts";
 export { belegOriginalLaden, seitenHindernis, seitenSpeichern, seitenSpeichernSchema, type SeitenVorlage, seitenVorlage } from "./openbuch/seiten.ts";

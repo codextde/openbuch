@@ -2,6 +2,7 @@ import type { ERechnungGelesen, SeiteAusQuelle } from "@haben/dokumente";
 import type { AmtlicherBefund } from "@haben/dokumente/amtliche-regeln";
 import { DocumentError } from "../document-error.ts";
 import { type Auftragsquelle, seitenSchlange } from "../../../seiten-schlange.ts";
+import { VoruebergehenderFehler } from "./voruebergehend.ts";
 
 const DAUER_MS = 60_000;
 /** Die amtlichen Regeln brauchen für 500 Positionen rund 15 Sekunden */
@@ -10,7 +11,7 @@ const REGELN_DAUER_MS = 30_000;
 const LESEN_DAUER_MS = 15_000;
 const WARTENDE_HOECHSTENS = 8;
 
-const fehler = (meldung: string) => new DocumentError(meldung);
+const fehler = (meldung: string, voruebergehend: boolean) => (voruebergehend ? new VoruebergehenderFehler(meldung) : new DocumentError(meldung));
 const warteschlange = (hoechstens: number, dauer: number) => seitenSchlange(hoechstens, dauer, fehler);
 
 const einreihen = warteschlange(WARTENDE_HOECHSTENS, DAUER_MS);
@@ -21,8 +22,12 @@ const regelnEinreihen = warteschlange(Number.POSITIVE_INFINITY, REGELN_DAUER_MS)
 /** Ein PDF aus Seiten mehrerer PDFs und Bilder, in der angegebenen Reihenfolge */
 export const seitenAlsPdf = (quellen: Auftragsquelle[], seiten: SeiteAusQuelle[]) => einreihen({ aktion: "zusammenstellen", quellen, seiten });
 
-/** Alle Seiten eines TIFF als PDF */
-export const tiffUmwandeln = (bytes: Uint8Array) => einreihen({ aktion: "tiff", bytes: Buffer.from(bytes).toString("base64") });
+/** Alle Seiten eines TIFF als PDF und wie viele es sind: Ein TIFF von außen liest nur dieser Prozess, nie die App */
+export async function tiffUmwandeln(bytes: Uint8Array): Promise<{ pdf: Uint8Array; seiten: number }> {
+  const antwort = await einreihen({ aktion: "tiff", bytes: Buffer.from(bytes).toString("base64") });
+  const { pdf, seiten }: { pdf: string; seiten: number } = JSON.parse(new TextDecoder().decode(antwort));
+  return { pdf: new Uint8Array(Buffer.from(pdf, "base64")), seiten };
+}
 
 /** Ein Bild als JPEG, die längste Seite höchstens `kante` Pixel; auch für HEIC-Fotos, die Browser außer Safari nicht zeigen */
 export const bildAlsJpeg = (bytes: Uint8Array, kante: number) => einreihen({ aktion: "bild", bytes: Buffer.from(bytes).toString("base64"), kante });

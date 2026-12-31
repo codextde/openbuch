@@ -37,8 +37,17 @@ export const TAG = {
   jpegTabellen: 347,
 } as const;
 
+/** Alles andere, etwa Farbprofil und Kamera-Angaben, braucht die Umwandlung nicht */
+const GELESEN: ReadonlySet<number> = new Set(Object.values(TAG));
+
 const SEITEN_HOECHSTENS = 200;
+/**
+ * Werte aller Seiten zusammen. 200 Seiten A4 mit 300 dpi und einem Streifen je Bildzeile haben 1,4 Millionen; darüber zeigen viele
+ * Einträge auf dieselben Bytes, damit eine kleine Datei lange rechnen lässt
+ */
+const WERTE_HOECHSTENS = 4_000_000;
 const KAPUTT = "Die TIFF-Datei ist beschädigt.";
+export const ZU_GROSS = "Die TIFF-Datei ist zu groß zum Umwandeln. Speichere sie als PDF und lade es hoch.";
 /** Bytes je Wert der Feldtypen, die hier vorkommen: BYTE, SHORT, LONG, RATIONAL, UNDEFINED */
 const GROESSE: Record<number, number> = { 1: 1, 3: 2, 4: 4, 5: 8, 7: 1 };
 
@@ -51,18 +60,24 @@ export class Verzeichnis {
   zahl = (tag: number, sonst: number): number => this.#werte.get(tag)?.[0] ?? sonst;
 }
 
-function leseVerzeichnis(sicht: DataView, le: boolean, stelle: number): { verzeichnis: Verzeichnis; naechstes: number } {
+function leseVerzeichnis(sicht: DataView, le: boolean, stelle: number, rest: { werte: number }): { verzeichnis: Verzeichnis; naechstes: number } {
   const anzahl = sicht.getUint16(stelle, le);
   const werte = new Map<number, number[]>();
+  const tags = new Set<number>();
   // let: je Eintrag zwölf Bytes; `continue` überspringt unbekannte Typen
   for (let i = 0; i < anzahl; i++) {
     const eintrag = stelle + 2 + i * 12;
     const [tag, typ, zahl] = [sicht.getUint16(eintrag, le), sicht.getUint16(eintrag + 2, le), sicht.getUint32(eintrag + 4, le)];
+    // Jedes Feld steht höchstens einmal im Verzeichnis (TIFF 6.0, Abschnitt 2)
+    if (tags.has(tag)) throw new TiffFehler(KAPUTT);
+    tags.add(tag);
     const groesse = GROESSE[typ];
-    if (!groesse) continue;
+    if (!groesse || !GELESEN.has(tag)) continue;
     const ab = groesse * zahl <= 4 ? eintrag + 8 : sicht.getUint32(eintrag + 8, le);
     // Mehr Werte, als die Datei Platz hat, gibt es nur in einer kaputten
     if (ab + groesse * zahl > sicht.byteLength) throw new TiffFehler(KAPUTT);
+    rest.werte -= zahl;
+    if (rest.werte < 0) throw new TiffFehler(ZU_GROSS);
     const lies = (stelleWert: number): number => {
       if (typ === 3) return sicht.getUint16(stelleWert, le);
       if (typ === 4) return sicht.getUint32(stelleWert, le);
@@ -85,13 +100,14 @@ export function tiffSeiten(bytes: Uint8Array): { seiten: Verzeichnis[]; le: bool
     if (sicht.getUint16(2, le) === 43) throw new TiffFehler("Dieses TIFF ist im Format BigTIFF. Speichere es als PDF und lade es noch einmal hoch.");
     const seiten: Verzeichnis[] = [];
     const besucht = new Set<number>();
+    const rest = { werte: WERTE_HOECHSTENS };
     // let: folgt der Kette der Verzeichnisse
     let stelle = sicht.getUint32(4, le);
     while (stelle !== 0) {
       if (besucht.has(stelle)) throw new TiffFehler(KAPUTT);
       besucht.add(stelle);
       if (besucht.size > 2 * SEITEN_HOECHSTENS) break;
-      const { verzeichnis, naechstes } = leseVerzeichnis(sicht, le, stelle);
+      const { verzeichnis, naechstes } = leseVerzeichnis(sicht, le, stelle, rest);
       if ((verzeichnis.zahl(TAG.unterart, 0) & 1) === 0) seiten.push(verzeichnis);
       stelle = naechstes;
     }

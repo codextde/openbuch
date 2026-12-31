@@ -1,5 +1,4 @@
 import { gekuerzterDateiname } from "@haben/core";
-import { tiffSeitenzahl } from "@haben/dokumente";
 import { and, asc, eq, exists, inArray, notExists, or } from "drizzle-orm";
 import { lockFilesFirst, removeFiles } from "../../../datei-entfernen.ts";
 import { withActor } from "../../../db/actor.ts";
@@ -11,7 +10,7 @@ import { istERechnung } from "../auslesung-merker.ts";
 import { belegDateiname } from "../belegdatei.ts";
 import { lockOpen } from "../beleg-speichern.ts";
 import { DocumentError } from "../document-error.ts";
-import { alsBelegdatei } from "./tiff.ts";
+import { alsBelegdatei, type Original as TiffOriginal } from "./tiff.ts";
 
 /*
  * Mehrere Dateien an einem Beleg (BE-029, BE-030): die Rechnung und was dazugehört, etwa Lieferschein oder Kassenzettel. Die
@@ -172,9 +171,9 @@ export async function originaleKopieren(tx: Tx, originale: readonly Original[], 
 }
 
 /** Speichert das TIFF, aus dem OpenBuch das PDF `ergebnis` gemacht hat, als Original am Beleg */
-export async function originalMerken(tx: Tx, documentId: string, original: { bytes: Uint8Array; filename: string }, ergebnis: string): Promise<void> {
+export async function originalMerken(tx: Tx, documentId: string, original: TiffOriginal, ergebnis: string): Promise<void> {
   const quelleSha256 = await storeFile(original.bytes, tx);
-  const alle = Array.from({ length: tiffSeitenzahl(original.bytes) }, (_, i) => ({ seite: i + 1, drehung: 0 as const }));
+  const alle = Array.from({ length: original.seiten }, (_, i) => ({ seite: i + 1, drehung: 0 as const }));
   await originaleKopieren(tx, [{ quelleSha256, quelleFilename: gekuerzterDateiname(original.filename) || "Beleg.tif", seiten: alle, ergebnis }], documentId);
 }
 

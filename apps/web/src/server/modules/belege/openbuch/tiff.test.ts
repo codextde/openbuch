@@ -6,6 +6,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { pdfDienst, schliesseBelegseiten } from "../pdf-dienst.ts";
 import { pdfToPageImages } from "../pdf-pages.ts";
 import { B, type Feld, grund, pixel, tiff } from "./test-tiff.ts";
+import { alsBelegdatei } from "./tiff.ts";
 
 /* TIFF als PDF: Jede Datei zeigt auf Weiß ein dunkles Quadrat; geprüft werden die Pixel, die der PDF-Leser der App daraus macht */
 
@@ -171,6 +172,37 @@ describe("TIFF als PDF", () => {
     const kreis = Uint8Array.from(gut);
     kreis.set(gut.subarray(4, 8), kreis.length - 4);
     expect(await fehler(kreis)).toBe("Die TIFF-Datei ist beschädigt.");
+  });
+
+  it("liest jedes Feld nur einmal und zusammen nicht beliebig viele Werte: Eine kleine Datei hält sonst alles auf", async () => {
+    const doppelt = tiff([{ felder: [...grund(1, 1, [8]), [258, 3, [8]]], stuecke: [pixel(() => [255])] }]);
+    await expect(tiffAlsPdf(doppelt)).rejects.toThrow("Die TIFF-Datei ist beschädigt.");
+    // 300 Verzeichnisse zu je 20 Feldern, und jedes Feld zeigt auf dieselben 100.000 Bytes: zusammen 600 Millionen Werte
+    const [seiten, laenge, felder] = [300, 100_000, 20];
+    const verzeichnis = 2 + felder * 12 + 4;
+    const datei = new DataView(new ArrayBuffer(8 + laenge + seiten * verzeichnis));
+    datei.setUint32(0, 0x49492a00);
+    datei.setUint32(4, 8 + laenge, true);
+    for (const seite of Array.from({ length: seiten }, (_, i) => i)) {
+      const ab = 8 + laenge + seite * verzeichnis;
+      datei.setUint16(ab, felder, true);
+      for (const [i, tag] of [256, 257, 258, 259, 262, 266, 273, 274, 277, 278, 279, 282, 283, 284, 292, 296, 317, 320, 322, 323].entries()) {
+        const feld = ab + 2 + i * 12;
+        datei.setUint16(feld, tag, true);
+        datei.setUint16(feld + 2, 1, true);
+        datei.setUint32(feld + 4, laenge, true);
+        datei.setUint32(feld + 8, 8, true);
+      }
+      datei.setUint32(ab + verzeichnis - 4, seite === seiten - 1 ? 0 : ab + verzeichnis, true);
+    }
+    await expect(tiffAlsPdf(new Uint8Array(datei.buffer))).rejects.toThrow("zu groß");
+  });
+
+  it("zählt die Seiten im eigenen Prozess, nicht in der App", async () => {
+    const seite = { felder: grund(4, 0, [1]), stuecke: [bits(G4)] };
+    const { original, filename } = await alsBelegdatei({ bytes: tiff([seite, seite]), filename: "Fax.tif" });
+    expect(filename).toBe("Fax.pdf");
+    expect(original).toMatchObject({ filename: "Fax.tif", seiten: 2 });
   });
 
   it("ergibt aus derselben Datei dasselbe PDF", async () => {

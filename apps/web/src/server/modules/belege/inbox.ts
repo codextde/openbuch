@@ -14,6 +14,8 @@ import { type InboxSettings, loadInboxSettings } from "./inbox-einstellungen.ts"
 import { type InboxConnection, InboxError, type MailHead } from "./inbox-imap.ts";
 import { mailDateien } from "./openbuch/mail-anhaenge.ts";
 import { rueckmelden } from "./openbuch/rueckmeldung.ts";
+import { merkeAbruf } from "./openbuch/stoerung.ts";
+import { VoruebergehenderFehler } from "./openbuch/voruebergehend.ts";
 import { fetchErrorText, opener } from "./inbox-oeffnen.ts";
 import { FAILED, limitReasons, NO_ATTACHMENTS, retryKey } from "./inbox-protokoll.ts";
 import { logFailure } from "../mail/index.ts";
@@ -54,6 +56,9 @@ export interface InboxRunResult {
 }
 
 type Direction = "eingang" | "ausgang";
+
+/** So oft holt der Abruf eine Mail, deren Anhang sich nur gerade nicht verarbeiten ließ */
+const ATTEMPTS = 3;
 
 /** Eintrag von recordFailure: keine Belege, nur der Grund; der Mail kann ein neuer Versuch folgen */
 const isRetryable = (row: { skipped: string[]; documentIds: string[] }) => row.documentIds.length === 0 && !!row.skipped[0]?.startsWith(FAILED);
@@ -160,12 +165,11 @@ async function processMessage(
   const subject = clean(mail.subject ?? "");
   const documentIds: string[] = [];
   const skipped: string[] = [];
+  const temporary: VoruebergehenderFehler[] = [];
   let created = 0;
   let duplicates = 0;
   const attachments = source.tooLarge ? [] : mail.attachments.filter(isBeleg);
   const { dateien, probleme } = mailDateien(attachments);
-  /** Dateien, die kein Beleg werden konnten, für die Rückmeldung an den Absender */
-  const unbrauchbar = source.tooLarge ? [`alle Anhänge, die E-Mail ist größer als ${MAX_MAIL_SIZE / 1024 / 1024} MB`] : probleme.map((p) => p.filename);
   skipped.push(...probleme.map((p) => p.grund));
   if (source.tooLarge) skipped.push(`Mail größer als ${MAX_MAIL_SIZE / 1024 / 1024} MB, Anhänge bitte einzeln hochladen`);
   for (const { anhang, ...file } of dateien) {
@@ -185,11 +189,16 @@ async function processMessage(
       }
     } catch (error) {
       if (!(error instanceof DocumentError)) throw error;
+      // Die übrigen Anhänge kommen trotzdem schon an, und dieser mit dem nächsten Abruf
+      if (error instanceof VoruebergehenderFehler) {
+        temporary.push(error);
+        continue;
+      }
       if (isAccompanying(anhang)) continue;
       skipped.push(error.message);
-      unbrauchbar.push(file.filename);
     }
   }
+  const unbrauchbar = skipped.length > 0;
   if (created + duplicates + skipped.length === 0) skipped.push(NO_ATTACHMENTS);
   await withActor(actor, async (tx) => {
     for (const id of documentIds) {
@@ -199,6 +208,7 @@ async function processMessage(
         .set({ note: `Per E-Mail von ${sender}${subject ? `, Betreff „${subject}“` : ""}`.slice(0, 1000) })
         .where(eq(schema.documents.id, id));
     }
+    if (temporary.length > 0) return;
     await tx
       .insert(schema.inboxMessages)
       .values({
@@ -213,6 +223,7 @@ async function processMessage(
       })
       .onConflictDoNothing({ target: schema.inboxMessages.messageId });
   });
+  if (temporary[0]) throw temporary[0];
   return { documents: created, duplicates, skipped: skipped.length, unbrauchbar };
 }
 
@@ -229,16 +240,19 @@ function sameFailure(a: string | undefined, b: string): boolean {
 /**
  * Eine Mail, an der die Verarbeitung scheitert, wird mit dem Fehler protokolliert und danach
  * als gelesen markiert. Sonst stünde sie bei jedem Abruf wieder vorn und hielte alle späteren auf. Mit „Unverändert lassen“
- * versucht jeder Abruf sie erneut; derselbe Fehler steht dann nur einmal im Protokoll, und das Ergebnis ist `repeated`.
+ * versucht jeder Abruf sie erneut; derselbe Fehler steht dann nur einmal im Protokoll, und das Ergebnis ist `repeated`. `again`:
+ * Lag es nicht an der Mail, bleibt sie für den nächsten Abruf ungelesen, höchstens `ATTEMPTS` Mal.
  */
 async function recordFailure(actor: string, settings: InboxSettings, bytes: Buffer, error: unknown, direction: Direction = "eingang") {
   const mail = await simpleParser(bytes).catch(() => null);
   const from = mail?.from?.value[0];
   const base = keyOf(mail ? messageIdOf(mail, bytes) : messageIdOf({}, bytes), direction);
   const key = await freeKey(base);
-  if (!key) return { repeated: false };
+  if (!key) return { repeated: false, again: false };
   const reason = `${FAILED}${errorText(error)}`.slice(0, 1000);
-  if (settings.afterFetch === "keep" && (await earlierRows(base)).some((row) => sameFailure(row.skipped[0], reason))) return { repeated: true };
+  const earlier = await earlierRows(base);
+  const again = error instanceof VoruebergehenderFehler && earlier.length + 1 < ATTEMPTS;
+  if (settings.afterFetch === "keep" && earlier.some((row) => sameFailure(row.skipped[0], reason))) return { repeated: true, again };
   await withActor(actor, (tx) =>
     tx
       .insert(schema.inboxMessages)
@@ -254,7 +268,7 @@ async function recordFailure(actor: string, settings: InboxSettings, bytes: Buff
       })
       .onConflictDoNothing({ target: schema.inboxMessages.messageId }),
   );
-  return { repeated: false };
+  return { repeated: false, again };
 }
 
 /**
@@ -288,19 +302,22 @@ async function fetchFolder(
       const source = await connection.source(uid);
       let done: Awaited<ReturnType<typeof processMessage>>;
       let ok = true;
+      // let: gesetzt im catch, wie `ok`; die Mail bleibt ungelesen für den nächsten Abruf
+      let later = false;
       try {
         done = await processMessage(actor, source, background, direction);
       } catch (failure) {
         // Lässt sich nicht einmal der Fehler speichern (Datenbank weg), bricht der Lauf ab und die Mail bleibt ungelesen
-        const { repeated } = await recordFailure(actor, settings, source.bytes, failure, direction);
+        const { repeated, again } = await recordFailure(actor, settings, source.bytes, failure, direction);
         // Ohne passende Message-ID im Umschlag kommt sie nicht hinter die neuen; zählte sie jedes Mal, hielten 50 davon alle späteren auf
         if (repeated && !known) handled--;
-        done = { documents: 0, duplicates: 0, skipped: 1, unbrauchbar: [] };
+        done = { documents: 0, duplicates: 0, skipped: 1, unbrauchbar: false };
         ok = false;
+        later = again;
       }
       if (done && direction === "eingang") await rueckmelden(actor, settings, source.bytes, done);
       // Erst nach dem Ablegen oder Protokollieren
-      const problem = await settle(connection, settings, uid, source, ok);
+      const problem = later ? null : await settle(connection, settings, uid, source, ok);
       if (problem) problems.push(problem);
       if (!done) {
         // Ohne Message-ID im Umschlag zeigt erst der Inhalt, dass die liegen gelassene Mail schon abgelegt ist: zählt nicht zu den 50
@@ -362,6 +379,7 @@ export async function fetchInbox(actor: string, background?: (work: Promise<void
         .onConflictDoUpdate({ target: schema.inboxSettings.id, set: status });
     else await tx.update(schema.inboxSettings).set(status).where(eq(schema.inboxSettings.id, 1));
   });
+  await merkeAbruf(error !== null, status.lastRunAt);
   if (error) throw new InboxError(`Abruf fehlgeschlagen: ${lastError}`);
   return result;
 }

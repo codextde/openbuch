@@ -20,6 +20,7 @@ import {
   rechnungsReferenzen,
   umsatzZurReferenz,
   uploadDocument,
+  VoruebergehenderFehler,
   type DocumentReference,
   type RechnungsReferenzen,
 } from "../belege/index.ts";
@@ -275,6 +276,7 @@ export async function createDocumentHandler(request: ApiRequest): Promise<ApiRes
     if (umsatz) await merkeUmsatz(request.actor, id, umsatz.id);
     return await respondWith(id, request, 201, { Location: location(id) });
   } catch (error) {
+    if (error instanceof VoruebergehenderFehler) return fail("rate_limited", error.message, { headers: { "Retry-After": "60" } });
     if (!(error instanceof CostCenterCodeError)) throw error;
     return fail("unprocessable", error.message, { issues: [...error.issues] });
   }

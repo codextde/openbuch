@@ -11,6 +11,7 @@ import type { DocumentInput } from "./beleg-schema.ts";
 import { updateDocumentIn } from "./beleg-speichern.ts";
 import { findDocumentByReference, type DocumentReference } from "./external-reference.ts";
 import { vorgabePosition } from "./kostenstellen-vorgabe.ts";
+import type { Original as TiffOriginal } from "./openbuch/tiff.ts";
 import { belegMitWeitererDatei, originalMerken } from "./openbuch/weitere-dateien.ts";
 import { schreibePositionen, sperreKostenstellen } from "./positionen.ts";
 
@@ -55,7 +56,7 @@ interface NeuerBeleg {
   reference: DocumentReference | null;
   ocrText?: string;
   /** Die eingegangene Datei, wenn OpenBuch sie für den Beleg umgewandelt hat (openbuch/tiff.ts) */
-  original?: { bytes: Uint8Array; filename: string };
+  original?: TiffOriginal;
 }
 
 export type InsertDocumentResult = { id: string; duplicate: true } | { id: string; duplicate: false; hatOcrText: boolean };

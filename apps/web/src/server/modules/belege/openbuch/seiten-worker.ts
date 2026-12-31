@@ -1,6 +1,15 @@
 /* Ein Auftrag je Prozess: Fremde PDFs, Bilder und E-Rechnungen verarbeitet OpenBuch außerhalb des App-Prozesses (seiten-schlange.ts). */
 import { readFile } from "node:fs/promises";
-import { dateienAnhaengen, eRechnungLesen, SeitenFehler, type Seitenquelle, seitenZusammenstellen, tiffAlsPdf, TiffFehler } from "@haben/dokumente";
+import {
+  dateienAnhaengen,
+  eRechnungLesen,
+  SeitenFehler,
+  type Seitenquelle,
+  seitenZusammenstellen,
+  tiffAlsPdf,
+  TiffFehler,
+  tiffSeitenzahl,
+} from "@haben/dokumente";
 import type { Auftragsquelle, SeitenAuftrag } from "../../../seiten-schlange.ts";
 
 declare const Bun: {
@@ -42,7 +51,11 @@ async function geladen(quelle: Auftragsquelle): Promise<Seitenquelle> {
 
 async function bearbeiten(auftrag: SeitenAuftrag): Promise<Uint8Array> {
   if (auftrag.aktion === "bild") return alsJpeg(Buffer.from(auftrag.bytes, "base64"), auftrag.kante);
-  if (auftrag.aktion === "tiff") return tiffAlsPdf(Buffer.from(auftrag.bytes, "base64"));
+  if (auftrag.aktion === "tiff") {
+    const tiff = Buffer.from(auftrag.bytes, "base64");
+    const pdf = Buffer.from(await tiffAlsPdf(tiff)).toString("base64");
+    return new TextEncoder().encode(JSON.stringify({ pdf, seiten: tiffSeitenzahl(tiff) }));
+  }
   if (auftrag.aktion === "lesen") return new TextEncoder().encode(JSON.stringify(eRechnungLesen(auftrag.xml)));
   if (auftrag.aktion === "regeln") {
     // Erst hier geladen: Die Regeln sind groß, und die übrigen Aufträge brauchen sie nicht
