@@ -250,6 +250,12 @@ const UNTERSEITEN: readonly { unter: string; to: string; label: string; keywords
   },
   {
     unter: "/lohn",
+    to: "/lohn/pruefung",
+    label: "Prüfungen beim Lohn",
+    keywords: "Lohnsteuer-Außenprüfung DLS Digitale LohnSchnittstelle Betriebsprüfung Rentenversicherung euBP Beitragsabrechnung Lohnkonten Prüfer",
+  },
+  {
+    unter: "/lohn",
     to: "/lohn/personalakte",
     label: "Personalakte",
     keywords: "Unterlagen Dokumente Mitarbeiter Personalfragebogen Bescheinigung Aufbewahrung Kündigung",

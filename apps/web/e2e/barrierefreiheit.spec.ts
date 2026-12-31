@@ -121,6 +121,7 @@ const PAGES = [
   "/lohn/abwesenheiten",
   "/lohn/erstattungen",
   "/lohn/unfallversicherung",
+  "/lohn/pruefung",
   "/lohn/personalakte",
   "/lohn/einrichten",
   "/lohn/elstam",

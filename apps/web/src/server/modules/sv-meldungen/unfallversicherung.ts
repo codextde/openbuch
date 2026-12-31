@@ -27,6 +27,9 @@ const gerechnet = (p: LohnnachweisPerson | undefined) => ({
 
 const nachweis = (d: ListenDaten, jahr: number) => alleLohnnachweise(d, jahr).find((n) => n.gegenstand === lohnnachweisGegenstand(jahr)) ?? null;
 
+/** Entgelt und Stunden je Person und Tarifstelle eines Jahres */
+export const uvPersonen = async (jahr: number) => lohnnachweisPersonen(alleEingaben(await listenDaten()), jahr);
+
 export async function unfallversicherungSeite(jahr: number, heute: string) {
   const [d, uv, vermerke] = await Promise.all([listenDaten(), ladeUv(), listVermerke()]);
   const personen = lohnnachweisPersonen(alleEingaben(d), jahr);

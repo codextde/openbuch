@@ -47,7 +47,7 @@ export {
 } from "./krankenkassen.ts";
 export { angabenVon, gilt, ladeLohnarten, type Lohnangabe, type LohnartEintrag, offenerVorschuss, stundensatzVon } from "./bezuege.ts";
 export { lohnangabeSchema, lohnartSchema, loescheLohnangabe, saveLohnangabe, saveLohnart } from "./bezuege-speichern.ts";
-export { fehlzeitenVon } from "./fehlzeiten.ts";
+export { fehlzeitenVon, ladeFehlzeiten, zeitenMitU } from "./fehlzeiten.ts";
 export { imLaufendenMonat, ladeLohndaten, type EmployeeRow, type Lohndaten } from "./lohndaten.ts";
 export { getrennteKorrekturmonate } from "./korrektur-offen.ts";
 export { type LohnAuszahlung, lohnAuszahlungen, lohnsaldoOhneMonat } from "./auszahlungen.ts";

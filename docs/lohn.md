@@ -65,6 +65,10 @@ Was Haben nicht sicher kann, meldet es als „nicht unterstützt“ und rechnet 
 
     Gefahrtarif, Stunden, Lohnnachweis.
 
+- :material-clipboard-search: **[Prüfungen](lohn-pruefung.md)**
+
+    Dateien für Finanzamt und Rentenversicherung.
+
 - :material-folder-account-outline: **[Personalakte](lohn-personalakte.md)**
 
     Unterlagen, Fristen, Vorlagen.

@@ -26,6 +26,7 @@ export { abmeldung, anmeldung, jahresmeldung, meldungen, sofortmeldung } from ".
 export { abmeldungFrist, anmeldungFrist, bankarbeitstagVor, beitragstermine, istBankarbeitstag, jahresmeldungFrist, type Beitragstermine } from "./termine.ts";
 export { endeErsterVollerMonat, vollerKalendermonat } from "./unterbrechungen.ts";
 export { LOHNNACHWEIS_FORMULAR, lohnnachweise, lohnnachweisGegenstand, lohnnachweisPersonen, type LohnnachweisPerson } from "./lohnnachweis.ts";
+export { beitragsabrechnungBericht, type PruefAbrechnung, type Pruefdaten, pruefdaten } from "./pruefdaten.ts";
 export { UV_ENDE, uvBezeichnung, uvStand, type UvAngaben, type UvEnde, type WeitereEingabe } from "./uv.ts";
 export { UV_TRAEGER, uvHoechstbetrag, type UvTraeger } from "./uv-traeger.ts";
 export { uvTarifstellenImJahr, type UvTarifstelle, type UvZuordnung } from "./uv-verteilung.ts";

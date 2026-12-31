@@ -11,6 +11,7 @@ export function LohnBereiche({ jahr }: { jahr: number }) {
         <Seite to="/lohn/bescheinigung/$jahr" params={{ jahr: String(jahr) }}>
           Lohnsteuerbescheinigungen {jahr}
         </Seite>
+        <Seite to="/lohn/pruefung">Prüfungen</Seite>
       </Gruppe>
       <Gruppe titel="Abrechnung">
         <Seite to="/lohn/korrekturen">Korrekturen</Seite>

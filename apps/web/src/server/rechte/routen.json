@@ -92,6 +92,7 @@
   "lohn/bescheinigung/$id/$jahr": "lohn",
   "lohn/erstattung/$id/$monat": "lohn",
   "lohn/unfallversicherung/$jahr/$format": "lohn",
+  "lohn/pruefung/$jahr/$datei": "lohn",
   "lohn/krankmeldung/$id/$blatt": "lohn",
   "lohn/lohnkonto/$id/$jahr/$format": "lohn",
   "lohn/quittung/$id": "lohn",

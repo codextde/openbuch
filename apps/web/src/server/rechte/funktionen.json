@@ -775,6 +775,7 @@
   "lohn-unfallversicherung:saveZuordnungFn": "lohn",
   "lohn-unfallversicherung:loescheZuordnungFn": "lohn",
   "lohn-unfallversicherung:saveUvStundenFn": "lohn",
+  "lohn-pruefung:getLohnpruefung": "lohn",
   "lohn-korrektur:getKorrektur": "lohn",
   "lohn-korrektur:korrekturVorschauFn": "lohn",
   "lohn-korrektur:korrigierenFn": "lohn",

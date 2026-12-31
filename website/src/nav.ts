@@ -720,6 +720,7 @@ export const nav: Nav = [
           ["lohn-krankmeldung", "Krankmeldung und Bescheinigungen"],
           ["lohn-erstattung", "Mutterschutz und Erstattungen"],
           ["lohn-unfallversicherung", "Unfallversicherung"],
+          ["lohn-pruefung", "Prüfungen"],
           ["lohn-abrechnung", "Monat abrechnen"],
           ["lohn-buchung", "Buchung und Zahlung"],
           ["lohn-korrektur", "Lohn korrigieren"],

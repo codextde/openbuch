@@ -48,6 +48,7 @@ export const SCHICHTEN = [
   "verfahrensdoku",
   "archiv",
   "personalakte",
+  "lohnpruefung",
   "protokoll",
   "datenimport",
   "instanzwechsel",

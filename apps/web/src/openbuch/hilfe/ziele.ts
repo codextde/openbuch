@@ -89,6 +89,7 @@ export const HILFE_JE_SEITE: Readonly<Record<string, string>> = {
   "/lohn/elstam": "lohn-elstam",
   "/lohn/erstattungen": "lohn-erstattung",
   "/lohn/unfallversicherung": "lohn-unfallversicherung",
+  "/lohn/pruefung": "lohn-pruefung",
   "/lohn/jahresausgleich": "lohn-jahresausgleich",
   "/lohn/korrektur": "lohn-korrektur",
   "/lohn/korrekturen": "lohn-korrektur#mehrere-monate-neu-rechnen",

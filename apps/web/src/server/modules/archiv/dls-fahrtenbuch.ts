@@ -2,7 +2,6 @@ import {
   DLS_ANSCHAFFUNG,
   DLS_FAHRTENBUCH_AB,
   DLS_FAHRTENBUCH_VERSION,
-  type DlsDatei,
   dlsFahrtenbuch,
   type DlsFahrzeug,
   dlsFelder,
@@ -12,7 +11,6 @@ import {
   SteuernummerError,
   toElsterSteuernummer,
 } from "@haben/core";
-import { beschreibungXml, DTD_DATEI, type SpaltenTyp } from "@speicherstadt/gobd-kern/beschreibung";
 import { and, asc, eq, gte, inArray, lte } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
@@ -23,8 +21,7 @@ import { loadCompany } from "../stammdaten/index.ts";
 import { formatDate } from "../../../lib/format.ts";
 import { ArchiveError } from "./archive-store.ts";
 import { HABEN_VERSION } from "./export-readme.ts";
-import { type ArchiveFile, zipArchive } from "./export-zip.ts";
-import { GDPDU_DTD } from "./gdpdu-dtd.ts";
+import { dlsZip } from "./dls-zip.ts";
 
 /*
  * Fahrtenbuch eines Firmenwagens für die Lohnsteuer-Außenprüfung nach der Digitalen LohnSchnittstelle (packages/core/src/openbuch/
@@ -122,7 +119,8 @@ export async function speichereDlsAngaben(actor: string, input: DlsAngaben): Pro
   });
 }
 
-function elsterNummer(firma: Awaited<ReturnType<typeof loadCompany>>): string {
+/** Steuernummer im ELSTER-Format; ohne gültige Nummer, wie sie eingetragen ist */
+export function elsterNummer(firma: Awaited<ReturnType<typeof loadCompany>>): string {
   try {
     return firma.bundesland ? toElsterSteuernummer(firma.steuernummer, firma.bundesland) : firma.steuernummer;
   } catch (error) {
@@ -183,12 +181,6 @@ async function fahrzeugeDesJahres(jahr: number): Promise<{ fahrzeuge: DlsFahrzeu
   return { fahrzeuge: jeWagen.flatMap((w) => w.fahrzeuge), hinweise: jeWagen.flatMap((w) => w.hinweise) };
 }
 
-const spaltenTyp = (datei: DlsDatei) =>
-  dlsFelder(datei).map(({ name, typ }): { name: string; typ: SpaltenTyp } => ({
-    name,
-    typ: typ === "t" || typ === "z" ? { art: "text" } : typ === "d" ? { art: "datum" } : { art: "zahl", nachkommastellen: Number(typ) },
-  }));
-
 /** ZIP mit einem Unterverzeichnis je Jahr (Nr. 10): sieben Dateien, index.xml und die DTD des Beschreibungsstandards */
 export async function dlsFahrtenbuchZip(jahr: number, now: Date): Promise<{ strom: AsyncGenerator<Uint8Array>; filename: string; hinweise: string[] }> {
   if (jahr < DLS_FAHRTENBUCH_AB) throw new ArchiveError(`Die Schnittstelle gilt für Fahrten ab ${DLS_FAHRTENBUCH_AB}.`);
@@ -202,16 +194,14 @@ export async function dlsFahrtenbuchZip(jahr: number, now: Date): Promise<{ stro
     firma: { name, strasse, plz, ort, steuernummer: elsterNummer(firma), lohnsteuernummer: elsterNummer(lohn) },
     fahrzeuge,
   });
-  const index = beschreibungXml({
-    lieferant: { name, ort, kommentar: `Digitale LohnSchnittstelle ${DLS_FAHRTENBUCH_VERSION}, Fahrtenbuch ${jahr}, aus OpenBuch ${HABEN_VERSION}` },
-    medium: `Fahrtenbuch ${jahr}`,
-    tabellen: dateien.map(({ datei }) => ({ path: `${datei}.csv`, name: datei, beschreibung: `${datei} ${jahr}`, spalten: spaltenTyp(datei) })),
-    // Die DLS verlangt TT.MM.JJJJ, das Archiv schreibt JJJJ-MM-TT
-  }).replaceAll("<Format>YYYY-MM-DD</Format>", "<Format>DD.MM.YYYY</Format>");
-  const text = new TextEncoder();
-  const inhalt = [...dateien.map(({ datei, csv }) => [`${datei}.csv`, csv] as const), [DTD_DATEI, GDPDU_DTD] as const, ["index.xml", index] as const];
-  async function* eintraege(): AsyncGenerator<ArchiveFile> {
-    for (const [datei, content] of inhalt) yield { path: `${jahr}/${datei}`, content: text.encode(content), compress: true };
-  }
-  return { strom: zipArchive(eintraege(), now, { pruefsummen: false }), filename: `DLS-Fahrtenbuch-${jahr}.zip`, hinweise };
+  const strom = dlsZip(
+    {
+      jahr,
+      lieferant: { name, ort, kommentar: `Digitale LohnSchnittstelle ${DLS_FAHRTENBUCH_VERSION}, Fahrtenbuch ${jahr}, aus OpenBuch ${HABEN_VERSION}` },
+      medium: `Fahrtenbuch ${jahr}`,
+      tabellen: dateien.map(({ datei, csv }) => ({ path: `${datei}.csv`, name: datei, felder: dlsFelder(datei), csv })),
+    },
+    now,
+  );
+  return { strom, filename: `DLS-Fahrtenbuch-${jahr}.zip`, hinweise };
 }
