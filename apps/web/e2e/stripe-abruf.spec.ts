@@ -134,7 +134,7 @@ test("„Konto verbinden › Zahlungsdienstleister hinzufügen“: jeder Anbiete
   // Ein Klick öffnet die Liste; jeder Anbieter steht darin, mit seinem Weg als Beschreibung unter dem Namen
   await wahl.click();
   const zeilen = dialog.getByRole("option");
-  await expect(zeilen).toHaveCount(10);
+  await expect(zeilen).toHaveCount(13);
   for (const zeile of await zeilen.all()) await expect(zeile).toBeEnabled();
   await expect(dialog.getByRole("option", { name: "Stripe" })).toHaveAccessibleDescription(
     "Abruf mit API-Schlüssel oder Saldenverlauf (CSV) als Datei · noch nicht verbunden",
