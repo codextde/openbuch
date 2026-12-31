@@ -1,4 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
+import { EXPENSE_CATEGORY_KEYS, GELEISTETE_ANZAHLUNG } from "@haben/core";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { testClient } from "../src/server/test-db-client.ts";
 import { abzugEinspielen } from "./abzug.ts";
@@ -512,10 +513,8 @@ test("Beleg prüfen: Kategorien stehen in Gruppen, ein Beispiel hilft bei der Wa
   // stehen neben der Miete für Geschäftsräume (#2363). Dazu im Einzelunternehmen „Privatentnahme“ für eine ganz private
   // Position, als letzte Gruppe. Nicht abziehbare Geschenke stehen neben den abziehbaren (#2474)
   const liste = kategorie.locator("xpath=..").getByRole("option");
-  // Seit #2391 mit dem häuslichen Arbeitszimmer eine Kategorie mehr, seit #2474 zusätzlich
-  // „Geschenke über 50 EUR (nicht abziehbar)“, seit #2918 Verpackungsmaterial und Ausgangsfrachten, seit #3301 Entsorgung, seit #3374 Bezugsnebenkosten, seit #3601 Zölle und Einfuhrabgaben
-  // Dazu die Löhne direkt aus der Abrechnung und die weiteren Kategorien (packages/core/src/kategorien/weitere.ts)
-  await expect(liste).toHaveCount(61);
+  // Eine geleistete Anzahlung gibt es nur mit Bilanz
+  await expect(liste).toHaveCount(EXPENSE_CATEGORY_KEYS.filter((k) => k !== GELEISTETE_ANZAHLUNG).length);
   await expect(liste.filter({ hasText: "Waren und Fremdleistungen" })).toHaveText([
     /Wareneinkauf/,
     /Rohstoffe und Material/,
