@@ -171,7 +171,7 @@ function standText(tag: Tag, kassen: Record<string, string>): string {
   const stand = standVon(tag, kassen);
   if (stand.art === "da") return "Schon im Kassenbuch";
   if (tag.probleme.length > 0) return tag.probleme.join(" ");
-  return stand.art === "neu" ? "Neu" : stand.text;
+  return "text" in stand ? stand.text : "Neu";
 }
 
 function Tage(props: {

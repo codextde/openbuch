@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { type GebuchterTag, kassentagStand } from "./kassentag.ts";
+import { type GebuchterTag, kassentagStand, type NeuerTag } from "./kassentag.ts";
 
-const tag = { datum: "2026-10-05", zNummer: 7, kasse: "", kassenId: "K1", umsatz: 11_900 };
+const tag: NeuerTag = { datum: "2026-10-05", zNummer: 7, kasse: "", kassenId: "K1", umsatz: 11_900 };
 const da = (werte: Partial<GebuchterTag> = {}): GebuchterTag => ({ datum: "2026-10-05", zNummer: 7, kasse: "", kassenId: null, umsatz: 11_900, ...werte });
-const art = (neu: Partial<typeof tag> & { zNummer?: number | null }, ...gebuchte: GebuchterTag[]) =>
-  kassentagStand({ ...tag, ...neu } as typeof tag, gebuchte).art;
+const art = (neu: Partial<NeuerTag>, ...gebuchte: GebuchterTag[]) => kassentagStand({ ...tag, ...neu }, gebuchte).art;
 
 describe("Kassenabschluss gegen das Kassenbuch", () => {
   it("erkennt denselben Abschluss an der ID der Kasse, auch nach dem Umbenennen, und am Namen", () => {
