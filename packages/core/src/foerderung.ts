@@ -25,7 +25,7 @@ export const FOERDERUNGEN = {
 
 export type Foerderung = keyof typeof FOERDERUNGEN;
 
-const FOERDERUNG_KONTEN: Record<Kontenrahmen, Record<Foerderung, string>> = {
+export const FOERDERUNG_KONTEN: Record<Kontenrahmen, Record<Foerderung, string>> = {
   SKR03: { investitionszuschuss: "2743", investitionszulage: "2744" },
   SKR04: { investitionszuschuss: "4975", investitionszulage: "4980" },
 };

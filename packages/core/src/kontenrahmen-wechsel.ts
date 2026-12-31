@@ -6,6 +6,7 @@ import { DARLEHEN_KONTEN } from "./darlehen.ts";
 import { LOHN_KONTEN, LOHN_SACHBEZUG_KONTEN } from "./lohn-buchung.ts";
 import { LOHNBUERO_KONTEN } from "./lohnbuero/arten.ts";
 import { fruehereKonten } from "./kontenaenderungen.ts";
+import { FOERDERUNG_KONTEN } from "./foerderung.ts";
 import { KAPITAL_PAARE } from "./openbuch/kapital-paare.ts";
 import { OPENBUCH_KONTONUMMERN } from "./openbuch/konten.ts";
 import { PAUSCHALE_KONTEN } from "./pauschalen.ts";
@@ -53,6 +54,7 @@ function allePaare(): Paar[] {
     SACHENTNAHME_KONTEN,
     SKONTO_KLEINUNTERNEHMER,
     BAUABZUG_KONTO,
+    FOERDERUNG_KONTEN,
   ])
     paare(konten.SKR03, konten.SKR04, out);
   for (const kategorie of Object.values(EXPENSE_CATEGORIES)) out.push([kategorie.SKR03, kategorie.SKR04]);

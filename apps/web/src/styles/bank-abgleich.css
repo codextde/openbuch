@@ -56,6 +56,8 @@
 /* Nur beim Wischen: Sonst schnitte der Rahmen die Erklärung am Vorschlag ab */
 .wisch-laeuft { overflow: clip; border-radius: var(--control-radius); user-select: none; }
 .wisch-karte { position: relative; background: var(--surface); }
+/* Abstand zwischen Karte und Wort, ohne dass die Karte im Stillstand schmaler wäre */
+.wisch-laeuft > .wisch-karte { box-shadow: 0 0 0 12px var(--surface); }
 .wisch-ziel { position: absolute; inset: 0; display: flex; align-items: center; padding-inline: 12px; color: var(--muted); font-weight: 600; }
 .wisch-ablehnen { justify-content: flex-end; }
 .wisch-zuordnen[data-bereit] { background: var(--accent-soft); color: var(--accent-ink); }
