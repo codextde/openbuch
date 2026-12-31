@@ -9,7 +9,7 @@ import { Field } from "../Field.tsx";
 import { FormDialog } from "../FormDialog.tsx";
 import { stundenLesen, stundenText } from "../lohn/bezug.ts";
 import { NoticeBanner } from "../NoticeBanner.tsx";
-import { type AusfallEinheit, ausfallLesen } from "./ausfall.ts";
+import { type AusfallEinheit, ausfallLesen, feiertagHinweis } from "./ausfall.ts";
 import type { KurzarbeitDaten } from "./ZeitraumDialog.tsx";
 
 export type KurzarbeitMonat = KurzarbeitDaten["monate"][number];
@@ -138,7 +138,7 @@ export function MonatDialog({
         {(person.stunden.feiertag > 0 || (e?.feiertag ?? 0) > 0) && (
           <Field
             label="Feiertag mit Lohn in Höhe des Kurzarbeitergeldes, Stunden (optional)"
-            hint={`Nur für Feiertage, an denen auch ohne sie Kurzarbeit wäre, in diesem Monat höchstens ${stundenText(person.stunden.feiertag)} Stunden. Leer zahlst du den vollen Lohn.`}
+            hint={feiertagHinweis(person.stunden.feiertag)}
             error={pruefung.error("feiertag")}
           >
             {(control) => <input {...control} inputMode="decimal" value={t.feiertag} onChange={(x) => set({ feiertag: x.target.value })} />}

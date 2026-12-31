@@ -29,6 +29,8 @@ Eine festgeschriebene Abrechnung ändert sich nie. Eine Korrektur storniert sie,
 
 Kommt die Angabe zum Lohn bei anderen erst nach dem Festschreiben, bleibt der Monat, wie er ist: Ohne Angabe war hochzurechnen (R 39b.6 Abs. 3 Satz 3 LStR). War eine Angabe falsch, storniere den Monat und rechne ihn neu.
 
+Nicht in der Liste steht der Lohn Entsandter, der noch auf dem Konto für steuerfreie Zuwendungen liegt: Den [buchst du um](lohn-buchung.md#buchung).
+
 Nichts davon ändert OpenBuch von selbst: Du korrigierst den Monat oder lässt ihn mit einem Grund, wie er ist.
 
 ## Wie der Unterschied ausgeglichen wird
