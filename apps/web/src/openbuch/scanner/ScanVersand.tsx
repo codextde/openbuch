@@ -1,6 +1,7 @@
 import { Link, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { type Besitzer, frischeAuf, gehoert, istAn, ohneNetz } from "./einstellung.ts";
+import { merkeZugang } from "./zugang.ts";
 
 /** Ablage und Versand lädt erst, wer Scans auf dem Gerät aufbewahrt */
 const laden = () => Promise.all([import("./ablage.ts"), import("./senden.ts")]);
@@ -9,12 +10,13 @@ const laden = () => Promise.all([import("./ablage.ts"), import("./senden.ts")]);
  * Schickt wartende Scans auch dann, wenn die App ohne den Scanner geöffnet wird, jeden in seine Firma; zu sehen ist davon
  * nichts
  */
-export function ScanVersand({ wer }: { wer: Besitzer }) {
+export function ScanVersand({ wer, sperre }: { wer: Besitzer; sperre: boolean }) {
   const router = useRouter();
   const {
     konto,
     firma: { nr, pfad, name },
   } = wer;
+  useEffect(() => merkeZugang(konto, sperre), [konto, sperre]);
   useEffect(() => frischeAuf({ konto, firma: { nr, pfad, name } }), [konto, nr, pfad, name]);
   useEffect(() => {
     if (!ohneNetz().some((eintrag) => eintrag.konto === konto)) return;

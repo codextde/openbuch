@@ -4,17 +4,13 @@ import { Icon } from "../../components/Icon.tsx";
 import { authFehlertext } from "../../lib/auth-fehler.ts";
 import { meldeBedienungFn, sperreJetztFn } from "../../server/functions/eigenes-konto.ts";
 import { mitFirmenpfad } from "../firmen/pfad.ts";
-import { SPERRE_MINUTEN } from "./sperre.ts";
+import { BEDIENUNG, merkeBedienung, SPERRE_MINUTEN, zuLangeStill } from "./sperre.ts";
 
-/** Letzte Bedienung in Millisekunden, für alle Tabs dieses Browsers */
-const SCHLUESSEL = "openbuch-bedienung";
-const PAUSE_MS = SPERRE_MINUTEN * 60_000;
 /** So oft höchstens erfährt der Server, dass jemand die App bedient (app-sperre.ts rechnet damit) */
 const MELDEN_MS = 60_000;
 const MERKEN_MS = 2_000;
 const PRUEFEN_MS = 5_000;
 
-const letzte = () => Number(localStorage.getItem(SCHLUESSEL)) || 0;
 const still = () => {};
 
 /** Legt sich nach zehn Minuten ohne Bedienung über die App. Die Sitzung sperrt der Server; Eingaben auf der Seite bleiben stehen */
@@ -36,20 +32,20 @@ export function AppSperre({ konto }: { konto: string }) {
       const jetzt = Date.now();
       if (zu.current || jetzt - gemerkt < MERKEN_MS) return;
       // Nach dem Aufwachen des Handys kommt die Berührung vor der nächsten Prüfung an
-      if (gemerkt > 0 && jetzt - letzte() >= PAUSE_MS) return setze(true);
+      if (gemerkt > 0 && zuLangeStill()) return setze(true);
       gemerkt = jetzt;
-      localStorage.setItem(SCHLUESSEL, String(jetzt));
+      merkeBedienung(jetzt);
       if (jetzt - gemeldet < MELDEN_MS) return;
       gemeldet = jetzt;
       void meldeBedienungFn().catch(still);
     };
     // Die Seite kam mit gültiger Sitzung, also ist sie gerade geöffnet worden
     bedient();
-    const pruefe = () => setze(Date.now() - letzte() >= PAUSE_MS);
+    const pruefe = () => setze(zuLangeStill());
     const takt = setInterval(pruefe, PRUEFEN_MS);
     const ende = new AbortController();
     const { signal } = ende;
-    for (const art of ["pointerdown", "keydown", "scroll"]) addEventListener(art, bedient, { capture: true, passive: true, signal });
+    for (const art of BEDIENUNG) addEventListener(art, bedient, { capture: true, passive: true, signal });
     // Ein anderer Tab hat entsperrt, oder das Handy wacht auf
     for (const art of ["storage", "pageshow", "focus"]) addEventListener(art, pruefe, { signal });
     document.addEventListener("visibilitychange", pruefe, { signal });
@@ -58,7 +54,7 @@ export function AppSperre({ konto }: { konto: string }) {
       ende.abort();
     };
   }, []);
-  return gesperrt ? <Sperrbild konto={konto} onOffen={() => localStorage.setItem(SCHLUESSEL, String(Date.now()))} /> : null;
+  return gesperrt ? <Sperrbild konto={konto} onOffen={() => merkeBedienung()} /> : null;
 }
 
 function Sperrbild({ konto, onOffen }: { konto: string; onOffen: () => void }) {

@@ -122,6 +122,20 @@ test("Die App-Sperre verdeckt die Seite, weist auch direkte Anfragen ab und läs
   await expect(sperre).toBeHidden();
   await expect(name).toHaveValue("Halb getippt GmbH");
   expect((await page.request.post("/api/belege/scan")).status()).not.toBe(401);
+
+  // Der Scanner hat keine Navigation, aber dieselbe Sperre; ein Foto zählt als Bedienung, auch ohne Berührung
+  await gehe(page, "/belege/scannen");
+  const still = () => page.evaluate(() => Date.now() - Number(localStorage.getItem("openbuch-bedienung")));
+  await expect.poll(still).toBeGreaterThan(2_000);
+  await page.evaluate(() => localStorage.setItem("openbuch-bedienung", String(Date.now() - 5 * 60_000)));
+  await page.getByLabel("Fotos auswählen").setInputFiles({ name: "bon.png", mimeType: "image/png", buffer: await page.screenshot() });
+  await expect(page.getByRole("heading", { name: "Eine Seite" })).toBeVisible();
+  expect(await still()).toBeLessThan(60_000);
+  await elfMinutenSpaeter(page);
+  await expect(sperre).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("button", { name: "Hochladen", exact: true })).toBeHidden();
+  await sperre.getByRole("button", { name: "Mit Passkey entsperren" }).tap();
+  await expect(page.getByRole("heading", { name: "Eine Seite" })).toBeVisible();
   await kontext.close();
   await mitDatenbank((sql) => sql`delete from passkey where name = 'Handy im Test'`);
 });

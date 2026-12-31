@@ -7,7 +7,7 @@ import { tanstackStartCookies } from "better-auth/tanstack-start";
 import { withBaseline } from "@speicherstadt/auth-baseline";
 import { count } from "drizzle-orm";
 import { INVITATION_HEADER, claimInvitation, linkInvitation, openInvitation } from "./anmeldung.ts";
-import { gesperrteAnfrage } from "./app-sperre.ts";
+import { gesperrteAnfrage, sperreVerlangtPruefung, verlangePruefung } from "./app-sperre.ts";
 import { limitAuthBody } from "./body-limit.ts";
 import { CLIENT_IP_HEADER, mitClientIp } from "./client-ip.ts";
 import { atomicAuthCallback, authDatabase, authDatabaseProxy, passwordChangeTransaction } from "./auth-transaction.ts";
@@ -86,7 +86,12 @@ function createAuth() {
       onAPIError: { throw: true },
       plugins: [
         ...oidcProvider(),
-        ...(sso ? [] : [passkey({ rpID: baseUrl.hostname, rpName: "Haben", origin: baseUrl.origin }), twoFactor({ issuer: "Haben" })]),
+        ...(sso
+          ? []
+          : [
+              passkey({ rpID: baseUrl.hostname, rpName: "Haben", origin: baseUrl.origin, authentication: { afterVerification: sperreVerlangtPruefung } }),
+              twoFactor({ issuer: "Haben" }),
+            ]),
         tanstackStartCookies(),
       ],
       user: {
@@ -194,7 +199,10 @@ function authHooks(sso: boolean): Pick<BetterAuthOptions, "hooks" | "databaseHoo
         if (ctx.path === "/sign-up/email") await checkNewPassword(ctx, ctx.body?.password);
         return passkeyUserName(ctx);
       }),
-      after: createAuthMiddleware(async (ctx) => zweitenSchrittUeberspringen(ctx)),
+      after: createAuthMiddleware(async (ctx) => {
+        zweitenSchrittUeberspringen(ctx);
+        return verlangePruefung(ctx);
+      }),
     },
     databaseHooks: {
       account: {

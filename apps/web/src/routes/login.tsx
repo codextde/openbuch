@@ -16,6 +16,7 @@ import { emailFehler, useSubmitCheck } from "../lib/use-submit-check.ts";
 import { modeForRedirect } from "../lib/theme.ts";
 import { weiterNachAnmeldung } from "../lib/weiter.ts";
 import { ALLE_FIRMEN } from "../openbuch/firmen/pfad.ts";
+import { vergissZugang } from "../openbuch/scanner/zugang.ts";
 import { PasswortEingabe } from "../openbuch/zugang/PasswortEingabe.tsx";
 
 export const Route = createFileRoute("/login")({
@@ -58,6 +59,8 @@ function LoginPage() {
     email: email.trim() === "" ? "Gib deine E-Mail-Adresse ein." : emailFehler(email),
     password: password === "" ? "Gib dein Passwort ein." : null,
   });
+
+  useEffect(vergissZugang, []);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: Autofill nur einmal beim Öffnen des Formulars anbieten
   useEffect(() => {

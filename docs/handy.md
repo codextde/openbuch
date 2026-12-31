@@ -13,7 +13,9 @@ Belege fotografierst du mit dem [Scanner](belege-scannen.md), auch ohne Netz. Mi
 
 ## App-Sperre
 
-Mit **App-Sperre** fragt OpenBuch auf diesem Gerät nach zehn Minuten ohne Benutzung nach deinem [Passkey](einrichtung-konto.md#anmelden-und-passkeys-verwalten), also nach Gesicht, Finger oder Code des Geräts. Was du gerade eingegeben hast, bleibt stehen. Ohne Passkey meldest du dich neu an.
+Mit **App-Sperre** fragt OpenBuch auf diesem Gerät nach zehn Minuten ohne Benutzung nach deinem [Passkey](einrichtung-konto.md#anmelden-und-passkeys-verwalten), also nach Gesicht, Finger oder Code des Geräts. Was du gerade eingegeben hast, bleibt stehen. Ohne Passkey meldest du dich neu an. Im [Scanner](belege-scannen.md) zählt auch jedes Foto als Benutzung.
+
+Ein Sicherheitsschlüssel öffnet die Sperre nur mit PIN oder Fingerabdruck. Zum Anmelden in anderen Browsern reicht er auch ohne.
 
 Die Sperre gilt auch auf dem Server: Seiten, Daten und Dateien gibt er diesem Browser erst nach dem Entsperren wieder. Mit [mehreren Firmen](mehrere-firmen.md) gilt sie für alle. Im [SSO-Modus](installation-sso.md) entscheidet der Anmeldedienst, dort fehlt der Schalter.
 

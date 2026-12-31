@@ -139,3 +139,146 @@ test("Ohne Netz: Angefangenes und Fertiges übersteht den Neustart und kommt gen
   expect(await page.evaluate(aufDemGeraet)).toEqual({ reihe: 0, schluessel: 0, seiten: 0 });
   await kontext.close();
 });
+
+const eingeschaltet = async (page: Page) => {
+  await gehe(page, "/belege/scannen?liste=true");
+  await page.getByLabel("Ohne Netz scannen").check();
+  await expect(page.getByLabel("Ohne Netz scannen")).toBeEnabled();
+  await expect(page.getByLabel("Ohne Netz scannen")).toBeChecked();
+};
+const SEITEN = /^(?:Eine Seite|Seite \d+ von \d+)$/;
+/** Bis zur Durchsicht: Danach nimmt die Kamera nichts mehr auf; gibt die Zahl der Seiten zurück */
+const aufgenommen = async (page: Page) => {
+  await expect(page.getByText(/^Seite \d+ aufgenommen$/)).toBeVisible({ timeout: 20_000 });
+  await page.getByRole("button", { name: "Weiter" }).click();
+  const titel = await page.getByRole("heading", { name: SEITEN }).textContent();
+  return titel === "Eine Seite" ? 1 : Number(titel?.split(" ").at(-1));
+};
+const hochladen = (page: Page) => page.getByRole("button", { name: "Hochladen", exact: true }).click();
+
+test("Zwei Fenster scannen gleichzeitig: Jedes behält seinen Beleg", async () => {
+  test.setTimeout(180_000);
+  const vorher = (await scans()).length;
+  const [kontext, erstes] = await browserStarten();
+  await eingeschaltet(erstes);
+  await erstes.goto("/belege/scannen");
+  const seitenErstes = await aufgenommen(erstes);
+
+  const zweites = await kontext.newPage();
+  await zweites.goto("/belege/scannen");
+  const seitenZweites = await aufgenommen(zweites);
+  await expect(zweites.getByText("Diesen Beleg hattest du angefangen.")).toBeHidden();
+  expect(await erstes.evaluate(aufDemGeraet)).toMatchObject({ seiten: seitenErstes + seitenZweites });
+
+  // Ändern, Ordnen und Fertigstellen im einen Fenster lässt die Seiten des anderen stehen
+  await erstes.bringToFront();
+  await erstes.getByRole("button", { name: "Drehen" }).click();
+  await hochladen(erstes);
+  await expect(erstes.getByRole("heading", { name: "Beleg hochgeladen" })).toBeVisible();
+  await expect.poll(() => erstes.evaluate(aufDemGeraet)).toMatchObject({ seiten: seitenZweites });
+  await erstes.getByLabel("Ohne Netz scannen").uncheck();
+  await expect(erstes.getByRole("alert")).toContainText("liegt noch ein angefangener Beleg");
+
+  await zweites.close();
+  await erstes.goto("/belege/scannen");
+  await expect(erstes.getByText("Diesen Beleg hattest du angefangen.")).toBeVisible();
+  await expect(erstes.getByRole("heading", { name: seitenZweites === 1 ? "Eine Seite" : `Seite 1 von ${seitenZweites}` })).toBeVisible();
+  await hochladen(erstes);
+  await expect(erstes.getByRole("heading", { name: "Beleg hochgeladen" })).toBeVisible();
+  expect(await scans()).toHaveLength(vorher + 2);
+  await kontext.close();
+});
+
+test("Ohne Netz zeigt der Scanner nach dem Abmelden nur, wie viele Belege warten, und nimmt neue auf", async () => {
+  test.setTimeout(180_000);
+  const vorher = (await scans()).length;
+  const [kontext, app] = await browserStarten();
+  await eingeschaltet(app);
+  await gehe(app, "/belege");
+  netz.stelle("aus");
+  const page = await kontext.newPage();
+  await page.goto("/belege/scannen");
+  await aufgenommen(page);
+  await hochladen(page);
+  await expect(page.getByRole("heading", { name: "Ein Beleg wartet auf Verbindung" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^PDF vom Scan/ })).toBeVisible();
+  await page.goto("/belege/scannen");
+  await aufgenommen(page);
+
+  await app.getByRole("button", { name: "Menü" }).click();
+  await app.getByRole("button", { name: "Abmelden" }).click();
+  // Der angefangene Beleg verschwindet auch im schon offenen Fenster
+  await expect(page.getByRole("heading", { name: SEITEN })).toBeHidden();
+  await page.goto("/belege/scannen?liste=true");
+  await expect(page.getByText("Diesen Beleg hattest du angefangen.")).toBeHidden();
+  await aufgenommen(page);
+  await hochladen(page);
+  await expect(page.getByRole("heading", { name: "2 Belege warten auf Verbindung" })).toBeVisible();
+  await expect(page.getByText("Ansehen kannst du die Scans auf diesem Gerät erst wieder")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^PDF vom Scan/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Scan .* löschen$/ })).toHaveCount(0);
+  await page.close();
+
+  // Die Sitzung lebt noch, das Abmelden kam ohne Netz nicht an: Die App öffnet den Scanner wieder
+  netz.stelle("an");
+  await gehe(app, "/belege");
+  await expect.poll(scans, { timeout: 30_000 }).toHaveLength(vorher + 2);
+  await app.goto("/belege/scannen");
+  await expect(app.getByText("Diesen Beleg hattest du angefangen.")).toBeVisible();
+  await hochladen(app);
+  await expect(app.getByRole("heading", { name: "Beleg hochgeladen" })).toBeVisible();
+  await app.getByLabel("Ohne Netz scannen").uncheck();
+  await expect(app.getByLabel("Ohne Netz scannen")).not.toBeChecked();
+  await kontext.close();
+});
+
+test("Ausgeschaltet und ohne Netz wartet der Beleg im Fenster, und der Schalter nennt den Grund", async () => {
+  test.setTimeout(120_000);
+  const [kontext, page] = await browserStarten();
+  await gehe(page, "/belege/scannen");
+  await aufgenommen(page);
+  netz.stelle("aus");
+  await hochladen(page);
+  await expect(page.getByText("Lass dieses Fenster offen, bis die Belege hochgeladen sind.")).toBeVisible();
+  await expect(page.getByLabel("Ohne Netz scannen")).toBeDisabled();
+  await expect(page.getByText("Einschalten geht erst, wenn OpenBuch wieder erreichbar ist")).toBeVisible();
+  netz.stelle("an");
+  await page.getByRole("button", { name: "Jetzt hochladen" }).click();
+  await expect(page.getByRole("heading", { name: "Beleg hochgeladen" })).toBeVisible();
+  await expect(page.getByLabel("Ohne Netz scannen")).toBeEnabled();
+  await kontext.close();
+});
+
+test("Ist der Speicher beim Einschalten nach dem ersten Beleg voll, bleiben beide in der Liste", async () => {
+  test.setTimeout(120_000);
+  const [kontext, page] = await browserStarten();
+  await page.addInitScript(() => {
+    const holen = window.fetch;
+    window.fetch = (ziel, angaben) =>
+      String(ziel).endsWith("/api/belege/scan")
+        ? Promise.resolve(new Response("Der Monat ist schon festgeschrieben.", { status: 422, headers: { "content-type": "text/plain" } }))
+        : holen(ziel, angaben);
+    const put = IDBObjectStore.prototype.put;
+    // let: der erste Beleg passt noch auf das Gerät
+    let belege = 0;
+    IDBObjectStore.prototype.put = function (...werte) {
+      if (this.name === "reihe" && ++belege > 1) throw new DOMException("voll", "QuotaExceededError");
+      return put.apply(this, werte);
+    };
+  });
+  await gehe(page, "/belege/scannen");
+  await aufgenommen(page);
+  await hochladen(page);
+  await expect(page.getByRole("heading", { name: "Ein Beleg wurde nicht angenommen" })).toBeVisible();
+  await page.getByRole("button", { name: "Nächster Beleg" }).click();
+  await aufgenommen(page);
+  await hochladen(page);
+  await expect(page.getByRole("heading", { name: "2 Belege wurden nicht angenommen" })).toBeVisible();
+
+  await page.getByLabel("Ohne Netz scannen").check();
+  await expect(page.getByText("Der Speicher dieses Browsers nimmt nichts mehr auf.")).toBeVisible();
+  await expect(page.getByLabel("Ohne Netz scannen")).toBeChecked();
+  await expect(page.getByRole("heading", { name: "2 Belege wurden nicht angenommen" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^PDF vom Scan/ })).toHaveCount(2);
+  await kontext.close();
+});

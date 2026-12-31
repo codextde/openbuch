@@ -52,7 +52,7 @@ export function Kamera({ seiten, letzte, beschaeftigt, onFoto, onDateien, onWeit
 
   async function aufnehmen() {
     const quelle = video.current;
-    if (!quelle?.videoWidth || laeuft.current) return;
+    if (!quelle?.videoWidth || laeuft.current || beschaeftigt) return;
     laeuft.current = true;
     setBlitz((n) => n + 1);
     try {
@@ -166,7 +166,14 @@ export function Kamera({ seiten, letzte, beschaeftigt, onFoto, onDateien, onWeit
             </UploadButton>
           )}
         </div>
-        <button type="button" className="scan-ausloeser" aria-label="Aufnehmen" disabled={!laufend} onClick={() => void aufnehmen()} hidden={Boolean(ohne)} />
+        <button
+          type="button"
+          className="scan-ausloeser"
+          aria-label="Aufnehmen"
+          disabled={!laufend || beschaeftigt}
+          onClick={() => void aufnehmen()}
+          hidden={Boolean(ohne)}
+        />
         <div className="scan-rechts">
           {seiten > 0 && (
             <button type="button" className="btn btn-primary" onClick={onWeiter} disabled={beschaeftigt}>

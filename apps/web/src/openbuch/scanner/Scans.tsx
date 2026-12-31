@@ -47,16 +47,18 @@ interface Props {
   schalter: ReactNode;
   /** Ohne Netz gibt es keine Belegseite, zu der ein Link führen könnte */
   ohneNetz: boolean;
+  /** Niemand ist angemeldet oder die App-Sperre ist zu: nur die Zahl, keine Belege, Firmen oder Gründe */
+  gesperrt: boolean;
   onKamera: () => void;
   onSchliessen: () => void;
 }
 
 /** Nach dem Hochladen: was angekommen ist, was noch wartet, und der nächste Beleg */
-export function Scans({ versand, pfad, aufbewahrt, schalter, ohneNetz, onKamera, onSchliessen }: Props) {
+export function Scans({ versand, pfad, aufbewahrt, schalter, ohneNetz, gesperrt, onKamera, onSchliessen }: Props) {
   const [frage, setFrage] = useState<Wartender | null>(null);
   const { wartend, angekommen, halt, sendet, andere } = versand;
   const wartet = wartend.some((w) => !w.fehler);
-  const zeilen = [...wartend, ...angekommen].sort((a, b) => b.erstellt - a.erstellt);
+  const zeilen = (gesperrt ? [] : [...wartend, ...angekommen]).sort((a, b) => b.erstellt - a.erstellt);
   return (
     <main className="scan scan-hell">
       <header className="scan-kopf">
@@ -88,10 +90,13 @@ export function Scans({ versand, pfad, aufbewahrt, schalter, ohneNetz, onKamera,
           <p className="banner banner-info">
             {aufbewahrt
               ? "OpenBuch ist gerade nicht erreichbar. Die Belege liegen sicher auf diesem Gerät und gehen von selbst hinaus."
-              : "OpenBuch ist gerade nicht erreichbar. Lass dieses Fenster offen, bis die Belege hochgeladen sind, oder schalte „Ohne Netz scannen“ ein."}
+              : "OpenBuch ist gerade nicht erreichbar. Lass dieses Fenster offen, bis die Belege hochgeladen sind."}
           </p>
         )}
-        {andere.firmen.map(({ firma, scans }) => (
+        {gesperrt && (wartend.length > 0 || andere.firmen.length > 0) && (
+          <p className="small muted">Ansehen kannst du die Scans auf diesem Gerät erst wieder, wenn OpenBuch erreichbar ist und du angemeldet bist.</p>
+        )}
+        {(gesperrt ? [] : andere.firmen).map(({ firma, scans }) => (
           <p key={firma.nr} className="small muted">
             {scans === 1 ? "Ein Scan wartet hier für" : `${scans} Scans warten hier für`}{" "}
             <a href={`${firma.pfad}/belege/scannen?liste=true`}>{firma.name || "eine andere Firma"}</a>.
@@ -160,7 +165,7 @@ export function Scans({ versand, pfad, aufbewahrt, schalter, ohneNetz, onKamera,
         )}
         <button type="button" className="btn btn-primary" onClick={onKamera}>
           <Icon name="camera" />
-          {zeilen.length > 0 ? "Nächster Beleg" : "Beleg scannen"}
+          {wartend.length + angekommen.length > 0 ? "Nächster Beleg" : "Beleg scannen"}
         </button>
       </footer>
       <ConfirmDialog

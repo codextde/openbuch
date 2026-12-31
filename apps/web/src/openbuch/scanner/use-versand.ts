@@ -106,10 +106,10 @@ export function useVersand({ konto, firma: { nr } }: Besitzer, geraet: boolean) 
     };
   }, [offen, versende]);
 
-  async function einreihen(wartender: Wartender, datei: Uint8Array<ArrayBuffer>): Promise<{ aufDemGeraet: boolean }> {
+  async function einreihen(wartender: Wartender, datei: Uint8Array<ArrayBuffer>, beleg: string): Promise<{ aufDemGeraet: boolean }> {
     const aufDemGeraet =
       geraet &&
-      (await reiheAufDemGeraet.ein(wartender, datei).then(
+      (await reiheAufDemGeraet.ein(wartender, datei, beleg).then(
         () => true,
         () => false,
       ));

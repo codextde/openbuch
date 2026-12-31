@@ -29,6 +29,7 @@ import { AppSperre } from "../openbuch/handy/AppSperre.tsx";
 import { PlusKnopf } from "../openbuch/handy/PlusKnopf.tsx";
 import { besitzerAus } from "../openbuch/scanner/besitzer.ts";
 import { ScanVersand } from "../openbuch/scanner/ScanVersand.tsx";
+import { vergissZugang } from "../openbuch/scanner/zugang.ts";
 import type { Rolle } from "../lib/rollen.ts";
 import { modeForRedirect } from "../lib/theme.ts";
 import { anzeigeStand } from "../lib/anmeldestatus.ts";
@@ -263,6 +264,8 @@ function AppLayout() {
   useMobileMenuEscape(menuOpen, paletteOpen, () => setMenuOpen(false), toggle);
 
   async function signOut() {
+    // Vor allem anderen: Ohne Netz kommt das Abmelden nicht weiter, der Scanner auf diesem Gerät geht trotzdem zu
+    vergissZugang();
     // Erst beim Abmelden laden: der Auth-Client bringt den Passkey-Code mit, den nur Anmeldung und Einstellungen brauchen
     const { authClient } = await import("../lib/auth-client.ts");
     await meldeGeraetAb();
@@ -313,7 +316,7 @@ function AppLayout() {
           <NurLeseHinweis />
           <NurLesenHinweis user={user} />
           <SsoErneuerungStatus />
-          <ScanVersand wer={scans} />
+          <ScanVersand wer={scans} sperre={user.appSperre} />
           <ImAppLayout.Provider value>{wechseltSeite ? <SeitenLaden /> : <Outlet />}</ImAppLayout.Provider>
         </main>
         {suche && (

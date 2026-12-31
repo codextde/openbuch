@@ -113,6 +113,10 @@ Die Grenze für den Body (`limitAuthBody`) gilt wie für alle Pfade unter `/api/
 
 [Je Browser](handy.md#app-sperre) steht in `openbuch_app_sperren` die Sitzung und wann sie zuletzt bedient wurde (`server/app-sperre.ts`). `sessionUser` in `rollen.ts` gibt nach elf Minuten ohne Bedienung kein Konto mehr zurück, damit sind Seiten, Server Functions, Downloads und die Endpunkte von Better Auth gesperrt; offen bleiben nur Anmelden und Abmelden. Der Browser legt sich schon nach zehn Minuten selbst zu und meldet Bedienung höchstens einmal in der Minute. Eine neue Anmeldung mit dem `HttpOnly`-Cookie des Browsers übernimmt die Sperre und die Geräte für Mitteilungen, und die gesperrte Sitzung endet. Mit [mehreren Firmen](architektur-firmen.md) steht die Tabelle neben den Sitzungen in der Zentrale, die Geräte für Mitteilungen ziehen in jeder Firma um. API-Tokens sind nicht betroffen.
 
+**Prüfung der Person:** Die Anmeldung mit Passkey verlangt sie nicht (`userVerification: "preferred"`), sonst wären Sicherheitsschlüssel ohne PIN ausgesperrt. Schickt der Browser den Cookie der App-Sperre dieses Kontos mit, lehnt `afterVerification` von `@better-auth/passkey` einen Passkey ohne geprüfte Person mit `PASSKEY_UNGEPRUEFT` ab, am Sperrbild wie auf der Anmeldeseite; am Sperrbild steht schon in der Anfrage `required`. Wer die Cookies des Browsers löscht, meldet sich dort neu an, und es gilt wieder die übliche Regel.
+
+**Ohne Netz** prüft kein Server die Sitzung. Welchem Konto der Scanner dann zeigt, was wartet, steht in `localStorage` (`openbuch/scanner/zugang.ts`): gesetzt von der angemeldeten App, gelöscht beim Abmelden und auf der Anmeldeseite.
+
 ### Links an die eigene E-Mail-Adresse
 
 [Passwort vergessen](zugang.md#passwort-vergessen), neue Anmeldeadresse und zweite Adresse laufen über `openbuch_konto_links` (`server/konto-link.ts`, Modul `konto`), gebaut wie die Einladung: 32 zufällige Bytes, gespeichert nur der SHA-256, einmal einlösbar, bei gesperrter Zeile des Kontos.

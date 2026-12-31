@@ -1,3 +1,4 @@
+import { createHash, createSign, generateKeyPairSync } from "node:crypto";
 import { hashPassword } from "better-auth/crypto";
 import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -86,6 +87,70 @@ describe.skipIf(!testDatabaseUrl)("App-Sperre (Postgres)", () => {
     const anderer = await anmelden();
     expect(await wer(anderer)).toMatchObject({ appSperre: false });
     expect(await sitzungen()).toHaveLength(2);
+  });
+
+  /** Ein Sicherheitsschlüssel; `geprueft` heißt, er hat Gesicht, Finger oder PIN geprüft und nicht nur die Berührung */
+  async function schluessel() {
+    const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+    const { x = "", y = "" } = publicKey.export({ format: "jwk" });
+    const cose = Buffer.concat([
+      Buffer.from("a5010203262001215820", "hex"),
+      Buffer.from(x, "base64url"),
+      Buffer.from("225820", "hex"),
+      Buffer.from(y, "base64url"),
+    ]);
+    const id = "U2NobHVlc3NlbC1vaG5lLVBJTg";
+    await sql`insert into passkey (id, name, public_key, user_id, credential_id, counter, device_type, backed_up)
+      values ('pk', 'Schlüssel', ${cose.toString("base64")}, 'max', ${id}, 0, 'singleDevice', false)`;
+    return async (cookie: string, geprueft: boolean) => {
+      const angebot = await request("/passkey/generate-authenticate-options", undefined, cookie);
+      const { challenge, userVerification } = (await angebot.json()) as { challenge: string; userVerification: string };
+      const clientData = Buffer.from(JSON.stringify({ type: "webauthn.get", challenge, origin: "http://localhost:3000" }));
+      const daten = Buffer.concat([createHash("sha256").update("localhost").digest(), Buffer.from([geprueft ? 0x05 : 0x01, 0, 0, 0, 0])]);
+      const signatur = createSign("sha256").update(Buffer.concat([daten, createHash("sha256").update(clientData).digest()]));
+      const antwort = await request(
+        "/passkey/verify-authentication",
+        {
+          response: {
+            id,
+            rawId: id,
+            type: "public-key",
+            clientExtensionResults: {},
+            response: {
+              clientDataJSON: clientData.toString("base64url"),
+              authenticatorData: daten.toString("base64url"),
+              signature: signatur.sign(privateKey).toString("base64url"),
+            },
+          },
+        },
+        `${cookie}; ${cookieOf(angebot.headers)}`,
+      );
+      return { antwort, userVerification };
+    };
+  }
+
+  it("öffnet nur mit einem Passkey, der die Person prüft; ohne Sperre meldet auch ein Schlüssel ohne PIN an", async () => {
+    const passkey = await schluessel();
+    const ohne = await passkey("", false);
+    expect([ohne.antwort.status, ohne.userVerification]).toEqual([200, "preferred"]);
+    const cookie = cookieOf(ohne.antwort.headers);
+    const [sitzung = ""] = await sitzungen();
+    const { name, wert } = await sperre.schalteSperreEin("max", sitzung, null);
+    await pause(12);
+
+    const gesperrt = await passkey(`${cookie}; ${name}=${wert}`, false);
+    expect(gesperrt.userVerification).toBe("required");
+    expect(gesperrt.antwort.status).toBe(401);
+    expect(await gesperrt.antwort.json()).toMatchObject({ code: "PASSKEY_UNGEPRUEFT" });
+    // Auch über die Anmeldeseite, nach dem Abmelden
+    expect((await passkey(`${name}=${wert}`, false)).antwort.status).toBe(401);
+    expect(await sitzungen()).toEqual([sitzung]);
+
+    const offen = await passkey(`${cookie}; ${name}=${wert}`, true);
+    expect(offen.antwort.status).toBe(200);
+    expect(await wer(cookieOf(offen.antwort.headers))).toMatchObject({ id: "max", appSperre: true });
+    // Ein anderer Browser derselben Person bleibt, wie er war
+    expect((await passkey("", false)).antwort.status).toBe(200);
   });
 
   it("lässt sich ausschalten und steht im Änderungsprotokoll, die Bedienung nicht", async () => {

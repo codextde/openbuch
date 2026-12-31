@@ -38,13 +38,15 @@ Ohne Verbindung geht ein Beleg erst einmal nicht hinaus. Schalte dafür in der L
 - **Hochladen von selbst:** Sobald der Server erreichbar ist, gehen die Belege hinaus, in Chrome unter Android auch bei geschlossener App. Danach löscht OpenBuch sie vom Gerät.
 - **Nie doppelt:** Reißt die Verbindung mitten im Hochladen ab, schickt das Gerät den Beleg noch einmal, und OpenBuch erkennt ihn wieder.
 
-Ausschalten geht, wenn nichts mehr wartet; damit ist auch der Speicher auf dem Gerät leer. Ist der Schalter aus, bleibt ein Beleg nur im offenen Fenster, bis er hochgeladen ist. OpenBuch warnt, bevor du es schließt.
+Einschalten geht nur mit Verbindung, weil OpenBuch dabei die Seite für unterwegs lädt. Ausschalten geht, wenn nichts mehr wartet; damit ist auch der Speicher auf dem Gerät leer. Ist der Schalter aus, bleibt ein Beleg nur im offenen Fenster, bis er hochgeladen ist. OpenBuch warnt, bevor du es schließt.
 
 > [!NOTE]
 > Auf iPhone und iPad löscht Safari die Daten einer Website, die du sieben Tage nicht öffnest. Für die App auf dem Home-Bildschirm gilt das nicht. Installiere OpenBuch dort, bevor du dich auf wartende Belege verlässt.
 
 - **Verschlüsselt:** Die Scans liegen verschlüsselt im Speicher des Browsers. Der Schlüssel liegt im selben Browser: Das hilft gegen jemanden, der Dateien vom Gerät kopiert, nicht gegen jemanden mit deinem entsperrten Handy. Sperr es mit einem Code.
+- **Abgemeldet oder gesperrt:** Meldest du dich ab, meldet sich jemand anderes an oder greift die [App-Sperre](handy.md#app-sperre), nimmt der Scanner ohne Netz weiter neue Belege auf. Von den wartenden zeigt er dann nur die Zahl, bis du wieder angemeldet bist.
 - **Mehrere Zugänge:** Jeder Scan gehört dem Zugang, der ihn aufgenommen hat. Ein anderer sieht nur, dass welche warten.
+- **Mehrere Fenster:** Jedes scannt seinen eigenen Beleg.
 - **[Mehrere Firmen](mehrere-firmen.md):** Der Schalter gilt je Firma, und ein Scan geht immer in die, in der du ihn aufgenommen hast, auch wenn inzwischen eine andere offen ist.
 - **Browserdaten löschen** entfernt auch wartende Belege.
 

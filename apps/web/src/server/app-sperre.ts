@@ -1,6 +1,9 @@
 import { randomBytes } from "node:crypto";
-import type { GenericEndpointContext } from "better-auth";
+import type { PasskeyOptions } from "@better-auth/passkey";
+import { APIError, type GenericEndpointContext } from "better-auth";
+import { getSessionFromCtx } from "better-auth/api";
 import { and, eq, lt, ne, sql } from "drizzle-orm";
+import { PASSKEY_UNGEPRUEFT } from "../lib/auth-fehler.ts";
 import { SPERRE_MINUTEN } from "../openbuch/handy/sperre.ts";
 import { geraetName } from "../openbuch/zugang/geraet.ts";
 import { invitationHash as hash } from "./anmeldung.ts";
@@ -95,14 +98,46 @@ export async function schalteSperreAus(userId: string, sessionId: string): Promi
   return { name: cookieName(userId), wert: "", sekunden: 0 };
 }
 
+/** Die Sperre dieses Browsers für ein Konto, auch wenn gerade niemand angemeldet ist */
+async function sperreDesBrowsers(ctx: GenericEndpointContext | null | undefined, userId: string) {
+  const token = cookieWert(ctx?.headers, cookieName(userId));
+  if (!token) return null;
+  const q = authTransaction() ?? db;
+  const dieser = and(eq(sperren.userId, userId), eq(sperren.tokenHash, hash(token)));
+  const [vorher] = await q.select({ sessionId: sperren.sessionId }).from(sperren).where(dieser);
+  return vorher ? { q, dieser, vorher } : null;
+}
+
+type NachPruefung = NonNullable<NonNullable<PasskeyOptions["authentication"]>["afterVerification"]>;
+
+/**
+ * Ein Sicherheitsschlüssel ohne PIN bestätigt nur, dass ihn jemand berührt. Zum Anmelden reicht das weiter; wo eine App-Sperre
+ * gilt, muss der Passkey Gesicht, Finger oder PIN geprüft haben, sonst öffnete sie jeder, der das Gerät samt Schlüssel hat.
+ */
+export const sperreVerlangtPruefung: NachPruefung = async ({ ctx, verification, clientData }) => {
+  if (verification.authenticationInfo.userVerified) return;
+  const q = authTransaction() ?? db;
+  const [passkey] = await q.select({ userId: schema.passkey.userId }).from(schema.passkey).where(eq(schema.passkey.credentialID, clientData.id));
+  if (!passkey || !(await sperreDesBrowsers(ctx, passkey.userId))) return;
+  throw new APIError("UNAUTHORIZED", { code: PASSKEY_UNGEPRUEFT, message: "User verification required" });
+};
+
+/** Am Sperrbild bittet schon die Anfrage um die Prüfung; mit „preferred“ lassen manche Geräte sie weg */
+export async function verlangePruefung(ctx: GenericEndpointContext) {
+  // Antwort des Endpunkts; Better Auth setzt sie vor `hooks.after`, der Typ nennt sie nur in createAuthMiddleware
+  const { returned: angebot } = ctx.context as { returned?: unknown };
+  if (ctx.path !== "/passkey/generate-authenticate-options") return;
+  if (!angebot || typeof angebot !== "object" || !("challenge" in angebot)) return;
+  const sitzung = await getSessionFromCtx(ctx, { disableCookieCache: true, disableRefresh: true });
+  if (!sitzung || !(await sperreDesBrowsers(ctx, sitzung.user.id))) return;
+  return ctx.json({ ...angebot, userVerification: "required" });
+}
+
 /** Nach jeder Anmeldung: Der Browser behält seine Sperre für die neue Sitzung, und die gesperrte alte endet */
 export async function uebernimmSperre(ctx: GenericEndpointContext | null | undefined, session: { id: string; userId: string }): Promise<void> {
-  const token = cookieWert(ctx?.headers, cookieName(session.userId));
-  if (!token) return;
-  const q = authTransaction() ?? db;
-  const dieser = and(eq(sperren.userId, session.userId), eq(sperren.tokenHash, hash(token)));
-  const [vorher] = await q.select({ sessionId: sperren.sessionId }).from(sperren).where(dieser);
-  if (!vorher) return;
+  const sperre = await sperreDesBrowsers(ctx, session.userId);
+  if (!sperre) return;
+  const { q, dieser, vorher } = sperre;
   await q.update(sperren).set({ sessionId: session.id, aktivAt: sql`now()` }).where(dieser);
   // Mitteilungen auf dem Gerät hängen an der Sitzung; ohne die neue bekäme es nichts mehr, bis die Seite neu lädt
   if (vorher.sessionId) await mitteilungenMitnehmen(q, vorher.sessionId, session.id);

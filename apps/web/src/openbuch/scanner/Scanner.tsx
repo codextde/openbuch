@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { errorMessage } from "../../lib/format.ts";
+import { meldeFoto } from "../handy/sperre.ts";
 import { Durchsicht } from "./Durchsicht.tsx";
 import { type Besitzer, istAn, kannAufbewahren, schalteOhneNetz } from "./einstellung.ts";
 import { type Ecken, GANZES_BILD } from "./geometrie.ts";
 import { Kamera } from "./Kamera.tsx";
+import { neueKennung } from "./kennung.ts";
 import { OhneNetzSchalter } from "./OhneNetz.tsx";
 import { Scans } from "./Scans.tsx";
 import { type Blatt, useSeiten } from "./use-seiten.ts";
@@ -16,15 +18,6 @@ import { Zuschnitt } from "./Zuschnitt.tsx";
 type Ansicht = { art: "kamera" } | { art: "durchsicht"; start: number } | { art: "zuschnitt"; id: string; neu: boolean } | { art: "scans" };
 
 const HOECHSTENS_SEITEN = 40;
-
-/** Kennung ohne `crypto.randomUUID`, das es nur mit HTTPS gibt */
-function neueKennung(): string {
-  const b = crypto.getRandomValues(new Uint8Array(16));
-  b[6] = (b[6]! & 0x0f) | 0x40;
-  b[8] = (b[8]! & 0x3f) | 0x80;
-  const hex = Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
-  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
-}
 
 /** Nach der Uhr des Geräts: „Scan 2026-05-04 12.30.pdf“ */
 function dateiname(jetzt: Date): string {
@@ -39,13 +32,15 @@ interface Props {
   offline?: boolean;
   /** Auf der Seite vom Gerät: Der Server antwortet wieder */
   erreichbar?: boolean;
+  /** Niemand ist angemeldet oder die App-Sperre ist zu: Neues geht, was wartet, ist nur gezählt */
+  gesperrt?: boolean;
   /** Öffnet mit der Liste statt mit der Kamera */
   mitListe?: boolean;
   onSchliessen: () => void;
 }
 
 /** Belege scannen: Kamera, Zuschnitt, Durchsicht, Hochladen. Läuft in der App und, vom Gerät geladen, ohne Netz. */
-export function Scanner({ wer, offline = false, erreichbar = !offline, mitListe = false, onSchliessen }: Props) {
+export function Scanner({ wer, offline = false, erreichbar = !offline, gesperrt = false, mitListe = false, onSchliessen }: Props) {
   const [geraet, setGeraet] = useState(() => istAn(wer));
   const [ansicht, setAnsicht] = useState<Ansicht>(mitListe ? { art: "scans" } : { art: "kamera" });
   const [beschaeftigt, setBeschaeftigt] = useState(false);
@@ -53,11 +48,12 @@ export function Scanner({ wer, offline = false, erreichbar = !offline, mitListe 
   const [fortgesetzt, setFortgesetzt] = useState(false);
   const [verlassen, setVerlassen] = useState(false);
   const [nurFenster, setNurFenster] = useState(false);
-  const speicherfehler = useCallback(
-    () => setFehler("Der Speicher dieses Browsers nimmt nichts mehr auf. Lass die Seite offen, bis der Beleg hochgeladen ist."),
-    [],
-  );
-  const { seiten, geladen, ...blaetter } = useSeiten(wer, geraet, speicherfehler);
+  const [voll, setVoll] = useState(false);
+  const speicherfehler = useCallback(() => {
+    setVoll(true);
+    setFehler("Der Speicher dieses Browsers nimmt nichts mehr auf. Lass die Seite offen, bis der Beleg hochgeladen ist.");
+  }, []);
+  const { seiten, geladen, ...blaetter } = useSeiten(wer, geraet, gesperrt, speicherfehler);
   const versand = useVersand(wer, geraet);
 
   // Ein angefangener Beleg geht vor: Sonst gerieten seine Seiten unbemerkt in den nächsten
@@ -69,7 +65,15 @@ export function Scanner({ wer, offline = false, erreichbar = !offline, mitListe 
     }
   }, [geladen]);
 
-  const ungesichert = nurFenster || (!geraet && seiten.length > 0);
+  // Ein anderes Fenster hat ausgeschaltet; das geht nur, solange hier nichts auf dem Gerät liegt
+  // biome-ignore lint/correctness/useExhaustiveDependencies: Jede Seite bringt ein neues Objekt für denselben Zugang mit
+  useEffect(() => {
+    const nachsehen = () => !istAn(wer) && setGeraet(false);
+    addEventListener("storage", nachsehen);
+    return () => removeEventListener("storage", nachsehen);
+  }, [wer.konto, wer.firma.nr]);
+
+  const ungesichert = nurFenster || ((!geraet || voll) && seiten.length > 0);
   useEffect(() => {
     if (!ungesichert) return;
     const warnen = (event: BeforeUnloadEvent) => event.preventDefault();
@@ -81,6 +85,7 @@ export function Scanner({ wer, offline = false, erreichbar = !offline, mitListe 
 
   function aufnehmen(foto: Blob, ecken: Ecken | null): string {
     const id = neueKennung();
+    meldeFoto();
     blaetter.hinzufuegen({ id, foto, ecken: ecken ?? GANZES_BILD, drehung: 0, filter: seiten.at(-1)?.filter ?? "farbe" });
     return id;
   }
@@ -119,9 +124,11 @@ export function Scanner({ wer, offline = false, erreichbar = !offline, mitListe 
       const { aufDemGeraet } = await versand.einreihen(
         { id: neueKennung(), ...wer, name: dateiname(jetzt), erstellt: jetzt.getTime(), seiten: seiten.length, groesse: datei.byteLength },
         datei,
+        blaetter.beleg(),
       );
       if (geraet && !aufDemGeraet) speicherfehler();
       blaetter.vergessen();
+      setVoll(false);
       setFortgesetzt(false);
       setAnsicht({ art: "scans" });
     } catch (error) {
@@ -134,18 +141,14 @@ export function Scanner({ wer, offline = false, erreichbar = !offline, mitListe 
   async function schalte(an: boolean) {
     setFehler(null);
     try {
-      if (an) {
-        await schalteGeraet(wer, true);
-        await versand.aufsGeraet();
-        await blaetter.aufsGeraet();
-      } else {
-        await schalteGeraet(wer, false, true);
-      }
-      setGeraet(an);
+      await schalteGeraet(wer, an, blaetter.beleg());
     } catch (error) {
       if (an) await schalteOhneNetz(wer, false).catch(() => {});
-      setFehler(errorMessage(error));
+      return setFehler(errorMessage(error));
     }
+    // Ab jetzt kann schon etwas auf dem Gerät liegen: Scheitert der Rest, bleibt es eingeschaltet, sonst fehlte es in der Liste
+    if (an) await versand.aufsGeraet().then(blaetter.aufsGeraet).catch(speicherfehler);
+    setGeraet(an);
   }
 
   const schliessen = () => (ungesichert ? setVerlassen(true) : onSchliessen());
@@ -156,7 +159,8 @@ export function Scanner({ wer, offline = false, erreichbar = !offline, mitListe 
         <Kamera
           seiten={seiten.length}
           letzte={seiten.at(-1)?.bild}
-          beschaeftigt={beschaeftigt}
+          // Erst wenn feststeht, ob hier ein angefangener Beleg weitergeht
+          beschaeftigt={beschaeftigt || !geladen}
           onFoto={vonKamera}
           onDateien={(dateien) => void ausDateien(dateien)}
           onWeiter={() => setAnsicht({ art: "durchsicht", start: seiten.length - 1 })}
@@ -196,6 +200,7 @@ export function Scanner({ wer, offline = false, erreichbar = !offline, mitListe 
           pfad={wer.firma.pfad}
           aufbewahrt={!nurFenster}
           ohneNetz={!erreichbar}
+          gesperrt={gesperrt}
           onKamera={() => setAnsicht({ art: "kamera" })}
           onSchliessen={schliessen}
           schalter={
@@ -213,7 +218,7 @@ export function Scanner({ wer, offline = false, erreichbar = !offline, mitListe 
                   </a>
                 </div>
               )}
-              {!offline && <OhneNetzSchalter an={geraet} moeglich={kannAufbewahren()} onAendern={schalte} />}
+              {!offline && <OhneNetzSchalter an={geraet} moeglich={kannAufbewahren()} getrennt={versand.halt === "netz"} onAendern={schalte} />}
             </>
           }
         />
