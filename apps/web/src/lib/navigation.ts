@@ -138,10 +138,10 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { to: "/rechnungen", icon: "invoice", label: "Rechnungen", fest: true },
       { to: "/lastschriften", icon: "debit", label: "Lastschriften" },
       { to: "/kontakte", icon: "contacts", label: "Kontakte" },
-      { to: "/aufgaben", icon: "task", label: "Aufgaben" },
       { to: "/artikel", icon: "article", label: "Artikel" },
       { to: "/leistungen", icon: "clock", label: "Zeiteinträge" },
       { to: "/textbausteine", icon: "textblock", label: "Textbausteine" },
+      { to: "/aufgaben", icon: "task", label: "Aufgaben" },
     ],
   },
   {

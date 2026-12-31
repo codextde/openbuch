@@ -153,7 +153,7 @@ test("Einrichtung: Konto, Firmendaten und Rechnungsnummer", async () => {
     await zeichen.getByRole("button", { name: "Übernehmen" }).click();
     await expect(zeichen.getByRole("status")).toContainText("Zeichen gespeichert.");
   };
-  await zeichen.getByLabel("„H“ in eigener Farbe").check();
+  await zeichen.getByLabel("Zeichen von Haben in eigener Farbe").check();
   await zeichen.getByLabel("Hex-Wert").fill("#b5462f");
   await zeichenSpeichern();
   await expect(marke).toHaveCSS("background-color", "rgb(181, 70, 47)");
@@ -205,7 +205,7 @@ test("Einrichtung: Konto, Firmendaten und Rechnungsnummer", async () => {
   await vorschauDialog.getByRole("button", { name: "Schließen" }).click();
   await go("/einstellungen");
   // Zurück zum „H“ des Themes; die eigene Farbe bleibt für später gespeichert, die übrigen Tests rechnen mit dem Standard
-  await zeichen.getByLabel("„H“ in der Farbe des Themes").check();
+  await zeichen.getByLabel("Zeichen von Haben", { exact: true }).check();
   await zeichenSpeichern();
   await expect(marke).toHaveCSS("background-color", "rgb(63, 162, 132)");
   await expect(logoZeichen).toHaveCount(0);

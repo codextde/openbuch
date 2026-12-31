@@ -389,3 +389,6 @@
 
 /* Neben Suche, Beträge ausblenden und Glocke bleibt am schmalen Handy sonst kein Platz für den Namen; vorgelesen wird „Menü“ weiter */
 @media (max-width: 430px) { .nav-toggle { width: 44px; padding: 0; justify-content: center; gap: 0; font-size: 0; } }
+
+/* Am Handy steht „Angebot“ im Plus-Knopf unten */
+@media (max-width: 860px) { .kopf-angebot { display: none; } }

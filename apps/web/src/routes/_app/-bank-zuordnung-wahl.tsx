@@ -42,8 +42,8 @@ export function BuchungsartWahl({
           {value === "zuKlaeren" && (
             <>
               <br />
-              Der Umsatz ist damit erledigt, fehlt aber in Gewinn und Umsatzsteuer, bis du ihn unter <Link to="/austausch">Austausch</Link> neu zuordnest. Deine
-              Frage an die Steuerberatung stellst du danach unten.
+              Der Umsatz ist damit erledigt, fehlt aber in Gewinn und Umsatzsteuer, bis du ihn unter <Link to="/austausch">Austausch</Link> neu zuordnest. Hat
+              deine Steuerberatung einen Zugang, stellst du ihr danach unten deine Frage.
             </>
           )}
           {ausgabe && value !== "zuKlaeren" && value !== "kategorie" && value !== "aufladung" && value !== "ueberzahlung" && (

@@ -9,8 +9,8 @@ import type { MigrationData } from "./archiv/migration-quellen.ts";
 export function ImportBereich({ migration }: { migration: MigrationData | null }) {
   return (
     <>
-      <CsvImportCard />
       {migration && <UmzugStart data={migration} />}
+      <CsvImportCard />
     </>
   );
 }
@@ -27,7 +27,7 @@ type Art = (typeof ARTEN)[number]["value"];
 /**
  * Einstieg in den CSV-Import unter Einstellungen › Import (docs/csv-import.md). Ein Import ist selten, meist einmal beim
  * Umzug; deshalb brauchen ihn nur die ⋯-Menüs der drei Listen als zusätzlichen Weg, während hier die Übersicht steht.
- * Den Umzug eines ganzen Programms zeigt derselbe Bereich darunter.
+ * Den Umzug eines ganzen Programms zeigt derselbe Bereich darüber.
  */
 function CsvImportCard() {
   const [art, setArt] = useState<Art>("kontakte");

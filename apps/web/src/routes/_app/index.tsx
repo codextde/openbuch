@@ -363,7 +363,7 @@ function OverviewPage() {
           <UebersichtAnpassen karten={data.karten} inhalt={inhalt} />
           <BelegUploadKnoepfe />
           {angebote && (
-            <Link to="/angebote/neu" className="btn">
+            <Link to="/angebote/neu" className="btn kopf-angebot">
               Neues Angebot
             </Link>
           )}

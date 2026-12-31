@@ -1,3 +1,4 @@
+import { useRouteContext } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useState } from "react";
 import { askFn, getRueckfragenZu } from "../../server/functions/austausch.ts";
@@ -15,6 +16,7 @@ export function RueckfragenKarte(props: { bezug: Bezug; className?: string }) {
 }
 
 function Karte({ bezug: { art, id }, className = "card" }: { bezug: Bezug; className?: string }) {
+  const { mitKanzlei } = useRouteContext({ from: "/_app" });
   const laden = useServerFn(getRueckfragenZu);
   const fragen = useServerFn(askFn);
   const [daten, setDaten] = useState<Awaited<ReturnType<typeof getRueckfragenZu>> | null>(null);
@@ -24,7 +26,8 @@ function Karte({ bezug: { art, id }, className = "card" }: { bezug: Bezug; class
     // Ohne Antwort fehlt die Karte; sie ist nie Voraussetzung für die Seite
     neuLaden().catch(() => setDaten(null));
   }, [neuLaden]);
-  if (!daten) return null;
+  // Ohne Zugang einer Steuerberatung liest niemand die Frage; gestellte bleiben sichtbar
+  if (!daten || (daten.seite === "firma" && !mitKanzlei && daten.fragen.length === 0)) return null;
   const ziel = daten.seite === "firma" ? "die Steuerberatung" : "den Mandanten";
   return (
     <section className={className} aria-label="Rückfragen">
