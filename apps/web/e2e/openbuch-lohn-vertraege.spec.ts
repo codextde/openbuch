@@ -46,10 +46,6 @@ async function neuePerson(art: string, p: { vorname: string; nachname: string; g
   await form.getByLabel("Monatsgehalt brutto in Euro").fill(p.gehalt);
   await form.getByLabel("Eintritt", { exact: true }).fill(erster);
   await form.getByLabel("Steuer-ID").fill(p.steuerId);
-  await form.getByLabel("Zusatzbeitrag der Kasse in Prozent").fill("2,90");
-  await form.getByLabel("Krankenkasse", { exact: true }).fill("Beispielkasse");
-  await form.getByLabel("Betriebsnummer der Krankenkasse").fill("15027365");
-  await form.getByLabel("Umlage U2 in Prozent").fill("0,44");
   return form;
 }
 
@@ -66,6 +62,10 @@ test("Ärztin mit Versorgungswerk und Betriebsrente anlegen", async () => {
     gehalt: "5.000,00",
     steuerId: "86095742719",
   });
+  await form.getByLabel("Zusatzbeitrag der Kasse in Prozent").fill("2,90");
+  await form.getByLabel("Krankenkasse", { exact: true }).fill("Beispielkasse");
+  await form.getByLabel("Betriebsnummer der Krankenkasse").fill("15027365");
+  await form.getByLabel("Umlage U2 in Prozent").fill("0,44");
   await expect(form.getByText("Leer gilt 1111: in allen Zweigen versicherungspflichtig")).toBeVisible();
   await form.getByRole("checkbox", { name: /^Für ein Versorgungswerk/ }).check();
   await expect(form.getByText(/^Leer gilt 1011: für ein Versorgungswerk/)).toBeVisible();
@@ -96,6 +96,8 @@ test("Auszubildenden anlegen und eine Pfändung mit festem Betrag eintragen", as
     gehalt: "1.100,00",
     steuerId: "47291830467",
   });
+  await form.getByRole("combobox", { name: "Krankenkasse", exact: true }).click();
+  await page.getByRole("option", { name: "Beispielkasse", exact: true }).click();
   await expect(form.getByText(/^Leer gilt 102$/)).toBeVisible();
   await expect(form.getByText(/Übergangsbereich bis/)).toBeHidden();
   await anlegen(form);
@@ -104,7 +106,11 @@ test("Auszubildenden anlegen und eine Pfändung mit festem Betrag eintragen", as
   const dialog = page.getByRole("dialog", { name: "Pfändung" });
   await dialog.getByLabel("Gläubiger").fill("Muster Inkasso");
   await dialog.getByLabel("Zugestellt am").fill(erster);
-  await dialog.getByRole("button", { name: /^Zahlung und Sonderfälle/ }).click();
+  await dialog.getByLabel("Erster Lohn").click();
+  const monate = page.getByRole("dialog", { name: "Monat wählen" });
+  if (vormonat.getUTCFullYear() < jahr) await monate.getByRole("button", { name: "Vorheriges Jahr" }).click();
+  await monate.getByRole("button", { name: vormonatName }).click();
+  await dialog.getByRole("heading", { name: "Zahlung und Sonderfälle" }).click();
   await dialog.getByLabel(/^Fester Betrag im Monat/).fill("40,00");
   expect(await axeVerstoesse(page)).toEqual([]);
   await dialog.getByRole("button", { name: "Speichern" }).click();
