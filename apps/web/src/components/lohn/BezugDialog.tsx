@@ -23,12 +23,15 @@ import { NoticeBanner } from "../NoticeBanner.tsx";
 import { Select } from "../Select.tsx";
 import { Betragsrechner } from "./Betragsrechner.tsx";
 import { type Bezug, bezugLesen, bezugTexte, type Lohnart, satzVorgabe, type Stundensaetze } from "./bezug.ts";
+import { UnpfaendbarFeld } from "./UnpfaendbarFeld.tsx";
 
 export interface BezugPerson extends Stundensaetze {
   id: string;
   name: string;
   /** Lohn nach den Steuermerkmalen, nicht pauschal besteuert */
   nachElstam: boolean;
+  /** Hat eine Pfändung: Dann lässt sich ein Bezug als unpfändbar kennzeichnen */
+  gepfaendet: boolean;
   eintritt: string;
   stundenlohn: Cents | null;
 }
@@ -168,6 +171,7 @@ export function BezugDialog({
             </Field>
           )}
         </div>
+        <UnpfaendbarFeld art={art} gepfaendet={person.gepfaendet} wert={t.unpfaendbar} onChange={(unpfaendbar) => set({ unpfaendbar })} />
         <NoticeBanner notice={notice} />
         <div className="actions">
           {bezug && (

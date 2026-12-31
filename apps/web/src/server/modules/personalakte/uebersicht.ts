@@ -2,7 +2,7 @@ import { AKTE_ARTEN, type AkteArt, type AktePerson, kalenderjahr, unterlagenBeda
 import { asc, inArray } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import { personalakteVermerke } from "../../db/openbuch/personalakte.ts";
-import { type Employee, imLaufendenMonat, ladeLohndaten, loadLohnbetrieb, sofortmeldungPflicht } from "../lohn/index.ts";
+import { type Employee, imLaufendenMonat, ladeLohndaten, loadLohnbetrieb, payslipMitarbeiter, sofortmeldungPflicht } from "../lohn/index.ts";
 import { abgelaufen, type AkteDokument, type AkteFilter, gefiltert, ladeDokumente, zeitAlsTag } from "./dokumente.ts";
 import { VORLAGEN } from "./vorlagen.ts";
 import { letzteZugriffe } from "./zugriff.ts";
@@ -16,7 +16,7 @@ function aktePerson(e: Employee, angaben: ReturnType<Awaited<ReturnType<typeof l
   const kinder = angaben?.kinder ?? null;
   return {
     art: e.art,
-    personengruppe: e.personengruppe,
+    personengruppe: payslipMitarbeiter(e).personengruppe,
     rvBefreit: e.rvBefreit,
     elternteil: angaben?.elternteil || (kinder?.length ?? 0) > 0 || e.kinderUnter25 > 0,
     kinderDigital: kinder !== null && kinder.length > 0 && kinder.every((k) => k.digital),

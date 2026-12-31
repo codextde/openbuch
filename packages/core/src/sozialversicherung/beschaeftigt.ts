@@ -2,6 +2,20 @@ import type { FiktivesEntgelt } from "../kurzarbeit/typen.ts";
 import { formatEuro, type BasisPoints, type Cents } from "../money.ts";
 import { anteilAnGrenze, anteilig, beitrag, haelftig, uebergangArbeitnehmer, uebergangGesamt, verhaeltnis } from "./rechnen.ts";
 import { type Anteile, type Beschaeftigt, einmalanteil, type Einmalzahlung, KEINE, mitSummen, type SvBeitraege } from "./typen.ts";
+import {
+  alleinArbeitgeber,
+  alleinAusEinmaligem,
+  aufMonat,
+  geringverdiener,
+  nachStand,
+  ohneFreie,
+  plus,
+  plusZweige,
+  uebergangNachStand,
+  versicherung,
+  versicherungNichtRechenbar,
+  type Zweige,
+} from "./versicherung.ts";
 import type { SvWerteVoll } from "./werte-beschaeftigt.ts";
 
 /** Ob das Entgelt im Übergangsbereich liegt: über der Geringfügigkeitsgrenze bis einschließlich 2.000 € (§ 20 Abs. 2 SGB IV) */
@@ -27,15 +41,17 @@ function pflege(basis: Cents, e: Beschaeftigt, w: SvWerteVoll): Anteile {
   return { an: beitrag(basis, anHalb, 2), ag: beitrag(basis, agHalb, 2) };
 }
 
+const kvSatz = (e: Beschaeftigt, w: SvWerteVoll): BasisPoints => (versicherung(e).kv === "ermaessigt" ? w.kvErmaessigt : w.kv);
+
 /**
  * Zuschuss zur privaten Kranken- und Pflegeversicherung: der Arbeitgeberanteil bei Versicherungspflicht, in der
  * Krankenversicherung mit dem durchschnittlichen Zusatzbeitrag, höchstens die Hälfte des tatsächlichen Beitrags
- * (§ 257 Abs. 2 Satz 2 SGB V, § 61 Abs. 2 SGB XI).
+ * (§ 257 Abs. 2 Satz 2 und 3 SGB V, § 61 Abs. 2 SGB XI).
  */
 function pkvZuschuss(e: Beschaeftigt, w: SvWerteVoll): { kv: Cents; pv: Cents } {
-  if (e.kv.art !== "privat") return { kv: 0, pv: 0 };
+  if (e.kv.art !== "privat" || versicherung(e).kv === "frei") return { kv: 0, pv: 0 };
   const tage = e.svTage ?? 30;
-  const kv = beitrag(Math.min(e.entgelt, anteilig(w.bbgKv, tage)), w.kv + w.kvZusatzDurchschnitt, 2);
+  const kv = beitrag(Math.min(e.entgelt, anteilig(w.bbgKv, tage)), kvSatz(e, w) + w.kvZusatzDurchschnitt, 2);
   const pv = beitrag(Math.min(e.entgelt, anteilig(w.bbgPv, tage)), e.sachsen ? 2 * w.pvAgSachsen : w.pv, 2);
   return { kv: Math.min(kv, Math.floor(anteilig(e.kv.beitragKv, tage) / 2)), pv: Math.min(pv, Math.floor(anteilig(e.kv.beitragPv, tage) / 2)) };
 }
@@ -71,16 +87,22 @@ const laufendeBemessung = ({ entgelt, svTage = 30, mehrfach }: Beschaeftigt, w: 
 };
 
 /** Was die anteiligen Jahresgrenzen (§ 23a Abs. 3 SGB IV) nach dem Entgelt bis einschließlich dieses Monats noch übrig lassen */
-function freieBemessung(einmal: Pick<Einmalzahlung, "svTage" | "bisher">, laufend: Bemessung, w: SvWerteVoll): Bemessung {
-  const frei = (grenze: Cents, bisher: Cents) => Math.max(Math.floor((grenze * einmal.svTage) / 30) - bisher, 0);
+function freieBemessung(einmal: Pick<Einmalzahlung, "svTage" | "svTageKv" | "bisher">, laufend: Bemessung, w: SvWerteVoll): Bemessung {
+  const frei = (grenze: Cents, bisher: Cents, tage = einmal.svTage) => Math.max(Math.floor((grenze * tage) / 30) - bisher, 0);
   return {
-    kv: frei(w.bbgKv, einmal.bisher.kv + laufend.kv),
-    pv: frei(w.bbgPv, einmal.bisher.pv + laufend.pv),
+    kv: frei(w.bbgKv, einmal.bisher.kv + laufend.kv, einmal.svTageKv),
+    pv: frei(w.bbgPv, einmal.bisher.pv + laufend.pv, einmal.svTageKv),
     rvAv: frei(w.bbgRvAv, einmal.bisher.rvAv + laufend.rvAv),
   };
 }
 
-const plus = (a: Anteile, b: Anteile): Anteile => ({ an: a.an + b.an, ag: a.ag + b.ag });
+/** Zuschüsse, die der Betrieb mit dem Lohn auszahlt; `rv` ist sein Anteil, müsste die Person nicht in ein Versorgungswerk einzahlen (§ 172a SGB VI) */
+function zuschuesse(e: Beschaeftigt, w: SvWerteVoll, rv: Anteile): Pick<SvBeitraege, "zuschuss"> {
+  const befreit = versicherung(e).rv === "befreit";
+  if (e.kv.art !== "privat" && !befreit) return {};
+  return { zuschuss: { ...pkvZuschuss(e, w), ...(befreit ? { rv: rv.ag, rvBeitrag: rv.an + rv.ag } : {}) } };
+}
+
 const zusammen = (a: Bemessung, b: Bemessung): Bemessung => ({ kv: a.kv + b.kv, pv: a.pv + b.pv, rvAv: a.rvAv + b.rvAv });
 
 /** Fiktives Entgelt bei Kurzarbeit, soweit das gezahlte die Grenzen noch nicht ausschöpft */
@@ -102,7 +124,7 @@ function fiktiveBeitraege(b: Bemessung, e: Beschaeftigt, w: SvWerteVoll): Fiktiv
     pv: b.pv,
     rv: b.rvAv,
     beitraege: {
-      kv: allein(b.kv, w.kv),
+      kv: allein(b.kv, kvSatz(e, w)),
       kvZusatz: e.kv.art === "gesetzlich" ? allein(b.kv, e.kv.zusatzbeitrag) : 0,
       pv: allein(b.pv, w.pv),
       rv: allein(b.rvAv, w.rv),
@@ -111,16 +133,30 @@ function fiktiveBeitraege(b: Bemessung, e: Beschaeftigt, w: SvWerteVoll): Fiktiv
 }
 
 /** Anteile je Zweig ohne Übergangsbereich; privat Versicherte zahlen nur RV und AV */
-function zweige(b: Bemessung, e: Beschaeftigt, w: SvWerteVoll) {
-  const gesetzlich = e.kv.art === "gesetzlich" ? e.kv : null;
+function zweige(b: Bemessung, e: Beschaeftigt, w: SvWerteVoll): Zweige {
+  const v = versicherung(e);
+  const gesetzlich = e.kv.art === "gesetzlich" && v.kv !== "frei" ? e.kv : null;
   return {
-    bemessung: { kvPv: b.kv, rvAv: b.rvAv, arbeitnehmer: null, ...(b.pv === b.kv ? {} : { pv: b.pv }) },
-    kv: gesetzlich ? haelftig(b.kv, w.kv) : KEINE,
+    kv: gesetzlich ? haelftig(b.kv, kvSatz(e, w)) : KEINE,
     kvZusatz: gesetzlich ? haelftig(b.kv, gesetzlich.zusatzbeitrag) : KEINE,
     pv: gesetzlich ? pflege(b.pv, e, w) : KEINE,
-    rv: haelftig(b.rvAv, w.rv),
-    av: e.mehrfach?.ohneAv ? KEINE : haelftig(b.rvAv, w.av),
+    rv: nachStand(haelftig(b.rvAv, w.rv), v.rv),
+    av: e.mehrfach?.ohneAv ? KEINE : nachStand(haelftig(b.rvAv, w.av), v.av),
   };
+}
+
+/**
+ * Anteile in der Ausbildung bis 325 €: Der Betrieb trägt alles, auch den Zuschlag für Kinderlose; Zusatzbeitrag ist der
+ * durchschnittliche (§ 242 Abs. 3 Satz 1 Nr. 6 SGB V), Abschläge für Kinder entfallen (§ 59a Satz 2 SGB XI). `allein` ist der Teil
+ * von `b`, den er so trägt.
+ */
+function zweigeGeringverdiener(b: Bemessung, allein: (pflichtig: Cents) => Cents, e: Beschaeftigt, w: SvWerteVoll): Zweige {
+  const durchschnitt: Beschaeftigt = { ...e, kv: e.kv.art === "gesetzlich" ? { ...e.kv, zusatzbeitrag: w.kvZusatzDurchschnitt } : e.kv };
+  const nurBetrieb = { kv: allein(b.kv), pv: allein(b.pv), rvAv: allein(b.rvAv) };
+  const z = zweige(nurBetrieb, { ...durchschnitt, pflege: { ...e.pflege, kinderUnter25: 0 } }, w);
+  const rest = { kv: b.kv - nurBetrieb.kv, pv: b.pv - nurBetrieb.pv, rvAv: b.rvAv - nurBetrieb.rvAv };
+  const betrieb = Object.fromEntries(Object.entries(z).map(([k, a]) => [k, alleinArbeitgeber(a)])) as unknown as Zweige;
+  return plusZweige(betrieb, zweige(rest, durchschnitt, w));
 }
 
 /** Werte des Vorjahres für die Märzklausel */
@@ -139,7 +175,7 @@ const OHNE_LAUFEND: Bemessung = { kv: 0, pv: 0, rvAv: 0 };
 function maerzklausel(e: Beschaeftigt, einmal: Einmalzahlung, w: SvWerteVoll): boolean {
   const laufend = laufendeBemessung(e, w);
   const frei = freieBemessung(einmal, zusammen(laufend, fiktiveBemessung(e, laufend, w)), w);
-  const pflichtversichert = e.kv.art === "gesetzlich" && !e.kv.freiwillig;
+  const pflichtversichert = e.kv.art === "gesetzlich" && !e.kv.freiwillig && versicherung(e).kv !== "frei";
   return einmal.maerz && einmal.betrag > (pflichtversichert ? frei.kv : frei.rvAv);
 }
 
@@ -159,13 +195,13 @@ function einmaligeZweige(e: Beschaeftigt, laufend: Bemessung, w: SvWerteVoll, vo
     return { pflichtig, zweige: zweige(pflichtig, damals, vorjahr.werte), jahr: vorjahr };
   }
   const pflichtig = bis(freieBemessung(einmal, laufend, w));
-  return { pflichtig, zweige: zweige(pflichtig, e, w), jahr: null };
+  const anteile = geringverdiener(e) ? zweigeGeringverdiener(pflichtig, (n) => alleinAusEinmaligem(e, n), e, w) : zweige(pflichtig, e, w);
+  return { pflichtig, zweige: anteile, jahr: null };
 }
 
 /** Laufende Anteile mit den Beiträgen aus dem fiktiven Entgelt */
-const mitFiktivem = (l: ReturnType<typeof zweige>, b: Bemessung, f: FiktivesEntgelt["beitraege"]) => ({
-  ...l,
-  bemessung: { ...l.bemessung, kvPv: b.kv, rvAv: b.rvAv },
+const mitFiktivem = (l: Zweige, f: FiktivesEntgelt["beitraege"]): Zweige => ({
+  av: l.av,
   kv: plus(l.kv, { an: 0, ag: f.kv }),
   kvZusatz: plus(l.kvZusatz, { an: 0, ag: f.kvZusatz }),
   pv: plus(l.pv, { an: 0, ag: f.pv }),
@@ -181,17 +217,13 @@ function regulaer(e: Beschaeftigt, w: SvWerteVoll, vorjahr: SvVorjahr | null): S
   const fiktiv = fiktiveBeitraege(fiktiveBemessung(e, gezahlt, w), e, w);
   // Auch das fiktive Entgelt füllt die Jahresgrenzen für eine Einmalzahlung, selbst in der Arbeitslosenversicherung
   const laufend: Bemessung = { kv: gezahlt.kv + fiktiv.kv, pv: gezahlt.pv + fiktiv.pv, rvAv: gezahlt.rvAv + fiktiv.rv };
-  const l = mitFiktivem(zweige(gezahlt, e, w), laufend, fiktiv.beitraege);
+  const l = mitFiktivem(geringverdiener(e) ? zweigeGeringverdiener(gezahlt, (n) => n, e, w) : zweige(gezahlt, e, w), fiktiv.beitraege);
   const { pflichtig, zweige: z, jahr } = einmaligeZweige(e, laufend, w, vorjahr);
   const kvPv = laufend.kv + pflichtig.kv;
   const pv = laufend.pv + pflichtig.pv;
   const summe = {
     bemessung: { kvPv, rvAv: laufend.rvAv + pflichtig.rvAv, arbeitnehmer: null, ...(pv === kvPv ? {} : { pv }) },
-    kv: plus(l.kv, z.kv),
-    kvZusatz: plus(l.kvZusatz, z.kvZusatz),
-    pv: plus(l.pv, z.pv),
-    rv: plus(l.rv, z.rv),
-    av: plus(l.av, z.av),
+    ...plusZweige(l, z),
   };
   // Umlagen bei Kurzarbeit nur vom gezahlten Entgelt (§ 7 Abs. 2 Satz 3 AAG, § 358 Abs. 2 SGB III)
   const umlage = umlagen(gezahlt.rvAv, gezahlt.rvAv + pflichtig.rvAv, e, w);
@@ -206,8 +238,10 @@ function regulaer(e: Beschaeftigt, w: SvWerteVoll, vorjahr: SvVorjahr | null): S
     ...summe,
     umlagen: vorjahrsteil ? { ...umlage, insolvenzgeld: beitrag(gezahlt.rvAv, w.insolvenzgeld) + vorjahrsteil.anteile.insolvenzgeld } : umlage,
     pauschsteuer: 0,
-    ...(e.einmalzahlung ? { einmalig: { ...einmalanteil(summe, l), ...vorjahrsteil } } : {}),
-    ...(e.kv.art === "privat" ? { zuschuss: pkvZuschuss(e, w) } : {}),
+    ...(e.einmalzahlung
+      ? { einmalig: { ...einmalanteil(summe, { ...l, bemessung: { kvPv: laufend.kv, rvAv: laufend.rvAv, arbeitnehmer: null } }), ...vorjahrsteil } }
+      : {}),
+    ...zuschuesse(e, w, plus(haelftig(laufend.rvAv, w.rv), haelftig(pflichtig.rvAv, w.rv))),
     ...(e.fiktiv ? { fiktiv } : {}),
   });
 }
@@ -241,11 +275,9 @@ export function uebergang(e: Beschaeftigt, w: SvWerteVoll): SvBeitraege {
     umlagen: umlagen(ohne.bemessung.rvAv, mit.bemessung.rvAv, e, w),
     pauschsteuer: 0,
     ...(e.einmalzahlung ? { einmalig: einmalanteil(mit, ohne) } : {}),
+    ...zuschuesse(e, w, uebergangZweig(mit.bemessung.rvAv, mit.bemessung.arbeitnehmer, w.rv)),
   });
 }
-
-/** Entgelt eines Teilmonats auf den ganzen Monat hochgerechnet */
-const aufMonat = (entgelt: Cents, svTage: number): Cents => (svTage === 30 || svTage === 0 ? entgelt : Math.round((entgelt * 30) / svTage));
 
 /** Tage des Monats mit mindestens einer der Beschäftigungen */
 const tageMitEntgelt = (e: Beschaeftigt): number => (e.mehrfach?.ganzerMonat ? 30 : (e.svTage ?? 30));
@@ -265,17 +297,22 @@ function uebergangBeitraege(imMonat: Cents, e: Beschaeftigt, w: SvWerteVoll) {
   const einnahme = (ganzerMonat: Cents) => verhaeltnis(anteilig(ganzerMonat, tage), imMonat, insgesamt);
   const gesamt = einnahme(unterGrenze ? beitrag(entgelt, w.faktorF) : uebergangGesamt(entgelt, w));
   const arbeitnehmer = unterGrenze ? 0 : einnahme(uebergangArbeitnehmer(entgelt, w));
+  const v = versicherung(e);
   const zusatzbeitrag = e.kv.art === "gesetzlich" ? e.kv.zusatzbeitrag : 0;
   const pvBasis = uebergangZweig(gesamt, arbeitnehmer, w.pv, e.sachsen ? w.pvAnSachsen - w.pv / 2 : 0);
   const zuschlag = e.pflege.kinderlosenzuschlag ? beitrag(gesamt, w.pvZuschlagKinderlos) : 0;
   const abschlag = beitrag(arbeitnehmer, abschlaege(e.pflege.kinderUnter25, w) * w.pvAbschlagJeKind);
   return {
     bemessung: { kvPv: gesamt, rvAv: gesamt, arbeitnehmer },
-    kv: uebergangZweig(gesamt, arbeitnehmer, w.kv),
-    kvZusatz: uebergangZweig(gesamt, arbeitnehmer, zusatzbeitrag),
-    pv: { an: pvBasis.an + zuschlag - abschlag, ag: pvBasis.ag },
-    rv: uebergangZweig(gesamt, arbeitnehmer, w.rv),
-    av: e.mehrfach?.ohneAv ? KEINE : uebergangZweig(gesamt, arbeitnehmer, w.av),
+    ...(v.kv === "frei"
+      ? { kv: KEINE, kvZusatz: KEINE, pv: KEINE }
+      : {
+          kv: uebergangZweig(gesamt, arbeitnehmer, kvSatz(e, w)),
+          kvZusatz: uebergangZweig(gesamt, arbeitnehmer, zusatzbeitrag),
+          pv: { an: pvBasis.an + zuschlag - abschlag, ag: pvBasis.ag },
+        }),
+    rv: uebergangNachStand(uebergangZweig(gesamt, arbeitnehmer, w.rv), v.rv, gesamt, w.rv),
+    av: e.mehrfach?.ohneAv ? KEINE : uebergangNachStand(uebergangZweig(gesamt, arbeitnehmer, w.av), v.av, gesamt, w.av),
   };
 }
 
@@ -287,18 +324,24 @@ const regelmaessigInsgesamt = (e: Beschaeftigt): Cents => (e.regelmaessigesEntge
  * Sonderzahlungen, nicht der einzelne Monat (§ 20 Abs. 2 SGB IV); ausdrücklich abwählen lässt er sich für Fälle, in denen
  * die Summe mehrerer Beschäftigungen über 2.000 € liegt.
  */
-const giltUebergang = (e: Beschaeftigt, regelmaessig: Cents, w: SvWerteVoll) => e.uebergangsbereich !== false && imUebergangsbereich(regelmaessig, w);
+const giltUebergang = (e: Beschaeftigt, regelmaessig: Cents, w: SvWerteVoll) =>
+  e.uebergangsbereich !== false && !versicherung(e).ausbildung && imUebergangsbereich(regelmaessig, w);
 
 /** Beschäftigungen, die sich nicht rechnen lassen; der Text nennt den Grund */
 export function nichtRechenbar(e: Beschaeftigt, w: SvWerteVoll, vorjahrHinterlegt: boolean): string | null {
   const regelmaessig = regelmaessigInsgesamt(e);
-  if (regelmaessig > 0 && regelmaessig <= w.geringfuegigkeitsgrenze && !e.mehrfach?.ohneAv) {
+  const v = versicherung(e);
+  if (!v.ausbildung && regelmaessig > 0 && regelmaessig <= w.geringfuegigkeitsgrenze && !e.mehrfach?.ohneAv) {
     return `Ein regelmäßiges Entgelt bis ${formatEuro(w.geringfuegigkeitsgrenze)} im Monat ist geringfügig. Lege die Beschäftigung als Minijob an.`;
   }
-  if (giltUebergang(e, regelmaessig, w) && e.kv.art === "privat") {
+  if (giltUebergang(e, regelmaessig, w) && e.kv.art === "privat" && v.kv !== "frei") {
     return "Eine private Krankenversicherung im Übergangsbereich (Midijob) rechnet OpenBuch nicht. Der Zuschuss des Arbeitgebers ist dafür nicht sicher geklärt.";
   }
-  return mehrfachNichtRechenbar(e, regelmaessig, w) ?? (e.einmalzahlung ? einmalzahlungNichtRechenbar(e, e.einmalzahlung, w, vorjahrHinterlegt) : null);
+  return (
+    versicherungNichtRechenbar(e) ??
+    mehrfachNichtRechenbar(e, regelmaessig, w) ??
+    (e.einmalzahlung ? einmalzahlungNichtRechenbar(e, e.einmalzahlung, w, vorjahrHinterlegt) : null)
+  );
 }
 
 /** Mehrere Beschäftigungen, deren Beiträge nur die Krankenkasse aus allen Meldungen richtig aufteilen kann */
@@ -328,13 +371,13 @@ function mehrfachNichtRechenbar(e: Beschaeftigt, regelmaessig: Cents, w: SvWerte
 
 function einmalzahlungNichtRechenbar(e: Beschaeftigt, einmal: Einmalzahlung, w: SvWerteVoll, vorjahrHinterlegt: boolean): string | null {
   const midijob = giltUebergang(e, regelmaessigInsgesamt(e), w);
-  if (maerzklausel(e, einmal, w) && (!einmal.vorjahr || !vorjahrHinterlegt || midijob)) {
-    return `Die Einmalzahlung gehört nach der Märzklausel zum Dezember des Vorjahres (§ 23a Abs. 4 SGB IV), mit dessen Beiträgen und einer eigenen Meldung. ${midijob ? "Das rechnet OpenBuch im Übergangsbereich nicht." : "Dafür fehlt der vollständige Stand des Vorjahres: festgeschriebene Abrechnungen oder ein Vortrag mit Sozialversicherungstagen, beitragspflichtigem Entgelt und Zusatzbeitrag."} Zahl sie ab April aus oder lass den Monat extern abrechnen.`;
+  if (maerzklausel(e, einmal, w) && (!einmal.vorjahr || !vorjahrHinterlegt || midijob || geringverdiener(e))) {
+    return `Die Einmalzahlung gehört nach der Märzklausel zum Dezember des Vorjahres (§ 23a Abs. 4 SGB IV), mit dessen Beiträgen und einer eigenen Meldung. ${midijob || geringverdiener(e) ? "Das rechnet OpenBuch im Übergangsbereich und bei kleinen Ausbildungsvergütungen nicht." : "Dafür fehlt der vollständige Stand des Vorjahres: festgeschriebene Abrechnungen oder ein Vortrag mit Sozialversicherungstagen, beitragspflichtigem Entgelt und Zusatzbeitrag."} Zahl sie ab April aus oder lass den Monat extern abrechnen.`;
   }
   if (midijob && (e.svTage ?? 30) !== 30) {
     return "Eine Einmalzahlung in einem Teilmonat des Übergangsbereichs (Midijob) rechnet OpenBuch nicht. Zahl sie in einem ganzen Monat aus.";
   }
-  if (e.kv.art === "privat" && freieBemessung(einmal, laufendeBemessung(e, w), w).kv > 0) {
+  if (e.kv.art === "privat" && versicherung(e).kv !== "frei" && freieBemessung(einmal, laufendeBemessung(e, w), w).kv > 0) {
     return "Eine Einmalzahlung bei privater Krankenversicherung rechnet OpenBuch nur, wenn das Gehalt schon über der Beitragsbemessungsgrenze der Krankenversicherung liegt. Sonst ändert sich auch der Zuschuss des Arbeitgebers.";
   }
   return null;
@@ -347,5 +390,5 @@ function einmalzahlungNichtRechenbar(e: Beschaeftigt, einmal: Einmalzahlung, w: 
 export function beschaeftigt(e: Beschaeftigt, w: SvWerteVoll, vorjahr: SvVorjahr | null = null): SvBeitraege {
   const imMonat = aufMonat(e.entgelt + summeAndere(e, "imMonat"), tageMitEntgelt(e)) + (e.einmalzahlung?.betrag ?? 0);
   const uebergangMonat = giltUebergang(e, regelmaessigInsgesamt(e), w) && imMonat <= w.uebergangsbereichBis;
-  return uebergangMonat ? uebergang(e, w) : regulaer(e, w, vorjahr);
+  return ohneFreie(uebergangMonat ? uebergang(e, w) : regulaer(e, w, vorjahr), versicherung(e));
 }

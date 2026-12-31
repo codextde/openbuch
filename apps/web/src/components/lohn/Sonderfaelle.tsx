@@ -3,9 +3,8 @@ import {
   BESCHAEFTIGUNGSGRUPPEN,
   type Beschaeftigungsart,
   type Beschaeftigungsgruppe,
-  currentMonth,
   formatEuro,
-  kalenderjahr,
+  gruppeNebenAnderen,
   type Kurzfristig,
   kurzfristigPruefung,
   type Mehrfach,
@@ -25,16 +24,9 @@ import { Optionsfelder } from "../Optionsfelder.tsx";
 import type { AbschnittProps } from "../MitarbeiterAbschnitte.tsx";
 import { BetragFeld } from "./BetragFeld.tsx";
 import { LEERE_ANGABEN } from "./mitarbeiter-zusatz.ts";
-import { artWahl, BESTEUERUNG, type Besteuerung, besteuerung, besteuerungen, nachArtWahl, nachBesteuerung, NEUE_WEITERE } from "./sonderfaelle.ts";
+import { artWahl, BESTEUERUNG, type Besteuerung, besteuerung, besteuerungen, nachArtWahl, nachBesteuerung, NEUE_WEITERE, rechenmonat } from "./sonderfaelle.ts";
 
 /* Felder der Sonderfälle im Mitarbeiterformular (Werte und Prüfung: sonderfaelle.ts); sie zeigen sich erst, wenn sie gebraucht werden */
-
-/** Monat, für den das Formular rechnet: der laufende, bei späterem Eintritt dessen Monat, soweit Werte vorliegen */
-function rechenmonat(eintritt: string): [number, number] {
-  const { year, month } = currentMonth();
-  const [jahr, monat] = eintritt ? [kalenderjahr(eintritt), Number(eintritt.slice(5, 7))] : [year, month];
-  return (jahr > year || (jahr === year && monat > month)) && sozialversicherungJahr(jahr) ? [jahr, monat] : [year, month];
-}
 
 /** Was die weiteren Beschäftigungen im laufenden Monat bedeuten, bei späterem Eintritt in dessen Monat */
 export function mehrfachJetzt({ w, gelesen }: Pick<AbschnittProps, "w" | "gelesen">): Mehrfach | null {
@@ -42,9 +34,11 @@ export function mehrfachJetzt({ w, gelesen }: Pick<AbschnittProps, "w" | "gelese
   const grenze = sozialversicherungJahr(jahr)?.werte.geringfuegigkeitsgrenze;
   const weitere = (w.angaben?.weitere ?? []).filter((x) => x.von);
   if (grenze === undefined || w.art === "ggf" || w.gruppe === "kurzfristig" || weitere.length === 0 || !w.eintritt) return null;
+  const { ausbildung, kvFrei } = gruppeNebenAnderen(w.gruppe);
   const eigene = {
+    ausbildung,
     ...{ entgelt: gelesen.monatsgehalt + Math.round(gelesen.sonderzahlungen / 12), eintritt: w.eintritt, austritt: w.austritt },
-    kvFrei: w.krankenversicherung === "privat" || w.kvFreiwillig,
+    kvFrei: kvFrei || w.krankenversicherung === "privat" || w.kvFreiwillig,
   };
   return mehrfachImMonat(eigene, weitere, jahr, monat, grenze);
 }
@@ -76,11 +70,13 @@ export function ArtWahl({
             </option>
           ))}
           <optgroup label="Besondere Beschäftigungen">
-            {Object.entries(BESCHAEFTIGUNGSGRUPPEN).map(([key, label]) => (
-              <option key={key} value={key}>
-                {label}
-              </option>
-            ))}
+            {(Object.keys(BESCHAEFTIGUNGSGRUPPEN) as Beschaeftigungsgruppe[])
+              .filter((key) => key !== "geschaeftsfuehrung" || arten.includes("ggf") || w.gruppe === key)
+              .map((key) => (
+                <option key={key} value={key}>
+                  {BESCHAEFTIGUNGSGRUPPEN[key]}
+                </option>
+              ))}
           </optgroup>
         </select>
       )}

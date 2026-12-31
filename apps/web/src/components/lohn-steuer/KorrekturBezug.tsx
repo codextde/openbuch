@@ -5,6 +5,7 @@ import { Field } from "../Field.tsx";
 import { FormDialog } from "../FormDialog.tsx";
 import { bezugLesen, bezugTexte, type Lohnart, satzVorgabe, type Stundensaetze } from "../lohn/bezug.ts";
 import { lohnartGruppen } from "../lohn/BezugDialog.tsx";
+import { UnpfaendbarFeld } from "../lohn/UnpfaendbarFeld.tsx";
 import { Select } from "../Select.tsx";
 
 export interface NeuerBezug {
@@ -13,6 +14,7 @@ export interface NeuerBezug {
   menge: number | null;
   satz: number | null;
   betrag: number | null;
+  unpfaendbar: boolean;
 }
 
 /** Ein Bezug oder Abzug, der nur in der Korrektur eines Monats dazukommt; gespeichert wird er mit ihr */
@@ -24,7 +26,7 @@ export function KorrekturBezug({
   onClose,
 }: {
   arten: readonly Lohnart[];
-  person: Stundensaetze & { stundenlohn: number | null };
+  person: Stundensaetze & { stundenlohn: number | null; gepfaendet: boolean };
   monat: string;
   onNeu: (bezug: NeuerBezug) => void;
   onClose: () => void;
@@ -39,7 +41,8 @@ export function KorrekturBezug({
     event.preventDefault();
     event.stopPropagation();
     if (!pruefung.check()) return;
-    onNeu({ lohnart: werte.lohnart, bezeichnung: werte.bezeichnung, menge: werte.menge, satz: werte.satz, betrag: werte.betrag });
+    const { lohnart, bezeichnung, menge, satz: jeStunde, betrag, unpfaendbar } = werte;
+    onNeu({ lohnart, bezeichnung, menge, satz: jeStunde, betrag, unpfaendbar });
     onClose();
   }
   return (
@@ -76,6 +79,7 @@ export function KorrekturBezug({
             />
           )}
         </Field>
+        <UnpfaendbarFeld art={art} gepfaendet={person.gepfaendet} wert={t.unpfaendbar} onChange={(unpfaendbar) => set({ unpfaendbar })} />
         <div className="actions">
           <button type="button" className="btn" onClick={onClose}>
             Abbrechen

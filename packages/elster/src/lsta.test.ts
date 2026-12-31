@@ -89,6 +89,13 @@ describe("Lohnsteuer-Anmeldung", () => {
     expect(() => buildLStAXml({ ...basis, kennzahlen: { ...k, kz83: k.kz83 - 4_50 } })).toThrow("Summen");
   });
 
+  it("Förderbetrag zur Betriebsrente (Kz 45, 90): in der Ausfüllliste, nicht über ELSTER", () => {
+    const k: LstaKennzahlen = { ...GGF_NOVEMBER, kz45: 24_00, kz90: 1, kz48: GGF_NOVEMBER.kz48 - 24_00, kz83: GGF_NOVEMBER.kz83 - 24_00 };
+    expect(() => buildLStAXml({ ...basis, kennzahlen: k })).toThrow("Kz 45");
+    expect(lstaNutzdaten({ ...basis, kennzahlen: k }).join("")).toContain("<Kz45>24.00</Kz45>");
+    expect(() => lstaNutzdaten({ ...basis, kennzahlen: { ...k, kz48: k.kz48 + 24_00 } })).toThrow("Summen");
+  });
+
   // LSTA_XSD: Pfad zu LStA-2026.xsd, dann prüft xmllint die Nutzdaten dagegen
   it("2026: pauschale Lohnsteuer in Kz 41 und 44 um Kz 42, negativer Gesamtbetrag mit Kz 92 am Ende (LStA-2026.xsd)", () => {
     const k: LstaKennzahlen = {

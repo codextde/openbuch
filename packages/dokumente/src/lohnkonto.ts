@@ -102,7 +102,7 @@ export function lohnkontoPdfData({ lohnkonto: k, arbeitgeber: a, heute }: Lohnko
     ],
     leer: k.zeilen.length === 0 ? `Im Jahr ${k.jahr} ist keine Abrechnung festgeschrieben.` : null,
     hinweise: [
-      "Beträge in Euro. Ein Storno steht mit negativen Beträgen am Tag des Stornos. Steuerfrei sind Zuschläge, Sachbezüge unter ihrer Freigrenze und der Zuschuss zur privaten Kranken- und Pflegeversicherung (§ 3 Nr. 62 EStG). Versorgungsbezüge rechnet Haben nicht.",
+      "Beträge in Euro. Ein Storno steht mit negativen Beträgen am Tag des Stornos. Steuerfrei sind Zuschläge, Sachbezüge unter ihrer Freigrenze, die Aktivrente (§ 3 Nr. 21 EStG) und Zuschüsse zur privaten Kranken- und Pflegeversicherung oder zu einem Versorgungswerk (§ 3 Nr. 62 EStG). Versorgungsbezüge rechnet Haben nicht.",
       // § 4 Abs. 2 Nr. 3 Satz 2 LStDV: Bezeichnung, Abgabezeitraum, Entgelt und Wert des Sachbezugs
       sachbezug ? `Sachbezug Dienstwagen: ${sachbezug}.` : "",
       k.aufbewahrenBis

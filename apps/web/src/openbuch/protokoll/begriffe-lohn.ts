@@ -10,6 +10,8 @@ export const LOHN_TABELLEN = {
   openbuch_lohn_grundlagen: "Grundlage einer Lohnabrechnung",
   openbuch_lohn_korrekturen: "Lohnkorrektur",
   openbuch_abwesenheiten: "Abwesenheit",
+  openbuch_dienstwagen_fahrten: "Fahrten mit dem Dienstwagen",
+  openbuch_pfaendungen: "Pfändung",
   openbuch_erstattungsantraege: "Erstattungsantrag (U1, U2)",
   openbuch_uv_tarifstellen: "Gefahrtarifstelle",
   openbuch_uv_zuordnungen: "Zuordnung zur Gefahrtarifstelle",

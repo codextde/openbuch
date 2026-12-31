@@ -45,6 +45,13 @@ describe("Zusammenrechnung", () => {
     expect(oktober(1200_00, [job("B", "minijob", 400_00), job("C", "minijob", 310_00, "2026-10-01")])).toMatchObject({ andere: [310_00], avAnders: true });
   });
 
+  it("eine Ausbildung ist auch unter der Grenze kein Minijob: Der erste Minijob daneben bleibt außen vor", () => {
+    const azubi = (weitere: WeitereBeschaeftigung[]) =>
+      mehrfachImMonat({ entgelt: 500_00, eintritt: "2026-08-01", austritt: null, ausbildung: true }, weitere, 2026, 10, GRENZE);
+    expect(azubi([job("A", "minijob", 300_00)])).toMatchObject({ pflicht: false, ohneAv: false, andere: [] });
+    expect(azubi([job("A", "minijob", 300_00), job("B", "minijob", 200_00, "2026-09-01")])).toMatchObject({ andere: [200_00], avAnders: true });
+  });
+
   it("kurzfristige Beschäftigungen zählen nicht mit", () => {
     expect(oktober(600_00, [job("A", "kurzfristig", 1200_00, "2026-10-01", "2026-10-31")])).toMatchObject({ pflicht: false, andere: [] });
   });

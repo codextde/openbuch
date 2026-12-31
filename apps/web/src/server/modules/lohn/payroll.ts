@@ -10,8 +10,10 @@ import { abrechnungPdf } from "./abrechnung-pdf.ts";
 import { berechneMonat, eigeneAngaben, type EigeneAngaben, festeAngaben, type Rechnung, ueberholte, vermerkImMonat } from "./berechnung.ts";
 import { angabenVon, gilt, grundlohnsatzVon, monatText, stundensatzVon } from "./bezuege.ts";
 import { bucheAbrechnung, bucheStorno, gebuchteAbrechnungen } from "./buchung.ts";
+import { fahrtenStand } from "./dienstwagen-fahrten.ts";
 import { type Grundlage, ladeGrundlagen, speichereGrundlage } from "./grundlage.ts";
 import { imMonat, ladeLohndaten } from "./lohndaten.ts";
+import { mitPfaendung } from "./pfaendungen.ts";
 import { nachElstam } from "./sonderfaelle.ts";
 import { type Employee, fehlendeAngaben, LohnError, payslipMitarbeiter } from "./employees.ts";
 import { storeGeneratedPdf } from "../../erzeugtes-pdf.ts";
@@ -144,6 +146,7 @@ export async function monatsuebersicht(year: number, month: number) {
   const ueberholteIds = await ueberholte(payslips, alle, company.bundesland, (id) => daten.geaendertAm(id, year, month));
   const grundlagen = await ladeGrundlagen(db, payslips);
   const angaben = await angabenVon(db, [...ids]);
+  const gepfaendet = await mitPfaendung();
   const zeilen = await Promise.all(
     [...alle]
       .sort((a, b) => a.personalnummer - b.personalnummer)
@@ -164,8 +167,12 @@ export async function monatsuebersicht(year: number, month: number) {
             gebucht: gebucht.has(p.id),
           })),
           bezuege: angaben.filter((a) => a.employeeId === e.id && gilt(a, monatText(year, month))),
+          dienstwagen: e.dienstwagen,
+          fahrten: await fahrtenStand(db, e, year, month),
+          arbeitszeit: e.arbeitszeit,
           stundenlohn: e.stundenlohn,
           nachElstam: nachElstam(e),
+          gepfaendet: gepfaendet.has(e.id),
           stundensatz: stundensatzVon(e),
           grundlohnsatz: grundlohnsatzVon(e),
           eintritt: e.eintritt,

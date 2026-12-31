@@ -267,7 +267,7 @@ export function Kinder({ w, set, error }: AbschnittProps) {
 /** Schlüssel der Meldungen: abgeleitet und nur zu lesen; eigene braucht nur, wer einen Sonderfall mit der Kasse geklärt hat */
 export function Schluessel(props: AbschnittProps) {
   const { w, feld, error } = props;
-  const abgeleitet = abgeleiteteSchluessel(w, mehrfachJetzt(props));
+  const abgeleitet = abgeleiteteSchluessel({ ...w, monatsgehalt: props.gelesen.monatsgehalt }, mehrfachJetzt(props));
   if (!abgeleitet) return null;
   const { personengruppe, beitragsgruppen, grund } = abgeleitet;
   return (

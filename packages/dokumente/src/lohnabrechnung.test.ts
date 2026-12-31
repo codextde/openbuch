@@ -205,6 +205,33 @@ describe("Entgeltabrechnung als PDF (§ 108 GewO, EntgBV)", () => {
     expect(Buffer.from(buildLohnabrechnungPdf(d)).toString("latin1").slice(0, 5)).toBe("%PDF-");
   });
 
+  const BESCHAEFTIGT: LohnStammdaten = {
+    ...GGF,
+    art: "beschaeftigt",
+    monatsgehalt: 3000_00,
+    kv: { art: "gesetzlich", zusatzbeitrag: 290 },
+    umlagen: { u1: 160, u2: 44 },
+  };
+
+  it("trennt die Aktivrente vom steuerpflichtigen Lohn (§ 3 Nr. 21 EStG)", () => {
+    const versicherung = { personengruppe: "119", kv: "ermaessigt", rv: "arbeitgeber", av: "arbeitgeber" } as const;
+    const data = lohnabrechnungPdfData(dokument({ ...BESCHAEFTIGT, versicherung }, {}, { geburtsdatum: "1958-04-15" }));
+    const zeile = (label: string) => data.brutto.find((z) => z.label.startsWith(label))?.value.replaceAll("\u00a0", " ");
+    expect([zeile("Steuerpflichtiger Arbeitslohn, laufend"), zeile("Steuerfrei als Aktivrente")]).toEqual(["1.000,00 €", "2.000,00 €"]);
+    expect(data.bezuege[0]).toMatchObject({ steuer: "teilweise", sv: "ja" });
+  });
+
+  it("nennt Zuschuss und Überweisung an ein Versorgungswerk nach dem Netto", () => {
+    const versicherung = { personengruppe: "101", kv: "voll", rv: "befreit", av: "voll" } as const;
+    const d = dokument({ ...BESCHAEFTIGT, versicherung, versorgungswerk: { name: "Ärzteversorgung", firmenzahler: true } });
+    const data = lohnabrechnungPdfData({ ...d, betraege: { ...d.betraege, zuschuss: 279_00 } });
+    expect(data.nachNetto.map((z) => [z.label, z.value.replaceAll("\u00a0", " ")])).toEqual([
+      ["Zuschuss zum Versorgungswerk (§ 172a SGB VI)", "279,00 €"],
+      ["Beitrag an Ärzteversorgung", "-558,00 €"],
+    ]);
+    expect(data.zuschuss).toBeNull();
+  });
+
   it("kennzeichnet Entwürfe, in Stufe C zum Gegenprüfen", () => {
     expect(lohnabrechnungPdfData(dokument(GGF, { entwurf: true })).entwurf).toBe("Entwurf – nicht festgeschrieben");
     expect(lohnabrechnungPdfData(dokument(GGF, { entwurf: true, gegenpruefen: true })).entwurf).toMatch(/gegenprüfen/);

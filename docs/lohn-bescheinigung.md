@@ -24,12 +24,16 @@ Nach dem Abschluss des Lohnkontos, am Ende des Jahres oder mit dem Austritt, üb
 | 10 (2025: 19) | Entschädigungen und Arbeitslohn für mehrere Jahre | Abfindungen und Jubiläumszuwendungen, in Zeile 3 enthalten |
 | 15 | Zuschuss zum Mutterschaftsgeld | [übernommene Zuschüsse](lohn-erstattung.md#zuschuss-zum-mutterschaftsgeld) (ab 2026) |
 | 17, 18, 20, 21 | Jobticket, pauschal besteuerter Fahrtkostenzuschuss, Verpflegung auf Dienstreisen, doppelte Haushaltsführung | die [Bezüge](lohn-bezuege.md#zuschüsse-und-fahrten) dieser Lohnarten (ab 2026) |
-| 22a, 23a | Arbeitgeber- und Arbeitnehmeranteil zur Rentenversicherung | Anteile aus den Abrechnungen |
+| freie Zeile, ab 2027 16c | Steuerfreie [Aktivrente](lohn-besondere-gruppen.md#aktivrente) | in Zeile 3 nicht enthalten; 2026 mit der Bezeichnung „SteuerfreibetragAktivrente“ |
+| 22a, 23a | Arbeitgeber- und Arbeitnehmeranteil zur Rentenversicherung | Anteile aus den Abrechnungen; der Beitrag des Betriebs für versicherungsfreie Rentner gehört nicht dazu |
+| 22b, 23b | Dasselbe für ein [Versorgungswerk](lohn-besondere-gruppen.md#versorgungswerk) | Zuschuss; der Anteil der Person nur, wenn der Betrieb ihn überweist |
 | 24a bis 24c | Steuerfreie Zuschüsse zur freiwilligen gesetzlichen und zur privaten Krankenversicherung, dazu zur Pflegeversicherung | Zuschüsse aus den Abrechnungen |
 | 25 bis 27 | Arbeitnehmerbeiträge zur Kranken- (mit Zusatzbeitrag), Pflege- und Arbeitslosenversicherung | Anteile aus den Abrechnungen; bei freiwillig Versicherten in 25 und 26 der ganze Beitrag, den die Firma abführt |
 | 28 (2025) | Private Basiskranken- und Pflege-Pflichtversicherung des Geschäftsführers | Summe der Monatsbeträge aus dem Lohnsteuerabzug. Für Monate mit höherer [Mindestvorsorgepauschale](https://ao.bundesfinanzministerium.de/lsth/2025/B-Anhaenge/Anhang-23/I/inhalt.html) zählt diese. |
 | links | Steuerklasse mit Faktor, Kinderfreibeträge, Kirchensteuermerkmal, Freibetrag und Hinzurechnungsbetrag im Jahr | Stand der letzten Abrechnung, Änderungen im Jahr mit Datum |
 | links (ab 2026) | Privater Basisbeitrag im Monat | Betrag der letzten Abrechnung |
+
+Mit Aktivrente stehen die Beiträge in den Zeilen 22 bis 27 nur zu dem Teil da, der auf den steuerpflichtigen Lohn entfällt; bei freiwillig und privat Versicherten bleiben Kranken- und Pflegeversicherung ganz.
 
 Der Gesellschafter-Geschäftsführer ohne Sozialversicherung hat keine Beiträge in den Zeilen 22 bis 27: Seine Kranken- und Pflegeversicherung zahlt er selbst, einen Zuschuss rechnet Haben nicht.
 

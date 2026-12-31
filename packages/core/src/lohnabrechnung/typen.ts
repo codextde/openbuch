@@ -3,6 +3,12 @@ import type { AusgleichMonat } from "./jahresausgleich.ts";
 import type { Lohnposten, PostenWirkung } from "../lohnarten.ts";
 import type { KurzarbeitMonat } from "../kurzarbeit/betrag.ts";
 import type { BasisPoints, Cents } from "../money.ts";
+import type { DienstwagenFahrten, DienstwagenZusatz, SachbezugUmsatz } from "../openbuch/lohn-dienstwagen.ts";
+import type { LohnFahrrad } from "../openbuch/lohn-fahrrad.ts";
+import type { LohnPfaendung } from "../openbuch/lohn-pfaendung.ts";
+import type { VorsorgeAnteil, VorsorgeVertrag } from "../openbuch/lohn-vorsorge.ts";
+import type { Versicherung } from "../openbuch/lohn-versicherung.ts";
+import type { VwlVertrag } from "../openbuch/lohn-vwl.ts";
 import type { CarDrive } from "../private-use.ts";
 import type { SvBeitraege, Ueberschreitung } from "../sozialversicherung/index.ts";
 import type { Bundesland } from "../steuernummer.ts";
@@ -62,13 +68,14 @@ export type LohnKrankenversicherung =
 export interface LohnDienstwagen {
   /** Inländischer Bruttolistenpreis bei Erstzulassung mit Sonderausstattung und Umsatzsteuer, in Cent; gerechnet wird abgerundet auf volle 100 € */
   listenpreis: Cents;
-  /** Nur Verbrenner rechnet Haben; Elektro- und Hybridfahrzeuge mit gemindertem Listenpreis lehnt die Abrechnung ab */
+  /** Elektro- und Hybridfahrzeuge brauchen die Angaben in `zusatz` */
   antrieb: CarDrive;
   /** Entfernung zwischen Wohnung und erster Tätigkeitsstätte in vollen Kilometern, abgerundet; 0 auch ohne erste Tätigkeitsstätte oder bei belegtem Nutzungsverbot */
   entfernungKm: number;
   /** Überlassen ab und bis, JJJJ-MM-TT; `bis` null ohne Ende. Angefangene Monate zählen voll */
   ab: string;
   bis: string | null;
+  zusatz?: DienstwagenZusatz | undefined;
 }
 
 /** Was die Abrechnung aus den Stammdaten eines Mitarbeiters braucht */
@@ -80,6 +87,11 @@ export interface LohnStammdaten {
   stundenlohn?: Cents;
   /** Dienstwagen, auch für private Fahrten (#2293); fehlt in Stammdaten aus der Zeit davor und heißt dann wie null: keiner */
   dienstwagen?: LohnDienstwagen | null;
+  /** Betriebliche Fahrräder zur privaten Nutzung */
+  fahrraeder?: readonly LohnFahrrad[];
+  /** Verträge zur betrieblichen Altersversorgung und zu vermögenswirksamen Leistungen */
+  vorsorge?: readonly VorsorgeVertrag[];
+  vwl?: readonly VwlVertrag[];
   /** Beginn und Ende der Beschäftigung, JJJJ-MM-TT */
   eintritt: string;
   austritt: string | null;
@@ -115,6 +127,12 @@ export interface LohnStammdaten {
   pauschsteuerSelbst?: true;
   /** Weitere Beschäftigungen im Monat und was aus ihnen folgt */
   mehrfach?: Mehrfach;
+  /** Abweichungen von der Versicherung in allen Zweigen, etwa Ausbildung, Studium oder Rente */
+  versicherung?: Versicherung;
+  /** Beitrag an ein Versorgungswerk statt an die Rentenversicherung */
+  versorgungswerk?: { name: string; firmenzahler: boolean };
+  /** Die Person hat bestätigt, dass sie die Aktivrente nirgends sonst nutzt */
+  aktivrenteBestaetigt?: true;
   /** Wohnsitz im Ausland, Freistellung oder Grenzgänger aus der Schweiz */
   ausland?: LohnAusland;
 }
@@ -169,6 +187,11 @@ export interface LohnabrechnungEingabe {
   /** Zeiten ohne Lohn, etwa Krankengeld oder unbezahlt frei */
   fehlzeiten?: readonly Fehlzeit[];
   regelmaessig?: RegelmaessigeBezuege;
+  /** Fahrten mit dem Dienstwagen, bei Einzelbewertung und Fahrtenbuch */
+  dienstwagenFahrten?: DienstwagenFahrten;
+  /** Betriebliche Altersversorgung: was die Monate davor im Jahr genutzt haben */
+  vorsorgeStand?: VorsorgeAnteil;
+  pfaendungen?: readonly LohnPfaendung[];
   /** Nur im Minijob; ohne Angabe gilt die Grenze für jeden einzelnen Monat */
   minijobJahr?: MinijobJahr;
   /** Stand des Jahres vor dem Monat; nötig für Einmalzahlungen */
@@ -205,6 +228,8 @@ export type TeilmonatMethode = "kalendertage" | "dreissigstel" | "arbeitstage";
 export interface Jahresstand {
   /** Sozialversicherungstage der abgerechneten Monate, je Monat höchstens 30 */
   svTage: number;
+  /** Davon mit Beiträgen zur Kranken- und Pflegeversicherung; nur, wenn es weniger sind */
+  svTageKv?: number;
   /** Steuerpflichtiger Arbeitslohn mit sonstigen Bezügen */
   arbeitslohn: Cents;
   /** Summen der monatlichen Beträge aus den ELStAM */
@@ -255,6 +280,14 @@ export interface Bestandteil {
    * und in Abrechnungen aus der Zeit vor #2293; an ihm erkennen Buchung und Lohnkonto den Sachbezug einer Abrechnung
    */
   sachbezug?: "kfz";
+  /** Eigene Bemessung der Umsatzsteuer, wo sie nicht 19/119 des Sachbezugs ist (Elektroauto, Nutzungsentgelt, Fahrrad) */
+  umsatz?: SachbezugUmsatz;
+  /** Betriebliche Altersversorgung: was von den Grenzen des Jahres genutzt ist */
+  vorsorge?: VorsorgeAnteil;
+  /** Davon als Aktivrente steuerfrei (§ 3 Nr. 21 EStG) */
+  aktivrente?: Cents;
+  /** Zahlung an einen Dritten: Vertrag oder Pfändung und der Betrag */
+  dritte?: { id: string; betrag: Cents };
   /** Wegen einer Freistellung steuerfrei, mit der Zeile der Lohnsteuerbescheinigung */
   freistellung?: "16a" | "16b";
   /** Im Lohnsteuer-Jahresausgleich erstattet (§ 42b EStG); der Betrag ist die Summe */

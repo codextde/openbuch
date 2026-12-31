@@ -332,14 +332,14 @@ describe.skipIf(!testDatabaseUrl)("Lohnabrechnung mit Dienstwagen (Postgres)", (
     expect(await kz81()).toMatchObject({ journal: 0, quelle: 420_00, gegen: "gesendet" });
   });
 
-  it("Elektroauto und Dienstwagen im Minijob: kein Entwurf, der Grund steht in der Meldung", async () => {
+  it("Elektroauto ohne Tag der Anschaffung und Dienstwagen im Minijob: kein Entwurf, der Grund steht in der Meldung", async () => {
     await firma("SKR03", "soll");
     await lohn.saveEmployee(actor, null, { ...GGF, dienstwagen: { ...WAGEN, antrieb: "elektro" } });
     await lohn.saveEmployee(actor, null, MINIJOB);
     const r = await lohn.abrechnen(actor, { ...oktober, zahltag: "2026-10-28" });
     expect(r.angelegt).toBe(0);
     expect(r.fehler).toEqual([
-      { name: "Erika Muster", meldung: expect.stringContaining("Elektro- oder Hybridfahrzeug") },
+      { name: "Erika Muster", meldung: expect.stringContaining("fehlt der Tag, an dem er gekauft") },
       { name: "Mia Aushilfe", meldung: expect.stringContaining("Dienstwagen im Minijob") },
     ]);
   });

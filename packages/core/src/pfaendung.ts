@@ -24,6 +24,10 @@ const GRENZEN: readonly Grenzen[] = [
   { ab: monatszahl(2026, 7), grundbetrag: 1587_40, ersteUnterhaltspflicht: 597_42, weitere: 332_83, obergrenze: 4866_30 },
 ];
 
+/** Unpfändbarer Grundbetrag im Monat (§ 850c Abs. 1 ZPO); null, wo die Beträge fehlen */
+export const pfaendungsgrundbetrag = (jahr: number, monat: number): Cents | null =>
+  GRENZEN.findLast((x) => monatszahl(jahr, monat) >= x.ab)?.grundbetrag ?? null;
+
 /** Unpfändbarer Teil eines Nettolohns; null vor Juli 2025, für den die Beträge nicht hinterlegt sind */
 export function pfaendungsfrei(netto: Cents, unterhaltspflichten: number, jahr: number, monat: number): Cents | null {
   const g = GRENZEN.findLast((x) => monatszahl(jahr, monat) >= x.ab);

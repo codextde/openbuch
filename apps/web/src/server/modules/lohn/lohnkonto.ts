@@ -1,4 +1,5 @@
 import {
+  aktivrenteAus,
   BESCHAEFTIGUNGSARTEN,
   beschaeftigungText,
   gruppeVon,
@@ -69,9 +70,12 @@ function zeilen(a: Abrechnung): LohnkontoZeile[] {
   const einmal = einmaligesVon(a);
   const { zuschuss, sachbezug } = nachDemNetto(a);
   const { p25, p30 } = pauschaleSteuern(a.bestandteile);
+  const aktiv = aktivrenteAus(a.bestandteile);
   // Pauschal besteuerter Lohn steht schon in `pauschalBrutto`
   const pauschal = a.bestandteile.filter((b) => b.pauschal && !b.pauschalBesteuert);
   const summe = (betraege: number[]) => betraege.reduce((s, n) => s + n, 0);
+  const entgelt = a.mitarbeiter.lohn.dienstwagen?.zusatz?.nutzungsentgelt;
+  const wagen = a.bestandteile.some((b) => b.sachbezug === "kfz") ? { dienstwagen: true, ...(entgelt ? { nutzungsentgelt: entgelt } : {}) } : {};
   const zeile: LohnkontoZeile = {
     zahltag: a.zahltag,
     monat: a.month,
@@ -80,7 +84,7 @@ function zeilen(a: Abrechnung): LohnkontoZeile[] {
     brutto: a.brutto,
     sachbezug,
     steuerBrutto: a.steuerBrutto,
-    // Mit dem Zuschuss zur privaten Kranken- und Pflegeversicherung, steuerfrei nach § 3 Nr. 62 EStG
+    // Mit den Zuschüssen zur privaten Kranken- und Pflegeversicherung und zum Versorgungswerk, steuerfrei nach § 3 Nr. 62 EStG
     steuerfrei: zuschuss + steuerfreieBezuege(a.bestandteile),
     pauschalBrutto: a.pauschalBrutto + summe(pauschal.map((b) => b.betrag)),
     lohnsteuer: a.lohnsteuer,
@@ -92,7 +96,8 @@ function zeilen(a: Abrechnung): LohnkontoZeile[] {
     svArbeitgeber: a.svArbeitgeber - a.pauschsteuer,
     netto: a.netto,
     ...(einmal ? { einmalig: einmal } : {}),
-    dienstwagen: a.bestandteile.some((b) => b.sachbezug === "kfz"),
+    ...(aktiv ? { aktivrente: aktiv } : {}),
+    ...wagen,
   };
   const alle = [zeile, ...jahresausgleichZeile(a, zeile)];
   if (!a.storno) return alle;
@@ -114,6 +119,7 @@ function zeilen(a: Abrechnung): LohnkontoZeile[] {
     svArbeitnehmer: negativ(zeile.svArbeitnehmer),
     svArbeitgeber: negativ(zeile.svArbeitgeber),
     netto: negativ(zeile.netto),
+    ...(zeile.aktivrente ? { aktivrente: negativ(zeile.aktivrente) } : {}),
     ...(zeile.einmalig ? { einmalig: { ...zeile.einmalig, betrag: negativ(zeile.einmalig.betrag) } } : {}),
   });
   return [...alle, ...alle.map(gegenzeile)];

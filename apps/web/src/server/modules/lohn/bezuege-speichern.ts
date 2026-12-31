@@ -37,6 +37,8 @@ export const lohnangabeSchema = z
     menge: z.number().int().min(1).max(100_000).nullable().default(null),
     satz: betrag("Satz").nullable().default(null),
     betrag: betrag("Betrag").nullable().default(null),
+    /** Bleibt bei einer Pfändung außen vor (§§ 850a, 851 ZPO) */
+    unpfaendbar: z.boolean().default(false),
     /** Arbeitslohn früherer Arbeitgeber des Jahres, gefragt bei Einmaligem im Jahr des Eintritts */
     vorarbeitgeber: inCents(z.number().int().min(0).max(10_000_000_00)).nullable().default(null),
   })
@@ -54,7 +56,7 @@ const davor = (m: string) => {
 const nameDes = (m: string) => monatsname(kalenderjahr(alsDatum(m)), Number(m.slice(5, 7)));
 
 /** Monate (JJJJ-MM) mit einer gültigen festgeschriebenen Abrechnung */
-async function festeMonate(tx: Tx, employeeId: string): Promise<string[]> {
+export async function festeMonate(tx: Tx, employeeId: string): Promise<string[]> {
   const p = schema.payslips;
   const zeilen = await tx
     .select({ year: p.year, month: p.month })

@@ -24,6 +24,7 @@ export function svEingabe(e: LohnabrechnungEingabe, entgelt: Cents, einmal: Cent
       einmalzahlung: {
         betrag: einmal,
         svTage: jahr.svTage + svTage,
+        ...(jahr.svTageKv === undefined ? {} : { svTageKv: jahr.svTageKv + svTage }),
         bisher: jahr.beitragspflichtig,
         maerz: e.monat <= 3 && s.eintritt < `${e.jahr}-01-01`,
         vereinbart: jahr.einmalig + einmal <= sonderzahlungenImJahr(s, e.regelmaessig),
@@ -31,6 +32,7 @@ export function svEingabe(e: LohnabrechnungEingabe, entgelt: Cents, einmal: Cent
       },
     };
   if (s.art === "beschaeftigt") {
+    const v = s.versicherung;
     return {
       personengruppe: "beschaeftigt",
       entgelt,
@@ -43,7 +45,8 @@ export function svEingabe(e: LohnabrechnungEingabe, entgelt: Cents, einmal: Cent
           : { art: "privat", beitragKv: s.kv.beitragKv ?? 0, beitragPv: s.kv.beitragPv ?? 0 },
       pflege: s.pflege,
       sachsen: e.bundesland === "SN",
-      umlagen: s.umlagen,
+      umlagen: { u1: v?.umlagen ? null : s.umlagen.u1, u2: v?.umlagen === "ohneU1U2" ? 0 : s.umlagen.u2 },
+      ...(v ? { versicherung: v } : {}),
       ...(s.mehrfach ? { mehrfach: { ...s.mehrfach, regelmaessig: s.mehrfach.andere } } : {}),
       ...(fiktiv > 0 ? { fiktiv } : {}),
       ...einmalzahlung,

@@ -15,7 +15,9 @@ description: >-
 - **Beschäftigung:** Art ([Stufe A, B oder C](lohn.md#was-haben-abrechnet)), Monatsgehalt brutto, vertragliche Sonderzahlungen im Jahr, Eintritt und Austritt, Arbeitszeit je Wochentag und Urlaubstage. Das Formular sagt, ob das Entgelt einen Minijob, den Übergangsbereich oder mehr bedeutet.
     - Den Gesellschafter-Geschäftsführer gibt es nur in GmbH und UG; im Einzelunternehmen ist der Lohn des Inhabers eine Entnahme. Ein Gesellschafter-Geschäftsführer aus der Zeit vor der Wahl der Rechtsform bleibt änderbar, etwa für den Austritt, gebucht wird er nicht.
     - Beim Gesellschafter-Geschäftsführer zusätzlich der Stand der Statusfeststellung (§ 7a SGB IV): Solange sie keine Versicherungsfreiheit ergeben hat, steht ein Hinweis an der Abrechnung; hat sie Versicherungspflicht ergeben, rechnet Haben ihn nicht mehr ohne Sozialversicherung.
-- **Dienstwagen** (Stufen A und C): Listenpreis, Antrieb, Entfernung zur ersten Tätigkeitsstätte und Zeitraum, siehe [Dienstwagen](lohn-dienstwagen.md).
+- **Dienstwagen** (Stufen A und C): Listenpreis, Antrieb, Entfernung zur ersten Tätigkeitsstätte und Zeitraum, dazu Bewertung nach Pauschale oder Fahrtenbuch und ein Nutzungsentgelt, siehe [Dienstwagen](lohn-dienstwagen.md).
+- **Fahrrad:** Diensträder und E-Bikes mit Preis, Zeitraum und Gehaltsumwandlung, siehe [Fahrrad](lohn-dienstwagen.md#fahrrad).
+- **Betriebsrente und vermögenswirksame Leistungen:** je Vertrag Anbieter, Beginn, Beitrag und Bankverbindung, siehe [Betriebsrente](lohn-betriebsrente.md). Eine [Pfändung](lohn-pfaendung.md) trägst du weiter unten auf der Seite der Person ein.
 - **Lohnsteuerabzugsmerkmale (ELStAM):** Steuer-ID, Steuerklasse, Faktor, Kinderfreibeträge, Kirchensteuermerkmal, Freibetrag und Hinzurechnungsbetrag im Monat. Du überträgst sie aus Mein ELSTER, am besten unter [Steuermerkmale](lohn-elstam.md). Fehlt die Steuer-ID, wählst du hier das [Ersatzverfahren](lohn-elstam.md#ohne-steuer-id).
 - **Kranken- und Pflegeversicherung:** Trag bei gesetzlicher Versicherung den Zusatzbeitrag der Kasse ein, bei privater Versicherung den Monatsbeitrag zur Basisabsicherung und in Stufe C die tatsächlichen Beiträge. In Stufe C wählst du die [Krankenkasse](lohn-krankenkassen.md); Zusatzbeitrag und Umlagen kommen von dort.
 - **Kinder:** Name, Geburtsdatum und Tag des Nachweises je Kind. Damit endet ein Abschlag im richtigen Monat. Wer nur erwachsene Kinder hat, setzt den Haken ohne Eintrag.
@@ -23,7 +25,7 @@ description: >-
     Bei Mitarbeitern aus der Zeit vor dieser Erfassung fragt das Formular, ob es Kinder gibt. Solange die Antwort fehlt, rechnet Haben sie nicht als Angestellte ab, denn davon hängt der Zuschlag für Kinderlose ab.
 
     Kommt der Nachweis mehr als sechs Monate nach der Geburt oder dem Eintritt, zählt das Kind erst ab dem Monat danach, bei digitalem Nachweis immer ab der Geburt (§ 55 Abs. 3a SGB XI).
-- **Meldedaten der Sozialversicherung** (Stufe B und C): Versicherungsnummer und Tätigkeitsschlüssel. Personengruppe und Beitragsgruppenschlüssel leitet Haben ab und zeigt sie an; eigene trägst du nur in Sonderfällen ein, mit einem Grund. Mit ihnen rechnet Haben den Lohn nicht, denn Auszubildende, Werkstudenten und Rentner zahlen andere Beiträge.
+- **Meldedaten der Sozialversicherung** (Stufe B und C): Versicherungsnummer und Tätigkeitsschlüssel. Personengruppe und Beitragsgruppenschlüssel leitet Haben ab und zeigt sie an; eigene trägst du nur in Sonderfällen ein, mit einem Grund. Mit ihnen rechnet Haben den Lohn nicht. Für [Auszubildende, Studierende, Rentner und Mitglieder eines Versorgungswerks](lohn-besondere-gruppen.md) wählst du die Art der Beschäftigung und die Rente, dann stimmen die Schlüssel.
 
     Im [Minijob](lohn-minijob.md) zusätzlich die Befreiung von der Rentenversicherung und die Teilnahme am U1-Verfahren; die Sätze sind die der Minijob-Zentrale. Dort steht auch, wann du weitere Beschäftigungen einträgst und wie du Aushilfen kurzfristig beschäftigst.
 

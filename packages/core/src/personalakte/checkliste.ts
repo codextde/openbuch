@@ -40,7 +40,8 @@ export function unterlagenBedarf(p: AktePerson): Unterlagenbedarf[] {
       "elternschaft",
       "Nachweis für den niedrigeren Beitrag zur Pflegeversicherung (§ 8 Abs. 2 Nr. 11 BVV)",
     ],
-    [p.personengruppe === "106", "studium", "Für jedes Semester (§ 8 Abs. 2 Nr. 1 BVV)"],
+    // Werkstudenten und vorgeschriebenes Praktikum im Studium
+    [["106", "190"].includes(p.personengruppe), "studium", "Für jedes Semester (§ 8 Abs. 2 Nr. 1 BVV)"],
     [p.art === "beschaeftigt" && p.privatVersichert, "pkv", "Beiträge und Bestätigung für den Zuschuss der Firma (§ 257 Abs. 2a SGB V)"],
     [land !== "" && !EWR.test(land), "aufenthalt", "Staatsangehörigkeit und Aufenthaltstitel außerhalb des EWR (§ 8 Abs. 2 Nr. 1 und 2 BVV)"],
     [p.sofortmeldung && p.art !== "ggf", "sofortmeldung", "In deinem Wirtschaftszweig Pflicht vor dem ersten Arbeitstag (§ 28a Abs. 4 SGB IV)"],

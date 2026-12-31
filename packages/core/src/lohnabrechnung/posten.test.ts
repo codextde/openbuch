@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { bescheinigungZeilen, grundlohnJeStunde, LOHNARTEN, type LohnartKey, lohnposten, type Lohnposten, monatslohn, stundensatz } from "../lohnarten.ts";
+import { bescheinigungZeilen } from "../openbuch/bescheinigung-zeilen.ts";
+import { grundlohnJeStunde, LOHNARTEN, type LohnartKey, lohnposten, type Lohnposten, monatslohn, stundensatz } from "../lohnarten.ts";
 import { zaehltIm } from "../lohnintervalle.ts";
 import { lohnkirchensteuer, lohnsteuer } from "../lohnsteuer/index.ts";
 import { pfaendungsfrei } from "../pfaendung.ts";

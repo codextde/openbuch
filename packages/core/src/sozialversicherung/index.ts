@@ -23,6 +23,7 @@ export type {
   WerteStand,
 } from "./typen.ts";
 export type { SvJahreswerte } from "./werte.ts";
+export { GERINGVERDIENERGRENZE, type SvVersicherung } from "./versicherung.ts";
 export { svBeschaeftigtJahr, type SvBeschaeftigtWerte } from "./werte-beschaeftigt.ts";
 export { imUebergangsbereich } from "./beschaeftigt.ts";
 export { pflegemerkmale, type PflegeKind, type PflegePerson, vollendetAm } from "./pflegemerkmale.ts";
@@ -86,7 +87,6 @@ function pruefe(e: SvEingabe): string | null {
 const NICHT_UNTERSTUETZT: Record<keyof NichtUnterstuetzteMerkmale, string> = {
   mehrfachbeschaeftigung: "Mehrfachbeschäftigung",
   kurzfristig: "kurzfristige Beschäftigung",
-  auszubildend: "Auszubildende",
   privathaushalt: "Minijob im Privathaushalt",
 };
 
