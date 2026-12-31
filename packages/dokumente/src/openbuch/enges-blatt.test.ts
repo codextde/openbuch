@@ -60,8 +60,8 @@ describe.skipIf(spawnSync("pdftotext", ["-v"]).status !== 0)("extreme Einstellun
     expect(uebereinander(worte)).toEqual([]);
   });
 
-  it.each(LAYOUTS)("%s: Tabelle 130 %% und Tabellenkopf 115 %% bei üblichen Beträgen", (_name, layout) => {
-    expect(uebereinander(tabelle(pdf(layout, gross(115), [position("Beratung", 2_500, 95_00)])))).toEqual([]);
+  it.each(LAYOUTS)("%s: Tabelle auf 130 und Tabellenkopf auf 115 Prozent bei üblichen Beträgen", (_name, layout) => {
+    expect(uebereinander(tabelle(pdf(layout, gross(115), [position("Beratung", 12_500, 1_250_00)])))).toEqual([]);
   });
 
   it("passt die Tabelle, bleibt sie so groß wie gewählt", () => {
