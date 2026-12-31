@@ -55,6 +55,7 @@ Diese Zuschüsse kosten weniger als dieselbe Gehaltserhöhung, weil Steuer und B
 Bei Fahrtkosten, Mahlzeiten und Kilometergeld rechnet der Dialog den Betrag aus Kilometern, Tagen oder Stück. Die Entfernung trägst du selbst ein: Eine Karte im Internet bekäme sonst die Wohnadresse. Ob eine Grenze eingehalten ist, prüfst du selbst; was darüber liegt, trägst du als **Zulage** ein.
 
 - Einen Zuschuss für Mahlzeiten im Restaurant oder über eine App behandelst du wie der Anbieter ihn ausweist. Betreibst du selbst eine Kantine, kommt Umsatzsteuer dazu, die OpenBuch hier nicht bucht.
+- Dienstreisen rechnest du besser als [Reisekosten](reisekosten.md) ab: Dort rechnet OpenBuch Pauschalen, gestellte Mahlzeiten und die Dreimonatsfrist. Was dort steht, trägst du hier nicht noch einmal ein.
 - Stellst du auf einer Dienstreise eine Mahlzeit, trägst du in der Lohnsteuerbescheinigung den Großbuchstaben **M** selbst ein.
 
 ## Stundenlohn

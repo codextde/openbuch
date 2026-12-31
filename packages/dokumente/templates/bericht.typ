@@ -69,3 +69,12 @@
   v(2mm)
   for h in d.hinweise { block(text(fill: muted, h)) }
 }
+
+#if d.unterschriften.len() > 0 {
+  v(18mm)
+  block(breakable: false, width: 100%, grid(
+    columns: (1fr,) * d.unterschriften.len(),
+    gutter: 8mm,
+    ..d.unterschriften.map(s => block(width: 100%, stroke: (top: 0.6pt + ink), inset: (top: 2mm), text(fill: muted, s))),
+  ))
+}

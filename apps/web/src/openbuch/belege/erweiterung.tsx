@@ -4,6 +4,7 @@ import type { ActionMenuItem } from "../../components/MoreActionsMenu.tsx";
 import { alsVorlageAnlegenMoeglich } from "../../lib/belegliste.ts";
 import { useBereichAktiv } from "../../lib/use-bereich.ts";
 import type { getDocumentDetail } from "../../server/functions/documents.ts";
+import { BelegReise } from "../reisen/BelegReise.tsx";
 import { Belegpflege } from "../verlauf/Belegpflege.tsx";
 import { useBelegdateien } from "./Belegdateien.tsx";
 import { ERechnungPruefung, KorrekturStand } from "./ERechnungPruefung.tsx";
@@ -46,6 +47,7 @@ export function useBelegErweiterung(
         <KorrekturStand data={data} inhaber={seite.inhaber} korrektur={korrektur} />
         {korrektur.dialoge}
         {dateien.hinweise}
+        <BelegReise reisen={data.reisen} />
       </>
     ),
     karten: (

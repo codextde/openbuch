@@ -378,6 +378,7 @@ export const nav: Nav = [
         items: [
           ["belege-bezahlen", "Bezahlung festlegen"],
           ["belege-ueberweisen", "Überweisen"],
+          ["anzahlungen-geleistet", "Geleistete Anzahlungen"],
           ["ueberweisungen", "Überweisungen ohne Beleg"],
           ["ueberweisungen-senden", "An die Bank senden"],
           ["belege-zahlung", "Zahlung am Beleg"],
@@ -434,6 +435,7 @@ export const nav: Nav = [
           ["pauschalen-aufstellung-bezeichnung", "Bezeichnungen"],
         ],
       },
+      ["reisekosten", "Reisekosten"],
       ["fahrtenbuch", "Fahrtenbuch"],
       {
         label: "Kassenbuch",
@@ -468,6 +470,7 @@ export const nav: Nav = [
           ["anlagen-uebernehmen", "Übernehmen"],
           ["anlagen-abgang", "Abgang"],
           ["anlagen-firmenwagen", "Firmenwagen"],
+          ["anlagen-arbeitsweg", "Wege zur Betriebsstätte"],
           ["anlagen-leasing", "Leasing und Miete"],
           ["anlagen-berichtigen", "Berichtigen und drucken"],
           ["anlagen-fahrrad", "Fahrrad privat"],
@@ -538,6 +541,7 @@ export const nav: Nav = [
           ["bank-ueberzahlung", "Überzahlung und Aufladung"],
           ["bank-steuern-darlehen", "Steuerzahlungen"],
           ["bank-darlehen", "Darlehen"],
+          ["sonstige-posten", "Sonstige Posten"],
         ],
       },
       {

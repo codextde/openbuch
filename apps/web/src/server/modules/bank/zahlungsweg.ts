@@ -3,6 +3,7 @@ import { and, eq, inArray, isNull, lt, sql } from "drizzle-orm";
 import { documentNotCancelled } from "../../db/document-cancelled.ts";
 import { db, schema } from "../../db/index.ts";
 import { belegZahlungsangaben, belegzahlungen } from "../../db/openbuch/belegzahlung.ts";
+import { darlehenAuszahlungen, posten, postenBewegungen } from "../../db/openbuch/posten.ts";
 import { paidByTarget } from "../rechnungen/index.ts";
 import { listGbrPartners, loadCompany } from "../stammdaten/index.ts";
 import { anlagenUnter } from "./barzahlung.ts";
@@ -17,7 +18,9 @@ const ABBUCHUNG_FEHLT_NACH_TAGEN = 7;
 
 export interface SpaetereZahlung {
   id: string;
-  weg: "kasse" | "privat";
+  weg: "kasse" | "privat" | "posten" | "darlehen";
+  /** Name des Postens oder Darlehens, das bezahlt hat */
+  ueber: string | null;
   date: string;
   amount: Cents;
   /** Nummer der Zeile im Kassenbuch */
@@ -42,9 +45,16 @@ const OHNE: Zahlungsweg["angaben"] = { abbuchung: false, abbuchungAm: null, mand
 async function spaetereZahlungen(documentId: string): Promise<SpaetereZahlung[]> {
   const b = belegzahlungen;
   const rows = await db
-    .select({ id: b.id, weg: b.weg, date: b.date, amount: b.amount, cashNumber: schema.cashEntries.number })
+    .select({
+      ...{ id: b.id, weg: b.weg, date: b.date, amount: b.amount, cashNumber: schema.cashEntries.number },
+      ueber: sql<string | null>`coalesce(${posten.bezeichnung}, ${schema.loans.name})`,
+    })
     .from(b)
     .leftJoin(schema.cashEntries, eq(schema.cashEntries.id, b.cashEntryId))
+    .leftJoin(postenBewegungen, eq(postenBewegungen.belegzahlungId, b.id))
+    .leftJoin(posten, eq(posten.id, postenBewegungen.postenId))
+    .leftJoin(darlehenAuszahlungen, eq(darlehenAuszahlungen.belegzahlungId, b.id))
+    .leftJoin(schema.loans, eq(schema.loans.id, darlehenAuszahlungen.loanId))
     .where(and(eq(b.documentId, documentId), isNull(b.reversesId), sql`not exists (select 1 from openbuch_belegzahlungen r where r.reverses_id = ${b.id})`))
     .orderBy(b.date, b.createdAt);
   return rows.map((r) => ({ ...r, amount: -r.amount }));

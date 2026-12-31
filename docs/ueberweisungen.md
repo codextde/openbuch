@@ -56,11 +56,11 @@ Die Datei enthält je Datum einen Block. Manche Banken nehmen nur einen Termin j
 | **Im Kontoauszug** | Die Referenz der Überweisung steht in einem Umsatz des Kontos, die Bank hat sie ausgeführt |
 | **Ausgeführt** | Der Auszug nennt die Referenz nicht, aber dieselbe Summe ist danach im Bankabgleich dem Beleg zugeordnet, oder du hast es vermerkt |
 | **Nicht ausgeführt** | Von dir vermerkt, etwa weil du die Datei nie hochgeladen hast. Der Betrag ist wieder zu überweisen |
-| **Zurückgekommen** | Du hast die Abbuchung im Bankabgleich mit der Rückgabe [verrechnet](bank-aufheben.md#gegenläufige-umsätze-verrechnen) oder die [Rückgabe eines Lohns](lohn-korrektur.md#wenn-eine-überweisung-zurückkommt) zugeordnet. Der Betrag ist wieder zu überweisen |
+| **Zurückgekommen** | Du hast die Abbuchung im Bankabgleich mit der Rückgabe [verrechnet](bank-aufheben.md#gegenläufige-umsätze-verrechnen) oder die [Rückgabe eines Lohns](lohn-korrektur.md#wenn-eine-überweisung-zurückkommt) oder die Rückgabe einer [Reise](reisekosten.md#wer-das-geld-bekommt) zugeordnet. Der Betrag ist wieder zu überweisen |
 
 **Nicht ausgeführt** geht nicht, solange eine passende Abbuchung ohne Referenz und ohne Zuordnung im Auszug steht. **Ausgeführt** geht bei Belegen und Voranmeldungen erst, wenn die Abbuchung zugeordnet ist; bis dahin zählt der Betrag als unterwegs.
 
-**Noch einmal überweisen …** gibt es bei freien Überweisungen und Umbuchungen, etwa für die nächste Miete. Belege, Löhne und Steuern überweist du nur unter **Vorbereitet**, denn dort greift der Schutz vor doppelten Zahlungen; **Unter „Vorbereitet“ ansehen** führt hin. Hat die Bank einen Auftrag abgelehnt oder hast du ihn abgebrochen, steht jede seiner Überweisungen von selbst wieder dort, genau einmal. Solange ein Auftrag an die Bank läuft oder unklar ist, fehlt beides. **Als Vorlage speichern …** gibt es an jeder Zeile.
+**Noch einmal überweisen …** gibt es bei freien Überweisungen und Umbuchungen, etwa für die nächste Miete. Belege, Löhne und Steuern überweist du nur unter **Vorbereitet**, denn dort greift der Schutz vor doppelten Zahlungen; **Unter „Vorbereitet“ ansehen** führt hin. Die Erstattung einer Reise überweist du an der Reise. Hat die Bank einen Auftrag abgelehnt oder hast du ihn abgebrochen, steht jede seiner Überweisungen von selbst wieder dort, genau einmal. Solange ein Auftrag an die Bank läuft oder unklar ist, fehlt beides. **Als Vorlage speichern …** gibt es an jeder Zeile.
 
 ## Schutz vor doppelten Zahlungen
 
@@ -72,6 +72,7 @@ Die Datei enthält je Datum einen Block. Manche Banken nehmen nur einen Termin j
 | Einen stornierten Beleg, der so aussieht: derselbe Lieferant oder dieselbe IBAN, gleicher Betrag und gleiches Datum | Mit derselben Rechnungsnummer ist es dieselbe Rechnung, und ihre Überweisung zählt für den neuen Beleg. Mit einer anderen Nummer fragt OpenBuch nach |
 | Dieselbe Überweisung ohne Beleg in den letzten zehn Tagen, auch als überwiesen vermerkt, oder zweimal in der Liste | OpenBuch fragt nach |
 | Eine zugeordnete Lohnzahlung, die [zu niemandem sicher passt](lohn-korrektur.md#was-noch-zu-zahlen-ist) | OpenBuch fragt bei jedem Lohn nach, der es gewesen sein kann |
+| Eine [Reise](reisekosten.md), an der weniger offen ist, als die vorbereitete Erstattung überweist | Sie geht nicht hinaus, bis der Betrag stimmt |
 | Einen Dauerauftrag über denselben Betrag, den du in OpenBuch eingerichtet hast | Ein Hinweis steht an der Zeile |
 
 Was du mit der Banking-App oder dem GiroCode bezahlst, sieht OpenBuch erst, wenn die Abbuchung im Konto steht.

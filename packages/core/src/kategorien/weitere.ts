@@ -17,6 +17,14 @@ export const WEITERE_KATEGORIEN = {
   // DATEV „Reisekosten Unternehmer“ ohne Zusatz: 4676/6680 „Übernachtungsaufwand und Reisenebenkosten“ gehört der Übernachtung,
   // 4672/6672 ist der nicht abziehbare Anteil
   reisenebenkosten: { label: "Reisekosten: Nebenkosten (Parken, Maut, Gepäck)", SKR03: "4670", SKR04: "6670", nicht: [] },
+  // DATEV „Reisekosten Unternehmer (nicht abziehbarer Anteil)“: eigenes Frühstück und Essen, für das die Pauschale steht (openbuch/fruehstueck.ts).
+  // Abziehbar bleibt die Vorsteuer: § 15 Abs. 1a UStG nennt § 4 Abs. 5 Satz 1 Nr. 5 EStG nicht
+  eigeneVerpflegung: {
+    label: "Reisekosten: Eigene Verpflegung (nicht abziehbar)",
+    SKR03: "4672",
+    SKR04: "6672",
+    nicht: ["aufwand", "direkt", "eigenesKonto", "dauerbeleg"],
+  },
   // DATEV „Reisekosten Arbeitnehmer“, dasselbe Konto wie in der Lohnbuchung (lohnbuero/arten.ts); in der EÜR deshalb Personal
   reiseMitarbeiter: { label: "Reisekosten: Mitarbeiter", SKR03: "4660", SKR04: "6650", nicht: ["eigenesKonto"] },
   // DATEV „Verkaufsprovisionen“, Kosten der Warenabgabe
@@ -33,3 +41,6 @@ export const WEITERE_KATEGORIEN = {
   // DATEV „Freiwillige Sozialleistungen“: Leistungen neben dem Lohn, etwa der Gutschein nach § 8 Abs. 2 Satz 11 EStG
   personalFreiwillig: { label: "Freiwillige Leistungen an Mitarbeiter", SKR03: "4946", SKR04: "6822", nicht: [] },
 } as const satisfies Record<string, Kategoriesteckbrief>;
+
+/** Kategorien, die nur der Belegeditor anbietet, je nach Rechtsform (BELEGKATEGORIEN) */
+export const NUR_IM_EDITOR: readonly string[] = ["privatentnahme", "geleisteteAnzahlung", "eigeneVerpflegung"];

@@ -281,7 +281,7 @@ export async function freigabeNachziehen(tx: Tx, documentId: string, books: Book
   //    die aufgehobene gezogen war (anteileJeTag).
   const abTag = datum > doc.documentDate ? datum : doc.documentDate;
   const jeTag = (await anteileJeTag(tx, doc, await belegTotals(tx, doc), 0, abTag)) ?? [];
-  await jeTagBuchen(tx, books, doc, jeTag, "Vorsteuer aus Leistungszeitraum zum Rechnungsdatum");
+  await jeTagBuchen(tx, books, doc, jeTag, `Vorsteuer aus Leistungszeitraum ${datum > doc.documentDate ? "nach der Zahlung" : "zum Rechnungsdatum"}`);
 
   // 3. Was jetzt wartet, wieder zum Ausführungsdatum freigeben (liegt es in einem späteren Jahr, später im Lauf)
   const rest = await zwischenkontoSaldo(tx, doc.id);

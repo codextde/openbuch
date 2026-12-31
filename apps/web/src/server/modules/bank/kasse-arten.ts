@@ -14,7 +14,7 @@ import { insertCashEntry } from "./settlement-store.ts";
 export async function bucheKassenArt(
   tx: Tx,
   books: Awaited<ReturnType<typeof openBooks>>,
-  { kind, date, amount, text }: { kind: KassenArt; date: string; amount: Cents; text: string },
+  { kind, date, amount, text }: { kind: Exclude<KassenArt, "posten">; date: string; amount: Cents; text: string },
 ): Promise<CashEntry> {
   const id = crypto.randomUUID();
   const journalEntryId = await post(tx, books, {

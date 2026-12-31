@@ -14,6 +14,8 @@ apps/web/e2e/seiten.spec.ts /lohn/erstattungen/$id Laden, Handybreite und axe pr
 apps/web/e2e/seiten.spec.ts /lohn/krankmeldung/$id Laden, Handybreite und axe prüft openbuch-lohn.spec.ts an einer kranken Person
 apps/web/e2e/seiten.spec.ts /lohn/arbeitsbescheinigung/$id Laden, Handybreite und axe prüft openbuch-lohn.spec.ts nach einem Austritt
 apps/web/e2e/seiten.spec.ts /lohn/korrektur/$id Laden, Handybreite und axe prüft openbuch-lohn.spec.ts an einem festgeschriebenen Monat
+apps/web/e2e/seiten.spec.ts /reisekosten/$id Laden, Handybreite und axe prüft reisekosten.spec.ts an Entwurf und gebuchter Reise
+apps/web/e2e/seiten.spec.ts /sonstige-posten/$id Laden, Handybreite und axe prüft sonstige-posten.spec.ts an einer gebuchten Kaution
 apps/web/e2e/seiten.spec.ts /darlehen/$id Laden, Handybreite und axe prüfen belege-steuern-bank.spec.ts mit Zahlungen und darlehen-unterlagen.spec.ts mit einer Unterlage
 apps/web/e2e/seiten.spec.ts /kontakte/neu open
 apps/web/e2e/seiten.spec.ts /umsatzsteuer/$zeitraum open
@@ -42,6 +44,8 @@ apps/web/e2e/barrierefreiheit.spec.ts /lohn/krankmeldung/$id prüft openbuch-loh
 apps/web/e2e/barrierefreiheit.spec.ts /lohn/arbeitsbescheinigung/$id prüft openbuch-lohn.spec.ts nach einem Austritt
 apps/web/e2e/barrierefreiheit.spec.ts /lohn/korrektur/$id prüft openbuch-lohn.spec.ts an einem festgeschriebenen Monat
 apps/web/e2e/barrierefreiheit.spec.ts /lohn/buchungen/$id prüft lohnbuero.spec.ts an der gebuchten Lohnbuchung
+apps/web/e2e/barrierefreiheit.spec.ts /reisekosten/$id prüft reisekosten.spec.ts an der gebuchten Reise
+apps/web/e2e/barrierefreiheit.spec.ts /sonstige-posten/$id prüft sonstige-posten.spec.ts an einer gebuchten Kaution
 apps/web/e2e/seiten.spec.ts /unterschreiben/$id braucht ein offenes Angebot; Laden, Handybreite und axe prüft kundenportal.spec.ts
 apps/web/e2e/barrierefreiheit.spec.ts /unterschreiben/$id braucht ein offenes Angebot; axe prüft kundenportal.spec.ts
 apps/web/e2e/seiten.spec.ts /hilfe/$ fertige Seiten aus docs/, keine der App; Laden, Handybreite und axe prüft hilfe.spec.ts

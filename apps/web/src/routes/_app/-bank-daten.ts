@@ -12,6 +12,7 @@ import { aufladungWahl, type KategorieWahl } from "../../components/KategorieFel
 import { grenzeText, zaehlerText } from "../../components/ListenFilter.tsx";
 import { formatDate } from "../../lib/format.ts";
 import { type ListenZeitraum, zeitraumGesetzt } from "../../lib/listen-zeitraum.ts";
+import { postenFuer } from "../../openbuch/posten/PostenFelder.tsx";
 import { KONTEN_NUR_AN_DER_RECHNUNG } from "../../server/db/openbuch/konten-ohne-geld.ts";
 import type { getBankOverview } from "../../server/functions/bank.ts";
 import { today as todayInGermany } from "../../server/today.ts";
@@ -51,6 +52,7 @@ export const KIND_LABEL = {
   aufladung: AUFLADUNG.text,
   ueberzahlung: UEBERZAHLUNG.kurz,
   zuKlaeren: "Zu klären",
+  posten: "Sonstiger Posten",
 } as const;
 
 /**
@@ -70,6 +72,7 @@ export function zuordnungText(a: Allocation, gesellschaft: boolean): string {
     a.darlehenLabel ? `: ${a.darlehenLabel}` : "",
     a.ueberzahlungVom ? ` vom ${formatDate(a.ueberzahlungVom)}` : "",
     a.kategorieLabel ? `: ${a.kategorieLabel}` : "",
+    a.postenLabel ? `: ${a.postenLabel}` : "",
   ].join("");
   // Bei einer Kategorie nennt schon deren Text das eigene Konto; einen Gesellschafter gibt es nur ohne eigenes Konto
   const konto = !a.kategorieLabel && a.ownAccountNumber ? { account: a.ownAccountNumber, name: a.ownAccountName ?? "" } : null;
@@ -101,8 +104,8 @@ export function zuAufhebendeZuordnung(
   };
 }
 
-/** „Direkt buchen“: Buchungsarten ohne Beleg, Kategorie mit Steuersatz, Steuerzahlung mit Steuerart, Bezugsjahr und Teil, Darlehen */
-export type DirectChoice = DirectBooking | "kategorie" | "aufladung" | "steuer" | "darlehen" | "ueberzahlung";
+/** „Direkt buchen“: Buchungsarten ohne Beleg, Kategorie mit Steuersatz, Steuerzahlung mit Steuerart, Bezugsjahr und Teil, Darlehen, sonstiger Posten */
+export type DirectChoice = DirectBooking | "kategorie" | "aufladung" | "steuer" | "darlehen" | "posten" | "ueberzahlung";
 
 /**
  * Nutzlast einer Direktbuchung auf eine Kategorie: Die Aufladung trägt dieselben Felder, aber nie einen Steuersatz
@@ -342,13 +345,14 @@ export function hatMarktplatzKonto(
   return !!marketplace && accounts.some((a) => a.provider === provider && a.marketplace === marketplace);
 }
 
-/** Die Auswahllisten für die Zuordnung aus den Loaderdaten des Kontos */
-export function zuordnungsOptionen(data: Data) {
+/** Die Auswahllisten für die Zuordnung aus den Loaderdaten des Kontos; mit `tx` nur, was zu diesem Umsatz passen kann */
+export function zuordnungsOptionen(data: Data, tx?: { amount: number; purpose: string }) {
   const { directKinds, steuerarten, steuerPosten, loans, loanParts, kategorien, kleinunternehmer, ownAccounts, gemeldeteMonate, gemeldeteUstJahre } = data;
   return {
     directKinds,
     steuerOptionen: { steuerarten, steuerPosten },
     darlehenOptionen: { loans, loanParts },
+    sonstigePosten: tx ? postenFuer(data.posten, tx) : data.posten,
     ueberzahlungOptionen: { angeboten: data.ueberzahlungAngeboten, offen: data.ueberzahlungen },
     kategorieOptionen: { kategorien, kleinunternehmer, ownAccounts, gemeldeteMonate, gemeldeteUstJahre },
   };

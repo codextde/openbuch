@@ -1,0 +1,26 @@
+/* Wege zur Betriebsstätte: Strecke und Tage je Monat (openbuch/arbeitsweg) */
+.wege-kopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.wege-kopf h2 { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.wege-alle { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 16px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.wege-alle > .field { flex: 0 1 160px; margin: 0; }
+.wege-monate { display: grid; grid-template-columns: repeat(2, minmax(0, 420px)); gap: 8px 48px; }
+.wege-spalte { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.wege-zeile { display: grid; grid-template-columns: 96px repeat(2, minmax(0, 1fr)); gap: 0 12px; align-items: start; }
+.wege-zeile > .field { margin: 0; }
+.wege-monat { line-height: var(--control-h); }
+.wege-ergebnis { display: flex; flex-direction: column; gap: 8px; margin: 0; max-width: 480px; }
+.wege-ergebnis > div { display: flex; justify-content: space-between; gap: 16px; }
+.wege-ergebnis dt { color: var(--ink-2); }
+.wege-ergebnis dd { margin: 0; }
+.wege-ergebnis > .wege-gesamt { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
+.wege-ergebnis > .wege-gesamt dt { color: var(--ink); }
+.wege-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 32px; list-style: none; margin: 0; padding: 0; }
+.wege-liste > li { display: flex; justify-content: space-between; gap: 16px; }
+@media (max-width: 860px) {
+  .wege-monate { grid-template-columns: minmax(0, 1fr); }
+  .wege-spalte + .wege-spalte > .wege-zeile[aria-hidden] { display: none; }
+}
+@media (max-width: 640px) {
+  .wege-alle { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wege-alle > .btn { grid-column: 1 / -1; }
+}

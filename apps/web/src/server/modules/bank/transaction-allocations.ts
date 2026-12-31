@@ -50,6 +50,11 @@ function allocationRowsForTransaction(id: string) {
         where e.source_type = 'allocation' and e.source_id = ${schema.allocations.id}
         limit 1
       )`,
+      /** Sonstiger Posten: Kaution, Darlehen, Reisekosten */
+      postenLabel: sql<string | null>`(
+        select p.bezeichnung || case when b.teil = 'zins' then ' · Zinsen' else '' end
+        from openbuch_posten_bewegungen b join openbuch_posten p on p.id = b.posten_id where b.allocation_id = ${schema.allocations.id}
+      )`,
       taxRate: schema.allocations.taxRate,
       taxExemption: schema.allocations.taxExemption,
       serviceDate: schema.allocations.serviceDate,

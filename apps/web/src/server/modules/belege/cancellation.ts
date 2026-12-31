@@ -10,7 +10,7 @@ import { anlagenStornieren, openBooks, periodReported, post } from "../buchhaltu
 import { firmaDesBelegs, loadCompany } from "../stammdaten/index.ts";
 import { anteileGegenBetriebe, betriebeDerPositionen } from "./beleg-betriebe.ts";
 import { belegZeilen } from "./belegbuchung.ts";
-import { pruefeOhneSpaetereZahlung } from "./spaetere-zahlung.ts";
+import { pruefeOhneFolgen } from "./spaetere-zahlung.ts";
 import { belegZahlungStornieren } from "./belegzahlung.ts";
 import { freigabeStornieren, PARKKONTEN } from "../umsatzsteuer/index.ts";
 
@@ -203,7 +203,7 @@ export async function cancelDocumentIn(tx: Tx, id: string, input: CancellationIn
       : await cancellationDate(tx, { entryDate: original.date, documentDate: doc.documentDate, payment: doc.payment }, todayDate),
   );
   await reverseConfirmedAllocations(tx, doc, allocationIds, date);
-  if (doc.payment === "bank") await pruefeOhneSpaetereZahlung(tx, id);
+  await pruefeOhneFolgen(tx, doc);
   if (doc.payment === "bank") await pruefeOhneAusgleich(tx, id);
   const books = await openBooks(tx);
   // Gleiche Kontonummern bedeuten in einem anderen Kontenrahmen etwas anderes

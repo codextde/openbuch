@@ -4,7 +4,16 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { datumImBereich } from "../../lib/jahre.ts";
 import { authMiddleware } from "../middleware.ts";
-import { createLoan, darlehenAnsicht, listLoanFiles, loanDefaultsSchema, loanDetail, loanSchema, updateLoanDefaults } from "../modules/bank/index.ts";
+import {
+  createLoan,
+  darlehenAnsicht,
+  direktauszahlungen,
+  listLoanFiles,
+  loanDefaultsSchema,
+  loanDetail,
+  loanSchema,
+  updateLoanDefaults,
+} from "../modules/bank/index.ts";
 import { ownAccountsOverview } from "../modules/eigene-konten/index.ts";
 import { kostenstellenZurWahl } from "../modules/kostenstellen/index.ts";
 import { detailId } from "./schemas.ts";
@@ -31,6 +40,7 @@ export const getLoan = createServerFn({ method: "GET" })
     return {
       ...detail,
       files: await listLoanFiles(data),
+      direkt: await direktauszahlungen(data),
       kostenstellen: await kostenstellenZurWahl(),
       ownAccounts: (await ownAccountsOverview()).accounts,
     };

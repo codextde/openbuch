@@ -7,6 +7,7 @@ import { formatDate } from "../../lib/format.ts";
 import { useHeute } from "../../lib/heute.ts";
 import { datumImBereich } from "../../lib/jahre.ts";
 import { tabTitel } from "../../lib/tab-titel.ts";
+import { DarlehenDirekt } from "../../openbuch/posten/DarlehenDirekt.tsx";
 import { getLoan } from "../../server/functions/darlehen.ts";
 import { deleteLoanFileFn, saveLoanFile, uploadLoanFile } from "../../server/functions/loan-files.ts";
 import { Bestand } from "./-darlehen-liste.tsx";
@@ -43,6 +44,7 @@ function LoanPage() {
         <div className="stack" style={{ gap: 16 }}>
           <Angaben data={data} />
           <Zahlungen zahlungen={data.zahlungen} />
+          <DarlehenDirekt loanId={data.loan.id} direkt={data.direkt} />
         </div>
         <Unterlagen key={data.loan.id} loanId={data.loan.id} files={data.files} />
       </div>

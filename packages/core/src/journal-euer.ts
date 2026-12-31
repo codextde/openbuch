@@ -17,8 +17,8 @@ import { foerderungKonto } from "./foerderung.ts";
 import { lohnbueroEuer } from "./lohnbuero/arten.ts";
 import { roundHalfAwayFromZero, type Cents } from "./money.ts";
 import { type OwnAccountParent, resolveOwnAccount } from "./elternkonto.ts";
+import { BARZAHLUNG_KONTO, openbuchKontoAngaben, openbuchOhneEuerZeile } from "./openbuch/konten.ts";
 import { pauschaleArtDesKontos } from "./pauschalen.ts";
-import { BARZAHLUNG_KONTO } from "./openbuch/barzahlung-konto.ts";
 import { ACCOUNTS, EXPENSE_CATEGORIES, hatEigenschaft, type ExpenseCategory, type Kontenrahmen } from "./posting.ts";
 import { isLegacyLineOnNewInputTaxAccount } from "./legacy-input-tax-lines.ts";
 import { PRIVATE_USE_ACCOUNTS } from "./private-use.ts";
@@ -209,7 +209,7 @@ function kontoZuordnung(
     if (!hatEigenschaft(kategorie, "aufwand")) continue;
     if (konten[kontenrahmen] === account) return `ausgabe:${kategorie}`;
   }
-  return null;
+  return openbuchKontoAngaben(kontenrahmen, account)?.euer ?? null;
 }
 
 /** Ausbuchung (Skonto, Forderungsausfall): Sie wirkt als Ganzes nicht, in der EÜR zählt nur, was gezahlt wird */
@@ -224,7 +224,7 @@ export function istAusbuchung(kontenrahmen: Kontenrahmen, zeilen: readonly { acc
  * es deshalb im Einzelunternehmen und in der GbR ab (#2650). Ein eigenes Konto (#270) hat die Zeile seiner Elternkategorie.
  */
 export function ohneEuerZeile(kontenrahmen: Kontenrahmen, account: string, eigene: ReadonlyMap<string, OwnAccountParent> = new Map()): boolean {
-  return erfolgskonto(kontenrahmen, account) && euerZuordnung(kontenrahmen, resolveOwnAccount(kontenrahmen, account, eigene)) === null;
+  return erfolgskonto(kontenrahmen, account) && openbuchOhneEuerZeile(kontenrahmen, resolveOwnAccount(kontenrahmen, account, eigene), euerZuordnung);
 }
 
 /**

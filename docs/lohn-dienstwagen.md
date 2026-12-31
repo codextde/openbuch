@@ -41,6 +41,8 @@ Die Nummern der Konten für Sachzuwendungen und Fahrtkosten verwendet Haben jetz
 - ein Nutzungsentgelt oder eine Zuzahlung zu den Anschaffungskosten, die den Wert mindern (R 8.1 Abs. 9 Nr. 4 und 4a LStR), und die Begrenzung auf die Gesamtkosten des Wagens (Kostendeckelung, BMF-Schreiben vom 3. März 2022, Rn. 8),
 - die Pauschalierung der Fahrten zur ersten Tätigkeitsstätte mit 15 % (§ 40 Abs. 2 Satz 2 Nr. 1 EStG), die Bewertung einzelner Fahrten, Familienheimfahrten und das Fahrtenbuch.
 
+Für Elektro- und Hybridautos, einzelne Fahrten und ein Nutzungsentgelt rechnet der [Rechner für den Dienstwagen](anlagen-arbeitsweg.md#dienstwagen-für-mitarbeiter-und-geschäftsführer) den Monatsbetrag aus. Du trägst ihn als steuerpflichtigen Sachbezug ein und lässt den Dienstwagen in den Stammdaten frei.
+
 Ein Monat ganz ohne Gehalt, etwa in der Elternzeit, bekommt keine Abrechnung und damit auch keinen Sachbezug. Bleibt der Wagen in dieser Zeit überlassen, kläre das mit deiner Steuerberatung.
 
 Die Privatnutzung im [Anlagenverzeichnis](anlagen-firmenwagen.md) ist die des Unternehmers; der Wagen von Angestellten und Geschäftsführern gehört in ihre Abrechnung.

@@ -13,6 +13,8 @@ import { TaxRateField } from "../../../components/TaxRateField.tsx";
 import { taxRateDate } from "../../../lib/tax-rate-field.ts";
 import { SortableBlock, SortableList, useSortableList } from "../../../lib/use-sortable-list.tsx";
 import { useWidthStep } from "../../../lib/use-width-step.ts";
+import { AnzahlungAbziehen } from "../../../openbuch/belege/AnzahlungAbziehen.tsx";
+import { HotelFruehstueck } from "../../../openbuch/belege/HotelFruehstueck.tsx";
 import { AnlageFelder, AnlagegutWahl } from "./-beleg-anlage.tsx";
 import { ohneSteuersatz } from "./-beleg-ohne-satz.ts";
 import { BelegSummen } from "./-beleg-summen.tsx";
@@ -119,6 +121,8 @@ export function Positionen({ f, data }: { f: DocumentFormState; data: Detail }) 
             </div>
           )}
         </PositionsListe>
+        {!readOnly && <AnzahlungAbziehen f={f} data={data} />}
+        {!readOnly && <HotelFruehstueck f={f} data={data} />}
         {category === "anlage" && <AnlageFelder f={f} data={data} />}
         <BelegSummen f={f} data={data} blatt={blatt} />
       </PositionBlattKontext.Provider>

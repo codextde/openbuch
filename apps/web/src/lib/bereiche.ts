@@ -113,6 +113,7 @@ export const BEREICHE = [
     wirkung: "Im Menü: Pauschalen",
     ausblenden: ["/pauschalen"],
   },
+  { id: "reisekosten", gruppe: "Ausgaben und Geld", frage: "Rechnest du Geschäftsreisen ab?", wirkung: "Im Menü: Reisekosten", ausblenden: ["/reisekosten"] },
   { id: "fahrtenbuch", gruppe: "Ausgaben und Geld", frage: "Führst du ein Fahrtenbuch?", wirkung: "Im Menü: Fahrtenbuch", ausblenden: ["/fahrtenbuch"] },
   {
     id: "anlagen",
@@ -120,6 +121,13 @@ export const BEREICHE = [
     frage: "Hast du Anlagegüter oder Darlehen?",
     wirkung: "Im Menü: Anlagen, Darlehen",
     ausblenden: ["/anlagen", "/darlehen"],
+  },
+  {
+    id: "sonstige-posten",
+    gruppe: "Ausgaben und Geld",
+    frage: "Hast du Kautionen, durchlaufende Gelder oder private Darlehen?",
+    wirkung: "Im Menü: Sonstige Posten",
+    ausblenden: ["/sonstige-posten"],
   },
   { id: "kasse", gruppe: "Ausgaben und Geld", frage: "Nimmst du Bargeld ein?", wirkung: "Im Menü: Kasse", ausblenden: ["/kasse"] },
   {
