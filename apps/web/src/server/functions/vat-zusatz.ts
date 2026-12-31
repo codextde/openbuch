@@ -1,4 +1,5 @@
-import { type VatFrequencySetting, type VatPeriod, zeitraumZaehlt } from "@haben/core";
+import { laufenderZeitraum, lastMonthOfPeriod, periodKey, type VatFrequencySetting, type VatPeriod, zeitraumZaehlt } from "@haben/core";
+import { beginnDerBuecher } from "../modules/buchhaltung/index.ts";
 import { meldetSteuerberatung } from "../modules/finanzamt/index.ts";
 import {
   aeltesterOffenerZeitraum,
@@ -15,6 +16,13 @@ import { voranmeldungenUeberweisen } from "../modules/zahlungen/index.ts";
 
 /** Gibt die Steuerberatung die Meldungen ab, ist „nicht abgegeben“ keine Auskunft: Dann gilt der zuletzt abgelaufene Zeitraum */
 export const offenerZeitraum = async (heute: string) => ((await meldetSteuerberatung()) ? null : aeltesterOffenerZeitraum(heute));
+
+/** Der zuletzt abgelaufene Zeitraum; beginnen die Bücher erst danach, der laufende: Der andere wäre leer */
+export async function letzterMitBuchungen(settings: readonly VatFrequencySetting[], letzter: VatPeriod | null, heute: VatPeriod): Promise<VatPeriod | null> {
+  const { date } = await beginnDerBuecher();
+  const danach = letzter !== null && date !== null && date.slice(0, 7) > periodKey(lastMonthOfPeriod(letzter));
+  return danach ? laufenderZeitraum(settings, heute) : letzter;
+}
 
 /** Aufgabe zum Jahreswechsel (#4344); entfällt, wenn die Steuerberatung die Meldungen abgibt */
 export const monatswechselAufgabe = async (...angaben: Parameters<typeof monatswechselHinweis>) =>
