@@ -9,7 +9,7 @@ export const kanzleiversand = pgTable("openbuch_kanzleiversand", {
   adresseAusgang: text("adresse_ausgang").notNull().default(""),
   ab: date("ab", { mode: "string" }).notNull(),
   nurGebucht: boolean("nur_gebucht").notNull().default(true),
-  mitXml: boolean("mit_xml").notNull().default(true),
+  mitXml: boolean("mit_xml").notNull().default(false),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

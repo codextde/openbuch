@@ -264,6 +264,8 @@
   "kasse:getBestandAm": "kasse",
   "kasse:getTagesformular": "kasse",
   "kasse:bucheTageseinnahmeFn": "kasse",
+  "kasse:zeigeKassenimportFn": "kasse",
+  "kasse:bucheKassenimportFn": "kasse",
   "kasse:storniereTageseinnahmeFn": "kasse",
   "kasse:ordneKartenauszahlungZuFn": "bank",
   "kategorien:getEuerZeilen": "alle-rechte",

@@ -87,6 +87,7 @@ export const SEITEN: Readonly<Record<string, string>> = {
   "/jahreserklaerung/$jahr": "steuern",
   "/kasse": "kasse",
   "/kasse/tageseinnahme": "kasse:bearbeiten",
+  "/kasse/einlesen": "kasse:bearbeiten",
   "/kasse/zaehlen": "kasse:bearbeiten",
   "/kontakte": "kontakte",
   "/kontakte/neu": "kontakte:bearbeiten",

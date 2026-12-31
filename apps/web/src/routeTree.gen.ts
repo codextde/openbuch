@@ -122,6 +122,7 @@ import { Route as AppGesellschafterSteuernRouteImport } from './routes/_app/gese
 import { Route as AppGesellschafterVerteilungRouteImport } from './routes/_app/gesellschafter_.verteilung'
 import { Route as AppJahreserklaerungIndexRouteImport } from './routes/_app/jahreserklaerung/index'
 import { Route as AppJahreserklaerungJahrRouteImport } from './routes/_app/jahreserklaerung/$jahr'
+import { Route as AppKasseEinlesenRouteImport } from './routes/_app/kasse_.einlesen'
 import { Route as AppKasseTageseinnahmeRouteImport } from './routes/_app/kasse_.tageseinnahme'
 import { Route as AppKasseZaehlenRouteImport } from './routes/_app/kasse_.zaehlen'
 import { Route as AppKontakteIndexRouteImport } from './routes/_app/kontakte/index'
@@ -907,6 +908,11 @@ const AppJahreserklaerungIndexRoute =
 const AppJahreserklaerungJahrRoute = AppJahreserklaerungJahrRouteImport.update({
   id: '/jahreserklaerung/$jahr',
   path: '/jahreserklaerung/$jahr',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppKasseEinlesenRoute = AppKasseEinlesenRouteImport.update({
+  id: '/kasse_/einlesen',
+  path: '/kasse/einlesen',
   getParentRoute: () => AppRoute,
 } as any)
 const AppKasseTageseinnahmeRoute = AppKasseTageseinnahmeRouteImport.update({
@@ -2080,6 +2086,7 @@ export interface FileRoutesByFullPath {
   '/gesellschafter/steuern': typeof AppGesellschafterSteuernRoute
   '/gesellschafter/verteilung': typeof AppGesellschafterVerteilungRoute
   '/jahreserklaerung/$jahr': typeof AppJahreserklaerungJahrRoute
+  '/kasse/einlesen': typeof AppKasseEinlesenRoute
   '/kasse/tageseinnahme': typeof AppKasseTageseinnahmeRoute
   '/kasse/zaehlen': typeof AppKasseZaehlenRoute
   '/kontakte/$id': typeof AppKontakteIdRoute
@@ -2397,6 +2404,7 @@ export interface FileRoutesByTo {
   '/gesellschafter/steuern': typeof AppGesellschafterSteuernRoute
   '/gesellschafter/verteilung': typeof AppGesellschafterVerteilungRoute
   '/jahreserklaerung/$jahr': typeof AppJahreserklaerungJahrRoute
+  '/kasse/einlesen': typeof AppKasseEinlesenRoute
   '/kasse/tageseinnahme': typeof AppKasseTageseinnahmeRoute
   '/kasse/zaehlen': typeof AppKasseZaehlenRoute
   '/kontakte/$id': typeof AppKontakteIdRoute
@@ -2716,6 +2724,7 @@ export interface FileRoutesById {
   '/_app/gesellschafter_/steuern': typeof AppGesellschafterSteuernRoute
   '/_app/gesellschafter_/verteilung': typeof AppGesellschafterVerteilungRoute
   '/_app/jahreserklaerung/$jahr': typeof AppJahreserklaerungJahrRoute
+  '/_app/kasse_/einlesen': typeof AppKasseEinlesenRoute
   '/_app/kasse_/tageseinnahme': typeof AppKasseTageseinnahmeRoute
   '/_app/kasse_/zaehlen': typeof AppKasseZaehlenRoute
   '/_app/kontakte/$id': typeof AppKontakteIdRoute
@@ -3035,6 +3044,7 @@ export interface FileRouteTypes {
     | '/gesellschafter/steuern'
     | '/gesellschafter/verteilung'
     | '/jahreserklaerung/$jahr'
+    | '/kasse/einlesen'
     | '/kasse/tageseinnahme'
     | '/kasse/zaehlen'
     | '/kontakte/$id'
@@ -3352,6 +3362,7 @@ export interface FileRouteTypes {
     | '/gesellschafter/steuern'
     | '/gesellschafter/verteilung'
     | '/jahreserklaerung/$jahr'
+    | '/kasse/einlesen'
     | '/kasse/tageseinnahme'
     | '/kasse/zaehlen'
     | '/kontakte/$id'
@@ -3670,6 +3681,7 @@ export interface FileRouteTypes {
     | '/_app/gesellschafter_/steuern'
     | '/_app/gesellschafter_/verteilung'
     | '/_app/jahreserklaerung/$jahr'
+    | '/_app/kasse_/einlesen'
     | '/_app/kasse_/tageseinnahme'
     | '/_app/kasse_/zaehlen'
     | '/_app/kontakte/$id'
@@ -4840,6 +4852,13 @@ declare module '@tanstack/react-router' {
       path: '/jahreserklaerung/$jahr'
       fullPath: '/jahreserklaerung/$jahr'
       preLoaderRoute: typeof AppJahreserklaerungJahrRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/kasse_/einlesen': {
+      id: '/_app/kasse_/einlesen'
+      path: '/kasse/einlesen'
+      fullPath: '/kasse/einlesen'
+      preLoaderRoute: typeof AppKasseEinlesenRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/kasse_/tageseinnahme': {
@@ -6332,6 +6351,7 @@ interface AppRouteChildren {
   AppGesellschafterSteuernRoute: typeof AppGesellschafterSteuernRoute
   AppGesellschafterVerteilungRoute: typeof AppGesellschafterVerteilungRoute
   AppJahreserklaerungJahrRoute: typeof AppJahreserklaerungJahrRoute
+  AppKasseEinlesenRoute: typeof AppKasseEinlesenRoute
   AppKasseTageseinnahmeRoute: typeof AppKasseTageseinnahmeRoute
   AppKasseZaehlenRoute: typeof AppKasseZaehlenRoute
   AppKontakteIdRoute: typeof AppKontakteIdRoute
@@ -6490,6 +6510,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppGesellschafterSteuernRoute: AppGesellschafterSteuernRoute,
   AppGesellschafterVerteilungRoute: AppGesellschafterVerteilungRoute,
   AppJahreserklaerungJahrRoute: AppJahreserklaerungJahrRoute,
+  AppKasseEinlesenRoute: AppKasseEinlesenRoute,
   AppKasseTageseinnahmeRoute: AppKasseTageseinnahmeRoute,
   AppKasseZaehlenRoute: AppKasseZaehlenRoute,
   AppKontakteIdRoute: AppKontakteIdRoute,
@@ -6774,11 +6795,15 @@ export const routeTree = rootRouteImport
   ._addFileTypes<FileRouteTypes>()
 
 import type { getRouter } from './router.tsx'
+
 import type { startInstance } from './start.ts'
+
 declare module '@tanstack/react-start' {
   interface Register {
     ssr: true
+
     router: Awaited<ReturnType<typeof getRouter>>
+
     config: Awaited<ReturnType<typeof startInstance.getOptions>>
   }
 }

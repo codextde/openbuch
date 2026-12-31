@@ -1,6 +1,6 @@
 import { periodKey, periodLabel, type VatPeriod } from "@haben/core";
 import { NewTabLink } from "../../components/NewTabLink.tsx";
-import { MEIN_ELSTER } from "./KapgPortalliste.tsx";
+import { MEIN_ELSTER } from "./mein-elster.ts";
 
 /** Ohne eigene Hersteller-ID: die Meldezeilen als Datei für den Import in Mein ELSTER oder im BZStOnline-Portal */
 export function ZmPortaldatei({ period }: { period: VatPeriod }) {

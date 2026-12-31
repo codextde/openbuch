@@ -1,10 +1,13 @@
--- Wer hinter einer Zahlart der Registrierkasse steht: Danach erkennt der Bankabgleich die Auszahlung der Kartenzahlungen
-CREATE TABLE openbuch_kassen_zahlarten (
-  zahlart text PRIMARY KEY CHECK (length(zahlart) BETWEEN 1 AND 80),
-  anbieter text NOT NULL CHECK (length(anbieter) BETWEEN 1 AND 60),
-  updated_at timestamptz NOT NULL DEFAULT now()
+-- Wie eine Kasse und eine Zahlart aus dem Export der Registrierkasse im Kassenbuch heißen. Am Anbieter erkennt der
+-- Bankabgleich die Auszahlung der Kartenzahlungen, am Namen der Kasse die Folge ihrer Z-Nummern.
+CREATE TABLE openbuch_kassen_namen (
+  art text NOT NULL CHECK (art IN ('kasse', 'zahlart')),
+  schluessel text NOT NULL CHECK (length(schluessel) <= 200),
+  name text NOT NULL CHECK (length(name) <= 60),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (art, schluessel)
 );
-CREATE TRIGGER openbuch_kassen_zahlarten_audit AFTER INSERT OR UPDATE OR DELETE ON openbuch_kassen_zahlarten
+CREATE TRIGGER openbuch_kassen_namen_audit AFTER INSERT OR UPDATE OR DELETE ON openbuch_kassen_namen
   FOR EACH ROW EXECUTE FUNCTION haben_audit();
-CREATE TRIGGER openbuch_kassen_zahlarten_no_truncate BEFORE TRUNCATE ON openbuch_kassen_zahlarten
+CREATE TRIGGER openbuch_kassen_namen_no_truncate BEFORE TRUNCATE ON openbuch_kassen_namen
   FOR EACH STATEMENT EXECUTE FUNCTION haben_reject_truncate();

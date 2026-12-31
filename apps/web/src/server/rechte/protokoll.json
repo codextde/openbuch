@@ -212,7 +212,7 @@
   "openbuch_kanzleisendungen": "inhaber",
   "openbuch_kanzleiversand": "inhaber",
   "openbuch_kapest_vermerke": "inhaber",
-  "openbuch_kassen_zahlarten": "kasse",
+  "openbuch_kassen_namen": "kasse",
   "openbuch_kartenauszahlungen": "exporte",
   "openbuch_kommentare": "inhaber",
   "openbuch_kontakt_aliase": "exporte",

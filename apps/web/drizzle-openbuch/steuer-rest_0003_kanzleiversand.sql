@@ -9,7 +9,7 @@ CREATE TABLE openbuch_kanzleiversand (
   ab date NOT NULL,
   -- true: erst gebucht, false: sobald erfasst
   nur_gebucht boolean NOT NULL DEFAULT true,
-  mit_xml boolean NOT NULL DEFAULT true,
+  mit_xml boolean NOT NULL DEFAULT false,
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE TRIGGER openbuch_kanzleiversand_audit AFTER INSERT OR UPDATE OR DELETE ON openbuch_kanzleiversand

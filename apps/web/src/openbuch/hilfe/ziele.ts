@@ -67,6 +67,7 @@ export const HILFE_JE_SEITE: Readonly<Record<string, string>> = {
   "/jahreserklaerung": "jahreserklaerung",
   "/kasse": "kasse",
   "/kasse/tageseinnahme": "kasse-laden#tageseinnahme-eintragen",
+  "/kasse/einlesen": "kasse-registrierkasse",
   "/kasse/zaehlen": "kasse-zaehlen",
   "/kontakte": "kontakte",
   "/kontakte/$id": "kontakte-verlauf",

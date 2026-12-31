@@ -443,6 +443,7 @@ export const nav: Nav = [
         items: [
           ["kasse", "Überblick"],
           ["kasse-laden", "Kasse im Laden"],
+          ["kasse-registrierkasse", "Registrierkasse"],
           ["kasse-rechnung", "Rechnung bar bezahlt"],
           ["kasse-bareinnahme", "Ohne Rechnung"],
           ["kasse-belege", "Belege"],

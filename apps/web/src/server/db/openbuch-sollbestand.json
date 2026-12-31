@@ -1289,17 +1289,17 @@
         "function": "public.haben_reject_truncate()"
       },
       {
-        "table": "public.openbuch_kassen_zahlarten",
-        "name": "openbuch_kassen_zahlarten_audit",
+        "table": "public.openbuch_kassen_namen",
+        "name": "openbuch_kassen_namen_audit",
         "enabled": "O",
-        "definition": "CREATE TRIGGER openbuch_kassen_zahlarten_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_kassen_zahlarten FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "definition": "CREATE TRIGGER openbuch_kassen_namen_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_kassen_namen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
         "function": "public.haben_audit()"
       },
       {
-        "table": "public.openbuch_kassen_zahlarten",
-        "name": "openbuch_kassen_zahlarten_no_truncate",
+        "table": "public.openbuch_kassen_namen",
+        "name": "openbuch_kassen_namen_no_truncate",
         "enabled": "O",
-        "definition": "CREATE TRIGGER openbuch_kassen_zahlarten_no_truncate BEFORE TRUNCATE ON public.openbuch_kassen_zahlarten FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "definition": "CREATE TRIGGER openbuch_kassen_namen_no_truncate BEFORE TRUNCATE ON public.openbuch_kassen_namen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
         "function": "public.haben_reject_truncate()"
       },
       {

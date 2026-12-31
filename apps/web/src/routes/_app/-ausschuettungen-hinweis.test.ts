@@ -33,7 +33,8 @@ const hinweis = renderToStaticMarkup(createElement(EricHinweis));
 type Daten = Awaited<ReturnType<typeof getAusschuettungen>>;
 const ausschuettung = (id: string, beschlussDate: string): Daten["ausschuettungen"][number] => ({
   id,
-  unklar: null, portal: null,
+  unklar: null,
+  portal: null,
   beschlussDate,
   auszahlungstag: "2026-07-01",
   geschaeftsjahr: 2025,

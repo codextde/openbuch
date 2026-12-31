@@ -14,7 +14,7 @@ import { useAction } from "../../lib/use-action.ts";
 import { datumFehler, useSubmitCheck } from "../../lib/use-submit-check.ts";
 import { nimmKapestVermerkZurueckFn, vermerkeKapestFn } from "../../server/functions/ausschuettung.ts";
 import type { KapestPortal } from "../../server/modules/ausschuettung/index.ts";
-import { MEIN_ELSTER } from "./KapgPortalliste.tsx";
+import { MEIN_ELSTER } from "./mein-elster.ts";
 
 /** Kapitalertragsteuer-Anmeldung in Mein ELSTER: Ausfüllliste und Vermerk der Abgabe, oder der Vermerk mit seinem Rückweg */
 export function KapestMeinElster({ id, beschluss, portal }: { id: string; beschluss: string; portal: KapestPortal }) {

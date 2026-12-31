@@ -6,8 +6,7 @@ import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { Formular } from "../../components/sv-meldeportal/Formular.tsx";
 import { useAction } from "../../lib/use-action.ts";
 import { getKapgPortalliste } from "../../server/functions/annual.ts";
-
-export const MEIN_ELSTER = "https://www.elster.de/eportal/formulare-leistungen/alleformulare";
+import { MEIN_ELSTER } from "./mein-elster.ts";
 
 const NAME = { kst: "Körperschaftsteuererklärung", gewst: "Gewerbesteuererklärung" } as const;
 
