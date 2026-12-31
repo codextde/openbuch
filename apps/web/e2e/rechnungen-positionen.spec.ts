@@ -227,7 +227,6 @@ test("Gutschrift an einen Lieferanten: anlegen, festschreiben, als Beleg gebucht
   await dialog.getByLabel("Straße und Hausnummer").fill("Hafenweg 3");
   await dialog.getByLabel("PLZ").fill("24103");
   await dialog.getByLabel("Ort", { exact: true }).fill("Kiel");
-  await dialog.getByRole("button", { name: "E-Mail-Adresse hinzufügen" }).click();
   await dialog.getByRole("textbox", { name: /^E-Mail/ }).fill("buero@nordlicht.example");
   await dialog.getByLabel("IBAN").fill("DE02120300000000202051");
   await dialog.getByRole("button", { name: "Lieferanten anlegen" }).click();

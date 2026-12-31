@@ -154,7 +154,7 @@ test("Lohn: Gesellschafter-Geschäftsführer anlegen, im laufenden Monat abrechn
   await go(lohnSeite);
   const nav = page.getByRole("navigation", { name: "Hauptnavigation" });
   await expect(nav.getByRole("group", { name: "Personal" }).getByRole("link", { name: "Lohn" })).toBeVisible();
-  await expect(page.getByText(/Noch keine Mitarbeiter\. Den ersten legst du mit „Mitarbeiter anlegen“ an/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Wer rechnet den Lohn ab?" })).toBeVisible();
   expect(await axe(), "/lohn ohne Mitarbeiter").toEqual([]);
   await page.getByRole("link", { name: "Mitarbeiter anlegen" }).click();
   await page.waitForURL("**/lohn/mitarbeiter/neu");

@@ -329,7 +329,7 @@ test("Planung: Die geöffnete Position ist getönt, auch in der stehenden Spalte
 });
 
 test("Auswertungen: „Planung“ nimmt das gewählte Jahr mit, wenn es sich planen lässt", async ({ page }) => {
-  const link = page.locator(".page-head").getByRole("link", { name: "Planung" });
+  const link = page.getByRole("navigation", { name: "Auswertungen", exact: true }).getByRole("link", { name: "Planung" });
   await gehe(page, `/auswertungen?jahr=${JAHR}`);
   await expect(link).toHaveAttribute("href", `/auswertungen/planung?jahr=${JAHR}`);
   await gehe(page, "/auswertungen?jahr=2000");

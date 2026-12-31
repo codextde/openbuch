@@ -193,7 +193,7 @@ export function ContactForm({
           was man bis dahin tippt, ginge verloren (#1824) */}
       <fieldset className="fieldset-plain" disabled={busy}>
         <KontaktAbschnitte
-          kurz={Boolean(onSaved)}
+          kurz={Boolean(onSaved) && !contact}
           grund={{
             initial,
             isNew: !contact,

@@ -537,6 +537,7 @@ test("Kontakt: Auch der Dialog im Rechnungsentwurf schlägt die Kundennummer vor
     await neuenKontaktOeffnen(page);
     const dialog = page.getByRole("dialog", { name: "Neuen Kunden anlegen" });
     await dialog.locator("details.weitere-angaben > summary").click();
+    await dialog.getByText("Rolle, Nummern und Sprache").click();
     const debitor = dialog.getByLabel("DATEV-Debitor", { exact: true });
     await expect(debitor).toHaveAttribute("placeholder", "nächste freie: 10050");
     await dialog.getByLabel("Kundennummer", { exact: true }).fill("10024x");

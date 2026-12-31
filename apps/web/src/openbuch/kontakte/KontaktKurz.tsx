@@ -65,10 +65,10 @@ export function KontaktAbschnitte({
     );
   return (
     <>
-      <section className="form-section" aria-label="Name und E-Mail">
+      <div className="form-section">
         <ContactBasics {...grund} teil="name" />
         <EmailKurz value={grund.kommunikation} onChange={grund.onKommunikation} />
-      </section>
+      </div>
       <ContactAddressFields {...anschrift} kurz />
       <ContactTax {...steuer} teil="haupt" />
       <KontaktMehr fehler={Boolean(steuer.error("gln"))}>
