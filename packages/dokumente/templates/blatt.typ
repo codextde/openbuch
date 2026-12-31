@@ -33,7 +33,16 @@
     let kopf = d.at("followHeader", default: none)
     let davor = marken-auf(p => p < seite)
     let weiter = davor.len() > 0 and marken-auf(p => p >= seite).len() > 0
-    if kopf != none { place(bottom + left, dy: -5mm, box(width: 100%, text(size: 7.5pt, fill: muted, kopf))) }
+    // Mindestens 5 mm vom Blattrand, damit ein Drucker sie nicht abschneidet: Bei wenig Rand rückt sie zum Text hinunter. Kommt sie dabei
+    // neben den Übertrag, wird sie schmaler, und was nicht in die Zeile passt, fällt weg
+    let hoch = calc.clamp(d.at("look", default: (:)).at("marginTop", default: 20) - 9.9, 0, 5) * 1mm
+    let zeile = text(size: 7.5pt, fill: muted, kopf)
+    if kopf != none and hoch >= 2.8mm { place(bottom + left, dy: -hoch, box(width: 100%, zeile)) }
+    if kopf != none and hoch < 2.8mm {
+      set text(top-edge: "cap-height", bottom-edge: "baseline")
+      set par(leading: 0.65em)
+      place(bottom + left, dy: 1.1mm - hoch, box(width: 100% - 45mm, height: 3.8mm, inset: (top: 0.8mm), clip: true, align(top + left, zeile)))
+    }
     if weiter { place(bottom + right, text(fill: muted, uebertrag-zeile(d, davor.last().value))) }
   }
 }
@@ -126,11 +135,14 @@
 
 // Spalten der Tabelle, ihre Breiten und die Textbreite der Beschreibung, gemessen in der Schrift der Tabelle: nur in context darin.
 // Lassen die übrigen der Beschreibung zu wenig Platz, stehen erst die GTIN und dann die Artikelnummer über der Bezeichnung und
-// zuletzt der Rabatt als Satz darunter. Reicht auch das nicht, brechen die übrigen Spalten um, und `beschreibung` ist none.
+// zuletzt der Rabatt als Satz darunter. Reicht auch das nicht, wird eine in der Gestaltung vergrößerte Tabelle so weit kleiner, dass
+// die Zahlen nebeneinander passen (`passend`): bis auf 100 %, dann mit 25 mm für die Beschreibung, zuletzt bis auf 80 %. Sonst brechen
+// die übrigen Spalten um, und `beschreibung` ist none.
 // kopf: Schrift der Spaltenköpfe; innen: Innenabstände für n Spalten; ueber: wie weit die Tabelle über den Satzspiegel ragt
 #let tabellen-plan(d, kopf, innen, ohne: (), ueber: 0mm) = {
   let platz = page.width - page.margin.left.length.to-absolute() - page.margin.right.length.to-absolute() + 2 * ueber.to-absolute()
-  let breite(spalten) = measure(table(
+  let verkleinert(faktor) = inhalt => { show text: set text(size: faktor * 1em); inhalt }
+  let breite(spalten, passend: inhalt => inhalt) = measure(passend(table(
     columns: spalten.len(),
     inset: innen(spalten.len()),
     ..spalten.map(s => if s.key == "description" { box(width: beschreibung-mindestens) } else { kopf(s.label) }),
@@ -138,15 +150,26 @@
       let zwischen = l.at("subtotal", default: none)
       if zwischen == none { () } else { ([],) * (spalten.len() - 1) + (text(font: d.font.semibold, weight: 600, zwischen.value),) }
     }).flatten(),
-  )).width
+  ))).width
   let weicht = ("gtin", "itemNumber", "discount").filter(key => not ohne.contains(key) and d.tableColumns.any(s => s.key == key))
   for anzahl in range(weicht.len() + 1) {
     let spalten = tabellen-spalten(d, ohne: ohne + weicht.slice(0, anzahl))
     let frei = platz - breite(spalten)
-    if frei >= -0.1pt { return (spalten: spalten, breiten: spalten-breiten(spalten), beschreibung: beschreibung-mindestens + frei) }
+    if frei >= -0.1pt { return (spalten: spalten, breiten: spalten-breiten(spalten), beschreibung: beschreibung-mindestens + frei, passend: inhalt => inhalt) }
   }
   let spalten = tabellen-spalten(d, ohne: ohne + weicht)
-  (spalten: spalten, breiten: spalten.map(s => if s.key == "description" { beschreibung-mindestens } else { auto }), beschreibung: none)
+  let schriften = d.at("look", default: (:)).at("type", default: (:))
+  if "table" in schriften or "tableHeader" in schriften {
+    let groesse = schriften.at("table", default: (size: 100)).size
+    let stufen(von, bis, schmal) = range(int(von), int(bis) - 1, step: -5).map(stufe => (stufe / groesse, schmal))
+    for (faktor, schmal) in stufen(groesse - 5, 100, 0mm) + stufen(calc.min(groesse, 100), 80, 20mm) {
+      let frei = platz + schmal.to-absolute() - breite(spalten, passend: verkleinert(faktor))
+      if frei >= -0.1pt {
+        return (spalten: spalten, breiten: spalten-breiten(spalten), beschreibung: beschreibung-mindestens - schmal + frei, passend: verkleinert(faktor))
+      }
+    }
+  }
+  (spalten: spalten, breiten: spalten.map(s => if s.key == "description" { beschreibung-mindestens } else { auto }), beschreibung: none, passend: inhalt => inhalt)
 }
 
 // Eine Position bleibt auf einer Seite (look.keepRows), solange sie neben dem Tabellenkopf auf eine passt: Eine höhere liefe unten aus

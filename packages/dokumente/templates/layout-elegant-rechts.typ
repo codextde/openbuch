@@ -78,6 +78,7 @@
   let kopf = body => bereich("tableHeader", kopf(body))
   let innen = innen-buendig.with((x: 1.6mm, y: 2.4mm))
   let plan = tabellen-plan(d, kopf, innen, ohne: ("pos", "itemNumber", "gtin"))
+  show: plan.passend
   let spalten = plan.spalten
   let n = spalten.len()
   table(

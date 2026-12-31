@@ -179,6 +179,7 @@
 #let bezeichnung(l) = bereich("itemTitle", zellentext(l.description))
 #bereich("table", context {
   let plan = tabellen-plan(d, head, n => innen, ohne: if spiegel.schmal { ("itemNumber", "gtin") } else { () })
+  show: plan.passend
   let spalten = plan.spalten
   table(
   columns: plan.breiten,

@@ -390,6 +390,7 @@
   let kopf = body => bereich("tableHeader", kopf(body))
   // Neben breiten Rändern stehen die Nummern klein über der Beschreibung (raender.typ)
   let plan = tabellen-plan(d, kopf, n => if haengt { inset } else { innen-buendig(inset, n) }, ohne: if spiegel.schmal { ("itemNumber", "gtin") } else { () }, ueber: if haengt { ueberstand(inset.x) } else { 0mm })
+  show: plan.passend
   let spalten = plan.spalten
   let n = spalten.len()
   satz-tabelle(
