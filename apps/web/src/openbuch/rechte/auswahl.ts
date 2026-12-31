@@ -44,8 +44,6 @@ export function bereichWahlen(role: Rolle, grenze: Grenze): BereichWahl[] {
 /** Womit ein Formular für die Rolle beginnt: der ersten Vorlage, die das Konto vergeben darf */
 export const ersteRechte = (role: Rolle, grenze: Grenze): Rechte => vergebbareVorlagen(role, grenze)[0]?.rechte ?? {};
 
-/** Rolle mit dem Namen ihrer Rechte, etwa „Mitarbeiter · Büro“ */
+/** Rolle mit dem Namen ihrer Rechte, etwa „Mitarbeiter · Büro“; ohne einzelne Rechte nur die Rolle */
 export const zugangLabel = (role: Rolle, rechte: Rechte = {}): string =>
-  moeglicheBereiche(role).length === 0 || (role === "steuerberatung" && Object.keys(rechte).length === 0)
-    ? ROLLEN_LABEL[role]
-    : `${ROLLEN_LABEL[role]} · ${vorlagenName(role, rechte)}`;
+  moeglicheBereiche(role).length === 0 || Object.keys(rechte).length === 0 ? ROLLEN_LABEL[role] : `${ROLLEN_LABEL[role]} · ${vorlagenName(role, rechte)}`;

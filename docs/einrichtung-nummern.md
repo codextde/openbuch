@@ -60,13 +60,22 @@ Alle drei Varianten sind zulässig; eine Rechnungsnummer muss nur einmalig sein 
 - **Monatszähler:** Die Auswahl gibt es bei allen Belegarten nur mit `{MM}` und einem Jahresplatzhalter. Entfernst du einen davon, stellt Haben den jeweiligen Zähler auf „beginnt jedes Jahr neu“ zurück.
 - **Beim Einschalten des Monatszählers:** Haben übernimmt passende Nummern aus bereits festgeschriebenen Rechnungen, Angeboten, Auftragsbestätigungen und Lieferscheinen. Eine von Hand gesetzte nächste Nummer wird nicht übernommen und muss danach erneut gesetzt werden. Bereits gespeicherte Monatszählerstände bleiben erhalten.
 - **Zurück auf „beginnt jedes Jahr neu“:** geht nur mit dem Jahr im Format; der Zähler des Jahres steht dann, wo er vor dem Umschalten stand. Ergibt das eine schon vergebene Nummer, meldet Haben sie wie bei einem Formatwechsel (unten).
-- Storno und Korrektur zählen im selben Kreis wie Rechnungen.
+- Storno und Korrektur zählen im selben Kreis wie Rechnungen, außer du gibst ihnen [eigene Nummern](#nummern-der-stornos-und-korrekturen).
 - **Eigener Zähler je Kunde** gibt es für Rechnungen und Angebote, mit beiden Zähler-Arten: Jeder Kunde zählt in einem eigenen Kreis, das Format braucht dann `{KUNDENNR}`.
 
     Beim Einschalten übernimmt der Kundenkreis den höchsten Zählerstand seiner bisherigen Belege und der übernommenen Fremdrechnungen mit seiner Kundennummer in der Nummer, sonst beginnt er bei 1; die nächste Nummer steht auf der Seite des Kontakts. Die Kundennummer muss über alle Kontakte eindeutig sein und ist gesperrt, sobald ein Beleg in ihrem Kreis festgeschrieben ist.
 - Das Format gilt für alles, was ab dann festgeschrieben wird; schon vergebene Nummern bleiben, wie sie sind. Der Zähler läuft beim Wechsel weiter.
 - Ergibt das neue Format eine Nummer, die es schon gibt, schreibt Haben nicht fest, sondern meldet „Die Nummer … ist schon vergeben“; der Zähler bleibt stehen. Das passiert nur bei sehr ähnlichen Formaten.
 - Der Bankabgleich findet die Nummer im Verwendungszweck in jedem Format.
+
+## Nummern der Stornos und Korrekturen
+
+Ab Werk zählen Stornos und Rechnungskorrekturen mit den Rechnungen. Willst du sie getrennt, etwa als `RK-2026-001`, schalte unter **Einstellungen › Rechnungen › Nummern der Stornos und Korrekturen** den eigenen Nummernkreis ein.
+
+- **Format:** Platzhalter wie beim [Nummernformat](#nummernformat), ohne `{KUNDENNR}`. Das Jahr gehört dazu, der Zähler beginnt jedes Jahr bei 1.
+- **Verschieden von den Rechnungen:** Ergäben beide Formate dieselben Nummern, lehnt OpenBuch das Format ab.
+- **Nächste laufende Nummer:** setzt du beim Umstieg aus einem anderen Programm; zurück geht nicht.
+- **Umschalten** geht jederzeit und gilt für alles, was ab dann festgeschrieben wird. Vergebene Nummern bleiben, wie sie sind.
 
 ## Kundennummern
 

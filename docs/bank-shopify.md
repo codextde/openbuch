@@ -6,7 +6,7 @@ description: >-
 
 # Shopify Payments
 
-Shopify Payments kommt als Export der Transaktionen in ein eigenes Konto; einen Abruf gibt es nicht. [Konto anlegen und importieren](bank-zahlungsdienstleister.md#konto-anlegen-und-importieren) geht wie bei den anderen Dienstleistern.
+Shopify Payments kommt als Export der Transaktionen in ein eigenes Konto, oder OpenBuch ruft Zahlungen und Bestellungen selbst ab: [Webshops](webshops.md#shopify-verbinden). Beide Wege erkennen dieselbe Transaktion wieder. [Konto anlegen und importieren](bank-zahlungsdienstleister.md#konto-anlegen-und-importieren) geht wie bei den anderen Dienstleistern.
 
 ## Auszahlungen im Export
 

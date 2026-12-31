@@ -47,6 +47,8 @@ Je Bereich wählst du **Kein Zugriff**, **Ansehen** oder **Bearbeiten**. Was sic
 | Einstellungen | Firma, Gestaltung, Texte und Nummern |
 | Zugänge verwalten | Mitarbeiter und Steuerberatung einladen, Rechte ändern, sperren |
 
+Ganz ohne Bereich geht es für Mitarbeiter, die nur ihre eigenen Abrechnungen sehen sollen: [Meine Unterlagen](meine-unterlagen.md).
+
 Seiten ohne Recht stehen nicht im Menü und öffnen sich nicht; die Schnellsuche findet nur, was der Zugang sehen darf. Knöpfe, für die ein zweites Recht nötig ist, fehlen: **Rest ausbuchen** an der Rechnung braucht „Bank“, das Lastschriftmandat am Kontakt „Überweisungen und Lastschriften“. Eine Vorlage für Dauerbelege oder wiederkehrende Rechnungen öffnet sich ohne das Recht zum Buchen oder Abschließen nur zum Ansehen. Entscheidend ist der Server: Er prüft jede Anfrage.
 
 ## Aufgaben, Kommentare und Benachrichtigungen

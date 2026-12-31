@@ -59,6 +59,8 @@ export interface TakenOverInvoice extends RebuiltInvoice {
   origin: { externalSource: string; externalId: string } | { lexofficeVoucherId: string };
   /** Referenzen BT-11 bis BT-19 und Verwendungszweck (BT-83) aus dem Fremdsystem (#2554, #688); ohne Angabe leer */
   referenzen?: Partial<ReferenceColumns> & { paymentReference: string };
+  /** Schon bezahlt, etwa beim Zahlungsdienst eines Webshops: worüber und wann (openbuch/einnahme.ts) */
+  bezahlt?: { via: string; on: string } | undefined;
   /**
    * Storno aus dem Fremdsystem (#1900): hebt die Rechnung `correctsId` auf und trägt deren Käufer, wie ein Storno in Haben
    * (buyerForFinalization); sonst eine Rechnung mit dem Käufer von heute
@@ -108,6 +110,7 @@ function entwurfsWerte(p: TakenOverInvoice) {
     exemptionReason: p.exemptionReason ?? "",
     taxDetails: p.taxDetails ?? null,
     ...p.referenzen,
+    ...(p.bezahlt ? { paymentMethod: "bereits_bezahlt" as const, paidVia: p.bezahlt.via, paidOn: p.bezahlt.on } : {}),
     net: p.totals.net,
     tax: p.totals.tax,
     gross: p.totals.gross,

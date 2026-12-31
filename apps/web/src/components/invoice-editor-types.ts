@@ -169,6 +169,8 @@ type EditorKontext = {
   numberMonthly: boolean;
   /** Zähler kreist je Kunde (#1426): die Vorschau folgt dem Kreis des gewählten Kontakts */
   numberPerCustomer: boolean;
+  /** Format des eigenen Kreises für Stornos und Korrekturen; null: Sie zählen mit den Rechnungen */
+  korrekturformat: string | null;
   /** Zuletzt festgeschriebene Rechnung je Kreis (#713), Schlüssel wie bei numberCounters */
   lastFinalized?: Record<string, FinalizedCircleRef>;
   /** Für die Fälligkeit: Feiertage im Bundesland */

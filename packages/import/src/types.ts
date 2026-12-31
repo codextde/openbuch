@@ -41,6 +41,8 @@ export type StatementFormat =
   /** Abruf der Balance Transactions über die Stripe-API (#1280) */
   | "stripe-api"
   | "shopify-payments-csv"
+  | "shopify-payments-api"
+  | "woocommerce-api"
   | "ebay-csv"
   | "ebay-api"
   /** Abruf des Guthabens bzw. der Auszahlungen über die API (openbuch/), kein Dateiimport */
@@ -66,6 +68,8 @@ export const PSP_FORMATS: StatementFormat[] = [
   "stripe-csv",
   "stripe-api",
   "shopify-payments-csv",
+  "shopify-payments-api",
+  "woocommerce-api",
   "ebay-csv",
   "ebay-api",
   "mollie-api",
@@ -92,6 +96,8 @@ export const PSP_FORMAT_PROVIDER: Partial<Record<StatementFormat, PaymentProvide
   "stripe-csv": "stripe",
   "stripe-api": "stripe",
   "shopify-payments-csv": "shopify",
+  "shopify-payments-api": "shopify",
+  "woocommerce-api": "woocommerce",
   "ebay-csv": "ebay",
   "mollie-api": "mollie",
   "sumup-api": "sumup",

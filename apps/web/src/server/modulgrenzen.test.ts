@@ -180,6 +180,7 @@ describe("Struktur der Module", () => {
         "anmeldung-geraet.ts",
         "app-lock-middleware.ts",
         "app-sperre.ts",
+        "ausgehend.ts",
         "auth.ts",
         "auth-transaction.ts",
         "auth-session.ts",

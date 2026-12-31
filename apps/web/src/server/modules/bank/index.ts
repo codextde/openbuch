@@ -105,7 +105,7 @@ export { eingangZurRechnungOffen } from "./eingang-zur-rechnung.ts";
 export { mahnBankstand } from "./mahn-bankstand.ts";
 export { learnedDirectSuggestions } from "./learned-suggestions.ts";
 export { allocateTransfer, allocateTransferIn, freieGegenbuchungen, transferSchema, type FreieGegenbuchung } from "./transfers.ts";
-export { allocate, allocateExchangeDifferenceIn, allocateIn, allocateSplit, allocationSchema, splitSchema } from "./allocation.ts";
+export { allocate, allocateExchangeDifferenceIn, allocateIn, allocateSplit, allocateSplitIn, allocationSchema, splitSchema } from "./allocation.ts";
 export { gemeldeteVoranmeldungen, lockAllocatedTransactions, reverseAllocation, reverseAllocationIn, reverseAllocationSchema } from "./allocation-reversal.ts";
 export { allocateWithRest, allocateWithRestIn, restSchema } from "./allocation-rest.ts";
 export { bookWriteOff, listWriteOffs, reverseWriteOff, writeOff, writeOffSchema } from "./write-offs.ts";

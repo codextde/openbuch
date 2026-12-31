@@ -2,6 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 import { bestaetigen, durchlaufSeite, einrichten, faktenZeigen, ohneAxeVerstoesse } from "./einrichtung.ts";
 import { pickOption } from "./pick-option.ts";
 import { gehe, mitServerAufrufen, warteAufSeite } from "./warten.ts";
+import { ANONYMOUS } from "./daten.ts";
+import { sitzungAuffrischen } from "./frische-sitzung.ts";
+import { zugangAnlegen } from "./zugaenge.ts";
 
 /**
  * Eine Angestellte vom Einstellen bis zur festgeschriebenen, gebuchten Entgeltabrechnung für Januar 2027 (docs/lohn.md):
@@ -231,5 +234,56 @@ test("Umstieg: Schritt abhaken, früheren Arbeitgeber eintragen, abgerechnete Mo
   await dialog.getByRole("button", { name: "Abbrechen" }).click();
   await expect(dialog).toBeHidden();
   await ohneAxeVerstoesse(page, ["/lohn/umstieg"], { unten: true });
+  expect(pageErrors).toEqual([]);
+});
+
+test("Meine Unterlagen: per Link eingeladen sieht Lena nur ihre fertige Abrechnung", async ({ browser }) => {
+  await go("/lohn");
+  await page.getByRole("link", { name: "Lena Sommer", exact: true }).first().click();
+  const karte = page.getByRole("region", { name: "Meine Unterlagen" });
+  await sitzungAuffrischen();
+  const bis = karte.getByLabel("Zugriff bis (optional)");
+  await bis.fill("31.2.2031");
+  await karte.getByRole("button", { name: "Einladungslink erzeugen" }).click();
+  await expect(bis).toHaveAttribute("aria-invalid", "true");
+  await bis.fill("31.3.2031");
+  await karte.getByRole("button", { name: "Einladungslink erzeugen" }).click();
+  const link = karte.getByRole("textbox", { name: /^Einladungslink für „Lena Sommer“ · sieht nur die eigenen Unterlagen/ });
+  await expect(link).toHaveValue(/\/einladung\//);
+
+  const context = await browser.newContext(ANONYMOUS);
+  const lena = await context.newPage();
+  await gehe(lena, await link.inputValue());
+  await zugangAnlegen(lena, { name: "Lena Sommer", email: "lena.sommer@example.com", password: "mitarbeiter-passwort-e2e" }, "/meine-unterlagen");
+  // Der Entwurf für Februar steht nicht da
+  const januar = lena.getByRole("region", { name: "Abrechnungen 2027" }).getByRole("row", { name: /Januar 2027/ });
+  await expect(januar).toContainText("2.322,75");
+  await expect(lena.getByRole("row", { name: /Februar 2027/ })).toHaveCount(0);
+  const pfad = await januar.getByRole("link", { name: "Abrechnung Januar 2027 herunterladen" }).getAttribute("href");
+  expect((await lena.request.get(pfad!)).headers()["content-disposition"]).toContain("Entgeltabrechnung-2027-01-Sommer-Lena");
+
+  // Im Menü nur das, und alles andere bleibt zu
+  const menue = await lena
+    .getByRole("navigation", { name: "Hauptnavigation" })
+    .locator("a[href^='/']")
+    .evaluateAll((alle) => [...new Set(alle.map((a) => new URL((a as HTMLAnchorElement).href).pathname))].sort());
+  expect(menue).toEqual(["/benachrichtigungen", "/hilfe/meine-unterlagen.html", "/meine-unterlagen", "/zugang"]);
+  for (const seite of ["/lohn", "/rechnungen", "/kontakte", "/einstellungen"]) {
+    await lena.goto(seite);
+    expect(new URL(lena.url()).pathname, seite).toBe("/meine-unterlagen");
+  }
+  const id = pfad!.match(/[0-9a-f-]{36}/)![0];
+  expect((await lena.request.get(`/api/lohn/abrechnung/${id}`)).status()).toBe(403);
+  await ohneAxeVerstoesse(lena, ["/meine-unterlagen"], { unten: true });
+
+  // Getrennt ist sofort Schluss, der Zugang selbst bleibt
+  await gehe(page, new URL(page.url()).pathname);
+  await expect(karte.getByText("lena.sommer@example.com")).toBeVisible();
+  await expect(bis).toHaveValue("31.03.2031");
+  await karte.getByRole("button", { name: "Trennen" }).click();
+  await bestaetigen(page, "Trennen");
+  await expect(karte.getByRole("button", { name: "Einladungslink erzeugen" })).toBeVisible();
+  expect((await lena.request.get(pfad!)).status()).toBe(404);
+  await context.close();
   expect(pageErrors).toEqual([]);
 });

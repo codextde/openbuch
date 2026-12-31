@@ -7,9 +7,12 @@ const testEinstellungen = <A, S>(adresse: A, schalter: S) => ({
   GOCARDLESS_API_URL: adresse,
   QONTO_API_URL: adresse,
   MAILPOSTFACH_URL: adresse,
+  SHOP_API_URL: adresse,
+  AMAZON_BUSINESS_API_URL: adresse,
   FINTS_LOKALE_TESTBANK: schalter,
 });
 
+/** Was OpenBuch zu den Variablen von Haben (env.ts) dazugibt */
 export const openbuchEinstellungen = <A, S>(testAdresse: A, testSchalter: S) => ({
   ...testEinstellungen(testAdresse, testSchalter),
   /** Der wahlweise Dienst in deploy/texterkennung */
@@ -17,4 +20,8 @@ export const openbuchEinstellungen = <A, S>(testAdresse: A, testSchalter: S) => 
     .url({ protocol: /^https?$/ })
     .optional()
     .meta({ ebene: "instanz", description: "Adresse des eigenen Dienstes für die Texterkennung in Scans und Fotos. Ohne Angabe bleibt sie aus." }),
+  OPENBUCH_BELEGORDNER: z.string().startsWith("/", "ein absoluter Pfad im Container, etwa /belegordner").optional().meta({
+    ebene: "instanz",
+    description: "Ordner im Container, unter dem OpenBuch überwachte Belegordner anbietet. Ohne Angabe gibt es nur WebDAV.",
+  }),
 });

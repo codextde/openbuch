@@ -6,9 +6,34 @@ import type { ScheduledJob } from "./scheduled-job.ts";
 /** Jobs von OpenBuch im Minutentakt; sie laufen neben den stündlichen */
 export const openbuchMinutenjobs = ({
   sicherheitshinweise,
+  runDueBelegordner,
+  runDueAmazonEinkaeufe,
 }: {
   sicherheitshinweise: () => Promise<{ gesendet: number; fehler: string[] }>;
+  runDueBelegordner: () => Promise<{ neu: number; fehler: string[] }>;
+  runDueAmazonEinkaeufe: () => Promise<{ neu: number; fehler: string[] }>;
 }): ScheduledJob[] => [
+  {
+    task: "receipt_folders",
+    label: "Belegordner",
+    run: async () => {
+      const { neu, fehler } = await runDueBelegordner();
+      if (neu > 0) console.log(`Belegordner: ${neu} Belege übernommen`);
+      for (const meldung of fehler) console.warn(meldung);
+      return fehler.length === 0;
+    },
+  },
+  {
+    // Die Umsätze liest er einmal am Tag; im Minutentakt holt er nur, was Amazon inzwischen bereitgelegt hat
+    task: "amazon_purchases",
+    label: "Amazon-Einkäufe",
+    run: async () => {
+      const { neu, fehler } = await runDueAmazonEinkaeufe();
+      if (neu > 0) console.log(`Amazon-Einkäufe: ${neu} Belege geholt`);
+      for (const meldung of fehler) console.warn(meldung);
+      return fehler.length === 0;
+    },
+  },
   {
     task: "security_mails",
     label: "Sicherheitshinweise",
@@ -32,6 +57,7 @@ interface Module {
   runDueOnlineZahlungen: () => Promise<{ bezahlt: number; gebucht: number; fehler: string[] }>;
   mahnlauf: () => Promise<{ gesendet: number; fehler: string[] }>;
   runDueQonto: () => Promise<{ ok: boolean; meldung: string } | null>;
+  runDueShops: () => Promise<{ shops: number; fehler: string[] }>;
   runDueKanzleiversand: () => Promise<{ gesendet: number; fehler: number } | null>;
   schluesselAufraeumen: () => Promise<number>;
   runDueTexterkennung: () => Promise<{ gelesen: number; aufgegeben: number; dienstFehlt: boolean }>;
@@ -41,6 +67,7 @@ interface Module {
 export const openbuchJobs = ({
   versendeAusstehende,
   runDueOnlineZahlungen,
+  runDueShops,
   mahnlauf,
   runDueMonatsAfa,
   runDueQonto,
@@ -67,6 +94,16 @@ export const openbuchJobs = ({
     run: async () => {
       const { bezahlt, gebucht, fehler } = await runDueOnlineZahlungen();
       if (bezahlt > 0 || gebucht > 0) console.log(`Online-Zahlungen: ${bezahlt} eingegangen, ${gebucht} gebucht`);
+      for (const meldung of fehler) console.warn(meldung);
+      return fehler.length === 0;
+    },
+  },
+  {
+    // Nach dem Abruf der Zahlungsdienstleister: Die Zahlungen zu den Bestellungen sind da
+    task: "webshops",
+    label: "Webshops",
+    run: async () => {
+      const { fehler } = await runDueShops();
       for (const meldung of fehler) console.warn(meldung);
       return fehler.length === 0;
     },

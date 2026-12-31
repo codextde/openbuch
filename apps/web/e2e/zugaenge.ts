@@ -43,14 +43,14 @@ export async function inhaberEinladen(owner: Page, name: string): Promise<string
   return link.inputValue();
 }
 
-/** Legt auf der geöffneten Einladung den Zugang an, ohne Passkey, und endet auf der Übersicht */
-export async function zugangAnlegen(page: Page, { name, email, password }: Person): Promise<void> {
+/** Legt auf der geöffneten Einladung den Zugang an, ohne Passkey, und endet auf seiner Startseite */
+export async function zugangAnlegen(page: Page, { name, email, password }: Person, start = "/"): Promise<void> {
   await page.getByLabel("Name").fill(name);
   await page.getByLabel("E-Mail").fill(email);
   await page.getByLabel("Passwort").fill(password);
   await page.getByRole("button", { name: "Zugang anlegen" }).click();
   await page.getByRole("link", { name: "Später" }).click();
-  await page.waitForURL((adresse) => adresse.pathname === "/");
+  await page.waitForURL((adresse) => adresse.pathname === start);
 }
 
 /** Wählt im Menü eines Zugangs unter Einstellungen › Sicherheit einen Punkt */

@@ -26,6 +26,8 @@ const ABRUF_NAMEN: Record<string, string> = {
   sumup: "der SumUp-Abruf",
   gocardless: "der GoCardless-Abruf",
   qonto: "der Qonto-Abruf",
+  shopify: "der Shopify-Abruf",
+  woocommerce: "der WooCommerce-Abruf",
 } satisfies Record<(typeof INTERNAL_PROVIDERS)[number], string>;
 
 /**

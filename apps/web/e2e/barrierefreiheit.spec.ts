@@ -149,6 +149,10 @@ const PAGES = [
   "/einstellungen/protokoll?ansicht=anmeldungen",
   "/einstellungen/kundenportal",
   "/einstellungen/online-zahlung",
+  "/einstellungen?bereich=erweiterungen",
+  "/einstellungen/webshops",
+  "/einstellungen/amazon-business",
+  "/einstellungen/belegordner",
   "/firmen",
   "/firmen/neu",
   // Frage nach der Postleitzahl, für jedes Token dieselbe; den Beleg dahinter prüft kundenportal.spec.ts
@@ -186,6 +190,7 @@ const PAGES = [
   "/steuerberatung",
   // „Mein Zugang“ von „vertrieb“; die Rolle selbst prüft vertrieb.spec.ts
   "/zugang",
+  "/meine-unterlagen",
   "/handy",
   "/austausch",
   // Link für ein neues Passwort, hier ungültig; das Formular prüft passwort.spec.ts (#2300)

@@ -8,9 +8,10 @@ export interface KontextKonto {
   role: Rolle;
   konto: Rolle;
   rechte: Rechte;
+  unterlagen?: boolean;
 }
 
-export const seitenKonto = ({ konto, rechte }: KontextKonto): SeitenKonto => ({ role: konto, rechte });
+export const seitenKonto = ({ konto, rechte, unterlagen = false }: KontextKonto): SeitenKonto => ({ role: konto, rechte, unterlagen });
 
 export const hatEinzelrechte = ({ konto, rechte }: KontextKonto) => konto === "mitarbeiter" || (konto === "steuerberatung" && Object.keys(rechte).length > 0);
 
@@ -22,8 +23,17 @@ export const bearbeitetPfad = (user: KontextKonto, pfad: string) => {
   return ansicht !== null && !ansicht.nurLesen && ansicht.ansicht === "inhaber";
 };
 
-/** Gruppen der Hauptnavigation, auf die Seiten des Kontos gekürzt; ohne einzelne Rechte die der Rolle */
-export function navGruppen(user: KontextKonto): readonly NavGroup[] {
+const FUER_MICH: NavGroup = {
+  label: "Für mich",
+  icon: "badge",
+  hinweis: "Deine eigenen Abrechnungen und Bescheinigungen",
+  links: [{ to: "/meine-unterlagen", icon: "payroll", label: "Meine Unterlagen", fest: true }],
+};
+
+/** Gruppen der Hauptnavigation, auf die Seiten des Kontos gekürzt; ohne einzelne Rechte die der Rolle, dazu die eigenen Unterlagen */
+export const navGruppen = (user: KontextKonto): readonly NavGroup[] => (user.unterlagen ? [...gruppenDerRolle(user), FUER_MICH] : gruppenDerRolle(user));
+
+function gruppenDerRolle(user: KontextKonto): readonly NavGroup[] {
   if (user.konto === "inhaber") return NAV_GROUPS;
   if (user.konto === "vertrieb") return VERTRIEB_NAV;
   if (!hatEinzelrechte(user)) return STEUERBERATUNG_NAV;
