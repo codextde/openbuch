@@ -9,6 +9,7 @@ export const nav: Nav = [
   ["index", "Start"],
   ["ueberblick", "Übersicht"],
   ["gehostet", "Ohne eigenen Server"],
+  ["was-openbuch-nicht-kann", "Was OpenBuch nicht kann"],
   {
     label: "Installation",
     items: [

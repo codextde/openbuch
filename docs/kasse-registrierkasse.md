@@ -41,4 +41,4 @@ Eine elektronische Kasse mit TSE meldest du innerhalb eines Monats, nachdem du s
 
 Hast du einen Export nach DSFinV-K eingelesen, zeigt OpenBuch darunter Hersteller, Modell und Seriennummer der Kasse und die Seriennummer der TSE zum Kopieren. Das Anschaffungsdatum und die Zertifizierungs-ID der TSE („BSI-K-TR-…“) stehen in den Unterlagen der Kasse. OpenBuch sendet die Meldung nicht.
 
-Führst du eine offene Ladenkasse ohne elektronisches System, musst du nichts melden. Dann genügt das [Kassenbuch](kasse.md) mit einem [Zählprotokoll](kasse-zaehlen.md) je Tag.
+Führst du eine offene Ladenkasse ohne elektronisches System, musst du nichts melden. Ab 2028 ist eine elektronische Kasse Pflicht, wenn der Gesamtumsatz über 100.000 € liegt und davon 12.000 € oder mehr bar eingehen (§ 146b AO, BGBl. 2026 I Nr. 412). Dann genügt das [Kassenbuch](kasse.md) mit einem [Zählprotokoll](kasse-zaehlen.md) je Tag.
