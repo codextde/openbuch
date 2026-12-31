@@ -126,6 +126,20 @@ export const ERWEITERTE_RECHTE: readonly ErweitertesRecht[] = [
     hint: "Liest, schreibt und löscht die internen Notizen an Kontakten. „Kontakte lesen“ zeigt sie nicht.",
   },
   {
+    scope: "kontakte:ablegen",
+    label: "Unterlagen an Kontakten ablegen",
+    kurz: "Ablegen",
+    zeilenLabel: "Kontakte: Unterlagen ablegen",
+    hint: "Legt Dateien an einem Kontakt ab, etwa vom iPhone. Liest weder Kontakte noch Unterlagen; die Antwort nennt nur den Namen des Kontakts, bei dem die Datei liegt.",
+  },
+  {
+    scope: "kontakte:unterlagen",
+    label: "Unterlagen der Kontakte lesen",
+    kurz: "Unterlagen",
+    zeilenLabel: "Kontakte: Unterlagen lesen",
+    hint: "Listet die Unterlagen der Kontakte auf und lädt sie herunter, etwa Verträge. In OpenBuch sieht sie nur der Inhaber.",
+  },
+  {
     scope: "kontakte:bankdaten",
     label: "Bankdaten der Kontakte",
     kurz: "Bankdaten",

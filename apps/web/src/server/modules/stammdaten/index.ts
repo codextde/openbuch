@@ -328,6 +328,7 @@ export {
   type ContactPerson,
   type ContactPersonInput,
 } from "./contact-persons.ts";
+export { kontakteZurAblage, vorhandeneUnterlage } from "./openbuch/kontakt-ablage.ts";
 export { addContactFile, deleteContactFile, listContactFiles, loadContactFile, updateContactFile } from "./contact-files.ts";
 export {
   contactNoteTextSchema,

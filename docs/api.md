@@ -166,6 +166,8 @@ Mit jedem Recht der REST-API gehen `GET /token`, `/laender`, `/kategorien` und `
 | `kontakte:schreiben` | dazu `POST /kontakte`, `PATCH /kontakte/{id}`, `POST`, `PATCH` und `DELETE` für Ansprechpartner; ohne Bankverbindungen und Steuernummer |
 | `kontakte:bankdaten` | Bankverbindungen und Steuernummer der Kontakte: lesen zusammen mit `kontakte:lesen`, setzen und ändern mit `kontakte:schreiben` ([Bankverbindungen](api-kontakte.md#bankverbindungen-am-kontakt)) |
 | `kontakte:notizen` | nur `/kontakte/{id}/notizen`: lesen, anlegen, ändern, löschen; schließt `kontakte:lesen` nicht ein |
+| `kontakte:ablegen` | nur `POST /kontakte/{id}/unterlagen` und `POST /kontakte/unterlagen`; liest weder Kontakte noch Unterlagen |
+| `kontakte:unterlagen` | nur `GET /kontakte/{id}/unterlagen` und `GET /kontakte/{id}/unterlagen/{unterlageId}/datei` |
 | `mandate:lesen` | `GET /kontakte/{id}/mandate`, `GET /mandate/{id}` |
 | `mandate:schreiben` | dazu `POST /kontakte/{id}/mandate`, `POST /mandate/{id}/widerruf` |
 | `rechnungen:lesen` | `GET /rechnungen`, `GET /rechnungen/{id}`, `GET /rechnungen/{id}/pdf`, `GET /rechnungen/{id}/xml`, `GET /rechnungen/{id}/mahnungen` samt PDF, `GET /rechnungen/{id}/anhaenge`, `GET /rechnungen/nummernkreis`, `GET /rechnungen/wiederkehrend`, `GET /rechnungen/wiederkehrend/{id}` |

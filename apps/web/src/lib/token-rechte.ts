@@ -23,6 +23,8 @@ export const TOKEN_SCOPES = [
   "kontakte:lesen",
   "kontakte:schreiben",
   "kontakte:notizen",
+  "kontakte:ablegen",
+  "kontakte:unterlagen",
   "kontakte:bankdaten",
   "mandate:lesen",
   "mandate:schreiben",
@@ -86,6 +88,8 @@ export const TOKEN_SCOPE_LABELS: Record<TokenScope, string> = {
   "kontakte:lesen": "API: Kontakte und Ansprechpartner lesen, ohne Bankverbindung und Steuernummer",
   "kontakte:schreiben": "API: Kontakte und Ansprechpartner lesen, anlegen, ändern und archivieren, ohne Bankverbindung und Steuernummer",
   "kontakte:notizen": "API: Interne Notizen an Kontakten lesen, anlegen, ändern und löschen",
+  "kontakte:ablegen": "API: Dateien an Kontakten ablegen, ohne Kontakte oder Unterlagen zu sehen",
+  "kontakte:unterlagen": "API: Unterlagen der Kontakte auflisten und herunterladen",
   "kontakte:bankdaten":
     "API: Bankverbindungen und Steuernummer der Kontakte lesen und mit kontakte:schreiben auch ändern; an diese IBAN gehen deine Überweisungen an Lieferanten",
   "mandate:lesen": "API: SEPA-Lastschriftmandate der Kunden mit Kontoinhaber und IBAN lesen",
