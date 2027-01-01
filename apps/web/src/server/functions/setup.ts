@@ -79,7 +79,8 @@ export const getAuthState = createServerFn({ method: "GET" }).handler(async () =
       ])
     : [null, [], false, null, false, false];
   const logo = company?.navLogo ? await logoInfo() : null;
-  const hier = user && company ? await weitereFirmen(user.id, company) : [];
+  // Die App ist mit einer Firma verbunden; eine andere hat dort ihre eigene Verbindung
+  const hier = user && company && !user.inApp ? await weitereFirmen(user.id, company) : [];
   return {
     oidc: oidcPublicConfig(),
     // Öffentlich, auch vor der Anmeldung: nur die vier Angaben des Betreibers (#949), `null` ohne HABEN_BETREIBER_*

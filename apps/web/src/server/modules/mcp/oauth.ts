@@ -1,12 +1,23 @@
 import { createHash, randomBytes } from "node:crypto";
 import { readBodyLimited } from "../../body-limit.ts";
+import { APP_CLIENT_ID } from "../../../openbuch/app/vertrag.ts";
+import { appErlaubt } from "../../app-geraete.ts";
 import { withActor } from "../../db/actor.ts";
 import { db, schema } from "../../db/index.ts";
 import { jeFirma } from "../../firmen/kontext.ts";
 import { freshLogin } from "../../frische-anmeldung.ts";
 import { ohneEndSchraegstriche } from "../../pfad.ts";
 import { currentTokenOwners, tokenEvent } from "../../token-responsibility.ts";
-import { authenticateClient, erlaubteRedirectUri, findClient, hashSecret, OAuthError, registerClient, type OAuthClient } from "./oauth-clients.ts";
+import {
+  authenticateClient,
+  erlaubteRedirectUri,
+  findClient,
+  hashSecret,
+  istOpenBuchApp,
+  OAuthError,
+  registerClient,
+  type OAuthClient,
+} from "./oauth-clients.ts";
 import { type AppFreigabe, type Erteilt, erteilteRechte, trenneApp, verbindeApp, verlangteRechte } from "./oauth-apps.ts";
 import {
   authorizationServerMetadata,
@@ -21,6 +32,7 @@ import { formular, parseJson } from "./oauth-body.ts";
 import { limited, resetOAuthRateLimit } from "./oauth-rate-limit.ts";
 import { redirectUriMatches } from "./oauth-redirect.ts";
 import { deleteUsedRefreshTokens, issueTokens, refresh, revokeReused } from "./oauth-refresh.ts";
+import { erneuereApp } from "./openbuch-app-erneuern.ts";
 import { mcpEnabled, type TokenScope } from "./tokens.ts";
 
 /*
@@ -31,7 +43,8 @@ import { mcpEnabled, type TokenScope } from "./tokens.ts";
  * Verantwortliche und der Hauptschalter gelten damit wie für ein selbst angelegtes Token. Jede Verbindung liest
  * („haben:lesen“); weitere Rechte (OAUTH_EXTRA_SCOPES) wählt der Inhaber einzeln auf der Zustimmungsseite. Codes leben 60 Sekunden im Speicher (ein Prozess, wie das Rate-Limit), Tokens nur als SHA-256 in der Datenbank.
  * Dieselben Wege nutzen Apps für die REST-API (oauth-apps.ts): Nennt eine Anfrage in `scope` deren Rechte, gelten nur die.
- * Ist der Zugang ausgeschaltet (ab Werk), gibt es den Weg nicht: jeder Endpunkt antwortet 404, auch die Zustimmungsseite.
+ * Ist der Zugang ausgeschaltet (ab Werk), gibt es den Weg nicht: jeder Endpunkt antwortet 404, auch die Zustimmungsseite. Die
+ * OpenBuch-App hat ihren eigenen Schalter und ihre eigene Zustimmung (openbuch-app-verbinden.ts).
  */
 
 const CODE_TTL_MS = 60_000;
@@ -39,6 +52,7 @@ const CODE_TTL_MS = 60_000;
 /* ---------- Autorisierung ---------- */
 
 const NOT_AVAILABLE = "Die Verbindung von KI-Assistenten ist in Haben nicht verfügbar.";
+const APP_AUS = "Die OpenBuch-App ist für diese Firma nicht erlaubt. Ein Inhaber schaltet sie unter „Am Handy“ ein.";
 
 /** Ob es den OAuth-Weg gerade gibt; ohne ihn zeigt /oauth/autorisieren „Seite nicht gefunden“ */
 export const oauthAvailable = mcpEnabled;
@@ -68,7 +82,7 @@ export type AuthorizeCheck =
       rechte: TokenScope[] | null;
     };
 
-const withQuery = (uri: string, params: Record<string, string | undefined>) => {
+export const withQuery = (uri: string, params: Record<string, string | undefined>) => {
   const url = new URL(uri);
   for (const [key, value] of Object.entries(params)) if (value !== undefined) url.searchParams.set(key, value);
   return url.toString();
@@ -84,7 +98,8 @@ const sameResource = (value: string) => [mcpResourceUrl(), `${baseUrl()}/api/v1`
  * (RFC 6749 3.3). Eine App muss nennen, was sie braucht (verlangteRechte).
  */
 export async function checkAuthorizeRequest(params: AuthorizeParams): Promise<AuthorizeCheck> {
-  if (!(await mcpEnabled())) return { kind: "fehler", message: NOT_AVAILABLE };
+  const app = params.client_id === APP_CLIENT_ID;
+  if (!(await (app ? appErlaubt() : mcpEnabled()))) return { kind: "fehler", message: app ? APP_AUS : NOT_AVAILABLE };
   const client = params.client_id ? await findClient(params.client_id) : undefined;
   if (!client) return { kind: "fehler", message: "Dieser Client ist in Haben nicht registriert. Bitte die Verbindung im KI-Assistenten neu einrichten." };
   const redirectUri = params.redirect_uri ?? (client.redirectUris.length === 1 ? client.redirectUris[0] : undefined);
@@ -115,6 +130,8 @@ interface PendingCode {
   userId: string;
   erteilt: Erteilt;
   app: boolean;
+  /** Nur bei der OpenBuch-App: legt Gerät und Token an, statt einer Verbindung des Inhabers */
+  abschluss?: (now: Date) => Promise<{ id: string; response: unknown }>;
   expiresAt: number;
   /** Gesetzt, sobald jemand den Code einlöst: die Verbindung, die daraus entsteht; null ohne */
   eingeloest?: Promise<string | null>;
@@ -149,6 +166,8 @@ export async function decideAuthorization(
   now = Date.now(),
   freigabe?: AppFreigabe,
 ): Promise<string> {
+  // Ihre Zustimmung gehört zu einer Person und einem Gerät, diese hier zur ganzen Buchhaltung
+  if (params.client_id === APP_CLIENT_ID) throw new OAuthError("invalid_request", "Die OpenBuch-App verbindest du auf ihrer eigenen Seite.");
   const check = await checkAuthorizeRequest(params);
   if (check.kind === "fehler") throw new OAuthError("invalid_request", check.message);
   if (check.kind === "zurueck") return check.url;
@@ -163,16 +182,23 @@ export async function decideAuthorization(
         finalizeSource: null,
         finalizeUnpaid: false,
       };
+  return mitCode(check, { userId: owner.id, erteilt, app: check.rechte !== null }, now);
+}
+
+/** Merkt sich die Zustimmung zu einer geprüften Anfrage und gibt die Adresse mit dem Code zurück */
+export function mitCode(
+  check: Extract<AuthorizeCheck, { kind: "ok" }>,
+  zustimmung: Pick<PendingCode, "userId" | "erteilt" | "app" | "abschluss">,
+  now: number,
+): string {
   for (const [key, pending] of codes) if (pending.expiresAt + (pending.eingeloest ? CODE_MERKEN_MS : 0) <= now) codes.delete(key);
   const code = randomBytes(32).toString("base64url");
   codes.set(hashSecret(code), {
     clientId: check.client.id,
     redirectUri: check.redirectUri,
     codeChallenge: check.codeChallenge,
-    userId: owner.id,
-    erteilt,
-    app: check.rechte !== null,
     expiresAt: now + CODE_TTL_MS,
+    ...zustimmung,
   });
   return withQuery(check.redirectUri, { code, state: check.state, iss: baseUrl() });
 }
@@ -208,6 +234,7 @@ async function verbinden(client: OAuthClient, pending: PendingCode, form: URLSea
     s256(verifier) !== pending.codeChallenge
   )
     throw new OAuthError("invalid_grant", "Code ungültig, abgelaufen oder schon benutzt.");
+  if (pending.abschluss) return pending.abschluss(now);
   if (!(await currentTokenOwners(db, now)).has(pending.userId)) throw new OAuthError("invalid_grant", "Die Zustimmung gilt nicht mehr.");
 
   const tokens = issueTokens(now, pending.erteilt.scopes);
@@ -295,13 +322,26 @@ export async function handleRegister(request: Request): Promise<Response> {
   }
 }
 
+/** Ob sich im Body die OpenBuch-App meldet; die Anfrage bleibt lesbar */
+const vonOpenBuchApp = async (request: Request): Promise<boolean> => {
+  const kopie = request.clone();
+  return smallBody(kopie)
+    .then((body) => formular(kopie, body).get("client_id") === APP_CLIENT_ID)
+    .catch(() => false);
+};
+
 /** Token und Trennen: 30 je Minute und Adresse; Body als Formular (RFC 6749), JSON wird ebenfalls angenommen */
 async function clientAnfrage(request: Request, endpoint: string, run: (client: OAuthClient, form: URLSearchParams) => Promise<unknown>): Promise<Response> {
-  if (!(await mcpEnabled())) return notFound();
+  const eingeschaltet = await mcpEnabled();
+  if (!eingeschaltet && !(await vonOpenBuchApp(request))) return notFound();
   try {
     if (limited(request, endpoint, 30, 60_000)) throw new OAuthError("temporarily_unavailable", "Zu viele Anfragen.", 429);
     const form = formular(request, await smallBody(request));
-    return json(await run(await authenticateClient(request, form), form));
+    const client = await authenticateClient(request, form);
+    // 403 statt 401: Die App behält ihre Verbindung, bis der Inhaber sie wieder erlaubt
+    if (istOpenBuchApp(client) && !(await appErlaubt())) throw new OAuthError("forbidden", APP_AUS, 403);
+    if (!istOpenBuchApp(client) && !eingeschaltet) return notFound();
+    return json(await run(client, form));
   } catch (error) {
     return oauthError(error);
   }
@@ -312,7 +352,7 @@ export const handleToken = (request: Request, now = new Date()) =>
   clientAnfrage(request, "token", async (client, form) => {
     const grant = form.get("grant_type");
     if (grant === "authorization_code") return exchangeCode(client, form, now);
-    if (grant === "refresh_token") return refresh(client, form, now);
+    if (grant === "refresh_token") return istOpenBuchApp(client) ? erneuereApp(client, form, now) : refresh(client, form, now);
     throw new OAuthError("unsupported_grant_type", "Nur authorization_code und refresh_token.");
   });
 

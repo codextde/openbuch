@@ -396,3 +396,5 @@
 .beleg-bezahlen { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .beleg-bezahlen .actions { margin: 0; }
 .beleg-zuviel { color: var(--danger-ink); font-weight: 600; }
+/* Nur im Browser oder nur in der OpenBuch-App (openbuch/app/in-der-app.ts) */
+[data-in-app] .nicht-in-der-app, :root:not([data-in-app]) .nur-in-der-app { display: none !important; }

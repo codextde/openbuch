@@ -159,6 +159,8 @@ export const PROTOKOLL_BEREICHE = {
       openbuch_zweitadressen: "Zweite E-Mail-Adresse",
       openbuch_vertraute_browser: "Browser ohne zweiten Schritt",
       openbuch_app_sperren: "App-Sperre",
+      openbuch_app_geraete: "Gerät mit der OpenBuch-App",
+      openbuch_app_einstellung: "OpenBuch-App erlaubt",
       openbuch_postfach: "Adresse für Rechnungen",
       two_factor: "Authenticator-App",
       passkey: "Passkey",

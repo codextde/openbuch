@@ -64,7 +64,7 @@ export async function confirmSsoSession(userId: string) {
     .values({ userId, issuer: proof.issuer, role: proof.role, confirmedAt: proof.checkedAt })
     .onConflictDoUpdate({ target: [schema.ssoRoles.userId, schema.ssoRoles.issuer], set: { role: proof.role, confirmedAt: proof.checkedAt } });
   await setzeSsoRechte(tx, userId, proof.role, proof.rechte ?? {});
-  if (proof.role !== "inhaber") await disableResponsibleTokens(tx, userId, "system:oidc");
+  if (proof.role !== "inhaber") await disableResponsibleTokens(tx, userId, "system:oidc", { ohneApp: true });
   if (previous && previous.role !== proof.role) await tx.delete(schema.session).where(eq(schema.session.userId, userId));
   // Die Firmen gelten für alle Sitzungen der Person, sonst stünde eine entzogene weiter an den älteren (#3918)
   const ssoCompanies = proof.companies ?? null;

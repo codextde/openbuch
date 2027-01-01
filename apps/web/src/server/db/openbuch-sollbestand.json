@@ -393,6 +393,34 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_app_einstellung",
+        "name": "openbuch_app_einstellung_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_app_einstellung_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_app_einstellung FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_app_einstellung",
+        "name": "openbuch_app_einstellung_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_app_einstellung_truncate BEFORE TRUNCATE ON public.openbuch_app_einstellung FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_app_geraete",
+        "name": "openbuch_app_geraete_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_app_geraete_audit AFTER INSERT OR DELETE ON public.openbuch_app_geraete FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_app_geraete",
+        "name": "openbuch_app_geraete_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_app_geraete_truncate BEFORE TRUNCATE ON public.openbuch_app_geraete FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_app_sperren",
         "name": "openbuch_app_sperren_audit",
         "enabled": "O",

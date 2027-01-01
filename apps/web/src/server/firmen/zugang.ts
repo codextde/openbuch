@@ -6,6 +6,7 @@ import { openbuchVertrauteBrowser } from "../db/openbuch/konto.ts";
 import { openbuchFirmenSitzungen, openbuchFirmenZugaenge as zugaenge } from "../db/openbuch/firmen.ts";
 import { UserError } from "../errors.ts";
 import type { Rolle } from "../../lib/rollen.ts";
+import { APP_ANMELDUNG } from "../../openbuch/app/vertrag.ts";
 import { uebernehmeEinladungsrechte } from "../rechte/schreiben.ts";
 import { alleLinksBeenden, verlangeEigenenZugang, zugangSperren } from "./eigener-zugang.ts";
 import { GESTOERT, wennErreichbar } from "./erreichbar.ts";
@@ -38,7 +39,8 @@ const GEZAEHLT_HOECHSTENS = 1000;
 
 /** Der erste Aufruf der Firma in einer Sitzung ist dort die Anmeldung: für die Liste der Zugänge und „seit dem letzten Besuch“ */
 async function alsAnmeldungZaehlen(sitzung: Sitzung, userId: string, role: Rolle): Promise<void> {
-  if (gezaehlt.has(sitzung.id)) return;
+  // Die OpenBuch-App holt sich bei jedem Öffnen eine Sitzung; angemeldet hat sich die Person beim Verbinden
+  if (sitzung.loginMethod === APP_ANMELDUNG || gezaehlt.has(sitzung.id)) return;
   const neu = await db.insert(openbuchFirmenSitzungen).values({ sitzung: sitzung.id, userId }).onConflictDoNothing().returning();
   if (neu.length > 0) await recordLogin(userId, role, typeof sitzung.loginMethod === "string" ? sitzung.loginMethod : "firmenwechsel", undefined, sitzung);
   if (gezaehlt.size >= GEZAEHLT_HOECHSTENS) gezaehlt.clear();
