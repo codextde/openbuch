@@ -2,6 +2,7 @@ import { type SQL, sql } from "drizzle-orm";
 import { sichtbareAufgaben } from "../../rechte/aufgaben-sicht.ts";
 import type { Betrachter } from "../../rechte/betrachter.ts";
 import type { VerlaufGruppe } from "../../../openbuch/verlauf/arten.ts";
+import { gueltigeFassung } from "../auswertungen/index.ts";
 
 /*
  * Quellen der Zeitleiste: je Art ein SELECT mit denselben Spalten (art, id, tag, zeit, daten). `tag` ist der Tag, zu dem der
@@ -51,7 +52,8 @@ const belegeQuelle: SQL = sql`
   union all select 'archiv', v.id, v.date, v.created_at,
     jsonb_build_object('nummer', v.number, 'typ', v.type, 'betrag', v.gross, 'waehrung', v.currency) from lexoffice_vouchers v
     where v.contact_id = any(array(select id from kette))
-      and not exists (select 1 from invoices i where i.lexoffice_voucher_id = v.id) and not exists (select 1 from documents d where d.lexoffice_voucher_id = v.id)`;
+      and not exists (select 1 from invoices i where i.lexoffice_voucher_id = v.id) and not exists (select 1 from documents d where d.lexoffice_voucher_id = v.id)
+      and ${gueltigeFassung("v")}`;
 
 /** Aufgehobene Zahlungen und ihre Gegenzeilen heben sich auf und fehlen beide */
 const gilt = (tabelle: string) => sql.raw(`p.reverses_id is null and not exists (select 1 from ${tabelle} r where r.reverses_id = p.id)`);

@@ -23,6 +23,7 @@ import { mitZielland, ossHinweis } from "./oss-hinweis.ts";
 import { texts, TEXTS, type Texts } from "./i18n.ts";
 import { columnAmount, discountText, sheetLines } from "./positionen.ts";
 import { asDraft, draftFilename, type DraftPdf } from "./entwurf.ts";
+import { mitErsatzzeichen } from "./ersatzzeichen.ts";
 import { renderBilder } from "./positionsbilder.ts";
 import { setzeVorlage } from "./satz.ts";
 import { mitSpalten, uebertraege } from "./openbuch/spalten.ts";
@@ -162,7 +163,8 @@ export function documentPdfData<L extends InvoiceDocumentLine>(
 }
 
 /** Druckfertige Texte für das Typst-Template; formatiert wird ausschließlich hier. */
-export function pdfData(doc: InvoiceDocument) {
+export function pdfData(beleg: InvoiceDocument) {
+  const doc = mitErsatzzeichen(beleg);
   const { buyer } = doc;
   const t = texts(doc.language, doc.currency);
   const { title, art } = rechnungstitel(doc, t);

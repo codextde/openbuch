@@ -1,6 +1,6 @@
 import { STEUER_POSTEN, STEUER_POSTEN_KEYS, DARLEHEN_TEILE, DARLEHEN_TEIL_KEYS, formatEuro, STEUERARTEN, steuerartenFor, vorauswahlUmsatz } from "@haben/core";
 import { postenZurWahl } from "../modules/posten/index.ts";
-import { gbrPartnerNumberSchema, loadCompany } from "../modules/stammdaten/index.ts";
+import { loadCompany } from "../modules/stammdaten/index.ts";
 import { UMSATZ_FILTER } from "../../lib/umsatz-filter.ts";
 import { umsatzZuordnung } from "./bank-zuordnung.ts";
 import { createServerFn } from "@tanstack/react-start";
@@ -8,12 +8,7 @@ import { z } from "zod";
 import {
   accountSchema,
   accountSettingsSchema,
-  allocate,
   allocateTransfer,
-  allocateDirectDebitBatch,
-  allocateDirectDebitReturn,
-  allocateSplit,
-  allocationSchema,
   ausgeblendetSumme,
   gemeldeteVoranmeldungen,
   gemeldeteUstJahre,
@@ -37,13 +32,10 @@ import {
   updateAccount,
   zuordnungAufheben,
   reverseAllocationSchema,
-  splitSchema,
   transactionDetail,
   transferSchema,
-  allocateWithRest,
   allocateFeesToDocument,
   feesSchema,
-  restSchema,
   reverseWriteOff,
   writeOff,
   writeOffSchema,
@@ -224,36 +216,12 @@ export const transferBetweenAccounts = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const allocateTransaction = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(allocationSchema)
-  .handler(async ({ data, context }) => {
-    await allocate(context.user.id, data);
-    return { ok: true };
-  });
-
 /** Notiz zu einer Direktbuchung ergänzen oder ändern (#2438) */
 export const saveAllocationNoteFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(z.object({ id: z.uuid(), note: noteSchema }))
   .handler(async ({ data, context }) => {
     await saveAllocationNote(context.user.id, data.id, data.note);
-    return { ok: true };
-  });
-
-export const splitTransaction = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(splitSchema)
-  .handler(async ({ data, context }) => {
-    await allocateSplit(context.user.id, data);
-    return { ok: true };
-  });
-
-export const allocateTransactionWithRest = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(restSchema)
-  .handler(async ({ data, context }) => {
-    await allocateWithRest(context.user.id, data);
     return { ok: true };
   });
 
@@ -378,23 +346,5 @@ export const removeEnableBanking = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .handler(async ({ context }) => {
     await deleteEnableBankingSettings(context.user.id);
-    return { ok: true };
-  });
-
-/** Sammelgutschrift einer Lastschriftdatei auf ihre Rechnungen aufteilen (#445) */
-export const allocateDirectDebitBatchFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(z.object({ transactionId: z.uuid(), partnerNumber: gbrPartnerNumberSchema.optional() }))
-  .handler(async ({ data, context }) => {
-    await allocateDirectDebitBatch(context.user.id, data.transactionId, data.partnerNumber);
-    return { ok: true };
-  });
-
-/** Rücklastschrift ihrer Lastschrift zuordnen, Entgelt als Bankgebühr (#445) */
-export const allocateDirectDebitReturnFn = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
-  .validator(z.object({ transactionId: z.uuid(), partnerNumber: gbrPartnerNumberSchema.optional() }))
-  .handler(async ({ data, context }) => {
-    await allocateDirectDebitReturn(context.user.id, data.transactionId, data.partnerNumber);
     return { ok: true };
   });

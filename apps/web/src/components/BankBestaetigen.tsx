@@ -6,6 +6,7 @@ import { useAction } from "../lib/use-action.ts";
 import { confirmProposalsFn } from "../server/functions/bank-bestaetigen.ts";
 import { BANK_BESTAETIGEN_GRUPPE, BANK_MARKIEREN_GRUPPE } from "../lib/tastenkuerzel.ts";
 import { useTastenkuerzel } from "../lib/use-tastenkuerzel.ts";
+import { mitVoranmeldungFrage } from "../lib/voranmeldung-rueckfrage.ts";
 import { restOffen, TransactionStatus } from "./BankStatus.tsx";
 import { ButtonTip } from "./ButtonTip.tsx";
 import { Icon } from "./Icon.tsx";
@@ -26,7 +27,7 @@ const waehlbarerUmsatz = (u: MitVorschlag) => Boolean(u.bestaetigung) || (u.open
 /** Markierung der offenen Umsätze; Umsätze, die nicht mehr in der Liste stehen, fallen heraus */
 export function useBestaetigen<U extends MitVorschlag>(umsaetze: readonly U[]) {
   const router = useRouter();
-  const confirmFn = useServerFn(confirmProposalsFn);
+  const confirmFn = mitVoranmeldungFrage(useServerFn(confirmProposalsFn));
   const action = useAction();
   const [marked, setMarked] = useState<ReadonlySet<string>>(new Set());
   /** Umsätze mit Vorschlag: nur sie lassen sich bestätigen */

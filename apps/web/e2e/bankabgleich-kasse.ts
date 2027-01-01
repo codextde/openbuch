@@ -81,14 +81,15 @@ export async function kartenauszahlungZuordnen(page: Page, actor: string) {
   await expect(page.getByRole("region", { name: "Kartenzahlungen, noch nicht ausgezahlt" })).toHaveCount(0);
 }
 
-async function gebuchterBeleg(actor: string) {
+/** `nr` macht die Datei und die Rechnungsnummer eindeutig */
+export async function gebuchterBeleg(actor: string, nr = 118, documentDate = "2026-10-03") {
   const documents = await import("../src/server/modules/belege/index.ts");
-  const { id } = await documents.uploadDocument(actor, { bytes: new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 11]), filename: "rechnung.jpg" });
+  const { id } = await documents.uploadDocument(actor, { bytes: new Uint8Array([0xff, 0xd8, 0xff, 0xe0, nr]), filename: "rechnung.jpg" });
   await documents.updateDocument(actor, id, {
     supplierName: "Kaffeerösterei Beispiel GmbH",
     supplierUstId: "",
-    invoiceNumber: "K-118",
-    documentDate: "2026-10-03",
+    invoiceNumber: `K-${nr}`,
+    documentDate,
     dueDate: null,
     payment: "bank",
     note: "",

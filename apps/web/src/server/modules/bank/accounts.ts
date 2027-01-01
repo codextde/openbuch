@@ -21,6 +21,7 @@ import { today } from "../../today.ts";
 import { anfangsbestandEintragen, anfangsbestandMoeglich, anfangsbestandSchema, saldoAngaben } from "./dienstleister-saldo.ts";
 import { KONTEN_OHNE_BANK } from "../../db/openbuch/konten-ohne-geld.ts";
 import { fruehereIbans, kontenAusserSumme, kontoZurFrueherenIban } from "./konto-ibans.ts";
+import { letzterBankstand } from "./letzter-bankstand.ts";
 import { nichtPrivat, zaehlePrivat } from "./privat-kennzeichnung.ts";
 import { bankLedgerIndexSchema, freierLedgerIndex, geldkontoAendern, geldkontoFest, neuesGeldkonto, neuesSachkontoPruefen } from "./sachkonto.ts";
 import { loadCompany } from "../stammdaten/index.ts";
@@ -103,6 +104,8 @@ export async function listAccounts() {
         /** Zählt im Gesamtstand mit */
         inSumme: !ausserSumme.has(account.id) && !KONTEN_OHNE_BANK.includes(account.id),
         lastImport: last ?? null,
+        /** Nur wenn der neueste Import keinen Kontostand nennt (#4343) */
+        letzterBankstand: last?.closingBalance === null && !dienstleister ? await letzterBankstand(account.id) : null,
         openCount,
         privateCount,
         hasTransactions: (gesamt?.n ?? 0) > 0,

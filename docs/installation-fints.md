@@ -68,7 +68,7 @@ Unter **Einstellungen › Bank** stehen an jedem Konto:
 
 Eine neue Bank, eine andere Adresse oder ein anderer Anmeldename gehen nur in den ersten fünf Minuten nach deiner Anmeldung, denn dorthin schickt OpenBuch künftig die PIN. Richtest du eine Bank ein oder änderst du ihre Adresse, bekommen alle Inhaber eine Meldung auf der Übersicht und eine E-Mail. Eine neue PIN zum selben Zugang geht immer.
 
-Haben nimmt CAMT, wenn die Bank es für das Konto anbietet, sonst MT940. Manche Banken schicken CAMT immer oder bei einzelnen Abrufen ohne gebuchten Saldo, etwa Vivid Business. Die Umsätze übernimmt Haben trotzdem; einen Kontostand zeigt das Konto dann erst wieder, wenn die Bank einen nennt. Nennt sie nie einen, trag den [Anfangsbestand](bank-von-hand.md#anfangsbestand) ein.
+Haben nimmt CAMT, wenn die Bank es für das Konto anbietet, sonst MT940. Manche Banken schicken CAMT immer oder bei einzelnen Abrufen ohne gebuchten Saldo, etwa Vivid Business. Die Umsätze übernimmt Haben trotzdem; das Konto zeigt dann den [letzten Kontostand, den die Bank genannt hat](bank-konten.md), plus die Umsätze danach. Nannte sie noch nie einen, trag den [Anfangsbestand](bank-von-hand.md#anfangsbestand) ein.
 
 ??? info "Jahr bei MT940"
 

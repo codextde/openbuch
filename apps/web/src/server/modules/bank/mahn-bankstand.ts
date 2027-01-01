@@ -1,9 +1,10 @@
 import { abweichenderEmpfaenger, compactIban, germanDay, type MatchTransaction, suggestMatches, vomKundenGezahlt } from "@haben/core";
-import { GEFILTERTER_EXPORT, lueckenlosBis, nenntBeginn } from "@haben/import";
+import { lueckenlosBis, nenntBeginn } from "@haben/import";
 import { and, eq, gt, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { bankAccountIncludedSql, bankOpenAmountSql, echterImport } from "../../db/bank-open.ts";
 import { db, schema } from "../../db/index.ts";
 import { eingangZurRechnungOffen } from "./eingang-zur-rechnung.ts";
+import { abgedecktBis, lieferungen, ungefiltert, vollstaendigBis } from "./import-abdeckung.ts";
 import { fruehereIbans } from "./konto-ibans.ts";
 import { openItems } from "./offene-posten.ts";
 import { nichtPrivat } from "./privat-kennzeichnung.ts";
@@ -15,21 +16,6 @@ import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
  * Was der Bankabgleich vor einer vorbereiteten Zahlungserinnerung sagt (#4064): wie aktuell das Konto ist und ob dort ein Eingang
  * wartet. Ein Treffer zu viel kostet nur eine Erinnerung, die später geht; einer zu wenig mahnt jemanden, der schon gezahlt hat.
  */
-
-/** Weiter reicht kein Import: Dateien enthalten auch Vorgemerktes mit späterem Datum */
-const importTag = sql`(${schema.bankImports.createdAt} at time zone 'Europe/Berlin')::date`;
-
-/**
- * Bis wohin ein Import die Umsätze lückenlos kennt: bei einem Abruf in Teilen, bis wohin er vollständig ist (`checkpoint`), sonst das
- * Ende des Zeitraums oder der letzte Umsatz. FinTS fragt immer bis heute; sein Zeitraum endet mit dem Tag des Kontostands (#4348)
- */
-const vollstaendigBis = sql`case when ${schema.bankImports.format} = 'fints' then ${importTag} when exists (select 1 from import_batches b where b.bank_import_id = ${schema.bankImports.id})
-  then (select max(b.checkpoint) from import_batches b where b.bank_import_id = ${schema.bankImports.id})
-  else coalesce(${schema.bankImports.periodTo}, (select max(t.booking_date) from bank_transactions t where t.import_id = ${schema.bankImports.id}))
-end`;
-
-/** Ein gefilterter Export enthält nur die Treffer einer Suche, nennt aber den ganzen Zeitraum */
-const ungefiltert = sql`${schema.bankImports.warnings}::text not like ${`%${GEFILTERTER_EXPORT}%`}`;
 
 /**
  * Bis zu welchem Tag Haben alle Umsätze eines Kontos kennt, angefangen beim Tag der Rechnung: Fehlt dazwischen ein Auszug, kann
@@ -46,12 +32,13 @@ async function umsaetzeBis(ibans: readonly string[]): Promise<(iban: string, sei
       iban: a.iban,
       format: i.format,
       von: importKenntAb,
-      bis: sql<string>`least(${vollstaendigBis}, ${importTag})::text`,
+      bis: abgedecktBis,
       anfang: i.openingBalance,
       ende: i.closingBalance,
     })
     .from(a)
     .innerJoin(i, eq(i.bankAccountId, a.id))
+    .leftJoin(lieferungen, eq(lieferungen.importId, i.id))
     .where(
       and(
         or(
@@ -65,7 +52,6 @@ async function umsaetzeBis(ibans: readonly string[]): Promise<(iban: string, sei
         echterImport,
         ungefiltert,
         ne(i.format, FORMAT_VON_HAND),
-        // least() übergeht null; ohne bekanntes Ende bliebe sonst der Tag des Imports
         isNotNull(vollstaendigBis),
       ),
     );

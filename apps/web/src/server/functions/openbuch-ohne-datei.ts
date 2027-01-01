@@ -20,9 +20,12 @@ import { belegdateiAlsPdf, DocumentError, eigenbelegErfassen, getDauereinnahme, 
 import { ownAccountsOverview } from "../modules/eigene-konten/index.ts";
 import { einnahmeErfassen, einnahmeSchema, minderbareEinnahmen, UmsatzgrenzeError } from "../modules/rechnungen/index.ts";
 import { listCustomerChoicesWithCountry, listGbrPartners, loadCompany } from "../modules/stammdaten/index.ts";
+import { mitVoranmeldungFrage } from "../modules/umsatzsteuer/index.ts";
 import { verlangeRecht } from "../rechte/konto.ts";
 import { today } from "../today.ts";
 import { categoryOptions } from "./category-options.ts";
+import { voranmeldungenSchema } from "./schemas.ts";
+import { voranmeldungenAus } from "./voranmeldung-formular.ts";
 
 /* Ausgaben und Einnahmen ohne Datei und Zahlungen über das private Konto */
 
@@ -71,7 +74,7 @@ export const getEinnahmeVorgaben = createServerFn({ method: "GET" })
     };
   });
 
-/** Angaben als JSON im Feld `angaben`, dazu wahlweise eine Datei; ohne Datei entsteht ein Eigenbeleg */
+/** Angaben als JSON im Feld `angaben`, dazu wahlweise eine Datei; ohne Datei entsteht ein Eigenbeleg. `voranmeldungen` wie in voranmeldungenSchema */
 export const einnahmeErfassenFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((data: unknown) => {
@@ -80,13 +83,17 @@ export const einnahmeErfassenFn = createServerFn({ method: "POST" })
     return {
       angaben: einnahmeSchema.parse(JSON.parse(z.string().max(20_000).parse(data.get("angaben")))),
       file: file instanceof File && file.size > 0 ? file : null,
+      voranmeldungen: voranmeldungenAus(data),
     };
   })
-  .handler(async ({ data: { angaben, file }, context }) => {
+  .handler(async ({ data: { angaben, file, voranmeldungen }, context }) => {
     if (file && file.size > MAX_DOCUMENT_SIZE) throw new DocumentError(`${file.name}: größer als 20 MB.`);
     const pdf = file ? await belegdateiAlsPdf({ bytes: new Uint8Array(await file.arrayBuffer()), filename: file.name }) : null;
     try {
-      return { status: "final" as const, ...(await einnahmeErfassen(context.user.id, context.user.name, angaben, pdf, kleinunternehmerStand)) };
+      return await mitVoranmeldungFrage(voranmeldungen, async () => ({
+        status: "final" as const,
+        ...(await einnahmeErfassen(context.user.id, context.user.name, angaben, pdf, kleinunternehmerStand)),
+      }));
     } catch (error) {
       if (!(error instanceof UmsatzgrenzeError)) throw error;
       const { umsatz, rechnung, grenze, vorjahresumsatz } = error;
@@ -111,18 +118,18 @@ export const getZahlungswege = createServerFn({ method: "GET" })
 
 export const privatZahlenFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(privatZahlungSchema)
-  .handler(({ data, context }) => privatZahlen(context.user.id, data));
+  .validator(privatZahlungSchema.and(voranmeldungenSchema))
+  .handler(({ data, context }) => mitVoranmeldungFrage(data.voranmeldungen, () => privatZahlen(context.user.id, data)));
 
 export const verrechnenFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(verrechnungSchema)
-  .handler(({ data, context }) => verrechnen(context.user.id, data));
+  .validator(verrechnungSchema.and(voranmeldungenSchema))
+  .handler(({ data, context }) => mitVoranmeldungFrage(data.voranmeldungen, () => verrechnen(context.user.id, data)));
 
 export const bauabzugBuchenFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(zahlungSchema)
-  .handler(({ data, context }) => bauabzugBuchen(context.user.id, data));
+  .validator(zahlungSchema.and(voranmeldungenSchema))
+  .handler(({ data, context }) => mitVoranmeldungFrage(data.voranmeldungen, () => bauabzugBuchen(context.user.id, data)));
 
 /** Private Zahlung, Verrechnung oder Bauabzugsteuer zurücknehmen; `data` ist die Zuordnung */
 export const zahlungZuruecknehmenFn = createServerFn({ method: "POST" })

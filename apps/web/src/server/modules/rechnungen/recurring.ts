@@ -261,7 +261,9 @@ const importedSchema = recurringInputSchema
  * vom Aufrufer (31 = Monatsende). Gibt die ID der neuen Vorlage zurück.
  */
 export async function importRecurringPaused(tx: Tx, input: ImportedRecurring): Promise<string> {
-  const row = importedSchema.parse(input);
+  const importiert = importedSchema.parse(input);
+  // Der Kunde aus der Quelle kann inzwischen in einem anderen Kontakt aufgegangen sein
+  const row = { ...importiert, contactId: await heutigeKontaktId(importiert.contactId, tx) };
   if (!Number.isInteger(input.anchorDay) || input.anchorDay < 1 || input.anchorDay > 31) throw new RecurringError("Ankertag ungültig.");
   await checkCustomer(tx, row.contactId);
   await pruefeVorlagenKostenstellen(tx, row.lines);

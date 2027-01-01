@@ -47,6 +47,8 @@ vi.mock("../modules/eigene-konten/index.ts", () => ({
 }));
 vi.mock("../modules/auswertungen/index.ts", () => ({ kleinunternehmerStand: vi.fn() }));
 vi.mock("../modules/bank/index.ts", () => ({ dauerbelegNichtVorschlagen: M.dauerbelegNichtVorschlagen }));
+// Nur das Buchen aus dem Bankabgleich braucht sie (#4413), hier geprüft wird das Speichern der Vorlage
+vi.mock("../modules/umsatzsteuer/index.ts", () => ({ mitVoranmeldungFrage: vi.fn() }));
 vi.mock("../modules/belege/index.ts", async () => {
   const { z } = await import("zod");
   return {

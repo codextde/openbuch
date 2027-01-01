@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import type { Zuordnung } from "../../routes/_app/-bank-zuordnung-zustand.ts";
 import { formatDate } from "../../lib/format.ts";
+import { mitVoranmeldungFrage } from "../../lib/voranmeldung-rueckfrage.ts";
 import { alsRueckforderungFn, beantworteZahlungFn } from "../../server/functions/bank-abgleich.ts";
 import type { BelegDerZahlung } from "../../server/modules/bank/index.ts";
 
@@ -115,7 +116,7 @@ function Fragt({ z, zahlung }: { z: Zuordnung; zahlung: Zahlung }) {
 
 /** Antwort merken; bei „Nein“ danach buchen, was auf die Antwort gewartet hat */
 function useAntwort(z: Zuordnung, { belege }: Zahlung) {
-  const beantworte = useServerFn(beantworteZahlungFn);
+  const beantworte = mitVoranmeldungFrage(useServerFn(beantworteZahlungFn));
   return (gehoert: boolean, danach: Zuordnung["frage"] = null) =>
     void z.runAndAdvance(async () => {
       await beantworte({ data: { transactionId: z.tx.id, documentIds: belege.map((b) => b.documentId), gehoert } });

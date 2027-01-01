@@ -10,6 +10,7 @@ import { land } from "../../../lib/land.ts";
 import { newRequestId } from "../../../lib/request-id.ts";
 import { useAction } from "../../../lib/use-action.ts";
 import { datumFehler, useSubmitCheck } from "../../../lib/use-submit-check.ts";
+import { mitVoranmeldungFrage } from "../../../lib/voranmeldung-rueckfrage.ts";
 import { finalizeSelfBilling, type getNewSelfBilling } from "../../../server/functions/self-billings.ts";
 
 export type NewSelfBilling = Awaited<ReturnType<typeof getNewSelfBilling>>;
@@ -61,7 +62,7 @@ const zeroRateErrors = (lines: readonly LineState[], smallBusiness: boolean) =>
 /** Zustand des Formulars; eigene Datei, damit der Start ihn nicht mitlädt (scripts/startcode) */
 export function useSelfBilling(data: NewSelfBilling) {
   const navigate = useNavigate();
-  const finalize = useServerFn(finalizeSelfBilling);
+  const finalize = mitVoranmeldungFrage(useServerFn(finalizeSelfBilling), "festschreiben");
   const { busy, notice, run } = useAction();
   const requestId = useRef<string | null>(null);
   const [newName, setNewName] = useState<string | null>(null);

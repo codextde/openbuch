@@ -13,7 +13,8 @@ import {
   type Zinsabschnitt,
   zinsenJePosten,
 } from "@haben/core";
-import { dunningLayoutData, dunningRate } from "./dunning-layout-data.ts";
+import { dunningLayoutData, dunningRate, dunningReference } from "./dunning-layout-data.ts";
+import { briefMitErsatzzeichen } from "./ersatzzeichen.ts";
 import { accountHolder, formatDate, formatIban } from "./format.ts";
 import { TEXTS } from "./i18n.ts";
 import { authorData, recipientLines, senderData, senderLine } from "./anschrift.ts";
@@ -52,7 +53,9 @@ const ratenzusatz = ({ nr, von, einbehalt }: { nr: number; von: number; einbehal
   einbehalt ? (nr === von ? ", Sicherheitseinbehalt" : "") : `, Rate ${nr} von ${von}`;
 
 /** Druckfertige Texte für templates/mahnung.typ */
-export function dunningPdfData(doc: DunningDocument) {
+export function dunningPdfData(brief: DunningDocument) {
+  // GiroCode und Zahlungslink bekommen die genauen Angaben: Sie stehen als Bild und kodiert auf dem Blatt
+  const doc = briefMitErsatzzeichen(brief, ["invoice", "payments"]);
   const { seller, buyer, amounts } = doc;
   const details = dunningLayoutData(doc);
   const { salutation, intro } = splitDunningSalutation(doc.intro.trim());
@@ -89,11 +92,11 @@ export function dunningPdfData(doc: DunningDocument) {
   const girocode =
     seller.iban && doc.options?.giroCode !== false
       ? girocodeSvg({
-          name: accountHolder(seller),
+          name: accountHolder(brief.seller),
           iban: seller.iban,
           ...(seller.bic ? { bic: seller.bic } : {}),
           amount: amounts.total,
-          text: details.paymentDetails.reference,
+          text: dunningReference(brief.invoice),
         })
       : null;
   return {
@@ -124,7 +127,7 @@ export function dunningPdfData(doc: DunningDocument) {
       ...(doc.invoice.skontoExpired ? [`Das Skonto aus der ${worte.wort} ist mit Ablauf der Skontofrist entfallen.`] : []),
     ].join(" "),
     qr: girocode,
-    ...paymentLinkData(doc.paymentLink, { betrag: amounts.total, nummer: doc.invoice.number, waehrung: "EUR" }, TEXTS.de, doc, girocode),
+    ...paymentLinkData(doc.paymentLink, { betrag: amounts.total, nummer: brief.invoice.number, waehrung: "EUR" }, TEXTS.de, doc, girocode),
     totalAmount: amounts.total,
     closing: doc.closing.trim(),
     closingFormatted: parseTextFormatting(doc.closing.trim()),

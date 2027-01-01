@@ -38,7 +38,7 @@ import {
   quoteTemplate,
   vorlagenangaben,
 } from "../modules/rechnungen/index.ts";
-import { fastbillRecurringOrigin, mocoRecurringOrigin, sevdeskRecurringOrigin } from "../modules/archiv/index.ts";
+import { fastbillRecurringOrigin, lexofficeRecurringOrigin, mocoRecurringOrigin, sevdeskRecurringOrigin } from "../modules/archiv/index.ts";
 import { kleinunternehmerStand } from "../modules/auswertungen/index.ts";
 import { kostenstellenZurWahl } from "../modules/kostenstellen/index.ts";
 import { db } from "../db/index.ts";
@@ -144,6 +144,7 @@ export const getRecurringDetail = createServerFn({ method: "GET" })
       sevdesk: await sevdeskRecurringOrigin(result.recurring.id),
       fastbill: await fastbillRecurringOrigin(result.recurring.id),
       moco: await mocoRecurringOrigin(result.recurring.id),
+      lexoffice: await lexofficeRecurringOrigin(result.recurring.id),
       ...(await formContext()),
     };
   });

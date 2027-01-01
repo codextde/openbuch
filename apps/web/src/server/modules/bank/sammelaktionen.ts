@@ -2,9 +2,11 @@ import { formatEuro } from "@haben/core";
 import { eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import { BESTAETIGEN_HOECHSTENS } from "../../../lib/bestaetigen-grenze.ts";
+import type { BetroffeneVoranmeldung } from "../../../lib/voranmeldung-frage.ts";
 import { bankOpenAmountSql } from "../../db/bank-open.ts";
 import { db, schema } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
+import { VoranmeldungFrage } from "../buchhaltung/index.ts";
 import { gbrPartnerNumberSchema } from "../stammdaten/index.ts";
 import { allocate, type AllocationInput } from "./allocation.ts";
 import { noteSchema } from "./allocation-notes.ts";
@@ -26,7 +28,8 @@ export const umsatzIdsSchema = z
 
 export interface Sammelergebnis {
   erledigt: number;
-  fehler: { id: string; umsatz: string; grund: string }[];
+  /** `voranmeldungen` nennt die abgegebenen Voranmeldungen, nach denen vorher zu fragen ist (#4413); gebucht ist der Umsatz dann nicht */
+  fehler: { id: string; umsatz: string; grund: string; voranmeldungen?: BetroffeneVoranmeldung[] }[];
 }
 
 interface Umsatz {
@@ -74,6 +77,7 @@ export async function jeUmsatz(ids: readonly string[], arbeit: (umsatz: Umsatz) 
         id: umsatz.id,
         umsatz: nameVon(umsatz),
         grund: error instanceof UserError ? error.message : "Unerwarteter Fehler, gebucht wurde nichts.",
+        ...(error instanceof VoranmeldungFrage && { voranmeldungen: error.betroffen }),
       });
     }
   }

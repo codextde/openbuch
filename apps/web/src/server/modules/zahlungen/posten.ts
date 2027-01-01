@@ -4,8 +4,9 @@ import { alsLohnZugeordnet, ZURUECKGEGEBEN } from "../../db/bank-rueckgabe.ts";
 import { db, type Db, type Tx } from "../../db/index.ts";
 import type { UeberweisungArt } from "../../db/openbuch/zahlungen.ts";
 import type { AuftragStand } from "../../db/openbuch/zahlungsauftraege.ts";
+import { ohneUnsichtbaresSql } from "../../db/unsichtbar-sql.ts";
 import { today } from "../../today.ts";
-import { nameZumVergleich, ohneUnsichtbaresSql } from "../belege/index.ts";
+import { nameZumVergleich } from "../belege/index.ts";
 import { reiseZurueck } from "./reiseerstattung.ts";
 import { ZahlungError } from "./zahlung-error.ts";
 

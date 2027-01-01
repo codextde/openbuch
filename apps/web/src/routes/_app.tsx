@@ -37,6 +37,7 @@ import { merkeSsoKonto, vergissSsoKonto } from "../lib/sso-erneuerung.ts";
 import { meldeGeraetAb } from "../openbuch/benachrichtigung/geraet.ts";
 import { Glocke } from "../openbuch/benachrichtigung/Glocke.tsx";
 import { SsoErneuerungStatus } from "../components/SsoErneuerungStatus.tsx";
+import { VoranmeldungFrage } from "../components/VoranmeldungFrage.tsx";
 
 type AuthState = Awaited<ReturnType<typeof getAuthState>>;
 
@@ -320,6 +321,7 @@ function AppLayout() {
           <NurLesenHinweis user={user} />
           <SsoErneuerungStatus />
           <ScanVersand wer={scans} sperre={user.appSperre} />
+          <VoranmeldungFrage />
           <ImAppLayout.Provider value>{wechseltSeite ? <SeitenLaden /> : <Outlet />}</ImAppLayout.Provider>
         </main>
         {suche && (

@@ -13,6 +13,8 @@ import {
   topUpCandidates,
   topUpSettlementSchema,
 } from "../modules/bank/index.ts";
+import { mitVoranmeldungFrage } from "../modules/umsatzsteuer/index.ts";
+import { voranmeldungenSchema } from "./schemas.ts";
 
 /**
  * Verrechnung zweier Eingangsbelege ohne Zahlung (#274): Gutschrift und Rechnung gleichen sich aus,
@@ -20,8 +22,8 @@ import {
  */
 export const settleDocumentsFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(settlementSchema)
-  .handler(async ({ data, context }) => settleDocuments(context.user.id, data));
+  .validator(settlementSchema.and(voranmeldungenSchema))
+  .handler(({ data, context }) => mitVoranmeldungFrage(data.voranmeldungen, () => settleDocuments(context.user.id, data)));
 
 export const reverseSettlementFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
@@ -34,8 +36,8 @@ export const reverseSettlementFn = createServerFn({ method: "POST" })
 /** Gleicht einen Beleg mit dem Guthaben einer Aufladung aus (#1908) */
 export const settleWithTopUpFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(topUpSettlementSchema)
-  .handler(async ({ data, context }) => settleWithTopUp(context.user.id, data));
+  .validator(topUpSettlementSchema.and(voranmeldungenSchema))
+  .handler(({ data, context }) => mitVoranmeldungFrage(data.voranmeldungen, () => settleWithTopUp(context.user.id, data)));
 
 /** Verrechnungen eines Belegs, dazu offene Belege desselben Lieferanten als Gegenbeleg und Aufladungen mit Rest */
 export const getDocumentSettlements = createServerFn({ method: "GET" })

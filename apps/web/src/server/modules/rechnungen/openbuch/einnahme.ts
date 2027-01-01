@@ -28,6 +28,7 @@ import { TREATMENTS_OF_CATEGORY } from "../fremdrechnung-kategorien.ts";
 import { rebuild } from "../fremdrechnung-steuer.ts";
 import { adoptForeignCancellation, taxesOf } from "../fremdstorno.ts";
 import { hebtGanzAuf } from "../fremdstorno-pruefung.ts";
+import { sichtbareNummer } from "../fremdrechnung-zeichen.ts";
 import { fremdNummerSchema, type NachDemBuchen } from "../fremdsystem.ts";
 import { InvoiceError } from "../invoice-error.ts";
 import { postInvoice } from "../invoice-replacement-posting.ts";
@@ -290,7 +291,7 @@ async function minderungMitBezug(
     gross: net + tax,
     duePayable: net + tax,
     lines: [],
-    precedingInvoices: [{ number: bezug.number, issueDate: bezug.issueDate }],
+    precedingInvoices: [{ number: sichtbareNummer(bezug.number), issueDate: bezug.issueDate }],
   };
   const gemindert = zeilen.map((t) => ({ rate: t.rate, net: -t.base, tax: -t.tax }));
   const pdf = file ?? (await eigenbeleg(e, nummer, bezug.kunde ?? "", `${bezug.number} vom ${formatDate(bezug.issueDate)}`, wer, gemindert));

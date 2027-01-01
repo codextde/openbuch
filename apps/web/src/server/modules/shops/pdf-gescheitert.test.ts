@@ -1,4 +1,4 @@
-import { RenderProcessError } from "@haben/dokumente";
+import { GlypheFehltError, RenderProcessError } from "@haben/dokumente";
 import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { setupTestDb, testDatabaseUrl } from "../../test-db.ts";
@@ -46,5 +46,13 @@ describe.skipIf(!testDatabaseUrl)("Webshop, wenn ein PDF nicht entsteht (Postgre
     expect(await s.vorgaenge()).toMatchObject([{ nummer: "B-1001", status: "gebucht", gross: 3979, bezahlt: true }]);
     expect(await amShop()).toBe("");
     expect(await sql`select 1 from invoices`).toHaveLength(1);
+  });
+
+  it("nennt ein Zeichen ohne Glyphe an der Bestellung, statt es in jedem Lauf wieder zu versuchen", async () => {
+    const { id } = await s.verbinden("woocommerce", { belegart: "rechnung" });
+    pdf.fehler = new GlypheFehltError("Rechnungs-PDF konnte nicht erzeugt werden: Die Schrift enthält „東“ nicht.");
+    await s.lauf(id, [s.bestellung()]);
+    expect(await s.vorgaenge()).toMatchObject([{ nummer: "B-1001", status: "klaeren", grund: expect.stringContaining("Die Schrift enthält „東“ nicht") }]);
+    pdf.fehler = null;
   });
 });

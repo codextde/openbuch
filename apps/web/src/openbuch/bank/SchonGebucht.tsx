@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { formatDate } from "../../lib/format.ts";
 import { useAction } from "../../lib/use-action.ts";
+import { mitVoranmeldungFrage } from "../../lib/voranmeldung-rueckfrage.ts";
 import { haengeZahlungUmFn, zahlungGehoertNichtDazuFn } from "../../server/functions/bank-abgleich.ts";
 import type { AbbuchungZumBeleg } from "../../server/modules/bank/index.ts";
 import { useRecht } from "../rechte/use-recht.tsx";
@@ -23,7 +24,7 @@ export const NurBuchenHinweis = ({ zahlung }: { zahlung: AbbuchungZumBeleg }) =>
 
 /** Aufheben und dem Beleg zuordnen in einem Schritt */
 export function UmhaengenKnopf({ documentId, transactionId, onFertig }: { documentId: string; transactionId: string; onFertig?: () => void }) {
-  const umhaengen = useServerFn(haengeZahlungUmFn);
+  const umhaengen = mitVoranmeldungFrage(useServerFn(haengeZahlungUmFn));
   const router = useRouter();
   const { busy, notice, run } = useAction();
   if (!useRecht("bank")) return null;
