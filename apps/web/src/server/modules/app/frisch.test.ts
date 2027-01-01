@@ -58,7 +58,7 @@ describe.skipIf(!testDatabaseUrl)("Die Web-Ansicht der OpenBuch-App ist nie eine
   });
 
   it("in Better Auth zählt sie genauso als alt", async () => {
-    const [sitzung] = await sql`select created_at from session where login_method = 'app'`;
-    expect(sitzung!.created_at).toEqual(new Date(0));
+    const [sitzung] = await sql`select extract(epoch from created_at)::int as seit_1970 from session where login_method = 'app'`;
+    expect(sitzung!.seit_1970).toBe(0);
   });
 });

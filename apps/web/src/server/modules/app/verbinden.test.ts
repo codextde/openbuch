@@ -201,7 +201,7 @@ describe.skipIf(!testDatabaseUrl)("OpenBuch-App verbinden (Postgres)", () => {
       "ohne PKCE": ziel((await m.mcp.pruefeAppAnfrage(anfrage(challenge, { code_challenge_method: "plain" }))) as never),
       "fremde App, abgelehnt": await m.mcp.decideAuthorization(fremd, inhaberin, false),
       "fremde App, falsche Art": ziel((await m.mcp.checkAuthorizeRequest({ ...fremd, response_type: "token" })) as never),
-      "fremde App, unbekanntes Recht": ziel((await m.mcp.checkAuthorizeRequest({ ...fremd, scope: "kontakte:x" })) as never),
+      "fremde App, unbekanntes Recht": ziel((await m.mcp.checkAuthorizeRequest({ ...fremd, scope: "kontakte:lesen kontakte:x" })) as never),
     };
     for (const [fall, url] of Object.entries(antworten)) expect(new URL(url).searchParams.getAll("iss"), fall).toEqual(["http://localhost:3000"]);
   });

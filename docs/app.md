@@ -29,7 +29,7 @@ Bestätige nur, was du gerade selbst auf deinem Handy gestartet hast. Mit [mehre
 
 ## Was in der App geht
 
-Die App zeigt nie mehr, als dein Zugang erlaubt. Ändert ein Inhaber deine [Rechte](rechte.md), gilt das sofort auch dort.
+Die App zeigt nie mehr, als dein Zugang erlaubt. Ändert ein Inhaber deine [Rechte](rechte.md), meldet OpenBuch dich überall ab, auch in der App. Danach verbindest du sie neu.
 
 | In der App | Dafür brauchst du |
 | --- | --- |
@@ -49,8 +49,11 @@ Mit Single Sign-on fragt OpenBuch deinen Anmeldedienst beim Verbinden. Nach zwö
 Alle Geräte einer Person trennt OpenBuch von selbst, wenn sie
 
 - ein neues Passwort, eine neue Anmeldeadresse oder einen geänderten zweiten Faktor bekommt,
-- **Überall abmelden** wählt,
-- gesperrt oder entfernt wird; mit mehreren Firmen trifft das nur die Geräte dieser Firma.
+- **Nur mit Passkey anmelden** einschaltet,
+- **Überall abmelden** wählt; ein Gerät, das du gerade in diesem Browser bestätigt hast, kommt dann auch nicht mehr herein,
+- andere Rechte oder eine andere Rolle bekommt, gesperrt oder entfernt wird; mit mehreren Firmen trifft das nur die Geräte dieser Firma.
+
+Auch der Betreiber trennt sie, wenn er auf dem Server ein [Konto zurücksetzt](installation-probleme.md#kein-passkey-geht-mehr), die [Art der Anmeldung umstellt](installation-sso.md) oder im SSO-Modus eine Identität ersetzt.
 
 Benutzt du die App 30 Tage nicht, endet die Verbindung ebenfalls. Verbinden und Trennen stehen im [Änderungsprotokoll](aenderungsprotokoll.md).
 

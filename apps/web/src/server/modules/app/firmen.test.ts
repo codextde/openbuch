@@ -108,7 +108,9 @@ describe.skipIf(!testDatabaseUrl)("OpenBuch-App mit mehreren Firmen (Postgres)",
 
   it("nirgends mehr zugelassen, bleibt auch in der Zentrale kein Gerät stehen", async () => {
     await in1(async () => verbinde(await person("ina", "inhaber"), "Letztes"));
-    await haupt`insert into "user" (id, name, email, role) values ('chefin', 'Cleo', 'cleo@example.test', 'inhaber') on conflict do nothing`;
+    await haupt`insert into invitations (token_hash, role, label, created_by, expires_at, accepted_at, accepted_email)
+      values ('chefin', 'inhaber', 'Cleo', 'ina', now() + interval '1 day', now(), 'cleo@example.test')`;
+    await haupt`insert into "user" (id, name, email, role) values ('chefin', 'Cleo', 'cleo@example.test', 'inhaber')`;
     const { lockAccount } = await import("../zugang/index.ts");
     await in1(() => lockAccount("chefin", "ina"));
     const { zugangAbgleichen } = await import("../../firmen/zugang.ts");

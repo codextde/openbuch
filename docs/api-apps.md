@@ -41,10 +41,11 @@ Die Verbindung steht unter **API-Tokens** mit ihren Rechten. **Widerrufen** tren
 Ohne gültiges Token antwortet die API mit `401` und nennt im Header `WWW-Authenticate` die Adresse der Metadaten. Ein Nutzer muss also nur die Adresse seines OpenBuch eintragen.
 
 1. Schicke den Nutzer zu `/oauth/autorisieren` mit `response_type=code`, `client_id`, `redirect_uri`, `state`, `code_challenge`, `code_challenge_method=S256` und `scope`. In `scope` stehen die [Rechte](api.md#einrichten) mit Leerzeichen getrennt, etwa `kontakte:schreiben rechnungen:entwuerfe`. Ein unbekanntes Recht gibt `invalid_scope`. PKCE ist Pflicht, auch mit Client-Secret.
-2. Tausche den `code` binnen 60 Sekunden mit `grant_type=authorization_code` und `code_verifier` gegen Tokens. Er gilt einmal. Mit Client-Secret meldest du dich per Basic-Header oder im Body an.
-3. Lies in der Antwort `scope`: Dort stehen die erteilten Rechte, und es können weniger sein als verlangt. `GET /api/v1/token` nennt sie jederzeit.
-4. Das Access-Token gilt eine Stunde. Hole mit `grant_type=refresh_token` ein neues. Jedes Refresh-Token gilt einmal; speichere immer das aus der letzten Antwort. Kommt ein altes noch einmal, gleich welches, oder ein schon eingelöster `code`, beendet OpenBuch die Verbindung, weil sie kopiert sein können.
-5. Eine Verbindung endet, wenn du sie 30 Tage nicht erneuerst. Das gilt auch für [Webhooks](webhooks.md), die du mit ihr angelegt hast.
+2. Vergleiche `iss` in der Antwort mit dem Server, zu dem du den Nutzer geschickt hast: Zeichen für Zeichen mit `issuer` aus dessen Metadaten. Fehlt es oder weicht es ab, brich ab und schicke `code` und `code_verifier` an niemanden. Sonst kann ein fremder Server, der deinen Nutzer zu einem anderen OpenBuch weiterleitet, dessen Code einsammeln. Auch eine Antwort mit `error` trägt `iss` (RFC 9207).
+3. Tausche den `code` binnen 60 Sekunden mit `grant_type=authorization_code` und `code_verifier` gegen Tokens. Er gilt einmal. Mit Client-Secret meldest du dich per Basic-Header oder im Body an.
+4. Lies in der Antwort `scope`: Dort stehen die erteilten Rechte, und es können weniger sein als verlangt. `GET /api/v1/token` nennt sie jederzeit.
+5. Das Access-Token gilt eine Stunde. Hole mit `grant_type=refresh_token` ein neues. Jedes Refresh-Token gilt einmal; speichere immer das aus der letzten Antwort. Kommt ein altes noch einmal, gleich welches, oder ein schon eingelöster `code`, beendet OpenBuch die Verbindung, weil sie kopiert sein können.
+6. Eine Verbindung endet, wenn du sie 30 Tage nicht erneuerst. Das gilt auch für [Webhooks](webhooks.md), die du mit ihr angelegt hast.
 
 `/api/oauth/token` und `/api/oauth/revoke` nehmen je Adresse 30 Anfragen in der Minute an, `/api/oauth/register` zehn in der Stunde. Für die API gelten dieselben [Grenzen](api-grundlagen.md) wie für jedes Token.
 
@@ -64,6 +65,10 @@ Die [App für Handys](app.md) ist ein eingebauter Client. Sie nutzt dieselben OA
 
 Jedes Verbinden legt eine neue Verbindung an. Die App beendet die alte selbst mit `DELETE /api/app/verbindung`.
 
+`iss` ist für die App genau die Basisadresse, bei der sie den Versuch begonnen hat, ohne Schrägstrich am Ende. Sie merkt sich Basisadresse, `state` und `code_verifier` zusammen und bricht ab, wenn `iss` fehlt oder abweicht. Kommt die Adresse aus einem Link oder QR-Code, zeigt sie sie groß an und fragt, bevor sie den Browser öffnet.
+
+`invalid_grant` beim ersten Einlösen heißt auch: Die Person hat sich im Browser inzwischen abgemeldet. Dann verbindet sie neu.
+
 ### Endpunkte
 
 Alle liegen hinter der Basisadresse und antworten mit `Cache-Control: no-store`. Fehler haben die [übliche Form](api-grundlagen.md).
@@ -75,7 +80,7 @@ Alle liegen hinter der Basisadresse und antworten mit `Cache-Control: no-store`.
 | `GET /api/app/kennzahlen?zeitraum=monat` | `uebersicht:lesen` | `zeitraum`, `von`, `bis`, `einnahmen`, `ausgaben`, `ergebnis`, `offen`, `ueberfaellig`, `ueberfaelligAnzahl`, `belegeZuPruefen`, `stand` |
 | `GET /api/app/mitteilungen?nach=<cursor>` | `app:mitteilungen` | `data` mit `id`, `titel`, `text`, `pfad`, `zeit`, `gelesen`; dazu `cursor` |
 | `GET /api/app/verbindung` | eines der vier | `firma`, `person`, `geraet`, `seit` |
-| `DELETE /api/app/verbindung` | eines der vier | `204`; danach sind Tokens und Sitzung tot |
+| `DELETE /api/app/verbindung` | eines der vier | `204`; danach sind Tokens und Sitzung tot. Geht auch, wenn die Firma die App nicht mehr erlaubt |
 | `POST /api/v1/belege` | `belege:anlegen` | wie in [Belege hochladen](api-belege.md), mit `Idempotency-Key` |
 
 - **`zeitraum`:** `monat`, `vormonat`, `quartal`, `jahr` oder `vorjahr`. Beträge sind Cent und dieselben wie auf der Übersicht. `belegeZuPruefen` ist `null`, wenn die Person keine Belege sehen darf.
@@ -84,7 +89,7 @@ Alle liegen hinter der Basisadresse und antworten mit `Cache-Control: no-store`.
 
 | Antwort | Heißt für die App |
 | --- | --- |
-| `401` mit frischem Token | getrennt, neu verbinden |
+| `401` mit frischem Token | getrennt, neu verbinden. Das passiert auch, wenn ein Inhaber die Rechte der Person ändert |
 | `403 forbidden` | die Firma erlaubt die App nicht mehr, oder der Person fehlt das Recht; `info` zeigt, welches von beiden. Verbindung behalten |
 | `403 anmeldung_noetig` | nur bei `sitzung` mit [Single Sign-on](installation-sso.md): letzte Anmeldung länger als zwölf Stunden her, neu verbinden |
 | `429` | später noch einmal |
@@ -100,9 +105,11 @@ Was in der App nicht geht, blendet OpenBuch aus: installieren, Scanner im Browse
 | Nachricht | Was die App tut |
 | --- | --- |
 | `{"art": "scannen"}` | ihren Scanner öffnen |
-| `{"art": "datei", "url": "/api/…", "name": "…"}` | die Adresse mit den Cookies der Seite laden und die Vorschau des Handys zeigen. Nennt die Antwort im Header `Content-Disposition` einen Namen, gilt der |
+| `{"art": "datei", "url": "/api/…", "name": "…"}` | die Adresse mit den Cookies der Seite laden und die Vorschau des Handys zeigen. `url` ist immer ein Pfad dieses Servers, `name` nie ein Pfad; die App prüft beides selbst noch einmal. Nennt die Antwort im Header `Content-Disposition` einen Namen, gilt der |
 | `{"art": "daten", "name": "…", "base64": "…"}` | dasselbe mit einer Datei, die erst auf der Seite entstanden ist |
 
 ### Tokens erneuern
 
 Ein Handy verliert mitten in der Antwort das Netz. Deshalb darf die App das direkt vorige Refresh-Token zehn Minuten lang noch einmal einlösen, solange kein Token aus der verlorenen Antwort benutzt wurde; deren Paar gilt dann nicht mehr. Jedes ältere beendet die Verbindung wie bei allen anderen.
+
+Solange die Firma die App nicht erlaubt, erneuert OpenBuch nichts. Abmelden geht trotzdem: Ist das Access-Token abgelaufen, nimmt `POST /api/oauth/revoke` das Refresh-Token an.

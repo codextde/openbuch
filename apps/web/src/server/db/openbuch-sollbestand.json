@@ -2109,6 +2109,13 @@
       },
       {
         "table": "public.openbuch_mitarbeiter_zugang",
+        "name": "openbuch_mitarbeiter_zugang_geraete",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_mitarbeiter_zugang_geraete AFTER DELETE ON public.openbuch_mitarbeiter_zugang FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_unterlagen_geraete()",
+        "function": "public.haben_openbuch_unterlagen_geraete()"
+      },
+      {
+        "table": "public.openbuch_mitarbeiter_zugang",
         "name": "openbuch_mitarbeiter_zugang_no_truncate",
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_mitarbeiter_zugang_no_truncate BEFORE TRUNCATE ON public.openbuch_mitarbeiter_zugang FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
@@ -3818,6 +3825,14 @@
         "definitionHash": "91d1cf08f008e4ed47a7d67994cc4522ea72567b085064bd5a4dd6ccfcd7edc9"
       },
       {
+        "name": "public.haben_openbuch_app_trennen(person text)",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "f28f4873f81e2ea89dd644479f50acb4741dd4f719b54c69fc57c5b3b14b9afb",
+        "definitionHash": "3030b66e475d77699bdc7c360f5174be1854d5ec2029ea8c1523d2dc7ff12c90"
+      },
+      {
         "name": "public.haben_openbuch_article_price()",
         "config": ["search_path=public, pg_temp"],
         "language": "plpgsql",
@@ -4022,8 +4037,8 @@
         "config": ["search_path=public, pg_temp"],
         "language": "plpgsql",
         "securityDefiner": false,
-        "sourceHash": "27bf241231e2f05120d9dfb72a293a2d60b88f3d4a0e6e66c25f61a8f6786cc2",
-        "definitionHash": "f7bce50a27804216f3f13fec07f67a737494a3c377925e08b812ee995c42fd26"
+        "sourceHash": "f25b4937cf6df09f1e18d4d3b45d993e4780cfd8db7348fd08adaf5131698580",
+        "definitionHash": "bd08521ea0dc6783044bfddef0645d183fb07d4e9a3d16f5250f363054e94073"
       },
       {
         "name": "public.haben_openbuch_reise_beleg_gebucht()",
@@ -4048,6 +4063,14 @@
         "securityDefiner": false,
         "sourceHash": "ae403a2da0e9f0fc906853c282e38eee206f0b0d725c7e5f4d733f8defd099d9",
         "definitionHash": "0b4ec37f03996433b267750e6dbdbfafaf9d0c1c5c4c295a62d1474fc0adac20"
+      },
+      {
+        "name": "public.haben_openbuch_unterlagen_geraete()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "e44cb8a5280ac93d78deb42289aac53948351d37181cc084430f4a422e9f8fc1",
+        "definitionHash": "f689a0b83dcb3d7d0114beb517cf2ae2e8cbc25a847e584cfabd0f3810a86542"
       },
       {
         "name": "public.haben_openbuch_ust_ersetzt(anmeldung uuid)",

@@ -129,7 +129,7 @@ export async function oeffnen(request: Request, now = new Date()): Promise<Respo
   const eingeloest = await loeseEin(new URL(request.url).searchParams.get("code") ?? "", now);
   const verbindung = eingeloest && (await verbindungZu(eingeloest.geraetId, now));
   const token = verbindung && sitzungMoeglich(verbindung, now) ? await neueSitzung(verbindung, request, now) : null;
-  if (!token) return text(401, "Der Link gilt nicht mehr. Öffne die Seite in der App noch einmal.");
+  if (!eingeloest || !token) return text(401, "Der Link gilt nicht mehr. Öffne die Seite in der App noch einmal.");
   const cookie = await sitzungsCookie(token);
   return new Response(null, {
     status: 303,
