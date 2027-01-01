@@ -19,25 +19,39 @@ const alsCsv = ({ konto, zeitraum }: Kontaktkonto) =>
   ]);
 
 /** Der Briefkopf mit den heutigen Angaben von Firma und Kontakt, wie auf der Übersicht offener Rechnungen */
-async function blattVon({ kontakt, seite }: Kontaktkonto, heute: string) {
+async function blattVon({ kontakt, seite }: Kontaktkonto, heute: string, buyer = buyerFrom(kontakt)) {
   const letterhead = await mitEingebautemLayout("rechnung", await loadLetterhead(db, kontakt.letterheadProfileId));
   const { bankverbindungId, letterheadProfileId } = kontakt;
   const seller = await draftSeller(db, await loadCompany(), { bankverbindungId, letterheadProfileId });
-  return { ...letterhead, date: heute, language: kontakt.language, seite, seller, buyer: buyerFrom(kontakt) };
+  return { ...letterhead, date: heute, language: kontakt.language, seite, seller, buyer };
 }
 
-/** null ohne den Kontakt; hinter der Laufkundschaft stehen viele Kunden, denen niemand einen gemeinsamen Saldo bestätigt */
-export async function kontoDatei(id: string, seite: KontoSeite, zeitraum: Zeitraum, format: KontoFormat, heute: string) {
+/**
+ * Hinter der Laufkundschaft und einem Sammelkontakt stehen viele Kunden, denen niemand einen gemeinsamen Saldo bestätigt. Am
+ * Sammelkontakt bekommt ihn der Empfänger der Rechnung `rechnung` über seine eigenen.
+ */
+function wessenSaldo({ kontakt, seite, konto, offen, empfaenger }: Kontaktkonto, rechnung: string | undefined) {
+  if (kontakt.systemkontakt || (kontakt.isSammelkontakt && seite === "lieferant")) return null;
+  if (!empfaenger) return { saldo: konto.ende, offen };
+  const einer = empfaenger.find((e) => e.offen.some((v) => v.vorgang === rechnung));
+  return einer?.buyer ? { saldo: einer.saldo, offen: einer.offen, buyer: einer.buyer } : null;
+}
+
+/** null ohne den Kontakt und für eine Saldenbestätigung, die mehrere Kunden mischte */
+export async function kontoDatei(id: string, seite: KontoSeite, zeitraum: Zeitraum, format: KontoFormat, heute: string, rechnung?: string) {
   // Eine Bestätigung gilt für einen Tag, der schon war; „bis Jahresende“ meint im laufenden Jahr heute
   const stichtag = zeitraum.bis > heute ? heute : zeitraum.bis;
   const auszug = await kontaktkonto(id, seite, format === "saldenbestaetigung" ? { von: stichtag, bis: stichtag } : zeitraum, heute);
-  if (!auszug || (format === "saldenbestaetigung" && auszug.kontakt.systemkontakt)) return null;
-  const { konto, offen } = auszug;
-  const blatt = await blattVon(auszug, heute);
+  if (!auszug) return null;
   if (format === "saldenbestaetigung") {
-    const pdf = await buildSaldenbestaetigungPdf({ ...blatt, stichtag, saldo: konto.ende, offen });
+    const wessen = wessenSaldo(auszug, rechnung);
+    if (!wessen) return null;
+    const blatt = await blattVon(auszug, heute, wessen.buyer);
+    const pdf = await buildSaldenbestaetigungPdf({ ...blatt, stichtag, saldo: wessen.saldo, offen: wessen.offen });
     return { art: "pdf" as const, pdf: await mitBriefpapier(pdf, blatt), filename: kontoDateiname("saldenbestaetigung", blatt, stichtag, "pdf") };
   }
+  const { konto } = auszug;
+  const blatt = await blattVon(auszug, heute);
   const filename = kontoDateiname("auszug", blatt, zeitraumImDateinamen(zeitraum), format);
   if (format === "csv") return { art: "csv" as const, csv: alsCsv(auszug), filename };
   const zeilen = konto.zeilen.map((z) => ({ ...z, text: blatt.language === "en" ? z.textEn : z.text }));

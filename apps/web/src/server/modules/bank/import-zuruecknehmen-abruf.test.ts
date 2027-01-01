@@ -50,4 +50,32 @@ describe.skipIf(!testDatabaseUrl)("Abruf nach einem zurückgenommenen Import (Po
     const offen = await u.sql`select amount::int as amount from bank_transactions where bank_account_id = ${accountId} and not haben_bank_neutralized(id)`;
     expect(offen.map((z) => z.amount)).toEqual([-4_590]);
   });
+
+  it("gibt den Umsatz aus der neu importierten Datei keiner anderen Zahlung, obwohl der zurückgenommene ihn schon enthielt", async () => {
+    const { storeBatch } = await import("./import-batch.ts");
+    const { db } = await import("../../db/index.ts");
+    const [konto] = await u.sql<{ id: string }[]>`insert into bank_accounts (name, iban) values ('Girokonto', 'DE12120300001234567890') returning id`;
+    const accountId = konto!.id;
+    const abruf = (nr: number, transactions: EbTransaction[]) => {
+      const fenster = { transactions, balances: [], dateFrom: "2026-09-25", dateTo: "2026-10-05" };
+      const { input } = abrufNachVertrag({
+        identificationHash: "hash-ruecknahme-text",
+        ...fenster,
+        now: new Date("2026-10-05T12:00:00Z"),
+        fetchId: `text-${nr}`,
+        statement: enableBankingStatement({ account: { uid: "u" }, ...fenster }),
+        source: { filename: `Abruf ${nr}`, sha256: `text-${nr}` },
+      });
+      return db.transaction((tx) => storeBatch(tx, input, accountId));
+    };
+    await abruf(0, []);
+    await u.bank.importStatement(actor, csv(), accountId, "trotzdem");
+    const [datei] = await listDateiImporte(accountId);
+    await nimmImportZurueck(actor, { importId: datei!.id, grund: "falsche Datei" });
+    await u.bank.importStatement(actor, csv(), accountId, "trotzdem");
+    const mitReferenz: EbTransaction = { ...toner("REF-4711"), remittance_information: ["Papier"] };
+    await abruf(1, [mitReferenz, toner(`${TAG}-0`)]);
+    const offen = await u.sql`select purpose from bank_transactions where bank_account_id = ${accountId} and not haben_bank_neutralized(id) order by purpose`;
+    expect(offen.map((z) => z.purpose)).toEqual(["Papier", "Toner"]);
+  });
 });

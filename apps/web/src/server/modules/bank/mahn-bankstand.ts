@@ -1,4 +1,4 @@
-import { compactIban, germanDay, type MatchTransaction, suggestMatches, vomKundenGezahlt } from "@haben/core";
+import { abweichenderEmpfaenger, compactIban, germanDay, type MatchTransaction, suggestMatches, vomKundenGezahlt } from "@haben/core";
 import { GEFILTERTER_EXPORT, lueckenlosBis, nenntBeginn } from "@haben/import";
 import { and, eq, gt, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { bankAccountIncludedSql, bankOpenAmountSql, echterImport } from "../../db/bank-open.ts";
@@ -8,6 +8,7 @@ import { fruehereIbans } from "./konto-ibans.ts";
 import { openItems } from "./offene-posten.ts";
 import { nichtPrivat } from "./privat-kennzeichnung.ts";
 import { FORMAT_VON_HAND } from "./von-hand.ts";
+import { importKenntAb } from "../../db/openbuch/bankabgleich.ts";
 import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 
 /*
@@ -15,17 +16,17 @@ import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
  * wartet. Ein Treffer zu viel kostet nur eine Erinnerung, die später geht; einer zu wenig mahnt jemanden, der schon gezahlt hat.
  */
 
+/** Weiter reicht kein Import: Dateien enthalten auch Vorgemerktes mit späterem Datum */
+const importTag = sql`(${schema.bankImports.createdAt} at time zone 'Europe/Berlin')::date`;
+
 /**
  * Bis wohin ein Import die Umsätze lückenlos kennt: bei einem Abruf in Teilen, bis wohin er vollständig ist (`checkpoint`), sonst das
- * Ende des Zeitraums oder der letzte Umsatz
+ * Ende des Zeitraums oder der letzte Umsatz. FinTS fragt immer bis heute; sein Zeitraum endet mit dem Tag des Kontostands (#4348)
  */
-const vollstaendigBis = sql`case when exists (select 1 from import_batches b where b.bank_import_id = ${schema.bankImports.id})
+const vollstaendigBis = sql`case when ${schema.bankImports.format} = 'fints' then ${importTag} when exists (select 1 from import_batches b where b.bank_import_id = ${schema.bankImports.id})
   then (select max(b.checkpoint) from import_batches b where b.bank_import_id = ${schema.bankImports.id})
   else coalesce(${schema.bankImports.periodTo}, (select max(t.booking_date) from bank_transactions t where t.import_id = ${schema.bankImports.id}))
 end`;
-
-/** Weiter reicht kein Import: Dateien enthalten auch Vorgemerktes mit späterem Datum */
-const importTag = sql`(${schema.bankImports.createdAt} at time zone 'Europe/Berlin')::date`;
 
 /** Ein gefilterter Export enthält nur die Treffer einer Suche, nennt aber den ganzen Zeitraum */
 const ungefiltert = sql`${schema.bankImports.warnings}::text not like ${`%${GEFILTERTER_EXPORT}%`}`;
@@ -44,7 +45,7 @@ async function umsaetzeBis(ibans: readonly string[]): Promise<(iban: string, sei
       kontoId: a.id,
       iban: a.iban,
       format: i.format,
-      von: i.periodFrom,
+      von: importKenntAb,
       bis: sql<string>`least(${vollstaendigBis}, ${importTag})::text`,
       anfang: i.openingBalance,
       ende: i.closingBalance,
@@ -115,7 +116,7 @@ async function heutigeNamen(ids: readonly string[]): Promise<Map<string, string>
   return new Map(rows.map(({ id, name }) => [id, name]));
 }
 
-type Rechnung = { id: string } & Parameters<typeof eingangZurRechnungOffen>[0];
+type Rechnung = { id: string; empfaengerName?: string | null } & Parameters<typeof eingangZurRechnungOffen>[0];
 
 /**
  * Rechnungen, zu denen ein nicht zugeordneter Eingang passen kann: wie vor einer Mahnung über die REST-API
@@ -128,9 +129,15 @@ async function wartendeEingaenge(rechnungen: readonly Rechnung[]): Promise<Reado
   for (const rechnung of rechnungen) if (await eingangZurRechnungOffen(rechnung)) treffer.add(rechnung.id);
   const eingaenge = [...(await offeneEingaenge()), ...(await vorgemerkteEingaenge())];
   if (eingaenge.length === 0) return treffer;
-  const ids = new Set(rechnungen.map((r) => r.id));
-  const heute = await heutigeNamen([...ids]);
-  const posten = (await openItems()).filter((item) => item.type === "invoice" && ids.has(item.id));
+  const namen = new Map(rechnungen.map((r) => [r.id, r.empfaengerName]));
+  const heute = await heutigeNamen([...namen.keys()]);
+  const posten = (await openItems())
+    .filter((item) => item.type === "invoice" && namen.has(item.id))
+    .map((item) => {
+      // Bei früheren Übernahmen steht der Empfänger nur in der E-Rechnung, ausgelesen für die Erinnerung (#4485).
+      const empfaenger = item.empfaenger ?? abweichenderEmpfaenger(item.partyName, namen.get(item.id));
+      return empfaenger ? { ...item, empfaenger } : item;
+    });
   for (const eingang of eingaenge) {
     for (const { item } of suggestMatches(eingang, posten, posten.length)) treffer.add(item.id);
     for (const item of posten)

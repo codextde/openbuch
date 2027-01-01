@@ -117,7 +117,7 @@ describe("Zuordnung der Server Functions und Routen zu Bereichen", () => {
     // auf jeder Rechnung steht
     const ohneGeheimnis = [
       /^amazon:amazon(SpEingerichtet|Datenabruf)/,
-      /^zahlungsdienstleister:syncPspNow$/,
+      /^zahlungsdienstleister:(syncPspNow|backfillPspBankCreditsFn)$/,
       /^stores:takeOverStorePayoutFn$/,
       /^bankverbindungen:getBankverbindungAuswahl$/,
       /^inbox:getInboxOutgoing/,

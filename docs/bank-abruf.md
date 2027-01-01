@@ -20,6 +20,14 @@ Jeder Abruf wird wie eine Datei als Import gespeichert, mit Zeitraum und Kontost
 - **Folgeabrufe** beginnen sieben Tage vor dem letzten Abruf, damit spät gebuchte Umsätze ankommen; schon abgerufene erkennt Haben wieder. Eine Datei verschiebt den Beginn nur, wenn sie lückenlos an den letzten Abruf anschließt ([Datei und Abruf mischen](bank-dubletten.md#datei-und-abruf-mischen)).
 - **Zustimmung erneuert:** Der Abruf macht dort weiter, wo er aufgehört hat. Ein Konto, das noch nie abgerufen wurde, beginnt an dem Tag, den du beim Verbinden unter **Umsätze abrufen ab** gewählt hast; einen anderen wählst du über **Bank hinzufügen**.
 
+Bei FinTS hängt der gespeicherte Zeitraum vom gemeldeten Kontostand ab.
+
+- Mit passendem Endsaldo endet der Zeitraum an dessen Stichtag. Er beginnt am passenden Anfangsstichtag der Bank, sonst mit der ersten gelieferten Buchung.
+- Ohne Buchungen bleibt der angefragte Beginn erhalten, damit er weiter gilt, wenn du das Konto erneut auswählst.
+- Ohne passenden Endsaldo bleibt der angefragte Zeitraum erhalten.
+
+Den angefragten Tag merkt sich OpenBuch zu jedem Abruf. Für den [Mahnlauf](rechnungen-mahnen.md#wann-openbuch-anhält) und den Kontostand zum Stichtag zählen ruhige Tage vor der ersten Buchung deshalb nicht als Lücke. Nennt die Bank, wie viele Tage zurück sie Umsätze herausgibt, zählt nur diese Zeit.
+
 ## Vorgemerkte Umsätze
 
 - **Anzeige:** Vorgemerkte Umsätze stehen grau über der Liste, soweit die Bank sie nennt, mit dem Stand des letzten Abrufs. Du kannst sie suchen und nach Zeitraum filtern, aber nicht zuordnen; in Kontostand, Auswertungen und Bankdateien des Exports fehlen sie.

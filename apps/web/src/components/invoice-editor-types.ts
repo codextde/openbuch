@@ -173,6 +173,7 @@ type EditorKontext = {
   korrekturformat: string | null;
   /** Zuletzt festgeschriebene Rechnung je Kreis (#713), Schlüssel wie bei numberCounters */
   lastFinalized?: Record<string, FinalizedCircleRef>;
+  datumsstand?: import("../lib/datumspruefung.ts").Datumsstand | null;
   /** Für die Fälligkeit: Feiertage im Bundesland */
   bundesland: Bundesland | null;
   kleinunternehmer: boolean;

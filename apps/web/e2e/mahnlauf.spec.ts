@@ -89,7 +89,7 @@ test("Freigeben und zurücknehmen: Die Mahnung bleibt mit Grund stehen und zähl
   test.setTimeout(120_000);
   await rechnungFestschreiben(page, { customer: `${KUNDE.name} · ${KUNDE.city}`, date: day(-30), lines: [["Lagerkonzept", "1", "500,00"]], gross: "595,00" });
   rechnung = new URL(page.url()).pathname;
-  // Der Durchlauf hat weder Mailserver noch Bank: Adresse, gesendete Rechnung und Abruf von heute stehen nur in der Datenbank
+  // Der Durchlauf hat weder Mailserver noch Bank: Adresse, gesendete Rechnung und Abruf von heute (nicht vom Bezugstag) stehen nur in der Datenbank
   const sql = testClient(databaseUrlFuer(DURCHLAUF), { max: 1 });
   try {
     await sql`update contacts set email = ${EMAIL}, kommunikation = '[]'`;

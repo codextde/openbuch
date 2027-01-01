@@ -41,13 +41,23 @@ export interface OffeneRechnungenUebersicht {
 
 type Listenzeile = Awaited<ReturnType<typeof listInvoicesOfContact>>[number];
 
-const mitOffenem = (zeilen: Listenzeile[]) => zeilen.filter((z) => z.status === "final" && z.open !== 0);
+/** Auch wenn der Kontakt inzwischen kein Sammelkontakt mehr ist, bleiben seine bisherigen Empfänger getrennt. */
+function gemeinsamOffen(zeilen: Listenzeile[]) {
+  const offen = zeilen.filter((z) => z.status === "final" && z.open !== 0);
+  return offen.some((z) => z.recipientName) ? null : offen;
+}
+
+export { type Person, personenDerRechnungen } from "./openbuch/sammelkontakt-personen.ts";
+
 /** Ohne offene Rechnung gibt es nichts zu verschicken; Korrekturen und Erstattungen allein sind ein Guthaben des Kunden */
 const schuldetEtwas = (zeilen: readonly { kind: string; open: Cents }[]) => zeilen.some((z) => z.kind === "rechnung" && z.open > 0);
 
-/** Ob der Kunde offene Rechnungen hat, für den Knopf am Kontakt */
-export async function hatOffeneRechnungen(contactId: string, today = serverToday()): Promise<boolean> {
-  return schuldetEtwas(mitOffenem(await listInvoicesOfContact(today, contactId)));
+/** Ohne gemeinsame Übersicht gibt es auch keinen Link zum Versandverlauf. */
+export async function uebersichtAmKontakt(contactId: string, today = serverToday()) {
+  const kontakt = await heutigerKontaktVon(contactId);
+  if (!kontakt || kontakt.systemkontakt || kontakt.isSammelkontakt) return null;
+  const offen = gemeinsamOffen(await listInvoicesOfContact(today, contactId));
+  return offen && { offeneRechnungen: schuldetEtwas(offen) };
 }
 
 /** Währung, Zahlungsart, Abtretung und Datei der Rechnungen; die Liste führt sie nicht */
@@ -82,8 +92,10 @@ function kontoDerRechnung(seller: Seller | null): Zahlkonto | null {
 /** Stand der offenen Rechnungen heute; null ohne den Kontakt und bei der Laufkundschaft (viele Kunden, ein Brief), leere Liste ohne offene Beträge */
 export async function offeneRechnungen(contactId: string, today = serverToday()): Promise<OffeneRechnungenUebersicht | null> {
   const contact = await heutigerKontaktVon(contactId);
-  if (!contact || contact.systemkontakt) return null;
-  const offen = mitOffenem(await listInvoicesOfContact(today, contactId));
+  // Ein Blatt am Sammelkontakt würde die Forderungen mehrerer Personen mischen (#4485).
+  if (!contact || contact.systemkontakt || contact.isSammelkontakt) return null;
+  const offen = gemeinsamOffen(await listInvoicesOfContact(today, contactId));
+  if (!offen) return null;
   const ids = offen.map((z) => z.id);
   const [angaben, summen] = await Promise.all([belegangaben(ids), invoiceDocumentTotalsById(ids)]);
   const rechnungen = offen

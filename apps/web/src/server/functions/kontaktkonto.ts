@@ -14,9 +14,13 @@ export const holeKontaktkonto = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     const ergebnis = await kontaktkonto(data.id, data.seite, data.zeitraum, today());
     if (!ergebnis) throw notFound();
-    const { kontakt, ...rest } = ergebnis;
-    const { id, name, isCustomer, isSupplier, systemkontakt } = kontakt;
-    return { ...rest, kontakt: { id, name, isCustomer, isSupplier, systemkontakt } };
+    const { kontakt, empfaenger, ...rest } = ergebnis;
+    const { id, name, isCustomer, isSupplier, systemkontakt, isSammelkontakt } = kontakt;
+    return {
+      ...rest,
+      empfaenger: empfaenger?.map(({ rechnungId, name: person, saldo, problem }) => ({ rechnungId, name: person, saldo, problem })),
+      kontakt: { id, name, isCustomer, isSupplier, systemkontakt, isSammelkontakt },
+    };
   });
 
 /** Die vier Zahlen oben auf der Seite eines Kontakts */

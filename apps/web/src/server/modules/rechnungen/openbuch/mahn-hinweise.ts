@@ -47,9 +47,12 @@ const BAUABZUG = {
   text: "Es fehlen genau 15 %. So viel behält ein Kunde bei Bauleistungen als Bauabzugsteuer ein (§ 48 EStG). Trag sie dann unter „Zahlung erfassen“ an der Rechnung ein, statt zu mahnen.",
 };
 
+const WIE_VERBRAUCHER = "Es gelten die Zinsen für Verbraucher, ohne Pauschale von 40 €.";
+const OHNE_USTID = "Auf der Rechnung steht keine USt-IdNr. des Empfängers:";
+
 export function mahnhinweise(
   r: Ueberfaellige,
-  { empfaenger, gesendetAn, kundenart, kontaktId }: RechnungImLauf,
+  { empfaenger, empfaengerName, gesendetAn, kundenart, kontaktId }: RechnungImLauf,
   { level, schritt }: Anstehend,
   mahnungen: readonly Dunning[],
   unzustellbar: readonly Unzustellbar[],
@@ -71,7 +74,9 @@ export function mahnhinweise(
   return {
     hinweise: [
       ...pruefen,
-      ...(unklar ? [{ text: "Die Kundenart ist nicht geklärt: Es gelten die Zinsen für Verbraucher, ohne Pauschale von 40 €.", kontaktId }] : []),
+      ...(unklar
+        ? [empfaengerName === null ? { text: `Die Kundenart ist nicht geklärt: ${WIE_VERBRAUCHER}`, kontaktId } : { text: `${OHNE_USTID} ${WIE_VERBRAUCHER}` }]
+        : []),
     ],
     pruefen: pruefen.length > 0,
   };

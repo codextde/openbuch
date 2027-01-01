@@ -13,6 +13,7 @@ describe.skipIf(!testDatabaseUrl)("Empfänger hinter einem Sammelkontakt: Kunden
   let db: typeof import("../../db/index.ts").db;
   let rechnungen: typeof import("../rechnungen/index.ts");
   let links: typeof import("../kundenlinks/index.ts");
+  let withActor: typeof import("../../db/actor.ts").withActor;
   let portal: typeof import("./beleg.ts");
   let originalId = "";
   let contactId = "";
@@ -27,6 +28,7 @@ describe.skipIf(!testDatabaseUrl)("Empfänger hinter einem Sammelkontakt: Kunden
     ({ db } = await import("../../db/index.ts"));
     rechnungen = await import("../rechnungen/index.ts");
     links = await import("../kundenlinks/index.ts");
+    ({ withActor } = await import("../../db/actor.ts"));
     portal = await import("./beleg.ts");
   }, 60_000);
 
@@ -131,16 +133,45 @@ describe.skipIf(!testDatabaseUrl)("Empfänger hinter einem Sammelkontakt: Kunden
     }, 60_000);
   });
 
-  it("Mahnung im Kundenportal nennt den Schuldner, nach dessen Postleitzahl der Link fragt", async () => {
-    await rechnungen.cancelInvoice(actor, originalId, today);
-    const invoiceId = await ersatz();
-    await rechnungen.finalizeInvoice(actor, invoiceId, kleinunternehmerStand);
-    const eingabe = { invoiceId, level: 1, dueDate: "2026-12-01", fee: 0, flatFee: false, interest: null, intro: "Bitte zahlen.", closing: "" } as const;
-    const { id } = await rechnungen.createDunning(actor, eingabe, "2026-11-15");
-    const { ansicht, buyer } = (await portal.ladeBeleg({ kind: "mahnung", id }))!;
-    expect(ansicht.kunde).toBe("Webshop-Kunden");
-    expect(buyer).toEqual((await links.belegFakten({ kind: "mahnung", id }, db))!.buyer);
-  }, 60_000);
+  describe("Mahnung geht an den Empfänger der Rechnung (#4485)", () => {
+    const mahnung = async (invoiceId: string) => {
+      const eingabe = { invoiceId, level: 1, dueDate: "2026-12-01", fee: 0, flatFee: false, interest: null, intro: "Bitte zahlen.", closing: "" } as const;
+      return (await rechnungen.createDunning(actor, eingabe, "2026-11-15")).id;
+    };
+    const fakten = async (id: string) => (await links.belegFakten({ kind: "mahnung", id }, db))!;
+
+    it("nennt ihn im Kundenportal, und seine Postleitzahl öffnet den Link, auch bei einer übernommenen Rechnung", async () => {
+      await links.savePortalSettings(actor, { active: true, baseUrl: "", linkInMails: false, validDays: 90, imprintUrl: "", privacyUrl: "" });
+      const uebernommen = await mahnung(originalId);
+      await rechnungen.cancelInvoice(actor, originalId, today);
+      const invoiceId = await ersatz();
+      await rechnungen.finalizeInvoice(actor, invoiceId, kleinunternehmerStand);
+      const { linkOeffnen } = await import("./zugang.ts");
+      const { anfrage, tokenAus } = await import("./test-portal.ts");
+      for (const id of [uebernommen, await mahnung(invoiceId)]) {
+        const { ansicht, buyer } = (await portal.ladeBeleg({ kind: "mahnung", id }))!;
+        expect(ansicht.kunde).toBe(erika.name);
+        expect(buyer).toEqual((await fakten(id)).buyer);
+        expect(await links.codeAdressen(await fakten(id), db)).toEqual([erika.email]);
+        const token = tokenAus((await links.createLink(actor, { kind: "mahnung", id })).url);
+        const oeffnen = async (plz: string) => (await linkOeffnen(anfrage(), token, plz)).art;
+        // Frühere Mahnungen nannten den Sammelkontakt
+        expect([await oeffnen(erika.plz), await oeffnen("93047"), await oeffnen("10115")]).toEqual(["offen", "offen", "falsch"]);
+      }
+    }, 60_000);
+
+    it("steht er nur in der E-Rechnung, fragt der Link nach einem Code an die Adresse der E-Mail", async () => {
+      await links.savePortalSettings(actor, { active: true, baseUrl: "", linkInMails: false, validDays: 90, imprintUrl: "", privacyUrl: "" });
+      await ohneTrigger(sql, (tx) => tx`update invoices set buyer = buyer - 'empfaenger' where id = ${originalId}`);
+      const id = await mahnung(originalId);
+      expect((await portal.ladeBeleg({ kind: "mahnung", id }))!.ansicht.kunde).toBe(erika.name);
+      expect(await links.codeAdressen(await fakten(id), db)).toEqual([]);
+      await withActor(actor, (tx) => links.insertLink(tx, actor, { kind: "mahnung", id }, { origin: "mail", recipient: erika.email }));
+      expect(await sql`select challenge, recipient from openbuch_document_links where dunning_id = ${id}`).toMatchObject([
+        { challenge: "code", recipient: erika.email },
+      ]);
+    }, 60_000);
+  });
 
   it("Storno, das den Empfänger nur gespeichert hat und auf dem Blatt den Sammelkontakt nennt: beide Postleitzahlen öffnen den Link", async () => {
     const { savePortalSettings } = links;

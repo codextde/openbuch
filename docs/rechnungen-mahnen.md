@@ -133,9 +133,9 @@ Mit 7, 7 und 7 Tagen und je 10 Tagen Frist kommt die Zahlungserinnerung eine Woc
 
 Was ansteht, steht unter **Rechnungen › Mahnwesen › Mahnlauf** mit Empfänger, Stufe, Kosten und Summe. **Zu erledigen** auf der Übersicht nennt die Zahl. Wähle ab, was nicht hinausgehen soll, und sende den Rest gesammelt.
 
-- Gesendet wird mit den Texten und der E-Mail-Vorlage der Stufe, samt ihren [Anhängen](versand-dateien.md#anhänge-je-vorlage). Der Empfänger ist derselbe wie beim Mahnen von Hand: die Adresse für Mahnungen am Kunden, sonst die für Rechnungen.
+- Gesendet wird mit den Texten und der E-Mail-Vorlage der Stufe, samt ihren [Anhängen](versand-dateien.md#anhänge-je-vorlage). Der Empfänger ist derselbe wie beim Mahnen von Hand: die Adresse für Mahnungen am Kunden, sonst die für Rechnungen. Bei einem [Sammelkontakt](rechnungen-fremdsystem-kunden.md#buchung-und-mahnung) zählt nur die E-Mail-Adresse des Empfängers auf der Rechnung; jeder Empfänger bekommt seine eigene E-Mail.
 - Hinweise stehen an der Zeile. Nicht angehakt sind Mahnungen, die du dir erst ansehen sollst: Ihre Stufe wurde schon einmal zurückgenommen, sie gingen an eine Adresse, die weder die Rechnung bekommen hat noch am Kunden für Mahnungen eingetragen ist, nach einer Zahlung fehlen genau 15 % und der Kunde hat vielleicht [Bauabzugsteuer](rechnungen-zahlung-erfassen.md#bauabzugsteuer) einbehalten, oder die Rechnung oder letzte Mahnung kam [nicht an](rechnungen-versenden.md#nicht-zugestellt). Prüf dann die Adresse; nach **Abhaken** oder erneutem Senden geht es normal weiter.
-- Ist die [Kundenart](kontakte-felder.md) nicht geklärt, gelten die Regeln für Verbraucher. Auch das steht an der Zeile, mit Link zum Kunden.
+- Ist die [Kundenart](kontakte-felder.md) nicht geklärt, gelten die Regeln für Verbraucher. Auch das steht an der Zeile, mit Link zum Kunden. Beim Sammelkontakt zählt der Empfänger der Rechnung: Er gilt nur mit eigener USt-IdNr. auf der Rechnung als Unternehmen, egal welche Kundenart am Sammelkontakt steht.
 - Sind bei einem Kunden mehrere Rechnungen dran, bekommt er eine E-Mail mit allen Schreiben im Anhang, höchstens zehn. Ihr Text ist die Vorlage „Mehrere Mahnungen in einer E-Mail“.
 - An der Rechnung steht die Mahnung wie jede andere, mit dem Zusatz „von OpenBuch vorbereitet“.
 
@@ -161,11 +161,12 @@ Unter **Angehalten** steht mit Grund, was nicht hinausgeht:
 - Das Konto auf der Rechnung ist nicht im Bankabgleich, oder dort fehlen Umsätze:
     - Vom Rechnungsdatum bis vor höchstens drei Tagen müssen sie ohne Lücke da sein.
     - Umsätze von Hand und gefilterte Exporte zählen nicht.
+    - Ein Abruf über FinTS zählt ab dem angefragten Tag, auch wenn die erste Buchung später kam.
     - Nennt eine Datei weder Zeitraum noch Saldo, etwa von N26, C24 oder der Commerzbank, zählen ihr erster und letzter Umsatz. Ob zwischen zwei solchen Dateien eine fehlt, erkennt OpenBuch nicht.
 - OpenBuch hat die Rechnung nicht per E-Mail gesendet, auch wenn sie [als versendet markiert](rechnungen-versenden.md#anders-versendet) ist, oder bei einer höheren Stufe das vorige Schreiben nicht.
 - Die Rechnung ist vom Mahnen [ausgenommen](#vom-mahnen-ausnehmen), abgetreten, als bereits bezahlt ausgestellt oder in fremder Währung oder wird per Lastschrift eingezogen.
 - Der Plan verlangt Zinsen, und in den Firmendaten fehlt der Basiszinssatz oder der für das laufende Halbjahr.
-- Am Kunden steht keine E-Mail-Adresse.
+- Am Kunden steht keine E-Mail-Adresse, oder beim Sammelkontakt fehlt auf der Rechnung die E-Mail-Adresse oder Anschrift des Empfängers.
 - Die E-Mail-Vorlage der Stufe enthält einen Platzhalter, für den es bei diesem Kunden keinen Wert gibt, oder ihre Anhänge sind zu groß. Das prüft OpenBuch, bevor die Mahnung entsteht.
 - Eine übernommene Mahnung nennt keine Frist, etwa eine aus sevDesk. Der Lauf weiß dann nicht, wann die nächste dran ist.
 

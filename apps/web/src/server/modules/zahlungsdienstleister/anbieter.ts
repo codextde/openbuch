@@ -1,3 +1,4 @@
+import type { AbrufAnbieter } from "../abrufprotokoll/index.ts";
 import type { PspAdapter } from "./adapter.ts";
 import { paypalAdapter } from "./paypal.ts";
 import { stripeAdapter } from "./stripe.ts";
@@ -6,6 +7,7 @@ import { gocardlessAdapter, mollieAdapter, sumupAdapter } from "./mollie-sumup-g
 import { klarnaAdapter } from "./klarna.ts";
 import { shopifyAdapter } from "./shopify.ts";
 import { BESTELLSHOPS } from "./bestellshops.ts";
+import { ZahlungsdienstleisterError } from "./psp-error.ts";
 
 /*
  * Die Anbieter mit Adapter (#1729). Ein neuer Anbieter kommt mit seinem Adapter hier dazu; Tabelle, Zeitplan und Oberfläche
@@ -25,4 +27,12 @@ export const ANBIETER = [
 
 export function adapterFuer(provider: string): PspAdapter | null {
   return ANBIETER.find((a) => a.provider === provider) ?? null;
+}
+
+/** Anbieter des Abrufprotokolls; die Adapter heißen wie seine Werte */
+export function protokollAnbieter(provider: string): AbrufAnbieter {
+  if (provider === "stripe" || provider === "paypal" || provider === "ebay" || provider === "shopify" || provider === "woocommerce") return provider;
+  if (provider === "shopware" || provider === "epages") return provider;
+  if (provider === "mollie" || provider === "sumup" || provider === "gocardless" || provider === "klarna") return provider;
+  throw new ZahlungsdienstleisterError(`Für „${provider}“ gibt es keinen Abruf.`);
 }

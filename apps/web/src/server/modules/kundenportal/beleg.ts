@@ -6,7 +6,7 @@ import { db, schema } from "../../db/index.ts";
 import { rechnungsspalten } from "../../db/openbuch/belegangaben.ts";
 import { generatedPdf, invoiceXml } from "../../erzeugtes-pdf.ts";
 import { today } from "../../today.ts";
-import { genannterKaeufer, type LinkBeleg } from "../kundenlinks/index.ts";
+import { gemahnterKaeufer, genannterKaeufer, type LinkBeleg } from "../kundenlinks/index.ts";
 import { rechnungsstand, type Rechnungsstand } from "../online-zahlung/index.ts";
 import {
   angebotsangaben,
@@ -106,8 +106,8 @@ const RECHNUNG_STATUS: Partial<Record<Rechnungsstand["listStatus"], PortalStatus
   storniert: "storniert",
 };
 
-/** `anSchuldner` wie in kundenlinks/beleg.ts: Eine Mahnung nennt am Sammelkontakt ihn, nicht den Empfänger der Rechnung */
-async function rechnung(id: string, anSchuldner = false): Promise<GeladenerBeleg | null> {
+/** `gemahnt` wie in kundenlinks/beleg.ts: für eine Mahnung zu ihr */
+async function rechnung(id: string, gemahnt = false): Promise<GeladenerBeleg | null> {
   const [row] = await db.select(rechnungsspalten).from(schema.invoices).where(eq(schema.invoices.id, id));
   if (row?.status !== "final" || !row.number) return null;
   const number = row.number;
@@ -118,7 +118,7 @@ async function rechnung(id: string, anSchuldner = false): Promise<GeladenerBeleg
     loadCompany(),
   ]);
   const t = texts(row.language);
-  const kaeufer = anSchuldner ? row.buyer : genannterKaeufer(row);
+  const kaeufer = gemahnt ? await gemahnterKaeufer(db, id, row) : genannterKaeufer(row);
   const zahlbar = row.kind === "rechnung" && row.paymentMethod === "ueberweisung" && !row.factoring;
   const einbehalt = stand?.raten?.einbehalt ? einbehaltTeile(ratenStand(planAus(stand.raten), stand.offen), today()) : null;
   const jetzt = einbehalt?.jetzt ?? stand?.offen ?? 0;

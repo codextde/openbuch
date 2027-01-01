@@ -18,6 +18,7 @@ import { useEmpfaenger } from "./kontakte/use-einmalkunde.ts";
 import { toPlanRows } from "./PaymentPlanFields.tsx";
 import { toSkontoRows } from "./SkontoFields.tsx";
 import type { ContactOption, InvoiceEditorProps } from "./invoice-editor-types.ts";
+import { useBelegdatum } from "./use-belegdatum.ts";
 import { useEditorAbschnitte } from "./use-invoice-editor-abschnitte.ts";
 
 // Eingabestand des Editors: Props mit Vorgaben, Felder, Dialoge und die Markierung „geändert“
@@ -238,7 +239,7 @@ function useKopfFelder(initial: InvoiceEditorProps["initial"], contacts: Contact
   const [newContactName, setNewContactName] = useState<string | null>(null);
   /** Offener Dialog „Neuer Artikel“ und die Position, die ihn danach übernimmt */
   const [newArticle, setNewArticle] = useState<{ lineKey: number; prefill: ArticlePrefill } | null>(null);
-  const [issueDate, setIssueDate] = useState(initial.issueDate);
+  const { issueDate, setIssueDate, dateOnFinalize } = useBelegdatum(initial);
   const [dateInvalid, setDateInvalid] = useState(false);
   const [serviceFrom, setServiceFrom] = useState(initial.serviceFrom ?? "");
   const [serviceTo, setServiceTo] = useState(initial.serviceTo ?? "");
@@ -276,6 +277,7 @@ function useKopfFelder(initial: InvoiceEditorProps["initial"], contacts: Contact
     setNewArticle,
     issueDate,
     setIssueDate,
+    dateOnFinalize,
     hasIssueDate: Boolean(issueDate) && !dateInvalid,
     setDateInvalid,
     serviceFrom,
@@ -360,9 +362,7 @@ function useSteuerFelder(initial: InvoiceEditorProps["initial"], gespeichert: bo
 
 /** Positionen, Skonto, Zahlungsweg, Rabatt und Zahlungsplan */
 function useZahlungFelder(initial: InvoiceEditorProps["initial"]) {
-  const [lines, setLines] = useState<LineState[]>(() =>
-    mitSatzLand(initial.lines.map(toLineState), initial.taxTreatment ?? "regulaer", initial.taxDetails ?? null),
-  );
+  const [lines, setLines] = useState(() => mitSatzLand(initial.lines.map(toLineState), initial.taxTreatment ?? "regulaer", initial.taxDetails ?? null));
   const [kostenvorgabe, setKostenvorgabe] = useState({
     defaultKost1Id: initial.defaultKost1Id ?? null,
     defaultKost2Id: initial.defaultKost2Id ?? null,

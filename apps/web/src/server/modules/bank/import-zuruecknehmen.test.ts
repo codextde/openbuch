@@ -65,6 +65,13 @@ describe.skipIf(!testDatabaseUrl)("Import zurücknehmen (Postgres)", { timeout: 
     expect((await importieren(csv("-"))).added).toBe(3);
   });
 
+  it("gilt nach der Rücknahme wieder als erster Import und nennt die Eckdaten (#4420)", async () => {
+    const { importId, accountId } = await importieren();
+    await nimmImportZurueck(actor, { importId, grund: "falsche Datei" });
+    expect((await u.bank.importStatement(actor, csv(), accountId)).ersterImport).toMatchObject({ anzahl: 3, von: "2026-10-01", bis: "2026-10-02" });
+    expect((await u.bank.importStatement(actor, csv("-"), accountId)).ersterImport).toBeUndefined();
+  });
+
   it("lehnt ab, solange ein Umsatz zugeordnet ist, und lässt sich nicht rückgängig machen", async () => {
     const { accountId, importId } = await importieren(csv("-"));
     const [erster] = await umsaetze(accountId);

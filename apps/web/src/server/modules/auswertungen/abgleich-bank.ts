@@ -2,14 +2,15 @@ import { geldkonto, type Cents, type Kontenrahmen } from "@haben/core";
 import { and, asc, desc, eq, gte, isNotNull, isNull, lte, notInArray, sql } from "drizzle-orm";
 import { bankOpenAmountSql } from "../../db/bank-open.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
-import { importGilt } from "../../db/openbuch/bankabgleich.ts";
+import { abgleichBeginn, importGilt } from "../../db/openbuch/bankabgleich.ts";
 
 /*
  * Bank gegen Kontoauszug (#1116): je Bankkonto der Endsaldo des letzten Kontoauszugs gegen das Journal. Ein Bankkonto
  * bucht auf die Bank (SKR03 1200, SKR04 1800) oder sein eigenes Bank-Sachkonto (#1853), mehrere Konten also oft auf
- * dasselbe Sachkonto; was zu einem Konto gehört, sagen die Zuordnungen der Buchungen. Verglichen wird deshalb: Anfangssaldo des ersten Auszugs mit Salden plus die im Journal gebuchten Zahlungen
+ * dasselbe Sachkonto; was zu einem Konto gehört, sagen die Zuordnungen der Buchungen.
+ * Verglichen wird deshalb: Anfangssaldo des ersten Auszugs mit Salden plus die im Journal gebuchten Zahlungen
  * der Umsätze bis zum Ende des letzten Auszugs mit Salden plus deren noch offener Teil (nicht zugeordnet, also nicht
- * gebucht) gegen dessen Endsaldo. Umsätze, die erst nach diesem Auszug importiert wurden, zählen nicht mit.
+ * gebucht) gegen dessen Endsaldo. Spätere Importe ohne Salden zählen nicht mit.
  * Verrechnete Umsätze (#457) sind ohne Buchung erledigt und heben sich gegenseitig auf.
  *
  * Nur Konten mit Salden im Auszug (CAMT, MT940; nicht jede CSV nennt sie), ohne private Konten (sie buchen auf
@@ -33,13 +34,14 @@ export async function bankZeilen(q: Db | Tx = db): Promise<BankZeile[]> {
     .from(ba)
     .innerJoin(bi, eq(bi.bankAccountId, ba.id))
     .where(and(isNull(ba.excludedAt), notInArray(ba.purpose, ["privat", "zahlungsdienstleister"]), isNotNull(bi.closingBalance), importGilt));
+  const beginn = abgleichBeginn();
   const result: BankZeile[] = [];
   for (const account of accounts) {
     const [erster] = await q
-      .select({ periodFrom: bi.periodFrom, openingBalance: bi.openingBalance })
+      .select({ periodFrom: sql<string>`(${beginn})::text`, openingBalance: bi.openingBalance })
       .from(bi)
       .where(and(eq(bi.bankAccountId, account.id), isNotNull(bi.periodFrom), isNotNull(bi.openingBalance), importGilt))
-      .orderBy(asc(bi.periodFrom), asc(bi.createdAt))
+      .orderBy(asc(beginn), asc(bi.createdAt))
       .limit(1);
     const [letzter] = await q
       .select({ id: bi.id, periodTo: bi.periodTo, closingBalance: bi.closingBalance })

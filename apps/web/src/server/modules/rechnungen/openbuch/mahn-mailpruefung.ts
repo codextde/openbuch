@@ -49,9 +49,11 @@ export function mailPruefung() {
   }
 
   async function namen(laeufe: readonly RechnungImLauf[], text: string) {
-    // Vor- und Nachname kommen vom Kontakt, wie er heute ist (loadDunning)
+    // Vor- und Nachname kommen vom Kontakt, wie er heute ist (loadDunning); der Empfänger hinter einem Sammelkontakt bleibt der vom Beleg
     const frisch = placeholderNames(text).some((name) => name === "vorname" || name === "nachname");
-    const buyers = laeufe.map(({ kopf, kontaktId }) => (frisch && kopf.buyer ? withCurrentBuyer(db, kopf.buyer, kontaktId) : kopf.buyer));
+    const buyers = laeufe.map(({ kopf, kontaktId }) =>
+      frisch && kopf.buyer && !kopf.buyer.empfaenger ? withCurrentBuyer(db, kopf.buyer, kontaktId) : kopf.buyer,
+    );
     return gemeinsameNamen(await Promise.all(buyers), "de");
   }
 

@@ -1,5 +1,7 @@
 import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { addDays } from "@haben/core";
+import { today } from "../../../today.ts";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../../test-db.ts";
 import { kleinunternehmerStand } from "../../auswertungen/test-umsatz-stand.ts";
 
@@ -111,6 +113,18 @@ describe.skipIf(!testDatabaseUrl)("Abschläge und Schlussrechnung zur Auftragsbe
     expect((await positionen(schluss.id)).filter((p) => p.abzug)).toHaveLength(4);
     expect((await rechnungen.bestaetigungAbrechnung(confirmation.id, heute))?.plan?.rows[2]).toMatchObject({ status: "festgeschrieben" });
     await expect(rechnungen.confirmationToAdvance(actor, confirmation.id, heute, { planRow: 1 })).rejects.toThrow(/Abschläge gehen dann nicht mehr/);
+  });
+
+  it("setzt das Rechnungsdatum von Abschlag und Schlussrechnung beim Festschreiben (#4545)", async () => {
+    const { confirmation } = await bestaetigt();
+    const frueher = addDays(heute, -3);
+    for (const entwurf of [
+      await festschreiben(rechnungen.confirmationToAdvance(actor, confirmation.id, frueher, { planRow: 0 })),
+      await festschreiben(rechnungen.confirmationToFinal(actor, confirmation.id, frueher)),
+    ]) {
+      expect(entwurf).toMatchObject({ dateOnFinalize: true, issueDate: today() });
+      expect(entwurf.dueDate > entwurf.issueDate).toBe(true);
+    }
   });
 
   it("nimmt ohne Plan Prozent oder Betrag und lässt nicht mehr als den Auftrag berechnen", async () => {

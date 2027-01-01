@@ -1,4 +1,4 @@
-import { type Cents, type DunningLevel, erinnerungHindernis, MAHNUNGEN_JE_MAIL, ohneKostenhinweis, zahlDerRaten } from "@haben/core";
+import { type Cents, type DunningLevel, erinnerungHindernis, kontaktMitEmpfaenger, MAHNUNGEN_JE_MAIL, ohneKostenhinweis, zahlDerRaten } from "@haben/core";
 import { eq } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import { loadMailSettings } from "../mail/index.ts";
@@ -30,8 +30,8 @@ import { undeliveredMails } from "./undelivered-mail.ts";
 /*
  * Vorbereitete Mahnungen (#4064). Haben stellt zusammen, welche überfälligen Rechnungen nach dem Plan ihres Kunden
  * (openbuch/mahnschritt.ts) eine Mahnung bekommen könnten, gespeichert wird dabei nichts. Erst die Freigabe, oder der Lauf bei einer
- * Stufe auf „automatisch“, erstellt sie und sendet sie an die Adresse des Kunden für Mahnungen, mehrere an denselben Kunden in einer
- * E-Mail.
+ * Stufe auf „automatisch“, erstellt sie und sendet sie an die Adresse des Kunden für Mahnungen, am Sammelkontakt nur an den Empfänger
+ * der Rechnung, mehrere an denselben Kunden in einer E-Mail.
  *
  * Was dagegen spricht (erinnerungHindernis in @haben/core), prüft die Freigabe an frischen Daten noch einmal, vor dem Erstellen und
  * unmittelbar vor dem Senden: Seit dem Öffnen der Seite kann die Zahlung eingegangen sein. Je Rechnung und Stufe entsteht höchstens
@@ -44,7 +44,7 @@ export interface MahnBankstand {
   /** Bis zu welchem Tag Haben alle Umsätze eines dieser Konten ab einem Tag kennt; null, wenn schon der Anfang fehlt */
   umsaetzeBis: (ibans: readonly string[]) => Promise<(iban: string, seit: string) => string | null>;
   /** Rechnungen, zu denen ein nicht zugeordneter Eingang passen kann */
-  wartendeEingaenge: (rechnungen: readonly (ZuMahnendeRechnung & { id: string })[]) => Promise<ReadonlySet<string>>;
+  wartendeEingaenge: (rechnungen: readonly (ZuMahnendeRechnung & { id: string; empfaengerName: string | null })[]) => Promise<ReadonlySet<string>>;
 }
 
 export interface Erinnerung {
@@ -73,7 +73,7 @@ export interface Erinnerung {
   pruefen: boolean;
 }
 
-/** `empfaenger` leer: Am Kontakt steht keine E-Mail-Adresse */
+/** `empfaenger` leer: Am Kontakt steht keine E-Mail-Adresse, am Sammelkontakt keine auf der Rechnung */
 type ErinnerungMitGrund = Erinnerung & { grund: string };
 /** `unterbrochen`: Ob die E-Mail hinausging, weiß Haben nicht */
 type GescheiterteErinnerung = ErinnerungMitGrund & { unterbrochen: boolean };
@@ -149,7 +149,10 @@ export async function staende(today: string, bank: MahnBankstand, { ids, plaene 
   };
   const zuerst = offen.map(({ r, a, eingabe }) => ({
     ...{ r, a, eingabe },
-    hindernis: erinnerungHindernis({ ...fakten(r), eingangWartet: false }, today) ?? stufenHindernis(r, imLauf.get(r.id)!, a, eingabe, mahnstand),
+    hindernis:
+      imLauf.get(r.id)!.problem ??
+      erinnerungHindernis({ ...fakten(r), eingangWartet: false }, today) ??
+      stufenHindernis(r, imLauf.get(r.id)!, a, eingabe, mahnstand),
   }));
   const ohneMail = await mailHindernisse(
     zuerst.filter((g) => !g.hindernis),
@@ -161,7 +164,11 @@ export async function staende(today: string, bank: MahnBankstand, { ids, plaene 
   const wartend = await bank.wartendeEingaenge(
     geprueft
       .filter((g) => !g.hindernis)
-      .map(({ r }) => ({ id: r.id, number: r.number!, paymentReference: r.paymentReference, open: r.open, raten: ratenbetraege(r, today) })),
+      .map(({ r }) => ({
+        ...{ id: r.id, number: r.number!, paymentReference: r.paymentReference, open: r.open },
+        empfaengerName: imLauf.get(r.id)!.empfaengerName,
+        raten: ratenbetraege(r, today),
+      })),
   );
   const unzustellbar = await undeliveredMails();
   return geprueft.map(({ r, a, eingabe, hindernis }) => {
@@ -171,7 +178,7 @@ export async function staende(today: string, bank: MahnBankstand, { ids, plaene 
       id: r.id,
       kontaktId: lauf.kontaktId,
       number: r.number!,
-      customer: r.customerLabel,
+      customer: lauf.empfaengerName ? kontaktMitEmpfaenger(r.customer, lauf.empfaengerName) : r.customerLabel,
       dueDate: r.dueDate,
       open: r.faellig.betrag,
       empfaenger: lauf.empfaenger.to,

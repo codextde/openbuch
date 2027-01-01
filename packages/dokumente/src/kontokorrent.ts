@@ -36,7 +36,7 @@ export interface KontoauszugDocument extends Blatt {
 export interface SaldenbestaetigungDocument extends Blatt {
   stichtag: string;
   saldo: Cents;
-  offen: OffenerVorgang[];
+  offen: Omit<OffenerVorgang, "vorgang">[];
 }
 
 const LABELS = {

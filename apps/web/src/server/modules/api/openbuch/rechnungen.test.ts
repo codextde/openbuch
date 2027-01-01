@@ -1,5 +1,7 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { addDays } from "@haben/core";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { testDatabaseUrl } from "../../../test-db.ts";
+import { kleinunternehmerStand } from "../../auswertungen/test-umsatz-stand.ts";
 import { AKTEUR, raeumen, testApi, testFirma, type TestApi } from "./test-zugang.ts";
 
 /** Verkaufsbelege über die REST-API: Angebot festschreiben und annehmen, Lieferschein und Rechnung daraus, Storno, Korrektur, XML */
@@ -120,6 +122,16 @@ describe.skipIf(!testDatabaseUrl)("REST-API: Verkaufsbelege (Postgres)", () => {
     expect(rechnung.status, JSON.stringify(rechnung.json)).toBe(201);
     expect(rechnung.json).toMatchObject({ status: "draft", contactId: kunde, net: 4_800 });
     expect((await t.call(token, "POST", "/rechnungen/aus-lieferscheinen", { deliveryNoteIds: [lieferschein.json.id] })).status).toBe(422);
+
+    // Nur die App schreibt das Datum bis zum Festschreiben fort
+    const { finalizeInvoice } = await import("../../rechnungen/index.ts");
+    vi.setSystemTime(new Date(`${addDays(rechnung.json.issueDate, 12)}T10:00:00Z`));
+    try {
+      const fest = await finalizeInvoice(AKTEUR, rechnung.json.id, kleinunternehmerStand);
+      expect(fest).toMatchObject({ status: "final", issueDate: rechnung.json.issueDate });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("nimmt Rabatt je Position, Ansprechpartner und unbekannte Einheiten nur auf Verlangen und mit Recht", async () => {
@@ -261,6 +273,8 @@ describe.skipIf(!testDatabaseUrl)("REST-API: Verkaufsbelege (Postgres)", () => {
     });
     expect((await t.call(quelle, "POST", pfad, { ...bonus, festschreiben: true })).status).toBe(403);
 
+    // Zuerst: Nach der Korrektur vom 20.11. läge ihr Datum vor dem Beginn der Bücher (#4416)
+    const eigene = await festgeschrieben(token);
     const fest = await t.call(token, "POST", pfad, { ...bonus, festschreiben: true }, { "Idempotency-Key": "bonus-2026" });
     expect(fest.json, JSON.stringify(fest.json)).toMatchObject({ status: "final", net: -10_000, reason: "Jahresbonus" });
     expect((await t.call(token, "POST", pfad, { ...bonus, festschreiben: true }, { "Idempotency-Key": "bonus-2026" })).json.id).toBe(fest.json.id);
@@ -270,7 +284,6 @@ describe.skipIf(!testDatabaseUrl)("REST-API: Verkaufsbelege (Postgres)", () => {
     const vorher = await anzahl();
     const ohne = await t.call(token, "POST", pfad, { ...bonus, serviceFrom: null, serviceTo: null, festschreiben: true });
     expect([ohne.status, ohne.json.error.message]).toEqual([422, expect.stringContaining("Rechnungen oder den Zeitraum")]);
-    const eigene = await festgeschrieben(token);
     const doppelt = await t.call(token, "POST", pfad, { ...bonus, concerns: [{ number: eigene.number, issueDate: "2026-11-02" }] });
     expect([doppelt.status, doppelt.json.error.message]).toEqual([422, expect.stringContaining(eigene.number)]);
     expect((await t.call(token, "POST", pfad, { ...bonus, taxTreatment: "differenz" })).status).toBe(400);
