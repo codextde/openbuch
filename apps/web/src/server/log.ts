@@ -153,6 +153,18 @@ const isFields = (value: unknown): value is Fields => {
   return proto === Object.prototype || proto === null;
 };
 
+// const mit veränderlichem Inhalt: Zustand des Prozesses
+const datenbank = { beendet: false };
+
+/** Ab hier sind die Verbindungen zu PostgreSQL mit Absicht zu (plugins/datenbank.ts) */
+export function beendenMerken(an = true): void {
+  datenbank.beendet = an;
+}
+
+/** Was ein Hintergrundjob beim Beenden noch fragen wollte, holt er nach dem Start nach; kein Fehler für den Betreiber */
+const nurBeendet = (error: unknown): boolean =>
+  datenbank.beendet && error instanceof Error && (/^CONNECTION_(ENDED|DESTROYED)$/.test(String((error as { code?: unknown }).code)) || nurBeendet(error.cause));
+
 const CONSOLE_LEVELS = { debug: "debug", log: "info", info: "info", warn: "warn", error: "error" } as const;
 
 /**
@@ -178,7 +190,12 @@ export function routeConsoleThroughLogger({ component = "console" }: { component
       }
       // Tab geschlossen oder weitergeklickt: Den Abbruch der Anfrage meldet der Server ohne weiteren Text als Fehler
       const abgebrochen = error?.name === "AbortError" && rest.length === 0;
-      emit(abgebrochen ? "debug" : level, abgebrochen ? "Anfrage abgebrochen" : formatWithOptions({ colors: false, depth: 4 }, ...rest), fields, component);
+      emit(
+        abgebrochen || nurBeendet(error) ? "debug" : level,
+        abgebrochen ? "Anfrage abgebrochen" : formatWithOptions({ colors: false, depth: 4 }, ...rest),
+        fields,
+        component,
+      );
     };
   }
   const streams = current().format === "json" ? (["stdout", "stderr"] as const).map(wrapStream) : [];
