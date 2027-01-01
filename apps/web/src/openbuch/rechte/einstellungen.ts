@@ -3,6 +3,7 @@ import { redirect } from "@tanstack/react-router";
 import { type SettingsArea, settingsAreas } from "../../lib/settings-areas.ts";
 import { loadGestaltung } from "../../routes/_app/-einstellungen-gestaltung.ts";
 import { loadStammdaten } from "../../routes/_app/-stammdaten-daten.ts";
+import { getBuchungsregeln } from "../../server/functions/buchungsregeln.ts";
 import { getCompany, getExchangeRates } from "../../server/functions/company.ts";
 import { getOwnAccounts } from "../../server/functions/eigene-konten.ts";
 import { getExportArea } from "../../server/functions/export.ts";
@@ -22,6 +23,7 @@ export const RECHT_JE_BEREICH: Partial<Record<SettingsArea, Bereich>> = {
   konten: "einstellungen",
   stammdaten: "einstellungen",
   waehrung: "einstellungen",
+  buchungsregeln: "bank",
   sicherheit: "zugaenge",
   zugaenge: "zugaenge",
   export: "exporte",
@@ -53,12 +55,13 @@ export function bereicheFuer(user: KontextKonto, nurSso: boolean, rechtsform: Re
  * öffnen (`oeffnetEinstellung`); die Seite zeigt keinen anderen.
  */
 export async function ladeFuerMitarbeiter({ rechte }: KontextKonto, profil: string | undefined) {
-  const [einstellungen, zugaenge, exporte] = await Promise.all([
+  const [einstellungen, buchungsregeln, zugaenge, exporte] = await Promise.all([
     reicht(rechte, "einstellungen", "lesen") ? ladeEinstellungen(profil) : null,
+    reicht(rechte, "bank", "lesen") ? getBuchungsregeln() : null,
     reicht(rechte, "zugaenge", "bearbeiten") ? getZugaenge() : null,
     reicht(rechte, "exporte", "lesen") ? getExportArea() : null,
   ]);
-  return { ...einstellungen, ...(zugaenge && { zugaenge }), ...exporte };
+  return { ...einstellungen, ...(buchungsregeln && { buchungsregeln }), ...(zugaenge && { zugaenge }), ...exporte };
 }
 
 async function ladeEinstellungen(profil: string | undefined) {

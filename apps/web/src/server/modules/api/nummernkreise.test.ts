@@ -409,6 +409,7 @@ describe.skipIf(!testDatabaseUrl)("REST-API Nummernkreise (Postgres, #3689)", ()
         "GET /rechnungen/extern/{id}",
         "GET /rechnungen/nummernkreis",
         "POST /rechnungen/extern",
+        "POST /rechnungen/extern/{id}/versendet",
       ]);
       expect(erlaubt).toEqual(expect.arrayContaining(jedes));
     });

@@ -107,10 +107,11 @@ describe.skipIf(!testDatabaseUrl)("E-Mails mit Vorlagen und Dateien (Postgres)",
 
   it("sendet Auftragsbestätigung und Lieferschein mit eigener Vorlage und hält Text und PDF am Beleg fest", async () => {
     const ab = await bestaetigung();
-    const entwurf = await belegMail.belegMailDraft("bestaetigung", ab);
+    const quelle = { kind: "auftragsbestaetigung" as const, id: ab };
+    const entwurf = await belege.bestaetigungMailDraft(quelle);
     expect(entwurf).toMatchObject({ to: "kunde@nordwerk.example", subject: "Auftragsbestätigung AB-2026-001 von Testfirma", configured: true });
     expect(entwurf.body.replaceAll("\u00a0", " ")).toContain("Auftragsbestätigung AB-2026-001 vom 02.09.2026 über 1.190,00 €");
-    expect(await belegMail.sendBelegMail(actor, "bestaetigung", ab, entwurf)).toMatchObject({ ok: true });
+    expect(await belege.sendBestaetigungMail(actor, quelle, entwurf)).toMatchObject({ ok: true });
     expect(anhaenge()).toEqual(["Auftragsbestaetigung-AB-2026-001-Testfirma.pdf"]);
 
     const ls = await lieferschein();
@@ -124,10 +125,56 @@ describe.skipIf(!testDatabaseUrl)("E-Mails mit Vorlagen und Dateien (Postgres)",
     expect(gespeichert.body).toContain("LS-2026-001");
     expect(gespeichert.dateien).toMatchObject([{ position: 1, filename: "Lieferschein-LS-2026-001-Testfirma.pdf" }]);
     expect((await (await mail.loadGesendeteDatei(zeile!.id, 1))!.laden()).equals(gesendet.at(-1)!.attachments![0]!.content)).toBe(true);
-    expect(await belege.mailsForBeleg("auftragsbestaetigung", ab)).toHaveLength(1);
+    expect(await belege.mailsForConfirmation(ab)).toMatchObject([{ kind: "auftragsbestaetigung", ok: true, inhalt: true }]);
 
     await belege.cancelDeliveryNote(actor, ls, "2026-09-04");
     await expect(belegMail.sendBelegMail(actor, "lieferschein", ls, text)).rejects.toThrow("storniert");
+  });
+
+  it("sendet die Auftragsbestätigung mit Kundenlink und gewählten Dateien, die auf Abruf ohne Link", async () => {
+    const { savePortalSettings } = await import("../../kundenlinks/index.ts");
+    const portal = { baseUrl: "https://kunden.example", linkInMails: true, validDays: 90, imprintUrl: "", privacyUrl: "" };
+    await savePortalSettings(actor, { ...portal, active: true });
+    try {
+      const agb = await dateien.addMailFile(
+        actor,
+        { bytes: await pdf("AGB"), filename: "AGB.pdf" },
+        { kind: "auftragsbestaetigung", language: "de", templateId: null },
+      );
+      const quelle = { kind: "auftragsbestaetigung" as const, id: await bestaetigung() };
+      const entwurf = await belege.bestaetigungMailDraft(quelle);
+      expect(entwurf.body).toContain("{kundenlink}");
+      expect((await angebot.versandDateienFuer("auftragsbestaetigung", quelle.id, true)).vorlagen).toMatchObject([{ id: agb.id, filename: "AGB.pdf" }]);
+      await belege.sendBestaetigungMail(actor, quelle, entwurf);
+      expect(gesendet[0]!.text).toContain("https://kunden.example/k/");
+      expect(anhaenge()).toEqual(["Auftragsbestaetigung-AB-2026-001-Testfirma.pdf", "AGB.pdf"]);
+
+      const aufAbruf = { kind: "abrufbestaetigung" as const, id: await festesAngebot() };
+      await belege.setQuoteDecision(actor, aufAbruf.id, "angenommen");
+      const { saveMailTemplates } = await import("../../mail/index.ts");
+      const templates = { "auftragsbestaetigung:de": { subject: "", body: "{anrede}\n\n{kundenlink}\n\n{art} {nummer}" } };
+      await saveMailTemplates(actor, { templates, namedTemplates: [] });
+      const zweiter = await belege.bestaetigungMailDraft(aufAbruf);
+      expect(zweiter.body).not.toContain("kundenlink");
+      await belege.sendBestaetigungMail(actor, aufAbruf, { ...zweiter, dateien: [] });
+      expect(gesendet[1]!.text).toContain("Auftragsbestätigung AN-2026-001");
+      expect(gesendet[1]!.text).not.toContain("/k/");
+      expect(anhaenge()).toHaveLength(1);
+      // Der Vertrieb sieht das Angebot, aber keine Auftragsbestätigung
+      const [mailAmAngebot] = await belege.mailsForQuote(aufAbruf.id);
+      expect(await mail.gesendeteMail(mailAmAngebot!.id)).toMatchObject({ angebot: false });
+    } finally {
+      await savePortalSettings(actor, { ...portal, active: false });
+    }
+  });
+
+  it("zeigt an der Auftragsbestätigung auch, was vor Haben #4386 hinausging", async () => {
+    const ab = await bestaetigung();
+    const sha = "a".repeat(64);
+    await sql`with m as (insert into mail_log (kind, recipient, subject, ok) values ('bestaetigung', 'kunde@nordwerk.example', 'Alt', true) returning id)
+      insert into openbuch_mail_contents (id, body_sha256, order_confirmation_id) select id, ${sha}, ${ab} from m`;
+    expect(await belege.mailsForConfirmation(ab)).toMatchObject([{ kind: "bestaetigung", subject: "Alt", ok: true, inhalt: true }]);
+    expect(await belege.confirmationsSentByMail([ab, await bestaetigung()])).toEqual(new Set([ab]));
   });
 
   it("sendet einen Rechnungsentwurf mit „ENTWURF“ und ohne XML; er bleibt Entwurf und lässt sich danach löschen", async () => {

@@ -61,7 +61,7 @@ describe("Abbruch von Typst beim Setzen einer eingebauten Vorlage", () => {
   ])("%s: scheitert mit einer Meldung, und der nächste Beleg gelingt", async (_name, texte) => {
     expect(await imEigenenProzess(texte)).toEqual({
       ergebnis: expect.stringMatching(
-        /^Rechnungs-PDF konnte nicht erzeugt werden: (Der Render-Prozess wurde unerwartet beendet\. .*Zeichen|Die Schrift enthält „.+“ nicht\.)/,
+        /^(Rechnungs-PDF konnte nicht erzeugt werden: Der Render-Prozess wurde unerwartet beendet\. .*Zeichen|Haben kann das Zeichen .+ nicht drucken\.)/,
       ),
       danach: "PDF",
     });
@@ -70,7 +70,7 @@ describe("Abbruch von Typst beim Setzen einer eingebauten Vorlage", () => {
   // U+0378 ist nicht vergeben, also in keiner Schrift, auch nicht in denen des Rechners
   it("nennt ein Zeichen, das in der Schrift fehlt", async () => {
     expect(await imEigenenProzess({ position: "Konzept \u0378" })).toEqual({
-      ergebnis: expect.stringMatching(/^Rechnungs-PDF konnte nicht erzeugt werden: Die Schrift enthält „.+“ nicht\. Bitte ersetz diese Zeichen im Text\.$/),
+      ergebnis: expect.stringMatching(/^Haben kann das Zeichen U\+0378 nicht drucken\. Es steht in „Konzept .+“ \(Position 1\)\. Bitte ändere es dort\.$/),
       danach: "PDF",
     });
   });

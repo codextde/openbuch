@@ -44,6 +44,7 @@ Unter **Bank › ⋯ › Regeln für Umsätze** legst du fest, wie Umsätze ohne
 
 - Eine passende Rechnung oder ein passender Beleg geht jeder Regel vor. Eine Abbuchung, die zu einem [noch nicht gebuchten Beleg](#zahlung-vor-dem-beleg) gehört oder gehören kann, bucht keine Regel.
 - Passen mehrere Regeln, gilt die mit den meisten Merkmalen.
+- Trifft keine, gelten die [Buchungsregeln](bank-buchungsregeln.md) aus den Einstellungen. Sie kennen Vergleiche wie „ist nicht“ und eine eigene Reihenfolge, buchen aber nie von selbst.
 - Ausgaben bucht eine Regel **ohne Vorsteuer**. Die gibt es nur mit der Rechnung (§ 15 Abs. 1 Satz 1 Nr. 1 UStG).
 - **Neue Umsätze ohne Klick buchen** gilt nach jedem Abruf und Import für Umsätze, die nach dem Speichern der Regel dazukommen. Was schon offen steht, schlägt sie nur vor. Nicht von selbst bucht OpenBuch Umsätze in schon gemeldeten oder geschlossenen Monaten, Umsätze, die schon einmal zugeordnet waren, und solche einer [externen Quelle](bank-verbinden.md#externe-quelle).
 

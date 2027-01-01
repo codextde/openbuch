@@ -48,8 +48,7 @@ function body(note: Note, baseUrl: string): z.output<typeof deliveryNoteSchema> 
     id: note.id,
     status: note.status,
     number: note.number,
-    title: note.title,
-    letterheadProfileId: note.letterheadProfileId,
+    ...{ title: note.title, letterheadProfileId: note.letterheadProfileId },
     orderConfirmationId: note.confirmation?.id ?? null,
     orderConfirmationNumber: note.confirmation?.number ?? null,
     invoiceId: note.invoice?.id ?? null,
@@ -62,6 +61,7 @@ function body(note: Note, baseUrl: string): z.output<typeof deliveryNoteSchema> 
     recipient: note.recipient ? { adresszusatz: "", ...note.recipient } : null,
     issueDate: note.issueDate,
     deliveryDate: note.deliveryDate,
+    intro: note.intro,
     note: note.note,
     deliveryAddress: deliveryAddressOf(note),
     externalSource: note.externalSource,
@@ -236,6 +236,7 @@ async function update(request: ApiRequest): Promise<ApiResult | null> {
   const input = {
     issueDate: fields.issueDate ?? current.issueDate,
     deliveryDate: fields.deliveryDate ?? current.deliveryDate,
+    intro: fields.intro ?? current.intro,
     note: fields.note ?? current.note,
     title: fields.title,
     ...(fields.deliveryAddress === undefined ? {} : { deliveryAddress: fields.deliveryAddress }),
@@ -261,9 +262,9 @@ async function updateFree(request: ApiRequest, current: Note, version: string, p
   const input = {
     issueDate: patch.issueDate ?? current.issueDate,
     deliveryDate: patch.deliveryDate ?? current.deliveryDate,
+    intro: patch.intro ?? current.intro,
     note: patch.note ?? current.note,
-    title: patch.title,
-    letterheadProfileId: patch.letterheadProfileId,
+    ...{ title: patch.title, letterheadProfileId: patch.letterheadProfileId },
     deliveryAddress: patch.deliveryAddress === undefined ? current.deliveryAddress : patch.deliveryAddress,
     ...empfaenger,
     lines:
@@ -304,8 +305,7 @@ async function list(request: ApiRequest): Promise<ApiResult> {
   );
   const seite = await verzeichnisSeite({ arten: ["lieferschein"], filter, limit, offset, heute: request.today, wo: { lieferschein: wo }, state: status });
   // Eine Seite mit festen Abfragen, nicht je Lieferschein einzeln
-  const notes = await getDeliveryNotes(idsVon(seite));
-  const zeilen = notes.map((n) => body(n, request.baseUrl));
+  const zeilen = (await getDeliveryNotes(idsVon(seite))).map((n) => body(n, request.baseUrl));
   return ok(seitenAntwort(seite, zeilen, parsed.data));
 }
 

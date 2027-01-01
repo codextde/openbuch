@@ -1,30 +1,26 @@
 import { arbeitskostenFelder, discountFromColumns } from "@haben/core";
 import type { z } from "zod";
 import { referenzWerte } from "../../../lib/referenzen.ts";
-import { deductionIds, type Invoice, type InvoiceLine, type listInvoices, type Rechnungsangaben, type Zahlungszeile } from "../rechnungen/index.ts";
+import { db } from "../../db/index.ts";
+import { deductionIds, getInvoice, listInvoices, type ManualDispatch, manualDispatchesFor, rechnungsangaben, rechnungZahlungen } from "../rechnungen/index.ts";
+import type { ApiRequest } from "./http.ts";
 import { rechnungsangabenOut } from "./openbuch/belegangaben.ts";
 import { ratenOut } from "./openbuch/raten.ts";
 import { deliveryAddressOf, type invoiceSchema, type invoiceSummarySchema } from "./schemas.ts";
 
-/* Die Rechnung in den Antworten der REST-API: kurz für Listen, ganz mit Positionen und Zahlungen */
+/* Die Rechnung, wie die REST-API sie liefert: kurz für Listen, ganz mit Positionen und Zahlungen */
 
 type ListRow = Awaited<ReturnType<typeof listInvoices>>[number];
 
-interface Geladen {
-  row: ListRow;
-  invoice: Invoice;
-  lines: InvoiceLine[];
-  payments: Zahlungszeile[];
-  angaben: Rechnungsangaben;
-}
-
-export function summaryOut(row: ListRow, baseUrl: string): z.output<typeof invoiceSummarySchema> {
+export function summaryOut(row: ListRow, baseUrl: string, markiert: ManualDispatch | undefined): z.output<typeof invoiceSummarySchema> {
   return {
     id: row.id,
     kind: row.kind,
     documentType: row.documentType,
     status: row.status,
     listStatus: row.listStatus,
+    sentOn: markiert?.sentOn ?? null,
+    sentChannel: markiert?.channel ?? null,
     number: row.number,
     contactId: row.contactId,
     customer: row.customer,
@@ -44,9 +40,9 @@ export function summaryOut(row: ListRow, baseUrl: string): z.output<typeof invoi
   };
 }
 
-export function invoiceOut({ row, invoice, lines, payments, angaben }: Geladen, baseUrl: string): z.output<typeof invoiceSchema> {
+function invoiceOut({ row, invoice, lines, payments, angaben, markiert }: Loaded, baseUrl: string): z.output<typeof invoiceSchema> {
   return {
-    ...summaryOut(row, baseUrl),
+    ...summaryOut(row, baseUrl, markiert),
     ...rechnungsangabenOut(angaben),
     contactPersonId: invoice.contactPersonId,
     letterheadProfileId: invoice.letterheadProfileId,
@@ -128,4 +124,24 @@ export function invoiceOut({ row, invoice, lines, payments, angaben }: Geladen, 
     lockedAt: invoice.lockedAt?.toISOString() ?? null,
     payments,
   };
+}
+
+/** Rechnung mit Positionen und Stand aus der Rechnungsliste, oder null */
+type Loaded = NonNullable<Awaited<ReturnType<typeof loadInvoice>>>;
+
+async function loadInvoice(id: string, today: string) {
+  const [detail, [row], payments, angaben, markierungen] = await Promise.all([
+    getInvoice(id),
+    listInvoices(today, id),
+    rechnungZahlungen(id),
+    rechnungsangaben(db, id),
+    manualDispatchesFor([id]),
+  ]);
+  return detail && row ? { ...detail, row, payments, angaben, markiert: markierungen.get(row.id) } : null;
+}
+
+/** Die Rechnung, wie GET /rechnungen/{id} sie liefert, oder null */
+export async function invoiceBody(id: string, request: Pick<ApiRequest, "today" | "baseUrl">): Promise<z.output<typeof invoiceSchema> | null> {
+  const loaded = await loadInvoice(id, request.today);
+  return loaded ? invoiceOut(loaded, request.baseUrl) : null;
 }

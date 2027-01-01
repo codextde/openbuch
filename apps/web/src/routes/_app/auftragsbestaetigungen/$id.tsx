@@ -2,6 +2,7 @@ import { tabTitel } from "../../../lib/tab-titel.ts";
 import { deliveryStatus, formatCurrency } from "@haben/core";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ConfirmationInvoicesCard } from "../../../components/ConfirmationInvoicesCard.tsx";
+import { ConfirmationMailCard } from "../../../components/ConfirmationMailCard.tsx";
 import { KundenlinkCard } from "../../../components/KundenlinkCard.tsx";
 import { DeliveryNotesCard } from "../../../components/DeliveryNotesCard.tsx";
 import { DeliveryStateCard } from "../../../components/DeliveryStateCard.tsx";
@@ -13,12 +14,11 @@ import { formatDate } from "../../../lib/format.ts";
 import { useBereichAktiv } from "../../../lib/use-bereich.ts";
 import { RechtLink } from "../../../openbuch/rechte/use-recht.tsx";
 import { ArchivAngabe } from "../../../openbuch/belegarchiv/Archivieren.tsx";
-import { BelegMailCard } from "../../../openbuch/mail/BelegMailCard.tsx";
 import { getOrderConfirmationDetail } from "../../../server/functions/order-confirmations.ts";
 import auswertungenStyles from "../../../styles/auswertungen.css?url";
 import { Belegpflege } from "../../../openbuch/verlauf/Belegpflege.tsx";
 
-/** Festgeschriebene Auftragsbestätigung mit ihren Lieferscheinen (#2479) und Rechnungen (#2828) */
+/** Festgeschriebene Auftragsbestätigung mit ihren Lieferscheinen (#2479), Rechnungen (#2828) und E-Mails (#4386) */
 export const Route = createFileRoute("/_app/auftragsbestaetigungen/$id")({
   loader: ({ params }) => getOrderConfirmationDetail({ data: params.id }),
   head: ({ loaderData }) => ({
@@ -29,7 +29,7 @@ export const Route = createFileRoute("/_app/auftragsbestaetigungen/$id")({
 });
 
 function OrderConfirmationPage() {
-  const { confirmation, deliveryNotes, lines, invoices, abrechnung, blocked, archiv, mails } = Route.useLoaderData();
+  const { confirmation, deliveryNotes, lines, invoices, abrechnung, blocked, archiv, mails, undelivered } = Route.useLoaderData();
   const schreiben = useBereichAktiv("rechnungserstellung");
   // Ausgeblendete Lieferscheine (Einstellungen › Bereiche) nehmen den Knopf mit; vorhandene bleiben sichtbar
   const lieferscheine = useBereichAktiv("/lieferscheine");
@@ -106,7 +106,7 @@ function OrderConfirmationPage() {
             canCreate={schreiben}
             blocked={blocked}
           />
-          <BelegMailCard art="bestaetigung" id={confirmation.id} mails={mails} />
+          <ConfirmationMailCard id={confirmation.id} mails={mails} undelivered={undelivered} />
           <KundenlinkCard kind="auftragsbestaetigung" id={confirmation.id} />
           <Belegpflege bezug={{ art: "auftragsbestaetigung", id: confirmation.id }} titel={`Auftragsbestätigung ${confirmation.number}`} />
         </div>

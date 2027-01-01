@@ -8,14 +8,13 @@ import type { Notice } from "../../lib/use-action.ts";
 import type { mailsForBeleg } from "../../server/modules/rechnungen/index.ts";
 import { useRecht } from "../rechte/use-recht.tsx";
 
-type Art = "bestaetigung" | "lieferschein" | "rechnungsentwurf" | "angebotsentwurf";
+type Art = "lieferschein" | "rechnungsentwurf" | "angebotsentwurf";
 
 /** Ohne Kunden gibt es kein PDF und keinen Empfänger */
 export const ohneKunden = ({ contactId }: { contactId: string | null }) =>
   contactId ? undefined : "Mit gewähltem Kunden kannst du den gespeicherten Entwurf vorab zur Durchsicht senden.";
 
 const TEXT: Record<Art, { knopf: string; verlauf: string; hinweis?: string }> = {
-  bestaetigung: { knopf: "Auftragsbestätigung senden", verlauf: "Auftragsbestätigung" },
   lieferschein: { knopf: "Lieferschein senden", verlauf: "Lieferschein" },
   rechnungsentwurf: {
     knopf: "Entwurf senden",
@@ -29,7 +28,7 @@ const TEXT: Record<Art, { knopf: string; verlauf: string; hinweis?: string }> = 
   },
 };
 
-/** „Per E-Mail“ an Auftragsbestätigung und Lieferschein und am Entwurf von Rechnung und Angebot: Verlauf und Versandformular */
+/** „Per E-Mail“ am Lieferschein und am Entwurf von Rechnung und Angebot: Verlauf und Versandformular */
 export function BelegMailCard({
   art,
   id,

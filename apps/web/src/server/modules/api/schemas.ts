@@ -13,12 +13,13 @@ import {
 import type { DeliveryAddress } from "@haben/dokumente";
 import { z } from "zod";
 import { customFieldsSchema, mitCustomFields } from "./custom-fields-schema.ts";
-import { articleId, OSS_HINWEIS, rechnungsangabenAusgabe, rechnungsangabenEingabe } from "./openbuch/belegangaben.ts";
+import { articleId, OSS_HINWEIS, rechnungsangabenAusgabe, rechnungsangabenEingabe, UNIT_PRICE_EXACT } from "./openbuch/belegangaben.ts";
 import { createUnits } from "./openbuch/einheiten.ts";
 import { naechsteSeite } from "./openbuch/listen.ts";
 import { ohneVorgaben } from "./openbuch/vorgaben.ts";
 import { discountInputSchema, discountOut } from "./rabatt-schema.ts";
 import { referenzAusgabe, referenzEingabe } from "./referenzen-schemas.ts";
+import { versandAusgabe } from "./versand-ausgabe.ts";
 import { paymentsSchema } from "./zahlungen-schema.ts";
 import { arbeitsanteilIssues, draftSchema, externalReferenceSchema } from "../rechnungen/index.ts";
 
@@ -106,9 +107,6 @@ const lineFields = draftFields.lines.element.omit({
 
 export const ARBEITSANTEIL =
   "Nur dieser Teil ist Arbeit (§ 35a EStG): prozent in Basispunkten (6000 = 60 %) oder betrag in Cent je Einheit, höchstens der Einzelpreis; nur mit arbeitskosten true. null = die ganze Position";
-
-export const UNIT_PRICE_EXACT =
-  "Einzelpreis mit mehr als zwei Nachkommastellen in Zehntausendsteln (0,0185 € = 185); unitPrice ist dann derselbe Preis auf Cent gerundet (2). null = unitPrice ist genau";
 
 export const lineInputSchema = z
   .object({
@@ -299,6 +297,7 @@ const invoiceSummaryShape = {
     .describe("gutschrift = vom Kunden im Gutschriftverfahren ausgestellt, gebucht wie eine Rechnung; null = heißt nach kind"),
   status: z.enum(["draft", "final"]).describe("draft = Entwurf, änderbar; final = festgeschrieben, unveränderlich"),
   listStatus: z.enum(LIST_STATUS).describe("Stand wie in der Rechnungsliste von Haben"),
+  ...versandAusgabe,
   number: z.string().nullable().describe("Rechnungsnummer, erst ab dem Festschreiben"),
   contactId: z.uuid().nullable(),
   customer: z.string().describe("Name des Kunden"),

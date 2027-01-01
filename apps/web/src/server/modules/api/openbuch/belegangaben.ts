@@ -145,6 +145,9 @@ export async function angabenAus(genannt: Genannt): Promise<{ failure: ApiResult
 }
 
 /** An taxTreatment der Belege: Verkauf an Privatkunden in anderen EU-Ländern */
+export const UNIT_PRICE_EXACT =
+  "Einzelpreis mit mehr als zwei Nachkommastellen in Zehntausendsteln (0,0185 € = 185); unitPrice ist dann derselbe Preis auf Cent gerundet (2). null = unitPrice ist genau";
+
 export const OSS_HINWEIS =
   "Mit Steuer des Ziellands (One-Stop-Shop): oss_ware für Ware, oss_digital für Digitales, oss_dienst für andere Leistungen an Privatkunden in einem anderen EU-Land; taxDetails.foreignPlace.country nennt das Land, taxRate einen seiner Sätze (GET /steuersaetze?country=FR)";
 

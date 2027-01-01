@@ -26,6 +26,7 @@ const fromQuoteSchema = z
   .strictObject({
     issueDate: z.iso.date().optional().describe("Datum des Lieferscheins, ohne Angabe heute"),
     deliveryDate: z.iso.date().optional().describe("Lieferdatum, ohne Angabe das Leistungsdatum des Angebots, sonst das Datum des Lieferscheins"),
+    intro: deliveryNoteDraftSchema.shape.intro.describe("Kopftext über den Positionen, ohne Angabe der Standardtext"),
     note: z.string().max(2000).optional().describe("Schlusstext, ohne Angabe der Standardtext"),
     title: deliveryNoteDraftSchema.shape.title.describe("Eigener Titel statt „Lieferschein“, etwa Leistungsnachweis"),
     externalSource: externalReferenceSchema.shape.externalSource.optional(),
@@ -53,13 +54,13 @@ async function fromQuote(request: ApiRequest): Promise<ApiResult> {
   const { quote, lines, choices } = found;
   const absage = problem(quote);
   if (absage) return fail("conflict", absage);
-  const { externalSource, externalId, issueDate, deliveryDate, note, title } = input.data;
+  const { externalSource, externalId, issueDate, deliveryDate, intro, note, title } = input.data;
   const reference = externalSource && externalId ? { externalSource, externalId } : undefined;
   const confirmations = await orderConfirmationsForQuote(quote.id);
   if (confirmations.length > 1) {
     return fail("conflict", `Zum Angebot gibt es ${confirmations.length} Auftragsbestätigungen. Leg den Lieferschein mit orderConfirmationId an.`);
   }
-  const angaben = { issueDate, deliveryDate, note, title };
+  const angaben = { issueDate, deliveryDate, intro, note, title };
   const [confirmation] = confirmations;
   // Laufende Leistungen werden nicht geliefert, sie stehen auf der wiederkehrenden Rechnung
   const positionen = chosenLines(lines, choices).filter((line) => !line.recurring);
@@ -72,6 +73,7 @@ async function fromQuote(request: ApiRequest): Promise<ApiResult> {
           request.today,
           {
             ...(issueDate ? { issueDate } : {}),
+            ...(intro === undefined ? {} : { intro }),
             ...(note === undefined ? {} : { note }),
             title,
             // Wie in der App: das Profil des Angebots, und ist es gelöscht, das Standardprofil

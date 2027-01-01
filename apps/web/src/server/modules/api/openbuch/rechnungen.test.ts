@@ -80,9 +80,9 @@ describe.skipIf(!testDatabaseUrl)("REST-API: Verkaufsbelege (Postgres)", () => {
     const angenommen = await t.call(token, "POST", `/angebote/${id}/antwort`, { decision: "angenommen", choices: [2] });
     expect(angenommen.json).toMatchObject({ decision: "angenommen", choices: [2] });
 
-    const lieferschein = await t.call(token, "POST", `/angebote/${id}/lieferschein`, { externalSource: "wawi", externalId: "p-1" });
+    const lieferschein = await t.call(token, "POST", `/angebote/${id}/lieferschein`, { externalSource: "wawi", externalId: "p-1", intro: "Ihr Abruf 7" });
     expect(lieferschein.status, JSON.stringify(lieferschein.json)).toBe(201);
-    expect(lieferschein.json).toMatchObject({ status: "draft", contactId: kunde, lines: [{ description: "Keramikbecher" }, { description: "Untersetzer" }] });
+    expect(lieferschein.json).toMatchObject({ status: "draft", contactId: kunde, intro: "Ihr Abruf 7", lines: [{ description: "Keramikbecher" }, { description: "Untersetzer" }] });
     expect((await t.call(token, "POST", `/angebote/${id}/lieferschein`, { externalSource: "wawi", externalId: "p-1" })).json.id).toBe(lieferschein.json.id);
     expect((await t.call(token, "POST", "/rechnungen/aus-lieferscheinen", { deliveryNoteIds: [lieferschein.json.id] })).status).toBe(422);
     expect((await t.call(token, "POST", `/lieferscheine/${lieferschein.json.id}/festschreiben`, {})).json).toMatchObject({ festgeschrieben: true });

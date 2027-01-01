@@ -1,5 +1,6 @@
 import {
   DELIVERY_NOTE_FOOTER_MAX,
+  DELIVERY_NOTE_INTRO_MAX,
   inMillis,
   invoiceLineInputSchema,
   ITEM_NUMBER_MAX,
@@ -59,9 +60,9 @@ export const freeDeliveryNoteDraftSchema = z
   .strictObject({
     issueDate: date,
     deliveryDate: date,
+    /** Kopftext über den Positionen; fehlt = bleibt, neu der Standard-Textbaustein */
+    intro: z.string().max(DELIVERY_NOTE_INTRO_MAX).optional(),
     note: z.string().max(DELIVERY_NOTE_FOOTER_MAX),
-    /** Einleitung über den Positionen; fehlt = bleibt */
-    intro: z.string().max(DELIVERY_NOTE_FOOTER_MAX).optional(),
     /** null oder leer = „Lieferschein“; fehlt = bleibt */
     title: lieferscheintitelSchema,
     /** null = die des Empfängers */
@@ -141,6 +142,7 @@ async function finalInvoiceOf(q: Db | Tx, id: string) {
 export interface NewInvoiceDeliveryNote {
   issueDate?: string;
   deliveryDate?: string;
+  intro?: string;
   note?: string;
   title?: string | null;
   /** fehlt = die der Rechnung, null = die des Kunden */
@@ -177,6 +179,7 @@ export async function createInvoiceDeliveryNoteDraft(
         ...(invoice.contactId ? { contactId: await kontaktIdZumBeleg(invoice, tx) } : { recipient: recipientFrom(invoice.buyer) }),
         issueDate: input.issueDate ?? today,
         deliveryDate: input.deliveryDate ?? invoice.serviceTo ?? invoice.serviceFrom ?? invoice.issueDate,
+        intro: input.intro ?? kopf,
         note: input.note ?? fuss,
         deliveryAddress: input.deliveryAddress === undefined ? invoice.deliveryAddress : input.deliveryAddress,
         lines: await freeLines(tx, lines),
@@ -184,7 +187,6 @@ export async function createInvoiceDeliveryNoteDraft(
       })
       .returning({ id: schema.deliveryNoteDrafts.id });
     await setzeLieferscheinangaben(tx, row!.id, {
-      intro: kopf,
       title: input.title,
       letterheadProfileId: (await uebernommenesMarkenprofil(tx, invoice)) ?? null,
     });
@@ -232,6 +234,7 @@ export async function freeDraftContent(q: Db | Tx, draft: Draft & { letterheadPr
       date: draft.issueDate,
       deliveryDate: draft.deliveryDate,
       serviceFrom: quelle?.serviceFrom ?? null,
+      serviceTo: quelle?.serviceTo ?? null,
       // Aus der Rechnung wie auf ihr, nur Name und Anschrift von heute (deliveryNoteContent)
       // Ohne Rechnung und Angebot mit dem Markenprofil des Entwurfs (#245)
       seller: quelle?.seller ?? (await draftSeller(q, await loadCompany(q), { bankverbindungId: null, letterheadProfileId: draft.letterheadProfileId })),
@@ -253,6 +256,6 @@ export async function freeDraftContent(q: Db | Tx, draft: Draft & { letterheadPr
         subtotalAfter: line.subtotalAfter ?? false,
       })),
     },
-    draft.note,
+    draft,
   );
 }

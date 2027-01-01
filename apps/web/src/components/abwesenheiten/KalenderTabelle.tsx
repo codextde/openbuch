@@ -22,7 +22,7 @@ export function KalenderTabelle({ label, kopf, zeilen, ende }: { label: string; 
           <tr>
             <th scope="col">{kopf}</th>
             {Array.from({ length: tage }, (_, i) => (
-              <th key={i} scope="col" className="tag">
+              <th key={i} scope="col" className="kalendertag">
                 {i + 1}
               </th>
             ))}
@@ -39,9 +39,9 @@ export function KalenderTabelle({ label, kopf, zeilen, ende }: { label: string; 
               <th scope="row">{z.kopf}</th>
               {Array.from({ length: tage }, (_, i) => {
                 const tag = z.zellen[i];
-                if (!tag) return <td key={i} className="tag" />;
+                if (!tag) return <td key={i} className="kalendertag" />;
                 return (
-                  <td key={i} className="tag" data-ton={tag.ton} title={tag.text ? `${formatDate(tag.tag)}: ${tag.text}` : undefined}>
+                  <td key={i} className="kalendertag" data-ton={tag.ton} title={tag.text ? `${formatDate(tag.tag)}: ${tag.text}` : undefined}>
                     <span aria-hidden="true">{tag.kurz}</span>
                     {tag.text && <span className="visually-hidden">{tag.text}</span>}
                   </td>

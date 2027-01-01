@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { ActionBar } from "../../../components/ActionBar.tsx";
 import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
 import { Segmented } from "../../../components/Segmented.tsx";
-import { Trait } from "../../../components/Status.tsx";
+import { Badge } from "../../../components/Status.tsx";
 import { UploadButton } from "../../../components/UploadButton.tsx";
 import { tabTitel } from "../../../lib/tab-titel.ts";
 import { useAction } from "../../../lib/use-action.ts";
@@ -162,7 +162,7 @@ function TelefonbuchPage() {
                 <label className="checkbox">
                   <input type="checkbox" checked={an} onChange={(event) => setze(index, event.currentTarget.checked)} />
                   <span>
-                    <span className="row-title">{kartenName(karte)}</span> {vorhanden && <Trait>gibt es schon</Trait>}
+                    <span className="row-title">{kartenName(karte)}</span> {vorhanden && <Badge>gibt es schon</Badge>}
                     <span className="small muted" style={{ display: "block" }}>
                       {[
                         karte.firma && [karte.vorname, karte.nachname].filter(Boolean).join(" "),

@@ -88,6 +88,8 @@ export interface LetterheadOptions {
   itemNumber: boolean;
   /** Spalte USt je Position; bei mehreren Steuersätzen bleibt sie stehen, siehe showsVatColumn */
   vatColumn: boolean;
+  /** Feld „Datum, Unterschrift“ auf dem Lieferschein */
+  receiptConfirmation: boolean;
   /** Eigene Spalten der Fußzeile mit Platzhaltern; null = noch nie welche gespeichert */
   footerColumns: string[] | null;
   /**
@@ -134,6 +136,7 @@ export const DEFAULT_OPTIONS: LetterheadOptions = {
   customerNumber: true,
   itemNumber: true,
   vatColumn: true,
+  receiptConfirmation: true,
   footerColumns: null,
   legalPosition: "layout",
   footerAlign: "oben",
@@ -192,6 +195,7 @@ export const letterheadDesignInputSchema = z
     customerNumber: z.boolean(),
     itemNumber: z.boolean(),
     vatColumn: z.boolean(),
+    receiptConfirmation: z.boolean(),
     font: z.enum(["layout", ...Object.keys(LETTERHEAD_FONTS)] as ["layout", ...LetterheadFont[]]),
     accentFromLayout: z.boolean(),
     layoutOptions: z.record(z.string().max(64), z.record(z.string().max(64), z.string().max(64))),

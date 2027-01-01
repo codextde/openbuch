@@ -1,11 +1,12 @@
 import { type FintsKonto, fintsKartenumsaetze, type FintsKartenumsaetze, kartenauszug, kartenkennung, letzteVier } from "@haben/import";
 import { and, eq, isNull, sql } from "drizzle-orm";
+import { formatDate } from "../../../lib/format.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
 import type { BankConnectionAccount } from "../../db/schema.ts";
 import { sha256Of } from "../../storage.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { accountForIban } from "./accounts.ts";
-import { addDays } from "./abruf-beginn.ts";
+import { addDays, ersterTag } from "./abruf-beginn.ts";
 import type { Abruf } from "./fints-abruf.ts";
 import { kontostandMerken } from "./kontostaende.ts";
 import { assertVerbunden } from "./openbuch/fints-holen.ts";
@@ -73,12 +74,19 @@ export async function bankkontoAnlegen(tx: Tx, kennung: string, name: string, ne
   return konto;
 }
 
-/** Beginn des Abrufs einer Karte, nie vor „Umsätze abrufen ab“ */
+/** Beginn des Abrufs einer Karte, nie vor dem ersten Tag des Kontos (#4626) */
 export function kartenbeginn(account: BankConnectionAccount, from: string): string {
   if (!account.syncedTo) return from;
   const frueher = addDays(account.syncedTo, -NACHLAUF_TAGE);
   const beginn = frueher < from ? frueher : from;
-  return account.fetchFrom && account.fetchFrom > beginn ? account.fetchFrom : beginn;
+  const erster = ersterTag(account);
+  return erster && erster > beginn ? erster : beginn;
+}
+
+/** Hinweis nach dem Abruf, dass Umsätze vor dem ersten Tag des Kontos fehlen (#4626) */
+export function nichtUebernommen(name: string, anzahl: number, tag: string | undefined): string[] {
+  if (!tag || anzahl === 0) return [];
+  return [`${name}: ${anzahl === 1 ? "1 Umsatz" : `${anzahl} Umsätze`} vor dem ${formatDate(tag)} nicht übernommen.`];
 }
 
 export async function kartenAbruf(a: Abruf, konto: FintsKonto, from: string, weiter?: Parameters<typeof fintsKartenumsaetze>[4]) {
@@ -90,7 +98,8 @@ export async function kartenAbruf(a: Abruf, konto: FintsKonto, from: string, wei
 /** Speichert die Umsätze einer Karte wie eine Datei und merkt sich den offenen Betrag */
 export async function karteSpeichern(a: Abruf, index: number, daten: FintsKartenumsaetze, von: string): Promise<void> {
   const account = a.accounts[index]!;
-  const auszug = kartenauszug({ name: account.name, umsaetze: daten.umsaetze, dateFrom: von, dateTo: a.today, nichtVor: account.fetchFrom });
+  const nichtVor = account.syncedTo ? ersterTag(account) : von;
+  const auszug = kartenauszug({ name: account.name, umsaetze: daten.umsaetze, dateFrom: von, dateTo: a.today, ...(nichtVor && { nichtVor }) });
   const quelle = { filename: `FinTS-Abruf ${a.bankName} ${a.today}`, sha256: sha256Of(Buffer.from(JSON.stringify(daten), "utf8")) };
   const stored = await withActor(a.actor, async (tx) => {
     await assertVerbunden(a, tx);
@@ -102,10 +111,11 @@ export async function karteSpeichern(a: Abruf, index: number, daten: FintsKarten
     a.hinweise.push(...auszug.warnings);
     a.unvollstaendig = true;
   }
+  a.hinweise.push(...nichtUebernommen(account.name, auszug.beforeStart, nichtVor));
   if (stored.quelle) a.hinweise.push(stored.quelle);
   if (daten.saldo) {
     const { betrag, tag } = daten.saldo;
     await kontostandMerken(account.bankAccountId, { gebucht: betrag, vorgemerkt: null, kreditlinie: null, verfuegbar: null, tag });
   }
-  a.accounts[index] = { ...account, syncedTo: a.today };
+  a.accounts[index] = { ...account, ...(!account.syncedTo && { syncedFrom: von }), syncedTo: a.today };
 }
