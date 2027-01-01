@@ -111,7 +111,11 @@ const scrubDeep = (value: unknown): unknown => {
 
 /** Textformat: Stack des Fehlers, darunter die Ursachen; bei DrizzleQueryError sagt erst die Ursache, warum die Abfrage scheiterte */
 const errorText = (err: Fields): string => {
-  const own = (err.stack as string | undefined) ?? `${err.name ?? "Error"}: ${err.message}`;
+  const kopf = `${err.name ?? "Error"}: ${err.message}`;
+  const stack = err.stack as string | undefined;
+  // Der Stack einer DOMException nennt in Bun weder Namen noch Meldung
+  const mitKopf = stack === undefined || stack.startsWith(String(err.name)) || (Boolean(err.message) && stack.includes(String(err.message)));
+  const own = mitKopf ? (stack ?? kopf) : `${kopf}\n${stack!.trim()}`;
   return err.cause ? `${own}\nUrsache: ${errorText(err.cause as Fields)}` : own;
 };
 
@@ -172,7 +176,9 @@ export function routeConsoleThroughLogger({ component = "console" }: { component
         rest = rest.filter((a) => a !== error);
         fields.error ??= error;
       }
-      emit(level, formatWithOptions({ colors: false, depth: 4 }, ...rest), fields, component);
+      // Tab geschlossen oder weitergeklickt: Den Abbruch der Anfrage meldet der Server ohne weiteren Text als Fehler
+      const abgebrochen = error?.name === "AbortError" && rest.length === 0;
+      emit(abgebrochen ? "debug" : level, abgebrochen ? "Anfrage abgebrochen" : formatWithOptions({ colors: false, depth: 4 }, ...rest), fields, component);
     };
   }
   const streams = current().format === "json" ? (["stdout", "stderr"] as const).map(wrapStream) : [];
