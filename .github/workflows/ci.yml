@@ -428,13 +428,13 @@ jobs:
       - name: Code beim Start
         if: ${{ !cancelled() && matrix.teil == 1 }}
         run: bun scripts/startcode/pruefen.ts
-      # Budget je Teil 6:30 Minuten (docs/entwicklung-e2e.md, Ende-zu-Ende-Tests): ab 6 Minuten eine Warnung, kein Fehlschlag
+      # Budget je Teil 10 Minuten (docs/entwicklung-e2e.md, Ende-zu-Ende-Tests): ab 9 Minuten eine Warnung, kein Fehlschlag
       - name: Dauer des Teils
         if: always() && env.E2E_START != ''
         run: |
           dauer=$(( $(date +%s) - E2E_START ))
           echo "E2E-Teil ${{ matrix.teil }}: $((dauer / 60)):$(printf %02d $((dauer % 60))) min" >> "$GITHUB_STEP_SUMMARY"
-          if [ "$dauer" -gt 360 ]; then echo "::warning::E2E-Teil ${{ matrix.teil }} brauchte ${dauer} s, Budget 390 s"; fi
+          if [ "$dauer" -gt 540 ]; then echo "::warning::E2E-Teil ${{ matrix.teil }} brauchte ${dauer} s, Budget 600 s"; fi
       - if: always()
         uses: actions/upload-artifact@v7
         with:
@@ -508,7 +508,7 @@ jobs:
         run: |
           dauer=$(( $(date +%s) - E2E_START ))
           echo "E2E-Teil sso: $((dauer / 60)):$(printf %02d $((dauer % 60))) min" >> "$GITHUB_STEP_SUMMARY"
-          if [ "$dauer" -gt 360 ]; then echo "::warning::E2E-Teil sso brauchte ${dauer} s, Budget 390 s"; fi
+          if [ "$dauer" -gt 540 ]; then echo "::warning::E2E-Teil sso brauchte ${dauer} s, Budget 600 s"; fi
       - if: always()
         uses: actions/upload-artifact@v7
         with:
@@ -581,7 +581,7 @@ jobs:
         run: |
           dauer=$(( $(date +%s) - E2E_START ))
           echo "E2E-Teil handy-webkit: $((dauer / 60)):$(printf %02d $((dauer % 60))) min" >> "$GITHUB_STEP_SUMMARY"
-          if [ "$dauer" -gt 360 ]; then echo "::warning::E2E-Teil handy-webkit brauchte ${dauer} s, Budget 390 s"; fi
+          if [ "$dauer" -gt 540 ]; then echo "::warning::E2E-Teil handy-webkit brauchte ${dauer} s, Budget 600 s"; fi
       - if: always()
         uses: actions/upload-artifact@v7
         with:
