@@ -77,6 +77,10 @@ export async function datevPaketPlan(wahl: PaketAuswahl): Promise<DatevPaketPlan
 }
 
 const ORDNER: Record<PaketBeleg["art"], string> = { rechnung: "Ausgangsrechnungen", beleg: "Eingangsrechnungen", direktbuchung: "Bank", kasse: "Kasse" };
+/** Kategorie, Ordner und Register in Belege online, im Paket wie bei der direkten Übertragung */
+export const belegablage = ({ art, datum }: Pick<PaketBeleg, "art" | "datum">): [string, string, string] => [
+  ...(["OpenBuch", ORDNER[art], datum.slice(0, 7).replace("-", "/")] as const),
+];
 const RICHTUNG: Record<PaketBeleg["art"], DatevDokument["richtung"]> = { rechnung: "ausgang", beleg: "eingang", direktbuchung: null, kasse: null };
 
 async function saetze(belege: readonly PaketBeleg[], wahl: PaketAuswahl): Promise<Map<string, DatevBelegsatz>> {
@@ -114,7 +118,7 @@ async function* paketDateien(belege: readonly PaketBeleg[], wahl: PaketAuswahl, 
       richtung: RICHTUNG[beleg.art],
       dateien: namen,
       notiz: [beleg.nummer, beleg.name].filter(Boolean).join(" "),
-      ablage: ["OpenBuch", ORDNER[beleg.art], beleg.datum.slice(0, 7).replace("-", "/")],
+      ablage: belegablage(beleg),
       ...(datenDatei ? { belegsatz: { datei: datenDatei, monat: beleg.datum.slice(0, 7) } } : {}),
       archiv: wahl.modus === "stapel",
     });

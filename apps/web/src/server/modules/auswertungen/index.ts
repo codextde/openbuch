@@ -11,13 +11,15 @@ export {
   datevBackup,
   datevExport,
   DatevExportError,
+  type DatevExporteur,
   datevNumbers,
   datevNumbersSchema,
+  datevStapel,
   datevSteuerVorschau,
   gebuchteJahre,
   saveDatevNumbers,
 } from "./datev-export.ts";
-export { DATEV_STAND_HOECHSTENS, datevExportStand, type DatevStand } from "./datev-stand.ts";
+export { DATEV_STAND_HOECHSTENS, datevExportStand, datevNachbuchungen, type DatevStand, exportEintragen } from "./datev-stand.ts";
 export { type DatevOffenes, datevOffenes } from "./datev-offen.ts";
 export {
   datevAnpassung,
@@ -33,6 +35,7 @@ export {
 } from "./datev-optionen.ts";
 export {
   type BelegbildQuelle,
+  belegbildQuellen,
   belegbildQuellenImZeitraum,
   BUCHUNGSTEXT_HOECHSTENS,
   DATEV_BILDTYPEN,

@@ -204,14 +204,31 @@ export interface DatevExporteur {
   festhalten?: boolean;
 }
 
+export interface DatevStapel {
+  bytes: Uint8Array;
+  filename: string;
+  /** Buchungssätze in der Datei */
+  bookings: number;
+  warnings: string[];
+  /** Was das Protokoll der Exporte festhält: Zeitraum und enthaltene Buchungen */
+  zeitraum: { periodFrom: string; periodTo: string };
+  buchungen: string[];
+}
+
+/** Stapel mit Eintrag im Protokoll der Exporte (datev-stand.ts); wer ihn selbst überträgt, trägt ihn erst nach Erfolg ein */
+export async function datevExport(...wie: Parameters<typeof datevStapel>): Promise<DatevStapel> {
+  const stapel = await datevStapel(...wie);
+  await exportFesthalten(wie[2], stapel.zeitraum, stapel.buchungen);
+  return stapel;
+}
+
 /**
  * Mit Personenkonten (Schalter in den Firmendaten) hält der Export fest, welche Nummern er geschrieben hat; ab dann sind
  * sie am Kontakt fest (datev_personenkonten, Trigger in 0172). Neue Nummern vergibt und schreibt nur der Inhaber über
  * den Knopf in Haben fest; jeder andere Aufruf liest nur und bekommt den Stapel, solange alle Nummern darin schon
- * festgeschrieben sind (#452). Lädt ihn der Inhaber über den Knopf, steht ein fertiger Stapel danach im Protokoll der
- * Exporte (datev-stand.ts).
+ * festgeschrieben sind (#452).
  */
-export async function datevExport(
+export async function datevStapel(
   year: number,
   now = new Date(),
   exporteur?: DatevExporteur,
@@ -220,9 +237,10 @@ export async function datevExport(
   /** Nur beim Export mit Steuerschlüssel, Stand der angezeigten Ausnahmen. */
   steuerStand?: string,
   wahl?: DatevWahl,
-): Promise<{ bytes: Uint8Array; filename: string; bookings: number; warnings: string[] }> {
+): Promise<DatevStapel> {
   const company = await loadCompany();
-  if (!company.datevBeraterNr || !company.datevMandantNr) throw new DatevExportError("Berater- und Mandantennummer fehlen.");
+  const nummern = wahl?.nummern ?? { beraterNr: company.datevBeraterNr, mandantNr: company.datevMandantNr };
+  if (!nummern.beraterNr || !nummern.mandantNr) throw new DatevExportError("Berater- und Mandantennummer fehlen.");
   const { journal: original, header, key } = await grundlage(company, year, now, zeitraum, wahl);
   const { kontenrahmen } = header;
   const stapel = steuerStand === undefined ? null : steuerstapel(original, kontenrahmen);
@@ -252,15 +270,14 @@ export async function datevExport(
     exportEntries = result.entries;
     verwendet = result.verwendet;
   }
-  const kopf = { ...header, beraterNr: company.datevBeraterNr, mandantNr: company.datevMandantNr };
+  const kopf = { ...header, ...nummern };
   const { bytes, rows, warnings } = buildDatevBuchungsstapel(kopf, exportEntries);
   if (verwendet.length > 0) await festschreiben(exporteur, verwendet, year);
-  await exportFesthalten(
-    exporteur,
-    { periodFrom: header.dateFrom, periodTo: header.dateTo },
-    journal.map((e) => e.id),
-  );
-  return { bytes, filename: `EXTF_Buchungsstapel_${key}.csv`, bookings: rows.length, warnings };
+  return {
+    ...{ bytes, filename: `EXTF_Buchungsstapel_${key}.csv`, bookings: rows.length, warnings },
+    zeitraum: { periodFrom: header.dateFrom, periodTo: header.dateTo },
+    buchungen: journal.map((e) => e.id),
+  };
 }
 
 /** Nur für das Backup. Bei einer einzigen fehlenden oder noch veränderlichen Nummer bleibt das ganze Jahr auf Sammelkonten. */
