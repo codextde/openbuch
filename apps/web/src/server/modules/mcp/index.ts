@@ -67,6 +67,6 @@ export {
   type AppFreigabe,
 } from "./oauth-apps.ts";
 export { limited } from "./oauth-rate-limit.ts";
-export type { AppZugang } from "./openbuch-app-zugang.ts";
+export { type AppZugang } from "./openbuch-app-zugang.ts";
 export { darfVerbinden, entscheideAppAnfrage, pruefeAppAnfrage, type Zustimmender } from "./openbuch-app-verbinden.ts";
 export { copyMcpToken, kopierenSchema, renewMcpToken, verlaengernSchema } from "./token-laufzeit.ts";
