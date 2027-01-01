@@ -210,7 +210,10 @@ function JeEmpfaenger({ id, empfaenger, seite, zeitraum }: Pick<Konto, "seite" |
                 {problem ? (
                   <span className="small muted">{problem}</span>
                 ) : (
-                  <a href={`${kontoDateiAdresse(id, "saldenbestaetigung", seite, zeitraum, rechnungId)}&download`} aria-label={`Saldenbestätigung für ${name}`}>
+                  <a
+                    href={`${kontoDateiAdresse(id, "saldenbestaetigung", seite, zeitraum, rechnungId)}&download`}
+                    aria-label={`PDF: Saldenbestätigung für ${name}`}
+                  >
                     PDF
                   </a>
                 )}

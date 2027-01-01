@@ -731,9 +731,22 @@ test("Sammelkontakt: Der Empfänger steht in Rückfrage, Liste und Suche hinter 
 
   // Auch den Saldo bestätigt niemand für alle: Es gibt das Schreiben nur je Empfänger, und ohne Anschrift gar nicht
   await gehe(page, `${kontaktPfad}/konto`);
-  await expect(page.getByRole("region", { name: "Offen je Empfänger" }).getByRole("row", { name: /^Erika Muster/ })).toContainText("vollständige Anschrift");
+  const person = page.getByRole("region", { name: "Offen je Empfänger" }).getByRole("row", { name: /^Erika Muster/ });
+  await expect(person).toContainText("vollständige Anschrift");
   await expect(page.getByRole("link", { name: /Saldenbestätigung/ })).toHaveCount(0);
+  const anschrift = (empfaenger: object) =>
+    mitDatenbank((sql) =>
+      sql.begin(async (tx) => {
+        await tx`set local session_replication_role = replica`;
+        await tx`update invoices set buyer = jsonb_set(buyer, '{empfaenger}', ${tx.json({ name: "Erika Muster", ...empfaenger })}) where number = 'FS-4484'`;
+      }),
+    );
+  await anschrift({ strasse: "Gartenweg 5", plz: "80331", ort: "München", land: "DE" });
+  await page.reload();
+  const [brief] = await Promise.all([page.waitForEvent("download"), person.getByRole("link", { name: "Saldenbestätigung für Erika Muster" }).click()]);
+  expect(brief.suggestedFilename()).toMatch(/^Saldenbestaetigung-.*-Erika-Muster\.pdf$/);
   expect(await axeVerstoesse(page)).toEqual([]);
+  await anschrift({});
 
   await gehe(page, "/rechnungen");
   const zeile = page.locator("a.table-row").filter({ hasText: "FS-4484" });
