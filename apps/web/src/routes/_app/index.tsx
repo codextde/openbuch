@@ -52,6 +52,7 @@ import { einrichtungsAufgaben } from "../../lib/einrichtung.ts";
 import { offeneAfaText } from "../../lib/offene-afa.ts";
 import { AufgabenKarte } from "../../openbuch/aufgaben/AufgabenKarte.tsx";
 import { ErsteSchritte } from "../../openbuch/einrichtung/ErsteSchritte.tsx";
+import { vorEinrichtung } from "../../openbuch/einrichtung/vor-einrichtung.ts";
 import { holeAufgabenKarte } from "../../server/functions/kontaktpflege.ts";
 import { Sicherheitsmeldungen } from "../../openbuch/zahlungen/Sicherheitsmeldungen.tsx";
 import { ermutigung, gruss } from "../../lib/begruessung.ts";
@@ -323,8 +324,7 @@ function OverviewPage() {
   }
   const leer = ohneKennzahlen(data, stand.vorStart);
   todos.push(...belegeAufgaben(data.belegeOffen));
-  // Vor den Fragen zur Einrichtung zählt nur sie; sie fragt auch nach den Firmendaten
-  if (!einrichtung?.fehlt) todos.push(...einstellungsAufgaben(data, data.backup, elsterHinweise));
+  todos.push(...einstellungsAufgaben(...(einrichtung?.fehlt ? vorEinrichtung(data) : ([data, data.backup, elsterHinweise] as const))));
 
   const geordnet = ordneAufgaben(todos);
   const satz = ermutigung(jetzt, geordnet.length === 0);

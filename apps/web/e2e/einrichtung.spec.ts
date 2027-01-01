@@ -87,7 +87,15 @@ test("Ersteinrichtung fragt Rechtsform und Bereiche, „weiß ich nicht“ erinn
   await expect(page.getByText("Schritt 1 von 3")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Deine Firma" })).toBeVisible();
   await expect(page.getByLabel("E-Mail")).toHaveValue(USER.email);
+  // Ohne Eingabe geht „Später“ gleich, danach fragt die Seite nach
+  await page.getByRole("link", { name: "Später" }).click();
+  await page.waitForURL((url) => url.pathname === "/");
+  await page.goBack();
   await page.getByLabel("Name der Firma").fill("Mustermann IT");
+  await page.getByRole("link", { name: "Später" }).click();
+  const nachfrage = page.getByRole("dialog", { name: "Ohne Speichern verlassen?" });
+  await nachfrage.getByRole("button", { name: "Abbrechen" }).click();
+  await expect(page.getByLabel("Name der Firma")).toHaveValue("Mustermann IT");
   await page.getByLabel("Straße und Hausnummer").fill("Musterstraße 12");
   await page.getByLabel("PLZ").fill("93047");
   await page.getByLabel("Ort", { exact: true }).fill("Regensburg");

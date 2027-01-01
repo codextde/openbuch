@@ -243,6 +243,8 @@ export const DURCHLAEUFE = {
   "gestaltung-blatt": 190,
   // Kassenabschlüsse, Belegversand an die Kanzlei und Schreiben an die Bank: Bargeld und Umsatz verschöben die Zahlen von „mit-daten“
   ersatzwege: 187,
+  // Einrichtung erst übersprungen, dann erneut geöffnet: braucht eine neue Firma ohne Angaben
+  "einrichtung-erneut": 196,
 } as const;
 export type Durchlauf = keyof typeof DURCHLAEUFE;
 

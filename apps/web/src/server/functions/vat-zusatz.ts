@@ -1,6 +1,16 @@
-import { laufenderZeitraum, lastMonthOfPeriod, periodKey, type VatFrequencySetting, type VatPeriod, zeitraumZaehlt } from "@haben/core";
+import {
+  addDays,
+  laufenderZeitraum,
+  lastMonthOfPeriod,
+  parsePeriodKey,
+  periodKey,
+  type VatFrequencySetting,
+  type VatPeriod,
+  zeitraumZaehlt,
+} from "@haben/core";
 import { beginnDerBuecher } from "../modules/buchhaltung/index.ts";
 import { meldetSteuerberatung } from "../modules/finanzamt/index.ts";
+import { loadCompany } from "../modules/stammdaten/index.ts";
 import {
   aeltesterOffenerZeitraum,
   aenderungenNachMeldung,
@@ -14,13 +24,30 @@ import {
 import { today } from "../today.ts";
 import { voranmeldungenUeberweisen } from "../modules/zahlungen/index.ts";
 
-/** Gibt die Steuerberatung die Meldungen ab, ist „nicht abgegeben“ keine Auskunft: Dann gilt der zuletzt abgelaufene Zeitraum */
-export const offenerZeitraum = async (heute: string) => ((await meldetSteuerberatung()) ? null : aeltesterOffenerZeitraum(heute));
+/**
+ * Gründungsmonat einer neuen Firma, die erst später bucht: Voranmeldungen sind ab ihm fällig, auch mit null Euro. Nicht mit
+ * „Erste Voranmeldung“ in den Firmendaten oder einer Eröffnung, dann gab es schon andere Bücher; ebenso, wenn die Gründung über ein Jahr vor der ersten Buchung liegt
+ */
+async function gruendungsmonat(heute: string): Promise<VatPeriod | null> {
+  const [{ foundedOn, ersteVoranmeldung }, { date, eroeffnung }] = await Promise.all([loadCompany(), beginnDerBuecher()]);
+  const buchung = date ?? heute;
+  const neu = foundedOn !== null && foundedOn < buchung && foundedOn >= addDays(buchung, -366);
+  return neu && ersteVoranmeldung === null && !eroeffnung ? parsePeriodKey(foundedOn.slice(0, 7)) : null;
+}
 
-/** Der zuletzt abgelaufene Zeitraum; beginnen die Bücher erst danach, der laufende: Der andere wäre leer */
+/** Gibt die Steuerberatung die Meldungen ab, ist „nicht abgegeben“ keine Auskunft: Dann gilt der zuletzt abgelaufene Zeitraum */
+export const offenerZeitraum = async (heute: string) => ((await meldetSteuerberatung()) ? null : aeltesterOffenerZeitraum(heute, await gruendungsmonat(heute)));
+
+/** Der zuletzt abgelaufene Zeitraum; der laufende nur, wenn Gründung, Bücher und erste Voranmeldung erst danach liegen: Der andere wäre leer */
 export async function letzterMitBuchungen(settings: readonly VatFrequencySetting[], letzter: VatPeriod | null, heute: VatPeriod): Promise<VatPeriod | null> {
-  const { date } = await beginnDerBuecher();
-  const danach = letzter !== null && date !== null && date.slice(0, 7) > periodKey(lastMonthOfPeriod(letzter));
+  const [{ foundedOn, ersteVoranmeldung }, { date }] = await Promise.all([loadCompany(), beginnDerBuecher()]);
+  const beginn =
+    ersteVoranmeldung ??
+    [foundedOn, date]
+      .filter((tag) => tag !== null)
+      .sort()[0]
+      ?.slice(0, 7);
+  const danach = letzter !== null && beginn !== undefined && beginn > periodKey(lastMonthOfPeriod(letzter));
   return danach ? laufenderZeitraum(settings, heute) : letzter;
 }
 

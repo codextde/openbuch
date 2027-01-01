@@ -10,6 +10,7 @@ import { Select } from "./Select.tsx";
 import { InvoiceCustomerFields, InvoiceDateFields } from "./InvoiceEditorFields.tsx";
 import { VatTerritoryHint } from "./VatTerritoryHint.tsx";
 import { DatumsartFeld } from "../openbuch/belegangaben/Kopffelder.tsx";
+import { useRecht } from "../openbuch/rechte/use-recht.tsx";
 import { ForeignCurrencyHint, ServiceHint, serviceHintIds, serviceHintState } from "./InvoiceEditorHinweise.tsx";
 import type { InvoiceEditorModel } from "./use-invoice-editor.ts";
 
@@ -38,6 +39,7 @@ export function InvoiceEditorDetails({ editor }: { editor: InvoiceEditorModel })
   } = editor;
   const serviceHint = serviceHintState({ kind, variant, advanceType, currency: currencyCode, taxTreatment });
   const serviceHintFor = serviceHintIds(serviceHint);
+  const pflegtKontakte = useRecht("kontakte");
   const territoryDescription = editable && vatTerritory(contact?.land, contact?.plz, contact?.vatTerritory) ? TERRITORY_HINT_ID : undefined;
   return (
     <section className="card card-editor" aria-labelledby="details-heading">
@@ -68,11 +70,13 @@ export function InvoiceEditorDetails({ editor }: { editor: InvoiceEditorModel })
       {!contacts.length && (
         <p className="small muted" style={{ margin: 0 }}>
           Noch keine Kontakte.{" "}
-          <NurFuerAndere>
-            <button type="button" className="link-button" onClick={() => editor.setNewContactName("")}>
-              Kunden anlegen
-            </button>
-          </NurFuerAndere>
+          {pflegtKontakte && (
+            <NurFuerAndere>
+              <button type="button" className="link-button" onClick={() => editor.setNewContactName("")}>
+                Kunden anlegen
+              </button>
+            </NurFuerAndere>
+          )}
         </p>
       )}
     </section>

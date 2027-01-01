@@ -41,7 +41,9 @@ describe.skipIf(!testDatabaseUrl)("Ersteinrichtung: Firma und Menü (Postgres)",
   });
 
   beforeEach(async () => {
-    await leeren(sql)`truncate journal_lines, journal_entries, vat_frequencies, vat_returns, einrichtung, company, seals, audit_log, audit_chain cascade`;
+    await leeren(
+      sql,
+    )`truncate text_blocks, journal_lines, journal_entries, vat_frequencies, vat_returns, einrichtung, company, seals, audit_log, audit_chain cascade`;
   });
 
   it("schreibt Name, Anschrift, Steuernummer und IBAN mit den Antworten in einem Schritt", async () => {
@@ -62,5 +64,34 @@ describe.skipIf(!testDatabaseUrl)("Ersteinrichtung: Firma und Menü (Postgres)",
     await speichern({ firma });
     await speichern({});
     expect(await company.loadCompany()).toMatchObject(firma);
+  });
+
+  it("löscht mit einem leeren Feld nichts und überschreibt nach der ersten Einrichtung nichts, was dasteht", async () => {
+    await sql`insert into company (id, name, iban) values (1, '', ${firma.iban})`;
+    await speichern({ firma: { ...firma, iban: "" } });
+    expect(await company.loadCompany()).toMatchObject(firma);
+    await speichern({ firma: { ...firma, name: "", ort: "Bonn", iban: "DE02120300000000202051" } });
+    expect(await company.loadCompany()).toMatchObject(firma);
+    await sql`update company set ort = ''`;
+    await speichern({ firma: { ...firma, ort: "Bonn" } });
+    expect((await company.loadCompany()).ort).toBe("Bonn");
+  });
+
+  it("nimmt nichts an, wenn seit dem Öffnen jemand anders gespeichert hat", async () => {
+    const { version } = await einrichtung.einrichtungStand(today);
+    await sql`update company set name = 'Weber GmbH', iban = ${firma.iban}`;
+    await expect(speichern({ firma: { ...firma, name: "Alt", iban: "" }, version })).rejects.toThrow(/zwischenzeitlich geändert/);
+    expect(await company.loadCompany()).toMatchObject({ name: "Weber GmbH", iban: firma.iban });
+    expect(await company.loadEinrichtung()).toBeNull();
+    const neu = await einrichtung.einrichtungStand(today);
+    expect(neu.version).not.toBe(version);
+    await speichern({ version: neu.version });
+    expect((await einrichtung.einrichtungStand(today)).version).not.toBe(neu.version);
+  });
+
+  it("nennt Menüpunkte, die schon Daten haben", async () => {
+    expect((await einrichtung.einrichtungStand(today)).genutzt).toEqual([]);
+    await sql`insert into text_blocks (name, kind, text) values ('Dank', 'fuss', 'Vielen Dank für den Auftrag.')`;
+    expect((await einrichtung.einrichtungStand(today)).genutzt).toEqual(["/textbausteine"]);
   });
 });

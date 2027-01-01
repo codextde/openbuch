@@ -275,7 +275,7 @@ function BankPage() {
           {bereich}
 
           {nochOhneUmsatz(data) ? (
-            <KontoOhneUmsatz schritt={aktionen(karte ?? "alle")[0]} />
+            <KontoOhneUmsatz punkte={aktionen(karte ?? "alle")} />
           ) : (
             <UmsatzListe data={data} search={search} zeilen={zeilen} sichtbar={sichtbar} bestaetigen={bestaetigen} />
           )}

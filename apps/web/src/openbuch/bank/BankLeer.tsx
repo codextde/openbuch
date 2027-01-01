@@ -65,21 +65,29 @@ export function BankOhneKonto({
   );
 }
 
+const ABRUF_FEHLT = "Hier kommt noch nichts von selbst an. Richte den Abruf ein, danach stehen hier die Umsätze.";
+const NAECHSTER: Readonly<Record<string, string>> = {
+  datei: "Lade den Kontoauszug bei deiner Bank als CSV, CAMT oder MT940 herunter und importiere ihn hier. Doppelte Umsätze erkennt OpenBuch.",
+  einrichten: ABRUF_FEHLT,
+  verbindungen: ABRUF_FEHLT,
+};
+
+/** Der nächste Schritt aus den Aktionen des Kontos: abrufen, Datei oder Abruf einrichten; ohne eines davon die Verbindungen */
+export function naechsterSchritt(punkte: readonly ActionMenuItem[]): { text: string; knopf: ActionMenuItem | null } {
+  const schritt =
+    punkte.find(({ key }) => ["abrufen", "amazon", "zugang", "datei", "einrichten"].includes(key)) ?? punkte.find(({ key }) => key === "verbindungen");
+  const text = NAECHSTER[schritt?.key ?? "verbindungen"];
+  return text ? { text, knopf: schritt ?? null } : { text: "Mit dem nächsten Abruf stehen hier die Umsätze des Kontos.", knopf: null };
+}
+
 /** Konto ohne einen einzigen Umsatz: ein Satz und der nächste Schritt statt zweier leerer Karten */
-export function KontoOhneUmsatz({ schritt }: { schritt: ActionMenuItem | undefined }) {
-  const datei = schritt?.key === "datei";
+export function KontoOhneUmsatz({ punkte }: { punkte: readonly ActionMenuItem[] }) {
+  const { text, knopf } = naechsterSchritt(punkte);
   return (
-    <Leer
-      titel="Noch keine Umsätze"
-      text={
-        datei
-          ? "Lade den Kontoauszug bei deiner Bank als CSV, CAMT oder MT940 herunter und importiere ihn hier. Doppelte Umsätze erkennt OpenBuch."
-          : "Mit dem nächsten Abruf stehen hier die Umsätze des Kontos."
-      }
-    >
-      {datei && (
-        <button type="button" className="btn btn-primary" disabled={schritt.disabled} onClick={schritt.onSelect}>
-          {schritt.label}
+    <Leer titel="Noch keine Umsätze" text={text}>
+      {knopf && (
+        <button type="button" className="btn btn-primary" disabled={knopf.disabled} onClick={knopf.onSelect}>
+          {knopf.key === "verbindungen" ? "Abruf einrichten" : knopf.label}
         </button>
       )}
     </Leer>

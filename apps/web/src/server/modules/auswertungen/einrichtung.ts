@@ -10,7 +10,15 @@ import { bucheBargruendung, hatBuchungen } from "../buchhaltung/index.ts";
 import { hasEmployees } from "../lohn/index.ts";
 import { type Company, loadCompany, loadEinrichtung, setEinrichtung } from "../stammdaten/index.ts";
 import { loadFrequencies, saveFrequencyIn } from "../umsatzsteuer/index.ts";
-import { type FirmaErsteAngaben, firmaErgaenzen, firmaErsteAngaben, firmaErsteAngabenSchema } from "./openbuch/ersteinrichtung.ts";
+import {
+  einrichtungVersion,
+  type FirmaErsteAngaben,
+  firmaErgaenzen,
+  firmaErsteAngaben,
+  firmaErsteAngabenSchema,
+  pruefeVersion,
+} from "./openbuch/ersteinrichtung.ts";
+import { genutzteMenuepunkte } from "./openbuch/menue-genutzt.ts";
 import { regelbesteuerungAbProblem } from "./regelbesteuerung-ab.ts";
 import { lockedChange, settingsLocks, type SettingsLocks, wirtschaftsjahrBeginnNach } from "./settings-guard.ts";
 
@@ -39,7 +47,10 @@ export const einrichtungSchema = z.object({
   gruendung: z.object({ stammkapital: cents, eingefordert: cents, tag: datum }).optional(),
   ausgeblendet: z.array(z.enum(AUSBLENDBAR)).max(AUSBLENDBAR.length).optional(),
   firma: firmaErsteAngabenSchema.optional(),
-}) satisfies z.ZodType<Antworten & { firma?: FirmaErsteAngaben | undefined }>;
+  version: z.string().max(64).optional(),
+}) satisfies z.ZodType<Eingabe>;
+
+type Eingabe = Antworten & { firma?: FirmaErsteAngaben | undefined; version?: string | undefined };
 
 const monat = (today: string) => monthOfDate(today);
 
@@ -67,23 +78,31 @@ async function standIn(today: string, q: Db | Tx): Promise<Stand> {
  * Stand zum Vorausfüllen und warum sich etwas gerade nicht ändern lässt. `gruendung` mit dem Gründungsdatum der
  * Firmendaten, solange es keine Buchung gibt; danach null, dann fragt Haben nicht nach dem Stammkapital (#4172)
  */
-export async function einrichtungStand(
-  today: string,
-): Promise<{ stand: Stand; locks: SettingsLocks; gruendung: { foundedOn: string | null } | null; firma: FirmaErsteAngaben }> {
+export async function einrichtungStand(today: string): Promise<{
+  stand: Stand;
+  locks: SettingsLocks;
+  gruendung: { foundedOn: string | null } | null;
+  firma: FirmaErsteAngaben;
+  genutzt: string[];
+  version: string;
+}> {
   const company = await loadCompany();
   const { foundedOn } = company;
+  const stand = await standIn(today, db);
   return {
-    stand: await standIn(today, db),
+    stand,
     locks: await settingsLocks(today),
     gruendung: (await hatBuchungen()) ? null : { foundedOn },
     firma: firmaErsteAngaben(company),
+    genutzt: await genutzteMenuepunkte(db),
+    version: einrichtungVersion(stand, company),
   };
 }
 
 /** `orphanedDrafts`: ungesendete Voranmeldungen, die nach einem Wechsel des Zeitraums nicht mehr passen (zeitraum.ts) */
 export async function einrichtungSpeichern(
   actor: string,
-  { firma: ersteAngaben, ...antworten }: Antworten & { firma?: FirmaErsteAngaben | undefined },
+  { firma: ersteAngaben, version, ...antworten }: Eingabe,
   today: string,
 ): Promise<{ orphanedDrafts: string[] }> {
   return withActor(actor, async (tx) => {
@@ -93,6 +112,7 @@ export async function einrichtungSpeichern(
     const stand = await standIn(today, tx);
     const nachher = steuerangabenNach(stand, antworten);
     const current = await loadCompany(tx);
+    pruefeVersion(version, stand, current);
     const locked = lockedChange(current, nachher, await settingsLocks(today, tx));
     if (locked) throw new UserError(locked);
     const problem = await regelbesteuerungAbProblem(tx, current, nachher.regelbesteuerungAb, today);
@@ -121,7 +141,7 @@ export async function einrichtungSpeichern(
       fragenAt: new Date(),
       offen: offeneFragen(antworten),
     });
-    if (ersteAngaben) await firmaErgaenzen(tx, ersteAngaben, today);
+    if (ersteAngaben) await firmaErgaenzen(tx, ersteAngaben, stand, today);
     if (antworten.gruendung) await bucheBargruendung(tx, antworten.gruendung, today);
     // Ab Januar wie auf der Seite der Voranmeldung; passt eine gesendete nicht mehr, lehnt saveFrequencyIn ab
     if (voranmeldung === stand.voranmeldung) return { orphanedDrafts: [] };

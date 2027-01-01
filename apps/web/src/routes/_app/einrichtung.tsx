@@ -8,6 +8,7 @@ import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { StartFrage, UnternehmenFragen } from "../../components/EinrichtungFragen.tsx";
 import { GruendungFrage } from "../../components/GruendungFrage.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
+import { VerlassenNachfragen } from "../../components/VerlassenNachfragen.tsx";
 import { type Antworten, antwortenAus, erneutDurchgehen, rueckfrageAenderungen, steuerangabenNach } from "../../lib/einrichtung.ts";
 import { type GruendungEingabe, gruendungAus, gruendungBuchung } from "../../lib/gruendung.ts";
 import { useAction } from "../../lib/use-action.ts";
@@ -23,7 +24,10 @@ export const Route = createFileRoute("/_app/einrichtung")({
   beforeLoad: ({ context }) => {
     if (context.user.role !== "inhaber") throw redirect({ to: "/" });
   },
-  loader: () => getEinrichtung(),
+  // Immer der gespeicherte Stand: Aus dem Zwischenspeicher begännen die Fragen beim zweiten Öffnen mit den Angaben vom ersten
+  loader: { handler: () => getEinrichtung(), staleReloadMode: "blocking" },
+  gcTime: 0,
+  preloadStaleTime: 0,
   head: () => ({ meta: [{ title: tabTitel("Einrichtung") }], links: [{ rel: "stylesheet", href: styles }] }),
   component: EinrichtungPage,
 });
@@ -42,11 +46,11 @@ function useGruendung(neu: { foundedOn: string | null } | null, rechtsform: Rech
   const gesellschaft = neu && (rechtsform === "gmbh" || rechtsform === "ug") ? rechtsform : null;
   const { gruendung, fehler } = gruendungAus(gesellschaft ? eingabe : { ...eingabe, stammkapital: "" }, gesellschaft ?? "gmbh", heute);
   const { form, error, check } = useSubmitCheck({ ...fehler, ...weitereFehler });
-  return { frage: gesellschaft && { eingabe, setzen, rechtsform: gesellschaft, heute, error }, gruendung, form, check, error };
+  return { eingabe, frage: gesellschaft && { eingabe, setzen, rechtsform: gesellschaft, heute, error }, gruendung, form, check, error };
 }
 
 function EinrichtungPage() {
-  const { stand, locks, gruendung: neu, firma: gespeicherteFirma } = Route.useLoaderData();
+  const { stand, locks, gruendung: neu, firma: gespeicherteFirma, genutzt, version } = Route.useLoaderData();
   const { user } = Route.useRouteContext();
   // Schon einmal eingerichtet oder Firmendaten gespeichert: aus den Einstellungen gekommen, zurück dorthin
   // Nur beim Öffnen bestimmt: Nach dem Speichern gilt sonst auch die erste Einrichtung als erneut
@@ -83,9 +87,11 @@ function EinrichtungPage() {
   const nachher = steuerangabenNach(stand, antworten);
   const geaendert = rueckfrageAenderungen(stand, antworten);
   // Wer umzieht, übernimmt das Stammkapital mit der Eröffnung
-  const { frage, gruendung, form, check, error } = useGruendung(wechsel === false ? neu : null, nachher.rechtsform, firma.fehler);
+  const { eingabe, frage, gruendung, form, check, error } = useGruendung(wechsel === false ? neu : null, nachher.rechtsform, firma.fehler);
   const letzter = schritt === schritte.length - 1;
-  const menue = useMenue({ erneut, stand, antworten, rechtsform: nachher.rechtsform, wechsel });
+  const menue = useMenue({ erneut, stand, genutzt, antworten, rechtsform: nachher.rechtsform, wechsel });
+  const eingaben = JSON.stringify([firma.texte, firma.angaben(), antworten, menue.gewaehlt, eingabe]);
+  const [anfang] = useState(eingaben);
 
   function speichern() {
     void run(async () => {
@@ -95,11 +101,12 @@ function EinrichtungPage() {
           ...menue.antwort,
           firma: firma.angaben(),
           gruendung,
+          version,
         },
       });
       await router.invalidate();
       const entwuerfe = orphanedDrafts.length > 0;
-      if (!entwuerfe && !gruendung) return router.navigate(ziel);
+      if (!entwuerfe && !gruendung) return router.navigate({ ...ziel, ignoreBlocker: true });
       setGespeichert({ entwuerfe });
       // „Fertig“ verschwindet, der Fokus geht auf die Meldung
       setNotice({
@@ -120,6 +127,7 @@ function EinrichtungPage() {
 
   return (
     <>
+      <VerlassenNachfragen geaendert={eingaben !== anfang && !gespeichert} />
       <div className="page-head">
         <div>
           <div className="eyebrow">{erneut ? "Einstellungen" : "Willkommen"}</div>

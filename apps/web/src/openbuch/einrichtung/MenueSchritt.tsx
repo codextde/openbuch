@@ -7,22 +7,26 @@ import { angekreuzt, menueGruppen, umgeschaltet, vorgabeAusgeblendet } from "./m
 export function useMenue({
   erneut,
   stand,
+  genutzt,
   antworten,
   rechtsform,
   wechsel,
 }: {
   erneut: boolean;
   stand: Stand;
+  genutzt: readonly string[];
   antworten: Antworten;
   rechtsform: Rechtsform;
   wechsel: boolean | null;
 }) {
   const [gewaehlt, setzen] = useState<string[] | null>(null);
-  const vorgabe = erneut ? [...stand.ausgeblendet] : vorgabeAusgeblendet({ rechtsform, freiberuflich: antworten.selbstaendig === "freiberufler", wechsel });
+  const freiberuflich = antworten.selbstaendig === "freiberufler";
+  const vorgabe = erneut ? [...stand.ausgeblendet] : vorgabeAusgeblendet({ rechtsform, freiberuflich, wechsel, genutzt, ausgeblendet: stand.ausgeblendet });
   const ausgeblendet = gewaehlt ?? vorgabe;
   return {
     ausgeblendet,
     setzen,
+    gewaehlt,
     /** Der Teil der Antworten zum Speichern; wer die Meldungen abgibt, fragt der Schritt „Dein Unternehmen“ */
     antwort: {
       ausgeblendet,

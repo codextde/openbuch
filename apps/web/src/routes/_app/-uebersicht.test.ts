@@ -368,6 +368,20 @@ describe("Übersicht: Fragen zur Einrichtung", () => {
     expect(html).toContain('href="/einrichtung"');
   });
 
+  it("verschweigt vor den Fragen kein gescheitertes Backup und kein ablaufendes Zertifikat", () => {
+    state.einrichtung = { fehlt: true, offen: [] };
+    const d = state.data as Record<string, unknown>;
+    d.backup = { failed: [{ kind: "backup", run: { at: "2026-11-01T03:00:00Z", message: null } }], overdue: true, state: "ok" };
+    d.certificate = { validUntil: "2000-01-01" };
+    d.companyIssues = ["Name fehlt."];
+    const html = render();
+    for (const titel of ["Backup fehlgeschlagen", "Backup überfällig", "ELSTER-Zertifikat abgelaufen"]) expect(html).toContain(titel);
+    // Danach fragt die Einrichtung selbst
+    expect(html).not.toContain("Firmendaten vervollständigen");
+    d.backup = { failed: [], overdue: false, state: "keins" };
+    expect(render()).not.toContain("Backup einrichten");
+  });
+
   it("erinnert an Rechtsform und Kleinunternehmer, solange sie offen sind", () => {
     state.einrichtung = { fehlt: false, offen: ["rechtsform", "kleinunternehmer"] };
     const html = render();

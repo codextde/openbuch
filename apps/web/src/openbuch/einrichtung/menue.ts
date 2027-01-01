@@ -65,18 +65,22 @@ function gibtEs({ zeigt }: MenueEintrag, rechtsform: Rechtsform): boolean {
 export const menueGruppen = (rechtsform: Rechtsform) =>
   MENUE_GRUPPEN.map((gruppe) => ({ ...gruppe, eintraege: gruppe.eintraege.filter((eintrag) => gibtEs(eintrag, rechtsform)) }));
 
-/** Was beim ersten Mal nicht angekreuzt ist */
+/** Was beim ersten Mal nicht angekreuzt ist: nichts, was schon Daten hat (`genutzt`), und alles, was schon ausgeblendet ist */
 export function vorgabeAusgeblendet({
   rechtsform,
   freiberuflich,
   wechsel,
+  genutzt,
+  ausgeblendet,
 }: {
   rechtsform: Rechtsform;
   freiberuflich: boolean;
   wechsel: boolean | null;
+  genutzt: readonly string[];
+  ausgeblendet: readonly string[];
 }): string[] {
   const kapital = isKapitalgesellschaft(rechtsform);
-  return [
+  const selten = [
     "/lastschriften",
     "/textbausteine",
     "/ueberweisungen",
@@ -87,7 +91,8 @@ export function vorgabeAusgeblendet({
     ...(freiberuflich ? ["/auftragsbestaetigungen", "/lieferscheine", "/artikel"] : ["/leistungen"]),
     ...(kapital ? [] : ["/reisekosten", "/lohn", "/sv-meldeportal"]),
     ...(wechsel === false ? ["/archiv"] : []),
-  ].sort();
+  ];
+  return [...new Set([...selten.filter((punkt) => !genutzt.includes(punkt)), ...ausgeblendet])].sort();
 }
 
 /** true = angekreuzt, null = nur ein Teil steht im Menü */

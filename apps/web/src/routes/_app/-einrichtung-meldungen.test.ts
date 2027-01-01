@@ -5,6 +5,7 @@ import type { Stand } from "../../lib/einrichtung.ts";
 
 const state = vi.hoisted(() => ({ stand: null as unknown }));
 vi.mock("../../server/functions/einrichtung.ts", () => ({ getEinrichtung: vi.fn(), saveEinrichtung: vi.fn() }));
+vi.mock("../../components/VerlassenNachfragen.tsx", () => ({ VerlassenNachfragen: () => null }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@tanstack/react-router", () => ({
   redirect: vi.fn(),
@@ -15,6 +16,8 @@ vi.mock("@tanstack/react-router", () => ({
     useRouteContext: () => ({ user: { email: "max@example.com" } }),
     useLoaderData: () => ({
       stand: state.stand,
+      genutzt: [],
+      version: "1",
       locks: { kontenrahmen: null, versteuerung: null, kleinunternehmer: null, rechtsform: null, ohneVorsteuerabzug: null },
     }),
   }),
