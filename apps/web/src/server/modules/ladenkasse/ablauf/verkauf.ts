@@ -1,0 +1,186 @@
+import {
+  type BasisPoints,
+  convertUnitPrice,
+  inCents,
+  inMillis,
+  KASSEN_STEUER_KEYS,
+  kassenSteuerFuer,
+  kompakteGtin,
+  verkaufsSteuern,
+} from "@haben/core";
+import { and, eq, isNull, sql } from "drizzle-orm";
+import { z } from "zod";
+import { withActor } from "../../../db/actor.ts";
+import { schema, type Tx } from "../../../db/index.ts";
+import { articleExtras, artikelspalten } from "../../../db/openbuch/artikel.ts";
+import { ladenkassePositionen, ladenkasseStreichungen } from "../../../db/openbuch/ladenkasse.ts";
+import { LadenkasseError } from "../fehler.ts";
+import { schliesseVortag } from "./abschluss.ts";
+import { merkeZahlversuch, vollende } from "./beleg-schreiben.ts";
+import { heutigerTag } from "./kassentag.ts";
+import { type Bediener, geltendePositionen, ladeKasse, ladeVorgang, ladeZahlversuch, sperreKasse, type TagRow, type VorgangRow } from "./lesen.ts";
+import { inReihe } from "./reihe.ts";
+import { signiereStart } from "./signieren.ts";
+import { beginneVorgang, schreibePositionen, type Ware } from "./vorgang.ts";
+
+/*
+ * Verkaufen. Jede Zeile geht sofort an den Server; mit der ersten beginnt der Vorgang, auch bei der TSE (§ 2 KassenSichV).
+ * Kennungen für Vorgang und Zeilen kommen vom Bildschirm: Ein zweites Mal geschickt ändert sich nichts.
+ */
+
+const position = z.object({
+  id: z.uuid(),
+  menge: inMillis(z.number().int().min(1).max(9_999_000))
+    .refine((m) => m % 1000 === 0, "Die Kasse rechnet nur mit ganzen Stück.")
+    .default(1000),
+  was: z.discriminatedUnion("art", [
+    z.object({ art: z.literal("artikel"), artikelId: z.uuid() }),
+    z.object({ art: z.literal("code"), code: z.string().trim().min(1).max(60) }),
+    z.object({
+      art: z.literal("frei"),
+      text: z.string().trim().min(1, "Was verkaufst du? Der Beleg braucht eine Bezeichnung.").max(120),
+      betrag: inCents(z.number().int().min(1, "Betrag fehlt").max(10_000_000, "Höchstens 100.000 € je Zeile.")),
+      steuer: z.enum(KASSEN_STEUER_KEYS),
+    }),
+  ]),
+});
+
+export const erfassenSchema = z.object({ kasseId: z.uuid(), vorgangId: z.uuid(), position });
+export type ErfassenInput = z.input<typeof erfassenSchema>;
+
+type Artikel = typeof schema.articles.$inferSelect & { unitPriceExact: number | null; gtin: string };
+
+/** Preis und Steuer eines Artikels, wie ihn die Kasse verkauft: brutto je Stück */
+export function artikelWare(artikel: Artikel, kleinunternehmer: boolean): Ware {
+  const steuer = kassenSteuerFuer(artikel.taxRate, kleinunternehmer);
+  if (!steuer) throw new LadenkasseError(`„${artikel.description}“ hat einen Steuersatz, den die Kasse nicht kennt.`);
+  // Als Kleinunternehmer ist der Preis der Preis, im Artikel steht dann keine Steuer darauf
+  const satz: BasisPoints = kleinunternehmer ? 0 : artikel.taxRate;
+  const { unitPrice } = convertUnitPrice(artikel, satz, artikel.priceIncludesTax ? "brutto" : "netto", "brutto");
+  if (unitPrice < 0) throw new LadenkasseError(`„${artikel.description}“ hat einen negativen Preis. Rabatt und Rücknahme gehen an der Kasse nur als Storno eines Belegs.`);
+  return {
+    artikelId: artikel.id,
+    artikelnummer: artikel.number,
+    gtin: artikel.gtin,
+    text: artikel.description,
+    einheit: artikel.unit,
+    einzelpreis: unitPrice,
+    steuer,
+  };
+}
+
+async function findeArtikel(tx: Tx, was: { artikelId: string } | { code: string }): Promise<Artikel> {
+  const a = schema.articles;
+  const aktiv = isNull(a.archivedAt);
+  if ("artikelId" in was) {
+    const [row] = await tx.select(artikelspalten).from(a).where(and(eq(a.id, was.artikelId), aktiv));
+    if (!row) throw new LadenkasseError("Diesen Artikel gibt es nicht mehr.");
+    return row;
+  }
+  // Erst der Strichcode, dann die eigene Artikelnummer: Etiketten aus dem eigenen Drucker tragen oft nur sie. Scanner
+  // liefern eine UPC mal mit und mal ohne führende Null
+  const ziffern = kompakteGtin(was.code).replace(/^0+/, "");
+  const gleicherCode = sql`${articleExtras.gtin} <> '' and ltrim(${articleExtras.gtin}, '0') = ${ziffern}`;
+  const nachGtin = /^\d{7,14}$/.test(ziffern) ? await tx.select(artikelspalten).from(a).where(and(gleicherCode, aktiv)).limit(2) : [];
+  const treffer = nachGtin.length > 0 ? nachGtin : await tx.select(artikelspalten).from(a).where(and(eq(a.number, was.code), aktiv)).limit(2);
+  if (treffer.length === 0) throw new LadenkasseError(`Zu „${was.code}“ gibt es keinen Artikel.`);
+  if (treffer.length > 1) throw new LadenkasseError(`„${was.code}“ steht an mehreren Artikeln. Wähle ihn aus der Liste.`);
+  return treffer[0]!;
+}
+
+async function wareVon(tx: Tx, was: z.output<typeof position>["was"], tag: TagRow): Promise<Ware> {
+  const { kleinunternehmer } = tag.stammdaten;
+  if (was.art !== "frei") return artikelWare(await findeArtikel(tx, was), kleinunternehmer);
+  const steuer = verkaufsSteuern(kleinunternehmer).find((s) => s === was.steuer);
+  if (!steuer) throw new LadenkasseError("Diese Steuer passt nicht zu deiner Firma. Lade die Seite neu.");
+  return { artikelId: null, artikelnummer: "", gtin: "", text: was.text, einheit: "Stk", einzelpreis: was.betrag, steuer };
+}
+
+/** Der Kunde wartet nicht auf die TSE: Ihr Beginn läuft im Hintergrund, und das Bezahlen wartet darauf */
+function beginneBeiTse(actor: string, vorgang: VorgangRow): void {
+  inReihe(vorgang.kasseId, async () => signiereStart({ actor, ...(await ladeKasse(vorgang.kasseId)), vorgang })).catch((error: unknown) =>
+    // Ein Ausfall der TSE ist schon festgehalten. Alles andere meldet das Bezahlen, es beginnt den Vorgang dann noch einmal
+    console.warn("Ladenkasse: Beginn bei der TSE", error instanceof Error ? error.message : error),
+  );
+}
+
+export async function erfasse(bediener: Bediener, input: ErfassenInput, jetzt = new Date()): Promise<{ vorgangId: string }> {
+  const { kasseId, vorgangId, position: p } = erfassenSchema.parse(input);
+  await schliesseVortag(kasseId, jetzt);
+  const neu = await withActor(bediener.id, async (tx) => {
+    await sperreKasse(tx, kasseId);
+    const [schonDa] = await tx.select({ id: ladenkassePositionen.id }).from(ladenkassePositionen).where(eq(ladenkassePositionen.id, p.id));
+    if (schonDa) return null;
+    const laufend = await ladeVorgang(vorgangId, tx);
+    if (laufend && (laufend.kasseId !== kasseId || laufend.art !== "verkauf" || (await ladeZahlversuch(vorgangId, tx))))
+      throw new LadenkasseError("Dieser Verkauf ist schon abgeschlossen. Lade die Seite neu.");
+    const begonnen = laufend ? null : await beginneVorgang(tx, bediener, kasseId, { id: vorgangId, art: "verkauf" }, jetzt);
+    const tag = begonnen?.tag ?? (await heutigerTag(tx, (await ladeKasse(kasseId, tx)).kasse, jetzt));
+    const ware = await wareVon(tx, p.was, tag);
+    const betrag = (p.menge / 1000) * ware.einzelpreis;
+    await schreibePositionen(tx, vorgangId, [{ ...ware, id: p.id, menge: p.menge, betrag, gvTyp: "Umsatz", gvName: "" }], jetzt);
+    return begonnen?.vorgang ?? null;
+  });
+  if (neu) beginneBeiTse(bediener.id, neu);
+  return { vorgangId };
+}
+
+export const streichenSchema = z.object({ vorgangId: z.uuid(), positionIds: z.array(z.uuid()).min(1).max(500) });
+
+/** Streicht Zeilen vor dem Bezahlen; sie bleiben als gestrichen gespeichert */
+export async function streiche(actor: string, input: z.input<typeof streichenSchema>, jetzt = new Date()): Promise<void> {
+  const { vorgangId, positionIds } = streichenSchema.parse(input);
+  await withActor(actor, async (tx) => {
+    const vorgang = await ladeVorgang(vorgangId, tx);
+    if (vorgang?.art !== "verkauf") throw new LadenkasseError("Diesen Verkauf gibt es nicht.");
+    await sperreKasse(tx, vorgang.kasseId);
+    if (await ladeZahlversuch(vorgangId, tx)) throw new LadenkasseError("Der Verkauf ist schon bezahlt. Storniere den Beleg.");
+    const gelten = new Set((await geltendePositionen(vorgangId, tx)).map((p) => p.id));
+    const weg = positionIds.filter((id) => gelten.has(id));
+    if (weg.length > 0) await tx.insert(ladenkasseStreichungen).values(weg.map((positionId) => ({ positionId, gestrichenAm: jetzt, createdBy: actor })));
+  });
+}
+
+export const bezahlenSchema = z.object({
+  vorgangId: z.uuid(),
+  zahlart: z.enum(["bar", "karte"]),
+  /** Summe auf dem Bildschirm; weicht sie ab, bezahlt niemand etwas anderes als er sieht */
+  summe: inCents(z.number().int().min(0)),
+  /** Was der Kunde bar gibt; null = passend */
+  gegeben: inCents(z.number().int().min(0).max(100_000_000)).nullable().default(null),
+});
+
+/** Bezahlt den Verkauf und signiert ihn. Noch einmal geschickt liefert es denselben Beleg */
+export async function bezahle(actor: string, input: z.input<typeof bezahlenSchema>, jetzt = new Date()): Promise<{ vorgangId: string }> {
+  const { vorgangId, zahlart, summe, gegeben } = bezahlenSchema.parse(input);
+  const vorgang = await ladeVorgang(vorgangId);
+  if (vorgang?.art !== "verkauf") throw new LadenkasseError("Diesen Verkauf gibt es nicht.");
+  return inReihe(vorgang.kasseId, async () => {
+    await withActor(actor, async (tx) => {
+      const kasse = await sperreKasse(tx, vorgang.kasseId);
+      if (await ladeZahlversuch(vorgangId, tx)) return;
+      if (zahlart === "karte" && summe === 0) throw new LadenkasseError("0,00 € lassen sich nicht mit Karte bezahlen.");
+      if (zahlart === "bar" && gegeben !== null && gegeben < summe) throw new LadenkasseError("Der Kunde hat weniger gegeben, als er zahlen muss.");
+      const zahlung = zahlart === "bar" ? ({ art: "Bar", name: "Bar", betrag: summe } as const) : ({ art: "Unbar", name: kasse.kartenanbieter, betrag: summe } as const);
+      await merkeZahlversuch(tx, actor, vorgang, { ergebnis: "beleg", zahlungen: [zahlung], gegeben: zahlart === "bar" ? gegeben : null }, jetzt);
+    });
+    await vollende(actor, vorgangId);
+    return { vorgangId };
+  });
+}
+
+/** Bricht den laufenden Verkauf ab. Auch das signiert die TSE, und der Vorgang behält seine Nummer */
+export async function brichAb(actor: string, vorgangId: string, jetzt = new Date()): Promise<{ vorgangId: string }> {
+  const vorgang = await ladeVorgang(vorgangId);
+  if (!vorgang) throw new LadenkasseError("Diesen Verkauf gibt es nicht.");
+  return inReihe(vorgang.kasseId, async () => {
+    await withActor(actor, async (tx) => {
+      await sperreKasse(tx, vorgang.kasseId);
+      const versuch = await ladeZahlversuch(vorgangId, tx);
+      if (versuch?.ergebnis === "beleg") throw new LadenkasseError("Der Verkauf ist schon bezahlt. Storniere den Beleg.");
+      if (!versuch) await merkeZahlversuch(tx, actor, vorgang, { ergebnis: "abbruch" }, jetzt);
+    });
+    await vollende(actor, vorgangId);
+    return { vorgangId };
+  });
+}

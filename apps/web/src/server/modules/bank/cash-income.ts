@@ -24,6 +24,7 @@ import { kleinunternehmerForMonth } from "../stammdaten/index.ts";
 import { CashError, nextNumber, type CashEntry } from "./cash.ts";
 import { lockCash } from "./cash-lock.ts";
 import { ossDirektSchema, pruefeLeistungsjahr } from "./direkt-kategorie.ts";
+import { pruefeLadenkasse } from "./openbuch/ladenkasse-pflicht.ts";
 import { merkeOssBareinnahme, pruefeOssEinnahme } from "./oss-einnahme.ts";
 
 /*
@@ -79,6 +80,7 @@ export async function createCashIncome(actor: string, input: CashIncomeInput, to
   return withActor(actor, async (tx) => {
     // Erst die Kasse, dann die Buchungen sperren (lockCash)
     await lockCash(tx);
+    await pruefeLadenkasse(tx, parsed.date);
     const books = await openBooks(tx);
     const kostenstellen = await bareinnahmeKostenstellen(tx, books, parsed, "Bareinnahme");
     return bookCashIncome(tx, books, { date: parsed.date, amount: parsed.amount, text: parsed.text, angabe, kostenstellen });

@@ -7,6 +7,7 @@ import { assertNeverNegative, CashError, type CashEntry, cashInputSchema, create
 import { bareinnahmeKostenstellen, bookCashIncome, cashIncomeInputSchema } from "./cash-income.ts";
 import { lockCash } from "./cash-lock.ts";
 import { eroeffneKasseIn, eroeffnungSchema } from "./kasse-arten.ts";
+import { pruefeLadenkasse } from "./openbuch/ladenkasse-pflicht.ts";
 
 /*
  * Kassenzeile mit Grund stornieren oder ändern. Geändert wird nichts Gebuchtes (GoBD, BMF vom 28.11.2019, Rz. 107 ff.):
@@ -54,6 +55,7 @@ async function bucheNeu(tx: Tx, { art, ...neu }: z.output<typeof kassenAenderung
   if (art === "eroeffnung") return eroeffneKasseIn(tx, neu, today, statt);
   const { steuer, kost1Id, kost2Id, ...einnahme } = cashIncomeInputSchema.parse(neu);
   if (einnahme.date > today) throw new CashError("Das Datum liegt in der Zukunft.");
+  await pruefeLadenkasse(tx, einnahme.date);
   const books = await openBooks(tx);
   const kostenstellen = await bareinnahmeKostenstellen(tx, books, { kost1Id, kost2Id }, "Bareinnahme");
   return bookCashIncome(tx, books, { ...einnahme, angabe: steuer, kostenstellen });

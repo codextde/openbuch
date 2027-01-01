@@ -21,6 +21,7 @@ import type { BankDatei } from "./datei-pruefen.ts";
 import { ausgezahlteKarten } from "./kartenzahlungen-lesen.ts";
 import { kassenStornoSchema } from "./kasse-aendern.ts";
 import { bucheKassenArt, offenesTrinkgeld } from "./kasse-arten.ts";
+import { pruefeKeineLadenkasse } from "./openbuch/ladenkasse-pflicht.ts";
 import { tageseinnahmeGilt, tagMitNummer, zeilenDerTageseinnahme } from "./tageseinnahme-lesen.ts";
 
 /*
@@ -70,6 +71,7 @@ async function pruefe(tx: Tx, tag: Tageseinnahme, today: string): Promise<void> 
   if (tag.datum > today) throw new CashError("Das Datum liegt in der Zukunft.");
   const fehler = tageseinnahmeFehler(tag);
   if (fehler) throw new CashError(fehler);
+  await pruefeKeineLadenkasse(tx, tag.kasse);
   const schon = tag.zNummer === null ? undefined : await tagMitNummer(tx, tag.kasse, tag.zNummer);
   if (schon) throw new CashError(`Z ${tag.zNummer} ist schon eingetragen, am ${schon.date.split("-").reverse().join(".")}. Jede Nummer geht nur einmal.`);
 }

@@ -12,7 +12,7 @@ import {
 } from "@haben/core";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
-import { withActor } from "../../db/actor.ts";
+import { inTransaktion } from "../../db/actor.ts";
 import { schema, type Tx } from "../../db/index.ts";
 import { openBooks, post } from "../buchhaltung/index.ts";
 import { invoicePaymentPostingMode, invoiceTotalsById, lockInvoice, paymentProcedure, zeilenZurRechnung } from "../rechnungen/index.ts";
@@ -24,6 +24,7 @@ import { bookWriteOff } from "./write-offs.ts";
 import { CashError, nextNumber, type CashEntry } from "./cash.ts";
 import { lockCash } from "./cash-lock.ts";
 import { bareinnahmeKostenSchema, bareinnahmeKostenstellen, bareinnahmeSteuerSchema, bookCashIncome } from "./cash-income.ts";
+import { pruefeLadenkasse } from "./openbuch/ladenkasse-pflicht.ts";
 
 /*
  * Bareinnahme auf eine Ausgangsrechnung im Kassenbuch: gebucht wie die Zuordnung eines Bankumsatzes zur Rechnung, nur
@@ -64,7 +65,7 @@ export const cashInvoiceInputSchema = cashInvoiceFields.refine((i) => !i.skonto 
 export type CashInvoiceInput = z.input<typeof cashInvoiceInputSchema>;
 
 /** Sperrt die Rechnung und prüft, dass sich der Betrag bar kassieren lässt; liefert, was vor der Bareinnahme offen ist */
-async function lockCashInvoice(tx: Tx, input: z.output<typeof cashInvoiceInputSchema>) {
+export async function lockCashInvoice(tx: Tx, input: z.output<typeof cashInvoiceInputSchema>) {
   const invoice = await lockInvoice(tx, input.invoiceId);
   if (invoice?.status !== "final") throw new CashError("Rechnung nicht gefunden.");
 
@@ -95,10 +96,12 @@ async function lockCashInvoice(tx: Tx, input: z.output<typeof cashInvoiceInputSc
 }
 
 /** Bareinnahme auf eine Rechnung buchen; mit `skonto` den Rest als gewährtes Skonto ausbuchen */
-export async function createCashInvoiceEntry(actor: string, input: CashInvoiceInput, today: string): Promise<CashEntry> {
+export async function createCashInvoiceEntry(actor: string | Tx, input: CashInvoiceInput, today: string): Promise<CashEntry> {
   const parsed = cashInvoiceInputSchema.parse(input);
   if (parsed.date > today) throw new CashError("Das Datum liegt in der Zukunft.");
-  return withActor(actor, async (tx) => {
+  return inTransaktion(actor, async (tx) => {
+    // In einer laufenden Transaktion bucht die Ladenkasse selbst, was ihre TSE schon aufgezeichnet hat
+    if (typeof actor === "string") await pruefeLadenkasse(tx, parsed.date);
     // Erst die Kasse, dann Rechnung und Buchungen sperren (lockCash)
     await lockCash(tx);
     const books = await openBooks(tx);
