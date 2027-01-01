@@ -37,9 +37,10 @@ describe.skipIf(!testDatabaseUrl)("Eigene Migrationen nacheinander auf einer gef
           { id: "1", name: "Eilig", kind: "bestaetigung", language: "de", subject: "", body: "Eilig" },
           { id: "2", name: "Kurz", kind: "angebot", language: "de", subject: "", body: "Kurz" },
         ];
-        await sql`insert into mail_settings (id, templates, named_templates) values (1, ${sql.json(vorlagen)}, ${sql.json(benannte)})
+        await sql`insert into mail_settings (id, transport, from_address, reminder_to, templates, named_templates)
+          values (1, 'instance', '', 'erika@example.de', ${JSON.stringify(vorlagen)}::jsonb, ${JSON.stringify(benannte)}::jsonb)
           on conflict (id) do update set templates = excluded.templates, named_templates = excluded.named_templates`;
-        await sql`update letterhead_profiles set mail_templates = ${sql.json({ "bestaetigung:en": { subject: "Order {nummer}", body: "" } })} where is_default`;
+        await sql`update letterhead_profiles set mail_templates = ${JSON.stringify({ "bestaetigung:en": { subject: "Order {nummer}", body: "" } })}::jsonb where is_default`;
         await sql`insert into openbuch_mail_files (kind, language, filename, mime_type, sha256, size, created_by)
           values ('bestaetigung', 'de', 'AGB.pdf', 'application/pdf', ${"a".repeat(64)}, 10, 'test')`;
       }
