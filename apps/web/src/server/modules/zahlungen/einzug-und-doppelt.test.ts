@@ -163,7 +163,7 @@ describe.skipIf(!testDatabaseUrl)("Einzug ohne gleiche IBAN und doppelt bezahlt 
     it("bar bezahlt zählt ebenso, die nächste Rechnung mit derselben Vertragsnummer nicht", async () => {
       const privat = await offenerBeleg(11_900, { payment: "privat", paidAt: "2026-09-12" });
       await u.m.documents.bookDocument(actor, privat);
-      const umsatz = await abbuchung(null);
+      const umsatz = await abbuchung(null, { tag: "2026-09-25" });
       expect((await u.m.bank.transactionDetail(umsatz))?.zahlungFuer).toMatchObject({ stand: "doppelt", bezahltAm: "2026-09-12" });
       const oktober = await beleg({ documentDate: "2026-10-10", dueDate: "2026-10-24" });
       expect((await u.m.bank.transactionDetail(umsatz))?.zahlungFuer).toMatchObject({ stand: "wartet", belege: [{ documentId: oktober }] });

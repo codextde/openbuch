@@ -5,12 +5,13 @@ import {
   compactIban,
   DIRECT_BOOKING_TEXT,
   kategorieAnzeige,
+  providerMatcher,
   type Sammelabbuchung,
   transactionHasReference,
   type Zugehoerigkeit,
   zahlungenZuBelegen,
 } from "@haben/core";
-import { eq, inArray, or, sql } from "drizzle-orm";
+import { eq, inArray, or, type SQL, sql } from "drizzle-orm";
 import { bankAccountIncludedSql, bankAusgeblendetSql, bankDuplicateConfirmedSql, bankNeutralizedSql } from "../../../db/bank-open.ts";
 import { type Db, db, schema, type Tx } from "../../../db/index.ts";
 import { belegUmsatz, umsatzBeleg, umsatzGlaeubiger as g } from "../../../db/openbuch/bankabgleich.ts";
@@ -48,6 +49,28 @@ export const UMHAENGBAR = ["kategorie", "aufladung", "gebuehren", "privat", "spe
 // Als Text: In der Spaltenliste schreibt drizzle nur "id", das träfe in der Unterabfrage z.id
 const FREI = sql<Cents>`(-${t.amount} + coalesce((select sum(z.amount) from allocations z where z.transaction_id = ${sql.raw("bank_transactions.id")} and z.kind not in ${[...UMHAENGBAR]}), 0))`;
 
+async function gelesen(betrag: SQL<Cents>, bedingung: SQL, q: Db | Tx): Promise<BankAbgang[]> {
+  const rows = await q
+    .select({
+      ...{ id: t.id, tag: t.bookingDate, kontoId: t.bankAccountId, name: t.counterpartyName, iban: t.counterpartyIban },
+      ...{ purpose: t.purpose, bankReference: t.bankReference, endToEndId: t.endToEndId, betrag, glaeubiger: g.glaeubigerId },
+    })
+    .from(t)
+    .leftJoin(g, eq(g.transactionId, t.id))
+    .where(bedingung);
+  const k = schema.bankAccounts;
+  const dienste = (
+    await q.select({ provider: k.provider }).from(k).where(sql`${k.provider} is not null and ${k.excludedAt} is null and ${k.closedOn} is null`)
+  ).flatMap((konto) => providerMatcher(konto) ?? []);
+  return rows
+    .filter((r) => r.betrag > 0)
+    .map((r) => ({
+      ...r,
+      iban: compactIban(r.iban ?? "") || null,
+      eigenerDienst: dienste.some((passt) => passt({ counterpartyName: r.name, purpose: r.purpose })),
+    }));
+}
+
 /** `auch`: diese in jedem Fall */
 async function abgaenge(
   belege: readonly GeladenerBeleg[],
@@ -65,19 +88,25 @@ async function abgaenge(
     sql`${t.endToEndId} like 'HABEN-%' or ${t.purpose} like '%HABEN-%'`,
     sql`exists (select 1 from openbuch_umsatz_beleg o where o.transaction_id = ${t.id}) or exists (select 1 from openbuch_beleg_umsatz h where h.transaction_id = ${t.id})`,
   );
-  const rows = await q
-    .select({
-      ...{ id: t.id, tag: t.bookingDate, kontoId: t.bankAccountId, name: t.counterpartyName, iban: t.counterpartyIban },
-      ...{ purpose: t.purpose, bankReference: t.bankReference, endToEndId: t.endToEndId, betrag: FREI.mapWith(Number), glaeubiger: g.glaeubigerId },
-    })
-    .from(t)
-    .leftJoin(g, eq(g.transactionId, t.id))
-    .where(
-      sql`${t.amount} < 0 and ((${t.bookingDate} >= ${ab}::date - 90 and (${infrage})) ${auch.length > 0 ? sql`or ${inArray(t.id, [...auch])}` : sql``}) and ${bankAccountIncludedSql("bank_transactions.bank_account_id")}
+  return gelesen(
+    FREI.mapWith(Number),
+    sql`${t.amount} < 0 and ((${t.bookingDate} >= ${ab}::date - 90 and (${infrage})) ${auch.length > 0 ? sql`or ${inArray(t.id, [...auch])}` : sql``}) and ${bankAccountIncludedSql("bank_transactions.bank_account_id")}
         and not ${bankNeutralizedSql} and not ${bankDuplicateConfirmedSql} and not ${bankAusgeblendetSql}`,
-    );
-  return rows.filter((r) => r.betrag > 0).map((r) => ({ ...r, iban: compactIban(r.iban ?? "") || null }));
+    q,
+  );
 }
+
+/**
+ * Alle Abbuchungen über die Beträge dieser, gleich wie sie gebucht sind: Erst neben ihnen zeigt sich, ob dieselbe Nummer jeden Monat
+ * kommt. Was als Forderung an den Lieferanten zurückkommen soll, war keine Rate.
+ */
+const daneben = (ids: readonly string[], q: Db | Tx): Promise<BankAbgang[]> =>
+  gelesen(
+    sql<Cents>`-${t.amount}`.mapWith(Number),
+    sql`${t.amount} in (select x.amount from bank_transactions x where x.id in ${[...ids]}) and ${t.amount} < 0
+      and not ${bankNeutralizedSql} and not ${bankDuplicateConfirmedSql} and not exists (select 1 from openbuch_posten p where p.id = ${t.id})`,
+    q,
+  );
 
 /** Aufträge mit mehreren Überweisungen, die die Bank als eine Summe abbuchen kann: Keine ihrer Referenzen steht im Kontoauszug */
 async function sammler(belege: readonly GeladenerBeleg[], ohne: string | undefined, q: Db | Tx): Promise<Sammelabbuchung[]> {
@@ -155,7 +184,11 @@ async function lage(
   if (!gefunden.some((a) => !gefragt || gefragt.has(a.id))) return nichts;
   const alle = [...offene, ...(await gebuchteDaneben(offene, q, ohne)), ...bezahlte.belege];
   const belege = new Map(alle.map((b) => [b.id, b]));
-  const vorwissen = { ...(await gesagtes(alle, gefunden, q)), sammler: summen };
+  const vorwissen = {
+    ...(await gesagtes(alle, gefunden, q)),
+    sammler: summen,
+    daneben: bezahlte.abgaenge.length > 0 ? await daneben(bezahlte.abgaenge, q) : [],
+  };
   const zu = [...zahlungenZuBelegen(gefunden, alle, vorwissen)].flatMap(([id, z]) => {
     const mit = mitNamen(z, belege);
     return mit ? [[id, mit] as const] : [];

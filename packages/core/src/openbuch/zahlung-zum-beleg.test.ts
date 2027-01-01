@@ -262,6 +262,141 @@ const zweimal: Fall[] = [
   ["die Person hat Nein gesagt", [ab("d", { purpose: "R-77" })], [bezahlt("R-77")], {}, { antworten: [{ abgang: "d", beleg: "R-77", gehoert: false }] }],
 ];
 
+/** Die Miete unter MV-12: Der Beleg vom 01.09. ist bezahlt, jede Abbuchung nennt dieselbe Nummer */
+const mv = (teil: Partial<BelegZurZahlung> = {}) =>
+  miete("09", { nummern: ["MV-12"], betraege: [], frist: "2026-09-15", bezahlt: [{ tag: "2026-09-02", betrag: 100_000, abgang: "s" }], ...teil });
+const rate = (id: string, tag: string, teil: Partial<BankAbgang> = {}) => mietabgang(id, tag, { purpose: "Miete MV-12", ...teil });
+
+/** Runde 4, 1: dieselbe Nummer jeden Monat. Die Regel bucht weiter; gefragt wird nach einer zweiten Zahlung für dasselbe */
+const jedenMonat: Fall[] = [
+  ["die Miete des nächsten Monats", [rate("o", "2026-10-02")], [mv()], {}],
+  ["und der Monate danach", [rate("o", "2026-10-02"), rate("n", "2026-11-02"), rate("d", "2026-12-01")], [mv()], {}],
+  ["sie ging im selben Monat noch einmal ab", [rate("x", "2026-09-28")], [mv()], { x: "doppelt M09 seit 2026-09-02" }],
+  [
+    "oder wenige Tage später im nächsten",
+    [rate("x", "2026-10-01")],
+    [mv({ bezahlt: [{ tag: "2026-09-28", betrag: 100_000 }] })],
+    { x: "doppelt M09 seit 2026-09-28" },
+  ],
+  [
+    "im November zweimal: Zu viel ist die zweite, bezahlt ist seit der ersten",
+    [rate("o", "2026-10-02"), rate("n", "2026-11-02"), rate("x", "2026-11-05")],
+    [mv()],
+    { x: "doppelt M09 seit 2026-11-02" },
+  ],
+  [
+    "die früheren Monate sind längst gebucht",
+    [rate("n", "2026-11-02"), rate("x", "2026-11-05")],
+    [mv()],
+    { x: "doppelt M09 seit 2026-11-02" },
+    { daneben: [rate("s", "2026-09-02"), rate("o", "2026-10-02")] },
+  ],
+  [
+    "Zahltag ist der Letzte, ein Wochenende schiebt ihn: zwei Raten in einem Monat",
+    [rate("o", "2026-11-02"), rate("n", "2026-11-30")],
+    [mv({ bezahlt: [{ tag: "2026-09-30", betrag: 100_000 }] })],
+    {},
+  ],
+  [
+    "in der Frist der einen Rechnung, von Hand früh bezahlt",
+    [rate("x", "2026-10-07")],
+    [mv({ frist: "2026-10-15" })],
+    { x: "doppelt M09 seit 2026-09-02" },
+    { daneben: [rate("s", "2026-09-02")] },
+  ],
+  ["nach der Frist ist es die nächste Rate", [rate("o", "2026-10-16")], [mv({ frist: "2026-10-15" })], {}],
+  [
+    "in der Frist, aber die Nummer kam schon in einem anderen Monat",
+    [rate("o", "2026-10-07")],
+    [mv({ frist: "2026-10-15" })],
+    {},
+    { daneben: [rate("a", "2026-08-03")] },
+  ],
+  ["in der Frist, aber der Beleg gilt für mehrere Monate", [rate("o", "2026-10-02")], [mv({ frist: "2026-10-15", laufend: true })], {}],
+  [
+    "der Beleg gilt für mehrere Monate, und sie kommt nach drei Tagen wieder",
+    [rate("x", "2026-09-05")],
+    [mv({ laufend: true })],
+    { x: "doppelt M09 seit 2026-09-02" },
+  ],
+  [
+    "derselbe Betrag unter einer anderen Nummer sagt über diese nichts",
+    [rate("x", "2026-10-07")],
+    [mv({ frist: "2026-10-15" })],
+    { x: "doppelt M09 seit 2026-09-02" },
+    { daneben: [rate("a", "2026-08-03", { purpose: "Miete MV-13" }), rate("b", "2026-08-03", { name: "Tankstelle", iban: null })] },
+  ],
+  [
+    "jede Woche: Nach „Anders zuordnen“ fragt OpenBuch zu dieser Nummer nicht noch einmal",
+    [rate("b", "2026-09-16")],
+    [mv()],
+    {},
+    { daneben: [rate("a", "2026-09-09")], antworten: [{ abgang: "a", beleg: "M09", gehoert: false }] },
+  ],
+  [
+    "der Beleg ist noch nicht gebucht: Die erste wartet, die nächsten Monate nicht",
+    [rate("s", "2026-09-02"), rate("o", "2026-10-02"), rate("n", "2026-11-02")],
+    [miete("09", { nummern: ["MV-12"], frist: "2026-09-15" })],
+    { s: "sicher M09" },
+  ],
+  [
+    "den Vertrag gibt es schon länger: Der Beleg bekommt die Zahlung seines Monats, nicht die älteste",
+    [rate("j", "2026-07-02"), rate("a", "2026-08-03"), rate("s", "2026-09-02"), rate("o", "2026-10-02")],
+    [miete("09", { nummern: ["MV-12"], frist: "2026-09-15" })],
+    { s: "sicher M09" },
+  ],
+  [
+    "im Voraus bezahlt und kurz darauf eingezogen: Eine von beiden ist zu viel",
+    [rate("v", "2026-08-28"), rate("s", "2026-09-10")],
+    [miete("09", { nummern: ["MV-12"], frist: "2026-09-15" })],
+    { s: "sicher M09", v: "doppelt M09 seit 2026-09-10" },
+  ],
+];
+
+/** Runde 4, 2: Ein Zahlungsdienst zieht ein, und nur der Zweck nennt den Lieferanten */
+const canva = (teil: Partial<BelegZurZahlung> = {}) => beleg("CV-88", { name: "Canva Pty Ltd", ibans: [], betraege: [1_190], bis: "2026-10-24", ...teil });
+const dienst = (teil: Partial<BankAbgang> = {}) => ab("d", { betrag: 1_190, name: "PayPal Europe", iban: ANDERE, purpose: "Ihr Einkauf bei Canva", ...teil });
+const zahlungsdienst: Fall[] = [
+  ["PayPal", [dienst()], [canva()], { d: "wahrscheinlich CV-88" }],
+  ["PayPal mit seiner Nummer davor", [dienst({ purpose: "1034567890 PP.6793.PP . CANVA, Ihr Einkauf bei CANVA" })], [canva()], { d: "wahrscheinlich CV-88" }],
+  ["Klarna", [dienst({ name: "Klarna Bank AB", purpose: "Canva 20260917" })], [canva()], { d: "wahrscheinlich CV-88" }],
+  ["Stripe auf der Kreditkarte", [dienst({ name: "STRIPE", iban: null, purpose: "CANVA* I04321-77 SYDNEY" })], [canva()], { d: "wahrscheinlich CV-88" }],
+  ["Amazon Pay", [dienst({ name: "AMAZON PAYMENTS EUROPE S.C.A.", purpose: "302-1234567-7654321 canva.com" })], [canva()], { d: "wahrscheinlich CV-88" }],
+  [
+    "der Dienst nennt nur den Anfang des Namens",
+    [dienst({ purpose: "Ihr Einkauf bei Zoom, 1034567890" })],
+    [canva({ name: "Zoom Video Communications, Inc." })],
+    { d: "wahrscheinlich CV-88" },
+  ],
+  [
+    "der Lieferant heißt auf der Rechnung mit Land",
+    [dienst({ purpose: "GOOGLE*WORKSPACE" })],
+    [canva({ name: "Google Ireland Limited" })],
+    { d: "wahrscheinlich CV-88" },
+  ],
+  ["der Zweck nennt einen anderen", [dienst({ purpose: "Ihr Einkauf bei Stadtwerke Süd" })], [canva({ name: "Stadtwerke Nord" })], {}],
+  ["der Zweck nennt niemanden", [dienst({ purpose: "Abbuchung 1034567890" })], [canva()], {}],
+  ["anderer Betrag", [dienst({ betrag: 1_290 })], [canva()], {}],
+  ["lange nach der Fälligkeit", [dienst({ tag: "2026-10-25" })], [canva()], {}],
+  ["zwei Rechnungen dieses Lieferanten", [dienst()], [canva(), canva({ id: "CV-89", nummern: ["CV-89"] })], { d: "mehrdeutig CV-88=CV-89" }],
+  ["zwei Lieferanten über denselben Betrag", [dienst()], [canva(), canva({ id: "Z-1", nummern: ["Z-1"], name: "Zoom" })], { d: "wahrscheinlich CV-88" }],
+  [
+    "das eigene PayPal-Konto liegt in OpenBuch: Bezahlt hat die Buchung dort",
+    [
+      dienst({ eigenerDienst: true, purpose: "Ihr Einkauf bei Canva CV-88" }),
+      ab("pp", { betrag: 1_190, kontoId: "paypal", name: "Canva", iban: null, tag: "2026-09-18" }),
+    ],
+    [canva()],
+    { pp: "wahrscheinlich CV-88" },
+  ],
+  [
+    "schon bezahlt und noch einmal eingezogen",
+    [dienst({ purpose: "Ihr Einkauf bei Canva CV-88" })],
+    [canva({ betraege: [], bezahlt: [{ tag: "2026-09-12", betrag: 1_190 }] })],
+    { d: "doppelt CV-88 seit 2026-09-12" },
+  ],
+];
+
 const nichts: Fall[] = [
   ["anderer Betrag", [ab("d", { betrag: 11_800 })], [beleg("R-77")], {}],
   ["älter als der Beleg", [ab("d", { tag: "2026-09-09" })], [beleg("R-77")], {}],
@@ -307,6 +442,8 @@ describe("zahlungenZuBelegen", () => {
     ["wahrscheinlich", wahrscheinlich],
     ["ohne gleiche IBAN", ohneGleicheIban],
     ["doppelt", zweimal],
+    ["jeden Monat dieselbe Nummer", jedenMonat],
+    ["über einen Zahlungsdienst", zahlungsdienst],
     ["nichts", nichts],
     ["mehrdeutig", mehrere],
   ])("%s", (_, faelle) => {

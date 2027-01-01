@@ -135,6 +135,10 @@ async function abbuchungen(zeilen: readonly Gesucht[]): Promise<Map<string, Spur
 
 const abgegangen = (tag: string, betrag: Cents, an = "diese IBAN") => `Am ${datumText(tag)} sind schon ${formatEuro(betrag)} an ${an} abgegangen`;
 
+/** Wer das Geld laut Bank bekam, wenn es nicht die IBAN der Zahlung ist */
+const empfaenger = (a: { name: string; iban: string | null }, z: Gesucht) =>
+  a.iban === z.iban ? undefined : a.iban === null ? a.name || undefined : `${a.name} mit einer anderen IBAN`;
+
 /** Abbuchungen, die zu diesen Belegen gehören oder gehören können, nach derselben Regel wie im Bankabgleich */
 async function zuBelegen(zeilen: readonly Gesucht[], ohne: string | undefined): Promise<Map<string, Spur[]>> {
   const belege = zeilen.filter((z) => z.beleg);
@@ -151,7 +155,7 @@ async function zuBelegen(zeilen: readonly Gesucht[], ohne: string | undefined): 
         .filter((a) => a.gebuchtAls !== null || !a.eigeneUeberweisung)
         .map((a) =>
           a.gebuchtAls === null
-            ? { text: abgegangen(a.tag, a.betrag, a.iban !== null && a.iban !== z.iban ? `${a.name} mit einer anderen IBAN` : undefined), fragen: true }
+            ? { text: abgegangen(a.tag, a.betrag, empfaenger(a, z)), fragen: true }
             : { text: `Am ${datumText(a.tag)} schon bezahlt und als ${a.gebuchtAls} gebucht`, fragen: true, umhaengen: a.transactionId },
         ),
     ]),

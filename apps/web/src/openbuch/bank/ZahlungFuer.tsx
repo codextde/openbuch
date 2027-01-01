@@ -136,7 +136,8 @@ function Doppelt({ z, zahlung }: { z: Zuordnung; zahlung: Zahlung }) {
         </p>
         <p className="small muted" style={{ margin: 0 }}>
           Die Abbuchung nennt dieselbe Nummer und denselben Betrag. Als Forderung bleibt sie unter „Sonstige Posten“ offen, bis das Geld zurückkommt, und
-          mindert deinen Gewinn nicht. Gehört sie zu etwas anderem, ordnest du sie selbst zu.
+          mindert deinen Gewinn nicht. Gehört sie zu etwas anderem oder kommt die Nummer regelmäßig, ordnest du sie anders zu; danach fragt OpenBuch zu dieser
+          Nummer nicht mehr.
         </p>
       </div>
       <div className="actions">

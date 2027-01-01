@@ -6,7 +6,7 @@ import { inVorlageSql } from "../../../db/vorlagegrundlage.ts";
 import { today } from "../../../today.ts";
 import { paidByTarget } from "../../rechnungen/index.ts";
 import { type DocumentPayee, documentPayees, ibanDecisions, payeeIbans } from "../document-payees.ts";
-import { mitVertragsnummer } from "./vertragsnummer.ts";
+import { mitVertragsnummer, vergleichbar } from "./vertragsnummer.ts";
 import { vorabBetrag, vorabEmpfaenger } from "./vorab.ts";
 
 /*
@@ -36,6 +36,10 @@ interface Ueberweisung {
 
 /** So lange nach der Fälligkeit, ohne eine nach dem Belegdatum, sprechen Name und Betrag allein noch für einen Beleg */
 const FRIST_TAGE = 30;
+/** So lange nach der Fälligkeit, ohne eine nach dem Belegdatum, zieht ein Lieferant eine Rechnung noch ein; die nächste Monatsrate kommt später */
+const EINZUG_TAGE = 14;
+/** Ein Leistungszeitraum ab so vielen Tagen umfasst mehrere Monate */
+const MEHRERE_MONATE_TAGE = 45;
 
 const d = schema.documents;
 // Als Text: In der Spaltenliste schreibt drizzle nur "id", das träfe in den Unterabfragen deren eigene Spalte
@@ -50,6 +54,12 @@ const ERLEDIGT_UEBERWIESEN = sql`(${ERLEDIGT} and exists (select 1 from sepa_tra
 const GEBUCHT_IM_SAMMLER = sql`(${GEBUCHT} and not exists (select 1 from allocations z where z.document_id = ${BELEG_ID} and ${ZUORDNUNG_GILT})
   and exists (select 1 from sepa_transfer_items i join sepa_transfers t on t.id = i.transfer_id where i.document_id = ${BELEG_ID} and t.number_of_transactions > 1))`;
 
+/** Für den Lieferanten läuft ein Dauerbeleg über diesen Betrag oder mit dieser Nummer, auch wenn der Beleg nicht daraus entstand */
+const DAUERBELEG = sql<boolean>`exists (select 1 from recurring_documents r where r.status = 'aktiv'
+  and (r.supplier_contact_id = documents.supplier_contact_id or lower(btrim(r.supplier_name)) = lower(btrim(documents.supplier_name)))
+  and ((documents.invoice_number <> '' and ${vergleichbar("r.reference")} = ${vergleichbar("documents.invoice_number")})
+    or (select sum((x ->> 'net')::bigint + (x ->> 'tax')::bigint) from jsonb_array_elements(r.amounts) x) = documents.gross))`;
+
 /** Vorbereitete Überweisung zum Beleg, die neueste zuerst */
 const vorbereitet = (spalte: "iban" | "zweck", nurOffene = false) =>
   sql<string | null>`(select u.${sql.raw(spalte)} from openbuch_ueberweisungen u where u.document_id = ${BELEG_ID} and u.art = 'beleg'
@@ -62,6 +72,7 @@ function zeilen(bedingung: SQL, q: Db | Tx) {
       ...{ faellig: d.dueDate, bezahltAm: d.paidAt, zahlweg: d.payment },
       gebucht: sql<boolean>`${d.status} = 'gebucht'`,
       erledigt: ERLEDIGT,
+      laufend: sql<boolean>`coalesce(${d.serviceTo} - ${d.serviceFrom} >= ${sql.raw(String(MEHRERE_MONATE_TAGE))}, false) or ${DAUERBELEG}`,
       zweck: vorbereitet("zweck"),
       vorbereiteteIban: vorbereitet("iban"),
       teilbetrag:
@@ -152,13 +163,15 @@ async function glaeubigerJeBeleg(ids: readonly string[], q: Db | Tx): Promise<Ma
   return new Map(rows.map((r) => [r.beleg, r.ids]));
 }
 
+type Zahlung = NonNullable<BelegZurZahlung["bezahlt"]>[number];
+
 /** Womit diese Belege bezahlt sind, im Bankabgleich, in der Kasse oder anders */
-async function zahlungenZu(ids: readonly string[], q: Db | Tx): Promise<Map<string, { tag: string; betrag: Cents }[]>> {
-  const rows = await q.execute<{ beleg: string; tag: string; betrag: string }>(sql`
-    select z.document_id as beleg, x.booking_date as tag, -z.amount as betrag from allocations z join bank_transactions x on x.id = z.transaction_id
+async function zahlungenZu(ids: readonly string[], q: Db | Tx): Promise<Map<string, Zahlung[]>> {
+  const rows = await q.execute<{ beleg: string; tag: string; betrag: string; abgang: string }>(sql`
+    select z.document_id as beleg, x.booking_date as tag, -z.amount as betrag, x.id as abgang from allocations z join bank_transactions x on x.id = z.transaction_id
      where z.document_id in ${[...ids]} and z.amount < 0 and ${ZUORDNUNG_GILT} order by x.booking_date`);
-  const jeBeleg = new Map<string, { tag: string; betrag: Cents }[]>();
-  for (const r of rows) jeBeleg.set(r.beleg, [...(jeBeleg.get(r.beleg) ?? []), { tag: r.tag, betrag: Number(r.betrag) }]);
+  const jeBeleg = new Map<string, Zahlung[]>();
+  for (const r of rows) jeBeleg.set(r.beleg, [...(jeBeleg.get(r.beleg) ?? []), { tag: r.tag, betrag: Number(r.betrag), abgang: r.abgang }]);
   return jeBeleg;
 }
 
@@ -185,11 +198,12 @@ async function geladen(rows: Awaited<ReturnType<typeof zeilen>>, ohne: string | 
     const ibans = [...payeeIbans(payee, entscheidungen.get(r.id) ?? []), payee?.einvoiceIban, r.vorbereiteteIban, ...r.gelesen];
     return [
       {
-        ...{ id: r.id, name: r.name, nummer: r.nummer.trim(), gebucht: r.gebucht, erledigt: r.erledigt, datum: r.datum },
+        ...{ id: r.id, name: r.name, nummer: r.nummer.trim(), gebucht: r.gebucht, erledigt: r.erledigt, datum: r.datum, laufend: r.laufend },
         nummern: nummer && !vertrag.has(r.id) ? [nummer] : [],
         ibans: [...new Set(ibans.flatMap((iban) => compactIban(iban ?? "") || []))],
         glaeubiger: glaeubiger.get(r.id) ?? [],
         ab: r.datum ?? addDays(today(r.hochgeladen), -90),
+        frist: addDays(r.faellig ?? r.datum ?? today(r.hochgeladen), EINZUG_TAGE),
         bis: addDays(r.faellig ?? addDays(r.datum ?? today(r.hochgeladen), FRIST_TAGE), FRIST_TAGE),
         betraege: auchBezahlte ? [r.betrag] : betraege(offen - unterwegs, unterwegs === 0 && offen === r.betrag, r.teilbetrag, payee),
         ueberweisungen: eigene,

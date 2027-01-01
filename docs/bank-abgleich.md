@@ -56,8 +56,8 @@ Oft ist die Abbuchung da, bevor der Beleg gebucht ist. Buchst du sie dann als Ka
 | Status | Wann | Was du tust |
 | --- | --- | --- |
 | **Wartet auf Beleg** | Sie nennt die Kennung einer Überweisung aus OpenBuch, oder IBAN und Rechnungsnummer passen. Ebenso, wenn der Lieferant genau diesen Betrag mit der Gläubiger-ID einzieht, mit der er schon früher abgebucht hat. | **Beleg öffnen** und buchen, dann ordnet OpenBuch sie zu. Mit **Gehört nicht dazu** gibst du sie nach einer Rückfrage frei. |
-| **Zu diesem Beleg?** | Der Betrag passt, auch mit Skonto, und dazu die Rechnungsnummer, die IBAN oder der Name des Lieferanten. Sie nennt keine andere Rechnung, und kein zweiter Beleg kommt infrage. Der Name allein zählt vom Belegdatum bis 30 Tage nach der Fälligkeit. | **Ja, gehört dazu** hält sie für den Beleg fest. **Nein** gibt sie frei; OpenBuch fragt zu diesem Beleg nicht noch einmal. |
-| **Schon bezahlt?** | Sie nennt eine Rechnung dieses Lieferanten, die über denselben Betrag schon bezahlt ist. | [Zurückfordern](#doppelt-bezahlt) oder **Anders zuordnen**. |
+| **Zu diesem Beleg?** | Der Betrag passt, auch mit Skonto, und dazu die Rechnungsnummer, die IBAN oder der Name des Lieferanten. Zieht ein Zahlungsdienst ein (PayPal, Klarna, Stripe, Amazon Pay), reicht der Name im Verwendungszweck. Sie nennt keine andere Rechnung, und kein zweiter Beleg kommt infrage. Der Name allein zählt vom Belegdatum bis 30 Tage nach der Fälligkeit. | **Ja, gehört dazu** hält sie für den Beleg fest. **Nein** gibt sie frei; OpenBuch fragt zu diesem Beleg nicht noch einmal. |
+| **Schon bezahlt?** | Sie nennt eine Rechnung dieses Lieferanten, die über denselben Betrag schon bezahlt ist, und kommt [kurz danach](#doppelt-bezahlt). | [Zurückfordern](#doppelt-bezahlt) oder **Anders zuordnen**. |
 
 - Eine andere IBAN schließt nichts aus: Viele Lieferanten ziehen von einem anderen Konto ein, als auf der Rechnung steht.
 - Kürzel wie „RE“ oder „Rechnung“, Satzzeichen und führende Nullen zählen bei der Rechnungsnummer nicht, und die kürzere darf das Ende der längeren sein: „Rechnung 77“ passt zu RE-2026-0077.
@@ -71,8 +71,18 @@ Ist die Abbuchung schon als Kategorie gebucht, wenn der Beleg kommt, steht das a
 Du hast überwiesen, und der Lieferant bucht trotzdem ab, oder eine Rechnung ging zweimal hinaus. Keine Regel bucht die zweite Zahlung als Ausgabe. Am Umsatz steht, seit wann die Rechnung bezahlt ist:
 
 - **Als Forderung behalten** legt unter [Sonstige Posten](sonstige-posten.md) eine Rückforderung an den Lieferanten an und ordnet ihr die Abbuchung zu. Gewinn und Umsatzsteuer ändern sich nicht. Kommt das Geld zurück, ordnest du den Eingang diesem Posten zu.
-- **Anders zuordnen**, wenn die Zahlung zu etwas anderem gehört.
+- **Anders zuordnen**, wenn die Zahlung zu etwas anderem gehört. Danach fragt OpenBuch zu dieser Nummer und diesem Betrag nicht mehr.
 - Eine Lastschrift gibst du acht Wochen lang ohne Grund zurück: **Weitere Möglichkeiten › Nachweisen oder reklamieren** ([Fristen](bank-klaeren.md)).
+
+Gefragt wird, wenn die zweite Zahlung im selben Monat kommt, weniger als 25 Tage nach der ersten oder bis 14 Tage nach der Fälligkeit der Rechnung. Miete, Stromabschlag und Versicherung nennen jeden Monat dieselbe Nummer. Sie laufen ohne Frage weiter, und deine Regeln buchen sie:
+
+- Die Nummer kam mit demselben Betrag schon in einem anderen Monat.
+- Der Leistungszeitraum am Beleg umfasst mehrere Monate.
+- Für den Lieferanten läuft ein [Dauerbeleg](belege-dauerbelege.md) mit dieser Nummer oder diesem Betrag.
+
+Geht die Miete in einem Monat zweimal ab, fragt OpenBuch auch dann.
+
+Liegt dein eigenes Konto beim Zahlungsdienst auch in OpenBuch, bezahlt den Beleg die Buchung dort. Die Abbuchung vom Girokonto füllt es nur auf.
 
 ## Beleg zur Abbuchung
 

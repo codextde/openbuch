@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import type { Db, Tx } from "../../../db/index.ts";
 
-const vergleichbar = (spalte: string) => sql.raw(`lower(regexp_replace(${spalte}, '[^[:alnum:]]', '', 'g'))`);
+export const vergleichbar = (spalte: string) => sql.raw(`lower(regexp_replace(${spalte}, '[^[:alnum:]]', '', 'g'))`);
 
 /**
  * Belege, deren Nummer nicht die einer Rechnung ist: die Vertragsnummer aus der Vorlage, oder eine Nummer, die derselbe Lieferant

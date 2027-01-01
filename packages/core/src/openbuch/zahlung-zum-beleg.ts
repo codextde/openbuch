@@ -10,9 +10,11 @@ import { gleicheRechnungsnummer, zweckNenntAndereNummer, zweckNenntNummer } from
  * - sicher: Sie nennt die Referenz einer Überweisung aus OpenBuch; IBAN oder Gläubiger-ID des Lieferanten und die Rechnungsnummer
  *   passen; oder der Lieferant zieht mit seiner bekannten Gläubiger-ID genau diesen Betrag ein;
  * - wahrscheinlich: Der Betrag passt (auch mit Skonto) und dazu die Rechnungsnummer, die IBAN oder, um die Fälligkeit herum, der
- *   Name. Sie nennt keine andere Rechnung, und nur eine kommt infrage. Eine andere IBAN schließt nichts aus;
+ *   Name, auch im Verwendungszweck eines Zahlungsdienstes. Sie nennt keine andere Rechnung, und nur eine kommt infrage. Eine andere
+ *   IBAN schließt nichts aus;
  * - mehrdeutig: wie wahrscheinlich, aber mehrere Rechnungen kommen infrage und keine ist mit OpenBuch überwiesen;
- * - doppelt: Sie nennt eine Rechnung dieses Lieferanten, die über denselben Betrag schon bezahlt ist;
+ * - doppelt: Sie nennt eine Rechnung dieses Lieferanten, die über denselben Betrag schon bezahlt ist, und kommt kurz nach einer
+ *   gleichen Zahlung oder in der Frist dieser Rechnung. Miete, Abschlag und Versicherung nennen jeden Monat dieselbe Nummer;
  * - sonst nichts.
  * Jede Rechnung bekommt höchstens so viele Abbuchungen, wie sie Zahlungen erwartet, die älteste zuerst: Die Miete für Oktober hält
  * die Rechnung für September nicht auf.
@@ -28,6 +30,8 @@ export type BankAbgang = Pick<MatchTransaction, "purpose" | "bankReference" | "e
   iban: string | null;
   /** Bei einer Lastschrift, wer einzieht */
   glaeubiger?: string | null;
+  /** Sie füllt ein eigenes Konto bei einem Zahlungsdienst auf: Den Kauf bezahlt erst die Buchung dort */
+  eigenerDienst?: boolean;
 };
 
 export interface BelegZurZahlung {
@@ -43,6 +47,10 @@ export interface BelegZurZahlung {
   ab: string;
   /** Letzter Tag, an dem gleicher Name und Betrag allein noch für ihn sprechen; danach ist es eher die nächste Rechnung */
   bis?: string;
+  /** Letzter Tag, an dem der Lieferant diese eine Rechnung selbst noch einziehen dürfte; danach ist dieselbe Nummer die nächste Rate */
+  frist?: string;
+  /** Er gilt für mehrere Monate, oder ein Dauerbeleg steht dafür: Seine Nummer kommt immer wieder */
+  laufend?: boolean;
   /** Was ihn auf einmal begleicht, auch mit Skonto; leer, wenn seine Überweisungen ihn schon ganz bezahlen */
   betraege: readonly Cents[];
   /** Mit OpenBuch überwiesen; `gefunden`: Eine Abbuchung nennt die Referenz schon */
@@ -54,6 +62,8 @@ export interface BelegZurZahlung {
 interface Zahlung {
   tag: string;
   betrag: Cents;
+  /** Die Abbuchung dazu; fehlt, wenn er nicht über die Bank bezahlt ist */
+  abgang?: string;
 }
 
 /** Mehrere Überweisungen, die die Bank als eine Summe abbucht */
@@ -92,6 +102,8 @@ interface Rechnung {
   belege: BelegZurZahlung[];
   ab: string;
   bis: string | undefined;
+  frist: string | undefined;
+  laufend: boolean;
   nummern: string[];
   ibans: Set<string>;
   glaeubiger: Set<string>;
@@ -131,6 +143,12 @@ function ausfertigungen(belege: readonly BelegZurZahlung[], verschiedene: Readon
   return gruppen;
 }
 
+const spaetester = (tage: readonly (string | undefined)[]) =>
+  tage
+    .flatMap((tag) => tag ?? [])
+    .sort()
+    .at(-1);
+
 function rechnungAus(belege: BelegZurZahlung[]): Rechnung {
   const ueberwiesene = belege.filter((b) => b.ueberweisungen.length > 0);
   // Ist eine Ausfertigung überwiesen, zählt nur noch, was an ihr fehlt; sonst erwarten alle zusammen eine Zahlung
@@ -140,10 +158,9 @@ function rechnungAus(belege: BelegZurZahlung[]): Rechnung {
   return {
     belege,
     ab: belege.map((b) => b.ab).sort()[0]!,
-    bis: belege
-      .flatMap((b) => b.bis ?? [])
-      .sort()
-      .at(-1),
+    bis: spaetester(belege.map((b) => b.bis)),
+    frist: spaetester(belege.map((b) => b.frist)),
+    laufend: belege.some((b) => b.laufend),
     nummern: belege.flatMap((b) => b.nummern),
     ibans: new Set(belege.flatMap((b) => b.ibans)),
     glaeubiger: new Set(belege.flatMap((b) => b.glaeubiger ?? [])),
@@ -162,6 +179,10 @@ function rechnungAus(belege: BelegZurZahlung[]): Rechnung {
 
 /** So lange vor dem Datum am Beleg kann er im Voraus bezahlt sein; davor meint dieselbe Nummer eine andere Rechnung */
 const VORKASSE_TAGE = 90;
+/** Zwei Monatsraten liegen auch über Wochenenden und Feiertage nie näher beieinander */
+const MONATSRATE_TAGE = 25;
+const nahBei = (a: string, b: string) => a < addDays(b, MONATSRATE_TAGE) && b < addDays(a, MONATSRATE_TAGE);
+const monat = (tag: string) => tag.slice(0, 7);
 
 /** Eine Abbuchung, die eine Überweisung aus OpenBuch nennt, gehört zu dieser und zu keiner anderen */
 const nenntReferenz = (a: BankAbgang) => [a.endToEndId, a.bankReference, a.purpose].some((text) => /haben-?[0-9a-f]{8,}/i.test(text ?? ""));
@@ -176,21 +197,33 @@ function gleicherName(a: BankAbgang, r: Rechnung): boolean {
   return r.namen.some((n) => enthaelt(n, name) || enthaelt(name, n));
 }
 
+/** Was Lieferanten an ihren Namen hängen und ein Zahlungsdienst weglässt */
+const ZUSAETZE = new Set("limited pty llc corp corporation sarl gbr deutschland germany europe ireland international".split(" "));
+
+/** Ein Zahlungsdienst zieht ein und nennt den Lieferanten im Zweck: „Ihr Einkauf bei Canva“, „CANVA* 4711“ */
+function nameImZweck(a: BankAbgang, r: Rechnung): boolean {
+  const zweck = woerter(a.purpose);
+  const haendler = new Set([...woerter(/\bbei\s+([^,]+)/i.exec(a.purpose)?.[1] ?? "")].filter((w) => !/\d/.test(w)));
+  return r.namen.some((n) => enthaelt(zweck, new Set([...n].filter((w) => !ZUSAETZE.has(w)))) || enthaelt(n, haendler));
+}
+
 /** `null`: Die Bank nennt keine IBAN, oder am Beleg ist keine bekannt */
 const ibanPasst = (a: BankAbgang, r: Rechnung): boolean | null => (a.iban === null || r.ibans.size === 0 ? null : r.ibans.has(a.iban));
 const ziehtEin = (a: BankAbgang, r: Rechnung) => !!a.glaeubiger && r.glaeubiger.has(a.glaeubiger);
 /** Das Geld ging nachweislich an diesen Lieferanten */
 const anLieferant = (a: BankAbgang, r: Rechnung) => ibanPasst(a, r) === true || ziehtEin(a, r);
+const fuerLieferant = (a: BankAbgang, r: Rechnung) => anLieferant(a, r) || gleicherName(a, r) || (!a.eigenerDienst && nameImZweck(a, r));
 
 type Grund = "nummer" | "konto" | "name";
 
 /** Was außer dem Betrag dafür spricht, dass die Abbuchung diese Zahlung ist; der stärkste Grund, sonst `null` */
 function grundFuer(a: BankAbgang, r: Rechnung, e: Erwartet): Grund | null {
+  if (a.eigenerDienst && !fuerLieferant(a, r)) return null;
   if (nennt(a, r) && a.tag >= (e.ueberweisung ? e.ab : addDays(e.ab, -VORKASSE_TAGE))) return "nummer";
   if (a.tag < e.ab) return null;
   // Ohne IBAN der Bank spricht die eigene Überweisung vom selben Konto dafür
   if (anLieferant(a, r) || (a.iban === null && e.ueberweisung !== null)) return "konto";
-  return gleicherName(a, r) && (r.bis === undefined || a.tag <= r.bis) ? "name" : null;
+  return fuerLieferant(a, r) && (r.bis === undefined || a.tag <= r.bis) ? "name" : null;
 }
 
 function erwartete(a: BankAbgang, r: Rechnung): { e: Erwartet; grund: Grund } | null {
@@ -207,11 +240,7 @@ const nenntAndere = (a: BankAbgang, r: Rechnung, alle: readonly Rechnung[]) =>
   (r.nummern.some((n) => zweckNenntAndereNummer(a.purpose, n)) || alle.some((x) => x !== r && (anLieferant(a, x) || gleicherName(a, x)) && nennt(a, x)));
 
 const ids = (r: Rechnung) => r.belege.map((b) => b.id);
-const zuletzt = (r: Rechnung) =>
-  r.bezahlt
-    .map((z) => z.tag)
-    .sort()
-    .at(-1)!;
+const zuletzt = (r: Rechnung) => spaetester(r.bezahlt.map((z) => z.tag))!;
 /** Schon vor diesen Abbuchungen bezahlt: Es kommt keine mehr */
 const beglichen = (r: Rechnung) => r.belege.some((b) => b.bezahlt?.length);
 
@@ -220,23 +249,37 @@ interface Vorwissen {
   antworten?: readonly Antwort[];
   /** Belege, die gleich aussehen, laut einer Person aber zwei Rechnungen sind */
   verschiedene?: readonly (readonly [string, string])[];
+  /** Weitere Abbuchungen über dieselben Beträge, gleich wie sie gebucht sind: Neben ihnen zeigt sich, ob eine Nummer immer wieder kommt */
+  daneben?: readonly BankAbgang[];
 }
 
 /** Zu jeder Abbuchung, die zu einem Beleg gehört oder gehören kann, zu welchem; alle übrigen fehlen */
 export function zahlungenZuBelegen(
   abgaenge: readonly BankAbgang[],
   belege: readonly BelegZurZahlung[],
-  { sammler = [], antworten = [], verschiedene = [] }: Vorwissen = {},
+  { sammler = [], antworten = [], verschiedene = [], daneben = [] }: Vorwissen = {},
 ): Map<string, Zugehoerigkeit> {
   const rechnungen = ausfertigungen(belege, new Set(verschiedene.map(([a, b]) => paarSchluessel(a, b)))).map(rechnungAus);
   const gesagt = new Map(antworten.map((x) => [`${x.abgang}|${x.beleg}`, x.gehoert]));
   const antwort = (a: BankAbgang, beleg: string) => gesagt.get(`${a.id}|${beleg}`);
-  const moegliche = (a: BankAbgang) => rechnungen.filter((r) => r.belege.every((b) => antwort(a, b.id) !== false));
+  const alle = [...new Map([...daneben, ...abgaenge].map((a) => [a.id, a])).values()];
+  const verneint = (a: BankAbgang, r: Rechnung) => r.belege.some((b) => antwort(a, b.id) === false);
+  const moegliche = (a: BankAbgang) => rechnungen.filter((r) => !verneint(a, r));
+  /** Dieselbe Nummer und derselbe Betrag noch einmal */
+  const gleicheWie = (a: BankAbgang, r: Rechnung, unter: readonly BankAbgang[]) =>
+    unter.filter((x) => x.id !== a.id && x.betrag === a.betrag && fuerLieferant(x, r) && nennt(x, r));
+  /** Vor dem Beleg, und danach kam eine gleiche: Dann ist sie nicht im Voraus bezahlt, sondern die Miete eines früheren Monats */
+  const schonFrueher = (a: BankAbgang, r: Rechnung) =>
+    a.tag < r.ab &&
+    r.offen.some((e) => e.betraege.includes(a.betrag)) &&
+    nennt(a, r) &&
+    gleicheWie(a, r, abgaenge).some((x) => x.tag >= r.ab && !verneint(x, r));
+  const offene = (a: BankAbgang) => moegliche(a).filter((r) => !schonFrueher(a, r));
   const bezahlt = (a: BankAbgang, r: Rechnung, erwartet: Erwartet | undefined) => {
     if (!erwartet) return;
     r.offen = r.offen.filter((e) => e !== erwartet);
     // Ein vorbereiteter Teil oder der Betrag mit Skonto sagt noch nicht, dass nichts mehr kommt
-    if (a.betrag === Math.max(...erwartet.betraege)) r.bezahlt.push({ tag: a.tag, betrag: a.betrag });
+    if (a.betrag === Math.max(...erwartet.betraege)) r.bezahlt.push({ tag: a.tag, betrag: a.betrag, abgang: a.id });
   };
 
   function bejaht(a: BankAbgang): Zugehoerigkeit | null {
@@ -264,32 +307,41 @@ export function zahlungenZuBelegen(
   }
 
   /** Sie nennt eine Rechnung, von der nichts mehr offen ist und die schon einmal mit diesem Betrag bezahlt wurde */
+  const nochEinmal = (a: BankAbgang, r: Rechnung) =>
+    r.offen.length === 0 && r.bezahlt.some((z) => z.betrag === a.betrag) && a.tag >= addDays(r.ab, -VORKASSE_TAGE) && fuerLieferant(a, r) && nennt(a, r);
+
+  /** Seit wann die Rechnung bezahlt ist, wenn diese Abbuchung zu viel ist; `null`: Sie ist die nächste Rate unter derselben Nummer */
+  function bezahltSeit(a: BankAbgang, r: Rechnung): string | null {
+    const gleiche = gleicheWie(a, r, alle).filter((x) => !r.bezahlt.some((z) => z.abgang === x.id));
+    // Eine Person hat zu dieser Nummer schon gesagt, dass sie nicht nur diese Rechnung meint
+    if (gleiche.some((x) => verneint(x, r))) return null;
+    if (r.bezahlt.some((z) => nahBei(a.tag, z.tag))) return zuletzt(r);
+    const kurzDavor = gleiche.filter((x) => (x.tag === a.tag ? x.id < a.id : x.tag < a.tag) && nahBei(x.tag, a.tag));
+    if (kurzDavor.length > 0) return spaetester(kurzDavor.map((x) => x.tag))!;
+    if (r.laufend || gleiche.some((x) => monat(x.tag) !== monat(a.tag))) return null;
+    const inDerFrist = a.tag >= r.ab && r.frist !== undefined && a.tag <= r.frist;
+    return inDerFrist || r.bezahlt.some((z) => monat(z.tag) === monat(a.tag)) ? zuletzt(r) : null;
+  }
+
   function doppelt(a: BankAbgang): Zugehoerigkeit | null {
     if (nenntReferenz(a)) return null;
     for (const r of moegliche(a)) {
-      if (
-        r.offen.length > 0 ||
-        !r.bezahlt.some((z) => z.betrag === a.betrag) ||
-        a.tag < addDays(r.ab, -VORKASSE_TAGE) ||
-        !(anLieferant(a, r) || gleicherName(a, r)) ||
-        !nennt(a, r)
-      )
-        continue;
-      return { art: "doppelt", belege: ids(r), zusammen: false, bezahltAm: zuletzt(r) };
+      const bezahltAm = nochEinmal(a, r) ? bezahltSeit(a, r) : null;
+      if (bezahltAm !== null) return { art: "doppelt", belege: ids(r), zusammen: false, bezahltAm };
     }
     return null;
   }
 
   function sicher(a: BankAbgang): Zugehoerigkeit | null {
     if (nenntReferenz(a)) return null;
-    const genannt = moegliche(a).filter((r) => !beglichen(r) && anLieferant(a, r) && nennt(a, r) && a.tag >= addDays(r.ab, -VORKASSE_TAGE));
+    const genannt = offene(a).filter((r) => !beglichen(r) && !nochEinmal(a, r) && anLieferant(a, r) && nennt(a, r) && a.tag >= addDays(r.ab, -VORKASSE_TAGE));
     // Nennt sie mehrere und eine davon lautet auf genau diesen Betrag, bezahlt sie nur diese
     const genau = genannt.filter((r) => erwartete(a, r));
     const gemeint = genau.length === 1 ? genau : genannt;
     for (const r of gemeint) bezahlt(a, r, erwartete(a, r)?.e);
     if (gemeint.length > 0) return { art: "sicher", belege: gemeint.flatMap(ids), zusammen: gemeint.length > 1 };
     // Der Lieferant zieht selbst ein; über einen Zahlungsdienst zögen auch andere mit derselben Kennung ein
-    const einzug = a.glaeubiger ? moegliche(a).filter((r) => ziehtEin(a, r) && gleicherName(a, r) && erwartete(a, r) && !nenntAndere(a, r, rechnungen)) : [];
+    const einzug = a.glaeubiger ? offene(a).filter((r) => ziehtEin(a, r) && gleicherName(a, r) && erwartete(a, r) && !nenntAndere(a, r, rechnungen)) : [];
     if (einzug.length !== 1) return null;
     bezahlt(a, einzug[0]!, erwartete(a, einzug[0]!)?.e);
     return { art: "sicher", belege: ids(einzug[0]!), zusammen: false };
@@ -306,13 +358,13 @@ export function zahlungenZuBelegen(
 
   function wahrscheinlich(a: BankAbgang): Zugehoerigkeit | null {
     if (nenntReferenz(a)) return null;
-    const alle = moegliche(a).flatMap((r) => {
+    const passende = offene(a).flatMap((r) => {
       const gefunden = erwartete(a, r);
       return gefunden && !nenntAndere(a, r, rechnungen) ? [{ r, ...gefunden }] : [];
     });
-    const staerkste = ((["nummer", "konto", "name"] as const).find((grund) => alle.some((x) => x.grund === grund)) ?? "name") satisfies Grund;
+    const staerkste = ((["nummer", "konto", "name"] as const).find((grund) => passende.some((x) => x.grund === grund)) ?? "name") satisfies Grund;
     // Nennt sie eine Nummer, zählt nur diese; geht sie an eine bekannte IBAN, keine Rechnung mit einer anderen
-    const infrage = alle.filter((x) =>
+    const infrage = passende.filter((x) =>
       staerkste === "nummer" ? x.grund === "nummer" : staerkste === "name" || ibanPasst(a, x.r) !== false || ziehtEin(a, x.r),
     );
     // Mit OpenBuch überwiesen geht vor; bei zwei gleichen Überweisungen ist die ältere zuerst abgegangen
