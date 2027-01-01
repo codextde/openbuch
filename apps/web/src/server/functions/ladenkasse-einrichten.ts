@@ -12,6 +12,7 @@ import {
   epsonGeraetSchema,
   fiskalyZugangSchema,
   geheimzahlen,
+  geraetDerKasse,
   kasseAendernSchema,
   kasseAnlegenSchema,
   kassenArtikel,
@@ -64,7 +65,9 @@ export const getKassenEinrichtung = createServerFn({ method: "GET" })
           };
         }),
       ),
-      kassen: kassen.map(({ kasse, tse }) => ({ ...kasse, tse: tse.name, test: tse.umgebung !== "echt" })),
+      kassen: await Promise.all(
+        kassen.map(async ({ kasse, tse }) => ({ ...kasse, tse: tse.name, test: tse.umgebung !== "echt", kartengeraet: (await geraetDerKasse(kasse.id))?.name ?? null })),
+      ),
     };
   });
 

@@ -30,6 +30,7 @@ import {
 } from "./ablauf/lesen.ts";
 import { artikelWare } from "./ablauf/verkauf.ts";
 import { einrichtungsProblem } from "./einrichten.ts";
+import { geltendeKartenzahlung, geraetDerKasse } from "./karte/lesen.ts";
 
 /* Was die Seiten der Ladenkasse zeigen: der laufende Verkauf, die Waren und der Stand der Kasse */
 
@@ -50,6 +51,8 @@ export interface LaufenderVerkauf {
   nummer: number;
   /** Bezahlt, aber noch ohne Beleg: Nach einem Absturz macht die Kasse hier weiter */
   bezahlt: boolean;
+  /** Zahlung am Kartengerät, die läuft oder der nur noch der Beleg fehlt */
+  kartenzahlung: string | null;
   zeilen: VerkaufZeile[];
 }
 
@@ -59,6 +62,7 @@ async function verkaufAus(vorgang: VorgangRow): Promise<LaufenderVerkauf> {
     id: vorgang.id,
     nummer: vorgang.nummer,
     bezahlt: Boolean(await ladeZahlversuch(vorgang.id)),
+    kartenzahlung: (await geltendeKartenzahlung(vorgang.id))?.id ?? null,
     zeilen: zeilen.map(({ id, text, menge, einheit, einzelpreis, betrag, steuer }) => ({ id, text, menge, einheit, einzelpreis, betrag, steuer })),
   };
 }
@@ -90,7 +94,8 @@ export interface KassenStand {
   id: string;
   name: string;
   test: boolean;
-  kartenanbieter: string;
+  /** Name des Geräts, an das die Kasse den Betrag schickt; null = der Kassierer tippt ihn selbst ein */
+  kartengeraet: string | null;
   /** Warum gerade nicht verkauft werden kann */
   problem: string | null;
   ausfall: { beginn: Date; grund: string } | null;
@@ -104,7 +109,7 @@ export interface KassenStand {
 
 export async function kassenStand(kasse: KasseRow, umgebung: string | null, jetzt = new Date()): Promise<KassenStand> {
   const heute = today(jetzt);
-  const [tag, offen, ausfall, letzter, bargeld, firma, klein, problem] = await Promise.all([
+  const [tag, offen, ausfall, letzter, bargeld, firma, klein, problem, karte] = await Promise.all([
     offenerTag(kasse.id),
     offenerVorgang(kasse.id),
     offenerAusfall(kasse.tseId),
@@ -113,12 +118,13 @@ export async function kassenStand(kasse: KasseRow, umgebung: string | null, jetz
     loadCompany(),
     kleinunternehmerAm(heute),
     einrichtungsProblem(),
+    geraetDerKasse(kasse.id),
   ]);
   return {
     id: kasse.id,
     name: kasse.name,
     test: umgebung !== "echt",
-    kartenanbieter: kasse.kartenanbieter,
+    kartengeraet: karte?.name ?? null,
     problem: problem ?? kassenbelegV1Problem(heute),
     ausfall: ausfall ? { beginn: ausfall.beginn, grund: ausfall.grund } : null,
     tag: tag ? { tag: tag.tag, zNummer: tag.zNummer, vonHeute: tag.tag === heute } : null,

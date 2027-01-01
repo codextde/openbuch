@@ -223,6 +223,8 @@
   "openbuch_ladenkasse_bon_zahlungen": "exporte",
   "openbuch_ladenkasse_bons": "exporte",
   "openbuch_ladenkasse_buchungen": "exporte",
+  "openbuch_ladenkasse_kartengeraete": "inhaber",
+  "openbuch_ladenkasse_kartenzahlungen": "exporte",
   "openbuch_ladenkasse_mitteilungen": "exporte",
   "openbuch_ladenkasse_positionen": "exporte",
   "openbuch_ladenkasse_sicherungen": "exporte",

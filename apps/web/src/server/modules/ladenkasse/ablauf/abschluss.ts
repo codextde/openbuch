@@ -7,6 +7,7 @@ import { ladenkasseAbschluesse, ladenkassen, ladenkasseTage, ladenkasseVorgaenge
 import { fehlertext } from "../../../fehlertext.ts";
 import { today } from "../../../today.ts";
 import { LadenkasseError } from "../fehler.ts";
+import { klaereVerkauf } from "../karte/klaeren.ts";
 import { merkeZahlversuch, vollende } from "./beleg-schreiben.ts";
 import { bucheAbschluss, bucheRechnungsbon } from "./buchen.ts";
 import { fuehreAusInReihe } from "./einzelvorgang.ts";
@@ -33,7 +34,13 @@ async function beendeOffenen(bediener: Bediener, kasseId: string, jetzt: Date, a
   const offen = await offenerVorgang(kasseId);
   if (!offen) return;
   const versuch = await ladeZahlversuch(offen.id);
-  if (!versuch) {
+  const karte = versuch ? null : await klaereVerkauf(bediener.id, offen.id, jetzt);
+  if (karte !== null) {
+    await withActor(bediener.id, async (tx) => {
+      const { kartenanbieter } = await sperreKasse(tx, kasseId);
+      await merkeZahlversuch(tx, bediener.id, offen, { ergebnis: "beleg", zahlungen: [{ art: "Unbar", name: kartenanbieter, betrag: karte }], gegeben: null }, jetzt);
+    });
+  } else if (!versuch) {
     if (!abbrechen) throw new LadenkasseError("An dieser Kasse läuft noch ein Verkauf. Kassiere ihn oder brich ihn ab, dann kannst du abschließen.");
     await withActor(bediener.id, async (tx) => {
       await sperreKasse(tx, kasseId);

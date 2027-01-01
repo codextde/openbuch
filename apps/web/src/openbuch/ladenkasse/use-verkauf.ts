@@ -125,11 +125,15 @@ export function useVerkauf(kasseId: string, anfang: LaufenderVerkauf | null) {
     setZeilen([]);
   }
 
+  function bezahlt(): void {
+    leere();
+    void router.invalidate();
+  }
+
   async function kassiere(zahlart: "bar" | "karte", summe: Cents, gegeben: Cents | null) {
     await ruhig();
     const beleg = await bezahle({ data: { vorgangId, zahlart, summe, gegeben } });
-    leere();
-    void router.invalidate();
+    bezahlt();
     return beleg;
   }
 
@@ -148,6 +152,9 @@ export function useVerkauf(kasseId: string, anfang: LaufenderVerkauf | null) {
     nimmAuf,
     setzeMenge,
     kassiere,
+    /** Für das Kartengerät: die Kennung des Verkaufs, sobald der Server alle Zeilen hat */
+    fertigErfasst: () => ruhig().then(() => vorgangId),
+    bezahlt,
     verwirf,
   };
 }

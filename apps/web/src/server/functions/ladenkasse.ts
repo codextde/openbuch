@@ -24,6 +24,7 @@ import {
   kassenStand,
   kassenWahl,
   kassiereRechnung,
+  kurzbeleg,
   ladeBelegangaben,
   ladeKassenbon,
   laufenderVerkauf,
@@ -96,16 +97,10 @@ export const streicheWareFn = createServerFn({ method: "POST" })
     return laufenderVerkauf(data.vorgangId);
   });
 
-/** Was nach dem Bezahlen auf dem Bildschirm steht; der Beleg selbst kommt mit getKassenbon */
-async function belegKurz(vorgangId: string) {
-  const bon = await ladeKassenbon(vorgangId);
-  return { id: vorgangId, nummer: bon.nummer, summe: bon.summe, gegeben: bon.gegeben, zahlart: bon.zahlungen[0]?.name ?? "", tseAusgefallen: bon.tse === null };
-}
-
 export const bezahleFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(bezahlenSchema)
-  .handler(async ({ data, context }) => belegKurz((await bezahle(context.user.id, data)).vorgangId));
+  .handler(async ({ data, context }) => kurzbeleg((await bezahle(context.user.id, data)).vorgangId));
 
 export const brichVerkaufAbFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
@@ -127,7 +122,7 @@ export const setzeVerkaufFortFn = createServerFn({ method: "POST" })
 export const bewegeKassengeldFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(bewegungSchema)
-  .handler(async ({ data, context }) => belegKurz((await bewege(bediener(context.user), data)).vorgangId));
+  .handler(async ({ data, context }) => kurzbeleg((await bewege(bediener(context.user), data)).vorgangId));
 
 /** Rechnungen, die ein Kunde bar bezahlen kann */
 export const getRechnungenFuerKasse = createServerFn({ method: "GET" })
@@ -137,7 +132,7 @@ export const getRechnungenFuerKasse = createServerFn({ method: "GET" })
 export const kassiereRechnungFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(rechnungSchema)
-  .handler(async ({ data, context }) => belegKurz((await kassiereRechnung(bediener(context.user), data)).vorgangId));
+  .handler(async ({ data, context }) => kurzbeleg((await kassiereRechnung(bediener(context.user), data)).vorgangId));
 
 /** Offener Kassentag zum Zählen und die letzten Abschlüsse */
 export const getKassenabschluss = createServerFn({ method: "GET" })
@@ -192,7 +187,7 @@ export const getKassenbon = createServerFn({ method: "GET" })
 export const storniereBelegFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(stornierenSchema)
-  .handler(async ({ data, context }) => belegKurz((await storniere(bediener(context.user), data)).vorgangId));
+  .handler(async ({ data, context }) => kurzbeleg((await storniere(bediener(context.user), data)).vorgangId));
 
 export const bucheOffeneKassentageFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])

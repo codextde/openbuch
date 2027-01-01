@@ -12,12 +12,13 @@ import { Artikelwand, ZurUebersicht } from "./Artikelwand.tsx";
 import { BarBezahlen, KarteBezahlen } from "./Bezahlen.tsx";
 import type { Kassenartikel, Kassenstand, Ladenkasse, LetzterBeleg } from "./daten.ts";
 import { artikelZuCode, leseEingabe, sucheArtikel } from "./eingabe.ts";
+import { KarteAmGeraet } from "./KarteAmGeraet.tsx";
 import { FreierBetrag, GeldBewegen, RechnungKassieren } from "./Kassendialoge.tsx";
 import { qrBild, useBondruck } from "./Kassenbon.tsx";
 import { type NeueWare, useVerkauf } from "./use-verkauf.ts";
 import { Warenkorb } from "./Warenkorb.tsx";
 
-type Offen = { art: "bar" | "karte" | "geld" | "rechnung" } | { art: "frei"; betrag: Cents | null; menge: number } | { art: "digital"; id: string; qr: string | null } | null;
+type Offen = { art: "bar" | "karte" | "geraet" | "geld" | "rechnung" } | { art: "frei"; betrag: Cents | null; menge: number } | { art: "digital"; id: string; qr: string | null } | null;
 
 const ausfallZeit = new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", dateStyle: "short", timeStyle: "short" });
 const alsWare = (a: Kassenartikel): NeueWare => ({ art: "artikel", artikelId: a.id, text: a.text, preis: a.preis, steuer: a.steuer });
@@ -80,7 +81,7 @@ export function Verkaufen({ daten, stand }: { daten: Ladenkasse; stand: Kassenst
   const setzeFort = useServerFn(setzeVerkaufFortFn);
   const [suche, setSuche] = useState("");
   const [menge, setMenge] = useState(1);
-  const [offen, setOffen] = useState<Offen>(null);
+  const [offen, setOffen] = useState<Offen>(stand.verkauf?.kartenzahlung ? { art: "geraet" } : null);
   const [busy, setBusy] = useState(false);
   const [fehler, setFehler] = useState<string | null>(null);
   const [letzter, setLetzter] = useState<LetzterBeleg | null>(stand.letzter ? { ...stand.letzter, tseAusgefallen: false } : null);
@@ -197,13 +198,28 @@ export function Verkaufen({ daten, stand }: { daten: Ladenkasse; stand: Kassenst
           onMenge={verkauf.setzeMenge}
           onAbbrechen={() => void arbeite(verkauf.verwirf).then(zurueck)}
           onBar={() => setOffen({ art: "bar" })}
-          onKarte={() => setOffen({ art: "karte" })}
+          onKarte={() => setOffen({ art: stand.kartengeraet ? "geraet" : "karte" })}
           onDrucken={() => letzter && void arbeite(() => drucke(letzter.id))}
           onQr={() => void zeigeDigital()}
         />
       </main>
       {offen?.art === "bar" && <BarBezahlen summe={verkauf.summe} busy={busy} fehler={fehler} onClose={schliesse} onBezahlt={(gegeben) => void kassiere("bar", gegeben)} />}
       {offen?.art === "karte" && <KarteBezahlen summe={verkauf.summe} busy={busy} fehler={fehler} onClose={schliesse} onBezahlt={() => void kassiere("karte", null)} />}
+      {offen?.art === "geraet" && (
+        <KarteAmGeraet
+          summe={verkauf.summe}
+          geraet={stand.kartengeraet ?? ""}
+          laufend={stand.verkauf?.kartenzahlung ?? null}
+          verkauf={verkauf.fertigErfasst}
+          onFertig={(beleg) => {
+            setLetzter(beleg);
+            verkauf.bezahlt();
+            schliesse();
+          }}
+          onClose={schliesse}
+          onSelbst={() => setOffen({ art: "karte" })}
+        />
+      )}
       {offen?.art === "frei" && <FreierBetrag betrag={offen.betrag} steuern={stand.steuern} onClose={schliesse} onWare={(ware) => nimmAuf(ware, offen.menge)} />}
       {offen?.art === "geld" && <GeldBewegen kasseId={stand.id} arten={stand.bewegungen} bargeld={stand.bargeld} onClose={schliesse} onFertig={fertig} />}
       {offen?.art === "rechnung" && <RechnungKassieren kasseId={stand.id} onClose={schliesse} onFertig={fertig} />}

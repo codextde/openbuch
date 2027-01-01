@@ -11,12 +11,13 @@ import { formatDateTime } from "../../lib/format.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
 import { nimmKasseAusserBetriebFn, sichereTseFn, wechsleTseFn } from "../../server/functions/ladenkasse-einrichten.ts";
+import { Kartengeraet } from "./Kartengeraet.tsx";
 import { type Kasse, KasseFormular } from "./KasseFormular.tsx";
 import { PinFeld, pinFehler } from "./PinFeld.tsx";
 import type { Tse } from "./TseEinrichten.tsx";
 import { TseWahl } from "./TseWahl.tsx";
 
-type Offen = { art: "neu" } | { art: "aendern" | "wechsel" | "ende"; kasse: Kasse } | null;
+type Offen = { art: "neu" } | { art: "aendern" | "karte" | "wechsel" | "ende"; kasse: Kasse } | null;
 
 /** Ein kurzes Formular im Dialog: speichern, neu laden, schließen */
 function Kurzformular({ titel, aktion, gefahr = false, arbeit, pruefe, onClose, children }: {
@@ -117,7 +118,7 @@ export function Kassenliste({ kassen, tsen }: { kassen: readonly Kasse[]; tsen: 
             <div>
               <strong>{kasse.test ? `${kasse.name} (Testkasse)` : kasse.name}</strong>
               <span className="small muted">
-                Seriennummer {kasse.seriennummer}, TSE „{kasse.tse}“
+                Seriennummer {kasse.seriennummer}, TSE „{kasse.tse}“{kasse.kartengeraet && `, Kartengerät „${kasse.kartengeraet}“`}
               </span>
               {kasse.ausserBetriebAm && <Status detail={`seit ${datumDeutsch(kasse.ausserBetriebAm)}`}>Außer Betrieb</Status>}
             </div>
@@ -131,6 +132,9 @@ export function Kassenliste({ kassen, tsen }: { kassen: readonly Kasse[]; tsen: 
                     TSE wechseln
                   </button>
                 )}
+                <button type="button" className="btn btn-sm" onClick={() => setOffen({ art: "karte", kasse })}>
+                  Kartengerät
+                </button>
                 <button type="button" className="btn btn-sm" aria-label={`${kasse.name} ändern`} onClick={() => setOffen({ art: "aendern", kasse })}>
                   Ändern
                 </button>
@@ -156,6 +160,7 @@ export function Kassenliste({ kassen, tsen }: { kassen: readonly Kasse[]; tsen: 
           <KasseFormular tsen={bereit} kasse={offen.kasse} onFertig={schliesse} onAbbrechen={schliesse} />
         </FormDialog>
       )}
+      {offen?.art === "karte" && <Kartengeraet kasse={offen.kasse} onClose={schliesse} />}
       {offen?.art === "wechsel" && <TseWechseln kasse={offen.kasse} tsen={andere(offen.kasse)} onClose={schliesse} />}
       {offen?.art === "ende" && <AusserBetrieb kasse={offen.kasse} onClose={schliesse} />}
     </section>

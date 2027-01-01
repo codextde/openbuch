@@ -9,6 +9,7 @@ import {
   ladenkasseZahlversuche,
 } from "../../../db/openbuch/ladenkasse.ts";
 import { LadenkasseError } from "../fehler.ts";
+import { geltendeKartenzahlung, pruefeOhneKarte } from "../karte/lesen.ts";
 import { type BonRow, geltendePositionen, ladeBon, ladeKasse, ladeVorgang, ladeZahlversuch, offenerAusfall, type VorgangRow } from "./lesen.ts";
 import { pruefeSchritt, signiereEnde } from "./signieren.ts";
 
@@ -24,6 +25,8 @@ const summeVon = (werte: readonly { betrag: number }[]) => werte.reduce((summe, 
 
 /** Hält fest, womit der Vorgang endet; danach ändert sich an seinen Zeilen nichts mehr */
 export async function merkeZahlversuch(tx: Tx, actor: string, vorgang: VorgangRow, art: Abschlussart, jetzt: Date): Promise<void> {
+  const karteBelastet = (await geltendeKartenzahlung(vorgang.id, tx))?.stand === "bezahlt";
+  if (!karteBelastet || art.ergebnis === "abbruch" || art.zahlungen.some((z) => z.art !== "Unbar")) await pruefeOhneKarte(tx, vorgang.id);
   const werte = { vorgangId: vorgang.id, beendetAm: jetzt, createdBy: actor };
   if (art.ergebnis === "abbruch") {
     await tx.insert(ladenkasseZahlversuche).values({ ...werte, ergebnis: "abbruch", summe: 0, zahlungen: [], vorgangsdaten: TSE_ABBRUCH_DATEN });

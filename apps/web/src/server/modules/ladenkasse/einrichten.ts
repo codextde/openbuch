@@ -10,6 +10,7 @@ import { loadCompany } from "../stammdaten/index.ts";
 import { firmaProblem } from "./ablauf/kassentag.ts";
 import { ladeKasse, offenerTag, sperreKasse } from "./ablauf/lesen.ts";
 import { LadenkasseError } from "./fehler.ts";
+import { nimmGeraetAb } from "./karte/geraete.ts";
 import type { EpsonZugang } from "./tse/epson.ts";
 import { type EpsonFund, neueEpsonPins, richteEpsonEin, sucheEpson } from "./tse/epson-einrichten.ts";
 import { richteFiskalyEin, zufallszeichen } from "./tse/fiskaly-einrichten.ts";
@@ -250,6 +251,7 @@ export async function nimmAusserBetrieb(actor: string, input: z.input<typeof aus
     const kasse = await sperreKasse(tx, id);
     if (kasse.ausserBetriebAm) return;
     if (await offenerTag(id, tx)) throw new LadenkasseError("Schließe den Kassentag erst ab.");
+    await nimmGeraetAb(tx, id, jetzt);
     const heute = today(jetzt);
     await tx
       .update(ladenkassen)

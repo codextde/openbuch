@@ -117,6 +117,12 @@ export interface BelegFilter {
   seite: number;
 }
 
+/** Was nach dem Bezahlen auf dem Bildschirm steht */
+export async function kurzbeleg(vorgangId: string) {
+  const bon = await ladeKassenbon(vorgangId);
+  return { id: vorgangId, nummer: bon.nummer, summe: bon.summe, gegeben: bon.gegeben, zahlart: bon.zahlungen[0]?.name ?? "", tseAusgefallen: bon.tse === null };
+}
+
 const JE_SEITE = 50;
 const folge = alias(ladenkasseVorgaenge, "folge");
 

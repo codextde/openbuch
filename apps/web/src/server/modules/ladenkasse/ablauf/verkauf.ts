@@ -15,6 +15,7 @@ import { schema, type Tx } from "../../../db/index.ts";
 import { articleExtras, artikelspalten } from "../../../db/openbuch/artikel.ts";
 import { ladenkassePositionen, ladenkasseStreichungen } from "../../../db/openbuch/ladenkasse.ts";
 import { LadenkasseError } from "../fehler.ts";
+import { pruefeOhneKarte } from "../karte/lesen.ts";
 import { schliesseVortag } from "./abschluss.ts";
 import { merkeZahlversuch, vollende } from "./beleg-schreiben.ts";
 import { heutigerTag } from "./kassentag.ts";
@@ -124,6 +125,7 @@ export async function erfasse(bediener: Bediener, input: ErfassenInput, jetzt = 
     const laufend = await ladeVorgang(vorgangId, tx);
     if (laufend && (laufend.kasseId !== kasseId || laufend.art !== "verkauf" || (await ladeZahlversuch(vorgangId, tx))))
       throw new LadenkasseError("Dieser Verkauf ist schon abgeschlossen. Lade die Seite neu.");
+    await pruefeOhneKarte(tx, vorgangId);
     const begonnen = laufend ? null : await beginneVorgang(tx, bediener, kasseId, { id: vorgangId, art: "verkauf" }, jetzt);
     const tag = begonnen?.tag ?? (await heutigerTag(tx, (await ladeKasse(kasseId, tx)).kasse, jetzt));
     const ware = await wareVon(tx, p.was, tag);
@@ -141,6 +143,7 @@ async function offeneZeilen(tx: Tx, vorgangId: string, positionIds: readonly str
   if (vorgang?.art !== "verkauf") throw new LadenkasseError("Diesen Verkauf gibt es nicht.");
   await sperreKasse(tx, vorgang.kasseId);
   if (await ladeZahlversuch(vorgangId, tx)) throw new LadenkasseError("Der Verkauf ist schon bezahlt. Storniere den Beleg.");
+  await pruefeOhneKarte(tx, vorgangId);
   return (await geltendePositionen(vorgangId, tx)).filter((p) => positionIds.includes(p.id));
 }
 

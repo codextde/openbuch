@@ -23,7 +23,7 @@ export {
 } from "./ansicht.ts";
 export { type Abschlusszeile, letzteAbschluesse, type Zaehlstand, zaehlstand } from "./abschluesse.ts";
 export { kassenbonDatei, kassenbonLink, kassenbonZumLink } from "./beleg-datei.ts";
-export { type Belegangaben, type BelegZeile, ladeBelegangaben, ladeKassenbon, listeBelege } from "./beleg-lesen.ts";
+export { type Belegangaben, type BelegZeile, kurzbeleg, ladeBelegangaben, ladeKassenbon, listeBelege } from "./beleg-lesen.ts";
 export {
   aendereKasse,
   alleKassen,
@@ -51,6 +51,26 @@ export {
 } from "./einrichten.ts";
 export { type Ausfall, listeAusfaelle } from "./ausfaelle.ts";
 export { LadenkasseError } from "./fehler.ts";
+export { geraetDerKasse } from "./karte/lesen.ts";
+export {
+  kartengeraetSchema,
+  kartenzugangSchema,
+  koppleKartengeraet,
+  kopplungSchema,
+  sucheKartengeraete,
+  trenneKartengeraet,
+  verbindeKartengeraet,
+} from "./karte/geraete.ts";
+export type { Kartenergebnis } from "./karte/klaeren.ts";
+export type { Kartengeraet } from "./karte/schnittstelle.ts";
+export {
+  brichKartenzahlungAb,
+  entscheideKartenzahlung,
+  entscheideKartenzahlungSchema,
+  pruefeKartenzahlung,
+  starteKartenzahlung,
+  starteKartenzahlungSchema,
+} from "./karte/zahlung.ts";
 export { runDueLadenkassen } from "./faellig.ts";
 export { type Kassenhinweis, kassenHinweise } from "./hinweise.ts";
 export { type Angabe, type Meldepflicht, meldepflichten, mitgeteiltSchema, merkeMitteilung, mitteilungsDaten } from "./mitteilung.ts";
