@@ -21,7 +21,7 @@ Schaltet er die App wieder aus, kommt kein Gerät mehr an Daten, und offene Ansi
 Jede Person verbindet ihr eigenes Handy.
 
 1. In OpenBuch **Am Handy** öffnen: am Rechner über [Mein Zugang](zugang.md), am Handy im Menü ganz unten.
-2. In der App den Code scannen oder die Adresse daneben eingeben.
+2. In der App den Code scannen oder die Adresse daneben eingeben. Hast du die Seite schon auf dem Handy offen, tippe auf **In der App öffnen**.
 3. Im Browser anmelden, wie immer: mit Passkey, Passwort oder [Single Sign-on](installation-sso.md). Liegt die Anmeldung länger als fünf Minuten zurück, fragt OpenBuch noch einmal.
 4. Name des Geräts und deine Rechte prüfen und auf **Verbinden** tippen.
 

@@ -47,6 +47,7 @@ test("Handy verbinden, in der App arbeiten und wieder trennen", async ({ browser
   const { kontext, page } = await frischAngemeldet(browser);
   await gehe(page, "/handy");
   await expect(page.getByRole("img", { name: /QR-Code mit der Adresse/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: "In der App öffnen" })).toHaveAttribute("href", /^de\.codext\.openbuch:\/\/verbinden\?adresse=http/);
   await expect(page.getByText(/App Store|Google Play/)).toHaveCount(0);
 
   const verifier = randomBytes(32).toString("base64url");

@@ -8,7 +8,7 @@ import { erlaubeAppFn, type getAppKarte } from "../../server/functions/openbuch-
 import { GeraeteListe } from "./GeraeteListe.tsx";
 import { wasFehlt } from "./rechte-texte.ts";
 import { StoreLinks } from "./StoreLinks.tsx";
-import { appErhaeltlich } from "./vertrag.ts";
+import { appErhaeltlich, inAppOeffnen } from "./vertrag.ts";
 
 type Daten = Awaited<ReturnType<typeof getAppKarte>>;
 
@@ -69,6 +69,11 @@ function Verbinden({ daten: { adresse, qr, rechte, geraete } }: { daten: Daten }
         <div className="stack" style={{ flex: "1 1 320px" }}>
           <StoreLinks />
           <p style={{ margin: 0 }}>Scanne in der App den Code oder gib dort die Adresse ein. Danach meldest du dich wie gewohnt an.</p>
+          <span className="nur-handy">
+            <a href={inAppOeffnen(adresse)} className="btn btn-primary">
+              In der App öffnen
+            </a>
+          </span>
           <Adresse adresse={adresse} />
           {fehlt && <p className="small muted" style={{ margin: 0 }}>{`${fehlt} Rechte vergibt ein Inhaber.`}</p>}
         </div>
