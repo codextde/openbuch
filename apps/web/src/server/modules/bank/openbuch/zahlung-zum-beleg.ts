@@ -126,6 +126,8 @@ function mitNamen({ art, belege, zusammen, bezahltAm }: Zugehoerigkeit, geladene
     return b && !b.erledigt ? [{ documentId: id, name: b.name, nummer: b.nummer, gebucht: b.gebucht }] : [];
   });
   if (gueltig.length === 0) return null;
+  // Bei Ausfertigungen steht die gemeinte vorn
+  if (zusammen) gueltig.sort((a, b) => a.nummer.localeCompare(b.nummer, "de", { numeric: true }));
   const ungebucht = zusammen ? gueltig.some((b) => !b.gebucht) : gueltig.every((b) => !b.gebucht);
   if (art === "doppelt") return { art, belege: gueltig, zusammen, stand: "doppelt", bezahltAm: bezahltAm! };
   const stand = art === "sicher" && ungebucht ? "wartet" : art === "wahrscheinlich" && (ungebucht || zusammen) ? "fragt" : null;

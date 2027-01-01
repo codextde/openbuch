@@ -43,7 +43,7 @@ export function vorabUmgebung(mitKontierung: Kontierung) {
     await leeren(
       sql,
     )`truncate openbuch_zahlung_verschieden, openbuch_ueberweisung_posten, openbuch_ueberweisung_vermerke, openbuch_ueberweisungen, openbuch_beleg_zahlungsangaben,
-      openbuch_bank_regeln, document_iban_decisions, sepa_transfer_items, sepa_transfers, write_offs, allocations, bank_transactions,
+      openbuch_bank_regeln, openbuch_posten, document_iban_decisions, sepa_transfer_items, sepa_transfers, write_offs, allocations, bank_transactions,
       bank_imports, bank_accounts, journal_lines, journal_entries, document_amounts, documents, contact_versions, contacts, company cascade`;
     await sql`insert into company (id, name, strasse, plz, ort, email, steuernummer, bundesland, versteuerung, kontenrahmen)
       values (1, 'Müller Design', 'Musterstraße 1', '93047', 'Regensburg', 'a@example.com', '198/113/10010', 'BY', 'ist', 'SKR03')`;
@@ -105,7 +105,7 @@ export function vorabUmgebung(mitKontierung: Kontierung) {
    */
   async function abbuchung(
     documentId: string | null,
-    teil: { referenz?: string | null; tag?: string; betrag?: number; iban?: string | null; zweck?: string; name?: string } = {},
+    teil: { referenz?: string | null; tag?: string; betrag?: number; iban?: string | null; zweck?: string; name?: string; glaeubiger?: string } = {},
   ) {
     const [item] = documentId ? await sql`select end_to_end_id, amount from sepa_transfer_items where document_id = ${documentId}` : [];
     const [imp] = await sql`insert into bank_imports (bank_account_id, filename, format, sha256, added, skipped)
@@ -115,6 +115,7 @@ export function vorabUmgebung(mitKontierung: Kontierung) {
     const [tx] =
       await sql`insert into bank_transactions (bank_account_id, import_id, booking_date, amount, counterparty_name, counterparty_iban, purpose, end_to_end_id, dedup_hash)
       values (${kontoId}, ${imp!.id}, ${tag}, ${-betrag}, ${name}, ${iban}, ${zweck}, ${referenz}, ${`f-${zaehler}`}) returning id`;
+    if (teil.glaeubiger) await sql`insert into openbuch_umsatz_glaeubiger (transaction_id, glaeubiger_id) values (${tx!.id}, ${teil.glaeubiger})`;
     return tx!.id as string;
   }
 

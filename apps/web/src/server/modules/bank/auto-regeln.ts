@@ -1,6 +1,7 @@
 // Umsätze nach eigenen Regeln ohne Klick buchen, wenn „Automatisch buchen“ an der Regel eingeschaltet ist (eigene-regeln.ts)
 
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { db, schema } from "../../db/index.ts";
 import { bankRegeln, umsatzBeleg } from "../../db/openbuch/bankabgleich.ts";
 import { periodReported } from "../buchhaltung/index.ts";
@@ -14,6 +15,9 @@ import { externeHerkunft } from "./externe-herkunft.ts";
 import { openItems } from "./offene-posten.ts";
 import { listTransactions, UMSATZ_LISTENLIMIT } from "./transaction-list.ts";
 import { mitHinweisen } from "./umsatzauswahl.ts";
+
+/** Als Date fehlen die Mikrosekunden: Ein Umsatz kurz vor der Regel sähe gleich alt aus */
+const genau = (spalte: AnyPgColumn) => sql<string>`to_char(${spalte} at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS.US')`;
 
 /**
  * Offene Umsätze, die eine Regel mit „Automatisch buchen“ trifft: ohne ausgeschlossene und stillgelegte Konten, ohne
@@ -38,8 +42,11 @@ async function treffer(kontoIds: readonly string[]) {
   const ids = gefunden.map((u) => u.id);
   const t = schema.bankTransactions;
   const [seit, angelegt, beruehrt, beantwortet, extern] = await Promise.all([
-    db.select({ id: bankRegeln.id, am: bankRegeln.updatedAt }).from(bankRegeln),
-    db.select({ id: t.id, am: t.createdAt }).from(t).where(unter(t.id, ids)),
+    db.select({ id: bankRegeln.id, am: genau(bankRegeln.updatedAt) }).from(bankRegeln),
+    db
+      .select({ id: t.id, am: genau(t.createdAt) })
+      .from(t)
+      .where(unter(t.id, ids)),
     db.selectDistinct({ id: schema.allocations.transactionId }).from(schema.allocations).where(unter(schema.allocations.transactionId, ids)),
     db.selectDistinct({ id: umsatzBeleg.transactionId }).from(umsatzBeleg).where(unter(umsatzBeleg.transactionId, ids)),
     externeHerkunft(ids),

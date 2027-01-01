@@ -147,7 +147,7 @@ async function glaeubigerJeBeleg(ids: readonly string[], q: Db | Tx): Promise<Ma
     select b.id as beleg, array_agg(distinct e.kennung) as ids
       from jsonb_to_recordset(${JSON.stringify(ids.map((id) => ({ id })))}::text::jsonb) as g(id uuid) join documents b using (id)
       join einzug e on e.kontakt = haben_openbuch_kontakt(b.id, b.supplier_contact_id) or (e.name <> '' and e.name = lower(btrim(b.supplier_name)))
-     where not exists (select 1 from einzug x where x.kennung = e.kennung and x.kontakt is distinct from e.kontakt and x.name <> e.name)
+     where not exists (select 1 from einzug x where x.kennung = e.kennung and not (coalesce(x.kontakt = e.kontakt, false) or x.name = e.name))
      group by b.id`);
   return new Map(rows.map((r) => [r.beleg, r.ids]));
 }

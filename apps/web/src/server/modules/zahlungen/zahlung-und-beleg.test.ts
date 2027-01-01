@@ -1,52 +1,16 @@
-import { datumText } from "@haben/core";
 import { describe, expect, it } from "vitest";
 import { testDatabaseUrl } from "../../test-db.ts";
 import { today } from "../../today.ts";
 import { mitKontierung } from "../belege/test-kontierung.ts";
-import { actor, LIEFERANT_IBAN, vorabUmgebung } from "./test-vorab.ts";
+import { actor, vorabUmgebung } from "./test-vorab.ts";
+import { zahlungUndBeleg } from "./test-zahlung-und-beleg.ts";
 
 /** Eine Rechnung, eine Zahlung, eine Ausgabe, gleich in welcher Reihenfolge Beleg und Abbuchung ankommen. Alle Daten sind erfunden. */
 describe.skipIf(!testDatabaseUrl)("Zahlung und Beleg gehören zusammen (Postgres)", { timeout: 180_000 }, () => {
   const u = vorabUmgebung(mitKontierung);
   const { abbuchung, offenerBeleg, stand, ueberweisen, vorab, zeile } = u;
 
-  const regel = async () => {
-    const { regelSchema, speichereRegel } = await import("../bank/eigene-regeln.ts");
-    const angaben = { name: "Büro", richtung: "ausgang", gegenpartei: "Büro GmbH", art: "kategorie", kategorie: "buero", steuersatz: 0, automatisch: true };
-    await speichereRegel(actor, regelSchema.parse(angaben));
-  };
-  const saldo = async (konto: string) => {
-    const [z] = await u.sql<{ summe: number }[]>`select coalesce(sum(debit - credit), 0)::int as summe from journal_lines where account = ${konto}`;
-    return z!.summe;
-  };
-  const inDerListe = async (id: string) => {
-    const { umsatzauswahl } = await import("../bank/umsatzauswahl.ts");
-    return (await umsatzauswahl(await u.m.bank.listAccounts(), "alle", "", { feld: "datum", richtung: "ab" })).find((z) => z.id === id)!;
-  };
-  /** Mit IBAN und Rechnungsnummer am Beleg, nicht über OpenBuch bezahlt */
-  const beleg = async (teil: object = {}, betrag = 11_900) => {
-    const id = await offenerBeleg(betrag, teil);
-    await u.m.bank.setzeZahlungsangaben(actor, { documentId: id, abbuchung: false, iban: LIEFERANT_IBAN });
-    return id;
-  };
-  const buchen = async (id: string) => {
-    await u.m.documents.bookDocument(actor, id);
-    await u.m.bank.vorabZahlungZuordnen(id);
-  };
-  const alsKategorie = (transactionId: string, amount = -11_900) =>
-    u.m.bank.allocate(actor, { kind: "kategorie", transactionId, amount, kategorie: { kategorie: "buero", steuersatz: 0 } });
-  const antworte = (transactionId: string, documentIds: string[], gehoert: boolean) =>
-    u.m.bank.beantworteZahlung(actor, { transactionId, documentIds, gehoert });
-  const gebuchteZahlungen = async (id: string) => ((await u.m.bank.abbuchungenZuBelegen([id])).get(id) ?? []).filter((a) => a.gebuchtAls !== null);
-  const dateien = async () => (await u.sql`select id from sepa_transfer_items`).length;
-  const heute = datumText(today());
-
-  /** Ein Beleg über 119,00 €, eine Zahlung: 100,00 € Ausgabe, nichts offen */
-  const einmalGezahlt = async (id: string) => {
-    expect(await saldo("4930")).toBe(10_000);
-    expect(await saldo("1600")).toBe(0);
-    expect(await u.m.bank.openAmount(id)).toBe(0);
-  };
+  const { regel, saldo, inDerListe, beleg, buchen, alsKategorie, antworte, gebuchteZahlungen, dateien, heute, einmalGezahlt } = zahlungUndBeleg(u);
 
   describe("bezahlt mit dem GiroCode oder der App der Bank, bevor der Beleg gebucht ist", () => {
     it("die Regel bucht die Abbuchung nicht; mit dem Buchen gehört sie zum Beleg", async () => {
@@ -163,6 +127,31 @@ describe.skipIf(!testDatabaseUrl)("Zahlung und Beleg gehören zusammen (Postgres
       expect(
         await u.sql`select account, debit, credit from journal_lines l join journal_entries e on e.id = l.entry_id where e.date = ${tag} order by account`,
       ).toEqual(vorher);
+      await u.sql`delete from vat_returns`;
+    });
+
+    it.each([
+      ["im selben Monat, solange er offen ist", false],
+      ["heute, wenn er gemeldet ist", true],
+    ])("mit Umsatzsteuer gebucht: Umhängen nimmt sie zurück, %s", async (_, gemeldet) => {
+      const { computeVatFigures } = await import("../umsatzsteuer/vat-figures.ts");
+      const [jahr, monat] = today().split("-").map(Number) as [number, number];
+      const ust = async () => {
+        const [september, jetzt] = [await computeVatFigures({ year: 2026, month: 9 }), await computeVatFigures({ year: jahr, month: monat })];
+        return { september: september.kz81, jetzt: jetzt.kz81 };
+      };
+      const umsatz = await abbuchung(null, { tag: "2026-09-14" });
+      const kategorie = { kategorie: "erloese" as const, steuersatz: 1900 };
+      await u.m.bank.allocate(actor, { kind: "kategorie", transactionId: umsatz, amount: -11_900, kategorie });
+      expect([await saldo("8400"), await saldo("1776")]).toEqual([10_000, 1_900]);
+      expect(await ust()).toEqual({ september: -10_000, jetzt: 0 });
+      const id = await beleg();
+      await u.m.documents.bookDocument(actor, id);
+      if (gemeldet) await u.sql`insert into vat_returns (year, month, status) values (2026, 9, 'sent')`;
+      await u.m.bank.haengeZahlungUm(actor, { documentId: id, transactionId: umsatz });
+      await einmalGezahlt(id);
+      expect([await saldo("8400"), await saldo("1776"), await saldo("1576")]).toEqual([0, 0, 1_900]);
+      expect(await ust()).toEqual(gemeldet ? { september: -10_000, jetzt: 10_000 } : { september: 0, jetzt: 0 });
       await u.sql`delete from vat_returns`;
     });
   });

@@ -2,8 +2,9 @@ import type { Cents } from "@haben/core";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../../db/actor.ts";
-import { db, schema, type Tx } from "../../../db/index.ts";
+import { schema, type Tx } from "../../../db/index.ts";
 import { umsatzBeleg } from "../../../db/openbuch/bankabgleich.ts";
+import { mitSperrkonflikt } from "../../../db/sperrkonflikt.ts";
 import { UserError } from "../../../errors.ts";
 import { today } from "../../../today.ts";
 import { periodReported } from "../../buchhaltung/index.ts";
@@ -100,24 +101,26 @@ export const antwortSchema = z.object({ transactionId: z.uuid(), documentIds: z.
 
 /** „Gehört das zur Rechnung …?“; ein zweiter Klick auf dieselbe Antwort ändert nichts */
 export async function beantworteZahlung(actor: string, { transactionId, documentIds, gehoert }: z.output<typeof antwortSchema>): Promise<void> {
-  await withActor(actor, async (tx) => {
-    await sperren(tx, transactionId, documentIds);
-    const t = schema.bankTransactions;
-    const umsaetze = await tx.select({ id: t.id, amount: t.amount }).from(t).where(eq(t.id, transactionId));
-    const zahlung = (await belegeZuUmsaetzen(umsaetze, tx)).get(transactionId);
-    const gezeigt = zahlung?.belege.map((b) => b.documentId) ?? [];
-    if (gezeigt.length !== documentIds.length || !gezeigt.every((id) => documentIds.includes(id))) {
-      const o = umsatzBeleg;
-      const schon = await tx
-        .select()
-        .from(o)
-        .where(and(eq(o.transactionId, transactionId), inArray(o.documentId, documentIds)));
-      if (schon.length > 0 && schon.every((x) => x.gehoert === gehoert)) return;
-      throw new UserError(NEU_LADEN);
-    }
-    await merke(tx, actor, transactionId, documentIds, gehoert);
-    if (gehoert) await ordneBelegenZuIn(tx, transactionId, zahlung!.zusammen ? documentIds : documentIds.slice(0, 1));
-  });
+  await mitSperrkonflikt(() =>
+    withActor(actor, async (tx) => {
+      await sperren(tx, transactionId, documentIds);
+      const t = schema.bankTransactions;
+      const umsaetze = await tx.select({ id: t.id, amount: t.amount }).from(t).where(eq(t.id, transactionId));
+      const zahlung = (await belegeZuUmsaetzen(umsaetze, tx)).get(transactionId);
+      const gezeigt = zahlung?.belege.map((b) => b.documentId) ?? [];
+      if (gezeigt.length !== documentIds.length || !gezeigt.every((id) => documentIds.includes(id))) {
+        const o = umsatzBeleg;
+        const schon = await tx
+          .select()
+          .from(o)
+          .where(and(eq(o.transactionId, transactionId), inArray(o.documentId, documentIds)));
+        if (schon.length > 0 && schon.every((x) => x.gehoert === gehoert)) return;
+        throw new UserError(NEU_LADEN);
+      }
+      await merke(tx, actor, transactionId, documentIds, gehoert);
+      if (gehoert) await ordneBelegenZuIn(tx, transactionId, zahlung!.zusammen ? documentIds : documentIds.slice(0, 1));
+    }),
+  );
 }
 
 export const umhaengenSchema = z.object({ documentId: z.uuid(), transactionId: z.uuid() });
@@ -136,6 +139,7 @@ export async function haengeZahlungUmIn(
   const abbuchung = (await abbuchungenZuBelegen([documentId], tx)).get(documentId)?.find((x) => x.transactionId === transactionId);
   if (!abbuchung) throw new UserError(NEU_LADEN);
   const ziele = abbuchung.zusammen ? abbuchung.belege.map((b) => b.documentId) : [documentId];
+  if (abbuchung.zusammen) await sperren(tx, transactionId, ziele);
   await kategorieAufhebenIn(tx, transactionId);
   await merke(tx, actor, transactionId, ziele, true);
   await buchen?.();
@@ -143,11 +147,15 @@ export async function haengeZahlungUmIn(
 }
 
 export const haengeZahlungUm = (actor: string, input: z.output<typeof umhaengenSchema>): Promise<void> =>
-  withActor(actor, (tx) => haengeZahlungUmIn(tx, actor, input));
+  mitSperrkonflikt(() => withActor(actor, (tx) => haengeZahlungUmIn(tx, actor, input)));
 
 /** „Gehört nicht dazu“ am Beleg: Danach fragt OpenBuch zu diesem Paar nicht mehr */
 export async function zahlungGehoertNichtDazu(actor: string, { documentId, transactionId }: z.output<typeof umhaengenSchema>): Promise<void> {
-  const abbuchung = (await abbuchungenZuBelegen([documentId], db)).get(documentId)?.find((x) => x.transactionId === transactionId);
-  if (!abbuchung) return;
-  await withActor(actor, (tx) => merke(tx, actor, transactionId, [documentId], false));
+  await mitSperrkonflikt(() =>
+    withActor(actor, async (tx) => {
+      await sperren(tx, transactionId, [documentId]);
+      const gehoert = (await abbuchungenZuBelegen([documentId], tx)).get(documentId)?.some((x) => x.transactionId === transactionId);
+      if (gehoert) await merke(tx, actor, transactionId, [documentId], false);
+    }),
+  );
 }
