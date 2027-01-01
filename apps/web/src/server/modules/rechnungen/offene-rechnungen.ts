@@ -47,6 +47,8 @@ function gemeinsamOffen(zeilen: Listenzeile[]) {
   return offen.some((z) => z.recipientName) ? null : offen;
 }
 
+export { type Person, personenDerRechnungen } from "./openbuch/sammelkontakt-personen.ts";
+
 /** Ohne offene Rechnung gibt es nichts zu verschicken; Korrekturen und Erstattungen allein sind ein Guthaben des Kunden */
 const schuldetEtwas = (zeilen: readonly { kind: string; open: Cents }[]) => zeilen.some((z) => z.kind === "rechnung" && z.open > 0);
 

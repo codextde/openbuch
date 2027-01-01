@@ -32,3 +32,5 @@ Oben am Kontakt stehen, sobald es sie gibt, vier Zahlen zum Kunden und eine zum 
 **CSV** und **PDF** schreiben den gezeigten Zeitraum als Datei, das PDF im Briefbogen und in der Sprache des Kontakts.
 
 **Saldenbestätigung** ist ein Brief zum Abstimmen der Bücher, üblich zum Jahresende: Er nennt den Saldo am letzten Tag des Zeitraums, höchstens am heutigen, die offenen Vorgänge dahinter und einen Abschnitt, in dem der Geschäftspartner den Saldo bestätigt oder seinen eigenen einträgt. Keine Antwort ist keine Bestätigung. Die Antwort hängst du als [Unterlage](kontakte-notizen.md#unterlagen) an den Kontakt; sie gehört zu den Handelsbriefen (§ 257 Abs. 1 Nr. 2 HGB, § 147 Abs. 1 Nr. 2 AO).
+
+Hinter einem [Sammelkontakt](rechnungen-fremdsystem-kunden.md#empfänger) stehen mehrere Kunden, und keiner kann den Saldo der anderen bestätigen. Dort steht statt des Knopfs die Tabelle **Offen je Empfänger**: je Person ihr Saldo und ihre eigene Saldenbestätigung an die Anschrift auf der Rechnung. Als eine Person zählen gleicher Name und gleiche Anschrift. Fehlt die vollständige Anschrift, steht der Grund daneben.

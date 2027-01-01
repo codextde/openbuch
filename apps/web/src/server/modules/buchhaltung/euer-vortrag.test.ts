@@ -102,7 +102,8 @@ describe.skipIf(!testDatabaseUrl)("Saldenvortrag bei der EÜR und Wechsel des Ko
   it("nimmt den Anfangssaldo eines älteren FinTS-Abrufs am Tag seines ersten Umsatzes, nicht am angefragten (#4348)", async () => {
     const [konto] = await sql`insert into bank_accounts (name, purpose, iban) values ('Girokonto', 'geschaeft', 'DE89370400440532013000') returning id`;
     const auszug = async (format: string, von: string, bis: string, anfang: number | null, umsaetze: [string, number][]) => {
-      const [i] = await sql`insert into bank_imports (bank_account_id, filename, sha256, format, period_from, period_to, opening_balance, closing_balance, added, skipped)
+      const [i] =
+        await sql`insert into bank_imports (bank_account_id, filename, sha256, format, period_from, period_to, opening_balance, closing_balance, added, skipped)
         values (${konto!.id}, ${format}, ${crypto.randomUUID()}, ${format}, ${von}, ${bis}, ${anfang},
           ${anfang === null ? null : umsaetze.reduce((s, [, betrag]) => s + betrag, anfang)}, ${umsaetze.length}, 0) returning id`;
       for (const [tag, betrag] of umsaetze)

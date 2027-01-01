@@ -1,5 +1,6 @@
 import { bwaZeitraumText, formatEuro, type WirtschaftsjahrEinstellung } from "@haben/core";
 import { Link, createFileRoute } from "@tanstack/react-router";
+import { useId } from "react";
 import { FreierZeitraum } from "../../../components/FreierZeitraum.tsx";
 import { zeitraeume } from "../../../components/Ledger.tsx";
 import { JahrAuswahl, ZeitraumAuswahl, Zeitraumwahl } from "../../../components/Zeitraumwahl.tsx";
@@ -76,7 +77,7 @@ function ZeitraumImKopf({
 }
 
 function KontoPage() {
-  const { kontakt, seite, konto, zeitraum, archiv } = Route.useLoaderData();
+  const { kontakt, seite, konto, zeitraum, archiv, empfaenger } = Route.useLoaderData();
   const { wirtschaftsjahr, wirtschaftsjahrBeginn, berichtsTag } = Route.useRouteContext();
   const suche = Route.useSearch();
   const navigate = Route.useNavigate();
@@ -103,7 +104,7 @@ function KontoPage() {
           <a className="btn" href={`${datei("pdf")}&download`}>
             PDF
           </a>
-          {!kontakt.systemkontakt && (
+          {!kontakt.systemkontakt && !kontakt.isSammelkontakt && !empfaenger && (
             <a className="btn" href={`${datei("saldenbestaetigung")}&download`}>
               Saldenbestätigung
             </a>
@@ -135,6 +136,7 @@ function KontoPage() {
           <div className="small muted">{saldoWorte(konto.ende, kontakt.name)}</div>
         </div>
       </div>
+      {empfaenger && empfaenger.length > 0 && <JeEmpfaenger {...{ empfaenger, seite, zeitraum }} id={kontakt.id} />}
       <Bewegungen {...{ zeitraum, konto }} />
       {archiv > 0 && (
         <p className="small muted">
@@ -179,7 +181,49 @@ function BelegLink({ ziel, children }: { ziel: Bewegung["ziel"]; children: strin
   );
 }
 
-function Bewegungen({ zeitraum, konto }: Pick<Awaited<ReturnType<typeof holeKontaktkonto>>, "zeitraum" | "konto">) {
+type Konto = Awaited<ReturnType<typeof holeKontaktkonto>>;
+
+/** Hinter einem Sammelkontakt schuldet jeder nur seine Rechnungen: Die Saldenbestätigung geht deshalb an jeden einzeln */
+function JeEmpfaenger({ id, empfaenger, seite, zeitraum }: Pick<Konto, "seite" | "zeitraum"> & { id: string; empfaenger: NonNullable<Konto["empfaenger"]> }) {
+  const titel = useId();
+  return (
+    <section className="card" aria-labelledby={titel}>
+      <h2 id={titel}>Offen je Empfänger</h2>
+      <table className="report-table stack-table">
+        <thead>
+          <tr>
+            <th scope="col">Empfänger</th>
+            <th scope="col" className="num">
+              Saldo
+            </th>
+            <th scope="col">Saldenbestätigung</th>
+          </tr>
+        </thead>
+        <tbody>
+          {empfaenger.map(({ rechnungId, name, saldo, problem }) => (
+            <tr key={rechnungId}>
+              <td data-label="Empfänger">{name ?? "Ohne Empfänger auf der Rechnung"}</td>
+              <td className="num" data-label="Saldo">
+                {formatEuro(saldo)}
+              </td>
+              <td data-label="Saldenbestätigung">
+                {problem ? (
+                  <span className="small muted">{problem}</span>
+                ) : (
+                  <a href={`${kontoDateiAdresse(id, "saldenbestaetigung", seite, zeitraum, rechnungId)}&download`} aria-label={`Saldenbestätigung für ${name}`}>
+                    PDF
+                  </a>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+function Bewegungen({ zeitraum, konto }: Pick<Konto, "zeitraum" | "konto">) {
   return (
     <section className="card" aria-label="Bewegungen">
       <table className="report-table sticky-head stack-table">

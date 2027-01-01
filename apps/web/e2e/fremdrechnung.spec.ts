@@ -729,6 +729,12 @@ test("Sammelkontakt: Der Empfänger steht in Rückfrage, Liste und Suche hinter 
     await expect(page.getByRole("link", { name: "Zurück zur Rechnung" })).toHaveAttribute("href", `/rechnungen/${id}`);
   }
 
+  // Auch den Saldo bestätigt niemand für alle: Es gibt das Schreiben nur je Empfänger, und ohne Anschrift gar nicht
+  await gehe(page, `${kontaktPfad}/konto`);
+  await expect(page.getByRole("region", { name: "Offen je Empfänger" }).getByRole("row", { name: /^Erika Muster/ })).toContainText("vollständige Anschrift");
+  await expect(page.getByRole("link", { name: /Saldenbestätigung/ })).toHaveCount(0);
+  expect(await axeVerstoesse(page)).toEqual([]);
+
   await gehe(page, "/rechnungen");
   const zeile = page.locator("a.table-row").filter({ hasText: "FS-4484" });
   await expect(zeile).toContainText("Webshop-Kunden (Erika Muster)");

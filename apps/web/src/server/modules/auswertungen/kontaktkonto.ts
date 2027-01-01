@@ -1,4 +1,5 @@
 import {
+  type Cents,
   type KontoBewegung,
   type Kontokorrent,
   kontokorrent,
@@ -14,7 +15,7 @@ import { invoiceKindTitle, texts } from "@haben/dokumente";
 import type { KontoSeite } from "../../../lib/konto-auswahl.ts";
 import { db, type Db, schema, type Tx } from "../../db/index.ts";
 import { supplierDocuments } from "../belege/index.ts";
-import { listInvoicesOfContact } from "../rechnungen/index.ts";
+import { listInvoicesOfContact, type Person, personenDerRechnungen } from "../rechnungen/index.ts";
 import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 import { heutigerKontaktVon } from "../stammdaten/index.ts";
 
@@ -38,8 +39,18 @@ export interface Kontaktkonto {
   konto: Kontokorrent<Bewegung>;
   /** Am letzten Tag des Zeitraums nicht ausgeglichen; die Summe ist der Saldo */
   offen: OffenerVorgang[];
+  /** Am Sammelkontakt, wer wie viel davon schuldet, höchstens für heute; null, wenn der Saldo dem Kontakt selbst gehört */
+  empfaenger: Empfaengersaldo[] | null;
   /** So viele archivierte Belege aus einem anderen Programm fehlen: Ihre Zahlungen kennt OpenBuch nicht vollständig */
   archiv: number;
+}
+
+/** Eine Person hinter einem Sammelkontakt mit ihrem Teil des Saldos */
+export interface Empfaengersaldo extends Omit<Person, "schluessel"> {
+  /** Eine ihrer Rechnungen; in der Adresse der Saldenbestätigung steht sie statt ihres Namens */
+  rechnungId: string;
+  saldo: Cents;
+  offen: OffenerVorgang[];
 }
 
 type Zahlungszeile = {
@@ -183,6 +194,24 @@ async function archivierteBelege(contactId: string, q: Db | Tx): Promise<number>
   return Number(row?.anzahl ?? 0);
 }
 
+async function empfaengersalden(offen: readonly OffenerVorgang[], kontakt: Kontaktkonto["kontakt"], q: Db | Tx): Promise<Empfaengersaldo[] | null> {
+  const personen = await personenDerRechnungen(
+    offen.map((v) => v.vorgang),
+    kontakt,
+    q,
+  );
+  if (!personen) return null;
+  const je = new Map<string, Empfaengersaldo>();
+  for (const vorgang of offen) {
+    const { schluessel, ...person } = personen.get(vorgang.vorgang)!;
+    const zeile: Empfaengersaldo = je.get(schluessel) ?? { rechnungId: vorgang.vorgang, ...person, saldo: 0, offen: [] };
+    zeile.saldo += vorgang.offen;
+    zeile.offen.push(vorgang);
+    je.set(schluessel, zeile);
+  }
+  return [...je.values()].filter((e) => e.saldo !== 0).sort((a, b) => (a.name ?? "").localeCompare(b.name ?? "", "de"));
+}
+
 /** Konto eines Kontakts im Zeitraum, ohne `gewaehlt` das seiner Rolle; null, wenn es den Kontakt nicht gibt */
 export async function kontaktkonto(
   contactId: string,
@@ -201,6 +230,7 @@ export async function kontaktkonto(
     zeitraum,
     konto: kontokorrent(bewegungen, zeitraum),
     offen: offeneVorgaenge(bewegungen, zeitraum.bis),
+    empfaenger: seite === "kunde" ? await empfaengersalden(offeneVorgaenge(bewegungen, zeitraum.bis > heute ? heute : zeitraum.bis), contact, q) : null,
     archiv: await archivierteBelege(contact.id, q),
   };
 }

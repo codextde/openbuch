@@ -17,8 +17,7 @@ export async function kontoStandAm(bankAccountId: string, tag: string, q: Db | T
   if (!erster?.von) return { stand: null, grund: "In Haben gibt es für das Konto noch keinen Kontoauszug oder Abruf mit Zeitraum." };
   // Ein Abruf über FinTS beginnt mit dem ersten Umsatz; der Anfangssaldo gilt schon ab dem angefragten Tag (#4348)
   const beginn = erster.ab ?? erster.von;
-  if (beginn > addDays(tag, 1))
-    return { stand: null, grund: `Haben führt das Konto erst ab ${datumDeutsch(beginn)}, nicht ab dem Tag nach dem Stichtag.` };
+  if (beginn > addDays(tag, 1)) return { stand: null, grund: `Haben führt das Konto erst ab ${datumDeutsch(beginn)}, nicht ab dem Tag nach dem Stichtag.` };
   if (erster.anfang === null) return { stand: null, grund: "Der erste Kontoauszug in Haben nennt keinen Anfangssaldo." };
   // let: Cursor durch den bisher lückenlos abgedeckten Auszugszeitraum.
   let bis = addDays(beginn, -1);

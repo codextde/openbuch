@@ -36,7 +36,7 @@ describe("Konto eines Kunden oder Lieferanten", () => {
   });
 
   it("nennt am Stichtag die offenen Vorgänge, ihre Summe ist der Saldo", () => {
-    expect(offeneVorgaenge(bewegungen, "2025-12-31")).toEqual([{ beleg: "R1", datum: "2025-12-20", betrag: 11_900, offen: 11_900 }]);
+    expect(offeneVorgaenge(bewegungen, "2025-12-31")).toMatchObject([{ beleg: "R1", datum: "2025-12-20", betrag: 11_900, offen: 11_900 }]);
     expect(offeneVorgaenge(bewegungen, "2026-12-31").reduce((s, v) => s + v.offen, 0)).toBe(kontokorrent(bewegungen, JAHR).ende);
   });
 
