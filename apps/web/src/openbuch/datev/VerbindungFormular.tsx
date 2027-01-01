@@ -44,7 +44,11 @@ export function VerbindungFormular({ stand }: { stand: Verbindungsstand }) {
             Weiterleitungsadresse an.
           </li>
           <li>{sandbox ? "Trag Client-ID und Clientschlüssel der Testumgebung ein." : "Trag Client-ID und Clientschlüssel der freigegebenen App ein."}</li>
-          <li>Melde dich bei DATEV mit SmartLogin, SmartCard oder mIDentity an. Das Medium und die Rechte vergibt die Kanzlei.</li>
+          <li>
+            {sandbox
+              ? "Melde dich bei DATEV mit Benutzername und Passwort der Testumgebung an. Beides steht bei deiner App im Entwicklerportal."
+              : "Melde dich bei DATEV mit SmartLogin, SmartCard oder mIDentity an. Das Medium und die Rechte vergibt die Kanzlei."}
+          </li>
         </ol>
         <Optionsfelder label="Was geht an DATEV?" options={DIENSTE} value={dienst} onChange={setDienst} />
         {sandbox ? (

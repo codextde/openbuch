@@ -25,7 +25,7 @@ const ZU_GROSS = "Die Datei ist größer als 20 MB, mehr nimmt DATEV nicht an. O
 const FALSCHES_FORMAT = "DATEV nimmt dieses Dateiformat nicht an, oder die Datei ist etwas anderes, als ihre Endung sagt. Lade den Beleg als PDF neu hoch.";
 const STOERUNG = "DATEV ist gerade gestört. OpenBuch versucht es später von selbst.";
 const UNSER_FEHLER = "DATEV versteht die Anfrage von OpenBuch nicht. Lade das Protokoll unter Einstellungen › DATEV herunter und melde es uns.";
-const KEIN_RECHT = "In DATEV fehlt dir das Recht für diesen Mandanten. Die Kanzlei gibt es frei, danach geht es sofort weiter.";
+const KEIN_RECHT = "In DATEV fehlt dir das Recht für diesen Mandanten. Die Kanzlei gibt es frei, das wirkt sofort.";
 const VIRUS = "DATEV meldet einen Virus in der Datei. OpenBuch sendet sie nicht noch einmal. Prüfe den Beleg und lade ihn sauber neu hoch.";
 
 const TEXTE: Record<string, string> = {
