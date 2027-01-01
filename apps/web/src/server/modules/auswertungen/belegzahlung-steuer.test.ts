@@ -122,8 +122,9 @@ describe.skipIf(!testDatabaseUrl)("Beleg mit wartender Steuer bar oder privat be
 
   it("verweist auf den Bankabgleich, wenn das Jahr der Leistung abgeschlossen ist", async () => {
     await firma(u, { kontenrahmen: "SKR03", versteuerung: "soll" });
-    const id = await beleg({ serviceFrom: "2027-01-20" });
-    await u.sql`insert into year_closings (year) values (2027)`;
+    // Ein Jahr, in dem der Test nicht läuft: Sonst wäre schon der heutige Tag abgeschlossen
+    const id = await beleg({ serviceFrom: "2035-01-20" });
+    await u.sql`insert into year_closings (year) values (2035)`;
     await expect(zahle(id, 1190_00, "2026-10-10")).rejects.toThrow(/Jahr der Leistung ist abgeschlossen/);
     expect(await u.sql`select 1 from openbuch_belegzahlungen`).toHaveLength(0);
   });
