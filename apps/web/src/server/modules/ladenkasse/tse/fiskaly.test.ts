@@ -1,0 +1,147 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { pruefeSignatur, tseSeriennummer } from "../signatur/pruefen.ts";
+import { testzertifikat } from "../signatur/test-signieren.ts";
+import { richteFiskalyEin, zufallszeichen } from "./fiskaly-einrichten.ts";
+import { type FiskalyZugang, meldeAn } from "./fiskaly-http.ts";
+import { fiskalyVerbindung } from "./fiskaly.ts";
+import { fangeFiskalyAb, testFiskaly } from "./test-fiskaly.ts";
+import { zertifikatBis } from "./zertifikat.ts";
+
+const DATEN = "Beleg^4.05_3.00_0.00_0.00_0.00^7.05:Bar";
+const kasse = { id: "0c0a5b0e-4a31-4c5c-8f1c-2f6a0f0f7a01", seriennummer: "OB-7K2M9QX4" };
+const grenze = (ms = 5_000) => AbortSignal.timeout(ms);
+
+describe("fiskaly SIGN DE", () => {
+  const tssId = crypto.randomUUID();
+  const zugang = (): FiskalyZugang => ({ apiKey: "test_key", apiSecret: "test_secret", adminPin: zufallszeichen(8) });
+  const lauf = { fiskaly: testFiskaly(), zurueck: () => {}, gemerkt: [] as FiskalyZugang[] };
+  const vorgang = () => ({ id: crypto.randomUUID(), kasseId: kasse.id, seriennummer: kasse.seriennummer });
+
+  beforeEach(() => {
+    lauf.fiskaly = testFiskaly();
+    lauf.gemerkt = [];
+    lauf.zurueck = fangeFiskalyAb(lauf.fiskaly);
+  });
+  afterEach(() => lauf.zurueck());
+
+  const merke = (z: FiskalyZugang) => Promise.resolve(void lauf.gemerkt.push(z));
+  async function bereit() {
+    const z = zugang();
+    await richteFiskalyEin(z, tssId, merke);
+    const tse = fiskalyVerbindung(z, tssId, { exportWarten: 1 });
+    await tse.meldeKasseAn(kasse);
+    return { tse, z };
+  }
+
+  it("nennt die Umgebung des Zugangs und lehnt einen falschen ab", async () => {
+    expect((await meldeAn(zugang(), grenze())).umgebung).toBe("echt");
+    await expect(meldeAn({ apiKey: "test_key", apiSecret: "falsch" }, grenze())).rejects.toThrow("API-Key und API-Secret nicht");
+  });
+
+  it("richtet die TSE ein, merkt sich vorher die PUK und macht nach einem Abbruch dort weiter", async () => {
+    const z = zugang();
+    // Der Schritt nach dem Anlegen scheitert
+    lauf.fiskaly.stoere((a) => (a.pfad.endsWith("/admin") ? { art: "status", status: 503 } : undefined));
+    await expect(richteFiskalyEin(z, tssId, merke)).rejects.toThrow("überlastet");
+    expect(lauf.gemerkt).toHaveLength(1);
+    lauf.fiskaly.stoere(null);
+    await richteFiskalyEin(lauf.gemerkt[0]!, tssId, merke);
+    expect(lauf.fiskaly.tss.size).toBe(1);
+    expect(lauf.fiskaly.anfragen.filter((a) => a.method === "PUT" && a.pfad === `/tss/${tssId}`)).toHaveLength(1);
+    // Noch einmal ändert nichts mehr
+    await richteFiskalyEin(lauf.gemerkt[0]!, tssId, merke);
+    const stand = await fiskalyVerbindung(z, tssId).stand();
+    expect(stand).toMatchObject({ umgebung: "echt", bereit: true, zertifikatBis: "2031-12-31", bsiId: "0000-2026" });
+    expect(stand.seriennummer).toBe(tseSeriennummer(stand.schluessel));
+  });
+
+  it("meldet eine Kasse auch beim zweiten Versuch an", async () => {
+    const { tse } = await bereit();
+    await tse.meldeKasseAn(kasse);
+    await expect(tse.meldeKasseAn({ ...kasse, seriennummer: "OB-ANDERE22" })).rejects.toThrow("409");
+  });
+
+  it("signiert genau den Datensatz der Kasse, und die Signatur stimmt", async () => {
+    const { tse } = await bereit();
+    const v = vorgang();
+    const start = await tse.starte(v, grenze());
+    const ende = await tse.beende(v, start, DATEN, grenze());
+    const stand = await tse.stand();
+    expect(
+      pruefeSignatur({
+        kasse: kasse.seriennummer,
+        vorgangsdaten: ende.vorgangsdaten,
+        transaktion: ende.transaktion,
+        zaehler: ende.zaehler,
+        start: ende.startzeit.toISOString(),
+        ende: ende.zeit.toISOString(),
+        algorithmus: stand.algorithmus,
+        zeitformat: stand.zeitformat,
+        signatur: ende.signatur,
+        schluessel: stand.schluessel,
+      }),
+    ).toBe("gueltig");
+    expect(lauf.fiskaly.tss.get(tssId)!.transaktionen.get(v.id)!.raw!.process_type).toBe("Kassenbeleg-V1");
+  });
+
+  it("bekommt nach einer verlorenen Antwort dieselbe Signatur und keine zweite Transaktion", async () => {
+    const { tse } = await bereit();
+    const v = vorgang();
+    lauf.fiskaly.stoere((a) => (a.method === "PUT" ? { art: "danach_stumm" } : undefined));
+    await expect(tse.starte(v, grenze(50))).rejects.toThrow("antwortet nicht");
+    lauf.fiskaly.stoere(null);
+    const start = await tse.starte(v, grenze());
+    lauf.fiskaly.stoere((a) => (a.method === "PUT" ? { art: "danach_stumm" } : undefined));
+    await expect(tse.beende(v, start, DATEN, grenze(50))).rejects.toThrow("antwortet nicht");
+    lauf.fiskaly.stoere(null);
+    const ende = await tse.beende(v, start, DATEN, grenze());
+    expect(ende).toMatchObject({ transaktion: start.transaktion, zaehler: 2 });
+    expect(lauf.fiskaly.tss.get(tssId)!.transaktionen.size).toBe(1);
+    // Andere Beträge zum selben Vorgang nimmt weder fiskaly noch die Kasse
+    await expect(tse.beende(v, start, DATEN.replace("7.05", "7.06"), grenze())).rejects.toThrow("anderen Angaben");
+  });
+
+  it.each([
+    [{ art: "status", status: 429, warten: 3 } as const, { wiederholen: true, warten: 3000 }],
+    [{ art: "status", status: 503 } as const, { wiederholen: true, warten: 500 }],
+    [{ art: "status", status: 423, code: "E_TSS_DISABLED" } as const, { wiederholen: false, message: "Die TSE ist bei fiskaly abgeschaltet." }],
+    [{ art: "status", status: 423, code: "E_CERTIFICATE_EXPIRED" } as const, { wiederholen: false, message: "Das Zertifikat der TSE ist abgelaufen." }],
+  ])("sagt, ob ein neuer Versuch lohnt: %o", async (stoerung, erwartet) => {
+    const { tse } = await bereit();
+    lauf.fiskaly.stoere((a) => (a.method === "PUT" ? stoerung : undefined));
+    await expect(tse.starte(vorgang(), grenze())).rejects.toMatchObject(erwartet);
+  });
+
+  it("holt ein neues Token, wenn fiskaly das alte nicht mehr annimmt", async () => {
+    const { tse } = await bereit();
+    const einmal = { offen: true };
+    lauf.fiskaly.stoere((a) => {
+      if (a.pfad === "/auth" || !einmal.offen) return undefined;
+      einmal.offen = false;
+      return { art: "status", status: 401 };
+    });
+    expect((await tse.starte(vorgang(), grenze())).transaktion).toBe(1);
+  });
+
+  it("wartet auf den Export und lädt das TAR", async () => {
+    const { tse } = await bereit();
+    const v = vorgang();
+    await tse.beende(v, await tse.starte(v, grenze()), DATEN, grenze());
+    const tar = Buffer.from(await tse.exportiere());
+    expect(tar.subarray(257, 262).toString()).toBe("ustar");
+    expect(tar.toString()).toContain("1;FINISHED;2;");
+  });
+});
+
+describe("Ablauf eines Zertifikats", () => {
+  it("liest beide Schreibweisen der Zeit und sagt sonst nichts", () => {
+    // Selbst signiert für diesen Test, Schlüssel verworfen
+    const echt =
+      "MIIBRjCB7aADAgECAgEBMAoGCCqGSM49BAMCMBMxETAPBgNVBAMMCFRlc3QtVFNFMB4XDTI3MDEwMTIxMjc0N1oXDTMxMTIzMTIxMjc0N1owEzERMA8GA1UEAwwIVGVzdC1UU0UwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAARLeaYJ0EaGUISBrlB2h8Mgypt5PynsV5cB43raTDRLpEVp+jTLoj/iWU3zizJAsKZaevxjjkbzQcm3ij1ynyYuozIwMDAdBgNVHQ4EFgQUMTExdej9vk3NIdYklKtzf0k5CqowDwYDVR0TAQH/BAUwAwEB/zAKBggqhkjOPQQDAgNIADBFAiEA47XP6GCq6T+t6q8qkaW0GVL0nzL5L7z/u042qjv0yuwCICFaENdt4U4JCLeOATvQZxkEcZTzFjBJ7tCsW7uTXEcG";
+    expect(zertifikatBis(echt)).toBe("2031-12-31");
+    expect(zertifikatBis(`-----BEGIN CERTIFICATE-----\n${echt}\n-----END CERTIFICATE-----\n`)).toBe("2031-12-31");
+    expect(zertifikatBis(testzertifikat("20311231"))).toBe("2031-12-31");
+    expect(zertifikatBis("")).toBeNull();
+    expect(zertifikatBis("a2VpbiBaZXJ0aWZpa2F0")).toBeNull();
+  });
+});
