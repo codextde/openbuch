@@ -51,7 +51,7 @@ Ein ELSTER-Benutzerkonto hat genau eine Anmeldeart. Du legst deshalb ein zweites
 
 ## Hersteller-ID: wer ist Hersteller?
 
-Die Hersteller-ID gehört dem Softwarehersteller, nicht dem Steuerpflichtigen. Bei Haben ist jeder, der es betreibt, selbst Hersteller: Jede Installation trägt ihre eigene ID in `ELSTER_HERSTELLER_ID` ein, Haben bringt keine mit.
+Die Hersteller-ID gehört dem Softwarehersteller, nicht dem Steuerpflichtigen. OpenBuch bringt zurzeit keine mit: Jede Installation trägt ihre eigene in `ELSTER_HERSTELLER_ID` ein und ist damit gegenüber ELSTER selbst Hersteller.
 
 Trag sie nur in `.env` bzw. `haben.env` ein, nicht ins Repository oder Image.
 
@@ -60,7 +60,7 @@ Trag sie nur in `.env` bzw. `haben.env` ein, nicht ins Repository oder Image.
 >
 > Die Pflichten stehen unter [Für andere betreiben](installation-fuer-andere.md#für-andere-betreiben).
 
-Eine gemeinsame ID für ein Open-Source-Projekt sieht ELSTER nicht vor; dass die Hersteller-ID an Produkt und Hersteller gebunden ist, kritisierte schon 2005 [netzpolitik.org](https://netzpolitik.org/2005/elster-in-der-kritik/).
+ELSTER vergibt die ID je Hersteller und Produkt. Ob eine ID des Projekts für alle unveränderten Installationen gelten darf, ist offen; das kritisierte schon 2005 [netzpolitik.org](https://netzpolitik.org/2005/elster-in-der-kritik/).
 
 Cloud-Dienste wie Lexware Office senden in deinem Auftrag mit ihrem eigenen Zertifikat und müssen dafür jeden Auftraggeber identifizieren ([§ 87d AO](https://www.gesetze-im-internet.de/ao_1977/__87d.html)). Haben läuft auf deinem eigenen Server ohne Anbieter dazwischen: Du sendest selbst mit deinem eigenen Zertifikat.
 
@@ -72,6 +72,8 @@ Cloud-Dienste wie Lexware Office senden in deinem Auftrag mit ihrem eigenen Zert
 4. **Datenschutzhinweise bestätigen.** Unter **Einstellungen › ELSTER › ERiC** die Datenschutzhinweise der Finanzverwaltung lesen und bestätigen.
 
     Der ERiC-Lizenzvertrag verlangt das vor der ersten Nutzung; ohne Bestätigung lehnt Haben jeden Aufruf von ERiC ab. Die Bestätigung gilt für die Installation und steht im Änderungsprotokoll.
+
+    Beim Prüfen und Senden schreibt ERiC Protokolldateien. Sie bleiben auf deinem Server, im Volume `eric-log`. Nur im Supportfall und nur mit deiner ausdrücklichen Erlaubnis gehen sie an den Hersteller der Software.
 5. **Zertifikat hochladen.** Die `.pfx`-Datei aus deinem Konto mit Anmeldeart Zertifikatsdatei ([siehe oben](#zertifikatsdatei-statt-elster-secure)) unter **Einstellungen › ELSTER › ELSTER-Zertifikat** hochladen (höchstens 64 KB). Haben speichert die Datei verschlüsselt.
 
     Gibst du die PIN dazu an, liest Haben das Ablaufdatum aus der Datei und verwirft die PIN danach; ohne PIN oder wenn Haben die Datei damit nicht lesen kann, trägst du „Gültig bis“ selbst ein. Mit Datum warnt die Übersicht 30 Tage vor Ablauf. Ein neues Zertifikat ersetzt das alte.

@@ -262,7 +262,7 @@ export function EricCard() {
   );
 }
 
-/** ERiC-Lizenz § 5: Datenschutzhinweise der Finanzverwaltung einmal vor der ersten Nutzung bestätigen */
+/** ERiC-Lizenz § 5: Datenschutzhinweise der Finanzverwaltung einmal vor der ersten Nutzung bestätigen; § 15: Hinweis auf die Protokolldateien */
 export function DatenschutzBestaetigung({ bestaetigt }: { bestaetigt: string | null }) {
   const router = useRouter();
   const confirm = useServerFn(confirmElsterPrivacy);
@@ -275,6 +275,10 @@ export function DatenschutzBestaetigung({ bestaetigt }: { bestaetigt: string | n
         Bevor Haben über ERiC prüft oder sendet, nimmst du einmal die{" "}
         <NewTabLink href="/elster-datenschutz.html">Datenschutzhinweise der Finanzverwaltung</NewTabLink> zur Kenntnis; so verlangt es der Lizenzvertrag zu
         ERiC.
+      </p>
+      <p className="small muted" style={{ margin: 0 }}>
+        Beim Prüfen und Senden schreibt ERiC Protokolldateien. Sie bleiben auf dem Server dieser Installation. Nur im Supportfall und nur mit deiner
+        ausdrücklichen Erlaubnis gehen sie an den Hersteller der Software.
       </p>
       {bestaetigt ? (
         <span className="small">Bestätigt am {formatDate(bestaetigt)}.</span>
