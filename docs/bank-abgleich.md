@@ -55,14 +55,24 @@ Oft ist die Abbuchung da, bevor der Beleg gebucht ist. Buchst du sie dann als Ka
 
 | Status | Wann | Was du tust |
 | --- | --- | --- |
-| **Wartet auf Beleg** | Sie nennt die Kennung einer Überweisung aus OpenBuch, oder IBAN und Rechnungsnummer passen. | **Beleg öffnen** und buchen, dann ordnet OpenBuch sie zu. Mit **Gehört nicht dazu** gibst du sie nach einer Rückfrage frei. |
-| **Zu diesem Beleg?** | IBAN und Betrag passen, auch mit Skonto, sie ist nicht älter als der Beleg, nennt keine andere Rechnung, und kein zweiter Beleg kommt infrage. Nennt die Bank keine IBAN, zählt der Name. | **Ja, gehört dazu** hält sie für den Beleg fest. **Nein** gibt sie frei; OpenBuch fragt zu diesem Beleg nicht noch einmal. |
+| **Wartet auf Beleg** | Sie nennt die Kennung einer Überweisung aus OpenBuch, oder IBAN und Rechnungsnummer passen. Ebenso, wenn der Lieferant genau diesen Betrag mit der Gläubiger-ID einzieht, mit der er schon früher abgebucht hat. | **Beleg öffnen** und buchen, dann ordnet OpenBuch sie zu. Mit **Gehört nicht dazu** gibst du sie nach einer Rückfrage frei. |
+| **Zu diesem Beleg?** | Der Betrag passt, auch mit Skonto, und dazu die Rechnungsnummer, die IBAN oder der Name des Lieferanten. Sie nennt keine andere Rechnung, und kein zweiter Beleg kommt infrage. Der Name allein zählt vom Belegdatum bis 30 Tage nach der Fälligkeit. | **Ja, gehört dazu** hält sie für den Beleg fest. **Nein** gibt sie frei; OpenBuch fragt zu diesem Beleg nicht noch einmal. |
+| **Schon bezahlt?** | Sie nennt eine Rechnung dieses Lieferanten, die über denselben Betrag schon bezahlt ist. | [Zurückfordern](#doppelt-bezahlt) oder **Anders zuordnen**. |
 
+- Eine andere IBAN schließt nichts aus: Viele Lieferanten ziehen von einem anderen Konto ein, als auf der Rechnung steht.
 - Kürzel wie „RE“ oder „Rechnung“, Satzzeichen und führende Nullen zählen bei der Rechnungsnummer nicht, und die kürzere darf das Ende der längeren sein: „Rechnung 77“ passt zu RE-2026-0077.
 - Eine Abbuchung, die eine andere Rechnung nennt oder zum Beleg eines anderen Monats gehört, hält OpenBuch nicht auf.
 - Bucht die Bank mehrere Überweisungen einer Datei als eine Summe ab, fragt OpenBuch nach allen Belegen darin. Sind alle gebucht, teilt es die Abbuchung mit **Ja, gehört dazu** auf sie auf.
 
 Ist die Abbuchung schon als Kategorie gebucht, wenn der Beleg kommt, steht das am Beleg, vor dem Buchen und vor dem Überweisen: „Am 17.09.2026 schon bezahlt und als Bürobedarf (4930) gebucht“. **Zahlung zu diesem Beleg umhängen** hebt die alte Zuordnung auf und ordnet die Zahlung dem Beleg zu, in einem Schritt; **Buchen und Zahlung umhängen** bucht den Beleg gleich mit. Ist der Monat schon gemeldet, gilt beides ab heute und die gemeldete Voranmeldung bleibt, wie sie ist.
+
+### Doppelt bezahlt
+
+Du hast überwiesen, und der Lieferant bucht trotzdem ab, oder eine Rechnung ging zweimal hinaus. Keine Regel bucht die zweite Zahlung als Ausgabe. Am Umsatz steht, seit wann die Rechnung bezahlt ist:
+
+- **Als Forderung behalten** legt unter [Sonstige Posten](sonstige-posten.md) eine Rückforderung an den Lieferanten an und ordnet ihr die Abbuchung zu. Gewinn und Umsatzsteuer ändern sich nicht. Kommt das Geld zurück, ordnest du den Eingang diesem Posten zu.
+- **Anders zuordnen**, wenn die Zahlung zu etwas anderem gehört.
+- Eine Lastschrift gibst du acht Wochen lang ohne Grund zurück: **Weitere Möglichkeiten › Nachweisen oder reklamieren** ([Fristen](bank-klaeren.md)).
 
 ## Beleg zur Abbuchung
 

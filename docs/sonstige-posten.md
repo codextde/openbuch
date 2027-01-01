@@ -18,6 +18,7 @@ Unter **Geld › Sonstige Posten** steht, was außerhalb von Rechnungen und Bele
 | Darlehen vom Gesellschafter | nur GmbH und UG, nach Restlaufzeit | 0731, 0740, 0750 | 3511, 3514, 3517 |
 | Darlehen an Gesellschafter | nur GmbH und UG | 1381 | 1307 |
 | Einlage eines stillen Gesellschafters | nur mit Bilanz ([Stille Gesellschaft](stille-gesellschaft.md)) | 0760 | 3520 |
+| Rückforderung an Lieferanten | Du hast [doppelt](bank-abgleich.md#doppelt-bezahlt) oder zu viel gezahlt und bekommst Geld zurück | 1500 | 1300 |
 | Anzahlung ohne Rechnung | nur mit Bilanz ([Geleistete Anzahlungen](anzahlungen-geleistet.md)) | 1510 | 1180 |
 
 In einer Personengesellschaft (GbR, PartG, OHG, KG, GmbH & Co. KG) ordnest du Geld der Gesellschafter im Bankabgleich als [Einlage oder Entnahme](bank-privatkonto.md) zu. Ein verzinstes Darlehen eines Gesellschafters gehört dort zu seinem Sonderbetriebsvermögen, das OpenBuch nicht führt. Auch Darlehen der Mitglieder an ihre Genossenschaft führt OpenBuch nicht.

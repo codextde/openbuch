@@ -111,6 +111,45 @@ async function wischen(page: Page, element: Locator, strecke: number) {
   await cdp.detach();
 }
 
+/** Beleg 1 ist bezahlt, und der Lieferant zieht trotzdem noch ein; Beleg 7 liegt zweimal unter „Überweisungen“ */
+async function zweimalBezahlt(page: Page) {
+  const zahlungen = await import("../src/server/modules/zahlungen/index.ts");
+  await abbuchungen([[1, "Lastschrift zu KN-1001", "-119,00"]]);
+  await gehe(page, "/bank?filter=offen");
+  const zeile = page.locator(".tx-wrap").filter({ hasText: "Lastschrift zu KN-1001" });
+  await expect(zeile).toContainText("Schon bezahlt?");
+  await umsatzWaehlen(zeile.locator(".tx-row"));
+  const panel = page.getByRole("complementary", { name: "Zuordnung" });
+  await expect(panel).toContainText("Diese Rechnung ist schon bezahlt am");
+  expect(await axeVerstoesse(page, undefined, ".tx-panel"), "Schon bezahlt").toEqual([]);
+  await panel.getByRole("button", { name: "Als Forderung behalten" }).click();
+  await expect(zeile).toHaveCount(0);
+  await gehe(page, "/posten");
+  await expect(page.getByRole("link", { name: /Doppelt bezahlt: Beleg KN-1001/ })).toBeVisible();
+
+  for (const documentId of [await beleg(7, false), await beleg(7, false)]) {
+    const angaben = {
+      documentId,
+      empfaenger: "Kontor 7 GmbH",
+      iban: "DE02 1203 0000 0000 2020 51",
+      betrag: 833_00,
+      faellig: null,
+      zweck: "KN-1007",
+      skonto: null,
+    };
+    await zahlungen.vorabSpeichern(ACTOR, zahlungen.vorabSchema.parse(angaben));
+  }
+  await gehe(page, "/ueberweisungen");
+  const frage = page.getByText("Sieht aus wie der Beleg KN-1007, der auch in dieser Liste steht");
+  await expect(frage).toHaveCount(2);
+  expect(await axeVerstoesse(page), "Zwei gleiche Rechnungen").toEqual([]);
+  await page
+    .getByRole("button", { name: /Kontor 7 GmbH.*: Das sind zwei verschiedene Rechnungen/ })
+    .first()
+    .click();
+  await expect(frage).toHaveCount(0);
+}
+
 test("überweist einen Beleg vor dem Buchen und nimmt Vorschläge mit einem Wisch an oder lehnt sie ab", async ({ browser }) => {
   const context = await browser.newContext({ viewport: LAPTOP, hasTouch: true });
   await vorschauAnheften(context);
@@ -162,5 +201,6 @@ test("überweist einen Beleg vor dem Buchen und nimmt Vorschläge mit einem Wisc
 
   await page.setViewportSize(LAPTOP);
   await zahlungVorDemBeleg(page);
+  await zweimalBezahlt(page);
   await context.close();
 });

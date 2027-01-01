@@ -96,7 +96,9 @@ Die Datei enthält je Datum einen Block. Manche Banken nehmen nur einen Termin j
 | Eine [Reise](reisekosten.md), an der weniger offen ist, als die vorbereitete Erstattung überweist | Sie geht nicht hinaus, bis der Betrag stimmt |
 | Einen Dauerauftrag über denselben Betrag, den du in OpenBuch eingerichtet hast | Ein Hinweis steht an der Zeile |
 
-Überweist du trotzdem, merkt sich OpenBuch das Paar: Zu diesen zwei Belegen oder Überweisungen fragt es nicht noch einmal, und jeder Auftrag aus demselben Klick lässt sich danach senden.
+**Trotzdem weiter** gilt nur für die Überweisung, die du gerade gewählt hast. Liegt dieselbe Rechnung zweimal da und du bezahlst eine, fragt die andere weiter und nennt die erste Zahlung. Zwei gelten erst dann als verschiedene Rechnungen, wenn du an der Zeile oder in der Rückfrage **Das sind zwei verschiedene Rechnungen** wählst oder beide mit demselben Klick bestätigst. Verwirfst du einen Auftrag davon, lehnt die Bank ihn ab oder vermerkst du die Überweisung als **Nicht ausgeführt**, fragt OpenBuch wieder.
+
+Ein Auftrag, den du schon bestätigt hast, geht auch später hinaus. Ist die andere Rechnung inzwischen ohne einen Auftrag aus OpenBuch bezahlt, etwa mit der App deiner Bank, sagt er das beim Senden und bleibt liegen.
 
 Eine Vertragsnummer, die jeden Monat auf der Rechnung steht, gilt hier nicht als Rechnungsnummer: wenn sie aus der [Vorlage](belege-dauerbelege.md) kommt oder derselbe Lieferant sie schon in mehreren früheren Monaten verwendet hat.
 
