@@ -176,7 +176,8 @@ test("Zwei Fenster scannen gleichzeitig: Jedes behält seinen Beleg", async () =
   await hochladen(erstes);
   await expect(erstes.getByRole("heading", { name: "Beleg hochgeladen" })).toBeVisible();
   await expect.poll(() => erstes.evaluate(aufDemGeraet)).toMatchObject({ seiten: seitenZweites });
-  await erstes.getByLabel("Ohne Netz scannen").uncheck();
+  // click statt uncheck: Der Haken kommt mit der Absage zurück
+  await erstes.getByLabel("Ohne Netz scannen").click();
   await expect(erstes.getByRole("alert")).toContainText("liegt noch ein angefangener Beleg");
 
   await zweites.close();
