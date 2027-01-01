@@ -20,8 +20,12 @@ export function DatevVorschlagCard({ years, aktuellesJahr }: { years: number[]; 
         Konto. Auch noch nicht gebuchte Belege sind dabei.
       </p>
       <p className="small" style={{ margin: 0 }}>
-        Mit der neuen Version von DATEV Belege online kann sie dieses ZIP nicht einlesen, das plant DATEV ab Ende 2027. Frag vorher nach, welche sie nutzt, und gib
-        die Belege sonst <Link to="/einstellungen" search={{ bereich: "steuerberatung" }}>per E-Mail weiter</Link>.
+        Mit der neuen Version von DATEV Belege online kann sie dieses ZIP nicht einlesen, das plant DATEV ab Ende 2027. Frag vorher nach, welche sie nutzt, und
+        gib die Belege sonst{" "}
+        <Link to="/einstellungen" search={{ bereich: "steuerberatung" }}>
+          per E-Mail weiter
+        </Link>
+        .
       </p>
       <div className="form-grid">
         <Field label="Jahr">

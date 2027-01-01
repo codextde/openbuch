@@ -77,7 +77,7 @@ describe.skipIf(!testDatabaseUrl)("Übertragung an DATEV (Postgres)", { timeout:
 
   it("sendet erst die Belege, dann den Stapel mit Verweisen darauf, und grün wird der Monat erst mit dem letzten Beleg", async () => {
     await verbinde();
-    expect(await m.datevVorschau(MAERZ)).toMatchObject({ befunde: [], buchungen: 3, belege: 3, datei: null, schonUebertragen: false });
+    expect(await m.datevVorschau(MAERZ)).toMatchObject({ befunde: [], buchungen: 4, belege: 3, datei: null, schonUebertragen: false });
     expect((await maerz()).stand).toBe("offen");
     datev.warten = 1;
     const { id } = await sende();
@@ -100,7 +100,7 @@ describe.skipIf(!testDatabaseUrl)("Übertragung an DATEV (Postgres)", { timeout:
     await lauf();
     expect((await letzte()).status).toBe("pruefung");
     await lauf();
-    expect(await letzte()).toMatchObject({ status: "uebertragen", buchungen: 3, belege: 2, belege_offen: 1, dateiname: "EXTF_Buchungsstapel_2026-03.csv" });
+    expect(await letzte()).toMatchObject({ status: "uebertragen", buchungen: 4, belege: 2, belege_offen: 1, dateiname: "EXTF_Buchungsstapel_2026-03.csv" });
     expect(await maerz()).toMatchObject({ stand: "unvollstaendig", belegeOffen: 1, belegeFehler: 1 });
     expect(await exporte()).toBe(1);
     const foto = (await m.datevMonat(MAERZ))!.belege.find((b) => b.quelleId === quelle.webp)!;
@@ -148,7 +148,7 @@ describe.skipIf(!testDatabaseUrl)("Übertragung an DATEV (Postgres)", { timeout:
     // Nur ein Mensch gibt die Buchungen frei
     await expect(sende()).rejects.toThrow("fehlt DATEV nichts");
     await m.entscheideUebertragung(ACTOR, { id: (await letzte()).id, was: "nicht_angekommen" });
-    expect(await maerz()).toMatchObject({ stand: "fehler", buchungenOffen: 3 });
+    expect(await maerz()).toMatchObject({ stand: "fehler", buchungenOffen: 4 });
     await ganzerMonat();
     expect((await letzte()).status).toBe("uebertragen");
     expect(datev.auftraege).toHaveLength(1);
@@ -191,7 +191,7 @@ describe.skipIf(!testDatabaseUrl)("Übertragung an DATEV (Postgres)", { timeout:
     await ganzerMonat();
     expect(await letzte()).toMatchObject({ status: "fehler", code: "1008838", hilfe: "https://wissensplattform.apps.datev.de/help/document/1008838" });
     expect((await letzte()).meldung).toContain("Die Kanzlei gibt es frei");
-    expect(await maerz()).toMatchObject({ stand: "fehler", buchungenOffen: 3 });
+    expect(await maerz()).toMatchObject({ stand: "fehler", buchungenOffen: 4 });
     expect([await exporte(), await vergeben()]).toEqual([0, 0]);
     datev.mandanten.get("29098-55003")!.jahre = [{ von: "2026-01-01", bis: "2026-12-31", laenge: 6, rahmen: 3 }];
     expect((await m.datevVorschau(MAERZ)).befunde).toEqual([{ schwere: "sperre", text: expect.stringContaining("in DATEV 6 Stellen, im Stapel 4") }]);
@@ -318,7 +318,6 @@ describe.skipIf(!testDatabaseUrl)("Übertragung an DATEV (Postgres)", { timeout:
     expect(zeilen(dritter.bytes)).toHaveLength(zeilen(erster!.bytes).length + zeilen(zweiter!.bytes).length - 2);
     expect(await vergeben()).toBe(vorher);
     expect(anzahl(PUT)).toBe(3);
-    
   });
 
   it("fragt nach, wenn Buchungen schon in einer heruntergeladenen Datei stehen", async () => {

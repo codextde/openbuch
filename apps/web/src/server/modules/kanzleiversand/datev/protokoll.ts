@@ -48,7 +48,8 @@ export async function sende(umgebung: DatevUmgebung, url: string, init: RequestI
       dauerMs: Math.round(performance.now() - beginn),
       ...werte,
     });
-  const antwort = await ausgehend(url, { ...init, signal: AbortSignal.timeout(fristMs) })
+  // Eigene Verbindung: Bricht eine wiederverwendete ab, sendet Bun die Anfrage von selbst noch einmal
+  const antwort = await ausgehend(url, { ...init, keepalive: false, signal: AbortSignal.timeout(fristMs) })
     .then(async (response): Promise<Antwort> => ({ status: response.status, kopf: response.headers, text: await lies(response) }))
     .catch(async (error: unknown) => {
       await halteFest({ status: null, antwort: `Keine Antwort: ${networkErrorText(error)}` });

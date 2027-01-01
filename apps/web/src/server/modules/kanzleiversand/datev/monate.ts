@@ -185,10 +185,9 @@ export async function datevStoerungen(): Promise<DatevStoerung[]> {
           },
         ]
       : []),
-    ...letzte
-      .flatMap(({ id, monat, status, meldung }) => {
-        const ausgang = AUSGANG[status];
-        return ausgang ? [{ id, titel: `${titel(monat)} ${ausgang}`, text: meldung ?? "Sieh unter Exporte › DATEV nach." }] : [];
-      }),
+    ...letzte.flatMap(({ id, monat, status, meldung }) => {
+      const ausgang = AUSGANG[status];
+      return ausgang ? [{ id, titel: `${titel(monat)} ${ausgang}`, text: meldung ?? "Sieh unter Exporte › DATEV nach." }] : [];
+    }),
   ];
 }

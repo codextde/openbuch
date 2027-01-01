@@ -132,6 +132,14 @@ export async function zielVerbinden(host: string, port: number, timeoutMs: numbe
 const mitFrist = <T>(versprechen: Promise<T>, signal: AbortSignal) =>
   Promise.race([versprechen, new Promise<never>((_, reject) => signal.addEventListener("abort", () => reject(signal.reason), { once: true }))]);
 
+const OHNE_VERBINDUNG = new Set(["ECONNREFUSED", "EHOSTUNREACH", "ENETUNREACH", "UND_ERR_CONNECT_TIMEOUT"]);
+
+/** Reißt die Verbindung nach dem Senden ab, kann die Anfrage angekommen sein. An die nächste Adresse geht dann nur, was bloß liest */
+function darfWeiter(method: string | undefined, error: unknown): boolean {
+  const { code, cause } = error as { code?: unknown; cause?: { code?: unknown } };
+  return (method ?? "GET") === "GET" || OHNE_VERBINDUNG.has(String(code ?? cause?.code));
+}
+
 /**
  * fetch an die geprüfte Adresse des Hosts, mit dem Namen im Host-Header und bei HTTPS für das Zertifikat. Folgt keiner
  * Weiterleitung. Geht die Anfrage über den ausgehenden Proxy, bekommt er den Namen und löst ihn auf; Haben prüft dann nur ein
@@ -180,7 +188,7 @@ export async function fetchAnZiel(
       } as RequestInit);
     } catch (error) {
       fehler = error;
-      if (signal.aborted) break;
+      if (signal.aborted || !darfWeiter(init.method, error)) break;
     }
   }
   throw fehler;
