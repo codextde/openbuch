@@ -43,7 +43,7 @@ Notiere PIN und PUK und bewahre sie getrennt auf. Ohne sie lässt sich die TSE s
 
 Gib ihr einen Namen, etwa „Tresen“, und trage Hersteller und Modell des Geräts ein; das Finanzamt fragt danach. Mit dem Anlegen ist eine echte Kasse in Betrieb. Von da an geht Bargeld von Kunden nur noch über sie: [Rechnung bar bezahlt](kasse-rechnung.md) und [Bareinnahme ohne Rechnung](kasse-bareinnahme.md) im Kassenbuch verweisen auf die Ladenkasse.
 
-Unter **Tasten** legst du fest, welche Artikel groß auf dem Bildschirm stehen. Wer verkaufen darf, regelst du unter [Benutzer und Rechte](rechte.md): Die Vorlage „Verkauf im Laden“ gibt nur die Kasse frei.
+Unter **Tasten** legst du fest, welche Artikel groß auf dem Bildschirm stehen. Wer verkaufen darf, regelst du mit den [Rechten je Person](rechte.md): Die Vorlage „Verkauf im Laden“ gibt nur die Kasse frei.
 
 ## Kartengerät
 
@@ -66,7 +66,7 @@ Bis dahin erinnert dich die Übersicht mit der Frist.
 
 ## Was ab 2028 gilt
 
-Ab dem 1. Januar 2028 ist eine elektronische Kasse Pflicht, wenn dein Gesamtumsatz über 100.000 € liegt und davon 12.000 € oder mehr bar eingehen ([§ 146b AO](kasse-registrierkasse.md#kasse-beim-finanzamt-melden)). Das Datenformat, mit dem die TSE signiert, läuft Ende 2028 aus; OpenBuch verkauft danach erst wieder nach einem Update.
+Ab dem 1. Januar 2028 ist eine elektronische Kasse Pflicht, wenn dein Gesamtumsatz über 100.000 € liegt und davon 12.000 € oder mehr bar eingehen (§ 146b AO, [BGBl. 2026 I Nr. 412](https://www.recht.bund.de/bgbl/1/2026/412/regelungstext.pdf?__blob=publicationFile&v=1)). Das Datenformat, mit dem die TSE signiert, läuft Ende 2028 aus; OpenBuch verkauft danach erst wieder nach einem Update.
 
 ## Was die Kasse nicht kann
 

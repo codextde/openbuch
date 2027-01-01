@@ -18,6 +18,7 @@ Beim Einladen wählst du die Rolle und eine Vorlage. **Einzeln festlegen** zeigt
 | Mitarbeiter | **Belege einreichen** | Belege hochladen und ausfüllen. Bucht nichts, sieht keine Zahlen. |
 | Mitarbeiter | **Büro** | Angebote und Rechnungen schreiben, abschließen und mahnen, Kontakte pflegen, Belege erfassen |
 | Mitarbeiter | **Buchhaltung** | Dazu Belege buchen, Bank, Kasse, Anlagen, Auswertungen, Steuern vorbereiten, Exporte. Ohne Lohn, Zahlungen, Senden an das Finanzamt und Einstellungen |
+| Mitarbeiter | **Verkauf im Laden** | An der [Ladenkasse](ladenkasse-verkaufen.md) verkaufen, stornieren und abschließen, sonst nichts |
 | Mitarbeiter | **Nur lesen** | Alles außer Lohn, Einstellungen und Zugängen ansehen |
 | Mitarbeiter | **Lohn** | Mitarbeiter, Abrechnungen und die Angaben zum Lohn in den Einstellungen, sonst nichts |
 | Steuerberatung | **Liest nur** | Der [Lesezugang](steuerberatung.md) wie bisher |
@@ -36,6 +37,7 @@ Je Bereich wählst du **Kein Zugriff**, **Ansehen** oder **Bearbeiten**. Was sic
 | Belege buchen | Belege buchen, stornieren und verrechnen, Dauerbelege |
 | Bank | Umsätze abrufen und zuordnen, [Töpfe](bank-toepfe.md) |
 | Kasse | Einnahmen und Ausgaben, Kassensturz |
+| Ladenkasse | Im Laden [verkaufen](ladenkasse-verkaufen.md), stornieren, Geld bewegen und abschließen; einrichten kann sie nur der Inhaber |
 | Überweisungen und Lastschriften | [Zahlungen](ueberweisungen.md) vorbereiten, Dateien für die Bank erstellen und, wenn es eingeschaltet ist, [an die Bank senden und freigeben](ueberweisungen-senden.md) |
 | Anlagen und Fahrtenbuch | Anlagen, Abschreibungen, Fahrten und Darlehen |
 | Buchhaltung und Auswertungen | Freie Buchungen, Planung, Jahresabschluss |

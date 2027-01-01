@@ -7,7 +7,7 @@ description: >-
 
 # Kasse im Laden
 
-Die Grundlagen stehen unter [Kassenbuch](kasse.md). Diese Seite beschreibt, was OpenBuch für Läden, Cafés und Restaurants dazutut. Ein Kassensystem mit TSE ersetzt es nicht: Die Einzelverkäufe zeichnet deine Registrierkasse auf, OpenBuch bucht ihre Tagesabschlüsse. Statt sie einzutragen, kannst du sie auch [aus einer Datei einlesen](kasse-registrierkasse.md).
+Die Grundlagen stehen unter [Kassenbuch](kasse.md). Diese Seite beschreibt, was OpenBuch für Läden, Cafés und Restaurants dazutut. Die Einzelverkäufe zeichnet eine Kasse mit TSE auf: die [Ladenkasse](ladenkasse-einrichten.md) von OpenBuch, die ihre Abschlüsse selbst bucht, oder deine Registrierkasse. Deren Abschlüsse trägst du hier ein oder [liest sie aus einer Datei ein](kasse-registrierkasse.md).
 
 ## Kasse eröffnen
 

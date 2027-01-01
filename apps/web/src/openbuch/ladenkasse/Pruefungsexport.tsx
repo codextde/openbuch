@@ -17,7 +17,7 @@ type Vorschau = Awaited<ReturnType<typeof bereiteKassenexportVorFn>>;
 
 const mehr = (n: number, eins: string, viele: string) => `${n} ${n === 1 ? eins : viele}`;
 
-/** Export für Kassennachschau und Außenprüfung (§ 146b, § 147 Abs. 6 AO): DSFinV-K und die Aufzeichnungen der TSE */
+/** Export für Kassennachschau und Außenprüfung (§ 146d, § 147 Abs. 6 AO): DSFinV-K und die Aufzeichnungen der TSE */
 export function Pruefungsexport({ kassen }: { kassen: Pruefung["kassen"] }) {
   const heute = useHeute();
   const bereite = useServerFn(bereiteKassenexportVorFn);

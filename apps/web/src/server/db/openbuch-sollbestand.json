@@ -1898,6 +1898,48 @@
         "function": "public.haben_openbuch_ladenkasse_nur_echt()"
       },
       {
+        "table": "public.openbuch_ladenkasse_kartengeraete",
+        "name": "openbuch_ladenkasse_kartengeraete_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_kartengeraete_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_ladenkasse_kartengeraete FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_kartengeraete",
+        "name": "openbuch_ladenkasse_kartengeraete_fest",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_kartengeraete_fest BEFORE INSERT OR DELETE OR UPDATE ON public.openbuch_ladenkasse_kartengeraete FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_ladenkasse_kartengeraet()",
+        "function": "public.haben_openbuch_ladenkasse_kartengeraet()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_kartengeraete",
+        "name": "openbuch_ladenkasse_kartengeraete_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_kartengeraete_no_truncate BEFORE TRUNCATE ON public.openbuch_ladenkasse_kartengeraete FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_kartenzahlungen",
+        "name": "openbuch_ladenkasse_kartenzahlungen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_kartenzahlungen_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_ladenkasse_kartenzahlungen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_kartenzahlungen",
+        "name": "openbuch_ladenkasse_kartenzahlungen_fest",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_kartenzahlungen_fest BEFORE INSERT OR DELETE OR UPDATE ON public.openbuch_ladenkasse_kartenzahlungen FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_ladenkasse_kartenzahlung()",
+        "function": "public.haben_openbuch_ladenkasse_kartenzahlung()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_kartenzahlungen",
+        "name": "openbuch_ladenkasse_kartenzahlungen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_kartenzahlungen_no_truncate BEFORE TRUNCATE ON public.openbuch_ladenkasse_kartenzahlungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_ladenkasse_mitteilungen",
         "name": "openbuch_ladenkasse_mitteilungen_append_only",
         "enabled": "O",
@@ -1931,6 +1973,13 @@
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_ladenkasse_positionen_audit AFTER INSERT ON public.openbuch_ladenkasse_positionen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
         "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_positionen",
+        "name": "openbuch_ladenkasse_positionen_karte",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_positionen_karte BEFORE INSERT ON public.openbuch_ladenkasse_positionen FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_ladenkasse_karte_offen()",
+        "function": "public.haben_openbuch_ladenkasse_karte_offen()"
       },
       {
         "table": "public.openbuch_ladenkasse_positionen",
@@ -1980,6 +2029,13 @@
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_ladenkasse_streichungen_audit AFTER INSERT ON public.openbuch_ladenkasse_streichungen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
         "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_streichungen",
+        "name": "openbuch_ladenkasse_streichungen_karte",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_streichungen_karte BEFORE INSERT ON public.openbuch_ladenkasse_streichungen FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_ladenkasse_karte_offen()",
+        "function": "public.haben_openbuch_ladenkasse_karte_offen()"
       },
       {
         "table": "public.openbuch_ladenkasse_streichungen",
@@ -2120,6 +2176,13 @@
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_ladenkasse_zahlversuche_audit AFTER INSERT ON public.openbuch_ladenkasse_zahlversuche FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
         "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_zahlversuche",
+        "name": "openbuch_ladenkasse_zahlversuche_karte",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_zahlversuche_karte BEFORE INSERT ON public.openbuch_ladenkasse_zahlversuche FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_ladenkasse_karte_offen()",
+        "function": "public.haben_openbuch_ladenkasse_karte_offen()"
       },
       {
         "table": "public.openbuch_ladenkasse_zahlversuche",
@@ -4402,6 +4465,30 @@
         "securityDefiner": false,
         "sourceHash": "7f97273603622632f6dc15bbb47333040422caa749d1eaef49ffd7a9acadd52f",
         "definitionHash": "a5c112c5abbefaac59ebec3c4dcafc0e1410cfdddbc21076f31ce577d8890d4d"
+      },
+      {
+        "name": "public.haben_openbuch_ladenkasse_karte_offen()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "bda3fc2341e86e7d3e9eb8c98035b242d453d587d7de6e31b798d2b439038d21",
+        "definitionHash": "25b775d581253aa7a5f1ad02a5c31aa1058e0b0ea0d11282cb4fedc8e4750e53"
+      },
+      {
+        "name": "public.haben_openbuch_ladenkasse_kartengeraet()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "8b3fc4b740ce4b138b61a3e2c7f1427a1693a7534b2b8683ea1ba86a9b0b0bcd",
+        "definitionHash": "04fa17de5d66c2f5b3a43c465c6843239ee9c688195fc66b799c93adcba76d65"
+      },
+      {
+        "name": "public.haben_openbuch_ladenkasse_kartenzahlung()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "af96b4761b722c16f1c97b97572fe2856fade18b9bd5378a1eb53b2c4493cf15",
+        "definitionHash": "bc817655e3cbd3c3618ae3242fc5c30f4d8803def554f9ff263ce3c274506530"
       },
       {
         "name": "public.haben_openbuch_ladenkasse_nur_echt()",

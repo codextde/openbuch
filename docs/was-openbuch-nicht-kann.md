@@ -44,8 +44,8 @@ Einiges darf eine freie Software zum Selbst-Betreiben nicht: Es braucht eine Zul
 
 | Nicht selbst | Warum | Stattdessen |
 | --- | --- | --- |
-| Ladenkasse mit Bon | Gibt es noch nicht. Zertifiziert sein muss nur die Sicherheitseinrichtung (TSE, § 146a AO), nicht das Kassenprogramm | Deine Registrierkasse; OpenBuch [liest ihre Tagesabschlüsse](kasse-registrierkasse.md) nach DSFinV-K oder CSV |
-| Kasse beim Finanzamt melden | Mitteilung nur elektronisch (§ 146a Abs. 4 AO), OpenBuch sendet sie noch nicht | [Angaben aus dem Export](kasse-registrierkasse.md#kasse-beim-finanzamt-melden) zum Kopieren in Mein ELSTER |
+| Ladenkasse ohne eigene TSE | Jeder Verkauf muss durch eine zertifizierte Sicherheitseinrichtung (TSE, § 146a AO). Das Kassenprogramm braucht kein Zertifikat, und OpenBuch hat auch keins | Die [Ladenkasse](ladenkasse-einrichten.md) mit deiner TSE von fiskaly oder Epson. Was sie ablehnt, steht [dort](ladenkasse-einrichten.md#was-die-kasse-nicht-kann); dafür nimm eine Registrierkasse, OpenBuch [liest ihre Tagesabschlüsse](kasse-registrierkasse.md) |
+| Kasse beim Finanzamt melden | Mitteilung nur elektronisch (§ 146a Abs. 4 AO), OpenBuch sendet sie nicht | Alle Angaben zum Kopieren in Mein ELSTER, für die [Ladenkasse](ladenkasse-einrichten.md#kasse-beim-finanzamt-melden) und aus dem Export einer [Registrierkasse](kasse-registrierkasse.md#kasse-beim-finanzamt-melden) |
 
 ## Kanzlei, Behörden und Register
 
@@ -67,6 +67,7 @@ Diese Anbindungen sind nach der Beschreibung des Anbieters gebaut und gegen nach
 | [Amazon Business](amazon-business.md) | Die ersten Belege mit der Bestellübersicht bei Amazon vergleichen |
 | [Überweisungen an die Bank senden](ueberweisungen-senden.md) | Eine Überweisung mit kleinem Betrag auf ein eigenes Konto. Die [SEPA-Datei](ueberweisungen.md) geht ohne diese Anbindung |
 | [Mollie, SumUp, GoCardless](bank-mollie-sumup-gocardless.md), [Klarna](bank-klarna.md) und [Qonto](bank-qonto.md) | Nach dem ersten Abruf Summe und Stand mit dem Anbieter vergleichen |
+| [Ladenkasse](ladenkasse-einrichten.md) mit TSE von fiskaly oder Epson und Kartengeräten von SumUp und Stripe | Zuerst eine Testkasse. Danach mit der echten TSE einen Artikel verkaufen, stornieren, abschließen und den Export mit der Steuerberatung ansehen |
 | [Online bezahlen](kundenportal-bezahlen.md) im Kundenportal | Eine eigene Rechnung über einen kleinen Betrag bezahlen und ansehen, ob die Zahlung gebucht wird. Testschlüssel nimmt OpenBuch nicht an |
 | [Umzug aus Lexware Office](lexoffice-api.md) über die API | Kündige erst, wenn der Abgleich für jedes Jahr aufgeht |
 | [ELStAM](lohn-elstam.md) und [Lohnsteuerbescheinigung](lohn-bescheinigung.md) direkt über ERiC | Die erste Meldung als Testübermittlung, danach das Protokoll in Mein ELSTER lesen |

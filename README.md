@@ -71,7 +71,7 @@ Die vollständige Liste mit allem, was du dafür selbst anmeldest, steht unter [
 | | Grund | Stattdessen |
 | --- | --- | --- |
 | Lohnmeldungen an Krankenkassen und Rentenversicherung (DEÜV, Beitragsnachweise) | Das dürfen nur Programme mit Systemprüfung der ITSG (§ 95b SGB IV) | Die Werte aus OpenBuch ins [SV-Meldeportal](https://info.sv-meldeportal.de/) eintragen, oder ein Lohnbüro |
-| Ladenkasse | Gibt es noch nicht, OpenBuch führt nur ein Kassenbuch. Erlaubt ist sie mit deiner eigenen zertifizierten Sicherheitseinrichtung (TSE, § 146a AO) | Ein Kassensystem; seine [Tagesabschlüsse](docs/kasse-registrierkasse.md) liest OpenBuch ein |
+| Ladenkasse ohne eigene TSE | Jeder Verkauf braucht deine zertifizierte Sicherheitseinrichtung (TSE, § 146a AO). Mit ihr [verkaufst du in OpenBuch](docs/ladenkasse-einrichten.md), mit echten Geräten erprobt ist das noch nicht | Ein Kassensystem; seine [Tagesabschlüsse](docs/kasse-registrierkasse.md) liest OpenBuch ein |
 | Geschäftskonto, Karten, Zahlungen annehmen | Dafür braucht es eine Erlaubnis der BaFin | Deine Bank; OpenBuch liest ihre Umsätze |
 | Kontoabruf über FinTS, bis OpenBuch seine Nummer hat | Die Deutsche Kreditwirtschaft registriert jedes Programm einzeln, die [Nummer ist beantragt](docs/installation-fints.md#registrierungsnummer) | Enable Banking, Vivid oder Kontoauszüge als Datei |
 | Direkt mit DATEV verbinden (DATEV Unternehmen online, Rechnungsdatenservice) | Das geht nur als Partner von DATEV mit Vertrag | [Belege von selbst per E-Mail](docs/kanzlei-belegversand.md), Buchungsstapel im DATEV-Format, Zugang für die Steuerberatung |

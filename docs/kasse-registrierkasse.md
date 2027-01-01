@@ -7,7 +7,7 @@ description: >-
 
 # Registrierkasse
 
-OpenBuch hat noch keine eigene Ladenkasse. Eine elektronische Kasse muss jeden Verkauf mit einer zertifizierten technischen Sicherheitseinrichtung absichern (TSE, [§ 146a AO](https://www.gesetze-im-internet.de/ao_1977/__146a.html)). Deine Registrierkasse zeichnet die Einzelverkäufe auf und druckt die Bons, OpenBuch übernimmt ihre Tagesabschlüsse in das [Kassenbuch](kasse.md).
+Diese Seite ist für eine Registrierkasse eines anderen Herstellers. Ohne eine kannst du mit der [Ladenkasse](ladenkasse-einrichten.md) von OpenBuch verkaufen. Jede elektronische Kasse muss einen Verkauf mit einer zertifizierten technischen Sicherheitseinrichtung absichern (TSE, [§ 146a AO](https://www.gesetze-im-internet.de/ao_1977/__146a.html)). Deine Registrierkasse zeichnet die Einzelverkäufe auf und druckt die Bons, OpenBuch übernimmt ihre Tagesabschlüsse in das [Kassenbuch](kasse.md).
 
 ## Abschlüsse einlesen
 

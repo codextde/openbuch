@@ -43,5 +43,5 @@ description: >-
 
     Bareinnahmen ohne Rechnung nur in Euro und nur positiv; Geld an Kunden zurück geht nur zu einer [Stornorechnung oder Korrektur](kasse-laden.md#geld-an-kunden-zurück).
 - Manuelle Buchungen auf das Kassenkonto sind gesperrt.
-- Keine Registrierkasse und keine Kassensicherungsverordnung (TSE); Haben ist kein Kassensystem für den Ladenverkauf.
+- Das Kassenbuch zeichnet keine einzelnen Verkäufe mit TSE auf. Das macht die [Ladenkasse](ladenkasse-einrichten.md) oder eine Registrierkasse.
 - Ein Kassenbuch je Unternehmen; Z-Bons mehrerer Registrierkassen laufen darin zusammen.

@@ -7,7 +7,7 @@ description: >-
 
 # Ladenkasse für die Prüfung
 
-Das Finanzamt darf ohne Anmeldung in den Laden kommen und die Kasse ansehen ([§ 146b AO](https://www.gesetze-im-internet.de/ao_1977/__146b.html), Kassen-Nachschau). Alles dafür steht unter **Ladenkasse › Für das Finanzamt**.
+Das Finanzamt darf ohne Anmeldung in den Laden kommen und die Kasse ansehen (Kassen-Nachschau, seit 2027 [§ 146d AO](https://www.recht.bund.de/bgbl/1/2026/412/regelungstext.pdf?__blob=publicationFile&v=1)). Alles dafür steht unter **Ladenkasse › Für das Finanzamt**.
 
 ## Daten herausgeben
 
@@ -34,10 +34,10 @@ Unter **Ausfälle der TSE** steht jeder mit Beginn, Ende, Grund und der Zahl der
 
 Kassendaten, Aufzeichnungen der TSE und Ausfälle bewahrst du zehn Jahre auf (§ 147 AO). In OpenBuch lässt sich nichts davon löschen oder ändern, das verhindert schon die Datenbank. Trotzdem gilt:
 
-- **Sicherung:** Die Kassendaten stehen in deiner [Datensicherung](datensicherung.md). Prüfe, dass sie läuft.
+- **Sicherung:** Die Kassendaten stehen in deiner [Datensicherung](installation-backup.md). Prüfe, dass sie läuft.
 - **TSE in der Cloud:** OpenBuch holt ihre Aufzeichnungen jede Nacht ins Archiv. Kündigst du den Vertrag, sichere sie vorher mit **Jetzt sichern**.
 - **TSE im Drucker:** Sichere sie jeden Monat mit **Jetzt sichern** nach Ladenschluss. OpenBuch löscht in der TSE nichts; behalte sie auch, wenn du sie nicht mehr benutzt.
-- **Zertifikat:** Läuft es ab, signiert die TSE nicht mehr. OpenBuch erinnert dich unter [Fristen](finanzamt.md).
+- **Zertifikat:** Läuft es ab, signiert die TSE nicht mehr. OpenBuch erinnert dich unter [Fristen](fristen.md).
 
 ## Was du selbst dokumentierst
 
