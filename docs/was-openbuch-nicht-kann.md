@@ -33,7 +33,7 @@ Einiges darf eine freie Software zum Selbst-Betreiben nicht: Es braucht eine Zul
 | Nicht selbst | Warum | Stattdessen |
 | --- | --- | --- |
 | Geschäftskonto, Karten, Einzahlungen, Kredite | Erlaubnis der BaFin (KWG, ZAG) | Deine Bank: OpenBuch [liest die Umsätze](bank-verbinden.md) und [sendet Überweisungen](ueberweisungen-senden.md) in deinem Auftrag |
-| Kontoabruf über FinTS, ohne eigene Nummer | Die Deutsche Kreditwirtschaft registriert jedes Programm einzeln | [Nummer selbst beantragen](installation-fints.md#eigene-nummer), Enable Banking oder [Auszüge als Datei](bank-import.md) |
+| Kontoabruf über FinTS, bis OpenBuch seine Nummer hat | Die Deutsche Kreditwirtschaft registriert jedes Programm einzeln, die [Nummer ist beantragt](installation-fints.md#registrierungsnummer) | Enable Banking, Vivid oder [Auszüge als Datei](bank-import.md); nur für einen eigenen Build eine [eigene Nummer](installation-fints.md#eigene-nummer) |
 | Überweisungen für andere auslösen | Zahlungsauslösedienst (§ 10 ZAG) | Senden nur für das eigene Unternehmen, sonst die [SEPA-Datei](ueberweisungen.md) |
 | Lastschriften ohne Vertrag einziehen | Den Einzug erlaubt deine Bank, die Gläubiger-ID vergibt die Bundesbank | [So bekommst du beides](rechnungen-lastschrift.md#was-du-vorher-brauchst), OpenBuch erzeugt die Datei |
 | Kartenzahlung und Onlinezahlung selbst abwickeln | Zahlungsdienst mit Erlaubnis | [Stripe, Mollie oder PayPal](kundenportal-bezahlen.md) im Kundenportal |

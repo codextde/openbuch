@@ -42,9 +42,9 @@ Optional. Über FinTS (früher HBCI) holt Haben die Umsätze direkt bei der Bank
 
 ### Registrierungsnummer
 
-FinTS-Zugang gibt es nur für Software, die bei der Deutschen Kreditwirtschaft (DK) registriert ist. **OpenBuch hat noch keine Registrierungsnummer**, deshalb ist FinTS aus, bis du eine [eigene](#eigene-nummer) einträgst.
+FinTS-Zugang gibt es nur für Software, die bei der Deutschen Kreditwirtschaft (DK) registriert ist. **OpenBuch hat noch keine Registrierungsnummer; sie ist seit dem 1. Januar 2027 beantragt.** Bis sie da ist, bleibt FinTS im offiziellen Image aus.
 
-Die Nummer von Haben gilt nur für das unveränderte Original: Die DK registriert das Produkt, nicht die Installation ([Klarstellung der DK in #2423](https://github.com/Speicherstadt/haben/issues/2423)). Ohne FinTS bleiben [Enable Banking](installation-bankabruf.md#kontoabruf-enable-banking), Vivid und der Import von Kontoauszügen.
+Beantrage für das offizielle Image keine eigene Nummer: Die DK registriert das Produkt, nicht die Installation ([Klarstellung der DK in #2423](https://github.com/Speicherstadt/haben/issues/2423)). Nur wer OpenBuch selbst baut oder verändert, registriert [seine Fassung](#eigene-nummer). Die Nummer von Haben gilt nur für das unveränderte Haben. Ohne FinTS bleiben [Enable Banking](installation-bankabruf.md#kontoabruf-enable-banking), Vivid und der Import von Kontoauszügen.
 
 > [!NOTE]
 > Eine neue Nummer gilt nicht sofort bei allen Banken: Die DK gibt Registrierungen gesammelt weiter, und jede Bank übernimmt sie selbst, das dauert Tage bis Wochen ([Hinweis der DK in #654](https://github.com/Speicherstadt/haben/issues/654#issuecomment-6915898298)). Bis dahin lehnt die Bank die Anmeldung ab, etwa mit „FinTS-Produkt ist nicht registriert“ oder „Das Kundenprodukt wird nicht unterstützt.“; Haben weist darauf hin. Dann später noch einmal versuchen.
@@ -137,7 +137,7 @@ Manche Banken laufen über den Zugang einer anderen. **FYRST** nutzt den der Pos
 
 ### Eigene Nummer
 
-OpenBuch ist eine veränderte Fassung von Haben und damit für die DK ein eigenes Produkt. Bis es eine Nummer hat, registrierst du deine Installation selbst.
+Nur für einen eigenen Build: Baust oder veränderst du OpenBuch selbst, ist deine Fassung für die DK ein eigenes Produkt, und du registrierst sie selbst. Für das offizielle Image ist die [Nummer von OpenBuch](#registrierungsnummer) beantragt.
 
 1. Das Formular der [Produktregistrierung](https://www.fints.org/de/hersteller/produktregistrierung) ausfüllen und an die DK schicken, Produktkategorie **Web-Server**, als Produktname „OpenBuch (eigener Build)“. Die Registrierung ist derzeit kostenlos ([FAQ der DK](https://www.fints.org/de/hersteller/faq-produktregistrierung)); die DK nennt 10 bis 15 Werktage.
 2. Die Registrierungsnummer aus der Antwort als `FINTS_PRODUKT_ID` eintragen und Haben neu starten:
