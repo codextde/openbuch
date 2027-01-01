@@ -18,10 +18,10 @@ const DURCHLAUF = "openbuch-bank";
 const ACTOR = "system:openbuch-bank-e2e";
 const heute = currentDay();
 
-/** Beleg 1 über 119 €, 2 über 238 € und so weiter */
-async function beleg(nr: number, buchen: boolean): Promise<string> {
+/** Beleg 1 über 119 €, 2 über 238 € und so weiter; `kopie`: dieselbe Rechnung als andere Datei */
+async function beleg(nr: number, buchen: boolean, kopie = 0): Promise<string> {
   const belege = await import("../src/server/modules/belege/index.ts");
-  const { id } = await belege.uploadDocument(ACTOR, { bytes: new Uint8Array([0xff, 0xd8, 0xff, 0xe0, nr]), filename: `beleg-${nr}.jpg` });
+  const { id } = await belege.uploadDocument(ACTOR, { bytes: new Uint8Array([0xff, 0xd8, 0xff, 0xe0, nr, kopie]), filename: `beleg-${nr}.jpg` });
   await belege.updateDocument(
     ACTOR,
     id,
@@ -124,10 +124,10 @@ async function zweimalBezahlt(page: Page) {
   expect(await axeVerstoesse(page, undefined, ".tx-panel"), "Schon bezahlt").toEqual([]);
   await panel.getByRole("button", { name: "Als Forderung behalten" }).click();
   await expect(zeile).toHaveCount(0);
-  await gehe(page, "/posten");
+  await gehe(page, "/sonstige-posten");
   await expect(page.getByRole("link", { name: /Doppelt bezahlt: Beleg KN-1001/ })).toBeVisible();
 
-  for (const documentId of [await beleg(7, false), await beleg(7, false)]) {
+  for (const documentId of [await beleg(7, false), await beleg(7, false, 1)]) {
     const angaben = {
       documentId,
       empfaenger: "Kontor 7 GmbH",
