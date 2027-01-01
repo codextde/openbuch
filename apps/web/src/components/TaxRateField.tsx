@@ -19,7 +19,7 @@ export function TaxRateField({
   date,
   onChange,
   error,
-  withoutZero = false,
+  selbstGeschuldet = null,
   allowCustom = true,
   extra = [],
   disabled = false,
@@ -34,8 +34,8 @@ export function TaxRateField({
   onChange: (rate: BasisPoints) => void;
   /** Fehler aus der Prüfung des Formulars, etwa ein doppelter Satz */
   error?: string | null | undefined;
-  /** § 13b: nur 19 % und 7 % */
-  withoutZero?: boolean;
+  /** § 13b oder Erwerb: nur 19 % und 7 %, beim Erwerb im 2. Halbjahr 2020 auch 16 % und 5 % */
+  selbstGeschuldet?: string | null;
   /** Freier Text für einen eigenen Satz; bei § 13b nicht */
   allowCustom?: boolean;
   /** Eigene Sätze, die der Beleg schon hat (Aufteilung) */
@@ -46,7 +46,7 @@ export function TaxRateField({
   className?: string;
   style?: CSSProperties;
 }) {
-  const presets = taxRatePresets({ date, withoutZero, extra: [...extra, ...(isCustomRate(value, date, withoutZero) ? [value] : [])] });
+  const presets = taxRatePresets({ date, selbstGeschuldet, extra: [...extra, ...(isCustomRate(value, date, selbstGeschuldet) ? [value] : [])] });
   const [text, setText] = useState(() => taxRateText(value));
   // Blur folgt auf Tab gleich nach der Wahl; er liest den Text, bevor React neu gezeichnet hat
   const currentText = useRef(text);
@@ -85,7 +85,7 @@ export function TaxRateField({
 
   // Über 25 % bleibt der Satz rot stehen, ohne Merkmal (taxRateOnLeave)
   const invalid = taxRateFieldError(value);
-  const isCustom = isCustomRate(value, date, withoutZero) && !typed && !invalid;
+  const isCustom = isCustomRate(value, date, selbstGeschuldet) && !typed && !invalid;
   // Ein Satz der Tabelle, der zum Tag der Leistung nicht galt (16 % nach 2020, 19 % im 2. Halbjahr 2020): Er bleibt stehen,
   // gilt als eigener Satz und sagt, warum
   const outsidePeriod = isCustom && isTableRate(value);

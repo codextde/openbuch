@@ -1,10 +1,13 @@
 import { formatEuro, parseEuro } from "@haben/core";
+import { useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, useState } from "react";
 import { groupedIban } from "../../lib/format.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
+import { useRecht } from "../../openbuch/rechte/use-recht.tsx";
 import { type getTopfUeberweisung, moveTopfFn } from "../../server/functions/toepfe.ts";
+import { bereiteTopfUeberweisungVorFn } from "../../server/functions/zahlungen.ts";
 import { Field } from "../Field.tsx";
 import { FormDialog } from "../FormDialog.tsx";
 import { NoticeBanner } from "../NoticeBanner.tsx";
@@ -64,7 +67,10 @@ export function BewegungDialog({
 
 type Ueberweisung = Awaited<ReturnType<typeof getTopfUeberweisung>>;
 
-/** Den Topf aufs Rücklagekonto überweisen: Code für die Banking-App, danach leert sich der Topf */
+/**
+ * Den Topf aufs Rücklagekonto überweisen: als vorbereitete Überweisung, die danach eine Person freigibt, oder mit dem Code für
+ * die Banking-App. Der Topf leert sich mit der ausgeführten Überweisung, beim Code auf Knopfdruck.
+ */
 export function UeberweisungDialog({
   topfId,
   angaben,
@@ -78,7 +84,16 @@ export function UeberweisungDialog({
 }) {
   const bewegen = useServerFn(moveTopfFn);
   const { busy, notice, run } = useAction();
-  const { topf, konto, name, iban, betrag, zweck, svg } = angaben;
+  const { topf, konto, name, iban, betrag, zweck, svg, vonKonten } = angaben;
+  const vorbereiten = useServerFn(bereiteTopfUeberweisungVorFn);
+  const navigate = useNavigate();
+  const ueberweist = useRecht("zahlungen");
+  const [vonKontoId, setVonKontoId] = useState(vonKonten[0]?.id ?? "");
+  const vorbereitet = () =>
+    void run(async () => {
+      const { id } = await vorbereiten({ data: { topfId, vonKontoId } });
+      await navigate({ to: "/ueberweisungen", search: { zahlung: `eigen:${id}` } });
+    });
   const erledigt = () =>
     void run(async () => {
       await bewegen({ data: { topfId, betrag: -betrag, notiz: `Überwiesen auf ${konto}` } });
@@ -86,7 +101,30 @@ export function UeberweisungDialog({
     }).then((gut) => gut && onClose());
   return (
     <FormDialog open title={`„${topf}“ überweisen`} onClose={onClose} gesperrt={busy}>
-      <p className="small muted">Scanne den Code mit deiner Banking-App oder übernimm die Angaben. OpenBuch überweist nichts selbst.</p>
+      {ueberweist && vonKonten.length > 0 && (
+        <>
+          <Field label="Von welchem Konto">
+            {(control) => (
+              <select {...control} value={vonKontoId} onChange={(e) => setVonKontoId(e.target.value)}>
+                {vonKonten.map((k) => (
+                  <option key={k.id} value={k.id}>
+                    {k.name}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          <div className="actions" style={{ justifyContent: "flex-start" }}>
+            <button type="button" className="btn btn-primary" disabled={busy} onClick={vorbereitet}>
+              Überweisung vorbereiten
+            </button>
+          </div>
+          <p className="small muted">
+            Sie steht danach unter Überweisungen. Geld bewegt sich erst, wenn du sie dort freigibst; mit der Abbuchung leert sich der Topf.
+          </p>
+        </>
+      )}
+      <p className="small muted">{ueberweist && vonKonten.length > 0 ? "Oder scanne" : "Scanne"} den Code mit deiner Banking-App oder übernimm die Angaben.</p>
       <div className="topf-ueberweisung">
         <div
           className="girocode"
@@ -111,8 +149,8 @@ export function UeberweisungDialog({
         <button type="button" className="btn" disabled={busy} onClick={onClose}>
           Schließen
         </button>
-        <button type="button" className="btn btn-primary" disabled={busy} onClick={erledigt}>
-          Überwiesen, Topf leeren
+        <button type="button" className="btn" disabled={busy} onClick={erledigt}>
+          Per Code überwiesen, Topf leeren
         </button>
       </div>
     </FormDialog>

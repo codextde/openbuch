@@ -8,6 +8,8 @@ import {
   type InvoiceTotals,
   type Kontenrahmen,
   type TaxShare,
+  satzZumErloesSchluessel,
+  ustKontenAndererSatz,
 } from "@haben/core";
 import { and, asc, eq, gte, inArray, lt, type SQL } from "drizzle-orm";
 import { schema, type Db, type Tx } from "../../db/index.ts";
@@ -20,6 +22,8 @@ type Journal = typeof schema.journalEntries.$inferSelect & { lines: JournalLine[
 const outgoingCodes = new Set([
   "USt19",
   "USt7",
+  "USt16",
+  "USt5",
   "USt0",
   "frei",
   "KU",
@@ -46,6 +50,8 @@ const incomingCodes = new Set([
   "VSt13b",
   "IGE19",
   "IGE7",
+  "IGE16",
+  "IGE5",
   "VStIGE",
   "EUSt",
 ]);
@@ -80,9 +86,14 @@ function originalTotals(entry: Journal): InvoiceTotals | null {
   const taxes = new Map<number, { rate: number; base: number; tax: number }>();
   for (const line of entry.lines) {
     if (!line.taxCode || !outgoingCodes.has(line.taxCode) || istForderungskonto(entry.kontenrahmen, line.account)) continue;
-    const rate = line.taxCode === "USt19" ? 1900 : line.taxCode === "USt7" ? 700 : 0;
+    const rate = satzZumErloesSchluessel(line.taxCode);
     const row = taxes.get(rate) ?? { rate, base: 0, tax: 0 };
-    const taxAccounts = [...Object.values(accounts.ust), ...Object.values(accounts.ustNichtFaellig), ...Object.values(accounts.ustOss)];
+    const taxAccounts = [
+      ...Object.values(accounts.ust),
+      ...Object.values(accounts.ustNichtFaellig),
+      ...ustKontenAndererSatz(entry.kontenrahmen),
+      ...Object.values(accounts.ustOss),
+    ];
     if (taxAccounts.some((account) => account === line.account)) row.tax += line.credit - line.debit;
     else row.base += line.credit - line.debit;
     taxes.set(rate, row);

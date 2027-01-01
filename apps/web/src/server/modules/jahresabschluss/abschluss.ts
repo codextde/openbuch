@@ -14,8 +14,9 @@ import { and, count, eq, gte, lte, ne, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
-import { loadCompany, wirtschaftsjahrDerFirma } from "../stammdaten/index.ts";
+import { wirtschaftsjahrDerFirma } from "../stammdaten/index.ts";
 import {
+  firmaImJahr,
   accountName,
   ledgerRangeDerFirma,
   iabAnlagenUeberleitungen,
@@ -155,7 +156,7 @@ async function ledgerReport(year: number, kontenrahmen: Parameters<typeof accoun
 
 /** Bilanz, GuV, offene Punkte und Stand des Abschlusses für ein Jahr; nur GmbH und UG */
 export async function jahresabschluss(year: number, today: string, q: Db | Tx = db) {
-  const company = await loadCompany(q);
+  const company = await firmaImJahr(year, q);
   if (gewinnermittlungImJahr(company, year) !== "bilanz")
     return { year, rechtsform: company.rechtsform, bilanzierend: false as const, kapitalgesellschaft: false as const };
   const { report, names } = await ledgerReport(year, company.kontenrahmen, q);
@@ -194,7 +195,7 @@ export async function closeYear(actor: string, year: number, today: string, vorh
     await vorher?.(tx);
     // Dieselbe Sperre wie Buchungen und der Abschluss-Trigger: Nach der Prüfung darf kein Betrag mehr dazwischenkommen.
     await tx.execute(sql`select haben_lock_audit_chain()`);
-    const company = await loadCompany(tx);
+    const company = await firmaImJahr(year, tx);
     if (gewinnermittlungImJahr(company, year) !== "bilanz") throw new AbschlussError("Ein Jahresabschluss setzt Bilanzierung im gewählten Jahr voraus.");
     const wj = wirtschaftsjahrDerFirma(company, year);
     if (wj.bis >= today) throw new AbschlussError(`Das Jahr ${year} ist noch nicht vorbei.`);

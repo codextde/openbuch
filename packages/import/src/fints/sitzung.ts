@@ -1,5 +1,6 @@
 import { type BankAccount, type BankAnswer, type BankingInformation, type ClientResponse, FinTSClient, FinTSConfig } from "lib-fints";
 import "./austausch.ts";
+import { flickercode, flickercodeImText } from "./flickercode.ts";
 import type { Auszug } from "./camt-berichte.ts";
 import { formatMerken, lesefehlerFormat, type UmsatzFormat, umsatzFormat } from "./lesefehler.ts";
 import { ohneAbgelehntenMedienabruf } from "./medienabruf.ts";
@@ -45,6 +46,8 @@ export interface FintsTanAnfrage {
   entkoppelt: boolean;
   /** photoTAN: Bild als data-URL */
   bild?: string;
+  /** chipTAN optisch: Bytes der Flickergrafik als Hex-Text (flickercode.ts) */
+  flicker?: string;
 }
 
 /** abgelehnt: Text der Bank und alle Rückmeldungscodes, damit die App bekannte Fälle erklären kann */
@@ -214,14 +217,16 @@ export function antwort<T>(client: FinTSClient, response: ClientResponse, wert: 
   fehlerWerfen(client, response);
   if (response.requiresTan) {
     const entkoppelt = (client.config.selectedTanMethod?.isDecoupled ?? false) && response.bankAnswers.some((a) => FREIGABE_IN_DER_APP.has(a.code));
+    // Erst die PIN, dann das HTML: Eine PIN mit < und > sähe sonst wie ein Tag aus und bliebe zum Teil stehen
+    const { code, text } = flickercodeImText(ohnePin(client, response.tanChallenge ?? ""));
     return {
       art: "tan",
       anfrage: {
         referenz: response.tanReference ?? "",
-        // Erst die PIN, dann das HTML: Eine PIN mit < und > sähe sonst wie ein Tag aus und bliebe zum Teil stehen
-        text: fintsChallengeText(ohnePin(client, response.tanChallenge ?? "")) || "Bitte den Auftrag mit TAN freigeben.",
+        text: fintsChallengeText(text) || "Bitte den Auftrag mit TAN freigeben.",
         entkoppelt,
         bild: bild(response.tanPhoto),
+        flicker: flickercode(response.tanChallengeHhdUc) ?? code ?? undefined,
       },
     };
   }

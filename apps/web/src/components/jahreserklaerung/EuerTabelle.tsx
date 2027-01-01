@@ -8,7 +8,9 @@ import type { Data } from "./typen.ts";
 type Zeilen = Data["euerRows"]["einnahmen"] | Data["euerRows"]["korrekturen"];
 
 function Posten({ zeilen }: { zeilen: Zeilen }) {
-  return zeilen.map((r) => <Row key={r.key} label={r.label} kz={r.kz} value={formatEuro(r.key === "iabAbzug" ? -r.amount : r.amount)} />);
+  return zeilen.map((r) => (
+    <Row key={r.key} label={r.label} kz={r.kz} value={formatEuro(r.key === "iabAbzug" || r.key === "steuerfreieEinnahmen" ? -r.amount : r.amount)} />
+  ));
 }
 
 /** Eine Summe, die ihre Zeilen mit Feldkennung aufklappt */

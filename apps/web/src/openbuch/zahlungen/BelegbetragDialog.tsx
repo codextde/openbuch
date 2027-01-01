@@ -76,7 +76,7 @@ export function BelegbetragDialog({ zeile, onClose, onDone }: { zeile: Zahlungsz
               onClick={() =>
                 void run(async () => {
                   await verwerfen({ data: { ids: [zeile.id!] } });
-                  await onDone("Eigene Angaben verworfen, es gilt wieder der offene Betrag.");
+                  await onDone(beleg.gebucht ? "Eigene Angaben verworfen, es gilt wieder der offene Betrag." : "Überweisung gelöscht.");
                 })
               }
             >

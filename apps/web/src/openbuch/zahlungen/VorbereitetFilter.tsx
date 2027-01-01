@@ -9,6 +9,9 @@ export interface VorbereitetSuche {
   suche?: string | undefined;
   art?: Zahlungszeile["art"] | undefined;
   faellig?: "7" | "30" | "ueberfaellig" | undefined;
+  /** Schlüssel der einen Überweisung, die gerade dran ist */
+  zahlung?: string | undefined;
+  skonto?: boolean | undefined;
 }
 
 const FAELLIG = [
@@ -19,11 +22,12 @@ const FAELLIG = [
 ] as const;
 
 /** Zeilen, die zu Suche, Quelle und Fälligkeit passen */
-export function gefiltert(zeilen: readonly Zahlungszeile[], { suche, art, faellig }: VorbereitetSuche, heute: string): Zahlungszeile[] {
+export function gefiltert(zeilen: readonly Zahlungszeile[], { suche, art, faellig, zahlung }: VorbereitetSuche, heute: string): Zahlungszeile[] {
   const nadel = suche?.trim().toLowerCase().replace(/\s+/g, " ") ?? "";
   const bis = faellig === "ueberfaellig" ? addDays(heute, -1) : faellig ? addDays(heute, Number(faellig)) : null;
   return zeilen.filter(
     (z) =>
+      (!zahlung || z.key === zahlung) &&
       (!art || z.art === art) &&
       (bis === null || (z.faellig !== null && z.faellig <= bis)) &&
       (nadel === "" ||

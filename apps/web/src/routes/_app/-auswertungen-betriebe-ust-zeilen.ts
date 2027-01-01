@@ -5,6 +5,7 @@ import { KZ_TEXT } from "./umsatzsteuer/-kennzahl-texte.ts";
 export const ZEILEN: { kz: string; label: string; bemessung?: keyof JournalKennzahlen; steuer?: keyof JournalKennzahlen }[] = [
   { kz: "81", label: KZ_TEXT["81"], bemessung: "kz81", steuer: "tax81" },
   { kz: "86", label: KZ_TEXT["86"], bemessung: "kz86", steuer: "tax86" },
+  { kz: "35 / 36", label: KZ_TEXT["35"], bemessung: "kz35", steuer: "kz36" },
   { kz: "87", label: KZ_TEXT["87"], bemessung: "kz87" },
   { kz: "21", label: KZ_TEXT["21"], bemessung: "kz21" },
   { kz: "60", label: KZ_TEXT["60"], bemessung: "kz60" },
@@ -17,6 +18,7 @@ export const ZEILEN: { kz: string; label: string; bemessung?: keyof JournalKennz
   { kz: "84 / 85", label: KZ_TEXT["84"], bemessung: "kz84", steuer: "kz85" },
   { kz: "89", label: KZ_TEXT["89"], bemessung: "kz89", steuer: "tax89" },
   { kz: "93", label: KZ_TEXT["93"], bemessung: "kz93", steuer: "tax93" },
+  { kz: "95 / 98", label: KZ_TEXT["95"], bemessung: "kz95", steuer: "kz98" },
   { kz: "66", label: KZ_TEXT["66"], steuer: "kz66" },
   { kz: "67", label: KZ_TEXT["67"], steuer: "kz67" },
   { kz: "61", label: KZ_TEXT["61"], steuer: "kz61" },

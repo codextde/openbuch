@@ -1,4 +1,5 @@
 import type { BasisPoints } from "./money.ts";
+import { istAndererSatz } from "./openbuch/andere-saetze.ts";
 import { formatPercent, parsePercent } from "./skonto.ts";
 
 /*
@@ -52,12 +53,30 @@ const appliesOn = (entry: TaxRatePeriod, date: string) => (entry.from === null |
 
 /**
  * Die Vorgaben, die am Tag der Leistung galten, in der Reihenfolge der Auswahl: Regelsatz, ermäßigt, 0 %. Bei § 13b und
- * innergemeinschaftlichem Erwerb (`selbstGeschuldet`) 19 % und 7 % unabhängig vom Datum: Die Buchung kennt dort nur sie
- * (document-posting.ts), wie vor #696; 16 % und 5 % im 2. Halbjahr 2020 dort sind #2171.
+ * innergemeinschaftlichem Erwerb (`selbstGeschuldet`) 19 % und 7 % unabhängig vom Datum, wie vor #696; beim Erwerb dazu
+ * 16 % und 5 % im 2. Halbjahr 2020 (Kz 95/98). Bei § 13b kennt die Buchung sie nicht (#2171).
  */
-export function taxRatesOn(date: string, selfAssessed = false): TaxRatePeriod[] {
-  if (selfAssessed) return TAX_RATE_TABLE.filter((entry) => entry.rate !== 0 && entry.to === null);
+export function taxRatesOn(date: string, selfAssessed: string | boolean | null = false): TaxRatePeriod[] {
+  const erwerb = selfAssessed === "ig_erwerb";
+  if (selfAssessed)
+    return TAX_RATE_TABLE.filter((entry) => entry.rate !== 0 && (entry.to === null || (erwerb && istAndererSatz(entry.rate) && appliesOn(entry, date))));
   return TAX_RATE_TABLE.filter((entry) => appliesOn(entry, date));
+}
+
+/**
+ * Deutsche Sätze für eigene Umsätze mit Leistung an diesem Tag: 19 %, 7 % und 0 %, für Leistungen vom 1. Juli bis
+ * 31. Dezember 2020 dazu 16 % und 5 % (Kz 35/36)
+ */
+export const umsatzSaetzeAm = (date: string): BasisPoints[] =>
+  [1900, 1600, 700, 500, 0].filter((rate) => !istAndererSatz(rate) || taxRatesOn(date).some((entry) => entry.rate === rate));
+
+/** Warum einer der Sätze an diesem Tag nicht geht; null, wenn alle gehen */
+export function umsatzSatzProblem(rates: readonly BasisPoints[], date: string): string | null {
+  const fremd = rates.find((rate) => !umsatzSaetzeAm(date).includes(rate));
+  if (fremd === undefined) return null;
+  return istAndererSatz(fremd)
+    ? `${formatTaxRate(fremd)} Umsatzsteuer gab es nur für Leistungen vom 1. Juli bis 31. Dezember 2020`
+    : `${formatTaxRate(fremd)} Umsatzsteuer gibt es für eigene Umsätze nicht`;
 }
 
 /** Kommt der Satz in der Tabelle vor, zu irgendeiner Zeit? Dann hat er einen eigenen Steuerschlüssel (posting.ts) */
@@ -68,7 +87,7 @@ export const CUSTOM_RATE_MIN: BasisPoints = 1;
 export const CUSTOM_RATE_MAX: BasisPoints = 2500;
 
 /** Ein Satz, der am Tag der Leistung keine Vorgabe war: braucht die Bestätigung § 24; bei § 13b und Erwerb ist er gesperrt */
-export function isCustomRate(rate: BasisPoints, date: string, selfAssessed = false): boolean {
+export function isCustomRate(rate: BasisPoints, date: string, selfAssessed: string | boolean | null = false): boolean {
   return !taxRatesOn(date, selfAssessed).some((entry) => entry.rate === rate);
 }
 
@@ -107,7 +126,7 @@ export function customRateProblem(doc: {
   currency: string;
   category?: string | null;
 }): string | null {
-  const custom = doc.rates.filter((rate) => isCustomRate(rate, doc.date, Boolean(doc.reverseCharge)));
+  const custom = doc.rates.filter((rate) => isCustomRate(rate, doc.date, doc.reverseCharge));
   if (custom.length === 0) return null;
   if (custom.some((r) => !Number.isInteger(r) || r < CUSTOM_RATE_MIN || r > CUSTOM_RATE_MAX)) return "Ein eigener Satz liegt zwischen 0,01 und 25 %.";
   if (custom.length > 1) return "Höchstens ein eigener Satz je Beleg.";

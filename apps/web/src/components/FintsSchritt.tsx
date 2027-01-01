@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { errorMessage } from "../lib/format.ts";
 import { useSubmitCheck } from "../lib/use-submit-check.ts";
+import { Flickergrafik } from "../openbuch/fints/Flickergrafik.tsx";
 import { cancelFints, continueFints } from "../server/functions/fints.ts";
 import { Field } from "./Field.tsx";
 import { KontenWahl } from "./KontenWahl.tsx";
@@ -137,6 +138,7 @@ export function SchrittForm({ schritt, onSchritt, onAbbrechen }: { schritt: Offe
         <>
           <p style={{ margin: 0, whiteSpace: "pre-line" }}>{schritt.text}</p>
           {schritt.bild && <img src={schritt.bild} alt="Grafik der Bank für die photoTAN" style={{ maxWidth: 240 }} />}
+          {schritt.flicker && <Flickergrafik code={schritt.flicker} />}
           {schritt.hinweis && (
             <div className="banner banner-info" role="status">
               {schritt.hinweis}

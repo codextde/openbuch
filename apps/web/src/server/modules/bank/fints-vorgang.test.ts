@@ -108,7 +108,7 @@ describe("mitTan", () => {
   it("gibt die TAN an die Bank und meldet, was die Bank antwortet", async () => {
     const weiter = vi.fn(async (): Promise<FintsAntwort<string>> => ({ art: "ok", wert: "Umsätze" }));
     const schritt = await mitTan("anna", anfrage(false), folge(weiter));
-    expect(schritt).toMatchObject({ art: "tan", text: "TAN bitte", entkoppelt: false, bild: null, hinweis: null });
+    expect(schritt).toMatchObject({ art: "tan", text: "TAN bitte", entkoppelt: false, bild: null, flicker: null, hinweis: null });
     if (schritt.art !== "tan") return;
     await expect(vorgangFortsetzen("anna", schritt.vorgang, { tan: " 123456 " })).resolves.toMatchObject({ meldung: "Umsätze" });
     expect(weiter).toHaveBeenCalledWith({ referenz: "R1", tan: "123456" });

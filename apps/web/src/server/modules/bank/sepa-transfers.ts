@@ -2,7 +2,6 @@ import {
   compactIban,
   documentOpen,
   formatDecimal,
-  type GeltendeIban,
   geltendeIban,
   type IbanEntscheidung,
   isValidIban,
@@ -15,19 +14,20 @@ import {
   type SepaTransaction,
   type SkontoTerm,
 } from "@haben/core";
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { documentNotCancelled } from "../../db/document-cancelled.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
 import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 import { sepaAbgaben } from "../../db/openbuch/lohn-zahlungen.ts";
 import { ueberweisungPosten } from "../../db/openbuch/zahlungen.ts";
+import { remittanceFor, VORAB_BEZAHLT, vorabBetrag, vorabEmpfaenger } from "./openbuch/vorab.ts";
 import { lockContacts, loadCompany } from "../stammdaten/index.ts";
 import { BankError } from "./bank-error.ts";
 import { type Belegauswahl, type GeplanteBelegzahlung, IBAN_UNGEPRUEFT } from "./openbuch/belegzahlung.ts";
 import { auftraggeber, firmenanschrift, newId, schreibeUeberweisungsdatei } from "./sepa-datei.ts";
 import { documentPayments } from "./settled-amounts.ts";
-import { documentPayees, ibanDecisions, ibanQuellen, type DocumentPayee } from "./document-payees.ts";
+import { documentPayees, entscheidungsHinweis, type IbanAmBeleg, ibanDecisions, ibanQuellen, type DocumentPayee } from "./document-payees.ts";
 import { documentsMitEntnahme } from "../umsatzsteuer/index.ts";
 import { skontoMoeglich } from "./skonto-moeglich.ts";
 import { zahlbetragVon, type Zahlungsaufstellung } from "./zahlbetrag.ts";
@@ -39,6 +39,8 @@ export { auftraggeber, newId, schreibeUeberweisungsdatei };
 /** Ein offener Beleg, der sich überweisen lässt, oder warum nicht */
 export interface TransferCandidate {
   documentId: string;
+  /** Falsch bei einem Beleg, der bezahlt werden soll, bevor er gebucht ist (nur mit `vorab`) */
+  gebucht: boolean;
   supplierName: string;
   invoiceNumber: string;
   documentDate: string | null;
@@ -50,7 +52,7 @@ export interface TransferCandidate {
   /** Beträge der E-Rechnung, wenn weniger zu überweisen ist, als offen ist */
   aufstellung: Zahlungsaufstellung | null;
   iban: string | null;
-  ibanSource: "kontakt" | "e-rechnung" | null;
+  ibanSource: "kontakt" | IbanAmBeleg | null;
   /** Empfänger der Überweisung: der Kontoinhaber der Bankverbindung (#915), sonst der Lieferant vom Beleg; die Bank vergleicht ihn mit der IBAN */
   empfaenger: string;
   /** BIC der Bankverbindung, wenn der Kontakt sie nennt */
@@ -75,13 +77,6 @@ export interface TransferCandidate {
   transfers: { createdAt: Date; executionDate: string; amount: Cents }[];
 }
 
-/** Dass am Beleg jemand entschieden hat, wohin das Geld geht */
-function entscheidungsHinweis({ entschieden, entfallen, herkunft }: GeltendeIban & { iban: string }, konto: KontaktBankverbindung | undefined): string | null {
-  if (!entschieden) return null;
-  if (entfallen) return "Die am Beleg gewählte Bankverbindung gilt nicht mehr, es gilt die bevorzugte des Kontakts";
-  return `Am Beleg entschieden: ${herkunft === "e-rechnung" ? "IBAN der E-Rechnung nur für diesen Beleg" : konto?.bezeichnung || "IBAN des Kontakts"}`;
-}
-
 /**
  * Konto des Lieferanten: Kontakt, sonst die E-Rechnung. Nennt die E-Rechnung eine IBAN, die der Kontakt nicht kennt, ist das
  * ein bekanntes Muster für Betrug (ausgetauschte Bankverbindung); dann gilt erst die am Beleg entschiedene (#410).
@@ -92,41 +87,47 @@ function payeeAccount(
   anschrift?: SepaAddress,
 ): Pick<TransferCandidate, "iban" | "ibanSource" | "problem" | "warning" | "ibanDecisionNeeded" | "problemImKontakt"> & { konto?: KontaktBankverbindung } {
   const quellen = ibanQuellen(payee);
+  const amBeleg = payee?.ibanAmBeleg ?? "e-rechnung";
   const geltend = geltendeIban(quellen, decisions);
   if (geltend.iban === null) {
     const problem = !geltend.offen
       ? "IBAN fehlt: im Kontakt des Lieferanten eintragen"
       : quellen.kontaktIban
-        ? "Die E-Rechnung nennt eine andere IBAN als der Kontakt: am Beleg entscheiden, welche gilt"
+        ? `${amBeleg === "e-rechnung" ? "Die E-Rechnung" : "Der Beleg"} nennt eine andere IBAN als der Kontakt: am Beleg entscheiden, welche gilt`
         : "Die IBAN aus der E-Rechnung ist noch nicht bestätigt: am Beleg übernehmen";
     return { iban: null, ibanSource: null, problem, warning: null, ibanDecisionNeeded: geltend.offen === true, problemImKontakt: !geltend.offen };
   }
-  const { iban, herkunft: ibanSource } = geltend;
+  const { iban, herkunft } = geltend;
+  const ibanSource = herkunft === "kontakt" ? herkunft : amBeleg;
   const konto = ibanSource === "kontakt" ? payee?.bankverbindungen.find((b) => compactIban(b.iban) === iban) : undefined;
   const problem = !isValidIban(iban)
-    ? `IBAN ${iban} ist ungültig (${ibanSource === "kontakt" ? "Kontakt" : "E-Rechnung"})`
+    ? `IBAN ${iban} ist ungültig (${ibanSource === "kontakt" ? "Kontakt" : ibanSource === "e-rechnung" ? "E-Rechnung" : "am Beleg"})`
     : (sepaZielProblem({ iban, bic: konto?.bic }, anschrift) ?? (konto?.ausZahlung ? IBAN_UNGEPRUEFT : null));
   return {
     iban,
     ibanSource,
     problem,
-    warning: entscheidungsHinweis(geltend, konto),
+    warning: entscheidungsHinweis(geltend, konto, amBeleg),
     ibanDecisionNeeded: false,
     problemImKontakt: ibanSource === "kontakt" && (!isValidIban(iban) || konto?.ausZahlung === true),
     ...(konto ? { konto } : {}),
   };
 }
 
-/** Offene Belege, die per Bank bezahlt werden, mit Konto des Lieferanten; älteste Fälligkeit zuerst. Mit ids nur diese Belege (GiroCode am Beleg, #1967) */
-export async function transferCandidates(ids?: string[]): Promise<TransferCandidate[]> {
+/**
+ * Offene Belege, die per Bank bezahlt werden, mit Konto des Lieferanten; älteste Fälligkeit zuerst. Mit ids nur diese Belege
+ * (GiroCode am Beleg, #1967). `vorab`: auch noch nicht gebuchte, zu denen jemand eine Überweisung vorbereitet hat.
+ */
+export async function transferCandidates(ids?: string[], { vorab = false }: { vorab?: boolean } = {}): Promise<TransferCandidate[]> {
   const documents = await db
     .select({
       id: schema.documents.id,
-      supplierName: schema.documents.supplierName,
+      status: schema.documents.status,
+      supplierName: vorabEmpfaenger,
       invoiceNumber: schema.documents.invoiceNumber,
       documentDate: schema.documents.documentDate,
       dueDate: schema.documents.dueDate,
-      gross: schema.documents.gross,
+      gross: vorabBetrag,
       currency: schema.documents.currency,
       reverseCharge: schema.documents.reverseCharge,
       privateShare: schema.documents.privateShare,
@@ -135,7 +136,7 @@ export async function transferCandidates(ids?: string[]): Promise<TransferCandid
     .from(schema.documents)
     .where(
       and(
-        eq(schema.documents.status, "gebucht"),
+        vorab ? or(eq(schema.documents.status, "gebucht"), VORAB_BEZAHLT) : eq(schema.documents.status, "gebucht"),
         eq(schema.documents.payment, "bank"),
         documentNotCancelled(),
         ids ? inArray(schema.documents.id, ids) : undefined,
@@ -179,6 +180,7 @@ export async function transferCandidates(ids?: string[]): Promise<TransferCandid
         }).moeglich;
       return {
         documentId: doc.id,
+        gebucht: doc.status === "gebucht",
         supplierName: doc.supplierName,
         invoiceNumber: doc.invoiceNumber,
         documentDate: doc.documentDate,
@@ -240,15 +242,6 @@ export const sepaTransferSchema = z.object({
 
 export type SepaTransferInput = z.infer<typeof sepaTransferSchema>;
 
-/** Verwendungszweck: Rechnungsnummer des Lieferanten, sonst das Datum; mit Skonto der Abzug, damit der Lieferant ihn sieht */
-function remittanceFor(c: TransferCandidate, skonto: { percent: number; amount: Cents } | null): string {
-  const [year, month, day] = (c.documentDate ?? "").split("-");
-  const reference = c.invoiceNumber.trim() || (c.documentDate ? `Rechnung vom ${day}.${month}.${year}` : "Rechnung");
-  if (!skonto) return reference;
-  const percent = (skonto.percent / 100).toFixed(2).replace(".", ",");
-  return `${reference} abzgl. ${percent} Prozent Skonto ${formatDecimal(skonto.amount)} EUR`;
-}
-
 /** Betrag und Verwendungszweck einer Überweisung, für die SEPA-Datei wie für den GiroCode am Beleg (#1967) */
 export function ueberweisung(c: TransferCandidate, skonto: { percent: number; amount: Cents } | null): { amount: Cents; remittance: string } {
   return { amount: c.zahlbetrag - (skonto?.amount ?? 0), remittance: remittanceFor(c, skonto) };
@@ -278,7 +271,8 @@ export async function assertZieleGelten(tx: Tx, geplant: readonly GeplanteBelegz
 
 /** Die Überweisungen zu den gewählten Belegen oder warum es nicht geht */
 export async function belegzahlungenPlanen(items: readonly Belegauswahl[], executionDate: string): Promise<GeplanteBelegzahlung[]> {
-  const candidates = new Map((await transferCandidates(items.map((i) => i.documentId))).map((c) => [c.documentId, c]));
+  const ids = items.map((i) => i.documentId);
+  const candidates = new Map((await transferCandidates(ids, { vorab: true })).map((c) => [c.documentId, c]));
   const problems: string[] = [];
   const planned = items.flatMap((item) => {
     const c = candidates.get(item.documentId);
@@ -299,7 +293,7 @@ export async function belegzahlungenPlanen(items: readonly Belegauswahl[], execu
     const skonto = offer ? { percent: offer.term.percent, amount: offer.amount } : null;
     const transaction: SepaTransaction = {
       endToEndId: newId(),
-      creditor: { name: c.empfaenger, iban: c.iban, ...(c.bic ? { bic: c.bic } : {}) },
+      creditor: { name: item.empfaenger ?? c.empfaenger, iban: c.iban, ...(c.bic ? { bic: c.bic } : {}) },
       ...ueberweisung(c, skonto),
       ...(item.betrag !== undefined && !skonto && { amount: item.betrag }),
       ...(item.zweck && { remittance: item.zweck }),

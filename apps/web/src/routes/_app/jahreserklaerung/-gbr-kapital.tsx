@@ -58,7 +58,15 @@ export function GbrKapitalSection({ kapital }: { kapital: Kapital }) {
         </div>
       )}
       {kapital.konten.length > 0 ? (
-        <Konten konten={kapital.konten} />
+        <>
+          <Konten konten={kapital.konten} />
+          {kapital.zulagen !== 0 && (
+            <p className="small muted" style={{ margin: 0 }}>
+              Im Gewinnanteil stehen auch steuerfreie Zulagen von zusammen {formatEuro(kapital.zulagen)}. In der Feststellung fehlen sie, weil niemand sie
+              versteuert.
+            </p>
+          )}
+        </>
       ) : (
         <p className="small muted" style={{ margin: 0 }}>
           Noch keine Gesellschafter. Erfasse sie unter <a href="#feststellung">Feststellung</a>.

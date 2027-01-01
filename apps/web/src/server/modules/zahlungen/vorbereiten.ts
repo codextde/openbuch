@@ -2,9 +2,10 @@ import { compactIban, kontaktBankverbindungen } from "@haben/core";
 import { and, asc, eq, inArray, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
-import { db, schema, type Tx } from "../../db/index.ts";
+import { type Db, db, schema, type Tx } from "../../db/index.ts";
 import { ueberweisungen, ueberweisungPosten } from "../../db/openbuch/zahlungen.ts";
 import { sichtDerAnfrage } from "../../rechte/sicht.ts";
+import { belegGesamt } from "../bank/index.ts";
 import { addKontaktBankverbindung } from "../stammdaten/index.ts";
 import { betragSchema, zahlungszielSchema, zweckSchema } from "./eingabe.ts";
 import { siehtNachLohnAus } from "./lohn-erkennen.ts";
@@ -86,9 +87,11 @@ export const ueberweisungVorbereitenIn = (
   werte: z.output<typeof zahlungszielSchema> & { betrag: number; notiz: string; lohn: boolean },
 ): Promise<string> => speichern(tx, actor, null, { art: "frei", ...werte });
 
-export async function umbuchungSpeichern(actor: string, { id, ...werte }: z.output<typeof umbuchungSchema>): Promise<string> {
+type Umbuchung = Omit<z.output<typeof umbuchungSchema>, "id">;
+
+async function umbuchungPruefen(werte: Umbuchung, q: Db | Tx = db): Promise<void> {
   const a = schema.bankAccounts;
-  const konten = await db
+  const konten = await q
     .select()
     .from(a)
     .where(inArray(a.id, [werte.vonKontoId, werte.nachKontoId]));
@@ -97,22 +100,50 @@ export async function umbuchungSpeichern(actor: string, { id, ...werte }: z.outp
     if (!konto?.iban || konto.excludedAt || konto.closedOn)
       throw new ZahlungError("Umbuchen geht nur zwischen eigenen Konten mit IBAN, die noch geführt werden.");
   }
+}
+
+export async function umbuchungSpeichern(actor: string, { id, ...werte }: z.output<typeof umbuchungSchema>): Promise<string> {
+  await umbuchungPruefen(werte);
   return withActor(actor, (tx) => speichern(tx, actor, id, { art: "eigen", ...werte }));
+}
+
+/** Umbuchung aus einem anderen Bereich, etwa ein Topf aufs Rücklagekonto; in dessen Transaktion */
+export async function umbuchungVorbereitenIn(tx: Tx, actor: string, werte: Umbuchung): Promise<string> {
+  await umbuchungPruefen(werte, tx);
+  return speichern(tx, actor, null, { art: "eigen", ...werte });
 }
 
 /** Eigener Betrag, Termin oder Text zu einem Beleg; es gibt je Beleg höchstens eine vorbereitete Angabe */
 export async function belegzahlungSpeichern(actor: string, eingabe: z.output<typeof belegzahlungSchema>): Promise<void> {
-  const { documentId, betrag, zweck, faellig, notiz } = eingabe;
-  await withActor(actor, (tx) =>
-    tx
-      .insert(ueberweisungen)
-      .values({ art: "beleg", documentId, betrag, zweck, faellig, notiz, createdBy: actor })
-      .onConflictDoUpdate({
-        target: ueberweisungen.documentId,
-        targetWhere: sql`art = 'beleg' and status = 'vorbereitet'`,
-        set: { betrag, zweck, faellig, notiz, updatedAt: new Date() },
-      }),
-  );
+  await withActor(actor, (tx) => belegzahlungSpeichernIn(tx, actor, eingabe));
+}
+
+/** `ziel`: Empfänger und IBAN, wie sie die Person zu einem noch nicht gebuchten Beleg eintrug (vorab.ts) */
+export async function belegzahlungSpeichernIn(
+  tx: Tx,
+  actor: string,
+  { documentId, betrag, zweck, faellig, notiz }: z.output<typeof belegzahlungSchema>,
+  ziel?: { empfaenger: string; iban: string },
+): Promise<void> {
+  const d = schema.documents;
+  const [beleg] = await tx.select({ betrag: belegGesamt, lieferant: d.supplierName }).from(d).where(eq(d.id, documentId));
+  if (!beleg) throw new ZahlungError("Beleg nicht gefunden.");
+  const werte = {
+    betrag,
+    zweck,
+    faellig,
+    notiz,
+    belegBetrag: beleg.betrag && beleg.betrag > 0 ? beleg.betrag : null,
+    ...(ziel && { ...ziel, belegEmpfaenger: beleg.lieferant.trim() }),
+  };
+  await tx
+    .insert(ueberweisungen)
+    .values({ art: "beleg", documentId, ...werte, createdBy: actor })
+    .onConflictDoUpdate({
+      target: ueberweisungen.documentId,
+      targetWhere: sql`art = 'beleg' and status = 'vorbereitet'`,
+      set: { ...werte, updatedAt: new Date() },
+    });
 }
 
 export async function vorbereiteteLoeschen(actor: string, ids: readonly string[]): Promise<void> {

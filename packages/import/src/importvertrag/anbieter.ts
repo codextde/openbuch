@@ -20,6 +20,7 @@ export const INTERNAL_PROVIDERS = [
   "mollie",
   "sumup",
   "gocardless",
+  "klarna",
   "qonto",
 ] as const;
 

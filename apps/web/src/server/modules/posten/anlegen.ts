@@ -52,21 +52,28 @@ async function artErlaubt(tx: Tx, { art, beginn }: z.output<typeof postenSchema>
   throw new PostenError(`„${POSTEN_ARTEN[art].label}“ gibt es nur ${POSTEN_ARTEN[art].nur === "bilanz" ? "mit Bilanz" : "bei GmbH und UG"}.`);
 }
 
+/** `null`, wenn es ihn schon gibt */
+export async function postenAnlegenIn(tx: Tx, actor: string, eingabe: PostenEingabe): Promise<{ id: string } | null> {
+  const p = postenSchema.parse(eingabe);
+  await artErlaubt(tx, p);
+  const [neu] = await tx
+    .insert(posten)
+    .values({ id: p.id, ...werteVon(p), createdBy: actor })
+    .onConflictDoNothing()
+    .returning({ id: posten.id });
+  return neu ?? null;
+}
+
 /** Legt einen Posten an; dieselbe id legt nur einmal an */
 export async function postenAnlegen(
   actor: string,
   eingabe: PostenEingabe,
   uebernahme: z.input<typeof uebernahmeSchema> | null = null,
 ): Promise<{ id: string }> {
-  const p = postenSchema.parse(eingabe);
   const offen = uebernahme && uebernahmeSchema.parse(uebernahme);
   return withActor(actor, async (tx) => {
-    await artErlaubt(tx, p);
-    const [neu] = await tx
-      .insert(posten)
-      .values({ id: p.id, ...werteVon(p), createdBy: actor })
-      .onConflictDoNothing()
-      .returning({ id: posten.id });
+    const p = postenSchema.parse(eingabe);
+    const neu = await postenAnlegenIn(tx, actor, p);
     if (neu && offen) {
       const { seite } = POSTEN_ARTEN[p.art];
       const vorzeichen = seite === "beide" ? offen.betrag : seite === "forderung" ? -Math.abs(offen.betrag) : Math.abs(offen.betrag);

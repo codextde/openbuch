@@ -19,12 +19,13 @@ import { db, schema } from "../../db/index.ts";
 import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 import { sichtDerAnfrage } from "../../rechte/sicht.ts";
 import { today } from "../../today.ts";
-import { IBAN_UNGEPRUEFT, lohnZahlungen, transferCandidates, type TransferCandidate } from "../bank/index.ts";
+import { IBAN_UNGEPRUEFT, lohnZahlungen, type TransferCandidate, ueberweisung } from "../bank/index.ts";
 import { getrennteKorrekturmonate } from "../lohn/index.ts";
 import { loadCompany } from "../stammdaten/index.ts";
 import { erledigteSchluessel } from "./erledigt.ts";
-import { auftragLaeuft, ueberweisungenJeBeleg, unterwegs, type UeberweisungPosten } from "./posten.ts";
+import { ANDERS_ZUGEORDNET, andersZugeordnetText, auftragLaeuft, ueberweisungenJeBeleg, unterwegs, type UeberweisungPosten } from "./posten.ts";
 import { schonBezahlt } from "./schon-bezahlt.ts";
+import { belegeJetzt, seitVorbereitung, type Vorbereitung } from "./seit-vorbereitung.ts";
 import { reiseerstattungen } from "./reiseerstattung.ts";
 import { gesperrteIbans, sperrText } from "./sperrliste.ts";
 import { vorbereitete, type Vorbereitete } from "./vorbereiten.ts";
@@ -51,7 +52,7 @@ export const SCHON_BEAUFTRAGT = "Dazu gibt es schon einen Auftrag an die Bank. H
 const aufstellungText = ({ gesamt, gezahlt, rest }: NonNullable<TransferCandidate["aufstellung"]>): string =>
   `Die E-Rechnung fordert von ${formatEuro(gesamt)} noch ${formatEuro(rest)}${gezahlt === null ? "" : `, ${formatEuro(gezahlt)} sind bereits gezahlt`}`;
 
-function belegzeile(c: TransferCandidate, gesamt: number, posten: UeberweisungPosten[], eigene: Belegwunsch | undefined, heute: string): Zahlungszeile {
+function belegzeile(c: TransferCandidate & { gesamt: number }, posten: UeberweisungPosten[], eigene: Belegwunsch | undefined, heute: string): Zahlungszeile {
   // Laut E-Rechnung schon Gezahltes ist nicht noch einmal zu überweisen; fordert sie nichts mehr, steht der offene Betrag da
   const offen = c.zahlbetrag || c.open;
   const aufDemWeg = Math.min(unterwegs(posten), offen);
@@ -62,7 +63,11 @@ function belegzeile(c: TransferCandidate, gesamt: number, posten: UeberweisungPo
   const beimAuftrag = aufDemWeg + betrag > offen && auftragLaeuft(posten);
   const [letzte] = posten;
   const schon = rest > 0 ? `Davon ${formatEuro(aufDemWeg)} schon unterwegs` : "Der offene Betrag ist schon unterwegs";
+  const geaendert = eigene ? seitVorbereitung(eigene, c) : [];
+  const anders = andersZugeordnetText(posten);
   const hinweise = [
+    ...(anders ? [{ text: anders, ernst: true }] : []),
+    ...geaendert.map((text) => ({ text, ernst: true })),
     ...(c.aufstellung ? [{ text: aufstellungText(c.aufstellung), ernst: false }] : []),
     ...(c.warning ? [{ text: c.warning, ernst: false }] : []),
     ...(aufDemWeg > 0 ? [{ text: schon, ernst: rest === 0 }] : []),
@@ -73,7 +78,8 @@ function belegzeile(c: TransferCandidate, gesamt: number, posten: UeberweisungPo
     id: eigene?.id ?? null,
     titel: c.supplierName || "Beleg",
     untertitel: c.invoiceNumber || "ohne Rechnungsnummer",
-    empfaenger: c.empfaenger,
+    // Was die Person eintrug, etwa eine Factoring-Bank, gilt nur für die IBAN, die sie dabei sah
+    empfaenger: eigene?.empfaenger && (!eigene.iban || eigene.iban === c.iban) ? eigene.empfaenger : c.empfaenger,
     iban: c.iban,
     bic: c.bic ?? "",
     zweck: eigene?.zweck ?? "",
@@ -83,7 +89,7 @@ function belegzeile(c: TransferCandidate, gesamt: number, posten: UeberweisungPo
     betrag,
     problem: c.problem ?? (beimAuftrag ? SCHON_BEAUFTRAGT : null),
     hinweise,
-    rueckfragen: aufDemWeg + betrag > offen ? [schon] : [],
+    rueckfragen: [...geaendert, ...(aufDemWeg + betrag > offen ? [schon] : [])],
     lohn: false,
     seit: c.documentDate ?? addDays(heute, -90),
     vonKonto: null,
@@ -91,8 +97,11 @@ function belegzeile(c: TransferCandidate, gesamt: number, posten: UeberweisungPo
     contactId: null,
     beleg: {
       documentId: c.documentId,
-      gesamt,
-      bezahlt: gesamt - offen,
+      gebucht: c.gebucht,
+      nummer: c.invoiceNumber,
+      standardzweck: ueberweisung(c, null).remittance,
+      gesamt: c.gesamt,
+      bezahlt: c.gesamt - offen,
       offen,
       unterwegs: aufDemWeg,
       documentDate: c.documentDate,
@@ -108,19 +117,21 @@ function belegzeile(c: TransferCandidate, gesamt: number, posten: UeberweisungPo
   };
 }
 
-type Belegwunsch = Pick<Vorbereitete, "documentId" | "betrag" | "zweck" | "notiz" | "faellig"> & { id: string | null };
+type Belegwunsch = Vorbereitung & Pick<Vorbereitete, "documentId" | "zweck" | "notiz" | "faellig"> & { id: string | null };
 
 /** Ein Beleg im Auftrag steht mit dem Betrag da, auf den der Auftrag lautet */
-const ausAuftrag = ({ posten }: Auftragsinhalt): Belegwunsch[] =>
-  posten.filter((p) => p.art === "beleg").map(({ documentId, betrag, zweck }) => ({ id: null, documentId, betrag, zweck, notiz: "", faellig: null }));
+const ausAuftrag = ({ posten }: Auftragsinhalt, vorbereitet: readonly Vorbereitete[]): Belegwunsch[] =>
+  posten
+    .filter((p) => p.art === "beleg")
+    .map(({ documentId, betrag, zweck, empfaenger, ueberweisungId }) => {
+      const v = vorbereitet.find((e) => e.id === ueberweisungId);
+      const { iban, belegBetrag, belegEmpfaenger } = v ?? { iban: "", belegBetrag: null, belegEmpfaenger: null };
+      return { ...{ id: null, documentId, betrag, zweck, notiz: "", faellig: null }, ...{ empfaenger, iban, belegBetrag, belegEmpfaenger } };
+    });
 
 async function belegzeilen(eigene: readonly Belegwunsch[], heute: string, ohne: string | undefined): Promise<Zahlungszeile[]> {
-  const candidates = await transferCandidates();
-  const ids = candidates.map((c) => c.documentId);
-  const brutto = ids.length
-    ? await db.select({ id: schema.documents.id, gross: schema.documents.gross }).from(schema.documents).where(inArray(schema.documents.id, ids))
-    : [];
-  const gesamt = new Map(brutto.map((d) => [d.id, d.gross]));
+  // Ein noch nicht gebuchter Beleg steht nur da, solange seine Überweisung vorbereitet ist
+  const candidates = (await belegeJetzt()).filter((c) => c.gebucht || eigene.some((e) => e.documentId === c.documentId));
   const posten = await ueberweisungenJeBeleg(
     candidates.map((c) => ({ id: c.documentId, iban: c.iban })),
     db,
@@ -129,7 +140,6 @@ async function belegzeilen(eigene: readonly Belegwunsch[], heute: string, ohne: 
   return candidates.map((c) =>
     belegzeile(
       c,
-      gesamt.get(c.documentId) ?? c.open,
       posten.get(c.documentId) ?? [],
       eigene.find((e) => e.documentId === c.documentId),
       heute,
@@ -261,9 +271,11 @@ async function freieZeilen(rows: Vorbereitete[], heute: string): Promise<Zahlung
   });
 }
 
+const einmal = (spuren: readonly { text: string }[]) => [...new Set(spuren.map((s) => s.text))];
+
 /** Sperrliste, Warnungen zur IBAN und Spuren einer früheren Zahlung gelten für jede Quelle */
 export async function mitWarnungen(zeilen: Zahlungszeile[], now: Date, ohne?: string): Promise<Zahlungszeile[]> {
-  const belegIds = zeilen.flatMap((z) => (z.beleg?.ibanSource === "kontakt" ? [z.beleg.documentId] : []));
+  const belegIds = zeilen.flatMap((z) => z.beleg?.documentId ?? []);
   const d = schema.documents;
   const lieferanten = belegIds.length
     ? await db
@@ -274,24 +286,30 @@ export async function mitWarnungen(zeilen: Zahlungszeile[], now: Date, ohne?: st
   const kontaktZu = new Map(lieferanten.map((l) => [l.id, l.contactId]));
   const [gesperrt, spuren, hinweise] = await Promise.all([
     gesperrteIbans(zeilen.flatMap((z) => z.iban ?? [])),
-    schonBezahlt(
-      zeilen.map((z) => ({ ...z, ...(z.beleg && { nummer: z.untertitel }) })),
-      now,
-      ohne,
-    ),
+    schonBezahlt(zeilen, now, ohne),
     zielhinweise(
-      zeilen.map((z) => ({ ...z, contactId: z.contactId ?? (z.beleg ? (kontaktZu.get(z.beleg.documentId) ?? null) : null) })),
+      zeilen.map((z) => {
+        const lieferant = z.beleg ? (kontaktZu.get(z.beleg.documentId) ?? null) : null;
+        // Eine am Beleg eingetragene IBAN prüft der Beleg gegen seinen Kontakt; ohne Kontakt zählt der Name
+        const amKontakt = z.beleg?.ibanSource === "kontakt" ? lieferant : null;
+        return { ...z, contactId: z.contactId ?? amKontakt, namen: z.beleg && lieferant === null ? [z.empfaenger, z.titel] : [] };
+      }),
       now,
     ),
   ]);
   return zeilen.map((z) => {
     const grund = z.iban ? gesperrt.get(z.iban) : undefined;
-    const spur = spuren.get(z.key) ?? [];
+    const bezahlt = spuren.get(z.key) ?? [];
+    const spur = [...(hinweise.get(z.key) ?? []), ...bezahlt];
+    const umhaengen = bezahlt.find((x) => x.umhaengen)?.umhaengen;
     return {
       ...z,
+      beleg: z.beleg && { ...z.beleg, umhaengen },
+      paare: bezahlt.flatMap((x) => (x.paar ? [{ ...x.paar, frage: x.text }] : [])),
       problem: grund === undefined ? z.problem : sperrText(grund),
-      hinweise: [...[...(hinweise.get(z.key) ?? []), ...spur.map((x) => x.text)].map((text) => ({ text, ernst: true })), ...z.hinweise],
-      rueckfragen: [...z.rueckfragen, ...spur.filter((x) => x.fragen).map((x) => x.text)],
+      // Lässt sich die Zahlung hierher umhängen, steht das schon da
+      hinweise: [...einmal(spur).map((text) => ({ text, ernst: true })), ...z.hinweise.filter((h) => !umhaengen || !h.text.includes(ANDERS_ZUGEORDNET))],
+      rueckfragen: [...z.rueckfragen, ...einmal(spur.filter((x) => x.fragen))],
     };
   });
 }
@@ -306,7 +324,7 @@ export async function vorbereiteteZahlungen(now = new Date(), auftrag?: Auftrags
   const ohne = auftrag?.transferId;
   const eigene = (await vorbereitete(ohne)).filter((e) => lohn || !e.lohn);
   const [belege, loehne, freie, steuern] = await Promise.all([
-    belegzeilen([...(auftrag ? ausAuftrag(auftrag) : []), ...eigene.filter((e) => e.art === "beleg")], heute, ohne),
+    belegzeilen([...(auftrag ? ausAuftrag(auftrag, eigene) : []), ...eigene.filter((e) => e.art === "beleg")], heute, ohne),
     lohn ? lohnzeilen(heute, auftrag) : [],
     freieZeilen(
       eigene.filter((e) => e.art !== "beleg"),

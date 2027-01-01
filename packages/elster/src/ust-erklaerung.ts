@@ -2,6 +2,7 @@ import { berichtigung15aSummen, type Berichtigung15a, type Cents } from "@haben/
 import { checkEnvelope, envelope, render, vorsatz, type Envelope, type XmlNode } from "./erklaerung.ts";
 import { ust2aBerichtigung15a } from "./ust-erklaerung-15a.ts";
 import { ust2aErgAng } from "./ust-erklaerung-ergaenzend.ts";
+import { hatIgErwerbZeilen, ust2aIgErw } from "./ust-erklaerung-erwerb.ts";
 import { ust2aStfrei } from "./ust-erklaerung-stfrei.ts";
 import { elsterDecimal, ElsterEingabeError, wholeEuros } from "./xml.ts";
 import { zeichenErsetzen } from "./zeichensatz.ts";
@@ -43,6 +44,14 @@ export interface UstErklaerungFigures {
    */
   kz43Nr2bis7?: Cents;
   kz43Nr2bis7Vorschrift?: string;
+  /**
+   * Umsätze zu anderen Steuersätzen (USt 2 A 2026 Zeile 33, Kz 155/156, E3005001/E3005002) und Erwerbe dazu (Zeile 60,
+   * Kz 798/799, E3101303/E3101304): 16 % und 5 % aus dem 2. Halbjahr 2020, in der Voranmeldung Kz 35/36 und 95/98
+   */
+  kz35?: Cents;
+  kz36?: Cents;
+  kz95?: Cents;
+  kz98?: Cents;
   /** Innergemeinschaftlicher Erwerb: Bemessung und Erwerbsteuer 19 % (Kz 89, E3100902/E3100903) */
   kz89?: Cents;
   tax89?: Cents;
@@ -112,6 +121,8 @@ export function ustErklaerungResult(f: UstErklaerungFigures): UstErklaerungResul
     f.tax7 +
     (f.tax89 ?? 0) +
     (f.tax93 ?? 0) +
+    (f.kz36 ?? 0) +
+    (f.kz98 ?? 0) +
     (f.kz47 ?? 0) +
     (f.kz85 ?? 0) -
     (f.vorsteuer + (f.kz61 ?? 0) + (f.kz62 ?? 0) + (f.kz67 ?? 0)) -
@@ -136,6 +147,10 @@ export function ustErklaerungLeer(f: UstErklaerungFigures): boolean {
     f.tax89,
     f.kz93,
     f.tax93,
+    f.kz35,
+    f.kz36,
+    f.kz95,
+    f.kz98,
     f.kz46,
     f.kz47,
     f.kz84,
@@ -172,36 +187,10 @@ const kz = (wert: Cents | undefined) => wert ?? 0;
  */
 // Eine Minderung bei Uneinbringlichkeit verlangt eine Zeile in Abschnitt B (ERiC-Regel USt_2021_30940), auch wenn sich
 // Rechnung und Ausfall im Jahr aufheben; dann steht die Zeile zu 19 % mit 0 da
-const hatUmsatzZeilen = (f: UstErklaerungFigures) => f.base19 !== 0 || f.base7 !== 0 || kz(f.base0) !== 0 || kz(f.kz50) !== 0;
-const hatIgErwerbZeilen = (f: UstErklaerungFigures) => kz(f.kz89) !== 0 || kz(f.kz93) !== 0;
+const hatAndereUmsaetze = (f: UstErklaerungFigures) => kz(f.kz35) !== 0 || kz(f.kz36) !== 0;
+const hatUmsatzZeilen = (f: UstErklaerungFigures) => f.base19 !== 0 || f.base7 !== 0 || kz(f.base0) !== 0 || kz(f.kz50) !== 0 || hatAndereUmsaetze(f);
 const hat13bZeilen = (f: UstErklaerungFigures) => kz(f.kz46) !== 0 || kz(f.kz84) !== 0 || kz(f.kz47) !== 0 || kz(f.kz85) !== 0;
 const hatVorsteuerZeilen = (f: UstErklaerungFigures) => f.vorsteuer !== 0 || kz(f.kz61) !== 0 || kz(f.kz62) !== 0 || kz(f.kz67) !== 0;
-
-/** Innergemeinschaftlicher Erwerb zu 19 und 7 % mit der Summe der Erwerbsteuer (Kz 89, 93) */
-function ust2aIgErw(f: UstErklaerungFigures, igErwerbSteuer: Cents): XmlNode | false {
-  return (
-    hatIgErwerbZeilen(f) && [
-      "Ig_Erw",
-      [
-        [
-          "Tabelle",
-          [
-            [
-              "Stpfl",
-              [
-                kz(f.kz89) !== 0 && ["E3100902", wholeEuros(f.kz89!)],
-                kz(f.tax89) !== 0 && ["E3100903", elsterDecimal(f.tax89!)],
-                kz(f.kz93) !== 0 && ["E3101301", wholeEuros(f.kz93!)],
-                kz(f.tax93) !== 0 && ["E3101302", elsterDecimal(f.tax93!)],
-              ],
-            ],
-            ["Ig_Erw_Sum", [["E3101501", elsterDecimal(igErwerbSteuer)]]],
-          ],
-        ],
-      ],
-    ]
-  );
-}
 
 /**
  * Bemessungsgrundlage und Steuer nach § 13b nur gemeinsam, das fehlende Feld mit 0, etwa bei Netto unter 1 € und Steuer ab
@@ -304,8 +293,8 @@ export function buildUstErklaerungXml(input: UstErklaerungXmlInput): string {
   const envelopeInput: Envelope = { ...input, datenArt: "USt" };
   checkEnvelope(envelopeInput);
   const f = input.figures;
-  const umsatzsteuer = f.tax19 + f.tax7;
-  const igErwerbSteuer = kz(f.tax89) + kz(f.tax93);
+  const umsatzsteuer = f.tax19 + f.tax7 + kz(f.kz36);
+  const igErwerbSteuer = kz(f.tax89) + kz(f.tax93) + kz(f.kz98);
   const s13bSteuer = kz(f.kz47) + kz(f.kz85);
   const vorsteuer = f.vorsteuer + kz(f.kz61) + kz(f.kz62) + kz(f.kz67);
   if (ustErklaerungLeer(f)) {
@@ -343,7 +332,7 @@ export function buildUstErklaerungXml(input: UstErklaerungXmlInput): string {
           [
             "Tabelle",
             [
-              (f.base19 !== 0 || (f.base7 === 0 && kz(f.base0) === 0)) && [
+              (f.base19 !== 0 || (f.base7 === 0 && kz(f.base0) === 0 && !hatAndereUmsaetze(f))) && [
                 "Ums_allg",
                 [
                   ["E3003303", wholeEuros(f.base19)],
@@ -358,6 +347,13 @@ export function buildUstErklaerungXml(input: UstErklaerungXmlInput): string {
                 ],
               ],
               kz(f.base0) !== 0 && ["Ums_erm0", [["E3002801", wholeEuros(kz(f.base0))]]],
+              hatAndereUmsaetze(f) && [
+                "Ums_and",
+                [
+                  ["E3005001", wholeEuros(kz(f.kz35))],
+                  ["E3005002", elsterDecimal(kz(f.kz36))],
+                ],
+              ],
               ["Ums_Sum", [["E3006001", elsterDecimal(umsatzsteuer)]]],
             ],
           ],

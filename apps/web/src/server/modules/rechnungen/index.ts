@@ -123,7 +123,6 @@ export { createTakenOverInvoice, type TakenOverInvoice } from "./rechnung-uebern
 export { ausgangsDateiProblem } from "./fremdrechnung-original.ts";
 export { abgrenzendesOriginal } from "./bilanz-kost1.ts";
 export { copyInvoice } from "./rechnung-kopieren.ts";
-export { satzZumErloesSchluessel } from "./kost1-gebucht.ts";
 export { offeneKorrekturen } from "./offene-korrekturen.ts";
 export { type Ausfall, ausbuchungKost1, korrekturUmgehaengt, rechnungKost1, rechnungKost1Gewichte } from "./rechnung-kost1.ts";
 export { anzahlungenNachLeistung } from "./schluss-verteilung.ts";
@@ -291,6 +290,7 @@ export {
 } from "./openbuch/belegarchiv.ts";
 export { erledigteArchivieren, erledigteBelege } from "./openbuch/belegarchiv-erledigte.ts";
 export { type Bestaetigungsvorlage, bestaetigungsvorlage } from "./openbuch/bestaetigung-kopieren.ts";
+export { type EuOhneLand, euOhneLand, type EuVerkauf, euVerkaeufeJahr, euVerkaeufeSchema, merkeEuVerkauf, setzeEuVerkaeufe } from "./openbuch/eu-verkaeufe.ts";
 export { lieferscheinKopieren } from "./openbuch/lieferschein-kopieren.ts";
 export { abschlagWahlSchema, bestaetigungAbrechnung, confirmationToAdvance, confirmationToFinal } from "./openbuch/bestaetigung-abschlag.ts";
 export { eigeneRechnungen, freieKorrekturAnlegen, freieKorrekturSchema, rechnungsmerkmale } from "./openbuch/freie-korrektur.ts";

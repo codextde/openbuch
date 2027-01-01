@@ -1,10 +1,18 @@
 import { sql } from "drizzle-orm";
-import { bigint, boolean, integer, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { bigint, boolean, integer, pgTable, primaryKey, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 import { bankAccounts, bankImports, bankTransactions, costCenters, documents, ownAccounts } from "../schema.ts";
 
 /* Tabellen von OpenBuch zum Bankabgleich; angelegt in drizzle-openbuch/bankabgleich_*.sql */
 
 const zeitpunkt = (name: string) => timestamp(name, { withTimezone: true }).notNull().defaultNow();
+
+/** Wer eine Lastschrift einzieht: die Gläubiger-ID, die Geschäftsbereichskennung darin als ZZZ (glaeubigerKennung in @haben/core) */
+export const umsatzGlaeubiger = pgTable("openbuch_umsatz_glaeubiger", {
+  transactionId: uuid("transaction_id")
+    .primaryKey()
+    .references(() => bankTransactions.id, { onDelete: "cascade" }),
+  glaeubigerId: text("glaeubiger_id").notNull(),
+});
 
 /** Für welchen Umsatz ein noch nicht gebuchter Beleg hochgeladen ist */
 export const belegUmsatz = pgTable("openbuch_beleg_umsatz", {
@@ -89,3 +97,30 @@ export const umsatzAusgeblendet = pgTable("openbuch_umsatz_ausgeblendet", {
   createdBy: text("created_by").notNull(),
   createdAt: zeitpunkt("created_at"),
 });
+
+/** Antwort auf das Angebot, eindeutige Zahlungen eines Kontos ohne Klick zuzuordnen; je Konto eine */
+export const automatikAngebote = pgTable("openbuch_bank_automatik_angebote", {
+  bankAccountId: uuid("bank_account_id")
+    .primaryKey()
+    .references(() => bankAccounts.id, { onDelete: "cascade" }),
+  angenommen: boolean("angenommen").notNull(),
+  createdBy: text("created_by").notNull(),
+  createdAt: zeitpunkt("created_at"),
+});
+
+/** Was jemand zu Abbuchung und Beleg gesagt hat: gehört dazu oder nicht; danach fragt OpenBuch für dieses Paar nicht mehr */
+export const umsatzBeleg = pgTable(
+  "openbuch_umsatz_beleg",
+  {
+    transactionId: uuid("transaction_id")
+      .notNull()
+      .references(() => bankTransactions.id, { onDelete: "cascade" }),
+    documentId: uuid("document_id")
+      .notNull()
+      .references(() => documents.id, { onDelete: "cascade" }),
+    gehoert: boolean("gehoert").notNull(),
+    createdBy: text("created_by").notNull(),
+    createdAt: zeitpunkt("created_at"),
+  },
+  (t) => [primaryKey({ columns: [t.transactionId, t.documentId] })],
+);

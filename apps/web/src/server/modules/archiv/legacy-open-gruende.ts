@@ -7,6 +7,8 @@ import {
   type LegacyNeutralKind,
   type LegacyOpenAt,
   type Rechtsform,
+  leistungsdatum,
+  umsatzSatzProblem,
 } from "@haben/core";
 import { LEGACY_SOURCE } from "../../../lib/altbestand.ts";
 import type { LegacyFileState } from "../../db/schema.ts";
@@ -187,7 +189,14 @@ export function blockerFor(voucher: LegacyVoucher, input: BlockerInput): string 
   // Eine Zahlung vor dem Stichtag hat keinen Bankumsatz in Haben, eine Ausbuchung änderte die Steuer (§ 17 Abs. 1 UStG).
   if (state.open !== Math.abs(voucher.gross))
     return `bis zum Stichtag teilweise bezahlt – Restbetrag erst in ${sourceLabel(voucher.source)} ausgleichen oder in Haben direkt buchen`;
-  if (voucher.taxes.some((t) => ![1900, 700, 0].includes(t.rate))) return "Steuersatz, den Haben nicht kennt";
+  const leistungstag = leistungsdatum({ belegdatum: voucher.date, leistungVon: voucher.serviceFrom, leistungBis: voucher.serviceTo });
+  if (
+    umsatzSatzProblem(
+      voucher.taxes.map((t) => t.rate),
+      leistungstag,
+    )
+  )
+    return "Steuersatz, den Haben nicht kennt";
   // Negativ nur als Gutschrift: vom Lieferanten ein Beleg, an einen Kunden eine Korrektur
   if (effectiveGross === 0 || (effectiveGross < 0 && voucher.direction === "einnahme" && !CREDIT_NOTES.has(voucher.type))) return "Betrag nicht positiv";
   // Dateistand (#345): ein fehlendes XML neben dem PDF blockiert ebenso, das XML einer E-Rechnung ist das Original

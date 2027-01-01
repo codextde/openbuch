@@ -1,8 +1,6 @@
 import {
   ACCOUNTS,
-  bilanzVortrag,
   resolveOwnAccount,
-  gewinnermittlungImJahr,
   type Cents,
   type KontenblattZeile,
   type Kontenrahmen,
@@ -24,8 +22,9 @@ import { formatDate } from "../../../lib/format.ts";
 import { jahrFehler } from "../../../lib/jahre.ts";
 import { buchungstext } from "../../rechte/sicht.ts";
 import { BOOKS, type Books, type Posting } from "./ledger-typen.ts";
-import { bilanzBeginn, type LedgerRange, wirtschaftsjahrRange } from "./ledger-zeitraum.ts";
+import { type LedgerRange, wirtschaftsjahrRange } from "./ledger-zeitraum.ts";
 import { gesellschafterzeilen } from "./openbuch/gesellschafterzeilen.ts";
+import { saldenvortraege } from "./openbuch/saldenvortraege.ts";
 
 export { type LedgerRange, ledgerPeriodSchema, ledgerRange, ledgerRangeDerFirma } from "./ledger-zeitraum.ts";
 
@@ -149,36 +148,6 @@ const yearStart = (einstellung: WirtschaftsjahrEinstellung, date: string) => wir
 const OPENING_SOURCE = "eroeffnung" as const;
 
 /**
- * Saldenvorträge aus allen Vorjahren zum Jahresbeginn, nur bei Bilanzierung: Bestandskonten laufen weiter und das
- * Ergebnis steht im Eigenkapital (bilanzVortrag in @haben/core). Im Einzelunternehmen mit EÜR beginnt jedes Jahr bei null wie bisher. Vorgetragen wird im Kontenrahmen der Firmendaten;
- * Vorjahre in einem anderen Kontenrahmen bleiben außen vor, ihre Kontonummern bedeuten etwas anderes.
- */
-async function openingBalances(start: string, q: Db | Tx = db): Promise<{ kontenrahmen: Kontenrahmen; balances: Map<string, Cents> }> {
-  const company = await loadCompany(q);
-  const einstellung = wirtschaftsjahrEinstellung(company);
-  if (gewinnermittlungImJahr(company, wirtschaftsjahrZu(start, einstellung).jahr) !== "bilanz") {
-    return { kontenrahmen: company.kontenrahmen, balances: new Map() };
-  }
-  const beginn = bilanzBeginn(company);
-  const e = schema.journalEntries;
-  const l = schema.journalLines;
-  const rows = await q
-    .select({ account: l.account, saldo: sql<string>`sum(${l.debit} - ${l.credit})` })
-    .from(l)
-    .innerJoin(e, eq(l.entryId, e.id))
-    .where(and(lt(e.date, start), eq(e.kontenrahmen, company.kontenrahmen), beginn ? gte(e.date, beginn) : undefined))
-    .groupBy(l.account);
-  return {
-    kontenrahmen: company.kontenrahmen,
-    balances: bilanzVortrag(
-      company.rechtsform,
-      company.kontenrahmen,
-      rows.map((r) => ({ account: r.account, saldo: Number(r.saldo) })),
-    ),
-  };
-}
-
-/**
  * Saldenliste: jedes im Jahr bebuchte Konto mit Eröffnung ab Jahresbeginn, Soll, Haben und Saldo.
  *
  * Mit `aufgeloest` liegt ein eigenes Sachkonto (#270) auf dem Konto seiner Elternkategorie, zusammen mit dessen Buchungen: für
@@ -228,7 +197,7 @@ async function saldenlisteRoh({ from, to }: LedgerRange, q: Db | Tx): Promise<Sa
     .where(and(gte(e.date, beginn), lt(e.date, to)))
     .groupBy(e.kontenrahmen, l.account)
     .orderBy(asc(l.account));
-  const vortrag = await openingBalances(beginn, q);
+  const vortrag = await saldenvortraege(beginn, q);
   // Konten, die nur einen Vortrag haben und im Jahr nicht bebucht sind, stehen trotzdem in der Liste
   const booked = new Set(rows.filter((r) => r.kontenrahmen === vortrag.kontenrahmen).map((r) => r.account));
   const ohneBewegung = { bewegung: false, eroeffnung: "0", soll: "0", haben: "0", eb: "0", sollJahr: "0", habenJahr: "0" };
@@ -341,7 +310,7 @@ export async function kontenblatt(account: string, { from, to }: LedgerRange): P
   // Die Herkunft führt auf dem Kontenblatt genauso auf Beleg, Rechnung oder Umsatz wie im Journal
   const herkunft = await herkunftVerweise(lines);
 
-  const vortrag = await openingBalances(beginn);
+  const vortrag = await saldenvortraege(beginn);
   const eroeffnung = Number(opening?.saldo ?? 0) + (vortrag.balances.get(account) ?? 0);
   let saldo = eroeffnung;
   const zeilen = lines.map((x) => {

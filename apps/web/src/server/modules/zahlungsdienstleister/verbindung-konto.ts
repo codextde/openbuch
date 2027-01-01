@@ -1,5 +1,6 @@
 import { and, asc, eq, inArray, isNull, ne, notInArray, sql } from "drizzle-orm";
 import { db, schema, type Tx } from "../../db/index.ts";
+import { kontenAndererHaendler } from "../bank/index.ts";
 import type { PspAdapter } from "./adapter.ts";
 import { ZahlungsdienstleisterError } from "./psp-error.ts";
 import { testHinweis } from "./testkonto.ts";
@@ -45,10 +46,11 @@ export async function freiesKonto(tx: Tx | typeof db, provider: string, ausser: 
  * keineExterneQuelle ab.
  */
 function fremdeQuellen(tx: Tx | typeof db, provider: string, accountId: string) {
-  return tx
+  const gebunden = tx
     .select({ id: schema.importSources.bankAccountId })
     .from(schema.importSources)
     .where(and(eq(schema.importSources.provider, provider), ne(schema.importSources.externalAccountId, accountId)));
+  return provider === "klarna" ? gebunden.union(kontenAndererHaendler(tx, accountId)) : gebunden;
 }
 
 /** Fehler, wenn das gewählte Konto schon die Umsätze eines anderen Kontos beim selben Anbieter bekommt */

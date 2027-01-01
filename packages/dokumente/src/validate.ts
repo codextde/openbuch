@@ -1,4 +1,4 @@
-import { istKleinbetragsrechnung, istOss, nameMitZusatz, treatmentIssues } from "@haben/core";
+import { istAndererSatz, istKleinbetragsrechnung, istOss, nameMitZusatz, treatmentIssues } from "@haben/core";
 import { COUNTRY_CODES, CURRENCY_CODES, UNIT_CODES } from "@speicherstadt/einvoice/code-lists";
 import { unitCodeOf } from "./einheit-code.ts";
 import { activeFactoring, invoicePaymentAccount, isCreditNote, paidInvoicePayment } from "./format.ts";
@@ -55,7 +55,8 @@ export function validateForFormat(doc: InvoiceDocument): string[] {
     if (!code) problems.push(`Einheit „${line.unit}“ hat keinen Code für die E-Rechnung`);
     else if (!UNIT_CODES.has(code)) problems.push(`Code „${code}“ der Einheit „${line.unit}“ steht nicht in UN/ECE Rec. 20/21`);
   }
-  if (!istOss(doc.taxTreatment ?? "regulaer") && doc.totals.taxes.some((t) => t.rate !== 1900 && t.rate !== 700 && t.rate !== 0)) {
+  // 16 % und 5 % galten im 2. Halbjahr 2020; ob der Tag der Leistung passt, prüft das Festschreiben (umsatzSatzProblem)
+  if (!istOss(doc.taxTreatment ?? "regulaer") && doc.totals.taxes.some((t) => t.rate !== 1900 && t.rate !== 700 && t.rate !== 0 && !istAndererSatz(t.rate))) {
     problems.push("Nur Steuersätze 19 %, 7 % und 0 % werden unterstützt");
   }
   // Eine Korrektur für Bonus oder Jahresrabatt nennt mehrere Rechnungen oder nur den Zeitraum

@@ -146,7 +146,7 @@ export function pageBookingIssues(
    */
   company: PruefFirma,
 ): BookingIssue[] {
-  const customAmount = amounts.find((a) => isCustomRate(a.taxRate, taxRateDate(doc, todayDate), Boolean(doc.reverseCharge)));
+  const customAmount = amounts.find((a) => isCustomRate(a.taxRate, taxRateDate(doc, todayDate), doc.reverseCharge));
   const betriebe = company.betriebe ?? new Map();
   const vorgaben = vorgabenJePosition(company, betriebe);
   const anteil = anteilNachFirma(firmaDesBetriebs(company, betriebe), doc, amounts, vorgaben, positionenOhneVorsteuerabzug(positionen));
@@ -207,7 +207,7 @@ export function bookingIssueList(
   const category = belegKategorie(positionen);
   // Die Vorgaben richten sich nach dem Tag der Leistung (§ 27 Abs. 1 UStG); ohne Belegdatum nach heute
   const date = taxRateDate(doc, todayDate);
-  const customAmount = amounts.find((a) => isCustomRate(a.taxRate, date, Boolean(doc.reverseCharge)));
+  const customAmount = amounts.find((a) => isCustomRate(a.taxRate, date, doc.reverseCharge));
   const rateCheck = {
     rates: amounts.map((a) => a.taxRate),
     date,
@@ -342,7 +342,7 @@ export async function pruefeBuchungsreife(
 ): Promise<void> {
   // Dieselbe Sperre wie im UI, am gespeicherten Stand statt an dem des Formulars (#3298)
   if (await vorlagegrundlageInTx(tx, doc.id)) throw new DocumentError(VORLAGE_BUCHEN_TEXT);
-  const customAmount = wirksameBetraege.find((a) => isCustomRate(a.taxRate, taxRateDate(doc, today()), Boolean(doc.reverseCharge)));
+  const customAmount = wirksameBetraege.find((a) => isCustomRate(a.taxRate, taxRateDate(doc, today()), doc.reverseCharge));
   const vorgaben = vorgabenJePosition(company, betriebe);
   const ohneAbzug = saetzeOhneVorsteuerabzug(positionen);
   const alle = [

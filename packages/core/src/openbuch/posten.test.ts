@@ -30,6 +30,7 @@ describe("Konten der sonstigen Posten", () => {
     ["anzahlung", "1510", "1180"],
     ["stilleBeteiligung", "0760", "3520"],
     ["reisekosten", "1755", "3790"],
+    ["rueckforderung", "1500", "1300"],
   ])("%s: %s und %s", (art, skr03, skr04) => {
     expect((["SKR03", "SKR04"] as Kontenrahmen[]).map((kr) => postenKonto(posten(art), kr))).toEqual([skr03, skr04]);
   });
@@ -41,7 +42,7 @@ describe("Konten der sonstigen Posten", () => {
 
 describe("Arten je Rechtsform", () => {
   it("Einzelunternehmen mit EÜR: weder Gesellschafter noch Anzahlung", () => {
-    expect(postenArtenFuer("einzelunternehmen", false)).toEqual(["kautionErhalten", "kautionGezahlt", "durchlaufend", "darlehenGegeben"]);
+    expect(postenArtenFuer("einzelunternehmen", false)).toEqual(["kautionErhalten", "kautionGezahlt", "durchlaufend", "darlehenGegeben", "rueckforderung"]);
   });
   it("mit Bilanz kommt die Anzahlung dazu, bei der GmbH alles", () => {
     expect(postenArtenFuer("einzelunternehmen", true)).toEqual(expect.arrayContaining(["anzahlung", "stilleBeteiligung"]));

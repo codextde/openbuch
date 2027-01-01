@@ -33,7 +33,7 @@ export type FintsSchritt =
   | { art: "konten"; vorgang: string; konten: { iban: string; name: string; gewaehlt: boolean }[] }
   /** bank und host: wohin die PIN geht */
   | { art: "pin"; vorgang: string; login: string; bank: string; host: string }
-  | { art: "tan"; vorgang: string; text: string; entkoppelt: boolean; bild: string | null; hinweis: string | null };
+  | { art: "tan"; vorgang: string; text: string; entkoppelt: boolean; bild: string | null; flicker: string | null; hinweis: string | null };
 
 interface Vorgang {
   actor: string;
@@ -193,5 +193,5 @@ export async function mitTan<T>(actor: string, antwort: FintsAntwort<T>, folge: 
     return mitTan(actor, naechste, folge, ausstehend);
   };
   const vorgang = vorgangMerken(actor, "tan", weiter, undefined, folge.verbindungId);
-  return { art: "tan", vorgang, text: anfrage.text, entkoppelt: anfrage.entkoppelt, bild: anfrage.bild ?? null, hinweis };
+  return { art: "tan", vorgang, text: anfrage.text, entkoppelt: anfrage.entkoppelt, bild: anfrage.bild ?? null, flicker: anfrage.flicker ?? null, hinweis };
 }

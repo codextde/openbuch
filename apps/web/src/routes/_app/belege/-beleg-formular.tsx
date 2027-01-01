@@ -17,6 +17,7 @@ import { formatDate, formatDateTime, mitPunkt } from "../../../lib/format.ts";
 import { checkSameInvoiceNumber } from "../../../server/functions/documents.ts";
 import { type BelegFormApi, uebernehmenText, useBelegAktionen, useBelegFormApi } from "./-beleg-aktionen.tsx";
 import { AusleseHinweis } from "./-beleg-auslese-hinweis.tsx";
+import { NurBuchenHinweis } from "../../../openbuch/bank/SchonGebucht.tsx";
 import { useWortziele } from "../../../openbuch/belege/use-wortziele.ts";
 import { Belegdaten } from "./-beleg-belegdaten.tsx";
 import { Bewirtung, BewirtungVorBuchen } from "./-beleg-bewirtung-abschnitt.tsx";
@@ -137,12 +138,7 @@ export function DocumentForm({
             : [{ label: "Betrag", value: f.foreign ? `${formatDecimal(f.belegBetrag)} ${f.currencyCode}` : formatEuro(f.belegBetrag), strong: true }]),
           ...(aktionen.umsatz ? [{ label: "Bankumsatz", value: umsatzText(aktionen.umsatz) }] : []),
         ]}
-        // Gibt es noch einen offenen Beleg, ist „Buchen und weiter“ die Hauptaktion, „Buchen“ bleibt auf dem Beleg (#1975)
-        confirmLabel={aktionen.umsatz ? "Buchen und zuordnen" : aktionen.weiterMoeglich ? "Buchen und weiter" : "Buchen"}
-        // Ohne weiteren offenen Beleg meldet die Seite danach, dass alle geprüft sind
-        // Mit Bankumsatz bleibt die Seite auf dem Beleg: Dort steht danach die Zahlung
-        onConfirm={() => aktionen.bookNow(!aktionen.umsatz)}
-        zweite={aktionen.weiterMoeglich && !aktionen.umsatz ? { label: "Buchen", onConfirm: () => aktionen.bookNow(false) } : undefined}
+        {...aktionen.knoepfe}
         onClose={() => aktionen.setConfirming(false)}
         gesperrt={aktionen.buchenGesperrt}
       >
@@ -156,6 +152,7 @@ export function DocumentForm({
             {aktionen.umsatz && "; die Zuordnung hebst du im Bankabgleich wieder auf"}.
           </p>
         )}
+        {aktionen.umhaengen && <NurBuchenHinweis zahlung={aktionen.umhaengen} />}
         {aktionen.gesellschafter && (
           <>
             <p>Privat bezahlt oder mit Privatanteil: Die Einlage bzw. Entnahme gehört dem Gesellschafter, den du hier wählst.</p>

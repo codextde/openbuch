@@ -1,4 +1,5 @@
 import type { JournalZeile } from "./journal-kennzahlen.ts";
+import type { Cents } from "./money.ts";
 import { ACCOUNTS, type Kontenrahmen } from "./posting.ts";
 import { DATEV_13B_OHNE_SATZ } from "./ust-verrechnung.ts";
 import type { UstvaFigures } from "./ustva.ts";
@@ -10,7 +11,7 @@ import type { UstvaFigures } from "./ustva.ts";
  */
 
 /** Steuerschlüssel der Bemessungsgrundlage bei selbst geschuldeter Steuer (§ 13b, innergemeinschaftlicher Erwerb) */
-export const SELBST_GESCHULDET: ReadonlySet<string> = new Set(["RC13bEU", "RC13bDrittland", "RC13bInland", "IGE19", "IGE7"]);
+export const SELBST_GESCHULDET: ReadonlySet<string> = new Set(["RC13bEU", "RC13bDrittland", "RC13bInland", "IGE19", "IGE7", "IGE16", "IGE5"]);
 
 /** Konten der entstandenen Steuer dazu (Kz 47, 85, 89 und 93), ohne die geparkte (`ustRcNochNichtEntstanden`) */
 export const selbstGeschuldeteUstKonten = (kontenrahmen: Kontenrahmen): string[] => [
@@ -23,8 +24,8 @@ export const selbstGeschuldeteUstKonten = (kontenrahmen: Kontenrahmen): string[]
  * Ist in einem Zeitraum oder Jahr selbst geschuldete Steuer zu erklären? Auch eine Minderung zählt, etwa eine Gutschrift nach
  * der Voranmeldung: Sie gehört in den Zeitraum der Änderung (§ 17 Abs. 1 Satz 5 und 8 UStG). Hebt sie sich im selben Zeitraum auf, nicht.
  */
-export const schuldetSelbst = (f: Partial<Pick<UstvaFigures, "tax89" | "tax93" | "kz47" | "kz85">>): boolean =>
-  [f.tax89, f.tax93, f.kz47, f.kz85].some((steuer) => !!steuer);
+export const schuldetSelbst = (f: Partial<Pick<UstvaFigures, "tax89" | "tax93" | "kz98" | "kz47" | "kz85">>): boolean =>
+  [f.tax89, f.tax93, f.kz98, f.kz47, f.kz85].some((steuer) => !!steuer);
 
 /**
  * Ob für das Jahr eine Umsatzsteuererklärung abzugeben ist, auf der Seite und bei den Fristen: von Kleinunternehmern ab 2024
@@ -54,4 +55,13 @@ export function selbstGeschuldeteSteuerzeilen(kontenrahmen: Kontenrahmen, zeilen
   return zeilen.map(
     (z) => konten.has(z.account) || (z.account === a.vorsteuerNochNichtAbziehbar && z.taxCode === "VSt13b") || (selbstGeschuldet && z.taxCode === "keineVSt"),
   );
+}
+
+/** Selbst geschuldete Steuer (§ 13b, Erwerb) einer Buchung, die nicht als Vorsteuer abgezogen ist: der private Teil */
+export function privateSelbstGeschuldeteSteuer(
+  kontenrahmen: Kontenrahmen,
+  zeilen: readonly Pick<JournalZeile, "account" | "taxCode" | "debit" | "credit">[],
+): Cents {
+  const steuerzeile = selbstGeschuldeteSteuerzeilen(kontenrahmen, zeilen);
+  return zeilen.reduce((privat, z, i) => (steuerzeile[i] ? privat + z.credit - z.debit : privat), 0);
 }

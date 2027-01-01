@@ -71,7 +71,7 @@ export function euerTotals(f: EuerFigures, ausschluss: Cents = 0): { einnahmen: 
   const summen = ohneAusgeschlosseneTagespauschale(f, ausschluss);
   const einnahmen = EUER_EINNAHMEN.reduce((s, k) => s + (summen[k] ?? 0), 0);
   const ausgaben = EUER_AUSGABEN.reduce((s, k) => s + (summen[k] ?? 0), 0);
-  return { einnahmen, ausgaben, gewinn: einnahmen - ausgaben + iabGewinnkorrektur(summen) };
+  return { einnahmen, ausgaben, gewinn: einnahmen - ausgaben - (summen.steuerfreieEinnahmen ?? 0) + iabGewinnkorrektur(summen) };
 }
 
 /** Ab diesem Jahr kennt die Anlage EÜR (E77) W-IdNr (E6000404) und Leitsteuernummer (E6000026); in 2023 und 2024 lehnt ERiC 45.2.6.0 sie ab */
@@ -280,6 +280,7 @@ function gewinnermittlung(f: EuerFigures, einnahmen: Cents, ausgaben: Cents, gew
           ["E6005601", elsterDecimal(ausgaben)],
         ],
       ],
+      sumNode("P3_sonst", EUER_FIELDS.steuerfreieEinnahmen.kz, f.steuerfreieEinnahmen),
       sumNode("InvestAbzugsbetrag_P7g_VZm3", EUER_FIELDS.iabHinzurechnungVorDreiJahren.kz, f.iabHinzurechnungVorDreiJahren),
       sumNode("InvestAbzugsbetrag_P7g_VZm2", EUER_FIELDS.iabHinzurechnungVorZweiJahren.kz, f.iabHinzurechnungVorZweiJahren),
       sumNode("InvestAbzugsbetrag_P7g_VZm1", EUER_FIELDS.iabHinzurechnungVorjahr.kz, f.iabHinzurechnungVorjahr),

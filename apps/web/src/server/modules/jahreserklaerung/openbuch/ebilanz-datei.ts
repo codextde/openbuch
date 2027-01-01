@@ -1,9 +1,10 @@
 import { gewinnermittlungImJahr, toCsv, toElsterSteuernummer } from "@haben/core";
 import { buildEbilanzXml, EbilanzError } from "@haben/elster";
 import { UserError } from "../../../errors.ts";
+import { firmaImJahr } from "../../buchhaltung/index.ts";
 import { PRODUKT_VERSION } from "../../elster/index.ts";
 import { jahresabschluss } from "../../jahresabschluss/index.ts";
-import { companyIssueSentences, loadCompany } from "../../stammdaten/index.ts";
+import { companyIssueSentences } from "../../stammdaten/index.ts";
 import { ebilanzDaten } from "../ebilanz.ts";
 
 export class EbilanzDateiError extends UserError {}
@@ -14,7 +15,7 @@ export class EbilanzDateiError extends UserError {}
  * Formular dafür hat Mein ELSTER nicht. Den ELSTER-Umschlag baut das sendende Programm mit seiner eigenen Hersteller-ID.
  */
 export async function ebilanzDatei(year: number, format: "xbrl" | "csv", today: string): Promise<{ inhalt: string; filename: string; mimeType: string }> {
-  const company = await loadCompany();
+  const company = await firmaImJahr(year);
   if (gewinnermittlungImJahr(company, year) !== "bilanz") throw new EbilanzDateiError(`Für ${year} gilt die EÜR, eine E-Bilanz gibt es nur mit Bilanz.`);
   const abschluss = await jahresabschluss(year, today);
   const { daten, issues } = await ebilanzDaten(year, company);

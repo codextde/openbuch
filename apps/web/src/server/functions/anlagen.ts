@@ -8,6 +8,7 @@ import {
   anlagenAngabenSpeichern,
   anlageNeuErfassen,
   anlageStornieren,
+  doppelteAfaStornieren,
 } from "../modules/buchhaltung/index.ts";
 import { today } from "../today.ts";
 
@@ -35,6 +36,11 @@ export const saveAssetDetailsFn = createServerFn({ method: "POST" })
     await anlagenAngabenSpeichern(context.user.id, data);
     return { ok: true };
   });
+
+export const reverseDoubleDepreciationFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.object({ id: z.uuid(), jahr: z.number().int() }))
+  .handler(async ({ data, context }) => doppelteAfaStornieren(context.user.id, data, today()));
 
 export const setMonthlyDepreciationFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])

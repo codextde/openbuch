@@ -163,6 +163,12 @@ describe("buildUstvaXml", () => {
     expect(order).toEqual([9, 41, 43, 61, 83, 89, 93]);
   });
 
+  it("schreibt Umsätze und Erwerbe zu anderen Steuersätzen mit selbst gerechneter Steuer (35/36, 95/98), je nur als Paar", () => {
+    const xml = buildUstvaXml({ ...base, figures: { kz81: 0, kz86: 0, kz66: 0, kz35: 120_050, kz36: 17_000, kz95: 0, kz98: 50, kz61: 50, kz83: 17_000 } });
+    expect([tag(xml, "Kz35"), tag(xml, "Kz36"), tag(xml, "Kz95"), tag(xml, "Kz98")]).toEqual(["1200", "170.00", "0", "0.50"]);
+    expect([...xml.matchAll(/<Kz(\d+)>/g)].map((m) => Number(m[1]))).toEqual([9, 35, 36, 61, 83, 95, 98]);
+  });
+
   it("schreibt die Einfuhrumsatzsteuer (62 in Cent) nach Kz 61 und vor Kz 66", () => {
     const xml = buildUstvaXml({ ...base, figures: { kz81: 0, kz86: 0, kz66: 1_900, kz61: 500, kz62: 38_000, kz83: -40_400 } });
     expect(tag(xml, "Kz62")).toBe("380.00");

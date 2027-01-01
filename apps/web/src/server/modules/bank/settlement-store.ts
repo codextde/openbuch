@@ -3,6 +3,7 @@ import { bankPrivateMarkedSql } from "../../db/bank-open.ts";
 import { schema, type Tx } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
 import { type Ausfall, withAdvanceVatChange } from "../rechnungen/index.ts";
+import { pruefeWartetNicht } from "./openbuch/wartet-auf-beleg.ts";
 
 /**
  * Einzige Schreiber der Zahlungsnebenbücher. Auch Gegenzeilen laufen hierdurch: Die Pflicht-Steuerumbuchung
@@ -11,7 +12,10 @@ import { type Ausfall, withAdvanceVatChange } from "../rechnungen/index.ts";
  * Rest, den derselbe Schritt nach der Zahlung ausbucht (ausfallNachErstattung).
  */
 export async function insertAllocation(tx: Tx, values: typeof schema.allocations.$inferInsert, ausfall?: Ausfall) {
-  if (!values.reversesId) await nichtPrivatGekennzeichnet(tx, values.transactionId);
+  if (!values.reversesId) {
+    await nichtPrivatGekennzeichnet(tx, values.transactionId);
+    if (values.amount < 0) await pruefeWartetNicht(tx, values);
+  }
   return withAdvanceVatChange(tx, values.invoiceId ?? null, () => tx.insert(schema.allocations).values(values).returning(), { ausfall });
 }
 

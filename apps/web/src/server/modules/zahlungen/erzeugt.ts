@@ -10,6 +10,7 @@ import { type erledigtSchema, erledigteSchluessel, erledigtSchreiben } from "./e
 import { abbuchungOhneReferenz, hindernisImAuszug } from "./klaerung.ts";
 import { vorbereiteteZahlungen } from "./liste.ts";
 import { mitStandAmBeleg, nurEineErzeugung, ueberweisungPosten, type UeberweisungPosten } from "./posten.ts";
+import { bestaetigtVerschieden, postenSchluessel, verschiedeneMerken, verschiedeneVergessen } from "./verschieden.ts";
 import { ZahlungError } from "./zahlung-error.ts";
 
 export const erzeugtFilterSchema = z.object({
@@ -79,11 +80,12 @@ export async function ausfuehrungVermerken(actor: string, { endToEndId, vermerk 
     throw new ZahlungError("Ordne die Abbuchung zuerst im Bankabgleich zu. Bis dahin zählt der Betrag als unterwegs und wird nicht noch einmal überwiesen.");
   const hindernis = vermerk === "nicht_ausgefuehrt" ? await nichtAusgefuehrtHindernis(posten, now) : null;
   if (hindernis) throw new ZahlungError(hindernis);
-  await withActor(actor, (tx) =>
-    tx
+  await withActor(actor, async (tx) => {
+    await tx
       .insert(ueberweisungVermerke)
-      .values({ endToEndId, nichtAusgefuehrt: vermerk === "nicht_ausgefuehrt", ausgefuehrt: vermerk === "ausgefuehrt", createdBy: actor }),
-  );
+      .values({ endToEndId, nichtAusgefuehrt: vermerk === "nicht_ausgefuehrt", ausgefuehrt: vermerk === "ausgefuehrt", createdBy: actor });
+    if (vermerk === "nicht_ausgefuehrt") await verschiedeneVergessen(tx, [postenSchluessel(posten)]);
+  });
 }
 
 /** „Als überwiesen vermerken“: nimmt eine Zahlung aus der Liste, die nie im Bankabgleich auftaucht (erledigt.ts) */
@@ -96,6 +98,23 @@ export async function alsUeberwiesenVermerken(actor: string, { key, betrag, teil
     const bisher = (await erledigteSchluessel([key], tx)).get(key) ?? 0;
     await erledigtSchreiben(tx, actor, { schluessel: key, titel: zeile.titel, untertitel: zeile.untertitel, betrag: teil + bisher });
   });
+}
+
+export const verschiedenSchema = z.object({ key: z.string().min(1).max(200), mit: z.array(z.string().min(1).max(200)).min(1).max(50) });
+
+/** „Das sind zwei verschiedene Rechnungen“: Danach fragt keine der beiden mehr nach der anderen */
+export async function alsVerschiedenMerken(actor: string, { key, mit }: z.output<typeof verschiedenSchema>, now = new Date()): Promise<void> {
+  const zeile = (await vorbereiteteZahlungen(now)).find((x) => x.key === key);
+  const verschieden = await bestaetigtVerschieden([key]);
+  if (!zeile || !mit.every((x) => verschieden(key, x) || zeile.paare?.some((p) => p.mit === x)))
+    throw new ZahlungError("Diese Überweisung hat sich gerade geändert. Lade die Seite neu.");
+  await withActor(actor, (tx) =>
+    verschiedeneMerken(
+      tx,
+      actor,
+      mit.map((x) => [key, x] as const),
+    ),
+  );
 }
 
 /** Bankkonten, von denen Überweisungen abgehen können, mit ihrer Einstellung zur Sammelbuchung */

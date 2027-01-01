@@ -109,7 +109,7 @@ export function nenntAlsRechnung(purpose: string, number: string): boolean {
 /** Was hinter „Rechnung“ wie eine Nummer aussieht („A-117“, „2026-0012“), mit einer Währung dahinter */
 const GENANNTE_RECHNUNG = new RegExp(`${ALS_RECHNUNG}((?:(?<![a-z])[a-z]{1,6}[-/._]?)?\\d[a-z0-9]*(?:[-/._,][a-z0-9]+)*)(\\s{0,3}(?:€|eur))?`, "g");
 /** Datum, Monat, Quartal, Woche, Jahr oder Betrag: „05.10.2026“, „10/2026“, „Q4/2026“, „okt.2026“, „595,00“ */
-const KEINE_NUMMER =
+export const KEINE_NUMMER =
   /^(?:\d{1,2}[-/.]\d{1,2}(?:[-/.](?:20)?\d\d)?|\d{1,2}[-/.]20\d\d|20\d\d(?:[-/.]\d{1,2}){0,2}|(?:q[1-4]|kw\d{1,2}|[a-z]+)[-/.]?(?:20\d\d)?|[\d.]+[.,]\d\d)$/;
 
 const ziffern = (nummer: string) => nummer.replace(/\D/g, "");

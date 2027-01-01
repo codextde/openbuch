@@ -28,6 +28,8 @@ export interface EuerFigures {
   afaBeweglich?: Cents;
   sonderAfa?: Cents;
   iabHerabsetzung?: Cents;
+  /** Steuerfreie Einnahmen nach § 3 EStG und Investitionszulage, in den Einnahmen enthalten und hier abgezogen (2025 Zeile 79, Kz 241) */
+  steuerfreieEinnahmen?: Cents;
   iabAbzug?: Cents;
   iabHinzurechnungVorjahr?: Cents;
   iabHinzurechnungVorZweiJahren?: Cents;
@@ -144,12 +146,15 @@ export const EUER_AUSGABEN = [
 
 export const EUER_IAB_KORREKTUREN = ["iabHinzurechnungVorDreiJahren", "iabHinzurechnungVorZweiJahren", "iabHinzurechnungVorjahr", "iabAbzug"] as const;
 
+/** Zeilen der Ermittlung des Gewinns nach den Summen, in der Reihenfolge des Vordrucks */
+export const EUER_KORREKTUREN = ["steuerfreieEinnahmen", ...EUER_IAB_KORREKTUREN] as const;
+
 export type EuerFigureKey = (typeof EUER_EINNAHMEN)[number] | (typeof EUER_AUSGABEN)[number];
 
 /** Feldkennung für die Übermittlung und Bezeichnung für die Vorschau der Anlage EÜR */
 export const EUER_FIELDS: Record<
   | EuerFigureKey
-  | (typeof EUER_IAB_KORREKTUREN)[number]
+  | (typeof EUER_KORREKTUREN)[number]
   | "kleinunternehmerAbzuege"
   | "bewirtungNichtAbziehbar"
   | "geschenkeNichtAbziehbar"
@@ -256,6 +261,9 @@ export const EUER_FIELDS: Record<
     kz: "E6003702",
     label: "Mindestens abziehbare Kraftfahrzeugkosten für Wege zwischen Wohnung und Betriebsstätte, Familienheimfahrten (Entfernungspauschale)",
   },
+  // Schema E77: EUER/Ermittlung_Gewinn/P3_sonst/Sum/E6007204, zwischen § 3 Nr. 26, 26a, 26b (E6007203, Kz 240) und § 3a EStG
+  // (E6007205, Kz 242); Vordruck 2025 Zeile 79. Kennungen aus den Formularen 2022 bis 2025 von EasyCash&Tax
+  steuerfreieEinnahmen: { kz: "E6007204", label: "Steuerfreie Einnahmen nach § 3 EStG (ohne Nr. 26, 26a, 26b und Teileinkünfteverfahren)" },
   iabHerabsetzung: { kz: "E6003102", label: "Herabsetzungsbeträge nach § 7g Abs. 2 EStG" },
   iabAbzug: { kz: "E6004804", label: "Investitionsabzugsbeträge nach § 7g Abs. 1 EStG" },
   iabHinzurechnungVorjahr: { kz: "E6007502", label: "Hinzurechnung von IAB aus dem Vorjahr" },

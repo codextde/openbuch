@@ -26,11 +26,12 @@ import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { InvoiceError } from "./invoice-error.ts";
 import type { Invoice } from "./invoices.ts";
 import { kleinunternehmerAmLeistungstag } from "./kleinunternehmer-leistung.ts";
+import { alsEuRechnung, euVerkaeufeOhneRechnung } from "./openbuch/eu-verkaeufe.ts";
 import { ossEinnahmenOhneRechnung } from "./oss-einnahmen.ts";
 
 /*
  * Umsätze an Privatkunden im EU-Ausland (#3656): der Stand zur Schwelle von 10.000 € aus den festgeschriebenen Rechnungen,
- * die Verkäufe ohne Rechnung mit der Steuer des Ziellands und die Rückfrage vor der Rechnung, die sie überschreitet. Regeln und Quellen: packages/core/src/eu-schwelle.ts.
+ * die Verkäufe ohne Rechnung (mit deutscher Steuer, sobald ihr Land bekannt ist: openbuch/eu-verkaeufe.ts) und die Rückfrage vor der Rechnung, die sie überschreitet. Regeln und Quellen: packages/core/src/eu-schwelle.ts.
  */
 
 /** Behandlungen, die hier zählen können. § 19 UStG steht für Jahre vor einem Wechsel zur Regelbesteuerung dabei: ungeklärt */
@@ -48,7 +49,7 @@ export type EuSchwellenStandMitRechnungen = EuSchwellenStand & { rechnungen: EuR
 
 /**
  * Stand im Kalenderjahr `jahr` mit dem Vorjahr. Storno und Korrekturen mindern ihre Rechnung und damit das Jahr der
- * ursprünglichen Leistung; Haben sieht nur Rechnungen, die in Haben stehen, und Verkäufe ohne Rechnung nur mit der Steuer des Ziellands.
+ * ursprünglichen Leistung; Haben sieht nur Rechnungen und Verkäufe, die in Haben stehen.
  */
 export async function euSchwellenStand(jahr: number, q: Db | Tx = db): Promise<EuSchwellenStandMitRechnungen> {
   const { von } = kalenderjahrZeitraum(jahr - 1);
@@ -69,7 +70,8 @@ export async function euSchwellenStand(jahr: number, q: Db | Tx = db): Promise<E
         imZielland: true,
       }),
     );
-  const rechnungen = [...(await euRechnungen(von, bis, q)), ...einnahmen]
+  const mitDeutscherSteuer = (await euVerkaeufeOhneRechnung({ von, bis, mitLand: true }, q)).flatMap(alsEuRechnung);
+  const rechnungen = [...(await euRechnungen(von, bis, q)), ...einnahmen, ...mitDeutscherSteuer]
     .filter((r) => r.einordnung !== "zaehlt_nicht")
     .toSorted((a, b) => b.leistungstag.localeCompare(a.leistungstag) || b.nummer.localeCompare(a.nummer, "de", { numeric: true }));
   return { ...euSchwelle(rechnungen, jahr), rechnungen };

@@ -12,6 +12,7 @@ import {
 } from "@haben/core";
 import type { z } from "zod";
 import { UserError } from "../../errors.ts";
+import { firmaImJahr } from "../buchhaltung/index.ts";
 import { euerMitZinskonten } from "../auswertungen/index.ts";
 import { saldenMitKonto } from "../koerperschaft/index.ts";
 import { type Company, loadCompany } from "../stammdaten/index.ts";
@@ -48,10 +49,11 @@ export async function saveEinzelGewerbesteuerAngaben(actor: string, year: number
 /** Gewinn und Hinzurechnung nach der Gewinnermittlung des Jahres; `gewinn` spart die zweite Rechnung, wenn die Seite ihn schon hat */
 async function grundlage(company: Company, year: number, gewinn?: Cents) {
   if (gewinnermittlungImJahr(company, year) === "bilanz") {
-    const salden = await saldenMitKonto(company, year);
+    const firma = await firmaImJahr(year);
+    const salden = await saldenMitKonto(firma, year);
     return {
       gewinn: gewinn ?? (await einzelBilanzgewinn(year)).gewinn,
-      hinzurechnungen: hinzurechnungAusSalden(company.kontenrahmen, year, salden),
+      hinzurechnungen: hinzurechnungAusSalden(firma.kontenrahmen, year, salden),
     };
   }
   const { euer, gebuehren, steuerzinsen } = await euerMitZinskonten(year);

@@ -47,6 +47,10 @@ export interface UstvaXmlInput {
         | "kz64"
         | "kz50"
         | "kz87"
+        | "kz35"
+        | "kz36"
+        | "kz95"
+        | "kz98"
       >
     >;
   datenlieferant: Datenlieferant;
@@ -275,13 +279,14 @@ export function ustvaKennzahlen(figures: UstvaXmlInput["figures"]): UstvaKennzah
   const tax = (kz: number, cents: Cents | undefined) => {
     if (cents !== undefined && cents !== 0) liste.push({ kz, cents, basis: false });
   };
-  // § 13b: Bemessungsgrundlage und Steuer nur gemeinsam, das fehlende Feld mit 0, etwa bei Netto unter 1 € und Steuer ab
+  // § 13b und andere Steuersätze (35/36, 95/98): Bemessungsgrundlage und Steuer nur gemeinsam, das fehlende Feld mit 0, etwa bei Netto unter 1 € und Steuer ab
   // 1 Cent; sonst lehnt ERiC ab (Regeln UStVA_Kz46_47_Gemeinsam und UStVA_Kz84_85_Gemeinsam, #2456)
   const paar = (kzBase: number, baseCents: Cents | undefined, kzTax: number, taxCents: Cents | undefined) => {
     if (Math.trunc((baseCents ?? 0) / 100) === 0 && !taxCents) return;
     liste.push({ kz: kzBase, cents: baseCents ?? 0, basis: true }, { kz: kzTax, cents: taxCents ?? 0, basis: false });
   };
   base(21, figures.kz21);
+  paar(35, figures.kz35, 36, figures.kz36);
   tax(39, figures.kz39);
   base(41, figures.kz41);
   base(43, figures.kz43);
@@ -303,6 +308,7 @@ export function ustvaKennzahlen(figures: UstvaXmlInput["figures"]): UstvaKennzah
   base(87, figures.kz87);
   base(89, figures.kz89);
   base(93, figures.kz93);
+  paar(95, figures.kz95, 98, figures.kz98);
   return liste;
 }
 

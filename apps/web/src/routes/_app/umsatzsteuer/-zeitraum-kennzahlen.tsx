@@ -2,6 +2,7 @@ import { formatEuro, type VatPeriod } from "@haben/core";
 import { Link } from "@tanstack/react-router";
 import { KzFehler, kzFeld, kzOffen } from "./-zeitraum-feldfehler.tsx";
 import { type PageData, SourcesTable, SourcesToggle } from "./-zeitraum-quellen.tsx";
+import { PaarZeile } from "./-zeitraum-paarzeile.tsx";
 import { KZ_TEXT } from "./-kennzahl-texte.ts";
 import { kennzahlZeilen, type Ustva } from "./-zeitraum-zeilen.ts";
 
@@ -25,12 +26,16 @@ export type FieldKey =
   | "kz43"
   | "kz89"
   | "kz93"
+  | "kz35"
+  | "kz36"
+  | "kz95"
+  | "kz98"
   | "kz61"
   | "kz62"
   | "kz64";
 
 /** Was jede Zeile der Tabelle zum Eintragen und zum Aufklappen der Buchungen braucht */
-type KzEingabe = {
+export type KzEingabe = {
   locked: boolean;
   editable: boolean;
   values: Record<FieldKey, string>;
@@ -47,7 +52,7 @@ type TeilProps = { data: PageData; zeilen: ReturnType<typeof kennzahlZeilen>; sh
 /** Kennzahlen mit Bemessung und Steuer, berechnet oder von Hand, darunter die Zahllast (Kz 83) */
 export function KennzahlenTabelle({ data, shown, computed, eingabe }: Omit<TeilProps, "zeilen">) {
   const zeilen = kennzahlZeilen(data, shown, computed, eingabe.editable);
-  const { rows, igeRows } = zeilen;
+  const { rows, igeRows, andereRows } = zeilen;
   const { locked, editable, values, update, openSources, toggleSources } = eingabe;
   return (
     <div className="kz-table">
@@ -91,6 +96,9 @@ export function KennzahlenTabelle({ data, shown, computed, eingabe }: Omit<TeilP
           </div>
           {!locked && openSources === row.kz && <SourcesTable id={`kz-${row.kz}-quellen`} kind="revenue" rows={row.sources} />}
         </div>
+      ))}
+      {andereRows.map((row) => (
+        <PaarZeile key={row.kz} row={row} kind={row.kz === "35" ? "revenue" : "inputTax"} shown={shown} eingabe={eingabe} />
       ))}
       {igeRows.map((row) => (
         <div key={row.kz}>
@@ -172,54 +180,7 @@ function BezugsZeilen({ data, zeilen, shown, eingabe }: TeilProps) {
       </div>
       {!locked && openSources === "66" && <SourcesTable id="kz-66-quellen" kind="inputTax" rows={vorsteuer} />}
       {rcRows.map((row) => (
-        <div key={row.kz}>
-          <div className="kz-row">
-            <div className="kz-num">
-              {row.kz}/{row.taxKz}
-            </div>
-            <div className="kz-label">
-              <label htmlFor={`kz-${row.kz}`}>{row.label}</label>
-              {!locked && (
-                <SourcesToggle
-                  kind="inputTax"
-                  rows={row.sources}
-                  open={openSources === row.kz}
-                  controls={`kz-${row.kz}-quellen`}
-                  onToggle={() => toggleSources(row.kz)}
-                />
-              )}
-            </div>
-            {editable ? (
-              <>
-                <input
-                  id={`kz-${row.kz}`}
-                  inputMode="decimal"
-                  value={values[row.base]}
-                  onChange={(event) => update(row.base, event.target.value)}
-                  {...kzFeld(eingabe, row.base, `kz-${row.kz}`)}
-                />
-                <input
-                  id={`kz-${row.taxKz}`}
-                  aria-label={`Steuer zu Kz ${row.kz} (Kz ${row.taxKz})`}
-                  inputMode="decimal"
-                  value={values[row.tax]}
-                  onChange={(event) => update(row.tax, event.target.value)}
-                  {...kzFeld(eingabe, row.tax, `kz-${row.taxKz}`)}
-                />
-              </>
-            ) : (
-              <>
-                <output id={`kz-${row.kz}`} className="kz-amount">
-                  {formatEuro(shown[row.base])}
-                </output>
-                <div className="kz-amount">{formatEuro(shown[row.tax])}</div>
-              </>
-            )}
-            <KzFehler eingabe={eingabe} field={row.base} id={`kz-${row.kz}`} />
-            <KzFehler eingabe={eingabe} field={row.tax} id={`kz-${row.taxKz}`} />
-          </div>
-          {!locked && openSources === row.kz && <SourcesTable id={`kz-${row.kz}-quellen`} kind="inputTax" rows={row.sources} />}
-        </div>
+        <PaarZeile key={row.kz} row={row} kind="inputTax" shown={shown} eingabe={eingabe} />
       ))}
     </>
   );
@@ -254,7 +215,7 @@ function WeitereZeilen({ zeilen, shown, computed, eingabe }: TeilProps) {
           <KzFehler eingabe={eingabe} field="kz67" id="kz-67" />
         </div>
       )}
-      {(igeRows.length > 0 || shown.kz61 !== 0) && (
+      {(igeRows.length > 0 || shown.kz95 !== 0 || shown.kz61 !== 0) && (
         <div className="kz-row">
           <div className="kz-num">61</div>
           <div className="kz-label">

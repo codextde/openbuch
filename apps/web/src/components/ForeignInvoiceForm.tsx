@@ -6,6 +6,7 @@ import {
   kleinunternehmerNachWechsel,
   kleinunternehmerRegelnGelten,
   kontaktMitEmpfaenger,
+  leistungsdatum,
   type OutgoingTaxDetails,
   parseEuro,
   type TaxTreatment,
@@ -166,6 +167,7 @@ function Umsatzsteuer(props: SteuerProps) {
       {...steuer}
       art={basics.art}
       euKunde={euKundeFrage(props)}
+      leistungstag={leistungsdatum({ belegdatum: basics.issueDate, leistungVon: basics.serviceFrom || null, leistungBis: basics.serviceTo || null })}
       kleinunternehmer={read.kleinunternehmer}
       kleinunternehmerAmLeistungstag={kuAmLeistungstag(read, basics)}
     />

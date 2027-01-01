@@ -44,10 +44,6 @@ Zu jeder Auszahlung kommen die eingezogenen Lastschriften, Rückgaben und Erstat
 
 Lastschriften einziehen kannst du auch ohne GoCardless: OpenBuch schreibt die [SEPA-Datei für deine Bank](rechnungen-lastschrift.md).
 
-## Klarna
-
-Klarna ruft OpenBuch nicht ab. Leg **Anderer Zahlungsdienstleister** an und trag die Auszahlungen [von Hand](bank-von-hand.md) ein.
-
 ## Gebühren buchen
 
 Die Rechnung des Anbieters über den Monat lädst du an einer Gebühr hoch, OpenBuch ordnet ihr dann [alle Gebühren des Monats](bank-gebuehren.md#sammelrechnung-der-gebühren) zu.

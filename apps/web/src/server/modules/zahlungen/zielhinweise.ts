@@ -5,6 +5,7 @@ import { kontaktAliase } from "../../db/openbuch/kontakte.ts";
 import { steuerwege, type UeberweisungArt, ueberweisungsvorlagen } from "../../db/openbuch/zahlungen.ts";
 import { today } from "../../today.ts";
 import { IBAN_WECHSEL_TAGE, juengsteIbanWechsel } from "./iban-wechsel.ts";
+import type { Spur } from "./schon-bezahlt.ts";
 
 /*
  * Warnungen, wenn Geld an eine andere IBAN geht als bisher: Ein angeblich neues Konto ist der übliche Weg beim
@@ -18,6 +19,8 @@ export interface Zahlungsziel {
   iban: string | null;
   /** Kontakt, zu dem die Zahlung gehört; bei einem Beleg der, in dem der Lieferant heute aufgeht */
   contactId: string | null;
+  /** Beleg ohne Kontakt: Empfänger und Lieferant. Hat ein Kontakt dieses Namens eine andere IBAN, geht nichts ohne Rückfrage hinaus */
+  namen?: readonly string[];
 }
 
 const seitText = (seit: string, wo: string) =>
@@ -64,9 +67,10 @@ async function neueIbans(
 }
 
 /** Was zu jedem Ziel zu sagen ist, nach Schlüssel */
-export async function zielhinweise(ziele: readonly Zahlungsziel[], now = new Date()): Promise<Map<string, string[]>> {
+export async function zielhinweise(ziele: readonly Zahlungsziel[], now = new Date()): Promise<Map<string, Spur[]>> {
   const mitIban = ziele.flatMap((z) => (z.iban ? [{ ...z, iban: compactIban(z.iban) }] : []));
-  const ohneKontakt = mitIban.filter((z) => z.art === "frei" && !z.contactId);
+  const namenVon = (z: Zahlungsziel) => (z.art === "frei" && !z.contactId ? [z.empfaenger] : (z.namen ?? []));
+  const ohneKontakt = mitIban.filter((z) => namenVon(z).length > 0);
   const [kontakt, neu, namen] = await Promise.all([
     juengsteIbanWechsel(
       mitIban.flatMap(({ contactId, iban }) => (contactId ? [{ contactId, iban }] : [])),
@@ -83,15 +87,23 @@ export async function zielhinweise(ziele: readonly Zahlungsziel[], now = new Dat
       const amKontakt = kontakt.get(`${z.contactId} ${z.iban}`);
       const steuer = z.art === "steuer" ? neu.steuer.get(z.iban) : undefined;
       const vorlagen = z.art === "frei" ? neu.vorlagen.filter((v) => v.iban === z.iban) : [];
-      const gleichnamig = z.art === "frei" && !z.contactId ? (namen.get(namensschluessel(z.empfaenger)) ?? []) : [];
-      const fremd = gleichnamig.length > 0 && !gleichnamig.some((k) => k.ibans.includes(z.iban));
+      const fremd = namenVon(z)
+        .map((name) => namen.get(namensschluessel(name)) ?? [])
+        .find((gleichnamig) => gleichnamig.length > 0 && !gleichnamig.some((k) => k.ibans.includes(z.iban)));
       return [
         z.key,
         [
-          ...(amKontakt ? [seitText(amKontakt, "im Kontakt")] : []),
-          ...(steuer ? [seitText(steuer, "in den Einstellungen")] : []),
-          ...vorlagen.map((v) => seitText(v.seit, `in der Vorlage „${v.name}“`)),
-          ...(fremd ? [`Im Kontakt ${gleichnamig[0]!.name} steht eine andere IBAN: vor dem Überweisen über einen bekannten Weg nachfragen`] : []),
+          ...(amKontakt ? [{ text: seitText(amKontakt, "im Kontakt"), fragen: false }] : []),
+          ...(steuer ? [{ text: seitText(steuer, "in den Einstellungen"), fragen: false }] : []),
+          ...vorlagen.map((v) => ({ text: seitText(v.seit, `in der Vorlage „${v.name}“`), fragen: false })),
+          ...(fremd
+            ? [
+                {
+                  text: `Im Kontakt ${fremd[0]!.name} steht eine andere IBAN: vor dem Überweisen über einen bekannten Weg nachfragen`,
+                  fragen: z.art === "beleg",
+                },
+              ]
+            : []),
         ],
       ] as const;
     }),

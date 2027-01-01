@@ -15,6 +15,7 @@ Erlös-, Aufwands- und Steuerzeilen tragen einen Steuerschlüssel. Forderungen, 
 | --- | --- | --- | --- |
 | `USt19` | 19 % | 81 | Umsatzsteuer 19 % |
 | `USt7` | 7 % | 86 | Umsatzsteuer 7 % |
+| `USt16` / `USt5` | 16 % / 5 % | 35 / 36 | [Umsätze aus dem 2. Halbjahr 2020](umsatzsteuer-kennzahlen.md#umsätze-zu-16--und-5--kz-35-und-36) |
 | `USt0` | 0 % | 87 | Photovoltaik nach § 12 Abs. 3 UStG, regulär besteuerte Rechnung zu 0 % |
 | `frei` | 0 % | – | Ohne Umsatzsteuer und ohne Kennzahl: freie Buchung, übernommene und ältere Rechnungen |
 | `RC` | 0 % | 21 | Reverse Charge, Leistung im EU-Ausland |
@@ -36,6 +37,7 @@ Erlös-, Aufwands- und Steuerzeilen tragen einen Steuerschlüssel. Forderungen, 
 | `RC13bInland` | 19 % / 7 % | 84 / 85 | Steuerschuld als Leistungsempfänger, Bauleistung eines Unternehmers im Inland (§ 13b Abs. 2 Nr. 4 UStG) |
 | `VSt13b` | 19 % / 7 % | 67 | Vorsteuer aus § 13b |
 | `IGE19` / `IGE7` | 19 % / 7 % | 89 / 93 | Innergemeinschaftlicher Erwerb |
+| `IGE16` / `IGE5` | 16 % / 5 % | 95 / 98 | Innergemeinschaftlicher Erwerb aus dem 2. Halbjahr 2020 |
 | `VStIGE` | 19 % / 7 % | 61 | Vorsteuer aus innergemeinschaftlichem Erwerb |
 | `EUSt` | – | 62 | Entstandene Einfuhrumsatzsteuer (Bescheid des Zolls, auch als Position eines Sammelbelegs) |
 

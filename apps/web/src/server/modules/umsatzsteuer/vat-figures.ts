@@ -126,6 +126,11 @@ export interface VatFigures {
   tax89: Cents;
   kz93: Cents;
   tax93: Cents;
+  /** Umsätze (35/36) und Erwerbe (95/98) zu 16 % und 5 % von 2020, Bemessungsgrundlage und Steuer (Vordruck 2026 Zeilen 16 und 28) */
+  kz35: Cents;
+  kz36: Cents;
+  kz95: Cents;
+  kz98: Cents;
   kz61: Cents;
   /** Entstandene Einfuhrumsatzsteuer laut Bescheid des Zolls (Beleg der Kategorie „Einfuhrumsatzsteuer“), nach Belegdatum */
   kz62: Cents;

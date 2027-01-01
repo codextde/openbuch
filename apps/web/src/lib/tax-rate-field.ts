@@ -54,12 +54,12 @@ const query = (text: string) =>
  * Die Sätze, aus denen das Feld wählt: die Vorgaben, die am Tag der Leistung galten (ohne 0 % bei § 13b), und die eigenen
  * Sätze, die der Beleg schon hat, etwa in der Aufteilung. Ein eigener Satz trägt sein Kennzeichen als zweite Zeile.
  */
-export function taxRatePresets(options: { date: string; withoutZero?: boolean; extra?: readonly BasisPoints[] }): TaxRateRow[] {
-  // withoutZero: § 13b und Erwerb, dort 19 % und 7 % unabhängig vom Datum (taxRatesOn)
-  const presets = taxRatesOn(options.date, options.withoutZero);
+export function taxRatePresets(options: { date: string; selbstGeschuldet?: string | null; extra?: readonly BasisPoints[] }): TaxRateRow[] {
+  // selbstGeschuldet: § 13b und Erwerb, dort 19 % und 7 % unabhängig vom Datum (taxRatesOn)
+  const presets = taxRatesOn(options.date, options.selbstGeschuldet);
   // Ein ungültiger Satz über 25 % steht nur im Feld, nicht als Eintrag der Liste
   const extra = [...new Set(options.extra ?? [])]
-    .filter((rate) => isCustomRate(rate, options.date, options.withoutZero) && rate <= CUSTOM_RATE_MAX)
+    .filter((rate) => isCustomRate(rate, options.date, options.selbstGeschuldet) && rate <= CUSTOM_RATE_MAX)
     .sort((a, b) => b - a);
   return [
     ...presets.map((entry) => ({ rate: entry.rate, meta: presetMeta(entry), isNew: false })),

@@ -26,7 +26,7 @@ describe("taxRatePresets", () => {
       [700, "Ermäßigt"],
       [0, "Ohne Umsatzsteuer"],
     ]);
-    expect(taxRatePresets({ date: TODAY, withoutZero: true }).map((z) => z.rate)).toEqual([1900, 700]);
+    expect(taxRatePresets({ date: TODAY, selbstGeschuldet: "eu" }).map((z) => z.rate)).toEqual([1900, 700]);
   });
 
   it("nimmt die eigenen Sätze des Belegs dazu, gekennzeichnet, je einmal", () => {
@@ -118,7 +118,7 @@ describe("taxRateOnLeave: nur Eindeutiges, sonst zurück", () => {
   });
 
   it("ohne freien Text (§ 13b) springt ein eigener Satz zurück", () => {
-    expect(taxRateOnLeave("7,8", taxRatePresets({ date: TODAY, withoutZero: true }), 1900, false)).toEqual({ revert: true });
+    expect(taxRateOnLeave("7,8", taxRatePresets({ date: TODAY, selbstGeschuldet: "eu" }), 1900, false)).toEqual({ revert: true });
   });
 });
 
@@ -208,6 +208,13 @@ describe("pendingRates", () => {
 
 describe("§ 13b im 2. Halbjahr 2020", () => {
   it("bietet 19 % und 7 % an wie bisher", () => {
-    expect(taxRatePresets({ date: "2020-11-10", withoutZero: true }).map((entry) => entry.rate)).toEqual([1900, 700]);
+    expect(taxRatePresets({ date: "2020-11-10", selbstGeschuldet: "eu" }).map((entry) => entry.rate)).toEqual([1900, 700]);
+  });
+
+  it("bietet beim Erwerb aus der EU dazu 16 % und 5 % an (Kz 95/98), davor und danach nicht", () => {
+    const am = (date: string) => taxRatePresets({ date, selbstGeschuldet: "ig_erwerb" }).map((entry) => entry.rate);
+    expect(am("2020-11-10")).toEqual([1600, 1900, 500, 700]);
+    expect(am("2020-06-30")).toEqual([1900, 700]);
+    expect(am("2021-01-01")).toEqual([1900, 700]);
   });
 });

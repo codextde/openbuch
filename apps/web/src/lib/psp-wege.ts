@@ -59,6 +59,16 @@ export const DATEI_WEGE: Partial<Record<PaymentProvider, DateiWeg>> = {
       "Je Monat eine Datei hier ablegen.",
     ],
   },
+  klarna: {
+    datei: "Bericht zur Auszahlung (CSV)",
+    accept: ".csv,text/csv",
+    link: { url: "https://portal.klarna.com", text: "Klarna-Portal" },
+    anleitung: [
+      "Im Klarna-Portal unter **Abrechnungen** die Auszahlung wählen und den Bericht als CSV herunterladen.",
+      "Je Auszahlung eine Datei hier ablegen.",
+    ],
+    hinweis: "Der Bericht braucht oben die Zusammenfassung mit dem ausgezahlten Betrag. Die Rechnung über die Gebühren (PDF) lädst du als Beleg hoch.",
+  },
   amazon: {
     datei: "Settlement Report (Flatfile V2)",
     accept: ".txt,.tsv,text/plain,text/tab-separated-values",

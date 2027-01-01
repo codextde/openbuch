@@ -12,6 +12,7 @@ import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { imBestand, nachtragGilt } from "./openbuch/anlagen-bestand.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import type { Company } from "../stammdaten/index.ts";
+import { anlagenkonto } from "./anlagenkonto.ts";
 import { scheduleInput } from "./asset-plan.ts";
 import { belegNetto, nettoNachMinderung } from "./asset-wertgrenzen.ts";
 import { type Asset, type AssetRow, assetsOfDocument } from "./assets.ts";
@@ -112,8 +113,8 @@ export async function additionProblems(q: Db | Tx, company: Company, asset: Asse
   if (letzte && letzte.year >= jahr) return [`Für ${letzte.year} ist die AfA schon gebucht; nachträgliche Anschaffungskosten gehen nur in ein späteres Jahr`];
   const mitNachtrag: Asset = { ...asset, additions: [...asset.additions, { date: input.date, amount: input.net, documentId: "", documentAssetNumber: 1 }] };
   const problems = assetIssues({ ...scheduleInput(mitNachtrag, { beginnMonat }), specialDepreciation: asset.specialDepreciation });
-  // Ein Wechsel des Kontenrahmens ließe Beleg und AfA auf verschiedene Konten buchen
-  if (assetAccount(asset.kind, asset.method, company.kontenrahmen) !== asset.account)
+  // Beleg und AfA müssen auf dasselbe Konto buchen, auch wenn die Anlage nach einem Wechsel noch die alte Nummer trägt
+  if (assetAccount(asset.kind, asset.method, company.kontenrahmen) !== anlagenkonto(asset, company.kontenrahmen))
     problems.push(`Die Anlage steht auf Konto ${asset.account} eines früheren Kontenrahmens`);
   if ((await iabHerabsetzungen([asset.id], q)).has(asset.id))
     problems.push("Mit zugeordnetem Investitionsabzugsbetrag nimmt die Anlage keine nachträglichen Anschaffungskosten an");

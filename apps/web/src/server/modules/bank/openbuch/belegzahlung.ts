@@ -17,5 +17,7 @@ export interface Belegauswahl {
   skonto: boolean;
   betrag?: Cents | undefined;
   zweck?: string | undefined;
+  /** Statt des Lieferanten, etwa eine Factoring-Bank */
+  empfaenger?: string | undefined;
   ausfuehrung?: string | undefined;
 }

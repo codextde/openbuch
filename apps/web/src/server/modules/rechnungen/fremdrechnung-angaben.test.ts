@@ -129,9 +129,11 @@ describe("Angaben aus der REST-API zum Vorschlag", () => {
   });
 
   it("prüft die Angaben wie das Formular: Datum, Steuersatz, unbekannte Felder", () => {
-    const result = foreignInvoiceAngabenSchema.safeParse({ issueDate: "25.09.2026", taxes: [{ rate: 1600, net: 1, tax: 0 }], foo: 1 });
+    const result = foreignInvoiceAngabenSchema.safeParse({ issueDate: "25.09.2026", taxes: [{ rate: 1800, net: 1, tax: 0 }], foo: 1 });
     expect(result.success).toBe(false);
     expect(result.error!.issues.map((i) => i.path.join("."))).toEqual(expect.arrayContaining(["issueDate", "taxes.0.rate", ""]));
+    // 16 % gibt es für Leistungen aus dem 2. Halbjahr 2020; ob der Tag passt, prüft erst das Übernehmen (fremdrechnung.test.ts)
+    expect(foreignInvoiceAngabenSchema.safeParse({ taxes: [{ rate: 1600, net: 100, tax: 16 }] }).success).toBe(true);
   });
   it("mit E-Rechnung: ein abweichender Leistungszeitraum steht als Hinweis", () => {
     const xml = aus({

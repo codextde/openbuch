@@ -29,6 +29,8 @@ const KENNZAHLEN: Record<string, { base?: JournalKennzahl; tax?: JournalKennzahl
   "84": { base: "kz84", tax: "kz85" },
   "89": { base: "kz89", tax: "tax89" },
   "93": { base: "kz93", tax: "tax93" },
+  "35": { base: "kz35", tax: "kz36" },
+  "95": { base: "kz95", tax: "kz98" },
   "66": { tax: "kz66" },
 };
 

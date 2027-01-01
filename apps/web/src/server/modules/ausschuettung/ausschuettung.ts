@@ -30,7 +30,7 @@ import type { AusschuettungEmpfaenger } from "../../db/schema.ts";
 import { formatDate } from "../../../lib/format.ts";
 import { UserError } from "../../errors.ts";
 import { anteilHinweis } from "./anteil-hinweis.ts";
-import { ledgerRange, openBooks, post, saldenliste } from "../buchhaltung/index.ts";
+import { firmaImJahr, ledgerRange, openBooks, post, saldenliste } from "../buchhaltung/index.ts";
 import { type Abgabeart, PRODUKT_VERSION, protokollSpalten, SPERRE, uebermitteln, underSendLock } from "../elster/index.ts";
 import { kapgErklaerungAngaben } from "../koerperschaft/index.ts";
 import { vermerkte } from "./openbuch/vermerk.ts";
@@ -102,7 +102,7 @@ async function salden(company: Company, year: number, to?: string): Promise<Sald
 }
 
 async function grundlagen(year: number, beschluss: string, q: Db | Tx): Promise<Grundlagen> {
-  const company = await loadCompany(q);
+  const company = await firmaImJahr(year, q);
   if (!isGmbhOderUg(company.rechtsform)) throw new AusschuettungError("Ausschüttungen gibt es nur in GmbH und UG.");
   // Stand am Ende des Beschlusstags (to ist ausschließlich)
   const rows = await salden(company, year, tagDanach(beschluss));
@@ -125,7 +125,8 @@ async function grundlagen(year: number, beschluss: string, q: Db | Tx): Promise<
  * Für die Anlage KSt 1 F: die nicht stornierten Ausschüttungen mit Abfluss im Jahr und der Teil aus dem Einlagekonto, der
  * in den Steuerbescheinigungen steht, dazu Eigen- und Nennkapital zum Schluss des Vorjahres.
  */
-export async function einlagekontoJahr(company: Company, year: number) {
+export async function einlagekontoJahr(year: number) {
+  const company = await firmaImJahr(year);
   const [rows, dividends] = await Promise.all([salden(company, year), dividendsOfYear(year)]);
   return {
     ...kapitalVorjahr(company, rows),

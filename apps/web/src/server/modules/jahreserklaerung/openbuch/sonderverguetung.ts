@@ -17,7 +17,7 @@ import { z } from "zod";
 import { withActor } from "../../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../../db/index.ts";
 import { UserError } from "../../../errors.ts";
-import { ledgerRange, post, saldenliste } from "../../buchhaltung/index.ts";
+import { firmaImJahr, ledgerRange, post, saldenliste } from "../../buchhaltung/index.ts";
 import { loadOwnAccountParents } from "../../eigene-konten/index.ts";
 import {
   gbrPartnerDerBuchung,
@@ -25,7 +25,6 @@ import {
   gesellschafterRolle,
   jahrDesTages,
   listGbrPartners,
-  loadCompany,
   wirtschaftsjahrDerFirma,
   wirtschaftsjahrEinstellung,
 } from "../../stammdaten/index.ts";
@@ -52,7 +51,7 @@ export async function istVerguetungskonto(kontenrahmen: Kontenrahmen, q: Db | Tx
 
 /** Vergütungen des Jahres aus dem Journal je Gesellschafter und Unterart; ohne Person steht null */
 export async function journalverguetungen(year: number, q: Db | Tx = db): Promise<Journalverguetung[]> {
-  const company = await loadCompany(q);
+  const company = await firmaImJahr(year, q);
   const { von, bis } = wirtschaftsjahrDerFirma(company, year);
   const e = schema.journalEntries;
   const l = schema.journalLines;
@@ -131,7 +130,7 @@ export async function verguetungBuchen(actor: string, input: z.input<typeof verg
 
 /** Aufwandskonten mit Saldo im Jahr, von denen sich eine schon gebuchte Zahlung umbuchen lässt */
 export async function aufwandskonten(year: number, q: Db | Tx = db): Promise<{ account: string; name: string; saldo: Cents }[]> {
-  const company = await loadCompany(q);
+  const company = await firmaImJahr(year, q);
   const kr = company.kontenrahmen;
   const eigene = await loadOwnAccountParents(kr, q);
   const rows = await saldenliste(ledgerRange(wirtschaftsjahrEinstellung(company), year), {}, q);

@@ -4,7 +4,6 @@ import {
   bilanziert,
   einkunftsartFest,
   einkunftsartVorgabe,
-  gewinnermittlungImJahr,
   lastBaseRateChange,
   mitGemerktemSatz,
   rechtsformBuchungsgleich,
@@ -32,6 +31,8 @@ import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
 import { inVorlageSql } from "../../db/vorlagegrundlage.ts";
 import { uebertrageEigeneKonten } from "./eigene-konten-uebertragen.ts";
+import { haltVortraegeFest, vortraegeZumWechsel } from "./openbuch/vortraege-zum-wechsel.ts";
+import { kontenrahmenSperre } from "./openbuch/wechsel-sperre.ts";
 import { regelbesteuerungAbProblem } from "./regelbesteuerung-ab.ts";
 
 /** Warum sich Kontenrahmen, Versteuerung, Kleinunternehmer oder Rechtsform gerade nicht ändern lassen; null = frei */
@@ -84,8 +85,8 @@ async function previousYearOpen(year: number, q: Db | Tx): Promise<string[]> {
 }
 
 /**
- * Kontenrahmen, Versteuerungsart und Kleinunternehmerstatus gelten für ein ganzes Kalenderjahr (Umsatzsteuer; bei einer
- * GmbH oder UG ist der Kontenrahmen bei Bilanzierung ab der ersten Buchung fest, bei abweichendem Wirtschaftsjahr schon davor).
+ * Kontenrahmen, Versteuerungsart und Kleinunternehmerstatus gelten für ein ganzes Kalenderjahr (Umsatzsteuer), der
+ * Kontenrahmen für ein Wirtschaftsjahr (openbuch/wechsel-sperre.ts).
  * Gibt es im laufenden Jahr schon Buchungen, passen alte und neue Buchungen nicht mehr zusammen.
  * Dasselbe gilt, solange im Vorjahr noch etwas zu buchen ist (AfA zum 31.12., Dezember-Belege).
  * Beim Wechsel der Versteuerung würden offene Rechnungen zusätzlich doppelt oder gar nicht
@@ -93,7 +94,7 @@ async function previousYearOpen(year: number, q: Db | Tx): Promise<string[]> {
  * Umbuchung in dieses Jahr oder ein späteres wartet (#2201): Sie wird erst dann abziehbar, als Kleinunternehmer entfiele
  * der Abzug.
  */
-export async function settingsLocks(today: string, q: Db | Tx = db, { uebernahme = false }: { uebernahme?: boolean } = {}): Promise<SettingsLocks> {
+export async function settingsLocks(today: string, q: Db | Tx = db): Promise<SettingsLocks> {
   // Kalenderjahr, siehe oben
   const year = kalenderjahr(today);
   const [entries] = await q
@@ -124,13 +125,8 @@ export async function settingsLocks(today: string, q: Db | Tx = db, { uebernahme
     : previousOpen.length > 0
       ? `Im Jahr ${year - 1} ist noch nicht alles gebucht (${previousOpen.join(", ")}). Erst das alte Jahr abschließen, dann umstellen.`
       : null;
-  // GmbH und UG tragen Bestandskonten vor; im neuen Kontenrahmen kämen die Vorträge nicht an (drizzle/0101)
-  const kapgLock =
-    anyEntry && firma && gewinnermittlungImJahr(firma, year) === "bilanz"
-      ? "Bei Bilanzierung ist der Kontenrahmen ab der ersten Buchung fest: Die Vorträge der Bestandskonten stehen im bisherigen Kontenrahmen. Einen Wechsel stellt die Steuerberatung mit neuer Eröffnungsbilanz um."
-      : null;
   return {
-    kontenrahmen: kapgLock ?? (!uebernahme && firma && firma.wirtschaftsjahrBeginn !== 1 ? KONTENRAHMEN_IM_WIRTSCHAFTSJAHR : null) ?? yearLock,
+    kontenrahmen: firma ? await kontenrahmenSperre(q, firma, today, yearLock) : yearLock,
     versteuerung:
       yearLock ??
       (openInvoices > 0
@@ -169,14 +165,6 @@ async function vorsteuerWartetLock(year: number, q: Db | Tx): Promise<string | n
 export function wirtschaftsjahrBeginnNach(current: Company, next: Pick<CompanyInput, "rechtsform" | "wirtschaftsjahrBeginn">): number {
   return bilanziert(next.rechtsform) ? (next.wirtschaftsjahrBeginn ?? current.wirtschaftsjahrBeginn) : 1;
 }
-
-/**
- * Ist ein abweichendes Wirtschaftsjahr gespeichert, bleibt der Kontenrahmen, auch vor der ersten Buchung (#2881, wie in
- * #2880 besprochen). Zusammen mit dem Beginn in den Firmendaten festlegen geht. Die Übernahme einer Einstellungsdatei
- * (`uebernahme`) überschreibt die Firmendaten einer Instanz ohne Buchung ganz (#488) und bekommt die Sperre nicht.
- */
-const KONTENRAHMEN_IM_WIRTSCHAFTSJAHR =
-  "Bei abweichendem Wirtschaftsjahr lässt sich der Kontenrahmen nicht wechseln: Ein Wechsel ginge nur zum Beginn eines Wirtschaftsjahres, und den kann Haben noch nicht. Vor der ersten Buchung erst den Beginn des Wirtschaftsjahres auf Januar stellen.";
 
 /** Fehlermeldung, wenn die Eingabe eine gesperrte Einstellung ändert */
 export function lockedChange(
@@ -221,8 +209,11 @@ function keptDunningState(current: Company, input: CompanyInput, ab: string | nu
 export async function saveCompany(actor: string, input: CompanyInput, today: string): Promise<void> {
   await withActor(actor, async (tx) => {
     const { kontenrahmen } = await loadCompany(tx);
+    const vortraege = input.kontenrahmen === kontenrahmen ? null : await vortraegeZumWechsel(tx, today);
     await saveCompanyIn(tx, input, today);
-    if (input.kontenrahmen !== kontenrahmen) await uebertrageEigeneKonten(tx, actor, kontenrahmen);
+    if (!vortraege) return;
+    await uebertrageEigeneKonten(tx, actor, kontenrahmen);
+    await haltVortraegeFest(tx, actor, vortraege);
   });
 }
 
@@ -235,7 +226,7 @@ export async function saveCompanyIn(
   tx: Tx,
   input: CompanyInput,
   today: string,
-  { bewusst = true, altbestand = false, uebernahme = false }: { bewusst?: boolean; altbestand?: boolean; uebernahme?: boolean } = {},
+  { bewusst = true, altbestand = false }: { bewusst?: boolean; altbestand?: boolean } = {},
 ): Promise<void> {
   if (input.foundedOn && input.foundedOn > today) {
     throw new UserError("Das Gründungsdatum darf nicht in der Zukunft liegen.");
@@ -255,7 +246,7 @@ export async function saveCompanyIn(
     const problem = ibanProblem(input.iban);
     if (problem) throw new UserError(problem, { felder: ["iban"] });
   }
-  const locked = lockedChange(current!, input, await settingsLocks(today, tx, { uebernahme }));
+  const locked = lockedChange(current!, input, await settingsLocks(today, tx));
   if (locked) throw new UserError(locked);
   await kommanditistenPruefen(tx, input.rechtsform);
   const regelbesteuerungAb = regelbesteuerungAbNach(current!, input);

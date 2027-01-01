@@ -111,6 +111,7 @@ describe("Umgebung je Firma", () => {
         "HABEN_SYSTEM_MAIL_FROM",
         "HABEN_SYSTEM_SMTP_URL",
         "HABEN_TRUSTED_PROXIES",
+        "KLARNA_API_URL",
         "LAYOUTS_MAX_COUNT",
         "LAYOUTS_MAX_MB",
         "LAYOUTS_PACKAGES_URL",

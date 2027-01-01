@@ -52,11 +52,12 @@ const gesellschafter = ({ rows }: GesellschafterSteuern): BerichtTabelle => ({
 async function gewinn(s: GesellschafterSteuern): Promise<BerichtTabelle> {
   const spalten = [{ titel: "Gewinn der Gesellschaft" }, betrag("Betrag €")];
   if (!s.bilanz) return { titel: "Gewinn", spalten, zeilen: [{ zellen: ["Gewinn laut Anlage EÜR", s.gewinn], art: "summe" }] };
-  const { hinzurechnungen, uebergang, jahresergebnis } = await einzelBilanzgewinn(s.year);
+  const { hinzurechnungen, uebergang, jahresergebnis, zulagen } = await einzelBilanzgewinn(s.year);
   const posten: [string, Cents][] = [
     ["Nicht abziehbare Betriebsausgaben (§ 4 Abs. 5 EStG)", hinzurechnungen.nichtAbziehbar],
     ["Gewerbesteuer (§ 4 Abs. 5b EStG)", hinzurechnungen.gewerbesteuer],
     ["Übergangsgewinn aus dem Wechsel von der EÜR", uebergang],
+    ["Steuerfreie Zulagen", -zulagen],
   ];
   const investition = s.gewinn - jahresergebnis - posten.reduce((x, [, b]) => x + b, 0);
   return {

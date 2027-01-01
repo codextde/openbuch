@@ -123,5 +123,16 @@
   "lohn-schluss_0002_elstam_eric",
   "lohn-schluss_0003_belgien",
   "lohn-schluss_0004_kurzarbeit_feiertag",
-  "lohn-schluss_0005_notiz"
+  "lohn-schluss_0005_notiz",
+  "reste-bank_0001_vorab_ueberweisen",
+  "reste-bank_0002_topf_ueberweisung",
+  "reste-bank_0003_klarna",
+  "reste-bank_0004_eu_verkaeufe",
+  "reste-bank_0005_andere_steuersaetze",
+  "reste-bank_0006_kontenrahmen_vortrag",
+  "reste-bank_0007_automatik_angebot",
+  "reste-bank_0008_umsatz_ohne_beleg",
+  "reste-bank_0009_vorbereitetes_ziel",
+  "reste-bank_0010_antworten_zahlung_beleg",
+  "reste-bank_0011_glaeubiger_rueckforderung"
 ]

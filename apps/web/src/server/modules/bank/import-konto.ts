@@ -5,6 +5,7 @@ import { schema, type Tx } from "../../db/index.ts";
 import { accountForIban, normalizeIban } from "./accounts.ts";
 import { BankError, KontoWaehlenError } from "./bank-error.ts";
 import { kontoZurFrueherenIban } from "./konto-ibans.ts";
+import { pruefeKlarnaHaendler } from "./openbuch/klarna-haendler.ts";
 
 /**
  * Konto für einen Kontoauszug: das gewählte (passend zu IBAN und Art der Datei) oder, ohne Wahl, das zur IBAN der Datei;
@@ -77,6 +78,7 @@ export async function importAccount(tx: Tx, statement: ParsedStatement, filename
     // ein fremdes Verrechnungskonto; sonst umginge ein solcher Report die Prüfung.
     throw new KontoWaehlenError(`${filename}: Das ist eine Amazon-Abrechnung. Wähle das Amazon-Konto.`);
   }
+  await pruefeKlarnaHaendler(tx, statement, account, filename);
   return account;
 }
 

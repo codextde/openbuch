@@ -1,4 +1,4 @@
-import { discountedLineAmount, formatCurrency, exactOf } from "@haben/core";
+import { discountedLineAmount, formatCurrency, exactOf, formatTaxRate, umsatzSaetzeAm } from "@haben/core";
 import type { ReactNode } from "react";
 import { type LineState, newLineKey, nullPosition, type PositionsFeld, positionsSchluessel, wieArtikel } from "../lib/editor-lines.ts";
 import { type OssSatz, ossSatzOptionen } from "../lib/oss-editor.ts";
@@ -26,6 +26,10 @@ export const STEUERSAETZE = [
   { value: "700", label: "7 %" },
   { value: "0", label: "0 %" },
 ];
+
+/** Dazu 16 % und 5 %, wenn die Leistung in die zweite Hälfte von 2020 fällt oder die Position sie schon hat */
+const satzOptionen = (tag: string | undefined, gewaehlt: number) =>
+  tag === undefined ? STEUERSAETZE : [...new Set([...umsatzSaetzeAm(tag), gewaehlt])].map((satz) => ({ value: String(satz), label: formatTaxRate(satz) }));
 
 /** Spaltenkopf und Name am Handy: ob die Einzelpreise netto oder brutto gelten (#358) */
 export const einzelpreisKopf = (brutto: boolean) => `Einzelpreis ${brutto ? "brutto" : "netto"}`;
@@ -108,6 +112,7 @@ export function EditorLineRow(props: {
         grossPrices={editor.grossPrices}
         fixedRate={line.kaution ? 0 : editor.fixedRate}
         ossSatz={editor.ossSatz}
+        leistungstag={editor.leistungstag}
         mitRabatt
         mengeHinweisId={overrun ? confirmationHintId(line.key) : undefined}
         update={(patch) => updateLine(line.key, patch)}
@@ -131,6 +136,7 @@ export function LineZahlen({
   grossPrices,
   fixedRate,
   ossSatz,
+  leistungstag,
   mitRabatt,
   preisHinweisId,
   mengeHinweisId,
@@ -147,6 +153,8 @@ export function LineZahlen({
   fixedRate: LineState["taxRate"] | null;
   /** Sätze des Ziellands statt der deutschen (One-Stop-Shop) */
   ossSatz?: OssSatz | undefined;
+  /** Tag der Leistung, nach dem sich die deutschen Sätze richten; ohne ihn 19 %, 7 % und 0 % */
+  leistungstag?: string | undefined;
   mitRabatt: boolean;
   /** Id eines Hinweises zum Einzelpreis unter der Position */
   preisHinweisId?: string | undefined;
@@ -200,7 +208,7 @@ export function LineZahlen({
             {...control}
             label={`Steuersatz Position ${nummer}`}
             value={String(fixedRate ?? p.taxRate)}
-            options={ossSatz ? ossSatzOptionen(ossSatz) : STEUERSAETZE}
+            options={ossSatz ? ossSatzOptionen(ossSatz) : satzOptionen(leistungstag, fixedRate ?? p.taxRate)}
             disabled={fixedRate !== null}
             onChange={(rate) => update({ taxRate: Number(rate), satzLand: ossSatz?.land })}
           />

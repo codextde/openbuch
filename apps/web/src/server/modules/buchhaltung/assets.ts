@@ -38,6 +38,7 @@ import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import type { AssetInput, assetUpdateSchema } from "./asset-schema.ts";
 import { applyDisposal, privateUseAcquisitionDate, updatedCostCenters, validateUpdatedAsset } from "./asset-aenderung.ts";
 import { monatsAfaZuruecknehmen } from "./afa-monatlich.ts";
+import { anlagenkonto } from "./anlagenkonto.ts";
 import { afaGilt, versiegelteAnlagen } from "./anlagen-gueltig.ts";
 import { angabenDerAnlagen, anlagenAngabenFuer, antriebDerAnlage } from "./anlagen-angaben.ts";
 import { abgegebenFuerAfa, stornoDerAnlage } from "./anlagen-storno.ts";
@@ -301,7 +302,7 @@ export async function updateAssetIn(tx: Tx, id: string, input: z.infer<typeof as
       // Nach einem Wechsel des Kontenrahmens behält die Anlage ihre Nummer, sonst wäre auch ein Verkauf schon gesperrt (anlagenkonto.ts)
       if (next.kind !== asset.kind || next.method !== asset.method) next.account = assetAccount(next.kind, next.method, company.kontenrahmen);
     } else if (input.method !== undefined && input.method !== asset.method) {
-      const same = assetAccount(asset.kind, input.method, company.kontenrahmen) === asset.account;
+      const same = assetAccount(asset.kind, input.method, company.kontenrahmen) === anlagenkonto(asset, company.kontenrahmen);
       if (!same) throw new AssetUserError("GWG und Sammelposten werden schon bei der Belegbuchung festgelegt.");
       next.method = input.method;
     }

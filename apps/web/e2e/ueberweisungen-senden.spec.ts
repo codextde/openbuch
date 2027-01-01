@@ -16,7 +16,8 @@ const GIRO = "DE02120300000000202051";
 const BERTA = "DE34200505501234567890";
 const ANNA = "DE23750500000000123456";
 
-async function verbinden(page: Page, bank: FintsTestbank) {
+/** Zugangsdaten eingeben und das TAN-Verfahren wählen */
+async function anmelden(page: Page, bank: FintsTestbank, verfahren: string) {
   await gehe(page, "/einstellungen?bereich=bank");
   await bankVerbinden(page, "FinTS (PIN/TAN)");
   const form = page.getByRole("form", { name: "Über FinTS verbinden" });
@@ -27,9 +28,39 @@ async function verbinden(page: Page, bank: FintsTestbank) {
   await form.getByRole("checkbox", { name: /Für den täglichen Abruf speichern/ }).uncheck();
   await form.getByRole("button", { name: "Verbinden" }).click();
   const freigabe = page.getByRole("form", { name: "Freigabe bei der Bank" });
-  await freigabe.getByLabel("TAN-Verfahren").selectOption({ label: "pushTAN 2.0" });
+  await freigabe.getByLabel("TAN-Verfahren").selectOption({ label: verfahren });
   await freigabe.getByRole("button", { name: "Weiter" }).click();
+  return freigabe;
+}
+
+async function verbinden(page: Page, bank: FintsTestbank) {
+  await anmelden(page, bank, "pushTAN 2.0");
   await expect(page.getByText(/Testbank verbunden/)).toBeVisible();
+}
+
+/** chipTAN optisch: Die Grafik läuft, lässt sich anhalten und verstellen und merkt sich die Breite; wer weniger Bewegung will, startet sie selbst */
+async function flickergrafikPruefen(page: Page, bank: FintsTestbank) {
+  Object.assign(bank.zustand, { scaBeiAnmeldung: true, flickercode: "0248A0120452019980812345678" });
+  const freigabe = await anmelden(page, bank, "chipTAN manuell");
+  const grafik = freigabe.getByRole("img", { name: "Flickergrafik für den TAN-Generator" });
+  await expect(grafik).toBeVisible();
+  const bild = () => grafik.evaluate((flaeche) => (flaeche as HTMLCanvasElement).toDataURL());
+  const erstes = await bild();
+  await expect.poll(bild).not.toBe(erstes);
+  await freigabe.getByRole("button", { name: "Anhalten" }).click();
+  await expect(freigabe.getByRole("button", { name: "Starten" })).toBeVisible();
+  const breite = async () => (await grafik.boundingBox())!.width;
+  const vorher = await breite();
+  await freigabe.getByRole("button", { name: "Breiter" }).click();
+  expect(await breite()).toBe(vorher + 20);
+  expect(await axeVerstoesse(page), "Flickergrafik").toEqual([]);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const ruhig = await anmelden(page, bank, "chipTAN manuell");
+  await expect(ruhig.getByRole("button", { name: "Starten" })).toBeVisible();
+  await expect.poll(breite).toBe(vorher + 20);
+  await page.emulateMedia({ reducedMotion: null });
+  Object.assign(bank.zustand, { scaBeiAnmeldung: false, flickercode: null });
 }
 
 async function vorbereiten(page: Page, empfaenger: string, iban: string, betrag: string) {
@@ -70,6 +101,7 @@ test("sendet eine Überweisung über FinTS: PIN, Namensabgleich, Freigabe, Antwo
   });
   try {
     await einrichten(page);
+    await flickergrafikPruefen(page, bank);
     await verbinden(page, bank);
     await gehe(page, "/einstellungen?bereich=bank");
     const stand = page.getByRole("region", { name: "Stand und Zugang" });

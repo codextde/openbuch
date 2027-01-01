@@ -2,6 +2,7 @@ import { and, gte, lt, sql } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import { ledgerRangeDerFirma } from "../buchhaltung/index.ts";
 import { offeneVorgaenge } from "../vollstaendigkeit/index.ts";
+import { gibtEroeffnungswerte } from "./datev-eroeffnungswerte.ts";
 import { datevNachbuchungen } from "./datev-stand.ts";
 
 /** Was vor dem Download auffällt; er geht trotzdem */
@@ -12,6 +13,8 @@ export interface DatevOffenes {
   rechnungsentwuerfe: number;
   /** Nachträglich gebuchte Monate als JJJJ-MM mit der Zahl ihrer Buchungen, der jüngste zuletzt */
   nachgebucht: { monat: string; buchungen: number }[];
+  /** Es gibt die Bestände zum Beginn des Jahres als eigenen Stapel */
+  eroeffnungswerte: boolean;
 }
 
 export async function datevOffenes(year: number, zeitraum?: string): Promise<DatevOffenes> {
@@ -32,6 +35,7 @@ export async function datevOffenes(year: number, zeitraum?: string): Promise<Dat
     umsaetze: offen.ausgaben + offen.eingaenge,
     belege: offen.belege,
     rechnungsentwuerfe: offen.rechnungsentwuerfe,
+    eroeffnungswerte: await gibtEroeffnungswerte(year),
     nachgebucht: [...jeMonat].map(([monat, buchungen]) => ({ monat, buchungen })).sort((a, b) => a.monat.localeCompare(b.monat)),
   };
 }

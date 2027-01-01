@@ -25,6 +25,7 @@ export { afaMonatlichAb, afaMonatlichStellen, runDueMonatsAfa } from "./afa-mona
 export { anlagenAngabenSchema, anlagenAngabenSpeichern } from "./anlagen-angaben.ts";
 export { anlageKartePdf, anlagenEtikettenPdf, anlagenverzeichnisDatei } from "./anlagen-druck.ts";
 export { afaJahrZuruecknehmen, anlageNeuErfassen, anlageStornieren, stornierteAnlagen } from "./anlagen-storno.ts";
+export { type DoppelteAfa, doppelteAfaStornieren, doppelteMonatsAfa } from "./openbuch/afa-doppelt.ts";
 export { imBestand } from "./openbuch/anlagen-bestand.ts";
 export { anlagenangabenUebernehmen } from "./openbuch/anlagen-nachfolge.ts";
 export { anlagenStornieren, anlagenStornoIssues } from "./openbuch/anlagen-storno.ts";
@@ -70,8 +71,10 @@ export { vorschauZeilen, type VorschauZeile } from "./vorschau-zeilen.ts";
 export { journalDatei } from "./journal-datei.ts";
 export { mitGeldkontoNamen } from "./geldkonto-namen.ts";
 export { mitLeerenKonten } from "./leere-konten.ts";
+export { anlagenkonto } from "./anlagenkonto.ts";
 export { inHeutigenNummern, type SaldenZeileHeute } from "./heutige-nummern.ts";
-export { kontenblattMitVortrag, kontenrahmenDesJahres, ladeEuerVortrag, saldenlisteMitVortrag } from "./euer-vortrag.ts";
+export { kontenblattMitVortrag, ladeEuerVortrag, saldenlisteMitVortrag } from "./euer-vortrag.ts";
+export { erstesJahrNachWechsel, firmaImJahr, kontenrahmenDesJahres, ladeVortragszuordnung, saldenvortraege } from "./openbuch/saldenvortraege.ts";
 export { kontenblattPdf, saldenlistePdf, saldoZellen, zeitraumDateiname, zeitraumKopf } from "./saldenliste-datei.ts";
 export {
   accountName,

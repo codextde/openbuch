@@ -1,4 +1,4 @@
-import { formatEuro } from "@haben/core";
+import { formatEuro, leistungsdatum, umsatzSatzProblem } from "@haben/core";
 import { formatDate } from "../../../lib/format.ts";
 import type { IncomingInvoice } from "@haben/dokumente";
 import { isCancellation } from "./fremdstorno-pruefung.ts";
@@ -8,8 +8,6 @@ import { isCancellation } from "./fremdstorno-pruefung.ts";
  * in Haben (#2911), ohne Datenbank. Die Rechnung steht in den alten Büchern; Haben bucht nur die Minderung je Steuersatz,
  * voll oder teilweise. Bezug ist die vorausgegangene Rechnung BG-3 (BT-25 Nummer, BT-26 Datum) nach EN 16931.
  */
-
-const SAETZE = new Set([0, 700, 1900]);
 
 /** Steuerkategorien (UNCL 5305), die Haben hier übernimmt: S und Z regulär, E nur als Kleinunternehmer (§ 19 UStG) */
 const KATEGORIEN = { regulaer: new Set(["S", "Z"]), kleinunternehmer: new Set(["E"]) } as const;
@@ -50,7 +48,12 @@ export function korrekturVorStartProblem(xml: IncomingInvoice, start: string | n
   if (xml.issueDate < start)
     return `Die Korrektur vom ${formatDate(xml.issueDate)} liegt vor dem Start in Haben (${formatDate(start)}) und gehört in die alten Bücher.`;
   if (xml.issueDate < rechnung.issueDate) return `Die Korrektur ist älter als die Rechnung ${rechnung.number}.`;
-  if (xml.taxes.some((t) => !SAETZE.has(t.rate))) return "Haben kennt hier nur die Steuersätze 0 %, 7 % und 19 %.";
+  // Die Leistung liegt nicht nach der Rechnung, die korrigiert wird; für 16 % und 5 % zählt deren Datum oder das Ende der Leistung
+  const saetze = umsatzSatzProblem(
+    xml.taxes.map((t) => t.rate),
+    leistungsdatum({ belegdatum: rechnung.issueDate, leistungVon: xml.serviceFrom ?? null, leistungBis: xml.serviceTo ?? null }),
+  );
+  if (saetze) return `${saetze}.`;
   const satzProblem = kategorieUndSatz(xml);
   if (satzProblem) return satzProblem;
   if (xml.taxes.some((t) => t.base > 0 || t.tax > 0) || xml.gross >= 0)

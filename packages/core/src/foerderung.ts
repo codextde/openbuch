@@ -6,8 +6,10 @@ import type { Kontenrahmen } from "./kontenplan.ts";
  * des DATEV-Kontenrahmens 2026 (SKR03 Art.-Nr. 11174, SKR04 Art.-Nr. 11175).
  *
  * Der Zuschuss ist Betriebseinnahme, wenn er nicht die Anschaffungskosten mindert (Wahlrecht, R 6.5 Abs. 2 EStR). Die Zulage
- * gehört nicht zu den Einkünften. In der EÜR zieht man sie bei der Ermittlung des Gewinns wieder ab; diese Zeile und den
- * Abzug bei der Körperschaftsteuer kennt OpenBuch noch nicht.
+ * gehört nicht zu den Einkünften (etwa § 13 InvZulG 2010). Die Anlage EÜR nimmt steuerfreie Betriebseinnahmen in Abschnitt 1 auf
+ * und zieht sie bei der Ermittlung des Gewinns wieder ab, 2025 in Zeile 79 (Kz 241):
+ * https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Einkommensteuer/2025-08-29-anlage-EUER-2025.pdf
+ * Den Abzug bei der Körperschaftsteuer und in der E-Bilanz kennt OpenBuch noch nicht (zulagen.ts).
  */
 
 export const FOERDERUNGEN = {
@@ -17,13 +19,13 @@ export const FOERDERUNGEN = {
   },
   investitionszulage: {
     label: "Investitionszulage (steuerfrei)",
-    hint: "Zulage, die laut Gesetz oder Bescheid nicht zu den Einkünften gehört. Nur mit Bilanz; die Steuererklärung gibst du dann mit deiner Steuerberatung ab.",
+    hint: "Zulage, die laut Gesetz oder Bescheid nicht zu den Einkünften gehört. In der Anlage EÜR zieht OpenBuch sie wieder vom Gewinn ab. Mit Bilanz gibst du die Körperschaftsteuererklärung oder die E-Bilanz dafür mit deiner Steuerberatung ab.",
   },
 } as const;
 
 export type Foerderung = keyof typeof FOERDERUNGEN;
 
-const FOERDERUNG_KONTEN: Record<Kontenrahmen, Record<Foerderung, string>> = {
+export const FOERDERUNG_KONTEN: Record<Kontenrahmen, Record<Foerderung, string>> = {
   SKR03: { investitionszuschuss: "2743", investitionszulage: "2744" },
   SKR04: { investitionszuschuss: "4975", investitionszulage: "4980" },
 };
@@ -33,9 +35,3 @@ export function istFoerderung(kategorie: string | null | undefined): kategorie i
 }
 
 export const foerderungKonto = (kontenrahmen: Kontenrahmen, foerderung: Foerderung): string => FOERDERUNG_KONTEN[kontenrahmen][foerderung];
-
-/** Was eine Förderung in dieser Gewinnermittlung verhindert; null = buchbar */
-export function foerderungFehler(kategorie: string, gewinnermittlung: "euer" | "bilanz"): string | null {
-  if (kategorie !== "investitionszulage" || gewinnermittlung === "bilanz") return null;
-  return "Eine steuerfreie Zulage kann OpenBuch in der EÜR noch nicht vom Gewinn abziehen (Zeile 79 der Anlage EÜR 2025). Kläre mit deiner Steuerberatung, wie du sie erfasst; ein steuerpflichtiger Zuschuss geht als „Investitionszuschuss“.";
-}

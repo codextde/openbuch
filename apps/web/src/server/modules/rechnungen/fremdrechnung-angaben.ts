@@ -64,13 +64,15 @@ export const foreignInvoiceAngabenSchema = z.strictObject({
   taxes: z
     .array(
       z.strictObject({
-        rate: z.union([z.literal(0), z.literal(700), z.literal(1900)]).describe("Steuersatz in Basispunkten"),
+        rate: z
+          .union([z.literal(0), z.literal(500), z.literal(700), z.literal(1600), z.literal(1900)])
+          .describe("Steuersatz in Basispunkten; 500 und 1600 nur für Leistungen vom 01.07. bis 31.12.2020"),
         net: cents.describe("Netto in Cent"),
         tax: cents.describe("Umsatzsteuer in Cent"),
       }),
     )
     .min(1)
-    .max(3)
+    .max(5)
     .refine((taxes) => new Set(taxes.map((t) => t.rate)).size === taxes.length, "Jeden Steuersatz bitte nur einmal nennen.")
     .optional()
     .describe("Netto und Steuer je Steuersatz, wie auf der Rechnung ausgewiesen, jeden Satz einmal"),

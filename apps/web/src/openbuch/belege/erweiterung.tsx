@@ -4,6 +4,7 @@ import type { ActionMenuItem } from "../../components/MoreActionsMenu.tsx";
 import { alsVorlageAnlegenMoeglich } from "../../lib/belegliste.ts";
 import { useBereichAktiv } from "../../lib/use-bereich.ts";
 import type { getDocumentDetail } from "../../server/functions/documents.ts";
+import { SchonGebucht } from "../bank/SchonGebucht.tsx";
 import { BelegReise } from "../reisen/BelegReise.tsx";
 import { Belegpflege } from "../verlauf/Belegpflege.tsx";
 import { useBelegdateien } from "./Belegdateien.tsx";
@@ -43,6 +44,7 @@ export function useBelegErweiterung(
     ],
     hinweise: (
       <>
+        <SchonGebucht documentId={doc.id} gebucht={doc.status === "gebucht"} zahlungen={openbuch.gebuchteZahlungen} />
         {korrektur.hinweise}
         <KorrekturStand data={data} inhaber={seite.inhaber} korrektur={korrektur} />
         {korrektur.dialoge}

@@ -12,7 +12,7 @@ import {
 } from "@haben/core";
 import { asc, sql } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
-import { saldenliste } from "../buchhaltung/index.ts";
+import { firmaImJahr, saldenliste } from "../buchhaltung/index.ts";
 import { loadCompany, wirtschaftsjahrEinstellung } from "../stammdaten/index.ts";
 import { today } from "../../today.ts";
 
@@ -104,9 +104,8 @@ export async function loansAt(tag: string, q: Db | Tx = db, nach: "buchung" | "b
  * bucht die Übernahme nichts, das Konto zeigt dort nur die Zahlungen seither.
  */
 export async function darlehenAbweichungen(tag: string, q: Db | Tx = db): Promise<DarlehenAbweichung[]> {
-  const company = await loadCompany(q);
-  const einstellung = wirtschaftsjahrEinstellung(company);
-  const jahr = wirtschaftsjahrZu(tag, einstellung);
+  const jahr = wirtschaftsjahrZu(tag, wirtschaftsjahrEinstellung(await loadCompany(q)));
+  const company = await firmaImJahr(jahr.jahr, q);
   if (gewinnermittlungImJahr(company, jahr.jahr) !== "bilanz") return [];
   const loans = await loansAt(tag, q);
   if (loans.length === 0) return [];

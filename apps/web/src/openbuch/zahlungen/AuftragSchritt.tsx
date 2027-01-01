@@ -6,6 +6,7 @@ import { Status, type StatusTone } from "../../components/Status.tsx";
 import { groupedIban } from "../../lib/format.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
 import type { Abgleichsergebnis, AbgleichPosten } from "../../server/modules/zahlungen/index.ts";
+import { Flickergrafik } from "../fints/Flickergrafik.tsx";
 import type { Bankdialog, OffenerSchritt } from "./use-bankdialog.ts";
 
 /*
@@ -142,6 +143,7 @@ export function AuftragSchritt({
           {schritt.abgleich && <Namensabgleich abgleich={schritt.abgleich} />}
           <p style={{ margin: 0, whiteSpace: "pre-line" }}>{schritt.text}</p>
           {schritt.bild && <img src={schritt.bild} alt="Grafik der Bank für die photoTAN" style={{ maxWidth: 240 }} />}
+          {schritt.flicker && <Flickergrafik code={schritt.flicker} />}
           {schritt.hinweis && (
             <div className="banner banner-info" role="status">
               {schritt.hinweis}

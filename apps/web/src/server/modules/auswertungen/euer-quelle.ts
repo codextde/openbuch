@@ -16,6 +16,7 @@ const EINNAHMEN_IM_MONAT = new Set<EuerLineKey>([
   "einnahmenKleinunternehmer",
   "einnahmenSteuerpflichtig",
   "einnahmenSteuerfrei",
+  "investitionszulage",
   "kursgewinne",
   "sonstigeEinnahmen",
 ]);

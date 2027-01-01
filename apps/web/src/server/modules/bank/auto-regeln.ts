@@ -1,8 +1,9 @@
 // Umsätze nach eigenen Regeln ohne Klick buchen, wenn „Automatisch buchen“ an der Regel eingeschaltet ist (eigene-regeln.ts)
 
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { db, schema } from "../../db/index.ts";
-import { bankRegeln } from "../../db/openbuch/bankabgleich.ts";
+import { bankRegeln, umsatzBeleg } from "../../db/openbuch/bankabgleich.ts";
 import { periodReported } from "../buchhaltung/index.ts";
 import { ownAccounts } from "./accounts.ts";
 import { type AutoLauf, type Meldung, zeitraumGemeldet } from "./auto-meldungen.ts";
@@ -15,9 +16,13 @@ import { openItems } from "./offene-posten.ts";
 import { listTransactions, UMSATZ_LISTENLIMIT } from "./transaction-list.ts";
 import { mitHinweisen } from "./umsatzauswahl.ts";
 
+/** Als Date fehlen die Mikrosekunden: Ein Umsatz kurz vor der Regel sähe gleich alt aus */
+const genau = (spalte: AnyPgColumn) => sql<string>`to_char(${spalte} at time zone 'UTC', 'YYYY-MM-DD HH24:MI:SS.US')`;
+
 /**
  * Offene Umsätze, die eine Regel mit „Automatisch buchen“ trifft: ohne ausgeschlossene und stillgelegte Konten, ohne
- * Umsätze aus der REST-API und ohne solche, die schon einmal zugeordnet waren. Wer eine Zuordnung aufhebt, hat entschieden.
+ * Umsätze aus der REST-API und ohne solche, die schon einmal zugeordnet waren. Wer eine Zuordnung aufhebt oder antwortet, dass die
+ * Zahlung nicht zum Beleg gehört, bucht sie selbst.
  * Was schon offen stand, als die Regel zuletzt gespeichert wurde, bleibt ein Vorschlag: „Neue Umsätze ohne Klick buchen“.
  */
 async function treffer(kontoIds: readonly string[]) {
@@ -36,13 +41,17 @@ async function treffer(kontoIds: readonly string[]) {
   if (gefunden.length === 0) return { umsaetze: [], konten };
   const ids = gefunden.map((u) => u.id);
   const t = schema.bankTransactions;
-  const [seit, angelegt, beruehrt, extern] = await Promise.all([
-    db.select({ id: bankRegeln.id, am: bankRegeln.updatedAt }).from(bankRegeln),
-    db.select({ id: t.id, am: t.createdAt }).from(t).where(unter(t.id, ids)),
+  const [seit, angelegt, beruehrt, beantwortet, extern] = await Promise.all([
+    db.select({ id: bankRegeln.id, am: genau(bankRegeln.updatedAt) }).from(bankRegeln),
+    db
+      .select({ id: t.id, am: genau(t.createdAt) })
+      .from(t)
+      .where(unter(t.id, ids)),
     db.selectDistinct({ id: schema.allocations.transactionId }).from(schema.allocations).where(unter(schema.allocations.transactionId, ids)),
+    db.selectDistinct({ id: umsatzBeleg.transactionId }).from(umsatzBeleg).where(unter(umsatzBeleg.transactionId, ids)),
     externeHerkunft(ids),
   ]);
-  const schonZugeordnet = new Set(beruehrt.map((z) => z.id));
+  const schonZugeordnet = new Set([...beruehrt, ...beantwortet].map((z) => z.id));
   const gespeichert = new Map(seit.map((r) => [r.id, r.am]));
   const importiert = new Map(angelegt.map((u) => [u.id, u.am]));
   const neu = (u: { id: string; regelId: string }) => importiert.get(u.id)! >= gespeichert.get(u.regelId)!;

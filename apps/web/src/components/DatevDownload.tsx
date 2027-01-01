@@ -134,7 +134,7 @@ export function DatevDownload({
       ) : (
         <SteuerVorschau key={`${year}/${period}/${versuch}`} year={year} period={period} download={download} />
       )}
-      {saved && <DatevEroeffnungswerte year={year} run={run} />}
+      {saved && offenes?.eroeffnungswerte && <DatevEroeffnungswerte year={year} run={run} />}
       <NoticeBanner notice={notice} />
       {belege && saved && <DatevBelegpaket year={year} zeitraumKey={zeitraumKey} modus="stapel" />}
       <DatevExportStand year={year} period={period} exporte={exporte} />

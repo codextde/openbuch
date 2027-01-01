@@ -51,6 +51,7 @@ Für Buchungsjahre bis 2024 steht statt 8192 bzw. 4184 das Konto 8195 bzw. 4185 
     - Ohne Rechnung kennt Haben nur den Tag der Zahlung; daran wird die Steuer fällig, bei Ist und bei Soll, auch für eine Anzahlung (§ 13 Abs. 1 Nr. 1 Buchst. a Satz 4 UStG).
     - Liegt die Leistung bei Soll in einem früheren Monat als die Zahlung, gehört der Umsatz in den Monat der Leistung; dann schreibe besser eine Rechnung.
     - Reverse Charge, innergemeinschaftliche Lieferungen und Ausfuhren erfasst du über eine [Rechnung](rechnungen.md). Für steuerpflichtige Arbeiten an einem Grundstück gilt auch für Privatkunden eine Rechnungspflicht. Als Kleinunternehmer gibt es keinen Steuersatz (§ 19 UStG). [§ 14 Abs. 2 UStG](https://www.gesetze-im-internet.de/ustg_1980/__14.html)
+    - Hast du Ware oder Digitales an einen Privatkunden in einem anderen EU-Land verkauft, gib das Land dazu an: Der Verkauf zählt zur [Schwelle von 10.000 €](umsatzsteuer.md#privatkunden-in-anderen-eu-ländern).
 - **Sonstige betriebliche Erträge:** für steuerpflichtige Erträge außerhalb deines Hauptgeschäfts, etwa die Vergütung für eine gelegentliche Dienstleistung.
 
     Haben bucht die Umsatzsteuer wie bei Erlösen am Tag der Zahlung; die Hinweise oben zu Anzahlung und Soll-Versteuerung gelten auch hier. Als Kleinunternehmer steht die Kategorie nicht zur Wahl.
@@ -95,7 +96,9 @@ Bei einer Aufhebung übernimmt die Gegenzeile diese Angaben. Direkt auf Erlöse 
 Geld vom Staat oder einer Förderbank für eine Maschine, ein Fahrzeug oder einen Umbau, ohne dass du dafür etwas leistest. Es ist kein Umsatz und steht nicht in der Voranmeldung ([UStAE 10.2 Abs. 7](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/Umsatzsteuer-Anwendungserlass/Umsatzsteuer-Anwendungserlass-aktuell.pdf?__blob=publicationFile&v=57#page=445)).
 
 - **Investitionszuschuss:** zählt als Betriebseinnahme im Jahr der Zahlung. Du darfst ihn stattdessen von den Anschaffungskosten abziehen, dann schreibst du weniger ab ([R 6.5 Abs. 2 EStR](https://esth.bundesfinanzministerium.de/esth/2025/A-Einkommensteuergesetz/II-Einkommen-2-24b/3-Gewinn-4-7i/Paragraf-6/r-6-5.html)). Diese Wahl bucht OpenBuch nicht; sprich sie vorher mit der Steuerberatung ab.
-- **Investitionszulage:** ist steuerfrei. OpenBuch bucht sie nur bei Bilanzierung, denn in der EÜR müsste es sie in einer eigenen Zeile wieder vom Gewinn abziehen. Auch die Körperschaft- und die Gewerbesteuererklärung sendet es mit einer gebuchten Zulage nicht: Kläre die Kürzung mit der Steuerberatung.
+- **Investitionszulage:** gehört nicht zum steuerpflichtigen Gewinn. In der EÜR steht sie als eigene Einnahme, und die Anlage EÜR zieht sie unter „Ermittlung des Gewinns“ wieder ab ([Vordruck 2025](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Einkommensteuer/2025-08-29-anlage-EUER-2025.pdf?__blob=publicationFile&v=3), Zeile 79). Dieser Gewinn gilt auch für Einkommen- und Gewerbesteuer.
+
+    Mit Bilanz zählt sie zum Jahresergebnis. Beim steuerlichen Gewinn im Einzelunternehmen zieht OpenBuch sie ab. Die E-Bilanz des Einzelunternehmens, die Körperschaft- und die Gewerbesteuererklärung einer GmbH sendet es mit einer gebuchten Zulage nicht: Kläre die Kürzung mit der Steuerberatung.
 
 ## Spende und Zuschuss
 

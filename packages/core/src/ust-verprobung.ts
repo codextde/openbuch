@@ -1,5 +1,7 @@
 import { kennzahlenAusJournal, type JournalKennzahl, type JournalZeile } from "./journal-kennzahlen.ts";
 import type { BasisPoints, Cents } from "./money.ts";
+import { istErwerbSchluesselAndere } from "./openbuch/andere-saetze.ts";
+import { istForderungskonto } from "./personenkonten.ts";
 import { ACCOUNTS, inputTaxCode, inputTaxAccount, ownerAccount, type Kontenrahmen, type Versteuerung } from "./posting.ts";
 import { istUstVerrechnung } from "./ust-verrechnung.ts";
 
@@ -52,6 +54,8 @@ const PAARE: { art: VerprobungsAbweichung["art"]; satz: BasisPoints & (1900 | 70
   { art: "erwerbsteuer", satz: 700, bemessung: "kz93", steuer: "tax93" },
 ];
 
+const SCHLUESSEL_2020 = { USt16: 1600, USt5: 500, IGE16: 1600, IGE5: 500 } as const;
+
 /** Was an einer Buchung nicht zur Bemessungsgrundlage passt; leer, wenn alles stimmt */
 export function verprobeBuchung(kontenrahmen: Kontenrahmen, versteuerung: Versteuerung, zeilen: readonly JournalZeile[]): VerprobungsAbweichung[] {
   // Umbuchung der Steuersalden im Abschluss (#2647): Sie meldet nichts, die Vorsteuer darin hat keine Bemessungsgrundlage
@@ -62,6 +66,16 @@ export function verprobeBuchung(kontenrahmen: Kontenrahmen, versteuerung: Verste
     const erwartet = steuerZu(k[bemessung], satz);
     const erlaubt = toleranz(PAARE.filter((p) => p.art === art).map((p) => ({ bemessung: k[p.bemessung], steuer: k[p.steuer] })));
     if (Math.abs(k[steuer] - erwartet) > erlaubt) result.push({ satz, art, bemessung: k[bemessung], steuer: k[steuer], erwartet });
+  }
+  // 16 % und 5 % von 2020 teilen sich Kz 35/36 und 95/98: je Schlüssel für sich, mit dem Forderungskonto (Ist zählt erst die Zahlung)
+  for (const [code, satz] of Object.entries(SCHLUESSEL_2020)) {
+    const eigene = zeilen.filter((z) => z.taxCode === code || istForderungskonto(kontenrahmen, z.account));
+    if (!eigene.some((z) => z.taxCode === code)) continue;
+    const { kz35, kz36, kz95, kz98 } = kennzahlenAusJournal(kontenrahmen, versteuerung, [eigene]);
+    const erwerb = istErwerbSchluesselAndere(code);
+    const [bemessung, steuer] = erwerb ? [kz95, kz98] : [kz35, kz36];
+    const erwartet = steuerZu(bemessung, satz);
+    if (Math.abs(steuer - erwartet) > toleranz([])) result.push({ satz, art: erwerb ? "erwerbsteuer" : "umsatzsteuer", bemessung, steuer, erwartet });
   }
   const a = ACCOUNTS[kontenrahmen];
   // Gutschrift, die bereits Bezahltes erstattet (#786): Die Vorsteuer steht bis zum Ausgleich auf dem Zwischenkonto, die

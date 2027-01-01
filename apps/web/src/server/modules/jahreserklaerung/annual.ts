@@ -74,7 +74,11 @@ export async function euerYear(year: number, betrieb?: string): Promise<EuerYear
   // Die EÜR trägt Belege UND Pauschale auf dem Arbeitszimmer; der Betrag der Pauschale trennt beide
   const pauschaleArbeitszimmer = await jahrespauschaleBetrag(year);
   // Negative Umsatzsteuer zwischen Zahlung und Erstattung umgliedern, damit Anzeige und Übermittlung gleich sind (#933)
-  const roheFiguren: EuerFigures = { ...arbeitszimmerNebenPauschale(euerFigures(euer), pauschaleArbeitszimmer), ...movements, ...iab.figures };
+  const roheFiguren: EuerFigures = {
+    ...arbeitszimmerNebenPauschale(euerFigures(euer, await kleinunternehmerForYear(year)), pauschaleArbeitszimmer),
+    ...movements,
+    ...iab.figures,
+  };
   const kuAbzuege = await kleinunternehmerAbzuege(year, euer.importKuAbzuege);
   if (kuAbzuege !== undefined) roheFiguren.kleinunternehmerAbzuege = kuAbzuege;
   const { figures, umgliederungen: ustUmgliederung } = euerUstUmgliedern(roheFiguren, year);

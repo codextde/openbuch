@@ -1,6 +1,7 @@
 import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
+import { today } from "../../today.ts";
 import { mitKontierung } from "../belege/test-kontierung.ts";
 import { auswahlAus } from "./test-auswahl.ts";
 
@@ -95,7 +96,7 @@ describe.skipIf(!testDatabaseUrl)("Überweisungen: nichts doppelt, nichts an ein
   const erzeugt = () => zahlungen.erzeugteUeberweisungen({});
 
   // Der Auszug kommt nach der Datei, und die trägt den Zeitpunkt der Datenbank
-  const buchungstag = new Date().toISOString().slice(0, 10);
+  const buchungstag = today();
   /** Abbuchung, wie sie eine Bank ohne Referenz der Überweisung bucht */
   const abbuchung = async (betrag: number) => {
     const n = ++zaehler;
@@ -264,7 +265,7 @@ describe.skipIf(!testDatabaseUrl)("Überweisungen: nichts doppelt, nichts an ein
       expect(await hinweise()).toEqual([expect.stringMatching(/^IBAN erst seit dem .* im Kontakt, davor eine andere/)]);
       // Wer später freigibt, sieht den Hinweis noch
       const heute = new Date();
-      const tag = heute.toISOString().slice(0, 10);
+      const tag = today(heute);
       const items = auswahlAus(await liste(heute), [`beleg:${id}`]);
       await zahlungen.ueberweisungsdateiErzeugen(actor, zahlungen.auswahlSchema.parse({ bankAccountId: konto.id, executionDate: tag, items }), heute);
       expect((await sql`select hinweise from openbuch_ueberweisung_posten`)[0]!.hinweise).toEqual([expect.stringContaining("davor eine andere")]);

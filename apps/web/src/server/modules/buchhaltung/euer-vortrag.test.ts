@@ -147,7 +147,7 @@ describe.skipIf(!testDatabaseUrl)("Saldenvortrag bei der EÜR und Wechsel des Ko
 
     expect((await auswertungen.kontenrahmenVorschau("2025-12-01")).sperre).toContain("schon Buchungen");
     const vorschau = await auswertungen.kontenrahmenVorschau("2026-01-02");
-    expect(vorschau).toMatchObject({ von: "SKR03", nach: "SKR04", sperre: null, ab: 2026 });
+    expect(vorschau).toMatchObject({ von: "SKR03", nach: "SKR04", sperre: null, ab: "2026-01-01", bilanz: false, bestaende: [] });
     expect(vorschau.konten.map((k) => [k.account, k.neu])).toEqual([
       ["1200", "1800"],
       ["8200", "4200"],

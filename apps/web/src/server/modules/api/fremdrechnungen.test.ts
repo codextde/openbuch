@@ -189,7 +189,7 @@ describe.skipIf(!testDatabaseUrl)("REST-API /api/v1/rechnungen/extern (Postgres)
     expect(kaputt.status).toBe(400);
     expect(kaputt.json!.error!.issues).toEqual([{ path: "angaben", message: expect.stringContaining("JSON") }]);
 
-    const falsch = await einliefern(t, pdf("d"), { angaben: angaben({ issueDate: "25.09.2026", taxes: [{ rate: 1600, net: 1, tax: 0 }], unbekannt: 1 }) });
+    const falsch = await einliefern(t, pdf("d"), { angaben: angaben({ issueDate: "25.09.2026", taxes: [{ rate: 1500, net: 1, tax: 0 }], unbekannt: 1 }) });
     expect(falsch.status).toBe(400);
     const pfade = falsch.json!.error!.issues!.map((i) => i.path);
     expect(pfade).toEqual(expect.arrayContaining(["angaben.issueDate", "angaben.taxes.0.rate"]));
