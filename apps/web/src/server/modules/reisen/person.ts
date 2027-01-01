@@ -46,15 +46,16 @@ export async function personLaden(
 const r = reisen;
 
 /** Gebucht und nicht storniert */
-export const gilt = and(
-  isNotNull(r.gebuchtAt),
-  notExists(
-    db
-      .select({ id: reiseStornos.id })
-      .from(reiseStornos)
-      .where(eq(reiseStornos.reiseId, sql`${r.id}`)),
-  ),
-);
+export const gilt = () =>
+  and(
+    isNotNull(r.gebuchtAt),
+    notExists(
+      db
+        .select({ id: reiseStornos.id })
+        .from(reiseStornos)
+        .where(eq(reiseStornos.reiseId, sql`${r.id}`)),
+    ),
+  );
 
 type Reisende = Person & { reisender: Reisender };
 
@@ -96,7 +97,7 @@ export async function schonAbgerechnet(q: Db | Tx, person: Reisende, zeitraum: {
   const rows = await q
     .select({ abrechnung: r.abrechnung })
     .from(r)
-    .where(and(gilt, dieselbe(person), ne(r.id, id), sql`${r.beginn} <= ${ende}`, sql`${r.ende} >= ${beginn}`));
+    .where(and(gilt(), dieselbe(person), ne(r.id, id), sql`${r.beginn} <= ${ende}`, sql`${r.ende} >= ${beginn}`));
   const einzeln = person.reisender === "inhaber" ? await einzelnePauschalen(q, person, zeitraum) : [];
   const tage: Tagessatz[] = [...rows.flatMap((x) => x.abrechnung.tage).filter((t) => t.satz > 0), ...einzeln];
   return tage.reduce((map, { datum, satz, kuerzung, betrag }) => {
@@ -116,7 +117,7 @@ export async function fruehereAmZiel(
   return q
     .select({ beginn: r.beginn, ende: r.ende })
     .from(r)
-    .where(and(gilt, dieselbe(person), sql`lower(${r.ziel}) = lower(${ziel})`, sql`${r.ende} < ${beginn}`))
+    .where(and(gilt(), dieselbe(person), sql`lower(${r.ziel}) = lower(${ziel})`, sql`${r.ende} < ${beginn}`))
     .orderBy(sql`${r.ende} desc`)
     .limit(200);
 }

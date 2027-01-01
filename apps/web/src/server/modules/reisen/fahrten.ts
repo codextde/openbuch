@@ -28,7 +28,7 @@ export async function fahrtenImZeitraum({ von, bis, reiseId }: { von: string; bi
       ...{ tripId: t.id, datum: t.startDate, ziel: t.destination, umweg: t.detour, anlass: t.purpose, von: t.startKm, bis: t.endKm },
       ...{ zuordnung: v.assignment, kennzeichen: v.licensePlate },
       schonIn: sql<string | null>`(select ${reisen.nummer} from ${reisen}
-        where ${reisen.angaben} -> 'fahrten' @> jsonb_build_array(jsonb_build_object('tripId', ${t.id}::text)) and ${gilt}
+        where ${reisen.angaben} -> 'fahrten' @> jsonb_build_array(jsonb_build_object('tripId', ${t.id}::text)) and ${gilt()}
           and ${reiseId ? ne(reisen.id, reiseId) : sql`true`} limit 1)`,
     })
     .from(t)

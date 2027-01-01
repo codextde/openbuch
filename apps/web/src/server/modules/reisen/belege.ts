@@ -50,12 +50,13 @@ async function mitOffen<T extends Zeile>(zeilen: readonly T[], q: Db | Tx = db):
   return zeilen.map((z) => ({ ...z, offen: z.zahlung === "bank" ? Math.max(0, -documentOpen(z.betrag, bezahlt.get(z.documentId) ?? 0)) : null }));
 }
 
-const nichtStorniert = notExists(
-  db
-    .select({ id: schema.documentCancellations.id })
-    .from(schema.documentCancellations)
-    .where(eq(schema.documentCancellations.documentId, sql`${d.id}`)),
-);
+const nichtStorniert = () =>
+  notExists(
+    db
+      .select({ id: schema.documentCancellations.id })
+      .from(schema.documentCancellations)
+      .where(eq(schema.documentCancellations.documentId, sql`${d.id}`)),
+  );
 
 /** Belege um den Zeitraum der Reise, neueste zuerst, ohne die einer anderen gebuchten Reise; leer ohne das Recht „Belege“ */
 export async function belegeZurWahl({ beginn, ende, reiseId }: { beginn: string; ende: string; reiseId?: string }): Promise<Reisebelegzeile[]> {
@@ -65,12 +66,12 @@ export async function belegeZurWahl({ beginn, ende, reiseId }: { beginn: string;
     .select({ id: reiseBelege.documentId })
     .from(reiseBelege)
     .innerJoin(reisen, eq(reisen.id, reiseBelege.reiseId))
-    .where(and(eq(reiseBelege.documentId, sql`${d.id}`), gilt, reiseId ? sql`${reisen.id} <> ${reiseId}` : undefined));
+    .where(and(eq(reiseBelege.documentId, sql`${d.id}`), gilt(), reiseId ? sql`${reisen.id} <> ${reiseId}` : undefined));
   return mitOffen(
     await db
       .select(spalten)
       .from(d)
-      .where(and(gte(spalten.datum, von), lte(spalten.datum, bis), sql`${d.gross} > 0`, nichtStorniert, notExists(vergeben)))
+      .where(and(gte(spalten.datum, von), lte(spalten.datum, bis), sql`${d.gross} > 0`, nichtStorniert(), notExists(vergeben)))
       .orderBy(desc(spalten.datum), d.id)
       .limit(300),
   );
@@ -103,6 +104,6 @@ export async function reisenZumBeleg(documentId: string): Promise<{ id: string; 
     .select({ id: reisen.id, nummer: reisen.nummer, ziel: reisen.ziel, reisender: reisen.reisender })
     .from(reiseBelege)
     .innerJoin(reisen, eq(reisen.id, reiseBelege.reiseId))
-    .where(and(eq(reiseBelege.documentId, documentId), or(gilt, sql`${reisen.gebuchtAt} is null`)));
+    .where(and(eq(reiseBelege.documentId, documentId), or(gilt(), sql`${reisen.gebuchtAt} is null`)));
   return zeilen.filter((r) => reiseSichtbar(r.reisender)).map(({ id, nummer, ziel }) => ({ id, nummer, ziel }));
 }
