@@ -1,8 +1,8 @@
-import { words } from "../matching-text.ts";
 import { type MatchTransaction, transactionHasReference } from "../matching.ts";
 import type { Cents } from "../money.ts";
 import { addDays } from "../holidays.ts";
-import { gleicheForm, type Nummernform, nummernform, zweckNenntAndereNummer } from "./rechnungsnummer.ts";
+import { ausfertigungen, paarSchluessel } from "./ausfertigungen.ts";
+import { zweckNenntAndereNummer } from "./rechnungsnummer.ts";
 import { enthaelt, gemerkt, jeBetrag, nummernsuche, ohneZusaetze, type Textmerkmale, textmerkmale, woerter } from "./zahlung-merkmale.ts";
 
 /*
@@ -34,6 +34,8 @@ export type BankAbgang = Pick<MatchTransaction, "purpose" | "bankReference" | "e
   /** Sie füllt ein eigenes Konto bei einem Zahlungsdienst auf: Den Kauf bezahlt erst die Buchung dort */
   eigenerDienst?: boolean;
 };
+
+export { gleicheRechnung } from "./ausfertigungen.ts";
 
 export interface BelegZurZahlung {
   id: string;
@@ -113,41 +115,6 @@ interface Rechnung {
   offen: Erwartet[];
   /** Zahlungen, die sie ganz oder zusammen mit den übrigen beglichen haben */
   bezahlt: Zahlung[];
-}
-
-const summen = (b: BelegZurZahlung) => [...b.betraege, ...b.ueberweisungen.map((u) => u.betrag), ...(b.bezahlt ?? []).map((z) => z.betrag)];
-
-const mitNummern = new WeakMap<BelegZurZahlung, { formen: readonly Nummernform[]; name: ReadonlySet<string> }>();
-function zerlegt(b: BelegZurZahlung) {
-  const da = mitNummern.get(b) ?? { formen: b.nummern.map(nummernform), name: words(b.name) };
-  mitNummern.set(b, da);
-  return da;
-}
-
-/** Zwei Ausfertigungen einer Rechnung: gleiche Nummer, ohne Nummer gleicher Tag, je mit demselben Betrag bei demselben Empfänger */
-export function gleicheRechnung(a: BelegZurZahlung, b: BelegZurZahlung): boolean {
-  if (!summen(a).some((s) => summen(b).includes(s))) return false;
-  const [eine, andere] = [zerlegt(a), zerlegt(b)];
-  if (!a.ibans.some((i) => b.ibans.includes(i)) && ![...eine.name].some((w) => andere.name.has(w))) return false;
-  if (a.nummern.length > 0 && b.nummern.length > 0) return eine.formen.some((x) => andere.formen.some((y) => gleicheForm(x, y)));
-  return a.datum !== null && a.datum === b.datum;
-}
-
-const paarSchluessel = (a: string, b: string) => [a, b].sort().join("|");
-
-/** Ausfertigungen einer Rechnung zusammen; verglichen wird nur, was denselben Betrag hat */
-function ausfertigungen(belege: readonly BelegZurZahlung[], verschiedene: ReadonlySet<string>): BelegZurZahlung[][] {
-  const gruppen: BelegZurZahlung[][] = [];
-  const jeBetrag = new Map<Cents, Set<BelegZurZahlung[]>>();
-  for (const b of belege) {
-    const infrage = new Set(summen(b).flatMap((s) => [...(jeBetrag.get(s) ?? [])]));
-    const dieselbe = [...infrage].find((g) => g.every((x) => !verschiedene.has(paarSchluessel(x.id, b.id))) && g.some((x) => gleicheRechnung(x, b)));
-    const gruppe = dieselbe ?? [];
-    if (!dieselbe) gruppen.push(gruppe);
-    gruppe.push(b);
-    for (const s of summen(b)) jeBetrag.set(s, (jeBetrag.get(s) ?? new Set()).add(gruppe));
-  }
-  return gruppen;
 }
 
 const spaetester = (tage: readonly (string | undefined)[]) =>
@@ -272,7 +239,11 @@ export function zahlungenZuBelegen(
   const verneint = (a: BankAbgang, r: Rechnung) => beantwortet.has(a.id) && r.belege.some((b) => antwort(a, b.id) === false);
   const rechnungenJeBetrag = jeBetrag(rechnungen, (r) => [...r.offen.flatMap((e) => e.betraege), ...r.bezahlt.map((z) => z.betrag)]);
   /** Nur mit dem Betrag oder der Nummer kann eine Rechnung gemeint sein, außer über die Referenz einer Überweisung */
-  const infrage = gemerkt((a: Abgang) => [...new Set([...(rechnungenJeBetrag.get(a.betrag) ?? []), ...a.genannte])].sort((x, y) => x.nr - y.nr));
+  const infrage = gemerkt((a: Abgang) => {
+    const gleicherBetrag = rechnungenJeBetrag.get(a.betrag) ?? [];
+    const andere = [...a.genannte].filter((r) => !gleicherBetrag.includes(r));
+    return andere.length === 0 ? gleicherBetrag : [...gleicherBetrag, ...andere].sort((x, y) => x.nr - y.nr);
+  });
   const moegliche = (a: Abgang) => infrage(a).filter((r) => !verneint(a, r));
   /** Dieselbe Nummer und derselbe Betrag noch einmal */
   const gleicheWie = (a: Abgang, r: Rechnung, unter: ReadonlyMap<Cents, Abgang[]>) =>
@@ -335,8 +306,8 @@ export function zahlungenZuBelegen(
 
   function doppelt(a: Abgang): Zugehoerigkeit | null {
     if (nenntReferenz(a)) return null;
-    for (const r of moegliche(a)) {
-      const bezahltAm = nochEinmal(a, r) ? bezahltSeit(a, r) : null;
+    for (const r of [...a.genannte].sort((x, y) => x.nr - y.nr)) {
+      const bezahltAm = !verneint(a, r) && nochEinmal(a, r) ? bezahltSeit(a, r) : null;
       if (bezahltAm !== null) return { art: "doppelt", belege: ids(r), zusammen: false, bezahltAm };
     }
     return null;

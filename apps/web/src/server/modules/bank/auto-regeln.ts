@@ -4,14 +4,14 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { db, schema } from "../../db/index.ts";
 import { bankRegeln, umsatzBeleg } from "../../db/openbuch/bankabgleich.ts";
-import { periodReported } from "../buchhaltung/index.ts";
 import { ownAccounts } from "./accounts.ts";
-import { type AutoLauf, type Meldung, zeitraumGemeldet } from "./auto-meldungen.ts";
+import { type AutoLauf, zeitraumGemeldet } from "./auto-meldungen.ts";
 import { unter, zugeordnet } from "./auto-umsaetze.ts";
 import { AUTO_ZUORDNUNG_ACTOR } from "./auto-zuordnung-kennzeichen.ts";
 import { bestaetigeVorschlaege, type NurWenn } from "./bestaetigen.ts";
 import { eigeneRegeln } from "./eigene-regeln.ts";
 import { externeHerkunft } from "./externe-herkunft.ts";
+import { inBuendeln } from "./openbuch/buendel.ts";
 import { openItems } from "./offene-posten.ts";
 import { listTransactions, UMSATZ_LISTENLIMIT } from "./transaction-list.ts";
 import { mitHinweisen } from "./umsatzauswahl.ts";
@@ -60,7 +60,7 @@ async function treffer(kontoIds: readonly string[]) {
 
 const nurNachRegel: NurWenn = (zeile) => zeile !== undefined && "automatischNachRegel" in zeile && zeile.automatischNachRegel;
 
-/** Jeder Umsatz in seiner eigenen Transaktion, über „Bestätigen“ mit neu berechnetem Vorschlag; Rechnung und Beleg gehen vor */
+/** In Bündeln über „Bestätigen“ mit neu berechnetem Vorschlag; Rechnung und Beleg gehen vor */
 export async function nachRegelnBuchen(): Promise<AutoLauf> {
   // Läuft nach jedem Abruf und Import: Ohne eine solche Regel bleiben die offenen Umsätze ungelesen
   const [automatische] = await db
@@ -78,20 +78,18 @@ export async function nachRegelnBuchen(): Promise<AutoLauf> {
   const { umsaetze, konten } = await treffer(aktiv.map((k) => k.id));
   if (umsaetze.length === 0) return { gebucht: 0, meldungen: [] };
   const mitVorschlag = await mitHinweisen(umsaetze, await openItems(), konten, konten);
-  const meldungen: Meldung[] = [];
-  const gebucht: number[] = [];
   // Der älteste zuerst, wie beim Buchen von Hand
-  for (const umsatz of mitVorschlag.filter((zeile) => nurNachRegel(zeile, [])).toReversed()) {
-    if (await periodReported(db, umsatz.bookingDate)) {
-      meldungen.push(zeitraumGemeldet(umsatz));
-      continue;
-    }
-    try {
-      gebucht.push(await bestaetigeVorschlaege(AUTO_ZUORDNUNG_ACTOR, [umsatz.id], { nur: nurNachRegel }));
-    } catch (error) {
-      if (await zugeordnet([umsatz.id])) continue;
-      meldungen.push({ umsatzId: umsatz.id, text: `Automatische Zuordnung nach Regel: ${error instanceof Error ? error.message : "Unbekannter Fehler"}` });
-    }
-  }
-  return { gebucht: gebucht.reduce((summe, n) => summe + n, 0), meldungen };
+  return inBuendeln(mitVorschlag.filter((zeile) => nurNachRegel(zeile, [])).toReversed(), {
+    buche: (buendel) =>
+      bestaetigeVorschlaege(
+        AUTO_ZUORDNUNG_ACTOR,
+        buendel.map((u) => u.id),
+        { nur: nurNachRegel },
+      ),
+    gemeldet: zeitraumGemeldet,
+    gescheitert: async ({ id }, error) =>
+      (await zugeordnet([id]))
+        ? null
+        : { umsatzId: id, text: `Automatische Zuordnung nach Regel: ${error instanceof Error ? error.message : "Unbekannter Fehler"}` },
+  });
 }

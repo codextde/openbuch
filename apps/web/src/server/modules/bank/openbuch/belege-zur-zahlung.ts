@@ -4,6 +4,7 @@ import { ZURUECKGEGEBEN, ZUORDNUNG_GILT } from "../../../db/bank-rueckgabe.ts";
 import { type Db, schema, type Tx } from "../../../db/index.ts";
 import { inVorlageSql } from "../../../db/vorlagegrundlage.ts";
 import { today } from "../../../today.ts";
+import { unter } from "../auto-umsaetze.ts";
 import { paidByTarget } from "../../rechnungen/index.ts";
 import { type DocumentPayee, documentPayees, ibanDecisions, payeeIbans } from "../document-payees.ts";
 import { mitVertragsnummer, vergleichbar } from "./vertragsnummer.ts";
@@ -236,17 +237,17 @@ export async function gebuchteDaneben(belege: readonly GeladenerBeleg[], q: Db |
  * dazu, höchstens ein Jahr später. Steht die Nummer auch auf dem Beleg eines anderen Monats, ist es die eines Vertrags.
  */
 export async function bezahlteBelegeZu(abgaenge: readonly string[], q: Db | Tx): Promise<{ belege: GeladenerBeleg[]; abgaenge: string[] }> {
-  const paare = await q.execute<{ abgang: string; beleg: string }>(sql`
-    with t as (select id, amount, booking_date from bank_transactions where id in ${[...abgaenge]} and amount < 0),
-    paar as (
-      select t.id as abgang, d.id as beleg, t.booking_date from t join documents d on d.gross = -t.amount
-      union
-      select t.id, z.document_id, t.booking_date from t join allocations z on z.amount = t.amount and z.document_id is not null and ${ZUORDNUNG_GILT})
-    select p.abgang, p.beleg from paar p join documents d on d.id = p.beleg
-     where d.status = 'gebucht' and d.currency = 'EUR' and d.invoice_number <> '' and d.document_date between p.booking_date - 365 and p.booking_date + 90
-       and not exists (select 1 from document_cancellations c where c.document_id = d.id)`);
-  if (paare.length === 0) return { belege: [], abgaenge: [] };
-  const ids = [...new Set(paare.map((p) => p.beleg))];
+  // Jeder Beleg und jede Abbuchung einmal: Über einen Betrag, der oft vorkommt, gäbe es Millionen Paare
+  const gemeint = sql`t as (select id, amount, booking_date from bank_transactions where ${unter(sql`id`, abgaenge)} and amount < 0)`;
+  const inDerZeit = sql`d.document_date between t.booking_date - 365 and t.booking_date + 90`;
+  const gueltig = sql`d.status = 'gebucht' and d.currency = 'EUR' and d.invoice_number <> '' and not exists (select 1 from document_cancellations c where c.document_id = d.id)`;
+  const infrage = await q.execute<{ id: string }>(sql`with ${gemeint}
+    select d.id from documents d where ${gueltig} and exists (select 1 from t where t.amount = -d.gross and ${inDerZeit})
+    union
+    select d.id from documents d join allocations z on z.document_id = d.id and ${ZUORDNUNG_GILT}
+     where ${gueltig} and exists (select 1 from t where t.amount = z.amount and ${inDerZeit})`);
+  if (infrage.length === 0) return { belege: [], abgaenge: [] };
+  const ids = infrage.map((r) => r.id);
   const [rows, zahlungen, vertrag] = [await zeilen(inArray(d.id, ids), q), await zahlungenZu(ids, q), await mitVertragsnummer(ids, q, { auchSpaeter: true })];
   const offen = await paidByTarget("document_id", ids, q);
   const bezahlte = rows.filter((r) => !vertrag.has(r.id) && (r.zahlweg !== "bank" || r.betrag + (offen.get(r.id) ?? 0) <= 0));
@@ -255,7 +256,14 @@ export async function bezahlteBelegeZu(abgaenge: readonly string[], q: Db | Tx):
     const teile = zahlungen.get(b.id) ?? [];
     return { ...b, betraege: [], bezahlt: [...teile, { tag: teile.at(-1)?.tag ?? r.bezahltAm ?? b.ab, betrag: r.betrag }] };
   });
-  return { belege, abgaenge: [...new Set(paare.filter((p) => belege.some((b) => b.id === p.beleg)).map((p) => p.abgang))] };
+  if (belege.length === 0) return { belege: [], abgaenge: [] };
+  const bezahlteIds = belege.map((b) => b.id);
+  const nochEinmal = await q.execute<{ id: string }>(sql`with ${gemeint}
+    select t.id from t where exists (select 1 from documents d where ${unter(sql`d.id`, bezahlteIds)} and d.gross = -t.amount and ${inDerZeit})
+    union
+    select t.id from t where exists (select 1 from allocations z join documents d on d.id = z.document_id
+      where ${unter(sql`d.id`, bezahlteIds)} and z.amount = t.amount and ${ZUORDNUNG_GILT} and ${inDerZeit})`);
+  return { belege, abgaenge: nochEinmal.map((r) => r.id) };
 }
 
 /** Ist dieselbe Rechnung schon als anderer Beleg gebucht, etwa aus der E-Mail neben dem Foto? */

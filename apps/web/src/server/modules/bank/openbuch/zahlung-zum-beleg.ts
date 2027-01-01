@@ -169,15 +169,15 @@ interface Lage {
   zu: Map<string, ZahlungZumBeleg>;
 }
 
-/** `gefragt`: Kommt keine dieser Abbuchungen infrage, ist nichts weiter zu laden */
+/** `gefragt`: Kommt keine dieser Abbuchungen infrage, ist nichts weiter zu laden; `auchBezahlte`: auch die Belege, die sie noch einmal bezahlen */
 async function lage(
   wartende: readonly GeladenerBeleg[],
-  { gefragt, ohne }: { gefragt?: ReadonlySet<string>; ohne?: string | undefined },
+  { gefragt, ohne, auchBezahlte = true }: { gefragt?: ReadonlySet<string>; ohne?: string | undefined; auchBezahlte?: boolean },
   q: Db | Tx,
 ): Promise<Lage> {
   const nichts = { belege: new Map(), abgaenge: [], zu: new Map() };
   const offene = wartende.some((b) => !b.erledigt) ? wartende : [];
-  const bezahlte = gefragt ? await bezahlteBelegeZu([...gefragt], q) : { belege: [], abgaenge: [] };
+  const bezahlte = gefragt && auchBezahlte ? await bezahlteBelegeZu([...gefragt], q) : { belege: [], abgaenge: [] };
   if (offene.length + bezahlte.belege.length === 0) return nichts;
   const summen = await sammler(offene, ohne, q);
   const gefunden = await abgaenge(offene, { sammelsummen: summen.map((s) => s.summe), auch: bezahlte.abgaenge }, q);
@@ -196,10 +196,14 @@ async function lage(
   return { belege, abgaenge: gefunden, zu: new Map(zu) };
 }
 
-/** Vom Umsatz aus: zu welchen Belegen diese Abbuchungen gehören, solange nicht alle gebucht und bezahlt sind */
-export async function belegeZuUmsaetzen(umsaetze: readonly { id: string; amount: Cents }[], q: Db | Tx = db): Promise<Map<string, ZahlungZumBeleg>> {
+/** Vom Umsatz aus: zu welchen Belegen diese Abbuchungen gehören, solange nicht alle gebucht und bezahlt sind; ohne `auchBezahlte` fehlt „doppelt“ */
+export async function belegeZuUmsaetzen(
+  umsaetze: readonly { id: string; amount: Cents }[],
+  q: Db | Tx = db,
+  { auchBezahlte = true }: { auchBezahlte?: boolean } = {},
+): Promise<Map<string, ZahlungZumBeleg>> {
   const gefragt = new Set(umsaetze.filter((u) => u.amount < 0).map((u) => u.id));
-  return gefragt.size === 0 ? new Map() : (await lage(await wartendeBelege(q), { gefragt }, q)).zu;
+  return gefragt.size === 0 ? new Map() : (await lage(await wartendeBelege(q), { gefragt, auchBezahlte }, q)).zu;
 }
 
 export interface AbbuchungZumBeleg extends ZahlungZumBeleg {

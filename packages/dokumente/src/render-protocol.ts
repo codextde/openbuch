@@ -11,6 +11,8 @@ export interface RenderJob {
   files: { name: string; base64: string }[];
   /** Statt des SVG ein PDF/A-3b mit diesem Datum als Erstellungszeit (ISO-Datum) */
   pdf?: { date: string };
+  /** Nur mit pdf und templates/bericht.typ: in Teilen gesetzt und gepackt (openbuch/bericht-teile.ts) */
+  inTeilen?: boolean;
   /** Label, dessen Elemente das Blatt mitliefert (found), etwa die Angabe eines Layouts über sich selbst (#1472); nur ohne pdf */
   query?: string;
   /** Eigene Schriften neben den mitgelieferten (#1376); sha256 kennzeichnet die Datei */

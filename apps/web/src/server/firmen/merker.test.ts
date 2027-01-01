@@ -47,6 +47,7 @@ const OHNE_FIRMA: Readonly<Record<string, string>> = {
   "modules/bank/fints-vorgang.ts:store": "Der Inhalt ist jeFirma",
   "modules/bank/vivid-abruf.ts:clientFactory": "Austauschbar im Test",
   "modules/amazon-einkauf/zugang.ts:abruf": "Austauschbar im Test",
+  "modules/bank/openbuch/wartet-auf-beleg.ts:vorwissen": "Schlüssel ist die Transaktion",
   "modules/belegordner/verwaltung.ts:abruf": "Austauschbar im Test",
   "modules/belege/extraction-anthropic.ts:clients": "Schlüssel ist der API-Schlüssel der Firma",
   "modules/belege/openbuch/e-rechnung.ts:gemerkt": "Schlüssel ist der SHA-256 des Inhalts",

@@ -4,6 +4,7 @@
  */
 import { join } from "node:path";
 import type { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
+import { type BerichtDaten, berichtInTeilen } from "./openbuch/bericht-teile.ts";
 import type { RenderRequest, RenderResponse, RenderedSheet } from "./render-protocol.ts";
 import { compileTo, createCompiler, exportPdf, KEEP_PDF, KEEP_PREVIEW } from "./typst-compiler.ts";
 
@@ -48,9 +49,10 @@ function pageSize(svg: string, pages: number): { width: number; height: number }
 }
 
 /** Kompiliert und gibt das SVG oder, mit pdf, das PDF/A-3b als Base64 zurück */
-function render({ workspace, main, data, files, pdf, query, fonts: requested }: RenderRequest): RenderedSheet | string {
+async function render({ workspace, main, data, files, pdf, inTeilen, query, fonts: requested }: RenderRequest): Promise<RenderedSheet | string> {
   const started = performance.now();
   const typst = compilerFor(workspace, requested);
+  if (pdf && inTeilen) return Buffer.from(await berichtInTeilen(typst, main, data as BerichtDaten, pdf.date)).toString("base64");
   const shadows = files.map(({ name, base64 }) => [join(workspace, name), Buffer.from(base64, "base64")] as const);
   for (const [path, bytes] of shadows) typst.mapShadow(path, bytes);
   try {
@@ -67,10 +69,10 @@ function render({ workspace, main, data, files, pdf, query, fonts: requested }: 
   }
 }
 
-process.on("message", (request: RenderRequest) => {
+process.on("message", async (request: RenderRequest) => {
   let response: RenderResponse;
   try {
-    const result = render(request);
+    const result = await render(request);
     response = typeof result === "string" ? { id: request.id, ok: true, pdf: result } : { id: request.id, ok: true, sheet: result };
   } catch (error) {
     response = { id: request.id, ok: false, message: error instanceof Error ? error.message : String(error) };

@@ -184,7 +184,7 @@ export {
   type TransferCandidate,
   ueberweisung,
 } from "./sepa-transfers.ts";
-export { automatikAngebot, automatikAntwortSchema, beantworteAutomatikAngebot, kontenAndererHaendler } from "./openbuch/oeffentlich.ts";
+export { automatikAngebot, automatikAntwortSchema, beantworteAutomatikAngebot, kontenAndererHaendler, pruefeGemeinsam } from "./openbuch/oeffentlich.ts";
 export { type AbbuchungZumBeleg, abbuchungenZuBelegen, type BelegDerZahlung, type IbanAmBeleg, vorabZahlungZuordnen } from "./openbuch/oeffentlich.ts";
 export { antwortSchema, beantworteZahlung, haengeZahlungUm, haengeZahlungUmIn, umhaengenSchema, zahlungGehoertNichtDazu } from "./openbuch/oeffentlich.ts";
 export { alsAndererBelegGebucht, alsRueckforderung, firmaAufBankseite, mitVertragsnummer, rueckforderungSchema } from "./openbuch/oeffentlich.ts";

@@ -50,7 +50,7 @@ export async function mitMeldung<T>(label: string, setzen: () => Promise<T>): Pr
 }
 
 const setze = (template: string, data: unknown, date: string, files: RenderJob["files"]): Promise<Uint8Array> =>
-  renderer.renderPdf({ workspace: TEMPLATES, main: join(TEMPLATES, template), data, files }, date);
+  renderer.renderPdf({ workspace: TEMPLATES, main: join(TEMPLATES, template), data, files, inTeilen: template === "bericht.typ" }, date);
 
 /** Eine Vorlage aus templates/ als PDF/A-3b; label steht vorn in der Meldung, files liegen nur für diesen Lauf neben der Vorlage */
 export function setzeVorlage(template: string, data: unknown, date: string, label: string, files: RenderJob["files"] = []): Promise<Uint8Array> {
