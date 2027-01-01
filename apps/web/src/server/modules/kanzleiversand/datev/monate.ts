@@ -1,7 +1,7 @@
 import { MONTHS } from "@haben/core";
 import { and, desc, eq } from "drizzle-orm";
 import { db, schema } from "../../../db/index.ts";
-import { datevUebertragungen, type DatevUmgebung, datevVerbindungen } from "../../../db/openbuch/datev-verbindung.ts";
+import { datevUebertragungen, type DatevUmgebung, datevVerbindungen, type Uebertragungsstand } from "../../../db/openbuch/datev-verbindung.ts";
 import { loadFile } from "../../../storage.ts";
 import { zugangName } from "../../../zugang-name.ts";
 import { belegbildQuellen } from "../../auswertungen/index.ts";
@@ -159,6 +159,12 @@ export interface DatevStoerung {
   text: string;
 }
 
+const AUSGANG: Partial<Record<Uebertragungsstand, string>> = {
+  fehler: "ging nicht an DATEV",
+  teilweise: "ist nur zum Teil bei DATEV",
+  ungewiss: "ist vielleicht nicht bei DATEV",
+};
+
 /** Für die Benachrichtigungen, nur aus der Produktion: Anmeldung abgelaufen, Monat abgelehnt oder ungeklärt */
 export async function datevStoerungen(): Promise<DatevStoerung[]> {
   const row = await verbindung("produktion");
@@ -180,7 +186,9 @@ export async function datevStoerungen(): Promise<DatevStoerung[]> {
         ]
       : []),
     ...letzte
-      .filter((l) => l.status === "fehler" || l.status === "ungewiss")
-      .map((l) => ({ id: l.id, titel: `${titel(l.monat)} ist nicht sicher bei DATEV`, text: l.meldung ?? "Sieh unter Exporte › DATEV nach." })),
+      .flatMap(({ id, monat, status, meldung }) => {
+        const ausgang = AUSGANG[status];
+        return ausgang ? [{ id, titel: `${titel(monat)} ${ausgang}`, text: meldung ?? "Sieh unter Exporte › DATEV nach." }] : [];
+      }),
   ];
 }
