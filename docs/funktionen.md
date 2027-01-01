@@ -111,7 +111,7 @@ Das Wichtigste in Kürze; die ganze Liste mit dem Weg stattdessen steht unter [W
 | Funktion | Grund | Stattdessen |
 | --- | --- | --- |
 | Lohnmeldungen direkt an Krankenkassen und Rentenversicherung | Das dürfen nur Programme mit Systemprüfung der ITSG (§ 95b SGB IV) | Die Werte ins [SV-Meldeportal](lohn-sv.md) eintragen, oder ein Lohnbüro |
-| Ladenkasse mit Bon | Sie braucht eine zertifizierte technische Sicherheitseinrichtung (TSE, § 146a AO) | Ein Kassensystem; seine [Tagesabschlüsse](kasse-registrierkasse.md) liest OpenBuch ein |
+| Ladenkasse mit Bon | Gibt es noch nicht. Sie muss jeden Verkauf mit deiner zertifizierten Sicherheitseinrichtung absichern (TSE, § 146a AO) | Ein Kassensystem; seine [Tagesabschlüsse](kasse-registrierkasse.md) liest OpenBuch ein |
 | Geschäftskonto und Karten | Dafür braucht es eine Erlaubnis der BaFin | Deine Bank; OpenBuch liest ihre Umsätze |
 | Direkte Verbindung zu DATEV Unternehmen online | Das geht nur als Partner von DATEV mit Vertrag | [Belege von selbst per E-Mail](kanzlei-belegversand.md), [Buchungsstapel und Belegbilder](exporte-datev-belegbilder.md) als Datei, oder ein [Zugang für die Kanzlei](steuerberatung.md) |
 | Gehostet von uns | OpenBuch gibt es nur zum Selbst-Betreiben | [Ohne eigenen Server](gehostet.md) |
