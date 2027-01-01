@@ -7,6 +7,7 @@ import { kleinunternehmerStand } from "../modules/auswertungen/index.ts";
 import {
   bauabzugBuchen,
   bauabzugVorschlag,
+  ladenkasseInBetrieb,
   offenerBeleg,
   privatZahlen,
   privatZahlungSchema,
@@ -108,12 +109,13 @@ export const getZahlungswege = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     const [beleg, { rechtsform }] = await Promise.all([offenerBeleg(data), loadCompany()]);
     if (!beleg) return null;
-    const [gegenbelege, bauabzug, partners] = await Promise.all([
+    const [gegenbelege, bauabzug, partners, ladenkasse] = await Promise.all([
       verrechenbareBelege(beleg),
       bauabzugVorschlag(beleg),
       isPersonengesellschaft(rechtsform) ? listGbrPartners() : null,
+      ladenkasseInBetrieb(today()),
     ]);
-    return { offen: beleg.offen, heute: today(), rechtsform, partners, gegenbelege, bauabzug };
+    return { offen: beleg.offen, heute: today(), rechtsform, partners, gegenbelege, bauabzug, ladenkasse };
   });
 
 export const privatZahlenFn = createServerFn({ method: "POST" })

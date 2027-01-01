@@ -3,6 +3,7 @@ import {
   barBezahlbareBelege,
   cashBalance,
   kasseEroeffenbar,
+  ladenkasseInBetrieb,
   latestCashCount,
   letzteTagesdifferenz,
   offeneErstattungen,
@@ -29,7 +30,7 @@ async function offeneDifferenz(letzteNummer: number | null) {
 /** Was die Seite „Kasse“ über das Kassenbuch hinaus braucht */
 export async function kasseDaten(letzteNummer: number | null) {
   const posten = openItems();
-  const [{ kategorien, ownAccounts }, belege, erstattungen, eroeffenbar, karten, differenz, trinkgeldOffen] = await Promise.all([
+  const [{ kategorien, ownAccounts }, belege, erstattungen, eroeffenbar, karten, differenz, trinkgeldOffen, ladenkasse] = await Promise.all([
     zuordnungAuswahl(null),
     barBezahlbareBelege(posten),
     offeneErstattungen(posten),
@@ -37,6 +38,7 @@ export async function kasseDaten(letzteNummer: number | null) {
     offeneKartenzahlungen(),
     offeneDifferenz(letzteNummer),
     offenesTrinkgeld(undefined, today()),
+    ladenkasseInBetrieb(today()),
   ]);
   return {
     kategorien: kategorien.filter((k) => k.art === "ausgabe"),
@@ -49,6 +51,8 @@ export async function kasseDaten(letzteNummer: number | null) {
     karten,
     differenz,
     trinkgeldOffen,
+    /** Name der Ladenkasse, die Bargeld von Kunden annimmt; null ohne eine */
+    ladenkasse,
   };
 }
 

@@ -10,6 +10,7 @@ import { einbehaltFristen, freistellungFristen } from "./fristen-bau.ts";
 import { alsAuskunft, meldetSteuerberatung } from "./fristen-beratung.ts";
 import { vertragsFristen } from "./fristen-vertraege.ts";
 import { tokenFristen } from "./fristen-tokens.ts";
+import { kassenFristen } from "./fristen-ladenkasse.ts";
 import { webhookFristen } from "./fristen-webhooks.ts";
 import { zugangsFristen } from "./fristen-zugaenge.ts";
 import { abgegebeneZeitraeume, ersterBuchungsmonat, ladeSelbstGeschuldet, loadDauerfrist, loadFrequencies } from "../umsatzsteuer/index.ts";
@@ -43,6 +44,7 @@ export type FristArt =
   | "zugang"
   | "einbehalt"
   | "freistellung"
+  | "kasse"
   | "vertrag";
 
 export interface Frist {
@@ -148,6 +150,7 @@ export async function listFristen(today: string): Promise<Frist[]> {
     ...(await zugangsFristen(bis)),
     ...(await tokenFristen(today, bis)),
     ...(await webhookFristen()),
+    ...(await kassenFristen(today, bis)),
     ...(await einbehaltFristen(today, bis)),
     ...(await freistellungFristen(today, bis)),
     ...(await vertragsFristen(today, bis)),

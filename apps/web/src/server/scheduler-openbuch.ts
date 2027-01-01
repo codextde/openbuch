@@ -61,6 +61,7 @@ interface Module {
   runDueKanzleiversand: () => Promise<{ gesendet: number; fehler: number; postfach: string | null } | null>;
   schluesselAufraeumen: () => Promise<number>;
   runDueTexterkennung: () => Promise<{ gelesen: number; aufgegeben: number; dienstFehlt: boolean }>;
+  runDueLadenkassen: () => Promise<{ gesichert: number; fehler: string[] }>;
 }
 
 /** Stündliche Jobs von OpenBuch, nach denen von Haben; scheduler.ts reicht die Module herein */
@@ -77,7 +78,19 @@ export const openbuchJobs = ({
   runDueKanzleiversand,
   schluesselAufraeumen,
   runDueTexterkennung,
+  runDueLadenkassen,
 }: Module): ScheduledJob[] => [
+  {
+    // Vor den Meldungen: Der Kassentag von gestern steht dann schon im Kassenbuch
+    task: "shop_tills",
+    label: "Ladenkassen",
+    run: async () => {
+      const { gesichert, fehler } = await runDueLadenkassen();
+      if (gesichert > 0) console.log(`Ladenkassen: Aufzeichnungen von ${gesichert} TSE gesichert`);
+      for (const meldung of fehler) console.warn(meldung);
+      return fehler.length === 0;
+    },
+  },
   {
     task: "qonto_sync",
     label: "Qonto-Abruf",

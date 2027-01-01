@@ -65,8 +65,9 @@ function wegeVon({ offen, gegenbelege, bauabzug }: Stand, kasse: boolean) {
   ];
 }
 
-function erklaerung(weg: Weg, { offen, rechtsform }: Stand): string {
+function erklaerung(weg: Weg, { offen, rechtsform, ladenkasse }: Stand): string {
   const gesellschaft = isKapitalgesellschaft(rechtsform);
+  if (weg === "kasse" && offen > 0 && ladenkasse) return `Bargeld von Kunden nimmt die Ladenkasse „${ladenkasse}“ an, dort unter „Rechnung kassieren“.`;
   if (weg === "kasse") return offen > 0 ? "Die Einnahme steht danach im Kassenbuch." : "Die Auszahlung steht danach im Kassenbuch.";
   if (weg === "verrechnung") return "Kein Geld fließt: Rechnung und Guthaben gleichen sich in dieser Höhe aus.";
   if (weg === "bauabzug") {

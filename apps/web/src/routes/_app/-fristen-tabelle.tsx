@@ -29,6 +29,7 @@ const ART: Record<Frist["art"], { name: string; klartext: string; aktionen?: rea
   zugang: { name: "Kontoabruf", klartext: "Freigabe zum Abruf bei der Bank oder beim Zahlungsdienstleister erneuern" },
   einbehalt: { name: "Einbehalt", klartext: "Sicherheitseinbehalt einer Rechnung wird fällig" },
   freistellung: { name: "Freistellung", klartext: "Freistellungsbescheinigung für Bauleistungen beim Finanzamt erneuern" },
+  kasse: { name: "Ladenkasse", klartext: "Elektronische Kasse beim Finanzamt melden", aktionen: ["Abgabe"] },
   vertrag: { name: "Vertrag", klartext: "Letzter Tag, an dem sich ein Vertrag kündigen lässt" },
   lohn: { name: "Lohn", klartext: "Bis zu diesem Tag soll der Lohn des Monats gerechnet sein; den Tag stellst du unter Einstellungen › Lohn ein" },
   sv: { name: "Sozialversicherung", klartext: "Beiträge und Meldungen für Mitarbeiter an die Sozialversicherung", aktionen: ["Abgabe"] },

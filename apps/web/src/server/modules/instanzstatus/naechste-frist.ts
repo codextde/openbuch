@@ -10,8 +10,11 @@ export interface NaechsteFrist {
 const titel = (frist: Frist) => frist.titel;
 
 /** Eigene Tokens und Webhooks tragen im Titel den Namen, den der Nutzer ihnen gab */
-const zugang = ({ id }: Frist) =>
-  id.startsWith("token-") ? "API-Token läuft ab" : id.startsWith("webhook-") ? "Webhook pausiert" : "Freigabe für den Abruf der Umsätze erneuern";
+function zugang({ id }: Frist): string {
+  if (id.startsWith("token-")) return "API-Token läuft ab";
+  if (id.startsWith("webhook-")) return "Webhook pausiert";
+  return id.startsWith("tse-") ? "Zertifikat der TSE läuft ab" : "Freigabe für den Abruf der Umsätze erneuern";
+}
 
 /**
  * Wie eine Frist außerhalb der Instanz heißt (#4220). Ein fester Name, wo der Titel einen Dateinamen, eine Bank oder eine
@@ -36,6 +39,7 @@ const NAME: Record<Frist["art"], ((frist: Frist) => string) | null> = {
   zugang,
   einbehalt: () => "Sicherheitseinbehalt anfordern",
   freistellung: titel,
+  kasse: () => "Ladenkasse beim Finanzamt melden",
   vertrag: null,
 };
 

@@ -1,4 +1,4 @@
-import { datumDeutsch } from "@haben/core";
+import { datumDeutsch, type KassenAnlass, kassenMeldepflichten } from "@haben/core";
 import { asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../db/actor.ts";
@@ -18,21 +18,13 @@ import type { TseRow } from "./tse/verbinden.ts";
  * erinnert an die Frist. Echte Kassen und ihre TSE sind nach § 146a Abs. 4 AO mitzuteilen, Testkassen nicht.
  */
 
-export type Anlass = (typeof ladenkasseMitteilungen.$inferSelect)["anlass"];
 export interface Angabe {
   label: string;
   wert: string;
 }
 
-/** Ab hier gehört auch der Wechsel der TSE zur Mitteilung (§ 146a Abs. 4 AO in der Fassung ab 2028) */
-const TSE_WECHSEL_AB = "2028-01-01";
-
-/** Derselbe Tag im nächsten Monat, höchstens dessen letzter (§ 108 AO, § 188 Abs. 2 und 3 BGB) */
-export function einenMonatSpaeter(tag: string): string {
-  const [jahr, monat, nummer] = tag.split("-").map(Number) as [number, number, number];
-  const letzter = new Date(Date.UTC(jahr, monat + 1, 0)).getUTCDate();
-  return new Date(Date.UTC(jahr, monat, Math.min(nummer, letzter))).toISOString().slice(0, 10);
-}
+/** Daran erkennt die Kasse später, ob seit der Mitteilung eine andere TSE signiert */
+const TSE_SERIENNUMMER = "Seriennummer der TSE";
 
 const ART: Record<KasseRow["art"], string> = { tablet: "Tablet-/App-Kassen-Systeme", pc: "Computergestützte/PC-Kassensysteme" };
 
@@ -50,7 +42,7 @@ export function angabenZurKasse(kasse: KasseRow, tse: TseRow): Angabe[] {
     { label: "Datum der Inbetriebnahme", wert: tag(kasse.inBetriebAm) },
     { label: "Datum der Außerbetriebnahme", wert: tag(kasse.ausserBetriebAm) },
     { label: "Grund der Außerbetriebnahme", wert: kasse.ausserBetriebGrund },
-    { label: "Seriennummer der TSE", wert: tse.seriennummer ?? "" },
+    { label: TSE_SERIENNUMMER, wert: tse.seriennummer ?? "" },
     { label: "BSI-Zertifizierungs-ID", wert: tse.bsiId },
     { label: "Inbetriebnahme der TSE", wert: tag(tse.inBetriebAm) },
     { label: "Art der TSE", wert: tse.art === "fiskaly" ? "Cloud" : "keine Angabe" },
@@ -61,24 +53,16 @@ export function angabenZurKasse(kasse: KasseRow, tse: TseRow): Angabe[] {
 export interface Meldepflicht {
   kasseId: string;
   kasse: string;
-  anlass: Anlass;
+  anlass: KassenAnlass;
   frist: string;
 }
 
 type Zeile = { kasse: KasseRow; tse: TseRow; mitteilungen: (typeof ladenkasseMitteilungen.$inferSelect)[] };
 
 function pflichtenVon({ kasse, tse, mitteilungen }: Zeile, heute: string): Meldepflicht[] {
-  if (!kasse.inBetriebAm || tse.umgebung !== "echt") return [];
-  const pflicht = (anlass: Anlass, seit: string): Meldepflicht => ({ kasseId: kasse.id, kasse: kasse.name, anlass, frist: einenMonatSpaeter(seit) });
-  const gemeldet = (anlass: Anlass) => mitteilungen.some((m) => m.anlass === anlass);
-  const letzteTse = mitteilungen.at(-1)?.angaben.find((a) => a.label === "Seriennummer der TSE")?.wert;
-  return [
-    ...(gemeldet("inbetriebnahme") ? [] : [pflicht("inbetriebnahme", kasse.inBetriebAm)]),
-    ...(kasse.ausserBetriebAm && !gemeldet("ausserbetriebnahme") ? [pflicht("ausserbetriebnahme", kasse.ausserBetriebAm)] : []),
-    ...(heute >= TSE_WECHSEL_AB && letzteTse && letzteTse !== tse.seriennummer && !kasse.ausserBetriebAm
-      ? [pflicht("aenderung", tse.inBetriebAm! < TSE_WECHSEL_AB ? TSE_WECHSEL_AB : tse.inBetriebAm!)]
-      : []),
-  ];
+  if (tse.umgebung !== "echt") return [];
+  const mitgeteilt = mitteilungen.map(({ anlass, angaben }) => ({ anlass, tseSeriennummer: angaben.find((a) => a.label === TSE_SERIENNUMMER)?.wert ?? null }));
+  return kassenMeldepflichten({ ...kasse, tse, mitgeteilt }, heute).map((pflicht) => ({ kasseId: kasse.id, kasse: kasse.name, ...pflicht }));
 }
 
 async function zeilen(): Promise<Zeile[]> {

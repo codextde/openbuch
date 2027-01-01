@@ -20,13 +20,14 @@ export {
   laufenderVerkauf,
   setzeTasten,
   type VerkaufZeile,
-  zaehlstand,
 } from "./ansicht.ts";
+export { type Abschlusszeile, letzteAbschluesse, type Zaehlstand, zaehlstand } from "./abschluesse.ts";
 export { kassenbonDatei, kassenbonLink, kassenbonZumLink } from "./beleg-datei.ts";
-export { type BelegZeile, ladeKassenbon, listeBelege } from "./beleg-lesen.ts";
+export { type Belegangaben, type BelegZeile, ladeBelegangaben, ladeKassenbon, listeBelege } from "./beleg-lesen.ts";
 export {
   aendereKasse,
   alleKassen,
+  alleTse,
   ausserBetriebSchema,
   einrichtungsProblem,
   fiskalyZugangSchema,
@@ -44,6 +45,9 @@ export {
   verwirfTse,
   wechsleTse,
 } from "./einrichten.ts";
+export { type Ausfall, listeAusfaelle } from "./ausfaelle.ts";
+export { LadenkasseError } from "./fehler.ts";
+export { runDueLadenkassen } from "./faellig.ts";
 export { type Kassenhinweis, kassenHinweise } from "./hinweise.ts";
 export { type Angabe, type Meldepflicht, meldepflichten, mitgeteiltSchema, merkeMitteilung, mitteilungsDaten } from "./mitteilung.ts";
 export { bereiteExportVor, type Exportvorschau, finanzamtPaket, zeitraumSchema } from "./pruefung/paket.ts";

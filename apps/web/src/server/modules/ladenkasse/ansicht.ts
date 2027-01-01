@@ -20,7 +20,6 @@ import { kleinunternehmerForMonth, loadCompany } from "../stammdaten/index.ts";
 import {
   allePositionen,
   bargeldJetzt,
-  bargeldstand,
   type KasseRow,
   ladeVorgang,
   ladeZahlversuch,
@@ -174,10 +173,4 @@ export async function setzeTasten(actor: string, artikelIds: readonly string[]):
     const einmal = [...new Set(artikelIds)];
     if (einmal.length > 0) await tx.insert(ladenkasseTasten).values(einmal.map((articleId, position) => ({ articleId, position })));
   });
-}
-
-/** Bargeld zum Zählen am Ende des Tages */
-export async function zaehlstand(kasseId: string): Promise<{ bestand: Cents; anfangsbestand: Cents; tag: string; zNummer: number } | null> {
-  const tag = await offenerTag(kasseId);
-  return tag ? { bestand: await bargeldstand(tag), anfangsbestand: tag.anfangsbestand, tag: tag.tag, zNummer: tag.zNummer } : null;
 }

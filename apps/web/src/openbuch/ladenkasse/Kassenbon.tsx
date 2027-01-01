@@ -1,8 +1,10 @@
 import { useServerFn } from "@tanstack/react-start";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { getKassenbon } from "../../server/functions/ladenkasse.ts";
 import type { Bonansicht } from "./daten.ts";
+
+export const qrBild = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 
 type Zeile = Bonansicht["zeilen"][number];
 
@@ -11,9 +13,7 @@ const mitSchluessel = (zeilen: readonly Zeile[]) => zeilen.map((zeile, i) => ({ 
 
 function Bonzeile({ zeile }: { zeile: Zeile }) {
   if (zeile.art === "strich") return <hr />;
-  // Den Code erzeugt der Server aus den Angaben der TSE (qrSvg), er enthält keinen Text von außen
-  // biome-ignore lint/security/noDangerouslySetInnerHtml: eigenes SVG des Servers
-  if (zeile.art === "qr") return <div className="lk-bon-qr" role="img" aria-label="QR-Code mit den Angaben der TSE" dangerouslySetInnerHTML={{ __html: zeile.svg }} />;
+  if (zeile.art === "qr") return <img className="lk-bon-qr" src={qrBild(zeile.svg)} alt="QR-Code mit den Angaben der TSE" />;
   if (zeile.art === "paar")
     return (
       <div className="lk-bon-paar" data-stil={zeile.stil}>
@@ -41,11 +41,14 @@ export function Kassenbon({ bon }: { bon: Bonansicht }) {
  */
 export function useBondruck() {
   const [bon, setBon] = useState<Bonansicht | null>(null);
+  const papier = useRef<HTMLDivElement>(null);
   const lade = useServerFn(getKassenbon);
   const drucke = useCallback(
     async (id: string) => {
       const geladen = await lade({ data: id });
       flushSync(() => setBon(geladen));
+      // Ohne das Warten fehlte beim ersten Druck der QR-Code
+      await Promise.all([...(papier.current?.querySelectorAll("img") ?? [])].map((bild) => bild.decode()));
       window.print();
     },
     [lade],
@@ -55,7 +58,7 @@ export function useBondruck() {
     druck:
       bon &&
       createPortal(
-        <div className="lk-bon-druck">
+        <div ref={papier} className="lk-bon-druck">
           <Kassenbon bon={bon} />
         </div>,
         document.body,

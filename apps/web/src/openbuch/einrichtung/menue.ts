@@ -43,6 +43,7 @@ export const MENUE_GRUPPEN: readonly { titel: string; eintraege: readonly MenueE
     titel: "Geld und Personal",
     eintraege: [
       { label: "Kasse", hinweis: "Bargeld einnehmen", zeigt: ["/kasse"] },
+      { label: "Ladenkasse", hinweis: "Im Laden verkaufen, mit eigener TSE", zeigt: ["/ladenkasse"] },
       { label: "Darlehen", zeigt: ["/darlehen"] },
       { label: "Kautionen und durchlaufende Gelder", zeigt: ["/sonstige-posten"] },
       { label: "Lohn", hinweis: "Angestellte, Minijobs, Geschäftsführung", zeigt: ["/lohn", "/sv-meldeportal"] },
@@ -86,6 +87,7 @@ export function vorgabeAusgeblendet({
     "/ueberweisungen",
     "/fahrtenbuch",
     "/kasse",
+    "/ladenkasse",
     "/darlehen",
     "/sonstige-posten",
     ...(freiberuflich ? ["/auftragsbestaetigungen", "/lieferscheine", "/artikel"] : ["/leistungen"]),

@@ -66,6 +66,29 @@ export async function ladeKassenbon(vorgangId: string, q: Db | Tx = db): Promise
   };
 }
 
+export interface Belegangaben {
+  bediener: string;
+  notiz: string;
+  zahlart: string;
+  /** Beleg, den dieser storniert */
+  storniert: { id: string; nummer: number } | null;
+  /** Beleg, der diesen storniert */
+  storniertMit: { id: string; nummer: number } | null;
+}
+
+/** Was zu einem Beleg gehört, aber nicht darauf steht */
+export async function ladeBelegangaben(vorgangId: string): Promise<Belegangaben> {
+  const [vorgang] = await db.select({ bediener: v.bediener, notiz: v.notiz, storniertId: v.storniertId }).from(v).where(eq(v.id, vorgangId));
+  if (!vorgang) throw new LadenkasseError("Diesen Beleg gibt es nicht.");
+  const kurz = { id: v.id, nummer: v.nummer };
+  const [zahlungen, davor, danach] = await Promise.all([
+    db.select({ name: ladenkasseBonZahlungen.name }).from(ladenkasseBonZahlungen).where(eq(ladenkasseBonZahlungen.vorgangId, vorgangId)),
+    vorgang.storniertId ? db.select(kurz).from(v).where(eq(v.id, vorgang.storniertId)) : [],
+    db.select(kurz).from(v).where(eq(v.storniertId, vorgangId)),
+  ]);
+  return { bediener: vorgang.bediener, notiz: vorgang.notiz, zahlart: zahlungen[0]?.name ?? "", storniert: davor[0] ?? null, storniertMit: danach[0] ?? null };
+}
+
 export interface BelegZeile {
   id: string;
   kasseId: string;

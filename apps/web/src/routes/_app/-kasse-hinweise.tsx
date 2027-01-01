@@ -10,6 +10,7 @@ import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { formatDate } from "../../lib/format.ts";
 import { type Notice, useAction } from "../../lib/use-action.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
+import { RechtLink } from "../../openbuch/rechte/use-recht.tsx";
 import { createCashIncomeFn, type getCashBook } from "../../server/functions/cash.ts";
 import { bucheKassenausgabeFn, eroeffneKasseFn } from "../../server/functions/kasse.ts";
 import type { BankKostenwahl } from "./-bank-kostenstellen.tsx";
@@ -22,10 +23,18 @@ type Props = { data: Data; onNotice: (n: Notice) => void };
 
 export function KasseHinweise({ data, onNotice }: Props) {
   const [dialog, setDialog] = useState<"eroeffnen" | "differenz" | null>(null);
-  const { differenz, karten, eroeffenbar } = data;
+  const { differenz, karten, eroeffenbar, ladenkasse } = data;
   const zu = () => setDialog(null);
   return (
     <>
+      {ladenkasse && (
+        <div className="banner banner-info kasse-hinweis">
+          <span>Bargeld von Kunden kassierst du über die Ladenkasse „{ladenkasse}“, auch für Rechnungen. Hier trägst du alles andere ein, etwa bare Ausgaben.</span>
+          <RechtLink to="/ladenkasse" className="btn btn-sm">
+            Zur Ladenkasse
+          </RechtLink>
+        </div>
+      )}
       {eroeffenbar && (
         <div className="banner banner-info kasse-hinweis">
           <span>Führst du die Kasse schon länger, trag zuerst ein, was am ersten Tag darin war.</span>

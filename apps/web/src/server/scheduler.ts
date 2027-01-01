@@ -34,6 +34,7 @@ import {
 } from "./modules/rechnungen/index.ts";
 import { aufraeumen, tokenAblaufMelden, zustellerStarten } from "./modules/webhooks/index.ts";
 import { runDueEtsySyncs } from "./modules/etsy/index.ts";
+import { runDueLadenkassen } from "./modules/ladenkasse/index.ts";
 import { runDueBounceCheck } from "./modules/mail/index.ts";
 import { onlineZahlungenAufraeumen, runDueOnlineZahlungen } from "./modules/online-zahlung/index.ts";
 import { runDueShops } from "./modules/shops/index.ts";
@@ -328,6 +329,7 @@ const JOBS: ScheduledJob[] = [
     meldeBetrieb,
     runDueMonatsAfa: () => runDueMonatsAfa(today()),
     runDueTexterkennung,
+    runDueLadenkassen,
   }),
 ];
 

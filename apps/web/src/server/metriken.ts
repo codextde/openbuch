@@ -53,6 +53,7 @@ export const JOBS = [
   "login_addresses",
   "security_mails",
   "api_key_cleanup",
+  "shop_tills",
 ] as const;
 export type Job = (typeof JOBS)[number];
 

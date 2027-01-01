@@ -43,7 +43,7 @@ function NachDemVerkauf({ beleg, onDrucken, onQr, busy }: { beleg: LetzterBeleg;
       {beleg.tseAusgefallen && <p className="lk-warnung">Die TSE war ausgefallen. Das steht auch auf dem Beleg.</p>}
       <div className="lk-danach-knoepfe">
         <button type="button" className="btn" onClick={onDrucken} disabled={busy}>
-          <Icon name="print" /> Beleg drucken
+          <Icon name="printer" /> Beleg drucken
         </button>
         <button type="button" className="btn" onClick={onQr} disabled={busy}>
           Beleg digital
