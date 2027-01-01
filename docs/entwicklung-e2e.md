@@ -87,7 +87,7 @@ Prüft ein Test dasselbe je Gerät, in hell und dunkel oder in mehreren Formular
 Das Image enthält den Server ein zweites Mal, vorab in Maschinencode übersetzt ([Bun, AOT](https://bun.com/docs/compiler/aot)); mit `HABEN_AOT=ja` startet ihn der Entrypoint. `scripts/container/aot.ts` baut ihn aus `apps/web/.output`. Für die Ende-zu-Ende-Tests kommt `e2e/aot-vorab.ts` hinein. Sie lädt vor der App, was beim normalen Server `--preload` lädt:
 
 ```sh
-bun run build && bun scripts/container/aot.ts --vorab apps/web/e2e/aot-vorab.ts
+bun run --cwd apps/web e2e:build && bun scripts/container/aot.ts --vorab apps/web/e2e/aot-vorab.ts
 E2E_SERVER_COMMAND="bun --aot-program-file .output/haben-server.aot" bun run e2e --project=<projekt>
 ```
 

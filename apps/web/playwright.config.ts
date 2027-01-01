@@ -107,7 +107,7 @@ function webServer(durchlauf?: Durchlauf) {
       ...(process.env as Record<string, string>),
       // „mehrere-firmen“ legt im Betrieb Datenbanken an, das darf nur die Anmeldung des Betreibers
       DATABASE_URL: durchlauf === "mehrere-firmen" ? databaseUrlFuer(durchlauf) : appDatabaseUrlFuer(durchlauf),
-      MIGRATION_DATABASE_URL: process.env.E2E_APP_DATABASE_URL ? databaseUrlFuer(durchlauf) : "",
+      MIGRATION_DATABASE_URL: process.env.E2E_APP_DATABASE_URL && durchlauf !== "mehrere-firmen" ? databaseUrlFuer(durchlauf) : "",
       PORT: String(serverPort),
       BETTER_AUTH_URL: serverURL,
       BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET ?? "e2e-geheimnis-mindestens-zweiunddreissig-zeichen",
