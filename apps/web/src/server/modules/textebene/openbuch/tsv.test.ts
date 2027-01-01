@@ -45,6 +45,26 @@ describe("Tabelle von Tesseract", () => {
     ]);
   });
 
+  it("legt die Kästen auch auf einer Seite richtig, die auf der Seite oder auf dem Kopf liegt", () => {
+    const zeile = (nr: number, x: number, y: number, breite: number, hoehe: number, text: string) =>
+      `5\t1\t1\t1\t1\t${nr}\t${x}\t${y}\t${breite}\t${hoehe}\t95\t${text}`;
+    const abwaerts = seiteAusTsv(tabelle(zeile(1, 100, 10, 30, 90, "14."), zeile(2, 116, 200, 4, 20, "—"), zeile(3, 100, 300, 30, 120, "2026")));
+    expect(abwaerts.lines).toEqual([
+      {
+        rotation: 90,
+        words: [
+          { text: "14.", x: 101, y: 10, width: 30, height: 90 },
+          { text: "—", x: 101, y: 200, width: 30, height: 20 },
+          { text: "2026", x: 101, y: 300, width: 30, height: 120 },
+        ],
+      },
+    ]);
+    const aufwaerts = seiteAusTsv(tabelle(zeile(1, 100, 900, 30, 90, "Rechnung"), zeile(2, 100, 700, 30, 120, "RE-7")));
+    expect(aufwaerts.lines.map((z) => [z.rotation, z.words.map((w) => w.y)])).toEqual([[270, [900, 700]]]);
+    const kopf = seiteAusTsv(tabelle(wort(1, 1, 900, "Rechnung"), wort(1, 2, 700, "RE-7")));
+    expect(kopf.lines.map((z) => [z.rotation, z.words.map((w) => w.x)])).toEqual([[180, [900, 700]]]);
+  });
+
   it("hält eine kaputte oder leere Antwort aus", () => {
     expect(seiteAusTsv("").lines).toEqual([]);
     expect(seiteAusTsv("<html>\n5\tx\ty").lines).toEqual([]);

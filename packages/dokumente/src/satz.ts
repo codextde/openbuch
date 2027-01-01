@@ -21,6 +21,11 @@ const UNGEWOEHNLICHE_ZEICHEN =
   "Das kann an ungewöhnlichen Zeichen in einem Text liegen, etwa in einem Namen oder einer Beschreibung. Bitte den Text ändern und es noch einmal versuchen.";
 const ZU_UMFANGREICH = "Vielleicht ist das Dokument zu umfangreich. Ein kürzerer Zeitraum oder weniger Positionen können helfen.";
 
+/** So nennt Typst Zeichen, die es in PDF/A nicht setzen kann; der Text steht darin als Rust-Zeichenkette */
+const FEHLENDES_ZEICHEN = /the text `\\*"(.+?)\\*"` could not be displayed/;
+const fehlendeZeichen = (meldung: string): string | undefined =>
+  FEHLENDES_ZEICHEN.exec(meldung)?.[1]?.replace(/\\+u\{([0-9a-f]+)\}/g, (_, code: string) => `U+${code.toUpperCase()}`);
+
 const meldungAus = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 /** Der Nutzer sieht die Meldung statt einer Fehler-ID, sonst erführe der Betreiber nichts. Ohne Text aus dem Dokument */
@@ -31,6 +36,12 @@ export async function mitMeldung<T>(label: string, setzen: () => Promise<T>): Pr
   try {
     return await setzen();
   } catch (error) {
+    // Auf dem Server gibt es nur die mitgelieferten Schriften, ohne Emojis und etwa ohne Chinesisch oder Arabisch
+    const zeichen = fehlendeZeichen(meldungAus(error));
+    if (zeichen) {
+      warne(label, new RenderProcessError("Zeichen im Text fehlen in der Schrift."));
+      throw new RenderProcessError(`${label} konnte nicht erzeugt werden: Die Schrift enthält „${zeichen.trim()}“ nicht. Bitte ersetz diese Zeichen im Text.`);
+    }
     const meldung = `${label} konnte nicht erzeugt werden: ${meldungAus(error)}`;
     if (!(error instanceof RenderProcessError)) throw new Error(meldung, { cause: error });
     warne(label, error);

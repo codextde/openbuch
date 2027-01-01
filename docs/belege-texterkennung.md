@@ -40,7 +40,7 @@ Betreibst du OpenBuch anders, startest du das Image `ghcr.io/codextde/openbuch-t
 - **Mit dem Beleg gelöscht** wird auch sein erkannter Text.
 
 > [!NOTE]
-> Erkannter Text kann Lesefehler haben, vor allem bei Fotos im Halbdunkel, auf Thermopapier und bei Handschrift. Vergleiche übernommene Werte mit dem Beleg. Auf der Seite liegende oder auf dem Kopf stehende Scans liest OpenBuch nicht; [dreh die Seiten](belege-dateien.md) vorher.
+> Erkannter Text kann Lesefehler haben, vor allem bei Fotos im Halbdunkel, auf Thermopapier und bei Handschrift. Vergleiche übernommene Werte mit dem Beleg. Seiten, die auf der Seite oder auf dem Kopf liegen, liest OpenBuch meist auch. Auf Kassenbons und unscharfen Fotos fehlen dann aber oft Beträge; [dreh die Seiten](belege-dateien.md), und OpenBuch liest sie neu. Ist auf einer Seite fast nichts sicher zu erkennen, bleibt sie ohne Text.
 
 ## Verwandte Themen
 

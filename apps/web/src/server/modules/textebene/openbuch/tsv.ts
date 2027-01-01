@@ -1,4 +1,4 @@
-import type { Line, PageText } from "@speicherstadt/pdf";
+import type { Line, PageText, Word } from "@speicherstadt/pdf";
 
 /* Die Tabelle von Tesseract (`tsv`) als Seite mit Zeilen und Wörtern, wie der PDF-Leser sie liefert. */
 
@@ -21,18 +21,31 @@ const lesbar = (text: string) =>
 
 const mittel = (werte: readonly number[]) => werte.reduce((summe, wert) => summe + wert, 0) / werte.length;
 
+const mitte = (w: Word) => ({ x: w.x + w.width / 2, y: w.y + w.height / 2 });
+
+/** Wohin die Zeilen der Seite laufen: Liegt sie auf der Seite oder auf dem Kopf, nennt Tesseract trotzdem die Lage im Bild */
+function richtung(zeilen: readonly Line[]): Line["rotation"] {
+  const wege = zeilen.map(({ words }) => ({ von: mitte(words[0]!), bis: mitte(words.at(-1)!) }));
+  const x = wege.reduce((summe, { von, bis }) => summe + bis.x - von.x, 0);
+  const y = wege.reduce((summe, { von, bis }) => summe + bis.y - von.y, 0);
+  if (Math.abs(y) > Math.abs(x)) return y > 0 ? 90 : 270;
+  return x < 0 ? 180 : 0;
+}
+
+const gekippt = (w: Word): Word => ({ text: w.text, x: w.y, y: w.x, width: w.height, height: w.width });
+
 /**
  * Tesseract misst jedes Wort eng um seine Zeichen: „—“ ist zwei Punkt hoch, „Hafenweg“ reicht tiefer als „3“. Alle Wörter
  * einer Zeile bekommen die Höhe des höchsten und liegen mittig auf einer Geraden, die einem schiefen Scan folgt. So
  * bleiben sie beim Einrahmen und mit den Pfeiltasten in einer Zeile, und auch ein Strich lässt sich treffen.
  */
-function aufEinerLinie({ rotation, words }: Line): Line {
+function aufEinerLinie(words: readonly Word[]): Word[] {
   const height = Math.max(...words.map((w) => w.height));
-  const orte = words.map((w) => ({ x: w.x + w.width / 2, y: w.y + w.height / 2 }));
+  const orte = words.map(mitte);
   const [x0, y0] = [mittel(orte.map((o) => o.x)), mittel(orte.map((o) => o.y))];
   const breite = orte.reduce((summe, o) => summe + (o.x - x0) ** 2, 0);
   const steigung = breite === 0 ? 0 : orte.reduce((summe, o) => summe + (o.x - x0) * (o.y - y0), 0) / breite;
-  return { rotation, words: words.map((w, i) => ({ ...w, y: Math.max(0, Math.round(y0 + steigung * (orte[i]!.x - x0) - height / 2)), height })) };
+  return words.map((w, i) => ({ ...w, y: Math.max(0, Math.round(y0 + steigung * (orte[i]!.x - x0) - height / 2)), height }));
 }
 
 export function seiteAusTsv(tabelle: string): PageText {
@@ -60,5 +73,7 @@ export function seiteAusTsv(tabelle: string): PageText {
     }
     line.words.push({ text, x, y, width, height });
   }
-  return { ...seite, lines: seite.lines.map(aufEinerLinie) };
+  const rotation = richtung(seite.lines);
+  const ausrichten = (words: Word[]) => (rotation % 180 === 0 ? aufEinerLinie(words) : aufEinerLinie(words.map(gekippt)).map(gekippt));
+  return { ...seite, lines: seite.lines.map(({ words }) => ({ rotation, words: ausrichten(words) })) };
 }

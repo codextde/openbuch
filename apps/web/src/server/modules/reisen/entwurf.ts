@@ -21,7 +21,7 @@ async function belegePruefen(tx: Tx, reiseId: string, belege: ReiseAngaben["bele
     .select({ nummer: reisen.nummer })
     .from(reiseBelege)
     .innerJoin(reisen, eq(reisen.id, reiseBelege.reiseId))
-    .where(and(inArray(reiseBelege.documentId, ids), ne(reisen.id, reiseId), gilt))
+    .where(and(inArray(reiseBelege.documentId, ids), ne(reisen.id, reiseId), gilt()))
     .limit(1);
   if (andere) throw new ReisenError(`Einer der Belege gehört schon zur Reise ${andere.nummer}.`);
 }
@@ -34,7 +34,7 @@ async function fahrtenPruefen(tx: Tx, reiseId: string, fahrten: ReiseAngaben["fa
   const [andere] = await tx.execute<{ nummer: string; strecke: string }>(sql`
     select ${reisen.nummer} as nummer, f ->> 'strecke' as strecke
       from ${reisen} cross join lateral jsonb_array_elements(${reisen.angaben} -> 'fahrten') f
-     where f ->> 'tripId' in ${ids} and ${reisen.id} <> ${reiseId} and ${gilt} limit 1`);
+     where f ->> 'tripId' in ${ids} and ${reisen.id} <> ${reiseId} and ${gilt()} limit 1`);
   if (andere) throw new ReisenError(`Die Fahrt „${andere.strecke}“ aus dem Fahrtenbuch steht schon in der Reise ${andere.nummer}.`);
 }
 
