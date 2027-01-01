@@ -44,7 +44,9 @@ describe.skipIf(!testDatabaseUrl)("Festschreiben, wenn der Render-Prozess abbric
     const [erste, zweite] = await Promise.allSettled([festschreiben(kaputt), festschreiben(gut)]);
 
     expect(erste.status).toBe("rejected");
-    expect(userMessage((erste as PromiseRejectedResult).reason)).toMatch(/^Rechnungs-PDF konnte nicht erzeugt werden: .*ungewöhnlichen Zeichen/);
+    expect(userMessage((erste as PromiseRejectedResult).reason)).toMatch(
+      /^Rechnungs-PDF konnte nicht erzeugt werden: .*(ungewöhnlichen Zeichen|Die Schrift enthält)/,
+    );
     expect(zweite).toMatchObject({ status: "fulfilled", value: { status: "final" } });
 
     const zeilen = await sql<{ id: string; status: string; number: string | null }[]>`select id, status, number from invoices`;

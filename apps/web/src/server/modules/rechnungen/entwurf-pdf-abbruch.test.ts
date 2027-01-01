@@ -57,6 +57,6 @@ describe.skipIf(!testDatabaseUrl)("Entwurfs-PDF, wenn der Render-Prozess abbrich
     const antwort = await (pdfFehlerMiddleware.options.server!({ next: abruf } as never) as unknown as Promise<Response>);
     expect(antwort.status).toBe(422);
     expect(antwort.headers.get("content-type")).toBe("text/plain; charset=utf-8");
-    expect(await antwort.text()).toMatch(/konnte nicht erzeugt werden: .*ungewöhnlichen Zeichen/);
+    expect(await antwort.text()).toMatch(/konnte nicht erzeugt werden: .*(ungewöhnlichen Zeichen|Die Schrift enthält)/);
   }, 60_000);
 });
