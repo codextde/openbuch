@@ -88,7 +88,7 @@ function Hinweise({ vorschau: { befunde, offenes, mailversand, getrennt, schonUe
   ].filter((text) => text !== false);
   const hinweise = [
     ...befunde.map((b) => b.text),
-    offen.length > 0 && `Im Monat ist noch offen: ${offen.join(", ")}. Was du später buchst, sendest du danach einzeln.`,
+    offen.length > 0 && `Im Monat ist noch offen: ${offen.join(", ")}. Was du später buchst, schickst du mit „Senden“ hinterher.`,
     getrennt > 0 && `${anzahl(getrennt, "Buchung geht", "Buchungen gehen")} ohne Steuerschlüssel mit getrennter Steuerzeile.`,
     mailversand && "Belege gehen auch per E-Mail an die Kanzlei. Schalte das ab, sonst bekommt sie jeden zweimal.",
   ].filter((text) => typeof text === "string");

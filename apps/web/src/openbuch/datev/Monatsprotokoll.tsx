@@ -67,16 +67,19 @@ export function Monatsprotokoll({
         onEntscheiden={(id, was) => danach(() => entscheiden({ data: { id, was } }))}
       />
       {offen.length > 0 && (
-        <Belege
-          titel={`${anzahl(offen.length, "Beleg fehlt", "Belege fehlen")} bei DATEV`}
-          belege={offen}
-          {...(darfSenden && !gesperrt
-            ? {
-                onSenden: (quelleId: string) => onSenden({ ...wahl, art: "belege", quellen: [quelleId] }),
-                onErledigt: (quelle: string) => danach(() => vermerken({ data: { ...wahl, quelle } })),
-              }
-            : {})}
-        />
+        <div>
+          <h3>{anzahl(offen.length, "Beleg fehlt", "Belege fehlen")} bei DATEV</h3>
+          <Belege
+            titel="Fehlende Belege"
+            belege={offen}
+            {...(darfSenden && !gesperrt
+              ? {
+                  onSenden: (quelleId: string) => onSenden({ ...wahl, art: "belege", quellen: [quelleId] }),
+                  onErledigt: (quelle: string) => danach(() => vermerken({ data: { ...wahl, quelle } })),
+                }
+              : {})}
+          />
+        </div>
       )}
       {protokoll.belege.length > offen.length && (
         <EinklappAbschnitt
@@ -229,7 +232,6 @@ function Belege({
 }) {
   return (
     <table className="report-table stack-table" aria-label={titel}>
-      <caption style={{ textAlign: "start" }}>{titel}</caption>
       <thead>
         <tr>
           <th scope="col">Beleg</th>
