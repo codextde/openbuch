@@ -205,6 +205,12 @@ describe("Klarna: Bericht und Abruf", () => {
     expect(() => parseStatement(csv(BERICHT.map((z) => z.replace("96.43", "96.44"))), "bericht.csv")).toThrow("ergeben nicht den ausgezahlten Betrag");
   });
 
+  it("nimmt keinen Bericht, der mitten in einer Zeile endet (#4420)", () => {
+    const voll = BERICHT.join("\n");
+    const bisZumBetrag = voll.slice(0, voll.lastIndexOf(";"));
+    expect(() => parseStatement(new TextEncoder().encode(bisZumBetrag), "bericht.csv")).toThrow(/^Die Datei bricht in Zeile \d+ ab/);
+  });
+
   it("nimmt keinen Bericht ohne Auszahlung, dem laut Zusammenfassung Bewegungen fehlen", () => {
     // Zusammenfassung: Verkauf 119,00 €, Erstattung 50,00 €; in der Liste steht nur die Erstattung
     const ohneVerkauf = [

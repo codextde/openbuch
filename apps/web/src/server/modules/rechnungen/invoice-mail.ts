@@ -18,7 +18,7 @@ import { MAX_INVOICE_ATTACHMENTS } from "./attachment-limit.ts";
 import { dunningFilename } from "./dunning.ts";
 import { attachmentsForMail, listDraftAttachments, listInvoiceAttachments } from "./attachments.ts";
 import { listQuoteAttachments, quoteAttachmentsForMail } from "./quote-attachments.ts";
-import { withCurrentBuyer } from "./invoice-document.ts";
+import { mahnanschrift, mahnMail } from "./mahnanschrift.ts";
 import { copyAddress, MailError, mitSignatur, send, signaturText } from "../mail/index.ts";
 import { fillTemplate } from "./beleg-platzhalter.ts";
 import { type BelegVersand, belegVersand, mailChoices, markenAbsender } from "./mail-vorlagen.ts";
@@ -219,7 +219,7 @@ export async function sendInvoiceMailWithTemplate(actor: string, invoiceId: stri
   return sendInvoiceMail(actor, invoiceId, { to, subject, body, attachmentIds: anhaenge ? (await listDraftAttachments(invoiceId)).map((a) => a.id) : [] });
 }
 
-export async function loadDunning(id: string) {
+export async function loadDunning(id: string, to?: string) {
   const [dunning] = await db
     .select({ ...getTableColumns(schema.dunnings), withdrawnAt: dunningWithdrawals.createdAt })
     .from(schema.dunnings)
@@ -228,7 +228,7 @@ export async function loadDunning(id: string) {
   if (!dunning) throw new MailError("Mahnung nicht gefunden.");
   const invoice = await loadInvoice(dunning.invoiceId);
   // Die Mahnung ist ein neuer Brief: `{kunde}` nennt denselben Namen wie ihr PDF
-  return { dunning, invoice: invoice.buyer ? { ...invoice, buyer: await withCurrentBuyer(db, invoice.buyer, invoice.contactId) } : invoice };
+  return { dunning, invoice: { ...invoice, buyer: await mahnanschrift(db, invoice, to) } };
 }
 
 export async function dunningMailDraft(dunningId: string, senderName = "") {
@@ -245,7 +245,7 @@ export async function dunningMailDraft(dunningId: string, senderName = "") {
     online ? "bezahlen" : "rechnung",
     "de",
   );
-  const empfaenger = await empfaengerMitQuelle(invoice, "mahnung");
+  const empfaenger = await mahnMail(invoice);
   return {
     to: empfaenger.to,
     empfaengerQuelle: empfaenger.quelle,
@@ -263,7 +263,7 @@ export async function dunningMailDraft(dunningId: string, senderName = "") {
 
 export async function sendDunningMail(actor: string, dunningId: string, input: OutgoingMail, today = serverToday()) {
   const mail = outgoingMailSchema.parse(input);
-  const { dunning, invoice } = await loadDunning(dunningId);
+  const { dunning, invoice } = await loadDunning(dunningId, mail.to);
   if (dunning.withdrawnAt) throw new MailError("Die Mahnung ist zurückgenommen und geht nicht mehr hinaus.");
   // Eine frühere Mahnung erneut zu senden, mahnt auch
   await assertNotHeld(invoice, today);

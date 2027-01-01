@@ -23,6 +23,7 @@ import { db, schema } from "../../../db/index.ts";
 import { heutigerKontakt } from "../../../db/openbuch/kontakte.ts";
 import { type Company, firmenMahnplan, kundenMahnplaene } from "../../stammdaten/index.ts";
 import type { Dunning, DunningInput, overdueInvoices } from "../dunning.ts";
+import { erinnerungsAdresse } from "../mahnanschrift.ts";
 import { empfaengerAus, kontaktwegeSpalten } from "../mail-empfaenger.ts";
 import type { Rechnungskopf } from "../mail-werte.ts";
 import { geltendeMahnungen } from "../mahnstufe.ts";
@@ -39,8 +40,11 @@ export interface RechnungImLauf {
   iban: string;
   /** Adresse, an die OpenBuch die Rechnung zuletzt erfolgreich geschickt hat; null = nie */
   gesendetAn: string | null;
-  /** Wohin die Mahnung geht: nach den Kontaktwegen des Kunden, nicht nach dem Protokoll */
+  /** Wohin die Mahnung geht: nach den Kontaktwegen des Kunden, nicht nach dem Protokoll; am Sammelkontakt an den Empfänger der Rechnung */
   empfaenger: ReturnType<typeof empfaengerAus>;
+  /** Der Empfänger hinter einem Sammelkontakt (#4485), und was an seiner Anschrift oder E-Mail-Adresse fehlt */
+  empfaengerName: string | null;
+  problem: string | null;
   /** Tag, an dem sie das erste Mal per E-Mail hinausging */
   zugang: string | null;
   kundenart: Kundenart;
@@ -92,6 +96,10 @@ export async function rechnungenImLauf(
       issueDate: i.issueDate,
       iban: sql<string>`replace(coalesce(${i.seller} ->> 'iban', ''), ' ', '')`,
       profil: sql<string | null>`${i.seller} -> 'profil' ->> 'id'`,
+      externalSource: i.externalSource,
+      lexofficeVoucherId: i.lexofficeVoucherId,
+      xml: sql<string | null>`case when ${c.isSammelkontakt} and ${i.buyer} -> 'empfaenger' is null then ${i.xml} end`,
+      isSammelkontakt: c.isSammelkontakt,
       ...{ kontaktwege: kontaktwegeSpalten, kopf: { language: i.language, skonto: i.skonto, factoring: i.factoring, buyer: i.buyer, variant: i.variant } },
       gesendetAn: sql<string | null>`(select ${m.recipient} from ${m} where ${m.invoiceId} = ${i.id} and ${m.kind} = 'rechnung' and ${m.ok}
         order by ${m.createdAt} desc limit 1)`,
@@ -104,12 +112,23 @@ export async function rechnungenImLauf(
       and(eingeschaltet, eq(i.status, "final"), eq(i.kind, "rechnung"), or(lt(i.dueDate, today), hatRatenplan), ids ? inArray(i.id, [...ids]) : undefined),
     );
   return new Map(
-    rows.flatMap(({ id, contactId, erinnern, kontaktwege, ...rest }) => {
+    rows.flatMap(({ id, contactId, erinnern, kontaktwege, externalSource, lexofficeVoucherId, xml, isSammelkontakt, kopf, ...rest }) => {
       const geltend = plan(contactId, erinnern);
       if (!imMahnlauf(geltend)) return [];
-      const empfaenger = empfaengerAus(rest.kopf.buyer, kontaktwege, "mahnung");
-      const gruppe = [contactId, empfaenger.to, rest.profil ?? ""].join(" ");
-      return [[id, { ...rest, kontaktId: contactId, empfaenger, kunde: mahnKundenart(rest.kundenart), plan: geltend, gruppe }] as const];
+      const sammel = erinnerungsAdresse({ buyer: kopf.buyer, xml, externalSource, lexofficeVoucherId }, { ...kontaktwege, isSammelkontakt });
+      const empfaenger = sammel ? empfaengerAus({ email: sammel.to }, null, "mahnung") : empfaengerAus(kopf.buyer, kontaktwege, "mahnung");
+      // Hinter einem Sammelkontakt sind es mehrere Personen, auch mit derselben Adresse
+      const gruppe = [contactId, empfaenger.to, rest.profil ?? "", ...(sammel?.name ? [sammel.name] : [])].join(" ");
+      return [
+        [
+          id,
+          {
+            ...rest,
+            ...{ kontaktId: contactId, empfaenger, empfaengerName: sammel?.name ?? null, problem: sammel?.problem ?? null },
+            ...{ kopf: sammel ? { ...kopf, buyer: sammel.buyer } : kopf, kunde: mahnKundenart(rest.kundenart), plan: geltend, gruppe },
+          },
+        ] as const,
+      ];
     }),
   );
 }

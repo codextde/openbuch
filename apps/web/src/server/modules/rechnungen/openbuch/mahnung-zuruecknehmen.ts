@@ -10,7 +10,8 @@ import { copyAddress, mitSignatur, MailError, send } from "../../mail/index.ts";
 import { holdIn } from "../dunning-hold-change.ts";
 import { DunningError, dunningsFor } from "../dunning.ts";
 import { blindCopy, loadDunning, type OutgoingMail, outgoingMailSchema, pflichtangaben, signaturVorschau } from "../invoice-mail.ts";
-import { ansprechpartnerEmailOf, empfaengerMitQuelle } from "../mail-empfaenger.ts";
+import { mahnMail } from "../mahnanschrift.ts";
+import { ansprechpartnerEmailOf } from "../mail-empfaenger.ts";
 import { belegVersand, mailChoices, markenAbsender } from "../mail-vorlagen.ts";
 import { invoiceValues } from "../mail-werte.ts";
 import { mailNamen } from "./mail-namen.ts";
@@ -47,8 +48,8 @@ export async function withdrawDunning(actor: string, input: z.input<typeof dunni
   });
 }
 
-async function laden(id: string) {
-  const { dunning, invoice } = await loadDunning(id);
+async function laden(id: string, to?: string) {
+  const { dunning, invoice } = await loadDunning(id, to);
   if (!dunning.withdrawnAt) throw new MailError("Die Mahnung ist nicht zurückgenommen.");
   return { dunning, invoice };
 }
@@ -64,7 +65,7 @@ export async function ruecknahmeMailDraft(id: string, senderName = "") {
     mahndatum: datumDeutsch(dunning.date),
   };
   const templates = mailChoices(versand, "ruecknahme", "de", werte, senderName);
-  const empfaenger = await empfaengerMitQuelle(invoice, "mahnung");
+  const empfaenger = await mahnMail(invoice);
   return {
     to: empfaenger.to,
     empfaengerQuelle: empfaenger.quelle,
@@ -82,7 +83,7 @@ export async function ruecknahmeMailDraft(id: string, senderName = "") {
 
 export async function sendRuecknahmeMail(actor: string, id: string, input: OutgoingMail) {
   const mail = outgoingMailSchema.parse(input);
-  const { invoice } = await laden(id);
+  const { invoice } = await laden(id, mail.to);
   const { settings, company, marke, signatur } = await belegVersand(invoice);
   if (!settings) throw new MailError("Es ist kein E-Mail-Zugang eingerichtet (Einstellungen › E-Mail-Versand).");
   const cc = mail.ansprechpartnerCopy ? ansprechpartnerEmailOf(invoice.buyer) : "";

@@ -117,6 +117,7 @@ export { umgebuchteUst } from "./ust-umbuchung.ts";
 export {
   activeOpenings,
   beginnDerBuecher,
+  datumsstand,
   inKalenderjahren,
   firstEntryBefore,
   lockOpenings,

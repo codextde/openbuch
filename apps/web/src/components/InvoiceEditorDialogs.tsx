@@ -1,4 +1,5 @@
 import { formatDecimal, formatEuro } from "@haben/core";
+import { datumsfrage } from "../lib/datumspruefung.ts";
 import { useState } from "react";
 import { kontaktAusEmpfaenger } from "../lib/empfaenger.ts";
 import { FreistellungVorFestschreiben } from "../openbuch/belegangaben/FreistellungFeld.tsx";
@@ -42,6 +43,7 @@ export function InvoiceEditorDialogs({ editor }: { editor: InvoiceEditorModel })
     ustIdPruefen,
   } = editor;
   // Sperrt die USt-IdNr. des Kunden das Festschreiben, geht der Knopf erst, wenn sie am Kontakt stimmt (#2004)
+  const datum = !quote && editor.datumsstand && datumsfrage(numberDate, editor.datumsstand);
   const [ustIdSperrt, setUstIdSperrt] = useState(false);
   return (
     <>
@@ -65,6 +67,11 @@ export function InvoiceEditorDialogs({ editor }: { editor: InvoiceEditorModel })
           </>
         ) : (
           <>
+            {datum && (
+              <p>
+                <strong>{datum}</strong>
+              </p>
+            )}
             <FestschreibenHinweise
               open={confirming}
               earlierThanLast={earlierThanLast}

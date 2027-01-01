@@ -186,9 +186,8 @@ export {
 } from "./sepa-transfers.ts";
 export { automatikAngebot, automatikAntwortSchema, beantworteAutomatikAngebot, kontenAndererHaendler } from "./openbuch/oeffentlich.ts";
 export { type AbbuchungZumBeleg, abbuchungenZuBelegen, type BelegDerZahlung, type IbanAmBeleg, vorabZahlungZuordnen } from "./openbuch/oeffentlich.ts";
-export { alsRueckforderung, rueckforderungSchema } from "./openbuch/oeffentlich.ts";
 export { antwortSchema, beantworteZahlung, haengeZahlungUm, haengeZahlungUmIn, umhaengenSchema, zahlungGehoertNichtDazu } from "./openbuch/oeffentlich.ts";
-export { alsAndererBelegGebucht, mitVertragsnummer } from "./openbuch/oeffentlich.ts";
+export { alsAndererBelegGebucht, alsRueckforderung, mitVertragsnummer, rueckforderungSchema } from "./openbuch/oeffentlich.ts";
 export { belegGesamt, remittanceFor, setzeZahlungsangabenIn, vorabBetrag, vorabEmpfaenger, zahlungsangabenZu } from "./openbuch/oeffentlich.ts";
 export { type GeplanteBelegzahlung, IBAN_UNGEPRUEFT } from "./openbuch/belegzahlung.ts";
 export { faelligeZahlungen, type FaelligeZahlung } from "./faellige-zahlungen.ts";
@@ -300,6 +299,7 @@ export { bankCsvMappingSchema, csvZuordnungSchema, importCsvZuordnung, importSta
 export { klaerungView, openConflicts, recordRefusedBatch, resolveConflict, resolveConflictSchema } from "./import-konflikt.ts";
 export { cutoverDates } from "./andere-importe.ts";
 export { eventKey, storeBatch, type BatchResult, type StoreBatchInput } from "./import-batch.ts";
+export { bankgutschriftenSpeichern, type NachgeholteBankgutschriften } from "./paypal-nachholen.ts";
 export {
   addExternalSource,
   boundAccountIds,

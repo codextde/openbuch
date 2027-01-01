@@ -32,6 +32,19 @@ describe("bankFehlerdatei", () => {
   });
 });
 
+describe("Abgebrochene Datei mit Fehlerspalte (#4420)", () => {
+  const kopf = "Buchungstag;Name;Betrag;Fehler (OpenBuch)";
+  const gelesen = (csv: string) => {
+    const { records } = lies(csv);
+    return parseMappedStatement(records, 0, suggestBankMapping(records, 0)).rows.map((r) => r.transaction?.amount ?? r.errors[0]);
+  };
+
+  it("nimmt eine Zeile, die erst im Grund aufhört, und lehnt eine ab, die im Betrag aufhört", () => {
+    expect(gelesen(`${kopf}\n01.10.2026;Kunde;10,00;Tag fehlt\n02.10.2026;Kunde;15,00;Betr`)).toEqual([1_000, 1_500]);
+    expect(gelesen(`${kopf}\n01.10.2026;Kunde;10,00;Tag fehlt\n02.10.2026;Kunde;15,0`)).toEqual([1_000, expect.stringMatching(/bricht hier ab/)]);
+  });
+});
+
 describe("Vorlagen zum Herunterladen", () => {
   it.each([
     ["bank", [119_000, -3_995]],

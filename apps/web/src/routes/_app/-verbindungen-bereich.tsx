@@ -200,7 +200,7 @@ function useKontoAktionen(data: VerbindungenDaten, setDialog: (dialog: KontoDial
     ausschliessen: (id: string) => nachPruefung("ausschliessen", id, data.excludeBlockedBy[id]),
     stilllegen: (id: string) => nachPruefung("stilllegen", id, data.closeStates[id]?.blocker),
     wechseln: (id: string) => (data.accounts.find((a) => a.id === id)?.iban ? () => void navigate({ to: "/bank/wechsel", search: { konto: id } }) : null),
-    // Erst ab zwei Konten gibt es etwas zu wählen; stillgelegte stehen auch auf der Bankseite
+    // „Alle Konten“ umfasst auch stillgelegte Konten.
     standard: data.accounts.length + data.closedAccounts.length > 1 ? standard : null,
   };
 }

@@ -26,7 +26,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { bankkontoStand } from "../../lib/kontenkarten.ts";
 import { ausbuchbarerRest, invoicePaymentList, listAccounts, listWriteOffs, zahlungVonHandMoeglich } from "../modules/bank/index.ts";
-import { buchungenZu, stornoGrundSchema } from "../modules/buchhaltung/index.ts";
+import { buchungenZu, datumsstand, stornoGrundSchema } from "../modules/buchhaltung/index.ts";
 import { offeneArbeit, openPositions, umsatzImMonat } from "../modules/auswertungen/index.ts";
 import { deliverSoon, deliveryForInvoice } from "../modules/ablage/index.ts";
 import { serviceEntriesOfInvoice } from "../modules/leistungen/index.ts";
@@ -35,7 +35,7 @@ import { rechnungenAuswahl } from "../../lib/rechnungsliste.ts";
 import { siehtPruefhinweise, siehtRechnung } from "../../lib/rollen.ts";
 import { editorContext, firmenPreisart, kontaktFuerRolle } from "../modules/stammdaten/index.ts";
 import { authMiddleware, readMiddleware, verkaufMiddleware, verkaufLesenMiddleware } from "../middleware.ts";
-import { ansichtIn, siehtBereich } from "../rechte/konto.ts";
+import { ansichtIn, hatRecht, siehtBereich } from "../rechte/konto.ts";
 import {
   cancelInvoice,
   copyInvoice,
@@ -147,9 +147,9 @@ export const getInvoiceSummary = createServerFn({ method: "GET" })
   });
 
 /** Editor-Daten samt offenen Abschlagsrechnungen für die Schlussrechnung */
-async function invoiceEditorContext(role: string, status: "draft" | "final") {
+async function invoiceEditorContext(user: Parameters<typeof hatRecht>[0], status: "draft" | "final") {
   const [context, abschlaege, lastFinalized, quotes, kostenstellen, eigeneKonten] = await Promise.all([
-    editorContext("rechnung", status, role),
+    editorContext("rechnung", status, user.role),
     openAbschlaege(),
     lastFinalizedByCircle(),
     invoiceEditorQuotes(),
@@ -158,6 +158,7 @@ async function invoiceEditorContext(role: string, status: "draft" | "final") {
   ]);
   return {
     ...context,
+    datumsstand: hatRecht(user, "festschreiben") && status === "draft" ? await datumsstand() : null,
     kostenstellen,
     // Aufwandskonten gehören zur Buchhaltung, die „vertrieb“ nicht sieht
     erloeskonten: eigeneKonten.accounts.filter((konto) => istErtragEltern(konto.parentCategory)),
@@ -172,7 +173,7 @@ export const getNewInvoice = createServerFn({ method: "GET" })
   .middleware([verkaufMiddleware])
   .handler(async ({ context }) => ({
     draft: { ...(await newDraftDefaults(today())), priceMode: await firmenPreisart() },
-    kontext: await invoiceEditorContext(context.user.role, "draft"),
+    kontext: await invoiceEditorContext(context.user, "draft"),
   }));
 
 /** Bezüge für den Rechnungsaustausch im Editor und am festgeschriebenen Beleg. */
@@ -277,7 +278,7 @@ export const getInvoiceDetail = createServerFn({ method: "GET" })
       serviceEntries: context.user.role !== "steuerberatung" ? await serviceEntriesOfInvoice(data) : [],
       recharges: siehtBereich(context.user, "belege") ? await rechargesOfInvoice(data) : [], // „vertrieb“ sieht keine Belege (#1519)
       ...(await abschlagLinks(data)),
-      kontext: await invoiceEditorContext(context.user.role, result.invoice.status),
+      kontext: await invoiceEditorContext(context.user, result.invoice.status),
       confirmationFrame: await confirmationFrame(data),
       // Lieferscheine an den Positionen (#3546); „vertrieb“ sieht keine Lieferscheine
       deliveryNoteRefs: context.user.role === "vertrieb" ? [] : [...(await deliveryNoteRefs(db, result.lines))].map(([id, ref]) => ({ id, ...ref })),
@@ -351,7 +352,7 @@ export const copyInvoiceAsDraft = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(z.uuid())
   .handler(async ({ data, context }) => {
-    const draft = await copyInvoice(context.user.id, data, today());
+    const draft = await copyInvoice(context.user.id, data, today(), { dateOnFinalize: true });
     return { id: draft.id };
   });
 
@@ -359,7 +360,7 @@ export const copyInvoiceAsReplacementDraft = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(z.uuid())
   .handler(async ({ data, context }) => {
-    const draft = await copyInvoice(context.user.id, data, today(), { replacement: true });
+    const draft = await copyInvoice(context.user.id, data, today(), { replacement: true, dateOnFinalize: true });
     return { id: draft.id };
   });
 

@@ -2,6 +2,7 @@ import { type Cents, KUNDENLINK_PLATZHALTER, type MailLanguage } from "@haben/co
 import { type Buyer, invoiceKindTitle, texts } from "@haben/dokumente";
 import { eq } from "drizzle-orm";
 import { db, schema } from "../../../db/index.ts";
+import { today } from "../../../today.ts";
 import { mitKundenlink, vorschlagMitKundenlink } from "../../kundenlinks/index.ts";
 import { copyAddress, MailError, mitSignatur, send } from "../../mail/index.ts";
 import { ansprechpartnerSnapshot } from "../../stammdaten/index.ts";
@@ -13,6 +14,7 @@ import { deliveryNoteFile } from "../delivery-notes-read.ts";
 import { invoiceDraftPdf, quoteDraftPdf } from "../draft-pdf.ts";
 import { nachfolgeKaeufer } from "../beleg-kaeufer.ts";
 import { buyerFrom } from "../invoice-document.ts";
+import { mitFestschreibdatum } from "../invoice-finalize-columns.ts";
 import { getInvoice } from "../invoices.ts";
 import { blindCopy, type InvoiceMail, invoiceMailSchema, pflichtangaben, signaturVorschau } from "../invoice-mail.ts";
 import { adresseVomBeleg, ansprechpartnerEmailOf, empfaengerMitQuelle } from "../mail-empfaenger.ts";
@@ -92,10 +94,11 @@ async function rechnungsentwurf(id: string): Promise<Sendbar> {
   const { language, currency } = invoice;
   const w = texts(language, currency);
   const brutto: Cents = (await invoiceTotalsById([id])).get(id)?.gross ?? 0;
+  const datum = w.date(mitFestschreibdatum(invoice, today(), null).issueDate);
   return {
     kind: "entwurf",
     ...{ language, contactId: invoice.contactId, buyer, marke: invoice },
-    werte: { art: (await rechnungsangaben(db, id)).title || invoiceKindTitle(w, invoice), datum: w.date(invoice.issueDate), betrag: w.money(brutto) },
+    werte: { art: (await rechnungsangaben(db, id)).title || invoiceKindTitle(w, invoice), datum, betrag: w.money(brutto) },
     link: null,
     datei: () => invoiceDraftPdf(id),
     anhaenge: { liste: zeilen(await listDraftAttachments(id)), laden: attachmentsForMail },
