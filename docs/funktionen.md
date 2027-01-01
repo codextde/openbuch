@@ -99,7 +99,7 @@ Diese Funktionen brauchen einen eigenen Zugang, weil der Anbieter oder das Geset
 | --- | --- |
 | Direkt an ELSTER senden | Eine [Hersteller-ID](einrichtung-elster.md) der Finanzverwaltung, der Antrag dauert Tage bis Wochen, und dein ELSTER-Zertifikat. Ohne sie geht die Abgabe über [Mein ELSTER](elster-mein-elster.md) |
 | Bankabruf über Enable Banking | Einen [Zugang bei Enable Banking](installation-bankabruf.md#kontoabruf-enable-banking) |
-| Bankabruf und Überweisungen über FinTS | Eine [Produktnummer](installation-fints.md#eigene-nummer) der Deutschen Kreditwirtschaft |
+| Bankabruf und Überweisungen über FinTS | Die [Registrierungsnummer](installation-fints.md#registrierungsnummer) der Deutschen Kreditwirtschaft, für OpenBuch beantragt |
 | Online bezahlen | Ein Konto bei Stripe, Mollie oder PayPal |
 | E-Mails senden | Ein [Postfach](einrichtung-email.md) mit SMTP oder ein verbundenes [Google- oder Microsoft-Konto](einrichtung-email-konto.md) |
 | Belege mit KI auslesen | Einen Schlüssel beim Anbieter oder ein [eigenes Modell](installation-ki.md) |

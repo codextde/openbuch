@@ -19,7 +19,7 @@ Gibt es noch kein Konto, stehen beide Wege unter **Geld › Bank**: **Bank verbi
 **Bank hinzufügen** fragt **Wie verbinden?**:
 
 - **Online-Banking über Enable Banking (PSD2):** für die meisten Banken in Europa; braucht den Zugang zu Enable Banking unter **Einstellungen › Bank** ([Anbindungen](installation-bankabruf.md#kontoabruf-enable-banking)).
-- **FinTS (PIN/TAN):** vor allem für Sparkassen, Volks- und Raiffeisenbanken; nur mit eigener Registrierungsnummer, siehe [FinTS und Vivid](#fints-und-vivid).
+- **FinTS (PIN/TAN):** vor allem für Sparkassen, Volks- und Raiffeisenbanken; nur mit [Registrierungsnummer](installation-fints.md#registrierungsnummer), die für OpenBuch beantragt ist.
 - **Kontoauszüge als Datei (CSV/CAMT):** geht immer; **Weiter** öffnet das Formular für ein Konto ohne Abruf, die Umsätze importierst du danach ([So gehst du vor](bank-import.md#so-gehst-du-vor)).
 - **Vivid Business:** mit einem API-Schlüssel, ohne Zugang zu Enable Banking ([Vivid einrichten](installation-fints.md#kontoabruf-über-vivid)).
 - **Qonto:** mit einem API-Schlüssel, für die Belege aus der Qonto-App und auf Wunsch die Umsätze ([Qonto verbinden](bank-qonto.md)).
@@ -77,7 +77,7 @@ Nur die alte Zustimmung kann Haben dann nicht mehr beenden: Sie läuft bei der B
 
 ## FinTS und Vivid
 
-Über FinTS holt Haben die Umsätze mit PIN und TAN direkt bei der Bank, ohne Enable Banking; dafür brauchst du eine eigene Registrierungsnummer ([Kontoabruf über FinTS](installation-fints.md#kontoabruf-über-fints)). FYRST meldest du mit dem [Zugang der Postbank](installation-fints.md#die-fints-adresse-der-bank) an.
+Über FinTS holt Haben die Umsätze mit PIN und TAN direkt bei der Bank, ohne Enable Banking; dafür braucht OpenBuch eine [Registrierungsnummer](installation-fints.md#registrierungsnummer), sie ist beantragt. FYRST meldest du mit dem [Zugang der Postbank](installation-fints.md#die-fints-adresse-der-bank) an.
 
 Bei [Vivid Business](installation-fints.md#kontoabruf-über-vivid) fällt beim Abruf keine TAN an.
 
