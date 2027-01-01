@@ -215,4 +215,16 @@ gesund
 test "$(sql 'SELECT string_agg(n::text, $$,$$ ORDER BY n) FROM probe')" = 1,2
 test "$(docker compose exec -T app cat /var/lib/haben/belege/probe.txt < /dev/null)" = Beleg
 pruefe "neuer Rechner mit Notfallblatt und Ordner sicherung"
+
+# Zweite Firma, angelegt wie nach „Firma anlegen“: Ab dem nächsten Start gehört jeder Zugriff auf die Datenbank zu einer
+# Firma. Fragt ein Modul sie schon beim Laden, antworten alle Seiten mit 500
+sql "INSERT INTO openbuch_firmen (nr, kennung, name) VALUES (2, 'zweite', 'Zweite Firma')" > /dev/null
+docker compose restart app > /dev/null 2>&1
+OPENBUCH_WARTEN=180 ./openbuch.sh start > /dev/null
+gesund
+test "$(curl -sL -o /dev/null -w '%{http_code}' "http://localhost:$port/")" = 200
+test "$(sql "SELECT string_agg(datname, ',' ORDER BY datname) FROM pg_database WHERE datname LIKE 'haben%'")" = haben,haben_firma_2,haben_zentrale
+./openbuch.sh sichern > /dev/null
+docker compose exec -T backup restore-check.sh < /dev/null
+pruefe "zweite Firma: startet, antwortet und steht im Backup"
 fehlgeschlagen=nein
