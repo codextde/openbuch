@@ -1,4 +1,5 @@
 import type { ComponentProps } from "react";
+import { DatevHinweis } from "../../openbuch/datev/DatevHinweis.tsx";
 import { useRecht } from "../../openbuch/rechte/use-recht.tsx";
 import { DatevCard } from "../DatevCard.tsx";
 import { ExporteHinweis } from "../ExportKarten.tsx";
@@ -17,6 +18,7 @@ export function DatevKarten({
   return (
     <>
       <ExporteHinweis />
+      <DatevHinweis />
       <DatevCard {...stapel} />
       {richtetEin && <DatevAnpassungCard anpassung={anpassung} />}
       <DatevVorschlagCard years={jahre} aktuellesJahr={stapel.numbers.aktuellesJahr} />
