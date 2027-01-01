@@ -1,5 +1,7 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { addDays } from "@haben/core";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { testDatabaseUrl } from "../../../test-db.ts";
+import { kleinunternehmerStand } from "../../auswertungen/test-umsatz-stand.ts";
 import { AKTEUR, raeumen, testApi, testFirma, type TestApi } from "./test-zugang.ts";
 
 /** Verkaufsbelege über die REST-API: Angebot festschreiben und annehmen, Lieferschein und Rechnung daraus, Storno, Korrektur, XML */
@@ -120,6 +122,16 @@ describe.skipIf(!testDatabaseUrl)("REST-API: Verkaufsbelege (Postgres)", () => {
     expect(rechnung.status, JSON.stringify(rechnung.json)).toBe(201);
     expect(rechnung.json).toMatchObject({ status: "draft", contactId: kunde, net: 4_800 });
     expect((await t.call(token, "POST", "/rechnungen/aus-lieferscheinen", { deliveryNoteIds: [lieferschein.json.id] })).status).toBe(422);
+
+    // Nur die App schreibt das Datum bis zum Festschreiben fort
+    const { finalizeInvoice } = await import("../../rechnungen/index.ts");
+    vi.setSystemTime(new Date(`${addDays(rechnung.json.issueDate, 12)}T10:00:00Z`));
+    try {
+      const fest = await finalizeInvoice(AKTEUR, rechnung.json.id, kleinunternehmerStand);
+      expect(fest).toMatchObject({ status: "final", issueDate: rechnung.json.issueDate });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("nimmt Rabatt je Position, Ansprechpartner und unbekannte Einheiten nur auf Verlangen und mit Recht", async () => {

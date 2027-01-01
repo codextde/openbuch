@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type postgres from "postgres";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { kleinunternehmerGespeichertAm } from "../../db/test-protokoll.ts";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 import { pdfOf } from "../../test-erzeugtes-pdf.ts";
@@ -103,6 +103,21 @@ describe.skipIf(!testDatabaseUrl)("Rechnung aus Lieferscheinen (Postgres)", () =
       values (1, 'Testfirma', 'Musterstraße 1', '93047', 'Regensburg', 'rechnung@example.com', '+49 941 123456', '198/113/10010', 'DE123456789', 'BY',
               'DE89370400440532013000', 'COBADEFFXXX', 'Commerzbank')`;
     contactId = await kunde("Nordwerk Software GmbH");
+  });
+
+  it.each([
+    { weg: "App", automatisch: true, datum: "2026-11-09" },
+    { weg: "REST-API", automatisch: undefined, datum: "2026-11-02" },
+  ])("nimmt beim Festschreiben den Tag nur in der App ($weg)", async ({ automatisch, datum }) => {
+    const note = await frei({ issueDate: "2026-10-20", deliveryDate: "2026-10-20" });
+    const entwurf = await sammel.deliveryNotesToInvoice(actor, [note.id], "2026-11-02", { dateOnFinalize: automatisch });
+    await speichern(entwurf.id, (input) => ({ ...input, lines: input.lines.map((line) => ({ ...line, unitPrice: 5_000 })) }));
+    vi.setSystemTime(new Date("2026-11-09T10:00:00Z"));
+    try {
+      expect(await fest(entwurf.id)).toMatchObject({ issueDate: datum });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("hängt den Fußtext aus dem Standard für Rechnungen an den Bezug auf die Lieferscheine (#4387)", async () => {

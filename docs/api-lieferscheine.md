@@ -38,7 +38,7 @@ Die externe Referenz bleibt am alten Lieferschein, die Korrektur hat keine. `POS
 
 ## Rechnung aus Lieferscheinen
 
-`POST /rechnungen/aus-lieferscheinen` mit `{ "deliveryNoteIds": ["…"] }` und dem Recht `rechnungen:entwuerfe` legt einen Rechnungsentwurf über bis zu 50 festgeschriebene Lieferscheine eines Kunden an, wie [in Haben](lieferscheine.md#rechnung-aus-lieferscheinen). Was schon berechnet ist, kommt nicht noch einmal: `422`.
+`POST /rechnungen/aus-lieferscheinen` mit `{ "deliveryNoteIds": ["…"] }` und dem Recht `rechnungen:entwuerfe` legt einen Rechnungsentwurf über bis zu 50 festgeschriebene Lieferscheine eines Kunden an, wie [in Haben](lieferscheine.md#rechnung-aus-lieferscheinen). Was schon berechnet ist, kommt nicht noch einmal: `422`. Das Rechnungsdatum ist der Tag des Anlegens und bleibt es beim Festschreiben, anders als bei einem [Entwurf aus der App](rechnungen.md).
 
 ## Lieferschein zur Rechnung
 

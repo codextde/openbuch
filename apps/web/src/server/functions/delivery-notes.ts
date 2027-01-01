@@ -138,7 +138,7 @@ export const getBillableDeliveryNotes = createServerFn({ method: "GET" })
 export const billDeliveryNotes = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(z.array(z.uuid()).min(1).max(LIEFERSCHEINE_JE_RECHNUNG))
-  .handler(async ({ data, context }) => ({ id: (await deliveryNotesToInvoice(context.user.id, data, today())).id }));
+  .handler(async ({ data, context }) => ({ id: (await deliveryNotesToInvoice(context.user.id, data, today(), { dateOnFinalize: true })).id }));
 
 /** Neuer freier Lieferschein ohne Auftragsbestätigung (#390) */
 export const newFreeDeliveryNote = createServerFn({ method: "POST" })

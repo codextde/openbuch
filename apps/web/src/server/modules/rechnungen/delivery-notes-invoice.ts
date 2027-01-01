@@ -332,8 +332,16 @@ async function contactPersonOf(tx: Tx, contactId: string): Promise<string | null
   return vorgewaehlterAnsprechpartner(persons, contactId) || null;
 }
 
-/** Rechnungsentwurf aus festgeschriebenen Lieferscheinen eines Kunden; die Lieferscheine bleiben, wie sie sind */
-export async function deliveryNotesToInvoice(actor: string, noteIds: string[], today: string): Promise<Invoice> {
+/**
+ * Rechnungsentwurf aus festgeschriebenen Lieferscheinen eines Kunden; die Lieferscheine bleiben, wie sie sind.
+ * `dateOnFinalize`: Das Datum folgt bis zum Festschreiben dem Tag; über die REST-API bleibt es das vom Anlegen.
+ */
+export async function deliveryNotesToInvoice(
+  actor: string,
+  noteIds: string[],
+  today: string,
+  { dateOnFinalize = false }: { dateOnFinalize?: boolean } = {},
+): Promise<Invoice> {
   const ids = [...new Set(noteIds)];
   if (ids.length === 0) throw new InvoiceError("Wähle mindestens einen Lieferschein.");
   if (ids.length > LIEFERSCHEINE_JE_RECHNUNG) {
@@ -370,7 +378,7 @@ export async function deliveryNotesToInvoice(actor: string, noteIds: string[], t
       ...(await agreedOf(tx, quotes, free.length > 0, contactId)),
       letterheadProfileId,
       issueDate: today,
-      dateOnFinalize: true,
+      dateOnFinalize,
       serviceFrom: notes[0]!.document.deliveryDate,
       serviceTo: notes.at(-1)!.document.deliveryDate,
       ...zahlungAus(paymentTerm, company, contact),
