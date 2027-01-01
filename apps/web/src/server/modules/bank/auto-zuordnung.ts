@@ -5,14 +5,14 @@ import { AMAZON_FREMDWAEHRUNGEN, eindeutigeRechnungszahlung, type OpenItem, sugg
 import { and, eq, isNull } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import { jeFirma } from "../../firmen/kontext.ts";
-import { periodReported } from "../buchhaltung/index.ts";
 import { ownAccounts } from "./accounts.ts";
 import { gebuehrenBuchen } from "./auto-gebuehren.ts";
 import { umbuchungenBuchen } from "./auto-geldtransit.ts";
-import { type AutoLauf, type Meldung, zeitraumGemeldet } from "./auto-meldungen.ts";
+import { type AutoLauf, zeitraumGemeldet } from "./auto-meldungen.ts";
 import { nachRegelnBuchen } from "./auto-regeln.ts";
 import { ruecklastschriftenBuchen } from "./auto-ruecklastschrift.ts";
 import { ueberweisungenZuordnen } from "./auto-ueberweisungen.ts";
+import { inBuendeln } from "./openbuch/buendel.ts";
 import { vorabZahlungenZuordnen } from "./openbuch/nach-dem-buchen.ts";
 import { unter, zugeordnet } from "./auto-umsaetze.ts";
 import { AUTO_ZUORDNUNG_ACTOR } from "./auto-zuordnung-kennzeichen.ts";
@@ -150,11 +150,25 @@ async function kandidatenVon(eingaenge: Awaited<ReturnType<typeof offeneEingaeng
   return { zahlungen, eindeutig, nur };
 }
 
+/** Erst von jeder Rechnung die erste Zahlung, dann die zweite und so weiter */
+function jeRechnungNacheinander(zahlungen: readonly ZahlungZurRechnung[]): ZahlungZurRechnung[][] {
+  const gezaehlt = new Map<string, number>();
+  const wellen: ZahlungZurRechnung[][] = [];
+  for (const zahlung of zahlungen) {
+    const davor = gezaehlt.get(zahlung.item.id) ?? 0;
+    gezaehlt.set(zahlung.item.id, davor + 1);
+    const welle = wellen[davor] ?? [];
+    welle.push(zahlung);
+    wellen[davor] = welle;
+  }
+  return wellen;
+}
+
 /**
  * Bucht auf den Konten mit eingeschalteter Automatik jeden eindeutigen Zahlungseingang auf seine Rechnung, über
  * `bestaetigeVorschlaege`, also mit denselben Prüfungen, Sperren und derselben Buchung wie „Bestätigen“ in der Liste;
  * beim Zahlungsdienstleister brutto, seine Gebühr bleibt ein eigener Umsatz (auto-gebuehren.ts bucht sie bei PayPal auf Wunsch).
- * Jeder Umsatz in seiner eigenen Transaktion: Scheitert einer, bleiben die anderen gebucht, und zwei Eingänge zur selben
+ * In Bündeln (openbuch/buendel.ts): Scheitert ein Umsatz, bleiben die anderen gebucht, und zwei Eingänge zur selben
  * Rechnung buchen nur den ersten, weil der zweite danach keinen Vorschlag mehr hat. Bleibt der erste liegen, auch
  * weil ihn nur eine Person zuordnen darf, bleibt es auch der zweite.
  */
@@ -162,33 +176,39 @@ async function rechnungenZuordnen(kontoIds: readonly string[]): Promise<AutoLauf
   const eingaenge = kontoIds.length > 0 ? await offeneEingaenge(kontoIds) : [];
   const auswahl = eingaenge.length > 0 ? await kandidatenVon(eingaenge) : null;
   if (!auswahl) return { gebucht: 0, meldungen: [] };
-  const gebucht: number[] = [];
-  const meldungen: Meldung[] = [];
   const liegengeblieben = new Set<string>();
-  for (const { eingang, item } of auswahl.zahlungen) {
-    const { id, bookingDate } = eingang;
-    if (liegengeblieben.has(item.id)) continue;
-    if (!auswahl.eindeutig.has(id)) {
-      liegengeblieben.add(item.id);
-      continue;
-    }
-    // Von Hand bucht Haben auch in einen gemeldeten Monat, und der Abgleich im Journal verlangt danach eine berichtigte
-    // Meldung; ohne Klick sähe das niemand. Ein abgeschlossenes Jahr ließe die Buchung ohnehin scheitern
-    if (await periodReported(db, bookingDate)) {
-      liegengeblieben.add(item.id);
-      meldungen.push(zeitraumGemeldet(eingang));
-      continue;
-    }
-    try {
-      gebucht.push(await bestaetigeVorschlaege(AUTO_ZUORDNUNG_ACTOR, [id], { nur: auswahl.nur, buchung: { ibanAmKontakt: false } }));
-    } catch (error) {
-      // Hat ein anderer Lauf oder eine Person den Umsatz inzwischen zugeordnet, ist nichts schiefgegangen
-      if (await zugeordnet([id])) continue;
-      liegengeblieben.add(item.id);
-      meldungen.push({ umsatzId: id, text: `Automatische Zuordnung: ${error instanceof Error ? error.message : "Unbekannter Fehler"}` });
-    }
+  const laeufe: AutoLauf[] = [];
+  for (const welle of jeRechnungNacheinander(auswahl.zahlungen)) {
+    const dran = welle.filter(({ eingang, item }) => {
+      if (!auswahl.eindeutig.has(eingang.id)) liegengeblieben.add(item.id);
+      return !liegengeblieben.has(item.id);
+    });
+    const lauf = await inBuendeln(
+      dran.map(({ eingang, item }) => ({ ...eingang, rechnung: item.id })),
+      {
+        buche: (buendel) =>
+          bestaetigeVorschlaege(
+            AUTO_ZUORDNUNG_ACTOR,
+            buendel.map(({ id }) => id),
+            { nur: auswahl.nur, buchung: { ibanAmKontakt: false } },
+          ),
+        // Von Hand bucht Haben auch in einen gemeldeten Monat, und der Abgleich im Journal verlangt danach eine berichtigte
+        // Meldung; ohne Klick sähe das niemand. Ein abgeschlossenes Jahr ließe die Buchung ohnehin scheitern
+        gemeldet: (eingang) => {
+          liegengeblieben.add(eingang.rechnung);
+          return zeitraumGemeldet(eingang);
+        },
+        gescheitert: async ({ id, rechnung }, error) => {
+          // Hat ein anderer Lauf oder eine Person den Umsatz inzwischen zugeordnet, ist nichts schiefgegangen
+          if (await zugeordnet([id])) return null;
+          liegengeblieben.add(rechnung);
+          return { umsatzId: id, text: `Automatische Zuordnung: ${error instanceof Error ? error.message : "Unbekannter Fehler"}` };
+        },
+      },
+    );
+    laeufe.push(lauf);
   }
-  return { gebucht: gebucht.reduce((summe, anzahl) => summe + anzahl, 0), meldungen };
+  return { gebucht: laeufe.reduce((summe, lauf) => summe + lauf.gebucht, 0), meldungen: laeufe.flatMap((lauf) => lauf.meldungen) };
 }
 
 /**
