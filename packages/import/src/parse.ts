@@ -16,6 +16,7 @@ import { isBwBankHeader, parseBwBank } from "./bw-bank.ts";
 import { isN26Header, parseN26 } from "./n26.ts";
 import { isVolksbankHeader, parseVolksbank } from "./volksbank.ts";
 import { isSwanHeader, parseSwan } from "./swan.ts";
+import { isCamt052, parseCamt052 } from "./openbuch/camt052.ts";
 import { isKlarnaHeader, parseKlarna } from "./openbuch/klarna-csv.ts";
 import { isPayPalHeader, isShopifyHeader, isStripeHeader, parsePayPal, parseShopify, parseStripe } from "./psp.ts";
 import { type Columns, findHeaderRow } from "./table.ts";
@@ -27,6 +28,7 @@ import type { ParsedStatement, StatementFormat } from "./types.ts";
 type CsvFormat = Exclude<
   StatementFormat,
   | "camt053"
+  | "camt052"
   // Excel statt Text, vor detect() erkannt
   | "easybank-xlsx"
   | "enablebanking"
@@ -44,7 +46,7 @@ type CsvFormat = Exclude<
 >;
 
 type Detected =
-  | { format: "camt053"; text: string }
+  | { format: "camt053" | "camt052"; text: string }
   | {
       format: CsvFormat;
       rows: string[][];
@@ -117,8 +119,11 @@ function detect(text: string, label: string): Detected {
   const trimmed = text.trimStart();
   if (trimmed.startsWith("<")) {
     if (isCamt053(trimmed)) return { format: "camt053", text: trimmed };
-    if (/BkToCstmrAcctRpt|BkToCstmrDbtCdtNtfctn/.test(trimmed)) {
-      throw new StatementParseError(`${label} ist ein CAMT.052- oder CAMT.054-Bericht. Unterstützt wird nur der Tagesauszug CAMT.053.`);
+    if (isCamt052(trimmed)) return { format: "camt052", text: trimmed };
+    if (/BkToCstmrDbtCdtNtfctn/.test(trimmed)) {
+      throw new StatementParseError(
+        `${label} ist eine Umsatzanzeige (CAMT.054). Unterstützt werden der Tagesauszug CAMT.053 und der Bericht über den Tag CAMT.052.`,
+      );
     }
     throw new StatementParseError(`${label} ist eine XML-Datei, aber kein CAMT.053-Kontoauszug.`);
   }
@@ -153,7 +158,7 @@ export function parseStatement(bytes: Uint8Array, filename?: string, options: { 
   if (text.includes("\u0000")) throw new StatementParseError(`${label} ist keine Text- oder XML-Datei.`);
 
   const detected = detect(text, label);
-  if (detected.format !== "camt053" && detected.truncated !== null) {
+  if (!("text" in detected) && detected.truncated !== null) {
     throw new StatementParseError(
       `Die Datei bricht in Zeile ${detected.rows.length} ab (${detected.truncated}). Vermutlich wurde sie nicht vollständig heruntergeladen. Haben hat nichts übernommen; lade sie neu herunter und importiere sie dann.`,
     );
@@ -161,6 +166,8 @@ export function parseStatement(bytes: Uint8Array, filename?: string, options: { 
   switch (detected.format) {
     case "camt053":
       return parseCamt053(detected.text);
+    case "camt052":
+      return parseCamt052(detected.text);
     case "dkb-csv":
       return parseDkb(detected.rows, detected.headerRow);
     case "dkb-csv-alt":

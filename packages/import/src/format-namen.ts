@@ -20,6 +20,7 @@ export const FORMAT_NAMEN: Record<StatementFormat, string> = {
   "deutsche-bank-group-csv": "Deutsche Bank",
   "csv-zuordnung": "CSV mit eigener Zuordnung",
   camt053: "CAMT.053",
+  camt052: "CAMT.052",
   enablebanking: "Bankabruf",
   fints: "FinTS-Abruf",
   vivid: "Vivid-Abruf",

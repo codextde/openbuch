@@ -25,6 +25,8 @@ export type StatementFormat =
   /** Unbekannte Bank-CSV, Spalten von Hand zugeordnet (#1275) */
   | "csv-zuordnung"
   | "camt053"
+  /** Bericht über den laufenden Tag, auch ohne gebuchten Saldo (openbuch/camt052.ts) */
+  | "camt052"
   | "enablebanking"
   /** Abruf über FinTS (HKKAZ mit MT940 oder HKCAZ mit CAMT.052), #654 */
   | "fints"

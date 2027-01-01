@@ -40,6 +40,8 @@ Unter **Einstellungen › Bank** führt **Öffnen** bei Qonto zur Verbindung mit
 Diese beiden bindet OpenBuch nicht direkt an:
 
 - **Finom** beschreibt öffentlich nur eine Schnittstelle zum Schreiben von Rechnungen, keine für Belege.
-- **Holvi** verlangt eine bei Holvi angemeldete App.
+- **Holvi** gibt seine Schnittstelle nur Partnern.
 
-Ihre Belege schickst du an das [E-Mail-Postfach für Belege](belege-email.md) oder über die [REST-API](api.md), die Umsätze kommen über den [Kontoabruf](bank-abruf.md) oder als [Datei](bank-import.md).
+Die Umsätze kommen über den [Kontoabruf](bank-abruf.md) oder als [Datei](bank-import.md). Mit Holvi Pro lädst du den elektronischen Kontoauszug herunter: Die Datei im Format [CAMT.052](bank-import.md#camt052-bericht-über-den-laufenden-tag) importierst du am Konto über **Datei importieren**. Mit einer echten Datei von Holvi ist das noch nicht erprobt; vergleiche nach dem ersten Import Umsätze und Kontostand.
+
+Belege schickst du an das [E-Mail-Postfach für Belege](belege-email.md) oder über die [REST-API](api.md).

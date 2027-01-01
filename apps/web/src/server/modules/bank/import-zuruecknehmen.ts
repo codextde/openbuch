@@ -27,7 +27,7 @@ const t = schema.bankTransactions;
 
 /** Auszugsdateien; ein Abruf brächte dieselben Umsätze beim nächsten Mal wieder */
 const ausDatei = and(
-  or(inArray(i.format, ["camt053", "csv-zuordnung", "dkb-csv-alt", "easybank-xlsx"]), like(i.format, "%-csv")),
+  or(inArray(i.format, ["camt053", "camt052", "csv-zuordnung", "dkb-csv-alt", "easybank-xlsx"]), like(i.format, "%-csv")),
   sql`not exists (select 1 from import_batches b where b.bank_import_id = ${i.id})`,
 );
 
