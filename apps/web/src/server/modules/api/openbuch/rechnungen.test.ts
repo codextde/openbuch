@@ -261,6 +261,8 @@ describe.skipIf(!testDatabaseUrl)("REST-API: Verkaufsbelege (Postgres)", () => {
     });
     expect((await t.call(quelle, "POST", pfad, { ...bonus, festschreiben: true })).status).toBe(403);
 
+    // Zuerst: Nach der Korrektur vom 20.11. läge ihr Datum vor dem Beginn der Bücher (#4416)
+    const eigene = await festgeschrieben(token);
     const fest = await t.call(token, "POST", pfad, { ...bonus, festschreiben: true }, { "Idempotency-Key": "bonus-2026" });
     expect(fest.json, JSON.stringify(fest.json)).toMatchObject({ status: "final", net: -10_000, reason: "Jahresbonus" });
     expect((await t.call(token, "POST", pfad, { ...bonus, festschreiben: true }, { "Idempotency-Key": "bonus-2026" })).json.id).toBe(fest.json.id);
@@ -270,7 +272,6 @@ describe.skipIf(!testDatabaseUrl)("REST-API: Verkaufsbelege (Postgres)", () => {
     const vorher = await anzahl();
     const ohne = await t.call(token, "POST", pfad, { ...bonus, serviceFrom: null, serviceTo: null, festschreiben: true });
     expect([ohne.status, ohne.json.error.message]).toEqual([422, expect.stringContaining("Rechnungen oder den Zeitraum")]);
-    const eigene = await festgeschrieben(token);
     const doppelt = await t.call(token, "POST", pfad, { ...bonus, concerns: [{ number: eigene.number, issueDate: "2026-11-02" }] });
     expect([doppelt.status, doppelt.json.error.message]).toEqual([422, expect.stringContaining(eigene.number)]);
     expect((await t.call(token, "POST", pfad, { ...bonus, taxTreatment: "differenz" })).status).toBe(400);

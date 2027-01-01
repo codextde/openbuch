@@ -15,17 +15,17 @@ import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
  * wartet. Ein Treffer zu viel kostet nur eine Erinnerung, die später geht; einer zu wenig mahnt jemanden, der schon gezahlt hat.
  */
 
+/** Weiter reicht kein Import: Dateien enthalten auch Vorgemerktes mit späterem Datum */
+const importTag = sql`(${schema.bankImports.createdAt} at time zone 'Europe/Berlin')::date`;
+
 /**
  * Bis wohin ein Import die Umsätze lückenlos kennt: bei einem Abruf in Teilen, bis wohin er vollständig ist (`checkpoint`), sonst das
- * Ende des Zeitraums oder der letzte Umsatz
+ * Ende des Zeitraums oder der letzte Umsatz. FinTS fragt immer bis heute; sein Zeitraum endet mit dem Tag des Kontostands (#4348)
  */
-const vollstaendigBis = sql`case when exists (select 1 from import_batches b where b.bank_import_id = ${schema.bankImports.id})
+const vollstaendigBis = sql`case when ${schema.bankImports.format} = 'fints' then ${importTag} when exists (select 1 from import_batches b where b.bank_import_id = ${schema.bankImports.id})
   then (select max(b.checkpoint) from import_batches b where b.bank_import_id = ${schema.bankImports.id})
   else coalesce(${schema.bankImports.periodTo}, (select max(t.booking_date) from bank_transactions t where t.import_id = ${schema.bankImports.id}))
 end`;
-
-/** Weiter reicht kein Import: Dateien enthalten auch Vorgemerktes mit späterem Datum */
-const importTag = sql`(${schema.bankImports.createdAt} at time zone 'Europe/Berlin')::date`;
 
 /** Ein gefilterter Export enthält nur die Treffer einer Suche, nennt aber den ganzen Zeitraum */
 const ungefiltert = sql`${schema.bankImports.warnings}::text not like ${`%${GEFILTERTER_EXPORT}%`}`;

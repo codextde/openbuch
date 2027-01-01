@@ -2,7 +2,7 @@ import { geldkonto, type Cents, type Kontenrahmen } from "@haben/core";
 import { and, asc, desc, eq, gte, isNotNull, isNull, lte, notInArray, sql } from "drizzle-orm";
 import { bankOpenAmountSql } from "../../db/bank-open.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
-import { importGilt } from "../../db/openbuch/bankabgleich.ts";
+import { importGilt, importZurueckgenommen } from "../../db/openbuch/bankabgleich.ts";
 
 /*
  * Bank gegen Kontoauszug (#1116): je Bankkonto der Endsaldo des letzten Kontoauszugs gegen das Journal. Ein Bankkonto
@@ -38,6 +38,7 @@ function abgleichBeginn() {
   const wiederholt = sql`(select min(d.booking_date) from (
     select u.booking_date from bank_transactions u
     where ${imZeitraum} and u.import_id <> ${bi.id} and u.created_at <= ${bi.createdAt}
+      and not exists (select 1 from ${importZurueckgenommen} z where u.import_id in (z.import_id, z.gegen_import_id))
     order by u.booking_date desc limit ${bi.skipped}
   ) d)`;
   return sql<string>`case

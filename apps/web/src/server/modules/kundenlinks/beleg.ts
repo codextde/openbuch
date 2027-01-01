@@ -1,10 +1,11 @@
 import { addDays, empfaengerFuerBeleg, germanDay, kontaktwege } from "@haben/core";
-import { type Buyer, kaeuferAusEmpfaenger, parseEInvoiceXml } from "@haben/dokumente";
+import { type Buyer, type Empfaenger, kaeuferAusEmpfaenger, parseEInvoiceXml } from "@haben/dokumente";
 import { and, eq, max } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { land } from "../../../lib/land.ts";
 import { schema, type Db, type Tx } from "../../db/index.ts";
+import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 import { documentLinks, type LinkKind, quoteAnswers } from "../../db/openbuch/kundenportal.ts";
 import { PortalError } from "./einstellungen.ts";
 
@@ -65,18 +66,23 @@ type Rechnungskopf = Pick<
   "buyer" | "externalSource" | "lexofficeVoucherId" | "format" | "currency" | "variant" | "gross" | "taxTreatment" | "xml"
 >;
 
+const istUebernommen = (r: Rechnungskopf) => r.externalSource === schema.FREMDSYSTEM || r.lexofficeVoucherId !== null;
+
 /** Der Empfänger hinter dem Sammelkontakt, wie ihn Belege aus OpenBuch seit #4486 nennen; sonst null */
 function empfaengerDahinter(r: Rechnungskopf): Buyer | null {
-  const uebernommen = r.externalSource === schema.FREMDSYSTEM || r.lexofficeVoucherId !== null;
-  return !uebernommen && r.buyer ? kaeuferAusEmpfaenger(r.buyer, r, land.inland) : null;
+  return !istUebernommen(r) && r.buyer ? kaeuferAusEmpfaenger(r.buyer, r, land.inland) : null;
 }
 
 /** Vor #4486 kannten Storno und Korrektur den Empfänger schon (#4484), das Blatt nennt aber den Sammelkontakt */
 function blattNenntKontakt({ xml, buyer }: Rechnungskopf): boolean {
+  return xml !== null && kaeuferAusXml(xml)?.name === buyer?.name;
+}
+
+function kaeuferAusXml(xml: string) {
   try {
-    return xml !== null && parseEInvoiceXml(xml).buyer?.name === buyer?.name;
+    return parseEInvoiceXml(xml).buyer;
   } catch {
-    return false;
+    return undefined;
   }
 }
 
@@ -86,8 +92,31 @@ export function genannterKaeufer(r: Rechnungskopf): Buyer | null {
   return empfaenger && !blattNenntKontakt(r) ? empfaenger : r.buyer;
 }
 
-/** `anSchuldner`: Eine Mahnung geht an den Kontakt der Rechnung, am Sammelkontakt also an diesen */
-const rechnung = async (q: Db | Tx, id: string, anSchuldner = false): Promise<BelegFakten | null> => {
+async function amSammelkontakt(q: Db | Tx, id: string): Promise<boolean> {
+  const { contacts: c, invoices: i } = schema;
+  const [kontakt] = await q
+    .select({ sammel: c.isSammelkontakt })
+    .from(i)
+    .innerJoin(c, eq(c.id, heutigerKontakt(i.id, i.contactId)))
+    .where(eq(i.id, id));
+  return kontakt?.sammel === true;
+}
+
+/**
+ * An wen eine Mahnung geht: am Sammelkontakt an den Empfänger der Rechnung (#4485), auch wenn sie übernommen ist. Vor #4484 steht er
+ * nur in ihrer E-Rechnung (mahnanschrift.ts); hier reicht dann sein Name, und der Link fragt nach einem Einmalcode.
+ */
+export async function gemahnterKaeufer(q: Db | Tx, id: string, r: Rechnungskopf): Promise<Buyer | null> {
+  const ausDatei = !r.buyer?.empfaenger && istUebernommen(r) && r.xml !== null && (await amSammelkontakt(q, id));
+  const empfaenger: Empfaenger | undefined = ausDatei ? { name: kaeuferAusXml(r.xml!)?.name ?? "" } : r.buyer?.empfaenger;
+  if (!r.buyer || !empfaenger?.name) return r.buyer;
+  const { name, strasse = "", plz = "", ort = "", land: staat = r.buyer.land, email } = empfaenger;
+  const anschrift = { name, strasse, plz, ort, land: staat, ...(email ? { email } : {}) };
+  return { ...anschrift, empfaenger: anschrift };
+}
+
+/** `gemahnt`: für eine Mahnung zu ihr */
+const rechnung = async (q: Db | Tx, id: string, gemahnt = false): Promise<BelegFakten | null> => {
   const { status, number, buyer, contactId, dueDate, externalSource, lexofficeVoucherId, format, currency, variant, gross, taxTreatment, xml } =
     schema.invoices;
   const [r] = await q
@@ -96,7 +125,8 @@ const rechnung = async (q: Db | Tx, id: string, anSchuldner = false): Promise<Be
     .where(eq(schema.invoices.id, id));
   if (r?.status !== "final" || !r.number) return null;
   const fakten = { number: r.number, contactId: r.contactId, noetigBis: r.dueDate };
-  if (anSchuldner) return { ...fakten, buyer: r.buyer };
+  // Frühere Mahnungen nennen noch den Sammelkontakt
+  if (gemahnt) return { ...fakten, buyer: await gemahnterKaeufer(q, id, r), auchPlz: r.buyer?.plz };
   // Die E-Mail zu einem Storno von damals geht heute an den Empfänger: Auch er öffnet den Link mit seiner Postleitzahl
   return { ...fakten, buyer: genannterKaeufer(r), auchPlz: empfaengerDahinter(r)?.plz };
 };
