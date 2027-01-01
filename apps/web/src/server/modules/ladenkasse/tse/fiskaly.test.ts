@@ -13,7 +13,7 @@ const grenze = (ms = 5_000) => AbortSignal.timeout(ms);
 
 describe("fiskaly SIGN DE", () => {
   const tssId = crypto.randomUUID();
-  const zugang = (): FiskalyZugang => ({ apiKey: "test_key", apiSecret: "test_secret", adminPin: zufallszeichen(8) });
+  const zugang = (): FiskalyZugang => ({ apiKey: "key_live", apiSecret: "test_secret", adminPin: zufallszeichen(8) });
   const lauf = { fiskaly: testFiskaly(), zurueck: () => {}, gemerkt: [] as FiskalyZugang[] };
   const vorgang = () => ({ id: crypto.randomUUID(), kasseId: kasse.id, seriennummer: kasse.seriennummer });
 
@@ -35,7 +35,7 @@ describe("fiskaly SIGN DE", () => {
 
   it("nennt die Umgebung des Zugangs und lehnt einen falschen ab", async () => {
     expect((await meldeAn(zugang(), grenze())).umgebung).toBe("echt");
-    await expect(meldeAn({ apiKey: "test_key", apiSecret: "falsch" }, grenze())).rejects.toThrow("API-Key und API-Secret nicht");
+    await expect(meldeAn({ apiKey: "key_live", apiSecret: "falsch" }, grenze())).rejects.toThrow("API-Key und API-Secret nicht");
   });
 
   it("richtet die TSE ein, merkt sich vorher die PUK und macht nach einem Abbruch dort weiter", async () => {
@@ -127,9 +127,26 @@ describe("fiskaly SIGN DE", () => {
     const { tse } = await bereit();
     const v = vorgang();
     await tse.beende(v, await tse.starte(v, grenze()), DATEN, grenze());
-    const tar = Buffer.from(await tse.exportiere());
+    const erster = (await tse.exportiere(1))!;
+    const tar = Buffer.from(erster.tar);
     expect(tar.subarray(257, 262).toString()).toBe("ustar");
     expect(tar.toString()).toContain("1;FINISHED;2;");
+    expect([erster.von, erster.bis]).toEqual([1, 2]);
+  });
+
+  it("exportiert beim nächsten Mal nur, was dazugekommen ist", async () => {
+    const { tse } = await bereit();
+    const signiere = async () => {
+      const v = vorgang();
+      await tse.beende(v, await tse.starte(v, grenze()), DATEN, grenze());
+    };
+    await signiere();
+    expect(await tse.exportiere(3)).toBeNull();
+    await signiere();
+    const zweiter = (await tse.exportiere(3))!;
+    expect([zweiter.von, zweiter.bis]).toEqual([3, 4]);
+    expect(Buffer.from(zweiter.tar).toString()).toContain("2;FINISHED;4;");
+    expect(Buffer.from(zweiter.tar).toString()).not.toContain("1;FINISHED;2;");
   });
 });
 

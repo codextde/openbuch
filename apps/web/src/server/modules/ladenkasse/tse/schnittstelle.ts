@@ -43,12 +43,19 @@ export interface TseStand {
   bsiId: string;
 }
 
+export interface TseExport {
+  tar: Uint8Array;
+  /** Erster und letzter Signaturzähler darin */
+  von: number;
+  bis: number;
+}
+
 export interface TseVerbindung {
   /** Beginnt den Vorgang. Derselbe Vorgang noch einmal liefert die erste Antwort, wenn die TSE das kann */
   starte(vorgang: TseVorgang, signal: AbortSignal): Promise<TseStart>;
   beende(vorgang: TseVorgang, start: { transaktion: number; zeit: Date }, vorgangsdaten: string, signal: AbortSignal): Promise<TseEnde>;
-  /** Alle Aufzeichnungen als TAR, wie das Finanzamt sie verlangt (BSI TR-03151) */
-  exportiere(): Promise<Uint8Array>;
+  /** Aufzeichnungen ab diesem Signaturzähler als TAR, wie das Finanzamt sie verlangt (BSI TR-03151); null, wenn es keine neuen gibt */
+  exportiere(ab: number): Promise<TseExport | null>;
   stand(): Promise<TseStand>;
   /** Meldet eine weitere Kasse an */
   meldeKasseAn(kasse: { id: string; seriennummer: string }): Promise<void>;

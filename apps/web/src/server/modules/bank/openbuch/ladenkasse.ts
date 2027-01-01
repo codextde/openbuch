@@ -1,4 +1,4 @@
-import { type BareinnahmeAngabe, type CashBooking, type Cents, kaeuferAnzeige, type KassenSteuer } from "@haben/core";
+import { type BareinnahmeAngabe, CASH_BOOKINGS, type CashBooking, type Cents, kaeuferAnzeige, type KassenSteuer } from "@haben/core";
 import { and, eq, sql } from "drizzle-orm";
 import type { Tx } from "../../../db/index.ts";
 import { tageseinnahmen, tageseinnahmeZeilen } from "../../../db/openbuch/kasse.ts";
@@ -25,10 +25,18 @@ export interface Ladenkassentag {
   /** Umsatz je Steuer, Stornos abgezogen; an einem Tag mit mehr Stornos als Verkäufen negativ */
   umsaetze: readonly { steuer: BareinnahmeAngabe; betrag: Cents }[];
   karten: readonly { anbieter: string; betrag: Cents }[];
+  /** Betrag aus Sicht der Kasse: Was sie verlässt, ist negativ */
   bewegungen: readonly { art: CashBooking; betrag: Cents }[];
   /** Bargeld in der Kasse nach dem Abschluss, wenn jemand gezählt hat */
   gezaehlt: Cents | null;
 }
+
+/** Storniert jemand eine Bewegung erst am nächsten Tag, kommt ihr Geld auf dem umgekehrten Weg zurück */
+const GEGENSTUECK: Record<CashBooking, CashBooking> = { einlage: "entnahme", entnahme: "einlage", abhebung: "einzahlung", einzahlung: "abhebung" };
+const bewegungZu = ({ art, betrag }: Ladenkassentag["bewegungen"][number]) => ({
+  kind: Math.sign(betrag) === CASH_BOOKINGS[art].sign ? art : GEGENSTUECK[art],
+  amount: Math.abs(betrag),
+});
 
 /** Eine Zeile im Kassenbuch je Steuersatz, Kartenanbieter und Bewegung, zusammen eine Tageseinnahme */
 export async function bucheLadenkassentag(tx: Tx, actor: string, tag: Ladenkassentag, today: string): Promise<{ id: string }> {
@@ -44,8 +52,8 @@ export async function bucheLadenkassentag(tx: Tx, actor: string, tag: Ladenkasse
       row: await bucheKassenArt(tx, books, { date: tag.datum, kind: "karte", amount: -betrag, text: `${anbieter} · ${gemeinsam.text}` }),
       anbieter,
     });
-  for (const { art, betrag } of tag.bewegungen.filter((b) => b.betrag !== 0))
-    gebucht.push({ row: await createCashEntryIn(tx, { ...gemeinsam, kind: art, amount: betrag }, today), anbieter: "" });
+  for (const bewegung of tag.bewegungen.filter((b) => b.betrag !== 0))
+    gebucht.push({ row: await createCashEntryIn(tx, { ...gemeinsam, ...bewegungZu(bewegung) }, today), anbieter: "" });
   await assertNeverNegative(tx, tag.datum, 0);
   const [row] = await tx
     .insert(tageseinnahmen)

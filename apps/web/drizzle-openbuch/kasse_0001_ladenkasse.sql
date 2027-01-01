@@ -269,10 +269,14 @@ CREATE TABLE openbuch_ladenkasse_sicherungen (
   filename text NOT NULL,
   sha256 text NOT NULL,
   size bigint NOT NULL,
+  -- Signaturzähler der ersten und letzten Aufzeichnung darin; die nächste Sicherung macht dahinter weiter
+  von bigint NOT NULL,
+  bis bigint NOT NULL,
   created_by text NOT NULL,
-  created_at timestamptz NOT NULL DEFAULT now()
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT openbuch_ladenkasse_sicherungen_bereich CHECK (von >= 0 AND bis >= von),
+  CONSTRAINT openbuch_ladenkasse_sicherungen_einmal UNIQUE (tse_id, bis)
 );
-CREATE INDEX openbuch_ladenkasse_sicherungen_tse ON openbuch_ladenkasse_sicherungen (tse_id, created_at);
 
 -- Was der Inhaber dem Finanzamt über Mein ELSTER mitgeteilt hat
 CREATE TABLE openbuch_ladenkasse_mitteilungen (

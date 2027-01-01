@@ -58,6 +58,7 @@ export * from "./papierkram-export/index.ts";
 export * from "./ebay-api/index.ts";
 export * from "./lohnbuero/index.ts";
 export * from "./openbuch/kassenabschluss.ts";
+export { dsfinvkExport, type DsfinvkKassentag, type DsfinvkZeilen } from "./openbuch/dsfinvk/index.ts";
 export { gocardlessBewegungen, gocardlessClient, type GocardlessClient } from "./openbuch/gocardless.ts";
 export { KLARNA_KENNUNG, type KlarnaAuszahlung, klarnaBewegungen, klarnaClient, type KlarnaClient, type KlarnaZeile } from "./openbuch/klarna.ts";
 export { mollieBewegungen, mollieClient, type MollieClient } from "./openbuch/mollie.ts";

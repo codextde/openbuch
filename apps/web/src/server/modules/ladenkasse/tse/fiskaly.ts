@@ -2,7 +2,7 @@ import { TSE_VORGANGSART } from "@haben/core";
 import { z } from "zod";
 import { mitAdmin } from "./fiskaly-einrichten.ts";
 import { angemeldet, FiskalyAbgelehntError, type FiskalyZugang, fiskalyAnfrage, mitAnmeldung, rohAnfrage } from "./fiskaly-http.ts";
-import { type TseEnde, TseError, type TseStand, type TseStart, type TseVerbindung, type TseVorgang } from "./schnittstelle.ts";
+import { type TseEnde, TseError, type TseExport, type TseStand, type TseStart, type TseVerbindung, type TseVorgang } from "./schnittstelle.ts";
 import { zertifikatBis } from "./zertifikat.ts";
 
 /*
@@ -43,6 +43,7 @@ const tssSchema = z.object({
   certificate: z.string().catch(""),
   signature_algorithm: z.string().min(1),
   signature_timestamp_format: z.string().min(1),
+  signature_counter: z.coerce.number().int().nonnegative().optional(),
   bsi_certification_id: z.string().nullish(),
   _env: z.enum(["TEST", "LIVE"]),
 });
@@ -73,6 +74,12 @@ export function fiskalyVerbindung(zugang: FiskalyZugang, tssId: string, { export
       }
     });
 
+  const ladeTss = async (signal: AbortSignal) => {
+    const antwort = tssSchema.safeParse(await mitAnmeldung(zugang, signal, (token) => fiskalyAnfrage({ pfad: `/tss/${tssId}`, token, signal })));
+    if (!antwort.success) throw new TseError("fiskaly hat zur TSE etwas Unerwartetes geantwortet.");
+    return antwort.data;
+  };
+
   return {
     async starte(vorgang, signal): Promise<TseStart> {
       // Zu Beginn sind Art und Daten des Vorgangs leer (DSFinV-K, Anhang I)
@@ -98,14 +105,18 @@ export function fiskalyVerbindung(zugang: FiskalyZugang, tssId: string, { export
       };
     },
 
-    async exportiere(): Promise<Uint8Array> {
+    async exportiere(ab): Promise<TseExport | null> {
       const signal = AbortSignal.timeout(EXPORT_GRENZE);
+      const bis = (await ladeTss(signal)).signature_counter;
+      if (bis === undefined) throw new TseError("fiskaly nennt den Stand der TSE nicht.");
+      if (bis < ab) return null;
       const pfad = `/tss/${tssId}/export/${crypto.randomUUID()}`;
+      const ausschnitt = `?start_signature_counter=${ab}&end_signature_counter=${bis}`;
       const stand = async (method: "PUT" | "GET") =>
         z
           .object({ state: z.string() })
           .catch({ state: "" })
-          .parse(await mitAnmeldung(zugang, signal, (token) => fiskalyAnfrage({ method, pfad, token, signal, ...(method === "PUT" ? { body: {} } : {}) }))).state;
+          .parse(await mitAnmeldung(zugang, signal, (token) => fiskalyAnfrage(method === "PUT" ? { method, pfad: `${pfad}${ausschnitt}`, token, signal, body: {} } : { pfad, token, signal }))).state;
       const fertig = async (zustand: string): Promise<void> => {
         if (zustand === "COMPLETED") return;
         if (zustand !== "PENDING" && zustand !== "WORKING") throw new TseError(`fiskaly konnte den Export nicht erstellen${zustand ? ` (${zustand})` : ""}.`);
@@ -114,14 +125,12 @@ export function fiskalyVerbindung(zugang: FiskalyZugang, tssId: string, { export
       };
       await fertig(await stand("PUT"));
       const datei = await mitAnmeldung(zugang, signal, (token) => rohAnfrage({ pfad: `${pfad}/file`, token, signal }));
-      return new Uint8Array(await datei.arrayBuffer());
+      return { tar: new Uint8Array(await datei.arrayBuffer()), von: ab, bis };
     },
 
     async stand(): Promise<TseStand> {
       const signal = AbortSignal.timeout(15_000);
-      const antwort = tssSchema.safeParse(await mitAnmeldung(zugang, signal, (token) => fiskalyAnfrage({ pfad: `/tss/${tssId}`, token, signal })));
-      if (!antwort.success) throw new TseError("fiskaly hat zur TSE etwas Unerwartetes geantwortet.");
-      const tss = antwort.data;
+      const tss = await ladeTss(signal);
       const { umgebung } = await angemeldet(zugang, signal);
       if ((tss._env === "LIVE") !== (umgebung === "echt")) throw new TseError("API-Key und TSE gehören zu verschiedenen Umgebungen bei fiskaly.");
       return {

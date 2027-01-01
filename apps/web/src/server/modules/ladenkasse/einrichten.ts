@@ -217,6 +217,8 @@ export async function wechsleTse(actor: string, input: z.input<typeof tseWechsel
   });
 }
 
+export const alleTse = () => db.select().from(ladenkasseTse).orderBy(asc(ladenkasseTse.createdAt));
+
 export const alleKassen = () =>
   db
     .select({ kasse: ladenkassen, tse: ladenkasseTse })

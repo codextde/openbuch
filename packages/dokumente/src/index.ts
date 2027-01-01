@@ -120,7 +120,7 @@ export { buildTimesheetDraftPdf, timesheetPdf, timesheetPdfData, type TimesheetD
 export { buildEInvoice } from "./xml.ts";
 export { validateForFormat } from "./validate.ts";
 export { extractFacturXXml } from "@speicherstadt/einvoice/zugferd";
-export { girocodeSvg } from "./qr.ts";
+export { girocodeSvg, qrSvg } from "./qr.ts";
 export { extractEmbeddedXml, readEInvoice, readEInvoiceXml } from "@speicherstadt/einvoice/read-pdf";
 export { readEInvoiceDocument, type EInvoiceDocument } from "@speicherstadt/einvoice/read-document";
 export {

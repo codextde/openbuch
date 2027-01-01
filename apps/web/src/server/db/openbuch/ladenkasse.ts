@@ -291,6 +291,9 @@ export const ladenkasseSicherungen = pgTable("openbuch_ladenkasse_sicherungen", 
   filename: text("filename").notNull(),
   sha256: text("sha256").notNull(),
   size: zahl("size").notNull(),
+  /** Signaturzähler der ersten und letzten Aufzeichnung darin */
+  von: zahl("von").notNull(),
+  bis: zahl("bis").notNull(),
   createdBy: text("created_by").notNull(),
   createdAt: angelegt(),
 });

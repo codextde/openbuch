@@ -18,7 +18,17 @@ import { LadenkasseError } from "../fehler.ts";
 import { schliesseVortag } from "./abschluss.ts";
 import { merkeZahlversuch, vollende } from "./beleg-schreiben.ts";
 import { heutigerTag } from "./kassentag.ts";
-import { type Bediener, geltendePositionen, ladeKasse, ladeVorgang, ladeZahlversuch, sperreKasse, type TagRow, type VorgangRow } from "./lesen.ts";
+import {
+  type Bediener,
+  geltendePositionen,
+  ladeKasse,
+  ladeVorgang,
+  ladeZahlversuch,
+  type PositionRow,
+  sperreKasse,
+  type TagRow,
+  type VorgangRow,
+} from "./lesen.ts";
 import { inReihe } from "./reihe.ts";
 import { signiereStart } from "./signieren.ts";
 import { beginneVorgang, schreibePositionen, type Ware } from "./vorgang.ts";
@@ -125,19 +135,50 @@ export async function erfasse(bediener: Bediener, input: ErfassenInput, jetzt = 
   return { vorgangId };
 }
 
-export const streichenSchema = z.object({ vorgangId: z.uuid(), positionIds: z.array(z.uuid()).min(1).max(500) });
+/** Zeilen eines laufenden Verkaufs, die noch gelten; nach dem Bezahlen ändert sich an ihnen nichts mehr */
+async function offeneZeilen(tx: Tx, vorgangId: string, positionIds: readonly string[]): Promise<PositionRow[]> {
+  const vorgang = await ladeVorgang(vorgangId, tx);
+  if (vorgang?.art !== "verkauf") throw new LadenkasseError("Diesen Verkauf gibt es nicht.");
+  await sperreKasse(tx, vorgang.kasseId);
+  if (await ladeZahlversuch(vorgangId, tx)) throw new LadenkasseError("Der Verkauf ist schon bezahlt. Storniere den Beleg.");
+  return (await geltendePositionen(vorgangId, tx)).filter((p) => positionIds.includes(p.id));
+}
+
+const positionIds = z.array(z.uuid()).min(1).max(500);
+export const streichenSchema = z.object({ vorgangId: z.uuid(), positionIds });
 
 /** Streicht Zeilen vor dem Bezahlen; sie bleiben als gestrichen gespeichert */
 export async function streiche(actor: string, input: z.input<typeof streichenSchema>, jetzt = new Date()): Promise<void> {
-  const { vorgangId, positionIds } = streichenSchema.parse(input);
+  const { vorgangId, positionIds: ids } = streichenSchema.parse(input);
   await withActor(actor, async (tx) => {
-    const vorgang = await ladeVorgang(vorgangId, tx);
-    if (vorgang?.art !== "verkauf") throw new LadenkasseError("Diesen Verkauf gibt es nicht.");
-    await sperreKasse(tx, vorgang.kasseId);
-    if (await ladeZahlversuch(vorgangId, tx)) throw new LadenkasseError("Der Verkauf ist schon bezahlt. Storniere den Beleg.");
-    const gelten = new Set((await geltendePositionen(vorgangId, tx)).map((p) => p.id));
-    const weg = positionIds.filter((id) => gelten.has(id));
-    if (weg.length > 0) await tx.insert(ladenkasseStreichungen).values(weg.map((positionId) => ({ positionId, gestrichenAm: jetzt, createdBy: actor })));
+    const weg = await offeneZeilen(tx, vorgangId, ids);
+    if (weg.length > 0) await tx.insert(ladenkasseStreichungen).values(weg.map(({ id }) => ({ positionId: id, gestrichenAm: jetzt, createdBy: actor })));
+  });
+}
+
+export const mengeSchema = z.object({
+  vorgangId: z.uuid(),
+  /** Zeilen derselben Ware, die der Bildschirm als eine zeigt */
+  positionIds,
+  menge: z.number().int().min(1).max(9_999),
+  /** Kennung der Zeile, die an ihre Stelle tritt */
+  neueId: z.uuid(),
+});
+
+/** Ändert die Menge einer Ware: Die alten Zeilen sind gestrichen, eine neue mit demselben Preis tritt an ihre Stelle */
+export async function aendereMenge(actor: string, input: z.input<typeof mengeSchema>, jetzt = new Date()): Promise<void> {
+  const { vorgangId, positionIds: ids, menge, neueId } = mengeSchema.parse(input);
+  await withActor(actor, async (tx) => {
+    const alte = await offeneZeilen(tx, vorgangId, ids);
+    const [erste] = alte;
+    // Schon geändert, die Anfrage kam ein zweites Mal
+    if (!erste) return;
+    const gleich = alte.every((p) => p.artikelId === erste.artikelId && p.text === erste.text && p.einzelpreis === erste.einzelpreis && p.steuer === erste.steuer);
+    if (!gleich) throw new LadenkasseError("Diese Zeilen gehören nicht zu derselben Ware. Lade die Seite neu.");
+    await tx.insert(ladenkasseStreichungen).values(alte.map(({ id }) => ({ positionId: id, gestrichenAm: jetzt, createdBy: actor })));
+    const { artikelId, artikelnummer, gtin, text, einheit, einzelpreis, steuer, gvTyp, gvName } = erste;
+    const ware = { artikelId, artikelnummer, gtin, text, einheit, einzelpreis, steuer, gvTyp, gvName };
+    await schreibePositionen(tx, vorgangId, [{ ...ware, id: neueId, menge: menge * 1000, betrag: menge * einzelpreis }], jetzt);
   });
 }
 

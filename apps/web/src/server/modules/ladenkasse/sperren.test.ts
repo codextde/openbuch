@@ -79,7 +79,7 @@ describe.skipIf(!testDatabaseUrl)("Sperren der Ladenkasse (Postgres)", { timeout
 
     it("entsteht nicht, auch nicht mit der Signatur eines anderen Belegs", async () => {
       const { erster, id } = await bezahlt();
-      await expect(bon(id, null, null)).rejects.toThrow("openbuch_ladenkasse_bons_tse");
+      await expect(bon(id, null, null)).rejects.toThrow("weder eine Signatur noch einen belegten Ausfall");
       const [fremd] = await l.sql<{ schritt_id: string }[]>`select schritt_id from openbuch_ladenkasse_bons where vorgang_id = ${erster}`;
       await expect(bon(id, fremd!.schritt_id, null)).rejects.toThrow("keine Signatur der TSE");
     });

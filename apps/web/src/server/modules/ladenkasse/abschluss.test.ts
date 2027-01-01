@@ -178,6 +178,21 @@ describe.skipIf(!testDatabaseUrl)("Kassentag abschließen und buchen (Postgres)"
     ]);
   });
 
+  it("nimmt eine Entnahme, die erst am nächsten Tag storniert wird, als Einlage zurück", async () => {
+    await eroeffne(l);
+    await bewege("einlage", 50_00);
+    const { vorgangId } = await bewege("entnahme", 20_00);
+    await abschluss(30_00);
+    stelle(l, "2027-01-05");
+    await l.kasse.storniere(lea, { id: crypto.randomUUID(), vorgangId, grund: "Geld zurückgelegt" }, l.jetzt);
+    expect((await abschluss(50_00)).buchungsfehler).toBeNull();
+    expect((await kassenbuch()).map((z) => [z.kind, z.amount])).toEqual([
+      ["einlage", 50_00],
+      ["entnahme", -20_00],
+      ["einlage", 20_00],
+    ]);
+  });
+
   it("verkauft als Kleinunternehmer ohne Umsatzsteuer", async () => {
     await eroeffne(l, { kleinunternehmer: true });
     const bon = await echterBeleg(l, await verkaufe(l, [{ artikelId: l.kerze }]));

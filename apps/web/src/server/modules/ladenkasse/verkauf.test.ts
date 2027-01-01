@@ -130,7 +130,7 @@ describe.skipIf(!testDatabaseUrl)("An der Ladenkasse verkaufen (Postgres)", { ti
     const id = await erfasse(l, [{ artikelId: l.brot }]);
     await expect.poll(async () => (await l.sql`select 1 from openbuch_ladenkasse_tse_schritte where gelungen`).length).toBe(1);
     await l.sql`insert into openbuch_ladenkasse_zahlversuche (vorgang_id, ergebnis, summe, zahlungen, vorgangsdaten, beendet_am, created_by)
-      values (${id}, 'beleg', 420, '[{"art":"Bar","name":"Bar","betrag":420}]'::text::jsonb, 'Beleg^0.00_4.20_0.00_0.00_0.00^4.20:Bar', ${l.jetzt}, ${lea.id})`;
+      values (${id}, 'beleg', 420, '[{"art":"Bar","name":"Bar","betrag":420}]'::text::jsonb, 'Beleg^0.00_4.20_0.00_0.00_0.00^4.20:Bar', ${l.jetzt.toISOString()}, ${lea.id})`;
     await l.kasse.setzeFort(lea, l.kasseId, l.jetzt);
     expect((await echterBeleg(l, id)).summe).toBe(4_20);
     await l.kasse.setzeFort(lea, l.kasseId, l.jetzt);

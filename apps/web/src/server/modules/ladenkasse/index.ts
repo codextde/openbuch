@@ -9,7 +9,20 @@ export { bewege, bewegungSchema, kassiereRechnung, rechnungSchema } from "./abla
 export { bucheOffene, offeneBuchungen } from "./ablauf/buchen.ts";
 export type { Bediener } from "./ablauf/lesen.ts";
 export { storniere, stornierenSchema } from "./ablauf/storno.ts";
-export { bezahle, bezahlenSchema, brichAb, erfasse, erfassenSchema, streiche, streichenSchema } from "./ablauf/verkauf.ts";
+export { aendereMenge, bezahle, bezahlenSchema, brichAb, erfasse, erfassenSchema, mengeSchema, streiche, streichenSchema } from "./ablauf/verkauf.ts";
+export {
+  type KassenArtikel,
+  kassenArtikel,
+  type KassenStand,
+  kassenStand,
+  kassenWahl,
+  type LaufenderVerkauf,
+  laufenderVerkauf,
+  setzeTasten,
+  type VerkaufZeile,
+  zaehlstand,
+} from "./ansicht.ts";
+export { kassenbonDatei, kassenbonLink, kassenbonZumLink } from "./beleg-datei.ts";
 export { type BelegZeile, ladeKassenbon, listeBelege } from "./beleg-lesen.ts";
 export {
   aendereKasse,
@@ -31,3 +44,7 @@ export {
   verwirfTse,
   wechsleTse,
 } from "./einrichten.ts";
+export { type Kassenhinweis, kassenHinweise } from "./hinweise.ts";
+export { type Angabe, type Meldepflicht, meldepflichten, mitgeteiltSchema, merkeMitteilung, mitteilungsDaten } from "./mitteilung.ts";
+export { bereiteExportVor, type Exportvorschau, finanzamtPaket, zeitraumSchema } from "./pruefung/paket.ts";
+export { letzteSicherung, sichereFaellige, sichereTse, ungesichert } from "./pruefung/sichern.ts";

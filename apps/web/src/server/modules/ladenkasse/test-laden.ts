@@ -38,7 +38,7 @@ export function laden(umgebung: "LIVE" | "TEST" = "LIVE"): Laden {
   });
   beforeEach(async () => {
     l.jetzt = zeit("2027-01-04");
-    l.fiskaly = testFiskaly({ umgebung });
+    l.fiskaly = testFiskaly({ umgebung, exportSofort: true });
     l.fiskaly.stelle(() => l.jetzt);
     offen.zurueck = fangeFiskalyAb(l.fiskaly);
     await leeren(l.sql)`truncate openbuch_ladenkassen, openbuch_ladenkasse_tse, openbuch_tageseinnahmen, journal_lines, journal_entries, allocations,
@@ -58,15 +58,16 @@ export interface Firma {
 /** Firma, zwei Artikel, TSE und Kasse, in Betrieb seit dem 04.01.2027 */
 export async function eroeffne(l: Laden, { kontenrahmen = "SKR03", versteuerung = "ist", rechtsform = "einzelunternehmen", kleinunternehmer = false }: Firma = {}) {
   await l.sql`insert into company (id, name, strasse, plz, ort, email, telefon, steuernummer, ust_id, bundesland, iban, versteuerung, kontenrahmen, rechtsform, kleinunternehmer)
-    values (1, 'Hofladen Muster', 'Dorfstraße 1', '12345', 'Musterstadt', 'laden@example.com', '+49 30 1', '12/345/67890', '', 'BE', '', ${versteuerung},
+    values (1, 'Hofladen Muster', 'Dorfstraße 1', '12345', 'Musterstadt', 'laden@example.com', '+49 30 1', '12/345/67890', '', 'BE', 'DE89370400440532013000', ${versteuerung},
       ${kontenrahmen}, ${rechtsform}, ${kleinunternehmer})`;
   const artikel = (name: string, preis: number, satz: number, gtin: string) => l.sql<{ id: string }[]>`
     insert into articles (number, description, unit, unit_price, tax_rate, price_includes_tax, gtin)
     values (${name.slice(0, 3)}, ${name}, 'Stk', ${preis}, ${satz}, true, ${gtin}) returning id`;
   l.brot = (await artikel("Roggenbrot", 4_20, 700, "4006381333931"))[0]!.id;
   l.kerze = (await artikel("Kerze", 9_90, 1900, ""))[0]!.id;
-  const umgebung = (await l.kasse.pruefeFiskalyZugang({ apiKey: "test_key", apiSecret: "test_secret" })).umgebung;
-  l.tseId = (await l.kasse.legeFiskalyTseAn(lea.id, { name: "TSE Laden", apiKey: "test_key", apiSecret: "test_secret", umgebung })).id;
+  const zugang = { apiKey: l.fiskaly.apiKey, apiSecret: "test_secret" };
+  const { umgebung } = await l.kasse.pruefeFiskalyZugang(zugang);
+  l.tseId = (await l.kasse.legeFiskalyTseAn(lea.id, { name: "TSE Laden", ...zugang, umgebung })).id;
   l.kasseId = (await l.kasse.legeKasseAn(lea.id, { tseId: l.tseId, name: "Tresen", art: "tablet", geraet: "iPad" }, l.jetzt)).id;
 }
 

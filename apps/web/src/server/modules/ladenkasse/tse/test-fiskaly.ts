@@ -30,7 +30,7 @@ interface Tss {
   schluessel: Testschluessel;
   kassen: Map<string, string>;
   transaktionen: Map<string, Transaktion>;
-  exporte: Map<string, number>;
+  exporte: Map<string, { fragen: number; von: number; bis: number }>;
   zaehler: number;
 }
 
@@ -45,6 +45,8 @@ export interface Anfrageinfo {
 }
 
 export interface TestFiskaly {
+  /** Ein Schlüssel gehört bei fiskaly zu genau einer Umgebung; das Secret ist „test_secret“ */
+  apiKey: string;
   fetch: (url: URL, init: RequestInit) => Promise<Response>;
   /** Stört jede Anfrage, zu der es etwas zurückgibt */
   stoere: (wahl: ((anfrage: Anfrageinfo) => Stoerung | undefined) | null) => void;
@@ -80,7 +82,8 @@ function tar(name: string, inhalt: string): Buffer<ArrayBuffer> {
   return Buffer.concat([kopf, daten, Buffer.alloc((512 - (daten.length % 512)) % 512), Buffer.alloc(1024)]);
 }
 
-export function testFiskaly({ umgebung = "LIVE" as "TEST" | "LIVE", zertifikatBis = "20311231" } = {}): TestFiskaly {
+export function testFiskaly({ umgebung = "LIVE" as "TEST" | "LIVE", zertifikatBis = "20311231", exportSofort = false } = {}): TestFiskaly {
+  const apiKey = `key_${umgebung.toLowerCase()}`;
   const tss = new Map<string, Tss>();
   const anfragen: Anfrageinfo[] = [];
   const zustand = { stoerung: null as ((anfrage: Anfrageinfo) => Stoerung | undefined) | null, uhr: () => new Date() };
@@ -97,6 +100,7 @@ export function testFiskaly({ umgebung = "LIVE" as "TEST" | "LIVE", zertifikatBi
     certificate: testzertifikat(zertifikatBis),
     signature_algorithm: t.schluessel.algorithmus,
     signature_timestamp_format: "unixTime",
+    signature_counter: String(t.zaehler),
     bsi_certification_id: "0000-2026",
   });
   const txAntwort = (t: Tss, tx: Transaktion) => ({
@@ -174,10 +178,10 @@ export function testFiskaly({ umgebung = "LIVE" as "TEST" | "LIVE", zertifikatBi
     return json(200, tssAntwort(id, t));
   }
 
-  function antworte(method: string, teile: string[], revision: number | null, body: Record<string, unknown>): Response {
+  function antworte(method: string, teile: string[], query: URLSearchParams, body: Record<string, unknown>): Response {
     const [art, id = "", unter, unterId = "", datei] = teile;
     if (art === "auth") {
-      if (body.api_key !== "test_key" || body.api_secret !== "test_secret") throw new Abgelehnt(401, "E_UNAUTHORIZED");
+      if (body.api_key !== apiKey || body.api_secret !== "test_secret") throw new Abgelehnt(401, "E_UNAUTHORIZED");
       return json(200, { access_token: "token", access_token_claims: { env: umgebung }, access_token_expires_at: Math.floor(Date.now() / 1000) + 3600 });
     }
     if (art !== "tss") throw new Abgelehnt(404, "E_ID_NOT_FOUND");
@@ -221,20 +225,23 @@ export function testFiskaly({ umgebung = "LIVE" as "TEST" | "LIVE", zertifikatBi
       return json(200, { _id: unterId, serial_number: serial, state: "REGISTERED" });
     }
     if (unter === "tx") {
-      if (method === "PUT") return json(200, txAntwort(t, schreibeTransaktion(t, unterId, revision ?? 0, body)));
+      if (method === "PUT") return json(200, txAntwort(t, schreibeTransaktion(t, unterId, Number(query.get("tx_revision") ?? 0), body)));
       const tx = t.transaktionen.get(unterId);
       if (!tx) throw new Abgelehnt(404, "E_TX_NOT_FOUND");
       return json(200, txAntwort(t, tx));
     }
     if (unter === "export") {
       if (datei) {
-        const zeilen = [...t.transaktionen.values()].map((tx) => `${tx.nummer};${tx.state};${tx.zaehler};${tx.signatur}`);
+        const { von, bis } = t.exporte.get(unterId)!;
+        const imAusschnitt = [...t.transaktionen.values()].filter((tx) => tx.zaehler >= von && tx.zaehler <= bis);
+        const zeilen = imAusschnitt.map((tx) => `${tx.nummer};${tx.state};${tx.zaehler};${tx.signatur}`);
         return new Response(tar("transaktionen.csv", zeilen.join("\n")));
       }
       // Erst die zweite Frage meldet „fertig“, wie bei einem kleinen Export
-      const fragen = (t.exporte.get(unterId) ?? 0) + 1;
-      t.exporte.set(unterId, fragen);
-      return json(200, { _id: unterId, state: fragen > 1 ? "COMPLETED" : "PENDING" });
+      const alt = t.exporte.get(unterId) ?? { fragen: 0, von: Number(query.get("start_signature_counter")), bis: Number(query.get("end_signature_counter")) };
+      if (alt.bis < alt.von || alt.bis > t.zaehler) throw new Abgelehnt(400, "E_FAILED_SCHEMA_VALIDATION");
+      t.exporte.set(unterId, { ...alt, fragen: alt.fragen + 1 });
+      return json(200, { _id: unterId, state: alt.fragen > 0 || exportSofort ? "COMPLETED" : "PENDING" });
     }
     throw new Abgelehnt(404, "E_ID_NOT_FOUND");
   }
@@ -243,6 +250,7 @@ export function testFiskaly({ umgebung = "LIVE" as "TEST" | "LIVE", zertifikatBi
     new Promise<Response>((_, nein) => signal?.addEventListener("abort", () => nein(signal.reason as Error), { once: true }));
 
   return {
+    apiKey,
     tss,
     anfragen,
     stoere: (wahl) => {
@@ -267,7 +275,7 @@ export function testFiskaly({ umgebung = "LIVE" as "TEST" | "LIVE", zertifikatBi
       const token = new Headers(init.headers).get("authorization");
       try {
         if (teile[0] !== "auth" && token !== "Bearer token") throw new Abgelehnt(401, "E_UNAUTHORIZED");
-        const antwort = antworte(method, teile, revision, body);
+        const antwort = antworte(method, teile, url.searchParams, body);
         return stoerung?.art === "danach_stumm" ? await stumm(init.signal) : antwort;
       } catch (error) {
         if (error instanceof Abgelehnt) return json(error.status, { code: error.code, message: "" });
