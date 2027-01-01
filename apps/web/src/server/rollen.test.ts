@@ -27,6 +27,10 @@ const STEUERBERATUNG_LIEST = [
   "datev-paket.ts:getDatevOffenes",
   "datev-paket.ts:getDatevPaketPlan",
   "datev-paket.ts:getKanzleiBuchungstext",
+  // Stand der Übertragung an DATEV; senden und einrichten bleiben dem Inhaber
+  "datev-verbindung.ts:getDatevMonat",
+  "datev-verbindung.ts:getDatevMonate",
+  "datev-verbindung.ts:getDatevUmgebungen",
   "documents.ts:getDocumentDetail",
   "documents.ts:getDocuments",
   "beleg-verrechnung.ts:getDocumentSettlements",
@@ -176,6 +180,7 @@ const STEUERBERATUNG_LAEDT = [
   "export/$jahr.ts",
   "exporte/$art.ts",
   "jahreserklaerung/arbeitszimmer.$jahr.ts",
+  "kanzlei/datev/stapel.$id.ts",
   "kategorien/$format.ts",
   "kennzeichen.ts",
   "konten/$jahr.ts",

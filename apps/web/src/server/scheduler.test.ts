@@ -186,8 +186,8 @@ describe("Scheduler", () => {
     }
     const ende = debug.lines.filter((z) => z.level === "debug" && typeof z.durationMs === "number");
     const { JOBS } = await import("./metriken.ts");
-    // Geplanter Versand, Sicherheitshinweise, Benachrichtigungen, Belegordner und Amazon-Einkäufe laufen im eigenen Minutentakt
-    const minuetlich = ["scheduled_mails", "security_mails", "notifications", "receipt_folders", "amazon_purchases"];
+    // Geplanter Versand, Sicherheitshinweise, Benachrichtigungen, Belegordner, Amazon-Einkäufe und DATEV laufen im eigenen Minutentakt
+    const minuetlich = ["scheduled_mails", "security_mails", "notifications", "receipt_folders", "amazon_purchases", "datev_transfers"];
     expect(new Set(ende.map((z) => z.component))).toEqual(new Set(JOBS.filter((task) => !minuetlich.includes(task))));
     // Der Kontoabruf ohne fällige Verbindung hat nichts zu melden, läuft aber sichtbar
     expect(ende.find((z) => z.component === "bank_sync")).toMatchObject({ msg: "Kontoabruf: fertig", ok: true });
