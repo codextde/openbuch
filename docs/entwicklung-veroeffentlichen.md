@@ -19,11 +19,11 @@ Die Versionen von OpenBuch beginnen bei 1.0.0, weil es die Tags bis `v0.19.1` im
 3. Auf beiden Architekturen richtet `deploy/tests/einrichten.sh` damit eine echte Installation ein, aktualisiert sie, lässt ein Update scheitern und holt ein Backup zurück.
 4. Erst danach zeigen `:x.y.z`, `:x.y` und `:latest` auf die neuen Images (ein Release Candidate nur auf `:next`), und das GitHub-Release entsteht. Daran hängen die [Erweiterung](elster-mit-erweiterung.md#ohne-store) für Chrome und Firefox, der [Sollbestand der Sperren](buchhaltung-siegel.md) als `openbuch-sollbestand-X.Y.Z.json`, die [Beschreibung der API](api.md) als `openbuch-openapi-X.Y.Z.json` und `manifest.json`. Der [Schnellstart](schnellstart.md) und `openbuch.sh update` nehmen das neueste Release.
 
-Vor dem ersten Release:
+Im Repository eingestellt:
 
-- Ein Ruleset für Tags `v*` anlegen (*Settings › Rules › Rulesets*), nach dem nur Maintainer sie anlegen, verschieben und löschen: Jeder solche Tag veröffentlicht Images, die Installationen beim nächsten Update laden. In einem privaten Repository braucht das GitHub Pro oder Team.
-- GitHub Actions einschalten. Sie sind im Repository zurzeit abgeschaltet; ohne sie veröffentlicht ein Tag nichts.
-- Nach dem ersten Lauf die fünf Pakete unter *Packages › Package settings* auf öffentlich stellen, sonst kann sie niemand laden.
+- Ein Ruleset für Tags `v*`, nach dem nur Maintainer sie anlegen, verschieben und löschen: Jeder solche Tag veröffentlicht Images, die Installationen beim nächsten Update laden. Ein zweites schützt `main` vor Löschen und Überschreiben.
+- GitHub Actions laufen mit Leserecht; Workflows aus Forks startet erst eine Freigabe.
+- Neue Pakete legt GitHub privat an. Nach ihrem ersten Lauf stellst du sie unter *Packages › Package settings* auf öffentlich, sonst kann sie niemand laden.
 
 Ein eigenes Secret braucht es nicht. Optional ist `FINTS_PRODUKT_ID`, sobald OpenBuch eine eigene [Registrierungsnummer](installation-fints.md#registrierungsnummer) hat.
 
