@@ -1061,6 +1061,7 @@ jobs:
         run: |
           docker build -t ghcr.io/codextde/openbuch-backup:latest -f ../backup/Containerfile ../backup
           docker build -t ghcr.io/codextde/openbuch-db:latest -f ../db/Containerfile ../db
+          docker pull -q ghcr.io/codextde/openbuch:latest || docker build -t ghcr.io/codextde/openbuch:latest -f ../../Containerfile ../..
       - name: Starten, sichern, wiederherstellen
         run: |
           set -x

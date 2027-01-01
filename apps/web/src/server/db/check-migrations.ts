@@ -6,16 +6,37 @@ import { kette } from "../../../../../scripts/migrationen/kette.ts";
 import { BESTAND, DRIZZLE, JOURNAL, snapshot } from "../../../../../scripts/migrationen/regel.ts";
 import { migrationswege } from "./migrationswege.ts";
 
-/** Neuer Wert eines Aufzählungstyps von Haben, den eine Migration in drizzle-openbuch/ anlegt */
-function eigenerAufzaehlungswert(befehl: string): boolean {
-  const [, typ, wert] = /^\s*ALTER TYPE "public"\."(\w+)" ADD VALUE '(\w+)'[^;]*;\s*$/.exec(befehl) ?? [];
-  const ordner = resolve("apps/web/drizzle-openbuch");
-  return (
-    wert !== undefined &&
-    readdirSync(ordner).some(
-      (name) => name.endsWith(".sql") && readFileSync(join(ordner, name), "utf8").includes(`ALTER TYPE ${typ} ADD VALUE IF NOT EXISTS '${wert}'`),
-    )
+const EIGENE = resolve("apps/web/drizzle-openbuch");
+
+const schlicht = (sql: string) =>
+  sql
+    .replace(/--.*$/gm, "")
+    .replace(/"(\w+)"/g, "$1")
+    .replace(/\bpublic\./g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+function eigeneBefehle(): string[] {
+  return (JSON.parse(readFileSync(join(EIGENE, "liste.json"), "utf8")) as string[]).flatMap((name) =>
+    schlicht(readFileSync(join(EIGENE, `${name}.sql`), "utf8"))
+      .split(";")
+      .map((befehl) => befehl.trim()),
   );
+}
+
+const konstanten = (sql: string) => [...new Set(sql.match(/'[^']*'|\b\d+\b/g))].sort().join();
+
+/** Was das Schema über den Snapshot von Haben hinaus hat, muss eine Migration in drizzle-openbuch/ anlegen, mit denselben Werten */
+function legtOpenbuchAn(befehl: string, eigene: readonly string[]): boolean {
+  const probe = schlicht(befehl).replace(/;$/, "");
+  const [, typ, wert] = /^ALTER TYPE (\w+) ADD VALUE '(\w+)'/.exec(probe) ?? [];
+  if (typ) return eigene.some((e) => e.startsWith(`ALTER TYPE ${typ} ADD VALUE`) && e.includes(`'${wert}'`));
+  const [, tabelle, aktion, name, rest = ""] = /^ALTER TABLE (\w+) (ADD COLUMN|ADD CONSTRAINT|DROP CONSTRAINT) (\w+)(.*)$/.exec(probe) ?? [];
+  if (!tabelle) return false;
+  const ziel = new RegExp(`${aktion === "ADD COLUMN" ? "ADD COLUMN(?: IF NOT EXISTS)?" : "ADD CONSTRAINT"} ${name}\\b(.*)$`);
+  const treffer = eigene.filter((e) => e.startsWith(`ALTER TABLE ${tabelle} `) && ziel.test(e)).at(-1);
+  if (!treffer) return false;
+  return aktion !== "ADD CONSTRAINT" || konstanten(rest) === konstanten(ziel.exec(treffer)![1]!);
 }
 
 // Auch eine reine Schemaänderung ohne passende Migration muss auffallen. Drizzle darf nur in der Kopie schreiben.
@@ -32,15 +53,14 @@ function schema(ordner: string, letzter: string) {
     { cwd, encoding: "utf8" },
   );
   if (lauf.error) throw lauf.error;
-  // Spalten openbuch_… an Tabellen aus Haben legt drizzle-openbuch/ an, sie fehlen im Snapshot mit Absicht
-  const probe = readdirSync(ziel)
+  const eigene = eigeneBefehle();
+  const fremd = readdirSync(ziel)
     .filter((name) => name.endsWith(".sql"))
-    .flatMap((name) => readFileSync(join(ziel, name), "utf8").split("--> statement-breakpoint"));
-  const nurEigene =
-    probe.length > 0 && probe.every((befehl) => /^\s*ALTER TABLE "\w+" ADD COLUMN "openbuch_\w+" [^;]*;\s*$/.test(befehl) || eigenerAufzaehlungswert(befehl));
-  if (lauf.status !== 0 || lauf.stderr || !(nurEigene || lauf.stdout.includes("No schema changes")))
+    .flatMap((name) => readFileSync(join(ziel, name), "utf8").split("--> statement-breakpoint"))
+    .filter((befehl) => !legtOpenbuchAn(befehl, eigene));
+  if (lauf.status !== 0 || lauf.stderr || fremd.length > 0)
     throw new Error(
-      `apps/web/src/server/db/schema.ts: Schema und letzter Snapshot stimmen nicht überein. Bitte db:generate prüfen.\n${lauf.stderr || lauf.stdout.slice(-400)}`,
+      `apps/web/src/server/db/schema.ts: Schema und letzter Snapshot stimmen nicht überein. Bitte db:generate prüfen.\n${lauf.stderr || fremd.join("\n") || lauf.stdout.slice(-400)}`,
     );
 }
 

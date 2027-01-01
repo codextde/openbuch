@@ -41,7 +41,7 @@ describe.skipIf(!testDatabaseUrl)("Migration: Einmalzahlungen werden Bezüge (Po
     const vortraege = await sql`select id, art, werte from openbuch_lohn_vortraege where employee_id = ${employeeId}`;
     expect(vortraege).toMatchObject([{ art: "vorarbeitgeber", werte: { arbeitslohn: 20_000_00 } }]);
     const protokoll = await sql`select actor, table_name, row_id, action from audit_log where table_name in ('openbuch_lohnangaben', 'openbuch_lohn_vortraege')
-      order by table_name desc`;
+      order by table_name collate "C" desc`;
     expect(protokoll).toEqual([
       { actor: "system:migration", table_name: "openbuch_lohnangaben", row_id: angaben[0]!.id, action: "INSERT" },
       { actor: "system:migration", table_name: "openbuch_lohn_vortraege", row_id: vortraege[0]!.id, action: "INSERT" },

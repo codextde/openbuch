@@ -79,6 +79,11 @@ describe("Vitest-Teile nach Dauer (scripts/ci/test-teil.ts)", () => {
     expect(brauchtIsolation('const { setEnableBankingClientFactory } = await import("./eb-zugang.ts");')).toBe(true);
     // Setzt process.env im Helfer mcp/test-bankabruf.ts, die Testdatei selbst nennt es nicht
     expect(brauchtIsolation("const t = bankabrufTest();")).toBe(true);
+    expect(brauchtIsolation("u = await auftragsumgebung();")).toBe(true);
+    // Die geprüften Werte aus env.ts gelten für den ganzen Worker
+    expect(brauchtIsolation("e.STRIPE_API_URL = falsch.url;")).toBe(true);
+    expect(brauchtIsolation("Object.assign((await import('../env.ts')).env(), { FOO: 'bar' });")).toBe(true);
+    expect(brauchtIsolation("expect(umgebung.STRIPE_API_URL === falsch.url).toBe(true);")).toBe(false);
   });
 
   it("parst gültige Teilangaben und lehnt ungültige ab", () => {
