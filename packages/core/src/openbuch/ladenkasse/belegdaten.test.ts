@@ -15,24 +15,14 @@ describe("Datensatz für die TSE", () => {
       [{ art: "Unbar", betrag: 100_00 }],
       "Beleg^50.00_50.00_0.00_0.00_0.00^100.00:Unbar",
     ],
-    [
-      "Privateinlage 100 €",
-      [{ steuer: "nicht_steuerbar", brutto: 100_00 }],
-      [{ art: "Bar", betrag: 100_00 }],
-      "Beleg^0.00_0.00_0.00_0.00_100.00^100.00:Bar",
-    ],
+    ["Privateinlage 100 €", [{ steuer: "nicht_steuerbar", brutto: 100_00 }], [{ art: "Bar", betrag: 100_00 }], "Beleg^0.00_0.00_0.00_0.00_100.00^100.00:Bar"],
     [
       "Privatentnahme und Geldtransit 100 €",
       [{ steuer: "nicht_steuerbar", brutto: -100_00 }],
       [{ art: "Bar", betrag: -100_00 }],
       "Beleg^0.00_0.00_0.00_0.00_-100.00^-100.00:Bar",
     ],
-    [
-      "Rechnung bar bezahlt",
-      [{ steuer: "nicht_steuerbar", brutto: 100_00 }],
-      [{ art: "Bar", betrag: 100_00 }],
-      "Beleg^0.00_0.00_0.00_0.00_100.00^100.00:Bar",
-    ],
+    ["Rechnung bar bezahlt", [{ steuer: "nicht_steuerbar", brutto: 100_00 }], [{ art: "Bar", betrag: 100_00 }], "Beleg^0.00_0.00_0.00_0.00_100.00^100.00:Bar"],
     [
       "QR-Beispiel, 4,05 € und 3,00 €",
       [

@@ -18,7 +18,17 @@ export type Kasse = Einrichtung["kassen"][number];
 const umgebungText = (tse: Tse) => (tse.umgebung === "echt" ? tse.name : `${tse.name} (Test)`);
 
 /** Eine Kasse anlegen oder ihre Angaben ändern. Name, Gerät und Fußzeile gelten auf Belegen ab dem nächsten Kassentag */
-export function KasseFormular({ tsen, kasse, onFertig, onAbbrechen }: { tsen: readonly Tse[]; kasse?: Kasse; onFertig?: () => void; onAbbrechen?: () => void }) {
+export function KasseFormular({
+  tsen,
+  kasse,
+  onFertig,
+  onAbbrechen,
+}: {
+  tsen: readonly Tse[];
+  kasse?: Kasse;
+  onFertig?: () => void;
+  onAbbrechen?: () => void;
+}) {
   const router = useRouter();
   const heute = useHeute();
   const lege = useServerFn(legeKasseAnFn);
@@ -43,7 +53,9 @@ export function KasseFormular({ tsen, kasse, onFertig, onAbbrechen }: { tsen: re
     event.preventDefault();
     if (!pruefung.check()) return;
     const felder = { name, art, geraet, angeschafftAm, kartenanbieter, fusszeile };
-    const gespeichert = await run(() => (kasse ? aendere({ data: { id: kasse.id, ...felder } }) : lege({ data: { tseId, adminPin: mitPin ? adminPin : "", ...felder } })));
+    const gespeichert = await run(() =>
+      kasse ? aendere({ data: { id: kasse.id, ...felder } }) : lege({ data: { tseId, adminPin: mitPin ? adminPin : "", ...felder } }),
+    );
     if (!gespeichert) return;
     await router.invalidate();
     onFertig?.();
@@ -55,7 +67,9 @@ export function KasseFormular({ tsen, kasse, onFertig, onAbbrechen }: { tsen: re
           {(feld) => <input {...feld} type="text" maxLength={50} required value={name} onChange={(e) => setName(e.target.value)} />}
         </Field>
         {!kasse && tsen.length > 1 && (
-          <Field label="TSE">{(feld) => <Select {...feld} value={tseId} onChange={setTseId} options={tsen.map((t) => ({ value: t.id, label: umgebungText(t) }))} />}</Field>
+          <Field label="TSE">
+            {(feld) => <Select {...feld} value={tseId} onChange={setTseId} options={tsen.map((t) => ({ value: t.id, label: umgebungText(t) }))} />}
+          </Field>
         )}
         {mitPin && <PinFeld wert={adminPin} onChange={setAdminPin} error={pruefung.error("adminPin")} />}
         <Optionsfelder
@@ -80,7 +94,11 @@ export function KasseFormular({ tsen, kasse, onFertig, onAbbrechen }: { tsen: re
           {(feld) => <input {...feld} type="text" maxLength={200} value={fusszeile} onChange={(e) => setFusszeile(e.target.value)} />}
         </Field>
       </fieldset>
-      {echt && <p className="banner banner-info">Damit ist die Kasse in Betrieb. Du meldest sie dann innerhalb eines Monats beim Finanzamt, die Angaben dafür legt OpenBuch bereit.</p>}
+      {echt && (
+        <p className="banner banner-info">
+          Damit ist die Kasse in Betrieb. Du meldest sie dann innerhalb eines Monats beim Finanzamt, die Angaben dafür legt OpenBuch bereit.
+        </p>
+      )}
       <NoticeBanner notice={notice} />
       <div className="actions">
         {onAbbrechen && (

@@ -53,7 +53,9 @@ describe.skipIf(!testDatabaseUrl)("Mit der TSE im Drucker verkaufen (Postgres)",
     expect(l.kasse.geheimzahlen(await tse())).toBeNull();
     // Ohne die Admin-PIN meldet niemand eine weitere Kasse an
     await expect(l.kasse.legeKasseAn(lea.id, { tseId: e.tseId, ...kasse, name: "Zweite" }, l.jetzt)).rejects.toThrow("Admin-PIN");
-    await expect(l.kasse.legeKasseAn(lea.id, { tseId: e.tseId, adminPin: "00000", ...kasse, name: "Zweite" }, l.jetzt)).rejects.toThrow("PIN der TSE stimmt nicht");
+    await expect(l.kasse.legeKasseAn(lea.id, { tseId: e.tseId, adminPin: "00000", ...kasse, name: "Zweite" }, l.jetzt)).rejects.toThrow(
+      "PIN der TSE stimmt nicht",
+    );
     await verkaufe(l, [{ artikelId: l.brot }]);
   });
 
@@ -140,7 +142,9 @@ describe.skipIf(!testDatabaseUrl)("Mit der TSE im Drucker verkaufen (Postgres)",
     const tse = { ...geraet(), name: "Alt" };
     await expect(l.kasse.legeEpsonTseAn(lea.id, { ...tse, umgebung: "echt" })).rejects.toThrow("eine andere TSE");
     await expect(l.kasse.legeEpsonTseAn(lea.id, { ...tse, umgebung: "test" })).rejects.toThrow("anderes Programm");
-    await expect(l.kasse.legeEpsonTseAn(lea.id, { ...tse, umgebung: "test", pins: { adminPin: "99999", timeAdminPin: "22222" } })).rejects.toThrow("PIN der TSE stimmt nicht");
+    await expect(l.kasse.legeEpsonTseAn(lea.id, { ...tse, umgebung: "test", pins: { adminPin: "99999", timeAdminPin: "22222" } })).rejects.toThrow(
+      "PIN der TSE stimmt nicht",
+    );
     const { id } = await l.kasse.legeEpsonTseAn(lea.id, { ...tse, umgebung: "test", pins: { adminPin: "11111", timeAdminPin: "22222" } });
     expect(l.kasse.geheimzahlen((await l.kasse.alleTse()).find((t) => t.id === id)!)).toBeNull();
     const { id: kasseId } = await l.kasse.legeKasseAn(lea.id, { tseId: id, adminPin: "11111", ...kasse }, l.jetzt);

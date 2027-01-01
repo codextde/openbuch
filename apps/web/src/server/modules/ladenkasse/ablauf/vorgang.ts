@@ -25,7 +25,12 @@ export interface NeuePosition extends Ware {
   gvName: string;
 }
 
-export async function schreibePositionen(tx: Tx, vorgangId: string, neue: readonly (Omit<NeuePosition, "steuer"> & { steuer: string; betrag: Cents })[], jetzt: Date) {
+export async function schreibePositionen(
+  tx: Tx,
+  vorgangId: string,
+  neue: readonly (Omit<NeuePosition, "steuer"> & { steuer: string; betrag: Cents })[],
+  jetzt: Date,
+) {
   const [hoechste] = await tx
     .select({ zeile: max(ladenkassePositionen.zeile) })
     .from(ladenkassePositionen)

@@ -6,5 +6,6 @@
 if (process.env.E2E_AOT_VORAB === "1") {
   await import("./keep-alive-preload.ts");
   if (process.env.E2E_BMF_STUB === "1") await import("./bmf-stub.ts");
+  if (process.env.E2E_KASSE_STUB) await import("./kasse-stub.ts");
 }
 export {};

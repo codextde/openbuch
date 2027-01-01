@@ -162,7 +162,12 @@ export const getKassenbelege = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator(belegFilter)
   .handler(async ({ data }) => {
-    const kassen = (await alleKassen()).map(({ kasse, tse }) => ({ id: kasse.id, name: kasse.name, test: tse.umgebung !== "echt", ausserBetrieb: kasse.ausserBetriebAm !== null }));
+    const kassen = (await alleKassen()).map(({ kasse, tse }) => ({
+      id: kasse.id,
+      name: kasse.name,
+      test: tse.umgebung !== "echt",
+      ausserBetrieb: kasse.ausserBetriebAm !== null,
+    }));
     return { kassen, ...(await listeBelege(data)) };
   });
 

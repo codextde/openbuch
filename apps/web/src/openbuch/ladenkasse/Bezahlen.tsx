@@ -25,7 +25,8 @@ export function BarBezahlen({ summe, busy, fehler, onClose, onBezahlt }: Props &
   const gegeben = text.trim() ? parseEuro(text) : null;
   const zuWenig = gegeben !== null && gegeben < summe;
   const pruefung = useSubmitCheck({
-    gegeben: text.trim() && gegeben === null ? "Trag ein, was der Kunde gibt, etwa 20,00." : zuWenig ? `Das sind ${formatEuro(summe - gegeben)} zu wenig.` : null,
+    gegeben:
+      text.trim() && gegeben === null ? "Trag ein, was der Kunde gibt, etwa 20,00." : zuWenig ? `Das sind ${formatEuro(summe - gegeben)} zu wenig.` : null,
   });
   return (
     <FormDialog open title="Bar bezahlen" onClose={onClose} gesperrt={busy}>

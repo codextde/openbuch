@@ -11,7 +11,12 @@ import { DSFINVK_DATEIEN } from "./tabellen.ts";
 
 /** index.xml aus dem Paket zur DSFinV-K 2.4 des BZSt, unverändert */
 const AMTLICH = readFileSync(new URL("../../../test-fixtures/dsfinvk-2.4-index.xml", import.meta.url), "utf8");
-const zeilen = (xml: string) => xml.replace(/^\uFEFF/, "").trim().split(/\r?\n/).map((z) => z.trim());
+const zeilen = (xml: string) =>
+  xml
+    .replace(/^\uFEFF/, "")
+    .trim()
+    .split(/\r?\n/)
+    .map((z) => z.trim());
 
 const xmllint = (() => {
   try {

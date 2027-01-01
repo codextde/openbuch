@@ -80,7 +80,13 @@ export const kassenWahl = () =>
 
 async function letzterBeleg(kasseId: string) {
   const [row] = await db
-    .select({ id: ladenkasseVorgaenge.id, nummer: ladenkasseVorgaenge.nummer, summe: ladenkasseBons.summe, gegeben: ladenkasseBons.gegeben, zahlart: ladenkasseBonZahlungen.art })
+    .select({
+      id: ladenkasseVorgaenge.id,
+      nummer: ladenkasseVorgaenge.nummer,
+      summe: ladenkasseBons.summe,
+      gegeben: ladenkasseBons.gegeben,
+      zahlart: ladenkasseBonZahlungen.art,
+    })
     .from(ladenkasseVorgaenge)
     .innerJoin(ladenkasseBons, and(eq(ladenkasseBons.vorgangId, ladenkasseVorgaenge.id), eq(ladenkasseBons.ergebnis, "beleg")))
     .leftJoin(ladenkasseBonZahlungen, eq(ladenkasseBonZahlungen.vorgangId, ladenkasseVorgaenge.id))

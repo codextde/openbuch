@@ -66,7 +66,12 @@ export const getKassenEinrichtung = createServerFn({ method: "GET" })
         }),
       ),
       kassen: await Promise.all(
-        kassen.map(async ({ kasse, tse }) => ({ ...kasse, tse: tse.name, test: tse.umgebung !== "echt", kartengeraet: (await geraetDerKasse(kasse.id))?.name ?? null })),
+        kassen.map(async ({ kasse, tse }) => ({
+          ...kasse,
+          tse: tse.name,
+          test: tse.umgebung !== "echt",
+          kartengeraet: (await geraetDerKasse(kasse.id))?.name ?? null,
+        })),
       ),
     };
   });

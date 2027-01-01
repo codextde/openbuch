@@ -55,7 +55,9 @@ describe.skipIf(!testDatabaseUrl)("Sperren der Ladenkasse (Postgres)", { timeout
     const neu = (tse: string | null) => l.sql`insert into openbuch_ladenkassen (name, seriennummer, tse_id, tse_kennung, art, created_by)
       values ('Zweite', 'OB-BBBBBBBBBBBB', ${tse}, gen_random_uuid(), 'pc', 'x')`;
     await expect(neu(null)).rejects.toThrow();
-    const [halb] = await l.sql<{ id: string }[]>`insert into openbuch_ladenkasse_tse (art, name, ciphertext, created_by) values ('fiskaly', 'Halb', '\\x00', 'x') returning id`;
+    const [halb] = await l.sql<
+      { id: string }[]
+    >`insert into openbuch_ladenkasse_tse (art, name, ciphertext, created_by) values ('fiskaly', 'Halb', '\\x00', 'x') returning id`;
     await expect(neu(halb!.id)).rejects.toThrow("keine eingerichtete TSE");
   });
 
@@ -92,7 +94,9 @@ describe.skipIf(!testDatabaseUrl)("Sperren der Ladenkasse (Postgres)", { timeout
         l.sql`insert into openbuch_ladenkasse_ausfaelle (tse_id, schritt_id, beginn, grund) values (${gelungen!.tse_id}, ${gelungen!.id}, now(), 'von Hand')`,
       ).rejects.toThrow("belegt kein Aufruf");
       // Ein echter Ausfall eines anderen Vorgangs gilt für diesen nicht: Die TSE war hier nie gefragt
-      const [schritt] = await l.sql<{ id: string }[]>`insert into openbuch_ladenkasse_tse_schritte (vorgang_id, tse_id, schritt, gelungen, begonnen_am, beendet_am, fehler)
+      const [schritt] = await l.sql<
+        { id: string }[]
+      >`insert into openbuch_ladenkasse_tse_schritte (vorgang_id, tse_id, schritt, gelungen, begonnen_am, beendet_am, fehler)
         select vorgang_id, tse_id, 'ende', false, now(), now(), 'weg' from openbuch_ladenkasse_tse_schritte where id = ${gelungen!.id} returning id`;
       const [ausfall] = await l.sql<{ id: string }[]>`insert into openbuch_ladenkasse_ausfaelle (tse_id, schritt_id, beginn, grund)
         values (${gelungen!.tse_id}, ${schritt!.id}, now(), 'weg') returning id`;
@@ -102,7 +106,9 @@ describe.skipIf(!testDatabaseUrl)("Sperren der Ladenkasse (Postgres)", { timeout
 
   it("vergibt Nummern lückenlos und nimmt keinen Vorgang in einen abgeschlossenen Tag", async () => {
     const id = await verkaufe(l, [{ artikelId: l.brot }]);
-    const neu = (nummer: number) => l.sql`insert into openbuch_ladenkasse_vorgaenge (id, kasse_id, tag_id, tse_id, nummer, art, begonnen_am, bediener_id, bediener)
+    const neu = (
+      nummer: number,
+    ) => l.sql`insert into openbuch_ladenkasse_vorgaenge (id, kasse_id, tag_id, tse_id, nummer, art, begonnen_am, bediener_id, bediener)
       select gen_random_uuid(), kasse_id, tag_id, tse_id, ${nummer}, 'verkauf', now(), 'x', 'x' from openbuch_ladenkasse_vorgaenge where id = ${id}`;
     await expect(neu(3)).rejects.toThrow("erwartet 2");
     await expect(neu(1)).rejects.toThrow("erwartet 2");

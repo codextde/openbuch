@@ -11,7 +11,10 @@ type Zeile = Record<string, string>;
 const lesbar = (bytes: Uint8Array | undefined) => new TextDecoder().decode(bytes);
 
 function csv(text: string): Zeile[] {
-  const [kopf, ...rest] = text.trim().split("\r\n").map((zeile) => [...zeile.matchAll(/(?:^|;)(?:"((?:[^"]|"")*)"|([^;]*))/g)].map((m) => (m[1] ?? m[2] ?? "").replaceAll('""', '"')));
+  const [kopf, ...rest] = text
+    .trim()
+    .split("\r\n")
+    .map((zeile) => [...zeile.matchAll(/(?:^|;)(?:"((?:[^"]|"")*)"|([^;]*))/g)].map((m) => (m[1] ?? m[2] ?? "").replaceAll('""', '"')));
   return rest.map((felder) => Object.fromEntries(kopf!.map((name, i) => [name, felder[i] ?? ""])));
 }
 
@@ -45,7 +48,11 @@ describe.skipIf(!testDatabaseUrl)("Export für das Finanzamt (Postgres)", { time
 
   it("nennt dieselben Umsätze, Karten und Tage, wenn der Import für fremde Kassen ihn liest", async () => {
     await zweiTage();
-    expect(await l.kasse.bereiteExportVor(lea.id, { kasseId: l.kasseId, von: "2027-01-01", bis: "2027-01-31" })).toEqual({ abschluesse: 2, belege: 8, hinweise: [] });
+    expect(await l.kasse.bereiteExportVor(lea.id, { kasseId: l.kasseId, von: "2027-01-01", bis: "2027-01-31" })).toEqual({
+      abschluesse: 2,
+      belege: 8,
+      hinweise: [],
+    });
     const { dateien } = await paket();
     const { zipSync } = await import("fflate");
     const dsfinvk = Object.fromEntries(Object.entries(dateien).filter(([pfad]) => pfad.startsWith("dsfinvk/")));
@@ -70,8 +77,16 @@ describe.skipIf(!testDatabaseUrl)("Export für das Finanzamt (Postgres)", { time
     const { tabelle } = await paket();
     const cent = (text: string | undefined) => Math.round(Number((text || "0").replace(",", ".")) * 100);
     const summe = (zeilen: Zeile[], feld: string) => zeilen.reduce((s, z) => s + cent(z[feld]), 0);
-    const abbrueche = new Set(tabelle("transactions").filter((z) => z.BON_TYP === "AVBelegabbruch").map((z) => z.BON_ID));
-    const gestrichen = new Set(tabelle("lines").filter((z) => z.P_STORNO === "1").map((z) => `${z.BON_ID}/${z.POS_ZEILE}`));
+    const abbrueche = new Set(
+      tabelle("transactions")
+        .filter((z) => z.BON_TYP === "AVBelegabbruch")
+        .map((z) => z.BON_ID),
+    );
+    const gestrichen = new Set(
+      tabelle("lines")
+        .filter((z) => z.P_STORNO === "1")
+        .map((z) => `${z.BON_ID}/${z.POS_ZEILE}`),
+    );
     for (const z of tabelle("cashpointclosing")) {
       const tag = (name: string) => tabelle(name).filter((zeile) => zeile.Z_NR === z.Z_NR);
       const zeilen = tag("lines_vat").filter((p) => !abbrueche.has(p.BON_ID!) && !gestrichen.has(`${p.BON_ID}/${p.POS_ZEILE}`));

@@ -65,7 +65,9 @@ export async function klaere(actor: string, id: string, jetzt = new Date()): Pro
     return beendeKartenzahlung(actor, id, { stand: "gescheitert", grund: "Der Betrag ist nicht am Gerät angekommen." }, jetzt);
   }
   // Ein Fehler beim Nachfragen sagt nichts über die Zahlung
-  const stand = await anbieter.stand({ kennung: zahlung.kennung, betrag: zahlung.betrag }).catch((error: unknown) => ({ stand: "unklar" as const, hinweis: fehlertext(error) }));
+  const stand = await anbieter
+    .stand({ kennung: zahlung.kennung, betrag: zahlung.betrag })
+    .catch((error: unknown) => ({ stand: "unklar" as const, hinweis: fehlertext(error) }));
   if (stand.stand === "laeuft" || stand.stand === "unklar") return alsErgebnis(zahlung, stand.stand, stand.hinweis);
   return beendeKartenzahlung(actor, id, stand, jetzt);
 }
@@ -76,6 +78,7 @@ export async function klaereVerkauf(actor: string, vorgangId: string, jetzt = ne
   if (!offen) return null;
   const { stand, betrag } = await klaere(actor, offen.id, jetzt);
   if (stand === "gescheitert") return null;
-  if (stand !== "bezahlt") throw new LadenkasseError("An der Kasse ist eine Kartenzahlung offen, und ihr Ausgang steht nicht fest. Öffne den Verkauf und kläre sie dort.");
+  if (stand !== "bezahlt")
+    throw new LadenkasseError("An der Kasse ist eine Kartenzahlung offen, und ihr Ausgang steht nicht fest. Öffne den Verkauf und kläre sie dort.");
   return betrag;
 }

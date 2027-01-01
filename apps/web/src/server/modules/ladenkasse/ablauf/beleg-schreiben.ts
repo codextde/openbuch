@@ -1,13 +1,7 @@
 import { type KassenSteuer, kassenSteuerSummen, tseVorgangsdaten, TSE_ABBRUCH_DATEN } from "@haben/core";
 import { withActor } from "../../../db/actor.ts";
 import type { Tx } from "../../../db/index.ts";
-import {
-  type KassenZahlung,
-  ladenkasseBons,
-  ladenkasseBonSteuern,
-  ladenkasseBonZahlungen,
-  ladenkasseZahlversuche,
-} from "../../../db/openbuch/ladenkasse.ts";
+import { type KassenZahlung, ladenkasseBons, ladenkasseBonSteuern, ladenkasseBonZahlungen, ladenkasseZahlversuche } from "../../../db/openbuch/ladenkasse.ts";
 import { LadenkasseError } from "../fehler.ts";
 import { geltendeKartenzahlung, pruefeOhneKarte } from "../karte/lesen.ts";
 import { type BonRow, geltendePositionen, ladeBon, ladeKasse, ladeVorgang, ladeZahlversuch, offenerAusfall, type VorgangRow } from "./lesen.ts";
@@ -75,7 +69,9 @@ export async function vollende(actor: string, vorgangId: string): Promise<BonRow
       const steuern = kassenSteuerSummen((await geltendePositionen(vorgangId, tx)) satisfies { steuer: KassenSteuer; betrag: number }[]);
       await tx.insert(ladenkasseBonSteuern).values(steuern.map((s) => ({ vorgangId, ...s })));
       if (versuch.zahlungen.length > 0)
-        await tx.insert(ladenkasseBonZahlungen).values(versuch.zahlungen.map((z, i) => ({ vorgangId, zeile: i + 1, art: z.art, name: z.name, betrag: z.betrag })));
+        await tx
+          .insert(ladenkasseBonZahlungen)
+          .values(versuch.zahlungen.map((z, i) => ({ vorgangId, zeile: i + 1, art: z.art, name: z.name, betrag: z.betrag })));
     }
     return bon!;
   });

@@ -121,9 +121,13 @@ export function GeldBewegen({ kasseId, arten, bargeld, onClose, onFertig }: Fert
             )}
           </Field>
           <Field label="Betrag (€)" error={pruefung.error("betrag")}>
-            {(feld) => <input {...feld} type="text" inputMode="decimal" autoComplete="off" required value={betrag} onChange={(e) => setBetrag(e.target.value)} />}
+            {(feld) => (
+              <input {...feld} type="text" inputMode="decimal" autoComplete="off" required value={betrag} onChange={(e) => setBetrag(e.target.value)} />
+            )}
           </Field>
-          <Field label="Notiz (optional)">{(feld) => <input {...feld} type="text" maxLength={200} value={notiz} onChange={(e) => setNotiz(e.target.value)} />}</Field>
+          <Field label="Notiz (optional)">
+            {(feld) => <input {...feld} type="text" maxLength={200} value={notiz} onChange={(e) => setNotiz(e.target.value)} />}
+          </Field>
           {fehler && (
             <p className="banner banner-danger" role="alert">
               {fehler}
@@ -205,7 +209,9 @@ export function RechnungKassieren({ kasseId, onClose, onFertig }: FertigProps) {
             )}
           </Field>
           <Field label="Bar bezahlt (€)" error={pruefung.error("betrag")}>
-            {(feld) => <input {...feld} type="text" inputMode="decimal" autoComplete="off" required value={betrag} onChange={(e) => setBetrag(e.target.value)} />}
+            {(feld) => (
+              <input {...feld} type="text" inputMode="decimal" autoComplete="off" required value={betrag} onChange={(e) => setBetrag(e.target.value)} />
+            )}
           </Field>
           {fehler && (
             <p className="banner banner-danger" role="alert">

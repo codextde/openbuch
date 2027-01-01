@@ -24,7 +24,12 @@ export function Tasten({ artikel }: { artikel: Artikel }) {
   const router = useRouter();
   const setze = useServerFn(setzeKassentastenFn);
   const { busy, notice, run } = useAction();
-  const [ids, setIds] = useState(() => artikel.filter((a) => a.taste !== null).toSorted((a, b) => a.taste! - b.taste!).map((a) => a.id));
+  const [ids, setIds] = useState(() =>
+    artikel
+      .filter((a) => a.taste !== null)
+      .toSorted((a, b) => a.taste! - b.taste!)
+      .map((a) => a.id),
+  );
   const je = new Map(artikel.map((a) => [a.id, a]));
   const ohne = artikel.filter((a) => !ids.includes(a.id));
   const [suche, setSuche] = useState("");
@@ -35,8 +40,8 @@ export function Tasten({ artikel }: { artikel: Artikel }) {
         Tasten
       </h2>
       <p className="small muted" style={{ margin: 0 }}>
-        Was du oft verkaufst, bekommt eine Taste. Alle anderen Artikel findest du über die Suche und den Scanner, dafür trägst du beim Artikel die GTIN ein. Artikel ohne
-        Preis, mit Nachlass oder mit einer Umsatzsteuer, die die Kasse nicht kennt, fehlen hier.
+        Was du oft verkaufst, bekommt eine Taste. Alle anderen Artikel findest du über die Suche und den Scanner, dafür trägst du beim Artikel die GTIN ein.
+        Artikel ohne Preis, mit Nachlass oder mit einer Umsatzsteuer, die die Kasse nicht kennt, fehlen hier.
       </p>
       <ol className="lk-liste">
         {ids.map((id, i) => {
@@ -49,13 +54,30 @@ export function Tasten({ artikel }: { artikel: Artikel }) {
                 <span className="small muted">{formatEuro(a.preis)}</span>
               </div>
               <div className="actions">
-                <button type="button" className="btn btn-sm btn-icon" disabled={i === 0} aria-label={`${a.text} nach vorn`} onClick={() => setIds(verschoben(ids, i, i - 1))}>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-icon"
+                  disabled={i === 0}
+                  aria-label={`${a.text} nach vorn`}
+                  onClick={() => setIds(verschoben(ids, i, i - 1))}
+                >
                   <Icon name="arrow-up" />
                 </button>
-                <button type="button" className="btn btn-sm btn-icon" disabled={i === ids.length - 1} aria-label={`${a.text} nach hinten`} onClick={() => setIds(verschoben(ids, i, i + 1))}>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-icon"
+                  disabled={i === ids.length - 1}
+                  aria-label={`${a.text} nach hinten`}
+                  onClick={() => setIds(verschoben(ids, i, i + 1))}
+                >
                   <Icon name="arrow-down" />
                 </button>
-                <button type="button" className="btn btn-sm btn-icon btn-danger" aria-label={`Taste ${a.text} entfernen`} onClick={() => setIds(ids.filter((x) => x !== id))}>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-icon btn-danger"
+                  aria-label={`Taste ${a.text} entfernen`}
+                  onClick={() => setIds(ids.filter((x) => x !== id))}
+                >
                   <Icon name="trash" />
                 </button>
               </div>

@@ -20,7 +20,15 @@ import { TseWahl } from "./TseWahl.tsx";
 type Offen = { art: "neu" } | { art: "aendern" | "karte" | "wechsel" | "ende"; kasse: Kasse } | null;
 
 /** Ein kurzes Formular im Dialog: speichern, neu laden, schließen */
-function Kurzformular({ titel, aktion, gefahr = false, arbeit, pruefe, onClose, children }: {
+function Kurzformular({
+  titel,
+  aktion,
+  gefahr = false,
+  arbeit,
+  pruefe,
+  onClose,
+  children,
+}: {
   titel: string;
   aktion: string;
   gefahr?: boolean;
@@ -72,7 +80,9 @@ function TseWechseln({ kasse, tsen, onClose }: { kasse: Kasse; tsen: readonly Ts
       onClose={onClose}
     >
       <p style={{ margin: 0 }}>Ab dem nächsten Kassentag signiert die neue TSE. Die Belege der alten bleiben, wie sie sind.</p>
-      <Field label="Neue TSE">{(feld) => <Select {...feld} value={tseId} onChange={setTseId} options={tsen.map((t) => ({ value: t.id, label: t.name }))} />}</Field>
+      <Field label="Neue TSE">
+        {(feld) => <Select {...feld} value={tseId} onChange={setTseId} options={tsen.map((t) => ({ value: t.id, label: t.name }))} />}
+      </Field>
       {mitPin && <PinFeld wert={adminPin} onChange={setAdminPin} error={pruefung.error("adminPin")} />}
     </Kurzformular>
   );
@@ -172,7 +182,9 @@ function MitPinSichern({ tse, arbeit, onClose }: { tse: Tse; arbeit: (adminPin: 
   const pruefung = useSubmitCheck({ adminPin: pinFehler(adminPin) });
   return (
     <Kurzformular titel={`Aufzeichnungen von ${tse.name} sichern`} aktion="Sichern" arbeit={() => arbeit(adminPin)} pruefe={pruefung.check} onClose={onClose}>
-      <p style={{ margin: 0 }}>Mach das nach Ladenschluss: Solange der Drucker die Aufzeichnungen ausgibt, signiert die TSE nicht. Gelöscht wird dort nichts.</p>
+      <p style={{ margin: 0 }}>
+        Mach das nach Ladenschluss: Solange der Drucker die Aufzeichnungen ausgibt, signiert die TSE nicht. Gelöscht wird dort nichts.
+      </p>
       <PinFeld wert={adminPin} onChange={setAdminPin} error={pruefung.error("adminPin")} />
     </Kurzformular>
   );
@@ -218,8 +230,8 @@ export function Tseliste({ tsen }: { tsen: readonly Tse[] }) {
         Technische Sicherheitseinrichtungen (TSE)
       </h2>
       <p className="small muted" style={{ margin: 0 }}>
-        Die Aufzeichnungen der TSE musst du zehn Jahre aufbewahren. Aus der Cloud holt OpenBuch sie jede Nacht ins Archiv, aus einer TSE im Drucker holst du sie selbst,
-        am besten jeden Monat.
+        Die Aufzeichnungen der TSE musst du zehn Jahre aufbewahren. Aus der Cloud holt OpenBuch sie jede Nacht ins Archiv, aus einer TSE im Drucker holst du sie
+        selbst, am besten jeden Monat.
       </p>
       <ul className="lk-liste">
         {tsen.map((tse) => (

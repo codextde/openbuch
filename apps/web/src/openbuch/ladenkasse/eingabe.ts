@@ -60,8 +60,6 @@ const SCHEINE: readonly Cents[] = [5_00, 10_00, 20_00, 50_00, 100_00, 200_00];
 export function gegebenVorschlaege(summe: Cents): Cents[] {
   const volle = [5_00, 10_00].map((stufe) => Math.ceil(summe / stufe) * stufe);
   const scheine = SCHEINE.filter((schein) => schein > summe);
-  return [...new Set([...volle, ...scheine])]
-    .filter((betrag) => betrag > summe)
-    .toSorted((a, b) => a - b)
-    .slice(0, 4);
+  const betraege = [...new Set([...volle, ...scheine])].filter((betrag) => betrag > summe).toSorted((a, b) => a - b);
+  return betraege.filter((_, i) => i < 4);
 }

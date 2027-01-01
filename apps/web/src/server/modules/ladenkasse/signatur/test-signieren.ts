@@ -43,6 +43,9 @@ export function testzertifikat(bis: string): string {
   const zeit = (text: string) => der(0x18, Buffer.from(`${text}120000Z`, "latin1"));
   const leer = der(0x30, Buffer.alloc(0));
   const nummer = der(0x02, createHash("sha256").update(bis).digest().subarray(0, 8));
-  const inhalt = der(0x30, Buffer.concat([der(0xa0, der(0x02, Buffer.from([2]))), nummer, leer, leer, der(0x30, Buffer.concat([zeit("20260101"), zeit(bis)])), leer]));
+  const inhalt = der(
+    0x30,
+    Buffer.concat([der(0xa0, der(0x02, Buffer.from([2]))), nummer, leer, leer, der(0x30, Buffer.concat([zeit("20260101"), zeit(bis)])), leer]),
+  );
   return der(0x30, Buffer.concat([inhalt, leer])).toString("base64");
 }

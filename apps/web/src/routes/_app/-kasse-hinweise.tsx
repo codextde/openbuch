@@ -29,7 +29,9 @@ export function KasseHinweise({ data, onNotice }: Props) {
     <>
       {ladenkasse && (
         <div className="banner banner-info kasse-hinweis">
-          <span>Bargeld von Kunden kassierst du über die Ladenkasse „{ladenkasse}“, auch für Rechnungen. Hier trägst du alles andere ein, etwa bare Ausgaben.</span>
+          <span>
+            Bargeld von Kunden kassierst du über die Ladenkasse „{ladenkasse}“, auch für Rechnungen. Hier trägst du alles andere ein, etwa bare Ausgaben.
+          </span>
           <RechtLink to="/ladenkasse" className="btn btn-sm">
             Zur Ladenkasse
           </RechtLink>

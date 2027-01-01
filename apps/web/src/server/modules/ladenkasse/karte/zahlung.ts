@@ -31,7 +31,8 @@ const merkeBeginn = (actor: string, { id, vorgangId, summe }: z.output<typeof st
     if (await ladeZahlversuch(vorgangId, tx)) throw new LadenkasseError("Der Verkauf ist schon bezahlt. Storniere den Beleg.");
     await pruefeOhneKarte(tx, vorgangId);
     const positionen = await geltendePositionen(vorgangId, tx);
-    if (positionen.reduce((s, p) => s + p.betrag, 0) !== summe) throw new LadenkasseError("Der Betrag hat sich geändert. Prüfe die Summe und bezahle noch einmal.");
+    if (positionen.reduce((s, p) => s + p.betrag, 0) !== summe)
+      throw new LadenkasseError("Der Betrag hat sich geändert. Prüfe die Summe und bezahle noch einmal.");
     await tx.insert(ladenkasseKartenzahlungen).values({ id, vorgangId, geraetId, betrag: summe, createdBy: actor, createdAt: jetzt });
     return true;
   });
@@ -90,7 +91,11 @@ export async function brichKartenzahlungAb(actor: string, id: string, jetzt = ne
 export const entscheideKartenzahlungSchema = z.object({ id: z.uuid(), bezahlt: z.boolean() });
 
 /** Der Kassierer hat am Gerät nachgesehen, weil der Anbieter nichts sagt. Weiß er es inzwischen, gilt seine Antwort */
-export async function entscheideKartenzahlung(actor: string, input: z.input<typeof entscheideKartenzahlungSchema>, jetzt = new Date()): Promise<Kartenergebnis> {
+export async function entscheideKartenzahlung(
+  actor: string,
+  input: z.input<typeof entscheideKartenzahlungSchema>,
+  jetzt = new Date(),
+): Promise<Kartenergebnis> {
   const { id, bezahlt } = entscheideKartenzahlungSchema.parse(input);
   const { stand } = bezahlt ? await klaere(actor, id, jetzt) : await brichKartenzahlungAb(actor, id, jetzt);
   if (stand === "laeuft" || stand === "unklar") {

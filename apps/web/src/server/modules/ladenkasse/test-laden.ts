@@ -56,7 +56,10 @@ export interface Firma {
 }
 
 /** Firma, zwei Artikel, TSE und Kasse, in Betrieb seit dem 04.01.2027 */
-export async function eroeffne(l: Laden, { kontenrahmen = "SKR03", versteuerung = "ist", rechtsform = "einzelunternehmen", kleinunternehmer = false }: Firma = {}) {
+export async function eroeffne(
+  l: Laden,
+  { kontenrahmen = "SKR03", versteuerung = "ist", rechtsform = "einzelunternehmen", kleinunternehmer = false }: Firma = {},
+) {
   await l.sql`insert into company (id, name, strasse, plz, ort, email, telefon, steuernummer, ust_id, bundesland, iban, versteuerung, kontenrahmen, rechtsform, kleinunternehmer)
     values (1, 'Hofladen Muster', 'Dorfstraße 1', '12345', 'Musterstadt', 'laden@example.com', '+49 30 1', '12/345/67890', '', 'BE', 'DE89370400440532013000', ${versteuerung},
       ${kontenrahmen}, ${rechtsform}, ${kleinunternehmer})`;
@@ -87,7 +90,9 @@ export async function erfasse(l: Laden, waren: readonly Ware[], vorgangId: strin
 }
 
 export async function summe(l: Laden, vorgangId: string): Promise<number> {
-  const [row] = await l.sql<{ summe: number }[]>`select coalesce(sum(betrag), 0)::int as summe from openbuch_ladenkasse_positionen p where vorgang_id = ${vorgangId}
+  const [row] = await l.sql<
+    { summe: number }[]
+  >`select coalesce(sum(betrag), 0)::int as summe from openbuch_ladenkasse_positionen p where vorgang_id = ${vorgangId}
     and not exists (select 1 from openbuch_ladenkasse_streichungen s where s.position_id = p.id)`;
   return row!.summe;
 }

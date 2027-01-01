@@ -116,19 +116,45 @@ function Verbinden({ kasse, onClose }: { kasse: Kasse; onClose: () => void }) {
             }
             error={pruefung.error("schluessel")}
           >
-            {(feld) => <input {...feld} type="password" autoComplete="off" required value={zugang.schluessel} onChange={(e) => aendere({ schluessel: e.target.value })} />}
+            {(feld) => (
+              <input
+                {...feld}
+                type="password"
+                autoComplete="off"
+                required
+                value={zugang.schluessel}
+                onChange={(e) => aendere({ schluessel: e.target.value })}
+              />
+            )}
           </Field>
           {anbieter === "sumup" && (
             <Field label="Händlernummer" hint="Steht bei SumUp im Profil, etwa MH4H92C7." error={pruefung.error("haendler")}>
-              {(feld) => <input {...feld} type="text" autoComplete="off" spellCheck={false} required value={zugang.haendler} onChange={(e) => aendere({ haendler: e.target.value })} />}
+              {(feld) => (
+                <input
+                  {...feld}
+                  type="text"
+                  autoComplete="off"
+                  spellCheck={false}
+                  required
+                  value={zugang.haendler}
+                  onChange={(e) => aendere({ haendler: e.target.value })}
+                />
+              )}
             </Field>
           )}
           {geraete && geraete.length > 0 && (
-            <Optionsfelder label="Gerät" value={geraet} onChange={setGeraet} options={geraete.map((g) => ({ value: g.id, label: g.hinweis ? `${g.name} (${g.hinweis})` : g.name }))} />
+            <Optionsfelder
+              label="Gerät"
+              value={geraet}
+              onChange={setGeraet}
+              options={geraete.map((g) => ({ value: g.id, label: g.hinweis ? `${g.name} (${g.hinweis})` : g.name }))}
+            />
           )}
           {geraete?.length === 0 && (
             <p className="banner banner-info" role="status">
-              {anbieter === "sumup" ? "An deinem Konto ist noch kein Gerät gekoppelt." : "In deinem Stripe-Konto steht noch kein Gerät. Leg es dort unter „Terminal“ an und such noch einmal."}
+              {anbieter === "sumup"
+                ? "An deinem Konto ist noch kein Gerät gekoppelt."
+                : "In deinem Stripe-Konto steht noch kein Gerät. Leg es dort unter „Terminal“ an und such noch einmal."}
             </p>
           )}
         </fieldset>
@@ -173,7 +199,18 @@ function Koppeln({ zugang, onGekoppelt }: { zugang: Zugang; onGekoppelt: (geraet
       <p style={{ margin: 0 }}>Neues Gerät: Öffne am Solo „Verbindungen“, dann „API“ und „Verbinden“. Der Code gilt fünf Minuten.</p>
       <div className="lk-filter">
         <Field label="Code vom Gerät" error={pruefung.error("code")}>
-          {(feld) => <input {...feld} type="text" autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={9} value={code} onChange={(e) => setCode(e.target.value)} />}
+          {(feld) => (
+            <input
+              {...feld}
+              type="text"
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              maxLength={9}
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+            />
+          )}
         </Field>
         <Field label="Name des Geräts" error={pruefung.error("name")}>
           {(feld) => <input {...feld} type="text" maxLength={50} value={name} onChange={(e) => setName(e.target.value)} />}

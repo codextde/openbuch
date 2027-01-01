@@ -1,4 +1,4 @@
-import { type TseSignatur } from "@haben/core";
+import type { TseSignatur } from "@haben/core";
 import { withActor } from "../../../db/actor.ts";
 import type { Tx } from "../../../db/index.ts";
 import { ladenkasseAusfaelle, ladenkasseAusfallEnden, ladenkasseTseSchritte } from "../../../db/openbuch/ladenkasse.ts";

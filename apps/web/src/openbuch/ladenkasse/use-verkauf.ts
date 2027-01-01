@@ -95,7 +95,8 @@ export function useVerkauf(kasseId: string, anfang: LaufenderVerkauf | null) {
     wartend.current.add(id);
     setZeilen((jetzt) => [...jetzt, ...vorlaeufig(id, ware, menge)]);
     sende(
-      () => erfasse({ data: { kasseId, vorgangId, position: { id, menge: menge * 1000, was: wasFuerServer(ware) } } }).finally(() => wartend.current.delete(id)),
+      () =>
+        erfasse({ data: { kasseId, vorgangId, position: { id, menge: menge * 1000, was: wasFuerServer(ware) } } }).finally(() => wartend.current.delete(id)),
       (jetzt) => jetzt.filter((z) => z.id !== id),
     );
   }
@@ -146,7 +147,7 @@ export function useVerkauf(kasseId: string, anfang: LaufenderVerkauf | null) {
 
   return {
     waren: warenzeilen(zeilen),
-    summe: zeilen.reduce((summe, z) => summe + z.betrag, 0) as Cents,
+    summe: zeilen.reduce<Cents>((summe, z) => summe + z.betrag, 0),
     fehler,
     setFehler,
     nimmAuf,

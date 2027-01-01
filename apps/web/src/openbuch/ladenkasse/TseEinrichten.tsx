@@ -7,7 +7,14 @@ import { NewTabLink } from "../../components/NewTabLink.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { useAction } from "../../lib/use-action.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
-import { type getKassenEinrichtung, legeFiskalyTseAnFn, pruefeFiskalyFn, pukNotiertFn, richteTseEinFn, verwirfTseFn } from "../../server/functions/ladenkasse-einrichten.ts";
+import {
+  type getKassenEinrichtung,
+  legeFiskalyTseAnFn,
+  pruefeFiskalyFn,
+  pukNotiertFn,
+  richteTseEinFn,
+  verwirfTseFn,
+} from "../../server/functions/ladenkasse-einrichten.ts";
 
 export type Einrichtung = Awaited<ReturnType<typeof getKassenEinrichtung>>;
 export type Tse = Einrichtung["tsen"][number];
@@ -43,8 +50,8 @@ export function FiskalyEinrichten({ onFertig }: { onFertig?: () => void }) {
   return (
     <form ref={pruefung.form} className="stack" noValidate onSubmit={absenden} aria-label="TSE von fiskaly verbinden">
       <p style={{ margin: 0 }}>
-        Den Zugang legst du im <NewTabLink href="https://dashboard.fiskaly.com">Dashboard von fiskaly</NewTabLink> an, unter SIGN DE. Zum Ausprobieren nimmst du dort die
-        Umgebung „Test“, zum Verkaufen „Live“.
+        Den Zugang legst du im <NewTabLink href="https://dashboard.fiskaly.com">Dashboard von fiskaly</NewTabLink> an, unter SIGN DE. Zum Ausprobieren nimmst du
+        dort die Umgebung „Test“, zum Verkaufen „Live“.
       </p>
       <fieldset className="fieldset-plain stack" disabled={busy}>
         <Field label="API-Key" error={pruefung.error("apiKey")}>
@@ -142,7 +149,12 @@ export function Geheimzahlen({ tse, geheim }: { tse: Tse; geheim: NonNullable<Ts
       </dl>
       <NoticeBanner notice={notice} />
       <div className="actions">
-        <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void run(() => notiert({ data: tse.id }).then(() => router.invalidate()))}>
+        <button
+          type="button"
+          className="btn btn-primary"
+          disabled={busy}
+          onClick={() => void run(() => notiert({ data: tse.id }).then(() => router.invalidate()))}
+        >
           Notiert
         </button>
       </div>

@@ -18,7 +18,11 @@ import { qrBild, useBondruck } from "./Kassenbon.tsx";
 import { type NeueWare, useVerkauf } from "./use-verkauf.ts";
 import { Warenkorb } from "./Warenkorb.tsx";
 
-type Offen = { art: "bar" | "karte" | "geraet" | "geld" | "rechnung" } | { art: "frei"; betrag: Cents | null; menge: number } | { art: "digital"; id: string; qr: string | null } | null;
+type Offen =
+  | { art: "bar" | "karte" | "geraet" | "geld" | "rechnung" }
+  | { art: "frei"; betrag: Cents | null; menge: number }
+  | { art: "digital"; id: string; qr: string | null }
+  | null;
 
 const ausfallZeit = new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", dateStyle: "short", timeStyle: "short" });
 const alsWare = (a: Kassenartikel): NeueWare => ({ art: "artikel", artikelId: a.id, text: a.text, preis: a.preis, steuer: a.steuer });
@@ -32,6 +36,7 @@ function useScannerfeld() {
   const zurueck = () => {
     if (window.matchMedia("(pointer: fine)").matches) feld.current?.focus({ preventScroll: true });
   };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: einmal beim Öffnen
   useEffect(() => {
     zurueck();
     const taste = (event: KeyboardEvent) => {
@@ -146,7 +151,14 @@ export function Verkaufen({ daten, stand }: { daten: Ladenkasse; stand: Kassenst
       if (letzter) setOffen({ art: "digital", id: letzter.id, qr: (await ladeBon({ data: letzter.id })).link?.qr ?? null });
     });
 
-  if (stand.verkauf?.bezahlt) return <Unvollendet busy={busy} fehler={fehler} onWeiter={() => arbeite(async () => void (await setzeFort({ data: stand.id }).then(() => router.invalidate())))} />;
+  if (stand.verkauf?.bezahlt)
+    return (
+      <Unvollendet
+        busy={busy}
+        fehler={fehler}
+        onWeiter={() => arbeite(async () => void (await setzeFort({ data: stand.id }).then(() => router.invalidate())))}
+      />
+    );
   const meldung = verkauf.fehler ?? (offen ? null : fehler);
   return (
     <div className="lk">
@@ -158,8 +170,8 @@ export function Verkaufen({ daten, stand }: { daten: Ladenkasse; stand: Kassenst
       )}
       {stand.ausfall && (
         <p className="banner banner-warn" role="status">
-          Die TSE ist seit {ausfallZeit.format(new Date(stand.ausfall.beginn))} ausgefallen: {stand.ausfall.grund} Du darfst weiterverkaufen, der Beleg weist darauf hin. Sag
-          dem Inhaber sofort Bescheid.
+          Die TSE ist seit {ausfallZeit.format(new Date(stand.ausfall.beginn))} ausgefallen: {stand.ausfall.grund} Du darfst weiterverkaufen, der Beleg weist
+          darauf hin. Sag dem Inhaber sofort Bescheid.
         </p>
       )}
       {meldung && (
@@ -203,8 +215,12 @@ export function Verkaufen({ daten, stand }: { daten: Ladenkasse; stand: Kassenst
           onQr={() => void zeigeDigital()}
         />
       </main>
-      {offen?.art === "bar" && <BarBezahlen summe={verkauf.summe} busy={busy} fehler={fehler} onClose={schliesse} onBezahlt={(gegeben) => void kassiere("bar", gegeben)} />}
-      {offen?.art === "karte" && <KarteBezahlen summe={verkauf.summe} busy={busy} fehler={fehler} onClose={schliesse} onBezahlt={() => void kassiere("karte", null)} />}
+      {offen?.art === "bar" && (
+        <BarBezahlen summe={verkauf.summe} busy={busy} fehler={fehler} onClose={schliesse} onBezahlt={(gegeben) => void kassiere("bar", gegeben)} />
+      )}
+      {offen?.art === "karte" && (
+        <KarteBezahlen summe={verkauf.summe} busy={busy} fehler={fehler} onClose={schliesse} onBezahlt={() => void kassiere("karte", null)} />
+      )}
       {offen?.art === "geraet" && (
         <KarteAmGeraet
           summe={verkauf.summe}
@@ -220,7 +236,9 @@ export function Verkaufen({ daten, stand }: { daten: Ladenkasse; stand: Kassenst
           onSelbst={() => setOffen({ art: "karte" })}
         />
       )}
-      {offen?.art === "frei" && <FreierBetrag betrag={offen.betrag} steuern={stand.steuern} onClose={schliesse} onWare={(ware) => nimmAuf(ware, offen.menge)} />}
+      {offen?.art === "frei" && (
+        <FreierBetrag betrag={offen.betrag} steuern={stand.steuern} onClose={schliesse} onWare={(ware) => nimmAuf(ware, offen.menge)} />
+      )}
       {offen?.art === "geld" && <GeldBewegen kasseId={stand.id} arten={stand.bewegungen} bargeld={stand.bargeld} onClose={schliesse} onFertig={fertig} />}
       {offen?.art === "rechnung" && <RechnungKassieren kasseId={stand.id} onClose={schliesse} onFertig={fertig} />}
       {offen?.art === "digital" && <Digital qr={offen.qr} summe={letzter?.summe ?? 0} onClose={schliesse} />}

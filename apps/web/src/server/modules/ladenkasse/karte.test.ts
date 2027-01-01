@@ -1,5 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { fangeKartenAb, KOPPLUNGSCODE, STRIPE_GERAET, stripeTestzugang, SUMUP_GERAET, SUMUP_TESTZUGANG, type TestKarten, testKarten } from "./karte/test-karte.ts";
+import {
+  fangeKartenAb,
+  KOPPLUNGSCODE,
+  STRIPE_GERAET,
+  stripeTestzugang,
+  SUMUP_GERAET,
+  SUMUP_TESTZUGANG,
+  type TestKarten,
+  testKarten,
+} from "./karte/test-karte.ts";
 import { echterBeleg, erfasse, eroeffne, laden, lea, stelle, summe } from "./test-laden.ts";
 
 /* Bezahlen am Kartengerät: Kein Beleg ohne bestätigte Zahlung, keine zweite Belastung, und jeder Beleg trägt eine gültige Signatur */
@@ -141,7 +150,9 @@ describe("verlorene Antwort", () => {
     expect((await l.kasse.schliesseVergessene(l.jetzt))[0]!.fehler).toContain("Kartenzahlung offen");
     expect((await l.kasse.entscheideKartenzahlung(lea.id, { id: k.id, bezahlt: true }, l.jetzt)).stand).toBe("bezahlt");
     await echterBeleg(l, verkauf);
-    const [row] = await l.sql<{ stand: string; entschieden_von: string }[]>`select stand, entschieden_von from openbuch_ladenkasse_kartenzahlungen where id = ${k.id}`;
+    const [row] = await l.sql<
+      { stand: string; entschieden_von: string }[]
+    >`select stand, entschieden_von from openbuch_ladenkasse_kartenzahlungen where id = ${k.id}`;
     expect(row).toEqual({ stand: "bezahlt", entschieden_von: lea.id });
   });
 
@@ -180,7 +191,9 @@ describe("einrichten", () => {
     await eroeffne(l);
     offen.karten.umgebung = "test";
     const zugang = stripeTestzugang(false);
-    await expect(l.kasse.verbindeKartengeraet(lea.id, { kasseId: l.kasseId, geraet: STRIPE_GERAET, zugang }, l.jetzt)).rejects.toThrow("Eine echte Kasse braucht ein echtes Gerät.");
+    await expect(l.kasse.verbindeKartengeraet(lea.id, { kasseId: l.kasseId, geraet: STRIPE_GERAET, zugang }, l.jetzt)).rejects.toThrow(
+      "Eine echte Kasse braucht ein echtes Gerät.",
+    );
     await expect(
       l.sql`insert into openbuch_ladenkasse_kartengeraete (kasse_id, anbieter, umgebung, name, geraet, ciphertext, created_by) values (${l.kasseId}, 'stripe', 'test', 'x', 'y', '\\x00', 'x')`,
     ).rejects.toThrow("eine echte Kasse nimmt kein Testgerät");
@@ -200,7 +213,7 @@ describe("einrichten", () => {
     await mitGeraet("SumUp");
     const rows = await l.sql<{ alles: string }[]>`select to_jsonb(a)::text as alles from audit_log a where table_name = 'openbuch_ladenkasse_kartengeraete'`;
     expect(rows.length).toBeGreaterThan(0);
-    for (const { alles } of rows) expect(alles).not.toContain("ciphertext\": \"\\\\x");
+    for (const { alles } of rows) expect(alles).not.toContain('ciphertext": "\\\\x');
   });
 });
 

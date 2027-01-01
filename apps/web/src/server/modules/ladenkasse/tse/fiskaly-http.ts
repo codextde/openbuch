@@ -1,5 +1,6 @@
 import { networkErrorText } from "@haben/core";
 import { z } from "zod";
+import { jeFirma } from "../../../firmen/kontext.ts";
 import { TseError } from "./schnittstelle.ts";
 
 /*
@@ -111,7 +112,7 @@ export async function meldeAn({ apiKey, apiSecret }: Pick<FiskalyZugang, "apiKey
 }
 
 /** Angemeldete Zugänge dieses Prozesses; der Schlüssel enthält das Geheimnis und verlässt ihn nicht */
-const anmeldungen = new Map<string, FiskalyAnmeldung>();
+const anmeldungen = jeFirma(() => new Map<string, FiskalyAnmeldung>());
 
 export async function angemeldet(zugang: FiskalyZugang, signal: AbortSignal, neu = false): Promise<FiskalyAnmeldung> {
   const schluessel = `${zugang.apiKey}\n${zugang.apiSecret}`;

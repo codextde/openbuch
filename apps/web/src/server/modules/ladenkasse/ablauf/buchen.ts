@@ -1,4 +1,4 @@
-import { type Cents, KASSEN_BEWEGUNGEN, KASSENBUCH_STEUER, type VerkaufsSteuer } from "@haben/core";
+import { KASSEN_BEWEGUNGEN, KASSENBUCH_STEUER, type VerkaufsSteuer } from "@haben/core";
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { withActor } from "../../../db/actor.ts";
@@ -62,11 +62,11 @@ export async function tagessummen(tagId: string, q: Db | Tx = db): Promise<Pick<
     .where(and(eq(v.tagId, tagId), eq(art, "bewegung")))
     .groupBy(ladenkassePositionen.gvName);
   return {
-    umsaetze: steuern.map((s) => ({ steuer: KASSENBUCH_STEUER[s.steuer as VerkaufsSteuer], betrag: Number(s.betrag) as Cents })),
-    karten: karten.map((k) => ({ anbieter: k.anbieter, betrag: Number(k.betrag) as Cents })),
+    umsaetze: steuern.map((s) => ({ steuer: KASSENBUCH_STEUER[s.steuer as VerkaufsSteuer], betrag: Number(s.betrag) })),
+    karten: karten.map((k) => ({ anbieter: k.anbieter, betrag: Number(k.betrag) })),
     bewegungen: Object.values(KASSEN_BEWEGUNGEN).flatMap(({ label, buch }) => {
       const summe = bewegungen.find((b) => b.name === label);
-      return buch && summe ? [{ art: buch, betrag: Number(summe.betrag) as Cents }] : [];
+      return buch && summe ? [{ art: buch, betrag: Number(summe.betrag) }] : [];
     }),
   };
 }
@@ -88,7 +88,7 @@ export async function bucheAbschluss(actor: string, tagId: string, jetzt = new D
       .innerJoin(ladenkasseTse, eq(ladenkasseTse.id, ladenkassen.tseId))
       .where(eq(ladenkasseTage.id, tagId))
       .for("update", { of: ladenkassen });
-    if (!row || row.umgebung !== "echt" || (await gebuchterTag(tx, tagId))) return;
+    if (row?.umgebung !== "echt" || (await gebuchterTag(tx, tagId))) return;
     const { tag, gezaehlt, kasseId } = row;
     const summen = await tagessummen(tagId, tx);
     const { id } = await bucheLadenkassentag(

@@ -68,17 +68,17 @@ function Ladenkasse() {
 function NochKeine() {
   const inhaber = useIstInhaber();
   return (
-    <section className="card stack" aria-labelledby="lk-start" style={{ maxWidth: 760 }}>
+    <section className="card stack" aria-labelledby="lk-start">
       <h2 id="lk-start" style={{ margin: 0 }}>
         Im Laden verkaufen
       </h2>
       <p style={{ margin: 0 }}>
-        Du tippst oder scannst die Artikel, kassierst bar oder mit Karte und gibst den Beleg aus. Jeden Verkauf signiert deine eigene technische Sicherheitseinrichtung
-        (TSE), am Abend landet die Tagessumme im Kassenbuch.
+        Du tippst oder scannst die Artikel, kassierst bar oder mit Karte und gibst den Beleg aus. Jeden Verkauf signiert deine eigene technische
+        Sicherheitseinrichtung (TSE), am Abend landet die Tagessumme im Kassenbuch.
       </p>
       <p style={{ margin: 0 }}>
-        Du brauchst dafür einen Vertrag mit einem Anbieter einer TSE, etwa fiskaly. Zum Ausprobieren reicht dort ein Testzugang: Eine Testkasse verkauft nichts Echtes und
-        schreibt nichts in deine Bücher.
+        Du brauchst dafür einen Vertrag mit einem Anbieter einer TSE, etwa fiskaly. Zum Ausprobieren reicht dort ein Testzugang: Eine Testkasse verkauft nichts
+        Echtes und schreibt nichts in deine Bücher.
       </p>
       {inhaber ? (
         <div className="actions">

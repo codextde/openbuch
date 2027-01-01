@@ -56,9 +56,17 @@ export async function legeFiskalyTseAn(actor: string, input: z.input<typeof tseA
   return row!;
 }
 
-const pin = z.string().trim().regex(/^\d{5}$/, "Die PIN hat fünf Ziffern.");
+const pin = z
+  .string()
+  .trim()
+  .regex(/^\d{5}$/, "Die PIN hat fünf Ziffern.");
 export const epsonGeraetSchema = z.object({
-  host: z.string().trim().min(1, "Trag die Adresse des Druckers ein.").max(200).regex(/^[\w.:-]+$/, "Trag nur die Adresse ein, etwa 192.168.1.50."),
+  host: z
+    .string()
+    .trim()
+    .min(1, "Trag die Adresse des Druckers ein.")
+    .max(200)
+    .regex(/^[\w.:-]+$/, "Trag nur die Adresse ein, etwa 192.168.1.50."),
   port: z.number().int().min(1).max(65_535).default(8009),
   geraet: z.string().trim().min(1).max(60).default("local_TSE"),
 });
@@ -77,7 +85,8 @@ export async function legeEpsonTseAn(actor: string, input: z.input<typeof epsonA
   const { name, umgebung, pins, ...geraet } = epsonAnlegenSchema.parse(input);
   const fund = await sucheEpson(geraet);
   if (fund.umgebung !== umgebung) throw new LadenkasseError("Im Drucker steckt inzwischen eine andere TSE. Such sie noch einmal.");
-  if (fund.inBetrieb && !pins) throw new LadenkasseError("Diese TSE hat schon ein anderes Programm in Betrieb genommen. Trag die PINs ein, die du damals notiert hast.");
+  if (fund.inBetrieb && !pins)
+    throw new LadenkasseError("Diese TSE hat schon ein anderes Programm in Betrieb genommen. Trag die PINs ein, die du damals notiert hast.");
   if (!fund.inBetrieb && pins) throw new LadenkasseError("Diese TSE ist neu, sie hat noch keine PINs. Lass die Felder leer.");
   // Die Admin-PIN einer fremden TSE wird geprüft und nicht gespeichert
   if (pins) await richteEpsonEin(geraet, pins);
@@ -114,7 +123,12 @@ const angabenAus = (stand: TseStand) => ({
 export async function nimmTseInBetrieb(actor: string, id: string, stand: TseStand): Promise<void> {
   if (!stand.bereit) throw new LadenkasseError(stand.hinweis || "Die TSE ist noch nicht bereit.");
   const werte = { ...angabenAus(stand), stand: "bereit" as const, inBetriebAm: today(), geprueftAm: new Date(), fehler: "" };
-  await withActor(actor, (tx) => tx.update(ladenkasseTse).set(werte).where(and(eq(ladenkasseTse.id, id), eq(ladenkasseTse.stand, "angelegt"))));
+  await withActor(actor, (tx) =>
+    tx
+      .update(ladenkasseTse)
+      .set(werte)
+      .where(and(eq(ladenkasseTse.id, id), eq(ladenkasseTse.stand, "angelegt"))),
+  );
 }
 
 /** Richtet eine begonnene TSE fertig ein, von da an, wo sie steht */
@@ -127,7 +141,12 @@ export async function richteTseEin(actor: string, id: string): Promise<void> {
     return;
   }
   const merke = async (zugang: FiskalyZugang) => {
-    await withActor(actor, (tx) => tx.update(ladenkasseTse).set({ ciphertext: versiegle(zugang) }).where(eq(ladenkasseTse.id, id)));
+    await withActor(actor, (tx) =>
+      tx
+        .update(ladenkasseTse)
+        .set({ ciphertext: versiegle(zugang) })
+        .where(eq(ladenkasseTse.id, id)),
+    );
   };
   await richteFiskalyEin(oeffne<FiskalyZugang>(row), row.angaben.tssId, merke);
   await nimmTseInBetrieb(actor, id, await verbindungZu(await ladeTse(id)).stand());
@@ -159,7 +178,12 @@ export async function pukNotiert(actor: string, id: string): Promise<void> {
   const row = await ladeTse(id);
   const { puk: _, adminPin, ...rest } = oeffne<FiskalyZugang | EpsonZugang>(row);
   const bleibt = row.art === "epson" ? rest : { ...rest, adminPin };
-  await withActor(actor, (tx) => tx.update(ladenkasseTse).set({ ciphertext: versiegle(bleibt) }).where(eq(ladenkasseTse.id, id)));
+  await withActor(actor, (tx) =>
+    tx
+      .update(ladenkasseTse)
+      .set({ ciphertext: versiegle(bleibt) })
+      .where(eq(ladenkasseTse.id, id)),
+  );
 }
 
 /** Löscht eine TSE, die nie fertig wurde. Beim Anbieter oder im Drucker bleibt sie bestehen */

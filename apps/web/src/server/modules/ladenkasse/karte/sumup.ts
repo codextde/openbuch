@@ -25,7 +25,14 @@ function grund(antwort: unknown): { code: string; text: string } {
 
 const haendlerSchema = z.object({ sandbox: z.boolean().optional(), default_currency: z.string() });
 const geraeteSchema = z.object({
-  items: z.array(z.object({ id: z.string().min(1), name: z.string(), status: z.string(), device: z.object({ identifier: z.string().catch(""), model: z.string().catch("") }) })),
+  items: z.array(
+    z.object({
+      id: z.string().min(1),
+      name: z.string(),
+      status: z.string(),
+      device: z.object({ identifier: z.string().catch(""), model: z.string().catch("") }),
+    }),
+  ),
 });
 const auftragSchema = z.object({ data: z.object({ client_transaction_id: z.string().min(1), checkout_id: z.string().min(1).optional() }) });
 const transaktionSchema = z.object({ status: z.string(), amount: z.number(), currency: z.string() });
@@ -73,11 +80,17 @@ export function sumupKarten({ schluessel, haendler, geraet }: SumupZugang): Kart
     async geraete(): Promise<Kartengeraet[]> {
       const h = haendlerSchema.safeParse(await frage(`/v1${konto}`));
       if (!h.success) throw new KarteUnklarError("SumUp hat zu deiner Händlernummer etwas Unerwartetes geantwortet.");
-      if (h.data.default_currency !== "EUR") throw new KarteAbgelehntError(`Dein Konto bei SumUp läuft in ${h.data.default_currency}, die Kasse rechnet nur in Euro.`, 0);
+      if (h.data.default_currency !== "EUR")
+        throw new KarteAbgelehntError(`Dein Konto bei SumUp läuft in ${h.data.default_currency}, die Kasse rechnet nur in Euro.`, 0);
       const liste = geraeteSchema.safeParse(await frage(`/v0.1${konto}/readers`));
       if (!liste.success) throw new KarteUnklarError("SumUp hat zu deinen Geräten etwas Unerwartetes geantwortet.");
       const umgebung = h.data.sandbox ? "test" : "echt";
-      return liste.data.items.map((g) => ({ id: g.id, name: g.name || g.device.identifier || g.id, umgebung, hinweis: g.status === "paired" ? "" : (HINWEIS[g.status] ?? g.status) }));
+      return liste.data.items.map((g) => ({
+        id: g.id,
+        name: g.name || g.device.identifier || g.id,
+        umgebung,
+        hinweis: g.status === "paired" ? "" : (HINWEIS[g.status] ?? g.status),
+      }));
     },
     async kopple(code, name) {
       await frage(`/v0.1${konto}/readers`, { pairing_code: code, name });
@@ -94,13 +107,16 @@ export function sumupKarten({ schluessel, haendler, geraet }: SumupZugang): Kart
       const t = await transaktion(id);
       if (t?.status === "SUCCESSFUL") {
         if (t.currency === "EUR" && apiBetragInCent(String(t.amount)) === betrag) return { stand: "bezahlt" };
-        throw new KarteUnklarError(`SumUp meldet ${t.amount} ${t.currency} statt des Betrags an der Kasse. Gib dem Kunden das Geld am Gerät zurück und tippe auf „Nicht bezahlt“.`);
+        throw new KarteUnklarError(
+          `SumUp meldet ${t.amount} ${t.currency} statt des Betrags an der Kasse. Gib dem Kunden das Geld am Gerät zurück und tippe auf „Nicht bezahlt“.`,
+        );
       }
       if (t?.status === "FAILED" || t?.status === "CANCELLED") return { stand: "gescheitert", grund: "Die Karte wurde nicht belastet." };
       if (checkout && !t) {
         // Das Gerät hat nie angefangen, etwa weil es aus war oder die Zeit abgelaufen ist
         const auftrag = checkoutSchema.safeParse(await frage(`${amGeraet}/checkout/${encodeURIComponent(checkout)}`));
-        if (auftrag.success && ["failed", "cancelled"].includes(auftrag.data.data.status)) return { stand: "gescheitert", grund: "Das Gerät hat die Zahlung nicht begonnen." };
+        if (auftrag.success && ["failed", "cancelled"].includes(auftrag.data.data.status))
+          return { stand: "gescheitert", grund: "Das Gerät hat die Zahlung nicht begonnen." };
       }
       return { stand: "laeuft", hinweis: "" };
     },

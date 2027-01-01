@@ -36,7 +36,11 @@ function Zaehlen({ daten, stand, onFertig }: { daten: Daten; stand: Stand; onFer
     if (!pruefung.check()) return;
     const fertig = await run(async () => {
       const { zNummer, buchungsfehler } = await schliesse({ data: { kasseId: daten.id, gezaehlt, bestand: stand.bestand } });
-      const gebucht = daten.test ? "Eine Testkasse bucht nichts." : buchungsfehler ? `Ins Kassenbuch kam er noch nicht: ${buchungsfehler}` : "Die Tagessumme steht im Kassenbuch.";
+      const gebucht = daten.test
+        ? "Eine Testkasse bucht nichts."
+        : buchungsfehler
+          ? `Ins Kassenbuch kam er noch nicht: ${buchungsfehler}`
+          : "Die Tagessumme steht im Kassenbuch.";
       onFertig(`Abschluss ${zNummer} ist fertig. ${gebucht}`);
     });
     // Auch nach einem Fehler: Hat inzwischen jemand verkauft, zeigt die Seite den neuen Bestand
@@ -58,12 +62,16 @@ function Zaehlen({ daten, stand, onFertig }: { daten: Daten; stand: Stand; onFer
         </Zeile>
       </dl>
       <fieldset className="fieldset-plain stack" disabled={busy}>
-        <Field label="Gezähltes Bargeld (€)" hint="Zähl alles in der Kasse, auch das Wechselgeld. Leer heißt: nicht gezählt." error={pruefung.error("gezaehlt")}>
+        <Field
+          label="Gezähltes Bargeld (€)"
+          hint="Zähl alles in der Kasse, auch das Wechselgeld. Leer heißt: nicht gezählt."
+          error={pruefung.error("gezaehlt")}
+        >
           {(feld) => <input {...feld} type="text" inputMode="decimal" autoComplete="off" value={text} onChange={(event) => setText(event.target.value)} />}
         </Field>
         {gezaehlt !== null && gezaehlt !== stand.bestand && (
           <p className="banner banner-warn" role="status">
-            Differenz {vorzeichen((gezaehlt - stand.bestand) as Cents)}. Zähl noch einmal nach. Bleibt sie, hält ein eigener Beleg sie fest.
+            Differenz {vorzeichen(gezaehlt - stand.bestand)}. Zähl noch einmal nach. Bleibt sie, hält ein eigener Beleg sie fest.
           </p>
         )}
         <p className="small muted" style={{ margin: 0 }}>

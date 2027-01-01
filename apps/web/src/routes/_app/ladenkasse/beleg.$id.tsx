@@ -70,7 +70,9 @@ function BelegSeite() {
           )}
         </section>
       </div>
-      {stornieren && <Stornieren bon={bon} onClose={() => setStornieren(false)} onFertig={(nummer) => setNotice({ tone: "ok", text: `Storniert mit Beleg ${nummer}.` })} />}
+      {stornieren && (
+        <Stornieren bon={bon} onClose={() => setStornieren(false)} onFertig={(nummer) => setNotice({ tone: "ok", text: `Storniert mit Beleg ${nummer}.` })} />
+      )}
       {druck}
     </>
   );
@@ -99,7 +101,8 @@ function Verweise({ bon }: { bon: Bonansicht }) {
       )}
       {bon.notiz && <p style={{ margin: 0 }}>{bon.notiz}</p>}
       <p className="small muted" style={{ margin: 0 }}>
-        Kassiert von {bon.bediener}. {bon.test ? "Der Beleg kommt von einer Testkasse und steht in keinem Buch." : "Ein Beleg lässt sich nicht ändern oder löschen, nur stornieren."}
+        Kassiert von {bon.bediener}.{" "}
+        {bon.test ? "Der Beleg kommt von einer Testkasse und steht in keinem Buch." : "Ein Beleg lässt sich nicht ändern oder löschen, nur stornieren."}
       </p>
     </>
   );

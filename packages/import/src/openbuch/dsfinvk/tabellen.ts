@@ -92,9 +92,17 @@ export const DSFINVK_TABELLEN = {
     felder: [
       ...ABSCHLUSS,
       ["TSE_ID", "ID der TSE - wird nur zur Referenzierung innerhalb eines Kassenabschlusses verwendet", { stellen: 0 }],
-      ["TSE_SERIAL", "Seriennummer der TSE (Entspricht laut TR-03153 Abschnitt 7.5. dem Hashwert des im Zertifikat enthaltenen Schlüssels in Octet-String-Darstellung)", { text: 68 }],
+      [
+        "TSE_SERIAL",
+        "Seriennummer der TSE (Entspricht laut TR-03153 Abschnitt 7.5. dem Hashwert des im Zertifikat enthaltenen Schlüssels in Octet-String-Darstellung)",
+        { text: 68 },
+      ],
       ["TSE_SIG_ALGO", "Der von der TSE verwendete Signaturalgo-rithmus", { text: 21 }],
-      ["TSE_ZEITFORMAT", "Das von der TSE verwendete Format für die Log-Time - 'unixTime', 'utcTime' = YYMMDDhhmmZ, 'utcTimeWithSeconds' = YYMMDDhhmmssZ, 'generalizedTime' = YYYYMMDDhhmmssZ, 'generalizedTimeWithMilliseconds' = YYYYMMDDhhmmss.fffZ", { text: 31 }],
+      [
+        "TSE_ZEITFORMAT",
+        "Das von der TSE verwendete Format für die Log-Time - 'unixTime', 'utcTime' = YYMMDDhhmmZ, 'utcTimeWithSeconds' = YYMMDDhhmmssZ, 'generalizedTime' = YYYYMMDDhhmmssZ, 'generalizedTimeWithMilliseconds' = YYYYMMDDhhmmss.fffZ",
+        { text: 31 },
+      ],
       ["TSE_PD_ENCODING", "Das Text-Encoding der ProcessData (UTF-8 oder ASCII)", { text: 5 }],
       ["TSE_PUBLIC_KEY", "Öffentlicher Schlüssel - extrahiert aus dem Zertifikat der TSE - in base64-Codierung", { text: 512 }],
       ["TSE_ZERTIFIKAT_I", "Erste 1000 Zeichen des base64-codierten Zertifikats der TSE (in base64-Codierung)", { text: 1000 }],
@@ -134,11 +142,7 @@ export const DSFINVK_TABELLEN = {
   },
   cash_per_currency: {
     name: "Z_Waehrungen",
-    felder: [
-      ...ABSCHLUSS,
-      ["ZAHLART_WAEH", "Währung", { text: 3 }],
-      ["ZAHLART_BETRAG_WAEH", "Betrag", { stellen: 2 }],
-    ],
+    felder: [...ABSCHLUSS, ["ZAHLART_WAEH", "Währung", { text: 3 }], ["ZAHLART_BETRAG_WAEH", "Betrag", { stellen: 2 }]],
   },
   transactions: {
     name: "Bonkopf",
@@ -276,11 +280,7 @@ export const DSFINVK_TABELLEN = {
   },
   allocation_groups: {
     name: "Bonkopf_AbrKreis",
-    felder: [
-      ...ABSCHLUSS,
-      ["BON_ID", "Vorgangs-ID", { text: 40 }],
-      ["ABRECHNUNGSKREIS", "z. B. Tischnummer", { text: 50 }],
-    ],
+    felder: [...ABSCHLUSS, ["BON_ID", "Vorgangs-ID", { text: 40 }], ["ABRECHNUNGSKREIS", "z. B. Tischnummer", { text: 50 }]],
   },
   references: {
     name: "Bon_Referenzen",

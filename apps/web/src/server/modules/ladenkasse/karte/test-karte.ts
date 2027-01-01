@@ -52,7 +52,7 @@ export function testKarten(umgebung: "test" | "echt" = "echt"): TestKarten {
     anfragen: [],
     zahle() {
       const a = auftraege.at(-1);
-      if (!a || a.stand !== "wartet" || !a.amGeraet) throw new Error("Am Gerät steht kein Betrag");
+      if (!a?.amGeraet || a.stand !== "wartet") throw new Error("Am Gerät steht kein Betrag");
       a.stand = "bezahlt";
       t.abgebucht.push(a.betrag + t.zuviel);
     },
@@ -86,8 +86,11 @@ export function testKarten(umgebung: "test" | "echt" = "echt"): TestKarten {
       return json(neu, 201);
     }
     if (pfad === `/v0.1/readers/${SUMUP_GERAET}/checkout`) {
-      const { total_amount } = z.object({ total_amount: z.object({ currency: z.literal("EUR"), minor_unit: z.literal(2), value: z.number().int().min(1) }) }).parse(body);
-      if (t.geraet === "aus" || laeuft()) return json({ errors: { type: t.geraet === "aus" ? "READER_OFFLINE" : "READER_BUSY", detail: "The reader cannot start a checkout." } }, 422);
+      const { total_amount } = z
+        .object({ total_amount: z.object({ currency: z.literal("EUR"), minor_unit: z.literal(2), value: z.number().int().min(1) }) })
+        .parse(body);
+      if (t.geraet === "aus" || laeuft())
+        return json({ errors: { type: t.geraet === "aus" ? "READER_OFFLINE" : "READER_BUSY", detail: "The reader cannot start a checkout." } }, 422);
       const a: Auftrag = { id: crypto.randomUUID(), betrag: total_amount.value, stand: "wartet", amGeraet: false };
       auftraege.push(a);
       ansGeraet(a);
@@ -115,20 +118,36 @@ export function testKarten(umgebung: "test" | "echt" = "echt"): TestKarten {
     const pi = (a: Auftrag) => ({
       id: a.id,
       object: "payment_intent",
-      status: { wartet: "requires_payment_method", bezahlt: "succeeded", gescheitert: abgeschlossen.has(a.id) ? "canceled" : "requires_payment_method" }[a.stand],
+      status: { wartet: "requires_payment_method", bezahlt: "succeeded", gescheitert: abgeschlossen.has(a.id) ? "canceled" : "requires_payment_method" }[
+        a.stand
+      ],
       amount_received: a.stand === "bezahlt" ? a.betrag + t.zuviel : 0,
       currency: "eur",
     });
     const geraet = () => {
       const a = auftraege.findLast((x) => x.amGeraet);
       const status = a ? { wartet: "in_progress", bezahlt: "succeeded", gescheitert: "failed" }[a.stand] : "";
-      const action = a && { type: "process_payment_intent", status, failure_code: a.stand === "gescheitert" ? "card_declined" : null, process_payment_intent: { payment_intent: a.id } };
-      return { id: STRIPE_GERAET, object: "terminal.reader", label: "S700 Tresen", device_type: "stripe_s700", livemode: t.umgebung === "echt", status: t.geraet === "aus" ? "offline" : "online", action: action ?? null };
+      const action = a && {
+        type: "process_payment_intent",
+        status,
+        failure_code: a.stand === "gescheitert" ? "card_declined" : null,
+        process_payment_intent: { payment_intent: a.id },
+      };
+      return {
+        id: STRIPE_GERAET,
+        object: "terminal.reader",
+        label: "S700 Tresen",
+        device_type: "stripe_s700",
+        livemode: t.umgebung === "echt",
+        status: t.geraet === "aus" ? "offline" : "online",
+        action: action ?? null,
+      };
     };
     if (url.pathname === "/v1/terminal/readers") return json({ object: "list", data: [geraet()], has_more: false });
     if (url.pathname === `/v1/terminal/readers/${STRIPE_GERAET}`) return json(geraet());
     if (url.pathname === "/v1/payment_intents" && method === "POST") {
-      if (felder.get("allowed_payment_method_types[]") !== "card_present" || felder.get("currency") !== "eur") return stripeFehler("parameter_invalid", "card_present fehlt");
+      if (felder.get("allowed_payment_method_types[]") !== "card_present" || felder.get("currency") !== "eur")
+        return stripeFehler("parameter_invalid", "card_present fehlt");
       const schluessel = kopf.get("idempotency-key")!;
       const bekannt = auftraege.find((x) => x.id === nachSchluessel.get(schluessel));
       if (bekannt) return json(pi(bekannt));

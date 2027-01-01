@@ -67,7 +67,8 @@ export function Artikelwand({ artikel, suche, onSuche, onEnter, onArtikel, menge
             `Kein Artikel zu „${text.trim()}“. Mit „Freier Betrag“ geht es ohne Artikel.`
           ) : (
             <>
-              Hier stehen die Artikel, sobald es welche mit einem Preis gibt. Bis dahin verkaufst du über „Freier Betrag“. <RechtLink to="/artikel">Zu den Artikeln</RechtLink>
+              Hier stehen die Artikel, sobald es welche mit einem Preis gibt. Bis dahin verkaufst du über „Freier Betrag“.{" "}
+              <RechtLink to="/artikel">Zu den Artikeln</RechtLink>
             </>
           )}
         </p>

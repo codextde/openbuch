@@ -7,9 +7,11 @@ describe.skipIf(!testDatabaseUrl)("An der Ladenkasse verkaufen (Postgres)", { ti
   beforeEach(() => eroeffne(l), 60_000);
 
   const stand = async () =>
-    (await l.sql<{ bons: number; ausfaelle: number; offen: number }[]>`select (select count(*)::int from openbuch_ladenkasse_bons) as bons,
+    (
+      await l.sql<{ bons: number; ausfaelle: number; offen: number }[]>`select (select count(*)::int from openbuch_ladenkasse_bons) as bons,
       (select count(*)::int from openbuch_ladenkasse_ausfaelle) as ausfaelle,
-      (select count(*)::int from openbuch_ladenkasse_ausfaelle a where not exists (select 1 from openbuch_ladenkasse_ausfall_enden e where e.ausfall_id = a.id)) as offen`)[0]!;
+      (select count(*)::int from openbuch_ladenkasse_ausfaelle a where not exists (select 1 from openbuch_ladenkasse_ausfall_enden e where e.ausfall_id = a.id)) as offen`
+    )[0]!;
   const nurTx = (pfad: string) => pfad.includes("/tx/");
 
   it("signiert einen Barverkauf und gibt heraus", async () => {
@@ -76,7 +78,9 @@ describe.skipIf(!testDatabaseUrl)("An der Ladenkasse verkaufen (Postgres)", { ti
     const storno = await echterBeleg(l, vorgangId);
     expect(storno).toMatchObject({ art: "storno", summe: -14_10, storniert: { nummer: 1 } });
     expect(storno.tse!.vorgangsdaten).toBe("Beleg^-9.90_-4.20_0.00_0.00_0.00^-14.10:Bar");
-    await expect(l.kasse.storniere(lea, { id: crypto.randomUUID(), vorgangId: id, grund: "Noch einmal" }, l.jetzt)).rejects.toThrow("schon storniert, mit Beleg 2");
+    await expect(l.kasse.storniere(lea, { id: crypto.randomUUID(), vorgangId: id, grund: "Noch einmal" }, l.jetzt)).rejects.toThrow(
+      "schon storniert, mit Beleg 2",
+    );
     // Ein Kartenverkauf geht auf die Karte zurück, das Bargeld in der Kasse bleibt gleich
     const karte = await verkaufe(l, [{ artikelId: l.brot }], "karte");
     const zurueck = await l.kasse.storniere(lea, { id: crypto.randomUUID(), vorgangId: karte, grund: "Ware zurück" }, l.jetzt);

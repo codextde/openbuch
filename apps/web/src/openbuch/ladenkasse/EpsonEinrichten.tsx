@@ -61,20 +61,41 @@ export function EpsonEinrichten({ onFertig }: { onFertig?: () => void }) {
   return (
     <form ref={pruefung.form} className="stack" noValidate onSubmit={absenden} aria-label="TSE im Drucker verbinden">
       <p style={{ margin: 0 }}>
-        Das geht nur, wenn dein OpenBuch im selben Netz läuft wie der Drucker, etwa auf einem Rechner im Laden. Läuft es bei einem Anbieter im Internet, nimm fiskaly.
-        Die Adresse druckt der Drucker auf seinem Statusblatt aus.
+        Das geht nur, wenn dein OpenBuch im selben Netz läuft wie der Drucker, etwa auf einem Rechner im Laden. Läuft es bei einem Anbieter im Internet, nimm
+        fiskaly. Die Adresse druckt der Drucker auf seinem Statusblatt aus.
       </p>
       <fieldset className="fieldset-plain stack" disabled={busy}>
         <Field label="Adresse des Druckers" hint="Etwa 192.168.1.50. Gib ihm im Router eine feste." error={pruefung.error("host")}>
-          {(feld) => <input {...feld} type="text" autoComplete="off" spellCheck={false} required value={host} onChange={(e) => neueAdresse(setHost)(e.target.value)} />}
+          {(feld) => (
+            <input {...feld} type="text" autoComplete="off" spellCheck={false} required value={host} onChange={(e) => neueAdresse(setHost)(e.target.value)} />
+          )}
         </Field>
         <div className="lk-filter">
           <Field label="Port" error={pruefung.error("port")}>
-            {(feld) => <input {...feld} type="text" inputMode="numeric" autoComplete="off" required value={port} onChange={(e) => neueAdresse(setPort)(e.target.value)} />}
+            {(feld) => (
+              <input
+                {...feld}
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                required
+                value={port}
+                onChange={(e) => neueAdresse(setPort)(e.target.value)}
+              />
+            )}
           </Field>
           <Field label="Name der TSE im Gerät" error={pruefung.error("geraet")}>
             {(feld) => (
-              <input {...feld} type="text" autoComplete="off" spellCheck={false} maxLength={60} required value={geraet} onChange={(e) => neueAdresse(setGeraet)(e.target.value)} />
+              <input
+                {...feld}
+                type="text"
+                autoComplete="off"
+                spellCheck={false}
+                maxLength={60}
+                required
+                value={geraet}
+                onChange={(e) => neueAdresse(setGeraet)(e.target.value)}
+              />
             )}
           </Field>
         </div>
@@ -84,14 +105,39 @@ export function EpsonEinrichten({ onFertig }: { onFertig?: () => void }) {
         {mitPins && (
           <>
             <p className="banner banner-info" role="status">
-              Diese TSE hat schon ein anderes Programm in Betrieb genommen. Trag die PINs ein, die du damals notiert hast. Nach drei falschen Eingaben sperrt sie sich.
+              Diese TSE hat schon ein anderes Programm in Betrieb genommen. Trag die PINs ein, die du damals notiert hast. Nach drei falschen Eingaben sperrt
+              sie sich.
             </p>
             <Field label="Admin-PIN" hint="OpenBuch prüft sie und speichert sie nicht." error={pruefung.error("adminPin")}>
-              {(feld) => <input {...feld} type="password" inputMode="numeric" autoComplete="off" maxLength={5} required value={adminPin} onChange={(e) => setAdminPin(e.target.value)} />}
-            </Field>
-            <Field label="PIN für die Uhr (TimeAdmin)" hint="Damit meldet sich die Kasse nach dem Einschalten des Druckers an." error={pruefung.error("timeAdminPin")}>
               {(feld) => (
-                <input {...feld} type="password" inputMode="numeric" autoComplete="off" maxLength={5} required value={timeAdminPin} onChange={(e) => setTimeAdminPin(e.target.value)} />
+                <input
+                  {...feld}
+                  type="password"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  maxLength={5}
+                  required
+                  value={adminPin}
+                  onChange={(e) => setAdminPin(e.target.value)}
+                />
+              )}
+            </Field>
+            <Field
+              label="PIN für die Uhr (TimeAdmin)"
+              hint="Damit meldet sich die Kasse nach dem Einschalten des Druckers an."
+              error={pruefung.error("timeAdminPin")}
+            >
+              {(feld) => (
+                <input
+                  {...feld}
+                  type="password"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  maxLength={5}
+                  required
+                  value={timeAdminPin}
+                  onChange={(e) => setTimeAdminPin(e.target.value)}
+                />
               )}
             </Field>
           </>

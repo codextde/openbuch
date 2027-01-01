@@ -11,11 +11,14 @@ export const ZERTIFIKAT_FELDER = { mindestens: 2, hoechstens: ROEMISCH.length };
 export const felderVon = (datei: DsfinvkDatei, zertifikatFelder: number): readonly DsfinvkFeld[] => [
   ...DSFINVK_TABELLEN[datei].felder,
   ...(datei === "tse"
-    ? Array.from({ length: zertifikatFelder - ZERTIFIKAT_FELDER.mindestens }, (_, i): DsfinvkFeld => [
-        zertifikatFeld(ZERTIFIKAT_FELDER.mindestens + i),
-        "Weitere 1000 Zeichen des base64-codierten Zertifikats der TSE",
-        { text: ZERTIFIKAT_JE_FELD },
-      ])
+    ? Array.from(
+        { length: zertifikatFelder - ZERTIFIKAT_FELDER.mindestens },
+        (_, i): DsfinvkFeld => [
+          zertifikatFeld(ZERTIFIKAT_FELDER.mindestens + i),
+          "Weitere 1000 Zeichen des base64-codierten Zertifikats der TSE",
+          { text: ZERTIFIKAT_JE_FELD },
+        ],
+      )
     : []),
 ];
 

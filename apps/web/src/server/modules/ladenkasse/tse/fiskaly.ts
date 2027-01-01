@@ -116,7 +116,11 @@ export function fiskalyVerbindung(zugang: FiskalyZugang, tssId: string, { export
         z
           .object({ state: z.string() })
           .catch({ state: "" })
-          .parse(await mitAnmeldung(zugang, signal, (token) => fiskalyAnfrage(method === "PUT" ? { method, pfad: `${pfad}${ausschnitt}`, token, signal, body: {} } : { pfad, token, signal }))).state;
+          .parse(
+            await mitAnmeldung(zugang, signal, (token) =>
+              fiskalyAnfrage(method === "PUT" ? { method, pfad: `${pfad}${ausschnitt}`, token, signal, body: {} } : { pfad, token, signal }),
+            ),
+          ).state;
       const fertig = async (zustand: string): Promise<void> => {
         if (zustand === "COMPLETED") return;
         if (zustand !== "PENDING" && zustand !== "WORKING") throw new TseError(`fiskaly konnte den Export nicht erstellen${zustand ? ` (${zustand})` : ""}.`);

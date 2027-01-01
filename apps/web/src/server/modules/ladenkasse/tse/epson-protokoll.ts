@@ -21,9 +21,21 @@ export interface EpsonGeraet {
 
 /** Nur das eigene Netz: Die PIN geht unverschlüsselt über die Leitung */
 const EIGENES_NETZ = new BlockList();
-for (const [netz, breite] of [["10.0.0.0", 8], ["172.16.0.0", 12], ["192.168.0.0", 16], ["127.0.0.0", 8], ["169.254.0.0", 16], ["100.64.0.0", 10]] as const)
+for (const [netz, breite] of [
+  ["10.0.0.0", 8],
+  ["172.16.0.0", 12],
+  ["192.168.0.0", 16],
+  ["127.0.0.0", 8],
+  ["169.254.0.0", 16],
+  ["100.64.0.0", 10],
+] as const)
   EIGENES_NETZ.addSubnet(netz, breite, "ipv4");
-for (const [netz, breite] of [["fc00::", 7], ["fe80::", 10], ["::1", 128]] as const) EIGENES_NETZ.addSubnet(netz, breite, "ipv6");
+for (const [netz, breite] of [
+  ["fc00::", 7],
+  ["fe80::", 10],
+  ["::1", 128],
+] as const)
+  EIGENES_NETZ.addSubnet(netz, breite, "ipv6");
 
 async function adresse(host: string): Promise<string> {
   const ziele = await lookup(host, { all: true }).catch(() => []);
@@ -56,7 +68,8 @@ const MELDUNG: readonly (readonly [RegExp, string])[] = [
 ];
 
 const xml = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
-const ausXml = (text: string) => text.replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&quot;", '"').replaceAll("&apos;", "'").replaceAll("&amp;", "&");
+const ausXml = (text: string) =>
+  text.replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&quot;", '"').replaceAll("&apos;", "'").replaceAll("&amp;", "&");
 const feld = (nachricht: string, name: string): string | undefined => new RegExp(`<${name}>([\\s\\S]*?)</${name}>`).exec(nachricht)?.[1];
 
 async function* nachrichten(socket: Socket): AsyncGenerator<string> {

@@ -23,7 +23,12 @@ import { detailId } from "./schemas.ts";
 /* Ladenkasse: am Kartengerät bezahlen; verbinden und trennen darf es nur der Inhaber */
 
 /** Stand der Zahlung für den Bildschirm; ist sie durch, gleich mit dem Beleg */
-const mitBeleg = async ({ id, stand, hinweis, vorgangId }: Kartenergebnis) => ({ id, stand, hinweis, beleg: stand === "bezahlt" ? await kurzbeleg(vorgangId) : null });
+const mitBeleg = async ({ id, stand, hinweis, vorgangId }: Kartenergebnis) => ({
+  id,
+  stand,
+  hinweis,
+  beleg: stand === "bezahlt" ? await kurzbeleg(vorgangId) : null,
+});
 
 export const starteKartenzahlungFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])

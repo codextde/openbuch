@@ -1,4 +1,4 @@
-import { datumDeutsch } from "@haben/core";
+import { addMonthsAnchored, datumDeutsch } from "@haben/core";
 import { dsfinvkExport } from "@haben/import";
 import { z } from "zod";
 import { fehlertext } from "../../../fehlertext.ts";
@@ -15,7 +15,7 @@ import { type SicherungRow, sicherungenFuer, sichereTse } from "./sichern.ts";
  * Aufzeichnungen der TSE als TAR (§ 4 KassenSichV, AEAO zu § 146a, Nr. 2.3).
  */
 
-const einJahrSpaeter = (tag: string) => `${Number(tag.slice(0, 4)) + 1}${tag.slice(4)}`;
+const einJahrSpaeter = (tag: string) => addMonthsAnchored(tag, 12, Number(tag.slice(8)));
 
 export const zeitraumSchema = z
   .object({ kasseId: z.uuid(), von: z.iso.date(), bis: z.iso.date() })
@@ -56,7 +56,10 @@ export async function bereiteExportVor(actor: string, input: Exportzeitraum): Pr
   const { kasseId, von, bis } = zeitraumSchema.parse(input);
   const tage = await ladePrueftage(await abschluesseVon(kasseId, von, bis));
   const offen = await offenerTag(kasseId);
-  const hinweise = offen && offen.tag >= von && offen.tag <= bis ? [`Der Kassentag vom ${datumDeutsch(offen.tag)} ist noch offen und fehlt im Export. Schließe ihn vorher ab.`] : [];
+  const hinweise =
+    offen && offen.tag >= von && offen.tag <= bis
+      ? [`Der Kassentag vom ${datumDeutsch(offen.tag)} ist noch offen und fehlt im Export. Schließe ihn vorher ab.`]
+      : [];
   for (const tseId of (await sicherungenZu(tage)).fehlt) {
     const fehler = await sichereTse(actor, tseId).then(() => null, fehlertext);
     if (fehler) hinweise.push(`Die neuesten Aufzeichnungen der TSE fehlen im Export: ${fehler}`);
@@ -64,7 +67,8 @@ export async function bereiteExportVor(actor: string, input: Exportzeitraum): Pr
   return { abschluesse: tage.length, belege: tage.reduce((summe, t) => summe + t.bons.length, 0), hinweise };
 }
 
-const LIESMICH = (kasse: string, von: string, bis: string, test: boolean) => `${test ? "TESTKASSE: Die Belege in diesem Export sind keine echten Verkäufe.\r\n\r\n" : ""}Aufzeichnungen der Kasse ${kasse}
+const LIESMICH = (kasse: string, von: string, bis: string, test: boolean) =>
+  `${test ? "TESTKASSE: Die Belege in diesem Export sind keine echten Verkäufe.\r\n\r\n" : ""}Aufzeichnungen der Kasse ${kasse}
 vom ${datumDeutsch(von)} bis ${datumDeutsch(bis)}
 
 dsfinvk/  Export nach DSFinV-K 2.4: 20 CSV-Dateien, beschrieben in index.xml
@@ -80,7 +84,10 @@ export async function finanzamtPaket(input: Exportzeitraum, jetzt = new Date()):
   if (tage.length === 0) throw new LadenkasseError("In diesem Zeitraum hat die Kasse keinen Abschluss.");
   const firma = tage.at(-1)!.tag.stammdaten.firma;
   const alleTse = await ladeTseVon(tage);
-  const dateien = dsfinvkExport(firma, tage.map((tag) => dsfinvkTag(tag, alleTse)));
+  const dateien = dsfinvkExport(
+    firma,
+    tage.map((tag) => dsfinvkTag(tag, alleTse)),
+  );
   const { sicherungen } = await sicherungenZu(tage);
   const test = tse.umgebung !== "echt";
   const text = (path: string, inhalt: string): ArchiveFile => ({ path, content: new TextEncoder().encode(inhalt), compress: true });

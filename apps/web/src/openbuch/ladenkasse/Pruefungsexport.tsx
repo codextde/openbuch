@@ -1,3 +1,4 @@
+import { kalenderjahr, kalenderjahrZeitraum } from "@haben/core";
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, useState } from "react";
 import { DatumFeld } from "../../components/DatumFeld.tsx";
@@ -24,7 +25,7 @@ export function Pruefungsexport({ kassen }: { kassen: Pruefung["kassen"] }) {
   const darfHolen = useRecht("ladenkasse");
   const { busy, notice, run } = useAction();
   const [kasseId, setKasseId] = useState(kassen[0]?.id ?? "");
-  const [von, setVon] = useState(`${heute.slice(0, 4)}-01-01`);
+  const [von, setVon] = useState(kalenderjahrZeitraum(kalenderjahr(heute)).von);
   const [bis, setBis] = useState(heute);
   const [fertig, setFertig] = useState<Vorschau | null>(null);
   const pruefung = useSubmitCheck({
@@ -47,13 +48,19 @@ export function Pruefungsexport({ kassen }: { kassen: Pruefung["kassen"] }) {
         Daten für eine Prüfung
       </h2>
       <p style={{ margin: 0 }}>
-        Steht jemand vom Finanzamt im Laden oder kündigt eine Prüfung an, gibst du ihm diese Datei: alle Belege nach DSFinV-K 2.4 und die Aufzeichnungen deiner TSE.
+        Steht jemand vom Finanzamt im Laden oder kündigt eine Prüfung an, gibst du ihm diese Datei: alle Belege nach DSFinV-K 2.4 und die Aufzeichnungen deiner
+        TSE.
       </p>
       <div className="lk-filter">
         {kassen.length > 1 && (
           <Field label="Kasse">
             {(feld) => (
-              <Select {...feld} value={kasseId} onChange={aendere(setKasseId)} options={kassen.map((k) => ({ value: k.id, label: k.test ? `${k.name} (Test)` : k.name }))} />
+              <Select
+                {...feld}
+                value={kasseId}
+                onChange={aendere(setKasseId)}
+                options={kassen.map((k) => ({ value: k.id, label: k.test ? `${k.name} (Test)` : k.name }))}
+              />
             )}
           </Field>
         )}

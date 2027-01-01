@@ -15,7 +15,11 @@ function Zeile({ zeile, onMenge }: { zeile: Warenzeile; onMenge: (stueck: number
         </small>
       </div>
       <div className="lk-stueck">
-        <button type="button" onClick={() => onMenge(zeile.stueck - 1)} aria-label={zeile.stueck === 1 ? `${zeile.text} entfernen` : `${zeile.text}: einen weniger`}>
+        <button
+          type="button"
+          onClick={() => onMenge(zeile.stueck - 1)}
+          aria-label={zeile.stueck === 1 ? `${zeile.text} entfernen` : `${zeile.text}: einen weniger`}
+        >
           <Icon name={zeile.stueck === 1 ? "trash" : "minus"} />
         </button>
         <button type="button" onClick={() => onMenge(zeile.stueck + 1)} aria-label={`${zeile.text}: einen mehr`}>

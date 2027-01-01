@@ -48,7 +48,8 @@ export const kopplungSchema = z.object({
 
 export const kartengeraetSchema = z.object({ kasseId: z.uuid(), geraet: z.string().trim().min(1, "Wähl ein Gerät.").max(100), zugang: kartenzugangSchema });
 
-export const sucheKartengeraete = (zugang: z.input<typeof kartenzugangSchema>): Promise<Kartengeraet[]> => kartenanbieter(kartenzugangSchema.parse(zugang)).geraete();
+export const sucheKartengeraete = (zugang: z.input<typeof kartenzugangSchema>): Promise<Kartengeraet[]> =>
+  kartenanbieter(kartenzugangSchema.parse(zugang)).geraete();
 
 /** Koppelt ein neues Gerät mit dem Code auf seinem Bildschirm und nennt danach alle */
 export async function koppleKartengeraet(input: z.input<typeof kopplungSchema>): Promise<Kartengeraet[]> {

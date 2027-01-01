@@ -1,0 +1,164 @@
+import { expect, type Page, test } from "@playwright/test";
+import { databaseUrlFuer } from "./durchlaeufe.ts";
+import { axeVerstoesse, bestaetigen, durchlaufSeite, einrichten } from "./einrichtung.ts";
+import { gehe, mitServerAufrufen } from "./warten.ts";
+
+/*
+ * Ladenkasse mit Testkasse (docs/ladenkasse-einrichten.md, docs/ladenkasse-verkaufen.md): TSE verbinden, Kasse anlegen, bar und am
+ * Kartengerät verkaufen, stornieren, abschließen, Export. TSE und Gerät sind nachgebaut (e2e/kasse-stub.ts); was sie signieren
+ * und ablehnen, prüfen die Tests in src/server/modules/ladenkasse.
+ */
+test.describe.configure({ mode: "serial" });
+
+const TABLET = { width: 1180, height: 820 };
+const HANDY = { width: 390, height: 844 };
+const LAPTOP = { width: 1440, height: 900 };
+let page: Page;
+let pageErrors: string[] = [];
+
+test.beforeAll(async ({ browser }) => {
+  ({ page, pageErrors } = await durchlaufSeite(browser));
+  await einrichten(page);
+  Object.assign(process.env, { DATABASE_URL: databaseUrlFuer("ladenkasse") });
+  const { createArticle } = await import("../src/server/modules/stammdaten/index.ts");
+  const artikel = { unit: "Stk", priceIncludesTax: true };
+  await createArticle("system:ladenkasse-e2e", { ...artikel, number: "1", description: "Roggenbrot", unitPrice: 420, taxRate: 700, gtin: "4006381333931" });
+  await createArticle("system:ladenkasse-e2e", { ...artikel, number: "2", description: "Kerze", unitPrice: 990, taxRate: 1900 });
+});
+
+test.afterAll(async () => {
+  const { closeDatabase } = await import("../src/server/db/index.ts");
+  await closeDatabase();
+  try {
+    expect(pageErrors).toEqual([]);
+  } finally {
+    await page?.context().close();
+  }
+});
+
+/** Lädt am Desktop und am Handy ohne waagrechtes Scrollen und ohne Verstöße gegen WCAG 2.2 AA */
+async function pruefeSeite(pfad?: string) {
+  if (pfad) await gehe(page, pfad);
+  for (const groesse of [HANDY, TABLET]) {
+    await page.setViewportSize(groesse);
+    const ueber = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(ueber, `${page.url()} bei ${groesse.width} px`).toBeLessThanOrEqual(1);
+    expect(await axeVerstoesse(page), `${page.url()} bei ${groesse.width} px`).toEqual([]);
+  }
+}
+
+const summe = () => page.getByLabel("Summe", { exact: true });
+const suche = () => page.getByLabel("Artikel suchen oder scannen");
+const nachher = () => page.locator(".lk-danach");
+
+test("richtet TSE, Kasse und Kartengerät ein", async () => {
+  await gehe(page, "/ladenkasse");
+  await expect(page.getByRole("heading", { name: "Im Laden verkaufen" })).toBeVisible();
+  await gehe(page, "/ladenkasse/einrichten");
+  const form = page.getByRole("form", { name: "TSE von fiskaly verbinden" });
+  await form.getByLabel("API-Key").fill("key_test");
+  await form.getByLabel("API-Secret").fill("falsch");
+  await form.getByRole("button", { name: "Zugang prüfen" }).click();
+  await expect(form.getByRole("alert")).toContainText("fiskaly nimmt API-Key und API-Secret nicht an.");
+  await form.getByLabel("API-Secret").fill("test_secret");
+  await form.getByRole("button", { name: "Zugang prüfen" }).click();
+  await bestaetigen(page, "Test-TSE einrichten");
+  await expect(page.getByRole("heading", { name: "Nummern notieren" })).toBeVisible();
+  await pruefeSeite();
+  await mitServerAufrufen(page, () => page.getByRole("button", { name: "Notiert" }).click());
+  const kasse = page.getByRole("form", { name: /Kasse/ });
+  await kasse.getByLabel("Name", { exact: true }).fill("Tresen");
+  await mitServerAufrufen(page, () => kasse.getByRole("button", { name: "Kasse anlegen" }).click());
+  await expect(page.getByText("Tresen (Testkasse)")).toBeVisible();
+
+  await page.getByRole("button", { name: "Kartengerät" }).click();
+  const geraet = page.getByRole("dialog", { name: "Kartengerät von Tresen" });
+  await geraet.getByLabel("API-Schlüssel").fill("sup_sk_testkasse1");
+  await geraet.getByLabel("Händlernummer").fill("MH4H92C7");
+  await geraet.getByRole("button", { name: "Geräte suchen" }).click();
+  await expect(geraet.getByText("Solo Tresen")).toBeVisible();
+  await geraet.getByRole("button", { name: "Verbinden", exact: true }).click();
+  await expect(page.getByText("Kartengerät „Solo Tresen“")).toBeVisible();
+  await pruefeSeite("/ladenkasse/einrichten");
+});
+
+test("verkauft bar mit Tipp, Scanner und Tastatur", async () => {
+  await page.setViewportSize(TABLET);
+  await gehe(page, "/ladenkasse/verkaufen");
+  await expect(page.getByText("Testkasse: kein Verkauf ist echt")).toBeVisible();
+  await page.getByRole("button", { name: /^Roggenbrot/ }).click();
+  // Scanner: schnelle Tasten und Enter, ohne dass jemand ein Feld antippt
+  await page.keyboard.type("4006381333931");
+  await page.keyboard.press("Enter");
+  await suche().fill("3*");
+  await page.keyboard.press("Enter");
+  await suche().fill("kerze");
+  await page.keyboard.press("Enter");
+  await expect(summe()).toHaveText(/38,10/);
+  await page.getByRole("button", { name: "Kerze: einen weniger" }).click();
+  await expect(summe()).toHaveText(/28,20/);
+  await pruefeSeite();
+  await page.setViewportSize(TABLET);
+  // Ohne Scrollen zahlen: Der Knopf steht im Bild
+  const bar = page.getByRole("button", { name: "Bar", exact: true });
+  await expect(bar).toBeInViewport({ ratio: 1 });
+  await bar.click();
+  const dialog = page.getByRole("dialog", { name: "Bar bezahlen" });
+  await dialog.getByRole("button", { name: /^30/ }).click();
+  await expect(dialog).toBeHidden();
+  await expect(nachher()).toContainText("Beleg 1: 28,20");
+  await expect(nachher()).toContainText(/Rückgeld\s*1,80/);
+});
+
+test("verkauft mit Karte am verbundenen Gerät", async () => {
+  await page.getByRole("button", { name: "Freier Betrag" }).click();
+  const frei = page.getByRole("dialog", { name: "Freier Betrag" });
+  await frei.getByLabel("Betrag (€)").fill("12,50");
+  await frei.getByLabel("Bezeichnung").fill("Adventsgesteck");
+  await frei.getByRole("button", { name: "Hinzufügen" }).click();
+  await expect(summe()).toHaveText(/12,50/);
+  await page.getByRole("button", { name: "Karte", exact: true }).click();
+  // Der nachgebaute Kunde zahlt sofort; der Beleg entsteht von selbst
+  await expect(nachher()).toContainText("Beleg 2: 12,50");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("zeigt und storniert einen Beleg", async () => {
+  await pruefeSeite("/ladenkasse");
+  await page.getByRole("link", { name: "1", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Kassenbeleg 1 (Test)" })).toBeVisible();
+  await expect(page.locator(".lk-bon")).toContainText("TEST, kein Beleg");
+  await pruefeSeite();
+  await page.setViewportSize(LAPTOP);
+  await page.getByRole("button", { name: "Stornieren" }).click();
+  const dialog = page.getByRole("dialog", { name: "Beleg 1 stornieren" });
+  await dialog.getByLabel("Grund").fill("Falscher Artikel");
+  await dialog.getByRole("button", { name: "Stornieren" }).click();
+  await expect(page.getByText("Storniert mit Beleg 3.")).toBeVisible();
+});
+
+test("schließt den Tag ab und gibt die Daten für die Prüfung heraus", async () => {
+  await gehe(page, "/ladenkasse/verkaufen");
+  await page.getByRole("link", { name: "Abschließen" }).click();
+  await expect(page.getByRole("heading", { name: /^Kassentag/ })).toBeVisible();
+  await pruefeSeite();
+  await page.getByLabel("Gezähltes Bargeld (€)").fill("1,00");
+  await expect(page.getByText("Differenz +1,00")).toBeVisible();
+  await mitServerAufrufen(page, () => page.getByRole("button", { name: "Tag abschließen" }).click());
+  await expect(page.getByRole("heading", { name: "Letzte Abschlüsse" })).toBeVisible();
+  await expect(page.getByText("Seit dem letzten Abschluss war nichts an dieser Kasse.")).toBeVisible();
+
+  await pruefeSeite("/ladenkasse/finanzamt");
+  await page.getByRole("button", { name: "Vorbereiten" }).click();
+  const datei = page.getByRole("link", { name: "Herunterladen" });
+  await expect(datei).toBeVisible();
+  const antwort = await page.request.get((await datei.getAttribute("href"))!);
+  expect(antwort.status()).toBe(200);
+  expect((await antwort.body()).subarray(0, 2).toString()).toBe("PK");
+});
+
+test("bucht von der Testkasse nichts in die Bücher", async () => {
+  const { db, schema } = await import("../src/server/db/index.ts");
+  expect(await db.select().from(schema.cashEntries)).toEqual([]);
+  expect(await db.select().from(schema.journalEntries)).toEqual([]);
+});

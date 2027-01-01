@@ -11,6 +11,7 @@ import { useAction } from "../../lib/use-action.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
 import { copyText } from "../../lib/zwischenablage.ts";
 import { type getKassenmitteilung, merkeKassenmitteilungFn } from "../../server/functions/ladenkasse-einrichten.ts";
+import { useRecht } from "../rechte/use-recht.tsx";
 
 type Daten = Awaited<ReturnType<typeof getKassenmitteilung>>;
 type Angaben = Daten["betriebsstaette"];
@@ -76,6 +77,7 @@ function Abgeschickt() {
 /** Mitteilung nach § 146a Abs. 4 AO: OpenBuch sendet sie nicht, es legt jeden Wert zum Kopieren bereit */
 export function Mitteilung({ daten: { pflichten, betriebsstaette, kassen, verlauf } }: { daten: Daten }) {
   const heute = useHeute();
+  const darfMelden = useRecht("ladenkasse");
   return (
     <section className="card stack" aria-labelledby="lk-mitteilung">
       <h2 id="lk-mitteilung" style={{ margin: 0 }}>
@@ -97,15 +99,15 @@ export function Mitteilung({ daten: { pflichten, betriebsstaette, kassen, verlau
             </p>
           )}
           <p style={{ margin: 0 }}>
-            Du schickst die Mitteilung selbst in <NewTabLink href="https://www.elster.de/eportal/start">Mein ELSTER</NewTabLink>: Formulare &amp; Leistungen, Alle
-            Formulare, Sonstige Formulare, „Mitteilung über elektronische Aufzeichnungssysteme (§ 146a Absatz 4 AO)“. In eine Mitteilung gehören alle Kassen der
-            Betriebsstätte, auch die schon gemeldeten und die aus anderen Programmen.
+            Du schickst die Mitteilung selbst in <NewTabLink href="https://www.elster.de/eportal/start">Mein ELSTER</NewTabLink>: Formulare &amp; Leistungen,
+            Alle Formulare, Sonstige Formulare, „Mitteilung über elektronische Aufzeichnungssysteme (§ 146a Absatz 4 AO)“. In eine Mitteilung gehören alle
+            Kassen der Betriebsstätte, auch die schon gemeldeten und die aus anderen Programmen.
           </p>
           <Angabenliste titel="Betriebsstätte" angaben={betriebsstaette} />
           {kassen.map((kasse) => (
             <Angabenliste key={kasse.id} titel={kasse.name} angaben={kasse.angaben} />
           ))}
-          {pflichten.length > 0 && <Abgeschickt />}
+          {pflichten.length > 0 && darfMelden && <Abgeschickt />}
         </>
       )}
       {verlauf.length > 0 && (

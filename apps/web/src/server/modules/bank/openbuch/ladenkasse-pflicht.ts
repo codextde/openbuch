@@ -31,9 +31,6 @@ export async function pruefeLadenkasse(tx: Tx, datum: string): Promise<void> {
 
 /** Die Tage einer Ladenkasse kommen nur aus ihrem Abschluss, nie von Hand oder aus einer Datei */
 export async function pruefeKeineLadenkasse(tx: Tx, name: string): Promise<void> {
-  const [row] = await tx
-    .select({ name: ladenkassen.name })
-    .from(ladenkassen)
-    .where(sql`lower(${ladenkassen.name}) = lower(${name})`);
+  const [row] = await tx.select({ name: ladenkassen.name }).from(ladenkassen).where(sql`lower(${ladenkassen.name}) = lower(${name})`);
   if (row) throw new CashError(`„${row.name}“ ist deine Ladenkasse in OpenBuch. Ihre Tage bucht sie mit dem Abschluss selbst.`);
 }

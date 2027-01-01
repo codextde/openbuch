@@ -48,16 +48,42 @@ export async function kassenHinweise(jetzt = new Date()): Promise<Kassenhinweis[
   const hinweis = (art: Kassenhinweis["art"], text: string, dringend = true, frist: string | null = null): Kassenhinweis => ({ art, text, frist, dringend });
   return [
     ...ausfaelle.flatMap(({ tse, ausfall }) =>
-      ausfall ? [hinweis("ausfall", `Die TSE „${tse.name}“ ist seit ${uhrzeit.format(ausfall.beginn)} ausgefallen: ${ausfall.grund} Behebe das sofort, so lange darfst du weiterverkaufen.`)] : [],
+      ausfall
+        ? [
+            hinweis(
+              "ausfall",
+              `Die TSE „${tse.name}“ ist seit ${uhrzeit.format(ausfall.beginn)} ausgefallen: ${ausfall.grund} Behebe das sofort, so lange darfst du weiterverkaufen.`,
+            ),
+          ]
+        : [],
     ),
     ...tsen.flatMap(({ name, bis, umgebung }) =>
       umgebung === "echt" && bis && bis <= plusTage(jetzt, VORLAUF_ZERTIFIKAT)
-        ? [hinweis("zertifikat", `Das Zertifikat der TSE „${name}“ ${bis < today(jetzt) ? "ist abgelaufen" : "läuft ab"}. Richte eine neue TSE ein und wechsle die Kasse dorthin.`, bis <= plusTage(jetzt, 30 * TAG), bis)]
+        ? [
+            hinweis(
+              "zertifikat",
+              `Das Zertifikat der TSE „${name}“ ${bis < today(jetzt) ? "ist abgelaufen" : "läuft ab"}. Richte eine neue TSE ein und wechsle die Kasse dorthin.`,
+              bis <= plusTage(jetzt, 30 * TAG),
+              bis,
+            ),
+          ]
         : [],
     ),
-    ...(ungueltig[0]!.anzahl > 0 ? [hinweis("signatur", `${ungueltig[0]!.anzahl} Belege haben eine Signatur, die sich nicht nachrechnen lässt. Frag den Hersteller der TSE.`)] : []),
-    ...pflichten.map((p) => hinweis("mitteilung", `${ANLASS[p.anlass]} „${p.kasse}“ bis ${datumDeutsch(p.frist)} beim Finanzamt.`, p.frist <= plusTage(jetzt, 7 * TAG), p.frist)),
-    ...(offen.length > 0 ? [hinweis("buchung", `${offen.length === 1 ? `${offen[0]!.text} steht` : `${offen.length} Abschlüsse und Rechnungen stehen`} noch nicht im Kassenbuch.`, false)] : []),
+    ...(ungueltig[0]!.anzahl > 0
+      ? [hinweis("signatur", `${ungueltig[0]!.anzahl} Belege haben eine Signatur, die sich nicht nachrechnen lässt. Frag den Hersteller der TSE.`)]
+      : []),
+    ...pflichten.map((p) =>
+      hinweis("mitteilung", `${ANLASS[p.anlass]} „${p.kasse}“ bis ${datumDeutsch(p.frist)} beim Finanzamt.`, p.frist <= plusTage(jetzt, 7 * TAG), p.frist),
+    ),
+    ...(offen.length > 0
+      ? [
+          hinweis(
+            "buchung",
+            `${offen.length === 1 ? `${offen[0]!.text} steht` : `${offen.length} Abschlüsse und Rechnungen stehen`} noch nicht im Kassenbuch.`,
+            false,
+          ),
+        ]
+      : []),
     ...alt
       .filter(({ art, seit }) => jetzt.getTime() - seit.getTime() > SICHERUNG_ALT[art])
       .map(({ name, seit }) => hinweis("sicherung", `Aufzeichnungen der TSE „${name}“ seit ${uhrzeit.format(seit)} liegen noch nicht in deinem Archiv.`)),

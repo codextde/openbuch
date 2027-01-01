@@ -19,7 +19,10 @@ const abstand = new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Berlin", ti
 
 /** `2027-01-04T10:00:00+01:00` (RFC 3339 mit Ortszeit, wie Anhang E sie verlangt) */
 export function exportZeit(zeit: Date): string {
-  const versatz = abstand.formatToParts(zeit).find((teil) => teil.type === "timeZoneName")!.value.replace("GMT", "");
+  const versatz = abstand
+    .formatToParts(zeit)
+    .find((teil) => teil.type === "timeZoneName")!
+    .value.replace("GMT", "");
   return `${ortszeit.format(zeit).replace(" ", "T")}${versatz || "Z"}`;
 }
 

@@ -173,7 +173,12 @@ export function epsonVerbindung(geraet: EpsonGeraet, zugang: EpsonZugang, { erwa
 
     beende: ({ seriennummer }, { transaktion, zeit: startzeit }, vorgangsdaten, signal): Promise<TseEnde> =>
       mitEpson(geraet, signal, async (rufe) => {
-        const input = { transactionNumber: transaktion, processData: Buffer.from(vorgangsdaten, "utf8").toString("base64"), processType: TSE_VORGANGSART, additionalData: "" };
+        const input = {
+          transactionNumber: transaktion,
+          processData: Buffer.from(vorgangsdaten, "utf8").toString("base64"),
+          processType: TSE_VORGANGSART,
+          additionalData: "",
+        };
         const antwort = await alsKasse(rufe, seriennummer, "FinishTransaction", input).catch(async (error: unknown) => {
           if (!BEENDET.test(code(error))) throw error;
           // Der vorige Versuch kam an, nur seine Antwort nicht
@@ -193,7 +198,8 @@ export function epsonVerbindung(geraet: EpsonGeraet, zugang: EpsonZugang, { erwa
           await stelleUhr(rufe, ADMIN);
           const { tarExportSize } = lese(z.object({ tarExportSize: nummer }), await rufe("ArchiveExport", {}, { grenze: 60_000 }));
           try {
-            if (tarExportSize > EXPORT_HOECHSTENS) throw new TseError("Auf der TSE liegen mehr als 512 MB. Sichere sie mit dem Programm des Druckerherstellers.");
+            if (tarExportSize > EXPORT_HOECHSTENS)
+              throw new TseError("Auf der TSE liegen mehr als 512 MB. Sichere sie mit dem Programm des Druckerherstellers.");
             const daten = await sammle(rufe);
             // Gelöscht wird auf der TSE nichts: Ihre Aufzeichnungen bleiben dort die erste Ausfertigung
             await rufe("FinalizeExport", { deleteData: false });

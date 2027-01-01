@@ -29,7 +29,9 @@ export async function bewege(bediener: Bediener, input: z.input<typeof bewegungS
   const vorbereite = async (tx: Tx): Promise<Omit<Einzelvorgang, "id">> => {
     const { rechtsform } = await loadCompany(tx);
     if (!kassenBewegungen(isEinzelunternehmen(rechtsform)).includes(art))
-      throw new LadenkasseError("Privates Geld gehört bei einer Gesellschaft zu einem Gesellschafter. Trag es im Kassenbuch ein und hol es von dort in die Kasse.");
+      throw new LadenkasseError(
+        "Privates Geld gehört bei einer Gesellschaft zu einem Gesellschafter. Trag es im Kassenbuch ein und hol es von dort in die Kasse.",
+      );
     const bar = vorzeichen * cents;
     return {
       art: "bewegung",

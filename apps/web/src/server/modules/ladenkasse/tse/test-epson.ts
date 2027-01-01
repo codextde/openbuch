@@ -1,3 +1,4 @@
+// biome-ignore-all lint/correctness/noComponentHookFactories: So heißen die Befehle der TSE bei Epson, es sind keine Komponenten
 import { createHash, randomBytes } from "node:crypto";
 import { createServer, type Server, type Socket } from "node:net";
 import { type Testschluessel, signiere, testschluessel } from "../signatur/test-signieren.ts";
@@ -51,13 +52,25 @@ function tarDatei(name: string, inhalt: string): Buffer {
 
 const TEXT = (nachricht: string, name: string) => new RegExp(`<${name}>([\\s\\S]*?)</${name}>`).exec(nachricht)?.[1] ?? "";
 
-export async function testEpson({ beschreibung = "BSI-K-TR-0999-2026", zustand = "UNINITIALIZED" as "UNINITIALIZED" | "INITIALIZED" } = {}): Promise<TestEpson> {
+export async function testEpson({
+  beschreibung = "BSI-K-TR-0999-2026",
+  zustand = "UNINITIALIZED" as "UNINITIALIZED" | "INITIALIZED",
+} = {}): Promise<TestEpson> {
   const schluessel = testschluessel();
   const seriennummer = createHash("sha256").update(Buffer.from(schluessel.oeffentlich, "base64")).digest("base64");
   const pins = zustand === "INITIALIZED" ? { puk: "654321", admin: "11111", zeit: "22222" } : null;
   const aufrufe: string[] = [];
   const tse: TestEpson["tse"] = { zustand, beschreibung, schluessel, pins, kassen: new Set(), offen: new Map(), logs: [] };
-  const lauf = { uhr: () => new Date(), zaehler: 0, nummer: 0, zeitGestellt: false, geprueft: true, admin: false, angemeldet: new Set<string>(), fragen: new Map<string, string>() };
+  const lauf = {
+    uhr: () => new Date(),
+    zaehler: 0,
+    nummer: 0,
+    zeitGestellt: false,
+    geprueft: true,
+    admin: false,
+    angemeldet: new Set<string>(),
+    fragen: new Map<string, string>(),
+  };
   const stoerung = { wahl: null as ((funktion: string) => string | undefined) | null };
   const letzte = new Map<string, object>();
   const export_ = { rest: null as Buffer | null };
@@ -93,7 +106,11 @@ export async function testEpson({ beschreibung = "BSI-K-TR-0999-2026", zustand =
       zeitformat: "unixTime",
       schluessel: schluessel.oeffentlich,
     });
-    tse.logs.push({ zaehler: lauf.zaehler, name: `Unixt_${zeit.getTime() / 1000}_Sig-${lauf.zaehler}_Log-Tra_No-${t.nummer}_${schritt}_Client-${t.kasse}.log`, inhalt: daten });
+    tse.logs.push({
+      zaehler: lauf.zaehler,
+      name: `Unixt_${zeit.getTime() / 1000}_Sig-${lauf.zaehler}_Log-Tra_No-${t.nummer}_${schritt}_Client-${t.kasse}.log`,
+      inhalt: daten,
+    });
     const antwort = { transactionNumber: t.nummer, logTime: logZeit(zeit), serialNumber: seriennummer, signatureCounter: lauf.zaehler, signature: signatur };
     letzte.set(t.kasse, antwort);
     return antwort;
@@ -115,7 +132,9 @@ export async function testEpson({ beschreibung = "BSI-K-TR-0999-2026", zustand =
         tseDescription: tse.beschreibung,
       },
     }),
-    GetLogMessageCertificate: () => ({ logMessageCertificate: Buffer.from("-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----\n").toString("base64") }),
+    GetLogMessageCertificate: () => ({
+      logMessageCertificate: Buffer.from("-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----\n").toString("base64"),
+    }),
     SetUp: ({ puk, adminPIN, timeAdminPin }) => {
       if (tse.zustand !== "UNINITIALIZED") throw new Abgelehnt("OTHER_ERROR_TSE_ALREADY_SET_UP");
       if (!timeAdminPin) throw new Abgelehnt("JSON_ERROR_NOT_ENOUGH_CONTENTS");
@@ -175,7 +194,11 @@ export async function testEpson({ beschreibung = "BSI-K-TR-0999-2026", zustand =
       const t = tse.offen.get(Number(transactionNumber));
       if (!t) throw new Abgelehnt("TSE1_ERROR_TRANSACTION_NOT_STARTED");
       tse.offen.delete(t.nummer);
-      const { transactionNumber: _n, serialNumber: _s, ...antwort } = schreibe("Finish", t, jetzt(), Buffer.from(String(processData), "base64").toString("utf8"));
+      const {
+        transactionNumber: _n,
+        serialNumber: _s,
+        ...antwort
+      } = schreibe("Finish", t, jetzt(), Buffer.from(String(processData), "base64").toString("utf8"));
       return antwort;
     },
     GetLastTransactionResponse: ({ clientId }) => letzte.get(String(clientId)) ?? {},

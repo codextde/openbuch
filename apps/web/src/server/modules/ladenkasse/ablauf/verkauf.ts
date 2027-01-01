@@ -1,13 +1,4 @@
-import {
-  type BasisPoints,
-  convertUnitPrice,
-  inCents,
-  inMillis,
-  KASSEN_STEUER_KEYS,
-  kassenSteuerFuer,
-  kompakteGtin,
-  verkaufsSteuern,
-} from "@haben/core";
+import { type BasisPoints, convertUnitPrice, inCents, inMillis, KASSEN_STEUER_KEYS, kassenSteuerFuer, kompakteGtin, verkaufsSteuern } from "@haben/core";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { withActor } from "../../../db/actor.ts";
@@ -68,7 +59,8 @@ export function artikelWare(artikel: Artikel, kleinunternehmer: boolean): Ware {
   // Als Kleinunternehmer ist der Preis der Preis, im Artikel steht dann keine Steuer darauf
   const satz: BasisPoints = kleinunternehmer ? 0 : artikel.taxRate;
   const { unitPrice } = convertUnitPrice(artikel, satz, artikel.priceIncludesTax ? "brutto" : "netto", "brutto");
-  if (unitPrice < 0) throw new LadenkasseError(`„${artikel.description}“ hat einen negativen Preis. Rabatt und Rücknahme gehen an der Kasse nur als Storno eines Belegs.`);
+  if (unitPrice < 0)
+    throw new LadenkasseError(`„${artikel.description}“ hat einen negativen Preis. Rabatt und Rücknahme gehen an der Kasse nur als Storno eines Belegs.`);
   return {
     artikelId: artikel.id,
     artikelnummer: artikel.number,
@@ -84,7 +76,10 @@ async function findeArtikel(tx: Tx, was: { artikelId: string } | { code: string 
   const a = schema.articles;
   const aktiv = isNull(a.archivedAt);
   if ("artikelId" in was) {
-    const [row] = await tx.select(artikelspalten).from(a).where(and(eq(a.id, was.artikelId), aktiv));
+    const [row] = await tx
+      .select(artikelspalten)
+      .from(a)
+      .where(and(eq(a.id, was.artikelId), aktiv));
     if (!row) throw new LadenkasseError("Diesen Artikel gibt es nicht mehr.");
     return row;
   }
@@ -93,7 +88,14 @@ async function findeArtikel(tx: Tx, was: { artikelId: string } | { code: string 
   const ziffern = kompakteGtin(was.code).replace(/^0+/, "");
   const gleicherCode = sql`${articleExtras.gtin} <> '' and ltrim(${articleExtras.gtin}, '0') = ${ziffern}`;
   const nachGtin = /^\d{7,14}$/.test(ziffern) ? await tx.select(artikelspalten).from(a).where(and(gleicherCode, aktiv)).limit(2) : [];
-  const treffer = nachGtin.length > 0 ? nachGtin : await tx.select(artikelspalten).from(a).where(and(eq(a.number, was.code), aktiv)).limit(2);
+  const treffer =
+    nachGtin.length > 0
+      ? nachGtin
+      : await tx
+          .select(artikelspalten)
+          .from(a)
+          .where(and(eq(a.number, was.code), aktiv))
+          .limit(2);
   if (treffer.length === 0) throw new LadenkasseError(`Zu „${was.code}“ gibt es keinen Artikel.`);
   if (treffer.length > 1) throw new LadenkasseError(`„${was.code}“ steht an mehreren Artikeln. Wähle ihn aus der Liste.`);
   return treffer[0]!;
@@ -176,7 +178,9 @@ export async function aendereMenge(actor: string, input: z.input<typeof mengeSch
     const [erste] = alte;
     // Schon geändert, die Anfrage kam ein zweites Mal
     if (!erste) return;
-    const gleich = alte.every((p) => p.artikelId === erste.artikelId && p.text === erste.text && p.einzelpreis === erste.einzelpreis && p.steuer === erste.steuer);
+    const gleich = alte.every(
+      (p) => p.artikelId === erste.artikelId && p.text === erste.text && p.einzelpreis === erste.einzelpreis && p.steuer === erste.steuer,
+    );
     if (!gleich) throw new LadenkasseError("Diese Zeilen gehören nicht zu derselben Ware. Lade die Seite neu.");
     await tx.insert(ladenkasseStreichungen).values(alte.map(({ id }) => ({ positionId: id, gestrichenAm: jetzt, createdBy: actor })));
     const { artikelId, artikelnummer, gtin, text, einheit, einzelpreis, steuer, gvTyp, gvName } = erste;
@@ -205,7 +209,8 @@ export async function bezahle(actor: string, input: z.input<typeof bezahlenSchem
       if (await ladeZahlversuch(vorgangId, tx)) return;
       if (zahlart === "karte" && summe === 0) throw new LadenkasseError("0,00 € lassen sich nicht mit Karte bezahlen.");
       if (zahlart === "bar" && gegeben !== null && gegeben < summe) throw new LadenkasseError("Der Kunde hat weniger gegeben, als er zahlen muss.");
-      const zahlung = zahlart === "bar" ? ({ art: "Bar", name: "Bar", betrag: summe } as const) : ({ art: "Unbar", name: kasse.kartenanbieter, betrag: summe } as const);
+      const zahlung =
+        zahlart === "bar" ? ({ art: "Bar", name: "Bar", betrag: summe } as const) : ({ art: "Unbar", name: kasse.kartenanbieter, betrag: summe } as const);
       await merkeZahlversuch(tx, actor, vorgang, { ergebnis: "beleg", zahlungen: [zahlung], gegeben: zahlart === "bar" ? gegeben : null }, jetzt);
     });
     await vollende(actor, vorgangId);

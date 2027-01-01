@@ -59,7 +59,13 @@ export async function fuehreAusInReihe(
     if (await ladeVorgang(id, tx)) return;
     const { art, positionen, zahlung, storniertId = null, rechnungId = null, notiz = "" } = await vorbereite(tx);
     if (zahlung.art === "Bar" && zahlung.betrag < 0) await pruefeBargeld(tx, kasseId, -zahlung.betrag);
-    const werte: Pick<typeof ladenkasseVorgaenge.$inferInsert, "id" | "art" | "storniertId" | "rechnungId" | "notiz"> = { id, art, storniertId, rechnungId, notiz };
+    const werte: Pick<typeof ladenkasseVorgaenge.$inferInsert, "id" | "art" | "storniertId" | "rechnungId" | "notiz"> = {
+      id,
+      art,
+      storniertId,
+      rechnungId,
+      notiz,
+    };
     const { vorgang } = await beginneVorgang(tx, bediener, kasseId, werte, jetzt);
     const ohneArtikel = { artikelId: null, artikelnummer: "", gtin: "", einheit: "Stk", gvName: "" };
     await schreibePositionen(

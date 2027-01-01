@@ -12,9 +12,20 @@ describe.skipIf(!testDatabaseUrl)("Was die Seiten der Ladenkasse zeigen (Postgre
 
   it("zeigt den laufenden Verkauf und danach den letzten Beleg mit Rückgeld", async () => {
     const id = await erfasse(l, [{ artikelId: l.brot }, { artikelId: l.kerze }]);
-    expect(await stand()).toMatchObject({ name: "Tresen", test: false, problem: null, verkauf: { id, bezahlt: false, zeilen: [{ text: "Roggenbrot" }, { text: "Kerze" }] }, letzter: null });
+    expect(await stand()).toMatchObject({
+      name: "Tresen",
+      test: false,
+      problem: null,
+      verkauf: { id, bezahlt: false, zeilen: [{ text: "Roggenbrot" }, { text: "Kerze" }] },
+      letzter: null,
+    });
     await l.kasse.bezahle(lea.id, { vorgangId: id, zahlart: "bar", summe: 14_10, gegeben: 20_00 }, l.jetzt);
-    expect(await stand()).toMatchObject({ verkauf: null, bargeld: 14_10, letzter: { id, summe: 14_10, gegeben: 20_00 }, tag: { tag: "2027-01-04", zNummer: 1, vonHeute: true } });
+    expect(await stand()).toMatchObject({
+      verkauf: null,
+      bargeld: 14_10,
+      letzter: { id, summe: 14_10, gegeben: 20_00 },
+      tag: { tag: "2027-01-04", zNummer: 1, vonHeute: true },
+    });
   });
 
   it("ändert die Menge mit einer neuen Zeile, auch wenn die Anfrage zweimal kommt", async () => {
@@ -27,7 +38,9 @@ describe.skipIf(!testDatabaseUrl)("Was die Seiten der Ladenkasse zeigen (Postgre
     expect((await echterBeleg(l, vorgangId)).positionen).toHaveLength(1);
     const gemischt = await erfasse(l, [{ artikelId: l.brot }, { artikelId: l.kerze }]);
     const ids = (await l.kasse.laufenderVerkauf(gemischt)).zeilen.map((z) => z.id);
-    await expect(l.kasse.aendereMenge(lea.id, { vorgangId: gemischt, positionIds: ids, menge: 2, neueId: crypto.randomUUID() }, l.jetzt)).rejects.toThrow("derselben Ware");
+    await expect(l.kasse.aendereMenge(lea.id, { vorgangId: gemischt, positionIds: ids, menge: 2, neueId: crypto.randomUUID() }, l.jetzt)).rejects.toThrow(
+      "derselben Ware",
+    );
   });
 
   it("zeigt erst die ersten Artikel, dann nur die gewählten Tasten, und keinen, den die Kasse nicht verkaufen kann", async () => {
@@ -52,8 +65,15 @@ describe.skipIf(!testDatabaseUrl)("Was die Seiten der Ladenkasse zeigen (Postgre
     expect(await l.kasse.zaehlstand(l.kasseId)).toMatchObject({ zNummer: 1, anfangsbestand: 0, bestand: 104_20, umsatz: { bar: 4_20, karte: 0, belege: 3 } });
     await l.kasse.schliesseAb(lea, { kasseId: l.kasseId, gezaehlt: 104_20 }, l.jetzt);
     expect(await l.kasse.zaehlstand(l.kasseId)).toBeNull();
-    expect(await l.kasse.letzteAbschluesse(l.kasseId)).toMatchObject([{ zNummer: 1, tag: "2027-01-04", bestand: 104_20, gezaehlt: 104_20, umsatz: { bar: 4_20 }, offen: false }]);
-    expect(await l.kasse.ladeBelegangaben(karte)).toMatchObject({ bediener: "Lea Muster", zahlart: "Karte", storniert: null, storniertMit: { id: storno.vorgangId } });
+    expect(await l.kasse.letzteAbschluesse(l.kasseId)).toMatchObject([
+      { zNummer: 1, tag: "2027-01-04", bestand: 104_20, gezaehlt: 104_20, umsatz: { bar: 4_20 }, offen: false },
+    ]);
+    expect(await l.kasse.ladeBelegangaben(karte)).toMatchObject({
+      bediener: "Lea Muster",
+      zahlart: "Karte",
+      storniert: null,
+      storniertMit: { id: storno.vorgangId },
+    });
     expect(await l.kasse.ladeBelegangaben(storno.vorgangId)).toMatchObject({ notiz: "Vertippt", storniert: { id: karte }, storniertMit: null });
   });
 

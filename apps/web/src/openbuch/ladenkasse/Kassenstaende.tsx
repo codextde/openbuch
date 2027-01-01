@@ -8,7 +8,12 @@ type Uebersicht = Awaited<ReturnType<typeof getKassenuebersicht>>;
 type Kasse = Uebersicht["kassen"][number];
 
 function Zustand({ kasse }: { kasse: Kasse }) {
-  if (kasse.problem) return <Status tone="danger" emphasis="urgent" detail={kasse.problem}>Gesperrt</Status>;
+  if (kasse.problem)
+    return (
+      <Status tone="danger" emphasis="urgent" detail={kasse.problem}>
+        Gesperrt
+      </Status>
+    );
   if (!kasse.tag) return <Status detail="seit dem letzten Abschluss kein Verkauf">Abgeschlossen</Status>;
   if (!kasse.tag.vonHeute)
     return (

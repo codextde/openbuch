@@ -67,7 +67,11 @@ function pflichtenVon({ kasse, tse, mitteilungen }: Zeile, heute: string): Melde
 
 async function zeilen(): Promise<Zeile[]> {
   const [kassen, mitteilungen] = await Promise.all([
-    db.select({ kasse: ladenkassen, tse: ladenkasseTse }).from(ladenkassen).innerJoin(ladenkasseTse, eq(ladenkasseTse.id, ladenkassen.tseId)).orderBy(asc(ladenkassen.createdAt)),
+    db
+      .select({ kasse: ladenkassen, tse: ladenkasseTse })
+      .from(ladenkassen)
+      .innerJoin(ladenkasseTse, eq(ladenkasseTse.id, ladenkassen.tseId))
+      .orderBy(asc(ladenkassen.createdAt)),
     db.select().from(ladenkasseMitteilungen).orderBy(asc(ladenkasseMitteilungen.createdAt)),
   ]);
   return kassen.map(({ kasse, tse }) => ({ kasse, tse, mitteilungen: mitteilungen.filter((m) => m.kasseId === kasse.id) }));
@@ -106,7 +110,9 @@ export async function merkeMitteilung(actor: string, input: z.input<typeof mitge
   const { am } = mitgeteiltSchema.parse(input);
   if (am > heute) throw new LadenkasseError("Der Tag liegt in der Zukunft.");
   const alle = await zeilen();
-  const neu = alle.flatMap((z) => pflichtenVon(z, heute).map((p) => ({ kasseId: p.kasseId, anlass: p.anlass, mitgeteiltAm: am, angaben: angabenZurKasse(z.kasse, z.tse), createdBy: actor })));
+  const neu = alle.flatMap((z) =>
+    pflichtenVon(z, heute).map((p) => ({ kasseId: p.kasseId, anlass: p.anlass, mitgeteiltAm: am, angaben: angabenZurKasse(z.kasse, z.tse), createdBy: actor })),
+  );
   if (neu.length === 0) throw new LadenkasseError("Es ist nichts offen.");
   await withActor(actor, (tx) => tx.insert(ladenkasseMitteilungen).values(neu));
 }

@@ -33,5 +33,8 @@ export async function kartenAnfrage({ anbieter, url, schluessel, kopf, method = 
   if (response.status === 401 || response.status === 403)
     throw new KarteAbgelehntError(`${anbieter} nimmt den Schlüssel nicht an oder er hat zu wenig Rechte.`, response.status);
   const { code, text } = grund(antwort);
-  throw new KarteAbgelehntError(`${anbieter} lehnt ab (${[response.status, code].filter(Boolean).join(", ")})${text ? `: ${text.slice(0, 200)}` : "."}`, response.status);
+  throw new KarteAbgelehntError(
+    `${anbieter} lehnt ab (${[response.status, code].filter(Boolean).join(", ")})${text ? `: ${text.slice(0, 200)}` : "."}`,
+    response.status,
+  );
 }

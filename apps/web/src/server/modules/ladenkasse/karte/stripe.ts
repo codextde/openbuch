@@ -25,9 +25,7 @@ const geraetSchema = z.object({
   device_type: z.string().catch(""),
   livemode: z.boolean(),
   status: z.string().nullish(),
-  action: z
-    .object({ status: z.string(), failure_code: z.string().nullish(), process_payment_intent: z.object({ payment_intent: ids }).nullish() })
-    .nullish(),
+  action: z.object({ status: z.string(), failure_code: z.string().nullish(), process_payment_intent: z.object({ payment_intent: ids }).nullish() }).nullish(),
 });
 const geraeteSchema = z.object({ data: z.array(geraetSchema), has_more: z.boolean().catch(false) });
 const zahlungSchema = z.object({ id: z.string().min(1), status: z.string(), amount_received: z.number().int(), currency: z.string() });
@@ -77,7 +75,9 @@ export function stripeKarten({ schluessel, geraet }: StripeZugang): Kartenanbiet
   const bezahlt = (zahlung: Zahlung, betrag: number): boolean => {
     if (zahlung.status !== "succeeded") return false;
     if (zahlung.currency === "eur" && zahlung.amount_received === betrag) return true;
-    throw new KarteUnklarError("Stripe hat einen anderen Betrag abgebucht als an der Kasse steht. Erstatte ihn im Stripe-Dashboard und tippe auf „Nicht bezahlt“.");
+    throw new KarteUnklarError(
+      "Stripe hat einen anderen Betrag abgebucht als an der Kasse steht. Erstatte ihn im Stripe-Dashboard und tippe auf „Nicht bezahlt“.",
+    );
   };
 
   return {
@@ -94,7 +94,13 @@ export function stripeKarten({ schluessel, geraet }: StripeZugang): Kartenanbiet
       }));
     },
     async starte({ id, betrag, zweck }, merke) {
-      const felder = { amount: String(betrag), currency: "eur", "allowed_payment_method_types[]": "card_present", capture_method: "automatic", description: zweck };
+      const felder = {
+        amount: String(betrag),
+        currency: "eur",
+        "allowed_payment_method_types[]": "card_present",
+        capture_method: "automatic",
+        description: zweck,
+      };
       const zahlung = lies(zahlungSchema, await frage("/payment_intents", felder, { "idempotency-key": `openbuch-${id}` }));
       await merke(zahlung.id);
       const auftrag = { payment_intent: zahlung.id, "process_config[skip_tipping]": "true", "process_config[enable_customer_cancellation]": "true" };

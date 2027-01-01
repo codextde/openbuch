@@ -38,7 +38,13 @@ async function beendeOffenen(bediener: Bediener, kasseId: string, jetzt: Date, a
   if (karte !== null) {
     await withActor(bediener.id, async (tx) => {
       const { kartenanbieter } = await sperreKasse(tx, kasseId);
-      await merkeZahlversuch(tx, bediener.id, offen, { ergebnis: "beleg", zahlungen: [{ art: "Unbar", name: kartenanbieter, betrag: karte }], gegeben: null }, jetzt);
+      await merkeZahlversuch(
+        tx,
+        bediener.id,
+        offen,
+        { ergebnis: "beleg", zahlungen: [{ art: "Unbar", name: kartenanbieter, betrag: karte }], gegeben: null },
+        jetzt,
+      );
     });
   } else if (!versuch) {
     if (!abbrechen) throw new LadenkasseError("An dieser Kasse läuft noch ein Verkauf. Kassiere ihn oder brich ihn ab, dann kannst du abschließen.");
@@ -125,7 +131,8 @@ export async function schliesseAb(bediener: Bediener, input: z.input<typeof absc
     await beendeOffenen(bediener, kasseId, jetzt, false);
     const tag = await offenerTag(kasseId);
     if (!tag) throw new LadenkasseError("Seit dem letzten Abschluss war nichts an dieser Kasse.");
-    if (bestand !== undefined && bestand !== (await bargeldstand(tag))) throw new LadenkasseError("Inzwischen hat sich das Bargeld geändert. Zähl noch einmal.");
+    if (bestand !== undefined && bestand !== (await bargeldstand(tag)))
+      throw new LadenkasseError("Inzwischen hat sich das Bargeld geändert. Zähl noch einmal.");
     return schliesseTag(bediener, tag, gezaehlt, jetzt);
   });
 }
