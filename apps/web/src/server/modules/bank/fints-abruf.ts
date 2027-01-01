@@ -8,6 +8,7 @@ import { BankError } from "./bank-error.ts";
 import { type Abrufstatus, mitErgebnis } from "./fints-ergebnis.ts";
 import { storeStatement } from "./statement-import.ts";
 import { BANK_SYNC_ACTOR } from "./bank-sync.ts";
+import { abrufQuelle } from "./openbuch/abruf-kennt-ab.ts";
 import { abrufplan } from "./openbuch/abruftakt.ts";
 import { syncStart } from "./abruf-beginn.ts";
 import { fintsGeheimnisLesen, fintsGeheimnisVerschluesseln } from "./fints-geheim.ts";
@@ -23,7 +24,6 @@ import { withActor } from "../../db/actor.ts";
 import { db, schema } from "../../db/index.ts";
 import type { BankConnectionAccount } from "../../db/schema.ts";
 import { fehlertext } from "../../fehlertext.ts";
-import { sha256Of } from "../../storage.ts";
 import { today as todayInGermany } from "../../today.ts";
 import { type AbrufAusloeser, type AbrufBezug, type AbrufKonto, bewerteUmsatzlauf, schreibeAbrufLauf } from "../abrufprotokoll/index.ts";
 
@@ -144,12 +144,7 @@ async function speichern(a: Abruf, index: number, konto: FintsKonto, statements:
   const statement = fintsStatement({ iban: account.iban, accountName: konto.product, statements, dateFrom: von, dateTo: a.today });
   const stored = await speichernMitVormerkungen(a.actor, account.bankAccountId, fintsVormerkungen(statements), async (tx) => {
     await assertVerbunden(a, tx);
-    return storeStatement(
-      tx,
-      statement,
-      { filename: `FinTS-Abruf ${a.bankName} ${a.today}`, sha256: sha256Of(Buffer.from(JSON.stringify(statements), "utf8")) },
-      account.bankAccountId,
-    );
+    return storeStatement(tx, statement, abrufQuelle(a, statements, von), account.bankAccountId);
   });
   a.neu = (a.neu ?? 0) + stored.added;
   a.bezug.push({

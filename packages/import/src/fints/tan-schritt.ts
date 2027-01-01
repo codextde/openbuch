@@ -12,7 +12,7 @@ import type { ClientResponse, FinTSClient } from "lib-fints";
  */
 
 /** Umsatzabruf als MT940 (HKKAZ) oder CAMT (HKCAZ); lib-fints wählt selbst */
-const UMSATZABRUF = new Set(["HKKAZ", "HKCAZ"]);
+export const UMSATZABRUF = new Set(["HKKAZ", "HKCAZ"]);
 
 /** „Dialog abgebrochen - starke Authentifizierung erforderlich“ (Rückmeldungscodes der DK, Stand 03.02.2026) */
 const SCA_ERFORDERLICH = 9075;

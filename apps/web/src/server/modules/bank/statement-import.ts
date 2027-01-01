@@ -31,6 +31,7 @@ import { sha256Of } from "../../storage.ts";
 import { merkeFunde, ohneZurueckgenommene } from "./import-zuruecknehmen.ts";
 import { quellenHinweis } from "./quellen.ts";
 import { normalizeIban } from "./accounts.ts";
+import { merkeKenntAb } from "./openbuch/abruf-kennt-ab.ts";
 import { dateiVorAbruf, stichtagAmKonto, type AbrufAusgelassen, type DateiStichtagModus } from "./datei-stichtag.ts";
 import { abrufNachStilllegungAblehnen, dateiBisStilllegung, type StilllegungAusgelassen } from "./datei-stilllegung.ts";
 import { dateiNachVonHand, letzterEintragVonHand, type VonHandAusgelassen } from "./datei-von-hand.ts";
@@ -98,7 +99,7 @@ export async function importStatement(
 export async function storeStatement(
   tx: Tx,
   eingang: ParsedStatement,
-  source: { filename: string; sha256: string; csvMapping?: BankCsvMapping; amazonReportId?: string },
+  source: { filename: string; sha256: string; csvMapping?: BankCsvMapping; amazonReportId?: string; kenntAb?: string },
   accountId: string | null,
   stichtagModus?: DateiStichtagModus,
 ): Promise<ImportResult> {
@@ -161,6 +162,8 @@ export async function storeStatement(
     alsoLock: [...planned.paypalMatches.values()].flat(),
   });
   const { importId, transactionIds } = await insertStatement(tx, account.id, statement, source, fresh, transactions.length - fresh.length);
+  // Nach Umsätzen von Hand beginnt der Import am Tag danach
+  if (!handTeil) await merkeKenntAb(tx, importId, statement, source.kenntAb);
   for (const [hash, originals] of planned.paypalMatches) {
     const id = transactionIds.get(hash);
     if (id) await paypalVerdachtSpeichern(tx, id, originals);

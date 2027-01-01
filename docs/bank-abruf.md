@@ -26,6 +26,8 @@ Bei FinTS hängt der gespeicherte Zeitraum vom gemeldeten Kontostand ab.
 - Ohne Buchungen bleibt der angefragte Beginn erhalten, damit er weiter gilt, wenn du das Konto erneut auswählst.
 - Ohne passenden Endsaldo bleibt der angefragte Zeitraum erhalten.
 
+Den angefragten Tag merkt sich OpenBuch zu jedem Abruf. Für den [Mahnlauf](rechnungen-mahnen.md#wann-openbuch-anhält) und den Kontostand zum Stichtag zählen ruhige Tage vor der ersten Buchung deshalb nicht als Lücke. Nennt die Bank, wie viele Tage zurück sie Umsätze herausgibt, zählt nur diese Zeit.
+
 ## Vorgemerkte Umsätze
 
 - **Anzeige:** Vorgemerkte Umsätze stehen grau über der Liste, soweit die Bank sie nennt, mit dem Stand des letzten Abrufs. Du kannst sie suchen und nach Zeitraum filtern, aber nicht zuordnen; in Kontostand, Auswertungen und Bankdateien des Exports fehlen sie.

@@ -155,6 +155,7 @@
   "manual_dispatches": "exporte",
   "moco_connection": "inhaber",
   "moco_recurring_templates": "exporte",
+  "openbuch_abruf_beginn": "exporte",
   "openbuch_afa_einstellung": "exporte",
   "openbuch_anlagen_afa_storno": "exporte",
   "openbuch_anlagen_angaben": "exporte",

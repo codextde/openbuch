@@ -8,6 +8,7 @@ import { fruehereIbans } from "./konto-ibans.ts";
 import { openItems } from "./offene-posten.ts";
 import { nichtPrivat } from "./privat-kennzeichnung.ts";
 import { FORMAT_VON_HAND } from "./von-hand.ts";
+import { importKenntAb } from "../../db/openbuch/bankabgleich.ts";
 import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 
 /*
@@ -44,7 +45,7 @@ async function umsaetzeBis(ibans: readonly string[]): Promise<(iban: string, sei
       kontoId: a.id,
       iban: a.iban,
       format: i.format,
-      von: i.periodFrom,
+      von: importKenntAb,
       bis: sql<string>`least(${vollstaendigBis}, ${importTag})::text`,
       anfang: i.openingBalance,
       ende: i.closingBalance,

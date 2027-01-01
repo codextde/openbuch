@@ -2,7 +2,7 @@ import { geldkonto, type Cents, type Kontenrahmen } from "@haben/core";
 import { and, asc, desc, eq, gte, isNotNull, isNull, lte, notInArray, sql } from "drizzle-orm";
 import { bankOpenAmountSql } from "../../db/bank-open.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
-import { importGilt, importZurueckgenommen } from "../../db/openbuch/bankabgleich.ts";
+import { abgleichBeginn, importGilt } from "../../db/openbuch/bankabgleich.ts";
 
 /*
  * Bank gegen Kontoauszug (#1116): je Bankkonto der Endsaldo des letzten Kontoauszugs gegen das Journal. Ein Bankkonto
@@ -22,30 +22,6 @@ export interface BankZeile {
   posten: string;
   journal: Cents;
   auszug: Cents;
-}
-
-/**
- * Ältere FinTS-Importe beginnen beim angefragten Tag, auch wenn die Bank erst später geliefert hat (#4348).
- * Im Anfangssaldo stecken die nachgeholten älteren Umsätze schon. Für die Wahl des ersten Auszugs zählt
- * deshalb der erste Umsatz des Imports. Von übersprungenen Dubletten ist nur die Anzahl gespeichert.
- * Bei einem vorne verkürzten Abruf sind es die jüngsten damals schon bekannten Umsätze des Zeitraums.
- * Ein reiner Endsaldo enthält den Stichtag bereits, als Anfangssaldo gilt er erst am Folgetag.
- */
-function abgleichBeginn() {
-  const bi = schema.bankImports;
-  const imZeitraum = sql`u.bank_account_id = ${bi.bankAccountId} and u.booking_date between ${bi.periodFrom} and ${bi.periodTo}`;
-  const neu = sql`(select min(u.booking_date) from bank_transactions u where ${imZeitraum} and u.import_id = ${bi.id})`;
-  const wiederholt = sql`(select min(d.booking_date) from (
-    select u.booking_date from bank_transactions u
-    where ${imZeitraum} and u.import_id <> ${bi.id} and u.created_at <= ${bi.createdAt}
-      and not exists (select 1 from ${importZurueckgenommen} z where u.import_id in (z.import_id, z.gegen_import_id))
-    order by u.booking_date desc limit ${bi.skipped}
-  ) d)`;
-  return sql<string>`case
-    when ${bi.format} <> 'fints' then ${bi.periodFrom}
-    when ${bi.added} = 0 and ${bi.skipped} = 0 then ${bi.periodTo} + 1
-    else coalesce(least(${neu}, ${wiederholt}), ${bi.periodFrom})
-  end`;
 }
 
 export async function bankZeilen(q: Db | Tx = db): Promise<BankZeile[]> {

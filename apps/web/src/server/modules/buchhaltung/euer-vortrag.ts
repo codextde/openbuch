@@ -13,7 +13,7 @@ import {
 import { and, asc, eq, isNotNull, isNull, lt, ne, sql } from "drizzle-orm";
 import { bankDuplicateConfirmedSql } from "../../db/bank-open.ts";
 import { type Db, db, schema, type Tx } from "../../db/index.ts";
-import { importGilt } from "../../db/openbuch/bankabgleich.ts";
+import { abgleichBeginn, importGilt, importKenntAb } from "../../db/openbuch/bankabgleich.ts";
 import { ladeKontoUebersetzung, loadOwnAccountParents } from "../eigene-konten/index.ts";
 import { loadCompany, wirtschaftsjahrEinstellung } from "../stammdaten/index.ts";
 import { accountName } from "./journal.ts";
@@ -75,18 +75,19 @@ async function bankAnfaenge(kr: Kontenrahmen, q: Db | Tx): Promise<Anfang[]> {
     .selectDistinctOn([o.bankAccountId], { id: o.bankAccountId, betrag: o.amount, stichtag: o.cutoff })
     .from(o)
     .orderBy(o.bankAccountId, sql`${o.createdAt} desc`);
+  const beginn = abgleichBeginn();
   const auszuege = await q
-    .selectDistinctOn([i.bankAccountId], { id: i.bankAccountId, betrag: i.openingBalance, von: i.periodFrom })
+    .selectDistinctOn([i.bankAccountId], { id: i.bankAccountId, betrag: i.openingBalance, von: sql<string | null>`(${beginn})::text`, seit: importKenntAb })
     .from(i)
     .where(and(isNotNull(i.periodFrom), isNotNull(i.openingBalance), importGilt))
-    .orderBy(i.bankAccountId, asc(i.periodFrom), asc(i.createdAt));
+    .orderBy(i.bankAccountId, asc(beginn), asc(i.createdAt));
   const result: Anfang[] = [];
   for (const konto of konten) {
     const hand = vonHand.find((h) => h.id === konto.id);
     const auszug = auszuege.find((x) => x.id === konto.id);
     const staende = [
-      ...(hand ? [{ ab: addDays(hand.stichtag, 1), betrag: hand.betrag }] : []),
-      ...(auszug?.von && auszug.betrag !== null ? [{ ab: auszug.von, betrag: auszug.betrag }] : []),
+      ...(hand ? [{ ab: addDays(hand.stichtag, 1), betrag: hand.betrag, seit: null }] : []),
+      ...(auszug?.von && auszug.betrag !== null ? [{ ab: auszug.von, betrag: auszug.betrag, seit: auszug.seit }] : []),
     ].sort((x, y) => x.ab.localeCompare(y.ab));
     const stand = staende[0];
     if (!stand) continue;
@@ -94,7 +95,7 @@ async function bankAnfaenge(kr: Kontenrahmen, q: Db | Tx): Promise<Anfang[]> {
       .select({ summe: sql<string>`coalesce(sum(${t.amount}), 0)`, erster: sql<string | null>`min(${t.bookingDate})::text` })
       .from(t)
       .where(and(eq(t.bankAccountId, konto.id), lt(t.bookingDate, stand.ab), sql`not ${bankDuplicateConfirmedSql}`));
-    result.push({ account: geldkonto(kr, konto), saldo: stand.betrag - Number(davor!.summe), ab: davor!.erster ?? stand.ab });
+    result.push({ account: geldkonto(kr, konto), saldo: stand.betrag - Number(davor!.summe), ab: davor!.erster ?? stand.seit ?? stand.ab });
   }
   return result;
 }

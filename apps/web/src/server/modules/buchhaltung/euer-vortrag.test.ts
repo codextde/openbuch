@@ -99,6 +99,28 @@ describe.skipIf(!testDatabaseUrl)("Saldenvortrag bei der EÜR und Wechsel des Ko
     expect(gebucht.get("1200")).toMatchObject({ eroeffnung: 0, saldo: -12_345 });
   });
 
+  it("nimmt den Anfangssaldo eines älteren FinTS-Abrufs am Tag seines ersten Umsatzes, nicht am angefragten (#4348)", async () => {
+    const [konto] = await sql`insert into bank_accounts (name, purpose, iban) values ('Girokonto', 'geschaeft', 'DE89370400440532013000') returning id`;
+    const auszug = async (format: string, von: string, bis: string, anfang: number | null, umsaetze: [string, number][]) => {
+      const [i] = await sql`insert into bank_imports (bank_account_id, filename, sha256, format, period_from, period_to, opening_balance, closing_balance, added, skipped)
+        values (${konto!.id}, ${format}, ${crypto.randomUUID()}, ${format}, ${von}, ${bis}, ${anfang},
+          ${anfang === null ? null : umsaetze.reduce((s, [, betrag]) => s + betrag, anfang)}, ${umsaetze.length}, 0) returning id`;
+      for (const [tag, betrag] of umsaetze)
+        await sql`insert into bank_transactions (bank_account_id, import_id, booking_date, amount, dedup_hash)
+          values (${konto!.id}, ${i!.id}, ${tag}, ${betrag}, ${crypto.randomUUID()})`;
+    };
+    // Angefragt ab 01.01., geliefert ab 02.10.; was davor war, kam als Datei nach
+    await auszug("fints", "2025-01-01", "2025-12-31", 300_000, [["2025-10-02", 5_000]]);
+    // Solange nichts davor bekannt ist, zählt der Saldo ab dem angefragten Tag
+    const fruehjahr = await buchhaltung.saldenlisteMitVortrag({ from: "2025-01-01", to: "2025-04-01" });
+    expect(fruehjahr.find((r) => r.account === "1200")).toMatchObject({ eroeffnung: 300_000 });
+    await auszug("dkb-csv", "2025-02-01", "2025-06-30", null, [
+      ["2025-02-10", 300_000],
+      ["2025-06-15", -100_000],
+    ]);
+    expect((await salden(2025)).get("1200")).toMatchObject({ eroeffnung: 100_000, vortrag: 100_000 });
+  });
+
   it("zählt einen im alten Kontenrahmen gebuchten Anfangsbestand auch nach dem Wechsel nur einmal", async () => {
     await bankkonto(500_000, "2024-12-31");
     await buche("2025-01-01", "1200", "9000", 500_000);
