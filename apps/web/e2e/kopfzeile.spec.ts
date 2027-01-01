@@ -5,7 +5,7 @@ import { enterFreeText, kundeWaehlen, neuenKontaktOeffnen } from "./einrichtung.
 import { HANDY, kopfUnterkante, LAPTOP, leisteOberkante, sichtbar, statusBleibtSichtbar, zumEnde } from "./kopfzeile.ts";
 import { bezeichnungFeld } from "./positionen.ts";
 import { kombinationen } from "./nacht.ts";
-import { gehe } from "./warten.ts";
+import { aufgeklappt, gehe } from "./warten.ts";
 
 /**
  * Fester Seitenkopf (#356): Titel, Status und Hauptaktionen bleiben beim Scrollen stehen, in den Einstellungen am
@@ -244,7 +244,10 @@ test("Einstellungen am Handy, rückwärts tabben: weder Überschrift zum Aufklap
   });
   await test.step("aufgeklappt: die Felder der Abschnitte", async () => {
     // Felder in zugeklappten Abschnitten erreicht der Fokus nicht (#1253)
-    for (const abschnitt of await page.locator(".settings-content details > summary").all()) await abschnitt.click();
+    for (const abschnitt of await page.locator(".settings-content details > summary").all()) {
+      await abschnitt.click();
+      await aufgeklappt(abschnitt.locator(".."));
+    }
     const felder = page.locator(".settings-content").locator("input:not([type=hidden]), select, textarea");
     await felder.last().focus();
     let geprueft = 0;

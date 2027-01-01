@@ -779,7 +779,7 @@ test("Beleg am Handy: Blättern in einer Zeile, Position mittig, nichts ragt aus
   const beleg = await firstLink(page, BELEG_GRUNDBESTAND, /^\/belege\/[0-9a-f-]{36}$/);
   for (const width of [320, 375]) {
     await page.setViewportSize({ width, height: 800 });
-    await page.goto(beleg!);
+    await gehe(page, beleg!);
     const blaettern = page.getByRole("group", { name: "Zwischen Belegen wechseln" });
     await expect(blaettern.getByRole("button", { name: /Nächster/ })).toBeVisible();
     const [vor, position, weiter] = await Promise.all([
