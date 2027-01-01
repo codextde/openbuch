@@ -399,6 +399,8 @@ describe.skipIf(!testDatabaseUrl)("REST-API Nummernkreise (Postgres, #3689)", ()
       const extern = await token(["rechnungen:extern"]);
       const erlaubt: string[] = [];
       for (const route of routes) {
+        // Mehr Endpunkte, als ein Token in einer Minute aufrufen darf
+        mcpServer.resetRateLimitForTests();
         const { status } = await send(extern, route.method, route.path.replace(/\{\w+\}/g, unbekannt));
         if (status !== 403) erlaubt.push(`${route.method} ${route.path}`);
       }
