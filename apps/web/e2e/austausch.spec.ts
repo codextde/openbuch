@@ -41,6 +41,9 @@ test("Frage am Beleg, Antwort der Steuerberatung, Empfehlung für den Export", a
   await expect(page.getByText("Empfehlung gespeichert.")).toBeVisible();
 
   await gehe(owner, "/");
+  // Zum Jahreswechsel stehen mehr Fristen davor, dann liegt die Frage unter „weitere“
+  const weitere = owner.getByRole("button", { name: /^\d+ weitere$/ });
+  if (await weitere.isVisible()) await weitere.click();
   await expect(owner.getByText("1 Frage der Steuerberatung")).toBeVisible();
   await gehe(owner, "/austausch");
   await expect(owner.getByText("Ganz, es ist nur betrieblich genutzt.")).toBeVisible();

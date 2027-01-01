@@ -51,12 +51,16 @@ import { Zahlungshinweise } from "../../components/Zahlungshinweise.tsx";
 import { einrichtungsAufgaben } from "../../lib/einrichtung.ts";
 import { offeneAfaText } from "../../lib/offene-afa.ts";
 import { AufgabenKarte } from "../../openbuch/aufgaben/AufgabenKarte.tsx";
+import { ErsteSchritte } from "../../openbuch/einrichtung/ErsteSchritte.tsx";
+import { vorEinrichtung } from "../../openbuch/einrichtung/vor-einrichtung.ts";
+import { AFA_DOPPELT } from "../../openbuch/uebersicht/afa-doppelt.ts";
 import { holeAufgabenKarte } from "../../server/functions/kontaktpflege.ts";
 import { Sicherheitsmeldungen } from "../../openbuch/zahlungen/Sicherheitsmeldungen.tsx";
 import { ermutigung, gruss } from "../../lib/begruessung.ts";
 import { useBereichAktiv } from "../../lib/use-bereich.ts";
 import diagramm from "../../styles/auswertungen.css?url";
 import styles from "../../styles/uebersicht.css?url";
+import einrichtungStile from "../../styles/einrichtung.css?url";
 
 export const Route = createFileRoute("/_app/")({
   loader: async () => {
@@ -111,7 +115,7 @@ export const Route = createFileRoute("/_app/")({
       frei,
     };
   },
-  head: () => ({ meta: [{ title: tabTitel("Übersicht") }], links: [diagramm, styles].map((href) => ({ rel: "stylesheet", href })) }),
+  head: () => ({ meta: [{ title: tabTitel("Übersicht") }], links: [diagramm, styles, einrichtungStile].map((href) => ({ rel: "stylesheet", href })) }),
   component: OverviewPage,
 });
 
@@ -191,7 +195,8 @@ function einstellungsAufgaben(data: UebersichtDaten, backup: Awaited<ReturnType<
     todos.push({ title: "Firmendaten vervollständigen", detail, action: "Ergänzen", tone: "warn", to: "/einstellungen", bereich: "firma" });
   }
   if (!data.certificate) {
-    if (meldet && elsterHinweise)
+    // Ohne ERiC geht der Weg über Mein ELSTER, dafür braucht OpenBuch kein Zertifikat; die Seite der Meldung erklärt beides
+    if (meldet && elsterHinweise && data.mode !== "simuliert")
       todos.push({
         title: "ELSTER-Zertifikat hinterlegen",
         detail: "Die .pfx-Datei aus Mein ELSTER wird zum Senden gebraucht",
@@ -245,15 +250,6 @@ function einstellungsAufgaben(data: UebersichtDaten, backup: Awaited<ReturnType<
 }
 
 /** Abschreibung und Privatnutzung abgeschlossener Jahre, je Jahr eine Aufgabe */
-const AFA_DOPPELT: Todo = {
-  id: "afa-doppelt",
-  title: "Doppelt gebuchte AfA stornieren",
-  detail: "Der Monat steht mehrfach im Journal",
-  action: "Ansehen",
-  tone: "warn",
-  to: "/anlagen",
-};
-
 function afaAufgaben(offen: { year: number; count: number; vehicles: number }[]): Todo[] {
   return offen.map((afa) => ({
     id: `afa-${afa.year}`,
@@ -327,24 +323,26 @@ function OverviewPage() {
       to: "/rechnungen",
     });
   }
-  todos.push(...belegeAufgaben(data.belegeOffen), ...einstellungsAufgaben(data, data.backup, elsterHinweise));
+  const leer = ohneKennzahlen(data, stand.vorStart);
+  todos.push(...belegeAufgaben(data.belegeOffen));
+  todos.push(...einstellungsAufgaben(...(einrichtung?.fehlt ? vorEinrichtung(data) : ([data, data.backup, elsterHinweise] as const))));
 
   const geordnet = ordneAufgaben(todos);
   const satz = ermutigung(jetzt, geordnet.length === 0);
   // Steht die Voranmeldung nicht unter den sichtbaren Aufgaben (gesendet, keine Pflicht oder hinter „n weitere“), bleibt der Weg hier
   const voranmeldungOffen = geordnet.slice(0, shownAtFirst(geordnet.length)).some((todo) => todo.to === "/umsatzsteuer/$zeitraum");
-  const leer = ohneKennzahlen(data, stand.vorStart);
   const kontenSichtbar = data.karten.some(({ id, sichtbar }) => id === "konten" && sichtbar);
   const inhalt: KartenInhalt = {
     geschaeftsentwicklung: leer ? null : <Geschaeftsentwicklung gespeichert={data.karten.find(({ id }) => id === "geschaeftsentwicklung")?.ansicht ?? "bwa"} />,
     kennzahlen: leer ? null : <UebersichtKennzahlen data={data} stand={stand} mitKonto={!kontenSichtbar} />,
-    aufgaben: <AufgabenKarte stand={data.aufgaben} />,
+    aufgaben: data.aufgaben.aufgaben.length === 0 ? null : <AufgabenKarte stand={data.aufgaben} />,
     konten: ohneKonten(data.invoices) ? null : (
       <KontenKarte bank={data.invoices.bank} kasse={data.invoices.kasse} abrufbar={data.invoices.abrufbar} frei={data.frei} />
     ),
     arbeit: nichtsOffen(data.invoices.arbeit, angebote) ? null : <OffeneArbeitKarte arbeit={data.invoices.arbeit} angebote={angebote} mahnwesen={mahnwesen} />,
-    voranmeldungen: vatRequired || data.recent.length > 0 ? <LetzteVoranmeldungen data={data} elsterHinweise={elsterHinweise} laufend={data.laufend} /> : null,
-    rechnungen: <LetzteRechnungen recent={data.invoices.recent} schreiben={schreiben} />,
+    voranmeldungen:
+      (vatRequired && !leer) || data.recent.length > 0 ? <LetzteVoranmeldungen data={data} elsterHinweise={elsterHinweise} laufend={data.laufend} /> : null,
+    rechnungen: leer ? <ErsteSchritte data={data} schreiben={schreiben} /> : <LetzteRechnungen recent={data.invoices.recent} schreiben={schreiben} />,
   };
 
   return (
@@ -366,7 +364,7 @@ function OverviewPage() {
           <UebersichtAnpassen karten={data.karten} inhalt={inhalt} />
           <BelegUploadKnoepfe />
           {angebote && (
-            <Link to="/angebote/neu" className="btn">
+            <Link to="/angebote/neu" className="btn kopf-angebot">
               Neues Angebot
             </Link>
           )}
@@ -384,7 +382,9 @@ function OverviewPage() {
 
       <Sicherheitsmeldungen {...data.sicherheit} />
 
-      {data.mode === "simuliert" && (vatRequired || (data.kleinunternehmer && sendetVoranmeldung(data))) && elsterHinweise && <EricHinweis />}
+      {data.mode === "simuliert" && data.certificate && (vatRequired || (data.kleinunternehmer && sendetVoranmeldung(data))) && elsterHinweise && (
+        <EricHinweis />
+      )}
 
       {data.kleinunternehmerStand && <KleinunternehmerHinweise stand={data.kleinunternehmerStand} />}
 

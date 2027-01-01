@@ -148,13 +148,20 @@ const lohnText = `Lohn ${lohnMonatsname} ${lohnJahr} · Erika Gesellschafter`;
 const lohnSeite = `/lohn?jahr=${lohnJahr}&monat=${lohnMonat}`;
 const buchungenSeite = `/buchungen?jahr=${lohnJahr}&monat=${lohnMonat}`;
 
+/** Eine Seite aus dem zugeklappten Abschnitt „Alle Seiten zum Lohn“ */
+async function lohnSeiteOeffnen(name: string) {
+  const seiten = page.getByRole("region", { name: "Alle Seiten zum Lohn" });
+  await seiten.getByRole("heading", { name: "Alle Seiten zum Lohn" }).click();
+  await seiten.getByRole("link", { name }).click();
+}
+
 test("Lohn: Gesellschafter-Geschäftsführer anlegen, im laufenden Monat abrechnen, festschreiben und buchen, PDF, Lohnkonto, Auszahlung und Storno", async () => {
   const bmf = LOHN_BMF[lohnJahr];
   test.skip(!bmf, `Beträge für ${lohnJahr} aus dem BMF-Steuerrechner in LOHN_BMF ergänzen`);
   await go(lohnSeite);
   const nav = page.getByRole("navigation", { name: "Hauptnavigation" });
   await expect(nav.getByRole("group", { name: "Personal" }).getByRole("link", { name: "Lohn" })).toBeVisible();
-  await expect(page.getByText(/Noch keine Mitarbeiter\. Den ersten legst du mit „Mitarbeiter anlegen“ an/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Wer rechnet den Lohn ab?" })).toBeVisible();
   expect(await axe(), "/lohn ohne Mitarbeiter").toEqual([]);
   await page.getByRole("link", { name: "Mitarbeiter anlegen" }).click();
   await page.waitForURL("**/lohn/mitarbeiter/neu");
@@ -222,7 +229,7 @@ test("Lohn: Gesellschafter-Geschäftsführer anlegen, im laufenden Monat abrechn
 
   // Lohnsteuer-Anmeldung des Monats: Kennzahlen aus der festgeschriebenen Abrechnung, Ausfüllliste ohne Hersteller-ID, prüfen
   await go(lohnSeite);
-  await page.getByRole("link", { name: "Lohnsteuer-Anmeldung" }).click();
+  await lohnSeiteOeffnen("Anmeldung der Lohnsteuer");
   await page.waitForURL(/\/lohn\/anmeldung\/\d{4}(-(\d{2}|Q[1-4]))?$/);
   await go(`/lohn/anmeldung/${lohnJahr}-${mm}`);
   const turnus = page.getByRole("region", { name: `Anmeldungszeitraum ${lohnJahr}` });
@@ -386,7 +393,7 @@ test("Lohnsteuerbescheinigung: Austritt im Vormonat, Werte, Entwurf und Ausdruck
   await bestaetigen(page, "Entwurf löschen");
   await expect(erika.getByRole("button", { name: "Entwurf löschen" })).toHaveCount(0);
 
-  await page.getByRole("link", { name: `Lohnsteuerbescheinigungen ${lohnJahr}` }).click();
+  await lohnSeiteOeffnen(`Lohnsteuerbescheinigungen ${lohnJahr}`);
   await page.waitForURL(`**/lohn/bescheinigung/${lohnJahr}`);
   await warteAufSeite(page);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Lohnsteuerbescheinigungen ${lohnJahr}`);
@@ -632,7 +639,8 @@ test("Spende und Zuschuss: nur mit Sphären, in Kasse und Bank ohne Umsatzsteuer
   // Die Aufstellung zum Gesamtumsatz nennt beide Arten für sich
   await go("/auswertungen");
   const einordnung = page.getByLabel("Einordnung", { exact: true });
-  // Mit ungeklärten Quellen steht der Abschnitt schon offen
+  // Für eine GmbH steht der Gesamtumsatz zugeklappt am Ende; mit ungeklärten Quellen ist der Abschnitt darin schon offen
+  await page.getByRole("heading", { name: /^Gesamtumsatz/ }).click();
   if (!(await einordnung.isVisible())) await page.getByRole("button", { name: /Berechnungsgrundlage/ }).click();
   await einordnung.selectOption("all");
   await expect(page.getByText("Sammlung Sommerfest · Spende (erhalten)")).toBeVisible();

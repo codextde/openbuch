@@ -21,6 +21,7 @@ const kaution: PlanpostenStand = {
 };
 const stand = vi.hoisted(() => ({ rolle: "inhaber", planposten: undefined as string | undefined }));
 
+vi.mock("../../openbuch/auswertungen/Reiter.tsx", () => ({ AuswertungenReiter: () => null }));
 vi.mock("../../server/functions/liquiditaet.ts", () => ({ getLiquiditaet: vi.fn() }));
 vi.mock("../../components/PlanpostenDialog.tsx", () => ({
   PlanpostenDialog: ({ planposten }: { planposten: PlanpostenStand | null }) => createElement("dialog", null, planposten?.text ?? "neu"),

@@ -10,6 +10,7 @@ import { tabTitel } from "../../../lib/tab-titel.ts";
 import { holeKontaktkonto } from "../../../server/functions/kontaktkonto.ts";
 import type { Bewegung } from "../../../server/modules/auswertungen/index.ts";
 import tabellenStyles from "../../../styles/auswertungen.css?url";
+import { berichtsZeit } from "../../../openbuch/auswertungen/berichtszeit.ts";
 import styles from "../../../styles/openbuch-kontakte.css?url";
 
 /*
@@ -20,7 +21,9 @@ export const Route = createFileRoute("/_app/kontakte/$id_/konto")({
   validateSearch: kontoSuche,
   loaderDeps: ({ search }) => search,
   loader: ({ params, deps, context }) =>
-    holeKontaktkonto({ data: { id: params.id, seite: deps.seite ?? null, zeitraum: kontoWahl(deps, context.wirtschaftsjahrBeginn).zeitraum } }),
+    holeKontaktkonto({
+      data: { id: params.id, seite: deps.seite ?? null, zeitraum: kontoWahl(deps, context.wirtschaftsjahrBeginn, berichtsZeit(context)).zeitraum },
+    }),
   head: ({ loaderData }) => ({
     meta: [{ title: tabTitel(`${TITEL[loaderData?.seite ?? "kunde"]} ${loaderData?.kontakt.name ?? ""}`.trim()) }],
     links: [
@@ -74,10 +77,10 @@ function ZeitraumImKopf({
 
 function KontoPage() {
   const { kontakt, seite, konto, zeitraum, archiv } = Route.useLoaderData();
-  const { wirtschaftsjahr, wirtschaftsjahrBeginn } = Route.useRouteContext();
+  const { wirtschaftsjahr, wirtschaftsjahrBeginn, berichtsTag } = Route.useRouteContext();
   const suche = Route.useSearch();
   const navigate = Route.useNavigate();
-  const wahl = kontoWahl(suche, wirtschaftsjahrBeginn);
+  const wahl = kontoWahl(suche, wirtschaftsjahrBeginn, berichtsZeit({ berichtsTag }));
   const neu: Neu = (s) => void navigate({ search: (prev) => ({ ...prev, ...s }) });
   const datei = (format: Parameters<typeof kontoDateiAdresse>[1]) => kontoDateiAdresse(kontakt.id, format, seite, zeitraum);
   return (

@@ -1,14 +1,15 @@
 import { useRouteContext } from "@tanstack/react-router";
 import { useState } from "react";
-import { jahrText } from "../../lib/jahre.ts";
+import { jahrText, laufendesJahr } from "../../lib/jahre.ts";
 import { ZeitraumFeld } from "../DatevDownload.tsx";
 import { Field } from "../Field.tsx";
 import { DatevBelegpaket } from "./DatevBelegpaket.tsx";
 
 /** Belege mit Rechnungsdaten für eine Kanzlei, die selbst bucht: ohne Buchungsstapel, ohne Berater- und Mandantennummer */
 export function DatevVorschlagCard({ years, aktuellesJahr }: { years: number[]; aktuellesJahr: number }) {
-  const { wirtschaftsjahr } = useRouteContext({ from: "/_app" });
-  const [year, setYear] = useState(years.includes(aktuellesJahr) ? aktuellesJahr : (years[0] ?? aktuellesJahr));
+  const { wirtschaftsjahr, wirtschaftsjahrBeginn, berichtsTag } = useRouteContext({ from: "/_app" });
+  const vorgabe = Math.min(aktuellesJahr, laufendesJahr(wirtschaftsjahrBeginn, berichtsTag));
+  const [year, setYear] = useState(years.includes(vorgabe) ? vorgabe : (years[0] ?? vorgabe));
   const [zeitraumKey, setZeitraumKey] = useState("");
   const [zeigen, setZeigen] = useState(false);
   return (

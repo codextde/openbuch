@@ -28,7 +28,7 @@ async function loeschen(page: Page) {
 
 test("Planung: Vorschlag ansehen, anlegen, nach dem Neuladen da, löschen", async ({ page }) => {
   await gehe(page, "/auswertungen");
-  await page.locator(".page-head").getByRole("link", { name: "Planung" }).click();
+  await page.getByRole("navigation", { name: "Auswertungen", exact: true }).getByRole("link", { name: "Planung" }).click();
   await expect(page).toHaveURL(new RegExp(`/auswertungen/planung\\?jahr=${currentYear()}$`));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Planung ${currentYear()}`);
 
@@ -329,7 +329,7 @@ test("Planung: Die geöffnete Position ist getönt, auch in der stehenden Spalte
 });
 
 test("Auswertungen: „Planung“ nimmt das gewählte Jahr mit, wenn es sich planen lässt", async ({ page }) => {
-  const link = page.locator(".page-head").getByRole("link", { name: "Planung" });
+  const link = page.getByRole("navigation", { name: "Auswertungen", exact: true }).getByRole("link", { name: "Planung" });
   await gehe(page, `/auswertungen?jahr=${JAHR}`);
   await expect(link).toHaveAttribute("href", `/auswertungen/planung?jahr=${JAHR}`);
   await gehe(page, "/auswertungen?jahr=2000");

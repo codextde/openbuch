@@ -56,6 +56,9 @@ function appKontext(state: AuthState, user: SeitenUser) {
     wirtschaftsjahrBeginn: state.wirtschaftsjahrBeginn,
     // Für jahrText, stichtagText und zeitraumText (lib/jahre.ts): Beginn und Gründungstag (#2881)
     wirtschaftsjahr: { beginnMonat: state.wirtschaftsjahrBeginn, gruendung: state.gruendung } satisfies WirtschaftsjahrEinstellung,
+    berichtsTag: state.berichtsTag,
+    sphaeren: state.sphaeren,
+    betriebe: state.betriebe,
     kontenrahmen: state.kontenrahmen ?? "SKR03",
     eigeneSeiten: state.eigeneSeiten,
     hatMitarbeiter: state.hatMitarbeiter,

@@ -188,8 +188,9 @@ describe("Voranmeldung: weniger Hinweise über den Zahlen (#1253, Punkt 32)", ()
       figures: mitIgLieferung,
     });
     const oben = hinweise(html);
-    // ERiC, Hersteller-ID, die Warnung zu den Ausgaben und ein gebündelter Hinweis; vorher je einer für die fünf weiteren
-    expect(banner(oben)).toBe(4);
+    // Die Einrichtung in einem Hinweis, die Warnung zu den Ausgaben und ein gebündelter Hinweis; vorher je einer für die fünf weiteren
+    expect(banner(oben)).toBe(3);
+    expect(oben).toMatch(/Senden ist noch nicht eingerichtet, abgeben kannst du trotzdem in Mein ELSTER:[\s\S]*?Abgabe in Mein ELSTER[\s\S]*?ERiC einrichten/);
     const gebuendelt = oben.match(/<div class="banner banner-info"[^>]*>(?:(?!<div class="banner)[\s\S])*?banner-list[\s\S]*?<\/ul>/)?.[0] ?? "";
     for (const text of ["Zahlungseingänge im Zeitraum", "Rechnungsentwurf mit Datum", "Zur Zusammenfassenden Meldung", "Zur Bank", "Zu den Rechnungen"]) {
       expect(gebuendelt, text).toContain(text);

@@ -22,6 +22,7 @@ import {
   stelleRueckfrage,
   zuKlaeren,
   zuKlaerenStand,
+  hatKanzleiZugang,
 } from "../modules/austausch/index.ts";
 import { person } from "./austausch-person.ts";
 
@@ -41,7 +42,11 @@ export const getRueckfragen = createServerFn({ method: "GET" })
 export const getRueckfragenZu = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator(bezugSchema)
-  .handler(async ({ data, context }) => ({ seite: person(context.user).seite, fragen: await rueckfragenZu(data) }));
+  .handler(async ({ data, context }) => {
+    const { seite } = person(context.user);
+    // Ohne Zugang einer Steuerberatung liest niemand eine neue Frage
+    return { seite, kannFragen: seite !== "firma" || (await hatKanzleiZugang()), fragen: await rueckfragenZu(data) };
+  });
 
 /** Für die Startseiten beider Seiten */
 export const getAustauschStand = createServerFn({ method: "GET" })

@@ -38,9 +38,8 @@ test("Ein Umsatzwechsel fragt nur die Details ab, die Liste bleibt", async ({ pa
   await offen.focus();
   await mitServerAufrufen(page, () => offen.press("Enter"), { keinerNoetig: true });
   await expect(details.getByRole("heading", { name: "Rheinpixel GmbH", exact: true })).toBeVisible();
-  // Die Karte „Rückfragen“ am Ende der Details holt sich ihre Fragen selbst, je Umsatz einmal (openbuch/austausch)
-  const rueckfragen = page.getByRole("region", { name: "Rückfragen", exact: true });
-  await expect(rueckfragen).toBeVisible();
+  // Die Rückfragen am Ende der Details holen sich ihre Fragen selbst, je Umsatz einmal (openbuch/austausch)
+  await page.waitForLoadState("networkidle");
   const abfragen: string[] = [];
   const fragenAbrufe: string[] = [];
   page.on("request", (request) => {
@@ -56,7 +55,7 @@ test("Ein Umsatzwechsel fragt nur die Details ab, die Liste bleibt", async ({ pa
     await zeile.focus();
     await mitServerAufrufen(page, () => zeile.press("Enter"), { keinerNoetig: true });
     await expect(details.getByRole("heading", { name, exact: true })).toBeVisible();
-    await expect(rueckfragen).toBeVisible();
+    await expect.poll(() => fragenAbrufe.length - vorher[1]).toBe(1);
     // Jeder Wechsel holt nur die Details, auch der Rückweg zum ersten Umsatz.
     expect([abfragen.length - vorher[0], fragenAbrufe.length - vorher[1]]).toEqual([1, 1]);
   }
@@ -299,8 +298,8 @@ test("Schmale Umsatzliste scrollt nach Auswahl zu den Details, die Desktopliste 
     await gehe(page, "/bank?filter=alle");
     // Neben dem Panel rollt eine kurze Liste die Seite nicht; im niedrigen Fenster ist das Panel höher als der Platz
     if (breite > 1100 && hoehe >= 900) {
-      // Die Zeile „Rückfragen“ lädt selbst und gehört zur Höhe
-      await expect(page.getByRole("complementary", { name: "Zuordnung" }).getByRole("region", { name: "Rückfragen" })).toBeVisible();
+      // Die Rückfragen laden selbst und gehören zur Höhe
+      await page.waitForLoadState("networkidle");
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(hoehe);
     }
     const zeile = page.locator(".tx-row").filter({ hasText: "Nordwerk Software GmbH" });

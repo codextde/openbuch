@@ -29,9 +29,9 @@ export function ContactKommunikation({ value, onChange }: { value: Kommunikation
             <legend className="small" style={{ padding: 0, marginBottom: 4 }}>
               {titel}
             </legend>
-            {art === "email" && (
+            {art === "email" && zeilen.length > 1 && (
               <p className="small muted" style={{ margin: 0 }}>
-                Der Versand nimmt den spezifischsten Zweck; die allgemeineren bekommen keine Kopie.
+                Angebote, Rechnungen und Mahnungen gehen an die Adresse mit dem passenden Zweck. Fehlt sie, an „Allgemein“.
               </p>
             )}
             {zeilen.map(({ eintrag, index }, nummer) => {

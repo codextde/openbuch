@@ -39,7 +39,7 @@ function ueberlagerteTexte(element: Element): string[] {
 
 test("Liquidität: Horizont umschalten, Zeitraum aufklappen, Posten bis zur Quelle", async ({ page }) => {
   await gehe(page, "/auswertungen");
-  await page.locator(".page-head").getByRole("link", { name: "Liquidität" }).click();
+  await page.getByRole("navigation", { name: "Auswertungen", exact: true }).getByRole("link", { name: "Liquidität" }).click();
   await expect(page).toHaveURL(/\/auswertungen\/liquiditaet$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Liquiditätsvorschau");
   await expect(page.getByRole("table", { name: "Liquiditätsvorschau 13 Wochen" })).toBeVisible();

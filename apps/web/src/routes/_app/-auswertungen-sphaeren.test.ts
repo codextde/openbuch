@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { SphaerenAnsicht } from "./-auswertungen-sphaeren.tsx";
 
+vi.mock("../../openbuch/auswertungen/Reiter.tsx", () => ({ AuswertungenReiter: () => null }));
 vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => async () => {},
   Link: ({ children, to, search, hash }: { children: ReactNode; to: string; search: Record<string, string>; hash?: string }) =>

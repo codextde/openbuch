@@ -1,3 +1,4 @@
+import { VERBINDEN_ANKER } from "../../openbuch/bank/BankLeer.tsx";
 import { useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { type ComponentProps, useEffect, useState } from "react";
@@ -92,6 +93,10 @@ export function VerbindungenBereich({ data, search }: { data: VerbindungenDaten;
   const [dialog, setDialog] = useState<KontoDialog>(null);
   const { busy: ausschlussLaeuft, notice: hinweis, setNotice: setHinweis, run } = useAction();
   const [verbinden, setVerbinden] = useState<VerbindenDialog>(null);
+  useEffect(() => {
+    if (anker === VERBINDEN_ANKER.bank) setVerbinden("bank");
+    if (anker === VERBINDEN_ANKER.anbieter) setVerbinden("anbieter");
+  }, [anker]);
   const konto = data.accounts.find((a) => a.id === dialog?.id);
 
   const kontoAktionen = useKontoAktionen(data, setDialog, setHinweis);

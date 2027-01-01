@@ -1,5 +1,5 @@
 import { tabTitel } from "../../lib/tab-titel.ts";
-import { currentYear } from "@haben/core";
+import { kalenderjahr } from "@haben/core";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useState, type MouseEvent } from "react";
 import { DatevExportStand } from "../../components/DatevExportStand.tsx";
@@ -133,8 +133,8 @@ function Aenderungen({ data }: { data: Data["aenderungen"] }) {
 }
 
 function Exporte({ years }: { years: number[] }) {
-  const [year, setYear] = useState(() => currentYear());
-  const { wirtschaftsjahrBeginn, wirtschaftsjahr } = Route.useRouteContext();
+  const { wirtschaftsjahrBeginn, wirtschaftsjahr, berichtsTag } = Route.useRouteContext();
+  const [year, setYear] = useState(() => kalenderjahr(berichtsTag));
   const [exporte, setExporte] = useState(0);
   const { notice, setNotice, run } = useAction();
   // Über fetch, damit eine Ablehnung (etwa neue Personenkonten, die nur der Inhaber festschreibt) hier lesbar erscheint (#452),

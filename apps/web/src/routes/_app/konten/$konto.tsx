@@ -33,7 +33,12 @@ export const Route = createFileRoute("/_app/konten/$konto")({
     if (!/^\d{4,8}$/.test(params.konto)) throw notFound();
     const vonBis = deps.von && deps.bis ? { von: deps.von, bis: deps.bis } : undefined;
     return getKontenblatt({
-      data: { account: params.konto, year: deps.jahr ?? laufendesJahr(context.wirtschaftsjahrBeginn), period: deps.zeitraum ?? "jahr", vonBis },
+      data: {
+        account: params.konto,
+        year: deps.jahr ?? laufendesJahr(context.wirtschaftsjahrBeginn, context.berichtsTag),
+        period: deps.zeitraum ?? "jahr",
+        vonBis,
+      },
     });
   },
   head: ({ params }) => ({ meta: [{ title: tabTitel(`Konto ${params.konto}`) }], links: [{ rel: "stylesheet", href: styles }] }),

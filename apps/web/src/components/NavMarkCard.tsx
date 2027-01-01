@@ -68,8 +68,8 @@ export function NavMarkCard({ color, logo, logoSha256 }: { color: string | null;
           <legend className="small muted" style={{ marginBottom: 4 }}>
             Zeichen
           </legend>
-          {option("standard", eigeneNavMarke() ? "Marke der Instanz" : "„H“ in der Farbe des Themes")}
-          {option("farbe", "„H“ in eigener Farbe")}
+          {option("standard", eigeneNavMarke() ? "Marke der Instanz" : "Zeichen von Haben")}
+          {option("farbe", "Zeichen von Haben in eigener Farbe")}
           {art === "farbe" && (
             <div style={{ display: "flex", gap: 12, alignItems: "end", flexWrap: "wrap", marginLeft: 35 }}>
               <Field label="Farbe wählen">

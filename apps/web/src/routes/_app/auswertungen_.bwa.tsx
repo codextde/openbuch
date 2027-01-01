@@ -1,3 +1,5 @@
+import { berichtsZeit } from "../../openbuch/auswertungen/berichtszeit.ts";
+import { AuswertungenReiter } from "../../openbuch/auswertungen/Reiter.tsx";
 import { tabTitel } from "../../lib/tab-titel.ts";
 import {
   BWA_ERKLAERUNG,
@@ -43,7 +45,7 @@ export const Route = createFileRoute("/_app/auswertungen_/bwa")({
   // „leer“ filtert nur die Anzeige: kein neuer Aufruf beim Umschalten
   loaderDeps: ({ search: { leer: _leer, ...deps } }) => deps,
   loader: async ({ deps, context }) => {
-    const { zeitraum, vergleich } = auswahl(deps, context.wirtschaftsjahrBeginn);
+    const { zeitraum, vergleich } = auswahl(deps, context.wirtschaftsjahrBeginn, berichtsZeit(context));
     // GmbH und UG: Form 01, eine Zeile öffnet ihre Konten; sonst Form 43 mit Vorgängen und „Warum?“
     const bericht = await getBwa({ data: { zeitraum, vergleich } });
     const form01 = bericht.kapitalgesellschaft;
@@ -68,10 +70,10 @@ const VERGLEICHE: [Vergleich, string][] = [
 
 function BwaPage() {
   const { bericht, details, warum, konten } = Route.useLoaderData();
-  const { user, wirtschaftsjahrBeginn, wirtschaftsjahr } = Route.useRouteContext();
+  const { user, wirtschaftsjahrBeginn, berichtsTag, wirtschaftsjahr } = Route.useRouteContext();
   const suche = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
-  const { jahr, art, zeitraum, vergleich } = auswahl(suche, wirtschaftsjahrBeginn);
+  const { jahr, art, zeitraum, vergleich } = auswahl(suche, wirtschaftsjahrBeginn, berichtsZeit({ berichtsTag }));
   const neu = (s: Partial<Suche>) =>
     navigate({ search: { jahr, zeitraum: art, vergleich, leer: suche.leer, ...(art === "frei" ? { von: zeitraum.von, bis: zeitraum.bis } : {}), ...s } });
   const offeneZeile = suche.zeile ? bericht.zeilen.find((z) => z.key === suche.zeile) : undefined;
@@ -99,6 +101,7 @@ function BwaPage() {
           wj={wirtschaftsjahr}
         />
       </div>
+      <AuswertungenReiter aktiv="bwa" jahr={jahr} />
 
       <BwaAnsichtWechsel
         aktiv={null}

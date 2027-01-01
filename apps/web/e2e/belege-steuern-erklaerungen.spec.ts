@@ -502,7 +502,7 @@ test("Beleg mit innergemeinschaftlichem Erwerb: 500 € netto, 95 € Erwerbsteu
   await pickTaxRate(page.getByRole("combobox", { name: /^Satz/ }), "7");
   await expect(tax).toHaveText(/^42,00\s€$/);
   await page.getByText("Details zur Voranmeldung", { exact: true }).click();
-  await expect(page.getByText(/Netto in Kz 89 \(19 %\) bzw\. Kz 93 \(7 %\), Vorsteuer in Kz 61/)).toBeVisible();
+  await expect(page.getByText(/Netto in Kz 89 \(19 %\) bzw\. Kz 93 \(7 %\), .*, Vorsteuer in Kz 61/)).toBeVisible();
   await expect(page.getByText("Zu zahlen (netto)")).toBeVisible();
   // Nicht buchen: der Beleg würde die folgenden Auswertungen und Bilder verändern
   await belegLoeschen(page);

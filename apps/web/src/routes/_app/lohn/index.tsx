@@ -19,9 +19,8 @@ import { useAction } from "../../../lib/use-action.ts";
 import { abrechnenFn, getLohn } from "../../../server/functions/lohn.ts";
 import { getLohnAbgaben } from "../../../server/functions/lohn-zahlungen.ts";
 import { getLohnTransfer } from "../../../server/functions/sepa.ts";
-import { LohnBereiche } from "../../../components/lohn/LohnBereiche.tsx";
+import { LohnSeiten, LohnStart } from "../../../openbuch/lohn/LohnStart.tsx";
 import { Jahreswechsel, MonatPruefen, WasAnsteht } from "../../../components/lohn/Monatslauf.tsx";
-import { LohnbueroHinweis } from "../../../components/lohnbuero/LohnbueroHinweis.tsx";
 import { AbgabenZahlungen } from "../../../components/lohn/AbgabenZahlungen.tsx";
 import { LohnZahlungen } from "../../../components/lohn/LohnZahlungen.tsx";
 import styles from "../../../styles/auswertungen.css?url";
@@ -29,7 +28,6 @@ import { Field } from "../../../components/Field.tsx";
 import { JahrAuswahl, MonatAuswahl, Zeitraumwahl } from "../../../components/Zeitraumwahl.tsx";
 import { IM_KALENDERJAHR, naheJahre, zeitraumSchritt } from "../../../lib/jahre.ts";
 import { EinklappAbschnitt } from "../../../components/firma/EinklappAbschnitt.tsx";
-import { Icon } from "../../../components/Icon.tsx";
 import { menueGruppe } from "../../../lib/menue-gruppe.ts";
 import { DatumFeld } from "../../../components/DatumFeld.tsx";
 import { nachPruefung } from "../../../lib/felder-pruefen.ts";
@@ -110,22 +108,9 @@ function Abrechnen({ data }: { data: Data }) {
       <h2 id="abrechnen-heading" style={{ margin: 0 }}>
         {data.monat.name} abrechnen
       </h2>
-      {/* Was fehlt, ist eine Warnung mit Symbol, über der Knopfzeile (DESIGN.md, Status und Gesperrte Knöpfe) */}
-      {!data.monat.bundesland && (
-        <div className="banner" role="note">
-          <Icon name="alert" />
-          <span>
-            In den{" "}
-            <Link to="/einstellungen" search={{ bereich: "firma" }}>
-              Firmendaten
-            </Link>{" "}
-            fehlt das Bundesland; davon hängen Kirchensteuer und Pflegeversicherung ab.
-          </span>
-        </div>
-      )}
       <form noValidate className="actions" style={{ alignItems: "end" }} onSubmit={nachPruefung(absenden)} aria-label={`${data.monat.name} abrechnen`}>
         <Field label="Zahltag">{(control) => <DatumFeld {...control} value={zahltag} onChange={(wert) => setZahltag(wert)} required />}</Field>
-        <button type="submit" className="btn btn-primary" disabled={busy || data.employees.length === 0}>
+        <button type="submit" className="btn btn-primary" disabled={busy}>
           Monat abrechnen
         </button>
       </form>
@@ -261,8 +246,6 @@ function MitarbeiterTabelle({ employees, jahr }: { employees: Data["employees"];
 }
 
 function MitarbeiterListe({ data }: { data: Data }) {
-  // Einen Gesellschafter-Geschäftsführer gibt es nur in GmbH und UG
-  const gesellschaft = isGmbhOderUg(Route.useRouteContext().rechtsform);
   const jahr = data.monat.year;
   const [offen, setOffen] = useState(false);
   const aktive = data.employees.filter((e) => !e.austritt || e.austritt >= data.today);
@@ -279,28 +262,18 @@ function MitarbeiterListe({ data }: { data: Data }) {
           </RechtLink>
         </div>
       </div>
-      {data.employees.length === 0 ? (
+      {aktive.length > 0 && <MitarbeiterTabelle employees={aktive} jahr={jahr} />}
+      {aktive.length === 0 && (
         <p className="muted" style={{ margin: 0 }}>
-          Noch keine Mitarbeiter. Den ersten legst du mit „Mitarbeiter anlegen“ an, danach rechnest du jeden Monat mit „Monat abrechnen“ ab. Haben rechnet{" "}
-          {gesellschaft && "Gesellschafter-Geschäftsführer ohne Sozialversicherung, "}Minijobs mit Pauschsteuer und, als Entwurf zum Gegenprüfen, Angestellte
-          mit festem Monatsgehalt und Sozialversicherung. Beispiel: eine Aushilfe im Minijob oder eine Angestellte mit 3.000 € brutto im Monat.
+          Zurzeit ist niemand beschäftigt.
         </p>
-      ) : (
-        <>
-          {aktive.length > 0 && <MitarbeiterTabelle employees={aktive} jahr={jahr} />}
-          {aktive.length === 0 && (
-            <p className="muted" style={{ margin: 0 }}>
-              Zurzeit ist niemand beschäftigt.
-            </p>
-          )}
-          {fruehere.length > 0 && (
-            <Accordion inKarte>
-              <EinklappAbschnitt id="fruehere-mitarbeiter" titel="Frühere Mitarbeiter" kurz={String(fruehere.length)} offen={offen} onOffen={setOffen}>
-                <MitarbeiterTabelle employees={fruehere} jahr={jahr} />
-              </EinklappAbschnitt>
-            </Accordion>
-          )}
-        </>
+      )}
+      {fruehere.length > 0 && (
+        <Accordion inKarte>
+          <EinklappAbschnitt id="fruehere-mitarbeiter" titel="Frühere Mitarbeiter" kurz={String(fruehere.length)} offen={offen} onOffen={setOffen}>
+            <MitarbeiterTabelle employees={fruehere} jahr={jahr} />
+          </EinklappAbschnitt>
+        </Accordion>
       )}
     </section>
   );
@@ -308,6 +281,8 @@ function MitarbeiterListe({ data }: { data: Data }) {
 
 function LohnPage() {
   const data = Route.useLoaderData();
+  const { rechtsform } = Route.useRouteContext();
+  const ohne = data.employees.length === 0;
   return (
     <>
       <div className="page-head">
@@ -317,16 +292,11 @@ function LohnPage() {
         </div>
         <MonatWahl data={data} />
       </div>
-      <LohnbueroHinweis />
       <div className="stack" style={{ gap: 24 }}>
-        <p className="muted small" style={{ margin: 0, maxWidth: 760 }}>
-          Haben rechnet Lohnsteuer, Solidaritätszuschlag, Kirchensteuer und Sozialversicherung, hält die Abrechnung fest, bucht sie und gibt Entgeltabrechnung
-          und Lohnkonto aus. Die <Link to="/lohn/anmeldung">Lohnsteuer-Anmeldung</Link> geht über ELSTER ans Finanzamt. Die Zahlungen ordnest du im{" "}
-          <Link to="/bank">Bankabgleich</Link> zu (Lohn/Gehalt, Lohnsteuer, SV-Beiträge). Meldungen an die Sozialversicherung übermittelt Haben nicht.
-        </p>
-        <LohnBereiche jahr={data.monat.year} monat={data.monat.month} />
+        {ohne && <LohnStart gesellschaft={isGmbhOderUg(rechtsform)} />}
+        <LohnSeiten jahr={data.monat.year} monat={data.monat.month} />
         <Jahreswechsel data={data} />
-        <Abrechnen data={data} />
+        {!ohne && <Abrechnen data={data} />}
         <MonatPruefen key={`pruefen-${data.monat.year}-${data.monat.month}`} data={data} />
         <WasAnsteht data={data} />
         {data.erstattung && (
@@ -345,7 +315,7 @@ function LohnPage() {
           accounts={data.zahlungen.accounts}
           today={data.zahlungen.today}
         />
-        <MitarbeiterListe data={data} />
+        {!ohne && <MitarbeiterListe data={data} />}
       </div>
     </>
   );

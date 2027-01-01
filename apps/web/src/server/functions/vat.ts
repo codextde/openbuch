@@ -54,7 +54,7 @@ import { authMiddleware } from "../middleware.ts";
 import { naheVertragsfristen, openAppealDeadlines, ueberfaelligeFristen } from "../modules/finanzamt/index.ts";
 import { doppelteMonatsAfa, pendingDepreciation } from "../modules/buchhaltung/index.ts";
 import { today } from "../today.ts";
-import { monatswechselAufgabe, offenerZeitraum, rhythmusSpeichern, vatPeriodZusatz, zeitraumPflichtig } from "./vat-zusatz.ts";
+import { letzterMitBuchungen, monatswechselAufgabe, offenerZeitraum, rhythmusSpeichern, vatPeriodZusatz, zeitraumPflichtig } from "./vat-zusatz.ts";
 import {
   createCorrection,
   recentSentReturns,
@@ -153,7 +153,7 @@ export const getVatPeriod = createServerFn({ method: "GET" })
 
 /**
  * Zeitraum, den /umsatzsteuer öffnet: der älteste abgelaufene, der noch nicht abgegeben ist, ab `voranmeldungenAb`
- * wie bei den Fristen (#2103); sind alle abgegeben, der zuletzt abgelaufene. Nie der laufende (§ 18 Abs. 1 UStG).
+ * wie bei den Fristen (#2103); sind alle abgegeben, der zuletzt abgelaufene; der laufende nur, wenn die Bücher erst darin beginnen.
  */
 export const getOpenFilingPeriodKey = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
@@ -161,7 +161,8 @@ export const getOpenFilingPeriodKey = createServerFn({ method: "GET" })
     const now = new Date();
     const offen = await offenerZeitraum(today(now));
     const [settings, kleinunternehmerAm] = await Promise.all([loadFrequencies(), kleinunternehmerAmMonatsende()]);
-    return periodKey(offen ?? latestEndedPeriod(settings, currentMonth(now), kleinunternehmerAm) ?? currentFilingPeriod(now));
+    const letzter = await letzterMitBuchungen(settings, latestEndedPeriod(settings, currentMonth(now), kleinunternehmerAm), currentMonth(now));
+    return periodKey(offen ?? letzter ?? currentFilingPeriod(now));
   });
 
 export const getOverview = createServerFn({ method: "GET" })

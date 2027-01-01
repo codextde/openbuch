@@ -11,31 +11,109 @@ import { ScrollTable } from "./ScrollTable.tsx";
 const DECISIONS = { included: "Einbezogen", excluded: "Ausgenommen", unknown: "Ungeklärt" } as const;
 
 /** Bekannte Entgelte und offene Zuordnungen getrennt anzeigen; Unbekanntes ist kein Umsatz von null Euro. */
-export function Gesamtumsatz({ result }: { result: GesamtumsatzResult }) {
+export function Gesamtumsatz({ result, eingeklappt = false }: { result: GesamtumsatzResult; eingeklappt?: boolean }) {
   const [filter, setFilter] = useState<"all" | keyof typeof DECISIONS>(result.complete ? "all" : "unknown");
   const unknown = result.items.filter((item) => item.decision === "unknown").length;
   const rows = result.items.filter((item) => filter === "all" || item.decision === filter);
   // Offen, solange etwas ungeklärt ist: Dann steht die Liste auf „Ungeklärt“, und dort ist etwas zu tun
-  const [offen, setOffen] = useState(!result.complete);
+  const [offen, setOffen] = useState(!result.complete && !eingeklappt);
+  const quellen = (
+    <>
+      <Field label="Einordnung" style={{ maxWidth: 280 }}>
+        {(control) => (
+          <select {...control} value={filter} onChange={(event) => setFilter(event.target.value as typeof filter)}>
+            <option value="all">Alle Quellen</option>
+            {Object.entries(DECISIONS).map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </select>
+        )}
+      </Field>
+      <ScrollTable className="report-table">
+        <caption className="visually-hidden">Quellen des Gesamtumsatzes {result.year}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Quelle</th>
+            <th scope="col">Zahlungstag</th>
+            <th scope="col" className="num">
+              Nettoentgelt
+            </th>
+            <th scope="col">Einordnung</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((item) => (
+            <tr key={`${item.source}:${item.sourceId}`}>
+              <td className="gesamtumsatz-quelle">
+                {item.invoiceId ? (
+                  <Link to="/rechnungen/$id" params={{ id: item.invoiceId }}>
+                    {item.label}
+                  </Link>
+                ) : (
+                  item.label
+                )}
+              </td>
+              <td>{item.occurredOn ? formatDate(item.occurredOn) : "Ungeklärt"}</td>
+              <td className="num mono">{item.net === null ? "Ungeklärt" : formatEuro(item.net)}</td>
+              <td>
+                {DECISIONS[item.decision]}
+                <div className="small muted">{item.reason}</div>
+              </td>
+            </tr>
+          ))}
+          {rows.length === 0 && (
+            <tr>
+              <td colSpan={4}>Keine Quellen mit dieser Einordnung.</td>
+            </tr>
+          )}
+        </tbody>
+      </ScrollTable>
+    </>
+  );
+  const betrag = (
+    <div>
+      <div className="kpi-label">{result.complete ? "Ermittelter Betrag" : "Bekannter Teilbetrag"}</div>
+      <div className="kpi-value">{formatEuro(result.included)}</div>
+    </div>
+  );
+  const grundlage = `Vereinnahmte Nettoentgelte ${result.year} nach den verfügbaren Zahlungsnachweisen, unabhängig von Ist- oder Soll-Versteuerung.`;
+  const ungeklaert = !result.complete && (
+    <p className="banner banner-warn">
+      {unknown} {unknown === 1 ? "Zuordnung ist" : "Zuordnungen sind"} ungeklärt. Diese Werte sind im Teilbetrag noch nicht enthalten.
+    </p>
+  );
+  if (eingeklappt)
+    return (
+      <Accordion>
+        <EinklappAbschnitt
+          id="gesamtumsatz-heading"
+          ebene={2}
+          titel="Gesamtumsatz nach § 19 UStG"
+          kurz={formatEuro(result.included)}
+          offen={offen}
+          onOffen={setOffen}
+        >
+          <p className="small muted">{grundlage}</p>
+          {betrag}
+          {ungeklaert}
+          {quellen}
+        </EinklappAbschnitt>
+      </Accordion>
+    );
   return (
     <section className="card" aria-labelledby="gesamtumsatz-heading">
       <div className="chart-head">
         <div>
           <h2 id="gesamtumsatz-heading">Gesamtumsatz nach § 19 UStG</h2>
           <p className="small muted" style={{ margin: "4px 0 0" }}>
-            Vereinnahmte Nettoentgelte {result.year} nach den verfügbaren Zahlungsnachweisen, unabhängig von Ist- oder Soll-Versteuerung.
+            {grundlage}
           </p>
         </div>
-        <div>
-          <div className="kpi-label">{result.complete ? "Ermittelter Betrag" : "Bekannter Teilbetrag"}</div>
-          <div className="kpi-value">{formatEuro(result.included)}</div>
-        </div>
+        {betrag}
       </div>
-      {!result.complete && (
-        <p className="banner banner-warn">
-          {unknown} {unknown === 1 ? "Zuordnung ist" : "Zuordnungen sind"} ungeklärt. Diese Werte sind im Teilbetrag noch nicht enthalten.
-        </p>
-      )}
+      {ungeklaert}
       <Accordion inKarte>
         <EinklappAbschnitt
           id="gesamtumsatz-grundlage"
@@ -46,57 +124,7 @@ export function Gesamtumsatz({ result }: { result: GesamtumsatzResult }) {
           offen={offen}
           onOffen={setOffen}
         >
-          <Field label="Einordnung" style={{ maxWidth: 280 }}>
-            {(control) => (
-              <select {...control} value={filter} onChange={(event) => setFilter(event.target.value as typeof filter)}>
-                <option value="all">Alle Quellen</option>
-                {Object.entries(DECISIONS).map(([key, label]) => (
-                  <option key={key} value={key}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
-          <ScrollTable className="report-table">
-            <caption className="visually-hidden">Quellen des Gesamtumsatzes {result.year}</caption>
-            <thead>
-              <tr>
-                <th scope="col">Quelle</th>
-                <th scope="col">Zahlungstag</th>
-                <th scope="col" className="num">
-                  Nettoentgelt
-                </th>
-                <th scope="col">Einordnung</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((item) => (
-                <tr key={`${item.source}:${item.sourceId}`}>
-                  <td className="gesamtumsatz-quelle">
-                    {item.invoiceId ? (
-                      <Link to="/rechnungen/$id" params={{ id: item.invoiceId }}>
-                        {item.label}
-                      </Link>
-                    ) : (
-                      item.label
-                    )}
-                  </td>
-                  <td>{item.occurredOn ? formatDate(item.occurredOn) : "Ungeklärt"}</td>
-                  <td className="num mono">{item.net === null ? "Ungeklärt" : formatEuro(item.net)}</td>
-                  <td>
-                    {DECISIONS[item.decision]}
-                    <div className="small muted">{item.reason}</div>
-                  </td>
-                </tr>
-              ))}
-              {rows.length === 0 && (
-                <tr>
-                  <td colSpan={4}>Keine Quellen mit dieser Einordnung.</td>
-                </tr>
-              )}
-            </tbody>
-          </ScrollTable>
+          {quellen}
         </EinklappAbschnitt>
       </Accordion>
     </section>

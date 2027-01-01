@@ -22,7 +22,7 @@ test("EÜR mit Vorjahr: Zeile öffnen bis zur Rechnung und herunterladen", async
     .getByRole("cell")
     .first()
     .textContent())!;
-  await page.getByRole("group", { name: "Weitere Auswertungen" }).getByRole("link", { name: "EÜR" }).click();
+  await page.getByRole("navigation", { name: "Auswertungen", exact: true }).getByRole("link", { name: "EÜR" }).click();
   await expect(page.getByRole("heading", { level: 1, name: `EÜR ${YEAR}` })).toBeVisible();
   await expect(
     zeile(page, /^(Gewinn|Verlust)/)

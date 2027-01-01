@@ -1,3 +1,4 @@
+import { AuswertungenReiter } from "../../openbuch/auswertungen/Reiter.tsx";
 import {
   formatEuro,
   KOSTENSTELLEN_DATUM,
@@ -46,6 +47,7 @@ export function KostenstellenAnsicht({ data, suche, wj, seite }: { data: Bericht
         </div>
         <Kopfaktionen data={data} ziel={ziel} wj={wj} waehle={waehle} />
       </header>
+      <AuswertungenReiter aktiv="kostenstellen" jahr={jahr} />
       {zeitraum === "frei" && data.zeitraum.von && data.zeitraum.bis && (
         <FreierZeitraum
           key={`${data.zeitraum.von} ${data.zeitraum.bis}`}

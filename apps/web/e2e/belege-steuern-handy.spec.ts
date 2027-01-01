@@ -73,8 +73,8 @@ async function axeHellUndDunkel(zustand: string, imPr: "hell" | "dunkel", vorher
     if (vorher) await vorher();
     // Erst nach den Übergängen der Farben (--fade) messen. Ganz unten wie in ohneAxeVerstoesse: Der Router stellt nach dem
     // Neuladen die alte Lage wieder her, und was dann halb unter dem Seitenkopf liegt, meldet axe als zu kleines Ziel.
-    // Die Karte „Rückfragen“ am Ende lädt selbst und verlängert die Seite
-    await expect(handy.getByRole("region", { name: "Rückfragen" })).toBeVisible();
+    // Die Rückfragen am Ende laden selbst und verlängern die Seite
+    await handy.waitForLoadState("networkidle");
     await ganzNachUnten(handy);
     await handy.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
     expect(await axeVerstoesse(handy), `${zustand}, ${modus}`).toEqual([]);

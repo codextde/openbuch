@@ -5,7 +5,7 @@ import { enterFreeText, kundeWaehlen, neuenKontaktOeffnen } from "./einrichtung.
 import { HANDY, kopfUnterkante, LAPTOP, leisteOberkante, sichtbar, statusBleibtSichtbar, zumEnde } from "./kopfzeile.ts";
 import { bezeichnungFeld } from "./positionen.ts";
 import { kombinationen } from "./nacht.ts";
-import { gehe } from "./warten.ts";
+import { aufgeklappt, gehe } from "./warten.ts";
 
 /**
  * Fester Seitenkopf (#356): Titel, Status und Hauptaktionen bleiben beim Scrollen stehen, in den Einstellungen am
@@ -244,7 +244,10 @@ test("Einstellungen am Handy, rückwärts tabben: weder Überschrift zum Aufklap
   });
   await test.step("aufgeklappt: die Felder der Abschnitte", async () => {
     // Felder in zugeklappten Abschnitten erreicht der Fokus nicht (#1253)
-    for (const abschnitt of await page.locator(".settings-content details > summary").all()) await abschnitt.click();
+    for (const abschnitt of await page.locator(".settings-content details > summary").all()) {
+      await abschnitt.click();
+      await aufgeklappt(abschnitt.locator(".."));
+    }
     const felder = page.locator(".settings-content").locator("input:not([type=hidden]), select, textarea");
     await felder.last().focus();
     let geprueft = 0;
@@ -280,7 +283,7 @@ for (const [geraet, viewport] of [
     await sichtbar(anlegen);
     // Wie der Seitenkopf: Der Titel hat die Größe der Seitentitel, nicht die einer Abschnittsüberschrift
     const groesse = (el: Locator) => el.evaluate((e) => Number.parseFloat(getComputedStyle(e).fontSize));
-    expect(await groesse(titel)).toBeGreaterThan(await groesse(dialog.getByRole("heading", { name: "Allgemein" })));
+    expect(await groesse(titel)).toBeGreaterThan(await groesse(dialog.getByRole("heading", { name: "Anschrift" })));
     expect(await groesse(titel)).toBeGreaterThanOrEqual(20);
 
     // Das Letzte im Formular steckt in „Weitere Angaben“ (#1253); aufgeklappt wie vor dem Einklappen
@@ -317,7 +320,10 @@ for (const [geraet, viewport] of kombinationen(
     await neuenKontaktOeffnen(page);
     const dialog = page.getByRole("dialog", { name: "Neuen Kunden anlegen" });
     await dialog.getByLabel("Name").first().fill("Prüfkunde");
-    // Ganz oben im Formular beide Rollen abwählen, dann den stehenden Knopf klicken: die Meldung steht am Ende des
+    await dialog.getByText("Rolle, Nummern und Sprache").click();
+    // Der Abschnitt klappt mit Bewegung auf; erst danach steht fest, wo das Formular endet
+    await dialog.getByText("Weitere Angaben").scrollIntoViewIfNeeded();
+    // Beide Rollen abwählen, dann den stehenden Knopf klicken: die Meldung steht am Ende des
     // Formulars und muss ins Bild kommen; gespeichert wird nichts
     for (const box of await dialog.getByRole("checkbox").all()) if (await box.isChecked()) await box.uncheck();
     await dialog.getByRole("button", { name: "Kunden anlegen" }).click();

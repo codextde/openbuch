@@ -7,7 +7,7 @@ description: >-
 
 # Bank verbinden
 
-Unter **Einstellungen › Bank** öffnet **Konten hinzufügen** bei **Verbindungen** ein Menü: **Bank hinzufügen**, **Zahlungsdienstleister hinzufügen** ([geführte Einrichtung](bank-zahlungsdienstleister.md), für jeden Anbieter, mit API oder Exportdatei) und **Konto ohne Abruf anlegen** (ein Bankkonto mit IBAN oder eine [Kreditkarte](bank-kreditkarte.md)).
+Gibt es noch kein Konto, stehen beide Wege unter **Geld › Bank**: **Bank verbinden** und **Mit Dateien arbeiten**. Beim zweiten sind Name und IBAN aus den Firmendaten schon eingetragen. Weitere Konten kommen unter **Einstellungen › Bank** dazu: Dort öffnet **Konten hinzufügen** bei **Verbindungen** ein Menü: **Bank hinzufügen**, **Zahlungsdienstleister hinzufügen** ([geführte Einrichtung](bank-zahlungsdienstleister.md), für jeden Anbieter, mit API oder Exportdatei) und **Konto ohne Abruf anlegen** (ein Bankkonto mit IBAN oder eine [Kreditkarte](bank-kreditkarte.md)).
 
 **Datei importieren** findest du am ausgewählten Konto ohne automatischen Abruf, auch bei verbundenem Etsy oder Amazon, und unter **Alle Konten**, sobald es ein solches Konto gibt. Für Google Play, App Store, Mollie, SumUp und GoCardless nimmt Haben [keine Datei](bank-zahlungsdienstleister.md) an.
 

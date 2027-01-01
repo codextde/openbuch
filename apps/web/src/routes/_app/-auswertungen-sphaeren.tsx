@@ -8,6 +8,7 @@ type Bericht = NonNullable<Awaited<ReturnType<typeof getSphaerenBericht>>>;
 type Gruppe = Bericht["gruppen"][number]["gruppe"];
 
 const TEXTE: Kost1Texte = {
+  reiter: "sphaeren",
   titel: "Sphären",
   gruppe: "Sphäre",
   ueberschrift: "Ertrag und Aufwand je Sphäre",

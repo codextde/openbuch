@@ -4,6 +4,7 @@ export { vorabZahlungZuordnen } from "./nach-dem-buchen.ts";
 export { setzeZahlungsangabenIn, zahlungsangabenZu } from "../zahlungsangaben.ts";
 export { alsAndererBelegGebucht } from "./belege-zur-zahlung.ts";
 export { automatikAngebot, automatikAntwortSchema, beantworteAutomatikAngebot } from "./automatik-angebot.ts";
+export { firmaAufBankseite } from "./firmenkonto.ts";
 export { kontenAndererHaendler } from "./klarna-haendler.ts";
 export { belegGesamt, remittanceFor, vorabBetrag, vorabEmpfaenger } from "./vorab.ts";
 export { mitVertragsnummer } from "./vertragsnummer.ts";

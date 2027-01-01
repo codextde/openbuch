@@ -78,10 +78,10 @@ test("Kurzarbeit einrichten und den Ausfall des Vormonats eintragen", async () =
   const ausfall = page.getByRole("dialog", { name: `Kurzarbeit ${name}: Lena Sommer` });
   await ausfall.getByRole("button", { name: "Speichern" }).click();
   await expect(ausfall.getByText("Trag die ausgefallenen Stunden ein")).toBeVisible();
-  // Mehr als der Monat hat, lehnt der Server mit den Zahlen ab
+  // Mehr als der Monat hat, lehnt der Server mit den Zahlen ab; mit einem Feiertag darin nennt er, was ohne ihn bleibt
   await ausfall.getByLabel("Ausfall", { exact: true }).fill("300");
   await ausfall.getByRole("button", { name: "Speichern" }).click();
-  await expect(ausfall.getByText(/nicht mehr Stunden/)).toBeVisible();
+  await expect(ausfall.getByText(/nicht mehr Stunden|Kurzarbeitergeld gibt es für höchstens/)).toBeVisible();
   // In Prozent stehen die Stunden daraus da; gespeichert werden sie
   await ausfall.getByLabel("Einheit des Ausfalls").selectOption("prozent");
   await ausfall.getByLabel("Ausfall", { exact: true }).fill("40");

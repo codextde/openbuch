@@ -227,7 +227,9 @@ function Einladungen({ data, grenze, busy, run }: { data: Data; grenze: Grenze; 
 
   return (
     <>
-      <h3 style={{ margin: "8px 0 0", fontSize: 16 }}>Zugang einladen</h3>
+      <h3 id="zugang-einladen" style={{ margin: "8px 0 0", fontSize: 16 }}>
+        Zugang einladen
+      </h3>
       {/* Je Link neu: „Kopiert“ gilt nur für den Link, der gerade dasteht */}
       {created && <ErzeugterLink key={created.url} link={created} gueltigStunden={data.gueltigStunden} />}
       {open.map((invitation) => (

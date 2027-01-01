@@ -65,6 +65,7 @@ vi.mock("@tanstack/react-router", () => ({
     useRouteContext: () => ({ user: { role: t.rolle }, wirtschaftsjahr: { beginnMonat: 1, gruendung: t.gruendung } }),
   }),
 }));
+vi.mock("../../openbuch/auswertungen/Reiter.tsx", () => ({ AuswertungenReiter: () => null }));
 vi.mock("../../server/functions/bwa-plan.ts", () => ({
   createBwaPlan: t.anlegen,
   updateBwaPlan: t.aendern,

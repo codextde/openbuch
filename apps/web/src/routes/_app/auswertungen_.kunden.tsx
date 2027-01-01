@@ -1,3 +1,5 @@
+import { berichtsZeit } from "../../openbuch/auswertungen/berichtszeit.ts";
+import { AuswertungenReiter } from "../../openbuch/auswertungen/Reiter.tsx";
 import { tabTitel } from "../../lib/tab-titel.ts";
 import { bwaZeitraumText, formatEuro, formatPercent, KUNDEN_STATUS, KUNDEN_STATUS_LABEL, type WirtschaftsjahrEinstellung } from "@haben/core";
 import { Link, createFileRoute } from "@tanstack/react-router";
@@ -27,7 +29,7 @@ export const Route = createFileRoute("/_app/auswertungen_/kunden")({
   // Filter und Sortierung ändern nur die Anzeige: kein neuer Aufruf
   loaderDeps: ({ search: { status: _status, suche: _suche, sort: _sort, dir: _dir, ...deps } }) => deps,
   loader: async ({ deps, context }) => {
-    const { zeitraum, schwelle } = kundenWahl(deps, context.wirtschaftsjahrBeginn);
+    const { zeitraum, schwelle } = kundenWahl(deps, context.wirtschaftsjahrBeginn, berichtsZeit(context));
     const [bericht, rechnungen] = await Promise.all([
       getKundenBericht({ data: { zeitraum, schwelle } }),
       deps.kunde && deps.zahl ? getKundenRechnungen({ data: { zeitraum, kunde: deps.kunde, zahl: deps.zahl } }) : null,
@@ -153,10 +155,10 @@ function Rangliste({ bericht: { zeilen, netto, ohneKontakt }, gezeigt, suche, ro
 
 function KundenPage() {
   const { bericht, rechnungen } = Route.useLoaderData();
-  const { user, wirtschaftsjahrBeginn, wirtschaftsjahr } = Route.useRouteContext();
+  const { user, wirtschaftsjahrBeginn, berichtsTag, wirtschaftsjahr } = Route.useRouteContext();
   const suche = Route.useSearch();
   const navigate = Route.useNavigate();
-  const wahl = kundenWahl(suche, wirtschaftsjahrBeginn);
+  const wahl = kundenWahl(suche, wirtschaftsjahrBeginn, berichtsZeit({ berichtsTag }));
   // Die aufgeklappte Zahl gehört zum alten Zeitraum
   const neu: Neu = (s) => void navigate({ search: (prev) => ({ ...prev, kunde: undefined, zahl: undefined, ...s }) });
   const [query, setQuery] = useTextInAdresse(
@@ -187,6 +189,7 @@ function KundenPage() {
           </a>
         </div>
       </div>
+      <AuswertungenReiter aktiv="kunden" jahr={wahl.jahr} />
       {wahl.art === "frei" && (
         <FreierZeitraum
           zeitraum={wahl.zeitraum}

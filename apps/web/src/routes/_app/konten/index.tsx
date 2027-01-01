@@ -29,7 +29,7 @@ export const Route = createFileRoute("/_app/konten/")({
   loader: ({ deps, context }) =>
     getSaldenliste({
       data: {
-        year: deps.jahr ?? laufendesJahr(context.wirtschaftsjahrBeginn),
+        year: deps.jahr ?? laufendesJahr(context.wirtschaftsjahrBeginn, context.berichtsTag),
         period: deps.zeitraum ?? "jahr",
         leer: deps.leer === "ja",
         heutigeNummern: deps.nummern === "heute",

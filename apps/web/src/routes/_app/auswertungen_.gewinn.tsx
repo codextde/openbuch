@@ -1,3 +1,4 @@
+import { AuswertungenReiter } from "../../openbuch/auswertungen/Reiter.tsx";
 import { bwaAbweichungText, bwaZeitraumText, formatEuro, wirtschaftsjahrZu } from "@haben/core";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { BwaKonten } from "../../components/BwaForm01.tsx";
@@ -67,6 +68,7 @@ function GewinnPage() {
           ))}
         </div>
       </div>
+      <AuswertungenReiter aktiv="gewinn" jahr={jahr} />
       {!bericht.vergleich && (
         <div className="banner banner-info" role="note">
           Das Vorjahr steht nicht daneben, weil dort eine andere Gewinnermittlung gilt.

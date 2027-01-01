@@ -1,5 +1,5 @@
 import { formatEuro } from "@haben/core";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouteContext } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
 import { errorMessage, formatDate } from "../../lib/format.ts";
@@ -21,7 +21,12 @@ const summe = (werte: readonly number[]) => werte.reduce((s, wert) => s + wert, 
 export function Geschaeftsentwicklung({ gespeichert }: { gespeichert: EntwicklungAnsicht }) {
   const laden = useServerFn(getGeschaeftsentwicklung);
   const merken = useServerFn(saveEntwicklungAnsichtFn);
-  const [wahl, setWahl] = useState<{ ansicht: EntwicklungAnsicht; versatz: Versatz }>({ ansicht: gespeichert, versatz: 0 });
+  // Vor heute liegt der Berichtstag nur, solange das neue Jahr noch keine Buchung hat
+  const { berichtsTag, heute } = useRouteContext({ from: "/_app" });
+  const [wahl, setWahl] = useState<{ ansicht: EntwicklungAnsicht; versatz: Versatz }>({
+    ansicht: gespeichert,
+    versatz: berichtsTag < heute ? 1 : 0,
+  });
   const [daten, setDaten] = useState<Entwicklung | null>(null);
   const [fehler, setFehler] = useState("");
   const juengste = useRef(0);
