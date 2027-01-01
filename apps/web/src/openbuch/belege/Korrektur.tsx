@@ -1,14 +1,14 @@
 import { formatEuro } from "@haben/core";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { type ReactNode, type RefObject, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useEffect, useRef, useState } from "react";
 import { ConfirmDialog, type ConfirmFact } from "../../components/ConfirmDialog.tsx";
 import { BELEG_DATEITYPEN } from "../../components/DocumentUpload.tsx";
 import { Icon } from "../../components/Icon.tsx";
 import type { ActionMenuItem } from "../../components/MoreActionsMenu.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { formatDate } from "../../lib/format.ts";
-import { useAction } from "../../lib/use-action.ts";
+import { type Notice, useAction } from "../../lib/use-action.ts";
 import { mitVoranmeldungFrage } from "../../lib/voranmeldung-rueckfrage.ts";
 import type { getDocumentDetail } from "../../server/functions/documents.ts";
 import { ersetzeBelegFn, getErsatzAngaben, uploadKorrektur } from "../../server/functions/openbuch-belege.ts";
@@ -29,6 +29,9 @@ export interface Korrektur {
   hinweise: ReactNode;
 }
 
+/** Meldung für den neuen Beleg: Seine Seite entsteht neu (router.tsx, defaultRemountDeps) und kennt den Zustand der alten nicht */
+const uebergabe: { belegId: string; notice: Notice } = { belegId: "", notice: null };
+
 /**
  * Rechnung beanstanden und ersetzen: „Korrektur anfordern“ schreibt dem Lieferanten, „Durch korrigierte Datei ersetzen“
  * nimmt seine neue Rechnung und storniert die alte. Die Meldung danach gehört zum neuen Beleg, zu dem die Seite wechselt.
@@ -40,7 +43,10 @@ export function useKorrektur(data: Detail, { inhaber, dirty }: { inhaber: boolea
   const [upload, laden] = [useServerFn(uploadKorrektur), useServerFn(getErsatzAngaben)];
   const ersetze = mitVoranmeldungFrage(useServerFn(ersetzeBelegFn));
   const { busy, notice, setNotice, run } = useAction();
-  const [fuer, setFuer] = useState(doc.id);
+  const [mitgebracht, setMitgebracht] = useState(() => (uebergabe.belegId === doc.id ? uebergabe.notice : null));
+  useEffect(() => {
+    uebergabe.notice = null;
+  }, []);
   const [mailOffen, setMailOffen] = useState(false);
   const [ersatz, setErsatz] = useState<ErsatzAngaben | null>(null);
   const datei = useRef<HTMLInputElement>(null);
@@ -48,7 +54,7 @@ export function useKorrektur(data: Detail, { inhaber, dirty }: { inhaber: boolea
 
   /** false mit Hinweis, solange Eingaben im Formular stehen: Ersetzt würde der gespeicherte Stand */
   function gespeichert(): boolean {
-    setFuer(doc.id);
+    setMitgebracht(null);
     if (dirty) setNotice({ tone: "info", text: "Der Beleg hat ungespeicherte Änderungen. Speichere ihn zuerst." });
     return !dirty;
   }
@@ -64,10 +70,13 @@ export function useKorrektur(data: Detail, { inhaber, dirty }: { inhaber: boolea
   const ausfuehren = (e: ErsatzAngaben, buchen: boolean) =>
     void run(async () => {
       const { neuId, gebucht, hinweis } = await ersetze({ data: { altId: e.alt.id, neuId: e.neu.id, buchen, allocationIds: e.zuordnungen.map((z) => z.id) } });
-      setFuer(neuId);
-      if (neuId === doc.id) await router.invalidate({ sync: true });
-      else await navigate({ to: "/belege/$id", params: { id: neuId }, ignoreBlocker: true });
-      setNotice({ tone: hinweis ? "info" : "ok", text: [ersetztText(e, gebucht), hinweis].filter(Boolean).join(" ") });
+      const meldung: Notice = { tone: hinweis ? "info" : "ok", text: [ersetztText(e, gebucht), hinweis].filter(Boolean).join(" ") };
+      if (neuId !== doc.id) {
+        Object.assign(uebergabe, { belegId: neuId, notice: meldung });
+        return navigate({ to: "/belege/$id", params: { id: neuId }, ignoreBlocker: true });
+      }
+      await router.invalidate({ sync: true });
+      setNotice(meldung);
     });
 
   // Selbst ausgestellte Gutschriften schreibt man neu, Belege aus einem Dauerbeleg hängen an dessen Vertrag
@@ -92,7 +101,6 @@ export function useKorrektur(data: Detail, { inhaber, dirty }: { inhaber: boolea
             onClose={() => setMailOffen(false)}
             onGesendet={async (text) => {
               setMailOffen(false);
-              setFuer(doc.id);
               await router.invalidate({ sync: true });
               setNotice({ tone: "ok", text });
             }}
@@ -103,7 +111,7 @@ export function useKorrektur(data: Detail, { inhaber, dirty }: { inhaber: boolea
     ),
     hinweise: (
       <>
-        <NoticeBanner notice={fuer === doc.id ? notice : null} />
+        <NoticeBanner notice={notice ?? mitgebracht} />
         {inhaber && ersetzen && vorgaenger && (
           <div className="banner banner-info banner-aktion" role="status">
             <Icon name="info" />
