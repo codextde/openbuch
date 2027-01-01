@@ -132,12 +132,13 @@ export async function zielVerbinden(host: string, port: number, timeoutMs: numbe
 const mitFrist = <T>(versprechen: Promise<T>, signal: AbortSignal) =>
   Promise.race([versprechen, new Promise<never>((_, reject) => signal.addEventListener("abort", () => reject(signal.reason), { once: true }))]);
 
-const OHNE_VERBINDUNG = new Set(["ECONNREFUSED", "EHOSTUNREACH", "ENETUNREACH", "UND_ERR_CONNECT_TIMEOUT"]);
+const OHNE_VERBINDUNG = /\b(?:ECONNREFUSED|EHOSTUNREACH|ENETUNREACH|UND_ERR_CONNECT_TIMEOUT)\b/;
 
 /** Reißt die Verbindung nach dem Senden ab, kann die Anfrage angekommen sein. An die nächste Adresse geht dann nur, was bloß liest */
 function darfWeiter(method: string | undefined, error: unknown): boolean {
-  const { code, cause } = error as { code?: unknown; cause?: { code?: unknown } };
-  return (method ?? "GET") === "GET" || OHNE_VERBINDUNG.has(String(code ?? cause?.code));
+  const { cause } = error as { cause?: unknown };
+  const nieAngekommen = [error, cause].some((e) => e instanceof Error && OHNE_VERBINDUNG.test(`${(e as NodeJS.ErrnoException).code} ${e.message}`));
+  return (method ?? "GET") === "GET" || nieAngekommen;
 }
 
 /**
