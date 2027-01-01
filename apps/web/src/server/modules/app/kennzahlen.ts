@@ -1,11 +1,11 @@
-import { addDays, type Cents, wirtschaftsjahr, wirtschaftsjahrNummer, type Zeitraum } from "@haben/core";
+import { addDays, type Cents, wirtschaftsjahrNummer, type Zeitraum } from "@haben/core";
 import type { EntwicklungAnsicht } from "../../../lib/geschaeftsentwicklung.ts";
 import type { AppPerson } from "../../app-geraete.ts";
 import { siehtBereich } from "../../rechte/konto.ts";
 import { geschaeftsentwicklung, offeneArbeit, openPositions } from "../auswertungen/index.ts";
 import { countDocuments } from "../belege/index.ts";
 import { invoiceSummary } from "../rechnungen/index.ts";
-import { loadCompany, wirtschaftsjahrEinstellung } from "../stammdaten/index.ts";
+import { loadCompany, wirtschaftsjahrDerFirma, wirtschaftsjahrEinstellung } from "../stammdaten/index.ts";
 import { loadOverviewCards } from "../zugang/index.ts";
 
 /* Kennzahlen der Startseite der App: die Zahlen der Übersicht, für einen Zeitraum zusammengezählt. Gerechnet wird in `auswertungen` */
@@ -39,24 +39,22 @@ const summe = (werte: readonly Cents[]): Cents => werte.reduce((s, wert) => s + 
 
 /** Einnahmen und Ausgaben wie in der Karte „Geschäftsentwicklung“, in der Berechnung, die sich die Person dort gewählt hat */
 async function entwicklung(ansicht: EntwicklungAnsicht, zeitraum: AppZeitraum, heute: string): Promise<Summen> {
-  const einstellung = wirtschaftsjahrEinstellung(await loadCompany());
-  const { beginnMonat, gruendung } = einstellung;
+  const firma = await loadCompany();
+  const { beginnMonat } = wirtschaftsjahrEinstellung(firma);
   const laufend = wirtschaftsjahrNummer(heute, beginnMonat);
-  const gegruendet = !gruendung || gruendung <= heute;
-  // Vor der Gründung gibt es kein Wirtschaftsjahr und nichts zu zählen
-  const je = (versatz: 0 | 1) => (gegruendet && wirtschaftsjahr(laufend - versatz, einstellung) ? geschaeftsentwicklung(ansicht, versatz, heute) : null);
 
   if (zeitraum === "jahr" || zeitraum === "vorjahr") {
     const versatz = zeitraum === "jahr" ? 0 : 1;
-    const jahr = laufend - versatz;
-    const ganzes = wirtschaftsjahr(jahr, einstellung) ?? wirtschaftsjahr(jahr, { beginnMonat })!;
-    const werte = await je(versatz);
-    return { von: ganzes.von, bis: ganzes.bis, einnahmen: summe(werte?.einnahmen ?? []), ausgaben: summe(werte?.ausgaben ?? []) };
+    const { von, bis } = wirtschaftsjahrDerFirma(firma, laufend - versatz);
+    const werte = await geschaeftsentwicklung(ansicht, versatz, heute);
+    return { von, bis, einnahmen: summe(werte.einnahmen), ausgaben: summe(werte.ausgaben) };
   }
 
   const tage = kalendermonate(zeitraum, heute);
   const versatzVon = (tag: string) => (wirtschaftsjahrNummer(tag, beginnMonat) === laufend ? 0 : 1);
-  const [dieses, voriges] = await Promise.all(([0, 1] as const).map((versatz) => (tage.some((tag) => versatzVon(tag) === versatz) ? je(versatz) : null)));
+  const [dieses, voriges] = await Promise.all(
+    ([0, 1] as const).map((versatz) => (tage.some((tag) => versatzVon(tag) === versatz) ? geschaeftsentwicklung(ansicht, versatz, heute) : null)),
+  );
   const zaehle = (was: "einnahmen" | "ausgaben") =>
     summe(tage.map((tag) => (versatzVon(tag) === 0 ? dieses : voriges)?.[was][Number(tag.slice(5, 7)) - 1] ?? 0));
   return { von: tage[0]!, bis: addDays(monatsanfang(tage.at(-1)!, 1), -1), einnahmen: zaehle("einnahmen"), ausgaben: zaehle("ausgaben") };

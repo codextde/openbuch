@@ -52,18 +52,14 @@ describe.skipIf(!testDatabaseUrl)("Kennzahlen der OpenBuch-App (Postgres)", () =
     expect((await hole("jahr")).einnahmen).toBe(100_000);
   });
 
-  it("folgt dem Wirtschaftsjahr, auch wenn ein Quartal über seine Grenze reicht, und zählt vor der Gründung nichts", async () => {
+  it("folgt dem Wirtschaftsjahr, auch wenn ein Quartal über seine Grenze reicht", async () => {
     await rechnungUndBeleg(sql, "gmbh", "SKR04", "soll");
     await ohneTrigger(sql, (tx) => tx`update company set wirtschaftsjahr_beginn = 6`);
-    // 2026/27 ab Juni: Der Mai liegt im Jahr davor, der Juni im laufenden
-    const quartal = await hole("quartal", "2026-06-15");
-    const einzeln = await Promise.all([hole("vormonat", "2026-05-10"), hole("monat", "2026-05-10"), hole("monat", "2026-06-15")]);
-    expect(quartal.einnahmen).toBe(einzeln.reduce((s, { einnahmen }) => s + einnahmen, 0));
-    expect(await kurz("jahr", "2026-06-15").then((werte) => werte.slice(0, 2))).toEqual(["2026-06-01", "2027-05-31"]);
-    await ohneTrigger(sql, (tx) => tx`update company set wirtschaftsjahr_beginn = 1, founded_on = '2026-02-10'`);
-    expect(await kurz("vorjahr")).toEqual(["2025-01-01", "2025-12-31", 0, 0, 0]);
-    expect((await hole("jahr")).von).toBe("2026-02-10");
-    expect(await kurz("monat", "2026-01-15")).toEqual(["2026-01-01", "2026-01-31", 0, 0, 0]);
+    // 2026/27 ab Juni: Der Beleg vom April liegt im Jahr davor, der Juni im laufenden
+    expect(await kurz("quartal", "2026-06-15")).toEqual(["2026-04-01", "2026-06-30", 0, 20_000, -20_000]);
+    expect(await kurz("vormonat", "2026-06-15")).toEqual(["2026-05-01", "2026-05-31", 0, 0, 0]);
+    expect(await kurz("jahr", "2026-06-15")).toEqual(["2026-06-01", "2027-05-31", 0, 0, 0]);
+    expect(await kurz("vorjahr", "2026-06-15")).toEqual(["2025-06-01", "2026-05-31", 100_000, 20_000, 80_000]);
   });
 
   it("nennt Offenes und Überfälliges wie die Übersicht, Belege nur mit dem Recht darauf", async () => {
