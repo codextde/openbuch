@@ -139,6 +139,7 @@
   "letterhead_profiles": "exporte",
   "lexoffice_connection": "inhaber",
   "lexoffice_imports": "exporte",
+  "lexoffice_recurring_templates": "exporte",
   "lexoffice_voucher_files": "exporte",
   "lexoffice_vouchers": "exporte",
   "liquidity_plan_items": "exporte",
