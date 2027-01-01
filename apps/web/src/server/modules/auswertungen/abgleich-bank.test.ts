@@ -122,6 +122,18 @@ describe.skipIf(!testDatabaseUrl)("Bank gegen Kontoauszug, Randfälle (Postgres)
     expect(await bankAbgleich.bankZeilen()).toEqual([]);
   });
 
+  it("hält Umsätze eines zurückgenommenen Imports nicht für die übersprungene Dublette", async () => {
+    const konto = await girokonto();
+    await auszug(konto, "2026-01-01", "2026-01-31", null, [["2026-01-30", 500]], "fints");
+    await auszug(konto, "2026-02-01", "2026-02-05", null, [["2026-02-05", 30_000]], "dkb-csv");
+    const [datei] = await sql`select id from bank_imports where format = 'dkb-csv'`;
+    const { nimmImportZurueck } = await import("../bank/index.ts");
+    await nimmImportZurueck("test-user", { importId: datei!.id, grund: "falsches Konto" });
+    await sql`insert into bank_imports (bank_account_id, filename, sha256, format, period_from, period_to, opening_balance, closing_balance, added, skipped)
+      values (${konto}, 'Abruf', ${crypto.randomUUID()}, 'fints', '2026-01-24', '2026-02-28', 150000, 150500, 0, 1)`;
+    expect(await bankAbgleich.bankZeilen()).toEqual([]);
+  });
+
   it("zählt einen schon im reinen FinTS-Endsaldo enthaltenen Umsatz am Stichtag nicht doppelt", async () => {
     const konto = await girokonto();
     await auszug(konto, "2026-01-30", "2026-01-30", 150_000, [], "fints");
