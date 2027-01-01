@@ -66,7 +66,17 @@ describe("Stand eines Monats", () => {
     ["fehler", { buchungenOffen: 5 }, { status: "fehler", fertigAm: fertig }],
     ["ungewiss", {}, { status: "ungewiss", fertigAm: fertig }],
   ] as const)("ist %s", (stand, werte, letzte) => {
-    expect(monatsstand(zahlen(werte), letzte)).toBe(stand);
+    expect(monatsstand(zahlen(werte), letzte ? [letzte] : [])).toBe(stand);
+  });
+
+  it("bleibt offen, was die Kanzlei klären muss, auch wenn danach ein Beleg einzeln hinausging", () => {
+    const danach = { status: "uebertragen", fertigAm: fertig } as const;
+    for (const [status, stand] of [
+      ["ungewiss", "ungewiss"],
+      ["teilweise", "unvollstaendig"],
+    ] as const)
+      expect(monatsstand(zahlen({}), [danach, { status, fertigAm: fertig }])).toBe(stand);
+    expect(monatsstand(zahlen({}), [danach, { status: "fehler", fertigAm: fertig }])).toBe("vollstaendig");
   });
 });
 

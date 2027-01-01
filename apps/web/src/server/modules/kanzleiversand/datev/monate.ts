@@ -1,5 +1,5 @@
 import { kalenderjahr, MONTHS } from "@haben/core";
-import { and, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import { db, schema } from "../../../db/index.ts";
 import { datevUebertragungen, type DatevUmgebung, datevVerbindungen, type Uebertragungsstand } from "../../../db/openbuch/datev-verbindung.ts";
 import { loadFile } from "../../../storage.ts";
@@ -43,14 +43,15 @@ export interface Monatszahlen {
 
 type Letzte = Pick<typeof u.$inferSelect, "status" | "fertigAm">;
 
-/** Grün steht ein Monat nur, wenn DATEV jede Buchung und jeden Beleg bestätigt hat */
-export function monatsstand({ buchungen, buchungenOffen, belege, belegeOffen, belegeFehler }: Monatszahlen, letzte: Letzte | undefined): Monatsstand {
-  if (letzte && letzte.fertigAm === null) return "laeuft";
-  if (letzte?.status === "ungewiss") return "ungewiss";
+/** Grün steht ein Monat nur, wenn DATEV jede Buchung und jeden Beleg bestätigt hat. `laeufe`: die jüngste Übertragung zuerst */
+export function monatsstand({ buchungen, buchungenOffen, belege, belegeOffen, belegeFehler }: Monatszahlen, laeufe: readonly Letzte[]): Monatsstand {
+  if (laeufe.some((l) => l.fertigAm === null)) return "laeuft";
+  if (laeufe.some((l) => l.status === "ungewiss")) return "ungewiss";
   if (buchungen === 0 && belege === 0) return "leer";
   const offen = buchungenOffen > 0 || belegeOffen > 0;
-  if (letzte?.status === "fehler" && offen) return "fehler";
-  if (letzte?.status === "teilweise") return "unvollstaendig";
+  if (laeufe[0]?.status === "fehler" && offen) return "fehler";
+  // Was die Kanzlei klären muss, verdeckt auch ein später einzeln gesendeter Beleg nicht
+  if (laeufe.some((l) => l.status === "teilweise")) return "unvollstaendig";
   if (!offen) return "vollstaendig";
   const nochNichts = buchungenOffen === buchungen && belegeOffen === belege;
   if (nochNichts && belegeFehler === 0) return "offen";
@@ -77,11 +78,12 @@ export async function datevMonate(umgebung: DatevUmgebung, jahr: number) {
     uebergebene(ziel),
     dateienMitStand(ziel, jahr),
     db
-      .select({ monat: u.monat, status: u.status, fertigAm: u.fertigAm, erstelltAm: u.erstelltAm, meldung: u.meldung })
+      .select({ id: u.id, monat: u.monat, status: u.status, fertigAm: u.fertigAm })
       .from(u)
       .where(and(diese(ziel), eq(u.jahr, jahr)))
       .orderBy(desc(u.erstelltAm)),
   ]);
+  const offeneLaeufe = new Set<string | null>(laeufe.filter((l) => l.fertigAm === null || l.status === "ungewiss").map((l) => l.id));
   const monate = Array.from({ length: 12 }, (_, i) => {
     const nr = ((Number(from.slice(5, 7)) - 1 + i) % 12) + 1;
     const imJahr = kalenderjahr(from) + (nr < Number(from.slice(5, 7)) ? 1 : 0);
@@ -91,11 +93,13 @@ export async function datevMonate(umgebung: DatevUmgebung, jahr: number) {
     const quellen = new Set(belegbildQuellen(eigene).map((q) => q.id));
     const ihre = dateien.filter((d) => (row.dienst === "buchungen" ? quellen.has(d.beleg.id) : d.beleg.datum.startsWith(monat)));
     const werte = zahlen(eigene, schon, ihre);
-    const letzte = laeufe.find((l) => l.monat === monat);
-    return {
-      ...{ monat, zeitraum: `m${nr}`, titel: `${MONTHS[nr - 1]} ${imJahr}`, ...werte, stand: monatsstand(werte, letzte) },
-      letzte: letzte ? { am: letzte.fertigAm ?? letzte.erstelltAm, meldung: letzte.meldung } : null,
-    };
+    const stand = monatsstand(
+      werte,
+      laeufe.filter((l) => l.monat === monat),
+    );
+    // Vergeben, aber von DATEV noch nicht bestätigt
+    const unterwegs = eigene.filter((e) => offeneLaeufe.has(schon.get(e.id) ?? null)).length;
+    return { monat, zeitraum: `m${nr}`, titel: `${MONTHS[nr - 1]} ${imJahr}`, ...werte, unterwegs, stand };
   });
   return {
     umgebung,
@@ -169,11 +173,12 @@ const AUSGANG: Partial<Record<Uebertragungsstand, string>> = {
 export async function datevStoerungen(): Promise<DatevStoerung[]> {
   const row = await verbindung("produktion");
   if (!row?.mandant) return [];
-  const letzte = await db
-    .selectDistinctOn([u.monat], { id: u.id, monat: u.monat, status: u.status, meldung: u.meldung })
+  const laeufe = await db
+    .select({ id: u.id, monat: u.monat, status: u.status, meldung: u.meldung })
     .from(u)
     .where(diese({ umgebung: "produktion", mandant: row.mandant }))
-    .orderBy(u.monat, desc(u.erstelltAm));
+    .orderBy(u.monat, asc(u.erstelltAm));
+  const juengste = new Map(laeufe.map((l) => [l.monat, l.id]));
   const titel = (monat: string) => `${MONTHS[Number(monat.slice(5)) - 1]} ${kalenderjahr(`${monat}-01`)}`;
   return [
     ...(row.entzogenAm
@@ -185,8 +190,9 @@ export async function datevStoerungen(): Promise<DatevStoerung[]> {
           },
         ]
       : []),
-    ...letzte.flatMap(({ id, monat, status, meldung }) => {
-      const ausgang = AUSGANG[status];
+    ...laeufe.flatMap(({ id, monat, status, meldung }) => {
+      // Nach einer Ablehnung zählt der nächste Versuch
+      const ausgang = status === "fehler" && juengste.get(monat) !== id ? undefined : AUSGANG[status];
       return ausgang ? [{ id, titel: `${titel(monat)} ${ausgang}`, text: meldung ?? "Sieh unter Exporte › DATEV nach." }] : [];
     }),
   ];

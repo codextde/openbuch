@@ -122,13 +122,13 @@ describe.skipIf(!testDatabaseUrl)("Übertragung an DATEV (Postgres)", { timeout:
     for (const mit of [quelle.rechnung, quelle.jpeg]) expect(stapel).toContain(`"BEDI ""${mit.toUpperCase()}"""`);
     expect(stapel).not.toContain(quelle.webp.toUpperCase());
 
-    expect(await maerz()).toMatchObject({ stand: "laeuft", buchungenOffen: 0 });
+    expect(await maerz()).toMatchObject({ stand: "laeuft", buchungenOffen: 0, unterwegs: 4 });
     expect(await exporte()).toBe(0);
     await lauf();
     expect((await letzte()).status).toBe("pruefung");
     await lauf();
     expect(await letzte()).toMatchObject({ status: "uebertragen", buchungen: 4, belege: 2, belege_offen: 1, dateiname: "EXTF_Buchungsstapel_2026-03.csv" });
-    expect(await maerz()).toMatchObject({ stand: "unvollstaendig", belegeOffen: 1, belegeFehler: 1 });
+    expect(await maerz()).toMatchObject({ stand: "unvollstaendig", unterwegs: 0, belegeOffen: 1, belegeFehler: 1 });
     expect(await exporte()).toBe(1);
     const foto = (await m.datevMonat(MAERZ))!.belege.find((b) => b.quelleId === quelle.webp)!;
     expect(foto).toMatchObject({ status: "geht_nicht", fertig: false });
@@ -169,7 +169,8 @@ describe.skipIf(!testDatabaseUrl)("Übertragung an DATEV (Postgres)", { timeout:
     await vergehen(31);
     await lauf();
     expect(await letzte()).toMatchObject({ status: "ungewiss" });
-    expect(await maerz()).toMatchObject({ stand: "ungewiss", buchungenOffen: 0 });
+    expect(await maerz()).toMatchObject({ stand: "ungewiss", buchungenOffen: 0, unterwegs: 4 });
+    expect((await m.datevStoerungen()).map((x) => x.titel)).toEqual(["März 2026 ist vielleicht nicht bei DATEV"]);
     expect(anzahl(POST)).toBe(2);
     expect(datev.auftraege).toHaveLength(0);
     // Nur ein Mensch gibt die Buchungen frei
@@ -179,6 +180,7 @@ describe.skipIf(!testDatabaseUrl)("Übertragung an DATEV (Postgres)", { timeout:
     await ganzerMonat();
     expect((await letzte()).status).toBe("uebertragen");
     expect(datev.auftraege).toHaveLength(1);
+    expect(await m.datevStoerungen()).toEqual([]);
   });
 
   it("nimmt nach einem Neustart mitten im Hochladen und mitten in der Übergabe die Arbeit auf, ohne etwas doppelt zu senden", async () => {

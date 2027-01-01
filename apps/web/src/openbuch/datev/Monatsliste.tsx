@@ -51,7 +51,7 @@ export function Monatsliste({
                   {m.titel}
                 </Link>
               </th>
-              {dienst === "buchungen" && <td data-label="Buchungen">{vonAllen(m.buchungen, m.buchungenOffen)}</td>}
+              {dienst === "buchungen" && <td data-label="Buchungen">{vonAllen(m.buchungen, m.buchungenOffen + m.unterwegs)}</td>}
               <td data-label="Belege">{vonAllen(m.belege, m.belegeOffen)}</td>
               <td data-label="Stand">
                 <Status {...look}>{text}</Status>
