@@ -149,6 +149,8 @@ jobs:
       - run: bun run typecheck
       # Gegenprobe, solange bun check neu ist: tsc muss zum selben Ergebnis kommen
       - run: bun run typecheck:tsc
+      # Die Browsertests bauen ohne den Namen OpenBuch (e2e:build), ausgeliefert wird dieser Build
+      - run: bun run build
       # Ausgabe von /api/metrics mit dem Parser von Prometheus selbst (#1858)
       - run: bun scripts/metriken/beispiel.ts | docker run --rm -i --entrypoint promtool prom/prometheus:v3.5.0 check metrics
       # Alarmregeln für dieselben Metriken mit ihren Unit-Tests (#1871)
@@ -1061,7 +1063,7 @@ jobs:
         run: |
           docker build -t ghcr.io/codextde/openbuch-backup:latest -f ../backup/Containerfile ../backup
           docker build -t ghcr.io/codextde/openbuch-db:latest -f ../db/Containerfile ../db
-          docker pull -q ghcr.io/codextde/openbuch:latest || docker build -t ghcr.io/codextde/openbuch:latest -f ../../Containerfile ../..
+          docker build -t ghcr.io/codextde/openbuch:latest -f ../../Containerfile ../..
       - name: Starten, sichern, wiederherstellen
         run: |
           set -x

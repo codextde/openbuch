@@ -24,19 +24,29 @@ function eigeneBefehle(): string[] {
   );
 }
 
-const konstanten = (sql: string) => [...new Set(sql.match(/'[^']*'|\b\d+\b/g))].sort().join();
+/** Typ, Vorgabe und NOT NULL einer Spalte, gleich in welcher Reihenfolge; Prüfungen vergleicht ihre eigene Anweisung */
+const spalte = (rest: string) =>
+  rest
+    .replace(/ (?:CHECK|REFERENCES)\b.*$/, "")
+    .trim()
+    .split(" ")
+    .sort()
+    .join(" ");
+const regel = (tabelle: string, rest: string) => rest.replaceAll(`${tabelle}.`, "").replace(/\s/g, "").toLowerCase();
 
-/** Was das Schema über den Snapshot von Haben hinaus hat, muss eine Migration in drizzle-openbuch/ anlegen, mit denselben Werten */
-function legtOpenbuchAn(befehl: string, eigene: readonly string[]): boolean {
+/** Was das Schema über den Snapshot von Haben hinaus hat, muss die letzte Migration dazu in drizzle-openbuch/ genauso anlegen */
+function legtOpenbuchAn(befehl: string, eigene: readonly string[], alle: readonly string[]): boolean {
   const probe = schlicht(befehl).replace(/;$/, "");
   const [, typ, wert] = /^ALTER TYPE (\w+) ADD VALUE '(\w+)'/.exec(probe) ?? [];
   if (typ) return eigene.some((e) => e.startsWith(`ALTER TYPE ${typ} ADD VALUE`) && e.includes(`'${wert}'`));
   const [, tabelle, aktion, name, rest = ""] = /^ALTER TABLE (\w+) (ADD COLUMN|ADD CONSTRAINT|DROP CONSTRAINT) (\w+)(.*)$/.exec(probe) ?? [];
   if (!tabelle) return false;
-  const ziel = new RegExp(`${aktion === "ADD COLUMN" ? "ADD COLUMN(?: IF NOT EXISTS)?" : "ADD CONSTRAINT"} ${name}\\b(.*)$`);
-  const treffer = eigene.filter((e) => e.startsWith(`ALTER TABLE ${tabelle} `) && ziel.test(e)).at(-1);
-  if (!treffer) return false;
-  return aktion !== "ADD CONSTRAINT" || konstanten(rest) === konstanten(ziel.exec(treffer)![1]!);
+  // Drizzle ersetzt eine geänderte Prüfung durch DROP und ADD; ein DROP allein hat keine Migration
+  if (aktion === "DROP CONSTRAINT") return alle.some((b) => schlicht(b).startsWith(`ALTER TABLE ${tabelle} ADD CONSTRAINT ${name} `));
+  const ziel = new RegExp(`^ALTER TABLE ${tabelle} ${aktion}(?: IF NOT EXISTS)? ${name}\\b(.*)$`);
+  const treffer = eigene.flatMap((e) => ziel.exec(e)?.[1] ?? []).at(-1);
+  if (treffer === undefined) return false;
+  return aktion === "ADD COLUMN" ? spalte(rest) === spalte(treffer) : regel(tabelle, rest) === regel(tabelle, treffer);
 }
 
 // Auch eine reine Schemaänderung ohne passende Migration muss auffallen. Drizzle darf nur in der Kopie schreiben.
@@ -54,11 +64,13 @@ function schema(ordner: string, letzter: string) {
   );
   if (lauf.error) throw lauf.error;
   const eigene = eigeneBefehle();
-  const fremd = readdirSync(ziel)
+  const befehle = readdirSync(ziel)
     .filter((name) => name.endsWith(".sql"))
-    .flatMap((name) => readFileSync(join(ziel, name), "utf8").split("--> statement-breakpoint"))
-    .filter((befehl) => !legtOpenbuchAn(befehl, eigene));
-  if (lauf.status !== 0 || lauf.stderr || fremd.length > 0)
+    .flatMap((name) => readFileSync(join(ziel, name), "utf8").split("--> statement-breakpoint"));
+  const fremd = befehle.filter((befehl) => !legtOpenbuchAn(befehl, eigene, befehle));
+  // Mit einem Snapshot, den es nicht lesen kann, endet drizzle-kit ohne Fehler und ohne Anweisungen
+  const ohneErgebnis = befehle.length === 0 && !lauf.stdout.includes("No schema changes");
+  if (lauf.status !== 0 || lauf.stderr || ohneErgebnis || fremd.length > 0)
     throw new Error(
       `apps/web/src/server/db/schema.ts: Schema und letzter Snapshot stimmen nicht überein. Bitte db:generate prüfen.\n${lauf.stderr || fremd.join("\n") || lauf.stdout.slice(-400)}`,
     );
