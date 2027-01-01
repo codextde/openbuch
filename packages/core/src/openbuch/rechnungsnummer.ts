@@ -23,43 +23,77 @@ function ohneVorsatz(teile: readonly string[]): string[] {
   return teile.slice(ab < 0 ? teile.length : ab);
 }
 
+/** Eine Nummer, zerlegt; beim Abgleich steht sie vielen Verwendungszwecken gegenüber */
+export interface Nummernform {
+  teile: readonly string[];
+  /** Dieselben ohne führende Nullen */
+  bloecke: readonly string[];
+  verbunden: string;
+  ohneNullen: string;
+  mitZahl: boolean;
+}
+
+export function nummernform(nummer: string): Nummernform {
+  const teile = ohneVorsatz(bloecke(nummer));
+  const verbunden = teile.join("");
+  return { teile, bloecke: teile.map(ohneNullen), verbunden, ohneNullen: ohneNullen(verbunden), mitZahl: teile.some(zahl) };
+}
+
 const endetMit = (lang: readonly string[], kurz: readonly string[]) =>
-  kurz.length > 0 && kurz.length <= lang.length && kurz.every((t, i) => ohneNullen(t) === ohneNullen(lang[lang.length - kurz.length + i]!));
+  kurz.length > 0 && kurz.length <= lang.length && kurz.every((t, i) => t === lang[lang.length - kurz.length + i]);
 
 /** So viele Zeichen braucht ein Ende, das nicht mit einem Block der anderen Nummer beginnt: „0077“ in „20260077“ */
 const ENDE_IM_BLOCK = 4;
 
-export function gleicheRechnungsnummer(a: string, b: string): boolean {
-  const [lang, kurz] = [ohneVorsatz(bloecke(a)), ohneVorsatz(bloecke(b))].sort((x, y) => y.join("").length - x.join("").length) as [string[], string[]];
-  const [ganz, ende] = [ohneNullen(lang.join("")), ohneNullen(kurz.join(""))];
-  if (ende === "") return false;
-  if (ganz === ende) return true;
-  if (!kurz.some(zahl)) return false;
-  return endetMit(lang, kurz) || (kurz.join("").length >= ENDE_IM_BLOCK && ganz.endsWith(ende));
+export function gleicheForm(a: Nummernform, b: Nummernform): boolean {
+  const [lang, kurz] = b.verbunden.length > a.verbunden.length ? [b, a] : [a, b];
+  if (kurz.ohneNullen === "") return false;
+  if (lang.ohneNullen === kurz.ohneNullen) return true;
+  if (!kurz.mitZahl) return false;
+  return endetMit(lang.bloecke, kurz.bloecke) || (kurz.verbunden.length >= ENDE_IM_BLOCK && lang.ohneNullen.endsWith(kurz.ohneNullen));
 }
+
+export const gleicheRechnungsnummer = (a: string, b: string): boolean => gleicheForm(nummernform(a), nummernform(b));
 
 /** Ein Jahr allein ist als Nummer zu schwach: „Miete 2026“ nennt keine Rechnung 2026 */
 const NUR_JAHR = /^20\d\d$/;
 
-/** Nennt der Verwendungszweck diese Rechnungsnummer, ganz oder nur ihr Ende („Rechnung 77“ für RE-2026-0077)? */
-export function zweckNenntNummer(zweck: string, nummer: string): boolean {
-  const gesucht = ohneVorsatz(bloecke(nummer));
-  if (!gesucht.some(zahl)) return false;
+/** Ein Verwendungszweck, zerlegt */
+export interface Zweckform {
+  text: readonly string[];
+  bloecke: readonly string[];
+  /** So viele Blöcke bleiben ohne einen Vorsatz wie „Rechnung“ */
+  laenge: number;
+  worte: readonly { form: Nummernform; nachVorsatz: boolean }[];
+  /** Letzte Zeichen aller Blöcke: Eine Nummer, die der Zweck nennt, endet mit einem davon */
+  enden: ReadonlySet<string>;
+}
+
+export function zweckform(zweck: string): Zweckform {
   const text = bloecke(zweck);
-  const schwach = gesucht.join("").length < 3 || (gesucht.length === 1 && NUR_JAHR.test(gesucht[0]!));
+  const roh = zweck.split(/[\s,;()]+/).filter(Boolean);
+  const worte = roh.flatMap((wort, i) => {
+    if (!zahl(wort) || KEINE_NUMMER.test(wort.toLowerCase())) return [];
+    return [{ form: nummernform(wort), nachVorsatz: bloecke(roh[i - 1] ?? "").some((t) => VORSAETZE.has(t)) }];
+  });
+  const enden = new Set([...text, ...worte.map((w) => w.form.verbunden)].flatMap((t) => t.at(-1) ?? []));
+  return { text, bloecke: text.map(ohneNullen), laenge: ohneVorsatz(text).length, worte, enden };
+}
+
+export function formNenntNummer({ text, bloecke, laenge, worte, enden }: Zweckform, gesucht: Nummernform): boolean {
+  if (!gesucht.mitZahl || !enden.has(gesucht.verbunden.at(-1)!)) return false;
+  const { teile, verbunden } = gesucht;
+  const schwach = verbunden.length < 3 || (teile.length === 1 && NUR_JAHR.test(teile[0]!));
   const alsGanzes = text.some((_, i) => {
-    if (!gesucht.every((t, k) => ohneNullen(t) === ohneNullen(text[i + k] ?? ""))) return false;
-    return !schwach || (gesucht.length > 1 && !zahl(gesucht[0]!)) || VORSAETZE.has(text[i - 1] ?? "") || ohneVorsatz(text).length === gesucht.length;
+    if (!gesucht.bloecke.every((t, k) => t === (bloecke[i + k] ?? ""))) return false;
+    return !schwach || (teile.length > 1 && !zahl(teile[0]!)) || VORSAETZE.has(text[i - 1] ?? "") || laenge === teile.length;
   });
   if (alsGanzes) return true;
-  const worte = zweck.split(/[\s,;()]+/).filter(Boolean);
-  return worte.some((wort, i) => {
-    if (!zahl(wort) || KEINE_NUMMER.test(wort.toLowerCase())) return false;
-    const kurz = Math.min(ohneVorsatz(bloecke(wort)).join("").length, gesucht.join("").length);
-    const nachVorsatz = bloecke(worte[i - 1] ?? "").some((t) => VORSAETZE.has(t));
-    return kurz >= (nachVorsatz ? 1 : 3) && gleicheRechnungsnummer(wort, nummer);
-  });
+  return worte.some(({ form, nachVorsatz }) => Math.min(form.verbunden.length, verbunden.length) >= (nachVorsatz ? 1 : 3) && gleicheForm(form, gesucht));
 }
+
+/** Nennt der Verwendungszweck diese Rechnungsnummer, ganz oder nur ihr Ende („Rechnung 77“ für RE-2026-0077)? */
+export const zweckNenntNummer = (zweck: string, nummer: string): boolean => formNenntNummer(zweckform(zweck), nummernform(nummer));
 
 /** Aufbau einer Nummer: Buchstaben, wie sie sind, je Ziffer eine 9 */
 const aufbau = (teile: readonly string[]) => teile.map((t) => (zahl(t) ? "9".repeat(t.length) : t)).join("-");

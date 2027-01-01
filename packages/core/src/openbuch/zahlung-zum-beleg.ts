@@ -2,7 +2,8 @@ import { words } from "../matching-text.ts";
 import { type MatchTransaction, transactionHasReference } from "../matching.ts";
 import type { Cents } from "../money.ts";
 import { addDays } from "../holidays.ts";
-import { gleicheRechnungsnummer, zweckNenntAndereNummer, zweckNenntNummer } from "./rechnungsnummer.ts";
+import { gleicheForm, type Nummernform, nummernform, zweckNenntAndereNummer } from "./rechnungsnummer.ts";
+import { gemerkt, jeBetrag, nummernsuche, woerter } from "./zahlung-merkmale.ts";
 
 /*
  * Zu welchem Beleg gehört eine Abbuchung? Die eine Regel dafür, gleich ob eine Regel buchen will, jemand von Hand eine Kategorie
@@ -99,6 +100,7 @@ interface Erwartet {
 }
 
 interface Rechnung {
+  nr: number;
   belege: BelegZurZahlung[];
   ab: string;
   bis: string | undefined;
@@ -115,14 +117,19 @@ interface Rechnung {
 
 const summen = (b: BelegZurZahlung) => [...b.betraege, ...b.ueberweisungen.map((u) => u.betrag), ...(b.bezahlt ?? []).map((z) => z.betrag)];
 
-/** Die Bank schreibt Umlaute oft aus */
-const woerter = (name: string) => words(name.toLowerCase().replace(/[äöüß]/g, (z) => ({ ä: "ae", ö: "oe", ü: "ue" })[z] ?? "ss"));
+const mitNummern = new WeakMap<BelegZurZahlung, { formen: readonly Nummernform[]; name: ReadonlySet<string> }>();
+function zerlegt(b: BelegZurZahlung) {
+  const da = mitNummern.get(b) ?? { formen: b.nummern.map(nummernform), name: words(b.name) };
+  mitNummern.set(b, da);
+  return da;
+}
 
 /** Zwei Ausfertigungen einer Rechnung: gleiche Nummer, ohne Nummer gleicher Tag, je mit demselben Betrag bei demselben Empfänger */
 export function gleicheRechnung(a: BelegZurZahlung, b: BelegZurZahlung): boolean {
   if (!summen(a).some((s) => summen(b).includes(s))) return false;
-  if (!a.ibans.some((i) => b.ibans.includes(i)) && ![...words(a.name)].some((w) => words(b.name).has(w))) return false;
-  if (a.nummern.length > 0 && b.nummern.length > 0) return a.nummern.some((x) => b.nummern.some((y) => gleicheRechnungsnummer(x, y)));
+  const [eine, andere] = [zerlegt(a), zerlegt(b)];
+  if (!a.ibans.some((i) => b.ibans.includes(i)) && ![...eine.name].some((w) => andere.name.has(w))) return false;
+  if (a.nummern.length > 0 && b.nummern.length > 0) return eine.formen.some((x) => andere.formen.some((y) => gleicheForm(x, y)));
   return a.datum !== null && a.datum === b.datum;
 }
 
@@ -149,13 +156,14 @@ const spaetester = (tage: readonly (string | undefined)[]) =>
     .sort()
     .at(-1);
 
-function rechnungAus(belege: BelegZurZahlung[]): Rechnung {
+function rechnungAus(belege: BelegZurZahlung[], nr: number): Rechnung {
   const ueberwiesene = belege.filter((b) => b.ueberweisungen.length > 0);
   // Ist eine Ausfertigung überwiesen, zählt nur noch, was an ihr fehlt; sonst erwarten alle zusammen eine Zahlung
   const rest = ueberwiesene.length > 0 ? ueberwiesene : belege;
   const betraege = [...new Set(rest.flatMap((b) => b.betraege))];
   const bezahlt = belege.flatMap((b) => b.bezahlt ?? []);
   return {
+    nr,
     belege,
     ab: belege.map((b) => b.ab).sort()[0]!,
     bis: spaetester(belege.map((b) => b.bis)),
@@ -187,37 +195,41 @@ const monat = (tag: string) => tag.slice(0, 7);
 /** Eine Abbuchung, die eine Überweisung aus OpenBuch nennt, gehört zu dieser und zu keiner anderen */
 const nenntReferenz = (a: BankAbgang) => [a.endToEndId, a.bankReference, a.purpose].some((text) => /haben-?[0-9a-f]{8,}/i.test(text ?? ""));
 
-const nennt = (a: BankAbgang, r: Rechnung) => r.nummern.some((n) => zweckNenntNummer(a.purpose, n));
+/** Eine Abbuchung mit dem, was ihre Texte sagen */
+interface Abgang extends BankAbgang {
+  namen: ReadonlySet<string>;
+  zweck: ReadonlySet<string>;
+  haendler: ReadonlySet<string>;
+  /** Rechnungen, deren Nummer sie nennt */
+  genannte: ReadonlySet<Rechnung>;
+}
+
+const nennt = (a: Abgang, r: Rechnung) => a.genannte.has(r);
 
 const enthaelt = (viele: ReadonlySet<string>, wenige: ReadonlySet<string>) => wenige.size > 0 && [...wenige].every((w) => viele.has(w));
 
 /** „Telekom“ ist die Telekom Deutschland GmbH, die Stadtwerke Nord sind nicht die Stadtwerke Süd */
-function gleicherName(a: BankAbgang, r: Rechnung): boolean {
-  const name = woerter(a.name);
-  return r.namen.some((n) => enthaelt(n, name) || enthaelt(name, n));
-}
+const gleicherName = (a: Abgang, r: Rechnung) => r.namen.some((n) => enthaelt(n, a.namen) || enthaelt(a.namen, n));
 
 /** Was Lieferanten an ihren Namen hängen und ein Zahlungsdienst weglässt */
 const ZUSAETZE = new Set("limited pty llc corp corporation sarl gbr deutschland germany europe ireland international".split(" "));
 
 /** Ein Zahlungsdienst zieht ein und nennt den Lieferanten im Zweck: „Ihr Einkauf bei Canva“, „CANVA* 4711“ */
-function nameImZweck(a: BankAbgang, r: Rechnung): boolean {
-  const zweck = woerter(a.purpose);
-  const haendler = new Set([...woerter(/\bbei\s+([^,]+)/i.exec(a.purpose)?.[1] ?? "")].filter((w) => !/\d/.test(w)));
-  return r.namen.some((n) => enthaelt(zweck, new Set([...n].filter((w) => !ZUSAETZE.has(w)))) || enthaelt(n, haendler));
-}
+const ohneZusaetze = (name: ReadonlySet<string>) => new Set([...name].filter((w) => !ZUSAETZE.has(w)));
+const nameImZweck = (a: Abgang, r: Rechnung) => r.namen.some((n) => enthaelt(a.zweck, ohneZusaetze(n)) || enthaelt(n, a.haendler));
+const haendlerAus = (zweck: string) => new Set([...woerter(/\bbei\s+([^,]+)/i.exec(zweck)?.[1] ?? "")].filter((w) => !/\d/.test(w)));
 
 /** `null`: Die Bank nennt keine IBAN, oder am Beleg ist keine bekannt */
-const ibanPasst = (a: BankAbgang, r: Rechnung): boolean | null => (a.iban === null || r.ibans.size === 0 ? null : r.ibans.has(a.iban));
-const ziehtEin = (a: BankAbgang, r: Rechnung) => !!a.glaeubiger && r.glaeubiger.has(a.glaeubiger);
+const ibanPasst = (a: Abgang, r: Rechnung): boolean | null => (a.iban === null || r.ibans.size === 0 ? null : r.ibans.has(a.iban));
+const ziehtEin = (a: Abgang, r: Rechnung) => !!a.glaeubiger && r.glaeubiger.has(a.glaeubiger);
 /** Das Geld ging nachweislich an diesen Lieferanten */
-const anLieferant = (a: BankAbgang, r: Rechnung) => ibanPasst(a, r) === true || ziehtEin(a, r);
-const fuerLieferant = (a: BankAbgang, r: Rechnung) => anLieferant(a, r) || gleicherName(a, r) || (!a.eigenerDienst && nameImZweck(a, r));
+const anLieferant = (a: Abgang, r: Rechnung) => ibanPasst(a, r) === true || ziehtEin(a, r);
+const fuerLieferant = (a: Abgang, r: Rechnung) => anLieferant(a, r) || gleicherName(a, r) || (!a.eigenerDienst && nameImZweck(a, r));
 
 type Grund = "nummer" | "konto" | "name";
 
 /** Was außer dem Betrag dafür spricht, dass die Abbuchung diese Zahlung ist; der stärkste Grund, sonst `null` */
-function grundFuer(a: BankAbgang, r: Rechnung, e: Erwartet): Grund | null {
+function grundFuer(a: Abgang, r: Rechnung, e: Erwartet): Grund | null {
   if (a.eigenerDienst && !fuerLieferant(a, r)) return null;
   if (nennt(a, r) && a.tag >= (e.ueberweisung ? e.ab : addDays(e.ab, -VORKASSE_TAGE))) return "nummer";
   if (a.tag < e.ab) return null;
@@ -226,7 +238,7 @@ function grundFuer(a: BankAbgang, r: Rechnung, e: Erwartet): Grund | null {
   return fuerLieferant(a, r) && (r.bis === undefined || a.tag <= r.bis) ? "name" : null;
 }
 
-function erwartete(a: BankAbgang, r: Rechnung): { e: Erwartet; grund: Grund } | null {
+function erwartete(a: Abgang, r: Rechnung): { e: Erwartet; grund: Grund } | null {
   for (const e of r.offen) {
     if (!e.betraege.includes(a.betrag) || (e.ueberweisung !== null && e.ueberweisung.kontoId !== a.kontoId)) continue;
     const grund = grundFuer(a, r, e);
@@ -235,9 +247,8 @@ function erwartete(a: BankAbgang, r: Rechnung): { e: Erwartet; grund: Grund } | 
   return null;
 }
 
-const nenntAndere = (a: BankAbgang, r: Rechnung, alle: readonly Rechnung[]) =>
-  !nennt(a, r) &&
-  (r.nummern.some((n) => zweckNenntAndereNummer(a.purpose, n)) || alle.some((x) => x !== r && (anLieferant(a, x) || gleicherName(a, x)) && nennt(a, x)));
+const nenntAndere = (a: Abgang, r: Rechnung) =>
+  !nennt(a, r) && ([...a.genannte].some((x) => anLieferant(a, x) || gleicherName(a, x)) || r.nummern.some((n) => zweckNenntAndereNummer(a.purpose, n)));
 
 const ids = (r: Rechnung) => r.belege.map((b) => b.id);
 const zuletzt = (r: Rechnung) => spaetester(r.bezahlt.map((z) => z.tag))!;
@@ -260,21 +271,35 @@ export function zahlungenZuBelegen(
   { sammler = [], antworten = [], verschiedene = [], daneben = [] }: Vorwissen = {},
 ): Map<string, Zugehoerigkeit> {
   const rechnungen = ausfertigungen(belege, new Set(verschiedene.map(([a, b]) => paarSchluessel(a, b)))).map(rechnungAus);
+  const genannteIn = gemerkt(nummernsuche(rechnungen, (r) => r.nummern));
+  const abgang = (a: BankAbgang): Abgang => ({
+    ...a,
+    namen: woerter(a.name),
+    zweck: woerter(a.purpose),
+    haendler: haendlerAus(a.purpose),
+    genannte: genannteIn(a.purpose),
+  });
   const gesagt = new Map(antworten.map((x) => [`${x.abgang}|${x.beleg}`, x.gehoert]));
+  const beantwortet = new Set(antworten.map((x) => x.abgang));
   const antwort = (a: BankAbgang, beleg: string) => gesagt.get(`${a.id}|${beleg}`);
-  const alle = [...new Map([...daneben, ...abgaenge].map((a) => [a.id, a])).values()];
-  const verneint = (a: BankAbgang, r: Rechnung) => r.belege.some((b) => antwort(a, b.id) === false);
-  const moegliche = (a: BankAbgang) => rechnungen.filter((r) => !verneint(a, r));
+  const gefragte = abgaenge.map(abgang);
+  const alle = [...new Map([...daneben.map(abgang), ...gefragte].map((a) => [a.id, a])).values()];
+  const [gefragteJeBetrag, alleJeBetrag] = [gefragte, alle].map((liste) => jeBetrag(liste, (a) => [a.betrag]));
+  const verneint = (a: BankAbgang, r: Rechnung) => beantwortet.has(a.id) && r.belege.some((b) => antwort(a, b.id) === false);
+  const rechnungenJeBetrag = jeBetrag(rechnungen, (r) => [...r.offen.flatMap((e) => e.betraege), ...r.bezahlt.map((z) => z.betrag)]);
+  /** Nur mit dem Betrag oder der Nummer kann eine Rechnung gemeint sein, außer über die Referenz einer Überweisung */
+  const infrage = gemerkt((a: Abgang) => [...new Set([...(rechnungenJeBetrag.get(a.betrag) ?? []), ...a.genannte])].sort((x, y) => x.nr - y.nr));
+  const moegliche = (a: Abgang) => infrage(a).filter((r) => !verneint(a, r));
   /** Dieselbe Nummer und derselbe Betrag noch einmal */
-  const gleicheWie = (a: BankAbgang, r: Rechnung, unter: readonly BankAbgang[]) =>
-    unter.filter((x) => x.id !== a.id && x.betrag === a.betrag && fuerLieferant(x, r) && nennt(x, r));
+  const gleicheWie = (a: Abgang, r: Rechnung, unter: ReadonlyMap<Cents, Abgang[]>) =>
+    (unter.get(a.betrag) ?? []).filter((x) => x.id !== a.id && nennt(x, r) && fuerLieferant(x, r));
   /** Vor dem Beleg, und danach kam eine gleiche: Dann ist sie nicht im Voraus bezahlt, sondern die Miete eines früheren Monats */
-  const schonFrueher = (a: BankAbgang, r: Rechnung) =>
+  const schonFrueher = (a: Abgang, r: Rechnung) =>
     a.tag < r.ab &&
     r.offen.some((e) => e.betraege.includes(a.betrag)) &&
     nennt(a, r) &&
-    gleicheWie(a, r, abgaenge).some((x) => x.tag >= r.ab && !verneint(x, r));
-  const offene = (a: BankAbgang) => moegliche(a).filter((r) => !schonFrueher(a, r));
+    gleicheWie(a, r, gefragteJeBetrag!).some((x) => x.tag >= r.ab && !verneint(x, r));
+  const offene = (a: Abgang) => moegliche(a).filter((r) => !schonFrueher(a, r));
   const bezahlt = (a: BankAbgang, r: Rechnung, erwartet: Erwartet | undefined) => {
     if (!erwartet) return;
     r.offen = r.offen.filter((e) => e !== erwartet);
@@ -282,15 +307,16 @@ export function zahlungenZuBelegen(
     if (a.betrag === Math.max(...erwartet.betraege)) r.bezahlt.push({ tag: a.tag, betrag: a.betrag, abgang: a.id });
   };
 
-  function bejaht(a: BankAbgang): Zugehoerigkeit | null {
+  function bejaht(a: Abgang): Zugehoerigkeit | null {
+    if (!beantwortet.has(a.id)) return null;
     const genannt = rechnungen.filter((r) => r.belege.some((b) => antwort(a, b.id)));
     for (const r of genannt) bezahlt(a, r, erwartete(a, r)?.e);
     return genannt.length === 0 ? null : { art: "sicher", belege: genannt.flatMap(ids), zusammen: genannt.length > 1 };
   }
 
-  function ueberReferenz(a: BankAbgang): Zugehoerigkeit | null {
+  function ueberReferenz(a: Abgang): Zugehoerigkeit | null {
     if (!nenntReferenz(a)) return null;
-    for (const r of moegliche(a))
+    for (const r of rechnungen.filter((x) => !verneint(a, x)))
       for (const b of r.belege) {
         const u = b.ueberweisungen.find((x) => transactionHasReference(a, x.referenz));
         if (!u) continue;
@@ -307,12 +333,12 @@ export function zahlungenZuBelegen(
   }
 
   /** Sie nennt eine Rechnung, von der nichts mehr offen ist und die schon einmal mit diesem Betrag bezahlt wurde */
-  const nochEinmal = (a: BankAbgang, r: Rechnung) =>
-    r.offen.length === 0 && r.bezahlt.some((z) => z.betrag === a.betrag) && a.tag >= addDays(r.ab, -VORKASSE_TAGE) && fuerLieferant(a, r) && nennt(a, r);
+  const nochEinmal = (a: Abgang, r: Rechnung) =>
+    r.offen.length === 0 && r.bezahlt.some((z) => z.betrag === a.betrag) && a.tag >= addDays(r.ab, -VORKASSE_TAGE) && nennt(a, r) && fuerLieferant(a, r);
 
   /** Seit wann die Rechnung bezahlt ist, wenn diese Abbuchung zu viel ist; `null`: Sie ist die nächste Rate unter derselben Nummer */
-  function bezahltSeit(a: BankAbgang, r: Rechnung): string | null {
-    const gleiche = gleicheWie(a, r, alle).filter((x) => !r.bezahlt.some((z) => z.abgang === x.id));
+  function bezahltSeit(a: Abgang, r: Rechnung): string | null {
+    const gleiche = gleicheWie(a, r, alleJeBetrag!).filter((x) => !r.bezahlt.some((z) => z.abgang === x.id));
     // Eine Person hat zu dieser Nummer schon gesagt, dass sie nicht nur diese Rechnung meint
     if (gleiche.some((x) => verneint(x, r))) return null;
     if (r.bezahlt.some((z) => nahBei(a.tag, z.tag))) return zuletzt(r);
@@ -323,7 +349,7 @@ export function zahlungenZuBelegen(
     return inDerFrist || r.bezahlt.some((z) => monat(z.tag) === monat(a.tag)) ? zuletzt(r) : null;
   }
 
-  function doppelt(a: BankAbgang): Zugehoerigkeit | null {
+  function doppelt(a: Abgang): Zugehoerigkeit | null {
     if (nenntReferenz(a)) return null;
     for (const r of moegliche(a)) {
       const bezahltAm = nochEinmal(a, r) ? bezahltSeit(a, r) : null;
@@ -332,16 +358,16 @@ export function zahlungenZuBelegen(
     return null;
   }
 
-  function sicher(a: BankAbgang): Zugehoerigkeit | null {
+  function sicher(a: Abgang): Zugehoerigkeit | null {
     if (nenntReferenz(a)) return null;
-    const genannt = offene(a).filter((r) => !beglichen(r) && !nochEinmal(a, r) && anLieferant(a, r) && nennt(a, r) && a.tag >= addDays(r.ab, -VORKASSE_TAGE));
+    const genannt = offene(a).filter((r) => nennt(a, r) && !beglichen(r) && !nochEinmal(a, r) && anLieferant(a, r) && a.tag >= addDays(r.ab, -VORKASSE_TAGE));
     // Nennt sie mehrere und eine davon lautet auf genau diesen Betrag, bezahlt sie nur diese
     const genau = genannt.filter((r) => erwartete(a, r));
     const gemeint = genau.length === 1 ? genau : genannt;
     for (const r of gemeint) bezahlt(a, r, erwartete(a, r)?.e);
     if (gemeint.length > 0) return { art: "sicher", belege: gemeint.flatMap(ids), zusammen: gemeint.length > 1 };
     // Der Lieferant zieht selbst ein; über einen Zahlungsdienst zögen auch andere mit derselben Kennung ein
-    const einzug = a.glaeubiger ? offene(a).filter((r) => ziehtEin(a, r) && gleicherName(a, r) && erwartete(a, r) && !nenntAndere(a, r, rechnungen)) : [];
+    const einzug = a.glaeubiger ? offene(a).filter((r) => ziehtEin(a, r) && gleicherName(a, r) && erwartete(a, r) && !nenntAndere(a, r)) : [];
     if (einzug.length !== 1) return null;
     bezahlt(a, einzug[0]!, erwartete(a, einzug[0]!)?.e);
     return { art: "sicher", belege: ids(einzug[0]!), zusammen: false };
@@ -349,18 +375,18 @@ export function zahlungenZuBelegen(
 
   /** Die Bank bucht eine Datei als eine Summe, ohne IBAN und ohne die einzelnen Referenzen */
   function alsSumme(a: BankAbgang): Zugehoerigkeit | null {
-    if (a.iban !== null && rechnungen.some((r) => r.ibans.has(a.iban!))) return null;
+    if (sammler.length === 0 || (a.iban !== null && rechnungen.some((r) => r.ibans.has(a.iban!)))) return null;
     const passend = sammler.filter(
       (s) => s.kontoId === a.kontoId && s.summe === a.betrag && a.tag >= s.ab && s.belege.every((beleg) => antwort(a, beleg) !== false),
     );
     return passend.length === 1 ? { art: "wahrscheinlich", belege: passend[0]!.belege, zusammen: true } : null;
   }
 
-  function wahrscheinlich(a: BankAbgang): Zugehoerigkeit | null {
+  function wahrscheinlich(a: Abgang): Zugehoerigkeit | null {
     if (nenntReferenz(a)) return null;
     const passende = offene(a).flatMap((r) => {
       const gefunden = erwartete(a, r);
-      return gefunden && !nenntAndere(a, r, rechnungen) ? [{ r, ...gefunden }] : [];
+      return gefunden && !nenntAndere(a, r) ? [{ r, ...gefunden }] : [];
     });
     const staerkste = ((["nummer", "konto", "name"] as const).find((grund) => passende.some((x) => x.grund === grund)) ?? "name") satisfies Grund;
     // Nennt sie eine Nummer, zählt nur diese; geht sie an eine bekannte IBAN, keine Rechnung mit einer anderen
@@ -379,8 +405,8 @@ export function zahlungenZuBelegen(
 
   const ergebnis = new Map<string, Zugehoerigkeit>();
   // Erst alles, was feststeht: Eine unsichere Abbuchung nähme sonst einer sicheren ihre Rechnung weg
-  const reihe = [...abgaenge].sort((x, y) => x.tag.localeCompare(y.tag) || x.id.localeCompare(y.id));
-  for (const regel of [bejaht, ueberReferenz, (a: BankAbgang) => doppelt(a) ?? sicher(a), (a: BankAbgang) => wahrscheinlich(a) ?? doppelt(a)])
+  const reihe = gefragte.toSorted((x, y) => x.tag.localeCompare(y.tag) || x.id.localeCompare(y.id));
+  for (const regel of [bejaht, ueberReferenz, (a: Abgang) => doppelt(a) ?? sicher(a), (a: Abgang) => wahrscheinlich(a) ?? doppelt(a)])
     for (const a of reihe) {
       const treffer = ergebnis.has(a.id) ? null : regel(a);
       if (treffer) ergebnis.set(a.id, treffer);
