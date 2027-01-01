@@ -47,3 +47,62 @@ Ohne gültiges Token antwortet die API mit `401` und nennt im Header `WWW-Authen
 5. Eine Verbindung endet, wenn du sie 30 Tage nicht erneuerst. Das gilt auch für [Webhooks](webhooks.md), die du mit ihr angelegt hast.
 
 `/api/oauth/token` und `/api/oauth/revoke` nehmen je Adresse 30 Anfragen in der Minute an, `/api/oauth/register` zehn in der Stunde. Für die API gelten dieselben [Grenzen](api-grundlagen.md) wie für jedes Token.
+
+## Die OpenBuch-App
+
+Die [App für Handys](app.md) ist ein eingebauter Client. Sie nutzt dieselben OAuth-Endpunkte; was hier steht, gilt nur für sie. Erlaubt ein Inhaber die App, geht das auch ohne den Zugang für die API. Eigene Programme verbindest du wie oben: Die Rechte `app:sitzung` und `app:mitteilungen` vergibt OpenBuch an keinen anderen Client.
+
+| Eigenheit | Wert |
+| --- | --- |
+| `client_id` | `openbuch-app`, ohne Secret, mit PKCE |
+| `redirect_uri` | nur `de.codext.openbuch://verbunden`; für alle anderen bleibt `https://` Pflicht |
+| `scope` | `belege:anlegen uebersicht:lesen app:sitzung app:mitteilungen`, erteilt wird, was die Person darf |
+| `geraet` | Name des Geräts bei `/oauth/autorisieren`, höchstens 60 Zeichen |
+| Wer zustimmt | jede Person für ihr eigenes Gerät, nicht nur Inhaber |
+| QR-Code | `https://<server>/app/verbinden`, mit [mehreren Firmen](mehrere-firmen.md) `https://<server>/f/<Kürzel>/app/verbinden`; alles davor ist die Basisadresse |
+| Link in die App | `de.codext.openbuch://verbinden?adresse=<Basisadresse>` |
+
+Jedes Verbinden legt eine neue Verbindung an. Die App beendet die alte selbst mit `DELETE /api/app/verbindung`.
+
+### Endpunkte
+
+Alle liegen hinter der Basisadresse und antworten mit `Cache-Control: no-store`. Fehler haben die [übliche Form](api-grundlagen.md).
+
+| Aufruf | Recht | Antwort |
+| --- | --- | --- |
+| `GET /api/app/info` | ohne Anmeldung | `produkt`, `version`, `schnittstelle`, `verbinden` (ob die Firma die App erlaubt) |
+| `POST /api/app/sitzung` mit `{"ziel": "/belege"}` | `app:sitzung` | `url` für die Web-Ansicht, `gueltigBis` |
+| `GET /api/app/kennzahlen?zeitraum=monat` | `uebersicht:lesen` | `zeitraum`, `von`, `bis`, `einnahmen`, `ausgaben`, `ergebnis`, `offen`, `ueberfaellig`, `ueberfaelligAnzahl`, `belegeZuPruefen`, `stand` |
+| `GET /api/app/mitteilungen?nach=<cursor>` | `app:mitteilungen` | `data` mit `id`, `titel`, `text`, `pfad`, `zeit`, `gelesen`; dazu `cursor` |
+| `GET /api/app/verbindung` | eines der vier | `firma`, `person`, `geraet`, `seit` |
+| `DELETE /api/app/verbindung` | eines der vier | `204`; danach sind Tokens und Sitzung tot |
+| `POST /api/v1/belege` | `belege:anlegen` | wie in [Belege hochladen](api-belege.md), mit `Idempotency-Key` |
+
+- **`zeitraum`:** `monat`, `vormonat`, `quartal`, `jahr` oder `vorjahr`. Beträge sind Cent und dieselben wie auf der Übersicht. `belegeZuPruefen` ist `null`, wenn die Person keine Belege sehen darf.
+- **`nach`:** Ohne `nach` kommen die neuesten 50, mit `nach` nur, was seitdem dazukam. In der Ruhezeit der Person bleibt die Antwort mit `nach` leer und `cursor` stehen. `cursor` ist `null`, solange es noch keine Mitteilung gab.
+- **Andere Endpunkte** der REST-API und `/api/mcp` nehmen das Token nicht an.
+
+| Antwort | Heißt für die App |
+| --- | --- |
+| `401` mit frischem Token | getrennt, neu verbinden |
+| `403 forbidden` | die Firma erlaubt die App nicht mehr, oder der Person fehlt das Recht; `info` zeigt, welches von beiden. Verbindung behalten |
+| `403 anmeldung_noetig` | nur bei `sitzung` mit [Single Sign-on](installation-sso.md): letzte Anmeldung länger als zwölf Stunden her, neu verbinden |
+| `429` | später noch einmal |
+
+### Web-Ansicht
+
+`url` aus `sitzung` gilt einmal und 60 Sekunden, je Gerät nur die zuletzt geholte. Sie setzt den Sitzungscookie und leitet auf `ziel` weiter. Das ist ein Pfad dieser Firma, sonst kommt `400 validation_failed`. Je Gerät gibt es eine Sitzung, die nächste beendet die vorige.
+
+Die Kennung der Web-Ansicht endet mit `OpenBuchApp/<Version> (ios)` oder `(android)`. Ohne sie antwortet `url` mit `403`, ebenso auf einen Aufruf von einer fremden Seite und in einem Browser mit [App-Sperre](handy.md#app-sperre). Führt eine Seite auf `/login`, ist die Sitzung zu Ende: Die App holt eine neue und öffnet die Seite damit noch einmal. Ihre eigene Sperre fragt sie, bevor sie eine Sitzung holt.
+
+Was in der App nicht geht, blendet OpenBuch aus: installieren, Scanner im Browser, Mitteilungen im Browser, Drucken, Abmelden und den Schalter der App-Sperre. Der Rest läuft über `window.ReactNativeWebView.postMessage`:
+
+| Nachricht | Was die App tut |
+| --- | --- |
+| `{"art": "scannen"}` | ihren Scanner öffnen |
+| `{"art": "datei", "url": "/api/…", "name": "…"}` | die Adresse mit den Cookies der Seite laden und die Vorschau des Handys zeigen. Nennt die Antwort im Header `Content-Disposition` einen Namen, gilt der |
+| `{"art": "daten", "name": "…", "base64": "…"}` | dasselbe mit einer Datei, die erst auf der Seite entstanden ist |
+
+### Tokens erneuern
+
+Ein Handy verliert mitten in der Antwort das Netz. Deshalb darf die App das direkt vorige Refresh-Token zehn Minuten lang noch einmal einlösen, solange kein Token aus der verlorenen Antwort benutzt wurde; deren Paar gilt dann nicht mehr. Jedes ältere beendet die Verbindung wie bei allen anderen.

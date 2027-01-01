@@ -21,6 +21,8 @@ Die Sperre gilt auch auf dem Server: Seiten, Daten und Dateien gibt er diesem Br
 
 [Mitteilungen](benachrichtigungen.md#als-mitteilung-auf-dem-gerät) kommen auch auf ein gesperrtes Gerät. Was davon auf dem Sperrbildschirm steht, stellst du am Handy selbst ein.
 
+Die [OpenBuch-App](app.md) sperrt sich selbst, dort fehlt der Schalter. An der Sperre eines Browsers führt sie nicht vorbei: Ihre Anmeldelinks öffnen sich nur in der App, und ein Browser mit App-Sperre lehnt sie in jedem Fall ab.
+
 ## Plus-Knopf
 
 Auf der Übersicht und in den Listen sitzt am Handy unten rechts ein **Plus**: Rechnung, Angebot, Beleg scannen, Kontakt. Mit **Plus-Knopf links** wechselt er die Seite.
