@@ -16,6 +16,7 @@ export default defineConfig({
     setupFiles: ["apps/web/src/server/test-setup.ts"],
     // ERiC emuliert über ERIC_WORKER_COMMAND (arm64): Ein Aufruf dauert rund 25 statt einer Sekunde. Eigene Limits
     // der Tests mit echtem ERiC skaliert ericTestTimeout (packages/elster/test-fixtures/eric-zeit.ts)
-    ...(process.env.ERIC_WORKER_COMMAND?.trim() ? { testTimeout: 300_000 } : {}),
+    // Sonst 20 Sekunden: Auf den Runnern von GitHub braucht schon der erste Import eines großen Moduls über fünf
+    testTimeout: process.env.ERIC_WORKER_COMMAND?.trim() ? 300_000 : 20_000,
   },
 });

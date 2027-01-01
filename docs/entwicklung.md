@@ -158,7 +158,9 @@ Den Aufbau im Detail beschreibt [Architektur](architektur.md).
 - **Props:** Komponenten kommen mit etwa zwölf Props aus. Werte für viele Seiten lesen sie aus dem Routen-Kontext. Zusammengehörige Angaben wie Titel, Text und Knopf einer Rückfrage bilden ein Objekt. Ein Sammelobjekt für einen ganzen Bereich macht die Abhängigkeiten unsichtbar. Für Formularbausteine mit HTML-Attributen gilt die Zahl nicht.
 - **Code beim Start:** `loader`, `beforeLoad`, `validateSearch`, `loaderDeps` und `head` jeder Seite lädt der Browser schon beim ersten Aufruf, auch an der Anmeldung. Sie importieren deshalb nichts aus `.tsx`-Dateien; gemeinsame Konstanten und Loader stehen in einer `.ts`-Datei ohne Komponenten.
 
-    Ein `type` auf oberster Ebene einer Routendatei mit `typeof` auf eine Funktion hält diese samt ihren Importen fest, auch wenn sie in derselben Datei steht: Funktion und Typ gehören dann in eine eigene Datei. Die CI misst das Ergebnis (`scripts/startcode/`).
+    Ein `type` auf oberster Ebene einer Routendatei mit `typeof` auf eine Funktion hält diese samt ihren Importen fest, auch wenn sie in derselben Datei steht: Funktion und Typ gehören dann in eine eigene Datei. Beides prüft `apps/web/openbuch/startcode.test.ts` ohne Build, auch über Dateien, die nur weiterreichen; die CI misst das Ergebnis (`scripts/startcode/`).
+
+    Im Build stehen diese Angaben aller Seiten in einer gemeinsamen Datei (`apps/web/openbuch/vite-startcode.ts`). Mit einer Datei je Seite wiederholte jede die Namen aller Dateien, die sie nachlädt.
 - **Oberfläche:** Gestaltung, Knopfarten, Seitenkopf, Rückfragen, Vorschau der Belegeditoren und Barrierefreiheit stehen in [`DESIGN.md`](https://github.com/codextde/openbuch/blob/main/DESIGN.md).
 - **Daten der Belegvorlagen:** Jedes Feld, das eine Vorlage bekommt, steht mit Beschreibung im Feldvertrag (`packages/dokumente/src/layout-schema.ts`). Danach schreibt `bun scripts/feldvertrag/schreiben.ts` den Skill `belegvorlage` und die Feldtabellen in [Felder](belegvorlagen-felder.md#felder) neu.
 

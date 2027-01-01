@@ -72,8 +72,8 @@ interface Prozess {
 }
 const PROZESS = Symbol.for("openbuch.texterkennung");
 const prozessweit = globalThis as { [PROZESS]?: Prozess };
-prozessweit[PROZESS] ??= jeFirma(() => ({ laeuft: null, nochmal: false, vorne: new Set(), pauseBis: 0 }));
-const prozess = prozessweit[PROZESS];
+const prozess = prozessweit[PROZESS] ?? jeFirma<Prozess>(() => ({ laeuft: null, nochmal: false, vorne: new Set(), pauseBis: 0 }));
+prozessweit[PROZESS] = prozess;
 
 async function naechste(ausser: readonly string[]): Promise<Datei | undefined> {
   const vorne = [...prozess.vorne];

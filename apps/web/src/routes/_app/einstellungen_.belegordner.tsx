@@ -4,7 +4,7 @@ import { z } from "zod/mini";
 import { FormDialog } from "../../components/FormDialog.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { tabTitel } from "../../lib/tab-titel.ts";
-import { CLOUDARTEN } from "../../openbuch/belegordner/CloudFelder.tsx";
+import { CLOUDARTEN } from "../../openbuch/belegordner/cloudarten.ts";
 import { OrdnerFormular } from "../../openbuch/belegordner/OrdnerFormular.tsx";
 import { OrdnerKarte } from "../../openbuch/belegordner/OrdnerKarte.tsx";
 import { getBelegordner } from "../../server/functions/belegordner.ts";

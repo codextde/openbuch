@@ -17,7 +17,7 @@ export async function ratenplaeneFor(invoiceIds: string[], q: Db | Tx = db, bis?
     .select({ invoiceId, agreedOn, calledOn, installments })
     .from(schema.installmentPlans)
     .where(and(inArray(invoiceId, invoiceIds), bis ? and(lte(agreedOn, bis), or(isNull(liftedOn), gt(liftedOn, bis))) : isNull(liftedOn)));
-  return new Map([
+  return new Map<string, Ratenplan>([
     // Ein Sicherheitseinbehalt zählt wie zwei Raten
     ...(await einbehaltPlaene(invoiceIds, q, bis)),
     ...rows.map(({ invoiceId: id, ...plan }) => [id, { ...plan, calledOn: bis && plan.calledOn && plan.calledOn > bis ? null : plan.calledOn }] as const),

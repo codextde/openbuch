@@ -162,6 +162,12 @@ test("Kategorien mit Erklärung: finden, übernehmen, als Liste laden", async ()
   await gehe(page, "/dauerbelege/neu");
   const kategorie = page.getByRole("combobox", { name: "Kategorie Position 1" });
   await kategorie.click();
+  // Nach einem Update fehlt die alte Datei des Fensters: Die Seite und ihre Eingaben bleiben stehen
+  await page.route("**/KategorieFenster*", (route) => route.abort());
+  await page.getByRole("button", { name: "Alle Kategorien mit Erklärung" }).click();
+  await expect(page.getByText("Die Erklärungen ließen sich nicht laden.")).toBeVisible();
+  await page.unroute("**/KategorieFenster*");
+  await kategorie.click();
   await page.getByRole("button", { name: "Alle Kategorien mit Erklärung" }).click();
   const fenster = page.getByRole("dialog", { name: "Alle Kategorien" });
   await fenster.getByRole("searchbox", { name: "Kategorien durchsuchen" }).fill("Benzin");

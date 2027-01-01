@@ -6,7 +6,8 @@ import { gruppeVon, kategorieRang } from "./KategorieGruppen.ts";
 import { kategorieSuchfelder } from "./kategorien/suche.ts";
 
 // Mit den Erklärungen aller Kategorien; geladen erst, wenn jemand das Fenster öffnet
-const KategorieFenster = lazy(() => import("./kategorien/KategorieFenster.tsx").then((modul) => ({ default: modul.KategorieFenster })));
+const ladeFenster = () => import("./kategorien/KategorieFenster.tsx");
+const KategorieFenster = lazy(() => ladeFenster().then((modul) => ({ default: modul.KategorieFenster })));
 
 export interface CategoryChoice {
   value: string;
@@ -44,9 +45,18 @@ export function CategoryCombobox({
   /** Was gerade getippt ist; null = es steht die gewählte Kategorie im Feld */
   const [query, setQuery] = useState<string | null>(null);
   const [fenster, setFenster] = useState(false);
+  const [ladefehler, setLadefehler] = useState(false);
   const chosen = categories.find((c) => c.value === value);
   // Reihenfolge wie im bisherigen Auswahlfeld mit Gruppen (#1253)
   const sorted = sortieren ? [...categories].sort((a, b) => kategorieRang(a.value) - kategorieRang(b.value)) : categories;
+
+  /** Erst laden, dann zeigen: Nach einem Update fehlt die alte Datei, und Suspense ersetzte die Seite samt Eingaben durch einen Fehler */
+  function oeffnen() {
+    ladeFenster().then(
+      () => setFenster(true),
+      () => setLadefehler(true),
+    );
+  }
 
   function leerUebernehmen() {
     // Ein Feld, das schon leer war, bleibt unberührt, sonst gälte der Beleg als geändert und der Privatanteil ginge verloren
@@ -74,7 +84,7 @@ export function CategoryCombobox({
           // Dieselbe Kategorie noch einmal: nichts ändern, sonst setzte der Beleg Konto und Privatanteil zurück
           if (c.value !== value) onChoose(c.value);
         }}
-        actions={[{ key: "alle", label: "Alle Kategorien mit Erklärung", icon: "book", run: () => setFenster(true) }]}
+        actions={[{ key: "alle", label: "Alle Kategorien mit Erklärung", icon: "book", run: oeffnen }]}
         placeholder="Bitte wählen oder suchen"
         required={required}
         onKeyDown={(event) => {
@@ -85,6 +95,11 @@ export function CategoryCombobox({
           setQuery(null);
         }}
       />
+      {ladefehler && (
+        <p className="small muted" role="status" style={{ margin: 0 }}>
+          Die Erklärungen ließen sich nicht laden. Speichere deine Eingaben und lade die Seite neu.
+        </p>
+      )}
       {fenster && (
         <Suspense fallback={null}>
           <KategorieFenster

@@ -76,8 +76,8 @@ Prüft ein Test dasselbe je Gerät, in hell und dunkel oder in mehreren Formular
 
 - **Neue Dateien, Durchläufe und Teile:** Eine neue Datei für `mit-daten` kommt in `MIT_DATEN_DATEIEN`, ein neuer Durchlauf in `DURCHLAEUFE`; verteilt werden sie von selbst.
 
-    Liegt die Schätzung eines Teils mehr als 5 % über 6:30 Minuten oder, wenn die länger ist, über der längsten Einheit allein, schlägt `e2e-teile.test.ts` fehl: dann eine Zahl mehr in die Matrix von `e2e-teil` in `ci.yml` und von `e2e-aot` in `ci-voll.yml` (dort auch die Gesamtzahl in `E2E_TEIL`) oder das längste Projekt teilen.
-- **Ziel:** jeder E2E-Job in `ci.yml` unter 6:30 Minuten; ab 6 Minuten warnt der Lauf. Mehr Teile kosten Runner, die sich die ganze Organisation teilt, und machen den Lauf kaum schneller. Ein Teil ist nie kürzer als sein längstes Projekt (ein Abschnitt samt seinem Durchlauf), denn ein Durchlauf oder Abschnitt läuft seriell auf einem Worker.
+    Liegt die Schätzung eines Teils mehr als 5 % über 10 Minuten oder, wenn die länger ist, über der längsten Einheit allein, schlägt `e2e-teile.test.ts` fehl: dann eine Zahl mehr in die Matrix von `e2e-teil` in `ci.yml` und von `e2e-aot` in `ci-voll.yml` (dort auch die Gesamtzahl in `E2E_TEIL`) oder das längste Projekt teilen.
+- **Ziel:** jeder E2E-Job in `ci.yml` unter 10 Minuten; ab 9 Minuten warnt der Lauf. Mehr Teile kosten Runner, die sich die ganze Organisation teilt, und machen den Lauf kaum schneller. Ein Teil ist nie kürzer als sein längstes Projekt (ein Abschnitt samt seinem Durchlauf), denn ein Durchlauf oder Abschnitt läuft seriell auf einem Worker.
 
     Jedes Projekt hat deshalb eine Grenze: 4 Minuten, für heute schon längere Projekte der Wert in `DAUER_AUSNAHMEN` (`e2e/dauern.ts`). Für die Gruppen von „mit-daten“ gilt das Budget des Teils, weil ihre Tests auf allen Workern nebeneinander laufen. Darüber warnt der Job; rot wird er erst, wenn ein Projekt allein länger braucht als das Budget des Teils. Dauern und Grenzen stehen in der Zusammenfassung des Jobs. Abhilfe: eine serielle Spec in Abschnitte teilen, die vom Abzug beginnen (wie `belege-steuern`, `ABZUG_AUS`). Eine Ausnahme wird nur kleiner, eine neue ist keine Abhilfe.
 - **Bericht und Traces** hängen als Artefakt `e2e-bericht-teil-<teil>` (`ci.yml`) bzw. `e2e-bericht-barrierefreiheit-voll`, `e2e-bericht-aot-<teil>` und `e2e-bericht-handy-webkit` (`ci-voll.yml`) am Lauf.
@@ -87,7 +87,7 @@ Prüft ein Test dasselbe je Gerät, in hell und dunkel oder in mehreren Formular
 Das Image enthält den Server ein zweites Mal, vorab in Maschinencode übersetzt ([Bun, AOT](https://bun.com/docs/compiler/aot)); mit `HABEN_AOT=ja` startet ihn der Entrypoint. `scripts/container/aot.ts` baut ihn aus `apps/web/.output`. Für die Ende-zu-Ende-Tests kommt `e2e/aot-vorab.ts` hinein. Sie lädt vor der App, was beim normalen Server `--preload` lädt:
 
 ```sh
-bun run build && bun scripts/container/aot.ts --vorab apps/web/e2e/aot-vorab.ts
+bun run --cwd apps/web e2e:build && bun scripts/container/aot.ts --vorab apps/web/e2e/aot-vorab.ts
 E2E_SERVER_COMMAND="bun --aot-program-file .output/haben-server.aot" bun run e2e --project=<projekt>
 ```
 

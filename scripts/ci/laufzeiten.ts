@@ -128,7 +128,7 @@ export function alsJson(daten: object): string {
   return `{\n${zeilen.join(",\n")}\n}\n`;
 }
 
-const REPO = "Speicherstadt/haben";
+const REPO = "codextde/openbuch";
 const gh = (pfad: string, ...optionen: string[]) => execFileSync("gh", ["api", pfad, ...optionen], { encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
 
 if (import.meta.main) {

@@ -28,7 +28,7 @@ export function PlanAusgenommen({
           ? "und was du ausgenommen hast. Kommt etwas davon wieder, etwa eine jährliche Versicherung, übernimm es."
           : "und von Hand Ausgenommenes."}
       </p>
-      <ScrollBox label="Nicht eingeplant">
+      <ScrollBox label="Ausgenommene Posten">
         <table className="report-table">
           <caption className="visually-hidden">Nicht eingeplant</caption>
           <thead>
