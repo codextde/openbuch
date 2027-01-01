@@ -55,6 +55,19 @@ async function neuesGeraet(tx: Tx, id: number, userId: string): Promise<string |
   return geraet && frueher.length > 0 && !frueher.some((eintrag) => eintrag.geraet === geraet) ? geraet : null;
 }
 
+/** IBAN, die vor diesem Eintrag zuletzt in den Firmendaten stand; null, wenn es nie eine gab */
+async function letzteFirmenIban(tx: Tx, seq: number): Promise<string | null> {
+  const { auditLog } = schema;
+  const iban = sql<string | null>`coalesce(nullif(${auditLog.newValue} ->> 'iban', ''), nullif(${auditLog.oldValue} ->> 'iban', ''))`;
+  const [row] = await tx
+    .select({ iban })
+    .from(auditLog)
+    .where(and(eq(auditLog.tableName, "company"), lt(auditLog.seq, seq), sql`${iban} is not null`))
+    .orderBy(desc(auditLog.seq))
+    .limit(1);
+  return row?.iban ?? null;
+}
+
 function zumKonto(eintrag: Eintrag): Hinweis[] {
   const { alt, neu } = eintrag;
   if (eintrag.aktion !== "UPDATE") return [];
@@ -126,10 +139,12 @@ async function hinweise(tx: Tx, eintrag: Eintrag): Promise<Hinweis[]> {
           aktion === "DELETE" ? `Eine Bankverbindung wurde entfernt: ${ibanEnde(alt?.iban)}.` : `Neu auf Rechnungen wählbar: ${ibanEnde(neu?.iban)}.`,
         ),
       ];
-    case "company":
-      return aktion === "UPDATE" && anders(eintrag, "iban")
-        ? [bankverbindung(`Neue Rechnungen nennen jetzt ${ibanEnde(neu?.iban)}, bisher ${ibanEnde(alt?.iban)}.`)]
-        : [];
+    case "company": {
+      if (aktion !== "UPDATE" || !anders(eintrag, "iban")) return [];
+      // Nur die allererste IBAN der Firma ist keine Änderung; eine nach dem Leeren nennt die davor
+      const bisher = text(alt?.iban) || (await letzteFirmenIban(tx, eintrag.seq));
+      return bisher ? [bankverbindung(`Neue Rechnungen nennen jetzt ${ibanEnde(neu?.iban)}, bisher ${ibanEnde(bisher)}.`)] : [];
+    }
     case "token_events":
       if (!["angelegt", "reaktiviert"].includes(text(werte.action))) return [];
       return [

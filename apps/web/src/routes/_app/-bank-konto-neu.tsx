@@ -23,8 +23,11 @@ export function NeuesKontoForm({
   onMessage,
   onZahlungsdienstleister,
   sachkonten,
+  vorgabe,
 }: {
   datei?: boolean;
+  /** Name und IBAN aus den Firmendaten für das erste Konto */
+  vorgabe?: { name: string; iban: string } | null;
   onClose: () => void;
   onCreated: (id: string) => void;
   onMessage: (messages: ImportMessage[]) => void;
@@ -37,7 +40,7 @@ export function NeuesKontoForm({
   const addAccount = useServerFn(addBankAccount);
   const [busy, setBusy] = useState(false);
   const [bankLedgerIndex, setBankLedgerIndex] = useState<number | null>(null);
-  const [iban, setIban] = useState("");
+  const [iban, setIban] = useState(vorgabe?.iban ?? "");
   const [purpose, setPurpose] = useState<Zweck>("geschaeft");
   const [abrechnung, setAbrechnung] = useState(false);
   const [ziffern, setZiffern] = useState("");
@@ -85,7 +88,7 @@ export function NeuesKontoForm({
             an.
           </p>
         )}
-        <Field label="Name">{(control) => <input {...control} name="name" required placeholder="N26 Business" />}</Field>
+        <Field label="Name">{(control) => <input {...control} name="name" required defaultValue={vorgabe?.name} placeholder="N26 Business" />}</Field>
         <ZweckUndKontoFelder
           purpose={purpose}
           onPurpose={setPurpose}

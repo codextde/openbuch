@@ -8,6 +8,7 @@ import { Kost1Ansicht, type Kost1Texte } from "./-auswertungen-kost1.tsx";
 type Bericht = NonNullable<Awaited<ReturnType<typeof getBetriebeBericht>>>;
 
 const TEXTE: Kost1Texte = {
+  reiter: "betriebe",
   titel: "Betriebe",
   gruppe: "Betrieb",
   ueberschrift: "Ertrag und Aufwand je Betrieb",

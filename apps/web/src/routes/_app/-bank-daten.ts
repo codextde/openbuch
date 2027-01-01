@@ -217,6 +217,9 @@ export function bankStand(konten: readonly Pick<Data["accounts"][number], "openC
   return { offen: konten.reduce((summe, konto) => summe + konto.openCount, 0), hatUmsaetze: konten.some((konto) => konto.hasTransactions) };
 }
 
+/** Noch kein Umsatz auf den gezeigten Konten, auch kein vorgemerkter */
+export const nochOhneUmsatz = (data: Data) => !bankStand(gezeigteKonten(data)).hatUmsaetze && data.vormerkungen.length === 0;
+
 export const UMSATZ_WOERTER = ["Umsatz", "Umsätze", "Umsätzen"] as const;
 
 /**

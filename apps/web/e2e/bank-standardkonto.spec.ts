@@ -185,7 +185,7 @@ test("ein PayPal-Konto als Privatkonto: ohne Saldo, private Umsätze lassen sich
   await gewaehlt("PayPal");
   // Die Kachel ist schon markiert, bevor das Konto geladen ist; so lange fragt „Datei importieren“ noch nach dem Konto
   await warteAufSeite(page);
-  await page.getByRole("button", { name: "Datei importieren" }).click();
+  await page.locator(".page-head").getByRole("button", { name: "Datei importieren" }).click();
   const importDialog = page.getByRole("dialog", { name: "Datei importieren: PayPal" });
   await importDialog.locator("input[type=file]").setInputFiles({ name: "paypal.csv", mimeType: "text/csv", buffer: Buffer.from(PAYPAL_CSV) });
   await expect(importDialog).toBeHidden();

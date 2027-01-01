@@ -42,6 +42,8 @@ export interface Antworten {
   bereiche: Partial<Record<BereichId, boolean>>;
   /** Nur neu gegründete GmbH und UG ohne Buchung (#4172): Stammkapital zum Gründungstag buchen, nach der Rückfrage */
   gruendung?: Bargruendung & { tag: string };
+  /** Menüpunkte und Funktionen ohne Haken (openbuch/einrichtung/menue.ts); fehlt = wie gespeichert */
+  ausgeblendet?: string[] | undefined;
 }
 
 /** Was die Antworten in den Firmendaten und beim Voranmeldungszeitraum festlegen */

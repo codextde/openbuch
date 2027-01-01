@@ -1,3 +1,4 @@
+import { AuswertungenReiter } from "../../openbuch/auswertungen/Reiter.tsx";
 import { bwaZeitraumText } from "@haben/core";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { BwaAnsichtTabelle, BwaAnsichtWechsel } from "../../components/BwaAnsichten.tsx";
@@ -74,6 +75,7 @@ function AnsichtenPage() {
             ))}
         </div>
       </div>
+      <AuswertungenReiter aktiv="bwa" jahr={jahr} />
       <BwaAnsichtWechsel aktiv={ansicht} form={form} jahr={jahr} zeitraum={art} leer={leer} />
       <section className="card">
         <div className="chart-head bwa-kopf">

@@ -12,12 +12,15 @@ import { angemeldet, anmelden, inhaberEinladen, zugangAnlegen, zugangEntfernen }
 test.use(ANONYMOUS);
 
 const ZWEITE = { name: "Karla Karten", email: "karla.karten@example.com", password: "karla-passwort-e2e" };
-const AB_WERK = ["Zu erledigen", "Geschäftsentwicklung", "Kennzahlen", "Aufgaben", "Konten", "Offene Arbeit", "Letzte Voranmeldungen", "Letzte Rechnungen"];
+const AB_WERK = ["Zu erledigen", "Geschäftsentwicklung", "Kennzahlen", "Konten", "Offene Arbeit", "Letzte Voranmeldungen", "Letzte Rechnungen"];
 const OHNE_KENNZAHLEN = AB_WERK.filter((name) => name !== "Kennzahlen");
 const GEORDNET = [...OHNE_KENNZAHLEN.slice(0, -2), "Letzte Rechnungen", "Letzte Voranmeldungen", "Kennzahlen"];
 
-/** Was auf der Übersicht untereinander steht; die Kennzahlen haben keine Überschrift */
-const karten = (page: Page) => page.locator("main :is(h2, .grid-4)").evaluateAll((alle) => alle.map((e) => (e.matches("h2") ? e.textContent : "Kennzahlen")));
+/** Was auf der Übersicht untereinander steht; die Kennzahlen haben keine Überschrift. „Aufgaben“ hängt davon ab, was andere Tests gerade offen haben */
+const karten = async (page: Page) =>
+  (await page.locator("main :is(h2, .grid-4)").evaluateAll((alle) => alle.map((e) => (e.matches("h2") ? e.textContent : "Kennzahlen")))).filter(
+    (name) => name !== "Aufgaben",
+  );
 const fenster = (page: Page) => page.getByRole("dialog", { name: "Übersicht anpassen" });
 
 async function speichern(page: Page) {

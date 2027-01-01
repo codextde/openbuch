@@ -2,6 +2,7 @@ import { type BelegEmpfaenger, plzProblem, ustIdEingabeProblem } from "@haben/co
 import type { ReactNode } from "react";
 import { empfaengerAusAnschrift, fuerRechnung, gleicherEmpfaenger, type WeitereAnschrift } from "../../lib/empfaenger.ts";
 import { land as installationsland } from "../../lib/land.ts";
+import { useRecht } from "../../openbuch/rechte/use-recht.tsx";
 import { useVertrieb } from "../../lib/use-rolle.tsx";
 import { anschriftWerte, anschriftZeile } from "../DeliveryAddressFields.tsx";
 import { Field } from "../Field.tsx";
@@ -59,10 +60,11 @@ interface Props {
 
 export function EmpfaengerFelder({ empfaenger, onChange, einmalkunde, anschriften, kontaktZeile, error, disabled, onAlsKontakt }: Props) {
   const vertrieb = useVertrieb();
+  const pflegtKontakte = useRecht("kontakte");
   if (einmalkunde) {
     return (
       <Eingabe werte={empfaenger ?? LEERER_EMPFAENGER} onChange={onChange} error={error} disabled={disabled} mitUstId>
-        {!vertrieb && !disabled && (
+        {!vertrieb && pflegtKontakte && !disabled && (
           <button type="button" className="link-button small" onClick={onAlsKontakt}>
             Als Kontakt speichern
           </button>

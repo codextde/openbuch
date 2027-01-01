@@ -17,7 +17,7 @@ it("zeigt in der Vorschau dieselbe Marke wie die Navigation und lässt das Firme
   expect(standard).toContain("Marke der Instanz");
   expect(standard).toContain('src="/symbol.svg"');
   expect(standard).toContain('src="/schriftzug.svg"');
-  expect(standard).not.toContain("„H“ in der Farbe des Themes");
+  expect(standard).not.toContain("Zeichen von Haben<");
   const gewaehlt = vorschau(true);
   expect(gewaehlt).toContain('src="/api/logo?v=1234"');
   expect(gewaehlt).not.toContain('src="/symbol.svg"');

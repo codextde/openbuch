@@ -1,3 +1,4 @@
+import { AuswertungenReiter } from "../../openbuch/auswertungen/Reiter.tsx";
 import { tabTitel } from "../../lib/tab-titel.ts";
 import {
   ALLE_KUNDEN,
@@ -122,6 +123,7 @@ function LiquiditaetPage() {
           </Link>
         </div>
       </div>
+      <AuswertungenReiter aktiv="liquiditaet" />
 
       <LiquiditaetHinweise konten={konten} weitere={hinweise} rolle={user.role} />
       {inhaber && <PlanpostenAbgelaufen planposten={planposten} onOeffnen={(id) => void planpostenOeffnen(id)} />}

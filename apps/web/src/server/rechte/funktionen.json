@@ -1265,5 +1265,7 @@
   "zahlungsauftraege:getDauerauftraege": "zahlungen",
   "zahlungsauftraege:rufeDauerauftraegeAbFn": "zahlungen",
   "zahlungsauftraege:richteDauerauftragEinFn": "zahlungen",
-  "zahlungsauftraege:loescheDauerauftragFn": "zahlungen"
+  "zahlungsauftraege:loescheDauerauftragFn": "zahlungen",
+  "erstes-jahr:getErklaerungsjahr": "steuern",
+  "erstes-jahr:getAbschlussjahr": "buchhaltung"
 }

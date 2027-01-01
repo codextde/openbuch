@@ -127,7 +127,11 @@ function ZugangUndNummern({
         <dt>Zugang</dt>
         <dd>
           {konten.length === 0 ? "Noch keiner. " : `${konten.map(({ name }) => name).join(", ")}. `}
-          <Link to="/einstellungen" search={{ bereich: lokal ? "sicherheit" : "zugaenge" }}>
+          <Link
+            to="/einstellungen"
+            search={{ bereich: lokal ? "sicherheit" : "zugaenge" }}
+            {...(konten.length === 0 && lokal ? { hash: "zugang-einladen" } : {})}
+          >
             {konten.length === 0 && lokal ? "Einladen" : "Verwalten"}
           </Link>
         </dd>

@@ -1,9 +1,9 @@
-import { laufendesJahr } from "../../../lib/jahre.ts";
 import { createFileRoute, redirect } from "@tanstack/react-router";
+import { getAbschlussjahr } from "../../../server/functions/erstes-jahr.ts";
 
-/** Ohne Jahr: das Vorjahr, dessen Abschluss jetzt ansteht */
+/** Ohne Jahr: das Vorjahr, dessen Abschluss jetzt ansteht; im ersten Jahr der Bücher dieses */
 export const Route = createFileRoute("/_app/abschluss/")({
-  beforeLoad: ({ context }) => {
-    throw redirect({ to: "/abschluss/$jahr", params: { jahr: String(laufendesJahr(context.wirtschaftsjahrBeginn) - 1) } });
+  beforeLoad: async () => {
+    throw redirect({ to: "/abschluss/$jahr", params: { jahr: String(await getAbschlussjahr()) } });
   },
 });

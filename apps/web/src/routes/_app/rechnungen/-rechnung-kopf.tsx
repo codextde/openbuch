@@ -25,7 +25,12 @@ export function RechnungKopf({
 }) {
   const { invoice } = data;
   const schreiben = useBereichAktiv("rechnungserstellung");
-  const serie = alsSerie(invoice);
+  // Mit PDF steckt das XML schon darin (ZUGFeRD): einzeln braucht es kaum jemand
+  const xml = `/api/rechnung/${invoice.id}/xml?download`;
+  const weitere = [
+    ...(invoice.hasPdf && invoice.hasXml ? [{ key: "xml", label: "XML herunterladen", href: xml }] : []),
+    ...(schreiben ? alsSerie(invoice) : []),
+  ];
   return (
     <>
       <div className="page-head">
@@ -47,14 +52,14 @@ export function RechnungKopf({
               PDF herunterladen
             </a>
           )}
-          {invoice.hasXml && (
-            <a className="btn" href={`/api/rechnung/${invoice.id}/xml?download`}>
+          {invoice.hasXml && !invoice.hasPdf && (
+            <a className="btn" href={xml}>
               XML herunterladen
             </a>
           )}
           <TeilenKnopf pfade={rechnungsdateien({ ...invoice, nurXml: !invoice.hasPdf })} />
           {inhaber && <InvoiceCopyButton invoice={invoice} action={action} />}
-          {schreiben && serie.length > 0 && <MoreActionsMenu items={serie} />}
+          {weitere.length > 0 && <MoreActionsMenu items={weitere} />}
         </div>
       </div>
 

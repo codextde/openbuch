@@ -32,7 +32,7 @@ export const Route = createFileRoute("/_app/konten/kontakte")({
   loader: ({ deps, context }) =>
     getPersonensalden({
       data: {
-        year: deps.jahr ?? laufendesJahr(context.wirtschaftsjahrBeginn),
+        year: deps.jahr ?? laufendesJahr(context.wirtschaftsjahrBeginn, context.berichtsTag),
         period: deps.zeitraum ?? "jahr",
         art: deps.art ?? "kunden",
         leer: deps.leer === "ja",

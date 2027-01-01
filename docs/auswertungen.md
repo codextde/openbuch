@@ -17,7 +17,7 @@ Bei ihr zeigt die Seite Einnahmen und Ausgaben je Monat nach Zahlung, Überschus
 
 ## Überblick
 
-Rechts im Kopf wählst du das Jahr. Über den Kennzahlen steht in einem Satz das Ergebnis, etwa „2026 hast du bisher … Gewinn gemacht“; darunter vier Kennzahlen:
+Rechts im Kopf wählst du das Jahr. Anfang Januar öffnet OpenBuch noch das alte, bis im neuen die erste Buchung steht; dasselbe gilt für Konten, Buchungen und den Buchungsstapel. Über den Kennzahlen steht in einem Satz das Ergebnis, etwa „2026 hast du bisher … Gewinn gemacht“; darunter vier Kennzahlen:
 
 | Kennzahl | Bedeutung |
 | --- | --- |

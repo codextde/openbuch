@@ -1,5 +1,6 @@
+import { addDays } from "@haben/core";
 import { expect, type Page, test } from "@playwright/test";
-import { currentDay, day } from "./daten.ts";
+import { currentDay } from "./daten.ts";
 import { axeVerstoesse, bestaetigen, durchlaufSeite, einrichten, ohneAxeVerstoesse } from "./einrichtung.ts";
 import { pickOption } from "./pick-option.ts";
 import { gehe, warteAufSeite } from "./warten.ts";
@@ -18,15 +19,23 @@ const heute = currentDay();
 const [jahr, monat] = heute.split("-").map(Number) as [number, number];
 const ersterVor = (monate: number) => new Date(Date.UTC(jahr, monat - 1 - monate, 1));
 const iso = (d: Date) => d.toISOString().slice(0, 10);
-const vormonat = ersterVor(1);
-const vormonatName = new Intl.DateTimeFormat("de-DE", { month: "long", year: "numeric", timeZone: "UTC" }).format(vormonat);
+const monatsname = (erster: Date) => new Intl.DateTimeFormat("de-DE", { month: "long", year: "numeric", timeZone: "UTC" }).format(erster);
 const deutsch = (tag: string) => tag.split("-").reverse().join(".");
-const krankSeit = day(-20);
+// Nicht `day`: Das rechnet am Jahresanfang ab dem 20. Dezember, die Krankheit wäre dann länger als die Lohnfortzahlung
+const krankSeit = addDays(heute, -20);
+const [krankJahr, krankMonat] = krankSeit.split("-").map(Number) as [number, number];
+/*
+ * Zwei festgeschriebene Monate, damit der Ablauf an jedem Tag des Jahres stimmt: Die Verdienstbescheinigung braucht den Monat vor
+ * der Krankheit. Korrigiert wird der laufende: Der Vormonat liegt im Januar in einem Jahr, dessen Lohnsteuer OpenBuch nicht mehr ändert
+ */
+const vorKrankheit = new Date(Date.UTC(krankJahr, krankMonat - 2, 1));
+const laufend = ersterVor(0);
+const letzterTag = iso(new Date(Date.UTC(jahr, monat, 0)));
 const pdf = (name: string) => ({ name, mimeType: "application/pdf", buffer: Buffer.from(`%PDF-1.7\n${name}\n%%EOF`) });
 let person = "";
 
 const go = (path: string) => gehe(page, path);
-const vormonatSeite = `/lohn?jahr=${vormonat.getUTCFullYear()}&monat=${vormonat.getUTCMonth() + 1}`;
+const monatSeite = (erster: Date) => `/lohn?jahr=${erster.getUTCFullYear()}&monat=${erster.getUTCMonth() + 1}`;
 
 test.beforeAll(async ({ browser }) => {
   ({ page, pageErrors } = await durchlaufSeite(browser));
@@ -49,7 +58,7 @@ test("Lohn einrichten: was fehlt, und eine Vorlage als PDF", async () => {
   expect((await page.request.get("/api/lohn/vorlage/gibt-es-nicht")).status()).toBe(404);
 });
 
-test("Eine Angestellte mit festgeschriebenem Vormonat", async () => {
+test("Eine Angestellte mit zwei festgeschriebenen Monaten", async () => {
   await go("/lohn/mitarbeiter/neu");
   const form = page.getByRole("form", { name: "Stammdaten des Mitarbeiters" });
   await form.getByLabel("Art der Beschäftigung").selectOption("beschaeftigt");
@@ -61,7 +70,7 @@ test("Eine Angestellte mit festgeschriebenem Vormonat", async () => {
   await form.getByLabel("Geburtsdatum").first().fill("1991-05-12");
   await form.getByLabel("IBAN für die Auszahlung").fill("DE89 3704 0044 0532 0130 00");
   await form.getByLabel("Monatsgehalt brutto in Euro").fill("3.500,00");
-  await form.getByLabel("Eintritt", { exact: true }).fill(iso(ersterVor(2)));
+  await form.getByLabel("Eintritt", { exact: true }).fill(iso(new Date(Date.UTC(krankJahr, krankMonat - 3, 1))));
   for (const tag of ["Mo", "Di", "Mi", "Do", "Fr"]) await form.getByLabel(tag, { exact: true }).fill("8");
   await form.getByLabel("Zusatzbeitrag der Kasse in Prozent").fill("2,90");
   await form.getByLabel("Krankenkasse", { exact: true }).fill("Beispielkasse");
@@ -74,17 +83,19 @@ test("Eine Angestellte mit festgeschriebenem Vormonat", async () => {
   const adresse = await page.getByRole("link", { name: "Lena Sommer", exact: true }).first().getAttribute("href");
   person = adresse!.split("/").at(-1)!;
 
-  await go(vormonatSeite);
-  const lauf = page.getByRole("form", { name: `${vormonatName} abrechnen` });
-  await lauf.getByRole("button", { name: "Monat abrechnen" }).click();
-  await expect(page.getByText("Ein Entwurf angelegt.")).toBeVisible();
-  await page.getByRole("region", { name: "Prüfen und festschreiben" }).getByRole("button", { name: "Entwurf festschreiben" }).click();
-  await page
-    .getByRole("dialog")
-    .getByRole("checkbox", { name: /gegengeprüft/ })
-    .check();
-  await bestaetigen(page, "Festschreiben");
-  await expect(page.getByText("Eine Abrechnung festgeschrieben und gebucht.")).toBeVisible();
+  for (const erster of [vorKrankheit, laufend]) {
+    await go(monatSeite(erster));
+    const lauf = page.getByRole("form", { name: `${monatsname(erster)} abrechnen` });
+    await lauf.getByRole("button", { name: "Monat abrechnen" }).click();
+    await expect(page.getByText("Ein Entwurf angelegt.")).toBeVisible();
+    await page.getByRole("region", { name: "Prüfen und festschreiben" }).getByRole("button", { name: "Entwurf festschreiben" }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("checkbox", { name: /gegengeprüft/ })
+      .check();
+    await bestaetigen(page, "Festschreiben");
+    await expect(page.getByText("Eine Abrechnung festgeschrieben und gebucht.")).toBeVisible();
+  }
 });
 
 test("Krank melden, an die Abfrage erinnert werden, die Antwort mit Protokoll eintragen", async () => {
@@ -104,16 +115,16 @@ test("Krank melden, an die Abfrage erinnert werden, die Antwort mit Protokoll ei
   const antwort = page.getByRole("dialog", { name: "Krankmeldung eintragen" });
   await antwort.getByRole("button", { name: "Speichern" }).click();
   await expect(antwort.getByLabel("bis", { exact: true })).toHaveAttribute("aria-invalid", "true");
-  await antwort.getByLabel("bis", { exact: true }).fill(day(3));
+  await antwort.getByLabel("bis", { exact: true }).fill(addDays(heute, 3));
   await antwort.locator('input[type="file"]').setInputFiles(pdf("eau-protokoll.pdf"));
   await antwort.getByRole("button", { name: "Speichern" }).click();
   await expect(antwort).toBeHidden();
   const karte = page.getByRole("region", { name: "Krankmeldung", exact: true });
   await expect(karte.getByText("Liegt vor").first()).toBeVisible();
   await expect(karte.getByRole("link", { name: /eau-protokoll\.pdf/ })).toBeVisible();
-  // Die Werte für das Krankengeld kommen aus dem festgeschriebenen Monat
+  // Die Werte für das Krankengeld kommen aus dem festgeschriebenen Monat davor
   const verdienst = page.getByRole("region", { name: "Verdienstbescheinigung für Krankengeld" });
-  await expect(verdienst.getByRole("heading", { name: vormonatName })).toBeVisible();
+  await expect(verdienst.getByRole("heading", { name: monatsname(vorKrankheit) })).toBeVisible();
   await expect(verdienst.getByRole("button", { name: "Brutto, laufend: 3500,00 kopieren", exact: true })).toBeVisible();
   const krankheit = new URL(page.url()).pathname;
   const blatt = await page.request.get(`/api${krankheit}/verdienst`);
@@ -122,7 +133,7 @@ test("Krank melden, an die Abfrage erinnert werden, die Antwort mit Protokoll ei
 });
 
 test("Lohnfortzahlung von der Krankenkasse zurückholen", async () => {
-  const tag = (n: number) => iso(new Date(Date.UTC(vormonat.getUTCFullYear(), vormonat.getUTCMonth(), n)));
+  const tag = (n: number) => iso(new Date(Date.UTC(vorKrankheit.getUTCFullYear(), vorKrankheit.getUTCMonth(), n)));
   await go(`/lohn/abwesenheiten/${person}`);
   await page.getByRole("button", { name: "Abwesenheit eintragen" }).click();
   const eintragen = page.getByRole("dialog", { name: "Abwesenheit eintragen" });
@@ -136,7 +147,7 @@ test("Lohnfortzahlung von der Krankenkasse zurückholen", async () => {
   await page
     .getByRole("row")
     .filter({ hasText: `${deutsch(tag(6))} bis ${deutsch(tag(8))}` })
-    .getByRole("link", { name: vormonatName })
+    .getByRole("link", { name: monatsname(vorKrankheit) })
     .click();
   const betrag = page.getByRole("region", { name: "Was du zurückbekommst" });
   await betrag.getByLabel("Weitergezahlter Lohn (brutto)").fill("300,00");
@@ -168,7 +179,7 @@ test("Personalakte: ablegen, finden, Zugriffe sehen, Papierkorb und ZIP", async 
   const dokumente = page.getByRole("region", { name: "Dokumente", exact: true });
   await expect(dokumente.getByRole("row", { name: /Arbeitsvertrag/ })).toHaveCount(2);
   await expect(dokumente.getByRole("row", { name: /Krankmeldung/ })).toHaveCount(1);
-  await expect(dokumente.getByRole("row", { name: /Entgeltabrechnung/ })).toHaveCount(1);
+  await expect(dokumente.getByRole("row", { name: /Entgeltabrechnung/ })).toHaveCount(2);
 
   await page.getByRole("button", { name: /^Fehlt bewusst ?: Personalfragebogen$/ }).click();
   const warum = page.getByRole("dialog", { name: "Personalfragebogen fehlt bewusst" });
@@ -209,7 +220,7 @@ test("Personalakte: ablegen, finden, Zugriffe sehen, Papierkorb und ZIP", async 
 });
 
 test("Festgeschriebenen Monat korrigieren: alt, neu und Unterschied, dann die Folgen", async () => {
-  await go(vormonatSeite);
+  await go(monatSeite(laufend));
   const karte = page.getByRole("region", { name: "Lena Sommer", exact: true });
   const korrektur = await karte.getByRole("link", { name: /^Korrigieren/ }).getAttribute("href");
   await ohneAxeVerstoesse(page, [korrektur!], { unten: true });
@@ -229,7 +240,6 @@ test("Festgeschriebenen Monat korrigieren: alt, neu und Unterschied, dann die Fo
 });
 
 test("Kurzfristig Beschäftigter: Grenze im Jahr, weitere Beschäftigung, keine Beiträge", async () => {
-  const erster = ersterVor(0);
   const zweiMonate = iso(new Date(Date.UTC(jahr, monat + 1, 0)));
   await go("/lohn/mitarbeiter/neu");
   const form = page.getByRole("form", { name: "Stammdaten des Mitarbeiters" });
@@ -242,7 +252,7 @@ test("Kurzfristig Beschäftigter: Grenze im Jahr, weitere Beschäftigung, keine 
   await form.getByLabel("Geburtsdatum").first().fill("2004-08-01");
   await form.getByLabel("IBAN für die Auszahlung").fill("DE89 3704 0044 0532 0130 00");
   await form.getByLabel("Monatsgehalt brutto in Euro").fill("1.800,00");
-  await form.getByLabel("Eintritt", { exact: true }).fill(iso(erster));
+  await form.getByLabel("Eintritt", { exact: true }).fill(iso(laufend));
   await form.getByLabel("Vereinbartes Ende").fill(zweiMonate);
   await expect(form.getByText(/Kalendertage.*innerhalb der Grenze \(/)).toBeVisible();
   await form.getByRole("radio", { name: /^Nein, etwa Schüler/ }).check();
@@ -267,13 +277,13 @@ test("Arbeitsbescheinigung nach dem Austritt", async () => {
   await page.getByRole("button", { name: "Weitere Aktionen für Lena Sommer" }).click();
   await page.getByRole("menuitem", { name: "Beschäftigung beenden" }).click();
   const ende = page.getByRole("dialog", { name: "Beschäftigung von Lena Sommer beenden" });
-  await ende.getByLabel("Letzter Tag").fill(day(30));
+  await ende.getByLabel("Letzter Tag").fill(letzterTag);
   await ende.getByRole("button", { name: "Ende eintragen" }).click();
   await expect(ende).toBeHidden();
   await page.getByRole("link", { name: "Arbeitsbescheinigung" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Arbeitsbescheinigung" })).toBeVisible();
   await warteAufSeite(page);
-  await expect(page.getByRole("region", { name: "Lohn je Monat" }).getByRole("row", { name: new RegExp(vormonatName) })).toContainText("3700,00");
-  await expect(page.getByRole("button", { name: `Ende: ${deutsch(day(30))} kopieren` })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Lohn je Monat" }).getByRole("row", { name: new RegExp(monatsname(laufend)) })).toContainText("3700,00");
+  await expect(page.getByRole("button", { name: `Ende: ${deutsch(letzterTag)} kopieren` })).toBeVisible();
   await ohneAxeVerstoesse(page, [`/lohn/arbeitsbescheinigung/${person}`], { unten: true });
 });

@@ -33,7 +33,10 @@ export function ContactBasics({
   onRollen,
   onGeaendert,
   tags,
+  teil,
 }: {
+  /** Im Dialog eines anderen Formulars stehen Name und Rest getrennt (openbuch/kontakte/KontaktKurz.tsx) */
+  teil?: "name" | "rest";
   initial: ContactInput;
   isNew: boolean;
   nextNumber: string | null;
@@ -48,19 +51,23 @@ export function ContactBasics({
   tags?: ComponentProps<typeof ContactTagsField> | undefined;
 }) {
   const sammelHinweisId = useId();
+  const name = (
+    <PersonennameFelder
+      name={initial.name}
+      person={initial.person as Personenname | null | undefined}
+      onGeaendert={onGeaendert}
+      einzelfeld={(name) => (
+        <Field label="Name oder Firma">
+          {(control) => <input {...control} name="name" defaultValue={name} required autoComplete="off" placeholder="z. B. Muster GmbH" />}
+        </Field>
+      )}
+    />
+  );
+  if (teil === "name") return name;
   return (
     <section className="form-section" aria-labelledby="contact-basics">
       <h2 id="contact-basics">Allgemein</h2>
-      <PersonennameFelder
-        name={initial.name}
-        person={initial.person as Personenname | null | undefined}
-        onGeaendert={onGeaendert}
-        einzelfeld={(name) => (
-          <Field label="Name oder Firma">
-            {(control) => <input {...control} name="name" defaultValue={name} required autoComplete="off" placeholder="z. B. Muster GmbH" />}
-          </Field>
-        )}
-      />
+      {!teil && name}
       <fieldset className="field-group" style={{ border: 0, padding: 0, margin: 0 }}>
         <legend className="small">Rolle</legend>
         {/* defaultChecked, nicht checked: Eine Rolle, die jemand vor der Hydration wählt, steht nicht in rollen, und das nächste
@@ -139,7 +146,9 @@ export function ContactTax({
   onGln,
   iban,
   error,
+  teil,
 }: {
+  teil?: "haupt" | "rest";
   initial: ContactInput;
   ustId: string;
   onUstId: (ustId: string) => void;
@@ -149,54 +158,59 @@ export function ContactTax({
   iban: IbanEingabe | null;
   error: (name: "ustId" | "iban" | "gln") => string | undefined;
 }) {
+  const titelId = teil === "rest" ? "contact-tax-rest" : "contact-tax";
   return (
-    <section className="form-section" aria-labelledby="contact-tax">
-      <h2 id="contact-tax">Steuer und Zahlung</h2>
-      <div className="form-row cols-2">
-        <Field label="USt-IdNr." error={error("ustId")}>
-          {(control) => (
-            <input
-              {...control}
-              name="ustId"
-              value={ustId}
-              // Wie in den Firmendaten: ohne Trennzeichen beim Tippen am Ende und beim Verlassen, sonst springt der Cursor
-              onChange={(e) => onUstId(e.target.selectionStart === e.target.value.length ? formatiereUstId(e.target.value) : e.target.value)}
-              onBlur={(e) => onUstId(formatiereUstId(e.target.value))}
-              placeholder="DE123456789"
-              className="mono"
-              spellCheck={false}
-              autoCapitalize="off"
-            />
+    <section className="form-section" aria-labelledby={titelId}>
+      <h2 id={titelId}>{teil === "rest" ? "Steuernummer und GLN" : "Steuer und Zahlung"}</h2>
+      {teil !== "rest" && (
+        <div className="form-row cols-2">
+          <Field label="USt-IdNr." error={error("ustId")}>
+            {(control) => (
+              <input
+                {...control}
+                name="ustId"
+                value={ustId}
+                // Wie in den Firmendaten: ohne Trennzeichen beim Tippen am Ende und beim Verlassen, sonst springt der Cursor
+                onChange={(e) => onUstId(e.target.selectionStart === e.target.value.length ? formatiereUstId(e.target.value) : e.target.value)}
+                onBlur={(e) => onUstId(formatiereUstId(e.target.value))}
+                placeholder="DE123456789"
+                className="mono"
+                spellCheck={false}
+                autoCapitalize="off"
+              />
+            )}
+          </Field>
+          {iban ? (
+            <IbanFeld iban={iban} error={error("iban")} />
+          ) : (
+            <p className="small muted" style={{ margin: 0, alignSelf: "center" }}>
+              IBANs stehen unter <a href="#bankverbindungen-heading">Bankverbindungen</a>.
+            </p>
           )}
-        </Field>
-        {iban ? (
-          <IbanFeld iban={iban} error={error("iban")} />
-        ) : (
-          <p className="small muted" style={{ margin: 0, alignSelf: "center" }}>
-            IBANs stehen unter <a href="#bankverbindungen-heading">Bankverbindungen</a>.
-          </p>
-        )}
-      </div>
-      <div className="form-row cols-2">
-        <Field label="Steuernummer">
-          {(control) => (
-            <input
-              {...control}
-              name="steuernummer"
-              defaultValue={initial.steuernummer ?? ""}
-              maxLength={50}
-              autoComplete="off"
-              spellCheck={false}
-              autoCapitalize="off"
-            />
-          )}
-        </Field>
-        <Field label="GLN" hint="13 Ziffern, steht als Käuferkennung in der E-Rechnung." error={error("gln")}>
-          {(control) => (
-            <input {...control} name="gln" value={gln} onChange={(e) => onGln(e.target.value)} inputMode="numeric" maxLength={20} autoComplete="off" />
-          )}
-        </Field>
-      </div>
+        </div>
+      )}
+      {teil !== "haupt" && (
+        <div className="form-row cols-2">
+          <Field label="Steuernummer">
+            {(control) => (
+              <input
+                {...control}
+                name="steuernummer"
+                defaultValue={initial.steuernummer ?? ""}
+                maxLength={50}
+                autoComplete="off"
+                spellCheck={false}
+                autoCapitalize="off"
+              />
+            )}
+          </Field>
+          <Field label="GLN" hint="13 Ziffern, steht als Käuferkennung in der E-Rechnung." error={error("gln")}>
+            {(control) => (
+              <input {...control} name="gln" value={gln} onChange={(e) => onGln(e.target.value)} inputMode="numeric" maxLength={20} autoComplete="off" />
+            )}
+          </Field>
+        </div>
+      )}
     </section>
   );
 }

@@ -140,6 +140,7 @@ export function VersandKarte({
           scheduled={scheduledMail}
           onDone={onDone}
           onCancel={isOpen(scheduledMail) ? onCancel : undefined}
+          ohneZugang={{ onCancel, ...(invoice.hasPdf ? { pdf: `/api/rechnung/${invoice.id}/pdf?download` } : {}) }}
         />
       ) : isOpen(scheduledMail) ? null : (
         <SendenKnopf data={data} primaer={primaer} onSend={onSend} onNotice={onNotice} />

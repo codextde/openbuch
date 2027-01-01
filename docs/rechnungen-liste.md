@@ -79,7 +79,7 @@ Hervorgehoben ist:
 
 ### Herunterladen
 
-**PDF herunterladen** liefert `<Belegart>-<Nummer>-<Betrieb>.pdf`, etwa `Rechnung-RE-2026-0034-Muster-GmbH.pdf`; **XML herunterladen** `<Belegart>-<Nummer>-cii-<Betrieb>.xml` bzw. mit `-ubl-`.
+**PDF herunterladen** liefert `<Belegart>-<Nummer>-<Betrieb>.pdf`, etwa `Rechnung-RE-2026-0034-Muster-GmbH.pdf`; **XML herunterladen** (auf der Rechnung im Menü **⋯**, wenn es auch ein PDF gibt) `<Belegart>-<Nummer>-cii-<Betrieb>.xml` bzw. mit `-ubl-`.
 
 Der Betrieb ist der Name, der auf der Rechnung steht, auch wenn die Firma inzwischen anders heißt. Beide sind genau die Dateien vom Festschreiben.
 

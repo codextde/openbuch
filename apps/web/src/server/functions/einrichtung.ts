@@ -14,7 +14,7 @@ export const getEinrichtung = createServerFn({ method: "GET" })
 /** Antworten speichern; Sperren und Regeln prüft das Modul wie bei den Firmendaten */
 export const saveEinrichtung = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(einrichtungSchema)
+  .validator(einrichtungSchema.required({ version: true }))
   .handler(async ({ data, context }) => {
     return einrichtungSpeichern(context.user.id, data, today());
   });

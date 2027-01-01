@@ -249,6 +249,27 @@ describe.skipIf(!testDatabaseUrl)("Eigenes Konto (Postgres)", () => {
     expect(post).toHaveLength(3);
   });
 
+  it("Sicherheitshinweise: Die erste IBAN der Firma meldet nichts, erst eine andere danach", async () => {
+    await sql`insert into company (id) values (1) on conflict (id) do nothing`;
+    await sql`update company set iban = ''`;
+    await konto.sicherheitshinweise();
+    post.length = 0;
+    await sql`update company set iban = 'DE89370400440532013000'`;
+    await konto.sicherheitshinweise();
+    expect(post).toEqual([]);
+    await sql`update company set iban = 'DE02120300000000202051'`;
+    await konto.sicherheitshinweise();
+    expect(post.map(({ subject }) => subject)).toEqual(["OpenBuch: Bankverbindung geändert"]);
+    // Erst leeren, dann eine andere eintragen: Auch die zweite Änderung nennt alte und neue IBAN
+    await sql`update company set iban = ''`;
+    await konto.sicherheitshinweise();
+    post.length = 0;
+    await sql`update company set iban = 'DE75512108001245126199'`;
+    await konto.sicherheitshinweise();
+    expect(post).toHaveLength(1);
+    expect(post[0]!.text).toContain("jetzt Konto mit der IBAN-Endung 6199, bisher Konto mit der IBAN-Endung 2051");
+  });
+
   it("Sicherheitshinweise: geänderter Bankzugang und eingeschaltetes Senden gehen an alle Inhaber", async () => {
     await sql`insert into openbuch_sicherheitsmeldungen (titel, text, created_by) values ('Adresse der Bank geändert', 'Testbank: ab jetzt an fints.example', 'max')`;
     await konto.sicherheitshinweise();

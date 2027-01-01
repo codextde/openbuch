@@ -77,7 +77,7 @@ export async function durchlaufSeite(browser: Browser, storageState?: string): P
 export async function fragenUeberspringen(page: Page): Promise<void> {
   await page.waitForURL("**/einrichtung");
   // Die Adresse wechselt vor dem Inhalt, und das Passkey-Angebot davor hat auch einen Link „Später“
-  await expect(page.getByRole("group", { name: "Wie bist du selbständig?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Deine Firma" })).toBeVisible();
   await page.getByRole("link", { name: "Später" }).click();
   await page.waitForURL((url) => url.pathname === "/");
   await gehe(page, "/einstellungen");

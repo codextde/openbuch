@@ -1,10 +1,12 @@
 import { nurLeseHinweis } from "../nur-lesen.ts";
 import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders } from "@tanstack/react-start/server";
+import { betriebeAktiv, sphaerenAktiv } from "@haben/core";
 import { count } from "drizzle-orm";
 import { db, schema } from "../db/index.ts";
 import { betreiberVerzeichnis } from "../betreiber-verzeichnis.ts";
 import { customPagesForNavigation } from "../modules/eigene-seiten/index.ts";
+import { berichtsTag } from "../modules/auswertungen/index.ts";
 import { firmaInNavigation, navMark } from "../../lib/navigation.ts";
 import { hatKanzleiZugang } from "../modules/austausch/index.ts";
 import { systemversand } from "../modules/konto/index.ts";
@@ -111,6 +113,11 @@ export const getAuthState = createServerFn({ method: "GET" }).handler(async () =
     bilanzEinstieg: company?.bilanzEinstieg ?? null,
     // Monat, in dem das Wirtschaftsjahr beginnt (#2880): Jahr, Quartale und „kumuliert“ der Auswertungen
     wirtschaftsjahrBeginn: company?.wirtschaftsjahrBeginn ?? 1,
+    // Zeitraum der Auswertungen ohne Angabe (openbuch/berichtstag.ts)
+    berichtsTag: company ? await berichtsTag(company, today()) : today(),
+    // Reiter der Auswertungen, die nur wenige Firmen haben (openbuch/auswertungen/Reiter.tsx)
+    sphaeren: company ? sphaerenAktiv(company) : false,
+    betriebe: company ? betriebeAktiv(company) : false,
     // Gründungstag (#2881): Name und Stichtag des ersten, oft kürzeren Wirtschaftsjahres auf den Seiten
     gruendung: company?.foundedOn ?? null,
     // Nummern der Konten vor den Kategorien (#1438)

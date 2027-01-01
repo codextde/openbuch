@@ -88,12 +88,13 @@ export async function kleinunternehmerAmMonatsende(q: Db | Tx = db): Promise<(le
 
 /**
  * Die abgelaufenen Zeiträume ohne Abgabe ab `voranmeldungenAb`, älteste zuerst, wie bei den Fristen (#2103), auch die eines
- * Kleinunternehmers mit selbst geschuldeter Steuer; leer, wenn alle abgegeben sind. `today` als JJJJ-MM-TT.
+ * Kleinunternehmers mit selbst geschuldeter Steuer; leer, wenn alle abgegeben sind. `today` als JJJJ-MM-TT, `ab` statt
+ * `voranmeldungenAb`.
  */
-export async function offeneZeitraeume(today: string): Promise<VatPeriod[]> {
+export async function offeneZeitraeume(today: string, ab: VatPeriod | null = null): Promise<VatPeriod[]> {
   const [settings, start, abgegeben, kleinunternehmerAm, { imZeitraum }] = await Promise.all([
     loadFrequencies(),
-    ersterVoranmeldungszeitraum(today),
+    ab ?? ersterVoranmeldungszeitraum(today),
     abgegebeneZeitraeume(),
     kleinunternehmerAmMonatsende(),
     ladeSelbstGeschuldet(),
@@ -102,8 +103,8 @@ export async function offeneZeitraeume(today: string): Promise<VatPeriod[]> {
 }
 
 /** Der älteste abgelaufene Zeitraum ohne Abgabe, für /umsatzsteuer; null, wenn alle abgegeben sind */
-export async function aeltesterOffenerZeitraum(today: string): Promise<VatPeriod | null> {
-  return (await offeneZeitraeume(today))[0] ?? null;
+export async function aeltesterOffenerZeitraum(today: string, ab: VatPeriod | null = null): Promise<VatPeriod | null> {
+  return (await offeneZeitraeume(today, ab))[0] ?? null;
 }
 
 export interface FrequencyInput {

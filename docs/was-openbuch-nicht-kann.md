@@ -56,6 +56,24 @@ Einiges darf eine freie Software zum Selbst-Betreiben nicht: Es braucht eine Zul
 | Jahresabschluss beim Unternehmensregister einreichen | Schema und Zugang gibt der Verlag nur einzeln frei | [PDF und Werte](gmbh-abschluss-hinterlegung.md) zum Hochladen oder Eintragen |
 | Meldung zum One-Stop-Shop senden | Das BZSt nimmt sie nur in seinem Portal an | [Datei für den Import](one-stop-shop.md) je Quartal, oder die Zeilen zum Abschreiben |
 
+## Noch nicht mit echten Konten erprobt
+
+Diese Anbindungen sind nach der Beschreibung des Anbieters gebaut und gegen nachgestellte Server getestet. Mit einem echten Konto lief noch keine davon. Rechne beim ersten Mal mit Fehlern.
+
+| Anbindung | Fang so an |
+| --- | --- |
+| [Webshops](webshops.md): WooCommerce, Shopify, Shopware 6, ePages | Bei **Bestellungen ab** mit gestern anfangen und die ersten Rechnungen mit dem Shop vergleichen. OpenBuch liest nur, im Shop ändert es nichts |
+| [Belegordner](belegordner.md) in OneDrive, Google Drive, Dropbox und Nextcloud | Mit einem eigenen Ordner und zwei Dateien. OpenBuch verschiebt sie, gelöscht wird nichts |
+| [Amazon Business](amazon-business.md) | Die ersten Belege mit der Bestellübersicht bei Amazon vergleichen |
+| [Überweisungen an die Bank senden](ueberweisungen-senden.md) | Eine Überweisung mit kleinem Betrag auf ein eigenes Konto. Die [SEPA-Datei](ueberweisungen.md) geht ohne diese Anbindung |
+| [Mollie, SumUp, GoCardless](bank-mollie-sumup-gocardless.md), [Klarna](bank-klarna.md) und [Qonto](bank-qonto.md) | Nach dem ersten Abruf Summe und Stand mit dem Anbieter vergleichen |
+| [Online bezahlen](kundenportal-bezahlen.md) im Kundenportal | Eine eigene Rechnung über einen kleinen Betrag bezahlen und ansehen, ob die Zahlung gebucht wird. Testschlüssel nimmt OpenBuch nicht an |
+| [Umzug aus Lexware Office](lexoffice-api.md) über die API | Kündige erst, wenn der Abgleich für jedes Jahr aufgeht |
+| [ELStAM](lohn-elstam.md) und [Lohnsteuerbescheinigung](lohn-bescheinigung.md) direkt über ERiC | Die erste Meldung als Testübermittlung, danach das Protokoll in Mein ELSTER lesen |
+| [Zusammenfassende Meldung als Datei](umsatzsteuer-zm.md) und [Kassenabschlüsse nach DSFinV-K](kasse-registrierkasse.md) | Nach dem Import die Summen mit der Meldung oder der Kasse vergleichen |
+
+Beim Umzug aus [sevDesk](sevdesk.md), [FastBill](fastbill.md), [MOCO](moco.md) und [Accountable](accountable.md) steht auf der jeweiligen Seite, was an echten Daten geprüft ist.
+
 ## Prüfsiegel
 
 OpenBuch trägt kein Testat eines Wirtschaftsprüfers (IDW PS 880) und wirbt mit keinem. Das Finanzamt verlangt auch keins: Es stellt [keine Bescheinigungen über Software aus](https://www.lfst.bayern.de/fileadmin/RESSOURCEN/INFORMATIONEN/Steuerinfos/Weitere_Themen/Aussenpruefung/2019-11-28-GoBD-1.pdf), und Testate Dritter binden es nicht (GoBD, Rz. 179 bis 181). Was bei einer Prüfung zählt, bekommst du aus OpenBuch: die [Verfahrensdokumentation](verfahrensdokumentation.md) für deinen Betrieb, [Hash-Kette und Siegel](buchhaltung-siegel.md) zum Nachrechnen und den [Export für die Betriebsprüfung](exporte-jahresarchiv.md).

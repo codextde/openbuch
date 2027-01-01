@@ -12,12 +12,14 @@ const ELSTER_ABGABE_DOCS = "https://haben.app/elster-mein-elster.html#xml-import
 
 /**
  * Die Hinweise über den Kennzahlen (#1253). Was das Senden hindert oder Zahlen verfälscht, bleibt je ein eigener Hinweis:
- * Zeitraum, Firmendaten und die Warnungen der Vorprüfung. Die Einrichtung (ERiC, Hersteller-ID) steht für sich, die
- * Hersteller-ID in einem Satz. Die übrigen Hinweise mit Link, die der Vorprüfung ohne Warnung und der Verweis auf die
+ * Zeitraum, Firmendaten und die Warnungen der Vorprüfung. Die Einrichtung (ERiC, Hersteller-ID) steht für sich
+ * in einem Hinweis, der den Weg über Mein ELSTER nennt. Die übrigen Hinweise mit Link, die der Vorprüfung ohne Warnung und der Verweis auf die
  * Zusammenfassende Meldung, stehen gebündelt in einem Hinweis.
  */
 export function ZeitraumHinweise({ data }: { data: PageData }) {
   const offen = data.current?.status !== "sent";
+  const simuliert = data.mode === "simuliert";
+  const meinElster = !data.herstellerIdConfigured && offen;
   const vorpruefung = offen ? data.preflight : [];
   const mitLink = (issue: PageData["preflight"][number]) => (
     <>
@@ -43,13 +45,24 @@ export function ZeitraumHinweise({ data }: { data: PageData }) {
   }
   return (
     <>
-      {data.mode === "simuliert" && <EricHinweis />}
-      {!data.herstellerIdConfigured && offen && (
+      {simuliert && !meinElster && <EricHinweis />}
+      {meinElster && (
         <div className="banner banner-info" role="status">
           <Icon name="info" />
           <span>
-            Ohne eigene Hersteller-ID gibst du in Mein ELSTER ab: Entwurf speichern, „XML für Mein ELSTER“ herunterladen und dort im Formular
-            Umsatzsteuer-Voranmeldung unter Datenübernahme › XML-Import hochladen. <NewTabLink href={ELSTER_ABGABE_DOCS}>Abgabe in Mein ELSTER</NewTabLink>
+            {simuliert
+              ? "Senden ist noch nicht eingerichtet, abgeben kannst du trotzdem in Mein ELSTER:"
+              : "Ohne eigene Hersteller-ID gibst du in Mein ELSTER ab:"}{" "}
+            Entwurf speichern, „XML für Mein ELSTER“ herunterladen und dort im Formular Umsatzsteuer-Voranmeldung unter Datenübernahme › XML-Import hochladen.{" "}
+            <NewTabLink href={ELSTER_ABGABE_DOCS}>Abgabe in Mein ELSTER</NewTabLink>
+            {simuliert && (
+              <>
+                {" · "}
+                <Link to="/einstellungen" search={{ bereich: "elster" }}>
+                  ERiC einrichten
+                </Link>
+              </>
+            )}
           </span>
         </div>
       )}

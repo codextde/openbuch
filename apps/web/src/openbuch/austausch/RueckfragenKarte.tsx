@@ -24,7 +24,8 @@ function Karte({ bezug: { art, id }, className = "card" }: { bezug: Bezug; class
     // Ohne Antwort fehlt die Karte; sie ist nie Voraussetzung für die Seite
     neuLaden().catch(() => setDaten(null));
   }, [neuLaden]);
-  if (!daten) return null;
+  // Gestellte Fragen bleiben sichtbar, auch wenn die Steuerberatung keinen Zugang mehr hat
+  if (!daten || (!daten.kannFragen && daten.fragen.length === 0)) return null;
   const ziel = daten.seite === "firma" ? "die Steuerberatung" : "den Mandanten";
   return (
     <section className={className} aria-label="Rückfragen">

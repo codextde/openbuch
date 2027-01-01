@@ -5,6 +5,7 @@ import type { Stand } from "../../lib/einrichtung.ts";
 
 const state = vi.hoisted(() => ({ stand: null as unknown }));
 vi.mock("../../server/functions/einrichtung.ts", () => ({ getEinrichtung: vi.fn(), saveEinrichtung: vi.fn() }));
+vi.mock("../../components/VerlassenNachfragen.tsx", () => ({ VerlassenNachfragen: () => null }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@tanstack/react-router", () => ({
   redirect: vi.fn(),
@@ -12,8 +13,11 @@ vi.mock("@tanstack/react-router", () => ({
   useRouter: () => ({ invalidate: async () => undefined }),
   createFileRoute: () => (options: unknown) => ({
     options,
+    useRouteContext: () => ({ user: { email: "max@example.com" } }),
     useLoaderData: () => ({
       stand: state.stand,
+      genutzt: [],
+      version: "1",
       locks: { kontenrahmen: null, versteuerung: null, kleinunternehmer: null, rechtsform: null, ohneVorsteuerabzug: null },
     }),
   }),
@@ -52,8 +56,8 @@ describe("Einrichtung mit „Meldungen gibt die Steuerberatung ab“ (#3248)", (
     expect(gewaehlt(html, "Wer gibt die Meldungen ab?")).toBe("Meldungen gibt die Steuerberatung ab");
   });
 
-  it("belegt auch beim ersten Mal vor, wenn die Auswahl schon unter Einstellungen › ELSTER gesetzt ist", () => {
-    state.stand = { ...stand, eingerichtet: false, firmendatenGespeichert: false, ausgeblendet: ["elsterhinweise"] };
+  it("belegt auch vor der ersten Einrichtung vor, wenn die Auswahl schon unter Einstellungen › ELSTER gesetzt ist", () => {
+    state.stand = { ...stand, eingerichtet: false, ausgeblendet: ["elsterhinweise"] };
     const html = render();
     expect(gewaehlt(html, "Arbeitest du mit einer Steuerberatung?")).toBe("Ja");
     expect(gewaehlt(html, "Wer gibt die Meldungen ab?")).toBe("Meldungen gibt die Steuerberatung ab");

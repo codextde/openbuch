@@ -8,13 +8,14 @@ import { ibanAnzeige } from "./IbanInput.tsx";
 import { saveContact } from "../server/functions/contacts.ts";
 import type { Contact, ContactInput } from "../server/modules/stammdaten/index.ts";
 import { NoticeBanner } from "./NoticeBanner.tsx";
-import { ContactBasics, ContactInvoices, ContactTax, type IbanSuggestion } from "./ContactFormTeile.tsx";
+import type { IbanSuggestion } from "./ContactFormTeile.tsx";
+import { KontaktAbschnitte } from "../openbuch/kontakte/KontaktKurz.tsx";
 import { ContactWeitereAngaben, type MarkenprofilOption, weitereAngabenFeld } from "./ContactWeitereAngaben.tsx";
 import { type SkontoRow, toSkontoRows } from "./SkontoFields.tsx";
 import { beiEingabe } from "../lib/bei-eingabe.ts";
 import { useAction } from "../lib/use-action.ts";
 import { useSubmitCheck } from "../lib/use-submit-check.ts";
-import { ContactAddressFields, useContactAddress } from "./ContactAddressFields.tsx";
+import { useContactAddress } from "./ContactAddressFields.tsx";
 import type { BankverbindungOption } from "./BankverbindungField.tsx";
 import { useFokusNachSperre } from "../lib/use-fokus-nach-sperre.ts";
 import { VerlassenNachfragen } from "./VerlassenNachfragen.tsx";
@@ -191,34 +192,30 @@ export function ContactForm({
       {/* Gesperrt, solange gespeichert wird: Danach baut die Seite das Formular mit der neuen Version im `key` neu auf, und
           was man bis dahin tippt, ginge verloren (#1824) */}
       <fieldset className="fieldset-plain" disabled={busy}>
-        <ContactBasics
-          initial={initial}
-          isNew={!contact}
-          nextNumber={nextNumber}
-          kommunikation={kommunikation}
-          onKommunikation={setKommunikation}
-          rollen={personenkonten.rollen}
-          onRollen={personenkonten.setRollen}
-          onGeaendert={() => setAndereGeaendert(true)}
-          tags={tags && { ...tags, onGeaendert: setTagsGeaendert }}
+        <KontaktAbschnitte
+          kurz={Boolean(onSaved) && !contact}
+          grund={{
+            initial,
+            isNew: !contact,
+            nextNumber,
+            kommunikation,
+            onKommunikation: setKommunikation,
+            rollen: personenkonten.rollen,
+            onRollen: personenkonten.setRollen,
+            onGeaendert: () => setAndereGeaendert(true),
+            tags: tags && { ...tags, onGeaendert: setTagsGeaendert },
+          }}
+          anschrift={{ initial, address, onOrt, plzFehler: pruefung.error("plz"), bestaetigungsFehler: pruefung.error("vatTerritory") }}
+          steuer={{
+            initial,
+            ustId,
+            onUstId: setUstId,
+            gln,
+            onGln: setGln,
+            iban: bankInKarte ? null : { value: iban, onChange: setIban, suggestion: ibanSuggestion },
+            error: pruefung.error,
+          }}
         />
-        <ContactAddressFields
-          initial={initial}
-          address={address}
-          onOrt={onOrt}
-          plzFehler={pruefung.error("plz")}
-          bestaetigungsFehler={pruefung.error("vatTerritory")}
-        />
-        <ContactTax
-          initial={initial}
-          ustId={ustId}
-          onUstId={setUstId}
-          gln={gln}
-          onGln={setGln}
-          iban={bankInKarte ? null : { value: iban, onChange: setIban, suggestion: ibanSuggestion }}
-          error={pruefung.error}
-        />
-        <ContactInvoices initial={initial} />
         <ContactWeitereAngaben
           initial={initial}
           ownSkonto={ownSkonto}
