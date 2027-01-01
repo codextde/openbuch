@@ -3,6 +3,7 @@ import { z } from "zod/mini";
 import { tabTitel } from "../../../lib/tab-titel.ts";
 import { Abschliessen } from "../../../openbuch/ladenkasse/Abschliessen.tsx";
 import { getKassenabschluss, getLadenkasse } from "../../../server/functions/ladenkasse.ts";
+import tabellen from "../../../styles/auswertungen.css?url";
 import styles from "../../../styles/ladenkasse.css?url";
 
 /** Kassentag abschließen: Bargeld zählen, Abschluss erstellen, frühere Abschlüsse ansehen */
@@ -14,7 +15,7 @@ export const Route = createFileRoute("/_app/ladenkasse/abschluss")({
     if (!id) throw redirect({ to: "/ladenkasse" });
     return getKassenabschluss({ data: id });
   },
-  head: () => ({ meta: [{ title: tabTitel("Kasse abschließen") }], links: [{ rel: "stylesheet", href: styles }] }),
+  head: () => ({ meta: [{ title: tabTitel("Kasse abschließen") }], links: [tabellen, styles].map((href) => ({ rel: "stylesheet", href })) }),
   component: AbschlussSeite,
 });
 

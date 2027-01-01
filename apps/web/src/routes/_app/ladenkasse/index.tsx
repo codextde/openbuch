@@ -6,6 +6,7 @@ import { Belegliste } from "../../../openbuch/ladenkasse/Belegliste.tsx";
 import { Kassenstaende } from "../../../openbuch/ladenkasse/Kassenstaende.tsx";
 import { RechtLink, useIstInhaber } from "../../../openbuch/rechte/use-recht.tsx";
 import { getKassenbelege, getKassenuebersicht } from "../../../server/functions/ladenkasse.ts";
+import tabellen from "../../../styles/auswertungen.css?url";
 import styles from "../../../styles/ladenkasse.css?url";
 
 const tag = z.optional(z.iso.date());
@@ -27,7 +28,7 @@ export const Route = createFileRoute("/_app/ladenkasse/")({
     ]);
     return { uebersicht, belege };
   },
-  head: () => ({ meta: [{ title: tabTitel("Ladenkasse") }], links: [{ rel: "stylesheet", href: styles }] }),
+  head: () => ({ meta: [{ title: tabTitel("Ladenkasse") }], links: [tabellen, styles].map((href) => ({ rel: "stylesheet", href })) }),
   component: Ladenkasse,
 });
 

@@ -47,7 +47,7 @@ function EinrichtenSeite() {
           <Digital an={daten.belegLinks} />
         </>
       )}
-      <Hinweise />
+      <Hinweise schmal={daten.kassen.length === 0} />
     </>
   );
 }
@@ -118,9 +118,9 @@ function Digital({ an }: { an: boolean }) {
 }
 
 /** Was OpenBuch ist und was nicht: Zertifiziert ist die TSE, verantwortlich bleibt, wer die Kasse betreibt */
-function Hinweise() {
+function Hinweise({ schmal }: { schmal: boolean }) {
   return (
-    <section className="card stack" aria-labelledby="lk-hinweise">
+    <section className={schmal ? "card stack lk-schritt" : "card stack"} aria-labelledby="lk-hinweise">
       <h2 id="lk-hinweise" style={{ margin: 0 }}>
         Gut zu wissen
       </h2>

@@ -31,7 +31,7 @@
 .lk-tasten button { display: flex; flex: 1; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 8px; min-width: 0; padding: 12px; border: 1px solid var(--line-strong); border-radius: var(--card-radius); background: var(--surface); box-shadow: var(--shadow-xs); color: var(--ink); font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; transition: background-color var(--fade), border-color var(--fade); }
 .lk-tasten button:hover { background: var(--hover); }
 .lk-tasten button:active { border-color: var(--accent); background: var(--accent-soft); }
-.lk-tasten span { display: -webkit-box; max-width: 100%; overflow: hidden; font-size: 16px; line-height: 1.25; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.lk-tasten span { display: -webkit-box; max-width: 100%; overflow: hidden; font-size: 16px; line-height: 1.25; overflow-wrap: anywhere; hyphens: auto; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .lk-tasten strong { font-size: 18px; font-variant-numeric: tabular-nums; }
 .lk-leer { flex: 1; margin: 0; padding: 24px 4px; color: var(--muted); font-size: 16px; }
 .lk-mehr { display: flex; flex: none; gap: 8px; }
@@ -47,7 +47,7 @@
 .lk-zeilen { flex: 1; min-height: 0; margin: 0; padding: 0; overflow-y: auto; list-style: none; overscroll-behavior: contain; }
 .lk-zeilen li { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(72px, auto); align-items: center; gap: 8px; min-height: 64px; padding: 8px 16px; border-top: 1px solid var(--line); }
 .lk-zeile-text { display: flex; flex-direction: column; min-width: 0; }
-.lk-zeile-text span { font-size: 16px; line-height: 1.25; overflow-wrap: anywhere; }
+.lk-zeile-text span { font-size: 16px; line-height: 1.25; overflow-wrap: anywhere; hyphens: auto; }
 .lk-zeile-text small { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
 .lk-zeilen strong { font-size: 18px; font-variant-numeric: tabular-nums; text-align: right; }
 .lk-stueck { display: flex; gap: 4px; }
@@ -67,11 +67,16 @@
 .lk-rueckgeld strong { font-size: 40px; font-variant-numeric: tabular-nums; line-height: 1.2; }
 .lk-warnung { color: var(--warn-ink); }
 
+/* Dialoge der Kasse: dieselben großen Ziele wie daneben; sie hängen am body, nicht in .lk */
+body:has(.lk) .form-dialog :is(.btn, .select-button, .field input:not([type="radio"])) { min-height: 56px; font-size: 18px; }
+body:has(.lk) .form-dialog .optionsfelder .checkbox { min-height: 56px; font-size: 16px; }
+body:has(.lk) .form-dialog .actions .btn { padding-inline: 24px; }
+
 /* Im Dialog zum Bezahlen */
 .lk-gross { margin: 0; font-size: 56px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; line-height: 1.1; text-align: center; }
 .lk-wartet { margin: 0; font-size: 18px; text-align: center; }
 .lk-scheine { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.lk-scheine .btn { min-height: 64px; padding: 0 8px; font-size: 18px; font-variant-numeric: tabular-nums; }
+.lk-scheine .btn { padding: 0 8px; font-variant-numeric: tabular-nums; }
 .lk-digital { align-items: center; text-align: center; }
 /* Der Code bleibt in beiden Modi schwarz auf weiß, sonst liest ihn kein Telefon */
 .lk-digital img { width: 240px; padding: 16px; border-radius: var(--control-radius); background: #ffffff; }
@@ -116,7 +121,7 @@
 }
 
 /* Übersicht, Beleg, Abschluss, Finanzamt */
-.lk-stand { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+.lk-stand { flex-flow: row wrap; align-items: center; gap: 12px 24px; }
 .lk-stand > :first-child { flex: 1 1 200px; }
 .lk-stand h2 { margin: 0; }
 .lk-stand dl { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 0; }

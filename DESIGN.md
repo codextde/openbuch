@@ -775,7 +775,7 @@ Ein Beleg als PDF oder Bild steht in der `Belegansicht`, nicht in der PDF-Anzeig
 Der Bildschirm zum Verkaufen (`/ladenkasse/verkaufen`) ist für jemanden, der steht, es eilig hat und aus einem Meter Abstand liest. Er füllt das Fenster ohne Navigation; Artikel und Verkauf stehen nebeneinander, am Handy der Verkauf unten, und nur die beiden Listen darin scrollen. Summe, **Bar** und **Karte** sind immer zu sehen.
 
 - Summe und Rückgeld stehen in 40px, der Betrag im Dialog zum Bezahlen in 56px. Diese beiden Größen gibt es nur hier.
-- **Bar**, **Karte** und die Artikeltasten sind mindestens 72px hoch, auch mit Maus, alle anderen Ziele mindestens 44px.
+- **Bar**, **Karte** und die Artikeltasten sind mindestens 72px hoch, auch mit Maus, Felder und Knöpfe in den Dialogen 56px, alle anderen Ziele mindestens 44px.
 - Scanner und Tastatur schreiben in das Suchfeld, auch wenn der Fokus auf einer Taste steht. Von selbst bekommt es ihn nur mit Maus oder Trackpad, sonst ginge am Tablet nach jedem Verkauf die Bildschirmtastatur auf.
 - Ein Ausfall der TSE ist ein Hinweis über beiden Spalten, kein Dialog: Verkaufen geht weiter. Was den Verkauf sperrt, steht dort in Rot.
 - Eine Testkasse nennt sich in der Kopfzeile und auf jedem Beleg.

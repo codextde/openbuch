@@ -31,14 +31,16 @@ const alsWare = (a: Kassenartikel): NeueWare => ({ art: "artikel", artikelId: a.
  * Tippt jemand oder schickt ein Scanner Zeichen, landen sie im Suchfeld, auch wenn der Fokus woanders steht. Von selbst
  * bekommt es ihn nur mit Maus oder Trackpad: Auf dem Tablet ginge sonst nach jedem Verkauf die Bildschirmtastatur auf.
  */
-function useScannerfeld() {
+function useScannerfeld(imDialog: boolean) {
   const feld = useRef<HTMLInputElement>(null);
   const zurueck = () => {
     if (window.matchMedia("(pointer: fine)").matches) feld.current?.focus({ preventScroll: true });
   };
-  // biome-ignore lint/correctness/useExhaustiveDependencies: einmal beim Öffnen
+  // biome-ignore lint/correctness/useExhaustiveDependencies: beim Öffnen und sobald ein Dialog zu ist
   useEffect(() => {
-    zurueck();
+    if (!imDialog) zurueck();
+  }, [imDialog]);
+  useEffect(() => {
     const taste = (event: KeyboardEvent) => {
       const ziel = event.target as HTMLElement | null;
       if (event.key.length !== 1 || event.key === " " || event.ctrlKey || event.metaKey || event.altKey || isDialogOpen()) return;
@@ -80,13 +82,13 @@ function Kopf({ stand, kassen }: { stand: Kassenstand; kassen: Ladenkasse["kasse
 export function Verkaufen({ daten, stand }: { daten: Ladenkasse; stand: Kassenstand }) {
   const router = useRouter();
   const verkauf = useVerkauf(stand.id, stand.verkauf);
-  const { feld, zurueck } = useScannerfeld();
   const { drucke, druck } = useBondruck();
   const ladeBon = useServerFn(getKassenbon);
   const setzeFort = useServerFn(setzeVerkaufFortFn);
   const [suche, setSuche] = useState("");
   const [menge, setMenge] = useState(1);
   const [offen, setOffen] = useState<Offen>(stand.verkauf?.kartenzahlung ? { art: "geraet" } : null);
+  const { feld, zurueck } = useScannerfeld(offen !== null);
   const [busy, setBusy] = useState(false);
   const [fehler, setFehler] = useState<string | null>(null);
   const [letzter, setLetzter] = useState<LetzterBeleg | null>(stand.letzter ? { ...stand.letzter, tseAusgefallen: false } : null);
@@ -105,7 +107,6 @@ export function Verkaufen({ daten, stand }: { daten: Ladenkasse; stand: Kassenst
   const schliesse = () => {
     setOffen(null);
     setFehler(null);
-    zurueck();
   };
 
   const nimmAuf = (ware: NeueWare, stueck: number) => {
@@ -140,7 +141,6 @@ export function Verkaufen({ daten, stand }: { daten: Ladenkasse; stand: Kassenst
     arbeite(async () => {
       setLetzter(await verkauf.kassiere(zahlart, verkauf.summe, gegeben));
       setOffen(null);
-      zurueck();
     });
   const fertig = (beleg: LetzterBeleg) => {
     setLetzter(beleg);
