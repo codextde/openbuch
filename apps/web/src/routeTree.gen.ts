@@ -224,6 +224,7 @@ import { Route as ApiKassenbelegIdRouteImport } from './routes/api/kassenbeleg/$
 import { Route as ApiKategorienFormatRouteImport } from './routes/api/kategorien/$format'
 import { Route as ApiKontenJahrRouteImport } from './routes/api/konten/$jahr'
 import { Route as ApiKontenplanFormatRouteImport } from './routes/api/kontenplan/$format'
+import { Route as ApiLadenkasseFinanzamtRouteImport } from './routes/api/ladenkasse/finanzamt'
 import { Route as ApiLastschriftIdRouteImport } from './routes/api/lastschrift/$id'
 import { Route as ApiMahnungIdRouteImport } from './routes/api/mahnung/$id'
 import { Route as ApiMailCallbackRouteImport } from './routes/api/mail/callback'
@@ -316,10 +317,12 @@ import { Route as ApiKTokenAblehnenRouteImport } from './routes/api/k/$token.abl
 import { Route as ApiKTokenAnnehmenRouteImport } from './routes/api/k/$token.annehmen'
 import { Route as ApiKTokenBezahlenRouteImport } from './routes/api/k/$token.bezahlen'
 import { Route as ApiKTokenCodeRouteImport } from './routes/api/k/$token.code'
+import { Route as ApiKTokenKassenbonRouteImport } from './routes/api/k/$token.kassenbon'
 import { Route as ApiKTokenOeffnenRouteImport } from './routes/api/k/$token.oeffnen'
 import { Route as ApiKTokenSummeRouteImport } from './routes/api/k/$token.summe'
 import { Route as ApiKTokenWiderrufenRouteImport } from './routes/api/k/$token.widerrufen'
 import { Route as ApiKontaktkontoIdFormatRouteImport } from './routes/api/kontaktkonto/$id.$format'
+import { Route as ApiLadenkasseBelegIdRouteImport } from './routes/api/ladenkasse/beleg.$id'
 import { Route as ApiLohnAbrechnungIdRouteImport } from './routes/api/lohn/abrechnung.$id'
 import { Route as ApiLohnArbeitsbescheinigungIdRouteImport } from './routes/api/lohn/arbeitsbescheinigung.$id'
 import { Route as ApiLohnBescheinigungenJahrRouteImport } from './routes/api/lohn/bescheinigungen.$jahr'
@@ -1453,6 +1456,11 @@ const ApiKontenplanFormatRoute = ApiKontenplanFormatRouteImport.update({
   path: '/api/kontenplan/$format',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiLadenkasseFinanzamtRoute = ApiLadenkasseFinanzamtRouteImport.update({
+  id: '/api/ladenkasse/finanzamt',
+  path: '/api/ladenkasse/finanzamt',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiLastschriftIdRoute = ApiLastschriftIdRouteImport.update({
   id: '/api/lastschrift/$id',
   path: '/api/lastschrift/$id',
@@ -1947,6 +1955,11 @@ const ApiKTokenCodeRoute = ApiKTokenCodeRouteImport.update({
   path: '/api/k/$token/code',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiKTokenKassenbonRoute = ApiKTokenKassenbonRouteImport.update({
+  id: '/api/k/$token/kassenbon',
+  path: '/api/k/$token/kassenbon',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiKTokenOeffnenRoute = ApiKTokenOeffnenRouteImport.update({
   id: '/api/k/$token/oeffnen',
   path: '/api/k/$token/oeffnen',
@@ -1965,6 +1978,11 @@ const ApiKTokenWiderrufenRoute = ApiKTokenWiderrufenRouteImport.update({
 const ApiKontaktkontoIdFormatRoute = ApiKontaktkontoIdFormatRouteImport.update({
   id: '/api/kontaktkonto/$id/$format',
   path: '/api/kontaktkonto/$id/$format',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiLadenkasseBelegIdRoute = ApiLadenkasseBelegIdRouteImport.update({
+  id: '/api/ladenkasse/beleg/$id',
+  path: '/api/ladenkasse/beleg/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiLohnAbrechnungIdRoute = ApiLohnAbrechnungIdRouteImport.update({
@@ -2318,6 +2336,7 @@ export interface FileRoutesByFullPath {
   '/api/kategorien/$format': typeof ApiKategorienFormatRoute
   '/api/konten/$jahr': typeof ApiKontenJahrRoute
   '/api/kontenplan/$format': typeof ApiKontenplanFormatRoute
+  '/api/ladenkasse/finanzamt': typeof ApiLadenkasseFinanzamtRoute
   '/api/lastschrift/$id': typeof ApiLastschriftIdRoute
   '/api/mahnung/$id': typeof ApiMahnungIdRoute
   '/api/mail/callback': typeof ApiMailCallbackRoute
@@ -2421,10 +2440,12 @@ export interface FileRoutesByFullPath {
   '/api/k/$token/annehmen': typeof ApiKTokenAnnehmenRoute
   '/api/k/$token/bezahlen': typeof ApiKTokenBezahlenRoute
   '/api/k/$token/code': typeof ApiKTokenCodeRoute
+  '/api/k/$token/kassenbon': typeof ApiKTokenKassenbonRoute
   '/api/k/$token/oeffnen': typeof ApiKTokenOeffnenRoute
   '/api/k/$token/summe': typeof ApiKTokenSummeRoute
   '/api/k/$token/widerrufen': typeof ApiKTokenWiderrufenRoute
   '/api/kontaktkonto/$id/$format': typeof ApiKontaktkontoIdFormatRoute
+  '/api/ladenkasse/beleg/$id': typeof ApiLadenkasseBelegIdRoute
   '/api/lohn/abrechnung/$id': typeof ApiLohnAbrechnungIdRoute
   '/api/lohn/arbeitsbescheinigung/$id': typeof ApiLohnArbeitsbescheinigungIdRoute
   '/api/lohn/bescheinigungen/$jahr': typeof ApiLohnBescheinigungenJahrRoute
@@ -2657,6 +2678,7 @@ export interface FileRoutesByTo {
   '/api/kategorien/$format': typeof ApiKategorienFormatRoute
   '/api/konten/$jahr': typeof ApiKontenJahrRoute
   '/api/kontenplan/$format': typeof ApiKontenplanFormatRoute
+  '/api/ladenkasse/finanzamt': typeof ApiLadenkasseFinanzamtRoute
   '/api/lastschrift/$id': typeof ApiLastschriftIdRoute
   '/api/mahnung/$id': typeof ApiMahnungIdRoute
   '/api/mail/callback': typeof ApiMailCallbackRoute
@@ -2760,10 +2782,12 @@ export interface FileRoutesByTo {
   '/api/k/$token/annehmen': typeof ApiKTokenAnnehmenRoute
   '/api/k/$token/bezahlen': typeof ApiKTokenBezahlenRoute
   '/api/k/$token/code': typeof ApiKTokenCodeRoute
+  '/api/k/$token/kassenbon': typeof ApiKTokenKassenbonRoute
   '/api/k/$token/oeffnen': typeof ApiKTokenOeffnenRoute
   '/api/k/$token/summe': typeof ApiKTokenSummeRoute
   '/api/k/$token/widerrufen': typeof ApiKTokenWiderrufenRoute
   '/api/kontaktkonto/$id/$format': typeof ApiKontaktkontoIdFormatRoute
+  '/api/ladenkasse/beleg/$id': typeof ApiLadenkasseBelegIdRoute
   '/api/lohn/abrechnung/$id': typeof ApiLohnAbrechnungIdRoute
   '/api/lohn/arbeitsbescheinigung/$id': typeof ApiLohnArbeitsbescheinigungIdRoute
   '/api/lohn/bescheinigungen/$jahr': typeof ApiLohnBescheinigungenJahrRoute
@@ -2998,6 +3022,7 @@ export interface FileRoutesById {
   '/api/kategorien/$format': typeof ApiKategorienFormatRoute
   '/api/konten/$jahr': typeof ApiKontenJahrRoute
   '/api/kontenplan/$format': typeof ApiKontenplanFormatRoute
+  '/api/ladenkasse/finanzamt': typeof ApiLadenkasseFinanzamtRoute
   '/api/lastschrift/$id': typeof ApiLastschriftIdRoute
   '/api/mahnung/$id': typeof ApiMahnungIdRoute
   '/api/mail/callback': typeof ApiMailCallbackRoute
@@ -3101,10 +3126,12 @@ export interface FileRoutesById {
   '/api/k/$token/annehmen': typeof ApiKTokenAnnehmenRoute
   '/api/k/$token/bezahlen': typeof ApiKTokenBezahlenRoute
   '/api/k/$token/code': typeof ApiKTokenCodeRoute
+  '/api/k/$token/kassenbon': typeof ApiKTokenKassenbonRoute
   '/api/k/$token/oeffnen': typeof ApiKTokenOeffnenRoute
   '/api/k/$token/summe': typeof ApiKTokenSummeRoute
   '/api/k/$token/widerrufen': typeof ApiKTokenWiderrufenRoute
   '/api/kontaktkonto/$id/$format': typeof ApiKontaktkontoIdFormatRoute
+  '/api/ladenkasse/beleg/$id': typeof ApiLadenkasseBelegIdRoute
   '/api/lohn/abrechnung/$id': typeof ApiLohnAbrechnungIdRoute
   '/api/lohn/arbeitsbescheinigung/$id': typeof ApiLohnArbeitsbescheinigungIdRoute
   '/api/lohn/bescheinigungen/$jahr': typeof ApiLohnBescheinigungenJahrRoute
@@ -3339,6 +3366,7 @@ export interface FileRouteTypes {
     | '/api/kategorien/$format'
     | '/api/konten/$jahr'
     | '/api/kontenplan/$format'
+    | '/api/ladenkasse/finanzamt'
     | '/api/lastschrift/$id'
     | '/api/mahnung/$id'
     | '/api/mail/callback'
@@ -3442,10 +3470,12 @@ export interface FileRouteTypes {
     | '/api/k/$token/annehmen'
     | '/api/k/$token/bezahlen'
     | '/api/k/$token/code'
+    | '/api/k/$token/kassenbon'
     | '/api/k/$token/oeffnen'
     | '/api/k/$token/summe'
     | '/api/k/$token/widerrufen'
     | '/api/kontaktkonto/$id/$format'
+    | '/api/ladenkasse/beleg/$id'
     | '/api/lohn/abrechnung/$id'
     | '/api/lohn/arbeitsbescheinigung/$id'
     | '/api/lohn/bescheinigungen/$jahr'
@@ -3678,6 +3708,7 @@ export interface FileRouteTypes {
     | '/api/kategorien/$format'
     | '/api/konten/$jahr'
     | '/api/kontenplan/$format'
+    | '/api/ladenkasse/finanzamt'
     | '/api/lastschrift/$id'
     | '/api/mahnung/$id'
     | '/api/mail/callback'
@@ -3781,10 +3812,12 @@ export interface FileRouteTypes {
     | '/api/k/$token/annehmen'
     | '/api/k/$token/bezahlen'
     | '/api/k/$token/code'
+    | '/api/k/$token/kassenbon'
     | '/api/k/$token/oeffnen'
     | '/api/k/$token/summe'
     | '/api/k/$token/widerrufen'
     | '/api/kontaktkonto/$id/$format'
+    | '/api/ladenkasse/beleg/$id'
     | '/api/lohn/abrechnung/$id'
     | '/api/lohn/arbeitsbescheinigung/$id'
     | '/api/lohn/bescheinigungen/$jahr'
@@ -4018,6 +4051,7 @@ export interface FileRouteTypes {
     | '/api/kategorien/$format'
     | '/api/konten/$jahr'
     | '/api/kontenplan/$format'
+    | '/api/ladenkasse/finanzamt'
     | '/api/lastschrift/$id'
     | '/api/mahnung/$id'
     | '/api/mail/callback'
@@ -4121,10 +4155,12 @@ export interface FileRouteTypes {
     | '/api/k/$token/annehmen'
     | '/api/k/$token/bezahlen'
     | '/api/k/$token/code'
+    | '/api/k/$token/kassenbon'
     | '/api/k/$token/oeffnen'
     | '/api/k/$token/summe'
     | '/api/k/$token/widerrufen'
     | '/api/kontaktkonto/$id/$format'
+    | '/api/ladenkasse/beleg/$id'
     | '/api/lohn/abrechnung/$id'
     | '/api/lohn/arbeitsbescheinigung/$id'
     | '/api/lohn/bescheinigungen/$jahr'
@@ -4250,6 +4286,7 @@ export interface RootRouteChildren {
   ApiKategorienFormatRoute: typeof ApiKategorienFormatRoute
   ApiKontenJahrRoute: typeof ApiKontenJahrRoute
   ApiKontenplanFormatRoute: typeof ApiKontenplanFormatRoute
+  ApiLadenkasseFinanzamtRoute: typeof ApiLadenkasseFinanzamtRoute
   ApiLastschriftIdRoute: typeof ApiLastschriftIdRoute
   ApiMahnungIdRoute: typeof ApiMahnungIdRoute
   ApiMailCallbackRoute: typeof ApiMailCallbackRoute
@@ -4304,10 +4341,12 @@ export interface RootRouteChildren {
   ApiKTokenAnnehmenRoute: typeof ApiKTokenAnnehmenRoute
   ApiKTokenBezahlenRoute: typeof ApiKTokenBezahlenRoute
   ApiKTokenCodeRoute: typeof ApiKTokenCodeRoute
+  ApiKTokenKassenbonRoute: typeof ApiKTokenKassenbonRoute
   ApiKTokenOeffnenRoute: typeof ApiKTokenOeffnenRoute
   ApiKTokenSummeRoute: typeof ApiKTokenSummeRoute
   ApiKTokenWiderrufenRoute: typeof ApiKTokenWiderrufenRoute
   ApiKontaktkontoIdFormatRoute: typeof ApiKontaktkontoIdFormatRoute
+  ApiLadenkasseBelegIdRoute: typeof ApiLadenkasseBelegIdRoute
   ApiLohnAbrechnungIdRoute: typeof ApiLohnAbrechnungIdRoute
   ApiLohnArbeitsbescheinigungIdRoute: typeof ApiLohnArbeitsbescheinigungIdRoute
   ApiLohnBescheinigungenJahrRoute: typeof ApiLohnBescheinigungenJahrRoute
@@ -5844,6 +5883,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiKontenplanFormatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/ladenkasse/finanzamt': {
+      id: '/api/ladenkasse/finanzamt'
+      path: '/api/ladenkasse/finanzamt'
+      fullPath: '/api/ladenkasse/finanzamt'
+      preLoaderRoute: typeof ApiLadenkasseFinanzamtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/lastschrift/$id': {
       id: '/api/lastschrift/$id'
       path: '/api/lastschrift/$id'
@@ -6488,6 +6534,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiKTokenCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/k/$token/kassenbon': {
+      id: '/api/k/$token/kassenbon'
+      path: '/api/k/$token/kassenbon'
+      fullPath: '/api/k/$token/kassenbon'
+      preLoaderRoute: typeof ApiKTokenKassenbonRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/k/$token/oeffnen': {
       id: '/api/k/$token/oeffnen'
       path: '/api/k/$token/oeffnen'
@@ -6514,6 +6567,13 @@ declare module '@tanstack/react-router' {
       path: '/api/kontaktkonto/$id/$format'
       fullPath: '/api/kontaktkonto/$id/$format'
       preLoaderRoute: typeof ApiKontaktkontoIdFormatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/ladenkasse/beleg/$id': {
+      id: '/api/ladenkasse/beleg/$id'
+      path: '/api/ladenkasse/beleg/$id'
+      fullPath: '/api/ladenkasse/beleg/$id'
+      preLoaderRoute: typeof ApiLadenkasseBelegIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/lohn/abrechnung/$id': {
@@ -7153,6 +7213,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiKategorienFormatRoute: ApiKategorienFormatRoute,
   ApiKontenJahrRoute: ApiKontenJahrRoute,
   ApiKontenplanFormatRoute: ApiKontenplanFormatRoute,
+  ApiLadenkasseFinanzamtRoute: ApiLadenkasseFinanzamtRoute,
   ApiLastschriftIdRoute: ApiLastschriftIdRoute,
   ApiMahnungIdRoute: ApiMahnungIdRoute,
   ApiMailCallbackRoute: ApiMailCallbackRoute,
@@ -7211,10 +7272,12 @@ const rootRouteChildren: RootRouteChildren = {
   ApiKTokenAnnehmenRoute: ApiKTokenAnnehmenRoute,
   ApiKTokenBezahlenRoute: ApiKTokenBezahlenRoute,
   ApiKTokenCodeRoute: ApiKTokenCodeRoute,
+  ApiKTokenKassenbonRoute: ApiKTokenKassenbonRoute,
   ApiKTokenOeffnenRoute: ApiKTokenOeffnenRoute,
   ApiKTokenSummeRoute: ApiKTokenSummeRoute,
   ApiKTokenWiderrufenRoute: ApiKTokenWiderrufenRoute,
   ApiKontaktkontoIdFormatRoute: ApiKontaktkontoIdFormatRoute,
+  ApiLadenkasseBelegIdRoute: ApiLadenkasseBelegIdRoute,
   ApiLohnAbrechnungIdRoute: ApiLohnAbrechnungIdRoute,
   ApiLohnArbeitsbescheinigungIdRoute: ApiLohnArbeitsbescheinigungIdRoute,
   ApiLohnBescheinigungenJahrRoute: ApiLohnBescheinigungenJahrRoute,
