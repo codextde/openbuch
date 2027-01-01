@@ -29,8 +29,10 @@ import { useHeute } from "../../lib/heute.ts";
 import type { UmsatzgrenzeBestaetigung } from "../../lib/kleinunternehmer.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
+import { mitVoranmeldungFrage } from "../../lib/voranmeldung-rueckfrage.ts";
 import { saveDauereinnahme } from "../../server/functions/openbuch-dauerbelege.ts";
 import { einnahmeErfassenFn, type getEinnahmeVorgaben } from "../../server/functions/openbuch-ohne-datei.ts";
+import { alsFormular } from "../voranmeldung-formular.ts";
 
 type Vorgaben = Awaited<ReturnType<typeof getEinnahmeVorgaben>>;
 type Art = "einnahme" | "minderung";
@@ -125,7 +127,7 @@ function knopf(z: Zustand): string {
 export function EinnahmeForm({ vorgaben }: { vorgaben: Vorgaben }) {
   const z = useEinnahme(vorgaben);
   const navigate = useNavigate();
-  const erfassen = useServerFn(einnahmeErfassenFn);
+  const erfassen = mitVoranmeldungFrage(alsFormular(useServerFn(einnahmeErfassenFn)), "buchen", ({ status }) => status === "final");
   const dauerSpeichern = useServerFn(saveDauereinnahme);
   const { busy, notice, run } = useAction();
   const [warnung, setWarnung] = useState<UmsatzgrenzeBestaetigung | null>(null);
@@ -141,7 +143,7 @@ export function EinnahmeForm({ vorgaben }: { vorgaben: Vorgaben }) {
       const form = new FormData();
       form.set("angaben", JSON.stringify({ ...z.angaben(), ...(bestaetigt ? { bestaetigt } : {}) }));
       if (z.datei) form.set("file", z.datei);
-      const ergebnis = await erfassen({ data: form });
+      const ergebnis = await erfassen({ data: { form } });
       if (ergebnis.status === "final") return navigate({ to: "/rechnungen/$id", params: { id: ergebnis.id }, ignoreBlocker: true });
       const { umsatz, rechnung, grenze, vorjahresumsatz } = ergebnis;
       setWarnung({ umsatz, rechnung, grenze, ...(vorjahresumsatz === undefined ? {} : { vorjahresumsatz }) });

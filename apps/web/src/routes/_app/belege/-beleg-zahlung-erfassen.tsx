@@ -13,6 +13,7 @@ import { formatDate } from "../../../lib/format.ts";
 import { siehtSeite } from "../../../lib/rollen.ts";
 import { useAction } from "../../../lib/use-action.ts";
 import { useSubmitCheck } from "../../../lib/use-submit-check.ts";
+import { mitVoranmeldungFrage } from "../../../lib/voranmeldung-rueckfrage.ts";
 import { useRecht } from "../../../openbuch/rechte/use-recht.tsx";
 import { erfasseBelegzahlungFn, storniereBelegzahlungFn } from "../../../server/functions/beleg-zahlung.ts";
 import type { Detail } from "./-beleg-vorschau.tsx";
@@ -92,7 +93,7 @@ export function ZahlungErfassen({ data, erfassen }: { data: Detail; erfassen: No
 }
 
 function ErfassenDialog({ data, erfassen, onClose }: { data: Detail; erfassen: NonNullable<Zahlungsweg["erfassen"]>; onClose: () => void }) {
-  const buchen = useServerFn(erfasseBelegzahlungFn);
+  const buchen = mitVoranmeldungFrage(useServerFn(erfasseBelegzahlungFn));
   const router = useRouter();
   const { busy, notice, run } = useAction();
   const [weg, setWeg] = useState<"kasse" | "privat">("kasse");

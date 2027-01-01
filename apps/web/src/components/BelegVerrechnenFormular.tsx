@@ -6,6 +6,7 @@ import { useAction } from "../lib/use-action.ts";
 import { useErstesFeld } from "../lib/use-erstes-feld.ts";
 import { useFokusNachSperre } from "../lib/use-fokus-nach-sperre.ts";
 import { datumFehler, useSubmitCheck } from "../lib/use-submit-check.ts";
+import { mitVoranmeldungFrage } from "../lib/voranmeldung-rueckfrage.ts";
 import { type getDocumentSettlements, settleDocumentsFn, settleWithTopUpFn } from "../server/functions/beleg-verrechnung.ts";
 import { DatumFeld } from "./DatumFeld.tsx";
 import { Field } from "./Field.tsx";
@@ -44,8 +45,8 @@ export const worte = (belege: boolean, aufladungen: boolean) => WORTE[!aufladung
 
 /** Eingaben und Prüfung einer neuen Verrechnung; `fertig` bekommt nach dem Speichern die Meldung */
 function useVerrechnen(documentId: string, daten: Verrechnungen, fertig: (text: string) => void) {
-  const mitBeleg = useServerFn(settleDocumentsFn);
-  const mitAufladung = useServerFn(settleWithTopUpFn);
+  const mitBeleg = mitVoranmeldungFrage(useServerFn(settleDocumentsFn));
+  const mitAufladung = mitVoranmeldungFrage(useServerFn(settleWithTopUpFn));
   const action = useAction();
   useFokusNachSperre(action.busy);
   // Die einzige Aufladung desselben Lieferanten ist vorgewählt; eine fremde wählt man bewusst

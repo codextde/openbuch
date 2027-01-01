@@ -16,9 +16,10 @@ import {
 } from "../modules/bank/index.ts";
 import { belegText } from "../modules/belege/index.ts";
 import { loadCompany } from "../modules/stammdaten/index.ts";
+import { mitVoranmeldungFrage } from "../modules/umsatzsteuer/index.ts";
 import { belegzahlungErfassen } from "../modules/zahlungen/index.ts";
 import { today } from "../today.ts";
-import { detailId } from "./schemas.ts";
+import { detailId, voranmeldungenSchema } from "./schemas.ts";
 
 export const setzeZahlungsangabenFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
@@ -54,8 +55,8 @@ export const getIbanVorschlaege = createServerFn({ method: "GET" })
 
 export const erfasseBelegzahlungFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(belegzahlungSchema)
-  .handler(({ data, context }) => belegzahlungErfassen(context.user.id, data, today()));
+  .validator(belegzahlungSchema.and(voranmeldungenSchema))
+  .handler(({ data, context }) => mitVoranmeldungFrage(data.voranmeldungen, () => belegzahlungErfassen(context.user.id, data, today())));
 
 export const storniereBelegzahlungFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])

@@ -8,6 +8,7 @@ import { FormDialog } from "../../components/FormDialog.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { useAction } from "../../lib/use-action.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
+import { mitVoranmeldungFrage } from "../../lib/voranmeldung-rueckfrage.ts";
 import { belegUeberFn } from "../../server/functions/posten.ts";
 
 export interface OffenerBeleg {
@@ -31,7 +32,7 @@ interface Props {
 /** Beleg, den ein Posten oder Darlehen statt der Bank bezahlt hat */
 export function BelegUeberDialog({ title, erklaerung, ziel, belege, heute, hoechstens, onClose }: Props) {
   const router = useRouter();
-  const zahlen = useServerFn(belegUeberFn);
+  const zahlen = mitVoranmeldungFrage(useServerFn(belegUeberFn));
   const { busy, notice, run } = useAction();
   const vorschlag = (id: string) => {
     const offen = belege.find((b) => b.id === id)?.offen ?? 0;

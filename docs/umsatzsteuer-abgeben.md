@@ -104,7 +104,9 @@ Eine beim Vermerk angenommene Rundung steht dort als Differenz bei Kz 83; die Be
 
 Festgeschrieben wird die Anmeldung, nicht der Monat: Buchungen im Monat sind danach weiter möglich. Ändert eine Buchung die Kennzahlen einer abgegebenen oder vermerkten Voranmeldung, fragt Haben vorher nach und nennt Zeitraum und Wirkung. Das gilt, wenn du einen Beleg buchst, im Bankabgleich zuordnest oder Vorschläge bestätigst, eine Zahlung von Hand einträgst und wenn du Rechnungen festschreibst. Mehrere Buchungen auf einmal ergeben eine Frage.
 
-Dasselbe gilt für **Zahlung erfassen** an einer Rechnung und wenn du mehrere markierte Umsätze zusammen [auf eine Kategorie buchst](bank-abgleich.md#markierte-umsätze-gemeinsam-buchen). Brichst du dort ab, bleiben nur die Umsätze offen, die eine abgegebene Voranmeldung ändern; die übrigen sind gebucht.
+Dasselbe gilt, wenn du einen Beleg [durch die korrigierte Rechnung ersetzt](belege-e-rechnung.md#durch-eine-korrigierte-rechnung-ersetzen), eine Gutschrift an einen Lieferanten festschreibst, eine Einnahme ohne Rechnung erfasst, einen Beleg bar, privat, über ein Darlehen oder durch Verrechnen bezahlst, Lohn vom [Lohnbüro](lohnbuero.md) mit Firmenwagen oder Waren buchst oder zu einer Abbuchung **Ja, gehört dazu** antwortest. Brichst du ab, ist nichts gebucht.
+
+Auch **Zahlung erfassen** an einer Rechnung fragt nach, ebenso, wenn du mehrere markierte Umsätze zusammen [auf eine Kategorie buchst](bank-abgleich.md#markierte-umsätze-gemeinsam-buchen). Brichst du dort ab, bleiben nur die Umsätze offen, die eine abgegebene Voranmeldung ändern; die übrigen sind gebucht.
 
 | Mit der Buchung | Was daraus folgt |
 | --- | --- |
@@ -115,7 +117,9 @@ Dasselbe gilt für **Zahlung erfassen** an einer Rechnung und wenn du mehrere ma
 
 Ob eine außerhalb von Haben abgegebene Voranmeldung den Betrag schon enthielt, weiß Haben nicht. Vorsteuer zählt Haben nach dem Belegdatum. In den Zeitraum des Eingangs kommt sie nur mit [Werten von Hand](#werte-von-hand-ändern).
 
-Ohne Rückfrage buchen Kasse, übernommene Rechnungen, ohne Rechnung erfasste Einnahmen, Storno, **Rest ausbuchen** an Rechnung oder Beleg, das Aufheben einer Zuordnung, bei Ist-Versteuerung und als Kleinunternehmer die Rückzahlung einer stornierten Rechnung ohne Umsatzsteuer, wiederkehrende Rechnungen mit **Sofort festschreiben**, Belege, die auf den [Kurs des BMF](belege-fremdwaehrung.md#wenn-der-kurs-noch-fehlt) gewartet haben, REST-API und KI-Assistenten. Die Automatik im Bankabgleich bucht nicht in einen abgegebenen Zeitraum, sie lässt den Umsatz als Vorschlag stehen. Weichen die Kennzahlen danach von den abgegebenen ab, zeigt die Seite des Zeitraums einen Hinweis mit den neuen Werten.
+Der Privatanteil aus dem Fahrtenbuch nennt den abgegebenen Zeitraum schon in der Vorschau.
+
+Ohne Rückfrage buchen Kassenbuch, in OpenBuch geschriebene Lohnabrechnungen mit Firmenwagen, die Privatnutzung von Firmenwagen zum Jahresende, übernommene Rechnungen, wiederkehrende Einnahmen ohne Rechnung, Storno, **Rest ausbuchen** an Rechnung oder Beleg, das Aufheben einer Zuordnung, bei Ist-Versteuerung und als Kleinunternehmer die Rückzahlung einer stornierten Rechnung ohne Umsatzsteuer, wiederkehrende Rechnungen mit **Sofort festschreiben**, Belege, die auf den [Kurs des BMF](belege-fremdwaehrung.md#wenn-der-kurs-noch-fehlt) gewartet haben, REST-API und KI-Assistenten. Die Automatik im Bankabgleich bucht nicht in einen abgegebenen Zeitraum, sie lässt den Umsatz als Vorschlag stehen. Weichen die Kennzahlen danach von den abgegebenen ab, zeigt die Seite des Zeitraums einen Hinweis mit den neuen Werten.
 
 ### Seit der Meldung geändert
 

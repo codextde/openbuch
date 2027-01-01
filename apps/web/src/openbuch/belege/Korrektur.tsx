@@ -9,6 +9,7 @@ import type { ActionMenuItem } from "../../components/MoreActionsMenu.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { formatDate } from "../../lib/format.ts";
 import { useAction } from "../../lib/use-action.ts";
+import { mitVoranmeldungFrage } from "../../lib/voranmeldung-rueckfrage.ts";
 import type { getDocumentDetail } from "../../server/functions/documents.ts";
 import { ersetzeBelegFn, getErsatzAngaben, uploadKorrektur } from "../../server/functions/openbuch-belege.ts";
 import type { ErsatzAngaben } from "../../server/modules/belege/index.ts";
@@ -36,7 +37,8 @@ export function useKorrektur(data: Detail, { inhaber, dirty }: { inhaber: boolea
   const { document: doc } = data;
   const navigate = useNavigate();
   const router = useRouter();
-  const [upload, laden, ersetze] = [useServerFn(uploadKorrektur), useServerFn(getErsatzAngaben), useServerFn(ersetzeBelegFn)];
+  const [upload, laden] = [useServerFn(uploadKorrektur), useServerFn(getErsatzAngaben)];
+  const ersetze = mitVoranmeldungFrage(useServerFn(ersetzeBelegFn));
   const { busy, notice, setNotice, run } = useAction();
   const [fuer, setFuer] = useState(doc.id);
   const [mailOffen, setMailOffen] = useState(false);

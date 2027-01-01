@@ -12,8 +12,9 @@ import { kategorieAngebot } from "../../components/KategorieFelder.tsx";
 import { gruppeVon } from "../../components/KategorieGruppen.ts";
 import { searchOptions } from "../../lib/combobox.ts";
 import { errorMessage, formatDate } from "../../lib/format.ts";
-import type { Notice } from "../../lib/use-action.ts";
+import { BUCHUNG_ABGEBROCHEN, type Notice } from "../../lib/use-action.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
+import { mitVoranmeldungFrage } from "../../lib/voranmeldung-rueckfrage.ts";
 import type { getCashBook } from "../../server/functions/cash.ts";
 import { erfasseBelegzahlungFn } from "../../server/functions/beleg-zahlung.ts";
 import { bucheKassenausgabeFn, erstatteBarFn, zahleTrinkgeldAusFn } from "../../server/functions/kasse.ts";
@@ -70,7 +71,7 @@ function Rahmen({
       const gezeigt = date >= data.zeitraum.von && date <= data.zeitraum.bis;
       onNotice({ tone: "ok", text: gezeigt ? text : `${text} Das Datum liegt außerhalb des gezeigten Zeitraums.` });
     } catch (error) {
-      onNotice({ tone: "danger", text: errorMessage(error) });
+      if (error !== BUCHUNG_ABGEBROCHEN) onNotice({ tone: "danger", text: errorMessage(error) });
     } finally {
       setBusy(false);
     }
@@ -236,7 +237,7 @@ function AusgabeZeile({
 
 function BelegBarForm(props: FormProps) {
   const { data } = props;
-  const zahle = useServerFn(erfasseBelegzahlungFn);
+  const zahle = mitVoranmeldungFrage(useServerFn(erfasseBelegzahlungFn));
   const [date, setDate] = useState(vorgabeDatum(data));
   const [id, setId] = useState("");
   const [betrag, setBetrag] = useState("");

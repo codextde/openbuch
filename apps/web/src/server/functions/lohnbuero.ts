@@ -23,8 +23,10 @@ import {
   zahltagFuer,
   zuordnungMerken,
 } from "../modules/lohnbuero/index.ts";
+import { mitVoranmeldungFrage } from "../modules/umsatzsteuer/index.ts";
 import { type FormDatei, formDateien } from "../teil-upload.ts";
 import { today } from "../today.ts";
+import { voranmeldungenAus } from "./voranmeldung-formular.ts";
 
 /** Lohnbuchungen aus der Abrechnung eines Lohnbüros (docs/lohnbuero.md) */
 
@@ -74,14 +76,17 @@ export const zahltagFuerFn = createServerFn({ method: "GET" })
   .validator(z.object({ monat: monatSchema }))
   .handler(({ data }) => zahltagFuer(data.monat));
 
-/** Bucht; `file` sind die Unterlagen, `angaben` die Eingabe als JSON */
+/** Bucht; `file` sind die Unterlagen, `angaben` die Eingabe als JSON, `voranmeldungen` wie in voranmeldungenSchema */
 export const lohnbuchungBuchenFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((data: unknown) => {
     const form = formular(data);
-    return { dateien: dateienAus(form), angaben: lohnbuchungSchema.parse(JSON.parse(String(form.get("angaben")))) };
+    return { dateien: dateienAus(form), angaben: lohnbuchungSchema.parse(JSON.parse(String(form.get("angaben")))), voranmeldungen: voranmeldungenAus(form) };
   })
-  .handler(async ({ data, context }) => lohnbuchungBuchen(context.user.id, data.angaben, await Promise.all(data.dateien.map(gelesen))));
+  .handler(async ({ data, context }) => {
+    const dateien = await Promise.all(data.dateien.map(gelesen));
+    return mitVoranmeldungFrage(data.voranmeldungen, () => lohnbuchungBuchen(context.user.id, data.angaben, dateien));
+  });
 
 export const lohnbuchungStornierenFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])

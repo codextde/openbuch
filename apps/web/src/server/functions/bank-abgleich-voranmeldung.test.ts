@@ -14,7 +14,7 @@ vi.mock("@tanstack/react-start", () => {
 vi.mock("../middleware.ts", () => ({ authMiddleware: {} }));
 
 const rufe = (fn: unknown, data: object, voranmeldungen?: string[]) =>
-  (fn as (args: object) => Promise<unknown>)({ data: { ...data, voranmeldungen }, context: { user: { id: actor } } });
+  (fn as (args: object) => Promise<unknown>)({ data: { ...data, voranmeldungen }, context: { user: { id: actor, name: "Kim Beispiel" } } });
 
 describe.skipIf(!testDatabaseUrl)("Rückfrage zur abgegebenen Voranmeldung im Bankabgleich von OpenBuch (Postgres)", { timeout: 180_000 }, () => {
   const u = umgebung();
@@ -67,5 +67,39 @@ describe.skipIf(!testDatabaseUrl)("Rückfrage zur abgegebenen Voranmeldung im Ba
     const { kategorisiereUmsaetzeFn } = await import("./bank-abgleich.ts");
     const data = { transactionIds: [await umsatz(u, -1_000, "2026-09-20")], kategorie: "gebuehren" };
     expect(await rufe(kategorisiereUmsaetzeFn, data)).toEqual({ erledigt: 1, fehler: [] });
+  });
+
+  it("eine Einnahme ohne Rechnung fragt bei Soll gleich beim Erfassen", async () => {
+    const { einnahmeErfassenFn } = await import("./openbuch-ohne-datei.ts");
+    const { einnahmeSchema } = await import("../modules/rechnungen/index.ts");
+    await firma(u, { kontenrahmen: "SKR03", versteuerung: "soll" });
+    const angaben = einnahmeSchema.parse({
+      ...{ art: "einnahme", datum: "2026-09-20", kontaktId: null, wofuer: "Tageseinnahme Markt" },
+      ...{ behandlung: "regulaer", betraege: [{ satz: 1900, brutto: 11_900 }] },
+    });
+    const rechnungen = async () => (await u.sql`select id from invoices`).length;
+    expect(await rufe(einnahmeErfassenFn, { angaben, file: null })).toEqual({ status: "voranmeldung", betroffen: september(1_900) });
+    expect(await rechnungen()).toBe(0);
+    expect(await rufe(einnahmeErfassenFn, { angaben, file: null }, ["2026-09"])).toMatchObject({ status: "final" });
+    expect(await rechnungen()).toBe(1);
+  });
+
+  it("die Lohnbuchung eines Lohnbüros mit Firmenwagen", async () => {
+    const { lohnbuchungBuchenFn } = await import("./lohnbuero.ts");
+    const { HINWEIS_ARTEN, lohnbuchungSchema } = await import("../modules/lohnbuero/index.ts");
+    await firma(u, { kontenrahmen: "SKR03", versteuerung: "soll", rechtsform: "gmbh" });
+    const angaben = lohnbuchungSchema.parse({
+      ...{ id: crypto.randomUUID(), monat: "2026-09", zahltag: "2026-09-30", gesehen: [...HINWEIS_ARTEN] },
+      zeilen: [
+        { art: "gehaelter", betrag: 111_900 },
+        { art: "sachbezugKfz", betrag: 11_900 },
+        { art: "netto", betrag: 100_000 },
+      ],
+    });
+    const gebucht = async () => (await u.sql`select id from openbuch_lohnbuchungen`).length;
+    expect(await rufe(lohnbuchungBuchenFn, { angaben, dateien: [] })).toEqual({ status: "voranmeldung", betroffen: september(1_900) });
+    expect(await gebucht()).toBe(0);
+    expect(await rufe(lohnbuchungBuchenFn, { angaben, dateien: [] }, ["2026-09"])).toEqual({ ok: true, id: angaben.id });
+    expect(await gebucht()).toBe(1);
   });
 });

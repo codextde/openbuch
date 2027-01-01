@@ -24,9 +24,11 @@ import {
   zinsvorschlag,
 } from "../modules/posten/index.ts";
 import { postenBarBuchen } from "../modules/reisen/index.ts";
+import { mitVoranmeldungFrage } from "../modules/umsatzsteuer/index.ts";
 import { unterlageSchema } from "../modules/unterlagen/index.ts";
 import { belegUeberErfassen } from "../modules/zahlungen/index.ts";
 import { today } from "../today.ts";
+import { voranmeldungenSchema } from "./schemas.ts";
 import { unterlageAusFormular } from "./unterlage-formular.ts";
 
 /** Sonstige Posten (docs/sonstige-posten.md): Kautionen, durchlaufende Posten, Darlehen außerhalb der Bank und Anzahlungen ohne Rechnung */
@@ -116,8 +118,8 @@ export const postenBarFn = createServerFn({ method: "POST" })
 /** Beleg, den Posten oder Darlehen bezahlt haben; aufgehoben wird die Zahlung am Beleg */
 export const belegUeberFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(belegUeberSchema)
-  .handler(({ data, context }) => belegUeberErfassen(context.user.id, data, today()));
+  .validator(belegUeberSchema.and(voranmeldungenSchema))
+  .handler(({ data, context }) => mitVoranmeldungFrage(data.voranmeldungen, () => belegUeberErfassen(context.user.id, data, today())));
 
 /** Unterlagen am Posten; die Datei kommt von /api/posten-unterlage/$id */
 export const uploadPostenDatei = createServerFn({ method: "POST" })

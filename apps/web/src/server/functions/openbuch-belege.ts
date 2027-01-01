@@ -16,6 +16,8 @@ import {
   MAX_DOCUMENT_SIZE,
   ohneVorsteuer,
 } from "../modules/belege/index.ts";
+import { mitVoranmeldungFrage } from "../modules/umsatzsteuer/index.ts";
+import { voranmeldungenSchema } from "./schemas.ts";
 
 /** Die amtlichen Regeln zu einer E-Rechnung, die sie noch nicht durchlaufen hat; zurück kommt der neue Stand */
 export const pruefeAmtlichFn = createServerFn({ method: "POST" })
@@ -59,8 +61,10 @@ export const getErsatzAngaben = createServerFn({ method: "GET" })
 
 export const ersetzeBelegFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(z.object({ altId: z.uuid(), neuId: z.uuid(), buchen: z.boolean(), allocationIds: z.array(z.uuid()).max(500) }))
-  .handler(({ data: { altId, neuId, ...wahl }, context }) => ersetzeBeleg(context.user.id, altId, neuId, wahl));
+  .validator(z.object({ altId: z.uuid(), neuId: z.uuid(), buchen: z.boolean(), allocationIds: z.array(z.uuid()).max(500), ...voranmeldungenSchema.shape }))
+  .handler(({ data: { altId, neuId, voranmeldungen, ...wahl }, context }) =>
+    mitVoranmeldungFrage(voranmeldungen, () => ersetzeBeleg(context.user.id, altId, neuId, wahl)),
+  );
 
 export const setOhneVorsteuer = createServerFn({ method: "POST" })
   .middleware([authMiddleware])

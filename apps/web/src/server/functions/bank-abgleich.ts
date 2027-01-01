@@ -58,11 +58,13 @@ export const ordneMehrereZuFn = createServerFn({ method: "POST" })
 /** „Gehört das zur Rechnung …?“ an einer Abbuchung, die vor dem Buchen des Belegs da ist */
 export const beantworteZahlungFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(antwortSchema)
-  .handler(async ({ data, context }) => {
-    await beantworteZahlung(context.user.id, data);
-    return { ok: true };
-  });
+  .validator(antwortSchema.and(voranmeldungenSchema))
+  .handler(({ data, context }) =>
+    mitVoranmeldungFrage(data.voranmeldungen, async () => {
+      await beantworteZahlung(context.user.id, data);
+      return { ok: true };
+    }),
+  );
 
 /** Eine Abbuchung, die schon als Kategorie gebucht ist, zu ihrem Beleg umhängen */
 export const haengeZahlungUmFn = createServerFn({ method: "POST" })

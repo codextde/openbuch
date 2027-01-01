@@ -25,6 +25,7 @@ import { verlangeRecht } from "../rechte/konto.ts";
 import { today } from "../today.ts";
 import { categoryOptions } from "./category-options.ts";
 import { voranmeldungenSchema } from "./schemas.ts";
+import { voranmeldungenAus } from "./voranmeldung-formular.ts";
 
 /* Ausgaben und Einnahmen ohne Datei und Zahlungen über das private Konto */
 
@@ -73,7 +74,7 @@ export const getEinnahmeVorgaben = createServerFn({ method: "GET" })
     };
   });
 
-/** Angaben als JSON im Feld `angaben`, dazu wahlweise eine Datei; ohne Datei entsteht ein Eigenbeleg */
+/** Angaben als JSON im Feld `angaben`, dazu wahlweise eine Datei; ohne Datei entsteht ein Eigenbeleg. `voranmeldungen` wie in voranmeldungenSchema */
 export const einnahmeErfassenFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((data: unknown) => {
@@ -82,13 +83,17 @@ export const einnahmeErfassenFn = createServerFn({ method: "POST" })
     return {
       angaben: einnahmeSchema.parse(JSON.parse(z.string().max(20_000).parse(data.get("angaben")))),
       file: file instanceof File && file.size > 0 ? file : null,
+      voranmeldungen: voranmeldungenAus(data),
     };
   })
-  .handler(async ({ data: { angaben, file }, context }) => {
+  .handler(async ({ data: { angaben, file, voranmeldungen }, context }) => {
     if (file && file.size > MAX_DOCUMENT_SIZE) throw new DocumentError(`${file.name}: größer als 20 MB.`);
     const pdf = file ? await belegdateiAlsPdf({ bytes: new Uint8Array(await file.arrayBuffer()), filename: file.name }) : null;
     try {
-      return { status: "final" as const, ...(await einnahmeErfassen(context.user.id, context.user.name, angaben, pdf, kleinunternehmerStand)) };
+      return await mitVoranmeldungFrage(voranmeldungen, async () => ({
+        status: "final" as const,
+        ...(await einnahmeErfassen(context.user.id, context.user.name, angaben, pdf, kleinunternehmerStand)),
+      }));
     } catch (error) {
       if (!(error instanceof UmsatzgrenzeError)) throw error;
       const { umsatz, rechnung, grenze, vorjahresumsatz } = error;
