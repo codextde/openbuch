@@ -44,8 +44,8 @@ Einiges darf eine freie Software zum Selbst-Betreiben nicht: Es braucht eine Zul
 
 | Nicht selbst | Warum | Stattdessen |
 | --- | --- | --- |
-| Ladenkasse mit Bon | Zertifizierte technische Sicherheitseinrichtung (TSE, § 146a AO) | Deine Registrierkasse; OpenBuch [liest ihre Tagesabschlüsse](kasse-registrierkasse.md) nach DSFinV-K oder CSV |
-| Kasse beim Finanzamt melden | Mitteilung nur über ELSTER (§ 146a Abs. 4 AO) | [Angaben aus dem Export](kasse-registrierkasse.md#kasse-beim-finanzamt-melden) zum Kopieren in Mein ELSTER |
+| Ladenkasse mit Bon | Gibt es noch nicht. Zertifiziert sein muss nur die Sicherheitseinrichtung (TSE, § 146a AO), nicht das Kassenprogramm | Deine Registrierkasse; OpenBuch [liest ihre Tagesabschlüsse](kasse-registrierkasse.md) nach DSFinV-K oder CSV |
+| Kasse beim Finanzamt melden | Mitteilung nur elektronisch (§ 146a Abs. 4 AO), OpenBuch sendet sie noch nicht | [Angaben aus dem Export](kasse-registrierkasse.md#kasse-beim-finanzamt-melden) zum Kopieren in Mein ELSTER |
 
 ## Kanzlei, Behörden und Register
 
