@@ -8,10 +8,12 @@ export const openbuchMinutenjobs = ({
   sicherheitshinweise,
   runDueBelegordner,
   runDueAmazonEinkaeufe,
+  runDueDatev,
 }: {
   sicherheitshinweise: () => Promise<{ gesendet: number; fehler: string[] }>;
   runDueBelegordner: () => Promise<{ neu: number; fehler: string[] }>;
   runDueAmazonEinkaeufe: () => Promise<{ neu: number; fehler: string[] }>;
+  runDueDatev: () => Promise<{ bearbeitet: number; fehler: string[] }>;
 }): ScheduledJob[] => [
   {
     task: "receipt_folders",
@@ -30,6 +32,16 @@ export const openbuchMinutenjobs = ({
     run: async () => {
       const { neu, fehler } = await runDueAmazonEinkaeufe();
       if (neu > 0) console.log(`Amazon-Einkäufe: ${neu} Belege geholt`);
+      for (const meldung of fehler) console.warn(meldung);
+      return fehler.length === 0;
+    },
+  },
+  {
+    // Nimmt auch auf, was ein Neustart unterbrochen hat; ohne offene Übertragung sofort fertig
+    task: "datev_transfers",
+    label: "Übertragung an DATEV",
+    run: async () => {
+      const { fehler } = await runDueDatev();
       for (const meldung of fehler) console.warn(meldung);
       return fehler.length === 0;
     },

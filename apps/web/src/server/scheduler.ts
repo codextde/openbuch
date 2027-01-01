@@ -16,7 +16,7 @@ import { abgelaufeneUploadsEntfernen } from "./teil-upload.ts";
 import { applyPublishedRates, belegBezahltMelden, runDueDauerbelege, runDueDauereinnahmen, runDueInboxFetch, runDueQonto } from "./modules/belege/index.ts";
 import { runDueAmazonEinkaeufe } from "./modules/amazon-einkauf/index.ts";
 import { runDueBelegordner } from "./modules/belegordner/index.ts";
-import { runDueKanzleiversand } from "./modules/kanzleiversand/index.ts";
+import { runDueDatev, runDueKanzleiversand } from "./modules/kanzleiversand/index.ts";
 import { runDueTextebene, runDueTexterkennung } from "./modules/textebene/index.ts";
 import { runDueExchangeRates } from "./modules/stammdaten/index.ts";
 import { runDueFristenMails, runDuePostfachFetch } from "./modules/finanzamt/index.ts";
@@ -394,7 +394,7 @@ export function startScheduler(): void {
   setTimeout(() => void runScheduledJobs(), 30_000).unref();
   setInterval(() => void runScheduledJobs(), HOUR).unref();
   for (const job of [SCHEDULED_MAILS, benachrichtigungsJob({ erinnereAnAufgaben, versendeMails, versendePush })]) everyMinute(job);
-  for (const job of openbuchMinutenjobs({ sicherheitshinweise, runDueBelegordner, runDueAmazonEinkaeufe })) everyMinute(job);
+  for (const job of openbuchMinutenjobs({ sicherheitshinweise, runDueBelegordner, runDueAmazonEinkaeufe, runDueDatev })) everyMinute(job);
   // Webhooks in eigenem Takt (15 Sekunden), damit ein langsamer Empfänger die Buchhaltungsjobs nicht aufhält
   zustellerStarten(() => Promise.all([bezahltMelden(), zahlungMelden(), belegBezahltMelden(), onlineZahlungenAufraeumen()]));
 }

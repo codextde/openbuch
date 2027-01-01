@@ -59,7 +59,10 @@ vi.mock(import("./modules/mail/index.ts"), async (importOriginal) => ({ ...(awai
 vi.mock("./modules/stores/index.ts", () => ({ runDueStoreSyncs: vi.fn(async () => ({ synced: 0, added: 0, errors: [] })) }));
 vi.mock("./modules/api/index.ts", () => ({ schluesselAufraeumen: vi.fn(async () => 0) }));
 vi.mock("./modules/austausch/index.ts", () => ({ versendeAusstehende: vi.fn(async () => ({ gesendet: 0, fehler: [] })) }));
-vi.mock("./modules/kanzleiversand/index.ts", () => ({ runDueKanzleiversand: vi.fn(async () => null) }));
+vi.mock("./modules/kanzleiversand/index.ts", () => ({
+  runDueKanzleiversand: vi.fn(async () => null),
+  runDueDatev: vi.fn(async () => ({ bearbeitet: 0, fehler: [] })),
+}));
 vi.mock("./modules/konto/index.ts", () => ({ sicherheitshinweise: vi.fn(async () => ({ gesendet: 0, fehler: [] })) }));
 vi.mock("./modules/ablage/index.ts", () => ({ runDueArchiveDeliveries: vi.fn(async () => null) }));
 vi.mock("./modules/etsy/index.ts", () => ({ runDueEtsySyncs: vi.fn(async () => ({ added: 0, errors: [] })) }));
