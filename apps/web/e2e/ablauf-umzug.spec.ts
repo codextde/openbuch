@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { testClient } from "../src/server/test-db-client.ts";
-import { YEAR } from "./daten.ts";
+import { day, YEAR } from "./daten.ts";
 import { eigeneSeitenPruefen, gesperrteSeitePruefen } from "./eigene-seiten.ts";
 import { databaseUrlFuer, type Durchlauf } from "./durchlaeufe.ts";
 import { webBackupZip } from "./grundbestand/umzug.ts";
@@ -280,6 +280,8 @@ test("DATEV-Export: Karte und Seite der Steuerberatung nennen, was nach dem Expo
 
   await go("/buchungen/neu");
   const buchung = page.getByRole("form", { name: "Manuelle Buchung" });
+  // Im Jahr des Exports: Anfang Januar läge eine Buchung von heute schon im nächsten
+  await buchung.getByLabel("Datum").fill(day(0));
   await buchung.getByLabel("Buchungstext").fill("Nachtrag für die Steuerberatung");
   await buchung.getByLabel("Konto Zeile 1").fill("1800");
   await buchung.getByLabel("Soll Zeile 1").fill("119,00");

@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { testClient } from "../src/server/test-db-client.ts";
-import { day } from "./daten.ts";
+import { currentDay, day } from "./daten.ts";
 import { type Durchlauf, databaseUrlFuer } from "./durchlaeufe.ts";
 import {
   axeVerstoesse,
@@ -96,7 +96,7 @@ test("Freigeben und zurücknehmen: Die Mahnung bleibt mit Grund stehen und zähl
     await sql`insert into mail_log (kind, recipient, invoice_id, subject, ok) values ('rechnung', ${EMAIL}, ${rechnung.split("/").pop()!}, 'Rechnung', true)`;
     await sql`with konto as (insert into bank_accounts (name, iban) values ('Geschäftskonto', 'DE89370400440532013000') returning id)
       insert into bank_imports (bank_account_id, filename, sha256, format, period_from, period_to, added, skipped)
-      select id, 'Abruf', ${"0".repeat(64)}, 'camt053', ${day(-30)}, ${day(0)}, 0, 1 from konto`;
+      select id, 'Abruf', ${"0".repeat(64)}, 'camt053', ${day(-30)}, ${currentDay()}, 0, 1 from konto`;
   } finally {
     await sql.end();
   }

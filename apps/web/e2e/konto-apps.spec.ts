@@ -1,6 +1,7 @@
 import { createServer, type Server } from "node:http";
 import { expect, type Page, test } from "@playwright/test";
 import { receiptJpeg } from "./belegbild.ts";
+import { currentDay } from "./daten.ts";
 import { KONTO_APPS_PORT } from "./durchlaeufe.ts";
 import { axeVerstoesse, durchlaufSeite, einrichten } from "./einrichtung.ts";
 import { HANDY } from "./kopfzeile.ts";
@@ -10,7 +11,7 @@ import { gehe } from "./warten.ts";
 
 test.describe.configure({ mode: "serial" });
 
-const HEUTE = new Date().toISOString().slice(0, 10);
+const HEUTE = currentDay();
 const SCHLUESSEL = ["sup", "sk", "e2eBeispielSchluessel"].join("_");
 let apps: Server;
 let page: Page;

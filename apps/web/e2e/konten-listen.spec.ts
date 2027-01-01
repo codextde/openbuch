@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, type Page, test } from "@playwright/test";
-import { SESSION, YEAR } from "./daten.ts";
+import { currentYear, SESSION, YEAR } from "./daten.ts";
 import { axeVerstoesse } from "./einrichtung.ts";
 import { HANDY } from "./kopfzeile.ts";
 import { gehe } from "./warten.ts";
@@ -42,8 +42,10 @@ test("Kontenrahmen wechseln: Vorschau der neuen Nummern, im gebuchten Jahr gespe
   await gehe(page, "/kontenplan");
   await page.getByRole("link", { name: /^Zu SKR0[34] wechseln$/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: /^Von SKR0[34] zu SKR0[34]$/ })).toBeVisible();
-  await expect(page.getByText(/Umstellen nur zum Jahreswechsel/)).toBeVisible();
-  await expect(page.getByRole("button", { name: /^Auf SKR0[34] wechseln$/ })).toBeDisabled();
+  // Im neuen Jahr ohne Buchung ist der Wechsel frei, sonst gesperrt
+  const frei = YEAR < currentYear();
+  await expect(page.getByText(/Umstellen nur zum Jahreswechsel/)).toHaveCount(frei ? 0 : 1);
+  await expect(page.getByRole("button", { name: /^Auf SKR0[34] wechseln$/ })).toBeEnabled({ enabled: frei });
   const nummern = page.getByRole("region", { name: "Neue Nummern" }).locator("tbody tr");
   await expect(nummern.filter({ hasText: "Forderungen aus Lieferungen und Leistungen" })).toHaveCount(1);
   expect(await axeVerstoesse(page)).toEqual([]);

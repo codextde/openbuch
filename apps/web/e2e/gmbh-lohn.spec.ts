@@ -222,7 +222,9 @@ test("Lohn: Gesellschafter-Geschäftsführer anlegen, im laufenden Monat abrechn
 
   // Lohnsteuer-Anmeldung des Monats: Kennzahlen aus der festgeschriebenen Abrechnung, Ausfüllliste ohne Hersteller-ID, prüfen
   await go(lohnSeite);
-  await page.getByRole("link", { name: "Lohnsteuer-Anmeldung" }).click();
+  const seiten = page.getByRole("region", { name: "Alle Seiten zum Lohn" });
+  await seiten.getByRole("heading", { name: "Alle Seiten zum Lohn" }).click();
+  await seiten.getByRole("link", { name: "Anmeldung der Lohnsteuer" }).click();
   await page.waitForURL(/\/lohn\/anmeldung\/\d{4}(-(\d{2}|Q[1-4]))?$/);
   await go(`/lohn/anmeldung/${lohnJahr}-${mm}`);
   const turnus = page.getByRole("region", { name: `Anmeldungszeitraum ${lohnJahr}` });
@@ -632,7 +634,8 @@ test("Spende und Zuschuss: nur mit Sphären, in Kasse und Bank ohne Umsatzsteuer
   // Die Aufstellung zum Gesamtumsatz nennt beide Arten für sich
   await go("/auswertungen");
   const einordnung = page.getByLabel("Einordnung", { exact: true });
-  // Mit ungeklärten Quellen steht der Abschnitt schon offen
+  // Für eine GmbH steht der Gesamtumsatz zugeklappt am Ende; mit ungeklärten Quellen ist der Abschnitt darin schon offen
+  await page.getByRole("heading", { name: /^Gesamtumsatz/ }).click();
   if (!(await einordnung.isVisible())) await page.getByRole("button", { name: /Berechnungsgrundlage/ }).click();
   await einordnung.selectOption("all");
   await expect(page.getByText("Sammlung Sommerfest · Spende (erhalten)")).toBeVisible();

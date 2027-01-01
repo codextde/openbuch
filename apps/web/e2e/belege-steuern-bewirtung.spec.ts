@@ -172,9 +172,13 @@ test("Handy: Nach dem Buchen geändert steht der Zeitpunkt da, die frühere Fass
   const fruehere = angaben().getByRole("region", { name: "Frühere Fassungen der Angaben zur Bewirtung" });
   await aufgeklappt(fruehere.locator(":scope > details"));
   await expect(fruehere).toContainText(/Abstimmung zum Relaunch der Website[\s\S]*davon 6,00\s€ Trinkgeld/);
-  // Ganz unten steht die Aktionsleiste am Handy an ihrem Platz und deckt „Notiz“ darunter nicht halb zu (sonst target-size)
+  // Ganz unten steht die Aktionsleiste am Handy an ihrem Platz und deckt „Notiz“ darunter nicht halb zu (sonst target-size);
+  // etwas höher, damit der stehende Kopf oben nicht durch „Frühere Fassungen“ geht
+  const { width, height } = handy.viewportSize()!;
+  await handy.setViewportSize({ width, height: height + 60 });
   await ganzNachUnten(handy);
   expect(await axeVerstoesse(handy)).toEqual([]);
+  await handy.setViewportSize({ width, height });
   expect(await journal()).toEqual(vorher);
 });
 
