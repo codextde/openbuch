@@ -7,7 +7,7 @@ description: >-
 
 # Registrierkasse
 
-OpenBuch ist kein Kassensystem: Eine elektronische Ladenkasse braucht eine zertifizierte technische Sicherheitseinrichtung (TSE, [§ 146a AO](https://www.gesetze-im-internet.de/ao_1977/__146a.html)). Deine Registrierkasse zeichnet die Einzelverkäufe auf und druckt die Bons, OpenBuch übernimmt ihre Tagesabschlüsse in das [Kassenbuch](kasse.md).
+OpenBuch hat noch keine eigene Ladenkasse. Eine elektronische Kasse muss jeden Verkauf mit einer zertifizierten technischen Sicherheitseinrichtung absichern (TSE, [§ 146a AO](https://www.gesetze-im-internet.de/ao_1977/__146a.html)). Deine Registrierkasse zeichnet die Einzelverkäufe auf und druckt die Bons, OpenBuch übernimmt ihre Tagesabschlüsse in das [Kassenbuch](kasse.md).
 
 ## Abschlüsse einlesen
 
@@ -48,4 +48,6 @@ Eine elektronische Kasse mit TSE meldest du innerhalb eines Monats, nachdem du s
 
 Hast du einen Export nach DSFinV-K eingelesen, zeigt OpenBuch darunter Hersteller, Modell und Seriennummer der Kasse und die Seriennummer der TSE zum Kopieren. Das Anschaffungsdatum und die Zertifizierungs-ID der TSE („BSI-K-TR-…“) stehen in den Unterlagen der Kasse. OpenBuch sendet die Meldung nicht.
 
-Führst du eine offene Ladenkasse ohne elektronisches System, musst du nichts melden. Ab 2028 ist eine elektronische Kasse Pflicht, wenn der Gesamtumsatz über 100.000 € liegt und davon 12.000 € oder mehr bar eingehen (§ 146b AO, BGBl. 2026 I Nr. 412). Dann genügt das [Kassenbuch](kasse.md) mit einem [Zählprotokoll](kasse-zaehlen.md) je Tag.
+Führst du eine offene Ladenkasse ohne elektronisches System, musst du nichts melden. Dann genügt das [Kassenbuch](kasse.md) mit einem [Zählprotokoll](kasse-zaehlen.md) je Tag.
+
+**Ab 2028 reicht das vielen nicht mehr:** Liegt dein Gesamtumsatz über 100.000 € und gehen davon 12.000 € oder mehr bar ein, ist eine elektronische Kasse Pflicht (§ 146b AO, [BGBl. 2026 I Nr. 412](https://www.recht.bund.de/bgbl/1/2026/412/regelungstext.pdf?__blob=publicationFile&v=1)). Wer 2026 über beiden Grenzen lag, braucht sie ab dem 1. Januar 2028.
