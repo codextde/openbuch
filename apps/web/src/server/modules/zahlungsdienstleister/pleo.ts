@@ -1,19 +1,9 @@
-import {
-  type KartenFrage,
-  lesartWiderlegt,
-  pleoBetraege,
-  pleoBewegungen,
-  type PleoBuchung,
-  pleoClient,
-  type PleoClient,
-  pleoFrage,
-  PspApiError,
-  pspLieferung,
-} from "@haben/import";
+import { lesartWiderlegt, pleoBetraege, pleoBewegungen, type PleoBuchung, pleoClient, type PleoClient, pleoFrage, PspApiError } from "@haben/import";
 import { z } from "zod";
 import { env } from "../../env.ts";
-import type { Fenster, Lieferung, PspAdapter } from "./adapter.ts";
-import { anfangsbestandAusGuthaben, frageStellen, type KartenKonto, kartenStand, merkeKartenStand, saldoWiderspricht } from "./karten-stand.ts";
+import type { Lieferung, PspAdapter } from "./adapter.ts";
+import { type KartenAbruf, kartenLieferung, lieferungMitFrage } from "./karten-lieferung.ts";
+import { anfangsbestandAusGuthaben, type KartenKonto, kartenStand, merkeKartenStand, saldoWiderspricht } from "./karten-stand.ts";
 import { PspZugangError } from "./mollie-sumup-gocardless.ts";
 import { holePleoBelege } from "./pleo-belege.ts";
 import { minusDays, utcDay } from "./regeln.ts";
@@ -29,6 +19,7 @@ type Zugang = z.infer<typeof zugangSchema>;
 const configSchema = z.object({ belege: z.boolean().default(true) }).strict();
 type Config = z.infer<typeof configSchema>;
 
+const PLEO = { provider: "pleo", name: "Pleo" } as const;
 const AM_SCHLUESSEL = { felder: ["schluessel"] };
 
 /** Für Tests austauschbar */
@@ -39,31 +30,6 @@ const NEUESTE = 30;
 /** Pleo schließt eine Buchung nachträglich ab, ihr Tag kann dann schon abgerufen sein */
 const UEBERLAPPUNG_TAGE = 7;
 
-type Abruf = Fenster & { accountId: string; now: Date };
-type Guthaben = { saldo: number; saldoAm: Date };
-
-function lieferungAus({ accountId, dateFrom, dateTo, now }: Abruf, { bewegungen, unklar }: Pick<ReturnType<typeof pleoBewegungen>, "bewegungen" | "unklar">) {
-  const { batch, statement, eventOf } = pspLieferung({
-    ...{ provider: "pleo", name: "Pleo", accountId, dateFrom, dateTo, fetchedAt: now.toISOString(), bewegungen, unklar },
-  });
-  return {
-    input: { batch, statement, eventOf },
-    inhalt: statement.transactions,
-    eintraege: bewegungen.length + unklar.length,
-    hinweise: [],
-    meldungen: [...new Set(unklar.map((u) => u.reason))],
-    leer: batch.movements.length === 0 && unklar.length === 0,
-  } satisfies Lieferung;
-}
-
-const mitFrage = (abruf: Abruf, frage: KartenFrage, guthaben: Guthaben): Lieferung => ({
-  ...lieferungAus(abruf, { bewegungen: [], unklar: [] }),
-  hinweise: [
-    `${frage.anlass ? `${frage.anlass} ` : ""}Bevor OpenBuch Umsätze übernimmt, sieh dir die Richtung der Beträge an und bestätige sie unter Einstellungen › Bank.`,
-  ],
-  rueckfrage: (actor) => frageStellen(actor, "pleo", abruf.accountId, frage, guthaben),
-});
-
 /** Rückfrage, solange niemand die Richtung bestätigt hat oder die neuen Buchungen gegen die Antwort sprechen */
 async function offeneFrage(client: PleoClient, stand: KartenKonto | null, accountId: string, buchungen: PleoBuchung[], saldo: number) {
   const fragen = async (anlass = "") => pleoFrage(await client.neueste(accountId, NEUESTE), anlass) ?? pleoFrage(buchungen, anlass);
@@ -73,7 +39,7 @@ async function offeneFrage(client: PleoClient, stand: KartenKonto | null, accoun
   return saldoWiderspricht(stand, saldo, bewegungen) ? fragen("Das Guthaben bei Pleo hat sich genau andersherum verändert als die Umsätze.") : null;
 }
 
-async function holen(zugang: Zugang, config: Config, abruf: Abruf): Promise<Lieferung> {
+async function holen(zugang: Zugang, config: Config, abruf: KartenAbruf): Promise<Lieferung> {
   const { accountId, dateFrom, dateTo, now } = abruf;
   const client = pleoZugriff.client(zugang);
   const stand = await kartenStand("pleo", accountId);
@@ -81,19 +47,17 @@ async function holen(zugang: Zugang, config: Config, abruf: Abruf): Promise<Lief
   const buchungen = await client.abgeschlossene(accountId, dateFrom);
   const guthaben = { saldo: (await client.guthaben(accountId)).value, saldoAm: now };
   const frage = await offeneFrage(client, stand, accountId, buchungen, guthaben.saldo);
-  if (frage) return mitFrage(abruf, frage, guthaben);
+  if (frage) return lieferungMitFrage(PLEO, abruf, frage, guthaben);
   // Ohne bestätigte Richtung gibt es hier nur, was OpenBuch ohnehin nicht einordnet: Sonst stünde oben eine Frage
   const gelesen = pleoBewegungen(buchungen, stand?.lesart ?? "minus", { von: dateFrom, bis: dateTo });
   return {
-    ...lieferungAus(abruf, gelesen),
+    ...kartenLieferung(PLEO, abruf, gelesen),
     // Ohne bestätigte Richtung ist der Zeitraum nicht abgerufen: Kommt die erste Buchung, zählt wieder der gewählte Tag
     offenSeit: stand?.lesart ? null : dateFrom,
     gespeichert: async (actor, bankAccountId) => {
       const hinweise: string[] = [];
       if (gelesen.unklar.length === 0 && vorher.value === guthaben.saldo && stand?.lesart)
-        hinweise.push(
-          ...(await anfangsbestandAusGuthaben(actor, bankAccountId, { name: "Pleo", guthaben: guthaben.saldo, summe: gelesen.summe, von: dateFrom })),
-        );
+        hinweise.push(...(await anfangsbestandAusGuthaben(actor, bankAccountId, { name: PLEO.name, guthaben: guthaben.saldo, gelesen, von: dateFrom })));
       const belegeBis = stand?.belegeBis ?? null;
       const belege = config.belege ? await holePleoBelege(actor, client, { firma: accountId, belegeBis, now }) : { meldungen: [], belegeBis };
       await merkeKartenStand(actor, "pleo", accountId, { ...guthaben, belegeBis: stand?.lesart ? belege.belegeBis : null });
@@ -103,8 +67,7 @@ async function holen(zugang: Zugang, config: Config, abruf: Abruf): Promise<Lief
 }
 
 export const pleoAdapter: PspAdapter<Zugang, Config> = {
-  provider: "pleo",
-  name: "Pleo",
+  ...PLEO,
   beschreibung:
     "OpenBuch holt, was das Guthaben deiner Firmenkarten bewegt: Käufe, Erstattungen, Aufladungen und Gebühren, dazu die Belege. Dafür braucht es einen API-Schlüssel mit den Rechten „accounting-entries:read“ und „company-balance:read“. Ist die Seite bei Pleo gesperrt, schaltet der Support sie frei.",
   link: { url: "https://app.pleo.io/access", text: "Pleo: API-Schlüssel" },

@@ -7,6 +7,8 @@ const testEinstellungen = <A, S>(adresse: A, schalter: S) => ({
   GOCARDLESS_API_URL: adresse,
   KLARNA_API_URL: adresse,
   PLEO_API_URL: adresse,
+  PLIANT_API_URL: adresse,
+  PLIANT_TOKEN_URL: adresse,
   QONTO_API_URL: adresse,
   MAILPOSTFACH_URL: adresse,
   BELEGORDNER_CLOUD_URL: adresse,

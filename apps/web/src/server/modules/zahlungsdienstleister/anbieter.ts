@@ -6,6 +6,7 @@ import { ebayAdapter } from "./ebay.ts";
 import { gocardlessAdapter, mollieAdapter, sumupAdapter } from "./mollie-sumup-gocardless.ts";
 import { klarnaAdapter } from "./klarna.ts";
 import { pleoAdapter } from "./pleo.ts";
+import { pliantAdapter } from "./pliant.ts";
 import { shopifyAdapter } from "./shopify.ts";
 import { BESTELLSHOPS } from "./bestellshops.ts";
 import { ZahlungsdienstleisterError } from "./psp-error.ts";
@@ -25,6 +26,7 @@ export const ANBIETER = [
   gocardlessAdapter,
   klarnaAdapter,
   pleoAdapter,
+  pliantAdapter,
 ] as unknown as readonly PspAdapter[];
 
 export function adapterFuer(provider: string): PspAdapter | null {
@@ -36,6 +38,6 @@ export function protokollAnbieter(provider: string): AbrufAnbieter {
   if (provider === "stripe" || provider === "paypal" || provider === "ebay" || provider === "shopify" || provider === "woocommerce") return provider;
   if (provider === "shopware" || provider === "epages") return provider;
   if (provider === "mollie" || provider === "sumup" || provider === "gocardless" || provider === "klarna") return provider;
-  if (provider === "pleo") return provider;
+  if (provider === "pleo" || provider === "pliant") return provider;
   throw new ZahlungsdienstleisterError(`Für „${provider}“ gibt es keinen Abruf.`);
 }

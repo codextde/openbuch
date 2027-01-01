@@ -1,15 +1,15 @@
 ---
-title: "Firmenkarten: Pleo verbinden"
+title: "Firmenkarten: Pleo und Pliant verbinden"
 description: >-
-  Ausgaben, Guthaben und Belege von Pleo mit eigenem API-Schlüssel abrufen: Zugang, die Frage nach der Richtung der Beträge, Belege und Grenzen.
+  Umsätze und Guthaben von Pleo und Pliant mit eigenem Zugang abrufen, bei Pleo auch Belege: Zugang, die Frage nach der Richtung der Beträge und Grenzen.
 ---
 
 # Firmenkarten
 
-OpenBuch holt, was das Guthaben deiner Firmenkarten bewegt, und auf Wunsch die Belege dazu. Der Zugang darf nur lesen. Einrichten, abrufen und entfernen geht wie bei jeder [Verbindung über die API](bank-verbindungen-api.md): **Einstellungen › Bank › Konten hinzufügen › Zahlungsdienstleister hinzufügen**.
+OpenBuch holt, was das Guthaben deiner Firmenkarten bewegt, bei Pleo auf Wunsch auch die Belege dazu. Ein Zugang mit Leserecht genügt. Einrichten, abrufen und entfernen geht wie bei jeder [Verbindung über die API](bank-verbindungen-api.md): **Einstellungen › Bank › Konten hinzufügen › Zahlungsdienstleister hinzufügen**.
 
 > [!NOTE]
-> Mit einem echten Konto lief dieser Abruf noch nicht. Fang klein an: [So gehst du vor](#der-erste-abruf).
+> Mit einem echten Konto lief noch keiner der beiden Abrufe. Fang klein an: [So gehst du vor](#der-erste-abruf).
 
 ## Pleo
 
@@ -37,9 +37,26 @@ Nach den Umsätzen holt OpenBuch die Dateien, die seit dem letzten Abruf bei Ple
 - **E-Rechnungen** kommen als XML, wie sie hochgeladen wurden.
 - Ein Abruf holt höchstens 100 Dateien, den Rest der nächste.
 
+## Pliant
+
+1. Bei Pliant einen Zugang zur API beantragen, mit Leserecht auf `financial-accounts` und `spend`. Pliant gibt ihn nur im [Tarif Custom](https://www.getpliant.com/de/preise) mit eigenem Vertrag und schickt dir dann Client-ID und Client-Secret.
+2. In OpenBuch **Pliant** wählen, beides eintragen und **Zugang prüfen**.
+3. Hast du mehrere Kartenkonten, den Namen unter **Kartenkonto** eintragen; leer nimmt OpenBuch das Standardkonto. Jedes weitere verbindest du einzeln.
+
+Ins Konto kommt jede Buchung, die Pliant endgültig gebucht hat, am Buchungstag:
+
+- **Käufe, Bargeld, Erstattungen und Rückabwicklungen** mit Händler, Notiz und dem Betrag in der Währung des Kaufs.
+- **Bezahlte Abrechnungen, Aufladungen und Auszahlungen.** Am Bankkonto schlägt OpenBuch dafür den Geldtransit zum Konto Pliant vor.
+- **Währungsgebühren** als eigener Umsatz, wenn sie zusätzlich vom Guthaben abgehen. Stecken sie schon im Betrag, stehen sie im Text.
+
+Löst Pliant ein Kartenkonto durch ein neues ab, liest OpenBuch beide als eines weiter. Belege aus Pliant holt OpenBuch nicht. Kartenkonten in anderer Währung als Euro und Arten, die OpenBuch nicht kennt, übernimmt es nicht; letztere nennt der Abruf.
+
 ## Der erste Abruf
 
-Der Anbieter beschreibt nicht, ob eine Ausgabe mit oder ohne Minus kommt. OpenBuch rät das nicht: Beim ersten Abruf zeigt es deine neuesten Buchungen mit **Geld raus** oder **Geld rein** und fragt, ob das stimmt. Bis zu deiner Antwort kommt kein Umsatz ins Konto.
+- **Pleo** beschreibt nicht, ob eine Ausgabe mit oder ohne Minus kommt. OpenBuch rät das nicht: Es zeigt deine neuesten Buchungen mit **Geld raus** oder **Geld rein** und fragt, ob das stimmt.
+- **Pliant** nennt nach jeder Buchung das Guthaben. OpenBuch rechnet nach, ob es sich um den Betrag und in die richtige Richtung geändert hat, und fragt nur, wenn das bei einer Buchung nicht aufgeht.
+
+Fragt OpenBuch, kommt bis zu deiner Antwort kein Umsatz ins Konto.
 
 1. Fang beim ersten Tag mit der letzten Woche an.
 2. Vergleiche die gezeigten Buchungen mit dem Anbieter: Ein Kauf ist **Geld raus**, eine Erstattung und eine Aufladung sind **Geld rein**.
@@ -47,6 +64,6 @@ Der Anbieter beschreibt nicht, ob eine Ausgabe mit oder ohne Minus kommt. OpenBu
 4. Vergleiche den Saldo des Kontos mit dem Guthaben beim Anbieter. Beide stehen auch an der Verbindung unter **Bearbeiten**. Den Anfangsbestand hat OpenBuch aus dem Guthaben und den Umsätzen errechnet; ändern kannst du ihn am [Konto](bank-konten.md).
 5. Soll es weiter zurückgehen, wähle unter **Bearbeiten** einen früheren ersten Tag und pass den Anfangsbestand an.
 
-Danach prüft OpenBuch jeden Abruf gegen zwei Angaben: die Art der Buchung (eine Aufladung kann nicht hinausgehen) und die Veränderung des Guthabens. Spricht eine davon gegen deine Antwort, übernimmt es nichts und fragt noch einmal.
+Danach prüft OpenBuch jeden Abruf gegen zwei Angaben: die Art der Buchung (eine Aufladung kann nicht hinausgehen) und die Veränderung des Guthabens. Sprechen sie gegen deine Antwort, übernimmt es nichts und fragt noch einmal.
 
 [Zurück zu den Zahlungsdienstleistern](bank-zahlungsdienstleister.md)

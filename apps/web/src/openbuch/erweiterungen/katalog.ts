@@ -137,6 +137,15 @@ export const KATALOG = [
     danach: "OpenBuch löscht den Zugang und ruft nichts mehr ab. Umsätze und Belege bleiben. Lösch den Schlüssel danach auch bei Pleo.",
   },
   {
+    id: "pliant",
+    name: "Pliant",
+    kategorie: "bank",
+    text: "Umsätze und Guthaben eines Kartenkontos abrufen.",
+    stichworte: "Firmenkarte Kreditkarte",
+    ziel: dienstleister("pliant"),
+    danach: UMSAETZE_BLEIBEN,
+  },
+  {
     id: "woocommerce",
     name: "WooCommerce",
     kategorie: "verkauf",

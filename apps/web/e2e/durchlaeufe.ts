@@ -494,7 +494,7 @@ export const STRIPE_PORT = PORT + 41;
 
 /** Nachgebaute Schnittstellen von Qonto und SumUp in konto-apps.spec.ts (QONTO_API_URL, SUMUP_API_URL); sonst fragt sie niemand */
 export const KONTO_APPS_PORT = PORT + 160;
-/** Nachgebaute Schnittstelle der Kartenanbieter in karten-anbieter.spec.ts (PLEO_API_URL); sonst fragt sie niemand */
+/** Nachgebaute Schnittstelle der Kartenanbieter in karten-anbieter.spec.ts (PLEO_API_URL, PLIANT_API_URL, PLIANT_TOKEN_URL); sonst fragt sie niemand */
 export const KARTEN_PORT = PORT + 186;
 /** Nachgebaute Anmeldung und Gmail API in mailversand.spec.ts (MAILPOSTFACH_URL) */
 export const POSTFACH_PORT = PORT + 183;

@@ -216,6 +216,7 @@ export function parseStatement(bytes: Uint8Array, filename?: string, options: { 
     case "gocardless-api":
     case "klarna-api":
     case "pleo-api":
+    case "pliant-api":
       throw new StatementParseError("Diese Umsätze kommen über die API, nicht als Datei.");
     case "ebay-api":
     case "stripe-api":

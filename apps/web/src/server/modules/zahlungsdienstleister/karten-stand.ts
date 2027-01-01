@@ -1,5 +1,5 @@
 import { addDays, type Cents, formatEuro } from "@haben/core";
-import type { KartenFrage, Lesart } from "@haben/import";
+import type { KartenFrage, Lesart, PspBewegung } from "@haben/import";
 import { and, eq } from "drizzle-orm";
 import { formatDate } from "../../../lib/format.ts";
 import { withActor } from "../../db/actor.ts";
@@ -35,7 +35,7 @@ export async function merkeKartenStand(actor: string, anbieter: string, konto: s
 }
 
 /** Eine neue Rückfrage nimmt die alte Antwort zurück: Bis zur nächsten übernimmt der Abruf nichts */
-export const frageStellen = (actor: string, anbieter: string, konto: string, frage: KartenFrage, guthaben: { saldo: Cents; saldoAm: Date }) =>
+export const frageStellen = (actor: string, anbieter: string, konto: string, frage: KartenFrage, guthaben: { saldo: Cents | null; saldoAm: Date }) =>
   merkeKartenStand(actor, anbieter, konto, { ...guthaben, frage, lesart: null, bestaetigtAm: null, bestaetigtVon: null });
 
 /** Die Antwort auf die Rückfrage; nur, was sie anbot, und nur auf die Frage, die gerade offen ist */
@@ -76,11 +76,12 @@ export function saldoWiderspricht(
 export async function anfangsbestandAusGuthaben(
   actor: string,
   bankAccountId: string,
-  { name, guthaben, summe, von }: { name: string; guthaben: Cents; summe: Cents; von: string },
+  { name, guthaben, gelesen, von }: { name: string; guthaben: Cents; gelesen: { bewegungen: readonly PspBewegung[]; summe: Cents }; von: string },
 ): Promise<string[]> {
   const { saldo, anfangsbestand } = await dienstleisterSaldo(bankAccountId);
-  const betrag = guthaben - summe;
-  if (anfangsbestand || saldo !== summe) return [];
+  // `summe` reicht bis zum Abruf: Kurz nach Mitternacht steht dort schon, was erst der nächste ins Konto holt
+  const betrag = guthaben - gelesen.summe;
+  if (anfangsbestand || saldo !== gelesen.bewegungen.reduce((s, b) => s + b.betrag + b.gebuehr, 0)) return [];
   const stichtag = addDays(von, -1);
   await withActor(actor, (tx) => anfangsbestandEintragen(tx, actor, bankAccountId, { stichtag, betrag }));
   return [

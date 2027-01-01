@@ -189,6 +189,8 @@ function webServer(durchlauf?: Durchlauf) {
       QONTO_API_URL: `http://127.0.0.1:${KONTO_APPS_PORT}`,
       SUMUP_API_URL: `http://127.0.0.1:${KONTO_APPS_PORT}`,
       PLEO_API_URL: `http://127.0.0.1:${KARTEN_PORT}`,
+      PLIANT_API_URL: `http://127.0.0.1:${KARTEN_PORT}/pliant/api`,
+      PLIANT_TOKEN_URL: `http://127.0.0.1:${KARTEN_PORT}/pliant/oauth/token`,
       ...(durchlauf === "vivid-abruf" ? { VIVID_API_URL: `http://127.0.0.1:${VIVID_PORT}` } : {}),
       ...(durchlauf === "erweiterungen"
         ? { SHOP_API_URL: `http://127.0.0.1:${SHOP_PORT}`, BELEGORDNER_CLOUD_URL: `http://127.0.0.1:${CLOUD_PORT}`, OPENBUCH_BELEGORDNER: BELEGORDNER }

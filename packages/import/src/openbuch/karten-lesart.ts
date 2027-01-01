@@ -104,3 +104,10 @@ export function kartenFrage<T extends { karte: KartenBetrag }>(
     anlass,
   };
 }
+
+/** Betrag in einer anderen Währung als Euro, aus deren kleinster Einheit; leer bei Euro */
+export function fremdbetrag(waehrung: string, kleinste: number): string {
+  if (waehrung === "EUR" || !/^[A-Z]{3}$/.test(waehrung)) return "";
+  const format = new Intl.NumberFormat("de-DE", { style: "currency", currency: waehrung, currencyDisplay: "code" });
+  return format.format(Math.abs(kleinste) / 10 ** (format.resolvedOptions().maximumFractionDigits ?? 2));
+}

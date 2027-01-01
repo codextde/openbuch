@@ -32,6 +32,7 @@ export const PAYMENT_PROVIDERS = {
   gocardless: { label: "GoCardless", pattern: /go ?cardless/i },
   klarna: { label: "Klarna", pattern: /\bklarna\b/i },
   pleo: { label: "Pleo", pattern: /\bpleo\b/i },
+  pliant: { label: "Pliant", pattern: /\bpliant\b/i },
   // Auszahlender laut Auszahlungsbeleg: Google Payment Ireland Ltd bzw. Apple Distribution International Ltd. Für Apple an
   // echten Kontoauszügen bestätigt („APPLE DISTRIBUTION INTL LTD“, #1628); den Absender „Apple Inc“ erkennt
   // providerMatcher am Verwendungszweck. Google noch zu bestätigen.

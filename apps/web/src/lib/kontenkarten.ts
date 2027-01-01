@@ -125,6 +125,7 @@ export function importWeg(format: string): string {
     "klarna-csv": "Klarna",
     "klarna-api": "Klarna",
     "pleo-api": "Pleo",
+    "pliant-api": "Pliant",
     qonto: "Qonto",
     "shopify-payments-api": "Shopify",
     "woocommerce-api": "WooCommerce",

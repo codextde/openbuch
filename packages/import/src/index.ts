@@ -74,6 +74,16 @@ export {
   pleoImGuthaben,
   pleoTag,
 } from "./openbuch/pleo.ts";
+export {
+  pliantBetraege,
+  pliantBewegungen,
+  type PliantBuchung,
+  pliantClient,
+  type PliantClient,
+  pliantFrage,
+  pliantKette,
+  type PliantKonto,
+} from "./openbuch/pliant.ts";
 export { PspApiError, type PspOptionen } from "./openbuch/psp-abfrage.ts";
 export { type PspBewegung, pspLieferung } from "./openbuch/psp-lieferung.ts";
 export { qontoAbruf, qontoBetrag, qontoClient, type QontoClient, type QontoKonto, qontoTag, type QontoUmsatz } from "./openbuch/qonto.ts";

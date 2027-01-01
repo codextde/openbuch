@@ -564,7 +564,7 @@ export const nav: Nav = [
           ["bank-etsy", "Etsy"],
           ["bank-mollie-sumup-gocardless", "Mollie, SumUp, GoCardless"],
           ["bank-klarna", "Klarna"],
-          ["bank-firmenkarten", "Pleo"],
+          ["bank-firmenkarten", "Pleo und Pliant"],
           ["bank-amazon", "Amazon"],
           ["bank-app-stores", "Google Play und App Store"],
         ],

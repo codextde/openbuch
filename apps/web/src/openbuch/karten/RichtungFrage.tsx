@@ -114,8 +114,8 @@ export function RichtungFrage({ verbindung, anbieter, onBestaetigt, imSchritt = 
       </Titel>
       {frage.anlass && <div className="banner banner-warn">{frage.anlass}</div>}
       <p style={{ margin: 0 }}>
-        {anbieter} beschreibt nicht, ob eine Ausgabe mit oder ohne Minus kommt. So liest OpenBuch deine neuesten Buchungen. Vergleiche sie mit {anbieter}, bevor
-        die ersten Umsätze ins Konto kommen.
+        {frage.anlass ? "" : `${anbieter} beschreibt nicht, ob eine Ausgabe mit oder ohne Minus kommt. `}So liest OpenBuch deine neuesten Buchungen. Vergleiche
+        sie mit {anbieter}, bevor die ersten Umsätze ins Konto kommen.
         {guthaben && ` Guthaben dort: ${formatEuro(guthaben.betrag)}.`}
       </p>
       <Antworten key={frage.vorschlag} verbindung={verbindung} frage={frage} anbieter={anbieter} onBestaetigt={onBestaetigt} />

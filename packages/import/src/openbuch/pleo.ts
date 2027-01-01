@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { ImportBatch, MovementKind } from "../importvertrag/types.ts";
 import { normalizeText } from "../text.ts";
 import { ladeBelegdatei } from "./belegdatei.ts";
-import { type KartenBetrag, type KartenFrage, kartenFrage, type Lesart, type Richtung, wirkung } from "./karten-lesart.ts";
+import { fremdbetrag, type KartenBetrag, type KartenFrage, kartenFrage, type Lesart, type Richtung, wirkung } from "./karten-lesart.ts";
 import { PspApiError, type PspOptionen, pspAbfrage } from "./psp-abfrage.ts";
 import type { PspBewegung } from "./psp-lieferung.ts";
 
@@ -193,13 +193,6 @@ export const pleoTag = ({ settledAt }: Pick<PleoBuchung, "settledAt">) => (settl
 const schluessel = (b: PleoBuchung) => `${b.family}/${b.subFamily ?? ""}`;
 const artVon = (b: PleoBuchung): Art | undefined => ARTEN[schluessel(b)] ?? (b.family === "CARD_PURCHASE" ? KAUF_OHNE_UNTERART : undefined);
 
-/** Betrag in einer anderen Währung als Euro, in deren kleinster Einheit */
-function original({ transactionValue: w }: PleoBuchung): string {
-  if (!w || w.currency === "EUR" || !/^[A-Z]{3}$/.test(w.currency)) return "";
-  const format = new Intl.NumberFormat("de-DE", { style: "currency", currency: w.currency, currencyDisplay: "code" });
-  return format.format(Math.abs(w.minors) / 10 ** (format.resolvedOptions().maximumFractionDigits ?? 2));
-}
-
 interface Gelesen {
   buchung: PleoBuchung;
   tag: string;
@@ -230,9 +223,10 @@ function einordnen(buchungen: readonly PleoBuchung[]) {
 /** Was die Beträge samt Art der Buchung über die Richtung sagen */
 export const pleoBetraege = (buchungen: readonly PleoBuchung[]): KartenBetrag[] => einordnen(buchungen).gelesen.map((g) => g.karte);
 
+const fremd = ({ transactionValue: w }: PleoBuchung) => (w ? fremdbetrag(w.currency, w.minors) : "");
 const benannt = ({ art }: Gelesen, betrag: Cents) => (betrag > 0 && art.zurueck ? art.zurueck : art);
 const beschriftung = (g: Gelesen, betrag: Cents) =>
-  normalizeText([benannt(g, betrag).text, (g.buchung.note ?? "").slice(0, 300), original(g.buchung)].filter(Boolean).join(" · "));
+  normalizeText([benannt(g, betrag).text, (g.buchung.note ?? "").slice(0, 300), fremd(g.buchung)].filter(Boolean).join(" · "));
 const haendler = ({ buchung: b }: Gelesen) => normalizeText(b.merchant?.name ?? "").slice(0, 200);
 
 const bewegung = (g: Gelesen, betrag: Cents): PspBewegung => ({

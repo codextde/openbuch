@@ -58,6 +58,7 @@ export type StatementFormat =
   | "klarna-api"
   /** Ausgaben und Guthaben einer Firmenkarte über die API (openbuch/), kein Dateiimport */
   | "pleo-api"
+  | "pliant-api"
   /** Abrechnung (Settlement Report) eines Amazon-Marktplatzes, Tab-getrennt (Seller Central › Berichte › Zahlungen) */
   | "amazon-settlement"
   | "etsy-csv"
@@ -89,6 +90,7 @@ export const PSP_FORMATS: StatementFormat[] = [
   "klarna-csv",
   "klarna-api",
   "pleo-api",
+  "pliant-api",
   "amazon-settlement",
   "etsy-csv",
   "etsy-ledger",
@@ -121,6 +123,7 @@ export const PSP_FORMAT_PROVIDER: Partial<Record<StatementFormat, PaymentProvide
   "klarna-csv": "klarna",
   "klarna-api": "klarna",
   "pleo-api": "pleo",
+  "pliant-api": "pliant",
   "etsy-csv": "etsy",
   "etsy-ledger": "etsy",
   "googleplay-earnings": "googleplay",

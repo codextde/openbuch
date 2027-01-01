@@ -43,6 +43,7 @@ export const FORMAT_NAMEN: Record<StatementFormat, string> = {
   "klarna-csv": "Klarna",
   "klarna-api": "Klarna (Abruf)",
   "pleo-api": "Pleo (Abruf)",
+  "pliant-api": "Pliant (Abruf)",
   "amazon-settlement": "Amazon",
   "etsy-csv": "Etsy",
   // Bewusst ein anderer Name als beim CSV-Import: Wer von der CSV auf den Abruf wechselt, wechselt die Quelle

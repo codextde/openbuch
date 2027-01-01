@@ -1,19 +1,26 @@
 import { createServer, type Server } from "node:http";
 import { pleoAntwort, pleoAttrappe } from "@haben/import/pleo-attrappe";
+import { pliantAntwort, pliantAttrappe } from "@haben/import/pliant-attrappe";
 import { expect, type Page, test } from "@playwright/test";
 import { receiptJpeg } from "./belegbild.ts";
-import { currentDay } from "./daten.ts";
 import { KARTEN_PORT } from "./durchlaeufe.ts";
 import { axeVerstoesse, durchlaufSeite, einrichten } from "./einrichtung.ts";
 import { HANDY } from "./kopfzeile.ts";
 import { gehe } from "./warten.ts";
 
-/* Firmenkarten über nachgebaute Schnittstellen verbinden, in eigener Firma (e2e/durchlaeufe.ts). Die Regeln prüfen die Tests neben pleo.ts. */
+/* Firmenkarten über nachgebaute Schnittstellen verbinden, in eigener Firma (e2e/durchlaeufe.ts). Die Regeln prüfen die Tests neben pleo.ts und pliant.ts. */
 
 test.describe.configure({ mode: "serial" });
 
-const HEUTE = currentDay();
+/** Der Tag in UTC wie im Abruf: Kurz nach Mitternacht kommt der neue erst mit dem nächsten */
+const HEUTE = new Date().toISOString().slice(0, 10);
 const pleo = pleoAttrappe({ vorzeichen: "plus", guthaben: 47_620 });
+const pliant = pliantAttrappe({
+  buchungen: [
+    { nummer: 1, art: "BILL_PAYMENT/TOPUP", tag: HEUTE, wirkung: 50_000 },
+    { nummer: 2, art: "TRANSACTION/PURCHASE", tag: HEUTE, wirkung: -4_990, haendler: "Bahnreise Süd" },
+  ],
+});
 let apis: Server;
 let page: Page;
 let pageErrors: string[] = [];
@@ -26,7 +33,7 @@ test.beforeAll(async ({ browser }) => {
     { ...kauf, id: "b2", wirkung: -990, haendler: "Hosting Nord", original: { currency: "USD", minors: 1_090 } },
   ];
   pleo.belege = [
-    { id: "r1", buchung: "b1", createdAt: `${HEUTE}T00:40:00Z`, mimeType: "image/jpeg", bytes: await receiptJpeg(browser, "Schreibwaren Lindner") },
+    { id: "r1", buchung: "b1", createdAt: new Date().toISOString(), mimeType: "image/jpeg", bytes: await receiptJpeg(browser, "Schreibwaren Lindner") },
   ];
   apis = createServer(async (request, response) => {
     const teile: Buffer[] = [];
@@ -38,7 +45,7 @@ test.beforeAll(async ({ browser }) => {
       headers: kopf,
       ...(method === "POST" ? { body: Buffer.concat(teile) } : {}),
     });
-    const antwort = await pleoAntwort(pleo, anfrage);
+    const antwort = await (url.startsWith("/pliant/") ? pliantAntwort(pliant, anfrage) : pleoAntwort(pleo, anfrage));
     response.writeHead(antwort.status, Object.fromEntries(antwort.headers)).end(Buffer.from(await antwort.arrayBuffer()));
   });
   await new Promise<void>((fertig) => apis.listen(KARTEN_PORT, "127.0.0.1", fertig));
@@ -89,5 +96,23 @@ test("Pleo: erst die Richtung der Beträge bestätigen, dann Umsätze, Guthaben 
     .first()
     .click();
   await expect(page.getByText("für diesen Umsatz hochgeladen")).toBeVisible();
+  expect(pageErrors).toEqual([]);
+});
+
+test("Pliant: Umsätze und Guthaben ohne Rückfrage, wenn das Guthaben jede Buchung belegt", async () => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await gehe(page, "/bank/verbinden/pliant");
+  await page.getByLabel("Client-ID").fill(pliant.clientId);
+  await page.getByLabel("Client-Secret").fill("falsches-secret");
+  await page.getByRole("button", { name: "Zugang prüfen" }).click();
+  await expect(page.getByLabel("Client-ID")).toHaveAccessibleDescription(/Anmeldung abgelehnt/);
+  await page.getByLabel("Client-Secret").fill(pliant.clientSecret);
+  await page.getByRole("button", { name: "Zugang prüfen" }).click();
+  await page.getByRole("button", { name: "Weiter" }).click();
+  await page.getByRole("button", { name: "Speichern und abrufen" }).click();
+  await expect(page.getByText(/2 neue Umsätze im Konto „Pliant“/)).toBeVisible();
+  await expect(page.getByRole("region", { name: /Stimmt die Richtung/ })).toBeHidden();
+  await gehe(page, "/bank");
+  await expect(page.getByText("Bahnreise Süd").first()).toBeVisible();
   expect(pageErrors).toEqual([]);
 });

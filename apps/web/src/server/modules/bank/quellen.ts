@@ -27,6 +27,7 @@ const ABRUF_NAMEN: Record<string, string> = {
   gocardless: "der GoCardless-Abruf",
   klarna: "der Klarna-Abruf",
   pleo: "der Pleo-Abruf",
+  pliant: "der Pliant-Abruf",
   qonto: "der Qonto-Abruf",
   shopify: "der Shopify-Abruf",
   woocommerce: "der WooCommerce-Abruf",

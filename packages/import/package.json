@@ -17,6 +17,7 @@
     "./easybank-testdatei": "./src/easybank-testdatei.ts",
     "./testshop": "./src/shops/testshop.ts",
     "./pleo-attrappe": "./src/openbuch/pleo-attrappe.ts",
+    "./pliant-attrappe": "./src/openbuch/pliant-attrappe.ts",
     "./testeinkauf": "./src/amazon-business/testeinkauf.ts"
   },
   "scripts": {
