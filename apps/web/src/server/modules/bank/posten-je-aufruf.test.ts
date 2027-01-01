@@ -201,7 +201,9 @@ describe.skipIf(!testDatabaseUrl).each(["SKR03", "SKR04"] as const)(
 
     it("die Bankseite verteilt erst für die Liste: Ein Link auf einen privat gekennzeichneten Umsatz nimmt ihr keinen Vorschlag weg", async () => {
       const { getBankOverview } = await import("../../functions/bank.ts");
-      const seite = (umsatz?: string) => getBankOverview({ data: { konto: "alle", filter: "offen", suche: "", sort: "datum", dir: "ab", umsatz } });
+      const laden = getBankOverview as unknown as (aufruf: object) => ReturnType<typeof getBankOverview>;
+      const context = { user: { id: "max", role: "inhaber" } };
+      const seite = (umsatz?: string) => laden({ data: { konto: "alle", filter: "offen", suche: "", sort: "datum", dir: "ab", umsatz }, context });
       const ohneLink = await seite();
       expect(ohneLink.transactions.filter((u) => u.suggestion)).toHaveLength(3);
       for (const zweck of ["Fahrt privat", "Fahrt zwei"]) {
