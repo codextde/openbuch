@@ -14,9 +14,10 @@ CREATE TABLE openbuch_app_geraete (
   user_id text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
   firma integer NOT NULL,
   geraet text NOT NULL CHECK (length(geraet) BETWEEN 1 AND 60),
-  -- Anmeldung im Browser, mit der die Person zugestimmt hat, und ob sie dabei Passkey oder zweiten Faktor benutzt hat
-  angemeldet_at timestamptz NOT NULL,
+  -- Ob sich die Person beim Verbinden mit Passkey oder zweitem Faktor angemeldet hat
   stark boolean NOT NULL,
+  -- Anbieter, über den sie sich dabei angemeldet hat; ohne SSO leer. Mit der Betriebsart endet auch das Gerät
+  oidc_issuer text,
   verbunden_at timestamptz NOT NULL DEFAULT now(),
   zuletzt_at timestamptz NOT NULL DEFAULT now()
 );
@@ -46,3 +47,49 @@ CREATE TABLE openbuch_app_erneuerungen (
   erneuert_at timestamptz NOT NULL,
   benutzt boolean NOT NULL DEFAULT false
 );
+
+-- Alle Geräte einer Person in dieser Firma. Mit mehreren Firmen stehen sie in der Zentrale; ohne Token gilt dort keines mehr
+CREATE FUNCTION haben_openbuch_app_trennen(person text) RETURNS void
+LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
+BEGIN
+  WITH weg AS (
+    UPDATE mcp_tokens SET revoked_at = now()
+    WHERE responsible_id = person AND oauth_client_id = '6f70656e-6275-4368-8d61-70702d763031' AND revoked_at IS NULL
+    RETURNING id, name
+  )
+  INSERT INTO token_events (actor, kind, token_id, action, responsible_id)
+    SELECT COALESCE(NULLIF(current_setting('haben.actor', true), ''), 'system:app'), 'api', id::text, 'App getrennt: ' || name, person FROM weg;
+  DELETE FROM openbuch_app_geraete WHERE user_id = person;
+END;
+$$;
+
+-- Wie in rechte_0001, dazu die Geräte: Andere Rechte oder eine andere Rolle beenden sie mit den Sitzungen. Erst die Sitzungen, damit eine
+-- Verbindung, die im selben Augenblick entsteht, ihre Anmeldung nicht mehr findet (app-geraete.ts)
+CREATE OR REPLACE FUNCTION haben_openbuch_rechte_sitzungen() RETURNS trigger
+LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
+DECLARE
+  person text;
+BEGIN
+  IF TG_TABLE_NAME = 'user' THEN
+    person := NEW.id;
+  ELSIF TG_OP = 'INSERT' AND current_setting('haben.actor', true) = 'system:einladung' THEN
+    RETURN NULL;
+  ELSE
+    person := COALESCE(NEW.user_id, OLD.user_id);
+  END IF;
+  DELETE FROM session WHERE user_id = person;
+  PERFORM haben_openbuch_app_trennen(person);
+  RETURN NULL;
+END;
+$$;
+
+-- Sieht jemand seine Unterlagen nicht mehr, endet sein Handy ebenso
+CREATE FUNCTION haben_openbuch_unterlagen_geraete() RETURNS trigger
+LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
+BEGIN
+  PERFORM haben_openbuch_app_trennen(OLD.id);
+  RETURN NULL;
+END;
+$$;
+CREATE TRIGGER openbuch_mitarbeiter_zugang_geraete AFTER DELETE ON openbuch_mitarbeiter_zugang
+  FOR EACH ROW EXECUTE FUNCTION haben_openbuch_unterlagen_geraete();

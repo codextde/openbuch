@@ -82,11 +82,15 @@ export type AuthorizeCheck =
       rechte: TokenScope[] | null;
     };
 
-export const withQuery = (uri: string, params: Record<string, string | undefined>) => {
+const withQuery = (uri: string, params: Record<string, string | undefined>) => {
   const url = new URL(uri);
   for (const [key, value] of Object.entries(params)) if (value !== undefined) url.searchParams.set(key, value);
   return url.toString();
 };
+
+/** Fehler an den Client zurück; mit `iss` wie jede Antwort, damit er den Server erkennt, der sie gibt (RFC 9207) */
+export const fehlerZurueck = (redirectUri: string, state: string | undefined, error: string, error_description: string): string =>
+  withQuery(redirectUri, { error, error_description, state, iss: baseUrl() });
 
 const sameResource = (value: string) => [mcpResourceUrl(), `${baseUrl()}/api/v1`].includes(ohneEndSchraegstriche(value));
 
@@ -109,7 +113,7 @@ export async function checkAuthorizeRequest(params: AuthorizeParams): Promise<Au
     return { kind: "fehler", message: "Die Rücksprungadresse passt nicht zum registrierten Client." };
   const back = (error: string, description: string) => ({
     kind: "zurueck" as const,
-    url: withQuery(redirectUri, { error, error_description: description, state: params.state }),
+    url: fehlerZurueck(redirectUri, params.state, error, description),
   });
   if (params.response_type !== "code") return back("unsupported_response_type", "Nur response_type=code.");
   if (!params.code_challenge || params.code_challenge_method !== "S256") return back("invalid_request", "PKCE mit S256 ist Pflicht.");
@@ -171,7 +175,7 @@ export async function decideAuthorization(
   const check = await checkAuthorizeRequest(params);
   if (check.kind === "fehler") throw new OAuthError("invalid_request", check.message);
   if (check.kind === "zurueck") return check.url;
-  if (!approve) return withQuery(check.redirectUri, { error: "access_denied", error_description: "Der Inhaber hat abgelehnt.", state: check.state });
+  if (!approve) return fehlerZurueck(check.redirectUri, check.state, "access_denied", "Der Inhaber hat abgelehnt.");
   // Jemand kann in seinem eigenen claude.ai-Konto diese Adresse eintragen und dem Inhaber den Link schicken; ein Klick in einer
   // alten, offenen Sitzung würde dann das fremde Konto verbinden (#96)
   if (!freshLogin(owner.signedInAt, now)) throw new OAuthError("login_required", "Bitte für die Freigabe erneut anmelden.", 403);
@@ -331,15 +335,19 @@ const vonOpenBuchApp = async (request: Request): Promise<boolean> => {
 };
 
 /** Token und Trennen: 30 je Minute und Adresse; Body als Formular (RFC 6749), JSON wird ebenfalls angenommen */
-async function clientAnfrage(request: Request, endpoint: string, run: (client: OAuthClient, form: URLSearchParams) => Promise<unknown>): Promise<Response> {
+async function clientAnfrage(
+  request: Request,
+  endpoint: "token" | "revoke",
+  run: (client: OAuthClient, form: URLSearchParams) => Promise<unknown>,
+): Promise<Response> {
   const eingeschaltet = await mcpEnabled();
   if (!eingeschaltet && !(await vonOpenBuchApp(request))) return notFound();
   try {
     if (limited(request, endpoint, 30, 60_000)) throw new OAuthError("temporarily_unavailable", "Zu viele Anfragen.", 429);
     const form = formular(request, await smallBody(request));
     const client = await authenticateClient(request, form);
-    // 403 statt 401: Die App behält ihre Verbindung, bis der Inhaber sie wieder erlaubt
-    if (istOpenBuchApp(client) && !(await appErlaubt())) throw new OAuthError("forbidden", APP_AUS, 403);
+    // 403 statt 401: Die App behält ihre Verbindung, bis der Inhaber sie wieder erlaubt. Abmelden kann sie sich immer
+    if (istOpenBuchApp(client) && endpoint === "token" && !(await appErlaubt())) throw new OAuthError("forbidden", APP_AUS, 403);
     if (!istOpenBuchApp(client) && !eingeschaltet) return notFound();
     return json(await run(client, form));
   } catch (error) {

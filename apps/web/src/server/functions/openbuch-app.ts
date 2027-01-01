@@ -9,6 +9,7 @@ import { meineGeraete } from "../modules/app/index.ts";
 import { baseUrl, darfVerbinden, entscheideAppAnfrage, pruefeAppAnfrage } from "../modules/mcp/index.ts";
 import { loadCompany } from "../modules/stammdaten/index.ts";
 import { authMiddleware } from "../middleware.ts";
+import { sitzungsId } from "../sitzungs-id.ts";
 
 /* OpenBuch-App: Zustimmung beim Verbinden, Schalter des Inhabers, Geräte ansehen und trennen (docs/app.md) */
 
@@ -45,7 +46,7 @@ export const entscheideAppFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(anfrageSchema.extend({ zulassen: z.boolean() }))
   .handler(async ({ data: { geraet, zulassen, ...params }, context: { user } }) => ({
-    url: await entscheideAppAnfrage(params, geraetAus(geraet), user, zulassen),
+    url: await entscheideAppAnfrage(params, geraetAus(geraet), { ...user, sitzung: await sitzungsId() }, zulassen),
   }));
 
 /** Öffentlich: die Seite hinter dem QR-Code. Sie nennt nur die Adresse, unter der sie ohnehin aufgerufen wurde */

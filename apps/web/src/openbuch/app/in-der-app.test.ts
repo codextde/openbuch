@@ -35,6 +35,23 @@ describe("Seiten in der OpenBuch-App", () => {
       expect(zu(href), href).toBeNull();
   });
 
+  it("weder Adresse noch Name führen woandershin", () => {
+    // Beides liest sich allein als Adresse eines anderen Servers
+    for (const href of ["https://buch.example.de//boese.example/x.pdf", "/.//boese.example/x.pdf", "/f/nord//boese.example/api/x"])
+      expect(JSON.stringify(zu(href, "x.pdf")), href).not.toMatch(/"url":"\/\//);
+    expect(zu("https://buch.example.de//boese.example/x.pdf", "x.pdf")).toBeNull();
+    for (const [href, download] of [
+      ["/api/x/..%2F..%2F..%2Fboese.sh", null],
+      ["/api/x/1", "../../boese.sh"],
+      ["/api/x/1", "..\\..\\boese.sh"],
+      ["/api/x/1", "a\u0000/b.pdf"],
+      ["blob:https://buch.example.de/1", "/etc/passwd"],
+    ] as const)
+      expect((zu(href, download) as { name: string }).name, `${href} ${download}`).toMatch(/^[^./\\\p{Cc}][^/\\\p{Cc}]*$/u);
+    expect(zu("/api/x/1", "..")).toMatchObject({ name: "Datei" });
+    expect(zu("/api/x/1", "RE 2026/12.pdf")).toMatchObject({ name: "RE 2026_12.pdf" });
+  });
+
   it("das Skript im Kopf der Seite kennzeichnet nur die App", () => {
     const laeuft = (userAgent: string) => {
       const dataset: Record<string, string> = {};

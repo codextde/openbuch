@@ -22,7 +22,7 @@ interface Ziel {
 }
 
 const letzterTeil = (pfad: string): string => {
-  const teil = pfad.split("/").findLast(Boolean) ?? "Datei";
+  const teil = pfad.split("/").findLast(Boolean) ?? "";
   try {
     return decodeURIComponent(teil);
   } catch {
@@ -30,16 +30,20 @@ const letzterTeil = (pfad: string): string => {
   }
 };
 
+/** Nur ein Name, nie ein Weg zu einem anderen Ordner */
+const dateiname = (name: string): string => name.replace(/[/\\\p{Cc}]+/gu, "_").replace(/^\.+/, "") || "Datei";
+
 /** Was ein Klick auf diesen Link der App sagt; „blob“, wenn die Datei im Browser liegt, null, wenn der Link ein gewöhnlicher ist */
 export function nachrichtZu({ href, download }: Ziel, seite: string): Nachricht | { art: "blob"; url: string; name: string } | null {
   if (!URL.canParse(href, seite)) return null;
   const url = new URL(href, seite);
-  if (url.protocol === "blob:" || url.protocol === "data:") return download === null ? null : { art: "blob", url: url.href, name: download || "Datei" };
-  if (url.origin !== new URL(seite).origin) return null;
+  if (url.protocol === "blob:" || url.protocol === "data:") return download === null ? null : { art: "blob", url: url.href, name: dateiname(download) };
+  // Ein Pfad, der mit // beginnt, liest sich allein als Adresse eines anderen Servers
+  if (url.origin !== new URL(seite).origin || url.pathname.startsWith("//")) return null;
   const pfad = url.pathname.slice(pfadAus(url.pathname).length);
   if (pfad === "/belege/scannen") return { art: "scannen" };
   if (download === null && !/^\/api\/(?!auth\/)/.test(pfad)) return null;
-  return { art: "datei", url: url.pathname + url.search, name: download || letzterTeil(pfad) };
+  return { art: "datei", url: url.pathname + url.search, name: dateiname(download || letzterTeil(pfad)) };
 }
 
 const sende = (nachricht: Nachricht): void =>

@@ -6,7 +6,7 @@ import { APP_ANMELDUNG, inOpenBuchApp } from "../openbuch/app/vertrag.ts";
 import { type AppVerbindung, verbindungZu } from "./app-geraete.ts";
 import { auth } from "./auth.ts";
 import { db, schema } from "./db/index.ts";
-import { appCodes, appSitzungen } from "./db/openbuch/app.ts";
+import { appCodes, appGeraete, appSitzungen } from "./db/openbuch/app.ts";
 import { env } from "./env.ts";
 import { clientIp } from "./client-ip.ts";
 import { aktuelleFirma, inZentrale, pfadZu } from "./firmen/kontext.ts";
@@ -16,8 +16,8 @@ import { ssoOnly } from "./sso-policy.ts";
  * Anmeldung der Web-Ansicht in der OpenBuch-App. Die App holt mit ihrem Token einen Einmalcode und öffnet damit eine Adresse; die
  * setzt den üblichen Sitzungscookie. Die Sitzung hängt am Gerät: Ist es getrennt, gilt sie bei der nächsten Anfrage nicht mehr.
  *
- * Aus einem Token wird so nie mehr, als die Person beim Verbinden hatte: Die Sitzung zählt als so alt wie die Anmeldung, mit der sie
- * zugestimmt hat. Was eine frische Anmeldung verlangt (Passkeys, Tokens, Einladungen, Senden an die Bank), geht damit nicht.
+ * Die Sitzung zählt von Anfang an als alt. Was eine frische Anmeldung verlangt (Passkeys, Tokens, Einladungen, Senden an die Bank),
+ * geht damit nie: Es überlebte sonst das Trennen.
  */
 
 const CODE_MS = 60_000;
@@ -66,9 +66,12 @@ async function loeseEin(code: string, now: Date): Promise<{ geraetId: string; zi
   return { geraetId: geraetId!, ziel: offen.ziel };
 }
 
-/** Immer eine neue Sitzung mit neuem Token, nie eine mitgebrachte; die vorige Web-Ansicht dieses Geräts endet */
-async function neueSitzung(verbindung: AppVerbindung, request: Request, now: Date): Promise<string> {
-  const { id: geraetId, person, angemeldetAt, stark, bestaetigtAt } = verbindung;
+/** So alt, dass sie nirgends als frisch zählt, auch nicht bei Better Auth */
+const NIE_FRISCH = new Date(0);
+
+/** Immer eine neue Sitzung mit neuem Token, nie eine mitgebrachte; die vorige Web-Ansicht dieses Geräts endet. null, wenn es gerade getrennt wurde */
+async function neueSitzung(verbindung: AppVerbindung, request: Request, now: Date): Promise<string | null> {
+  const { id: geraetId, person, stark, bestaetigtAt } = verbindung;
   const id = randomBytes(24).toString("base64url");
   const token = randomBytes(32).toString("base64url");
   const sso = bestaetigtAt && {
@@ -77,15 +80,17 @@ async function neueSitzung(verbindung: AppVerbindung, request: Request, now: Dat
     ssoCheckedAt: bestaetigtAt,
     ssoExpiresAt: new Date(bestaetigtAt.getTime() + SSO_SITZUNG_MS),
   };
-  await inZentrale(() =>
+  return inZentrale(() =>
     db.transaction(async (tx) => {
+      const [geraet] = await tx.select({ id: appGeraete.id }).from(appGeraete).where(eq(appGeraete.id, geraetId)).for("key share");
+      if (!geraet) return null;
       await tx.delete(appSitzungen).where(eq(appSitzungen.geraetId, geraetId));
       await tx.insert(schema.session).values({
         ...sso,
         id,
         token,
         userId: person.id,
-        createdAt: angemeldetAt,
+        createdAt: NIE_FRISCH,
         updatedAt: now,
         expiresAt: new Date(now.getTime() + SITZUNG_MS),
         loginMethod: APP_ANMELDUNG,
@@ -94,9 +99,9 @@ async function neueSitzung(verbindung: AppVerbindung, request: Request, now: Dat
         userAgent: request.headers.get("user-agent")?.slice(0, 500),
       });
       await tx.update(appSitzungen).set({ geraetId }).where(eq(appSitzungen.id, id));
+      return token;
     }),
   );
-  return token;
 }
 
 /** Sitzungscookie, wie Better Auth ihn setzt und liest: signiert, mit dessen Namen und Eigenschaften */
@@ -123,8 +128,9 @@ export async function oeffnen(request: Request, now = new Date()): Promise<Respo
     return text(403, "Dieser Browser hat eine App-Sperre. Melde dich dort selbst an.");
   const eingeloest = await loeseEin(new URL(request.url).searchParams.get("code") ?? "", now);
   const verbindung = eingeloest && (await verbindungZu(eingeloest.geraetId, now));
-  if (!verbindung || !sitzungMoeglich(verbindung, now)) return text(401, "Der Link gilt nicht mehr. Öffne die Seite in der App noch einmal.");
-  const cookie = await sitzungsCookie(await neueSitzung(verbindung, request, now));
+  const token = verbindung && sitzungMoeglich(verbindung, now) ? await neueSitzung(verbindung, request, now) : null;
+  if (!token) return text(401, "Der Link gilt nicht mehr. Öffne die Seite in der App noch einmal.");
+  const cookie = await sitzungsCookie(token);
   return new Response(null, {
     status: 303,
     headers: { Location: pfadZu(aktuelleFirma()) + eingeloest.ziel, "Set-Cookie": cookie, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" },

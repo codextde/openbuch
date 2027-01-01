@@ -1,4 +1,5 @@
 import { disableResponsibleTokens, lockTokenResponsibility } from "./token-responsibility.ts";
+import { vertrauenBeenden } from "./vertrauter-browser.ts";
 import { APIError } from "better-auth";
 import { and, eq, isNotNull, sql } from "drizzle-orm";
 import type { Rolle } from "../lib/rollen.ts";
@@ -65,7 +66,10 @@ export async function confirmSsoSession(userId: string) {
     .onConflictDoUpdate({ target: [schema.ssoRoles.userId, schema.ssoRoles.issuer], set: { role: proof.role, confirmedAt: proof.checkedAt } });
   await setzeSsoRechte(tx, userId, proof.role, proof.rechte ?? {});
   if (proof.role !== "inhaber") await disableResponsibleTokens(tx, userId, "system:oidc", { ohneApp: true });
-  if (previous && previous.role !== proof.role) await tx.delete(schema.session).where(eq(schema.session.userId, userId));
+  if (previous && previous.role !== proof.role) {
+    await tx.delete(schema.session).where(eq(schema.session.userId, userId));
+    await vertrauenBeenden(tx, userId);
+  }
   // Die Firmen gelten für alle Sitzungen der Person, sonst stünde eine entzogene weiter an den älteren (#3918)
   const ssoCompanies = proof.companies ?? null;
   await tx
@@ -97,6 +101,7 @@ export async function revokeRejectedIdentity(proof: SsoProof): Promise<void> {
     if (previous && previous.confirmedAt > proof.checkedAt) return;
     await disableResponsibleTokens(tx, identity.userId, "system:oidc");
     await tx.delete(schema.session).where(and(eq(schema.session.userId, identity.userId), isNotNull(schema.session.oidcIssuer)));
+    await vertrauenBeenden(tx, identity.userId);
     await tx
       .insert(schema.ssoRoles)
       .values({ userId: identity.userId, issuer: proof.issuer, role: null, confirmedAt: proof.checkedAt })

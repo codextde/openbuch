@@ -16,8 +16,8 @@ export const appGeraete = pgTable("openbuch_app_geraete", {
   userId: text("user_id").notNull(),
   firma: integer("firma").notNull(),
   geraet: text("geraet").notNull(),
-  angemeldetAt: zeit("angemeldet_at").notNull(),
   stark: boolean("stark").notNull(),
+  oidcIssuer: text("oidc_issuer"),
   verbundenAt: zeit("verbunden_at").notNull().defaultNow(),
   zuletztAt: zeit("zuletzt_at").notNull().defaultNow(),
 });

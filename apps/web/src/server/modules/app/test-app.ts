@@ -53,10 +53,28 @@ export const anfrage = (challenge: string, rest: Record<string, string> = {}) =>
   ...rest,
 });
 
-/** Wer zustimmt, mit den Rechten, die gerade gespeichert sind */
+/** Sitzungen im Browser, aus denen `person` zustimmt; an der Kennung erkennen Tests, die Sitzungen zählen, dass sie nicht gemeint sind */
+export const ZUSTIMMUNG = "zustimmung-";
+
+/** Wer zustimmt, mit den Rechten, die gerade gespeichert sind, und einer Sitzung im Browser */
 export async function person(id: string, role: Rolle, rest: Partial<import("../mcp/index.ts").Zustimmender> = {}) {
   const { rechteDerSitzung } = await import("../../rechte/sitzung.ts");
-  return { id, role, signedInAt: new Date(), stark: false, inApp: false, ...(await rechteDerSitzung(id, role, false)), ...rest };
+  const { db, schema } = await import("../../db/index.ts");
+  const { inZentrale } = await import("../../firmen/kontext.ts");
+  const sitzung = ZUSTIMMUNG + randomBytes(8).toString("hex");
+  const werte = { id: sitzung, token: sitzung, userId: id, createdAt: new Date(), updatedAt: new Date(), expiresAt: new Date(Date.now() + 3_600_000) };
+  await inZentrale(() => db.insert(schema.session).values(werte));
+  return { id, role, signedInAt: new Date(), stark: false, inApp: false, sitzung, ...(await rechteDerSitzung(id, role, false)), ...rest };
+}
+
+/** Zustimmung im Browser; zurück kommt, was die App zum Einlösen braucht */
+export async function stimmeZu(wer: Awaited<ReturnType<typeof person>>, geraet = "iPhone von Ina") {
+  const { mcp } = await appModule();
+  const { verifier, challenge } = pkce();
+  const url = new URL(await mcp.entscheideAppAnfrage(anfrage(challenge), geraet, wer, true));
+  expect(url.href.split("?")[0]).toBe(APP_REDIRECT);
+  const code = url.searchParams.get("code")!;
+  return { grant_type: "authorization_code", code, code_verifier: verifier, client_id: APP_CLIENT_ID, redirect_uri: APP_REDIRECT };
 }
 
 export interface TestVerbindung {
@@ -68,20 +86,19 @@ export interface TestVerbindung {
 
 /** Vom Klick auf „Verbinden“ bis zu den Tokens */
 export async function verbinde(wer: Awaited<ReturnType<typeof person>>, geraet = "iPhone von Ina"): Promise<TestVerbindung> {
-  const { mcp, geraete } = await appModule();
-  const { verifier, challenge } = pkce();
-  const url = new URL(await mcp.entscheideAppAnfrage(anfrage(challenge), geraet, wer, true));
-  expect(url.href.split("?")[0]).toBe(APP_REDIRECT);
-  const { status, body } = await token({
-    grant_type: "authorization_code",
-    code: url.searchParams.get("code")!,
-    code_verifier: verifier,
-    client_id: APP_CLIENT_ID,
-    redirect_uri: APP_REDIRECT,
-  });
+  const { geraete } = await appModule();
+  const { status, body } = await token(await stimmeZu(wer, geraet));
   expect(status, JSON.stringify(body)).toBe(200);
   const [neuestes] = (await geraete.geraeteDerFirma()).sort((a, b) => b.verbundenAt.getTime() - a.verbundenAt.getTime());
   return { id: neuestes!.id, access: String(body.access_token), refresh: String(body.refresh_token), scope: String(body.scope) };
+}
+
+/** POST /api/oauth/revoke mit Access- oder Refresh-Token */
+export async function widerrufe(vorgelegt: string) {
+  const { mcp } = await appModule();
+  const headers = { "content-type": "application/x-www-form-urlencoded", "x-forwarded-for": `10.9.3.${++ip % 250}` };
+  const body = new URLSearchParams({ client_id: APP_CLIENT_ID, token: vorgelegt }).toString();
+  return mcp.handleRevoke(new Request("http://localhost:3000/api/oauth/revoke", { method: "POST", headers, body }));
 }
 
 export const erneuere = (refresh_token: string, now?: Date) => token({ grant_type: "refresh_token", refresh_token, client_id: APP_CLIENT_ID }, now);

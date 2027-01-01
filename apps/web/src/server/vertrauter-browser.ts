@@ -60,7 +60,7 @@ export async function vertraueAufWunsch(tx: Tx, userId: string, request: Request
   response.headers.append("set-cookie", `${cookieName(userId)}=${token}; Path=/; Max-Age=${tage * 86_400}; HttpOnly; SameSite=Lax${secure}`);
 }
 
-/** Der Code entfällt in keinem Browser mehr, und kein Gerät mit der OpenBuch-App bleibt verbunden: Auch das hat sich nur mit ihm angemeldet */
+/** Der Code entfällt in keinem Browser mehr, und kein Gerät mit der OpenBuch-App bleibt verbunden. Ruft jede Stelle auf, die alle Sitzungen einer Person beendet, nach deren Löschen */
 export async function vertrauenBeenden(tx: Tx, userId: string): Promise<void> {
   await tx.delete(browser).where(eq(browser.userId, userId));
   await tx.delete(appGeraete).where(eq(appGeraete.userId, userId));

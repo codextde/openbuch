@@ -2,12 +2,12 @@ import { and, eq, inArray, lt, ne, notInArray, sql } from "drizzle-orm";
 import { accountState, claimInvitation, linkInvitation, openInvitation, recordLogin } from "../anmeldung.ts";
 import { withActor } from "../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../db/index.ts";
-import { openbuchVertrauteBrowser } from "../db/openbuch/konto.ts";
 import { openbuchFirmenSitzungen, openbuchFirmenZugaenge as zugaenge } from "../db/openbuch/firmen.ts";
 import { UserError } from "../errors.ts";
 import type { Rolle } from "../../lib/rollen.ts";
 import { APP_ANMELDUNG } from "../../openbuch/app/vertrag.ts";
 import { uebernehmeEinladungsrechte } from "../rechte/schreiben.ts";
+import { vertrauenBeenden } from "../vertrauter-browser.ts";
 import { alleLinksBeenden, verlangeEigenenZugang, zugangSperren } from "./eigener-zugang.ts";
 import { GESTOERT, wennErreichbar } from "./erreichbar.ts";
 import { alleFirmen, aktuelleFirma, type Firma, HAUPTFIRMA, inFirma, inZentrale, istZentrale, jeFirma, mehrereFirmen } from "./kontext.ts";
@@ -228,7 +228,7 @@ export async function zugangAbgleichen(actor: string, userId: string): Promise<v
       // Was in einer Firma ohne Antwort gilt, weiß gerade niemand; dort prüft jede Anfrage selbst
       if (staende.length < alle.length || mit.some(({ stand }) => !stand!.locked)) return;
       await tx.delete(schema.session).where(eq(schema.session.userId, userId));
-      await tx.delete(openbuchVertrauteBrowser).where(eq(openbuchVertrauteBrowser.userId, userId));
+      await vertrauenBeenden(tx, userId);
       const [rest] = await tx.select({ firma: zugaenge.firma }).from(zugaenge).where(eq(zugaenge.userId, userId)).limit(1);
       if (!rest) await kontoEntfernen(tx, userId);
     }),

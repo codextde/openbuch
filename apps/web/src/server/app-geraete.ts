@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, inArray, isNull } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { APP_CLIENT_ID, APP_CLIENT_ZEILE, APP_RECHTE, APP_REDIRECT, type AppRecht } from "../openbuch/app/vertrag.ts";
 import { isRolle, type Rolle } from "../lib/rollen.ts";
 import { withActor } from "./db/actor.ts";
@@ -73,8 +73,7 @@ async function rolleDer(userId: string, now: Date, q: Db | Tx = db): Promise<{ r
 export interface AppVerbindung {
   id: string;
   geraet: string;
-  /** Anmeldung, mit der die Person zugestimmt hat */
-  angemeldetAt: Date;
+  /** Die Person hat sich beim Verbinden mit Passkey, zweitem Faktor oder über SSO angemeldet */
   stark: boolean;
   seit: Date;
   /** SSO-Modus: wann der Anbieter die Person zuletzt bestätigt hat, sonst null */
@@ -83,6 +82,13 @@ export interface AppVerbindung {
 }
 
 const MINUTE_MS = 60_000;
+
+/** Wer Anmeldungen gerade bestätigt: der SSO-Anbieter, im Standardmodus niemand */
+const anbieter = (): string | null => (ssoOnly() ? env().OIDC_ISSUER! : null);
+
+/** Beim Start (sso-mode.ts): Nach einem Wechsel der Betriebsart lebt kein Gerät von vorher wieder auf, auch nicht nach dem Weg zurück */
+export const trenneFremdeGeraete = (): Promise<unknown> =>
+  withActor("system:app", (tx) => tx.delete(geraete).where(sql`${geraete.oidcIssuer} is distinct from ${anbieter()}`));
 
 const geraetZu = (id: string) => inZentrale(async () => (await db.select().from(geraete).where(eq(geraete.id, id)))[0]);
 
@@ -98,7 +104,7 @@ export async function verbindungZu(id: string, now = new Date()): Promise<AppVer
     appErlaubt(),
   ]);
   if (!token || !erlaubt) return null;
-  if (!geraet || geraet.userId !== token.responsibleId || geraet.firma !== aktuelleFirma().nr) {
+  if (!geraet || geraet.userId !== token.responsibleId || geraet.firma !== aktuelleFirma().nr || geraet.oidcIssuer !== anbieter()) {
     await beendeToken("system:app", id, now);
     return null;
   }
@@ -108,7 +114,6 @@ export async function verbindungZu(id: string, now = new Date()): Promise<AppVer
   return {
     id,
     geraet: geraet.geraet,
-    angemeldetAt: geraet.angemeldetAt,
     stark: geraet.stark,
     seit: geraet.verbundenAt,
     bestaetigtAt: rolle.bestaetigtAt,
@@ -133,23 +138,39 @@ export function appRechte(person: { role: Rolle } & KontoRechte, verlangt: reado
 
 export interface NeuesGeraet {
   geraet: string;
-  angemeldetAt: Date;
   stark: boolean;
+  /** Sitzung im Browser, aus der die Person zugestimmt hat */
+  sitzung: string;
 }
 
+/** Ob die Sitzung noch besteht. Beendet sie gerade jemand, wartet die Abfrage, bis das feststeht */
+const sitzungBesteht = (userId: string, sitzung: string): Promise<boolean> =>
+  inZentrale(() =>
+    db.transaction(async (tx) => {
+      const { session } = schema;
+      const zeile = and(eq(session.id, sitzung), eq(session.userId, userId));
+      return (await tx.select({ id: session.id }).from(session).where(zeile).for("key share")).length > 0;
+    }),
+  );
+
 /**
- * Legt Token und Gerät an; scheitert eines, entsteht keines. Unter derselben Sperre wie Sperren und Entfernen der Person, sonst
- * überlebte eine Verbindung, die im selben Augenblick entsteht.
+ * Legt Token und Gerät an; null, wenn die Zustimmung nicht mehr gilt. Wer Sitzungen beendet, löscht erst sie und dann die Geräte. Ist die
+ * Sitzung der Zustimmung danach noch da, findet er also auch dieses Gerät; ist sie weg, hat er es womöglich verpasst, und es endet hier.
  */
-export async function verbindeGeraet(
-  userId: string,
-  { geraet, angemeldetAt, stark }: NeuesGeraet,
-  token: Pick<typeof t.$inferInsert, "tokenHash" | "accessExpiresAt" | "refreshHash" | "expiresAt" | "scopes">,
-  now: Date,
-): Promise<string | null> {
+export async function verbindeGeraet(userId: string, { sitzung, ...angaben }: NeuesGeraet, token: NeuesToken, now: Date): Promise<string | null> {
+  const id = await legeAn(userId, angaben, token, now);
+  if (!id || (await sitzungBesteht(userId, sitzung))) return id;
+  await trenneGeraet("system:app", id, now);
+  return null;
+}
+
+type NeuesToken = Pick<typeof t.$inferInsert, "tokenHash" | "accessExpiresAt" | "refreshHash" | "expiresAt" | "scopes">;
+
+/** Scheitert Token oder Gerät, entsteht keines. Unter derselben Sperre wie Sperren und Entfernen der Person */
+async function legeAn(userId: string, { geraet, stark }: Omit<NeuesGeraet, "sitzung">, token: NeuesToken, now: Date): Promise<string | null> {
   await raeumeTote(userId, now);
   const id = crypto.randomUUID();
-  const zeile = { id, userId, firma: aktuelleFirma().nr, geraet, angemeldetAt, stark, verbundenAt: now, zuletztAt: now };
+  const zeile = { id, userId, firma: aktuelleFirma().nr, geraet, stark, oidcIssuer: anbieter(), verbundenAt: now, zuletztAt: now };
   return withActor(userId, async (tx) => {
     await lockTokenResponsibility(tx, userId);
     if (!(await appErlaubt(tx)) || !(await rolleDer(userId, now, tx))) return null;

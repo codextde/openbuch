@@ -36,9 +36,12 @@ const OIDC_PATHS = ["/sign-in/social", "/link-social", "/unlink-account"];
 /** Diese Endpunkte würden Provider-Tokens verarbeiten oder ausgeben; Haben speichert keine */
 const TOKEN_PATHS = ["/get-access-token", "/refresh-token", "/account-info"];
 
+/** Beenden alle Sitzungen, aber kein Handy mit der OpenBuch-App. „Überall abmelden“ beendet beides (modules/konto) */
+const NUR_SITZUNGEN = ["/revoke-sessions", "/revoke-other-sessions"];
+
 export function pathAllowed(path: string | undefined, sso: boolean): boolean {
   if (!path) return true;
-  if (TOKEN_PATHS.includes(path)) return false;
+  if (TOKEN_PATHS.includes(path) || NUR_SITZUNGEN.includes(path)) return false;
   if (sso) return !LOCAL_AUTH_PATHS.includes(path) && !path.startsWith("/passkey/") && !path.startsWith("/sign-in/passkey") && !path.startsWith("/two-factor/");
   return !OIDC_PATHS.includes(path) && !path.startsWith("/callback/");
 }

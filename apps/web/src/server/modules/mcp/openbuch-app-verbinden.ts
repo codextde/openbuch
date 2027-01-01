@@ -2,7 +2,7 @@ import { APP_RECHTE, type AppRecht } from "../../../openbuch/app/vertrag.ts";
 import { appRechte, verbindeGeraet } from "../../app-geraete.ts";
 import { freshLogin } from "../../frische-anmeldung.ts";
 import type { SessionUser } from "../../rollen.ts";
-import { checkAuthorizeRequest, mitCode, withQuery, type AuthorizeCheck, type AuthorizeParams } from "./oauth.ts";
+import { checkAuthorizeRequest, fehlerZurueck, mitCode, type AuthorizeCheck, type AuthorizeParams } from "./oauth.ts";
 import { OAuthError } from "./oauth-clients.ts";
 import { issueTokens } from "./oauth-refresh.ts";
 
@@ -24,14 +24,17 @@ export async function pruefeAppAnfrage({ scope, ...params }: AuthorizeParams): P
   const check = await checkAuthorizeRequest(params);
   const app = verlangt(scope);
   if (app || check.kind !== "ok") return { ...check, app: app ?? [] };
-  const error = { error: "invalid_scope", error_description: "Unbekanntes Recht.", state: check.state };
-  return { kind: "zurueck", url: withQuery(check.redirectUri, error), app: [] };
+  return { kind: "zurueck", url: fehlerZurueck(check.redirectUri, check.state, "invalid_scope", "Unbekanntes Recht."), app: [] };
 }
 
 /** Wer zustimmt. Aus der App heraus verbindet niemand ein weiteres Gerät: Dafür meldet man sich im Browser an */
-export type Zustimmender = Pick<SessionUser, "id" | "role" | "konto" | "rechte" | "schwach" | "signedInAt" | "stark" | "inApp">;
+export type Zustimmender = Pick<SessionUser, "id" | "role" | "konto" | "rechte" | "schwach" | "signedInAt" | "stark" | "inApp"> & {
+  /** Sitzung, aus der sie zustimmt; endet sie vor dem Einlösen, entsteht keine Verbindung */
+  sitzung: string;
+};
 
-export const darfVerbinden = ({ signedInAt, inApp }: Zustimmender, now = Date.now()): boolean => !inApp && freshLogin(signedInAt, now);
+export const darfVerbinden = ({ signedInAt, inApp }: Pick<SessionUser, "signedInAt" | "inApp">, now = Date.now()): boolean =>
+  !inApp && freshLogin(signedInAt, now);
 
 /** Entscheidung auf der Zustimmungsseite; zurück kommt die Adresse, mit der der Browser wieder die App öffnet */
 export async function entscheideAppAnfrage(
@@ -44,12 +47,12 @@ export async function entscheideAppAnfrage(
   const check = await pruefeAppAnfrage(params);
   if (check.kind === "fehler") throw new OAuthError("invalid_request", check.message);
   if (check.kind === "zurueck") return check.url;
-  if (!zulassen) return withQuery(check.redirectUri, { error: "access_denied", error_description: "Abgelehnt.", state: check.state });
+  if (!zulassen) return fehlerZurueck(check.redirectUri, check.state, "access_denied", "Abgelehnt.");
   // Wer einen Link zum Verbinden unterschiebt, bekäme sonst mit einem Klick in einer offenen Sitzung ein Gerät im fremden Konto
   if (!darfVerbinden(person, now)) throw new OAuthError("login_required", "Bitte zum Verbinden erneut im Browser anmelden.", 403);
   const abschluss = async (jetzt: Date) => {
     const tokens = issueTokens(jetzt, appRechte(person, check.app));
-    const angaben = { geraet, angemeldetAt: person.signedInAt, stark: person.stark === true };
+    const angaben = { geraet, stark: person.stark === true, sitzung: person.sitzung };
     const id = await verbindeGeraet(person.id, angaben, { ...tokens.columns, scopes: check.app }, jetzt);
     if (!id) throw new OAuthError("invalid_grant", "Die Zustimmung gilt nicht mehr.");
     return { id, response: tokens.response };

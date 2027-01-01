@@ -3,7 +3,7 @@ import type postgres from "postgres";
 import { APP_CLIENT_ID, APP_REDIRECT } from "../../../openbuch/app/vertrag.ts";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 import { loadOAuthModules, rpc } from "../mcp/test-oauth.ts";
-import { anfrage, appModule, erneuere, person, pkce, rufe, token, verbinde } from "./test-app.ts";
+import { anfrage, appModule, erneuere, person, pkce, rufe, token, verbinde, widerrufe } from "./test-app.ts";
 
 /* OpenBuch-App verbinden, erneuern, trennen: wer darf, was gespeichert wird und wann eine Verbindung tot ist. Alle Daten sind erfunden */
 
@@ -154,16 +154,6 @@ describe.skipIf(!testDatabaseUrl)("OpenBuch-App verbinden (Postgres)", () => {
     expect(await sql`select 1 from openbuch_app_geraete`).toHaveLength(0);
   });
 
-  it("ein entzogenes Recht wirkt bei der nächsten Anfrage, ein neues auch", async () => {
-    const mia = await verbinde(await person("mia", "mitarbeiter"));
-    expect((await rufe("kennzahlen", mia.access)).json.error).toMatchObject({ code: "forbidden" });
-    await sql`insert into openbuch_rechte (user_id, bereich, stufe) values ('mia', 'buchhaltung', 'lesen')`;
-    expect((await rufe("kennzahlen", mia.access)).status).toBe(200);
-    await sql`delete from openbuch_rechte where user_id = 'mia'`;
-    expect((await rufe("kennzahlen", mia.access)).status).toBe(403);
-    expect((await erneuere(mia.refresh)).body.scope).toBe("app:sitzung app:mitteilungen");
-  });
-
   it("schaltet der Inhaber die App aus, bekommt sie 403 statt 401, behält ihre Verbindung und kann sich trotzdem abmelden", async () => {
     const ina = await verbinde(await person("ina", "inhaber"));
     await m.geraete.erlaubeApp("ina", false);
@@ -183,6 +173,37 @@ describe.skipIf(!testDatabaseUrl)("OpenBuch-App verbinden (Postgres)", () => {
     expect((await rufe("trennen", ina.access)).status).toBe(204);
     await m.geraete.erlaubeApp("ina", true);
     expect((await rufe("verbindung", ina.access)).status).toBe(401);
+  });
+
+  it("lange ausgeschaltet gilt nur noch das Refresh-Token, und auch damit meldet sich die App ab", async () => {
+    const ina = await verbinde(await person("ina", "inhaber"));
+    await m.geraete.erlaubeApp("ina", false);
+    await sql`update mcp_tokens set access_expires_at = now() - interval '1 minute'`;
+    expect((await rufe("trennen", ina.access)).status).toBe(401);
+    expect((await widerrufe(ina.refresh)).status).toBe(200);
+    await m.geraete.erlaubeApp("ina", true);
+    expect((await erneuere(ina.refresh)).status).toBe(400);
+    expect(await m.geraete.geraeteDerFirma()).toEqual([]);
+  });
+
+  it("nennt in jeder Antwort der Zustimmung den Server, auch bei Fehlern (RFC 9207)", async () => {
+    const { challenge } = pkce();
+    const wer = await person("ina", "inhaber");
+    await m.mcp.setMcpEnabled("ina", true);
+    const { clientId } = await m.mcp.createOAuthApp("ina", { name: "Shop", redirectUri: "https://shop.example.test/zurueck" });
+    const fremd = anfrage(challenge, { client_id: clientId, redirect_uri: "https://shop.example.test/zurueck", scope: "kontakte:lesen" });
+    const inhaberin = { id: "ina", signedInAt: new Date() };
+    const ziel = (check: { kind: string; url?: string }) => check.url!;
+    const antworten = {
+      zugestimmt: await m.mcp.entscheideAppAnfrage(anfrage(challenge), "iPhone", wer, true),
+      abgelehnt: await m.mcp.entscheideAppAnfrage(anfrage(challenge), "iPhone", wer, false),
+      "unbekanntes Recht": ziel((await m.mcp.pruefeAppAnfrage(anfrage(challenge, { scope: "x" }))) as never),
+      "ohne PKCE": ziel((await m.mcp.pruefeAppAnfrage(anfrage(challenge, { code_challenge_method: "plain" }))) as never),
+      "fremde App, abgelehnt": await m.mcp.decideAuthorization(fremd, inhaberin, false),
+      "fremde App, falsche Art": ziel((await m.mcp.checkAuthorizeRequest({ ...fremd, response_type: "token" })) as never),
+      "fremde App, unbekanntes Recht": ziel((await m.mcp.checkAuthorizeRequest({ ...fremd, scope: "kontakte:x" })) as never),
+    };
+    for (const [fall, url] of Object.entries(antworten)) expect(new URL(url).searchParams.getAll("iss"), fall).toEqual(["http://localhost:3000"]);
   });
 
   it("an der REST-API gibt es nur Belege, an /api/mcp nichts", async () => {

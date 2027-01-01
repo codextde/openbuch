@@ -81,6 +81,14 @@ describe.skipIf(!testDatabaseUrl)("OpenBuch-App mit mehreren Firmen (Postgres)",
     expect((await in1(() => m.geraete.geraeteDerFirma())).map(({ geraet }) => geraet)).toEqual(["Von früher"]);
   });
 
+  it("andere Rechte in einer Firma trennen nur deren Geräte", async () => {
+    await in2(async () => verbinde(await person("ina", "mitarbeiter"), "Tablet"));
+    await test.zweite`insert into openbuch_rechte (user_id, bereich, stufe) values ('ina', 'belege', 'bearbeiten')`;
+    expect(await in2(() => m.geraete.geraeteDerFirma())).toEqual([]);
+    expect((await in1(() => rufe("verbindung", vorher.access))).status).toBe(200);
+    await in2(async () => verbinde(await person("ina", "mitarbeiter"), "iPhone"));
+  });
+
   it("gesperrt in einer Firma endet nur deren Verbindung; ein neues Passwort beendet alle", async () => {
     const [iphone] = await in2(() => m.geraete.geraeteDerFirma());
     await test.zweite`insert into "user" (id, name, email, role) values ('chefin', 'Cleo', 'cleo@example.test', 'inhaber') on conflict do nothing`;
@@ -96,5 +104,17 @@ describe.skipIf(!testDatabaseUrl)("OpenBuch-App mit mehreren Firmen (Postgres)",
     // Was die Zentrale beendet hat, steht danach auch im Änderungsprotokoll der Firma
     const [letztes] = await haupt`select actor, action from token_events order by at desc, id desc limit 1`;
     expect(letztes).toEqual({ actor: "system:app", action: "App getrennt: Von früher" });
+  });
+
+  it("nirgends mehr zugelassen, bleibt auch in der Zentrale kein Gerät stehen", async () => {
+    await in1(async () => verbinde(await person("ina", "inhaber"), "Letztes"));
+    await haupt`insert into "user" (id, name, email, role) values ('chefin', 'Cleo', 'cleo@example.test', 'inhaber') on conflict do nothing`;
+    const { lockAccount } = await import("../zugang/index.ts");
+    await in1(() => lockAccount("chefin", "ina"));
+    const { zugangAbgleichen } = await import("../../firmen/zugang.ts");
+    await zugangAbgleichen("chefin", "ina");
+    const { db } = await import("../../db/index.ts");
+    const { appGeraete } = await import("../../db/openbuch/app.ts");
+    expect(await kontext.inZentrale(() => db.select({ id: appGeraete.id }).from(appGeraete))).toEqual([]);
   });
 });

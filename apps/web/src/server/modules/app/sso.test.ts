@@ -23,15 +23,16 @@ describe.skipIf(!testDatabaseUrl)("OpenBuch-App im SSO-Modus (Postgres)", () => 
         body: body ? JSON.stringify(body) : undefined,
       }),
     );
-  async function anmelden(sub: string, groups: string[]): Promise<string> {
+  async function anmelden(sub: string, groups: string[], email = `${sub}@example.test`): Promise<string> {
     const beginn = await anfrage("/sign-in/social", "", { provider: "oidc", callbackURL: "/" });
     const url = new URL((await beginn.json()).url);
-    const code = provider.issue(url, { sub, email: `${sub}@example.test`, groups });
+    const code = provider.issue(url, { sub, email, groups });
     return cookieOf((await anfrage(`/callback/oidc?code=${code}&state=${url.searchParams.get("state")}`, cookieOf(beginn.headers))).headers);
   }
   const mitGeraet = async (sub: string, groups: string[]) => {
     const wer = (await angemeldet(await anmelden(sub, groups)))!;
-    return { ...(await verbinde({ ...wer, signedInAt: wer.signedInAt, stark: wer.stark === true, inApp: wer.inApp === true })), userId: wer.id };
+    const [offen] = await sql`select id from session where user_id = ${wer.id} and login_method is distinct from 'app' order by created_at desc limit 1`;
+    return { ...(await verbinde({ ...wer, stark: wer.stark === true, inApp: wer.inApp === true, sitzung: offen!.id as string })), userId: wer.id };
   };
   const bestaetigtVor = (userId: string, abstand: string) => sql`update sso_roles set confirmed_at = now() - ${abstand}::interval where user_id = ${userId}`;
 
@@ -80,15 +81,42 @@ describe.skipIf(!testDatabaseUrl)("OpenBuch-App im SSO-Modus (Postgres)", () => 
     expect((await rufe("verbindung", stb.access)).status).toBe(200);
   });
 
-  it("mit der Rolle ändern sich die Rechte, und wer beim Anbieter keine Gruppe mehr hat, verliert das Gerät sofort", async () => {
+  it("eine andere Rolle trennt das Gerät wie die Sitzungen, und wer beim Anbieter keine Gruppe mehr hat, verliert es sofort", async () => {
     const max = await mitGeraet("max", ["haben-inhaber"]);
     const { cookie } = await webAnsicht(max.access);
     await anmelden("max", ["haben-steuerberatung"]);
     expect(await angemeldet(cookie)).toBeNull();
-    expect((await rufe("mitteilungen", max.access)).status).toBe(403);
+    expect((await rufe("verbindung", max.access)).status).toBe(401);
+    const neu = await mitGeraet("max", ["haben-steuerberatung"]);
+    expect((await rufe("mitteilungen", neu.access)).status).toBe(403);
     await anmelden("max", ["familie"]);
-    expect((await rufe("verbindung", max.access)).status).toBe(401);
-    await anmelden("max", ["haben-inhaber"]);
-    expect((await rufe("verbindung", max.access)).status).toBe(401);
+    expect((await rufe("verbindung", neu.access)).status).toBe(401);
+    expect(await sql`select 1 from openbuch_app_geraete where user_id = ${max.userId}`).toHaveLength(0);
+    await anmelden("max", ["haben-steuerberatung"]);
+    expect((await rufe("verbindung", neu.access)).status).toBe(401);
+  });
+
+  it("ersetzt der Betreiber die Identität, lebt das Gerät der alten mit der Anmeldung der neuen nicht wieder auf", async () => {
+    const leo = await mitGeraet("leo", ["haben-inhaber"]);
+    const { ssoTakeover } = await import("../../db/sso-uebernahme.ts");
+    const antrag = { userId: leo.userId, issuer: provider.issuer, subject: "leo-neu", apply: true, replace: true };
+    expect(await ssoTakeover(sql, antrag, provider.issuer)).toMatchObject({ ok: true, applied: true });
+    await anmelden("leo-neu", ["haben-inhaber"], "leo@example.test");
+    expect((await rufe("verbindung", leo.access)).status).toBe(401);
+    expect((await erneuere(leo.refresh)).status).toBe(400);
+  });
+
+  it("ein Gerät aus der anderen Betriebsart gilt nicht, und der Start räumt es weg", async () => {
+    const ohneSso = () => sql`update openbuch_app_geraete set oidc_issuer = null where user_id = ${ina.userId}`;
+    const ina = await mitGeraet("ina", ["haben-inhaber"]);
+    await ohneSso();
+    expect((await rufe("verbindung", ina.access)).status).toBe(401);
+    const bleibt = await mitGeraet("kanzlei", ["haben-steuerberatung"]);
+    await mitGeraet("ina", ["haben-inhaber"]);
+    await ohneSso();
+    const { discardForeignSessions } = await import("../../sso-mode.ts");
+    await discardForeignSessions();
+    expect(await sql`select 1 from openbuch_app_geraete where user_id = ${ina.userId}`).toHaveLength(0);
+    expect((await rufe("verbindung", bleibt.access)).status).toBe(200);
   });
 });

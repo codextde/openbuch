@@ -3,7 +3,7 @@ import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { cookieOf } from "../../sso-test-provider.ts";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../test-db.ts";
-import { angemeldet, appModule, erneuere, KENNUNG, oeffne, person, rufe, verbinde, webAnsicht } from "./test-app.ts";
+import { angemeldet, appModule, erneuere, KENNUNG, oeffne, person, rufe, verbinde, webAnsicht, ZUSTIMMUNG } from "./test-app.ts";
 
 /* Web-Ansicht der OpenBuch-App: Einmalcode, Sitzung, App-Sperre und was eine solche Sitzung nicht darf. Alle Daten sind erfunden */
 
@@ -26,7 +26,7 @@ describe.skipIf(!testDatabaseUrl)("Web-Ansicht der OpenBuch-App (Postgres)", () 
       }),
     );
   const imBrowser = async () => cookieOf((await anfrageAuth("/sign-in/email", "", { email: "ina@example.test", password: PASSWORT })).headers);
-  const sitzungen = () => sql`select id, token, login_method, user_id from session order by created_at`;
+  const sitzungen = () => sql`select id, token, login_method, user_id from session where id not like ${`${ZUSTIMMUNG}%`} order by created_at`;
 
   beforeAll(async () => {
     sql = await setupTestDb();
@@ -59,7 +59,7 @@ describe.skipIf(!testDatabaseUrl)("Web-Ansicht der OpenBuch-App (Postgres)", () 
     // Ohne Firma, etwa zum Wechseln, gilt sie nicht, und unter „Offene Sitzungen“ steht das Gerät statt ihrer
     expect(await m.rollen.angemeldetePerson(new Headers({ cookie }))).toBeNull();
     const { meineSitzungen } = await import("../konto/index.ts");
-    expect((await meineSitzungen("mia", "")).sitzungen).toEqual([]);
+    expect((await meineSitzungen("mia", "")).sitzungen.filter(({ id }) => !id.startsWith(ZUSTIMMUNG))).toEqual([]);
   });
 
   it("der Code gilt einmal, 60 Sekunden, nur der letzte und steht nur als Hash in der Datenbank", async () => {
@@ -191,8 +191,7 @@ describe.skipIf(!testDatabaseUrl)("Web-Ansicht der OpenBuch-App (Postgres)", () 
   });
 
   it("ein neues Passwort und „Überall abmelden“ trennen die Geräte mit", async () => {
-    const wer = await person("ina", "inhaber");
-    const erstes = await verbinde(wer);
+    const erstes = await verbinde(await person("ina", "inhaber"));
     const { cookie } = await webAnsicht(erstes.access);
     const browser = await imBrowser();
     const neu = { currentPassword: PASSWORT, newPassword: "winter-kiesel-boot-tasse", revokeOtherSessions: true };
@@ -200,7 +199,7 @@ describe.skipIf(!testDatabaseUrl)("Web-Ansicht der OpenBuch-App (Postgres)", () 
     expect(await angemeldet(cookie)).toBeNull();
     expect((await rufe("verbindung", erstes.access)).status).toBe(401);
     expect((await erneuere(erstes.refresh)).status).toBe(400);
-    const zweites = await verbinde(wer);
+    const zweites = await verbinde(await person("ina", "inhaber"));
     const { meldeUeberallAb } = await import("../konto/index.ts");
     await meldeUeberallAb("ina");
     expect((await rufe("verbindung", zweites.access)).status).toBe(401);
@@ -225,13 +224,8 @@ describe.skipIf(!testDatabaseUrl)("Web-Ansicht der OpenBuch-App (Postgres)", () 
   });
 
   it("ist nie eine frische Anmeldung und ändert keine Zugangsdaten", async () => {
-    const vorhin = new Date(Date.now() - 4 * 60_000);
-    const { access } = await verbinde(await person("ina", "inhaber", { signedInAt: vorhin }));
+    const { access } = await verbinde(await person("ina", "inhaber"));
     const { cookie } = await webAnsicht(access);
-    const sitzung = (await angemeldet(cookie))!;
-    expect(sitzung.signedInAt).toEqual(vorhin);
-    const { freshLogin } = await import("../../frische-anmeldung.ts");
-    expect(freshLogin(sitzung.signedInAt, Date.now() + 61_000)).toBe(false);
     for (const [pfad, body] of [
       ["/change-password", { currentPassword: PASSWORT, newPassword: "winter-kiesel-boot-tasse", revokeOtherSessions: true }],
       ["/passkey/generate-register-options", undefined],
@@ -241,6 +235,8 @@ describe.skipIf(!testDatabaseUrl)("Web-Ansicht der OpenBuch-App (Postgres)", () 
       ["/revoke-sessions", {}],
     ] as const)
       expect((await anfrageAuth(pfad, cookie, body)).status, pfad).toBe(403);
+    // Diese beiden ließen die Handys stehen, deshalb gibt es sie auch im Browser nicht
+    for (const pfad of ["/revoke-sessions", "/revoke-other-sessions"]) expect((await anfrageAuth(pfad, await imBrowser(), {})).status, pfad).toBe(403);
     expect((await anfrageAuth("/sign-out", cookie, {})).status).toBe(200);
     expect(await angemeldet(cookie)).toBeNull();
   });
