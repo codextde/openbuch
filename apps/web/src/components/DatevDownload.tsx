@@ -8,7 +8,7 @@ import { datevZeitraumZuArt } from "../lib/datev-zeitraum.ts";
 import { EXPORT_HEADER, downloadFrom } from "../lib/download.ts";
 import { fokusWoanders } from "../lib/fokus-woanders.ts";
 import { errorMessage, formatDate } from "../lib/format.ts";
-import { jahrText, monateImJahr } from "../lib/jahre.ts";
+import { jahrText, laufendesJahr, monateImJahr } from "../lib/jahre.ts";
 import type { useAction } from "../lib/use-action.ts";
 import { getDatevSteuerVorschau } from "../server/functions/datev-export.ts";
 import { DatevBelegpaket } from "./datev/DatevBelegpaket.tsx";
@@ -51,9 +51,9 @@ export function DatevDownload({
   saved: boolean;
   empfehlung?: KanzleiEmpfehlung | undefined;
 } & Pick<ReturnType<typeof useAction>, "run" | "notice" | "setNotice">) {
-  const { wirtschaftsjahr, wirtschaftsjahrBeginn, heute } = useRouteContext({ from: "/_app" });
+  const { wirtschaftsjahr, wirtschaftsjahrBeginn, heute, berichtsTag } = useRouteContext({ from: "/_app" });
   const [vorgabe] = useState(() => datevVorgabe(empfehlung, years, heute, wirtschaftsjahrBeginn));
-  const [year, setYear] = useState(vorgabe.year ?? aktuellesJahr);
+  const [year, setYear] = useState(vorgabe.year ?? Math.min(aktuellesJahr, laufendesJahr(wirtschaftsjahrBeginn, berichtsTag)));
   const [zeitraumKey, setZeitraumKey] = useState(vorgabe.key);
   const [steuer, setSteuer] = useState<(typeof STEUER)[number]["value"]>(vorgabe.steuer);
   const [belege, setBelege] = useState(false);

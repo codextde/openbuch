@@ -3,6 +3,7 @@ import { FreierZeitraum } from "../../../components/FreierZeitraum.tsx";
 import { DateiKnoepfe } from "../../../components/konten/KontenKopf.tsx";
 import { zeitraeume } from "../../../components/Ledger.tsx";
 import { JahrAuswahl, ZeitraumAuswahl, Zeitraumwahl } from "../../../components/Zeitraumwahl.tsx";
+import { berichtsZeit } from "../../../openbuch/auswertungen/berichtszeit.ts";
 import { RechtLink } from "../../../openbuch/rechte/use-recht.tsx";
 import { NoticeBanner } from "../../../components/NoticeBanner.tsx";
 import { grenzeText } from "../../../components/ListenFilter.tsx";
@@ -22,7 +23,7 @@ export const Route = createFileRoute("/_app/buchungen/")({
   validateSearch: journalSuche,
   loaderDeps: ({ search: { jahr, monat, zeitraum, von, bis, nach } }) => ({ jahr, monat, zeitraum, von, bis, nach }),
   loader: ({ deps, context }) => {
-    const wahl = journalWahl(deps, context.wirtschaftsjahrBeginn);
+    const wahl = journalWahl(deps, context.wirtschaftsjahrBeginn, berichtsZeit(context));
     return getJournal({ data: { ...wahl.zeitraum, nach: deps.nach } }).then((entries) => ({ wahl, entries }));
   },
   head: () => ({ meta: [{ title: tabTitel("Buchungen") }], links: [{ rel: "stylesheet", href: styles }] }),

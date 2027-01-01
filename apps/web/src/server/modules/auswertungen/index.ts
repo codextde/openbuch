@@ -151,5 +151,6 @@ export { belegZahlungen, type PostenZahlung, zahlungenDerLetztenRechnung } from 
 export { datevVorgaenge } from "./datev-vorgaenge.ts";
 export { type BwaMonate, bwaMonate, bwaSumme, monateBis } from "./bwa-monate.ts";
 export { type Geschaeftsentwicklung, geschaeftsentwicklung } from "./geschaeftsentwicklung.ts";
+export { berichtsTag } from "./openbuch/berichtstag.ts";
 export { type OffeneArbeit, offeneArbeit } from "./offene-arbeit.ts";
 export { type Personensalden, personensalden, personensaldenDatei, type PersonenZeile } from "./personensalden.ts";

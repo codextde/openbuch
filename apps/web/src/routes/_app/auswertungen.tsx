@@ -59,7 +59,7 @@ export const Route = createFileRoute("/_app/auswertungen")({
   }),
   loaderDeps: ({ search }) => search,
   loader: async ({ deps, context }) => {
-    const year = deps.jahr ?? laufendesJahr(context.wirtschaftsjahrBeginn);
+    const year = deps.jahr ?? laufendesJahr(context.wirtschaftsjahrBeginn, context.berichtsTag);
     if (deps.kostenstellen) {
       const { monat, zeitraum, von, bis, kost1, kost2, modus } = deps;
       const data = await getKostenstellenBericht({
@@ -98,8 +98,8 @@ function ReportsPage() {
   const { bericht, kostenstellen, sphaeren, betriebe, betriebeUst, betriebeUstJahr } = Route.useLoaderData();
   const suche = Route.useSearch();
   const { jahr, monat, gruppe, betrieb, seite } = suche;
-  const { wirtschaftsjahrBeginn, wirtschaftsjahr } = Route.useRouteContext();
-  const jahrOderLaufendes = jahr ?? laufendesJahr(wirtschaftsjahrBeginn);
+  const { wirtschaftsjahrBeginn, wirtschaftsjahr, berichtsTag } = Route.useRouteContext();
+  const jahrOderLaufendes = jahr ?? laufendesJahr(wirtschaftsjahrBeginn, berichtsTag);
   if (kostenstellen) return <KostenstellenAnsicht data={kostenstellen} suche={{ ...suche, jahr: jahrOderLaufendes }} wj={wirtschaftsjahr} seite={seite ?? 1} />;
   if (sphaeren)
     return (
