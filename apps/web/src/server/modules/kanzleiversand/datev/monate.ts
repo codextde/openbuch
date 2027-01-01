@@ -1,4 +1,4 @@
-import { MONTHS } from "@haben/core";
+import { kalenderjahr, MONTHS } from "@haben/core";
 import { and, desc, eq } from "drizzle-orm";
 import { db, schema } from "../../../db/index.ts";
 import { datevUebertragungen, type DatevUmgebung, datevVerbindungen, type Uebertragungsstand } from "../../../db/openbuch/datev-verbindung.ts";
@@ -84,8 +84,8 @@ export async function datevMonate(umgebung: DatevUmgebung, jahr: number) {
   ]);
   const monate = Array.from({ length: 12 }, (_, i) => {
     const nr = ((Number(from.slice(5, 7)) - 1 + i) % 12) + 1;
-    const kalenderjahr = Number(from.slice(0, 4)) + (nr < Number(from.slice(5, 7)) ? 1 : 0);
-    const monat = `${kalenderjahr}-${String(nr).padStart(2, "0")}`;
+    const imJahr = kalenderjahr(from) + (nr < Number(from.slice(5, 7)) ? 1 : 0);
+    const monat = `${imJahr}-${String(nr).padStart(2, "0")}`;
     const eigene = buchungen.filter((e) => e.date.startsWith(monat));
     // Mit Stapel gehört ein Beleg zu den Monaten seiner Buchungen, sonst zu seinem Datum
     const quellen = new Set(belegbildQuellen(eigene).map((q) => q.id));
@@ -93,7 +93,7 @@ export async function datevMonate(umgebung: DatevUmgebung, jahr: number) {
     const werte = zahlen(eigene, schon, ihre);
     const letzte = laeufe.find((l) => l.monat === monat);
     return {
-      ...{ monat, zeitraum: `m${nr}`, titel: `${MONTHS[nr - 1]} ${kalenderjahr}`, ...werte, stand: monatsstand(werte, letzte) },
+      ...{ monat, zeitraum: `m${nr}`, titel: `${MONTHS[nr - 1]} ${imJahr}`, ...werte, stand: monatsstand(werte, letzte) },
       letzte: letzte ? { am: letzte.fertigAm ?? letzte.erstelltAm, meldung: letzte.meldung } : null,
     };
   });
@@ -174,7 +174,7 @@ export async function datevStoerungen(): Promise<DatevStoerung[]> {
     .from(u)
     .where(diese({ umgebung: "produktion", mandant: row.mandant }))
     .orderBy(u.monat, desc(u.erstelltAm));
-  const titel = (monat: string) => `${MONTHS[Number(monat.slice(5)) - 1]} ${monat.slice(0, 4)}`;
+  const titel = (monat: string) => `${MONTHS[Number(monat.slice(5)) - 1]} ${kalenderjahr(`${monat}-01`)}`;
   return [
     ...(row.entzogenAm
       ? [

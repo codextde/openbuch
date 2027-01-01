@@ -1,7 +1,9 @@
 import type postgres from "postgres";
+import { kleinunternehmerStand } from "../../auswertungen/test-umsatz-stand.ts";
+import { mitKontierung } from "../../belege/test-kontierung.ts";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../../test-db.ts";
-import { ACTOR, jpeg, legeBelegAn, legeFirmaAn, legeRechnungAn, WEBP } from "./test-datev-daten.ts";
+import { ACTOR, jpeg, legeFirmaAn, WEBP } from "./test-datev-daten.ts";
 import { starteDatevServer, type Stoerung, TESTCLIENT, type Testdatev } from "./test-datev.ts";
 
 // Keine KI-Auslesung im Test
@@ -17,6 +19,31 @@ const POST = /^POST .*\/extf-files\/import$/;
 const AUFTRAG = /^GET .*\/extf-files\/jobs\//;
 
 /* Ein Monat auf dem Weg zu DATEV, gegen die nachgebauten Schnittstellen in test-datev.ts */
+async function legeBelegAn(bytes: Uint8Array, filename: string, supplierName: string, documentDate: string, buchen = true): Promise<string> {
+  const documents = await import("../../belege/documents.ts");
+  const { id } = await documents.uploadDocument(ACTOR, { bytes, filename });
+  const angaben = { supplierName, supplierUstId: "", invoiceNumber: `RE-${documentDate}`, documentDate, dueDate: null, note: "" };
+  const betrag = { category: "telefon", payment: "bank", amounts: [{ taxRate: 1900, net: 10_000, tax: 1_900 }] } as const;
+  await documents.updateDocument(ACTOR, id, mitKontierung({ ...angaben, ...betrag, amounts: [...betrag.amounts] }));
+  if (buchen) await documents.bookDocument(ACTOR, id);
+  return id;
+}
+
+async function legeRechnungAn(issueDate: string): Promise<string> {
+  const invoices = await import("../../rechnungen/index.ts");
+  const contacts = await import("../../stammdaten/contacts.ts");
+  const kunde = await contacts.createContact(ACTOR, {
+    ...{ kundennummer: "", name: "Nord & Süd GmbH", strasse: "Kai 5", plz: "20457", ort: "Hamburg", land: "DE" },
+    ...{ email: "", ustId: "", iban: "", leitwegId: "", defaultFormat: null },
+  });
+  const entwurf = await invoices.createDraft(ACTOR, {
+    ...{ contactId: kunde.id, issueDate, serviceFrom: issueDate, serviceTo: issueDate, paymentTermDays: 14, format: "zugferd", note: "" },
+    taxTreatment: "regulaer",
+    lines: [{ description: "Beratung", quantity: 1000, unit: "Std.", unitPrice: 500_00, taxRate: 1900 }],
+  });
+  return (await invoices.finalizeInvoice(ACTOR, entwurf.id, kleinunternehmerStand)).id;
+}
+
 describe.skipIf(!testDatabaseUrl)("Übertragung an DATEV (Postgres)", { timeout: 60_000 }, () => {
   let sql: postgres.Sql;
   let m: typeof import("../index.ts");

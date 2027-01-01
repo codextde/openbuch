@@ -79,7 +79,7 @@ const MINUTE_MS = 60_000;
 /** Zwei Jahre ab der letzten Erneuerung (Anforderungen von DATEV an Schnittstellen, „long-term refresh token“) */
 export function gueltigBis(now: Date): Date {
   const bis = new Date(now);
-  bis.setUTCFullYear(bis.getUTCFullYear() + 2);
+  bis.setUTCMonth(bis.getUTCMonth() + 24);
   return bis;
 }
 

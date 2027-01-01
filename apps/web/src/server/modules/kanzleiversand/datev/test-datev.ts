@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { createServer, type IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
+import { kalenderjahrZeitraum } from "@haben/core";
 import type { DatevUmgebung } from "../../../db/openbuch/datev-verbindung.ts";
 import { type Anfrage, type Antwort, belegPruefen, dcoFehler, problem, stapelPruefen } from "./test-datev-pruefung.ts";
 
@@ -92,7 +93,7 @@ const jahr = (von: string, bis: string, laenge = 4, rahmen = 3) => ({ von, bis, 
 const DIENSTE = ["Buchungsdatenservice", "Belegbilderservice"];
 const normal = (name: string, werte: Partial<Testmandant> = {}): Testmandant => ({
   ...{ name, dienste: DIENSTE, belegeOnline: true, neu: true, stapel: "ok" },
-  jahre: [2024, 2025, 2026, 2027].map((j) => jahr(`${j}-01-01`, `${j}-12-31`)),
+  jahre: [2024, 2025, 2026, 2027].map(kalenderjahrZeitraum).map(({ von, bis }) => jahr(von, bis)),
   ...werte,
 });
 /** Nummern wie die Testmandanten von DATEV: 1 geht, 2 scheitert beim Stapel, 3 hat den Dienst nicht */

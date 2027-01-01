@@ -19,8 +19,8 @@ export interface Ziel {
 
 /** `uebertragungId` null: auf anderem Weg übergeben */
 export async function beanspruche(tx: Tx, { umgebung, mandant }: Ziel, buchungen: readonly string[], uebertragungId: string | null): Promise<void> {
-  for (let ab = 0; ab < buchungen.length; ab += JE_ANWEISUNG) {
-    const teil = buchungen.slice(ab, ab + JE_ANWEISUNG);
+  const teile = Array.from({ length: Math.ceil(buchungen.length / JE_ANWEISUNG) }, (_, i) => buchungen.slice(i * JE_ANWEISUNG, (i + 1) * JE_ANWEISUNG));
+  for (const teil of teile) {
     const neu = await tx
       .insert(s)
       .values(teil.map((buchungId) => ({ umgebung, mandant, buchungId, uebertragungId })))

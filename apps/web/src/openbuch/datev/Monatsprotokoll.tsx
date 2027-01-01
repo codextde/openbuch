@@ -2,6 +2,7 @@ import { Link, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
+import { EinklappAbschnitt } from "../../components/firma/EinklappAbschnitt.tsx";
 import { NewTabLink } from "../../components/NewTabLink.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { Status, type StatusLook } from "../../components/Status.tsx";
@@ -45,6 +46,7 @@ export function Monatsprotokoll({
   const entscheiden = useServerFn(decideDatev);
   const vermerken = useServerFn(markDatev);
   const aktion = useAction();
+  const [zeigtDa, setZeigtDa] = useState(false);
   const wahl = { umgebung, jahr, zeitraum: zeile.zeitraum };
   const gesperrt = busy || aktion.busy || zeile.stand === "laeuft";
   const danach = (tun: () => Promise<unknown>) =>
@@ -77,10 +79,15 @@ export function Monatsprotokoll({
         />
       )}
       {protokoll.belege.length > offen.length && (
-        <details>
-          <summary>{anzahl(protokoll.belege.length - offen.length, "Beleg liegt", "Belege liegen")} bei DATEV oder der Kanzlei</summary>
+        <EinklappAbschnitt
+          id="datev-belege-da"
+          titel="Übergebene Belege"
+          kurz={(protokoll.belege.length - offen.length).toLocaleString("de-DE")}
+          offen={zeigtDa}
+          onOffen={setZeigtDa}
+        >
           <Belege titel="Bei DATEV oder der Kanzlei" belege={protokoll.belege.filter((b) => b.fertig)} />
-        </details>
+        </EinklappAbschnitt>
       )}
       {darfSenden && zeile.stand !== "leer" && (
         <Nebenwege

@@ -206,7 +206,7 @@ export const DURCHLAEUFE = {
   // Webshop, Belegordner und die Seite Erweiterungen: nur dieser Server fragt den nachgebauten Shop auf SHOP_PORT und hat einen Belegordner
   erweiterungen: 191,
   // Direkte Übertragung an DATEV: nur dieser Server fragt das nachgebaute DATEV auf DATEV_PORT
-  "datev-direkt": 197,
+  "datev-direkt": 194,
   // Kontakte in OpenBuch: Einmalkunde, weitere Anschriften, Sammelaktionen, Zusammenführen, Kundenkonto und Import
   "openbuch-kontakte": 111,
   // Angestellte vom Einstellen bis zur gebuchten Entgeltabrechnung für Januar 2027: eigene Firma ohne weitere Mitarbeiter
@@ -516,7 +516,7 @@ export const SHOP_PORT = PORT + 192;
 export const CLOUD_PORT = PORT + 189;
 
 /** Nachgebaute Anmeldung und Schnittstellen von DATEV in datev-direkt.spec.ts (DATEV_API_URL) */
-export const DATEV_PORT = PORT + 198;
+export const DATEV_PORT = PORT + 195;
 
 /** Freigegebener Belegordner in erweiterungen.spec.ts (OPENBUCH_BELEGORDNER) */
 export const BELEGORDNER = join(tmpdir(), `openbuch-e2e-belegordner-${PORT}`);
