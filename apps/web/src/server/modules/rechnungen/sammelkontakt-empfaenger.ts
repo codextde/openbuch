@@ -75,6 +75,16 @@ export function empfaengerAusXml(xml: string): Empfaenger | undefined {
   }
 }
 
+/** Ob die E-Rechnung den Käufer mit USt-IdNr. nennt (BT-48), also als Unternehmen */
+export function kaeuferMitUstId(xml: string): boolean {
+  try {
+    const kaeufer = werte(readEInvoiceDocument(xml).root).get("BG-7");
+    return !!kaeufer && !!bereinigt(werte(kaeufer).get("BT-48")?.value);
+  } catch {
+    return false;
+  }
+}
+
 /** Was die Übernahme in den Käuferstand schreibt; nur, wenn der Kontakt jetzt ein Sammelkontakt ist */
 export function empfaengerDerUebernahme(p: Pick<TakenOverInvoice, "contact" | "xml" | "empfaenger">): Empfaenger | undefined {
   if (!p.contact.isSammelkontakt) return undefined;

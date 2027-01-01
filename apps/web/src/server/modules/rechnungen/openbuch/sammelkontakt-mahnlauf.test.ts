@@ -1,4 +1,6 @@
 import { MAHNPLAN_AUS } from "@haben/core";
+import { buildEInvoice } from "@haben/dokumente";
+import { sampleDocument } from "@haben/dokumente/samples";
 import nodemailer from "nodemailer";
 import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -68,7 +70,7 @@ describe.skipIf(!testDatabaseUrl)("Mahnlauf am Sammelkontakt (Postgres)", () => 
     await stamm.speichereFirmenMahnplan(actor, { ...MAHNPLAN_AUS, stufen: { ...MAHNPLAN_AUS.stufen, "1": stufe } });
   });
 
-  async function rechnung(empfaenger: Partial<typeof erika> & { name: string }) {
+  async function rechnung(empfaenger: Partial<typeof erika> & { name: string }, xml: string | null = null) {
     nummer += 1;
     const { id } = await fremd.adoptForeignInvoice(
       actor,
@@ -82,6 +84,7 @@ describe.skipIf(!testDatabaseUrl)("Mahnlauf am Sammelkontakt (Postgres)", () => 
       },
       new TextEncoder().encode(`%PDF-1.7\n% Original ${nummer}\n`),
       kleinunternehmerStand,
+      xml,
     );
     await sql`insert into mail_log (invoice_id, kind, recipient, subject, ok) values (${id}, 'rechnung', ${empfaenger.email || SHOP}, 'Rechnung', true)`;
     return id;
@@ -118,6 +121,31 @@ describe.skipIf(!testDatabaseUrl)("Mahnlauf am Sammelkontakt (Postgres)", () => 
       expect.stringMatching(/E-Mail-Adresse des Empfängers fehlt/),
       expect.stringMatching(/E-Mail-Adresse des Empfängers fehlt/),
     ]);
+  });
+
+  it("verlangt Pauschale und höheren Zins nur, wenn der Empfänger selbst ein Unternehmen ist, nicht wegen der Rechtsform am Sammelkontakt", async () => {
+    await sql`update contacts set kundenart = 'gmbh' where id = ${contactId}`;
+    await sql`update company set dunning = ${JSON.stringify({ baseRate: 152, fees: { "1": 0, "2": 0, "3": 0 }, deadlineDays: 10 })}::text::jsonb`;
+    const { "1": erste } = MAHNPLAN_AUS.stufen;
+    const mitKosten = { ...erste, modus: "vorbereiten" as const, zinsen: true, pauschale: true };
+    await stamm.speichereFirmenMahnplan(actor, {
+      stufen: { ...MAHNPLAN_AUS.stufen, "1": { ...erste, modus: "vorbereiten" }, "2": mitKosten },
+      verzug: "gesetz",
+    });
+    await rechnung(erika);
+    // Derselbe Einkauf eines Unternehmens: Seine E-Rechnung nennt die USt-IdNr. des Käufers
+    const nordwerk = { ...erika, name: "Nordwerk GmbH", email: "buchhaltung@nordwerk.example" };
+    const beleg = sampleDocument({ number: "WS-1", buyer: { ...nordwerk, ustId: "DE123456788" } });
+    await rechnung(nordwerk, (await buildEInvoice({ ...beleg, format: "zugferd" })).xml);
+    await freigeben();
+
+    const { bereit } = await erinnerung.zahlungserinnerungen("2026-11-16", { ...bank, umsaetzeBis: async () => () => "2026-11-16" });
+    const an = (name: string) => bereit.find((e) => e.customer.includes(name))!;
+    expect(an("Nordwerk")).toMatchObject({ level: 2, flatFee: 4_000, hinweise: [] });
+    expect(an("Erika")).toMatchObject({ level: 2, flatFee: 0, hinweise: [{ text: expect.stringMatching(/keine USt-IdNr\..*ohne Pauschale von 40 €/) }] });
+    // 5 statt 9 Prozentpunkte über dem Basiszinssatz
+    expect(an("Erika").interest).toBeGreaterThan(0);
+    expect(an("Erika").interest).toBeLessThan(an("Nordwerk").interest);
   });
 
   it("schreibt auch von der Rücknahme nur dem Empfänger", async () => {

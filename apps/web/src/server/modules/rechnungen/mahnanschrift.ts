@@ -7,7 +7,7 @@ import { mitKontaktanschrift } from "./invoice-document.ts";
 import { InvoiceError } from "./invoice-error.ts";
 import type { Invoice } from "./invoices.ts";
 import { adresseVomBeleg, empfaengerMitQuelle } from "./mail-empfaenger.ts";
-import { gespeicherterEmpfaenger, type EmpfaengerBeleg } from "./sammelkontakt-empfaenger.ts";
+import { gespeicherterEmpfaenger, type EmpfaengerBeleg, istUebernommen, kaeuferMitUstId } from "./sammelkontakt-empfaenger.ts";
 
 /** Für einen Brief braucht auch ein Kleinbetrag eine vollständige Anschrift. */
 function anschriftFehlt(e: Empfaenger | undefined, land: string): string | null {
@@ -94,10 +94,23 @@ export function mahnMail(beleg: { buyer: Buyer; contactId: string | null }) {
   return empfaengerMitQuelle(beleg.buyer.empfaenger ? { buyer: beleg.buyer, contactId: null } : beleg, "mahnung");
 }
 
+/** Empfänger hinter einem Sammelkontakt und seine Anschrift für einen Brief, oder was an ihr fehlt; null bei jedem anderen Kunden */
+export function briefempfaenger(beleg: EmpfaengerBeleg, kontakt: Briefkontakt) {
+  const ziel = hinterSammelkontakt(beleg, kontakt);
+  return ziel && { empfaenger: ziel.empfaenger ?? null, buyer: ziel.problem ? null : alsKaeufer(beleg.buyer!, ziel), problem: ziel.problem };
+}
+
+/** Der Empfänger selbst, nicht der Sammelkontakt: Pauschale und höheren Zins schuldet nur ein Unternehmen (§ 288 Abs. 2 und 5 BGB) */
+function istUnternehmen({ buyer, xml, ...beleg }: EmpfaengerBeleg): boolean {
+  if (buyer?.eigenerEmpfaenger) return !!buyer.ustId?.trim();
+  return istUebernommen(beleg) && xml !== null && kaeuferMitUstId(xml);
+}
+
 /** Wohin eine vorbereitete Mahnung am Sammelkontakt geht, und was dagegen spricht; null bei jedem anderen Kunden */
 export function erinnerungsAdresse(beleg: EmpfaengerBeleg, kontakt: Briefkontakt) {
   const ziel = hinterSammelkontakt(beleg, kontakt);
   if (!ziel) return null;
   const problem = ziel.problem ?? (ziel.email ? null : "Die E-Mail-Adresse des Empfängers fehlt auf der Rechnung. Mahne sie von Hand.");
-  return { to: ziel.email, name: ziel.empfaenger?.name ?? null, buyer: ziel.problem ? beleg.buyer : alsKaeufer(beleg.buyer!, ziel), problem };
+  const buyer = ziel.problem ? beleg.buyer : alsKaeufer(beleg.buyer!, ziel);
+  return { to: ziel.email, name: ziel.empfaenger?.name ?? null, buyer, problem, unternehmen: istUnternehmen(beleg) };
 }

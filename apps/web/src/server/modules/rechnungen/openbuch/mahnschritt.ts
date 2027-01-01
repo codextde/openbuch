@@ -47,6 +47,7 @@ export interface RechnungImLauf {
   problem: string | null;
   /** Tag, an dem sie das erste Mal per E-Mail hinausging */
   zugang: string | null;
+  /** Hinter einem Sammelkontakt zählt der Empfänger: nur mit eigener USt-IdNr. ein Unternehmen */
   kundenart: Kundenart;
   kunde: CustomerType;
   kontaktId: string;
@@ -67,6 +68,9 @@ export const gespeichertePlaene = async (): Promise<Mahnplaene> => {
   const [firma, kunden] = await Promise.all([firmenMahnplan(), kundenMahnplaene()]);
   return { firma, kunden };
 };
+
+const kundenartDahinter = (unternehmen: boolean, amKontakt: Kundenart): Kundenart =>
+  unternehmen ? "andere" : amKontakt === "privatperson" ? amKontakt : "ungeklaert";
 
 /** Festgeschriebene Rechnungen von Kunden im Mahnlauf, deren Fälligkeit vorbei ist oder die einen Ratenplan haben */
 export async function rechnungenImLauf(
@@ -98,7 +102,7 @@ export async function rechnungenImLauf(
       profil: sql<string | null>`${i.seller} -> 'profil' ->> 'id'`,
       externalSource: i.externalSource,
       lexofficeVoucherId: i.lexofficeVoucherId,
-      xml: sql<string | null>`case when ${c.isSammelkontakt} and ${i.buyer} -> 'empfaenger' is null then ${i.xml} end`,
+      xml: sql<string | null>`case when ${c.isSammelkontakt} or ${i.buyer} -> 'empfaenger' is not null then ${i.xml} end`,
       isSammelkontakt: c.isSammelkontakt,
       ...{ kontaktwege: kontaktwegeSpalten, kopf: { language: i.language, skonto: i.skonto, factoring: i.factoring, buyer: i.buyer, variant: i.variant } },
       gesendetAn: sql<string | null>`(select ${m.recipient} from ${m} where ${m.invoiceId} = ${i.id} and ${m.kind} = 'rechnung' and ${m.ok}
@@ -116,6 +120,7 @@ export async function rechnungenImLauf(
       const geltend = plan(contactId, erinnern);
       if (!imMahnlauf(geltend)) return [];
       const sammel = erinnerungsAdresse({ buyer: kopf.buyer, xml, externalSource, lexofficeVoucherId }, { ...kontaktwege, isSammelkontakt });
+      const kundenart = sammel ? kundenartDahinter(sammel.unternehmen, rest.kundenart) : rest.kundenart;
       const empfaenger = sammel ? empfaengerAus({ email: sammel.to }, null, "mahnung") : empfaengerAus(kopf.buyer, kontaktwege, "mahnung");
       // Hinter einem Sammelkontakt sind es mehrere Personen, auch mit derselben Adresse
       const gruppe = [contactId, empfaenger.to, rest.profil ?? "", ...(sammel?.name ? [sammel.name] : [])].join(" ");
@@ -125,7 +130,7 @@ export async function rechnungenImLauf(
           {
             ...rest,
             ...{ kontaktId: contactId, empfaenger, empfaengerName: sammel?.name ?? null, problem: sammel?.problem ?? null },
-            ...{ kopf: sammel ? { ...kopf, buyer: sammel.buyer } : kopf, kunde: mahnKundenart(rest.kundenart), plan: geltend, gruppe },
+            ...{ kopf: sammel ? { ...kopf, buyer: sammel.buyer } : kopf, kundenart, kunde: mahnKundenart(kundenart), plan: geltend, gruppe },
           },
         ] as const,
       ];
