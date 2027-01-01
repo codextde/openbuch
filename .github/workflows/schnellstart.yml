@@ -1,0 +1,40 @@
+name: Schnellstart von außen
+
+# Richtet die veröffentlichte Version ein wie jemand, der das README zum ersten Mal liest: derselbe Befehl, ohne Anmeldung bei
+# ghcr.io, danach Backup und Update. Fällt auf, wenn ein Image nicht öffentlich ist oder das neueste Release nicht lädt.
+on:
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+  pull_request:
+    paths: [.github/workflows/schnellstart.yml]
+
+permissions: {}
+
+jobs:
+  schnellstart:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - name: Der Befehl aus dem README
+        run: curl -fsSL https://raw.githubusercontent.com/codextde/openbuch/main/deploy/einrichten.sh | sh -s -- --lokal --ohne-fragen
+      - name: OpenBuch antwortet
+        run: |
+          set -euo pipefail
+          cd ~/openbuch
+          ./openbuch.sh status
+          curl -fsS http://localhost:3000/api/health
+          curl -fsSL http://localhost:3000/ | grep -q OpenBuch
+      - name: Backup und Update
+        run: |
+          set -euo pipefail
+          cd ~/openbuch
+          ./openbuch.sh sichern
+          ./openbuch.sh update
+          curl -fsS http://localhost:3000/api/health
+      - if: failure()
+        run: cd ~/openbuch && docker compose logs --tail 100
