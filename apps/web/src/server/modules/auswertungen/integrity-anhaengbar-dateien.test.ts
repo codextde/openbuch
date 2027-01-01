@@ -306,6 +306,7 @@ describe.skipIf(!testDatabaseUrl)("PDF und XML nur anhängbarer Tabellen gegen d
         "kapest_submissions",
         "lsta_submissions",
         "lstb_submissions",
+        "openbuch_elstam_sendungen",
         "order_confirmations",
         "postfach_requests",
         "sepa_direct_debits",
