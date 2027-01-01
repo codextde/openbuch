@@ -1,7 +1,9 @@
+import { datumDeutsch } from "@haben/core";
 import { buildRechtstextPdf } from "@haben/dokumente";
 import type postgres from "postgres";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { leeren, setupTestDb, testDatabaseUrl } from "../../../test-db.ts";
+import { today } from "../../../today.ts";
 import { kleinunternehmerStand } from "../../auswertungen/test-umsatz-stand.ts";
 import { pdfText } from "../test-pdf-text.ts";
 
@@ -150,6 +152,16 @@ describe.skipIf(!testDatabaseUrl)("E-Mails mit Vorlagen und Dateien (Postgres)",
     expect(await belege.mailsForQuote(quote)).toMatchObject([{ kind: "entwurf" }]);
     await belege.deleteQuoteDraft(actor, quote);
     expect(await sql`select count(*)::int as n from openbuch_mail_contents`).toEqual([{ n: 2 }]);
+  });
+
+  it("nennt im Text zum Entwurf das Datum, das auch im PDF steht, wenn das Festschreiben es setzt (#4545)", async () => {
+    await mail.saveMailTemplates(actor, { templates: { "entwurf:de": { subject: "Entwurf", body: "Entwurf vom {datum}" } }, namedTemplates: [] } as never);
+    const eingabe = { ...KOPF, contactId, paymentTermDays: 14, format: "xrechnung-cii" } as const;
+    const text = async (dateOnFinalize: boolean) =>
+      (await belegMail.belegMailDraft("rechnungsentwurf", (await belege.createDraft(actor, { ...eingabe, dateOnFinalize })).id)).body;
+    expect(await text(false)).toContain(datumDeutsch(KOPF.issueDate));
+    expect(await text(true)).toContain(datumDeutsch(today()));
+    await mail.saveMailTemplates(actor, { templates: {}, namedTemplates: [] });
   });
 
   it("schickt die Anhänge der Vorlage mit, abwählbar je E-Mail", async () => {

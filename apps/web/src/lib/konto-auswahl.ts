@@ -21,5 +21,6 @@ export const kontoWahl = (s: KontoSuche, beginnMonat: number, now = new Date()) 
 export const KONTO_FORMATE = ["pdf", "csv", "saldenbestaetigung"] as const;
 export type KontoFormat = (typeof KONTO_FORMATE)[number];
 
-export const kontoDateiAdresse = (id: string, format: KontoFormat, seite: KontoSeite, { von, bis }: Zeitraum) =>
-  `/api/kontaktkonto/${id}/${format}?${new URLSearchParams({ seite, von, bis })}`;
+/** `rechnung`: am Sammelkontakt eine Rechnung des Empfängers, für den die Saldenbestätigung ist */
+export const kontoDateiAdresse = (id: string, format: KontoFormat, seite: KontoSeite, { von, bis }: Zeitraum, rechnung?: string) =>
+  `/api/kontaktkonto/${id}/${format}?${new URLSearchParams({ seite, von, bis, ...(rechnung ? { rechnung } : {}) })}`;

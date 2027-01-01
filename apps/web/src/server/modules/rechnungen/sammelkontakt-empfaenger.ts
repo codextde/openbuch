@@ -75,6 +75,16 @@ export function empfaengerAusXml(xml: string): Empfaenger | undefined {
   }
 }
 
+/** Ob die E-Rechnung den Käufer mit USt-IdNr. nennt (BT-48), also als Unternehmen */
+export function kaeuferMitUstId(xml: string): boolean {
+  try {
+    const kaeufer = werte(readEInvoiceDocument(xml).root).get("BG-7");
+    return !!kaeufer && !!bereinigt(werte(kaeufer).get("BT-48")?.value);
+  } catch {
+    return false;
+  }
+}
+
 /** Was die Übernahme in den Käuferstand schreibt; nur, wenn der Kontakt jetzt ein Sammelkontakt ist */
 export function empfaengerDerUebernahme(p: Pick<TakenOverInvoice, "contact" | "xml" | "empfaenger">): Empfaenger | undefined {
   if (!p.contact.isSammelkontakt) return undefined;
@@ -99,4 +109,11 @@ export function kaeuferLautBeleg(
   beleg: Pick<Invoice, "buyer" | "externalSource" | "lexofficeVoucherId" | "format" | "currency" | "variant" | "gross" | "taxTreatment">,
 ): Buyer | null {
   return beleg.buyer && !istUebernommen(beleg) ? kaeuferAusEmpfaenger(beleg.buyer, beleg, land.inland) : null;
+}
+
+export type EmpfaengerBeleg = Pick<Invoice, "buyer" | "xml" | "externalSource" | "lexofficeVoucherId">;
+
+/** Empfänger aus dem Käuferstand, vor #4484 aus der gespeicherten E-Rechnung; die festgeschriebene Zeile bleibt, wie sie ist */
+export function gespeicherterEmpfaenger(beleg: EmpfaengerBeleg): Empfaenger | undefined {
+  return beleg.buyer?.empfaenger ?? (istUebernommen(beleg) && beleg.xml ? empfaengerAusXml(beleg.xml) : undefined);
 }

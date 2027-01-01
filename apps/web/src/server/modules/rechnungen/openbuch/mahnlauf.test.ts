@@ -244,6 +244,16 @@ describe.skipIf(!testDatabaseUrl)("Mahnlauf (Postgres)", () => {
     expect(angehalten).toEqual([expect.objectContaining({ level: 2, grund: expect.stringMatching(/nicht per E-Mail gesendet/) })]);
   });
 
+  it("hält nicht an, weil die Bank beim Abruf einen Kontostand von vor einigen Tagen nennt (FinTS, #4348)", async () => {
+    await stamm.speichereFirmenMahnplan(actor, ALLE_STUFEN);
+    await rechnung(await kontakt("Nordwerk GmbH"));
+    const abruf = { period_to: "2026-09-15", closing_balance: 10_000, created_at: "2026-09-22T04:00:00Z" };
+    await ohneTrigger(sql, (tx) => tx`update bank_imports set ${tx(abruf)}`);
+    expect((await liste("2026-09-22")).angehalten).toHaveLength(1);
+    await ohneTrigger(sql, (tx) => tx`update bank_imports set format = 'fints'`);
+    expect((await liste("2026-09-22")).bereit).toHaveLength(1);
+  });
+
   it("hält an, wenn für Zinsen der Basiszinssatz fehlt", async () => {
     await sql`update company set dunning = ${JSON.stringify({ baseRate: null, fees: { "1": 0, "2": 0, "3": 0 }, deadlineDays: 10 })}::text::jsonb`;
     await stamm.speichereFirmenMahnplan(actor, ALLE_STUFEN);

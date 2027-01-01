@@ -19,5 +19,6 @@ export {
   type FintsWeiter,
   type FintsZugang,
 } from "./sitzung.ts";
+export { fintsSpeichertage } from "./speicherzeitraum.ts";
 export type { BankAccount as FintsKonto, BankingInformation as FintsBankdaten, FinTSClient as FintsClient } from "lib-fints";
 export * from "./zahlung/index.ts";

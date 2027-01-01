@@ -55,6 +55,7 @@ export function kontokorrent<B extends KontoBewegung>(bewegungen: readonly B[], 
 }
 
 export interface OffenerVorgang {
+  vorgang: string;
   beleg: string;
   datum: string;
   betrag: Cents;
@@ -68,7 +69,7 @@ export function offeneVorgaenge(bewegungen: readonly KontoBewegung[], stichtag: 
   return [...je.values()].flatMap((vorgang) => {
     const offen = summe(vorgang);
     const erster = vorgang.find((b) => b.art === "beleg") ?? vorgang[0]!;
-    return offen === 0 ? [] : [{ beleg: erster.beleg, datum: erster.datum, betrag: erster.betrag, offen }];
+    return offen === 0 ? [] : [{ vorgang: erster.vorgang, beleg: erster.beleg, datum: erster.datum, betrag: erster.betrag, offen }];
   });
 }
 

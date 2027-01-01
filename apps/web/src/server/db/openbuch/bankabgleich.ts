@@ -1,8 +1,8 @@
 import { sql } from "drizzle-orm";
-import { bigint, boolean, integer, pgTable, primaryKey, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { bigint, boolean, date, integer, pgTable, primaryKey, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 import { bankAccounts, bankImports, bankTransactions, costCenters, documents, ownAccounts } from "../schema.ts";
 
-/* Tabellen von OpenBuch zum Bankabgleich; angelegt in drizzle-openbuch/bankabgleich_*.sql */
+/* Tabellen von OpenBuch zum Bankabgleich; angelegt in drizzle-openbuch/bankabgleich_*.sql und upstream5_*.sql */
 
 const zeitpunkt = (name: string) => timestamp(name, { withTimezone: true }).notNull().defaultNow();
 
@@ -84,6 +84,43 @@ export const importZurueckgenommen = pgTable("openbuch_import_zurueckgenommen", 
 
 /** Ein Import, der noch etwas belegt: weder zurückgenommen noch selbst die Rücknahme. Für Abfragen auf `bank_imports` */
 export const importGilt = sql`not exists (select 1 from openbuch_import_zurueckgenommen z where ${bankImports.id} in (z.import_id, z.gegen_import_id))`;
+
+/**
+ * Ältere FinTS-Importe beginnen beim angefragten Tag, auch wenn die Bank erst später geliefert hat (#4348).
+ * Im Anfangssaldo stecken die nachgeholten älteren Umsätze schon. Für die Wahl des ersten Auszugs zählt
+ * deshalb der erste Umsatz des Imports. Von übersprungenen Dubletten ist nur die Anzahl gespeichert.
+ * Bei einem vorne verkürzten Abruf sind es die jüngsten damals schon bekannten Umsätze des Zeitraums.
+ * Ein reiner Endsaldo enthält den Stichtag bereits, als Anfangssaldo gilt er erst am Folgetag.
+ */
+export function abgleichBeginn() {
+  const bi = bankImports;
+  const imZeitraum = sql`u.bank_account_id = ${bi.bankAccountId} and u.booking_date between ${bi.periodFrom} and ${bi.periodTo}`;
+  const neu = sql`(select min(u.booking_date) from bank_transactions u where ${imZeitraum} and u.import_id = ${bi.id})`;
+  const wiederholt = sql`(select min(d.booking_date) from (
+    select u.booking_date from bank_transactions u
+    where ${imZeitraum} and u.import_id <> ${bi.id} and u.created_at <= ${bi.createdAt}
+      and not exists (select 1 from ${importZurueckgenommen} z where u.import_id in (z.import_id, z.gegen_import_id))
+    order by u.booking_date desc limit ${bi.skipped}
+  ) d)`;
+  return sql<string>`case
+    when ${bi.format} <> 'fints' then ${bi.periodFrom}
+    when ${bi.added} = 0 and ${bi.skipped} = 0 then ${bi.periodTo} + 1
+    else coalesce(least(${neu}, ${wiederholt}), ${bi.periodFrom})
+  end`;
+}
+
+/** Ab wann ein Abruf über FinTS alle Umsätze kennt, wenn sein Zeitraum erst mit dem ersten gelieferten beginnt (#4348); nur anhängen */
+export const abrufBeginn = pgTable("openbuch_abruf_beginn", {
+  importId: uuid("import_id")
+    .primaryKey()
+    .references(() => bankImports.id),
+  ab: date("ab", { mode: "string" }).notNull(),
+});
+
+/** Ab wann ein Import alle Umsätze kennt: Davor kann einer fehlen, bis zu seinem ersten war nur Ruhe. Für Abfragen auf `bank_imports` */
+export const importKenntAb = sql<
+  string | null
+>`coalesce((select b.ab from openbuch_abruf_beginn b where b.import_id = ${bankImports.id}), ${bankImports.periodFrom})::text`;
 
 /** Ausgeblendete Umsätze; nur anhängen, es gilt die letzte Zeile */
 export const umsatzAusgeblendet = pgTable("openbuch_umsatz_ausgeblendet", {

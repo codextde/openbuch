@@ -1,4 +1,4 @@
-import { isBlankRow, parseCsv } from "../csv.ts";
+import { type CsvEnd, isBlankRow, parseCsv, splitCsv } from "../csv.ts";
 import { type ColumnMapping, suggestMapping } from "../csv-import/mapping.ts";
 import { CSV_DELIMITERS, type CsvDelimiter, type CsvEncoding, type CsvRow, decodeCsvBytes } from "../csv-import/read.ts";
 import { parseDate, parseDotAmount, parseGermanAmount } from "../text.ts";
@@ -10,11 +10,16 @@ import { templateMapping } from "./vorlagen.ts";
 /** Bis hierhin sucht Haben die Kopfzeile, wie die Erkennung der bekannten Banken (findHeaderRow) */
 const HEADER_SEARCH = 40;
 
+export interface BankCsvRow extends CsvRow {
+  /** Nur an der letzten Zeile der Datei: womit die Datei aufhört */
+  end?: CsvEnd;
+}
+
 export interface BankCsvFile {
   encoding: CsvEncoding;
   delimiter: CsvDelimiter;
   /** Nicht leere Datensätze; `line` zählt wie die Datei, die erste Zeile ist 1 */
-  records: CsvRow[];
+  records: BankCsvRow[];
 }
 
 /**
@@ -43,10 +48,11 @@ export function readBankCsv(bytes: Uint8Array): BankCsvFile | { error: string } 
   const binary = ["%PDF", "PK\u0003\u0004"].some((magic) => decoded.text.startsWith(magic)) || decoded.text.includes("\u0000");
   if (binary) return { error: "Die Datei ist keine CSV." };
   const delimiter = detectDelimiter(decoded.text);
+  const { rows, end } = splitCsv(decoded.text, delimiter);
   const records = ohneFehlerspalte(
-    parseCsv(decoded.text, delimiter)
-      .map((cells, i) => ({ line: i + 1, cells }))
-      .filter((r) => !isBlankRow(r.cells)),
+    rows
+      .map((cells, i): BankCsvRow => ({ line: i + 1, cells, ...(i === rows.length - 1 && { end }) }))
+      .filter((r) => !isBlankRow(r.cells) || r.end === "open-quote"),
   );
   if (records.length < 2) return { error: "Die Datei enthält keine Tabelle mit Kopfzeile und Umsätzen." };
   return { encoding: decoded.encoding, delimiter, records };

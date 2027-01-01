@@ -260,6 +260,27 @@
         "function": "public.haben_openbuch_webhook_vormerken()"
       },
       {
+        "table": "public.openbuch_abruf_beginn",
+        "name": "openbuch_abruf_beginn_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_abruf_beginn_append_only BEFORE DELETE OR UPDATE ON public.openbuch_abruf_beginn FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_abruf_beginn",
+        "name": "openbuch_abruf_beginn_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_abruf_beginn_audit AFTER INSERT ON public.openbuch_abruf_beginn FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_abruf_beginn",
+        "name": "openbuch_abruf_beginn_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_abruf_beginn_no_truncate BEFORE TRUNCATE ON public.openbuch_abruf_beginn FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_abwesenheiten",
         "name": "openbuch_abwesenheiten_audit",
         "enabled": "O",
@@ -3677,8 +3698,8 @@
         "config": [],
         "language": "sql",
         "securityDefiner": false,
-        "sourceHash": "a2525c9ab6853e7c664a213f5391dfc6d51a61c0bbc01d7408a79da1f29952d1",
-        "definitionHash": "9d3503ad968051b97f7684b41d925e33311fc304ffddfd79a109585a5a01ee70"
+        "sourceHash": "859611867521e4e372a4425d5c04290fe51be44318ac80e3f7ac10ab4aa737b1",
+        "definitionHash": "630ecdbaec7f0bdec7c65b818fd5873d512d3df7fa18d60c02c13b8e42a45d39"
       },
       {
         "name": "public.haben_check_advance_rechtsform()",

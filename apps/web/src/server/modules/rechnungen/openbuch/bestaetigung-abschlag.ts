@@ -132,7 +132,7 @@ export async function confirmationToAdvance(actor: string, confirmationId: strin
     const invoice = await insertDraft(
       tx,
       {
-        ...(await entwurfZurBestaetigung(tx, gesperrt, today)),
+        ...(await entwurfZurBestaetigung(tx, gesperrt, today, { dateOnFinalize: true })),
         serviceFrom: document.serviceFrom ?? null,
         serviceTo: document.serviceTo ?? null,
         variant: "abschlag",
@@ -148,7 +148,7 @@ export async function confirmationToAdvance(actor: string, confirmationId: strin
 
 /** Schlussrechnung über alles, was die Bestätigung nennt; zieht ihre festgeschriebenen Abschläge ab */
 export const confirmationToFinal = (actor: string, confirmationId: string, today: string): Promise<Invoice> =>
-  confirmationToInvoice(actor, confirmationId, today, { schluss: true });
+  confirmationToInvoice(actor, confirmationId, today, { schluss: true, dateOnFinalize: true });
 
 type Position = Bestaetigung["document"]["lines"][number];
 const alsArbeitszeile = (line: Position) => ({

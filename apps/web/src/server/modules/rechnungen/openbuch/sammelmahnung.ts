@@ -70,7 +70,7 @@ async function sendeMail(actor: string, mahnungen: readonly Geladen[], to: strin
   const attachments = await mitDateien({ kind: "sammelmahnung", language: "de", contactId: erste.invoice.contactId }, { dateien }, briefe);
   // Wie bei einer einzelnen (sendDunningMail), so spät wie möglich: Beim Erstellen der Anhänge kann jemand eine zurückgenommen haben
   for (const { dunning } of mahnungen) {
-    const jetzt = await loadDunning(dunning.id);
+    const jetzt = await loadDunning(dunning.id, to);
     if (jetzt.dunning.withdrawnAt) throw new MailError(ZURUECKGENOMMEN);
     await assertNotHeld(jetzt.invoice, today);
   }

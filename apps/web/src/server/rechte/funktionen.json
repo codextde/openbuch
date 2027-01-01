@@ -1166,6 +1166,7 @@
   "zahlungsdienstleister:savePspConnectionFn": "inhaber",
   "zahlungsdienstleister:removePspConnectionFn": "inhaber",
   "zahlungsdienstleister:syncPspNow": "bank",
+  "zahlungsdienstleister:backfillPspBankCreditsFn": "bank",
   "zahlungsdienstleister:checkPspAccessFn": "inhaber",
   "zahlungsdienstleister:startPspOAuthFn": "inhaber",
   "zahlungsdienstleister:getPspOAuthFn": "inhaber",

@@ -32,7 +32,8 @@ describe("Anfragen an Webshops und WebDAV-Ordner", () => {
     await expect(ausgehend("http://169.254.169.254/latest/meta-data/")).rejects.toThrow("Gesperrte Adresse");
   });
 
-  it("erreichen das eigene Netz nicht, wenn die Instanz nur öffentliche Ziele erlaubt", async () => {
+  // Der Shop wird mit Pausen mehrmals gefragt
+  it("erreichen das eigene Netz nicht, wenn die Instanz nur öffentliche Ziele erlaubt", { timeout: 20_000 }, async () => {
     expect(await imEigenenNetz("127.0.0.1")).toBe(true);
     expect(await imEigenenNetz("192.168.1.20")).toBe(true);
     expect(await imEigenenNetz("93.184.215.14")).toBe(false);

@@ -249,6 +249,7 @@ export async function quoteToInvoice(
   today: string,
   variant: "abschlag" | "schluss" | null = null,
   options: {
+    dateOnFinalize?: boolean;
     choices?: number[] | null;
     planLines?: PlanLinesFor;
     extraLines?: DraftInput["lines"];
@@ -294,9 +295,7 @@ export async function quoteToInvoice(
       locked.contactPersonId && (await contactPersonProblem(tx, locked.contactId, locked.contactPersonId)) === null ? locked.contactPersonId : null;
     const invoiceLines: DraftInput["lines"] = [...lines.map(positionAus), ...(options.extraLines ?? [])];
     // Zusatzzeilen der API (#2432) wie draftSchema prüfen (Zahl der Positionen, Gesamtrabatt); ohne sie hat finalizeQuote schon geprüft
-    if (options.extraLines?.length && variant !== "abschlag") {
-      pruefePositionen(invoiceLines, invoiceDiscountOf(locked).discount);
-    }
+    if (options.extraLines?.length && variant !== "abschlag") pruefePositionen(invoiceLines, invoiceDiscountOf(locked).discount);
     const invoice = await insertDraft(
       tx,
       {
@@ -305,6 +304,7 @@ export async function quoteToInvoice(
         bankverbindungId: await uebernommeneBankverbindung(tx, locked),
         letterheadProfileId,
         issueDate: today,
+        dateOnFinalize: options.dateOnFinalize,
         serviceFrom: newFinal ? today : locked.serviceFrom,
         serviceTo: newFinal ? null : locked.serviceTo,
         ...(await angabenAusAngebot(tx, locked, { intro: mitVorlage(locked).intro, company, contact, letterheadProfileId })),

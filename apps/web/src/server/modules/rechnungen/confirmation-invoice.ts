@@ -72,6 +72,7 @@ export async function confirmationFrame(invoiceId: string) {
 }
 
 export interface ConfirmationInvoiceOptions {
+  dateOnFinalize?: boolean;
   /** Menge je Position der Bestätigung; fehlt = je Position, was noch nicht berechnet ist (auch nicht in Entwürfen) */
   quantities?: { position: number; quantity: number }[];
   /** Ohne quantities: „geliefert“ berechnet nur, was festgeschriebene Lieferscheine geliefert haben, mit deren Lieferdaten als Leistungszeitraum */
@@ -217,7 +218,7 @@ export async function entwurfZurBestaetigung(
   tx: Tx,
   { gespeichert, confirmation, quote }: Pick<Awaited<ReturnType<typeof gesperrteBestaetigung>>, "gespeichert" | "confirmation" | "quote">,
   today: string,
-  options: Pick<ConfirmationInvoiceOptions, "note" | "deliveryAddress" | "payment"> = {},
+  options: Pick<ConfirmationInvoiceOptions, "note" | "deliveryAddress" | "payment" | "dateOnFinalize"> = {},
 ) {
   const doc = confirmation.document;
   const company = await loadCompany(tx);
@@ -239,6 +240,7 @@ export async function entwurfZurBestaetigung(
     ...(quote ? { bankverbindungId: await uebernommeneBankverbindung(tx, quote) } : {}),
     letterheadProfileId,
     issueDate: today,
+    dateOnFinalize: options.dateOnFinalize,
     ...zahlung,
     extras: { ...extras, dateKind: doc.dateKind ?? null },
     format: contact?.defaultFormat ?? (contact?.leitwegId ? "xrechnung-cii" : company.defaultFormat),

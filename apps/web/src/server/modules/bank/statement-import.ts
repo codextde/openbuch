@@ -31,9 +31,11 @@ import { sha256Of } from "../../storage.ts";
 import { merkeFunde, ohneZurueckgenommene } from "./import-zuruecknehmen.ts";
 import { quellenHinweis } from "./quellen.ts";
 import { normalizeIban } from "./accounts.ts";
+import { merkeKenntAb } from "./openbuch/abruf-kennt-ab.ts";
 import { dateiVorAbruf, stichtagAmKonto, type AbrufAusgelassen, type DateiStichtagModus } from "./datei-stichtag.ts";
 import { abrufNachStilllegungAblehnen, dateiBisStilllegung, type StilllegungAusgelassen } from "./datei-stilllegung.ts";
 import { dateiNachVonHand, letzterEintragVonHand, type VonHandAusgelassen } from "./datei-von-hand.ts";
+import { eckdaten, type ErsterImport, hatImport } from "./erster-import.ts";
 import { keineTestdatenImKonto } from "./testdaten.ts";
 import { futureDateHint } from "./import-hinweis.ts";
 import { today } from "../../today.ts";
@@ -54,6 +56,8 @@ export interface ImportResult {
   vonHandAusgelassen?: VonHandAusgelassen;
   /** Umsätze der Datei nach dem letzten Tag eines stillgelegten Kontos (#2899), nicht übernommen */
   stilllegungAusgelassen?: StilllegungAusgelassen;
+  /** Eckdaten der ersten Datei eines Kontos (#4420), zum Vergleich mit der Bank */
+  ersterImport?: ErsterImport;
   warnings: string[];
   gap: string | null;
   /** Meldung, wenn im Zeitraum schon Umsätze aus einem anderen Dateiformat liegen (#632) */
@@ -95,7 +99,7 @@ export async function importStatement(
 export async function storeStatement(
   tx: Tx,
   eingang: ParsedStatement,
-  source: { filename: string; sha256: string; csvMapping?: BankCsvMapping; amazonReportId?: string },
+  source: { filename: string; sha256: string; csvMapping?: BankCsvMapping; amazonReportId?: string; kenntAb?: string },
   accountId: string | null,
   stichtagModus?: DateiStichtagModus,
 ): Promise<ImportResult> {
@@ -136,6 +140,7 @@ export async function storeStatement(
     };
   }
   const continuity = await statementContinuity(tx, account.id, statement);
+  const ersterImport = stichtagModus && !(await hatImport(tx, account.id)) ? eckdaten(statement) : null;
   const transactions = await ohneZurueckgenommene(tx, account.id, withDedupHashes(statement.transactions));
   const known = await knownHashes(
     tx,
@@ -157,6 +162,8 @@ export async function storeStatement(
     alsoLock: [...planned.paypalMatches.values()].flat(),
   });
   const { importId, transactionIds } = await insertStatement(tx, account.id, statement, source, fresh, transactions.length - fresh.length);
+  // Nach Umsätzen von Hand beginnt der Import am Tag danach
+  if (!handTeil) await merkeKenntAb(tx, importId, statement, source.kenntAb);
   for (const [hash, originals] of planned.paypalMatches) {
     const id = transactionIds.get(hash);
     if (id) await paypalVerdachtSpeichern(tx, id, originals);
@@ -171,7 +178,7 @@ export async function storeStatement(
   // Ohne Quellenbindung ist auch eine innerhalb des Abrufs eindeutige Referenz kein Beleg über mehrere Abrufe.
   await recordDuplicateCandidates(tx, account.id, scanDays, new Set(transactionIds.values()));
   const result = await statementResult(tx, account, statement, continuity, fresh.length, transactions);
-  return { ...result, ...ausgelassen };
+  return { ...result, ...ausgelassen, ...(ersterImport && { ersterImport }) };
 }
 
 /** Konto finden, Saldenfolge zum vorigen Import prüfen und das Konto sperren, damit parallele Importe nichts doppelt anlegen */

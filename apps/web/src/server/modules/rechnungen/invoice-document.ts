@@ -153,8 +153,11 @@ export function withCurrentSeller(seller: Seller, company: Company): Seller {
  * (#914) und Anrede (#3847), Ansprechpartner und Kundennummer bleiben wie auf dem Beleg. Fehlt der Kontakt, gilt der Käufer
  * des Belegs. Die Kundenart (#781) hält nur das Angebot fest.
  */
-export async function withCurrentBuyer(q: Db | Tx, { kundenart: _kundenart, ...buyer }: Buyer, contactId: string | null): Promise<Buyer> {
-  const contact = contactId ? await heutigerKontaktVon(contactId, q) : null;
+export async function withCurrentBuyer(q: Db | Tx, buyer: Buyer, contactId: string | null): Promise<Buyer> {
+  return mitKontaktanschrift(buyer, contactId ? await heutigerKontaktVon(contactId, q) : null);
+}
+
+export function mitKontaktanschrift({ kundenart: _kundenart, ...buyer }: Buyer, contact: Awaited<ReturnType<typeof heutigerKontaktVon>>): Buyer {
   // An einen eigenen Empfänger statt der Anschrift am Kontakt geht auch der neue Brief
   if (!contact || buyer.eigenerEmpfaenger) return buyer;
   const { name, adresszusatz, strasse, plz, ort, land, vatTerritory, anrede, person } = contact;

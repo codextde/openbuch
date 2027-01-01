@@ -12,7 +12,7 @@ import { dunningHoldMessage, dunningHoldsFor } from "./dunning-hold.ts";
 import type { Versand } from "./external-finalize.ts";
 import { dunningMailDraft, loadDunning, sendDunningMail } from "./invoice-mail.ts";
 import { getInvoice, type Invoice } from "./invoices.ts";
-import { customerEmail } from "./mail-empfaenger.ts";
+import { mahnanschrift, mahnMail } from "./mahnanschrift.ts";
 import { geltendeMahnungen, letzteStufe, nextLevel } from "./mahnstufe.ts";
 import { importedDunnings } from "./mahnung-altbestand.ts";
 import { mahnTexte } from "./mahnung-texte.ts";
@@ -101,9 +101,9 @@ async function vorgaben(
   return { invoiceId, level, dueDate: addDays(today, dunning.deadlineDays), fee, flatFee, interest, ...texts[level] };
 }
 
-async function mailProblem(invoice: { buyer: unknown; contactId: string | null }): Promise<string | null> {
+async function mailProblem(invoice: Invoice): Promise<string | null> {
   if (!(await loadMailSettings())) return "Es ist kein E-Mail-Zugang eingerichtet (Einstellungen › E-Mail-Versand).";
-  if (!(await customerEmail(invoice, "mahnung"))) return "Der Kunde hat keine E-Mail-Adresse.";
+  if (!(await mahnMail({ buyer: await mahnanschrift(db, invoice), contactId: invoice.contactId })).to) return "Der Kunde hat keine E-Mail-Adresse.";
   return null;
 }
 
@@ -156,7 +156,7 @@ export async function grundFesthalten(actor: string, dunningId: string, to: stri
     if (await schonGesendet(dunningId)) return;
     const { dunning, invoice } = await loadDunning(dunningId);
     const subject = `${DUNNING_LEVELS[dunning.level as DunningLevel].label} ${invoice.number}`;
-    const empfaenger = to ?? (await customerEmail(invoice, "mahnung"));
+    const empfaenger = to ?? (await mahnMail(invoice)).to;
     await haltFest(actor, { kind: "mahnung", to: empfaenger, subject, invoiceId: invoice.id, dunningId }, grund);
   } catch (error) {
     reportInternalError("Grund eines gescheiterten Mahnungsversands", error);
