@@ -4,8 +4,6 @@ import { useServerFn } from "@tanstack/react-start";
 import { type ChangeEvent, type FormEvent, useId, useRef, useState } from "react";
 import { useAction } from "../../lib/use-action.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
-import { mitVoranmeldungFrage } from "../../lib/voranmeldung-rueckfrage.ts";
-import { alsFormular } from "../../openbuch/voranmeldung-formular.ts";
 import { lohnbuchungBuchenFn, lohnbueroDateiFn } from "../../server/functions/lohnbuero.ts";
 import { ConfirmDialog } from "../ConfirmDialog.tsx";
 import { DatumFeld } from "../DatumFeld.tsx";
@@ -129,7 +127,7 @@ function useDatei() {
 export function LohnbuchungForm({ data }: { data: FormularDaten }) {
   const navigate = useNavigate();
   const router = useRouter();
-  const buchen = mitVoranmeldungFrage(alsFormular(useServerFn(lohnbuchungBuchenFn)), "buchen", ({ ok }) => ok);
+  const buchen = useServerFn(lohnbuchungBuchenFn);
   const f = useLohnbuchung(data);
   const datei = useDatei();
   const { busy, notice, run } = useAction();
@@ -153,7 +151,7 @@ export function LohnbuchungForm({ data }: { data: FormularDaten }) {
       const formular = new FormData();
       formular.set("angaben", JSON.stringify(angabenVon(f, data.ersetzt?.id ?? null, gesehen)));
       for (const datei of [...(f.importDatei ? [f.importDatei] : []), ...unterlagen]) formular.append("file", datei);
-      const ergebnis = await buchen({ data: { form: formular } });
+      const ergebnis = await buchen({ data: formular });
       if (!ergebnis.ok) {
         setHinweise(ergebnis.hinweise);
         return;

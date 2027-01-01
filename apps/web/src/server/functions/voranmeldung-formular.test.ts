@@ -10,6 +10,22 @@ describe("bestätigte Voranmeldungen in einem Formular mit Datei", () => {
     expect(await sende(["2026-09", "2026-10"])).toEqual(["2026-09", "2026-10"]);
   });
 
+  it("schickt die Dateien mit der Bestätigung noch einmal, auch wenn der Versand sie im Formular ersetzt", async () => {
+    const form = new FormData();
+    for (const name of ["eins.pdf", "zwei.pdf"]) form.append("file", new File(["x"], name));
+    const namen: unknown[] = [];
+    const ersetzt = alsFormular(async ({ data }) => {
+      namen.push(data.getAll("file").map((datei) => (datei as File).name));
+      data.delete("file");
+    });
+    await ersetzt({ data: { form } });
+    await ersetzt({ data: { form, voranmeldungen: ["2026-09"] } });
+    expect(namen).toEqual([
+      ["eins.pdf", "zwei.pdf"],
+      ["eins.pdf", "zwei.pdf"],
+    ]);
+  });
+
   it("ohne Bestätigung fehlt das Feld", async () => {
     expect(await sende()).toBeUndefined();
   });

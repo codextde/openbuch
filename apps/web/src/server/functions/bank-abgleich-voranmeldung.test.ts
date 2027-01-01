@@ -83,23 +83,4 @@ describe.skipIf(!testDatabaseUrl)("Rückfrage zur abgegebenen Voranmeldung im Ba
     expect(await rufe(einnahmeErfassenFn, { angaben, file: null }, ["2026-09"])).toMatchObject({ status: "final" });
     expect(await rechnungen()).toBe(1);
   });
-
-  it("die Lohnbuchung eines Lohnbüros mit Firmenwagen", async () => {
-    const { lohnbuchungBuchenFn } = await import("./lohnbuero.ts");
-    const { HINWEIS_ARTEN, lohnbuchungSchema } = await import("../modules/lohnbuero/index.ts");
-    await firma(u, { kontenrahmen: "SKR03", versteuerung: "soll", rechtsform: "gmbh" });
-    const angaben = lohnbuchungSchema.parse({
-      ...{ id: crypto.randomUUID(), monat: "2026-09", zahltag: "2026-09-30", gesehen: [...HINWEIS_ARTEN] },
-      zeilen: [
-        { art: "gehaelter", betrag: 111_900 },
-        { art: "sachbezugKfz", betrag: 11_900 },
-        { art: "netto", betrag: 100_000 },
-      ],
-    });
-    const gebucht = async () => (await u.sql`select id from openbuch_lohnbuchungen`).length;
-    expect(await rufe(lohnbuchungBuchenFn, { angaben, dateien: [] })).toEqual({ status: "voranmeldung", betroffen: september(1_900) });
-    expect(await gebucht()).toBe(0);
-    expect(await rufe(lohnbuchungBuchenFn, { angaben, dateien: [] }, ["2026-09"])).toEqual({ ok: true, id: angaben.id });
-    expect(await gebucht()).toBe(1);
-  });
 });
