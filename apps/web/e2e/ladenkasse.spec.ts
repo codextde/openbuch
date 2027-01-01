@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { databaseUrlFuer } from "./durchlaeufe.ts";
+import { databaseUrlFuer, portFuer } from "./durchlaeufe.ts";
 import { axeVerstoesse, bestaetigen, durchlaufSeite, einrichten } from "./einrichtung.ts";
 import { gehe, mitServerAufrufen } from "./warten.ts";
 
@@ -19,7 +19,12 @@ let pageErrors: string[] = [];
 test.beforeAll(async ({ browser }) => {
   ({ page, pageErrors } = await durchlaufSeite(browser));
   await einrichten(page);
-  Object.assign(process.env, { DATABASE_URL: databaseUrlFuer("ladenkasse") });
+  Object.assign(process.env, {
+    DATABASE_URL: databaseUrlFuer("ladenkasse"),
+    BETTER_AUTH_URL: `http://localhost:${portFuer("ladenkasse")}`,
+    BETTER_AUTH_SECRET: "e2e-geheimnis-mindestens-zweiunddreissig-zeichen",
+    HABEN_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64"),
+  });
   const { createArticle } = await import("../src/server/modules/stammdaten/index.ts");
   const artikel = { unit: "Stk.", priceIncludesTax: true };
   await createArticle("system:ladenkasse-e2e", { ...artikel, number: "1", description: "Roggenbrot", unitPrice: 420, taxRate: 700, gtin: "4006381333931" });

@@ -76,7 +76,7 @@ export function Warenkorb({ waren, summe, letzter, busy, onMenge, onAbbrechen, o
   const [offen, setOffen] = useState(false);
   const stueck = waren.reduce((n, z) => n + z.stueck, 0);
   return (
-    <section className="lk-korb" aria-label="Verkauf" data-offen={offen || undefined} data-leer={waren.length === 0 || undefined}>
+    <section className="card lk-korb" aria-label="Verkauf" data-offen={offen || undefined} data-leer={waren.length === 0 || undefined}>
       <div className="lk-korb-kopf">
         <h2>{stueck === 0 ? "Verkauf" : `${stueck} Artikel`}</h2>
         {waren.length > 0 && (

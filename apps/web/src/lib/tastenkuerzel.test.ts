@@ -195,7 +195,7 @@ describe("Tastenkürzel an einer Stelle (#2453)", () => {
 
   it("hängt kein Kürzel an useTastenkuerzel vorbei an keydown", () => {
     // Diese Stellen schließen mit Esc, was sie selbst geöffnet haben (Flyout, Menü, aufgeklappter Name, Hilfe am Fragezeichen, offene Punkte am Status, Verlauf neben dem Editor); das sind keine
-    // Kürzel der Übersicht. Ein neues Kürzel kommt in lib/tastenkuerzel.ts und über useTastenkuerzel (DESIGN.md, Tastenkürzel).
+    // Kürzel der Übersicht. Die Ladenkasse lenkt nur Zeichen vom Scanner ins Suchfeld. Ein neues Kürzel kommt in lib/tastenkuerzel.ts und über useTastenkuerzel (DESIGN.md, Tastenkürzel).
     const erlaubt = [
       "components/EinklappKarte.tsx",
       "components/FirmaWechsler.tsx",
@@ -203,6 +203,7 @@ describe("Tastenkürzel an einer Stelle (#2453)", () => {
       "components/StatusPopover.tsx",
       "lib/use-tastenkuerzel.ts",
       "lib/use-voller-name.ts",
+      "openbuch/ladenkasse/Verkaufen.tsx",
       "openbuch/verlauf/VerlaufBlatt.tsx",
       "routes/_app.tsx",
     ];
