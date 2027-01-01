@@ -159,6 +159,9 @@ const PAGES = [
   "/einstellungen/webshops",
   "/einstellungen/amazon-business",
   "/einstellungen/belegordner",
+  "/einstellungen/datev",
+  "/einstellungen/datev?umgebung=sandbox",
+  "/exporte/datev",
   "/firmen",
   "/firmen/neu",
   // Frage nach der Postleitzahl, für jedes Token dieselbe; den Beleg dahinter prüft kundenportal.spec.ts
