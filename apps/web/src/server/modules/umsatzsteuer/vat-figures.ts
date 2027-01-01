@@ -1,5 +1,6 @@
 import {
   lastMonthOfPeriod,
+  periodKey,
   periodRange,
   type Cents,
   type Kost1Betrag,
@@ -10,6 +11,7 @@ import {
 } from "@haben/core";
 import { kleinunternehmerForMonth } from "../stammdaten/index.ts";
 import { entnahmeQuellen } from "./entnahme-quellen.ts";
+import { jeStand } from "./openbuch/je-stand.ts";
 import { vorsteuerAusBelegen } from "./vorsteuer-belege.ts";
 import { kennzahlenDerVoranmeldung } from "./umsaetze-nach-leistung.ts";
 import { ausbuchungsQuellen, rechnungsQuellen } from "./umsatz-quellen-rechnungen.ts";
@@ -177,7 +179,12 @@ export function vatFiguresContext(q: Db | Tx = db) {
  * Ist-Versteuerung: Umsatzsteuer nach Datum des zugeordneten Zahlungseingangs, bei Teilzahlungen anteilig. Soll: nach
  * Rechnungsdatum. Vorsteuer in beiden Fällen nach Belegdatum.
  */
-export async function computeVatFigures(period: VatPeriod, q: Db | Tx = db, context = vatFiguresContext(q)): Promise<VatFigures> {
+export function computeVatFigures(period: VatPeriod, q: Db | Tx = db, context?: ReturnType<typeof vatFiguresContext>): Promise<VatFigures> {
+  const rechne = () => kennzahlenDesZeitraums(period, q, context ?? vatFiguresContext(q));
+  return q === db && !context ? jeStand(periodKey(period), rechne) : rechne();
+}
+
+async function kennzahlenDesZeitraums(period: VatPeriod, q: Db | Tx, context: ReturnType<typeof vatFiguresContext>): Promise<VatFigures> {
   const { start, end } = periodRange(period);
   const versteuerung = await context.taxes.modeForYear(period.year);
   const advances = await context.advancePlans(period.year);
