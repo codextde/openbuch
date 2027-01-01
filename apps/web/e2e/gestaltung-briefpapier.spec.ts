@@ -300,41 +300,44 @@ test("Vorschau: Das Briefpapier bleibt auf einem langen Blatt so groß wie im PD
     await expect
       .poll(() => seiten.evaluateAll((bilder) => bilder.every((bild) => (bild as HTMLImageElement).complete && (bild as HTMLImageElement).naturalWidth > 0)))
       .toBe(true);
-    const { width, height } = (await blatt(page).boundingBox())!;
-    const a4Hoehe = (width * 297) / 210;
-    // Sonst prüft der Test nichts: Das Blatt muss deutlich länger sein als eine A4-Seite
-    expect(height).toBeGreaterThan(a4Hoehe * 1.3);
-    const bild = (await blatt(page).screenshot()).toString("base64");
     const leer = await page.context().newPage();
-    const [oben, darunter] = await leer.evaluate(
-      async ({ bild, punkte }) => {
-        const img = new Image();
-        img.src = `data:image/png;base64,${bild}`;
-        await img.decode();
-        const canvas = document.createElement("canvas");
-        canvas.width = img.width;
-        canvas.height = img.height;
-        const ctx = canvas.getContext("2d")!;
-        ctx.drawImage(img, 0, 0);
-        return punkte.map(([x, y]) => {
-          const [r, g, b] = ctx.getImageData(x!, y!, 1, 1).data;
-          // Farbmanagement des Screenshots verschiebt Werte um wenige Stufen
-          if (r! > 240 && g! < 20 && b! < 20) return "rot";
-          return r! > 240 && g! > 240 && b! > 240 ? "weiß" : `${r},${g},${b}`;
-        });
-      },
-      {
-        bild,
-        punkte: [
-          [Math.round(width * 0.02), Math.round(a4Hoehe * 0.05)],
-          [Math.round(width * 0.02), Math.round(a4Hoehe * 0.14)],
-        ],
-      },
-    );
+    // Für die Aufnahme eines Blatts, das höher ist als das Fenster, ordnet der Browser die Seite kurz neu an
+    await expect(async () => {
+      const { width, height } = (await blatt(page).boundingBox())!;
+      const a4Hoehe = (width * 297) / 210;
+      // Sonst prüft der Test nichts: Das Blatt muss deutlich länger sein als eine A4-Seite
+      expect(height).toBeGreaterThan(a4Hoehe * 1.3);
+      const bild = (await blatt(page).screenshot()).toString("base64");
+      const [oben, darunter] = await leer.evaluate(
+        async ({ bild, punkte }) => {
+          const img = new Image();
+          img.src = `data:image/png;base64,${bild}`;
+          await img.decode();
+          const canvas = document.createElement("canvas");
+          canvas.width = img.width;
+          canvas.height = img.height;
+          const ctx = canvas.getContext("2d")!;
+          ctx.drawImage(img, 0, 0);
+          return punkte.map(([x, y]) => {
+            const [r, g, b] = ctx.getImageData(x!, y!, 1, 1).data;
+            // Farbmanagement des Screenshots verschiebt Werte um wenige Stufen
+            if (r! > 240 && g! < 20 && b! < 20) return "rot";
+            return r! > 240 && g! > 240 && b! > 240 ? "weiß" : `${r},${g},${b}`;
+          });
+        },
+        {
+          bild,
+          punkte: [
+            [Math.round(width * 0.02), Math.round(a4Hoehe * 0.05)],
+            [Math.round(width * 0.02), Math.round(a4Hoehe * 0.14)],
+          ],
+        },
+      );
+      // Im PDF ist der rote Streifen 10 % einer A4-Seite hoch: bei 5 % rot, bei 14 % schon weiß
+      expect(oben).toBe("rot");
+      expect(darunter).toBe("weiß");
+    }).toPass({ timeout: 30_000 });
     await leer.close();
-    // Im PDF ist der rote Streifen 10 % einer A4-Seite hoch: bei 5 % rot, bei 14 % schon weiß
-    expect(oben).toBe("rot");
-    expect(darunter).toBe("weiß");
   } finally {
     await page.goto("/einstellungen?bereich=gestaltung");
     await warteAufHydrierung(page);
