@@ -22,11 +22,12 @@ const start = readdirSync(join(ausgabe, "server"))
   .find((name) => name !== undefined);
 if (!start) throw new Error("Einstieg nicht gefunden: Fehlt `bun run build`, oder heißt das Manifest von TanStack Start anders?");
 
-const dateien = startDateien(start, (datei) => readFileSync(join(assets, datei), "utf8"))
+const lies = (datei: string) => readFileSync(join(assets, datei), "utf8");
+const dateien = startDateien(start, lies)
   .map((datei) => ({ datei, bytes: groesse(datei) }))
   .sort((a, b) => b.bytes - a.bytes);
-// Nur der Einstieg allein hieße, dass der Build den Router anders lädt und die Messung nichts mehr misst
-if (dateien.length < 10) throw new Error(`Nur ${dateien.length} Dateien ab ${start}: Lädt der Einstieg den Router noch mit import()?`);
+// Ohne die Adressen der Seiten hieße es, dass der Build den Router anders lädt und die Messung nichts mehr misst
+if (!dateien.some(({ datei }) => lies(datei).includes("/_app/"))) throw new Error(`Keine Seite ab ${start}: Lädt der Einstieg den Router noch mit import()?`);
 
 const summe = dateien.reduce((s, d) => s + d.bytes, 0);
 console.log(`Code beim Start: ${kb(summe)} KB in ${dateien.length} Dateien (brotli), Grenze ${GRENZE_KB} KB`);
