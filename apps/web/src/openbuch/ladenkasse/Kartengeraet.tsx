@@ -63,163 +63,133 @@ const HINWEIS: Record<Anbieter, string> = {
   stripe: "Für Stripe Terminal mit einem Gerät, das selbst am Internet hängt (S700, S710, WisePOS E). Das Gerät legst du vorher im Stripe-Dashboard an.",
 };
 
+const NEU = "neu";
+
 function Verbinden({ kasse, onClose }: { kasse: Kasse; onClose: () => void }) {
   const router = useRouter();
-  const [suche, verbinde] = [useServerFn(sucheKartengeraeteFn), useServerFn(verbindeKartengeraetFn)];
+  const [suche, kopple, verbinde] = [useServerFn(sucheKartengeraeteFn), useServerFn(koppleKartengeraetFn), useServerFn(verbindeKartengeraetFn)];
   const { busy, notice, run } = useAction();
   const [zugang, setZugang] = useState<Zugang>({ anbieter: "sumup", schluessel: "", haendler: "" });
   const [geraete, setGeraete] = useState<Geraete | null>(null);
-  const [geraet, setGeraet] = useState("");
+  const [wahl, setWahl] = useState("");
+  const [code, setCode] = useState("");
+  const [name, setName] = useState("");
   const { anbieter } = zugang;
+  const koppeln = wahl === NEU;
   const aendere = (neu: Partial<Zugang>) => {
     setZugang((z) => ({ ...z, ...neu }));
     setGeraete(null);
+    setWahl("");
   };
   const zeige = (liste: Geraete) => {
     setGeraete(liste);
-    setGeraet((liste.find((g) => g.hinweis === "") ?? liste[0])?.id ?? "");
+    setWahl((liste.find((g) => g.hinweis === "") ?? liste[0])?.id ?? (anbieter === "sumup" ? NEU : ""));
   };
   const pruefung = useSubmitCheck({
     schluessel: zugang.schluessel.trim() ? null : "Trag den Schlüssel ein.",
     haendler: anbieter === "stripe" || zugang.haendler.trim() ? null : "Trag deine Händlernummer ein.",
+    code: !koppeln || /^[A-Za-z0-9]{8,9}$/.test(code.trim()) ? null : "Der Code auf dem Gerät hat acht oder neun Zeichen.",
+    name: !koppeln || name.trim() ? null : "Gib dem Gerät einen Namen.",
   });
   const absenden = async (event: FormEvent) => {
     event.preventDefault();
     if (!pruefung.check()) return;
-    if (!geraete) return void run(async () => zeige(await suche({ data: fuerServer(zugang) })));
-    if (!(await run(() => verbinde({ data: { kasseId: kasse.id, geraet, zugang: fuerServer(zugang) } })))) return;
+    if (koppeln) return void run(async () => zeige(await kopple({ data: { zugang: fuerServer(zugang), code, name } })));
+    if (!wahl) return void run(async () => zeige(await suche({ data: fuerServer(zugang) })));
+    if (!(await run(() => verbinde({ data: { kasseId: kasse.id, geraet: wahl, zugang: fuerServer(zugang) } })))) return;
     await router.invalidate();
     onClose();
   };
   return (
-    <>
-      <form ref={pruefung.form} noValidate onSubmit={absenden} id="lk-karte">
-        <fieldset className="fieldset-plain stack" disabled={busy}>
-          <Optionsfelder
-            label="Anbieter"
-            value={anbieter}
-            onChange={(neu: Anbieter) => aendere({ anbieter: neu, schluessel: "" })}
-            options={[
-              { value: "sumup", label: "SumUp" },
-              { value: "stripe", label: "Stripe" },
-            ]}
-          />
-          <p className="small muted" style={{ margin: 0 }}>
-            {HINWEIS[anbieter]}
-          </p>
-          <Field
-            label="API-Schlüssel"
-            hint={
-              anbieter === "sumup"
-                ? "Beginnt mit sup_sk_. Du legst ihn bei SumUp unter „Entwickler“ an."
-                : "Am besten ein eingeschränkter (rk_) mit Schreibrecht für PaymentIntents und Terminal."
-            }
-            error={pruefung.error("schluessel")}
-          >
+    <form ref={pruefung.form} noValidate onSubmit={absenden}>
+      <fieldset className="fieldset-plain stack" disabled={busy}>
+        <Optionsfelder
+          label="Anbieter"
+          value={anbieter}
+          onChange={(neu: Anbieter) => aendere({ anbieter: neu, schluessel: "" })}
+          options={[
+            { value: "sumup", label: "SumUp" },
+            { value: "stripe", label: "Stripe" },
+          ]}
+        />
+        <p className="small muted" style={{ margin: 0 }}>
+          {HINWEIS[anbieter]}
+        </p>
+        <Field
+          label="API-Schlüssel"
+          hint={
+            anbieter === "sumup"
+              ? "Beginnt mit sup_sk_. Du legst ihn bei SumUp in den Einstellungen für Entwickler an."
+              : "Am besten ein eingeschränkter (rk_) mit Schreibrecht für PaymentIntents und Terminal."
+          }
+          error={pruefung.error("schluessel")}
+        >
+          {(feld) => (
+            <input {...feld} type="password" autoComplete="off" required value={zugang.schluessel} onChange={(e) => aendere({ schluessel: e.target.value })} />
+          )}
+        </Field>
+        {anbieter === "sumup" && (
+          <Field label="Händlernummer" hint="Steht bei SumUp im Profil, etwa MH4H92C7." error={pruefung.error("haendler")}>
             {(feld) => (
               <input
                 {...feld}
-                type="password"
+                type="text"
                 autoComplete="off"
+                spellCheck={false}
                 required
-                value={zugang.schluessel}
-                onChange={(e) => aendere({ schluessel: e.target.value })}
+                value={zugang.haendler}
+                onChange={(e) => aendere({ haendler: e.target.value })}
               />
             )}
           </Field>
-          {anbieter === "sumup" && (
-            <Field label="Händlernummer" hint="Steht bei SumUp im Profil, etwa MH4H92C7." error={pruefung.error("haendler")}>
+        )}
+        {geraete && geraete.length > 0 && (
+          <Optionsfelder
+            label="Gerät"
+            value={wahl}
+            onChange={setWahl}
+            options={[
+              ...geraete.map((g) => ({ value: g.id, label: g.hinweis ? `${g.name} (${g.hinweis})` : g.name })),
+              ...(anbieter === "sumup" ? [{ value: NEU, label: "Neues Gerät koppeln" }] : []),
+            ]}
+          />
+        )}
+        {geraete?.length === 0 && anbieter === "stripe" && (
+          <p className="banner banner-info" role="status">
+            In deinem Stripe-Konto steht noch kein Gerät. Leg es dort unter „Terminal“ an und such noch einmal.
+          </p>
+        )}
+        {koppeln && (
+          <>
+            <p style={{ margin: 0 }}>Öffne am Solo „Verbindungen“, dann „API“ und „Verbinden“. Der Code gilt fünf Minuten.</p>
+            <Field label="Code vom Gerät" error={pruefung.error("code")}>
               {(feld) => (
                 <input
                   {...feld}
                   type="text"
                   autoComplete="off"
+                  autoCapitalize="characters"
                   spellCheck={false}
+                  maxLength={9}
                   required
-                  value={zugang.haendler}
-                  onChange={(e) => aendere({ haendler: e.target.value })}
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
                 />
               )}
             </Field>
-          )}
-          {geraete && geraete.length > 0 && (
-            <Optionsfelder
-              label="Gerät"
-              value={geraet}
-              onChange={setGeraet}
-              options={geraete.map((g) => ({ value: g.id, label: g.hinweis ? `${g.name} (${g.hinweis})` : g.name }))}
-            />
-          )}
-          {geraete?.length === 0 && (
-            <p className="banner banner-info" role="status">
-              {anbieter === "sumup"
-                ? "An deinem Konto ist noch kein Gerät gekoppelt."
-                : "In deinem Stripe-Konto steht noch kein Gerät. Leg es dort unter „Terminal“ an und such noch einmal."}
-            </p>
-          )}
-        </fieldset>
-      </form>
-      {geraete && anbieter === "sumup" && <Koppeln zugang={zugang} onGekoppelt={zeige} />}
-      <NoticeBanner notice={notice} />
+            <Field label="Name des Geräts" error={pruefung.error("name")}>
+              {(feld) => <input {...feld} type="text" maxLength={50} required value={name} onChange={(e) => setName(e.target.value)} />}
+            </Field>
+          </>
+        )}
+        <NoticeBanner notice={notice} />
+      </fieldset>
       <div className="actions">
         <button type="button" className="btn" disabled={busy} onClick={onClose}>
           Abbrechen
         </button>
-        {geraete?.length !== 0 && (
-          <button type="submit" form="lk-karte" className="btn btn-primary" disabled={busy}>
-            {busy ? "Einen Moment …" : geraete ? "Verbinden" : "Geräte suchen"}
-          </button>
-        )}
-      </div>
-    </>
-  );
-}
-
-/** SumUp koppelt ein Gerät mit einem Code, der fünf Minuten auf seinem Bildschirm steht */
-function Koppeln({ zugang, onGekoppelt }: { zugang: Zugang; onGekoppelt: (geraete: Geraete) => void }) {
-  const kopple = useServerFn(koppleKartengeraetFn);
-  const { busy, notice, run } = useAction();
-  const [code, setCode] = useState("");
-  const [name, setName] = useState("");
-  const pruefung = useSubmitCheck({
-    code: /^[A-Za-z0-9]{8,9}$/.test(code.trim()) ? null : "Der Code auf dem Gerät hat acht oder neun Zeichen.",
-    name: name.trim() ? null : "Gib dem Gerät einen Namen.",
-  });
-  return (
-    <form
-      ref={pruefung.form}
-      noValidate
-      className="stack"
-      aria-label="Neues Gerät koppeln"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (pruefung.check()) void run(async () => onGekoppelt(await kopple({ data: { zugang: fuerServer(zugang), code, name } })));
-      }}
-    >
-      <p style={{ margin: 0 }}>Neues Gerät: Öffne am Solo „Verbindungen“, dann „API“ und „Verbinden“. Der Code gilt fünf Minuten.</p>
-      <div className="lk-filter">
-        <Field label="Code vom Gerät" error={pruefung.error("code")}>
-          {(feld) => (
-            <input
-              {...feld}
-              type="text"
-              autoComplete="off"
-              autoCapitalize="characters"
-              spellCheck={false}
-              maxLength={9}
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-            />
-          )}
-        </Field>
-        <Field label="Name des Geräts" error={pruefung.error("name")}>
-          {(feld) => <input {...feld} type="text" maxLength={50} value={name} onChange={(e) => setName(e.target.value)} />}
-        </Field>
-      </div>
-      <NoticeBanner notice={notice} />
-      <div className="actions">
-        <button type="submit" className="btn" disabled={busy}>
-          {busy ? "Wird gekoppelt …" : "Koppeln"}
+        <button type="submit" className="btn btn-primary" disabled={busy}>
+          {busy ? "Einen Moment …" : koppeln ? "Koppeln" : wahl ? "Verbinden" : "Geräte suchen"}
         </button>
       </div>
     </form>

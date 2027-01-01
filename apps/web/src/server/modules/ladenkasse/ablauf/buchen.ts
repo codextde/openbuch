@@ -17,14 +17,7 @@ import {
 } from "../../../db/openbuch/ladenkasse.ts";
 import { fehlertext } from "../../../fehlertext.ts";
 import { today } from "../../../today.ts";
-import {
-  bucheLadenkassentag,
-  bucheRechnungszahlung,
-  kassenzeileGilt,
-  type Ladenkassentag,
-  storniereRechnungszahlung,
-  tageseinnahmeGebucht,
-} from "../../bank/index.ts";
+import { ladenbuch } from "../../bank/index.ts";
 import { ladeBon, ladeKasse, ladeVorgang } from "./lesen.ts";
 
 /*
@@ -36,7 +29,7 @@ const v = ladenkasseVorgaenge;
 const erster = alias(ladenkasseVorgaenge, "erster");
 
 /** Summen eines Kassentags, wie das Kassenbuch sie braucht */
-export async function tagessummen(tagId: string, q: Db | Tx = db): Promise<Pick<Ladenkassentag, "umsaetze" | "karten" | "bewegungen">> {
+export async function tagessummen(tagId: string, q: Db | Tx = db): Promise<Pick<ladenbuch.Ladenkassentag, "umsaetze" | "karten" | "bewegungen">> {
   // Ein Storno zählt zu dem, was er storniert: zum Umsatz oder zur Zahlung einer Rechnung
   const art = sql<string>`coalesce(${erster.art}, ${v.art})`;
   const steuern = await q
@@ -73,7 +66,7 @@ export async function tagessummen(tagId: string, q: Db | Tx = db): Promise<Pick<
 
 async function gebuchterTag(tx: Tx, tagId: string): Promise<boolean> {
   const rows = await tx.select({ id: ladenkasseBuchungen.tageseinnahmeId }).from(ladenkasseBuchungen).where(eq(ladenkasseBuchungen.tagId, tagId));
-  for (const { id } of rows) if (id && (await tageseinnahmeGebucht(tx, id))) return true;
+  for (const { id } of rows) if (id && (await ladenbuch.tageseinnahmeGebucht(tx, id))) return true;
   return false;
 }
 
@@ -91,7 +84,7 @@ export async function bucheAbschluss(actor: string, tagId: string, jetzt = new D
     if (row?.umgebung !== "echt" || (await gebuchterTag(tx, tagId))) return;
     const { tag, gezaehlt, kasseId } = row;
     const summen = await tagessummen(tagId, tx);
-    const { id } = await bucheLadenkassentag(
+    const { id } = await ladenbuch.bucheLadenkassentag(
       tx,
       actor,
       { datum: tag.tag, zNummer: tag.zNummer, kasse: tag.stammdaten.kasse.name, kassenId: kasseId, gezaehlt, ...summen },
@@ -117,7 +110,7 @@ export async function bucheRechnungsbon(actor: string, vorgangId: string, jetzt 
     if (vorgang.art === "rechnung") {
       const [storno] = await tx.select({ id: v.id }).from(v).where(eq(v.storniertId, vorgangId));
       if (storno) return;
-      const row = await bucheRechnungszahlung(
+      const row = await ladenbuch.bucheRechnungszahlung(
         tx,
         { invoiceId: vorgang.rechnungId!, betrag: bon.summe, datum, text: `Ladenkasse Beleg ${vorgang.nummer} · Rechnung ${vorgang.notiz}` },
         today(jetzt),
@@ -127,8 +120,8 @@ export async function bucheRechnungsbon(actor: string, vorgangId: string, jetzt 
     }
     const [zahlung] = await tx.select({ id: b.cashEntryId }).from(b).where(eq(b.vorgangId, vorgang.storniertId!));
     // Hat jemand die Zahlung schon im Kassenbuch storniert, ist nichts mehr zurückzunehmen
-    if (!zahlung?.id || !(await kassenzeileGilt(tx, zahlung.id))) return;
-    const row = await storniereRechnungszahlung(tx, zahlung.id, datum, `Ladenkasse Beleg ${vorgang.nummer}`);
+    if (!zahlung?.id || !(await ladenbuch.kassenzeileGilt(tx, zahlung.id))) return;
+    const row = await ladenbuch.storniereRechnungszahlung(tx, zahlung.id, datum, `Ladenkasse Beleg ${vorgang.nummer}`);
     await tx.insert(b).values({ vorgangId, cashEntryId: row.id, createdBy: actor });
   });
 }

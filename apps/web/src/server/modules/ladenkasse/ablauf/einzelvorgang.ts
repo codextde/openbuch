@@ -67,7 +67,7 @@ export async function fuehreAusInReihe(
       notiz,
     };
     const { vorgang } = await beginneVorgang(tx, bediener, kasseId, werte, jetzt);
-    const ohneArtikel = { artikelId: null, artikelnummer: "", gtin: "", einheit: "Stk", gvName: "" };
+    const ohneArtikel = { artikelId: null, artikelnummer: "", gtin: "", einheit: "Stk.", gvName: "" };
     await schreibePositionen(
       tx,
       id,

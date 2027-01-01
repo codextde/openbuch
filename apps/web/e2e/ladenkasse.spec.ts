@@ -21,7 +21,7 @@ test.beforeAll(async ({ browser }) => {
   await einrichten(page);
   Object.assign(process.env, { DATABASE_URL: databaseUrlFuer("ladenkasse") });
   const { createArticle } = await import("../src/server/modules/stammdaten/index.ts");
-  const artikel = { unit: "Stk", priceIncludesTax: true };
+  const artikel = { unit: "Stk.", priceIncludesTax: true };
   await createArticle("system:ladenkasse-e2e", { ...artikel, number: "1", description: "Roggenbrot", unitPrice: 420, taxRate: 700, gtin: "4006381333931" });
   await createArticle("system:ladenkasse-e2e", { ...artikel, number: "2", description: "Kerze", unitPrice: 990, taxRate: 1900 });
 });
@@ -66,8 +66,8 @@ test("richtet TSE, Kasse und Kartengerät ein", async () => {
   await expect(page.getByRole("heading", { name: "Nummern notieren" })).toBeVisible();
   await pruefeSeite();
   await mitServerAufrufen(page, () => page.getByRole("button", { name: "Notiert" }).click());
-  const kasse = page.getByRole("form", { name: /Kasse/ });
-  await kasse.getByLabel("Name", { exact: true }).fill("Tresen");
+  const kasse = page.getByRole("form", { name: "Kasse anlegen" });
+  await kasse.getByLabel("Name der Kasse").fill("Tresen");
   await mitServerAufrufen(page, () => kasse.getByRole("button", { name: "Kasse anlegen" }).click());
   await expect(page.getByText("Tresen (Testkasse)")).toBeVisible();
 

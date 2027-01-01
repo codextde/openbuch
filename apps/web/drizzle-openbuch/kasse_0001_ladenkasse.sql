@@ -485,21 +485,25 @@ CREATE TRIGGER openbuch_ladenkasse_buchungen_nur_echt BEFORE INSERT ON openbuch_
 
 -- Mit einer echten Kasse in Betrieb gibt es kein Bargeld von Kunden mehr an ihr vorbei. Tageseinnahmen einer anderen Kasse
 -- (Z-Bon) bleiben möglich, ebenso Stornos
+CREATE FUNCTION haben_openbuch_ladenkasse_in_betrieb(am date) RETURNS boolean
+LANGUAGE sql STABLE SET search_path = public, pg_temp AS $$
+  SELECT EXISTS (SELECT 1 FROM openbuch_ladenkassen k JOIN openbuch_ladenkasse_tse s ON s.id = k.tse_id
+                 WHERE s.umgebung = 'echt' AND am >= k.in_betrieb_am AND (k.ausser_betrieb_am IS NULL OR am <= k.ausser_betrieb_am));
+$$;
 CREATE FUNCTION haben_openbuch_ladenkasse_pflicht() RETURNS trigger
 LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 BEGIN
-  IF NEW.reverses_id IS NULL AND NEW.amount > 0 AND NEW.kind IN ('einnahme', 'rechnung')
-     AND EXISTS (SELECT 1 FROM openbuch_ladenkassen k JOIN openbuch_ladenkasse_tse s ON s.id = k.tse_id
-                 WHERE s.umgebung = 'echt' AND NEW.date >= k.in_betrieb_am AND (k.ausser_betrieb_am IS NULL OR NEW.date <= k.ausser_betrieb_am))
-     AND NOT EXISTS (SELECT 1 FROM openbuch_tageseinnahme_zeilen z WHERE z.cash_entry_id = NEW.id)
+  IF NOT EXISTS (SELECT 1 FROM openbuch_tageseinnahme_zeilen z WHERE z.cash_entry_id = NEW.id)
      AND NOT EXISTS (SELECT 1 FROM openbuch_ladenkasse_buchungen b WHERE b.cash_entry_id = NEW.id) THEN
     RAISE EXCEPTION 'Bargeld von Kunden geht über die Ladenkasse, damit die TSE den Verkauf aufzeichnet' USING ERRCODE = 'check_violation';
   END IF;
   RETURN NULL;
 END;
 $$;
+-- Ohne echte Kasse merkt sich die Transaktion nichts bis zu ihrem Ende
 CREATE CONSTRAINT TRIGGER openbuch_ladenkasse_pflicht AFTER INSERT ON cash_entries
-  DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION haben_openbuch_ladenkasse_pflicht();
+  DEFERRABLE INITIALLY DEFERRED FOR EACH ROW
+  WHEN (NEW.reverses_id IS NULL AND NEW.amount > 0 AND NEW.kind IN ('einnahme', 'rechnung') AND haben_openbuch_ladenkasse_in_betrieb(NEW.date)) EXECUTE FUNCTION haben_openbuch_ladenkasse_pflicht();
 
 -- ─── Nur anhängen, alles im Protokoll ────────────────────────────────────────
 

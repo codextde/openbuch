@@ -53,7 +53,7 @@ const wasFuerServer = (ware: NeueWare) => {
 const vorlaeufig = (id: string, ware: NeueWare, menge: number): VerkaufZeile[] =>
   ware.art === "code"
     ? []
-    : [{ id, text: ware.text, menge: menge * 1000, einheit: "Stk", einzelpreis: ware.preis, betrag: menge * ware.preis, steuer: ware.steuer }];
+    : [{ id, text: ware.text, menge: menge * 1000, einheit: "Stk.", einzelpreis: ware.preis, betrag: menge * ware.preis, steuer: ware.steuer }];
 
 export function useVerkauf(kasseId: string, anfang: LaufenderVerkauf | null) {
   const router = useRouter();

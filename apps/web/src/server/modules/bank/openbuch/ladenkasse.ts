@@ -12,8 +12,10 @@ import { lockCash } from "../cash-lock.ts";
 import { bucheKassenArt } from "../kasse-arten.ts";
 import { tageseinnahmeGilt } from "../tageseinnahme-lesen.ts";
 
+export { ladenkasseInBetrieb } from "./ladenkasse-pflicht.ts";
+
 /*
- * Was die Ladenkasse ins Kassenbuch schreibt: ihren Tagesabschluss als Tageseinnahme und bar bezahlte Rechnungen. Verkauft
+ * Was die Ladenkasse ins Kassenbuch schreibt, als `ladenbuch` öffentlich: ihren Tagesabschluss als Tageseinnahme und bar bezahlte Rechnungen. Verkauft
  * und signiert ist dann schon; scheitert die Buchung, bleibt der Abschluss gültig und lässt sich später buchen.
  */
 

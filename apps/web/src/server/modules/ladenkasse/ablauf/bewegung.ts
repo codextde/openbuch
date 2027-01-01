@@ -2,7 +2,7 @@ import { inCents, isEinzelunternehmen, KASSEN_BEWEGUNG_KEYS, KASSEN_BEWEGUNGEN, 
 import { z } from "zod";
 import type { Tx } from "../../../db/index.ts";
 import { today } from "../../../today.ts";
-import { rechnungAnDerKasse } from "../../bank/index.ts";
+import { ladenbuch } from "../../bank/index.ts";
 import { loadCompany } from "../../stammdaten/index.ts";
 import { LadenkasseError } from "../fehler.ts";
 import { schliesseVortag } from "./abschluss.ts";
@@ -50,7 +50,7 @@ export async function kassiereRechnung(bediener: Bediener, input: z.input<typeof
   const { id, kasseId, invoiceId, betrag: cents } = rechnungSchema.parse(input);
   await schliesseVortag(kasseId, jetzt);
   const vorbereite = async (tx: Tx): Promise<Omit<Einzelvorgang, "id">> => {
-    const { nummer, kunde, anteile } = await rechnungAnDerKasse(tx, invoiceId, cents, today(jetzt));
+    const { nummer, kunde, anteile } = await ladenbuch.rechnungAnDerKasse(tx, invoiceId, cents, today(jetzt));
     const text = `Rechnung ${nummer}`;
     return {
       art: "rechnung",

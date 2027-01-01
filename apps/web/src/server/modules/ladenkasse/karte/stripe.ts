@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { env } from "../../../env.ts";
 import { kartenAnfrage } from "./http.ts";
 import { KarteAbgelehntError, type Kartenanbieter, type Kartengeraet, type Kartenstand, KarteUnklarError } from "./schnittstelle.ts";
 
@@ -47,7 +46,7 @@ export function stripeKarten({ schluessel, geraet }: StripeZugang): Kartenanbiet
   const frage = (pfad: string, felder?: Record<string, string>, kopf: Record<string, string> = {}) =>
     kartenAnfrage({
       anbieter: "Stripe",
-      url: `${env().STRIPE_API_URL ?? "https://api.stripe.com"}/v1${pfad}`,
+      url: `https://api.stripe.com/v1${pfad}`,
       schluessel,
       grund,
       kopf: { "stripe-version": FASSUNG, ...(felder ? { "content-type": "application/x-www-form-urlencoded", ...kopf } : {}) },

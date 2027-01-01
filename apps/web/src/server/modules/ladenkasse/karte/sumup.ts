@@ -1,6 +1,5 @@
 import { apiBetragInCent } from "@haben/import";
 import { z } from "zod";
-import { env } from "../../../env.ts";
 import { kartenAnfrage } from "./http.ts";
 import { KarteAbgelehntError, type Kartenanbieter, type Kartengeraet, type Kartenstand, KarteUnklarError } from "./schnittstelle.ts";
 
@@ -54,7 +53,7 @@ export function sumupKarten({ schluessel, haendler, geraet }: SumupZugang): Kart
   const frage = (pfad: string, body?: unknown) =>
     kartenAnfrage({
       anbieter: "SumUp",
-      url: `${env().SUMUP_API_URL ?? "https://api.sumup.com"}${pfad}`,
+      url: `https://api.sumup.com${pfad}`,
       schluessel,
       grund,
       ...(body === undefined ? {} : { method: "POST" as const, body: JSON.stringify(body), kopf: { "content-type": "application/json" } }),

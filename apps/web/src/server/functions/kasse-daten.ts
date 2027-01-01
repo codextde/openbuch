@@ -3,7 +3,7 @@ import {
   barBezahlbareBelege,
   cashBalance,
   kasseEroeffenbar,
-  ladenkasseInBetrieb,
+  ladenbuch,
   latestCashCount,
   letzteTagesdifferenz,
   offeneErstattungen,
@@ -38,7 +38,7 @@ export async function kasseDaten(letzteNummer: number | null) {
     offeneKartenzahlungen(),
     offeneDifferenz(letzteNummer),
     offenesTrinkgeld(undefined, today()),
-    ladenkasseInBetrieb(today()),
+    ladenbuch.ladenkasseInBetrieb(today()),
   ]);
   return {
     kategorien: kategorien.filter((k) => k.art === "ausgabe"),

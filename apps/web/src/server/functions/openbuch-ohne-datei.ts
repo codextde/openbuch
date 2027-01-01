@@ -7,7 +7,7 @@ import { kleinunternehmerStand } from "../modules/auswertungen/index.ts";
 import {
   bauabzugBuchen,
   bauabzugVorschlag,
-  ladenkasseInBetrieb,
+  ladenbuch,
   offenerBeleg,
   privatZahlen,
   privatZahlungSchema,
@@ -113,7 +113,7 @@ export const getZahlungswege = createServerFn({ method: "GET" })
       verrechenbareBelege(beleg),
       bauabzugVorschlag(beleg),
       isPersonengesellschaft(rechtsform) ? listGbrPartners() : null,
-      ladenkasseInBetrieb(today()),
+      ladenbuch.ladenkasseInBetrieb(today()),
     ]);
     return { offen: beleg.offen, heute: today(), rechtsform, partners, gegenbelege, bauabzug, ladenkasse };
   });

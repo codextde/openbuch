@@ -106,7 +106,7 @@ async function wareVon(tx: Tx, was: z.output<typeof position>["was"], tag: TagRo
   if (was.art !== "frei") return artikelWare(await findeArtikel(tx, was), kleinunternehmer);
   const steuer = verkaufsSteuern(kleinunternehmer).find((s) => s === was.steuer);
   if (!steuer) throw new LadenkasseError("Diese Steuer passt nicht zu deiner Firma. Lade die Seite neu.");
-  return { artikelId: null, artikelnummer: "", gtin: "", text: was.text, einheit: "Stk", einzelpreis: was.betrag, steuer };
+  return { artikelId: null, artikelnummer: "", gtin: "", text: was.text, einheit: "Stk.", einzelpreis: was.betrag, steuer };
 }
 
 /** Der Kunde wartet nicht auf die TSE: Ihr Beginn läuft im Hintergrund, und das Bezahlen wartet darauf */

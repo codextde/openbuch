@@ -102,7 +102,7 @@
         "table": "public.cash_entries",
         "name": "openbuch_ladenkasse_pflicht",
         "enabled": "O",
-        "definition": "CREATE CONSTRAINT TRIGGER openbuch_ladenkasse_pflicht AFTER INSERT ON public.cash_entries DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_ladenkasse_pflicht()",
+        "definition": "CREATE CONSTRAINT TRIGGER openbuch_ladenkasse_pflicht AFTER INSERT ON public.cash_entries DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (((new.reverses_id IS NULL) AND (new.amount > 0) AND (new.kind = ANY (ARRAY['einnahme'::text, 'rechnung'::text])) AND public.haben_openbuch_ladenkasse_in_betrieb(new.date))) EXECUTE FUNCTION public.haben_openbuch_ladenkasse_pflicht()",
         "function": "public.haben_openbuch_ladenkasse_pflicht()"
       },
       {
@@ -4467,6 +4467,14 @@
         "definitionHash": "a5c112c5abbefaac59ebec3c4dcafc0e1410cfdddbc21076f31ce577d8890d4d"
       },
       {
+        "name": "public.haben_openbuch_ladenkasse_in_betrieb(am date)",
+        "config": ["search_path=public, pg_temp"],
+        "language": "sql",
+        "securityDefiner": false,
+        "sourceHash": "68ef15e643f1ed5aba87caa34eba35f1b7621dc8f301443d34084eb9f354f1af",
+        "definitionHash": "9b9cd4a3cf812a069638d34a125de50aff3729593313a168d861aa2328d8e415"
+      },
+      {
         "name": "public.haben_openbuch_ladenkasse_karte_offen()",
         "config": ["search_path=public, pg_temp"],
         "language": "plpgsql",
@@ -4511,8 +4519,8 @@
         "config": ["search_path=public, pg_temp"],
         "language": "plpgsql",
         "securityDefiner": false,
-        "sourceHash": "1ce56b178d963bf713dbad87788f8e13cd708cd8f2d8c9bbfe10cca0502f8825",
-        "definitionHash": "b39f178211f6720c7462ce95ef4d7bef2cc3545f8aab71afd77d5978a6f7acef"
+        "sourceHash": "c290a7fddc354a86bc00b6837324ce33d1ad8b4d54d54b445710ff025b59c9b2",
+        "definitionHash": "7e70cf159822a81b29e3f711c67ec0e66224b1210401cf046d85aac43feada02"
       },
       {
         "name": "public.haben_openbuch_ladenkasse_summe()",
