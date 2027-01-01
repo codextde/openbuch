@@ -1,6 +1,7 @@
 import { type ImportMovement, knownMovement, LAUFENDE_REFERENZ, type ParsedTransaction, transactionHash } from "@haben/import";
 import { and, eq, inArray, ne, or, type SQL, sql } from "drizzle-orm";
 import { schema, type Tx } from "../../db/index.ts";
+import { importGilt } from "../../db/openbuch/bankabgleich.ts";
 import { sha256Of } from "../../storage.ts";
 
 /*
@@ -114,7 +115,7 @@ function amPruefwert(rows: readonly Row[], verbunden: readonly Verbunden[], bewe
 
 export type Vorkommen = Map<string, { id: string; hash: string; name: string }[]>;
 
-/** Dubletten-Hashes der gespeicherten Umsätze je Inhalt; die Vorkommen können Lücken haben, wo ein Dateiumsatz verbunden ist */
+/** Dubletten-Hashes der geltenden Umsätze je Inhalt; die Vorkommen können Lücken haben, wo ein Dateiumsatz verbunden ist */
 async function gespeicherteVorkommen(tx: Tx, accountId: string, days: string[]): Promise<Vorkommen> {
   if (days.length === 0) return new Map();
   const t = schema.bankTransactions;
@@ -129,7 +130,8 @@ async function gespeicherteVorkommen(tx: Tx, accountId: string, days: string[]):
       purpose: t.purpose,
     })
     .from(t)
-    .where(and(eq(t.bankAccountId, accountId), inArray(t.bookingDate, days)));
+    .innerJoin(schema.bankImports, eq(schema.bankImports.id, t.importId))
+    .where(and(eq(t.bankAccountId, accountId), inArray(t.bookingDate, days), importGilt));
   return gruppiert(umsaetze, (umsatz) => transactionHash({ ...umsatz, counterpartyIban: umsatz.counterpartyIban ?? undefined }, 0));
 }
 
