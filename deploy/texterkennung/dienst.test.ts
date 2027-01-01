@@ -31,7 +31,7 @@ describe("Texterkennung als HTTP-Dienst", () => {
     const adresse = await starte('echo "$*"; cat');
     const antwort = await seite(adresse, "inhalt des bilds");
     expect(antwort.status).toBe(200);
-    expect(await antwort.text()).toBe("stdin stdout -l deu+eng --psm 3 --dpi 300 tsv\ninhalt des bilds");
+    expect(await antwort.text()).toBe("stdin stdout -l deu+eng --psm 6 --dpi 300 tsv\ninhalt des bilds");
   });
 
   it("meldet sich gesund und kennt nur seine zwei Wege", async () => {

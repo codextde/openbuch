@@ -723,6 +723,10 @@ jobs:
           test "$(docker inspect -f '{{.State.Health.Status}}' haben-firmenportal-ci)" = healthy
           docker rm -f haben-firmenportal-ci
           ! docker run --rm -e PORTAL_URL=http://portal.haben.test haben-firmenportal:ci
+      - name: Texterkennung
+        run: |
+          docker build -t openbuch-texterkennung:ci -f deploy/texterkennung/Containerfile deploy/texterkennung
+          bash deploy/tests/texterkennung.sh openbuch-texterkennung:ci
       # Datenbank und Backup aus diesem Stand: Bis zum ersten Release gibt es sie nicht zum Laden
       - name: Images für Datenbank und Backup bauen
         run: for i in db backup; do docker build -t "ghcr.io/codextde/openbuch-$i:latest" -f "deploy/$i/Containerfile" "deploy/$i"; done

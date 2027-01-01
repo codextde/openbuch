@@ -14,8 +14,12 @@ const TABELLE_HOECHSTENS = 20 * 1024 * 1024;
 /** Eine dichte Seite braucht auf einem kleinen Rechner um 20 Sekunden */
 const DAUER_MS = 120_000;
 const WARTENDE_HOECHSTENS = 4;
-/** 3: Aufbau der Seite selbst finden. 300 dpi: So rechnet die App die Seiten, ein Foto nennt keine Auflösung */
-const ANGABEN = ["stdin", "stdout", "-l", "deu+eng", "--psm", "3", "--dpi", "300", "tsv"];
+/**
+ * 6: die Seite als ein Block, Zeile für Zeile. Mit 3 sucht Tesseract erst Spalten und verwirft dabei die schmale mit den
+ * Beträgen rechts auf Kassenbons und kurzen Rechnungen ganz (deploy/tests/texterkennung.sh). 300 dpi: So rechnet die App
+ * die Seiten, ein Foto nennt keine Auflösung
+ */
+const ANGABEN = ["stdin", "stdout", "-l", "deu+eng", "--psm", "6", "--dpi", "300", "tsv"];
 
 type Antwort = { status: number; text: string };
 const antwort = (status: number, text: string): Antwort => ({ status, text });
