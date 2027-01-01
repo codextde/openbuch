@@ -2,8 +2,11 @@ import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { formatDate, formatDateTime } from "../lib/format.ts";
+import { abrufText } from "../lib/psp-einrichtung.ts";
 import { useAction } from "../lib/use-action.ts";
 import { zugangGueltigBisText } from "../lib/zahlungsdienstleister-text.ts";
+import { RichtungFrage } from "../openbuch/karten/RichtungFrage.tsx";
+import { guthabenText } from "../openbuch/karten/guthaben-text.ts";
 import { removePspConnectionFn, syncPspNow } from "../server/functions/zahlungsdienstleister.ts";
 import { BankgutschriftenDialog } from "./BankgutschriftenNachholen.tsx";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
@@ -28,6 +31,7 @@ export function verbindungStand(daten: PspDaten, v: PspVerbindung): string {
     v.kontoName ? ` Konto in Haben: ${v.kontoName}.` : " Noch kein Konto in Haben.",
     v.lastSyncAt ? ` Letzter Abruf: ${formatDateTime(v.lastSyncAt)}. Der nächste Abruf holt ab dem ${formatDate(v.naechsterAbrufAb)}.` : " Noch kein Abruf.",
     v.zugangGueltigBis ? zugangGueltigBisText(v.zugangGueltigBis) : "",
+    guthabenText(name, v.karte),
   ].join("");
 }
 
@@ -128,6 +132,17 @@ export function usePspAbruf(daten: PspDaten) {
         />
       )}
       <NoticeBanner notice={notice} />
+      {daten.verbindungen.map((v) => (
+        <RichtungFrage
+          key={v.id}
+          verbindung={v}
+          anbieter={daten.anbieter.find((a) => a.provider === v.provider)?.name ?? v.provider}
+          onBestaetigt={async (r) => {
+            await router.invalidate({ sync: true });
+            setNotice(r.error ? { tone: "danger", text: `${v.name}: ${r.error}` } : { tone: "ok", text: [abrufText(r), ...r.messages].join(" ") });
+          }}
+        />
+      ))}
     </>
   );
 

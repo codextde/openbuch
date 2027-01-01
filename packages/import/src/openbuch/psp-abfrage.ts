@@ -2,7 +2,7 @@ import type { z } from "zod";
 import { fetchWithTimeout, isTimeout, noAnswerText, REQUEST_TIMEOUT_MS } from "../fetch-timeout.ts";
 import { backoff, parseRetryAfter, RETRY_STATUSES } from "../retry.ts";
 
-/* Lesende Abfragen bei Mollie, SumUp und GoCardless: Zugang als Bearer, Wiederholung bei 429, 502 bis 504 und Netzfehlern */
+/* Lesende Abfragen bei Mollie, SumUp, GoCardless und anderen: Zugang als Bearer, wenn `headers` nichts anderes sagt, Wiederholung bei 429, 502 bis 504 und Netzfehlern */
 
 /** Fehler beim Zugriff auf die Schnittstelle eines Anbieters */
 export class PspApiError extends Error {
@@ -25,8 +25,8 @@ export interface PspOptionen {
   timeoutMs?: number;
 }
 
-/** GET mit festem Schema; `grund` liest die Meldung aus der Fehlerantwort des Anbieters */
-export type PspAbfrage = <T>(pfad: string, schema: z.ZodType<T>) => Promise<T>;
+/** GET mit festem Schema, mit `suche` ein POST mit Suchfiltern; `grund` liest die Meldung aus der Fehlerantwort des Anbieters */
+export type PspAbfrage = <T>(pfad: string, schema: z.ZodType<T>, suche?: object) => Promise<T>;
 
 const VERSUCHE = 4;
 
@@ -46,13 +46,19 @@ export function pspAbfrage(
 ): PspAbfrage {
   const url = (baseUrl ?? basis).replace(/\/+$/, "");
   const holen = eigenes ?? globalThis.fetch.bind(globalThis);
-  const versuch = async (pfad: string, nummer: number): Promise<{ antwort: Response } | { fehler: PspApiError; warten: number | null }> => {
-    const kopf = { authorization: `Bearer ${zugang}`, accept: "application/json", ...headers };
+  const kopf = { authorization: `Bearer ${zugang}`, accept: "application/json", ...headers };
+  const ohneZugang = (text: string) => [zugang, kopf.authorization.split(" ").at(-1)!].reduce((t, geheim) => t.replaceAll(geheim, "…"), text);
+  const versuch = async (
+    pfad: string,
+    suche: object | undefined,
+    nummer: number,
+  ): Promise<{ antwort: Response } | { fehler: PspApiError; warten: number | null }> => {
+    const anfrage = suche ? { method: "POST", headers: { ...kopf, "content-type": "application/json" }, body: JSON.stringify(suche) } : { headers: kopf };
     try {
       // Keine Weiterleitung: Sie nähme den Zugang mit
-      const antwort = await fetchWithTimeout(holen, `${url}${pfad}`, { headers: kopf, redirect: "error" }, timeoutMs);
+      const antwort = await fetchWithTimeout(holen, `${url}${pfad}`, { ...anfrage, redirect: "error" }, timeoutMs);
       if (antwort.ok) return { antwort };
-      const text = grund(await lies(antwort))?.replaceAll(zugang, "…");
+      const text = ohneZugang(grund(await lies(antwort)) ?? "");
       const vorne =
         antwort.status === 401 || antwort.status === 403 ? "Zugriff abgelehnt" : antwort.status === 429 ? "Zu viele Abrufe" : `HTTP ${antwort.status}`;
       const warten = RETRY_STATUSES.has(antwort.status) ? (parseRetryAfter(antwort.headers.get("retry-after"), Date.now()) ?? backoff(nummer)) : null;
@@ -61,15 +67,15 @@ export function pspAbfrage(
       return { fehler: new PspApiError(noAnswerText(name, cause), 0), warten: isTimeout(cause) ? null : backoff(nummer) };
     }
   };
-  const antwortAuf = async (pfad: string, nummer = 0): Promise<Response> => {
-    const ergebnis = await versuch(pfad, nummer);
+  const antwortAuf = async (pfad: string, suche?: object, nummer = 0): Promise<Response> => {
+    const ergebnis = await versuch(pfad, suche, nummer);
     if ("antwort" in ergebnis) return ergebnis.antwort;
     if (ergebnis.warten === null || nummer + 1 >= VERSUCHE) throw ergebnis.fehler;
     await sleep(ergebnis.warten);
-    return antwortAuf(pfad, nummer + 1);
+    return antwortAuf(pfad, suche, nummer + 1);
   };
-  return async (pfad, schema) => {
-    const antwort = await antwortAuf(pfad);
+  return async (pfad, schema, suche) => {
+    const antwort = await antwortAuf(pfad, suche);
     const gelesen = schema.safeParse(await lies(antwort));
     if (!gelesen.success) throw new PspApiError(`${name} antwortet anders als erwartet.`, antwort.status);
     return gelesen.data;

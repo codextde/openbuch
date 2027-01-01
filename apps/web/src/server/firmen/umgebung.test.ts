@@ -132,6 +132,7 @@ describe("Umgebung je Firma", () => {
         "OIDC_SCOPES",
         "PAYPAL_API_URL",
         "PDF_WORKER_PATH",
+        "PLEO_API_URL",
         "QONTO_API_URL",
         "SEITEN_WORKER_PATH",
         "SEVDESK_API_URL",

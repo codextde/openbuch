@@ -42,7 +42,7 @@ OpenBuch ist für Freiberufler, Selbstständige und Kleinunternehmer mit Einnahm
 | Thema | Was geht |
 | --- | --- |
 | [Umsätze abrufen](bank-verbinden.md) | über Enable Banking, FinTS, Vivid, [Qonto](bank-qonto.md) oder als Datei ([CAMT.053 und CSV](bank-import.md)) |
-| [Zahlungsdienstleister](bank-zahlungsdienstleister.md) | PayPal, Stripe, [Mollie, SumUp, GoCardless](bank-mollie-sumup-gocardless.md), [Klarna](bank-klarna.md), Amazon, eBay, Etsy, Shopify, Google Play und App Store |
+| [Zahlungsdienstleister](bank-zahlungsdienstleister.md) | PayPal, Stripe, [Mollie, SumUp, GoCardless](bank-mollie-sumup-gocardless.md), [Klarna](bank-klarna.md), [Pleo](bank-firmenkarten.md) mit Belegen, Amazon, eBay, Etsy, Shopify, Google Play und App Store |
 | [Zuordnen](bank-abgleich.md) | Vorschläge mit Begründung, eigene Regeln, mehrere Rechnungen auf eine Zahlung |
 | [Darlehen](bank-darlehen.md) und [Sonstige Posten](sonstige-posten.md) | Raten aufteilen, Kautionen, durchlaufende Posten, Gesellschafterdarlehen |
 | [Töpfe](bank-toepfe.md) und [Bankwechsel](bank-wechsel.md) | Geld für Steuern beiseitelegen, mit dem Konto umziehen |

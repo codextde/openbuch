@@ -24,6 +24,7 @@ import { quelleZuAnbieter } from "../../lib/import-quelle.ts";
 import { abrufText, kontoText, SCHRITT_TITEL } from "../../lib/psp-einrichtung.ts";
 import { type Notice, useAction } from "../../lib/use-action.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
+import { RichtungFrage } from "../../openbuch/karten/RichtungFrage.tsx";
 import { checkPspAccessFn, savePspConnectionFn, syncPspNow } from "../../server/functions/zahlungsdienstleister.ts";
 
 /*
@@ -315,7 +316,13 @@ export function AbrufSchritt({
 
   const laeuft = ergebnis === null && fehler === null;
   const fehlgeschlagen = fehler ?? ergebnis?.error ?? null;
-  const zusatz = laeuft ? null : fehlgeschlagen ? (
+  const anbieter = daten.anbieter.find((a) => a.provider === verbindung?.provider)?.name ?? "";
+  const frage = !laeuft && verbindung?.karte?.frage;
+  const zusatz = laeuft ? null : frage ? (
+    <Status tone="warn" inline>
+      Wartet auf dich
+    </Status>
+  ) : fehlgeschlagen ? (
     <Status tone="danger" emphasis="urgent" inline>
       Fehlgeschlagen
     </Status>
@@ -332,9 +339,9 @@ export function AbrufSchritt({
       </p>
       <div role="status" className="stack" style={{ gap: 8 }}>
         {laeuft && <p style={{ margin: 0 }}>Hole Umsätze ab {formatDate(werte.fetchFrom)} …</p>}
-        {ergebnis && !ergebnis.error && <p style={{ margin: 0 }}>{abrufText(ergebnis)}</p>}
+        {ergebnis && !ergebnis.error && !frage && <p style={{ margin: 0 }}>{abrufText(ergebnis)}</p>}
         {fehlgeschlagen && <div className="banner banner-danger">{fehlgeschlagen}</div>}
-        {ergebnis && ergebnis.messages.length > 0 && (
+        {ergebnis && !frage && ergebnis.messages.length > 0 && (
           <ul className="upload-messages">
             {ergebnis.messages.map((m) => (
               <li key={m} className="banner banner-info">
@@ -345,7 +352,18 @@ export function AbrufSchritt({
         )}
       </div>
       <NoticeBanner notice={geklaert} />
-      {!laeuft && (
+      {frage && (
+        <RichtungFrage
+          imSchritt
+          verbindung={verbindung}
+          anbieter={anbieter}
+          onBestaetigt={async (r) => {
+            await router.invalidate({ sync: true });
+            setErgebnis(r);
+          }}
+        />
+      )}
+      {!laeuft && !frage && (
         <div className="actions">
           {verbindung && verbindung.konflikte.length > 0 && (
             <KonfliktKlaeren konflikte={verbindung.konflikte} disabled={false} quelle={quelleZuAnbieter(verbindung.provider)} onGeklaert={setGeklaert} />

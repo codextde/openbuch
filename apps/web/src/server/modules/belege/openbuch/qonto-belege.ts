@@ -1,12 +1,10 @@
 import { addDays } from "@haben/core";
-import { type QontoClient, QontoDateiZuGross, qontoBetrag, qontoTag, type QontoUmsatz } from "@haben/import";
+import { type QontoClient, qontoBetrag, qontoTag, type QontoUmsatz } from "@haben/import";
 import { desc, eq, inArray } from "drizzle-orm";
 import { withActor } from "../../../db/actor.ts";
 import { db, schema } from "../../../db/index.ts";
 import { qonto, qontoBelege, type QontoKontoStand } from "../../../db/openbuch/qonto.ts";
-import { UserError } from "../../../errors.ts";
 import { fehlertext } from "../../../fehlertext.ts";
-import { MAX_DOCUMENT_SIZE } from "../../../grenzen.ts";
 import { today } from "../../../today.ts";
 import { type AbrufAusloeser, bereinigeMeldung, bewerteUmsatzlauf, mitAbrufprotokoll } from "../../abrufprotokoll/index.ts";
 import {
@@ -21,9 +19,7 @@ import {
   zuordnenNachImport,
 } from "../../bank/index.ts";
 import type { UploadOptions } from "../beleg-anlegen.ts";
-import { uploadDocument } from "../documents.ts";
-import { ladeBelegZumUmsatz } from "../umsatz-beleg.ts";
-import { VoruebergehenderFehler } from "./voruebergehend.ts";
+import { dateiAlsBeleg } from "./anbieter-belege.ts";
 
 /*
  * Abruf bei Qonto: erst die Umsätze (bank/openbuch/qonto.ts), dann die Dateien daran als Belege zum Prüfen, mit ihrem Umsatz
@@ -63,21 +59,9 @@ async function alsBeleg(
   datei: { name: string; url: string },
   optionen: Optionen,
 ): Promise<{ documentId: string; duplicate: boolean } | { hinweis: string }> {
-  try {
-    const file = { bytes: await client.datei(datei.url, MAX_DOCUMENT_SIZE), filename: datei.name };
-    const betrag = qontoBetrag(umsatz);
-    const id = betrag === null ? null : await umsatzZuQonto({ id: umsatz.id, tag: qontoTag(umsatz)!, betrag }, konto.bankAccountId);
-    const beleg = id && (await nochOffen(id)) ? await ladeBelegZumUmsatz(actor, id, file, optionen) : await uploadDocument(actor, file, optionen);
-    return { documentId: beleg.id, duplicate: beleg.duplicate };
-  } catch (error) {
-    if (error instanceof QontoDateiZuGross) return { hinweis: "Die Datei ist größer als 20 MB." };
-    if (error instanceof UserError && !(error instanceof VoruebergehenderFehler)) return { hinweis: fehlertext(error) };
-    throw error;
-  }
-}
-
-async function nochOffen(transactionId: string): Promise<boolean> {
-  return (await db.$count(schema.allocations, eq(schema.allocations.transactionId, transactionId))) === 0;
+  const betrag = qontoBetrag(umsatz);
+  const id = betrag === null ? null : await umsatzZuQonto({ id: umsatz.id, tag: qontoTag(umsatz)!, betrag }, konto.bankAccountId);
+  return dateiAlsBeleg(actor, datei.name, (maxBytes) => client.datei(datei.url, maxBytes), id, optionen);
 }
 
 async function holeBelege(actor: string, row: QontoVerbindung, client: QontoClient, heute: string, optionen: Optionen) {

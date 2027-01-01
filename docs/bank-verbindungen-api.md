@@ -6,7 +6,7 @@ description: >-
 
 # Verbindungen über die API
 
-PayPal, Stripe, eBay, [Klarna](bank-klarna.md), [Mollie, SumUp und GoCardless](bank-mollie-sumup-gocardless.md) ruft Haben über deren Schnittstelle ab. Die Abrechnungen von Amazon holt Haben getrennt davon ([Amazon-Abrechnungen über die SP-API](bank-amazon.md#amazon-abrechnungen-über-die-sp-api)).
+PayPal, Stripe, eBay, [Klarna](bank-klarna.md), [Mollie, SumUp und GoCardless](bank-mollie-sumup-gocardless.md) und [Pleo](bank-firmenkarten.md) ruft Haben über deren Schnittstelle ab. Die Abrechnungen von Amazon holt Haben getrennt davon ([Amazon-Abrechnungen über die SP-API](bank-amazon.md#amazon-abrechnungen-über-die-sp-api)).
 
 ## Verbindung anlegen
 

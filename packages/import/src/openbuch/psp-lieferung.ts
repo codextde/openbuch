@@ -33,7 +33,7 @@ export function pspLieferung({
   bewegungen,
   unklar,
 }: {
-  provider: "mollie" | "sumup" | "gocardless" | "klarna";
+  provider: "mollie" | "sumup" | "gocardless" | "klarna" | "pleo";
   name: string;
   accountId: string;
   dateFrom: string;

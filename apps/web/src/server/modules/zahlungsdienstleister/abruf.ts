@@ -178,10 +178,15 @@ async function uebernehmen(actor: string, verbindung: Verbindung, lieferung: Lie
     return undefined;
   }
   result.accountName = konto.name;
+  if (lieferung.rueckfrage) {
+    await lieferung.rueckfrage(actor);
+    result.complete = false;
+    return undefined;
+  }
   result.messages.push(...lieferung.meldungen);
   const stand = await standVorAbruf(row);
   const abgerufen = lieferung.leer ? leerAbgerufen(stand, fenster) : await speichern(actor, verbindung, konto.id, mitStand(lieferung, stand.bis), now, result);
-  await lieferung.gespeichert?.();
+  result.messages.push(...((await lieferung.gespeichert?.(actor, konto.id)) ?? []));
   return {
     ...nachAbruf(stand, abgerufen, fenster, now),
     ...(lieferung.unfertig ? { lastSyncAt: row.lastSyncAt } : {}),

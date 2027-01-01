@@ -23,6 +23,7 @@ import {
   PAYPAL_PORT,
   POSTFACH_PORT,
   EBAY_PORT,
+  KARTEN_PORT,
   KONTO_APPS_PORT,
   MIT_DATEN,
   ONLINE_ZAHLUNG_PORT,
@@ -187,6 +188,7 @@ function webServer(durchlauf?: Durchlauf) {
       ...(durchlauf === "mailversand" ? { MAILPOSTFACH_URL: `http://127.0.0.1:${POSTFACH_PORT}` } : {}),
       QONTO_API_URL: `http://127.0.0.1:${KONTO_APPS_PORT}`,
       SUMUP_API_URL: `http://127.0.0.1:${KONTO_APPS_PORT}`,
+      PLEO_API_URL: `http://127.0.0.1:${KARTEN_PORT}`,
       ...(durchlauf === "vivid-abruf" ? { VIVID_API_URL: `http://127.0.0.1:${VIVID_PORT}` } : {}),
       ...(durchlauf === "erweiterungen"
         ? { SHOP_API_URL: `http://127.0.0.1:${SHOP_PORT}`, BELEGORDNER_CLOUD_URL: `http://127.0.0.1:${CLOUD_PORT}`, OPENBUCH_BELEGORDNER: BELEGORDNER }

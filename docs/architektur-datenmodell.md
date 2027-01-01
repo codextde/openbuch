@@ -191,6 +191,8 @@ Geschützte Tabellen und solche, deren Löschen das Audit-Log aufzeichnet, lehne
 | `fints_connections` | Verbindungen für den Kontoabruf über FinTS: Bank, Bankleitzahl, FinTS-Adresse, Anmeldename, ob die PIN gespeichert ist, gewähltes TAN-Verfahren, Status (aktiv, TAN nötig, Fehler), Konten mit Abrufstand und Fehler des letzten Abrufs | Audit ohne Chiffrat |
 | `vivid_connections` | Verbindungen für den Kontoabruf über Vivid Business, eine Zeile je API-Schlüssel: Schlüssel verschlüsselt, Status (aktiv, Fehler), Konten mit Abrufstand und Fehler des letzten Abrufs | Audit ohne `ciphertext` |
 | `openbuch_qonto` | Verbindung zu Qonto (eine Zeile): Schlüssel verschlüsselt, ob Belege und Umsätze, erster Tag, Rhythmus, Konten mit Abrufstand | Audit ohne `ciphertext`, TRUNCATE gesperrt |
+| `openbuch_karten_konten` | Je Konto bei einem Kartenanbieter: bestätigte Richtung der Beträge, offene Rückfrage dazu, zuletzt genanntes Guthaben, Stand der Belege | Audit, TRUNCATE gesperrt |
+| `openbuch_anbieter_belege` | Bei Kartenanbietern geholte Belegdateien mit ihrem Beleg oder dem Grund, warum keiner entstand | Audit, TRUNCATE gesperrt |
 | `openbuch_qonto_belege` | Bei Qonto geholte Dateien mit ihrem Beleg oder dem Grund, warum keiner entstand | Audit, TRUNCATE gesperrt |
 | `openbuch_konto_ibans`, `openbuch_iban_meldungen` | Frühere IBANs eines Kontos nach einem Bankwechsel und wem die neue mitgeteilt ist | Audit, TRUNCATE gesperrt |
 | `openbuch_konten_ohne_summe` | Konten, die im Gesamtstand nicht mitzählen | Audit, TRUNCATE gesperrt |

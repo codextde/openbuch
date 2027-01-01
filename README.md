@@ -51,7 +51,7 @@ Andere Wege: [Docker Compose und Podman](docs/installation.md), [Synology](docs/
 | [Webshops](docs/webshops.md) | WooCommerce, Shopify, Shopware 6 und ePages: Bestellungen werden Rechnungen oder Sammelbelege; dazu die Abrechnungen von [Amazon](docs/bank-amazon.md), [eBay](docs/bank-ebay.md) und [Etsy](docs/bank-etsy.md) |
 | [Belege](docs/belege.md) | Hochladen, mit dem Handy scannen, [per E-Mail](docs/belege-email.md) oder aus einem [Ordner](docs/belegordner.md) auf dem Server oder in der Cloud abholen, Rechnungen von [Amazon Business](docs/amazon-business.md), E-Rechnungen auslesen, auf Wunsch [mit KI](docs/belege-ki.md) (auch mit einem Modell auf deinem Rechner), Dauerbelege, Bewirtung |
 | [Reisekosten](docs/reisekosten.md) | Ganze Reisen mit Verpflegung, Fahrten, Hotel und Belegen, für dich und für Mitarbeiter; [Pauschalen](docs/pauschalen.md) für einzelne Fahrten und Homeoffice, [Fahrtenbuch](docs/fahrtenbuch.md) |
-| [Bank](docs/bank.md) | Abruf über Enable Banking, Vivid, [Qonto](docs/bank-qonto.md) oder FinTS, Import von Kontoauszügen (CAMT.053 und CSV vieler Banken), [PayPal, Stripe, Klarna, Mollie, SumUp und GoCardless](docs/bank-zahlungsdienstleister.md), Vorschläge mit Begründung, [Überweisungen](docs/ueberweisungen.md) als SEPA-Datei oder über FinTS an die Bank |
+| [Bank](docs/bank.md) | Abruf über Enable Banking, Vivid, [Qonto](docs/bank-qonto.md) oder FinTS, Import von Kontoauszügen (CAMT.053 und CSV vieler Banken), [PayPal, Stripe, Klarna, Mollie, SumUp und GoCardless](docs/bank-zahlungsdienstleister.md), [Pleo](docs/bank-firmenkarten.md), Vorschläge mit Begründung, [Überweisungen](docs/ueberweisungen.md) als SEPA-Datei oder über FinTS an die Bank |
 | [Umsatzsteuer](docs/umsatzsteuer.md) | Voranmeldung, Dauerfristverlängerung, Zusammenfassende Meldung und Jahreserklärung; jede Kennzahl führt zu ihren Buchungen |
 | [ELSTER](docs/elster-abgabe.md) | Direkt senden mit eigener Hersteller-ID, oder über Mein ELSTER als Datei oder mit einer Browser-Erweiterung |
 | [Buchhaltung](docs/buchhaltung.md) | Doppelte Buchführung, Journal, Kontenblätter, Saldenliste, eigene Konten, Kostenstellen, [Anlagen und Abschreibung](docs/anlagen.md), [Kasse](docs/kasse.md) |
@@ -85,7 +85,7 @@ Diese Anbindungen sind nach der Beschreibung des Anbieters gebaut und gegen nach
 
 - Webshops, Belegordner in der Cloud und Amazon Business
 - Überweisungen über FinTS an die Bank
-- Mollie, SumUp, GoCardless und Qonto
+- Mollie, SumUp, GoCardless, Qonto und Pleo
 - Online-Zahlung im Kundenportal
 - Umzug aus Lexware Office über die API
 - ELStAM und Lohnsteuerbescheinigung direkt über ERiC
@@ -113,13 +113,13 @@ OpenBuch steht unter der [GNU Affero General Public License, Version 3](LICENSE)
 
 **Haben by Tristan Teufel:** <https://github.com/Speicherstadt/haben>, © 2026 Tristan Teufel und Mitwirkende. Ergänzungen von OpenBuch © 2026 Codext GmbH. Die Nennung von Haben mit Link ist Teil der Lizenz und muss in jeder weiteren Fassung stehen bleiben, siehe [NOTICE](NOTICE). OpenBuch ist kein Angebot von Tristan Teufel oder der Speicherstadt.
 
-ELSTER ist eine Marke der Finanzverwaltung. Lexware Office, sevDesk, DATEV, FastBill, MOCO, Papierkram, BuchhaltungsButler, Accountable, WooCommerce, Shopify, Shopware, ePages, Amazon, eBay, Etsy, PayPal, Stripe, Klarna, Mollie, SumUp, GoCardless, Enable Banking, Vivid und Qonto sind Marken ihrer Inhaber und hier nur genannt, um zu beschreiben, woher Daten kommen oder wohin sie gehen. OpenBuch steht mit keinem dieser Unternehmen und nicht mit der Finanzverwaltung in Verbindung.
+ELSTER ist eine Marke der Finanzverwaltung. Lexware Office, sevDesk, DATEV, FastBill, MOCO, Papierkram, BuchhaltungsButler, Accountable, WooCommerce, Shopify, Shopware, ePages, Amazon, eBay, Etsy, PayPal, Stripe, Klarna, Mollie, SumUp, GoCardless, Enable Banking, Vivid, Qonto und Pleo sind Marken ihrer Inhaber und hier nur genannt, um zu beschreiben, woher Daten kommen oder wohin sie gehen. OpenBuch steht mit keinem dieser Unternehmen und nicht mit der Finanzverwaltung in Verbindung.
 
 ## English
 
 OpenBuch is self-hosted, open-source bookkeeping for freelancers and small companies in Germany: invoices with e-invoicing (ZUGFeRD, XRechnung), receipts, web shops, bank reconciliation, VAT returns, payroll, profit and loss or balance sheet, ELSTER filing and DATEV export, for one or several companies. The app and its documentation are in German, and it follows German tax law only.
 
-**Status:** beta. Not audited, no certification. Check every tax filing before you send it. Several connections (web shops, cloud folders, sending transfers, Mollie, SumUp, GoCardless, Qonto) were only tested against servers built from their documentation, not with real accounts.
+**Status:** beta. Not audited, no certification. Check every tax filing before you send it. Several connections (web shops, cloud folders, sending transfers, Mollie, SumUp, GoCardless, Qonto, Pleo) were only tested against servers built from their documentation, not with real accounts.
 
 **Install** on a Linux server or a Mac with Docker:
 

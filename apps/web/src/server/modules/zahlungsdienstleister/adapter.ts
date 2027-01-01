@@ -62,8 +62,13 @@ export interface Lieferung {
   offenSeit?: string | null;
   /** Nur ein Teil des Fensters: Der Abruf gilt noch nicht als gelungen, und der Zeitplan macht in der nächsten Stunde weiter */
   unfertig?: boolean;
-  /** Läuft, sobald die Umsätze im Konto stehen: Der Adapter merkt sich, was er nicht noch einmal lesen muss */
-  gespeichert?: () => Promise<void>;
+  /**
+   * Läuft, sobald die Umsätze im Konto stehen: Der Adapter merkt sich, was er nicht noch einmal lesen muss, oder holt Belege dazu.
+   * Gibt Meldungen für das Ergebnis zurück
+   */
+  gespeichert?: (actor: string, bankAccountId: string) => Promise<string[]>;
+  /** Statt etwas zu übernehmen: Erst beantwortet ein Mensch die Frage, die das hier ablegt. Der Abruf beginnt danach wieder am selben Tag */
+  rueckfrage?: (actor: string) => Promise<void>;
 }
 
 export interface Fenster {

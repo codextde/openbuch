@@ -266,6 +266,7 @@
   "kanzleiversand:getKanzleiversand": "inhaber",
   "kanzleiversand:saveKanzleiversandFn": "inhaber",
   "kanzleiversand:sendeAnKanzleiFn": "inhaber",
+  "karten:bestaetigeKartenRichtungFn": "bank",
   "kasse:eroeffneKasseFn": "kasse",
   "kasse:bucheKassenausgabeFn": "kasse",
   "kasse:storniereKassenzeileFn": "kasse",

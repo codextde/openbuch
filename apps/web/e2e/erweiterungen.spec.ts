@@ -73,7 +73,7 @@ test("Einrichtung, noch nichts verbunden", async () => {
   await expect(page.getByText("Noch ist nichts verbunden.")).toBeVisible();
   await page.getByRole("button", { name: "Filter zurücksetzen" }).click();
   await page.getByRole("searchbox", { name: "Suche" }).fill("wordpress");
-  await expect(page.getByText("1 von 33 Erweiterungen")).toBeVisible();
+  await expect(page.getByText("1 von 34 Erweiterungen")).toBeVisible();
   await page.getByRole("link", { name: "WooCommerce einrichten" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Webshops" })).toBeVisible();
 });

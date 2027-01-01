@@ -235,7 +235,10 @@ const bestelladapter = ({ anbieter, adresse, ohne, ...texte }: Angaben): PspAdap
       meldungen: input.statement.warnings,
       leer: input.batch.movements.length === 0 && input.batch.unsupported.length === 0,
       unfertig: unfertig !== null,
-      gespeichert: () => gesehenMerken(`system:${anbieter}abruf`, { pspConnectionId: quelle.verbindung.id }, gesehen),
+      gespeichert: async () => {
+        await gesehenMerken(`system:${anbieter}abruf`, { pspConnectionId: quelle.verbindung.id }, gesehen);
+        return [];
+      },
     };
   },
   naechsterStart: ({ fetchFrom }, now, { unfertig }) => (unfertig ? fetchFrom : [minusDays(utcDay(now), UEBERLAPP_TAGE), fetchFrom].sort().at(-1)!),

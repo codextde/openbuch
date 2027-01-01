@@ -9,7 +9,7 @@ description: >-
 
 Gibt es noch kein Konto, stehen beide Wege unter **Geld › Bank**: **Bank verbinden** und **Mit Dateien arbeiten**. Beim zweiten sind Name und IBAN aus den Firmendaten schon eingetragen. Weitere Konten kommen unter **Einstellungen › Bank** dazu: Dort öffnet **Konten hinzufügen** bei **Verbindungen** ein Menü: **Bank hinzufügen**, **Zahlungsdienstleister hinzufügen** ([geführte Einrichtung](bank-zahlungsdienstleister.md), für jeden Anbieter, mit API oder Exportdatei) und **Konto ohne Abruf anlegen** (ein Bankkonto mit IBAN oder eine [Kreditkarte](bank-kreditkarte.md)).
 
-**Datei importieren** findest du am ausgewählten Konto ohne automatischen Abruf, auch bei verbundenem Etsy oder Amazon, und unter **Alle Konten**, sobald es ein solches Konto gibt. Für Google Play, App Store, Mollie, SumUp und GoCardless nimmt Haben [keine Datei](bank-zahlungsdienstleister.md) an.
+**Datei importieren** findest du am ausgewählten Konto ohne automatischen Abruf, auch bei verbundenem Etsy oder Amazon, und unter **Alle Konten**, sobald es ein solches Konto gibt. Für Google Play, App Store, Mollie, SumUp, GoCardless und Pleo nimmt Haben [keine Datei](bank-zahlungsdienstleister.md) an.
 
 > [!WARNING]
 > Abgerufene Umsätze lassen sich nicht löschen. Hast du für das Konto schon Dateien importiert, lies zuerst [Datei und Abruf mischen](bank-dubletten.md#datei-und-abruf-mischen).

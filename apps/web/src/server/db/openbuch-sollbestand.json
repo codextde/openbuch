@@ -323,6 +323,20 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_anbieter_belege",
+        "name": "openbuch_anbieter_belege_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_anbieter_belege_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_anbieter_belege FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_anbieter_belege",
+        "name": "openbuch_anbieter_belege_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_anbieter_belege_no_truncate BEFORE TRUNCATE ON public.openbuch_anbieter_belege FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_anlagen_afa_storno",
         "name": "openbuch_anlagen_afa_storno_append_only",
         "enabled": "O",
@@ -1412,6 +1426,20 @@
         "name": "openbuch_kapest_vermerke_no_truncate",
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_kapest_vermerke_no_truncate BEFORE TRUNCATE ON public.openbuch_kapest_vermerke FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_karten_konten",
+        "name": "openbuch_karten_konten_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_karten_konten_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_karten_konten FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_karten_konten",
+        "name": "openbuch_karten_konten_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_karten_konten_no_truncate BEFORE TRUNCATE ON public.openbuch_karten_konten FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
         "function": "public.haben_reject_truncate()"
       },
       {

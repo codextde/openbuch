@@ -67,6 +67,7 @@ Diese Anbindungen sind nach der Beschreibung des Anbieters gebaut und gegen nach
 | [Amazon Business](amazon-business.md) | Die ersten Belege mit der Bestellübersicht bei Amazon vergleichen |
 | [Überweisungen an die Bank senden](ueberweisungen-senden.md) | Eine Überweisung mit kleinem Betrag auf ein eigenes Konto. Die [SEPA-Datei](ueberweisungen.md) geht ohne diese Anbindung |
 | [Mollie, SumUp, GoCardless](bank-mollie-sumup-gocardless.md), [Klarna](bank-klarna.md) und [Qonto](bank-qonto.md) | Nach dem ersten Abruf Summe und Stand mit dem Anbieter vergleichen |
+| [Pleo](bank-firmenkarten.md) | Mit der letzten Woche anfangen und die gezeigten Buchungen mit Pleo vergleichen, bevor du die Richtung der Beträge bestätigst. Danach den Saldo vergleichen; [Schritt für Schritt](bank-firmenkarten.md#der-erste-abruf) |
 | [Online bezahlen](kundenportal-bezahlen.md) im Kundenportal | Eine eigene Rechnung über einen kleinen Betrag bezahlen und ansehen, ob die Zahlung gebucht wird. Testschlüssel nimmt OpenBuch nicht an |
 | [Umzug aus Lexware Office](lexoffice-api.md) über die API | Kündige erst, wenn der Abgleich für jedes Jahr aufgeht |
 | [ELStAM](lohn-elstam.md) und [Lohnsteuerbescheinigung](lohn-bescheinigung.md) direkt über ERiC | Die erste Meldung als Testübermittlung, danach das Protokoll in Mein ELSTER lesen |

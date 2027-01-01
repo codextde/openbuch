@@ -16,6 +16,7 @@
     "./fints-testbank": "./src/fints/testbank.ts",
     "./easybank-testdatei": "./src/easybank-testdatei.ts",
     "./testshop": "./src/shops/testshop.ts",
+    "./pleo-attrappe": "./src/openbuch/pleo-attrappe.ts",
     "./testeinkauf": "./src/amazon-business/testeinkauf.ts"
   },
   "scripts": {

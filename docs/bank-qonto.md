@@ -35,12 +35,11 @@ Beim ersten Abruf beginnen die Umsätze am gewählten Tag, frühestens nach dem 
 
 Unter **Einstellungen › Bank** führt **Öffnen** bei Qonto zur Verbindung mit letztem Abruf, den zuletzt geholten Belegen, **Jetzt abrufen** und **Trennen**. Umsätze und Belege bleiben. Lösch den Schlüssel danach auch bei Qonto.
 
-## Finom, Pleo und Holvi
+## Finom und Holvi
 
-Diese drei bindet OpenBuch nicht direkt an:
+Diese beiden bindet OpenBuch nicht direkt an:
 
 - **Finom** beschreibt öffentlich nur eine Schnittstelle zum Schreiben von Rechnungen, keine für Belege.
-- **Pleo** schaltet eigene Schlüssel nur auf Anfrage frei.
 - **Holvi** verlangt eine bei Holvi angemeldete App.
 
 Ihre Belege schickst du an das [E-Mail-Postfach für Belege](belege-email.md) oder über die [REST-API](api.md), die Umsätze kommen über den [Kontoabruf](bank-abruf.md) oder als [Datei](bank-import.md).

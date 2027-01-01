@@ -128,6 +128,15 @@ export const KATALOG = [
     danach: UMSAETZE_BLEIBEN,
   },
   {
+    id: "pleo",
+    name: "Pleo",
+    kategorie: "bank",
+    text: "Ausgaben der Firmenkarten, Guthaben und Belege dazu abrufen.",
+    stichworte: "Firmenkarte Kreditkarte Auslagen Belegdateien",
+    ziel: dienstleister("pleo"),
+    danach: "OpenBuch löscht den Zugang und ruft nichts mehr ab. Umsätze und Belege bleiben. Lösch den Schlüssel danach auch bei Pleo.",
+  },
+  {
     id: "woocommerce",
     name: "WooCommerce",
     kategorie: "verkauf",

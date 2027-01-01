@@ -1,5 +1,7 @@
 /* Namen aus openbuch/, die andere Module brauchen; bank/index.ts reicht sie weiter */
 export type { IbanAmBeleg } from "../document-payees.ts";
+export { anfangsbestandEintragen, dienstleisterSaldo } from "../dienstleister-saldo.ts";
+export { type GeplanteBelegzahlung, IBAN_UNGEPRUEFT } from "./belegzahlung.ts";
 export { vorabZahlungZuordnen } from "./nach-dem-buchen.ts";
 export { setzeZahlungsangabenIn, zahlungsangabenZu } from "../zahlungsangaben.ts";
 export { alsAndererBelegGebucht } from "./belege-zur-zahlung.ts";
