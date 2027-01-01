@@ -106,7 +106,7 @@ describe.skipIf(!testDatabaseUrl)("Rechte je Person (Postgres)", () => {
     expect(await ruft(tom, "documents:saveDocument", "POST")).toEqual({ ansicht: "inhaber", schreibt: true });
     expect(await ruft(tom, "documents:bookDocumentFn", "POST")).toBe(403);
     expect(await ruft(tom, "bank:getBankOverview")).toEqual({ ansicht: "inhaber", schreibt: false });
-    expect(await ruft(tom, "bank:allocateTransaction", "POST")).toBe(403);
+    expect(await ruft(tom, "bank-zuordnen:allocateTransaction", "POST")).toBe(403);
     expect(await ruft(tom, "lohn:getLohn")).toBe(403);
     expect(await ruft(tom, "journal:getJournal", "GET", "readMiddleware")).toBe(403);
     // Nicht eingetragen oder nur für Inhaber: gesperrt, auch mit allen Rechten

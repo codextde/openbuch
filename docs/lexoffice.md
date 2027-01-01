@@ -80,7 +80,7 @@ Schreibst du die Rechnung zu einem Angebot in Haben, trag die Angebotsnummer als
 
 - **Nächste Rechnung am** ist der nächste Termin aus Lexware Office, liegt er in der Vergangenheit, der erste ab heute. Eine in Lexware Office pausierte Vorlage hat dort keinen Termin; Haben rechnet ab der letzten Ausführung oder dem Startdatum weiter, ohne beides steht das heutige Datum da. Prüfe ihn vor dem Aktivieren gegen die letzte Rechnung aus Lexware Office, sonst rechnest du doppelt ab.
 - **Textpositionen** werden Textzeilen nach der Position davor, vor der ersten Position Teil des Kopftexts.
-- **Zu prüfen** ist, was auf der Seite der Vorlage unter „Aus Lexware Office übernommen“ steht, etwa Enddatum, Leistungszeitraum, Skonto, gerundete Preise und Mengen, Positionen zu 0 % oder eine andere Steuerart als regulär.
+- **Zu prüfen** ist, was auf der Seite der Vorlage unter „Aus Lexware Office übernommen“ steht, etwa Enddatum, Leistungszeitraum, Skonto, gerundete Mengen, Positionen zu 0 % oder eine andere Steuerart als regulär.
 - **Nicht übernommen:** beendete Vorlagen und etwa solche mit Rabatt, in anderer Währung, mit anderem Steuersatz, für Photovoltaik oder OSS, ohne Positionen oder ohne übernommenen Kunden. Der Abruf nennt sie mit Grund, beendete nur als Anzahl.
 
 Ohne Public API kommen sie nicht mit: [Serienvorlagen neu anlegen](lexoffice-sicherung.md#serienvorlagen-neu-anlegen).
