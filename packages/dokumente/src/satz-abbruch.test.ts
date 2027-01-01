@@ -9,7 +9,7 @@ import { PACKAGE_DIR } from "./typst-compiler.ts";
 
 /*
  * Bricht Typst selbst ab, fängt das kein try/catch. Eine eingebaute Vorlage darf den Prozess, der sie bestellt, trotzdem
- * nicht mitnehmen. Jeder Fall läuft deshalb in einem eigenen Prozess, sonst endete im Fehlerfall Vitest.
+ * nicht mitnehmen. Welche Zeichen Typst abbrechen lassen und welche nur fehlen, hängt auch an den Schriften des Rechners. Jeder Fall läuft deshalb in einem eigenen Prozess, sonst endete im Fehlerfall Vitest.
  */
 
 const ordner = mkdtempSync(join(tmpdir(), "haben-satz-abbruch-"));
@@ -60,7 +60,17 @@ describe("Abbruch von Typst beim Setzen einer eingebauten Vorlage", () => {
     ["Kundenname, andere Schrift", { kunde: "\u0628 \u20d9".repeat(10) }],
   ])("%s: scheitert mit einer Meldung, und der nächste Beleg gelingt", async (_name, texte) => {
     expect(await imEigenenProzess(texte)).toEqual({
-      ergebnis: expect.stringMatching(/^Rechnungs-PDF konnte nicht erzeugt werden: Der Render-Prozess wurde unerwartet beendet\. .*Zeichen/),
+      ergebnis: expect.stringMatching(
+        /^Rechnungs-PDF konnte nicht erzeugt werden: (Der Render-Prozess wurde unerwartet beendet\. .*Zeichen|Die Schrift enthält „.+“ nicht\.)/,
+      ),
+      danach: "PDF",
+    });
+  });
+
+  // U+0378 ist nicht vergeben, also in keiner Schrift, auch nicht in denen des Rechners
+  it("nennt ein Zeichen, das in der Schrift fehlt", async () => {
+    expect(await imEigenenProzess({ position: "Konzept \u0378" })).toEqual({
+      ergebnis: expect.stringMatching(/^Rechnungs-PDF konnte nicht erzeugt werden: Die Schrift enthält „.+“ nicht\. Bitte ersetz diese Zeichen im Text\.$/),
       danach: "PDF",
     });
   });
