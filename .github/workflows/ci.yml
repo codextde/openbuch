@@ -149,6 +149,8 @@ jobs:
       - run: bun run typecheck
       # Gegenprobe, solange bun check neu ist: tsc muss zum selben Ergebnis kommen
       - run: bun run typecheck:tsc
+      # Die Browsertests bauen ohne den Namen OpenBuch (e2e:build), ausgeliefert wird dieser Build
+      - run: bun run build
       # Ausgabe von /api/metrics mit dem Parser von Prometheus selbst (#1858)
       - run: bun scripts/metriken/beispiel.ts | docker run --rm -i --entrypoint promtool prom/prometheus:v3.5.0 check metrics
       # Alarmregeln für dieselben Metriken mit ihren Unit-Tests (#1871)
@@ -409,7 +411,7 @@ jobs:
         env:
           PGPASSWORD: haben
         run: ${{ env.CI_IMAGE == '' && format('docker exec {0}', job.services.postgres.id) || '' }} psql -h "$DB_HOST" -U haben -d haben_e2e -qc "ALTER SYSTEM SET fsync = off" -c "ALTER SYSTEM SET synchronous_commit = off" -c "ALTER SYSTEM SET full_page_writes = off" -c "SELECT pg_reload_conf()"
-      - run: bun run build
+      - run: bun run --cwd apps/web e2e:build
       - run: echo "E2E_START=$(date +%s)" >> "$GITHUB_ENV"
       # Vier Worker (playwright.config.ts), so viele Kerne hat der Runner
       - name: Ende-zu-Ende-Tests, Teil ${{ matrix.teil }}
@@ -426,13 +428,13 @@ jobs:
       - name: Code beim Start
         if: ${{ !cancelled() && matrix.teil == 1 }}
         run: bun scripts/startcode/pruefen.ts
-      # Budget je Teil 6:30 Minuten (docs/entwicklung-e2e.md, Ende-zu-Ende-Tests): ab 6 Minuten eine Warnung, kein Fehlschlag
+      # Budget je Teil 10 Minuten (docs/entwicklung-e2e.md, Ende-zu-Ende-Tests): ab 9 Minuten eine Warnung, kein Fehlschlag
       - name: Dauer des Teils
         if: always() && env.E2E_START != ''
         run: |
           dauer=$(( $(date +%s) - E2E_START ))
           echo "E2E-Teil ${{ matrix.teil }}: $((dauer / 60)):$(printf %02d $((dauer % 60))) min" >> "$GITHUB_STEP_SUMMARY"
-          if [ "$dauer" -gt 360 ]; then echo "::warning::E2E-Teil ${{ matrix.teil }} brauchte ${dauer} s, Budget 390 s"; fi
+          if [ "$dauer" -gt 540 ]; then echo "::warning::E2E-Teil ${{ matrix.teil }} brauchte ${dauer} s, Budget 600 s"; fi
       - if: always()
         uses: actions/upload-artifact@v7
         with:
@@ -493,7 +495,7 @@ jobs:
         env:
           PGPASSWORD: haben
         run: ${{ env.CI_IMAGE == '' && format('docker exec {0}', job.services.postgres.id) || '' }} psql -h "$DB_HOST" -U haben -d haben_sso_e2e -qc "ALTER SYSTEM SET fsync = off" -c "ALTER SYSTEM SET synchronous_commit = off" -c "ALTER SYSTEM SET full_page_writes = off" -c "SELECT pg_reload_conf()"
-      - run: bun run build
+      - run: bun run --cwd apps/web e2e:build
       - run: echo "E2E_START=$(date +%s)" >> "$GITHUB_ENV"
       - name: SSO-Ende-zu-Ende mit Produktionsbuild und TLS
         run: bun run e2e --config playwright.sso-only.config.ts
@@ -506,7 +508,7 @@ jobs:
         run: |
           dauer=$(( $(date +%s) - E2E_START ))
           echo "E2E-Teil sso: $((dauer / 60)):$(printf %02d $((dauer % 60))) min" >> "$GITHUB_STEP_SUMMARY"
-          if [ "$dauer" -gt 360 ]; then echo "::warning::E2E-Teil sso brauchte ${dauer} s, Budget 390 s"; fi
+          if [ "$dauer" -gt 540 ]; then echo "::warning::E2E-Teil sso brauchte ${dauer} s, Budget 600 s"; fi
       - if: always()
         uses: actions/upload-artifact@v7
         with:
@@ -565,7 +567,7 @@ jobs:
         env:
           PGPASSWORD: haben
         run: docker exec ${{ job.services.postgres.id }} psql -h "$DB_HOST" -U haben -d haben_e2e -qc "ALTER SYSTEM SET fsync = off" -c "ALTER SYSTEM SET synchronous_commit = off" -c "ALTER SYSTEM SET full_page_writes = off" -c "SELECT pg_reload_conf()"
-      - run: bun run build
+      - run: bun run --cwd apps/web e2e:build
       - run: echo "E2E_START=$(date +%s)" >> "$GITHUB_ENV"
       - name: Ende-zu-Ende-Tests, Teil handy-webkit
         run: bun run e2e
@@ -579,7 +581,7 @@ jobs:
         run: |
           dauer=$(( $(date +%s) - E2E_START ))
           echo "E2E-Teil handy-webkit: $((dauer / 60)):$(printf %02d $((dauer % 60))) min" >> "$GITHUB_STEP_SUMMARY"
-          if [ "$dauer" -gt 360 ]; then echo "::warning::E2E-Teil handy-webkit brauchte ${dauer} s, Budget 390 s"; fi
+          if [ "$dauer" -gt 540 ]; then echo "::warning::E2E-Teil handy-webkit brauchte ${dauer} s, Budget 600 s"; fi
       - if: always()
         uses: actions/upload-artifact@v7
         with:
@@ -1061,6 +1063,7 @@ jobs:
         run: |
           docker build -t ghcr.io/codextde/openbuch-backup:latest -f ../backup/Containerfile ../backup
           docker build -t ghcr.io/codextde/openbuch-db:latest -f ../db/Containerfile ../db
+          docker build -t ghcr.io/codextde/openbuch:latest -f ../../Containerfile ../..
       - name: Starten, sichern, wiederherstellen
         run: |
           set -x

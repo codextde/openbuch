@@ -141,10 +141,12 @@ function OffenePostenPage() {
             </Link>
           ))}
         </nav>
-        <label className="checkbox">
-          <input type="checkbox" checked={suche.zahlungen === "ja"} onChange={(e) => neu({ zahlungen: e.target.checked ? "ja" : undefined })} />
-          Zahlungen einblenden
-        </label>
+        <div>
+          <label className="checkbox">
+            <input type="checkbox" checked={suche.zahlungen === "ja"} onChange={(e) => neu({ zahlungen: e.target.checked ? "ja" : undefined })} />
+            Zahlungen einblenden
+          </label>
+        </div>
       </FilterLeiste>
       {gruppen.length > 0 ? (
         <PostenTabelle key={`${art}/${stand}`} gruppen={gruppen} suche={auswahl} rolle={user.role} vergangen={stand < heute} />

@@ -279,15 +279,15 @@ function Auswahlformular({ data, filter, onDialog }: { data: Data; filter: Vorbe
         </Field>
         <Field label="Ausführungsdatum">{(control) => <DatumFeld {...control} value={datum} min={data.today} required onChange={setDatum} />}</Field>
       </div>
-      <label className="checkbox">
-        <input type="checkbox" checked={jeTermin} onChange={(e) => setJeTermin(e.target.checked)} />
-        <span>
+      <div className="checkbox-hinted">
+        <label className="checkbox">
+          <input type="checkbox" checked={jeTermin} aria-describedby="je-termin-hinweis" onChange={(e) => setJeTermin(e.target.checked)} />
           Jede an ihrem eigenen Termin ausführen
-          <span className="field-hint" style={{ display: "block" }}>
-            Fälligkeit oder letzter Tag der Skontofrist; ohne Termin gilt das Datum oben
-          </span>
+        </label>
+        <span id="je-termin-hinweis" className="field-hint">
+          Fälligkeit oder letzter Tag der Skontofrist; ohne Termin gilt das Datum oben
         </span>
-      </label>
+      </div>
       {data.zeilen.length === 0 ? (
         <p className="muted" style={{ margin: 0 }}>
           Nichts zu überweisen. Hier stehen offene <Link to="/belege">Belege</Link>, die per Bank zu bezahlen sind, festgeschriebene Löhne, Steuern, für die

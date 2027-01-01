@@ -192,6 +192,8 @@ test("überweist einen Beleg vor dem Buchen und nimmt Vorschläge mit einem Wisc
   // Nach der Bedenkzeit gebucht; das Panel zeigt danach den nächsten offenen Umsatz
   await expect(vorschlag).toContainText("KN-1002", { timeout: 15_000 });
 
+  // Solange die Zuordnung davor noch läuft, nimmt die Karte keinen Wisch an
+  await expect(panel.getByRole("button", { name: "Zuordnen", exact: true })).toBeEnabled();
   await wischen(page, vorschlag, -160);
   await expect(panel.getByText("Wird gleich abgelehnt.")).toBeVisible();
   await expect(vorschlag).toHaveCount(0, { timeout: 15_000 });

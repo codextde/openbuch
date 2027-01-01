@@ -148,7 +148,12 @@ jobs:
           cp deploy/manifest.json "$ziel/"
           summe="$(bun scripts/sollbestand/pruefsumme.ts "$ziel/openbuch-sollbestand-$VERSION.json")"
           test "${#summe}" = 64
-          echo "Prüfsumme der Sperren (wie unter „Kette prüfen“): \`$summe\`" > "$RUNNER_TEMP/hinweis.md"
+          docs="https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/docs"
+          {
+            echo "**Beta.** Eine Steuerberatung hat OpenBuch nicht geprüft. [Einige Anbindungen]($docs/was-openbuch-nicht-kann.md#noch-nicht-mit-echten-konten-erprobt) liefen noch nie mit einem echten Konto. Installieren: [Schnellstart]($docs/schnellstart.md)."
+            echo
+            echo "Prüfsumme der Sperren (wie unter „Kette prüfen“): \`$summe\`"
+          } > "$RUNNER_TEMP/hinweis.md"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: release
@@ -195,5 +200,5 @@ jobs:
           set -euo pipefail
           vorab=(); case "$VERSION" in *-*) vorab=(--prerelease) ;; esac
           gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes "${vorab[@]}" \
-            --title "OpenBuch $VERSION" --notes-file release/hinweis.md
+            --title "OpenBuch $VERSION (Beta)" --notes-file release/hinweis.md
           gh release upload "$GITHUB_REF_NAME" release/dateien/* --clobber

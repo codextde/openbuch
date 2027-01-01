@@ -43,9 +43,11 @@ export function StornoGrundFeld({ art, wert = "", onChange }: { art: keyof typeo
 /** Der Grund steht nur auf Wunsch auf dem Beleg, den der Kunde bekommt */
 export function GrundDrucken({ checked, disabled, onChange }: { checked: boolean; disabled: boolean; onChange: (drucken: boolean) => void }) {
   return (
-    <label className="checkbox">
-      <input type="checkbox" checked={checked && !disabled} disabled={disabled} onChange={(event) => onChange(event.target.checked)} />
-      Grund auf dem Beleg nennen
-    </label>
+    <div>
+      <label className="checkbox">
+        <input type="checkbox" checked={checked && !disabled} disabled={disabled} onChange={(event) => onChange(event.target.checked)} />
+        Grund auf dem Beleg nennen
+      </label>
+    </div>
   );
 }

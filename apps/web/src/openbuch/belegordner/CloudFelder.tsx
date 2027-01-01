@@ -9,9 +9,9 @@ import { useAction } from "../../lib/use-action.ts";
 import { connectBelegcloud, disconnectBelegcloud, type getBelegordner, listCloudordner, type removeBelegordner } from "../../server/functions/belegordner.ts";
 import { AnmeldeFelder } from "../anmeldung/AnmeldeFelder.tsx";
 import { QUELLCODE } from "../Herkunft.tsx";
+import { CLOUDARTEN } from "./cloudarten.ts";
 
 type Clouds = Awaited<ReturnType<typeof getBelegordner>>["clouds"];
-export const CLOUDARTEN = ["onedrive", "googledrive", "dropbox"] as const;
 export type Cloudart = (typeof CLOUDARTEN)[number];
 export const istCloud = (art: string): art is Cloudart => CLOUDARTEN.some((a) => a === art);
 

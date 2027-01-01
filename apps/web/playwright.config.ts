@@ -107,7 +107,7 @@ function webServer(durchlauf?: Durchlauf) {
       ...(process.env as Record<string, string>),
       // „mehrere-firmen“ legt im Betrieb Datenbanken an, das darf nur die Anmeldung des Betreibers
       DATABASE_URL: durchlauf === "mehrere-firmen" ? databaseUrlFuer(durchlauf) : appDatabaseUrlFuer(durchlauf),
-      MIGRATION_DATABASE_URL: process.env.E2E_APP_DATABASE_URL ? databaseUrlFuer(durchlauf) : "",
+      MIGRATION_DATABASE_URL: process.env.E2E_APP_DATABASE_URL && durchlauf !== "mehrere-firmen" ? databaseUrlFuer(durchlauf) : "",
       PORT: String(serverPort),
       BETTER_AUTH_URL: serverURL,
       BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET ?? "e2e-geheimnis-mindestens-zweiunddreissig-zeichen",
@@ -303,7 +303,8 @@ export default defineConfig({
   fullyParallel: true,
   workers: 4,
   retries: 0,
-  timeout: 120_000,
+  // Auf den Runnern von GitHub laufen lange Abläufe etwa dreimal so lang wie auf einem Rechner
+  timeout: 240_000,
   expect: { timeout: 15_000 },
   // Der Wächter über die Dauer je Projekt prüft nur mit E2E_DAUER_PRUEFEN=1 (e2e/dauern.ts)
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }], ["./e2e/dauer-reporter.ts"]] : "list",

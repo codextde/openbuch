@@ -91,7 +91,7 @@ jobs:
         env:
           PGPASSWORD: haben
         run: ${{ env.CI_IMAGE == '' && format('docker exec {0}', job.services.postgres.id) || '' }} psql -h "$DB_HOST" -U haben -d haben_e2e -qc "ALTER SYSTEM SET fsync = off" -c "ALTER SYSTEM SET synchronous_commit = off" -c "ALTER SYSTEM SET full_page_writes = off" -c "SELECT pg_reload_conf()"
-      - run: bun run build
+      - run: bun run --cwd apps/web e2e:build
       - name: Barrierefreiheit über alle Seiten
         run: bun run e2e barrierefreiheit.spec.ts
         env:
@@ -166,7 +166,7 @@ jobs:
         env:
           PGPASSWORD: haben
         run: ${{ env.CI_IMAGE == '' && format('docker exec {0}', job.services.postgres.id) || '' }} psql -h "$DB_HOST" -U haben -d haben_e2e -qc "ALTER SYSTEM SET fsync = off" -c "ALTER SYSTEM SET synchronous_commit = off" -c "ALTER SYSTEM SET full_page_writes = off" -c "SELECT pg_reload_conf()"
-      - run: bun run build
+      - run: bun run --cwd apps/web e2e:build
       - run: bun scripts/container/aot.ts --vorab apps/web/e2e/aot-vorab.ts
       - name: Ende-zu-Ende-Tests, Teil ${{ matrix.teil }}
         run: bun run e2e ${{ matrix.teil == 'sso' && '--config playwright.sso-only.config.ts' || '' }}
@@ -231,7 +231,7 @@ jobs:
         env:
           PGPASSWORD: haben
         run: docker exec ${{ job.services.postgres.id }} psql -h "$DB_HOST" -U haben -d haben_e2e -qc "ALTER SYSTEM SET fsync = off" -c "ALTER SYSTEM SET synchronous_commit = off" -c "ALTER SYSTEM SET full_page_writes = off" -c "SELECT pg_reload_conf()"
-      - run: bun run build
+      - run: bun run --cwd apps/web e2e:build
       - name: Auswahlblatt am iPhone (WebKit)
         run: bun run e2e
         env:

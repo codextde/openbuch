@@ -38,7 +38,8 @@ import { menueGruppe } from "../../lib/menue-gruppe.ts";
 import { neuParam } from "../../lib/use-neu-aus-adresse.ts";
 import { KontoHinweis, useKontoAbruf, verbindungsZiel } from "./-bank-abruf.tsx";
 import { KontenKacheln, KontoAktionen, kartenAktionen } from "./-bank-kartenleiste.tsx";
-import { type Auswahl, AuswahlLeiste, BANK_STYLES, listeAlsDatei, useKontoDialoge, useUmsatzDetail } from "./-bank-openbuch.ts";
+import { type Auswahl, AuswahlLeiste, listeAlsDatei, useKontoDialoge, useUmsatzDetail } from "./-bank-openbuch.ts";
+import { BANK_STYLES } from "./-bank-styles.ts";
 
 const searchSchema = z.object({
   /** Ein Konto oder „alle“ (#617) */

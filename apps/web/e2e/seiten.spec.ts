@@ -200,8 +200,8 @@ async function routes(page: Page): Promise<[string, string | null][]> {
   ];
 }
 
-/** Vier Teile, damit sich alle Seiten gleichmäßig auf die 4 Worker verteilen; jede Route wird einmal geladen (Desktop → Handy) */
-const TEILE_COUNT = 4;
+/** Acht Teile, zwei je Worker, damit jeder in seiner Zeitgrenze bleibt; jede Route wird einmal geladen (Desktop → Handy) */
+const TEILE_COUNT = 8;
 const DESKTOP = { width: 1440, height: 900 };
 const MOBIL = { width: 390, height: 844 };
 

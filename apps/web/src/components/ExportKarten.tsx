@@ -157,22 +157,24 @@ export function PruefungKarte({ wahl: { art, zeitraum } }: { wahl: ExportWahl })
     >
       <div className="stack" style={{ gap: 8 }}>
         {haken.map(({ label, an, setzen, gesperrt }) => (
-          <label key={label} className="checkbox">
-            <input
-              type="checkbox"
-              checked={an}
-              disabled={gesperrt}
-              aria-describedby={gesperrt ? hinweis : undefined}
-              onChange={(e) => setzen(e.target.checked)}
-            />
-            {label}
-          </label>
+          <div key={label} className={gesperrt ? "checkbox-hinted" : undefined}>
+            <label className="checkbox">
+              <input
+                type="checkbox"
+                checked={an}
+                disabled={gesperrt}
+                aria-describedby={gesperrt ? hinweis : undefined}
+                onChange={(e) => setzen(e.target.checked)}
+              />
+              {label}
+            </label>
+            {gesperrt && (
+              <span id={hinweis} className="field-hint">
+                Das Anlagenverzeichnis gibt es nur für ein ganzes Jahr.
+              </span>
+            )}
+          </div>
         ))}
-        {!ganzesJahr && (
-          <span id={hinweis} className="field-hint">
-            Das Anlagenverzeichnis gibt es nur für ein ganzes Jahr.
-          </span>
-        )}
       </div>
       <div className="actions">
         <a
