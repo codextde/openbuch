@@ -71,12 +71,12 @@ export const kassenZeit = (zeit: string | Date): string => zeitformat.format(new
 /** Gleiche Artikel in einer Zeile: dreimal gescannt steht einmal „3 Stk“ auf dem Beleg */
 export function bonPositionenZusammen<P extends KassenbonPosition>(positionen: readonly P[]): P[] {
   const schluessel = (p: P) => JSON.stringify([p.text, p.einheit, p.einzelpreis, p.steuer]);
-  const gruppen = Map.groupBy(positionen, schluessel);
-  return [...gruppen.values()].map((gleiche) => ({
-    ...gleiche[0]!,
-    menge: gleiche.reduce((summe, p) => summe + p.menge, 0),
-    betrag: gleiche.reduce((summe, p) => summe + p.betrag, 0),
-  }));
+  const gruppen = new Map<string, P>();
+  for (const p of positionen) {
+    const bisher = gruppen.get(schluessel(p));
+    gruppen.set(schluessel(p), bisher ? { ...bisher, menge: bisher.menge + p.menge, betrag: bisher.betrag + p.betrag } : p);
+  }
+  return [...gruppen.values()];
 }
 
 function positionsZeilen(p: KassenbonPosition): Bonzeile[] {
