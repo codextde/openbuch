@@ -78,8 +78,8 @@ Der innergemeinschaftliche Erwerb und § 13b für eine EU-Leistung setzen voraus
 
 Weitere Grenzen für § 13b und Bezahlung stehen unter [Belege aus dem Ausland](belege-ausland.md#grenzen).
 
-- **Innergemeinschaftlicher Erwerb** nur steuerpflichtig zu 19 % oder 7 % (Kz 89/93 und 61). Nicht unterstützt:
-    - steuerfreie Erwerbe (§ 4b UStG, Kz 91) und Erwerbe zu anderen Sätzen (Kz 95/98),
+- **Innergemeinschaftlicher Erwerb** nur steuerpflichtig zu 19 % oder 7 % (Kz 89/93 und 61), bei Lieferung vom 1. Juli bis 31. Dezember 2020 auch zu 16 % oder 5 % ([Kz 95/98](umsatzsteuer-vorsteuer.md#innergemeinschaftlicher-erwerb)). Nicht unterstützt:
+    - steuerfreie Erwerbe (§ 4b UStG, Kz 91),
     - neue Fahrzeuge ohne USt-IdNr. des Lieferanten,
     - Erwerbe mit nur steuerfreien Umsätzen, ohne Kleinunternehmer zu sein (Erwerbsschwelle, § 1a Abs. 3 UStG),
     - Erwerbe einer Anlage ohne vollständigen Vorsteuerabzug,

@@ -1,4 +1,4 @@
-import { type Cents, fuelleToepfe, inBasisPoints, inCents, MAX_TOEPFE, type Topf, TOPF_ARTEN, type TopfRegel } from "@haben/core";
+import { type Cents, formatEuro, fuelleToepfe, inBasisPoints, inCents, MAX_TOEPFE, type Topf, TOPF_ARTEN, type TopfRegel } from "@haben/core";
 import { girocodeSvg } from "@haben/dokumente";
 import { asc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -9,6 +9,7 @@ import { toepfe, topfBewegungen, topfRegeln } from "../../db/openbuch/toepfe.ts"
 import { loadCompany } from "../stammdaten/index.ts";
 import { kontostaende } from "./konten.ts";
 import { TOPF_EINNAHMEN, topfEingaenge } from "./toepfe-eingaenge.ts";
+import { type TopfUeberweisung, topfUeberweisungen } from "./topf-ueberweisungen.ts";
 
 /* Töpfe (GK-012, GK-013): Regeln und Bewegungen speichern, Stände und frei verfügbares Geld rechnen. Gebucht wird nichts. */
 
@@ -44,7 +45,12 @@ export const topfBewegungSchema = z.object({
 });
 
 type Zeile = typeof toepfe.$inferSelect;
-type Stand = Topf & Pick<Zeile, "name" | "kontoId"> & { regel: TopfRegel; bewegungsListe: { id: string; datum: string; betrag: Cents; notiz: string }[] };
+type Stand = Topf &
+  Pick<Zeile, "name" | "kontoId"> & {
+    regel: TopfRegel;
+    bewegungsListe: { id: string; datum: string; betrag: Cents; notiz: string; vonHand: boolean }[];
+    unterwegs: TopfUeberweisung[];
+  };
 
 async function ladeToepfe(q: Tx | typeof db = db): Promise<Stand[]> {
   const [zeilen, regeln, bewegungen] = [
@@ -52,11 +58,19 @@ async function ladeToepfe(q: Tx | typeof db = db): Promise<Stand[]> {
     await q.select().from(topfRegeln).orderBy(asc(topfRegeln.ab), asc(topfRegeln.lfd)),
     await q.select().from(topfBewegungen).orderBy(asc(topfBewegungen.datum), asc(topfBewegungen.createdAt)),
   ];
+  const ueberweisungen = await topfUeberweisungen(q);
   return zeilen.flatMap(({ id, name, kontoId }) => {
     const eigene = regeln.filter((r) => r.topfId === id);
     const regel = eigene.at(-1);
-    const bewegungsListe = bewegungen.filter((b) => b.topfId === id).map(({ id: b, datum, betrag, notiz }) => ({ id: b, datum, betrag, notiz }));
-    return regel ? [{ id, name, kontoId, regeln: eigene, regel, bewegungen: bewegungsListe, bewegungsListe }] : [];
+    const ausTopf = ueberweisungen.filter((u) => u.topfId === id);
+    const bewegungsListe = [
+      ...bewegungen.filter((b) => b.topfId === id).map(({ id: b, datum, betrag, notiz }) => ({ id: b, datum, betrag, notiz, vonHand: true })),
+      ...ausTopf
+        .filter((u) => u.stand === "ausgefuehrt")
+        .map((u) => ({ id: u.ueberweisungId, datum: u.datum!, betrag: -u.betrag, notiz: `Überwiesen auf ${u.konto}`, vonHand: false })),
+    ].sort((a, b) => a.datum.localeCompare(b.datum));
+    const unterwegs = ausTopf.filter((u) => u.stand !== "ausgefuehrt");
+    return regel ? [{ id, name, kontoId, regeln: eigene, regel, bewegungen: bewegungsListe, bewegungsListe, unterwegs }] : [];
   });
 }
 
@@ -104,14 +118,15 @@ export async function topfBericht(heute: string) {
   const namen = await umsatzNamen(liste.flatMap((t) => anteile.filter((a) => a.topfId === t.id).slice(-ZULETZT)));
   return {
     ...rechneFrei(konten, stand),
-    toepfe: liste.map(({ id, name, kontoId, regel, bewegungsListe }) => ({
+    toepfe: liste.map(({ id, name, kontoId, regel, bewegungsListe, unterwegs }) => ({
       ...{ id, name, ziel: regel.ziel, kontoId, regel: { ...regel }, stand: stand.get(id)! },
+      unterwegs: unterwegs.map(({ ueberweisungId, betrag, stand: wo }) => ({ ueberweisungId, betrag, vorbereitet: wo === "vorbereitet" })),
       verlauf: [
         ...anteile
           .filter((a) => a.topfId === id)
           .slice(-ZULETZT)
           .map((a) => ({ key: a.umsatzId, datum: a.datum, betrag: a.betrag, text: namen.get(a.umsatzId) ?? "", bewegungId: null as string | null })),
-        ...bewegungsListe.slice(-ZULETZT).map((w) => ({ key: w.id, datum: w.datum, betrag: w.betrag, text: w.notiz, bewegungId: w.id })),
+        ...bewegungsListe.slice(-ZULETZT).map((w) => ({ key: w.id, datum: w.datum, betrag: w.betrag, text: w.notiz, bewegungId: w.vonHand ? w.id : null })),
       ]
         .sort((x, y) => y.datum.localeCompare(x.datum))
         .slice(0, ZULETZT),
@@ -191,8 +206,11 @@ export async function topfBewegen(actor: string, eingabe: z.infer<typeof topfBew
   await withActor(actor, async (tx) => {
     await tx.select({ id: toepfe.id }).from(toepfe).where(eq(toepfe.id, topfId)).for("update");
     const liste = await ladeToepfe(tx);
-    if (!liste.some((t) => t.id === topfId)) throw new TopfError("Den Topf gibt es nicht mehr.");
-    if (betrag < 0 && -betrag > (await staende(liste, tx)).stand.get(topfId)!) throw new TopfError("So viel ist nicht im Topf.");
+    const topf = liste.find((t) => t.id === topfId);
+    if (!topf) throw new TopfError("Den Topf gibt es nicht mehr.");
+    const unterwegs = summeUnterwegs(topf.unterwegs);
+    if (betrag < 0 && -betrag > (await staende(liste, tx)).stand.get(topfId)! - unterwegs)
+      throw new TopfError(unterwegs > 0 ? `${formatEuro(unterwegs)} davon stehen schon in einer Überweisung.` : "So viel ist nicht im Topf.");
     await tx.insert(topfBewegungen).values({ topfId, datum: heute, betrag, notiz });
   });
 }
@@ -201,15 +219,28 @@ export async function topfBewegungLoeschen(actor: string, id: string): Promise<v
   await withActor(actor, (tx) => tx.delete(topfBewegungen).where(eq(topfBewegungen.id, id)));
 }
 
+const summeUnterwegs = (liste: readonly TopfUeberweisung[]): Cents => liste.reduce((s, u) => s + u.betrag, 0);
+
+/** Sperrt den Topf bis zum Ende der Transaktion; `frei` ist, was darin ist und noch in keiner Überweisung steht */
+export async function sperreTopf(tx: Tx, topfId: string): Promise<{ name: string; kontoId: string | null; frei: Cents; unterwegs: Cents }> {
+  await tx.select({ id: toepfe.id }).from(toepfe).where(eq(toepfe.id, topfId)).for("update");
+  const liste = await ladeToepfe(tx);
+  const topf = liste.find((t) => t.id === topfId);
+  if (!topf) throw new TopfError("Den Topf gibt es nicht mehr.");
+  const unterwegs = summeUnterwegs(topf.unterwegs);
+  return { name: topf.name, kontoId: topf.kontoId, frei: (await staende(liste, tx)).stand.get(topfId)! - unterwegs, unterwegs };
+}
+
 /** Überweisung des ganzen Topfs auf sein Konto: Angaben und GiroCode für die Banking-App */
 export async function topfUeberweisung(
   id: string,
-): Promise<{ topf: string; konto: string; name: string; iban: string; betrag: Cents; zweck: string; svg: string }> {
+): Promise<{ topf: string; konto: string; name: string; iban: string; betrag: Cents; zweck: string; svg: string; vonKonten: { id: string; name: string }[] }> {
   const liste = await ladeToepfe();
   const topf = liste.find((t) => t.id === id);
   if (!topf) throw new TopfError("Den Topf gibt es nicht mehr.");
-  const betrag = (await staende(liste)).stand.get(id)!;
-  if (betrag <= 0) throw new TopfError("Der Topf ist leer.");
+  const betrag = (await staende(liste)).stand.get(id)! - summeUnterwegs(topf.unterwegs);
+  if (betrag <= 0)
+    throw new TopfError(topf.unterwegs.length > 0 ? "Für diesen Topf ist schon eine Überweisung vorbereitet oder unterwegs." : "Der Topf ist leer.");
   const b = schema.bankAccounts;
   const [konto] = topf.kontoId ? await db.select({ name: b.name, iban: b.iban }).from(b).where(eq(b.id, topf.kontoId)) : [];
   if (!konto?.iban) throw new TopfError("Wähl beim Topf ein eigenes Konto mit IBAN, auf das überwiesen wird.");
@@ -217,5 +248,13 @@ export async function topfUeberweisung(
   const zweck = `Rücklage ${topf.name}`;
   const svg = girocodeSvg({ name, iban: konto.iban, amount: betrag, text: zweck });
   if (!svg) throw new TopfError("Aus diesen Angaben lässt sich kein GiroCode erzeugen.");
-  return { topf: topf.name, konto: konto.name, name, iban: konto.iban, betrag, zweck, svg };
+  // Von hier kann das Geld kommen, das Geschäftskonto zuerst
+  const konten = await db
+    .select()
+    .from(b)
+    .where(sql`${b.iban} is not null and ${b.excludedAt} is null and ${b.closedOn} is null and ${b.id} <> ${topf.kontoId}`);
+  const vonKonten = konten
+    .sort((x, y) => Number(y.purpose === "geschaeft") - Number(x.purpose === "geschaeft") || x.name.localeCompare(y.name, "de"))
+    .map((k) => ({ id: k.id, name: k.name }));
+  return { topf: topf.name, konto: konto.name, name, iban: konto.iban, betrag, zweck, svg, vonKonten };
 }

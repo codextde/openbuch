@@ -3,6 +3,7 @@ import { belegAnteile } from "./beleg-anteile.ts";
 import type { BasisPoints, Cents, Prozent } from "./money.ts";
 import type { TaxShare } from "./steueranteile.ts";
 import { privatZulaessig, type Rechtsform } from "./rechtsform.ts";
+import { istAndererSatz } from "./openbuch/andere-saetze.ts";
 import { istSteuerkonto } from "./steuerkonten.ts";
 import { abziehbareSteuer, buchungsAnteil } from "./vorsteuerabzug.ts";
 import {
@@ -14,7 +15,8 @@ import {
   REVERSE_CHARGE_IN,
   IG_ERWERB,
   side,
-  vatRate,
+  erwerbKontoSatz,
+  schluesselSatz,
   inputTaxAccount,
   type DocumentPayment,
   type ExpenseCategory,
@@ -176,7 +178,7 @@ function documentRatePosting(
     // § 13b und Erwerb: Die Bemessungsgrundlage zählt in Kz 46/84 bzw. 89/93 voll, auch der private Teil. Er steht
     // deshalb mit dem Steuerschlüssel auf den Entnahmen, damit das Journal die ganze Bemessungsgrundlage trägt (#542).
     // Geparkt (#2181) ohne: Die Bemessungsgrundlage trägt dann die Umbuchung (steuer13bUmbuchung).
-    const code = reverseCharge === "ig_erwerb" ? IG_ERWERB.code[vatRate(row.rate)] : REVERSE_CHARGE_IN[reverseCharge].code;
+    const code = reverseCharge === "ig_erwerb" ? IG_ERWERB.code[schluesselSatz(row.rate)] : REVERSE_CHARGE_IN[reverseCharge].code;
     if (baseSplit.private !== 0) lines.push(side(accounts.privatentnahmen, baseSplit.private, true, parken ? null : code));
   }
   // Was nicht mit dem Steuerschlüssel auf den Entnahmen steht, bucht documentPosting in einer Summe darauf
@@ -188,18 +190,19 @@ function documentRatePosting(
   const deductible = abziehbareSteuer(tax, anteil);
   if (reverseCharge) {
     const ige = reverseCharge === "ig_erwerb";
-    // Auch kein eigener Satz (#696): Die selbst geschuldete Steuer kennt nur 19 % und 7 %
-    if (rate !== 1900 && rate !== 700) throw new RangeError(`${ige ? "Innergemeinschaftlicher Erwerb" : "§ 13b"}: Steuersatz muss 19 % oder 7 % sein`);
-    const code = ige ? IG_ERWERB.code[vatRate(rate)] : REVERSE_CHARGE_IN[reverseCharge].code;
+    // Auch kein eigener Satz (#696): Die selbst geschuldete Steuer kennt nur 19 % und 7 %, der Erwerb dazu 16 % und 5 % von 2020
+    if (rate !== 1900 && rate !== 700 && !(ige && istAndererSatz(rate)))
+      throw new RangeError(`${ige ? "Innergemeinschaftlicher Erwerb" : "§ 13b"}: Steuersatz muss 19 % oder 7 % sein`);
+    const code = ige ? IG_ERWERB.code[schluesselSatz(rate)] : REVERSE_CHARGE_IN[reverseCharge].code;
     // Geparkt bis zur Ausführung (§ 13b Abs. 1, #2181): Aufwand ohne Steuerschlüssel, sonst zählte Kz 46 schon jetzt; die
     // Steuer auf „Umsatzsteuer in Folgeperiode fällig“, die Vorsteuer daraus auf dem Zwischenkonto mit VSt13b
     if (base !== 0) lines.push(side(expense, base, true, parken ? null : code));
     if (tax - deductible !== 0) lines.push(side(expense, tax - deductible, true, "keineVSt"));
     const vorsteuerRc = parken ? accounts.vorsteuerNochNichtAbziehbar : accounts.vorsteuerRc;
     if (deductible !== 0)
-      lines.push(ige ? side(accounts.vorsteuerIge[vatRate(rate)], deductible, true, "VStIGE") : side(vorsteuerRc, deductible, true, "VSt13b"));
+      lines.push(ige ? side(accounts.vorsteuerIge[erwerbKontoSatz(rate)], deductible, true, "VStIGE") : side(vorsteuerRc, deductible, true, "VSt13b"));
     const ustRc = parken ? accounts.ustRcNochNichtEntstanden : accounts.ustRc;
-    if (row.tax !== 0) lines.push(side(ige ? accounts.ustIge[vatRate(rate)] : ustRc, row.tax, false, code));
+    if (row.tax !== 0) lines.push(side(ige ? accounts.ustIge[erwerbKontoSatz(rate)] : ustRc, row.tax, false, code));
     return { lines, privatePart };
   }
   if (anteil === 0) {

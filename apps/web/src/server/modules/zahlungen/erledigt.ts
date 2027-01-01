@@ -59,7 +59,13 @@ export function vermerkteFreie(ibans: readonly string[], seit: string) {
   const e = zahlungErledigt;
   const u = ueberweisungen;
   return db
-    .select({ iban: u.iban, betrag: e.betrag, zweck: sql<string>`case when ${u.zweck} = '' then '' else ${e.untertitel} end`, erzeugtAm: e.createdAt })
+    .select({
+      ueberweisungId: u.id,
+      iban: u.iban,
+      betrag: e.betrag,
+      zweck: sql<string>`case when ${u.zweck} = '' then '' else ${e.untertitel} end`,
+      erzeugtAm: e.createdAt,
+    })
     .from(e)
     .innerJoin(u, sql`${e.schluessel} = 'frei:' || ${u.id}`)
     .where(

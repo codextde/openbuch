@@ -46,7 +46,7 @@ export async function zmJahrGrenzen(year: number, q: Db | Tx): Promise<string[]>
         `Leistungen und Lieferungen an Unternehmer im EU-Ausland ${jahr} laut Buchungen ${formatEuro(eu)}, mehr als ${zmEuro(ZM_JAHR_EU_BIS).toLocaleString("de-DE")} €. ${folge}`,
       );
     }
-    const gesamt = quartale.reduce((s, f) => s + f.kz81 + f.kz86 + f.kz87 + f.kz21 + f.kz45 + f.kz60 + f.kz48 + f.kz41 + f.kz43 + f.steuerfrei, 0);
+    const gesamt = quartale.reduce((s, f) => s + f.kz81 + f.kz86 + f.kz35 + f.kz87 + f.kz21 + f.kz45 + f.kz60 + f.kz48 + f.kz41 + f.kz43 + f.steuerfrei, 0);
     if (gesamt > ZM_JAHR_UMSATZ_BIS)
       texte.push(`Umsätze ${jahr} laut Buchungen ${formatEuro(gesamt)}, mehr als ${zmEuro(ZM_JAHR_UMSATZ_BIS).toLocaleString("de-DE")} €. ${folge}`);
   }

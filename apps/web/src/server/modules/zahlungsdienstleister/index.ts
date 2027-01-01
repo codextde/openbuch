@@ -24,6 +24,7 @@ export { starteOAuth, beendeOAuth, oauthStand } from "./oauth.ts";
 export { EbayError, setEbayClientFactory } from "./ebay.ts";
 export { empfangeEbayLoeschung, ebayLoeschmeldungen } from "./ebay-loeschung.ts";
 export { waehleEbayEmpfangsverbindung } from "./ebay-loeschung-einrichtung.ts";
+export { klarnaZugriff } from "./klarna.ts";
 export { pspClients, PspZugangError } from "./mollie-sumup-gocardless.ts";
 export {
   setShopAbruf,

@@ -53,6 +53,7 @@ import { offeneAfaText } from "../../lib/offene-afa.ts";
 import { AufgabenKarte } from "../../openbuch/aufgaben/AufgabenKarte.tsx";
 import { ErsteSchritte } from "../../openbuch/einrichtung/ErsteSchritte.tsx";
 import { vorEinrichtung } from "../../openbuch/einrichtung/vor-einrichtung.ts";
+import { AFA_DOPPELT } from "../../openbuch/uebersicht/afa-doppelt.ts";
 import { holeAufgabenKarte } from "../../server/functions/kontaktpflege.ts";
 import { Sicherheitsmeldungen } from "../../openbuch/zahlungen/Sicherheitsmeldungen.tsx";
 import { ermutigung, gruss } from "../../lib/begruessung.ts";
@@ -312,7 +313,7 @@ function OverviewPage() {
       erledigen: { id: appeal.id },
     });
   }
-  todos.push(...afaAufgaben(data.afaPending));
+  todos.push(...(data.afaDoppelt ? [AFA_DOPPELT] : []), ...afaAufgaben(data.afaPending));
   if (data.invoices.drafts > 0) {
     todos.push({
       title: `${data.invoices.drafts} ${data.invoices.drafts === 1 ? "Rechnungsentwurf" : "Rechnungsentwürfe"}`,

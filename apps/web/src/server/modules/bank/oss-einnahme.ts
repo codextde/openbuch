@@ -1,8 +1,11 @@
 import {
   AMAZON_FREMDWAEHRUNGEN,
   type BareinnahmeAngabe,
+  bareinnahmeAnteil,
+  type Cents,
   istOss,
   type KategorieAngabe,
+  kategorieAnteil,
   type OssBehandlung,
   ossDirektFehler,
   ossGiltAm,
@@ -12,6 +15,7 @@ import { eq } from "drizzle-orm";
 import { schema, type Tx } from "../../db/index.ts";
 import { ossBareinnahmen, ossEinnahmen } from "../../db/openbuch/oss.ts";
 import { UserError } from "../../errors.ts";
+import { merkeEuVerkauf } from "../rechnungen/index.ts";
 import { ladeOssWechsel } from "../stammdaten/index.ts";
 
 /** Direkt gebuchte Zahlung mit der Steuer des Ziellands: nur, wenn sie am Tag der Leistung gilt */
@@ -45,14 +49,26 @@ async function pruefeEuro(tx: Tx, allocationId: string): Promise<void> {
     );
 }
 
-/** Land und Tag der Leistung zur Zuordnung; Behandlung und Satz stehen an ihr selbst */
-export async function merkeOssEinnahme(tx: Tx, allocationId: string, { kategorie, oss }: { kategorie: string; oss?: KategorieAngabe["oss"] }): Promise<void> {
-  if (!istOss(kategorie) || !oss) return;
+/** Land und Tag der Leistung zur Zuordnung; Behandlung und Satz stehen an ihr selbst. Mit deutscher Steuer zählt sie zur EU-Schwelle */
+export async function merkeOssEinnahme(
+  tx: Tx,
+  { id: allocationId, tag, amount }: { id: string; tag: string; amount: Cents },
+  { kategorie, steuersatz, oss }: { kategorie: string; steuersatz: number; oss?: KategorieAngabe["oss"] },
+): Promise<void> {
+  if (!oss) return;
+  if (kategorie === "erloese" && steuersatz > 0) return merkeEuVerkauf(tx, { allocationId }, oss, tag, kategorieAnteil({ kategorie, steuersatz }, amount).base);
+  if (!istOss(kategorie)) return;
   await pruefeEuro(tx, allocationId);
   await tx.insert(ossEinnahmen).values({ allocationId, ...oss });
 }
 
 /** Dasselbe zur Zeile im Kassenbuch */
-export async function merkeOssBareinnahme(tx: Tx, cashEntryId: string, { behandlung, oss }: BareinnahmeAngabe): Promise<void> {
+export async function merkeOssBareinnahme(
+  tx: Tx,
+  { id: cashEntryId, tag, amount }: { id: string; tag: string; amount: Cents },
+  { behandlung, steuersatz, oss }: BareinnahmeAngabe,
+): Promise<void> {
+  if (behandlung === "regulaer" && steuersatz > 0 && oss)
+    await merkeEuVerkauf(tx, { cashEntryId }, oss, tag, bareinnahmeAnteil({ behandlung, steuersatz }, amount).base);
   if (istOss(behandlung) && oss) await tx.insert(ossBareinnahmen).values({ cashEntryId, ...oss });
 }

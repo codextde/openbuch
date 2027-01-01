@@ -7,6 +7,7 @@ import type { Zahlungsauftrag } from "./auftrag-stand.ts";
 import { planen } from "./plan.ts";
 import { nurEineErzeugung } from "./posten.ts";
 import { gesperrteIbans, sperrText } from "./sperrliste.ts";
+import { postenSchluessel } from "./verschieden.ts";
 import { ZahlungError } from "./zahlung-error.ts";
 import type { Auftragsposition } from "./zeile.ts";
 
@@ -19,10 +20,7 @@ import type { Auftragsposition } from "./zeile.ts";
 
 type Posten = typeof p.$inferSelect & { skonto: number };
 
-const schluessel = ({ art, documentId, payslipId, steuer, ueberweisungId }: Posten): string =>
-  `${art}:${{ beleg: documentId, lohn: payslipId, steuer, frei: ueberweisungId, eigen: ueberweisungId }[art]}`;
-
-const position = (x: Posten): Auftragsposition => ({ ...x, key: schluessel(x), betrag: x.betrag + x.skonto });
+const position = (x: Posten): Auftragsposition => ({ ...x, key: postenSchluessel(x), betrag: x.betrag + x.skonto });
 
 /** Ein Dauerauftrag steht in keiner Liste; hier zählt nur, dass seine IBAN nicht inzwischen gesperrt ist */
 async function dauerauftragPruefen(tx: Tx, { empfaenger, iban }: { empfaenger: string; iban: string }): Promise<void> {
@@ -58,7 +56,7 @@ export async function auftragPruefen(tx: Tx, auftrag: Zahlungsauftrag, ausfuehru
     executionDate: ausfuehrung,
     terminJeZahlung: false,
     trotzdem: false,
-    items: posten.map((x) => ({ key: schluessel(x), skonto: x.skonto > 0, iban: x.iban, betrag: x.betrag })),
+    items: posten.map((x) => ({ key: postenSchluessel(x), skonto: x.skonto > 0, iban: x.iban, betrag: x.betrag })),
   };
   await planen(auswahl, now, { transferId: transferId!, posten: posten.map(position) });
 }

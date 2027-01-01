@@ -4,8 +4,6 @@ import {
   aufladungPosting,
   direktElternkategorie,
   istOss,
-  foerderungFehler,
-  gewinnermittlungAmTag,
   istSphaerenEinnahme,
   kategorieFehler,
   nullsatzTagFehler,
@@ -44,7 +42,7 @@ export class KategorieError extends UserError {}
 /** Die Oberfläche führt das leere Feld als leere Zeichenkette; ohne die Umwandlung lehnte `z.uuid()` jede Buchung ohne eigenes Konto ab */
 export const eigenesKontoSchema = z.preprocess((wert) => (wert === "" ? undefined : wert), z.uuid().nullish());
 
-/** Land und Tag der Leistung bei der Steuer des Ziellands */
+/** Land und Tag der Leistung bei der Steuer des Ziellands; mit deutscher Steuer der Privatkunde im EU-Ausland (eu-verkaeufe.ts) */
 export const ossDirektSchema = z.object({ land: z.string().regex(/^[A-Z]{2}$/), leistungstag: z.iso.date() });
 
 /**
@@ -115,8 +113,6 @@ export async function kategoriebuchung(
 ): Promise<Kategoriebuchung> {
   const ohneSphaeren = sphaerenEinnahmeFehler(eingabe.kategorie, sphaerenAktiv(company));
   if (ohneSphaeren) throw new KategorieError(ohneSphaeren);
-  const foerderung = foerderungFehler(eingabe.kategorie, gewinnermittlungAmTag(company, bank.bookingDate));
-  if (foerderung) throw new KategorieError(foerderung);
   const direktlohn = eingabe.kategorie === "loehneDirekt" ? await direktlohnFehler(tx, company, bank.bookingDate) : null;
   if (direktlohn) throw new KategorieError(direktlohn);
   // Eigenes Konto (#270, #1281): geprüft an einer Stelle (Kontenrahmen, Elternkategorie, Archivstand), dann aufgelöst —

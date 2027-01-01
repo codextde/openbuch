@@ -23,7 +23,7 @@ import { withActor } from "../../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../../db/index.ts";
 import { profitAdvances, profitDistributions, profitRules } from "../../../db/openbuch/gesellschafter.ts";
 import { UserError } from "../../../errors.ts";
-import { ledgerRange, saldenliste } from "../../buchhaltung/index.ts";
+import { firmaImJahr, ledgerRange, saldenliste } from "../../buchhaltung/index.ts";
 import {
   einlageAm,
   gbrPartnerNumberSchema,
@@ -210,7 +210,7 @@ async function rechne(year: number, ergebnis: Cents, konten: Kapitalkonten | nul
 
 /** Jahresüberschuss oder -fehlbetrag laut Büchern, vor der Verteilung */
 export async function jahresergebnis(year: number, q: Db | Tx = db): Promise<Cents> {
-  const company = await loadCompany(q);
+  const company = await firmaImJahr(year, q);
   const rows = await saldenliste(ledgerRange(wirtschaftsjahrEinstellung(company), year), { aufgeloest: true }, q);
   return abschluss(
     company.kontenrahmen,
@@ -239,7 +239,7 @@ export const verteilung = async (year: number, q: Db | Tx = db): Promise<Verteil
 
 /** Dieselbe Verteilung mit den Kapitalkonten, aus denen sie rechnet */
 export async function verteilungMitKonten(year: number, q: Db | Tx = db): Promise<{ verteilt: Verteilung; konten: Kapitalkonten }> {
-  const company = await loadCompany(q);
+  const company = await firmaImJahr(year, q);
   if (!isPersonengesellschaft(company.rechtsform)) throw new UserError("Eine Ergebnisverteilung gibt es nur in einer Personengesellschaft.");
   const bilanz = gewinnermittlungImJahr(company, year) === "bilanz";
   if (!bilanz) throw new UserError(`Für ${year} gilt die EÜR; die Anteile stehen dort in der Feststellung.`);

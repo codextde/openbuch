@@ -372,7 +372,7 @@ function PositionsZeile({
             date={taxRateDate(f)}
             onChange={(taxRate) => updatePosition(p.key, { taxRate })}
             error={satz.meldung}
-            withoutZero={Boolean(reverseCharge)}
+            selbstGeschuldet={reverseCharge}
             allowCustom={!reverseCharge && !foreign && eigeneSaetze.length === 0}
             extra={eigeneSaetze}
           />

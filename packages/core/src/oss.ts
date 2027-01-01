@@ -1,5 +1,6 @@
 import { euRegelsatz, euSteuersaetzeAm, EU_ZIELLAENDER, euSatzArt, OSS_BEGINN, steuerland } from "./eu-steuersaetze.ts";
 import { TAX_RATES } from "./invoice.ts";
+import { umsatzSaetzeAm } from "./tax-rate.ts";
 import { landName } from "./laender.ts";
 import { type BasisPoints, type Cents, formatEuro, roundHalfAwayFromZero, taxIncluded, taxOf } from "./money.ts";
 import { istOss, type OssBehandlung } from "./oss-behandlungen.ts";
@@ -109,7 +110,9 @@ const OHNE_ZIELLAND_STEUER: Partial<Record<TaxTreatment, string>> = {
 export function ossProbleme(p: OssPruefung): string[] {
   const { treatment } = p;
   if (!istOss(treatment)) {
-    const fremd = p.rates.filter((rate) => !(TAX_RATES as readonly number[]).includes(rate));
+    // 16 % und 5 % waren vom 1. Juli bis 31. Dezember 2020 deutsche Sätze
+    const deutsche: readonly BasisPoints[] = treatment === "regulaer" ? umsatzSaetzeAm(p.leistungstag) : TAX_RATES;
+    const fremd = p.rates.filter((rate) => !deutsche.includes(rate));
     if (fremd.length > 0) return [`${satzText(fremd[0]!)} gibt es nur mit der Steuer des Ziellands (One-Stop-Shop)`];
     const wahl = OHNE_ZIELLAND_STEUER[treatment];
     const zaehlt = p.taxDetails?.euConsumer?.isPrivateCustomer && p.taxDetails.euConsumer.supplyKind === "electronic_or_distance";

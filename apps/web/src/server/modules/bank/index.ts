@@ -4,7 +4,6 @@
  * Öffentliche Schnittstelle des Moduls: Andere Module, Server Functions und Routen importieren nur von hier
  * (Modulgrenzen, scripts/modulgrenzen/regel.ts).
  */
-export { firmaAufBankseite } from "./openbuch/firmenkonto.ts";
 export {
   callbackUrl,
   chooseConnectionAccounts,
@@ -183,7 +182,14 @@ export {
   sepaTransferSchema,
   type SepaTransferInput,
   type TransferCandidate,
+  ueberweisung,
 } from "./sepa-transfers.ts";
+export { automatikAngebot, automatikAntwortSchema, beantworteAutomatikAngebot, kontenAndererHaendler } from "./openbuch/oeffentlich.ts";
+export { type AbbuchungZumBeleg, abbuchungenZuBelegen, type BelegDerZahlung, type IbanAmBeleg, vorabZahlungZuordnen } from "./openbuch/oeffentlich.ts";
+export { alsRueckforderung, rueckforderungSchema } from "./openbuch/oeffentlich.ts";
+export { antwortSchema, beantworteZahlung, haengeZahlungUm, haengeZahlungUmIn, umhaengenSchema, zahlungGehoertNichtDazu } from "./openbuch/oeffentlich.ts";
+export { alsAndererBelegGebucht, firmaAufBankseite, mitVertragsnummer } from "./openbuch/oeffentlich.ts";
+export { belegGesamt, remittanceFor, setzeZahlungsangabenIn, vorabBetrag, vorabEmpfaenger, zahlungsangabenZu } from "./openbuch/oeffentlich.ts";
 export { type GeplanteBelegzahlung, IBAN_UNGEPRUEFT } from "./openbuch/belegzahlung.ts";
 export { faelligeZahlungen, type FaelligeZahlung } from "./faellige-zahlungen.ts";
 export { belegGirocode, belegGirocodeFuer, type BelegGirocode, type GirocodeVariante } from "./beleg-girocode.ts";

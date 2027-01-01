@@ -7,6 +7,7 @@ import {
   hinzurechnungAusEuer,
   hinzurechnungAusSalden,
 } from "@haben/core";
+import { firmaImJahr } from "../../buchhaltung/index.ts";
 import { euerMitZinskonten } from "../../auswertungen/index.ts";
 import { saldenMitKonto } from "../../koerperschaft/index.ts";
 import { loadCompany } from "../../stammdaten/index.ts";
@@ -30,9 +31,10 @@ export async function gewerbesteuerGrundlage(
   year: number,
 ): Promise<{ gewinn: Cents; hinzurechnungen: (sonderzinsen: Cents, verguetungen: Sonderverguetungen) => GewstHinzurechnung[] }> {
   const company = await loadCompany();
-  const kr = company.kontenrahmen;
   if (gewinnermittlungImJahr(company, year) === "bilanz") {
-    const [{ gewinn }, salden] = await Promise.all([einzelBilanzgewinn(year), saldenMitKonto(company, year)]);
+    const firma = await firmaImJahr(year);
+    const kr = firma.kontenrahmen;
+    const [{ gewinn }, salden] = await Promise.all([einzelBilanzgewinn(year), saldenMitKonto(firma, year)]);
     const auf = (art: string, saldo: Cents) => ({ account: GEWST_HINZURECHNUNG_STANDARDKONTEN[kr][art]?.[0] ?? "", saldo });
     return {
       gewinn,
@@ -43,6 +45,7 @@ export async function gewerbesteuerGrundlage(
   const [{ euer, gebuehren, steuerzinsen }, { gewinn }] = await Promise.all([euerMitZinskonten(year), euerYear(year)]);
   return {
     gewinn,
-    hinzurechnungen: (sonderzinsen, verguetungen) => hinzurechnungAusEuer(kr, year, euer.ausgaben, gebuehren, sonderzinsen, verguetungen, steuerzinsen),
+    hinzurechnungen: (sonderzinsen, verguetungen) =>
+      hinzurechnungAusEuer(company.kontenrahmen, year, euer.ausgaben, gebuehren, sonderzinsen, verguetungen, steuerzinsen),
   };
 }

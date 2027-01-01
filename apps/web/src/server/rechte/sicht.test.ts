@@ -62,7 +62,7 @@ describe("Buchungstexte zum Lohn", () => {
         );
       })
       .map((pfad) => relative(modules, pfad));
-    // Sie schreiben eine Gegenbuchung, vergleichen den Text oder lesen nur Buchungen zu Rechnungen, Belegen und Privatkonten
+    // Sie schreiben eine Gegenbuchung, vergleichen den Text oder lesen nur Buchungen zu Rechnungen, Belegen, Anlagen und Privatkonten
     const ohneLohn = [
       "archiv/openbuch/weitere-dateien.ts",
       "auswertungen/kostenstellen-datum.ts",
@@ -74,6 +74,7 @@ describe("Buchungstexte zum Lohn", () => {
       "belege/cancellation.ts",
       "buchhaltung/gegenbuchung.ts",
       "buchhaltung/manual.ts",
+      "buchhaltung/openbuch/afa-doppelt.ts",
       "jahreserklaerung/gbr-zuordnung.ts",
       "jahreserklaerung/openbuch/gewinnverteilung.ts",
       "jahreserklaerung/openbuch/kommanditist-umbuchen.ts",

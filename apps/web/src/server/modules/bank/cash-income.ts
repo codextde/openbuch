@@ -127,6 +127,6 @@ export async function bookCashIncome(
     taxRate: angabe.steuersatz,
     journalEntryId,
   });
-  await merkeOssBareinnahme(tx, id, angabe);
+  await merkeOssBareinnahme(tx, { id, tag: date, amount }, angabe);
   return row!;
 }

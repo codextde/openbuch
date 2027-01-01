@@ -1,6 +1,6 @@
 import { type EuConsumerDetails, type EuRechnung, euSchwelle, type OutgoingTaxDetails } from "@haben/core";
 import { describe, expect, it } from "vitest";
-import { euErgebnis, euFrage, euHinweisNoetig, nurEuKundeGeaendert, ohneEuKunde } from "./eu-kunde.ts";
+import { euErgebnis, euUmzubuchen, euFrage, euHinweisNoetig, nurEuKundeGeaendert, ohneEuKunde } from "./eu-kunde.ts";
 
 const details = (euConsumer?: EuConsumerDetails): OutgoingTaxDetails => ({
   exemption: null,
@@ -93,6 +93,20 @@ describe("Ergebnis in einem Satz (#3656)", () => {
     ],
   ])("%s", (_name, rechnungen, erwartet) => {
     expect(ergebnis(rechnungen)).toBe(erwartet);
+  });
+
+  it("nennt Verkäufe ohne Rechnung, deren Land fehlt, und den Verkauf, der die Schwelle überschreitet", () => {
+    expect(euErgebnis(euSchwelle([], 2026), 0, 12)).toBe("Vorläufig: 12 Verkäufe ohne Land");
+    expect(text(euErgebnis(euSchwelle([rechnung(100, "schwelle")], 2026), 2, 1))).toContain("vorläufig, 2 Rechnungen ungeklärt, 1 Verkauf ohne Land");
+    const verkaeufe = [
+      rechnung(1_000_000, "schwelle", { quelle: "bank", nummer: "01.03.2026", leistungstag: "2026-03-01" }),
+      rechnung(500, "schwelle", { quelle: "bank", nummer: "02.03.2026", leistungstag: "2026-03-02" }),
+      rechnung(700, "schwelle", { quelle: "kasse", nummer: "03.03.2026", leistungstag: "2026-03-03", imZielland: true }),
+    ];
+    const stand = { ...euSchwelle(verkaeufe, 2026), rechnungen: verkaeufe };
+    expect(euErgebnis(stand, 0)).toBe("Schwelle mit Verkauf vom 02.03.2026 überschritten");
+    expect(euUmzubuchen(stand).map((r) => r.nummer)).toEqual(["02.03.2026"]);
+    expect(euUmzubuchen({ ...euSchwelle(verkaeufe.slice(0, 1), 2026), rechnungen: verkaeufe.slice(0, 1) })).toEqual([]);
   });
 
   it("meldet ab 8.000 €, beim Überschreiten und ohne Schwelle, nicht für ungeklärte Rechnungen allein", () => {

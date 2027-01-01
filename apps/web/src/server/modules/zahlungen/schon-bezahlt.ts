@@ -1,13 +1,14 @@
-import { addDays, datumText, formatEuro, ohneUnsichtbares } from "@haben/core";
+import { addDays, type Cents, datumText, formatEuro, ohneUnsichtbares } from "@haben/core";
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../../db/index.ts";
 import { type AuftragStand, zahlungsauftraege as a, zahlungsauftragSchritte as s } from "../../db/openbuch/zahlungsauftraege.ts";
 import { sichtDerAnfrage } from "../../rechte/sicht.ts";
 import { today } from "../../today.ts";
-import { openAmount } from "../bank/index.ts";
-import { nameZumVergleich } from "../belege/index.ts";
+import { abbuchungenZuBelegen } from "../bank/index.ts";
 import { vermerkteFreie } from "./erledigt.ts";
-import { belegnummer, nichtAus, ohneZahlung, ueberweisungenJeBeleg, ueberweisungPosten, type UeberweisungPosten } from "./posten.ts";
+import { gleicheBelege } from "./gleiche-belege.ts";
+import { nichtAus, ohneZahlung, ueberweisungPosten, type UeberweisungPosten } from "./posten.ts";
+import { bestaetigtVerschieden, postenSchluessel } from "./verschieden.ts";
 import type { Belegangaben, Zahlungszeile } from "./zeile.ts";
 
 /*
@@ -19,11 +20,14 @@ import type { Belegangaben, Zahlungszeile } from "./zeile.ts";
 export interface Spur {
   text: string;
   fragen: boolean;
+  /** Schlüssel der Zahlung, die gleich aussieht, und ob sie schon hinausgegangen oder bezahlt ist (verschieden.ts) */
+  paar?: { mit: string; bezahlt: boolean };
+  /** Umsatz, der als Kategorie gebucht ist und stattdessen zu diesem Beleg umziehen kann */
+  umhaengen?: string;
 }
 
 export type Gesucht = Pick<Zahlungszeile, "key" | "art" | "iban" | "betrag" | "zweck" | "seit"> & {
-  beleg?: Pick<Belegangaben, "documentId" | "offen" | "unterwegs"> | null;
-  nummer?: string;
+  beleg?: Pick<Belegangaben, "documentId" | "nummer" | "offen" | "unterwegs"> | null;
 };
 
 /** So lange danach fällt dieselbe Überweisung noch auf; später ist sie eher die nächste */
@@ -40,43 +44,48 @@ type Andere = Pick<UeberweisungPosten, "art" | "iban" | "betrag" | "zweck">;
 const ohneSchuld = ({ art }: Pick<Gesucht, "art">) => art === "frei" || art === "eigen";
 const vergleichbar = (z: Gesucht, p: Andere) => p.iban === z.iban && p.betrag === z.betrag && (ohneSchuld(z) || ohneSchuld(p));
 
-/** Nennt die andere Überweisung denselben Zweck oder die Rechnungsnummer des Belegs? */
+/** Nennt die andere Überweisung denselben Zweck oder die Rechnungsnummer des Belegs? Ohne brauchbare Nummer kann sie für ihn sein */
 function gleicherZweck(z: Gesucht, p: Andere): boolean {
-  const nummer = norm(z.nummer ?? "");
-  return z.art === "beleg" ? nummer.length > 2 && norm(p.zweck).includes(nummer) : norm(p.zweck) === norm(z.zweck);
+  if (z.art !== "beleg") return norm(p.zweck) === norm(z.zweck);
+  const nummer = norm(z.beleg?.nummer ?? "");
+  return nummer.length <= 2 || norm(p.zweck).includes(nummer);
 }
 
 /** Dieselbe Zahlung in der Liste, in einer Datei oder einem Auftrag der letzten Tage oder als überwiesen vermerkt */
 async function gleiche(zeilen: readonly Gesucht[], heute: string, ohne: string | undefined): Promise<Map<string, Spur[]>> {
   const ibans = [...new Set(zeilen.map((z) => z.iban!))];
   const seit = addDays(heute, -GLEICHE_TAGE);
-  const [posten, vermerkte] = await Promise.all([
+  const [posten, vermerkte, verschieden] = await Promise.all([
     ueberweisungPosten(sql`u.iban in ${ibans} and greatest(u.ausfuehrung, (t.created_at at time zone 'Europe/Berlin')::date) >= ${seit} and ${nichtAus(ohne)}`),
     vermerkteFreie(ibans, seit),
+    bestaetigtVerschieden(
+      zeilen.map((z) => z.key),
+      ohne,
+    ),
   ]);
   const erzeugt = [
-    ...posten.filter((p) => !ohneZahlung(p) && (!p.lohn || sichtDerAnfrage()("lohn"))),
-    ...vermerkte.map((v) => ({ ...v, art: "frei" as const })),
+    ...posten.filter((p) => !ohneZahlung(p) && (!p.lohn || sichtDerAnfrage()("lohn"))).map((p) => ({ ...p, key: postenSchluessel(p) })),
+    ...vermerkte.map((v) => ({ ...v, art: "frei" as const, key: `frei:${v.ueberweisungId}` })),
   ];
+  const fruehere = (p: (typeof erzeugt)[number]) => `Am ${datumText(today(p.erzeugtAm))} gab es schon eine Überweisung über denselben Betrag an diese IBAN`;
   return new Map(
     zeilen.map((z) => {
-      const doppelt = zeilen.find((x) => x.key !== z.key && vergleichbar(z, x as Andere) && gleicherZweck(z, x as Andere));
-      const davor = erzeugt.filter((p) => vergleichbar(z, p));
-      const [frueher = davor[0]] = davor.filter((p) => gleicherZweck(z, p));
-      return [
-        z.key,
-        [
-          ...(doppelt ? [{ text: "Steht zweimal in dieser Liste: gleiche IBAN, gleicher Betrag, gleicher Zweck", fragen: true }] : []),
-          ...(frueher
-            ? [
-                {
-                  text: `Am ${datumText(today(frueher.erzeugtAm))} gab es schon eine Überweisung über denselben Betrag an diese IBAN`,
-                  fragen: gleicherZweck(z, frueher),
-                },
-              ]
-            : []),
-        ],
+      const infrage = <T extends Andere & { key: string }>(andere: readonly T[]) =>
+        andere.filter((x) => x.key !== z.key && vergleichbar(z, x) && !verschieden(z.key, x.key));
+      const doppelt = infrage(zeilen as readonly (Andere & { key: string })[]).filter((x) => gleicherZweck(z, x));
+      const davor = infrage(erzeugt);
+      const frueher = davor.filter((p) => gleicherZweck(z, p));
+      const spuren: Spur[] = [
+        ...doppelt.map((x) => ({
+          text: "Steht zweimal in dieser Liste: gleiche IBAN, gleicher Betrag, gleicher Zweck",
+          fragen: true,
+          paar: { mit: x.key, bezahlt: false },
+        })),
+        ...frueher.map((p) => ({ text: fruehere(p), fragen: true, paar: { mit: p.key, bezahlt: true } })),
+        // Mit anderem Zweck nur ein Hinweis
+        ...(frueher.length === 0 ? davor.slice(0, 1).map((p) => ({ text: fruehere(p), fragen: false })) : []),
       ];
+      return [z.key, spuren];
     }),
   );
 }
@@ -90,19 +99,21 @@ const ZUGEORDNET = sql`exists (select 1 from allocations y where y.transaction_i
 export const NICHT_ZUGEORDNET = sql`${OHNE_REFERENZ} and not ${ZUGEORDNET}`;
 
 /**
- * Abbuchungen an dieselbe IBAN über denselben Betrag, etwa mit dem GiroCode bezahlt, gebucht oder vorgemerkt. Zugeordnete zählen
- * bei Belegen, Löhnen und Steuern schon als bezahlt; eine freie Überweisung erfährt davon nichts.
+ * Abbuchungen an dieselbe IBAN über denselben Betrag, gebucht oder vorgemerkt. Zugeordnete zählen bei Löhnen und Steuern schon als
+ * bezahlt; eine freie Überweisung erfährt davon nichts. Gebuchte Abbuchungen zu Belegen findet `zuBelegen`.
  */
 async function abbuchungen(zeilen: readonly Gesucht[]): Promise<Map<string, Spur[]>> {
   const ziele = zeilen.flatMap((z) =>
-    [...new Set([z.betrag, z.beleg?.offen ?? z.betrag])].map((summe) => ({ key: z.key, iban: z.iban, summe, seit: z.seit, frei: ohneSchuld(z) })),
+    [...new Set([z.betrag, z.beleg?.offen ?? z.betrag])].map((summe) => ({
+      ...{ key: z.key, iban: z.iban, summe, seit: z.seit, frei: ohneSchuld(z), beleg: z.art === "beleg" },
+    })),
   );
   const rows = await db.execute<{ key: string; summe: string; tag: string | null; vorgemerkt: boolean }>(sql`
     select z.key, z.summe, x.tag, x.vorgemerkt
-      from jsonb_to_recordset(${JSON.stringify(ziele)}::text::jsonb) as z(key text, iban text, summe bigint, seit date, frei boolean)
+      from jsonb_to_recordset(${JSON.stringify(ziele)}::text::jsonb) as z(key text, iban text, summe bigint, seit date, frei boolean, beleg boolean)
       cross join lateral (
         select x.booking_date as tag, false as vorgemerkt from bank_transactions x
-         where x.amount = -z.summe and x.booking_date >= z.seit and replace(coalesce(x.counterparty_iban, ''), ' ', '') = z.iban
+         where not z.beleg and x.amount = -z.summe and x.booking_date >= z.seit and replace(coalesce(x.counterparty_iban, ''), ' ', '') = z.iban
            and ${OHNE_REFERENZ} and (z.frei or not ${ZUGEORDNET})
         union all
         select v.booking_date, true from bank_pending_transactions v
@@ -114,12 +125,39 @@ async function abbuchungen(zeilen: readonly Gesucht[]): Promise<Map<string, Spur
       r.key,
       [
         {
-          text: r.vorgemerkt
-            ? `Die Bank hat eine Abbuchung über ${formatEuro(Number(r.summe))} an diese IBAN vorgemerkt`
-            : `Am ${datumText(r.tag!)} sind schon ${formatEuro(Number(r.summe))} an diese IBAN abgegangen`,
+          text: r.vorgemerkt ? `Die Bank hat eine Abbuchung über ${formatEuro(Number(r.summe))} an diese IBAN vorgemerkt` : abgegangen(r.tag!, Number(r.summe)),
           fragen: true,
         },
       ],
+    ]),
+  );
+}
+
+const abgegangen = (tag: string, betrag: Cents, an = "diese IBAN") => `Am ${datumText(tag)} sind schon ${formatEuro(betrag)} an ${an} abgegangen`;
+
+/** Wer das Geld laut Bank bekam, wenn es nicht die IBAN der Zahlung ist */
+const empfaenger = (a: { name: string; iban: string | null }, z: Gesucht) =>
+  a.iban === z.iban ? undefined : a.iban === null ? a.name || undefined : `${a.name} mit einer anderen IBAN`;
+
+/** Abbuchungen, die zu diesen Belegen gehören oder gehören können, nach derselben Regel wie im Bankabgleich */
+async function zuBelegen(zeilen: readonly Gesucht[], ohne: string | undefined): Promise<Map<string, Spur[]>> {
+  const belege = zeilen.filter((z) => z.beleg);
+  const gefunden = await abbuchungenZuBelegen(
+    belege.map((z) => z.beleg!.documentId),
+    db,
+    ohne,
+  );
+  return new Map(
+    belege.map((z) => [
+      z.key,
+      // Die offene Abbuchung der eigenen Überweisung zählt schon als unterwegs
+      (gefunden.get(z.beleg!.documentId) ?? [])
+        .filter((a) => a.gebuchtAls !== null || !a.eigeneUeberweisung)
+        .map((a) =>
+          a.gebuchtAls === null
+            ? { text: abgegangen(a.tag, a.betrag, empfaenger(a, z)), fragen: true }
+            : { text: `Am ${datumText(a.tag)} schon bezahlt und als ${a.gebuchtAls} gebucht`, fragen: true, umhaengen: a.transactionId },
+        ),
     ]),
   );
 }
@@ -151,53 +189,14 @@ async function dauerauftraege(zeilen: readonly Gesucht[], heute: string): Promis
   return spuren;
 }
 
-/**
- * Belege, die wie ein anderer aussehen, zu dem schon Geld floss: ein stornierter mit gleichem Betrag und Datum, auch wenn die
- * neue Rechnungsnummer anders lautet, oder ein zweites Mal hochgeladen mit derselben Nummer. Lieferant oder IBAN sind gleich.
- */
-async function gleicheBelege(zeilen: readonly Gesucht[], ohne: string | undefined): Promise<Map<string, Spur[]>> {
-  const belege = zeilen.filter((z) => z.beleg);
-  if (belege.length === 0) return new Map();
-  const ziele = JSON.stringify(belege.map((z) => ({ key: z.key, id: z.beleg!.documentId, iban: z.iban })));
-  const paare = await db.execute<{ key: string; id: string; nummer: string; storniert: boolean; brutto: string; bezahlt: boolean }>(sql`
-    with d as (
-      select d.id, d.gross, d.document_date, d.payment, d.supplier_contact_id, d.invoice_number, ${nameZumVergleich(sql`d.supplier_name`)} as name,
-             ${belegnummer} as nummer,
-             exists (select 1 from document_cancellations c where c.document_id = d.id) as storniert
-        from documents d where d.status = 'gebucht' and d.gross > 0),
-    paar as (
-      select z.key, z.iban, n.id as neu, n.name as neuer_name, n.supplier_contact_id as neuer_kontakt, x.*
-        from jsonb_to_recordset(${ziele}::text::jsonb) as z(key text, id uuid, iban text)
-        join d n on n.id = z.id
-        join d x on x.id <> n.id
-         and ((x.gross = n.gross and x.document_date = n.document_date and (x.storniert or x.nummer = '' or n.nummer = '')) or (x.nummer = n.nummer and n.nummer <> '')))
-    select p.key, p.id, coalesce(p.invoice_number, '') as nummer, p.storniert, p.gross as brutto, p.payment <> 'bank' and not p.storniert as bezahlt
-      from paar p
-     where haben_openbuch_kontakt(p.id, p.supplier_contact_id) = haben_openbuch_kontakt(p.neu, p.neuer_kontakt) or (p.name <> '' and p.name = p.neuer_name)
-        or exists (select 1 from sepa_transfer_items i where i.document_id = p.id and i.creditor_iban = p.iban)`);
-  if (paare.length === 0) return new Map();
-  const jeBeleg = await ueberweisungenJeBeleg(
-    [...new Set(paare.map((p) => p.id))].map((id) => ({ id, iban: null })),
-    db,
-    ohne,
-  );
-  const spuren = new Map<string, Spur[]>();
-  for (const { key, id, nummer, storniert, brutto, bezahlt } of paare) {
-    // Was OpenBuch als dieselbe Rechnung erkennt, zählt schon als unterwegs (posten.ts)
-    if (spuren.has(key) || belege.find((z) => z.key === key)!.beleg!.unterwegs > 0) continue;
-    const ueberwiesen = (jeBeleg.get(id) ?? []).some((p) => !ohneZahlung(p));
-    if (!ueberwiesen && !bezahlt && (storniert || (await openAmount(id)) >= Number(brutto))) continue;
-    const text = `Sieht aus wie der ${storniert ? "stornierte " : ""}Beleg ${nummer || "ohne Nummer"}, zu dem schon ${ueberwiesen ? "eine Überweisung hinausging" : "eine Zahlung da ist"}`;
-    spuren.set(key, [{ text, fragen: true }]);
-  }
-  return spuren;
-}
-
 /** Alle Spuren je Zeile; `ohne`: so, als gäbe es diesen Auftrag nicht */
 export async function schonBezahlt(alle: readonly Gesucht[], now: Date, ohne?: string): Promise<Map<string, Spur[]>> {
   const zeilen = alle.filter((z) => z.iban !== null);
   if (zeilen.length === 0) return new Map();
   const heute = today(now);
-  const quellen = await Promise.all([gleicheBelege(zeilen, ohne), gleiche(zeilen, heute, ohne), abbuchungen(zeilen), dauerauftraege(zeilen, heute)]);
+  const quellen = await Promise.all([
+    ...[gleicheBelege(alle, now, ohne), gleiche(zeilen, heute, ohne), zuBelegen(zeilen, ohne)],
+    ...[abbuchungen(zeilen), dauerauftraege(zeilen, heute)],
+  ]);
   return new Map(zeilen.map(({ key }) => [key, quellen.flatMap((q) => q.get(key) ?? [])]));
 }

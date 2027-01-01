@@ -73,7 +73,7 @@ Für Fahrausweise gilt das unabhängig vom Betrag (§ 34 und § 35 Abs. 2 UStDV)
 Das Feld **Satz** bietet die Sätze an, die am Tag der Leistung galten (§ 27 Abs. 1 UStG), mit eigenen [Vorsteuerkonten](buchhaltung-buchungssaetze-belege.md#beleg-buchen):
 
 - **heute:** 19 %, 7 % und 0 %,
-- **1. Juli bis 31. Dezember 2020:** 16 %, 5 % und 0 % ([§ 28 UStG](https://www.gesetze-im-internet.de/ustg_1980/__28.html)).
+- **1. Juli bis 31. Dezember 2020:** 16 %, 5 % und 0 % ([§ 28 UStG](https://www.gesetze-im-internet.de/ustg_1980/__28.html)), beim [Erwerb aus der EU](belege-erwerb.md) dazu 19 % und 7 %.
 
 Ändert sich das Datum so, dass ein gewählter Satz nicht mehr gilt, ist er als eigener Satz markiert („Gilt nicht am Tag der Leistung.“).
 

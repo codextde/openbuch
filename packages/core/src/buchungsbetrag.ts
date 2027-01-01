@@ -9,14 +9,14 @@ const summe = (zeilen: readonly Zeile[], seite: "debit" | "credit") => zeilen.re
 
 /** Umsatzsteuer, die bei Ist mit der Zahlung von „nicht fällig“ auf fällig geht (oder zurück), je Satz für sich */
 function faelligGeworden(kontenrahmen: Kontenrahmen, zeilen: readonly Zeile[]): number {
-  const { ust, ustNichtFaellig } = ACCOUNTS[kontenrahmen];
+  const { ust, ustNichtFaellig, andererSatz } = ACCOUNTS[kontenrahmen];
   const auf = (konto: string, seite: "debit" | "credit") =>
     summe(
       zeilen.filter((z) => z.account === konto),
       seite,
     );
-  return ([1900, 700] as const).reduce((s, satz) => {
-    const [offen, faellig] = [ustNichtFaellig[satz], ust[satz]];
+  const paare = [...([1900, 700] as const).map((satz) => [ustNichtFaellig[satz], ust[satz]] as const), [andererSatz.ustNichtFaellig, andererSatz.ust] as const];
+  return paare.reduce((s, [offen, faellig]) => {
     return s + Math.min(auf(offen, "debit"), auf(faellig, "credit")) + Math.min(auf(offen, "credit"), auf(faellig, "debit"));
   }, 0);
 }

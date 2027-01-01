@@ -43,6 +43,7 @@ export const OPENBUCH_KONTEN = {
   kautionGezahlt: { SKR03: "1525", SKR04: "1350", name: "Kautionen", euer: null, ebilanz: [SONSTIGE_FORDERUNG] },
   // Neben „Durchlaufende Posten“ (1590, 1370), über das OpenBuch Belege verrechnet
   fremdgeld: { SKR03: "1592", SKR04: "1374", name: "Fremdgeld", euer: null, ebilanz: [SONSTIGE_FORDERUNG, "bs.eqLiab.liab.other.other"] },
+  rueckforderung: { SKR03: "1500", SKR04: "1300", name: "Sonstige Vermögensgegenstände", euer: null, ebilanz: [SONSTIGE_FORDERUNG] },
   darlehenGegeben: { SKR03: "1550", SKR04: "1360", name: "Darlehen (Forderung)", euer: null, ebilanz: [SONSTIGE_FORDERUNG] },
   forderungGesellschafter: {
     SKR03: "1381",

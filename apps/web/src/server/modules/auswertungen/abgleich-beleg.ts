@@ -1,4 +1,4 @@
-import { ACCOUNTS, advanceReportsPayments, type Cents, kalenderjahrZeitraum, type Kontenrahmen } from "@haben/core";
+import { ACCOUNTS, advanceReportsPayments, type Cents, kalenderjahrZeitraum, type Kontenrahmen, ustKontenAndererSatz } from "@haben/core";
 import { and, eq, gte, inArray, isNull, lte } from "drizzle-orm";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 
@@ -16,6 +16,8 @@ import { db, schema, type Db, type Tx } from "../../db/index.ts";
 const ERLOES_SCHLUESSEL = new Set([
   "USt19",
   "USt7",
+  "USt16",
+  "USt5",
   "USt0",
   "frei",
   "RC",
@@ -98,7 +100,12 @@ export async function belegZeilen(year: number, q: Db | Tx = db): Promise<BelegZ
   const result: BelegZeile[] = [];
   for (const entry of entries) {
     const a = ACCOUNTS[entry.kontenrahmen as Kontenrahmen];
-    const steuerkonten = new Set<string>([...Object.values(a.ust), ...Object.values(a.ustNichtFaellig), ...Object.values(a.ustOss)]);
+    const steuerkonten = new Set<string>([
+      ...Object.values(a.ust),
+      ...Object.values(a.ustNichtFaellig),
+      ...ustKontenAndererSatz(entry.kontenrahmen as Kontenrahmen),
+      ...Object.values(a.ustOss),
+    ]);
     const eigene = lines.filter((l) => l.entryId === entry.id);
     if (reineSteuerumbuchung(eigene, steuerkonten, a.forderungen)) continue;
     const haben = (l: (typeof eigene)[number]) => l.credit - l.debit;

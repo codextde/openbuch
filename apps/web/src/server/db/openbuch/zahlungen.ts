@@ -1,5 +1,5 @@
 import { type Cents, STEUERWEG_ARTEN } from "@haben/core";
-import { bigint, boolean, date, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { bigint, boolean, date, jsonb, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 /* Tabellen zum Bezahlen (drizzle-openbuch/zahlungen_*.sql) */
 
@@ -24,6 +24,10 @@ export const ueberweisungen = pgTable("openbuch_ueberweisungen", {
   notiz: text("notiz").notNull().default(""),
   contactId: uuid("contact_id"),
   documentId: uuid("document_id"),
+  /** Worauf der Beleg beim Vorbereiten lautete; null ohne Betrag am Beleg */
+  belegBetrag: cents("beleg_betrag"),
+  /** Lieferant am Beleg beim Vorbereiten, leer ohne; null bei älteren Zeilen und gebuchten Belegen */
+  belegEmpfaenger: text("beleg_empfaenger"),
   vonKontoId: uuid("von_konto_id"),
   nachKontoId: uuid("nach_konto_id"),
   /** Gehört zum Lohn: sieht nur, wer das Recht „Lohn“ hat */
@@ -53,6 +57,8 @@ export const ueberweisungPosten = pgTable("openbuch_ueberweisung_posten", {
   steuer: text("steuer"),
   /** Was beim Anlegen auffiel, etwa eine frisch geänderte IBAN; die freigebende Person sieht es noch */
   hinweise: jsonb("hinweise").$type<string[]>().notNull().default([]),
+  /** Zahlungen, denen diese gleicht und trotz derer sie hinausgehen soll; Schlüssel wie in der Liste */
+  bestaetigt: text("bestaetigt").array().notNull().default([]),
   /** Eine freie Überweisung, die zum Lohn gehört; `art` „lohn“ hat eine Abrechnung */
   lohn: boolean("lohn").notNull().default(false),
   createdAt: zeitpunkt("created_at"),
@@ -129,3 +135,10 @@ export const zahlungErledigt = pgTable("openbuch_zahlung_erledigt", {
   createdBy: text("created_by").notNull(),
   createdAt: zeitpunkt("created_at"),
 });
+
+/** Zwei Zahlungen, die gleich aussehen und laut einer Person verschieden sind; Schlüssel wie in der Liste, der kleinere zuerst */
+export const zahlungVerschieden = pgTable(
+  "openbuch_zahlung_verschieden",
+  { eine: text("eine").notNull(), andere: text("andere").notNull(), createdBy: text("created_by").notNull(), createdAt: zeitpunkt("created_at") },
+  (t) => [primaryKey({ columns: [t.eine, t.andere] })],
+);

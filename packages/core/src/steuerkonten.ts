@@ -2,6 +2,8 @@ import { ACCOUNTS, type Kontenrahmen } from "./kontenplan.ts";
 
 const steuerkonten = (a: (typeof ACCOUNTS)[Kontenrahmen]) =>
   new Set<string>([
+    a.andererSatz.ust,
+    a.andererSatz.ustNichtFaellig,
     ...Object.values(a.ust),
     ...Object.values(a.ustNichtFaellig),
     ...Object.values(a.vorsteuer),

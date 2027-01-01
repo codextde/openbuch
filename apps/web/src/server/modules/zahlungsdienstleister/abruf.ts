@@ -57,7 +57,7 @@ const laufend = jeFirma(() => new Map<string, Promise<AbrufErgebnis>>());
 function anbieterVon(provider: string): AbrufAnbieter {
   if (provider === "stripe" || provider === "paypal" || provider === "ebay" || provider === "shopify" || provider === "woocommerce") return provider;
   if (provider === "shopware" || provider === "epages") return provider;
-  if (provider === "mollie" || provider === "sumup" || provider === "gocardless") return provider;
+  if (provider === "mollie" || provider === "sumup" || provider === "gocardless" || provider === "klarna") return provider;
   throw new ZahlungsdienstleisterError(`Für „${provider}“ gibt es keinen Abruf.`);
 }
 

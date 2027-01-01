@@ -340,7 +340,7 @@ describe.skipIf(!testDatabaseUrl)("Fremde Ausgangsrechnung übernehmen (Postgres
     await expect(foreign.adoptForeignInvoice(actor, input(contactId, { dueDate: "2026-09-01" }), pdf, kleinunternehmerStand)).rejects.toThrow(/Fälligkeit/);
     await expect(
       foreign.adoptForeignInvoice(actor, input(contactId, { taxes: [{ rate: 1600, net: 1000, tax: 160 }] }), pdf, kleinunternehmerStand),
-    ).rejects.toThrow(/Steuersätze/);
+    ).rejects.toThrow(/nur für Leistungen vom 1\. Juli/);
     const eu = await customer("FR", "");
     await expect(
       foreign.adoptForeignInvoice(actor, input(eu, { taxTreatment: "reverse_charge", taxes: [{ rate: 0, net: 100_000, tax: 0 }] }), pdf, kleinunternehmerStand),

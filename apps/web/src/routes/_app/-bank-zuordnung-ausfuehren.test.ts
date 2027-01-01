@@ -17,6 +17,7 @@ vi.mock("react", async (original) => ({
   },
 }));
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => router.navigate, useRouter: () => ({ invalidate: router.invalidate }) }));
+import { ZAHLUNG_FRAGE } from "../../lib/zahlung-frage.ts";
 import { useAusfuehren } from "./-bank-zuordnung-ausfuehren.ts";
 import type { Detail } from "./-bank-daten.ts";
 
@@ -48,5 +49,23 @@ describe("Sperre des Panels nach einer Buchung (haben#3790)", () => {
     schritt.mockRejectedValue(new Error("Keine Verbindung"));
     expect(await rendern().runAndAdvance(async () => undefined, true)).toBe(false);
     expect(rendern()).toMatchObject({ busy: false, notice: { tone: "danger", text: "Keine Verbindung" } });
+  });
+});
+
+describe("Gehört die Zahlung zu einem Beleg?", () => {
+  const fragt = { zahlungFuer: { stand: "fragt", belege: [] } } as unknown as Detail;
+  const abgelehnt = (felder: string[]) => async () => Promise.reject(Object.assign(new Error("Gehört diese Abbuchung zu Beleg R-77?"), { felder }));
+
+  it("hält die Buchung fest, bis die Antwort da ist, ohne sie als Fehler zu melden", async () => {
+    const work = abgelehnt([ZAHLUNG_FRAGE]);
+    expect(await rendern(fragt).runAndAdvance(work, true)).toBe(false);
+    expect(rendern(fragt)).toMatchObject({ busy: false, notice: null, frage: { work, completes: true } });
+    rendern(fragt).setFrage(null);
+    expect(rendern(fragt)).toMatchObject({ frage: null, notice: { text: "Gehört diese Abbuchung zu Beleg R-77?" } });
+  });
+
+  it("fragt nicht bei jedem anderen Fehler", async () => {
+    await rendern(fragt).runAndAdvance(abgelehnt([]), true);
+    expect(rendern(fragt)).toMatchObject({ frage: null, notice: { tone: "danger" } });
   });
 });

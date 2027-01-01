@@ -2,9 +2,10 @@ import { abschluss, einzelunternehmenHinzurechnungen, gewinnermittlungImJahr, ia
 import { sql } from "drizzle-orm";
 import { db, type Db, type Tx } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
-import { iabEuerWerte, ledgerRange, listAssets, pendingLeasedVehicles, afaPlanFehlerFeld, saldenliste } from "../buchhaltung/index.ts";
+import { firmaImJahr, iabEuerWerte, ledgerRange, listAssets, pendingLeasedVehicles, afaPlanFehlerFeld, saldenliste } from "../buchhaltung/index.ts";
 import { bilanzUebergangsgewinn } from "../gewinnermittlung/index.ts";
-import { loadCompany, wirtschaftsjahrEinstellung } from "../stammdaten/index.ts";
+import { wirtschaftsjahrEinstellung } from "../stammdaten/index.ts";
+import { steuerfreieZulagen } from "./zulagen.ts";
 
 /** Eine gemeinsame steuerliche Gewinnquelle für Anlage G/S, die Feststellung und die E-Bilanz (#418). */
 export async function einzelBilanzgewinn(year: number, q?: Db | Tx): Promise<EinzelBilanzgewinn> {
@@ -13,7 +14,7 @@ export async function einzelBilanzgewinn(year: number, q?: Db | Tx): Promise<Ein
       await tx.execute(sql`set transaction isolation level repeatable read`);
       return einzelBilanzgewinn(year, tx);
     });
-  const company = await loadCompany(q);
+  const company = await firmaImJahr(year, q);
   if (isKapitalgesellschaft(company.rechtsform) || gewinnermittlungImJahr(company, year) !== "bilanz")
     throw new UserError("Der steuerliche Bilanzgewinn gehört zum Bilanzjahr eines Einzelunternehmens oder einer Personengesellschaft.");
   const rows = (await saldenliste(ledgerRange(wirtschaftsjahrEinstellung(company), year), { aufgeloest: true }, q)).filter(
@@ -23,12 +24,15 @@ export async function einzelBilanzgewinn(year: number, q?: Db | Tx): Promise<Ein
   const hinzurechnungen = einzelunternehmenHinzurechnungen(company.kontenrahmen, rows);
   const iab = await iabEuerWerte(year, q);
   const uebergang = await bilanzUebergangsgewinn(year, q);
-  const gewinn = report.jahresergebnis + hinzurechnungen.nichtAbziehbar + hinzurechnungen.gewerbesteuer + iabGewinnkorrektur(iab.figures) + uebergang;
+  // Eine steuerfreie Zulage steht im Jahresergebnis und gehört nicht zu den Einkünften
+  const zulagen = await steuerfreieZulagen(year, company.kontenrahmen, q);
+  const gewinn = report.jahresergebnis + hinzurechnungen.nichtAbziehbar + hinzurechnungen.gewerbesteuer + iabGewinnkorrektur(iab.figures) + uebergang - zulagen;
   const assets = await listAssets(year, q);
   return {
     gewinn,
     jahresergebnis: report.jahresergebnis,
     uebergang,
+    zulagen,
     hinzurechnungen,
     offeneIabReste: iab.offeneIabReste,
     offeneIabPruefungen: iab.offeneIabPruefungen,
@@ -52,6 +56,8 @@ interface EinzelBilanzgewinn {
   gewinn: number;
   jahresergebnis: number;
   uebergang: number;
+  /** Steuerfreie Zulagen, vom Jahresergebnis abgezogen */
+  zulagen: number;
   hinzurechnungen: { nichtAbziehbar: number; gewerbesteuer: number };
   offeneIabReste: number;
   offeneIabPruefungen: number;

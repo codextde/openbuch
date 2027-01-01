@@ -1,5 +1,13 @@
-import { euerKostenanteile, istAusbuchung, istEuerSteueranteil, saldierterKostenstand, zahlungsStand, type BasisPoints, type Kontenrahmen } from "@haben/core";
-import { satzZumErloesSchluessel } from "../rechnungen/index.ts";
+import {
+  euerKostenanteile,
+  istAusbuchung,
+  istEuerSteueranteil,
+  saldierterKostenstand,
+  zahlungsStand,
+  type BasisPoints,
+  type Kontenrahmen,
+  satzZumErloesSchluessel,
+} from "@haben/core";
 import { ohneKostenstelle } from "./euer-beleg-kosten.ts";
 import type { KorrigierteRechnung, Verrechnung } from "./euer-journal-ausgleiche.ts";
 import type { Buchung, Zeile } from "./euer-journal-buchungen.ts";

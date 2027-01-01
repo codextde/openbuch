@@ -4,9 +4,19 @@ import { type ActionMenuItem, MoreActionsMenu } from "../../components/MoreActio
 import { groupedIban } from "../../components/SepaDatei.tsx";
 import { formatDate, formatDateTime } from "../../lib/format.ts";
 import type { Zahlungszeile } from "../../server/modules/zahlungen/index.ts";
+import { UmhaengenKnopf } from "../bank/SchonGebucht.tsx";
 import { useIstInhaber, useRecht } from "../rechte/use-recht.tsx";
 import { zeilenName } from "./art.ts";
 import { BelegLink } from "./BelegLink.tsx";
+import { VerschiedenKnopf } from "./VerschiedenKnopf.tsx";
+
+const IBAN_QUELLE: Record<NonNullable<NonNullable<Zahlungszeile["beleg"]>["ibanSource"]>, string> = {
+  kontakt: "aus dem Kontakt",
+  "e-rechnung": "aus der E-Rechnung",
+  girocode: "aus dem GiroCode",
+  ki: "vom Beleg gelesen",
+  eingegeben: "von Hand eingetragen",
+};
 
 export function ZahlungZeile(props: {
   zeile: Zahlungszeile;
@@ -45,6 +55,7 @@ export function ZahlungZeile(props: {
         {z.vonKonto && <span className="small muted">vom Konto {z.vonKonto.name}</span>}
         {z.notiz && <span className="small muted">Notiz: {z.notiz}</span>}
         {z.lohn && z.art === "frei" && <span className="small muted">Gehört zum Lohn, nur mit diesem Recht zu sehen</span>}
+        {z.beleg && !z.beleg.gebucht && <span className="small muted">Beleg noch nicht gebucht</span>}
         {z.beleg?.letzte && (
           <span className="small muted">
             Überweisung erzeugt am {formatDateTime(z.beleg.letzte.erzeugtAm)} ({formatEuro(z.beleg.letzte.betrag)})
@@ -103,17 +114,21 @@ function Zielkonto({ zeile: z, label }: { zeile: Zahlungszeile; label: string })
           <span className="mono">{groupedIban(z.iban!)}</span>
           {z.beleg && (
             <span className="muted" style={{ display: "block" }}>
-              aus {z.beleg.ibanSource === "kontakt" ? "dem Kontakt" : "der E-Rechnung"}
+              {IBAN_QUELLE[z.beleg.ibanSource ?? "kontakt"]}
               {z.beleg.weitere && ", nicht die bevorzugte"}
             </span>
           )}
         </>
       )}
       {z.hinweise.map((h) => (
-        <span key={h.text} style={{ display: "block", color: h.ernst ? "var(--danger-ink)" : "var(--warn-ink)" }} role="note">
-          {h.text}
-        </span>
+        <div key={h.text}>
+          <span style={{ display: "block", color: h.ernst ? "var(--danger-ink)" : "var(--warn-ink)" }} role="note">
+            {h.text}
+          </span>
+          <VerschiedenKnopf zeile={z} frage={h.text} />
+        </div>
       ))}
+      {z.beleg?.umhaengen && <UmhaengenKnopf documentId={z.beleg.documentId} transactionId={z.beleg.umhaengen} />}
     </div>
   );
 }
@@ -144,9 +159,11 @@ function Zeilenmenue({
   const punkte: Record<Zahlungszeile["art"], ActionMenuItem[]> = {
     beleg: [
       { key: "betrag", label: "Betrag, Termin und Zweck ändern …", onSelect: onBearbeiten },
+      ...(z.beleg && !z.beleg.gebucht ? [code] : []),
       ...(siehtBelege
         ? [{ key: "oeffnen", label: "Beleg öffnen", onSelect: () => void navigate({ to: "/belege/$id", params: { id: z.beleg?.documentId ?? "" } }) }]
         : []),
+      ...(z.beleg && !z.beleg.gebucht ? [{ key: "loeschen", label: "Löschen …", danger: true, trenner: true, onSelect: onLoeschen }] : []),
     ],
     frei: [
       { key: "aendern", label: "Ändern …", onSelect: onBearbeiten },

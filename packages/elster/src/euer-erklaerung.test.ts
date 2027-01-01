@@ -131,6 +131,19 @@ describe("Anlage EÜR (E77) mit AVEÜR", () => {
     expect(buildEuerXml({ ...base, allgemein, figures, anlagen })).not.toContain("<Entnahme_Sonst>");
   });
 
+  // Vordruck 2025 Zeile 79 (Kz 241), zwischen den Summen und den Investitionsabzugsbeträgen (Zeilen 84 bis 88)
+  it("zieht eine steuerfreie Zulage bei der Ermittlung des Gewinns ab, in den Einnahmen bleibt sie", () => {
+    const mit = { ...figures, steuerfrei: (figures.steuerfrei ?? 0) + 500_000, steuerfreieEinnahmen: 500_000, iabAbzug: 100_000 };
+    const xml = buildEuerXml({ ...base, allgemein, figures: mit, anlagen });
+    expect(checkXml(xml)).toBeUndefined();
+    expect(xml).toMatch(/<P3_sonst>\s*<Sum>\s*<E6007204>5000,00<\/E6007204>/);
+    const vorher = euerTotals(figures);
+    expect(euerTotals(mit)).toEqual({ einnahmen: vorher.einnahmen + 500_000, ausgaben: vorher.ausgaben, gewinn: vorher.gewinn - 100_000 });
+    const [uebertrag, zulage, iab, korrektur] = order(xml, ["Uebertrag", "P3_sonst", "InvestAbzugsbetrag_P7g", "Korrektur_GuV"]);
+    expect(uebertrag! < zulage! && zulage! < iab! && iab! < korrektur!).toBe(true);
+    expect(buildEuerXml({ ...base, allgemein, figures, anlagen })).not.toContain("<P3_sonst>");
+  });
+
   it("gliedert eine negative gezahlte Umsatzsteuer als Betriebseinnahme in Zeile 18 um (#933)", () => {
     // Vorgabe aus #708: Erstattung ist Betriebseinnahme (Zeile 18), Zahlung Betriebsausgabe (Zeile 58), je ohne Vorzeichen
     const erstattetVorher = figures.erstatteteUst ?? 0;

@@ -2,6 +2,7 @@ import {
   anlagenPosten,
   type Cents,
   depreciationAccount,
+  type Kontenrahmen,
   kalenderjahr,
   monatsendeVon,
   nutztHandelsplan,
@@ -50,14 +51,14 @@ export async function monatlichGebucht(q: Db | Tx, year: number, beginnMonat: nu
   const gilt = sql`${e.reversesId} is null and not exists (select 1 from journal_entries g where g.reverses_id = ${e.id})`;
   const rows = await q
     .select({
-      id: a.id,
+      ...{ id: a.id, kind: a.kind, method: a.method, account: a.account, konto: l.account, kontenrahmen: e.kontenrahmen },
       betrag: sql<string>`sum(${l.credit} - ${l.debit})`,
       bis: sql<string | null>`(max(${e.date}) filter (where ${gilt}))::text`,
       buchungId: sql<string | null>`(array_agg(${e.id} order by ${e.date} desc) filter (where ${gilt}))[1]`,
     })
     .from(e)
     .innerJoin(a, eq(a.id, e.sourceId))
-    .innerJoin(l, and(eq(l.entryId, e.id), eq(l.account, a.account)))
+    .innerJoin(l, eq(l.entryId, e.id))
     .where(
       and(
         eq(e.sourceType, "asset"),
@@ -70,8 +71,10 @@ export async function monatlichGebucht(q: Db | Tx, year: number, beginnMonat: nu
               and not exists (select 1 from openbuch_anlagen_afa_storno s where s.depreciation_id = d.id))`,
       ),
     )
-    .groupBy(a.id);
-  return new Map(rows.flatMap((r) => (r.bis && r.buchungId ? [[r.id, { betrag: Number(r.betrag), bis: r.bis, buchungId: r.buchungId }]] : [])));
+    .groupBy(a.id, e.kontenrahmen, l.account);
+  // Nach einem Wechsel des Kontenrahmens trägt die Anlage noch die alte Nummer, gebucht wird auf der neuen (anlagenkonto.ts)
+  const aufAnlagekonto = rows.filter((r) => r.konto === anlagenkonto(r, r.kontenrahmen as Kontenrahmen));
+  return new Map(aufAnlagekonto.flatMap((r) => (r.bis && r.buchungId ? [[r.id, { betrag: Number(r.betrag), bis: r.bis, buchungId: r.buchungId }]] : [])));
 }
 
 export async function afaMonatlichAb(q: Db | Tx = db): Promise<string | null> {

@@ -8,6 +8,8 @@ import {
   parseEuro,
   TAX_TREATMENTS,
   type TaxTreatment,
+  formatTaxRate,
+  umsatzSaetzeAm,
 } from "@haben/core";
 import { EuKundeFields } from "./EuKundeFields.tsx";
 import { Field } from "./Field.tsx";
@@ -21,12 +23,6 @@ import { treatmentHint } from "./treatment-hint.ts";
  */
 
 export type TaxRow = { rate: string; net: string; tax: string };
-
-const RATES = [
-  { value: "1900", label: "19 %" },
-  { value: "700", label: "7 %" },
-  { value: "0", label: "0 %" },
-];
 
 /** Behandlungen mit tatsächlichem Leistungsort im Ausland (§ 3a UStG); nur für sie fragt das Formular ihn ab */
 export const FOREIGN = new Set<TaxTreatment>(["reverse_charge", "drittland", "eu_sonstige"]);
@@ -83,6 +79,7 @@ export function TaxSection({
   assetDisposal,
   onAssetDisposal,
   euKunde,
+  leistungstag = "",
   rows,
   onRows,
 }: {
@@ -99,6 +96,8 @@ export function TaxSection({
   onAssetDisposal: (assetDisposal: boolean) => void;
   /** Kunde im EU-Ausland: Frage nach Privatkunde und Art der Leistung (euFrage); sonst undefined */
   euKunde?: { land: string; antwort: OutgoingTaxDetails["euConsumer"]; onAntwort: (antwort: OutgoingTaxDetails["euConsumer"]) => void } | undefined;
+  /** Danach richten sich die Steuersätze: 16 % und 5 % nur im 2. Halbjahr 2020 */
+  leistungstag?: string;
   exemptionReason: string;
   onExemptionReason: (reason: string) => void;
   rows: TaxRow[];
@@ -161,7 +160,7 @@ export function TaxSection({
       <AssetDisposalField values={{ ...EMPTY_DETAILS, assetDisposal }} disabled={false} update={(patch) => onAssetDisposal(patch.assetDisposal ?? false)} />
       {!nurNettoFeld(treatment, rows) ? (
         <>
-          <TaxRowFields rows={rows} onChange={onRows} />
+          <TaxRowFields rows={rows} leistungstag={leistungstag} onChange={onRows} />
           <div className="actions">
             <button type="button" className="btn btn-sm" onClick={() => onRows([...rows, { rate: "0", net: "", tax: "0,00" }])}>
               Weiteren Steuersatz
@@ -185,7 +184,7 @@ export function TaxSection({
   );
 }
 
-function TaxRowFields({ rows, onChange }: { rows: TaxRow[]; onChange: (rows: TaxRow[]) => void }) {
+function TaxRowFields({ rows, leistungstag, onChange }: { rows: TaxRow[]; leistungstag: string; onChange: (rows: TaxRow[]) => void }) {
   const set = (i: number, patch: Partial<TaxRow>) => onChange(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
   return rows.map((row, i) => (
     // Zeilen werden nur angehängt, nie umsortiert: der Index ist ein stabiler Schlüssel
@@ -193,9 +192,9 @@ function TaxRowFields({ rows, onChange }: { rows: TaxRow[]; onChange: (rows: Tax
       <Field label={`Steuersatz ${i + 1}`}>
         {(control) => (
           <select {...control} value={row.rate} onChange={(e) => set(i, { rate: e.target.value })}>
-            {RATES.map((r) => (
-              <option key={r.value} value={r.value}>
-                {r.label}
+            {[...new Set([...umsatzSaetzeAm(leistungstag), Number(row.rate)])].map((satz) => (
+              <option key={satz} value={satz}>
+                {formatTaxRate(satz)}
               </option>
             ))}
           </select>

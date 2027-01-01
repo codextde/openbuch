@@ -71,6 +71,9 @@ function UstZeilen({ ust }: { ust: Data["ust"] }) {
       <tbody>
         <Row label="Umsätze zu 19 %" extra={formatEuro(f.base19)} value={formatEuro(f.tax19)} />
         <Row label="Umsätze zu 7 %" extra={formatEuro(f.base7)} value={formatEuro(f.tax7)} />
+        {((f.kz35 ?? 0) !== 0 || (f.kz36 ?? 0) !== 0) && (
+          <Row label="Umsätze zu anderen Steuersätzen (16 % und 5 % von 2020)" kz="155/156" extra={formatEuro(f.kz35 ?? 0)} value={formatEuro(f.kz36 ?? 0)} />
+        )}
         {(f.base0 ?? 0) !== 0 && <Row label="Umsätze zu 0 % (Photovoltaik, § 12 Abs. 3 UStG)" extra={formatEuro(f.base0!)} value={formatEuro(0)} />}
         {(f.kz41 ?? 0) !== 0 && <Row label="Steuerfreie innergemeinschaftliche Lieferungen" kz="41" extra={formatEuro(f.kz41!)} value="–" />}
         {(f.kz43 ?? 0) !== (f.kz43Nr2bis7 ?? 0) && (
@@ -84,6 +87,14 @@ function UstZeilen({ ust }: { ust: Data["ust"] }) {
         )}
         {((f.kz93 ?? 0) !== 0 || (f.tax93 ?? 0) !== 0) && (
           <Row label="Innergemeinschaftliche Erwerbe zu 7 %" kz="93" extra={formatEuro(f.kz93 ?? 0)} value={formatEuro(f.tax93 ?? 0)} />
+        )}
+        {((f.kz95 ?? 0) !== 0 || (f.kz98 ?? 0) !== 0) && (
+          <Row
+            label="Innergemeinschaftliche Erwerbe zu anderen Steuersätzen (16 % und 5 % von 2020)"
+            kz="798/799"
+            extra={formatEuro(f.kz95 ?? 0)}
+            value={formatEuro(f.kz98 ?? 0)}
+          />
         )}
         {((f.kz46 ?? 0) !== 0 || (f.kz47 ?? 0) !== 0) && (
           <Row label="§-13b-Leistungen aus dem EU-Ausland" kz="46/47" extra={formatEuro(f.kz46 ?? 0)} value={formatEuro(f.kz47 ?? 0)} />

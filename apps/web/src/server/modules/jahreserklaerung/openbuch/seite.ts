@@ -1,6 +1,7 @@
 import { gewinnermittlungImJahr, isPersonengesellschaft } from "@haben/core";
+import { firmaImJahr } from "../../buchhaltung/index.ts";
 import { reportYears } from "../../auswertungen/index.ts";
-import { jahrDesTages, loadCompany } from "../../stammdaten/index.ts";
+import { jahrDesTages } from "../../stammdaten/index.ts";
 import { today } from "../../../today.ts";
 import { jahrAbgeschlossen } from "./kapital.ts";
 
@@ -13,7 +14,8 @@ async function gewaehltesJahr(jahr: number | undefined, abschluss: boolean): Pro
 
 /** Was jede Seite unter Gesellschafter mit einem Jahr braucht */
 export async function gesellschafterSeite(jahr: number | undefined, abschluss: boolean) {
-  const [company, year] = [await loadCompany(), await gewaehltesJahr(jahr, abschluss)];
+  const year = await gewaehltesJahr(jahr, abschluss);
+  const company = await firmaImJahr(year);
   const gesellschaft = isPersonengesellschaft(company.rechtsform);
   return {
     year,

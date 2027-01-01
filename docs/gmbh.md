@@ -16,7 +16,7 @@ Bilanz und GuV sind ein Entwurf; lasst Abschluss und Erklärungen von der Steuer
 ## Einrichten
 
 - **Rechtsform** GmbH oder UG in den Firmendaten wählen, bevor die erste Buchung entsteht; danach ist sie fest. Was sich gegenüber dem Einzelunternehmen ändert, steht unter [Rechtsform](einrichtung-rechtsform.md#rechtsform-einzelunternehmen-ek-gbr-gmbh-oder-ug).
-- **Kontenrahmen** SKR03 oder SKR04, wie bei der Steuerberatung. Bei GmbH und UG ist er ab der ersten Buchung fest, weil die Salden über die Jahre vorgetragen werden.
+- **Kontenrahmen** SKR03 oder SKR04, wie bei der Steuerberatung. Später wechselst du ihn nur [zwischen zwei Wirtschaftsjahren](buchhaltung-kontenrahmen.md#wechsel-mit-bilanz).
 - **Neu gegründet:** [Stammkapital und Gründungstag](#stammkapital-und-eröffnungsbilanz) in den Fragen zur Einrichtung angeben.
 - **Bestände übernehmen**, wenn die Buchhaltung nicht in Haben beginnt:
     - mit dem DATEV-Stapel des Vorjahres im Archiv die [Eröffnung aus der Schlussbilanz des Stapels](umzug-gmbh.md#eröffnung-aus-dem-datev-stapel-gmbh-und-ug), die Haben vorschlägt und nach deiner Bestätigung bucht,
@@ -37,7 +37,7 @@ Das gilt für die Bargründung; Sacheinlagen einer GmbH buchst du [von Hand](buc
 
 1. **Buchen:** Nach „Fertig“ zeigt eine Rückfrage die Buchung zum Gründungstag, erst „Buchen“ bucht sie.
 
-    Wie bei jeder ersten Buchung stehen danach Rechtsform, Kontenrahmen und [Beginn des Wirtschaftsjahres](einrichtung-rechtsform.md#rechtsform-einzelunternehmen-ek-gbr-gmbh-oder-ug) fest; bis zum Jahreswechsel lässt sich die Versteuerung nicht umstellen und Kleinunternehmer nicht einschalten.
+    Wie bei jeder ersten Buchung stehen danach Rechtsform und [Beginn des Wirtschaftsjahres](einrichtung-rechtsform.md#rechtsform-einzelunternehmen-ek-gbr-gmbh-oder-ug) fest; bis zum Jahreswechsel lassen sich Kontenrahmen und Versteuerung nicht umstellen und Kleinunternehmer nicht einschalten.
 
     Ist davon etwas offen oder weicht das Wirtschaftsjahr ab, lass das Stammkapital zuerst leer und trag es beim [erneuten Durchgehen](einrichtung-fragen.md#fragen-zur-einrichtung) ein.
 2. **Einzahlen:** Solange die Einlage offen ist, [schlägt die Bank die Einzahlung vor](bank-vorschlaege-ohne-rechnung.md).

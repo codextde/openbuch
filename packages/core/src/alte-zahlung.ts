@@ -1,3 +1,4 @@
+import { ustKontenAndererSatz } from "./openbuch/andere-saetze.ts";
 import { gleicheSalden } from "./gegenbuchung.ts";
 import type { JournalZeile } from "./journal-kennzahlen.ts";
 import { ACCOUNTS, type Kontenrahmen, type PostingLine } from "./posting.ts";
@@ -22,7 +23,12 @@ import { ACCOUNTS, type Kontenrahmen, type PostingLine } from "./posting.ts";
 export function zahlungMitBemessungWieHeute(kontenrahmen: Kontenrahmen, gebucht: readonly JournalZeile[], heute: readonly PostingLine[]): JournalZeile[] {
   if (gebucht.some((z) => z.basis != null)) return [...gebucht];
   const a = ACCOUNTS[kontenrahmen];
-  const konten: ReadonlySet<string> = new Set([a.forderungen, ...Object.values(a.ust), ...Object.values(a.ustNichtFaellig)]);
+  const konten: ReadonlySet<string> = new Set([
+    a.forderungen,
+    ...Object.values(a.ust),
+    ...Object.values(a.ustNichtFaellig),
+    ...ustKontenAndererSatz(kontenrahmen),
+  ]);
   const steuerteil = <Z extends { account: string }>(zeilen: readonly Z[]) => zeilen.filter((z) => konten.has(z.account));
   const heuteSteuerteil = steuerteil(heute);
   if (!heuteSteuerteil.some((z) => z.basis != null)) return [...gebucht];

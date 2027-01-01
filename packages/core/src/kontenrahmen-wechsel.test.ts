@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ASSET_ACCOUNTS } from "./afa.ts";
+import { foerderungKonto } from "./foerderung.ts";
+import { ACCOUNT_NAMES } from "./kontennamen.ts";
 import { kontoImKontenrahmen, zeilenImKontenrahmen } from "./kontenrahmen-wechsel.ts";
 import { LOHN_KONTEN, LOHN_SACHBEZUG_KONTEN } from "./lohn-buchung.ts";
 import { BAUABZUG_KONTO } from "./openbuch/bauabzug.ts";
@@ -55,6 +57,19 @@ describe.each(RICHTUNGEN)("Konten von %s nach %s", (von, nach) => {
     // Der Erlös mit 19 % USt: SKR03 8611 ↔ SKR04 4947
     expect(kontoImKontenrahmen("SKR03", "SKR04", "8611")).toBe("4947");
     expect(kontoImKontenrahmen("SKR04", "SKR03", "4947")).toBe("8611");
+  });
+
+  it("Zuschuss und Zulage zu Investitionen", () => {
+    for (const art of ["investitionszuschuss", "investitionszulage"] as const)
+      expect(kontoImKontenrahmen(von, nach, foerderungKonto(von, art))).toBe(foerderungKonto(nach, art));
+  });
+
+  it("Umsätze zu 16 % und 5 % von 2020, mit Namen für die Seite des Wechsels", () => {
+    for (const rolle of ["erloese", "ust", "ustNichtFaellig"] as const) {
+      const konto = ACCOUNTS[von].andererSatz[rolle];
+      expect(kontoImKontenrahmen(von, nach, konto)).toBe(ACCOUNTS[nach].andererSatz[rolle]);
+      expect(ACCOUNT_NAMES[von][konto]).toBeTruthy();
+    }
   });
 
   it("Aufwand je Kategorie", () => {

@@ -9,6 +9,7 @@ import {
   bookDepreciation,
   canBookYear,
   createAsset,
+  doppelteMonatsAfa,
   deleteAsset,
   getAsset,
   listAssets,
@@ -40,7 +41,7 @@ export const getAssets = createServerFn({ method: "GET" })
     // Zahl und Summe für die Rückfrage, dieselben wie am Fehler der Anlage EÜR (#2884); Fahrzeuge (#3085) im selben Lauf
     const afa = await afaBuchenStand(year, today(), undefined, { anlagen: assets, fahrzeuge: vehicles });
     const { wirtschaftsjahrBeginn } = await loadCompany();
-    const [stornierte, monatlichAb] = await Promise.all([stornierteAnlagen(), afaMonatlichAb()]);
+    const [stornierte, monatlichAb, doppelt] = await Promise.all([stornierteAnlagen(), afaMonatlichAb(), doppelteMonatsAfa()]);
     return {
       year,
       assets,
@@ -50,6 +51,7 @@ export const getAssets = createServerFn({ method: "GET" })
       afa,
       stornierte,
       afaMonatlich: monatlichAb !== null,
+      doppelt,
     };
   });
 

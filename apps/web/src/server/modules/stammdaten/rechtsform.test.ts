@@ -102,7 +102,7 @@ describe.skipIf(!testDatabaseUrl)("Rechtsform: GmbH und UG (Postgres)", () => {
       expect(await company.loadCompany()).toMatchObject({ name: "Neue Firma GmbH", rechtsform: "gmbh" });
     }, 30_000);
 
-    it("GmbH: Kontenrahmen fest ab der ersten Buchung, auch zum Jahreswechsel; im Einzelunternehmen nicht", async () => {
+    it("GmbH: Kontenrahmen wechselt zum Jahreswechsel erst nach dem Jahresabschluss; im Einzelunternehmen mit EÜR gleich", async () => {
       // Gebucht ist nur im Vorjahr; die Jahressperre greift im neuen Jahr nicht mehr
       const neujahr = "2026-01-05";
       for (const rechtsform of ["gmbh", "einzelunternehmen"] as const) {
@@ -110,12 +110,12 @@ describe.skipIf(!testDatabaseUrl)("Rechtsform: GmbH und UG (Postgres)", () => {
         await cash.createCashEntry(actor, { kind: "einlage", date: "2025-12-15", amount: 5_000 }, neujahr);
         const current = company.companySchema.parse(await company.loadCompany());
         if (rechtsform === "gmbh") {
-          // Die Vorträge der Bestandskonten stehen im alten Kontenrahmen und kämen im neuen nicht an
+          // Vor dem Abschluss stehen die Bestände noch nicht fest (auswertungen/openbuch/wechsel-mit-bilanz.test.ts)
           expect((await guard.settingsLocks(neujahr)).kontenrahmen).toBe(
-            "Bei Bilanzierung ist der Kontenrahmen ab der ersten Buchung fest: Die Vorträge der Bestandskonten stehen im bisherigen Kontenrahmen. Einen Wechsel stellt die Steuerberatung mit neuer Eröffnungsbilanz um.",
+            "Das Jahr 2025 ist noch nicht abgeschlossen. Mit Bilanz wechselt der Kontenrahmen nach dem Jahresabschluss und vor der ersten Buchung im neuen Jahr, damit die Bestände feststehen.",
           );
           await expect(guard.saveCompany(actor, { ...current, kontenrahmen: "SKR04" }, neujahr)).rejects.toThrow(/^Kontenrahmen: /);
-          expect(await failure(sql`update company set kontenrahmen = 'SKR04'`)).toMatch(/Kontenrahmen einer Gesellschaft mit Bilanz/);
+          expect(await failure(sql`update company set kontenrahmen = 'SKR04'`)).toMatch(/noch nicht abgeschlossen/);
           expect((await company.loadCompany()).kontenrahmen).toBe("SKR03");
         } else {
           await guard.saveCompany(actor, { ...current, kontenrahmen: "SKR04" }, neujahr);

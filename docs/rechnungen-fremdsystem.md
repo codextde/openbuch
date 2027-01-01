@@ -134,7 +134,7 @@ Eine eingebettete E-Rechnung muss zu deinen Angaben passen.
 
 | Geht nicht | was du tust |
 | --- | --- |
-| Fremdwährung, Anzahlungsrechnung (ohne E-Rechnung musst du sie selbst erkennen), Betrag 0 € oder Steuersätze außer 19 %, 7 % und 0 % | von Hand im Editor erfassen |
+| Fremdwährung, Anzahlungsrechnung (ohne E-Rechnung musst du sie selbst erkennen), Betrag 0 € oder Steuersätze außer 19 %, 7 % und 0 %, bei Leistungen aus dem 2. Halbjahr 2020 auch 16 % und 5 % | von Hand im Editor erfassen |
 | Margenbesteuerung (§ 25 UStG), Dreiecksgeschäft, § 13b außer Bauleistung, steuerpflichtige und steuerfreie Positionen auf einer Rechnung | von Hand im Editor erfassen |
 | Steuer lässt sich nicht centgenau aus Netto je Satz nachbilden | Beträge wie auf der Rechnung prüfen; sonst von Hand erfassen |
 | Nummer gibt es schon, eigene oder fremde, oder sie enthält Steuerzeichen | Nummer im Fremdsystem ändern |

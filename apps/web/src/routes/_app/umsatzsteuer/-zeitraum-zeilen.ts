@@ -1,4 +1,4 @@
-import { type computeUstva, OSS_BEHANDLUNG_KEYS, type ReverseChargeIn } from "@haben/core";
+import { ANDERE_SAETZE, type computeUstva, OSS_BEHANDLUNG_KEYS, type ReverseChargeIn } from "@haben/core";
 import { KZ_TEXT } from "./-kennzahl-texte.ts";
 import type { PageData, SourceRows } from "./-zeitraum-quellen.tsx";
 
@@ -105,5 +105,17 @@ export function kennzahlZeilen(data: PageData, shown: Ustva, computed: Ustva, ed
     { kz: "89", field: "kz89" as const, label: KZ_TEXT["89"], tax: shown.tax89, sources: igeSources(1900) },
     { kz: "93", field: "kz93" as const, label: KZ_TEXT["93"], tax: shown.tax93, sources: igeSources(700) },
   ].filter((row) => editable || shown[row.field] !== 0 || computed[row.field] !== 0);
-  return { rows: rows.map(mitFreien), rcRows: rcRows.map(mitFreien), igeRows: igeRows.map(mitFreien) };
+  // Andere Steuersätze: 16 % und 5 % aus dem 2. Halbjahr 2020, mit eigener Kennzahl für die Steuer
+  const andereRows = [
+    {
+      kz: "35",
+      taxKz: "36",
+      base: "kz35" as const,
+      tax: "kz36" as const,
+      label: KZ_TEXT["35"],
+      sources: ANDERE_SAETZE.flatMap(revenue) as SourceRows,
+    },
+    { kz: "95", taxKz: "98", base: "kz95" as const, tax: "kz98" as const, label: KZ_TEXT["95"], sources: ANDERE_SAETZE.flatMap(igeSources) as SourceRows },
+  ].filter((row) => editable || shown[row.base] !== 0 || shown[row.tax] !== 0 || computed[row.base] !== 0 || computed[row.tax] !== 0);
+  return { rows: rows.map(mitFreien), rcRows: rcRows.map(mitFreien), igeRows: igeRows.map(mitFreien), andereRows: andereRows.map(mitFreien) };
 }

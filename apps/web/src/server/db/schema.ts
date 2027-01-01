@@ -506,6 +506,14 @@ export const vatReturns = pgTable(
     /** Innergemeinschaftlicher Erwerb: Bemessungsgrundlagen 89/93, Vorsteuer daraus 61 */
     kz89: bigint("kz89", { mode: "number" }).$type<Cents>().notNull().default(0),
     kz93: bigint("kz93", { mode: "number" }).$type<Cents>().notNull().default(0),
+    /**
+     * OpenBuch: Umsätze (35/36) und Erwerbe (95/98) zu 16 % und 5 % von 2020, Bemessungsgrundlage und Steuer. Ohne
+     * Standardwert wie kz64, damit gesendete Anmeldungen von vorher leer bleiben; leer zählt wie 0.
+     */
+    kz35: bigint("kz35", { mode: "number" }).$type<Cents>(),
+    kz36: bigint("kz36", { mode: "number" }).$type<Cents>(),
+    kz95: bigint("kz95", { mode: "number" }).$type<Cents>(),
+    kz98: bigint("kz98", { mode: "number" }).$type<Cents>(),
     kz61: bigint("kz61", { mode: "number" }).$type<Cents>().notNull().default(0),
     /** Entstandene Einfuhrumsatzsteuer (§ 15 Abs. 1 Satz 1 Nr. 2 UStG) */
     kz62: bigint("kz62", { mode: "number" }).$type<Cents>().notNull().default(0),
@@ -555,6 +563,10 @@ export const vatReturns = pgTable(
       kz43?: Cents;
       kz89?: Cents;
       kz93?: Cents;
+      kz35?: Cents;
+      kz36?: Cents;
+      kz95?: Cents;
+      kz98?: Cents;
       kz61?: Cents;
       kz62?: Cents;
       kz50?: Cents;
@@ -4619,7 +4631,7 @@ export const abrufLaeufe = pgTable(
     index("abruf_laeufe_zeit").on(t.gestartetAm, t.id),
     check(
       "abruf_laeufe_anbieter",
-      sql`${t.anbieter} in ('amazon', 'etsy', 'paypal', 'stripe', 'ebay', 'bank', 'wechselkurse', 'mollie', 'sumup', 'gocardless', 'shopify', 'woocommerce', 'shopware', 'epages')`,
+      sql`${t.anbieter} in ('amazon', 'etsy', 'paypal', 'stripe', 'ebay', 'bank', 'wechselkurse', 'mollie', 'sumup', 'gocardless', 'shopify', 'woocommerce', 'shopware', 'epages', 'klarna')`,
     ),
     check("abruf_laeufe_ausloeser", sql`${t.ausloeser} in ('zeitplan', 'hand')`),
     check("abruf_laeufe_ergebnis", sql`${t.ergebnis} in ('ok', 'nichts_neu', 'teilweise', 'fehler')`),

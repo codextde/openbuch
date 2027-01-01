@@ -57,6 +57,8 @@ const FIELDS: FieldKey[] = [
   "kz86",
   "kz87",
   "kz21",
+  "kz35",
+  "kz36",
   "kz39",
   "kz41",
   "kz43",
@@ -75,6 +77,8 @@ const FIELDS: FieldKey[] = [
   "kz85",
   "kz89",
   "kz93",
+  "kz95",
+  "kz98",
 ];
 
 type Figures = Pick<Record<FieldKey, number>, "kz81" | "kz86" | "kz66"> & Partial<Record<FieldKey, number | null>>;
@@ -85,7 +89,7 @@ type Figures = Pick<Record<FieldKey, number>, "kz81" | "kz86" | "kz66"> & Partia
  */
 const GESENDET_VERGLEICHEN = FIELDS.filter((field) => field !== "kz50");
 
-/** Gleiche Kennzahlen? Fehlende Kz 21/45/48 und leere Kz 64 und 87 (ältere Anmeldungen) zählen als 0 */
+/** Gleiche Kennzahlen? Fehlende Kz 21/45/48 und leere Kz 35, 36, 64, 87, 95 und 98 (ältere Anmeldungen) zählen als 0 */
 function sameFigures(a: Figures, b: Figures, fields: readonly FieldKey[] = FIELDS): boolean {
   return fields.every((field) => (a[field] ?? 0) === (b[field] ?? 0));
 }
@@ -187,7 +191,7 @@ function VatPeriodPage() {
         }}
       />
       {data.aenderungen && <NachDerMeldungImZeitraum meldung={data.aenderungen} />}
-      <EuSchwelleAbschnitt key={`eu-${data.period.year}`} stand={data.euSchwelle} />
+      <EuSchwelleAbschnitt key={`eu-${data.period.year}`} stand={data.euSchwelle} ohneLand={data.euOhneLand} />
       {/* Außerhalb des Editors: der baut sich nach jedem Speichern der Anmeldung neu auf und verwürfe sonst die Auswahl hier */}
       <FristenAbschnitt frequency={data.frequency} dauerfrist={data.dauerfrist} setup={data} offen={fristenOffen} onOffen={setFristenOffen} />
     </>

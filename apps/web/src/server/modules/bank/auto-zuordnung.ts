@@ -13,6 +13,7 @@ import { type AutoLauf, type Meldung, zeitraumGemeldet } from "./auto-meldungen.
 import { nachRegelnBuchen } from "./auto-regeln.ts";
 import { ruecklastschriftenBuchen } from "./auto-ruecklastschrift.ts";
 import { ueberweisungenZuordnen } from "./auto-ueberweisungen.ts";
+import { vorabZahlungenZuordnen } from "./openbuch/nach-dem-buchen.ts";
 import { unter, zugeordnet } from "./auto-umsaetze.ts";
 import { AUTO_ZUORDNUNG_ACTOR } from "./auto-zuordnung-kennzeichen.ts";
 import { ohneZurueckgeholte, type ZahlungZurRechnung, zahlungenZu } from "./auto-zuordnung-rueckbuchung.ts";
@@ -203,10 +204,11 @@ export async function automatischZuordnen({ einmalMelden = false }: { einmalMeld
   const ruecklastschriften = await ruecklastschriftenBuchen(kontoIds);
   const rechnungen = await rechnungenZuordnen(kontoIds);
   const ueberweisungen = await ueberweisungenZuordnen(kontoIds);
+  const vorab = await vorabZahlungenZuordnen();
   const umbuchungen = await umbuchungenBuchen();
   const gebuehren = await gebuehrenBuchen();
   const nachRegeln = await nachRegelnBuchen();
-  const laeufe = [ruecklastschriften, rechnungen, ueberweisungen, umbuchungen, gebuehren, nachRegeln];
+  const laeufe = [ruecklastschriften, rechnungen, ueberweisungen, vorab, umbuchungen, gebuehren, nachRegeln];
   const gebucht = laeufe.reduce((summe, lauf) => summe + lauf.gebucht, 0);
   const meldungen = laeufe.flatMap((lauf) => lauf.meldungen);
   if (!einmalMelden) return { gebucht, fehler: meldungen.map((m) => m.text) };

@@ -1,4 +1,5 @@
 import { bareinnahmeText, istOss, istSphaerenEinnahme, OSS_BEHANDLUNG_KEYS, SPHAEREN_EINNAHMEN, type BareinnahmeAngabe } from "@haben/core";
+import { EuKundeWahl } from "../openbuch/umsatzsteuer/EuKundeWahl.tsx";
 import { Field } from "./Field.tsx";
 import { OssZahlungFelder } from "./OssZahlungFelder.tsx";
 
@@ -72,6 +73,15 @@ export function BareinnahmeFelder({
     </Field>
   );
   const { behandlung, steuersatz, oss } = value;
+  if (behandlung === "regulaer" && steuersatz > 0 && tag)
+    return (
+      <>
+        {art}
+        <div style={{ gridColumn: "1 / -1" }}>
+          <EuKundeWahl value={oss} buchungstag={tag} onChange={(euKunde) => onChange({ behandlung, steuersatz, oss: euKunde })} />
+        </div>
+      </>
+    );
   if (!istOss(behandlung)) return art;
   return (
     <>

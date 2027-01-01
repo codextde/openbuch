@@ -136,6 +136,8 @@ export type EuerLineKey =
   | "einnahmenKleinunternehmer"
   | "einnahmenSteuerpflichtig"
   | "einnahmenSteuerfrei"
+  /** Steuerfreie Investitionszulage: Betriebseinnahme, die die Anlage EÜR in Zeile 79 wieder abzieht (foerderung.ts) */
+  | "investitionszulage"
   | "anlagenabgang"
   | "privateKfz"
   | "sachentnahmen"
@@ -204,6 +206,7 @@ export const EUER_LABELS = {
   einnahmenKleinunternehmer: "Betriebseinnahmen als umsatzsteuerlicher Kleinunternehmer",
   einnahmenSteuerpflichtig: "Umsatzsteuerpflichtige Betriebseinnahmen (netto)",
   einnahmenSteuerfrei: "Umsatzsteuerfreie und nicht steuerbare Betriebseinnahmen",
+  investitionszulage: "Investitionszulage (steuerfrei)",
   anlagenabgang: "Veräußerung oder Entnahme von Anlagevermögen",
   privateKfz: "Private Kfz-Nutzung",
   sachentnahmen: "Sonstige Sach-, Nutzungs- und Leistungsentnahmen",
@@ -253,6 +256,7 @@ export interface EuerWithdrawals {
 
 /** Zeilen der EÜR, die euerErgebnis nur mit Betrag zeigt */
 type EuerZeileMitBetrag =
+  | "investitionszulage"
   | "anlagenabgang"
   | "privateKfz"
   | "sachentnahmen"
@@ -293,11 +297,12 @@ export function euerErgebnis(
     add("anlagenabgang", withdrawals.anlagenabgang);
     add("ustEntnahmen", withdrawals.ustEntnahmen);
   }
-  const optional = (key: EuerZeileMitBetrag) => ((sums.get(key) ?? 0) !== 0 ? [line(key, EUER_LABELS[key])] : []);
+  const optional = (key: EuerZeileMitBetrag, note?: string) => ((sums.get(key) ?? 0) !== 0 ? [line(key, EUER_LABELS[key], note)] : []);
   const einnahmen = [
     ...(sums.has("einnahmenKleinunternehmer") ? [line("einnahmenKleinunternehmer", EUER_LABELS.einnahmenKleinunternehmer)] : []),
     line("einnahmenSteuerpflichtig", EUER_LABELS.einnahmenSteuerpflichtig),
     line("einnahmenSteuerfrei", EUER_LABELS.einnahmenSteuerfrei),
+    ...optional("investitionszulage", "Gehört nicht zum steuerpflichtigen Gewinn: Die Anlage EÜR zieht sie unter „Ermittlung des Gewinns“ wieder ab"),
     ...optional("anlagenabgang"),
     ...optional("privateKfz"),
     ...optional("sachentnahmen"),

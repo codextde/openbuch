@@ -145,9 +145,9 @@ const CHALLENGE: Record<Freigabe, string> = {
   appTan: "Bitte generieren Sie eine TAN mit Ihrer Banking App oder Ihrem TAN Generator und geben diese hier ein.",
 };
 
-const tanAnfrage = (r: number, referenz: string, freigabe: Freigabe) => [
+const tanAnfrage = ({ zustand: { flickercode } }: Bank, r: number, referenz: string, freigabe: Freigabe) => [
   `HIRMS:{n}:2:${r}+${RUECKMELDUNG[freigabe]}`,
-  `HITAN:{n}:7:${r}+4++${referenz}+${CHALLENGE[freigabe]}`,
+  `HITAN:{n}:7:${r}+4++${referenz}+${CHALLENGE[freigabe]}${freigabe === "tan" && flickercode ? `+@${flickercode.length}@${flickercode}` : ""}`,
 ];
 
 /** Dialogaufbau (HKIDN, HKVVB, HKSYN, HKTAN): ohne TAN-Verfahren nur BPD, mit Verfahren je nach SCA TAN oder UPD */
@@ -165,7 +165,7 @@ function anmeldung(bank: Bank, segmente: Seg[], anfrage: FintsTestbankAnfrage, d
     const eintippen = verfahren !== PUSH || bank.zustand.appTanEintippen;
     bank.offen.set(referenz, { art: "HKIDN", eintippen });
     const freigabe = verfahren !== PUSH ? "tan" : eintippen ? "appTan" : "app";
-    return { dialogId, segmente: [...antwort, ...tanAnfrage(ref(hktan), referenz, freigabe)] };
+    return { dialogId, segmente: [...antwort, ...tanAnfrage(bank, ref(hktan), referenz, freigabe)] };
   }
   return { dialogId, segmente: [...antwort, `HIRMS:{n}:2:${ref(hktan)}+3076::Starke Kundenauthentifizierung nicht notwendig.`, ...upd(bank, ref(vvb))] };
 }
@@ -186,7 +186,7 @@ function tanFortsetzung(bank: Bank, hktan: Seg & { tanProcess: string; orderRef?
     };
   }
   if (hktan.tanProcess === "S" && !bank.zustand.freigegeben) {
-    return { dialogId, segmente: [OK, ...tanAnfrage(ref(hktan), hktan.orderRef!, "ausstehend")] };
+    return { dialogId, segmente: [OK, ...tanAnfrage(bank, ref(hktan), hktan.orderRef!, "ausstehend")] };
   }
   if (hktan.tanProcess === "2" && anfrage.tan !== bank.tan) {
     return { dialogId, segmente: ["HIRMG:{n}:2+9050::Teilweise fehlerhaft.", `HIRMS:{n}:2:${ref(hktan)}+9941::TAN ungültig.`] };
@@ -223,7 +223,7 @@ function umsatzAbruf(bank: Bank, segmente: Seg[], anfrage: FintsTestbankAnfrage,
   if (hktan && bank.zustand.scaBeiUmsaetzen) {
     const referenz = `REF${++bank.zaehler}`;
     bank.offen.set(referenz, { art, eintippen: anfrage.verfahren !== PUSH, iban, von, bis });
-    return { dialogId, segmente: [OK, ...tanAnfrage(ref(hktan), referenz, anfrage.verfahren === PUSH ? "app" : "tan")] };
+    return { dialogId, segmente: [OK, ...tanAnfrage(bank, ref(hktan), referenz, anfrage.verfahren === PUSH ? "app" : "tan")] };
   }
   return { dialogId, segmente: [OK, ...umsatzAntwort(bank, ref(kaz), art, iban, von, bis)] };
 }
@@ -252,7 +252,7 @@ function zahlung(bank: Bank, segmente: Seg[], anfrage: FintsTestbankAnfrage, dia
   if (e.art !== "freigabe") return { dialogId, segmente: e.art === "weg" ? undefined : e.segmente };
   const referenz = `REF${++bank.zaehler}`;
   bank.offen.set(referenz, { art: "ZAHLUNG", eintippen: anfrage.verfahren !== PUSH, zahlung: e.auftrag });
-  return { dialogId, segmente: [...e.davor, ...tanAnfrage(hktan ?? 0, referenz, anfrage.verfahren === PUSH ? "app" : "tan")] };
+  return { dialogId, segmente: [...e.davor, ...tanAnfrage(bank, hktan ?? 0, referenz, anfrage.verfahren === PUSH ? "app" : "tan")] };
 }
 
 function antworte(bank: Bank, segmente: Seg[], anfrage: FintsTestbankAnfrage): Antwort {
@@ -326,6 +326,7 @@ export async function startFintsTestbank(optionen: FintsTestbankOptionen): Promi
       appTanEintippen: false,
       umsatzTanVerschwiegen: false,
       nichtErreichbar: false,
+      flickercode: null,
       pinImText: false,
       mt940Unlesbar: false,
       camt: false,

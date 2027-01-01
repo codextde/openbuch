@@ -12,6 +12,7 @@ import {
 } from "@haben/core";
 import { db } from "../db/index.ts";
 import {
+  automatikAngebot,
   auszugZumUmsatz,
   ausZurueckgenommenem,
   dauerbelegReiheZu,
@@ -80,6 +81,8 @@ export async function umsatzZuordnung(detail: Awaited<ReturnType<typeof transact
           karten: await kartenauszahlungZu(detail.transaction),
           /** Mehrmals gleich gebucht und noch ohne eigene Regel */
           regelAngebot: await regelAngebot(detail),
+          /** Mehrmals eindeutig von Hand zugeordnet, und die Automatik des Kontos ist aus */
+          automatikAngebot: await automatikAngebot(detail),
         }
       : null,
     // Auf einem privaten Konto entfallen Angebote (#873), bei einem Zahlungsdienstleister bleiben die Gebühren (#2864)

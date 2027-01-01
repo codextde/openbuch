@@ -7,8 +7,8 @@ import {
   type EuerKostenanteil,
   type Kontenrahmen,
   type TaxShare,
+  satzZumErloesSchluessel,
 } from "@haben/core";
-import { satzZumErloesSchluessel } from "../rechnungen/index.ts";
 import { ohneKostenstelle } from "./euer-beleg-kosten.ts";
 import { offenerPosten, type Buchung, type Zeile } from "./euer-journal-buchungen.ts";
 

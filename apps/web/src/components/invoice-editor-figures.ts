@@ -105,6 +105,7 @@ export function editorLines(state: InvoiceEditorState) {
     showsVat,
     fixedRate: lineRate,
     ossSatz: ossLandUndTag,
+    leistungstag: editorLeistungstag(state),
     grossPrices,
     currencyCode,
     foreign,

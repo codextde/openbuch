@@ -498,6 +498,20 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_bank_automatik_angebote",
+        "name": "openbuch_bank_automatik_angebote_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_bank_automatik_angebote_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_bank_automatik_angebote FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_bank_automatik_angebote",
+        "name": "openbuch_bank_automatik_angebote_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_bank_automatik_angebote_no_truncate BEFORE TRUNCATE ON public.openbuch_bank_automatik_angebote FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_bank_regeln",
         "name": "openbuch_bank_regeln_audit",
         "enabled": "O",
@@ -1086,6 +1100,20 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_eu_verkaeufe",
+        "name": "openbuch_eu_verkaeufe_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_eu_verkaeufe_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_eu_verkaeufe FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_eu_verkaeufe",
+        "name": "openbuch_eu_verkaeufe_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_eu_verkaeufe_no_truncate BEFORE TRUNCATE ON public.openbuch_eu_verkaeufe FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_exemption_certificates",
         "name": "openbuch_exemption_certificates_audit",
         "enabled": "O",
@@ -1489,6 +1517,27 @@
         "name": "openbuch_kontenrahmen_konten_no_truncate",
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_kontenrahmen_konten_no_truncate BEFORE TRUNCATE ON public.openbuch_kontenrahmen_konten FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_kontenrahmen_vortraege",
+        "name": "openbuch_kontenrahmen_vortraege_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_kontenrahmen_vortraege_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_kontenrahmen_vortraege FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_kontenrahmen_vortraege",
+        "name": "openbuch_kontenrahmen_vortraege_fest",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_kontenrahmen_vortraege_fest BEFORE INSERT OR DELETE OR UPDATE ON public.openbuch_kontenrahmen_vortraege FOR EACH ROW EXECUTE FUNCTION public.haben_openbuch_kontenrahmen_vortraege_fest()",
+        "function": "public.haben_openbuch_kontenrahmen_vortraege_fest()"
+      },
+      {
+        "table": "public.openbuch_kontenrahmen_vortraege",
+        "name": "openbuch_kontenrahmen_vortraege_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_kontenrahmen_vortraege_no_truncate BEFORE TRUNCATE ON public.openbuch_kontenrahmen_vortraege FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
         "function": "public.haben_reject_truncate()"
       },
       {
@@ -3039,6 +3088,20 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_topf_ueberweisungen",
+        "name": "openbuch_topf_ueberweisungen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_topf_ueberweisungen_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_topf_ueberweisungen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_topf_ueberweisungen",
+        "name": "openbuch_topf_ueberweisungen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_topf_ueberweisungen_no_truncate BEFORE TRUNCATE ON public.openbuch_topf_ueberweisungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_ueberweisung_posten",
         "name": "openbuch_ueberweisung_posten_append_only",
         "enabled": "O",
@@ -3134,6 +3197,41 @@
         "name": "openbuch_umsatz_ausgeblendet_no_truncate",
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_umsatz_ausgeblendet_no_truncate BEFORE TRUNCATE ON public.openbuch_umsatz_ausgeblendet FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_umsatz_beleg",
+        "name": "openbuch_umsatz_beleg_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_umsatz_beleg_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_umsatz_beleg FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_umsatz_beleg",
+        "name": "openbuch_umsatz_beleg_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_umsatz_beleg_no_truncate BEFORE TRUNCATE ON public.openbuch_umsatz_beleg FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_umsatz_glaeubiger",
+        "name": "openbuch_umsatz_glaeubiger_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_umsatz_glaeubiger_append_only BEFORE DELETE OR UPDATE ON public.openbuch_umsatz_glaeubiger FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_umsatz_glaeubiger",
+        "name": "openbuch_umsatz_glaeubiger_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_umsatz_glaeubiger_audit AFTER INSERT ON public.openbuch_umsatz_glaeubiger FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_umsatz_glaeubiger",
+        "name": "openbuch_umsatz_glaeubiger_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_umsatz_glaeubiger_no_truncate BEFORE TRUNCATE ON public.openbuch_umsatz_glaeubiger FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
         "function": "public.haben_reject_truncate()"
       },
       {
@@ -3295,6 +3393,20 @@
         "name": "openbuch_zahlung_erledigt_no_truncate",
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_zahlung_erledigt_no_truncate BEFORE TRUNCATE ON public.openbuch_zahlung_erledigt FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_zahlung_verschieden",
+        "name": "openbuch_zahlung_verschieden_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_zahlung_verschieden_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_zahlung_verschieden FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_zahlung_verschieden",
+        "name": "openbuch_zahlung_verschieden_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_zahlung_verschieden_no_truncate BEFORE TRUNCATE ON public.openbuch_zahlung_verschieden FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
         "function": "public.haben_reject_truncate()"
       },
       {
@@ -3550,7 +3662,9 @@
       "public.haben_check_advance_rechtsform()",
       "public.haben_check_company_kontenrahmen_kapg()",
       "public.haben_check_company_rechtsform()",
+      "public.haben_check_company_settings()",
       "public.haben_check_payslip()",
+      "public.haben_check_transition_company()",
       "public.haben_lohn_stufe_c_bestand()",
       "public.haben_reject_booked_addition()",
       "public.haben_reject_booked_asset()",
@@ -3563,8 +3677,8 @@
         "config": [],
         "language": "sql",
         "securityDefiner": false,
-        "sourceHash": "e023b166a48d5a78790b588beaa05e5de57a489df256437527e447440e95dcaf",
-        "definitionHash": "88c91bfcf4071f48839138f47d3c43e9cb566806d33d143776590bf296e3cc95"
+        "sourceHash": "a2525c9ab6853e7c664a213f5391dfc6d51a61c0bbc01d7408a79da1f29952d1",
+        "definitionHash": "9d3503ad968051b97f7684b41d925e33311fc304ffddfd79a109585a5a01ee70"
       },
       {
         "name": "public.haben_check_advance_rechtsform()",
@@ -3579,8 +3693,8 @@
         "config": ["search_path=public, pg_temp"],
         "language": "plpgsql",
         "securityDefiner": false,
-        "sourceHash": "398bc46e2d3e7ca049e2a40f4e9e40269db1960e16786d2f240da5602d8f2ab0",
-        "definitionHash": "24f1625c02665fc0ab9c1facdc480fc284d81606e52d175d9905589f5827356b"
+        "sourceHash": "548a43655a7486da5acd76534a577f71f9869fe1900c1f49d544675646299441",
+        "definitionHash": "6c52c85a65d2b95fab3d3a717f6cb02f42bed59813c52b25f94ee4481532838e"
       },
       {
         "name": "public.haben_check_company_rechtsform()",
@@ -3591,12 +3705,28 @@
         "definitionHash": "0cadb8369c894cb64590defc645935ff2d32c9bda79d5d39d470bbb3cc9de6ff"
       },
       {
+        "name": "public.haben_check_company_settings()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "47eebc4e26e836eede7a7f5feec6272c230a7b7dc38eb61859a02e32cac5b7d1",
+        "definitionHash": "c8de71bb6cc10437302b677ad2230cdbe5b4acb99b4bb343d09c0554b7a087b9"
+      },
+      {
         "name": "public.haben_check_payslip()",
         "config": ["search_path=public, pg_temp"],
         "language": "plpgsql",
         "securityDefiner": false,
         "sourceHash": "8639955ac1f13e04880d7c5b8d7524150f77a6b6340597708b92e51341c90d8d",
         "definitionHash": "c7f95118ebeb8b573d1c4543c11ed87c47a15455d22a5446b485cdb5cc5e3a0a"
+      },
+      {
+        "name": "public.haben_check_transition_company()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "bdbf41cf6d25d1a51f3345e4d6574aa7d0ce8e7985fe60a50377c0aa6bf4e04c",
+        "definitionHash": "928425176e7bc561105ad266792b927e33fe71cd1bc973e323cef1b170d325c9"
       },
       {
         "name": "public.haben_openbuch_afa_einmal()",
@@ -3703,6 +3833,14 @@
         "definitionHash": "a7c559dc52e7d2cac8d18b30ac5b23b86bb1f01f78756cc571adf38190f4b5c3"
       },
       {
+        "name": "public.haben_openbuch_doc_vat_returns_andere_saetze(rid uuid)",
+        "config": [],
+        "language": "sql",
+        "securityDefiner": false,
+        "sourceHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "definitionHash": "17d039a492d1ddb24de961968428537369dadaae9e98e58fd622af2b12444268"
+      },
+      {
         "name": "public.haben_openbuch_document_link_fixed()",
         "config": ["search_path=public, pg_temp"],
         "language": "plpgsql",
@@ -3741,6 +3879,14 @@
         "securityDefiner": false,
         "sourceHash": "d7c8171224404d8bf13181ba244610287658ba177e76213267b463dcba35f9ca",
         "definitionHash": "7bda54fbd9f318a67753e4dd113a29fb02977d56f08901e911ee233585715315"
+      },
+      {
+        "name": "public.haben_openbuch_kontenrahmen_vortraege_fest()",
+        "config": ["search_path=public, pg_temp"],
+        "language": "plpgsql",
+        "securityDefiner": false,
+        "sourceHash": "2177026d6201b232b1e70797cd0e2b6d6acbf6152ed377a910761d0381e6aaf3",
+        "definitionHash": "cbb9ef6a8b4c7a4553b85ce6c76516e5dd0d88a10e91fac535004e184c7845f0"
       },
       {
         "name": "public.haben_openbuch_lohn_korrektur_schutz()",

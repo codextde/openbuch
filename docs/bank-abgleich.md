@@ -30,16 +30,59 @@ Was sich nicht buchen ließ, etwa in einem festgeschriebenen Monat, nennt die Me
 
 Passt ein Vorschlag nicht, wähle am Pfeil neben dem Hauptknopf **Vorschlag ablehnen**. Für diesen Umsatz kommt er nicht wieder; von Hand wählen kannst du den Posten weiter. Lehnst du dieselbe Buchung bei derselben Gegenpartei zweimal ab, schlägt OpenBuch sie dort gar nicht mehr vor.
 
+### Am Handy wischen
+
+Eine vorgeschlagene Rechnung, einen Beleg oder eine Voranmeldung nimmst du am Handy auch mit dem Finger an: Wisch auf dem Vorschlag **nach rechts**, um ihn zuzuordnen, **nach links**, um ihn abzulehnen. Die Knöpfe darunter bleiben.
+
+- Fünf Sekunden lang steht dort **Rückgängig**. Erst danach bucht OpenBuch, ein Versehen hinterlässt also weder Buchung noch Storno.
+- Änderst du in dieser Zeit den Betrag oder gehst zu einem anderen Umsatz, verfällt der Wisch, und der Umsatz bleibt offen. Wer nicht warten will, drückt den Knopf.
+- Nach rechts gewischt wird genau das gebucht, was der Hauptknopf nennt, etwa mit Skonto.
+
 ## Eigene Regeln
 
 Unter **Bank › ⋯ › Regeln für Umsätze** legst du fest, wie Umsätze ohne Rechnung gebucht werden: Name oder Verwendungszweck enthält einen Text, auf Wunsch mit Betrag von und bis und nur für ein Konto. Beim Schreiben siehst du, welche offenen Umsätze die Regel trifft. **Vorlagen** gibt es für Kontoführung, Kartenentgelte, Cashback, Software, Hosting, Telefon und Beiträge; sie gelten erst, wenn du sie übernimmst.
 
-- Eine passende Rechnung oder ein passender Beleg geht jeder Regel vor.
+- Eine passende Rechnung oder ein passender Beleg geht jeder Regel vor. Eine Abbuchung, die zu einem [noch nicht gebuchten Beleg](#zahlung-vor-dem-beleg) gehört oder gehören kann, bucht keine Regel.
 - Passen mehrere Regeln, gilt die mit den meisten Merkmalen.
 - Ausgaben bucht eine Regel **ohne Vorsteuer**. Die gibt es nur mit der Rechnung (§ 15 Abs. 1 Satz 1 Nr. 1 UStG).
 - **Neue Umsätze ohne Klick buchen** gilt nach jedem Abruf und Import für Umsätze, die nach dem Speichern der Regel dazukommen. Was schon offen steht, schlägt sie nur vor. Nicht von selbst bucht OpenBuch Umsätze in schon gemeldeten oder geschlossenen Monaten, Umsätze, die schon einmal zugeordnet waren, und solche einer [externen Quelle](bank-verbinden.md#externe-quelle).
 
 Hast du dieselbe Gegenpartei dreimal gleich gebucht, bietet der Umsatz **Regel anlegen …** an. Was ohne Klick gebucht ist, zeigt der Filter **Automatisch zugeordnet**.
+
+## Zahlung vor dem Beleg
+
+Oft ist die Abbuchung da, bevor der Beleg gebucht ist. Buchst du sie dann als Kategorie und später den Beleg, steht die Ausgabe zweimal in der Buchhaltung. OpenBuch vergleicht deshalb jede Abbuchung mit den Belegen, die noch zu buchen sind:
+
+| Status | Wann | Was du tust |
+| --- | --- | --- |
+| **Wartet auf Beleg** | Sie nennt die Kennung einer Überweisung aus OpenBuch, oder IBAN und Rechnungsnummer passen. Ebenso, wenn der Lieferant genau diesen Betrag mit der Gläubiger-ID einzieht, mit der er schon früher abgebucht hat. | **Beleg öffnen** und buchen, dann ordnet OpenBuch sie zu. Mit **Gehört nicht dazu** gibst du sie nach einer Rückfrage frei. |
+| **Zu diesem Beleg?** | Der Betrag passt, auch mit Skonto, und dazu die Rechnungsnummer, die IBAN oder der Name des Lieferanten. Zieht ein Zahlungsdienst ein (PayPal, Klarna, Stripe, Amazon Pay), reicht der Name im Verwendungszweck. Sie nennt keine andere Rechnung, und kein zweiter Beleg kommt infrage. Der Name allein zählt vom Belegdatum bis 30 Tage nach der Fälligkeit. | **Ja, gehört dazu** hält sie für den Beleg fest. **Nein** gibt sie frei; OpenBuch fragt zu diesem Beleg nicht noch einmal. |
+| **Schon bezahlt?** | Sie nennt eine Rechnung dieses Lieferanten, die über denselben Betrag schon bezahlt ist, und kommt [kurz danach](#doppelt-bezahlt). | [Zurückfordern](#doppelt-bezahlt) oder **Anders zuordnen**. |
+
+- Eine andere IBAN schließt nichts aus: Viele Lieferanten ziehen von einem anderen Konto ein, als auf der Rechnung steht.
+- Kürzel wie „RE“ oder „Rechnung“, Satzzeichen und führende Nullen zählen bei der Rechnungsnummer nicht, und die kürzere darf das Ende der längeren sein: „Rechnung 77“ passt zu RE-2026-0077.
+- Eine Abbuchung, die eine andere Rechnung nennt oder zum Beleg eines anderen Monats gehört, hält OpenBuch nicht auf.
+- Bucht die Bank mehrere Überweisungen einer Datei als eine Summe ab, fragt OpenBuch nach allen Belegen darin. Sind alle gebucht, teilt es die Abbuchung mit **Ja, gehört dazu** auf sie auf.
+
+Ist die Abbuchung schon als Kategorie gebucht, wenn der Beleg kommt, steht das am Beleg, vor dem Buchen und vor dem Überweisen: „Am 17.09.2026 schon bezahlt und als Bürobedarf (4930) gebucht“. **Zahlung zu diesem Beleg umhängen** hebt die alte Zuordnung auf und ordnet die Zahlung dem Beleg zu, in einem Schritt; **Buchen und Zahlung umhängen** bucht den Beleg gleich mit. Ist der Monat schon gemeldet, gilt beides ab heute und die gemeldete Voranmeldung bleibt, wie sie ist.
+
+### Doppelt bezahlt
+
+Du hast überwiesen, und der Lieferant bucht trotzdem ab, oder eine Rechnung ging zweimal hinaus. Keine Regel bucht die zweite Zahlung als Ausgabe. Am Umsatz steht, seit wann die Rechnung bezahlt ist:
+
+- **Als Forderung behalten** legt unter [Sonstige Posten](sonstige-posten.md) eine Rückforderung an den Lieferanten an und ordnet ihr die Abbuchung zu. Gewinn und Umsatzsteuer ändern sich nicht. Kommt das Geld zurück, ordnest du den Eingang diesem Posten zu.
+- **Anders zuordnen**, wenn die Zahlung zu etwas anderem gehört. Danach fragt OpenBuch zu dieser Nummer und diesem Betrag nicht mehr.
+- Eine Lastschrift gibst du acht Wochen lang ohne Grund zurück: **Weitere Möglichkeiten › Nachweisen oder reklamieren** ([Fristen](bank-klaeren.md)).
+
+Gefragt wird, wenn die zweite Zahlung im selben Monat kommt, weniger als 25 Tage nach der ersten oder bis 14 Tage nach der Fälligkeit der Rechnung. Miete, Stromabschlag und Versicherung nennen jeden Monat dieselbe Nummer. Sie laufen ohne Frage weiter, und deine Regeln buchen sie:
+
+- Die Nummer kam mit demselben Betrag schon in einem anderen Monat.
+- Der Leistungszeitraum am Beleg umfasst mehrere Monate.
+- Für den Lieferanten läuft ein [Dauerbeleg](belege-dauerbelege.md) mit dieser Nummer oder diesem Betrag.
+
+Geht die Miete in einem Monat zweimal ab, fragt OpenBuch auch dann.
+
+Liegt dein eigenes Konto beim Zahlungsdienst auch in OpenBuch, bezahlt den Beleg die Buchung dort. Die Abbuchung vom Girokonto füllt es nur auf.
 
 ## Beleg zur Abbuchung
 

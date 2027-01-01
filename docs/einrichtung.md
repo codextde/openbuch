@@ -26,7 +26,7 @@ In dieser Reihenfolge kommst du am schnellsten zu einer vollständigen Buchhaltu
 11. Optional: deine **Steuerberatung** mit einem [eigenen Zugang](einrichtung-oberflaeche.md#zugang-für-die-steuerberatung) einladen.
 
 > [!IMPORTANT]
-> Rechtsform, Versteuerung, Kontenrahmen und Kleinunternehmerstatus legst du fest, bevor du die erste Rechnung festschreibst oder den ersten Beleg buchst. Die Rechtsform ist ab der ersten Buchung fest, ausgenommen der [Registerstatus eines Einzelunternehmens](einrichtung-rechtsform.md#eingetragene-kaufleute-ek). Bei GmbH und UG ist auch der Kontenrahmen fest. Sobald es im laufenden Jahr Buchungen gibt, sperrt Haben die Umstellung bis zum nächsten Jahreswechsel (siehe [Sperren](einrichtung-versteuerung.md#wann-sich-die-einstellungen-ändern-lassen)).
+> Rechtsform, Versteuerung, Kontenrahmen und Kleinunternehmerstatus legst du fest, bevor du die erste Rechnung festschreibst oder den ersten Beleg buchst. Die Rechtsform ist ab der ersten Buchung fest, ausgenommen der [Registerstatus eines Einzelunternehmens](einrichtung-rechtsform.md#eingetragene-kaufleute-ek). Sobald es im laufenden Jahr Buchungen gibt, sperrt Haben die Umstellung bis zum nächsten Jahreswechsel (siehe [Sperren](einrichtung-versteuerung.md#wann-sich-die-einstellungen-ändern-lassen)).
 
 ## Wobei brauchst du Hilfe?
 

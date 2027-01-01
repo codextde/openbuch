@@ -5,6 +5,7 @@ import { listSepaTransfers } from "../modules/bank/index.ts";
 import { listContactChoices } from "../modules/stammdaten/index.ts";
 import {
   alsUeberwiesenVermerken,
+  alsVerschiedenMerken,
   ausfuehrungVermerken,
   auswahlSchema,
   belegzahlungSchema,
@@ -32,9 +33,16 @@ import {
   umbuchungSchema,
   umbuchungSpeichern,
   vermerkSchema,
+  verschiedenSchema,
   vorbereiteteLoeschen,
   vorbereiteteZahlungen,
   vorlageLoeschen,
+  offenZuZahlen,
+  topfUeberweisungSchema,
+  topfUeberweisungVorbereiten,
+  vorabFormular,
+  vorabSchema,
+  vorabSpeichern,
   vorlagenFuer,
   vorlageSchema,
   vorlageSpeichern,
@@ -86,6 +94,15 @@ export const vermerkeUeberwiesenFn = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+/** Zwei Zahlungen sehen gleich aus und sind es nicht */
+export const zahlungenVerschiedenFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(verschiedenSchema)
+  .handler(async ({ data, context }) => {
+    await alsVerschiedenMerken(context.user.id, data);
+    return { ok: true };
+  });
+
 export const nimmUeberwiesenZurueckFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(z.object({ schluessel: z.string().min(1).max(200) }))
@@ -123,11 +140,37 @@ export const speichereUmbuchungFn = createServerFn({ method: "POST" })
   .validator(umbuchungSchema)
   .handler(async ({ data, context }) => ({ id: await umbuchungSpeichern(context.user.id, data) }));
 
+/** Den Stand eines Topfs als Umbuchung aufs Rücklagekonto vorbereiten */
+export const bereiteTopfUeberweisungVorFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(topfUeberweisungSchema)
+  .handler(async ({ data, context }) => ({ id: await topfUeberweisungVorbereiten(context.user.id, data) }));
+
 export const speichereBelegzahlungFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(belegzahlungSchema)
   .handler(async ({ data, context }) => {
     await belegzahlungSpeichern(context.user.id, data);
+    return { ok: true };
+  });
+
+/** Einen Beleg überweisen, bevor er gebucht ist: das Formular, aus Kontakt und Auslesung ausgefüllt */
+export const getVorabFormular = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .validator(z.object({ documentId: z.uuid() }))
+  .handler(({ data }) => vorabFormular(data.documentId));
+
+/** Offener Rest eines gerade gebuchten Belegs, null, wenn es nichts zu überweisen gibt */
+export const getOffenZuZahlen = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .validator(z.object({ documentId: z.uuid() }))
+  .handler(({ data }) => offenZuZahlen(data.documentId));
+
+export const speichereVorabFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(vorabSchema)
+  .handler(async ({ data, context }) => {
+    await vorabSpeichern(context.user.id, data);
     return { ok: true };
   });
 

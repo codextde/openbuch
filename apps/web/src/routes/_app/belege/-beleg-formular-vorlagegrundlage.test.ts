@@ -70,7 +70,8 @@ function form(): Record<string, unknown> {
 }
 
 const aktionen = {
-  weiterMoeglich: false,
+  knoepfe: { confirmLabel: "Buchen", onConfirm: () => {} },
+  umhaengen: undefined,
   buchenGesperrt: false,
   gesellschafter: null,
   confirming: false,

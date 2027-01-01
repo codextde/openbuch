@@ -15,6 +15,7 @@ export { liquiditaetsRueckblick, type RueckblickBericht } from "./rueckblick.ts"
 export { berichtUnterschreitung, mindestbestandHinweis, mindestbestandWarnung } from "./mindestbestand.ts";
 export {
   freiesGeld,
+  sperreTopf,
   toepfeOrdnen,
   type TopfBericht,
   topfBericht,

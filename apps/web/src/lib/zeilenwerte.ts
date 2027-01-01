@@ -1,6 +1,6 @@
 import type { Cents } from "@haben/core";
 import type { UstErklaerungFigures } from "@haben/elster";
-import { EUER_AUSGABEN, EUER_EINNAHMEN, EUER_FIELDS, EUER_IAB_KORREKTUREN } from "@haben/elster/euer-felder";
+import { EUER_AUSGABEN, EUER_EINNAHMEN, EUER_FIELDS, EUER_KORREKTUREN } from "@haben/elster/euer-felder";
 import { z } from "zod";
 
 /*
@@ -47,6 +47,8 @@ const UST_FELDER: Record<UstBetrag | "abschluss", string> = {
   tax19: "Umsatzsteuer auf Umsätze zu 19 %",
   base7: "Umsätze zu 7 %, Bemessungsgrundlage",
   tax7: "Umsatzsteuer auf Umsätze zu 7 %",
+  kz35: "Umsätze zu anderen Steuersätzen, Bemessungsgrundlage (Kz 155)",
+  kz36: "Umsatzsteuer auf Umsätze zu anderen Steuersätzen (Kz 156)",
   base0: "Umsätze zu 0 % nach § 12 Abs. 3 UStG (Photovoltaik), Bemessungsgrundlage",
   kz41: "Steuerfreie innergemeinschaftliche Lieferungen (Kz 41)",
   kz43: "Weitere steuerfreie Umsätze mit Vorsteuerabzug (Kz 43)",
@@ -65,6 +67,8 @@ const UST_FELDER: Record<UstBetrag | "abschluss", string> = {
   tax89: "Steuer aus innergemeinschaftlichen Erwerben zu 19 % (Kz 89)",
   kz93: "Innergemeinschaftliche Erwerbe zu 7 %, Bemessung (Kz 93)",
   tax93: "Steuer aus innergemeinschaftlichen Erwerben zu 7 % (Kz 93)",
+  kz95: "Innergemeinschaftliche Erwerbe zu anderen Steuersätzen, Bemessung (Kz 798)",
+  kz98: "Steuer aus innergemeinschaftlichen Erwerben zu anderen Steuersätzen (Kz 799)",
   kz48Zeile46: "Steuerfreie Umsätze ohne Vorsteuerabzug, Vermietung (§ 4 Nr. 12 UStG, Kz 286)",
   kz48Zeile47: "Steuerfreie Umsätze ohne Vorsteuerabzug, übrige außerhalb des Gesamtumsatzes (Kz 287)",
   kz48Zeile49: "Steuerfreie Umsätze ohne Vorsteuerabzug, zum Gesamtumsatz gehörend (Kz 240)",
@@ -82,6 +86,8 @@ const UST_REIHENFOLGE = [
   "tax19",
   "base7",
   "tax7",
+  "kz35",
+  "kz36",
   "base0",
   "kz41",
   "kz43",
@@ -100,6 +106,8 @@ const UST_REIHENFOLGE = [
   "tax89",
   "kz93",
   "tax93",
+  "kz95",
+  "kz98",
   "kz48Zeile46",
   "kz48Zeile47",
   "kz48Zeile49",
@@ -125,7 +133,7 @@ export const ERKLAERTE_ZEILEN = {
     euerZeile("bewirtungNichtAbziehbar"),
     euerZeile("arbeitszimmerNichtAbziehbar"),
     euerZeile("gewerbesteuerNichtAbziehbar"),
-    ...EUER_IAB_KORREKTUREN.map(euerZeile),
+    ...EUER_KORREKTUREN.map(euerZeile),
     EUER_SUMMEN.ausgaben,
     EUER_SUMMEN.gewinn,
     euerZeile("entnahmen"),

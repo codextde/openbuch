@@ -1,4 +1,5 @@
 import type { BankAnswer, FinTSClient, Message, Segment } from "lib-fints";
+import { flickercode, flickercodeImText } from "../flickercode.ts";
 import { fintsBankMeldung, fintsChallengeText, type FintsTanAnfrage, ohnePin } from "../sitzung.ts";
 import { type Auftragsparameter, auftragsparameter, type Bankparameter, bankparameter, type FintsAuftragsart } from "./arten.ts";
 import { auftragssegment, type FintsZahlung } from "./auftrag.ts";
@@ -52,11 +53,13 @@ export function tanAnfrage(sitzung: FintsZahlungssitzung, antwort: Message, segm
   const hitan = antwort.findSegment<Hitan>("HITAN");
   const referenz = hitan?.orderReference ?? sitzung.offen?.referenz ?? "";
   sitzung.offen = { referenz, segment };
+  const { code, text } = flickercodeImText(ohnePin(sitzung.dialog.client, hitan?.challenge ?? ""));
   return {
     referenz,
-    text: fintsChallengeText(ohnePin(sitzung.dialog.client, hitan?.challenge ?? "")) || "Bitte den Auftrag freigeben.",
+    text: fintsChallengeText(text) || "Bitte den Auftrag freigeben.",
     entkoppelt: (sitzung.dialog.client.config.selectedTanMethod?.isDecoupled ?? false) && [3955, 3956, 3957].some((c) => antwort.hasReturnCode(c)),
     bild: matrixbild(hitan?.challengeHhdUc),
+    flicker: flickercode(hitan?.challengeHhdUc) ?? code ?? undefined,
   };
 }
 

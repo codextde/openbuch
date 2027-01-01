@@ -6,6 +6,7 @@ import {
   depreciationAccount,
   ebilanzPosition,
   ebilanzZuordnung,
+  formatEuro,
   einzelKapitalZuordnung,
   gewinnermittlungImJahr,
   isEinzelunternehmen,
@@ -36,7 +37,16 @@ import {
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { db, schema } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
-import { accountName, iabAnlagenUeberleitungen, ledgerRange, listAssets, afaPlanFehlerListe, saldenliste } from "../buchhaltung/index.ts";
+import {
+  firmaImJahr,
+  anlagenkonto,
+  accountName,
+  iabAnlagenUeberleitungen,
+  ledgerRange,
+  listAssets,
+  afaPlanFehlerListe,
+  saldenliste,
+} from "../buchhaltung/index.ts";
 import { afaPlanFehlerText } from "../../../lib/offene-afa.ts";
 import { jahresabschluss } from "../jahresabschluss/index.ts";
 import { kapgErklaerungAngaben } from "../koerperschaft/index.ts";
@@ -45,7 +55,7 @@ import { abschlussVermerke } from "./abschluss-vermerke.ts";
 import { ebilanzGesellschaft } from "./openbuch/ebilanz-gesellschaft.ts";
 import { ebilanzDavon } from "./restlaufzeiten.ts";
 import { ericKennt, PRODUKT_VERSION, SPERRE, uebermitteln } from "../elster/index.ts";
-import { companyIssuesWithField, loadCompany, wirtschaftsjahrEinstellung, type Company, type CompanyField } from "../stammdaten/index.ts";
+import { companyIssuesWithField, wirtschaftsjahrEinstellung, type Company, type CompanyField } from "../stammdaten/index.ts";
 
 /*
  * E-Bilanz (§ 5b EStG) einer GmbH oder UG: Bilanz und GuV in der HGB-Taxonomie des Wirtschaftsjahres (6.9 bis 2026, 6.10
@@ -128,7 +138,7 @@ async function ebilanzAnlagen(year: number, company: Company, ueberleitungen: Aw
     const zeile = anlagenspiegelZeile(
       company.kontenrahmen,
       {
-        account: asset.account,
+        account: anlagenkonto(asset, company.kontenrahmen),
         acquisitionDate: asset.acquisitionDate,
         // Ursprüngliche Kosten: Die nachträglichen zeigt der Spiegel aus `additions` im Jahr ihres Zugangs
         cost: asset.cost - minderung,
@@ -175,13 +185,19 @@ export async function ebilanzDaten(year: number, company: Company): Promise<{ da
   if (fehler.length > 0) issues.push({ tone: "fehler", text: afaPlanFehlerText(fehler) });
   const davon = gesellschaft?.davon ?? (await ebilanzDavon(year, kontenrahmen)) ?? {};
   const art = ebilanzArt(company.rechtsform);
-  const werte = { ...ebilanzWerte(zuordnung, taxonomie, art), ...davon, ...(art ? (await einzelBilanzgewinn(year)).fpl : {}) };
+  const einzel = art ? await einzelBilanzgewinn(year) : null;
+  if (einzel?.zulagen)
+    issues.push({
+      tone: "fehler",
+      text: `Im Jahresergebnis stehen steuerfreie Zulagen über ${formatEuro(einzel.zulagen)}. Die Zeile für ihren Abzug in der steuerlichen Gewinnermittlung kennt OpenBuch noch nicht; sende die E-Bilanz über deine Steuerberatung.`,
+    });
+  const werte = { ...ebilanzWerte(zuordnung, taxonomie, art), ...davon, ...einzel?.fpl };
   const bvv = gesellschaft?.bvv ?? betriebsvermoegen(kontenrahmen, rows, einzelunternehmen);
   const aendern = (position: string, betrag: Cents) => {
     if (betrag !== 0) werte[position] = (werte[position] ?? 0) + betrag;
   };
   for (const { asset, differenz, sonderAfa } of ueberleitungen) {
-    const position = ebilanzPosition(kontenrahmen, asset.account, 1);
+    const position = ebilanzPosition(kontenrahmen, anlagenkonto(asset, kontenrahmen), 1);
     const aufwand = ebilanzPosition(kontenrahmen, depreciationAccount(asset.kind, asset.method, kontenrahmen), 1);
     if (!position || !aufwand) throw new EbilanzError("Kontenzuordnung der Anlage im steuerlichen Abschreibungsplan fehlt.");
     aendern(position, differenz.ende);
@@ -268,7 +284,7 @@ export async function ebilanzSubmissions(year: number) {
 
 /** Stand der E-Bilanz eines Jahres für die Abschluss-Seite; null für Einzelunternehmen */
 export async function ebilanzOverview(year: number, today: string) {
-  const company = await loadCompany();
+  const company = await firmaImJahr(year);
   if (gewinnermittlungImJahr(company, year) !== "bilanz") return null;
   const rahmen = await ebilanzRahmen(year, company);
   const issues = await ebilanzIssues(year, today, company, rahmen);
@@ -340,7 +356,7 @@ export function submitEbilanz(actor: string, year: number, client: ElsterClient,
     herstellerId: options.herstellerId,
     pin: options.pin,
     vorbereiten: async ({ test, herstellerId }) => {
-      const company = await loadCompany();
+      const company = await firmaImJahr(year);
       if (gewinnermittlungImJahr(company, year) !== "bilanz") throw new EbilanzSubmitError(`Für ${year} gilt die EÜR, eine E-Bilanz gibt es nur mit Bilanz.`);
       const blocking = (await ebilanzIssues(year, options.today, company)).filter((i) => i.tone === "fehler");
       if (blocking.length > 0) throw new EbilanzSubmitError(blocking.map((i) => i.text).join(" "));

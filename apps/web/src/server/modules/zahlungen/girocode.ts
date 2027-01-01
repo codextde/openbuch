@@ -27,7 +27,7 @@ function girocode(z: Zahlungszeile): Zahlungsgirocode | null {
   if (z.problem !== null || z.iban === null) return null;
   // Längen im GiroCode (EPC069-12): Name 70, Verwendungszweck 140 Zeichen
   const name = sepaText(z.empfaenger, 70);
-  const zweck = sepaText(z.zweck, 140);
+  const zweck = sepaText(z.zweck || (z.beleg?.standardzweck ?? ""), 140);
   const svg = girocodeSvg({ name, iban: z.iban, bic: z.bic, amount: z.betrag, text: zweck });
   return svg ? { name, iban: z.iban, betrag: z.betrag, zweck, svg, warnung: z.rueckfragen.join(". ") || null } : null;
 }
@@ -44,9 +44,10 @@ export async function zahlungGirocode(key: string): Promise<Zahlungsgirocode> {
 async function spurenZum(documentId: string, iban: string, offen: Cents, erzeugt: Cents, datum: string): Promise<string[]> {
   const d = schema.documents;
   const [beleg] = await db.select({ nummer: d.invoiceNumber, vom: d.documentDate }).from(d).where(eq(d.id, documentId));
-  const zeile = { key: documentId, art: "beleg" as const, iban, betrag: offen, zweck: "", seit: beleg?.vom ?? addDays(datum, -90) };
-  const spuren = await schonBezahlt([{ ...zeile, nummer: beleg?.nummer ?? "", beleg: { documentId, offen, unterwegs: erzeugt } }], new Date());
-  return (spuren.get(documentId) ?? []).map((s) => s.text);
+  const key = `beleg:${documentId}`;
+  const zeile = { key, art: "beleg" as const, iban, betrag: offen, zweck: "", seit: beleg?.vom ?? addDays(datum, -90) };
+  const spuren = await schonBezahlt([{ ...zeile, beleg: { documentId, nummer: beleg?.nummer ?? "", offen, unterwegs: erzeugt } }], new Date());
+  return (spuren.get(key) ?? []).map((s) => s.text);
 }
 
 /** GiroCode am Beleg: keiner, solange ein Auftrag an die Bank läuft; eine Datei, von der nur die Person weiß, steht als Hinweis da */

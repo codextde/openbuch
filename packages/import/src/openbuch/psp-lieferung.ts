@@ -5,6 +5,8 @@ import type { ParsedStatement, ParsedTransaction, StatementFormat } from "../typ
 /** Eine Bewegung des Guthabens beim Anbieter, schon in Cent und mit deutschem Kalendertag */
 export interface PspBewegung {
   id: string;
+  /** Woran der Import die Zeile wiedererkennt, wenn der gezeigte Text dafür nicht reicht (`hashPurpose`) */
+  merkmal?: string;
   kind: MovementKind;
   tag: string;
   zeit?: string;
@@ -31,7 +33,7 @@ export function pspLieferung({
   bewegungen,
   unklar,
 }: {
-  provider: "mollie" | "sumup" | "gocardless";
+  provider: "mollie" | "sumup" | "gocardless" | "klarna";
   name: string;
   accountId: string;
   dateFrom: string;
@@ -61,6 +63,7 @@ export function pspLieferung({
       currency: "EUR",
       counterpartyName,
       purpose,
+      ...(b.merkmal ? { hashPurpose: component === "fee" ? `${b.merkmal}#fee` : b.merkmal } : {}),
       type: component === "fee" || b.kind === "fee" ? "Gebühr" : ART[b.kind],
       bankReference: component === "fee" ? `${b.id}#fee` : b.id,
       index: transactions.length,

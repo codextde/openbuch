@@ -374,6 +374,7 @@ export function useZuordnung(detail: Detail, optionen: Optionen, nextOpenId: str
     primaryButton,
     panel,
     error,
+    check,
     skontoRest,
     korrekturTreffer,
     gebuehr,

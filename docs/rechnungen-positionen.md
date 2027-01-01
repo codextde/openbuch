@@ -19,7 +19,7 @@ Positionen erfasst du im [Rechnungseditor](rechnungen.md#so-gehst-du-vor). **Pos
 | Einheit | `Std.`, `Tag`, `Monat`, `Stk.`, `Psch.`, `km` und die [eigenen Einheiten](rechnungen-artikel.md#eigene-einheiten) |
 | Einzelpreis | z. B. `95,00`, mit bis zu vier Nachkommastellen auch `0,0185`. Für einen Nachlass nimm den [Rabatt](rechnungen-gliederung.md#rabatte). [Preis 0,00](#preis-000). |
 | Rabatt | Optional, als Prozent (`5 %`) oder Betrag (`30`). |
-| Steuersatz | 19 %, 7 % oder 0 % |
+| Steuersatz | 19 %, 7 % oder 0 %; bei Leistung vom 1. Juli bis 31. Dezember 2020 auch [16 % und 5 %](umsatzsteuer-kennzahlen.md#umsätze-zu-16--und-5--kz-35-und-36) |
 | Kosten für § 35a EStG | Nur mit Haken, siehe [Kosten für § 35a](#kosten-für--35a-estg). |
 
 ### Artikelnummer im PDF

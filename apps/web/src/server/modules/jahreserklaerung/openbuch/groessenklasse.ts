@@ -4,8 +4,8 @@ import { z } from "zod";
 import { withActor } from "../../../db/actor.ts";
 import { db, schema } from "../../../db/index.ts";
 import { UserError } from "../../../errors.ts";
-import { ledgerRange, saldenliste } from "../../buchhaltung/index.ts";
-import { type Company, loadCompany, wirtschaftsjahrEinstellung } from "../../stammdaten/index.ts";
+import { firmaImJahr, ledgerRange, saldenliste } from "../../buchhaltung/index.ts";
+import { loadCompany, wirtschaftsjahrEinstellung } from "../../stammdaten/index.ts";
 import { mitKapitalausweis } from "./kapital.ts";
 
 /** Arbeitnehmer im Jahresdurchschnitt, je Jahr unter „arbeitnehmer“ bei den Angaben zum Jahr (corporate_tax_inputs) */
@@ -38,7 +38,8 @@ async function arbeitnehmerFuer(jahre: number[]): Promise<ReadonlyMap<number, nu
  * Merkmale eines Jahres; der Fehlbetrag auf der Aktivseite zählt nicht zur Bilanzsumme (§ 267 Abs. 4a HGB). null ohne Bilanz oder
  * ohne Buchungen im Jahr.
  */
-async function merkmale(year: number, company: Company, arbeitnehmer: number | null): Promise<Groessenmerkmale | null> {
+async function merkmale(year: number, arbeitnehmer: number | null): Promise<Groessenmerkmale | null> {
+  const company = await firmaImJahr(year);
   if (gewinnermittlungImJahr(company, year) !== "bilanz") return null;
   const rows = (await saldenliste(ledgerRange(wirtschaftsjahrEinstellung(company), year), { aufgeloest: true })).filter(
     (r) => r.kontenrahmen === company.kontenrahmen && r.saldo !== 0,
@@ -57,7 +58,7 @@ export async function groessenklasseStand(year: number) {
   const company = await loadCompany();
   if (company.rechtsform !== "gmbh_co_kg") return null;
   const zahlen = await arbeitnehmerFuer([year - 1, year]);
-  const [jahr, vorjahr] = [await merkmale(year, company, zahlen.get(year) ?? null), await merkmale(year - 1, company, zahlen.get(year - 1) ?? null)];
+  const [jahr, vorjahr] = [await merkmale(year, zahlen.get(year) ?? null), await merkmale(year - 1, zahlen.get(year - 1) ?? null)];
   if (!jahr) return null;
   // Gefragt wird nur, wo Bilanzsumme und Umsatz allein die Klasse offen lassen
   const offen = (m: Groessenmerkmale) => {

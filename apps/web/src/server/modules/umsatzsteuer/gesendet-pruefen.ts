@@ -15,7 +15,7 @@ import { berechnet } from "./vat.ts";
  * Kz 50 (#1267) fehlt im Vergleich: Sie wiederholt nur, was Kz 81, 86 und 87 schon mindern, ändert keine Steuer, und
  * vor #1267 gesendete Anmeldungen haben sie nicht. Kz 64 (§ 15a, #3144) rechnet Haben nicht: berechnet ist sie immer 0,
  * eine leere Kz 64 an Anmeldungen von vorher zählt wie 0, ebenso eine leere Kz 87 (0 % nach § 12 Abs. 3 UStG) an
- * Anmeldungen von vor #3407. Die beim Vermerk angenommene Rundung der Bemessungsgrundlagen (#2646) zählt nicht: Kz 83
+ * Anmeldungen von vor #3407 und leere Kz 35, 36, 95 und 98. Die beim Vermerk angenommene Rundung der Bemessungsgrundlagen (#2646) zählt nicht: Kz 83
  * einer vermerkten Anmeldung wird ohne sie verglichen und mit ihr gemeldet. Über ERiC gesendete haben keine; weicht dort
  * Kz 83 von den Kennzahlen ab, hat sich die Rechnung geändert, und das soll auffallen.
  */
@@ -39,6 +39,10 @@ const FELDER = [
   "kz43",
   "kz89",
   "kz93",
+  "kz35",
+  "kz36",
+  "kz95",
+  "kz98",
   "kz61",
   "kz62",
   "kz39",

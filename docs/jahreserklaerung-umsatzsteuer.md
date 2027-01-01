@@ -19,6 +19,7 @@ Auch beim Wechsel unter dem Jahr ohne übernommenes Journal verhindert der Haken
 | Zeile | Woher |
 | --- | --- |
 | Umsätze zu 19 % und 7 % | Summe der zwölf Monate aus den Buchungen, wie in der Voranmeldung ([Umsätze zu 19 % und 7 %](#umsätze-zu-19--und-7-)) |
+| Umsätze zu anderen Steuersätzen (Kz 155/156) und Erwerbe dazu (Kz 798/799) | 16 % und 5 % aus dem 2. Halbjahr 2020, wie [Kz 35/36](umsatzsteuer-kennzahlen.md#umsätze-zu-16--und-5--kz-35-und-36) und Kz 95/98 der Voranmeldung: Netto in vollen Euro, die Steuer wie gebucht ([Vordruck USt 2 A 2026](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/2025-12-29-muster-USt-erklaerung-2026.pdf?__blob=publicationFile&v=4), Zeilen 33 und 60) |
 | Umsätze zu 0 % (§ 12 Abs. 3 UStG, Photovoltaik) | Summe der zwölf Monate aus den Buchungen wie [Kz 87](umsatzsteuer-kennzahlen.md#umsatzsteuer-kz-81-86-und-87), in vollen Euro ([von Hand in Kz 87](#umsätze-zu-0-)) |
 | Steuerfreie innergemeinschaftliche Lieferungen (Kz 41) und weitere steuerfreie Umsätze mit Vorsteuerabzug (Kz 43 der Voranmeldung) | Summe der zwölf Monate, in vollen Euro ([Kz 43 geteilt](#kz-43-in-der-erklärung)) |
 | Innergemeinschaftliche Erwerbe zu 19 % (Kz 89) und 7 % (Kz 93) | Bemessungsgrundlage in vollen Euro und die Erwerbsteuer daraus |

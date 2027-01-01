@@ -17,6 +17,8 @@ Den Haken setzt du unter [**Name und Zweck …**](bank-konto-einstellungen.md#na
 - **[Zahlungsdienstleister](bank-gebuehren.md#zahlungen-automatisch-zuordnen):** **Eindeutige Zahlungseingänge automatisch zuordnen**
 - Am Privatkonto und an der Kreditkarte gibt es ihn nicht, auf einem [stillgelegten Konto](bank-konto-entfernen.md#konto-stilllegen) wirkt er nicht mehr.
 
+Hast du an einem Konto drei solche Zahlungen selbst zugeordnet, fragt OpenBuch einmal, ob es das übernehmen soll. Das Angebot steht am zugeordneten Umsatz und nur bei Inhabern. **Einschalten** setzt den Haken; nach **Nein, danke** fragt OpenBuch an diesem Konto nicht mehr. Belege zählen mit, wenn du sie mit einer [Überweisung aus OpenBuch](ueberweisungen.md) bezahlt hast.
+
 Haben bestätigt dann nach jedem Abruf oder Import und einmal je Stunde die Vorschläge, bei denen nichts zu entscheiden ist, auf demselben Weg wie [**… bestätigen**](bank-umsatzliste.md#vorschläge-bestätigen), mit derselben Buchung und denselben Sperren. Dafür muss alles zutreffen:
 
 - ein Zahlungseingang in Euro, noch ganz offen und nie zugeordnet gewesen, nicht von einer [externen Quelle](bank-verbinden.md#externe-quelle) über die REST-API geliefert;

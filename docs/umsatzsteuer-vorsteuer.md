@@ -81,6 +81,7 @@ Beispiel: Lieferung am 20.10., Rechnung vom 10.01.: Voranmeldung November. Ohne 
 | --- | --- |
 | 89 | Steuerpflichtige innergemeinschaftliche Erwerbe zu 19 %: Netto in vollen Euro, die Steuer rechnet das Formular daraus wie bei Kz 81 |
 | 93 | Steuerpflichtige innergemeinschaftliche Erwerbe zu 7 %: ebenso |
+| 95 / 98 | Erwerbe zu 16 % und 5 % aus dem 2. Halbjahr 2020, etwa eine Gutschrift dazu: Netto in vollen Euro, Steuer centgenau ([Vordruck 2026](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/2025-12-29-vordruckmuster-USt-voranmeldung-2026.pdf?__blob=publicationFile&v=7), Zeile 28) |
 | 61 | Vorsteuer aus dem innergemeinschaftlichen Erwerb (§ 15 Abs. 1 Satz 1 Nr. 3 UStG), centgenau; bei Privatanteil nur der betriebliche Teil, bei anteiligem Abzug nur der abziehbare Teil, [als Kleinunternehmer](belege-erwerb.md#als-kleinunternehmer) nichts |
 
 Bei vollem Vorsteuerabzug heben sich Erwerbsteuer und Kz 61 auf, bis auf die Rundung.

@@ -1,4 +1,4 @@
-import { datumDeutsch, inBasisPoints, inCents, leistungsdatum, outgoingTaxIssues, PRICE_MODES, TAX_TREATMENTS } from "@haben/core";
+import { datumDeutsch, inBasisPoints, inCents, leistungsdatum, outgoingTaxIssues, PRICE_MODES, TAX_TREATMENTS, umsatzSatzProblem } from "@haben/core";
 import { and, eq, inArray, or, sql } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -58,7 +58,7 @@ export const freieKorrekturSchema = z
         z.object({
           description: z.string().trim().min(1, "Bezeichnung fehlt").max(500),
           amount: inCents(z.int().min(1, "Betrag fehlt").max(1_000_000_000_00)),
-          taxRate: inBasisPoints(z.union([z.literal(0), z.literal(700), z.literal(1900)])),
+          taxRate: inBasisPoints(z.union([z.literal(0), z.literal(500), z.literal(700), z.literal(1600), z.literal(1900)])),
         }),
       )
       .min(1, "Trag ein, was du gutschreibst.")
@@ -158,7 +158,13 @@ export async function freieKorrekturIssues(invoice: Invoice, company: Company, q
     leistungBis: serviceTo,
   });
   const amLeistungstag = await kleinunternehmerAmLeistungstag(company, taxTreatment, tag, q);
+  const saetze = await q.selectDistinct({ satz: schema.invoiceLines.taxRate }).from(schema.invoiceLines).where(eq(schema.invoiceLines.invoiceId, invoice.id));
+  const satzProblem = umsatzSatzProblem(
+    saetze.map((s) => s.satz),
+    tag,
+  );
   return [
+    ...(satzProblem ? [satzProblem] : []),
     ...outgoingTaxIssues(taxTreatment, taxDetails, company.kleinunternehmer, land.inland, amLeistungstag),
     ...(betrifft.length === 0 && !serviceFrom && !serviceTo ? ["Nenne die betroffenen Rechnungen oder den Zeitraum"] : []),
     ...(eigene.length > 0 ? [eigeneProblem(eigene)] : []),

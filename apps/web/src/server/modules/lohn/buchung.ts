@@ -11,8 +11,9 @@ import {
   sachbezugBrutto,
   sachbezugKfzAus,
   type TaxCode,
+  kontoJeRahmen,
 } from "@haben/core";
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { withActor } from "../../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { openBooks, post } from "../buchhaltung/index.ts";
@@ -135,13 +136,17 @@ export async function nachbuchen(actor: string, id: string): Promise<void> {
   });
 }
 
-/** Saldo einer Lohnverbindlichkeit über alle Buchungen im Kontenrahmen (Haben − Soll; negativ = überzahlt) */
+/** Saldo einer Lohnverbindlichkeit über alle Buchungen (Haben − Soll; negativ = überzahlt), auch aus der Zeit vor einem Wechsel des Kontenrahmens */
 export async function lohnverbindlichkeitSaldo(q: Db | Tx, konto: string, kontenrahmen: Kontenrahmen): Promise<Cents> {
   const [row] = await q
     .select({ offen: sql<number>`coalesce(sum(${schema.journalLines.credit} - ${schema.journalLines.debit}), 0)`.mapWith(Number) })
     .from(schema.journalLines)
     .innerJoin(schema.journalEntries, eq(schema.journalEntries.id, schema.journalLines.entryId))
-    .where(and(eq(schema.journalLines.account, konto), eq(schema.journalEntries.kontenrahmen, kontenrahmen)));
+    .where(
+      or(
+        ...kontoJeRahmen(kontenrahmen, konto).map((k) => and(eq(schema.journalLines.account, k.konto), eq(schema.journalEntries.kontenrahmen, k.kontenrahmen))),
+      ),
+    );
   return row?.offen ?? 0;
 }
 

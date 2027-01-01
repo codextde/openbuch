@@ -71,12 +71,12 @@ import {
   documentPaymentList,
   documentSepaTransfers,
   lieferantBank,
-  openAmount,
+  vorabZahlungZuordnen,
   zahlungswegAmBeleg,
   barzahlungAmBeleg,
   zahlungVonHandMoeglich,
 } from "../modules/bank/index.ts";
-import { belegGirocodeZuZahlen, belegZahlstand } from "../modules/zahlungen/index.ts";
+import { belegGirocodeZuZahlen, belegUeberweisungsstand } from "../modules/zahlungen/index.ts";
 import { authMiddleware, readMiddleware } from "../middleware.ts";
 import { ansichtIn, hatRecht } from "../rechte/konto.ts";
 import { ownAccountsOverview } from "../modules/eigene-konten/index.ts";
@@ -162,13 +162,11 @@ export const getDocumentDetail = createServerFn({ method: "GET" })
       // Buchung des Belegs, Freigabe der Vorsteuer (#693) und Storno im Journal (#1855)
       buchungen: result.document.lockedAt ? ((await buchungenZu(["document", "freigabe", "belegzahlung"], [data])).get(data) ?? []) : [],
       sepaTransfers: await documentSepaTransfers(data),
-      zahlstand: result.document.payment === "bank" ? await belegZahlstand(data, result.document.gross, await openAmount(data)) : null,
+      ...(await belegUeberweisungsstand(ansichtIn(context.user, "zahlungen"), result.document)),
       // Weitergabe der Datei an das Dokumentenarchiv (#1859)
       ablage: await deliveryForDocument(data),
       // Zahlungen über die Bank oder bar, je mit dem Weg zum Umsatz bzw. ins Kassenbuch (#2187)
       payments: zeigtZahlungen(result.document, cancellation !== null) ? await documentPaymentList(data) : null,
-      // Ohne Zahlung erledigt, etwa mit einer Gutschrift oder einer Aufladung verrechnet: Dann fehlt keine Zahlung mehr
-      ausgeglichen: result.document.payment === "bank" && (await openAmount(data)) === 0,
       // Abbuchung, IBAN und Skonto am Beleg, dazu bar oder privat erfasste Zahlungen
       zahlungsweg: result.document.payment === "bank" && !cancellation ? await zahlungswegAmBeleg(data, today()) : null,
       // Bar über 10.000 € gezahlt: Hinweis und Umbuchung
@@ -293,6 +291,7 @@ export const bookDocumentFn = createServerFn({ method: "POST" })
   .validator(z.object({ id: z.uuid(), version: z.iso.datetime(), gbrPartnerNumber: gbrPartnerNumberSchema.optional() }))
   .handler(async ({ data, context }) => {
     await bookDocument(context.user.id, data.id, { gbrPartnerNumber: data.gbrPartnerNumber, version: data.version });
+    await vorabZahlungZuordnen(data.id);
     return { ok: true };
   });
 

@@ -18,6 +18,7 @@ import { type ActionMenuItem, MoreActionsMenu } from "../../../components/MoreAc
 
 import { useAfaMonatlich } from "../../../components/anlagen/AfaMonatlich.tsx";
 import { AnlagenHinweise, StornierteAnlagen } from "../../../components/anlagen/StornierteAnlagen.tsx";
+import { DoppelteAfa } from "../../../openbuch/anlagen/DoppelteAfa.tsx";
 import { GeleasteFahrzeuge } from "./-fahrzeuge.tsx";
 import { IabAnlagen } from "./-iab.tsx";
 import { offenGrund, privatnutzungText } from "./-liste.ts";
@@ -116,6 +117,7 @@ function AssetsPage() {
       )}
       <SammelpostenHinweis mischungen={data.sammelpostenMischung} />
       <NoticeBanner notice={monatlich.notice ?? afa.notice} />
+      <DoppelteAfa funde={data.doppelt} wj={wirtschaftsjahr} />
       <AnlagenHinweise anlagen={shown} stornierte={data.stornierte} />
 
       <IabAnlagen daten={data.iab} anlagen={assets} jahr={year} kapitalgesellschaft={handelsplan} wj={wirtschaftsjahr} />

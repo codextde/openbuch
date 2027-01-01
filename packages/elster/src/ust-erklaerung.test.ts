@@ -470,6 +470,34 @@ describe("Umsatzsteuererklärung (E50)", () => {
     expect(xml).not.toContain("<E3009901>");
   });
 
+  // USt 2 A 2026 Zeilen 33 (Kz 155/156) und 60 (Kz 798/799)
+  it("schreibt Umsätze und Erwerbe zu 16 % und 5 % von 2020 in eigene Zeilen und rechnet ihre Steuer mit", () => {
+    const xml = buildUstErklaerungXml({
+      ...base,
+      versteuerung: "ist",
+      figures: {
+        base19: 0,
+        tax19: 0,
+        base7: 0,
+        tax7: 0,
+        vorsteuer: 0,
+        kz35: 120_000,
+        kz36: 17_000,
+        kz95: 50_000,
+        kz98: 8_000,
+        kz61: 8_000,
+        vorauszahlungen: 0,
+      },
+    });
+    expect(checkXml(xml)).toBeUndefined();
+    expect([tag(xml, "E3005001"), tag(xml, "E3005002"), tag(xml, "E3006001")]).toEqual(["1200", "170,00", "170,00"]);
+    expect([tag(xml, "E3101303"), tag(xml, "E3101304"), tag(xml, "E3101501")]).toEqual(["500", "80,00", "80,00"]);
+    expect([tag(xml, "E3009801"), tag(xml, "E3010601")]).toEqual(["250,00", "170,00"]);
+    // Ohne Umsätze zu 19 % steht dafür auch keine Zeile da
+    expect(xml).not.toContain("<Ums_allg>");
+    expect(xml.indexOf("<Ums_and>")).toBeLessThan(xml.indexOf("<Ums_Sum>"));
+  });
+
   it("rechnet §-13b-Steuer, Erwerbsteuer und weitere Vorsteuer in das Ergebnis", () => {
     expect(
       ustErklaerungResult({

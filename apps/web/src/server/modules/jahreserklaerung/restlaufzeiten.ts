@@ -28,7 +28,7 @@ import { loadCompany, wirtschaftsjahrDerFirma } from "../stammdaten/index.ts";
 import { openPositions } from "../auswertungen/index.ts";
 import { loansAt } from "../bank/index.ts";
 import { postenZumAbschluss } from "../posten/index.ts";
-import { accountName } from "../buchhaltung/index.ts";
+import { firmaImJahr, accountName } from "../buchhaltung/index.ts";
 import { advanceReceivablesAt } from "../rechnungen/index.ts";
 import { jahresBilanzen } from "./bilanzen.ts";
 
@@ -196,7 +196,7 @@ function block(kontenrahmen: Kontenrahmen, s: Stichtag): RestlaufzeitBlock {
  * Betrag ändert, verlangt eine neue Bestätigung.
  */
 export async function restlaufzeitenAnsicht(year: number): Promise<RestlaufzeitenAnsicht | null> {
-  const company = await loadCompany();
+  const company = await firmaImJahr(year);
   if (gewinnermittlungImJahr(company, year) !== "bilanz") return null;
   const s = await stichtage(year, company.kontenrahmen);
   if (s.jahr.zeilen.length === 0 && (s.vorjahr?.zeilen.length ?? 0) === 0) return null;
@@ -224,7 +224,7 @@ function pruefe(s: Stichtag, eingaben: readonly { account: string; ueber1Jahr: C
 
 /** Bestätigt die Restlaufzeiten des Jahres und, falls die Bilanz eine hat, der Vorjahresspalte */
 export async function saveRestlaufzeiten(actor: string, year: number, input: RestlaufzeitenInput): Promise<void> {
-  const company = await loadCompany();
+  const company = await firmaImJahr(year);
   if (gewinnermittlungImJahr(company, year) !== "bilanz") throw new RestlaufzeitError("Restlaufzeiten gibt es nur bei Bilanzierung.");
   const parsed = restlaufzeitenSchema.parse(input);
   const s = await stichtage(year, company.kontenrahmen);

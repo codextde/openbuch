@@ -7,6 +7,7 @@ import { useTastenkuerzel } from "../../../lib/use-tastenkuerzel.ts";
 import { useRecht } from "../../../openbuch/rechte/use-recht.tsx";
 import { bucheFremdbelegFn } from "../../../server/functions/bank-beleg-dazu.ts";
 import { alsGutschriftUebernehmenFn } from "../../../server/functions/beleg-gutschrift.ts";
+import { bucheMitUmhaengenFn } from "../../../server/functions/bank-abgleich.ts";
 import { ablegenDocumentFn, ablegenZuruecknehmenFn } from "../../../server/functions/beleg-vorlage.ts";
 import { bookDocumentFn, bookDocumentWithTransactionFn, deleteDocumentFn, reextractDocument } from "../../../server/functions/documents.ts";
 import { belegVerlangtGesellschafter } from "./-beleg-gesellschafter.ts";
@@ -25,6 +26,7 @@ export function useBelegAktionen(f: DocumentFormState, data: Detail) {
   const navigate = useNavigate();
   const book = useServerFn(bookDocumentFn);
   const bookMitUmsatz = useServerFn(f.foreign ? bucheFremdbelegFn : bookDocumentWithTransactionFn);
+  const bookMitUmhaengen = useServerFn(bucheMitUmhaengenFn);
   const remove = useServerFn(deleteDocumentFn);
   const reextract = useServerFn(reextractDocument);
   const ablegen = useServerFn(ablegenDocumentFn);
@@ -33,6 +35,9 @@ export function useBelegAktionen(f: DocumentFormState, data: Detail) {
   const bucht = useRecht("buchen");
   const rueckfrage = useBuchenRueckfrage(pruefen);
   const { umsatz } = rueckfrage;
+  // Ist die Zahlung schon als eigene Ausgabe gebucht, zieht sie mit dem Buchen zum Beleg um
+  const darfUmhaengen = useRecht("bank");
+  const umhaengen = darfUmhaengen && !umsatz && f.payment === "bank" ? data.openbuch.gebuchteZahlungen[0] : undefined;
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [ablegenOffen, setAblegenOffen] = useState(false);
   // GbR (#2540): Privat bezahlt oder mit Privatanteil gehört die Einlage bzw. Entnahme einem Gesellschafter
@@ -48,19 +53,20 @@ export function useBelegAktionen(f: DocumentFormState, data: Detail) {
    * Buchen; `weiter`: danach zum nächsten offenen Beleg („Buchen und weiter“ im Dialog, #1975), sonst auf dem Beleg
    * bleiben, etwa für den Bankabgleich. Jedes `navigate` hier mit `ignoreBlocker`, damit VerlassenNachfragen (#2763) nach dem
    * Speichern und Buchen nicht nachfragt, auch wenn `dirty` beim Aufruf noch der Stand vor dem Speichern wäre. Durch einen Test
-   * gedeckt ist das nur beim Löschen; bei „Buchen und weiter“ ist es vorsorglich
+   * gedeckt ist das nur beim Löschen; bei „Buchen und weiter“ ist es vorsorglich. `mitZahlung`: die schon gebuchte Zahlung umhängen
    */
-  const bookNow = (weiter: boolean) => {
+  const bookNow = (weiter: boolean, mitZahlung = umsatz?.id) => {
     if (vorlage) return;
     void run(async () => {
       await mitFeldfehlern(async () => {
         if (dirty) await persist();
         const beleg = { id: doc.id, version: version.current, gbrPartnerNumber: gesellschafterNoetig ? partnerNumber : undefined };
-        await (umsatz ? bookMitUmsatz({ data: { ...beleg, transactionId: umsatz.id } }) : book({ data: beleg }));
+        const mit = umsatz ? bookMitUmsatz : bookMitUmhaengen;
+        await (mitZahlung ? mit({ data: { ...beleg, transactionId: mitZahlung } }) : book({ data: beleg }));
       });
       // Weiter zum nächsten Beleg „Zu prüfen“; der gebuchte rückt in der Liste zu den gebuchten nach hinten
       if (weiter && navigation.nextOpenId) {
-        await navigate({ to: "/belege/$id", params: { id: navigation.nextOpenId }, ignoreBlocker: true });
+        await navigate({ to: "/belege/$id", params: { id: navigation.nextOpenId }, search: { gebucht: doc.id }, ignoreBlocker: true });
         return;
       }
       // Bis zum Ende neu laden: Die Felder bleiben bis zum Neuaufbau als gebuchter Beleg gesperrt (#1824)
@@ -122,6 +128,23 @@ export function useBelegAktionen(f: DocumentFormState, data: Detail) {
       await router.invalidate({ sync: true });
     });
 
+  const weiterMoeglich = navigation.nextOpenId !== null;
+  // Gibt es noch einen offenen Beleg, ist „Buchen und weiter“ die Hauptaktion, „Buchen“ bleibt auf dem Beleg (#1975). Mit einer
+  // Zahlung bleibt die Seite auf dem Beleg: Dort steht sie danach. Ohne weiteren offenen meldet die Seite, dass alle geprüft sind
+  const knoepfe = umsatz
+    ? { confirmLabel: "Buchen und zuordnen", onConfirm: () => bookNow(false) }
+    : umhaengen
+      ? {
+          confirmLabel: "Buchen und Zahlung umhängen",
+          onConfirm: () => bookNow(false, umhaengen.transactionId),
+          zweite: { label: "Nur buchen", onConfirm: () => bookNow(false) },
+        }
+      : {
+          confirmLabel: weiterMoeglich ? "Buchen und weiter" : "Buchen",
+          onConfirm: () => bookNow(true),
+          ...(weiterMoeglich && { zweite: { label: "Buchen", onConfirm: () => bookNow(false) } }),
+        };
+
   const gesellschafter = gesellschafterNoetig
     ? {
         partners: data.gbrPartners ?? [],
@@ -138,7 +161,8 @@ export function useBelegAktionen(f: DocumentFormState, data: Detail) {
     gutschrift,
     ablegenNow,
     zuruecknehmenNow,
-    weiterMoeglich: navigation.nextOpenId !== null,
+    knoepfe,
+    umhaengen,
     gesellschafter,
     // Ohne gewählten Gesellschafter bleibt „Buchen“ im Dialog gesperrt
     buchenGesperrt: gesellschafterNoetig && partnerNumber === undefined,

@@ -1,3 +1,4 @@
+import { umsatzAndererSatz } from "./openbuch/andere-saetze.ts";
 import { SKONTO_KLEINUNTERNEHMER } from "./openbuch/minderung-kleinunternehmer.ts";
 import { ASSET_ACCOUNTS } from "./afa.ts";
 import { istAnlagenabgangKonto, istRechnungsErloesKonto } from "./anlagenverkauf.ts";
@@ -22,7 +23,7 @@ import { pauschaleArtDesKontos } from "./pauschalen.ts";
 import { ACCOUNTS, EXPENSE_CATEGORIES, hatEigenschaft, type ExpenseCategory, type Kontenrahmen } from "./posting.ts";
 import { isLegacyLineOnNewInputTaxAccount } from "./legacy-input-tax-lines.ts";
 import { PRIVATE_USE_ACCOUNTS } from "./private-use.ts";
-import { mitSelbstGeschuldeterSteuer, selbstGeschuldeteSteuerzeilen } from "./selbst-geschuldete-steuer.ts";
+import { mitSelbstGeschuldeterSteuer, privateSelbstGeschuldeteSteuer } from "./selbst-geschuldete-steuer.ts";
 import { abziehbareNebenleistungen, nichtAbziehbareNebenleistungen, STEUER_KONTEN } from "./steuerzahlung.ts";
 import { DATEV_UST_AUS_UMSAETZEN, importSteuer, istEuUstKonto, ustVerrechnungskonten } from "./ust-verrechnung.ts";
 
@@ -55,6 +56,7 @@ const EINNAHMEN: ReadonlySet<EuerLineKey> = new Set<EuerLineKey>([
   "einnahmenKleinunternehmer",
   "einnahmenSteuerpflichtig",
   "einnahmenSteuerfrei",
+  "investitionszulage",
   "anlagenabgang",
   "privateKfz",
   "sachentnahmen",
@@ -147,6 +149,8 @@ function kontoZuordnung(
   if (account === a.ust[1900] || account === a.ust[700]) return herkunft === "asset" ? "ustEntnahmen" : "vereinnahmteUst";
   if (herkunft === "importZahlung" && DATEV_UST_AUS_UMSAETZEN[kontenrahmen].has(account)) return "vereinnahmteUst";
   if (account === a.ustNichtFaellig[1900] || account === a.ustNichtFaellig[700]) return "vereinnahmteUst";
+  const andererSatz = umsatzAndererSatz(kontenrahmen, { account, taxCode });
+  if (andererSatz) return andererSatz === "ust" ? "vereinnahmteUst" : herkunft === "anlagenverkauf" ? "anlagenabgang" : "einnahmenSteuerpflichtig";
   if (Object.values(a.vorsteuer).includes(account as never) && !isLegacyLineOnNewInputTaxAccount(kontenrahmen, { account, taxCode })) return "vorsteuer";
   if (account === EXPENSE_CATEGORIES.einfuhrumsatzsteuer[kontenrahmen]) return "vorsteuer";
   // Vorauszahlungen und Abschlusszahlungen, auch über „Umsatzsteuer laufendes Jahr“ (#2647): vom bzw. an das Finanzamt
@@ -171,6 +175,7 @@ function kontoZuordnung(
   // Echter Schadenersatz, nicht steuerbar (UStAE 1.3 Abs. 1): Anleitung EÜR 2025, Zeile 16 „nicht umsatzsteuerbare
   // Betriebseinnahmen (zum Beispiel Entschädigungen, öffentliche Zuschüsse …)“, bei KU Zeile 12
   if (account === a.schadenersatz || account === foerderungKonto(kontenrahmen, "investitionszuschuss")) return steuerfrei;
+  if (account === foerderungKonto(kontenrahmen, "investitionszulage")) return "investitionszulage";
   // Direkt als sonstiger betrieblicher Ertrag mit Umsatzsteuer gebucht (#2347); andere Buchungen auf dem Konto bleiben
   if (account === a.sonstigeErtraege && herkunft === "sonstigeErtraege") return "einnahmenSteuerpflichtig";
   // Das Konto für sonstige betriebliche Erträge allein belegt keine nicht steuerbare Einnahme (Cashback, Spende, Zuschuss).
@@ -389,12 +394,6 @@ export function euerAusZeilen(
     }
   }
   return summe;
-}
-
-/** Selbst geschuldete Steuer (§ 13b, Erwerb) einer Buchung, die nicht als Vorsteuer abgezogen ist: der private Teil */
-function privateSelbstGeschuldeteSteuer(kontenrahmen: Kontenrahmen, zeilen: readonly EuerJournalZeile[]): Cents {
-  const steuerzeile = selbstGeschuldeteSteuerzeilen(kontenrahmen, zeilen);
-  return zeilen.reduce((privat, z, i) => (steuerzeile[i] ? privat + z.credit - z.debit : privat), 0);
 }
 
 export { datevFormelKonto } from "./journal-euer-formel.ts";

@@ -18,8 +18,9 @@ import {
 import { terminFuer, vorbereiteteZahlungen } from "./liste.ts";
 import { nurEineErzeugung } from "./posten.ts";
 import { alsErzeugtMerken } from "./vorbereiten.ts";
+import { verschiedeneMerken, verschiedenVon } from "./verschieden.ts";
 import { ZahlungError } from "./zahlung-error.ts";
-import type { Auftragsinhalt, Zahlungszeile } from "./zeile.ts";
+import type { Auftragsinhalt, Auftragsposition, Zahlungszeile } from "./zeile.ts";
 
 /* Aus der Auswahl unter „Vorbereitet“ werden Überweisungen, für die Datei wie für das Senden an die Bank */
 
@@ -62,11 +63,20 @@ function skontoFrist(zeile: Zahlungszeile, executionDate: string): string | null
   return beleg?.documentDate ? (skontoOffer(beleg.skontoTerms, beleg.documentDate, executionDate, beleg.offen)?.until ?? null) : null;
 }
 
-/** Warum die Zeile von diesem Konto nicht überwiesen werden kann; `bestaetigt`: Rückfragen, die schon beantwortet sind */
-function hindernis(zeile: Zahlungszeile, { bankAccountId, trotzdem }: Auswahl, bestaetigt: readonly string[]): string | null {
+/**
+ * Bestätigt ist beim Senden die Frage, die beim Anlegen dabeistand, oder eine nach derselben anderen Zahlung, wenn die inzwischen nur
+ * noch in der Liste steht. Ging sie seitdem hinaus, ohne dass jemand von diesem Auftrag wusste, wäre es die zweite.
+ */
+function beantwortet(frage: string, { paare = [] }: Zahlungszeile, { hinweise, bestaetigt }: Pick<Auftragsposition, "hinweise" | "bestaetigt">): boolean {
+  const gleiche = paare.filter((p) => p.frage === frage);
+  return hinweise.includes(frage) || (gleiche.length > 0 && gleiche.every((p) => !p.bezahlt && bestaetigt.includes(p.mit)));
+}
+
+/** Warum die Zeile von diesem Konto nicht überwiesen werden kann; `im`: So steht sie schon in einem Auftrag */
+function hindernis(zeile: Zahlungszeile, { bankAccountId, trotzdem }: Auswahl, im: Auftragsposition | undefined): string | null {
   if (zeile.problem) return zeile.problem;
   if (zeile.vonKonto && zeile.vonKonto.id !== bankAccountId) return `vorbereitet vom Konto ${zeile.vonKonto.name}, wähle es als Auftraggeberkonto`;
-  return trotzdem ? null : (zeile.rueckfragen.find((frage) => !bestaetigt.includes(frage)) ?? null);
+  return trotzdem ? null : (zeile.rueckfragen.find((frage) => !im || !beantwortet(frage, zeile, im)) ?? null);
 }
 
 /**
@@ -79,7 +89,11 @@ export async function planen(auswahl: Auswahl, now: Date, auftrag?: Auftragsinha
   const gewaehlt = auswahl.items.map((item) => ({ ...item, zeile: zeilen.get(item.key) }));
   const problems = gewaehlt.flatMap(({ key, zeile }) => {
     if (!zeile) return ["Eine gewählte Überweisung ist nicht mehr offen: inzwischen bezahlt, storniert oder anders erledigt."];
-    const grund = hindernis(zeile, auswahl, auftrag?.posten.find((p) => p.key === key)?.hinweise ?? []);
+    const grund = hindernis(
+      zeile,
+      auswahl,
+      auftrag?.posten.find((p) => p.key === key),
+    );
     return grund ? [`${zeile.titel}: ${grund}.`.replace(/\.\.$/, ".")] : [];
   });
   if (problems.length > 0) throw new ZahlungError([...new Set(problems)].join(" "));
@@ -97,6 +111,7 @@ export async function planen(auswahl: Auswahl, now: Date, auftrag?: Auftragsinha
               skonto,
               betrag: zeile.betrag === zeile.beleg.offen ? undefined : zeile.betrag,
               zweck: zeile.zweck,
+              empfaenger: zeile.empfaenger,
               ausfuehrung,
             },
           ]
@@ -146,8 +161,21 @@ export async function planPruefen(tx: Tx, plan: readonly PlanPosition[], auswahl
   await planen(auswahl, now);
 }
 
-/** Hält fest, wofür jede Überweisung ist, und nimmt die vorbereiteten aus der Liste */
-export async function planSpeichern(tx: Tx, transferId: string, plan: readonly PlanPosition[]): Promise<void> {
+/**
+ * Hält fest, wofür jede Überweisung ist und was die Person dazu bestätigt hat, und nimmt die vorbereiteten aus der Liste. `klick`:
+ * alles, was mit demselben Klick hinausgeht, auch in anderen Aufträgen; nur was darin zusammen steht, gilt danach als verschieden.
+ */
+export async function planSpeichern(
+  tx: Tx,
+  actor: string,
+  transferId: string,
+  plan: readonly PlanPosition[],
+  klick: readonly PlanPosition[] = plan,
+): Promise<void> {
+  const verschieden = await verschiedenVon(
+    tx,
+    plan.map((p) => p.zeile.key),
+  );
   const belege = plan.flatMap((p) => p.beleg ?? []);
   const loehne = plan.flatMap((p) => p.lohn ?? []);
   if (belege.length > 0) await belegpositionenSpeichern(tx, transferId, belege);
@@ -170,8 +198,15 @@ export async function planSpeichern(tx: Tx, transferId: string, plan: readonly P
       nachKontoId: zeile.nachKontoId,
       steuer: steuerSchluessel(zeile),
       hinweise: zeile.hinweise.map((h) => h.text),
+      bestaetigt: [...new Set([...(zeile.paare ?? []).map((x) => x.mit), ...(verschieden.get(zeile.key) ?? [])])],
       lohn: zeile.lohn && zeile.art === "frei",
     })),
+  );
+  const zusammen = new Set(klick.map((p) => p.zeile.key));
+  await verschiedeneMerken(
+    tx,
+    actor,
+    plan.flatMap(({ zeile }) => (zeile.paare ?? []).filter((x) => zusammen.has(x.mit)).map((x) => [zeile.key, x.mit] as const)),
   );
   await alsErzeugtMerken(
     tx,

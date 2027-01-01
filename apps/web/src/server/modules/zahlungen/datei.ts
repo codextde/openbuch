@@ -33,7 +33,7 @@ export async function ueberweisungsdateiErzeugen(actor: string, auswahl: Auswahl
     auftrag,
     plan,
     now,
-    (tx, transferId) => planSpeichern(tx, transferId, plan),
+    (tx, transferId) => planSpeichern(tx, actor, transferId, plan),
     (tx) => planPruefen(tx, plan, auswahl, now),
   );
 }

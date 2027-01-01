@@ -77,6 +77,8 @@ export const externalInvoiceSchema = z.strictObject({
 const taxCodes = [
   "USt19",
   "USt7",
+  "USt16",
+  "USt5",
   "USt0",
   "frei",
   "RC",
@@ -101,6 +103,8 @@ const taxCodes = [
   "OSS",
   "IGE19",
   "IGE7",
+  "IGE16",
+  "IGE5",
   "VStIGE",
   "EUSt",
 ] as const satisfies readonly TaxCode[];

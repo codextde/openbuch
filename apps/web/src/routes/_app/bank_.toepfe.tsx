@@ -119,7 +119,7 @@ function ToepfePage() {
                 menu={menu(topf, index)}
                 busy={busy}
                 onUeberweisen={
-                  topf.kontoId && topf.stand > 0
+                  topf.kontoId && topf.stand > topf.unterwegs.reduce((s, u) => s + u.betrag, 0)
                     ? () => void run(async () => setDialog({ art: "ueberweisung", topfId: topf.id, angaben: await ueberweisung({ data: topf.id }) }))
                     : null
                 }

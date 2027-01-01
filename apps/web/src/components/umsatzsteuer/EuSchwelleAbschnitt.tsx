@@ -1,8 +1,9 @@
 import { EU_SCHWELLE, type EuRechnung, type EuSchwellenStand, formatEuro, landName } from "@haben/core";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { euErgebnis, euHinweisNoetig } from "../../lib/eu-kunde.ts";
-import type { EuSchwellenStandMitRechnungen } from "../../server/modules/rechnungen/index.ts";
+import { euErgebnis, euHinweisNoetig, euUmzubuchen } from "../../lib/eu-kunde.ts";
+import { EuVerkaeufe } from "../../openbuch/umsatzsteuer/EuVerkaeufe.tsx";
+import type { EuOhneLand, EuSchwellenStandMitRechnungen } from "../../server/modules/rechnungen/index.ts";
 import { EinklappAbschnitt } from "../firma/EinklappAbschnitt.tsx";
 import { ScrollTable } from "../ScrollTable.tsx";
 import { EuSchwelleRechnungen } from "./EuSchwelleRechnungen.tsx";
@@ -22,18 +23,18 @@ export const EU_SCHWELLE_ID = "eu-schwelle";
  * Umsätze an Privatkunden im EU-Ausland auf der Seite Umsatzsteuer (#3656): das Ergebnis in der Überschrift, darunter die
  * Summen je Land und die Rechnungen dahinter. Offen, sobald es etwas zu tun gibt; `stand` ist null bei Kleinunternehmern.
  */
-export function EuSchwelleAbschnitt({ stand }: { stand: EuSchwellenStandMitRechnungen | null }) {
+export function EuSchwelleAbschnitt({ stand, ohneLand = null }: { stand: EuSchwellenStandMitRechnungen | null; ohneLand?: EuOhneLand | null }) {
   const [offen, setOffen] = useState(Boolean(stand && euHinweisNoetig(stand)));
   const ungeklaert = stand?.rechnungen.filter((r) => r.einordnung === "ungeklaert") ?? [];
   return (
     <EinklappAbschnitt
       id={EU_SCHWELLE_ID}
       titel="Privatkunden in anderen EU-Ländern"
-      kurz={stand ? euErgebnis(stand, ungeklaert.length) : "Für Kleinunternehmer nicht unterstützt"}
+      kurz={stand ? euErgebnis(stand, ungeklaert.length, ohneLand?.anzahl) : "Für Kleinunternehmer nicht unterstützt"}
       offen={offen}
       onOffen={setOffen}
     >
-      {stand ? <Stand stand={stand} ungeklaert={ungeklaert} /> : <Kleinunternehmer />}
+      {stand ? <Stand stand={stand} ungeklaert={ungeklaert} ohneLand={ohneLand} /> : <Kleinunternehmer />}
     </EinklappAbschnitt>
   );
 }
@@ -47,7 +48,8 @@ function Kleinunternehmer() {
   );
 }
 
-function Stand({ stand, ungeklaert }: { stand: EuSchwellenStandMitRechnungen; ungeklaert: EuRechnung[] }) {
+function Stand({ stand, ungeklaert, ohneLand }: { stand: EuSchwellenStandMitRechnungen; ungeklaert: EuRechnung[]; ohneLand: EuOhneLand | null }) {
+  const umzubuchen = euUmzubuchen(stand).length;
   return (
     <div className="card">
       <p className="small muted" style={{ margin: 0 }}>
@@ -57,10 +59,16 @@ function Stand({ stand, ungeklaert }: { stand: EuSchwellenStandMitRechnungen; un
       {stand.laender.length > 0 && <Laender stand={stand} />}
       {ungeklaert.length > 0 && <Vorlaeufig stand={stand} ungeklaert={ungeklaert} />}
       <p className="small muted" style={{ margin: 0 }}>
-        Verkäufe ohne Rechnung zählen nur mit, wenn sie mit der Steuer des Ziellands gebucht sind. Mit deutscher Steuer gebuchte aus Kasse und Marktplatz und
-        solche aus der Zeit vor dem Umzug fehlen. Ab wann die Steuer des Ziellands gilt und die Meldung je Quartal stehen unter{" "}
-        <Link to="/umsatzsteuer/oss">One-Stop-Shop</Link>.
+        Verkäufe ohne Rechnung zählen mit, sobald ihr Land feststeht; was vor dem Umzug war, fehlt. Ab wann die Steuer des Ziellands gilt und die Meldung je
+        Quartal stehen unter <Link to="/umsatzsteuer/oss">One-Stop-Shop</Link>.
       </p>
+      {umzubuchen > 0 && (
+        <p className="small" style={{ margin: 0 }}>
+          {umzubuchen === 1 ? "Ein Verkauf ohne Rechnung steht" : `${umzubuchen} Verkäufe ohne Rechnung stehen`} über der Schwelle noch mit deutscher
+          Umsatzsteuer. Heb die Zuordnung auf und buche mit der Steuer des Ziellands neu.
+        </p>
+      )}
+      {ohneLand && <EuVerkaeufe jahr={stand.jahr} ohneLand={ohneLand} />}
       {stand.rechnungen.length > 0 && <EuSchwelleRechnungen stand={stand} />}
     </div>
   );

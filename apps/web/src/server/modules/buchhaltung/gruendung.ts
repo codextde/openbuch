@@ -7,10 +7,11 @@ import {
   type Cents,
   isGmbhOderUg,
   KAPITAL_KONTEN,
+  type Kontenrahmen,
   type ManualLine,
   manualPosting,
 } from "@haben/core";
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
@@ -55,18 +56,20 @@ export async function bucheBargruendung(tx: Tx, { tag, ...angaben }: Bargruendun
 
 /** Die Bargründung aus den Buchungen am Gründungsdatum der Firmendaten, ohne stornierte; auch von Hand erfasste, dann auch in mehreren Teilen. Sonst null */
 export async function gebuchteBargruendung(q: Db | Tx = db): Promise<(Bargruendung & { tag: string }) | null> {
-  const { rechtsform, kontenrahmen, foundedOn } = await loadCompany(q);
+  const { rechtsform, foundedOn } = await loadCompany(q);
   if (!isGmbhOderUg(rechtsform) || !foundedOn) return null;
   const rows = await q
-    .select({ entryId: e.id, account: l.account, debit: l.debit, credit: l.credit })
+    .select({ entryId: e.id, kontenrahmen: e.kontenrahmen, account: l.account, debit: l.debit, credit: l.credit })
     .from(l)
     .innerJoin(e, eq(l.entryId, e.id))
     .leftJoin(reversal, eq(reversal.reversesId, e.id))
     .where(and(eq(e.sourceType, "manuell"), eq(e.date, foundedOn), isNull(e.reversesId), isNull(reversal.id)))
     .orderBy(asc(l.id));
   const buchungen = new Map<string, ManualLine[]>();
-  for (const { entryId, ...line } of rows) buchungen.set(entryId, [...(buchungen.get(entryId) ?? []), line]);
+  for (const { entryId, kontenrahmen: _kontenrahmen, ...line } of rows) buchungen.set(entryId, [...(buchungen.get(entryId) ?? []), line]);
   // Nur was das gezeichnete Kapital bucht; ist darunter etwas anderes als Bargründung, etwa eine Sacheinlage, wäre die Bilanz unvollständig
+  // Im Kontenrahmen des Gründungsjahrs, auch wenn danach gewechselt wurde; ein Jahr hat nur einen
+  const kontenrahmen = (rows[0]?.kontenrahmen ?? "SKR03") as Kontenrahmen;
   const { gezeichnet } = KAPITAL_KONTEN[kontenrahmen];
   const kapital = [...buchungen.values()].filter((lines) => lines.some((line) => line.account === gezeichnet));
   const teile = kapital.map((lines) => bargruendungAus(kontenrahmen, lines)).filter((teil) => teil !== null);
@@ -86,10 +89,11 @@ export async function gebuchteBargruendung(q: Db | Tx = db): Promise<(Bargruendu
  * Auch ein Darlehen des Gesellschafters über dieses Konto zählt als Einzahlung; dann fehlt nur der Vorschlag in der Bank.
  */
 export async function offeneEinlage(q: Db | Tx = db): Promise<Cents> {
-  const { rechtsform, kontenrahmen } = await loadCompany(q);
-  if (!isGmbhOderUg(rechtsform)) return 0;
-  const kapital = Object.values(KAPITAL_KONTEN[kontenrahmen]);
-  const gegenKapital = sql`exists (select 1 from ${schema.journalLines} k where k.entry_id = ${e.id} and ${inArray(sql`k.account`, kapital)})`;
+  if (!isGmbhOderUg((await loadCompany(q)).rechtsform)) return 0;
+  // Jede Buchung zählt in ihrem Kontenrahmen: Die Gründung kann vor einem Wechsel liegen, die Einzahlung danach
+  const imRahmen = (bedingung: (kr: Kontenrahmen) => SQL) => or(...(["SKR03", "SKR04"] as const).map((kr) => and(eq(e.kontenrahmen, kr), bedingung(kr))));
+  const kapital = imRahmen((kr) => inArray(sql`k.account`, Object.values(KAPITAL_KONTEN[kr])));
+  const gegenKapital = sql`exists (select 1 from ${schema.journalLines} k where k.entry_id = ${e.id} and (${kapital}))`;
   const [row] = await q
     .select({
       gefordert: sql<string>`coalesce(sum(${l.debit}) filter (where ${gegenKapital}), 0)`,
@@ -100,7 +104,7 @@ export async function offeneEinlage(q: Db | Tx = db): Promise<Cents> {
     .leftJoin(reversal, eq(reversal.reversesId, e.id))
     .where(
       and(
-        eq(l.account, ACCOUNTS[kontenrahmen].gesellschafter),
+        imRahmen((kr) => eq(l.account, ACCOUNTS[kr].gesellschafter)),
         inArray(e.sourceType, ["manuell", "allocation", "kasse"]),
         isNull(e.reversesId),
         isNull(reversal.id),

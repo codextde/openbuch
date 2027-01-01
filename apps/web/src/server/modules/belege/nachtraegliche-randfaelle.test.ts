@@ -238,11 +238,18 @@ describe.skipIf(!testDatabaseUrl)("Nachträgliche Anschaffungskosten: Randfälle
     expect(() => ebilanzPruefen({ year: 2025, ...daten })).not.toThrow();
   });
 
-  it("früherer Kontenrahmen: Anlage nimmt keine Kosten mehr an", async () => {
+  it("nach einem Wechsel des Kontenrahmens landen die Kosten auf dem neuen Anlagekonto; ein Konto, das zu keinem gehört, bleibt gesperrt", async () => {
     await reset();
     const { id } = await anlage();
+    const konten = await sql<{ account: string }[]>`select account from assets where id = ${id}`;
     await sql`update company set kontenrahmen = 'SKR04'`;
-    const beleg = await entwurf(eingabe("2026-03-02", [position(60_000)], zu(id)));
+    const [neues, altes] = [buchhaltung.anlagenkonto({ ...AUTOMAT, account: konten[0]!.account }, "SKR04"), konten[0]!.account];
+    const vorher = await saldo(altes, SPAETER);
+    await gebucht("2026-03-02", 60_000, zu(id));
+    expect({ neues: await saldo(neues, SPAETER), altes: await saldo(altes, SPAETER) }).toEqual({ neues: 60_000, altes: vorher });
+    expect([altes, neues, vorher]).toEqual(["0490", "0690", 300_000]);
+    await sql`update assets set account = '0999' where id = ${id}`;
+    const beleg = await entwurf(eingabe("2026-04-02", [position(60_000)], zu(id)));
     await expect(documents.bookDocument(actor, beleg)).rejects.toThrow(/früheren Kontenrahmens/);
   });
 

@@ -11,6 +11,9 @@ const searchSchema = z.object({
   suche: z.optional(textInAdresse(z.string().check(z.maxLength(100)))),
   art: z.optional(z.enum(["beleg", "frei", "eigen", "lohn", "steuer"])),
   faellig: z.optional(z.enum(["7", "30", "ueberfaellig"])),
+  /** Nur diese Überweisung, schon ausgewählt: „Jetzt überweisen“ am Beleg */
+  zahlung: z.optional(z.string().check(z.maxLength(60))),
+  skonto: z.optional(z.boolean()),
 });
 
 export const Route = createFileRoute("/_app/ueberweisungen")({

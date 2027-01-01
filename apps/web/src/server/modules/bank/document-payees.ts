@@ -1,10 +1,21 @@
 import type { RechnungsBetraege } from "./zahlbetrag.ts";
-import { aktiveBankverbindungen, compactIban, geltendeIban, type IbanEntscheidung, type IbanQuellen, type KontaktBankverbindung } from "@haben/core";
+import {
+  aktiveBankverbindungen,
+  compactIban,
+  type GeltendeIban,
+  geltendeIban,
+  type IbanEntscheidung,
+  type IbanQuellen,
+  type KontaktBankverbindung,
+} from "@haben/core";
 import { eq, inArray, sql } from "drizzle-orm";
 import { zugangName } from "../../zugang-name.ts";
 import { db, schema, type Db, type Tx } from "../../db/index.ts";
 import { skontoText, zahlungsangabenZu } from "./zahlungsangaben.ts";
 import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
+
+/** Woher eine IBAN stammt, die am Beleg steht: „eingegeben“ hat sie jemand von Hand eingetragen */
+export type IbanAmBeleg = "e-rechnung" | "girocode" | "ki" | "eingegeben";
 
 /** Woher Haben das Konto eines Lieferanten kennt */
 export interface DocumentPayee {
@@ -12,8 +23,9 @@ export interface DocumentPayee {
   bankverbindungen: readonly KontaktBankverbindung[];
   /** Im Kontakt deaktivierte IBANs: An sie geht nichts mehr */
   deaktivierteIbans: readonly string[];
-  /** IBAN aus der E-Rechnung (BT-84) */
+  /** IBAN aus der E-Rechnung (BT-84) oder am Beleg eingetragen */
   einvoiceIban: string | null;
+  ibanAmBeleg: IbanAmBeleg;
   /** Zahlungsbedingungen der E-Rechnung (BT-20), darin ggf. Skonto */
   paymentTerms: string | null;
   /** Gesamtbetrag (BT-112) und Zahlbetrag (BT-115) der E-Rechnung in Cent; null bei Fremdwährung, der Beleg steht in Euro */
@@ -25,6 +37,13 @@ export interface DocumentPayee {
 }
 
 const blankToNull = (value: string | null | undefined) => (value && value.trim() !== "" ? compactIban(value) : null);
+
+/** Eine am Beleg eingetragene IBAN kann aus der Auslesung übernommen sein */
+function herkunft(eingetragen: string | undefined, gelesen: Record<"einvoiceIban" | "girocodeIban" | "kiIban", string | null>): IbanAmBeleg {
+  if (!eingetragen || eingetragen === blankToNull(gelesen.einvoiceIban)) return "e-rechnung";
+  if (eingetragen === blankToNull(gelesen.girocodeIban)) return "girocode";
+  return eingetragen === blankToNull(gelesen.kiIban) ? "ki" : "eingegeben";
+}
 
 /**
  * Konto und Überweisungsreferenzen je Beleg: für die SEPA-Datei und für die Zuordnung im Bankabgleich. Die E-Rechnung
@@ -40,6 +59,8 @@ export async function documentPayees(ids: string[], q: Db | Tx = db): Promise<Ma
       einvoiceIban: sql<
         string | null
       >`case when ${schema.documents.extractedBy} in ('zugferd', 'xrechnung') then ${schema.documents.extraction} ->> 'iban' end`,
+      girocodeIban: sql<string | null>`${schema.documents.extraction} -> 'girocode' ->> 'iban'`,
+      kiIban: sql<string | null>`case when ${schema.documents.extractedBy} = 'ki' then ${schema.documents.extraction} ->> 'lieferantIban' end`,
       paymentTerms: sql<
         string | null
       >`case when ${schema.documents.extractedBy} in ('zugferd', 'xrechnung') then ${schema.documents.extraction} ->> 'paymentTerms' end`,
@@ -66,6 +87,7 @@ export async function documentPayees(ids: string[], q: Db | Tx = db): Promise<Ma
           deaktivierteIbans: (r.bankverbindungen ?? []).filter((b) => !b.aktiv).map((b) => b.iban),
           // Am Beleg eingetragen geht vor der E-Rechnung; gegen den Kontakt geprüft wird beides gleich
           einvoiceIban: angaben.get(r.id)?.iban || blankToNull(r.einvoiceIban),
+          ibanAmBeleg: herkunft(angaben.get(r.id)?.iban, r),
           paymentTerms: skontoText(angaben.get(r.id)) ?? r.paymentTerms,
           betraege: r.betraege,
           references: own.map((i) => i.endToEndId),
@@ -123,4 +145,22 @@ export function payeeIbans(payee: DocumentPayee | undefined, decisions: IbanEnts
   if (!payee) return [];
   const geltend = geltendeIban(ibanQuellen(payee), decisions).iban;
   return [...new Set([...payee.bankverbindungen.map((b) => b.iban), geltend, ...payee.transferIbans].filter((i) => i !== null))];
+}
+
+const IBAN_AM_BELEG: Record<IbanAmBeleg, string> = {
+  "e-rechnung": "IBAN der E-Rechnung nur für diesen Beleg",
+  girocode: "IBAN aus dem GiroCode, nur für diesen Beleg",
+  ki: "vom Beleg gelesene IBAN, nur für diesen Beleg",
+  eingegeben: "von Hand eingetragene IBAN, nur für diesen Beleg",
+};
+
+/** Dass am Beleg jemand entschieden hat, wohin das Geld geht */
+export function entscheidungsHinweis(
+  { entschieden, entfallen, herkunft }: GeltendeIban & { iban: string },
+  konto: KontaktBankverbindung | undefined,
+  amBeleg: IbanAmBeleg,
+): string | null {
+  if (!entschieden) return null;
+  if (entfallen) return "Die am Beleg gewählte Bankverbindung gilt nicht mehr, es gilt die bevorzugte des Kontakts";
+  return `Am Beleg entschieden: ${herkunft === "e-rechnung" ? IBAN_AM_BELEG[amBeleg] : konto?.bezeichnung || "IBAN des Kontakts"}`;
 }

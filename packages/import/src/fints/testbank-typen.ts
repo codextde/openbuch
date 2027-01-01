@@ -73,6 +73,8 @@ export interface FintsTestbank {
     umsatzTanVerschwiegen: boolean;
     /** Antwortet mit HTTP 503 */
     nichtErreichbar: boolean;
+    /** chipTAN optisch: Challenge HHD_UC, die neben dem Text in der TAN-Anfrage steht (flickercode.ts) */
+    flickercode: string | null;
     /** Wiederholt eine abgelehnte PIN im Text der Ablehnung */
     pinImText: boolean;
     /** HKKAZ: :61: ohne Kundenreferenz, die SWIFT MT940 verlangt (sonst NONREF); lib-fints kann das MT940 dann nicht lesen */

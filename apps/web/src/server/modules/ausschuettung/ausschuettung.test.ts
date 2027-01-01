@@ -284,8 +284,7 @@ describe.skipIf(!testDatabaseUrl)("Ausschüttungen (Postgres)", () => {
 
       // Für die Anlage KSt 1 F: nur die gültige Ausschüttung, mit dem Teil aus dem Einlagekonto
       await a.createAusschuettung(actor, { geschaeftsjahr: 2025, beschluss: "2026-04-01", brutto: 2_200_000 }, today);
-      const { loadCompany } = await import("../stammdaten/index.ts");
-      expect(await a.einlagekontoJahr(await loadCompany(), 2026)).toEqual({
+      expect(await a.einlagekontoJahr(2026)).toEqual({
         eigenkapital: 5_000_000,
         nennkapital: 2_500_000,
         leistungen: [{ beschluss: "2026-04-01", abfluss: "2026-04-02", brutto: 2_200_000, ausEinlagekonto: 200_000 }],

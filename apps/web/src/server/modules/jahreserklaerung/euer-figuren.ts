@@ -4,7 +4,8 @@ import { type listAssets, sammelpostenParts } from "../buchhaltung/index.ts";
 import { EUER_CATEGORY_FIELDS, PAUSCHALE_FIELDS } from "./euer-feldzuordnung.ts";
 
 /** Verteilt die EÜR von Haben auf die Zeilen der Anlage EÜR. Summen und Gewinn bleiben gleich. */
-export function euerFigures(euer: EuerResult): EuerFigures {
+/** `kleinunternehmer`: Deren Betriebseinnahmen stehen alle in Zeile 12, auch eine steuerfreie Zulage */
+export function euerFigures(euer: EuerResult, kleinunternehmer = false): EuerFigures {
   const figures: EuerFigures = {};
   const add = (key: EuerFigureKey, cents: Cents) => {
     if (cents !== 0) figures[key] = (figures[key] ?? 0) + cents;
@@ -24,6 +25,7 @@ export function euerFigures(euer: EuerResult): EuerFigures {
         einnahmenKleinunternehmer: "kleinunternehmer",
         einnahmenSteuerpflichtig: "steuerpflichtig",
         einnahmenSteuerfrei: "steuerfrei",
+        investitionszulage: kleinunternehmer ? "kleinunternehmer" : "steuerfrei",
         // Zeile 19 „Veräußerung oder Entnahme von Anlagevermögen“ (E6000801), Entnahme einer Anlage (#1970)
         anlagenabgang: "anlagenabgang",
         privateKfz: "privateKfz",
@@ -55,6 +57,9 @@ export function euerFigures(euer: EuerResult): EuerFigures {
     )[line.key as Exclude<EuerResult["einnahmen"][number]["key"], `ausgabe:${string}` | `pauschale:${string}`>];
     add(key, line.amount);
   }
+  // Steuerfreie Zulage: oben Betriebseinnahme, bei der Ermittlung des Gewinns wieder abgezogen (2025 Zeile 79)
+  const zulage = euer.einnahmen.find((line) => line.key === "investitionszulage")?.amount ?? 0;
+  if (zulage !== 0) figures.steuerfreieEinnahmen = zulage;
   if (euer.bewirtungNichtAbziehbar !== 0) figures.bewirtungNichtAbziehbar = euer.bewirtungNichtAbziehbar;
   if (euer.geschenkeNichtAbziehbar !== 0) figures.geschenkeNichtAbziehbar = euer.geschenkeNichtAbziehbar;
   // Beide in der Zeile der sonstigen beschränkt abziehbaren Betriebsausgaben, Spalte „nicht abziehbar“ (E6004301)

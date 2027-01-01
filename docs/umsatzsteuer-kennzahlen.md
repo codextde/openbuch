@@ -45,6 +45,14 @@ Ein Forderungsausfall bei Soll steht zusätzlich in Kz 50, der Minderung der Bem
 
 Zahlt der Kunde doch, steigen Kz 81, 86 und 87 im Monat der Aufhebung wieder; Kz 50 ist nie negativ. Die [Umsatzsteuererklärung](jahreserklaerung-umsatzsteuer.md#umsatzsteuererklärung) übermittelt die Summe des Jahres in Kz 650.
 
+## Umsätze zu 16 % und 5 % (Kz 35 und 36)
+
+Vom 1. Juli bis 31. Dezember 2020 galten 16 % und 5 % ([§ 28 UStG](https://www.gesetze-im-internet.de/ustg_1980/__28.html)). Heute brauchst du sie, wenn du eine Rechnung von damals berichtigst oder bei Ist-Versteuerung erst jetzt bezahlt bekommst. OpenBuch meldet das Netto in Kz 35 und die Steuer in Kz 36 ([Vordruck der Voranmeldung 2026](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/2025-12-29-vordruckmuster-USt-voranmeldung-2026.pdf?__blob=publicationFile&v=7), Zeile 16), in der Umsatzsteuererklärung in Kz 155 und 156 ([Vordruck USt 2 A 2026](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Steuerarten/Umsatzsteuer/2025-12-29-muster-USt-erklaerung-2026.pdf?__blob=publicationFile&v=4), Zeile 33). Die Steuer steht dort centgenau wie gebucht, denn die Zeile nennt keinen Satz.
+
+- **Wo du sie wählst:** in der Rechnung, in der [Korrektur ohne Rechnung](rechnungen-freie-korrektur.md) und in der [Rechnung aus einem anderen Programm](rechnungen-fremdsystem.md), sobald die Leistung in dieses halbe Jahr fällt. Sonst stehen die Sätze nicht zur Wahl.
+- **Konten:** Erlöse und Umsatzsteuer ohne Satz im Namen, SKR03 8200, 1770 und 1760, SKR04 4200, 3800 und 3810, mit den Schlüsseln `USt16` und `USt5`.
+- **Nicht dabei:** Bareinnahmen, direkt gebuchte Bankumsätze und freie Buchungen kennen nur 19 %, 7 % und 0 %.
+
 ## Leistungstag bei Soll-Versteuerung
 
 Bei Soll-Versteuerung entsteht die Umsatzsteuer mit Ablauf des Voranmeldungszeitraums, in dem die Leistung ausgeführt ist, nicht mit der Rechnung ([§ 13 Abs. 1 Nr. 1 Buchst. a Satz 1 UStG](https://www.gesetze-im-internet.de/ustg_1980/__13.html)). Haben nimmt dafür den **Leistungstag**: **Leistung bis**, ist nur **Leistung von** angegeben dieser Tag, ohne Angabe das Rechnungsdatum.

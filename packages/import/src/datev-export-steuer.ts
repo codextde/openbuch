@@ -13,7 +13,23 @@ const SCHLUESSEL_13B = new Map([
 ]);
 
 // Rundet die Steuer auf null Cent, bleibt nur die steuerpflichtige Grundlage im Journal.
-const MIT_STEUER = new Set(["USt19", "USt7", "VSt19", "VSt7", "VSt16", "VSt5", "VStAndere", "IGE19", "IGE7", "EUSt", ...SCHLUESSEL_13B.keys()]);
+const MIT_STEUER = new Set([
+  "USt19",
+  "USt7",
+  "USt16",
+  "USt5",
+  "VSt19",
+  "VSt7",
+  "VSt16",
+  "VSt5",
+  "VStAndere",
+  "IGE19",
+  "IGE7",
+  "IGE16",
+  "IGE5",
+  "EUSt",
+  ...SCHLUESSEL_13B.keys(),
+]);
 
 const saldo = (l: DatevExportLine) => l.debit - l.credit;
 

@@ -100,7 +100,11 @@ export async function prepaymentBasisFor(rechtsform: Rechtsform, today: string):
 
 /** Steuerlicher Gewinn im Einzelunternehmen nach EÜR oder Bilanz; `uebergang` ist die Korrektur beim Wechsel der Gewinnermittlung */
 export async function gewinnImJahr(company: Company, jahr: number): Promise<{ gewinn: Cents; uebergang: Cents }> {
-  return gewinnermittlungImJahr(company, jahr) === "bilanz" ? einzelBilanzgewinn(jahr) : { gewinn: (await euerForYear(jahr)).gewinn, uebergang: 0 };
+  if (gewinnermittlungImJahr(company, jahr) === "bilanz") return einzelBilanzgewinn(jahr);
+  const euer = await euerForYear(jahr);
+  // Eine steuerfreie Zulage gehört nicht zu den Einkünften (Anlage EÜR 2025, Zeile 79)
+  const steuerfrei = euer.einnahmen.find((zeile) => zeile.key === "investitionszulage")?.amount ?? 0;
+  return { gewinn: euer.gewinn - steuerfrei, uebergang: 0 };
 }
 
 /**

@@ -16,16 +16,34 @@ Haben bucht nach SKR03 oder SKR04. Die Aufwandskonten stehen unter [Aufwandskont
 
 **Konten › Kontenplan › Zu SKR04 wechseln** (bzw. SKR03) zeigt vorher, was sich ändert: die neue Nummer jedes Kontos, auf das du seit dem Vorjahr gebucht hast, und einen Vorschlag für deine [eigenen Konten](buchhaltung-eigene-konten.md), den du anpassen kannst. Danach zeigen Bankregeln, Dauerbelege, wiederkehrende Einnahmen, Darlehen, Rechnungsentwürfe und ungebuchte Belege auf die neuen eigenen Konten.
 
-- Es geht zum Jahreswechsel, solange im neuen Jahr nichts gebucht und im alten nichts offen ist: keine AfA, kein Beleg und kein Bankumsatz ohne Zuordnung. Umsätze, die nicht in die Buchhaltung gehören, [blendest du aus](bank-abgleich.md#umsätze-ausblenden), oder du stellst am Konto den [Beginn der Buchhaltung](bank-abgleich.md#beginn-der-buchhaltung) ein. Bei Bilanzierung geht es nur vor der ersten Buchung.
+- Bei EÜR geht es zum Jahreswechsel, solange im neuen Jahr nichts gebucht und im alten nichts offen ist: keine AfA, kein Beleg und kein Bankumsatz ohne Zuordnung. Umsätze, die nicht in die Buchhaltung gehören, [blendest du aus](bank-abgleich.md#umsätze-ausblenden), oder du stellst am Konto den [Beginn der Buchhaltung](bank-abgleich.md#beginn-der-buchhaltung) ein.
+- Mit Bilanz geht es zu Beginn eines Wirtschaftsjahres, siehe [Wechsel mit Bilanz](#wechsel-mit-bilanz).
 - Gebuchte Jahre bleiben, wie sie sind: Festgeschriebene Buchungen darf OpenBuch nicht umnummerieren. **Konten** zeigt ein altes Jahr auf Wunsch in den **Nummern des** neuen Kontenrahmens, auch als CSV und PDF.
-- Bestände wie Bank, Forderungen und Darlehen stehen im neuen Jahr als Eröffnung auf dem neuen Konto ([Vortrag bei EÜR](buchhaltung-konten.md#bei-eür)). Anlagen schreibt OpenBuch dort weiter ab.
+- Bestände wie Bank, Forderungen und Darlehen stehen im neuen Jahr als Eröffnung auf dem neuen Konto ([Vortrag bei EÜR](buchhaltung-konten.md#bei-eür)). Anlagen schreibt OpenBuch dort weiter ab, auch monatlich, und bucht nachträgliche Kosten auf das neue Anlagekonto. In einer früheren Version kam die monatliche AfA nach einem Wechsel mehrfach ins Journal: [So stornierst du sie](anlagen-buchen.md#monatliche-afa-mehrfach-gebucht).
 
-Ein Wechsel gilt nur für künftige Buchungen. Ein noch offenes Zwischenkonto zieht nicht mit:
+Ein Wechsel gilt nur für künftige Buchungen. Bei EÜR zieht ein noch offenes Zwischenkonto nicht mit:
 
 - SKR03 1548 bzw. SKR04 1434 einer [Gutschrift „erstattet bereits Bezahltes“](belege-buchen.md#gutschrift-für-schon-bezahltes),
 - oder einer Vorsteuer, deren Umbuchung auf ihren Tag im neuen Jahr wartet ([Vorsteuer (Kz 66)](umsatzsteuer-vorsteuer.md#vorsteuer-kz-66)), bei § 13b auch SKR03 1725 / SKR04 3865.
 
 Der Altsaldo bleibt im alten Rahmen stehen. Die Umbuchung bucht im neuen Rahmen (bei der Vorsteuer etwa 1406 an 1434, bei der Gutschrift 1434 an 1406). Sie findet den geparkten Betrag trotzdem und bucht ihn nicht ein zweites Mal um.
+
+### Wechsel mit Bilanz
+
+GmbH, UG, eG, OHG, KG und Einzelunternehmen mit Bilanz wechseln zwischen zwei Wirtschaftsjahren, auch wenn deins nicht im Januar beginnt:
+
+1. Buche das alte Jahr zu Ende und mache den [Jahresabschluss](gmbh-abschluss-abschliessen.md). Danach stehen die Bestände fest.
+2. Öffne **Konten › Kontenplan › Zu SKR04 wechseln**, bevor im neuen Jahr etwas gebucht ist. Die Seite zeigt jeden Bestand mit seinem alten und seinem neuen Konto und die Summe in Soll und Haben.
+3. Hat ein Bestand im neuen Kontenrahmen kein eindeutiges Konto, trägst du es ein. Es muss im selben Posten der Bilanz liegen.
+
+Das neue Jahr beginnt dann mit der Schlussbilanz des alten ([§ 252 Abs. 1 Nr. 1 HGB](https://www.gesetze-im-internet.de/hgb/__252.html)), ohne Buchung. Auch das Kapital jedes Gesellschafters, offene Löhne und Steuerrückstellungen laufen weiter. Abschluss, E-Bilanz und Steuererklärungen früherer Jahre rechnen weiter mit ihren alten Konten.
+
+Zurück geht es, solange im neuen Jahr nichts gebucht ist. Danach steht die Zuordnung fest, auch wenn du in einem späteren Jahr wieder wechselst und ein Konto dann anders zuordnest.
+
+Arbeitet deine Steuerberatung mit DATEV, gib ihr zum ersten neuen Jahr die [Bestände zum Beginn](exporte-datev.md) als eigenen Stapel mit.
+
+> [!NOTE]
+> Bankumsätze des neuen Jahres kannst du vorher abrufen; ordne sie erst nach dem Wechsel zu. Stelle auch die [automatische Zuordnung](bank-automatik.md) bis dahin aus.
 
 Eine Rechnung mit [vertipptem Jahr](umsatzsteuer-abgeben.md#buchung-mit-vertipptem-jahr) stornierst du vor dem Wechsel, danach geht es oft nicht mehr.
 
@@ -100,7 +118,7 @@ Hintergrund: [Entscheidung zum Kontenrahmen je Jahr](adr/kontenrahmen-ausgaben.m
 | Erlöse 19 % USt | 8400 | 4400 |
 | Erlöse 7 % USt | 8300 | 4300 |
 | Erlöse 0 % USt (Photovoltaik, § 12 Abs. 3 UStG) | 8290 | 4290 |
-| Erlöse (ohne USt) | 8200 | 4200 |
+| Erlöse (ohne USt), auch Umsätze zu 16 % und 5 % aus dem 2. Halbjahr 2020 | 8200 | 4200 |
 | Erlöse aus im anderen EU-Land steuerpflichtigen sonstigen Leistungen (Reverse Charge) | 8336 | 4336 |
 | Erlöse aus Leistungen, für die der Leistungsempfänger die Steuer nach § 13b UStG schuldet (Bauleistung im Inland) | 8337 | 4337 |
 | Erlöse aus im Drittland steuerbaren Leistungen | 8338 | 4338 |
@@ -112,6 +130,7 @@ Hintergrund: [Entscheidung zum Kontenrahmen je Jahr](adr/kontenrahmen-ausgaben.m
 | Erlöse aus Verkäufen Sachanlagevermögen (bei Buchgewinn): 19 %, Ausfuhr, innergemeinschaftliche Lieferung, Kleinunternehmer ([Verkauf einer Anlage](anlagen-abgang.md#verkauf)) | 8820, 8827, 8828, 8829 | 4845, 4844, 4848, 4849 |
 | Umsatzsteuer 19 % | 1776 | 3806 |
 | Umsatzsteuer 7 % | 1771 | 3801 |
+| Umsatzsteuer aus Umsätzen zu 16 % und 5 %, fällig / nicht fällig | 1770 / 1760 | 3800 / 3810 |
 | Umsatzsteuer nicht fällig 19 % | 1766 | 3816 |
 | Umsatzsteuer nicht fällig 7 % | 1761 | 3811 |
 | Vorsteuer 19 % | 1576 | 1406 |
@@ -119,7 +138,7 @@ Hintergrund: [Entscheidung zum Kontenrahmen je Jahr](adr/kontenrahmen-ausgaben.m
 | Abziehbare Vorsteuer: [eigener Steuersatz](belege-betraege.md#eigener-steuersatz), ab Buchungsjahr 2024 auch 16 % und 5 % | 1570 | 1400 |
 | Vorsteuer 16 % / 5 % (2. Halbjahr 2020), bis Buchungsjahr 2023 | 1575 / 1568 | 1405 / 1403 |
 | Umsatzsteuer nach § 13b UStG bzw. Vorsteuer daraus (Leistungsempfänger) | 1787 bzw. 1577 | 3837 bzw. 1407 |
-| Umsatzsteuer aus innergemeinschaftlichem Erwerb 19 % / 7 % | 1774 / 1772 | 3804 / 3802 |
+| Umsatzsteuer aus innergemeinschaftlichem Erwerb 19 % / 7 % (dort auch 16 % und 5 %) | 1774 / 1772 | 3804 / 3802 |
 | Abziehbare Vorsteuer aus innergemeinschaftlichem Erwerb 19 % / 7 % | 1574 / 1572 | 1404 / 1402 |
 | Umsatzsteuer-Vorauszahlungen | 1780 | 3820 |
 | Sondervorauszahlung bei [Dauerfristverlängerung](umsatzsteuer-dauerfrist.md#dauerfristverlängerung) (Umsatzsteuer-Vorauszahlung 1/11) | 1781 | 3830 |

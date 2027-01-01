@@ -101,7 +101,7 @@ async function neueAuftraege(actor: string, eingabe: z.output<typeof auftragSche
   const zugang = await zahlungszugang(actor, auswahl.bankAccountId);
   const tage = [...new Set(plan.map((p) => p.ausfuehrung))].sort().map((tag) => [tag, plan.filter((p) => p.ausfuehrung === tag)] as const);
   for (const [datum, positionen] of tage) artPruefen(zugang.arten, auftragsart(positionen.length, datum, heute, echtzeit), zugang.bankName);
-  const gemeinsam = { actor, bic: zugang.bic, schluessel, ohneAbgleich, kontoId: auswahl.bankAccountId, now };
+  const gemeinsam = { actor, klick: plan, bic: zugang.bic, schluessel, ohneAbgleich, kontoId: auswahl.bankAccountId, now };
   const neue = await Promise.all(
     tage.map(([datum, positionen]) => vorbereiten({ ...gemeinsam, art: auftragsart(positionen.length, datum, heute, echtzeit), datum, positionen })),
   );
@@ -127,6 +127,7 @@ interface Neu {
   art: FintsZahlungsart;
   datum: string;
   positionen: PlanPosition[];
+  klick: PlanPosition[];
   bic: string | null;
   schluessel: string;
   ohneAbgleich: boolean;
@@ -149,10 +150,10 @@ async function vorbereiten(neu: Neu) {
 }
 
 async function anlegen(tx: Tx, neu: Neu & { datei: ReturnType<typeof ueberweisungsdatei> }): Promise<string> {
-  const { actor, art, datum, positionen, schluessel, ohneAbgleich, kontoId, datei } = neu;
+  const { actor, art, datum, positionen, klick, schluessel, ohneAbgleich, kontoId, datei } = neu;
   const summe = positionen.reduce((s, p) => s + p.transaction.amount, 0);
   const transferId = await ueberweisungsdateiFesthalten(tx, datei);
-  await planSpeichern(tx, transferId, positionen);
+  await planSpeichern(tx, actor, transferId, positionen, klick);
   const [auftrag] = await tx
     .insert(zahlungsauftraege)
     .values({

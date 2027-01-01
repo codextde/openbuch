@@ -10,7 +10,7 @@ import {
   type SaldenZeile,
   wirtschaftsjahrZu,
 } from "@haben/core";
-import { and, asc, eq, gte, isNotNull, isNull, lt, ne, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, lt, ne, sql } from "drizzle-orm";
 import { bankDuplicateConfirmedSql } from "../../db/bank-open.ts";
 import { type Db, db, schema, type Tx } from "../../db/index.ts";
 import { importGilt } from "../../db/openbuch/bankabgleich.ts";
@@ -18,6 +18,7 @@ import { ladeKontoUebersetzung, loadOwnAccountParents } from "../eigene-konten/i
 import { loadCompany, wirtschaftsjahrEinstellung } from "../stammdaten/index.ts";
 import { accountName } from "./journal.ts";
 import { type Kontenblatt, kontenblatt, type LedgerRange, saldenliste } from "./ledger.ts";
+import { kontenrahmenDesJahres } from "./openbuch/saldenvortraege.ts";
 
 /*
  * Saldenliste und Kontenblatt mit Vortrag auch bei der EÜR (packages/core/src/openbuch/euer-vortrag.ts). Gerechnet für die Anzeige;
@@ -121,16 +122,6 @@ async function vorjahre(kr: Kontenrahmen, beginn: string, q: Db | Tx): Promise<K
     const account = uebersetze[r.kontenrahmen](r.account);
     return account === null ? [] : [{ account, saldo: Number(r.saldo) }];
   });
-}
-
-/** Der Kontenrahmen, in dem das Jahr gebucht ist; ohne Buchung der eingestellte */
-export async function kontenrahmenDesJahres({ from, to }: LedgerRange, eingestellt: Kontenrahmen, q: Db | Tx = db): Promise<Kontenrahmen> {
-  const [gebucht] = await q
-    .select({ kontenrahmen: e.kontenrahmen })
-    .from(e)
-    .where(and(gte(e.date, from), lt(e.date, to)))
-    .limit(1);
-  return gebucht?.kontenrahmen ?? eingestellt;
 }
 
 /** Vortrag je Konto zum Beginn des Wirtschaftsjahres, mit Anfangsbeständen bis zum Ende des Zeitraums; null bei Bilanzierung */

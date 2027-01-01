@@ -19,7 +19,7 @@ import { VatError } from "./vat.ts";
 /** Eigene Kennzahlen der Voranmeldung; die Steuer zu Kz 81, 86, 89 und 93 und „steuerfrei“ stehen dort in keinem Feld */
 const FELDER = JOURNAL_KENNZAHLEN.filter((feld) => feld.startsWith("kz") && feld !== "kz50") as JournalKennzahl[];
 /** Bemessungsgrundlagen meldet die Voranmeldung in vollen Euro */
-const IN_CENT: ReadonlySet<JournalKennzahl> = new Set(["kz47", "kz61", "kz62", "kz66", "kz67", "kz85"]);
+const IN_CENT: ReadonlySet<JournalKennzahl> = new Set(["kz36", "kz47", "kz61", "kz62", "kz66", "kz67", "kz85", "kz98"]);
 
 export interface Kennzahlbetrag {
   kz: string;

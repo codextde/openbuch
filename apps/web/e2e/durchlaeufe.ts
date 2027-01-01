@@ -245,6 +245,8 @@ export const DURCHLAEUFE = {
   ersatzwege: 187,
   // Einrichtung erst übersprungen, dann erneut geöffnet: braucht eine neue Firma ohne Angaben
   "einrichtung-erneut": 196,
+  // Beleg vor dem Buchen überweisen, Bankvorschläge am Handy wischen: Belege und Umsätze verschöben die Zahlen von „mit-daten“
+  "openbuch-bank": 193,
 } as const;
 export type Durchlauf = keyof typeof DURCHLAEUFE;
 

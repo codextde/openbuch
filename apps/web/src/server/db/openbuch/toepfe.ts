@@ -42,3 +42,10 @@ export const topfBewegungen = pgTable("openbuch_topf_bewegungen", {
   notiz: text("notiz").notNull().default(""),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Vorbereitete Umbuchung aufs Rücklagekonto, die den Topf leert, sobald sie ausgeführt ist (reste-bank_0002) */
+export const topfUeberweisungen = pgTable("openbuch_topf_ueberweisungen", {
+  ueberweisungId: uuid("ueberweisung_id").primaryKey(),
+  topfId: topfId(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
