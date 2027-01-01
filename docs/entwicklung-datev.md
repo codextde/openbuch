@@ -25,7 +25,7 @@ Die Nutzungsbedingungen von DATEV erlauben es nicht, ihre OpenAPI-Dateien, Beisp
 | `monate.ts` | Stand je Monat und je Beleg |
 | `test-datev.ts` | Nachgebautes DATEV für die Tests und den Durchlauf `datev-direkt` |
 
-Die Übergabe des Stapels ist der einzige Schritt, der nicht wiederholbar ist. Der Stand wechselt deshalb vor dem Senden auf `uebergabe`, und die Kennung der Übertragung geht als `Reference-Id` mit. Fehlt danach die Antwort, sucht `lauf.ts` diese Kennung in den Aufträgen bei DATEV, statt neu zu senden.
+Die Übergabe des Stapels ist der einzige Schritt, der nicht wiederholbar ist. Der Stand wechselt deshalb vor dem Senden auf `uebergabe`, und die Kennung der Übertragung geht als `Reference-Id` mit. Fehlt danach die Antwort, sucht `lauf.ts` diese Kennung in den Aufträgen bei DATEV, statt neu zu senden. Jede Anfrage hat eine eigene Verbindung, und nach einem Abriss geht nichts Geschriebenes an die zweite Adresse desselben Namens (`ziel.ts`): Sonst sendete schon die Netzwerkschicht den Stapel ein zweites Mal.
 
 `DATEV_API_URL` lenkt Anmeldung und Schnittstellen auf einen Testserver um ([Tests](entwicklung-tests.md)).
 
