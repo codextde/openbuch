@@ -120,7 +120,6 @@ test.afterAll(async () => {
 });
 
 test("Vorschläge markieren (Klick, Leertaste) und gemeinsam bestätigen", async ({ page }) => {
-  test.setTimeout(240_000);
   await einrichten(page);
   await umsaetzeAnlegen();
 

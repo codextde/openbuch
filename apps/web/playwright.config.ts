@@ -303,7 +303,8 @@ export default defineConfig({
   fullyParallel: true,
   workers: 4,
   retries: 0,
-  timeout: 120_000,
+  // Auf den Runnern von GitHub laufen lange Abläufe etwa dreimal so lang wie auf einem Rechner; was hängt, bricht schon an expect ab
+  timeout: 240_000,
   expect: { timeout: 15_000 },
   // Der Wächter über die Dauer je Projekt prüft nur mit E2E_DAUER_PRUEFEN=1 (e2e/dauern.ts)
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }], ["./e2e/dauer-reporter.ts"]] : "list",
