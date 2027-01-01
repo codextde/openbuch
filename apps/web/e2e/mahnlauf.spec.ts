@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { testClient } from "../src/server/test-db-client.ts";
-import { day } from "./daten.ts";
+import { currentDay, day } from "./daten.ts";
 import { type Durchlauf, databaseUrlFuer } from "./durchlaeufe.ts";
 import {
   axeVerstoesse,
@@ -89,14 +89,14 @@ test("Freigeben und zurücknehmen: Die Mahnung bleibt mit Grund stehen und zähl
   test.setTimeout(120_000);
   await rechnungFestschreiben(page, { customer: `${KUNDE.name} · ${KUNDE.city}`, date: day(-30), lines: [["Lagerkonzept", "1", "500,00"]], gross: "595,00" });
   rechnung = new URL(page.url()).pathname;
-  // Der Durchlauf hat weder Mailserver noch Bank: Adresse, gesendete Rechnung und Abruf von heute stehen nur in der Datenbank
+  // Der Durchlauf hat weder Mailserver noch Bank: Adresse, gesendete Rechnung und Abruf von heute (nicht vom Bezugstag) stehen nur in der Datenbank
   const sql = testClient(databaseUrlFuer(DURCHLAUF), { max: 1 });
   try {
     await sql`update contacts set email = ${EMAIL}, kommunikation = '[]'`;
     await sql`insert into mail_log (kind, recipient, invoice_id, subject, ok) values ('rechnung', ${EMAIL}, ${rechnung.split("/").pop()!}, 'Rechnung', true)`;
     await sql`with konto as (insert into bank_accounts (name, iban) values ('Geschäftskonto', 'DE89370400440532013000') returning id)
       insert into bank_imports (bank_account_id, filename, sha256, format, period_from, period_to, added, skipped)
-      select id, 'Abruf', ${"0".repeat(64)}, 'camt053', ${day(-30)}, ${day(0)}, 0, 1 from konto`;
+      select id, 'Abruf', ${"0".repeat(64)}, 'camt053', ${day(-30)}, ${currentDay()}, 0, 1 from konto`;
   } finally {
     await sql.end();
   }
