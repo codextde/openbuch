@@ -3,7 +3,7 @@ import { withLogComponent } from "../../log-kontext.ts";
 import { mitSicht, sichtVon } from "../../rechte/sicht.ts";
 import type { AppRecht } from "../../../openbuch/app/vertrag.ts";
 import type { AppVerbindung } from "../../app-geraete.ts";
-import { type AppZugang, authenticateApp, rateLimited } from "../mcp/index.ts";
+import { authenticateApp, rateLimited } from "../mcp/index.ts";
 
 /* Anmeldung und Antworten der Schnittstelle unter /api/app/; Fehler in derselben Form wie an der REST-API (docs/api-grundlagen.md) */
 
@@ -30,6 +30,8 @@ export const geschuetzt = (work: () => Promise<Response>): Promise<Response> =>
       return fehler(500, "internal_error", reportInternalError("Unerwarteter Fehler in der Schnittstelle der App", error));
     }
   });
+
+type AppZugang = NonNullable<Awaited<ReturnType<typeof authenticateApp>>>;
 
 /** Nur mit gültigem Token; auch ausgeschaltet, damit sich ein Gerät immer abmelden kann */
 export const mitToken = (request: Request, work: (zugang: AppZugang) => Promise<Response>): Promise<Response> =>
