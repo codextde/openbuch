@@ -59,6 +59,8 @@ export interface TseVerbindung {
   stand(): Promise<TseStand>;
   /** Meldet eine weitere Kasse an */
   meldeKasseAn(kasse: { id: string; seriennummer: string }): Promise<void>;
+  /** Was die TSE zwischendurch braucht, damit es keinen Verkauf aufhält, etwa ihr täglicher Selbsttest */
+  pflege?(seriennummer: string): Promise<void>;
 }
 
 /** Fehler der TSE. `wiederholen`: dieselbe Anfrage hat gleich noch einmal eine Chance, frühestens nach `warten` */

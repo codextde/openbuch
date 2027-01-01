@@ -10,6 +10,8 @@ import { loadCompany } from "../stammdaten/index.ts";
 import { firmaProblem } from "./ablauf/kassentag.ts";
 import { ladeKasse, offenerTag, sperreKasse } from "./ablauf/lesen.ts";
 import { LadenkasseError } from "./fehler.ts";
+import type { EpsonZugang } from "./tse/epson.ts";
+import { type EpsonFund, neueEpsonPins, richteEpsonEin, sucheEpson } from "./tse/epson-einrichten.ts";
 import { richteFiskalyEin, zufallszeichen } from "./tse/fiskaly-einrichten.ts";
 import { type FiskalyZugang, meldeAn } from "./tse/fiskaly-http.ts";
 import type { TseStand } from "./tse/schnittstelle.ts";
@@ -53,6 +55,42 @@ export async function legeFiskalyTseAn(actor: string, input: z.input<typeof tseA
   return row!;
 }
 
+const pin = z.string().trim().regex(/^\d{5}$/, "Die PIN hat fünf Ziffern.");
+export const epsonGeraetSchema = z.object({
+  host: z.string().trim().min(1, "Trag die Adresse des Druckers ein.").max(200).regex(/^[\w.:-]+$/, "Trag nur die Adresse ein, etwa 192.168.1.50."),
+  port: z.number().int().min(1).max(65_535).default(8009),
+  geraet: z.string().trim().min(1).max(60).default("local_TSE"),
+});
+export const epsonAnlegenSchema = epsonGeraetSchema.extend({
+  name: z.string().trim().min(1, "Gib der TSE einen Namen.").max(60),
+  /** Umgebung, die der Inhaber beim Suchen gesehen und bestätigt hat */
+  umgebung: z.enum(["test", "echt"]),
+  /** Nur für eine TSE, die ein anderes Programm in Betrieb genommen hat */
+  pins: z.object({ adminPin: pin, timeAdminPin: pin }).nullable().default(null),
+});
+
+export const sucheEpsonTse = (input: z.input<typeof epsonGeraetSchema>): Promise<EpsonFund> => sucheEpson(epsonGeraetSchema.parse(input));
+
+/** TSE im Drucker. PINs und PUK stehen gespeichert, bevor die TSE sie bekommt */
+export async function legeEpsonTseAn(actor: string, input: z.input<typeof epsonAnlegenSchema>): Promise<{ id: string }> {
+  const { name, umgebung, pins, ...geraet } = epsonAnlegenSchema.parse(input);
+  const fund = await sucheEpson(geraet);
+  if (fund.umgebung !== umgebung) throw new LadenkasseError("Im Drucker steckt inzwischen eine andere TSE. Such sie noch einmal.");
+  if (fund.inBetrieb && !pins) throw new LadenkasseError("Diese TSE hat schon ein anderes Programm in Betrieb genommen. Trag die PINs ein, die du damals notiert hast.");
+  if (!fund.inBetrieb && pins) throw new LadenkasseError("Diese TSE ist neu, sie hat noch keine PINs. Lass die Felder leer.");
+  // Die Admin-PIN einer fremden TSE wird geprüft und nicht gespeichert
+  if (pins) await richteEpsonEin(geraet, pins);
+  const zugang: EpsonZugang = pins ? { timeAdminPin: pins.timeAdminPin } : neueEpsonPins();
+  const [row] = await withActor(actor, (tx) =>
+    tx
+      .insert(ladenkasseTse)
+      .values({ art: "epson", name, umgebung, angaben: geraet, ciphertext: versiegle(zugang), createdBy: actor })
+      .returning({ id: ladenkasseTse.id }),
+  );
+  await richteTseEin(actor, row!.id);
+  return row!;
+}
+
 export async function ladeTse(id: string): Promise<TseRow> {
   const [row] = await db.select().from(ladenkasseTse).where(eq(ladenkasseTse.id, id));
   if (!row) throw new LadenkasseError("Diese TSE gibt es nicht.");
@@ -82,7 +120,11 @@ export async function nimmTseInBetrieb(actor: string, id: string, stand: TseStan
 export async function richteTseEin(actor: string, id: string): Promise<void> {
   const row = await ladeTse(id);
   if (row.stand !== "angelegt") return;
-  if (!("tssId" in row.angaben)) throw new LadenkasseError("Diese TSE richtest du mit dem Code des Druckers ein.");
+  if (!("tssId" in row.angaben)) {
+    await richteEpsonEin(row.angaben, oeffne<EpsonZugang>(row));
+    await nimmTseInBetrieb(actor, id, await verbindungZu(row).stand());
+    return;
+  }
   const merke = async (zugang: FiskalyZugang) => {
     await withActor(actor, (tx) => tx.update(ladenkasseTse).set({ ciphertext: versiegle(zugang) }).where(eq(ladenkasseTse.id, id)));
   };
@@ -90,21 +132,36 @@ export async function richteTseEin(actor: string, id: string): Promise<void> {
   await nimmTseInBetrieb(actor, id, await verbindungZu(await ladeTse(id)).stand());
 }
 
-/** PIN und PUK, solange sie noch nicht notiert sind; danach kennt sie nur der Inhaber */
-export function geheimzahlen(row: TseRow): { pin: string; puk: string } | null {
-  if (row.art !== "fiskaly" || row.stand !== "bereit") return null;
+/** PINs und PUK, solange sie noch nicht notiert sind; danach kennt sie nur der Inhaber */
+export function geheimzahlen(row: TseRow): { label: string; wert: string }[] | null {
+  if (row.stand !== "bereit") return null;
+  if (row.art === "epson") {
+    const { puk, adminPin, timeAdminPin } = oeffne<EpsonZugang>(row);
+    if (!puk || !adminPin) return null;
+    return [
+      { label: "Admin-PIN", wert: adminPin },
+      { label: "PUK", wert: puk },
+      { label: "PIN für die Uhr (TimeAdmin)", wert: timeAdminPin },
+    ];
+  }
   const { puk, adminPin } = oeffne<FiskalyZugang>(row);
-  return puk ? { pin: adminPin, puk } : null;
+  return puk
+    ? [
+        { label: "PIN", wert: adminPin },
+        { label: "PUK", wert: puk },
+      ]
+    : null;
 }
 
-/** Der Inhaber hat die PUK notiert: OpenBuch löscht sie. Die PIN bleibt, mit ihr kommen weitere Kassen dazu */
+/** Der Inhaber hat sie notiert: OpenBuch löscht, was es nicht jeden Tag braucht. Bei fiskaly bleibt die PIN, mit ihr kommen weitere Kassen dazu */
 export async function pukNotiert(actor: string, id: string): Promise<void> {
   const row = await ladeTse(id);
-  const { puk: _, ...zugang } = oeffne<FiskalyZugang>(row);
-  await withActor(actor, (tx) => tx.update(ladenkasseTse).set({ ciphertext: versiegle(zugang) }).where(eq(ladenkasseTse.id, id)));
+  const { puk: _, adminPin, ...rest } = oeffne<FiskalyZugang | EpsonZugang>(row);
+  const bleibt = row.art === "epson" ? rest : { ...rest, adminPin };
+  await withActor(actor, (tx) => tx.update(ladenkasseTse).set({ ciphertext: versiegle(bleibt) }).where(eq(ladenkasseTse.id, id)));
 }
 
-/** Löscht eine TSE, die nie fertig wurde. Bei fiskaly bleibt sie bestehen; dort schaltet sie der Inhaber ab */
+/** Löscht eine TSE, die nie fertig wurde. Beim Anbieter oder im Drucker bleibt sie bestehen */
 export async function verwirfTse(actor: string, id: string): Promise<void> {
   await withActor(actor, async (tx) => {
     const weg = await tx
@@ -123,7 +180,9 @@ const kassenFelder = {
   kartenanbieter: z.string().trim().max(50).default(""),
   angeschafftAm: z.iso.date().nullable().default(null),
 };
-export const kasseAnlegenSchema = z.object({ tseId: z.uuid(), ...kassenFelder });
+/** Für eine TSE im Drucker; bei fiskaly leer */
+const adminPin = pin.or(z.literal("")).default("");
+export const kasseAnlegenSchema = z.object({ tseId: z.uuid(), adminPin, ...kassenFelder });
 export const kasseAendernSchema = z.object({ id: z.uuid(), ...kassenFelder });
 
 /** Seriennummer des Aufzeichnungssystems: vergibt OpenBuch, ohne „/“ und „_“ und höchstens 30 Zeichen (DSFinV-K, Epson) */
@@ -147,7 +206,7 @@ async function freierName(tx: Tx, name: string, ohne?: string): Promise<void> {
 
 /** Meldet die Kasse bei ihrer TSE an und legt sie an. Eine echte Kasse ist von da an in Betrieb */
 export async function legeKasseAn(actor: string, input: z.input<typeof kasseAnlegenSchema>, jetzt = new Date()): Promise<{ id: string }> {
-  const { tseId, ...felder } = kasseAnlegenSchema.parse(input);
+  const { tseId, adminPin: pinDerTse, ...felder } = kasseAnlegenSchema.parse(input);
   const tse = await ladeTse(tseId);
   if (tse.stand !== "bereit") throw new LadenkasseError("Diese TSE ist noch nicht eingerichtet.");
   const kasse = { seriennummer: neueSeriennummer(), tseKennung: crypto.randomUUID() };
@@ -156,7 +215,7 @@ export async function legeKasseAn(actor: string, input: z.input<typeof kasseAnle
     if (problem) throw new LadenkasseError(problem);
     await freierName(tx, felder.name);
   });
-  await verbindungZu(tse).meldeKasseAn({ id: kasse.tseKennung, seriennummer: kasse.seriennummer });
+  await verbindungZu(tse, pinDerTse).meldeKasseAn({ id: kasse.tseKennung, seriennummer: kasse.seriennummer });
   const heute = today(jetzt);
   const werte = { ...felder, kartenanbieter: felder.kartenanbieter || "Karte", angeschafftAm: felder.angeschafftAm ?? heute };
   return withActor(actor, async (tx) => {
@@ -199,18 +258,18 @@ export async function nimmAusserBetrieb(actor: string, input: z.input<typeof aus
   });
 }
 
-export const tseWechselSchema = z.object({ id: z.uuid(), tseId: z.uuid() });
+export const tseWechselSchema = z.object({ id: z.uuid(), tseId: z.uuid(), adminPin });
 
 /** Hängt die Kasse an eine andere TSE, etwa nach einem Defekt oder vor dem Ablauf des Zertifikats; nur zwischen zwei Kassentagen */
 export async function wechsleTse(actor: string, input: z.input<typeof tseWechselSchema>): Promise<void> {
-  const { id, tseId } = tseWechselSchema.parse(input);
+  const { id, tseId, adminPin: pinDerTse } = tseWechselSchema.parse(input);
   const { kasse, tse: alt } = await ladeKasse(id);
   const neu = await ladeTse(tseId);
   if (neu.stand !== "bereit") throw new LadenkasseError("Diese TSE ist noch nicht eingerichtet.");
   if (neu.umgebung !== alt.umgebung) throw new LadenkasseError("Aus einer Testkasse wird keine echte Kasse. Leg mit der echten TSE eine neue an.");
   if (await offenerTag(id)) throw new LadenkasseError("Schließe den Kassentag erst ab.");
   const tseKennung = crypto.randomUUID();
-  await verbindungZu(neu).meldeKasseAn({ id: tseKennung, seriennummer: kasse.seriennummer });
+  await verbindungZu(neu, pinDerTse).meldeKasseAn({ id: tseKennung, seriennummer: kasse.seriennummer });
   await withActor(actor, async (tx) => {
     await sperreKasse(tx, id);
     await tx.update(ladenkassen).set({ tseId, tseKennung }).where(eq(ladenkassen.id, id));

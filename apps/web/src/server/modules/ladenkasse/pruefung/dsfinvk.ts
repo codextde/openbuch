@@ -38,7 +38,8 @@ function jeSchluessel(steuern: Pruefbon["steuern"]) {
 const bonId = ({ vorgang }: Pick<Pruefbon, "vorgang">) => String(vorgang.nummer);
 const istBeleg = ({ bon }: Pruefbon) => bon.ergebnis === "beleg";
 
-const zertifikatBase64 = (pem: string) => pem.replace(/-----(?:BEGIN|END) CERTIFICATE-----/g, "").replace(/\s+/g, "");
+/** Base64 ohne die Zeilen von PEM; von einer Kette das erste, mit ihm prüft man die Signaturen */
+const zertifikatBase64 = (pem: string) => pem.split("-----END CERTIFICATE-----")[0]!.replace("-----BEGIN CERTIFICATE-----", "").replace(/\s+/g, "");
 
 function stammdaten({ tag, abschluss, bons }: Prueftag, tse: readonly Tse[]): DsfinvkZeilen {
   const { firma, kasse, software } = tag.stammdaten;

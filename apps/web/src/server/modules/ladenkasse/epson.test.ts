@@ -1,0 +1,150 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { testDatabaseUrl } from "../../test-db.ts";
+import { echterBeleg, erfasse, eroeffne, laden, lea, stelle, verkaufe } from "./test-laden.ts";
+import { bsiIdAus, zaehlerImTar } from "./tse/epson.ts";
+import { mitEpson } from "./tse/epson-protokoll.ts";
+import { type TestEpson, testEpson } from "./tse/test-epson.ts";
+
+describe("TSE im Epson-Drucker: Angaben", () => {
+  it("erkennt eine zertifizierte TSE an der Kennung des BSI, eine für Entwickler hat keine", () => {
+    expect(bsiIdAus("BSI-K-TR-0374-2020")).toBe("BSI-K-TR-0374-2020");
+    expect(bsiIdAus("Certified: BSI-K-TR-0374-2020 (TSE)")).toBe("BSI-K-TR-0374-2020");
+    for (const text of ["", "Development TSE", "BSI-K-TR-0000-0000"]) expect(bsiIdAus(text), text).toBe("");
+  });
+
+  it("findet in leeren Aufzeichnungen keinen Signaturzähler", () => {
+    expect(zaehlerImTar(Buffer.alloc(1024))).toBeNull();
+  });
+
+  it("verbindet nur im eigenen Netz", async () => {
+    const geraet = { host: "203.0.113.5", port: 8009, geraet: "local_TSE" };
+    await expect(mitEpson(geraet, AbortSignal.timeout(5_000), () => Promise.resolve())).rejects.toThrow("im selben Netz");
+  });
+});
+
+describe.skipIf(!testDatabaseUrl)("Mit der TSE im Drucker verkaufen (Postgres)", { timeout: 120_000 }, () => {
+  const l = laden();
+  const e = {} as { epson: TestEpson; kasseId: string; tseId: string };
+  const geraet = () => ({ host: "127.0.0.1", port: e.epson.port, geraet: "local_TSE" });
+  const kasse = { name: "Hofkasse", art: "pc" as const };
+
+  const richteEin = async () => {
+    e.tseId = (await l.kasse.legeEpsonTseAn(lea.id, { ...geraet(), name: "Drucker", umgebung: "echt" })).id;
+    const adminPin = e.epson.tse.pins!.admin;
+    e.kasseId = (await l.kasse.legeKasseAn(lea.id, { tseId: e.tseId, adminPin, ...kasse }, l.jetzt)).id;
+    l.kasseId = e.kasseId;
+  };
+
+  beforeEach(async () => {
+    await eroeffne(l);
+    e.epson = await testEpson();
+    e.epson.stelle(() => l.jetzt);
+  }, 60_000);
+  afterEach(() => e.epson.schliesse());
+
+  it("nimmt eine neue TSE in Betrieb, zeigt die PINs einmal und behält danach nur die für die Uhr", async () => {
+    expect(await l.kasse.sucheEpsonTse(geraet())).toEqual({ umgebung: "echt", bsiId: "BSI-K-TR-0999-2026", zertifikatBis: "2031-12-31", inBetrieb: false });
+    await richteEin();
+    const tse = async () => (await l.kasse.alleTse()).find((t) => t.id === e.tseId)!;
+    expect(await tse()).toMatchObject({ art: "epson", stand: "bereit", umgebung: "echt", bsiId: "BSI-K-TR-0999-2026", zertifikatBis: "2031-12-31" });
+    const { puk, admin, zeit } = e.epson.tse.pins!;
+    expect(l.kasse.geheimzahlen(await tse())!.map((z) => z.wert)).toEqual([admin, puk, zeit]);
+    await l.kasse.pukNotiert(lea.id, e.tseId);
+    expect(l.kasse.geheimzahlen(await tse())).toBeNull();
+    // Ohne die Admin-PIN meldet niemand eine weitere Kasse an
+    await expect(l.kasse.legeKasseAn(lea.id, { tseId: e.tseId, ...kasse, name: "Zweite" }, l.jetzt)).rejects.toThrow("Admin-PIN");
+    await expect(l.kasse.legeKasseAn(lea.id, { tseId: e.tseId, adminPin: "00000", ...kasse, name: "Zweite" }, l.jetzt)).rejects.toThrow("PIN der TSE stimmt nicht");
+    await verkaufe(l, [{ artikelId: l.brot }]);
+  });
+
+  it("signiert Verkauf, Abbruch und Storno, jeder Beleg hält der Prüfung stand", async () => {
+    await richteEin();
+    const verkauf = await verkaufe(l, [{ artikelId: l.brot }, { artikelId: l.kerze }]);
+    const abbruch = await erfasse(l, [{ artikelId: l.brot }]);
+    await l.kasse.brichAb(lea.id, abbruch, l.jetzt);
+    await echterBeleg(l, abbruch);
+    const { vorgangId } = await l.kasse.storniere(lea, { id: crypto.randomUUID(), vorgangId: verkauf, grund: "Umtausch" }, l.jetzt);
+    await echterBeleg(l, vorgangId);
+    expect(e.epson.tse.offen.size).toBe(0);
+    const [pruefung] = await l.sql`select count(*)::int as n from openbuch_ladenkasse_bons where pruefung = 'gueltig'`;
+    expect(pruefung!.n).toBe(3);
+  });
+
+  it("meldet sich nach dem Einschalten des Druckers von selbst wieder an", async () => {
+    await richteEin();
+    await verkaufe(l, [{ artikelId: l.brot }]);
+    e.epson.neustart();
+    await verkaufe(l, [{ artikelId: l.kerze }]);
+    expect(await l.kasse.listeAusfaelle()).toEqual([]);
+  });
+
+  it("holt nach einem Abriss die Signatur, die es schon gibt; ohne Antwort in der Zeit ist es ein Ausfall", async () => {
+    await richteEin();
+    const id = await erfasse(l, [{ artikelId: l.brot }]);
+    await expect.poll(() => e.epson.tse.offen.size).toBe(1);
+    const einmal = { art: "abgerissen" as string | undefined };
+    e.epson.stoere((f) => {
+      if (f !== "FinishTransaction") return undefined;
+      const art = einmal.art;
+      einmal.art = undefined;
+      return art;
+    });
+    await l.kasse.bezahle(lea.id, { vorgangId: id, zahlart: "bar", summe: 4_20 }, l.jetzt);
+    await echterBeleg(l, id);
+    expect(e.epson.tse.logs).toHaveLength(2);
+    einmal.art = "verschluckt";
+    const ohne = await erfasse(l, [{ artikelId: l.brot }]);
+    await l.kasse.bezahle(lea.id, { vorgangId: ohne, zahlart: "bar", summe: 4_20 }, l.jetzt);
+    expect((await l.kasse.ladeKassenbon(ohne)).tse).toBeNull();
+    await verkaufe(l, [{ artikelId: l.brot }]);
+    expect((await l.kasse.listeAusfaelle()).map((a) => a.ende !== null)).toEqual([true]);
+  });
+
+  it("prüft sich außerhalb eines Verkaufs selbst; fällt der Test doch hinein, geht der Verkauf als Ausfall weiter", async () => {
+    await richteEin();
+    await verkaufe(l, [{ artikelId: l.brot }]);
+    e.epson.selbsttestFaellig();
+    stelle(l, "2027-01-05", "00:20");
+    expect((await l.kasse.runDueLadenkassen(l.jetzt)).fehler).toEqual([]);
+    expect(e.epson.aufrufe).toContain("RunTSESelfTest");
+    await verkaufe(l, [{ artikelId: l.brot }]);
+    e.epson.selbsttestFaellig();
+    const id = await erfasse(l, [{ artikelId: l.brot }]);
+    await l.kasse.bezahle(lea.id, { vorgangId: id, zahlart: "bar", summe: 4_20 }, l.jetzt);
+    await verkaufe(l, [{ artikelId: l.brot }]);
+  });
+
+  it("gibt die Aufzeichnungen nur mit der Admin-PIN aus, löscht auf der TSE nichts und liegt danach im Archiv", async () => {
+    await richteEin();
+    const adminPin = e.epson.tse.pins!.admin;
+    await l.kasse.pukNotiert(lea.id, e.tseId);
+    await verkaufe(l, [{ artikelId: l.brot }]);
+    await l.kasse.schliesseAb(lea, { kasseId: e.kasseId, gezaehlt: null }, l.jetzt);
+    await expect(l.kasse.sichereTse(lea.id, e.tseId)).rejects.toThrow("Admin-PIN");
+    expect(await l.kasse.sichereTse(lea.id, e.tseId, adminPin)).toBe(true);
+    expect(await l.kasse.letzteSicherung(e.tseId)).toMatchObject({ von: 1, bis: 2 });
+    expect(await l.kasse.sichereTse(lea.id, e.tseId, adminPin)).toBe(false);
+    await verkaufe(l, [{ artikelId: l.brot }]);
+    await l.kasse.sichereTse(lea.id, e.tseId, adminPin);
+    expect(await l.kasse.letzteSicherung(e.tseId)).toMatchObject({ von: 1, bis: 4 });
+    expect(e.epson.tse.logs).toHaveLength(4);
+    const vorschau = await l.kasse.bereiteExportVor(lea.id, { kasseId: e.kasseId, von: "2027-01-01", bis: "2027-01-31" });
+    expect(vorschau).toMatchObject({ abschluesse: 1, belege: 1 });
+  });
+
+  it("nimmt die TSE eines anderen Programms nur mit deren PINs, eine für Entwickler nur für eine Testkasse", async () => {
+    await e.epson.schliesse();
+    e.epson = await testEpson({ zustand: "INITIALIZED", beschreibung: "Development" });
+    e.epson.stelle(() => l.jetzt);
+    expect(await l.kasse.sucheEpsonTse(geraet())).toMatchObject({ umgebung: "test", inBetrieb: true });
+    const tse = { ...geraet(), name: "Alt" };
+    await expect(l.kasse.legeEpsonTseAn(lea.id, { ...tse, umgebung: "echt" })).rejects.toThrow("eine andere TSE");
+    await expect(l.kasse.legeEpsonTseAn(lea.id, { ...tse, umgebung: "test" })).rejects.toThrow("anderes Programm");
+    await expect(l.kasse.legeEpsonTseAn(lea.id, { ...tse, umgebung: "test", pins: { adminPin: "99999", timeAdminPin: "22222" } })).rejects.toThrow("PIN der TSE stimmt nicht");
+    const { id } = await l.kasse.legeEpsonTseAn(lea.id, { ...tse, umgebung: "test", pins: { adminPin: "11111", timeAdminPin: "22222" } });
+    expect(l.kasse.geheimzahlen((await l.kasse.alleTse()).find((t) => t.id === id)!)).toBeNull();
+    const { id: kasseId } = await l.kasse.legeKasseAn(lea.id, { tseId: id, adminPin: "11111", ...kasse }, l.jetzt);
+    l.kasseId = kasseId;
+    expect((await echterBeleg(l, await verkaufe(l, [{ artikelId: l.brot }]))).test).toBe(true);
+  });
+});

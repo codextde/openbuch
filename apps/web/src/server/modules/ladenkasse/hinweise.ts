@@ -21,7 +21,8 @@ export interface Kassenhinweis {
 const TAG = 24 * 60 * 60_000;
 /** So lange vor dem Ablauf des Zertifikats meldet sich die Kasse: Eine neue TSE braucht Zeit */
 const VORLAUF_ZERTIFIKAT = 90 * TAG;
-const SICHERUNG_ALT = 7 * TAG;
+/** Eine TSE im Drucker sichert der Inhaber selbst; fiskaly hebt die Aufzeichnungen nur drei Monate auf und ist sonst jede Nacht dran */
+const SICHERUNG_ALT = { fiskaly: 7 * TAG, epson: 90 * TAG } as const;
 
 const plusTage = (jetzt: Date, ms: number) => today(new Date(jetzt.getTime() + ms));
 const uhrzeit = new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", dateStyle: "medium", timeStyle: "short" });
@@ -58,7 +59,7 @@ export async function kassenHinweise(jetzt = new Date()): Promise<Kassenhinweis[
     ...pflichten.map((p) => hinweis("mitteilung", `${ANLASS[p.anlass]} „${p.kasse}“ bis ${datumDeutsch(p.frist)} beim Finanzamt.`, p.frist <= plusTage(jetzt, 7 * TAG), p.frist)),
     ...(offen.length > 0 ? [hinweis("buchung", `${offen.length === 1 ? `${offen[0]!.text} steht` : `${offen.length} Abschlüsse und Rechnungen stehen`} noch nicht im Kassenbuch.`, false)] : []),
     ...alt
-      .filter(({ seit }) => jetzt.getTime() - seit.getTime() > SICHERUNG_ALT)
+      .filter(({ art, seit }) => jetzt.getTime() - seit.getTime() > SICHERUNG_ALT[art])
       .map(({ name, seit }) => hinweis("sicherung", `Aufzeichnungen der TSE „${name}“ seit ${uhrzeit.format(seit)} liegen noch nicht in deinem Archiv.`)),
   ];
 }

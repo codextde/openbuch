@@ -12,7 +12,9 @@ import { useAction } from "../../lib/use-action.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
 import { nimmKasseAusserBetriebFn, sichereTseFn, wechsleTseFn } from "../../server/functions/ladenkasse-einrichten.ts";
 import { type Kasse, KasseFormular } from "./KasseFormular.tsx";
-import { type Einrichtung, FiskalyEinrichten, type Tse } from "./TseEinrichten.tsx";
+import { PinFeld, pinFehler } from "./PinFeld.tsx";
+import type { Tse } from "./TseEinrichten.tsx";
+import { TseWahl } from "./TseWahl.tsx";
 
 type Offen = { art: "neu" } | { art: "aendern" | "wechsel" | "ende"; kasse: Kasse } | null;
 
@@ -57,10 +59,20 @@ function Kurzformular({ titel, aktion, gefahr = false, arbeit, pruefe, onClose, 
 function TseWechseln({ kasse, tsen, onClose }: { kasse: Kasse; tsen: readonly Tse[]; onClose: () => void }) {
   const wechsle = useServerFn(wechsleTseFn);
   const [tseId, setTseId] = useState(tsen[0]!.id);
+  const [adminPin, setAdminPin] = useState("");
+  const mitPin = tsen.find((t) => t.id === tseId)?.art === "epson";
+  const pruefung = useSubmitCheck({ adminPin: mitPin ? pinFehler(adminPin) : null });
   return (
-    <Kurzformular titel={`TSE von ${kasse.name} wechseln`} aktion="Wechseln" arbeit={() => wechsle({ data: { id: kasse.id, tseId } })} pruefe={() => true} onClose={onClose}>
+    <Kurzformular
+      titel={`TSE von ${kasse.name} wechseln`}
+      aktion="Wechseln"
+      arbeit={() => wechsle({ data: { id: kasse.id, tseId, adminPin: mitPin ? adminPin : "" } })}
+      pruefe={pruefung.check}
+      onClose={onClose}
+    >
       <p style={{ margin: 0 }}>Ab dem nächsten Kassentag signiert die neue TSE. Die Belege der alten bleiben, wie sie sind.</p>
       <Field label="Neue TSE">{(feld) => <Select {...feld} value={tseId} onChange={setTseId} options={tsen.map((t) => ({ value: t.id, label: t.name }))} />}</Field>
+      {mitPin && <PinFeld wert={adminPin} onChange={setAdminPin} error={pruefung.error("adminPin")} />}
     </Kurzformular>
   );
 }
@@ -150,16 +162,28 @@ export function Kassenliste({ kassen, tsen }: { kassen: readonly Kasse[]; tsen: 
   );
 }
 
+function MitPinSichern({ tse, arbeit, onClose }: { tse: Tse; arbeit: (adminPin: string) => Promise<unknown>; onClose: () => void }) {
+  const [adminPin, setAdminPin] = useState("");
+  const pruefung = useSubmitCheck({ adminPin: pinFehler(adminPin) });
+  return (
+    <Kurzformular titel={`Aufzeichnungen von ${tse.name} sichern`} aktion="Sichern" arbeit={() => arbeit(adminPin)} pruefe={pruefung.check} onClose={onClose}>
+      <p style={{ margin: 0 }}>Mach das nach Ladenschluss: Solange der Drucker die Aufzeichnungen ausgibt, signiert die TSE nicht. Gelöscht wird dort nichts.</p>
+      <PinFeld wert={adminPin} onChange={setAdminPin} error={pruefung.error("adminPin")} />
+    </Kurzformular>
+  );
+}
+
 function Tsezeile({ tse }: { tse: Tse }) {
   const router = useRouter();
   const sichere = useServerFn(sichereTseFn);
   const { busy, notice, setNotice, run } = useAction();
-  const sichern = () =>
-    run(async () => {
-      const { neu } = await sichere({ data: tse.id });
-      await router.invalidate();
-      setNotice({ tone: "ok", text: neu ? "Die Aufzeichnungen liegen im Archiv." : "Es gab nichts Neues." });
-    });
+  const [mitPin, setMitPin] = useState(false);
+  const hole = async (adminPin: string) => {
+    const { neu } = await sichere({ data: { id: tse.id, adminPin } });
+    await router.invalidate();
+    setNotice({ tone: "ok", text: neu ? "Die Aufzeichnungen liegen im Archiv." : "Es gab nichts Neues." });
+  };
+  const sichern = () => (tse.art === "epson" ? setMitPin(true) : void run(() => hole("")));
   return (
     <li>
       <div>
@@ -172,10 +196,11 @@ function Tsezeile({ tse }: { tse: Tse }) {
         <NoticeBanner notice={notice} />
       </div>
       <div className="actions">
-        <button type="button" className="btn btn-sm" disabled={busy} onClick={() => void sichern()}>
+        <button type="button" className="btn btn-sm" disabled={busy} onClick={sichern}>
           {busy ? "Wird gesichert …" : "Jetzt sichern"}
         </button>
       </div>
+      {mitPin && <MitPinSichern tse={tse} arbeit={hole} onClose={() => setMitPin(false)} />}
     </li>
   );
 }
@@ -188,7 +213,8 @@ export function Tseliste({ tsen }: { tsen: readonly Tse[] }) {
         Technische Sicherheitseinrichtungen (TSE)
       </h2>
       <p className="small muted" style={{ margin: 0 }}>
-        OpenBuch holt die Aufzeichnungen deiner TSE jede Nacht ins Archiv. Beim Anbieter liegen sie nur eine begrenzte Zeit, du musst sie zehn Jahre aufbewahren.
+        Die Aufzeichnungen der TSE musst du zehn Jahre aufbewahren. Aus der Cloud holt OpenBuch sie jede Nacht ins Archiv, aus einer TSE im Drucker holst du sie selbst,
+        am besten jeden Monat.
       </p>
       <ul className="lk-liste">
         {tsen.map((tse) => (
@@ -202,7 +228,7 @@ export function Tseliste({ tsen }: { tsen: readonly Tse[] }) {
       </div>
       {neu && (
         <FormDialog open title="Weitere TSE" onClose={() => setNeu(false)}>
-          <FiskalyEinrichten onFertig={() => setNeu(false)} />
+          <TseWahl onFertig={() => setNeu(false)} />
         </FormDialog>
       )}
     </section>

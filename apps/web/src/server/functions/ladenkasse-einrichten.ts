@@ -8,11 +8,14 @@ import {
   alleTse,
   ausserBetriebSchema,
   einrichtungsProblem,
+  epsonAnlegenSchema,
+  epsonGeraetSchema,
   fiskalyZugangSchema,
   geheimzahlen,
   kasseAendernSchema,
   kasseAnlegenSchema,
   kassenArtikel,
+  legeEpsonTseAn,
   legeFiskalyTseAn,
   legeKasseAn,
   letzteSicherung,
@@ -25,6 +28,7 @@ import {
   richteTseEin,
   setzeTasten,
   sichereTse,
+  sucheEpsonTse,
   tseAnlegenSchema,
   tseWechselSchema,
   verwirfTse,
@@ -74,6 +78,17 @@ export const legeFiskalyTseAnFn = createServerFn({ method: "POST" })
   .validator(tseAnlegenSchema)
   .handler(({ data, context }) => legeFiskalyTseAn(context.user.id, data));
 
+/** Sieht nach, welche TSE im Drucker steckt */
+export const sucheEpsonTseFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(epsonGeraetSchema)
+  .handler(({ data }) => sucheEpsonTse(data));
+
+export const legeEpsonTseAnFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(epsonAnlegenSchema)
+  .handler(({ data, context }) => legeEpsonTseAn(context.user.id, data));
+
 export const richteTseEinFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator(detailId)
@@ -100,8 +115,8 @@ export const verwirfTseFn = createServerFn({ method: "POST" })
 
 export const sichereTseFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(detailId)
-  .handler(async ({ data, context }) => ({ neu: await sichereTse(context.user.id, data) }));
+  .validator(z.object({ id: z.uuid(), adminPin: z.string().trim().max(10).default("") }))
+  .handler(async ({ data, context }) => ({ neu: await sichereTse(context.user.id, data.id, data.adminPin) }));
 
 export const legeKasseAnFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])

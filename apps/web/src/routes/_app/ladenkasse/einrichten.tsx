@@ -6,7 +6,8 @@ import { hilfeAdresse } from "../../../openbuch/hilfe/ziele.ts";
 import { KasseFormular } from "../../../openbuch/ladenkasse/KasseFormular.tsx";
 import { Kassenliste, Tseliste } from "../../../openbuch/ladenkasse/Kassenverwaltung.tsx";
 import { Tasten } from "../../../openbuch/ladenkasse/Tasten.tsx";
-import { type Einrichtung, FiskalyEinrichten, Geheimzahlen, TseFortsetzen } from "../../../openbuch/ladenkasse/TseEinrichten.tsx";
+import { type Einrichtung, Geheimzahlen, TseFortsetzen } from "../../../openbuch/ladenkasse/TseEinrichten.tsx";
+import { TseWahl } from "../../../openbuch/ladenkasse/TseWahl.tsx";
 import { getKassenEinrichtung } from "../../../server/functions/ladenkasse-einrichten.ts";
 import styles from "../../../styles/ladenkasse.css?url";
 
@@ -64,7 +65,7 @@ function offenerSchritt({ tsen, kassen }: Einrichtung): Schrittangaben | null {
   const mitNummern = tsen.find((t) => t.geheim);
   if (mitNummern?.geheim) return { nummer: 2, children: <Geheimzahlen tse={mitNummern} geheim={mitNummern.geheim} /> };
   const bereit = tsen.filter((t) => t.stand === "bereit");
-  if (bereit.length === 0) return { nummer: 1, children: <FiskalyEinrichten /> };
+  if (bereit.length === 0) return { nummer: 1, children: <TseWahl /> };
   return kassen.length === 0 ? { nummer: 3, children: <KasseFormular tsen={bereit} /> } : null;
 }
 

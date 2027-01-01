@@ -120,7 +120,7 @@ export function TseFortsetzen({ tse }: { tse: Tse }) {
   );
 }
 
-/** PIN und PUK stehen nur hier und nur, bis sie notiert sind: Wer beide hat, kann die TSE abschalten */
+/** PINs und PUK stehen nur hier und nur, bis sie notiert sind: Wer sie hat, kann die TSE abschalten */
 export function Geheimzahlen({ tse, geheim }: { tse: Tse; geheim: NonNullable<Tse["geheim"]> }) {
   const router = useRouter();
   const notiert = useServerFn(pukNotiertFn);
@@ -128,18 +128,17 @@ export function Geheimzahlen({ tse, geheim }: { tse: Tse; geheim: NonNullable<Ts
   return (
     <div className="stack">
       <p style={{ margin: 0 }}>
-        Schreib beide Nummern auf und leg sie zu deinen Verträgen. Du brauchst sie, wenn du die TSE ohne OpenBuch verwalten willst. Nach dem Tipp auf „Notiert“ zeigt
-        OpenBuch sie nie wieder, die PUK löscht es ganz.
+        {tse.art === "epson"
+          ? "Schreib die Nummern auf und leg sie zu deinen Unterlagen. Mit der Admin-PIN meldest du Kassen an und holst die Aufzeichnungen ab, OpenBuch fragt dann danach. Nach dem Tipp auf „Notiert“ löscht es Admin-PIN und PUK, niemand kann sie wiederherstellen."
+          : "Schreib beide Nummern auf und leg sie zu deinen Verträgen. Du brauchst sie, wenn du die TSE ohne OpenBuch verwalten willst. Nach dem Tipp auf „Notiert“ zeigt OpenBuch sie nie wieder, die PUK löscht es ganz."}
       </p>
       <dl className="lk-angaben">
-        <div>
-          <dt>PIN der TSE „{tse.name}“</dt>
-          <dd className="mono">{geheim.pin}</dd>
-        </div>
-        <div>
-          <dt>PUK</dt>
-          <dd className="mono">{geheim.puk}</dd>
-        </div>
+        {geheim.map(({ label, wert }) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd className="mono">{wert}</dd>
+          </div>
+        ))}
       </dl>
       <NoticeBanner notice={notice} />
       <div className="actions">

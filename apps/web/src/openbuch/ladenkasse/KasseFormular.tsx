@@ -10,6 +10,7 @@ import { useHeute } from "../../lib/heute.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
 import { aendereKasseFn, legeKasseAnFn } from "../../server/functions/ladenkasse-einrichten.ts";
+import { PinFeld, pinFehler } from "./PinFeld.tsx";
 import type { Einrichtung, Tse } from "./TseEinrichten.tsx";
 
 export type Kasse = Einrichtung["kassen"][number];
@@ -30,7 +31,10 @@ export function KasseFormular({ tsen, kasse, onFertig, onAbbrechen }: { tsen: re
   const [angeschafftAm, setAngeschafftAm] = useState(kasse?.angeschafftAm ?? heute);
   const [kartenanbieter, setKartenanbieter] = useState(kasse?.kartenanbieter === "Karte" ? "" : (kasse?.kartenanbieter ?? ""));
   const [fusszeile, setFusszeile] = useState(kasse?.fusszeile ?? "");
+  const [adminPin, setAdminPin] = useState("");
+  const mitPin = !kasse && tsen.find((t) => t.id === tseId)?.art === "epson";
   const pruefung = useSubmitCheck({
+    adminPin: mitPin ? pinFehler(adminPin) : null,
     name: name.trim() ? null : "Gib der Kasse einen Namen.",
     angeschafftAm: !angeschafftAm ? "Seit wann hast du das Gerät?" : angeschafftAm > heute ? "Der Tag liegt in der Zukunft." : null,
   });
@@ -39,7 +43,7 @@ export function KasseFormular({ tsen, kasse, onFertig, onAbbrechen }: { tsen: re
     event.preventDefault();
     if (!pruefung.check()) return;
     const felder = { name, art, geraet, angeschafftAm, kartenanbieter, fusszeile };
-    const gespeichert = await run(() => (kasse ? aendere({ data: { id: kasse.id, ...felder } }) : lege({ data: { tseId, ...felder } })));
+    const gespeichert = await run(() => (kasse ? aendere({ data: { id: kasse.id, ...felder } }) : lege({ data: { tseId, adminPin: mitPin ? adminPin : "", ...felder } })));
     if (!gespeichert) return;
     await router.invalidate();
     onFertig?.();
@@ -53,6 +57,7 @@ export function KasseFormular({ tsen, kasse, onFertig, onAbbrechen }: { tsen: re
         {!kasse && tsen.length > 1 && (
           <Field label="TSE">{(feld) => <Select {...feld} value={tseId} onChange={setTseId} options={tsen.map((t) => ({ value: t.id, label: umgebungText(t) }))} />}</Field>
         )}
+        {mitPin && <PinFeld wert={adminPin} onChange={setAdminPin} error={pruefung.error("adminPin")} />}
         <Optionsfelder
           label="Womit kassierst du?"
           value={art}

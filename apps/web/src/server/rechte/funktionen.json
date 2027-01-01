@@ -302,6 +302,8 @@
   "ladenkasse-einrichten:getKassenEinrichtung": "inhaber",
   "ladenkasse-einrichten:pruefeFiskalyFn": "inhaber",
   "ladenkasse-einrichten:legeFiskalyTseAnFn": "inhaber",
+  "ladenkasse-einrichten:sucheEpsonTseFn": "inhaber",
+  "ladenkasse-einrichten:legeEpsonTseAnFn": "inhaber",
   "ladenkasse-einrichten:richteTseEinFn": "inhaber",
   "ladenkasse-einrichten:pukNotiertFn": "inhaber",
   "ladenkasse-einrichten:verwirfTseFn": "inhaber",
