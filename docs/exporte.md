@@ -42,4 +42,4 @@ Alles für einen Monat, ein Quartal, ein Jahr oder freie Tage liegt auf der Seit
 
 </div>
 
-Außerdem: [Belegbilder und Anpassungen für DATEV](exporte-datev-belegbilder.md), [Aufbau des Stapels](exporte-datev-aufbau.md), [Kostenstellen im Stapel](exporte-datev-kostenstellen.md), [Inhalt des Archivs](exporte-inhalt.md), [CSV-Format](exporte-inhalt.md#csv-format).
+Außerdem: [Direkt an DATEV übertragen](datev-direkt.md), [Belegbilder und Anpassungen für DATEV](exporte-datev-belegbilder.md), [Aufbau des Stapels](exporte-datev-aufbau.md), [Kostenstellen im Stapel](exporte-datev-kostenstellen.md), [Inhalt des Archivs](exporte-inhalt.md), [CSV-Format](exporte-inhalt.md#csv-format).

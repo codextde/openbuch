@@ -60,6 +60,10 @@ Den Aufbau im Detail beschreibt [Architektur](architektur.md).
 
     Testanbieter, Browser, Authelia.
 
+- :material-swap-horizontal: **[Freigabe durch DATEV](entwicklung-datev.md)**
+
+    Direkte Übertragung und was ihr fehlt.
+
 </div>
 
 ## Konventionen

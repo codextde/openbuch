@@ -7,7 +7,9 @@ description: >-
 
 # Belege von selbst an die Kanzlei geben
 
-Die Belegablagen der Kanzleiprogramme, etwa DATEV Unternehmen online, nehmen Daten über ihre Schnittstelle nur von Herstellern an, die dafür einen Vertrag haben. OpenBuch hat keinen. Belege kommen trotzdem hinüber: jeden Tag von selbst per E-Mail oder einmal im Monat als Paket.
+Belege kommen ohne Vertrag mit dem Hersteller des Kanzleiprogramms hinüber: jeden Tag von selbst per E-Mail oder einmal im Monat als Paket.
+
+DATEV hat auch eine öffentlich beschriebene Schnittstelle. Über sie gehen Buchungen und Belege [direkt hinaus](datev-direkt.md), mit Stand je Monat; dafür brauchst du die Client-ID einer App, die DATEV freigegeben hat. ADDISON und Agenda beschreiben ihre Schnittstellen nicht öffentlich, dort bleiben die Wege auf dieser Seite.
 
 ## Per E-Mail, von selbst
 
@@ -34,7 +36,7 @@ Unter **Warum nicht übergeben** steht jeder Beleg, der nicht hinausging. **Erne
 
 | Meldung | Was du tust |
 | --- | --- |
-| Reine XML-Datei | Eine E-Rechnung ohne PDF nimmt die Upload-Adresse von DATEV nicht an. Gib sie mit dem [Belegpaket](#als-paket-einmal-im-monat) weiter. |
+| Reine XML-Datei | Eine E-Rechnung ohne PDF nimmt die Upload-Adresse von DATEV nicht an. Gib sie mit dem [Belegpaket](#als-paket-einmal-im-monat) weiter oder lass sie dir gleich ins [E-Rechnungspostfach](#e-rechnungen-ohne-pdf-bei-datev) schicken. |
 | Größer als 20 MB, mehr als 10 Dateien | Ebenso mit dem Belegpaket oder über den [Austausch](austausch.md#dateien) |
 | Zu groß für Microsoft 365 | Sendest du über Microsoft 365, gehen Anhänge nur bis 2,5 MB. Verkleinere den Scan, nimm einen Zugang über SMTP oder das Belegpaket. |
 | Empfang nicht bestätigt, Versand abgebrochen | Frag die Kanzlei, ob der Beleg da ist. OpenBuch sendet ihn nicht von selbst noch einmal. |
@@ -49,11 +51,35 @@ Sendet dein Postfach gar nicht, weil die Verbindung fehlt oder die Anmeldung abg
 >
 > Die Belege gehen wie jede andere E-Mail über dein Postfach: auf dem Weg zwischen den Servern verschlüsselt, nicht Ende zu Ende. Willst du das nicht, nimm das Paket oder den Austausch in OpenBuch.
 
+### E-Rechnungen ohne PDF bei DATEV
+
+Für Rechnungen an dich gibt es bei DATEV das **E-Rechnungspostfach**: eine eigene Adresse, die XRechnung und ZUGFeRD per E-Mail annimmt und an DATEV Unternehmen online weitergibt. Das Empfangen [kostet laut DATEV nichts](https://www.datev.de/web/de/berufsgruppenuebergreifend/themen-im-fokus/e-rechnung-mit-datev/datev-e-rechnungsplattform). Die Kanzlei richtet es mit dir ein; die Adresse gibst du deinen Lieferanten.
+
+Solche Rechnungen kommen dann nur bei der Kanzlei an. Lade sie zusätzlich in OpenBuch hoch, wenn du hier buchst. OpenBuch sendet selbst nichts an dieses Postfach.
+
+### ADDISON
+
+In ADDISON Direkt kann jeder Ordner eine eigene E-Mail-Adresse haben; was dort ankommt, geht [an die Kanzlei weiter](https://assets.contenthub.wolterskluwer.com/api/public/content/3456183-pdf---addison-direkt-onboarding-beleghub-25811e56d3). Trag sie wie eine Upload-Adresse ein. Mit einem echten Konto haben wir das nicht erprobt.
+
 ## Als Paket, einmal im Monat
 
-- **DATEV:** Der [Buchungsstapel mit Belegbildern](exporte-datev-belegbilder.md) enthält Buchungen und Originale, auch E-Rechnungen als XML. Die Kanzlei lädt das ZIP mit DATEV Belegtransfer hoch. **Nur Belege für DATEV** ist der Weg, wenn die Kanzlei selbst bucht.
-- **Andere Programme:** Der Buchungsstapel ist eine CSV-Datei im DATEV-Format, das viele Kanzleiprogramme einlesen, [Agenda](https://hilfe.candis.io/en/articles/5322859-agenda) zum Beispiel zusammen mit dem Paket der Belegbilder. Frag die Kanzlei vor dem ersten Export, ob ihr Programm es liest und wie viele Stellen ihre Konten haben.
+- **DATEV:** Der [Buchungsstapel mit Belegbildern](exporte-datev-belegbilder.md) enthält Buchungen und Originale, auch E-Rechnungen als XML. Die Kanzlei lädt das ZIP mit DATEV Belegtransfer hoch. **Nur Belege für DATEV** ist für Kanzleien, die selbst buchen; mit der [neuen Version von Belege online](#neue-version-von-datev-belege-online) geht es dort vorerst nicht.
+- **ADDISON:** In ADDISON Direkt liest du einen DATEV-Export selbst ein: im Belegmanagement unter **Datenquellen prüfen | Daten importieren** die Herkunft wählen, das ZIP hinzufügen, importieren und danach **Vorerfassung übertragen** ([Anleitung von Wolters Kluwer](https://taasupportportal.wolterskluwer.com/de/de-de/artikel/belegmanagement-2669990)). Mit dem ZIP aus OpenBuch ist das noch nicht erprobt. Probier es mit einem Monat und lass die Kanzlei nachsehen.
+- **Andere Programme:** Der Buchungsstapel ist eine CSV-Datei im DATEV-Format, das viele Kanzleiprogramme einlesen. Frag die Kanzlei vor dem ersten Export, ob ihr Programm es liest und wie viele Stellen ihre Konten haben.
 - **Jedes Programm:** Belege, Rechnungen und Listen als ZIP oder CSV unter [Exporte](exporte.md).
+
+## Neue Version von DATEV Belege online
+
+DATEV stellt die Kanzleien nach und nach auf eine neue Version von Belege online um, zurück geht es danach nicht. Frag deine Kanzlei, welche sie nutzt:
+
+| Weg | Neue Version |
+| --- | --- |
+| [Direkt an DATEV](datev-direkt.md) | Geht. Belegbilderservice und Buchungsdatenservice laufen mit beiden |
+| Upload-Adresse und E-Rechnungspostfach | Gehen |
+| **Nur Belege für DATEV** (ZIP mit Buchungsvorschlag) | Geht vorerst nicht. DATEV plant Buchungsvorschläge über diese Schnittstelle [ab dem vierten Quartal 2027](https://www.datev.de/web/de/berufsgruppenuebergreifend/service-und-support/umstellungen/auf-neue-version-datev-belege-online/informationen-zu-den-zielgruppen-je-freigabeversion) |
+| Belegbilder zum Buchungsstapel (ZIP) | Nicht geklärt, DATEV sagt dazu nichts. Lass die Kanzlei erst einen Monat probieren |
+
+Mehr dazu in den [Fragen und Antworten von DATEV](https://www.datev.de/web/de/berufsgruppenuebergreifend/service-und-support/umstellungen/auf-neue-version-datev-belege-online/fragen-und-antworten).
 
 ## Ohne Weitergabe
 
