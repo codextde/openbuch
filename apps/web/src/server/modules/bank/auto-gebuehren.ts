@@ -6,12 +6,12 @@ import { formatDate } from "../../../lib/format.ts";
 import { withActor } from "../../db/actor.ts";
 import { bankDuplicateConfirmedSql, bankDuplicatePendingSql, bankNeutralizedSql } from "../../db/bank-open.ts";
 import { db, schema } from "../../db/index.ts";
-import { periodReported } from "../buchhaltung/index.ts";
 import { allocateIn } from "./allocation.ts";
 import { AUTO_ZUORDNUNG_ACTOR } from "./auto-zuordnung-kennzeichen.ts";
-import type { AutoLauf, Meldung } from "./auto-meldungen.ts";
-import { ohneOffenenKonflikt } from "./auto-umsaetze.ts";
-import { zugeordnet } from "./auto-umsaetze.ts";
+import type { AutoLauf } from "./auto-meldungen.ts";
+import { ohneOffenenKonflikt, unter } from "./auto-umsaetze.ts";
+import { inBuendeln } from "./openbuch/buendel.ts";
+import { pruefeGemeinsam } from "./openbuch/wartet-auf-beleg.ts";
 import { lockTransactions } from "./payment-booking.ts";
 
 /**
@@ -55,55 +55,60 @@ async function offeneGebuehren() {
 }
 
 /**
- * Bucht den ganzen Umsatz wie „Gebühren“ im Abgleich; false, wenn er inzwischen zugeordnet wurde oder das Konto die Automatik
- * nicht mehr hat. Von Hand geht eine Gebühr auch auf dem privaten Konto (aufKontoBuchbar), die Buchung selbst hielte also
- * nichts auf. Die Sperre am Konto, vor der am Umsatz wie beim Import, hält es bis zur Buchung so.
+ * Bucht die Umsätze ganz wie „Gebühren“ im Abgleich, in einer Transaktion, und gibt ihre Zahl zurück; ohne die, die inzwischen
+ * zugeordnet sind oder deren Konto die Automatik nicht mehr hat. Von Hand geht eine Gebühr auch auf dem privaten Konto
+ * (aufKontoBuchbar), die Buchung selbst hielte also nichts auf. Die Sperre an den Konten, vor der an den Umsätzen wie beim
+ * Import, hält es bis zur Buchung so.
  */
-function gebuehrBuchen(transactionId: string): Promise<boolean> {
+function gebuehrenBuchenIn(transactionIds: readonly string[]): Promise<number> {
   return withActor(AUTO_ZUORDNUNG_ACTOR, async (tx) => {
-    const kontoDesUmsatzes = tx
-      .select({ id: schema.bankTransactions.bankAccountId })
-      .from(schema.bankTransactions)
-      .where(eq(schema.bankTransactions.id, transactionId));
-    const [konto] = await tx
+    const t = schema.bankTransactions;
+    const kontenDerUmsaetze = tx.select({ id: t.bankAccountId }).from(t).where(unter(t.id, transactionIds));
+    const konten = await tx
       .select({ id: schema.bankAccounts.id })
       .from(schema.bankAccounts)
-      .where(and(inArray(schema.bankAccounts.id, kontoDesUmsatzes), mitAutomatik))
+      .where(and(inArray(schema.bankAccounts.id, kontenDerUmsaetze), mitAutomatik))
+      .orderBy(asc(schema.bankAccounts.id))
       .for("share");
-    if (!konto) return false;
-    await lockTransactions(tx, [transactionId]);
-    if (await zugeordnet([transactionId], tx)) return false;
-    const [umsatz] = await tx
-      .select({ amount: schema.bankTransactions.amount })
-      .from(schema.bankTransactions)
-      .where(eq(schema.bankTransactions.id, transactionId));
-    if (!umsatz) return false;
-    await allocateIn(tx, { kind: "gebuehren", transactionId, amount: umsatz.amount });
-    return true;
+    if (konten.length === 0) return 0;
+    await lockTransactions(tx, [...transactionIds]);
+    const umsaetze = await tx
+      .select({ transactionId: t.id, amount: t.amount })
+      .from(t)
+      .where(
+        and(
+          unter(t.id, transactionIds),
+          inArray(
+            t.bankAccountId,
+            konten.map((konto) => konto.id),
+          ),
+          notExists(tx.select({ id: schema.allocations.id }).from(schema.allocations).where(eq(schema.allocations.transactionId, t.id))),
+        ),
+      )
+      .orderBy(asc(t.bookingDate), asc(t.id));
+    const gebuehren = umsaetze.map((umsatz) => ({ kind: "gebuehren" as const, ...umsatz }));
+    await pruefeGemeinsam(tx, gebuehren);
+    for (const gebuehr of gebuehren) await allocateIn(tx, gebuehr);
+    return gebuehren.length;
   });
 }
 
+const umsatzText = (u: { counterpartyName: string; bookingDate: string }) => `${u.counterpartyName || "ohne Gegenpartei"} vom ${formatDate(u.bookingDate)}`;
+
 /**
- * Bucht jede offene Gebühr in einer eigenen Transaktion. In einen gemeldeten Zeitraum bucht die Automatik wie bei den
- * Rechnungen nicht; der Umsatz bleibt offen und wird gemeldet.
+ * Bucht jede offene Gebühr, in Bündeln. In einen gemeldeten Zeitraum bucht die Automatik wie bei den Rechnungen nicht; der Umsatz
+ * bleibt offen und wird gemeldet.
  */
 export async function gebuehrenBuchen(): Promise<AutoLauf> {
-  const meldungen: Meldung[] = [];
-  const gebucht: boolean[] = [];
-  for (const { id, bookingDate, counterpartyName } of await offeneGebuehren()) {
-    const umsatz = `${counterpartyName || "ohne Gegenpartei"} vom ${formatDate(bookingDate)}`;
-    if (await periodReported(db, bookingDate)) {
-      meldungen.push({
-        umsatzId: id,
-        text: `Automatische Zuordnung: Die Gebühr ${umsatz} bleibt offen, ihr Zeitraum ist schon gemeldet (Voranmeldung, Jahreserklärung oder abgeschlossenes Jahr). Buche sie von Hand, wenn sie dorthin gehört.`,
-      });
-      continue;
-    }
-    try {
-      gebucht.push(await gebuehrBuchen(id));
-    } catch (error) {
-      meldungen.push({ umsatzId: id, text: `Automatische Zuordnung (Gebühr ${umsatz}): ${error instanceof Error ? error.message : "Unbekannter Fehler"}` });
-    }
-  }
-  return { gebucht: gebucht.filter(Boolean).length, meldungen };
+  return inBuendeln(await offeneGebuehren(), {
+    buche: (buendel) => gebuehrenBuchenIn(buendel.map((u) => u.id)),
+    gemeldet: (u) => ({
+      umsatzId: u.id,
+      text: `Automatische Zuordnung: Die Gebühr ${umsatzText(u)} bleibt offen, ihr Zeitraum ist schon gemeldet (Voranmeldung, Jahreserklärung oder abgeschlossenes Jahr). Buche sie von Hand, wenn sie dorthin gehört.`,
+    }),
+    gescheitert: async (u, error) => ({
+      umsatzId: u.id,
+      text: `Automatische Zuordnung (Gebühr ${umsatzText(u)}): ${error instanceof Error ? error.message : "Unbekannter Fehler"}`,
+    }),
+  });
 }

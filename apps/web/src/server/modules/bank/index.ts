@@ -187,7 +187,14 @@ export {
 export { automatikAngebot, automatikAntwortSchema, beantworteAutomatikAngebot, kontenAndererHaendler } from "./openbuch/oeffentlich.ts";
 export { type AbbuchungZumBeleg, abbuchungenZuBelegen, type BelegDerZahlung, type IbanAmBeleg, vorabZahlungZuordnen } from "./openbuch/oeffentlich.ts";
 export { antwortSchema, beantworteZahlung, haengeZahlungUm, haengeZahlungUmIn, umhaengenSchema, zahlungGehoertNichtDazu } from "./openbuch/oeffentlich.ts";
-export { alsAndererBelegGebucht, alsRueckforderung, firmaAufBankseite, mitVertragsnummer, rueckforderungSchema } from "./openbuch/oeffentlich.ts";
+export {
+  alsAndererBelegGebucht,
+  alsRueckforderung,
+  firmaAufBankseite,
+  mitVertragsnummer,
+  pruefeGemeinsam,
+  rueckforderungSchema,
+} from "./openbuch/oeffentlich.ts";
 export { belegGesamt, remittanceFor, setzeZahlungsangabenIn, vorabBetrag, vorabEmpfaenger, zahlungsangabenZu } from "./openbuch/oeffentlich.ts";
 export { type GeplanteBelegzahlung, IBAN_UNGEPRUEFT } from "./openbuch/belegzahlung.ts";
 export { faelligeZahlungen, type FaelligeZahlung } from "./faellige-zahlungen.ts";

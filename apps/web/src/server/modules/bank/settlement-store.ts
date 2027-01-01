@@ -3,7 +3,7 @@ import { bankPrivateMarkedSql } from "../../db/bank-open.ts";
 import { schema, type Tx } from "../../db/index.ts";
 import { UserError } from "../../errors.ts";
 import { type Ausfall, withAdvanceVatChange } from "../rechnungen/index.ts";
-import { pruefeWartetNicht } from "./openbuch/wartet-auf-beleg.ts";
+import { pruefeWartetNicht, vergissGemeinsames } from "./openbuch/wartet-auf-beleg.ts";
 
 /**
  * Einzige Schreiber der Zahlungsnebenbücher. Auch Gegenzeilen laufen hierdurch: Die Pflicht-Steuerumbuchung
@@ -15,7 +15,7 @@ export async function insertAllocation(tx: Tx, values: typeof schema.allocations
   if (!values.reversesId) {
     await nichtPrivatGekennzeichnet(tx, values.transactionId);
     if (values.amount < 0) await pruefeWartetNicht(tx, values);
-  }
+  } else vergissGemeinsames(tx);
   return withAdvanceVatChange(tx, values.invoiceId ?? null, () => tx.insert(schema.allocations).values(values).returning(), { ausfall });
 }
 

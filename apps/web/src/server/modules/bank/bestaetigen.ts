@@ -12,6 +12,7 @@ import { listTransactions } from "./transaction-list.ts";
 import { BankError } from "./bank-error.ts";
 import { sperreKontierung } from "./direktbuchung.ts";
 import { type Bestaetigung, mitHinweisen } from "./umsatzauswahl.ts";
+import { pruefeGemeinsam } from "./openbuch/wartet-auf-beleg.ts";
 
 const germanDate = (day: string) => day.split("-").reverse().join(".");
 
@@ -19,6 +20,15 @@ type Zeile = Awaited<ReturnType<typeof mitHinweisen>>[number];
 
 /** Zusätzliche Prüfung je Umsatz am neu berechneten Vorschlag, mit den offenen Posten, aus denen er stammt */
 export type NurWenn = (zeile: Zeile | undefined, items: Awaited<ReturnType<typeof openItems>>) => boolean;
+
+/** Wohin die Bestätigung die Umsätze bucht, für die Prüfung auf wartende Belege */
+function zieleVon({ bestaetigung }: { bestaetigung: Bestaetigung }) {
+  if ("transfer" in bestaetigung)
+    return [bestaetigung.transfer.transactionId, bestaetigung.transfer.counterpartId].map((transactionId) => ({ transactionId, kind: "geldtransit" }));
+  return "split" in bestaetigung
+    ? bestaetigung.split.parts.map((teil) => ({ ...teil, transactionId: bestaetigung.split.transactionId }))
+    : [bestaetigung.input];
+}
 
 /** Jeder Vorschlag rechnet mit der ganzen offenen Einlage auf das Stammkapital (#4172); zusammen darf es nicht mehr werden */
 async function pruefeEinlagen(tx: Tx, bestaetigungen: readonly Bestaetigung[]) {
@@ -97,6 +107,7 @@ export async function bestaetigeVorschlaege(
       tx,
       arbeit.map(({ bestaetigung }) => bestaetigung),
     );
+    await pruefeGemeinsam(tx, arbeit.flatMap(zieleVon));
     for (const { row, bestaetigung } of arbeit) {
       try {
         if ("transfer" in bestaetigung) await allocateTransferIn(tx, bestaetigung.transfer);

@@ -9,7 +9,7 @@ import { unterLaufenderNummer } from "./laufende-referenz.ts";
  * Die IDs als ein Array-Parameter statt als Liste: Alle offenen Eingänge können mehr sein, als der Treiber Parameter je
  * Abfrage nimmt (65 533), wie in rechnungen/zahlungsstand.ts
  */
-export const unter = (spalte: AnyPgColumn, ids: readonly string[]): SQL => sql`${spalte} = any(${sql.param([...ids])}::uuid[])`;
+export const unter = (spalte: AnyPgColumn | SQL, ids: readonly string[]): SQL => sql`${spalte} = any(${sql.param([...ids])}::uuid[])`;
 
 /**
  * Keine geänderte Lieferung zum Umsatz, die noch zu klären ist: Betrag oder Datum können sich noch ändern. Ein Konflikt aus

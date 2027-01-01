@@ -107,8 +107,9 @@ type Zuordnung = { transactionId: string; kind: "privat" | "document"; documentI
 async function zuordnen(zuordnungen: readonly Zuordnung[]) {
   // Erst hier laden: db/index.ts öffnet beim Import den Pool
   const { withActor } = await import("../db/actor.ts");
-  const { insertAllocation } = await import("../modules/bank/index.ts");
+  const { insertAllocation, pruefeGemeinsam } = await import("../modules/bank/index.ts");
   await withActor("Lasttest", async (tx) => {
+    await pruefeGemeinsam(tx, zuordnungen);
     for (const zuordnung of zuordnungen) await insertAllocation(tx, zuordnung);
   });
 }
