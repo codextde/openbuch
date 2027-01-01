@@ -23,7 +23,7 @@ Im Repository eingestellt:
 
 - Ein Ruleset für Tags `v*`, nach dem nur Maintainer sie anlegen, verschieben und löschen: Jeder solche Tag veröffentlicht Images, die Installationen beim nächsten Update laden. Ein zweites schützt `main` vor Löschen und Überschreiben.
 - GitHub Actions laufen mit Leserecht; Workflows aus Forks startet erst eine Freigabe.
-- Neue Pakete legt GitHub privat an. Nach ihrem ersten Lauf stellst du sie unter *Packages › Package settings* auf öffentlich, sonst kann sie niemand laden.
+- Neue Pakete übernehmen die Sichtbarkeit des Repositorys, sie sind also öffentlich. `schnellstart.yml` prüft das jede Woche: Es richtet die veröffentlichte Version mit dem Befehl aus dem README ein, ohne Anmeldung.
 
 Ein eigenes Secret braucht es nicht. Optional ist `FINTS_PRODUKT_ID`, sobald OpenBuch eine eigene [Registrierungsnummer](installation-fints.md#registrierungsnummer) hat.
 
