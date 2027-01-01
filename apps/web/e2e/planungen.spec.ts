@@ -64,6 +64,8 @@ test("Planung von Hand: leer beginnen, Jahresbetrag verteilen, eigene Position, 
   await menu.click();
   await page.getByRole("menuitem", { name: "Kopieren" }).click();
   const kopie = page.getByRole("dialog", { name: "„Plan“ kopieren" });
+  // Vorgeschlagen ist das nächste Jahr, solange man es schon planen kann
+  await pickOption(kopie.getByRole("combobox", { name: "Für das Jahr" }), String(JAHR));
   await kopie.getByLabel("Veränderung in %").fill("-10");
   await kopie.getByLabel("Name").fill("Vorsichtig");
   await kopie.getByRole("button", { name: "Kopieren" }).click();

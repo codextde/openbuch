@@ -148,6 +148,13 @@ const lohnText = `Lohn ${lohnMonatsname} ${lohnJahr} · Erika Gesellschafter`;
 const lohnSeite = `/lohn?jahr=${lohnJahr}&monat=${lohnMonat}`;
 const buchungenSeite = `/buchungen?jahr=${lohnJahr}&monat=${lohnMonat}`;
 
+/** Eine Seite aus dem zugeklappten Abschnitt „Alle Seiten zum Lohn“ */
+async function lohnSeiteOeffnen(name: string) {
+  const seiten = page.getByRole("region", { name: "Alle Seiten zum Lohn" });
+  await seiten.getByRole("heading", { name: "Alle Seiten zum Lohn" }).click();
+  await seiten.getByRole("link", { name }).click();
+}
+
 test("Lohn: Gesellschafter-Geschäftsführer anlegen, im laufenden Monat abrechnen, festschreiben und buchen, PDF, Lohnkonto, Auszahlung und Storno", async () => {
   const bmf = LOHN_BMF[lohnJahr];
   test.skip(!bmf, `Beträge für ${lohnJahr} aus dem BMF-Steuerrechner in LOHN_BMF ergänzen`);
@@ -222,9 +229,7 @@ test("Lohn: Gesellschafter-Geschäftsführer anlegen, im laufenden Monat abrechn
 
   // Lohnsteuer-Anmeldung des Monats: Kennzahlen aus der festgeschriebenen Abrechnung, Ausfüllliste ohne Hersteller-ID, prüfen
   await go(lohnSeite);
-  const seiten = page.getByRole("region", { name: "Alle Seiten zum Lohn" });
-  await seiten.getByRole("heading", { name: "Alle Seiten zum Lohn" }).click();
-  await seiten.getByRole("link", { name: "Anmeldung der Lohnsteuer" }).click();
+  await lohnSeiteOeffnen("Anmeldung der Lohnsteuer");
   await page.waitForURL(/\/lohn\/anmeldung\/\d{4}(-(\d{2}|Q[1-4]))?$/);
   await go(`/lohn/anmeldung/${lohnJahr}-${mm}`);
   const turnus = page.getByRole("region", { name: `Anmeldungszeitraum ${lohnJahr}` });
@@ -388,7 +393,7 @@ test("Lohnsteuerbescheinigung: Austritt im Vormonat, Werte, Entwurf und Ausdruck
   await bestaetigen(page, "Entwurf löschen");
   await expect(erika.getByRole("button", { name: "Entwurf löschen" })).toHaveCount(0);
 
-  await page.getByRole("link", { name: `Lohnsteuerbescheinigungen ${lohnJahr}` }).click();
+  await lohnSeiteOeffnen(`Lohnsteuerbescheinigungen ${lohnJahr}`);
   await page.waitForURL(`**/lohn/bescheinigung/${lohnJahr}`);
   await warteAufSeite(page);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Lohnsteuerbescheinigungen ${lohnJahr}`);

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { SESSION, YEAR } from "./daten.ts";
+import { currentYear, SESSION, YEAR } from "./daten.ts";
 import { axeVerstoesse } from "./einrichtung.ts";
 import { HANDY } from "./kopfzeile.ts";
 import { gehe } from "./warten.ts";
@@ -18,8 +18,11 @@ test("Geschäftsentwicklung wechselt Jahr und Berechnung und merkt sich die Bere
   await karte.getByRole("combobox", { name: "Berechnung" }).selectOption("leistung-netto");
   await expect(karte.getByText(/^Es zählt der Tag der Leistung/)).toBeVisible();
   await expect(karte.getByRole("group", { name: /ohne Umsatzsteuer in Euro$/ })).toBeVisible();
-  await karte.getByRole("button", { name: "Letztes Jahr" }).click();
-  await expect(karte.getByText(`${YEAR - 1}, bis 31.12.${YEAR - 1}`)).toBeVisible();
+  // Anfang Januar steht die Karte schon auf dem letzten Jahr, dann geht es ins laufende
+  const neuesJahr = YEAR < currentYear();
+  await expect(karte.getByRole("button", { name: neuesJahr ? "Letztes Jahr" : "Dieses Jahr" })).toHaveAttribute("aria-pressed", "true");
+  await karte.getByRole("button", { name: neuesJahr ? "Dieses Jahr" : "Letztes Jahr" }).click();
+  await expect(karte.getByText(neuesJahr ? new RegExp(`^${YEAR + 1}, bis `) : `${YEAR - 1}, bis 31.12.${YEAR - 1}`)).toBeVisible();
 
   await page.reload();
   await expect(karte.getByRole("combobox", { name: "Berechnung" })).toHaveValue("leistung-netto");
@@ -69,7 +72,7 @@ test("Beträge ausblenden: Schalter und Tastenkürzel, bleibt nach dem Neuladen,
   await expect.poll(() => sichtbar(".chart-tooltip strong")).toEqual([]);
 
   // Zwölf Monate stehen in ganzen Euro ohne Zeichen
-  await gehe(page, `/auswertungen/bwa/ansichten?ansicht=jahr&jahr=${YEAR}`);
+  await gehe(page, `/auswertungen/bwa/ansichten?ansicht=jahr&jahr=${YEAR}&zeitraum=m12`);
   await expect(page.getByRole("cell", { name: /^[\d.]{3,}$/ }).first()).toBeVisible();
   await expect.poll(() => sichtbar(".plan-tabelle td")).toEqual([]);
 
