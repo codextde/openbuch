@@ -111,7 +111,8 @@ export async function jedeFirmaDesBefehls(work: () => Promise<number>, { archivi
   const firmen = (await alleEintraege()).filter(({ stand }) => stand !== "bestellt");
   if (firmen.length === 0) return work();
   for (const firma of firmen) {
-    console.log(`Firma „${firma.name}“ (${firma.kennung})`);
+    // Beim Start steht die Zeile im Log des Containers, dort wie bei den Hintergrundjobs ohne Namen
+    console.log(archivierteDuerfenFehlen ? `Firma ${firma.nr}` : `Firma „${firma.name}“ (${firma.kennung})`);
     const code = await inFirma(firma, work).catch((error: unknown) => {
       if (!archivierteDuerfenFehlen || firma.stand !== "archiviert") throw error;
       console.error(`Archivierte Firma „${firma.name}“ übersprungen:`, error);
