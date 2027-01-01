@@ -3,7 +3,7 @@ import { type MatchTransaction, transactionHasReference } from "../matching.ts";
 import type { Cents } from "../money.ts";
 import { addDays } from "../holidays.ts";
 import { gleicheForm, type Nummernform, nummernform, zweckNenntAndereNummer } from "./rechnungsnummer.ts";
-import { gemerkt, jeBetrag, nummernsuche, woerter } from "./zahlung-merkmale.ts";
+import { enthaelt, gemerkt, jeBetrag, nummernsuche, ohneZusaetze, type Textmerkmale, textmerkmale, woerter } from "./zahlung-merkmale.ts";
 
 /*
  * Zu welchem Beleg gehört eine Abbuchung? Die eine Regel dafür, gleich ob eine Regel buchen will, jemand von Hand eine Kategorie
@@ -196,28 +196,18 @@ const monat = (tag: string) => tag.slice(0, 7);
 const nenntReferenz = (a: BankAbgang) => [a.endToEndId, a.bankReference, a.purpose].some((text) => /haben-?[0-9a-f]{8,}/i.test(text ?? ""));
 
 /** Eine Abbuchung mit dem, was ihre Texte sagen */
-interface Abgang extends BankAbgang {
-  namen: ReadonlySet<string>;
-  zweck: ReadonlySet<string>;
-  haendler: ReadonlySet<string>;
+interface Abgang extends BankAbgang, Textmerkmale {
   /** Rechnungen, deren Nummer sie nennt */
   genannte: ReadonlySet<Rechnung>;
 }
 
 const nennt = (a: Abgang, r: Rechnung) => a.genannte.has(r);
 
-const enthaelt = (viele: ReadonlySet<string>, wenige: ReadonlySet<string>) => wenige.size > 0 && [...wenige].every((w) => viele.has(w));
-
 /** „Telekom“ ist die Telekom Deutschland GmbH, die Stadtwerke Nord sind nicht die Stadtwerke Süd */
 const gleicherName = (a: Abgang, r: Rechnung) => r.namen.some((n) => enthaelt(n, a.namen) || enthaelt(a.namen, n));
 
-/** Was Lieferanten an ihren Namen hängen und ein Zahlungsdienst weglässt */
-const ZUSAETZE = new Set("limited pty llc corp corporation sarl gbr deutschland germany europe ireland international".split(" "));
-
 /** Ein Zahlungsdienst zieht ein und nennt den Lieferanten im Zweck: „Ihr Einkauf bei Canva“, „CANVA* 4711“ */
-const ohneZusaetze = (name: ReadonlySet<string>) => new Set([...name].filter((w) => !ZUSAETZE.has(w)));
 const nameImZweck = (a: Abgang, r: Rechnung) => r.namen.some((n) => enthaelt(a.zweck, ohneZusaetze(n)) || enthaelt(n, a.haendler));
-const haendlerAus = (zweck: string) => new Set([...woerter(/\bbei\s+([^,]+)/i.exec(zweck)?.[1] ?? "")].filter((w) => !/\d/.test(w)));
 
 /** `null`: Die Bank nennt keine IBAN, oder am Beleg ist keine bekannt */
 const ibanPasst = (a: Abgang, r: Rechnung): boolean | null => (a.iban === null || r.ibans.size === 0 ? null : r.ibans.has(a.iban));
@@ -272,13 +262,7 @@ export function zahlungenZuBelegen(
 ): Map<string, Zugehoerigkeit> {
   const rechnungen = ausfertigungen(belege, new Set(verschiedene.map(([a, b]) => paarSchluessel(a, b)))).map(rechnungAus);
   const genannteIn = gemerkt(nummernsuche(rechnungen, (r) => r.nummern));
-  const abgang = (a: BankAbgang): Abgang => ({
-    ...a,
-    namen: woerter(a.name),
-    zweck: woerter(a.purpose),
-    haendler: haendlerAus(a.purpose),
-    genannte: genannteIn(a.purpose),
-  });
+  const abgang = (a: BankAbgang): Abgang => ({ ...a, ...textmerkmale(a), genannte: genannteIn(a.purpose) });
   const gesagt = new Map(antworten.map((x) => [`${x.abgang}|${x.beleg}`, x.gehoert]));
   const beantwortet = new Set(antworten.map((x) => x.abgang));
   const antwort = (a: BankAbgang, beleg: string) => gesagt.get(`${a.id}|${beleg}`);

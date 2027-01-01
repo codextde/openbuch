@@ -10,6 +10,28 @@ import { formNenntNummer, type Nummernform, nummernform, zweckform } from "./rec
 /** Die Bank schreibt Umlaute oft aus */
 export const woerter = (name: string) => words(name.toLowerCase().replace(/[äöüß]/g, (z) => ({ ä: "ae", ö: "oe", ü: "ue" })[z] ?? "ss"));
 
+export const enthaelt = (viele: ReadonlySet<string>, wenige: ReadonlySet<string>) => wenige.size > 0 && [...wenige].every((w) => viele.has(w));
+
+/** Was Lieferanten an ihren Namen hängen und ein Zahlungsdienst weglässt */
+const ZUSAETZE = new Set("limited pty llc corp corporation sarl gbr deutschland germany europe ireland international".split(" "));
+export const ohneZusaetze = (name: ReadonlySet<string>) => new Set([...name].filter((w) => !ZUSAETZE.has(w)));
+
+/** Die Wörter einer Abbuchung */
+export interface Textmerkmale {
+  namen: ReadonlySet<string>;
+  zweck: ReadonlySet<string>;
+  /** Nach „bei“, ohne Nummern */
+  haendler: ReadonlySet<string>;
+}
+
+const haendlerAus = (zweck: string) => new Set([...woerter(/\bbei\s+([^,]+)/i.exec(zweck)?.[1] ?? "")].filter((w) => !/\d/.test(w)));
+
+export const textmerkmale = ({ name, purpose }: { name: string; purpose: string }): Textmerkmale => ({
+  namen: woerter(name),
+  zweck: woerter(purpose),
+  haendler: haendlerAus(purpose),
+});
+
 /** Ergebnis je Schlüssel; gehört dem einen Aufruf, der ihn anlegt */
 export function gemerkt<K, V>(rechnen: (schluessel: K) => V): (schluessel: K) => V {
   const werte = new Map<K, V>();
