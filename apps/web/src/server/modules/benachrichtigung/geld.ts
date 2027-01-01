@@ -1,11 +1,11 @@
 import { addDays, type Cents, datumDeutsch, formatEuro } from "@haben/core";
 import { and, eq, inArray, lt, sql } from "drizzle-orm";
-import { bankkontoStand } from "../../../lib/kontenkarten.ts";
 import { wegeVon } from "../../../openbuch/benachrichtigung/arten.ts";
 import { bankDuplicateProposalEligibleSql } from "../../db/bank-open.ts";
 import { db, schema, type Tx } from "../../db/index.ts";
 import { gemeldeteKontostaende as k, geseheneUmsaetze as g } from "../../db/openbuch/benachrichtigung.ts";
 import { eigeneUmbuchungen, listAccounts, lohnabgabenUmsatz, lohnUmsatz, type StockenderAbruf, stockendeAbrufe } from "../bank/index.ts";
+import { kontoStand } from "../liquiditaet/index.ts";
 import { benachrichtige } from "./melden.ts";
 import { personen } from "./personen.ts";
 import { type NeuerUmsatz, sammelMeldung, type UmsatzArt, umsatzArten, umsatzMeldung } from "./umsatz-art.ts";
@@ -88,10 +88,8 @@ interface Stand {
 /** Nur Geschäftskonten: Auf Steuer- und Rücklagekonten ist ein kleiner Stand oft gewollt */
 async function geschaeftskonten(): Promise<Stand[]> {
   return (await listAccounts()).flatMap((konto) => {
-    const stand = bankkontoStand(konto);
-    return konto.purpose === "geschaeft" && !konto.closedOn && stand !== null
-      ? [{ id: konto.id, name: konto.name, stand: stand, tag: konto.lastImport?.periodTo ?? null }]
-      : [];
+    const { stand, datum } = kontoStand(konto);
+    return konto.purpose === "geschaeft" && !konto.closedOn && stand !== null ? [{ id: konto.id, name: konto.name, stand, tag: datum }] : [];
   });
 }
 

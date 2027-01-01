@@ -14,6 +14,7 @@ import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { formatDate, formatZeitraumAbJahresanfang } from "../lib/format.ts";
+import { bankstandText } from "../lib/letzter-bankstand.ts";
 import { darf, siehtSeite } from "../lib/rollen.ts";
 import { useRecht } from "../openbuch/rechte/use-recht.tsx";
 import { ergebnisText, ergebnisZusatz, type RuecklageSpeichern, useRuecklageSpeichern } from "../lib/use-ruecklage-speichern.ts";
@@ -134,6 +135,13 @@ function Rechnung({ bericht, ergebnis, satz, heute }: { bericht: SteuerRuecklage
   );
 }
 
+/** Name des Kontos und von wann sein Stand ist; nennt der letzte Import keinen Kontostand, woher er kommt (#4343) */
+export function kontoMitStand({ name, stand, datum, bankstand }: SteuerRuecklageBericht["konten"][number]): string {
+  if (stand === null) return name;
+  if (bankstand) return `${name}, ${bankstandText(bankstand)}`;
+  return datum ? `${name}, Stand ${formatDate(datum)}` : name;
+}
+
 function Konten({ bericht, fehlt, rolle }: { bericht: SteuerRuecklageBericht; fehlt: Cents | null; rolle: string }) {
   const { konten, vorhanden } = bericht;
   if (konten.length === 0)
@@ -153,7 +161,7 @@ function Konten({ bericht, fehlt, rolle }: { bericht: SteuerRuecklageBericht; fe
     <ScrollTable className="report-table" aria-label="Steuer- und Rücklagekonten">
       <tbody>
         {konten.map((k) => (
-          <Zeile key={k.id} name={k.datum && k.stand !== null ? `${k.name}, Stand ${formatDate(k.datum)}` : k.name} betrag={k.stand} stand />
+          <Zeile key={k.id} name={kontoMitStand(k)} betrag={k.stand} stand />
         ))}
       </tbody>
       {vorhanden !== null && fehlt !== null && (

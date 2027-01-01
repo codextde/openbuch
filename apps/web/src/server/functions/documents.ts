@@ -86,10 +86,11 @@ import {
 } from "../modules/stammdaten/index.ts";
 import { datumsfrage } from "../../lib/datumspruefung.ts";
 import { datumsstand, documentPageAssets, buchungenZu } from "../modules/buchhaltung/index.ts";
+import { mitVoranmeldungFrage } from "../modules/umsatzsteuer/index.ts";
 import { db } from "../db/index.ts";
 import { UserError } from "../errors.ts";
 import { today } from "../today.ts";
-import { detailId, textSucheSchema } from "./schemas.ts";
+import { detailId, textSucheSchema, voranmeldungenSchema } from "./schemas.ts";
 import { beleglisteSchema, belegZustand } from "../../lib/belegliste.ts";
 import { categoryOptions } from "./category-options.ts";
 import { inBackground } from "./hintergrund.ts";
@@ -283,21 +284,27 @@ export const previewDocumentBooking = createServerFn({ method: "POST" })
 
 export const bookDocumentFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(z.object({ id: z.uuid(), version: z.iso.datetime(), gbrPartnerNumber: gbrPartnerNumberSchema.optional() }))
+  .validator(z.object({ id: z.uuid(), version: z.iso.datetime(), gbrPartnerNumber: gbrPartnerNumberSchema.optional() }).and(voranmeldungenSchema))
   .handler(async ({ data, context }) => {
-    await bookDocument(context.user.id, data.id, { gbrPartnerNumber: data.gbrPartnerNumber, version: data.version });
-    await vorabZahlungZuordnen(data.id);
-    return { ok: true };
+    const ergebnis = await mitVoranmeldungFrage(data.voranmeldungen, async () => {
+      await bookDocument(context.user.id, data.id, { gbrPartnerNumber: data.gbrPartnerNumber, version: data.version });
+      return { ok: true as const };
+    });
+    // Erst wenn gebucht ist; in einen abgegebenen Zeitraum bucht die Automatik nie und fragt deshalb nicht
+    if ("ok" in ergebnis) await vorabZahlungZuordnen(data.id);
+    return ergebnis;
   });
 
 /** Buchen und dem gewählten Bankumsatz zuordnen, in einer Transaktion (#3876) */
 export const bookDocumentWithTransactionFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(belegMitUmsatzSchema)
-  .handler(async ({ data, context }) => {
-    await bookDocumentWithTransaction(context.user.id, data);
-    return { ok: true };
-  });
+  .validator(belegMitUmsatzSchema.and(voranmeldungenSchema))
+  .handler(({ data, context }) =>
+    mitVoranmeldungFrage(data.voranmeldungen, async () => {
+      await bookDocumentWithTransaction(context.user.id, data);
+      return { ok: true };
+    }),
+  );
 
 export const deleteDocumentFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])

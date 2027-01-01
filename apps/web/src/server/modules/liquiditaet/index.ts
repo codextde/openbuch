@@ -7,7 +7,7 @@
  * Öffentliche Schnittstelle des Moduls: Andere Module, Server Functions und Routen importieren nur von hier
  * (Modulgrenzen, scripts/modulgrenzen/regel.ts).
  */
-export { ALTER_KONTOSTAND_TAGE, type Kontostaende, type Kontostand, kontostaende } from "./konten.ts";
+export { ALTER_KONTOSTAND_TAGE, type Kontostaende, type Kontostand, kontoStand, kontostaende } from "./konten.ts";
 export { liquiditaetsvorschau, type LiquiditaetsBericht, type LohnSchalter } from "./vorschau.ts";
 export { deletePlanposten, listPlanposten, planpostenSchema, planpostenVersionSchema, savePlanposten, type PlanpostenStand } from "./planposten.ts";
 export { runDueMomentaufnahme } from "./momentaufnahmen.ts";

@@ -1,5 +1,5 @@
 import type { Cents } from "@haben/core";
-import { encodeCp1252 } from "./datev-export.ts";
+import { encodeCp1252 } from "./cp1252.ts";
 
 /*
  * Kontoumsätze im Format „ASCII-Weiterverarbeitungsdatei“ von DATEV (Dok.-Nr. 9226961, Stand 23.09.2026): je Umsatz eine Zeile mit 34 Feldern,

@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { formatDate, formatDateTime } from "../../lib/format.ts";
 import { freiUnbekannt } from "../../lib/freies-geld.ts";
+import { bankstandZeile } from "../../lib/letzter-bankstand.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { KONTEN_NUR_AN_DER_RECHNUNG } from "../../server/db/openbuch/konten-ohne-geld.ts";
 import { aktualisiereKonten } from "../../server/functions/uebersicht.ts";
@@ -18,8 +19,9 @@ type Ergebnis = Awaited<ReturnType<typeof aktualisiereKonten>>;
 const RANG: Record<string, number> = { geschaeft: 0, steuer: 1, kreditkarte: 3, zahlungsdienstleister: 4 };
 const rang = (konto: Konto) => RANG[konto.purpose] ?? 2;
 
-function standText({ balance, abgerufenAm, balanceDate, balanceFromOpening }: Konto): string {
+function standText({ balance, bankstand, abgerufenAm, balanceDate, balanceFromOpening }: Konto): string {
   if (balance === null) return abgerufenAm ? "Kontostand unbekannt" : "Noch keine Umsätze";
+  if (bankstand) return bankstandZeile(bankstand);
   if (balanceFromOpening) return "Anfangsbestand plus Umsätze";
   return balanceDate ? `Stand ${formatDate(balanceDate)}` : abgerufenAm ? `Abgerufen ${formatDateTime(abgerufenAm)}` : "Stand letzter Import";
 }

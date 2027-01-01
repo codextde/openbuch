@@ -52,6 +52,17 @@ describe("Kundenkonto und Saldenbestätigung als Blatt", () => {
     expect(daten(0).tabellentext).toBeNull();
   });
 
+  it("setzt im zweiten Versuch ein Ersatzzeichen in die Nummern, nicht in den Namen des Kontakts (#4418)", () => {
+    const doc = { ...blatt, buyer: { ...sampleBuyer, name: "東京 GmbH" }, ersatzzeichen: true };
+    const zeilen = [{ datum: "2026-02-01", text: "Rechnung", beleg: "2026-東", betrag: 100_000, saldo: 111_900 }];
+    const konto = kontoauszugPdfData({ ...auszug, ...doc, zeilen });
+    expect(JSON.stringify(konto.rows)).toContain("2026-□");
+    expect(konto.recipient).toContain("東京 GmbH");
+    expect(JSON.stringify(kontoauszugPdfData({ ...auszug, zeilen }).rows)).toContain("2026-東");
+    const offen = [{ vorgang: "r1", beleg: "2026-東", datum: "2026-09-01", betrag: 11_900, offen: 11_900 }];
+    expect(JSON.stringify(saldenbestaetigungPdfData({ ...doc, stichtag: "2026-12-31", saldo: 11_900, offen }).rows)).toContain("2026-□");
+  });
+
   it("benennt die Datei in der Sprache des Kontakts", () => {
     expect(kontoDateiname("saldenbestaetigung", { ...blatt, buyer: { ...sampleBuyer, name: "Nordwerk GmbH" } }, "2026-12-31", "pdf")).toBe(
       "Saldenbestaetigung-2026-12-31-Nordwerk-GmbH.pdf",

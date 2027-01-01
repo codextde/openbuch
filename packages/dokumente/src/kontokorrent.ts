@@ -1,6 +1,7 @@
 import { anredeText, type Cents, type OffenerVorgang } from "@haben/core";
 import { authorData, recipientLines, senderLine } from "./anschrift.ts";
 import { companyFilename } from "./dateiname.ts";
+import { festesErsetzt } from "./ersatzzeichen.ts";
 import { texts, type Language } from "./i18n.ts";
 import { footerData, renderBlattPdf, showsCustomerNumber, templateLabels } from "./pdf.ts";
 import type { Buyer, Letterhead, Seller } from "./types.ts";
@@ -135,7 +136,8 @@ function blattdaten(doc: Blatt, titel: string, bezug: string, angabe: { label: s
 const spalten = (labels: readonly string[], arten: readonly Spalte["art"][]): Spalte[] => labels.map((label, i) => ({ label, art: arten[i]! }));
 
 /** Druckfertige Texte des Auszugs für templates/kontokorrent.typ */
-export function kontoauszugPdfData(doc: KontoauszugDocument) {
+export function kontoauszugPdfData(auszug: KontoauszugDocument) {
+  const doc = festesErsetzt(auszug, ["zeilen"]);
   const l = LABELS[doc.language];
   const t = texts(doc.language);
   const [von, bis] = [t.date(doc.von), t.date(doc.bis)];
@@ -163,7 +165,8 @@ export function kontoauszugPdfData(doc: KontoauszugDocument) {
 }
 
 /** Druckfertige Texte der Saldenbestätigung für templates/kontokorrent.typ */
-export function saldenbestaetigungPdfData(doc: SaldenbestaetigungDocument) {
+export function saldenbestaetigungPdfData(bestaetigung: SaldenbestaetigungDocument) {
+  const doc = festesErsetzt(bestaetigung, ["offen"]);
   const l = LABELS[doc.language];
   const t = texts(doc.language);
   const { buyer, saldo } = doc;

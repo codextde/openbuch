@@ -11,6 +11,7 @@ import { type Data, zuordnungsOptionen } from "./-bank-daten.ts";
 import { type BankKostenwahl, BankKostenstellenWahl } from "./-bank-kostenstellen.tsx";
 import { mitMinus, sammelRichtung, sammelSumme, sammelVorschau, umsaetzeText, type VorschauZeile } from "./-bank-sammel.ts";
 import { type Auswahl, useSammelaktion } from "./-bank-sammel-aktion.ts";
+import { mitSammelRueckfrage } from "./-bank-sammel-rueckfrage.ts";
 
 const bankRoute = getRouteApi("/_app/bank");
 
@@ -38,7 +39,7 @@ export function SammelKategorieDialog({ b, data, onClose }: { b: Auswahl; data: 
 }
 
 function KategorieFormular({ b, data, onClose }: { b: Auswahl; data: Data; onClose: () => void }) {
-  const kategorisieren = useServerFn(kategorisiereUmsaetzeFn);
+  const kategorisieren = mitSammelRueckfrage(useServerFn(kategorisiereUmsaetzeFn));
   const ausfuehren = useSammelaktion(b);
   const { wirtschaftsjahrBeginn } = bankRoute.useRouteContext();
   const { kategorieOptionen } = zuordnungsOptionen(data);

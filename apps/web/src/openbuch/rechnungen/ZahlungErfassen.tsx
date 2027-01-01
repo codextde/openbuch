@@ -10,6 +10,8 @@ import { Optionsfelder } from "../../components/Optionsfelder.tsx";
 import { Select } from "../../components/Select.tsx";
 import { FormUnavailable } from "../../components/SendMailUnavailable.tsx";
 import { errorMessage, formatDate } from "../../lib/format.ts";
+import { BUCHUNG_ABGEBROCHEN } from "../../lib/use-action.ts";
+import { mitVoranmeldungFrage } from "../../lib/voranmeldung-rueckfrage.ts";
 import { createCashInvoiceEntryFn } from "../../server/functions/cash.ts";
 import { erstatteBarFn } from "../../server/functions/kasse.ts";
 import { bauabzugBuchenFn, getZahlungswege, privatZahlenFn, verrechnenFn } from "../../server/functions/openbuch-ohne-datei.ts";
@@ -126,7 +128,7 @@ function Formular({
       setBusy(false);
       onClose();
     } catch (error) {
-      setFehler({ server: errorMessage(error) });
+      if (error !== BUCHUNG_ABGEBROCHEN) setFehler({ server: errorMessage(error) });
       setBusy(false);
     }
   }
@@ -195,11 +197,11 @@ function Formular({
 }
 
 function useBuchen() {
-  const privat = useServerFn(privatZahlenFn);
+  const privat = mitVoranmeldungFrage(useServerFn(privatZahlenFn));
   const einnehmen = useServerFn(createCashInvoiceEntryFn);
   const erstatten = useServerFn(erstatteBarFn);
-  const verrechnen = useServerFn(verrechnenFn);
-  const bauabzug = useServerFn(bauabzugBuchenFn);
+  const verrechnen = mitVoranmeldungFrage(useServerFn(verrechnenFn));
+  const bauabzug = mitVoranmeldungFrage(useServerFn(bauabzugBuchenFn));
   return async (
     weg: Weg,
     zahlung: { id: string; invoiceId: string; datum: string; betrag: number },

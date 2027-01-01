@@ -4,8 +4,9 @@
  */
 
 import { ACCOUNTS, ertragKontenMitAutomatik, LOHNBUERO_ART_KEYS, LOHNBUERO_KONTEN, lohnbueroArt, voucherField, type Cents } from "@haben/core";
+import { encodeCp1252 } from "./cp1252.ts";
 import { type BruttoZeile, bruttoZeilen } from "./datev-brutto.ts";
-import { bekaemeFremdeKennung, kostenstellencode } from "./datev-kost.ts";
+import { bekaemeFremdeKennung, kostenstellencode, verschiedeneKennungen } from "./datev-kost.ts";
 import { stamp } from "./datev-stempel.ts";
 import { datevKonto, type DatevKontenangaben, kontenlaengeVon, type MitZusatz, zusatzFelder } from "./datev-zusatz.ts";
 import { type Kontozuordnung, pruefeZuordnungen, sachkontoImStapel } from "./datev-zuordnung.ts";
@@ -36,6 +37,8 @@ export interface DatevExportEntry extends MitZusatz {
   sonstigerErtrag?: boolean;
   /** Buchung einer Anlage (Eröffnung, Abschreibung, Abgang, Entnahme): Das GWG-Konto ist dort Bestand */
   anlage?: boolean;
+  /** Von Hand erfasst: Jede Zeile hat ihre eigenen Kostenstellen, auch verschiedene in Soll und Haben (#4521) */
+  vonHand?: boolean;
 }
 
 export interface DatevExportHeader extends DatevKontenangaben {
@@ -166,9 +169,13 @@ export function splitEntry(entry: DatevExportEntry, kontenrahmen: DatevExportHea
     const credit = credits[c]!;
     const amount = Math.min(debit.rest, credit.rest);
     const satz = (soll: Satzseite, haben: Satzseite) => buchungssatz(entry, kontenrahmen, soll, haben, amount, konten);
-    // Zuerst als ein Satz: Zwei verschiedene Kennungen lehnt er ab, auch wenn die andere Dimension geteilt werden müsste.
-    const gemeinsam = satz(debit, credit);
-    rows.push(...(bekaemeFremdeKennung(kontenrahmen, entry, debit, credit) ? [satz(debit, verrechnung), satz(verrechnung, credit)] : [gemeinsam]));
+    const geteilt = () => [satz(debit, verrechnung), satz(verrechnung, credit)];
+    if (entry.vonHand && verschiedeneKennungen(debit, credit)) rows.push(...geteilt());
+    else {
+      // Zuerst als ein Satz: Zwei verschiedene Kennungen lehnt er ab, auch wenn die andere Dimension geteilt werden müsste.
+      const gemeinsam = satz(debit, credit);
+      rows.push(...(bekaemeFremdeKennung(kontenrahmen, entry, debit, credit) ? geteilt() : [gemeinsam]));
+    }
     debit.rest -= amount;
     credit.rest -= amount;
     if (debit.rest === 0) d++;
@@ -338,44 +345,6 @@ function bookingLine(row: DatevBookingRow, konten: DatevKontenangaben): string {
   if (row.generalReversal) set("Generalumkehr (GU)", text("1"));
   for (const [spalte, wert] of zusatzFelder(row)) if (wert) set(spalte, wert);
   return fields.join(";");
-}
-
-/** Windows-1252, wie DATEV EXTF-Dateien erwartet; nicht darstellbare Zeichen werden zu „?“ */
-const CP1252: Record<string, number> = {
-  "€": 0x80,
-  "‚": 0x82,
-  ƒ: 0x83,
-  "„": 0x84,
-  "…": 0x85,
-  "†": 0x86,
-  "‡": 0x87,
-  ˆ: 0x88,
-  "‰": 0x89,
-  Š: 0x8a,
-  "‹": 0x8b,
-  Œ: 0x8c,
-  Ž: 0x8e,
-  "‘": 0x91,
-  "’": 0x92,
-  "“": 0x93,
-  "”": 0x94,
-  "•": 0x95,
-  "–": 0x96,
-  "—": 0x97,
-  "˜": 0x98,
-  "™": 0x99,
-  š: 0x9a,
-  "›": 0x9b,
-  œ: 0x9c,
-  ž: 0x9e,
-  Ÿ: 0x9f,
-};
-
-export function encodeCp1252(value: string): Uint8Array {
-  return Uint8Array.from(value, (ch) => {
-    const code = ch.codePointAt(0)!;
-    return CP1252[ch] ?? (code < 0x80 || (code >= 0xa0 && code <= 0xff) ? code : 0x3f);
-  });
 }
 
 /** `warnings`: Nummern, die nach dem Bereinigen dasselbe Belegfeld 1 ergeben */

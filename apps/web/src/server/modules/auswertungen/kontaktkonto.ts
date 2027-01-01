@@ -18,6 +18,7 @@ import { supplierDocuments } from "../belege/index.ts";
 import { listInvoicesOfContact, type Person, personenDerRechnungen } from "../rechnungen/index.ts";
 import { heutigerKontakt } from "../../db/openbuch/kontakte.ts";
 import { heutigerKontaktVon } from "../stammdaten/index.ts";
+import { gueltigeFassung } from "./payment-history.ts";
 
 /*
  * Kundenkonto und Lieferantenkonto (docs/kontakte.md): Belege, Zahlungen, Skonto, Ausbuchungen und Verrechnungen eines
@@ -190,7 +191,8 @@ async function lieferantenBewegungen(contactId: string, q: Db | Tx): Promise<Bew
 async function archivierteBelege(contactId: string, q: Db | Tx): Promise<number> {
   const v = schema.lexofficeVouchers;
   const [row] = await q.execute<{ anzahl: string }>(sql`select count(*) as anzahl from ${v} where ${heutigerKontakt(v.id, v.contactId)} = ${contactId}
-    and not exists (select 1 from invoices i where i.lexoffice_voucher_id = ${v.id}) and not exists (select 1 from documents d where d.lexoffice_voucher_id = ${v.id})`);
+    and not exists (select 1 from invoices i where i.lexoffice_voucher_id = ${v.id}) and not exists (select 1 from documents d where d.lexoffice_voucher_id = ${v.id})
+    and ${gueltigeFassung("lexoffice_vouchers")}`);
   return Number(row?.anzahl ?? 0);
 }
 

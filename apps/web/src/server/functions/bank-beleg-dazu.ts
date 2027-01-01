@@ -12,7 +12,9 @@ import {
   fremdbelegSchema,
   ladeBelegZumUmsatz,
 } from "../modules/belege/index.ts";
+import { mitVoranmeldungFrage } from "../modules/umsatzsteuer/index.ts";
 import { inBackground } from "./hintergrund.ts";
+import { voranmeldungenSchema } from "./schemas.ts";
 
 /* Belege vom Bankumsatz aus anlegen (modules/belege/umsatz-beleg.ts) und Fremdwährungsbelege mit ihrer Abbuchung buchen */
 
@@ -48,8 +50,10 @@ export const abbuchungenZumFremdbelegFn = createServerFn({ method: "GET" })
 
 export const bucheFremdbelegFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(fremdbelegBuchenSchema)
-  .handler(async ({ data, context }) => {
-    await bucheFremdbelegMitUmsatz(context.user.id, data);
-    return { ok: true };
-  });
+  .validator(fremdbelegBuchenSchema.and(voranmeldungenSchema))
+  .handler(({ data, context }) =>
+    mitVoranmeldungFrage(data.voranmeldungen, async () => {
+      await bucheFremdbelegMitUmsatz(context.user.id, data);
+      return { ok: true };
+    }),
+  );

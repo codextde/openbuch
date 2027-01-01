@@ -3,7 +3,7 @@ import { buildKontoauszugPdf, buildSaldenbestaetigungPdf, kontoDateiname } from 
 import type { KontoFormat, KontoSeite } from "../../../lib/konto-auswahl.ts";
 import { db } from "../../db/index.ts";
 import { buyerFrom, draftSeller } from "../rechnungen/index.ts";
-import { loadCompany, loadLetterhead, mitBriefpapier, mitEingebautemLayout } from "../stammdaten/index.ts";
+import { loadCompany, loadLetterhead, mitBriefpapier, mitEingebautemLayout, mitErsatzversuch } from "../stammdaten/index.ts";
 import { kontaktkonto, type Kontaktkonto } from "./kontaktkonto.ts";
 
 /* Dateien zum Konto eines Kontakts (docs/kontakte.md): Auszug als PDF und CSV, Saldenbestätigung zum letzten Tag des Zeitraums */
@@ -47,7 +47,7 @@ export async function kontoDatei(id: string, seite: KontoSeite, zeitraum: Zeitra
     const wessen = wessenSaldo(auszug, rechnung);
     if (!wessen) return null;
     const blatt = await blattVon(auszug, heute, wessen.buyer);
-    const pdf = await buildSaldenbestaetigungPdf({ ...blatt, stichtag, saldo: wessen.saldo, offen: wessen.offen });
+    const pdf = await mitErsatzversuch({ ...blatt, stichtag, saldo: wessen.saldo, offen: wessen.offen }, buildSaldenbestaetigungPdf);
     return { art: "pdf" as const, pdf: await mitBriefpapier(pdf, blatt), filename: kontoDateiname("saldenbestaetigung", blatt, stichtag, "pdf") };
   }
   const { konto } = auszug;
@@ -55,5 +55,6 @@ export async function kontoDatei(id: string, seite: KontoSeite, zeitraum: Zeitra
   const filename = kontoDateiname("auszug", blatt, zeitraumImDateinamen(zeitraum), format);
   if (format === "csv") return { art: "csv" as const, csv: alsCsv(auszug), filename };
   const zeilen = konto.zeilen.map((z) => ({ ...z, text: blatt.language === "en" ? z.textEn : z.text }));
-  return { art: "pdf" as const, pdf: await mitBriefpapier(buildKontoauszugPdf({ ...blatt, ...zeitraum, ...konto, zeilen }), blatt), filename };
+  const pdf = mitErsatzversuch({ ...blatt, ...zeitraum, ...konto, zeilen }, buildKontoauszugPdf);
+  return { art: "pdf" as const, pdf: await mitBriefpapier(pdf, blatt), filename };
 }

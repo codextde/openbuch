@@ -158,7 +158,7 @@ export {
   type VorlageAusBeleg,
 } from "./vorlage-aus-beleg.ts";
 export { type VorlageAusUmsatz, vorlageAusUmsatz } from "./vorlage-aus-umsatz.ts";
-export { nameZumVergleich, sichtbar as ohneUnsichtbaresSql } from "./vergleichswerte.ts";
+export { nameZumVergleich } from "./vergleichswerte.ts";
 export { RECHNUNGSREFERENZ_LAENGE, RECHNUNGSREFERENZ_ZEICHEN, rechnungsReferenzen, type RechnungsReferenzen } from "./e-rechnung-referenzen.ts";
 export { belegMitUmsatzSchema, bookDocumentMitUmhaengen, bookDocumentWithTransaction } from "./beleg-zuordnen.ts";
 export {

@@ -32,7 +32,9 @@ import {
 import { belegMitUmsatzSchema, bookDocumentMitUmhaengen } from "../modules/belege/index.ts";
 import { listCostCenters } from "../modules/kostenstellen/index.ts";
 import { loadCompany } from "../modules/stammdaten/index.ts";
+import { mitVoranmeldungFrage, mitVoranmeldungPruefung } from "../modules/umsatzsteuer/index.ts";
 import { zuordnungAuswahl } from "./bank-zuordnung.ts";
+import { voranmeldungenSchema } from "./schemas.ts";
 
 /* Erweiterungen von OpenBuch am Bankabgleich */
 
@@ -45,11 +47,13 @@ export const suchePostenFn = createServerFn({ method: "GET" })
 /** Einen Umsatz mehreren Posten zuordnen, je Posten mit Teilbetrag und auf Wunsch mit Skonto */
 export const ordneMehrereZuFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(mehrfachSchema)
-  .handler(async ({ data, context }) => {
-    await ordneMehrereZu(context.user.id, data);
-    return { ok: true };
-  });
+  .validator(mehrfachSchema.and(voranmeldungenSchema))
+  .handler(({ data, context }) =>
+    mitVoranmeldungFrage(data.voranmeldungen, async () => {
+      await ordneMehrereZu(context.user.id, data);
+      return { ok: true };
+    }),
+  );
 
 /** „Gehört das zur Rechnung …?“ an einer Abbuchung, die vor dem Buchen des Belegs da ist */
 export const beantworteZahlungFn = createServerFn({ method: "POST" })
@@ -63,20 +67,24 @@ export const beantworteZahlungFn = createServerFn({ method: "POST" })
 /** Eine Abbuchung, die schon als Kategorie gebucht ist, zu ihrem Beleg umhängen */
 export const haengeZahlungUmFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(umhaengenSchema)
-  .handler(async ({ data, context }) => {
-    await haengeZahlungUm(context.user.id, data);
-    return { ok: true };
-  });
+  .validator(umhaengenSchema.and(voranmeldungenSchema))
+  .handler(({ data, context }) =>
+    mitVoranmeldungFrage(data.voranmeldungen, async () => {
+      await haengeZahlungUm(context.user.id, data);
+      return { ok: true };
+    }),
+  );
 
 /** Den Beleg buchen und die Zahlung in derselben Transaktion zu ihm umhängen */
 export const bucheMitUmhaengenFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(belegMitUmsatzSchema)
-  .handler(async ({ data, context }) => {
-    await bookDocumentMitUmhaengen(context.user.id, data);
-    return { ok: true };
-  });
+  .validator(belegMitUmsatzSchema.and(voranmeldungenSchema))
+  .handler(({ data, context }) =>
+    mitVoranmeldungFrage(data.voranmeldungen, async () => {
+      await bookDocumentMitUmhaengen(context.user.id, data);
+      return { ok: true };
+    }),
+  );
 
 export const zahlungGehoertNichtDazuFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
@@ -92,11 +100,11 @@ export const alsRueckforderungFn = createServerFn({ method: "POST" })
   .validator(rueckforderungSchema)
   .handler(({ data, context }) => alsRueckforderung(context.user.id, data));
 
-/** Markierte Umsätze auf eine Kategorie buchen; das Ergebnis nennt, was nicht ging */
+/** Markierte Umsätze auf eine Kategorie buchen; das Ergebnis nennt, was nicht ging und wozu vorher zu fragen ist (#4413) */
 export const kategorisiereUmsaetzeFn = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(sammelKategorieSchema)
-  .handler(({ data, context }) => kategorisiereUmsaetze(context.user.id, data));
+  .validator(sammelKategorieSchema.and(voranmeldungenSchema))
+  .handler(({ data, context }) => mitVoranmeldungPruefung(data.voranmeldungen, () => kategorisiereUmsaetze(context.user.id, data)));
 
 /** Markierte Umsätze als privat buchen bzw. auf einem privaten Konto kennzeichnen */
 export const privatSammelFn = createServerFn({ method: "POST" })
