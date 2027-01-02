@@ -244,12 +244,11 @@ describe.skipIf(!testDatabaseUrl)("Angaben neben dem Beleg (Postgres)", () => {
       letterheadProfileId: null,
     });
     const { id } = await r.createFreeDeliveryNoteDraft(actor, heute);
-    const { lieferscheinangaben } = await import("../../db/openbuch/lieferscheine.ts");
-    expect((await lieferscheinangaben(db, id)).intro).toBe("Wir liefern:");
+    expect((await r.getDeliveryNote(id))!.intro).toBe("Wir liefern:");
     const lines = [{ description: "Funkmelder", quantity: 1000, unit: "Stk." }];
     const entwurf = { issueDate: heute, deliveryDate: heute, note: "", deliveryAddress: null, contactId, recipient: null, lines };
     await r.updateFreeDeliveryNoteDraft(actor, id, entwurf);
-    expect((await lieferscheinangaben(db, id)).intro).toBe("Wir liefern:");
+    expect((await r.getDeliveryNote(id))!.intro).toBe("Wir liefern:");
     await r.updateFreeDeliveryNoteDraft(actor, id, { ...entwurf, intro: "Heute für Sie:" });
     await r.finalizeDeliveryNote(actor, id);
     const [fertig] = await sql<{ document: { intro?: string } }[]>`select document from delivery_notes where id = ${id}`;

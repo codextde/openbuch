@@ -1,4 +1,4 @@
-import { formatQuantity } from "@haben/core";
+import { DELIVERY_NOTE_INTRO_MAX, formatQuantity } from "@haben/core";
 import { z } from "zod";
 import { BELEG_POSITIONEN_MAX } from "../../../../lib/belegpositionsgrenze.ts";
 import {
@@ -44,18 +44,20 @@ const lieferscheinposition = z.strictObject({
 const lieferscheinFelder = {
   datum: isoDate.optional().describe("Datum des Lieferscheins JJJJ-MM-TT, Vorgabe heute"),
   lieferdatum: isoDate.optional().describe("Tag der Lieferung JJJJ-MM-TT"),
+  kopftext: z.string().max(DELIVERY_NOTE_INTRO_MAX).optional().describe("Text über den Positionen; ohne Angabe der Standardtext aus OpenBuch"),
   fusstext: z.string().max(2000).optional().describe("Text unter den Positionen; ohne Angabe der Standardtext aus OpenBuch"),
 };
 const lieferscheinPositionen = z.array(lieferscheinposition).min(1).max(BELEG_POSITIONEN_MAX);
 
-const LIEFERSCHEIN_NAMEN: Namen = { note: "fusstext", issueDate: "datum", deliveryDate: "lieferdatum" };
+const LIEFERSCHEIN_NAMEN: Namen = { intro: "kopftext", note: "fusstext", issueDate: "datum", deliveryDate: "lieferdatum" };
 
 type LieferscheinEingabe = z.output<z.ZodObject<typeof lieferscheinFelder>> & { positionen?: z.output<typeof lieferscheinPositionen> };
 
-const lieferscheinBody = ({ datum, lieferdatum, fusstext, positionen }: LieferscheinEingabe) =>
+const lieferscheinBody = ({ datum, lieferdatum, kopftext, fusstext, positionen }: LieferscheinEingabe) =>
   genannte({
     issueDate: datum,
     deliveryDate: lieferdatum,
+    intro: kopftext,
     note: fusstext,
     lines: positionen?.map((p) =>
       genannte({

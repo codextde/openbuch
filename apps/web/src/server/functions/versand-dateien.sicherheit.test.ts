@@ -17,7 +17,14 @@ const rechnungen = vi.hoisted(() => ({
 }));
 vi.mock("../modules/rechnungen/index.ts", async () => {
   const { z } = await import("zod");
-  return { ...rechnungen, invoiceMailSchema: z.any(), manualDispatchSchema: z.any(), outgoingMailSchema: z.any(), uebersichtMailSchema: z.any() };
+  return {
+    ...rechnungen,
+    bestaetigungMailSchema: z.any(),
+    invoiceMailSchema: z.any(),
+    manualDispatchSchema: z.any(),
+    outgoingMailSchema: z.any(),
+    uebersichtMailSchema: z.any(),
+  };
 });
 const { sendDocumentMail, planDocumentMail } = await import("./invoice-mail.ts");
 

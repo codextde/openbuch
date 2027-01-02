@@ -51,7 +51,7 @@ function vorGruss(body: string, satz: string): string {
 }
 
 /** Zeilen, die nur aus dem Platzhalter bestehen, fallen ohne Portal ganz weg, sonst nur er selbst */
-const ohneKundenlink = (body: string) =>
+export const ohneKundenlink = (body: string) =>
   body.includes(MUSTER)
     ? body
         .split("\n")

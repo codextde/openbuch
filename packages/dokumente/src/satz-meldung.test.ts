@@ -5,7 +5,7 @@ vi.mock("./render-client.ts", async (original) => ({ ...(await original<typeof i
 
 const { RenderLimitError, RenderProcessError } = await import("./render-client.ts");
 const { characterInPdf, embedsInPdf, setzeVorlage } = await import("./satz.ts");
-const { glypheFehlt } = await import("./ersatzzeichen.ts");
+const { ZeichenFehler } = await import("./zeichen-fehler.ts");
 
 const ABGESTUERZT = "Der Render-Prozess wurde unerwartet beendet.";
 const ZU_GROSS = "Das Rendern hat das Speicherlimit von 4096 MB überschritten.";
@@ -43,13 +43,12 @@ describe("Meldung, wenn der Render-Prozess endet", () => {
     expect(warnung).not.toHaveBeenCalled();
   });
 
-  it("nennt ein Zeichen ohne Glyphe, und glypheFehlt erkennt den Fall an der fertigen Meldung (#4418)", async () => {
-    renderPdf.mockRejectedValueOnce(new Error('the text `"東"` could not be displayed with any font'));
+  it("nennt das Zeichen ohne Glyphe und den Text aus den Daten der Vorlage, ohne Warnung (#4573)", async () => {
+    renderPdf.mockRejectedValue(new Error('the text `"G"` could not be displayed with font `"IBM Plex Sans"`'));
     const fehler = await kassenbuch().catch((error: unknown) => error);
-    expect(String(fehler)).toMatch(/Die Schrift enthält „東“ nicht/);
-    expect(glypheFehlt(fehler)).toBe(true);
-    renderPdf.mockRejectedValueOnce(new RenderProcessError(ABGESTUERZT));
-    expect(glypheFehlt(await kassenbuch().catch((error: unknown) => error))).toBe(false);
+    expect(fehler).toBeInstanceOf(ZeichenFehler);
+    expect(String(fehler)).toContain("Haben kann das Zeichen „G“ (U+0047) nicht drucken. Es steht in „Nordwerk GmbH“.");
+    expect(warnung).not.toHaveBeenCalled();
   });
 
   it("hält ein Bild nur dann für ungeeignet, wenn Typst es ablehnt", async () => {

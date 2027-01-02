@@ -10,7 +10,7 @@
 .wege-monat { line-height: var(--control-h); }
 .wege-ergebnis { display: flex; flex-direction: column; gap: 8px; margin: 0; max-width: 480px; }
 .wege-ergebnis > div { display: flex; justify-content: space-between; gap: 16px; }
-.wege-ergebnis dt { color: var(--ink-2); }
+.wege-ergebnis dt { color: var(--muted); }
 .wege-ergebnis dd { margin: 0; }
 .wege-ergebnis > .wege-gesamt { padding-top: 8px; border-top: 1px solid var(--line); font-weight: 600; }
 .wege-ergebnis > .wege-gesamt dt { color: var(--ink); }

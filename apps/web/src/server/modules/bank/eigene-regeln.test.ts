@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { actor, firma, rechnung, umgebung, umsatz } from "../auswertungen/test-korrektur-ausbuchung.ts";
 import { testDatabaseUrl } from "../../test-db.ts";
 import { automatischZuordnen } from "./auto-zuordnung.ts";
+import { regelAngebot } from "./regel-vorgabe.ts";
 import { eigeneRegeln, listRegeln, loescheRegel, type RegelInput, regelSchema, regelTreffer, speichereRegel } from "./eigene-regeln.ts";
 import { umsatzMit } from "../auswertungen/test-umsatz.ts";
 import { lehneVorschlagAb } from "./vorschlag-ablehnen.ts";
@@ -48,6 +49,32 @@ describe.skipIf(!testDatabaseUrl)("Eigene Regeln und abgelehnte Vorschläge (Pos
     expect((await liste(fremd)).open).toBe(-590);
     const [zuordnung] = await u.sql<{ id: string }[]>`select id from allocations`;
     await u.bank.reverseAllocation(actor, zuordnung!.id, "2026-10-01");
+    expect((await automatischZuordnen()).gebucht).toBe(0);
+  });
+
+  it("was eine Regel bucht, lehrt nichts und zählt nicht für das Angebot einer neuen Regel (#4497)", async () => {
+    const id = await regel({ automatisch: true });
+    const [erster] = [
+      await umsatz(u, -500, "2026-09-01", "Telekom"),
+      await umsatz(u, -500, "2026-09-02", "Telekom"),
+      await umsatz(u, -500, "2026-09-03", "Telekom"),
+    ];
+    expect((await automatischZuordnen()).gebucht).toBe(3);
+    expect(await u.sql`select distinct from_rule from allocations`).toEqual([{ from_rule: true }]);
+    await loescheRegel(actor, id);
+    expect((await liste(await umsatz(u, -500, "2026-10-01", "Telekom"))).hint).toBe("belegFehlt");
+    expect(await regelAngebot((await u.bank.transactionDetail(erster))!)).toBeNull();
+  });
+
+  it("mit archivierter Kostenstelle schlägt sie nichts vor, statt ohne sie zu buchen (#4522)", async () => {
+    const [stelle] = await u.sql<
+      { id: string }[]
+    >`insert into cost_centers (dimension, code, name, created_by) values ('kost1', 'R11', 'Altes Büro', 'test') returning id`;
+    await regel({ kost1Id: stelle!.id, automatisch: true });
+    const id = await umsatz(u, -500, "2026-10-01", "Telekom");
+    expect((await liste(id)).hint).toBe("vorschlag");
+    await u.sql`update cost_centers set archived_at = now()`;
+    expect((await liste(id)).hint).toBe("belegFehlt");
     expect((await automatischZuordnen()).gebucht).toBe(0);
   });
 

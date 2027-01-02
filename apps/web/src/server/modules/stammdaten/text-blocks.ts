@@ -32,7 +32,7 @@ export const textBlockInputSchema = z.object({
 
 export type TextBlockInput = z.input<typeof textBlockInputSchema>;
 
-/** Was gegen den Standard spricht: Ein Standard gilt für alle Kunden, und eine Textzeile fügt man von Hand ein */
+/** Was gegen den Standard spricht: Er gilt für alle Kunden, ein Markenprofil gibt es nur an ihm, und eine Textzeile fügt man von Hand ein */
 function standardProblem(values: z.output<typeof textBlockInputSchema>): string | null {
   if (!values.standardFuer) return values.letterheadProfileId ? "Ein Markenprofil passt nur zu einem Standard; wähle zuerst, wofür er gilt." : null;
   if (values.kind === "zeile") return "Eine Textzeile fügst du von Hand ein; Standard sind nur Kopf- und Fußtexte.";

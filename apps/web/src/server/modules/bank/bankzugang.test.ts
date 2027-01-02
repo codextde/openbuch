@@ -53,6 +53,8 @@ describe.skipIf(!testDatabaseUrl)("Zugang zur Bank über FinTS (Postgres)", () =
               ref: "K1",
               fremd: { betrag: "100,00", waehrung: "USD", kurs: "1,0823" },
             },
+            // Kauf vor dem ersten Tag des Kontos, erst danach gebucht (#4626)
+            { kauf: "2025-12-30", gebucht: "2026-01-02", betrag: "-10,00", name: "Hafenshop", zweck: "Silvester", ref: "K0" },
           ],
         },
       ],
@@ -84,6 +86,7 @@ describe.skipIf(!testDatabaseUrl)("Zugang zur Bank über FinTS (Postgres)", () =
     ]);
     const fertig = await vorgang.vorgangFortsetzen(ACTOR, konten.vorgang, { konten: [GIRO, "KARTE1234"] });
     expect(fertig).toMatchObject({ art: "fertig", ok: true, neu: 2 });
+    expect(fertig).toHaveProperty("hinweise", expect.arrayContaining(["Testbank Visa Business …1234: 1 Umsatz vor dem 01.01.2026 nicht übernommen."]));
 
     expect(await konto("kreditkarte")).toMatchObject({ card_last4: "1234", iban: null, name: "Testbank Visa Business …1234" });
     const [umsatz] =

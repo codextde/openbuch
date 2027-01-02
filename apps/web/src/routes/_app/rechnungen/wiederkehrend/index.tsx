@@ -12,7 +12,7 @@ import { NoticeBanner } from "../../../../components/NoticeBanner.tsx";
 import { useAction } from "../../../../lib/use-action.ts";
 import { getRecurringList, runRecurringNow } from "../../../../server/functions/recurring.ts";
 import { RecurringInvoiceStatus } from "../../../../components/RecurringStatus.tsx";
-import { Trait } from "../../../../components/Status.tsx";
+import { Badge } from "../../../../components/Status.tsx";
 import { aenderungsMerkmal, SerienAngleichen } from "../../../../openbuch/positionen/SerienAngleichen.tsx";
 import { getGeaenderteVorlagen } from "../../../../server/functions/openbuch-belegstand.ts";
 
@@ -118,7 +118,7 @@ function RecurringPage() {
                   {geaendert
                     .filter(({ id }) => id === recurring.id)
                     .map((vorlage) => (
-                      <Trait key={vorlage.id}>{aenderungsMerkmal(vorlage)}</Trait>
+                      <Badge key={vorlage.id}>{aenderungsMerkmal(vorlage)}</Badge>
                     ))}
                   <div className="small muted">
                     {recurring.mode === "festschreiben" ? (recurring.sendByMail ? "wird festgeschrieben und gemailt" : "wird festgeschrieben") : "als Entwurf"}

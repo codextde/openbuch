@@ -74,7 +74,7 @@
 .lohn-verlauf:empty { display: none; }
 .tage-wahl { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px 12px; }
 .lohn-verlauf p { margin: 0; }
-.lohn-verlauf li li { color: var(--ink-2); overflow-wrap: anywhere; }
+.lohn-verlauf li li { color: var(--muted); overflow-wrap: anywhere; }
 @media (max-width: 480px) {
   .lohn-verlauf > li, .akte-zeile { flex-wrap: wrap; }
   :is(.lohn-verlauf > li, .akte-zeile) > :first-child { flex: 1 1 200px; }
@@ -147,7 +147,7 @@
 .kategorie-fenster > .field { flex: none; }
 .kategorie-liste { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; margin-inline: calc(-1 * var(--dialog-pad)); padding: 0 var(--dialog-pad) 16px; border-top: 1px solid var(--line); }
 .kategorie-liste > p { margin: 16px 0 0; }
-.kategorie-liste h3 { margin: 20px 0 4px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.kategorie-liste h3 { margin: 20px 0 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .kategorie-liste ul { list-style: none; margin: 0; padding: 0; }
 .kategorie-eintrag { border-top: 1px solid var(--line); }
 .kategorie-eintrag:first-child { border-top: 0; }
@@ -294,8 +294,8 @@
 .abwesend-kalender th { font-weight: 400; text-align: left; }
 .abwesend-kalender th[scope="row"], .abwesend-kalender thead th:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); padding-right: 12px; white-space: nowrap; }
 .abwesend-kalender thead th { color: var(--muted); }
-.abwesend-kalender .tag { min-width: 26px; height: 28px; padding: 0; text-align: center; font-variant-numeric: tabular-nums; }
-.abwesend-kalender td.tag { border-radius: var(--small-radius); box-shadow: inset 0 0 0 1px var(--line); }
+.abwesend-kalender .kalendertag { min-width: 26px; height: 28px; padding: 0; text-align: center; font-variant-numeric: tabular-nums; }
+.abwesend-kalender td.kalendertag { border-radius: var(--small-radius); box-shadow: inset 0 0 0 1px var(--line); }
 .abwesend-kalender td.num { padding-left: 12px; text-align: right; white-space: nowrap; }
 .abwesend-kalender td[data-ton="ausserhalb"] { box-shadow: none; }
 :is(.abwesend-kalender td, .abwesend-muster)[data-ton="frei"] { background: var(--line); }

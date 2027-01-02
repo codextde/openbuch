@@ -19,6 +19,7 @@ export function zuordnung(
   const { mode, directKind, darlehen, kategorie, steuer, best, candidate, overpaymentId, postenWahl } = wahl;
   const base = { transactionId: tx.id, offen: tx.open, amount, reassignsId, partnerNumber };
   if (mode === "direct") {
+    const regel = wahl.regelId ? { regelId: wahl.regelId } : {};
     const direkt = { ...base, note: wahl.note.trim() || undefined };
     const kostenstellen = mitKostenstellenWahl(directKind) ? wahl.kostenZumBuchen : undefined;
     if (directKind === "darlehen") {
@@ -31,10 +32,21 @@ export function zuordnung(
     }
     if (directKind === "kategorie" || directKind === "aufladung") {
       const buchung = direktKategorie(directKind, tx.id, amount, kategorie);
-      return () => allocateFn({ data: { ...buchung, offen: tx.open, reassignsId, partnerNumber, note: direkt.note, ...kostenstellen } });
+      return () =>
+        allocateFn({
+          data: {
+            ...buchung,
+            ...regel,
+            offen: tx.open,
+            reassignsId,
+            partnerNumber,
+            note: direkt.note,
+            ...kostenstellen,
+          },
+        });
     }
     if (directKind !== "steuer")
-      return () => allocateFn({ data: { ...direkt, kind: directKind, ownAccountId: direktkontoZumBuchen(wahl.direktkonto), ...kostenstellen } });
+      return () => allocateFn({ data: { ...direkt, ...regel, kind: directKind, ownAccountId: direktkontoZumBuchen(wahl.direktkonto), ...kostenstellen } });
     const angabe = steuerangabe(steuer);
     return angabe ? () => allocateFn({ data: { ...direkt, kind: "steuer", steuer: angabe } }) : undefined;
   }

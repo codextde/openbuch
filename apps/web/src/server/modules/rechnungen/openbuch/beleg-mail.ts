@@ -20,22 +20,21 @@ import { blindCopy, type InvoiceMail, invoiceMailSchema, pflichtangaben, signatu
 import { adresseVomBeleg, ansprechpartnerEmailOf, empfaengerMitQuelle } from "../mail-empfaenger.ts";
 import { belegVersand, mailChoices, markenAbsender } from "../mail-vorlagen.ts";
 import { quoteValues } from "../mail-werte.ts";
-import { loadOrderConfirmationPdf } from "./bestaetigung-datei.ts";
 import { listQuoteAttachments, quoteAttachmentsForMail } from "../quote-attachments.ts";
 import { getQuote } from "../quotes-read.ts";
 import { mailNamen } from "./mail-namen.ts";
 import { mitDateien } from "./versand-dateien.ts";
 
 /*
- * Auftragsbestätigung und Lieferschein per E-Mail, dazu der Entwurf einer Rechnung oder eines Angebots vorab zur Durchsicht: mit dem
- * Vermerk „ENTWURF“, ohne XML, und der Beleg bleibt Entwurf.
+ * Lieferschein per E-Mail, dazu der Entwurf einer Rechnung oder eines Angebots vorab zur Durchsicht: mit dem Vermerk „ENTWURF“, ohne
+ * XML, und der Beleg bleibt Entwurf.
  */
 
-export type BelegMailArt = "bestaetigung" | "lieferschein" | "rechnungsentwurf" | "angebotsentwurf";
+export type BelegMailArt = "lieferschein" | "rechnungsentwurf" | "angebotsentwurf";
 type Anhangszeile = { id: string; filename: string; size: number };
 
 interface Sendbar {
-  kind: "bestaetigung" | "lieferschein" | "entwurf";
+  kind: "lieferschein" | "entwurf";
   language: MailLanguage;
   contactId: string | null;
   buyer: Buyer;
@@ -43,7 +42,7 @@ interface Sendbar {
   marke: Parameters<typeof belegVersand>[0];
   werte: Record<string, string>;
   /** Mit Kundenlink nur, was festgeschrieben ist */
-  link: "auftragsbestaetigung" | "lieferschein" | null;
+  link: "lieferschein" | null;
   datei: () => Promise<{ pdf: Uint8Array; filename: string } | null>;
   /** Anhänge am Entwurf */
   anhaenge?: { liste: Anhangszeile[]; laden: typeof attachmentsForMail };
@@ -51,21 +50,6 @@ interface Sendbar {
 
 const FEHLT = "Diesen Beleg gibt es nicht mehr oder er hat sich geändert. Lade die Seite neu.";
 const zeilen = (liste: Anhangszeile[]) => liste.map(({ id, filename, size }) => ({ id, filename, size }));
-
-async function bestaetigung(id: string): Promise<Sendbar> {
-  const t = schema.orderConfirmations;
-  const [row] = await db.select({ number: t.number, issueDate: t.issueDate, contactId: t.contactId, document: t.document }).from(t).where(eq(t.id, id));
-  if (!row) throw new MailError(FEHLT);
-  const { buyer, seller, title, totals, currency, language = "de" } = row.document;
-  const w = texts(language, currency);
-  return {
-    kind: "bestaetigung",
-    ...{ language, contactId: row.contactId, buyer, marke: { seller } },
-    werte: { art: title ?? w.confirmation, nummer: row.number, datum: w.date(row.issueDate), betrag: w.money(totals.gross) },
-    link: "auftragsbestaetigung",
-    datei: () => loadOrderConfirmationPdf(id),
-  };
-}
 
 async function lieferschein(id: string): Promise<Sendbar> {
   const t = schema.deliveryNotes;
@@ -122,11 +106,11 @@ async function angebotsentwurf(id: string): Promise<Sendbar> {
   };
 }
 
-const LADEN: Record<BelegMailArt, (id: string) => Promise<Sendbar>> = { bestaetigung, lieferschein, rechnungsentwurf, angebotsentwurf };
+const LADEN: Record<BelegMailArt, (id: string) => Promise<Sendbar>> = { lieferschein, rechnungsentwurf, angebotsentwurf };
 export const ladeBelegMail = (art: BelegMailArt, id: string) => LADEN[art](id);
 
 /** Nie das Postfach für E-Rechnungen: Dort liest niemand einen Entwurf oder Lieferschein */
-async function empfaenger({ buyer, contactId }: Sendbar) {
+export async function belegEmpfaenger({ buyer, contactId }: Pick<Sendbar, "buyer" | "contactId">) {
   // Korrektur oder Ersatz einer Rechnung hinter einem Sammelkontakt (#4486): nur die Adresse des Empfängers
   if (buyer.empfaenger && buyer.empfaenger.name === buyer.name) {
     const to = adresseVomBeleg(buyer);
@@ -143,7 +127,7 @@ export async function belegMailDraft(art: BelegMailArt, id: string, senderName =
   const werte = { ...beleg.werte, ...mailNamen(beleg.buyer, beleg.language) };
   const vorschlaege = mailChoices(versand, beleg.kind, beleg.language, werte, senderName);
   const templates = beleg.link ? await vorschlagMitKundenlink(vorschlaege, "rechnung", beleg.language) : vorschlaege;
-  const ziel = await empfaenger(beleg);
+  const ziel = await belegEmpfaenger(beleg);
   return {
     to: ziel.to,
     empfaengerQuelle: ziel.quelle,
@@ -171,7 +155,7 @@ export async function sendBelegMail(actor: string, art: BelegMailArt, id: string
     ...((await beleg.anhaenge?.laden(id, mail.attachmentIds)) ?? []),
   ];
   const attachments = await mitDateien(beleg, mail, eigene);
-  const bezug = { bestaetigung: { auftragsbestaetigungId: id }, lieferschein: { lieferscheinId: id }, entwurf: { entwurfId: id } }[beleg.kind];
+  const bezug = { lieferschein: { lieferscheinId: id }, entwurf: { entwurfId: id } }[beleg.kind];
   const senden = ({ subject, body }: { subject: string; body: string }) =>
     send(actor, {
       kind: beleg.kind,

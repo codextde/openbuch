@@ -5,7 +5,7 @@ import { type Lieferscheinangaben, lieferscheinangaben, lieferscheinangabenJe, s
 import { uebernommenesMarkenprofil } from "../beleg-markenprofil.ts";
 import { lieferscheinprofil } from "../delivery-notes-free.ts";
 
-/* Titel, Einleitung und Markenprofil eines Lieferscheins (db/openbuch/lieferscheine.ts), dazu der Bezug einer Korrektur */
+/* Titel und Markenprofil eines Lieferscheins (db/openbuch/lieferscheine.ts), dazu der Bezug einer Korrektur */
 
 type DraftRow = typeof schema.deliveryNoteDrafts.$inferSelect;
 /** Aus der Vorschau; was fehlt, gilt wie gespeichert */
@@ -26,18 +26,17 @@ async function korrekturbezug(q: Db | Tx, id: string | null | undefined) {
 export async function lieferscheinkopf(q: Db | Tx, draft: Pick<DraftRow, "id" | "replacesId"> & Kopfangaben) {
   const replaces = await korrekturbezug(q, draft.replacesId);
   const gespeichert = await lieferscheinangaben(q, draft.id);
-  const intro = draft.intro ?? gespeichert.intro;
   const title = draft.title === undefined ? gespeichert.title : draft.title;
   return {
-    kopf: { ...(replaces ? { replaces } : {}), ...(title ? { title } : {}), ...(intro.trim() ? { intro } : {}) },
+    kopf: { ...(replaces ? { replaces } : {}), ...(title ? { title } : {}) },
     letterheadProfileId: draft.letterheadProfileId === undefined ? gespeichert.letterheadProfileId : draft.letterheadProfileId,
   };
 }
 
 /** Kopf eines Entwurfs zur Auftragsbestätigung: das Markenprofil ist ihres */
-export async function kopfAusBestaetigung(tx: Tx, id: string, kopf: Pick<Kopfangaben, "intro" | "title">, seller: Seller): Promise<void> {
+export async function kopfAusBestaetigung(tx: Tx, id: string, title: string | null | undefined, seller: Seller): Promise<void> {
   const letterheadProfileId = (await uebernommenesMarkenprofil(tx, { letterheadProfileId: null, seller })) ?? null;
-  await setzeLieferscheinangaben(tx, id, { ...kopf, letterheadProfileId });
+  await setzeLieferscheinangaben(tx, id, { title, letterheadProfileId });
 }
 
 /** Markenprofil beim Speichern eines freien Entwurfs; undefined = es kommt aus Rechnung oder Angebot und bleibt */

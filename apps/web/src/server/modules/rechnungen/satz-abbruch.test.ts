@@ -45,7 +45,7 @@ describe.skipIf(!testDatabaseUrl)("Festschreiben, wenn der Render-Prozess abbric
 
     expect(erste.status).toBe("rejected");
     expect(userMessage((erste as PromiseRejectedResult).reason)).toMatch(
-      /^Rechnungs-PDF konnte nicht erzeugt werden: .*(ungewöhnlichen Zeichen|Die Schrift enthält)/,
+      /^(Rechnungs-PDF konnte nicht erzeugt werden: .*ungewöhnlichen Zeichen|Haben kann das Zeichen)/,
     );
     expect(zweite).toMatchObject({ status: "fulfilled", value: { status: "final" } });
 

@@ -8,7 +8,7 @@ import type { Rechte } from "../openbuch/rechte/bereiche.ts";
 import { createPasswordLinkFn, revokePasswordLinkFn, type getZugaenge } from "../server/functions/zugang.ts";
 import { Field } from "./Field.tsx";
 import { type ActionMenuItem, MoreActionsMenu } from "./MoreActionsMenu.tsx";
-import { Status, Trait } from "./Status.tsx";
+import { Status, Badge } from "./Status.tsx";
 
 export type Account = Extract<Awaited<ReturnType<typeof getZugaenge>>, { mode: "lokal" }>["accounts"][number];
 export type Aktion = (userId: string, action: "sperren" | "entsperren" | "entfernen" | "passwortErlauben", success: string, danach?: () => void) => void;
@@ -142,8 +142,8 @@ function Angaben({ account, rechte, unterlagen, zulassenId }: { account: Account
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0, flex: "1 1 0" }}>
       <span style={{ fontWeight: 500, overflowWrap: "anywhere" }}>
-        {account.name} {account.role && <Trait>{zugangLabel(account.role, rechte)}</Trait>} {unterlagen && <Trait>eigene Unterlagen</Trait>}{" "}
-        {account.passwordLoginDisabledAt && <Trait>nur Passkey</Trait>}{" "}
+        {account.name} {account.role && <Badge>{zugangLabel(account.role, rechte)}</Badge>} {unterlagen && <Badge>eigene Unterlagen</Badge>}{" "}
+        {account.passwordLoginDisabledAt && <Badge>nur Passkey</Badge>}{" "}
         {account.lockedAt && (
           <Status tone="warn" emphasis="notice" inline>
             Gesperrt
