@@ -1,7 +1,7 @@
 /* Zeitleiste am Kontakt, Aufgaben, Kommentare und Benachrichtigungen */
 .stack-klein { display: grid; gap: 8px; }
 .stack-klein > p { margin: 0; }
-.kontakt-kurz { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: -4px 0 0; padding: 0; list-style: none; color: var(--ink-2); font-size: 14px; }
+.kontakt-kurz { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: -4px 0 0; padding: 0; list-style: none; font-size: 14px; }
 .kontakt-kurz > li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 28px; overflow-wrap: anywhere; }
 .kontakt-kurz svg { color: var(--muted); }
 .kontakt-angaben { margin-top: 16px; }

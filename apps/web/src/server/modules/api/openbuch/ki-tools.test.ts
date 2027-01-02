@@ -208,10 +208,11 @@ describe.skipIf(!testDatabaseUrl)("KI-Assistent: weitere Werkzeuge (Postgres)", 
       neuAngelegt: false,
       id: frei.id,
     });
-    expect(await ruf(token, "lieferschein_entwurf_aendern", { id: frei.id, fusstext: "Rückgabe bis Januar" })).toMatchObject({
+    expect(await ruf(token, "lieferschein_entwurf_aendern", { id: frei.id, kopftext: "Zur Ansicht", fusstext: "Rückgabe bis Januar" })).toMatchObject({
       id: frei.id,
       positionen: [{ menge: "1 Stk." }],
     });
+    expect((await t.sql`select intro, note from delivery_note_drafts where id = ${frei.id}`)[0]).toEqual({ intro: "Zur Ansicht", note: "Rückgabe bis Januar" });
 
     const eingabe = rechnungen.orderConfirmationInputSchema.parse({
       contactId: kundeId,

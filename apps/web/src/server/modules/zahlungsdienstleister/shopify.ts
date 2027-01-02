@@ -1,6 +1,8 @@
 import { SHOPIFY_NICHT_UNTERSTUETZT, shopifyBewegung, shopLieferung } from "@haben/import";
 import { z } from "zod";
+import { berlinTimestamp } from "../bank/index.ts";
 import type { PspAdapter } from "./adapter.ts";
+import { deutschesFenster } from "./deutsches-fenster.ts";
 import { minusDays, utcDay } from "./regeln.ts";
 import {
   SHOP_FELDER,
@@ -42,10 +44,7 @@ export const shopifyAdapter: PspAdapter<ShopZugang, Config> = {
       throw shopFehler("Shopify", "shopify", error);
     }
   },
-  fenster(fetchFrom, now) {
-    const dateTo = utcDay(now);
-    return { dateFrom: [fetchFrom, dateTo].sort()[0]!, dateTo };
-  },
+  fenster: deutschesFenster,
   async holen(zugang, _config, { accountId, dateFrom, dateTo, now }) {
     const transaktionen = await shopifyGuthabenVon(zugang).bewegungen(dateFrom, dateTo);
     const gelesen = transaktionen.map((t) => ({ id: t.id.split("/").at(-1)!, tag: t.transactionDate.slice(0, 10), ergebnis: shopifyBewegung(t) }));
@@ -59,6 +58,7 @@ export const shopifyAdapter: PspAdapter<ShopZugang, Config> = {
       von: dateFrom,
       bis: dateTo,
       jetzt: now,
+      abgerufen: berlinTimestamp(now),
       bewegungen,
       offen,
     });

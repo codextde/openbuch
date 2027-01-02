@@ -8,10 +8,9 @@ export const lieferscheinAngebote = pgTable("openbuch_delivery_note_quotes", {
   quoteId: uuid("quote_id").notNull(),
 });
 
-/** Einleitung, eigener Titel und Markenprofil eines Lieferscheinentwurfs; festgeschrieben stehen sie im Dokument */
+/** Eigener Titel und Markenprofil eines Lieferscheinentwurfs; festgeschrieben stehen sie im Dokument */
 const entwuerfe = pgTable("delivery_note_drafts", {
   id: uuid("id").primaryKey(),
-  intro: text("intro").notNull(),
   title: text("title"),
   /** Nur ohne vorausgehenden Beleg, sonst gilt dessen Profil; null = Standardprofil */
   letterheadProfileId: uuid("letterhead_profile_id"),
@@ -19,7 +18,7 @@ const entwuerfe = pgTable("delivery_note_drafts", {
 
 export type Lieferscheinangaben = Omit<typeof entwuerfe.$inferSelect, "id">;
 
-const OHNE_ANGABEN: Lieferscheinangaben = { intro: "", title: null, letterheadProfileId: null };
+const OHNE_ANGABEN: Lieferscheinangaben = { title: null, letterheadProfileId: null };
 
 /** Angaben je Entwurf, dazu das Angebot, aus dem er ohne Auftragsbestätigung entstanden ist */
 export async function lieferscheinangabenJe(q: Db | Tx, ids: string[]) {

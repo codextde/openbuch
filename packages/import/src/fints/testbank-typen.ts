@@ -77,6 +77,8 @@ export interface FintsTestbank {
     flickercode: string | null;
     /** Wiederholt eine abgelehnte PIN im Text der Ablehnung */
     pinImText: boolean;
+    /** HKKAZ: liefert alle Umsätze, auch die vor dem angefragten Tag (Speicherstadt/haben#4626) */
+    liefertAlles: boolean;
     /** HKKAZ: :61: ohne Kundenreferenz, die SWIFT MT940 verlangt (sonst NONREF); lib-fints kann das MT940 dann nicht lesen */
     mt940Unlesbar: boolean;
     /**

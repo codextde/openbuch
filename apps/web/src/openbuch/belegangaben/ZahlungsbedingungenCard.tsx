@@ -5,7 +5,7 @@ import { type ActionMenuItem, MoreActionsMenu } from "../../components/MoreActio
 import { EinklappAbschnitt } from "../../components/firma/EinklappAbschnitt.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { PlanTemplatesCard } from "../../components/PlanTemplatesCard.tsx";
-import { Trait } from "../../components/Status.tsx";
+import { Badge } from "../../components/Status.tsx";
 import { useAction } from "../../lib/use-action.ts";
 import { useBereichAktiv } from "../../lib/use-bereich.ts";
 import {
@@ -130,7 +130,7 @@ function ZahlungsbedingungenCard({ stand, neuLaden }: KartenProps & { stand: Sta
                 <button type="button" className="link-button" onClick={() => setOffen(b)}>
                   {b.name}
                 </button>{" "}
-                {b.isDefault && <Trait>Standard</Trait>}
+                {b.isDefault && <Badge>Standard</Badge>}
                 <div className="small muted">
                   {zielKurz(b)}
                   {(b.textDe || b.textEn) && " · eigener Satz"}

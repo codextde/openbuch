@@ -2,6 +2,8 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import {
   belegMailDraft,
+  bestaetigungMailDraft,
+  bestaetigungMailSchema,
   cancelScheduledMail,
   dateienAusFormular,
   dismissUndelivered,
@@ -18,6 +20,7 @@ import {
   ruecknahmeMailDraft,
   scheduleDraft,
   sendBelegMail,
+  sendBestaetigungMail,
   sendDunningMail,
   sendInvoiceMail,
   sendOffeneRechnungenMail,
@@ -35,30 +38,45 @@ import { today } from "../today.ts";
 import { detailId } from "./schemas.ts";
 
 /** Beleg ohne Zahlung und Entwurf zur Durchsicht (openbuch/beleg-mail.ts) */
-const BELEGE = ["bestaetigung", "lieferschein", "rechnungsentwurf", "angebotsentwurf"] as const;
+const BELEGE = ["lieferschein", "rechnungsentwurf", "angebotsentwurf"] as const;
 
-/** Bei der Übersicht offener Rechnungen (#4060) ist `id` der Kontakt, bei der Rücknahme die zurückgenommene Mahnung, sonst der Beleg */
+/**
+ * Bei der Übersicht offener Rechnungen (#4060) ist `id` der Kontakt, bei der Auftragsbestätigung auf Abruf (#4386) das Angebot, bei
+ * der Rücknahme die zurückgenommene Mahnung, sonst der Beleg
+ */
 const target = z.object({
-  kind: z.enum(["rechnung", "mahnung", "angebot", "nachfassen", "uebersicht", "ratenzahlung", "ruecknahme", ...BELEGE]),
+  kind: z.enum([
+    "rechnung",
+    "mahnung",
+    "angebot",
+    "nachfassen",
+    "auftragsbestaetigung",
+    "abrufbestaetigung",
+    "uebersicht",
+    "ratenzahlung",
+    "ruecknahme",
+    ...BELEGE,
+  ]),
   id: z.uuid(),
 });
 
 /** Der geplante Versand, wie ihn die Seite zeigte (#4062) */
 const seen = z.object({ id: z.uuid(), unresolved: z.boolean() }).nullable().default(null);
 
-/** Rechnung und Angebot kennen Zusatzanhänge zur Auswahl, Mahnung und Ratenzahlung (#4065) nicht */
+/** Rechnung und Angebot kennen Zusatzanhänge zur Auswahl, Auftragsbestätigung (#4386), Mahnung und Ratenzahlung (#4065) nicht */
 const outgoing = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("rechnung"), id: z.uuid(), mail: invoiceMailSchema, seen }),
   z.object({ kind: z.literal("mahnung"), id: z.uuid(), mail: outgoingMailSchema }),
   z.object({ kind: z.literal("angebot"), id: z.uuid(), mail: invoiceMailSchema, seen }),
   z.object({ kind: z.literal("nachfassen"), id: z.uuid(), mail: invoiceMailSchema }),
+  z.object({ kind: z.enum(["auftragsbestaetigung", "abrufbestaetigung"]), id: z.uuid(), mail: bestaetigungMailSchema }),
   z.object({ kind: z.literal("uebersicht"), id: z.uuid(), mail: uebersichtMailSchema }),
   z.object({ kind: z.literal("ratenzahlung"), id: z.uuid(), mail: outgoingMailSchema }),
   z.object({ kind: z.literal("ruecknahme"), id: z.uuid(), mail: outgoingMailSchema }),
   z.object({ kind: z.enum(BELEGE), id: z.uuid(), mail: invoiceMailSchema }),
 ]);
 
-/** Planen lassen sich Rechnung und Angebot, weder Mahnung noch Nachfassen (#4062) */
+/** Planen lassen sich Rechnung und Angebot, weder Auftragsbestätigung noch Mahnung oder Nachfassen (#4062) */
 const plannable = z.object({ kind: z.enum(["rechnung", "angebot"]), id: z.uuid() });
 
 /** Vorschlag für Empfänger, Betreff und Text samt Anhängen */
@@ -74,6 +92,7 @@ export const getMailDraft = createServerFn({ method: "GET" })
     if (data.kind === "ratenzahlung") return ratenzahlungMailDraft(data.id, name);
     if (data.kind === "ruecknahme") return ruecknahmeMailDraft(data.id, name);
     if (data.kind === "angebot" || data.kind === "nachfassen") return quoteMailDraft(data.id, name, data.kind);
+    if (data.kind === "auftragsbestaetigung" || data.kind === "abrufbestaetigung") return bestaetigungMailDraft({ kind: data.kind, id: data.id }, name);
     return belegMailDraft(data.kind, data.id, name);
   });
 
@@ -90,6 +109,8 @@ export const sendDocumentMail = createServerFn({ method: "POST" })
     if (data.kind === "ruecknahme") return sendRuecknahmeMail(context.user.id, data.id, data.mail);
     if (data.kind === "nachfassen") return sendQuoteReminderMail(context.user.id, data.id, data.mail);
     if (data.kind === "angebot") return sendQuoteMail(context.user.id, data.id, data.mail, data.seen);
+    if (data.kind === "auftragsbestaetigung" || data.kind === "abrufbestaetigung")
+      return sendBestaetigungMail(context.user.id, { kind: data.kind, id: data.id }, data.mail);
     return sendBelegMail(context.user.id, data.kind, data.id, data.mail);
   });
 
@@ -123,10 +144,10 @@ export const cancelPlannedMail = createServerFn({ method: "POST" })
 /** Hakt den Hinweis auf eine unzustellbare Mail ab (#4222); der Versand im Protokoll bleibt, wie er ist */
 export const dismissUndeliveredMail = createServerFn({ method: "POST" })
   .middleware([verkaufMiddleware])
-  .validator(plannable.extend({ bounceIds: z.array(z.uuid()).min(1).max(500) }))
+  .validator(z.object({ kind: z.enum(["rechnung", "angebot", "auftragsbestaetigung"]), id: z.uuid(), bounceIds: z.array(z.uuid()).min(1).max(500) }))
   .handler(async ({ data: { bounceIds, ...doc }, context }) => {
     nurAngebot(context.user, doc.kind);
-    await dismissUndelivered(context.user.id, doc, bounceIds);
+    await dismissUndelivered(context.user.id, doc, bounceIds, { ohneBestaetigungen: context.user.role === "vertrieb" });
   });
 
 /** „Als versendet markieren …“ an der Rechnung (#4488), gesendet wird dabei nichts */

@@ -1,5 +1,4 @@
 import { withReplacements } from "./printable-text.ts";
-import { GlypheFehltError } from "./satz.ts";
 import type { Buyer, InvoiceDocument, InvoiceKind, Letterhead, Seller } from "./types.ts";
 
 /*
@@ -9,10 +8,6 @@ import type { Buyer, InvoiceDocument, InvoiceKind, Letterhead, Seller } from "./
  * den genauen Text und nur, wenn das an einer Glyphe scheitert, mit Ersatzzeichen (mitErsatzversuch in apps/web): So bleibt
  * stehen, was die Schrift eines eigenen Layouts druckt. Das XML nennt Nummer (BT-25) und Käufer (BT-44) immer genau.
  */
-
-/** Meldung von Typst beim Schreiben des PDF/A, wenn keine Schrift ein Zeichen setzt, auch schon in unseren Worten (mitMeldung) */
-export const glypheFehlt = (error: unknown): boolean =>
-  error instanceof GlypheFehltError || (error instanceof Error && error.message.includes("could not be displayed"));
 
 /**
  * Alle Texte eines Werts, auch in Listen und Objekten. Der heutige Firmenname bleibt: Er lässt sich ändern, und als

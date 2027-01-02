@@ -221,6 +221,7 @@ describe("Befunde des Reviews (#546)", () => {
       datei("sevdesk/auftraege.csv", ["Datum"]),
       datei("lexoffice/belege.csv", ["Datum", "Art"]),
       datei("belege/belege.csv", ["Datum", "Netto"]),
+      datei("belege/positionen.csv", ["Datum", "Netto"]),
       datei("belege/verrechnungen.csv", ["Datum"]),
       datei("rechnungen/anhaenge/anhaenge.csv", ["Rechnung"]),
       datei("angebote/anhaenge/anhaenge.csv", ["Angebot"]),
@@ -229,6 +230,7 @@ describe("Befunde des Reviews (#546)", () => {
     expect(urls).toEqual([
       "angebote/anhaenge/anhaenge.csv",
       "belege/belege.csv",
+      "belege/positionen.csv",
       "belege/verrechnungen.csv",
       "lexoffice/belege.csv",
       "rechnungen/anhaenge/anhaenge.csv",

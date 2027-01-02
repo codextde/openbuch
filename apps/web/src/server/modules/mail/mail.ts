@@ -70,10 +70,10 @@ export interface Message {
   /** Gehen mehrere Mahnungen in einer E-Mail hinaus, die übrigen: Das Protokoll nennt den Versand bei jeder */
   weitereMahnungen?: { invoiceId: string; dunningId: string }[];
   quoteId?: string;
+  orderConfirmationId?: string;
   contactId?: string;
   /** Von selbst verschickte Antwort auf die Mail mit dieser Message-ID; andere Programme antworten darauf nicht (RFC 3834) */
   antwortAuf?: string;
-  auftragsbestaetigungId?: string;
   lieferscheinId?: string;
   /** Entwurf einer Rechnung oder eines Angebots */
   entwurfId?: string;
@@ -198,6 +198,7 @@ async function protokollieren(
       invoiceId: message.invoiceId ?? null,
       dunningId: message.dunningId ?? null,
       quoteId: message.quoteId ?? null,
+      orderConfirmationId: message.orderConfirmationId ?? null,
       contactId: message.contactId ?? null,
       attachments: (message.attachments ?? []).map((a) => a.filename),
     };

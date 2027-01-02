@@ -20,12 +20,12 @@ const PLACEHOLDERS = {
   rechnung: placeholderGroups(MAIL_PLACEHOLDERS.rechnung),
   angebot: placeholderGroups(MAIL_PLACEHOLDERS.angebot),
   nachfassen: placeholderGroups(MAIL_PLACEHOLDERS.nachfassen),
+  auftragsbestaetigung: placeholderGroups(MAIL_PLACEHOLDERS.auftragsbestaetigung),
   mahnung: placeholderGroups(MAIL_PLACEHOLDERS.mahnung),
   sammelmahnung: placeholderGroups(MAIL_PLACEHOLDERS.sammelmahnung),
   ruecknahme: placeholderGroups(MAIL_PLACEHOLDERS.ruecknahme),
   uebersicht: placeholderGroups(MAIL_PLACEHOLDERS.uebersicht),
   ratenzahlung: placeholderGroups(MAIL_PLACEHOLDERS.ratenzahlung),
-  bestaetigung: placeholderGroups(MAIL_PLACEHOLDERS.bestaetigung),
   lieferschein: placeholderGroups(MAIL_PLACEHOLDERS.lieferschein),
   entwurf: placeholderGroups(MAIL_PLACEHOLDERS.entwurf),
 };

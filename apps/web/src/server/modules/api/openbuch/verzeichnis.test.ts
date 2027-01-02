@@ -94,7 +94,7 @@ describe.skipIf(!testDatabaseUrl)("REST-API: Listen und Abgleich (Postgres)", ()
     }
   }, 60_000);
 
-  it("kennt Ratenzahlung, stornierte Lieferscheine und Rechnungen zur Bestätigung als Änderung", async () => {
+  it("kennt „als versendet markiert“, Ratenzahlung, stornierte Lieferscheine und Rechnungen zur Bestätigung als Änderung", async () => {
     const token = await t.token(
       ["rechnungen:entwuerfe", "rechnungen:festschreiben", "auftragsbestaetigungen:anlegen", "lieferscheine:entwuerfe", "lieferscheine:festschreiben"],
       "*",
@@ -117,6 +117,9 @@ describe.skipIf(!testDatabaseUrl)("REST-API: Listen und Abgleich (Postgres)", ()
     const vereinbaren = () =>
       t.sql`insert into installment_plans (invoice_id, agreed_on, installments, pdf_sha256)
         values (${rechnung}, '2026-02-01', '[{"dueDate":"2026-03-01","amount":1190},{"dueDate":"2026-04-01","amount":1190}]', 'x')`;
+    const markieren = () => rechnungen.markDispatched(AKTEUR, { invoiceId: rechnung, sentOn: "2026-01-06", channel: "post" }, "2026-02-01");
+    expect(await durch("rechnungen", markieren)).toEqual([rechnung]);
+    expect(await durch("rechnungen", () => rechnungen.unmarkDispatched(AKTEUR, rechnung))).toEqual([rechnung]);
     expect(await durch("rechnungen", vereinbaren)).toEqual([rechnung]);
     expect(await durch("rechnungen", () => t.sql`update installment_plans set lifted_on = '2026-02-10'`)).toEqual([rechnung]);
     expect(await durch("lieferscheine", () => rechnungen.cancelDeliveryNote(AKTEUR, note, "2026-12-01"))).toEqual([note]);

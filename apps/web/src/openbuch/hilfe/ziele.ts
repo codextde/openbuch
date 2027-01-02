@@ -151,6 +151,7 @@ export const HILFE_JE_BEREICH: Readonly<Record<string, string>> = {
   elster: "einrichtung-elster",
   email: "einrichtung-email",
   bank: "bank-verbinden",
+  buchungsregeln: "bank-buchungsregeln",
   sicherheit: "einrichtung-konto",
   zugaenge: "steuerberatung#im-sso-modus",
   steuerberatung: "austausch#meine-steuerberatung",

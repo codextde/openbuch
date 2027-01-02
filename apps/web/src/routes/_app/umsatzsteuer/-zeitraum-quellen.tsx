@@ -5,7 +5,7 @@ import { formatDate, formatDateTime } from "../../../lib/format.ts";
 import type { getVatPeriod } from "../../../server/functions/vat.ts";
 import type { FreieQuelle } from "../../../server/modules/umsatzsteuer/index.ts";
 import { type HistoryEntry, HistoryList, outcomeError, outcomeStatus, outcomeTicket } from "../../../components/HistoryList.tsx";
-import { Trait } from "../../../components/Status.tsx";
+import { Badge } from "../../../components/Status.tsx";
 
 export type PageData = Awaited<ReturnType<typeof getVatPeriod>>;
 
@@ -156,7 +156,7 @@ function historyEntries(data: PageData): HistoryEntry[] {
       id: filing.id,
       title: (
         <>
-          Abgabe vermerkt <Trait>außerhalb von Haben</Trait>
+          Abgabe vermerkt <Badge>außerhalb von Haben</Badge>
         </>
       ),
       facts: [

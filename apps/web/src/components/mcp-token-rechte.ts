@@ -1,8 +1,8 @@
 import type { TokenScope } from "../server/modules/mcp/index.ts";
-import { ERWEITERTE_RECHTE, type ErweitertesRecht } from "./mcp-token-erweitert.ts";
 import type { SelectOption } from "./Select.tsx";
+import { ERWEITERTE_RECHTE, type ErweitertesRecht } from "./mcp-token-weitere-rechte.ts";
 
-export { ERWEITERTE_RECHTE, type ErweitertesRecht } from "./mcp-token-erweitert.ts";
+export { ERWEITERTE_RECHTE, type ErweitertesRecht };
 
 export const MCP_SCOPE: TokenScope = "haben:lesen";
 export const FESTSCHREIBEN_SCOPE: TokenScope = "rechnungen:festschreiben";

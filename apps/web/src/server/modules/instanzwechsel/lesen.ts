@@ -7,6 +7,7 @@ import { MAX_INVOICE_ATTACHMENTS } from "../rechnungen/index.ts";
 import { MAX_BACKGROUND_BYTES, MAX_FONT_BYTES, MAX_FONTS, MAX_MARKENPROFILE } from "../stammdaten/index.ts";
 import { SETTINGS_EXPORT_FORMAT, SETTINGS_EXPORT_VERSION } from "./format.ts";
 import { checksumProblem, type FileRef, referenced } from "./integritaet.ts";
+import { mitAuftragsbestaetigung } from "./vorlage-bestaetigung.ts";
 import { SETTINGS_JSON, SettingsFileError, unzipSettings, type ZipLimits } from "./zip.ts";
 
 /*
@@ -112,7 +113,7 @@ export function readSettingsZip(archive: Uint8Array, limits: ZipLimits = ZIP_LIM
     if (!bytes) throw new SettingsFileError(`${bezeichnung}: ${ref.file} fehlt im ZIP oder passt nicht zur Prüfsumme.`);
     return bytes;
   };
-  return {
+  return mitAuftragsbestaetigung({
     ...aufbau,
     letterheadProfiles: aufbau.letterheadProfiles.map((profil) => {
       const name = typeof profil.name === "string" ? profil.name : "";
@@ -129,5 +130,5 @@ export function readSettingsZip(archive: Uint8Array, limits: ZipLimits = ZIP_LIM
       filename: anhang.filename,
       bytes: datei(`Standardanhang ${anhang.filename}`, anhang),
     })),
-  };
+  });
 }

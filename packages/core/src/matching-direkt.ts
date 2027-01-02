@@ -1,5 +1,5 @@
 import { aufladungFehler, type EigenesKonto, kategorieFehler, type KategorieAngabe } from "./direkt-kategorie.ts";
-import type { DirectSuggestion } from "./direkt-vorschlag.ts";
+import type { DirectSuggestion, GelernteKostenstellen } from "./direkt-vorschlag.ts";
 import { istKartenausgleichSeite } from "./geldtransit.ts";
 import { amazonAusgleichMarktplatz } from "./matching-amazon.ts";
 import { daysBetween, OTHER_TAX_PURPOSE, SVZ_PURPOSE, TAX_OFFICE, VAT_PURPOSE, type MatchTransaction } from "./matching.ts";
@@ -314,7 +314,7 @@ export interface LearnedBooking {
   kategorie?: KategorieAngabe;
   /** Eigenes Zins- oder Privatkonto (#3593): Auch jedes davon zählt für sich */
   ownAccount?: EigenesKonto;
-  kost1Ids?: readonly string[];
+  kosten?: GelernteKostenstellen;
 }
 
 /**
@@ -363,7 +363,7 @@ export function learnedDirectBooking(
   if (TAX_OFFICE.test(tx.counterpartyName)) return null;
   const top = mostFrequent(history, total);
   if (!top || !LEARNED_KINDS.has(top.value.kind) || top.count < 2 || top.count * 2 <= top.total) return null;
-  const { kategorie, ownAccount, kost1Ids } = top.value;
+  const { kategorie, ownAccount, kosten } = top.value;
   if (top.value.kind === "kategorie" && (!kategorie || kategorieFehler(kategorie, kleinunternehmer))) return null;
   // Eine Aufladung nur mit der Kategorie, in der sie gebucht wurde: immer eine Ausgabe und ohne Steuersatz (#1356)
   if (top.value.kind === "aufladung" && (!kategorie || aufladungFehler(kategorie))) return null;
@@ -372,7 +372,7 @@ export function learnedDirectBooking(
     kind: top.value.kind as DirectSuggestion["kind"],
     ...(kategorie ? { kategorie } : {}),
     ...(ownAccount ? { ownAccount } : {}),
-    ...(kost1Ids?.length ? { kost1Ids } : {}),
+    ...(kosten ? { kosten } : {}),
     reasons: [`${top.count} von ${top.total} Umsätzen ${from} so gebucht, zuletzt am ${tagText(top.last)}`],
   };
 }

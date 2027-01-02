@@ -6,11 +6,13 @@ import { BETEILIGTE_PLATZHALTER } from "./mail-anrede.ts";
 
 const BELEG = "Beleg";
 export const VERSAND_PLATZHALTER = {
-  bestaetigung: {
+  auftragsbestaetigung: {
     art: { label: "Art des Belegs", group: BELEG, description: "Auftragsbestätigung oder dein eigener Titel" },
-    nummer: { label: "Nummer", group: BELEG },
-    datum: { label: "Datum der Auftragsbestätigung", group: BELEG },
+    nummer: { label: "Nummer", group: BELEG, description: "auf Abruf die des Angebots" },
+    datum: { label: "Datum der Bestätigung", group: BELEG, description: "auf Abruf der Tag der Annahme" },
     betrag: { label: "Gesamtbetrag", group: BELEG },
+    angebotsnummer: { label: "Nummer des Angebots", group: BELEG, description: "leer ohne Angebot" },
+    angebotsdatum: { label: "Datum des Angebots", group: BELEG, description: "leer ohne Angebot" },
     kundenlink: KUNDENLINK,
     ...BETEILIGTE_PLATZHALTER,
   },
@@ -31,18 +33,20 @@ export const VERSAND_PLATZHALTER = {
 } as const satisfies Record<string, PlaceholderCatalog>;
 
 export const VERSAND_ARTEN = {
-  bestaetigung: { label: "Auftragsbestätigung", group: "bestaetigung", general: null, languages: ["de", "en"] },
+  auftragsbestaetigung: { label: "Auftragsbestätigung", group: "auftragsbestaetigung", general: null, languages: ["de", "en"] },
   lieferschein: { label: "Lieferschein", group: "lieferschein", general: null, languages: ["de", "en"] },
   entwurf: { label: "Entwurf zur Durchsicht", group: "entwurf", general: null, languages: ["de", "en"] },
 } as const;
 
 export const VERSAND_VORLAGEN = {
-  bestaetigung: {
+  auftragsbestaetigung: {
     de: {
       subject: "{art} {nummer} von {firma}",
       body: `{anrede},
 
 vielen Dank für Ihren Auftrag. Anbei erhalten Sie {art} {nummer} vom {datum} über {betrag}.
+
+Für Rückfragen sind wir gern für Sie da.
 
 Mit freundlichen Grüßen
 {firma}`,
@@ -52,6 +56,8 @@ Mit freundlichen Grüßen
       body: `{anrede},
 
 thank you for your order. Please find attached {art} {nummer} dated {datum} for {betrag}.
+
+Please do not hesitate to contact us if you have any questions.
 
 Kind regards
 {firma}`,

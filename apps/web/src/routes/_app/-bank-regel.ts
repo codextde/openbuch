@@ -57,7 +57,15 @@ export function regelAusVorlage({ key, name, richtung, gegenpartei, zweck, art, 
   return { ...leereRegel(), name, richtung, gegenpartei, zweck, art, kategorie: kategorie ?? null, steuersatz: kategorie ? 0 : null, vorlage: key };
 }
 
-export const regelBearbeiten = ({ betragVon, betragBis, konto: _konto, createdAt: _angelegt, updatedAt: _geaendert, ...regel }: Regel): RegelEntwurf => ({
+export const regelBearbeiten = ({
+  betragVon,
+  betragBis,
+  konto: _konto,
+  alteKostenstelle: _alt,
+  createdAt: _angelegt,
+  updatedAt: _geaendert,
+  ...regel
+}: Regel): RegelEntwurf => ({
   ...regel,
   von: betragText(betragVon),
   bis: betragText(betragBis),
