@@ -49,7 +49,9 @@ Ausgaben zahlst du wie bisher über das [Kassenbuch](kasse-belege.md).
 
 ## Fällt die TSE aus
 
-Die Kasse wartet höchstens fünf Sekunden auf die TSE. Antwortet sie nicht, darfst du weiterverkaufen: Der Beleg trägt dann den Vermerk „Sicherheitseinrichtung ausgefallen“, und OpenBuch hält Beginn, Ende und Grund fest. Als Ausfall gilt auch, wenn ihr Anbieter sie als defekt meldet oder ihre Signatur nicht zum Zertifikat passt. Kümmere dich sofort darum, denn erlaubt ist das nur, bis der Fehler behoben ist ([AEAO zu § 146a](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Weitere_Steuerthemen/Abgabenordnung/AO-Anwendungserlass/2023-06-30-AEAO-Par-146a.html), Nr. 1.14.3 und 1.14.4). Von Hand lässt sich ein Ausfall nicht eintragen.
+Die Kasse wartet fünf Sekunden auf die TSE und beim zweiten Versuch noch einmal zwei. Antwortet sie nicht, darfst du weiterverkaufen: Der Beleg trägt dann den Vermerk „Sicherheitseinrichtung ausgefallen“, und OpenBuch hält Beginn, Ende und Grund fest. Als Ausfall gilt auch, wenn ihr Anbieter sie als defekt meldet oder ihre Signatur nicht zum Zertifikat passt. Kümmere dich sofort darum, denn erlaubt ist das nur, bis der Fehler behoben ist ([AEAO zu § 146a](https://www.bundesfinanzministerium.de/Content/DE/Downloads/BMF_Schreiben/Weitere_Steuerthemen/Abgabenordnung/AO-Anwendungserlass/2023-06-30-AEAO-Par-146a.html), Nr. 1.14.3 und 1.14.4). Von Hand lässt sich ein Ausfall nicht eintragen.
+
+Reißt die Verbindung zwischen deinem Gerät und OpenBuch ab, sagt die Kasse „OpenBuch antwortet nicht“. Tippe noch einmal auf dieselbe Zahlung, sobald sie wieder da ist: Der Verkauf entsteht nur einmal.
 
 Kein Ausfall ist es, wenn die TSE antwortet und nicht signieren darf. Dann verkauft die Kasse nicht, und der angefangene Verkauf wartet:
 

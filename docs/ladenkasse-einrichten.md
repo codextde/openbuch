@@ -10,7 +10,7 @@ description: >-
 Mit der Ladenkasse verkaufst du im Laden über OpenBuch: Artikel antippen oder scannen, bar oder mit Karte kassieren, Beleg geben. Jeden Verkauf signiert deine eigene Sicherheitseinrichtung, die TSE. Solange du nichts einrichtest, bleibt die Kasse aus, und das [Kassenbuch](kasse.md) funktioniert wie bisher.
 
 > [!IMPORTANT]
-> Die Ladenkasse ist gegen nachgebaute TSE und Kartengeräte geprüft. Mit einer echten TSE, einem echten SumUp- oder Stripe-Gerät lief sie noch nicht. Fang mit einer **Testkasse** an und sprich vor dem ersten echten Verkauf mit deiner Steuerberatung.
+> Die Ladenkasse ist Beta. Am 2. Januar 2027 lief sie mit einem Testkonto von fiskaly: über 80 Belege an zwei Kassen, mit Storno, Abschluss, Ausfällen und Export, und jede Signatur stimmte mit dem überein, was fiskaly gespeichert hat. Noch nicht erprobt sind ein echter Vertrag mit fiskaly, eine TSE von Epson und die Kartengeräte von SumUp und Stripe. Fang mit einer **Testkasse** an und sprich vor dem ersten echten Verkauf mit deiner Steuerberatung.
 
 ## Was du brauchst
 
@@ -32,8 +32,14 @@ Verantwortlich für die Kasse bist du als Betreiber: für die TSE, die Meldung u
 | Wo OpenBuch laufen darf | Überall | Nur im selben Netz wie der Drucker |
 | Aufzeichnungen sichern | Von selbst jede Nacht | Von Hand nach dem Tagesabschluss, am besten jeden Monat |
 
-- **fiskaly:** Lege dort einen API-Key an und trage ihn mit seinem Secret ein. Ob es ein Test- oder ein echter Zugang ist, sagt fiskaly selbst. OpenBuch nimmt die TSE in Betrieb und zeigt dir Admin-PIN und PUK einmal.
-- **Epson:** Trage die Adresse des Druckers ein. OpenBuch zeigt die Zertifizierung des BSI und fragt nach, bevor es die TSE in Betrieb nimmt.
+**fiskaly:**
+
+1. Lege im HUB von fiskaly ein Konto und eine Organisation an, zum Ausprobieren unter [test.hub.fiskaly.com](https://test.hub.fiskaly.com), zum Verkaufen unter [hub.fiskaly.com](https://hub.fiskaly.com). „Live“ schaltet fiskaly erst mit einem Vertrag frei.
+2. Lege dort unter **API Keys** einen Schlüssel an. fiskaly fragt dabei nach einer Gruppe (**Group**) und einer Einheit (**Unit**), lege beide gleich mit an, etwa deine Firma und deinen Laden.
+3. Trage Key und Secret in OpenBuch ein, solange das Fenster bei fiskaly offen ist: Das Secret zeigt es nur einmal.
+4. Wähle **Zugang prüfen** und bestätige. Ob es ein Test- oder ein echter Zugang ist, sagt fiskaly selbst. Nach einigen Sekunden ist die TSE in Betrieb, und OpenBuch zeigt dir Admin-PIN und PUK einmal.
+
+**Epson:** Trage die Adresse des Druckers ein. OpenBuch zeigt die Zertifizierung des BSI und fragt nach, bevor es die TSE in Betrieb nimmt.
 
 Notiere PIN und PUK und bewahre sie getrennt auf. Ohne sie lässt sich die TSE später nicht mehr verwalten. Zugangsdaten liegen verschlüsselt in deiner Datenbank.
 

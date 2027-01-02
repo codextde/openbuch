@@ -59,7 +59,7 @@ Einiges darf eine freie Software zum Selbst-Betreiben nicht: Es braucht eine Zul
 
 ## Noch nicht mit echten Konten erprobt
 
-Diese Anbindungen sind nach der Beschreibung des Anbieters gebaut und gegen nachgestellte Server getestet. Mit einem echten Konto lief noch keine davon. Rechne beim ersten Mal mit Fehlern.
+Diese Anbindungen sind nach der Beschreibung des Anbieters gebaut und gegen nachgestellte Server getestet. Mit einem echten Konto lief noch keine davon, außer es steht dabei. Rechne beim ersten Mal mit Fehlern.
 
 | Anbindung | Fang so an |
 | --- | --- |
@@ -72,7 +72,7 @@ Diese Anbindungen sind nach der Beschreibung des Anbieters gebaut und gegen nach
 | [Pleo](bank-firmenkarten.md) | Mit der letzten Woche anfangen und jede Buchung einzeln mit der Pleo-App vergleichen, bevor du sie übernimmst. Der Saldo stimmt am Anfang auch dann, wenn eine verkehrt herum steht; [Schritt für Schritt](bank-firmenkarten.md#der-erste-abruf) |
 | [Pliant](bank-firmenkarten.md#pliant) | Mit der letzten Woche anfangen und die Umsätze einzeln mit Pliant vergleichen, vor allem eine bezahlte Abrechnung, eine Erstattung und einen Kauf in anderer Währung. Erst wenn sie stimmen, buchen und weiter zurückgehen; [Schritt für Schritt](bank-firmenkarten.md#der-erste-abruf) |
 | [CAMT.052](bank-import.md#camt052-bericht-über-den-laufenden-tag) von Holvi | Erst einen Tag importieren, Umsätze und Kontostand mit Holvi vergleichen. Den Import kannst du [zurücknehmen](bank-abgleich.md#import-zurücknehmen) |
-| [Ladenkasse](ladenkasse-einrichten.md) mit TSE von fiskaly oder Epson und Kartengeräten von SumUp und Stripe | Zuerst eine Testkasse. Danach mit der echten TSE einen Artikel verkaufen, stornieren, abschließen und den Export mit der Steuerberatung ansehen |
+| [Ladenkasse](ladenkasse-einrichten.md) mit einem echten Vertrag bei fiskaly, einer TSE von Epson oder Kartengeräten von SumUp und Stripe. Nur mit einem Testkonto von fiskaly lief sie schon, am 02.01.2027 | Zuerst eine Testkasse. Danach mit der echten TSE einen Artikel verkaufen, stornieren, abschließen und den Export mit der Steuerberatung ansehen |
 | [Online bezahlen](kundenportal-bezahlen.md) im Kundenportal | Eine eigene Rechnung über einen kleinen Betrag bezahlen und ansehen, ob die Zahlung gebucht wird. Testschlüssel nimmt OpenBuch nicht an |
 | [Umzug aus Lexware Office](lexoffice-api.md) über die API | Kündige erst, wenn der Abgleich für jedes Jahr aufgeht |
 | [ELStAM](lohn-elstam.md) und [Lohnsteuerbescheinigung](lohn-bescheinigung.md) direkt über ERiC | Die erste Meldung als Testübermittlung, danach das Protokoll in Mein ELSTER lesen |
