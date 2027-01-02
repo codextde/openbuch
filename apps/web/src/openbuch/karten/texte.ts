@@ -51,7 +51,7 @@ export function gruppenText(anbieter: string, { art, unterschied, zeilen }: Kart
   if (art === "einzeln") return "";
   const viele = zeilen.length > 1;
   if (art === "erste")
-    return `Ob hier Geld hinaus- oder hereinging, sagt ${anbieter} nicht, und ein Guthaben davor kennt OpenBuch nicht. Vergleiche die Vorschläge mit ${anbieter}. Ändert sich das Guthaben bis zu einem der nächsten Abrufe, zeigt es das auch selbst.`;
+    return `Ob hier Geld hinaus- oder hereinging, sagt ${anbieter} nicht, und ein Guthaben davor kennt OpenBuch nicht. Vergleiche jede einzeln mit ${anbieter}: Eine falsche Richtung verschiebt hier nur den Anfangsbestand und fällt nicht als Differenz auf. Ändert sich das Guthaben bis zu einem der nächsten Abrufe, zeigt es die Richtung auch selbst.`;
   return `Das Guthaben bei ${anbieter} änderte sich um ${formatEuro(unterschied!)}. ${viele ? "Diese Buchungen erklären" : "Diese Buchung erklärt"} das auf keine eindeutige Weise, auch eine fehlende kann der Grund sein. Ins Konto ${viele ? "kommen sie, sobald jede entschieden ist" : "kommt sie, sobald du entscheidest"} oder ein späteres Guthaben es zeigt.`;
 }
 

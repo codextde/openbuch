@@ -25,11 +25,11 @@ interface Props {
 function ImWeg({ hindernisse }: { hindernisse: Karte["imWeg"] }) {
   if (hindernisse.length === 0) return null;
   return (
-    <div className="banner banner-warn" role="group" aria-label="Schon verarbeitete Umsätze">
+    <div className="banner banner-warn stack" style={{ gap: 8 }} role="group" aria-label="Schon verarbeitete Umsätze">
       <p style={{ margin: 0 }}>
         Deine Entscheidung ist gespeichert, aber noch nicht im Konto: Diese Umsätze sind schon verarbeitet. Löse das und rufe dann noch einmal ab.
       </p>
-      <ul style={{ margin: "8px 0 0", paddingLeft: 20 }}>
+      <ul style={{ margin: 0, paddingLeft: 20 }}>
         {hindernisse.map((h) => (
           <li key={h.transactionId}>
             <Link to="/bank" search={{ umsatz: h.transactionId, konto: "alle", filter: "alle" }}>

@@ -80,6 +80,8 @@ export function KartenDifferenz({
         {formatEuro(Math.abs(differenz))} Differenz erklärt keine Buchung. Jeder Abruf prüft das wieder.
       </p>
       <p style={{ margin: 0 }}>
+        {karte.anfangFehlt &&
+          "Vor dem Abruf standen schon andere Umsätze im Konto, deshalb errechnet OpenBuch keinen Anfangsbestand. Trag ihn zuerst am Konto unter „Name und Zweck“ ein. "}
         {karte.anfangVonHand && "Der Anfangsbestand am Konto stammt nicht aus dem Abruf; prüfe ihn zuerst. "}
         {karte.entschieden.length > 0 && "Sieh deine Entscheidungen durch. "}
         Nennt {anbieter} eine Buchung nicht, trage ihren Betrag ein.

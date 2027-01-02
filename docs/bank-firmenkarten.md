@@ -59,9 +59,9 @@ Das Guthaben beim Anbieter entscheidet. Nach jedem Abruf muss gelten: Anfangsbes
 - **Pliant** nennt das Guthaben nach jeder Buchung. Hat es sich um den Betrag verändert, steht die Richtung fest, auch bei einer Gutschrift auf einen Kauf. Es wartet nur, was nicht aufgeht.
 
 1. Fang beim ersten Tag mit der letzten Woche an.
-2. Vergleiche die Vorschläge mit dem Anbieter: Ein Kauf geht **Raus**, eine Erstattung und eine Aufladung kommen **Rein**. Stimmt es, wähle **So übernehmen**; ist alles verkehrt herum, zuerst **Alle umdrehen**.
-3. Vergleiche das Konto mit dem Anbieter. Guthaben und Stand in OpenBuch stehen an der Verbindung unter **Bearbeiten**. Den Anfangsbestand errechnet OpenBuch aus dem ersten Guthaben und den Umsätzen, die schon darin steckten.
-4. Stimmt beides, wähle unter **Bearbeiten** einen früheren ersten Tag. Der nächste Abruf holt die älteren Umsätze und Belege und rechnet den Anfangsbestand neu. Steht davor schon etwas aus einer Datei oder von Hand im Konto, beginnt der Abruf am Tag danach.
+2. Vergleiche jede Buchung einzeln mit der App des Anbieters: Ein Kauf geht **Raus**, eine Erstattung und eine Aufladung kommen **Rein**. Stimmt es, wähle **So übernehmen**; ist alles verkehrt herum, zuerst **Alle umdrehen**.
+3. Verlass dich dabei nicht auf das Guthaben. Den Anfangsbestand errechnet OpenBuch aus dem ersten Guthaben und den Umsätzen, die schon darin steckten; der Stand stimmt deshalb auch, wenn eine davon verkehrt herum steht. Zweifelst du an einer, [ändere deine Entscheidung](#eine-entscheidung-ändern).
+4. Stimmen die Buchungen, wähle unter **Bearbeiten** einen früheren ersten Tag. Der nächste Abruf holt die älteren Umsätze und Belege und rechnet den Anfangsbestand neu. Steht davor schon etwas aus einer Datei oder von Hand im Konto, beginnt der Abruf am Tag danach.
 
 ### Wenn Buchungen warten
 
@@ -79,13 +79,15 @@ Schreibt Pleo bei dir nie ein Minus, sieht eine Erstattung aus wie ein Kauf. Äl
 
 Deine Entscheidung steht nie über dem Guthaben. Zeigt es später, wie die Beträge zu lesen sind, liest OpenBuch falsch entschiedene Buchungen von selbst neu.
 
+Läuft das Guthaben der Liste voraus, kann ein Betrag zufällig falsch herum passen, etwa ein Kauf, der gleich storniert wurde. Zeigen zwei Käufe nacheinander das Gegenteil, nimmt OpenBuch zurück, was nur daran hing, und liest es beim nächsten Abruf neu.
+
 ### Wenn etwas fehlt
 
-Bleibt eine Differenz, nennt sie jeder Abruf wieder. Prüfe zuerst deine Entscheidungen und einen Anfangsbestand, den du selbst eingetragen hast; den rechnet OpenBuch nicht um. Nennt der Anbieter eine Buchung nicht, wähle **Betrag eintragen**: Der Umsatz kommt ins Konto und trägt den Zusatz „von Hand eingetragen“.
+Bleibt eine Differenz, nennt sie jeder Abruf wieder. Prüfe zuerst deine Entscheidungen und einen Anfangsbestand, den du selbst eingetragen hast; den rechnet OpenBuch nicht um. Standen vor dem Abruf schon andere Umsätze im Konto, errechnet OpenBuch keinen Anfangsbestand; trag ihn dann unter [**Name und Zweck …**](bank-konto-einstellungen.md#name-und-zweck) ein. Nennt der Anbieter eine Buchung nicht, wähle **Betrag eintragen**: Der Umsatz kommt ins Konto und trägt den Zusatz „von Hand eingetragen“.
 
 ### Eine Entscheidung ändern
 
-Unter **Einstellungen › Bank** stehen im Menü der Verbindung unter **Entscheidungen** alle, die das Guthaben nicht selbst bestätigt hat. Änderst du eine, nimmt OpenBuch den Umsatz zurück und liest ihn neu: Der alte bleibt mit einer Gegenzeile verrechnet stehen, der neue tritt an seine Stelle, und der Anfangsbestand wird neu gerechnet. Ist ein betroffener Umsatz schon zugeordnet oder verrechnet, ändert sich nichts, und OpenBuch nennt jeden, den du zuerst lösen musst.
+Unter **Einstellungen › Bank** stehen im Menü der Verbindung unter **Entscheidungen** alle, die das Guthaben nicht selbst bestätigt hat. Änderst du eine, nimmt OpenBuch den Umsatz zurück und liest ihn neu: Der alte bleibt mit einer Gegenzeile verrechnet stehen, der neue tritt an seine Stelle, und der Anfangsbestand wird neu gerechnet. Ein Beleg, der daran hängt, zieht mit um, solange es eine Ausgabe bleibt. Ist ein betroffener Umsatz schon zugeordnet oder verrechnet, ändert sich nichts, und OpenBuch nennt jeden, den du zuerst lösen musst.
 
 ### Was später noch kommt
 
