@@ -110,7 +110,7 @@ function monatslage(buchungen: readonly Monatsbuchung[], schon: ReadonlyMap<stri
     belegeOhneVerweis: unverknuepft.filter((d) => !d.zeile!.bestaetigtVon).length,
   };
   const aussagen = [
-    ...vergeben.flatMap((v) => (v.stand === "bestaetigt" ? aussage(v.von, v.am) : [])),
+    ...vergeben.flatMap((v) => aussage(v.von, v.am)),
     ...dateien.flatMap((d) => d.vermerk ?? []),
     ...unverknuepft.flatMap((d) => aussage(d.zeile!.bestaetigtVon, d.zeile!.bestaetigtAm)),
     ...laeufe.flatMap((l) => (l.status === "doppelt" ? aussage(l.entschiedenVon, l.entschiedenAm) : [])),
@@ -217,7 +217,7 @@ async function lohnquellen(jahr: number, zeitraum: string): Promise<Set<string>>
 export const laufspalten = {
   ...{ id: u.id, art: u.art, status: u.status, buchungen: u.buchungen, saetze: u.saetze, belege: u.belege, belegeOffen: u.belegeOffen },
   ...{ code: u.code, meldung: u.meldung, hilfe: u.hilfe, erstelltAm: u.erstelltAm, fertigAm: u.fertigAm, naechsterLauf: u.naechsterLauf },
-  ...{ dateiname: u.dateiname, nachsehenBis: u.nachsehenBis, entschiedenVon: u.entschiedenVon, entschiedenAm: u.entschiedenAm },
+  ...{ dateiname: u.dateiname, uebergebenAm: u.uebergebenAm, nachsehenBis: u.nachsehenBis, entschiedenVon: u.entschiedenVon, entschiedenAm: u.entschiedenAm },
   person: zugangName(u.erstelltVon),
 };
 type Laufzeile = Pick<typeof u.$inferSelect, "nachsehenBis" | "entschiedenVon" | "entschiedenAm">;

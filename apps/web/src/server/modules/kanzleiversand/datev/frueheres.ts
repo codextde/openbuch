@@ -1,5 +1,5 @@
 import { addDays } from "@haben/core";
-import { and, desc, eq, gte, inArray, isNotNull, isNull, lte, max, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNotNull, isNull, lte, max, min, sql } from "drizzle-orm";
 import { db, schema } from "../../../db/index.ts";
 import { datevAbrufe, datevBelege, datevStapelbuchungen, datevUebertragungen, type DatevUmgebung } from "../../../db/openbuch/datev-verbindung.ts";
 import { kanzleisendungen } from "../../../db/openbuch/kanzleiversand.ts";
@@ -30,7 +30,7 @@ export interface Monatsinhalt {
 
 const anzahl = (n: number, eins: string, viele: string) => `${n.toLocaleString("de-DE")} ${n === 1 ? eins : viele}`;
 const von = (person: string | null) => (person ? ` (${person})` : "");
-const alle = (spalte: typeof s.buchungId | typeof b.quelleId | typeof k.quelleId, ids: readonly string[]) =>
+const alle = (spalte: typeof s.buchungId | typeof b.quelleId | typeof k.quelleId | typeof schema.journalEntries.id, ids: readonly string[]) =>
   sql`${spalte} = any(${sql.param([...ids])}::uuid[])`;
 
 /** Alle beendeten Übertragungen des Monats, auch an frühere Mandanten, außer denen, die DATEV sicher nicht hat */
@@ -56,6 +56,7 @@ function satzZu({ status, art, buchungen, belege, fremde, meldung, mandant }: Ue
   const stapel = `Stapel mit ${anzahl(buchungen, "Buchung", "Buchungen")} an DATEV gesendet, Mandant ${mandant.replace("-", " / ")}`;
   if (status === "bestaetigt") return `${stapel}, angekommen laut ${person ?? "Vermerk"}`;
   if (status === "fehler") return `${stapel}, nicht angekommen laut ${person ?? "Vermerk"}`;
+  if (status === "doppelt" && person) return `${stapel}, dort gelöscht laut ${person}`;
   return `${stapel}, ${AUSGANG[status as keyof typeof AUSGANG]}`;
 }
 
@@ -109,17 +110,23 @@ const UNBEKANNT = "Erst ab hier führt OpenBuch auf diesem Server Buch. OpenBuch
 /** Das Jüngste zuerst; leer nur, wenn der Monat sicher noch nie hinausging */
 export async function frueheres(monat: Monatsinhalt, seit: Date): Promise<Frueheres[]> {
   const { from, to } = await ledgerRangeDerFirma(monat.jahr, monat.zeitraum);
-  const [uebertragungen, dateien, vermerkt, mail] = await Promise.all([
+  const j = schema.journalEntries;
+  const [uebertragungen, dateien, vermerkt, mail, [aelteste]] = await Promise.all([
     uebertragungenDes(monat.umgebung, from.slice(0, 7)),
     abrufe(from, addDays(to, -1), monat.buchungen),
     vermerke(monat),
     perMail(monat.quellen),
+    // Vordatiertes kann hinausgegangen sein, bevor sein Monat begann
+    db
+      .select({ am: min(j.createdAt) })
+      .from(j)
+      .where(alle(j.id, monat.buchungen)),
   ]);
   const direkt = uebertragungen.flatMap(({ zeile, person }) => {
     const text = satzZu(zeile, person);
     return text ? [{ am: zeile.uebergebenAm ?? zeile.erstelltAm, text }] : [];
   });
-  const davor = Date.parse(`${from}T00:00:00Z`) <= seit.getTime() ? [{ am: seit, text: UNBEKANNT }] : [];
+  const davor = Date.parse(`${from}T00:00:00Z`) <= seit.getTime() || (aelteste?.am && aelteste.am <= seit) ? [{ am: seit, text: UNBEKANNT }] : [];
   return [...direkt, ...dateien, ...vermerkt, ...mail, ...davor].toSorted((x, y) => y.am.getTime() - x.am.getTime());
 }
 

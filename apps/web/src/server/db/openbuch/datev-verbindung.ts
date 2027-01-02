@@ -110,6 +110,7 @@ export const datevUebertragungen = pgTable(
     fremde: text("fremde").array().notNull().default([]),
     entschiedenVon: text("entschieden_von"),
     entschiedenAm: zeit("entschieden_am"),
+    auchBestaetigtAm: zeit("auch_bestaetigt_am"),
   },
   (t) => [index("openbuch_datev_uebertragungen_monat").on(t.umgebung, t.mandant, t.monat, t.erstelltAm)],
 );

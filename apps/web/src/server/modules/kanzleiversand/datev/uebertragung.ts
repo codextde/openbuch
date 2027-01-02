@@ -158,7 +158,7 @@ export async function datevVorschau(wahl: z.output<typeof vorschauSchema>): Prom
 const ersetzeFruehere = (tx: Tx, ziel: Ziel, monat: string) =>
   tx
     .update(u)
-    .set({ status: "ersetzt", code: null, hilfe: null, meldung: null, entschiedenVon: null, entschiedenAm: null })
+    .set({ status: "ersetzt", code: null, hilfe: null, meldung: null, entschiedenVon: null, entschiedenAm: null, auchBestaetigtAm: null })
     .where(and(diesesMonats(ziel, monat), ne(u.art, "belege"), inArray(u.status, ["ungewiss", "uebertragen", "bestaetigt", "doppelt"])));
 
 /** Zu welchen früheren DATEV keinen Ausgang genannt hat, nach denen sieht OpenBuch ab jetzt wieder: Taucht einer auf, steht er doppelt */

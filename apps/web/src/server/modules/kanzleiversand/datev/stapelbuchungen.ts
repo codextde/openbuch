@@ -30,6 +30,7 @@ export interface Vergabe {
   stand: "unterwegs" | "ungewiss" | "bewiesen" | "bestaetigt";
   /** Ob der Stapel auf ihr Belegbild verweist; null = nicht gebaut oder ohne Stapel */
   mitVerweis: boolean | null;
+  /** Wer sie zuletzt von Hand bestätigt hat; steht auch neben einem Beweis, dann hat die Kanzlei sie vielleicht zweimal */
   von: string | null;
   am: Date | null;
 }
@@ -98,7 +99,10 @@ export async function vergaben(ziel: Ziel, q: typeof db | Tx = db): Promise<Map<
   for (const { buchungId, uebertragungId, status, ...rest } of zeilen) {
     const stand = uebertragungId === null ? "bestaetigt" : STAND[status!];
     const bisher = ergebnis.get(buchungId);
-    if (stand && (!bisher || RANG.indexOf(stand) < RANG.indexOf(bisher.stand))) ergebnis.set(buchungId, { stand, ...rest });
+    if (!stand) continue;
+    const gilt = !bisher || RANG.indexOf(stand) < RANG.indexOf(bisher.stand) ? { stand, ...rest } : bisher;
+    const { von, am } = rest.von ? rest : (bisher ?? rest);
+    ergebnis.set(buchungId, { ...gilt, von, am });
   }
   return ergebnis;
 }

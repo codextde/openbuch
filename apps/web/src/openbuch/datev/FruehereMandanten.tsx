@@ -32,7 +32,8 @@ export function FruehereMandanten({ laeufe }: { laeufe: readonly DatevUngeklaert
           </tr>
         </thead>
         <tbody>
-          {laeufe.map(({ id, titel, mandant, umgebung, status, meldung }) => {
+          {laeufe.map((lauf) => {
+            const { id, titel, mandant, umgebung, status, meldung } = lauf;
             const { text, ...look } = LAUFSTAND[status];
             return (
               <tr key={id}>
@@ -54,7 +55,7 @@ export function FruehereMandanten({ laeufe }: { laeufe: readonly DatevUngeklaert
                   )}
                   {darfSenden && (status === "ungewiss" || status === "doppelt") && (
                     <Entscheiden
-                      status={status}
+                      lauf={lauf}
                       titel={titel}
                       busy={busy}
                       onFragen={null}

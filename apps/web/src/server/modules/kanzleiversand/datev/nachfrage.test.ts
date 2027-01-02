@@ -127,7 +127,7 @@ describe.skipIf(!testDatabaseUrl)("Was die Kanzlei schon haben kann (Postgres)",
   });
 
   describe("sieht nach einer verlorenen Antwort einige Tage weiter nach", () => {
-    it("und meldet sofort, welcher Stapel weg muss, wenn beide auftauchen", async () => {
+    it("und meldet sofort, wenn DATEV beide hat", async () => {
       const erste = await t.unklar(true);
       await t.entscheide(erste, "nicht_angekommen");
       const zweite = await t.gesendet();
@@ -140,8 +140,11 @@ describe.skipIf(!testDatabaseUrl)("Was die Kanzlei schon haben kann (Postgres)",
       expect((await t.maerz()).stand).toBe("doppelt");
       const [meldung] = await t.m.datevStoerungen();
       expect(meldung).toMatchObject({ id: `${erste}:doppelt`, titel: "März 2026 steht doppelt bei DATEV" });
-      expect(meldung!.text).toContain(`EXTF_Buchungsstapel_2026-03.csv löschen`);
-      expect(meldung!.text).toContain(erste);
+      for (const id of [erste, zweite]) {
+        const { saetze } = await t.zeile(id);
+        expect(meldung!.text).toMatch(new RegExp(`EXTF_Buchungsstapel_2026-03.csv vom [^,]+, [^,]+, ${saetze} Buchungssätze, Reference-Id ${id}`));
+      }
+      expect(meldung!.text).toContain("Welcher bleibt, entscheidet die Kanzlei. OpenBuch empfiehlt den zweiten");
       const { meldeDatev } = await import("../../benachrichtigung/index.ts");
       await meldeDatev();
       await meldeDatev();
@@ -299,6 +302,16 @@ describe.skipIf(!testDatabaseUrl)("Was die Kanzlei schon haben kann (Postgres)",
     it("fragt nicht nach Monaten, die erst danach beginnen", async () => {
       await t.sql`update openbuch_datev_instanz set seit = '2026-02-20'`;
       expect(await t.frueheres()).toEqual([]);
+      // Außer wenn eine Buchung vordatiert und damals schon da war
+      const gebucht = (am: string) =>
+        t.sql.begin(async (tx) => {
+          await tx`set local session_replication_role = replica`;
+          await tx`update journal_entries set created_at = ${am} where date between '2026-03-01' and '2026-03-31'`;
+        });
+      await gebucht("2026-02-10");
+      expect(await t.frueheres()).toEqual([expect.stringContaining("OpenBuch kann nicht prüfen")]);
+      await expect(t.sende()).rejects.toThrow(FRAGT);
+      await gebucht(new Date().toISOString());
     });
   });
 

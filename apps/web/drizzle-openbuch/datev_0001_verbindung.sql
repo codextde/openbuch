@@ -65,7 +65,7 @@ FROM datev_exports x;
 -- Der Stapel geht höchstens einmal hinaus, nachdem „uebergabe“ dasteht. Fehlt die Antwort, sieht OpenBuch nur noch nach.
 -- uebertragen: DATEV hat den Auftrag fertig, mit unserer Kennung und unserer Zahl Buchungssätze. bestaetigt: sagt ein Mensch.
 -- fehler: nicht bei DATEV. ungewiss: offen, ein Mensch sieht nach. ersetzt: Der Monat ging danach noch einmal ganz hinaus.
--- doppelt: DATEV hat ihn und einen neueren mit denselben Buchungen; entschieden_von sagt dann, wer das Löschen bestätigt hat.
+-- doppelt: bewiesen hat DATEV ihn und einen anderen mit denselben Buchungen; entschieden_von sagt dann, wer ihn als gelöscht eingetragen hat.
 CREATE TABLE openbuch_datev_uebertragungen (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   umgebung text NOT NULL CHECK (umgebung IN ('produktion', 'sandbox')),
@@ -111,7 +111,10 @@ CREATE TABLE openbuch_datev_uebertragungen (
   -- Wer entschieden hat, was DATEV nicht sagt
   entschieden_von text,
   entschieden_am timestamptz,
+  -- Seit wann bekannt ist, dass DATEV ihn hat und ein Mensch dieselben Buchungen außerdem anders bestätigt hat
+  auch_bestaetigt_am timestamptz,
   CHECK ((entschieden_von IS NULL) = (entschieden_am IS NULL)),
+  CHECK (auch_bestaetigt_am IS NULL OR status = 'uebertragen'),
   CHECK (status <> 'bestaetigt' OR entschieden_von IS NOT NULL),
   CHECK (num_nonnulls(sha256, dateiname, saetze) IN (0, 3)),
   CHECK (status NOT IN ('stapel', 'uebergabe') OR sha256 IS NOT NULL),

@@ -1,5 +1,5 @@
 import { kalenderjahr, MONTHS } from "@haben/core";
-import { and, asc, eq, inArray, isNull, or } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import { db, schema } from "../../../db/index.ts";
 import { datevUebertragungen, datevVerbindungen, type Uebertragungsstand } from "../../../db/openbuch/datev-verbindung.ts";
 import { bestaetigungen, laufAngaben, laufspalten } from "./monate.ts";
@@ -17,12 +17,15 @@ export interface DatevStoerung {
 }
 
 const AUSGANG: Partial<Record<Uebertragungsstand, string>> = {
+  uebertragen: "ist bei DATEV und außerdem von Hand bestätigt",
   fehler: "ging nicht an DATEV",
   ungewiss: "ist vielleicht nicht ganz bei DATEV",
   doppelt: "steht doppelt bei DATEV",
 };
 
 const monatstitel = (monat: string) => `${MONTHS[Number(monat.slice(5)) - 1]} ${kalenderjahr(`${monat}-01`)}`;
+/** Bewiesen und daneben von einem Menschen bestätigt: einmal gemeldet, danach steht es im Monat */
+const geradeGemischt = and(eq(u.umgebung, "produktion"), gt(u.auchBestaetigtAm, sql`now() - interval '1 day'`));
 const offeneFrage = or(eq(u.status, "ungewiss"), and(eq(u.status, "doppelt"), isNull(u.entschiedenVon)));
 
 /**
@@ -62,28 +65,28 @@ async function gescheiterte(mandant: string): Promise<Set<string>> {
   return new Set(juengste.filter((_, i) => offen[i]).map((z) => z.id));
 }
 
-/** Nur aus der Produktion: Anmeldung abgelaufen, Monat abgelehnt, ungeklärt oder doppelt */
+/** Nur aus der Produktion: Anmeldung abgelaufen, Monat abgelehnt, ungeklärt, doppelt oder bewiesen und außerdem bestätigt */
 export async function datevStoerungen(): Promise<DatevStoerung[]> {
   const meldung = (z: { id: string; status: Uebertragungsstand; meldung: string | null }, titel: string, wo = ""): DatevStoerung => ({
-    // Dieselbe Übertragung kann erst offen und Tage später doppelt sein
-    id: z.status === "doppelt" ? `${z.id}:doppelt` : z.id,
+    // Dieselbe Übertragung kann erst offen und Tage später da oder doppelt sein
+    id: z.status === "doppelt" || z.status === "uebertragen" ? `${z.id}:${z.status}` : z.id,
     ...{ titel: `${titel} ${AUSGANG[z.status]}${wo}`, text: z.meldung ?? "Sieh unter Exporte › DATEV nach." },
   });
   const fruehere = (await datevUngeklaert())
     .filter((z) => z.umgebung === "produktion")
     .map((z) => meldung(z, z.titel, ` (Mandant ${z.mandant.replace("-", " / ")})`));
   const row = await verbindung("produktion");
-  if (!row?.mandant) return fruehere;
-  const ohne = [...(await gescheiterte(row.mandant))];
+  const ohne = row?.mandant ? [...(await gescheiterte(row.mandant))] : [];
   const laeufe = await db
     .select({ id: u.id, monat: u.monat, status: u.status, meldung: u.meldung })
     .from(u)
-    .where(and(eq(u.umgebung, "produktion"), eq(u.mandant, row.mandant), or(offeneFrage, inArray(u.id, ohne))))
+    .where(or(geradeGemischt, and(eq(u.umgebung, "produktion"), eq(u.mandant, row?.mandant ?? ""), or(offeneFrage, inArray(u.id, ohne)))))
     .orderBy(u.monat, asc(u.erstelltAm));
-  const abgelaufen = row.entzogenAm && {
-    id: `anmeldung:${row.entzogenAm.toISOString()}`,
-    titel: "Anmeldung bei DATEV abgelaufen",
-    text: "Verbinde OpenBuch neu. Monate, die noch keine drei Tage warten, gehen dann von selbst weiter.",
-  };
+  const abgelaufen = row?.mandant &&
+    row.entzogenAm && {
+      id: `anmeldung:${row.entzogenAm.toISOString()}`,
+      titel: "Anmeldung bei DATEV abgelaufen",
+      text: "Verbinde OpenBuch neu. Monate, die noch keine drei Tage warten, gehen dann von selbst weiter.",
+    };
   return [...fruehere, ...(abgelaufen ? [abgelaufen] : []), ...laeufe.map((z) => meldung(z, monatstitel(z.monat)))];
 }

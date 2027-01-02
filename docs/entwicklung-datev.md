@@ -33,7 +33,7 @@ Die Übergabe des Stapels ist der einzige Schritt, der nicht wiederholbar ist. D
 
 Eine Buchung hat drei Stände. **Bewiesen** ist sie, wenn der Auftrag fertig ist, unsere `Reference-Id` trägt und so viele Buchungssätze nennt wie unser Stapel; fehlt eine der Zahlen, ist nichts bewiesen. **Bestätigt** ist sie, wenn ein Mensch es sagt, mit Name und Zeit. Alles andere ist offen. Nur aus bewiesenen Buchungen und Verweisen wird „Vollständig“.
 
-`nachsehen_bis` steht an jeder Übertragung, zu der DATEV keinen Ausgang genannt hat, auch nach einer Entscheidung. Bis dahin liest `nachschau.ts` weiter die Liste. Die Zeilen in `openbuch_datev_stapelbuchungen` ändern sich dabei nicht: Taucht ein alter Stapel auf, stimmt der Stand der Buchungen damit wieder, und liegen dieselben Buchungen zweimal dort, wird der ältere `doppelt`.
+`nachsehen_bis` steht an jeder Übertragung, zu der DATEV keinen Ausgang genannt hat, auch nach einer Entscheidung. Bis dahin liest `nachschau.ts` weiter die Liste. Die Zeilen in `openbuch_datev_stapelbuchungen` ändern sich dabei nicht: Taucht ein alter Stapel auf, stimmt der Stand der Buchungen damit wieder, und `vergleiche` in `ausgang.ts` sieht nach, wer dieselben Buchungen noch hat. Nur wenn DATEV zwei Stapel beweist, wird der ältere `doppelt`. Steht neben dem Beweis das Wort eines Menschen, bekommt die bewiesene Übertragung `auch_bestaetigt_am` und einen Text, und der Monat bleibt „bestätigt“.
 
 Den Server erkennt `offene.ts` an einer Kennung aus System, Zeitlinie, Datenbank und Tabelle in der eigenen Zeile `openbuch_datev_instanz`, die jeder Minutenlauf prüft, auch ohne Verbindung. Ein zurückgesetztes Dateisystem ändert sie nicht; dafür liest `lauf.ts` vor jedem Stapel die Liste der Aufträge.
 

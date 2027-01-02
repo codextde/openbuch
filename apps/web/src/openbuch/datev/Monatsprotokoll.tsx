@@ -217,7 +217,7 @@ function Uebertragungen({
               )}
               {darfSenden && (lauf.status === "ungewiss" || (lauf.status === "doppelt" && !lauf.entschieden)) && (
                 <Entscheiden
-                  status={lauf.status}
+                  lauf={lauf}
                   titel={titel}
                   busy={busy}
                   onFragen={lauf.status === "ungewiss" && lauf.fragbar ? () => onFragen(lauf.id) : null}

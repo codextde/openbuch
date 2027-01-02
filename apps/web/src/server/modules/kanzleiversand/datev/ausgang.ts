@@ -1,4 +1,4 @@
-import { and, eq, inArray, ne } from "drizzle-orm";
+import { and, count, eq, inArray, isNull, max, ne } from "drizzle-orm";
 import { formatDateTime } from "../../../../lib/format.ts";
 import { withActor } from "../../../db/actor.ts";
 import type { db, Tx } from "../../../db/index.ts";
@@ -37,18 +37,19 @@ export const aendere = (zeile: Uebertragung, werte: Werte, danach?: (tx: Tx, neu
 export const spaeter = (ms: number, werte: Werte = {}): Werte => ({ naechsterLauf: new Date(Date.now() + ms), arbeitetBis: null, ...werte });
 
 const beendet = ({ fertigAm }: Uebertragung): Werte => ({
-  ...{ fertigAm: fertigAm ?? new Date(), arbeitetBis: null, nachsehenBis: null, entschiedenVon: null, entschiedenAm: null },
+  ...{ fertigAm: fertigAm ?? new Date(), arbeitetBis: null, nachsehenBis: null, entschiedenVon: null, entschiedenAm: null, auchBestaetigtAm: null },
 });
 
 /** Sicher nicht bei DATEV: Die Buchungen sind wieder frei */
 export const scheitern = (zeile: Uebertragung, { code, text, hilfe }: Grund, werte: Werte = {}) =>
-  aendere(zeile, { ...beendet(zeile), status: "fehler", code, meldung: text, hilfe, ...werte }).then(() => null);
+  aendere(zeile, { ...beendet(zeile), status: "fehler", code, meldung: text, hilfe, ...werte }, vergleiche).then(() => null);
 
 /** DATEV nennt keinen Ausgang: Ein Mensch entscheidet, und OpenBuch sieht einige Tage weiter nach */
-export const ungewiss = (zeile: Uebertragung, meldung: string) =>
-  aendere(zeile, { ...beendet(zeile), ...spaeter(STUNDE), status: "ungewiss", code: null, hilfe: null, meldung, nachsehenBis: nachsehenBis() }).then(
-    () => null,
-  );
+export async function ungewiss(zeile: Uebertragung, meldung: string): Promise<null> {
+  const werte: Werte = { ...beendet(zeile), ...spaeter(STUNDE), status: "ungewiss", code: null, hilfe: null, meldung, nachsehenBis: nachsehenBis() };
+  await aendere(zeile, werte, vergleiche);
+  return null;
+}
 
 /** Andere Übertragungen mit denselben Buchungen in diesen Ständen */
 export function mitDenselben(q: typeof db | Tx, { id, umgebung, mandant }: Uebertragung, staende: Uebertragungsstand[]): Promise<Uebertragung[]> {
@@ -63,14 +64,46 @@ export function mitDenselben(q: typeof db | Tx, { id, umgebung, mandant }: Ueber
 
 export const gesendetAm = ({ uebergebenAm, erstelltAm }: Uebertragung) => formatDateTime(uebergebenAm ?? erstelltAm);
 
-/** Liegen dieselben Buchungen zweimal bei DATEV, muss der ältere Stapel weg: Der neuere enthält alles aus ihm und was dazukam */
-export async function markiereDoppelte(tx: Tx, zeile: Uebertragung): Promise<void> {
-  const alle = [zeile, ...(await mitDenselben(tx, zeile, ["uebertragen", "bestaetigt"]))].toSorted((a, b) => a.erstelltAm.getTime() - b.erstelltAm.getTime());
-  const bleibt = alle.pop()!;
-  for (const alt of alle) {
-    const meldung = `Diese Buchungen hat DATEV zweimal. Die Kanzlei muss den Stapel ${alt.dateiname ?? ""} löschen, den OpenBuch am ${gesendetAm(alt)} gesendet hat (Reference-Id ${alt.id}). Der vom ${gesendetAm(bleibt)} bleibt.`;
-    await tx.update(u).set({ status: "doppelt", code: null, hilfe: null, meldung, entschiedenVon: null, entschiedenAm: null }).where(eq(u.id, alt.id));
+/** Nur für Bewiesene: Erst dann steht fest, wie viele Sätze DATEV hat */
+const stapel = (z: Uebertragung) => `${z.dateiname} vom ${gesendetAm(z)}, ${z.saetze} Buchungssätze, Reference-Id ${z.id}`;
+
+/** Was Menschen zu den Buchungen dieser bewiesenen Übertragung außerdem gesagt haben */
+async function nurBestaetigt(tx: Tx, { id, umgebung, mandant }: Uebertragung, andere: readonly Uebertragung[]): Promise<string[]> {
+  const eigene = tx.select({ id: s.buchungId }).from(s).where(eq(s.uebertragungId, id));
+  const [vermerk] = await tx
+    .select({ zahl: count(), am: max(s.bestaetigtAm) })
+    .from(s)
+    .where(and(eq(s.umgebung, umgebung), eq(s.mandant, mandant), isNull(s.uebertragungId), inArray(s.buchungId, eigene)));
+  return [
+    ...andere.filter((z) => z.status === "bestaetigt").map((z) => `auch der Stapel vom ${gesendetAm(z)} sei da (Reference-Id ${z.id})`),
+    ...(vermerk?.am ? [`${vermerk.zahl} der Buchungen seien anders übergeben (vermerkt am ${formatDateTime(vermerk.am)})`] : []),
+  ];
+}
+
+/**
+ * Vergleicht nach jedem Ende die Übertragungen mit denselben Buchungen. „Zweimal“ heißt: DATEV selbst hat beide Stapel vollständig. Dann
+ * entscheidet die Kanzlei, welcher bleibt. Ist einer nur offen oder von einem Menschen bestätigt, steht da, was bewiesen ist und was nicht,
+ * und OpenBuch rät zu nichts: Gelöscht werden könnte sonst der einzige, den DATEV hat.
+ */
+export async function vergleiche(tx: Tx, zeile: Uebertragung): Promise<void> {
+  const alle = [zeile, ...(await mitDenselben(tx, zeile, ["uebertragen", "bestaetigt", "ungewiss"]))].toSorted(
+    (a, b) => a.erstelltAm.getTime() - b.erstelltAm.getTime(),
+  );
+  const bewiesen = alle.filter((z) => z.status === "uebertragen");
+  const haelt = bewiesen.pop();
+  if (!haelt) return;
+  const setze = ({ id }: Uebertragung, werte: Werte) => tx.update(u).set(werte).where(eq(u.id, id));
+  for (const alt of bewiesen) {
+    const meldung = `DATEV hat dieselben Buchungen zweimal, beide Stapel vollständig: ${stapel(alt)}, und ${stapel(haelt)}. Welcher bleibt, entscheidet die Kanzlei. OpenBuch empfiehlt den zweiten, an ihm hängen hier die Buchungen.`;
+    await setze(alt, { status: "doppelt", meldung, auchBestaetigtAm: null });
   }
+  for (const offen of alle.filter((z) => z.status === "ungewiss" && !z.meldung?.includes(haelt.id))) {
+    const meldung = `${offen.meldung} Inzwischen hat DATEV Buchungen daraus vollständig in einem anderen Stapel: ${stapel(haelt)}. Offen ist nur der vom ${gesendetAm(offen)}, Reference-Id ${offen.id}.`;
+    await setze(offen, { meldung });
+  }
+  const gesagt = await nurBestaetigt(tx, haelt, alle);
+  const meldung = `Bewiesen: DATEV hat ${stapel(haelt)}. Nur von Hand bestätigt: ${gesagt.join("; ")}. Ob die Kanzlei die Buchungen damit zweimal hat, kann OpenBuch nicht prüfen. Klär es mit ihr, bevor jemand etwas ändert.`;
+  await setze(haelt, gesagt.length > 0 ? { meldung, auchBestaetigtAm: haelt.auchBestaetigtAm ?? new Date() } : { meldung: null, auchBestaetigtAm: null });
 }
 
 /** Warum „fertig“ bei DATEV nicht genügt; null = bewiesen */
@@ -94,7 +127,7 @@ export async function auftragsende(zeile: Uebertragung, auftrag: Auftrag): Promi
   await aendere(zeile, werte, async (tx, neu) => {
     // Was ein Mensch als angekommen vermerkt hat, steht dort schon
     if (status === "uebertragen" && zeile.status !== "bestaetigt") await imExportprotokoll(tx, neu);
-    await markiereDoppelte(tx, neu);
+    await vergleiche(tx, neu);
   });
   return null;
 }

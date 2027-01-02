@@ -132,7 +132,7 @@ async function mitWunsch(alle: readonly Person[], art: BenachrichtigungArt): Pro
   return alle.filter((_, i) => gewuenscht[i]);
 }
 
-/** Gleich nach jedem Lauf der Übertragungen statt erst zur vollen Stunde: Einen doppelten Stapel soll die Kanzlei löschen, bevor sie bucht */
+/** Gleich nach jedem Lauf der Übertragungen statt erst zur vollen Stunde: Was doppelt ist, soll die Kanzlei klären, bevor sie bucht */
 export async function meldeDatev(): Promise<void> {
   const meldungen = await datevMeldungen();
   if (meldungen.length === 0) return;
