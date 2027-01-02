@@ -572,18 +572,20 @@ ALTER TABLE articles ADD COLUMN zero_tax text CHECK (zero_tax IN ('nullsatz', 's
 
 -- ─── Menü ────────────────────────────────────────────────────────────────────
 
--- Eine Firma von vor diesem Stand bekommt keinen neuen Menüpunkt; unter Einstellungen › Bereiche schaltet sie ihn ein
-INSERT INTO einrichtung (ausgeblendete_bereiche)
-SELECT '["/ladenkasse"]'::jsonb FROM company WHERE firmendaten_gespeichert_at IS NOT NULL OR btrim(name) <> ''
-ON CONFLICT (id) DO UPDATE SET ausgeblendete_bereiche = einrichtung.ausgeblendete_bereiche || excluded.ausgeblendete_bereiche, updated_at = now()
-WHERE NOT einrichtung.ausgeblendete_bereiche ? '/ladenkasse';
+-- Eine Firma von vor diesem Stand bekommt keinen neuen Menüpunkt: Die Zeile heißt „nie gefragt“ und geht, sobald jemand unter
+-- Einstellungen › Bereiche speichert. An der Einrichtung selbst ändert die Migration nichts
+CREATE TABLE openbuch_ladenkasse_menue (
+  id smallint PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+INSERT INTO openbuch_ladenkasse_menue (id) SELECT 1 FROM company WHERE firmendaten_gespeichert_at IS NOT NULL OR btrim(name) <> '';
 
 -- ─── Nur anhängen, alles im Protokoll ────────────────────────────────────────
 
 DO $$
 DECLARE tabelle text;
 BEGIN
-  FOREACH tabelle IN ARRAY ARRAY['tse', 'tasten'] LOOP
+  FOREACH tabelle IN ARRAY ARRAY['tse', 'tasten', 'menue'] LOOP
     tabelle := 'openbuch_ladenkasse_' || tabelle;
     EXECUTE format('CREATE TRIGGER %I BEFORE TRUNCATE ON %I FOR EACH STATEMENT EXECUTE FUNCTION haben_reject_truncate()', tabelle || '_no_truncate', tabelle);
     EXECUTE format('CREATE TRIGGER %I AFTER INSERT OR UPDATE OR DELETE ON %I FOR EACH ROW EXECUTE FUNCTION haben_audit()', tabelle || '_audit', tabelle);

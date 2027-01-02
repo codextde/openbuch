@@ -1,5 +1,5 @@
 import type { Cents, KassenSteuer, KassenVorgangArt, Millis } from "@haben/core";
-import { bigint, boolean, customType, date, integer, jsonb, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { bigint, boolean, customType, date, integer, jsonb, pgTable, primaryKey, smallint, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { articles, cashEntries, invoices } from "../schema.ts";
 import { tageseinnahmen } from "./kasse.ts";
 
@@ -346,6 +346,9 @@ export const ladenkasseMitteilungen = pgTable("openbuch_ladenkasse_mitteilungen"
   createdBy: text("created_by").notNull(),
   createdAt: angelegt(),
 });
+
+/** Eine Zeile, solange eine Firma von vor der Ladenkasse nie gefragt war, ob sie im Menü stehen soll */
+export const ladenkasseMenue = pgTable("openbuch_ladenkasse_menue", { id: smallint("id").primaryKey().default(1), createdAt: angelegt() });
 
 export const ladenkasseTasten = pgTable("openbuch_ladenkasse_tasten", {
   articleId: uuid("article_id")

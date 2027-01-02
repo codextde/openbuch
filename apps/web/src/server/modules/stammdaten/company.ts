@@ -31,6 +31,7 @@ import { UserError } from "../../errors.ts";
 import { joinWithAnd, COMPANY_FIELD_LABEL, type CompanyField } from "../../../lib/company-fields.ts";
 import { belegtexteSchema, satzSchema } from "./belegtexte.ts";
 import { firmenkennungen } from "./firmenkennungen.ts";
+import { menueGefragt, mitLadenkassenmenue } from "./openbuch/ladenkasse-menue.ts";
 import { registerangaben, wirtschaftsjahrPasst } from "./openbuch/registerangaben.ts";
 
 /**
@@ -371,14 +372,13 @@ export async function setLiquiditaetZahlungsverhalten(actor: string, liquiditaet
 export type Einrichtung = typeof schema.einrichtung.$inferSelect;
 
 /** Fragen zur Einrichtung und Bereiche (#266); null ohne Zeile, also vor dem ersten Speichern und bei Instanzen von vor dem Update */
-export async function loadEinrichtung(q: Db | Tx = db): Promise<Einrichtung | null> {
-  const [row] = await q.select().from(schema.einrichtung).where(eq(schema.einrichtung.id, 1));
-  return row ?? null;
-}
+export const loadEinrichtung = async (q: Db | Tx = db): Promise<Einrichtung | null> =>
+  mitLadenkassenmenue(q, (await q.select().from(schema.einrichtung).where(eq(schema.einrichtung.id, 1)))[0] ?? null);
 
 /** Schreibt die Zeile in der Transaktion des Aufrufers und legt sie beim ersten Mal an */
 export async function setEinrichtung(tx: Tx, werte: Partial<Pick<Einrichtung, "ausgeblendeteBereiche" | "fragenAt" | "offen">>): Promise<void> {
   const set = { ...werte, updatedAt: new Date() };
+  if (werte.ausgeblendeteBereiche) await menueGefragt(tx);
   await tx
     .insert(schema.einrichtung)
     .values({ id: 1, ...set })

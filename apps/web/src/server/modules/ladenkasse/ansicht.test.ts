@@ -58,19 +58,22 @@ describe.skipIf(!testDatabaseUrl)("Was die Seiten der Ladenkasse zeigen (Postgre
     ]);
   });
 
-  it("lässt das Menü einer Firma von vor der Ladenkasse, wie es war; eine neue wird gefragt", async () => {
+  it("lässt das Menü einer Firma von vor der Ladenkasse, wie es war, bis sie selbst wählt; eine neue wird gefragt", async () => {
+    const { loadEinrichtung, saveBereiche } = await import("../stammdaten/index.ts");
     const migration = readFileSync(new URL("../../../../drizzle-openbuch/kasse_0001_ladenkasse.sql", import.meta.url), "utf8");
-    const menue = /INSERT INTO einrichtung [\s\S]*?;/.exec(migration)![0];
-    const danach = async (davor: string[] | null, firma = "Hofladen Muster") => {
-      await l.sql`delete from einrichtung`;
-      if (davor) await l.sql`insert into einrichtung (ausgeblendete_bereiche) values (${JSON.stringify(davor)}::jsonb)`;
-      await l.sql`update company set name = ${firma}`;
-      for (const _ of [1, 2]) await l.sql.unsafe(menue);
-      return (await l.sql<{ aus: string[] }[]>`select ausgeblendete_bereiche as aus from einrichtung`)[0]?.aus;
-    };
-    expect(await danach(["/kasse"])).toEqual(["/kasse", "/ladenkasse"]);
-    expect(await danach(null)).toEqual(["/ladenkasse"]);
-    expect(await danach(null, "")).toBeUndefined();
+    const menue = /INSERT INTO openbuch_ladenkasse_menue [^;]*;/.exec(migration)![0];
+    const ausgeblendet = async () => (await loadEinrichtung())?.ausgeblendeteBereiche;
+    await l.sql`delete from einrichtung`;
+    await l.sql`update company set name = ''`;
+    await l.sql.unsafe(menue);
+    expect(await ausgeblendet()).toBeUndefined();
+    await l.sql`update company set name = 'Hofladen Muster'`;
+    await l.sql.unsafe(menue);
+    expect(await ausgeblendet()).toEqual(["/ladenkasse"]);
+    await l.sql`insert into einrichtung (ausgeblendete_bereiche) values (${JSON.stringify(["/kasse"])}::jsonb)`;
+    expect(await ausgeblendet()).toEqual(["/kasse", "/ladenkasse"]);
+    await saveBereiche(lea.id, ["/kasse"]);
+    expect(await ausgeblendet()).toEqual(["/kasse"]);
   });
 
   it("verkauft einen Artikel mit 0 % erst, wenn feststeht, ob das der Nullsteuersatz oder eine Steuerbefreiung ist", async () => {

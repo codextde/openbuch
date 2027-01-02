@@ -1968,6 +1968,20 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_ladenkasse_menue",
+        "name": "openbuch_ladenkasse_menue_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_menue_audit AFTER INSERT OR DELETE OR UPDATE ON public.openbuch_ladenkasse_menue FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_menue",
+        "name": "openbuch_ladenkasse_menue_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_menue_no_truncate BEFORE TRUNCATE ON public.openbuch_ladenkasse_menue FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_ladenkasse_mitteilungen",
         "name": "openbuch_ladenkasse_mitteilungen_append_only",
         "enabled": "O",
