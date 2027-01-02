@@ -25,7 +25,7 @@ Der Schlüssel läuft bei Pleo an dem Tag ab, den du beim Anlegen wählst. Danac
 - **Erstattungen und Rückbelastungen**, erstattete Auslagen, bezahlte Rechnungen, Cashback, die Rechnung von Pleo selbst und die Kosten des Überziehungsrahmens.
 - **Aufladungen und Auszahlungen.** Am Bankkonto schlägt OpenBuch dafür den Geldtransit zum Konto Pleo vor.
 
-Auslagen, Kilometergeld und Tagespauschalen bewegen das Guthaben erst mit ihrer Erstattung und stehen vorher nicht im Konto. Nennt Pleo keinen Betrag in Euro, [wartet die Buchung](#wenn-buchungen-warten) auf dich.
+Auslagen, Kilometergeld und Tagespauschalen bewegen das Guthaben erst mit ihrer Erstattung und stehen vorher nicht im Konto. Nennt Pleo keinen Betrag in Euro, [wartet die Buchung](#wenn-buchungen-warten) auf deine Entscheidung.
 
 ### Belege
 
@@ -53,37 +53,42 @@ Löst Pliant ein Kartenkonto durch ein neues ab, liest OpenBuch beide als eines 
 
 ## Der erste Abruf
 
-OpenBuch rät keine Richtung. Jede Buchung braucht dafür einen Beleg: die Art, die der Anbieter beschreibt (eine Aufladung kann nicht hinausgehen), das Guthaben davor und danach oder deine Antwort. Fehlt er, wartet diese Buchung und fragt; alles andere kommt ins Konto.
+Das Guthaben beim Anbieter entscheidet. Nach jedem Abruf muss gelten: Anfangsbestand, Umsätze und wartende Buchungen ergeben zusammen das Guthaben. Tun sie das nicht, steht der Unterschied mit seinem Betrag auf der Seite **Bank**, bis er gelöst ist.
 
-- **Pleo** beschreibt nicht, woran eine Ausgabe zu erkennen ist. OpenBuch zeigt deine neuesten Buchungen und fragt einmal, ob das Geld raus oder rein ging.
-- **Pliant** nennt nach jeder Buchung das Guthaben. Hat es sich um den Betrag verändert, steht die Richtung fest, auch bei einer Gutschrift auf einen Kauf. Gefragt wird nur nach Buchungen, bei denen das nicht aufgeht.
+- **Pleo** beschreibt nicht, woran eine Ausgabe zu erkennen ist. OpenBuch vergleicht zwei Abrufe: Erklären die neuen Buchungen die Änderung des Guthabens auf genau eine Weise, steht die Richtung fest, auch für die älteren. Beim ersten Abruf fehlt der Vergleich. Was da ist, wartet mit einem Vorschlag, bis du ihn bestätigst oder der nächste Kauf die Richtung zeigt.
+- **Pliant** nennt das Guthaben nach jeder Buchung. Hat es sich um den Betrag verändert, steht die Richtung fest, auch bei einer Gutschrift auf einen Kauf. Es wartet nur, was nicht aufgeht.
 
 1. Fang beim ersten Tag mit der letzten Woche an.
-2. Vergleiche die gezeigten Buchungen mit dem Anbieter: Ein Kauf ist **Geld raus**, eine Erstattung und eine Aufladung sind **Geld rein**. Wähle, was stimmt, und dann **So übernehmen**.
-3. Vergleiche den Saldo des Kontos mit dem Guthaben beim Anbieter. Beide stehen auch an der Verbindung unter **Bearbeiten**. Den Anfangsbestand hat OpenBuch aus dem Guthaben und den Umsätzen errechnet; ändern kannst du ihn am [Konto](bank-konten.md).
-4. Stimmt beides, wähle unter **Bearbeiten** einen früheren ersten Tag. Der nächste Abruf holt die älteren Umsätze und Belege und zieht den Anfangsbestand mit, solange du ihn nicht selbst geändert hast. Steht davor schon etwas aus einer Datei oder von Hand im Konto, beginnt der Abruf am Tag danach.
+2. Vergleiche die Vorschläge mit dem Anbieter: Ein Kauf geht **Raus**, eine Erstattung und eine Aufladung kommen **Rein**. Stimmt es, wähle **So übernehmen**; ist alles verkehrt herum, zuerst **Alle umdrehen**.
+3. Vergleiche das Konto mit dem Anbieter. Guthaben und Stand in OpenBuch stehen an der Verbindung unter **Bearbeiten**. Den Anfangsbestand errechnet OpenBuch aus dem ersten Guthaben und den Umsätzen, die schon darin steckten.
+4. Stimmt beides, wähle unter **Bearbeiten** einen früheren ersten Tag. Der nächste Abruf holt die älteren Umsätze und Belege und rechnet den Anfangsbestand neu. Steht davor schon etwas aus einer Datei oder von Hand im Konto, beginnt der Abruf am Tag danach.
 
 ### Wenn Buchungen warten
 
-Sie stehen auf der Seite **Bank** mit ihrem Grund, bis du antwortest:
+Sie stehen auf der Seite **Bank**, zusammen mit dem, was sie am Guthaben erklären sollen. Je Buchung wählst du **Raus**, **Rein** oder **Auslassen**; **So übernehmen** ruft gleich ab.
 
-| Grund | Was du antwortest |
+| Warum sie warten | Was hilft |
 | --- | --- |
-| OpenBuch kennt die Art nicht, oder der Anbieter beschreibt ihre Richtung nicht | **Geld raus** oder **Geld rein**; das gilt auch für spätere Buchungen dieser Art |
-| Der Anbieter schreibt nie ein Minus, oder das Guthaben lief bei Pleo andersherum | Dasselbe für die angekreuzten Buchungen |
-| Bei Pliant änderte sich das Guthaben um einen anderen Betrag als genannt | **Wie im Guthaben übernehmen** |
-| Der Betrag ist nicht in Euro, oder der Tag fehlt | Von Hand am Konto eintragen |
+| Ein Guthaben davor ist nicht bekannt, etwa beim ersten Abruf | Vorschläge prüfen und übernehmen oder den nächsten Kauf abwarten |
+| Die neuen Buchungen erklären die Änderung des Guthabens gar nicht oder auf zwei Weisen | Jede entscheiden. Solange eine offen ist, kommt keine davon ins Konto |
+| Der Betrag ist nicht in Euro, oder Pliant zeigt am Guthaben einen anderen als genannt | Betrag in Euro eintragen; was am Guthaben fehlt, steht schon da |
+| Der Tag liegt vor dem ersten Tag des Abrufs | Unter **Bearbeiten** den ersten Tag zurücklegen |
+| Der Anbieter nennt keinen Tag | Auslassen und den Betrag von Hand eintragen |
 
-**Nicht übernehmen** lässt eine Buchung aus. Keine Antwort schaltet die Probe am Guthaben ab: Passt sie nicht dazu, wartet die Buchung weiter und sagt es. Eine Änderung, die keine Buchung erklärt, nennt der Abruf mit ihrem Betrag.
+Schreibt Pleo bei dir nie ein Minus, sieht eine Erstattung aus wie ein Kauf. Ältere Käufe warten dann auch, wenn die Richtung der übrigen Buchungen feststeht.
 
-### Eine Antwort ändern
+Deine Entscheidung steht nie über dem Guthaben. Zeigt es später, wie die Beträge zu lesen sind, liest OpenBuch falsch entschiedene Buchungen von selbst neu.
 
-Solange das Guthaben deine Antwort noch nicht belegt hat, steht sie auf der Seite **Bank** mit dem Knopf **Alles umdrehen**. Später findest du alle Antworten unter **Einstellungen › Bank** im Menü der Verbindung unter **Richtung der Beträge**.
+### Wenn etwas fehlt
 
-OpenBuch dreht dann die Umsätze um, die danach gelesen sind: Der alte bleibt mit einer Gegenzeile verrechnet stehen, der neue tritt an seine Stelle, und der errechnete Anfangsbestand passt sich an. Ist einer davon schon zugeordnet oder verrechnet, ändert sich nichts, und OpenBuch nennt jeden Umsatz, den du zuerst lösen musst.
+Bleibt eine Differenz, nennt sie jeder Abruf wieder. Prüfe zuerst deine Entscheidungen und einen Anfangsbestand, den du selbst eingetragen hast; den rechnet OpenBuch nicht um. Nennt der Anbieter eine Buchung nicht, wähle **Betrag eintragen**: Der Umsatz kommt ins Konto und trägt den Zusatz „von Hand eingetragen“.
+
+### Eine Entscheidung ändern
+
+Unter **Einstellungen › Bank** stehen im Menü der Verbindung unter **Entscheidungen** alle, die das Guthaben nicht selbst bestätigt hat. Änderst du eine, nimmt OpenBuch den Umsatz zurück und liest ihn neu: Der alte bleibt mit einer Gegenzeile verrechnet stehen, der neue tritt an seine Stelle, und der Anfangsbestand wird neu gerechnet. Ist ein betroffener Umsatz schon zugeordnet oder verrechnet, ändert sich nichts, und OpenBuch nennt jeden, den du zuerst lösen musst.
 
 ### Was später noch kommt
 
-Schließt der Anbieter eine Buchung nachträglich ab, trägt sie manchmal einen Tag, der schon abgerufen ist. Pliant nummeriert seine Buchungen, dort fällt jede auf. Bei Pleo merkt OpenBuch es am Guthaben und liest dann 90 Tage zurück. Eine Datei, die sich nicht laden lässt, hält die übrigen Belege nicht auf; der nächste Abruf versucht sie wieder.
+Schließt der Anbieter eine Buchung nachträglich ab, trägt sie manchmal einen Tag, der schon abgerufen ist. Bei Pliant fällt sie an der laufenden Nummer auf, bei Pleo am Guthaben; dann liest OpenBuch 90 Tage zurück. Sie ändert den Anfangsbestand nicht, weil sie im ersten Guthaben nicht enthalten war. Eine Datei, die sich nicht laden lässt, hält die übrigen Belege nicht auf; der nächste Abruf versucht sie wieder.
 
 [Zurück zu den Zahlungsdienstleistern](bank-zahlungsdienstleister.md)
