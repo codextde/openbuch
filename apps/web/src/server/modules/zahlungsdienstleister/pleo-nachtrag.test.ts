@@ -148,6 +148,17 @@ describe.skipIf(!testDatabaseUrl)("Nachträge bei Pleo (Postgres)", () => {
     120_000,
   );
 
+  it("holt den Beleg auch, wenn das Guthaben den Kauf belegt und niemand etwas beantwortet hat", async () => {
+    pleo = pleoAttrappe({ guthaben: 50_000 });
+    await verbinden(6);
+    await k.abrufen();
+    pleo.buchungen.push(kauf("b1", -1_000, 0, { settledAt: k.eben() }));
+    pleo.belege.push({ ...beleg(1, "b1", 0), createdAt: k.eben() });
+    pleo.guthaben -= 1_000;
+    expect(await k.abrufen()).toMatchObject({ error: null, added: 1 });
+    expect([await k.karte(), await belege()]).toMatchObject([{ frage: null, antworten: { lesart: null } }, { r1: "b1" }]);
+  }, 120_000);
+
   it("lässt dieselbe Datei beim ersten Kauf und nennt es beim zweiten", async () => {
     pleo = pleoAttrappe({
       ...{ guthaben: 100_000, buchungen: [kauf("b1", -1_000, 4), kauf("b2", -1_000, 3)] },

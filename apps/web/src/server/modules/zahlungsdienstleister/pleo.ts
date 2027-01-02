@@ -108,7 +108,7 @@ async function holen(zugang: Zugang, config: Config, abruf: KartenAbruf): Promis
     },
     bestand: { guthaben: saldo, davor: null },
     hinweise: unerklaert !== 0 && !frage ? [unerklaertText(unerklaert)] : [],
-    ...(config.belege && stand?.lesart ? { danach: (actor) => holePleoBelege(actor, client, { firma: accountId, start, belegeBis, now }) } : {}),
+    ...(config.belege ? { danach: (actor) => holePleoBelege(actor, client, { firma: accountId, start, belegeBis, now }) } : {}),
   });
 }
 

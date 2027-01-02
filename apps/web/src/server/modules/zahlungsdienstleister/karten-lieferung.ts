@@ -93,6 +93,8 @@ export function kartenLieferung<B extends Buchung>(lauf: KartenLauf<B>): Lieferu
     },
     gespeichert: async (actor, bankAccountId) => {
       const meldungen = await withActor(actor, async (tx) => {
+        // Eine Antwort eben nach dem Speichern: Ihr eigener Abruf rechnet mit ihr und holt das hier nach
+        if (await seitdemBeantwortet(tx, quelle, stand)) return [];
         // Erst der alte Stand: Ob der Anfangsbestand von OpenBuch ist und ob der erste Tag zurückging, steht dort
         const texte = await pflegeAnfangsbestand(tx, actor, quelle, stand, bankAccountId, {
           ...lauf.bestand,
