@@ -87,6 +87,8 @@ export async function prepareLocalOwner(client: postgres.Sql, request: LocalOwne
         others.map((o) => o.id),
       );
     await tx`delete from session`;
+    // Ein Handy mit der OpenBuch-App holt sich sonst eine neue Sitzung (app-geraete.ts)
+    await tx`delete from openbuch_app_geraete`;
     return { applied: true, passwordRequired: false, others };
   });
 }

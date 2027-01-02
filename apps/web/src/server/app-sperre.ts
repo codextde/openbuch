@@ -4,6 +4,7 @@ import { APIError, type GenericEndpointContext } from "better-auth";
 import { getSessionFromCtx } from "better-auth/api";
 import { and, eq, lt, ne, sql } from "drizzle-orm";
 import { PASSKEY_UNGEPRUEFT } from "../lib/auth-fehler.ts";
+import { APP_ANMELDUNG } from "../openbuch/app/vertrag.ts";
 import { SPERRE_MINUTEN } from "../openbuch/handy/sperre.ts";
 import { geraetName } from "../openbuch/zugang/geraet.ts";
 import { invitationHash as hash } from "./anmeldung.ts";
@@ -61,11 +62,19 @@ export async function sperrstand(sessionId: string, q: Db | Tx = db): Promise<"a
 const OHNE_SPERRE =
   /^\/api\/auth\/(?:sign-(?:in|up|out)|callback|oauth2|password-link|error|ok|get-session|passkey\/(?:generate-authenticate-options|verify-authentication)|two-factor\/verify-)/;
 
-/** Ob eine Anfrage an Better Auth an der Sperre scheitert; `sitzung` liest erst, wenn der Pfad es verlangt */
-export async function gesperrteAnfrage(pfad: string, sitzung: () => Promise<{ session: { id: string } } | null>): Promise<boolean> {
-  if (OHNE_SPERRE.test(pfad)) return false;
+/**
+ * Woran eine Anfrage an Better Auth scheitert: an der Sperre, oder weil die Web-Ansicht der OpenBuch-App Passwort, Passkeys und zweiten
+ * Faktor nicht ändert. `sitzung` liest erst, wenn der Pfad es verlangt.
+ */
+export async function gesperrteAnfrage(
+  pfad: string,
+  sitzung: () => Promise<{ session: { id: string; loginMethod?: unknown } } | null>,
+): Promise<"gesperrt" | "app" | null> {
+  if (OHNE_SPERRE.test(pfad)) return null;
   const aktuell = await sitzung().catch(() => null);
-  return aktuell !== null && (await sperrstand(aktuell.session.id)) === "gesperrt";
+  if (!aktuell) return null;
+  if (aktuell.session.loginMethod === APP_ANMELDUNG) return "app";
+  return (await sperrstand(aktuell.session.id)) === "gesperrt" ? "gesperrt" : null;
 }
 
 /** Bedienung melden; eine schon gesperrte Sitzung öffnet das nicht wieder */

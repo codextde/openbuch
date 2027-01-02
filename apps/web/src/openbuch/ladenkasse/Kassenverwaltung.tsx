@@ -173,7 +173,7 @@ function Tsezeile({ tse }: { tse: Tse }) {
       </div>
       <div className="actions">
         {tse.stand === "bereit" && (
-          <button type="button" className="btn btn-sm" aria-label={`Zugang zu ${tse.name} ändern`} onClick={() => setZugang(true)}>
+          <button type="button" className="btn btn-sm" aria-label={`Zugang ändern: ${tse.name}`} onClick={() => setZugang(true)}>
             Zugang ändern
           </button>
         )}

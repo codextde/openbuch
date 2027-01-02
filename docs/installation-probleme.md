@@ -28,7 +28,7 @@ Die Zeile im Log trägt dieselbe Fehler-ID: Mit `docker compose logs app | grep 
 
 Einschalten lässt sich das erst wieder nach einer Anmeldung mit Passkey an der neuen Domain.
 
-<a id="kein-passkey-geht-mehr"></a>**Nur mit Passkey anmelden ist eingeschaltet, und kein Passkey geht mehr.** Setz bei gestoppter App ein neues Passwort für den Inhaber; das lässt die Anmeldung mit Passwort wieder zu, hebt eine Sperre auf und beendet alle Sitzungen:
+<a id="kein-passkey-geht-mehr"></a>**Nur mit Passkey anmelden ist eingeschaltet, und kein Passkey geht mehr.** Setz bei gestoppter App ein neues Passwort für den Inhaber; das lässt die Anmeldung mit Passwort wieder zu, hebt eine Sperre auf, beendet alle Sitzungen und trennt alle Geräte mit der [OpenBuch-App](app.md):
 
 ```sh
 docker compose stop app

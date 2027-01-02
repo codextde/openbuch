@@ -1,4 +1,5 @@
 import { and, desc, eq, gt, sql } from "drizzle-orm";
+import { APP_ANMELDUNG } from "../../../openbuch/app/vertrag.ts";
 import { geraetName } from "../../../openbuch/zugang/geraet.ts";
 import { withActor } from "../../db/actor.ts";
 import { db, schema } from "../../db/index.ts";
@@ -15,7 +16,8 @@ export async function meineSitzungen(userId: string, aktuell: string) {
     db
       .select({ id: session.id, seit: session.createdAt, zuletzt: session.updatedAt, userAgent: session.userAgent })
       .from(session)
-      .where(and(eq(session.userId, userId), gt(session.expiresAt, sql`now()`)))
+      // Die Web-Ansicht der OpenBuch-App steht als Gerät da und endet mit ihm
+      .where(and(eq(session.userId, userId), gt(session.expiresAt, sql`now()`), sql`${session.loginMethod} is distinct from ${APP_ANMELDUNG}`))
       .orderBy(desc(session.updatedAt)),
     db
       .select({ id: browser.id, geraet: browser.geraet, seit: browser.erstelltAt, zuletzt: browser.zuletztAt, bis: browser.ablaufAt })

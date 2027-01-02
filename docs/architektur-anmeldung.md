@@ -117,6 +117,18 @@ Die Grenze für den Body (`limitAuthBody`) gilt wie für alle Pfade unter `/api/
 
 **Ohne Netz** prüft kein Server die Sitzung. Welchem Konto der Scanner dann zeigt, was wartet, steht in `localStorage` (`openbuch/scanner/zugang.ts`): gesetzt von der angemeldeten App, gelöscht beim Abmelden und auf der Anmeldeseite.
 
+### OpenBuch-App
+
+Die App meldet sich mit OAuth im Browser an ([Schnittstelle](api-apps.md#die-openbuch-app)) und öffnet OpenBuch danach in einer Web-Ansicht. Dort braucht sie eine gewöhnliche Sitzung:
+
+- **Gerät:** `openbuch_app_geraete` steht neben den Sitzungen, mit mehreren Firmen also in der Zentrale; das Token mit den Rechten liegt in der Firma, unter derselben ID. `verbindungZu` (`server/app-geraete.ts`) prüft beides bei jeder Anfrage: Gerät, Token, Schalter der Firma, Zugang der Person und ihre Rechte von heute.
+- **Einmaladresse:** `openbuch_app_codes` hält je Gerät höchstens einen Code, als SHA-256, für 60 Sekunden. Einlösen löscht ihn, auch mit falschem Geheimnis. `ziel` ist immer ein Pfad dieser Firma und steht in der Tabelle, nicht in der Adresse.
+- **Sitzung:** Sie ist immer neu und verweist auf das Gerät (`session.openbuch_geraet_id`, `ON DELETE CASCADE`). Ihr `created_at` ist 1970, sie zählt also nie als frische Anmeldung, auch nicht gleich nach dem Verbinden. Was eine verlangt, etwa Passkeys, Tokens, Einladungen und Aufträge an die Bank, geht in der App deshalb nicht: Es würde das Trennen überleben. `sessionUser` fragt bei jeder Anfrage auch `verbindungZu`.
+- **Ende:** Wer alle Sitzungen einer Person beendet, trennt auch ihre Geräte: in der App über `vertrauenBeenden`, in der Datenbank über `haben_openbuch_app_trennen`. `beenden.test.ts` sucht im Quelltext nach jeder Stelle, die Sitzungen löscht, und schlägt fehl, wenn eine neue das vergisst. Beim Einlösen des Codes muss die Sitzung noch bestehen, in der die Person zugestimmt hat; sonst entstünde neben einem laufenden „Überall abmelden“ noch ein Gerät.
+- **Fremde Links:** `/api/app/oeffnen` antwortet nur der Kennung `OpenBuchApp/` und nie einer Anfrage, die von einer Seite ausgeht, auch nicht von einer eigenen (`Sec-Fetch-Site` ist `none` oder fehlt). `ziel` führt nie dorthin, gleich wie jemand den Pfad schreibt (`eigenesZiel`). Sonst könnte ein Link eine andere Person unbemerkt im Konto dessen anmelden, der ihn schickt. Die Kennung beweist nichts; sie hält gewöhnliche Browser fern.
+- **App-Sperre:** Sie gehört zum Browser. Mit ihrem Cookie lehnt `/api/app/oeffnen` ab, sonst käme ein gesperrter Browser mit einem Link der App an ihr vorbei. Die App hat eine eigene Sperre und fragt sie, bevor sie eine Sitzung holt. Der Server kann das nicht prüfen; er verlässt sich auf das Gerät und darauf, dass **Trennen** sofort gilt.
+- **Single Sign-on:** Die Web-Ansicht gilt zwölf Stunden nach der letzten Bestätigung des Anbieters, die Tokens wie alle anderen höchstens 30 Tage. Danach verbindet die Person die App neu. Das Gerät merkt sich den Issuer; nach einem Wechsel der Anmeldung gilt es nicht mehr.
+
 ### Links an die eigene E-Mail-Adresse
 
 [Passwort vergessen](zugang.md#passwort-vergessen), neue Anmeldeadresse und zweite Adresse laufen über `openbuch_konto_links` (`server/konto-link.ts`, Modul `konto`), gebaut wie die Einladung: 32 zufällige Bytes, gespeichert nur der SHA-256, einmal einlösbar, bei gesperrter Zeile des Kontos.

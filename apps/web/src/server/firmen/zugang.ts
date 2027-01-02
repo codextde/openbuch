@@ -2,11 +2,12 @@ import { and, eq, inArray, lt, ne, notInArray, sql } from "drizzle-orm";
 import { accountState, claimInvitation, linkInvitation, openInvitation, recordLogin } from "../anmeldung.ts";
 import { withActor } from "../db/actor.ts";
 import { db, schema, type Db, type Tx } from "../db/index.ts";
-import { openbuchVertrauteBrowser } from "../db/openbuch/konto.ts";
 import { openbuchFirmenSitzungen, openbuchFirmenZugaenge as zugaenge } from "../db/openbuch/firmen.ts";
 import { UserError } from "../errors.ts";
 import type { Rolle } from "../../lib/rollen.ts";
+import { APP_ANMELDUNG } from "../../openbuch/app/vertrag.ts";
 import { uebernehmeEinladungsrechte } from "../rechte/schreiben.ts";
+import { vertrauenBeenden } from "../vertrauter-browser.ts";
 import { alleLinksBeenden, verlangeEigenenZugang, zugangSperren } from "./eigener-zugang.ts";
 import { GESTOERT, wennErreichbar } from "./erreichbar.ts";
 import { alleFirmen, aktuelleFirma, type Firma, HAUPTFIRMA, inFirma, inZentrale, istZentrale, jeFirma, mehrereFirmen } from "./kontext.ts";
@@ -38,7 +39,8 @@ const GEZAEHLT_HOECHSTENS = 1000;
 
 /** Der erste Aufruf der Firma in einer Sitzung ist dort die Anmeldung: für die Liste der Zugänge und „seit dem letzten Besuch“ */
 async function alsAnmeldungZaehlen(sitzung: Sitzung, userId: string, role: Rolle): Promise<void> {
-  if (gezaehlt.has(sitzung.id)) return;
+  // Die OpenBuch-App holt sich bei jedem Öffnen eine Sitzung; angemeldet hat sich die Person beim Verbinden
+  if (sitzung.loginMethod === APP_ANMELDUNG || gezaehlt.has(sitzung.id)) return;
   const neu = await db.insert(openbuchFirmenSitzungen).values({ sitzung: sitzung.id, userId }).onConflictDoNothing().returning();
   if (neu.length > 0) await recordLogin(userId, role, typeof sitzung.loginMethod === "string" ? sitzung.loginMethod : "firmenwechsel", undefined, sitzung);
   if (gezaehlt.size >= GEZAEHLT_HOECHSTENS) gezaehlt.clear();
@@ -217,6 +219,8 @@ export async function zugangAbgleichen(actor: string, userId: string): Promise<v
   const ohne = staende.filter(({ stand }) => !stand?.role).map(({ nr }) => nr);
   await inZentrale(() =>
     withActor(actor, async (tx) => {
+      // Erst die Person, dann ihre Sitzungen und Geräte, wie überall sonst (app-sitzung.ts)
+      await zugangSperren(tx, userId);
       if (mit.length > 0)
         await tx
           .insert(zugaenge)
@@ -226,7 +230,7 @@ export async function zugangAbgleichen(actor: string, userId: string): Promise<v
       // Was in einer Firma ohne Antwort gilt, weiß gerade niemand; dort prüft jede Anfrage selbst
       if (staende.length < alle.length || mit.some(({ stand }) => !stand!.locked)) return;
       await tx.delete(schema.session).where(eq(schema.session.userId, userId));
-      await tx.delete(openbuchVertrauteBrowser).where(eq(openbuchVertrauteBrowser.userId, userId));
+      await vertrauenBeenden(tx, userId);
       const [rest] = await tx.select({ firma: zugaenge.firma }).from(zugaenge).where(eq(zugaenge.userId, userId)).limit(1);
       if (!rest) await kontoEntfernen(tx, userId);
     }),

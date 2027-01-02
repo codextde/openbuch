@@ -9,6 +9,7 @@
 export { handleMcpRequest, rateLimited } from "./server.ts";
 export { ladeStand } from "./stand.ts";
 export {
+  authenticateApp,
   authenticateBasicToken,
   authenticateMcp,
   createMcpToken,
@@ -53,6 +54,7 @@ export {
   protectedResourceMetadata,
   protectedResourceMetadataUrl,
   type OAuthExtraScope,
+  baseUrl,
 } from "./oauth-metadaten.ts";
 export {
   appAnfrage,
@@ -64,4 +66,6 @@ export {
   setAppsSelbstAnmelden,
   type AppFreigabe,
 } from "./oauth-apps.ts";
+export { limited } from "./oauth-rate-limit.ts";
+export { darfVerbinden, entscheideAppAnfrage, pruefeAppAnfrage, type Zustimmender } from "./openbuch-app-verbinden.ts";
 export { copyMcpToken, kopierenSchema, renewMcpToken, verlaengernSchema } from "./token-laufzeit.ts";

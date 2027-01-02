@@ -42,14 +42,16 @@ export function GeraetKarte({ wer, sperre }: { wer: Besitzer; sperre: boolean | 
         />
       )}
       {erfasst && (
-        <OhneNetzSchalter
-          an={scannt.an}
-          moeglich={scannt.moeglich}
-          onAendern={async (an) => {
-            const umschalten = async () => (await import("../scanner/umschalten.ts")).schalteGeraet(wer, an);
-            if (await run(umschalten, an ? "Scans warten hier, bis wieder Netz da ist." : undefined)) setScannt((stand) => ({ ...stand, an }));
-          }}
-        />
+        <div className="nicht-in-der-app">
+          <OhneNetzSchalter
+            an={scannt.an}
+            moeglich={scannt.moeglich}
+            onAendern={async (an) => {
+              const umschalten = async () => (await import("../scanner/umschalten.ts")).schalteGeraet(wer, an);
+              if (await run(umschalten, an ? "Scans warten hier, bis wieder Netz da ist." : undefined)) setScannt((stand) => ({ ...stand, an }));
+            }}
+          />
+        </div>
       )}
       <Wahl
         label="Plus-Knopf links"
@@ -59,7 +61,7 @@ export function GeraetKarte({ wer, sperre }: { wer: Besitzer; sperre: boolean | 
       />
       <NoticeBanner notice={notice} />
       {intern && (
-        <p className="small muted" style={{ margin: 0 }}>
+        <p className="small muted nicht-in-der-app" style={{ margin: 0 }}>
           Mitteilungen auf dieses Gerät schaltest du unter <Link to="/benachrichtigungen">Benachrichtigungen</Link> ein.
         </p>
       )}

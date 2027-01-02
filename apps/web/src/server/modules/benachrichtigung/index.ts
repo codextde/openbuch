@@ -5,6 +5,7 @@
  * (Modulgrenzen, scripts/modulgrenzen/regel.ts).
  */
 export { meldeBetrieb } from "./betrieb.ts";
+export { type AppMitteilung, istMarke, mitteilungenFuerApp } from "./fuer-app.ts";
 export { meldeGeld } from "./geld.ts";
 export { benachrichtige, erledigeMeldungen, ladeBenachrichtigungen, type Meldung, nimmZurueck, setzeGelesen, ungelesen } from "./melden.ts";
 export { type Person, personen, type Zugang } from "./personen.ts";

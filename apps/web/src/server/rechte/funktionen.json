@@ -1321,5 +1321,11 @@
   "zahlungsauftraege:richteDauerauftragEinFn": "zahlungen",
   "zahlungsauftraege:loescheDauerauftragFn": "zahlungen",
   "erstes-jahr:getErklaerungsjahr": "steuern",
-  "erstes-jahr:getAbschlussjahr": "buchhaltung"
+  "erstes-jahr:getAbschlussjahr": "buchhaltung",
+  "openbuch-app:getAppAnfrage": "konto",
+  "openbuch-app:entscheideAppFn": "konto",
+  "openbuch-app:getAppSeite": "oeffentlich",
+  "openbuch-app:getAppKarte": "konto",
+  "openbuch-app:erlaubeAppFn": "inhaber",
+  "openbuch-app:trenneGeraetFn": "konto"
 }
