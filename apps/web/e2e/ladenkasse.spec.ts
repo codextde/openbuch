@@ -98,6 +98,13 @@ test("richtet TSE, Kasse und Kartengerät ein", async () => {
   // Ohne die Angabe am Artikel verkauft die Kasse ihn nicht, sie sagt es hier und lässt ihn am Tresen weg
   await expect(page.getByText(/verkauft einen Artikel mit 0 % Umsatzsteuer noch nicht: Briefmarke/)).toBeVisible();
   await pruefeSeite("/ladenkasse/einrichten");
+
+  await page.getByRole("button", { name: "Weitere TSE" }).click();
+  const weitere = page.getByRole("dialog", { name: "Weitere TSE" });
+  const [fenster, feld] = [await weitere.boundingBox(), await weitere.getByLabel("API-Key").boundingBox()];
+  expect(feld!.x - fenster!.x, "Das Formular klebt nicht am Rand des Dialogs").toBeGreaterThan(12);
+  await page.keyboard.press("Escape");
+  await expect(weitere).toBeHidden();
 });
 
 test("verkauft bar mit Tipp, Scanner und Tastatur", async () => {

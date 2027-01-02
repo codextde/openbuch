@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { testDatabaseUrl } from "../../test-db.ts";
 import { fangeKartenAb, KOPPLUNGSCODE, STRIPE_GERAET, stripeTestzugang, SUMUP_GERAET, SUMUP_TESTZUGANG, type TestKarten, testKarten } from "./test/karte.ts";
 import { echterBeleg, erfasse, eroeffne, laden, lea, stelle, summe } from "./test/laden.ts";
 
@@ -30,7 +31,7 @@ async function starte(vorgangId: string, id: string = crypto.randomUUID()) {
 }
 const belege = async () => (await l.kasse.listeBelege({ seite: 0 })).belege;
 
-describe.each(["SumUp", "Stripe"] as const)("%s", (anbieter) => {
+describe.skipIf(!testDatabaseUrl).each(["SumUp", "Stripe"] as const)("%s", (anbieter) => {
   it("macht aus dem Verkauf erst dann einen Beleg, wenn die Karte belastet ist", async () => {
     const karten = await mitGeraet(anbieter);
     const verkauf = await erfasse(l, [{ artikelId: l.brot }, { artikelId: l.kerze }]);
@@ -128,7 +129,7 @@ describe.each(["SumUp", "Stripe"] as const)("%s", (anbieter) => {
   });
 });
 
-describe("verlorene Antwort", () => {
+describe.skipIf(!testDatabaseUrl)("verlorene Antwort", () => {
   it("SumUp: fragt den Kassierer, und erst seine Antwort beendet den Verkauf", async () => {
     const karten = await mitGeraet("SumUp");
     karten.netz = "verloren";
@@ -170,7 +171,7 @@ describe("verlorene Antwort", () => {
   });
 });
 
-describe("einrichten", () => {
+describe.skipIf(!testDatabaseUrl)("einrichten", () => {
   it("koppelt ein SumUp-Gerät mit dem Code auf seinem Bildschirm", async () => {
     const neu = await l.kasse.koppleKartengeraet({ zugang: SUMUP_TESTZUGANG, code: KOPPLUNGSCODE.toLowerCase(), name: "Solo Markt" });
     expect(neu.at(-1)).toEqual({ id: "rdr_TEST2", name: "Solo Markt", umgebung: "echt", hinweis: "Das Gerät bestätigt die Kopplung noch." });
@@ -208,7 +209,7 @@ describe("einrichten", () => {
   });
 });
 
-it("die Datenbank lässt keinen Beleg neben einer belasteten Karte zu", async () => {
+it.skipIf(!testDatabaseUrl)("die Datenbank lässt keinen Beleg neben einer belasteten Karte zu", async () => {
   const karten = await mitGeraet("SumUp");
   const verkauf = await erfasse(l, [{ artikelId: l.brot }]);
   const k = await starte(verkauf);
