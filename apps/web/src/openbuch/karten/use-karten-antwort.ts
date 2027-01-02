@@ -1,29 +1,20 @@
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
 import type { PspVerbindung } from "../../components/ZahlungsdienstleisterFormular.tsx";
 import { useAction } from "../../lib/use-action.ts";
-import { beantworteKartenBuchungenFn, bestaetigeKartenRichtungFn } from "../../server/functions/karten.ts";
-import type { AbrufErgebnis } from "../../server/modules/zahlungsdienstleister/index.ts";
-import type { Lesartantwort } from "./texte.ts";
+import { entscheideKartenBuchungenFn, trageKartenBetragEinFn } from "../../server/functions/karten.ts";
+import type { AbrufErgebnis, KartenEntscheidung } from "../../server/modules/zahlungsdienstleister/index.ts";
 
-type Ergebnis = Awaited<ReturnType<typeof bestaetigeKartenRichtungFn>>;
-export type Hindernisse = Ergebnis["hindernisse"];
-export type Antwort = { lesart: Lesartantwort["lesart"] } | Parameters<typeof beantworteKartenBuchungenFn>[0]["data"]["antwort"];
+type Umsatz = Parameters<typeof trageKartenBetragEinFn>[0]["data"]["umsatz"];
 
-/** Schickt eine Antwort zur Richtung; danach lief der Abruf, oder es steht etwas im Weg und nichts ist geändert */
-export function useKartenAntwort(verbindung: PspVerbindung, onAbgerufen: (ergebnis: AbrufErgebnis, umgedreht: number) => Promise<unknown>) {
-  const bestaetigen = useServerFn(bestaetigeKartenRichtungFn);
-  const beantworten = useServerFn(beantworteKartenBuchungenFn);
-  const [hindernisse, setHindernisse] = useState<Hindernisse>([]);
+/** Schickt Entscheidungen oder einen fehlenden Betrag; der Server ruft danach gleich ab */
+export function useKartenAntwort({ id }: PspVerbindung, onAbgerufen: (ergebnis: AbrufErgebnis) => Promise<unknown>) {
+  const entscheiden = useServerFn(entscheideKartenBuchungenFn);
+  const eintragen = useServerFn(trageKartenBetragEinFn);
   const { busy, notice, run } = useAction();
-  const antworte = (antwort: Antwort) =>
-    run(async () => {
-      setHindernisse([]);
-      const { id } = verbindung;
-      const r = "lesart" in antwort ? await bestaetigen({ data: { id, lesart: antwort.lesart } }) : await beantworten({ data: { id, antwort } });
-      setHindernisse(r.hindernisse);
-      if (r.abruf) await onAbgerufen(r.abruf, r.umgedreht);
-    });
-  return { busy, notice, hindernisse, antworte };
+  return {
+    ...{ busy, notice },
+    entscheide: (entscheidungen: KartenEntscheidung[]) => run(async () => onAbgerufen(await entscheiden({ data: { id, entscheidungen } }))),
+    trageEin: (umsatz: Umsatz) => run(async () => onAbgerufen(await eintragen({ data: { id, umsatz } }))),
+  };
 }
 export type KartenAntworten = ReturnType<typeof useKartenAntwort>;

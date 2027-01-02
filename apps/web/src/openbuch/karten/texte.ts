@@ -1,60 +1,80 @@
-import { formatEuro } from "@haben/core";
-import { formatDate, formatDateTime } from "../../lib/format.ts";
+import { type Cents, formatDecimal, formatEuro, parseEuro } from "@haben/core";
 import type { PspVerbindung } from "../../components/ZahlungsdienstleisterFormular.tsx";
+import { formatDate, formatDateTime } from "../../lib/format.ts";
+import type { KartenAngabe, KartenEntscheidung, KartenGruppe } from "../../server/modules/zahlungsdienstleister/index.ts";
 
 export type Karte = NonNullable<PspVerbindung["karte"]>;
-export type Frage = NonNullable<Karte["frage"]>;
-export type Lesartantwort = Frage["antworten"][number];
-type Lesart = Lesartantwort["lesart"];
+export type Richtung = "raus" | "rein" | "aus" | "offen";
 
-/** Was eine bestätigte Lesart bedeutet */
-export const LESART_TEXT: Record<Lesart, string> = {
-  minus: "Beträge mit Minus gehen hinaus, Beträge ohne Minus kommen herein.",
-  plus: "Beträge ohne Minus gehen hinaus, Beträge mit Minus kommen herein.",
-  ohne: "Der Anbieter schreibt nie ein Minus. Jeden Kauf belegt das Guthaben oder deine Antwort.",
-};
-
-export const ANDERSHERUM: Record<Lesart, Lesart> = { minus: "plus", plus: "minus", ohne: "minus" };
-
-export const richtungText = (richtung: number) => (richtung > 0 ? "Geld rein" : richtung < 0 ? "Geld raus" : "nicht übernommen");
-
-const richtungIn = (antwort: Lesartantwort, id: string) => Math.sign(antwort.zeilen.find((z) => z.id === id)?.betrag ?? 0);
-
-/** Antworten, die an den gezeigten Buchungen verschieden aussehen. Sehen zwei gleich aus, zählt die wahrscheinlichere */
-export const verschiedene = (frage: Frage): Lesartantwort[] =>
-  frage.antworten.filter((a, i) => {
-    const gleich = (b: Lesartantwort) => b.dagegen === a.dagegen && a.zeilen.every((z) => [0, Math.sign(z.betrag)].includes(richtungIn(b, z.id)));
-    return !frage.antworten.slice(0, i).some(gleich);
-  });
-
-const BEISPIELE = 3;
-
-/** Woran sich die Antworten unterscheiden, in einem Satz je Antwort: „Büro Lindner: Geld raus. Aufladung: Geld rein.“ */
-export function antwortText(antwort: Lesartantwort, alle: readonly Lesartantwort[]): string {
-  const anders = alle[0]!.zeilen.filter((z) => new Set(alle.map((a) => richtungIn(a, z.id))).size > 1);
-  const jeArt = new Map(anders.toReversed().map((z) => [z.text.split(/ · |, /)[0], z]));
-  return [...jeArt.values()]
-    .toReversed()
-    .slice(0, BEISPIELE)
-    .map((z) => {
-      const richtung = richtungIn(antwort, z.id);
-      return `${z.name || z.text}, ${formatEuro(Math.abs(z.betrag))}: ${richtung === 0 ? "passt nicht dazu" : richtungText(richtung)}.`;
-    })
-    .join(" ");
+/** Was jemand zu einer Buchung gewählt hat, der Betrag als Text im Feld */
+export interface Wahl {
+  richtung: Richtung;
+  betrag: string;
 }
 
-/** Guthaben, das der Anbieter beim letzten Abruf nannte, zum Vergleich mit dem Konto in OpenBuch; leer ohne */
-export function guthabenText(anbieter: string, karte: Pick<Karte, "guthaben" | "inOpenBuch"> | null): string {
+const richtungVon = (betrag: Cents | null): Richtung => (betrag === null ? "offen" : betrag === 0 ? "aus" : betrag > 0 ? "rein" : "raus");
+
+export const ersteWahl = ({ vorschlag, genannt, ohneTag }: KartenAngabe): Wahl => ({
+  richtung: ohneTag ? "aus" : richtungVon(vorschlag),
+  betrag: vorschlag || genannt ? formatDecimal(Math.abs(vorschlag || genannt!)) : "",
+});
+
+export const ANDERSHERUM: Record<Richtung, Richtung> = { raus: "rein", rein: "raus", aus: "aus", offen: "offen" };
+
+/** Betrag im Konto; null, solange etwas fehlt */
+export function gewaehlterBetrag({ freierBetrag, genannt }: KartenAngabe, { richtung, betrag }: Wahl): Cents | null {
+  if (richtung === "offen") return null;
+  if (richtung === "aus") return 0;
+  const cent = freierBetrag ? parseEuro(betrag) : Math.abs(genannt!);
+  return cent === null || cent <= 0 ? null : richtung === "rein" ? cent : 0 - cent;
+}
+
+export interface Stand {
+  /** Was sich abschicken lässt */
+  entscheidungen: KartenEntscheidung[];
+  summe: Cents;
+  /** Buchungen ohne Entscheidung */
+  offen: number;
+}
+
+export function standDer(zeilen: readonly KartenAngabe[], wahl: (z: KartenAngabe) => Wahl): Stand {
+  const betraege = zeilen.map((z) => ({ id: z.id, betrag: gewaehlterBetrag(z, wahl(z)) }));
+  const entscheidungen = betraege.flatMap(({ id, betrag }) => (betrag === null ? [] : { id, betrag }));
+  return { entscheidungen, summe: entscheidungen.reduce((s, e) => s + e.betrag, 0), offen: betraege.length - entscheidungen.length };
+}
+
+/** Warum eine Gruppe wartet */
+export function gruppenText(anbieter: string, { art, unterschied, zeilen }: KartenGruppe): string {
+  if (art === "einzeln") return "";
+  const viele = zeilen.length > 1;
+  if (art === "erste")
+    return `Ob hier Geld hinaus- oder hereinging, sagt ${anbieter} nicht, und ein Guthaben davor kennt OpenBuch nicht. Vergleiche die Vorschläge mit ${anbieter}. Ändert sich das Guthaben bis zu einem der nächsten Abrufe, zeigt es das auch selbst.`;
+  return `Das Guthaben bei ${anbieter} änderte sich um ${formatEuro(unterschied!)}. ${viele ? "Diese Buchungen erklären" : "Diese Buchung erklärt"} das auf keine eindeutige Weise, auch eine fehlende kann der Grund sein. Ins Konto ${viele ? "kommen sie, sobald jede entschieden ist" : "kommt sie, sobald du entscheidest"} oder ein späteres Guthaben es zeigt.`;
+}
+
+/** Ob die Auswahl zum Guthaben passt; leer, wo sich nichts vergleichen lässt */
+export function summenText({ art, unterschied }: KartenGruppe, { summe, offen }: Stand): string {
+  if (art !== "abschnitt" || unterschied === null || offen > 0) return "";
+  if (summe === unterschied) return `Zusammen ${formatEuro(summe)}: Das passt zum Guthaben.`;
+  return `Zusammen ${formatEuro(summe)}, das Guthaben zeigt ${formatEuro(unterschied)}. Die Differenz von ${formatEuro(Math.abs(unterschied - summe))} bleibt am Konto stehen, bis sie gelöst ist.`;
+}
+
+/** Guthaben, das der Anbieter beim letzten Abruf nannte, und der Stand in OpenBuch; leer ohne */
+export function guthabenText(anbieter: string, karte: Pick<Karte, "guthaben" | "inOpenBuch" | "differenz"> | null): string {
   if (!karte?.guthaben) return "";
   const { betrag, am } = karte.guthaben;
   const dort = ` Guthaben laut ${anbieter} am ${formatDateTime(am)}: ${formatEuro(betrag)}.`;
   if (karte.inOpenBuch === null) return dort;
   if (karte.inOpenBuch === betrag) return `${dort} OpenBuch kommt auf denselben Stand.`;
-  return `${dort} OpenBuch kommt auf ${formatEuro(karte.inOpenBuch)}; wartende oder noch nicht abgeschlossene Buchungen können das erklären.`;
+  const warum = karte.differenz ? `${formatEuro(Math.abs(karte.differenz))} Differenz erklärt keine Buchung` : "den Rest erklären wartende Buchungen";
+  return `${dort} OpenBuch kommt auf ${formatEuro(karte.inOpenBuch)}; ${warum}.`;
 }
 
 /** Zweite Zeile unter dem Namen: Tag und Art samt dem, was der Anbieter dazu schreibt */
-export const nebenzeile = (z: { tag: string | null; name: string; text: string }) => [z.tag && formatDate(z.tag), z.name && z.text].filter(Boolean).join(" · ");
+export const nebenzeile = (z: Pick<KartenAngabe, "tag" | "name" | "text">) => [z.tag && formatDate(z.tag), z.name && z.text].filter(Boolean).join(" · ");
 
-/** Hat jemand eine Frage zur Richtung beantwortet, lässt sich die Antwort ändern */
-export const hatAntworten = ({ antworten: { lesart, arten, einzelne } }: Karte) => lesart !== null || arten.length + einzelne.length > 0;
+/** Name und Betrag, woran ein Mensch die Buchung erkennt */
+export const benannt = (z: Pick<KartenAngabe, "name" | "text" | "genannt" | "vorschlag">) => {
+  const betrag = z.genannt ?? z.vorschlag;
+  return [z.name || z.text, betrag === null ? "" : formatEuro(Math.abs(betrag))].filter(Boolean).join(", ");
+};

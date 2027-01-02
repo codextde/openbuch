@@ -62,7 +62,10 @@ test("Einrichtung", async () => {
   await einrichten(page);
 });
 
-test("Pleo: Frage zur Richtung beantworten, die falsche Antwort mit einem Klick umdrehen, Umsätze und Beleg sehen", async () => {
+const richtung = (kauf: string) => page.getByRole("group", { name: new RegExp(`^Richtung: ${kauf}`) });
+const gewaehlt = (kauf: string, name: string) => expect(richtung(kauf).getByRole("button", { name, exact: true })).toHaveAttribute("aria-pressed", "true");
+
+test("Pleo: Vorschläge übernehmen, eine falsche Entscheidung ändern und einen fehlenden Betrag eintragen", async () => {
   await gehe(page, "/bank/verbinden/pleo");
   await page.getByLabel("API-Schlüssel").fill("falscher-schluessel");
   await page.getByRole("button", { name: "Zugang prüfen" }).click();
@@ -72,30 +75,61 @@ test("Pleo: Frage zur Richtung beantworten, die falsche Antwort mit einem Klick 
   await page.getByRole("button", { name: "Weiter" }).click();
   await page.getByRole("button", { name: "Speichern und abrufen" }).click();
 
-  const frage = page.getByRole("region", { name: "Pleo: Ging das Geld raus oder rein?" });
-  const lindner = frage.getByRole("listitem").filter({ hasText: "Schreibwaren Lindner" });
-  await expect(lindner).toContainText(/23,80\s€/);
-  // Zwei Käufe belegen nichts: Ohne Auswahl geht es nicht weiter
-  await expect(frage.getByRole("button", { name: "So übernehmen" })).toBeDisabled();
-  await frage.getByRole("radio", { name: /Geld raus/ }).check();
-  await expect(lindner).toContainText(/-23,80\s€Geld raus/);
+  const wartend = page.getByRole("region", { name: "Pleo: 2 Buchungen warten auf deine Entscheidung" });
+  await expect(wartend.getByRole("listitem").filter({ hasText: "Schreibwaren Lindner" })).toContainText(/23,80\s€/);
+  await gewaehlt("Schreibwaren Lindner", "Raus");
+  await gewaehlt("Hosting Nord", "Raus");
   expect(await axeVerstoesse(page)).toEqual([]);
 
-  // Wer den Assistenten verlässt, findet die Frage auf der Bankseite wieder
+  // Wer den Assistenten verlässt, findet die Buchungen auf der Bankseite wieder
   await page.setViewportSize(HANDY);
   await gehe(page, "/bank");
-  await frage.getByRole("radio", { name: /Geld rein/ }).check();
-  await expect(lindner).toContainText("Geld rein");
+  await wartend.getByRole("button", { name: "Alle umdrehen" }).click();
+  await gewaehlt("Schreibwaren Lindner", "Rein");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await frage.getByRole("button", { name: "So übernehmen" }).click();
+  await wartend.getByRole("button", { name: "So übernehmen" }).click();
   await expect(page.getByText(/2 neue Umsätze im Konto „Pleo“.*1 neuer Beleg unter „Zu prüfen“/)).toBeVisible();
-  await expect(frage).toBeHidden();
+  await expect(wartend).toBeHidden();
 
-  const antwort = page.getByRole("region", { name: "Pleo: Deine Antwort zur Richtung" });
+  // Ein Kauf kommt dazu, und 3,00 € gehen ab, zu denen Pleo nichts nennt
+  pleo.buchungen.push({
+    ...{ id: "b3", family: "CARD_PURCHASE", subFamily: "ONLINE", settledAt: new Date().toISOString(), wirkung: -500, haendler: "Bahnhof Mitte" },
+  });
+  pleo.guthaben -= 800;
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await gehe(page, "/bank");
+  await page
+    .getByRole("button", { name: /^(Jetzt|Alle) abrufen$/ })
+    .first()
+    .click();
+  const einer = page.getByRole("region", { name: "Pleo: Eine Buchung wartet auf deine Entscheidung" });
+  await expect(einer).toContainText(/änderte sich um -8,00\s€/);
+  await expect(einer).toContainText(/Die Differenz von 3,00\s€ bleibt am Konto stehen/);
+  await einer.getByRole("button", { name: "So übernehmen" }).click();
+  const differenz = page.getByRole("group", { name: "Pleo: Differenz zum Guthaben" });
+  await expect(differenz).toContainText(/3,00\s€ Differenz erklärt keine Buchung/);
   expect(await axeVerstoesse(page)).toEqual([]);
-  await antwort.getByRole("button", { name: "Alles umdrehen" }).click();
-  await expect(page.getByText(/2 Umsätze umgedreht/)).toBeVisible();
+
+  await differenz.getByRole("button", { name: "Entscheidungen ansehen …" }).click();
+  const dialog = page.getByRole("dialog", { name: "Pleo: Entscheidungen" });
+  for (const kauf of ["Schreibwaren Lindner", "Hosting Nord"])
+    await dialog
+      .getByRole("group", { name: new RegExp(`^Richtung: ${kauf}`) })
+      .getByRole("button", { name: "Raus", exact: true })
+      .click();
+  expect(await axeVerstoesse(page)).toEqual([]);
+  await dialog.getByRole("button", { name: "Ändern" }).click();
+  await expect(dialog.getByRole("button", { name: "Ändern" })).toBeDisabled();
+  await dialog.getByRole("button", { name: "Schließen", exact: true }).last().click();
   await expect(page.getByRole("link", { name: /Schreibwaren Lindner.*[-−]23,80\s€/ })).toBeVisible();
+
+  await differenz.getByRole("button", { name: "Betrag eintragen …" }).click();
+  const betrag = page.getByRole("dialog", { name: "Betrag von Hand eintragen" });
+  await expect(betrag.getByLabel("Betrag (€)")).toHaveValue("-3,00");
+  await betrag.getByLabel("Was war es?").fill("Gebühr laut Kontoauszug");
+  await betrag.getByRole("button", { name: "Eintragen" }).click();
+  await expect(differenz).toBeHidden();
+  await expect(page.getByText(/Gebühr laut Kontoauszug · von Hand eingetragen/).first()).toBeVisible();
 
   await gehe(page, "/belege");
   await page
@@ -118,13 +152,13 @@ test("Pliant: Was das Guthaben belegt, kommt ohne Rückfrage, das Übrige wartet
   await page.getByRole("button", { name: "Weiter" }).click();
   await page.getByRole("button", { name: "Speichern und abrufen" }).click();
   await expect(page.getByText(/2 neue Umsätze im Konto „Pliant“/)).toBeVisible();
-  await expect(page.getByRole("region", { name: /Geld raus oder rein/ })).toBeHidden();
   await gehe(page, "/bank");
   await expect(page.getByText("Bahnreise Süd").first()).toBeVisible();
-  const wartend = page.getByRole("region", { name: "Pliant: Eine Buchung wartet auf dich" });
-  await expect(wartend.getByRole("listitem")).toContainText(/Tankstelle Nord.*-5,00\s€genannt -7,00\s€/);
+  const wartend = page.getByRole("region", { name: "Pliant: Eine Buchung wartet auf deine Entscheidung" });
+  await expect(wartend.getByRole("listitem")).toContainText(/Tankstelle Nord.*nennt für „Kartenzahlung“ -7,00\s€, dabei änderte sich das Guthaben um -5,00\s€/);
+  await expect(wartend.getByLabel("Betrag in Euro: Tankstelle Nord")).toHaveValue("5,00");
   expect(await axeVerstoesse(page)).toEqual([]);
-  await wartend.getByRole("button", { name: "Wie im Guthaben übernehmen: Geld raus" }).click();
+  await wartend.getByRole("button", { name: "So übernehmen" }).click();
   await expect(page.getByText(/1 neuer Umsatz im Konto „Pliant“/)).toBeVisible();
   await expect(wartend).toBeHidden();
   expect(pageErrors).toEqual([]);

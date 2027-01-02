@@ -317,9 +317,7 @@ export function AbrufSchritt({
   const laeuft = ergebnis === null && fehler === null;
   const fehlgeschlagen = fehler ?? ergebnis?.error ?? null;
   const anbieter = daten.anbieter.find((a) => a.provider === verbindung?.provider)?.name ?? "";
-  const frage = !laeuft && verbindung?.karte?.frage;
-  const wartet = frage || (!laeuft && (verbindung?.karte?.wartend.length ?? 0) > 0);
-  const zusatz = laeuft ? null : wartet ? (
+  const zusatz = laeuft ? null : verbindung?.karte?.wartend.length ? (
     <Status tone="warn" inline>
       Wartet auf dich
     </Status>
@@ -340,9 +338,9 @@ export function AbrufSchritt({
       </p>
       <div role="status" className="stack" style={{ gap: 8 }}>
         {laeuft && <p style={{ margin: 0 }}>Hole Umsätze ab {formatDate(werte.fetchFrom)} …</p>}
-        {ergebnis && !ergebnis.error && !frage && <p style={{ margin: 0 }}>{abrufText(ergebnis)}</p>}
+        {ergebnis && !ergebnis.error && <p style={{ margin: 0 }}>{abrufText(ergebnis)}</p>}
         {fehlgeschlagen && <div className="banner banner-danger">{fehlgeschlagen}</div>}
-        {ergebnis && !frage && ergebnis.messages.length > 0 && (
+        {ergebnis && ergebnis.messages.length > 0 && (
           <ul className="upload-messages">
             {ergebnis.messages.map((m) => (
               <li key={m} className="banner banner-info">
@@ -364,7 +362,7 @@ export function AbrufSchritt({
           }}
         />
       )}
-      {!laeuft && !frage && (
+      {!laeuft && (
         <div className="actions">
           {verbindung && verbindung.konflikte.length > 0 && (
             <KonfliktKlaeren konflikte={verbindung.konflikte} disabled={false} quelle={quelleZuAnbieter(verbindung.provider)} onGeklaert={setGeklaert} />
