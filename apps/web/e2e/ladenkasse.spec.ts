@@ -57,6 +57,16 @@ const summe = () => page.getByLabel("Summe", { exact: true });
 const suche = () => page.getByLabel("Artikel suchen oder scannen");
 const nachher = () => page.locator(".lk-danach");
 
+/** Der Verkauf, der an der Kasse gerade läuft, und wie viele Zeilen der Server davon hat */
+async function laufend() {
+  const { db } = await import("../src/server/db/index.ts");
+  const { ladenkassen } = await import("../src/server/db/openbuch/ladenkasse.ts");
+  const { geltendePositionen, offenerVorgang } = await import("../src/server/modules/ladenkasse/ablauf/lesen.ts");
+  const [kasse] = await db.select().from(ladenkassen);
+  const vorgang = await offenerVorgang(kasse!.id);
+  return { vorgang, zeilen: vorgang ? (await geltendePositionen(vorgang.id)).length : 0 };
+}
+
 test("richtet TSE, Kasse und Kartengerät ein", async () => {
   await gehe(page, "/ladenkasse");
   await expect(page.getByRole("heading", { name: "Im Laden verkaufen" })).toBeVisible();
@@ -131,6 +141,54 @@ test("verkauft mit Karte am verbundenen Gerät", async () => {
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
+test("kassiert nur einmal, wenn zwischen Tablet und OpenBuch die Verbindung abreißt", async () => {
+  // Die Anfrage kommt an, die Antwort nicht
+  const verlorene = { noch: 0 };
+  await page.route("**/_serverFn/**", async (route) => {
+    if (verlorene.noch === 0 || route.request().method() !== "POST") return route.continue();
+    verlorene.noch -= 1;
+    await route.fetch();
+    return route.abort("connectionreset");
+  });
+  await page.getByRole("button", { name: /^Roggenbrot/ }).click();
+  await expect.poll(async () => (await laufend()).zeilen).toBe(1);
+  verlorene.noch = 1;
+  await mitServerAufrufen(page, () => page.getByRole("button", { name: /^Kerze/ }).click());
+  await expect.poll(async () => [verlorene.noch, (await laufend()).zeilen]).toEqual([0, 2]);
+  await expect(summe()).toHaveText(/14,10/);
+  await page.getByRole("button", { name: "Bar", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Bar bezahlen" });
+  verlorene.noch = 1;
+  await dialog.getByRole("button", { name: "Passend" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("OpenBuch antwortet nicht. Tippe gleich noch einmal darauf");
+  await dialog.getByRole("button", { name: "Passend" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(nachher()).toContainText("Beleg 3: 14,10");
+  await page.unroute("**/_serverFn/**");
+  const { db } = await import("../src/server/db/index.ts");
+  const { ladenkasseBons } = await import("../src/server/db/openbuch/ladenkasse.ts");
+  expect(await db.$count(ladenkasseBons)).toBe(3);
+});
+
+test("stellt nach einem Absturz den Beleg fertig und zeigt den bezahlten Korb nicht noch einmal", async () => {
+  await page.getByRole("button", { name: /^Kerze/ }).click();
+  await expect.poll(async () => (await laufend()).zeilen).toBe(1);
+  // So steht es in der Datenbank, wenn der Server zwischen Bezahlen und Signieren ausfällt
+  const { withActor } = await import("../src/server/db/actor.ts");
+  const { merkeZahlversuch } = await import("../src/server/modules/ladenkasse/ablauf/beleg-schreiben.ts");
+  const { vorgang } = await laufend();
+  const actor = "system:ladenkasse-e2e";
+  await withActor(actor, (tx) =>
+    merkeZahlversuch(tx, actor, vorgang!, { ergebnis: "beleg", zahlungen: [{ art: "Bar", name: "Bar", betrag: 990 }], gegeben: null }, new Date()),
+  );
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Der letzte Verkauf ist bezahlt, sein Beleg fehlt noch" })).toBeVisible();
+  await page.getByRole("button", { name: "Beleg erstellen" }).click();
+  await expect(nachher()).toContainText("Beleg 4: 9,90");
+  await expect(summe()).toHaveText(/^0,00/);
+  await expect(page.getByRole("button", { name: "Bar", exact: true })).toBeDisabled();
+});
+
 test("zeigt und storniert einen Beleg", async () => {
   await pruefeSeite("/ladenkasse");
   await page.getByRole("link", { name: "1", exact: true }).click();
@@ -142,7 +200,7 @@ test("zeigt und storniert einen Beleg", async () => {
   const dialog = page.getByRole("dialog", { name: "Beleg 1 stornieren" });
   await dialog.getByLabel("Grund").fill("Falscher Artikel");
   await dialog.getByRole("button", { name: "Stornieren" }).click();
-  await expect(page.getByText("Storniert mit Beleg 3.")).toBeVisible();
+  await expect(page.getByText("Storniert mit Beleg 5.")).toBeVisible();
 });
 
 test("schließt den Tag ab und gibt die Daten für die Prüfung heraus", async () => {

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { gesamteUmgebung } from "../../env.ts";
 import { testDatabaseUrl } from "../../test-db.ts";
 import { testEpson } from "./test/epson.ts";
+import { fiskalySchluessel } from "./test/fiskaly.ts";
 import { bekannteCa, beiFiskaly, echterBeleg, erfasse, eroeffne, laden, lea, stelle, verkaufe } from "./test/laden.ts";
 import { testaussteller, testschluessel, testzertifikat } from "./test/signieren.ts";
 
@@ -44,7 +45,7 @@ describe.skipIf(!testDatabaseUrl)("An der TSE vorbei (Postgres)", { timeout: 180
     it("bekommt keine Kasse, wenn sie mit einem anderen Schlüssel signiert als dem in ihrem Zertifikat; der Versuch steht fest", async () => {
       const { id } = await neueTse();
       const [tssId] = [...l.fiskaly.tss.keys()].slice(-1);
-      l.fiskaly.tss.get(tssId!)!.signiertMit = testschluessel();
+      l.fiskaly.tss.get(tssId!)!.signiertMit = fiskalySchluessel();
       await expect(neueKasse(id)).rejects.toThrow("passt nicht zu ihrem Zertifikat");
       expect(await l.sql`select anlass, gelungen, fehler from openbuch_ladenkasse_tse_pruefungen where tse_id = ${id}`).toMatchObject([
         { anlass: "kasse", gelungen: false, fehler: expect.stringContaining("passt nicht zu ihrem Zertifikat") },
@@ -54,7 +55,7 @@ describe.skipIf(!testDatabaseUrl)("An der TSE vorbei (Postgres)", { timeout: 180
 
     it("signiert im laufenden Betrieb plötzlich mit einem anderen Schlüssel: Der Beleg gilt als unsigniert, mit Ausfall", async () => {
       await verkaufe(l, [{ artikelId: l.brot }]);
-      for (const tss of l.fiskaly.tss.values()) tss.signiertMit = testschluessel();
+      for (const tss of l.fiskaly.tss.values()) tss.signiertMit = fiskalySchluessel();
       const id = await erfasse(l, [{ artikelId: l.brot }]);
       await bar(id);
       expect((await l.kasse.ladeKassenbon(id)).tse).toBeNull();
@@ -162,9 +163,9 @@ describe.skipIf(!testDatabaseUrl)("An der TSE vorbei (Postgres)", { timeout: 180
     const laeuft = (n: number) => expect.poll(async () => (await l.sql`select 1 from openbuch_ladenkasse_tse_schritte where gelungen`).length).toBe(n);
 
     it.each([
-      ["abgebrochen", { state: "CANCELLED" }],
+      ["abgebrochen", { state: "CANCELLED", schema: raw("AVBelegabbruch^0.00_0.00_0.00_0.00_0.00^") }],
       ["beendet", { state: "FINISHED", schema: raw("Beleg^0.01_0.00_0.00_0.00_0.00^0.01:Bar") }],
-      ["geändert", { state: "ACTIVE" }],
+      ["geändert", { state: "ACTIVE", schema: raw("AVBelegabbruch^0.00_0.00_0.00_0.00_0.00^") }],
     ])("bekommt eine neue: %s, und der Verkauf ist trotzdem signiert", async (wort, body) => {
       const id = await erfasse(l, [{ artikelId: l.brot }]);
       await laeuft(1);
@@ -204,7 +205,7 @@ describe.skipIf(!testDatabaseUrl)("An der TSE vorbei (Postgres)", { timeout: 180
       l.fiskaly.fetch = async (url, init) => {
         if (init.method === "PUT" && String(init.body).includes("FINISHED")) {
           l.fiskaly.fetch = original;
-          await fremd({ state: "CANCELLED" });
+          await fremd({ state: "CANCELLED", schema: raw("AVBelegabbruch^0.00_0.00_0.00_0.00_0.00^") });
           l.fiskaly.fetch = stoerer;
         }
         return original(url, init);
@@ -219,7 +220,7 @@ describe.skipIf(!testDatabaseUrl)("An der TSE vorbei (Postgres)", { timeout: 180
     });
   });
 
-  it("schickt der TSE nie eine Kennung aus dem Browser: Auch mit einer, die fiskaly ablehnt, wird signiert", async () => {
+  it("schickt der TSE nie eine Kennung aus dem Browser, auch wenn sich dort jemand seine eigene ausdenkt", async () => {
     const v1 = () => `${crypto.randomUUID().slice(0, 14)}1${crypto.randomUUID().slice(15)}`;
     const id = await erfasse(l, [{ artikelId: l.brot }], v1());
     await bar(id);

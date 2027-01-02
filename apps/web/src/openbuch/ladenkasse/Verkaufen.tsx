@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import { isDialogOpen } from "../../components/ConfirmDialog.tsx";
 import { FormDialog } from "../../components/FormDialog.tsx";
 import { Select } from "../../components/Select.tsx";
-import { errorMessage } from "../../lib/format.ts";
 import { getKassenbon, setzeVerkaufFortFn } from "../../server/functions/ladenkasse.ts";
 import { RechtLink } from "../rechte/use-recht.tsx";
 import { Artikelwand, ZurUebersicht } from "./Artikelwand.tsx";
@@ -16,6 +15,7 @@ import { KarteAmGeraet } from "./KarteAmGeraet.tsx";
 import { FreierBetrag, GeldBewegen, RechnungKassieren } from "./Kassendialoge.tsx";
 import { qrBild, useBondruck } from "./Kassenbon.tsx";
 import { type NeueWare, useVerkauf } from "./use-verkauf.ts";
+import { kassenfehler } from "./verbindung.ts";
 import { Warenkorb } from "./Warenkorb.tsx";
 
 type Offen =
@@ -100,7 +100,7 @@ export function Verkaufen({ daten, stand }: { daten: Ladenkasse; stand: Kassenst
       await arbeit();
     } catch (error) {
       if (verkauf.beende(error)) setOffen(null);
-      else setFehler(errorMessage(error));
+      else setFehler(kassenfehler(error));
     } finally {
       setBusy(false);
     }

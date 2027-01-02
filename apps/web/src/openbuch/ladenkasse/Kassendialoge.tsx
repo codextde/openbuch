@@ -5,12 +5,13 @@ import { Field } from "../../components/Field.tsx";
 import { FormDialog } from "../../components/FormDialog.tsx";
 import { Optionsfelder } from "../../components/Optionsfelder.tsx";
 import { Select } from "../../components/Select.tsx";
-import { errorMessage, fehlerFelder } from "../../lib/format.ts";
+import { fehlerFelder } from "../../lib/format.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
 import { bewegeKassengeldFn, kassiereRechnungFn, sucheRechnungFuerKasse } from "../../server/functions/ladenkasse.ts";
 import { Bargeldgrenze } from "./Bezahlen.tsx";
 import type { LetzterBeleg } from "./daten.ts";
 import type { NeueWare } from "./use-verkauf.ts";
+import { kassenfehler } from "./verbindung.ts";
 
 const betragFehler = (text: string): string | null => {
   const betrag = parseEuro(text);
@@ -97,7 +98,7 @@ export function GeldBewegen({ kasseId, arten, bargeld, onClose, onFertig }: Fert
       onFertig(await bewege({ data: { id, kasseId, art, betrag: parseEuro(betrag)!, notiz, trotzdem } }));
       onClose();
     } catch (error) {
-      setFehler(errorMessage(error));
+      setFehler(kassenfehler(error));
       setTrotzdem(fehlerFelder(error).includes("trotzdem"));
       setBusy(false);
     }
@@ -199,7 +200,7 @@ export function RechnungKassieren({ kasseId, heute, onClose, onFertig }: FertigP
       onFertig(await kassiere({ data: { id, kasseId, invoiceId: rechnung.id, betrag: cents!, auszahlen: rechnung.auszahlen } }));
       onClose();
     } catch (error) {
-      setFehler(errorMessage(error));
+      setFehler(kassenfehler(error));
       setBusy(false);
     }
   };

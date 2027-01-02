@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { errorMessage, fehlerFelder } from "../../lib/format.ts";
 import type { LaufenderVerkauf, VerkaufZeile } from "../../server/modules/ladenkasse/index.ts";
 import { aendereMengeFn, bezahleFn, brichVerkaufAbFn, erfasseWareFn, streicheWareFn } from "../../server/functions/ladenkasse.ts";
+import { kassenfehler, mitZweitemVersuch } from "./verbindung.ts";
 
 /*
  * Der laufende Verkauf auf dem Bildschirm. Jede Zeile geht sofort an den Server, steht aber schon da, bevor er antwortet.
@@ -83,7 +84,7 @@ export function useVerkauf(kasseId: string, anfang: LaufenderVerkauf | null) {
       // Steht der Verkauf beim Server schon fest, gehen die Anfragen hinter ihm nicht mehr hinaus
       if (aktuell.current !== vorgang) return;
       try {
-        const stand = await anfrage(vorgang);
+        const stand = await mitZweitemVersuch(() => anfrage(vorgang));
         begonnen.current = true;
         const bekannt = new Set(stand.zeilen.map((z) => z.id));
         // Was noch in der Schlange steht, kennt der Server nicht und bleibt hinter seinem Stand stehen
@@ -91,7 +92,7 @@ export function useVerkauf(kasseId: string, anfang: LaufenderVerkauf | null) {
       } catch (error) {
         if (beende(error)) return;
         setZeilen(zurueck);
-        setFehler(errorMessage(error));
+        setFehler(kassenfehler(error, "Lade die Seite neu, bevor du kassierst."));
       }
     });
   }

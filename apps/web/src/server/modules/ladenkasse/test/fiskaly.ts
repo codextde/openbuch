@@ -4,12 +4,16 @@ import { signiere, type Testaussteller, testaussteller, type Testschluessel, tes
 /*
  * Nachgebautes fiskaly SIGN DE nach der veröffentlichten Beschreibung der API (Version 2.2.3): Anmeldung, Lebenslauf einer
  * TSS, Kassen, Vorgänge und Export. Es signiert wirklich, jeder Beleg eines Tests lässt sich also nachrechnen. Was
- * fiskaly ablehnen würde, lehnt es auch ab. Nur für Tests und Browsertests; echt verkauft damit niemand, den Aussteller seiner
+ * fiskaly ablehnen würde, lehnt es auch ab. Mit der echten Testumgebung verglichen am 02.01.2027: Codes, Zähler, Wiederholungen. Nur für Tests und Browsertests; echt verkauft damit niemand, den Aussteller seiner
  * Zertifikate kennt OpenBuch nicht (tse/aussteller.ts).
  */
 
-const UUID4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+/** So viele Einträge hat eine TSE über sich selbst, bevor sie das erste Mal verkauft: Uhr gestellt, Selbsttest, Anmeldungen */
+export const EIGENE_EINTRAEGE = 31;
 const PUK = "TESTPUK234";
+/** Kurve und Verfahren wie in der echten Testumgebung */
+export const fiskalySchluessel = (): Testschluessel => testschluessel("secp256r1", "ecdsa-plain-SHA256");
 
 interface Transaktion {
   nummer: number;
@@ -63,7 +67,8 @@ export interface TestFiskaly {
 class Abgelehnt extends Error {
   constructor(
     readonly status: number,
-    readonly code: string,
+    /** Bei der Anmeldung nennt fiskaly keinen */
+    readonly code?: string,
   ) {
     super(code);
   }
@@ -119,7 +124,8 @@ export function testFiskaly({
     signature_counter: String(t.zaehler),
     bsi_certification_id: "0000-2026",
   });
-  const txAntwort = (t: Tss, tx: Transaktion) => ({
+  /** Den Zähler nennt fiskaly in der ersten Antwort als Zahl und danach als Text */
+  const txAntwort = (t: Tss, tx: Transaktion, neu = false) => ({
     _type: "TRANSACTION",
     _env: umgebung,
     number: tx.nummer,
@@ -131,9 +137,14 @@ export function testFiskaly({
     tss_serial_number: seriennummer(t),
     time_start: tx.start,
     ...(tx.ende ? { time_end: tx.ende } : {}),
-    ...(tx.raw ? { schema: { raw: tx.raw } } : {}),
+    schema: tx.raw ? { raw: tx.raw } : {},
     log: { operation: tx.ende ? "Finish" : "Start", timestamp: tx.ende ?? tx.start, timestamp_format: "unixTime" },
-    signature: { value: tx.signatur, algorithm: t.schluessel.algorithmus, counter: String(tx.zaehler), public_key: t.schluessel.oeffentlich },
+    signature: {
+      value: tx.signatur,
+      algorithm: t.schluessel.algorithmus,
+      counter: neu ? tx.zaehler : String(tx.zaehler),
+      public_key: t.schluessel.oeffentlich,
+    },
   });
 
   const hole = (id: string): Tss => {
@@ -146,17 +157,19 @@ export function testFiskaly({
     if (t.state !== "INITIALIZED") throw new Abgelehnt(400, "E_TSS_NOT_INITIALIZED");
   };
 
-  function schreibeTransaktion(t: Tss, id: string, revision: number, body: Record<string, unknown>): Transaktion {
+  function schreibeTransaktion(t: Tss, id: string, revision: number, body: Record<string, unknown>): { tx: Transaktion; neu: boolean } {
     bereit(t);
-    if (!UUID4.test(id)) throw new Abgelehnt(400, "E_FAILED_SCHEMA_VALIDATION");
+    if (!UUID.test(id)) throw new Abgelehnt(400, "E_PARSER");
     const kasse = String(body.client_id);
     const serial = t.kassen.get(kasse);
-    if (!serial) throw new Abgelehnt(404, "E_CLIENT_NOT_FOUND");
+    if (!serial) throw new Abgelehnt(400, "E_CLIENT_NOT_FOUND");
     const alt = t.transaktionen.get(id);
-    if (revision !== (alt?.revision ?? 0) + 1 || (alt && alt.state !== "ACTIVE")) throw new Abgelehnt(400, "E_TX_UPSERT");
     const raw = (body.schema as { raw?: Transaktion["raw"] } | undefined)?.raw;
-    if (body.state === "ACTIVE" && raw) throw new Abgelehnt(400, "E_FAILED_SCHEMA_VALIDATION");
-    if (body.state === "FINISHED" && !raw) throw new Abgelehnt(400, "E_TX_NO_TYPE_DEFINED");
+    // Dieselbe Anfrage noch einmal: dieselbe Antwort, keine neue Signatur
+    const gleich = alt?.revision === revision && alt.state === body.state && JSON.stringify(alt.raw) === JSON.stringify(raw);
+    if (gleich) return { tx: alt, neu: false };
+    if (alt && !raw) throw new Abgelehnt(409, "E_TX_NO_TYPE_DEFINED");
+    if (revision !== (alt?.revision ?? 0) + 1 || (alt && alt.state !== "ACTIVE")) throw new Abgelehnt(400, "E_TX_UPSERT");
     t.zaehler += 1;
     const zeit = jetzt();
     const tx: Transaktion = {
@@ -187,7 +200,7 @@ export function testFiskaly({
         raw.process_type,
       );
     t.transaktionen.set(id, tx);
-    return tx;
+    return { tx, neu: true };
   }
 
   function aendereTss(t: Tss, id: string, state: string): Response {
@@ -201,14 +214,14 @@ export function testFiskaly({
   function antworte(method: string, teile: string[], query: URLSearchParams, body: Record<string, unknown>): Response {
     const [art, id = "", unter, unterId = "", datei] = teile;
     if (art === "auth") {
-      if (body.api_key !== apiKey || body.api_secret !== "test_secret") throw new Abgelehnt(401, "E_UNAUTHORIZED");
+      if (body.api_key !== apiKey || body.api_secret !== "test_secret") throw new Abgelehnt(401);
       return json(200, { access_token: "token", access_token_claims: { env: umgebung }, access_token_expires_at: Math.floor(Date.now() / 1000) + 3600 });
     }
     if (art !== "tss") throw new Abgelehnt(404, "E_ID_NOT_FOUND");
     if (!unter && method === "PUT") {
       const alt = tss.get(id);
       if (alt && alt.state !== "CREATED") throw new Abgelehnt(409, "E_TSS_CONFLICT");
-      const schluessel = testschluessel();
+      const schluessel = fiskalySchluessel();
       const neu: Tss = alt ?? {
         state: "CREATED",
         pin: null,
@@ -218,7 +231,7 @@ export function testFiskaly({
         kassen: new Map(),
         transaktionen: new Map(),
         exporte: new Map(),
-        zaehler: 0,
+        zaehler: EIGENE_EINTRAEGE,
       };
       tss.set(id, neu);
       return json(200, { ...tssAntwort(id, neu), admin_puk: PUK });
@@ -236,10 +249,12 @@ export function testFiskaly({
       return json(200, {});
     }
     if (unter === "client") {
-      if (method === "PUT") {
+      // Dieselbe Kasse noch einmal angemeldet nimmt fiskaly an, auch ohne Admin
+      if (method === "PUT" && t.kassen.get(unterId) !== body.serial_number) {
         if (!t.admin) throw new Abgelehnt(401, "E_UNAUTHORIZED");
         bereit(t);
-        if ([...tss.values()].some((andere) => andere.kassen.has(unterId))) throw new Abgelehnt(409, "E_CLIENT_CONFLICT");
+        if (t.kassen.has(unterId)) throw new Abgelehnt(409, "E_CLIENT_CONFLICT");
+        if ([...tss.values()].some((andere) => andere.kassen.has(unterId))) throw new Abgelehnt(403, "E_ACCESS_DENIED");
         t.kassen.set(unterId, String(body.serial_number));
       }
       const serial = t.kassen.get(unterId);
@@ -247,7 +262,10 @@ export function testFiskaly({
       return json(200, { _id: unterId, serial_number: serial, state: "REGISTERED" });
     }
     if (unter === "tx") {
-      if (method === "PUT") return json(200, txAntwort(t, schreibeTransaktion(t, unterId, Number(query.get("tx_revision") ?? 0), body)));
+      if (method === "PUT") {
+        const { tx, neu } = schreibeTransaktion(t, unterId, Number(query.get("tx_revision") ?? 0), body);
+        return json(200, txAntwort(t, tx, neu));
+      }
       const tx = t.transaktionen.get(unterId);
       if (!tx) throw new Abgelehnt(404, "E_TX_NOT_FOUND");
       return json(200, txAntwort(t, tx));
@@ -261,7 +279,7 @@ export function testFiskaly({
       }
       // Erst die zweite Frage meldet „fertig“, wie bei einem kleinen Export
       const alt = t.exporte.get(unterId) ?? { fragen: 0, von: Number(query.get("start_signature_counter")), bis: Number(query.get("end_signature_counter")) };
-      if (alt.bis < alt.von || alt.bis > t.zaehler) throw new Abgelehnt(400, "E_FAILED_SCHEMA_VALIDATION");
+      if (alt.bis < alt.von) throw new Abgelehnt(400, "E_PARAMETER_MISMATCH");
       t.exporte.set(unterId, { ...alt, fragen: alt.fragen + 1 });
       return json(200, { _id: unterId, state: alt.fragen > 0 || exportSofort ? "COMPLETED" : "PENDING" });
     }
@@ -301,7 +319,7 @@ export function testFiskaly({
         const antwort = antworte(method, teile, url.searchParams, body);
         return stoerung?.art === "danach_stumm" ? await stumm(init.signal) : antwort;
       } catch (error) {
-        if (error instanceof Abgelehnt) return json(error.status, { code: error.code, message: "" });
+        if (error instanceof Abgelehnt) return json(error.status, { code: error.code, message: "", status_code: error.status });
         throw error;
       }
     },

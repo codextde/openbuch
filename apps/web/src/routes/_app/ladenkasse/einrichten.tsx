@@ -126,7 +126,10 @@ function Hinweise({ schmal }: { schmal: boolean }) {
       </h2>
       <ul style={{ margin: 0, paddingLeft: 20 }}>
         <li>Zertifiziert ist die TSE deines Anbieters. OpenBuch selbst hat kein Zertifikat, für eine Kasse ist auch keins vorgesehen.</li>
-        <li>Die Anbindung ist gegen eine nachgebaute TSE geprüft, mit einem echten Zugang noch nicht. Fang deshalb mit einer Testkasse an.</li>
+        <li>
+          Die Ladenkasse ist Beta. Mit der Testumgebung von fiskaly lief sie, mit einem echten Vertrag und mit einer TSE im Drucker noch nicht. Fang mit einer
+          Testkasse an.
+        </li>
         <li>Ohne TSE verkauft diese Kasse nichts. Fällt sie aus, darfst du weiterverkaufen, musst den Ausfall aber sofort beheben.</li>
         <li>Die Kasse braucht eine Verbindung zu deinem OpenBuch. Ohne sie kannst du hier nicht kassieren.</li>
       </ul>

@@ -3,6 +3,7 @@ import { unzipSync } from "fflate";
 import { beforeEach, describe, expect, it } from "vitest";
 import { testDatabaseUrl } from "../../../test-db.ts";
 import { pruefeSignatur } from "../signatur/pruefen.ts";
+import { EIGENE_EINTRAEGE } from "../test/fiskaly.ts";
 import { erfasse, eroeffne, laden, lea, stelle, verkaufe } from "../test/laden.ts";
 
 /* „Für das Finanzamt“: geschrieben, entpackt, mit dem Import für fremde Kassen gelesen und Zeile für Zeile verglichen */
@@ -171,10 +172,10 @@ describe.skipIf(!testDatabaseUrl)("Export für das Finanzamt (Postgres)", { time
     expect(await l.kasse.ungesichert()).toMatchObject([{ id: l.tseId }]);
     l.fiskaly.stoere(null);
     expect((await l.kasse.sichereFaellige("system", morgen)).gesichert).toBe(1);
-    // Probesignatur der Kasse, Verkauf und Abbruch sind je zwei Signaturen
+    // Nach den eigenen Einträgen der TSE: Probesignatur der Kasse, Verkauf und Abbruch sind je zwei Signaturen
     expect(await stand()).toEqual([
-      { von: 1, bis: 6 },
-      { von: 7, bis: 8 },
+      { von: 1, bis: EIGENE_EINTRAEGE + 6 },
+      { von: EIGENE_EINTRAEGE + 7, bis: EIGENE_EINTRAEGE + 8 },
     ]);
   });
 });

@@ -36,7 +36,8 @@ function Verkaufsseite() {
   const { user } = Route.useRouteContext();
   return (
     <KontoKontext konto={{ konto: user.role, rechte: user.rechte }}>
-      <Verkaufen key={stand.id} daten={{ ...daten, stand }} stand={stand} />
+      {/* Ist der Beleg nach einem Absturz fertig, beginnt der Bildschirm neu: Der bezahlte Korb darf nicht noch einmal zum Kassieren dastehen */}
+      <Verkaufen key={`${stand.id}:${stand.verkauf?.bezahlt ?? false}`} daten={{ ...daten, stand }} stand={stand} />
       {user.appSperre && <AppSperre konto={user.id} />}
     </KontoKontext>
   );

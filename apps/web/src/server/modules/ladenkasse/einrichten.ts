@@ -176,7 +176,7 @@ export function geheimzahlen(row: TseRow): { label: string; wert: string }[] | n
   const { puk, adminPin } = oeffne<FiskalyZugang>(row);
   return puk
     ? [
-        { label: "PIN", wert: adminPin },
+        { label: "Admin-PIN", wert: adminPin },
         { label: "PUK", wert: puk },
       ]
     : null;

@@ -2,13 +2,14 @@ import { type Cents, formatEuro } from "@haben/core";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useRef, useState } from "react";
 import { FormDialog } from "../../components/FormDialog.tsx";
-import { errorMessage } from "../../lib/format.ts";
 import { brichKartenzahlungAbFn, entscheideKartenzahlungFn, pruefeKartenzahlungFn, starteKartenzahlungFn } from "../../server/functions/ladenkasse-karte.ts";
+import { kassenfehler } from "./verbindung.ts";
 
 type Antwort = Awaited<ReturnType<typeof pruefeKartenzahlungFn>>;
 export type Kartenbeleg = NonNullable<Antwort["beleg"]>;
 
 const NACHFRAGEN = 1500;
+const OHNE_ANTWORT = "Lade die Seite neu, dann fragt die Kasse das Gerät, wie es ausging.";
 
 interface Props {
   summe: Cents;
@@ -52,7 +53,7 @@ function useKartenzahlung({ summe, laufend, verkauf, onFertig, onFehler }: Pick<
     try {
       nimm(await anfrage());
     } catch (error) {
-      if (!onFehler(error)) setFehler(errorMessage(error));
+      if (!onFehler(error)) setFehler(kassenfehler(error, OHNE_ANTWORT));
     } finally {
       setBusy(false);
     }
@@ -74,7 +75,7 @@ function useKartenzahlung({ summe, laufend, verkauf, onFertig, onFehler }: Pick<
         if (ende.signal.aborted) return;
         await pruefe({ data: id }).then(
           (neu) => ende.signal.aborted || nimm(neu),
-          (error: unknown) => setFehler(errorMessage(error)),
+          (error: unknown) => setFehler(kassenfehler(error, OHNE_ANTWORT)),
         );
       }
     };

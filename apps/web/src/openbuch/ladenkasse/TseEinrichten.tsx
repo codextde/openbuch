@@ -50,8 +50,9 @@ export function FiskalyEinrichten({ onFertig }: { onFertig?: () => void }) {
   return (
     <form ref={pruefung.form} className="stack" noValidate onSubmit={absenden} aria-label="TSE von fiskaly verbinden">
       <p style={{ margin: 0 }}>
-        Den Zugang legst du im <NewTabLink href="https://dashboard.fiskaly.com">Dashboard von fiskaly</NewTabLink> an, unter SIGN DE. Zum Ausprobieren nimmst du
-        dort die Umgebung „Test“, zum Verkaufen „Live“.
+        Leg im HUB von fiskaly unter „API Keys“ einen Schlüssel an, zum Ausprobieren im <NewTabLink href="https://test.hub.fiskaly.com">Test-HUB</NewTabLink>,
+        zum Verkaufen im <NewTabLink href="https://hub.fiskaly.com">HUB für „Live“</NewTabLink>. fiskaly fragt dabei nach Gruppe und Einheit, etwa deiner Firma
+        und deinem Laden, und zeigt das Secret nur einmal.
       </p>
       <fieldset className="fieldset-plain stack" disabled={busy}>
         <Field label="API-Key" error={pruefung.error("apiKey")}>

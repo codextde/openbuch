@@ -4,7 +4,7 @@ import { testaussteller, testschluessel, testzertifikat } from "../test/signiere
 import { richteFiskalyEin, zufallszeichen } from "./fiskaly-einrichten.ts";
 import { type FiskalyZugang, meldeAn } from "./fiskaly-http.ts";
 import { fiskalyVerbindung } from "./fiskaly.ts";
-import { fangeFiskalyAb, testFiskaly } from "../test/fiskaly.ts";
+import { EIGENE_EINTRAEGE, fangeFiskalyAb, testFiskaly } from "../test/fiskaly.ts";
 import { zertifikatBis } from "./zertifikat.ts";
 
 const DATEN = { art: "Kassenbeleg-V1", daten: "Beleg^4.05_3.00_0.00_0.00_0.00^7.05:Bar" };
@@ -64,6 +64,27 @@ describe("fiskaly SIGN DE", () => {
     await expect(tse.meldeKasseAn({ ...kasse, seriennummer: "OB-ANDERE22" })).rejects.toThrow("409");
   });
 
+  it("nennt eine falsche Admin-PIN beim Namen und versucht sie nur einmal: Nach fünf sperrt fiskaly sie", async () => {
+    const { z } = await bereit();
+    const fremd = fiskalyVerbindung({ ...z, adminPin: "ANDEREPIN2" }, tssId);
+    const vorher = lauf.fiskaly.anfragen.length;
+    await expect(fremd.meldeKasseAn({ id: crypto.randomUUID(), seriennummer: "OB-NEUEKASSE1" })).rejects.toMatchObject({
+      message: expect.stringContaining("nimmt die Admin-PIN dieser TSE nicht an"),
+      abgelehnt: true,
+    });
+    expect(lauf.fiskaly.anfragen.slice(vorher).filter((a) => a.pfad.endsWith("/admin/auth"))).toHaveLength(1);
+  });
+
+  it("bekommt auf dieselbe Anfrage dieselbe Antwort, wie beim echten fiskaly, ohne dass die TSE noch einmal signiert", async () => {
+    const { tse } = await bereit();
+    const v = vorgang();
+    const start = await tse.starte(v, grenze());
+    expect(await tse.starte(v, grenze())).toMatchObject({ transaktion: start.transaktion, zeit: start.zeit });
+    const ende = await tse.beende(v, start, DATEN, grenze());
+    expect(await tse.beende(v, start, DATEN, grenze())).toMatchObject({ zaehler: ende.zaehler, signatur: ende.signatur, nachgeholt: false });
+    expect(lauf.fiskaly.tss.get(tssId)!.zaehler).toBe(EIGENE_EINTRAEGE + 2);
+  });
+
   it("signiert genau den Datensatz der Kasse, und die Signatur stimmt", async () => {
     const { tse } = await bereit();
     const v = vorgang();
@@ -98,7 +119,7 @@ describe("fiskaly SIGN DE", () => {
     await expect(tse.beende(v, start, DATEN, grenze(50))).rejects.toThrow("antwortet nicht");
     lauf.fiskaly.stoere(null);
     const ende = await tse.beende(v, start, DATEN, grenze());
-    expect(ende).toMatchObject({ transaktion: start.transaktion, zaehler: 2 });
+    expect(ende).toMatchObject({ transaktion: start.transaktion, zaehler: EIGENE_EINTRAEGE + 2 });
     expect(lauf.fiskaly.tss.get(tssId)!.transaktionen.size).toBe(1);
     // Andere Beträge zum selben Vorgang nimmt weder fiskaly noch die Kasse
     await expect(tse.beende(v, start, { ...DATEN, daten: DATEN.daten.replace("7.05", "7.06") }, grenze())).rejects.toMatchObject({
@@ -147,8 +168,8 @@ describe("fiskaly SIGN DE", () => {
     const erster = (await tse.exportiere(1))!;
     const tar = Buffer.from(erster.tar);
     expect(tar.subarray(257, 262).toString()).toBe("ustar");
-    expect(tar.toString()).toContain("1;FINISHED;2;");
-    expect([erster.von, erster.bis]).toEqual([1, 2]);
+    expect(tar.toString()).toContain(`1;FINISHED;${EIGENE_EINTRAEGE + 2};`);
+    expect([erster.von, erster.bis]).toEqual([1, EIGENE_EINTRAEGE + 2]);
   });
 
   it("exportiert beim nächsten Mal nur, was dazugekommen ist", async () => {
@@ -158,12 +179,13 @@ describe("fiskaly SIGN DE", () => {
       await tse.beende(v, await tse.starte(v, grenze()), DATEN, grenze());
     };
     await signiere();
-    expect(await tse.exportiere(3)).toBeNull();
+    const naechster = EIGENE_EINTRAEGE + 3;
+    expect(await tse.exportiere(naechster)).toBeNull();
     await signiere();
-    const zweiter = (await tse.exportiere(3))!;
-    expect([zweiter.von, zweiter.bis]).toEqual([3, 4]);
-    expect(Buffer.from(zweiter.tar).toString()).toContain("2;FINISHED;4;");
-    expect(Buffer.from(zweiter.tar).toString()).not.toContain("1;FINISHED;2;");
+    const zweiter = (await tse.exportiere(naechster))!;
+    expect([zweiter.von, zweiter.bis]).toEqual([naechster, naechster + 1]);
+    expect(Buffer.from(zweiter.tar).toString()).toContain(`2;FINISHED;${EIGENE_EINTRAEGE + 4};`);
+    expect(Buffer.from(zweiter.tar).toString()).not.toContain(`1;FINISHED;${EIGENE_EINTRAEGE + 2};`);
   });
 });
 

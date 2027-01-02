@@ -19,6 +19,8 @@ export interface FiskalyZugang {
   puk?: string;
 }
 
+const PIN_ZURUECK = "Setze sie dort mit der PUK wieder auf die PIN, die du beim Einrichten notiert hast.";
+
 /** Meldungen von fiskaly, die der Kassierer versteht; alle anderen zeigt die Kasse mit ihrem Kürzel */
 const MELDUNGEN: Record<string, string> = {
   E_TSS_DISABLED: `Die TSE ist bei fiskaly abgeschaltet, und das lässt sich nicht zurücknehmen. ${NEUE_TSE}`,
@@ -27,6 +29,8 @@ const MELDUNGEN: Record<string, string> = {
   E_CERTIFICATE_EXPIRED: `Das Zertifikat der TSE ist abgelaufen. ${NEUE_TSE}`,
   E_TX_LIMIT_REACHED: "Bei fiskaly sind zu viele Vorgänge offen.",
   E_UNAUTHORIZED: "fiskaly nimmt API-Key und API-Secret nicht an.",
+  E_ADMIN_LOGIN_FAILED: `fiskaly nimmt die Admin-PIN dieser TSE nicht an. ${PIN_ZURUECK}`,
+  E_ADMIN_PIN_BLOCKED: `fiskaly hat die Admin-PIN dieser TSE nach zu vielen Versuchen gesperrt. ${PIN_ZURUECK}`,
   E_CLIENT_NOT_FOUND: "fiskaly kennt diese Kasse nicht.",
   E_TSS_NOT_FOUND: "fiskaly kennt diese TSE nicht.",
 };
@@ -87,7 +91,8 @@ export async function rohAnfrage({ method = "GET", pfad, body, token, signal }: 
   });
   if (response.ok) return response;
   const { code, message } = fehlerSchema.catch({ code: "", message: "" }).parse(await response.json().catch(() => ({})));
-  if (response.status === 401) throw new FiskalyAnmeldungError(MELDUNGEN.E_UNAUTHORIZED!, 401);
+  // Eine falsche PIN kostet einen von fünf Versuchen; ein neues Token hilft ihr nicht, also kein zweiter
+  if (response.status === 401 && code !== "E_ADMIN_LOGIN_FAILED") throw new FiskalyAnmeldungError(MELDUNGEN.E_UNAUTHORIZED!, 401);
   // 429: zu viele Anfragen, 503: die TSE ist kurz gesperrt, weil sie gerade einen anderen Vorgang signiert
   if (response.status === 429 || response.status >= 500)
     throw new TseError(`fiskaly ist gerade überlastet (${response.status}).`, { wiederholen: true, warten: wartezeit(response.headers.get("retry-after")) });
