@@ -38,4 +38,20 @@ describe("abgerissene Anfrage an einen Namen mit zwei Adressen", () => {
     await expect(ausgehend(adresse(), { keepalive: false })).rejects.toThrow();
     expect(angekommen).toEqual(["GET", "GET"]);
   });
+
+  it.each([
+    ["POST", "ECONNRESET", 1],
+    ["PUT", "", 1],
+    ["PROPFIND", "ECONNRESET", 2],
+    ["POST", "ECONNREFUSED", 2],
+    // Gemessen mit Bun 1.5: Bei einem falschen Zertifikat kommt keine Anfrage an
+    ["POST", "DEPTH_ZERO_SELF_SIGNED_CERT", 2],
+    ["POST", "CERT_HAS_EXPIRED", 2],
+    ["POST", "ERR_TLS_CERT_ALTNAME_INVALID", 2],
+  ])("versucht bei %s und „%s“ %i Adressen", async (method, code, versuche) => {
+    const fetch = vi.spyOn(globalThis, "fetch").mockRejectedValue(Object.assign(new Error("abgebrochen"), { code }));
+    await expect(ausgehend(adresse(), { method })).rejects.toThrow("abgebrochen");
+    expect(fetch).toHaveBeenCalledTimes(versuche);
+    fetch.mockRestore();
+  });
 });

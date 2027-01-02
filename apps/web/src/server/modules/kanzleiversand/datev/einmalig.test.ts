@@ -169,7 +169,12 @@ describe.skipIf(!testDatabaseUrl)("Jede Buchung genau einmal bei DATEV (Postgres
       await sende();
       await m.runDueDatev();
     });
-    const ohneKopf = (bytes: Uint8Array) => Buffer.from(bytes).toString("latin1").replaceAll(/"BEDI [^;]*/g, '""').split("\r\n").slice(1);
+    const ohneKopf = (bytes: Uint8Array) =>
+      Buffer.from(bytes)
+        .toString("latin1")
+        .replaceAll(/"BEDI [^;]*/g, "")
+        .split("\r\n")
+        .slice(1);
     expect(ohneKopf(datev.auftraege[0]!.bytes)).toEqual(ohneKopf(datei.bytes));
   });
 

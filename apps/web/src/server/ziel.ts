@@ -132,13 +132,16 @@ export async function zielVerbinden(host: string, port: number, timeoutMs: numbe
 const mitFrist = <T>(versprechen: Promise<T>, signal: AbortSignal) =>
   Promise.race([versprechen, new Promise<never>((_, reject) => signal.addEventListener("abort", () => reject(signal.reason), { once: true }))]);
 
-const OHNE_VERBINDUNG = /\b(?:ECONNREFUSED|EHOSTUNREACH|ENETUNREACH|UND_ERR_CONNECT_TIMEOUT)\b/;
+/** Keine Verbindung oder ein Zertifikat, das nicht passt: Bun prüft es vor der Anfrage, sie ging nicht hinaus */
+const OHNE_VERBINDUNG =
+  /\b(?:ECONNREFUSED|EHOSTUNREACH|ENETUNREACH|EADDRNOTAVAIL|UND_ERR_CONNECT_TIMEOUT|CERT_\w+|ERR_TLS_CERT_ALTNAME_INVALID|DEPTH_ZERO_SELF_SIGNED_CERT|SELF_SIGNED_CERT_IN_CHAIN|UNABLE_TO_(?:GET|VERIFY)\w+)\b/;
+const LESEND = new Set(["GET", "HEAD", "OPTIONS", "PROPFIND"]);
 
 /** Reißt die Verbindung nach dem Senden ab, kann die Anfrage angekommen sein. An die nächste Adresse geht dann nur, was bloß liest */
 function darfWeiter(method: string | undefined, error: unknown): boolean {
   const { cause } = error as { cause?: unknown };
   const nieAngekommen = [error, cause].some((e) => e instanceof Error && OHNE_VERBINDUNG.test(`${(e as NodeJS.ErrnoException).code} ${e.message}`));
-  return (method ?? "GET") === "GET" || nieAngekommen;
+  return LESEND.has(method ?? "GET") || nieAngekommen;
 }
 
 /**
