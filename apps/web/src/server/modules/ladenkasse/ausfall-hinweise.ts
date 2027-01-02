@@ -29,6 +29,11 @@ const ABSTAND_TAGE = 7;
 export const uhrzeit = new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", dateStyle: "medium", timeStyle: "short" });
 const nurUhrzeit = new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", timeStyle: "short" });
 const bisText = (von: Date, bis: Date) => (today(von) === today(bis) ? nurUhrzeit : uhrzeit).format(bis);
+/** „von …, 10:00 bis 10:20“; was in derselben Minute vorbei war, „am …, 10:00 kurz“ */
+const zeitraum = (von: Date, bis: Date) =>
+  uhrzeit.format(von) === uhrzeit.format(bis) ? `am ${uhrzeit.format(von)} kurz` : `von ${uhrzeit.format(von)} bis ${bisText(von, bis)}`;
+/** Nicht jeder Grund endet mit einem Punkt, und danach geht der Text weiter */
+export const satz = (grund: string) => (/[.!?]$/.test(grund) ? grund : `${grund}.`);
 
 const einheit = (wert: number, unit: "minute" | "hour" | "day") => new Intl.NumberFormat("de-DE", { style: "unit", unit, unitDisplay: "long" }).format(wert);
 function dauerText(ms: number): string {
@@ -98,12 +103,11 @@ export async function aktuelleAusfaelle(jetzt = new Date()): Promise<AktuellerAu
 export function ausfallMeldung({ tse, test, beginn, ende, grund, belege, ueberEinenTag, zahl }: AktuellerAusfall): { titel: string; text: string } {
   const name = `${test ? "Test-TSE" : "TSE"} „${tse}“`;
   const oft = zahl > 1 ? `, zum ${zahl}. Mal in ${ABSTAND_TAGE} Tagen` : "";
-  const von = uhrzeit.format(beginn);
-  if (ende) return { titel: `${name} war ausgefallen${oft}`, text: `Von ${von} bis ${bisText(beginn, ende)}: ${grund} ${belegeText(belege)}` };
+  if (ende) return { titel: `${name} war ausgefallen${oft}`, text: `Ausgefallen ${zeitraum(beginn, ende)}: ${satz(grund)} ${belegeText(belege)}` };
   const stand = belege > 0 ? ` ${belegeText(belege)}` : "";
   return {
     titel: ueberEinenTag ? `${name} seit über einem Tag ausgefallen` : `${name} ausgefallen${oft}`,
-    text: `Seit ${von}: ${grund}${stand} Behebe das sofort, so lange darfst du weiterverkaufen.`,
+    text: `Seit ${uhrzeit.format(beginn)}: ${satz(grund)}${stand} Behebe das sofort, so lange darfst du weiterverkaufen.`,
   };
 }
 
@@ -149,10 +153,9 @@ function vergangenText(gruppe: readonly VergangenerAusfall[]): string {
   const belege = belegeText(gruppe.reduce((summe, ausfall) => summe + ausfall.belege, 0));
   const oft = `${gruppe.length}-mal ausgefallen`;
   if (!letzter.ende) return `${name} ist ${gruppe.length > 1 ? `seit ${von} ${oft}` : `am ${von} ausgefallen`} und inzwischen ersetzt. ${belege}`;
-  const bis = bisText(erster.beginn, letzter.ende);
-  if (gruppe.length === 1) return `${name} war von ${von} bis ${bis} ausgefallen. ${belege}`;
+  if (gruppe.length === 1) return `${name} war ${zeitraum(erster.beginn, letzter.ende)} ausgefallen. ${belege}`;
   const laengster = dauerText(Math.max(...gruppe.map(({ beginn, zuletzt }) => zuletzt.getTime() - beginn.getTime())));
-  return `${name} ist zwischen ${von} und ${bis} ${oft}, jedes Mal höchstens ${laengster}. ${belege} Kommt das wieder vor, prüfe die Verbindung zur TSE.`;
+  return `${name} ist zwischen ${von} und ${bisText(erster.beginn, letzter.ende)} ${oft}, jedes Mal höchstens ${laengster}. ${belege} Kommt das wieder vor, prüfe die Verbindung zur TSE.`;
 }
 
 /** Je Hinweis der Text und die Ausfälle, um die es geht */

@@ -75,10 +75,12 @@ describe.skipIf(!testDatabaseUrl)("Hinweis nach einem Ausfall der TSE (Postgres)
       "Die TSE „TSE Laden“ ist zwischen 04.01.2027, 10:00 und 06.01.2027, 09:02 3-mal ausgefallen, jedes Mal höchstens 12 Minuten. 2 Belege tragen deshalb keine Signatur. Kommt das wieder vor, prüfe die Verbindung zur TSE.",
       "Die TSE „TSE Laden“ war von 29.01.2027, 09:00 bis 12:30 ausgefallen. 1 Beleg trägt deshalb keine Signatur.",
     ]);
+    await ausfall("2027-02-20", "09:00", "09:00", 1);
+    expect((await texte()).at(-1)).toBe("Die TSE „TSE Laden“ war am 20.02.2027, 09:00 kurz ausgefallen. 1 Beleg trägt deshalb keine Signatur.");
     // Gesehen ist nur, was dastand
     const [erste] = await hinweise();
     await l.kasse.merkeAusfallGesehen(lea.id, erste!.ausfaelle!);
-    expect(await texte()).toEqual([expect.stringContaining("29.01.2027")]);
+    expect(await texte()).toEqual([expect.stringContaining("29.01.2027"), expect.stringContaining("20.02.2027")]);
   });
 
   it("sagt es auch, wenn die Kasse inzwischen an einer anderen TSE hängt und die alte nie wieder antwortet", async () => {

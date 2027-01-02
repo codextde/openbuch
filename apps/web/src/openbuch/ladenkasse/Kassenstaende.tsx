@@ -96,7 +96,7 @@ export function Kassenstaende({ kassen, hinweise }: Uebersicht) {
       {hinweise.map(({ art, text, dringend, ausfaelle }) => {
         const ziel = art in ZIEL ? ZIEL[art as keyof typeof ZIEL] : null;
         return (
-          <div key={text} className={`banner banner-aktion ${dringend ? "banner-danger" : "banner-info"}`} role={dringend ? "alert" : "status"}>
+          <div key={text} className={`banner banner-aktion lk-hinweis ${dringend ? "banner-danger" : "banner-info"}`} role={dringend ? "alert" : "status"}>
             <p style={{ margin: 0 }}>{text}</p>
             {ziel && (
               <RechtLink to={ziel} className="btn btn-sm">

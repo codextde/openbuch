@@ -64,11 +64,11 @@ describe.skipIf(!testDatabaseUrl)("Meldung über einen Ausfall der TSE (Postgres
       await verkaufe(l, [{ artikelId: l.brot }]);
     };
     await kurz("10:00", "10:01");
-    const text = /^Von 04\.01\.2027, 10:00 bis 10:01: .* 1 Beleg trägt deshalb keine Signatur\.$/;
+    const text = /^Ausgefallen von 04\.01\.2027, 10:00 bis 10:01: .* 1 Beleg trägt deshalb keine Signatur\.$/;
     expect(await neues()).toEqual([meldung("TSE „TSE Laden“ war ausgefallen", expect.stringMatching(text))]);
     await kurz("12:00", "12:01");
     expect(await neues()).toEqual([
-      meldung("TSE „TSE Laden“ war ausgefallen, zum 2. Mal in 7 Tagen", expect.stringContaining("Von 04.01.2027, 12:00 bis 12:01")),
+      meldung("TSE „TSE Laden“ war ausgefallen, zum 2. Mal in 7 Tagen", expect.stringContaining("Ausgefallen von 04.01.2027, 12:00 bis 12:01")),
     ]);
   });
 });

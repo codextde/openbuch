@@ -6,7 +6,7 @@ import { today } from "../../today.ts";
 import { offeneBuchungen } from "./ablauf/buchen.ts";
 import { offeneDifferenzen } from "./ablauf/differenz.ts";
 import { offenerAusfall } from "./ablauf/lesen.ts";
-import { uhrzeit, vergangeneAusfaelle } from "./ausfall-hinweise.ts";
+import { satz, uhrzeit, vergangeneAusfaelle } from "./ausfall-hinweise.ts";
 import { meldepflichten } from "./mitteilung.ts";
 import { ohneBeleg, ohneBelegText } from "./pruefung/ohne-beleg.ts";
 import { ungesichert } from "./pruefung/sichern.ts";
@@ -70,7 +70,7 @@ export async function kassenHinweise(jetzt = new Date()): Promise<Kassenhinweis[
         ? [
             hinweis(
               "ausfall",
-              `Die TSE „${tse.name}“ ist seit ${uhrzeit.format(ausfall.beginn)} ausgefallen: ${ausfall.grund} Behebe das sofort, so lange darfst du weiterverkaufen.`,
+              `Die TSE „${tse.name}“ ist seit ${uhrzeit.format(ausfall.beginn)} ausgefallen: ${satz(ausfall.grund)} Behebe das sofort, so lange darfst du weiterverkaufen.`,
             ),
           ]
         : [],
