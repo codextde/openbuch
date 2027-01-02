@@ -1,5 +1,5 @@
--- CAMT.052 stammt aus einer Datei wie CAMT.053: Zwei Zeilen derselben Datei dürfen von Hand als Dublette markiert werden. Die Funktion
--- aus drizzle/0590 bleibt sonst unverändert.
+-- Grundlage: 0590_easybank_dubletten.sql
+-- CAMT.052 stammt aus einer Datei wie CAMT.053: Zwei Zeilen derselben Datei lassen sich von Hand als Dublette vermerken.
 CREATE OR REPLACE FUNCTION haben_bank_duplicate_import_blocked(left_id uuid, right_id uuid, manual boolean) RETURNS boolean
 LANGUAGE sql STABLE AS $$
   SELECT CASE WHEN manual IS NOT TRUE THEN haben_bank_shared_fetch(left_id, right_id)
