@@ -31,7 +31,7 @@ const MIETE = { betrag: "-800.00", zweck: "Miete Juli", ref: "R1" };
 const EINGANG = { betrag: "119.00", zweck: "RE-1001", ref: "R2" };
 
 describe("CAMT.052 als Datei", () => {
-  it("liest gebuchte Umsätze und den gebuchten Zwischenstand, nicht den verfügbaren Betrag", () => {
+  it("nennt den gebuchten Zwischenstand in einer Meldung, macht ihn aber nicht zum Kontostand", () => {
     const xml = datei(bericht([saldo("OPBD", "1000.00"), saldo("ITAV", "5319.00"), saldo("ITBD", "319.00")], [MIETE, EINGANG, { ...EINGANG, status: "PDNG" }]));
     const s = lies(xml);
     expect(detectStatementFormat(new TextEncoder().encode(xml))).toBe("camt052");
@@ -39,14 +39,14 @@ describe("CAMT.052 als Datei", () => {
       format: "camt052",
       accountIban: "DE12120300001234567890",
       openingBalance: 100_000,
-      closingBalance: 31_900,
       periodTo: "2026-07-03",
     });
+    expect(s).not.toHaveProperty("closingBalance");
     expect(s.transactions.map((t) => [t.amount, t.purpose])).toEqual([
       [-80_000, "Miete Juli"],
       [11_900, "RE-1001"],
     ]);
-    expect(s.warnings).toEqual([expect.stringContaining("Zwischenstand"), "1 vorgemerkter Umsatz wurde übersprungen."]);
+    expect(s.warnings).toEqual([expect.stringContaining("319,00"), "1 vorgemerkter Umsatz wurde übersprungen."]);
   });
 
   it("nennt ohne gebuchten Saldo keinen Kontostand", () => {
@@ -78,6 +78,44 @@ describe("CAMT.052 als Datei", () => {
     expect(s).toMatchObject({ openingBalance: 100_000, closingBalance: 31_400, warnings: [] });
     // Zwei Stände, die nur das Neue nennen
     expect(lies(datei(bericht([], [MIETE]), bericht([saldo("CLBD", "319.00")], [EINGANG]))).transactions).toHaveLength(2);
+  });
+
+  const PARKEN = { betrag: "-2.50", zweck: "Parken" };
+  const KAFFEE = { betrag: "-3.00", zweck: "Kaffee" };
+  const betraege = (xml: string) => lies(xml).transactions.map((t) => t.amount);
+
+  it("zählt gleiche Zahlungen ohne Referenz so oft, wie die Salden es belegen", () => {
+    const mit = (ende: string) => datei(bericht([saldo("OPBD", "100.00")], [PARKEN]), bericht([saldo("OPBD", "100.00"), saldo("CLBD", ende)], [PARKEN, KAFFEE]));
+    expect(betraege(mit("94.50"))).toEqual([-250, -300]);
+    expect(betraege(mit("92.00"))).toEqual([-250, -250, -300]);
+    expect(lies(mit("92.00"))).toMatchObject({ openingBalance: 10_000, closingBalance: 9_200, warnings: [] });
+  });
+
+  it("sagt es, wenn nichts belegt, ob zwei Berichte dieselbe Zahlung meinen", () => {
+    const s = lies(datei(bericht([], [PARKEN]), bericht([], [PARKEN, KAFFEE])));
+    expect(s.transactions.map((t) => t.amount)).toEqual([-250, -300]);
+    expect(s.warnings).toContainEqual(expect.stringMatching(/ohne Referenz \(-2,50.€, Parken\).*einmal.*CAMT\.053/));
+  });
+
+  it("nimmt alles, wenn ein Bericht nicht wiederholt, was im früheren stand", () => {
+    expect(betraege(datei(bericht([], [PARKEN, KAFFEE]), bericht([], [PARKEN])))).toEqual([-250, -300]);
+    expect(betraege(datei(bericht([], [PARKEN, KAFFEE]), bericht([], [PARKEN, MIETE]), bericht([], [EINGANG])))).toEqual([-250, -300, -250, -80_000, 11_900]);
+    // Eine Referenz gibt es nur einmal: Der letzte Bericht nennt den ganzen Tag
+    expect(betraege(datei(bericht([], [MIETE]), bericht([], [EINGANG]), bericht([], [MIETE, EINGANG])))).toEqual([-80_000, 11_900]);
+  });
+
+  it("nimmt Salden vom jüngsten Bericht, auch wenn er zuerst in der Datei steht", () => {
+    const [abend, mittag] = [
+      [[saldo("OPBD", "1000.00"), saldo("CLBD", "319.00")], [MIETE, EINGANG]],
+      [[saldo("OPBD", "1000.00"), saldo("ITBD", "200.00")], [MIETE]],
+    ] as const;
+    const um = (zeit: string) => `<CreDtTm>2026-07-03T${zeit}+02:00</CreDtTm>`;
+    const am = (zeit: string) => `<FrToDt><FrDtTm>2026-07-03T00:00:00</FrDtTm><ToDtTm>2026-07-03T${zeit}</ToDtTm></FrToDt>`;
+    for (const [a, m] of [["", ""], [um("20:00:00"), um("12:00:00")], [am("20:00:00"), am("12:00:00")], ["<ElctrncSeqNb>10</ElctrncSeqNb>", "<ElctrncSeqNb>9</ElctrncSeqNb>"]] as const) {
+      const teile = [bericht([...abend[0]], [...abend[1]], a), bericht([...mittag[0]], [...mittag[1]], m)];
+      for (const reihenfolge of [teile, teile.toReversed()])
+        expect(lies(datei(...reihenfolge)), a).toMatchObject({ openingBalance: 100_000, closingBalance: 31_900, transactions: [{}, {}], warnings: [] });
+    }
   });
 
   it("ergibt dieselben Prüfwerte wie der Auszug CAMT.053 vom Abend, auch bei gleichen Umsätzen", () => {

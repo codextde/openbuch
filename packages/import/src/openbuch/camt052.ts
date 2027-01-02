@@ -1,6 +1,7 @@
 import { type Cents, formatEuro } from "@haben/core";
-import { type CamtSaldo, parseCamt053 } from "../camt.ts";
+import { type CamtSaldo, type CamtTeil, parseCamt053, text } from "../camt.ts";
 import type { Tx } from "../common.ts";
+import { kurz } from "../hinweise.ts";
 import type { ParsedStatement } from "../types.ts";
 
 /*
@@ -11,55 +12,113 @@ import type { ParsedStatement } from "../types.ts";
 
 export const isCamt052 = (xml: string): boolean => /<(\w+:)?BkToCstmrAcctRpt[\s>/]/.test(xml);
 
-/**
- * Gebuchte Salden, der bessere zuerst, wie beim Abruf über FinTS (fints/camt-berichte.ts): Schlusssaldo, sonst der gebuchte Zwischenstand.
- * CLAV, ITAV und FWAV nennen den verfügbaren Betrag, je nach Bank mit Kreditlinie, und sind kein Kontostand.
- */
-const ENDSALDEN = ["CLBD", "ITBD"];
+/** CLAV, ITAV und FWAV nennen den verfügbaren Betrag, je nach Bank mit Kreditlinie, und sind kein Kontostand */
+const SCHLUSSSALDO = "CLBD";
+const ZWISCHENSTAND = "ITBD";
 const ANFANGSSALDEN = ["OPBD", "PRCD"];
 
-/** Salden in der Reihenfolge der Codes; derselbe Code kann zweimal kommen, als Stand vor und nach den Umsätzen */
-const saldenNach = (salden: readonly CamtSaldo[], codes: readonly string[]): Cents[][] =>
-  codes.map((code) => salden.filter((s) => s.code === code).map((s) => s.betrag)).filter((betraege) => betraege.length > 0);
+/** Derselbe Code kann zweimal kommen, als Stand vor und nach den Umsätzen */
+const betraege = (salden: readonly CamtSaldo[], code: string): Cents[] => salden.filter((s) => s.code === code).map((s) => s.betrag);
 
-/** Mehrere Berichte einer Datei wiederholen, was seit dem Morgen gebucht ist: Jeder nennt einen Umsatz so oft, wie es ihn bis dahin gab */
-function nurNeue() {
-  const bisher = new Map<string, number>();
-  const kennung = (t: Tx) => [t.bookingDate, t.amount, t.bankReference, t.endToEndId, t.counterpartyIban, t.purpose].join("|");
-  return (txs: Tx[]): Tx[] => {
-    const hier = new Map<string, number>();
-    const neue = txs.filter((t) => {
-      const k = kennung(t);
-      const nummer = (hier.get(k) ?? 0) + 1;
-      hier.set(k, nummer);
-      return nummer > (bisher.get(k) ?? 0);
-    });
-    for (const [k, anzahl] of hier) bisher.set(k, Math.max(anzahl, bisher.get(k) ?? 0));
-    return neue;
-  };
+type Zahl = Map<string, number>;
+const kennung = (t: Tx) => [t.bookingDate, t.amount, t.bankReference, t.endToEndId, t.counterpartyIban, t.purpose].join("|");
+
+function gezaehlt(txs: readonly Tx[]): Zahl {
+  const zahl: Zahl = new Map();
+  for (const t of txs) zahl.set(kennung(t), (zahl.get(kennung(t)) ?? 0) + 1);
+  return zahl;
+}
+const enthaelt = (viele: Zahl, wenige: Zahl) => [...wenige].every(([k, anzahl]) => (viele.get(k) ?? 0) >= anzahl);
+
+/** Stand, den ein Bericht nennt: Tag, dann Zeitpunkt der Erstellung, Ende des Zeitraums und laufende Nummer */
+const STAENDE: ((knoten: unknown) => number)[] = [
+  (b) => Date.parse((text(b, "FrToDt", "ToDtTm") ?? "").slice(0, 10)),
+  (b) => Date.parse(text(b, "CreDtTm") ?? ""),
+  (b) => Date.parse(text(b, "FrToDt", "ToDtTm") ?? ""),
+  (b) => Number(text(b, "ElctrncSeqNb") ?? Number.NaN),
+];
+
+/** Der jüngste Bericht zuletzt, gleich in welcher Reihenfolge die Bank sie in die Datei schreibt */
+function nachStand(teile: CamtTeil[]): CamtTeil[] {
+  const werte = new Map(teile.map((t) => [t, STAENDE.map((stand) => stand(t.knoten))]));
+  const nennenAlle = STAENDE.flatMap((_, i) => (teile.every((t) => Number.isFinite(werte.get(t)![i])) ? [i] : []));
+  const vergleich = (a: CamtTeil, b: CamtTeil) => nennenAlle.map((i) => werte.get(a)![i]! - werte.get(b)![i]!).find((d) => d !== 0) ?? 0;
+  if (teile.some((t) => vergleich(teile[0]!, t) !== 0)) return teile.toSorted(vergleich);
+  // Ohne Zeitangabe ist der vollere Bericht der jüngere
+  const zahlen = teile.map((t) => gezaehlt(t.umsaetze));
+  const jeder = (passt: (vorher: Zahl, hier: Zahl) => boolean) => zahlen.every((z, i) => i === 0 || passt(zahlen[i - 1]!, z));
+  return jeder((vorher, hier) => enthaelt(vorher, hier)) && !jeder((vorher, hier) => enthaelt(hier, vorher)) ? teile.toReversed() : teile;
 }
 
-function abschliessen(result: ParsedStatement, berichte: CamtSaldo[][]): void {
-  const letzter = berichte.at(-1) ?? [];
-  const ende = saldenNach(letzter, ENDSALDEN)[0]?.at(-1);
-  const anfang = saldenNach(berichte[0] ?? [], ANFANGSSALDEN)[0]?.[0];
-  // Nennt der jüngste Bericht keinen gebuchten Saldo, ist auch der eines früheren kein Kontostand mehr
+/**
+ * Umsätze aller Berichte. Ein Bericht wiederholt den früheren, wenn er alles nennt, was darin stand; sonst nennt er nur das Neue. Eine
+ * Referenz der Bank gibt es nur einmal. `wiederholt` zählt `alles` als neu, wenn es falsch ist: die andere Lesart derselben Datei.
+ */
+function umsaetzeAller(teile: readonly CamtTeil[], wiederholt: boolean): { txs: Tx[]; unsicher: Tx[] } {
+  const txs: Tx[] = [];
+  const unsicher: Tx[] = [];
+  const datei: Zahl = new Map();
+  // let: die Umsätze des vorigen Berichts
+  let voriger: Zahl = new Map();
+  for (const { umsaetze } of teile) {
+    const hier = gezaehlt(umsaetze);
+    const bekannt: Zahl = !wiederholt ? new Map() : enthaelt(hier, datei) ? new Map(datei) : enthaelt(hier, voriger) ? voriger : new Map();
+    const gesehen: Zahl = new Map();
+    for (const t of umsaetze) {
+      const k = kennung(t);
+      const nummer = (gesehen.get(k) ?? 0) + 1;
+      gesehen.set(k, nummer);
+      if (nummer > ((t.bankReference ? datei : bekannt).get(k) ?? 0)) txs.push(t);
+      else if (!t.bankReference) unsicher.push(t);
+    }
+    for (const [k, anzahl] of hier) datei.set(k, Math.max(anzahl, datei.get(k) ?? 0));
+    voriger = hier;
+  }
+  return { txs, unsicher };
+}
+
+const summe = (txs: readonly Tx[]) => txs.reduce((s, t) => s + t.amount, 0);
+
+function berichte(inDatei: CamtTeil[], result: ParsedStatement): Tx[] {
+  const teile = nachStand(inDatei);
+  const juengster = teile.at(-1)!.salden;
+  const schluss = betraege(juengster, SCHLUSSSALDO).at(-1);
+  const zwischenstand = betraege(juengster, ZWISCHENSTAND).at(-1);
+  const gebucht = schluss ?? zwischenstand;
+  const anfang = ANFANGSSALDEN.flatMap((code) => betraege(teile[0]!.salden, code).slice(0, 1))[0];
+  const gehtAuf = (txs: readonly Tx[]) => anfang !== undefined && gebucht !== undefined && anfang + summe(txs) === gebucht;
+
+  // Ob ein Bericht wiederholt oder nur das Neue nennt, belegen die Salden
+  const mitWiederholung = umsaetzeAller(teile, true);
+  const jeder = umsaetzeAller(teile, false).txs;
+  const nurNeues = !gehtAuf(mitWiederholung.txs) && gehtAuf(jeder);
+  const txs = nurNeues ? jeder : mitWiederholung.txs;
+  const unsicher = nurNeues || gehtAuf(txs) ? undefined : mitWiederholung.unsicher[0];
+
+  // Kontostand ist nur der Schlusssaldo des jüngsten Berichts. Ein Zwischenstand vom Mittag stünde sonst über dem Auszug vom Abend
   delete result.openingBalance;
   delete result.closingBalance;
-  const summe = result.transactions.reduce((s, t) => s + t.amount, 0);
-  if (ende !== undefined) result.closingBalance = ende;
+  if (schluss !== undefined) result.closingBalance = schluss;
   // Nennt der Bericht nur die Umsätze seit dem vorigen, gehört sein Anfangssaldo zu Umsätzen, die hier fehlen
-  const passt = ende === undefined || anfang === undefined || anfang + summe === ende;
+  const passt = gebucht === undefined || anfang === undefined || gehtAuf(txs);
   if (anfang !== undefined && passt) result.openingBalance = anfang;
+
   if (!passt)
     result.warnings.push(
-      `Anfangssaldo und Umsätze ergeben nicht den gebuchten Saldo von ${formatEuro(ende!)}. Vermutlich enthält der Bericht nicht alle Umsätze des Tages; der Auszug CAMT.053 ergänzt sie.`,
+      `Anfangssaldo und Umsätze ergeben nicht den gebuchten Saldo von ${formatEuro(gebucht!)}. Vermutlich enthält der Bericht nicht alle Umsätze des Tages; der Auszug CAMT.053 ergänzt sie.`,
     );
-  else if (ende === undefined)
+  if (gebucht === undefined)
     result.warnings.push("Der Bericht nennt keinen gebuchten Saldo. OpenBuch übernimmt die Umsätze, der Kontostand bleibt der bisherige.");
-  else if (!letzter.some((s) => s.code === "CLBD"))
-    result.warnings.push("Der Bericht ist ein Zwischenstand: Was die Bank am selben Tag später bucht, steht erst in der nächsten Datei.");
+  else if (schluss === undefined)
+    result.warnings.push(
+      `Die Bank nennt ${formatEuro(zwischenstand!)} als Zwischenstand. Ein Kontostand ist das noch nicht: Was sie am selben Tag später bucht, steht erst in der nächsten Datei.`,
+    );
+  if (unsicher)
+    result.warnings.push(
+      `Mehrere Berichte der Datei nennen denselben Umsatz ohne Referenz (${formatEuro(unsicher.amount)}, ${kurz(unsicher.purpose || unsicher.counterpartyName)}). OpenBuch zählt ihn einmal. Waren es mehrere, ergänzt sie der Auszug CAMT.053.`,
+    );
+  return txs;
 }
 
 /** ISO 20022 camt.052 (Versionen .001.02 bis .001.08). Nur ein Konto pro Datei. */
-export const parseCamt052 = (xml: string): ParsedStatement => parseCamt053(xml, { nurNeue: nurNeue(), abschliessen });
+export const parseCamt052 = (xml: string): ParsedStatement => parseCamt053(xml, berichte);

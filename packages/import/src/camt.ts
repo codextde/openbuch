@@ -34,7 +34,7 @@ function child(node: unknown, ...path: string[]): unknown {
 }
 
 /** Text am Ende des Pfads; ein leeres Element gilt wie ein fehlendes */
-function text(node: unknown, ...path: string[]): string | undefined {
+export function text(node: unknown, ...path: string[]): string | undefined {
   const value = child(node, ...path);
   if (typeof value === "string") return value.trim() || undefined;
   if (typeof value === "number" || typeof value === "boolean") return String(value);
@@ -238,13 +238,15 @@ export interface CamtSaldo {
   betrag: Cents;
 }
 
-/** Was der Bericht über den Tag (openbuch/camt052.ts) anders liest als der Auszug */
-export interface CamtBericht {
-  /** Umsätze eines Berichts ohne die, die schon ein früherer derselben Datei nennt */
-  nurNeue: (txs: Tx[]) => Tx[];
-  /** Setzt Salden und Hinweise; `salden` je Bericht in der Reihenfolge der Datei */
-  abschliessen: (result: ParsedStatement, salden: CamtSaldo[][]) => void;
+/** Ein Auszug der Datei mit seinen gebuchten Umsätzen */
+export interface CamtTeil {
+  knoten: unknown;
+  salden: CamtSaldo[];
+  umsaetze: Tx[];
 }
+
+/** Was der Bericht über den Tag (openbuch/camt052.ts) anders liest als der Auszug: setzt Salden und Hinweise, gibt die Umsätze der Datei zurück */
+export type CamtBericht = (teile: CamtTeil[], result: ParsedStatement) => Tx[];
 
 /** ISO 20022 camt.053 (Versionen .001.02 bis .001.08), mit `bericht` camt.052. Nur ein Konto pro Datei. */
 export function parseCamt053(xml: string, bericht?: CamtBericht): ParsedStatement {
@@ -255,8 +257,7 @@ export function parseCamt053(xml: string, bericht?: CamtBericht): ParsedStatemen
   if (statements.length === 0) throw new StatementParseError(`Die CAMT-Datei enthält keinen Kontoauszug (${element}).`);
 
   const result: ParsedStatement = { format: bericht ? "camt052" : "camt053", currency: "EUR", transactions: [], warnings: [] };
-  const salden: CamtSaldo[][] = [];
-  const txs: Tx[] = [];
+  const teile: CamtTeil[] = [];
   let pending = 0;
   let currency: string | undefined;
   const fromDates: string[] = [];
@@ -277,13 +278,13 @@ export function parseCamt053(xml: string, bericht?: CamtBericht): ParsedStatemen
     if (from) fromDates.push(from);
     if (to) toDates.push(to);
 
-    const jeBericht: CamtSaldo[] = [];
-    salden.push(jeBericht);
+    const teil: CamtTeil = { knoten: stmt, salden: [], umsaetze: [] };
+    teile.push(teil);
     for (const bal of all(stmt, "Bal")) {
       const code = text(bal, "Tp", "CdOrPrtry", "Cd");
       const amount = signedAmount(child(bal, "Amt"), text(bal, "CdtDbtInd"), `Saldo ${code ?? ""}`);
       currency ??= attr(bal, "Ccy", "Amt");
-      jeBericht.push({ code, betrag: amount });
+      teil.salden.push({ code, betrag: amount });
       // Bei mehreren Auszügen zählt der erste Anfangs- und der letzte Endsaldo
       if ((code === "OPBD" || code === "PRCD") && result.openingBalance === undefined) {
         result.openingBalance = amount;
@@ -291,7 +292,6 @@ export function parseCamt053(xml: string, bericht?: CamtBericht): ParsedStatemen
       if (code === "CLBD") result.closingBalance = amount;
     }
 
-    const gebucht: Tx[] = [];
     all(stmt, "Ntry").forEach((entry, e) => {
       const where = `Auszug ${s + 1}, Umsatz ${e + 1}`;
       const st = status(entry);
@@ -305,15 +305,14 @@ export function parseCamt053(xml: string, bericht?: CamtBericht): ParsedStatemen
       }
       const umsaetze = umsaetzeAus(entry, where, currency ?? "EUR");
       // Nicht als Argumente (...): Ein Umsatz kann Hunderttausende Posten haben
-      for (const tx of umsaetze.txs) gebucht.push(tx);
+      for (const tx of umsaetze.txs) teil.umsaetze.push(tx);
       result.warnings.push(...umsaetze.warnings);
     });
-    for (const tx of bericht ? bericht.nurNeue(gebucht) : gebucht) txs.push(tx);
   });
 
+  const txs = bericht ? bericht(teile, result) : teile.flatMap((t) => t.umsaetze);
   result.currency = currency ?? txs[0]?.currency ?? "EUR";
   result.transactions = indexed(txs);
-  bericht?.abschliessen(result, salden);
   result.warnings = [...begrenzteHinweise(result.warnings), ...pendingWarning(pending)];
   if (fromDates.length > 0) result.periodFrom = fromDates.sort()[0];
   if (toDates.length > 0) result.periodTo = toDates.sort()[toDates.length - 1];
