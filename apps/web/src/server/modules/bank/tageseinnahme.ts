@@ -55,7 +55,7 @@ export const tageseinnahmeSchema = z.object({
   /** Gezähltes Bargeld nach allen Zeilen des Tages */
   gezaehlt: betrag.nullable().default(null),
   partnerNumber: gbrPartnerNumberSchema.optional(),
-  /** Warum ein Tag ohne Z-Nummer aus der Zeit vor der Ladenkasse erst jetzt kommt */
+  /** Warum ein Tag aus der Zeit vor der Ladenkasse erst jetzt kommt */
   nachtrag: nachtragSchema,
   ...bareinnahmeKostenSchema.shape,
 });

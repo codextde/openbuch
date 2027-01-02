@@ -68,11 +68,14 @@ export async function pruefeKeineLadenkasse(tx: Tx, name: string): Promise<void>
   if (row) throw new UserError(`„${row.name}“ ist deine Ladenkasse in OpenBuch. Ihre Tage bucht sie mit dem Abschluss selbst.`);
 }
 
-/** Neben der Ladenkasse gibt es nur den Abschluss einer anderen Kasse, und der hat einen Namen und eine Nummer; sonst braucht es einen Grund */
+/**
+ * Neben der Ladenkasse gibt es nur den Abschluss einer anderen Kasse, und der hat einen Namen und eine Nummer. Ein Tag aus der
+ * Zeit davor braucht einen Grund, auch mit Z-Bon
+ */
 export async function pruefeTageseinnahme(tx: Tx, tag: { datum: string; kasse: string; zNummer: number | null }, grund: string): Promise<string | null> {
   await pruefeKeineLadenkasse(tx, tag.kasse);
-  if (tag.kasse && tag.zNummer !== null) return null;
   const name = await ladenkasseInBetrieb(tag.datum, tx);
+  if (name && tag.kasse && tag.zNummer !== null) return null;
   if (name)
     throw new UserError(
       `Neben deiner Ladenkasse „${name}“ nimmt OpenBuch nur den Abschluss einer anderen Kasse: mit ihrem Namen und der Nummer des Z-Bons. Einzelne Verkäufe gehen über die Ladenkasse.`,

@@ -550,8 +550,9 @@ CREATE FUNCTION haben_openbuch_ladenkasse_pflicht() RETURNS trigger
 LANGUAGE plpgsql SET search_path = public, pg_temp AS $$
 BEGIN
   IF EXISTS (SELECT 1 FROM openbuch_ladenkasse_buchungen b WHERE b.cash_entry_id = NEW.id)
-     OR EXISTS (SELECT 1 FROM openbuch_tageseinnahme_zeilen z JOIN openbuch_tageseinnahmen t ON t.id = z.tageseinnahme_id
-                WHERE z.cash_entry_id = NEW.id AND t.z_nummer IS NOT NULL AND btrim(t.kasse) <> '')
+     OR (haben_openbuch_ladenkasse_in_betrieb(NEW.date)
+         AND EXISTS (SELECT 1 FROM openbuch_tageseinnahme_zeilen z JOIN openbuch_tageseinnahmen t ON t.id = z.tageseinnahme_id
+                     WHERE z.cash_entry_id = NEW.id AND t.z_nummer IS NOT NULL AND btrim(t.kasse) <> ''))
      OR (NOT haben_openbuch_ladenkasse_in_betrieb(NEW.date) AND EXISTS (SELECT 1 FROM openbuch_ladenkasse_nachtraege n WHERE n.cash_entry_id = NEW.id)) THEN
     RETURN NULL;
   END IF;

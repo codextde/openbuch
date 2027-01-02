@@ -225,7 +225,7 @@ function TageseinnahmeSeite() {
                 <Field label="Z-Bon als Datei (optional)" hint="PDF, JPG oder PNG, höchstens 20 MB.">
                   {(control) => <FilePicker {...control} name="file" accept="application/pdf,image/jpeg,image/png" />}
                 </Field>
-                {!(tag.kasse && tag.zNummer) && <NachtragFeld ladenkasse={daten.ladenkasse} datum={tag.datum} />}
+                <NachtragFeld ladenkasse={daten.ladenkasse} datum={tag.datum} />
               </div>
               <Luecken daten={daten} />
               <OhneUmsatz tage={daten.ohneUmsatz} onNotice={setNotice} />

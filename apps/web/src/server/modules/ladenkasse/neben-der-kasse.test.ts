@@ -52,6 +52,32 @@ describe.skipIf(!testDatabaseUrl)("Bargeld an der Ladenkasse vorbei (Postgres)",
     expect(await auffaellig()).toEqual([expect.stringMatching(/25,00.*Abschluss einer anderen Kasse: Kasse 2, Z 7/)]);
   });
 
+  it("will auch zum Z-Bon aus der Zeit vor der Kasse einen Grund und listet ihn", async () => {
+    const tag = { datum: "2027-01-03", kasse: "Kasse 3", zNummer: 1, umsaetze: [{ steuer, betrag: 25_00 }] };
+    await expect(l.bank.bucheTageseinnahme(lea.id, tag, heute)).rejects.toMatchObject({ felder: ["nachtrag"] });
+    expect(await kassenbuch()).toBe(0);
+    await l.bank.bucheTageseinnahme(lea.id, { ...tag, nachtrag: "Z-Bon kam mit der Post" }, heute);
+    expect(await auffaellig()).toEqual([expect.stringMatching(/Aus der Zeit vor der Ladenkasse: .*Kasse 3 \(Z-Bon kam mit der Post\), vom 03\.01\.2027/)]);
+    // Auch an der Datenbank vorbei reichen Name und Nummer nicht für einen Tag vor der Kasse
+    await expect(
+      l.sql.begin(async (sql) => {
+        const [zeile] = await sql<{ id: string }[]>`insert into cash_entries (number, date, amount, kind, text, tax_treatment, tax_rate)
+          values (9, '2027-01-03', 100, 'einnahme', 'x', 'regulaer', 1900) returning id`;
+        const [am] = await sql<{ id: string }[]>`insert into openbuch_tageseinnahmen (date, kasse, z_nummer, bestand, created_by)
+          values ('2027-01-03', 'Kasse 4', 2, 0, 'test') returning id`;
+        await sql`insert into openbuch_tageseinnahme_zeilen (cash_entry_id, tageseinnahme_id) values (${zeile!.id}, ${am!.id})`;
+      }),
+    ).rejects.toThrow("Bargeld von Kunden geht über die Ladenkasse");
+  });
+
+  it("liest die Abschlüsse einer anderen Kasse von davor ein und listet sie als eingelesen", async () => {
+    const datei = new TextEncoder().encode("Datum;Z-Nummer;Kasse;Umsatz 19 %\r\n02.01.2027;5;K1;119,00");
+    const klein = await (await import("../stammdaten/index.ts")).kleinunternehmerStand();
+    const { tage } = await l.bank.zeigeKassenimport(datei, klein, heute, []);
+    await l.bank.bucheKassenimport(lea.id, datei, { kassen: { K1: "Theke" }, anbieter: {}, tage: tage.map(({ id }) => id) }, klein, heute);
+    expect(await auffaellig()).toEqual([expect.stringMatching(/119,00.*Theke \(Eingelesen aus dem Export einer anderen Kasse\)/)]);
+  });
+
   it("fragt bei „Privat erhalten“, ob es bar war: bar geht nur über die Kasse, das andere steht im Export", async () => {
     vi.useFakeTimers({ toFake: ["Date"], now: l.jetzt });
     const invoiceId = await rechnung();
@@ -61,6 +87,39 @@ describe.skipIf(!testDatabaseUrl)("Bargeld an der Ladenkasse vorbei (Postgres)",
     expect(await l.sql`select 1 from bank_manual_entries`).toHaveLength(0);
     await l.bank.privatZahlen(lea.id, { ...zahlung, womit: "konto" });
     expect(await auffaellig()).toEqual([expect.stringMatching(/119,00.*Auf ein privates Konto: .*auf ein privates Konto, vom 04\.01\.2027/)]);
+  });
+
+  it("listet auch, was jemand während des Betriebs mit einem früheren Datum auf ein privates Konto bucht", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: l.jetzt });
+    const invoiceId = await rechnung();
+    await l.bank.privatZahlen(lea.id, { id: crypto.randomUUID(), invoiceId, datum: "2027-01-03", betrag: 119_00, womit: "konto" });
+    expect(await auffaellig()).toEqual([expect.stringMatching(/119,00.*Auf ein privates Konto: .*vom 03\.01\.2027/)]);
+  });
+
+  it("listet eine bar erhaltene Kaution, obwohl sie kein Umsatz ist", async () => {
+    const { db } = await import("../../db/index.ts");
+    const { postenAnlegen } = await import("../posten/index.ts");
+    const { id: postenId } = await postenAnlegen(lea.id, {
+      id: crypto.randomUUID(),
+      art: "kautionErhalten",
+      bezeichnung: "Kaution Leihgerät",
+      partner: "Gasthof Muster",
+      beginn: heute,
+    });
+    const buche = (amount: number) => db.transaction((tx) => l.bank.buchePostenBarIn(tx, { postenId, date: heute, amount }, heute));
+    await buche(200_00);
+    await buche(-50_00);
+    expect(await auffaellig()).toEqual([expect.stringMatching(/200,00.*Bar, kein Umsatz: Kaution erhalten, Kaution Leihgerät/)]);
+  });
+
+  it("findet einen Nachtrag auch in dem Zeitraum, in dem ihn jemand eingetragen hat", async () => {
+    await l.bank.createCashIncome(lea.id, { date: "2026-12-30", amount: 77_00, text: "Kerzen", steuer, nachtrag: "Zettel gefunden" }, heute);
+    const im = async (von: string, bis: string) => (await l.bank.ladenbuch.nebenDerLadenkasse({ von, bis })).map(({ betrag }) => betrag);
+    // created_at setzt die Datenbank, nach der echten Uhr
+    const [am] = await l.sql<{ tag: string }[]>`select (created_at at time zone 'Europe/Berlin')::date::text as tag from cash_entries`;
+    expect(await im(am!.tag, am!.tag)).toEqual([77_00]);
+    expect(await im("2026-12-30", "2026-12-30")).toEqual([77_00]);
+    expect(await im("2026-11-01", "2026-11-30")).toEqual([]);
   });
 
   it("übernimmt Bargeld aus einem anderen Programm nur aus der Zeit vor der Kasse und kennzeichnet es", async () => {
