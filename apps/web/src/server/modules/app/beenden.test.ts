@@ -159,6 +159,27 @@ describe.skipIf(!testDatabaseUrl)("Handys enden mit den Sitzungen (Postgres)", (
     expect(await m.geraete.geraeteDerPerson("ina")).toEqual([]);
   });
 
+  it.each(["Überall abmelden", "Sperren"])("„%s“ gelingt auch, während sich die Web-Ansicht öffnet", async (art) => {
+    const ina = await mitAnsicht("ina", "inhaber");
+    const { url } = (await rufe("sitzung", ina.access)).json;
+    const wartet = async () => (await sql`select 1 from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'`).length;
+    // let: das Öffnen beginnt erst, wenn die Sitzungen schon gesperrt sind
+    let offen: ReturnType<typeof oeffne> | undefined;
+    // Dieselbe Reihenfolge wie in lockAccount und meldeUeberallAb, mit einer Pause dazwischen
+    await sql.begin(async (tx) => {
+      if (art === "Sperren") await tx`select id from "user" where id = 'ina' for update`;
+      await tx`delete from session where user_id = 'ina'`;
+      offen = oeffne(url);
+      await expect.poll(wartet).toBe(1);
+      await tx`delete from openbuch_app_geraete where user_id = 'ina'`;
+    });
+    const { status, cookie } = await offen!;
+    expect([303, 401]).toContain(status);
+    if (cookie) expect(await angemeldet(cookie)).toBeNull();
+    await tot(ina);
+    expect(await sql`select 1 from session where login_method = 'app'`).toHaveLength(0);
+  });
+
   it("trennt jemand das Handy, während sich die Web-Ansicht öffnet, sagt sie das wie bei einem abgelaufenen Link", async () => {
     const stati = new Set<number>();
     for (let i = 0; i < 20; i++) {

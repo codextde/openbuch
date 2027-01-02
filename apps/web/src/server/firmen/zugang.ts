@@ -219,6 +219,8 @@ export async function zugangAbgleichen(actor: string, userId: string): Promise<v
   const ohne = staende.filter(({ stand }) => !stand?.role).map(({ nr }) => nr);
   await inZentrale(() =>
     withActor(actor, async (tx) => {
+      // Erst die Person, dann ihre Sitzungen und Geräte, wie überall sonst (app-sitzung.ts)
+      await zugangSperren(tx, userId);
       if (mit.length > 0)
         await tx
           .insert(zugaenge)

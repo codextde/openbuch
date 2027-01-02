@@ -1,6 +1,6 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { makeSignature } from "better-auth/crypto";
-import { eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { eigenesZiel } from "../lib/weiter.ts";
 import { APP_ANMELDUNG, inOpenBuchApp } from "../openbuch/app/vertrag.ts";
 import { type AppVerbindung, verbindungZu } from "./app-geraete.ts";
@@ -80,11 +80,12 @@ async function neueSitzung(verbindung: AppVerbindung, request: Request, now: Dat
     ssoCheckedAt: bestaetigtAt,
     ssoExpiresAt: new Date(bestaetigtAt.getTime() + SSO_SITZUNG_MS),
   };
-  return inZentrale(() =>
+  const neu = await inZentrale(() =>
     db.transaction(async (tx) => {
+      // Reihenfolge wie beim Sperren, Ändern und Abmelden der Person: erst sie, dann ihre Geräte. Andersherum hielten sich beide gegenseitig auf
+      await tx.select({ id: schema.user.id }).from(schema.user).where(eq(schema.user.id, person.id)).for("key share");
       const [geraet] = await tx.select({ id: appGeraete.id }).from(appGeraete).where(eq(appGeraete.id, geraetId)).for("key share");
       if (!geraet) return null;
-      await tx.delete(appSitzungen).where(eq(appSitzungen.geraetId, geraetId));
       await tx.insert(schema.session).values({
         ...sso,
         id,
@@ -102,6 +103,9 @@ async function neueSitzung(verbindung: AppVerbindung, request: Request, now: Dat
       return token;
     }),
   );
+  // Erst danach und für sich: Wer gerade alle Sitzungen beendet, hält die vorige fest und wartet auf das Gerät
+  if (neu) await inZentrale(() => db.delete(appSitzungen).where(and(eq(appSitzungen.geraetId, geraetId), ne(appSitzungen.id, id))));
+  return neu;
 }
 
 /** Sitzungscookie, wie Better Auth ihn setzt und liest: signiert, mit dessen Namen und Eigenschaften */
@@ -122,8 +126,7 @@ const text = (status: number, inhalt: string): Response =>
  */
 export async function oeffnen(request: Request, now = new Date()): Promise<Response> {
   const seite = request.headers.get("sec-fetch-site");
-  if (!inOpenBuchApp(request.headers.get("user-agent")) || (seite !== null && seite !== "none" && seite !== "same-origin"))
-    return text(403, "Diese Adresse öffnet nur die OpenBuch-App.");
+  if (!inOpenBuchApp(request.headers.get("user-agent")) || (seite !== null && seite !== "none")) return text(403, "Diese Adresse öffnet nur die OpenBuch-App.");
   if (/(?:^|;\s*)openbuch_sperre_/.test(request.headers.get("cookie") ?? ""))
     return text(403, "Dieser Browser hat eine App-Sperre. Melde dich dort selbst an.");
   const eingeloest = await loeseEin(new URL(request.url).searchParams.get("code") ?? "", now);

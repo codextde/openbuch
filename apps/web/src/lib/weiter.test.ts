@@ -39,6 +39,12 @@ describe("weiterNachAnmeldung", () => {
       "/f/zweite/api/bank/oauth/starten",
       "/f/zweite/login",
       "/f/zweite/kontakte/../api/mcp",
+      "/API/app/oeffnen?code=x",
+      "/%61pi/app/oeffnen?code=x",
+      "/f/zweite/%41PI/app/oeffnen?code=x",
+      "/LOGIN",
+      "/%6Cogin",
+      "/100%/login",
     ])
       expect(weiterNachAnmeldung(`?weiter=${encodeURIComponent(ziel)}`)).toBeNull();
   });
@@ -50,5 +56,6 @@ describe("eigenesZiel", () => {
     expect(eigenesZiel(["/"])).toBeNull();
     expect(eigenesZiel("/belege/./42?seite=2#oben")).toBe("/belege/42?seite=2");
     expect(eigenesZiel("/loginseite")).toBe("/loginseite");
+    expect(eigenesZiel("/Kontakte/%C3%9C%20b?suche=100%")).toBe("/Kontakte/%C3%9C%20b?suche=100%");
   });
 });

@@ -186,6 +186,16 @@ describe.skipIf(!testDatabaseUrl)("OpenBuch-App verbinden (Postgres)", () => {
     expect(await m.geraete.geraeteDerFirma()).toEqual([]);
   });
 
+  it("ging die Antwort mit dem neuen Refresh-Token verloren, meldet sich die App mit dem vorigen ab", async () => {
+    const [ina, mia] = [await verbinde(await person("ina", "inhaber")), await verbinde(await person("mia", "mitarbeiter"))];
+    const verloren = await erneuere(ina.refresh);
+    await m.geraete.erlaubeApp("ina", false);
+    expect((await widerrufe(ina.refresh)).status).toBe(200);
+    await m.geraete.erlaubeApp("ina", true);
+    for (const refresh of [ina.refresh, String(verloren.body.refresh_token)]) expect((await erneuere(refresh)).status).toBe(400);
+    expect((await m.geraete.geraeteDerFirma()).map(({ id }) => id)).toEqual([mia.id]);
+  });
+
   it("nennt in jeder Antwort der Zustimmung den Server, auch bei Fehlern (RFC 9207)", async () => {
     const { challenge } = pkce();
     const wer = await person("ina", "inhaber");

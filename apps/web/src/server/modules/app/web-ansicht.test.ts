@@ -105,6 +105,8 @@ describe.skipIf(!testDatabaseUrl)("Web-Ansicht der OpenBuch-App (Postgres)", () 
       "javascript:alert(1)",
       "/api/auth/sign-out",
       "/login",
+      "/API/app/oeffnen?code=x",
+      "/%61pi/app/oeffnen?code=x",
       "/f/andere/belege",
       7,
       { a: 1 },
@@ -127,6 +129,8 @@ describe.skipIf(!testDatabaseUrl)("Web-Ansicht der OpenBuch-App (Postgres)", () 
       ["user-agent", `${browser} MeinOpenBuchApp/1`],
       ["sec-fetch-site", "cross-site"],
       ["sec-fetch-site", "same-site"],
+      // Auch nicht aus der offenen Web-Ansicht: Ein Link in die App mit dem Code eines anderen wechselte sonst dort das Konto
+      ["sec-fetch-site", "same-origin"],
       ["cookie", "a=b; openbuch_sperre_0123456789ab=geheim"],
     ] as const) {
       const antwort = await oeffne(url, { [name]: wert });

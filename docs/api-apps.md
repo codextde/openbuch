@@ -98,7 +98,7 @@ Alle liegen hinter der Basisadresse und antworten mit `Cache-Control: no-store`.
 
 `url` aus `sitzung` gilt einmal und 60 Sekunden, je Gerät nur die zuletzt geholte. Sie setzt den Sitzungscookie und leitet auf `ziel` weiter. Das ist ein Pfad dieser Firma, sonst kommt `400 validation_failed`. Je Gerät gibt es eine Sitzung, die nächste beendet die vorige.
 
-Die Kennung der Web-Ansicht endet mit `OpenBuchApp/<Version> (ios)` oder `(android)`. Ohne sie antwortet `url` mit `403`, ebenso auf einen Aufruf von einer fremden Seite und in einem Browser mit [App-Sperre](handy.md#app-sperre). Führt eine Seite auf `/login`, ist die Sitzung zu Ende: Die App holt eine neue und öffnet die Seite damit noch einmal. Ihre eigene Sperre fragt sie, bevor sie eine Sitzung holt.
+Die Kennung der Web-Ansicht endet mit `OpenBuchApp/<Version> (ios)` oder `(android)`. Ohne sie antwortet `url` mit `403`, ebenso in einem Browser mit [App-Sperre](handy.md#app-sperre) und auf jeden Aufruf, der von einer Seite ausgeht, auch von einer eigenen: Lade `url` immer als neue Adresse der Web-Ansicht, nie mit `location.assign`. Führt eine Seite auf `/login`, ist die Sitzung zu Ende: Die App holt eine neue und öffnet die Seite damit noch einmal. Ihre eigene Sperre fragt sie, bevor sie eine Sitzung holt.
 
 Was in der App nicht geht, blendet OpenBuch aus: installieren, Scanner im Browser, Mitteilungen im Browser, Drucken, Abmelden und den Schalter der App-Sperre. Der Rest läuft über `window.ReactNativeWebView.postMessage`:
 
