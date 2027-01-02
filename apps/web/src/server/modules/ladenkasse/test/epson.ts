@@ -193,12 +193,13 @@ export async function testEpson({
       tse.kassen.add(String(clientId));
       return {};
     },
-    StartTransaction: ({ clientId }) => {
+    StartTransaction: ({ clientId, processData, processType }) => {
       const kasse = alsKasse(clientId);
       lauf.nummer += 1;
       const t: Transaktion = { nummer: lauf.nummer, kasse, start: jetzt() };
       tse.offen.set(t.nummer, t);
-      return schreibe("Start", t, t.start, "");
+      // Wie die TSE schreibt sie auf, was sie bekommt; leer muss es schon ankommen
+      return schreibe("Start", t, t.start, Buffer.from(String(processData), "base64").toString("utf8") + String(processType));
     },
     FinishTransaction: ({ clientId, transactionNumber, processData, processType }) => {
       alsKasse(clientId);

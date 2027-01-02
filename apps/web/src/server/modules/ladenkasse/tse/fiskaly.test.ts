@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { pruefeSignatur, tseSeriennummer } from "../signatur/pruefen.ts";
 import { testaussteller, testschluessel, testzertifikat } from "../test/signieren.ts";
 import { richteFiskalyEin, zufallszeichen } from "./fiskaly-einrichten.ts";
-import { type FiskalyZugang, meldeAn } from "./fiskaly-http.ts";
+import { type FiskalyZugang, fiskalyAnfrage, meldeAn } from "./fiskaly-http.ts";
 import { fiskalyVerbindung } from "./fiskaly.ts";
-import { EIGENE_EINTRAEGE, fangeFiskalyAb, testFiskaly } from "../test/fiskaly.ts";
+import { beginntMitDaten, EIGENE_EINTRAEGE, fangeFiskalyAb, testFiskaly } from "../test/fiskaly.ts";
 import { zertifikatBis } from "./zertifikat.ts";
 
 const DATEN = { art: "Kassenbeleg-V1", daten: "Beleg^4.05_3.00_0.00_0.00_0.00^7.05:Bar" };
@@ -106,6 +106,24 @@ describe("fiskaly SIGN DE", () => {
       }),
     ).toBe("gueltig");
     expect(lauf.fiskaly.tss.get(tssId)!.transaktionen.get(v.id)!.raw!.process_type).toBe("Kassenbeleg-V1");
+  });
+
+  it("schickt zum Beginn weder Art noch Daten des Belegs, obwohl fiskaly sie annähme", async () => {
+    const { tse, z } = await bereit();
+    const v = vorgang();
+    const start = await tse.starte(v, grenze());
+    expect(lauf.fiskaly.tss.get(tssId)!.transaktionen.get(v.id)).toMatchObject({ state: "ACTIVE", revision: 1 });
+    expect(lauf.fiskaly.tss.get(tssId)!.transaktionen.get(v.id)).not.toHaveProperty("raw");
+    await tse.beende(v, start, DATEN, grenze());
+    expect(beginntMitDaten(lauf.fiskaly.anfragen)).toEqual([]);
+
+    // Der Nachbau nimmt es an wie das echte fiskaly und lässt den Vorgang offen; auffallen muss es hier
+    const fremd = vorgang();
+    const { token } = await meldeAn(z, grenze());
+    const body = { state: "ACTIVE", client_id: kasse.id, schema: { raw: { process_type: DATEN.art, process_data: "QmVsZWc=" } } };
+    const pfad = `/tss/${tssId}/tx/${fremd.id}?tx_revision=1`;
+    expect(await fiskalyAnfrage({ method: "PUT", pfad, body, token, signal: grenze() })).toMatchObject({ state: "ACTIVE", revision: 1, schema: body.schema });
+    expect(beginntMitDaten(lauf.fiskaly.anfragen)).toMatchObject([{ revision: 1 }]);
   });
 
   it("bekommt nach einer verlorenen Antwort dieselbe Signatur und keine zweite Transaktion", async () => {

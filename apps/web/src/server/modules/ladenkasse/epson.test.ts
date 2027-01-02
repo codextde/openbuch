@@ -90,6 +90,8 @@ describe.skipIf(!testDatabaseUrl)("Mit der TSE im Drucker verkaufen (Postgres)",
     const { vorgangId } = await l.kasse.storniere(lea, { id: crypto.randomUUID(), vorgangId: verkauf, grund: "Umtausch" }, l.jetzt);
     await echterBeleg(l, vorgangId);
     expect(e.epson.tse.offen.size).toBe(0);
+    // Zu Beginn sind Art und Daten des Vorgangs leer (DSFinV-K, Anhang I)
+    expect(e.epson.tse.logs.filter(({ name }) => name.includes("_Start_")).filter(({ inhalt }) => inhalt)).toEqual([]);
   });
 
   it("meldet sich nach dem Einschalten des Druckers von selbst wieder an", async () => {

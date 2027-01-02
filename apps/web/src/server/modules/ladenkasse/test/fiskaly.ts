@@ -4,8 +4,10 @@ import { signiere, type Testaussteller, testaussteller, type Testschluessel, tes
 /*
  * Nachgebautes fiskaly SIGN DE nach der veröffentlichten Beschreibung der API (Version 2.2.3): Anmeldung, Lebenslauf einer
  * TSS, Kassen, Vorgänge und Export. Es signiert wirklich, jeder Beleg eines Tests lässt sich also nachrechnen. Was
- * fiskaly ablehnen würde, lehnt es auch ab. Mit der echten Testumgebung verglichen am 02.01.2027: Codes, Zähler, Wiederholungen. Nur für Tests und Browsertests; echt verkauft damit niemand, den Aussteller seiner
- * Zertifikate kennt OpenBuch nicht (tse/aussteller.ts).
+ * fiskaly ablehnen würde, lehnt es auch ab. Mit der echten Testumgebung verglichen am 02.01.2027: Codes, Zähler, Wiederholungen
+ * und dass fiskaly Belegdaten schon zum Beginn annimmt und in die Aufzeichnung schreibt; zu leeren Daten zwingt es also nicht.
+ * Nur für Tests und Browsertests; echt verkauft damit niemand, den Aussteller seiner Zertifikate kennt OpenBuch nicht
+ * (tse/aussteller.ts).
  */
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
@@ -50,7 +52,12 @@ export interface Anfrageinfo {
   pfad: string;
   revision: number | null;
   state: string | null;
+  /** Die Anfrage trägt Art oder Daten eines Belegs */
+  daten: boolean;
 }
+
+/** Vorgänge, die schon mit Belegdaten beginnen: Nach DSFinV-K, Anhang I, sind sie dort leer. fiskaly fiele es nicht auf */
+export const beginntMitDaten = (anfragen: readonly Anfrageinfo[]) => anfragen.filter(({ revision, daten }) => revision === 1 && daten);
 
 export interface TestFiskaly {
   /** Ein Schlüssel gehört bei fiskaly zu genau einer Umgebung; das Secret ist „test_secret“ */
@@ -172,6 +179,7 @@ export function testFiskaly({
     if (revision !== (alt?.revision ?? 0) + 1 || (alt && alt.state !== "ACTIVE")) throw new Abgelehnt(400, "E_TX_UPSERT");
     t.zaehler += 1;
     const zeit = jetzt();
+    const beendet = raw && body.state !== "ACTIVE";
     const tx: Transaktion = {
       nummer: alt?.nummer ?? t.transaktionen.size + 1,
       kasse,
@@ -179,11 +187,12 @@ export function testFiskaly({
       state: body.state as Transaktion["state"],
       revision,
       start: alt?.start ?? zeit,
-      ...(raw ? { raw, ende: zeit } : {}),
+      ...(raw ? { raw } : {}),
+      ...(beendet ? { ende: zeit } : {}),
       zaehler: t.zaehler,
       signatur: Buffer.from("start").toString("base64"),
     };
-    if (raw)
+    if (beendet)
       tx.signatur = signiere(
         t.signiertMit ?? t.schluessel,
         {
@@ -304,7 +313,13 @@ export function testFiskaly({
       const body = (typeof init.body === "string" ? JSON.parse(init.body) : {}) as Record<string, unknown>;
       const teile = url.pathname.replace("/api/v2/", "").split("/").filter(Boolean);
       const revision = url.searchParams.has("tx_revision") ? Number(url.searchParams.get("tx_revision")) : null;
-      const info = { method, pfad: url.pathname.replace("/api/v2", ""), revision, state: (body.state as string) ?? null };
+      const info = {
+        method,
+        pfad: url.pathname.replace("/api/v2", ""),
+        revision,
+        state: (body.state as string) ?? null,
+        daten: Object.keys(body.schema ?? {}).length > 0,
+      };
       anfragen.push(info);
       const stoerung = zustand.stoerung?.(info);
       if (stoerung?.art === "stumm") return stumm(init.signal);

@@ -3,7 +3,7 @@ import type postgres from "postgres";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, vi } from "vitest";
 import { leeren, setupTestDb } from "../../../test-db.ts";
 import { pruefeSignatur } from "../signatur/pruefen.ts";
-import { fangeFiskalyAb, type TestFiskaly, testFiskaly } from "./fiskaly.ts";
+import { beginntMitDaten, fangeFiskalyAb, type TestFiskaly, testFiskaly } from "./fiskaly.ts";
 import { ausstellerZertifikat, testaussteller } from "./signieren.ts";
 
 /* Ein Laden für Tests: Firma, Artikel, TSE beim nachgebauten fiskaly und eine Kasse. Alle Daten sind erfunden */
@@ -51,7 +51,10 @@ export function laden(umgebung: "LIVE" | "TEST" = "LIVE"): Laden {
     )`truncate openbuch_ladenkassen, openbuch_ladenkasse_tse, openbuch_tageseinnahmen, journal_lines, journal_entries, allocations, bank_transactions,
       cash_entries, invoice_taxes, invoice_lines, invoices, invoice_number_counters, vat_returns, contacts, articles, company cascade`;
   }, 60_000);
-  afterEach(() => offen.zurueck());
+  afterEach(() => {
+    offen.zurueck();
+    expect(beginntMitDaten(l.fiskaly.anfragen)).toEqual([]);
+  });
   return l;
 }
 
