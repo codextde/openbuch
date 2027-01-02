@@ -71,7 +71,7 @@ export function KartenDifferenz({
 }) {
   const [eintragen, setEintragen] = useState(false);
   return (
-    <div className="banner banner-warn" role="group" aria-label={`${anbieter}: Differenz zum Guthaben`}>
+    <div className="banner banner-warn stack" style={{ gap: 8 }} role="group" aria-label={`${anbieter}: Differenz zum Guthaben`}>
       <p style={{ margin: 0 }}>
         <strong>
           {anbieter} nennt {formatEuro(karte.guthaben!.betrag)}
@@ -79,13 +79,13 @@ export function KartenDifferenz({
         </strong>{" "}
         {formatEuro(Math.abs(differenz))} Differenz erklärt keine Buchung. Jeder Abruf prüft das wieder.
       </p>
-      <p style={{ margin: "8px 0 0" }}>
+      <p style={{ margin: 0 }}>
         {karte.anfangVonHand && "Der Anfangsbestand am Konto stammt nicht aus dem Abruf; prüfe ihn zuerst. "}
         {karte.entschieden.length > 0 && "Sieh deine Entscheidungen durch. "}
         Nennt {anbieter} eine Buchung nicht, trage ihren Betrag ein.
       </p>
       {darf && (
-        <div className="actions" style={{ justifyContent: "flex-start", marginTop: 12 }}>
+        <div className="actions" style={{ justifyContent: "flex-start" }}>
           {karte.entschieden.length > 0 && onEntscheidungen && (
             <button type="button" className="btn" onClick={onEntscheidungen}>
               Entscheidungen ansehen …
