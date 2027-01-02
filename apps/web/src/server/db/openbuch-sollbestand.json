@@ -1905,6 +1905,27 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_ladenkasse_ausfall_gesehen",
+        "name": "openbuch_ladenkasse_ausfall_gesehen_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_ausfall_gesehen_append_only BEFORE DELETE OR UPDATE ON public.openbuch_ladenkasse_ausfall_gesehen FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_ausfall_gesehen",
+        "name": "openbuch_ladenkasse_ausfall_gesehen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_ausfall_gesehen_audit AFTER INSERT ON public.openbuch_ladenkasse_ausfall_gesehen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_ausfall_gesehen",
+        "name": "openbuch_ladenkasse_ausfall_gesehen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_ausfall_gesehen_no_truncate BEFORE TRUNCATE ON public.openbuch_ladenkasse_ausfall_gesehen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_ladenkasse_bon_steuern",
         "name": "openbuch_ladenkasse_bon_steuern_append_only",
         "enabled": "O",
@@ -4413,8 +4434,8 @@
         "config": [],
         "language": "sql",
         "securityDefiner": false,
-        "sourceHash": "fa5ae42000cf57aed446712a56bd4d9ff52e2538f00761bbf1c2301dac142a83",
-        "definitionHash": "fc8514d626dddeec598b819ab63fd0da2ee21fd80601a8f1a4071675c4c84258"
+        "sourceHash": "3ccb46d0c69303a461c8039f45d035863693dd6b134a4dc1c92f09e20af4b5d6",
+        "definitionHash": "c5be6fa7612cf6091de4ee0a1c7ae36e602097af0a569fcb9655cd6dfcf7f20e"
       },
       {
         "name": "public.haben_bank_duplicate_import_blocked(left_id uuid, right_id uuid, manual boolean)",

@@ -230,6 +230,7 @@
   "openbuch_ladenkasse_abschluesse": "exporte",
   "openbuch_ladenkasse_ausfaelle": "exporte",
   "openbuch_ladenkasse_ausfall_enden": "exporte",
+  "openbuch_ladenkasse_ausfall_gesehen": "exporte",
   "openbuch_ladenkasse_bon_steuern": "exporte",
   "openbuch_ladenkasse_bon_zahlungen": "exporte",
   "openbuch_ladenkasse_bons": "exporte",

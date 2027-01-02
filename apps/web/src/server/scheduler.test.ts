@@ -75,6 +75,7 @@ vi.mock("./modules/benachrichtigung/index.ts", () => ({
   meldeBetrieb: vi.fn(async () => {}),
   meldeDatev: vi.fn(async () => {}),
   meldeGeld: vi.fn(async () => {}),
+  meldeLadenkasse: vi.fn(async () => {}),
   raeumeAuf: vi.fn(async () => {}),
   versendeMails: vi.fn(async () => ({ mails: 0, fehler: [] })),
   versendePush: vi.fn(async () => 0),

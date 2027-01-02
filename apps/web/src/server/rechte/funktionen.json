@@ -346,6 +346,7 @@
   "ladenkasse-einrichten:aendereTseZugangFn": "inhaber",
   "ladenkasse-einrichten:nimmKasseAusserBetriebFn": "inhaber",
   "ladenkasse-einrichten:setzeKassentastenFn": "inhaber",
+  "ladenkasse-einrichten:merkeAusfallGesehenFn": "inhaber",
   "ladenkasse-einrichten:getKassenmitteilung": "steuern",
   "ladenkasse-einrichten:merkeKassenmitteilungFn": "steuern",
   "kategorien:getEuerZeilen": "alle-rechte",

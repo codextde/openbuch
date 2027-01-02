@@ -111,6 +111,14 @@ export const BENACHRICHTIGUNGEN = {
     seite: "/einstellungen",
     vorgabe: { app: true, mail: true, push: true },
   },
+  kasse: {
+    label: "Ausfall der TSE an der Ladenkasse",
+    hinweis: "Wenn er beginnt, und noch einmal, wenn er länger als einen Tag dauert.",
+    gruppe: "betrieb",
+    // Der Inhaber: Wer nur verkauft, sieht den Ausfall an der Kasse
+    seite: "/ladenkasse/einrichten",
+    vorgabe: { app: true, mail: true, push: true },
+  },
   morgens: {
     label: "Jeden Morgen: was wartet",
     hinweis: "Belege, Überfälliges, offene Umsätze und Termine, wenn sich etwas geändert hat.",

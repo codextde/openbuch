@@ -108,6 +108,17 @@ describe("fiskaly SIGN DE", () => {
     expect(lauf.fiskaly.tss.get(tssId)!.transaktionen.get(v.id)!.raw!.process_type).toBe("Kassenbeleg-V1");
   });
 
+  it.each([
+    { status: 429, code: "", grund: "fiskaly ist gerade überlastet (429)." },
+    { status: 503, code: "", grund: "fiskaly ist gerade überlastet (503)." },
+    { status: 400, code: "E_TX_LIMIT_REACHED", grund: "Bei fiskaly sind zu viele Vorgänge offen." },
+    { status: 400, code: "E_TSS_DEFECTIVE", grund: "Die TSE ist bei fiskaly als defekt gemeldet." },
+  ])("hält es für einen Ausfall, nicht für eine Ablehnung: $status $code", async ({ status, code, grund }) => {
+    const { tse } = await bereit();
+    lauf.fiskaly.stoere((a) => (a.pfad.includes("/tx/") ? { art: "status", status, code } : undefined));
+    await expect(tse.starte(vorgang(), grenze())).rejects.toMatchObject({ message: grund, abgelehnt: false });
+  });
+
   it("schickt zum Beginn weder Art noch Daten des Belegs, obwohl fiskaly sie annähme", async () => {
     const { tse, z } = await bereit();
     const v = vorgang();

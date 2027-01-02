@@ -25,6 +25,7 @@ import {
   merkeMitteilung,
   mitgeteiltSchema,
   mitteilungsDaten,
+  merkeAusfallGesehen,
   nimmAusserBetrieb,
   pruefeFiskalyZugang,
   pukNotiert,
@@ -182,6 +183,14 @@ export const setzeKassentastenFn = createServerFn({ method: "POST" })
   .validator(z.array(z.uuid()).max(200, "Höchstens 200 Tasten."))
   .handler(async ({ data, context }) => {
     await setzeTasten(context.user.id, data);
+    return { ok: true };
+  });
+
+export const merkeAusfallGesehenFn = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator(z.array(z.uuid()).max(1_000))
+  .handler(async ({ data, context }) => {
+    await merkeAusfallGesehen(context.user.id, data);
     return { ok: true };
   });
 

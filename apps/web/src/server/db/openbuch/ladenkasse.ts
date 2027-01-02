@@ -259,6 +259,15 @@ export const ladenkasseAusfallEnden = pgTable("openbuch_ladenkasse_ausfall_enden
   createdAt: angelegt(),
 });
 
+/** Beendete Ausfälle, auf die der Inhaber nicht mehr hingewiesen werden muss */
+export const ladenkasseAusfallGesehen = pgTable("openbuch_ladenkasse_ausfall_gesehen", {
+  ausfallId: uuid("ausfall_id")
+    .primaryKey()
+    .references(() => ladenkasseAusfaelle.id),
+  createdBy: text("created_by").notNull(),
+  createdAt: angelegt(),
+});
+
 export const ladenkasseBons = pgTable("openbuch_ladenkasse_bons", {
   vorgangId: uuid("vorgang_id")
     .primaryKey()

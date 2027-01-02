@@ -1,8 +1,12 @@
 import { datumDeutsch, formatEuro } from "@haben/core";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouter } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { NoticeBanner } from "../../components/NoticeBanner.tsx";
 import { Status } from "../../components/Status.tsx";
+import { useAction } from "../../lib/use-action.ts";
 import type { getKassenuebersicht } from "../../server/functions/ladenkasse.ts";
-import { RechtLink, useRecht } from "../rechte/use-recht.tsx";
+import { merkeAusfallGesehenFn } from "../../server/functions/ladenkasse-einrichten.ts";
+import { RechtLink, useIstInhaber, useRecht } from "../rechte/use-recht.tsx";
 
 type Uebersicht = Awaited<ReturnType<typeof getKassenuebersicht>>;
 type Kasse = Uebersicht["kassen"][number];
@@ -66,10 +70,30 @@ const ZIEL = {
 } as const;
 const ZIEL_TEXT = { "/ladenkasse/finanzamt": "Angaben ansehen", "/ladenkasse/einrichten": "TSE ansehen", "/kasse": "Zum Kassenbuch" } as const;
 
+/** Der Ausfall ist vorbei, seine Belege bleiben ohne Signatur: Der Hinweis geht, wenn der Inhaber ihn gesehen hat */
+function AusfallVorbei({ ausfaelle }: { ausfaelle: string[] }) {
+  const router = useRouter();
+  const merke = useServerFn(merkeAusfallGesehenFn);
+  const { busy, notice, run } = useAction();
+  return (
+    <>
+      <RechtLink to="/ladenkasse/finanzamt" hash="lk-ausfaelle" className="btn btn-sm">
+        Liste der Ausfälle
+      </RechtLink>
+      {useIstInhaber() && (
+        <button type="button" className="btn btn-sm" disabled={busy} onClick={() => void run(() => merke({ data: ausfaelle }).then(() => router.invalidate()))}>
+          Gesehen
+        </button>
+      )}
+      <NoticeBanner notice={notice} />
+    </>
+  );
+}
+
 export function Kassenstaende({ kassen, hinweise }: Uebersicht) {
   return (
     <>
-      {hinweise.map(({ art, text, dringend }) => {
+      {hinweise.map(({ art, text, dringend, ausfaelle }) => {
         const ziel = art in ZIEL ? ZIEL[art as keyof typeof ZIEL] : null;
         return (
           <div key={text} className={`banner banner-aktion ${dringend ? "banner-danger" : "banner-info"}`} role={dringend ? "alert" : "status"}>
@@ -79,6 +103,7 @@ export function Kassenstaende({ kassen, hinweise }: Uebersicht) {
                 {ZIEL_TEXT[ziel]}
               </RechtLink>
             )}
+            {ausfaelle && <AusfallVorbei ausfaelle={ausfaelle} />}
           </div>
         );
       })}

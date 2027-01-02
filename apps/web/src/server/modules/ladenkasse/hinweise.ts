@@ -6,6 +6,7 @@ import { today } from "../../today.ts";
 import { offeneBuchungen } from "./ablauf/buchen.ts";
 import { offeneDifferenzen } from "./ablauf/differenz.ts";
 import { offenerAusfall } from "./ablauf/lesen.ts";
+import { uhrzeit, vergangeneAusfaelle } from "./ausfall-hinweise.ts";
 import { meldepflichten } from "./mitteilung.ts";
 import { ohneBeleg, ohneBelegText } from "./pruefung/ohne-beleg.ts";
 import { ungesichert } from "./pruefung/sichern.ts";
@@ -14,11 +15,13 @@ import { uhrenabweichung, unbekannteVorgaenge } from "./pruefung/tse-abgleich.ts
 /* Worum sich der Inhaber kümmern muss. Ohne eingerichtete Kasse gibt es nichts davon */
 
 export interface Kassenhinweis {
-  art: "ausfall" | "unsigniert" | "zertifikat" | "offen" | "luecke" | "uhr" | "sicherung" | "buchung" | "differenz" | "mitteilung";
+  art: "ausfall" | "ausfall_vorbei" | "unsigniert" | "zertifikat" | "offen" | "luecke" | "uhr" | "sicherung" | "buchung" | "differenz" | "mitteilung";
   text: string;
   /** Tag, bis zu dem es erledigt sein soll */
   frist: string | null;
   dringend: boolean;
+  /** Ausfälle der TSE, die vorbei sind: Der Hinweis bleibt, bis der Inhaber sie als gesehen merkt */
+  ausfaelle?: string[];
 }
 
 const TAG = 24 * 60 * 60_000;
@@ -28,7 +31,6 @@ const VORLAUF_ZERTIFIKAT = 90 * TAG;
 const SICHERUNG_ALT = { fiskaly: 7 * TAG, epson: 90 * TAG } as const;
 
 const plusTage = (jetzt: Date, ms: number) => today(new Date(jetzt.getTime() + ms));
-const uhrzeit = new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", dateStyle: "medium", timeStyle: "short" });
 const ANLASS = { inbetriebnahme: "Melde die Kasse", aenderung: "Melde die neue TSE der Kasse", ausserbetriebnahme: "Melde das Ende der Kasse" } as const;
 
 /** Kassentage, die seit über 24 Stunden offen sind: Ihre Belege fehlen in jedem Export, bis sie abgeschlossen sind */
@@ -46,13 +48,14 @@ export async function kassenHinweise(jetzt = new Date()): Promise<Kassenhinweis[
     .from(ladenkasseTse)
     .innerJoin(ladenkassen, eq(ladenkassen.tseId, ladenkasseTse.id));
   if (tsen.length === 0) return [];
-  const [tage, unsigniert, offen, differenzen, pflichten, alt] = await Promise.all([
+  const [tage, unsigniert, offen, differenzen, pflichten, alt, vergangen] = await Promise.all([
     langeOffen(jetzt),
     ohneBeleg(jetzt),
     offeneBuchungen(),
     offeneDifferenzen(),
     meldepflichten(today(jetzt)),
     ungesichert(),
+    vergangeneAusfaelle(),
   ]);
   const staende = await Promise.all(
     tsen.map(async (tse) => {
@@ -72,6 +75,7 @@ export async function kassenHinweise(jetzt = new Date()): Promise<Kassenhinweis[
           ]
         : [],
     ),
+    ...vergangen.map(({ text, ausfaelle }) => ({ ...hinweis("ausfall_vorbei", text, false), ausfaelle })),
     ...unsigniert.map((v) => hinweis("unsigniert", `Kasse „${v.kasse}“, ${ohneBelegText(v)} Bis das gelingt, verkauft sie nichts.`)),
     ...tsen.flatMap(({ name, bis, umgebung }) =>
       umgebung === "echt" && bis && bis <= plusTage(jetzt, VORLAUF_ZERTIFIKAT)

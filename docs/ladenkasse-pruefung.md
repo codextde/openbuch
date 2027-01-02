@@ -39,7 +39,7 @@ Will jemand einen Beleg prüfen, öffne ihn unter **Ladenkasse**: Der QR-Code da
 
 ## Ausfälle
 
-Unter **Ausfälle der TSE** steht jeder mit Beginn, Ende, Grund und der Zahl der Belege ohne Signatur. Diese Liste gehört zu deinen Unterlagen.
+Unter **Ausfälle der TSE** steht jeder mit Beginn, Ende, Grund und der Zahl der Belege ohne Signatur. Diese Liste gehört zu deinen Unterlagen, auch wenn du den Hinweis unter **Ladenkasse** schon als gesehen gemerkt hast.
 
 ## Aufbewahren
 

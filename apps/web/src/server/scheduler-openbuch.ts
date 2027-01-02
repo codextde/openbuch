@@ -239,16 +239,18 @@ export const openbuchJobs = ({
 
 interface Minuetlich {
   erinnereAnAufgaben: () => Promise<void>;
+  meldeLadenkasse: () => Promise<void>;
   versendeMails: () => Promise<{ mails: number; fehler: string[] }>;
   versendePush: () => Promise<number>;
 }
 
 /** Jede Minute: Erinnerungen auf die Stunde genau, danach hinaus, was vorgemerkt ist */
-export const benachrichtigungsJob = ({ erinnereAnAufgaben, versendeMails, versendePush }: Minuetlich): ScheduledJob => ({
+export const benachrichtigungsJob = ({ erinnereAnAufgaben, meldeLadenkasse, versendeMails, versendePush }: Minuetlich): ScheduledJob => ({
   task: "notifications",
   label: "Benachrichtigungen",
   run: async () => {
     await erinnereAnAufgaben();
+    await meldeLadenkasse();
     const geraete = await versendePush();
     if (geraete > 0) console.log(`Benachrichtigungen: Mitteilungen an ${geraete} ${geraete === 1 ? "Gerät" : "Geräte"}`);
     const { mails, fehler } = await versendeMails();

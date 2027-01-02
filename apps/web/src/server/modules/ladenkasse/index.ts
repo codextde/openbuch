@@ -47,6 +47,7 @@ export {
 } from "./einrichten.ts";
 export { aendereTseZugang, tseZugangSchema } from "./zugang.ts";
 export { type Ausfall, listeAusfaelle } from "./ausfaelle.ts";
+export { type AktuellerAusfall, aktuelleAusfaelle, ausfallMeldung, merkeAusfallGesehen } from "./ausfall-hinweise.ts";
 export { LadenkasseError } from "./fehler.ts";
 export { type Kassenrechnung, rechnungSucheSchema, sucheRechnung } from "./rechnung-suchen.ts";
 export { umsatzgrenze } from "./umsatzgrenze.ts";
