@@ -167,6 +167,8 @@ async function routes(page: Page): Promise<[string, string | null][]> {
     ["webshops", "/einstellungen/webshops"],
     ["amazon-business", "/einstellungen/amazon-business"],
     ["belegordner", "/einstellungen/belegordner"],
+    ["datev-verbindung", "/einstellungen/datev"],
+    ["datev-monate", "/exporte/datev"],
     ["einstellungen-bereiche", "/einstellungen?bereich=bereiche"],
     ["einstellungen-belegtexte", "/einstellungen?bereich=belegtexte"],
     ["einrichtung", "/einrichtung"],

@@ -116,6 +116,7 @@ import { Route as AppDauerbelegeIdRouteImport } from './routes/_app/dauerbelege/
 import { Route as AppDauerbelegeNeuRouteImport } from './routes/_app/dauerbelege/neu'
 import { Route as AppEinstellungenAmazonBusinessRouteImport } from './routes/_app/einstellungen_.amazon-business'
 import { Route as AppEinstellungenBelegordnerRouteImport } from './routes/_app/einstellungen_.belegordner'
+import { Route as AppEinstellungenDatevRouteImport } from './routes/_app/einstellungen_.datev'
 import { Route as AppEinstellungenGewinnermittlungRouteImport } from './routes/_app/einstellungen_.gewinnermittlung'
 import { Route as AppEinstellungenKundenportalRouteImport } from './routes/_app/einstellungen_.kundenportal'
 import { Route as AppEinstellungenOnlineZahlungRouteImport } from './routes/_app/einstellungen_.online-zahlung'
@@ -123,6 +124,7 @@ import { Route as AppEinstellungenProtokollRouteImport } from './routes/_app/ein
 import { Route as AppEinstellungenUmzugRouteImport } from './routes/_app/einstellungen_.umzug'
 import { Route as AppEinstellungenVerfahrensdokumentationRouteImport } from './routes/_app/einstellungen_.verfahrensdokumentation'
 import { Route as AppEinstellungenWebshopsRouteImport } from './routes/_app/einstellungen_.webshops'
+import { Route as AppExporteDatevRouteImport } from './routes/_app/exporte_.datev'
 import { Route as AppGesellschafterKapitalRouteImport } from './routes/_app/gesellschafter_.kapital'
 import { Route as AppGesellschafterSteuernRouteImport } from './routes/_app/gesellschafter_.steuern'
 import { Route as AppGesellschafterVerteilungRouteImport } from './routes/_app/gesellschafter_.verteilung'
@@ -334,6 +336,7 @@ import { Route as ApiKTokenKassenbonRouteImport } from './routes/api/k/$token.ka
 import { Route as ApiKTokenOeffnenRouteImport } from './routes/api/k/$token.oeffnen'
 import { Route as ApiKTokenSummeRouteImport } from './routes/api/k/$token.summe'
 import { Route as ApiKTokenWiderrufenRouteImport } from './routes/api/k/$token.widerrufen'
+import { Route as ApiKanzleiDatevCallbackRouteImport } from './routes/api/kanzlei/datev/callback'
 import { Route as ApiKontaktkontoIdFormatRouteImport } from './routes/api/kontaktkonto/$id.$format'
 import { Route as ApiLadenkasseBelegIdRouteImport } from './routes/api/ladenkasse/beleg.$id'
 import { Route as ApiLohnAbrechnungIdRouteImport } from './routes/api/lohn/abrechnung.$id'
@@ -354,6 +357,8 @@ import { Route as ApiSteuerbescheinigungIdNrRouteImport } from './routes/api/ste
 import { Route as ApiUebernahmeseiteDateiNrRouteImport } from './routes/api/uebernahmeseite/$datei.$nr'
 import { Route as ApiVorschaubildArtIdRouteImport } from './routes/api/vorschaubild/$art.$id'
 import { Route as ApiKTokenDateiKeyRouteImport } from './routes/api/k/$token.datei.$key'
+import { Route as ApiKanzleiDatevProtokollUmgebungRouteImport } from './routes/api/kanzlei/datev/protokoll.$umgebung'
+import { Route as ApiKanzleiDatevStapelIdRouteImport } from './routes/api/kanzlei/datev/stapel.$id'
 import { Route as ApiLohnBescheinigungIdJahrRouteImport } from './routes/api/lohn/bescheinigung.$id.$jahr'
 import { Route as ApiLohnErstattungIdMonatRouteImport } from './routes/api/lohn/erstattung.$id.$monat'
 import { Route as ApiLohnKrankmeldungIdBlattRouteImport } from './routes/api/lohn/krankmeldung.$id.$blatt'
@@ -910,6 +915,11 @@ const AppEinstellungenBelegordnerRoute =
     path: '/einstellungen/belegordner',
     getParentRoute: () => AppRoute,
   } as any)
+const AppEinstellungenDatevRoute = AppEinstellungenDatevRouteImport.update({
+  id: '/einstellungen_/datev',
+  path: '/einstellungen/datev',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppEinstellungenGewinnermittlungRoute =
   AppEinstellungenGewinnermittlungRouteImport.update({
     id: '/einstellungen_/gewinnermittlung',
@@ -951,6 +961,11 @@ const AppEinstellungenWebshopsRoute =
     path: '/einstellungen/webshops',
     getParentRoute: () => AppRoute,
   } as any)
+const AppExporteDatevRoute = AppExporteDatevRouteImport.update({
+  id: '/exporte_/datev',
+  path: '/exporte/datev',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppGesellschafterKapitalRoute =
   AppGesellschafterKapitalRouteImport.update({
     id: '/gesellschafter_/kapital',
@@ -2053,6 +2068,11 @@ const ApiKTokenWiderrufenRoute = ApiKTokenWiderrufenRouteImport.update({
   path: '/api/k/$token/widerrufen',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiKanzleiDatevCallbackRoute = ApiKanzleiDatevCallbackRouteImport.update({
+  id: '/api/kanzlei/datev/callback',
+  path: '/api/kanzlei/datev/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiKontaktkontoIdFormatRoute = ApiKontaktkontoIdFormatRouteImport.update({
   id: '/api/kontaktkonto/$id/$format',
   path: '/api/kontaktkonto/$id/$format',
@@ -2161,6 +2181,17 @@ const ApiVorschaubildArtIdRoute = ApiVorschaubildArtIdRouteImport.update({
 const ApiKTokenDateiKeyRoute = ApiKTokenDateiKeyRouteImport.update({
   id: '/api/k/$token/datei/$key',
   path: '/api/k/$token/datei/$key',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiKanzleiDatevProtokollUmgebungRoute =
+  ApiKanzleiDatevProtokollUmgebungRouteImport.update({
+    id: '/api/kanzlei/datev/protokoll/$umgebung',
+    path: '/api/kanzlei/datev/protokoll/$umgebung',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiKanzleiDatevStapelIdRoute = ApiKanzleiDatevStapelIdRouteImport.update({
+  id: '/api/kanzlei/datev/stapel/$id',
+  path: '/api/kanzlei/datev/stapel/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiLohnBescheinigungIdJahrRoute =
@@ -2316,6 +2347,7 @@ export interface FileRoutesByFullPath {
   '/dauerbelege/neu': typeof AppDauerbelegeNeuRoute
   '/einstellungen/amazon-business': typeof AppEinstellungenAmazonBusinessRoute
   '/einstellungen/belegordner': typeof AppEinstellungenBelegordnerRoute
+  '/einstellungen/datev': typeof AppEinstellungenDatevRoute
   '/einstellungen/gewinnermittlung': typeof AppEinstellungenGewinnermittlungRoute
   '/einstellungen/kundenportal': typeof AppEinstellungenKundenportalRoute
   '/einstellungen/online-zahlung': typeof AppEinstellungenOnlineZahlungRoute
@@ -2323,6 +2355,7 @@ export interface FileRoutesByFullPath {
   '/einstellungen/umzug': typeof AppEinstellungenUmzugRoute
   '/einstellungen/verfahrensdokumentation': typeof AppEinstellungenVerfahrensdokumentationRoute
   '/einstellungen/webshops': typeof AppEinstellungenWebshopsRoute
+  '/exporte/datev': typeof AppExporteDatevRoute
   '/gesellschafter/kapital': typeof AppGesellschafterKapitalRoute
   '/gesellschafter/steuern': typeof AppGesellschafterSteuernRoute
   '/gesellschafter/verteilung': typeof AppGesellschafterVerteilungRoute
@@ -2535,6 +2568,7 @@ export interface FileRoutesByFullPath {
   '/api/k/$token/oeffnen': typeof ApiKTokenOeffnenRoute
   '/api/k/$token/summe': typeof ApiKTokenSummeRoute
   '/api/k/$token/widerrufen': typeof ApiKTokenWiderrufenRoute
+  '/api/kanzlei/datev/callback': typeof ApiKanzleiDatevCallbackRoute
   '/api/kontaktkonto/$id/$format': typeof ApiKontaktkontoIdFormatRoute
   '/api/ladenkasse/beleg/$id': typeof ApiLadenkasseBelegIdRoute
   '/api/lohn/abrechnung/$id': typeof ApiLohnAbrechnungIdRoute
@@ -2563,6 +2597,8 @@ export interface FileRoutesByFullPath {
   '/rechnungen/wiederkehrend/': typeof AppRechnungenWiederkehrendIndexRoute
   '/umsatzsteuer/oss/': typeof AppUmsatzsteuerOssIndexRoute
   '/api/k/$token/datei/$key': typeof ApiKTokenDateiKeyRoute
+  '/api/kanzlei/datev/protokoll/$umgebung': typeof ApiKanzleiDatevProtokollUmgebungRoute
+  '/api/kanzlei/datev/stapel/$id': typeof ApiKanzleiDatevStapelIdRoute
   '/api/lohn/bescheinigung/$id/$jahr': typeof ApiLohnBescheinigungIdJahrRoute
   '/api/lohn/erstattung/$id/$monat': typeof ApiLohnErstattungIdMonatRoute
   '/api/lohn/krankmeldung/$id/$blatt': typeof ApiLohnKrankmeldungIdBlattRoute
@@ -2671,6 +2707,7 @@ export interface FileRoutesByTo {
   '/dauerbelege/neu': typeof AppDauerbelegeNeuRoute
   '/einstellungen/amazon-business': typeof AppEinstellungenAmazonBusinessRoute
   '/einstellungen/belegordner': typeof AppEinstellungenBelegordnerRoute
+  '/einstellungen/datev': typeof AppEinstellungenDatevRoute
   '/einstellungen/gewinnermittlung': typeof AppEinstellungenGewinnermittlungRoute
   '/einstellungen/kundenportal': typeof AppEinstellungenKundenportalRoute
   '/einstellungen/online-zahlung': typeof AppEinstellungenOnlineZahlungRoute
@@ -2678,6 +2715,7 @@ export interface FileRoutesByTo {
   '/einstellungen/umzug': typeof AppEinstellungenUmzugRoute
   '/einstellungen/verfahrensdokumentation': typeof AppEinstellungenVerfahrensdokumentationRoute
   '/einstellungen/webshops': typeof AppEinstellungenWebshopsRoute
+  '/exporte/datev': typeof AppExporteDatevRoute
   '/gesellschafter/kapital': typeof AppGesellschafterKapitalRoute
   '/gesellschafter/steuern': typeof AppGesellschafterSteuernRoute
   '/gesellschafter/verteilung': typeof AppGesellschafterVerteilungRoute
@@ -2890,6 +2928,7 @@ export interface FileRoutesByTo {
   '/api/k/$token/oeffnen': typeof ApiKTokenOeffnenRoute
   '/api/k/$token/summe': typeof ApiKTokenSummeRoute
   '/api/k/$token/widerrufen': typeof ApiKTokenWiderrufenRoute
+  '/api/kanzlei/datev/callback': typeof ApiKanzleiDatevCallbackRoute
   '/api/kontaktkonto/$id/$format': typeof ApiKontaktkontoIdFormatRoute
   '/api/ladenkasse/beleg/$id': typeof ApiLadenkasseBelegIdRoute
   '/api/lohn/abrechnung/$id': typeof ApiLohnAbrechnungIdRoute
@@ -2918,6 +2957,8 @@ export interface FileRoutesByTo {
   '/rechnungen/wiederkehrend': typeof AppRechnungenWiederkehrendIndexRoute
   '/umsatzsteuer/oss': typeof AppUmsatzsteuerOssIndexRoute
   '/api/k/$token/datei/$key': typeof ApiKTokenDateiKeyRoute
+  '/api/kanzlei/datev/protokoll/$umgebung': typeof ApiKanzleiDatevProtokollUmgebungRoute
+  '/api/kanzlei/datev/stapel/$id': typeof ApiKanzleiDatevStapelIdRoute
   '/api/lohn/bescheinigung/$id/$jahr': typeof ApiLohnBescheinigungIdJahrRoute
   '/api/lohn/erstattung/$id/$monat': typeof ApiLohnErstattungIdMonatRoute
   '/api/lohn/krankmeldung/$id/$blatt': typeof ApiLohnKrankmeldungIdBlattRoute
@@ -3028,6 +3069,7 @@ export interface FileRoutesById {
   '/_app/dauerbelege/neu': typeof AppDauerbelegeNeuRoute
   '/_app/einstellungen_/amazon-business': typeof AppEinstellungenAmazonBusinessRoute
   '/_app/einstellungen_/belegordner': typeof AppEinstellungenBelegordnerRoute
+  '/_app/einstellungen_/datev': typeof AppEinstellungenDatevRoute
   '/_app/einstellungen_/gewinnermittlung': typeof AppEinstellungenGewinnermittlungRoute
   '/_app/einstellungen_/kundenportal': typeof AppEinstellungenKundenportalRoute
   '/_app/einstellungen_/online-zahlung': typeof AppEinstellungenOnlineZahlungRoute
@@ -3035,6 +3077,7 @@ export interface FileRoutesById {
   '/_app/einstellungen_/umzug': typeof AppEinstellungenUmzugRoute
   '/_app/einstellungen_/verfahrensdokumentation': typeof AppEinstellungenVerfahrensdokumentationRoute
   '/_app/einstellungen_/webshops': typeof AppEinstellungenWebshopsRoute
+  '/_app/exporte_/datev': typeof AppExporteDatevRoute
   '/_app/gesellschafter_/kapital': typeof AppGesellschafterKapitalRoute
   '/_app/gesellschafter_/steuern': typeof AppGesellschafterSteuernRoute
   '/_app/gesellschafter_/verteilung': typeof AppGesellschafterVerteilungRoute
@@ -3247,6 +3290,7 @@ export interface FileRoutesById {
   '/api/k/$token/oeffnen': typeof ApiKTokenOeffnenRoute
   '/api/k/$token/summe': typeof ApiKTokenSummeRoute
   '/api/k/$token/widerrufen': typeof ApiKTokenWiderrufenRoute
+  '/api/kanzlei/datev/callback': typeof ApiKanzleiDatevCallbackRoute
   '/api/kontaktkonto/$id/$format': typeof ApiKontaktkontoIdFormatRoute
   '/api/ladenkasse/beleg/$id': typeof ApiLadenkasseBelegIdRoute
   '/api/lohn/abrechnung/$id': typeof ApiLohnAbrechnungIdRoute
@@ -3275,6 +3319,8 @@ export interface FileRoutesById {
   '/_app/rechnungen/wiederkehrend/': typeof AppRechnungenWiederkehrendIndexRoute
   '/_app/umsatzsteuer/oss/': typeof AppUmsatzsteuerOssIndexRoute
   '/api/k/$token/datei/$key': typeof ApiKTokenDateiKeyRoute
+  '/api/kanzlei/datev/protokoll/$umgebung': typeof ApiKanzleiDatevProtokollUmgebungRoute
+  '/api/kanzlei/datev/stapel/$id': typeof ApiKanzleiDatevStapelIdRoute
   '/api/lohn/bescheinigung/$id/$jahr': typeof ApiLohnBescheinigungIdJahrRoute
   '/api/lohn/erstattung/$id/$monat': typeof ApiLohnErstattungIdMonatRoute
   '/api/lohn/krankmeldung/$id/$blatt': typeof ApiLohnKrankmeldungIdBlattRoute
@@ -3385,6 +3431,7 @@ export interface FileRouteTypes {
     | '/dauerbelege/neu'
     | '/einstellungen/amazon-business'
     | '/einstellungen/belegordner'
+    | '/einstellungen/datev'
     | '/einstellungen/gewinnermittlung'
     | '/einstellungen/kundenportal'
     | '/einstellungen/online-zahlung'
@@ -3392,6 +3439,7 @@ export interface FileRouteTypes {
     | '/einstellungen/umzug'
     | '/einstellungen/verfahrensdokumentation'
     | '/einstellungen/webshops'
+    | '/exporte/datev'
     | '/gesellschafter/kapital'
     | '/gesellschafter/steuern'
     | '/gesellschafter/verteilung'
@@ -3604,6 +3652,7 @@ export interface FileRouteTypes {
     | '/api/k/$token/oeffnen'
     | '/api/k/$token/summe'
     | '/api/k/$token/widerrufen'
+    | '/api/kanzlei/datev/callback'
     | '/api/kontaktkonto/$id/$format'
     | '/api/ladenkasse/beleg/$id'
     | '/api/lohn/abrechnung/$id'
@@ -3632,6 +3681,8 @@ export interface FileRouteTypes {
     | '/rechnungen/wiederkehrend/'
     | '/umsatzsteuer/oss/'
     | '/api/k/$token/datei/$key'
+    | '/api/kanzlei/datev/protokoll/$umgebung'
+    | '/api/kanzlei/datev/stapel/$id'
     | '/api/lohn/bescheinigung/$id/$jahr'
     | '/api/lohn/erstattung/$id/$monat'
     | '/api/lohn/krankmeldung/$id/$blatt'
@@ -3740,6 +3791,7 @@ export interface FileRouteTypes {
     | '/dauerbelege/neu'
     | '/einstellungen/amazon-business'
     | '/einstellungen/belegordner'
+    | '/einstellungen/datev'
     | '/einstellungen/gewinnermittlung'
     | '/einstellungen/kundenportal'
     | '/einstellungen/online-zahlung'
@@ -3747,6 +3799,7 @@ export interface FileRouteTypes {
     | '/einstellungen/umzug'
     | '/einstellungen/verfahrensdokumentation'
     | '/einstellungen/webshops'
+    | '/exporte/datev'
     | '/gesellschafter/kapital'
     | '/gesellschafter/steuern'
     | '/gesellschafter/verteilung'
@@ -3959,6 +4012,7 @@ export interface FileRouteTypes {
     | '/api/k/$token/oeffnen'
     | '/api/k/$token/summe'
     | '/api/k/$token/widerrufen'
+    | '/api/kanzlei/datev/callback'
     | '/api/kontaktkonto/$id/$format'
     | '/api/ladenkasse/beleg/$id'
     | '/api/lohn/abrechnung/$id'
@@ -3987,6 +4041,8 @@ export interface FileRouteTypes {
     | '/rechnungen/wiederkehrend'
     | '/umsatzsteuer/oss'
     | '/api/k/$token/datei/$key'
+    | '/api/kanzlei/datev/protokoll/$umgebung'
+    | '/api/kanzlei/datev/stapel/$id'
     | '/api/lohn/bescheinigung/$id/$jahr'
     | '/api/lohn/erstattung/$id/$monat'
     | '/api/lohn/krankmeldung/$id/$blatt'
@@ -4096,6 +4152,7 @@ export interface FileRouteTypes {
     | '/_app/dauerbelege/neu'
     | '/_app/einstellungen_/amazon-business'
     | '/_app/einstellungen_/belegordner'
+    | '/_app/einstellungen_/datev'
     | '/_app/einstellungen_/gewinnermittlung'
     | '/_app/einstellungen_/kundenportal'
     | '/_app/einstellungen_/online-zahlung'
@@ -4103,6 +4160,7 @@ export interface FileRouteTypes {
     | '/_app/einstellungen_/umzug'
     | '/_app/einstellungen_/verfahrensdokumentation'
     | '/_app/einstellungen_/webshops'
+    | '/_app/exporte_/datev'
     | '/_app/gesellschafter_/kapital'
     | '/_app/gesellschafter_/steuern'
     | '/_app/gesellschafter_/verteilung'
@@ -4315,6 +4373,7 @@ export interface FileRouteTypes {
     | '/api/k/$token/oeffnen'
     | '/api/k/$token/summe'
     | '/api/k/$token/widerrufen'
+    | '/api/kanzlei/datev/callback'
     | '/api/kontaktkonto/$id/$format'
     | '/api/ladenkasse/beleg/$id'
     | '/api/lohn/abrechnung/$id'
@@ -4343,6 +4402,8 @@ export interface FileRouteTypes {
     | '/_app/rechnungen/wiederkehrend/'
     | '/_app/umsatzsteuer/oss/'
     | '/api/k/$token/datei/$key'
+    | '/api/kanzlei/datev/protokoll/$umgebung'
+    | '/api/kanzlei/datev/stapel/$id'
     | '/api/lohn/bescheinigung/$id/$jahr'
     | '/api/lohn/erstattung/$id/$monat'
     | '/api/lohn/krankmeldung/$id/$blatt'
@@ -4509,6 +4570,7 @@ export interface RootRouteChildren {
   ApiKTokenOeffnenRoute: typeof ApiKTokenOeffnenRoute
   ApiKTokenSummeRoute: typeof ApiKTokenSummeRoute
   ApiKTokenWiderrufenRoute: typeof ApiKTokenWiderrufenRoute
+  ApiKanzleiDatevCallbackRoute: typeof ApiKanzleiDatevCallbackRoute
   ApiKontaktkontoIdFormatRoute: typeof ApiKontaktkontoIdFormatRoute
   ApiLadenkasseBelegIdRoute: typeof ApiLadenkasseBelegIdRoute
   ApiLohnAbrechnungIdRoute: typeof ApiLohnAbrechnungIdRoute
@@ -4529,6 +4591,8 @@ export interface RootRouteChildren {
   ApiUebernahmeseiteDateiNrRoute: typeof ApiUebernahmeseiteDateiNrRoute
   ApiVorschaubildArtIdRoute: typeof ApiVorschaubildArtIdRoute
   ApiKTokenDateiKeyRoute: typeof ApiKTokenDateiKeyRoute
+  ApiKanzleiDatevProtokollUmgebungRoute: typeof ApiKanzleiDatevProtokollUmgebungRoute
+  ApiKanzleiDatevStapelIdRoute: typeof ApiKanzleiDatevStapelIdRoute
   ApiLohnBescheinigungIdJahrRoute: typeof ApiLohnBescheinigungIdJahrRoute
   ApiLohnErstattungIdMonatRoute: typeof ApiLohnErstattungIdMonatRoute
   ApiLohnKrankmeldungIdBlattRoute: typeof ApiLohnKrankmeldungIdBlattRoute
@@ -5291,6 +5355,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppEinstellungenBelegordnerRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/einstellungen_/datev': {
+      id: '/_app/einstellungen_/datev'
+      path: '/einstellungen/datev'
+      fullPath: '/einstellungen/datev'
+      preLoaderRoute: typeof AppEinstellungenDatevRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/einstellungen_/gewinnermittlung': {
       id: '/_app/einstellungen_/gewinnermittlung'
       path: '/einstellungen/gewinnermittlung'
@@ -5338,6 +5409,13 @@ declare module '@tanstack/react-router' {
       path: '/einstellungen/webshops'
       fullPath: '/einstellungen/webshops'
       preLoaderRoute: typeof AppEinstellungenWebshopsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/exporte_/datev': {
+      id: '/_app/exporte_/datev'
+      path: '/exporte/datev'
+      fullPath: '/exporte/datev'
+      preLoaderRoute: typeof AppExporteDatevRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/gesellschafter_/kapital': {
@@ -6817,6 +6895,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiKTokenWiderrufenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/kanzlei/datev/callback': {
+      id: '/api/kanzlei/datev/callback'
+      path: '/api/kanzlei/datev/callback'
+      fullPath: '/api/kanzlei/datev/callback'
+      preLoaderRoute: typeof ApiKanzleiDatevCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/kontaktkonto/$id/$format': {
       id: '/api/kontaktkonto/$id/$format'
       path: '/api/kontaktkonto/$id/$format'
@@ -6957,6 +7042,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiKTokenDateiKeyRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/kanzlei/datev/protokoll/$umgebung': {
+      id: '/api/kanzlei/datev/protokoll/$umgebung'
+      path: '/api/kanzlei/datev/protokoll/$umgebung'
+      fullPath: '/api/kanzlei/datev/protokoll/$umgebung'
+      preLoaderRoute: typeof ApiKanzleiDatevProtokollUmgebungRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/kanzlei/datev/stapel/$id': {
+      id: '/api/kanzlei/datev/stapel/$id'
+      path: '/api/kanzlei/datev/stapel/$id'
+      fullPath: '/api/kanzlei/datev/stapel/$id'
+      preLoaderRoute: typeof ApiKanzleiDatevStapelIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/lohn/bescheinigung/$id/$jahr': {
       id: '/api/lohn/bescheinigung/$id/$jahr'
       path: '/api/lohn/bescheinigung/$id/$jahr'
@@ -7082,6 +7181,7 @@ interface AppRouteChildren {
   AppDauerbelegeNeuRoute: typeof AppDauerbelegeNeuRoute
   AppEinstellungenAmazonBusinessRoute: typeof AppEinstellungenAmazonBusinessRoute
   AppEinstellungenBelegordnerRoute: typeof AppEinstellungenBelegordnerRoute
+  AppEinstellungenDatevRoute: typeof AppEinstellungenDatevRoute
   AppEinstellungenGewinnermittlungRoute: typeof AppEinstellungenGewinnermittlungRoute
   AppEinstellungenKundenportalRoute: typeof AppEinstellungenKundenportalRoute
   AppEinstellungenOnlineZahlungRoute: typeof AppEinstellungenOnlineZahlungRoute
@@ -7089,6 +7189,7 @@ interface AppRouteChildren {
   AppEinstellungenUmzugRoute: typeof AppEinstellungenUmzugRoute
   AppEinstellungenVerfahrensdokumentationRoute: typeof AppEinstellungenVerfahrensdokumentationRoute
   AppEinstellungenWebshopsRoute: typeof AppEinstellungenWebshopsRoute
+  AppExporteDatevRoute: typeof AppExporteDatevRoute
   AppGesellschafterKapitalRoute: typeof AppGesellschafterKapitalRoute
   AppGesellschafterSteuernRoute: typeof AppGesellschafterSteuernRoute
   AppGesellschafterVerteilungRoute: typeof AppGesellschafterVerteilungRoute
@@ -7255,6 +7356,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppDauerbelegeNeuRoute: AppDauerbelegeNeuRoute,
   AppEinstellungenAmazonBusinessRoute: AppEinstellungenAmazonBusinessRoute,
   AppEinstellungenBelegordnerRoute: AppEinstellungenBelegordnerRoute,
+  AppEinstellungenDatevRoute: AppEinstellungenDatevRoute,
   AppEinstellungenGewinnermittlungRoute: AppEinstellungenGewinnermittlungRoute,
   AppEinstellungenKundenportalRoute: AppEinstellungenKundenportalRoute,
   AppEinstellungenOnlineZahlungRoute: AppEinstellungenOnlineZahlungRoute,
@@ -7263,6 +7365,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppEinstellungenVerfahrensdokumentationRoute:
     AppEinstellungenVerfahrensdokumentationRoute,
   AppEinstellungenWebshopsRoute: AppEinstellungenWebshopsRoute,
+  AppExporteDatevRoute: AppExporteDatevRoute,
   AppGesellschafterKapitalRoute: AppGesellschafterKapitalRoute,
   AppGesellschafterSteuernRoute: AppGesellschafterSteuernRoute,
   AppGesellschafterVerteilungRoute: AppGesellschafterVerteilungRoute,
@@ -7549,6 +7652,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiKTokenOeffnenRoute: ApiKTokenOeffnenRoute,
   ApiKTokenSummeRoute: ApiKTokenSummeRoute,
   ApiKTokenWiderrufenRoute: ApiKTokenWiderrufenRoute,
+  ApiKanzleiDatevCallbackRoute: ApiKanzleiDatevCallbackRoute,
   ApiKontaktkontoIdFormatRoute: ApiKontaktkontoIdFormatRoute,
   ApiLadenkasseBelegIdRoute: ApiLadenkasseBelegIdRoute,
   ApiLohnAbrechnungIdRoute: ApiLohnAbrechnungIdRoute,
@@ -7570,6 +7674,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiUebernahmeseiteDateiNrRoute: ApiUebernahmeseiteDateiNrRoute,
   ApiVorschaubildArtIdRoute: ApiVorschaubildArtIdRoute,
   ApiKTokenDateiKeyRoute: ApiKTokenDateiKeyRoute,
+  ApiKanzleiDatevProtokollUmgebungRoute: ApiKanzleiDatevProtokollUmgebungRoute,
+  ApiKanzleiDatevStapelIdRoute: ApiKanzleiDatevStapelIdRoute,
   ApiLohnBescheinigungIdJahrRoute: ApiLohnBescheinigungIdJahrRoute,
   ApiLohnErstattungIdMonatRoute: ApiLohnErstattungIdMonatRoute,
   ApiLohnKrankmeldungIdBlattRoute: ApiLohnKrankmeldungIdBlattRoute,

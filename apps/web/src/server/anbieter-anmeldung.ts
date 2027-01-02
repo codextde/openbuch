@@ -5,7 +5,7 @@ import { ausgehend } from "./ausgehend.ts";
 /*
  * Anmeldung bei Google, Microsoft und Dropbox mit dem eigenen Client des Betreibers: Authorization Code (RFC 6749), mit PKCE (RFC 7636),
  * wo der Anbieter das zusammen mit einem Clientschlüssel beschreibt. Für das Postfach zum Versand (modules/mail) und die Belegordner in
- * der Cloud (modules/belegordner). Wofür der Zugriff ist, sagt der Dienst; was gespeichert wird, das Modul.
+ * der Cloud (modules/belegordner), mit HTTP Basic auch für DATEV (modules/kanzleiversand/datev). Wofür der Zugriff ist, sagt der Dienst; was gespeichert wird, das Modul.
  */
 
 export interface Anmeldeclient {
@@ -25,6 +25,10 @@ export interface Anmeldedienst {
   parameter: Record<string, string>;
   /** Zusätzlich beim Erneuern des Zugriffstokens */
   beimErneuern?: Record<string, string>;
+  /** Client-ID und Clientschlüssel im Kopf statt im Inhalt (RFC 6749, 2.3.1) */
+  basic?: boolean;
+  /** Anderer Weg hinaus, etwa mit Protokoll */
+  senden?: typeof ausgehend;
   /** Satzteile für Meldungen: „das Postfach“, „das Senden“ */
   worum: { was: string; recht: string };
   fehler: (text: string) => Error;
@@ -99,9 +103,12 @@ export function anmeldefehler({ name, worum, fehler }: Anmeldedienst, { error, e
 
 async function token(dienst: Anmeldedienst, client: Anmeldeclient, params: Record<string, string>) {
   const nichtErreichbar = () => dienst.fehler(`${dienst.name} ist gerade nicht erreichbar. Bitte später erneut versuchen.`);
-  const response = await ausgehend(dienst.token, {
+  const { clientId, clientSecret } = client;
+  const basic = Buffer.from(`${encodeURIComponent(clientId)}:${encodeURIComponent(clientSecret)}`).toString("base64");
+  const response = await (dienst.senden ?? ausgehend)(dienst.token, {
     method: "POST",
-    body: new URLSearchParams({ client_id: client.clientId, client_secret: client.clientSecret, ...params }),
+    ...(dienst.basic ? { headers: { authorization: `Basic ${basic}` } } : {}),
+    body: new URLSearchParams(dienst.basic ? params : { client_id: clientId, client_secret: clientSecret, ...params }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   }).catch(() => {
     throw nichtErreichbar();
@@ -128,7 +135,10 @@ export async function tauscheCode(dienst: Anmeldedienst, client: Anmeldeclient, 
     ...{ grant_type: "authorization_code", code: anfrage.code, redirect_uri: anfrage.redirectUrl },
     ...(dienst.pkce ? { code_verifier: anfrage.verifier } : {}),
   });
-  return { rechte: (antwort.scope ?? "").split(" "), refreshToken: antwort.refresh_token, zugriffstoken: antwort.access_token, idToken: antwort.id_token };
+  return {
+    ...{ rechte: (antwort.scope ?? "").split(" "), refreshToken: antwort.refresh_token, idToken: antwort.id_token },
+    ...{ zugriffstoken: antwort.access_token, sekunden: antwort.expires_in },
+  };
 }
 
 const idTokenSchema = z.object({
@@ -180,10 +190,10 @@ export async function widerrufeGoogle(basis: string, refreshToken: string): Prom
 }
 
 /** Warum der Anbieter die Adresse dieser Instanz nicht als Weiterleitung annimmt; null = passt */
-export function adressProblem(name: string, redirectUrl: string): string | null {
+export function adressProblem(name: string, redirectUrl: string, { lokal = true, nurOeffentlich = name === "Google" } = {}): string | null {
   const { protocol, hostname } = new URL(redirectUrl);
-  if (hostname === "localhost") return null;
-  if (protocol !== "https:") return `${name} leitet nur zu Adressen mit https:// oder zu http://localhost weiter.`;
+  if (lokal && hostname === "localhost") return null;
+  if (protocol !== "https:") return `${name} leitet nur zu Adressen mit https://${lokal ? " oder zu http://localhost" : ""} weiter.`;
   const oeffentlich = /\.[a-z]{2,}$/.test(hostname) && !/\.(local|localdomain|lan|home|internal|intern|box|arpa|test|example|invalid)$/.test(hostname);
-  return name === "Google" && !oeffentlich ? "Google leitet nur zu öffentlichen Domains weiter, nicht zu IP-Adressen oder Namen im Heimnetz." : null;
+  return nurOeffentlich && !oeffentlich ? `${name} leitet nur zu öffentlichen Domains weiter, nicht zu IP-Adressen oder Namen im Heimnetz.` : null;
 }

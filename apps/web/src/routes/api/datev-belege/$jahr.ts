@@ -3,7 +3,7 @@ import { z } from "zod";
 import { datevZeitraumZuArt } from "../../../lib/datev-zeitraum.ts";
 import { lesend } from "../../../server/lese-route.ts";
 import { datevPaket } from "../../../server/modules/archiv/index.ts";
-import { DatevExportError } from "../../../server/modules/auswertungen/index.ts";
+import { DatevExportError, merkeBelegabruf } from "../../../server/modules/auswertungen/index.ts";
 
 const anfrage = z.object({
   year: z.coerce.number().int().min(2000).max(2100),
@@ -19,7 +19,7 @@ const teilAnfrage = z.object({
 export const Route = createFileRoute("/api/datev-belege/$jahr")({
   server: {
     handlers: {
-      GET: lesend<"jahr">(async ({ params, request }) => {
+      GET: lesend<"jahr">(async ({ params, request }, user) => {
         const { searchParams } = new URL(request.url);
         const wahl = anfrage.safeParse({ ...Object.fromEntries(searchParams), year: params.jahr });
         const teil = searchParams.has("stand") ? teilAnfrage.safeParse(Object.fromEntries(searchParams)) : null;
@@ -32,6 +32,7 @@ export const Route = createFileRoute("/api/datev-belege/$jahr")({
             zeitraum: zeitraum === "jahr" ? undefined : zeitraum,
             nachbuchungen: searchParams.has("nachbuchungen"),
           });
+          await merkeBelegabruf(user.id, wahl.data.year, zeitraum === "jahr" ? undefined : zeitraum);
           return new Response(strom, {
             headers: {
               "Content-Type": "application/zip",

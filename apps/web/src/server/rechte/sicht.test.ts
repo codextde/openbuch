@@ -78,6 +78,7 @@ describe("Buchungstexte zum Lohn", () => {
       "jahreserklaerung/gbr-zuordnung.ts",
       "jahreserklaerung/openbuch/gewinnverteilung.ts",
       "jahreserklaerung/openbuch/kommanditist-umbuchen.ts",
+      "kanzleiversand/datev/monate.ts",
       "lohn/buchung.ts",
       "lohn/erstattung-antrag.ts",
       "lohnbuero/buchen.ts",

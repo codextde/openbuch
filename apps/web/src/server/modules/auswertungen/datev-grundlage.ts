@@ -11,10 +11,14 @@ import { datevZusaetze } from "./datev-zusatzangaben.ts";
 
 /** Was der Download außer dem Zeitraum festlegt */
 export interface DatevWahl {
-  /** Verweise auf die Bilder im Belegpaket füllen */
-  belege?: boolean;
+  /** Verweise auf die Bilder im Belegpaket füllen, mit einer Menge nur für diese Quellen */
+  belege?: boolean | ReadonlySet<string>;
   /** Nur Buchungen, die nach dem letzten Export ihres Tages dazukamen (datev-stand.ts) */
   nachbuchungen?: boolean;
+  /** Nur diese Buchungen, für die Übertragung an DATEV */
+  buchungen?: ReadonlySet<string>;
+  /** Statt der Nummern aus den Firmendaten, für einen Testmandanten */
+  nummern?: { beraterNr: string; mandantNr: string };
 }
 
 export async function grundlage(company: Company, year: number, now: Date, zeitraum?: string, wahl: DatevWahl = {}) {
@@ -27,9 +31,9 @@ export async function grundlage(company: Company, year: number, now: Date, zeitr
   const dateTo = addDays(end, -1);
   const key = wahl.nachbuchungen ? `${stamm}-Nachbuchungen` : stamm;
   const { kontenrahmen, journal: alle } = await datevJournal(year, start, end, company.kontenrahmen);
-  const nur = wahl.nachbuchungen ? new Set((await datevNachbuchungen(year, zeitraum)).map((b) => b.id)) : null;
+  const nur = wahl.nachbuchungen ? new Set((await datevNachbuchungen(year, zeitraum)).map((b) => b.id)) : (wahl.buchungen ?? null);
   const gewaehlt = nur ? alle.filter((e) => nur.has(e.id)) : alle;
-  if (nur && gewaehlt.length === 0) throw new DatevExportError("Seit dem letzten Export kam in diesem Monat nichts dazu.");
+  if (wahl.nachbuchungen && gewaehlt.length === 0) throw new DatevExportError("Seit dem letzten Export kam in diesem Monat nichts dazu.");
   const optionen = await ladeDatevOptionen();
   const zusaetze = await datevZusaetze(gewaehlt, { ...optionen, belege: wahl.belege ?? false });
   return {

@@ -52,13 +52,21 @@ export async function exportFesthalten(
   buchungen: string[],
 ): Promise<void> {
   if (!exporteur?.festhalten || !darf(exporteur.role, "inhaber") || isReadOnly()) return;
-  await withActor(exporteur.id, async (tx) => {
-    await tx.insert(datevExports).values({ ...zeitraum, lastEntryId: await letzteBuchung(tx, buchungen), createdBy: exporteur.id });
-  });
+  await withActor(exporteur.id, (tx) => exportEintragen(tx, exporteur.id, zeitraum, buchungen));
+}
+
+/** Der Eintrag selbst, für die Übertragung an DATEV in der Transaktion, die ihren Erfolg festhält */
+export async function exportEintragen(
+  tx: Tx,
+  createdBy: string,
+  zeitraum: { periodFrom: string; periodTo: string },
+  buchungen: readonly string[],
+): Promise<void> {
+  await tx.insert(datevExports).values({ ...zeitraum, lastEntryId: await letzteBuchung(tx, buchungen), createdBy });
 }
 
 /** Die zuletzt gebuchte unter diesen Buchungen, null ohne Buchung */
-async function letzteBuchung(tx: Tx, ids: string[]): Promise<string | null> {
+async function letzteBuchung(tx: Tx, ids: readonly string[]): Promise<string | null> {
   if (ids.length === 0) return null;
   const [row] = await tx
     .select({ id: auditLog.rowId })

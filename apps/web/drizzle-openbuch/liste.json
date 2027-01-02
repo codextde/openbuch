@@ -139,6 +139,7 @@
   "grosse-datenmengen_0001_storno_zuordnung",
   "upstream-4_0001_vorlage_auftragsbestaetigung",
   "app-server_0001_geraete",
+  "datev_0001_verbindung",
   "kasse_0001_ladenkasse",
   "kasse_0002_kartengeraete"
 ]

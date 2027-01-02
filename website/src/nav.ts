@@ -680,6 +680,7 @@ export const nav: Nav = [
           ["exporte-datev", "DATEV-Export"],
           ["exporte-datev-belegbilder", "Belegbilder"],
           ["kanzlei-belegversand", "Belege weitergeben"],
+          ["datev-direkt", "Direkt an DATEV"],
           ["exporte-datev-aufbau", "Aufbau des Stapels"],
           ["exporte-datev-kostenstellen", "Kostenstellen"],
           ["exporte-personenkonten", "Personenkonten"],
@@ -958,6 +959,7 @@ export const nav: Nav = [
           ["entwicklung-jahreswerte", "Jahreswerte"],
           ["entwicklung-veroeffentlichen", "Veröffentlichen"],
           ["entwicklung-sso", "SSO"],
+          ["entwicklung-datev", "Freigabe durch DATEV"],
         ],
       },
       {
