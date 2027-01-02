@@ -37,7 +37,7 @@ function Verkaufsseite() {
   return (
     <KontoKontext konto={{ konto: user.role, rechte: user.rechte }}>
       {/* Ist der Beleg nach einem Absturz fertig, beginnt der Bildschirm neu: Der bezahlte Korb darf nicht noch einmal zum Kassieren dastehen */}
-      <Verkaufen key={`${stand.id}:${stand.verkauf?.bezahlt ?? false}`} daten={{ ...daten, stand }} stand={stand} />
+      <Verkaufen key={`${stand.id}:${stand.verkauf?.ende ?? ""}`} daten={{ ...daten, stand }} stand={stand} />
       {user.appSperre && <AppSperre konto={user.id} />}
     </KontoKontext>
   );

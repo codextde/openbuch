@@ -17,7 +17,7 @@ describe.skipIf(!testDatabaseUrl)("Was die Seiten der Ladenkasse zeigen (Postgre
       name: "Tresen",
       test: false,
       problem: null,
-      verkauf: { id, bezahlt: false, zeilen: [{ text: "Roggenbrot" }, { text: "Kerze" }] },
+      verkauf: { id, ende: null, zeilen: [{ text: "Roggenbrot" }, { text: "Kerze" }] },
       letzter: null,
     });
     await l.kasse.bezahle(lea.id, { vorgangId: id, zahlart: "bar", summe: 14_10, gegeben: 20_00 }, l.jetzt);
@@ -27,6 +27,26 @@ describe.skipIf(!testDatabaseUrl)("Was die Seiten der Ladenkasse zeigen (Postgre
       letzter: { id, summe: 14_10, gegeben: 20_00 },
       tag: { tag: "2027-01-04", zNummer: 1, vonHeute: true },
     });
+  });
+
+  it("sagt nach dem Neuladen, ob der Verkauf ohne Beleg bezahlt oder abgebrochen ist", async () => {
+    const ablehnen = (ja: boolean) =>
+      l.fiskaly.stoere((a) => (ja && a.pfad.includes("/tx/") ? { art: "status", status: 400, code: "E_CLIENT_NOT_FOUND" } : undefined));
+    const abgebrochen = await erfasse(l, [{ artikelId: l.brot }]);
+    await expect.poll(async () => (await l.sql`select 1 from openbuch_ladenkasse_tse_schritte where gelungen`).length).toBe(1);
+    ablehnen(true);
+    await expect(l.kasse.brichAb(lea.id, abgebrochen, l.jetzt)).rejects.toThrow("Die TSE nimmt den Vorgang nicht an");
+    expect((await stand()).verkauf).toMatchObject({ id: abgebrochen, ende: "abbruch" });
+    ablehnen(false);
+    await l.kasse.setzeFort(lea, l.kasseId, l.jetzt);
+    expect(await echterBeleg(l, abgebrochen)).toMatchObject({ abgebrochen: true, summe: 0 });
+
+    const bezahlt = await erfasse(l, [{ artikelId: l.brot }]);
+    await expect.poll(async () => (await l.sql`select 1 from openbuch_ladenkasse_tse_schritte where gelungen and schritt = 'start'`).length).toBe(2);
+    ablehnen(true);
+    await expect(l.kasse.bezahle(lea.id, { vorgangId: bezahlt, zahlart: "bar", summe: 4_20 }, l.jetzt)).rejects.toThrow("Die TSE nimmt den Vorgang nicht an");
+    expect((await stand()).verkauf).toMatchObject({ id: bezahlt, ende: "beleg" });
+    ablehnen(false);
   });
 
   it("ändert die Menge mit einer neuen Zeile, auch wenn die Anfrage zweimal kommt", async () => {

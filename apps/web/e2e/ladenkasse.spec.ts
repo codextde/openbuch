@@ -175,29 +175,81 @@ test("kassiert nur einmal, wenn zwischen Tablet und OpenBuch die Verbindung abre
   await expect(dialog).toBeHidden();
   await expect(nachher()).toContainText("Beleg 3: 14,10");
   await page.unroute("**/_serverFn/**");
+
+  // OpenBuch startet neu: Solange antwortet Caddy davor, mit 502 und ohne Inhalt
+  const neustart = { noch: 1 };
+  await page.route("**/_serverFn/**", (route) => {
+    if (neustart.noch === 0 || route.request().method() !== "POST") return route.continue();
+    neustart.noch -= 1;
+    return route.fulfill({ status: 502, body: "" });
+  });
+  await page.getByRole("button", { name: /^Kerze/ }).click();
+  await expect.poll(async () => [neustart.noch, (await laufend()).zeilen]).toEqual([0, 1]);
+  await page.getByRole("button", { name: "Bar", exact: true }).click();
+  neustart.noch = 1;
+  await dialog.getByRole("button", { name: "Passend" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("OpenBuch antwortet nicht. Tippe gleich noch einmal darauf");
+  await dialog.getByRole("button", { name: "Passend" }).click();
+  await expect(nachher()).toContainText("Beleg 4: 9,90");
+  await page.unroute("**/_serverFn/**");
   const { db } = await import("../src/server/db/index.ts");
   const { ladenkasseBons } = await import("../src/server/db/openbuch/ladenkasse.ts");
-  expect(await db.$count(ladenkasseBons)).toBe(3);
+  expect(await db.$count(ladenkasseBons)).toBe(4);
 });
 
-test("stellt nach einem Absturz den Beleg fertig und zeigt den bezahlten Korb nicht noch einmal", async () => {
+/** So steht es in der Datenbank, wenn der Server nach dem Ende des Verkaufs und vor dem Signieren ausfällt; danach neu geladen */
+async function absturz(art: Parameters<typeof import("../src/server/modules/ladenkasse/ablauf/beleg-schreiben.ts").merkeZahlversuch>[3]) {
   await page.getByRole("button", { name: /^Kerze/ }).click();
   await expect.poll(async () => (await laufend()).zeilen).toBe(1);
-  // So steht es in der Datenbank, wenn der Server zwischen Bezahlen und Signieren ausfällt
   const { withActor } = await import("../src/server/db/actor.ts");
   const { merkeZahlversuch } = await import("../src/server/modules/ladenkasse/ablauf/beleg-schreiben.ts");
   const { vorgang } = await laufend();
   const actor = "system:ladenkasse-e2e";
-  await withActor(actor, (tx) =>
-    merkeZahlversuch(tx, actor, vorgang!, { ergebnis: "beleg", zahlungen: [{ art: "Bar", name: "Bar", betrag: 990 }], gegeben: null }, new Date()),
-  );
+  await withActor(actor, (tx) => merkeZahlversuch(tx, actor, vorgang!, art, new Date()));
   await page.reload();
   await warteAufHydrierung(page);
+}
+
+test("stellt nach einem Absturz den Beleg fertig und zeigt den bezahlten Korb nicht noch einmal", async () => {
+  await absturz({ ergebnis: "beleg", zahlungen: [{ art: "Bar", name: "Bar", betrag: 990 }], gegeben: null });
   await expect(page.getByRole("heading", { name: "Der letzte Verkauf ist bezahlt, sein Beleg fehlt noch" })).toBeVisible();
   await page.getByRole("button", { name: "Beleg erstellen" }).click();
-  await expect(nachher()).toContainText("Beleg 4: 9,90");
+  await expect(nachher()).toContainText("Beleg 5: 9,90");
   await expect(summe()).toHaveText(/^0,00/);
   await expect(page.getByRole("button", { name: "Bar", exact: true })).toBeDisabled();
+
+  // Ein Abbruch ohne Beleg ist nicht bezahlt, und so steht es auch da
+  await absturz({ ergebnis: "abbruch" });
+  await expect(page.getByRole("heading", { name: "Der letzte Verkauf ist abgebrochen, sein Beleg fehlt noch" })).toBeVisible();
+  await expect(page.getByText("Kassiert ist damit nichts.")).toBeVisible();
+  await page.getByRole("button", { name: "Beleg erstellen" }).click();
+  await expect(summe()).toHaveText(/^0,00/);
+  await expect(nachher()).toContainText("Beleg 5: 9,90");
+});
+
+test("sagt nach einer verlorenen Antwort, was erfasst ist, statt den geänderten Betrag als gespeichert zu melden", async () => {
+  const verlorene = { noch: 1 };
+  await page.route("**/_serverFn/**", async (route) => {
+    if (verlorene.noch === 0 || route.request().method() !== "POST") return route.continue();
+    verlorene.noch -= 1;
+    await route.fetch();
+    return route.abort("connectionreset");
+  });
+  await page.getByRole("button", { name: "Geld bewegen" }).click();
+  const dialog = page.getByRole("dialog", { name: "Geld bewegen" });
+  await dialog.getByRole("combobox", { name: "Was passiert mit dem Geld?" }).click();
+  await page.getByRole("option", { name: "Geld von der Bank" }).click();
+  await dialog.getByLabel("Betrag (€)").fill("5,00");
+  await dialog.getByRole("button", { name: "Speichern" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("OpenBuch antwortet nicht.");
+  await dialog.getByLabel("Betrag (€)").fill("6,00");
+  await dialog.getByRole("button", { name: "Speichern" }).click();
+  await expect(dialog.getByRole("alert")).toContainText(/^Beleg 7 steht schon fest: Geld von der Bank, 5,00.€\. Deine Änderung ist nicht erfasst\.$/);
+  await expect(dialog.getByRole("link", { name: "öffne ihn und storniere ihn" })).toHaveAttribute("href", /\/ladenkasse\/beleg\//);
+  await pruefeSeite();
+  await dialog.getByRole("button", { name: "Zusätzlich erfassen" }).click();
+  await expect(nachher()).toContainText("Beleg 8: 6,00");
+  await page.unroute("**/_serverFn/**");
 });
 
 test("zeigt und storniert einen Beleg", async () => {
@@ -211,7 +263,7 @@ test("zeigt und storniert einen Beleg", async () => {
   const dialog = page.getByRole("dialog", { name: "Beleg 1 stornieren" });
   await dialog.getByLabel("Grund").fill("Falscher Artikel");
   await dialog.getByRole("button", { name: "Stornieren" }).click();
-  await expect(page.getByText("Storniert mit Beleg 5.")).toBeVisible();
+  await expect(page.getByText("Storniert mit Beleg 9.")).toBeVisible();
 });
 
 test("schließt den Tag ab und gibt die Daten für die Prüfung heraus", async () => {
@@ -219,7 +271,7 @@ test("schließt den Tag ab und gibt die Daten für die Prüfung heraus", async (
   await page.getByRole("link", { name: "Abschließen" }).click();
   await expect(page.getByRole("heading", { name: /^Kassentag/ })).toBeVisible();
   await pruefeSeite();
-  await page.getByLabel("Gezähltes Bargeld (€)").fill("25,00");
+  await page.getByLabel("Gezähltes Bargeld (€)").fill("45,90");
   await expect(page.getByText("Differenz +1,00")).toBeVisible();
   await mitServerAufrufen(page, () => page.getByRole("button", { name: "Tag abschließen" }).click());
   await expect(page.getByRole("heading", { name: "Letzte Abschlüsse" })).toBeVisible();

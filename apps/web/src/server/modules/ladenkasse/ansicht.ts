@@ -48,8 +48,8 @@ export interface VerkaufZeile {
 export interface LaufenderVerkauf {
   id: string;
   nummer: number;
-  /** Bezahlt, aber noch ohne Beleg: Nach einem Absturz macht die Kasse hier weiter */
-  bezahlt: boolean;
+  /** Womit er endet, solange sein Beleg noch fehlt, etwa nach einem Absturz: bezahlt oder abgebrochen. null, solange er läuft */
+  ende: "beleg" | "abbruch" | null;
   /** Zahlung am Kartengerät, die läuft oder der nur noch der Beleg fehlt */
   kartenzahlung: string | null;
   zeilen: VerkaufZeile[];
@@ -60,7 +60,7 @@ async function verkaufAus(vorgang: VorgangRow): Promise<LaufenderVerkauf> {
   return {
     id: vorgang.id,
     nummer: vorgang.nummer,
-    bezahlt: Boolean(await ladeZahlversuch(vorgang.id)),
+    ende: (await ladeZahlversuch(vorgang.id))?.ergebnis ?? null,
     kartenzahlung: (await geltendeKartenzahlung(vorgang.id))?.id ?? null,
     zeilen: zeilen.map(({ id, text, menge, einheit, einzelpreis, betrag, steuer }) => ({ id, text, menge, einheit, einzelpreis, betrag, steuer })),
   };

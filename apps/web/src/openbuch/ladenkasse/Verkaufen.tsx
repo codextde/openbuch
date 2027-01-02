@@ -152,9 +152,10 @@ export function Verkaufen({ daten, stand }: { daten: Ladenkasse; stand: Kassenst
       if (letzter) setOffen({ art: "digital", id: letzter.id, qr: (await ladeBon({ data: letzter.id })).link?.qr ?? null });
     });
 
-  if (stand.verkauf?.bezahlt)
+  if (stand.verkauf?.ende)
     return (
       <Unvollendet
+        ende={stand.verkauf.ende}
         busy={busy}
         fehler={fehler}
         onWeiter={() => arbeite(async () => void (await setzeFort({ data: stand.id }).then(() => router.invalidate())))}
@@ -308,13 +309,24 @@ function Digital({ qr, summe, onClose }: { qr: string | null; summe: Cents; onCl
   );
 }
 
-/** Nach einem Absturz zwischen Bezahlen und Beleg: Der Kunde hat bezahlt, sein Beleg fehlt noch */
-function Unvollendet({ busy, fehler, onWeiter }: { busy: boolean; fehler: string | null; onWeiter: () => void }) {
+const UNVOLLENDET = {
+  beleg: {
+    titel: "Der letzte Verkauf ist bezahlt, sein Beleg fehlt noch",
+    text: "Die TSE hat ihn noch nicht signiert. Der Beleg entsteht jetzt, kassiere nichts noch einmal.",
+  },
+  abbruch: {
+    titel: "Der letzte Verkauf ist abgebrochen, sein Beleg fehlt noch",
+    text: "Kassiert ist damit nichts. Auch einen Abbruch signiert die TSE, und das fehlt noch. Der Beleg entsteht jetzt, danach verkaufst du weiter.",
+  },
+} as const;
+
+/** Nach einem Absturz zwischen dem Ende des Verkaufs und seinem Beleg, oder wenn die TSE ihn abgelehnt hat */
+function Unvollendet({ ende, busy, fehler, onWeiter }: { ende: keyof typeof UNVOLLENDET; busy: boolean; fehler: string | null; onWeiter: () => void }) {
   return (
     <div className="lk lk-mitte">
       <div className="card stack">
-        <h1>Der letzte Verkauf ist bezahlt, sein Beleg fehlt noch</h1>
-        <p>OpenBuch wurde unterbrochen, bevor die TSE signiert hat. Der Beleg entsteht jetzt, kassiere nichts noch einmal.</p>
+        <h1>{UNVOLLENDET[ende].titel}</h1>
+        <p>{UNVOLLENDET[ende].text}</p>
         {fehler && (
           <p className="banner banner-danger" role="alert">
             {fehler}
