@@ -1,124 +1,112 @@
 import { formatEuro } from "@haben/core";
-import { useServerFn } from "@tanstack/react-start";
 import { useId, useState } from "react";
-import { NoticeBanner } from "../../components/NoticeBanner.tsx";
-import type { PspVerbindung } from "../../components/ZahlungsdienstleisterFormular.tsx";
-import { formatDate } from "../../lib/format.ts";
-import { useAction } from "../../lib/use-action.ts";
-import type { AbrufErgebnis } from "../../server/modules/zahlungsdienstleister/index.ts";
-import { bestaetigeKartenRichtungFn } from "../../server/functions/karten.ts";
-import { useRecht } from "../rechte/use-recht.tsx";
+import { KartenZeilen } from "./KartenZeilen.tsx";
+import { antwortText, type Frage, type Karte, type Lesartantwort, richtungText, verschiedene } from "./texte.ts";
+import type { KartenAntworten } from "./use-karten-antwort.ts";
 
 /*
- * Firmenkarten: Welches Vorzeichen eine Ausgabe trägt, beschreibt der Anbieter nicht überall. Bevor OpenBuch den ersten Umsatz
- * übernimmt, zeigt es die neuesten Buchungen so, wie es sie läse, und fragt einmal.
+ * Firmenkarten: Welches Vorzeichen eine Ausgabe trägt, beschreibt der Anbieter nicht überall. OpenBuch zeigt die neuesten Buchungen und
+ * fragt, was mit ihnen war; die Vorzeichen der Schnittstelle kennt der Mensch nicht.
  */
 
-type Karte = NonNullable<PspVerbindung["karte"]>;
-type Frage = NonNullable<Karte["frage"]>;
+interface Props {
+  frage: Frage;
+  guthaben: Karte["guthaben"];
+  anbieter: string;
+  darf: boolean;
+  antworten: KartenAntworten;
+  /** In der Karte eines Einrichtungsschritts statt als eigene */
+  imSchritt: boolean;
+}
 
-const ZUERST = 6;
-
-function Zeilen({ zeilen, beschriftung }: { zeilen: Frage["zeilen"]; beschriftung: string }) {
-  const [alle, setAlle] = useState(false);
+function Auswahl({
+  optionen,
+  gewaehlt,
+  onWahl,
+  gesperrt,
+}: {
+  optionen: Lesartantwort[];
+  gewaehlt: Lesartantwort | undefined;
+  onWahl: (a: Lesartantwort) => void;
+  gesperrt: boolean;
+}) {
+  const name = useId();
   return (
-    <>
-      <ul aria-label={beschriftung} className="stack" style={{ margin: 0, padding: 0, listStyle: "none", gap: 0 }}>
-        {(alle ? zeilen : zeilen.slice(0, ZUERST)).map((z, i) => (
-          <li key={i} style={{ display: "flex", justifyContent: "space-between", gap: 16, padding: "8px 0", borderTop: "1px solid var(--line)" }}>
-            <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>
-              {z.name || z.text}
-              <span className="small muted" style={{ display: "block" }}>
-                {[formatDate(z.tag), z.name && z.text].filter(Boolean).join(" · ")}
-              </span>
-            </span>
-            <span style={{ textAlign: "right", whiteSpace: "nowrap" }}>
-              <span className="num">{formatEuro(z.betrag)}</span>
-              <span className="small muted" style={{ display: "block" }}>
-                {z.betrag < 0 ? "Geld raus" : "Geld rein"}
-              </span>
-            </span>
-          </li>
-        ))}
-      </ul>
-      {zeilen.length > ZUERST && (
-        <button type="button" className="btn btn-sm" style={{ alignSelf: "flex-start" }} aria-expanded={alle} onClick={() => setAlle(!alle)}>
-          {alle ? "Weniger anzeigen" : `Alle ${zeilen.length} anzeigen`}
-        </button>
-      )}
-    </>
+    <fieldset className="choice-group" disabled={gesperrt}>
+      <legend>Was stimmt?</legend>
+      {optionen.map((a) => (
+        <label key={a.lesart} className="checkbox">
+          <input type="radio" name={name} checked={a === gewaehlt} onChange={() => onWahl(a)} />
+          <span>{antwortText(a, optionen)}</span>
+        </label>
+      ))}
+    </fieldset>
   );
 }
 
-interface Props {
-  verbindung: PspVerbindung;
-  anbieter: string;
-  /** Die Richtung ist bestätigt, und der Abruf lief; lädt die Seite neu */
-  onBestaetigt: (ergebnis: AbrufErgebnis) => Promise<unknown>;
-  /** In der Karte eines Einrichtungsschritts statt als eigene */
-  imSchritt?: boolean;
-}
-
-function Antworten({ verbindung, frage, anbieter, onBestaetigt }: Omit<Props, "imSchritt"> & { frage: Frage }) {
-  const bestaetigen = useServerFn(bestaetigeKartenRichtungFn);
-  const darf = useRecht("bank");
-  const { busy, notice, run } = useAction();
-  const [umgekehrt, setUmgekehrt] = useState(false);
-  const gezeigt = umgekehrt && frage.gegenteil ? frage.gegenteil : { lesart: frage.vorschlag, zeilen: frage.zeilen };
-  const antworten = () =>
-    void run(async () => {
-      await onBestaetigt(await bestaetigen({ data: { id: verbindung.id, lesart: gezeigt.lesart } }));
-    });
+function Folgen({ antwort }: { antwort: Lesartantwort }) {
+  const { dagegen, danachOffen } = antwort;
   return (
     <>
-      <Zeilen key={gezeigt.lesart} zeilen={gezeigt.zeilen} beschriftung={`Neueste Buchungen bei ${anbieter}`} />
-      {frage.ohneRichtung > 0 && (
-        <p className="small muted" style={{ margin: 0 }}>
-          {frage.ohneRichtung === 1 ? "Eine weitere Buchung passt" : `${frage.ohneRichtung} weitere Buchungen passen`} nicht dazu. OpenBuch übernimmt sie nicht
-          und nennt sie nach dem Abruf.
-        </p>
-      )}
-      <p className="small" style={{ margin: 0 }}>
-        {umgekehrt ? "So stünden sie andersherum im Konto. " : ""}
-        {frage.gegenteil
-          ? "Übernommene Umsätze lassen sich später nicht mehr drehen."
-          : `Aufladungen, Auszahlungen oder Gebühren darunter belegen die Richtung. Stimmt sie trotzdem nicht, bestätige nicht und trenne ${anbieter} wieder.`}
-      </p>
-      <NoticeBanner notice={notice} />
-      {darf && (
-        <div className="actions" style={{ justifyContent: "flex-start" }}>
-          <button type="button" className="btn btn-primary" disabled={busy} onClick={antworten}>
-            {busy ? "Ruft ab …" : umgekehrt ? "So übernehmen" : "Richtung stimmt"}
-          </button>
-          {frage.gegenteil && (
-            <button type="button" className="btn" disabled={busy} onClick={() => setUmgekehrt(!umgekehrt)}>
-              {umgekehrt ? "Zurück" : "Es ist andersherum"}
-            </button>
-          )}
+      {dagegen > 0 && (
+        <div className="banner banner-warn">
+          {dagegen === 1 ? "Eine Buchung spricht dagegen: Ihre Art nennt" : `${dagegen} Buchungen sprechen dagegen: Ihre Art nennt`} die andere Richtung, etwa
+          eine Aufladung.
         </div>
       )}
+      {danachOffen > 0 && (
+        <p className="small muted" style={{ margin: 0 }}>
+          Nach {danachOffen === 1 ? "einer Buchung" : `${danachOffen} Buchungen`} fragt OpenBuch danach einzeln, weil diese Antwort ihre Richtung offen lässt.
+        </p>
+      )}
     </>
   );
 }
 
-/** Die offene Frage einer Verbindung; nichts, wenn keine offen ist */
-export function RichtungFrage({ verbindung, anbieter, onBestaetigt, imSchritt = false }: Props) {
+function Antworten({ frage, anbieter, darf, antworten: { busy, antworte } }: Omit<Props, "guthaben" | "imSchritt">) {
+  const optionen = verschiedene(frage);
+  const [lesart, setLesart] = useState(frage.vorausgewaehlt || optionen.length === 1 ? optionen[0]?.lesart : undefined);
+  const gewaehlt = optionen.find((a) => a.lesart === lesart);
+  const zeilen = (gewaehlt ?? optionen[0])?.zeilen ?? [];
+  return (
+    <>
+      {optionen.length > 1 && <Auswahl optionen={optionen} gewaehlt={gewaehlt} onWahl={(a) => setLesart(a.lesart)} gesperrt={busy || !darf} />}
+      <KartenZeilen
+        beschriftung={`Neueste Buchungen bei ${anbieter}`}
+        zeilen={zeilen.map((z) =>
+          gewaehlt ? { ...z, darunter: richtungText(z.betrag) } : { ...z, betrag: Math.abs(z.betrag), text: z.text.replace(", erstattet", "") },
+        )}
+      />
+      {gewaehlt && <Folgen antwort={gewaehlt} />}
+      {darf && (
+        <div className="actions" style={{ justifyContent: "flex-start" }}>
+          <button type="button" className="btn btn-primary" disabled={busy || !gewaehlt} onClick={() => gewaehlt && void antworte({ lesart: gewaehlt.lesart })}>
+            {busy ? "Ruft ab …" : "So übernehmen"}
+          </button>
+        </div>
+      )}
+      <p className="small muted" style={{ margin: 0 }}>
+        Jeder Abruf vergleicht die Umsätze mit dem Guthaben bei {anbieter}. War die Antwort falsch, drehst du sie später um.
+      </p>
+    </>
+  );
+}
+
+export function RichtungFrage({ frage, guthaben, anbieter, darf, antworten, imSchritt }: Props) {
   const id = useId();
   const Titel = imSchritt ? "h3" : "h2";
-  const { frage, guthaben } = verbindung.karte ?? {};
-  if (!frage) return null;
   return (
     <section className={imSchritt ? "stack" : "card stack"} aria-labelledby={id}>
       <Titel id={id} style={{ margin: 0 }}>
-        {anbieter}: Stimmt die Richtung der Beträge?
+        {anbieter}: Ging das Geld raus oder rein?
       </Titel>
       {frage.anlass && <div className="banner banner-warn">{frage.anlass}</div>}
       <p style={{ margin: 0 }}>
-        {frage.anlass ? "" : `${anbieter} beschreibt nicht, ob eine Ausgabe mit oder ohne Minus kommt. `}So liest OpenBuch deine neuesten Buchungen. Vergleiche
-        sie mit {anbieter}, bevor die ersten Umsätze ins Konto kommen.
+        {frage.anlass ? "" : `${anbieter} beschreibt nicht, woran eine Ausgabe zu erkennen ist. `}Vergleiche die Buchungen mit {anbieter}. Bis zu deiner Antwort
+        warten sie, alles andere läuft weiter.
         {guthaben && ` Guthaben dort: ${formatEuro(guthaben.betrag)}.`}
       </p>
-      <Antworten key={frage.vorschlag} verbindung={verbindung} frage={frage} anbieter={anbieter} onBestaetigt={onBestaetigt} />
+      <Antworten key={frage.antworten.map((a) => a.lesart).join()} frage={frage} anbieter={anbieter} darf={darf} antworten={antworten} />
     </section>
   );
 }

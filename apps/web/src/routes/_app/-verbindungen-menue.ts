@@ -1,6 +1,7 @@
 import { amazonMenuePunkt } from "../../components/AmazonAbruf.tsx";
 import { ausschlussMenuePunkt } from "../../components/BankKontoAusschliessen.tsx";
 import type { ActionMenuItem } from "../../components/MoreActionsMenu.tsx";
+import { hatAntworten } from "../../openbuch/karten/texte.ts";
 import type { KontoAbruf } from "./-bank-abruf.tsx";
 import type { Zeile } from "./-verbindungen-zeilen.tsx";
 
@@ -62,6 +63,8 @@ export function zeilenMenue(
   const psp = z?.art === "psp" ? abruf.finde(z).psp : undefined;
   if (psp?.nachholbar)
     items.push({ key: "nachholen", label: "Bankgutschriften nachholen …", disabled: abruf.psp.gesperrt, onSelect: () => abruf.psp.nachholenFragen(psp) });
+  if (psp?.karte && hatAntworten(psp.karte))
+    items.push({ key: "antworten", label: "Richtung der Beträge …", disabled: abruf.psp.gesperrt, onSelect: () => abruf.psp.antwortenZeigen(psp) });
   if (id && kannQuelle) items.push({ key: "quelle", label: "Externe Quelle hinzufügen …", onSelect: () => quelleFreigeben(id) });
   const zumWechsel = id && wechseln?.(id);
   if (zumWechsel) items.push({ key: "wechseln", label: "Bank wechseln …", onSelect: zumWechsel });

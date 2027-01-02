@@ -19,6 +19,7 @@ const pliant = pliantAttrappe({
   buchungen: [
     { nummer: 1, art: "BILL_PAYMENT/TOPUP", tag: HEUTE, wirkung: 50_000 },
     { nummer: 2, art: "TRANSACTION/PURCHASE", tag: HEUTE, wirkung: -4_990, haendler: "Bahnreise Süd" },
+    { nummer: 3, art: "TRANSACTION/PURCHASE", tag: HEUTE, wirkung: -500, genannt: -700, haendler: "Tankstelle Nord" },
   ],
 });
 let apis: Server;
@@ -61,7 +62,7 @@ test("Einrichtung", async () => {
   await einrichten(page);
 });
 
-test("Pleo: erst die Richtung der Beträge bestätigen, dann Umsätze, Guthaben und Beleg", async () => {
+test("Pleo: Frage zur Richtung beantworten, die falsche Antwort mit einem Klick umdrehen, Umsätze und Beleg sehen", async () => {
   await gehe(page, "/bank/verbinden/pleo");
   await page.getByLabel("API-Schlüssel").fill("falscher-schluessel");
   await page.getByRole("button", { name: "Zugang prüfen" }).click();
@@ -71,24 +72,30 @@ test("Pleo: erst die Richtung der Beträge bestätigen, dann Umsätze, Guthaben 
   await page.getByRole("button", { name: "Weiter" }).click();
   await page.getByRole("button", { name: "Speichern und abrufen" }).click();
 
-  const frage = page.getByRole("region", { name: "Pleo: Stimmt die Richtung der Beträge?" });
+  const frage = page.getByRole("region", { name: "Pleo: Ging das Geld raus oder rein?" });
   const lindner = frage.getByRole("listitem").filter({ hasText: "Schreibwaren Lindner" });
+  await expect(lindner).toContainText(/23,80\s€/);
+  // Zwei Käufe belegen nichts: Ohne Auswahl geht es nicht weiter
+  await expect(frage.getByRole("button", { name: "So übernehmen" })).toBeDisabled();
+  await frage.getByRole("radio", { name: /Geld raus/ }).check();
   await expect(lindner).toContainText(/-23,80\s€Geld raus/);
   expect(await axeVerstoesse(page)).toEqual([]);
-  await frage.getByRole("button", { name: "Es ist andersherum" }).click();
-  await expect(lindner).toContainText("Geld rein");
-  await frage.getByRole("button", { name: "Zurück" }).click();
-  await expect(lindner).toContainText("Geld raus");
 
   // Wer den Assistenten verlässt, findet die Frage auf der Bankseite wieder
   await page.setViewportSize(HANDY);
   await gehe(page, "/bank");
-  await expect(lindner).toContainText("Geld raus");
+  await frage.getByRole("radio", { name: /Geld rein/ }).check();
+  await expect(lindner).toContainText("Geld rein");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await frage.getByRole("button", { name: "Richtung stimmt" }).click();
+  await frage.getByRole("button", { name: "So übernehmen" }).click();
   await expect(page.getByText(/2 neue Umsätze im Konto „Pleo“.*1 neuer Beleg unter „Zu prüfen“/)).toBeVisible();
   await expect(frage).toBeHidden();
-  await expect(page.getByText("Schreibwaren Lindner").first()).toBeVisible();
+
+  const antwort = page.getByRole("region", { name: "Pleo: Deine Antwort zur Richtung" });
+  expect(await axeVerstoesse(page)).toEqual([]);
+  await antwort.getByRole("button", { name: "Alles umdrehen" }).click();
+  await expect(page.getByText(/2 Umsätze umgedreht/)).toBeVisible();
+  await expect(page.getByText(/-23,80\s€/).first()).toBeVisible();
 
   await gehe(page, "/belege");
   await page
@@ -99,7 +106,7 @@ test("Pleo: erst die Richtung der Beträge bestätigen, dann Umsätze, Guthaben 
   expect(pageErrors).toEqual([]);
 });
 
-test("Pliant: Umsätze und Guthaben ohne Rückfrage, wenn das Guthaben jede Buchung belegt", async () => {
+test("Pliant: Was das Guthaben belegt, kommt ohne Rückfrage, das Übrige wartet mit seinem Grund", async () => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await gehe(page, "/bank/verbinden/pliant");
   await page.getByLabel("Client-ID").fill(pliant.clientId);
@@ -111,8 +118,14 @@ test("Pliant: Umsätze und Guthaben ohne Rückfrage, wenn das Guthaben jede Buch
   await page.getByRole("button", { name: "Weiter" }).click();
   await page.getByRole("button", { name: "Speichern und abrufen" }).click();
   await expect(page.getByText(/2 neue Umsätze im Konto „Pliant“/)).toBeVisible();
-  await expect(page.getByRole("region", { name: /Stimmt die Richtung/ })).toBeHidden();
+  await expect(page.getByRole("region", { name: /Geld raus oder rein/ })).toBeHidden();
   await gehe(page, "/bank");
   await expect(page.getByText("Bahnreise Süd").first()).toBeVisible();
+  const wartend = page.getByRole("region", { name: "Pliant: Eine Buchung wartet auf dich" });
+  await expect(wartend.getByRole("listitem")).toContainText(/Tankstelle Nord.*-5,00\s€genannt -7,00\s€/);
+  expect(await axeVerstoesse(page)).toEqual([]);
+  await wartend.getByRole("button", { name: "Wie im Guthaben übernehmen: Geld raus" }).click();
+  await expect(page.getByText(/1 neuer Umsatz im Konto „Pliant“/)).toBeVisible();
+  await expect(wartend).toBeHidden();
   expect(pageErrors).toEqual([]);
 });

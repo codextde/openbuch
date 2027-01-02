@@ -24,7 +24,7 @@ import { quelleZuAnbieter } from "../../lib/import-quelle.ts";
 import { abrufText, kontoText, SCHRITT_TITEL } from "../../lib/psp-einrichtung.ts";
 import { type Notice, useAction } from "../../lib/use-action.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
-import { RichtungFrage } from "../../openbuch/karten/RichtungFrage.tsx";
+import { KartenBereich } from "../../openbuch/karten/KartenBereich.tsx";
 import { checkPspAccessFn, savePspConnectionFn, syncPspNow } from "../../server/functions/zahlungsdienstleister.ts";
 
 /*
@@ -318,7 +318,8 @@ export function AbrufSchritt({
   const fehlgeschlagen = fehler ?? ergebnis?.error ?? null;
   const anbieter = daten.anbieter.find((a) => a.provider === verbindung?.provider)?.name ?? "";
   const frage = !laeuft && verbindung?.karte?.frage;
-  const zusatz = laeuft ? null : frage ? (
+  const wartet = frage || (!laeuft && (verbindung?.karte?.wartend.length ?? 0) > 0);
+  const zusatz = laeuft ? null : wartet ? (
     <Status tone="warn" inline>
       Wartet auf dich
     </Status>
@@ -352,12 +353,12 @@ export function AbrufSchritt({
         )}
       </div>
       <NoticeBanner notice={geklaert} />
-      {frage && (
-        <RichtungFrage
+      {!laeuft && verbindung?.karte && (
+        <KartenBereich
           imSchritt
           verbindung={verbindung}
           anbieter={anbieter}
-          onBestaetigt={async (r) => {
+          onAbgerufen={async (r) => {
             await router.invalidate({ sync: true });
             setErgebnis(r);
           }}

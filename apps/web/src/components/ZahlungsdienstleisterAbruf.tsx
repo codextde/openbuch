@@ -5,8 +5,9 @@ import { formatDate, formatDateTime } from "../lib/format.ts";
 import { abrufText } from "../lib/psp-einrichtung.ts";
 import { useAction } from "../lib/use-action.ts";
 import { zugangGueltigBisText } from "../lib/zahlungsdienstleister-text.ts";
-import { RichtungFrage } from "../openbuch/karten/RichtungFrage.tsx";
-import { guthabenText } from "../openbuch/karten/guthaben-text.ts";
+import { KartenAntwortenDialog, KartenBereich } from "../openbuch/karten/KartenBereich.tsx";
+import { guthabenText } from "../openbuch/karten/texte.ts";
+import type { AbrufErgebnis } from "../server/modules/zahlungsdienstleister/index.ts";
 import { removePspConnectionFn, syncPspNow } from "../server/functions/zahlungsdienstleister.ts";
 import { BankgutschriftenDialog } from "./BankgutschriftenNachholen.tsx";
 import { ConfirmDialog } from "./ConfirmDialog.tsx";
@@ -69,6 +70,7 @@ export function usePspAbruf(daten: PspDaten) {
   const [bearbeiten, setBearbeiten] = useState<PspVerbindung | null>(null);
   const [entfernen, setEntfernen] = useState<PspVerbindung | null>(null);
   const [nachholen, setNachholen] = useState<PspVerbindung | null>(null);
+  const [antworten, setAntworten] = useState<string | null>(null);
   const { busy, notice, setNotice, run } = useAction();
 
   const abrufen = async (v: PspVerbindung) => {
@@ -80,6 +82,20 @@ export function usePspAbruf(daten: PspDaten) {
     }, `${v.name}: Abruf durchgelaufen.`);
     setLaeuft(null);
   };
+
+  /** Firmenkarten: Frage, wartende Buchungen und gegebene Antworten je Verbindung */
+  const zurKarte = (v: PspVerbindung) => ({
+    verbindung: v,
+    anbieter: daten.anbieter.find((a) => a.provider === v.provider)?.name ?? v.provider,
+    onAbgerufen: async (r: AbrufErgebnis, umgedreht: number) => {
+      await router.invalidate({ sync: true });
+      const gedreht = umgedreht > 0 ? `${umgedreht === 1 ? "Ein Umsatz" : `${umgedreht} Umsätze`} umgedreht.` : "";
+      setNotice(
+        r.error ? { tone: "danger", text: `${v.name}: ${r.error}` } : { tone: "ok", text: [gedreht, abrufText(r), ...r.messages].filter(Boolean).join(" ") },
+      );
+    },
+  });
+  const mitAntworten = daten.verbindungen.find((v) => v.id === antworten && v.karte);
 
   const bereich = (
     <>
@@ -132,16 +148,9 @@ export function usePspAbruf(daten: PspDaten) {
         />
       )}
       <NoticeBanner notice={notice} />
+      {mitAntworten && <KartenAntwortenDialog {...zurKarte(mitAntworten)} onClose={() => setAntworten(null)} />}
       {daten.verbindungen.map((v) => (
-        <RichtungFrage
-          key={v.id}
-          verbindung={v}
-          anbieter={daten.anbieter.find((a) => a.provider === v.provider)?.name ?? v.provider}
-          onBestaetigt={async (r) => {
-            await router.invalidate({ sync: true });
-            setNotice(r.error ? { tone: "danger", text: `${v.name}: ${r.error}` } : { tone: "ok", text: [abrufText(r), ...r.messages].join(" ") });
-          }}
-        />
+        <KartenBereich key={v.id} {...zurKarte(v)} />
       ))}
     </>
   );
@@ -155,6 +164,10 @@ export function usePspAbruf(daten: PspDaten) {
     nachholenFragen: (v: PspVerbindung) => {
       setNotice(null);
       setNachholen(v);
+    },
+    antwortenZeigen: (v: PspVerbindung) => {
+      setNotice(null);
+      setAntworten(v.id);
     },
     sichtbar: notice !== null,
     bereich,
