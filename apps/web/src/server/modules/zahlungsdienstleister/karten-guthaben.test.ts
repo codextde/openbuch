@@ -161,6 +161,18 @@ describe.skipIf(!testDatabaseUrl)("Guthaben als Richter bei Pleo (Postgres)", ()
       ).rejects.toThrow("ändere dazu deine Entscheidung");
     }, 120_000);
 
+    it("nimmt Ausgelassenes aus dem ersten Guthaben später nur so, wie die belegte Lesart es liest", async () => {
+      const w = welt({ buchungen: [kauf("b1", -1_000, 3)] });
+      await w.verbindeUndRufeAb(6);
+      await w.entscheideUndRufeAb({ b1: 0 });
+      w.dazu(kauf("b2", -500, 0, w.eben()));
+      await w.abrufen();
+      expect([await w.umsaetze(), await w.vergleich()]).toEqual([{ b2: -500 }, GEHT_AUF]);
+      // Verkehrt herum eingetragen, glichen sich Umsatz und Anfangsbestand aus, und niemand merkte es
+      await w.entscheideUndRufeAb({ b1: 1_000 });
+      expect([await w.umsaetze(), await w.vergleich()]).toEqual([{ b1: -1_000, b2: -500 }, GEHT_AUF]);
+    }, 120_000);
+
     it("lässt sich berichtigen, bevor der Anfangsbestand feststeht", async () => {
       const w = welt({ buchungen: [kauf("b1", -1_000, 3), kauf("x", -10, 2, SEK)] });
       await w.verbindeUndRufeAb(6);

@@ -117,7 +117,7 @@ function ohnePlatz(name: string, tag: string | null, { start, bis }: { start: st
 
 const summe = (betraege: readonly Cents[]): Cents => betraege.reduce((s, b) => s + b, 0);
 
-/** Kann eine Lesart, die erst später belegt ist, diese Entscheidung noch widerlegen? */
+/** Sagt über diese Entscheidung nur eine belegte Lesart etwas, kein Guthaben? */
 const nurEntschieden = (b: KartenBuchung, betrag: Cents | null) => betrag !== 0 && b.bewegt === null && !istVonHand(b.id);
 
 /** Was anders ins Konto soll, als es dort steht: alles oder nichts. Ist ein Umsatz schon zugeordnet oder verrechnet, bleiben alle */
@@ -153,16 +153,23 @@ export async function rechneKarten<B extends KartenBuchung>(
   const erledigt = ({ z }: Eintrag) => z?.stand === "gebucht" || z?.stand === "ausgelassen";
   const erledigte = eintraege.filter(erledigt);
   const zuEntscheiden = eintraege.filter((e) => !erledigt(e));
+  const { offen, vorzeichen } = await unerklaert(stand);
+  const mitMinus = vorzeichen || eintraege.some(({ b }) => (b.genannt ?? 0) < 0 && !istVonHand(b.id));
+  const moeglich = stand?.lesarten ?? LESARTEN;
   const geaendert = erledigte.filter(({ z }) => z!.antwort !== null && z!.antwort !== (z!.betrag ?? 0));
   const nachWunsch = await neuGelesen(
     quelle,
-    geaendert.map((eintrag) => ({ eintrag, soll: eintrag.z!.antwort!, belegt: false })),
+    geaendert.map((eintrag) => {
+      const { b, z, imErsten } = eintrag;
+      // Was im ersten Guthaben steckte, zeigt keine Differenz: Dort gilt eine belegte Lesart auch gegen die neue Entscheidung
+      const belegt = imErsten && moeglich.length === 1 && nurEntschieden(b, z!.antwort) ? nachLesart(b, moeglich[0]!, mitMinus) : null;
+      return { eintrag, soll: belegt ?? z!.antwort!, belegt: belegt !== null };
+    }),
     platz,
-    (stand?.lesarten ?? LESARTEN).length > 1,
+    moeglich.length > 1,
   );
 
   // Der Unterschied zwischen dem Guthaben und dem, was die Buchungen seit dem ersten schon erklären
-  const { offen, vorzeichen } = await unerklaert(stand);
   const umgelesen = summe(nachWunsch.ausgaenge.flatMap((a) => (a.imErsten || a.b.bewegt !== null ? [] : (a.betrag ?? 0) - (a.z!.betrag ?? 0))));
   const neue = zuEntscheiden.filter((e) => !e.imErsten && !e.z);
   const davorOffen = offen - umgelesen;
@@ -170,7 +177,6 @@ export async function rechneKarten<B extends KartenBuchung>(
     guthaben === null || !stand?.erstesAm
       ? null
       : { offene: davorOffen, alle: davorOffen + guthaben - stand.saldo! - summe(neue.flatMap(({ b }) => b.bewegt ?? [])) };
-  const mitMinus = vorzeichen || eintraege.some(({ b }) => (b.genannt ?? 0) < 0 && !istVonHand(b.id));
   const { lesarten, betraege, beantwortet } = entscheideKarten(
     {
       erste: zuEntscheiden.filter((e) => e.imErsten).map((e) => e.b),
@@ -179,7 +185,7 @@ export async function rechneKarten<B extends KartenBuchung>(
       unterschied,
     },
     {
-      ...{ lesarten: stand?.lesarten ?? LESARTEN, vorzeichen: mitMinus },
+      ...{ lesarten: moeglich, vorzeichen: mitMinus },
       antworten: new Map(zuEntscheiden.flatMap(({ b, z }) => (z?.antwort == null ? [] : [[b.id, z.antwort] as const]))),
     },
   );
