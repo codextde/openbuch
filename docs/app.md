@@ -8,7 +8,7 @@ description: >-
 # OpenBuch-App verbinden
 
 > [!NOTE]
-> Die App für iPhone und Android ist noch nicht veröffentlicht, deshalb findest du sie in keinem Store. Bis dahin [installierst du OpenBuch aus dem Browser](einrichtung-oberflaeche.md#als-app-installieren); [Scanner](belege-scannen.md), [Mitteilungen](benachrichtigungen.md#als-mitteilung-auf-dem-gerät) und [App-Sperre](handy.md#app-sperre) gibt es dort auch. Diese Seite brauchst du nur, wenn du die App vorab testest.
+> Die App für Android gibt es bei [Google Play](https://play.google.com/store/apps/details?id=de.codext.openbuch). Die App für iPhone und iPad liegt zur Prüfung bei Apple. Bis sie im App Store steht, [installierst du OpenBuch dort aus dem Browser](einrichtung-oberflaeche.md#als-app-installieren); [Scanner](belege-scannen.md), [Mitteilungen](benachrichtigungen.md#als-mitteilung-auf-dem-gerät) und [App-Sperre](handy.md#app-sperre) gibt es dort auch.
 
 ## Erlauben
 
