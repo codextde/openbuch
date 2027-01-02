@@ -64,7 +64,7 @@ function Einrichten({ stand }: { stand: Verbindungsstand }) {
       <h2 id="datev-einrichten-heading">Mit DATEV verbinden</h2>
       <p style={{ margin: 0 }}>
         {stand.umgebung === "sandbox"
-          ? "Zum Ausprobieren brauchst du Client-ID und Clientschlüssel einer App aus dem Entwicklerportal von DATEV; die Registrierung dort kostet nichts. Gesendet wird an einen Testmandanten, mit deinen echten Buchungen und Belegen."
+          ? "Zum Ausprobieren brauchst du Client-ID und Clientschlüssel einer App aus dem Entwicklerportal von DATEV. Gesendet wird an einen Testmandanten, mit deinen echten Buchungen und Belegen."
           : "OpenBuch sendet Buchungen und Belege eines Monats direkt an DATEV, sobald du Client-ID und Clientschlüssel einer App einträgst, die DATEV geprüft und freigegeben hat. Ohne Freigabe geht es wie bisher mit Dateien."}
       </p>
       <VerbindungFormular stand={stand} />

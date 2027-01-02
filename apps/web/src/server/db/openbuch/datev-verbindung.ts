@@ -1,4 +1,4 @@
-import { customType, index, integer, jsonb, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { boolean, customType, index, integer, jsonb, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 
 /* Direkte Verbindung zu DATEV; angelegt in drizzle-openbuch/datev_0001_verbindung.sql, mit Sperren und Audit-Triggern dort */
 
@@ -10,8 +10,9 @@ export type DatevUmgebung = (typeof DATEV_UMGEBUNGEN)[number];
 export const DATEV_DIENSTE = ["buchungen", "belege"] as const;
 export type DatevDienst = (typeof DATEV_DIENSTE)[number];
 export const DATEV_STEUER = ["getrennt", "schluessel"] as const;
-export const OFFENE_STAENDE = ["belege", "stapel", "uebergabe", "pruefung"] as const;
-export const UEBERTRAGUNG_STAENDE = [...OFFENE_STAENDE, "uebertragen", "teilweise", "fehler", "ungewiss"] as const;
+/** `suche`: nur nachsehen, ob DATEV den Stapel hat. `ersetzt`: endgültig, die Buchungen gehören einer neueren Übertragung */
+export const OFFENE_STAENDE = ["belege", "stapel", "uebergabe", "suche", "pruefung"] as const;
+export const UEBERTRAGUNG_STAENDE = [...OFFENE_STAENDE, "uebertragen", "teilweise", "fehler", "ungewiss", "ersetzt"] as const;
 export type Uebertragungsstand = (typeof UEBERTRAGUNG_STAENDE)[number];
 export const BELEG_STAENDE = ["laeuft", "gesendet", "fehler", "geht_nicht", "erledigt"] as const;
 
@@ -44,6 +45,9 @@ export const datevVerbindungen = pgTable("openbuch_datev_verbindungen", {
   geprueftAm: zeit("geprueft_am"),
   pruefung: jsonb("pruefung").$type<Mandantenpruefung>(),
   geaendertAm: zeit("geaendert_am").notNull().defaultNow(),
+  /** Kennung von Server und Datenbank; steht hier eine andere, wurde ein Backup eingespielt */
+  instanz: text("instanz").notNull().default(""),
+  wiederhergestelltAm: zeit("wiederhergestellt_am"),
 });
 
 export const datevUebertragungen = pgTable(
@@ -61,6 +65,7 @@ export const datevUebertragungen = pgTable(
     monat: text("monat").notNull(),
     quellen: uuid("quellen").array(),
     status: text("status", { enum: UEBERTRAGUNG_STAENDE }).notNull().default("belege"),
+    bestaetigt: boolean("bestaetigt").notNull().default(false),
     buchungen: integer("buchungen").notNull().default(0),
     saetze: integer("saetze"),
     belege: integer("belege").notNull().default(0),
@@ -92,6 +97,8 @@ export const datevStapelbuchungen = pgTable(
     buchungId: uuid("buchung_id").notNull(),
     /** null = auf anderem Weg übergeben */
     uebertragungId: uuid("uebertragung_id").references(() => datevUebertragungen.id),
+    /** Ob der Stapel auf ihr Belegbild verweist; null, solange er nicht gebaut ist */
+    mitVerweis: boolean("mit_verweis"),
   },
   (t) => [
     unique("openbuch_datev_stapelbuchungen_einmal").on(t.umgebung, t.mandant, t.buchungId),

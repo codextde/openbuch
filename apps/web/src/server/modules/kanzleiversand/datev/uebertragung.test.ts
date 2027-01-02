@@ -135,7 +135,7 @@ describe.skipIf(!testDatabaseUrl)("Übertragung an DATEV (Postgres)", { timeout:
     expect(foto.fehler).toBeTruthy();
 
     await expect(sende()).rejects.toThrow("fehlt DATEV nichts");
-    await m.vermerkeUebergeben(ACTOR, MAERZ, quelle.webp);
+    await m.vermerkeUebergeben(ACTOR, { ...MAERZ, was: "beleg", quelle: quelle.webp });
     expect((await maerz()).stand).toBe("vollstaendig");
     expect((await m.gesendeterStapel(id!)).bytes).toEqual(new Uint8Array(auftrag!.bytes));
   });
@@ -355,7 +355,7 @@ describe.skipIf(!testDatabaseUrl)("Übertragung an DATEV (Postgres)", { timeout:
     await verbinde();
     const vorschau = await m.datevVorschau(MAERZ);
     expect(vorschau.datei).toMatchObject({ person: "Max Mustermann", buchungen: vorschau.buchungen });
-    await expect(sende()).rejects.toThrow("schon in einer heruntergeladenen Datei");
+    await expect(sende()).rejects.toThrow("schon in einem früheren Stapel");
     await sende({ datei: "vermerken" });
     await lauf();
     expect(anzahl(POST)).toBe(0);
@@ -417,8 +417,8 @@ describe.skipIf(!testDatabaseUrl)("Übertragung an DATEV (Postgres)", { timeout:
     expect(protokoll).toContain("/extf-files/import");
     expect(protokoll).toContain("x-global-transaction-id");
     expect(audit).toContain("EXTF_Buchungsstapel_2026-03.csv");
-    // Verbinden: Person, Mandant, Belege online, Formate; danach nur der Auftrag
-    expect(anzahl(/^GET (?!.*authorize)/)).toBeLessThanOrEqual(6);
+    // Verbinden: Person, Mandant, Belege online, Formate; danach die Liste der Aufträge vor dem Senden und der Auftrag selbst
+    expect(anzahl(/^GET (?!.*authorize)/)).toBeLessThanOrEqual(7);
   });
 
   it("gibt beim Trennen frei, was noch nicht übergeben ist, und lässt Übergebenes offen", async () => {

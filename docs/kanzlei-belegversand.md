@@ -53,7 +53,7 @@ Sendet dein Postfach gar nicht, weil die Verbindung fehlt oder die Anmeldung abg
 
 ### E-Rechnungen ohne PDF bei DATEV
 
-Für Rechnungen an dich gibt es bei DATEV das **E-Rechnungspostfach**: eine eigene Adresse, die XRechnung und ZUGFeRD per E-Mail annimmt und an DATEV Unternehmen online weitergibt. Das Empfangen [kostet laut DATEV nichts](https://www.datev.de/web/de/berufsgruppenuebergreifend/themen-im-fokus/e-rechnung-mit-datev/datev-e-rechnungsplattform). Die Kanzlei richtet es mit dir ein; die Adresse gibst du deinen Lieferanten.
+Für Rechnungen an dich gibt es bei DATEV das **E-Rechnungspostfach**: eine eigene Adresse, die XRechnung und ZUGFeRD per E-Mail annimmt und an DATEV Unternehmen online weitergibt. Das Empfangen [kostet laut DATEV nichts](https://www.datev.de/web/de/berufsgruppenuebergreifend/themen-im-fokus/e-rechnung-mit-datev/datev-e-rechnungsplattform). Frag die Kanzlei danach; die Adresse gibst du deinen Lieferanten.
 
 Solche Rechnungen kommen dann nur bei der Kanzlei an. Lade sie zusätzlich in OpenBuch hoch, wenn du hier buchst. OpenBuch sendet selbst nichts an dieses Postfach.
 
@@ -75,7 +75,7 @@ DATEV stellt die Kanzleien nach und nach auf eine neue Version von Belege online
 | Weg | Neue Version |
 | --- | --- |
 | [Direkt an DATEV](datev-direkt.md) | Geht. Belegbilderservice und Buchungsdatenservice laufen mit beiden |
-| Upload-Adresse und E-Rechnungspostfach | Gehen |
+| Upload-Adresse und E-Rechnungspostfach | Nicht geklärt. Frag die Kanzlei vor der Umstellung |
 | **Nur Belege für DATEV** (ZIP mit Buchungsvorschlag) | Geht vorerst nicht. DATEV plant Buchungsvorschläge über diese Schnittstelle [ab dem vierten Quartal 2027](https://www.datev.de/web/de/berufsgruppenuebergreifend/service-und-support/umstellungen/auf-neue-version-datev-belege-online/informationen-zu-den-zielgruppen-je-freigabeversion) |
 | Belegbilder zum Buchungsstapel (ZIP) | Nicht geklärt, DATEV sagt dazu nichts. Lass die Kanzlei erst einen Monat probieren |
 

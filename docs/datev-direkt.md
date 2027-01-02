@@ -16,7 +16,7 @@ OpenBuch kann die Buchungen eines Monats samt Belegbildern direkt an DATEV geben
 
 ## Was du brauchst
 
-- **Eine App im [Entwicklerportal von DATEV](https://developer.datev.de)**, Typ „Confidential“. Für die Testumgebung genügt die Registrierung. Für echte Daten prüft DATEV die App; das kostet derzeit 1.500 € und dauert.
+- **Eine App im [Entwicklerportal von DATEV](https://developer.datev.de)**, Typ „Confidential“. Für die Testumgebung genügt die Registrierung. Für echte Daten prüft DATEV die App; das kostet derzeit 1.500 € netto und dauert.
 - **OpenBuch unter einer öffentlichen Adresse mit https.** DATEV leitet nach der Anmeldung nur dorthin weiter.
 - **Von der Kanzlei:** den Buchungsdatenservice, DATEV Belege online für deinen Mandanten, ein Anmeldemedium (SmartLogin, SmartCard oder mIDentity) und das Recht für diesen Mandanten.
 - **In OpenBuch:** Berater- und Mandantennummer, [Stellen der Sachkonten](exporte-datev-belegbilder.md#an-die-kanzlei-anpassen) und Kontenrahmen wie in DATEV.
@@ -44,30 +44,44 @@ Danach arbeitet OpenBuch im Hintergrund: erst die Belege, dann der Stapel, dann 
 | --- | --- |
 | Noch nicht gesendet | Es gibt Buchungen oder Belege, aber noch keine Übertragung |
 | Wird übertragen | Läuft gerade |
-| Vollständig | DATEV hat den Stapel verarbeitet, und jeder Beleg ist da |
+| Vollständig | DATEV hat den Stapel verarbeitet, jeder Beleg ist da, und der Stapel verweist auf ihn |
 | Etwas kam dazu | Nach der Übertragung gebucht oder hochgeladen. **Senden** nimmt nur das Neue mit |
-| Unvollständig | Der Stapel ist da, einzelne Belege nicht |
-| Abgelehnt | DATEV hat den Stapel nicht angenommen. Der Grund steht dabei; danach kannst du neu senden |
-| Bitte nachsehen | Ob der Stapel ankam, ist offen. Sieh mit der Kanzlei nach |
+| Unvollständig | Der Stapel ist da, einzelne Belege fehlen oder sind nicht verknüpft |
+| Nicht übertragen | DATEV hat den Stapel abgelehnt, oder OpenBuch hat ihn nicht gesendet. Der Grund steht dabei; danach kannst du neu senden |
+| Bitte nachsehen | Ob der Stapel ankam, ist offen. OpenBuch sendet ihn nicht mehr von selbst; die Kanzlei sieht nach, und du trägst das Ergebnis ein |
 
-Ein Klick auf den Monat zeigt das Protokoll: jede Übertragung mit Person und Uhrzeit, den gesendeten Stapel zum Ansehen und jeden Beleg, der fehlt, mit Grund. Fehlende Belege sendest du einzeln nach. Hat die Kanzlei einen anders bekommen, hak ihn mit **Anders übergeben** ab.
+Ein Klick auf den Monat zeigt das Protokoll: jede Übertragung mit Person und Uhrzeit, den gesendeten Stapel zum Ansehen und jeden Beleg, der fehlt, mit Grund. Nennt ein Stapel Personen aus dem [Lohn](lohn.md), öffnet ihn nur, wer das Recht für den Lohn hat. An DATEV geht immer derselbe Text wie in der Datei eines Inhabers, egal wer auf **Senden** klickt.
+
+Fehlende Belege sendest du einzeln nach. Hat die Kanzlei einen anders bekommen, hak ihn mit **Anders übergeben** ab.
+
+Ein Beleg, der erst nach dem Stapel ankommt, liegt zwar bei DATEV, aber die Buchung dort verweist nicht auf ihn. Er steht dann unter **Nicht verknüpft**, und der Monat bleibt unvollständig. Die Kanzlei verknüpft beides von Hand, danach klickst du auf **Ist verknüpft**.
 
 ### Keine Buchung zweimal
 
-In DATEV lässt sich ein Stapel von hier aus nicht zurückholen. Deshalb gehört jede Buchung zu genau einer Übertragung:
+In DATEV lässt sich ein Stapel von hier aus nicht zurückholen. Deshalb gehört jede Buchung zu jeder Zeit genau einer Übertragung, und nur diese kann sie senden:
 
-- Reißt die Verbindung ab oder startet der Server neu, fragt OpenBuch zuerst DATEV, ob der Stapel schon da ist. Erst wenn er dort nach einer halben Stunde sicher nicht steht, geht dieselbe Datei noch einmal hinaus, höchstens einmal.
-- Lässt es sich nicht klären, steht der Monat auf **Bitte nachsehen**. Dann entscheidest du, ob er angekommen ist.
-- Steht eine Buchung schon in einer heruntergeladenen Datei, fragt OpenBuch vor dem Senden, ob sie noch einmal mitgehen soll.
-- **Ganzen Monat noch einmal senden** geht nur mit der Bestätigung, dass die Kanzlei den ersten Stapel gelöscht oder nicht verarbeitet hat.
+- Vor jedem Stapel sieht OpenBuch in der Liste der Aufträge bei DATEV nach. Liegt dort für den Monat schon einer, von dem OpenBuch nichts weiß, sendet es nicht und fragt dich.
+- Reißt die Verbindung ab oder startet der Server neu, sucht OpenBuch den Stapel zuerst in dieser Liste. Steht er dort nach einer halben Stunde nicht, geht dieselbe Datei noch einmal hinaus, höchstens einmal und nur binnen eines Tages.
+- Lässt es sich nicht klären, steht der Monat auf **Bitte nachsehen**, und nichts geht mehr von selbst hinaus. **DATEV noch einmal fragen** sieht nur nach. Mit **Ergebnis eintragen** sagst du, was die Kanzlei gefunden hat. War der Stapel da, sendet OpenBuch die Buchungen nicht mehr; stimmt das nicht, fehlen sie der Kanzlei. Fehlte er, kannst du neu senden; stimmt das nicht, stehen sie doppelt.
+- Ein Auftrag, der drei Tage wartet, etwa weil die Anmeldung abgelaufen ist, geht nicht mehr von selbst hinaus.
+- Steht eine Buchung schon in einer heruntergeladenen Datei oder einem früheren Stapel, fragt OpenBuch vor dem Senden, ob sie noch einmal mitgehen soll.
+- **Ganzen Monat noch einmal senden** geht nur mit der Bestätigung, dass die Kanzlei den früheren Stapel gelöscht, nicht verarbeitet oder nie bekommen hat. Die neue Übertragung übernimmt alle Buchungen, die früheren stehen auf **Ersetzt** und können nichts mehr senden oder freigeben. Scheitert die neue, sind die Buchungen wieder offen.
 
-Monate, die die Kanzlei schon als Datei hat, vermerkst du mit **Schon anders übergeben**. Jede Übertragung steht im [Änderungsprotokoll](aenderungsprotokoll.md).
+Monate, die die Kanzlei schon als Datei hat, vermerkst du mit **Schon anders übergeben**. Gibt es eine Datei, gilt das nur für ihre Buchungen. Was danach dazukam, bleibt offen. Jede Übertragung steht im [Änderungsprotokoll](aenderungsprotokoll.md).
+
+### Nach einem eingespielten Backup
+
+Ein Backup kennt nicht, was nach ihm an DATEV ging. OpenBuch erkennt das Einspielen und sendet danach keine offene Übertragung von selbst, es sieht nur in DATEV nach. Monate mit Buchungen von vorher gehen erst wieder hinaus, wenn du bestätigst, dass die Kanzlei sie nicht hat.
+
+### Andere Mandantennummer oder getrennt
+
+Wechselst du die Beraternummer oder die Mandantennummer oder trennst du die Verbindung, endet die laufende Übertragung. Kann DATEV den Stapel schon haben, steht sie unter **Ungeklärt bei einem früheren Mandanten** mit der alten Nummer, bis du einträgst, was die Kanzlei gefunden hat.
 
 ## Wenn etwas nicht klappt
 
 | Meldung | Wer hilft |
 | --- | --- |
-| Anmeldung abgelaufen | Du: **Neu anmelden**. Offene Übertragungen warten so lange |
+| Anmeldung abgelaufen | Du: **Neu anmelden**. Offene Übertragungen warten bis zu drei Tage, danach fragt OpenBuch dich |
 | Recht für den Mandanten fehlt, Dienst nicht freigeschaltet | Die Kanzlei, unter [Datenservices einrichten](https://go.datev.de/datenservices-einrichten) |
 | DATEV kennt die Nummern nicht, Konten oder Wirtschaftsjahr passen nicht | Du, unter **Einstellungen › Export**. Frag die Kanzlei nach ihren Werten |
 | Beleg zu groß, falsches Format, nicht lesbar | Du: kleinere oder neue Datei hochladen, dann einzeln senden. Mehr als 20 MB nimmt DATEV nicht an |

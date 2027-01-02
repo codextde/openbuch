@@ -1,5 +1,5 @@
 import { networkErrorText } from "@haben/core";
-import { desc, eq, lt, sql } from "drizzle-orm";
+import { and, desc, eq, gte, lt, sql } from "drizzle-orm";
 import { ausgehend } from "../../../ausgehend.ts";
 import { db } from "../../../db/index.ts";
 import { datevAnfragen, type DatevUmgebung } from "../../../db/openbuch/datev-verbindung.ts";
@@ -76,6 +76,12 @@ export const altesProtokollLoeschen = () => db.delete(datevAnfragen).where(lt(da
 
 /** Zum Weitergeben an den Support: eine Anfrage je Zeile als JSON, die jüngste zuerst */
 export async function protokollDatei(umgebung: DatevUmgebung): Promise<string> {
-  const zeilen = await db.select().from(datevAnfragen).where(eq(datevAnfragen.umgebung, umgebung)).orderBy(desc(datevAnfragen.am)).limit(20_000);
+  const a = datevAnfragen;
+  const zeilen = await db
+    .select()
+    .from(a)
+    .where(and(eq(a.umgebung, umgebung), gte(a.am, AUFBEWAHREN)))
+    .orderBy(desc(a.am))
+    .limit(20_000);
   return zeilen.map(({ id: _, ...zeile }) => `${JSON.stringify(zeile)}\n`).join("");
 }

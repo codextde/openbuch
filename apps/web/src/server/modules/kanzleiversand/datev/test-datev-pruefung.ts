@@ -106,7 +106,7 @@ function kopffehler(felder: string[], mandant: string, { jahre }: Testmandant) {
 }
 
 /** Der angelegte Auftrag oder die Ablehnung, bevor einer entsteht */
-export function stapelPruefen({ kopf, koerper }: Anfrage, id: string, mandant: Testmandant): Antwort | Omit<Testauftrag, "id" | "mandant" | "warten"> {
+export function stapelPruefen({ kopf, koerper }: Anfrage, id: string, mandant: Testmandant): Antwort | Omit<Testauftrag, "id" | "mandant" | "am" | "warten"> {
   const dateiname = String(kopf.filename ?? "");
   const referenz = String(kopf["reference-id"] ?? "");
   if (kopf["content-type"] !== "application/octet-stream") return problem(415, "1008832");

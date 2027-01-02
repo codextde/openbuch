@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, gt, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { adressProblem, anmeldeadresse, anmeldefehler, gehoertZu, neueAnmeldung, type Rueckleitung, tauscheCode } from "../../../anbieter-anmeldung.ts";
 import { withActor } from "../../../db/actor.ts";
@@ -29,8 +29,8 @@ import {
   versiegeln,
   type Zugangsgeheimnis,
 } from "./konto.ts";
+import { beendeOffene, erkenneWiederherstellung, nurNachsehen } from "./offene.ts";
 import { verbindungssperren } from "./pruefung.ts";
-import { gibFrei } from "./stapelbuchungen.ts";
 
 /* „Mit DATEV verbinden“: Client eintragen, bei DATEV anmelden, Rückleitung, trennen */
 
@@ -130,31 +130,46 @@ function passtZu(idToken: string | undefined, { nonce, clientId }: OffeneAnmeldu
 }
 
 async function abschliessen(actor: string, { code, error, beschreibung }: Rueckleitung, { umgebung, anmeldung }: Offen, now: Date): Promise<void> {
-  const { clientId, clientSecret, mandant, dienst } = anmeldung;
+  const { clientId, clientSecret } = anmeldung;
   const client = { clientId, clientSecret, tenant: "" };
   const angaben = anmeldedienst(umgebung, anmeldung);
   if (error || !code) throw anmeldefehler(angaben, { error, error_description: beschreibung });
   const tausch = await tauscheCode(angaben, client, { code, verifier: anmeldung.verifier, redirectUrl: datevRueckadresse() });
   const { zugriffstoken, refreshToken } = tausch;
-  const abbruch = async (grund: Error) => {
-    if (refreshToken) await widerrufe(umgebung, client, { refresh: refreshToken, zugriff: zugriffstoken });
-    return grund;
-  };
   if (!refreshToken) throw new DatevError("DATEV hat keinen dauerhaften Zugriff gegeben. Die App braucht dort den Client-Typ „Confidential“.");
-  if (!passtZu(tausch.idToken, anmeldung))
-    throw await abbruch(new DatevError("Die Antwort von DATEV gehört nicht zu dieser Anmeldung. Bitte noch einmal anmelden."));
+  const alt = await verbinde(actor, { umgebung, anmeldung }, { ...tausch, refreshToken }, now).catch(async (grund: unknown) => {
+    await widerrufe(umgebung, client, { refresh: refreshToken, zugriff: zugriffstoken });
+    throw grund;
+  });
+  // Je Mandant gilt nur eine Anmeldung; die vorige endet, sobald die neue steht
+  if (alt?.geheimnis?.tokens) await beendeTokens(umgebung, alt.clientId, alt.geheimnis, alt.geheimnis.tokens);
+}
+
+const ANDERE_APP = "OpenBuch ist jetzt über eine andere App mit DATEV verbunden und sendet diesen Stapel nicht noch einmal von selbst.";
+const ANDERER_MANDANT = "Die Verbindung zu DATEV gilt jetzt für einen anderen Mandanten.";
+
+/** „Verbunden“ steht erst da, wenn DATEV die Rechte für diesen Mandanten bestätigt hat. Liefert die vorige Anmeldung */
+async function verbinde(
+  actor: string,
+  { umgebung, anmeldung }: Offen,
+  { zugriffstoken, refreshToken, sekunden, idToken }: Awaited<ReturnType<typeof tauscheCode>> & { refreshToken: string },
+  now: Date,
+) {
+  if (!passtZu(idToken, anmeldung)) throw new DatevError("Die Antwort von DATEV gehört nicht zu dieser Anmeldung. Bitte noch einmal anmelden.");
+  const { clientId, clientSecret, mandant, dienst } = anmeldung;
   const token = (abgelehnt?: string) => (abgelehnt ? Promise.reject(new NichtVerbunden(ABGELAUFEN)) : Promise.resolve(zugriffstoken));
   const zugang: Zugang = { umgebung, clientId, token };
-  // „Verbunden“ steht erst da, wenn DATEV die Rechte für diesen Mandanten bestätigt hat
-  const gelesen = await Promise.all([liesPerson(zugang), liesMandant(zugang, mandant, dienst)]).catch(async (grund: Error) => {
-    throw await abbruch(grund);
-  });
-  const [person, pruefung] = gelesen;
+  const [person, pruefung] = await Promise.all([liesPerson(zugang), liesMandant(zugang, mandant, dienst)]);
   const sperre = verbindungssperren(pruefung)[0];
-  if (sperre) throw await abbruch(new DatevError(sperre));
-  const tokens = alsTokens(zugriffstoken, tausch.sekunden, refreshToken, now);
-  const alt = await withActor(actor, async (tx) => {
+  if (sperre) throw new DatevError(sperre);
+  const tokens = alsTokens(zugriffstoken, sekunden, refreshToken, now);
+  await erkenneWiederherstellung(now);
+  return withActor(actor, async (tx) => {
     const vorher = await verbindungGesperrt(umgebung, tx);
+    if (vorher?.mandant && vorher.mandant !== mandant) await beendeOffene(tx, umgebung, ANDERER_MANDANT, now);
+    // Ob DATEV einer anderen App die Aufträge der ersten nennt, ist offen: Was ohne Antwort blieb, geht nicht noch einmal hinaus
+    else if (vorher?.mandant && vorher.clientId !== clientId)
+      await nurNachsehen(tx, and(eq(datevUebertragungen.umgebung, umgebung), gt(datevUebertragungen.sendungen, 0)), ANDERE_APP);
     const werte = { clientId, dienst, mandant, person, pruefung, mandantName: pruefung.name, ciphertext: versiegeln({ clientSecret, tokens }) };
     await tx
       .update(datevVerbindungen)
@@ -162,8 +177,6 @@ async function abschliessen(actor: string, { code, error, beschreibung }: Rueckl
       .where(eq(datevVerbindungen.id, umgebung));
     return vorher && { clientId: vorher.clientId, geheimnis: geheimnisVon(vorher) };
   });
-  // Je Mandant gilt nur eine Anmeldung; die vorige endet, sobald die neue steht
-  if (alt?.geheimnis?.tokens) await beendeTokens(umgebung, alt.clientId, alt.geheimnis, alt.geheimnis.tokens);
 }
 
 const beendeTokens = (umgebung: DatevUmgebung, clientId: string, { clientSecret }: Zugangsgeheimnis, { refreshToken, zugriff }: Tokens) =>
@@ -176,21 +189,11 @@ const GETRENNT = "Die Verbindung zu DATEV wurde getrennt, bevor die Übertragung
  * wieder offen; bei allem anderen kann DATEV den Stapel schon haben, darüber entscheidet danach ein Mensch.
  */
 export async function trenneDatev(actor: string, umgebung: DatevUmgebung, now = new Date()): Promise<{ widerrufen: boolean }> {
-  const u = datevUebertragungen;
+  await erkenneWiederherstellung(now);
   const alt = await withActor(actor, async (tx) => {
     const row = await verbindungGesperrt(umgebung, tx);
     if (!row?.mandant) return null;
-    const offen = and(eq(u.umgebung, umgebung), isNull(u.fertigAm));
-    const zurueck = await tx
-      .update(u)
-      .set({ status: "fehler", meldung: GETRENNT, fertigAm: now })
-      .where(and(offen, inArray(u.status, ["belege", "stapel"])))
-      .returning({ id: u.id });
-    for (const { id } of zurueck) await gibFrei(tx, id);
-    await tx
-      .update(u)
-      .set({ status: "ungewiss", meldung: `${GETRENNT} DATEV kann den Stapel schon haben.`, fertigAm: now })
-      .where(and(offen, inArray(u.status, ["uebergabe", "pruefung"])));
+    await beendeOffene(tx, umgebung, GETRENNT, now);
     const geheimnis = geheimnisVon(row);
     const leer = { mandant: null, mandantName: null, person: null, verbundenAm: null, gueltigBis: null, geprueftAm: null, pruefung: null };
     await tx

@@ -31,6 +31,7 @@ const STEUERBERATUNG_LIEST = [
   "datev-verbindung.ts:getDatevMonat",
   "datev-verbindung.ts:getDatevMonate",
   "datev-verbindung.ts:getDatevUmgebungen",
+  "datev-verbindung.ts:getDatevUngeklaert",
   "documents.ts:getDocumentDetail",
   "documents.ts:getDocuments",
   "beleg-verrechnung.ts:getDocumentSettlements",

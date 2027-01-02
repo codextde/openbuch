@@ -23,6 +23,10 @@ CREATE TABLE openbuch_datev_verbindungen (
   -- Was DATEV zum Mandanten sagt: Dienste, Wirtschaftsjahre, Dateiformate, Belegtypen
   pruefung jsonb,
   geaendert_am timestamptz NOT NULL DEFAULT now(),
+  -- Woran OpenBuch ein eingespieltes Backup erkennt: Kennung von Server und Datenbank, im Backup steht noch die alte
+  instanz text NOT NULL DEFAULT '',
+  -- Was davor gebucht wurde, kann DATEV schon haben, ohne dass es hier steht
+  wiederhergestellt_am timestamptz,
   CHECK (num_nonnulls(mandant, mandant_name, person, verbunden_am, gueltig_bis, geprueft_am, pruefung) IN (0, 7)),
   CHECK (entzogen_am IS NULL OR mandant IS NOT NULL)
 );
@@ -33,6 +37,7 @@ CREATE TRIGGER openbuch_datev_verbindungen_no_truncate BEFORE TRUNCATE ON openbu
 
 -- Eine Übertragung: erst die Belege, dann der Stapel. id geht als Reference-Id mit, daran findet OpenBuch sie in DATEV wieder.
 -- „uebergabe“ steht vor dem Senden des Stapels: Kommt keine Antwort, sieht OpenBuch in DATEV nach, statt ihn noch einmal zu senden.
+-- „suche“ sieht nur nach und sendet nie. „ersetzt“ ist endgültig: Ihre Buchungen gehören der neueren Übertragung desselben Monats.
 CREATE TABLE openbuch_datev_uebertragungen (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   umgebung text NOT NULL CHECK (umgebung IN ('produktion', 'sandbox')),
@@ -46,7 +51,9 @@ CREATE TABLE openbuch_datev_uebertragungen (
   -- Nur diese Belege; leer = alle des Monats
   quellen uuid[],
   status text NOT NULL DEFAULT 'belege'
-    CHECK (status IN ('belege', 'stapel', 'uebergabe', 'pruefung', 'uebertragen', 'teilweise', 'fehler', 'ungewiss')),
+    CHECK (status IN ('belege', 'stapel', 'uebergabe', 'suche', 'pruefung', 'uebertragen', 'teilweise', 'fehler', 'ungewiss', 'ersetzt')),
+  -- Ein Mensch hat bestätigt, dass die Kanzlei diesen Monat nicht oder nicht mehr hat
+  bestaetigt boolean NOT NULL DEFAULT false,
   buchungen integer NOT NULL DEFAULT 0,
   -- Buchungssätze in der Datei
   saetze integer,
@@ -71,8 +78,8 @@ CREATE TABLE openbuch_datev_uebertragungen (
   uebergeben_am timestamptz,
   fertig_am timestamptz,
   CHECK (num_nonnulls(sha256, dateiname, saetze) IN (0, 3)),
-  CHECK (status NOT IN ('stapel', 'uebergabe', 'pruefung') OR sha256 IS NOT NULL),
-  CHECK ((fertig_am IS NULL) = (status IN ('belege', 'stapel', 'uebergabe', 'pruefung')))
+  CHECK (status NOT IN ('stapel', 'uebergabe') OR sha256 IS NOT NULL),
+  CHECK ((fertig_am IS NULL) = (status IN ('belege', 'stapel', 'uebergabe', 'suche', 'pruefung')))
 );
 -- Je Mandant läuft höchstens eine
 CREATE UNIQUE INDEX openbuch_datev_uebertragungen_eine ON openbuch_datev_uebertragungen (umgebung, mandant) WHERE fertig_am IS NULL;
@@ -82,7 +89,8 @@ CREATE TRIGGER openbuch_datev_uebertragungen_audit AFTER INSERT OR UPDATE OR DEL
 CREATE TRIGGER openbuch_datev_uebertragungen_no_truncate BEFORE TRUNCATE ON openbuch_datev_uebertragungen
   FOR EACH STATEMENT EXECUTE FUNCTION haben_reject_truncate();
 
--- Jede Buchung geht je Mandant einmal hinaus. Die Zeile entsteht mit der Übertragung und verschwindet nur, wenn DATEV sie sicher ablehnt.
+-- Jede Buchung gehört je Mandant genau einer Übertragung, die sie noch senden kann oder gesendet hat. Frei wird sie nur, wenn DATEV sie
+-- sicher ablehnt oder ein Mensch sie als nicht angekommen vermerkt; eine neue Übertragung des ganzen Monats übernimmt sie.
 CREATE TABLE openbuch_datev_stapelbuchungen (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   umgebung text NOT NULL CHECK (umgebung IN ('produktion', 'sandbox')),
@@ -90,6 +98,8 @@ CREATE TABLE openbuch_datev_stapelbuchungen (
   buchung_id uuid NOT NULL,
   -- leer = auf anderem Weg übergeben, von Hand vermerkt
   uebertragung_id uuid REFERENCES openbuch_datev_uebertragungen (id),
+  -- Ob der Stapel auf ihr Belegbild verweist; leer, solange er nicht gebaut ist
+  mit_verweis boolean,
   CONSTRAINT openbuch_datev_stapelbuchungen_einmal UNIQUE (umgebung, mandant, buchung_id)
 );
 CREATE INDEX openbuch_datev_stapelbuchungen_uebertragung ON openbuch_datev_stapelbuchungen (uebertragung_id);

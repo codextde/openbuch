@@ -9,12 +9,13 @@ import { laufendesJahr, naheJahre } from "../../lib/jahre.ts";
 import { tabTitel } from "../../lib/tab-titel.ts";
 import { useAction } from "../../lib/use-action.ts";
 import { nummern, UMGEBUNG } from "../../openbuch/datev/begriffe.ts";
+import { FruehereMandanten } from "../../openbuch/datev/FruehereMandanten.tsx";
 import { Monatsliste } from "../../openbuch/datev/Monatsliste.tsx";
 import { Monatsprotokoll } from "../../openbuch/datev/Monatsprotokoll.tsx";
 import { type Auftrag, SendenDialog } from "../../openbuch/datev/SendenDialog.tsx";
 import { Testhinweis } from "../../openbuch/datev/Testhinweis.tsx";
 import { useIstInhaber, useRecht } from "../../openbuch/rechte/use-recht.tsx";
-import { getDatevMonat, getDatevMonate, getDatevUmgebungen, sendDatev } from "../../server/functions/datev-verbindung.ts";
+import { getDatevMonat, getDatevMonate, getDatevUmgebungen, getDatevUngeklaert, sendDatev } from "../../server/functions/datev-verbindung.ts";
 import type { DatevMonat, DatevMonate } from "../../server/modules/kanzleiversand/index.ts";
 import reportStyles from "../../styles/auswertungen.css?url";
 
@@ -30,14 +31,14 @@ export const Route = createFileRoute("/_app/exporte_/datev")({
   loaderDeps: ({ search }) => search,
   loader: async ({ deps: { jahr: gewaehlt, umgebung: wunsch, monat }, context }) => {
     const jahr = gewaehlt ?? laufendesJahr(context.wirtschaftsjahrBeginn, context.berichtsTag);
-    const umgebungen = await getDatevUmgebungen();
+    const [umgebungen, frueher] = await Promise.all([getDatevUmgebungen(), getDatevUngeklaert()]);
     const umgebung = wunsch && umgebungen.includes(wunsch) ? wunsch : umgebungen[0];
-    if (!umgebung) return { jahr, umgebungen, uebersicht: null, protokoll: null };
+    if (!umgebung) return { jahr, umgebungen, frueher, uebersicht: null, protokoll: null };
     const [uebersicht, protokoll] = await Promise.all([
       getDatevMonate({ data: { umgebung, jahr } }),
       monat ? getDatevMonat({ data: { umgebung, jahr, zeitraum: monat } }) : null,
     ]);
-    return { jahr, umgebungen, uebersicht, protokoll };
+    return { jahr, umgebungen, frueher, uebersicht, protokoll };
   },
   head: () => ({ meta: [{ title: tabTitel("DATEV") }], links: [{ rel: "stylesheet", href: reportStyles }] }),
   component: DatevMonateSeite,
@@ -46,7 +47,7 @@ export const Route = createFileRoute("/_app/exporte_/datev")({
 const NACHSEHEN_MS = 4_000;
 
 function DatevMonateSeite() {
-  const { jahr, umgebungen, uebersicht, protokoll } = Route.useLoaderData();
+  const { jahr, umgebungen, frueher, uebersicht, protokoll } = Route.useLoaderData();
   const { wirtschaftsjahr, wirtschaftsjahrBeginn } = Route.useRouteContext();
   const navigate = Route.useNavigate();
   const inhaber = useIstInhaber();
@@ -88,6 +89,7 @@ function DatevMonateSeite() {
           {inhaber ? <Link to="/einstellungen/datev">Verbindung einrichten</Link> : "Das richtet ein Inhaber unter Einstellungen › Meine Steuerberatung ein."}
         </p>
       )}
+      <FruehereMandanten laeufe={frueher} />
     </>
   );
 }

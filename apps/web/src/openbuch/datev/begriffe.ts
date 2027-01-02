@@ -8,7 +8,7 @@ export const MONATSSTAND: Record<Monatsstand, StatusLook> = {
   offen: { text: "Noch nicht gesendet", tone: "warn" },
   laeuft: { text: "Wird übertragen", tone: "info", pulse: true },
   neu: { text: "Etwas kam dazu", tone: "warn", emphasis: "notice" },
-  fehler: { text: "Abgelehnt", tone: "danger", emphasis: "urgent" },
+  fehler: { text: "Nicht übertragen", tone: "danger", emphasis: "urgent" },
   unvollstaendig: { text: "Unvollständig", tone: "warn", emphasis: "notice" },
   ungewiss: { text: "Bitte nachsehen", tone: "danger", emphasis: "urgent" },
   vollstaendig: { text: "Vollständig", tone: "ok" },
@@ -19,11 +19,13 @@ export const LAUFSTAND: Record<Lauf["status"], StatusLook> = {
   belege: { text: "Sendet Belege", tone: "info", pulse: true },
   stapel: { text: "Stapel wartet", tone: "info", pulse: true },
   uebergabe: { text: "Antwort fehlt", tone: "info", pulse: true },
+  suche: { text: "Sieht in DATEV nach", tone: "info", pulse: true },
   pruefung: { text: "DATEV verarbeitet", tone: "info", pulse: true },
   uebertragen: { text: "Übertragen", tone: "ok" },
   teilweise: { text: "Nur zum Teil", tone: "warn", emphasis: "notice" },
   fehler: { text: "Nicht übertragen", tone: "danger", emphasis: "urgent" },
   ungewiss: { text: "Unklar", tone: "danger", emphasis: "urgent" },
+  ersetzt: { text: "Ersetzt" },
 };
 
 type Beleg = DatevMonat["belege"][number];

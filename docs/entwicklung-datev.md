@@ -20,12 +20,16 @@ Die Nutzungsbedingungen von DATEV erlauben es nicht, ihre OpenAPI-Dateien, Beisp
 | `umgebung.ts`, `konto.ts`, `anmeldung.ts` | Adressen von Produktion und Sandbox, Tokens, Anmelden und Trennen. Das Refresh-Token gilt nur einmal, darum läuft das Erneuern unter einer Sperre der Zeile |
 | `api.ts`, `protokoll.ts`, `fehler.ts` | Anfragen, technisches Protokoll (30 Tage, ohne Tokens), eigene Texte zu DATEVs Fehlercodes |
 | `pruefung.ts` | Mandant, Dienste, Kontenrahmen, Stellen und Wirtschaftsjahr gegen OpenBuch |
-| `stapelbuchungen.ts` | Vergibt jede Buchung an genau eine Übertragung (eindeutig je Umgebung, Mandant und Buchung) |
-| `uebertragung.ts`, `belege.ts`, `lauf.ts` | Auftrag anlegen, Belege senden, Stapel einfrieren, übergeben, abfragen |
+| `stapelbuchungen.ts` | Vergibt jede Buchung an genau eine Übertragung (eindeutig je Umgebung, Mandant und Buchung), auch beim zweiten Senden des ganzen Monats |
+| `uebertragung.ts`, `belege.ts`, `lauf.ts` | Auftrag anlegen, Belege senden, Stapel einfrieren, nachsehen, übergeben, abfragen |
+| `offene.ts` | Was mit offenen Übertragungen passiert, wenn ein Backup eingespielt, getrennt oder der Mandant gewechselt wird |
+| `entscheidung.ts` | Was nur ein Mensch weiß: angekommen oder nicht, anders übergeben, verknüpft |
 | `monate.ts` | Stand je Monat und je Beleg |
 | `test-datev.ts` | Nachgebautes DATEV für die Tests und den Durchlauf `datev-direkt` |
 
-Die Übergabe des Stapels ist der einzige Schritt, der nicht wiederholbar ist. Der Stand wechselt deshalb vor dem Senden auf `uebergabe`, und die Kennung der Übertragung geht als `Reference-Id` mit. Fehlt danach die Antwort, sucht `lauf.ts` diese Kennung in den Aufträgen bei DATEV, statt neu zu senden. Jede Anfrage hat eine eigene Verbindung, und nach einem Abriss geht nichts Geschriebenes an die zweite Adresse desselben Namens (`ziel.ts`): Sonst sendete schon die Netzwerkschicht den Stapel ein zweites Mal.
+Die Übergabe des Stapels ist der einzige Schritt, der nicht wiederholbar ist. Der Stand wechselt deshalb vor dem Senden auf `uebergabe`, und die Kennung der Übertragung geht als `Reference-Id` mit. Fehlt danach die Antwort, sucht `lauf.ts` diese Kennung in den Aufträgen bei DATEV, statt neu zu senden. Ein zweites Mal sendet es nur binnen 24 Stunden: Wie lange DATEV Aufträge in der Liste hält, steht in keiner Beschreibung. Jede Anfrage hat eine eigene Verbindung, und nach einem Abriss geht nichts Geschriebenes an die zweite Adresse desselben Namens (`ziel.ts`): Sonst sendete schon die Netzwerkschicht den Stapel ein zweites Mal.
+
+Der Stand `suche` sieht nur nach. In ihn wechselt alles, was nicht mehr von selbst senden darf: nach 409 auf den Stapel, nach drei Tagen Warten, nach einem Wechsel der App und nach einem eingespielten Backup. Das Backup erkennt `offene.ts` an einer Kennung aus Server, Zeitlinie, Datenbank und Tabelle, die bei der Verbindung steht. Ein zurückgesetztes Dateisystem ändert sie nicht; dafür liest `lauf.ts` vor jedem Stapel einmal die Liste der Aufträge. `ersetzt` ist endgültig.
 
 `DATEV_API_URL` lenkt Anmeldung und Schnittstellen auf einen Testserver um ([Tests](entwicklung-tests.md)).
 

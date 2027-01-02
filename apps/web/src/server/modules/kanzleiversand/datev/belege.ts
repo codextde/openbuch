@@ -198,7 +198,8 @@ async function sendeDatei(zugang: Zugang, u: Uebertragung, pruefung: Mandantenpr
     return { ende: "weiter" };
   }
   const ergebnis = await sendeBeleg(zugang, u.mandant, bild);
-  if (ergebnis.ok || ergebnis.fehler.code === "DCO01012" || ergebnis.fehler.status === 409) {
+  // 409 mit einer anderen Kennung: DATEV hat die Datei, aber nicht unter unserer GUID, kein Stapel fände sie
+  if (ergebnis.ok || ergebnis.fehler.code === "DCO01012" || ergebnis.fehler.code === "HTTP 409") {
     await halteFest(zeile.id, { status: "gesendet", code: ergebnis.ok ? null : "DCO01012", fehler: null, gesendetAm: new Date() });
     return { ende: "gesendet" };
   }

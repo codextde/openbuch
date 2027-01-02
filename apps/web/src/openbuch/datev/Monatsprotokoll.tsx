@@ -12,12 +12,12 @@ import { decideDatev, markDatev } from "../../server/functions/datev-verbindung.
 import type { DatevMonat, DatevMonate } from "../../server/modules/kanzleiversand/index.ts";
 import { useRecht } from "../rechte/use-recht.tsx";
 import { anzahl, BELEGSTAND, LAUFSTAND } from "./begriffe.ts";
+import { Entscheiden, type Entscheidung } from "./Entscheiden.tsx";
 import type { Auftrag } from "./SendenDialog.tsx";
 
 type Lauf = DatevMonat["uebertragungen"][number];
 type Beleg = DatevMonat["belege"][number];
 type Zeile = DatevMonate["monate"][number];
-type Entscheidung = "angekommen" | "nicht_angekommen" | "nachsehen";
 
 const Stand = ({ look: { text, ...rest } }: { look: StatusLook }) => (
   <Status {...rest} inline>
@@ -55,6 +55,8 @@ export function Monatsprotokoll({
       await router.invalidate();
     });
   const offen = protokoll.belege.filter((b) => !b.fertig);
+  const ohneVerweis = protokoll.belege.filter((b) => b.ohneVerweis);
+  const { vermerk } = protokoll;
   const schonGesendet = zeile.buchungen > zeile.buchungenOffen;
   return (
     <section className="card stack" aria-labelledby="datev-monat-heading">
@@ -62,6 +64,8 @@ export function Monatsprotokoll({
       <NoticeBanner notice={aktion.notice} />
       <Uebertragungen
         laeufe={protokoll.uebertragungen}
+        titel={zeile.titel}
+        stapelGesperrt={protokoll.stapelGesperrt}
         darfSenden={darfSenden}
         busy={aktion.busy}
         onEntscheiden={(id, was) => danach(() => entscheiden({ data: { id, was } }))}
@@ -75,8 +79,23 @@ export function Monatsprotokoll({
             {...(darfSenden && !gesperrt
               ? {
                   onSenden: (quelleId: string) => onSenden({ ...wahl, art: "belege", quellen: [quelleId] }),
-                  onErledigt: (quelle: string) => danach(() => vermerken({ data: { ...wahl, quelle } })),
+                  onErledigt: (quelle: string) => danach(() => vermerken({ data: { ...wahl, was: "beleg", quelle } })),
                 }
+              : {})}
+          />
+        </div>
+      )}
+      {ohneVerweis.length > 0 && (
+        <div>
+          <h3>{anzahl(ohneVerweis.length, "Beleg ist", "Belege sind")} nicht verknüpft</h3>
+          <p className="small muted">
+            Sie kamen nach dem Stapel an. Bei DATEV steht die Buchung ohne Bild und das Bild ohne Buchung, bis die Kanzlei beides von Hand verknüpft.
+          </p>
+          <Belege
+            titel="Nicht verknüpfte Belege"
+            belege={ohneVerweis}
+            {...(darfSenden && !gesperrt
+              ? { onVerknuepft: (quelle: string) => danach(() => vermerken({ data: { ...wahl, was: "verknuepft", quelle } })) }
               : {})}
           />
         </div>
@@ -97,9 +116,9 @@ export function Monatsprotokoll({
           titel={zeile.titel}
           gesperrt={gesperrt}
           mitErneut={dienst === "buchungen" && schonGesendet}
-          mitVermerk={zeile.buchungenOffen > 0 || offen.length > 0}
+          vermerk={zeile.buchungenOffen > 0 || offen.length > 0 ? vermerk : null}
           onErneut={() => onSenden({ ...wahl, art: "erneut" })}
-          onVermerk={() => danach(() => vermerken({ data: wahl }))}
+          onVermerk={(buchungen) => danach(() => vermerken({ data: { ...wahl, was: "monat", buchungen } }))}
         />
       )}
     </section>
@@ -121,11 +140,15 @@ function umfang({ art, saetze, buchungen, belege, belegeOffen }: Lauf): string {
 
 function Uebertragungen({
   laeufe,
+  titel,
+  stapelGesperrt,
   darfSenden,
   busy,
   onEntscheiden,
 }: {
   laeufe: Lauf[];
+  titel: string;
+  stapelGesperrt: boolean;
   darfSenden: boolean;
   busy: boolean;
   onEntscheiden: (id: string, was: Entscheidung) => void;
@@ -155,9 +178,13 @@ function Uebertragungen({
               {umfang(lauf)}
               {lauf.dateiname && (
                 <span className="small" style={{ display: "block" }}>
-                  <a href={`/api/kanzlei/datev/stapel/${lauf.id}`} download>
-                    Gesendeten Stapel ansehen
-                  </a>
+                  {stapelGesperrt ? (
+                    "Der gesendete Stapel nennt Namen aus dem Lohn. Ansehen darf ihn, wer das Recht für den Lohn hat."
+                  ) : (
+                    <a href={`/api/kanzlei/datev/stapel/${lauf.id}`} download>
+                      Gesendeten Stapel ansehen
+                    </a>
+                  )}
                 </span>
               )}
             </td>
@@ -174,7 +201,7 @@ function Uebertragungen({
                 </span>
               )}
               {darfSenden && (lauf.status === "ungewiss" || lauf.status === "teilweise") && (
-                <Entscheiden ungewiss={lauf.status === "ungewiss"} busy={busy} onEntscheiden={(was) => onEntscheiden(lauf.id, was)} />
+                <Entscheiden status={lauf.status} titel={titel} fragbar busy={busy} onEntscheiden={(was) => onEntscheiden(lauf.id, was)} />
               )}
             </td>
           </tr>
@@ -187,48 +214,18 @@ function Uebertragungen({
 const Hilfe = ({ hilfe, code }: { hilfe: string | null; code: string | null }) =>
   hilfe && <NewTabLink href={hilfe}>Hilfe von DATEV{code ? ` zu ${code}` : ""}</NewTabLink>;
 
-function Entscheiden({ ungewiss, busy, onEntscheiden }: { ungewiss: boolean; busy: boolean; onEntscheiden: (was: Entscheidung) => void }) {
-  const [fragt, setFragt] = useState(false);
-  return (
-    <div className="actions" style={{ marginTop: 8 }}>
-      {ungewiss && (
-        <>
-          <button type="button" className="btn btn-sm" disabled={busy} onClick={() => onEntscheiden("nachsehen")}>
-            DATEV noch einmal fragen
-          </button>
-          <button type="button" className="btn btn-sm" disabled={busy} onClick={() => setFragt(true)}>
-            Nicht angekommen
-          </button>
-        </>
-      )}
-      <button type="button" className="btn btn-sm" disabled={busy} onClick={() => onEntscheiden("angekommen")}>
-        {ungewiss ? "Angekommen" : "Mit der Kanzlei geklärt"}
-      </button>
-      <ConfirmDialog
-        open={fragt}
-        title="Ist der Stapel sicher nicht bei DATEV?"
-        confirmLabel="Nicht angekommen"
-        danger
-        acknowledge="Die Kanzlei hat in DATEV nachgesehen"
-        onConfirm={() => onEntscheiden("nicht_angekommen")}
-        onClose={() => setFragt(false)}
-      >
-        <p>Danach kannst du den Monat noch einmal senden. Ist der Stapel doch da, stehen alle Buchungen doppelt in der Buchführung der Kanzlei.</p>
-      </ConfirmDialog>
-    </div>
-  );
-}
-
 function Belege({
   titel,
   belege,
   onSenden,
   onErledigt,
+  onVerknuepft,
 }: {
   titel: string;
   belege: Beleg[];
   onSenden?: (id: string) => void;
   onErledigt?: (id: string) => void;
+  onVerknuepft?: (id: string) => void;
 }) {
   return (
     <table className="report-table stack-table" aria-label={titel}>
@@ -236,7 +233,7 @@ function Belege({
         <tr>
           <th scope="col">Beleg</th>
           <th scope="col">Stand</th>
-          {onSenden && (
+          {(onSenden || onVerknuepft) && (
             <th scope="col">
               <span className="visually-hidden">Aktion</span>
             </th>
@@ -279,6 +276,13 @@ function Belege({
                 </div>
               </td>
             )}
+            {onVerknuepft && (
+              <td>
+                <button type="button" className="btn btn-sm" aria-label={`${b.name} als verknüpft abhaken`} onClick={() => onVerknuepft(b.quelleId)}>
+                  Ist verknüpft
+                </button>
+              </td>
+            )}
           </tr>
         ))}
       </tbody>
@@ -306,21 +310,21 @@ function Nebenwege({
   titel,
   gesperrt,
   mitErneut,
-  mitVermerk,
+  vermerk,
   onErneut,
   onVermerk,
 }: {
   titel: string;
   gesperrt: boolean;
   mitErneut: boolean;
-  mitVermerk: boolean;
+  vermerk: DatevMonat["vermerk"];
   onErneut: () => void;
-  onVermerk: () => void;
+  onVermerk: (buchungen: number) => void;
 }) {
   const [frage, setFrage] = useState<"erneut" | "vermerk" | null>(null);
   return (
     <div className="actions">
-      {mitVermerk && (
+      {vermerk && (
         <button type="button" className="btn" disabled={gesperrt} onClick={() => setFrage("vermerk")}>
           Schon anders übergeben
         </button>
@@ -330,26 +334,57 @@ function Nebenwege({
           Ganzen Monat noch einmal senden
         </button>
       )}
-      <ConfirmDialog
-        open={frage === "vermerk"}
-        title={`${titel} als übergeben vermerken?`}
-        confirmLabel="Als übergeben vermerken"
-        onConfirm={onVermerk}
-        onClose={() => setFrage(null)}
-      >
-        <p>Für Monate, die deine Kanzlei schon als Datei oder auf Papier hat. OpenBuch sendet dann nur noch, was später dazukommt.</p>
-      </ConfirmDialog>
+      {vermerk && (
+        <ConfirmDialog
+          open={frage === "vermerk"}
+          title={`${titel} als übergeben vermerken?`}
+          confirmLabel="Als übergeben vermerken"
+          onConfirm={() => onVermerk(vermerk.buchungen)}
+          onClose={() => setFrage(null)}
+        >
+          <Vermerkfolgen {...vermerk} />
+        </ConfirmDialog>
+      )}
       <ConfirmDialog
         open={frage === "erneut"}
         title={`${titel} noch einmal ganz an DATEV senden?`}
         confirmLabel="Noch einmal senden"
         danger
-        acknowledge="Die Kanzlei hat den ersten Stapel gelöscht oder nicht verarbeitet"
+        acknowledge="Die Kanzlei hat den früheren Stapel gelöscht, nicht verarbeitet oder nie bekommen"
         onConfirm={onErneut}
         onClose={() => setFrage(null)}
       >
-        <p>Alle Buchungen des Monats gehen als neuer Stapel hinaus. Verarbeitet die Kanzlei beide, steht jede Buchung doppelt.</p>
+        <p>
+          Alle Buchungen des Monats gehen als neuer Stapel hinaus, und die früheren Übertragungen gelten als ersetzt. Verarbeitet die Kanzlei beide, steht jede
+          Buchung doppelt.
+        </p>
       </ConfirmDialog>
     </div>
+  );
+}
+
+/** Was vermerkt wird und was offen bleibt: Nachgebuchtes hat die Kanzlei mit einer früheren Datei nicht bekommen */
+function Vermerkfolgen({ am, buchungen, spaeter }: NonNullable<DatevMonat["vermerk"]>) {
+  const fehlen = "Hat die Kanzlei sie doch nicht, fehlen sie in ihrer Buchführung, und OpenBuch sendet sie nicht mehr.";
+  if (buchungen === 0) return <p>Die offenen Belege dieses Monats gelten dann als übergeben, und OpenBuch sendet sie nicht mehr.</p>;
+  if (!am)
+    return (
+      <p>
+        {anzahl(buchungen, "Buchung gilt", "Buchungen gelten")} dann als übergeben, samt Belegen. Aus OpenBuch ging dafür noch keine Datei an die Kanzlei.{" "}
+        {fehlen}
+      </p>
+    );
+  return (
+    <>
+      <p>
+        {anzahl(buchungen, "Buchung", "Buchungen")} aus dem Stapel vom {formatDateTime(am)} {buchungen === 1 ? "gilt" : "gelten"} dann als übergeben, samt
+        Belegen. {fehlen}
+      </p>
+      {spaeter > 0 && (
+        <p>
+          {anzahl(spaeter, "Buchung kam", "Buchungen kamen")} erst danach dazu und {spaeter === 1 ? "bleibt" : "bleiben"} offen, bis du sie sendest.
+        </p>
+      )}
+    </>
   );
 }

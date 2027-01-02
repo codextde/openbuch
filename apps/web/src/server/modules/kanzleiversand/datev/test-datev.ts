@@ -31,6 +31,8 @@ export interface Testauftrag {
   mandant: string;
   referenz: string;
   dateiname: string;
+  /** Wann DATEV die Datei bekam */
+  am: Date;
   bytes: Buffer;
   /** So oft antwortet DATEV noch mit „pending“ */
   warten: number;
@@ -244,7 +246,7 @@ function auftragJson(a: Testauftrag) {
   const fertig = a.warten <= 0;
   return {
     ...{ id: a.id, filename: a.dateiname, reference_id: a.referenz, data_category_id: 21, client_application_display_name: "OpenBuch" },
-    ...{ result: fertig ? a.ergebnis : "pending", timestamp: new Date().toISOString() },
+    ...{ result: fertig ? a.ergebnis : "pending", timestamp: a.am.toISOString() },
     ...(fertig ? { number_of_accounting_records: a.saetze, validation_details: a.details } : {}),
   };
 }
@@ -256,7 +258,7 @@ function stapelschnittstelle(datev: Testdatev, anfrage: Anfrage, mandant: Testma
   if (method === "POST" && weg === "/extf-files/import") {
     const geprueft = stapelPruefen(anfrage, id, mandant);
     if (Array.isArray(geprueft)) return geprueft;
-    const auftrag: Testauftrag = { id: randomUUID(), mandant: id, warten: datev.warten, ...geprueft };
+    const auftrag: Testauftrag = { id: randomUUID(), mandant: id, am: new Date(), warten: datev.warten, ...geprueft };
     datev.auftraege.push(auftrag);
     return [202, "", { location: `/clients/${id}/extf-files/jobs/${auftrag.id}`, "retry-after": "5" }];
   }

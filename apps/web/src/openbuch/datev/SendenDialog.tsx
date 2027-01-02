@@ -41,6 +41,7 @@ export function SendenDialog({
   }, [pruefen, umgebung, jahr, zeitraum]);
   const vorschau = typeof antwort === "string" ? null : antwort;
   const sperren = vorschau?.befunde.filter((b) => b.schwere === "sperre") ?? [];
+  const rueckfrage = vorschau?.rueckfrage ?? null;
   const gesperrt = !vorschau || sperren.length > 0 || (vorschau.datei !== null && datei === null);
   return (
     <ConfirmDialog
@@ -48,6 +49,7 @@ export function SendenDialog({
       title={`${monat.titel} an DATEV senden?`}
       confirmLabel="An DATEV senden"
       gesperrt={gesperrt}
+      {...(rueckfrage ? { danger: true, acknowledge: "Die Kanzlei hat in DATEV nachgesehen: Der Monat fehlt dort" } : {})}
       facts={[
         { label: "Mandant", value: `${mandantName} (${nummern(mandant)})`, strong: true },
         ...(umgebung === "sandbox" ? [{ label: "Umgebung", value: UMGEBUNG.sandbox }] : []),
@@ -56,7 +58,7 @@ export function SendenDialog({
           ? [{ label: "Belege", value: vorschau.belege > 0 ? `${anzahl(vorschau.belege, "Datei", "Dateien")}, ${mbText(vorschau.bytes)}` : "keine" }]
           : []),
       ]}
-      onConfirm={() => onSenden({ umgebung, jahr, zeitraum, art: "monat", ...(datei ? { datei } : {}) })}
+      onConfirm={() => onSenden({ umgebung, jahr, zeitraum, art: "monat", ...(datei ? { datei } : {}), ...(rueckfrage ? { bestaetigt: true } : {}) })}
       onClose={onClose}
     >
       {typeof antwort === "string" && <NoticeBanner notice={{ tone: "danger", text: antwort, ruhig: true }} />}
@@ -66,11 +68,20 @@ export function SendenDialog({
           {b.text}
         </div>
       ))}
+      {rueckfrage && (
+        <div className="banner banner-warn" role="note">
+          {rueckfrage.grund === "backup"
+            ? `OpenBuch wurde am ${formatDateTime(rueckfrage.am)} aus einem Backup wiederhergestellt. Was nach dem Backup hinausging, steht hier nicht.`
+            : "In DATEV liegt für diesen Monat schon ein Stapel von OpenBuch, der hier nicht als angekommen steht."}{" "}
+          Hat die Kanzlei den Monat und du sendest ihn, stehen alle Buchungen doppelt. Dann vermerk ihn im Monat mit „Schon anders übergeben“. Hat sie ihn nicht
+          und du sendest nicht, fehlen sie ihr.
+        </div>
+      )}
       {vorschau?.datei && (
         <>
           <div className="banner banner-warn" role="note">
-            {anzahl(vorschau.datei.buchungen, "Buchung steht", "Buchungen stehen")} schon in einer Datei vom {formatDateTime(vorschau.datei.am)}
-            {vorschau.datei.person ? ` (${vorschau.datei.person})` : ""}. Hat die Kanzlei sie eingelesen, kämen diese Buchungen ein zweites Mal.
+            {anzahl(vorschau.datei.buchungen, "Buchung steht", "Buchungen stehen")} schon in einem Stapel vom {formatDateTime(vorschau.datei.am)}
+            {vorschau.datei.person ? ` (${vorschau.datei.person})` : ""}. Hat die Kanzlei ihn, kämen diese Buchungen ein zweites Mal.
           </div>
           <Optionsfelder label="Was soll mitgehen?" options={DATEIWAHL} value={datei} onChange={setDatei} />
         </>

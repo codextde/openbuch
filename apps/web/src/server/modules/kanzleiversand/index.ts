@@ -26,6 +26,7 @@ export {
   umgebungSchema,
   vergissDatevClient,
 } from "./datev/anmeldung.ts";
+export { entscheideUebertragung, entscheidungSchema, vermerkeUebergeben, vermerkSchema } from "./datev/entscheidung.ts";
 export { runDueDatev } from "./datev/lauf.ts";
 export {
   datevMonat,
@@ -34,18 +35,18 @@ export {
   type DatevMonate,
   datevStoerungen,
   datevUmgebungen,
+  type DatevUngeklaert,
+  datevUngeklaert,
   gesendeterStapel,
   type Monatsstand,
+  StapelGesperrt,
 } from "./datev/monate.ts";
 export { protokollDatei } from "./datev/protokoll.ts";
 export { pruefeVerbindung } from "./datev/pruefung.ts";
 export {
   datevVorschau,
   type DatevVorschau,
-  entscheideUebertragung,
-  entscheidungSchema,
   monatSchema,
   starteUebertragung,
   uebertragungSchema,
-  vermerkeUebergeben,
 } from "./datev/uebertragung.ts";

@@ -165,6 +165,8 @@ export async function sendeBeleg(zugang: Zugang, mandant: string, { guid, datein
 const elemente = z.array(z.object({ name: z.string().catch(""), reason: z.string().catch("") })).catch([]);
 const auftragSchema = z.object({
   id: z.string().min(1),
+  filename: z.string().catch(""),
+  timestamp: z.coerce.date().nullable().catch(null),
   reference_id: z.string().catch(""),
   result: z.string().catch("pending"),
   number_of_accounting_records: zahl,
@@ -177,17 +179,28 @@ const auftragSchema = z.object({
 export interface Auftrag {
   id: string;
   referenz: string;
+  dateiname: string;
+  /** Wann DATEV die Datei bekam; null = nicht genannt */
+  am: Date | null;
   stand: "laeuft" | "angenommen" | "abgelehnt";
   /** So viele Buchungssätze hat DATEV übernommen; null = nicht genannt */
   saetze: number | null;
   grund: { code: string; text: string; hilfe: string | null } | null;
 }
 
-function alsAuftrag({ id, reference_id, result, number_of_accounting_records, validation_details: d }: z.output<typeof auftragSchema>): Auftrag {
+function alsAuftrag({
+  id,
+  filename,
+  timestamp,
+  reference_id,
+  result,
+  number_of_accounting_records,
+  validation_details: d,
+}: z.output<typeof auftragSchema>): Auftrag {
   const code = d ? codeAus({ error: "", type: d.type }) : "";
   const text = (textZu(code) ?? "DATEV hat den Stapel abgelehnt. Die Kanzlei sieht in DATEV, warum.") + felderText(d?.affected_elements ?? []);
   return {
-    ...{ id, referenz: reference_id, saetze: number_of_accounting_records },
+    ...{ id, referenz: reference_id, dateiname: filename, am: timestamp, saetze: number_of_accounting_records },
     stand: result === "succeeded" ? "angenommen" : result === "failed" ? "abgelehnt" : "laeuft",
     grund: result === "failed" ? { code, text, hilfe: d ? hilfeseite(d.type) : null } : null,
   };
@@ -226,9 +239,9 @@ export async function liesAuftrag(zugang: Zugang, weg: string): Promise<Ergebnis
 const JE_SEITE = 100;
 const MAX_SEITEN = 30;
 
-/** Alle Aufträge mit unserer Reference-Id. `ganz`: Die Liste war vollständig, nur dann heißt „nicht gefunden“ auch „nicht da“ */
-export async function sucheAuftraege(zugang: Zugang, mandant: string, referenz: string): Promise<Ergebnis<{ treffer: Auftrag[]; ganz: boolean }>> {
-  const treffer: Auftrag[] = [];
+/** Alle Aufträge des Mandanten. `ganz`: Die Liste war vollständig, nur dann heißt „nicht gefunden“ auch „nicht darin“ */
+export async function listeAuftraege(zugang: Zugang, mandant: string): Promise<Ergebnis<{ auftraege: Auftrag[]; ganz: boolean }>> {
+  const auftraege: Auftrag[] = [];
   const gesehen = new Set<string>();
   for (const seite of Array.from({ length: MAX_SEITEN }, (_, i) => i)) {
     const url = `${adressen(zugang.umgebung).stapel}/clients/${mandant}/extf-files/jobs?skip=${seite * JE_SEITE}&top=${JE_SEITE}`;
@@ -237,12 +250,12 @@ export async function sucheAuftraege(zugang: Zugang, mandant: string, referenz: 
     const { inhalt, kopf } = ergebnis.daten;
     const neu = inhalt.filter((a) => !gesehen.has(a.id));
     for (const a of neu) gesehen.add(a.id);
-    treffer.push(...neu.filter((a) => a.reference_id === referenz).map(alsAuftrag));
+    auftraege.push(...neu.map(alsAuftrag));
     const gesamt = Number(kopf.get("total-items") ?? Number.NaN);
-    if (Number.isFinite(gesamt) ? gesehen.size >= gesamt : inhalt.length < JE_SEITE) return { ok: true, daten: { treffer, ganz: true } };
+    if (Number.isFinite(gesamt) ? gesehen.size >= gesamt : inhalt.length < JE_SEITE) return { ok: true, daten: { auftraege, ganz: true } };
     if (neu.length === 0) break;
   }
-  return { ok: true, daten: { treffer, ganz: false } };
+  return { ok: true, daten: { auftraege, ganz: false } };
 }
 
 const personSchema = z.object({ name: z.string().catch(""), given_name: z.string().catch(""), family_name: z.string().catch("") });

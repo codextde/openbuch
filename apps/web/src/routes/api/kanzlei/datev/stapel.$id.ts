@@ -2,9 +2,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { UserError } from "../../../../server/errors.ts";
 import { lesend } from "../../../../server/lese-route.ts";
-import { gesendeterStapel } from "../../../../server/modules/kanzleiversand/index.ts";
+import { gesendeterStapel, StapelGesperrt } from "../../../../server/modules/kanzleiversand/index.ts";
 
-/** Der Buchungsstapel, wie er an DATEV ging */
+/** Der Buchungsstapel, wie er an DATEV ging; nennt er Personen aus dem Lohn, nur mit dem Recht dafür */
 export const Route = createFileRoute("/api/kanzlei/datev/stapel/$id")({
   server: {
     handlers: {
@@ -21,7 +21,7 @@ export const Route = createFileRoute("/api/kanzlei/datev/stapel/$id")({
             },
           });
         } catch (error) {
-          if (error instanceof UserError) return new Response(error.message, { status: 404 });
+          if (error instanceof UserError) return new Response(error.message, { status: error instanceof StapelGesperrt ? 403 : 404 });
           throw error;
         }
       }),

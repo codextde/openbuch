@@ -279,6 +279,7 @@
   "datev-verbindung:saveDatevSteuer": "inhaber",
   "datev-verbindung:checkDatev": "inhaber",
   "datev-verbindung:getDatevUmgebungen": "exporte",
+  "datev-verbindung:getDatevUngeklaert": "exporte",
   "datev-verbindung:getDatevMonate": "exporte",
   "datev-verbindung:getDatevMonat": "exporte",
   "datev-verbindung:previewDatev": "exporte",

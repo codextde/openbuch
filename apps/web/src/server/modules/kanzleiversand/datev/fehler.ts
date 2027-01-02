@@ -25,7 +25,7 @@ const ZU_GROSS = "Die Datei ist größer als 20 MB, mehr nimmt DATEV nicht an. O
 const FALSCHES_FORMAT = "DATEV nimmt dieses Dateiformat nicht an, oder die Datei ist etwas anderes, als ihre Endung sagt. Lade den Beleg als PDF neu hoch.";
 const STOERUNG = "DATEV ist gerade gestört. OpenBuch versucht es später von selbst.";
 const UNSER_FEHLER = "DATEV versteht die Anfrage von OpenBuch nicht. Lade das Protokoll unter Einstellungen › DATEV herunter und melde es uns.";
-const KEIN_RECHT = "In DATEV fehlt dir das Recht für diesen Mandanten. Die Kanzlei gibt es frei, das wirkt sofort.";
+const KEIN_RECHT = "In DATEV fehlt dir das Recht für diesen Mandanten. Die Kanzlei gibt es frei.";
 const VIRUS = "DATEV meldet einen Virus in der Datei. OpenBuch sendet sie nicht noch einmal. Prüfe den Beleg und lade ihn sauber neu hoch.";
 
 const TEXTE: Record<string, string> = {
@@ -43,7 +43,7 @@ const TEXTE: Record<string, string> = {
   DCO01219: FALSCHES_FORMAT,
   DCO01243: VIRUS,
   DCO01245: "DATEV kann das PDF nicht lesen. Öffne es, drucke es als neues PDF und lade es am Beleg hoch.",
-  DCO01253: "Dieselbe Datei liegt schon bei DATEV.",
+  DCO01253: "Dieselbe Datei liegt schon unter einer anderen Kennung bei DATEV. Die Kanzlei verknüpft sie dort von Hand mit der Buchung.",
   1008829: KEIN_RECHT,
   1008833: "DATEV findet in der Datei keine Buchungen, die es lesen kann, oder es sind zu viele.",
   1008834: "Die Angaben im Kopf des Stapels passen nicht zu DATEV, etwa Wirtschaftsjahr, Länge der Sachkonten oder Mandant.",

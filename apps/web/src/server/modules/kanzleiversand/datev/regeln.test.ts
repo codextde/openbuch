@@ -52,7 +52,10 @@ describe("Prüfung vor dem Senden", () => {
 });
 
 describe("Stand eines Monats", () => {
-  const zahlen = (werte: Partial<Monatszahlen>): Monatszahlen => ({ buchungen: 5, buchungenOffen: 0, belege: 3, belegeOffen: 0, belegeFehler: 0, ...werte });
+  const zahlen = (werte: Partial<Monatszahlen>): Monatszahlen => ({
+    ...{ buchungen: 5, buchungenOffen: 0, belege: 3, belegeOffen: 0, belegeFehler: 0, belegeOhneVerweis: 0 },
+    ...werte,
+  });
   const fertig = new Date();
   it.each([
     ["leer", { buchungen: 0, belege: 0 }, undefined],
@@ -62,6 +65,7 @@ describe("Stand eines Monats", () => {
     ["neu", { buchungenOffen: 1 }, { status: "uebertragen", fertigAm: fertig }],
     ["neu", { belegeOffen: 1 }, { status: "uebertragen", fertigAm: fertig }],
     ["unvollstaendig", { belegeOffen: 1, belegeFehler: 1 }, { status: "uebertragen", fertigAm: fertig }],
+    ["unvollstaendig", { belegeOhneVerweis: 1 }, { status: "uebertragen", fertigAm: fertig }],
     ["unvollstaendig", {}, { status: "teilweise", fertigAm: fertig }],
     ["fehler", { buchungenOffen: 5 }, { status: "fehler", fertigAm: fertig }],
     ["ungewiss", {}, { status: "ungewiss", fertigAm: fertig }],

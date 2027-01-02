@@ -14,7 +14,8 @@ export class DatevError extends UserError {}
 /** Ohne gültige Anmeldung: Was läuft, wartet auf die nächste */
 export class NichtVerbunden extends DatevError {}
 
-export const ABGELAUFEN = "Die Anmeldung bei DATEV ist abgelaufen oder wurde dort beendet. Verbinde OpenBuch neu, dann geht es von selbst weiter.";
+export const ABGELAUFEN =
+  "Die Anmeldung bei DATEV ist abgelaufen oder wurde dort beendet. Verbinde OpenBuch neu, dann geht weiter, was noch keine drei Tage wartet.";
 
 export interface Tokens {
   /** Gilt für genau eine Erneuerung; DATEV beendet die Anmeldung, wenn er ein zweites Mal kommt */

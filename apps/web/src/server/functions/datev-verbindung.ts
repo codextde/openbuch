@@ -8,6 +8,7 @@ import {
   datevMonate,
   datevSteuerSchema,
   datevUmgebungen,
+  datevUngeklaert,
   datevVerbindungStand,
   datevVorschau,
   entscheideUebertragung,
@@ -23,6 +24,7 @@ import {
   umgebungSchema,
   vergissDatevClient,
   vermerkeUebergeben,
+  vermerkSchema,
 } from "../modules/kanzleiversand/index.ts";
 
 /* Direkte Verbindung zu DATEV: Einstellungen › DATEV und Exporte › DATEV */
@@ -71,6 +73,11 @@ export const getDatevUmgebungen = createServerFn({ method: "GET" })
   .middleware([readMiddleware])
   .handler(() => datevUmgebungen());
 
+/** Ungeklärtes bei einem früheren Mandanten, auch wenn OpenBuch gerade mit keinem verbunden ist */
+export const getDatevUngeklaert = createServerFn({ method: "GET" })
+  .middleware([readMiddleware])
+  .handler(() => datevUngeklaert());
+
 export const getDatevMonate = createServerFn({ method: "GET" })
   .middleware([readMiddleware])
   .validator(monatSchema.pick({ umgebung: true, jahr: true }))
@@ -98,8 +105,8 @@ export const sendDatev = createServerFn({ method: "POST" })
 
 export const markDatev = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(monatSchema.extend({ quelle: z.uuid().optional() }))
-  .handler(({ data: { quelle, ...wahl }, context }) => vermerkeUebergeben(context.user.id, wahl, quelle));
+  .validator(vermerkSchema)
+  .handler(({ data, context }) => vermerkeUebergeben(context.user.id, data));
 
 export const decideDatev = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
