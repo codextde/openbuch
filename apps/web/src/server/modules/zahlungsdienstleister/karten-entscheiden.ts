@@ -35,12 +35,14 @@ export async function entscheideBuchungen(actor: string, { anbieter, konto }: Qu
   const quelle = { anbieter, konto };
   const betraege = new Map(entscheidungen.map((e) => [e.id, e.betrag]));
   await withActor(actor, async (tx) => {
-    const zeilen = await inBloecken([...betraege.keys()], (block): Promise<KartenZeile[]> =>
-      tx
-        .select()
-        .from(k)
-        .where(and(dieBuchungen(quelle), inArray(k.buchungId, block)))
-        .for("update"),
+    const zeilen = await inBloecken(
+      [...betraege.keys()],
+      (block): Promise<KartenZeile[]> =>
+        tx
+          .select()
+          .from(k)
+          .where(and(dieBuchungen(quelle), inArray(k.buchungId, block)))
+          .for("update"),
     );
     if (zeilen.length < betraege.size) throw new ZahlungsdienstleisterError(GEAENDERT);
     for (const z of zeilen) {

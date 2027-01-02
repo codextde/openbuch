@@ -121,7 +121,12 @@ const summe = (betraege: readonly Cents[]): Cents => betraege.reduce((s, b) => s
 const nurEntschieden = (b: KartenBuchung, betrag: Cents | null) => betrag !== 0 && b.bewegt === null && !istVonHand(b.id);
 
 /** Was anders ins Konto soll, als es dort steht: alles oder nichts. Ist ein Umsatz schon zugeordnet oder verrechnet, bleiben alle */
-async function neuGelesen(quelle: Quelle, liste: readonly { eintrag: Eintrag; soll: Cents; belegt: boolean }[], platz: (tag: string | null) => string, offen: boolean) {
+async function neuGelesen(
+  quelle: Quelle,
+  liste: readonly { eintrag: Eintrag; soll: Cents; belegt: boolean }[],
+  platz: (tag: string | null) => string,
+  offen: boolean,
+) {
   const gebucht = liste.flatMap(({ eintrag: { z } }) => (z!.stand === "gebucht" ? ereignis(z!.buchungId, z!.lesung) : []));
   const frei = gebucht.length === 0 || (await abrufHindernisse(db, alsImportquelle(quelle), gebucht)).length === 0;
   const ausgaenge = liste.map(({ eintrag, soll, belegt }): Ausgang => {

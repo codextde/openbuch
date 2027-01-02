@@ -119,7 +119,14 @@ export async function belegeNachNeuemLesen(actor: string, anbieter: string): Pro
           .onConflictDoUpdate({ target: belegUmsatz.documentId, set: { transactionId: ziel } });
     });
     const d = schema.documents;
-    const leer = and(eq(d.id, documentId), eq(d.status, "neu"), eq(d.extractionStatus, "keine"), isNull(d.extractedBy), eq(d.supplierName, ""), isNull(d.documentDate));
+    const leer = and(
+      eq(d.id, documentId),
+      eq(d.status, "neu"),
+      eq(d.extractionStatus, "keine"),
+      isNull(d.extractedBy),
+      eq(d.supplierName, ""),
+      isNull(d.documentDate),
+    );
     if (ziel && (await db.$count(d, leer)) > 0 && (await nochOffen(ziel))) await fuelleAusUmsatz(actor, documentId, ziel);
   }
 }

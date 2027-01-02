@@ -1471,27 +1471,6 @@
         "function": "public.haben_reject_truncate()"
       },
       {
-        "table": "public.openbuch_karten_gedreht",
-        "name": "openbuch_karten_gedreht_append_only",
-        "enabled": "O",
-        "definition": "CREATE TRIGGER openbuch_karten_gedreht_append_only BEFORE DELETE OR UPDATE ON public.openbuch_karten_gedreht FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
-        "function": "public.haben_append_only()"
-      },
-      {
-        "table": "public.openbuch_karten_gedreht",
-        "name": "openbuch_karten_gedreht_audit",
-        "enabled": "O",
-        "definition": "CREATE TRIGGER openbuch_karten_gedreht_audit AFTER INSERT ON public.openbuch_karten_gedreht FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
-        "function": "public.haben_audit()"
-      },
-      {
-        "table": "public.openbuch_karten_gedreht",
-        "name": "openbuch_karten_gedreht_no_truncate",
-        "enabled": "O",
-        "definition": "CREATE TRIGGER openbuch_karten_gedreht_no_truncate BEFORE TRUNCATE ON public.openbuch_karten_gedreht FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
-        "function": "public.haben_reject_truncate()"
-      },
-      {
         "table": "public.openbuch_karten_konten",
         "name": "openbuch_karten_konten_audit",
         "enabled": "O",
@@ -3797,8 +3776,8 @@
         "config": [],
         "language": "sql",
         "securityDefiner": false,
-        "sourceHash": "658e153386be9f26d0b015f9893752136f221328da7841a98d4000a0b1f72fa5",
-        "definitionHash": "cfad2294f1a64d4694dedb890c4a66f853eed6bad4fc5bf71017da01ff823227"
+        "sourceHash": "859611867521e4e372a4425d5c04290fe51be44318ac80e3f7ac10ab4aa737b1",
+        "definitionHash": "630ecdbaec7f0bdec7c65b818fd5873d512d3df7fa18d60c02c13b8e42a45d39"
       },
       {
         "name": "public.haben_bank_duplicate_import_blocked(left_id uuid, right_id uuid, manual boolean)",
@@ -4133,8 +4112,8 @@
         "config": ["search_path=public, pg_temp"],
         "language": "plpgsql",
         "securityDefiner": false,
-        "sourceHash": "19246cf6e0beb78332231680d465ca08d6147a98d996f8fdf9a5377d86898606",
-        "definitionHash": "91966cf3de4281769dbd46cc5b2de6a47000ab21c99ab7e635a9f8d5a0cb25dd"
+        "sourceHash": "053a691216c317f178b0102b5e2313064139fb61ba3dc358d667ad57ee655c21",
+        "definitionHash": "cb6fd251e69493138c1d6057cb3bcae9f1b14613803de789b66ae05f6eb682bc"
       },
       {
         "name": "public.haben_openbuch_unterlagen_geraete()",

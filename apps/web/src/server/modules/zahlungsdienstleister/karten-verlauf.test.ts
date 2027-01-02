@@ -1,5 +1,5 @@
 import type postgres from "postgres";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import type { PleoTestbuchung } from "@haben/import/pleo-attrappe";
 import { setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 import { attrappenEinhaengen, firmaAnlegen, GEHT_AUF, pleoWelt, vor } from "./test-karten.ts";
@@ -47,7 +47,12 @@ describe.skipIf(!testDatabaseUrl)("Zufällige Verläufe mit Firmenkarten (Postgr
   let psp: typeof import("./index.ts");
   let sql: postgres.Sql;
 
-  beforeAll(async () => {
+  // let: Verläufe in dieser Datenbank
+  let verlaeufe = 0;
+  beforeEach(async () => {
+    // Mehr als neun Konten bei Zahlungsdienstleistern nimmt OpenBuch je Firma nicht
+    if (verlaeufe++ % 9 !== 0) return;
+    await sql?.end();
     sql = await setupTestDb();
     psp = await import("./index.ts");
     attrappenEinhaengen(psp);
@@ -69,14 +74,19 @@ describe.skipIf(!testDatabaseUrl)("Zufällige Verläufe mit Firmenkarten (Postgr
       const [family, subFamily, richtung] = arten[art]!;
       const wirkung = richtung * (wahl([100, 250, 250, 990, 1_500, 4_000]) + Math.floor(zahl() * 3));
       const id = `${art}${++nummer}`;
-      return { ...{ id, family, subFamily, wirkung, settledAt, haendler: `Shop ${id}` }, ...(darf.fremd && zahl() < 0.15 ? { waehrung: "SEK" } : {}), ...teile };
+      return {
+        ...{ id, family, subFamily, wirkung, settledAt, haendler: `Shop ${id}` },
+        ...(darf.fremd && zahl() < 0.15 ? { waehrung: "SEK" } : {}),
+        ...teile,
+      };
     };
     const vorzeichen = wahl(["minus", "plus", "ohne"] as const);
     const w = pleoWelt(psp, sql, {
       ...{ vorzeichen, guthaben: 1_000_000 },
       buchungen: Array.from({ length: Math.floor(zahl() * 4) }, () => neu(vor(1 + Math.floor(zahl() * 25)))),
     });
-    const beschreibe = (liste: readonly PleoTestbuchung[]) => liste.map((b) => `${b.id} ${b.wirkung} ${b.settledAt!.slice(5, 10)}${b.waehrung ?? ""}`).join(", ");
+    const beschreibe = (liste: readonly PleoTestbuchung[]) =>
+      liste.map((b) => `${b.id} ${b.wirkung} ${b.settledAt!.slice(5, 10)}${b.waehrung ?? ""}`).join(", ");
     protokoll.push(`${vorzeichen}, da: ${beschreibe(w.a.buchungen)}`);
     const wahr = (id: string) => w.a.buchungen.find((b) => b.id === id)!.wirkung;
     const zustand = async () => {

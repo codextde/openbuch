@@ -22,13 +22,7 @@ export const kauf = (id: string, betrag: number, tage: number, teile: Partial<Pl
   ...teile,
 });
 export const aufladung = (id: string, betrag: number, tage: number) => kauf(id, betrag, tage, { family: "WALLET", subFamily: "LOAD" });
-export const pliantBuchung = (
-  nummer: number,
-  art: string,
-  wirkung: number,
-  tage: number,
-  teile: Partial<PliantTestbuchung> = {},
-): PliantTestbuchung => ({
+export const pliantBuchung = (nummer: number, art: string, wirkung: number, tage: number, teile: Partial<PliantTestbuchung> = {}): PliantTestbuchung => ({
   ...{ nummer, art, wirkung, tag: tagVor(tage) },
   ...teile,
 });
@@ -110,9 +104,9 @@ function kartenWelt(psp: Psp, sql: postgres.Sql, anbieter: "pleo" | "pliant", ko
       return Object.fromEntries(zeilen.map((u) => [String(u.id).replace(/~\d+$/, ""), u.betrag]));
     },
     anfang: async () =>
-      (await sql`select cutoff::text as tag, amount::int as betrag from bank_opening_balances where bank_account_id = ${await welt.kontoId()} order by created_at`).map(
-        (z) => [z.tag, z.betrag],
-      ),
+      (
+        await sql`select cutoff::text as tag, amount::int as betrag from bank_opening_balances where bank_account_id = ${await welt.kontoId()} order by created_at`
+      ).map((z) => [z.tag, z.betrag]),
     /** Wartende Buchungen mit ihrem Vorschlag, je Gruppe */
     wartend: async () => (await karte()).wartend.map((g) => [g.art, g.unterschied, Object.fromEntries(g.zeilen.map((z) => [z.id, z.vorschlag]))]),
     /** Stand in OpenBuch gegen das Guthaben, und was OpenBuch selbst dazu sagt */

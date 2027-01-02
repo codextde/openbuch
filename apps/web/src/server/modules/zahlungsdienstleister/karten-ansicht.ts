@@ -118,7 +118,9 @@ export async function kartenMeldungen(quelle: Quelle, name: string, bankAccountI
     ...(anzahl > 0 ? [`${buchungen(anzahl)} auf deine Entscheidung: auf der Seite „Bank“ bei ${name}.`] : []),
     ...ohnePlatz.map((z) => `${[z.name || z.text, formatEuro(z.vorschlag!)].join(", ")}: ${z.grund}`),
     ...(imWeg.length > 0
-      ? [`${imWeg.length === 1 ? "Ein Umsatz steht" : `${imWeg.length} Umsätze stehen`} anders im Konto als entschieden und ${imWeg.length === 1 ? "ist" : "sind"} schon verarbeitet; löse das auf der Seite „Bank“.`]
+      ? [
+          `${imWeg.length === 1 ? "Ein Umsatz steht" : `${imWeg.length} Umsätze stehen`} anders im Konto als entschieden und ${imWeg.length === 1 ? "ist" : "sind"} schon verarbeitet; löse das auf der Seite „Bank“.`,
+        ]
       : []),
     ...(differenz ? [`${standText(name, guthaben!.betrag, inOpenBuch)} ${formatEuro(Math.abs(differenz))} Differenz erklärt keine Buchung.`] : []),
   ];

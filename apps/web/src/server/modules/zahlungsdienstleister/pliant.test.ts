@@ -115,7 +115,9 @@ describe.skipIf(!testDatabaseUrl)("Pliant (Postgres)", () => {
     );
     expect(await abrufen()).toMatchObject({ error: null, added: 1, complete: false });
     const { wartend } = (await verbindung()).karte!;
-    expect(wartend).toMatchObject([{ art: "einzeln", unterschied: -500, zeilen: [{ name: "Tankstelle", genannt: -700, vorschlag: -500, freierBetrag: true }] }]);
+    expect(wartend).toMatchObject([
+      { art: "einzeln", unterschied: -500, zeilen: [{ name: "Tankstelle", genannt: -700, vorschlag: -500, freierBetrag: true }] },
+    ]);
     await psp.entscheideBuchungen(actor, { anbieter: "pliant", konto: PLIANT_KONTO }, [{ id: wartend[0]!.zeilen[0]!.id, betrag: -500 }]);
     expect(await abrufen()).toMatchObject({ error: null, added: 1, complete: true });
     expect(await abrufen()).toMatchObject({ error: null, added: 0, complete: true });

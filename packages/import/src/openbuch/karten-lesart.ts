@@ -119,8 +119,7 @@ export function entscheideKarten({ erste, offene, neue, unterschied }: KartenAbs
     const [lesart, ...weitere] = lesarten.filter((l) => passend.includes(l));
     lerne(buchungen, passend);
     if (!lesart) return buchungen.some((b) => b.richtung !== 0) ? passend : [];
-    if (weitere.every((l) => buchungen.every((b) => wirkung(b, l) === wirkung(b, lesart))))
-      for (const b of buchungen) betraege.set(b.id, wirkung(b, lesart)!);
+    if (weitere.every((l) => buchungen.every((b) => wirkung(b, l) === wirkung(b, lesart)))) for (const b of buchungen) betraege.set(b.id, wirkung(b, lesart)!);
     return [];
   };
 

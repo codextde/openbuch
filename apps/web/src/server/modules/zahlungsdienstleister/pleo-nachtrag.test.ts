@@ -1,6 +1,6 @@
 import type postgres from "postgres";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
-import { type PleoAttrappe, type PleoTestbeleg } from "@haben/import/pleo-attrappe";
+import type { PleoAttrappe, PleoTestbeleg } from "@haben/import/pleo-attrappe";
 import { setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 import { attrappenEinhaengen, firmaAnlegen, GEHT_AUF, kauf, pleoWelt, tagVor, vor } from "./test-karten.ts";
 

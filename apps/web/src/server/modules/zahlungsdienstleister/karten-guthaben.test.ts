@@ -1,11 +1,11 @@
 import type postgres from "postgres";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { setupTestDb, testDatabaseUrl } from "../../test-db.ts";
 import { ACTOR, attrappenEinhaengen, aufladung, firmaAnlegen, GEHT_AUF, kauf, pleoWelt, tagVor } from "./test-karten.ts";
 
 /*
- * Richter ist das Guthaben, gegen Postgres: was es belegt, was wartet, falsche Entscheidungen und ihre Berichtigung bei Pleo. Jeder Fall
- * hat sein eigenes Konto beim Anbieter; viele stammen aus den Prüfungen des Abrufs.
+ * Richter ist das Guthaben, gegen Postgres: was es belegt, was wartet, falsche Entscheidungen und ihre Berichtigung bei Pleo. Viele
+ * Fälle stammen aus den Prüfungen des Abrufs.
  */
 
 const neues = (id: string, betrag: number, tage: number, teile = {}) => kauf(id, betrag, tage, { family: "NEUES", subFamily: "ETWAS", ...teile });
@@ -17,7 +17,8 @@ describe.skipIf(!testDatabaseUrl)("Guthaben als Richter bei Pleo (Postgres)", ()
   let bank: typeof import("../bank/index.ts");
   let sql: postgres.Sql;
 
-  beforeAll(async () => {
+  beforeEach(async () => {
+    await sql?.end();
     sql = await setupTestDb();
     psp = await import("./index.ts");
     bank = await import("../bank/index.ts");
@@ -30,16 +31,23 @@ describe.skipIf(!testDatabaseUrl)("Guthaben als Richter bei Pleo (Postgres)", ()
   const welt = (teile: Parameters<typeof pleoWelt>[2] = {}) => pleoWelt(psp, sql, { guthaben: 100_000, ...teile });
 
   describe("Was das Guthaben belegt", () => {
-    it.each(["minus", "plus"] as const)("liest ohne Nachfrage, sobald ein Kauf die Lesart belegt, und damit auch die älteren (%s)", async (vorzeichen) => {
-      const w = welt({ vorzeichen, buchungen: [kauf("b1", -1_000, 4), aufladung("load", 5_000, 3), kauf("erst", 300, 2)] });
-      expect(await w.verbindeUndRufeAb(6)).toMatchObject({ error: null, added: 0, complete: false });
-      expect(await w.wartend()).toEqual([["erste", null, { b1: -1_000, load: 5_000, erst: 300 }]]);
-      w.dazu(kauf("b2", -500, 0, w.eben()));
-      expect(await w.abrufen()).toMatchObject({ error: null, added: 4, complete: true });
-      expect(await w.umsaetze()).toEqual({ b1: -1_000, load: 5_000, erst: 300, b2: -500 });
-      expect([await w.anfang(), await w.vergleich()]).toEqual([[[tagVor(7), 95_700]], GEHT_AUF]);
-      expect(await w.abrufen()).toMatchObject({ error: null, added: 0, complete: true, messages: [] });
-    }, 120_000);
+    it.each(["minus", "plus"] as const)(
+      "liest ohne Nachfrage, sobald ein Kauf die Lesart belegt, und damit auch die älteren (%s)",
+      async (vorzeichen) => {
+        const w = welt({ vorzeichen, buchungen: [kauf("b1", -1_000, 4), aufladung("load", 5_000, 3), kauf("erst", 300, 2)] });
+        expect(await w.verbindeUndRufeAb(6)).toMatchObject({ error: null, added: 0, complete: false });
+        expect(await w.wartend()).toEqual([["erste", null, { b1: -1_000, load: 5_000, erst: 300 }]]);
+        w.dazu(kauf("b2", -500, 0, w.eben()));
+        // Ein Kauf ohne Minus geht hinaus, weil es alle Abgänge tun oder weil es ein Kauf ist: Das entscheidet erst die Aufladung
+        expect(await w.abrufen()).toMatchObject(vorzeichen === "minus" ? { added: 4, complete: true } : { added: 1, complete: false });
+        w.dazu(aufladung("load2", 900, 0));
+        expect(await w.abrufen()).toMatchObject({ error: null, added: vorzeichen === "minus" ? 1 : 4, complete: true });
+        expect(await w.umsaetze()).toEqual({ b1: -1_000, load: 5_000, erst: 300, b2: -500, load2: 900 });
+        expect([await w.anfang(), await w.vergleich()]).toEqual([[[tagVor(7), 95_700]], GEHT_AUF]);
+        expect(await w.abrufen()).toMatchObject({ error: null, added: 0, complete: true });
+      },
+      120_000,
+    );
 
     it("braucht ohne ältere Buchungen gar keine Entscheidung", async () => {
       const w = welt({ vorzeichen: "ohne" });
@@ -153,6 +161,16 @@ describe.skipIf(!testDatabaseUrl)("Guthaben als Richter bei Pleo (Postgres)", ()
       ).rejects.toThrow("ändere dazu deine Entscheidung");
     }, 120_000);
 
+    it("lässt sich berichtigen, bevor der Anfangsbestand feststeht", async () => {
+      const w = welt({ buchungen: [kauf("b1", -1_000, 3), kauf("x", -10, 2, SEK)] });
+      await w.verbindeUndRufeAb(6);
+      await w.entscheideUndRufeAb({ b1: 1_000 });
+      await w.entscheideUndRufeAb({ b1: -1_000 });
+      expect([await w.umsaetze(), await w.anfang(), await w.vergleich()]).toEqual([{ b1: -1_000 }, [], { fehlt: null, differenz: 0, wartend: 1 }]);
+      await w.entscheideUndRufeAb({ x: 0 });
+      expect([await w.anfang(), await w.vergleich()]).toEqual([[[tagVor(7), 101_000]], GEHT_AUF]);
+    }, 120_000);
+
     it("verschiebt beim Berichtigen späterer Buchungen den Anfangsbestand nicht und nennt, was offen bleibt, bis es eingetragen ist", async () => {
       const w = welt();
       await w.verbindeUndRufeAb(6);
@@ -234,7 +252,7 @@ describe.skipIf(!testDatabaseUrl)("Guthaben als Richter bei Pleo (Postgres)", ()
       expect([await w.umsaetze(), (await w.karte()).imWeg, await w.vergleich()]).toEqual([{ b1: -1_000, b2: -2_000, e: 1_000 }, [], GEHT_AUF]);
     }, 120_000);
 
-    it("verliert keine Entscheidung, die während eines Abrufs kommt, und zeigt sie nach neuem Verbinden wieder", async () => {
+    it("nimmt eine Entscheidung mit, die während des Abrufs kommt, und zeigt sie nach neuem Verbinden wieder", async () => {
       const w = welt({ buchungen: [kauf("b1", -1_000, 2)] });
       await w.verbindeUndRufeAb(6);
       const { antwort } = w.schnittstelle;
@@ -256,9 +274,7 @@ describe.skipIf(!testDatabaseUrl)("Guthaben als Richter bei Pleo (Postgres)", ()
       await erreicht;
       await w.entscheide({ b1: 1_000 });
       weiter();
-      expect(await lauf).toMatchObject({ added: 0 });
-      expect(await w.wartend()).toEqual([["erste", null, { b1: 1_000 }]]);
-      expect(await w.abrufen()).toMatchObject({ error: null, added: 1, complete: true });
+      expect(await lauf).toMatchObject({ error: null, added: 1, complete: true });
       await w.trennen();
       await w.verbinden(6);
       expect((await w.karte()).entschieden).toMatchObject([{ id: "b1", vorschlag: 1_000 }]);
