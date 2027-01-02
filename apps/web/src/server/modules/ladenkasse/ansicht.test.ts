@@ -178,13 +178,13 @@ describe.skipIf(!testDatabaseUrl)("Was die Seiten der Ladenkasse zeigen (Postgre
     await l.sql`insert into openbuch_portal_settings (id, active, base_url) values (1, true, 'https://laden.example.com')`;
     const { url } = (await l.kasse.kassenbonLink(id))!;
     const kennung = url.split("/").at(-2)!;
-    const datei = await l.kasse.kassenbonZumLink(kennung);
+    const datei = await l.kasse.kassenbonZumLink(kennung, l.jetzt);
     expect(new TextDecoder().decode(datei!.bytes.slice(0, 5))).toBe("%PDF-");
-    expect(await l.kasse.kassenbonZumLink(`${kennung.slice(0, -1)}${kennung.endsWith("A") ? "B" : "A"}`)).toBeNull();
+    expect(await l.kasse.kassenbonZumLink(`${kennung.slice(0, -1)}${kennung.endsWith("A") ? "B" : "A"}`, l.jetzt)).toBeNull();
     // Nach einem Jahr führt er ins Leere
     expect(await l.kasse.kassenbonZumLink(kennung, new Date("2027-12-30T10:00:00Z"))).not.toBeNull();
     expect(await l.kasse.kassenbonZumLink(kennung, new Date("2028-01-08T10:00:00Z"))).toBeNull();
     await l.sql`update openbuch_portal_settings set active = false`;
-    expect(await l.kasse.kassenbonZumLink(kennung)).toBeNull();
+    expect(await l.kasse.kassenbonZumLink(kennung, l.jetzt)).toBeNull();
   });
 });

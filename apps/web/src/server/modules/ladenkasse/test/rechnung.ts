@@ -4,7 +4,7 @@ import { lea } from "./laden.ts";
 export async function rechnung(): Promise<string> {
   const stammdaten = await import("../../stammdaten/index.ts");
   const rechnungen = await import("../../rechnungen/index.ts");
-  const { kleinunternehmerStand } = await import("../../auswertungen/test-umsatz-stand.ts");
+  const { kleinunternehmerStand } = await import("../../auswertungen/index.ts");
   const kontakt = await stammdaten.createContact(lea.id, {
     kundennummer: "10001",
     name: "Gasthof Muster",

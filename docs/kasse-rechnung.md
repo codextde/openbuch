@@ -10,7 +10,7 @@ Bezahlt ein Kunde eine Rechnung bar, wählst du unter **Eintragen** die Art **Re
 
 Schneller geht es an der Rechnung selbst: **Zahlung erfassen › Bar in die Kasse** bucht Datum und Betrag, solange die Kasse [eingeblendet](einrichtung-fragen.md#bereiche-ausblenden) ist. **Mit Skonto oder Trinkgeld im Kassenbuch erfassen** führt von dort hierher, mit der Rechnung schon gewählt.
 
-Mit einer echten [Ladenkasse](ladenkasse-verkaufen.md#rechnung-bar-bezahlt-und-geld-bewegen) in Betrieb kassierst du dort, damit die TSE die Zahlung aufzeichnet. Das Kassenbuch nimmt sie dann nicht mehr an.
+Mit einer echten [Ladenkasse](ladenkasse-verkaufen.md#rechnung-bar-bezahlt-und-geld-bewegen) in Betrieb kassierst du dort, damit die TSE die Zahlung aufzeichnet. Das Kassenbuch nimmt sie dann nicht mehr an. Trägst du eine Zahlung aus der Zeit davor nach, schreibst du dazu, warum erst jetzt.
 
 ## Wie gebucht wird
 

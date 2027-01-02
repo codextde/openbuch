@@ -102,7 +102,7 @@
         "table": "public.cash_entries",
         "name": "openbuch_ladenkasse_pflicht",
         "enabled": "O",
-        "definition": "CREATE CONSTRAINT TRIGGER openbuch_ladenkasse_pflicht AFTER INSERT ON public.cash_entries DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (((new.reverses_id IS NULL) AND (new.amount > 0) AND (new.kind = ANY (ARRAY['einnahme'::text, 'rechnung'::text])) AND public.haben_openbuch_ladenkasse_in_betrieb(new.date))) EXECUTE FUNCTION public.haben_openbuch_ladenkasse_pflicht()",
+        "definition": "CREATE CONSTRAINT TRIGGER openbuch_ladenkasse_pflicht AFTER INSERT ON public.cash_entries DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (((new.reverses_id IS NULL) AND (new.amount > 0) AND (new.kind = ANY (ARRAY['einnahme'::text, 'rechnung'::text, 'import'::text])) AND public.haben_openbuch_ladenkasse_pflichtig(new.date))) EXECUTE FUNCTION public.haben_openbuch_ladenkasse_pflicht()",
         "function": "public.haben_openbuch_ladenkasse_pflicht()"
       },
       {
@@ -1961,6 +1961,27 @@
         "function": "public.haben_reject_truncate()"
       },
       {
+        "table": "public.openbuch_ladenkasse_nachtraege",
+        "name": "openbuch_ladenkasse_nachtraege_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_nachtraege_append_only BEFORE DELETE OR UPDATE ON public.openbuch_ladenkasse_nachtraege FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_nachtraege",
+        "name": "openbuch_ladenkasse_nachtraege_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_nachtraege_audit AFTER INSERT ON public.openbuch_ladenkasse_nachtraege FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_nachtraege",
+        "name": "openbuch_ladenkasse_nachtraege_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_nachtraege_no_truncate BEFORE TRUNCATE ON public.openbuch_ladenkasse_nachtraege FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
         "table": "public.openbuch_ladenkasse_positionen",
         "name": "openbuch_ladenkasse_positionen_append_only",
         "enabled": "O",
@@ -2112,6 +2133,27 @@
         "name": "openbuch_ladenkasse_tse_no_truncate",
         "enabled": "O",
         "definition": "CREATE TRIGGER openbuch_ladenkasse_tse_no_truncate BEFORE TRUNCATE ON public.openbuch_ladenkasse_tse FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
+        "function": "public.haben_reject_truncate()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_tse_pruefungen",
+        "name": "openbuch_ladenkasse_tse_pruefungen_append_only",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_tse_pruefungen_append_only BEFORE DELETE OR UPDATE ON public.openbuch_ladenkasse_tse_pruefungen FOR EACH ROW EXECUTE FUNCTION public.haben_append_only()",
+        "function": "public.haben_append_only()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_tse_pruefungen",
+        "name": "openbuch_ladenkasse_tse_pruefungen_audit",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_tse_pruefungen_audit AFTER INSERT ON public.openbuch_ladenkasse_tse_pruefungen FOR EACH ROW EXECUTE FUNCTION public.haben_audit()",
+        "function": "public.haben_audit()"
+      },
+      {
+        "table": "public.openbuch_ladenkasse_tse_pruefungen",
+        "name": "openbuch_ladenkasse_tse_pruefungen_no_truncate",
+        "enabled": "O",
+        "definition": "CREATE TRIGGER openbuch_ladenkasse_tse_pruefungen_no_truncate BEFORE TRUNCATE ON public.openbuch_ladenkasse_tse_pruefungen FOR EACH STATEMENT EXECUTE FUNCTION public.haben_reject_truncate()",
         "function": "public.haben_reject_truncate()"
       },
       {
@@ -4223,8 +4265,8 @@
         "config": [],
         "language": "sql",
         "securityDefiner": false,
-        "sourceHash": "c8542cc64ae5067b2632faffd60a29c26c31518d5e0d88a667733b9fab8f8ec9",
-        "definitionHash": "532c68e29b23d7f227f4dd259545f1b0badc9949c3737b97e5b1cac83132bf09"
+        "sourceHash": "fa5ae42000cf57aed446712a56bd4d9ff52e2538f00761bbf1c2301dac142a83",
+        "definitionHash": "fc8514d626dddeec598b819ab63fd0da2ee21fd80601a8f1a4071675c4c84258"
       },
       {
         "name": "public.haben_check_advance_rechtsform()",
@@ -4439,8 +4481,8 @@
         "config": ["search_path=public, pg_temp"],
         "language": "plpgsql",
         "securityDefiner": false,
-        "sourceHash": "ed7fe2530b5f84ebf9e33a53563e9c261dacc569d30e356beed505800a0b8eab",
-        "definitionHash": "d1066d4ab64e716b0be56b84ba29e95b3ef5b09c690b218ee9276e23a0f37e9e"
+        "sourceHash": "9f4e44ae81587f2f4ea89ca02e3100516c8e5da7cc3fd00e8c0e41517b806c6e",
+        "definitionHash": "a1925279da7be58d5f5646162a3bb8887ae3bf0113db87782c5019ce39c86db8"
       },
       {
         "name": "public.haben_openbuch_ladenkasse_bon()",
@@ -4455,8 +4497,8 @@
         "config": ["search_path=public, pg_temp"],
         "language": "plpgsql",
         "securityDefiner": false,
-        "sourceHash": "33a673d5d8c5f04711b1dfb020a42ea18c5d9ba4b8871ae6d86cc882ee2eeb1c",
-        "definitionHash": "d70303c459528c4d2058c4afb179e837b109c4a9f1251303a3d9271a7e8b5e9d"
+        "sourceHash": "09a9d0f98bfc92773700827ddc37a9a7448436a09ec8d28408abc029c339033b",
+        "definitionHash": "602945cc5a235288a52793a36c153c53c595f8ced60bb33e3b4e28a4c764a5c1"
       },
       {
         "name": "public.haben_openbuch_ladenkasse_folge()",
@@ -4519,8 +4561,16 @@
         "config": ["search_path=public, pg_temp"],
         "language": "plpgsql",
         "securityDefiner": false,
-        "sourceHash": "c290a7fddc354a86bc00b6837324ce33d1ad8b4d54d54b445710ff025b59c9b2",
-        "definitionHash": "7e70cf159822a81b29e3f711c67ec0e66224b1210401cf046d85aac43feada02"
+        "sourceHash": "ed879f4a2a54967686ba2c6d3b34b1141a0fc132520fbdf029b7938a74e2f0e2",
+        "definitionHash": "88c2c1b114636139961f6b90871d661399943469d86902e266cbef5d4a914620"
+      },
+      {
+        "name": "public.haben_openbuch_ladenkasse_pflichtig(am date)",
+        "config": ["search_path=public, pg_temp"],
+        "language": "sql",
+        "securityDefiner": false,
+        "sourceHash": "45787e31c83de1da448e90b00a4c8693bd4f564e0ec7a3a192f1260b9308533a",
+        "definitionHash": "4e19afcba9f3fe7ba25caad3338c48db7a47b00437d6cb2399fead05037f851a"
       },
       {
         "name": "public.haben_openbuch_ladenkasse_summe()",
@@ -4535,8 +4585,8 @@
         "config": ["search_path=public, pg_temp"],
         "language": "plpgsql",
         "securityDefiner": false,
-        "sourceHash": "56c5a16e3d553fd7107b4d6648691872abab775f3757b20b1ae7afdde565b5ae",
-        "definitionHash": "942cd3a76a5e946ab4343286c1b8d131ec4a8feac7d07a922cd25c4b714be2eb"
+        "sourceHash": "781a4c6d55d871a22b234d3bdceaa88b9a115b7800c9c47b044ab4d871629902",
+        "definitionHash": "376cd86a355ce674eaa9b054e6d62d03c4e4bffdc899fbc40f0dadb3b1fb446b"
       },
       {
         "name": "public.haben_openbuch_lohn_korrektur_schutz()",

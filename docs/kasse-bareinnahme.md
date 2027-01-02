@@ -10,7 +10,7 @@ Verkaufst du bar an Privatkunden, etwa am Marktstand, brauchst du keine Rechnung
 
 Solche Einnahmen trägst du unter **Eintragen** mit der Art **Bareinnahme ohne Rechnung** ein, einzeln oder als Tagessumme:
 
-Mit einer echten [Ladenkasse](ladenkasse-verkaufen.md) in Betrieb verkaufst du dort, damit die TSE den Verkauf aufzeichnet. Das Kassenbuch nimmt ihn dann nicht mehr an.
+Mit einer echten [Ladenkasse](ladenkasse-verkaufen.md) in Betrieb verkaufst du dort, damit die TSE den Verkauf aufzeichnet. Das Kassenbuch nimmt ihn dann nicht mehr an. Trägst du Bargeld aus der Zeit davor nach, schreibst du dazu, warum erst jetzt.
 
 ## So trägst du sie ein
 
