@@ -23,31 +23,44 @@ Verantwortlich für die Kasse bist du als Betreiber: für die TSE, die Meldung u
 
 ## TSE verbinden
 
-Öffne **Ladenkasse › Einrichten**. Zur Wahl stehen zwei Wege:
+Öffne **Ladenkasse › Einrichten**. Fehlt die Ladenkasse im Menü, schalte sie unter [Einstellungen › Bereiche](einrichtung-fragen.md#bereiche-ausblenden) ein. Zur Wahl stehen zwei Wege:
 
 | | In der Cloud: fiskaly SIGN DE | Im Drucker: Epson |
 | --- | --- | --- |
 | Vertrag | Ja, direkt mit fiskaly, kostet je Monat | Nein, du kaufst die TSE einmal |
 | Gerät | Keins | Bondrucker mit TSE oder EPS TSE Server |
 | Wo OpenBuch laufen darf | Überall | Nur im selben Netz wie der Drucker |
-| Aufzeichnungen sichern | Von selbst jede Nacht | Von Hand, am besten jeden Monat |
+| Aufzeichnungen sichern | Von selbst jede Nacht | Von Hand nach dem Tagesabschluss, am besten jeden Monat |
 
 - **fiskaly:** Lege dort einen API-Key an und trage ihn mit seinem Secret ein. Ob es ein Test- oder ein echter Zugang ist, sagt fiskaly selbst. OpenBuch nimmt die TSE in Betrieb und zeigt dir Admin-PIN und PUK einmal.
 - **Epson:** Trage die Adresse des Druckers ein. OpenBuch zeigt die Zertifizierung des BSI und fragt nach, bevor es die TSE in Betrieb nimmt.
 
 Notiere PIN und PUK und bewahre sie getrennt auf. Ohne sie lässt sich die TSE später nicht mehr verwalten. Zugangsdaten liegen verschlüsselt in deiner Datenbank.
 
-**Testkasse:** Verbindest du einen Testzugang oder eine TSE ohne Zertifizierung, entsteht eine Testkasse. Ihre Belege tragen „TEST, kein Beleg“, und nichts davon kommt in die Bücher. Aus einer Testkasse wird nie eine echte: Lege dafür mit der echten TSE eine neue an.
+**Echt heißt geprüft:** OpenBuch nimmt eine TSE nur mit einem Zertifikat der Aussteller von DARZ, Swissbit und der Telekom an. Bevor eine Kasse mit ihr verkauft, macht sie eine Probesignatur ohne Verkauf, und OpenBuch rechnet sie mit dem Schlüssel aus dem Zertifikat nach. Seriennummer, Schlüssel und Aussteller bleiben danach fest. Jede Probesignatur steht mit ihrem Ergebnis unter **Für das Finanzamt**.
+
+**Testkasse:** Verbindest du einen Testzugang oder eine TSE ohne Zertifizierung, entsteht eine Testkasse. Ihre Belege tragen „TEST, kein Beleg“, und nichts davon kommt in die Bücher. Aus einer Testkasse wird nie eine echte: Lege dafür mit der echten TSE eine neue an. Solange eine echte Kasse läuft, verkauft keine Testkasse.
+
+**Neuer API-Key oder andere Adresse des Druckers:** **Zugang ändern** an der TSE. Der neue Zugang gilt erst, wenn dieselbe TSE damit für jede ihrer Kassen signiert hat.
 
 ## Kasse anlegen
 
-Gib ihr einen Namen, etwa „Tresen“, und trage Hersteller und Modell des Geräts ein; das Finanzamt fragt danach. Mit dem Anlegen ist eine echte Kasse in Betrieb. Von da an geht Bargeld von Kunden nur noch über sie: [Rechnung bar bezahlt](kasse-rechnung.md) und [Bareinnahme ohne Rechnung](kasse-bareinnahme.md) im Kassenbuch verweisen auf die Ladenkasse.
+Gib ihr einen Namen, etwa „Tresen“, und trage ein, seit wann du sie hast und auf welchem Gerät sie läuft. Dem Finanzamt meldest du als Modell das Programm, „OpenBuch Ladenkasse“; das Gerät steht bei den Bemerkungen ([FAQ des BMF](https://www.bundesfinanzministerium.de/Content/DE/FAQ/FAQ-steuergerechtigkeit-belegpflicht.html), Frage 12).
 
-Unter **Tasten** legst du fest, welche Artikel groß auf dem Bildschirm stehen. Wer verkaufen darf, regelst du mit den [Rechten je Person](rechte.md): Die Vorlage „Verkauf im Laden“ gibt nur die Kasse frei.
+Mit dem Anlegen ist eine echte Kasse in Betrieb. Von da an geht Bargeld von Kunden nur noch über sie:
+
+- [Rechnung bar bezahlt](kasse-rechnung.md) und [Bareinnahme ohne Rechnung](kasse-bareinnahme.md) lehnt das Kassenbuch ab.
+- Zu Bargeld mit einem Datum vor der Kasse fragt es, warum du es erst jetzt einträgst.
+- Eine [Tageseinnahme](kasse-laden.md#tageseinnahme-eintragen) nimmt es nur von einer anderen Kasse, mit deren Namen und Z-Nummer.
+- „Privat erhalten“ an einer Rechnung fragt, ob es bar war.
+
+Was so neben der Ladenkasse gebucht wird, steht unter **Für das Finanzamt**. Das prüft jede [Firma](mehrere-firmen.md) nur für sich: Führst du zwei Firmen in OpenBuch, gilt die Kasse der einen nicht für die andere.
+
+Unter **Tasten** legst du fest, welche Artikel groß auf dem Bildschirm stehen. Einen Artikel mit 0 % Umsatzsteuer verkauft die Kasse erst, wenn dort unter [„Warum 0 %?“](artikel.md#angaben-am-artikel) steht, ob das der Nullsteuersatz oder eine Steuerbefreiung ist: Beides trägt im Export einen anderen Schlüssel. Wer verkaufen darf, regelst du mit den [Rechten je Person](rechte.md): Die Vorlage „Verkauf im Laden“ gibt nur die Kasse frei.
 
 ## Kartengerät
 
-Ohne Anbindung tippt der Kassierer den Betrag in dein Kartengerät und bestätigt in der Kasse, dass es bezahlt ist. Verbindest du es unter **Kartengerät**, schickt die Kasse den Betrag selbst und wartet auf die Bestätigung:
+Ohne Anbindung tippt der Kassierer den Betrag in dein Kartengerät und bestätigt in der Kasse, dass es bezahlt ist. Verbindest du es unter **Kartengerät**, schickt die Kasse den Betrag selbst und wartet auf die Bestätigung. Nimmt jemand danach trotzdem eine Karte ohne das Gerät, verlangt sie einen Grund; du siehst ihn beim Abschluss.
 
 - **SumUp Solo:** mit einem API-Schlüssel (`sup_sk_…`) und deiner Händlernummer. Ein neues Gerät koppelst du mit dem Code, den es unter **Verbindungen › API** zeigt.
 - **Stripe Terminal:** mit einem Schlüssel aus deinem Stripe-Konto und einem Gerät, das selbst am Internet hängt (S700, S710, WisePOS E).
@@ -56,7 +69,7 @@ Konto, Gebühren und Auszahlung bleiben zwischen dir und dem Anbieter. Eine Test
 
 ## Kasse beim Finanzamt melden
 
-Melde jede echte Kasse innerhalb eines Monats, nachdem du sie in Betrieb genommen hast, auch wenn du sie wechselst oder außer Betrieb nimmst (§ 146a Abs. 4 AO). Die Meldung geht nur elektronisch. OpenBuch sendet sie nicht:
+Melde jede echte Kasse innerhalb eines Monats, nachdem du sie angeschafft hast, auch wenn du erst später damit verkaufst, und ebenso, wenn du sie wechselst oder außer Betrieb nimmst (§ 146a Abs. 4 AO). Die Meldung geht nur elektronisch. OpenBuch sendet sie nicht:
 
 1. Öffne **Ladenkasse › Für das Finanzamt**. Dort stehen alle Werte in der Reihenfolge des Formulars, jeder mit **Kopieren**.
 2. Öffne in [Mein ELSTER](https://www.elster.de/eportal/start) das Formular „Mitteilung über elektronische Aufzeichnungssysteme (§ 146a Abs. 4 AO)“ und trage sie ein. Jede Meldung nennt alle Kassen des Betriebs, nicht nur die neue.

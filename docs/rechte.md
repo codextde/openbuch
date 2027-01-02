@@ -37,7 +37,7 @@ Je Bereich wählst du **Kein Zugriff**, **Ansehen** oder **Bearbeiten**. Was sic
 | Belege buchen | Belege buchen, stornieren und verrechnen, Dauerbelege |
 | Bank | Umsätze abrufen und zuordnen, [Töpfe](bank-toepfe.md) |
 | Kasse | Einnahmen und Ausgaben, Kassensturz |
-| Ladenkasse | Im Laden [verkaufen](ladenkasse-verkaufen.md), stornieren, Geld bewegen und abschließen; einrichten kann sie nur der Inhaber |
+| Ladenkasse | Im Laden [verkaufen](ladenkasse-verkaufen.md), stornieren, Geld bewegen und abschließen. Frühere Tage und ihre Summen zeigt erst das Recht **Kasse**, [Daten für die Prüfung](ladenkasse-pruefung.md) das Recht **Steuern vorbereiten**; einrichten kann sie nur der Inhaber |
 | Überweisungen und Lastschriften | [Zahlungen](ueberweisungen.md) vorbereiten, Dateien für die Bank erstellen und, wenn es eingeschaltet ist, [an die Bank senden und freigeben](ueberweisungen-senden.md) |
 | Anlagen und Fahrtenbuch | Anlagen, Abschreibungen, Fahrten und Darlehen |
 | Buchhaltung und Auswertungen | Freie Buchungen, Planung, Jahresabschluss |
