@@ -9,6 +9,7 @@ import { useAction } from "../../lib/use-action.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
 import { bucheOffeneKassentageFn, type getKassenabschluss, schliesseKassentagFn } from "../../server/functions/ladenkasse.ts";
 import { RechtLink } from "../rechte/use-recht.tsx";
+import { mitKassenfehler } from "./verbindung.ts";
 
 type Daten = Awaited<ReturnType<typeof getKassenabschluss>>;
 type Stand = NonNullable<Daten["stand"]>;
@@ -35,7 +36,10 @@ function Zaehlen({ daten, stand, onFertig }: { daten: Daten; stand: Stand; onFer
     event.preventDefault();
     if (!pruefung.check()) return;
     const fertig = await run(async () => {
-      const { zNummer, buchungsfehler, differenz } = await schliesse({ data: { kasseId: daten.id, gezaehlt, bestand: stand.bestand } });
+      const { zNummer, buchungsfehler, differenz } = await mitKassenfehler(
+        schliesse({ data: { kasseId: daten.id, gezaehlt, bestand: stand.bestand } }),
+        "Lade die Seite neu, sie zeigt dir, ob der Tag abgeschlossen ist.",
+      );
       const gebucht = daten.test
         ? "Eine Testkasse bucht nichts."
         : buchungsfehler
