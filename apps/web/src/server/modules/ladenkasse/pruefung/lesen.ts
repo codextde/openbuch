@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, lte } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "../../../db/index.ts";
 import {
@@ -13,6 +13,7 @@ import {
   ladenkasseTseSchritte,
   ladenkasseVorgaenge,
 } from "../../../db/openbuch/ladenkasse.ts";
+import { eigenerFehler } from "../ablauf/lesen.ts";
 
 /* Abgeschlossene Kassentage mit allem, was dazu aufgezeichnet ist, für den Export an das Finanzamt */
 
@@ -30,10 +31,7 @@ const bons = (tagIds: readonly string[]) =>
       bon: b,
       ende: ladenkasseTseSchritte,
       beginn: { transaktion: beginn.transaktion, zeit: beginn.zeit },
-      // Der letzte gescheiterte Aufruf zu diesem Beleg selbst: Der Ausfall kann mit einem anderen Grund begonnen haben
-      fehler: sql<
-        string | null
-      >`(select s.fehler from ${ladenkasseTseSchritte} s where s.vorgang_id = ${v.id} and not s.gelungen order by s.beendet_am desc limit 1)`,
+      fehler: eigenerFehler,
       storniert: { nummer: erster.nummer, zNummer: ersterTag.zNummer, abschlussAm: ersterAbschluss.erstelltAm },
     })
     .from(v)

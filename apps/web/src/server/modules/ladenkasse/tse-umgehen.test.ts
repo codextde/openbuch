@@ -140,6 +140,10 @@ describe.skipIf(!testDatabaseUrl)("An der TSE vorbei (Postgres)", { timeout: 180
     const [ausfall] = await l.kasse.listeAusfaelle();
     expect(ausfall!.gruende.map((g) => g.text)).toEqual([expect.stringContaining("überlastet"), "Die TSE ist bei fiskaly abgeschaltet."]);
     expect(ausfall!.gruende[1]!.seit.getTime()).toBeGreaterThanOrEqual(l.jetzt.getTime());
+    const { belege } = await l.kasse.listeBelege({ seite: 0 });
+    expect(belege.map((b) => b.ausfall)).toEqual(["Die TSE ist bei fiskaly abgeschaltet.", expect.stringContaining("überlastet")]);
+    const [{ kasse, tse }] = (await l.kasse.alleKassen()) as [Awaited<ReturnType<typeof l.kasse.alleKassen>>[number]];
+    expect((await l.kasse.kassenStand(kasse, tse.umgebung, l.jetzt)).ausfall?.grund).toBe("Die TSE ist bei fiskaly abgeschaltet.");
   });
 
   describe("neuer Zugang zur TSE", () => {

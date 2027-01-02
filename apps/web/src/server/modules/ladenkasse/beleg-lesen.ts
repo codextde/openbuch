@@ -3,7 +3,6 @@ import { and, asc, desc, eq, gte, ilike, inArray, lte, or, type SQL, sql } from 
 import { alias } from "drizzle-orm/pg-core";
 import { db, type Db, type Tx } from "../../db/index.ts";
 import {
-  ladenkasseAusfaelle,
   ladenkasseBons,
   ladenkasseBonSteuern,
   ladenkasseBonZahlungen,
@@ -13,7 +12,7 @@ import {
   ladenkasseTseSchritte,
   ladenkasseVorgaenge,
 } from "../../db/openbuch/ladenkasse.ts";
-import { geltendePositionen } from "./ablauf/lesen.ts";
+import { eigenerFehler, geltendePositionen } from "./ablauf/lesen.ts";
 import { signaturVon } from "./ablauf/signieren.ts";
 import { LadenkasseError } from "./fehler.ts";
 
@@ -164,7 +163,7 @@ export async function listeBelege({
       ende: b.beendetAm,
       bediener: v.bediener,
       summe: b.summe,
-      ausfall: ladenkasseAusfaelle.grund,
+      ausfall: sql<string | null>`case when ${b.ausfallId} is not null then ${eigenerFehler} end`,
       storniertMit: folge.nummer,
       notiz: v.notiz,
       umgebung: ladenkasseTse.umgebung,
@@ -174,7 +173,6 @@ export async function listeBelege({
     .innerJoin(ladenkasseTage, eq(ladenkasseTage.id, v.tagId))
     .innerJoin(ladenkassen, eq(ladenkassen.id, v.kasseId))
     .innerJoin(ladenkasseTse, eq(ladenkasseTse.id, v.tseId))
-    .leftJoin(ladenkasseAusfaelle, eq(ladenkasseAusfaelle.id, b.ausfallId))
     .leftJoin(folge, eq(folge.storniertId, v.id))
     .where(and(...bedingungen))
     .orderBy(desc(b.beendetAm), desc(v.nummer))

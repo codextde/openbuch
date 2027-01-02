@@ -99,6 +99,7 @@ export interface KassenStand {
   id: string;
   name: string;
   test: boolean;
+  heute: string;
   /** Name des Geräts, an das die Kasse den Betrag schickt; null = der Kassierer tippt ihn selbst ein */
   kartengeraet: string | null;
   /** Warum gerade nicht verkauft werden kann */
@@ -129,6 +130,7 @@ export async function kassenStand(kasse: KasseRow, umgebung: string | null, jetz
     id: kasse.id,
     name: kasse.name,
     test: umgebung !== "echt",
+    heute,
     kartengeraet: karte?.name ?? null,
     problem: problem ?? kassenbelegV1Problem(heute) ?? (await testkasseProblem(umgebung)) ?? (tag && !offen ? await steuerProblem(tag, heute) : null),
     ausfall: ausfall ? { beginn: ausfall.beginn, grund: ausfall.grund } : null,

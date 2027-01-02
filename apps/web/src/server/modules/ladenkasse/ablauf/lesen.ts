@@ -106,17 +106,26 @@ export async function gelungenerSchritt(vorgangId: string, schritt: SchrittRow["
   return row;
 }
 
-/** Der Ausfall, der gerade andauert */
+/** Der Ausfall, der gerade andauert, mit dem Grund, den die TSE zuletzt genannt hat */
 export async function offenerAusfall(tseId: string, q: Db | Tx = db): Promise<typeof ladenkasseAusfaelle.$inferSelect | undefined> {
+  const s = ladenkasseTseSchritte;
   const [row] = await q
-    .select({ ausfall: ladenkasseAusfaelle })
+    .select({
+      ausfall: ladenkasseAusfaelle,
+      zuletzt: sql<string>`(select s.fehler from ${s} s where s.tse_id = ${ladenkasseAusfaelle.tseId} and not s.gelungen and not s.abgelehnt order by s.beendet_am desc limit 1)`,
+    })
     .from(ladenkasseAusfaelle)
     .leftJoin(ladenkasseAusfallEnden, eq(ladenkasseAusfallEnden.ausfallId, ladenkasseAusfaelle.id))
     .where(and(eq(ladenkasseAusfaelle.tseId, tseId), isNull(ladenkasseAusfallEnden.ausfallId)))
     .orderBy(asc(ladenkasseAusfaelle.beginn))
     .limit(1);
-  return row?.ausfall;
+  return row && { ...row.ausfall, grund: row.zuletzt };
 }
+
+/** Der letzte gescheiterte Aufruf zu einem Vorgang selbst: Der Ausfall kann mit einem anderen Grund begonnen haben */
+export const eigenerFehler = sql<
+  string | null
+>`(select s.fehler from ${ladenkasseTseSchritte} s where s.vorgang_id = ${ladenkasseVorgaenge.id} and not s.gelungen order by s.beendet_am desc limit 1)`;
 
 /** Bargeld in der Kasse laut ihren Belegen: Anfang des Tages und alles, was bar dazukam oder wegging */
 export async function bargeldstand(tag: TagRow, q: Db | Tx = db): Promise<Cents> {

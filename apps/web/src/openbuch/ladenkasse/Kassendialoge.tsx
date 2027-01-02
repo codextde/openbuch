@@ -161,7 +161,7 @@ export function GeldBewegen({ kasseId, arten, bargeld, onClose, onFertig }: Fert
 type OffeneRechnung = Awaited<ReturnType<typeof sucheRechnungFuerKasse>>;
 
 /** Ein Kunde bezahlt eine Rechnung bar. Verkauft wird dabei nichts, die Rechnung gilt danach als bezahlt. Gesucht wird mit der Nummer, die der Kunde mitbringt */
-export function RechnungKassieren({ kasseId, onClose, onFertig }: FertigProps) {
+export function RechnungKassieren({ kasseId, heute, onClose, onFertig }: FertigProps & { heute: string }) {
   const suche = useServerFn(sucheRechnungFuerKasse);
   const kassiere = useServerFn(kassiereRechnungFn);
   const [nummer, setNummer] = useState("");
@@ -230,7 +230,7 @@ export function RechnungKassieren({ kasseId, onClose, onFertig }: FertigProps) {
                   <input {...feld} type="text" inputMode="decimal" autoComplete="off" required value={betrag} onChange={(e) => setBetrag(e.target.value)} />
                 )}
               </Field>
-              <Bargeldgrenze betrag={cents ?? 0} />
+              <Bargeldgrenze betrag={cents ?? 0} heute={heute} />
             </>
           )}
           {fehler && (

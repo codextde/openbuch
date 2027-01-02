@@ -217,7 +217,14 @@ export function Verkaufen({ daten, stand }: { daten: Ladenkasse; stand: Kassenst
         />
       </main>
       {offen?.art === "bar" && (
-        <BarBezahlen summe={verkauf.summe} busy={busy} fehler={fehler} onClose={schliesse} onBezahlt={(gegeben) => void kassiere("bar", gegeben)} />
+        <BarBezahlen
+          summe={verkauf.summe}
+          heute={stand.heute}
+          busy={busy}
+          fehler={fehler}
+          onClose={schliesse}
+          onBezahlt={(gegeben) => void kassiere("bar", gegeben)}
+        />
       )}
       {offen?.art === "karte" && (
         <KarteBezahlen
@@ -253,7 +260,7 @@ export function Verkaufen({ daten, stand }: { daten: Ladenkasse; stand: Kassenst
         <FreierBetrag betrag={offen.betrag} steuern={stand.steuern} onClose={schliesse} onWare={(ware) => nimmAuf(ware, offen.menge)} />
       )}
       {offen?.art === "geld" && <GeldBewegen kasseId={stand.id} arten={stand.bewegungen} bargeld={stand.bargeld} onClose={schliesse} onFertig={fertig} />}
-      {offen?.art === "rechnung" && <RechnungKassieren kasseId={stand.id} onClose={schliesse} onFertig={fertig} />}
+      {offen?.art === "rechnung" && <RechnungKassieren kasseId={stand.id} heute={stand.heute} onClose={schliesse} onFertig={fertig} />}
       {offen?.art === "digital" && <Digital qr={offen.qr} summe={letzter?.summe ?? 0} onClose={schliesse} />}
       {druck}
     </div>

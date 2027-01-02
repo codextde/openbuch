@@ -70,7 +70,7 @@ async function tseDerTage({ id, tseId }: KasseRow, { von, bis }: Zeitraum): Prom
 
 const ausfallzeile = ({ tse, beginn, ende, gruende, belege }: Awaited<ReturnType<typeof listeAusfaelle>>[number]) =>
   `${zeit.format(beginn)} bis ${ende ? zeit.format(ende) : "jetzt"}, TSE „${tse}“, ${mal(belege, "Beleg", "Belege")} ohne Signatur: ${gruende
-    .map((g, i) => (i === 0 ? g.text : `seit ${zeit.format(g.seit)}: ${g.text}`))
+    .map((g, i) => (i === 0 ? g.text : `Seit ${zeit.format(g.seit)}: ${g.text}`))
     .join(" ")}`;
 
 async function pruefsignaturen(kasse: string): Promise<string[]> {

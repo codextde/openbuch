@@ -2,7 +2,6 @@ import { bargeldGrenzeHinweis, type Cents, formatDecimal, formatEuro, parseEuro 
 import { useState } from "react";
 import { Field } from "../../components/Field.tsx";
 import { FormDialog } from "../../components/FormDialog.tsx";
-import { useHeute } from "../../lib/heute.ts";
 import { useSubmitCheck } from "../../lib/use-submit-check.ts";
 import { gegebenVorschlaege } from "./eingabe.ts";
 
@@ -21,8 +20,8 @@ const Fehler = ({ text }: { text: string | null }) =>
   );
 
 /** Bargeld über 10.000 € nimmt ein Händler ab Juli 2027 nicht mehr an (Art. 80 VO (EU) 2024/1624) */
-export function Bargeldgrenze({ betrag }: { betrag: Cents }) {
-  const hinweis = bargeldGrenzeHinweis(betrag, useHeute());
+export function Bargeldgrenze({ betrag, heute }: { betrag: Cents; heute: string }) {
+  const hinweis = bargeldGrenzeHinweis(betrag, heute);
   return (
     hinweis && (
       <p className="banner banner-warn" role="status">
@@ -33,7 +32,7 @@ export function Bargeldgrenze({ betrag }: { betrag: Cents }) {
 }
 
 /** Bar: ein Tipp auf den Schein, den der Kunde gibt, schließt den Verkauf ab; andere Beträge tippt man ein */
-export function BarBezahlen({ summe, busy, fehler, onClose, onBezahlt }: Props & { onBezahlt: (gegeben: Cents | null) => void }) {
+export function BarBezahlen({ summe, heute, busy, fehler, onClose, onBezahlt }: Props & { heute: string; onBezahlt: (gegeben: Cents | null) => void }) {
   const [text, setText] = useState("");
   const gegeben = text.trim() ? parseEuro(text) : null;
   const zuWenig = gegeben !== null && gegeben < summe;
@@ -53,7 +52,7 @@ export function BarBezahlen({ summe, busy, fehler, onClose, onBezahlt }: Props &
       >
         <fieldset className="fieldset-plain stack" disabled={busy}>
           <p className="lk-gross">{formatEuro(summe)}</p>
-          <Bargeldgrenze betrag={summe} />
+          <Bargeldgrenze betrag={summe} heute={heute} />
           <div className="lk-scheine">
             <button type="button" className="btn" onClick={() => onBezahlt(null)}>
               Passend

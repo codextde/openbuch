@@ -9,8 +9,8 @@ export function NachtragFeld({ ladenkasse, datum }: { ladenkasse: LaufendeLadenk
   if (!ladenkasse || !datum || datum >= ladenkasse.seit) return null;
   return (
     <Field
-      label="Warum trägst du das erst jetzt ein?"
-      hint={`Seit dem ${datumDeutsch(ladenkasse.seit)} läuft deine Ladenkasse. Der Grund steht danach auch unter „Für das Finanzamt“.`}
+      label="Grund für den Nachtrag"
+      hint={`Seit dem ${datumDeutsch(ladenkasse.seit)} läuft deine Ladenkasse. Warum trägst du das erst jetzt ein? Der Grund steht danach auch unter „Für das Finanzamt“.`}
       style={{ gridColumn: "1 / -1" }}
     >
       {(control) => <input {...control} name="nachtrag" required minLength={3} maxLength={300} />}
