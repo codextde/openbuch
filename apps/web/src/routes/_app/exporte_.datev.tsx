@@ -12,7 +12,7 @@ import { nummern, UMGEBUNG } from "../../openbuch/datev/begriffe.ts";
 import { FruehereMandanten } from "../../openbuch/datev/FruehereMandanten.tsx";
 import { Monatsliste } from "../../openbuch/datev/Monatsliste.tsx";
 import { Monatsprotokoll } from "../../openbuch/datev/Monatsprotokoll.tsx";
-import { type Auftrag, SendenDialog } from "../../openbuch/datev/SendenDialog.tsx";
+import { type Auftrag, SendenDialog, type Sendewunsch } from "../../openbuch/datev/SendenDialog.tsx";
 import { Testhinweis } from "../../openbuch/datev/Testhinweis.tsx";
 import { useIstInhaber, useRecht } from "../../openbuch/rechte/use-recht.tsx";
 import { getDatevMonat, getDatevMonate, getDatevUmgebungen, getDatevUngeklaert, sendDatev } from "../../server/functions/datev-verbindung.ts";
@@ -99,7 +99,7 @@ function Uebersicht({ jahr, uebersicht, protokoll }: { jahr: number; uebersicht:
   const router = useRouter();
   const senden = useServerFn(sendDatev);
   const { busy, notice, run } = useAction();
-  const [auswahl, setAuswahl] = useState<DatevMonate["monate"][number] | null>(null);
+  const [wunsch, setWunsch] = useState<Sendewunsch | null>(null);
   const darfSenden = useRecht("exporte");
   const inhaber = useIstInhaber();
   const { umgebung, monate, entzogen } = uebersicht;
@@ -111,13 +111,12 @@ function Uebersicht({ jahr, uebersicht, protokoll }: { jahr: number; uebersicht:
   }, [laeuft, router]);
   const onSenden = (data: Auftrag) =>
     void run(async () => {
-      const { id } = await senden({ data });
+      await senden({ data });
       await router.navigate({
         to: "/exporte/datev",
         search: { jahr, monat: data.zeitraum, ...(umgebung === "sandbox" ? { umgebung } : {}) },
         resetScroll: false,
       });
-      if (id === null) await router.invalidate();
     }, "Beauftragt. Der Stand steht hier, auch wenn du die Seite verlässt.");
   const zeile = monate.find((m) => m.zeitraum === monat);
   return (
@@ -137,12 +136,17 @@ function Uebersicht({ jahr, uebersicht, protokoll }: { jahr: number; uebersicht:
       )}
       <NoticeBanner notice={notice} />
       <section className="card" aria-label="Monate">
-        <Monatsliste uebersicht={uebersicht} jahr={jahr} offen={monat} onSenden={darfSenden ? setAuswahl : null} />
+        <Monatsliste
+          uebersicht={uebersicht}
+          jahr={jahr}
+          offen={monat}
+          onSenden={darfSenden ? ({ zeitraum, titel }) => setWunsch({ art: "monat", zeitraum, titel }) : null}
+        />
       </section>
       {zeile && protokoll && (
-        <Monatsprotokoll key={zeile.monat} uebersicht={uebersicht} jahr={jahr} zeile={zeile} protokoll={protokoll} busy={busy} onSenden={onSenden} />
+        <Monatsprotokoll key={zeile.monat} uebersicht={uebersicht} jahr={jahr} zeile={zeile} protokoll={protokoll} busy={busy} onSenden={setWunsch} />
       )}
-      {auswahl && <SendenDialog uebersicht={uebersicht} jahr={jahr} monat={auswahl} onSenden={onSenden} onClose={() => setAuswahl(null)} />}
+      {wunsch && <SendenDialog uebersicht={uebersicht} jahr={jahr} wunsch={wunsch} onSenden={onSenden} onClose={() => setWunsch(null)} />}
     </div>
   );
 }

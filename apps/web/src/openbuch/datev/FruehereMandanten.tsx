@@ -20,7 +20,7 @@ export function FruehereMandanten({ laeufe }: { laeufe: readonly DatevUngeklaert
     <section className="card stack" aria-labelledby="datev-frueher-heading">
       <h2 id="datev-frueher-heading">Ungeklärt bei einem früheren Mandanten</h2>
       <p className="small muted" style={{ margin: 0 }}>
-        Diese Stapel gingen an Nummern, mit denen OpenBuch nicht mehr verbunden ist. Frag die Kanzlei von damals, ob sie da sind.
+        Diese Stapel gingen an Nummern, mit denen OpenBuch nicht mehr verbunden ist. Frag die Kanzlei von damals, was sie davon hat.
       </p>
       <NoticeBanner notice={notice} />
       <table className="report-table stack-table" aria-label="Ungeklärte Übertragungen">
@@ -52,12 +52,12 @@ export function FruehereMandanten({ laeufe }: { laeufe: readonly DatevUngeklaert
                       {meldung}
                     </span>
                   )}
-                  {darfSenden && (status === "ungewiss" || status === "teilweise") && (
+                  {darfSenden && (status === "ungewiss" || status === "doppelt") && (
                     <Entscheiden
                       status={status}
                       titel={titel}
-                      fragbar={false}
                       busy={busy}
+                      onFragen={null}
                       onEntscheiden={(was) =>
                         void run(async () => {
                           await entscheiden({ data: { id, was } });

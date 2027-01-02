@@ -70,6 +70,10 @@ test("Monat prüfen, senden und den Stand sehen", async () => {
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("Muster GmbH 1");
   await expect(dialog).toContainText("1 Datei");
+  // Der Monat begann, bevor OpenBuch hier Buch führte: Beide Folgen stehen da, und ohne Häkchen geht nichts
+  await expect(dialog).toContainText("OpenBuch kann nicht prüfen, ob die Kanzlei vorher schon etwas bekam");
+  await expect(dialog.getByRole("button", { name: "An DATEV senden" })).toBeDisabled();
+  await dialog.getByRole("checkbox").check();
   await bestaetigen(page, "An DATEV senden");
   const protokoll = page.getByRole("region", { name: MONAT });
   await expect(protokoll).toContainText("DATEV verarbeitet", { timeout: 60_000 });

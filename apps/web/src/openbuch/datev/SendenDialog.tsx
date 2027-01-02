@@ -2,7 +2,6 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
-import { Optionsfelder } from "../../components/Optionsfelder.tsx";
 import { errorMessage, formatDateTime } from "../../lib/format.ts";
 import { previewDatev, type sendDatev } from "../../server/functions/datev-verbindung.ts";
 import { mbText } from "../../components/datev/DatevBelegpaket.tsx";
@@ -10,55 +9,57 @@ import type { DatevMonate } from "../../server/modules/kanzleiversand/index.ts";
 import { anzahl, nummern, UMGEBUNG } from "./begriffe.ts";
 
 type Vorschau = Awaited<ReturnType<typeof previewDatev>>;
-type Dateiwahl = "vermerken" | "mitsenden";
 export type Auftrag = Parameters<typeof sendDatev>[0]["data"];
+/** Was jemand senden will, bevor er es bestätigt hat */
+export type Sendewunsch = { zeitraum: string; titel: string } & ({ art: "monat" | "erneut" } | { art: "belege"; quellen: string[] });
 
-const DATEIWAHL = [
-  { value: "vermerken", label: "Nur senden, was seitdem dazukam" },
-  { value: "mitsenden", label: "Alles senden" },
-] as const;
+const FRAGE = {
+  monat: (titel: string) => `${titel} an DATEV senden?`,
+  erneut: (titel: string) => `${titel} noch einmal ganz an DATEV senden?`,
+  belege: (titel: string) => `Beleg aus ${titel} an DATEV senden?`,
+};
 
-/** Prüfung vor dem Senden: was hinausgeht, was DATEV ablehnen würde und was im Monat noch offen ist */
+/** Prüfung vor jedem Senden: was hinausgeht, was DATEV ablehnen würde, was die Kanzlei schon haben kann und was daraus folgt */
 export function SendenDialog({
   uebersicht: { umgebung, mandant, mandantName, dienst },
   jahr,
-  monat,
+  wunsch: { titel, ...wahl },
   onSenden,
   onClose,
 }: {
   uebersicht: DatevMonate;
   jahr: number;
-  monat: { zeitraum: string; titel: string };
+  wunsch: Sendewunsch;
   onSenden: (auftrag: Auftrag) => void;
   onClose: () => void;
 }) {
   const pruefen = useServerFn(previewDatev);
   const [antwort, setAntwort] = useState<Vorschau | string | null>(null);
-  const [datei, setDatei] = useState<Dateiwahl | null>(null);
-  const { zeitraum } = monat;
+  const [auftrag] = useState({ umgebung, jahr, ...wahl });
   useEffect(() => {
-    pruefen({ data: { umgebung, jahr, zeitraum } }).then(setAntwort, (error: unknown) => setAntwort(errorMessage(error)));
-  }, [pruefen, umgebung, jahr, zeitraum]);
+    pruefen({ data: auftrag }).then(setAntwort, (error: unknown) => setAntwort(errorMessage(error)));
+  }, [pruefen, auftrag]);
   const vorschau = typeof antwort === "string" ? null : antwort;
   const sperren = vorschau?.befunde.filter((b) => b.schwere === "sperre") ?? [];
-  const rueckfrage = vorschau?.rueckfrage ?? null;
-  const gesperrt = !vorschau || sperren.length > 0 || (vorschau.datei !== null && datei === null);
+  const frueheres = vorschau?.frueheres ?? [];
+  const fragt = frueheres.length > 0 && sperren.length === 0;
   return (
     <ConfirmDialog
       open
-      title={`${monat.titel} an DATEV senden?`}
+      title={FRAGE[wahl.art](titel)}
       confirmLabel="An DATEV senden"
-      gesperrt={gesperrt}
-      {...(rueckfrage ? { danger: true, acknowledge: "Die Kanzlei hat in DATEV nachgesehen: Der Monat fehlt dort" } : {})}
+      gesperrt={!vorschau || sperren.length > 0 || vorschau.buchungen + vorschau.belege === 0}
+      danger={fragt}
+      {...(fragt ? { acknowledge: "Ich habe beide Folgen gelesen: Die Kanzlei hat davon nichts oder nichts mehr" } : {})}
       facts={[
         { label: "Mandant", value: `${mandantName} (${nummern(mandant)})`, strong: true },
         ...(umgebung === "sandbox" ? [{ label: "Umgebung", value: UMGEBUNG.sandbox }] : []),
-        ...(vorschau && dienst === "buchungen" ? [{ label: "Buchungen", value: vorschau.buchungen.toLocaleString("de-DE") }] : []),
+        ...(vorschau && dienst === "buchungen" && wahl.art !== "belege" ? [{ label: "Buchungen", value: vorschau.buchungen.toLocaleString("de-DE") }] : []),
         ...(vorschau
           ? [{ label: "Belege", value: vorschau.belege > 0 ? `${anzahl(vorschau.belege, "Datei", "Dateien")}, ${mbText(vorschau.bytes)}` : "keine" }]
           : []),
       ]}
-      onConfirm={() => onSenden({ umgebung, jahr, zeitraum, art: "monat", ...(datei ? { datei } : {}), ...(rueckfrage ? { bestaetigt: true } : {}) })}
+      onConfirm={() => onSenden({ ...auftrag, bestaetigt: fragt })}
       onClose={onClose}
     >
       {typeof antwort === "string" && <NoticeBanner notice={{ tone: "danger", text: antwort, ruhig: true }} />}
@@ -68,30 +69,36 @@ export function SendenDialog({
           {b.text}
         </div>
       ))}
-      {rueckfrage && (
-        <div className="banner banner-warn" role="note">
-          {rueckfrage.grund === "backup"
-            ? `OpenBuch wurde am ${formatDateTime(rueckfrage.am)} aus einem Backup wiederhergestellt. Was nach dem Backup hinausging, steht hier nicht.`
-            : "In DATEV liegt für diesen Monat schon ein Stapel von OpenBuch, der hier nicht als angekommen steht."}{" "}
-          Hat die Kanzlei den Monat und du sendest ihn, stehen alle Buchungen doppelt. Dann vermerk ihn im Monat mit „Schon anders übergeben“. Hat sie ihn nicht
-          und du sendest nicht, fehlen sie ihr.
-        </div>
+      {wahl.art === "erneut" && (
+        <p>Alle Buchungen des Monats gehen als neuer Stapel hinaus. Die früheren Übertragungen gelten dann als ersetzt, auch wenn DATEV den neuen ablehnt.</p>
       )}
-      {vorschau?.datei && (
-        <>
-          <div className="banner banner-warn" role="note">
-            {anzahl(vorschau.datei.buchungen, "Buchung steht", "Buchungen stehen")} schon in einem Stapel vom {formatDateTime(vorschau.datei.am)}
-            {vorschau.datei.person ? ` (${vorschau.datei.person})` : ""}. Hat die Kanzlei ihn, kämen diese Buchungen ein zweites Mal.
-          </div>
-          <Optionsfelder label="Was soll mitgehen?" options={DATEIWAHL} value={datei} onChange={setDatei} />
-        </>
-      )}
+      {fragt && <SchonHinaus frueheres={frueheres} />}
       {vorschau && sperren.length === 0 && <Hinweise vorschau={vorschau} />}
     </ConfirmDialog>
   );
 }
 
-function Hinweise({ vorschau: { befunde, offenes, mailversand, getrennt, schonUebertragen, buchungen } }: { vorschau: Vorschau }) {
+/** Was von diesem Monat schon hinausging oder hinausgegangen sein kann, und beide Folgen */
+function SchonHinaus({ frueheres }: { frueheres: Vorschau["frueheres"] }) {
+  return (
+    <>
+      <p>Von diesem Monat kann die Kanzlei schon etwas haben:</p>
+      <ul className="small" style={{ margin: 0, paddingInlineStart: 20 }}>
+        {frueheres.map(({ am, text }) => (
+          <li key={`${new Date(am).toISOString()} ${text}`}>
+            {formatDateTime(am)}: {text}
+          </li>
+        ))}
+      </ul>
+      <div className="banner banner-warn" role="note">
+        Hat sie etwas von dem, was jetzt hinausgeht, steht es danach doppelt bei ihr. Fehlt es ihr und du sendest es nicht, fehlt es in ihrer Buchführung. Frag
+        sie im Zweifel. Was sie schon hat, vermerkst du im Monat mit „Schon anders übergeben“.
+      </div>
+    </>
+  );
+}
+
+function Hinweise({ vorschau: { befunde, offenes, mailversand, getrennt } }: { vorschau: Vorschau }) {
   const offen = [
     offenes.umsaetze > 0 && anzahl(offenes.umsaetze, "Umsatz ohne Zuordnung", "Umsätze ohne Zuordnung"),
     offenes.belege > 0 && anzahl(offenes.belege, "Beleg nicht gebucht", "Belege nicht gebucht"),
@@ -112,10 +119,7 @@ function Hinweise({ vorschau: { befunde, offenes, mailversand, getrennt, schonUe
           ))}
         </ul>
       )}
-      <p className="small muted">
-        {schonUebertragen && buchungen > 0 ? "Was DATEV schon hat, geht nicht noch einmal mit. " : ""}
-        In DATEV lässt sich ein Stapel von hier aus nicht zurückholen.
-      </p>
+      <p className="small muted">In DATEV lässt sich ein Stapel von hier aus nicht zurückholen.</p>
     </>
   );
 }

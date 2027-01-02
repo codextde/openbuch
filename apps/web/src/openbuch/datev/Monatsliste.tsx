@@ -1,11 +1,24 @@
 import { Link } from "@tanstack/react-router";
 import { Status } from "../../components/Status.tsx";
 import type { DatevMonate } from "../../server/modules/kanzleiversand/index.ts";
-import { MONATSSTAND } from "./begriffe.ts";
+import { MONATSSTAND, vonHand } from "./begriffe.ts";
 
 type Zeile = DatevMonate["monate"][number];
 
-const vonAllen = (alle: number, offen: number) => (alle === 0 ? "–" : `${(alle - offen).toLocaleString("de-DE")} von ${alle.toLocaleString("de-DE")}`);
+/** Nur was bewiesen dort ist, zählt als „bei DATEV“; was ein Mensch bestätigt hat, steht daneben */
+function BeiDatev({ alle, offen, bestaetigt }: { alle: number; offen: number; bestaetigt: number }) {
+  if (alle === 0) return "–";
+  return (
+    <>
+      {(alle - offen - bestaetigt).toLocaleString("de-DE")} von {alle.toLocaleString("de-DE")}
+      {bestaetigt > 0 && (
+        <span className="small muted" style={{ display: "block" }}>
+          {bestaetigt.toLocaleString("de-DE")} von Hand bestätigt
+        </span>
+      )}
+    </>
+  );
+}
 
 /** Zwölf Monate mit dem, was DATEV hat; der Name öffnet das Protokoll darunter */
 export function Monatsliste({
@@ -38,7 +51,7 @@ export function Monatsliste({
       </thead>
       <tbody>
         {monate.map((m) => {
-          const { text, ...look } = MONATSSTAND[m.stand];
+          const { text, ...look } = vonHand(MONATSSTAND[m.stand], m.bestaetigt);
           return (
             <tr key={m.monat}>
               <th scope="row" data-label="Monat">
@@ -51,14 +64,20 @@ export function Monatsliste({
                   {m.titel}
                 </Link>
               </th>
-              {dienst === "buchungen" && <td data-label="Buchungen">{vonAllen(m.buchungen, m.buchungenOffen + m.unterwegs)}</td>}
-              <td data-label="Belege">{vonAllen(m.belege, m.belegeOffen)}</td>
+              {dienst === "buchungen" && (
+                <td data-label="Buchungen">
+                  <BeiDatev alle={m.buchungen} offen={m.buchungenOffen + m.unterwegs} bestaetigt={m.buchungenBestaetigt} />
+                </td>
+              )}
+              <td data-label="Belege">
+                <BeiDatev alle={m.belege} offen={m.belegeOffen} bestaetigt={m.belegeBestaetigt} />
+              </td>
               <td data-label="Stand">
                 <Status {...look}>{text}</Status>
               </td>
               {onSenden && (
                 <td>
-                  {sendbar(m) && m.stand !== "laeuft" && m.stand !== "ungewiss" && (
+                  {sendbar(m) && m.stand !== "laeuft" && m.stand !== "ungewiss" && m.stand !== "doppelt" && (
                     <button type="button" className="btn btn-sm" disabled={laeuft || entzogen} aria-label={`${m.titel} senden`} onClick={() => onSenden(m)}>
                       Senden
                     </button>

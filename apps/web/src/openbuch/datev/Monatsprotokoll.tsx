@@ -1,7 +1,6 @@
 import { Link, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
-import { ConfirmDialog } from "../../components/ConfirmDialog.tsx";
 import { EinklappAbschnitt } from "../../components/firma/EinklappAbschnitt.tsx";
 import { NewTabLink } from "../../components/NewTabLink.tsx";
 import { NoticeBanner } from "../../components/NoticeBanner.tsx";
@@ -11,15 +10,16 @@ import { useAction } from "../../lib/use-action.ts";
 import { decideDatev, markDatev } from "../../server/functions/datev-verbindung.ts";
 import type { DatevMonat, DatevMonate } from "../../server/modules/kanzleiversand/index.ts";
 import { useRecht } from "../rechte/use-recht.tsx";
-import { anzahl, BELEGSTAND, LAUFSTAND } from "./begriffe.ts";
+import { anzahl, BELEGSTAND, LAUFSTAND, nameUndZeit, vonHand } from "./begriffe.ts";
 import { Entscheiden, type Entscheidung } from "./Entscheiden.tsx";
-import type { Auftrag } from "./SendenDialog.tsx";
+import { Nebenwege } from "./Nebenwege.tsx";
+import type { Sendewunsch } from "./SendenDialog.tsx";
 
 type Lauf = DatevMonat["uebertragungen"][number];
 type Beleg = DatevMonat["belege"][number];
 type Zeile = DatevMonate["monate"][number];
 
-const Stand = ({ look: { text, ...rest } }: { look: StatusLook }) => (
+const Stand = ({ look: { text, ...rest } }: { look: StatusLook & { detail?: string } }) => (
   <Status {...rest} inline>
     {text}
   </Status>
@@ -39,7 +39,7 @@ export function Monatsprotokoll({
   zeile: Zeile;
   protokoll: DatevMonat;
   busy: boolean;
-  onSenden: (auftrag: Auftrag) => void;
+  onSenden: (wunsch: Sendewunsch) => void;
 }) {
   const router = useRouter();
   const darfSenden = useRecht("exporte");
@@ -48,12 +48,18 @@ export function Monatsprotokoll({
   const aktion = useAction();
   const [zeigtDa, setZeigtDa] = useState(false);
   const wahl = { umgebung, jahr, zeitraum: zeile.zeitraum };
+  const wunsch = { zeitraum: zeile.zeitraum, titel: zeile.titel };
   const gesperrt = busy || aktion.busy || zeile.stand === "laeuft";
-  const danach = (tun: () => Promise<unknown>) =>
-    void aktion.run(async () => {
-      await tun();
+  /** Liefert `tun` einen Text, steht er danach als Meldung da */
+  const danach = async (tun: () => Promise<unknown>) => {
+    // let: die Antwort für die Person, die geklickt hat
+    let antwort: unknown = null;
+    const geklappt = await aktion.run(async () => {
+      antwort = await tun();
       await router.invalidate();
     });
+    if (geklappt && typeof antwort === "string") aktion.setNotice({ tone: "info", text: antwort });
+  };
   const offen = protokoll.belege.filter((b) => !b.fertig);
   const ohneVerweis = protokoll.belege.filter((b) => b.ohneVerweis);
   const { vermerk } = protokoll;
@@ -69,6 +75,12 @@ export function Monatsprotokoll({
         darfSenden={darfSenden}
         busy={aktion.busy}
         onEntscheiden={(id, was) => danach(() => entscheiden({ data: { id, was } }))}
+        onFragen={(id) =>
+          danach(async () => {
+            const { antwort } = await entscheiden({ data: { id, was: "nachsehen" } });
+            return antwort;
+          })
+        }
       />
       {offen.length > 0 && (
         <div>
@@ -78,7 +90,7 @@ export function Monatsprotokoll({
             belege={offen}
             {...(darfSenden && !gesperrt
               ? {
-                  onSenden: (quelleId: string) => onSenden({ ...wahl, art: "belege", quellen: [quelleId] }),
+                  onSenden: (quelleId: string) => onSenden({ ...wunsch, art: "belege", quellen: [quelleId] }),
                   onErledigt: (quelle: string) => danach(() => vermerken({ data: { ...wahl, was: "beleg", quelle } })),
                 }
               : {})}
@@ -89,7 +101,8 @@ export function Monatsprotokoll({
         <div>
           <h3>{anzahl(ohneVerweis.length, "Beleg ist", "Belege sind")} nicht verknüpft</h3>
           <p className="small muted">
-            Kommt ein Beleg erst nach dem Stapel an, steht bei DATEV die Buchung ohne Bild und das Bild ohne Buchung, bis die Kanzlei beides von Hand verknüpft.
+            Kam ein Beleg erst nach dem Stapel an oder hat die Kanzlei die Buchungen als Datei, steht bei DATEV die Buchung ohne Bild und das Bild ohne Buchung,
+            bis sie beides von Hand verknüpft.
           </p>
           <Belege
             titel="Nicht verknüpfte Belege"
@@ -117,7 +130,7 @@ export function Monatsprotokoll({
           gesperrt={gesperrt}
           mitErneut={dienst === "buchungen" && schonGesendet}
           vermerk={zeile.buchungenOffen > 0 || offen.length > 0 ? vermerk : null}
-          onErneut={() => onSenden({ ...wahl, art: "erneut" })}
+          onErneut={() => onSenden({ ...wunsch, art: "erneut" })}
           onVermerk={(buchungen) => danach(() => vermerken({ data: { ...wahl, was: "monat", buchungen } }))}
         />
       )}
@@ -145,6 +158,7 @@ function Uebertragungen({
   darfSenden,
   busy,
   onEntscheiden,
+  onFragen,
 }: {
   laeufe: Lauf[];
   titel: string;
@@ -152,6 +166,7 @@ function Uebertragungen({
   darfSenden: boolean;
   busy: boolean;
   onEntscheiden: (id: string, was: Entscheidung) => void;
+  onFragen: (id: string) => void;
 }) {
   if (laeufe.length === 0) return <p className="muted">Von diesem Monat ging noch nichts an DATEV.</p>;
   return (
@@ -189,7 +204,7 @@ function Uebertragungen({
               )}
             </td>
             <td data-label="Stand">
-              <Stand look={LAUFSTAND[lauf.status]} />
+              <Stand look={vonHand(LAUFSTAND[lauf.status], lauf.entschieden)} />
               {lauf.meldung && (
                 <span className="small" style={{ display: "block" }}>
                   {lauf.meldung} <Hilfe {...lauf} />
@@ -200,8 +215,14 @@ function Uebertragungen({
                   Nächster Versuch {formatDateTime(lauf.naechsterLauf)}
                 </span>
               )}
-              {darfSenden && (lauf.status === "ungewiss" || lauf.status === "teilweise") && (
-                <Entscheiden status={lauf.status} titel={titel} fragbar busy={busy} onEntscheiden={(was) => onEntscheiden(lauf.id, was)} />
+              {darfSenden && (lauf.status === "ungewiss" || (lauf.status === "doppelt" && !lauf.entschieden)) && (
+                <Entscheiden
+                  status={lauf.status}
+                  titel={titel}
+                  busy={busy}
+                  onFragen={lauf.status === "ungewiss" && lauf.fragbar ? () => onFragen(lauf.id) : null}
+                  onEntscheiden={(was) => onEntscheiden(lauf.id, was)}
+                />
               )}
             </td>
           </tr>
@@ -251,8 +272,13 @@ function Belege({
               </span>
             </th>
             <td data-label="Stand">
-              <Stand look={b.status ? BELEGSTAND[b.status] : { text: "Noch nicht gesendet", tone: "warn" }} />
+              <Stand look={b.status ? vonHand(BELEGSTAND[b.status], b.bestaetigt) : { text: "Noch nicht gesendet", tone: "warn" }} />
               {b.am && <span className="small muted"> {formatDateTime(b.am)}</span>}
+              {b.verknuepft && (
+                <span className="small muted" style={{ display: "block" }}>
+                  Verknüpft laut {nameUndZeit(b.verknuepft)}
+                </span>
+              )}
               {b.code === "DCO01012" && (
                 <span className="small muted" style={{ display: "block" }}>
                   Lag schon bei DATEV.
@@ -304,86 +330,4 @@ function Quelle({ beleg: { art, quelleId, name } }: { beleg: Beleg }) {
       </Link>
     );
   return name;
-}
-
-function Nebenwege({
-  titel,
-  gesperrt,
-  mitErneut,
-  vermerk,
-  onErneut,
-  onVermerk,
-}: {
-  titel: string;
-  gesperrt: boolean;
-  mitErneut: boolean;
-  vermerk: DatevMonat["vermerk"];
-  onErneut: () => void;
-  onVermerk: (buchungen: number) => void;
-}) {
-  const [frage, setFrage] = useState<"erneut" | "vermerk" | null>(null);
-  return (
-    <div className="actions">
-      {vermerk && (
-        <button type="button" className="btn" disabled={gesperrt} onClick={() => setFrage("vermerk")}>
-          Schon anders übergeben
-        </button>
-      )}
-      {mitErneut && (
-        <button type="button" className="btn" disabled={gesperrt} onClick={() => setFrage("erneut")}>
-          Ganzen Monat noch einmal senden
-        </button>
-      )}
-      {vermerk && (
-        <ConfirmDialog
-          open={frage === "vermerk"}
-          title={`${titel} als übergeben vermerken?`}
-          confirmLabel="Als übergeben vermerken"
-          onConfirm={() => onVermerk(vermerk.buchungen)}
-          onClose={() => setFrage(null)}
-        >
-          <Vermerkfolgen {...vermerk} />
-        </ConfirmDialog>
-      )}
-      <ConfirmDialog
-        open={frage === "erneut"}
-        title={`${titel} noch einmal ganz an DATEV senden?`}
-        confirmLabel="Noch einmal senden"
-        danger
-        acknowledge="Die Kanzlei hat den früheren Stapel gelöscht, nicht verarbeitet oder nie bekommen"
-        onConfirm={onErneut}
-        onClose={() => setFrage(null)}
-      >
-        <p>
-          Alle Buchungen des Monats gehen als neuer Stapel hinaus, und die früheren Übertragungen gelten als ersetzt. Verarbeitet die Kanzlei beide, steht jede
-          Buchung doppelt.
-        </p>
-      </ConfirmDialog>
-    </div>
-  );
-}
-
-/** Was vermerkt wird und was offen bleibt: Nachgebuchtes hat die Kanzlei mit einer früheren Datei nicht bekommen */
-function Vermerkfolgen({ am, buchungen, spaeter }: NonNullable<DatevMonat["vermerk"]>) {
-  const fehlen = "Fehlt der Kanzlei davon doch etwas, sendet OpenBuch es nicht mehr.";
-  if (buchungen === 0) return <p>Die offenen Belege dieses Monats gelten dann als übergeben, und OpenBuch sendet sie nicht mehr.</p>;
-  if (!am)
-    return (
-      <p>
-        {anzahl(buchungen, "Buchung gilt", "Buchungen gelten")} dann als übergeben, samt Belegen. Ein Stapel aus OpenBuch ist dafür nicht vermerkt. {fehlen}
-      </p>
-    );
-  return (
-    <>
-      <p>
-        {anzahl(buchungen, "Buchung", "Buchungen")} aus dem Stapel vom {formatDateTime(am)} {buchungen === 1 ? "gilt" : "gelten"} dann als übergeben, samt
-        Belegen. {fehlen}
-      </p>
-      {spaeter > 0 && (
-        <p>
-          {anzahl(spaeter, "Buchung kam", "Buchungen kamen")} erst danach dazu und {spaeter === 1 ? "bleibt" : "bleiben"} offen, bis du sie sendest.
-        </p>
-      )}
-    </>
-  );
 }
