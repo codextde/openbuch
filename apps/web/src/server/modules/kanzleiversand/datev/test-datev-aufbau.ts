@@ -30,21 +30,15 @@ export async function datevAufbau(kontiere: (angaben: typeof BELEG) => Parameter
   const m = await import("../index.ts");
   await legeFirmaAn(sql);
 
+  const { openBooks, post } = await import("../../buchhaltung/index.ts");
+  const { withActor } = await import("../../../db/actor.ts");
   const buche = (text: string, tag = "2026-03-15") =>
-    sql.begin(async (tx) => {
-      const [eintrag] = await tx`insert into journal_entries (date, description, source_type, source_id, kontenrahmen)
-        values (${tag}, ${text}, 'manuell', gen_random_uuid(), 'SKR03') returning id`;
-      const id = eintrag!.id as string;
-      await tx`insert into journal_lines (entry_id, account, debit, credit) values (${id}, '4120', 300000, 0), (${id}, '1740', 0, 300000)`;
-      await tx`update journal_entries set locked_at = now() where id = ${id}`;
-      return id;
-    });
-  /** Als hätte ein Backup sie nie gekannt */
-  const vergiss = (id: string) =>
-    sql.begin(async (tx) => {
-      await tx`set local session_replication_role = replica`;
-      await tx`delete from journal_lines where entry_id = ${id}`;
-      await tx`delete from journal_entries where id = ${id}`;
+    withActor(ACTOR, async (tx) => {
+      const lines = [
+        { account: "4120", debit: 300_000, credit: 0, taxCode: null },
+        { account: "1740", debit: 0, credit: 300_000, taxCode: null },
+      ];
+      return post(tx, await openBooks(tx), { date: tag, description: text, sourceType: "manuell", sourceId: crypto.randomUUID(), lines });
     });
 
   const belege = await import("../../belege/index.ts");
@@ -116,7 +110,7 @@ export async function datevAufbau(kontiere: (angaben: typeof BELEG) => Parameter
     await sql.end();
   };
   return {
-    ...{ sql, m, datev, beleg, buche, vergiss, verbinde, leereStand, beginne, sende, lauf, gesendet, vergehen, zeile, maerz, protokoll },
+    ...{ sql, m, datev, beleg, buche, verbinde, leereStand, beginne, sende, lauf, gesendet, vergehen, zeile, maerz, protokoll },
     ...{ vorschau, frueheres, stoere, anzahl, entscheide, unklar, andererServer, schliessen },
   };
 }

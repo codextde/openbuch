@@ -168,7 +168,7 @@ function Uebertragungen({
   onEntscheiden: (id: string, was: Entscheidung) => void;
   onFragen: (id: string) => void;
 }) {
-  if (laeufe.length === 0) return <p className="muted">Von diesem Monat ging noch nichts an DATEV.</p>;
+  if (laeufe.length === 0) return <p className="muted">OpenBuch hat zu diesem Monat keine Übertragung vermerkt.</p>;
   return (
     <table className="report-table stack-table" aria-label="Übertragungen">
       <thead>

@@ -26,6 +26,13 @@ describe.skipIf(!testDatabaseUrl)("Was die Kanzlei schon haben kann (Postgres)",
   afterAll(() => t?.schliessen());
   beforeEach(() => t.beginne());
 
+  /** Als hätte ein Backup sie nie gekannt */
+  const vergiss = (id: string) =>
+    t.sql.begin(async (tx) => {
+      await tx`set local session_replication_role = replica`;
+      await tx`delete from journal_lines where entry_id = ${id}`;
+      await tx`delete from journal_entries where id = ${id}`;
+    });
   const lade = (zeitraum?: string) => auswertungen.datevExport(2026, new Date(), { ...WER, festhalten: false }, zeitraum);
   /** DATEV hat genau diese Aufträge nicht mehr in seiner Liste */
   const verschwunden = () => {
@@ -62,7 +69,7 @@ describe.skipIf(!testDatabaseUrl)("Was die Kanzlei schon haben kann (Postgres)",
       await expect(t.sende()).rejects.toThrow(FRAGT);
       await expect(t.sende({ art: "erneut" })).rejects.toThrow(FRAGT);
       await expect(t.sende({ bestaetigt: true })).resolves.toMatchObject({ id: expect.any(String) });
-      if (typeof ergebnis === "string") await t.vergiss(ergebnis);
+      if (typeof ergebnis === "string") await vergiss(ergebnis);
       await t.sql`delete from openbuch_kanzleisendungen`;
     });
 
@@ -77,7 +84,7 @@ describe.skipIf(!testDatabaseUrl)("Was die Kanzlei schon haben kann (Postgres)",
       expect(uebernommen).toMatchObject({ person: ACTOR, von: "2026-03-01", bis: "2026-03-31" });
       expect(uebernommen!.buchungen.toSorted()).toEqual(gemerkt!.buchungen.toSorted());
       expect((await t.protokoll()).vermerk).toMatchObject({ buchungen: 3, spaeter: 1 });
-      await t.vergiss(spaet);
+      await vergiss(spaet);
     });
 
     it("aber nicht nach einer Datei ohne Buchungen dieses Monats und nicht nach einer Ablehnung", async () => {
@@ -105,7 +112,7 @@ describe.skipIf(!testDatabaseUrl)("Was die Kanzlei schon haben kann (Postgres)",
     await expect(t.m.vermerkeUebergeben(ACTOR, { ...MAERZ, was: "monat", buchungen: 4 })).rejects.toThrow("hat sich geändert");
     await t.m.vermerkeUebergeben(ACTOR, { ...MAERZ, was: "monat", buchungen: 3 });
     expect(await t.maerz()).toMatchObject({ buchungenOffen: 1, buchungenBestaetigt: 3 });
-    await t.vergiss(spaet);
+    await vergiss(spaet);
     // Der Beleg liegt seit der ersten Übertragung bei DATEV; ob die Buchungen der Kanzlei auf ihn verweisen, weiß nur sie
     expect(await t.maerz()).toMatchObject({ stand: "unvollstaendig", belegeOhneVerweis: 1 });
     await t.m.vermerkeUebergeben(ACTOR, { ...MAERZ, was: "verknuepft", quelle: t.beleg });
@@ -281,12 +288,12 @@ describe.skipIf(!testDatabaseUrl)("Was die Kanzlei schon haben kann (Postgres)",
       await danach();
       verschwunden();
       // Der Bankimport holt Verlorenes wieder: eine neue Buchung, jünger als das Backup, aber im alten Monat
-      await t.vergiss(verloren);
+      await vergiss(verloren);
       const wieder = await t.buche("Bankimport", "2026-03-20");
       expect(await t.frueheres()).toEqual([expect.stringContaining("OpenBuch kann nicht prüfen, ob die Kanzlei vorher schon etwas bekam")]);
       await expect(t.sende()).rejects.toThrow(FRAGT);
       expect(t.anzahl(POST)).toBe(1);
-      await t.vergiss(wieder);
+      await vergiss(wieder);
     });
 
     it("fragt nicht nach Monaten, die erst danach beginnen", async () => {
