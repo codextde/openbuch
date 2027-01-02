@@ -1,25 +1,13 @@
 import { type Cents, formatEuro } from "@haben/core";
 import type { MovementKind } from "../importvertrag/types.ts";
 import { normalizeText } from "../text.ts";
-import {
-  artSchluessel,
-  AUSGELASSEN,
-  type Entscheidung,
-  festeArt,
-  fremdbetrag,
-  gekuerzt,
-  type KartenBuchung,
-  type KartenWissen,
-  type Richtung,
-  wirkung,
-} from "./karten-lesart.ts";
+import { fremdbetrag, gekuerzt, type KartenBuchung, type Richtung } from "./karten-lesart.ts";
 import type { PliantBuchung } from "./pliant.ts";
 import type { PspBewegung } from "./psp-lieferung.ts";
 
 /*
- * Richtung der Buchungen von Pliant. Nach jeder Buchung nennt Pliant das Guthaben, und die Anleitung legt fest, wie es läuft: Eine
- * Aufladung erhöht es, ein Kauf senkt es. Der Unterschied zur Buchung davor belegt Betrag und Richtung. Passt er nicht zum Betrag,
- * wartet die Buchung, auch nach einer Antwort. Nur wo Pliant kein Guthaben nennt, zählen die beschriebene Art und die Antwort dazu.
+ * Was OpenBuch aus den Buchungen von Pliant liest. Nach jeder Buchung nennt Pliant das Guthaben, und die Anleitung legt fest, wie es
+ * läuft: Eine Aufladung erhöht es, ein Kauf senkt es. Der Unterschied zur Buchung davor belegt Betrag und Richtung.
  */
 
 interface Art {
@@ -72,28 +60,39 @@ function benannt(b: PliantBuchung, betrag: Cents): Pick<Art, "kind" | "text"> {
 
 export interface PliantKarte extends KartenBuchung {
   buchung: PliantBuchung;
-  /** Was die Buchung am Guthaben änderte; null, wenn Pliant es nicht nennt */
-  unterschied: Cents | null;
-  /** Gebühr für eine andere Währung, ohne Vorzeichen */
+  /** Gebühr für eine andere Währung, ohne Vorzeichen; `gebuehr` ist sie nur, wenn das Guthaben zusätzlich um sie sank */
   waehrungsgebuehr: Cents;
 }
 
 const euro = (wert: { value: number; currency: string } | null | undefined): Cents | null => (wert?.currency === "EUR" ? wert.value : null);
 
+/** Warum das Guthaben eine Buchung nicht belegt oder was OpenBuch an ihr nicht kennt */
+function hinweis(b: PliantBuchung, art: Art & { unbekannt?: true }, genannt: Cents | null, bewegt: Cents | null, passt: boolean): string {
+  const waehrung = b.amount.currency.slice(0, 10);
+  if (bewegt !== null && !passt) {
+    const nennt = genannt === null ? `einen Betrag in ${waehrung}` : formatEuro(genannt);
+    return `Pliant nennt für „${art.text}“ ${nennt}, dabei ${bewegt === 0 ? "blieb das Guthaben gleich" : `änderte sich das Guthaben um ${formatEuro(bewegt)}`}.`;
+  }
+  if (genannt === null) return `Pliant nennt für diese Buchung keinen Betrag in Euro (${waehrung}).`;
+  return art.unbekannt ? `Pliant nennt die Art „${lesbar(schluessel(b))}“, die OpenBuch nicht kennt.` : "";
+}
+
 /** Buchungen, die das Guthaben bewegen; eine über 0 wie die Prüfung einer Karte zählt nicht */
 export function pliantKarten(buchungen: readonly PliantBuchung[]): PliantKarte[] {
   return buchungen.flatMap((b): PliantKarte[] => {
     const [danach, genannt, { umsatz: u }] = [euro(b.balanceAfter), euro(b.amount), b];
-    const unterschied = danach === null || b.vorher === null ? null : danach - b.vorher;
-    if (b.amount.value === 0 && !unterschied) return [];
+    const bewegt = danach === null || b.vorher === null ? null : danach - b.vorher;
+    if (b.amount.value === 0 && !bewegt) return [];
     const haendler = u?.merchantData?.displayName || u?.merchantRawData?.merchantLegalName || u?.merchantRawData?.merchantNameOther || "";
     const original = u?.transactionAmount ? fremdbetrag(u.transactionAmount.currency, u.transactionAmount.value) : "";
     const art = artVon(b);
+    const waehrungsgebuehr = Math.abs(euro(b.fxFee?.fxFeeAmount) ?? 0);
+    const gebuehr = bewegt === null || !genannt ? undefined : [0, waehrungsgebuehr].find((g) => Math.abs(bewegt + g) === Math.abs(genannt));
     return [
       {
-        ...{ buchung: b, id: b.accountEntryId, tag: b.bookingDate, name: gekuerzt(normalizeText(haendler), 200), genannt, unterschied },
-        ...{ art: artSchluessel(schluessel(b), genannt ?? 1), richtung: art.richtung, unbekannt: Boolean(art.unbekannt), bezeichnung: art.text },
-        waehrungsgebuehr: Math.abs(euro(b.fxFee?.fxFeeAmount) ?? 0),
+        ...{ buchung: b, id: b.accountEntryId, tag: b.bookingDate, name: gekuerzt(normalizeText(haendler), 200), genannt, bewegt, waehrungsgebuehr },
+        ...{ richtung: art.richtung, umkehrbar: art === ARTEN["TRANSACTION/PURCHASE"], gebuehr: gebuehr ?? 0 },
+        hinweis: hinweis(b, art, genannt, bewegt, gebuehr !== undefined),
         als: (betrag) => {
           const { kind, text } = benannt(b, betrag);
           return { kind, text: normalizeText([text, gekuerzt(u?.comment ?? "", 300), original].filter(Boolean).join(" · ")) };
@@ -103,67 +102,16 @@ export function pliantKarten(buchungen: readonly PliantBuchung[]): PliantKarte[]
   });
 }
 
-function amGuthaben(b: PliantKarte): Entscheidung | null {
-  const { unterschied, genannt, waehrungsgebuehr } = b;
-  if (unterschied === null || genannt === null || genannt === 0) return null;
-  const extra = [0, waehrungsgebuehr].find((g) => Math.abs(unterschied + g) === Math.abs(genannt));
-  return extra === undefined ? null : { ergebnis: "gebucht", beleg: "guthaben", betrag: unterschied + extra, gebuehr: 0 - extra };
-}
-
-/** Warum das Guthaben eine Buchung nicht belegt */
-function widerspruch(b: PliantKarte, unterschied: Cents): string {
-  const nennt = b.genannt === null ? `einen Betrag in ${b.buchung.amount.currency.slice(0, 10)}` : formatEuro(b.genannt);
-  const bewegt = unterschied === 0 ? "blieb das Guthaben gleich" : `änderte sich das Guthaben um ${formatEuro(unterschied)}`;
-  return `Pliant nennt für „${b.bezeichnung}“ ${nennt}, dabei ${bewegt}.`;
-}
-
-/** Entscheidet jede Buchung für sich; was das Guthaben nicht belegt, wartet, auch wenn eine Antwort zu seiner Art vorliegt */
-export function pliantEntscheide(karten: readonly PliantKarte[], wissen: KartenWissen): Map<string, Entscheidung> {
-  const entscheide = (b: PliantKarte): Entscheidung => {
-    const belegt = amGuthaben(b);
-    const imKonto = wissen.uebernommen.get(b.id);
-    if (imKonto !== undefined) {
-      const gebuehr = belegt?.ergebnis === "gebucht" && Math.sign(belegt.betrag) === Math.sign(imKonto) ? belegt.gebuehr : 0;
-      const betrag = wissen.einzeln.get(b.id)?.unterschied ?? (b.genannt === null ? imKonto : Math.sign(imKonto) * Math.abs(b.genannt));
-      return { ergebnis: "gebucht", beleg: b.unterschied === null ? "art" : "guthaben", betrag, gebuehr };
-    }
-    const einzeln = wissen.einzeln.get(b.id);
-    if (einzeln?.richtung === 0) return { ergebnis: "ausgelassen", grund: AUSGELASSEN };
-    if (belegt) return belegt;
-    if (b.unterschied !== null) {
-      // Die Antwort galt dem, was das Guthaben damals zeigte
-      if (einzeln && einzeln.unterschied === b.unterschied && b.unterschied !== 0)
-        return { ergebnis: "gebucht", beleg: "antwort", betrag: b.unterschied, gebuehr: 0 };
-      return { ergebnis: "wartet", braucht: "guthaben", grund: widerspruch(b, b.unterschied), unterschied: b.unterschied };
-    }
-    if (b.genannt === null) {
-      return { ergebnis: "wartet", braucht: "hand", grund: `Pliant nennt für eine Buchung keinen Betrag in Euro (${b.buchung.amount.currency.slice(0, 10)}).` };
-    }
-    const nachArt = festeArt(b) ? wirkung(b, "minus") : null;
-    if (nachArt !== null) return { ergebnis: "gebucht", beleg: "art", betrag: nachArt, gebuehr: 0 };
-    const antwort = wissen.antworten[b.art];
-    if (antwort === 0) return { ergebnis: "ausgelassen", grund: AUSGELASSEN };
-    if (antwort) return { ergebnis: "gebucht", beleg: "antwort", betrag: antwort * Math.abs(b.genannt), gebuehr: 0 };
-    const grund = b.unbekannt
-      ? `Pliant nennt die Art „${lesbar(schluessel(b.buchung))}“, die OpenBuch nicht kennt.`
-      : festeArt(b)
-        ? `„${b.bezeichnung}“ kommt hier ${b.genannt < 0 ? "mit" : "ohne"} Minus. Das passt nicht zur Art, und ein Guthaben nennt Pliant nicht.`
-        : `Pliant beschreibt bei „${b.bezeichnung}“ nicht, in welche Richtung das Geld geht, und nennt kein Guthaben.`;
-    return { ergebnis: "wartet", braucht: "art", grund };
-  };
-  return new Map(karten.map((b) => [b.id, entscheide(b)]));
-}
-
 /** `karten`: alle gelesenen, um eine Erstattung mit ihrem Kauf zu verbinden */
-export function pliantBewegung(b: PliantKarte, { betrag, gebuehr }: { betrag: Cents; gebuehr: Cents }, karten: readonly PliantKarte[]): PspBewegung {
-  const { buchung, waehrungsgebuehr: fx, name } = b;
+export function pliantBewegung(b: PliantKarte, betrag: Cents, karten: readonly PliantKarte[]): PspBewegung {
+  const { buchung, waehrungsgebuehr: fx, gebuehr, name } = b;
   const { kind, text } = b.als(betrag);
   const enthalten = gebuehr === 0 && fx !== 0 ? ` · Währungsgebühr ${formatEuro(fx)}` : "";
   const kauf = buchung.umsatz?.linkedTransactionId;
   // Liegt der Kauf vor dem Zeitraum, steht hier die Nummer seines Umsatzes bei Pliant
   const bezug = kauf ? (karten.find((k) => k.buchung.transactionId === kauf)?.id ?? kauf) : undefined;
   return {
-    ...{ id: b.id, kind, tag: b.tag!, betrag, gebuehr, text: `${text}${enthalten}` },
+    ...{ id: b.id, kind, tag: b.tag!, betrag, gebuehr: 0 - gebuehr, text: `${text}${enthalten}` },
     ...(name ? { name } : {}),
     referenzen: { providerReference: buchung.transactionId ?? b.id, eventCode: schluessel(buchung), ...(bezug ? { relatedEventId: bezug } : {}) },
   };

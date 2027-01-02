@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { BelegdateiFehler, BelegdateiZuGross } from "./belegdatei.ts";
-import { type Entscheidung, kartenFrage } from "./karten-lesart.ts";
+import { entscheideKarten, type KartenLage, LESARTEN } from "./karten-lesart.ts";
 import { type PleoAttrappe, pleoAttrappe, pleoFetch, PLEO_FIRMA, type PleoTestbuchung } from "./pleo-attrappe.ts";
-import { pleoBewegung, pleoEntscheide, pleoKarten, type PleoLage } from "./pleo-richtung.ts";
+import { pleoBewegung, pleoKarten } from "./pleo-richtung.ts";
 import { pleoClient } from "./pleo.ts";
 import { pspLieferung } from "./psp-lieferung.ts";
 
@@ -26,198 +26,45 @@ const ALLTAG = [
   buchung("b9", "REIMBURSEMENT/REIMBURSEMENT_TO_EMPLOYEE", -2_500),
 ];
 
-const LEER = {
-  antworten: {},
-  einzeln: new Map(),
-  uebernommen: new Map<string, number>(),
-  belegt: false,
-  neu: new Set<string>(),
-  unterschied: null,
-  proben: [],
-};
-const entscheide = async (a: PleoAttrappe, lage: Partial<PleoLage>, einzelnOffen?: Set<string>) => {
+const OFFEN: KartenLage = { lesarten: LESARTEN, vorzeichen: true, antworten: new Map() };
+/** `unterschied`: was alle Buchungen am Guthaben änderten; ohne ist es das erste, in dem sie schon steckten */
+const entscheide = async (a: PleoAttrappe, lage: Partial<KartenLage> = {}, unterschied?: number) => {
   const karten = pleoKarten(await gelesen(a));
-  const ergebnis = pleoEntscheide(karten, { ...LEER, lesart: null, ...lage }, einzelnOffen);
-  return { karten, ...ergebnis, kurz: kurz(ergebnis.entscheidungen) };
+  const lauf = unterschied === undefined ? { erste: karten, neue: [] } : { erste: [], neue: karten };
+  const abschnitte = { ...lauf, offene: [], unterschied: unterschied === undefined ? null : { offene: 0, alle: unterschied } };
+  const { lesarten, betraege } = entscheideKarten(abschnitte, { ...OFFEN, vorzeichen: a.vorzeichen !== "ohne", ...lage });
+  return { lesarten, betraege: Object.fromEntries(betraege) };
 };
-/** Betrag und Beleg einer gebuchten, sonst was der Buchung fehlt */
-const kurz = (e: ReadonlyMap<string, Entscheidung>) =>
-  Object.fromEntries(
-    [...e].map(([id, x]) => [id, x.ergebnis === "gebucht" ? `${x.betrag} ${x.beleg}` : x.ergebnis === "wartet" ? `wartet ${x.braucht}` : x.ergebnis]),
-  );
+const summe = (buchungen: readonly PleoTestbuchung[]) => buchungen.reduce((s, b) => s + b.wirkung, 0);
 
-describe("Richtung der Beträge", () => {
+describe("Richtung der Beträge bei Pleo", () => {
+  const wirkungen = Object.fromEntries(ALLTAG.map((b) => [b.id, b.wirkung]));
+
   it.each(["minus", "plus"] as const)("liest dieselben Umsätze, wenn Pleo Abgänge mit „%s“ nennt", async (vorzeichen) => {
     const a = pleoAttrappe({ vorzeichen, buchungen: ALLTAG });
-    expect(kartenFrage(pleoKarten(await gelesen(a)))).toMatchObject({
-      vorausgewaehlt: true,
-      belegt: vorzeichen,
-      antworten: [{ lesart: vorzeichen, dagegen: 0 }, {}],
-    });
-    const {
-      entscheidungen,
-      belegt,
-      frage,
-      kurz: k,
-    } = await entscheide(a, { lesart: vorzeichen, antworten: { [`CARD_PURCHASE/ ${vorzeichen === "minus" ? "ohne" : "mit"} Minus`]: 1 } });
-    expect([belegt, frage]).toEqual([true, null]);
-    expect([...entscheidungen].map(([id, e]) => [id, e.ergebnis === "gebucht" && e.betrag])).toEqual(
-      expect.arrayContaining(ALLTAG.map((b) => [b.id, b.wirkung])),
-    );
-    expect([k.b1, k.b2, k.b3, k.b5, k.b6]).toEqual(["50000 art", "-1190 lesart", "1190 lesart", "300 antwort", "-3900 art"]);
+    expect(await entscheide(a, {}, summe(ALLTAG))).toEqual({ lesarten: [vorzeichen], betraege: wirkungen });
+    // Belegt ein späterer Kauf die Lesart, gilt sie auch für alles davor
+    expect(await entscheide(a, { lesarten: [vorzeichen] })).toEqual({ lesarten: [vorzeichen], betraege: wirkungen });
   });
 
-  it("übernimmt ohne Antwort nur, was seine Art belegt; die übrigen warten", async () => {
-    const { kurz: k, frage } = await entscheide(pleoAttrappe({ buchungen: ALLTAG }), {});
-    expect(k).toMatchObject({ b1: "50000 art", b2: "wartet lesart", b3: "wartet lesart", b5: "wartet lesart", b7: "-990 art" });
-    expect(frage).toMatchObject({ anlass: "" });
-    // Widersprechen sich schon die Arten, belegt keine etwas
-    const umgekehrt = pleoAttrappe({ buchungen: [ALLTAG[0]!, buchung("x", "WALLET/LOAD", -70), ALLTAG[1]!] });
-    expect((await entscheide(umgekehrt, {})).kurz).toEqual({ b1: "wartet lesart", x: "wartet lesart", b2: "wartet lesart" });
-  });
-
-  it("braucht ohne Vorzeichen für jeden Kauf das Guthaben oder eine eigene Antwort", async () => {
-    const buchungen = [buchung("load", "WALLET/LOAD", 200_000), buchung("k1", "CARD_PURCHASE/ONLINE", -5_000), buchung("e", "CARD_PURCHASE/ONLINE", 30_000)];
+  it("nimmt ohne Vorzeichen die Art der Buchung, lässt ältere Käufe aber offen, weil eine Erstattung genauso aussieht", async () => {
+    const buchungen = [buchung("load", "WALLET/LOAD", 9_000), buchung("k", "CARD_PURCHASE/ONLINE", -500), buchung("n", "NEUES/ETWAS", -700)];
     const a = pleoAttrappe({ vorzeichen: "ohne", buchungen });
-    const neu = new Set(["k1", "e"]);
-    const gemischt = await entscheide(a, { lesart: "ohne", neu, unterschied: 25_000 });
-    expect([gemischt.kurz, gemischt.frage]).toEqual([{ load: "200000 art", k1: "wartet einzeln", e: "wartet einzeln" }, null]);
-    const einzeln = new Map([
-      ["k1", { richtung: -1 as const, unterschied: null }],
-      ["e", { richtung: 1 as const, unterschied: null }],
-    ]);
-    expect((await entscheide(a, { lesart: "ohne", einzeln })).kurz).toMatchObject({ k1: "-5000 antwort", e: "30000 antwort" });
-    // Gingen alle hinaus oder kamen alle herein, ist das die einzige Erklärung
-    expect((await entscheide(a, { lesart: "ohne", neu, unterschied: -35_000 })).kurz).toMatchObject({ k1: "-5000 guthaben", e: "-30000 guthaben" });
-    expect((await entscheide(a, { lesart: "ohne", neu: new Set(["e"]), unterschied: 30_000 })).kurz).toMatchObject({
-      k1: "wartet einzeln",
-      e: "30000 guthaben",
-    });
+    expect((await entscheide(a, { lesarten: ["art"] })).betraege).toEqual({ load: 9_000 });
+    const bekannte = pleoAttrappe({ vorzeichen: "ohne", buchungen: buchungen.slice(0, 2) });
+    expect(await entscheide(bekannte, {}, 8_500)).toEqual({ lesarten: ["art"], betraege: { load: 9_000, k: -500 } });
   });
 
-  it("prüft die Antworten zu einzelnen Buchungen an dem, was sie zusammen am Guthaben änderten", async () => {
-    const a = pleoAttrappe({ vorzeichen: "ohne", buchungen: [buchung("k1", "CARD_PURCHASE/ONLINE", -5_000), buchung("e", "CARD_PURCHASE/ONLINE", 30_000)] });
-    const { proben } = await entscheide(a, { lesart: "ohne", neu: new Set(["k1", "e"]), unterschied: 25_000 });
-    expect(proben).toEqual([{ rest: 25_000, ids: expect.arrayContaining(["k1", "e"]) }]);
-    const mit = (k1: 1 | -1 | null, e: 1 | -1 | null, teile: Partial<PleoLage> = {}) => {
-      const einzeln = new Map(
-        [["k1", k1] as const, ["e", e] as const].flatMap(([id, richtung]) => (richtung ? [[id, { richtung, unterschied: null }] as const] : [])),
-      );
-      return entscheide(a, { lesart: "ohne", proben, einzeln, ...teile });
-    };
-    expect(await mit(-1, 1)).toMatchObject({ kurz: { k1: "-5000 guthaben", e: "30000 guthaben" }, proben: [] });
-    expect(await mit(-1, null)).toMatchObject({ kurz: { k1: "-5000 antwort", e: "wartet einzeln" }, proben });
-    const falsch = await mit(-1, -1);
-    expect(falsch).toMatchObject({ kurz: { k1: "wartet einzeln", e: "wartet einzeln" }, proben });
-    expect(falsch.entscheidungen.get("e")).toMatchObject({ grund: "Deine Antwort passt nicht dazu, wie sich das Guthaben verändert hat." });
-    expect(await mit(null, -1)).toMatchObject({ kurz: { k1: "wartet einzeln", e: "wartet einzeln" } });
-    // Erklärt keine Richtung das Guthaben, gilt die Antwort, und der Unterschied wird genannt
-    expect(await mit(-1, 1, { proben: [{ rest: 24_000, ids: ["k1", "e"] }] })).toMatchObject({
-      kurz: { k1: "-5000 antwort", e: "30000 antwort" },
-      unerklaert: -1_000,
-      proben: [],
-    });
+  it("liest eine Aufladung mit dem Vorzeichen eines Abgangs nicht gegen ihre Art", async () => {
+    const a = pleoAttrappe({ buchungen: [buchung("storno", "WALLET/LOAD", -50_000), ALLTAG[1]!] });
+    expect((await entscheide(a, { lesarten: ["minus"] })).betraege).toEqual({ b2: -1_190 });
+    expect((await entscheide(a, { lesarten: ["minus"] }, -51_190)).betraege).toEqual({ storno: -50_000, b2: -1_190 });
   });
 
-  it("nimmt auch bei belegter Lesart keine Antwort an, der das Guthaben widerspricht", async () => {
-    const a = pleoAttrappe({ buchungen: [buchung("k1", "CARD_PURCHASE/ONLINE", -5_000)] });
-    const { kurz: k, proben } = await entscheide(a, { lesart: "minus", belegt: true, neu: new Set(["k1"]), unterschied: 5_000 });
-    expect([k, proben]).toEqual([{ k1: "wartet einzeln" }, [{ rest: 5_000, ids: ["k1"] }]]);
-    const mit = (richtung: 1 | -1) => entscheide(a, { lesart: "minus", belegt: true, proben, einzeln: new Map([["k1", { richtung, unterschied: null }]]) });
-    expect((await mit(-1)).kurz).toEqual({ k1: "wartet einzeln" });
-    expect((await mit(1)).kurz).toEqual({ k1: "5000 guthaben" });
-  });
-
-  it("fragt wieder, sobald die erste Aufladung der Antwort widerspricht, und lässt alles warten, was an ihr hängt", async () => {
-    const a = pleoAttrappe({ vorzeichen: "plus", buchungen: [ALLTAG[1]!, buchung("load", "WALLET/LOAD", 50_000)] });
-    const { kurz: k, frage } = await entscheide(a, { lesart: "minus", neu: new Set(["load", "b2"]) });
-    expect([k, frage?.anlass]).toEqual([{ load: "wartet lesart", b2: "wartet lesart" }, "Neue Buchungen von Pleo passen nicht zur bestätigten Richtung."]);
-  });
-
-  it("stellt eine belegte Lesart wegen einer einzelnen Buchung nicht infrage, sondern fragt nach deren Art", async () => {
-    const a = pleoAttrappe({ buchungen: [ALLTAG[1]!, buchung("storno", "WALLET/LOAD", -50_000)] });
-    const lage = { lesart: "minus" as const, belegt: true, neu: new Set(["storno", "b2"]), unterschied: -51_190 };
-    const { kurz: k, frage, entscheidungen } = await entscheide(a, lage);
-    expect([k, frage]).toEqual([{ storno: "wartet art", b2: "-1190 lesart" }, null]);
-    expect(entscheidungen.get("storno")).toMatchObject({ grund: "„Aufladung vom Bankkonto“ kommt hier mit Minus. Das passt nicht zur bestätigten Richtung." });
-    expect((await entscheide(a, { ...lage, antworten: { "WALLET/LOAD mit Minus": -1 } })).kurz).toMatchObject({ storno: "-50000 antwort" });
-    expect((await entscheide(a, { ...lage, antworten: { "WALLET/LOAD mit Minus": 0 } })).kurz).toMatchObject({ storno: "ausgelassen" });
-  });
-});
-
-describe("Probe am Guthaben", () => {
-  const kaeufe = [buchung("k1", "CARD_PURCHASE/ONLINE", -50_000), buchung("k2", "CARD_PURCHASE/ONLINE", -20_000)];
-  const neu = new Set(["k1", "k2", "x"]);
-
-  it("belegt Umsätze und Lesart, wenn der Unterschied auf den Cent stimmt", async () => {
-    const { kurz: k, belegt, unerklaert } = await entscheide(pleoAttrappe({ buchungen: kaeufe }), { lesart: "minus", neu, unterschied: -70_000 });
-    expect([k, belegt, unerklaert]).toEqual([{ k1: "-50000 guthaben", k2: "-20000 guthaben" }, true, 0]);
-  });
-
-  it("übernimmt nach einer falschen Antwort nichts, auch wenn eine unlesbare Buchung das Guthaben mitbewegt", async () => {
-    const a = pleoAttrappe({ buchungen: [...kaeufe, buchung("x", "CARD_PURCHASE/ONLINE", -100, { waehrung: "SEK" })] });
-    const { kurz: k, frage, belegt } = await entscheide(a, { lesart: "plus", neu, unterschied: -70_010 });
-    expect([k, belegt]).toEqual([{ k1: "wartet lesart", k2: "wartet lesart", x: "wartet hand" }, false]);
-    expect(frage!.anlass).toContain("Das ergeben die neuen Buchungen so nicht.");
-  });
-
-  it("bietet nach einer umgekehrten Änderung die widerlegte Lesart nicht mehr an", async () => {
-    const { kurz: k, frage } = await entscheide(pleoAttrappe({ buchungen: kaeufe }), { lesart: "plus", neu, unterschied: -70_000 });
-    expect([k, frage]).toEqual([
-      { k1: "wartet lesart", k2: "wartet lesart" },
-      { anlass: "Das Guthaben bei Pleo hat sich andersherum verändert als die Umsätze.", nur: ["minus", "ohne"] },
-    ]);
-  });
-
-  it("nennt bei belegter Lesart, was offen bleibt, und fragt einzeln nach, wenn das Guthaben genau andersherum lief", async () => {
-    const a = pleoAttrappe({ buchungen: kaeufe });
-    expect(await entscheide(a, { lesart: "minus", belegt: true, neu, unterschied: -74_000 })).toMatchObject({
-      ...{ kurz: { k1: "-50000 lesart", k2: "-20000 lesart" }, unerklaert: -4_000, frage: null },
-    });
-    expect((await entscheide(a, { lesart: "minus", belegt: true, neu, unterschied: 70_000 })).kurz).toEqual({ k1: "wartet einzeln", k2: "wartet einzeln" });
-    // Ohne Antwort bleibt es dabei, auch wenn der nächste Abruf nichts Neues bringt
-    expect((await entscheide(a, { lesart: "minus", belegt: true, unterschied: 0 }, new Set(["k1"]))).kurz).toEqual({
-      k1: "wartet einzeln",
-      k2: "-20000 lesart",
-    });
-  });
-
-  it("merkt, dass eine Buchung fehlt, auch vor der Antwort und wenn andere warten", async () => {
-    const a = pleoAttrappe({ buchungen: kaeufe });
-    expect(await entscheide(a, { neu, unterschied: -70_000 })).toMatchObject({ luecke: false });
-    expect(await entscheide(a, { neu, unterschied: -74_000 })).toMatchObject({ luecke: true });
-    expect(await entscheide(a, { unterschied: -4_000 })).toMatchObject({ luecke: true, unerklaert: -4_000, frage: { anlass: "" } });
-    const ohne = pleoAttrappe({ vorzeichen: "ohne", buchungen: kaeufe });
-    expect(await entscheide(ohne, { lesart: "ohne", neu, unterschied: -30_000 })).toMatchObject({ luecke: false, kurz: { k1: "wartet einzeln" } });
-    expect(await entscheide(ohne, { lesart: "ohne", neu, unterschied: -74_000 })).toMatchObject({ luecke: true });
-  });
-
-  it("nimmt eine unbekannte Art nur mit Beleg: bewegt sie das Guthaben, steht sie im Konto, sonst fragt OpenBuch", async () => {
-    const a = pleoAttrappe({
-      buchungen: [kaeufe[0]!, buchung("x", "NEUES/ETWAS", -700), buchung("o", "BILL_INVOICE_PAYMENT/BILL_INVOICE_PAYMENT_RECEIVED", -900)],
-    });
-    const alle = new Set(["k1", "x", "o"]);
-    expect((await entscheide(a, { lesart: "minus", neu: alle, unterschied: -51_600 })).kurz).toEqual({
-      k1: "-50000 guthaben",
-      x: "-700 guthaben",
-      o: "-900 guthaben",
-    });
-    expect((await entscheide(a, { lesart: "minus", neu: alle, unterschied: -50_900 })).kurz).toEqual({
-      k1: "-50000 guthaben",
-      x: "wartet art",
-      o: "-900 guthaben",
-    });
-    const { kurz: k, entscheidungen } = await entscheide(a, { lesart: "minus", belegt: true });
-    expect(k).toEqual({ k1: "-50000 lesart", x: "wartet art", o: "wartet art" });
-    expect([...entscheidungen.values()].flatMap((e) => (e.ergebnis === "wartet" ? e.grund : []))).toEqual([
-      "Pleo nennt die Art „NEUES/ETWAS“, die OpenBuch nicht kennt.",
-      "Pleo beschreibt bei „Rechnungszahlung“ nicht, in welche Richtung das Geld geht.",
-    ]);
-  });
-
-  it("lässt stehen, was schon im Konto steht", async () => {
-    const { kurz: k } = await entscheide(pleoAttrappe({ buchungen: kaeufe }), { lesart: "minus", uebernommen: new Map([["k1", 50_000]]) });
-    expect(k).toEqual({ k1: "50000 lesart", k2: "-20000 lesart" });
+  it("übernimmt nichts, solange eine unlesbare Buchung das Guthaben mitbewegt oder eine fehlt", async () => {
+    const buchungen = [ALLTAG[1]!, buchung("x", "CARD_PURCHASE/ONLINE", -100, { waehrung: "SEK" })];
+    expect((await entscheide(pleoAttrappe({ buchungen }), {}, -1_200)).betraege).toEqual({});
+    expect((await entscheide(pleoAttrappe({ buchungen: ALLTAG }), {}, summe(ALLTAG) - 400)).betraege).toEqual({});
   });
 });
 
@@ -258,7 +105,7 @@ describe("Pleo", () => {
       buchung("n8", "CARD_PURCHASE/ONLINE", 0),
       buchung("n9", "CARD_PURCHASE/KIOSK", -700, { settledAt: "2026-07-31T22:30:00Z" }),
     ];
-    const { karten, entscheidungen } = await entscheide(pleoAttrappe({ buchungen }), { lesart: "minus" });
+    const karten = pleoKarten(await gelesen(pleoAttrappe({ buchungen })));
     expect(karten.map((b) => [b.id, b.tag])).toEqual([
       ["n9", "2026-08-01"],
       ["n3", "2026-07-03"],
@@ -266,7 +113,10 @@ describe("Pleo", () => {
       ["n1", "2026-07-01"],
       ["n2", "2026-06-30"],
     ]);
-    expect(entscheidungen.get("n4")).toEqual({ ergebnis: "wartet", braucht: "hand", grund: "Pleo nennt für eine Buchung keinen Betrag in Euro (SEK)." });
+    expect(karten.flatMap((b) => b.hinweis || [])).toEqual([
+      "Pleo nennt die Art „NEUES/ETWAS“, die OpenBuch nicht kennt.",
+      "Pleo nennt für diese Buchung keinen Betrag in Euro (SEK).",
+    ]);
   });
 
   it("blättert alle Seiten durch und hört auf, wenn Pleo immer dieselbe Stelle nennt", async () => {

@@ -67,7 +67,7 @@ export function pspLieferung({
       counterpartyName,
       purpose,
       ...(b.merkmal ? { hashPurpose: component === "fee" ? `${b.merkmal}#fee` : b.merkmal } : {}),
-      type: component === "fee" || b.kind === "fee" ? "Gebühr" : umsatzArt(b.kind),
+      type: component === "fee" || b.kind === "fee" ? "Gebühr" : ART[b.kind],
       bankReference: component === "fee" ? `${b.id}#fee` : b.id,
       index: transactions.length,
     });
@@ -99,9 +99,6 @@ export function pspLieferung({
   };
   return { batch, statement, eventOf: (t: { bankReference?: string }) => t.bankReference };
 }
-
-/** Wie die Art einer Bewegung im Konto heißt */
-export const umsatzArt = (kind: MovementKind): string => ART[kind];
 
 const ART: Record<MovementKind, string> = {
   payment: "Zahlung",
